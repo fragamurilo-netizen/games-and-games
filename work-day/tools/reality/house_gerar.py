@@ -375,7 +375,7 @@ por("r_mesa_canto", 22.1, 18.55); por("r_mesa_canto", 28.1, 18.55); por("r_plant
 roda(4, 18.0, 19.9); roda(5, 25.4, 19.7); roda(3, 32.6, 19.8)
 
 # --- jardim
-por("r_ducha", 22.2, 35.35, 180); por("r_varal", 1.0, 19.6, 90); por("r_canteiro", 2.8, 20.6, 180); por("r_limpeza", 4.3, 18.7, 180)
+por("r_ducha", 22.2, 35.3, 180); por("r_varal", 1.0, 19.6, 90); por("r_canteiro", 2.8, 20.6, 180); por("r_limpeza", 4.3, 18.7, 180)
 por("r_canteiro", 41.0, 20.6, 180); por("r_banco", 43.6, 19.5, 270); por("r_arvore", 37.0, 20.2); por("r_canteiro", 37.8, 18.35, 0) if False else None
 por("r_fogueira", 22.5, 23.0, 0, "fogueira")
 por("r_rede", 16.6, 22.2, 0); por("r_rede", 28.3, 23.9, 0, mat={"poste": "tronco", "pano": tecido("#e2513f", "#f3e3c8")})
