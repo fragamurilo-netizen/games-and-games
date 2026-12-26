@@ -35,17 +35,23 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}) -> Array:
 	return out
 
 
-static func person(ev: Dictionary, cod: String, sd: int) -> Dictionary:
+## k: 0 é o titular do país; 1 e 2, as outras vagas nas provas que aceitam mais de um atleta por delegação.
+static func person(ev: Dictionary, cod: String, sd: int, k := 0) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s|%s|%d" % [ev["id"], cod, sd])
+	rng.seed = hash("%s|%s|%d" % [ev["id"], cod, sd] + ("" if k == 0 else "|%d" % k))
 	var sx := str(ev.get("sexo", "m"))
 	if sx == "x":
 		sx = "m" if rng.randf() < 0.5 else "f"
-	return Person.create(cod, sx, str(ev.get("corpo", "leve")), rng, str(ev.get("forte", "")), str(ev.get("id", "")))
+	var p := Person.create(cod, sx, str(ev.get("corpo", "leve")), rng, str(ev.get("forte", "")), str(ev.get("id", "")))
+	if k > 0:
+		p["forca"] = clampf(float(p["forca"]) - 0.025 * k, 0.3, 1.0)     # segundo e terceiro do país
+		p["vaga"] = k
+	Atributos.prepara(p, ev, sd)
+	return p
 
 
-## Companheiros de equipe de p (mesmo país). sexos: lista opcional.
-static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = []) -> Array:
+## Companheiros de equipe de p (mesmo país). sexos e funcoes (chaves de Atributos.FUNCOES): listas opcionais.
+static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoes: Array = []) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(p["semente"])
 	var out: Array = []
@@ -54,6 +60,10 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = []) -> Arr
 			str(p.get("modalidade", "")), str(p.get("prova_id", "")))
 		q["eu"] = p["eu"]
 		q["forca"] = p["forca"]
+		if i < funcoes.size():
+			q["funcao"] = funcoes[i]
+		Atributos.prepara(q, {"id": str(p.get("prova_id", "")), "mod": str(p.get("mod", ""))}, int(p["semente"]) % 1000)
+		q["forca"] = p["forca"]          # a força do time é uma só; quem difere são os atributos
 		q["num"] = 2 + i * 3 + rng.randi() % 3
 		out.append(q)
 	return out
