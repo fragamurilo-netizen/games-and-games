@@ -769,15 +769,22 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		m.set_shader_parameter("torso_m", L["torso"])
 		m.set_shader_parameter("arm_m", L["arm"])
 		m.set_shader_parameter("glyphs", glyphs())
+	# Eixos dos membros em repouso. A tinta acompanha a pele em qualquer
+	# nível de detalhe, inclusive quando o relevo muscular está desativado.
+	var nz := float(L["neck_z"])
+	var ab := Vector3((L["sh_l"] as Vector3).z - nz, (L["el_l"] as Vector3).z - nz, (L["wr_l"] as Vector3).z - nz)
+	var ap := Vector3((L["hp_l"] as Vector3).z - nz, (L["kn_l"] as Vector3).z - nz, (L["an_l"] as Vector3).z - nz)
+	skin.set_shader_parameter("eixo_braco", ab)
+	skin.set_shader_parameter("eixo_perna", ap)
+	skin.set_shader_parameter("arm_axis_x", Vector3((L["sh_l"] as Vector3).x, (L["el_l"] as Vector3).x, (L["wr_l"] as Vector3).x))
+	skin.set_shader_parameter("leg_axis_x", Vector3((L["hp_l"] as Vector3).x, (L["kn_l"] as Vector3).x, (L["an_l"] as Vector3).x))
 	if Gfx.at(Gfx.ALTA):
 		# músculo que incha: fino em quem é magro, cheio em quem é forte
-		var nz := float(L["neck_z"])
-		var ab := Vector3((L["sh_l"] as Vector3).z - nz, (L["el_l"] as Vector3).z - nz, (L["wr_l"] as Vector3).z - nz)
-		var ap := Vector3((L["hp_l"] as Vector3).z - nz, (L["kn_l"] as Vector3).z - nz, (L["an_l"] as Vector3).z - nz)
 		var mass := lerpf(0.0045, 0.0110, clampf(float(spec.get("musculo", 0.7)), 0.0, 1.0)) * float(L["H"]) / 1.75 * (0.8 if fem else 1.0)
-		for m: ShaderMaterial in [skin] + kits:
+		for m: ShaderMaterial in kits:
 			m.set_shader_parameter("eixo_braco", ab)
 			m.set_shader_parameter("eixo_perna", ap)
+		for m: ShaderMaterial in [skin] + kits:
 			m.set_shader_parameter("massa", mass)
 	for kit in kits:
 		kit.set_shader_parameter("dobras", Build.relief("dobras"))

@@ -1,10 +1,10 @@
 class_name HairSim
 extends RefCounted
-## Física do cabelo comprido: rabo de cavalo, trança e cabelo solto. Cada penteado tem uma ou três correntes de poucos
+## Física dos cabelos curtos, dos cachos e das mechas compridas. Cada penteado tem uma ou três correntes de poucos
 ## pontos presas à cabeça; o que as move é o andar medido do corpo (inércia, ar, peso), sem ler a animação. O shader
 ## fios.gdshader dobra as fitas pela corrente. Os penteados e onde a corrente passa estão em HairCards.
 ##
-## Só de perto e do nível Alta para cima. Longe, e nos níveis Baixa e Média, o cabelo segue a cabeça como peça rígida.
+## Na qualidade Média só as mechas longas próximas se movem. Na Baixa e ao longe, o cabelo segue a cabeça.
 ## Aguenta quadro alternado (o tempo é o que o atleta andou, não o do relógio), câmera lenta, replay e troca de lugar.
 
 const STEP := 1.0 / 110.0
@@ -27,6 +27,10 @@ var mat: ShaderMaterial
 var dt := 0.0                          # tempo que o corpo andou desde o último passo
 var w := 0.0                           # quanto a física aparece (entra e sai aos poucos com a distância)
 var tail := true
+var compact := false                  # volume de cachos, coques, franjas
+var _wet := 0.0
+var _chest := Transform3D.IDENTITY     # cabeça no último quadro, em relação às costas
+var _mean := PackedVector3Array()     # desvios das três mechas soltas em relação ao penteado
 var nc := 1                            # correntes
 var nn := 6                            # pontos em cada uma
 var drag := 0.2
@@ -118,7 +122,7 @@ static func measure(P: PackedVector3Array, L: Dictionary, gp: Array) -> Dictiona
 
 ## d: o que HairCards.chain() devolveu para este corpo.
 static func dress(a: Athlete, d: Dictionary, m: ShaderMaterial) -> void:
-	if d.is_empty() or not on or not Gfx.at(Gfx.ALTA) or (DisplayServer.get_name() == "headless" and not force):
+	if d.is_empty() or not on or not Gfx.at(Gfx.MEDIA) or (DisplayServer.get_name() == "headless" and not force):
 		return
 	var h := HairSim.new()
 	h.who = a
@@ -133,6 +137,7 @@ static func dress(a: Athlete, d: Dictionary, m: ShaderMaterial) -> void:
 
 func _setup(d: Dictionary) -> void:
 	tail = d["rabo"]
+	compact = d.get("curto", false)
 	nc = d["correntes"]
 	nn = d["pontos"]
 	drag = d["ar"]
@@ -148,7 +153,19 @@ func _setup(d: Dictionary) -> void:
 	hc = bd["c"]
 	he = bd["e"]
 	var n := rest.size()
+	if compact:
+		# A média de uma faixa curva pode cair dentro da cabeça.
+		# Projeta a ponta para a superfície e orienta a mola pela normal.
+		rest = rest.duplicate()
+		for j in range(1, n, 2):
+			var u := (rest[j] - hc) / he
+			var normal := (u / he).normalized()
+			var length := rest[j].distance_to(rest[j - 1])
+			if u.length() < 1.08:
+				rest[j] = hc + u.normalized() * he * 1.08
+			rest[j - 1] = rest[j] - normal * length
 	seg.resize(n)
+	_mean.resize(nn)
 	p.resize(n)
 	v.resize(n)
 	_x0.resize(n)
@@ -186,8 +203,8 @@ static func tick() -> void:
 	if _list.is_empty():
 		return
 	var us := Time.get_ticks_usec()
-	var far: float = Gfx.pick([0.0, 0.0, 15.0, 24.0, 32.0])
-	var most: int = Gfx.pick([0, 0, 6, 10, 14])
+	var far: float = Gfx.pick([0.0, 8.0, 15.0, 24.0, 32.0])
+	var most: int = Gfx.pick([0, 3, 8, 12, 16])
 	# os mais perto primeiro, quando há gente demais
 	var near: Array = []
 	Cloth._lock.lock()
@@ -198,6 +215,9 @@ static func tick() -> void:
 		if not is_instance_valid(a) or not a.is_inside_tree() or (h.dt <= 0.0 and h._fresh != 2):
 			continue                     # parado no tempo: fica como está
 		var d := a._cam_dist() if a.is_visible_in_tree() else 1e9
+		# Os poucos milímetros dos cortes curtos só aparecem nos closes.
+		if h.compact:
+			d *= 2.0
 		if force or h.force_me:
 			d = 1.0
 		if d < far:
@@ -243,6 +263,8 @@ func _advance(want: float) -> void:
 	if _fresh == 0 and ((go - _vh * dt).length() > 0.5 or q.angle_to(_q) > 0.9 + 14.0 * dt):
 		_fresh = 2                       # corte, volta do replay, troca de lugar: começa de novo no lugar certo
 	var n := p.size()
+	_wet = clampf(maxf(float(who.kit.get("wet", 0.0)), who.suor * 0.66), 0.0, 1.0)
+	var ci := Transform3D(C.basis.inverse(), C.affine_inverse() * H.origin)
 	if _fresh == 2:
 		var B := Basis(q)
 		_q = q
@@ -250,9 +272,9 @@ func _advance(want: float) -> void:
 			p[i] = B * rest[i]
 			v[i] = Vector3.ZERO
 		_vh = Vector3.ZERO
-		var ci := C.affine_inverse()
-		for k in 14:                     # assenta com o peso antes de aparecer
-			_step(1.0 / 70.0, B, H, C, ci, 7.0)
+		if not compact:
+			for k in 14:                 # assenta com o peso antes de aparecer
+				_step(1.0 / 70.0, B, ci, 7.0)
 		_fresh = 1
 		w = want
 	else:
@@ -261,31 +283,68 @@ func _advance(want: float) -> void:
 			v.fill(vh)
 			_fresh = 0
 		_vh = vh
-		var m := clampi(int(ceil(t / STEP)), 1, 10)
-		var ci := C.affine_inverse()
+		var m := clampi(int(ceil(t / STEP)), 1, 14)
 		for k in m:
-			_step(t / m, Basis(_q.slerp(q, float(k + 1) / m)), H, C, ci, 1.2)
+			var f := float(k + 1) / m
+			var basis := Basis(_q.slerp(q, f))
+			if compact:
+				_springs(t / m, basis)
+			else:
+				# Cabeça e ombros chegam juntos a cada subpasso. Usar as costas do
+				# fim do quadro empurrava o cabelo antes de a cabeça virar.
+				_step(t / m, basis, _chest.interpolate_with(ci, f), 1.5 + 2.5 * _wet)
 		w = move_toward(w, want, t * 3.0)
 		for i in n:
 			if not p[i].is_finite() or p[i].length_squared() > 4.0:
 				_fresh = 2
 				mat.set_shader_parameter("mechas", 0)
 				return
+	_chest = ci
 	_o = H.origin
 	_q = q
 	dt = 0.0
 	_show(X.basis.inverse(), X.basis.inverse() * (H.origin - X.origin), Basis(q))
 
 
-func _step(h: float, B: Basis, H: Transform3D, C: Transform3D, ci: Transform3D, damp: float) -> void:
-	var hb := H.basis.inverse()
+## A raiz acompanha o couro. Só as pontas têm inércia. Alongamento e
+## torção aparecem em milímetros, com atrito próprio de cada penteado.
+func _springs(h: float, B: Basis) -> void:
+	var drag_air := drag * (1.0 - 0.62 * _wet)
+	var decay := exp(-sqrt(ks[1]) * (0.94 + 0.58 * _wet) * h)
+	for c in nc:
+		var o := c * 2
+		var j := o + 1
+		var start := B * rest[o]
+		var tip := B * rest[j]
+		var drive := _vh + (start - p[o]) / h
+		var rel := Cloth.wind - v[j]
+		var force_air := (rel * (drag_air * rel.length())).limit_length(40.0)
+		var acc := force_air + (tip - p[j]) * ks[1]
+		var vel := (v[j] - drive) * decay + acc * h
+		var next := p[j] + (vel + drive - _vh) * h
+		var bend := (next - tip).limit_length(cap[j])
+		var x := start + (tip + bend - start).normalized() * ln[j]
+		v[j] = _vh + (x - p[j]) / h
+		p[j] = x
+		p[o] = start
+
+
+func _step(h: float, B: Basis, ci: Transform3D, damp: float) -> void:
+	var hb := B.transposed()
 	var up := -(B * GRAV)
 	var soft := exp(-damp * h)
-	var rub := 1.0 - exp(-kd * h)
+	var rub := 1.0 - exp(-kd * (1.0 + _wet) * h)
+	var air := drag * (1.0 - 0.56 * _wet)
+	if not tail:
+		# A coesão evita que as faixas soltas se abram em placas. Água
+		# aproxima os fios, aumenta o atrito e reduz a área exposta ao ar.
+		for i in range(1, nn):
+			_mean[i] = (p[i] + p[i + nn] + p[i + nn * 2] - B * (rest[i] + rest[i + nn] + rest[i + nn * 2])) / 3.0
 	for c in nc:
 		var o := c * nn
-		p[o] = B * rest[o]
-		v[o] = _vh
+		var root := B * rest[o]
+		v[o] = _vh + ((root - p[o]) / h).limit_length(6.0)
+		p[o] = root
 		var dir := B * seg[o + 1]
 		for i in range(1, nn):
 			var j := o + i
@@ -294,13 +353,15 @@ func _step(h: float, B: Basis, H: Transform3D, C: Transform3D, ci: Transform3D, 
 			var r := v[j]
 			# ar: o vento e a corrida
 			var rel := Cloth.wind - r
-			var acc := GRAV + up * gc[i] + (rel * (rel.length() * drag)).limit_length(55.0)
+			var acc := GRAV + up * gc[i] * (1.0 - 0.24 * _wet)
+			acc += (rel * (rel.length() * air * lerpf(0.65, 1.22, float(i) / (nn - 1)))).limit_length(55.0)
 			# o rabo tenta seguir reto o trecho anterior; o cabelo solto volta ao lugar do penteado
 			if tail:
 				acc += (p[j - 1] + B * seg[j] - x) * ks[i] + (p[j - 1] + dir * (ln[j] / maxf(dir.length(), 0.001)) - x) * kb
 				dir = x - p[j - 1]
 			else:
-				acc += (B * rest[j] - x) * ks[i]
+				var deflection := x - B * rest[j]
+				acc += (_mean[i] - deflection) * (54.0 + 118.0 * _wet) - deflection * ks[i]
 			r = _vh + ((r - _vh) * soft + (v[j - 1] - r) * rub + acc * h).limit_length(9.0)
 			p[j] = x + (r - _vh) * h
 		# fios não esticam; duas passadas repartem o puxão, a última prende da raiz para a ponta
@@ -327,19 +388,27 @@ func _step(h: float, B: Basis, H: Transform3D, C: Transform3D, ci: Transform3D, 
 				var top := rest[o].z + 0.12 * ln[j] * i
 				if s.z > top:
 					s.z = top
-					x = H.basis * s
+					x = B * s
 			# crânio
 			s -= hc
 			var ee := he + Vector3.ONE * rah[j]
 			var u := (s / ee).length()
 			if u < 1.0 and u > 0.01:
-				x = H.basis * (hc + s / u)
+				x = B * (hc + s / u)
 			# nuca, trapézio e costas, no osso do peito
-			var y := ci * (x + H.origin)
+			var y := ci * x
 			var z := _depth(y.x, y.y) - rad[j]
 			if y.z > z and y.z < z + 0.16:
-				x -= C.basis.z * (y.z - z)
+				x -= ci.basis.transposed().z * (y.z - z)
 			var d := x - p[j - 1]
+			# Uma trança não se dobra sobre si mesma numa freada. Limita
+			# somente a dobra aguda, mantendo livre o arco da raiz.
+			if tail and i > 1:
+				var prev := (p[j - 1] - p[j - 2]) / ln[j - 1]
+				var along := d.dot(prev)
+				var limit := 0.50 if kb >= 100.0 else 0.12
+				if along < limit * ln[j]:
+					d += prev * (limit * ln[j] - along)
 			p[j] = p[j - 1] + d * (ln[j] / maxf(d.length(), 1e-5))
 			v[j] = _vh + (p[j] - _x0[j]) / h
 

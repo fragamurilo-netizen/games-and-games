@@ -19,6 +19,50 @@ const SWING := {
 	"nago": {"ponta": 0.79, "pontos": 3, "ar": 0.06, "grossura": 0.004, "limite": 0.60, "rigidez": [0, 300, 160], "segura": [0, 0.8, 0.5]},
 }
 
+
+## Cortes curtos, cachos e coques. O miolo fica preso ao couro e a
+## superfície responde com três molas. Valores em N/kg/m, mm e arrasto.
+const SPRINGS := {
+	"curto": Vector3(4700, 3, 0.09), "social": Vector3(4100, 4, 0.10),
+	"franjinha": Vector3(2450, 8, 0.14), "escovado": Vector3(2800, 7, 0.12),
+	"coque": Vector3(1900, 10, 0.08), "coque_baixo": Vector3(2250, 8, 0.08),
+	"afro": Vector3(960, 17, 0.17), "cacheado": Vector3(1300, 14, 0.16),
+	"crespo_alto": Vector3(1120, 16, 0.17), "crespo_curto": Vector3(2350, 8, 0.13),
+}
+
+
+## Uma mola para cada têmpora e outra no topo. Amostra o centro dos
+## próprios fios para levar em conta o corte e o volume escolhido pelo jogador.
+static func _springs(style: String, cut: String, pos: PackedVector3Array, cu: PackedFloat32Array, hd: Vector3, scale: float) -> Dictionary:
+	var cfg: Vector3 = SPRINGS.get(cut, SPRINGS[style])
+	var bun := style == "coque" or style == "coque_baixo"
+	var nodes := PackedVector3Array()
+	var sums := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+	var mass := PackedFloat32Array([0, 0, 0])
+	for i in range(0, pos.size(), 2):
+		var q := (pos[i] + pos[i + 1]) * 0.5
+		var d := (q - hd) / scale
+		var j := i * 4
+		var free := smoothstep(0.02, 0.93, cu[j + 1]) * lerpf(0.33, 1.0, cu[j + 2])
+		if bun:
+			free = smoothstep(0.093, 0.144, -d.z)
+		var side := clampf(1.0 + d.x / (0.04 if bun else 0.074), 0.0, 2.0)
+		var weight := 1.0 + roundf(free * 4000.0) + 0.49 * side
+		cu[j + 3] = weight
+		cu[j + 7] = weight
+		var group := roundi(side)
+		sums[group] += q * free
+		mass[group] += free
+	var center := hd + Vector3.UP * 0.08 * scale
+	for c in 3:
+		var tip := sums[c] / mass[c] if mass[c] > 0.001 else center + Vector3.UP * 0.09 * scale
+		nodes.append(tip - (tip - center).normalized() * 0.06 * scale)
+		nodes.append(tip)
+	return {"rabo": false, "curto": true, "correntes": 3, "pontos": 2, "ar": cfg.z,
+		"grossura": 0.0, "limite": cfg.y / 60.0, "rigidez": PackedFloat32Array([0, cfg.x]),
+		"segura": PackedFloat32Array([0, 1]), "nos": nodes}
+
+
 static var _st: Dictionary = {}
 static var _blob: Array[PackedByteArray] = []        # um por arquivo
 static var _ref_h := 1.0
@@ -489,7 +533,9 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 			tg[q * 4 + 2] = along.z
 			tg[q * 4 + 3] = 1.0
 	var out := {}
-	if SWING.has(style) and Gfx.at(Gfx.ALTA):
+	if SPRINGS.has(style) and Gfx.at(Gfx.ALTA) and casco <= 0.0:
+		out = _springs(style, cut, pos, cu, hd, H / 1.75)
+	elif SWING.has(style) and Gfx.at(Gfx.MEDIA):
 		var e2 := _chain(style, d)
 		var sw: Dictionary = SWING[style]
 		var cw: PackedFloat32Array = e2["w"]

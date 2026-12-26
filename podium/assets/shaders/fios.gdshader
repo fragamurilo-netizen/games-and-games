@@ -28,7 +28,11 @@ void vertex() {
 		// cada fita responde um pouco diferente: as pontas se abrem em vez de andar como uma peça só
 		float s = floor(CUSTOM0.w) - 1.0;
 		s = clamp(s / 4000.0, 0.0, 1.0);
-		s = clamp(s * mix(0.90, 1.06, fio.x), 0.0, 1.0) * float(nos - 1);
+		// As pontas molhadas se agrupam. A fração muda mais nos fios
+		// soltos que nas tranças. Raiz e elástico permanecem imóveis.
+		float livre = (1.0 - max(wet, suor * 0.6)) * smoothstep(0.0, 0.78, s);
+		float flex = nos == 2 ? 0.24 : 0.095;
+		s = clamp(s * (1.0 + livre * flex * (fio.x * 2.0 - 1.0)), 0.0, 1.0) * float(nos - 1);
 		float c = min(fract(CUSTOM0.w) / 0.49, float(mechas - 1));
 		int i = min(int(s), nos - 2);
 		int k = min(int(c), max(mechas - 2, 0));

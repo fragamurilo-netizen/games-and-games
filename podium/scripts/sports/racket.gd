@@ -128,6 +128,10 @@ var mark: MeshInstance3D           # marca da bola no chão (ou onde a peteca va
 var dead_ball: Node3D
 var spin_now := Vector2.ZERO       # efeito da bola em voo: x topspin (+) ou cortada (-), y lateral
 var spin_hist: Array = []          # últimos efeitos que o jogador mandou (a IA lê pior quem varia)
+var shot_map: Array[Vector2] = []   # lado e profundidade das devoluções válidas do jogador
+var shot_types: Array[String] = []
+var guard_zone := Vector2.ZERO      # deslocamento da base do rival, em metros
+var read_hint := ""
 var last_name := ["", ""]          # último golpe de cada um
 var last_t := [-9.0, -9.0]
 var chal := {}                     # chamada de bola fora que pode ser desafiada
@@ -349,6 +353,10 @@ func _match() -> void:
 	timeout_left = [1, 1]
 	streak = [0, 0]
 	spin_hist = []
+	shot_map.clear()
+	shot_types.clear()
+	guard_zone = Vector2.ZERO
+	read_hint = ""
 	stat = {"pts": 0, "ral": 0, "erro": [0, 0], "win": [0, 0], "falta": [0, 0], "ace": [0, 0], "golpes": {}, "let": 0, "desafio": 0}
 	for i in 2:
 		F[i]["sta"] = 100.0
@@ -398,6 +406,8 @@ func _new_point() -> void:
 	for i in 2:
 		var f: Dictionary = F[i]
 		f["stroke"] = ""
+		f["late"] = 0.0
+		f["heat"] = 0.0
 		f["k"] = -1.0
 		if srv_n == 1:
 			f["posz"] = 0
@@ -499,8 +509,8 @@ func _ballistic(p0: Vector3, L: Vector3, sp: Dictionary, q: float, bias := 0.0, 
 	var m := float(sp["nm"]) + minf(bias, 0.0) + rng.randfn(0.0, 1.0) * float(sp["sn"]) * _err(q)
 	if m < r * 1.6:
 		var tn := un * T
-		v.y = (top + maxf(m, -0.42) - p0.y + 0.5 * g * tn * tn) / tn + 0.5 * g * DT
-	speed_kmh = v.length() * 3.6 * 1.5
+		v.y = (top + maxf(m, -0.42) - p0.y + 0.5 * g * tn * tn) / tn
+	speed_kmh = v.length() * 3.6
 	_fly(p0, v, g, ax, float(sp["e"]), float(sp["h"]), side * (1.6 if kind == "tenis" else 0.9))
 
 
@@ -550,28 +560,41 @@ func _fly(p0: Vector3, v: Vector3, g: float, ax: float, e: float, h: float, kick
 		if k == stop:
 			break
 		tr.append(p)
+		var previous := p
 		var pz := p.z
-		v.y -= g * DT
-		v.x += ax * DT
-		p += v * DT
+		var accel := Vector3(ax, -g, 0.0)
+		p += (v + accel * (0.5 * DT)) * DT
+		v += accel * DT
 		if _net_at < 0 and pz * p.z <= 0.0 and pz != p.z:
 			var c0 := tr[-1].lerp(p, pz / (pz - p.z))
 			if absf(c0.x) <= netw + r and (kind != "mesa" or c0.y > TY - r):
 				v = _net_contact(c0, v)
 				if _net_at >= 0:
-					p = c0 + v * (DT * 0.5)
+					p = c0 + v * (DT * (1.0 - pz / (pz - p.z)))
+					previous = c0
 					g = 9.8
 					ax = 0.0
 					kick *= 0.3
-		var on_table := kind != "mesa" or (absf(p.x) <= 0.7625 + r and absf(p.z) <= 1.37 + r)
-		var floor_y := (TY if on_table and p.y > 0.6 else 0.0) + r
+		# A linha vale no ponto exato do contato, mesmo se uma bola veloz
+		# já estaria fora no fim da amostra. Abaixo do tampo ela cai até o chão.
+		var floor_y := TY + r if previous.y >= TY + r - 0.0001 else r
 		if p.y < floor_y and v.y < 0.0:
+			var fraction := clampf((previous.y - floor_y) / maxf(previous.y - p.y, 0.00001), 0.0, 1.0)
+			var contact := previous.lerp(p, fraction)
+			if kind == "mesa" and floor_y > 0.5 and (absf(contact.x) > 0.7625 + r or absf(contact.z) > 1.37 + r):
+				continue
+			p = contact
 			p.y = floor_y
 			bn.append(tr.size())
 			var on_top := floor_y > 0.5 or kind != "mesa"
+			# O efeito altera a velocidade tangencial. Bola raspada escorrega,
+			# o corte freia mais quando a bola chega inclinada.
+			var impact := absf(v.y) / maxf(0.01, v.length())
+			var spin := clampf((g - 9.8) / maxf(0.1, float(c["ks"])), -1.0, 1.0)
+			var friction := clampf(h + spin * (0.02 + 0.047 * impact), 0.30, 0.98) if first else 0.80
 			v.y *= -(e if first else 0.72) if on_top else -0.6
-			v.x = v.x * (h if first else 0.8) + (kick if first else 0.0)
-			v.z *= h if first else 0.8
+			v.x = v.x * friction + (kick if first and on_top else 0.0)
+			v.z *= friction
 			g = 9.8
 			ax = 0.0
 			first = false
@@ -600,7 +623,7 @@ func _mesa_serve(i: int, L: Vector3, sp: Dictionary, q: float, side: float) -> V
 	m += r * 0.62
 	if m < r * 1.4:
 		var tn := un * T2
-		vy2 = (top + maxf(m, -0.11) - TY - r + 0.5 * g * tn * tn) / tn + 0.5 * g * DT
+		vy2 = (top + maxf(m, -0.11) - TY - r + 0.5 * g * tn * tn) / tn
 	var ax := side * 4.0
 	var v2 := Vector3((L.x - B.x - 0.5 * ax * T2 * T2) / T2, vy2, (L.z - B.z) / T2)
 	# primeira perna, de trás para a frente: chega em B com a velocidade que, quicando, vira v2
@@ -633,11 +656,17 @@ func _sh_run(p0: Vector3, dir: Vector3, speed: float, el: float, keep: bool, mis
 		if keep:
 			tr.append(p)
 		var pz := p.z
-		var sp := v.length()
-		v += (Vector3.DOWN * 9.8 - v * sp * kd) * dt
-		p += v * dt
+		# Integra o arrasto quadrático entre dois meios passos da gravidade.
+		# A mesma solução serve para a mira e para a simulação da peteca.
+		var previous := p
+		var old_v := v
+		v.y -= 4.9 * dt
+		v /= 1.0 + v.length() * kd * dt
+		v.y -= 4.9 * dt
+		p += (old_v + v) * (0.5 * dt)
 		if pz * p.z <= 0.0 and pz != p.z and kn < 0:
-			var c0 := p - v * (dt * p.z / (p.z - pz))
+			var fraction := pz / (pz - p.z)
+			var c0 := previous.lerp(p, fraction)
 			yn = c0.y
 			kn = tr.size()
 			if keep and absf(c0.x) < 3.05:
@@ -648,8 +677,11 @@ func _sh_run(p0: Vector3, dir: Vector3, speed: float, el: float, keep: bool, mis
 						tr[j].y += dy * smoothstep(0.0, kn, j)
 					c0.y += dy
 				v = _net_contact(c0, v)
-				p = c0 + v * (dt * 0.5)
+				p = c0 + v * (dt * (1.0 - fraction))
 		if p.y <= 0.03:
+			p = previous.lerp(p, clampf((previous.y - 0.03) / maxf(previous.y - p.y, 0.00001), 0, 1))
+			if keep:
+				tr.append(p)
 			break
 	return {"d": Vector2(p.x - p0.x, p.z - p0.z).length(), "yn": yn, "kn": kn}
 
@@ -676,7 +708,7 @@ func _shuttle(p0: Vector3, L: Vector3, sp: Dictionary, q: float) -> void:
 		else:
 			el = (lo + hi) * 0.5
 		var r2: Dictionary = _sh_run(p0, dir, speed, el, false)
-		if float(r2["yn"]) >= top or float(r2["yn"]) > 90.0:
+		if float(r2["yn"]) >= top:
 			break
 		if sp.has("el"):
 			el += deg_to_rad(5.0)
@@ -708,7 +740,7 @@ func _squash(p0: Vector3, L: Vector3, wy: float, serve: bool, first_wall := 0.0)
 	var t2 := T - t1
 	var vx := (L.x - x0) / (t1 + t2)
 	var v := Vector3(vx if first_wall == 0.0 else -vx, (r - p0.y + 0.5 * 9.8 * T * T) / T, -d1 / t1)
-	speed_kmh = v.length() * 3.6 * 1.6
+	speed_kmh = v.length() * 3.6
 	var p := p0
 	var front := false
 	var floors := 0
@@ -717,7 +749,7 @@ func _squash(p0: Vector3, L: Vector3, wy: float, serve: bool, first_wall := 0.0)
 		v.y -= 9.8 * DT
 		p += v * DT
 		if p.z <= zw and v.z < 0.0:
-			p.z = zw
+			p.z = zw + (zw - p.z) * ew
 			v.z *= -ew
 			snd.append([tr.size(), "mesa", 0.6, 0.7])
 			if not front and floors == 0 and fate == "":
@@ -730,7 +762,7 @@ func _squash(p0: Vector3, L: Vector3, wy: float, serve: bool, first_wall := 0.0)
 				fate_k = tr.size() + int(0.25 / DT)
 			front = true
 		if absf(p.x) > 3.2 - r and v.x * p.x > 0.0:
-			p.x = (3.2 - r) * signf(p.x)
+			p.x = (3.2 - r - 0.75 * (absf(p.x) - (3.2 - r))) * signf(p.x)
 			v.x *= -0.75
 			v.z *= 0.92
 			snd.append([tr.size(), "mesa", 0.35, 0.9])
@@ -738,7 +770,7 @@ func _squash(p0: Vector3, L: Vector3, wy: float, serve: bool, first_wall := 0.0)
 				fate = "fora"
 				fate_k = tr.size() + int(0.2 / DT)
 		if p.z > -r and v.z > 0.0:
-			p.z = -r
+			p.z = -r - (p.z + r) * 0.5
 			v.z *= -0.5
 			snd.append([tr.size(), "mesa", 0.3, 0.6])
 			if floors == 0 and fate == "" and p.y > 2.13:
@@ -798,7 +830,7 @@ func _plan() -> void:
 					ih = -1
 			if ih < 0:
 				best = 1e9
-				for k in range(b0 + 4, maxi(b0 + 5, b1 - 12)):
+				for k in range(b0 + 4, mini(tr.size(), maxi(b0 + 5, b1 - 12))):
 					var p := tr[k]
 					var descending := tr[mini(k + 1, tr.size() - 1)].y < p.y
 					var e := absf(p.y - hy) + (0.0 if descending else 0.25)
@@ -812,7 +844,7 @@ func _plan() -> void:
 			var short := bn.size() > 1 and tr[mini(b1, tr.size() - 1)].y > 0.6
 			var zmin := 0.55 if short else 1.42
 			var zw := float(c["base"][1 - int(f["posz"])]) - 0.50
-			for k in range(b0 + 4, maxi(b0 + 5, b1 - 12)):
+			for k in range(b0 + 4, mini(tr.size(), maxi(b0 + 5, b1 - 12))):
 				var p := tr[k]
 				if p.z * s < zmin:
 					continue
@@ -821,7 +853,7 @@ func _plan() -> void:
 					best = e
 					ih = k
 		"squash":
-			for k in range(b0 + 4, maxi(b0 + 5, b1 - 12)):
+			for k in range(b0 + 4, mini(tr.size(), maxi(b0 + 5, b1 - 12))):
 				var p := tr[k]
 				var descending := tr[mini(k + 1, tr.size() - 1)].y < p.y
 				var e := absf(p.y - hy) + (0.0 if descending else 0.25) + maxf(0.0, p.z + 0.7) * 6.0 + maxf(0.0, -9.0 - p.z) * 6.0
@@ -1340,6 +1372,9 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 		_spin_note()
 	# finta do badminton: o rival sai atrasado
 	F[1 - i]["late"] = 0.22 if kind == "badminton" and btn == "y" else 0.0
+	if i == 0 and fate.is_empty() and not bn.is_empty() and int(bn[0]) < tr.size():
+		var reacted := _observe_shot(tr[bn[0]], sk, lv())
+		F[1]["late"] = float(F[1]["late"]) + reacted
 	if i == 1:
 		f["lazy"] = rng.randf() > 0.5 + 0.5 * lv() * _run_k(f)
 	F[1 - i]["q_in"] = q * (1.15 if float(sp.get("cost", 2.0)) >= 4.0 else 1.0)
@@ -1360,6 +1395,43 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 	if rally % 8 == 0:
 		cheer(0.4)
 	_launch_end(sp, q)
+
+
+## O rival guarda até seis devoluções. A previsão que vale nesta batida é a
+## anterior. Variar a direção pega o rival no contrapé, sem alterar seu alcance.
+func _observe_shot(landing: Vector3, sk: String, skill: float) -> float:
+	var hw := float(c["hw"])
+	var hl := float(c["hl"])
+	if absf(landing.x) > hw or absf(landing.z) > hl or landing.z > 0.0 or landing.y < TY:
+		return 0.0
+	var depth := 1.0 + landing.z / hl if kind == "squash" else -landing.z / hl
+	var zone := Vector2(landing.x / hw, clampf((depth - 0.54) * 2.5, -1.0, 1.0))
+	var guess := Vector2(guard_zone.x, -guard_zone.y).normalized()
+	var delay := -guess.dot(zone) * lerpf(0.018, 0.053, skill)
+	shot_map.append(zone)
+	shot_types.append(sk)
+	if shot_map.size() > 6:
+		shot_map.pop_front()
+		shot_types.pop_front()
+	guard_zone = Vector2.ZERO
+	read_hint = ""
+	if shot_map.size() >= 3:
+		var mean := Vector2.ZERO
+		var total := 0.0
+		for n in shot_map.size():
+			mean += shot_map[n] * float(n + 1)
+			total += n + 1
+		mean /= total
+		var repeated := shot_types.count(sk) >= ceili(shot_types.size() * 0.66)
+		var k := lerpf(0.48, 1.0, skill) * (1.10 if style == "defensivo" else 1.0)
+		if absf(mean.x) > 0.35:
+			guard_zone.x = mean.x * hw * 0.39 * k
+			read_hint = "Rival cobre a direita" if mean.x > 0.0 else "Rival cobre a esquerda"
+		if absf(mean.y) > 0.48 and repeated:
+			guard_zone.y = -mean.y * hl * (0.14 if mean.y < 0.0 else 0.07) * k
+			if read_hint.is_empty():
+				read_hint = "Rival espera bola curta" if mean.y < 0.0 else "Rival recua para o fundo"
+	return clampf(delay, -0.055, 0.075)
 
 
 func _count(sk: String) -> void:
@@ -1532,6 +1604,25 @@ func _ai_choice(hp: Vector3, q: float, L: float) -> Array:
 				btn = "b"
 			else:
 				btn = "a"
+	# Um rival que leu a sequência varia o comprimento da resposta.
+	# Quem chega desequilibrado mantém a escolha de segurança.
+	if q > 0.54 and r < 0.22 + 0.25 * L and guard_zone.y != 0.0:
+		var short_in := guard_zone.y > 0.0
+		match kind:
+			"tenis":
+				if pp.z > 11.5 and not short_in and hp.y < 1.65:
+					btn = "b"
+					dy = -1.0
+				elif short_in and pp.z < 6.0:
+					btn = "y"
+			"mesa":
+				if short_in and absf(hp.z) < 1.37:
+					btn = "x"
+				elif not short_in and hp.y < TY + 0.35:
+					btn = "b"
+					dy = 0.0
+			"badminton": btn = "a" if short_in or pp.z < 3.0 else "b"
+			"squash": btn = "a" if short_in or pp.z < -5.2 else "b"
 	return [btn, Vector2(dx, dy)]
 
 
@@ -1871,8 +1962,11 @@ func _walk(i: int, dt: float) -> void:
 		var hz := _base_z(i)
 		if kind == "tenis" and int(f["posz"]) > 0:
 			hx = clampf(p.x * 0.5, -1.5, 1.5)
+		if i == 1:
+			hx += guard_zone.x
+			hz += (-guard_zone.y if kind == "squash" else guard_zone.y)
 		if kind == "squash":
-			var tgt := _clear_target(i, Vector3(0, 0, hz))
+			var tgt := _clear_target(i, Vector3(hx, 0, hz))
 			hx = tgt.x
 			hz = tgt.z
 		var d := Vector3(hx - p.x, 0, hz - p.z)
@@ -2146,6 +2240,8 @@ func _hud(h: Hud) -> void:
 		var pos_txt: String = {"tenis": ["FUNDO RECUADO", "FUNDO", "NA REDE"], "mesa": ["AFASTADO", "MEIA DISTÂNCIA", "COLADO NA MESA"], "badminton": ["ATRÁS", "CENTRO", "À FRENTE"]}[kind][pz + 1]
 		h.text(Vector2(48, h.H - 104), pos_txt, 22, Hud.WHITE if pz == 0 else Hud.GOLD, "texto_forte", -1, 5)
 	h.text(Vector2(h.W - 48, h.H - 104), "%s · fraco: %s" % [style.to_upper(), WEAK[weak]], 20, Hud.DIM, "texto_forte", 1, 5)
+	if not read_hint.is_empty() and st in ["saque", "rali"]:
+		h.text(Vector2(h.W - 48, h.H - 226), read_hint, 21, Hud.GOLD, "texto_forte", 1, 5)
 	if kind == "tenis":
 		h.text(Vector2(48, h.H - 208), "DESAFIOS %d" % chal_left[0], 20, Hud.DIM, "texto_forte", -1, 5)
 	elif kind == "mesa":

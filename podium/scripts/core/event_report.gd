@@ -7,6 +7,17 @@ var peak := 0.0
 var max_rally := 0
 var game_start := 0.0
 var wins := 0
+var flight := 0.0
+var draft_seconds := 0.0
+var last_sample := 0.0
+var best_line := 0
+var crashes := 0
+var landings := 0
+var clean_landings := 0
+var best_trick := ""
+var best_value := 0.0
+var in_fall := false
+var in_air := false
 
 
 func begin(s: Node) -> void:
@@ -15,7 +26,38 @@ func begin(s: Node) -> void:
 
 
 func sample(s: Node) -> void:
+	var dt := clampf(float(s.t) - last_sample,0.0,0.10)
+	last_sample = float(s.t)
 	match s.ev["script"]:
+		"skate":
+			peak = maxf(peak,s.v.length())
+			best_line = maxi(best_line,s.line_size)
+			if s.mode == "ar":
+				flight = maxf(flight,s.mt)
+			if in_air and s.mode == "chao":
+				landings += 1
+				if s.clean_catch:
+					clean_landings += 1
+			in_air = s.mode == "ar"
+			if s.mode == "caiu" and not in_fall:
+				crashes += 1
+			in_fall = s.mode == "caiu"
+			if not s.moves.is_empty() and float(s.moves[-1]["nota"]) > best_value:
+				best_value = float(s.moves[-1]["nota"])
+				best_trick = str(s.moves[-1]["nome"])
+		"dirt":
+			if s.run.is_empty():
+				return
+			var bike: Dictionary = s.run[s.me]
+			if float(bike["done"]) <= 0:
+				peak = maxf(peak,bike["v"])
+				if bike["ar"]:
+					flight = maxf(flight,bike["at"])
+				if bike["draft"] > 0.25:
+					draft_seconds += dt
+				if bike["down"] > 0.0 and not in_fall:
+					crashes += 1
+				in_fall = bike["down"] > 0.0
 		"race_track", "swim":
 			if not s.run.is_empty():
 				var r: Dictionary = s.run[s.me]
@@ -35,11 +77,11 @@ func close(s: Node, win: bool, score: String) -> void:
 		if pos.size() == 2 and pos[0] + pos[1] > 0.03:
 			var portion := roundi(pos[0] * 100.0 / (pos[0] + pos[1]))
 			rows.append(["Posse de bola", "%d%%" % portion, "%d%%" % (100-portion)])
-		var metrics := {"chutes":"Finalizações", "defesas":"Defesas", "passes":"Passes tentados", "profundidade":"Em profundidade", "roubos":"Roubadas",
+		var metrics := {"chutes":"Finalizações", "defesas":"Defesas", "passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "profundidade":"Em profundidade", "colocados":"Chutes colocados", "roubos":"Roubadas",
 			"espalmadas":"Espalmadas", "encaixes":"Encaixes", "rebotes":"Rebotes"}
 		if label == "basket":
 			metrics = {"chutes":"Arremessos", "cestas":"Cestas de quadra", "tri_ok":"De fora do arco", "ll":"Lances livres", "ll_ok":"Lances livres convertidos", "rebotes":"Rebotes", "ofensivos":"Rebotes ofensivos", "tocos":"Tocos",
-				"passes":"Passes tentados", "roubos":"Roubadas", "faltas":"Faltas"}
+				"passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "roubos":"Roubadas", "faltas":"Faltas"}
 		for k: String in metrics:
 			if d.get(k) is Array:
 				rows.append([metrics[k],str(d[k][0]),str(d[k][1])])
@@ -81,6 +123,16 @@ func individual(s: Node, results: Array) -> Array:
 			Sport.num(gap, 3 if s.ev["un"] == "s" else int(s.ev.get("dec",2))) + " " + str(s.ev["un"])])
 	if peak > 0.0:
 		rows.append(["Velocidade máxima",Sport.num(peak * 3.6,1) + " km/h"])
+	if s.ev["script"] in ["skate","dirt"]:
+		rows.append(["Maior tempo no ar",duration(flight)])
+		rows.append(["Quedas",str(crashes)])
+		if s.ev["script"] == "skate":
+			rows.append(["Maior linha",str(best_line)])
+			rows.append(["Pousos preparados","%d de %d" % [clean_landings,landings]])
+			if best_value > 0.0:
+				rows.append(["Melhor manobra ou sequência", "%s  ·  %s" % [best_trick,Sport.num(best_value,1)]])
+		else:
+			rows.append(["Tempo no vácuo",duration(draft_seconds)])
 	if s.ev["script"] == "race_track" and not s.run.is_empty():
 		var reaction := float(s.run[s.me].get("react", 0.0))
 		if reaction > 0.0:

@@ -52,9 +52,11 @@ func _shot(tl: String) -> void:
 		while int(g.games()["dia"]) < int(arg) - 1:
 			g.end_day()
 		st = "programa"
-	if st in ["treino", "elite", "guia", "ouro"]:
+	if st in ["treino", "elite", "guia", "ouro", "rivalidade"]:
 		g.mode = "livre"
 		g.format = g.Format.TRAINING if st in ["treino", "guia"] else g.Format.ELITE
+		if st == "rivalidade":
+			g.format = g.Format.SERIES
 		if st == "guia":
 			g.ev = Roster.event(arg if arg != "" else "100m")
 			g.state = "prova"
@@ -152,6 +154,9 @@ func _shot(tl: String) -> void:
 		if st == "editor":
 			g.editor.editing = true
 			g.editor.step_tab(int(arg))
+			if tl.get_slice(":", 3) == "tatuagem":
+				for i in 7:
+					g.editor.adjust(1)
 			if tl.get_slice(":", 3) == "nome":
 				g.editor.adjust(1)
 	elif st in ["lista", "regras"]:

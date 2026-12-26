@@ -66,7 +66,10 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	# nas mãos e sob as solas sem eliminar as cascatas para planos gerais.
 	if quality >= 2:
 		sun.shadow_normal_bias = 0.82
-		sun.shadow_bias = 0.045
+		sun.shadow_bias = 0.032 if Gfx.at(Gfx.ULTRA) else 0.042
+		sun.directional_shadow_split_1 = 0.067
+		sun.directional_shadow_split_2 = 0.195
+		sun.directional_shadow_split_3 = 0.46
 		sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -96,7 +99,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.ssr_max_steps = int(Gfx.pick([0, 0, 48, 80, 128]))
 		e.tonemap_agx_contrast = 1.5
 		e.adjustment_saturation = 1.055
-		e.ssr_fade_in = 0.1
+		e.ssr_fade_in = 0.16
+		e.ssr_fade_out = 1.55
+		e.ssr_depth_tolerance = 0.15
 		sun.shadow_blur = 3.5
 		sun.rotation_degrees = Vector3(-62, sun_yaw, 0)
 		sun.light_energy = 2.0
@@ -169,7 +174,19 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.fog_enabled = true
 		e.fog_light_color = {"dia": Color("#c4dcf2"), "manha": Color("#f4e2cc"), "tarde": Color("#f0b890"), "noite": Color("#141a30")}[kind]
 		e.fog_light_energy = 0.25 if nt else 0.8
-		e.fog_density = 0.0005
+		# A neblina cresce em distância sem desbotar a primeira fileira.
+		e.fog_mode = Environment.FOG_MODE_DEPTH
+		e.fog_depth_begin = 13.0 if nt else 21.0
+		e.fog_depth_end = 365.0 if nt else 460.0
+		e.fog_depth_curve = 1.5
+		e.fog_density = 0.27 if nt else 0.47
+		if Gfx.at(Gfx.ULTRA):
+			# As poças, o metal e a água podem refletir elementos da própria pista.
+			e.ssr_enabled = true
+			e.ssr_max_steps = 96 if Gfx.at(Gfx.CINEMA) else 64
+			e.ssr_depth_tolerance = 0.19
+			e.ssr_fade_in = 0.20
+			e.ssr_fade_out = 1.5
 		e.fog_aerial_perspective = 0.0 if nt else 0.75
 		e.fog_sun_scatter = 0.0 if nt else 0.12
 		_haze = {"dia": Color("#a9c3e0"), "manha": Color("#b9c4cf"), "tarde": Color("#c8b09a"), "noite": Color("#101838")}[kind]

@@ -56,18 +56,30 @@ var _eye := Vector2.ZERO           # olhar em graus: x para a esquerda, y para c
 var _fix := Vector2.ZERO           # desvio da fixação atual
 var _fix_t := 0.0
 var _goal_was := Vector2.ZERO
+var _tracking := false
+var _lids_rest := Vector2.ZERO
+var _last_pos := Vector3.ZERO
+var _speed := Vector3.ZERO
+var _accel := Vector3.ZERO
+var _moving := false
+var _cycle := 0.0
+var _drive := 0.0
+var _descent := 0.0
+var _contact := 0.0
 var _talk := ""                    # letras que faltam falar
 var _talk_t := 0.0
 var _syl := [0.0, 0.0, 0.0, 0.0]
 var _rg := RandomNumberGenerator.new()
 var _mesh: MeshInstance3D = null
 var _out := PackedFloat32Array()
+var _screen := PackedFloat32Array()
 
 
 func _init(sem := 0) -> void:
 	val.resize(TOTAL)
 	_want.resize(TOTAL)
 	_rg.seed = sem + 5
+	_cycle = float(sem % 997) / 997.0
 	asym = _rg.randf_range(-0.16, 0.16)
 	_blink = _rg.randf_range(0.3, 3.0)
 	_micro_t = _rg.randf_range(1.0, 6.0)
@@ -81,6 +93,10 @@ func feel(n: String, k := 1.0, dur := 1.5) -> void:
 	_feel_t = dur
 
 
+func reacting() -> bool:
+	return _feel_t > 0.0
+
+
 func blink() -> void:
 	if _bt < 0.0:
 		_bt = 0.0
@@ -89,6 +105,7 @@ func blink() -> void:
 
 func say(text: String) -> void:
 	_talk = text.to_lower()
+	_talk_t = 0.0
 
 
 func talking() -> bool:
@@ -111,7 +128,9 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 		_add(FEEL[mood], mood_k * (1.0 - 0.7 * strain) * (0.25 if not reac.is_empty() or _feel_w > 0.5 else 1.0))
 	if strain > 0.05:
 		_add(FEEL["concentrado"], minf(strain * 2.0, 1.0))
-		_add(FEEL["esforco"], smoothstep(0.35, 1.0, strain) * 0.9)
+		# Num esforço contínuo o rosto relaxa entre as arrancadas.
+		var relief := smoothstep(3.0, 6.0, Vector2(_speed.x, _speed.z).length()) * (1.0 - _drive)
+		_add(FEEL["esforco"], smoothstep(0.35, 1.0, strain) * (0.9 - 0.36 * relief))
 	if a.arfar > 0.25:
 		_add(FEEL["exausto"], smoothstep(0.25, 0.9, a.arfar) * 0.7)
 	if not reac.is_empty():
@@ -120,6 +139,7 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 	_feel_w = move_toward(_feel_w, 1.0 if _feel_t > 0.0 else 0.0, dt * (9.0 if _feel_t > 0.0 else 1.8))
 	if _feel_w > 0.0 and _feel != "":
 		_add(FEEL[_feel], _feel_k * _feel_w)
+	_motion(a, dt)
 	# o que o jogo pede direto (expr): sorriso e testa vão de -1 a 1
 	var sm := float(ex.get("sorriso", 0.0))
 	if sm > 0.0:
@@ -134,12 +154,12 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 	_want[BOCA] = maxf(_want[BOCA], float(ex.get("boca", 0.0)))
 	# respiração pesada: a boca abre na puxada de ar e as narinas também
 	if a.arfar > 0.02:
-		var ph := 0.5 + 0.5 * sin(a._pant_t * TAU * lerpf(0.5, 1.0, a.arfar))
+		var ph := 0.5 + 0.5 * sin(a._pant_t * TAU)
 		_want[BOCA] = maxf(_want[BOCA], a.arfar * (0.22 + 0.38 * ph))
 		_want[NARIZ] = maxf(_want[NARIZ], a.arfar * 0.25 * ph)
 	if portrait_t >= 0.0:
 		_portrait(a)
-	_microexp(dt, strain)
+	_microexp(dt, maxf(strain, maxf(_feel_w, a.emo_w)))
 	_speech(dt, a)
 	_want[SORRISO_E] = clampf(_want[SORRISO_E] * (1.0 + asym), 0.0, 1.0)
 	_want[SORRISO_D] = clampf(_want[SORRISO_D] * (1.0 - asym), 0.0, 1.0)
@@ -154,6 +174,71 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 	_eyes(a, dt, look)
 	_lids(a, dt, float(ex.get("olhos", 0.0)))
 	apply(a.sk)
+
+
+## O impulso vem da velocidade medida no corpo, independente de como a
+## modalidade anima o atleta. Sem avançar o tempo, o replay mantém a pose.
+func _motion(a: Athlete, dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var now := a._nv
+	var here := a._gpos_prev
+	var skip := not _moving or dt > 0.24 or (here - _last_pos - _speed * dt).length() > 0.6
+	_last_pos = here
+	_moving = true
+	if skip:
+		_accel = Vector3.ZERO
+		_drive = 0.0
+		_contact = 0.0
+		_descent = 0.0
+	else:
+		var impulse := (now - _speed) / dt
+		_accel = _accel.lerp(impulse.limit_length(46.0), 1.0 - exp(-dt * 22.0))
+		var burst := maxf(Vector2(_accel.x, _accel.z).length(), _accel.y * 0.58)
+		_drive = maxf(smoothstep(2.2, 13.0, burst), _drive * exp(-dt * 6.0))
+		# Uma aterrissagem tem uma queda antes do impacto. Assim um
+		# salto ou uma aceleração horizontal não fecham os olhos.
+		_descent = maxf(-now.y, _descent * exp(-dt * 5.0))
+		var land := smoothstep(1.2, 4.1, _descent) * smoothstep(8.0, 34.0, impulse.y)
+		_contact = maxf(land, _contact * exp(-dt * 9.0))
+	_speed = now
+	var effort := clampf(a.esforco, 0.0, 1.0)
+	_cycle = fposmod(_cycle + dt * lerpf(0.25, 0.94, effort + (1.0 - effort) * a.cansaco), 1.0)
+	if a.portrait_look != null or a.mode == 4:
+		return
+	var k := 1.0 - 0.80 * maxf(_feel_w, a.emo_w)
+	var wind := smoothstep(3.5, 12.0, Vector2(now.x, now.z).length())
+	_add({FRANZIR: 0.68, NARIZ: 0.55, APERTA: 0.50, APERTADOS: 0.48}, _drive * k)
+	_add({FRANZIR: 0.88, NARIZ: 0.82, APERTA: 0.95, BOCHECHA: 0.64,
+		PISCAR_E: 0.41, PISCAR_D: 0.41, APERTADOS: 0.81}, _contact * k)
+	# Na fase aérea, a atenção já se volta ao pouso.
+	if now.y < -1.2 and _contact < 0.1:
+		_add({TESTA_FORA: 0.45, ABERTOS: 0.25}, smoothstep(1.2, 4.8, -now.y) * k)
+	# A expiração solta o maxilar e a inspiração abre as narinas.
+	var breath := smoothstep(0.24, 0.96, effort) * k * (1.0 - _contact)
+	var inhale := 0.5 + 0.5 * sin(_cycle * TAU)
+	_add({NARIZ: 0.68, ESTICA: 0.36}, breath * inhale)
+	_add({BOCA: 0.39, BICO: 0.23}, breath * (1.0 - inhale))
+	_add({APERTA: 0.46}, wind * k)
+
+
+## Sem um alvo explícito o olhar antecipa a curva e compensa o balanço
+## da cabeça. Quem se move de costas continua olhando à frente.
+func _course(a: Athlete) -> Vector2:
+	if a.can_react() and a.emo_w > 0.05:
+		match a.emo:
+			"ceu": return Vector2(2.0, 10.0) * a.emo_w
+			"joelhos", "lamento": return Vector2(-2.0, -11.0) * a.emo_w
+			"aceno", "aplauso": return Vector2(6.0 * sin(a.emo_t * 1.8), 3.5) * a.emo_w
+	var flat := Vector2(_speed.x, _speed.z)
+	if flat.length_squared() < 1.44 or a.mode == 4 or not a.is_inside_tree():
+		return Vector2.ZERO
+	var skull := a.sk.global_basis * a.sk.get_bone_global_pose(Bn.CABECA).basis
+	var lead := _speed + _accel * 0.09
+	lead.y = -flat.length() * (0.04 + 0.20 * smoothstep(0.9, 4.6, _descent))
+	var d := skull.orthonormalized().transposed() * lead.normalized()
+	var k := smoothstep(0.18, 0.84, d.z) * smoothstep(1.2, 4.8, flat.length())
+	return Vector2(rad_to_deg(atan2(d.x, d.z)), rad_to_deg(asin(clampf(d.y, -1.0, 1.0)))).limit_length(19.0) * k
 
 
 func _microexp(dt: float, strain: float) -> void:
@@ -202,7 +287,6 @@ func _speech(dt: float, a: Athlete) -> void:
 	_want[APERTADOS] = float(_syl[3])
 
 
-## Os olhos chegam antes da cabeça, em saltos rápidos, e ficam no alvo enquanto ela gira. Sem alvo, passeiam.
 ## Dois momentos do retrato. O rosto responde antes dos braços e relaxa
 ## enquanto o gesto termina. Cada lado do sorriso tem seu próprio canal.
 func _portrait(a: Athlete) -> void:
@@ -235,12 +319,17 @@ func _portrait(a: Athlete) -> void:
 			_add(FEEL["emocionado"], second)
 
 
+## Os olhos chegam antes da cabeça e ficam no alvo enquanto ela gira.
 func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 	var goal := Vector2.ZERO
 	var convergence := 0.0
 	_fix_t -= dt
-	if look != null and a.is_inside_tree():
-		var hx := a.global_transform * a.sk.get_bone_global_pose(Bn.CABECA)
+	var track := look != null and a.is_inside_tree()
+	if track != _tracking:
+		_fix_t = 0.0
+		_tracking = track
+	if track:
+		var hx := a.sk.global_transform * a.sk.get_bone_global_pose(Bn.CABECA)
 		var left: Vector3 = a.gp[Bn.OLHO_E]
 		var right: Vector3 = a.gp[Bn.OLHO_D]
 		var center := (left + right) * 0.5 - (a.gp[Bn.CABECA] as Vector3)
@@ -259,8 +348,11 @@ func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 		var calm := 0.45 if mood == "concentrado" or a.esforco > 0.4 else 1.0
 		_fix = Vector2(_rg.randfn(0.0, 9.0), _rg.randfn(-1.5, 4.0)) * calm if _rg.randf() < 0.6 else Vector2(_rg.randfn(0.0, 2.0), _rg.randfn(-1.0, 1.5))
 		_fix_t = _rg.randf_range(0.5, 2.6) * (1.6 if calm < 1.0 else 1.0)
-	goal = (goal + _fix).clamp(Vector2(-33, -24), Vector2(33, 20))
-	if (goal - _goal_was).length() > 14.0 and _rg.randf() < 0.55:
+	if not track:
+		goal = _course(a)
+	var steady := maxf(_drive, clampf(a.esforco, 0.0, 1.0))
+	goal = (goal + _fix * (1.0 - 0.80 * steady)).clamp(Vector2(-33, -24), Vector2(33, 20))
+	if not track and steady < 0.45 and (goal - _goal_was).length() > 14.0 and _rg.randf() < 0.55:
 		blink()              # troca grande de olhar quase sempre vem com uma piscada
 	_goal_was = goal
 	# salto de uns 400 graus por segundo; perto do alvo, segue junto
@@ -270,7 +362,9 @@ func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 
 func _lids(a: Athlete, dt: float, shut: float) -> void:
 	_blink -= dt
-	if _blink <= 0.0:
+	# Adia a piscada durante uma arrancada ou uma bola que se aproxima.
+	var active := _drive > 0.48 or (_tracking and _vergence > 1.5 and a.portrait_look == null)
+	if _blink <= 0.0 and (not active or _blink < -0.75):
 		blink()
 		_half = _rg.randf() < 0.15
 		# concentrado pisca pouco; nervoso ou cansado pisca mais
@@ -297,9 +391,10 @@ func _lids(a: Athlete, dt: float, shut: float) -> void:
 		if c == PISCAR_E and portrait_t >= 0.0 and a.info.get("traco", "") == "brincalhao":
 			# A piscadela curta precisa encostar as pálpebras antes de reabrir.
 			rate = 36.0 if base > val[c] else 15.0
-		var slow := lerpf(val[c], base, 1.0 - exp(-dt * rate))
-		# a piscada vale na hora; o resto da pálpebra é lento
-		val[c] = maxf(slow, b)
+		# A piscada não entra na memória da expressão. Ao reabrir,
+		# a pálpebra volta à pose em vez de ficar meio fechada.
+		_lids_rest[c] = lerpf(_lids_rest[c], base, 1.0 - exp(-dt * rate))
+		val[c] = maxf(_lids_rest[c], b)
 
 
 ## Leva os canais ao rosto (FineHead) e o olhar aos ossos dos olhos.
@@ -317,3 +412,26 @@ func apply(sk: Skeleton3D) -> void:
 		FineHead.express_v(_mesh, _out)
 	for s: int in [1, -1]:
 		sk.set_bone_pose_rotation(Bn.OLHO_E if s == 1 else Bn.OLHO_D, Quaternion(Vector3.UP, deg_to_rad(_eye.x - s * _vergence)) * Quaternion(Vector3.RIGHT, deg_to_rad(-_eye.y)))
+
+
+## Guarda os canais enviados à malha, já com as correções da pálpebra
+## e do maxilar. Um byte por canal. A rotação dos olhos vai nos ossos.
+func capture(dst: PackedByteArray, offset: int) -> void:
+	if _out.size() == TOTAL:
+		for i in TOTAL:
+			dst[offset + i] = clampi(roundi(_out[i] * 255.0), 0, 255)
+
+
+## O replay anima só a malha. Ao voltar à prova, os músculos, o olhar,
+## a próxima piscada e as sílabas que faltam continuam no tempo original.
+func display_frame(a: PackedByteArray, b: PackedByteArray, offset: int, u: float) -> void:
+	if not is_instance_valid(_mesh) or _out.size() != TOTAL:
+		return
+	if offset + TOTAL > a.size():
+		FineHead.express_v(_mesh, _out)
+		return
+	if _screen.is_empty():
+		_screen.resize(TOTAL)
+	for i in TOTAL:
+		_screen[i] = lerpf(a[offset + i], b[offset + i], u) / 255.0
+	FineHead.express_v(_mesh, _screen)

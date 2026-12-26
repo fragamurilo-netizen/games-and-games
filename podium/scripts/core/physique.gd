@@ -1,0 +1,141 @@
+extends RefCounted
+## Parâmetros de geração do elenco fictício adulto. São tendências de seleção e
+## treino, não requisitos para competir. A ficha do editor tem prioridade.
+
+# Centro da distribuição (M, F) e desvio (M, F), em centímetros.
+const HEIGHTS := {
+	"atletismo": Vector4(181, 169, 5.8, 5.8),
+	"barreiras": Vector4(188, 172, 5.3, 5.3),
+	"saltos_pista": Vector4(184, 172, 5.4, 5.3),
+	"altura": Vector4(194, 182, 4.9, 5.2),
+	"arremesso": Vector4(193, 180, 5.9, 5.7),
+	"dardo": Vector4(188, 176, 5.3, 5.5),
+	"meio_fundo": Vector4(181, 169, 5.4, 5.0),
+	"maratona": Vector4(172, 162, 5.1, 4.8),
+	"natacao": Vector4(191, 177, 5.5, 5.4),
+	"aguas": Vector4(184, 171, 5.3, 5.0),
+	"remo": Vector4(193, 181, 5.7, 5.4),
+	"canoagem": Vector4(185, 173, 5.5, 5.3),
+	"slalom": Vector4(179, 168, 5.2, 5.0),
+	"ciclismo": Vector4(178, 166, 5.9, 5.1),
+	"keirin": Vector4(180, 168, 5.3, 5.1),
+	"triatlo": Vector4(180, 168, 5.6, 5.2),
+	"arco": Vector4(179, 167, 6.4, 5.9),
+	"tiro": Vector4(179, 166, 6.7, 6.0),
+	"golfe": Vector4(181, 168, 5.7, 5.5),
+	"peso": Vector4(173, 162, 7.4, 6.4),
+	"saltos": Vector4(172, 161, 5.1, 4.8),
+	"trampolim": Vector4(171, 160, 5.1, 4.8),
+	"ginastica": Vector4(167, 157, 4.6, 4.2),
+	"ritmica": Vector4(176, 169, 5.1, 4.7),
+	"artistico": Vector4(181, 171, 5.4, 4.9),
+	"boxe": Vector4(179, 168, 7.3, 6.7),
+	"taekwondo": Vector4(184, 173, 6.8, 6.3),
+	"esgrima": Vector4(185, 172, 6.2, 5.7),
+	"judo": Vector4(178, 167, 7.5, 6.5),
+	"luta": Vector4(175, 164, 7.1, 6.2),
+	"tenis": Vector4(186, 174, 6.2, 5.9),
+	"mesa": Vector4(176, 165, 5.8, 5.5),
+	"badminton": Vector4(180, 168, 5.9, 5.4),
+	"squash": Vector4(178, 167, 5.4, 5.2),
+	"volei": Vector4(198, 186, 7.4, 7.0),
+	"volei_praia": Vector4(194, 181, 6.4, 6.1),
+	"futebol": Vector4(181, 168, 6.2, 5.9),
+	"handebol": Vector4(191, 177, 6.1, 5.9),
+	"hoquei": Vector4(179, 167, 5.7, 5.5),
+	"polo": Vector4(192, 178, 5.7, 5.5),
+	"lacrosse": Vector4(183, 169, 5.7, 5.2),
+	"basquete": Vector4(200, 186, 7.7, 7.4),
+	"basquete3": Vector4(195, 182, 5.9, 6.2),
+	"rugby": Vector4(185, 170, 6.4, 5.5),
+	"flag": Vector4(182, 169, 6.2, 5.9),
+	"surfe": Vector4(177, 165, 5.4, 5.1),
+	"skate": Vector4(174, 162, 5.8, 5.0),
+	"bmx": Vector4(176, 165, 5.6, 5.2),
+	"escalada": Vector4(175, 163, 5.3, 5.0),
+	"vela": Vector4(182, 169, 6.1, 5.8),
+	"beisebol": Vector4(187, 173, 5.9, 5.7),
+	"softbol": Vector4(182, 171, 5.9, 5.8),
+	"cricket": Vector4(183, 168, 6.4, 5.6),
+	"hipismo": Vector4(178, 166, 6.0, 5.8),
+	"pentatlo": Vector4(182, 170, 5.9, 5.5),
+}
+
+
+static func discipline(sport: String, event_id: String) -> String:
+	match event_id:
+		"110mb", "100mb_f": return "barreiras"
+		"distancia", "distancia_f", "triplo", "triplo_m", "vara", "vara_f": return "saltos_pista"
+		"altura", "altura_m": return "altura"
+		"peso_arr", "peso_arr_f", "disco", "disco_m", "martelo", "martelo_f": return "arremesso"
+		"dardo", "dardo_f": return "dardo"
+		"800m", "800m_m": return "meio_fundo"
+		"maratona", "maratona_f": return "maratona"
+		"aguas", "aguas_m": return "aguas"
+		"keirin", "keirin_m": return "keirin"
+		"b3_m", "b3_f": return "basquete3"
+	if event_id.begins_with("slalom_"):
+		return "slalom"
+	return sport
+
+
+## Mantém os dois sorteios de altura e os converte em um só desvio padrão.
+## Na borda, a distribuição afunila antes do limite do editor, sem acumular
+## um grupo de atletas com exatamente 1,50 m ou 2,10 m.
+static func stature(key: String, female: bool, sample: float, base: Array) -> float:
+	var h: Vector4 = HEIGHTS.get(key, Vector4.ZERO)
+	if h == Vector4.ZERO:
+		return clampf(sample, 1.50, 2.10)
+	var z := (sample - float(base[0])) / Vector2(float(base[1]), 0.05).length()
+	if absf(z) > 2.0:
+		z = signf(z) * (2.0 + 0.65 * tanh((absf(z) - 2.0) / 0.65))
+	var mean := h.y if female else h.x
+	var offset := z * (h.w if female else h.z)
+	var room := 210.0 - mean if offset > 0.0 else mean - 150.0
+	if absf(offset) > 0.6 * room:
+		offset = signf(offset) * room * (0.6 + 0.4 * tanh((absf(offset) / room - 0.6) / 0.4))
+	return (mean + offset) * 0.01
+
+
+## Ajustes sobre o tipo básico. O primeiro par altera os alvos de músculo
+## e massa do modelo. O segundo redistribui o treino entre tronco e pernas.
+static func training(key: String) -> Vector4:
+	match key:
+		"altura": return Vector4(0.19, 0.035, 0.30, 0.42)
+		"meio_fundo": return Vector4(0.10, 0.025, 0.10, 0.24)
+		"aguas": return Vector4(-0.10, -0.04, -0.18, -0.15)
+		"arremesso": return Vector4(0.0, 0.0, 0.10, 0.12)
+		"dardo": return Vector4(-0.10, -0.43, 0.08, -0.18)
+		"peso": return Vector4(0.025, -0.19, 0.16, 0.27)
+		"rugby": return Vector4(-0.025, -0.32, -0.04, 0.15)
+		"beisebol", "softbol": return Vector4(-0.17, -0.33, -0.20, -0.18)
+		"keirin": return Vector4(0.045, 0.06, -0.10, 0.08)
+		"ciclismo": return Vector4(0.065, 0.035, -0.08, 0.14)
+		"handebol", "polo": return Vector4(0.08, 0.10, 0.04, 0.23)
+		"basquete", "basquete3": return Vector4(0.025, 0.01, 0.02, 0.19)
+		"volei", "volei_praia": return Vector4(0.0, -0.02, 0.0, 0.22)
+		"flag", "lacrosse": return Vector4(0.09, 0.005, 0.17, 0.32)
+		"ritmica": return Vector4(-0.16, -0.09, 0.0, 0.0)
+		"artistico": return Vector4(-0.04, -0.02, 0.19, 0.16)
+		"taekwondo": return Vector4(-0.12, -0.12, -0.27, 0.05)
+		"boxe": return Vector4(-0.06, -0.10, -0.08, -0.21)
+		"judo", "luta": return Vector4(0.01, 0.11, 0.03, 0.08)
+		"escalada": return Vector4(0.045, -0.03, 0.08, -0.05)
+		"tenis", "badminton", "squash", "esgrima": return Vector4(0.035, 0.025, 0.04, 0.26)
+	return Vector4.ZERO
+
+
+## Estimativa para a ficha, recalculada também depois de editar o atleta.
+## O parâmetro de gordura é um alvo de volume do modelo, não uma porcentagem.
+static func weight_kg(spec: Dictionary, female: bool) -> int:
+	var h := float(spec.get("altura", 1.75))
+	var build: Dictionary = spec.get("porte", {})
+	var genes: Dictionary = spec.get("genes", {})
+	var lean := 8.0 * (float(spec.get("musculo", 0.60)) - 0.50)
+	var bulk := 10.8 * (float(spec.get("gordura", 0.25)) - 0.25)
+	var frame := 3.8 * float(build.get("torax", 0.0)) + 3.4 * float(build.get("abdome", 0.0))
+	frame += 0.52 * float(genes.get("quadril", 0.0)) + 0.55 * float(genes.get("cintura", 0.0))
+	var legs := 5.4 * float(build.get("coxa", 0.0)) + 3.5 * float(build.get("extensores", 0.0))
+	legs += 2.7 * float(build.get("quadriceps", 0.0)) + 0.38 * float(genes.get("gluteo", 0.0))
+	var index := (19.2 if female else 20.8) + lean + bulk + frame + legs
+	return roundi(clampf(index, 18.5, 36.0) * h * h)

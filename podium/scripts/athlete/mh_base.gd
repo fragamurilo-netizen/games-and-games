@@ -283,6 +283,8 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 	var wrist: Vector3 = J["l-hand"]
 	var thigh := float(shape["coxa"])
 	var calf := float(shape["panturrilha"])
+	var posterior := float(shape.get("extensores", 0.0))
+	var quad := float(shape.get("quadriceps", 0.0))
 	var forearm := float(shape["antebraco"])
 	var trunk := (J["spine-1"] as Vector3).y
 	var neck := (J["neck"] as Vector3).y
@@ -307,8 +309,23 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 			v.z *= 1.0 + 0.58 * width
 		if w < 1.0 and v.y < trunk:
 			dy += _body_shift(v.y, levels, hip_offset, knee_offset) * (1.0 - w)
+			# O volume do quadril continua até o início da coxa. A transição
+			# preserva a linha central, o cós, a virilha e a frente do abdome.
+			if posterior != 0.0 and v.z < hip.z and absf(v.y - hip.y) < height * 0.102:
+				var band := 1.0 - smoothstep(0.009, 0.102, absf(v.y - hip.y) / height)
+				var side := smoothstep(0.004, 0.036, absf(v.x) / height)
+				var rear := smoothstep(0.0, 0.048, (hip.z - v.z) / height)
+				var shape_k := posterior * band * side * rear * (1.0 - w)
+				v.z += (v.z - hip.z) * shape_k
+				v.x *= 1.0 + 0.17 * shape_k
 			if v.y < hip.y:
-				v += (_muscle(v, hip, knee, 0.46) * thigh if v.y > knee.y else _muscle(v, knee, ankle, 0.34) * calf) * (1.0 - w)
+				if v.y > knee.y:
+					v += _thigh(v, hip, knee, thigh, quad, posterior) * (1.0 - w)
+				else:
+					var bulge := _muscle(v, knee, ankle, 0.32)
+					# Mais relevo atrás da perna. A crista da tíbia muda pouco.
+					bulge.z *= 1.24 if bulge.z < 0.0 else 0.36
+					v += bulge * calf * (1.0 - w)
 		v.y += dy
 		P[i] = v
 	for key: String in J:
@@ -353,6 +370,25 @@ static func _muscle(p: Vector3, start: Vector3, end: Vector3, peak: float) -> Ve
 	var c := start.lerp(end, t)
 	var bell := smoothstep(0.025, peak, t) * (1.0 - smoothstep(peak, 0.94, t))
 	return Vector3(p.x - signf(p.x) * c.x, 0, p.z - c.z) * bell
+
+
+## Perfis distintos do vasto lateral, do medial perto da patela e dos
+## posteriores. A face interna da coxa não atravessa a linha entre as pernas.
+static func _thigh(p: Vector3, hip: Vector3, knee: Vector3, mass: float, front: float, back: float) -> Vector3:
+	var t := inverse_lerp(hip.y, knee.y, p.y)
+	var center := hip.lerp(knee, t)
+	var side := signf(p.x)
+	var lateral := absf(p.x) - center.x
+	var z := p.z - center.z
+	var envelope := smoothstep(0.03, 0.39, t) * (1.0 - smoothstep(0.41, 0.94, t))
+	var vastus := smoothstep(0.14, 0.54, t) * (1.0 - smoothstep(0.54, 0.95, t))
+	var medial := smoothstep(0.53, 0.77, t) * (1.0 - smoothstep(0.77, 0.92, t))
+	var width := mass * envelope + front * (vastus * 0.46 if lateral > 0.0 else medial * 0.65)
+	var dx := lateral * width
+	if dx < 0.0:
+		dx *= smoothstep(0.0, 0.042, absf(p.x))
+	var depth := mass * envelope + (front * vastus if z > 0.0 else back * envelope * 0.67)
+	return Vector3(side * dx, 0.0, z * depth)
 
 
 static func _rot_about(c: Vector3, q: Quaternion) -> Transform3D:

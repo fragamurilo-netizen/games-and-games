@@ -68,7 +68,7 @@ func _reset(i: int) -> void:
 	var r: Dictionary = run[i]
 	var pw := power(i) if i != me else float(P()["forca"]) * 0.5 + 0.42
 	r.merge({"s": -0.2, "x": (i - (people.size() - 1) * 0.5) * 1.02, "v": 0.0, "y": 0.0, "vy": 0.0, "ar": false, "at": 0.0, "E": 1.0, "ph": rng.randf(), "done": -1.0,
-		"k": (0.962 if tipo == "mtb" or i == me else 0.969) + 0.05 * clampf((pw - 0.35) / 0.65, 0.0, 1.05) + rng.randfn(0, 0.006), "wx": 0.0, "gx": 0.0, "pump": 0.0, "low": 0.0, "down": 0.0, "react": rng.randf_range(0.02, 0.22), "tilt": 0.0, "whip": 0.0, "place": 0, "roll": 0.0}, true)
+		"k": (0.962 if tipo == "mtb" or i == me else 0.969) + 0.05 * clampf((pw - 0.35) / 0.65, 0.0, 1.05) + rng.randfn(0, 0.006), "wx": 0.0, "gx": 0.0, "pump": 0.0, "low": 0.0, "down": 0.0, "react": rng.randf_range(0.02, 0.22), "tilt": 0.0, "whip": 0.0, "place": 0, "roll": 0.0, "draft":0.0, "brake":0.0, "pitch":0.0}, true)
 	if tipo == "mtb":
 		r["s"] = -0.3 - (i / 4) * 2.2
 		r["x"] = ((i % 4) - 1.5) * 1.15
@@ -350,6 +350,11 @@ func _order_idx() -> Array:
 	return o
 
 
+## A proteção aerodinâmica exige alinhar as rodas sem tocar o adversário.
+static func slipstream(gap: float, lateral: float) -> float:
+	return smoothstep(0.65,1.52,gap) * (1.0 - smoothstep(1.65,6.8,gap)) * (1.0 - smoothstep(0.13,0.85,absf(lateral)))
+
+
 func _move(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	var s := float(r["s"])
@@ -387,8 +392,18 @@ func _move(i: int, dt: float) -> void:
 	var curv := (height(s + 0.9, x) + height(s - 0.9, x) - 2.0 * h) / 0.81
 	r["low"] = lerpf(float(r["low"]), 1.0 if pump else 0.0, 1.0 - exp(-dt * 13.0))
 	var lead := 0.0
+	var draft := 0.0
 	for q: Dictionary in run:
 		lead = maxf(lead, float(q["s"]))
+		if not q["ar"] and float(q["down"]) <= 0.0:
+			draft = maxf(draft,slipstream(float(q["s"])-s,float(q["x"])-x))
+	r["draft"] = lerpf(float(r["draft"]),draft if not r["ar"] else 0.0, 1.0-exp(-6.0*dt))
+	var brake: bool = i == me and Ctl.held("l") and not fin and not r["ar"]
+	r["brake"] = move_toward(float(r["brake"]),1.0 if brake else 0.0,dt*7.0)
+	if brake:
+		sprint = false
+	var pitch := Ctl.dir.y if i == me else clampf(-slope,-0.55,0.55)
+	r["pitch"] = lerpf(float(r["pitch"]),pitch if r["ar"] else 0.0,1.0-exp(-dt*9.0))
 	var top := vmax * (1.0 + 0.0022 * clampf(lead - s, 0.0, 25.0)) * float(r["k"]) * (byd(1.025, 1.0 if tipo == "mtb" else 0.990, 0.985 if tipo == "mtb" else 0.976) if i == me else 1.0)
 	if r["ar"]:
 		r["at"] = float(r["at"]) + dt
@@ -414,7 +429,10 @@ func _move(i: int, dt: float) -> void:
 			var w := good if pump else -good * 0.35
 			acc += w * (4.4 if tipo == "bmx" else 2.6)
 			r["pump"] = lerpf(float(r["pump"]), clampf(w, 0, 1), 1.0 - exp(-dt * 6.0))
-		acc -= v * v * (0.012 if tipo == "bmx" else 0.018) + (0.7 if tipo == "mtb" else 0.3)
+		acc -= v*v * (0.012 if tipo == "bmx" else 0.018) * (1.0-0.29*float(r["draft"])) + (0.7 if tipo == "mtb" else 0.3)
+		acc -= float(r["brake"]) * 7.0
+		if not sprint:
+			r["E"] = minf(1.0,float(r["E"]) + 0.013 * float(r["draft"])*dt)
 		if fin:
 			acc -= 3.2
 		v = maxf(0.6 if not fin else 0.0, v + acc * dt)
@@ -485,7 +503,9 @@ func _touch(i: int, r: Dictionary, h: float, slope: float) -> void:
 	var hit := slope * v - float(r["vy"])
 	r["ar"] = false
 	r["y"] = h
-	var clean := hit < 2.6
+	var alignment := absf(float(r["tilt"]) - atan(slope))
+	hit += 1.6 * smoothstep(0.09,0.60,alignment)
+	var clean := hit < 2.6 and alignment < 0.44
 	if hit > (11.0 if i == me else 13.0) or absf(float(r["whip"])) > 0.7:
 		_crash(i, "QUEDA NA RECEPÇÃO")
 		return
@@ -538,6 +558,13 @@ func _brain(i: int, r: Dictionary) -> Array:
 			if g > 0.0 and g < 9.0 and absf(tx - float(q[1])) < 0.9:
 				tx = float(q[1]) + (1.0 if float(q[1]) < 0.0 else -1.0)
 	r["wx"] = clampf((tx - x) * 1.8, -2.6, 2.6)
+	# Enquanto há distância para atacar, economiza energia no vácuo.
+	if u < 0.70 and float(r["E"]) < 0.64 and absf(kk) < 0.12 and tipo == "bmx":
+		for q: Dictionary in run:
+			var gap := float(q["s"]) - s
+			if gap > 2.5 and gap < 5.6 and absf(float(q["x"]) - x) < 1.2 and float(q["v"]) >= float(r["v"])-0.2:
+				r["wx"] = (float(q["x"])-x) * 1.4
+				break
 	var left := 1.0 - u
 	var go := float(r["E"]) > 0.06 and (left < 0.35 or float(r["E"]) > left * 0.9 + 0.1 or gun < 2.5)
 	return [slope < -0.05 and sin(gun * 3.0 + i * 4.0) < 0.15 + pw * 0.95, go]
@@ -581,7 +608,7 @@ func _place(i: int, dt: float) -> void:
 	var sl := (height(s + 0.45, x) - height(s - 0.45, x)) / 0.9
 	var tilt := atan(sl)
 	if r["ar"]:
-		tilt = clampf(atan2(float(r["vy"]), maxf(float(r["v"]), 1.0)) * 0.8 + 0.08, -0.7, 0.8)
+		tilt = clampf(atan2(float(r["vy"]), maxf(float(r["v"]), 1.0)) * 0.8 + 0.08 - 0.38 * float(r["pitch"]), -0.79, 0.83)
 	r["tilt"] = lerpf(float(r["tilt"]), tilt, 1.0 - exp(-dt * (14.0 if not r["ar"] else 5.0))) if dt > 0.0 else tilt
 	var f := t.basis.z
 	var yaw := atan2(f.x, f.z) - atan2(float(r["gx"]), maxf(float(r["v"]), 3.0)) * 0.6
@@ -606,6 +633,7 @@ func _place(i: int, dt: float) -> void:
 		ph = roundf(ph * 2.0) * 0.5 + 0.25
 	var rig := Moves.bike(a, ph, Gear.BIKES[bk], 1.0 if tipo == "bmx" or not pedal or sl > 0.1 else 0.25, 0.3)
 	var lo := float(r["low"])
+	rig["hip"] += Vector3(0,-0.02,0.115*float(r["pitch"])-0.10*float(r["brake"]))
 	var k := a.hip_h / 0.95
 	rig["hip"] = (rig["hip"] as Vector3) + Vector3(0, -0.24 * lo, -0.16 * lo - 0.10 * maxf(0.0, -float(r["tilt"]))) * k
 	rig["rot"] = (rig["rot"] as Vector3) + Vector3(14.0 * lo, 0, 0)
@@ -670,7 +698,12 @@ func _hud(h: Hud) -> void:
 	var x := h.W * 0.5
 	h.bar(Rect2(x - 310, h.H - 112, 290, 16), float(r["E"]), Hud.TEAL if float(r["E"]) > 0.25 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Energia")
 	h.bar(Rect2(x + 20, h.H - 112, 290, 16), float(r["v"]) / (vmax * 1.15), Hud.GOLD, Vector2(-1, -1), Vector2(-1, -1), "Velocidade  %d km/h" % int(float(r["v"]) * 3.6))
-	h.hint("{a} comprime na descida, solta na crista para saltar  ·  {b} pedala forte  ·  {left}{right} linha", h.H - 50, 23)
+	if r["ar"]:
+		h.hint("{up}{down} nivela a bicicleta  ·  {x} + {left}{right} chicote  ·  solte antes de pousar", h.H - 50, 23)
+	else:
+		h.hint("{a} comprime e solta para saltar  ·  {b} pedala forte  ·  {l} freia  ·  {left}{right} linha", h.H - 50, 23)
+		if float(r["draft"]) > 0.25:
+			h.text(Vector2(x,h.H-176),"VÁCUO  ·  %d%% menos arrasto" % roundi(float(r["draft"])*29),22,Hud.TEAL,"texto_forte",0,4)
 
 
 func _bot(dt: float) -> void:

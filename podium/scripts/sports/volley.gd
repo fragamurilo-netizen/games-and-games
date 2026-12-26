@@ -97,6 +97,9 @@ var ref2_st := {}
 var boards: Array = []
 var faces: Array = []
 var flags: Array = []              # bandeiras de vento da praia
+var tendencies: Array[Vector3] = []  # paralela/diagonal, curta/funda, lado do destino
+var defense_read := Vector3.ZERO
+var rival_style := "equilibrado"
 
 
 func _side(p: Dictionary, fora: bool) -> Array:
@@ -262,6 +265,9 @@ func W(s: int, q: Vector2, y := 0.0) -> Vector3:
 
 
 func _match() -> void:
+	tendencies.clear()
+	defense_read = Vector3.ZERO
+	rival_style = ["potência", "colocação", "equilibrado"][posmod(int(foe_p().get("semente", 0)), 3)]
 	server = rng.randi() % 2
 	pts = [0, 0]
 	rot = [rng.randi() % 2, rng.randi() % 2] if beach else [0, rng.randi() % 6]
@@ -294,7 +300,50 @@ func _new_point() -> void:
 	grade = ""
 	if beach:
 		bcall[1] = CALLS[rng.randi() % 3] if rng.randf() < 0.7 else "linha"
+		if rng.randf() < 0.40 + 0.48 * lv():
+			bcall[1] = _beach_read(bcall[1])
 	_shape("saque")
+
+
+## Só aprende com ataques já executados. A combinação na praia fica
+## fixa durante o ponto, para dar ao ataque a chance de mudar a jogada.
+func _remember_attack(origin: Vector3, target: Vector3, shot: String) -> void:
+	if target.z >= 0.0 or _is_out(target):
+		return
+	var wing := absf(origin.x) > 0.24 * HW and absf(target.x) > 0.20 * HW
+	var line := signf(origin.x * target.x) if wing else 0.0
+	var depth := 1.0 if shot == "b" else (-1.0 if shot == "y" else 0.0)
+	tendencies.append(Vector3(line, depth, target.x / HW))
+	if tendencies.size() > 6:
+		tendencies.pop_front()
+	defense_read = Vector3.ZERO
+	if tendencies.size() < 3:
+		return
+	var total := 0.0
+	for j in tendencies.size():
+		defense_read += tendencies[j] * float(j + 1)
+		total += j + 1
+	defense_read /= total
+
+
+func _beach_read(fallback: String) -> String:
+	if defense_read.y > 0.48:
+		return "recua"
+	if absf(defense_read.x) > 0.42:
+		return "linha" if defense_read.x > 0.0 else "diag"
+	return fallback
+
+
+func _defense_note() -> String:
+	if beach and st == "jogo" and nx.get("kind", "") == "atk" and nx["s"] == 0:
+		return {"linha": "Bloqueio na paralela", "diag": "Bloqueio na diagonal", "recua": "Finta de bloqueio"}[bcall[1]]
+	if beach:
+		return "Ataque rival · " + rival_style
+	if absf(defense_read.y) > 0.48:
+		return "Defesa antecipa largadas" if defense_read.y > 0 else "Defesa protege o fundo"
+	if absf(defense_read.x) > 0.42:
+		return "Bloqueio fecha a paralela" if defense_read.x > 0 else "Bloqueio fecha a diagonal"
+	return "Ataque rival · " + rival_style
 
 
 ## Lugares de quem não está envolvido na bola.
@@ -585,9 +634,21 @@ func _serve() -> void:
 			if mm.k >= 0.0 and mm.keys == SIGNAL:
 				mm.release()
 	slow = 0.92 if o == 0 else 1.0
-	_shape("ataque%d" % server if false else "saque")
+	_shape("saque")
 	_receive(o, float({"x": 0.42, "y": 0.28}.get(kd, 0.12)) * q)
 	note("saque %d q=%.2f %s" % [server, q, kd])
+
+
+## Resolve z(t) = 0 com a aceleração do vento. A forma racionalizada
+## evita perda de precisão mesmo com uma brisa quase paralela à rede.
+func _cross_time() -> float:
+	var z := (fl["p0"] as Vector3).z
+	var v := (fl["v"] as Vector3).z
+	var a := wind.z * float(fl.get("wk", 1.0))
+	var delta := v * v - 2.0 * a * z
+	if delta < 0.0 or absf(v) < 0.01 or z * v >= 0:
+		return -1.0
+	return -2.0 * z / (v + signf(v) * sqrt(delta))
 
 
 ## Garante que o voo passe por cima da rede.
@@ -597,8 +658,8 @@ func _lift_over() -> void:
 		var p0: Vector3 = fl["p0"]
 		if absf(v.z) < 0.01 or signf(p0.z) == signf(_bpos(float(fl["T"])).z):
 			return
-		var tn := -p0.z / v.z
-		if _bpos(tn).y > NET + 0.16:
+		var tn := _cross_time()
+		if tn <= 0 or _bpos(tn).y > NET + 0.16:
 			return
 		var wk := float(fl.get("wk", 1.0))
 		_launch(p0, _bpos(float(fl["T"])) - _drift(float(fl["T"])), float(fl["T"]) * 1.05, float(fl["g"]), float(fl.get("w", 0.0)))
@@ -614,9 +675,7 @@ func _tape(s: int, quality: float, threshold: float) -> bool:
 	var v: Vector3 = fl["v"]
 	if absf(v.z) < 0.1 or a.z * v.z >= 0.0:
 		return false
-	var tn := -a.z / v.z
-	for i in 3:
-		tn -= _bpos(tn).z / v.z
+	var tn := _cross_time()
 	if tn <= 0.025 or tn >= float(fl["T"]):
 		return false
 	var pos := _bpos(tn)
@@ -654,13 +713,18 @@ func _play_ball() -> void:
 		var s: int = nx["s"]
 		var tn := float(nx["t"])
 		match str(nx["kind"]):
+			"bloqueio":
+				if tb >= tn:
+					bp = _bpos(tn)
+					_blocked(s, nx["m"], bp.x, float(nx["tim"]))
+				return
 			"rede":
 				if tb >= T:
 					Sfx.play("rede", 0.8)
 					last = s
 					bp = _bpos(T)
 					var gap := float(nx.get("gap", -0.35))
-					var incoming := (fl["v"] as Vector3) - Vector3.UP * float(fl["g"]) * T
+					var incoming := (fl["v"] as Vector3) - Vector3.UP * float(fl["g"]) * T + wind * float(fl.get("wk", 1.0)) * T
 					var v := _after_net(incoming, gap)
 					var dt := (v.y + sqrt(v.y * v.y + 19.6 * maxf(0.0, bp.y - 0.11))) / 9.8
 					_launch(bp, bp + v * dt - Vector3.UP * 4.9 * dt * dt, dt)
@@ -682,6 +746,7 @@ func _play_ball() -> void:
 			"atk":
 				_approach(tn - tb)
 				if tb >= tn:
+					bp = _bpos(tn)
 					_attack()
 	if tb >= T and st == "jogo" and (nx.is_empty() or str(nx["kind"]) == "dig"):
 		_floor()
@@ -924,7 +989,10 @@ func _cover(s: int, hi: int, tp: Vector3) -> void:
 		m.stance = "baixa"
 	for i: int in [3, 4, 5]:
 		var m: Mover = M[1 - s][i]
-		m.goal.x = clampf(m.goal.x + tp.x * 0.22, -HW + 0.4, HW - 0.4)
+		var lean := defense_read * lv() if s == 0 else Vector3.ZERO
+		m.goal.x = clampf(m.goal.x + tp.x * 0.22 + lean.z * 1.40, -HW + 0.4, HW - 0.4)
+		if s == 0 and m.goal.z < -3.0:
+			m.goal.z = clampf(m.goal.z + lean.y * 1.7, -HL + 0.50, -2.9)
 
 
 ## Prepara o bloqueio do lado s contra o ataque em tp daqui a T segundos. Bola rápida pega bloqueio simples e
@@ -944,6 +1012,8 @@ func _set_block(s: int, tp: Vector3, T: float, ch: int, alta := false) -> void:
 	for k in n:
 		var m: Mover = M[s][cand[k][1]]
 		var gx := tp.x + (0.0 if k == 0 else 0.62 * (1.0 if k == 1 else -1.0) * signf(m.p.x - tp.x + 0.001))
+		if s == 1:
+			gx += signf(tp.x) * defense_read.x * L * 0.38
 		if s == 1 and rng.randf() > 0.45 + 0.45 * L:
 			gx += rng.randf_range(-1.4, 1.4)
 		m.goal = Vector3(clampf(gx, -HW, HW), 0, 0.55 if s == 0 else -0.55)
@@ -1025,6 +1095,14 @@ func _approach(left: float) -> void:
 			bm.freeze = true
 
 
+func _attack_depth(kd: String, aim: float) -> float:
+	if kd == "b":
+		return HL * clampf(0.30 + aim * 0.10, 0.2, 0.42)
+	if kd == "y":
+		return HL * 0.86
+	return HL * clampf(0.62 + aim * 0.24, 0.3, 0.88)
+
+
 func _attack() -> void:
 	var s: int = nx["s"]
 	var o := 1 - s
@@ -1053,7 +1131,9 @@ func _attack() -> void:
 	else:
 		q = clampf(rng.randfn(0.54 + 0.36 * L, 0.15), 0.08, 1.0)
 		var r := rng.randf()
-		kd = "a" if r < 0.52 else ("x" if r < 0.80 else ("b" if r < 0.92 else "y"))
+		var power := 0.42 if rival_style == "potência" else (0.16 if rival_style == "colocação" else 0.28)
+		var change := 0.34 if rival_style == "colocação" else 0.20
+		kd = "x" if r < power else ("a" if r < 1.0 - change else ("b" if r < 1.0 - change * 0.40 else "y"))
 		ax = rng.randf_range(-1, 1)
 		# foge do bloqueio
 		if rng.randf() < 0.3 + 0.5 * L:
@@ -1064,19 +1144,21 @@ func _attack() -> void:
 		for k in 1 + int(L * 4.0):
 			var cx := ax if k == 0 else rng.randf_range(-1, 1)
 			var cy := ay if k == 0 else rng.randf_range(-0.8, 0.9)
-			var c := Vector3(cx * HW * 0.84, 0, HL * clampf(0.62 + cy * 0.24, 0.3, 0.88))
+			var c := Vector3(cx * HW * 0.84, 0, _attack_depth(kd, cy))
+			var cross := absf(bp.z) / maxf(0.1, absf(bp.z - c.z))
 			var g := 9.0
 			for o2: Mover in M[0]:
 				g = minf(g, o2.dist(c))
 			for b: Dictionary in blk[0]:
-				g -= 1.2 * (1.0 - smoothstep(0.4, 1.0, absf((b["m"] as Mover).p.x - lerpf(bp.x, c.x, 0.12))))
+				if kd in ["a", "x"] and b["on"]:
+					g -= 1.8 * (1.0 - smoothstep(0.4, 1.0, absf((b["m"] as Mover).p.x - lerpf(bp.x, c.x, cross))))
 			if g > bg:
 				bg = g
 				ax = cx
 				ay = cy
 	q *= lerpf(0.75, 1.0, sq)
 	var sg := 1.0 if s == 0 else -1.0
-	var deep := HL * clampf(0.62 + ay * 0.24, 0.3, 0.88)
+	var deep := _attack_depth(kd, ay)
 	var T := 0.60
 	var hard := 0.55
 	match kd:
@@ -1087,11 +1169,9 @@ func _attack() -> void:
 		"b":
 			T = 1.05
 			hard = 0.30
-			deep = HL * clampf(0.30 + ay * 0.10, 0.2, 0.42)
 		"y":
 			T = 1.25
 			hard = 0.18
-			deep = HL * 0.86
 	T *= lerpf(1.18, 0.95, q)
 	hard *= lerpf(0.55, 1.0, q)
 	var sp := 1.0 - q
@@ -1108,22 +1188,41 @@ func _attack() -> void:
 	if q < 0.16 and kd != "b" and rng.randf() < 0.7:
 		_net_fault(s)
 		return
-	# bloqueio: a bola cruza a rede em xc
+	# Resolva primeiro o voo. Um toque na fita muda o lance antes do
+	# bloqueio. Uma bola alta pode passar inteiramente acima das mãos.
 	var from := bp
-	var f := absf(from.z) / maxf(absf(from.z - tgt.z), 0.1)
-	var xc := lerpf(from.x, tgt.x, f)
-	if kd in ["a", "x"] or kd == "b" and nx.get("tip", false) == false and false:
+	var elapsed := tb
+	var lift := kd in ["b", "y"]
+	_launch(from, tgt, T, 13.5 if kd == "x" else (12.0 if kd == "a" else 9.8))
+	fl["wk"] = {"x": 0.3, "a": 0.5}.get(kd, 1.2)
+	if not lift and _tape(s, q, 0.43 if kd == "x" else 0.32):
+		return
+	_lift_over()
+	var landing := _bpos(float(fl["T"]))
+	out = _is_out(landing) or landing.z * sg >= 0.0
+	if s == 0 and not out:
+		_remember_attack(from, landing, kd)
+	var cross_time := _cross_time()
+	if not lift and cross_time > 0.0 and cross_time < float(fl["T"]):
+		var at_net := _bpos(cross_time)
+		var xc := at_net.x
+		var when := elapsed + cross_time
 		var hitb: Dictionary = {}
 		var bestd := 9.0
 		for b: Dictionary in blk[o]:
-			if not b["on"] or absf(tb - float(b["jump"])) > 0.24:
+			var delta := absf(when - float(b["jump"]))
+			if not b["on"] or delta > 0.24:
 				continue
-			var dd := absf((b["m"] as Mover).p.x - xc)
+			var blocker: Mover = b["m"]
+			var reach := blocker.a.height() * 1.27 + (0.62 if ev["sexo"] == "m" else 0.52) - 4.9 * delta * delta
+			if at_net.y > reach + 0.11:
+				continue
+			var dd := absf(blocker.p.x - xc)
 			if dd < bestd:
 				bestd = dd
 				hitb = b
 		if bestd < 0.62:
-			var tim := 1.0 - absf(tb - float(hitb["jump"])) / 0.24
+			var tim := 1.0 - absf(when - float(hitb["jump"])) / 0.24
 			var pb := (0.86 - bestd * 0.55) * lerpf(0.55, 1.0, tim) * lerpf(1.0, 0.62, q) * (byd(1.15, 1.0, 0.9) if o == 0 else lerpf(0.75, 1.05, L))
 			# duplo e triplo fecham mais a rede
 			var more := 0
@@ -1132,17 +1231,8 @@ func _attack() -> void:
 					more += 1
 			pb *= 1.0 + 0.16 * more
 			if rng.randf() < pb:
-				_blocked(o, hitb["m"], xc, tim)
+				nx = {"kind": "bloqueio", "s": o, "m": hitb["m"], "t": cross_time, "tim": tim}
 				return
-	out = _is_out(tgt)
-	var lift := kd in ["b", "y"]
-	_launch(from, tgt, T, 13.5 if kd == "x" else (12.0 if kd == "a" else 9.8))
-	fl["wk"] = {"x": 0.3, "a": 0.5}.get(kd, 1.2)
-	if not lift and _tape(s, q, 0.43 if kd == "x" else 0.32):
-		return
-	_lift_over()
-	if beach:
-		out = _is_out(_bpos(float(fl["T"])))
 	if lift and o == 0:
 		hud.pop("LARGADA!" if kd == "b" else "POR CIMA!", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.26), 0.7)
 	slow = byd(0.62, 0.74, 0.86) if o == 0 and kd in ["a", "x"] else 1.0
@@ -1153,7 +1243,7 @@ func _blocked(o: int, m: Mover, xc: float, tim: float) -> void:
 	var r := rng.randf()
 	var sg := 1.0 if o == 0 else -1.0
 	Sfx.play("soco", 1.0, 0.75)
-	bp = Vector3(xc, maxf(bp.y - 0.2, NET + 0.15), 0.12 * sg)
+	bp.z = 0.02 * sg
 	last_i = m.data["i"]
 	if r < 0.52 + 0.2 * tim:
 		# ponto de bloqueio, com chance de cobertura
@@ -1251,7 +1341,7 @@ func _after_point() -> void:
 func _guide(_dt: float) -> void:
 	ring_u = -1.0
 	ring_lab = ""
-	if st != "jogo" or nx.is_empty() or str(nx["kind"]) == "rede":
+	if st != "jogo" or nx.is_empty() or str(nx["kind"]) in ["rede", "bloqueio"]:
 		return
 	var s: int = nx["s"]
 	var left := float(nx["t"]) - tb
@@ -1292,7 +1382,7 @@ func _guide(_dt: float) -> void:
 func _who() -> Mover:
 	if st == "saque" and server == 0:
 		return M[0][srv]
-	if st != "jogo" or nx.is_empty() or str(nx["kind"]) == "rede":
+	if st != "jogo" or nx.is_empty() or str(nx["kind"]) in ["rede", "bloqueio"]:
 		return null
 	if nx["s"] == 0:
 		return M[0][nx["i"]]
@@ -1324,6 +1414,8 @@ func _hud(h: Hud) -> void:
 	if phase != "play":
 		return
 	h.score(P(), foe_p(), str(pts[0]), str(pts[1]), "PRAIA" if beach else "VÔLEI", NAMES[stage])
+	if st in ["saque", "jogo"]:
+		h.text(Vector2(h.W - 48, h.H - 116), _defense_note(), 20, Hud.GOLD, "texto_forte", 1, 4)
 	var m := _who()
 	if m and draw_anim:
 		var c := _spt(m.p + Vector3(0, 2.35 + m.y, 0))
@@ -1369,7 +1461,7 @@ func _bot(_dt: float) -> void:
 		Ctl.bot_btn["l"] = beach and server == 0 and st_t > 0.4 and st_t < 0.45 and rng.randf() < 0.5
 		Ctl.bot_dir.x = sin(t)
 		return
-	if st != "jogo" or nx.is_empty() or str(nx["kind"]) == "rede":
+	if st != "jogo" or nx.is_empty() or str(nx["kind"]) in ["rede", "bloqueio"]:
 		return
 	var left := float(nx["t"]) - tb
 	var key := "%s%d" % [nx["kind"], rally]

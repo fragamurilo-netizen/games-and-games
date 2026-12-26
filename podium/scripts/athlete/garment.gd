@@ -269,6 +269,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var pr := _profile(P, L, cage, ring) if slack > 0.0 and part != 1 else {}
 	var cz := float(pr.get("cz", 0.0))
 	var front := _front(P, arm, cage, crotch, torso, u) if slack > 0.0 and part != 2 else PackedFloat32Array()
+	var fabric: Vector3 = o.get("tecido", Vector3(1.0, 1.0, 0.69))
 	var tucked := bool(o.get("por_dentro", false))
 	var waist := float(o.get("cintura", 0.3))
 	var fit := clampf(float(o.get("caimento", 0.0)), -1.0, 1.0)
@@ -316,7 +317,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			else:
 				# Pequenas ondulações que continuam até a barra livre.
 				rad += 0.005 * u * slack * sin(th * 9.0 + k) * smoothstep(0.0, 0.75, k)
-				y -= (0.009 - 0.005 * sin(th)) * k * u
+				y -= (0.010 - 0.007 * sin(th)) * k * u
+				# As costas são mais compridas, com fendas laterais mais curtas.
+				y += (0.008 * pow(absf(cos(th)), 8.0) - 0.010 * maxf(0.0, -sin(th))) * k * u
 			C[r] = Vector3(cos(th) * rad, y, cz + sin(th) * rad)
 			# As estampas partem do mesmo ponto na fileira original e na aba.
 			c0[r] = Vector4(p.x / float(L["sh_x"]), p.z - float(L["neck_z"]), 0, 0)
@@ -341,16 +344,19 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				# manga: abre até a boca; as compridas afinam até o punho, menos as de quimono
 				var taper := lerpf(0.44, 0.10, smoothstep(1.2, 1.6, slack))
 				var opening := smoothstep(0.02, maxf(minf(sleeve, 0.5), 0.1), al)
-				var cut := lerpf(size * 0.92, size, opening) + (0.014 if belt else 0.006) * slack
+				# A manga acompanha a seção local. Usar só o maior raio do braço
+				# fazia a boca das camisas abrir em cone, sobretudo nos atletas fortes.
+				var cut := lerpf(size * 0.93, size * 0.80, opening) + (0.015 if belt else 0.005) * slack
+				cut = minf(cut, (rr / u) + (0.039 if belt else 0.012) * slack + 0.005)
 				var want := (cut + 0.004 * fit + 0.002) * u * (1.0 - taper * smoothstep(0.5, 1.0, al))
 				if rr > 1e-4:
-					var ease := (0.005 + 0.006 * slack) * u
+					var ease := (0.003 + 0.006 * slack) * u
 					q = q.lerp(on + dv / rr * maxf(rr + ease, want), smoothstep(0.0, 0.16, al))
 				free = smoothstep(0.0, maxf(minf(sleeve, 0.7), 0.12), al) * (0.012 + 0.026 * slack)
 				# Punho duplo. Nas mangas longas a costura fecha o corte.
 				var cuff := 1.0 - smoothstep(0.0, 0.044, absf(sleeve - al))
 				q += N[i] * cuff * 0.0032 * u
-				free *= 1.0 - 0.65 * cuff
+				free *= (1.0 - 0.65 * cuff) / maxf(fabric.x, 1.0)
 			elif part == 0:
 				var d := Vector2(p.x, p.z - cz)
 				var rr2 := d.length()
@@ -374,7 +380,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				elif tucked:
 					var anchor := 1.0 - smoothstep(0.0, 0.090, t - waist)
 					var gather := exp(-pow((t - waist - 0.075) / 0.045, 2.0))
-					q += N[i] * (0.008 * slack * u * gather)
+					var pleats := sin(17.0 * th + t * 9.0) + 0.42 * sin(23.0 * th - t * 4.0)
+					q += N[i] * ((0.009 + 0.004 * pleats) * slack * u * gather)
 					q = q.lerp(p + N[i] * (0.005 * u), anchor)
 					free *= 1.0 - anchor
 			elif part == 2:
@@ -436,16 +443,20 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			if sleeve < 0.0:
 				var strap := lerpf(1.35, neck.w, smoothstep(0.70, 0.86, t))
 				roll = maxf(roll, 1.0 - smoothstep(0.0, 0.09, absf(ax - strap)))
-			q += N[i] * roll * (0.009 if belt else 0.004) * u
-			free *= 1.0 - 0.7 * roll
+			# A costura da gola puxa a malha até a base do pescoço.
+			var collar := smoothstep(0.90, 0.985, t) * (1.0 - smoothstep(0.45, 0.68, ax))
+			q = q.lerp(p + N[i] * (0.0032 * u), collar)
+			q += N[i] * roll * (0.008 if belt else 0.003) * u
+			free *= (1.0 - 0.7 * roll) * (1.0 - collar)
 		elif part == 1 and slack == 0.0:
 			var band := 1.0 - smoothstep(0.010, 0.042, absf(t - waist + 0.016))
 			var cuff := 1.0 - smoothstep(0.0, 0.032, absf(c1[r].y - leg))
-			q += N[i] * (0.002 * band + 0.0025 * cuff) * u
+			var grip := 1.0 - smoothstep(0.0, 0.038, absf(c1[r].y - leg + 0.030))
+			q += N[i] * (0.002 * band + 0.0028 * cuff + 0.0015 * grip) * u
 		# Folga reunida perto da cintura, manga e coxa. A ondulação entra
 		# na forma de repouso da simulação, inclusive quando a física desliga.
 		if free > 0.0 and part != 2:
-			var amplitude := minf(free * 0.25, 0.0048) * u
+			var amplitude := minf(free * 0.27, 0.0057) * u / maxf(0.94, fabric.x)
 			var phase := 0.0
 			if part == 1 or arm[i] > 0.5:
 				var level := c1[r].y if part == 1 else c1[r].x

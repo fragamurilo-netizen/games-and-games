@@ -102,7 +102,16 @@ static func _dress(a: Athlete, pieces: Array) -> void:
 		m.set_shader_parameter("cloth_tex", t2)
 		m.set_shader_parameter("cloth_rows", rows)
 		m.set_shader_parameter("cloth_on", 0.0)
-		ps.append({"n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
+		# Um mesmo conjunto pode misturar malha, cetim e saia plissada.
+		var fabric: Vector3 = a.spec.get("tecido", Vector3(1.0, 1.0, 0.69))
+		if kind == "saia":
+			fabric = Vector3(0.88, 1.22, 0.23)
+		elif kind == "baixo_s":
+			if int(a.kit.get("design", 0)) == Kits.Cut.BOXING:
+				fabric = Vector3(0.89, 1.06, 0.19)
+			else:
+				fabric.z *= 0.32
+		ps.append({"fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
 	a.cloth = {"p": ps, "fresh": true, "live": false, "dt": 0.0, "last": 1.0 / 60.0, "o": Vector3.ZERO, "b": Basis.IDENTITY}
 	_list.append(a)
 
@@ -184,27 +193,35 @@ static func tick() -> void:
 	var cl := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(cl, _pipe)
 	_rd.compute_list_bind_uniform_set(cl, _set1, 1)
+	# Só a etapa muda nas dez passagens. Monta o bloco uma vez por peça.
+	var jobs := []
+	for r: Array in run:
+		var a: Athlete = r[0]
+		for p: Dictionary in a.cloth["p"]:
+			var fabric: Vector3 = p["fabric"]
+			var pc := PackedByteArray()
+			pc.resize(64)
+			pc.encode_u32(0, p["n"])
+			pc.encode_u32(4, int(r[2]) * STRIDE)
+			pc.encode_u32(12, 1 if a.cloth["fresh"] else 0)
+			pc.encode_float(16, wind.x)
+			pc.encode_float(20, wind.y)
+			pc.encode_float(24, wind.z)
+			pc.encode_float(28, r[1])
+			pc.encode_float(32, r[3])
+			pc.encode_float(36, fmod(_time, 500.0))
+			pc.encode_float(40, p["rows"])
+			pc.encode_float(44, 9.8)
+			pc.encode_float(48, fabric.x)
+			pc.encode_float(52, fabric.y)
+			pc.encode_float(56, clampf(a.suor, 0.0, 1.0) * fabric.z)
+			jobs.append([p["set"], pc, ceili(int(p["n"]) / 64.0)])
 	for s: int in [0, 1, 2, 1, 2, 1, 2, 1, 2, 3]:
-		for r: Array in run:
-			var c: Dictionary = (r[0] as Athlete).cloth
-			for p: Dictionary in c["p"]:
-				var pc := PackedByteArray()
-				pc.resize(48)
-				pc.encode_u32(0, p["n"])
-				pc.encode_u32(4, int(r[2]) * STRIDE)
-				pc.encode_u32(8, s)
-				pc.encode_u32(12, 1 if c["fresh"] else 0)
-				pc.encode_float(16, wind.x)
-				pc.encode_float(20, wind.y)
-				pc.encode_float(24, wind.z)
-				pc.encode_float(28, r[1])
-				pc.encode_float(32, r[3])
-				pc.encode_float(36, fmod(_time, 500.0))
-				pc.encode_float(40, p["rows"])
-				pc.encode_float(44, 9.8)
-				_rd.compute_list_bind_uniform_set(cl, p["set"], 0)
-				_rd.compute_list_set_push_constant(cl, pc, 48)
-				_rd.compute_list_dispatch(cl, int(ceil(int(p["n"]) / 64.0)), 1, 1)
+		for job: Array in jobs:
+			job[1].encode_u32(8, s)
+			_rd.compute_list_bind_uniform_set(cl, job[0], 0)
+			_rd.compute_list_set_push_constant(cl, job[1], 64)
+			_rd.compute_list_dispatch(cl, job[2], 1, 1)
 		_rd.compute_list_add_barrier(cl)
 	_rd.compute_list_end()
 	for r: Array in run:

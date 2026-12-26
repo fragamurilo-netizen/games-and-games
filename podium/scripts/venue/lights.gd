@@ -113,7 +113,8 @@ func _rig() -> void:
 		kl.shadow_enabled = true
 		kl.shadow_blur = 1.85 if q >= 2 else 2.6
 		if q >= 2:
-			kl.shadow_normal_bias = 0.85
+			kl.shadow_normal_bias = 0.70 if Gfx.at(Gfx.ULTRA) else 0.79
+			kl.shadow_bias = 0.039
 			kl.directional_shadow_blend_splits = true
 			kl.directional_shadow_split_1 = 0.09 if i == 0 else 0.24
 			kl.directional_shadow_split_2 = 0.24

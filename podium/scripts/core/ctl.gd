@@ -27,6 +27,15 @@ const PAD_COLS := {
 	JOY_BUTTON_A: ["#5fc24a", "#7fa8ff", "#f4f6ff"], JOY_BUTTON_B: ["#ef5a4c", "#ff6a70", "#f4f6ff"], JOY_BUTTON_X: ["#4aa0f0", "#f08ad0", "#f4f6ff"], JOY_BUTTON_Y: ["#f6c83a", "#4fd8b0", "#f4f6ff"],
 }
 
+## Perfis de fábrica. Qualquer mapeamento salvo pelo jogador tem prioridade.
+const SPORT_PAD := {
+	"futebol": {"a": JOY_BUTTON_A, "b": JOY_BUTTON_LEFT_SHOULDER, "x": JOY_BUTTON_B, "y": JOY_BUTTON_X, "l": JOY_BUTTON_Y},
+	"boxe": {"a": JOY_BUTTON_X, "b": JOY_BUTTON_Y, "x": JOY_BUTTON_A, "y": JOY_BUTTON_B},
+	"tkd": {"a": JOY_BUTTON_A, "b": JOY_BUTTON_B, "x": JOY_BUTTON_Y, "y": JOY_BUTTON_X},
+}
+static var layout := ""
+static var flick := Vector2.ZERO
+static var _centered := true
 static var dir := Vector2.ZERO     # x para a direita, y para cima
 static var aim := Vector2.ZERO     # movimento de mira deste passo (mouse ou alavanca)
 static var pad := false            # último aparelho usado foi o controle
@@ -218,12 +227,30 @@ static func _stick(ax: JoyAxis, ay: JoyAxis) -> Vector2:
 	return v / l * minf((l - dead) / (0.95 - dead), 1.0)
 
 
+static func button(k: String) -> int:
+	if not bot_on and SPORT_PAD.has(layout) and pads == PADS:
+		return int(SPORT_PAD[layout].get(k, pads[k]))
+	return int(pads[k])
+
+
+## Um gesto por saída do centro. A histerese filtra o retorno da mola da alavanca.
+static func gesture(v: Vector2) -> void:
+	flick = Vector2.ZERO
+	if v.length() < 0.35:
+		_centered = true
+	elif v.length() >= 0.68 and _centered:
+		_centered = false
+		if not _hold:
+			flick = Vector2(v.x, -v.y).normalized()
+
+
 static func poll(dt := 1.0 / 60.0) -> void:
 	if keys.is_empty():
 		defaults()
 	_prev = _now
 	_now = {}
 	_retaps.clear()
+	flick = Vector2.ZERO
 	if bot_on and bot_pad:
 		_as_pad(dt)
 	if bot_on and not bot_pad:
@@ -243,7 +270,7 @@ static func poll(dt := 1.0 / 60.0) -> void:
 				d = Vector2(ls.x, -ls.y)
 		dir = d.limit_length(1.0)
 		for k: String in ACTIONS:
-			_now[k] = _key(keys[k]) or _pad_on(pads[k])
+			_now[k] = _key(keys[k]) or _pad_on(button(k))
 		# os gatilhos repetem os botões de ombro enquanto estiverem livres
 		if not LT in pads.values():
 			_now["l"] = _now["l"] or _pad_on(LT)
@@ -258,6 +285,7 @@ static func poll(dt := 1.0 / 60.0) -> void:
 		if _click or _mouse_down:
 			_now["a"] = true
 		var rs := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
+		gesture(rs)
 		rs = rs * (0.35 + 0.65 * rs.length()) * stick_sens
 		var st := (rs + Vector2(dir.x, -dir.y) * (stick_sens if pad else 1.0)) * dt * 0.9
 		aim = _mouse * 0.0022 * mouse_sens + (Vector2(st.x, -st.y) if invert and pad else st)
@@ -267,7 +295,7 @@ static func poll(dt := 1.0 / 60.0) -> void:
 		if not _key_down.is_empty() or not _button_down.is_empty() or _mouse_down:
 			for k: String in ACTIONS:
 				if _prev.get(k, false):
-					_retaps[k] = _tapped(keys[k], pads[k]) or (k == "a" and _mouse_down)
+					_retaps[k] = _tapped(keys[k], button(k)) or (k == "a" and _mouse_down)
 			_retaps["left"] = _tapped([KEY_LEFT, KEY_A], JOY_BUTTON_DPAD_LEFT)
 			_retaps["right"] = _tapped([KEY_RIGHT, KEY_D], JOY_BUTTON_DPAD_RIGHT)
 			_retaps["up"] = _tapped([KEY_UP, KEY_W], JOY_BUTTON_DPAD_UP)
@@ -363,6 +391,8 @@ static func clear() -> void:
 	_flush_taps()
 	_retaps.clear()
 	_triggers.clear()
+	_centered = true
+	flick = Vector2.ZERO
 	_tog = {"r": false, "l": false}
 	_mouse = Vector2.ZERO
 	dir = Vector2.ZERO
@@ -427,7 +457,7 @@ static func glyph(b: String) -> Dictionary:
 		return pad_glyph(JOY_BUTTON_BACK)
 	if b == "retry":
 		return pad_glyph(JOY_BUTTON_X)
-	return pad_glyph(JOY_BUTTON_A if b == "ok" else (JOY_BUTTON_B if b == "back" else int(pads[b])))
+	return pad_glyph(JOY_BUTTON_A if b == "ok" else (JOY_BUTTON_B if b == "back" else button(b)))
 
 
 static func pad_glyph(c: int) -> Dictionary:

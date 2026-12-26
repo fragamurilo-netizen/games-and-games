@@ -3,6 +3,36 @@
 Atualizado em 25/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **152 provas de 49 esportes**, masculino e feminino.
 
+### Rivalidade, equipamento e controle
+
+A quinta etapa parte de `de177044`. A Rivalidade em Prova livre compara a classificação da prova
+inteira com a do mesmo adversário. É preciso vencer duas vezes na mesma série. Empates deixam
+o placar intacto. O rival recebe até 0,045 de força adicional quando está atrás. Ao repetir a rodada
+o elenco é preservado e a simulação recebe uma nova semente. `Save.d["series"]` conta séries vencidas
+por prova. As outras opções de revanche preservam o sorteio original.
+
+- `Physique` escolhe altura e preparo pelo id da prova e pela modalidade. A aba Detalhes permite
+  editar os extensores, os glúteos e dez tatuagens. Ao carregar fichas antigas o editor completa
+  só os campos que faltam. A roupa usa marcas fictícias originais e o cabelo responde à aceleração.
+  Na qualidade Baixa o cabelo é rígido. Os uniformes usam o programa de computação `cloth.glsl`.
+  Reimporte o projeto ao alterar o tamanho dos parâmetros desse programa.
+- `Ctl.button` mostra os comandos por esporte nos controles de fábrica e prioriza remapeamentos
+  pessoais. Um toque da alavanca direita pede recentralização antes do próximo gesto. As defesas
+  de boxe e taekwondo ganham uma janela de resposta no impacto. A lateral de campo e quadra
+  recebe treinadores com o kit `tecnico`. Em campo eles ficam depois do time na lista do elenco
+  e fora da formação tática. No basquete os árbitros continuam no fim de `ath`.
+- Em futebol e basquete, `_cut` usa a direção e a inércia. O lado da saída influencia o desarme.
+  A visão do goleiro considera a posição dos defensores. Em raquetes e vôlei os rivais reagem
+  às repetições. Skate e BMX livre têm bônus por linha e recepção. BMX de corrida e mountain bike
+  simulam vácuo e correção da inclinação no ar. `EventReport` reúne os números dessas provas.
+- `RacePace` orienta a disputa de posição, o vácuo na estrada e a reserva para cada trecho do triatlo.
+  A natação ajusta a braçada, a marola das raias vizinhas e a impulsão na parede. Use
+  `NADO=queima bash tools/run.sh play_test --ev=50livre --tv` para verificar também o aviso sonoro.
+  Ao conferir a bicicleta, observe as rodas e a transmissão. No skate, olhe o shape por baixo
+  e a fixação dos eixos em `bash tools/run.sh --foto equipment_test --out=/tmp/itens`.
+- Verifique `tactics_test`, `court_read_test`, `face_motion_test`, `cabelo_test` e os testes gerais
+  de `tools/ci.sh`. Fotos adicionais com `bash tools/run.sh --foto menu_shot --telas=rivalidade:fut_m,editor:6:0:tatuagem`.
+
 ### Da abertura à zona mista
 
 A quarta etapa parte de `d369918c`. A entrada alterna entre arena, atleta e adversário. Se alguém

@@ -3,6 +3,8 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled;
 #define CLOTH
 #include "athlete.gdshaderinc"
 #include "athlete_light.gdshaderinc"
+uniform float suor = 0.0;
+uniform float absorption = 0.68;
 uniform sampler2D dobras : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D malha : filter_linear_mipmap_anisotropic, repeat_enable;
 // Desenho e encaixe do cós escolhidos em Kits.make.
@@ -35,7 +37,9 @@ const int CUT_CLIMBING = 25;
 const int CUT_BASEBALL = 26;
 const int CUT_CRICKET = 27;
 const int CUT_OFFICIAL = 28;
+const int CUT_STAFF = 29;
 uniform int design = 0;
+#include "kit_supplier.gdshaderinc"
 uniform bool tucked = false;
 uniform bool undershirt = false;
 uniform float seed = 0.0;
@@ -100,6 +104,9 @@ vec3 lettering(vec3 c, float d, float pixel) {
 		bool large = design == CUT_BASKETBALL;
 		vec2 h = back ? vec2(0.06 * float(n), 0.10) : (large ? vec2(0.041 * float(n), 0.070) : vec2(0.026 * float(n), 0.042));
 		float cy = back ? 0.62 : (large ? 0.53 : max(0.58, top_hem + 0.12));
+		if (!back && (design == CUT_FOOTBALL || design == CUT_KEEPER || design == CUT_HOCKEY || design == CUT_VOLLEYBALL)) {
+			cy = 0.653;
+		}
 		c = transfer(c, back, vec2(0.0, cy), h, ivec3(number.xy, -1), n, pixel);
 	}
 	return c;
@@ -243,7 +250,7 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 			float zip = stitch(closure, 0.005, s);
 			c *= 1.0 - 0.19 * zip;
 			height += zip * 0.0014;
-		} else if (design == CUT_RIDING || design == CUT_BASEBALL || design == CUT_RUGBY || design == CUT_RACKET || design == CUT_CRICKET || design == CUT_OFFICIAL || design == CUT_PRECISION) {
+		} else if (design == CUT_RIDING || design == CUT_BASEBALL || design == CUT_RUGBY || design == CUT_RACKET || design == CUT_CRICKET || design == CUT_OFFICIAL || design == CUT_STAFF || design == CUT_PRECISION) {
 			bool jacket = design == CUT_RIDING;
 			bool baseball = design == CUT_BASEBALL;
 			float half_width = jacket ? 0.022 : 0.014;
@@ -259,12 +266,47 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 				c = mix(c, white, (1.0 - smoothstep(-s, s, fold + 0.034)));
 				c = mix(c, navy, 0.92 * stitch(fold, 0.018, s));
 				height += 0.0017 * stitch(fold, 0.015, s);
+			} else if (design == CUT_STAFF) {
+				float fold = ax - 0.034 + (t - 0.84) * 0.16;
+				float collar = stitch(fold, 0.022, s) * smoothstep(0.823, 0.863, t);
+				c = mix(c, top_col * 1.85, collar);
+				c = mix(c, top_col2, stitch(fold - 0.017, 0.0018, s) * collar);
+				height += 0.003 * collar;
 			} else if (baseball) {
 				c = mix(c, trim_col, stitch(ax - 0.016, 0.0023, s));
 			}
 		}
 	}
 	return c;
+}
+
+// Umidade nas zonas de contato do corpo. A frente de absorção se
+// espalha pelas fibras do molde com o esforço acumulado, sem usar TIME.
+float moisture(bool bottom, float x, float y, float pixel) {
+	if (suor < 0.015 || absorption <= 0.0 || wet > 0.5 || pixel > 0.030) {
+		return 0.0;
+	}
+	float amount = clamp(suor, 0.0, 1.0);
+	float depth = abs(c0.y);
+	float t = c1.z;
+	float ax = abs(x);
+	float zone;
+	if (bottom) {
+		// Umidade que migrou pelo cós, só nas costas e nos lados.
+		zone = (1.0 - smoothstep(-0.003, 0.095, bot_waist - t)) * (1.0 - smoothstep(-0.010, 0.036, c0.y));
+	} else {
+		float underarm = smoothstep(0.069, 0.157, ax) * gomo(t, 0.718, 0.173)
+			* (1.0 - smoothstep(0.023, 0.120, depth)) * (1.0 - smoothstep(0.06, 0.28, c1.x));
+		float spine = gomo(x, 0.0, 0.072) * gomo(t, 0.67, 0.51);
+		float neck = gomo(x, 0.0, 0.127) * gomo(t, 0.886, 0.145);
+		float chest = gomo(x, 0.0, 0.084) * gomo(t, 0.75, 0.23);
+		zone = max(underarm, c0.y < 0.0 ? 0.75 * spine + 0.54 * neck : 0.56 * neck + 0.39 * chest);
+	}
+	vec2 uv = vec2(x + c0.y * 0.31, y) + vec2(0.38, 0.81) * seed;
+	float grain = noise2(uv * vec2(41.0, 26.0)) - 0.5;
+	grain += 0.53 * (noise2(uv * 138.0) - 0.5) * (1.0 - smoothstep(0.002, 0.005, pixel));
+	float absorbed = smoothstep(0.72 - 0.52 * amount, 1.02 - 0.43 * amount, zone + 0.26 * grain);
+	return absorbed * amount * absorption * (bottom ? 0.42 : 1.0) * (1.0 - smoothstep(0.016, 0.030, pixel));
 }
 
 void fragment() {
@@ -283,7 +325,8 @@ void fragment() {
 	float overlap_m = 0.0;
 	if (bottom && !tucked && top_on > 0.5 && top_hem < bot_waist - 0.02) {
 		overlap_m = cover_top();
-		if (overlap_m > (skirt ? 0.004 : 0.009 + 0.009 * UV2.y)) {
+		float fold = design == CUT_SKATE ? 0.036 : 0.009 + 0.009 * UV2.y;
+		if (overlap_m > (skirt ? 0.004 : fold)) {
 			discard;
 		}
 	}
@@ -446,9 +489,10 @@ void fragment() {
 			ridge += 0.0012 * inside + 0.00035 * stitch(e - 0.11, 0.055, ea);
 		}
 	}
+	c = supplier_print(c, bottom, skirt, span, ridge, print_mask);
 	float px = max(fwidth(d), 0.0002);
 	float edge_aa = max(0.0007, 0.56 * px);
-	vec3 edging = (bottom && (design == CUT_RIDING || design == CUT_SKATE || design == CUT_FENCING || design == CUT_PRECISION)) ? bot_col : trim_col;
+	vec3 edging = (bottom && (design == CUT_RIDING || design == CUT_SKATE || design == CUT_FENCING || design == CUT_STAFF || design == CUT_PRECISION)) ? bot_col : trim_col;
 	if (design == CUT_GI && (bottom || c0.z > 0.5 || c1.z < 0.30)) {
 		edging = bottom ? bot_col : top_col;
 	}
@@ -575,6 +619,13 @@ void fragment() {
 			}
 		}
 	}
+	// A estampa impermeável reflete a luz sem absorver o suor da malha.
+	float fabric_water = moisture(bottom, x, y, span) * (1.0 - max(patch, print_mask));
+	if (bib > 0.5 && !bottom && abs(x) < 0.105 && abs(y - 0.52 * torso_m) < 0.075) {
+		fabric_water = 0.0;
+	}
+	c *= 1.0 - 0.58 * fabric_water;
+	coating = min(0.85, coating + 0.53 * fabric_water);
 	// dobras do tecido: largas na peça solta, só junto das articulações na peça justa
 	vec2 m = vec2(c0.x * 0.19 + c0.y * 0.35, bottom && !skirt ? c1.y * limbs_m : (c0.z > 0.5 ? c1.x * arm_m + 0.4 : c1.z * torso_m));
 	vec2 fu = m * mix(vec2(1.5, 1.1), vec2(1.15, 0.95), loose) + vec2(seed, seed * 0.7 + (bottom ? 0.37 : 0.0));
@@ -593,6 +644,16 @@ void fragment() {
 	}
 	if (design == CUT_AQUATIC || design == CUT_POLO || design == CUT_NEOPRENE) {
 		amt *= 0.32;
+	}
+	// Em malhas elásticas, a tração abre a trama e desfaz vincos.
+	// Nas peças de compressão o debrum envolve o quadríceps e o bíceps.
+	float stretch = (1.0 - loose) * clamp(tensa, 0.0, 1.0);
+	amt *= 1.0 - 0.47 * stretch - 0.28 * fabric_water;
+	if (!skirt && loose < 0.10 && (bottom || c0.z > 0.5) && d < 0.044) {
+		float spacing = stitch(d - trim_w - 0.012, 0.0024, span);
+		float grip = stitch(d - trim_w - 0.017, 0.0012, span);
+		c *= 1.0 - 0.115 * spacing + 0.12 * grip;
+		ridge += 0.00051 * spacing + 0.00032 * grip;
 	}
 	vec2 fv = loose > 0.05 ? fu : fu.yx * vec2(2.0, 1.2);
 	// A cava puxa o tecido em direção ao ombro. A normal recebe
@@ -620,8 +681,22 @@ void fragment() {
 	vec4 fo = texture(dobras, fv);
 	vec2 wu = vec2(c0.x * 0.19 + c0.y * 0.2, bottom && !skirt ? c1.y * limbs_m : c1.z * torso_m + c1.x * arm_m) * 13.0;
 	wu *= canvas ? vec2(0.54, 0.72) : (satin ? vec2(1.35, 0.72) : vec2(0.92, 0.92));
+	// O padrão fica preso à malha em repouso durante a flexão.
 	vec4 we = texture(malha, wu);
+	// Canais diagonais de ventilação tricotados nas costas e no peito.
+	// A frequência cai antes que o canal fique menor que um pixel.
+	if (!bottom && !canvas && tela > 0.0 && span < 0.005) {
+		float channels = (1.0 - smoothstep(0.0013, 0.0047, span)) * (1.0 - max(patch, print_mask)) * tela;
+		float pitch = (abs(x) + 0.37 * c0.y) * 2.0 + y + 0.021 * sin(18.0 * y);
+		float wave = 0.5 + 0.5 * cos(pitch * 321.0);
+		float arcs = smoothstep(0.73, 0.98, wave);
+		float zone = smoothstep(0.044, 0.11, abs(x)) + 0.38 * (1.0 - smoothstep(0.02, 0.15, abs(x)));
+		float thread = channels * zone * arcs;
+		c *= 1.0 - 0.113 * thread;
+		ridge += 0.00024 * thread;
+	}
 	c *= mix(1.0, 0.66 + 0.62 * fo.a, amt * 0.92);
+	c = mix(c, vec3(1.0), 0.018 * stretch * (1.0 - print_mask));
 	// fio a fio a cor nunca é igual: mescla fina e um desbotado leve onde o tecido estica
 	float px_m = length(fwidth(m));
 	float hea = mix(0.5, noise2(wu * 23.0), clamp(1.5 - px_m * 300.0, 0.0, 1.0)) * 0.6 + mix(0.5, noise2(wu * 61.0 + 3.0), clamp(1.5 - px_m * 800.0, 0.0, 1.0)) * 0.4;
@@ -633,7 +708,7 @@ void fragment() {
 		c *= 0.4;
 	}
 	NORMAL = sewn_normal(NORMAL, VERTEX, ridge * (1.0 - smoothstep(0.003, 0.010, span)));
-	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, 1.18 * amt);
+	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, (canvas ? 1.02 : 0.94) * amt);
 	// a trama só existe de perto: de longe ela viraria faixas que tremem
 	float trama = (1.0 - smoothstep(0.00085, 0.0031, px_m)) * (1.0 - 0.72 * print_mask);
 	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, (canvas ? 0.82 : 0.44) * trama);

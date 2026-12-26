@@ -71,6 +71,7 @@ func _setup() -> void:
 			_gates(c2, 40.0, 955.0)
 	T = 0.0
 	for s: Dictionary in stages:
+		s["start_time"] = T
 		T += float(s["L"]) / float(s["V"])
 	for i in people.size():
 		var n := Node3D.new()
@@ -79,6 +80,14 @@ func _setup() -> void:
 		n.add_child(ath[i])
 		var pw := power(i) if i != me else float(P()["forca"]) * 0.5 + 0.42
 		var r := {"n": n, "st": 0, "s": -0.4 - (i / 4) * 1.5, "x": ((i % 4) - 1.5) * 1.2, "v": 0.0, "E": 1.0, "eff": 0.6, "done": -1.0, "c": 0.958 + 0.05 * clampf((pw - 0.35) / 0.65, 0, 1.05) + rng.randfn(0, 0.005), "surge": rng.randf_range(0.72, 0.9), "wx": 0.0, "ph": rng.randf(), "wait": 0.0, "dr": false, "gx": 0.0}
+		# O traço define a disposição para atacar. A semente mantém a
+		# preferência de roda e a janela de reação nas revanches.
+		var bold := float(r["ph"])
+		match str(people[i].get("traco", "")):
+			"explosivo", "showman": bold = 0.62 + 0.38 * bold
+			"calmo", "frio": bold *= 0.42
+		r.merge({"bold": bold, "decide": 0.0, "target": 0.6, "lane": r["x"],
+			"attack": -1.0, "recover": -1.0, "pass": -1.0, "sp": 0.0})
 		if kind == "keirin":
 			r["s"] = -0.5 - i * 2.1
 			r["x"] = 0.6
@@ -195,7 +204,11 @@ func _derny() -> void:
 func _xf(st: int, s: float, x: float) -> Transform3D:
 	var e: Dictionary = stages[st]
 	if e.has("pista"):
-		return Venues.oval_point(s + 0.0, Venues.TL, Venues.TR + 0.35 + x)
+		# O percurso extra da raia externa já entra em ds. Mudar de
+		# raia tem de preservar a posição em relação à linha de chegada.
+		var track := Venues.oval_point(s, Venues.TL, (400.0 - 4.0 * Venues.TL) / TAU)
+		track.origin -= track.basis.x * x
+		return track
 	if e.has("velo"):
 		return Venues.velo_xf(s, 0.35 + x)
 	var t := Venues.road_xf(e["c"], s + float(e["s0"]))
@@ -245,6 +258,11 @@ func _tick(dt: float) -> void:
 		gun += dt
 		var order := range(people.size())
 		order.sort_custom(func(a: int, b: int) -> bool: return total_done(run[a]) > total_done(run[b]))
+		# Todos enxergam o mesmo instante do pelotão, mesmo quem está
+		# atrás e seria atualizado depois da roda que está seguindo.
+		for r: Dictionary in run:
+			r["start"] = Vector3(r["s"], r["x"], r["v"])
+			r["stage"] = r["st"]
 		for i: int in order:
 			_move(i, dt)
 			_place(i, dt)
@@ -286,25 +304,35 @@ func _move(i: int, dt: float) -> void:
 	var S: Dictionary = stages[st]
 	var M: Dictionary = INFO[S["modo"]]
 	var Vc := float(S["V"]) * float(r["c"]) * (byd(1.02, 1.0, 0.985) * (1.006 if kind == "keirin" else 1.0) if i == me else 1.0)
-	var u := total_done(r) / total_len()
-	var grade := _xf(st, float(r["s"]), 0).basis.z.y
-	# quem está na frente e perto
+	var u := _work(r)
+	var grade := _xf(st, float(r["s"]), 0).basis.z.y if kind == "estrada" else 0.0
+	var gap: float = M["gap"]
+	var here: Vector3 = r["start"]
 	var ahead := 99.0
 	var ahead_v := 0.0
 	var ahead_x := 0.0
-	var ahead_i := -1
-	for j in people.size():
-		if j == i or int(run[j]["st"]) != st or float(run[j]["wait"]) > 0.0:
+	var shelter := 0.0
+	for other: Dictionary in run:
+		if other["stage"] != st or float(other["wait"]) > 0.0 or float(other["done"]) > 0.0:
 			continue
-		var g := float(run[j]["s"]) - float(r["s"])
-		if g > 0.0 and g < ahead and absf(float(run[j]["x"]) - float(r["x"])) < 0.75:
+		var near: Vector3 = other["start"]
+		var g := near.x - here.x
+		var side := absf(near.y - here.y)
+		if g <= 0.0 or g > gap * 3.4 or side > 1.0:
+			continue
+		if side < 0.59 and g < ahead:
 			ahead = g
-			ahead_v = run[j]["v"]
-			ahead_x = run[j]["x"]
-			ahead_i = j
-	var gap: float = M["gap"]
-	var drafting := ahead < gap * 2.6
-	r["dr"] = drafting
+			ahead_v = near.z
+			ahead_x = near.y
+		# Atrás da roda o ar volta aos poucos. Dois líderes não
+		# duplicam a proteção e correr lado a lado não dá desconto.
+		var wake := smoothstep(0.25, 0.88, g / gap) * (1.0 - smoothstep(1.1, 3.2, g / gap))
+		shelter = maxf(shelter, wake * (1.0 - smoothstep(0.16, 0.90, side)))
+	var saving := shelter * (1.0 - float(M["draft"])) * smoothstep(0.1, 0.84, here.z / Vc)
+	saving *= 1.0 - 0.63 * smoothstep(0.01, 0.09, grade)
+	r["saving"] = saving
+	r["dr"] = saving > 0.015
+	r["grade"] = grade
 	var sprint := 0.0
 	if i == me:
 		r["eff"] = clampf(float(r["eff"]) + Ctl.dir.y * dt * 0.45, 0.0, 1.0)
@@ -312,8 +340,11 @@ func _move(i: int, dt: float) -> void:
 		if Ctl.held("a") and float(r["E"]) > 0.02:
 			sprint = 1.0
 	else:
-		_brain(i, r, u, ahead, ahead_i, drafting)
-		sprint = float(r.get("sp", 0.0))
+		if gun >= float(r["decide"]):
+			_brain(r, u, ahead, ahead_v, ahead_x)
+		r["eff"] = move_toward(float(r["eff"]), float(r["target"]), dt * 0.45)
+		r["wx"] = clampf((float(r["lane"]) - here.y) * 2.0, -float(M["side"]), float(M["side"]))
+		sprint = float(r["sp"])
 	r["sprint"] = move_toward(float(r.get("sprint", 0.0)), sprint, dt * 1.4)
 	var effort := game_plan if i == me else 0.0
 	var want := Vc * (0.90 + 0.14 * float(r["eff"]) + (0.095 + 0.035 * effort) * float(r["sprint"]))
@@ -323,18 +354,19 @@ func _move(i: int, dt: float) -> void:
 		want *= clampf(1.0 - grade * (3.6 if grade > 0 else 2.2), 0.45, 1.5)
 	if gun < 8.0 and st == 0:
 		want *= 1.03
-	if kind == "keirin" and motor != null and motor.visible:
-		want = minf(want, _motor_v() + maxf(0.0, (motor_s - 2.2 - float(r["s"])) * 1.2))
+	var paced := kind == "keirin" and motor_s <= 700.0
+	if paced:
+		want = minf(want, _motor_v() + (motor_s - 2.4 - here.x) * 0.9)
 	# não atravessa quem está à frente
-	if ahead < gap and absf(ahead_x - float(r["x"])) < 0.55:
-		want = minf(want, ahead_v - (gap - ahead) * 1.5)
+	if ahead < gap * 1.45:
+		want = minf(want, ahead_v + (ahead - gap) * 1.45)
 	var acc := 1.1 if S["modo"] == "run" else (0.75 if S["modo"] == "bike" else 0.8)
 	r["v"] = maxf(0.3, lerpf(float(r["v"]), want, 1.0 - exp(-dt * acc)))
 	# gasto: cresce com o cubo da velocidade em relação à crítica
 	var rel := float(r["v"]) / Vc
 	if S["modo"] == "bike":
 		rel /= clampf(1.0 - grade * (3.6 if grade > 0 else 2.2), 0.45, 1.5)
-	var cost := pow(rel, 3.0) * (float(M["draft"]) if drafting else 1.0)
+	var cost := pow(rel, 3.0) * (1.0 - saving)
 	cost *= 1.0 + 0.025 * effort
 	if gun > 3.0:
 		r["E"] = clampf(float(r["E"]) - dt * (cost - 0.87) / (0.15 * T), 0.0, 1.0)
@@ -348,20 +380,28 @@ func _move(i: int, dt: float) -> void:
 	r["x"] = clampf(float(r["x"]) + float(r["gx"]) * dt, lo, hi)
 	# empurrão lateral entre vizinhos
 	for j in people.size():
-		if j != i and int(run[j]["st"]) == st and absf(float(run[j]["s"]) - float(r["s"])) < gap * 0.8:
-			var dx := float(r["x"]) - float(run[j]["x"])
+		var neighbor: Vector3 = run[j]["start"]
+		if j != i and int(run[j]["stage"]) == st and absf(neighbor.x - here.x) < gap * 0.8:
+			var dx := float(r["x"]) - neighbor.y
 			if absf(dx) < 0.62:
 				r["x"] = clampf(float(r["x"]) + (signf(dx) if dx != 0.0 else (1.0 if i > j else -1.0)) * dt * 0.7, lo, hi)
 	var ds := float(r["v"]) * dt
 	if S.has("pista") or S.has("velo"):
 		var k := absf(_curv(st, float(r["s"])))
 		ds /= 1.0 + k * float(r["x"]) * (1.0 if S.has("pista") else 0.75)
+	if paced:
+		ds = minf(ds, maxf(0.0, motor_s + _motor_v() * dt - 2.2 - here.x))
 	r["s"] += ds
 	if float(r["s"]) >= float(S["L"]):
 		if st < stages.size() - 1:
 			r["st"] = st + 1
 			r["s"] = 0.0
 			r["wait"] = 1.6
+			r["decide"] = 0.0
+			r["pass"] = -1.0
+			r["attack"] = -1.0
+			r["sprint"] = 0.0
+			r["gx"] = 0.0
 			r["x"] = clampf((i % 4 - 1.5) * 1.3, -3, 3)
 			if i == me:
 				trans_q = -1.0
@@ -371,21 +411,116 @@ func _move(i: int, dt: float) -> void:
 			_crossed(i)
 
 
-func _brain(i: int, r: Dictionary, u: float, ahead: float, ahead_i: int, drafting: bool) -> void:
+## Reserva pelo tempo de cada trecho. Um metro de nado toma mais
+## tempo que um de pedal. No keirin o ataque começa com a saída da moto.
+func _work(r: Dictionary) -> float:
+	var stage: Dictionary = stages[int(r["st"])]
+	if kind == "keirin":
+		return clampf((float(r["s"]) - 700.0) / (float(stage["L"]) - 700.0), 0.0, 1.0)
+	return clampf((float(stage["start_time"]) + float(r["s"]) / float(stage["V"])) / T, 0.0, 1.0)
+
+
+## Escolhe o lado da ultrapassagem sem fechar quem vem mais rápido.
+func _passing_line(r: Dictionary, center: float, lo: float, hi: float, gap: float) -> float:
+	var here: Vector3 = r["start"]
+	var best := INF
+	var line := here.y
+	for sign_x: float in [-1.0, 1.0]:
+		var lane := clampf(center + sign_x * 1.03, lo, hi)
+		if absf(lane - center) < 0.76:
+			continue
+		var score := absf(lane - here.y) + (lane * 0.4 if lo >= 0.0 else absf(lane) * 0.10)
+		for other: Dictionary in run:
+			if other["stage"] != r["stage"] or is_same(other, r):
+				continue
+			var q: Vector3 = other["start"]
+			var delta := q.x - here.x + (q.z - here.z) * 0.75
+			if absf(q.y - lane) < 0.78 and absf(delta) < 1.8 * gap:
+				score += 5.0 - absf(delta) / gap
+		if score < best:
+			line = lane
+			best = score
+	return line
+
+
+func _brain(r: Dictionary, u: float, ahead: float, ahead_v: float, ahead_x: float) -> void:
+	var st := int(r["st"])
+	var stage: Dictionary = stages[st]
+	var M: Dictionary = INFO[stage["modo"]]
+	var gap := float(M["gap"])
+	var V := float(stage["V"])
+	var here: Vector3 = r["start"]
+	var bold := float(r["bold"])
+	var energy := float(r["E"])
 	var left := 1.0 - u
-	var E := float(r["E"])
-	# energia que deveria sobrar neste ponto
-	var budget := left * 1.02 + 0.03
-	var eff := clampf(0.55 + (E - budget) * 2.6, 0.12, 1.0)
-	if drafting and u < float(r["surge"]):
-		eff = clampf(eff, 0.2, 0.75)
-	r["eff"] = lerpf(float(r["eff"]), eff, 0.05)
-	r["sp"] = 1.0 if u > float(r["surge"]) and E > left * 1.25 + 0.05 else 0.0
-	# escolhe a linha: por dentro, desviando de quem trava
-	var tx := 0.5 if stages[int(r["st"])].has("pista") or stages[int(r["st"])].has("velo") else sin(i * 2.3 + gun * 0.05) * 1.3
-	if ahead_i >= 0 and ahead < 3.2 and (float(run[ahead_i]["v"]) < float(r["v"]) - 0.02 or float(r["sp"]) > 0.0):
-		tx = float(run[ahead_i]["x"]) + 1.1
-	r["wx"] = clampf((tx - float(r["x"])) * 1.5, -1.3, 1.3)
+	var track := stage.has("pista") or stage.has("velo")
+	var hi := float(stage["w"]) * (1.0 if track else 0.5)
+	var lo := 0.0 if track else -hi
+	r["decide"] = gun + (0.39 - 0.17 * bold) * byd(1.18, 1.0, 0.85)
+	if kind == "keirin" and motor_s <= 700.0:
+		r["target"] = 0.62
+		r["lane"] = 0.58
+		r["sp"] = 0.0
+		return
+	# Procura uma roda acessível. A linha de dentro poupa distância
+	# nas curvas, mas uma roda logo à frente pode valer o desvio.
+	var lane := 0.34 if track else clampf(here.y, -1.6, 1.6)
+	var lead := 0.0
+	var closing := 0.0
+	var best := 4.3
+	for other: Dictionary in run:
+		if other["stage"] != st or float(other["done"]) > 0.0 or float(other["wait"]) > 0.0:
+			continue
+		var q: Vector3 = other["start"]
+		var delta := q.x - here.x
+		if delta < 0.65 * gap:
+			continue
+		if delta > lead:
+			lead = delta
+			closing = q.z - here.z
+		var lateral := absf(q.y - here.y)
+		if delta > 4.5 * gap or lateral > 2.2:
+			continue
+		var score := delta / gap + lateral * 1.12 + (q.y * 0.46 if track else 0.0) + 3.0 * maxf(0.0, here.z - q.z) / V
+		if score < best:
+			lane = q.y
+			best = score
+	var reserve := energy - left
+	var effort := 0.565 + reserve * 2.48 + (bold - 0.5) * 0.082
+	var climb := smoothstep(0.018, 0.079, float(r["grade"]))
+	var descent := smoothstep(0.016, 0.072, -float(r["grade"]))
+	var chasing := lead > 2.65 * gap and closing > -0.012 * V
+	if chasing:
+		effort += clampf(lead / (V * 5.5), 0.0, 0.19) * smoothstep(-0.15, 0.03, reserve)
+	effort += climb * (0.035 + 0.16 * bold) - descent * 0.19
+	if kind == "triatlo" and st < 2:
+		var meters := float(stage["L"]) - here.x
+		effort += (0.14 if st == 0 else -0.15) * (1.0 - smoothstep(0.0, 5.0 * V, meters))
+	# Fuga no trecho preferido ou resposta a um líder que abriu distância.
+	# Os mais pacientes guardam a reserva para os últimos metros.
+	var window := 0.62 - 0.32 * bold
+	var kick := u >= float(r["surge"]) and energy > left * 1.10 + 0.020
+	if kind == "keirin":
+		kick = u > 0.55 - 0.27 * bold and energy > 0.06
+	var attack := (bold > 0.57 and u > window and u < window + 0.08) or (climb > 0.55 and bold > 0.51)
+	var counter := chasing and closing > 0.018 * V and lead < V * 2.0 and u > 0.28
+	if (attack or counter) and not kick and reserve > -0.025 and gun > float(r["recover"]) and descent < 0.3:
+		r["attack"] = gun + 1.65 + 1.65 * bold
+		r["recover"] = gun + 12.0 + 6.0 * (1.0 - bold)
+	var move := kick or gun < float(r["attack"])
+	r["sp"] = 1.0 if move and energy > 0.025 else 0.0
+	if move:
+		effort = maxf(effort, 0.85)
+	elif bool(r["dr"]) and ahead < 1.4 * gap and not chasing:
+		effort = minf(effort, 0.69)
+	r["target"] = clampf(effort, 0.13, 1.0)
+	# Mantém a linha durante a passagem para não oscilar entre rodas.
+	if gun < float(r["pass"]):
+		return
+	if ahead < 1.95 * gap and (move or here.z > ahead_v + 0.025 * V or (energy > left + 0.12 and u > 0.55)):
+		lane = _passing_line(r, ahead_x, lo, hi, gap)
+		r["pass"] = gun + 1.15
+	r["lane"] = clampf(lane, lo, hi)
 
 
 func _motor_v() -> float:
@@ -552,10 +687,14 @@ func _hud(h: Hud) -> void:
 	h.bar(Rect2(x, y + 8, 300, 22), float(r["E"]), Hud.TEAL if float(r["E"]) > 0.3 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Energia")
 	h.bar(Rect2(x + 350, y + 8, 300, 22), float(r["eff"]), Hud.GOLD, Vector2(-1, -1), Vector2(-1, -1), "Esforço")
 	# marca de quanto falta: energia ideal
-	var ideal := 1.0 - total_done(r) / total_len()
+	var ideal := 1.0 - _work(r)
 	h.draw_rect(Rect2(x + 300 * ideal - 2, y + 2, 4, 34), Hud.WHITE)
-	if r["dr"]:
-		h.text(Vector2(h.W * 0.5, y - 62), "NO VÁCUO", 30, Hud.TEAL, "destaque", 0, 6)
+	var tip := "VÁCUO  −%d%%" % roundi(100.0 * float(r.get("saving", 0.0))) if r["dr"] else ""
+	var slope := float(r.get("grade", 0.0))
+	if absf(slope) >= 0.015:
+		tip += ("   ·   " if tip != "" else "") + ("SUBIDA " if slope > 0.0 else "DESCIDA ") + "%d%%" % roundi(100.0 * absf(slope))
+	if tip != "":
+		h.text(Vector2(h.W * 0.5, y - 62), tip, 28, Hud.TEAL, "destaque", 0, 6)
 	h.hint("{up}{down} esforço  ·  {left}{right} muda de linha  ·  segure {a} para atacar", h.H - 50, 24)
 
 
@@ -568,7 +707,7 @@ func _bot(_dt: float) -> void:
 	if float(r["wait"]) > 0.0:
 		Ctl.bot_btn["a"] = float(r["wait"]) < 0.8
 		return
-	var left := 1.0 - total_done(r) / total_len()
+	var left := 1.0 - _work(r)
 	var want := clampf(0.55 + (float(r["E"]) - left * 0.98 - 0.02) * 3.0, 0.1, 1.0)
 	Ctl.bot_dir.y = clampf((want - float(r["eff"])) * 6.0, -1, 1)
 	Ctl.bot_btn["a"] = left < 0.13 and float(r["E"]) > 0.03

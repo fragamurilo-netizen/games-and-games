@@ -15,8 +15,23 @@ const BIKES := {
 static func _wheel(b: Dictionary, disc: bool) -> MeshInstance3D:
 	var w := Build.new()
 	var R: float = b["wr"]
-	w.color(Color("#17181d"), 0.85)
-	w.ring(Vector3.ZERO, R - float(b["tw"]), float(b["tw"]), Vector3.RIGHT, 32, 8)
+	var detail := Stage.quality >= 2
+	var sections := 60 if detail else 32
+	var tire := float(b["tw"])
+	w.color(Color("#17181d"),0.86).mat("borracha")
+	w.ring(Vector3.ZERO,R-tire,tire,Vector3.RIGHT,sections,12 if detail else 8)
+	if detail:
+		for direction: float in [-1.0,1.0]:
+			w.color("#484849",0.68).mat("vinil")
+			w.ring(Vector3(direction*tire*0.87,0,0),R-tire*1.45,0.00145,Vector3.RIGHT,sections,4)
+		if tire > 0.020:
+			w.color("#242529",0.89).mat("borracha")
+			for j in 56:
+				var radial := Vector3(0,cos(TAU*j/56),sin(TAU*j/56))
+				var tangent := Vector3.RIGHT.cross(radial)
+				var dim := tire*0.69
+				var a := radial*(R-0.004) + Vector3.RIGHT*(0.003 if j%2 else -0.003)
+				w.tube([a-Vector3.RIGHT*dim,a+tangent*0.005+radial*0.003,a+Vector3.RIGHT*dim],0.0036,5)
 	w.color(Color("#2a2d36") if R > 0.3 else Color(str(b["col"])), 0.35)
 	w.ring(Vector3.ZERO, R - float(b["tw"]) * 2.6, 0.012, Vector3.RIGHT, 32, 6)
 	if disc:
@@ -29,10 +44,17 @@ static func _wheel(b: Dictionary, disc: bool) -> MeshInstance3D:
 				w.tri(Vector3(0.012 * s, 0, 0), Vector3(0.004 * s, cos(t0) * r, sin(t0) * r), Vector3(0.004 * s, cos(t1) * r, sin(t1) * r))
 	else:
 		w.color(Color("#c8ccd6"), 0.3)
-		var n := 16
+		var n := (32 if tire>0.020 else 24) if detail else 16
 		for i in n:
-			var t := TAU * i / n
-			w.tube([Vector3(0.02 if i % 2 else -0.02, 0, 0), Vector3(0, cos(t), sin(t)) * (R - 0.03)], 0.0018, 4)
+			var t := TAU*i/n
+			var angle := t + (0.41 if i%4 < 2 else -0.41)
+			var hub := Vector3(0.025 if i%2 else -0.025,0.014*cos(angle),0.014*sin(angle))
+			w.tube([hub, Vector3(0,cos(t),sin(t))*(R-2.45*tire)],0.00125,4)
+		if detail:
+			w.color("#858e99",0.31).mat("metal_escovado")
+			for side: float in [-1,1]:
+				w.cyl(Vector3(side*0.021,0,0),Vector3(side*0.026,0,0),0.021,16)
+			w.cyl(Vector3(0,R-2.75*tire,0),Vector3(0,R-2.75*tire-0.027,0),0.0032,8)
 	w.color(Color("#3a3d46"), 0.3)
 	w.cyl(Vector3(-0.05, 0, 0), Vector3(0.05, 0, 0), 0.018, 8)
 	return w.node()
@@ -65,8 +87,27 @@ static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 	f.color(Color("#1a1c22"), 0.4)
 	for s: float in [-1.0, 1.0]:
 		f.tube([Vector3(0.05 * s, R, zf), Vector3(0.05 * s, R * 2.0 + 0.04, zf - 0.06), hd2 + Vector3(0, -0.02, 0)], 0.011 if not low else 0.017, 6)
-	f.box(seat + Vector3(0, 0.03, 0.0), Vector3(0.12, 0.04, 0.12))
-	f.box(seat + Vector3(0, 0.03, 0.12), Vector3(0.05, 0.035, 0.18))
+	f.color("#1c1e24",0.52).mat("couro")
+	f.at(Transform3D(Basis.from_scale(Vector3(1.0,0.34,1.0)), Vector3.UP*(seat.y + 0.029)*0.66))
+	f.tube([seat+Vector3(0,0.04,-0.077),seat+Vector3(0,0.034,-0.023),seat+Vector3(0,0.027,0.055),seat+Vector3(0,0.026,0.18),seat+Vector3(0,0.024,0.193)],[0.028,0.068,0.036,0.023,0.008],16)
+	f.at(Transform3D.IDENTITY)
+	if Stage.quality >= 1:
+		# Coroa e pinhão compartilham o plano do ramo esticado da corrente.
+		var rear := Vector3(-0.045,R,zr)
+		var front := Vector3(-0.045,bb.y,0)
+		f.color("#616773",0.35).mat("metal_escovado")
+		f.cyl(rear-Vector3.RIGHT*0.004,rear+Vector3.RIGHT*0.004,0.038,22)
+		for side: float in [-1,1]:
+			f.cyl(rear+Vector3.UP*0.038*side,front+Vector3.UP*0.090*side,0.0047,7)
+		if low:
+			for side: float in [-1,1]:
+				var palm := Vector3(side*bar.x,bar.y,bar.z)
+				f.color("#242528",0.85).mat("borracha")
+				f.cyl(palm-Vector3.RIGHT*0.108*side,palm+Vector3.RIGHT*0.015*side,0.017,14)
+				f.color(c,0.35)
+				f.cyl(palm-Vector3.RIGHT*0.108*side,palm-Vector3.RIGHT*0.098*side,0.019,14)
+			if kind == "bmx":
+				f.cyl(Vector3(-0.14,bar.y-0.04,bar.z),Vector3(0.14,bar.y-0.04,bar.z),0.009,10)
 	if kind == "mtb" or kind == "bmx":
 		f.tube([head + Vector3(0, 0.03, 0), Vector3(0, bar.y - (0.16 if kind == "bmx" else 0.02), bar.z)], 0.014, 6)
 		if kind == "bmx":
@@ -85,14 +126,17 @@ static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 	fn.name = "Quadro"
 	n.add_child(fn)
 	for w: Array in [["Tras", zr], ["Frente", zf]]:
-		var m := _wheel(b, kind == "pista" or (kind == "estrada" and w[0] == "nunca"))
+		var m := _wheel(b, kind == "pista" and w[0] == "Tras")
 		m.name = w[0]
 		m.position = Vector3(0, R, w[1])
 		n.add_child(m)
 	var p := Build.new()
 	var cr: float = b["crank"]
 	p.color(Color("#2b2e36"), 0.35)
-	p.ring(Vector3(-0.045, 0, 0), 0.09, 0.006, Vector3.RIGHT, 22, 5)
+	p.ring(Vector3(-0.045,0,0),0.09,0.006,Vector3.RIGHT,36,6)
+	for i in 5:
+		var radial := Vector3(0,cos(TAU*i/5),sin(TAU*i/5))
+		p.tube([Vector3(-0.045,0,0),Vector3(-0.045,0,0)+radial*0.09],[0.012,0.005],7)
 	p.tube([Vector3(0.06, 0, 0), Vector3(0.075, cr, 0)], 0.011, 6)
 	p.tube([Vector3(-0.06, 0, 0), Vector3(-0.075, -cr, 0)], 0.011, 6)
 	p.box(Vector3(0.12, cr, 0), Vector3(0.09, 0.018, 0.07))

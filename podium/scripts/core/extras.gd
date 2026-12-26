@@ -28,6 +28,8 @@ static var all := false            # fotos de conferência: todo mundo com tudo
 static var only_tat := false
 
 const TAPES := ["#1f6fd0", "#e0408a", "#111318", "#d8b08a", "#e8e8e4", "#16a070"]
+const INKS := ["#111921", "#171919", "#152128", "#112527", "#2e1a1d", "#14233b"]
+const INK_STYLES := 10
 
 
 static func _odds(kind: String) -> Dictionary:
@@ -49,18 +51,25 @@ static func _rng(p: Dictionary, salt: int) -> RandomNumberGenerator:
 static func pick(kind: String, p: Dictionary) -> Dictionary:
 	var o := _odds(kind)
 	var k := {}
-	# tatuagens: sorteadas uma vez por pessoa; o esporte só decide se a pessoa tem
+	# O atleta criado usa a mesma pele em todas as modalidades. No restante
+	# do elenco, a frequência varia com o esporte do sorteio.
 	var r := _rng(p, 13)
 	var roll := r.randf()
-	var sa: int = [1, 2, 3, 3, 4, 5, 2][r.randi() % 7]
-	var sb: int = [1, 2, 3, 4, 5, 3, 2][r.randi() % 7]
-	var both := r.randf() < 0.45
+	var sa := r.randi_range(1, INK_STYLES)
+	var sb := 1 + (sa - 1 + r.randi_range(1, INK_STYLES - 1)) % INK_STYLES
+	var both := r.randf() < 0.53
 	var left := r.randi() % 2 == 0
-	var calf := r.randf() < 0.30
-	var neck := r.randf() < 0.14
+	var calf := r.randf() < 0.44
+	var neck := r.randf() < 0.17
 	var seed := r.randf()
+	var spec: Dictionary = p.get("spec", {})
+	var custom := clampi(int(spec.get("tatuagem", -1)), -1, INK_STYLES)
 	var t := Vector4i.ZERO
-	if roll < float(o.get("tat", 0.2)):
+	var chance := 0.43 if p.has("visual") else minf(0.70, 0.055 + 1.28 * float(o.get("tat", 0.2)))
+	if custom > 0:
+		# O editor mostra a opção isolada no braço escolhido para a pessoa.
+		t = Vector4i(custom, 0, 0, 0) if left else Vector4i(0, custom, 0, 0)
+	elif custom == -1 and (only_tat or all or roll < chance):
 		if both:
 			t = Vector4i(sa, sb, 0, 0)
 		elif left:
@@ -68,11 +77,12 @@ static func pick(kind: String, p: Dictionary) -> Dictionary:
 		else:
 			t.y = sa
 		if calf:
-			t.z = 2
+			t.z = r.randi_range(1, INK_STYLES)
 		if neck:
-			t.w = 1
+			t.w = r.randi_range(1, 3)
 	k["tattoo"] = t
 	k["tattoo_seed"] = seed
+	k["ink_col"] = Color(INKS[r.randi() % INKS.size()])
 	# acessórios: do esporte
 	var q := _rng(p, 101 + (hash(kind) & 0xffff))
 	var team := Person.col(str(p.get("pais", "BRA")), 0)

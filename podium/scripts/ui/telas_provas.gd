@@ -35,6 +35,8 @@ static func list(g: Node, h: Hud) -> void:
 		var b := int(Save.d["total"].get(q["id"], 99))
 		if g.format == g.Format.ELITE:
 			b = 1 if Save.d["elite"].has(q["id"]) else 99
+		elif g.format == g.Format.SERIES:
+			b = 1 if Save.d["series"].has(q["id"]) else 99
 		var md := b <= 3 and b > 0
 		var rw := h.text(Vector2(r.end.x - (56 if md else 20), y), SEX[q["sexo"]], 18, Color(c, 0.72), "texto", 1)
 		h.text(Vector2(M + 46, y), q["prova"], 26, c, "destaque", -1, 0, lw - 46 - rw - (76 if md else 40))
@@ -62,7 +64,7 @@ static func list(g: Node, h: Hud) -> void:
 			h.text(Vector2(x, y), ["Na competição oficial", "Neste jogo"][k], 19, Hud.GOLD, "texto_forte", -1)
 			y += 26.0 + g._help_line(h, Vector2(x, y + 18), str(rg[k]), pw, 19.0) + 16.0
 	else:
-		g._help_box(h, Vector2(x, 160), e["ajuda"], pw, room)
+		g._help_box(h, Vector2(x, 160), e["ajuda"], pw, room, e)
 	var y := foot_y + 14.0
 	h.draw_rect(Rect2(x, y - 12, pw, 1), Color(1, 1, 1, 0.2))
 	var ls: Array = []
@@ -124,7 +126,7 @@ static func loading(g: Node, h: Hud) -> void:
 	h.text(Vector2(M, 156), ev["prova"], 66, Hud.WHITE, "cartaz", -1, 0, h.W - 2 * M)
 	var y := 222.0
 	h.text(Vector2(M, y), "Como jogar", 21, Hud.GOLD, "texto_forte", -1)
-	g._help_box(h, Vector2(M, y + 24), ev["ajuda"], w, h.H - y - 215.0)
+	g._help_box(h, Vector2(M, y + 24), ev["ajuda"], w, h.H - y - 215.0, ev)
 	var rg: Array = g.rules().get(str(ev["esporte"]), [])
 	if rg.size() > 0:
 		h.text(Vector2(M, h.H - 168), "Na competição oficial", 21, Hud.GOLD, "texto_forte", -1)
@@ -239,7 +241,9 @@ static func _strategy(g: Node, h: Hud, x: float, width: float) -> void:
 		mode = "TREINO   ·   Sem recordes"
 	elif g.elite():
 		mode = "ELITE   ·   %d / %d ouros" % [Save.d["elite"].size(), DB.sports.size()]
-	h.text(Vector2(x + 22, y + 23), mode, 19, color, "texto_forte", -1)
+	elif g.rivalry():
+		mode = "%s   ·   %s   ·   vence com 2" % [g.series.label, g.series.score()]
+	h.text(Vector2(x + 22, y + 23), mode, 19, color, "texto_forte", -1, 0, width - 132)
 	if g.training() and not g.paused:
 		h.hint_at(Vector2(r.end.x - 147, y + 22), "{guide} guia" if g.guide_shortcut() else "{start} guia", 18)
 	else:
@@ -337,7 +341,7 @@ static func _selector(g: Node, h: Hud) -> void:
 	var width := minf(590.0, h.W - M - minf(410.0, h.W * 0.32) - x - 36)
 	var r := Rect2(x, 34, width, 73)
 	var k: int = g.format
-	var accent: Color = [Hud.CHALK, Hud.TEAL, Hud.GOLD][k]
+	var accent: Color = [Hud.CHALK, Hud.TEAL, Hud.GOLD, Hud.CORAL][k]
 	h.slab(r, Color(INK, 0.94), 22)
 	h.clickables.append([r, "formato"])
 	h.draw_rect(Rect2(x, 34, 5, 73), accent)
@@ -350,9 +354,11 @@ static func _selector(g: Node, h: Hud) -> void:
 		sub = "Ritmo reduzido e guia passo a passo"
 	elif k == g.Format.ELITE:
 		sub = "Difícil   ·   %d de %d ouros" % [Save.d["elite"].size(), DB.sports.size()]
+	elif k == g.Format.SERIES:
+		sub = "Supere o mesmo rival duas vezes   ·   %d/%d" % [Save.d["series"].size(),DB.sports.size()]
 	h.text(Vector2(label, 86), sub, 18, Hud.WHITE, "texto_forte", -1, 0, room)
-	for i in 3:
-		h.draw_rect(Rect2(r.end.x - 64 + i * 17, 52, 12, 5), accent if i == k else Color(Hud.WHITE, 0.23))
+	for i in g.FORMATS.size():
+		h.draw_rect(Rect2(r.end.x - 76 + i * 16, 52, 11, 5), accent if i == k else Color(Hud.WHITE, 0.23))
 
 
 ## No treino é possível estudar uma ação por vez sem perder o instante da jogada.

@@ -117,7 +117,9 @@ func _new_round(lanes: Array) -> void:
 		var sk := clampf(0.45 + 0.5 * power(i), 0.4, 0.97)
 		var r := {"lane": lanes[i], "s": 0.0, "v": 0.0, "done": -1.0, "react": rng.randf_range(0.58, 0.74), "ph": rng.randf(), "mode": "bloco", "mt": 0.0, "lap": 0, "k": 1.0, "q": 0.62 + 0.3 * sk,
 			"gear": 0, "L": 0.0, "B": 1.0, "kp": 0.85, "dive": 0.8, "tq": 0.55 + 0.4 * sk * rng.randf_range(0.7, 1.0), "bt": 0.0, "sub_at": 0.0, "skill": sk, "plan": kinds[rng.randi() % 3] if laps > 1 else "tiro",
-			"dsq": "", "fault": -1, "q1": 0.7, "q2": 0.7, "pull": -1.0, "sim": false, "era": "bloco", "br": -1}
+			"dsq": "", "fault": -1, "q1": 0.7, "q2": 0.7, "pull": -1.0, "sim": false, "era": "bloco", "br": -1,
+			"cad": 1.0, "scan": 0.0, "push": -1.0, "wake": 0.0}
+		r["turn_skill"] = r["tq"]
 		r["sub_at"] = _sub_plan(0, sk)
 		if i == me:
 			r["q"] = 0.7
@@ -316,7 +318,7 @@ func _top(r: Dictionary, lap: int) -> float:
 	v *= 1.0 - 0.09 * (1.0 - smoothstep(0.0, 0.3, float(r["B"])))
 	if float(r["bt"]) > 0.0:
 		v *= 0.93
-	return v * float(LANE_PEN[int(r["lane"])])
+	return v * float(LANE_PEN[int(r["lane"])]) * (1.0 - 0.003 * float(r["wake"]))
 
 
 ## Ácido lático: sobe forçando e com técnica ruim, só desce poupando.
@@ -340,6 +342,88 @@ func _plan_gear(plan: String, u: float, lact: float) -> int:
 	return g
 
 
+## Cada braçada tem uma fase propulsiva e outra de recuperação. O
+## peito desacelera no deslize. O crawl alterna os dois braços.
+func _cadence(r: Dictionary, st: String, dt: float) -> float:
+	var target := 1.0 + 0.09 * int(r["gear"]) - 0.05 * smoothstep(0.64, 1.0, float(r["L"]))
+	# Deslize reduz mais a cadência que a velocidade. Cada braçada
+	# cobre mais metros. Tração conserva o ritmo e aumenta a força.
+	if r.has("mine") and game_plan < 0.0:
+		target *= 1.0 + 0.05 * game_plan
+	r["cad"] = lerpf(float(r["cad"]), target, 1.0 - exp(-dt * 4.5))
+	return float(FREQ[st]) * float(r["cad"])
+
+
+func _propel(r: Dictionary, st: String, dt: float) -> void:
+	var cycle := float(r["ph"]) * TAU
+	var wave := 0.035 * sin(2.0 * cycle)
+	if st == "peito":
+		wave = 0.11 * sin(cycle) + 0.075 * sin(2.0 * cycle + 0.4)
+	elif st == "borboleta":
+		wave = 0.09 * sin(cycle) + 0.045 * sin(2.0 * cycle)
+	r["s"] = float(r["s"]) + float(r["v"]) * dt * (1.0 + wave)
+
+
+## O custo do respiro depende do ritmo. O rival escolhe uma janela
+## entre braçadas e tenta chegar ao toque sem nova tomada de ar.
+func _air(r: Dictionary, st: String, dt: float, left: float, mine: bool) -> void:
+	r["bt"] = maxf(0.0, float(r["bt"]) - dt)
+	if st != "livre":
+		r["B"] = minf(1.0, float(r["B"]) + dt * 0.3)
+		return
+	var drain := 0.10 + 0.012 * int(r["gear"])
+	r["B"] = maxf(0.0, float(r["B"]) - dt * drain)
+	if float(r["bt"]) > 0.0:
+		return
+	var inhale := false
+	if mine:
+		inhale = Ctl.hit("up")
+	else:
+		var reserve := float(r["B"])
+		var remaining := left / maxf(1.0, float(r["v"]))
+		var threshold := 0.46 - 0.09 * float(r["skill"])
+		inhale = reserve < threshold and reserve < remaining * drain + 0.12 and left > 3.4
+		inhale = inhale and (fposmod(float(r["ph"]), 1.0) < 0.27 or reserve < 0.22)
+	if inhale:
+		r["B"] = minf(1.0, float(r["B"]) + 0.5)
+		r["bt"] = 0.45
+		if mine:
+			_tell("RESPIROU", Hud.TEAL)
+
+
+## A leitura da disputa ocorre antes de atualizar qualquer raia.
+## A resposta é uma mudança de ritmo paga com o mesmo esforço do jogador.
+func _read_race() -> void:
+	for i in run.size():
+		var r: Dictionary = run[i]
+		if r["mode"] != "nado" or gun < float(r["scan"]):
+			continue
+		var sk := float(r["skill"])
+		r["scan"] = gun + lerpf(1.25, 0.58, sk)
+		var left := total - float(r["s"])
+		var room := 50.0 - (float(r["s"]) - int(r["lap"]) * 50.0)
+		r["wake"] = 0.0
+		var sprint := left < (19.0 if round == rounds - 1 else 10.0)
+		var chase := sprint or (room < 14.0 and float(r["L"]) < 0.46 and round == rounds - 1)
+		chase = chase and i != me and room > 1.4 and (float(r["L"]) < 0.72 or left < 6.5)
+		chase = chase and (sprint or gun > float(r["push"]) + 4.0)
+		for other: Dictionary in run:
+			if absi(int(other["lane"]) - int(r["lane"])) != 1 or other["mode"] != "nado" or other["lap"] != r["lap"]:
+				continue
+			var gap := float(other["s"]) - float(r["s"])
+			# A raia dissipa quase toda a marola. O restante atinge
+			# quem está cerca de um corpo atrás, inclusive o jogador.
+			var wave := 1.0 - smoothstep(0.0, 1.15, absf(gap - 1.40))
+			r["wake"] = maxf(float(r["wake"]), wave)
+			if chase and (absf(gap) < 0.85 or (gap > 0.0 and gap < 1.55 and float(other["v"]) < float(r["v"]))):
+				r["push"] = gun + 1.05 + sk * 0.7
+
+
+## A qualidade do apoio muda tanto a duração quanto a saída da parede.
+func _turn_time(r: Dictionary, lap: int) -> float:
+	return (T_OPEN if _open_turn(lap) else T_FLIP) + (0.75 - float(r["tq"])) * 0.26
+
+
 ## Um passo de um nadador automático, sem desenho. Vale para os rivais e para a simulação que acerta a força deles.
 func _ai_step(r: Dictionary, dt: float) -> void:
 	r["mt"] = float(r["mt"]) + dt
@@ -355,13 +439,14 @@ func _ai_step(r: Dictionary, dt: float) -> void:
 				r["v"] = vbase * float(r["k"]) * (1.62 + 0.12 * float(r["dive"]))
 			return
 		"vira":
-			if float(r["mt"]) >= (T_OPEN if _open_turn(lap - 1) else T_FLIP):
+			if float(r["mt"]) >= _turn_time(r, lap - 1):
 				r["mode"] = "sub"
 				r["mt"] = 0.0
 				r["v"] = base * (1.12 + 0.36 * float(r["tq"]))
 			return
 		"sub":
 			var d := float(r["s"]) - lap * 50.0
+			r["B"] = maxf(0.0, float(r["B"]) - dt / 9.0)
 			if st == "peito":
 				r["v"] = _breast_sub(r, base, dt)
 			else:
@@ -372,9 +457,16 @@ func _ai_step(r: Dictionary, dt: float) -> void:
 					r["mode"] = "nado"
 		"nado":
 			r["gear"] = _plan_gear(r["plan"], float(r["s"]) / total, float(r["L"]))
+			var left := (lap + 1) * 50.0 - float(r["s"])
+			if not bool(r["sim"]) and float(r["push"]) > gun:
+				r["gear"] = 1
+			_air(r, st, dt, left, false)
 			_burn(r, dt)
-			r["v"] = lerpf(float(r["v"]), _top(r, lap) * (0.99 if st == "livre" else 1.0), 1.0 - exp(-dt * 1.6))
-			r["ph"] = float(r["ph"]) + dt * float(FREQ[st]) * 0.5 * (1.0 + 0.09 * int(r["gear"]))
+			r["v"] = lerpf(float(r["v"]), _top(r, lap), 1.0 - exp(-dt * 1.6))
+			r["ph"] = float(r["ph"]) + dt * _cadence(r, st, dt) * 0.5
+			_propel(r, st, dt)
+			_wall(r, lap)
+			return
 	r["s"] = float(r["s"]) + float(r["v"]) * dt
 	_wall(r, lap)
 
@@ -402,6 +494,12 @@ func _wall(r: Dictionary, lap: int) -> void:
 	if int(r["fault"]) == lap and r["dsq"] == "":
 		r["dsq"] = "toque com uma mão"
 	if lap < laps - 1:
+		if not r.has("mine"):
+			var timing := absf(sin(TAU * float(r["ph"])))
+			r["tq"] = clampf(float(r["turn_skill"]) + 0.10 * (timing - 0.5) - 0.12 * float(r["L"]), 0.0, 1.0)
+		r["cad"] = 1.0
+		r["wake"] = 0.0
+		r["bt"] = 0.0
 		r["lap"] = lap + 1
 		r["s"] = (lap + 1) * 50.0 + 0.3
 		r["mode"] = "vira"
@@ -421,7 +519,7 @@ func _sim(r: Dictionary, k: float, mine: bool) -> float:
 	b["sim"] = true
 	b["mode"] = "voo"
 	b["mt"] = 0.0
-	b["tq"] = 0.75
+	b["turn_skill"] = 0.75
 	b["q"] = 0.9 if mine else float(r["q"])
 	b["sub_at"] = {"livre": 9.2, "peito": 0.0}.get(strokes[0], 12.0)
 	b.erase("mine")
@@ -483,8 +581,8 @@ func _new_rhythm(lap: int) -> void:
 	var pat: Array = PAT[st]
 	rh = NadoTrilha.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": pat[i % pat.size()]}, _judge, FREQ[st])
 	rh.used = pat
-	rh.window = 0.2
-	rh.perfect = 0.065
+	rh.window = 0.2 * Sport.ease_k()
+	rh.perfect = 0.065 * Sport.ease_k()
 
 
 func _judge(_n: Dictionary, q: float, g: String) -> void:
@@ -555,6 +653,7 @@ func _tick(dt: float) -> void:
 				ref.set_rig({"al": Vector3(20, 8, 0), "el": 20.0}, 0.3)
 	else:
 		gun += dt
+		_read_race()
 		hype_base = 0.4 + 0.45 * clampf(float(run[me]["s"]) / total, 0, 1)
 		for i in people.size():
 			_swim(i, dt)
@@ -692,23 +791,15 @@ func _me(r: Dictionary, dt: float) -> void:
 		r["s"] = float(r["s"]) + float(r["v"]) * dt
 		return
 	# nado na superfície
-	rh.freq = float(FREQ[st]) * (1.0 + 0.09 * int(r["gear"]))
-	rh.step(dt)
 	r["gear"] = 1 if Ctl.held("x") else (-1 if Ctl.held("b") else 0)
-	r["bt"] = maxf(0.0, float(r["bt"]) - dt)
-	if st == "livre":
-		r["B"] = maxf(0.0, float(r["B"]) - dt / 10.0)
-		if Ctl.hit("up") and float(r["bt"]) <= 0.0:
-			r["B"] = minf(1.0, float(r["B"]) + 0.5)
-			r["bt"] = 0.45
-			_tell("RESPIROU", Hud.TEAL)
-	else:
-		r["B"] = minf(1.0, float(r["B"]) + dt * 0.3)
+	rh.freq = _cadence(r, st, dt)
+	rh.step(dt)
+	_air(r, st, dt, 50.0 - d, true)
 	_burn(r, dt, 1.0 + 0.21 * game_plan)
 	var stroke := 1.0 + 0.018 * game_plan
 	r["v"] = lerpf(float(r["v"]), _top(r, lap) * stroke, 1.0 - exp(-dt * 1.6))
 	r["ph"] = rh.pos * 0.5
-	r["s"] = float(r["s"]) + float(r["v"]) * dt
+	_propel(r, st, dt)
 	_me_wall(r, lap, 50.0 - d)
 	if state != "fora":
 		_wall(r, lap)
@@ -765,9 +856,15 @@ func _me_wall(r: Dictionary, lap: int, left: float) -> void:
 	elif Ctl.hit("a"):
 		q = clampf(1.0 - maxf(0.0, absf(left - ideal) - 0.25) / 1.8, 0, 1)
 	if q < 0.0:
-		if left < 0.3:
+		var arrived := (lap + 1) * 50.0 - float(r["s"]) <= (0.0 if last else 0.25)
+		if arrived and touch_t >= 0.0:
+			_dsq("toque com uma mão")
+			return
+		if arrived:
 			r["wall%d" % lap] = true
 			r["tq"] = 0.0
+			if last:
+				r["toque"] = -0.09
 			touch_t = -9.0
 			_tell("CHEGOU SEM TOCAR NO TEMPO", Hud.CORAL)
 		return
@@ -808,6 +905,13 @@ func _touch(i: int) -> void:
 	if not Sport.draw_anim:
 		return
 	var a := ath[i]
+	a.feel("feliz" if pos <= 3 and run[i]["dsq"] == "" else "exausto", 0.68, 2.1)
+	a.arfar = 0.50 + float(run[i]["L"]) * 0.38
+	for j in run.size():
+		if absi(int(run[j]["lane"]) - ln) == 1 and float(run[j]["done"]) > 0.0:
+			a.glance_at(ath[j], 1.15)
+			ath[j].glance_at(a, 0.85)
+			break
 	a.set_rig({"hip": Vector3(0, -0.72, 0), "rot": Vector3(-6, 0, 0), "al": Vector3(20, 70, 0), "el": 40.0, "ar": Vector3(150 if pos == 1 else 20, 20 if pos == 1 else 70, 0), "er": 15.0 if pos == 1 else 40.0, "tl": Vector3(30, 6, 0), "kl": 40.0, "tr": Vector3(10, 6, 0), "kr": 30.0}, 0.4)
 
 
@@ -871,7 +975,7 @@ func _place(i: int) -> void:
 			var rig: Dictionary
 			match st:
 				"livre":
-					var br := sin(PI * clampf(1.0 - float(r["bt"]) / 0.45, 0, 1)) if float(r["bt"]) > 0.0 else (maxf(0.0, sin(TAU * (ph / 3.0) - 1.2)) if i != me and fposmod(ph, 3.0) > 2.0 else 0.0)
+					var br := sin(PI * clampf(1.0 - float(r["bt"]) / 0.45, 0, 1))
 					rig = Moves.crawl(ph + 0.3, 1.0, br)
 				"costas": rig = Moves.costas(ph + 0.4)
 				"peito": rig = Moves.peito(fposmod(ph + 0.1, 1.0))
@@ -882,7 +986,7 @@ func _place(i: int) -> void:
 			f.global_position = Vector3(x - _dir(lap) * 0.75, Y, z)
 		"vira":
 			var open := _open_turn(lap - 1)
-			var u := clampf(float(r["mt"]) / (T_OPEN if open else T_FLIP), 0, 1)
+			var u := clampf(float(r["mt"]) / _turn_time(r, lap - 1), 0, 1)
 			var wall := 25.0 * _dir(lap - 1)
 			if open:
 				# virada aberta: as duas mãos na parede, joelhos ao peito, gira de lado e empurra

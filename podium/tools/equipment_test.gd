@@ -8,7 +8,7 @@ var total := 0
 func inspect(n: Node3D, bounds := AABB()) -> AABB:
 	if n is MeshInstance3D:
 		var mesh: Mesh = n.mesh
-		bounds = bounds.merge(mesh.get_aabb())
+		bounds = bounds.merge(n.transform * mesh.get_aabb())
 		for j in mesh.get_surface_count():
 			var a := mesh.surface_get_arrays(j)
 			var count: int = a[Mesh.ARRAY_VERTEX].size()
@@ -90,5 +90,33 @@ func _ready() -> void:
 					RenderingServer.force_draw(false)
 				get_viewport().get_texture().get_image().save_jpg(out + str(i) + ".jpg",0.96)
 			root.free()
+		var skate := SkateRun.new()
+		var number := 4
+		for k: String in ["shape","bmx","mtb","pista","estrada"]:
+			var is_deck := k == "shape"
+			var n: Node3D = skate._deck(Hud.TEAL,Hud.GOLD) if is_deck else Gear.bike(k)
+			add_child(n)
+			var before := total
+			var bounds := inspect(n)
+			if total-before > 130000 or total == before or bounds.size.z < (0.805 if is_deck else 0.94):
+				print("FALHA ",k," ",bounds," ",total-before)
+				bad += 1
+			if not is_deck:
+				Gear.spin(n,k,2.58,0.125)
+				for wheel in ["Tras","Frente"]:
+					var tire := n.get_node(wheel) as MeshInstance3D
+					if absf(tire.position.y + tire.mesh.get_aabb().position.y)>0.006:
+						bad += 1
+			if out != "" and quality == 2:
+				eye.size = 0.55 if is_deck else (1.18 if k=="bmx" else 1.38)
+				var center := Vector3(0,0.063,0) if is_deck else Vector3(0,0.5,0.09)
+				eye.position = center + (Vector3(-1.5,-1,0.9) if is_deck else Vector3(-2.4,0.42,0.62))
+				eye.look_at(center)
+				await get_tree().process_frame
+				RenderingServer.force_draw(false)
+				get_viewport().get_texture().get_image().save_jpg(out + str(number) + ".jpg",0.96)
+			number += 1
+			n.free()
+		skate.free()
 	print("Equipamentos · %d vértices · %d falhas" % [total,bad])
 	get_tree().quit(1 if bad > 0 else 0)

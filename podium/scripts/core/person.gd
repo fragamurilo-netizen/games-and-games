@@ -3,6 +3,7 @@ extends RefCounted
 ## Gera atletas: nome do país, idade, corpo, aparência e nível.
 
 const Story = preload("res://scripts/core/athlete_story.gd")
+const Physique = preload("res://scripts/core/physique.gd")
 
 const BODIES := {
 	"veloz": [[1.82, 0.05, 0.86, 0.24], [1.70, 0.05, 0.74, 0.28]],
@@ -66,12 +67,12 @@ const TRAINING := {
 
 ## O porte tem sorteio próprio. Dois colegas da mesma equipe têm o mesmo
 ## treino de base, mas não herdam as proporções nem a musculatura um do outro.
-static func _build(sem: int, kind: String, sport: String, female: bool, genes: Dictionary) -> Dictionary:
+static func _build(sem: int, kind: String, sport: String, key: String, female: bool, genes: Dictionary) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = sem + 17071
 	var training: Vector4 = TRAINING[kind]
 	match sport:
-		"ciclismo", "bmx": training += Vector4(-0.20, 0.52, -0.006, 0.001)
+		"ciclismo", "bmx": training += Vector4(-0.20, 0.36, -0.006, 0.001)
 		"futebol", "hoquei", "skate": training += Vector4(-0.12, 0.32, 0.0, 0.0)
 		"remo", "canoagem", "polo": training += Vector4(0.12, 0.22, 0.005, 0.0)
 		"escalada", "surfe": training += Vector4(0.43, -0.08, 0.014, 0.0)
@@ -79,27 +80,38 @@ static func _build(sem: int, kind: String, sport: String, female: bool, genes: D
 		"judo", "luta", "peso": training += Vector4(0.14, 0.14, -0.018, -0.006)
 		"taekwondo", "esgrima": training += Vector4(-0.13, 0.12, 0.012, 0.008)
 		"boxe", "handebol": training += Vector4(0.36, 0.0, 0.018, 0.0)
+	var adjust := Physique.training(key)
+	training += Vector4(adjust.z, adjust.w, 0.0, 0.0)
+	if key in ["altura", "barreiras", "saltos_pista"]:
+		training.w += 0.007
+	elif key in ["peso", "keirin"]:
+		training.w -= 0.004
 	# Estrutura óssea, massa e predomínio de membros superiores ou inferiores.
 	var frame := clampf(r.randfn(0.0, 1.0), -2.0, 2.0)
-	var power := clampf(0.33 * frame + r.randfn(0.0, 0.90), -2.0, 2.0)
+	var power := clampf(0.44 * frame + r.randfn(0.0, 0.90), -2.0, 2.0)
 	var balance := clampf(r.randfn(0.0, 0.9), -1.8, 1.8)
 	var upper := clampf(training.x + 0.35 * power + 0.30 * balance, -0.65, 1.35)
-	var lower := clampf(training.y + 0.38 * power - 0.29 * balance, -0.6, 1.45)
+	var lower := clampf(training.y + 0.38 * power - 0.29 * balance, -0.6, 1.9)
+	if lower > 0.9:
+		lower = 0.9 + 0.55 * tanh((lower - 0.9) / 0.55)
 	genes["ombros"] = clampf(1.15 * float(genes["ombros"]) + 0.31 * frame + 0.55 * upper, -0.85, 1.0)
-	genes["quadril"] = clampf(1.15 * float(genes["quadril"]) + 0.24 * frame + 0.19 * lower, -0.72, 0.84)
-	genes["cintura"] = clampf(float(genes["cintura"]) + 0.25 * frame - 0.18 * upper, -0.72, 0.78)
+	genes["quadril"] = clampf(1.15 * float(genes["quadril"]) + 0.26 * frame + 0.19 * lower, -0.70, 0.80)
+	genes["cintura"] = clampf(float(genes["cintura"]) + 0.30 * frame - 0.16 * upper, -0.70, 0.75)
 	genes["m_bracos"] = clampf(0.78 * upper + r.randfn(0.0, 0.16), -0.48, 1.0)
 	genes["m_peito"] = clampf(upper * (0.16 if female else 0.49), -0.24, 0.60)
-	genes["gluteo"] = clampf(0.38 * lower + r.randfn(0.0, 0.17), -0.34, 0.64)
+	genes["gluteo"] = clampf(0.39 * lower + r.randfn(0.0, 0.20), -0.34, 0.70)
 	var legs := clampf(training.w + r.randfn(-0.002 * frame, 0.008), -0.018, 0.018)
 	return {
-		"massa": 0.072 * power, "reserva": 0.044 * frame + r.randfn(0.0, 0.033) - (0.19 if sport in ["beisebol", "softbol", "rugby"] else 0.0),
+		"massa": 0.084 * power + adjust.x, "reserva": 0.056 * frame + r.randfn(0.0, 0.038) + adjust.y,
 		"envergadura": clampf((1.0 if female else 1.015) + training.z + r.randfn(legs * 0.42, 0.021), 0.96, 1.085),
 		"pernas": legs, "tibia": r.randf_range(-0.008, 0.008),
-		"coxa": 0.102 * lower, "panturrilha": 0.081 * lower + r.randf_range(-0.05, 0.05),
+		"coxa": maxf(-0.06, 0.105 * lower - 0.021 * maxf(0.0, lower - 0.90)),
+		"panturrilha": 0.096 * lower + r.randf_range(-0.055, 0.055),
 		"antebraco": 0.071 * upper + (0.035 if sport in ["escalada", "tenis", "remo", "canoagem"] else 0.0),
 		"torax": clampf(0.052 * upper + 0.038 * frame + (0.028 if female else 0.0) + r.randfn(0.0, 0.022), -0.06, 0.115),
-		"abdome": clampf(0.040 * frame - 0.020 * upper + r.randfn(0.0, 0.025), -0.068, 0.092),
+		"abdome": clampf(0.049 * frame - 0.024 * upper + r.randfn(0.0, 0.026), -0.075, 0.096),
+		"extensores": clampf(0.064 * lower + r.randfn(0.0, 0.022), -0.04, 0.11),
+		"quadriceps": clampf(0.061 * lower + r.randfn(0.0, 0.024), -0.045, 0.105),
 	}
 
 
@@ -130,7 +142,7 @@ static func _portrait(seed_id: int) -> Dictionary:
 
 
 ## Um atleta novo. tipo é a chave de BODIES; forte, a chave do esporte nos "fortes" do país.
-static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGenerator, forte := "") -> Dictionary:
+static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGenerator, forte := "", event_id := "") -> Dictionary:
 	var c := country(cod)
 	var total := 0.0
 	for k: String in c["gente"]:
@@ -184,7 +196,8 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.52 if sexo == "m" else 0.48), -1.0, 1.0), 0.01)
 	for gn: String in GENES_BODY:
 		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.28), -0.7, 0.7), 0.01)
-	altura = clampf(altura + ra.randfn(0.0, 0.05), float(bt[0]) - 0.17, float(bt[0]) + 0.18)
+	var key := Physique.discipline(forte, event_id)
+	altura = Physique.stature(key, sexo == "f", altura + ra.randfn(0.0, 0.05), bt)
 	idade = clampi(idade + int(round(ra.randfn(0.0, 2.6))), 18, 39)
 	var hl: Array = (HAIR_AF_M if afro else HAIR_M) if sexo == "m" else (HAIR_AF_F if afro else HAIR_F)
 	hair = hl[ra.randi() % hl.size()]
@@ -211,12 +224,12 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	var rn := RandomNumberGenerator.new()
 	rn.seed = sem + 977
 	var mao := "E" if ra.randf() < 0.11 else "D"
-	var build := _build(sem, tipo, forte, sexo == "f", genes)
+	var build := _build(sem, tipo, forte, key, sexo == "f", genes)
 	musculo = clampf(musculo + float(build["massa"]), 0.24, 1.0)
-	gordura = clampf(gordura + float(build["reserva"]), 0.06, 0.96)
+	gordura = clampf(gordura + float(build["reserva"]), 0.06, 0.90)
 	return {
 		"nome": nome, "sobrenome": sobre, "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
-		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo, "modalidade": forte,
+		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo, "modalidade": forte, "prova_id": event_id,
 		"spec": {
 			"sexo": sexo, "idade": idade, "altura": snappedf(altura, 0.01),
 			"musculo": musculo, "gordura": gordura, "porte": build,
@@ -285,8 +298,7 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 	var dia := rg.randi_range(1, 28)
 	var ano := 2028 - idade - (1 if mes > 6 else 0)        # os Jogos são em julho de 2028
 	var h := float(sp.get("altura", 1.75))
-	var imc := clampf((20.4 if not fem else 19.0) + 8.0 * (float(sp.get("musculo", 0.6)) - 0.5) + 10.0 * (float(sp.get("gordura", 0.25)) - 0.25), 17.0, 38.0)
-	var peso := int(round(imc * h * h))
+	var peso := Physique.weight_kg(sp, fem)
 	var cs: Array = _cities.get(str(p.get("pais", "")), [])
 	var cidade := str(cs[rg.randi() % cs.size()]) if not cs.is_empty() else str(country(str(p.get("pais", "BRA")))["nome"])
 	var tr: Array = TRACO_TXT.get(str(p.get("traco", "calmo")), TRACO_TXT["calmo"])

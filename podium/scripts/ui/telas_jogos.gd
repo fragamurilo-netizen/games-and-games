@@ -347,14 +347,21 @@ static func _rematch_panel(g: Node, h: Hud, mine: int) -> void:
 		goal = "Complete a prova"
 		if Save.valid_mark(g.results[0]):
 			goal = "Supere sua marca  ·  " + str(g.results[0]["txt"])
+	if g.rivalry():
+		goal = "%s   ·   %s" % [g.series.last, g.series.score()]
 	h.text(Vector2(x + 24, y + 34), goal, 30, Hud.WHITE, "destaque", -1, 0, width - 48)
 	var sub := "Mesmos adversários" if g.previous == "" else "Anterior    " + str(g.previous)
+	if g.rivalry():
+		sub = "Rival   ·   " + str(g.series.label)
 	h.text(Vector2(x + 24, y + 73), sub, 22, Hud.DIM.lightened(0.25), "texto_forte", -1, 0, width - 48)
 	var action := Rect2(x + 14, y + 100, width - 28, 60)
 	h.clickables.append([action, "revanche"])
 	h._box(action, Brand.GOLD if g._hover == "revanche" else Hud.CHALK, 0, 18, 0, 0)
 	var w := h.glyph(Vector2(action.position.x + 16, action.get_center().y), Ctl.glyph("retry"), 28)
-	h.text(Vector2(action.position.x + w + 30, action.get_center().y), "Revanche  ·  tentativa %d" % (g.attempt + 1), 24, INK, "destaque", -1, 0, action.size.x - w - 44)
+	var retry := "Revanche  ·  tentativa %d" % (g.attempt + 1)
+	if g.rivalry():
+		retry = "Nova série" if g.series.complete() else "Rodada %d" % (g.attempt + 1)
+	h.text(Vector2(action.position.x + w + 30, action.get_center().y), retry, 24, INK, "destaque", -1, 0, action.size.x - w - 44)
 
 
 static func podium(g: Node, h: Hud) -> void:

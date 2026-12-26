@@ -61,6 +61,8 @@ var hip_offset := Vector3.ZERO     # metros, somado ao quadril
 var hip_turn := Quaternion.IDENTITY
 var ik: Dictionary = {}            # "mao_e","mao_d","pe_e","pe_d" -> {pos, w, polo, dedos, palma} em espaço do atleta
 var portrait_look: Variant = null
+var _glance: Athlete
+var _glance_left := 0.0
 var look: Variant = null           # Vector3 no mundo para onde a cabeça olha
 var _look_p := Vector3.ZERO        # ponto olhado, acompanhado com atraso (o olhar não salta)
 var _look_w := 0.0
@@ -99,7 +101,7 @@ var cloth: Dictionary = {}         # física das roupas soltas (Cloth)
 # reações por cima do movimento (emote, fidget, celebrate)
 var _flex_on := Gfx.at(Gfx.ALTA) and DisplayServer.get_name() != "headless"
 var _flex: Array = [Vector4.ZERO, Vector4.ZERO]   # juntas dobradas, para os músculos
-var hair: HairSim = null           # física do cabelo comprido
+var hair: HairSim = null           # movimento das mechas e dos cachos
 
 var emo := ""
 var emo_t := 0.0
@@ -758,6 +760,13 @@ func celebrate(place: int, n: int, effort := 0.4) -> void:
 	arfar = clampf(0.3 + effort * 0.7, 0.0, 1.0)
 	face.mood = "feliz" if place <= 3 and n > 3 or place == 1 else ("sereno" if place <= int(ceil(n * 0.6)) else "triste")
 	face.mood_k = 0.7
+	# A primeira reação ao placar é curta. O gesto do corpo cresce depois.
+	if place == 1:
+		face.feel("emocionado" if tr in ["timido", "emotivo"] else "surpresa", 0.61 if tr != "frio" else 0.26, 0.39)
+	elif (place == 4 and n > 4) or (place == 2 and n == 2):
+		face.feel("frustrado", 0.74, 1.15)
+	elif effort > 0.66:
+		face.feel("exausto", 0.78, 1.6)
 	var seq: Array = []
 	if place == 1:
 		match tr:
@@ -824,12 +833,13 @@ func _emo_step(dt: float) -> void:
 		_emo_path.clear()
 	_emo_grip[0] = -1.0
 	_emo_grip[1] = -1.0
+	if arfar > 0.01:
+		_pant_t = fposmod(_pant_t + dt * lerpf(0.5, 1.0, arfar), 1.0)
 	if not can_react():
 		return
 	if arfar > 0.01:
-		_pant_t += dt
 		arfar = maxf(0.0, arfar - dt * 0.035)
-		var ph := sin(_pant_t * TAU * lerpf(0.5, 1.0, arfar))
+		var ph := sin(_pant_t * TAU)
 		pose.q[Bn.COLUNA] = pose.q[Bn.COLUNA] * Quaternion(Vector3.RIGHT, deg_to_rad((2.5 + 1.5 * ph) * arfar))
 		pose.q[Bn.PEITO] = pose.q[Bn.PEITO] * Quaternion(Vector3.RIGHT, deg_to_rad(-3.4 * arfar * ph))
 		pose.q[Bn.OMBRO_E] = pose.q[Bn.OMBRO_E] * Quaternion(Vector3(0, 0, 1), deg_to_rad(4.5 * arfar * (0.5 + 0.5 * ph)))
@@ -1153,8 +1163,26 @@ func say(text: String) -> void:
 	face.say(text)
 
 
+## Troca de olhares no cumprimento e na cerimônia. O alvo é o par
+## de olhos do outro atleta. O gesto não altera o alvo da modalidade.
+func glance_at(other: Athlete, duration := 1.1) -> void:
+	_glance = other
+	_glance_left = duration
+
+
+func _attention() -> Variant:
+	if portrait_look != null:
+		return portrait_look
+	if _glance_left > 0.0:
+		_glance_left = maxf(_glance_left - _adt, 0.0)
+		if mode != 4 and is_instance_valid(_glance) and _glance.is_inside_tree() and _glance.is_visible_in_tree():
+			return (_glance.bone_pos(Bn.OLHO_E) + _glance.bone_pos(Bn.OLHO_D)) * 0.5
+		_glance_left = 0.0
+	return look
+
+
 ## Rosto e esforço. Só trabalha para quem está perto da câmera: de longe ninguém vê um rosto.
-func _face() -> void:
+func _face(target: Variant) -> void:
 	var dt := _adt
 	_exert(dt)
 	var near := 0.0 if portrait_look != null else _cam_dist()
@@ -1165,7 +1193,8 @@ func _face() -> void:
 	if near > 9.0 and _face_n % 3 != 0 and not _face_on:
 		return
 	_face_on = false
-	face.step(self, _face_owed, _look_p if _look_w > 0.3 else null)
+	# A cabeça segue o ponto filtrado, mas os olhos veem a bola antes.
+	face.step(self, _face_owed, target)
 	_face_owed = 0.0
 
 
@@ -1186,6 +1215,8 @@ func _exert(dt: float) -> void:
 			var m: ShaderMaterial = body.get(part)
 			if m != null:
 				m.set_shader_parameter("suor", suor)
+		for m: ShaderMaterial in body.get("kits", []):
+			m.set_shader_parameter("suor", suor)
 	# O rosto cora no esforço curto, mesmo antes de começar a suar.
 	var flush := clampf(cansaco * 0.7 + esforco * 0.3, 0.0, 1.0)
 	if absf(flush - _flush_was) > 0.015 and body.has("skin"):
@@ -1194,6 +1225,7 @@ func _exert(dt: float) -> void:
 
 
 static var _cam_f := -1
+static var _cam_view := 0
 static var _cam_p := Vector3.ZERO
 static var _cam_ok := false
 static var _cam_n: Camera3D = null
@@ -1204,9 +1236,11 @@ func _cam_dist() -> float:
 	if not is_inside_tree():
 		return 0.0
 	var f := Engine.get_process_frames()
-	if f != _cam_f:
+	var view := get_viewport()
+	if f != _cam_f or _cam_view != view.get_instance_id():
 		_cam_f = f
-		var c := get_viewport().get_camera_3d()
+		_cam_view = view.get_instance_id()
+		var c := view.get_camera_3d()
 		_cam_ok = c != null
 		_cam_n = c
 		if _cam_ok:
@@ -1229,7 +1263,7 @@ func repose() -> void:
 func _apply() -> void:
 	var hip := pose.hip * hip_h + hip_offset + dip + Vector3(0, _emo_lift, 0)
 	var q0 := hip_turn * pose.q[0]
-	var target: Variant = portrait_look if portrait_look != null else look
+	var target: Variant = _attention()
 	if target != null:
 		_look_p = target if _look_w <= 0.0 else _look_p.lerp(target, 1.0 - exp(-_adt * 9.0))
 	_look_w = move_toward(_look_w, 1.0 if target != null else 0.0, _adt * 3.5)
@@ -1272,7 +1306,7 @@ func _apply() -> void:
 			_point[s] = point
 			_spread[s] = spread
 			_fingers(s, gs)
-	_face()
+	_face(target)
 
 
 ## Trava o pé de apoio onde ele tocou o chão e solta quando o movimento o levanta, com o embalo que ele tinha: a
@@ -1533,8 +1567,9 @@ func _solve_ik(hip: Vector3, q0: Quaternion) -> void:
 		var d := (t - P[4]).normalized()
 		var fwd := Q[2] * Vector3(0, 0, 1)
 		var ang := clampf(fwd.angle_to(d), 0.0, 1.15)
-		if fwd.angle_to(d) > 0.01:
-			var turn := Quaternion(fwd.cross(d).normalized(), ang)
+		var axis := fwd.cross(d)
+		if axis.length_squared() > 0.000001:
+			var turn := Quaternion(axis.normalized(), ang)
 			var up_fix := Quaternion.IDENTITY
 			var want := turn * Q[2] * up_fix
 			var ql := Q[2].inverse() * want

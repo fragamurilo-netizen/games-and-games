@@ -26,6 +26,7 @@ layout(push_constant, std430) uniform Pc {
 	float time;
 	float rows;
 	float grav;
+	vec4 fabric;  // rigidez, arrasto, umidade, reservado
 } pc;
 
 const uint NONE = 0xffffffffu;
@@ -67,7 +68,10 @@ void main() {
 	}
 	vec4 r0 = rest[i * 2u];
 	vec4 r1 = rest[i * 2u + 1u];
-	float maxd = r0.w;
+	// O pano úmido ganha massa, adere mais ao corpo e cede menos ao vento.
+	float damp = pc.fabric.z;
+	float stiffness = pc.fabric.x;
+	float maxd = r0.w * (1.0 - 0.24 * damp);
 	if (pc.step == 0u) {
 		vec4 w = unpackUnorm4x8(skin[i].y);
 		uvec4 b = uvec4(skin[i].x & 255u, (skin[i].x >> 8) & 255u, (skin[i].x >> 16) & 255u, skin[i].x >> 24);
@@ -98,19 +102,21 @@ void main() {
 		vec3 vs = s - old;                          // andar do corpo neste passo
 		// Atrito por segundo e mola com passo implícito. A 60 Hz mantêm
 		// a resposta do molde, sem prender a barra em telas de 120 Hz.
-		v = mix(vs, v, exp(-3.713 * pc.dt));
+		float friction = 3.71 * stiffness + 5.6 * damp;
+		v = mix(vs, v, exp(-friction * pc.dt));
 		vec3 vel = v / max(pc.dt, 1e-4);
 		// ar: vento, corrida e pequenas rajadas
 		float g = noise(x * 7.0 + vec3(0.0, pc.time * 3.0, pc.time * 5.0)) - 0.5;
 		vec3 rel = pc.wind - vel;
 		float rl = length(rel);
-		vec3 nn = m;
-		float vn = dot(rel, nn);
-		vec3 acc = vec3(0.0, -pc.grav, 0.0) + nn * (0.42 * vn * abs(vn)) + nn * g * rl * rl * 0.55 + rel * 0.35;
+		float vn = dot(rel, m);
+		float drag = pc.fabric.y * (1.0 - damp * 0.45);
+		vec3 pressure = m * (0.42 * vn * abs(vn) + g * rl * rl * 0.43) + rel * 0.35;
+		vec3 acc = vec3(0.0, -pc.grav, 0.0) + pressure * drag;
 		float al = length(acc);
 		acc *= min(1.0, 140.0 / max(al, 1e-3));
 		x += v + acc * pc.dt * pc.dt;
-		float spring = 11.43 * pc.dt;
+		float spring = (11.43 * stiffness + 3.0 * damp) * pc.dt;
 		x = s + (x - s) / (1.0 + spring * spring);
 		prev[i] = pa[i];
 		pa[i] = vec4(x, 1.0);
@@ -142,15 +148,19 @@ void main() {
 			if (j == NONE) { break; }
 			vec3 d = get(j, a2b) - x;
 			float l = length(d);
-			float L = distance(rest[j * 2u].xyz, r0.xyz) * 1.01;
+			// A urdidura vertical cede menos que a trama transversal.
+			vec3 fiber = rest[j * 2u].xyz - r0.xyz;
+			float rest_len = length(fiber);
+			float warp = abs(fiber.y) / max(rest_len, 1e-5);
+			float L = rest_len * (1.0 + mix(0.017, 0.004, warp) / stiffness);
 			float e = l - L;
-			corr += d / max(l, 1e-5) * e * (e > 0.0 ? 1.0 : 0.35);
+			corr += d / max(l, 1e-5) * e * (e > 0.0 ? 1.0 : 0.33 * stiffness);
 			avg += d;
 			avt += tg[j * 2u].xyz - s;
 			w += 1.0;
 		}
 		w = max(w, 1.0);
-		x += corr / w * 0.85 + (avg - avt) / w * 0.10;
+		x += corr / w * 0.85 + (avg - avt) / w * (0.10 * stiffness);
 		vec3 o = x - s;
 		float ol = length(o);
 		if (ol > maxd) {

@@ -3,8 +3,9 @@ extends Node
 ## O desenho das telas fica em scripts/ui (TelasInicio, TelasJogos, TelasProvas) e o cenário dos menus em Studio.
 
 const DAYS := 12
-enum Format { STANDARD, TRAINING, ELITE }
-const FORMATS := ["Competição", "Treino", "Elite"]
+enum Format { STANDARD, TRAINING, ELITE, SERIES }
+var series := preload("res://scripts/core/rivalry.gd").new()
+const FORMATS := ["Competição", "Treino", "Elite", "Rivalidade"]
 var format := Format.STANDARD
 var lesson := -1                   # só no treino, o guia congela a prova no ponto da dúvida
 var new_gold := false
@@ -296,6 +297,10 @@ func _hero_for(st: Studio, e: Dictionary, cod: String, sd: int) -> void:
 
 # ------------------------------------------------------------------ provas
 
+func rivalry() -> bool:
+	return mode == "livre" and format == Format.SERIES
+
+
 func training() -> bool:
 	return mode == "livre" and format == Format.TRAINING
 
@@ -370,6 +375,8 @@ func open_event(e: Dictionary, m: String) -> void:
 	_sport_seed = 0 if m == "jogos" else randi_range(1, 2147483647)
 	people = Roster.make(e, cod, _draw_seed)
 	PlayerLooks.apply_to(people[0])
+	if rivalry():
+		series.begin(people)
 	Sfx.play("ui_ok")
 	_go(func() -> void:
 		_clear_scene()
@@ -380,6 +387,9 @@ func open_event(e: Dictionary, m: String) -> void:
 ## Mesma seleção de atletas e mesmo sorteio da prova. Refaz os dados
 ## porque algumas modalidades alteram a lista durante as classificatórias.
 func _rematch() -> void:
+	if rivalry() and series.complete():
+		open_event(ev, "livre")
+		return
 	for i in results.size():
 		var row: Dictionary = results[i]
 		if row["p"]["eu"]:
@@ -396,6 +406,8 @@ func _rematch() -> void:
 		_clear_scene()
 		people = Roster.make(ev, _country, _draw_seed)
 		PlayerLooks.apply_to(people[0])
+		if rivalry():
+			_sport_seed = series.prepare(people, _sport_seed)
 		state = "carrega"
 		_load_event())
 
@@ -439,6 +451,10 @@ func _compare_plan(row: Dictionary, rank: int) -> void:
 func _on_finished(rows: Array) -> void:
 	interview.close()
 	results = rows
+	if rivalry():
+		series.record(rows)
+		if series.points.x == 2:
+			Save.d["series"][ev["id"]] = int(Save.d["series"].get(ev["id"], 0)) + 1
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	flash_rec = false
 	new_gold = false
@@ -552,6 +568,10 @@ func _podium_scene(w: Node3D) -> void:
 		v.expr = {"sorriso": 0.6}
 		v.emote_seq([["aplauso", 3.0], ["", 2.0 + k], ["aplauso", 2.6], ["quadril", 3.0]], true)
 		back_ath.append(v)
+	if ps.size() == 3:
+		back_ath[0].glance_at(back_ath[1], 1.25)
+		back_ath[1].glance_at(back_ath[0], 1.55)
+		back_ath[2].glance_at(back_ath[0], 1.90)
 	Fx.confetti(back, o + Vector3(0, 6.5, 0.5))
 	back_cam.cut(o + Vector3(-4.6, 1.5, 9.5), o + Vector3(0, 1.5, 0), 34)
 
@@ -643,6 +663,7 @@ func _process(dt: float) -> void:
 			_next.call()
 	elif fade < 0.0:
 		fade = minf(0.0, fade + dt * 3.0)
+	Ctl.layout = str(ev.get("p", {}).get("tipo", "")) if state == "prova" and sport != null and not sport.no_ar() else ""
 	if state == "prova" and sport != null:
 		Ctl.poll(dt)
 		if not paused and not sport.interval_active() and _guide():
@@ -1203,8 +1224,12 @@ static func mark(e: Dictionary, v: float) -> String:
 
 ## Textos de ajuda numa caixa: a letra diminui até tudo caber em `room` de altura. O tamanho achado fica guardado.
 var _fit := {}
-func _help_box(h: Hud, p: Vector2, lines: Array, w: float, room: float) -> void:
-	var id := "%d %d %.1f %s" % [w, room, h.text_w("M", 22.0, "texto"), "|".join(lines)]
+func _help_box(h: Hud, p: Vector2, lines: Array, w: float, room: float, event := {}) -> void:
+	var previous_layout := Ctl.layout
+	if not event.is_empty():
+		Ctl.layout = str(event.get("p",{}).get("tipo",""))
+	var buttons := str(Ctl.pads) + str(Ctl.icons) + Ctl.layout if Ctl.pad else str(Ctl.keys)
+	var id := "%d %d %.1f %s %s" % [w, room, h.text_w("M", 22.0, "texto"), "|".join(lines), buttons]
 	if not _fit.has(id):
 		var sz := 23.0
 		var tall := INF
@@ -1218,6 +1243,7 @@ func _help_box(h: Hud, p: Vector2, lines: Array, w: float, room: float) -> void:
 	var y := 0.0
 	for q: String in lines:
 		y += _help_line(h, p + Vector2(0, y), q, w, k) + k * 0.55
+	Ctl.layout = previous_layout
 
 
 ## Linha de ajuda com teclas no meio do texto e quebra de linha. Devolve a altura.

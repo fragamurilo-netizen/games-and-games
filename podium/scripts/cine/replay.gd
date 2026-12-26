@@ -13,7 +13,7 @@ static var playing := false        # um replay está na tela: os ganchos não gr
 
 var root: Node3D
 var rate := 1.0 / 60.0
-var frames: Array = []             # [{t, at, eye, z, x, v, m, p}]
+var frames: Array = []             # [{t, at, eye, z, x, v, m, p, faces}]
 var events: Array = []             # [[t, "fx"|"som", ...]]
 var clock := 0.0
 var cost_us := 0.0                 # tempo médio de uma gravação (para medir)
@@ -123,7 +123,7 @@ func record(dt: float, cam: TvCam) -> void:
 	cost_us = lerpf(cost_us, float(Time.get_ticks_usec() - us), 0.05)
 
 
-func _grab() -> Dictionary:
+func _grab(with_faces := true) -> Dictionary:
 	var x: Array = []
 	var v := PackedByteArray()
 	for n: Variant in _dyn:
@@ -137,6 +137,11 @@ func _grab() -> Dictionary:
 	for n: Variant in _mdyn:
 		m.append((n as MeshInstance3D).mesh if is_instance_valid(n) else null)
 	var p: Array = []
+	# Um bloco por quadro, sem alocar um vetor por atleta. Os canais
+	# ocupam 16 bytes por esqueleto, cerca de 8,5 KiB em nove segundos.
+	var faces := PackedByteArray()
+	if with_faces:
+		faces.resize(_sks.size() * FaceRig.TOTAL)
 	var many := _sks.size() > 10
 	for s: Variant in _sks:
 		if not is_instance_valid(s) or not (s as Node3D).is_visible_in_tree():
@@ -145,14 +150,16 @@ func _grab() -> Dictionary:
 		var sk := s as Skeleton3D
 		var q: Array = [sk.get_bone_pose_position(0)]
 		var body := sk.get_parent() is Athlete
-		# com muita gente em campo os dedos e o rosto ficam de fora
+		if body and with_faces:
+			(sk.get_parent() as Athlete).face.capture(faces, p.size() * FaceRig.TOTAL)
+		# Com muita gente em campo só os dedos ficam de fora.
 		for b in (mini(sk.get_bone_count(), 30) if many and body else sk.get_bone_count()):
 			q.append(sk.get_bone_pose_rotation(b))
 		if not body:
 			for b in sk.get_bone_count():
 				q.append(sk.get_bone_pose_position(b))
 		p.append(q)
-	return {"x": x, "v": v, "m": m, "p": p}
+	return {"x": x, "v": v, "m": m, "p": p, "faces": faces}
 
 
 # ------------------------------------------------------------------ ganchos
@@ -196,7 +203,7 @@ static func usable(c: Dictionary) -> bool:
 
 func begin(c: Dictionary) -> void:
 	if not playing:
-		_live = _grab()
+		_live = _grab(false)  # FaceRig preserva os canais ao vivo sem quantização
 	playing = true
 	_i = 0
 	_ev = 0
@@ -259,6 +266,8 @@ func _put(a: Dictionary, b: Dictionary, u: float) -> void:
 			(_mdyn[i] as MeshInstance3D).mesh = am[i]
 	var ap: Array = a["p"]
 	var bp: Array = b["p"]
+	var af: PackedByteArray = a["faces"]
+	var bf: PackedByteArray = b["faces"]
 	for i in mini(ap.size(), _sks.size()):
 		if ap[i] == null or not is_instance_valid(_sks[i]):
 			continue
@@ -271,6 +280,8 @@ func _put(a: Dictionary, b: Dictionary, u: float) -> void:
 			sk.set_bone_pose_rotation(k, (p[k + 1] as Quaternion).slerp(q[k + 1], u))
 		if body:
 			sk.set_bone_pose_position(0, (p[0] as Vector3).lerp(q[0], u))
+			var next := af if is_same(p, q) else bf
+			(sk.get_parent() as Athlete).face.display_frame(af, next, i * FaceRig.TOTAL, u)
 		else:
 			for k in n:
 				sk.set_bone_pose_position(k, (p[1 + n + k] as Vector3).lerp(q[1 + n + k], u))

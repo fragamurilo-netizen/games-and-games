@@ -227,7 +227,7 @@ func _surround() -> void:
 		for sz: float in [-1.0, 1.0]:
 			# enxugadores: toalha no chão perto da linha de fundo
 			PropsQuadra.towel(b, Props.xf(Vector3(HW + 1.2, -0.45, sz * (HL - 2.0)), 0))
-			PropsQuadra.team_bench(self, Props.xf(Vector3(-HW - 2.4, 0, sz * 6.4), 90), 4.4, ca if sz < 0 else cb, 23 + int(sz * 4))
+			PropsQuadra.team_bench(self, Props.xf(Vector3(-HW - 2.4, 0, sz * 6.4), 90), 4.4, ca if sz < 0 else cb, 23 + int(sz * 4), false)
 			# fotógrafos sentados atrás da cesta do fundo (na outra ponta ficariam na frente da câmera da TV)
 			if sz > 0.0:
 				continue

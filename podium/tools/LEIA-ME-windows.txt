@@ -11,13 +11,16 @@ Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados 
 Em Meus atletas, escolha uma das seis vagas e use Enter para criar ou editar. Z e C mudam de aba.
 Use as setas para escolher e ajustar, Tab ou o mouse para girar, V para o enquadramento e N para a expressão.
 Q desfaz uma alteração. E salva e ativa o atleta. Na lista, Q abre sua história e E alterna entre seu atleta
-e a escalação automática. A prova determina o uniforme e os equipamentos. Você escolhe o caimento.
+e a escalação automática. A aba Detalhes inclui dez desenhos de tatuagem. A prova determina o uniforme e os equipamentos. Você escolhe o caimento.
 
 Na lista de Prova livre, clique no modo ou use Tab, View (Xbox), Create (PlayStation) ou menos (Nintendo).
 - Competição usa a dificuldade e o ritmo das suas opções.
 - Treino reduz a velocidade e a dificuldade. Use o mesmo atalho ou o menu de pausa para abrir o guia.
   Mude de dica com esquerda e direita. Enter retoma. Os resultados do treino não contam para os recordes.
 - Elite usa a dificuldade mais alta. Ganhe um ouro por prova e acompanhe o total de 152.
+- Rivalidade mantém o elenco e sorteia as condições a cada rodada. Fique à frente do rival
+  na classificação final duas vezes. Empate não conta. Use R para jogar a próxima rodada.
+  Ao sair da série, só as vitórias em séries completas ficam salvas.
 
 Na apresentação, use cima e baixo ou clique nas setas para mudar de plano. Esquerda e direita mostram os atletas.
 Nos jogos de equipe, lutas, raquetes e algumas provas de resistência, também dá para mudar a tática
@@ -30,7 +33,14 @@ Nas corridas de pista, as parciais comparam a revanche à tentativa anterior.
 Na corrida, alterne esquerda e direita ou os botões de ombro. Cinco acertos seguidos completam a barra.
 
 Na câmera de TV de futebol e basquete, mova-se na direção que você vê na tela. V muda a câmera.
-No futebol, segure Q sem a posse para adiantar o goleiro. Com a bola, use C + Espaço para o passe em profundidade.
+No futebol, segure Z sem a posse para adiantar o goleiro. Com a bola, Z ou C + Espaço lança em profundidade.
+Use Shift ou a alavanca direita para mudar de direção. Para um chute colocado, segure E, aperte Z e solte E.
+No basquete, desloque a alavanca direita para trocar de mão ou recuar. No boxe, incline para esquivar.
+No padrão Xbox de futebol, A passa, B chuta, X cruza, Y lança, LB dribla ou troca e RT arranca.
+No basquete, A passa, X arremessa e LB chama a jogada. No boxe, X dá o jab, Y o direto e LT defende.
+Se você já trocou botões, o jogo dá prioridade às suas escolhas. Os símbolos acompanham o controle.
+No skate e BMX livre, C pouco antes do pouso prepara a recepção. Manobras diferentes em sequência dão bônus.
+No BMX de corrida e mountain bike, Z freia. Aproveite o vácuo e incline a bike no ar usando cima e baixo.
 Na tela de resultado, clique em Estatísticas ou use Tab. Percorra as partidas com esquerda e direita.
 Com Q no resultado, dê uma entrevista. Escolha uma resposta com as setas e confirme com Enter. Esc volta.
 No intervalo, use esquerda e direita para ajustar o plano ou Enter para retomar a partida.

@@ -206,7 +206,16 @@ func _frame(dt: float) -> void:
 	var nod := 0.0 if calm or not speaking else sin(_talk_time * 4.1) * 0.045
 	if not calm and not speaking:
 		nod = -0.12 * maxf(0.0, 0.9 - _elapsed)
-	_athlete.portrait_look = head + Vector3(0.43, 0.02 + nod, 1.26)
+	var focus := Vector3(0.43, 0.02 + nod, 1.26)
+	if speaking and not calm:
+		# A resposta pessoal procura a lente. A técnica convida a uma
+		# breve pausa pensativa antes de retomar o contato com a repórter.
+		var aside := smoothstep(0.12, 0.54, _talk_time) * (1.0 - smoothstep(1.06, 1.66, _talk_time))
+		if selected == 2:
+			focus = focus.lerp(Vector3(-0.055, -0.035, 1.50), aside)
+		elif selected == 1 or not script_data["podium"]:
+			focus += Vector3(-0.25, -0.31, 0.0) * aside
+	_athlete.portrait_look = head + focus
 	_athlete.advance(dt)
 	var target := head + Vector3(0.026, -0.129, 0.018) * unit
 	_aim = target if dt == 0.0 else _aim.lerp(target, 1.0 - exp(-dt * 3.0))

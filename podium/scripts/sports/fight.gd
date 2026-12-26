@@ -304,6 +304,8 @@ func _round() -> void:
 		f["st"] = "livre"
 		f["kdr"] = 0
 		f["combo"] = 0
+		f["parry"] = 0.0
+		f["parry_cd"] = 0.0
 		f["buf"] = ""
 		var plan := str(f["plan"])
 		if rnd > 1:
@@ -322,6 +324,9 @@ func _tick(dt: float) -> void:
 	match st:
 		"luta":
 			clock -= dt
+			for fighter: Dictionary in F:
+				fighter["parry"] = maxf(float(fighter.get("parry", 0.0)) - dt, 0.0)
+				fighter["parry_cd"] = maxf(float(fighter.get("parry_cd", 0.0)) - dt, 0.0)
 			_player()
 			_ai(dt)
 			for i in 2:
@@ -398,6 +403,9 @@ func _player() -> void:
 	var low := Ctl.dir.y < -0.5
 	var up := Ctl.dir.y > 0.5
 	var want_gd: bool = Ctl.held("l") and f["st"] == "livre" and float(f["sta"]) > 6.0
+	if want_gd and Ctl.hit("l") and float(f.get("parry_cd",0.0)) <= 0.0:
+		f["parry"] = byd(0.21, 0.155, 0.12)
+		f["parry_cd"] = 0.53
 	f["gd"] = want_gd
 	f["gl"] = want_gd and low and not tkd
 	if want_gd and not tkd:
@@ -405,12 +413,15 @@ func _player() -> void:
 		f["mv"] = Vector2(Ctl.dir.x, 0.0)
 	for k: String in ["a", "b", "x", "y"]:
 		if Ctl.hit(k):
-			if f["st"] == "golpe" and f["hit"] and int(f["combo"]) < 2 and not tkd:
+			if f["st"] == "golpe" and (f["hit"] or float(f["t"]) * float(f["sp"]) > 0.13) and int(f["combo"]) < 2 and not tkd:
 				f["buf"] = k
 				f["buf_low"] = low
 			else:
 				_start(0, k, low, up)
-	if Ctl.hit("r"):
+	if not Ctl.flick.is_zero_approx():
+		var slip := "recuo" if tkd or Ctl.flick.x < -0.55 else ("mergulho" if Ctl.flick.y < -0.5 else "pendulo")
+		_dodge(0, slip)
+	elif Ctl.hit("r"):
 		_dodge(0, "recuo" if tkd else ("mergulho" if low else ("pendulo" if up else "recuo")))
 
 
@@ -702,7 +713,16 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		pw *= 1.25 if int(o["rope"]) == 1 else 1.4
 	# a guarda só defende a altura em que está; o contra-ataque do taekwondo pega o rival aberto
 	var blocked: bool = o["gd"] and ((bool(o["gl"]) == low) if not tkd else not counter)
-	if blocked:
+	if blocked and float(o.get("parry",0.0)) > 0.0 and not counter:
+		# Bloqueio no instante do contato abre uma janela curta de resposta.
+		o["parry"] = 0.0
+		o["contra"] = 0.39
+		f["buf"] = ""
+		f["sta"] = maxf(0.0, float(f["sta"]) - 4.5)
+		pw *= 0.04
+		hud.pop("DEFESA PRECISA", Hud.TEAL)
+		Ctl.rumble(0.28,0.15,0.09)
+	elif blocked:
 		pw *= 0.2
 		o["sta"] = maxf(0.0, float(o["sta"]) - 4.0 - float(m["dmg"]) * 0.5)
 	var full := not blocked

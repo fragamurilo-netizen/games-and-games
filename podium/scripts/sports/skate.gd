@@ -43,6 +43,8 @@ var rails: Array = []
 var yaw := 0.0                     # direção no chão
 var cam_yaw := 0.0
 var fakie := 0.0
+var roll_distance := 0.0
+var roll_speed := 0.0
 var board: Node3D
 var dust: GPUParticles3D
 var spark: GPUParticles3D
@@ -62,6 +64,13 @@ var used := {}                     # quantas vezes cada manobra já entrou na no
 var switch := false                # andando com o pé trocado
 ## Encaixe no trilho pela direção: nome, pontos, inclinação do shape (bico para cima é negativo).
 const GRINDS := {"": ["50-50", 5.0, 0.0], "u": ["Nosegrind", 7.5, 0.30], "d": ["5-0", 7.0, -0.30], "l": ["Smith", 8.5, 0.16], "r": ["Feeble", 8.0, -0.12]}
+var line_size := 0
+var link_time := 0.0
+var last_trick := ""
+var landing := 0.0
+var stick_time := 0.0
+var clean_catch := false
+var air_read := 0.0
 var _leg := 0
 var _bt := 0.0
 var _h: Callable
@@ -247,32 +256,70 @@ func _bmx() -> void:
 	spawn = Vector3(0, 0, -15)
 
 
+## Shape de 8,1 polegadas. Uma seção côncava dá apoio às bordas dos
+## tênis. As pontas sobem antes de fechar, com o nose um pouco mais longo.
 func _deck(c: Color, c2: Color) -> Node3D:
 	var b := Build.new()
-	b.color(Color("#20232b"), 0.95)
-	var zs := [-0.41, -0.33, -0.25, 0.25, 0.33, 0.41]
-	var ys := [0.065, 0.03, 0.0, 0.0, 0.03, 0.065]
-	var ws := [0.05, 0.095, 0.103, 0.103, 0.095, 0.05]
-	for lay: Array in [[0.105, Color("#23262e")], [0.092, c]]:
-		b.color(lay[1], 0.8)
-		for i in 5:
-			var q0 := Vector3(ws[i], float(lay[0]) + ys[i], zs[i])
-			var q1 := Vector3(ws[i + 1], float(lay[0]) + ys[i + 1], zs[i + 1])
-			var a := [Vector3(-q0.x, q0.y, q0.z), Vector3(-q1.x, q1.y, q1.z), q1, q0]
-			if lay[0] > 0.1:
-				b.quad(a[0], a[1], a[2], a[3])
-			else:
-				b.quad(a[3], a[2], a[1], a[0])
-	b.color(Color("#c8ccd4"), 0.3)
-	for z: float in [-0.21, 0.21]:
-		b.box(Vector3(0, 0.07, z), Vector3(0.15, 0.022, 0.03))
-		for x: float in [-1.0, 1.0]:
-			b.color(c2 if c2.get_luminance() > 0.2 else Color.WHITE, 0.5)
-			b.cyl(Vector3(x * 0.072, 0.03, z), Vector3(x * 0.104, 0.03, z), 0.03, 12)
+	var prev: Array = []
+	var rows := 48 if Stage.quality > 0 else 26
+	for i in rows+1:
+		var z := lerpf(-0.406,0.419,float(i)/rows)
+		var edge := absf(z) - (0.013 if z>0 else 0.0)
+		var bend := clampf((edge-0.239)/0.167,0.0,1.0)
+		var tip := clampf((edge-0.306)/0.100,0.0,1.0)
+		var half := 0.103 * sqrt(maxf(0.001,1.0-tip*tip))
+		var lift := bend*bend*(0.064 if z>0 else 0.055)
+		var verts := []
+		for j in 9:
+			var u := float(j-4)/4.0
+			verts.append(Vector3(half*u,0.103+lift+0.009*u*u*(1.0-tip),z))
+		var drop := Vector3.DOWN * 0.011
+		if i > 0:
+			for j in 8:
+				b.color("#23252a",0.90).mat("borracha")
+				b.quad(prev[j],prev[j+1],verts[j+1],verts[j])
+				b.color(c2 if j in [0,7] or absf(z+0.12)<0.026 else c,0.43).mat("vinil")
+				b.quad(prev[j]+drop,verts[j]+drop,verts[j+1]+drop,prev[j+1]+drop)
+			for j in [0,8]:
+				var l: Vector3 = prev[j] if j==0 else verts[j]
+				var r: Vector3 = verts[j] if j==0 else prev[j]
+				for ply in 3:
+					var h := drop*float(ply)/3.0
+					b.color("#ad6938" if ply==1 else "#e3b778",0.58).mat("madeira")
+					b.quad(l+h,r+h,r+h+drop/3.0,l+h+drop/3.0)
+		if i==0 or i==rows:
+			b.color("#bf8854")
+			for j in 8:
+				var q := j if i==0 else 7-j
+				var l: Vector3 = verts[q if i==0 else q+1]
+				var r: Vector3 = verts[q+1 if i==0 else q]
+				b.quad(l,l+drop,r+drop,r)
+		prev = verts
+	for z: float in [-0.207,0.207]:
+		b.color("#9ba1a7",0.39).mat("metal_escovado")
+		b.box(Vector3(0,0.087,z),Vector3(0.056,0.012,0.069))
+		b.cyl(Vector3(0,0.085,z+0.023*signf(z)),Vector3(0,0.030,z),0.011,12)
+		b.tube([Vector3(-0.077,0.029,z),Vector3(0,0.034,z),Vector3(0.077,0.029,z)],[0.010,0.017,0.010],12)
+		b.color(c2,0.57).mat("vinil")
+		b.cyl(Vector3(0,0.046,z),Vector3(0,0.066,z),0.014,16)
+		for x: float in [-1.0,1.0]:
+			b.color("#5e646b",0.38).mat("metal_escovado")
+			for d: float in [-0.024,0.024]:
+				b.cyl(Vector3(x*0.021,0.09,z+d),Vector3(x*0.021,0.1045,z+d),0.0039,8)
+			var axle := Vector3(x,0,0)
+			var hub := Vector3(x*0.087,0.029,z)
+			b.cyl(hub-axle*0.029,hub+axle*0.019,0.004,10)
+			b.color("#e3dbbf",0.61).mat("vinil")
+			b.cyl(hub-axle*0.014,hub+axle*0.014,0.029,26)
+			b.ring(hub+axle*0.013,0.025,0.0035,axle,26,7)
+			b.color(c,0.51)
+			b.ring(hub+axle*0.014,0.0185,0.0025,axle,26,6)
+			b.color("#33373b",0.35).mat("metal_escovado")
+			b.cyl(hub+axle*0.014,hub+axle*0.016,0.011,18)
+			b.color("#b3b9ba",0.24).mat("metal_escovado")
+			b.cyl(hub+axle*0.015,hub+axle*0.021,0.0065,6)
 	return b.node()
 
-
-# ------------------------------------------------------------------ tentativa
 
 func _spawn() -> void:
 	p = Vector3(spawn.x, H(spawn.x, spawn.z), spawn.z)
@@ -290,6 +337,9 @@ func _begin(i: int) -> void:
 	mt = 0.0
 	moves = []
 	total = 0.0
+	line_size = 0
+	link_time = 0.0
+	last_trick = ""
 	flip = {}
 	grab = {}
 	air_parts = []
@@ -312,6 +362,10 @@ func _begin(i: int) -> void:
 
 func _tick(dt: float) -> void:
 	mt += dt
+	if mode == "chao" and man.is_empty():
+		link_time = maxf(0.0, link_time - dt)
+		if link_time <= 0.0:
+			line_size = 0
 	if acting:
 		clock -= dt
 		if clock <= 0.0 and mode in ["chao", "caiu"]:
@@ -401,8 +455,12 @@ func _ground(dt: float) -> void:
 			push_t = 0.0
 	else:
 		push_t = 0.0
-		# comprimir na transição devolve energia
-		v *= 1.0 + dt * (0.20 if Ctl.held("a") else 0.05)
+		# Flexão na descida e extensão na subida, sem ganhar velocidade
+		# mantendo uma tecla presa durante a volta inteira.
+		var grade := clampf(v.y / maxf(1.0, sp), -1.0, 1.0)
+		var loaded := maxf(0.0,-grade) * crouch
+		var release := maxf(0.0,grade) * (1.0-crouch)
+		v *= 1.0 + dt * (0.04 + 0.23 * (loaded + release) - 0.045*crouch*maxf(grade,0.0))
 	v += (Vector3.DOWN * 9.8 - n * (Vector3.DOWN * 9.8).dot(n)) * dt
 	v *= 1.0 - 0.035 * dt
 	v = v.limit_length(11.5)
@@ -488,6 +546,10 @@ func _launch(jump: bool) -> void:
 	grab = {}
 	air_y0 = p.y
 	air_top = p.y
+	clean_catch = false
+	stick_time = 0.0
+	landing = 0.0
+	air_read = 0.0
 
 
 func _key() -> String:
@@ -503,9 +565,26 @@ func _air(dt: float) -> void:
 	p += v * dt
 	air_top = maxf(air_top, p.y)
 	crouch = lerpf(crouch, 0.55, 1.0 - exp(-dt * 8.0))
-	spin_v = lerpf(spin_v, -Ctl.dir.x * (430.0 if not bmx else 360.0), 1.0 - exp(-dt * 9.0))
+	stick_time = maxf(0.0,stick_time-dt)
+	air_read -= dt
+	if air_read <= 0.0:
+		landing = _time_left()
+		air_read = 0.065
+	else:
+		landing = maxf(0.0,landing-dt)
+	if Ctl.hit("r") and stick_time <= 0.0:
+		stick_time = 0.45
+		clean_catch = landing <= byd(0.32,0.24,0.17) and landing > 0.02 and grab.is_empty() and (flip.is_empty() or float(flip["t"]) > float(flip["dur"])*0.8)
+		if clean_catch:
+			Ctl.rumble(0.18,0.07,0.06)
+	if clean_catch:
+		# Abre os braços e nivela o conjunto sem anular uma rotação incompleta.
+		spin_v = move_toward(spin_v, 0.0, 2300.0 * dt)
+		crouch = lerpf(crouch,0.86,1.0-exp(-12.0*dt))
+	else:
+		spin_v = lerpf(spin_v, -Ctl.dir.x * (430.0 if not bmx else 360.0), 1.0 - exp(-dt * 9.0))
 	spin += spin_v * dt
-	if flip.is_empty() and Ctl.hit("x"):
+	if not clean_catch and flip.is_empty() and Ctl.hit("x"):
 		var f: Array = (B_FLIPS if bmx else FLIPS)[_key()]
 		flip = {"nome": f[0], "pts": f[1], "dur": float(f[2]), "t": 0.0, "k": _key()}
 		Sfx.play("vento_passa", 0.4, 1.3)
@@ -514,7 +593,7 @@ func _air(dt: float) -> void:
 		if float(flip["t"]) >= float(flip["dur"]):
 			air_parts.append([str(flip["nome"]), float(flip["pts"])])
 			flip = {}
-	if Ctl.held("y") and flip.is_empty():
+	if not clean_catch and Ctl.held("y") and flip.is_empty():
 		if grab.is_empty():
 			grab = {"nome": (B_GRABS if bmx else GRABS)[_key()], "t": 0.0}
 		grab["t"] = float(grab["t"]) + dt
@@ -631,6 +710,8 @@ func _grind(dt: float) -> void:
 func _land() -> void:
 	n = Terrain.normal(_h, p.x, p.z)
 	var hit := -v.dot(n)
+	if clean_catch:
+		hit *= 0.89
 	if not grab.is_empty():
 		if float(grab["t"]) > 0.1 and Ctl.held("y") and dif > 0 and hit > 3.0:
 			_wipe("NÃO SOLTOU A TEMPO")
@@ -672,6 +753,12 @@ func _land() -> void:
 		v = v.normalized() * lerpf(v.length(), s, 0.9)
 	if air_parts.is_empty() and hgt > 0.9 and flown > 0.6:
 		air_parts.append(["Aéreo", 3.0])
+	# Dissipa energia ao pousar atravessado ou fora da inclinação da pista.
+	v *= 1.0 - (0.026 if clean_catch else 0.075) * smoothstep(2.0,7.0,hit) - 0.085 * smoothstep(8.0,57.0,err)
+	if clean_catch and not air_parts.is_empty() and err < 20.0:
+		air_parts[-1][1] *= 1.12
+		if acting:
+			hud.pop("RECEPÇÃO LIMPA", Hud.TEAL, Vector2(hud.W*0.5,hud.H*0.37))
 	cb_h += hgt if not air_parts.is_empty() else 0.0
 	cb_err = maxf(cb_err, err)
 	# segurou para empinar: a sequência continua
@@ -698,6 +785,12 @@ func _bank() -> void:
 		pts += float(q[1]) * pow(0.72, c)
 	if switch and not bmx:
 		pts *= 1.10
+	if not best_trick:
+		var continue_line := link_time > 0.0 and last_trick != name and err < 33.0
+		line_size = mini(line_size + 1, 5) if continue_line else 1
+		pts *= 1.0 + 0.055 * (line_size-1)
+		last_trick = name
+		link_time = 2.4
 	pts *= 1.0 + 0.16 * (air_parts.size() - 1)
 	pts += hgt * 4.0
 	pts *= lerpf(1.08, 0.72, clampf(err / 60.0, 0.0, 1.0))
@@ -728,6 +821,8 @@ func _close() -> void:
 
 
 func _wipe(why: String) -> void:
+	line_size = 0
+	link_time = 0.0
 	mode = "caiu"
 	mt = 0.0
 	flip = {}
@@ -935,8 +1030,16 @@ func _skate_pose(a: Athlete, _dt: float, hop: float) -> void:
 
 func _bike_pose(a: Athlete, dt: float, hop: float) -> void:
 	var b: Dictionary = Gear.BIKES["bmx"]
-	fakie += v.length() * dt * (0.28 if push_t > 0.1 else 0.0)
-	var r := Moves.bike(a, fakie if push_t > 0.1 else 0.25, b, 1.0, 0.0)
+	if mode == "ar":
+		roll_speed *= exp(-dt * 0.085)
+	else:
+		roll_speed = v.length()
+	roll_distance += roll_speed * dt
+	if push_t > 0.1 and mode == "chao":
+		fakie += v.length() * dt * 0.28
+	else:
+		fakie = move_toward(fakie, roundf(fakie - 0.25) + 0.25, dt*1.8)
+	var r := Moves.bike(a, fakie, b, 1.0, 0.0)
 	var k := a.hip_h / 0.95
 	var lo := clampf(crouch, 0, 1)
 	r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.16 * lo * k, -0.10 * lo)
@@ -961,7 +1064,7 @@ func _bike_pose(a: Athlete, dt: float, hop: float) -> void:
 			"Turndown":
 				r["rot"] = Vector3(20, 40 * u, 0)
 	a.set_rig(r, 0.14)
-	Gear.spin(board, "bmx", t * 6.0 if mode == "ar" else v.length() * t, fakie)
+	Gear.spin(board, "bmx", roll_distance, fakie)
 
 
 # ------------------------------------------------------------------ câmera, placar e robô
@@ -993,6 +1096,15 @@ func _hud(h: Hud) -> void:
 	if phase != "play" or not acting:
 		return
 	h.clock("%d" % int(ceilf(maxf(clock, 0.0))), "Nota %s" % Sport.num(score(), 1), h.W * 0.5)
+	if link_time > 0.0:
+		h.text(Vector2(64,h.H-212), "LINHA  ×%d" % line_size, 23, Hud.GOLD, "destaque", -1, 5)
+		h.bar(Rect2(64,h.H-188,182,7), link_time / 2.4, Hud.GOLD)
+	if mode == "ar":
+		var label := str(flip.get("nome", grab.get("nome", "No ar")))
+		var good := landing <= byd(0.32,0.24,0.17) and grab.is_empty()
+		var landing_tip := "{r} firmar" if not clean_catch else "Recepção preparada"
+		h.hint("%s   ·   %d°   ·   %s s   ·   %s" % [label, roundi(absf(spin)), Sport.num(landing,2), landing_tip],h.H-113,23)
+		h.bar(Rect2(h.W*0.5-123,h.H-90,246,7),clampf(1.0-landing,0.0,1.0),Hud.TEAL if good else Hud.GOLD)
 	for i in mini(moves.size(), 6):
 		var m: Dictionary = moves[moves.size() - 1 - i]
 		h.text(Vector2(h.W - 60, h.H * 0.46 + i * 30), "%s  %s" % [m["nome"], Sport.num(float(m["nota"]), 1)], 22, Color(Hud.WHITE, 1.0 - i * 0.14), "texto_forte", 1, 5)

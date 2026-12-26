@@ -49,6 +49,8 @@ func line(s: Node) -> String:
 	if IN_PLAY.has(sc):
 		if sc == "race_track" and s.state == "volta":
 			return "false_start" if change("restart",true,false) else ""
+		if sc == "swim" and s.state == "fora" and s.gun < 0.0:
+			return "false_start" if change("restart",true,false) else ""
 		if s.state != IN_PLAY[sc]:
 			return ""
 		seen["restart"] = false

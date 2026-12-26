@@ -11,7 +11,8 @@ func _ready() -> void:
 	AthleteBody.warm_up()
 	var w := Node3D.new()
 	add_child(w)
-	for st: String in ["rabo_alto", "rabo", "tranca", "tranca2", "longo", "chanel", "chanel2", "bob_ondas", "ondulado", "pixie", "baguncado", "nago"]:
+	for st: String in ["rabo_alto", "rabo", "tranca", "tranca2", "longo", "chanel", "chanel2", "bob_ondas", "ondulado", "pixie", "baguncado", "nago",
+			"afro", "cacheado", "crespo_alto", "crespo_curto", "curto1", "curto2", "curto3", "curto4", "coque", "coque2", "degrade", "topete"]:
 		var pr: Dictionary = Roster.make(Roster.event("volei_f"), "BRA", 3)[0].duplicate(true)
 		pr["spec"]["cabelo"] = st
 		var a := Athlete.create(pr["spec"], {})

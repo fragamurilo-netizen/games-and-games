@@ -41,7 +41,7 @@ static func person(ev: Dictionary, cod: String, sd: int) -> Dictionary:
 	var sx := str(ev.get("sexo", "m"))
 	if sx == "x":
 		sx = "m" if rng.randf() < 0.5 else "f"
-	return Person.create(cod, sx, str(ev.get("corpo", "leve")), rng, str(ev.get("forte", "")))
+	return Person.create(cod, sx, str(ev.get("corpo", "leve")), rng, str(ev.get("forte", "")), str(ev.get("id", "")))
 
 
 ## Companheiros de equipe de p (mesmo país). sexos: lista opcional.
@@ -50,7 +50,8 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = []) -> Arr
 	rng.seed = int(p["semente"])
 	var out: Array = []
 	for i in n:
-		var q := Person.create(p["pais"], sexos[i] if i < sexos.size() else p["sexo"], tipo, rng, str(p.get("modalidade", "")))
+		var q := Person.create(p["pais"], sexos[i] if i < sexos.size() else p["sexo"], tipo, rng,
+			str(p.get("modalidade", "")), str(p.get("prova_id", "")))
 		q["eu"] = p["eu"]
 		q["forca"] = p["forca"]
 		q["num"] = 2 + i * 3 + rng.randi() % 3

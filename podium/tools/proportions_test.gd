@@ -93,18 +93,68 @@ func wardrobe() -> void:
 	print("Uniformes: %d modelos, %d combinações" % [kinds.size(), count])
 
 
+## Os controles de porte alteram a malha e a ficha, sem deslocar os
+## centros de rotação dos joelhos ou dos quadris. A ficha antiga continua válida.
+func legs_and_ink() -> void:
+	var athlete := Roster.person(Roster.event("keirin"), "BRA", 71)
+	var old: Dictionary = athlete.spec.duplicate(true)
+	old.porte.erase("extensores")
+	old.porte.erase("quadriceps")
+	var neutral := AthleteBody._shape(old)
+	var sculpt := old.duplicate(true)
+	sculpt.porte.extensores = 0.11
+	sculpt.porte.quadriceps = 0.105
+	var full := AthleteBody._shape(sculpt)
+	check(neutral[1] == full[1], "articulações da perna")
+	var hip: Vector3 = neutral[1]["l-upper-leg"]
+	var knee: Vector3 = neutral[1]["l-knee"]
+	var relief := Vector2.ZERO
+	for i in MhBase._parts["pele"]["v"]:
+		var p: Vector3 = neutral[0][i]
+		var delta: Vector3 = full[0][i] - p
+		if p.y <= knee.y:
+			check(delta.is_zero_approx(), "joelho deslocado")
+		elif p.y > hip.y - 0.06:
+			relief.x = maxf(relief.x, -delta.z)
+		else:
+			relief.y = maxf(relief.y, delta.z)
+	check(relief.x > 0.002 and relief.y > 0.002 and relief.length() < 0.035, "relevo da perna")
+	check(Person.Physique.weight_kg(sculpt, true) >= Person.Physique.weight_kg(old, true), "peso editado")
+	var original := Extras.pick("atletismo", athlete)
+	for style in range(Extras.INK_STYLES + 1):
+		athlete.spec.tatuagem = style
+		var ink: Vector4i = Extras.pick("atletismo", athlete).tattoo
+		check(ink.x + ink.y == style and ink.z == 0 and ink.w == 0, "tatuagem editada")
+		check(ink == Extras.pick("basquete", athlete).tattoo, "troca de uniforme")
+	athlete.spec.tatuagem = -1
+	check(Extras.pick("atletismo", athlete) == original, "restaurar tatuagens")
+	for seed_id in 48:
+		athlete.visual = seed_id
+		check(Extras.pick("basquete", athlete).tattoo == Extras.pick("collant", athlete).tattoo,
+			"tatuagens do atleta salvo ao trocar de modalidade")
+
+
 func _ready() -> void:
 	AthleteBody.warm_up()
 	wardrobe()
 	portraits()
+	legs_and_ink()
+	var means := {}
 	var countries := ["BRA", "GRE", "JPN", "USA", "AUS", "GBR", "NZL", "CAN"]
 	for ev: Dictionary in DB.sports:
 		var id := str(ev["id"])
 		var builds := {}
+		var height := 0.0
+		var key := Person.Physique.discipline(ev.forte, id)
+		check(Person.Physique.HEIGHTS.has(key), id + " sem referência de estatura")
 		for sd in 32:
 			var cod: String = countries[sd % countries.size()]
 			var p := Roster.person(ev, cod, sd)
 			var spec: Dictionary = p["spec"]
+			height += float(spec.altura)
+			check(float(spec.altura) >= 1.50 and float(spec.altura) <= 2.10001, id + " limites de estatura")
+			var kg := Person.Physique.weight_kg(spec, p.sexo == "f")
+			check(kg >= 40 and kg <= 160, id + " peso")
 			check(int(spec["idade"]) >= 18 and p == Roster.person(ev, cod, sd), id + " ficha ou sorteio")
 			var style: String = spec["cabelo"]
 			check(style == "careca" or style in AthleteBody.FIOS or style in AthleteBody.CUTS
@@ -115,8 +165,13 @@ func _ready() -> void:
 				measure(spec, "%s, semente %d" % [id, sd])
 			if sd == 0 and ev.get("time", false):
 				for q: Dictionary in Roster.mates(p, 3, p["tipo"]):
+					check(q.get("prova_id") == id, id + " companheiro de outra prova")
 					check(q["modalidade"] == p["modalidade"] and q["forca"] == p["forca"], id + " equipe")
 					check(q["spec"]["porte"] != spec["porte"], id + " colega com o mesmo porte")
 		check(builds.size() == 32, id + " pouca variação")
+		means[id] = height / 32.0
+	for pair: Array in [["basq_f", "solo", 0.21], ["basq_m", "solo_m", 0.23],
+			["altura", "maratona_f", 0.12], ["peso_arr", "peso_m", 0.12]]:
+		check(means[pair[0]] - means[pair[1]] > pair[2], "estatura de %s e %s" % [pair[0], pair[1]])
 	print("Corpos: %d perfis, %d malhas, %d falhas" % [profiles, models, bad])
 	get_tree().quit(1 if bad > 0 else 0)

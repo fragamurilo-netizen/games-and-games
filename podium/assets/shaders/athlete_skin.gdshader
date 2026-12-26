@@ -82,45 +82,7 @@ vec2 gotas(vec2 p, float quanto) {
 	return best;
 }
 
-// Tinta da tatuagem em p (metros ao longo do membro, metros de frente para trás). k escolhe o desenho.
-float ink(int k, vec2 p, float u) {
-	p += tattoo_seed * vec2(3.1, 1.7);
-	if (k == 1) { // braceletes: duas ou três faixas com ziguezague
-		float a = 0.0;
-		for (int i = 0; i < 3; i++) {
-			float c = 0.30 + 0.075 * float(i);
-			float w = i == 1 ? 0.006 : 0.012;
-			float z = 0.006 * (abs(fract(p.y * 55.0) - 0.5) - 0.25) * float(i == 1);
-			a = max(a, 1.0 - smoothstep(w, w + 0.0015, abs(u - c + z / 0.55)  * 0.55));
-		}
-		return a;
-	}
-	if (k == 4) { // linhas de escrita no antebraço
-		float row = fract(p.y * 62.0);
-		float on = step(0.25, row) * step(row, 0.62) * step(0.58, u) * step(u, 0.88) * step(0.0, p.y);
-		float word = step(0.32, noise2(vec2(floor(p.y * 62.0) * 7.0, p.x * 55.0)));
-		float stroke = 0.55 + 0.45 * noise2(p * vec2(900.0, 300.0));
-		return on * word * stroke * step(abs(p.y - 0.012), 0.03);
-	}
-	if (k == 5) { // geométrica: malha de triângulos vazados
-		vec2 g = p * 52.0;
-		g.x += 0.5 * floor(g.y);
-		vec2 f = fract(g) - 0.5;
-		float tri = max(abs(f.x) * 1.7 + f.y, -f.y * 2.0);
-		float line = 1.0 - smoothstep(0.035, 0.06, abs(tri - 0.36));
-		float keep = step(0.42, hash2(floor(g) + 11.0));
-		return line * keep * smoothstep(0.10, 0.16, u) * (1.0 - smoothstep(0.50, 0.56, u));
-	}
-	// ornamental: faixas onduladas que se cruzam, com falhas (manga inteira = 2, meia manga = 3)
-	vec2 q = p * 34.0 + 5.0 * vec2(noise2(p * 19.0), noise2(p * 19.0 + 4.3));
-	float l1 = abs(sin(q.x * 1.9 + sin(q.y * 1.3) * 1.6));
-	float l2 = abs(sin(q.y * 2.3 + cos(q.x * 0.9) * 1.9));
-	float body = 1.0 - smoothstep(0.16, 0.26, min(l1, l2));
-	body = max(body, smoothstep(0.66, 0.72, noise2(p * 46.0)) * 0.9);
-	body *= smoothstep(0.30, 0.44, noise2(p * 13.0 + 2.0));
-	float lim = k == 3 ? 1.0 - smoothstep(0.44, 0.50, u) : 1.0 - smoothstep(0.90, 0.95, u);
-	return body * lim * smoothstep(0.06, 0.12, u);
-}
+#include "athlete_ink.gdshaderinc"
 
 uniform vec2 folgas = vec2(0.0);    // folga da camisa e do calção
 
@@ -176,25 +138,26 @@ void fragment() {
 	float density = clamp(max(COLOR.a * beard * (0.75 + 0.5 * hs), bbase * 0.92), 0.0, 0.96);
 	c = mix(c, beard_col * (0.8 + 0.5 * hs), density);
 	accessories(c, rough, skinny, COLOR.b);
-	// tatuagens: tinta azul-escura que deixa a pele aparecer
+	// A tinta está sob o tecido, as fitas e os acessórios.
 	bool lft = c0.x > 0.0;
+	float ink_aa = clamp(fwidth(c0.y) * 0.55, 0.00062, 0.005);
 	if (skinny > 0.5 && c0.z > 0.5 && c1.w < 0.5) {
 		int tk = lft ? tattoo.x : tattoo.y;
 		if (tk > 0) {
-			float am = ink(tk, vec2(c1.x * arm_m, c0.y), c1.x);
-			c = mix(c, mix(ink_col, c, 0.22), am * 0.86);
-			rough = mix(rough, 0.62, am);
+			float angle = ink_angle(arm_axis_x, eixo_braco, c1.x);
+			c = ink_tint(c, ink(tk, c1.x, angle, arm_m, ink_aa), hs);
 		}
 	}
-	if (skinny > 0.5 && c0.z < 0.5 && c0.w < 0.5 && tattoo.z > 0 && c1.y > 0.56 && c1.y < 0.9 && lft == (tattoo_seed > 0.5)) {
-		float am2 = ink(tattoo.z, vec2(c1.y * limbs_m, c0.y), (c1.y - 0.5) * 2.0) * step(c0.y, 0.02);
-		c = mix(c, mix(ink_col, c, 0.22), am2 * 0.86);
+	if (skinny > 0.5 && c0.z < 0.5 && c0.w < 0.5 && tattoo.z > 0 && c1.y > 0.55 && c1.y < 0.93 && lft == (tattoo_seed > 0.5)) {
+		float angle = ink_angle(leg_axis_x, eixo_perna, c1.y);
+		float v = (c1.y - 0.55) / 0.38;
+		c = ink_tint(c, ink(tattoo.z, v, angle, limbs_m * 0.38, ink_aa), hs);
 	}
-	if (skinny > 0.5 && tattoo.w > 0 && c0.w > 0.02 && c0.w < 0.9 && c1.z > 0.99 && c1.z < 1.09 && lft == (tattoo_seed < 0.5) && c0.y < 0.03) {
-		// pequeno desenho no lado do pescoço
-		vec2 np = vec2(c1.z * torso_m, c0.y) * 1.6;
-		float am3 = ink(2, np, 0.5) * smoothstep(0.30, 0.50, abs(c0.x)) * (1.0 - smoothstep(0.2, 0.9, c0.w));
-		c = mix(c, mix(ink_col, c, 0.22), am3 * 0.8);
+	if (skinny > 0.5 && tattoo.w > 0 && c0.w > 0.02 && c0.w < 0.9 && c1.z > 0.99 && c1.z < 1.09 && lft == (tattoo_seed < 0.5)) {
+		vec2 np = vec2((1.04 - c1.z) * torso_m, c0.y + 0.003) / 0.032;
+		int motif = tattoo.w == 1 ? 6 : (tattoo.w == 2 ? 9 : 10);
+		float am = ink_motif(motif, np, ink_aa / 0.032) * smoothstep(0.20, 0.32, abs(c0.x));
+		c = ink_tint(c, am, hs);
 	}
 	// manga de compressão no braço e na perna: malha lisa, com a costura e o punho
 	float sl = 0.0;

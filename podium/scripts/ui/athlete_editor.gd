@@ -22,6 +22,8 @@ const EYES := {"#231812":"Escuro", "#462818":"Castanho", "#74482b":"Mel", "#7353
 	"#49644c":"Verde", "#637575":"Cinza", "#345474":"Azul", "#66829a":"Azul claro"}
 # Cada linha traz o rótulo e o campo. O terceiro valor indica uma lista de
 # escolhas ou os limites e o passo de um controle contínuo.
+const INK_STYLES := {-1:"Natural",0:"Sem tatuagem",1:"Faixas",2:"Manga inteira",3:"Meia manga",
+	4:"Ramo",5:"Geométrica",6:"Bússola",7:"Montanhas",8:"Ondas",9:"Órbita",10:"Flecha"}
 const PANELS := {
 	"Perfil":[["Nome","nome"],["Sobrenome","sobrenome"],["Idade","idade",[18,39,1]],["Personalidade","traco"],
 		["Pele","pele",SKIN],["Olhos","olhos",EYES],["Uniforme","kit"],["Caimento","caimento",FABRIC],["Sortear outro visual","novo"]],
@@ -35,7 +37,9 @@ const PANELS := {
 	"Cabelo":[["Corte","cabelo",CUTS],["Cor dos fios","cabelo_cor",HAIR],["Raiz e sobrancelha","barba_cor",HAIR],["Volume","retrato.volume"],
 		["Risca","retrato.risca"],["Ondulação","retrato.onda"],["Linha do cabelo","retrato.implantacao",[-0.0045,0.005,0.0005]],["Degradê","retrato.degrade",[0,1,0.05]]],
 	"Barba":[["Estilo","barba_tipo",BEARDS],["Cor natural","barba_cor",HAIR],["Comprimento","barba_comp",[0.002,0.030,0.001]],
-		["Densidade","barba",[0.2,1.0,0.05]],["Bigode","retrato.bigode"],["Costeletas","retrato.costeleta"],["Sombra","barba_rala",[0,1,0.05]]]
+		["Densidade","barba",[0.2,1.0,0.05]],["Bigode","retrato.bigode"],["Costeletas","retrato.costeleta"],["Sombra","barba_rala",[0,1,0.05]]],
+	"Detalhes":[["Tatuagem","tatuagem",INK_STYLES],["Glúteos","genes.gluteo",[-0.34,0.70,0.02]],
+		["Posterior de coxa","porte.extensores",[-0.04,0.11,0.005]],["Caimento","caimento",FABRIC],["Uniforme","kit"]]
 }
 const MOODS := {"sereno":"Neutro", "feliz":"Sorriso", "concentrado":"Foco", "garra":"Garra", "euforia":"Euforia"}
 const ZOOMS := ["Corpo", "Busto", "Rosto"]
@@ -94,7 +98,16 @@ func choose(i: int) -> void:
 	drag = false
 	draft = generate(index + 1)
 	draft.merge(PlayerLooks.read(slot()).duplicate(true), true)
+	_defaults(draft)
 	revision += 1
+
+
+## Compatibilidade com atletas salvos antes do painel de detalhes.
+func _defaults(card: Dictionary) -> void:
+	var spec: Dictionary = card["spec"]
+	spec["tatuagem"] = int(spec.get("tatuagem", -1))
+	spec["genes"].merge({"gluteo":0.0})
+	spec["porte"].merge({"extensores":0.0})
 
 
 func generate(sd: int) -> Dictionary:
@@ -102,12 +115,13 @@ func generate(sd: int) -> Dictionary:
 	var p := Roster.person(ev, country, sd)
 	p["visual"] = p["semente"]
 	p["spec"]["caimento"] = 0
+	_defaults(p)
 	return p
 
 
 func preview(st: Studio, h: Hud, _dt: float) -> Array:
 	# A touca e o capacete saem no close para revelar os fios.
-	var outfit := "atletismo" if tab >= 2 else kind
+	var outfit := "atletismo" if tab in [2,3,4,5] else kind
 	var key := "editor|%d|%s" % [revision, outfit]
 	if key != st._want:
 		st.show_hero(key, draft.duplicate(true), outfit)
@@ -203,6 +217,10 @@ func adjust(d: int, ratio := -1.0) -> void:
 			for style: Array in Person.BEARDS:
 				if style[0] == target[key]:
 					target["barba_comp"] = style[1]
+		if key == "tatuagem" and int(target[key]) > 0:
+			var tattoo: Vector4i = Extras.pick(kind,draft)["tattoo"]
+			yaw = -1.0 if tattoo.x > 0 else 1.0
+			zoom = 0
 		if key == "caimento":
 			zoom = 0
 	else:
@@ -262,7 +280,7 @@ func keyboard(action: String) -> void:
 func step_tab(i: int) -> void:
 	tab = posmod(i, PANELS.size())
 	row = 0
-	zoom = [1,0,2,2,2,2][tab]
+	zoom = [1,0,2,2,2,2,0][tab]
 	Hud.speak(PANELS.keys()[tab])
 
 

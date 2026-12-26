@@ -101,6 +101,8 @@ func over(win: bool, txt := "") -> void:
 		return
 	report.close(self, win, txt)
 	live = false
+	_acknowledge(home, away, win)
+	_acknowledge(away, home, not win)
 	log_txt.append([stage, win, txt])
 	hud.say("VITÓRIA" if win else "DERROTA", txt, Hud.GOLD if win else Hud.CORAL, 2.8)
 	if win:
@@ -121,6 +123,28 @@ func over(win: bool, txt := "") -> void:
 		sp.append(Cast.spec_of(c[0], Kits.make(c[1], c[0], c[2])[0]))
 	_job = Cast.start(sp)
 	after(3.2, _swap)
+
+
+## Nos duelos, um cumprimento ao adversário. Em equipe, procura o
+## companheiro mais próximo. Só depois do apito, sem consumir sorteios.
+func _acknowledge(side: Array[Athlete], rivals: Array[Athlete], won: bool) -> void:
+	for a in side:
+		if a.mode == 4 or not a.is_visible_in_tree():
+			continue
+		var partner: Athlete
+		var distance := INF
+		for other in (side if side.size() > 1 else rivals):
+			if other == a or not other.is_visible_in_tree():
+				continue
+			var d := a.global_position.distance_squared_to(other.global_position)
+			if d < distance:
+				partner = other
+				distance = d
+		if partner != null:
+			a.glance_at(partner, 1.22 if won else 0.79)
+		if not a.face.reacting():
+			var reserved: bool = a.info.get("traco", "") in ["frio", "timido"]
+			a.feel("feliz" if won else "frustrado", 0.48 if reserved else 0.80, 1.48)
 
 
 func _swap() -> void:
