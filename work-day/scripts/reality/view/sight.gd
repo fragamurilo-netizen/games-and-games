@@ -92,3 +92,23 @@ func reach(from: Vector3, to: Vector3, r := 0.17) -> Vector3:
 	for o: Vector3 in [x * r, -x * r, y * r, -y * r]:
 		k = minf(k, open_to(from + o * 0.35, to + o + f * r))
 	return from + f * maxf(0.05, minf(l, k * (l + r) - r))
+
+
+var _ball := SphereShape3D.new()
+var _sq := PhysicsShapeQueryParameters3D.new()
+
+
+## A lente cabe aqui? Nada da casa a menos de `r` e ninguém em cima dela.
+func clear(p: Vector3, r := 0.16, skip: Array = []) -> bool:
+	for i: int in avatars:
+		var n: Node3D = avatars[i]
+		if i in skip or not is_instance_valid(n) or not n.visible:
+			continue
+		var hd: Vector3 = n.head_pos()
+		if Vector2(p.x - hd.x, p.z - hd.z).length() < r + 0.26 and p.y < hd.y + 0.35:
+			return false
+	_ball.radius = r
+	_sq.shape = _ball
+	_sq.collision_mask = LAYER
+	_sq.transform = Transform3D(Basis(), p)
+	return get_world_3d().direct_space_state.intersect_shape(_sq, 1).is_empty()
