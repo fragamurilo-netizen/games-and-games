@@ -68,6 +68,7 @@ var ct_off := [Vector3.ZERO, Vector3.ZERO]
 var hands := 2                     # 1 só a direita, 2 as duas
 var clip_t := 0.0                  # tempo que resta de um movimento capturado
 var lance: Lance = null            # gesto gravado em curso: ele leva o corpo (scripts/anim/lance.gd)
+var _gesto_y := false                 # a altura de agora veio de um gesto gravado
 var posa := ""                     # gesto gravado que serve de espera, no lugar da postura (bola segura nas mãos)
 var freeze := false                # não anda durante a ação
 var turn := 12.0
@@ -229,6 +230,7 @@ func _gesticula(dt: float, anim: bool) -> void:
 	goal = p
 	yaw = L.giro(L.t)
 	y = L.altura(L.t)
+	_gesto_y = y > 0.02
 	_yv = 0.0
 	_dip = 0.0
 	_land_t = -1.0
@@ -254,8 +256,6 @@ func busy() -> bool:
 
 func release() -> void:
 	k = -1.0
-	if lance != null and not lance.tronco and y > 0.04:
-		leap(y, 0.0)                 # interrompido no ar: cai dali
 	lance = null
 	clip_t = 0.0
 	freeze = false
@@ -298,6 +298,10 @@ func step(dt: float, anim := true) -> void:
 		# derrubado no meio do gesto: a queda assume
 		lance = null
 		k = -1.0
+	# gesto gravado interrompido no ar (outra ação entrou por cima): cai dali em vez de ficar suspenso
+	if lance == null and _j0 < 0.0 and y > 0.02 and _gesto_y:
+		leap(y, 0.0)
+	_gesto_y = false
 	# salto
 	if _j0 >= 0.0:
 		_j0 += dt

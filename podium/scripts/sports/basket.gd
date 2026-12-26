@@ -52,6 +52,8 @@ var _sc_t := 0.0
 
 func _rules() -> void:
 	half = kind == "3x3"
+	if not tat is TaticaBasquete:
+		tat = TaticaBasquete.new(self)
 	C = RULES[kind]
 	F = FORMS[kind][0]
 	D = FORMS[kind][1]
@@ -1462,7 +1464,7 @@ func _ai_shape(dt: float) -> void:
 		_screen(dt)
 	if own != null and st == "jogo":
 		var s := int(own.data["s"])
-		_espaco(s, dt)
+		(tat as TaticaBasquete).espaco(s, dt)
 		_run_play(s, dt)
 		_team_defense(1 - s)
 	if half:
@@ -1507,80 +1509,6 @@ func _box_out() -> void:
 
 # ------------------------------------------------------------------ jogadas, defesa e faltas
 
-## Vagas do ataque armado: x para o lado e distância da cesta em direção ao meio. Quatro abertos e um perto do aro; no 3x3, dois abertos.
-const VAGAS := [Vector2(-6.75, 0.3), Vector2(-5.6, 4.7), Vector2(0.0, 7.5), Vector2(5.6, 4.7), Vector2(6.75, 0.3), Vector2(-3.2, 7.0), Vector2(3.2, 7.0)]
-
-
-## Espaçamento: cada um guarda uma vaga aberta longe da bola e dos colegas, o pivô fica do lado fraco perto do aro. Quem
-## passa pode cortar para a cesta, e a vaga que ele deixa é reposta. Quando alguém infiltra, os outros abrem para o canto.
-func _espaco(s: int, dt: float) -> void:
-	if tat.modo == "contra" or prog(s, own.p) < (0.0 if half else 0.44):
-		return
-	var g := goal_of(s)
-	var back := -signf(g.z)
-	var pivo: Mover = M[s][int(C["n"]) - 1]
-	if pivo == own:
-		pivo = M[s][int(C["n"]) - 2]
-	var usadas: Array[int] = []
-	var gente: Array[Mover] = []
-	for m: Mover in M[s]:
-		if m == own or m == ctl and s == 0 or m.busy() or float(m.data["stun"]) > 0.0 or float(m.data["scr"]) > 0.0:
-			continue
-		gente.append(m)
-	# quem já está mais perto de uma vaga escolhe primeiro
-	gente.sort_custom(func(a: Mover, b: Mover) -> bool: return int(a.data["i"]) < int(b.data["i"]))
-	var dentro := own.data.has("infiltra") or arc(own.p, s) < 5.0
-	for m: Mover in gente:
-		var corta := float(m.data["run"]) > 0.25
-		if m == pivo and not half:
-			# lado fraco: embaixo do aro ou na cabeça do garrafão, conforme a bola
-			var fraco := -signf(own.p.x + 0.01)
-			var alto := fmod(t * 0.13 + float(m.data["ph"]), 1.0) < 0.42 and not dentro
-			var q := Vector3(fraco * (1.4 if alto else 2.7), 0, g.z + back * (4.7 if alto else 0.9))
-			if corta:
-				q = Vector3(g.x + signf(own.p.x) * 0.9, 0, g.z + back * 1.2)
-			_vai(m, q, corta)
-			continue
-		if corta:
-			# corte: por trás do marcador até o aro; no fim da corrida repõe uma vaga
-			_vai(m, Vector3(signf(m.p.x) * 0.7, 0, g.z + back * 1.0), true)
-			m.data.erase("vaga")
-			continue
-		var melhor := -1
-		var nota := 1e9
-		var antes := int(m.data.get("vaga", -1))
-		for i in VAGAS.size():
-			if i in usadas:
-				continue
-			var v: Vector2 = VAGAS[i]
-			var c := Vector3(v.x, 0, g.z + back * v.y)
-			var db := own.dist(c)
-			var n := m.dist(c) * 0.55 + maxf(0.0, 5.2 - db) * 2.6 - (1.6 if i == antes else 0.0) + (0.9 if i >= 5 else 0.0)
-			if dentro:
-				n += 0.6 * v.y          # a bola entrou: abre para o canto e para a ala
-			for o: Mover in gente:
-				if o != m and o.data.has("vaga") and int(o.data["vaga"]) != i:
-					var w: Vector2 = VAGAS[int(o.data["vaga"])]
-					n += maxf(0.0, 4.0 - w.distance_to(v)) * 0.9
-			if n < nota:
-				nota = n
-				melhor = i
-		m.data["vaga"] = melhor
-		usadas.append(melhor)
-		var v2: Vector2 = VAGAS[melhor]
-		var to := Vector3(v2.x, 0, g.z + back * v2.y)
-		# parado na vaga ele não é poste: finge que entra e volta para receber
-		var ciclo := fmod(t * 0.27 + float(m.data["ph"]), 1.0)
-		if ciclo < 0.20 and m.dist(to) < 2.4 and not dentro:
-			to += (g - to).normalized() * 1.9
-		_vai(m, to, false)
-
-
-func _vai(m: Mover, to: Vector3, corta: bool) -> void:
-	var d := m.dist(to)
-	m.go(to, float(C["sprint"]) * 0.88 if corta else lerpf(1.8, float(C["run"]), smoothstep(0.6, 4.0, d)))
-	m.face = own.p
-
 func _pick_dir(d: Vector2) -> String:
 	if d.length() < 0.3:
 		return "pick"
@@ -1608,60 +1536,56 @@ func _screened(d: Mover) -> void:
 		d.data["stun"] = 0.55
 
 
-## Os quatro companheiros de quem tem a bola seguem a jogada chamada.
+## A jogada chamada. O isolamento e a abertura para o três só mudam as vagas (TaticaBasquete.espaco); o corte tem quem corra
+## por baixo da cesta. O relógio dela começa quando o ataque está armado.
 func _run_play(s: int, dt: float) -> void:
 	var pl: Dictionary = play[s]
 	if pl.is_empty():
-		# o rival chama uma jogada quando passa do meio da quadra
-		if s == 1 and not called[1] and own_t > 1.0 and prog(1, own.p) > 0.5:
+		# o rival chama uma jogada quando arma o ataque
+		if s == 1 and not called[1] and tat.modo == "ataca" and own_t > 0.3:
 			var r := rng.randf()
-			_call(1, "pick" if r < 0.4 else ("iso" if r < 0.58 else ("corte" if r < 0.78 else "tres")))
+			_call(1, "pick" if r < 0.52 else ("iso" if r < 0.68 else ("corte" if r < 0.84 else "tres")))
 		return
-	pl["t"] = float(pl["t"]) + dt
+	if tat.modo != "arma":
+		pl["t"] = float(pl["t"]) + dt
 	if float(pl["t"]) > 7.0:
 		play[s] = {}
 		return
+	if tat.modo == "arma" or str(pl["k"]) in ["iso", "pick"]:
+		return
+	var mates: Array = M[s].filter(func(m: Mover) -> bool: return m != own and not m.busy() and float(m.data["stun"]) <= 0.0 and not (m == ctl and s == 0))
+	if str(pl["k"]) == "tres":
+		if not pl.has("m") and float(pl["t"]) > 1.3 and not mates.is_empty():
+			var best: Mover = null
+			for m: Mover in mates:
+				if arc(m.p, s) > 6.4 and (best == null or _pressure(m) < _pressure(best)):
+					best = m
+			if best != null:
+				pl["m"] = best
+		return
+	# o mais longe da bola desce pelo fundo, passa por baixo da cesta e sai do outro lado
+	if not pl.has("m"):
+		var far: Mover = null
+		for m: Mover in mates:
+			if int(m.data["i"]) != int(C["n"]) - 1 and (far == null or absf(m.p.x - own.p.x) > absf(far.p.x - own.p.x)):
+				far = m
+		if far == null:
+			return
+		pl["m"] = far
+		pl["de"] = signf(far.p.x + 0.001)
+		pl["t"] = 0.0
+	var c: Mover = pl["m"]
+	if not mates.has(c):
+		return
 	var g := goal_of(s)
 	var back := -signf(g.z)
-	var side := signf(own.p.x + 0.001)
-	var sp := float(C["sprint"])
-	var mates: Array = M[s].filter(func(m: Mover) -> bool: return m != own and not m.busy() and float(m.data["stun"]) <= 0.0)
-	match str(pl["k"]):
-		"iso":
-			# todos abrem para o lado fraco e deixam o um contra um
-			var spots := [Vector2(-side * 6.4, 0.9), Vector2(-side * 5.0, 5.4), Vector2(-side * 2.4, 7.6), Vector2(side * 6.6, 0.9)]
-			for i in mates.size():
-				var m: Mover = mates[i]
-				var q: Vector2 = spots[i % spots.size()]
-				m.go(Vector3(q.x, 0, g.z + back * q.y), sp * 0.9)
-		"corte":
-			# o mais longe da bola desce pelo fundo e corta por baixo da cesta
-			if not pl.has("m"):
-				var far: Mover = null
-				for m: Mover in mates:
-					if far == null or absf(m.p.x - own.p.x) > absf(far.p.x - own.p.x):
-						far = m
-				pl["m"] = far
-			var c: Mover = pl["m"]
-			if c != null and mates.has(c):
-				var sx := signf(c.p.x + 0.001)
-				var to := Vector3(sx * 5.4, 0, g.z + back * 0.6) if float(pl["t"]) < 1.4 else Vector3(-sx * 0.9, 0, g.z + back * 1.1)
-				c.go(to, sp)
-		"tres":
-			# dois nos cantos e um no topo, para o passe e o arremesso de primeira
-			var spots := [Vector2(-6.5, 1.0), Vector2(6.5, 1.0), Vector2(0.0, 7.5), Vector2(-4.8, 5.6)]
-			if half:
-				spots = [Vector2(-6.4, 1.0), Vector2(6.4, 1.0)]
-			for i in mates.size():
-				var m: Mover = mates[i]
-				var q: Vector2 = spots[i % spots.size()]
-				m.go(Vector3(q.x, 0, g.z + back * q.y), sp)
-			if not pl.has("m") and float(pl["t"]) > 1.3 and not mates.is_empty():
-				var best: Mover = null
-				for m: Mover in mates:
-					if best == null or _pressure(m) < _pressure(best):
-						best = m
-				pl["m"] = best
+	var de := float(pl["de"])
+	var u := float(pl["t"])
+	var to := Vector3(de * 5.0, 0, g.z + back * 0.5) if u < 0.8 else (Vector3(-de * 0.9, 0, g.z + back * 1.0) if u < 1.9 else Vector3(-de * 6.6, 0, g.z + back * 0.8))
+	c.data["run"] = 0.5 if u > 0.8 and u < 2.1 else 0.0
+	c.go(to, float(C["sprint"]) * 0.9)
+	if u > 3.0:
+		play[s] = {}
 
 
 ## Defesa por zona 2-3 (no 3x3, 1-2) e ajuda na individual quando o marcador é batido.
@@ -1720,7 +1644,7 @@ func _tackle(m: Mover, slide := false) -> void:
 	if o == null or own != o or int(o.data["s"]) == int(m.data["s"]) or st != "jogo" or safe > 0.0 or m.dist(o.p) > 1.5:
 		return
 	var beh := (o.p - m.p).normalized().dot(Vector3(sin(o.yaw), 0, cos(o.yaw)))
-	var ch := (0.10 + 0.14 * maxf(beh, 0.0)) * (1.0 if m == ctl and not Ctl.bot_on else 0.42)
+	var ch := (0.10 + 0.14 * maxf(beh, 0.0)) * (1.0 if m == ctl and not Ctl.bot_on else 0.30)
 	if rng.randf() < ch:
 		_bfoul(m, o)
 
@@ -1783,18 +1707,24 @@ func _screen(dt: float) -> void:
 	var want: bool = str(play[s].get("k", "")) == "pick" and float(play[s].get("t", 0.0)) > 0.4
 	if scr_t < -4.0:
 		scr_t = rng.randf_range(2.0, 4.5)
+	if tat.modo == "arma" and not half:
+		return
 	if want:
 		if arc(own.p, s) < 4.0 or prog(s, own.p) < 0.4:
 			return
 	elif scr_t > 0.0 or arc(own.p, s) < 5.0 or prog(s, own.p) < 0.5:
 		return
 	var d: Mover = _nearest(1 - s, own.p)
-	if d.dist(own.p) > 2.6:
+	if d.dist(own.p) > 4.5:
 		return
+	# fica no ombro do marcador, do lado do meio; o armador passa raspando
 	var side := 1.0 if own.p.x < 0.0 else -1.0
-	var at := d.p + Vector3(side * 0.75, 0, dz(s) * 0.1)
-	big.go(at, float(C["sprint"]))
-	if big.dist(at) < 0.45:
+	var ate := (d.p - own.p) * Vector3(1, 0, 1)
+	var at := own.p + ate.limit_length(1.7) + Vector3(side * 0.75, 0, dz(s) * 0.1)
+	big.data["vem"] = t + 0.15
+	big.go(at, float(C["sprint"]) * 0.92)
+	big.face = d.p
+	if big.dist(at) < 0.55:
 		big.data["scr"] = 0.95
 		big.v = Vector3.ZERO
 		scr_t = rng.randf_range(4.0, 7.0)
@@ -1824,11 +1754,13 @@ func _bot(dt: float) -> void:
 	super._bot(dt)
 	if st == "jogo" and own != null:
 		# chama uma jogada no começo da posse; na defesa às vezes troca para zona; no corta-luz às vezes troca
-		if own == ctl and not called[0] and own_t > 0.7 and pend.is_empty() and charge < 0.0:
+		if own == ctl and not called[0] and tat.modo == "ataca" and own_t > 0.3 and pend.is_empty() and charge < 0.0:
 			Ctl.bot_btn = {"l": true}
 			Ctl.bot_dir = [Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2.ZERO][rng.randi() % 5]
 		elif int(own.data["s"]) == 1 and rng.randf() < dt * 0.03:
 			Ctl.bot_btn["l"] = true
+		if int(own.data["s"]) == 1 and Ctl.bot_btn.get("a", false) and (tat.modo == "arma" or rng.randf() < 0.6):
+			Ctl.bot_btn.erase("a")          # cerca mais do que tenta roubar
 		if scr_sw > 0.0:
 			if not _bq.has("sw"):
 				_bq["sw"] = rng.randf() < 0.6
