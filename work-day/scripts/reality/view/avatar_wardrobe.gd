@@ -67,6 +67,8 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 		v += 0.62 * type_k * float(type.get(k, 0.0))
 		if k in ["olhos_dist", "orelhas", "orelhas_abertas", "olhos_incl", "sobrancelha_osso"]:
 			v *= 0.7       # nesses, o extremo vira caricatura
+		elif k in ["boca_larg", "queixo", "mandibula"]:
+			v = v * 0.6 - (0.12 if sexo == "f" and k != "boca_larg" else 0.0)      # boca e queixo largos demais endurecem o rosto
 		# passa de leve do comum e quase nunca chega à ponta do controle, que é coisa do editor
 		face[k] = 0.78 * tanh(v * 1.05)
 	face["olhos_cor"] = Anatomy._pick_eye_color(rng, anc, {}, {})
@@ -74,6 +76,9 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 		face["olhos_cor"] = ["#5d84a8", "#5b7a46", "#80602e", "#7d8a92"][rng.randi_range(0, 3)]
 	face["sobrancelha_grossa"] = clampf(rng.randfn(0.25 if sexo == "m" else -0.1, 0.4), -0.9, 1.0)
 	p["rosto"] = face
+	var fine := {}
+	for k: String in type.get("formas", {}):
+		fine[k] = type_k * float(type["formas"][k])
 	p["olhos_cor"] = face["olhos_cor"]
 	p["estilo"] = Persona.style(sexo, idade, ctx, rng)
 	# corpo: magro, forte, médio, gordo... e o trabalho que exige do corpo aparece nele
@@ -119,18 +124,18 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 	p["barba_cor"] = p["cabelo_cor_natural"] if p["cabelo_cor"] not in ["#6d6a66", "#8f8b85", "#b8b4ad"] else p["cabelo_cor"]
 	Persona.extras(p, ctx, rng)
 	p["semente"] = rng.randi() % 1000000
-	_details(p, sexo, idade, mel, rng, ctx)
+	_details(p, sexo, idade, mel, rng, ctx, fine)
 	return outfit(p, int(p["semente"]), "casual")
 
 
 ## O que faz cada um ser um: formas finas do rosto, assimetria, proporções, pele, tatuagem e penteado.
-static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: RandomNumberGenerator, ctx: Dictionary) -> void:
+static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: RandomNumberGenerator, ctx: Dictionary, fine := {}) -> void:
 	var shapes: Dictionary = shapes_data()
 	var f := {}
 	var pull: Dictionary = Persona.data()["formas_origem"]
 	for id: String in shapes:
 		var g := str(shapes[id]["grupo"])
-		var sd: float = {"Assimetria": 0.17, "Proporção": 0.24, "Tronco": 0.22, "Pernas": 0.28, "Braços": 0.26}.get(g, 0.32)
+		var sd: float = {"Assimetria": 0.22, "Olhos": 0.38, "Nariz": 0.38, "Formato": 0.36, "Proporção": 0.24, "Tronco": 0.22, "Pernas": 0.28, "Braços": 0.26}.get(g, 0.32)
 		var v := rng.randfn(0.0, sd)
 		for o: String in pull:
 			if pull[o] is Dictionary:
@@ -139,6 +144,7 @@ static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: 
 			v = maxf(0.0, v - 0.12) if id != "orelha_ponta" else v * 0.4
 		if id in ["papada", "bolsa", "bochecha_baixa"]:
 			v += maxf(0.0, idade - 42) * 0.012 + (maxf(0.0, float(p["peso"]) - 0.6) * 0.9 if id == "papada" else 0.0)
+		v += float(fine.get(id, 0.0))
 		if absf(v) > 0.05:
 			f[id] = snappedf(clampf(v, -1.0, 1.0), 0.01)
 	p["formas"] = f

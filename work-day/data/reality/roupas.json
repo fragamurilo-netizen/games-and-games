@@ -2221,68 +2221,16 @@
    }
   ],
   "rostos": [
-   {
-    "nome": "largo",
-    "rosto_comp": -0.7,
-    "cabeca_larg": 0.8,
-    "mandibula": 0.5,
-    "bochechas": 0.5
-   },
-   {
-    "nome": "comprido",
-    "rosto_comp": 0.85,
-    "cabeca_larg": -0.5,
-    "queixo": -0.3,
-    "nariz_comp": 0.5
-   },
-   {
-    "nome": "anguloso",
-    "mandibula": 0.9,
-    "macas": 0.7,
-    "bochechas": -0.8,
-    "queixo_proj": 0.4
-   },
-   {
-    "nome": "redondo",
-    "bochechas": 0.95,
-    "mandibula": -0.5,
-    "queixo": 0.3,
-    "rosto_comp": -0.35
-   },
-   {
-    "nome": "delicado",
-    "queixo": -0.8,
-    "mandibula": -0.6,
-    "nariz_larg": -0.5,
-    "olhos_tam": 0.6
-   },
-   {
-    "nome": "narigudo",
-    "nariz_ponte": 0.9,
-    "nariz_comp": 0.7,
-    "nariz_ponta": 0.4
-   },
-   {
-    "nome": "olhudo",
-    "olhos_tam": 0.95,
-    "palpebra": 0.5,
-    "olhos_dist": 0.4
-   },
-   {
-    "nome": "testudo",
-    "testa": 0.9,
-    "olhos_fundo": 0.5,
-    "sobrancelha_osso": 0.5
-   },
-   {
-    "nome": "beicudo",
-    "labios": 0.95,
-    "labio_sup": 0.8,
-    "boca_larg": 0.4
-   },
-   {
-    "nome": "neutro"
-   }
+   {"nome": "largo", "rosto_comp": -0.5, "cabeca_larg": 0.7, "mandibula": 0.35, "bochechas": 0.4, "formas": {"maxilar_ang": 0.4, "nariz_alt": 0.3}},
+   {"nome": "comprido", "rosto_comp": 0.8, "cabeca_larg": -0.5, "queixo": -0.2, "nariz_comp": 0.5, "formas": {"queixo_comp": 0.5, "olho_alt": 0.3}},
+   {"nome": "anguloso", "mandibula": 0.6, "macas": 0.7, "bochechas": -0.8, "queixo_proj": 0.4, "formas": {"maxilar_ang": 0.7, "maca_alt": 0.4, "queixo_ponta": -0.4, "sobr_arco": -0.4}},
+   {"nome": "redondo", "bochechas": 0.85, "mandibula": -0.5, "queixo": 0.2, "rosto_comp": -0.35, "formas": {"queixo_comp": -0.5, "nariz_emp": 0.4, "nariz_bola": 0.4}},
+   {"nome": "delicado", "queixo": -0.5, "mandibula": -0.5, "nariz_larg": -0.5, "olhos_tam": 0.5, "formas": {"nariz_emp": 0.5, "cupido": 0.6, "queixo_ponta": 0.3}},
+   {"nome": "narigudo", "nariz_ponte": 0.8, "nariz_comp": 0.6, "nariz_ponta": 0.3, "formas": {"nariz_curva": 0.7, "nariz_proj": 0.5, "nariz_raiz": 0.4}},
+   {"nome": "olhudo", "olhos_tam": 0.8, "palpebra": 0.4, "olhos_dist": 0.4, "formas": {"olho_abert": 0.5, "sobr_alt": 0.5, "sobr_arco": 0.4}},
+   {"nome": "testudo", "testa": 0.7, "olhos_fundo": 0.5, "sobrancelha_osso": 0.5, "formas": {"palpebra_caida": 0.4, "sobr_alt": -0.4, "boca_alt": -0.3}},
+   {"nome": "beicudo", "labios": 0.7, "labio_sup": 0.7, "boca_larg": 0.25, "formas": {"labio_meio": 0.6, "cupido": 0.5, "olho_larg": 0.4}},
+   {"nome": "coracao", "macas": 0.5, "queixo": -0.6, "testa": 0.3, "mandibula": -0.3, "olhos_incl": 0.6, "formas": {"tempora": 0.4, "queixo_ponta": 0.6, "covinha": 0.4}}
   ]
  },
  "catalogo": {

@@ -268,9 +268,10 @@ static func target_weights(p: Dictionary, j: Dictionary) -> Dictionary:
 	# O gene cheio continua cheio, só não dobra de tamanho.
 	# olho da malha base é pequeno para a cabeça: a fenda real tem uns 30 mm
 	genes["olhos_tam"] = float(genes.get("olhos_tam", 0.0)) * 0.8 + 0.34
+	var thick: float = ethnicity(j)["asian"] if ethnicity(j).has("asian") else 0.0      # o alvo asiático dobra o lábio
 	for lip: String in ["labios", "labio_sup"]:
 		var lv := float(genes.get(lip, 0.0))
-		genes[lip] = (lv * 0.72 if lv > 0.0 else lv) - (0.30 if float(j["fem"]) > 0.5 else 0.14)
+		genes[lip] = (lv * 0.72 if lv > 0.0 else lv) - (0.30 if float(j["fem"]) > 0.5 else 0.14) - 0.4 * thick
 	genes.merge(b)
 	for gene: String in _cfg.get("genes", {}):
 		if not genes.has(gene):
@@ -284,6 +285,9 @@ static func target_weights(p: Dictionary, j: Dictionary) -> Dictionary:
 		for pair in range(0, ts.size(), 2):
 			var tn: String = ts[pair + (1 if v > 0.0 else 0)]
 			out[tn] = float(out.get(tn, 0.0)) + k
+	# escultura de base: arredonda a testa, afina a mandíbula e desenha o lábio (gerar_formas.py)
+	out["vig/base_f-mais"] = 1.0 - male
+	out["vig/base_m-mais"] = male
 	var extra: Dictionary = p.get("formas", {})
 	for id: String in extra:
 		var v := clampf(float(extra[id]), -1.3, 1.3)
