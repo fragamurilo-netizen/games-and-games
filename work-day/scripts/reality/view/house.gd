@@ -102,6 +102,7 @@ func build(l: OfficeLayout, context := {}) -> void:
 	_floors()
 	_walls()
 	_furniture()
+	_decor()
 	_room_lights()
 	_ceiling()
 	_garden()
@@ -356,19 +357,25 @@ func _glass(a: Vector2, b: Vector2, l: String, r: String) -> void:
 	var length := a.distance_to(b)
 	var h := layout.height
 	var frame := Mats.surface("metal_preto", 1)
+	var junta := Mats.surface("metal_grafite", 1)
 	var mb: MeshBatch = _walls_mb[r if r != "" else l]
 	var peitoril := 0.0
 	if "K" in [l, r]:   # atrás da bancada: mureta até a altura da pia
 		peitoril = 0.95
 		_wall(a, b, 0.0, peitoril, l, r, true)
+		mb.rbox(Transform3D(Basis.IDENTITY, c + Vector3.UP * (peitoril + 0.012)), along * (length + 0.04) + across * (WALL_T + 0.05) + Vector3.UP * 0.026, 0.006, Mats.surface("marmore_travertino", 1), Color.WHITE, 1)
 	var gmb := MeshBatch.new()
 	gmb.box(Transform3D(Basis.IDENTITY, c + Vector3.UP * ((h + peitoril) * 0.5)), along * length + across * 0.016 + Vector3.UP * (h - peitoril), Mats.glass(Color(0.74, 0.86, 0.86), 0.07))
 	_add(gmb.commit(), "Vidro", _lay(l) | _lay(r), true, false)
+	# perfil em degrau: quadro fundo, baguete e borracha encostada no vidro
 	for y: float in [peitoril + 0.03, h - 0.03]:
-		mb.box(Transform3D(Basis.IDENTITY, c + Vector3.UP * y), along * (length + 0.04) + across * 0.09 + Vector3.UP * 0.06, frame)
+		mb.rbox(Transform3D(Basis.IDENTITY, c + Vector3.UP * y), along * (length + 0.04) + across * 0.10 + Vector3.UP * 0.06, 0.005, frame, Color.WHITE, 1)
+		mb.box(Transform3D(Basis.IDENTITY, c + Vector3.UP * (y + (0.038 if y < 2.0 else -0.038))), along * length + across * 0.046 + Vector3.UP * 0.018, junta)
 	var n := maxi(1, roundi(length / 1.5))
 	for k in n + 1:
-		mb.box(Transform3D(Basis.IDENTITY, c + along * (length * (float(k) / n - 0.5)) + Vector3.UP * ((h + peitoril) * 0.5)), along * 0.045 + across * 0.09 + Vector3.UP * (h - peitoril), frame)
+		var o := c + along * (length * (float(k) / n - 0.5)) + Vector3.UP * ((h + peitoril) * 0.5)
+		mb.rbox(Transform3D(Basis.IDENTITY, o), along * 0.042 + across * 0.10 + Vector3.UP * (h - peitoril), 0.005, frame, Color.WHITE, 1)
+		mb.box(Transform3D(Basis.IDENTITY, o), along * 0.066 + across * 0.046 + Vector3.UP * (h - peitoril), junta)
 
 
 func _door_def(d: Dictionary) -> Dictionary:
@@ -418,8 +425,15 @@ func _doorway(d: Dictionary, branco: Material) -> void:
 		_wall(a, b, dh, top, l, r, false)
 	_top(a, b, l, r, el, er, top, branco)
 	for s: float in [-1, 1]:
-		mb.box(Transform3D(Basis.IDENTITY, c + along * s * (length * 0.5 - 0.03) + Vector3.UP * dh * 0.5), along * 0.06 + across * (WALL_T + 0.05) + Vector3.UP * dh, trim)
-	mb.box(Transform3D(Basis.IDENTITY, c + Vector3.UP * (dh + 0.0)), along * length + across * (WALL_T + 0.05) + Vector3.UP * 0.07, trim)
+		mb.rbox(Transform3D(Basis.IDENTITY, c + along * s * (length * 0.5 - 0.03) + Vector3.UP * dh * 0.5), along * 0.06 + across * (WALL_T + 0.02) + Vector3.UP * dh, 0.004, trim, Color.WHITE, 1)
+	mb.rbox(Transform3D(Basis.IDENTITY, c + Vector3.UP * (dh + 0.0)), along * length + across * (WALL_T + 0.02) + Vector3.UP * 0.07, 0.004, trim, Color.WHITE, 1)
+	if not glass_door:      # guarnição: régua larga e filete, dos dois lados do vão
+		for f: float in [-1, 1]:
+			for q: Array in [[0.075, 0.016, 0.0], [0.022, 0.026, 0.030]]:
+				var esp := across * (f * (WALL_T * 0.5 + float(q[1]) * 0.5))
+				for s: float in [-1, 1]:
+					mb.rbox(Transform3D(Basis.IDENTITY, c + along * s * (length * 0.5 + 0.0275 + float(q[2])) + Vector3.UP * (dh + 0.065) * 0.5 + esp), along * float(q[0]) + across * float(q[1]) + Vector3.UP * (dh + 0.065), 0.005, trim, Color.WHITE, 1)
+				mb.rbox(Transform3D(Basis.IDENTITY, c + Vector3.UP * (dh + 0.0275 + float(q[2]) + 0.03) + esp), along * (length + 0.13) + across * float(q[1]) + Vector3.UP * float(q[0]), 0.005, trim, Color.WHITE, 1)
 	if vao:
 		mb.box(Transform3D(Basis.IDENTITY, c + Vector3.UP * (dh - 0.04)), along * (length - 0.14) + across * 0.03 + Vector3.UP * 0.014, Props._glow("#ffb466", 2.2, 1))
 		return
@@ -431,24 +445,23 @@ func _doorway(d: Dictionary, branco: Material) -> void:
 		var node: MeshInstance3D
 		if glass_door:
 			leaf.box(Transform3D(Basis.IDENTITY, Vector3.UP * dh * 0.5), along * w + across * 0.014 + Vector3.UP * (dh - 0.06), Mats.glass(Color(0.74, 0.86, 0.86), 0.08))
-			for y: float in [0.05, dh - 0.06]:
-				leaf.box(Transform3D(Basis.IDENTITY, Vector3.UP * y), along * w + across * 0.035 + Vector3.UP * 0.05, trim)
+			for y: float in [0.06, dh - 0.065]:
+				leaf.rbox(Transform3D(Basis.IDENTITY, Vector3.UP * y), along * w + across * 0.040 + Vector3.UP * 0.075, 0.006, trim, Color.WHITE, 1)
 			for s: float in [-1, 1]:
-				leaf.box(Transform3D(Basis.IDENTITY, along * s * (w * 0.5 - 0.02) + Vector3.UP * dh * 0.5), along * 0.04 + across * 0.035 + Vector3.UP * (dh - 0.08), trim)
+				leaf.rbox(Transform3D(Basis.IDENTITY, along * s * (w * 0.5 - 0.025) + Vector3.UP * dh * 0.5), along * 0.05 + across * 0.040 + Vector3.UP * (dh - 0.08), 0.006, trim, Color.WHITE, 1)
+				# puxador de barra dos dois lados do vidro
+				var o := along * (-sg) * (w * 0.5 - 0.025) + across * s * 0.052
+				leaf.tube(PackedVector3Array([o + Vector3.UP * 0.86, o + Vector3.UP * 1.30]), PackedFloat32Array([0.010, 0.010]), Mats.surface("inox", 1), Color.WHITE, 10)
+				for y: float in [0.92, 1.24]:
+					leaf.tube(PackedVector3Array([o + Vector3.UP * y, o + Vector3.UP * y - across * s * 0.034]), PackedFloat32Array([0.007, 0.007]), Mats.surface("inox", 1), Color.WHITE, 8)
 			node = _add(leaf.commit(), "FolhaVidro", _lay(l) | _lay(r), true, false)
 			node.position = c + across * 0.07 + along * ((k - (n - 1) * 0.5) * w)
 			_doors.append({"n": node, "p0": node.position, "slide": along * sg * (w - 0.05), "giro": 0.0, "mid": c, "raio": length * 0.5 + 0.9, "f": 1.0, "padrao": 1.0})
 		else:
 			var axis := along * sg * -1.0
-			var cor := "#e4573d" if d.entrada else str({"A": "#e8674a", "B": "#2f6b4a", "W": "#1d6f78", "L": "#c99a3c", "X": "#8f2433", "C": "#c93a6b"}.get(l, "#f3e3c8"))
-			var mat := Mats.surface({"p": "liso", "a": cor, "r": 0.38, "bump": 0, "v": 0.2}, 1)
-			leaf.box(Transform3D(Basis.IDENTITY, axis * w * 0.5 + Vector3.UP * dh * 0.5), along * (w - 0.01) + across * 0.045 + Vector3.UP * (dh - 0.04), mat)
-			for s: float in [-1, 1]:
-				for y: float in [0.62, 1.55]:   # almofadas em relevo
-					leaf.box(Transform3D(Basis.IDENTITY, axis * w * 0.5 + Vector3.UP * y + across * s * 0.024), along * (w - 0.28) + across * 0.012 + Vector3.UP * 0.72, mat, Color(1.12, 1.12, 1.12))
-				leaf.box(Transform3D(Basis.IDENTITY, axis * (w - 0.09) + Vector3.UP * 1.04 + across * s * 0.05), along * 0.13 + across * 0.018 + Vector3.UP * 0.022, Mats.surface("latao_escovado", 1))
-				if d.entrada:
-					leaf.box(Transform3D(Basis.IDENTITY, axis * (w - 0.045) + Vector3.UP * dh * 0.5 + across * s * 0.026), along * 0.02 + across * 0.006 + Vector3.UP * (dh - 0.2), Props._glow("#ffd15a", 2.6, 1))
+			var cor := "#cf5440" if d.entrada else str({"A": "#cf6a4e", "B": "#35664b", "W": "#2a6c74", "L": "#b58c3e", "X": "#842a36", "C": "#ac3f62"}.get(l, "#ece2ce"))
+			var mat := Mats.surface({"p": "liso", "a": cor, "r": 0.34, "bump": 0, "v": 0.2}, 1)
+			_leaf(leaf, axis, across, w, dh, mat, d.entrada)
 			node = _add(leaf.commit(), "FolhaPorta", ALL & ~Mirrors.LAYER, true)
 			node.position = c + along * sg * (length * 0.5 - 0.06)
 			var into := -1.0 if (l in "ABWLXCDV" and l != "") else 1.0   # abre para dentro do cômodo
@@ -764,8 +777,9 @@ func _room_lights() -> void:
 				l.shadow_opacity = 0.8
 				_panels.append(l)
 				for q: float in [-0.16, 0.16]:   # par de embutidos por ponto de luz
-					disc.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x + q, layout.height - 0.03, p.z)), 0.085, 0.085, 0.03, aro, Color.WHITE, 18)
-					disc.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x + q, layout.height - 0.034, p.z)), 0.066, 0.066, 0.006, glow, Color.WHITE, 18)
+					var em := Transform3D(Basis(Vector3.RIGHT, PI), Vector3(p.x + q, layout.height, p.z))
+					Props._torno({"mb": disc}, em, [Vector2(0.074, 0.0), Vector2(0.073, 0.004), Vector2(0.068, 0.006), Vector2(0.058, 0.0045), Vector2(0.050, 0.0015)], aro, Color.WHITE, 28)
+					Props._torno({"mb": disc}, em, [Vector2(0.051, 0.0022), Vector2(0.030, 0.0030), Vector2(0.001, 0.0032)], glow, Color.WHITE, 24)
 	# rebatimento quente: sem ele o alto das paredes e o forro ficam azuis à noite
 	for letter: String in TETO:
 		if _is_ext(letter):
@@ -813,6 +827,7 @@ func _ceiling() -> void:
 			for s: Array in [[b.get_center().x, b.position.y + 0.12, b.size.x - 0.3, 0.03], [b.get_center().x, b.end.y - 0.12, b.size.x - 0.3, 0.03],
 				[b.position.x + 0.12, b.get_center().y, 0.03, b.size.y - 0.3], [b.end.x - 0.12, b.get_center().y, 0.03, b.size.y - 0.3]]:
 				under.box(Transform3D(Basis.IDENTITY, Vector3(s[0], y - 0.05, s[1])), Vector3(s[2], 0.02, s[3]), Props._glow("#" + Color(str(cor[letter])).lerp(Color("#ffe6cc"), 0.45).to_html(false), 1.7))
+	_ceiling_detail(under)
 	_low_only.append(_add(under.commit(), "Forro", ALL & ~Mirrors.LAYER, false, false))
 	var sm := _add(slab.commit(), "Laje", 1)
 	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -1014,15 +1029,7 @@ func _cameras_mesh() -> void:
 			p.x = clampf(p.x, b.position.x, b.end.x)
 			p.z = clampf(p.z, b.position.y, b.end.y)
 			p.y = minf(p.y, 2.86)
-		var preto := Mats.surface("metal_preto", cut)
-		var bs := Basis.looking_at(dir)
-		mb.rbox(Transform3D(bs, p), Vector3(0.11, 0.10, 0.2), 0.02, Mats.surface("plastico_branco_fosco", cut))
-		mb.cyl(Transform3D(bs * Basis(Vector3.RIGHT, -PI * 0.5), p + dir * 0.09), 0.04, 0.046, 0.05, preto, Color.WHITE, 14)
-		mb.sphere(Transform3D(Basis.IDENTITY, p + bs * Vector3(0.035, 0.035, -0.1)), Vector3.ONE * 0.008, Props._glow("#ff2a2a", 4.0, cut), Color.WHITE, 4, 6)
-		if _is_ext(room):
-			mb.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.z)), 0.045, 0.035, p.y - 0.05, preto, Color.WHITE, 10)
-		else:
-			mb.cyl(Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.05), 0.016, 0.016, maxf(0.02, 2.99 - p.y - 0.05), preto, Color.WHITE, 8)
+		_tv_cam(mb, p, dir, cut, -1.0 if _is_ext(room) else 2.99)
 	# vidros espelhados: atrás deles passa o corredor das câmeras
 	for q: Array in [[Vector3(35.93, 1.65, 17.0), -PI * 0.5, Vector2(1.1, 1.0)], [Vector3(20.0 - 0.07, 1.6, 5.1), -PI * 0.5, Vector2(1.0, 0.8)], [Vector3(5.07, 1.7, 14.4), PI * 0.5, Vector2(0.9, 0.8)],
 		[Vector3(43.93, 1.5, 3.6), -PI * 0.5, Vector2(1.6, 1.0)], [Vector3(16.6, 1.65, 9.07), 0.0, Vector2(2.4, 1.0)]]:
@@ -1607,3 +1614,180 @@ func apply_quality(q: Dictionary) -> void:
 	if party:
 		party.quality(nivel)
 	mirrors.follow(env)
+
+
+## Pedra de bancada contínua (o mármore do catálogo tingido), sem junta de ladrilho.
+func stone(hex: String, cut := 0) -> Material:
+	var key := "pedra%s%d" % [hex, cut]
+	if not _shared.has(key):
+		var m: ShaderMaterial = Mats.surface("pedra_bancada", cut).duplicate()
+		m.set_shader_parameter("color_a", Color(hex))
+		m.set_shader_parameter("color_b", Color(hex).darkened(0.25))
+		m.set_shader_parameter("rough", 0.17)
+		var mp: Vector4 = m.get_shader_parameter("map_params")
+		m.set_shader_parameter("map_params", Vector4(1.7, mp.y, 0.55, 0.10))
+		_shared[key] = m
+	return _shared[key]
+
+
+## Folha de porta: montantes, travessas e dois painéis rebaixados com moldura; maçaneta de alavanca com roseta,
+## fechadura e dobradiças. `e` é a direção da folha a partir da dobradiça.
+func _leaf(mb: MeshBatch, e: Vector3, across: Vector3, w: float, dh: float, mat: Material, entrada: bool) -> void:
+	var b := Basis(e, Vector3.UP, across)
+	var put := func(x: float, y: float, z: float, s: Vector3, r: float, m: Material, col := Color.WHITE) -> void:
+		mb.rbox(Transform3D(b, b * Vector3(x, y, z)), s, r, m, col, 1)
+	var h := dh - 0.04
+	const E := 0.044
+	const MT := 0.105
+	put.call(MT * 0.5, h * 0.5 + 0.012, 0, Vector3(MT, h, E), 0.003, mat)
+	put.call(w - MT * 0.5 - 0.005, h * 0.5 + 0.012, 0, Vector3(MT, h, E), 0.003, mat)
+	var trav: Array = [[0.10, 0.20], [0.98, 0.13], [h - 0.05, 0.12]]
+	for t: Array in trav:
+		put.call(w * 0.5, t[0], 0, Vector3(w - MT * 2.0, t[1], E), 0.003, mat)
+	for k in 2:
+		var y0: float = float(trav[k][0]) + float(trav[k][1]) * 0.5
+		var y1: float = float(trav[k + 1][0]) - float(trav[k + 1][1]) * 0.5
+		var pw := w - MT * 2.0 - 0.005
+		put.call(w * 0.5, (y0 + y1) * 0.5, 0, Vector3(pw, y1 - y0, 0.018), 0.0, mat, Color(0.90, 0.90, 0.90))
+		put.call(w * 0.5, (y0 + y1) * 0.5, 0, Vector3(pw - 0.11, y1 - y0 - 0.11, 0.032), 0.007, mat, Color(1.03, 1.03, 1.03))
+		for s: float in [-1, 1]:     # moldura que faz sombra em volta do painel
+			for f: float in [-1, 1]:
+				put.call(w * 0.5 + f * (pw * 0.5 - 0.008), (y0 + y1) * 0.5, s * 0.014, Vector3(0.014, y1 - y0, 0.014), 0.005, mat, Color(0.96, 0.96, 0.96))
+				put.call(w * 0.5, (y0 + y1) * 0.5 + f * ((y1 - y0) * 0.5 - 0.008), s * 0.014, Vector3(pw, 0.014, 0.014), 0.005, mat, Color(0.96, 0.96, 0.96))
+	var lat := Mats.surface("latao_escovado", 1)
+	for s: float in [-1, 1]:
+		var z := s * (E * 0.5)
+		var o := b * Vector3(w - 0.058, 1.05, z)
+		var fora := Transform3D(Basis(e, across * s, Vector3.UP), o)
+		mb.cyl(fora, 0.026, 0.025, 0.007, lat, Color.WHITE, 20)
+		mb.cyl(fora, 0.010, 0.010, 0.046, lat, Color.WHITE, 12)
+		mb.tube(PackedVector3Array([b * Vector3(w - 0.054, 1.05, z + s * 0.046), b * Vector3(w - 0.10, 1.051, z + s * 0.050), b * Vector3(w - 0.175, 1.047, z + s * 0.046)]), PackedFloat32Array([0.0105, 0.0095, 0.0080]), lat, Color.WHITE, 8)
+		mb.cyl(Transform3D(fora.basis, b * Vector3(w - 0.058, 0.965, z)), 0.017, 0.016, 0.005, lat, Color.WHITE, 16)
+		put.call(w - 0.058, 0.963, z + s * 0.0055, Vector3(0.004, 0.014, 0.001), 0.0, Mats.surface("metal_preto", 1))
+		if entrada:
+			put.call(w * 0.5, dh * 0.5, z + s * 0.002, Vector3(0.012, dh - 0.3, 0.004), 0.0, Props._glow("#ffd15a", 2.6, 1))
+	for y: float in [0.24, 1.10, dh - 0.24]:
+		mb.cyl(Transform3D(Basis.IDENTITY, b * Vector3(0.0, y - 0.045, 0.024)), 0.007, 0.007, 0.09, lat, Color.WHITE, 8)
+
+
+## Forro: sanca que esconde a fita de LED, vigas de madeira na sala, junta de gesso nos quartos, grelha de ar,
+## detector de fumaça e os microfones do programa pendurados.
+func _ceiling_detail(under: MeshBatch) -> void:
+	var y := layout.height
+	var gesso := Mats.surface({"p": "liso", "a": "#e9dfcd", "r": 0.94, "bump": 0, "v": 0.1})
+	var viga := Mats.surface({"p": "folheado", "a": "#9a8568", "b": "#6f5b42", "s": 1.0, "r": 0.7})
+	var preto := Mats.surface("metal_preto")
+	var branco := Mats.surface({"p": "liso", "a": "#efece6", "r": 0.5, "bump": 0, "v": 0.1})
+	var espuma := Mats.surface({"p": "carpete", "a": "#24252a", "s": 0.2})
+	for letter: String in layout.rooms:
+		if _is_ext(letter):
+			continue
+		var b := Rect2(_room_bounds[letter])
+		var m := b.get_center()
+		var madeira := letter in "SJL"
+		if letter in "ABLXCHMS":
+			for s: float in [-1, 1]:
+				under.rbox(Transform3D(Basis.IDENTITY, Vector3(m.x, y - 0.045, m.y + s * (b.size.y * 0.5 - 0.20))), Vector3(b.size.x - 0.36, 0.09, 0.07), 0.008, viga if madeira else gesso, Color.WHITE, 1)
+				if letter != "S":
+					under.rbox(Transform3D(Basis.IDENTITY, Vector3(m.x + s * (b.size.x * 0.5 - 0.20), y - 0.045, m.y)), Vector3(0.07, 0.09, b.size.y - 0.36), 0.008, viga if madeira else gesso, Color.WHITE, 1)
+		elif letter in "KWDV":      # roda-teto
+			for s: float in [-1, 1]:
+				under.rbox(Transform3D(Basis.IDENTITY, Vector3(m.x, y - 0.03, m.y + s * (b.size.y * 0.5 - 0.10))), Vector3(b.size.x - 0.15, 0.06, 0.05), 0.012, gesso, Color.WHITE, 2)
+				if letter != "K":
+					under.rbox(Transform3D(Basis.IDENTITY, Vector3(m.x + s * (b.size.x * 0.5 - 0.10), y - 0.03, m.y)), Vector3(0.05, 0.06, b.size.y - 0.15), 0.012, gesso, Color.WHITE, 2)
+		if letter in "SJ":          # vigas aparentes entre as luminárias
+			var nx := maxi(1, roundi(b.size.x / float(TETO[letter][0])))
+			for i in nx + 1:
+				var x := b.position.x + b.size.x * float(i) / nx
+				if letter == "J" and i == nx:
+					continue
+				under.rbox(Transform3D(Basis.IDENTITY, Vector3(clampf(x, b.position.x + 0.10, b.end.x - 0.12), y - 0.065, m.y)), Vector3(0.14, 0.13, b.size.y - 0.24), 0.008, viga, Color.WHITE, 1)
+		# grelha do ar-condicionado
+		var g := Vector3(m.x + (0.9 if b.size.x > 4.0 else 0.0), y - 0.006, m.y + b.size.y * 0.12)
+		for s: float in [-1, 1]:
+			under.rbox(Transform3D(Basis.IDENTITY, g + Vector3(0, 0, s * 0.105)), Vector3(0.92, 0.016, 0.030), 0.004, branco, Color.WHITE, 1)
+			under.rbox(Transform3D(Basis.IDENTITY, g + Vector3(s * 0.445, 0, 0)), Vector3(0.030, 0.016, 0.20), 0.004, branco, Color.WHITE, 1)
+		under.box(Transform3D(Basis.IDENTITY, g + Vector3(0, 0.004, 0)), Vector3(0.88, 0.004, 0.19), preto)
+		for k in 6:
+			under.box(Transform3D(Basis(Vector3.RIGHT, 0.6), g + Vector3(0, -0.002, -0.075 + k * 0.030)), Vector3(0.87, 0.003, 0.024), branco)
+		# detector de fumaça
+		var f := Transform3D(Basis(Vector3.RIGHT, PI), Vector3(m.x - 0.9, y, m.y - b.size.y * 0.15))
+		Props._torno({"mb": under}, f, [Vector2(0.055, 0.0), Vector2(0.055, 0.014), Vector2(0.040, 0.022), Vector2(0.034, 0.034), Vector2(0.001, 0.036)], branco, Color.WHITE, 20)
+		# microfones: cabo, cápsula e espuma; em toda sala, como num estúdio
+		var nm := 3 if letter in "SHJK" else (2 if b.get_area() > 40.0 else 1)
+		for k in nm:
+			var u := (k + 0.5) / nm - 0.5
+			var p := Vector3(m.x + (u * b.size.x if b.size.x >= b.size.y else 0.45), y, m.y + (u * b.size.y if b.size.x < b.size.y else 0.45))
+			under.cyl(Transform3D(Basis.IDENTITY, p - Vector3.UP * 0.016), 0.034, 0.038, 0.016, preto, Color.WHITE, 16)
+			under.cyl(Transform3D(Basis.IDENTITY, p - Vector3.UP * 0.27), 0.0025, 0.0025, 0.26, preto, Color.WHITE, 5)
+			under.cyl(Transform3D(Basis.IDENTITY, p - Vector3.UP * 0.33), 0.009, 0.009, 0.07, preto, Color.WHITE, 10)
+			under.sphere(Transform3D(Basis.IDENTITY, p - Vector3.UP * 0.365), Vector3(0.021, 0.042, 0.021), espuma, Color.WHITE, 8, 12)
+
+
+## Câmera de TV na parede ou no poste: braço articulado, caixa com viseira, lente com anéis e luz de no ar.
+func _tv_cam(mb: MeshBatch, p: Vector3, dir: Vector3, cut: int, teto: float) -> void:
+	var preto := Mats.surface("metal_preto", cut)
+	var casco := Mats.surface("plastico_branco_fosco", cut)
+	var bs := Basis.looking_at(dir)
+	var at := func(o: Vector3) -> Transform3D: return Transform3D(bs, p + bs * o)
+	mb.rbox(at.call(Vector3(0, 0, 0.0)), Vector3(0.105, 0.095, 0.20), 0.016, casco, Color.WHITE, 2)
+	mb.rbox(at.call(Vector3(0, 0.054, -0.025)), Vector3(0.122, 0.007, 0.27), 0.003, casco, Color.WHITE, 1)
+	mb.box(at.call(Vector3(0, 0, -0.101)), Vector3(0.088, 0.080, 0.003), preto)
+	var tb := bs * Basis(Vector3.RIGHT, -PI * 0.5)
+	for q: Array in [[0.100, 0.040, 0.040, 0.030], [0.130, 0.043, 0.043, 0.012], [0.142, 0.038, 0.040, 0.020]]:
+		mb.cyl(Transform3D(tb, p + dir * float(q[0])), q[1], q[2], q[3], preto, Color.WHITE, 20)
+	mb.sphere(Transform3D(tb, p + dir * 0.158), Vector3(0.032, 0.009, 0.032), Mats.surface("vidro_escuro", cut), Color.WHITE, 5, 18, 0.0, 1.0)
+	mb.sphere(at.call(Vector3(0.036, 0.034, -0.103)), Vector3.ONE * 0.006, Props._glow("#ff2a2a", 4.0, cut), Color.WHITE, 4, 6)
+	mb.sphere(at.call(Vector3(0, 0.070, 0.03)), Vector3.ONE * 0.024, preto, Color.WHITE, 6, 12)
+	var base := p + bs * Vector3(0, 0.070, 0.03)
+	if teto > 0.0:
+		mb.cyl(Transform3D(Basis.IDENTITY, base), 0.012, 0.012, maxf(0.02, teto - base.y), preto, Color.WHITE, 10)
+		mb.cyl(Transform3D(Basis.IDENTITY, Vector3(base.x, teto - 0.012, base.z)), 0.040, 0.040, 0.012, preto, Color.WHITE, 16)
+	else:
+		mb.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.z)), 0.045, 0.035, p.y - 0.05, preto, Color.WHITE, 12)
+		mb.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.z)), 0.10, 0.10, 0.012, preto, Color.WHITE, 16)
+
+
+## O que mora nas paredes: galeria do corredor, chapéus, tapeçaria, cabideiro, prateleira, lousa e relógio.
+func _decor() -> void:
+	for q: Array in [
+		["H", 3.0, 8.92, 180, "quadro", 1.2, 0.9], ["H", 7.6, 8.92, 180, "quadro", 1.5, 0.9], ["H", 14.8, 8.92, 180, "quadro", 1.0, 1.1], ["H", 16.2, 8.92, 180, "quadro", 1.0, 1.1], ["H", 19.0, 8.92, 180, "quadro", 1.6, 0.9],
+		["H", 28.0, 8.92, 180, "quadro", 1.4, 0.95], ["H", 30.0, 8.92, 180, "quadro", 1.0, 1.1], ["H", 37.6, 8.92, 180, "quadro", 1.6, 0.9],
+		["L", 34.92, 4.0, 270, "quadro", 1.7, 1.0], ["L", 33.4, 6.92, 180, "prateleira"], ["L", 28.08, 1.9, 90, "tapecaria", "#c99a3c"],
+		["A", 9.92, 1.1, 270, "tapecaria", "#d98a5b"], ["A", 9.92, 5.7, 270, "cabideiro"], ["A", 0.08, 5.6, 90, "prateleira"], ["A", 4.6, 6.92, 180, "chapeus"],
+		["B", 10.08, 1.1, 90, "tapecaria", "#5f8a4a"], ["B", 10.08, 5.7, 90, "cabideiro"], ["B", 19.92, 5.6, 270, "prateleira"], ["B", 15.3, 6.92, 180, "chapeus"],
+		["X", 35.08, 5.0, 90, "relogio"], ["W", 25.7, 6.92, 180, "cabideiro"], ["K", 5.08, 11.75, 90, "lousa"], ["K", 12.5, 9.08, 0, "relogio"], ["M", 36.6, 9.08, 0, "relogio"], ["V", 3.6, 13.08, 0, "prateleira"]]:
+		var room: String = q[0]
+		_cur_room = room
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%s%.1f%.1f" % [q[4], q[1], q[2]])
+		var mb: MeshBatch = _walls_mb[room]
+		var c := {"mb": mb, "wall": mb, "f": {"forma": "r_quadro", "mat": {"moldura": "moldura_preta" if room != "L" else "latao_escovado"}, "tam": [], "def": {}}, "xf": Transform3D(Basis(Vector3.UP, deg_to_rad(q[3])), Vector3(q[1], 0, q[2])),
+			"rng": rng, "h": layout.height, "casa": self, "room": room, "p": {"larg": q[5], "alt": q[6]} if q[4] == "quadro" else {}}
+		Props.decor(c, q[4], str(q[5]) if q.size() > 5 else "")
+
+
+## Letra pintada (sem luz) na malha da sala: placa, lousa, etiqueta.
+func letters(xf: Transform3D, texto: String, tam: float, cor: Color, meio := true) -> void:
+	var t := TextMesh.new()
+	t.text = texto
+	t.font = FONT if texto == texto.to_upper() else preload("res://assets/fonts/Barlow-SemiBold.ttf")
+	t.font_size = 48
+	t.pixel_size = tam / 34.0
+	t.depth = 0.0008
+	t.curve_step = 1.0
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if meio else HORIZONTAL_ALIGNMENT_LEFT
+	var arr := t.get_mesh_arrays()
+	if arr.is_empty() or arr[Mesh.ARRAY_VERTEX] == null:
+		return
+	var s: Dictionary = (_walls_mb[_cur_room] as MeshBatch)._s(Mats.surface({"p": "liso", "a": "#ffffff", "r": 0.8, "bump": 0, "v": 0.6}, 1))
+	var base: int = s["v"].size()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var lin := cor.srgb_to_linear()
+	for i in v.size():
+		(_walls_mb[_cur_room] as MeshBatch)._vert(s, xf * v[i], (xf.basis * n[i]).normalized(), lin)
+	var idx := PackedInt32Array()
+	for i: int in arr[Mesh.ARRAY_INDEX]:
+		idx.append(base + i)
+	s["i"].append_array(idx)

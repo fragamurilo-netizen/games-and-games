@@ -15,12 +15,14 @@ void vertex() {
 	CORTE_VERTEX
 }
 
-float folha(vec2 p, float a, vec2 o, float s) {
+// Folha com nervura, borda ondulada e ponta: devolve cobertura (x), posição de lado (y) e ao longo (z).
+vec3 folha(vec2 p, float a, vec2 o, float s) {
 	p -= o;
 	p = vec2(cos(a) * p.x + sin(a) * p.y, -sin(a) * p.x + cos(a) * p.y) / s;
+	p.x += 0.10 * (p.y - 0.5) * (p.y - 0.5) - 0.02;
 	p.y -= 0.5;
-	float w = 0.21 * (1.0 - 4.0 * p.y * p.y);
-	return (abs(p.y) < 0.5 && abs(p.x) < w) ? 1.0 - 0.55 * smoothstep(0.03, 0.0, abs(p.x)) : 0.0;
+	float w = 0.23 * (1.0 - 4.0 * p.y * p.y) * (1.0 - 0.45 * p.y);
+	return (abs(p.y) < 0.5 && abs(p.x) < w) ? vec3(1.0, p.x / max(w, 0.02), p.y + 0.5) : vec3(0.0);
 }
 
 #include "res://assets/shaders/reality_luz.gdshaderinc"
@@ -31,29 +33,38 @@ void fragment() {
 	}
 	vec3 c = pow(COLOR.rgb, vec3(2.2));
 	if (cartao) {
-		float m = 0.0;
+		vec3 m = vec3(0.0);
 		float id = 0.0;
+		float giro = 0.0;
 		for (int i = 0; i < 15; i++) {
 			float f = float(i);
 			float ang = f * 2.399;
 			float r = 0.09 + 0.26 * sqrt(f / 15.0);
-			float v = folha(UV - 0.5, ang - 1.57 + 0.5 * sin(f * 7.0), vec2(cos(ang), sin(ang)) * (r - 0.09), 0.24);
-			if (v > 0.0) {
+			float gi = ang - 1.57 + 0.5 * sin(f * 7.0);
+			vec3 v = folha(UV - 0.5, gi, vec2(cos(ang), sin(ang)) * (r - 0.09), 0.25);
+			if (v.x > 0.0) {
 				m = v;
 				id = fract(f * 0.618);
+				giro = gi;
 			}
 		}
-		if (m <= 0.0) {
+		if (m.x <= 0.0) {
 			discard;
 		}
-		c *= mix(0.72, 1.22, id) * (0.6 + 0.4 * m);
+		// cada folha tem tom próprio, nervura clara, base na sombra da de cima e vira para um lado
+		float veio = smoothstep(0.10, 0.02, abs(m.y)) + 0.5 * smoothstep(0.16, 0.04, abs(fract(m.z * 6.0 - abs(m.y) * 1.2) - 0.5));
+		c *= mix(0.62, 1.20, id) * mix(0.55, 1.05, smoothstep(0.0, 0.55, m.z)) * (1.0 + 0.16 * veio);
+		c = mix(c, c * vec3(1.25, 1.10, 0.62), smoothstep(0.72, 1.0, id) * 0.6);
+		vec3 tx = normalize(dFdx(VERTEX) + vec3(1e-6));
+		vec3 lado = normalize(tx * cos(giro) + cross(NORMAL, tx) * sin(giro));
+		NORMAL = normalize(NORMAL + lado * m.y * 0.55 + (id - 0.5) * 0.5 * cross(NORMAL, lado));
 	}
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
 	ALBEDO = c;
-	ROUGHNESS = 0.62;
-	SPECULAR = 0.3;
-	BACKLIGHT = c * 0.45;
+	ROUGHNESS = 0.52;
+	SPECULAR = 0.35;
+	BACKLIGHT = c * vec3(0.55, 0.60, 0.25);
 	LUZ_DA_CASA
 }

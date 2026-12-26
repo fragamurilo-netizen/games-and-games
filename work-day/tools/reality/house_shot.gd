@@ -81,11 +81,11 @@ func _ready() -> void:
 			for i in 5:
 				h.set_weather(w, 10.0)
 		h.set_swimmers([Vector4(20.0, 28.3, 1.0, 0.0), Vector4(25.0, 30.5, 0.4, 2.0)])
-		for i in (32 if a.evento == "" else 90):
+		for i in (int(a.get("quadros", "32")) if a.evento == "" else 90):
 			await get_tree().process_frame
 		if a.fps != "":
 			RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-			for i in 40:
+			for i in int(a.fps) + 1:   # --fps=40 para medir tempo; 1 basta para contar chamadas
 				await get_tree().process_frame
 			var r := get_viewport().get_viewport_rid()
 			print("%s: gpu %.2f ms, cpu %.2f ms, chamadas %d, primitivas %d" % [nome, RenderingServer.viewport_get_measured_render_time_gpu(r), RenderingServer.viewport_get_measured_render_time_cpu(r),
