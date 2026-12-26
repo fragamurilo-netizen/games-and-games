@@ -116,15 +116,16 @@ func _foto() -> void:
 			_mira(cam, s)
 		hud.visible = str(a["cam"]) == "jogo" and not a.has("semhud")
 		hud.queue_redraw()
-		fotos.append(await _tira())
+		var foto: Image = await _tira()
+		if a.has("pasta"):
+			# quadros soltos, para virar vídeo: vão para o disco na hora
+			DirAccess.make_dir_recursive_absolute(str(a["pasta"]))
+			foto.save_jpg("%s/%04d.jpg" % [a["pasta"], fotos.size()], 0.92)
+			foto = Image.new()
+		fotos.append(foto)
 		if a.has("diz"):
 			print("%.2f s, %s, foto aos %d ms" % [tt, f, Time.get_ticks_msec()])
-	if a.has("pasta"):
-		# quadros soltos, para virar vídeo
-		DirAccess.make_dir_recursive_absolute(str(a["pasta"]))
-		for i in fotos.size():
-			fotos[i].save_jpg("%s/%04d.jpg" % [a["pasta"], i], 0.92)
-	elif not fotos.is_empty():
+	if not a.has("pasta") and not fotos.is_empty():
 		var cols := int(a["cols"])
 		var z := fotos[0].get_size()
 		var g := Image.create(z.x * mini(cols, fotos.size()), z.y * ((fotos.size() + cols - 1) / cols), false, Image.FORMAT_RGB8)
