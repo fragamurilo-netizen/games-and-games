@@ -20,7 +20,7 @@ que parte da `main` em `f9102837`. Os outros esportes não mudam: o que era comu
 | Placares de transmissão, fichas, radar, medidor do arremesso e força do chute | `scripts/ui/placar_tv.gd` | as mesmas fotos |
 
 Medidas (semente 1, 40 s): trancos do basquete de 41 para 21 por minuto e deslize do pé de 0,21 para 0,16 m/s; no futebol o pior
-tranco caiu de 106 para 77 rad/s e o deslize de 0,15 para 0,10 m/s. Braço dentro do corpo no futebol: de 0,69% para 0,33%.
+tranco caiu de 106 para 75 rad/s e o deslize de 0,15 para 0,10 m/s, mas a contagem de trancos subiu de 16 para 20 por minuto. Braço dentro do corpo no futebol: de 0,69% para 0,33%.
 
 No 3x3 a jogada armada só valia depois da linha do arco, então o time quase não rodava a bola: agora vale desde a saída do arco e
 o ataque armado passou de 37% para cerca de 70% do tempo.
