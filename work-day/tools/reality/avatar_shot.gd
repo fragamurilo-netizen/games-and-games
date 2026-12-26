@@ -2,7 +2,7 @@ extends Node
 ## Fotos dos corpos do reality. Precisa de janela:
 ##   godot --path . --resolution 1600x900 -- --tool=reality/avatar_shot --out=PASTA --folha=rostos
 ## folhas: rostos, corpos, roupas, poses, poses2, poses3, pares, dancas, emocoes, close, criador, cortes, chapeus. --semente=N
-## --filtro=a,b mostra só essas poses; --rot=graus gira todo mundo; --t=segundos de animação.
+## --filtro=a,b mostra só essas poses; --rot=graus gira todo mundo; --zoom=0.6 fecha no rosto; --t=segundos de animação.
 
 const Hair = preload("res://scripts/reality/view/avatar_hair.gd")
 const Avatar = preload("res://scripts/reality/view/avatar.gd")
@@ -17,7 +17,7 @@ const DANCES := ["samba", "funk", "forro", "sertanejo", "eletronica", "timido", 
 const MOODS := ["neutro", "felicidade", "tristeza", "ansiedade", "raiva", "medo", "vergonha", "culpa", "orgulho", "esperanca", "frustracao",
 	"solidao", "saudade", "tedio", "entusiasmo", "desconfianca", "alivio", "estresse", "euforia", "exaustao"]
 
-var args := {"out": "user://fotos/corpos", "folha": "rostos", "semente": "7", "filtro": "", "rot": "0", "t": "3.0", "nome": "", "n": "24"}
+var args := {"out": "user://fotos/corpos", "folha": "rostos", "semente": "7", "filtro": "", "rot": "0", "t": "3.0", "nome": "", "n": "24", "zoom": "1"}
 var world: Node3D
 var cam: Camera3D
 
@@ -96,6 +96,7 @@ func _shots(list: Array, cell: Vector2i, cols: int, name_: String, zoom := 1.0) 
 	var studio := Portrait.new()
 	add_child(studio)
 	studio.framing = zoom
+	studio.side = deg_to_rad(float(args["rot"]))
 	var tex: Array = []
 	var names: Array = []
 	for i in list.size():
@@ -169,6 +170,9 @@ func _creator(kind: String) -> void:
 		"cortes":
 			var k := 0
 			for id: String in Hair.STYLES:
+				if args["filtro"] != "" and not id in str(args["filtro"]).split(","):
+					k += 1
+					continue
 				var p: Dictionary = (ps[(k * 3) % 8] as Dictionary).duplicate(true)
 				p["cabelo"] = id
 				p["cabeca"] = ""
@@ -199,7 +203,7 @@ func _creator(kind: String) -> void:
 				for f: String in p.get("formas", {}):
 					p["formas"][f] = clampf(float(p["formas"][f]) * 1.8, -1.0, 1.0)
 				list.append([p, str(i), ["neutro", "felicidade", "desconfianca"][i % 3], 0.6])
-	await _shots(list, Vector2i(320, 360), 6, kind)
+	await _shots(list, Vector2i(320, 360), 6, kind + str(args["nome"]), float(args["zoom"]))
 
 
 func _hair() -> void:

@@ -1,7 +1,6 @@
 extends RefCounted
-## Cabelos do criador: catálogo de penteados, ajustes (comprimento, volume, topo, raspado, cor em partes) e
-## penteados feitos fio a fio (tranças, dreads, cachos, rabos, coques). O couro cabeludo e os cartões
-## continuam em avatar_body.gd; aqui se decide como eles mudam e o que cresce por cima.
+## Cabelos do criador: catálogo de penteados, ajustes (comprimento, volume, topo, raspado, cor em partes), tranças,
+## dreads, elásticos e chapéus. As mechas saem em avatar_groom.gd e a linha do cabelo em avatar_body.gd (_hair).
 ##
 ## Na aparência: cabelo = id do catálogo; cabelo_fx = {comp, volume, topo, lado, frizz: -1..1, raspa: "", tinta: "luzes"}.
 
@@ -11,78 +10,78 @@ const M_HAIR := 4
 const M_CURLS := 15
 const M_RUBBER := 11
 
-## id: [nome, grupo, base (penteado do couro cabeludo), cartões ou null (usa os da base), ajustes, gerador]
+## id: [nome, grupo, base (receita de mechas em avatar_groom.gd quando o id não tem a sua), ajustes, gerador]
 const STYLES := {
-	"careca": ["Careca", "Rente", "careca", null, {}, ""],
-	"raspado": ["Raspado", "Rente", "raspado", null, {}, ""],
-	"militar": ["Militar", "Rente", "militar", null, {}, ""],
-	"degrade": ["Degradê", "Rente", "degrade", null, {}, ""],
-	"black_baixo": ["Crespo rente", "Rente", "black", null, {"volume": -0.95}, ""],
-	"curto": ["Curto", "Curto", "curto", null, {}, ""],
-	"curto_fino": ["Curto penteado", "Curto", "curto", ["short02"], {}, ""],
-	"curto_cheio": ["Curto cheio", "Curto", "curto", ["short01"], {"volume": 0.35}, ""],
-	"curto_solto": ["Curto solto", "Curto", "curto", ["short04"], {}, ""],
-	"social": ["Social", "Curto", "social", null, {}, ""],
-	"risca_lateral": ["Risca lateral", "Curto", "risca_lateral", null, {}, ""],
-	"topete": ["Topete", "Curto", "topete", null, {}, ""],
-	"topete_alto": ["Topete alto", "Curto", "topete", ["short04"], {"topo": 0.85}, ""],
-	"onda_moderna": ["Onda moderna", "Curto", "topete", ["hair_05"], {}, ""],
-	"baguncado": ["Bagunçado", "Curto", "baguncado", null, {}, ""],
-	"pixie": ["Pixie", "Curto", "pixie", null, {}, ""],
-	"undercut": ["Undercut", "Curto", "topete", ["short04"], {"raspa": "lados", "topo": 0.35}, ""],
-	"moicano": ["Moicano", "Curto", "topete", ["short01"], {"raspa": "moicano", "topo": 0.9}, ""],
-	"moicano_crespo": ["Moicano crespo", "Crespo e cacheado", "black", ["afro01"], {"raspa": "moicano", "topo": 0.5}, ""],
-	"mullet": ["Mullet", "Médio", "curto", ["short02", "@long01"], {"comp": -0.45}, ""],
-	"chanel": ["Chanel com franja", "Médio", "chanel", null, {}, ""],
-	"franja": ["Franja reta", "Médio", "franja", null, {}, ""],
-	"medio": ["Médio", "Médio", "medio", null, {}, ""],
-	"medio_curvo": ["Médio curvado", "Médio", "medio", ["bob_curvo"], {}, ""],
-	"medio_bico": ["Médio de bico", "Médio", "medio", ["bob_invertido"], {}, ""],
-	"medio_reto": ["Médio reto", "Médio", "medio", ["blunt_bob"], {}, ""],
-	"repicado": ["Repicado", "Médio", "repicado", null, {}, ""],
-	"long_bob": ["Long bob", "Médio", "longo", ["long01"], {"comp": -0.62}, ""],
-	"lateral_raspada": ["Lateral raspada", "Longo", "longo", ["long01"], {"raspa": "esq", "comp": -0.2}, ""],
-	"longo_medio": ["Longo até o ombro", "Longo", "longo", ["long01"], {"comp": -0.35}, ""],
-	"longo": ["Longo", "Longo", "longo", null, {}, ""],
-	"longo_muito": ["Longuíssimo", "Longo", "longo", ["long01"], {"comp": 0.7}, ""],
-	"ondulado": ["Ondulado", "Longo", "ondulado", null, {}, ""],
-	"ondulado_medio": ["Ondulado médio", "Médio", "ondulado", ["long01"], {"comp": -0.45, "volume": 0.3}, ""],
-	"black": ["Black", "Crespo e cacheado", "black", null, {}, ""],
-	"black_power": ["Black power", "Crespo e cacheado", "black", ["afro01"], {"volume": 1.0, "topo": 0.45}, ""],
-	"black_quadrado": ["Black quadrado", "Crespo e cacheado", "black", ["afro01"], {"topo": 1.0, "raspa": "lados"}, ""],
-	"cacheado": ["Cacheado", "Crespo e cacheado", "cacheado", null, {}, ""],
-	"cacheado_curto": ["Cacheado curto", "Crespo e cacheado", "cacheado_curto", null, {}, ""],
-	"cachos_definidos": ["Cachos definidos", "Crespo e cacheado", "puxado", null, {}, "cachos:0.13:0.0105:0.0052:150"],
-	"cachos_longos": ["Cachos longos", "Crespo e cacheado", "puxado", null, {}, "cachos:0.30:0.0125:0.0058:135"],
-	"crespo_definido": ["Crespo definido", "Crespo e cacheado", "puxado", null, {}, "mola:0.075:0.0065:0.0042:260"],
-	"abacaxi": ["Abacaxi", "Crespo e cacheado", "puxado", null, {}, "abacaxi"],
-	"puff_duplo": ["Dois puffs", "Crespo e cacheado", "puxado", null, {}, "puffs"],
-	"twist": ["Twist curto", "Tranças e dreads", "puxado", null, {}, "trancinha:0.085:0.0058:120"],
-	"box_braids": ["Box braids", "Tranças e dreads", "puxado", null, {}, "trancinha:0.32:0.0050:120"],
-	"box_braids_longa": ["Box braids longas", "Tranças e dreads", "puxado", null, {}, "trancinha:0.52:0.0050:120"],
-	"box_braids_chanel": ["Box braids no queixo", "Tranças e dreads", "puxado", null, {}, "trancinha:0.17:0.0050:125"],
-	"box_braids_rabo": ["Box braids presas", "Tranças e dreads", "puxado", null, {}, "presas"],
-	"dreads_curto": ["Dreads curtos", "Tranças e dreads", "puxado", null, {}, "dread:0.12:0.0075:74"],
-	"dreads_longo": ["Dreads longos", "Tranças e dreads", "puxado", null, {}, "dread:0.36:0.0075:70"],
-	"nago": ["Trança nagô", "Tranças e dreads", "raspado", null, {}, "nago:0.05"],
-	"nago_longa": ["Nagô longa", "Tranças e dreads", "raspado", null, {}, "nago:0.30"],
-	"boxeadora": ["Boxeadora", "Tranças e dreads", "puxado", null, {}, "boxeadora"],
-	"trancas": ["Trança francesa", "Tranças e dreads", "trancas", null, {}, ""],
-	"tranca_lateral": ["Trança lateral", "Tranças e dreads", "tranca_lateral", null, {}, ""],
-	"tranca_unica": ["Trança nas costas", "Tranças e dreads", "puxado", null, {}, "tranca:baixo"],
-	"tranca_alta": ["Trança alta", "Tranças e dreads", "puxado", null, {}, "tranca:alto"],
-	"rabo": ["Rabo de cavalo", "Preso", "rabo", null, {}, ""],
-	"rabo_alto": ["Rabo alto", "Preso", "puxado", null, {}, "rabo:alto:0.38"],
-	"rabo_baixo": ["Rabo baixo", "Preso", "puxado", null, {}, "rabo:baixo:0.30"],
-	"rabo_lateral": ["Rabo de lado", "Preso", "puxado", null, {}, "rabo:lado:0.30"],
-	"rabo_cacheado": ["Rabo cacheado", "Preso", "puxado", null, {}, "rabo:alto:0.28:cacho"],
-	"maria_chiquinha": ["Maria-chiquinha", "Preso", "puxado", null, {}, "chiquinha"],
-	"maria_trancas": ["Chiquinhas trançadas", "Preso", "puxado", null, {}, "chiquinha:tranca"],
-	"coque": ["Coque solto", "Preso", "coque", null, {}, ""],
-	"coque_alto": ["Coque alto", "Preso", "puxado", null, {}, "coque:alto"],
-	"coque_baixo": ["Coque baixo", "Preso", "puxado", null, {}, "coque:baixo"],
-	"dois_coques": ["Dois coques", "Preso", "puxado", null, {}, "coque:dois"],
-	"samurai": ["Samurai", "Preso", "puxado", null, {"raspa": "lados"}, "coque:samurai"],
+	"careca": ["Careca", "Rente", "careca", {}, ""],
+	"raspado": ["Raspado", "Rente", "raspado", {}, ""],
+	"militar": ["Militar", "Rente", "militar", {}, ""],
+	"degrade": ["Degradê", "Rente", "degrade", {}, ""],
+	"black_baixo": ["Crespo rente", "Rente", "black", {}, ""],
+	"curto": ["Curto", "Curto", "curto", {}, ""],
+	"curto_fino": ["Curto penteado", "Curto", "curto", {}, ""],
+	"curto_cheio": ["Curto cheio", "Curto", "curto", {}, ""],
+	"curto_solto": ["Curto solto", "Curto", "curto", {}, ""],
+	"social": ["Social", "Curto", "social", {}, ""],
+	"risca_lateral": ["Risca lateral", "Curto", "risca_lateral", {}, ""],
+	"topete": ["Topete", "Curto", "topete", {}, ""],
+	"topete_alto": ["Topete alto", "Curto", "topete", {}, ""],
+	"onda_moderna": ["Onda moderna", "Curto", "topete", {}, ""],
+	"baguncado": ["Bagunçado", "Curto", "baguncado", {}, ""],
+	"pixie": ["Pixie", "Curto", "pixie", {}, ""],
+	"undercut": ["Undercut", "Curto", "topete", {"raspa": "lados"}, ""],
+	"moicano": ["Moicano", "Curto", "topete", {"raspa": "moicano"}, ""],
+	"moicano_crespo": ["Moicano crespo", "Crespo e cacheado", "black", {"raspa": "moicano"}, ""],
+	"mullet": ["Mullet", "Médio", "curto", {}, ""],
+	"chanel": ["Chanel com franja", "Médio", "chanel", {}, ""],
+	"franja": ["Franja reta", "Médio", "franja", {}, ""],
+	"medio": ["Médio", "Médio", "medio", {}, ""],
+	"medio_curvo": ["Médio curvado", "Médio", "medio", {}, ""],
+	"medio_bico": ["Médio de bico", "Médio", "medio", {}, ""],
+	"medio_reto": ["Médio reto", "Médio", "medio", {}, ""],
+	"repicado": ["Repicado", "Médio", "repicado", {}, ""],
+	"long_bob": ["Long bob", "Médio", "longo", {"comp": -0.62}, ""],
+	"lateral_raspada": ["Lateral raspada", "Longo", "longo", {"raspa": "esq", "comp": -0.2}, ""],
+	"longo_medio": ["Longo até o ombro", "Longo", "longo", {"comp": -0.35}, ""],
+	"longo": ["Longo", "Longo", "longo", {}, ""],
+	"longo_muito": ["Longuíssimo", "Longo", "longo", {"comp": 0.7}, ""],
+	"ondulado": ["Ondulado", "Longo", "ondulado", {}, ""],
+	"ondulado_medio": ["Ondulado médio", "Médio", "ondulado", {"comp": -0.45, "volume": 0.3}, ""],
+	"black": ["Black", "Crespo e cacheado", "black", {}, ""],
+	"black_power": ["Black power", "Crespo e cacheado", "black", {}, ""],
+	"black_quadrado": ["Black quadrado", "Crespo e cacheado", "black", {"raspa": "lados"}, ""],
+	"cacheado": ["Cacheado", "Crespo e cacheado", "cacheado", {}, ""],
+	"cacheado_curto": ["Cacheado curto", "Crespo e cacheado", "cacheado_curto", {}, ""],
+	"cachos_definidos": ["Cachos definidos", "Crespo e cacheado", "puxado", {}, "cachos:0.13:0.0105:0.0052:150"],
+	"cachos_longos": ["Cachos longos", "Crespo e cacheado", "puxado", {}, "cachos:0.30:0.0125:0.0058:135"],
+	"crespo_definido": ["Crespo definido", "Crespo e cacheado", "puxado", {}, "mola:0.075:0.0065:0.0042:260"],
+	"abacaxi": ["Abacaxi", "Crespo e cacheado", "puxado", {}, "abacaxi"],
+	"puff_duplo": ["Dois puffs", "Crespo e cacheado", "puxado", {}, "puffs"],
+	"twist": ["Twist curto", "Tranças e dreads", "puxado", {}, "trancinha:0.085:0.0058:120"],
+	"box_braids": ["Box braids", "Tranças e dreads", "puxado", {}, "trancinha:0.32:0.0050:120"],
+	"box_braids_longa": ["Box braids longas", "Tranças e dreads", "puxado", {}, "trancinha:0.52:0.0050:120"],
+	"box_braids_chanel": ["Box braids no queixo", "Tranças e dreads", "puxado", {}, "trancinha:0.17:0.0050:125"],
+	"box_braids_rabo": ["Box braids presas", "Tranças e dreads", "puxado", {}, "presas"],
+	"dreads_curto": ["Dreads curtos", "Tranças e dreads", "puxado", {}, "dread:0.12:0.0075:74"],
+	"dreads_longo": ["Dreads longos", "Tranças e dreads", "puxado", {}, "dread:0.36:0.0075:70"],
+	"nago": ["Trança nagô", "Tranças e dreads", "raspado", {}, "nago:0.05"],
+	"nago_longa": ["Nagô longa", "Tranças e dreads", "raspado", {}, "nago:0.30"],
+	"boxeadora": ["Boxeadora", "Tranças e dreads", "puxado", {}, "boxeadora"],
+	"trancas": ["Trança francesa", "Tranças e dreads", "puxado", {}, "tranca:meio"],
+	"tranca_lateral": ["Trança lateral", "Tranças e dreads", "puxado", {}, "tranca:lado"],
+	"tranca_unica": ["Trança nas costas", "Tranças e dreads", "puxado", {}, "tranca:baixo"],
+	"tranca_alta": ["Trança alta", "Tranças e dreads", "puxado", {}, "tranca:alto"],
+	"rabo": ["Rabo de cavalo", "Preso", "puxado", {}, "rabo:meio:0.33"],
+	"rabo_alto": ["Rabo alto", "Preso", "puxado", {}, "rabo:alto:0.38"],
+	"rabo_baixo": ["Rabo baixo", "Preso", "puxado", {}, "rabo:baixo:0.30"],
+	"rabo_lateral": ["Rabo de lado", "Preso", "puxado", {}, "rabo:lado:0.30"],
+	"rabo_cacheado": ["Rabo cacheado", "Preso", "puxado", {}, "rabo:alto:0.28:cacho"],
+	"maria_chiquinha": ["Maria-chiquinha", "Preso", "puxado", {}, "chiquinha"],
+	"maria_trancas": ["Chiquinhas trançadas", "Preso", "puxado", {}, "chiquinha:tranca"],
+	"coque": ["Coque solto", "Preso", "puxado", {"frizz": 0.6, "volume": 0.35}, "coque:solto"],
+	"coque_alto": ["Coque alto", "Preso", "puxado", {}, "coque:alto"],
+	"coque_baixo": ["Coque baixo", "Preso", "puxado", {}, "coque:baixo"],
+	"dois_coques": ["Dois coques", "Preso", "puxado", {}, "coque:dois"],
+	"samurai": ["Samurai", "Preso", "puxado", {"raspa": "lados"}, "coque:samurai"],
 }
 const TINTS := {"luzes": "Luzes", "pontas": "Pontas", "raiz": "Raiz", "frente": "Mecha da frente", "metade": "Metade"}
 const SHAVES := {"": "Nenhum", "lados": "Os dois lados", "esq": "Lado esquerdo", "dir": "Lado direito", "moicano": "Moicano"}
@@ -94,12 +93,11 @@ static func resolve(p: Dictionary) -> Dictionary:
 	## Junta o catálogo com os ajustes da pessoa.
 	var id := str(p.get("cabelo", "curto"))
 	var st: Array = STYLES.get(id, [])
-	var fx := {"id": id, "base": id, "cards": null, "gen": "", "comp": 0.0, "volume": 0.0, "topo": 0.0, "lado": 0.0, "frizz": 0.0, "raspa": "", "tinta": "luzes", "chapeu": str(p.get("cabeca", ""))}
+	var fx := {"id": id, "base": id, "gen": "", "comp": 0.0, "volume": 0.0, "topo": 0.0, "lado": 0.0, "frizz": 0.0, "raspa": "", "tinta": "luzes", "chapeu": str(p.get("cabeca", ""))}
 	if not st.is_empty():
 		fx["base"] = st[2]
-		fx["cards"] = st[3]
-		fx["gen"] = st[5]
-		fx.merge(st[4], true)
+		fx["gen"] = st[4]
+		fx.merge(st[3], true)
 	var own: Dictionary = p.get("cabelo_fx", {})
 	for k: String in ["comp", "volume", "topo", "lado", "frizz"]:
 		fx[k] = clampf(float(fx[k]) + float(own.get(k, 0.0)), -1.0, 1.4)
@@ -139,59 +137,6 @@ static func shaved(p: Vector3, J: Dictionary, fx: Dictionary) -> float:
 	return side
 
 
-## Um vértice de cartão fica? O cartão marcado com @ só vale atrás e abaixo da orelha (mullet).
-static func keep(p: Vector3, J: Dictionary, fx: Dictionary, only_back: bool) -> bool:
-	if only_back:
-		var d := p - (J.eye_center as Vector3)
-		return d.y < 0.004 and p.z < (J.head as Vector3).z - 0.012
-	return shaved(p, J, fx) < 0.5
-
-
-## Comprimento, volume, topo e lado aplicados num vértice de cartão.
-static func shape(p: Vector3, J: Dictionary, fx: Dictionary) -> Vector3:
-	var eye: Vector3 = J.eye_center
-	var head: Vector3 = J.head
-	var ear := eye.y - 0.012
-	var comp := float(fx["comp"])
-	if comp != 0.0 and p.y < ear:
-		var k := 1.0 + comp * (0.95 if comp < 0.0 else 0.85)
-		var fall := ear - p.y
-		p.y = ear - fall * maxf(k, 0.12)
-		if comp > 0.0:
-			p.z -= 0.05 * comp * smoothstep(0.25, 0.6, fall * k)       # acompanha a curva das costas
-	var vol := float(fx["volume"])
-	var c := head + Vector3(0, 0.055, -0.01)
-	if vol != 0.0:
-		var out := Vector3(p.x - c.x, (p.y - c.y) * 0.8 if p.y > c.y else 0.0, p.z - c.z)
-		var front := smoothstep(0.02, 0.10, p.z - head.z) * (1.0 - smoothstep(0.045, 0.085, p.y - eye.y))
-		var r := out.length()
-		if r > 0.02:
-			var amt := (0.038 if vol > 0.0 else 0.030) * vol * smoothstep(-0.02, 0.03, r - 0.05) * (1.0 - front)
-			p += out / r * maxf(amt, -(r - 0.098) if r > 0.098 else 0.0)
-	var top := float(fx["topo"])
-	if top != 0.0:
-		var lift := smoothstep(0.055, 0.115, p.y - eye.y)
-		p.y += 0.042 * top * lift
-		if top > 0.0:
-			p.z += 0.010 * top * lift * smoothstep(-0.06, 0.02, p.z - head.z)
-	var sd := float(fx["lado"])
-	if sd != 0.0:
-		p.x += 0.016 * sd * smoothstep(0.03, 0.11, p.y - eye.y)
-	var fz := float(fx["frizz"])
-	if fz > 0.0:
-		var n := sin(p.x * 311.0 + p.y * 97.0) * cos(p.z * 283.0 - p.y * 173.0)
-		p += (p - c).normalized() * n * 0.006 * fz
-	if str(fx["chapeu"]) in COVER:
-		# debaixo do chapéu o cabelo achata contra a cabeça
-		var band := eye.y + 0.040
-		var out := p - (head + Vector3(0, 0.055, 0))
-		var lim := 0.104
-		var under := smoothstep(band - 0.012, band + 0.012, p.y)
-		if out.length() > lim:
-			p = p.lerp(p - out + out.normalized() * lim, under)
-	return p
-
-
 # ------------------------------------------------------------------ fio a fio
 
 class Scalp:
@@ -204,6 +149,7 @@ class Scalp:
 	var back: Dictionary = {}         # faixa de altura -> z das costas
 	var front: Dictionary = {}
 	var side: Dictionary = {}
+	var lines: Array = []             # tranças e dreads já feitos, para a penugem de avatar_groom.gd
 	var rng := RandomNumberGenerator.new()
 
 	func limits(y: float) -> Vector3:
@@ -288,6 +234,8 @@ static func tube(o: MO, pts: PackedVector3Array, r0: float, r1: float, sides: in
 	var n := pts.size()
 	if n < 2:
 		return
+	if mat == M_HAIR or mat == M_CURLS:
+		s.lines.append([pts, r0, col, 1.0 if form == 2 else 0.0])
 	var base := o.verts.size()
 	var up := Vector3.UP
 	var run := 0.0
@@ -303,7 +251,7 @@ static func tube(o: MO, pts: PackedVector3Array, r0: float, r1: float, sides: in
 		if i > 0:
 			run += pts[i].distance_to(pts[i - 1])
 		var t := float(i) / (n - 1)
-		var rr := lerpf(r0, r1, t)
+		var rr := lerpf(r0, r1, t) * (1.0 if mat == M_RUBBER or mat == 7 else smoothstep(-1.0, 3.0, i))
 		if form == 1:
 			rr *= 1.0 + 0.24 * (absf(sin(run / maxf(r0, 0.001) * 0.95)) - 0.5)
 		elif form == 2:
@@ -362,11 +310,14 @@ static func fall(s: Scalp, root: Vector3, n: Vector3, length: float, step: float
 	return pts
 
 
-static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary) -> void:
+## strands: o corpo do penteado já saiu em mechas (avatar_groom.gd); aqui ficam só o elástico e o que é trança ou dread.
+static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary, strands := false) -> void:
 	var gen := str(fx["gen"])
 	if gen == "" or s.roots.is_empty():
 		return
 	var a := gen.split(":")
+	if strands and a[0] in ["cachos", "mola", "coque", "abacaxi", "puffs"]:
+		return
 	var col: Color = lk["hair"]
 	var streak: Color = lk["streaks"]
 	var scale := 1.0 + float(fx["comp"]) * 0.6
@@ -429,7 +380,8 @@ static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary)
 				tube(o, pts, r * 1.1, r * 0.5, 5, c[0], c[1], M_CURLS, s, 0, float(i))
 		"rabo":
 			var at := _tie(s, a[1])
-			_tail(o, s, at[0], at[1], float(a[2]) * scale, 0.026 * fat, tone, a.size() > 3, 46)
+			if not strands:
+				_tail(o, s, at[0], at[1], float(a[2]) * scale, 0.026 * fat, tone, a.size() > 3, 46)
 			_band(o, s, at[0], at[1], lk)
 		"chiquinha":
 			for sd: float in [1.0, -1.0]:
@@ -437,11 +389,11 @@ static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary)
 				var d := Vector3(sd * 0.9, 0.25, -0.35).normalized()
 				if a.size() > 1:
 					_plait(o, s, p, d, 0.27 * scale, 0.0125 * fat, tone)
-				else:
+				elif not strands:
 					_tail(o, s, p, d, 0.25 * scale, 0.020 * fat, tone, false, 30)
 				_band(o, s, p, d, lk)
 		"tranca":
-			var at := _tie(s, "alto" if a[1] == "alto" else "baixo")
+			var at := _tie(s, a[1])
 			_plait(o, s, at[0], at[1], 0.42 * scale, 0.0165 * fat, tone)
 			_band(o, s, at[0], at[1], lk)
 		"boxeadora":
@@ -492,6 +444,7 @@ static func _tie(s: Scalp, where: String) -> Array:
 	match where:
 		"alto": return [s.c + Vector3(0, s.r.y * 0.74, -s.r.z * 0.72 - 0.006), Vector3(0, 0.45, -0.9).normalized()]
 		"lado": return [s.c + Vector3(s.r.x * 0.78, -0.028, -s.r.z * 0.55), Vector3(0.6, -0.1, -0.5).normalized()]
+		"meio": return [s.c + Vector3(0, 0.010, -s.r.z - 0.003), Vector3(0, 0.05, -1.0).normalized()]
 	return [s.c + Vector3(0, -0.040, -s.r.z - 0.004), Vector3(0, -0.25, -0.95).normalized()]
 
 
@@ -682,17 +635,10 @@ static func headwear(o: MO, s: Scalp, fx: Dictionary, col: Color, col2: Color, H
 			_brim(o, c + Vector3(0, 0.026, 0), R, 0.085 if id == "country" else 0.095, 0.0, col, mat, 0.034 if id == "country" else 0.006)
 			_ring(o, c + Vector3(0, 0.034, 0), Vector2(R.x + 0.002, R.z + 0.003), 0.0075, 0.003, col2, 3)
 		"turbante":
-			for k in 9:
-				var pts := PackedVector3Array()
-				var tilt := lerpf(-0.45, 0.45, k / 8.0)
-				for q in 21:
-					var a := TAU * q / 20.0
-					var y := 0.024 + 0.0085 * k + sin(a + tilt * 3.0) * 0.016 + cos(a) * tilt * 0.03
-					var g := sqrt(maxf(0.12, 1.0 - pow(maxf(y, 0.0) / (R.y * 1.18), 2.0)))
-					pts.append(c + Vector3(sin(a) * (R.x + 0.010) * g, y, cos(a) * (R.z + 0.010) * g))
-				tube(o, pts, 0.0155, 0.0155, 8, col if k % 3 != 1 else col2, col if k % 3 != 1 else col2, CLOTH, s)
-			_dome(o, c + Vector3(0, 0.022, 0), R * Vector3(1.09, 1.16, 1.09), 0.0, col, CLOTH, 0.0)
-			_ball(o, c + Vector3(0, 0.078, R.z * 0.80), 0.020, col2, CLOTH)
+			_wrap(o, c + Vector3(0, 0.012, -0.004), R * Vector3(1.10, 1.24, 1.12), col, CLOTH)
+			for sd: float in [1.0, -1.0]:
+				_blobx(o, c + Vector3(sd * 0.013, 0.050, R.z * 1.10), Vector3(0.019, 0.013, 0.012), col, CLOTH)
+			_blobx(o, c + Vector3(0, 0.050, R.z * 1.13), Vector3(0.009, 0.015, 0.012), col2, CLOTH)
 		"bandana":
 			_ring(o, c + Vector3(0, 0.046, 0), Vector2(R.x - 0.003, R.z - 0.003), 0.024, 0.003, col, CLOTH, 0.012)
 			for sd: float in [1.0, -1.0]:
@@ -717,6 +663,45 @@ static func headwear(o: MO, s: Scalp, fx: Dictionary, col: Color, col2: Color, H
 				_blobx(o, at, Vector3(0.013, 0.033, 0.028), col, M_RUBBER)
 				_blobx(o, at + Vector3(sd * 0.010, 0, 0), Vector3(0.005, 0.022, 0.019), col2, 6)
 	var _unused := [hb, H]
+
+
+## Pano enrolado: as voltas sobem até o nó da testa e descem para a nuca, uma por cima da outra.
+static func _wrap(o: MO, c: Vector3, R: Vector3, col: Color, mat: int) -> void:
+	var base := o.verts.size()
+	const RINGS := 40
+	const SEG := 56
+	var pos := PackedVector3Array()
+	var tone := PackedFloat32Array()
+	for i in RINGS + 1:
+		var a := float(i) / RINGS * PI * 0.5
+		for k in SEG + 1:
+			var b := TAU * k / SEG - PI
+			var front := pow(0.5 + 0.5 * cos(b), 2.0)
+			var fold := (float(i) / RINGS) * 6.2 - front * 1.9 + 0.35 * sin(b * 2.0 + 0.7)
+			var saw := fposmod(fold, 1.0)
+			var bulge := sqrt(maxf(0.0, 1.0 - pow(saw * 2.0 - 1.0, 2.0)))
+			var thick := (0.0075 + 0.0030 * sin(fold * 1.7 + b)) * cos(a * 0.92)
+			var tuck := 0.004 * sin(b * 9.0 + floorf(fold) * 2.4) * front * bulge
+			var d := Vector3(sin(b) * cos(a), sin(a), cos(b) * cos(a))
+			pos.append(c + d * R + d * (thick * bulge + tuck) - Vector3(0, 0.020 * (1.0 - front) * cos(a), 0))
+			tone.append(bulge)
+	for i in RINGS + 1:
+		for k in SEG + 1:
+			var at := i * (SEG + 1) + k
+			var up := pos[mini(i + 1, RINGS) * (SEG + 1) + k] - pos[maxi(i - 1, 0) * (SEG + 1) + k]
+			var side := pos[i * (SEG + 1) + posmod(k + 1, SEG)] - pos[i * (SEG + 1) + posmod(k - 1, SEG)]
+			var n := side.cross(up)
+			if n.length() < 1e-9 or i == RINGS:
+				n = Vector3.UP
+			n = n.normalized()
+			if n.dot(pos[at] - c) < 0.0:
+				n = -n
+			o.add(pos[at], n, col.darkened(0.42 * (1.0 - tone[at])), mat, Vector2(float(k) / SEG * 0.55, float(i) / RINGS * 0.22), [[Bn.CABECA, 1.0]], true)
+	for i in RINGS:
+		for k in SEG:
+			var a0 := base + i * (SEG + 1) + k
+			o.tri(a0, a0 + 1, a0 + SEG + 1)
+			o.tri(a0 + 1, a0 + SEG + 2, a0 + SEG + 1)
 
 
 static func _dome(o: MO, c: Vector3, R: Vector3, flat: float, col: Color, mat: int, dent: float) -> void:

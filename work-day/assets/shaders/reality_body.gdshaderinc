@@ -128,16 +128,24 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		vec4 tx = dtx(tex_pele, uv, vec2(0.06), dx, dy);
 		c *= 0.965 + 0.05 * tone;
 		// Poros são micro-relevo, não manchas escuras ou escamas. Preserva o tom escolhido.
-		apply_tx(tx, 0.155, 0.105, 0.042, c, dn);
+		apply_tx(tx, 0.46, 0.16, 0.075, c, dn);
+		// sangue e melanina nunca são uniformes: manchas largas e suaves, quase imperceptíveis uma a uma
+		float blood = vnoise(uv * 62.0 + 3.0) * 0.6 + vnoise(uv * 168.0 + 9.0) * 0.4 - 0.5;
+		float melanin = vnoise(uv * 31.0 + 17.0) - 0.5;
+		c *= vec3(1.0) + vec3(0.020, -0.075, -0.065) * blood * 1.5 - vec3(0.05, 0.075, 0.09) * melanin;
+		// ondulação de alguns milímetros, a que ainda aparece no enquadramento de rosto
+		vec4 tx3 = dtx(tex_pele, uv.yx + vec2(0.05, 0.11), vec2(0.23), dx.yx, dy.yx);
+		dn += (tx3.gr * 2.0 - 1.0) * 0.34;
+		c *= 1.0 - 0.07 * (1.0 - tx3.b);
 		// segunda escala, mais fina: poro e linha da pele em close
 		float micro = clamp(1.0 - fw * 900.0, 0.0, 1.0);
 		if (micro > 0.0) {
 			vec4 tx2 = dtx(tex_pele, uv + vec2(0.013, 0.007), vec2(0.021), dx, dy);
-			dn += (tx2.rg * 2.0 - 1.0) * 0.13 * micro;
-			c *= 1.0 - 0.05 * micro * (1.0 - tx2.b);
+			dn += (tx2.rg * 2.0 - 1.0) * 0.52 * micro;
+			c *= 1.0 - 0.10 * micro * (1.0 - tx2.b);
 		}
-		rough = 0.56 - 0.055 * tone + 0.09 * (1.0 - tx.b);
-		spec = 0.32 * mix(0.8, 1.0, tx.b);
+		rough = 0.54 - 0.07 * tone + 0.12 * (1.0 - tx.b);
+		spec = 0.36 * mix(0.7, 1.0, tx.b);
 		rim = 0.06;
 	} else if (m == 1) {
 		// malha: canelado fino, fibra e dobras
@@ -924,6 +932,23 @@ void creator_face(vec4 local, vec4 mask, float px, inout vec3 c, inout float rou
 	}
 }
 
+// Couro cabeludo: CUSTOM0.r negativo guarda a distância até a linha do cabelo (0,5 = na linha, 1 = 2 cm para
+// dentro). A borda se desfaz em pontos de raiz; por dentro a pele fica na sombra dos fios.
+void scalp_skin(float along, vec2 suv, float px, vec3 paint, inout vec3 c, inout float rough, inout float spec) {
+	float d = (along - 0.5) * 0.04;
+	float ragged = (vnoise(suv * 150.0) - 0.5) * 0.007 + (vnoise(suv * 620.0) - 0.5) * 0.005;
+	float k = smoothstep(-0.003, 0.012, d + ragged);
+	float near = clamp(1.0 - px * 900.0, 0.0, 1.0);
+	vec2 q = suv * 900.0;
+	vec2 id = floor(q);
+	vec2 o = vec2(hash12(id), hash12(id + 3.3)) * 0.6 + 0.2;
+	float dots = (1.0 - smoothstep(0.10, 0.34, length(fract(q) - o))) * near;
+	c = mix(c, paint, k * 0.7);
+	c *= 1.0 - k * mix(0.30, 0.16 + 0.58 * dots, near);
+	rough = mix(rough, 0.72, k);
+	spec = mix(spec, 0.20, k);
+}
+
 // Coordenadas em metros, na malha de repouso em torno do ponto entre
 // os olhos. As marcas acompanham a expressão e o movimento da mandíbula.
 // Para o corpo MakeHuman, face_a guarda distância do olho, altura e meia
@@ -958,8 +983,11 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 	c *= vec3(1.0) + vec3(0.069, -0.087, -0.062) * (blush * (0.68 + 0.62 * seed) + nose * 0.48);
 	c *= 1.0 - 0.14 * lip * (1.0 - lower_lip);
 	rough = clamp(rough + 0.08 * blush + 0.045 * age - 0.115 * nose, 0.37, 0.79);
-	rough = mix(rough, 0.57 - 0.107 * lower_lip, lip);
-	spec = mix(spec, 0.31, lip);
+	float crack = vnoise(vec2(local.x * 1150.0 + 1.5 * vnoise(local.xy * 300.0), local.y * 130.0));
+	c *= 1.0 - 0.16 * lip * (1.0 - smoothstep(0.12, 0.45, crack)) * (1.0 - smoothstep(0.0004, 0.0016, px));
+	h += 0.030 * lip * (crack - 0.5) * (1.0 - smoothstep(0.0004, 0.0016, px));
+	rough = mix(rough, 0.50 - 0.08 * lower_lip + 0.10 * (1.0 - crack), lip);
+	spec = mix(spec, 0.34, lip);
 	// Pinta e sardas variam por pessoa. Some antes de ficar subpixel.
 	float fine = 1.0 - smoothstep(0.0007, 0.0032, px);
 	if (face * fine > 0.001) {
@@ -1101,6 +1129,7 @@ void fragment() {
 		base_uv += clamp((NORMAL.xy - VIEW.xy) * 0.075, vec2(-0.05), vec2(0.05)) * (1.0 - smoothstep(0.0, 0.52, length(puv)));
 	}
 	surf(m, base_uv, fw, pdx, pdy, c, rough, spec, h, rim, dn);
+	CLEARCOAT = 0.0;          // só a córnea tem verniz; sem zerar aqui a pele ganha um ponto branco de brilho
 	if ((lay & 4096) != 0 && m == 0 && skin_layer >= 0.0) {
 		vec2 suv = puv / 1.9;
 		vec4 sd = texture(skin_detail, vec3(suv.x, 1.0 - suv.y, skin_layer));
@@ -1111,7 +1140,7 @@ void fragment() {
 		c *= tone * vec3(0.946,0.921,0.9);
 		// pele clara de quem vive no sol: menos porcelana, mais sangue por baixo
 		float lum = dot(c, vec3(0.3, 0.59, 0.11));
-		c *= mix(vec3(1.0), vec3(0.90, 0.775, 0.69), smoothstep(0.22, 0.62, lum));
+		c *= mix(vec3(1.0), vec3(0.84, 0.705, 0.615), smoothstep(0.20, 0.60, lum));
 		h += (sd.a - 0.5) * 0.16 * fade;
 		rough += (0.5 - sd.a) * 0.15 * fade;
 		skin_body(suv, fw / 1.9, c);
@@ -1120,7 +1149,10 @@ void fragment() {
 		tattoo(face_i, suv, fw, c);
 		tattoo(face_j, suv, fw, c);
 		tattoo(face_k, suv, fw, c);
-		if (lt.b + lt.r > 0.001 && face_px < 0.02) {
+		if (lt.r < -0.001) {
+			scalp_skin(-lt.r, suv, fw / 1.9, pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)), c, rough, spec);
+		}
+		if (lt.b + max(lt.r, 0.0) > 0.001 && face_px < 0.02) {
 			skin_zones(lb, lt, face_px, c, rough, spec, h);
 			creator_face(lb, lt, face_px, c, rough, spec, h);
 			alive_face(lb, lt, face_px, c, rough, spec, h);
@@ -1250,19 +1282,30 @@ void fragment() {
 	}
 	float foam_k = floor(soak * 0.5 + 0.001) / 10.0;
 	if (foam_k > 0.05 && m == 0) {
-		// espuma: ilhas de bolha que escorrem devagar, mais no peito, ombro e braço
+		// espuma: ilhas de bolha que escorrem devagar, no peito, ombro e braço. Mesmo no auge a pele aparece entre elas
 		vec3 q = lb.xyz;
 		vec2 fp = vec2(q.x * 1.3 + q.z, q.y);
-		float ilha = vnoise(vec2(fp.x * 13.0, fp.y * 9.0 + TIME * 0.22)) * 0.65 + vnoise(vec2(fp.x * 31.0, fp.y * 24.0 + TIME * 0.35)) * 0.35;
+		float ilha = vnoise(vec2(fp.x * 15.0, fp.y * 10.0 + TIME * 0.22)) * 0.55 + vnoise(vec2(fp.x * 37.0, fp.y * 25.0 + TIME * 0.35)) * 0.30 + vnoise(fp * 120.0) * 0.15;
 		float alto = smoothstep(-0.95, -0.15, q.y) * (1.0 - clamp(lt.b, 0.0, 1.0));
-		float fm = smoothstep(1.02 - 0.72 * foam_k, 1.10 - 0.72 * foam_k, ilha + 0.22 * alto);
-		vec2 bq = fp * 240.0;
-		vec2 bi = floor(bq);
-		float bolha = 1.0 - smoothstep(0.2, 0.5, length(fract(bq) - 0.5 - 0.25 * (vec2(hash12(bi), hash12(bi + 3.7)) - 0.5)));
-		c = mix(c, vec3(0.90, 0.93, 0.96) * (0.88 + 0.12 * bolha), fm);
-		rough = mix(rough, 0.42, fm);
+		float corte = 0.98 - 0.40 * foam_k;
+		float grossa = ilha + 0.16 * alto - 0.30 * clamp(lt.b, 0.0, 1.0);
+		float fm = smoothstep(corte, corte + 0.07, grossa);
+		// película de sabão em volta das ilhas
+		float filme = smoothstep(corte - 0.22, corte, grossa) * 0.30;
+		float perto = clamp(1.0 - fw * 420.0, 0.0, 1.0);
+		float bolha = 0.0;
+		for (int k = 0; k < 2; k++) {
+			vec2 bq = fp * (170.0 + 210.0 * float(k)) + float(k) * 7.0;
+			vec2 bi = floor(bq);
+			vec2 bo = vec2(hash12(bi), hash12(bi + 3.7)) * 0.4 + 0.3;
+			float bd = length(fract(bq) - bo) / (0.24 + 0.22 * hash12(bi + 9.0));
+			bolha = max(bolha, sqrt(max(0.0, 1.0 - bd * bd)));
+		}
+		c = mix(c, vec3(0.80, 0.83, 0.85), filme * (1.0 - fm));
+		c = mix(c, vec3(0.86, 0.89, 0.91) * mix(0.92, 0.70 + 0.30 * bolha, perto), fm * 0.94);
+		rough = mix(rough, 0.34, max(fm, filme));
 		spec = mix(spec, 0.5, fm);
-		h += fm * (0.35 + 0.30 * bolha * clamp(1.0 - fw * 500.0, 0.0, 1.0));
+		h += fm * (0.30 + 0.42 * bolha * perto);
 	}
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
@@ -1275,7 +1318,11 @@ void fragment() {
 	// Relevo pela derivada da tela. Na borda da silhueta (det perto de zero) e quando a pessoa fica
 	// pequena na tela a conta degenera e a normal vira zero ou NaN: a luz estoura e o brilho da tela
 	// espalha uma bola branca. Nesses casos fica a normal lisa da malha.
-	vec3 nb = abs(det) * NORMAL - grad * 0.012;
+	// Um degrau no relevo (pinta, borda de textura) viraria uma quina que acende sozinha: limita a inclinação.
+	vec3 tilt = grad * 0.012;
+	tilt *= min(1.0, 0.45 * abs(det) / max(length(tilt), 1e-20));
+	vec3 nb = abs(det) * NORMAL - tilt;
+	vec3 fio_pano = vec3(0.0);   // direção da trama; zero = brilho igual para todo lado
 	float l2 = dot(nb, nb);
 	if (fade > 0.0 && l2 > 1e-24) {
 		vec3 bn = nb * inversesqrt(l2);
@@ -1299,16 +1346,27 @@ void fragment() {
 		}
 		if ((m == 4 || m == 9) && dot(tt, tt) > 1e-12 && dot(bb, bb) > 1e-12) {
 			// UV degenerada não pode produzir normalize(0) e faíscas na silhueta.
-			TANGENT = normalize(tt);
-			BINORMAL = normalize(bb);
-			ANISOTROPY = 0.28;
+			fio_pano = normalize(tt);
 		}
 	}
 	if (m == 0) {
 		float hairy = clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0);
-		SSS_STRENGTH = 0.46 * (1.0 - hairy);
+		SSS_STRENGTH = 0.52 * (1.0 - hairy);
+		// orelha, nariz e dedos contra a luz ficam vermelhos
+		SSS_TRANSMITTANCE_COLOR = vec4(0.95, 0.26, 0.13, 1.0);
 	}
+	// A fundura vale para todo pixel do material: zero no olho e no dente vira divisão por zero e mancha preta.
+	SSS_TRANSMITTANCE_DEPTH = 0.035;
+	SSS_TRANSMITTANCE_BOOST = 0.0;
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);
 	SPECULAR = clamp(spec, 0.0, 1.0);
+	// O brilho usa tangente e binormal em todo pixel, mesmo sem anisotropia. A malha não tem tangente:
+	// sem isto a conta sai errada e a pele ganha pontos brancos no queixo e no pescoço.
+	bool trama = dot(fio_pano, fio_pano) > 0.5;
+	vec3 lado = trama ? fio_pano : (abs(NORMAL.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0));
+	lado -= NORMAL * dot(NORMAL, lado);
+	TANGENT = lado * inversesqrt(max(dot(lado, lado), 1e-8));
+	BINORMAL = cross(NORMAL, TANGENT);
+	ANISOTROPY = trama ? 0.28 : 0.0;
 }

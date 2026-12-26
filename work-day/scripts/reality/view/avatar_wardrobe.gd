@@ -63,7 +63,8 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator) -
 		v = lerpf(v, float(type.get(k, v)), 0.8 * type_k)
 		if k in ["olhos_dist", "orelhas", "orelhas_abertas", "olhos_incl", "sobrancelha_osso"]:
 			v *= 0.7       # nesses, o extremo vira caricatura
-		face[k] = clampf(v, -1.0, 1.0)
+		# passa de leve do comum e quase nunca chega à ponta do controle, que é coisa do editor
+		face[k] = 0.78 * tanh(v * 1.05)
 	face["olhos_cor"] = Anatomy._pick_eye_color(rng, anc, {}, {})
 	face["sobrancelha_grossa"] = clampf(rng.randfn(0.25 if sexo == "m" else -0.1, 0.4), -0.9, 1.0)
 	p["rosto"] = face

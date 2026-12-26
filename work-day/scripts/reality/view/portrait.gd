@@ -118,13 +118,12 @@ func _process(_dt: float) -> void:
 
 func _setup_studio() -> void:
 	if _vp != null:
-		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		return
 	_vp = SubViewport.new()
 	_vp.own_world_3d = true
 	_vp.msaa_3d = Viewport.MSAA_4X
 	_vp.mesh_lod_threshold = 0.0
-	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED      # só desenha na hora da foto
 	add_child(_vp)
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
@@ -141,8 +140,8 @@ func _setup_studio() -> void:
 	we.environment = e
 	_vp.add_child(we)
 	# principal (quente, do alto, com sombra), preenchimento (fria, fraca) e contraluz nos cabelos
-	_light(Vector3(-1.15, 0.95, 1.7), 2.7, Color(1.0, 0.92, 0.83), true)
-	_light(Vector3(1.6, 0.1, 1.5), 1.05, Color(0.8, 0.88, 1.0), false)
+	_light(Vector3(-1.15, 0.95, 1.7), 2.25, Color(1.0, 0.92, 0.83), true)
+	_light(Vector3(1.6, 0.1, 1.5), 0.80, Color(0.8, 0.88, 1.0), false)
 	_light(Vector3(0.95, 0.85, -1.4), 2.3, Color(1.0, 0.95, 0.9), true)
 	_light(Vector3(-1.2, 0.6, -1.3), 1.3, Color(0.75, 0.85, 1.0), true)
 	_cam = Camera3D.new()
