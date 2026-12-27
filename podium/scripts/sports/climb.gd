@@ -22,6 +22,7 @@ const STY := [
 const RIG_FALL := {"rot": Vector3(-14, 0, 0), "spine": Vector3(16, 0, 0), "al": Vector3(110, 35, 0), "ar": Vector3(95, 40, 0), "el": 35.0, "er": 40.0, "tl": Vector3(55, 14, 0), "tr": Vector3(35, 12, 0), "kl": 60.0, "kr": 45.0}
 const RIG_HANG := {"rot": Vector3(-10, 0, 0), "spine": Vector3(12, 0, 0), "al": Vector3(60, 28, 0), "ar": Vector3(55, 30, 0), "el": 70.0, "er": 75.0, "tl": Vector3(62, 12, 0), "tr": Vector3(48, 10, 0), "kl": 75.0, "kr": 60.0}
 const MAT_H := 0.4
+const MAT_VIA := 0.3
 
 var lead := true
 var walls: Array[ClimbWall] = []
@@ -314,7 +315,7 @@ func _wall(rg: RandomNumberGenerator, prof: Array, x: float, hw: float, c1: Colo
 func _venue_lead() -> void:
 	var w := walls[0]
 	var b := Build.new()
-	PropsEscalada.mat(b, Vector3(0, 0, 3.4), 10.4, 7.2, 0.3)
+	PropsEscalada.mat(b, Vector3(0, 0, 3.4), 10.4, 7.2, MAT_VIA)
 	# rolo de corda e lona no pé da via
 	b.color(Color("#30364f"), 0.9).mat("lona")
 	b.box(Vector3(2.4, 0.31, 4.6), Vector3(1.3, 0.02, 1.3))
@@ -427,6 +428,7 @@ func _load_prob(i: int) -> void:
 	route = routes[i]
 	clips = clipsets[i]
 	c = Climber.new(A(), func(x: float, s: float) -> Transform3D: return wall.at(x, s))
+	c.chao = MAT_VIA if lead else MAT_H
 	for st: Dictionary in route:
 		for o: Dictionary in st["o"]:
 			c.holds.append(o["p"])
@@ -1046,6 +1048,7 @@ func _ghost_make(wi: int) -> void:
 	g_wall = wi
 	var w := walls[wi]
 	g = Climber.new(ath[1], func(x: float, s: float) -> Transform3D: return w.at(x, s))
+	g.chao = MAT_VIA if lead else MAT_H
 	g_pts = []
 	for st: Dictionary in routes[wi]:
 		g_pts.append(st["o"][int(st["def"])]["p"])

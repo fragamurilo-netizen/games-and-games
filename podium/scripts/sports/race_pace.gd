@@ -132,6 +132,8 @@ func _setup() -> void:
 			var hel := Gear.helmet(ath[i], "bike", Person.col(people[i]["pais"], 0) if i % 2 else Color.WHITE)
 			hel.name = "Capacete"
 			r["hel"] = hel
+			if kind == "triatlo":
+				_enxoval(r, ath[i])
 		run.append(r)
 		if stages.any(func(q: Dictionary) -> bool: return q["modo"] == "swim"):
 			var f := Fx.burst(self, "agua", 22)
@@ -143,6 +145,27 @@ func _setup() -> void:
 	last_place = people.size()
 	intro_len = 6.0
 	hype_base = 0.3
+
+
+## O triatleta nada descalço, de touca e óculos de natação. O que ele usa na cabeça nas outras etapas espera na transição.
+func _enxoval(r: Dictionary, a: Athlete) -> void:
+	var seco: Array[Node3D] = []
+	for at: Node in a.sk.get_children():
+		if at is BoneAttachment3D and (at as BoneAttachment3D).bone_idx == Athlete.Bn.CABECA and at != (r["hel"] as Node).get_parent():
+			seco.append(at)
+	r["seco"] = seco
+	r["mergulho"] = Gear.goggles(a)
+	r["na_agua"] = false
+
+
+func _troca(r: Dictionary, a: Athlete, agua: bool) -> void:
+	if not r.has("na_agua") or r["na_agua"] == agua:
+		return
+	r["na_agua"] = agua
+	AthleteBody.banhista(a.body, agua, a.kit)
+	(r["mergulho"] as Node3D).visible = agua
+	for n: Node3D in r["seco"]:
+		n.visible = not agua
 
 
 func _has_bike() -> bool:
@@ -641,6 +664,7 @@ func _place(i: int, dt: float) -> void:
 		r["water"] = wet
 		if absf(wet-float(a.body.get("cloth_water",0.0))) > 0.02:
 			a.set_wetness(wet)
+	_troca(r, a, str(S["modo"]) == "swim")
 	match S["modo"]:
 		"run":
 			if S.has("c"):

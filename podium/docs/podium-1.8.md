@@ -38,6 +38,11 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 
 ### Atletismo
 - A regata fica por dentro do short e a lateral acompanha o tórax: não abre na axila nem deixa a barriga à mostra. Vale também para o basquete e o 3x3.
+- No **triatlo**, a natação é descalça, de touca na cor da equipe e óculos de mergulho. Tênis, cabelo e óculos de sol voltam na transição (`AthleteBody.banhista`).
+
+### Natação e escalada
+- Na pernada do **crawl**, a coxa desce primeiro e o joelho dobra no começo da descida. O calcanhar chega à superfície em vez de sair meio metro dela. Vale para a piscina, as águas abertas, o triatlo, o pentatlo e o polo.
+- Na largada da **escalada**, os pés apoiam no colchão. Antes entravam nele até a canela (`Climber.chao`).
 
 ### Esgrima
 - A ponta para no corpo do rival e a **lâmina arqueia**, depois chicoteia. De perto o afundo é curto, e os dois não se atravessam. Depois do toque a guarda se desfaz.

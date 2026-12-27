@@ -30,10 +30,12 @@ static func crawl(ph: float, kick := 1.0, breathe := 0.0) -> Dictionary:
 		r[side[0]] = Vector3(a, ab, 0)
 		r[side[1]] = bend
 	var kf := _s(ph * 3.0)
-	r["tl"] = Vector3(4 + 13 * kf * kick, 3, 0)
-	r["tr"] = Vector3(4 - 13 * kf * kick, 3, 0)
-	r["kl"] = 12.0 + 14.0 * maxf(0.0, -kf) * kick
-	r["kr"] = 12.0 + 14.0 * maxf(0.0, kf) * kick
+	# A coxa desce primeiro e o joelho dobra no começo dessa descida. O calcanhar chega à superfície sem saltar dela.
+	var desce := cos(TAU * ph * 3.0)
+	r["tl"] = Vector3(9 + 11 * kf * kick, 3, 0)
+	r["tr"] = Vector3(9 - 11 * kf * kick, 3, 0)
+	r["kl"] = 6.0 + 16.0 * maxf(0.0, desce) * kick
+	r["kr"] = 6.0 + 16.0 * maxf(0.0, -desce) * kick
 	r["alk"] = 50.0
 	r["ark"] = 50.0
 	return r

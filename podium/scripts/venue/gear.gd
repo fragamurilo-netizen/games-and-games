@@ -467,7 +467,7 @@ static func vest(a: Athlete, c: Color, tipo := "flutua") -> Node3D:
 
 
 ## Óculos de natação ou de sol.
-static func goggles(a: Athlete, c := Color("#1a2a4a"), big := false) -> void:
+static func goggles(a: Athlete, c := Color("#1a2a4a"), big := false) -> Node3D:
 	var hd: Vector3 = a.gp[4]
 	var top := a.height() - hd.y
 	var b := Build.new()
@@ -480,7 +480,7 @@ static func goggles(a: Athlete, c := Color("#1a2a4a"), big := false) -> void:
 	b.tube([Vector3(-0.012, y, z + 0.006), Vector3(0.012, y, z + 0.006)], 0.003, 5)
 	for s: float in [-1.0, 1.0]:
 		b.tube([Vector3(s * 0.052, y, z - 0.008), Vector3(s * 0.076, y + 0.01, z - 0.07), Vector3(s * 0.06, y + 0.02, -0.05)], 0.0035, 5)
-	a.attach(4, b.node())
+	return a.attach(4, b.node())
 
 
 # ------------------------------------------------------------------ armas, tacos e luvas (detalhe)

@@ -7,6 +7,7 @@ extends Duel
 ## Formato: classificatória (uma subida em cada raia, vale o melhor tempo) e chave de oito em duelos.
 
 const LANE := 1.6
+const MAT_H := 0.14                # colchão de saída
 const HW := 3.25
 const FEET_AT := [6, 11, 16]       # antes destas agarras há um passo alto de pé
 const SKIPS := [4, 9, 14]          # agarras que dá para pular com um salto
@@ -49,7 +50,7 @@ func _setup() -> void:
 	Stage.ground(self, "concreto", Vector2(72, 74), Vector3(0, -0.02, 10))
 	_route()
 	var b := Build.new()
-	PropsEscalada.mat(b, Vector3(0, 0, 2.4), 8.4, 4.6, 0.14)
+	PropsEscalada.mat(b, Vector3(0, 0, 2.4), 8.4, 4.6, MAT_H)
 	# faixa que separa as raias, marcas de altura e moldura lateral da torre
 	b.color(Color("#22262f"), 0.7)
 	var d0 := wall.at(0, 0.05)
@@ -77,7 +78,7 @@ func _setup() -> void:
 		clocks.append(l)
 		var top := wall.at(lane, 15.5).origin + Vector3(0, 0.5, 0.55)
 		PropsEscalada.autobelay(b, top)
-		PropsEscalada.start_pad(b, Vector3(lane - 0.2, 0.14, 0.75), Vector3(-6.4, 0, 4.4))
+		PropsEscalada.start_pad(b, Vector3(lane - 0.2, MAT_H, 0.75), Vector3(-6.4, 0, 4.4))
 		Stage.label(self, "A" if li == 0 else "B", wall.at(lane - 1.15, 0.75).origin + Vector3(0, 0, 0.03), 0.5, Color("#22262f"))
 	add_child(b.node())
 	PropsEscalada.frame(self, wall, -HW, HW, 4.6)
@@ -85,7 +86,7 @@ func _setup() -> void:
 	Stage.label(self, "VELOCIDADE · 15 m", wall.at(0, 15.6).origin + Vector3(0, 0.36, 1.76), 0.42)
 	Stage.label(self, "JOGOS MUNDIAIS 2028", Vector3(-HW - 0.3, 8.0, 1.38), 0.26, Color.WHITE, Vector3(0, 0, 90))
 	Stage.label(self, "JOGOS MUNDIAIS 2028", Vector3(HW + 0.3, 8.0, 1.38), 0.26, Color.WHITE, Vector3(0, 0, 90))
-	lamps = PropsEscalada.start_lights(self, Vector3(0, 0.14, 1.5))
+	lamps = PropsEscalada.start_lights(self, Vector3(0, MAT_H, 1.5))
 	# oficiais, juiz de largada, câmeras, fotógrafos e placar físico
 	Props.officials(self, Props.xf(Vector3(-6.4, 0, 4.4), 75.0), 3.2, {"txt": "CRONOMETRAGEM", "mon": 2})
 	Props.people(self, [Props.facing(Vector3(3.6, 0, 4.4), Vector3(0, 1, 0)), Props.facing(Vector3(-3.3, 0, 5.0), Vector3(0, 1, 0))], false, 31)
@@ -136,6 +137,7 @@ func _swapped() -> void:
 	cl[1] = Climber.new(away[0], func(x: float, s: float) -> Transform3D: return wall.at(x + _lx(1), s))
 	for c: Climber in cl:
 		c.stiff = 170.0
+		c.chao = MAT_H
 		for q: Dictionary in holds:
 			c.holds.append(q["p"])
 		for q: Vector2 in feet:
@@ -278,7 +280,7 @@ func _step_bodies(dt: float) -> void:
 			c.a.transform = Transform3D(Basis(Vector3.UP, PI + sw * 2.0), t.origin + t.basis.z * (0.62 + sw) - Vector3(0, c.a.hip_h - 0.05, 0))
 			if c.body.y <= 1.06:
 				hang[w] = -1.0
-				c.a.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(t.origin.x, 0.14, 0.8))
+				c.a.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(t.origin.x, MAT_H, 0.8))
 				if draw_anim:
 					c.a.play("parado", {"blend": 0.3})
 					Reage.lance(c.a, 0.95 if _venceu(w) else -0.55)

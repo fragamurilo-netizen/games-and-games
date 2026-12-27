@@ -83,7 +83,7 @@ func _foto() -> void:
 	s.build()
 	if int(a["q"]) >= 2:
 		s.add_child(Gfx.broadcast_grade())
-	if not a.has("cheio"):
+	if not a.has("cheio") and str(ev["script"]) != "winter":     # na neve, a encosta é o próprio chão
 		_limpa(s)
 	Ctl.clear()
 	Ctl.bot_on = true

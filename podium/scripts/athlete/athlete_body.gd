@@ -38,6 +38,7 @@ static var _lods: Dictionary = {}
 static var _tex: Dictionary = {}
 static var _glyphs: Texture2D
 static var _mutex := Mutex.new()
+static var _oculta: ShaderMaterial
 
 
 ## Prepara o que é igual para todos (chamar na thread principal).
@@ -1128,6 +1129,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fios.set_shader_parameter("curl", 1.0 if FIOS.get(hairn, "") in ["afro","cacheado"] else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
+	var tira: Array[int] = []          # tênis e cabelo solto: somem na natação do triatlo
 	var k := 0
 	for sf: Dictionary in r["surfaces"]:
 		var a: Array = sf["arrays"]
@@ -1169,6 +1171,9 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		if m is ShaderMaterial and int(sf["fmt"]) >> Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT & 7 != 0:
 			FineHead.setup(m)
 		mesh.surface_set_material(k, m)
+		var nome := str(sf["mat"])
+		if nome in ["tenis", "fios"] or nome.begins_with("cartao_") and not ("sobrancelha" in nome or "cilios" in nome):
+			tira.append(k)
 		k += 1
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
@@ -1179,7 +1184,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	if r.has("balanco"):
 		mi.extra_cull_margin = 0.35       # o cabelo que balança passa da caixa da malha
 	mi.set_instance_shader_parameter("expr_k", r.get("olho", Vector4(1, 1, 0, 0)))
-	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp, "balanco": r.get("balanco", {})}
+	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "tira": tira, "L": L, "bones": gp, "balanco": r.get("balanco", {})}
 
 
 static func _hair_mat(n: String) -> ShaderMaterial:
@@ -1321,6 +1326,17 @@ static func face(sk: Skeleton3D, e: Dictionary) -> void:
 	FineHead.express(sk, {"piscar_e": ly, "piscar_d": ly, "aperta": 0.45 * up, "sorriso_e": 0.75 * up, "sorriso_d": 0.72 * up, "triste": maxf(-sm, 0.0) * 0.6,
 		"boca": op * 0.55, "labios_estica": 0.2 * up, "testa_dentro": maxf(br, 0.0) * 0.8, "testa_fora": maxf(br, 0.0) * 0.8,
 		"franzir": maxf(-br, 0.0), "nariz": maxf(-br, 0.0) * 0.35, "olhos_abertos": maxf(br, 0.0) * 0.4 * (1.0 - ly)})
+
+
+## Pronto para nadar: descalço e de touca, com o cabelo preso dentro dela. A roupa continua a mesma.
+static func banhista(b: Dictionary, on: bool, kit: Dictionary) -> void:
+	if _oculta == null:
+		_oculta = ShaderMaterial.new()
+		_oculta.shader = load("res://assets/shaders/oculta.gdshader")
+	for k: int in b["tira"]:
+		(b["mesh"] as MeshInstance3D).set_surface_override_material(k, _oculta if on else null)
+	(b["skin"] as ShaderMaterial).set_shader_parameter("shod", 0.0 if on else 1.0)
+	dress(b, {"cap": 1.0 if on else 0.0, "cap_col": kit.get("top_col", Color.WHITE), "sock": 0.0 if on else float(kit.get("sock", 0.0))})
 
 
 ## Aplica um uniforme (parâmetros dos shaders athlete_*).
