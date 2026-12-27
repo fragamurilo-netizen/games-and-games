@@ -26,6 +26,8 @@ uniform sampler2D map_diff : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D map_nor_gl : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D map_arm : filter_linear_mipmap_anisotropic, repeat_enable;
 // Largura em metros, média linear do albedo, participação da cor e força da normal.
+instance uniform float reality_finish = 0.0;
+uniform bool studio_surface = false;
 uniform vec4 map_params = vec4(0.0);
 uniform sampler2D floor_contact : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform vec2 floor_span = vec2(0.0);
@@ -535,6 +537,12 @@ void fragment() {
 		float value = dot(dye, vec3(0.25, 0.60, 0.15));
 		vec3 grain = mix(vec3(value), dye, 0.28) / map_params.y;
 		albedo *= mix(vec3(1.0), clamp(grain, vec3(0.18), vec3(2.2)), map_params.z);
+		if (studio_surface) {
+			// Cor medida do revestimento com parte da direção de arte do cômodo.
+			albedo = mix(albedo, dye, 0.73);
+			metal_finish = arm.b;
+			r0 = arm.g;
+		}
 		ao *= arm.r;
 		if (pattern == 11 && metal > 0.35) {
 			metal_finish = mix(metal, arm.b, 0.25);
@@ -545,6 +553,37 @@ void fragment() {
 		}
 		vec3 slope = T * detail.x - B * detail.y;
 		n = normalize(n + (slope - n * dot(n, slope)) * map_params.w);
+	}
+	// Acabamentos da casa. A trama secundária ocupa milímetros e desaparece
+	// antes de causar moiré. Os veios mais largos continuam legíveis de longe.
+	if (reality_finish > 0.5) {
+		float fine = 1.0 - smoothstep(0.002,0.009,fw);
+		if (pattern == 10 || pattern == 13) {
+			float grain = fbm(uv*vec2(5.0,17.0))-0.5;
+			float dye = fbm(uv*vec2(23.0,9.0))-0.5;
+			vec2 warp = sin(uv*1105.0+vec2(grain,dye));
+			float tuft = sin((uv.x+uv.y)*380.0+3.0*grain);
+			float yarn = (warp.x*warp.y + 0.65*tuft)*fine;
+			albedo *= 0.91 + 0.25*grain + 0.17*dye + 0.109*yarn;
+			vec3 crease = T*(0.11*grain+0.058*yarn)+B*(0.09*dye-0.035*yarn);
+			n = normalize(n + crease - n*dot(crease,n));
+			r0 = clamp(r0 + 0.12*dye-0.075,0.64,0.98);
+			RIM = 0.13;
+		} else if (pattern == 4 || pattern == 24) {
+			float ring = sin(uv.y*192.0+fbm(uv*vec2(1.8,16.0))*14.0);
+			float pore = fbm(uv*vec2(17.0,165.0))-0.5;
+			albedo *= 0.968 + 0.056*ring + 0.32*pore*fine;
+			r0 = clamp(r0-0.045*ring+0.13*pore*fine,0.18,0.94);
+		} else if (pattern == 11) {
+			r0 = clamp(r0 + (hash12(floor(uv*vec2(9.0,710.0)))-0.5)*fine*0.15,0.145,0.8);
+		} else if (pattern == 1 || pattern == 3 || pattern == 15) {
+			float aggregate = fbm(uv*62.0)-0.5;
+			albedo *= 0.98 + aggregate*fine*0.127;
+			r0 = clamp(r0+aggregate*fine*0.16,0.12,0.98);
+		}
+		if (OUTPUT_IS_SRGB && emission_strength == 0.0) {
+			albedo *= 0.97-0.12*smoothstep(0.32,1.0,max(albedo.r,max(albedo.g,albedo.b)));
+		}
 	}
 	// A rotação da peça transporta também o relevo e a escovação.
 	n = normalize(MODEL_NORMAL_MATRIX * n);
@@ -563,7 +602,12 @@ void fragment() {
 	albedo *= 1.0 - 0.35 * wet;
 	ALBEDO = albedo;
 	if (floor_span.x > 0.0) {
-		ao *= texture(floor_contact, grain_pos.xz / floor_span).r;
+		float contact = texture(floor_contact, grain_pos.xz / floor_span).r;
+		ao *= contact;
+		if (OUTPUT_IS_SRGB && reality_finish > 0.5) {
+			// A oclusão do modo de compatibilidade não afeta toda a luz direta.
+			ALBEDO *= mix(1.0,contact,0.62);
+		}
 	}
 	AO = ao;
 	AO_LIGHT_AFFECT = floor_span.x > 0.0 ? 0.80 : 0.5;

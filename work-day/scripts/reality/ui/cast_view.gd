@@ -390,8 +390,9 @@ func close_overlay() -> bool:
 	_over.queue_free()
 	_over = null
 	L.sfx("fechar")
-	if sel < _grid.get_child_count():
-		(_grid.get_child(sel) as Control).grab_focus.call_deferred()
+	(func() -> void:
+		if is_inside_tree() and _over == null and _grid.is_inside_tree() and sel >= 0 and sel < _grid.get_child_count():
+			(_grid.get_child(sel) as Control).grab_focus()).call_deferred()
 	return true
 
 
@@ -620,7 +621,7 @@ static func clean(raw: Variant) -> Dictionary:
 	var out := _merge(base, raw)
 	out["nome"] = str(out["nome"]).left(40)
 	out["apelido"] = str(raw["apelido"] if raw.get("apelido") is String and raw["apelido"] != "" else out["nome"].get_slice(" ", 0)).left(18)
-	out["idade"] = clampi(int(out["idade"]), 21, 90)
+	out["idade"] = clampi(int(out["idade"]), 22, 90)
 	if not out["orientacao"] in ["h", "g", "b"]:
 		out["orientacao"] = "h"
 	for part: String in ["traits", "skills"]:

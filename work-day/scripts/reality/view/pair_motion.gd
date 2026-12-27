@@ -108,11 +108,16 @@ static func _within(an: Object, r: Array, root: Vector3, side: int, far: Vector3
 	var arm := B.BRACO_E if side == 1 else B.BRACO_D
 	var sh: Transform3D = an.fk(r, root, arm)
 	var span: float = (an.sk.get_bone_rest(arm + 1).origin as Vector3).length() + (an.sk.get_bone_rest(arm + 2).origin as Vector3).length() + 0.045 * float(an.H)
-	for k in 9:
-		var q := far.lerp(near, k / 8.0)
-		if sh.origin.distance_to(q) < span * 0.985:
-			return q
-	return near
+	var radius := span * 0.92
+	var diff := far - sh.origin
+	if diff.length_squared() <= radius * radius:
+		return far
+	var step := near - far
+	var l2 := step.length_squared()
+	if l2 < 0.0000001: return near
+	var proj := -diff.dot(step) / l2
+	var chord := radius * radius - (diff + step * proj).length_squared()
+	return far + step * clampf(proj - sqrt(maxf(0.0, chord) / l2), 0.0, 1.0)
 
 
 static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
@@ -143,8 +148,17 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 			r[up - 1] = (keep[0] as Quaternion).slerp(Quaternion.IDENTITY, w)
 	match str(d["kind"]):
 		"abraco":
-			var sway := 1.6 * sin(t * 1.1)
-			var pat := maxf(0.0, sin(t * 6.0)) * smoothstep(0.2, 0.8, sin(t * 0.8))
+			var sync := TAU * tt
+			var sway := (1.0 if me_a else -1.0) * 1.55 * sin(2.0 * sync)
+			var pat := pow(maxf(0.0, sin((tt - 0.27) * 34.0)), 2.0) * smoothstep(0.28, 0.36, tt) * (1.0 - smoothstep(0.6, 0.71, tt))
+			var settle := smoothstep(0.08, 0.31, tt) * (1.0 - smoothstep(0.74, 0.95, tt))
+			if not sit:
+				var bend := clampf((taller - 0.045) * 0.29, 0.0, 0.081)
+				var sink := Vector3(-0.015, -0.009 - bend, 0.013) * (w * settle)
+				for s: int in [1, -1]:
+					var foot: Transform3D = an.fk(r, root, B.PE_E if s == 1 else B.PE_D)
+					an.foot(r, root + sink, s, foot.origin.x, foot.origin.z, 0.0, 0.0, 5.0)
+				root += sink
 			# cada um põe a cabeça para o próprio lado direito: nunca batem de frente
 			r[B.COLUNA] *= an.qx((3.0 + clampf(taller * 45.0, -4.0, 12.0)) * w) * an.qz((3.5 + sway) * w)
 			r[B.PEITO] *= an.qx((2.0 + clampf(taller * 30.0, -3.0, 9.0)) * w) * an.qz(2.0 * w)
@@ -152,19 +166,25 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 			r[B.CABECA] *= an.qz(8.0 * w) * an.qy(24.0 * w) * an.qx(clampf(-taller * 30.0, -8.0, 5.0) * w)
 			an.eyes_shut = maxf(an.eyes_shut, 0.75 * w)
 			var bk := _vg(o, "costas", 0.075)
-			# braço direito por cima do ombro, esquerdo por baixo do braço do outro
-			var over := _their(o, xf, B.PEITO, Vector3(-0.012, 0.075 * o.H, -bk - 0.016 + 0.010 * pat))
-			var under := _their(o, xf, B.PEITO, Vector3(-0.03, -0.055 * o.H, -bk - 0.014))
+			var over := _their(o, xf, B.PEITO, Vector3(0.041, 0.063 * o.H + 0.011 * pat, -bk - 0.014 - 0.022 * pat))
+			var under := _their(o, xf, B.PEITO, Vector3(-0.06, -0.037 * o.H + 0.009 * sin(sync), -bk - 0.014))
 			var back := xf.basis * Vector3(0, 0, 1)
-			over = _within(an, r, root, -1, over, _their(o, xf, B.OMBRO_E, Vector3(0.07 * o.H, 0.02 * o.H, 0.05)))
-			under = _within(an, r, root, 1, under, _their(o, xf, B.PEITO, Vector3(-_vg(o, "largura", 0.11) - 0.01, -0.07 * o.H, 0.04)))
+			over = _within(an, r, root, -1, over, _their(o, xf, B.OMBRO_E, Vector3(0.064 * o.H, 0.02 * o.H, -0.024)))
+			var half := _vg(o, "largura", 0.11)
+			var side_back := _their(o, xf, B.PEITO, Vector3(-half, -0.04 * o.H, -0.015))
+			var side_front := _their(o, xf, B.PEITO, Vector3(-half * 0.86, 0.001, _vg(o, "torax", 0.085) * 0.67))
+			under = _within(an, r, root, 1, under, side_back)
+			under = _within(an, r, root, 1, under, side_front)
+			var flank := smoothstep(0.0, 0.145, under.distance_to(side_back))
+			var side_n := back.lerp(xf.basis.x, 1.0 - flank).normalized()
 			an.reach(r, root, -1, over, Vector3(0.75, -0.65, 0.1), back, Vector3(-0.9, 0.35 + clampf(-taller * 2.0, -0.6, 0.4), 0.2), w)
-			an.reach(r, root, 1, under, Vector3(-0.85, 0.35, 0.1), back, Vector3(1.0, -0.55, 0.0), w)
+			an.reach(r, root, 1, under, Vector3(-0.85, 0.35, 0.1).lerp(Vector3(0, 0.35, 1), 1.0 - flank), side_n, Vector3(1.0, -0.55, 0.0), w)
 			_curl(an, 0.12, 0.12, w)
 		"beijo":
 			var near := smoothstep(0.18, 0.42, tt) * (1.0 - smoothstep(0.72, 0.9, tt))
 			var mouth := _mouth_goal(an, o, xf, me_a)
-			r[B.CABECA] *= an.qz(11.0 * w)
+			an.lip_contact = near * w
+			r[B.CABECA] *= an.qz((10.5 + 1.7 * sin(PI * tt)) * w) * an.qx(1.2 * near * w)
 			root = _lean_to(an, r, root, mouth, w * near)
 			an.eyes_shut = maxf(an.eyes_shut, near)
 			var waist := _vg(o, "largura", 0.11)
@@ -193,7 +213,8 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 			root = _lean_to(an, r, root, mouth - xf.origin.normalized() * Vector3(1, 0, 1) * 0.034 * rest, w * maxf(near, rest * on))
 			r[B.CABECA] *= an.qx(11.0 * rest * w)          # testa com testa
 			an.eyes_shut = maxf(an.eyes_shut, maxf(near, rest * 0.8))
-			an.jaw_open = maxf(an.jaw_open, (3.2 + 2.0 * sin(t * 2.7)) * near * w)
+			an.lip_contact = near * w * (0.82 + 0.18 * cos(t * 2.7))
+			an.jaw_open = maxf(an.jaw_open, (1.4 + 1.1 * sin(t * 2.7)) * near * w)
 			var sway := 1.8 * sin(t * 0.8)
 			r[B.COLUNA] *= an.qz(sway * w * (1.0 if me_a else -1.0))
 			var tall_role: bool = me_a if absf(taller) < 0.03 else taller > 0.0
@@ -311,7 +332,7 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 				an.Poses.put(an, r, root, -hand, an.Poses.G["aberta"], 0.8 * w)
 				_curl(an, -0.9 * push if hand == 1 else 0.3, -0.9 * push if hand == -1 else 0.3, w)
 		"aperto_mao":
-			var shake := sin(t * 11.0) * 0.022 * smoothstep(0.2, 0.32, tt) * (1.0 - smoothstep(0.62, 0.75, tt))
+			var shake := sin(tt * TAU * 4.0) * 0.022 * smoothstep(0.2, 0.32, tt) * (1.0 - smoothstep(0.62, 0.75, tt))
 			var y: float = (H + float(o.H)) * 0.5 * 0.585 + shake
 			var meet := xf.origin * 0.5 + Vector3(0, 0, 0)
 			meet.y = y
@@ -334,7 +355,7 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 			_curl(an, 0.3, 0.03, w)
 		"maos_dadas":
 			var s := 1 if me_a else -1           # B está à esquerda de A
-			var sw: float = 0.02 * sin(t * 2.2) if an.speed < 0.1 else 0.045 * sin(an._phase * TAU if me_a else o._phase * TAU)
+			var sw: float = 0.028 * sin(tt * TAU * 3.0) if an.speed < 0.1 else 0.045 * sin(an._phase * TAU if me_a else o._phase * TAU)
 			var meet := xf.origin * 0.5
 			meet.y = maxf((H + float(o.H)) * 0.5 * 0.455, maxf(H, float(o.H)) * 0.448)
 			meet.z += sw
@@ -404,10 +425,11 @@ static func _curl(an: Object, l: float, rr: float, w: float) -> void:
 
 ## Ponto entre as duas bocas, na altura do meio (quem é mais alto se abaixa mais).
 static func _mouth_goal(an: Object, o: Object, xf: Transform3D, _me_a: bool) -> Vector3:
-	var mine: float = float(an.j.get("neck", 0.86 * an.H)) + 0.075 * an.H
-	var theirs: float = float(o.j.get("neck", 0.86 * o.H)) + 0.075 * o.H
+	var mine: float = an.mouth_height
+	var theirs: float = o.mouth_height + xf.origin.y
 	var mid := xf.origin * 0.5
-	mid.y = lerpf(minf(mine, theirs), maxf(mine, theirs), 0.42)
+	var rise := minf(0.042, absf(mine - theirs) * 0.25)
+	mid.y = minf(mine, theirs) - 0.02 + rise
 	return mid - xf.origin.normalized() * Vector3(1, 0, 1) * 0.007
 
 
@@ -437,7 +459,7 @@ static func _lean_to(an: Object, r: Array, root: Vector3, goal: Vector3, w: floa
 	var err: Vector3 = goal - an.mouth_at(r, root)
 	for i: int in bones + [B.CABECA]:
 		r[i] = (keep[i] as Quaternion).slerp(r[i], w)
-	var push := Vector3(clampf(err.x, -0.05, 0.05), clampf(err.y, -0.17, 0.075), clampf(err.z, -0.07, 0.10)) * w
+	var push := Vector3(clampf(err.x, -0.05, 0.05), clampf(err.y, -0.265, 0.075), clampf(err.z, -0.07, 0.1)) * w
 	if an.seated(an.pose):
 		return root + push * Vector3(1, 0.2, 1)
 	for s: int in [1, -1]:
@@ -471,7 +493,7 @@ static func _dance(an: Object, o: Object, xf: Transform3D, r: Array, root: Vecto
 	if me_a:
 		an.reach(r, root, 1, hold + Vector3(-0.004, 0, -0.012), Vector3(0.25, 0.75, 0.45), Vector3(-0.1, 0.1, 1), Vector3(1, -1, -0.1), w)
 		var pt := _their(o, xf, B.PEITO, Vector3(0.035, -0.06 * o.H, -_vg(o, "costas", 0.075) - 0.012))
-		pt = _within(an, r, root, -1, pt, _their(o, xf, B.COLUNA, Vector3(_vg(o, "largura", 0.11) + 0.012, 0.06 * o.H, 0.02)))
+		pt = _within(an, r, root, -1, pt, _their(o, xf, B.COLUNA, Vector3(_vg(o, "largura", 0.11) - 0.009, 0.06 * o.H, 0.08)))
 		an.reach(r, root, -1, pt, Vector3(0.95, 0.15, 0.1), back, Vector3(-1, -0.45, 0), w)
 		_curl(an, 0.4, 0.13, w)
 	else:

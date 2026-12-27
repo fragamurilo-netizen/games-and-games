@@ -10,6 +10,7 @@ const MO = preload("res://scripts/actors/body/mesh_out.gd")
 const M_HAIR := 4
 const M_CURLS := 15
 const M_RUBBER := 11
+const M_SHORT_HAIR := 9
 
 ## id: [nome, grupo, base (penteado do couro cabeludo), cartões ou null (usa os da base), ajustes, gerador]
 const STYLES := {
@@ -78,13 +79,39 @@ const STYLES := {
 	"rabo_cacheado": ["Rabo cacheado", "Preso", "puxado", null, {}, "rabo:alto:0.28:cacho"],
 	"maria_chiquinha": ["Maria-chiquinha", "Preso", "puxado", null, {}, "chiquinha"],
 	"maria_trancas": ["Chiquinhas trançadas", "Preso", "puxado", null, {}, "chiquinha:tranca"],
-	"coque": ["Coque solto", "Preso", "coque", null, {}, ""],
+	"coque": ["Coque solto", "Preso", "puxado", [], {"soltura": 0.74}, "coque:solto"],
 	"coque_alto": ["Coque alto", "Preso", "puxado", null, {}, "coque:alto"],
 	"coque_baixo": ["Coque baixo", "Preso", "puxado", null, {}, "coque:baixo"],
 	"dois_coques": ["Dois coques", "Preso", "puxado", null, {}, "coque:dois"],
+	"camadas": ["Camadas longas", "Longo", "ondulado", ["long01"], {"comp": 0.18, "lado": 0.45, "onda": 0.72, "volume": 0.25}, ""],
+	"ondas_praia": ["Ondas de praia", "Longo", "ondulado", ["long01"], {"comp": -0.24, "lado": -0.39, "onda": 0.95, "soltura": 0.88}, ""],
+	"liso_repartido": ["Risca central", "Longo", "longo", ["long01"], {"comp": 0.36, "onda": 0.03, "soltura": 0.18, "densidade": 0.8}, ""],
+	"chanel_lateral": ["Chanel lateral", "Médio", "medio", ["bob_invertido"], {"lado": -0.86, "onda": 0.25, "topo": 0.26}, ""],
+	"clavicut": ["Na clavícula", "Médio", "medio", ["blunt_bob"], {"comp": 0.43, "lado": 0.37, "onda": 0.39}, ""],
+	"bob_onda": ["Bob ondulado", "Médio", "medio", ["bob_curvo"], {"comp": -0.08, "onda": 0.96, "lado": -0.46, "soltura": 0.92}, ""],
+	"topete_lateral": ["Topete lateral", "Curto", "risca_lateral", ["short02"], {"topo": 0.56, "lado": 0.68, "onda": 0.08}, ""],
+	"corte_italiano": ["Italiano", "Curto", "social", ["short02"], {"comp": 0.17, "volume": 0.11, "lado": -0.46, "onda": 0.74}, ""],
+	"curto_irregular": ["Curto texturizado", "Curto", "curto", ["short01"], {"topo": 0.26, "soltura": 0.85, "onda": 0.76, "frizz": 0.43}, ""],
+	"cachos_degrade": ["Cachos em degradê", "Crespo e cacheado", "cacheado_curto", ["short02"], {"raspa": "lados", "volume": 0.16, "densidade": 0.91}, ""],
+	"anelado": ["Anelado", "Crespo e cacheado", "cacheado", ["afro01"], {"topo": 0.24, "densidade": 0.81, "lado": -0.48}, ""],
+	"crespo_medio": ["Crespo médio", "Crespo e cacheado", "black", ["afro01"], {"volume": -0.22, "topo": 0.22, "densidade": 1.0}, ""],
+	"pixie_lateral": ["Pixie assimétrico", "Curto", "pixie", [], {"lado": 0.52, "topo": 0.18, "onda": 0.23}, ""],
+	"slick_back": ["Penteado para trás", "Curto", "social", ["short02"], {"volume": -0.16, "topo": 0.29, "onda": 0.03, "soltura": 0.17, "brilho": 0.8}, ""],
+	"crop_reto": ["French crop", "Curto", "militar", [], {"raspa": "lados", "volume": -0.3, "onda": 0.27}, ""],
+	"bro_flow": ["Flow com ondas", "Médio", "curto", ["@bob01"], {"volume": 0.18, "topo": 0.48, "comp": -0.46, "onda": 0.72}, ""],
+	"bob_frances": ["Bob francês", "Médio", "medio", ["blunt_bob"], {"comp": -0.26, "onda": 0.15, "volume": 0.09}, ""],
+	"wolf_cut": ["Wolf cut", "Médio", "ondulado", ["long01"], {"comp": -0.48, "topo": 0.29, "onda": 0.72, "soltura": 0.84}, ""],
+	"franja_cortina": ["Franja cortina", "Médio", "medio", ["bob_curvo"], {"comp": 0.42, "onda": 0.65, "volume": 0.22}, ""],
+	"escova_longa": ["Escova longa", "Longo", "longo", ["long01"], {"comp": 0.45, "topo": 0.15, "brilho": 0.66, "onda": 0.23, "densidade": 0.86}, ""],
+	"butterfly": ["Camadas borboleta", "Longo", "ondulado", ["long01"], {"comp": 0.14, "topo": 0.36, "onda": 0.82, "volume": 0.29, "lado": 0.17}, ""],
+	"shag_cacheado": ["Shag cacheado", "Crespo e cacheado", "cacheado", ["afro01"], {"topo": 0.17, "onda": 0.96, "densidade": 0.75}, ""],
+	"taper_cacheado": ["Taper cacheado", "Crespo e cacheado", "cacheado_curto", [], {"volume": 0.11, "topo": 0.45, "raspa": "lados", "onda": 0.89}, ""],
+	"high_top": ["High top", "Crespo e cacheado", "black", ["afro01"], {"topo": 0.62, "raspa": "lados", "espessura": 0.68}, ""],
+	"black_redondo": ["Black arredondado", "Crespo e cacheado", "black", ["afro01"], {"volume": 0.71, "topo": 0.49, "densidade": 0.91, "onda": 0.96}, ""],
+	"burst_fade": ["Burst fade", "Crespo e cacheado", "cacheado_curto", [], {"volume": 0.14, "topo": 0.24, "densidade": 0.89, "onda": 0.95}, ""],
 	"samurai": ["Samurai", "Preso", "puxado", null, {"raspa": "lados"}, "coque:samurai"],
 }
-const TINTS := {"luzes": "Luzes", "pontas": "Pontas", "raiz": "Raiz", "frente": "Mecha da frente", "metade": "Metade"}
+const TINTS := {"luzes": "Luzes", "pontas": "Pontas", "raiz": "Raiz", "frente": "Mecha da frente", "metade": "Metade", "balayage": "Balayage", "contorno": "Moldura do rosto"}
 const SHAVES := {"": "Nenhum", "lados": "Os dois lados", "esq": "Lado esquerdo", "dir": "Lado direito", "moicano": "Moicano"}
 const HATS := {"": "Nada", "bone": "Boné", "bone_tras": "Boné para trás", "bucket": "Bucket", "gorro": "Gorro", "country": "Chapéu country", "palha": "Chapéu de palha", "bandana": "Bandana", "faixa": "Faixa", "turbante": "Turbante", "tiara": "Tiara", "flor": "Flor", "coroa": "Coroa de flores", "fone": "Fone de ouvido"}
 const COVER := ["bone", "bone_tras", "bucket", "gorro", "country", "palha", "turbante"]
@@ -103,6 +130,11 @@ static func resolve(p: Dictionary) -> Dictionary:
 	var own: Dictionary = p.get("cabelo_fx", {})
 	for k: String in ["comp", "volume", "topo", "lado", "frizz"]:
 		fx[k] = clampf(float(fx[k]) + float(own.get(k, 0.0)), -1.0, 1.4)
+	var texture := str(p.get("textura", "liso"))
+	var defaults := {"brilho": 0.46, "espessura": 0.48, "balanco": 0.58, "soltura": 0.49, "densidade": 0.6, "grisalho": 0.0,
+		"onda": 0.83 if fx.base == "ondulado" else float({"liso": 0.06, "ondulado": 0.53, "cacheado": 0.84, "crespo": 0.96}.get(texture, 0.18))}
+	for k: String in defaults:
+		fx[k] = clampf(float(own.get(k, fx.get(k, defaults[k]))), 0.0, 1.0)
 	for k: String in ["raspa", "tinta"]:
 		if str(own.get(k, "")) != "":
 			fx[k] = str(own[k])
@@ -117,6 +149,14 @@ static func tint(col: Color, streak: Color, fx: Dictionary, p: Vector3, J: Dicti
 		"pontas": k = along if along >= 0.0 else smoothstep(-0.03, -0.20, d.y)
 		"raiz": k = 1.0 - (smoothstep(0.05, 0.35, along) if along >= 0.0 else smoothstep(0.09, 0.02, d.y))
 		"frente": k = smoothstep(0.030, 0.046, d.x * float(J.part_side)) * smoothstep(-0.085, -0.045, d.z)
+		"balayage":
+			var shift := 0.063 * sin(138.0 * d.x + 43.0 * d.z) + 0.03 * sin(304.0 * d.x)
+			var progress := clampf((0.066 - d.y) / 0.252, 0.0, 1.0)
+			if along >= 0.0: progress = lerpf(progress, along, 0.37)
+			k = smoothstep(0.27 + shift, 0.98 + shift, progress) * (0.77 + 0.18 * sin(308.0 * d.x + 51.0 * d.z))
+		"contorno":
+			var strand := smoothstep(-0.056, 0.0, d.z) * (1.0 - smoothstep(0.053, 0.094, d.y))
+			k = strand * (0.73 + 0.21 * sin(211.0 * d.x)) * smoothstep(0.018, 0.044, absf(d.x))
 		"metade": k = smoothstep(-0.003, 0.003, d.x)
 		_: return col
 	return Color(lerpf(col.r, streak.r, k), lerpf(col.g, streak.g, k), lerpf(col.b, streak.b, k), col.a)
@@ -125,12 +165,17 @@ static func tint(col: Color, streak: Color, fx: Dictionary, p: Vector3, J: Dicti
 ## A região raspada: 1 dentro, 0 fora.
 static func shaved(p: Vector3, J: Dictionary, fx: Dictionary) -> float:
 	var r := str(fx.get("raspa", ""))
+	var d := p - (J.eye_center as Vector3)
+	if fx.id == "burst_fade" and r == "":
+		var near_ear := Vector2(d.y + 0.013, (d.z + 0.065) * 0.81).length()
+		return smoothstep(0.037, 0.06, absf(d.x)) * (1.0 - smoothstep(0.038, 0.056, near_ear))
 	if r == "":
 		return 0.0
-	var d := p - (J.eye_center as Vector3)
 	if r == "moicano":
 		return smoothstep(0.026, 0.034, absf(d.x))
-	var side := smoothstep(0.052, 0.062, absf(d.x)) * (1.0 - smoothstep(0.052, 0.066, d.y))
+	var slope := smoothstep(0.019, 0.09, -d.z)
+	var height := d.y + 0.006 * pow(slope - 0.5, 2) - 0.0022 * sin(114.0 * d.z)
+	var side := smoothstep(0.048, 0.065, absf(d.x)) * (1.0 - smoothstep(0.039, 0.073, height))
 	side = maxf(side, smoothstep(0.045, 0.055, -d.z - 0.10) * (1.0 - smoothstep(0.030, 0.045, d.y)))
 	if r == "esq":
 		return side if d.x > 0.0 else 0.0
@@ -195,6 +240,40 @@ static func shape(p: Vector3, J: Dictionary, fx: Dictionary) -> Vector3:
 # ------------------------------------------------------------------ fio a fio
 
 class Scalp:
+	const AZ := 48
+	const EL := 24
+	var shell := PackedFloat32Array()
+	func measure() -> void:
+		shell.resize(AZ * (EL + 1))
+		for sample: Array in roots:
+			var v := (sample[0] as Vector3) - c
+			var n := v.normalized()
+			var az := atan2(n.x, n.z) * AZ / TAU
+			var el := (asin(clampf(n.y, -1.0, 1.0)) / PI + 0.5) * EL
+			for x in range(floori(az) - 1, floori(az) + 3):
+				for y in range(maxi(0, floori(el) - 1), mini(EL + 1, floori(el) + 3)):
+					var d := Vector2((az - x) * sqrt(maxf(0.0, 1.0 - n.y * n.y)), el - y)
+					var index := posmod(x, AZ) + y * AZ
+					shell[index] = maxf(shell[index], v.length() - 0.0019 * d.length_squared())
+	func radius(dir: Vector3) -> float:
+		var fallback := 1.0 / maxf(1.0, (dir / r).length())
+		if shell.is_empty(): return fallback
+		var x := atan2(dir.x, dir.z) * AZ / TAU
+		var y := (asin(clampf(dir.y, -1.0, 1.0)) / PI + 0.5) * EL
+		var i := posmod(floori(x), AZ)
+		var j := (i + 1) % AZ
+		var u := x - floorf(x)
+		var row := clampi(floori(y), 0, EL - 1) * AZ
+		var lo := lerpf(shell[row + i], shell[row + j], u)
+		var hi := lerpf(shell[row + AZ + i], shell[row + AZ + j], u)
+		var value := lerpf(lo, hi, y - floorf(y))
+		return maxf(fallback - 0.004, value)
+	func above(p: Vector3, gap: float) -> Vector3:
+		var d := p - c
+		if d.y < -0.047 or d.length_squared() < 0.001: return p
+		var n := d.normalized()
+		var missing := radius(n) + gap - d.length()
+		return p + n * maxf(0.0, missing) * smoothstep(-0.047, -0.006, d.y)
 	## O que a geração precisa saber da cabeça e do tronco desta pessoa.
 	var roots: Array = []             # [ponto, normal]
 	var c := Vector3.ZERO             # centro do crânio
@@ -250,6 +329,7 @@ static func scalp_of(P: PackedVector3Array, N: PackedVector3Array, verts: Packed
 	if not s.roots.is_empty():
 		s.c = Vector3(0, s.eye.y + 0.030, (lo.z + hi.z) * 0.5)
 		s.r = Vector3((hi.x - lo.x) * 0.5, hi.y - s.c.y, (hi.z - lo.z) * 0.5)
+		s.measure()
 	return s
 
 
@@ -288,35 +368,65 @@ static func tube(o: MO, pts: PackedVector3Array, r0: float, r1: float, sides: in
 	var n := pts.size()
 	if n < 2:
 		return
+	if form == 1:
+		sides = maxi(sides, 14 if r0 >= 0.004 else 10)
+	if form == 1 and n > 2 and n < 33:
+		var curve := PackedVector3Array([pts[0]])
+		for i in n - 1:
+			var count := clampi(ceili(pts[i].distance_to(pts[i + 1]) / maxf(0.0045, r0)), 1, 4)
+			for j in range(1, count):
+				curve.append(pts[i].cubic_interpolate(pts[i + 1], pts[maxi(i - 1, 0)], pts[mini(i + 2, n - 1)], float(j) / count))
+			curve.append(pts[i + 1])
+		pts = curve
+		n = pts.size()
 	var base := o.verts.size()
-	var up := Vector3.UP
+	var axis := Vector3.ZERO
 	var run := 0.0
 	for i in n:
 		var d := (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized()
 		if d.length_squared() < 0.5:
 			d = Vector3.DOWN
-		var x := d.cross(up)
-		if x.length() < 0.15:
-			x = d.cross(Vector3.BACK)
+		var x := axis.slide(d)
+		if x.length_squared() < 0.01:
+			x = d.cross(Vector3.BACK if absf(d.z) < 0.92 else Vector3.RIGHT)
 		x = x.normalized()
+		axis = x
 		var y := x.cross(d).normalized()
 		if i > 0:
 			run += pts[i].distance_to(pts[i - 1])
 		var t := float(i) / (n - 1)
 		var rr := lerpf(r0, r1, t)
 		if form == 1:
-			rr *= 1.0 + 0.24 * (absf(sin(run / maxf(r0, 0.001) * 0.95)) - 0.5)
+			rr *= 1.06 + 0.045 * sin(run / maxf(r0, 0.001) * 1.5 + u0)
 		elif form == 2:
 			rr *= 1.0 + 0.20 * sin(run * 190.0 + u0 * 37.0) * cos(run * 71.0 + u0)
-		if i == n - 1:
-			rr *= 0.45
+		if form == 0 and mat in [M_HAIR, M_CURLS]:
+			rr *= 1.0 - 0.64 * smoothstep(0.77, 1.0, t)
+		elif form == 1:
+			rr *= 1.0 - 0.34 * smoothstep(0.8, 0.99, t) - 0.125 * smoothstep(0.84, 0.87, t) * (1.0 - smoothstep(0.88, 0.91, t))
+		if i == n - 1: rr *= 0.86 if form == 1 else 0.43
 		var c := Color(lerpf(col.r, tip.r, t), lerpf(col.g, tip.g, t), lerpf(col.b, tip.b, t))
 		var bw := bones_at(pts[i].y, s)
 		for k in sides:
 			var a := TAU * k / sides
 			var nn := x * cos(a) + y * sin(a)
+			var phase := run / maxf(r0, 0.001) * 1.64 + u0 * 1.25
+			var crossing := phase + 1.95 * sin(a) * cos(a) * 2.0
+			if form == 1:
+				var groove := pow(0.5 + 0.5 * cos(crossing), 3.0)
+				nn = (x * cos(a) * 1.12 + y * sin(a) * 0.87) * (1.03 - 0.21 * groove)
+				nn += x * 0.15 * sin(phase * 0.5) + y * 0.08 * cos(phase)
 			var shade := 1.0 if form == 0 else 0.86 + 0.14 * absf(sin(run / maxf(r0, 0.001) * 0.95 + a))
-			o.add(pts[i] + nn * rr, nn, Color(c.r * shade, c.g * shade, c.b * shade), mat, Vector2(u0 + a * r0, -run), bw)
+			shade *= (0.84 + 0.16 * smoothstep(0.0, 0.26, t)) * (0.93 + 0.07 * cos(a * 2.0 + u0 + 3.0 * t))
+			var facing := nn.normalized()
+			var weave := 0.0
+			if form == 1:
+				var ridge := sin(crossing)
+				facing = (facing - d * 0.32 * ridge + (y * cos(a) - x * sin(a)) * 0.36 * ridge * cos(2.0 * a)).normalized()
+				var band := smoothstep(0.84, 0.87, t) * (1.0 - smoothstep(0.89, 0.92, t))
+				shade = (0.93 - 0.21 * cos(crossing) - 0.08 * cos(2.0 * crossing)) * (0.73 + 0.27 * smoothstep(0.0, 0.16, t)) * (1.0 - 0.66 * band)
+				weave = 0.0035 * sin(phase + 2.0 * a)
+			o.add(pts[i] + nn * rr, facing, Color(c.r * shade, c.g * shade, c.b * shade), mat, Vector2(u0 + a * r0 + weave, -run), bw)
 	for i in n - 1:
 		for k in sides:
 			var a0 := base + i * sides + k
@@ -327,8 +437,7 @@ static func tube(o: MO, pts: PackedVector3Array, r0: float, r1: float, sides: in
 	var e := base + (n - 1) * sides
 	for k in range(1, sides - 1):
 		o.tri(e, e + k, e + k + 1, 1)
-	# a luz lê o cabelo como um volume, não como uma penca de canos: a normal puxa para fora da cabeça
-	var soft := 0.30 if form == 1 else (0.45 if r0 > 0.008 else 0.68)
+	var soft := 0.42 if form == 1 else (0.45 if r0 > 0.008 else 0.68)
 	for i in range(base, o.verts.size()):
 		var out := o.verts[i] - s.c
 		out.y = maxf(out.y, -0.02)
@@ -382,6 +491,7 @@ static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary)
 					if i % 4 == 0:
 						return [streak, streak]
 				"pontas": return [col, streak]
+				"balayage": return [col, col.lerp(streak, 0.56 + 0.32 * s.rng.randf())]
 				"raiz": return [streak, col]
 				_: base = tint(col, streak, fx, p, J)
 		var v := 0.92 + 0.16 * s.rng.randf()
@@ -390,12 +500,30 @@ static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary)
 		"trancinha", "dread":
 			var len := float(a[1]) * scale
 			var r := float(a[2]) * fat
-			var ls := pick(s, int(a[3]), 0.0125 if a[0] == "trancinha" else 0.0165)
+			var ls := pick(s, int(a[3]), 0.0107 if a[0] == "trancinha" else 0.0165)
 			for i in ls.size():
 				var p: Vector3 = ls[i][0]
 				if covered and p.y > s.eye.y + 0.055 or shaved(p, J, fx) > 0.5:
 					continue
-				var pts := fall(s, p, ls[i][1], len * s.rng.randf_range(0.92, 1.06), 0.019, r * 0.9, 0.05, 0.05, 0.12)
+				var pts := fall(s, p, ls[i][1], len * s.rng.randf_range(0.91, 1.09), 0.019, r * 0.9, 0.05, 0.05, 0.12)
+				for k in range(1, pts.size()):
+					var u := float(k) / (pts.size() - 1)
+					pts[k] += Vector3(sin(4.9 * u + i * 12.5), 0, cos(5.6 * u + i * 8.1)) * 0.006 * smoothstep(0.26, 1.0, u)
+				var side := signf(p.x)
+				var rear := p.z < s.c.z + 0.012
+				for k in range(1, pts.size()):
+					var q := pts[k]
+					if q.y > s.neck_y + 0.054:
+						if absf(q.x) > 0.02: side = signf(q.x)
+						if q.z < s.c.z - 0.009: rear = true
+					if q.y < s.eye.y + 0.02 and not rear:
+						var w := 1.0 - smoothstep(s.eye.y - 0.066, s.eye.y + 0.02, q.y)
+						q.x = side * maxf(absf(q.x), w * (s.r.x + 1.8 * r))
+					pts[k] = s.clear(q, 1.32 * r, rear)
+				for pass_i in 2:
+					var old := pts.duplicate()
+					for k in range(2, pts.size() - 1):
+						pts[k] = old[k].lerp((old[k - 1] + old[k + 1]) * 0.5, 0.63)
 				var c: Array = tone.call(p, i)
 				tube(o, pts, r, r * (0.72 if a[0] == "trancinha" else 0.62), 6, c[0], c[1], M_HAIR if a[0] == "trancinha" else M_CURLS, s, 1 if a[0] == "trancinha" else 2, float(i))
 		"cachos", "mola":
@@ -471,21 +599,60 @@ static func grow(o: MO, s: Scalp, fx: Dictionary, lk: Dictionary, J: Dictionary)
 				tube(o, pts, 0.0048, 0.0036, 5, c[0], c[1], M_HAIR, s, 1, float(i))
 			_band(o, s, at[0], at[1], lk)
 		"coque":
-			var spots: Array = []
-			match a[1]:
-				"alto": spots = [[s.c + Vector3(0, s.r.y + 0.018, -0.018), 0.036]]
-				"baixo": spots = [[s.c + Vector3(0, -0.045, -s.r.z - 0.018), 0.037]]
-				"samurai": spots = [[s.c + Vector3(0, s.r.y * 0.72, -s.r.z * 0.72 - 0.010), 0.026]]
-				"dois":
-					for sd: float in [1.0, -1.0]:
-						spots.append([s.c + Vector3(sd * s.r.x * 0.72, s.r.y * 0.80 + 0.010, -0.012), 0.027])
-			for q: Array in spots:
-				_bun(o, s, q[0], ((q[0] as Vector3) - s.c).normalized(), float(q[1]) * fat, tone)
+			for q: Array in knot_sites(s, fx):
+				_bun(o, s, q[0], ((q[0] as Vector3) - s.c).normalized(), float(q[1]) * 0.84, tone)
 		"abacaxi":
 			_puff(o, s, s.c + Vector3(0, s.r.y + 0.020, 0.012), 0.062 * fat, 170, tone, scale)
 		"puffs":
 			for sd: float in [1.0, -1.0]:
 				_puff(o, s, s.c + Vector3(sd * (s.r.x * 0.80 + 0.012), s.r.y * 0.66 + 0.012, -0.012), 0.046 * fat, 105, tone, scale)
+
+
+static func surface_strands(dst: MO, card: MO, j: Dictionary, seed_v: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_v, "fios", card.verts.size()])
+	var eye: Vector3 = j.eye_center
+	var curly: bool = j.hair_style in ["cacheado", "cacheado_curto", "black", "afro"]
+	var step := maxi(1, card.verts.size() / 480)
+	var num := 0
+	for i in range(0, card.verts.size(), step):
+		var start := card.verts[i]
+		var n := card.norms[i]
+		if n.z < -0.72 or n.y < -0.62 or start.distance_to(j.head) < 0.068: continue
+		if start.z > eye.z - 0.066 and absf(start.x) < 0.087 and start.y < eye.y + 0.076: continue
+		if start.z > eye.z and start.y < eye.y: continue
+		if j.hair_style == "degrade" and start.y < eye.y + 0.054: continue
+		var part := signf(start.x + 0.012 * float(j.part_side))
+		var crown := smoothstep(0.025, 0.096, start.y - eye.y)
+		var dir := Vector3(part * 0.65, 0.06, -0.88).lerp(Vector3.DOWN, 1.0 - crown).slide(n).normalized()
+		if dir.length_squared() < 0.9: continue
+		var width := dir.cross(n).normalized()
+		for k in 2:
+			var curve := rng.randf_range(-0.32, 0.32)
+			var length := rng.randf_range(0.012, 0.032)
+			var root := start + width * rng.randf_range(-0.002, 0.002) - n * 0.0012
+			var height := rng.randf_range(0.0018, 0.0056)
+			var radius := rng.randf_range(0.00006999999999999999, 0.00019)
+			var col := card.cols[i].darkened(rng.randf_range(0.07, 0.39))
+			if num % 6 == 0: col = col.lightened(0.085)
+			var mask := 3 if num % 9 == 0 else 1 if num % 3 == 0 else 0
+			var base := dst.verts.size()
+			for q in 5:
+				var t := q * 0.25
+				var lift := height * sin(t * PI) - 0.003 * t
+				var bend := t * t * curve + (0.17 * sin(t * TAU) if curly else 0.0)
+				var c := root + (dir * t + width * bend) * length + n * lift
+				var nor := (n + dir * (t - 0.5)).normalized()
+				for sign_v in [-1, 1]:
+					var pos: Vector3 = c + width * radius * sign_v * (1.0 - t * 0.93)
+					var vi := dst.add(pos, nor, col, M_HAIR, Vector2(start.x + sign_v * radius, t * length), [[Bn.CABECA, 1.0]])
+					dst.set_custom(vi, Color(sign_v, t, 1, curve), Color(j.hair_fx.brilho, j.hair_fx.espessura, 0.0, 0.0))
+				if q == 0: continue
+				var a := base + (q - 1) * 2
+				dst.tri_n(a, a + 1, a + 2, n, mask)
+				dst.tri_n(a + 1, a + 3, a + 2, n, mask)
+			num += 1
+		if num >= 880: break
 
 
 static func _tie(s: Scalp, where: String) -> Array:
@@ -595,13 +762,34 @@ static func _cornrow(o: MO, s: Scalp, x0: float, r: float, tail: float, tone: Ca
 	tube(o, pts, r, r * 0.75, 6, c[0], c[1], M_HAIR, s, 1, x0 * 40.0)
 
 
+static func knot_sites(s: Scalp, fx: Dictionary) -> Array:
+	var out := []
+	var kind := str(fx.gen).get_slice(":", 1)
+	var axis := Vector3(0, 0.82, -0.64)
+	var radius := 0.037
+	match kind:
+		"alto": axis = Vector3(0, 1, -0.26)
+		"baixo": axis = Vector3(0, -0.39, -1)
+		"samurai": radius = 0.026
+		"dois": radius = 0.027
+		"solto":
+			axis = Vector3(0.075, 0.37, -1)
+			radius = 0.041
+	radius *= clampf(1.0 + 0.23 * fx.volume + 0.11 * fx.comp, 0.76, 1.36)
+	for side: int in ([-1, 1] if kind == "dois" else [0]):
+		var n := Vector3(side * 0.74, 0.86, -0.23).normalized() if side else axis.normalized()
+		var center := s.c + n * (s.radius(n) + 0.36 * radius)
+		out.append([center, radius])
+	return out
+
+
 static func _bun(o: MO, s: Scalp, at: Vector3, up: Vector3, r: float, tone: Callable) -> void:
 	## Coque: mechas grossas enroladas numa bola achatada.
 	var x := up.cross(Vector3.BACK if absf(up.z) < 0.9 else Vector3.UP).normalized()
 	var y := up.cross(x).normalized()
-	for i in 7:
+	for i in 11:
 		var pts := PackedVector3Array()
-		var ph := TAU * i / 7.0
+		var ph := TAU * i / 11.0
 		for k in 22:
 			var t := k / 21.0
 			var a := ph + t * TAU * 1.15
@@ -609,7 +797,7 @@ static func _bun(o: MO, s: Scalp, at: Vector3, up: Vector3, r: float, tone: Call
 			var rr := cos(clampf(lat, -1.2, 1.2)) * r
 			pts.append(at + (x * cos(a) + y * sin(a)) * rr + up * sin(lat) * r * 0.78)
 		var c: Array = tone.call(at, i)
-		tube(o, pts, r * 0.36, r * 0.20, 6, c[0], c[1], M_HAIR, s, 0, float(i))
+		tube(o, pts, r * 0.32, r * 0.21, 7, c[0], c[1], M_HAIR, s, 0, float(i))
 
 
 static func _puff(o: MO, s: Scalp, at: Vector3, r: float, n: int, tone: Callable, scale: float) -> void:
@@ -834,3 +1022,86 @@ static func _blobx(o: MO, c: Vector3, r: Vector3, col: Color, mat: int) -> void:
 			var a1 := base + i * SG + (k + 1) % SG
 			o.tri(a0, a1, a0 + SG)
 			o.tri(a1, a1 + SG, a0 + SG)
+
+
+static func soften_crown(points: PackedVector3Array, pv: Array, tri: Array, weights: Array, eye_y: float, long_cut := false) -> void:
+	var sums := PackedVector3Array()
+	var count := PackedInt32Array()
+	sums.resize(points.size())
+	count.resize(points.size())
+	for t in range(0, tri.size(), 3):
+		var a := int(pv[int(tri[t])])
+		var b := int(pv[int(tri[t + 1])])
+		var c := int(pv[int(tri[t + 2])])
+		if weights[a] == null or weights[b] == null or weights[c] == null: continue
+		sums[a] += points[b] + points[c]
+		sums[b] += points[c] + points[a]
+		sums[c] += points[a] + points[b]
+		count[a] += 2
+		count[b] += 2
+		count[c] += 2
+	for i in points.size():
+		if count[i] < 4: continue
+		if points[i].y <= eye_y + 0.036:
+			if long_cut:
+				var move := (sums[i] / float(count[i]) - points[i]).limit_length(0.009)
+				points[i] += move * Vector3(0.74, 0.24, 0.73)
+			continue
+		var strength := smoothstep(0.036, 0.089, points[i].y - eye_y)
+		var shift := (sums[i] / float(count[i]) - points[i]) * 0.41
+		points[i] += strength * shift.limit_length(0.004)
+
+
+static func beard_fibers(o: MO, detail: Dictionary, mouth: Vector3, look: Dictionary, age: float) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([look.badge_code, "penugem"])
+	var ids: PackedInt32Array = detail.triangles
+	var tint: Color = look.beard_col
+	var gray := maxf(smoothstep(36.0, 79.0, age) * 0.54, float(look.fx.grisalho) * 0.78)
+	var coverage := lerpf(81000.0, 213000.0, look.beard_density)
+	var count := 0
+	for t in range(0, ids.size(), 3):
+		var a := ids[t]
+		var b := ids[t + 1]
+		var c := ids[t + 2]
+		var u := o.verts[b] - o.verts[a]
+		var v := o.verts[c] - o.verts[a]
+		var area := 0.5 * u.cross(v).length()
+		var samples := mini(14, floori(area * coverage + rng.randf()))
+		for i in samples:
+			var x := rng.randf()
+			var y := rng.randf()
+			if x + y > 1.0:
+				x = 1.0 - x
+				y = 1.0 - y
+			var w := 1.0 - x - y
+			var dose := o.lay_top[a * 4] * w + o.lay_top[b * 4] * x + o.lay_top[c * 4] * y
+			var lip := o.lay_top[a * 4 + 1] * w + o.lay_top[b * 4 + 1] * x + o.lay_top[c * 4 + 1] * y
+			if lip > 0.06 or dose < 0.03 or rng.randf() > sqrt(dose): continue
+			var n := (o.norms[a] * w + o.norms[b] * x + o.norms[c] * y).normalized()
+			var root := o.verts[a] + u * x + v * y + n * 0.00006999999999999999
+			var p := root - mouth
+			var upper := p.y > -0.003 and absf(p.x) < 0.03
+			var sweep := 0.86 if upper else -0.34
+			var line := Vector3(signf(p.x) * sweep + rng.randf_range(-0.24, 0.24), -1.0, -0.14).slide(n).normalized()
+			var across := n.cross(line)
+			if across.length_squared() < 0.4: continue
+			var length := minf(0.0036, 0.00095 + 0.33 * float(detail.growth))
+			length *= rng.randf_range(0.54, 1.21) * (0.48 + 0.52 * dose) * (0.72 if upper else 1.0)
+			var width := rng.randf_range(0.000077, 0.000162)
+			var strand := tint.darkened(rng.randf_range(0.0, 0.19))
+			var patch := sin(108.0 * p.x + float(look.badge_code)) * cos(127.0 * p.y)
+			if rng.randf() < gray * (0.67 + 0.35 * patch):
+				strand = strand.lerp(Color("c0bab0"), rng.randf_range(0.33, 0.78))
+			var anchor := a if w >= maxf(x, y) else b if x > y else c
+			var bw := []
+			for k in range(4 * anchor, 4 * anchor + 4):
+				if o.weights[k] > 0: bw.append([o.bones[k], o.weights[k]])
+			var tip := root + length * (line + n * rng.randf_range(0.24, 0.64))
+			var uv := Vector2(root.x, -root.y)
+			var start := o.add(root - across * width, n, strand, M_SHORT_HAIR, uv, bw)
+			o.add(root + across * width, n, strand, M_SHORT_HAIR, uv + Vector2(2.0 * width, 0), bw)
+			o.add(tip, n, strand.lightened(0.034), M_SHORT_HAIR, uv + Vector2(width, length), bw)
+			o.tri(start, start + 1, start + 2, 0)
+			count += 1
+	return count

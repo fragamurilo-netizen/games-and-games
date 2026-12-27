@@ -21,5 +21,15 @@ void fragment() {
 	METALLIC = 1.0 - ativo;
 	ROUGHNESS = 0.03;
 	SPECULAR = 0.2;
-	EMISSION = img * tom * ativo * mix(1.25, 0.93, bis);
+	// No caminho móvel/compatível as sondas podem estar desativadas.
+	// Reflexo difuso de estúdio em coordenadas do mundo, com bisel
+	// e incidência rasante. O espelho planar continua sem essa parcela.
+	vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+	float incidence = 1.0 - abs(dot(VIEW, NORMAL));
+	float strip = abs(dot(ray, vec3(0.43, 0.89, 0.16)) - 0.48);
+	vec3 ambient = mix(vec3(0.078,0.061,0.054),vec3(0.081,0.149,0.166),
+		smoothstep(-0.4,0.44,ray.y));
+	ambient += vec3(0.096,0.089,0.077) * (1.0 - smoothstep(0.006,0.093,strip));
+	ambient += 0.16 * incidence * incidence;
+	EMISSION = mix(ambient,img*tom,ativo) * mix(1.25,0.93,bis);
 }

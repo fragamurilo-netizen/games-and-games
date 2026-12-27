@@ -42,14 +42,29 @@ var skip_kind := ""
 var faces: Dictionary = {}           # id -> textura do retrato
 var said: Dictionary = {}            # falas já ouvidas
 var programa := "VIGIADOS"
+const Dance = preload("res://scripts/reality/view/dance.gd")
 var _music := ""
+var _act := -1
 var _light_t := 0.0
 var _hour := -1.0
 var _walk_room := ""
+const Pack = preload("res://scripts/reality/pack.gd")
+var offline := preload("res://scripts/reality/talk/offline.gd").new()
+var refiner := preload("res://scripts/reality/talk/llm.gd").new()
+var _requested := {}
+var _generation := 0
+var replay: Control
+var cinema := true
 
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("user://vigiados")
+	add_child(refiner)
+	add_child(offline)
+	offline.changed.connect(func(message: String) -> void:
+		refiner.configure(offline.online, offline.endpoint + "/v1/chat/completions" if offline.online else "", "vigiados")
+		refiner.token = offline.token
+		if hud != null: hud.notice(message))
 	audio = Audio.new()
 	add_child(audio)
 	portrait = Portrait.new()
@@ -98,26 +113,46 @@ func _options() -> void:
 		var o: Dictionary = load(p).load_options()
 		for b: String in o.get("volumes", {}):
 			audio.set_volume(b, float(o["volumes"][b]))
+		audio.set_profile(o.get("mix", "tv"))
 		audio.tts = bool(o.get("tts", false))
 
 
 func open_menu() -> void:
 	close_season()
-	house.set_daylight(20.6)
+	house.finishes.select(Pack.default_style())
+	house.set_palette(0)
+	house.set_cutaway(false)
+	house.set_daylight(17.2)
+	house.set_housekeeping(null)
 	cam.house = null
 	menu = load(MENU).new()
 	menu.theme = Kit.theme()
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(menu)
 	if menu.has_method("setup"):
-		menu.setup({"portrait": portrait, "audio": audio})
-	menu.start.connect(begin)
+		menu.setup({"portrait": portrait, "audio": audio, "house": house})
+	menu.start.connect(_premiere)
 	menu.load_save.connect(load_season)
 	menu.quit.connect(func() -> void: get_tree().quit())
 	audio.music("tensao_leve" if audio.has_sound("tensao_leve") else "emocao", 2.0)
 
 
 func close_season() -> void:
+	offline.stop()
+	refiner.configure(false)
+	refiner.cache.clear()
+	_generation += 1
+	_requested.clear()
+	stage = null
+	reactions = null
+	cam.stage = null
+	audio.stop_voices()
+	speed = 1
+	hold = false
+	skip_to = -1.0
+	skip_kind = ""
+	_was.clear()
+	audio.field.listen(Vector3.INF, null)
 	for a: Node in avatars.values():
 		a.queue_free()
 	avatars.clear()
@@ -127,6 +162,19 @@ func close_season() -> void:
 		hud = null
 	s = null
 	cam.s = null
+
+
+func _premiere(cfg: Dictionary) -> void:
+	begin(cfg)
+	feature("entrada", maxi(0, s.player))
+
+
+func feature(kind: String, hero: int, other := -1, done := Callable()) -> bool:
+	if not cinema or s == null or replay != null or hero < 0 or hero >= s.cast.size(): return false
+	replay = preload("res://scripts/reality/ui/feature.gd").new()
+	ui.add_child(replay)
+	replay.play(self, kind, hero, other, done)
+	return true
 
 
 func begin(cfg: Dictionary) -> void:
@@ -157,20 +205,31 @@ func load_season(path: String) -> void:
 
 
 func _enter() -> void:
+	_generation += 1
+	var version := _generation
+	var options: Dictionary = preload("res://scripts/reality/ui/options.gd").load_options()
+	cinema = options.cinema
+	var opt: Dictionary = options.ia
+	house.finishes.select(str(s.cfg.get("decor", Pack.default_style())))
+	refiner.configure(opt.ligada and not opt.inclusa, opt.url, opt.modelo)
 	if menu != null:
 		menu.queue_free()
 		menu = null
 	if s.talk.has_method("set_cast"):
 		s.talk.set_cast(s.cast)
 	s.talk.programa = programa
+	house.set_palette(int(s.flags.get("cenario", 0)))
 	stage = Stage.new()
 	stage.setup(s)
 	for p: RefCounted in s.cast:
 		var a := Avatar.new()
 		add_child(a)
-		a.setup(p.looks, hash(p.nome))
+		a.set_personality(p.traits)
+		a.wardrobe_start(p.habits.get("visual", {}), p.look_rev)
+		a.setup(p.looks, hash(p.nome), p.outfit)
 		avatars[p.id] = a
 		portrait.request(p.looks, hash(p.nome), Vector2i(256, 256), func(t: Texture2D) -> void:
+			if version != _generation: return
 			faces[p.id] = t
 			house.set_face(p.id, p.apelido, t)
 			if hud != null:
@@ -180,12 +239,14 @@ func _enter() -> void:
 	reactions.setup(s, stage, avatars, audio)
 	s.happened.connect(reactions.on_event)
 	cam.setup(s, stage, house, avatars)
-	cam.set_mode(TvCamera.Mode.TERCEIRA if s.player >= 0 else TvCamera.Mode.DIRETOR)
+	cam.set_mode(TvCamera.Mode.TERCEIRA if s.confined() else TvCamera.Mode.DIRETOR)
 	hud = load(HUD).new()
 	hud.theme = Kit.theme()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(hud)
 	hud.setup(self)
+	if opt.ligada and opt.inclusa and not offline.launch():
+		hud.notice("Modelo ausente ou incompatível. Diálogos do jogo ativos.", Kit.GOLD)
 	s.happened.connect(hud.on_event)
 	s.ceremony.connect(hud.on_ceremony)
 	s.prompted.connect(hud.on_prompt)
@@ -194,14 +255,15 @@ func _enter() -> void:
 	s.ceremony.connect(_on_ceremony)
 	said.clear()
 	_party_view()
-	audio.music("", 1.5)
+	if s.party == "": audio.music("", 1.5)
 	if not s.prompt.is_empty():
 		hud.on_prompt(s.prompt)
+	elif s.finished:
+		hud.panels.show_panel.call_deferred("retrospectiva")
 
 
 func skip(kind: String) -> void:
-	## Avança até algo: "evento", "prova", "festa", "votacao", "manha", "hora".
-	if s == null or s.finished:
+	if s == null or s.finished or hold or replay != null:
 		return
 	skip_kind = kind
 	match kind:
@@ -213,10 +275,14 @@ func skip(kind: String) -> void:
 			skip_to = s.now + 1440.0
 			for a: Dictionary in s.agenda:
 				if a["etapa"] in want:
-					skip_to = a["abs"] - 1.0
+					skip_to = a["abs"] + 1440.0 if marathon() else a["abs"] - 1.0
 					break
 	if hud != null:
 		hud.on_skip(true)
+
+
+func marathon() -> bool:
+	return skip_kind == "final" and not s.confined()
 
 
 func stop_skip() -> void:
@@ -226,11 +292,21 @@ func stop_skip() -> void:
 		hud.on_skip(false)
 
 
+func play_clip(event: Dictionary, rest: Array = []) -> void:
+	if replay != null or s == null or s.confined() or hud.cer.visible or skip_to > 0.0: return
+	replay = preload("res://scripts/reality/ui/replay.gd").new()
+	ui.add_child(replay)
+	replay.play(self, event, rest)
+
+
 func _process(dt: float) -> void:
+	if replay != null or (hud != null and hud.panels != null and hud.panels.open_id == "menu"): return
 	if s == null:
 		if menu != null:
 			_menu_cam()
 		return
+	var advancing := skip_to > 0.0
+	s.cruise = advancing
 	var g := 0.0
 	if not s.finished and s.prompt.is_empty() and not hold:
 		if skip_to > 0.0:
@@ -246,6 +322,8 @@ func _process(dt: float) -> void:
 			g = minf(dt, 0.1) * SPEEDS[speed] * MIN_PER_SEC
 			if g > 0.0:
 				s.run_until(s.now + g)
+	if replay != null: return
+	audio.field.listen(cam.cam.global_position, house.layout)
 	_player_move(dt)
 	var live: float = dt if not hold and skip_to < 0.0 and speed > 0 and speed < 4 else 0.0
 	s.cruise = skip_to > 0.0
@@ -256,16 +334,24 @@ func _process(dt: float) -> void:
 	var bath: Array = []
 	for p: RefCounted in s.cast:
 		var a: Node3D = avatars[p.id]
+		if p.status == "secreto":
+			var room: Dictionary = s.space.by_tag["dormir_secreto"][p.id % s.space.by_tag["dormir_secreto"].size()]
+			a.tick({"pos": room["pos"], "yaw": room["yaw"], "pose": "sentado", "seat": 0.46, "emotion": p.emotion(),
+				"visible": not s.confined() or s.player == p.id, "warp": a.position.distance_to(room["pos"]) > 1.0}, dt, dt)
+			if p.id == s.player and cam.mode == TvCamera.Mode.PRIMEIRA: a.visible = false
+			continue
 		if not p.in_house():
 			if a.visible:
 				a.tick({"visible": false}, 0.0, dt)
 				a.visible = false
 			continue
 		var st: Dictionary = stage.state(p, avatars)
-		st["warp"] = skip_to > 0.0 or speed == 4
+		st["warp"] = advancing or skip_to > 0.0 or speed == 4
 		if live > 0.0 and st["visible"]:
 			reactions.mood(p, st)
 			var eye: Vector3 = reactions.gaze(p, live)
+			if p.act.has("dupla") and st.look_at.is_finite():
+				eye = st.look_at
 			if eye.is_finite() and not (p.id == s.player and _ctl(p)):
 				st["look_at"] = eye
 			elif p.conv < 0:
@@ -274,17 +360,14 @@ func _process(dt: float) -> void:
 			st["moving"] = _pl_speed > 0.1
 			if st["moving"]:
 				st["pose"] = "andar"
-		if a.outfit_id != p.outfit and not (p.outfit == "banho" and p.act.get("id", "") != "nadar" and p.act.get("id", "") != "sol" and p.act.get("id", "") != "piscina_borda" and a.outfit_id != ""):
-			a.set_outfit(p.outfit)
-		if p.look_rev != int(a.get_meta("rev", 0)) and (p.act.get("id", "") in ["dormir", "banho"] or skip_to > 0.0):
-			a.set_meta("rev", p.look_rev)       # o corpo novo entra quando ninguém está olhando
-			a.set_looks(p.looks)
+		elif st.moving and not st.warp and p.trip.has("para") and (st.pos as Vector3).distance_to(p.trip.para) > 0.56:
+			st.pos = Locomotion.pass_by(s.space.layout, st.pos, st.yaw, _nearby(p.id, st.pos))
+		a.sync_wardrobe(p, st, dt, self)
 		if (st["pos"] as Vector3).z > house.OUT_Z:
+			st["sunlight"] = house.sunlight()
 			st["rain"] = _wx["chuva"]
 		if st["talking"] and audio.is_speaking(p.id):
 			st["mouth"] = audio.mouth_level(p.id)
-		if st["pose"] in ["nadar", "boiar"] and st["visible"] and swim.size() < 8:
-			swim.append(Vector4(st["pos"].x, st["pos"].z, 1.0 if st["pose"] == "nadar" else 0.3, p.id * 1.7))
 		if st["shower"] and st["visible"] and bath.size() < 5:
 			bath.append(st["pos"])
 		if _was.get(p.id, "") == "banheiro" and p.act.get("id", "") != "banheiro" and _cam_room() == "W" and live > 0.0:
@@ -292,9 +375,18 @@ func _process(dt: float) -> void:
 		_was[p.id] = p.act.get("id", "")
 		a.selected = p.id == cam.subject or p.id == s.player
 		a.tick(st, minf(dt, 0.1) * clampf(SPEEDS[speed], 0.0, 1.6) if not hold and skip_to < 0.0 else dt * 0.6, dt)
+		if a.anim != null and p.slot >= 0 and p.trip.is_empty():
+			house.drive(p.slot, a.anim, st.pose)
+		if p.id == s.player and cam.mode == TvCamera.Mode.PRIMEIRA: a.visible = false
+		audio.field.follow(audio, p.id, a.position, p.act.get("id", ""), st.moving, live > 0.0 and st.visible and not st.warp)
+		if audio.is_speaking(p.id): audio.move_voice(p.id, a.head_pos())
+		if st.pose in ["nadar", "boiar"] and st.visible and swim.size() < 8:
+			swim.append(Vector4(a.position.x, a.position.z, 0.75 if st.pose == "nadar" else 0.24, p.id * 1.7))
+			var impact: Vector3 = a.stroke_impact()
+			if impact.is_finite() and not st.warp: house.splash(impact)
 		people.append(st["pos"])
 	house.set_people(people)
-	house.set_swimmers(swim)
+	house.set_swimmers(swim, dt)
 	house.set_showers(bath)
 	_voices()
 	_light_t -= dt
@@ -303,12 +395,13 @@ func _process(dt: float) -> void:
 		_tune_lens()
 		_wx = s.weather()
 		house.set_weather(_wx, 0.25 * (1.0 if skip_to < 0.0 else 40.0))
+		house.set_housekeeping(s)
 		audio.rain = float(_wx["chuva"])
 		var h: float = s.minute() / 60.0
 		if absf(h - _hour) > 0.04:
 			_hour = h
 			house.set_daylight(h)
-		if (s.party != "") != (_music != ""):
+		if (s.party != "") != (_music != "") or (s.party != "" and _act != s.party_def.get("ato", 0)):
 			_party_view()
 		audio.ambience(_cam_room(), h)
 
@@ -329,18 +422,29 @@ func _cam_room() -> String:
 
 
 func _party_view() -> void:
+	_act = s.party_def.get("ato", 0) if s.party != "" else -1
 	house.set_party(s.party_def if s.party != "" else {}, s.party != "")
 	_music = str(s.party_def.get("musica", "pop")) if s.party != "" else ""
 	audio.music(_music, 2.5)
+	Dance.bpm = float(s.party_def.get("bpm", 112.0)) if s.party != "" else 112.0
+	for i: int in avatars:
+		var p: RefCounted = s.cast[i]
+		avatars[i].dance_style = Dance.pick(hash(p.nome), p.t("extroversao"), _music)
+	if s.party != "" and s.party_def.has("artista") and hud != null and skip_to < 0:
+		hud.notice(["Abertura", "No palco", "Última sequência"][_act] + "  ·  " + s.party_def.artista, Kit.GOLD)
 
 
 func _voices() -> void:
-	## Toca a fala nova das conversas perto da câmera.
-	if speed > 2 or skip_to > 0.0 or hold or s.party != "" and randf() < 0.0:
+	if speed > 2 or skip_to > 0.0 or hold or speed == 0:
 		return
 	var eye: Vector3 = cam.cam.global_position
 	for k: int in s.convs:
 		var c: Dictionary = s.convs[k]
+		if s.social.reserved(c.inter) and s.player not in c.who: continue
+		if s.confined() and not s.can_hear(s.cast[s.player], c):
+			continue
+		if refiner.enabled and not s.social.reserved(c.inter) and speed == 1 and avatars[c["a"]].head_pos().distance_to(eye) < 9.0:
+			_refine(c)
 		var l: Dictionary = stage.line_now(c)
 		if l.is_empty() or float(said.get(k, -1.0)) >= float(l["t"]):
 			continue
@@ -357,7 +461,34 @@ func _voices() -> void:
 		said.clear()
 
 
+func _refine(c: Dictionary) -> void:
+	var key: int = c["id"]
+	if _requested.has(key) or refiner.busy >= (1 if offline.online else refiner.MAX_BUSY): return
+	if _requested.size() > 300: _requested.clear()
+	_requested[key] = true
+	var version := _generation
+	var before := ""
+	for line: Dictionary in c["lines"]:
+		if line["id"] == s.player or line["t"] < s.now + (4.0 if offline.online else 0.8) or line["mv"] == "escuta":
+			before = line["txt"]
+			continue
+		var person: RefCounted = s.cast[line["id"]]
+		var context := {"a": person, "topic": c["topic"], "tone": c["tone"], "emotion": person.emotion()}
+		if before != "": context["before"] = before
+		var other: int = c["a"] if person.id != c["a"] else c["b"]
+		var link: PackedFloat32Array = person.rel[other]
+		context["stance"] = "em guarda" if link[7] > 0.25 or link[1] < -0.15 else ("à vontade" if link[1] > 0.3 else "conhecendo a pessoa")
+		context["listener"] = s.cast[other].apelido
+		refiner.refine(line["mv"], context, line["txt"], func(result: String) -> void:
+			if version == _generation and s != null and s.convs.has(key) and s.now < line["t"]:
+				line["txt"] = result)
+		break
+
+
 func _on_event(e: Dictionary) -> void:
+	if s.confined() and not s.player in e["quem"] and (e["privado"] or e["sala"] != s.cast[s.player].room): return
+	if e.tipo == "mutirao" and skip_to < 0.0 and speed in [1, 2] and e.quem.size() > 0:
+		audio.play("aplauso", avatars[e.quem[0]].head_pos(), -6.0)
 	if skip_kind == "evento" and skip_to > 0.0 and s.audience.airtime(e) > 0.72 and e["tipo"] not in ["festa", "chegada"]:
 		stop_skip()
 		speed = 1
@@ -366,15 +497,35 @@ func _on_event(e: Dictionary) -> void:
 
 
 func _on_ceremony(kind: String, _steps: Array) -> void:
+	if s.player >= 0 and not s.confined() and cam.mode in [TvCamera.Mode.TERCEIRA, TvCamera.Mode.PRIMEIRA]:
+		cam.set_mode(TvCamera.Mode.DIRETOR)
+		hud.camera_controls()
 	if kind == "final":
 		Archive.store(self)
+		save("auto")
+	elif marathon():
+		return
 	if skip_to > 0.0 and kind in ["lider", "imunidade", "paredao", "eliminacao", "final", "volta", "desistencia", "expulsao"]:
 		stop_skip()
+
+
+const Locomotion = preload("res://scripts/reality/view/locomotion.gd")
 
 
 # ------------------------------------------------------------------ participante no controle
 
 var _pl_speed := 0.0
+var _pl_velocity := Vector3.ZERO
+
+
+func _nearby(exclude: int, at: Vector3) -> PackedVector3Array:
+	var nearby := PackedVector3Array()
+	for id: int in s.inside:
+		if id == exclude: continue
+		var a: Node3D = avatars.get(id)
+		if a == null or not a.visible or absf(at.y - a.position.y) > 0.48: continue
+		if at.distance_squared_to(a.position) < 2.89: nearby.append(a.position)
+	return nearby
 
 
 func _ctl(p: RefCounted) -> bool:
@@ -382,11 +533,13 @@ func _ctl(p: RefCounted) -> bool:
 
 
 func _player_move(dt: float) -> void:
-	if s.player < 0 or hold or skip_to > 0.0:
+	if not s.confined() or hold or skip_to > 0.0 or hud.panels.open_id != "":
+		_pl_velocity = Vector3.ZERO
 		_pl_speed = 0.0
 		return
 	var p: RefCounted = s.cast[s.player]
 	if not p.in_house() or p.auto or p.conv >= 0 or p.busy or hud.typing() or cam.mode not in [TvCamera.Mode.TERCEIRA, TvCamera.Mode.PRIMEIRA]:
+		_pl_velocity = Vector3.ZERO
 		_pl_speed = 0.0
 		return
 	var m := Vector2.ZERO
@@ -394,28 +547,34 @@ func _player_move(dt: float) -> void:
 	if Input.is_key_pressed(KEY_S): m.y += 1
 	if Input.is_key_pressed(KEY_A): m.x -= 1
 	if Input.is_key_pressed(KEY_D): m.x += 1
-	if m == Vector2.ZERO or speed == 0:
+	if speed == 0 or (m == Vector2.ZERO and not _ctl(p)):
+		_pl_velocity = Vector3.ZERO
 		_pl_speed = 0.0
 		return
 	var b := Basis(Vector3.UP, cam.yaw)
 	var dir := (b.x * m.x + b.z * m.y).normalized()
-	_pl_speed = 3.2 if Input.is_key_pressed(KEY_SHIFT) else 1.75
+	var desired := dir * (3.2 if Input.is_key_pressed(KEY_SHIFT) else 1.75)
 	var from: Vector3 = s.pos_at(p)
 	var lay: OfficeLayout = s.space.layout
-	for tryd: Vector3 in [dir, Vector3(dir.x, 0, 0), Vector3(0, 0, dir.z)]:
-		var to: Vector3 = from + tryd * _pl_speed * dt
-		if tryd.length() > 0.1 and not lay.nav.is_point_solid(lay.to_cell(to + tryd * 0.12)):
-			s.player_go(to, lay.room_at(to), atan2(dir.x, dir.z))
-			return
-	_pl_speed = 0.0
+	var time := clampf(dt, 0.001, 0.18)
+	var grip := 1.0 - (0.23 * float(_wx.get("chuva", 0.0)) if from.z > house.OUT_Z else 0.0)
+	var accel := 17.0 if desired.dot(_pl_velocity) <= 0.0 else 11.0
+	_pl_velocity = _pl_velocity.move_toward(desired, accel * grip * time)
+	if _pl_velocity.is_zero_approx():
+		_pl_speed = 0.0
+		return
+	var to := Locomotion.slide(lay, from, _pl_velocity * time, _nearby(p.id, from))
+	_pl_velocity = (to - from) / time
+	_pl_speed = _pl_velocity.length()
+	if _pl_speed > 0.001:
+		s.player_go(to, lay.room_at(to), atan2(_pl_velocity.x, _pl_velocity.z))
 
 
 func _menu_cam() -> void:
-	var t := Time.get_ticks_msec() * 0.00004
-	var c := Vector3(house.layout.W * 0.5, 0, house.layout.D * 0.5)
-	cam.cam.position = c + Vector3(sin(t) * 30.0, 13.0, cos(t) * 26.0)
-	cam.cam.look_at(c + Vector3(0, 1.0, 0))
-	cam.cam.fov = 40.0
+	var t := Time.get_ticks_msec() * 0.000105
+	cam.cam.position = Vector3(18.7 + sin(t) * 1.55, 2.32 + 0.23 * cos(t), 33.45)
+	cam.cam.look_at(Vector3(22.7, 1.27, 23.0))
+	cam.cam.fov = 53.0
 
 
 func save(name_: String) -> bool:

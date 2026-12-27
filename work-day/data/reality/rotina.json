@@ -1,0 +1,27 @@
+{
+  "ritmos": {
+    "pausa": ["Trabalho sentado e pausas curtas", 0.22, "alongar", "Pausas para alongar"],
+    "leve": ["Caminhadas no bairro", 0.37, "esteira", "Caminhar um pouco"],
+    "agua": ["Natação por prazer", 0.54, "nadar", "Nadar na piscina"],
+    "danca": ["Ensaios de dança com amigos", 0.57, "dancar", "Dançar com a turma"],
+    "academia": ["Musculação regular", 0.71, "treinar", "Treinar força"],
+    "corrida": ["Corridas de rua", 0.75, "esteira", "Treinar fôlego"],
+    "atleta": ["Treino competitivo e dias de recuperação", 0.89, "treinar", "Alternar treino e recuperação"]
+  },
+  "preferencias": {
+    "conforto": "Prefere roupas confortáveis para passar o dia.",
+    "palco": "Gosta de se destacar na festa com um look novo.",
+    "pratico": "Monta a roupa do dia logo ao acordar.",
+    "inventivo": "Combina as peças da mala de um jeito diferente a cada dia."
+  },
+  "foco": {"livre":"Meu ritmo", "treino":"Treinar", "descanso":"Recuperar", "casa":"Cuidar da casa"},
+  "tarefas": {"cozinhar":"cozinhar", "refeicao":"preparar marmitas", "lavar_louca":"lavar a louça", "lavar_roupa":"lavar roupas", "limpar":"limpar", "guardar_roupa":"dobrar roupas", "arrumar_cama":"arrumar a cama"},
+  "mutiroes": [
+    ["Cozinha em equipe", ["cozinhar", "refeicao", "lavar_louca"]],
+    ["Casa em ordem", ["arrumar_cama", "limpar", "guardar_roupa", "lavar_roupa"]],
+    ["Todo mundo ajuda", ["cozinhar", "lavar_louca", "limpar", "lavar_roupa", "arrumar_cama"]]
+  ],
+  "visual": ["Rotina", "Treino", "Festa", "Descanso"],
+  "roupas": {"casual":"dia a dia", "festa":"festa", "banho":"piscina", "pijama":"pijama", "treino":"treino", "prova":"prova"},
+  "bem_estar": {"descanso":"Dormi pouco. Vou precisar de um intervalo.", "equilibrio":"Alimentação e sono em dia. Hoje posso manter o ritmo.", "intervalo":"Meu corpo está pedindo uma pausa entre treinos.", "energia":"Preciso fazer uma refeição para recuperar energia.", "inicio":"Ainda estou descobrindo meu ritmo dentro da casa."}
+}

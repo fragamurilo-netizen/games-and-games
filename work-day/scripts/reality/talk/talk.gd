@@ -14,8 +14,8 @@ const MEM := {"recorda": 0.94, "critica": 0.45, "acusacao": 0.6, "provocacao": 0
 const FAM := {"xinga": "", "aparta": "", "chamego": "", "papo": "papo", "historia": "", "resposta": "resposta", "pergunta": "", "desabafo": "desabafo", "fofoca": "fofoca", "combina_voto": "combina_voto", "estrategia": "estrategia", "conselho": "",
 	"critica": "", "rebate": "briga", "acusacao": "briga", "grito": "briga", "ameaca": "", "confronta_mentira": "briga", "defesa_propria": "briga", "flerte": "flerte", "concorda": "", "discorda": "", "duvida": "",
 	"defende_terceiro": "", "reage_fofoca": "", "promete": "", "recorda": "", "piada": "", "provocacao": "", "convite_danca": "", "lamenta": "", "pede_desculpa": "", "propoe_alianca": "", "elogio": "", "muda_assunto": ""}
-## Lembranças que cabem em cada movimento carinhoso.
-const MEM_ONLY := {"agradece": ["consolo", "defesa", "salvo", "elogio", "abraco", "perdao", "cozinhou", "desculpa", "segredo", "comida_pouca", "poder"], "elogio": ["prova_venceu", "prova_perdeu", "lider", "cozinhou", "defesa", "consolo", "roda_verdade", "piada"],
+
+const MEM_ONLY := {"agradece": ["consolo", "defesa", "salvo", "elogio", "abraco", "perdao", "cozinhou", "mutirao", "desculpa", "segredo", "comida_pouca", "poder"], "elogio": ["prova_venceu", "prova_perdeu", "lider", "cozinhou", "mutirao", "defesa", "consolo", "roda_verdade", "piada"],
 	"flerte": ["flerte", "beijo", "danca", "casal", "abraco"]}
 ## Movimentos em que a lembrança é sobre o terceiro, não sobre quem ouve.
 const ABOUT_C := ["fofoca", "estrategia", "combina_voto", "desabafo"]
@@ -25,7 +25,7 @@ const HOT := ["xinga", "critica", "rebate", "acusacao", "grito", "confronta_ment
 const STARTS := {"ah": 1, "olha": 1, "ó": 1, "ei": 1, "oi": 1, "ai": 1, "nossa": 1, "gente": 1, "então": 1, "é": 1, "ih": 1, "hum": 1, "eita": 1, "rapaz": 1, "tá": 1, "não": 1, "sim": 1, "sabe": 1, "ué": 1, "opa": 1, "pera": 1, "peraí": 1, "enfim": 1, "hahaha": 1, "engraçado": 1, "mentira": 1, "para": 1, "meu": 1, "fala": 1, "jura": 1, "poxa": 1, "falando": 1, "obrigado": 1, "obrigada": 1, "quer": 1, "escuta": 1, "chega": 1, "beleza": 1, "calma": 1, "mano": 1, "cara": 1, "pô": 1, "uau": 1, "bom": 1, "boa": 1, "lembra": 1, "tô": 1, "aí": 1, "mãe": 1, "olhe": 1, "epa": 1, "licença": 1, "senta": 1, "vem": 1, "posso": 1, "deixa": 1, "fechado": 1, "exatamente": 1, "verdade": 1, "sério": 1, "e": 1, "mas": 1, "isso": 1, "ou": 1, "pois": 1, "agora": 1, "quando": 1, "vou": 1, "tem": 1, "imagina": 1}
 ## Que tipo de opinião cada lembrança pede no confessionário.
 const OPINA := {"ferido": ["agressao", "bebida_cara", "briga", "provocacao", "critica", "acusacao", "voto_contra", "indicacao", "exclusao", "castigo", "mentira", "mentira_descoberta", "promessa_quebrada", "fofoca", "rompimento", "roda_verdade", "louca_suja"],
-	"afeto": ["separou", "consolo", "desabafo", "abraco", "elogio", "defesa", "perdao", "pazes", "desculpa", "conversa", "piada", "segredo", "salvo", "cozinhou", "chegada"], "romance": ["noite_juntos", "flerte", "beijo", "casal", "danca"], "fim": ["fora", "termino"],
+	"afeto": ["separou", "consolo", "desabafo", "abraco", "elogio", "defesa", "perdao", "pazes", "desculpa", "conversa", "piada", "segredo", "salvo", "cozinhou", "mutirao", "chegada"], "romance": ["noite_juntos", "flerte", "beijo", "casal", "danca"], "fim": ["fora", "termino"],
 	"jogo": ["combinou_voto", "alianca", "promessa", "voto", "poder", "imune", "lider", "prova_venceu"], "triste": ["prova_perdeu", "choro", "saudade", "eliminacao", "desistencia", "paredao", "comida_pouca", "telefone"]}
 ## Coisas que a casa toda viu: na boca de quem não participou ainda valem como fato próprio.
 const PUBLIC := ["eliminacao", "desistencia", "volta", "lider", "prova_venceu", "poder", "telefone", "bebedeira", "quarto_secreto"]
@@ -33,7 +33,7 @@ const GROUPS := {"conflito": ["briga", "provocacao", "critica", "acusacao", "rom
 	"jogo": ["voto", "voto_contra", "combinou_voto", "alianca", "promessa", "promessa_quebrada", "indicacao", "paredao", "poder", "mentira", "mentira_descoberta", "imune", "fofoca"],
 	"emocao": ["desabafo", "consolo", "choro", "saudade", "perdao", "pazes", "desculpa", "abraco", "telefone", "segredo", "defesa"], "prova": ["lider", "prova_venceu", "prova_perdeu"], "festa": ["festa", "bebedeira"], "humor": ["piada", "castigo", "cozinhou"], "eliminacao": ["eliminacao", "desistencia"]}
 const EV_BAD := ["mentira", "mentira_descoberta", "promessa_quebrada", "provocacao", "exclusao", "fofoca", "louca_suja", "briga", "acusacao", "critica", "bebedeira"]
-const EV_GOOD := ["lider", "prova_venceu", "defesa", "consolo", "volta", "salvo", "campeao", "cozinhou", "perdao", "imune", "piada"]
+const EV_GOOD := ["lider", "prova_venceu", "defesa", "consolo", "volta", "salvo", "campeao", "cozinhou", "mutirao", "perdao", "imune", "piada"]
 const F_NAMES := ["raquel", "ingrid", "simone", "michele", "kethlen", "thaís", "tatiane", "jamile", "adriele", "maitê", "elaine", "aline", "yasmin", "alice", "beatriz", "isabel", "carmen", "ester", "ruth", "liz", "karen", "vivian", "jaqueline", "nicole", "rose", "cibele", "solange", "miriam", "taís", "inês", "agnes", "iris", "dirce", "ivone", "marlene", "irene", "gisele", "rayane", "suellen", "evelyn", "stephanie", "monique", "viviane", "liliane", "cristiane", "daiane", "eliane", "luciane", "giovane", "esther"]
 const M_NAMES := ["cauã", "josué", "luca", "joshua", "nikita", "ubirajara", "juca", "gianluca", "cauê", "jean-luca"]
 
@@ -442,8 +442,26 @@ func _frame(ev: Dictionary, who: Array, star: int, rng: RandomNumberGenerator) -
 
 
 func post(ev: Dictionary, profile: Variant, names: Array, rng: RandomNumberGenerator) -> String:
+	if ev.get("d", {}).get("marco") == "palco": return ev.d.chamada
 	var tp := str(profile.get("tipo", profile.get("perfil", "casual"))) if profile is Dictionary else str(profile)
 	var who := _names_of(ev, names)
+	if who.size() >= 2 and ev.get("d", {}).has("marco"):
+		var duo := [who[0].apelido, who[1].apelido]
+		match ev.d.marco:
+			"encontro":
+				if tp in ["noticia", "notícia"] and not ev.d.lembranca:
+					return "%s convidou %s para %s." % [duo[0], duo[1], ev.d.programa]
+				return "%s pra %s: “%s”" % [duo[0], duo[1], ev.d.fala]
+			"versao":
+				if tp in ["noticia", "notícia"]: return "%s foi atrás de %s e ouviu “%s”" % [duo[0], duo[1], ev.d.fala]
+				if ev.d.resposta == "recua": return "%s perguntou e %s voltou atrás. E agora?" % duo
+				return "Na conversa de %s com %s teve um “%s” 👀" % [duo[0], duo[1], ev.d.fala]
+			"reparo":
+				if tp in ["noticia", "notícia"]: return "%s cumpriu o que disse e voltou a ajudar %s." % duo
+				return ["Foi só um gesto, mas olha a diferença entre %s e %s agora.", "Será que %s tá fazendo isso por %s ou pela câmera?", "Até que enfim %s fez alguma coisa por %s."][rng.randi_range(0, 2)] % duo
+			"recaida": return "De novo, %s? E pensar que %s deu outra chance." % duo
+			"troca": return "%s lembrou de quem ajudou e retribuiu o favor de %s." % duo
+			"chance": return "Será que %s e %s vão se entender dessa vez?" % duo
 	var star := 0
 	if profile is Dictionary and profile.has("quem"):
 		for i in who.size():
@@ -485,10 +503,12 @@ static func _again(t: String, s: RefCounted) -> String:
 
 
 func headline(ev: Dictionary, names: Array, rng: RandomNumberGenerator) -> String:
+	if ev.get("d", {}).get("marco") == "palco": return ev.d.chamada
 	return _one("manchete", _frame(ev, _names_of(ev, names), 0, rng), rng)
 
 
 func recap(ev: Dictionary, names: Array, rng: RandomNumberGenerator) -> String:
+	if ev.get("d", {}).get("marco") == "palco": return ev.d.chamada
 	var s := _frame(ev, _names_of(ev, names), 0, rng)
 	return _again(_one("recap", s, rng), s)
 

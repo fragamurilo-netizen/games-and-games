@@ -11,9 +11,11 @@ const HM = preload("res://scripts/reality/sim/housemate.gd")
 const CastGen = preload("res://scripts/reality/sim/cast_gen.gd")
 const Defs = preload("res://scripts/reality/sim/defs.gd")
 const Wardrobe = preload("res://scripts/reality/view/avatar_wardrobe.gd")
+const Atelier = preload("res://scripts/reality/view/atelier.gd")
+const MorphPad = preload("res://scripts/reality/ui/morph_pad.gd")
 const Avatar = preload("res://scripts/reality/view/avatar.gd")
 const Hair = preload("res://scripts/reality/view/avatar_hair.gd")
-const TABS := [["pessoa", "Pessoa"], ["rosto", "Rosto"], ["olhos", "Olhos"], ["nariz", "Nariz e boca"], ["pele", "Pele"], ["make", "Maquiagem"], ["cabelo", "Cabelo"], ["barba", "Barba"], ["corpo", "Corpo"], ["roupa", "Roupas"], ["enfeite", "Acessórios"],
+const TABS := [["pessoa", "Pessoa"], ["molde", "Modelar"], ["rosto", "Rosto"], ["olhos", "Olhos"], ["nariz", "Nariz e boca"], ["pele", "Pele"], ["make", "Maquiagem"], ["cabelo", "Cabelo"], ["barba", "Barba"], ["corpo", "Corpo"], ["jeito", "Movimento"], ["roupa", "Roupas"], ["enfeite", "Acessórios"],
 	["tatuagem", "Tatuagens"], ["historia", "História"], ["mente", "Personalidade"], ["voz", "Voz"]]
 const FACE_TABS := ["rosto", "olhos", "nariz", "pele", "make", "cabelo", "barba", "voz"]
 ## Genes do MakeHuman (looks.rosto) por aba; as formas extras (looks.formas) entram pelo grupo de formas.json.
@@ -29,9 +31,12 @@ const MAKE_COL := ["#d9707a", "#c4574f", "#e08a7a", "#a8433f", "#8c2f45", "#5b1a
 const BEARD := {"nenhuma": "Sem barba", "rala": "Por fazer", "curta": "Curta", "cheia": "Cheia", "lenhador": "Lenhador", "desenhada": "Desenhada", "cavanhaque": "Cavanhaque", "circular": "Circular", "vandyke": "Van Dyke", "ancora": "Âncora", "bigode": "Bigode", "ferradura": "Ferradura", "mosca": "Mosca", "costeletas": "Costeletas"}
 const BROWS := {"": "Natural", "fina": "Fina", "grossa": "Cheia", "raspada": "Raspada"}
 const GLASSES := {"": "Sem óculos", "grau": "De grau", "redondo": "Redondos", "quadrado": "Quadrados", "sol": "Escuros"}
-const MOODS := {"neutro": "Neutro", "felicidade": "Feliz", "raiva": "Bravo", "tristeza": "Triste", "desconfianca": "Desconfiado", "euforia": "Eufórico", "medo": "Assustado", "vergonha": "Sem graça"}
-const POSES := {"em_pe": "Parado", "conversar": "Conversando", "discutir": "Discutindo", "rir": "Rindo", "dancar": "Dançando", "sentado": "Sentado", "treinar": "Treinando"}
-const LIGHTS := {"estudio": "Estúdio", "dia": "Dia", "noite": "Noite", "festa": "Festa"}
+const FACE_NAMES := ["Largo", "Alongado", "Angular", "Redondo", "Delicado", "Ponte alta", "Olhos grandes", "Testa alta", "Lábios cheios", "Equilibrado"]
+const MOODS := {"neutro": "Neutro", "felicidade": "Feliz", "raiva": "Bravo", "tristeza": "Triste", "desconfianca": "Desconfiado", "euforia": "Eufórico", "medo": "Assustado", "vergonha": "Sem graça",
+	"ansiedade": "Ansioso", "culpa": "Culpado", "orgulho": "Orgulhoso", "esperanca": "Esperançoso", "frustracao": "Frustrado", "solidao": "Solitário", "saudade": "Com saudade", "tedio": "Entediado",
+	"entusiasmo": "Empolgado", "alivio": "Aliviado", "estresse": "Estressado", "exaustao": "Exausto"}
+const POSES := {"em_pe": "Parado", "andar": "Caminhando", "ouvir": "Escutando", "conversar": "Conversando", "discutir": "Discutindo", "rir": "Rindo", "dancar": "Dançando", "balanco": "Balanço", "sentado": "Sentado", "treinar": "Treinando"}
+const LIGHTS := {"estudio": "Estúdio", "dia": "Dia", "sol": "Sol", "noite": "Noite", "festa": "Festa"}
 const STYLE := {"basico": "Básico", "praiano": "Praiano", "urbano": "Urbano", "sertanejo": "Sertanejo", "fashion": "Fashion", "social": "Social", "esportivo": "Esportivo", "alternativo": "Alternativo", "romantico": "Romântico"}
 const WEAR := {"casual": "Dia a dia", "festa": "Festa", "treino": "Treino", "prova": "Prova", "banho": "Piscina", "pijama": "Pijama"}
 const ACC := {"brincos": "Brincos", "colar": "Colar", "pulseira": "Pulseira", "relogio": "Relógio", "anel": "Anel", "argola": "Argolas", "alargador": "Alargador", "gargantilha": "Gargantilha", "piercing_nariz": "Piercing no nariz", "septo": "Piercing no septo", "piercing_sobrancelha": "Piercing na sobrancelha", "piercing_labio": "Piercing no lábio", "batom": "Batom"}
@@ -62,10 +67,36 @@ var _load: Label
 var _set := 0                   # conjunto do armário em edição
 var _tat := 0                   # tatuagem em edição
 var _mood := "felicidade"
+var _hair_page := "corte"
+var _hair_group := ""
+var _apply_strength := 0.78
 var _pose := ""
+var _poses_menu: OptionButton
+var _lights_menu: OptionButton
+var _before_move := ""
+var _manner_data: Dictionary = {}
+var _profile_buttons: Array[Button] = []
+var _pace := 1.45
+const Manner = preload("res://scripts/reality/view/avatar_manner.gd")
 var _undo: Array = []           # aparências anteriores
 var _redo: Array = []
 var _last := ""                 # retrato do estado para saber o que mudou
+var _zone := "Crânio"
+var _pairs := {}
+var _showcase := false
+var _rate := 1.0
+var _sun := false
+var _preview := {"wet": 0.0, "sweat": 0.0, "flush": 0.0}
+var _voice_clock := 0.0
+var _frame_mode := "auto"
+var _camera_height := 0.5
+var _framing := 1.18
+var _blend_amount := 0.55
+var _comparing := false
+var _compare_button: Button
+var _reference_button: Button
+var _reference := {}
+var _reference_seed := 0
 var _hold := 0.0
 var _env: Environment
 var _keys: Array[SpotLight3D] = []
@@ -77,12 +108,13 @@ func open(c: Dictionary) -> void:
 	looks = L.looks_of(card)
 	_rng.randomize()
 	_fill()
+	_reference = looks.duplicate(true)
+	_reference_seed = L.seed_of(card)
 	_last = JSON.stringify(looks)
 
 
 func _fill() -> void:
-	## Ficha antiga ou importada pode vir sem os campos novos.
-	for k: String in ["rosto", "corpo", "formas", "pele_det", "make", "cabelo_fx", "armario"]:
+	for k: String in ["rosto", "corpo", "formas", "pele_det", "make", "cabelo_fx", "armario", "jeito"]:
 		if not looks.get(k) is Dictionary:
 			looks[k] = {}
 	for k: String in ["tatuagens", "acessorios"]:
@@ -122,13 +154,13 @@ func _ready() -> void:
 	h.size_flags_vertical = SIZE_EXPAND_FILL
 	h.mouse_filter = MOUSE_FILTER_IGNORE
 	v.add_child(h)
-	var rail := K.vbox(5)
+	var rail := K.vbox(4)
 	rail.custom_minimum_size.x = 236
 	h.add_child(rail)
 	for t: Array in TABS:
 		var b := L.btn(t[1], show_tab.bind(t[0]), 25)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size.y = 46
+		b.custom_minimum_size.y = 42
 		_tabs[t[0]] = b
 		rail.add_child(b)
 	var mid := L.spring()
@@ -142,18 +174,48 @@ func _ready() -> void:
 	look.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT, PRESET_MODE_MINSIZE, 8)
 	look.grow_vertical = GROW_DIRECTION_BEGIN
 	mid.add_child(look)
-	for q: Array in [["Expressão", MOODS, func(k: String) -> void: _mood = k], ["Pose", POSES, func(k: String) -> void: _pose = k], ["Luz", LIGHTS, _light]]:
+	_reference_button = L.btn("Fixar referência", _reference_set, 20)
+	_compare_button = L.btn("Ver referência", func() -> void: pass, 20)
+	_compare_button.tooltip_text = "Mantenha pressionado para comparar o mesmo ângulo e iluminação."
+	_compare_button.button_down.connect(_compare.bind(true))
+	_compare_button.button_up.connect(_compare.bind(false))
+	look.add_child(_reference_button)
+	look.add_child(_compare_button)
+	for q: Array in [["Expressão", MOODS, func(k: String) -> void: _mood = k], ["Pose", POSES, _pick_pose], ["Luz", LIGHTS, _light]]:
 		var ob := OptionButton.new()
 		L.wire(ob)
 		ob.custom_minimum_size = Vector2(200, 40)
 		var ks: Array = q[1].keys()
 		for k: String in ks:
 			ob.add_item("%s: %s" % [q[0], q[1][k]])
+		if q[0] == "Pose": _poses_menu = ob
+		if q[0] == "Luz": _lights_menu = ob
 		if q[0] == "Expressão":
 			ob.select(1)
 		var pick: Callable = q[2]
 		ob.item_selected.connect(func(i: int) -> void: pick.call(ks[i]))
 		look.add_child(ob)
+	var turntable := L.btn("Girar 360°", func() -> void: pass, 20)
+	turntable.toggle_mode = true
+	turntable.toggled.connect(func(on: bool) -> void:
+		_showcase = on
+		turntable.text = "Parar giro" if on else "Girar 360°")
+	look.add_child(turntable)
+	var lens := OptionButton.new()
+	L.wire(lens)
+	for option: String in ["Câmera automática", "Corpo inteiro", "Rosto", "Busto", "Cintura", "Calçados"]:
+		lens.add_item(option)
+	lens.item_selected.connect(func(idx: int) -> void:
+		_frame_mode = ["auto", "corpo", "rosto", "busto", "cintura", "pes"][idx]
+		_zoom = 1.0)
+	look.add_child(lens)
+	var speed := OptionButton.new()
+	L.wire(speed)
+	for option: String in ["Ritmo normal", "Metade da velocidade", "Câmera lenta", "Pausar movimento"]:
+		speed.add_item(option)
+	speed.item_selected.connect(func(idx: int) -> void:
+		_rate = [1.0, 0.5, 0.2, 0.0][idx])
+	look.add_child(speed)
 	var p := PanelContainer.new()
 	p.custom_minimum_size.x = 640
 	p.add_theme_stylebox_override("panel", K.box(Color(K.PANEL, 0.94), 16, 0, K.LINE, 24))
@@ -167,7 +229,7 @@ func _ready() -> void:
 	p.add_child(_scroll)
 	add_child(L.margin(v, 60, 36))
 	show_tab("pessoa")
-	(_tabs["pessoa"] as Control).grab_focus()
+	(_tabs["pessoa"] as Control).grab_focus.call_deferred()
 
 
 func _save() -> void:
@@ -204,7 +266,7 @@ func _stage() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("0c1230")
+	e.background_color = Color("060e19")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.66, 0.7, 0.85)
 	e.ambient_light_energy = 0.4
@@ -223,11 +285,15 @@ func _stage() -> void:
 		l.spot_angle = 40.0
 		l.spot_attenuation = 0.6
 		l.shadow_enabled = q[3]
-		l.shadow_bias = 0.01
-		l.shadow_normal_bias = 0.4
+		var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+		l.shadow_bias = 0.058 if compat else 0.01
+		l.shadow_normal_bias = 1.12 if compat else 0.4
+		l.light_specular = 0.45
+		l.light_size = 0.22
 		_vp.add_child(l)
 		_keys.append(l)
 		l.look_at_from_position(q[0], Vector3(0, 1.05, 0))
+	_light("estudio")
 	# palco redondo e fundo em degradê
 	var disc := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -237,12 +303,12 @@ func _stage() -> void:
 	cm.radial_segments = 96
 	disc.mesh = cm
 	disc.position.y = -0.04
-	disc.material_override = _mat(Color("1a2350"), 0.35)
+	disc.material_override = _mat(Color("1c2733"), 0.35)
 	_vp.add_child(disc)
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.8
-	tm.outer_radius = 0.825
+	tm.outer_radius = 0.811
 	tm.rings = 96
 	ring.mesh = tm
 	ring.position.y = -0.005
@@ -261,8 +327,8 @@ func _stage() -> void:
 	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var g := GradientTexture2D.new()
 	g.gradient = Gradient.new()
-	g.gradient.set_color(0, Color("3a2f86"))
-	g.gradient.set_color(1, Color("0c1230"))
+	g.gradient.set_color(0, Color("334051"))
+	g.gradient.set_color(1, Color("060e19"))
 	g.fill = GradientTexture2D.FILL_RADIAL
 	g.fill_from = Vector2(0.5, 0.5)
 	g.fill_to = Vector2(0.5, 1.0)
@@ -274,28 +340,31 @@ func _stage() -> void:
 	_vp.add_child(_cam)
 	_av = Avatar.new()
 	_vp.add_child(_av)
+	_av.set_personality(card.traits)
 	_av.setup(looks, L.seed_of(card))
 	_av.selected = true
 	_frame(1.0)
 
 
 func _light(id: String) -> void:
-	## A mesma pessoa em luzes diferentes: o rosto precisa funcionar em todas.
-	var t: Dictionary = {"estudio": [[5.5, Color(1.0, 0.93, 0.85)], [1.7, Color(0.8, 0.88, 1.0)], [6.0, Color("ff6fa6")], [5.0, Color("6fe9ff")], 0.4, Color(0.66, 0.7, 0.85)],
+	var t: Dictionary = {"estudio": [[4.65, Color(1.0, 0.938, 0.88)], [2.2, Color(0.86, 0.92, 1.0)], [3.4, Color("ffb099")], [3.0, Color("9ad5ff")], 0.44, Color(0.77, 0.81, 0.88)],
 		"dia": [[8.0, Color(1.0, 0.97, 0.9)], [3.2, Color(0.75, 0.86, 1.0)], [2.0, Color(1.0, 0.95, 0.85)], [2.0, Color(0.85, 0.93, 1.0)], 0.9, Color(0.72, 0.80, 0.92)],
+		"sol": [[9.1, Color("ffe4c1")], [2.1, Color("96ccf4")], [4.5, Color("ffc58a")], [1.7, Color("a6dce4")], 0.71, Color("bad1e3")],
 		"noite": [[2.6, Color(1.0, 0.72, 0.45)], [0.6, Color(0.45, 0.55, 0.9)], [1.6, Color(0.5, 0.6, 1.0)], [1.2, Color(1.0, 0.7, 0.45)], 0.14, Color(0.35, 0.42, 0.7)],
 		"festa": [[3.6, Color("ff2e7e")], [3.2, Color("19e3ff")], [7.0, Color("ffc93c")], [7.0, Color("8a5bff")], 0.12, Color(0.5, 0.35, 0.7)]}
-	var q: Array = []
-	var all: Array = t.values()
-	q = all[LIGHTS.keys().find(id)]
+	_sun = id == "sol"
+	if _lights_menu != null: _lights_menu.select(LIGHTS.keys().find(id))
+	var q: Array = t[id]
 	for i in 4:
-		_keys[i].light_energy = q[i][0]
+		var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+		_keys[i].light_energy = q[i][0] * ((0.54 if i == 0 else (0.33 if i == 1 else 0.41)) if compat else 1.0)
 		_keys[i].light_color = q[i][1]
-	_env.ambient_light_energy = q[4]
+	_env.ambient_light_energy = q[4] * (0.65 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0)
 	_env.ambient_light_color = q[5]
 
 
 func undo() -> void:
+	_take_snapshot()
 	if _undo.is_empty():
 		return
 	_redo.append(JSON.stringify(looks))
@@ -303,6 +372,7 @@ func undo() -> void:
 
 
 func redo() -> void:
+	_take_snapshot()
 	if _redo.is_empty():
 		return
 	_undo.append(JSON.stringify(looks))
@@ -316,6 +386,9 @@ func _restore(t: String) -> void:
 		_fill()
 		_last = JSON.stringify(looks)
 		_dirty = 0.02
+		if tab == "roupa":
+			_set = clampi(_set, 0, maxi(0, looks.armario.get(_outfit, []).size() - 1))
+			_wear(_outfit)
 		show_tab(tab)
 
 
@@ -344,31 +417,44 @@ func _process(dt: float) -> void:
 		return
 	if not _drag:
 		_spin *= exp(-5.0 * dt)
-		_yaw += _spin
+		_yaw += _spin + (dt * 0.56 if _showcase else 0.0)
 	if _dirty >= 0.0:
 		_dirty -= dt
 		if _dirty < 0.0:
 			if _av._job != null:
 				_dirty = 0.05          # espera o corpo que está sendo montado e refaz com o último ajuste
 			else:
-				_av.seed_v = L.seed_of(card)
+				_av.seed_v = _reference_seed if _comparing else L.seed_of(card)
 				looks["idade"] = card["idade"]
-				_av.set_looks(looks)
+				_av.set_personality(card.traits)
+				_av.set_looks(_reference if _comparing else looks)
 	if _hold > 0.0:
 		# guarda um passo de desfazer quando a mão para de mexer no controle
 		_hold -= dt
 		if _hold <= 0.0:
-			var now := JSON.stringify(looks)
-			if now != _last:
-				_undo.append(_last)
-				if _undo.size() > 60:
-					_undo.pop_front()
-				_redo.clear()
-				_last = now
-	var close := tab in FACE_TABS
+			_take_snapshot()
+	var close: bool = tab in FACE_TABS or (tab == "molde" and _axes()[0] == "rosto")
 	var pose := _pose if _pose != "" else ("conversar" if tab in ["voz", "historia"] else "em_pe")
-	_av.tick({"pos": Vector3.ZERO, "yaw": _yaw, "warp": true, "pose": pose, "seat": 0.46, "talking": tab == "voz" or pose in ["conversar", "discutir"], "emotion": _mood, "emo_w": 0.0 if _mood == "neutro" else (0.35 if _mood == "felicidade" else 0.85),
-		"look_at": _cam.global_position if absf(angle_difference(0.0, _yaw)) < 0.9 else Vector3.INF}, dt, dt)
+	var state := {"pos": Vector3.ZERO, "yaw": _yaw, "warp": true, "provador": _rate > 0.0, "pose": pose, "seat": 0.46, "talking": tab == "voz" or pose in ["conversar", "discutir"], "emotion": _mood, "emo_w": 0.0 if _mood == "neutro" else (0.35 if _mood == "felicidade" else 0.85),
+		"look_at": _cam.global_position if absf(angle_difference(0.0, _yaw)) < 0.9 else Vector3.INF}
+	if _sun:
+		var dir: Vector3 = (_keys[0].global_position - Vector3.UP * 1.3).normalized()
+		state.sunlight = Vector4(dir.x, dir.y, dir.z, 1.0)
+	state.merge(_preview, true)
+	state.wet_hair = _preview.wet
+	if pose == "balanco":
+		state.pose = "dancar"
+		state.dance = "balanco"
+	if pose == "andar": state.passarela = _pace
+	if pose == "conversar":
+		state.words = str(card.voz.get("bordao", ""))
+		_voice_clock = fposmod(_voice_clock + dt * _rate * 0.32, 1.0)
+		state.phrase_t = _voice_clock
+	_av.tick(state, dt * _rate, dt * _rate)
+	if _frame_mode != "auto":
+		close = _frame_mode == "rosto"
+	var desired := float({"busto": 0.75, "cintura": 0.55, "pes": 0.125}.get(_frame_mode, 0.5))
+	_camera_height = lerpf(_camera_height, desired, 1.0 - exp(-6.0 * dt))
 	_focus = lerpf(_focus, 1.0 if close else 0.0, 1.0 - exp(-6.0 * dt))
 	_frame(dt)
 	_load.visible = not _av.ready_body()
@@ -376,10 +462,12 @@ func _process(dt: float) -> void:
 
 func _frame(_dt: float) -> void:
 	var H := _av.head_h if _av.ready_body() else float(looks.get("altura", 1.7))
-	var body_c := Vector3(0, H * 0.5, 0)
+	var body_c := Vector3(0, H * _camera_height, 0)
 	var head_c := Vector3(0, H * 0.925, 0)
 	var c := body_c.lerp(head_c, _focus)
-	var dist := lerpf(H * 1.18 / (2.0 * tan(deg_to_rad(12.0))), 1.15, _focus) * _zoom
+	var height := float({"busto": 0.61, "cintura": 0.57, "pes": 0.33}.get(_frame_mode, 1.18))
+	_framing = lerpf(_framing, height, 1.0 - exp(-6.0 * _dt))
+	var dist := lerpf(H * _framing / (2.0 * tan(deg_to_rad(12.0))), 1.15, _focus) * _zoom
 	# o centro livre entre o menu e o painel fica à esquerda do meio da tela
 	var shift := dist * tan(deg_to_rad(12.0)) * 0.36
 	_cam.position = c + Vector3(shift, 0.04, dist)
@@ -402,16 +490,24 @@ func _keep_scroll(y: int) -> void:
 
 func show_tab(id: String) -> void:
 	var keep := _scroll.scroll_vertical if tab == id else 0
+	if tab != id:
+		if id == "jeito":
+			_before_move = _pose
+			_pose = "andar"
+		elif tab == "jeito":
+			_pose = _before_move
+		_poses_menu.select(maxi(0, POSES.keys().find(_pose)))
 	tab = id
 	_keep_scroll.call_deferred(keep)
 	for t: String in _tabs:
 		L.dressed(_tabs[t], t == id)
 	K.clear(_panel)
-	if not id in ["roupa", "tatuagem"] and _outfit != "casual":
+	if (_outfit == "escultura" and id != "corpo") or (_outfit != "escultura" and id not in ["roupa", "tatuagem", "pele", "cabelo"] and _outfit != "casual"):
 		_set = 0
 		_wear("casual")
 	match id:
 		"pessoa": _tab_person()
+		"molde": _sculpt()
 		"rosto": _tab_face()
 		"olhos": _tab_eyes()
 		"nariz": _tab_nose()
@@ -420,6 +516,7 @@ func show_tab(id: String) -> void:
 		"cabelo": _tab_hair()
 		"barba": _tab_beard()
 		"corpo": _tab_body()
+		"jeito": _tab_manner()
 		"roupa": _tab_clothes()
 		"enfeite": _tab_extras()
 		"tatuagem": _tab_tattoo()
@@ -445,6 +542,16 @@ func _field(name_: String, c: Control) -> void:
 
 
 func _tab_person() -> void:
+	_head("Direção de estilo")
+	var choices := K.hbox(8)
+	var art := preload("res://scripts/reality/view/cast_style.gd")
+	for key: String in art.LABEL:
+		choices.add_child(L.btn(art.LABEL[key], func() -> void:
+			art.dress(looks, key)
+			touch()
+			show_tab("pessoa"), 20))
+	_panel.add_child(choices)
+	_panel.add_child(K.label("Altera traços, penteado e estilo. Preserva o armário salvo.", 18, K.SOFT, K.BODY, true))
 	_head("Quem é")
 	_field("Nome", L.edit(card["nome"], func(t: String) -> void:
 		card["nome"] = t.left(40)
@@ -468,7 +575,7 @@ func _tab_person() -> void:
 				card["regiao"] = rg
 				card["voz"]["regiao"] = rg)
 	_field("Cidade", city)
-	_panel.add_child(L.slider("Idade", card["idade"], 21, 75, func(x: float) -> void:
+	_panel.add_child(L.slider("Idade", card["idade"], 22, 82, func(x: float) -> void:
 		card["idade"] = int(x)
 		touch(), func(x: float) -> String: return "%d anos" % int(x), 1.0, 150))
 	_head("Gênero")
@@ -557,17 +664,37 @@ func _reset(txt: String, what: Callable) -> void:
 		show_tab(tab), 20))
 
 
+func _view_angles() -> void:
+	var views := K.hbox(8)
+	for q: Array in [["Frente", 0.0], ["¾", 0.62], ["Perfil", 1.57], ["Nuca", PI]]:
+		var b := L.btn(q[0], func() -> void:
+			_spin = 0.0
+			_yaw = float(q[1]), 22)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		views.add_child(b)
+	_panel.add_child(views)
+
+
+func _blend_profile(profile: Dictionary) -> void:
+	for section: Dictionary in [FORMAT, EYES, NOSE, MOUTH]:
+		for key: String in section:
+			var value := float(profile.get(key, 0.0))
+			looks.rosto[key] = lerpf(float(looks.rosto.get(key, 0.0)), value, _apply_strength)
+	touch()
+
+
 func _tab_face() -> void:
+	_view_angles()
+	_panel.add_child(L.slider("Influência do perfil", _apply_strength, 0.1, 1.0, func(x: float) -> void: _apply_strength = x, _pct))
 	_head("Começar por um tipo")
 	var types: Array = Wardrobe.data()["aparencia"]["rostos"]
 	var fl := HFlowContainer.new()
 	fl.add_theme_constant_override("h_separation", 8)
 	fl.add_theme_constant_override("v_separation", 8)
 	for i in types.size():
-		fl.add_child(L.btn("Tipo %d" % (i + 1), func() -> void:
-			for k: String in types[i]:
-				if types[i][k] is float or types[i][k] is int:
-					looks["rosto"][k] = clampf(float(types[i][k]), -1.0, 1.0)
+		var type_name := str(FACE_NAMES[i]) if i < FACE_NAMES.size() else str(types[i].nome).capitalize()
+		fl.add_child(L.btn(type_name, func() -> void:
+			_blend_profile(types[i])
 			touch()
 			show_tab("rosto"), 20))
 	_panel.add_child(fl)
@@ -575,6 +702,11 @@ func _tab_face() -> void:
 	h.add_child(L.btn("Misturar com outro rosto", mix_face, 21))
 	h.add_child(L.btn("Mudar só um pouco", nudge_face, 21))
 	_panel.add_child(h)
+	_head("Contornos")
+	_gene("rosto", "relevo_maca", "Projeção das maçãs")
+	_gene("rosto", "arco_mandibula", "Ângulo do maxilar")
+	_gene("rosto", "sulco", "Sulco do sorriso")
+	_gene("rosto", "fenda_queixo", "Fenda do queixo")
 	_head("Formato")
 	for k: String in FORMAT:
 		_gene("rosto", k, FORMAT[k])
@@ -604,11 +736,20 @@ func _tab_eyes() -> void:
 	_head("Outro olho")
 	_swatches(["#000000"] + EYE_COL.slice(2, 14), str(looks.get("olhos_cor2", "#000000")), func(c: String) -> void: looks["olhos_cor2"] = "" if c == "#000000" else c)
 	_panel.add_child(K.label("Preto deixa os dois iguais.", 19, K.SOFT))
+	_head("Íris")
+	_amount("rosto", "iris_raio", "Diâmetro da íris", 0.5)
+	_amount("rosto", "iris_anel", "Contorno escuro", 0.5)
+	_amount("rosto", "iris_dourado", "Pigmento âmbar", 0.4)
+	_amount("rosto", "pupila", "Pupila", 0.44)
+	_amount("rosto", "esclera", "Branco dos olhos", 0.5)
+	_amount("rosto", "reflexo_ocular", "Reflexo da córnea", 0.54)
 	_head("Olhos")
 	for k: String in EYES:
 		_gene("rosto", k, EYES[k])
 	_forms(["Olhos"])
 	_head("Sobrancelha")
+	_gene("rosto", "arco_sobrancelha", "Curvatura dos fios")
+	_gene("rosto", "inclinacao_sobrancelha", "Inclinação externa")
 	_chips(BROWS, str(looks.get("sobrancelha", "")), 4, func(x: String) -> void: looks["sobrancelha"] = x)
 	_swatches(HAIR_COL.slice(0, 16), str(looks.get("sobrancelha_cor", looks["cabelo_cor"])), func(c: String) -> void: looks["sobrancelha_cor"] = c)
 
@@ -624,6 +765,13 @@ func _tab_nose() -> void:
 	_forms(["Boca"])
 
 
+func _water_controls() -> void:
+	_head("Prévia  /  não altera a ficha")
+	for pair: Array in [["wet", "Água na pele e nos fios"], ["sweat", "Suor"], ["flush", "Rubor"]]:
+		_panel.add_child(L.slider(pair[1], _preview[pair[0]], 0.0, 1.0, func(x: float) -> void:
+			_preview[pair[0]] = x, _pct))
+
+
 func _tab_skin() -> void:
 	_head("Tom")
 	var skin := func() -> void:
@@ -635,7 +783,16 @@ func _tab_skin() -> void:
 	_panel.add_child(L.slider("Subtom frio ou quente", float(looks.get("subtom", 0.0)), -1.0, 1.0, func(x: float) -> void:
 		looks["subtom"] = x
 		skin.call(), _pct))
+	_amount("pele_det", "translucidez", "Translucidez", 0.5)
+	_amount("pele_det", "subtom", "Calor nas sombras", 0.5)
+	_head("Textura do corpo")
+	_amount("pele_det", "celulite", "Celulite", 0.28)
+	_amount("pele_det", "estrias", "Estrias", 0.16)
+	_amount("pele_det", "sardas_corpo", "Sardas no corpo", 0.14)
+	_amount("pele_det", "foliculos", "Folículos", 0.35)
+	_water_controls()
 	_head("Marcas")
+	_amount("pele_det", "poros", "Relevo dos poros", 0.5)
 	for q: Array in [["sardas", "Sardas"], ["pintas", "Pintas"], ["olheiras", "Olheiras"], ["rugas", "Rugas"], ["vermelhidao", "Vermelhidão e espinhas"], ["oleosidade", "Brilho da pele"], ["manchas", "Manchas de sol"], ["vitiligo", "Vitiligo"]]:
 		_amount("pele_det", q[0], q[1], 0.15 if q[0] == "pintas" else (0.25 if q[0] == "oleosidade" else 0.0))
 	_head("Cicatriz")
@@ -678,18 +835,50 @@ func _tab_make() -> void:
 
 
 func _tab_hair() -> void:
-	_panel.add_child(K.label("Todo penteado serve para qualquer pessoa.", 21, K.SOFT))
+	_view_angles()
+	var current: Array = Hair.STYLES.get(looks.cabelo, [str(looks.cabelo).capitalize(), "Curto"])
+	_head("Cabelo  /  " + str(current[0]))
+	_panel.add_child(L.seg([["corte", "Corte"], ["ajuste", "Mechas"], ["cores", "Cores"]], _hair_page, func(k: String) -> void:
+		_hair_page = k
+		show_tab("cabelo"), 22))
+	if _hair_page == "ajuste":
+		_hair_details()
+		return
+	if _hair_page == "cores":
+		_hair_palette()
+		return
 	var groups := {}
 	for id: String in Hair.STYLES:
 		var g := str(Hair.STYLES[id][1])
 		if not groups.has(g):
 			groups[g] = {}
 		groups[g][id] = Hair.STYLES[id][0]
-	for g: String in groups:
-		_head(g)
-		_chips(groups[g], str(looks["cabelo"]), 3, func(x: String) -> void:
-			looks["cabelo"] = x
-			show_tab.call_deferred("cabelo"))
+	groups["Novos"] = {}
+	for collection: Array in Wardrobe.SUMMER.values():
+		for cut: String in collection:
+			groups.Novos[cut] = Hair.STYLES[cut][0]
+	if not groups.has(_hair_group): _hair_group = current[1]
+	_head("Categoria")
+	_panel.add_child(L.seg([["Novos", "Novos"], ["Rente", "Rente"], ["Curto", "Curto"], ["Médio", "Médio"], ["Longo", "Longo"], ["Crespo e cacheado", "Cachos"], ["Tranças e dreads", "Tranças"], ["Preso", "Preso"]], _hair_group, func(k: String) -> void:
+		_hair_group = k
+		show_tab.call_deferred("cabelo"), 21, 4))
+	_head(_hair_group)
+	_panel.add_child(L.seg(groups[_hair_group].keys().map(func(k: String) -> Array: return [k, groups[_hair_group][k]]), looks.cabelo, func(x: String) -> void:
+		looks.cabelo = x
+		touch()
+		show_tab.call_deferred("cabelo"), 21, 2))
+
+
+func _hair_details() -> void:
+	var defaults := Hair.resolve(looks)
+	_head("Acabamento")
+	if defaults.chapeu != "":
+		_panel.add_child(K.label("Remova o acessório da cabeça para editar as mechas.", 19, K.SOFT, K.BODY, true))
+	elif preload("res://scripts/reality/view/avatar_groom.gd").supported(defaults.base):
+		for field: Array in [["densidade", "Densidade"], ["onda", "Ondulação"], ["brilho", "Brilho"], ["espessura", "Espessura"], ["balanco", "Balanço"], ["soltura", "Fios soltos"], ["grisalho", "Grisalhos"]]:
+			_amount("cabelo_fx", field[0], field[1], defaults[field[0]])
+	else:
+		_panel.add_child(K.label("Este corte usa uma trama fixa. Para ajustar as mechas, experimente Ondas de praia ou Crespo médio.", 19, K.SOFT, K.BODY, true))
 	_head("Ajuste")
 	for q: Array in [["comp", "Comprimento"], ["volume", "Volume"], ["topo", "Altura no topo"], ["lado", "Jogado para o lado"], ["frizz", "Frizz"]]:
 		_gene("cabelo_fx", q[0], q[1])
@@ -697,6 +886,10 @@ func _tab_hair() -> void:
 	_chips(Hair.SHAVES, str(looks["cabelo_fx"].get("raspa", "")), 3, func(x: String) -> void: looks["cabelo_fx"]["raspa"] = x)
 	_head("Fio")
 	_chips({"liso": "Liso", "ondulado": "Ondulado", "cacheado": "Cacheado", "crespo": "Crespo"}, looks["textura"], 4, func(x: String) -> void: looks["textura"] = x)
+	_reset("Restaurar o corte original", func() -> void: looks.cabelo_fx = {})
+
+
+func _hair_palette() -> void:
 	_head("Cor")
 	_swatches(HAIR_COL, str(looks["cabelo_cor"]), func(c: String) -> void: looks["cabelo_cor"] = c)
 	_field("Cor exata", _picker(str(looks["cabelo_cor"]), func(c: String) -> void: looks["cabelo_cor"] = c))
@@ -725,19 +918,36 @@ func _tab_beard() -> void:
 	_head("Barba")
 	_chips(BEARD, looks["barba"], 3, func(x: String) -> void: looks["barba"] = x)
 	_gene("_barba", "barba_comp", "Comprimento")
+	_panel.add_child(L.slider("Densidade", float(looks.get("barba_densidade", 0.5)), 0.0, 1.0, func(x: float) -> void:
+		looks.barba_densidade = x
+		touch(), _pct))
 	_head("Cor da barba")
 	_swatches(HAIR_COL.slice(0, 17), str(looks.get("barba_cor", looks["cabelo_cor"])), func(c: String) -> void: looks["barba_cor"] = c)
 
 
+func _reset_shape() -> void:
+	for key: String in BODY_PARTS: looks.corpo.erase(key)
+	for profile: Dictionary in Wardrobe.SHAPES.values():
+		for key: String in profile: looks.formas.erase(key)
+
+
 func _tab_body() -> void:
+	if int(card.get("idade", 0)) >= 22:
+		var sculpt := _outfit == "escultura"
+		_panel.add_child(K.button("Voltar ao figurino" if sculpt else "Escultura 3D   /   Sem roupa   +18", func() -> void:
+			_set = 0
+			_wear("casual" if sculpt else "escultura")
+			show_tab.call_deferred("corpo"), 21, K.CYAN if sculpt else K.PANEL2))
+		if sculpt:
+			_panel.add_child(K.label("Estudo de proporções em duas cores. Só aparece nesta aba.", 18, K.SOFT, K.BODY, true))
 	_head("Começar por um tipo")
 	var fl := HFlowContainer.new()
 	fl.add_theme_constant_override("h_separation", 8)
 	fl.add_theme_constant_override("v_separation", 8)
 	for q: Array in [["Magro", 0.16, 0.25, {}], ["Atlético", 0.24, 0.66, {"ombros": 0.3, "cintura": -0.2}], ["Forte", 0.36, 0.92, {"ombros": 0.6, "m_peito": 0.7, "m_bracos": 0.8}], ["Médio", 0.42, 0.36, {}], ["Curvilíneo", 0.48, 0.32, {"quadril": 0.7, "gluteo": 0.7, "cintura": -0.4, "busto": 0.5}], ["Cheio", 0.66, 0.32, {"barriga": 0.35, "cintura": 0.25}], ["Gordo", 0.88, 0.36, {"barriga": 0.7, "cintura": 0.5}]]:
 		fl.add_child(L.btn(q[0], func() -> void:
-			for k: String in BODY_PARTS:
-				looks["corpo"].erase(k)
+			_reset_shape()
+			looks.biotipo = str(q[0]).to_lower()
 			looks["corpo"].merge(q[3], true)
 			looks["peso"] = q[1]
 			looks["corpo"]["gordura"] = q[1]
@@ -745,23 +955,47 @@ func _tab_body() -> void:
 			looks["corpo"]["musculo"] = q[2]
 			touch()
 			show_tab("corpo"), 20))
+	for group: Array in Wardrobe.data().aparencia.corpos.values():
+		for entry: Array in group:
+			var kind: String = entry[0]
+			if not Wardrobe.BUILD_NAMES.has(kind): continue
+			fl.add_child(L.btn(Wardrobe.BUILD_NAMES[kind], func() -> void:
+				_reset_shape()
+				looks.biotipo = kind
+				looks.corpo.merge(Wardrobe.SILHOUETTES[kind], true)
+				looks.formas.merge(Wardrobe.SHAPES[kind], true)
+				looks.peso = entry[2]
+				looks.corpo.gordura = looks.peso
+				looks.musculo = entry[3]
+				looks.corpo.musculo = looks.musculo
+				touch()
+				show_tab("corpo"), 20))
 	_panel.add_child(fl)
 	_head("Medidas")
+	var limits := Anatomy.kg_limits(looks)
+	var mass := L.slider("Peso estimado", Anatomy.kg(looks), limits.x, limits.y, func(x: float) -> void:
+		Anatomy.set_kg(looks, x)
+		touch(), func(x: float) -> String: return ("%.1f kg" % x).replace(".", ","), 0.1, 204)
+	var refresh := func() -> void:
+		var interval := Anatomy.kg_limits(looks)
+		var slide: HSlider = mass.get_node("s")
+		slide.set_block_signals(true)
+		slide.min_value = interval.x
+		slide.max_value = interval.y
+		slide.value = Anatomy.kg(looks)
+		slide.set_block_signals(false)
+		mass.get_child(2).text = ("%.1f kg" % slide.value).replace(".", ",")
 	_panel.add_child(L.slider("Altura", float(looks["altura"]), 1.40, 2.10, func(x: float) -> void:
 		looks["altura"] = x
+		refresh.call()
 		touch(), func(x: float) -> String: return ("%.2f m" % x).replace(".", ",")))
-	_panel.add_child(L.slider("Peso", float(looks["peso"]), 0.05, 1.0, func(x: float) -> void:
-		looks["peso"] = x
-		looks["corpo"]["gordura"] = x
-		touch(), func(x: float) -> String:
-			var q := looks.duplicate(true)
-			q["peso"] = x
-			q["corpo"]["gordura"] = x
-			return "%d kg" % roundi(Anatomy.kg(q))))
+	_panel.add_child(mass)
 	_panel.add_child(L.slider("Músculo", float(looks["musculo"]), 0.05, 1.0, func(x: float) -> void:
 		looks["musculo"] = x
 		looks["corpo"]["musculo"] = x
+		refresh.call()
 		touch(), _pct))
+	_amount("corpo", "elasticidade", "Movimento dos tecidos", 0.66)
 	_head("Proporção")
 	_forms(["Proporção"])
 	_head("Tronco")
@@ -777,6 +1011,10 @@ func _tab_body() -> void:
 	for k: String in ["quadril", "gluteo", "perna"]:
 		_gene("corpo", k, BODY_PARTS[k])
 	_forms(["Pernas"])
+	_head("Condicionamento")
+	_panel.add_child(L.slider("Preparo físico", float(looks.get("condicionamento", looks.musculo)), 0.0, 1.0, func(x: float) -> void:
+		looks.condicionamento = x
+		touch(), _pct))
 	_head("Na prova")
 	for k: String in ["forca", "resistencia", "agilidade", "equilibrio", "natacao"]:
 		_panel.add_child(L.slider({"forca": "Força", "resistencia": "Resistência", "agilidade": "Agilidade", "equilibrio": "Equilíbrio", "natacao": "Natação"}[k], float(card["skills"][k]), 0.05, 0.98, func(x: float) -> void: card["skills"][k] = x, _pct))
@@ -795,6 +1033,8 @@ func _piece(side: String, key: String) -> void:
 		_panel.add_child(K.label(g, 19, K.SOFT, K.HEAD))
 		_chips(cat[g], str(c.get(key, "")), 3, func(x: String) -> void:
 			_current()[key] = x
+			_current().erase("linha")
+			if key == "calca": _current().erase("cava")
 			if key == "blusa" and x.begins_with("vestido") or x in ["maio", "camisola"]:
 				_current()["calca"] = "nenhuma"
 			elif key == "blusa" and str(_current().get("calca", "")) == "nenhuma":
@@ -823,8 +1063,9 @@ func _piece(side: String, key: String) -> void:
 		_field("Cor da estampa", _picker(str(now["cor2"]), func(x: String) -> void:
 			now["cor2"] = x
 			_current()[ek] = now))
-		_panel.add_child(L.slider("Tamanho", float(now["escala"]), 0.4, 2.5, func(x: float) -> void:
-			now["escala"] = x
+		var lace := 4.0 if float(now["escala"]) >= 4.0 else 0.0
+		_panel.add_child(L.slider("Tamanho", float(now["escala"]) - lace, 0.4, 2.5, func(x: float) -> void:
+			now["escala"] = x + lace
 			_current()[ek] = now
 			touch(), func(x: float) -> String: return ("%.1f" % x).replace(".", ",")))
 
@@ -835,7 +1076,7 @@ func _current() -> Dictionary:
 	if not arm.has(_outfit) or (arm[_outfit] as Array).is_empty():
 		var base := Wardrobe.outfit(looks, L.seed_of(card), _outfit)
 		var c := {}
-		for k: String in ["blusa", "cor_blusa", "estampa_blusa", "calca", "cor_calca", "estampa_calca", "calcado", "cor_calcado"]:
+		for k: String in ["atelie", "cava", "cinto", "blusa", "cor_blusa", "estampa_blusa", "calca", "cor_calca", "estampa_calca", "calcado", "cor_calcado"]:
 			if base.has(k):
 				c[k] = base[k]
 		arm[_outfit] = [c]
@@ -844,17 +1085,231 @@ func _current() -> Dictionary:
 	return arm[_outfit][_set]
 
 
+func _apply_line(id: String) -> void:
+	_take_snapshot()
+	var item := _current()
+	var title := str(item.get("titulo", ""))
+	item.clear()
+	if not title.is_empty(): item.titulo = title
+	if _outfit == "banho" and not Atelier.catalog().modelos.has(id):
+		item.merge(Wardrobe.seaside(id))
+	else:
+		item.merge(Atelier.collection(id))
+	item["linha"] = id
+	touch()
+	show_tab("roupa")
+
+
+var _fashion_brand := ""
+var _fashion_base := ""
+
+
+func _show_designs(active: String) -> bool:
+	var data := Atelier.catalog()
+	var options := []
+	for brand: String in data.marcas:
+		var info: Dictionary = data.marcas[brand]
+		if ("banho" in info.ocasioes) != (_outfit == "banho"): continue
+		if ("pijama" in info.ocasioes) != (_outfit == "pijama"): continue
+		options.append([brand, brand])
+	if _outfit != "pijama": options.append(["classicos", "Clássicos"])
+	var preferred := {"pijama": "Luar 03", "casual": "Viela 38", "banho": "Azulejo 9", "treino": "Vox 5K", "festa": "Terno Oito"}
+	var keys := options.map(func(v: Array) -> String: return v[0])
+	if _fashion_brand not in keys:
+		_fashion_brand = active.get_slice(" / ", 0) if data.modelos.has(active) else ("classicos" if active != "" else preferred[_outfit])
+		if _fashion_brand not in keys: _fashion_brand = preferred[_outfit]
+		_fashion_base = active.get_slice(" / ", 1) if data.modelos.has(active) else ""
+	_panel.add_child(L.seg(options, _fashion_brand, func(x: String) -> void:
+		_fashion_brand = x
+		_fashion_base = ""
+		show_tab.call_deferred("roupa"), 20, 3))
+	if _fashion_brand == "classicos": return false
+	var info: Dictionary = data.marcas[_fashion_brand]
+	var bases := []
+	for base: Array in info.bases:
+		if _outfit in ["banho", "pijama"] and base[1] not in ["u", looks.sexo]: continue
+		bases.append([base[0], base[0]])
+	if not bases.has([_fashion_base, _fashion_base]): _fashion_base = bases[0][0]
+	_panel.add_child(K.label(info.linha, 20, K.SOFT, K.HEAD))
+	_panel.add_child(L.seg(bases, _fashion_base, func(x: String) -> void:
+		_fashion_base = x
+		show_tab.call_deferred("roupa"), 20, 3))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 9)
+	grid.add_theme_constant_override("v_separation", 10)
+	var pieces := {}
+	for side: Dictionary in Wardrobe.data().catalogo.values():
+		for group: Dictionary in side.values(): pieces.merge(group)
+	for finish: Array in Atelier.Collection.FINISH:
+		var id := "%s / %s / %s" % [_fashion_brand, _fashion_base, finish[0]]
+		var look: Dictionary = data.modelos[id]
+		var colors := [look.cor_blusa, look.cor_calca, look.atelie.vivo, look.cor_calcado]
+		var btn := L.btn(finish[0], _apply_line.bind(id), 21)
+		btn.custom_minimum_size = Vector2(156, 64)
+		btn.size_flags_horizontal = SIZE_EXPAND_FILL
+		L.dressed(btn, id == active)
+		var names := PackedStringArray()
+		for key: String in ["blusa", "calca", "calcado"]:
+			if look[key] not in ["nenhuma", "descalco"]: names.append(pieces[look[key]])
+		btn.tooltip_text = " · ".join(names)
+		btn.draw.connect(func() -> void:
+			var w := (btn.size.x - 32.0) / 4.0
+			for i in 4:
+				btn.draw_rect(Rect2(16 + i * w, btn.size.y - 14, w + 0.6, 6), Color(colors[i])))
+		grid.add_child(btn)
+	_panel.add_child(grid)
+	if not active.is_empty():
+		_panel.add_child(K.label("No corpo   ·   " + active, 19, K.SOFT, K.BODY, true))
+	return true
+
+
+func _collections() -> void:
+	var pool := _outfit == "banho"
+	_head("Sol e mar" if pool else ("Noite" if _outfit == "pijama" else "Coleção brasileira"))
+	var catalog: Dictionary = Wardrobe.data().banho.linhas if pool else Atelier.catalog().linhas
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 9)
+	grid.add_theme_constant_override("v_separation", 10)
+	var active := ""
+	if looks.armario.has(_outfit) and not looks.armario[_outfit].is_empty():
+		active = str(_current().get("linha", ""))
+	if _show_designs(active):
+		grid.free()
+		return
+	for id: String in catalog:
+		var colors: Array = catalog[id]
+		if pool and (colors[0] == "nenhuma") != (looks.sexo == "m"):
+			continue
+		var order := [2, 3, 4, 2] if pool else [3, 4, 6, 5]
+		var btn := L.btn(id, _apply_line.bind(id), 22)
+		btn.custom_minimum_size = Vector2(156, 65)
+		btn.size_flags_horizontal = SIZE_EXPAND_FILL
+		L.dressed(btn, id == active)
+		btn.draw.connect(func() -> void:
+			var w := (btn.size.x - 32.0) / 4.0
+			for i in 4:
+				btn.draw_rect(Rect2(16 + i * w, btn.size.y - 14, w + 0.6, 6), Color(colors[order[i]])))
+		grid.add_child(btn)
+	_panel.add_child(grid)
+
+
+func _night_and_water(item: Dictionary) -> void:
+	if not item.get("atelie") is Dictionary: item.atelie = {}
+	var fabric: Dictionary = item.atelie
+	var top: Dictionary = Wardrobe.data().pecas.get(item.get("blusa", ""), {})
+	if top.get("tecido", "") == "elastano" and top.get("gola", "") in ["alca", "regata"]:
+		_head("Estrutura do top")
+		_chips({"alca": "Alça fina", "regata": "Alça larga", "alta": "Gola alta"}, fabric.get("alca", top.gola), 3, func(x: String) -> void:
+			fabric.alca = x)
+	if item.get("calca", "") in ["biquini_alto", "biquini_retro", "biquini_baixo", "sunga", "sunga_boxer", "short_lycra", "short_tactel"]:
+		_panel.add_child(L.slider("Altura do cós", float(fabric.get("altura_cos", 0.3)), 0.0, 1.0, func(x: float) -> void:
+			fabric.altura_cos = x
+			touch(), _pct))
+	_field("Renda sobre forro opaco", L.Switch.new(fabric.get("renda", false), func(enabled: bool) -> void:
+		Atelier.Collection.set_lace(item, enabled)
+		touch()
+		show_tab.call_deferred("roupa")))
+
+
+func _fit_controls() -> void:
+	var item := _current()
+	if _outfit in ["banho", "pijama"]: _night_and_water(item)
+	if _outfit == "banho":
+		var bottom: Dictionary = Wardrobe.data().pecas.get(item.get("calca", ""), {})
+		if bottom.has("cava"):
+			_panel.add_child(L.slider("Altura da cava", float(item.get("cava", bottom.cava)), 0.0, 1.0, func(x: float) -> void:
+				item.cava = x
+				touch(), _pct))
+		if bottom.get("tecido", "") == "elastano":
+			var pat: Variant = item.get("estampa_calca", "liso")
+			var col := str(pat.get("cor2", "#ffdfad")) if pat is Dictionary else "#ffdfad"
+			_field("Friso e estampa", _picker(col, func(x: String) -> void:
+				for key: String in ["estampa_blusa", "estampa_calca"]:
+					var cur: Variant = item.get(key, "liso")
+					if not cur is Dictionary: cur = {"tipo": str(cur)}
+					cur.cor2 = x
+					item[key] = cur
+				touch()))
+		_water_controls()
+		if bottom.get("tecido", "") == "elastano": return
+	var top: bool = item.get("blusa", "") in Atelier.TOP
+	var pants: bool = item.get("calca", "") in Atelier.BOTTOM
+	var skirt: bool = str(item.get("blusa", "")).begins_with("vestido") or str(item.get("calca", "")).begins_with("saia") and item.calca != "saia_social" or item.get("calca", "") == "minissaia"
+	var shorter: bool = item.get("calca", "") in ["ciclista", "short_lycra", "short_tactel"]
+	var shoe: bool = item.get("calcado", "") not in ["", "descalco", "salto", "sapatilha"]
+	if not top and not pants and not skirt and not shorter and not shoe:
+		_panel.add_child(K.label("Escolha uma peça da coleção para ajustar o corte.", 20, K.SOFT))
+		return
+	var spec: Dictionary = item.get("atelie", {})
+	var data := Atelier.catalog()
+	var assign := func(key: String, value: Variant) -> void:
+		spec[key] = value
+		item.atelie = spec
+		touch()
+	var controls := []
+	if top: controls.append(["volume", "Volume da blusa"])
+	if item.get("blusa", "") in ["camisa", "camisa_curta", "blusa_social", "moletom"]:
+		controls.append(["manga", "Comprimento da manga", 1.0])
+	if pants or shorter or skirt: controls.append(["comprimento", "Comprimento da barra", 0.5])
+	if skirt: controls.append(["pregas", "Abertura das pregas"])
+	if pants: controls.append_array([["largura", "Largura da perna"], ["barra", "Abertura da barra"]])
+	if shoe: controls.append(["sola", "Perfil do solado", 0.25])
+	_head("Caimento")
+	for q: Array in controls:
+		_panel.add_child(L.slider(q[1], float(spec.get(q[0], q[2] if q.size() > 2 else 0.0)), 0.0, 1.0, func(x: float) -> void: assign.call(q[0], x), _pct))
+	_field("Cor dos recortes", _picker(str(spec.get("vivo", "#eceada")), func(x: String) -> void: assign.call("vivo", x)))
+	_panel.add_child(K.label("Em peças estampadas, os recortes acompanham a cor da estampa.", 18, K.SOFT, K.BODY, true))
+	if top:
+		_head("Recorte da blusa")
+		_chips(data.cima, str(int(spec.get("pala", 0))), 3, func(k: String) -> void: assign.call("pala", int(k)))
+		_head("Tecido da blusa")
+		_chips(data.tecidos, str(int(spec.get("tecido", 0))), 3, func(k: String) -> void: assign.call("tecido", int(k)))
+	if pants:
+		_head("Acabamento da calça")
+		_chips(data.baixo, str(int(spec.get("lateral", 0))), 2, func(k: String) -> void: assign.call("lateral", int(k)))
+		_head("Tecido da calça")
+		_chips(data.tecidos, str(int(spec.get("sarja", 0))), 3, func(k: String) -> void: assign.call("sarja", int(k)))
+	_reset("Voltar ao molde original", func() -> void:
+		if item.get("atelie", {}).get("renda", false): Atelier.Collection.set_lace(item, false)
+		item.erase("atelie"))
+
+
+func _copy_look() -> void:
+	_head("Levar para outro momento")
+	var other := WEAR.duplicate()
+	other.erase(_outfit)
+	other.erase("prova")
+	for occasion: String in other.keys():
+		if looks.armario.get(occasion, []).size() >= 6: other.erase(occasion)
+	if other.is_empty(): return
+	_chips(other, "", 2, func(k: String) -> void:
+		var copy := _current().duplicate(true)
+		if not looks.armario.has(k): looks.armario[k] = []
+		looks.armario[k].append(copy)
+		_set = looks.armario[k].size() - 1
+		_wear(k)
+		_scroll.scroll_vertical = 0
+		show_tab.call_deferred("roupa"))
+
+
 func _tab_clothes() -> void:
 	_head("Ocasião")
 	var wear := WEAR.duplicate()
 	wear.erase("prova")
 	_panel.add_child(L.seg(wear.keys().map(func(k: String) -> Array: return [k, wear[k]]), _outfit, func(x: String) -> void:
 		_set = 0
+		_fashion_brand = ""
 		_wear(x)
 		show_tab.call_deferred("roupa"), 22, 3))
 	var own: Array = looks["armario"].get(_outfit, [])
+	if _outfit in ["casual", "festa", "treino", "banho", "pijama"]: _collections()
 	if own.is_empty():
 		_panel.add_child(K.label("Hoje o jogo escolhe pelo estilo. Monte os conjuntos aqui e a pessoa passa a usar só o que está no armário dela.", 21, K.SOFT, K.BODY, true))
+		_field("Usar a coleção no sorteio", L.Switch.new(looks.get("colecao", false), func(on: bool) -> void:
+			looks.colecao = on
+			touch()))
 		_head("Estilo")
 		_chips(STYLE, str(looks.get("estilo", "basico")), 3, func(x: String) -> void: looks["estilo"] = x)
 		_panel.add_child(L.btn("Montar o armário de " + str(WEAR[_outfit]).to_lower(), func() -> void:
@@ -874,6 +1329,7 @@ func _tab_clothes() -> void:
 			looks["armario"][_outfit].append(_current().duplicate(true))
 			_set = looks["armario"][_outfit].size() - 1
 			_wear(_outfit)
+			touch()
 			show_tab("roupa"), 22))
 	h.add_child(L.btn("Tirar este", func() -> void:
 		looks["armario"][_outfit].remove_at(_set)
@@ -884,6 +1340,14 @@ func _tab_clothes() -> void:
 		touch()
 		show_tab("roupa"), 22))
 	_panel.add_child(h)
+	var garment := _current()
+	var title := L.edit(str(garment.get("titulo", "")), func(value: String) -> void:
+		garment.titulo = value.strip_edges()
+		_hold = 0.6, 20, str(garment.get("linha", "Meu conjunto")))
+	title.max_length = 22
+	_field("Nome no armário", title)
+	_fit_controls()
+	_copy_look()
 	_head("Parte de cima")
 	_piece("cima", "blusa")
 	if str(_current().get("calca", "")) != "nenhuma" or not str(_current().get("blusa", "")).begins_with("vestido"):
@@ -959,21 +1423,103 @@ func _tab_tattoo() -> void:
 	_chips(_named("tinta"), str(t.get("tinta", "preto")), 3, func(x: String) -> void: t["tinta"] = x)
 
 
+func _pick_pose(id: String) -> void:
+	_pose = id
+	if tab == "jeito": show_tab("jeito")
+
+
+func _profile_selection() -> void:
+	for i in _profile_buttons.size():
+		var profile: Array = _manner_data.perfis[i][1]
+		var chosen := true
+		for q in profile.size():
+			var key: String = _manner_data.campos[q][0]
+			if not is_equal_approx(float(looks.jeito.get(key, -1.0)), float(profile[q])):
+				chosen = false
+				break
+		L.dressed(_profile_buttons[i], chosen)
+
+
+func _preview_manner() -> void:
+	_hold = 0.6
+	_av.preview_manner(looks.jeito)
+	if tab == "jeito": _profile_selection()
+
+
+func _use_manner(values: Array) -> void:
+	var fields: Array = _manner_data.campos
+	var incoming := {}
+	if values.size() == fields.size():
+		for i in fields.size(): incoming[fields[i][0]] = float(values[i])
+		if looks.jeito.has("mao"): incoming.mao = looks.jeito.mao
+	looks.jeito = incoming
+	_preview_manner()
+	show_tab("jeito")
+
+
+func _tab_manner() -> void:
+	if _manner_data.is_empty():
+		_manner_data = L.read("res://data/reality/linguagem_corporal.json", {})
+	_head("Linguagem corporal")
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_profile_buttons.clear()
+	for profile: Array in _manner_data.perfis:
+		var b := L.btn(profile[0], _use_manner.bind(profile[1]), 21)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		grid.add_child(b)
+		_profile_buttons.append(b)
+	_profile_selection()
+	_panel.add_child(grid)
+	_panel.add_child(L.btn("Voltar aos traços da personalidade", _use_manner.bind([]), 20))
+	_head("Ajuste fino")
+	var values := Manner.values(card.traits, looks.jeito, L.seed_of(card))
+	for field: Array in _manner_data.campos:
+		var key: String = field[0]
+		_panel.add_child(L.slider(field[1], values[key], 0.0, 1.0, func(x: float) -> void:
+			looks.jeito[key] = x
+			_preview_manner(), _pct, 0.01, 226))
+	_head("Mão dominante")
+	_panel.add_child(L.seg([["", "Natural"], ["direita", "Direita"], ["esquerda", "Esquerda"]], looks.jeito.get("mao", ""), func(id: String) -> void:
+		looks.jeito.mao = id
+		_preview_manner(), 21))
+	_head("Ensaio de câmera")
+	_panel.add_child(L.seg([["andar", "Andar"], ["em_pe", "Parar"], ["conversar", "Falar"], ["ouvir", "Ouvir"]], _pose, func(id: String) -> void:
+		_pose = id
+		_poses_menu.select(POSES.keys().find(id)), 20))
+	_panel.add_child(L.slider("Velocidade do ensaio", _pace, 0.75, 2.45, func(x: float) -> void: _pace = x, func(x: float) -> String: return "%.1f m/s" % x, 0.05))
+	_panel.add_child(K.label("O jeito de se mover fica salvo com a aparência. A velocidade vale só para este ensaio.", 18, K.SOFT, K.BODY, true))
+
+
 # ------------------------------------------------------------------ guardar e misturar
 
 func _saved_looks() -> void:
 	## Aparências prontas para usar em qualquer personagem.
 	var all: Array = L.read(PRESETS, [])
+	var title := L.edit(card["apelido"], func(_t: String) -> void: pass, 20)
+	title.max_length = 30
+	_field("Nome do conjunto", title)
 	_panel.add_child(L.btn("Guardar esta aparência", func() -> void:
 		var list: Array = L.read(PRESETS, [])
-		list.push_front({"nome": card["apelido"], "looks": HM._enc(looks)})
+		var movement := Manner.values(card.traits, looks.jeito, L.seed_of(card))
+		if _av.anim != null: movement.mao = "esquerda" if _av.anim.style.mao == 1 else "direita"
+		list.push_front({"movimento": movement, "nome": title.text.strip_edges() if not title.text.strip_edges().is_empty() else card["apelido"], "looks": HM._enc(looks)})
 		L.write(PRESETS, list.slice(0, 40))
 		show_tab("rosto"), 22))
 	for i in all.size():
 		var h := K.hbox(8)
 		var n := K.label(str(all[i]["nome"]), 22, K.WHITE)
 		n.size_flags_horizontal = SIZE_EXPAND_FILL
+		n.clip_text = true
+		n.tooltip_text = n.text
 		h.add_child(n)
+		h.add_child(L.btn("Só o jeito", func() -> void:
+			var source: Dictionary = HM.dec(all[i]["looks"])
+			looks.jeito = all[i].get("movimento", source.get("jeito", {})).duplicate()
+			_preview_manner()
+			show_tab("jeito"), 19))
 		h.add_child(L.btn("Usar", func() -> void:
 			looks = HM.dec(all[i]["looks"])
 			_fill()
@@ -1053,6 +1599,7 @@ func _tab_mind() -> void:
 		for k: String in g[1]:
 			_panel.add_child(L.slider(names[k], float(card["traits"][k]), 0.03, 0.97, func(x: float) -> void:
 				card["traits"][k] = x
+				_av.set_personality(card.traits)
 				say.call(), _pct))
 
 
@@ -1074,6 +1621,7 @@ func _tab_voice() -> void:
 # ------------------------------------------------------------------ sortear
 
 func random_face() -> void:
+	_hair_group = ""
 	var h: Variant = looks.get("altura", 1.7)
 	looks = Wardrobe.random_looks(card["sexo"], card["idade"], _rng)
 	_fill()
@@ -1088,12 +1636,14 @@ func random_mind() -> void:
 	g.rng = _rng
 	var c := CastGen.card(g._person(card["sexo"], rng_tema, 1))
 	card["traits"] = c["traits"]
+	_av.set_personality(card.traits)
 	for k: String in ["humor", "verboso", "palavrao", "ritmo"]:
 		card["voz"][k] = c["voz"][k]
 	show_tab(tab)
 
 
 func random_all() -> void:
+	_hair_group = ""
 	var g := CastGen.new()
 	g.rng = _rng
 	card = CastGen.card(g._person(card["sexo"], rng_tema, 1))
@@ -1102,3 +1652,72 @@ func random_all() -> void:
 	_title.text = card["nome"]
 	touch()
 	show_tab(tab)
+
+
+func _axes() -> Array:
+	if _pairs.is_empty():
+		_pairs = JSON.parse_string(FileAccess.get_file_as_string("res://data/reality/escultura.json"))
+	return _pairs[_zone]
+
+
+func _coords(source: Dictionary, axes: Array) -> Vector2:
+	var section: Dictionary = source.get(axes[0], {})
+	return Vector2(float(section.get(axes[1], 0.0)), float(section.get(axes[2], 0.0)))
+
+
+func _sculpt() -> void:
+	var axes := _axes()
+	_view_angles()
+	_head("Modelar em dois eixos")
+	var buttons: Array = []
+	for k: String in _pairs: buttons.append([k, k])
+	_panel.add_child(L.seg(buttons, _zone, func(k: String) -> void:
+		_zone = k
+		show_tab.call_deferred("molde"), 20, 3))
+	var pad := MorphPad.new(axes.slice(3), _coords(looks, axes), _coords(_reference, axes))
+	_panel.add_child(pad)
+	pad.edited.connect(func(point: Vector2) -> void:
+		looks[axes[0]][axes[1]] = point.x
+		looks[axes[0]][axes[2]] = point.y
+		touch()
+		if _av._job == null: _dirty = 0.0)
+	_panel.add_child(K.label("Arraste o ponto ou use as setas. Shift ajusta de 1 em 1. O círculo rosa marca a referência.", 20, K.SOFT, K.BODY, true))
+	var row := K.hbox(8)
+	for q: Array in [["Restaurar área", _coords(_reference, axes)], ["Centralizar", Vector2.ZERO]]:
+		var b := L.btn(q[0], func() -> void: pad.move(q[1]), 20)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(b)
+	_panel.add_child(row)
+	_head("Combinar traços")
+	_panel.add_child(L.slider("Influência", _blend_amount, 0.05, 1.0, func(x: float) -> void: _blend_amount = x, _pct))
+	_panel.add_child(L.btn("Variar só esta área", func() -> void:
+		var random := Wardrobe.random_looks(card.sexo, card.idade, _rng)
+		pad.move(pad.cursor.lerp(_coords(random, axes), _blend_amount)), 21))
+	var saved_faces: Array = L.read(PRESETS, [])
+	for entry: Dictionary in saved_faces:
+		var source: Dictionary = HM.dec(entry.looks)
+		_panel.add_child(L.btn("Combinar com " + str(entry.nome), func() -> void:
+			pad.move(pad.cursor.lerp(_coords(source, axes), _blend_amount)), 20))
+
+
+func _reference_set() -> void:
+	_reference = looks.duplicate(true)
+	_reference_seed = L.seed_of(card)
+	_reference_button.text = "Referência salva"
+	if tab == "molde": show_tab(tab)
+
+
+func _compare(on: bool) -> void:
+	_comparing = on
+	_dirty = 0.0
+	_compare_button.text = "Referência" if on else "Ver referência"
+
+
+func _take_snapshot() -> void:
+	var now := JSON.stringify(looks)
+	if now == _last: return
+	_undo.append(_last)
+	if _undo.size() > 60: _undo.pop_front()
+	_redo.clear()
+	_last = now
+	_reference_button.text = "Fixar referência"

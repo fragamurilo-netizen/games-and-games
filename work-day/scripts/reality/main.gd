@@ -9,6 +9,6 @@ func _ready() -> void:
 		if x.begins_with("--") and "=" in x:
 			a[x.get_slice("=", 0).substr(2)] = x.get_slice("=", 1)
 	if a.has("modo"):
-		begin({"modo": a["modo"], "seed": int(a.get("seed", "7")), "regras": {"participantes": int(a.get("part", "20")), "dias": int(a.get("dias", "90"))}, "jogador": 0 if a["modo"] == "participante" else -1})
+		begin({"modo": a["modo"], "seed": int(a.get("seed", "7")), "regras": {"participantes": clampi(int(a.get("part", "20")), 12, 30), "dias": clampi(int(a.get("dias", "90")), 21, 120)}, "jogador": 0 if a["modo"] == "participante" else -1})
 	else:
 		open_menu()

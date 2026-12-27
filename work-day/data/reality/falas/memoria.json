@@ -198,6 +198,7 @@
   "[fogo] {Quando} você chorou pra câmera, e eu acreditei.",
   "[fiz] Você me viu chorar {quando}. Não conta pra ninguém, vai."
  ],
+ "mem.mutirao": ["Você tava comigo no mutirão {quando}. Eu vi seu esforço.", "Lembra do café que a gente ganhou {quando}? Valeu o trabalho."],
  "mem.cozinhou": [
   "[fez doce] Aquela comida que você fez {quando}, {b}... eu sonho com ela.",
   "[fiz] Eu cozinhei pra todo mundo {quando} e ninguém lavou uma colher.",

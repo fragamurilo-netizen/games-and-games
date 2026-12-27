@@ -655,6 +655,33 @@
     "ate": 2.8,
     "roda": 0.45
    }
+  },
+  "biquini_alto": {
+   "camada": "baixo",
+   "tecido": "elastano",
+   "cos": 1.27,
+   "perna": 0.22,
+   "folga": 0.0016,
+   "reto": 0.0,
+   "cava": 0.93
+  },
+  "biquini_retro": {
+   "camada": "baixo",
+   "tecido": "elastano",
+   "cos": 1.98,
+   "perna": 0.22,
+   "folga": 0.0016,
+   "reto": 0.0,
+   "cava": 0.53
+  },
+  "top_surfe": {
+   "camada": "cima",
+   "tecido": "elastano",
+   "gola": "regata",
+   "manga": -1,
+   "barra": 4.05,
+   "folga": 0.0024,
+   "caimento": 0.0
   }
  },
  "neutras": [
@@ -1836,13 +1863,17 @@
    "#6b2d73",
    "#f4d23c",
    "#e85d9a",
-   "#23395d"
+   "#23395d",
+   "#005f63",
+   "#b34028",
+   "#474178",
+   "#30527f"
   ],
   "combos": {
    "f": [
     [
      "biquini_cima",
-     "biquini_baixo",
+     "biquini_alto",
      "descalco"
     ],
     [
@@ -1852,12 +1883,12 @@
     ],
     [
      "biquini_cima",
-     "biquini_baixo",
+     "biquini_alto",
      "descalco"
     ],
     [
-     "biquini_cima",
-     "biquini_baixo",
+     "top_surfe",
+     "biquini_retro",
      "descalco"
     ],
     [
@@ -1892,6 +1923,71 @@
      "short_tactel",
      "descalco"
     ]
+   ]
+  },
+  "linhas": {
+   "Maré": [
+    "biquini_cima",
+    "biquini_alto",
+    "#086569",
+    "#086569",
+    "#f9d89a"
+   ],
+   "Caju": [
+    "biquini_cima",
+    "biquini_alto",
+    "#c74b2b",
+    "#962c31",
+    "#ffbc58"
+   ],
+   "Brisa": [
+    "top_surfe",
+    "biquini_retro",
+    "#3c395b",
+    "#332952",
+    "#e1bdfe"
+   ],
+   "Farol": [
+    "biquini_cima",
+    "biquini_retro",
+    "#174276",
+    "#1c3560",
+    "#fff2cd"
+   ],
+   "Pitanga": [
+    "top_surfe",
+    "biquini_alto",
+    "#b52850",
+    "#b52850",
+    "#fda07c"
+   ],
+   "Lagoa": [
+    "maio",
+    "biquini_baixo",
+    "#104443",
+    "#104443",
+    "#d1ed91"
+   ],
+   "Arpoador": [
+    "nenhuma",
+    "sunga_boxer",
+    "#195261",
+    "#195261",
+    "#64cbc5"
+   ],
+   "Atlântico": [
+    "nenhuma",
+    "sunga",
+    "#253258",
+    "#253258",
+    "#e8ad5a"
+   ],
+   "Dunas": [
+    "nenhuma",
+    "sunga_boxer",
+    "#854d35",
+    "#854d35",
+    "#ffd799"
    ]
   }
  },
@@ -1936,6 +2032,10 @@
  "aparencia": {
   "corpos": {
    "f": [
+    ["velocista", 0.1, 0.24, 0.77],
+    ["remadora", 0.1, 0.37, 0.8],
+    ["longilinea", 0.1, 0.21, 0.45],
+    ["compacta", 0.1, 0.64, 0.59],
     [
      "magra",
      0.2,
@@ -1974,6 +2074,10 @@
     ]
    ],
    "m": [
+    ["nadador", 0.1, 0.19, 0.79],
+    ["potente", 0.1, 0.62, 0.9],
+    ["corredor", 0.1, 0.13, 0.51],
+    ["robusto", 0.1, 0.74, 0.61],
     [
      "magro",
      0.18,
@@ -2354,7 +2458,8 @@
     "nenhuma": "Sem camisa",
     "biquini_cima": "Biquíni",
     "maio": "Maiô",
-    "camisola": "Camisola"
+    "camisola": "Camisola",
+    "top_surfe": "Top de surfe"
    }
   },
   "baixo": {
@@ -2401,7 +2506,9 @@
     "sunga": "Sunga",
     "sunga_boxer": "Sunga boxer",
     "biquini_baixo": "Biquíni",
-    "nenhuma": "Nada (com vestido ou maiô)"
+    "nenhuma": "Nada (com vestido ou maiô)",
+    "biquini_alto": "Biquíni cavado",
+    "biquini_retro": "Cintura alta"
    }
   },
   "pe": {

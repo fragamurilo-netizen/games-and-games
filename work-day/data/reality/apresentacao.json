@@ -1,0 +1,26 @@
+{
+  "soltos": ["longo", "longo_medio", "longo_muito", "ondulado", "liso_repartido", "camadas", "ondas_praia", "escova_longa", "butterfly"],
+  "presos": ["coque_alto", "rabo_alto", "coque_baixo", "rabo_baixo"],
+  "quente": {
+    "f": [["blusa_alca", "short_jeans", "chinelo"], ["regata", "short", "sandalia"], ["baby_look", "bermuda_jeans", "chinelo"]],
+    "m": [["camisa_curta", "bermuda", "chinelo"], ["regata", "short", "chinelo"], ["camiseta", "bermuda_jeans", "tenis"]]
+  },
+  "fresco": {
+    "f": [["moletom", "calca_jeans", "tenis"], ["moletom", "legging", "tenis"], ["camisa", "calca_larga", "bota"]],
+    "m": [["moletom", "calca_jeans", "tenis"], ["moletom", "calca_moletom", "tenis"], ["camisa", "calca_jeans", "bota"]]
+  },
+  "legenda": {
+    "quente": "roupa leve para o calor",
+    "fresco": "manga longa para o frio",
+    "manual": "escolha no armário",
+    "atelie": "conjunto do ateliê",
+    "normal": "estilo pessoal",
+    "atividade": "de acordo com a atividade",
+    "fixo": "penteado original",
+    "preso": "cabelo preso",
+    "solto": "fios soltos",
+    "natural": "acabamento natural",
+    "arrumado": "penteado no espelho",
+    "despertar": "cabelo de manhã"
+  }
+}

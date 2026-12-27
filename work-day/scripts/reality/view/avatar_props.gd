@@ -1,4 +1,7 @@
 extends Node3D
+
+
+const Models := preload("res://scripts/reality/view/prop_models.gd")
 ## Objetos que aparecem nas mãos conforme a pose (anim.items): copo, garfo, espátula, frigideira,
 ## prato, esponja, escova, halter, vassoura, roupa, cartas, fone, caixa da prova. Malhas feitas por
 ## código e divididas por todos. Fica dentro do esqueleto, então usa as coordenadas dele.
@@ -18,6 +21,13 @@ func sync(a: Object) -> void:
 		else:
 			key = "%s%d" % [id, it[1]]
 			xf = a.palm_at(a._cur_rot, a._cur_root, int(it[1]))
+		var opts: Dictionary = it[2] if it.size() > 2 else {}
+		if opts.has("index"):
+			key += str(opts.index)
+		if opts.has("side"):
+			var palm: Vector3 = a.palm_at(a._cur_rot, a._cur_root, opts.side).origin
+			var weight := lerpf(1.0, float(opts.weight), smoothstep(0.0, 1.0, a._blend))
+			xf.origin += (palm - (opts.grip as Vector3)) * weight
 		if not xf.is_finite():
 			continue
 		used[key] = true
@@ -44,7 +54,6 @@ func sync(a: Object) -> void:
 				n = j
 			else:
 				var mi := MeshInstance3D.new()
-				mi.mesh = mesh(id)
 				mi.layers = HumanBuilder.BODY_LAYER
 				n = mi
 				if id.begins_with("cigarro"):
@@ -57,6 +66,19 @@ func sync(a: Object) -> void:
 			for f: Node in n.get_children():
 				if f is CPUParticles3D and is_inside_tree():
 					(f as CPUParticles3D).emitting = true
+		if _nodes[key] is MeshInstance3D:
+			var held := _nodes[key] as MeshInstance3D
+			var asset := mesh(id, a.lod > 0)
+			if held.mesh != asset:
+				held.mesh = asset
+			if id.begins_with("pf"):
+				held.set_instance_shader_parameter("porcao", 1.0 - clampf(a.meal.progress, 0.0, 1.0))
+			elif id in ["taca", "caipirinha", "copo"]:
+				var cycle: float = a.pose_t / (3.9 + 0.7 * a._var)
+				var amount := floorf(cycle) + smoothstep(0.24, 0.45, fposmod(cycle, 1.0))
+				held.set_instance_shader_parameter("bebido", 0.94 * (1.0 - exp(-amount * 0.21)))
+			elif opts.has("spoon"):
+				held.set_instance_shader_parameter("colher", opts.spoon)
 		(_nodes[key] as Node3D).transform = xf
 		if _nodes[key] is CPUParticles3D:
 			(_nodes[key] as CPUParticles3D).emitting = true
@@ -132,17 +154,6 @@ static func _mat(hex: String, rough := 0.6, metal := 0.0) -> StandardMaterial3D:
 	return m
 
 
-## Junta primitivas numa malha só: [[mesh, transform, material], ...].
-static func _join(parts: Array) -> ArrayMesh:
-	var out := ArrayMesh.new()
-	for q: Array in parts:
-		var st := SurfaceTool.new()
-		st.append_from(q[0], 0, q[1])
-		st.set_material(q[2])
-		st.commit(out)
-	return out
-
-
 ## Muitas cópias da mesma peça numa superfície só.
 static func _many(m: Mesh, xs: Array, mat: Material) -> Array:
 	var st := SurfaceTool.new()
@@ -160,14 +171,13 @@ static func _grain(sx: float, sy: float) -> SphereMesh:
 	return s
 
 
-## Prato feito de verdade: monte de grãos, molho, carne tostada, folha e rodela.
-static func _plate(kind: int) -> Array:
+static func _plate(kind: int, distant: bool) -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = 90 + kind
-	var P: Array = [[_cyl(0.075, 0.122, 0.014, 40), Transform3D(Basis(), Vector3(0, -0.004, 0)), _mat("#f5f2ea", 0.12)], [_cyl(0.078, 0.078, 0.003, 40), Transform3D(Basis(), Vector3(0, 0.003, 0)), _mat("#ece7db", 0.18)]]
+	var P: Array = []
 	var heap := func(at: Vector2, rad: float, hgt: float, n: int, sz: float) -> Array:
 		var xs: Array = []
-		for i in n:
+		for i in (maxi(6, n / 8) if distant else n):
 			var d := sqrt(r.randf()) * rad
 			var a := r.randf() * TAU
 			var y := hgt * sqrt(maxf(0.0, 1.0 - pow(d / rad, 2.0))) * r.randf_range(0.72, 1.0)
@@ -265,104 +275,23 @@ static func _ball(r: float) -> SphereMesh:
 	return s
 
 
-static func mesh(id: String) -> Mesh:
-	if _meshes.has(id):
-		return _meshes[id]
-	var P: Array = []
-	var I := Transform3D.IDENTITY
-	var along := Basis(Vector3.RIGHT, PI * 0.5)        # cilindro deitado no eixo Z
-	match id:
-		"copo":
-			var glass := _mat("#cfe6ee", 0.08)
-			glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			glass.albedo_color.a = 0.34
-			P = [[_cyl(0.026, 0.034, 0.1), I, glass], [_cyl(0.024, 0.029, 0.062), Transform3D(Basis(), Vector3(0, -0.014, 0)), _mat("#d9660f", 0.25)]]
-		"pf0", "pf1", "pf2", "pf3":
-			P = _plate(int(id.right(1)))
-		"cigarro", "cigarro_d":
-			var dir := 1.0 if id == "cigarro" else -1.0
-			var deit := Basis(Vector3.BACK, PI * 0.5)
-			var em := _mat("#ff5a1f", 0.8)
-			em.emission_enabled = true
-			em.emission = Color("#ff4a12")
-			em.emission_energy_multiplier = 3.0
-			P = [[_cyl(0.0038, 0.0038, 0.056, 12), Transform3D(deit, Vector3(0.012 * dir, -0.075, 0.022)), _mat("#f7f5f0", 0.8)], [_cyl(0.0039, 0.0039, 0.024, 12), Transform3D(deit, Vector3(-0.028 * dir, -0.075, 0.022)), _mat("#c98a4a", 0.8)],
-				[_cyl(0.0034, 0.0036, 0.007, 10), Transform3D(deit, Vector3(0.0435 * dir, -0.075, 0.022)), em]]
-		"taca":
-			var gl := _mat("#dfeef2", 0.05)
-			gl.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			gl.albedo_color.a = 0.26
-			P = [[_cyl(0.030, 0.034, 0.062, 28), Transform3D(Basis(), Vector3(0, 0.052, 0)), gl], [_ball(0.034), Transform3D(Basis().scaled(Vector3(1, 0.62, 1)), Vector3(0, 0.024, 0)), gl], [_cyl(0.0032, 0.0032, 0.074, 12), Transform3D(Basis(), Vector3(0, -0.032, 0)), gl], [_cyl(0.032, 0.033, 0.003, 28), Transform3D(Basis(), Vector3(0, -0.069, 0)), gl],
-				[_ball(0.031), Transform3D(Basis().scaled(Vector3(1, 0.60, 1)), Vector3(0, 0.025, 0)), _mat("#5e0f22", 0.1)], [_cyl(0.0315, 0.0305, 0.016, 28), Transform3D(Basis(), Vector3(0, 0.032, 0)), _mat("#6a1226", 0.08)]]
-		"lata":
-			P = [[_cyl(0.0325, 0.0325, 0.104, 30), I, _mat("#e2a72c", 0.22, 0.75)], [_cyl(0.0327, 0.0327, 0.040, 30), I, _mat("#c1121f", 0.3, 0.4)], [_cyl(0.026, 0.0325, 0.009, 30), Transform3D(Basis(), Vector3(0, 0.0565, 0)), _mat("#c9ced3", 0.2, 0.9)], [_cyl(0.0325, 0.027, 0.008, 30), Transform3D(Basis(), Vector3(0, -0.056, 0)), _mat("#c9ced3", 0.2, 0.9)]]
-		"caipirinha":
-			var vd := _mat("#e8f4ee", 0.05)
-			vd.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			vd.albedo_color.a = 0.30
-			var liq := _mat("#dff0b8", 0.08)
-			liq.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			liq.albedo_color.a = 0.55
-			var lim: Array = []
-			var ice: Array = []
-			for k in 5:
-				lim.append(Transform3D(Basis.from_euler(Vector3(k * 1.3, k * 2.0, k * 0.7)), Vector3(cos(k * 1.9) * 0.016, -0.026 + 0.013 * k, sin(k * 1.9) * 0.016)))
-				ice.append(Transform3D(Basis.from_euler(Vector3(k * 0.9, k * 1.7, k)), Vector3(cos(k * 1.9 + 2.0) * 0.014, -0.020 + 0.013 * k, sin(k * 1.9 + 2.0) * 0.014)))
-			P = [[_cyl(0.036, 0.031, 0.088, 28), I, vd], [_cyl(0.0335, 0.029, 0.070, 28), Transform3D(Basis(), Vector3(0, -0.007, 0)), liq], _many(_cyl(0.0125, 0.0125, 0.004, 16), lim, _mat("#5fa52b", 0.3)), _many(_box(Vector3(0.015, 0.015, 0.015)), ice, _mat("#f3fbff", 0.05)), [_cyl(0.0028, 0.0028, 0.13, 8), Transform3D(Basis(Vector3.BACK, 0.22), Vector3(-0.012, 0.03, 0)), _mat("#e4573d", 0.5)]]
-		"garfo":
-			var st := _mat("#cdd3d8", 0.25, 0.85)
-			P = [[_box(Vector3(0.009, 0.004, 0.085)), Transform3D(Basis(), Vector3(0, 0, 0.025)), st], [_box(Vector3(0.022, 0.003, 0.02)), Transform3D(Basis(), Vector3(0, 0, 0.076)), st]]
-			for k in 4:
-				P.append([_box(Vector3(0.0028, 0.002, 0.034)), Transform3D(Basis(), Vector3((k - 1.5) * 0.0062, 0, 0.102)), st])
-		"comida":
-			P = [[_ball(0.011), Transform3D(Basis().scaled(Vector3(1.2, 0.8, 1.1)), Vector3.ZERO), _mat("#c98a3e", 0.8)]]
-		"espatula":
-			P = [[_cyl(0.008, 0.008, 0.2, 10), Transform3D(along, Vector3(0, 0, 0.07)), _mat("#7a4a28", 0.7)], [_box(Vector3(0.05, 0.006, 0.075)), Transform3D(Basis(), Vector3(0, 0, 0.205)), _mat("#8f5a32", 0.7)]]
-		"frigideira":
-			var iron := _mat("#23252a", 0.45, 0.4)
-			P = [[_cyl(0.105, 0.125, 0.045, 28), Transform3D(Basis(), Vector3(0, 0.0, 0)), iron], [_cyl(0.108, 0.108, 0.004, 28), Transform3D(Basis(), Vector3(0, 0.022, 0)), _mat("#d99a3f", 0.7)],
-				[_box(Vector3(0.024, 0.014, 0.17)), Transform3D(Basis(), Vector3(0, 0.012, -0.20)), _mat("#17181a", 0.6)]]
-			for k in 9:
-				var g := k * 2.4
-				P.append([_ball(0.014), Transform3D(Basis(), Vector3(cos(g) * 0.012 * sqrt(k) * 2.2, 0.027, sin(g) * 0.012 * sqrt(k) * 2.2)), _mat(["#c0392b", "#6f9e3f", "#f1d9a0"][k % 3], 0.7)])
-		"prato":
-			var china := _mat("#f3efe6", 0.2)
-			P = [[_cyl(0.075, 0.115, 0.014, 32), I, china], [_cyl(0.078, 0.078, 0.004, 32), Transform3D(Basis(), Vector3(0, 0.0075, 0)), _mat("#e2ddd0", 0.25)]]
-		"esponja":
-			P = [[_box(Vector3(0.095, 0.022, 0.06)), Transform3D(Basis(), Vector3(0, 0.014, 0)), _mat("#f2c531", 0.95)], [_box(Vector3(0.095, 0.008, 0.06)), Transform3D(Basis(), Vector3(0, -0.001, 0)), _mat("#3f8f4f", 0.95)]]
-		"escova":
-			P = [[_box(Vector3(0.010, 0.006, 0.15)), Transform3D(Basis(), Vector3(0, 0, 0.06)), _mat("#2f9bd8", 0.35)], [_box(Vector3(0.009, 0.011, 0.022)), Transform3D(Basis(), Vector3(0, 0.008, 0.123)), _mat("#f5f7f8", 0.8)]]
-		"halter":
-			var iron := _mat("#2a2c31", 0.4, 0.5)
-			P = [[_cyl(0.014, 0.014, 0.15, 12), Transform3D(along, Vector3.ZERO), _mat("#b9bec4", 0.3, 0.8)]]
-			for s in [-1, 1]:
-				P.append([_cyl(0.042, 0.042, 0.045, 8), Transform3D(along, Vector3(0, 0, 0.085 * s)), iron])
-		"vassoura":
-			P = [[_cyl(0.011, 0.011, 1.2, 10), Transform3D(along, Vector3(0, 0, 0.6)), _mat("#2f7fb5", 0.45)]]
-			P.append([_box(Vector3(0.30, 0.05, 0.05)), Transform3D(Basis(), Vector3(0, 0, 1.2)), _mat("#1d4f73", 0.6)])
-			P.append([_box(Vector3(0.31, 0.055, 0.05)), Transform3D(Basis(), Vector3(0, 0, 1.24)), _mat("#e7ecef", 0.98)])
-		"roupa":
-			for k in 6:
-				P.append([_ball(0.075), Transform3D(Basis.from_euler(Vector3(k, k * 2.1, k * 0.7)).scaled(Vector3(1.0, 0.62, 0.85)), Vector3(cos(k * 1.05) * 0.05, 0.012 * (k % 3), sin(k * 1.05) * 0.04)), _mat(["#e8e2d6", "#4aa8df", "#ff7f5c"][k % 3], 0.95)])
-		"cartas":
-			for k in 5:
-				var fan := Basis(Vector3.BACK, deg_to_rad((2 - k) * 13.0))
-				P.append([_box(Vector3(0.056, 0.086, 0.0008)), Transform3D(fan, fan * Vector3(0, 0.043, 0) + Vector3(0, -0.03, k * 0.0012)), _mat("#c0263b" if k % 2 else "#b01f34", 0.5)])
-				P.append([_box(Vector3(0.050, 0.080, 0.0009)), Transform3D(fan, fan * Vector3(0, 0.043, 0) + Vector3(0, -0.03, k * 0.0012 - 0.0002)), _mat("#fbfaf5", 0.5)])
-		"fone":
-			var dark := _mat("#16171b", 0.4)
-			var arc := TorusMesh.new()
-			arc.inner_radius = 0.088
-			arc.outer_radius = 0.102
-			arc.rings = 24
-			arc.ring_segments = 8
-			P = [[arc, Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(1, 1.25, 1)), Vector3(0, 0.055, 0.0)), dark]]
-			for s in [-1, 1]:
-				P.append([_cyl(0.036, 0.034, 0.028, 18), Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.088 * s, 0.03, 0.004)), dark])
-				P.append([_cyl(0.022, 0.022, 0.03, 18), Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.091 * s, 0.03, 0.004)), _mat("#ff6a13", 0.4)])
-		"caixa":
-			P = [[_box(Vector3(0.30, 0.20, 0.22)), I, _mat("#ff6a13", 0.55)], [_box(Vector3(0.304, 0.05, 0.224)), I, _mat("#f7f3ea", 0.55)]]
-		_:
-			P = [[_ball(0.02), I, _mat("#ffffff")]]
-	_meshes[id] = _join(P)
-	return _meshes[id]
+static func mesh(id: String, distant := false) -> Mesh:
+	var key := id + "@longe" if distant else id
+	if _meshes.has(key):
+		return _meshes[key]
+	var model := Models.new().build(id, distant)
+	if model == null:
+		push_warning("Objeto desconhecido: " + id)
+		return _ball(0.02)
+	if id in ["pf0", "pf1", "pf2", "pf3"]:
+		for part: Array in _plate(int(id.right(1)), distant):
+			var st := SurfaceTool.new()
+			st.append_from(part[0], 0, part[1])
+			var material := ShaderMaterial.new()
+			material.shader = preload("res://assets/shaders/reality_porcao.gdshader")
+			material.set_shader_parameter("albedo", part[2].albedo_color)
+			material.set_shader_parameter("rugosidade", part[2].roughness)
+			st.set_material(material)
+			st.commit(model)
+	_meshes[key] = model
+	return model

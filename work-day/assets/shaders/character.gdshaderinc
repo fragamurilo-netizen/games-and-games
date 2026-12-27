@@ -7,7 +7,11 @@
 global uniform float cv_wet;
 // Molhado pela água (Swimmer): quanto e até que altura do corpo, em metros a partir dos pés.
 instance uniform float soak = 0.0;
+#ifdef VIGIADOS
+#include "reality_motion.gdshaderinc"
+#else
 instance uniform float soak_h = 0.0;
+#endif
 // Altura em repouso para estampas ancoradas na roupa, independente da estatura.
 instance uniform float body_height = 1.7;
 // Rosto (material 10): medidas e cores da pessoa, na unidade da cabeça (HeadMesh._face_params).
@@ -82,6 +86,28 @@ void vertex() {
 	lt = CUSTOM0;
 	lb = CUSTOM1;
 	puv = UV2;
+	#ifdef VIGIADOS
+	if ((lay & 544) == 544) {
+		// Saia: pesos das pernas já aplicados pelo esqueleto. A inércia
+		// aumenta do cós preso à barra solta e diminui com o tecido molhado.
+		if (coast.w > 0.5) {
+			vec4 force = unpack_six(coast.w)*2.0-1.0;
+			float fall = smoothstep(0.17,1.0,lb.g);
+			float free_edge = fall*(1.0-0.46*clamp(mod(soak,2.0),0.0,1.0));
+			float fold = sin(22.0*lb.b+11.0*lb.a+4.2*lb.g);
+			vec2 drag = cloth_pull(soak);
+			float lateral = dot(drag,vec2(lb.a,-lb.b));
+			VERTEX.xz -= (drag*0.034 + vec2(lb.a,-lb.b)*lateral*0.21)*free_edge;
+			VERTEX.y += free_edge*(0.013*dot(drag,drag)+0.016*lateral*fold);
+			VERTEX.x -= force.z*free_edge*0.012;
+			VERTEX.z -= force.w*free_edge*0.012;
+			VERTEX.y += free_edge*(0.007*abs(force.z)+0.005*force.w*fold);
+			VERTEX += NORMAL*free_edge*0.0038*fold*force.y;
+		}
+	} else if (mid == 14 && (lay & 512) != 0) {
+		VERTEX += settle(lb.gba,NORMAL,mod(body_height,4.0));
+	}
+#endif
 	body_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;
 }
 
@@ -619,14 +645,18 @@ void fragment() {
 		// A borda pertence à mecha, não ao pixel da tela. Não rasteja durante a animação.
 #ifdef VIGIADOS
 		// raiz esfumada: perto da borda sobram só alguns fios finos, em vez de um recorte
-		if (lb.r > 0.006 && fw < 0.004 && lt.a < 0.017) {
+		if (lb.r > 0.003 && fw < 0.004 && lt.a < 0.017) {
 			float fio = vnoise(vec2(puv.x * 1500.0, puv.y * 70.0)) * 0.7 + vnoise(vec2(puv.x * 620.0, puv.y * 40.0)) * 0.3;
-			if (fio > smoothstep(-lb.r, 0.017, lt.a) + 0.22) {
+			if (fio > smoothstep(-lb.r, 0.005, lt.a) + 0.23) {
 				discard;
 			}
 		}
 #endif
+#ifdef VIGIADOS
+		if (lt.a < -lb.r * clamp(fn * 0.77 - 0.15, 0.0, 0.62)) {
+#else
 		if (lt.a < -lb.r * clamp(fn * 1.25 - 0.1, 0.0, 1.0)) {
+#endif
 			discard;
 		}
 	}
@@ -769,20 +799,100 @@ void fragment() {
 	}
 	rough = mix(rough, 0.25, cv_wet * 0.5);
 	// encharcado: tecido escurece e perde o fosco; pele e cabelo brilham; linha d'água suave
+	#ifdef VIGIADOS
+	float soak_h = waterline();
+#endif
 	float sw = mod(soak, 2.0) * (1.0 - smoothstep(soak_h - 0.04, soak_h + 0.06, body_y));
 #ifdef VIGIADOS
+	if (m == 4 || m == 15) {sw = damp_hair();}
+	if (shell && (lay & 32) != 0) {
+		float angle = atan(lb.a*1.32,lb.b);
+		float folds = cos(12.0*angle+0.54*lb.g);
+		float weight = smoothstep(0.19,0.82,lb.g);
+		c *= 1.0+0.088*folds*weight;
+		rough = max(0.36,rough-0.072*weight);
+		if (m == 14 && OUTPUT_IS_SRGB) {c = pow(max(c,vec3(0.0)),vec3(0.57));}
+	} else if (m == 14 && shell) {
+		// Elástico arredondado, costura dupla e trama canelada. A largura
+		// aparente da costura é filtrada antes de cair abaixo de um pixel.
+		float aa = clamp(fwt, 0.0006, 0.006);
+		float piping = 1.0-smoothstep(0.006-aa,0.008+aa,edge);
+		float seam = 1.0-smoothstep(0.0004,0.0007+aa,abs(edge-0.008));
+		float rib = cos((lb.g + 0.21*lb.a + 0.018*lb.b)*2210.0)*(1.0-smoothstep(0.0006,0.003,face_px));
+		float weave = vnoise(puv*vec2(945.0,684.0))-0.5;
+		c = mix(c,pow(max(lt.rgb,vec3(0.0)),vec3(2.2)),piping*0.87);
+		c *= (1.0+0.08*rib+0.15*weave*fade-0.24*seam);
+		float ridge = smoothstep(0.0,0.004,edge)*piping;
+		h = 0.066*ridge - 0.020*seam + rib*0.007;
+		rough = 0.49 + 0.10*weave - 0.08*piping;
+		spec = 0.33+0.08*ridge;
+		if (OUTPUT_IS_SRGB) {c = pow(max(c,vec3(0.0)),vec3(0.57));}
+	}
+	if (OUTPUT_IS_SRGB && (m == 1 || m == 2 || m == 7 || m == 13 || m == 14)) {
+		if (m != 14 && shell) {c = pow(max(c,vec3(0.0)),vec3(0.68));}
+		float high = dot(c, vec3(0.25, 0.60, 0.15));
+		c /= 1.0 + 0.83 * max(high - 0.20, 0.0);
+		spec *= 1.0 - 0.36 * smoothstep(0.3, 0.96, high);
+	}
 	if (m == 4 || m == 15 || m == 9) {
-		// cabelo escuro absorve a luz: o brilho é menor e puxa para a cor do fio
-		float hl = dot(c, vec3(0.3, 0.59, 0.11));
-		spec *= mix(0.22, 0.85, smoothstep(0.02, 0.30, hl));
-		rough = min(1.0, rough + 0.10);
+		// As fibras usam a distância ao longo da mecha em repouso. O filtro
+		// converge para a média quando os fios ficam menores que um pixel.
+		float close = 1.0 - smoothstep(0.00035,0.0024,fw);
+		float sweep = vnoise(puv*vec2(44.0,20.0));
+		float flow = puv.x+0.003*sweep+0.0009*sin(puv.y*110.0+puv.x*57.0);
+		float lock = vnoise(vec2(flow*126.0,puv.y*23.0));
+		float thread = 0.34*(vnoise(vec2(flow*1740.0,puv.y*74.0))-0.5);
+		float root = (lay & 1024) != 0 ? smoothstep(0.0,0.038,lt.a) : smoothstep(0.0,0.047,abs(puv.y));
+		bool ribbon = (lay & 16384)!=0;
+		// Mesmo pigmento das camadas de base. O brilho acompanha a direção
+		// longitudinal da fibra em vez de desenhar uma faixa em cada tira.
+		float bridge = ribbon ? 1.0 : 0.0;
+		float micro = vnoise(vec2(flow*2140.0,puv.y*29.0));
+		float feature = sin(71.0*puv.y+4.8*lock);
+		float glint = pow(clamp(dot(NORMAL,normalize(VIEW+vec3(-0.29,0.5,0.12))),0.0,1.0),5.0);
+		float rim_hair = pow(1.0-clamp(abs(dot(NORMAL,VIEW)),0.0,1.0),2.0);
+		c *= (0.73+0.31*root+0.21*bridge)*(0.81+0.29*lock + close*thread + 0.13*micro);
+		c = c/(1.0+0.39*c);
+		h *= 0.29;
+		float hl = dot(c,vec3(0.3,0.59,0.11));
+		c += vec3(0.020,0.017,0.015)*(1.0-0.77*smoothstep(0.0,0.18,hl));
+		c += vec3(0.022,0.020,0.017)*(glint+0.48*rim_hair)*(0.88+0.48*micro+feature*0.22);
+		if (ribbon && lt.b < 0.5) {
+			// Penteado com direção local. Os fios semelhantes se agrupam
+			// em mechas, mas a margem se desfaz em intervalos diferentes.
+			float delta = max(abs(pdx.x),abs(pdy.x));
+			float fine = 1.0-smoothstep(0.00032,0.0021,delta);
+			float angle = lt.r*7.1+lt.a+1.35*sin(puv.y*52.0+lt.a);
+			float fiber = 0.44*sin(3.0*angle)+0.56*sin(5.0*angle+sin(angle));
+			float width = abs(lt.r);
+			float end = 1.0-smoothstep(0.0,0.26,lt.g)+smoothstep(0.75,0.96,lt.g);
+			float ribbon_edge = smoothstep(0.52,1.0,width);
+			if (fine>0.02 && 0.62*fiber+0.66*ribbon_edge+end*0.43 > 1.05+(1.0-fine)*0.52) discard;
+			vec3 along = vdx*pdy.x-vdy*pdx.x;
+			float span = dot(along,along);
+			if (span>1e-20) {
+				float angle_to_light = dot(along*inversesqrt(span),normalize(VIEW+vec3(-0.32,0.52,0.15)));
+				float band = exp(-15.0*angle_to_light*angle_to_light);
+				c += vec3(0.025,0.023,0.021)*band*(0.82+fiber*fine*0.54);
+			}
+			c *= 0.98 + fine*(fiber*0.195 + sin(angle)*0.086 - ribbon_edge*0.14);
+			rough += 0.072*ribbon_edge;
+		}
+		if (OUTPUT_IS_SRGB) c = pow(max(c,vec3(0.0)),vec3(0.551)) * 0.815;
+		rough = clamp(rough - 0.065 - 0.06*close*thread,0.41,0.76);
+		spec *= mix(0.66,0.91,smoothstep(0.02,0.30,hl));
+		BACKLIGHT = c * 0.17;
 	}
 #endif
-	float foam_k = floor(soak * 0.5 + 0.001) / 10.0;
+	float foam_k = floor(mod(soak,32.0)*0.5+0.001)/10.0;
 	if (foam_k > 0.05 && (m == 4 || m == 15)) {
-		// xampu: o cabelo some debaixo da espuma
+		// Xampu nas mechas. Preserve a cor da raiz entre as bolhas.
 		float fb = vnoise(uv_foam(puv) * 1.0) * 0.6 + vnoise(uv_foam(puv) * 2.7) * 0.4;
+#ifdef VIGIADOS
+		float fm = 0.74*foam_k*smoothstep(0.82,1.08,fb+0.40*foam_k);
+#else
 		float fm = smoothstep(1.0 - foam_k, 1.12 - foam_k, fb + 0.25);
+#endif
 		c = mix(c, vec3(0.90, 0.93, 0.95), fm);
 		rough = mix(rough, 0.5, fm);
 	}
@@ -791,6 +901,13 @@ void fragment() {
 		c *= mix(1.0, cloth ? 0.5 : ((m == 4 || m == 15) ? 0.7 : 0.94), sw);
 		rough = mix(rough, cloth ? 0.55 : 0.22, sw);
 		spec = mix(spec, 0.6, sw);
+#ifdef VIGIADOS
+		if (m == 14) {
+			c *= (1.0-0.22*sw)/(1.0-0.5*sw);
+			rough = mix(rough,0.48,sw);
+			spec = mix(spec,0.44,sw);
+		}
+#endif
 	}
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);

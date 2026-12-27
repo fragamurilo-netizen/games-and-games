@@ -1,4 +1,7 @@
 extends Furniture
+
+
+const Props := preload("res://scripts/reality/view/avatar_props.gd")
 ## Desenho dos móveis próprios da casa (formas "r_*" de data/reality/moveis.json), no espaço do móvel
 ## (frente = +z, chão = y 0). c.mb recebe o que fica inteiro; c.wall recebe o que está preso na
 ## parede e some com ela no recorte. O que precisa de nó (espelho, água, luz, letreiro) vai para c.casa.
@@ -23,7 +26,9 @@ static func draw(c: Dictionary) -> bool:
 		"r_mesa_canto": _mesa_canto(c)
 		"r_rack": _rack(c)
 		"r_tapete": _tapete_r(c)
-		"r_planta": Plants.pot(c.mb, c.xf, c.rng, _m(c, "vaso"))
+		"r_planta":
+			Plants.pot(c.mb, c.xf, c.rng, _m(c, "vaso"))
+			c.casa.kinetics.flowering(c)
 		"r_estante": _estante_r(c)
 		"r_quadro": _quadro(c)
 		"r_espelho_corpo", "r_espelho_parede": _espelho(c)
@@ -62,10 +67,11 @@ static func draw(c: Dictionary) -> bool:
 		"r_colchonete": _rbox(c, 0, 0.012, 0, Vector3(0.7, 0.02, 1.8), 0.009, _m(c, "tapete"))
 		"r_saco": _saco(c)
 		"r_mesa_jogo": _mesa_jogo(c)
+		"sinuca": c.casa.kinetics.pool.table(c)
 		"r_rede": _rede(c)
 		"r_fogueira": _fogueira(c)
-		"r_espreguicadeira": _espreguicadeira(c)
-		"r_guarda_sol": _guarda_sol(c)
+		"r_espreguicadeira": c.casa.SunDeck.lounge(c)
+		"r_guarda_sol": c.casa.SunDeck.umbrella(c)
 		"r_piscina": c.casa.pool(c.xf, Vector2(c.f.def.tam[0], c.f.def.tam[1]))
 		"r_palmeira": Plants.palm(c.leaf, c.mb, c.xf, c.rng, _m(c, "tronco"))
 		"r_arvore": Plants.tree(c.leaf, c.mb, c.xf, c.rng, _m(c, "tronco"))
@@ -108,8 +114,61 @@ static func _glow(hex: String, e := 2.0, cut := 0) -> Material:
 
 
 static func _pillow(c: Dictionary, x: float, y: float, z: float, s: float, mat: Material, yaw := 0.0, tilt := -0.3) -> void:
-	## Almofada estufada: esfera achatada com quinas (superelipse barata por duas esferas e uma caixa macia).
-	(c.mb as MeshBatch).rbox(_t(c, x, y, z, yaw, tilt), Vector3(s, s, s * 0.3), s * 0.145, mat, Color.WHITE, 3)
+	var pose := _t(c, x, y, z, yaw, tilt, 0.087 * sin(7 * x + 4 * z))
+	var batch: MeshBatch = c.mb
+	var rings := []
+	var cols := []
+	for j in 13:
+		var t := (j - 6) / 6.0
+		var ring := PackedVector3Array()
+		var colors := PackedColorArray()
+		var span := s * (0.5 - 0.43 * pow(absf(t), 3.4))
+		for i in 40:
+			var a := i * TAU / 40
+			var u := signf(cos(a)) * pow(absf(cos(a)), 0.38)
+			var v := signf(sin(a)) * pow(absf(sin(a)), 0.38)
+			var pinch := absf(u * v)
+			var tuck := 0.5 + 0.5 * sin(a * 13.0 + 1.8 * sin(a * 3.0) + x * 9.0)
+			var d := t * s * (0.202 - (0.064 * pinch * pinch + 0.021 * tuck) * (1.0 - absf(t)))
+			ring.append(pose * Vector3(span * u, span * v, d))
+			colors.append(Color.WHITE * (0.83 + 0.155 * absf(t) + 0.015 * tuck))
+		rings.append(ring)
+		cols.append(colors)
+		if j == 6:
+			_piping(batch, ring, 0.006, mat, Color(0.59, 0.58, 0.56))
+	batch.loft(rings, mat, true, true, Color.WHITE, cols)
+	var button := pose.translated_local(Vector3(0, 0, s * 0.201))
+	batch.sphere(button, Vector3(0.017, 0.017, 0.005), mat, Color(0.53, 0.51, 0.49), 4, 12)
+
+
+static func _piping(batch: MeshBatch, ring: PackedVector3Array, r: float, mat: Material, col: Color) -> void:
+	var closed := ring.duplicate()
+	closed.append(ring[0])
+	var radii := PackedFloat32Array()
+	radii.resize(closed.size())
+	radii.fill(r)
+	batch.tube(closed, radii, mat, col, 6)
+
+
+static func _seat(c: Dictionary, x: float, z: float, w: float, d: float, mat: Material) -> void:
+	_rbox(c, x, 0.365, z, Vector3(w, 0.17, d), 0.06, mat)
+	var ring := PackedVector3Array()
+	for k in 4:
+		var a := k * PI * 0.5
+		var q := Vector3(signf(cos(a + PI / 4)) * (w * 0.5 - 0.063), 0.408, signf(sin(a + PI / 4)) * (d * 0.5 - 0.063))
+		for i in 5:
+			var arc := a + PI * i / 8
+			ring.append((c.xf as Transform3D) * (Vector3(x, 0, z) + q + Vector3(cos(arc), 0, sin(arc)) * 0.061))
+	_piping(c.mb, ring, 0.0056, mat, Color(0.52, 0.53, 0.55))
+
+
+static func _fruit(c: Dictionary, pos: Vector3, radius: float, color: Color, seed_i: int) -> void:
+	var batch: MeshBatch = c.mb
+	var pose := _t(c, pos.x, pos.y, pos.z, seed_i * 2.4, sin(seed_i) * 0.29)
+	var peel := _s({"p": "reboco", "a": "#ffffff", "r": 0.41, "s": 0.098, "bump": 0.21})
+	batch.sphere(pose, Vector3(1.0, 0.93, 1.03) * radius, peel, color, 10, 18)
+	batch.cyl(pose.translated_local(Vector3.UP * radius * 0.84), 0.0024, 0.0017, 0.015, _s("mesa_carvalho"), _cl("#835531"), 7)
+	batch.sphere(pose.translated_local(Vector3(radius * 0.32, radius * 1.085, 0)), Vector3(radius * 0.42, 0.002, radius * 0.17), peel, _cl("#45773a"), 4, 8)
 
 
 static func _tube(c: Dictionary, pts: Array, r: float, mat: Material, col := Color.WHITE, segs := 8) -> void:
@@ -123,9 +182,16 @@ static func _tube(c: Dictionary, pts: Array, r: float, mat: Material, col := Col
 
 static func _bottle(c: Dictionary, x: float, y: float, z: float, col: Color, h := 0.3) -> void:
 	var glass := _s({"p": "liso", "a": "#ffffff", "r": 0.08, "bump": 0, "v": 0})
-	_cyl(c, x, y, z, 0.036, 0.036, h * 0.62, glass, col, 10)
-	_cyl(c, x, y + h * 0.62, z, 0.036, 0.013, h * 0.14, glass, col, 10)
-	_cyl(c, x, y + h * 0.76, z, 0.013, 0.013, h * 0.24, glass, col.lightened(0.3), 8)
+	var label := _s("loucas")
+	_cyl(c, x, y, z, 0.031, 0.036, h * 0.03, glass, col.darkened(0.24), 20)
+	_cyl(c, x, y + h * 0.03, z, 0.036, 0.036, h * 0.58, glass, col, 20)
+	_cyl(c, x, y + h * 0.61, z, 0.036, 0.031, h * 0.052, glass, col, 20)
+	_cyl(c, x, y + h * 0.662, z, 0.031, 0.016, h * 0.06, glass, col, 20)
+	_cyl(c, x, y + h * 0.722, z, 0.016, 0.013, h * 0.038, glass, col, 20)
+	_cyl(c, x, y + h * 0.76, z, 0.013, 0.013, h * 0.22, glass, col.lightened(0.14), 16)
+	_cyl(c, x, y + h * 0.94, z, 0.015, 0.015, h * 0.06, _s("aluminio"), Color.WHITE, 16)
+	_cyl(c, x, y + h * 0.14, z, 0.0364, 0.0364, h * 0.32, label, _cl("#f4deb2"), 20)
+	_cyl(c, x, y + h * 0.265, z, 0.0366, 0.0366, h * 0.07, label, col.darkened(0.36), 20)
 
 
 static func _books(c: Dictionary, x0: float, y: float, z: float, w: float) -> void:
@@ -179,11 +245,12 @@ static func _shelf_goods(c: Dictionary, y: float, x0: float, x1: float, z: float
 		var col := _cl(ROUPAS[rng.randi() % ROUPAS.size()])
 		match k:
 			0:
-				_cyl(c, x + 0.05, y, z, 0.045, 0.045, 0.12, _s("#ffffff"), col, 12)
-				_cyl(c, x + 0.05, y + 0.12, z, 0.046, 0.046, 0.012, _s("aluminio"), Color.WHITE, 12)
+				(c.mb as MeshBatch).append_mesh(_t(c, x + 0.05, y + 0.061, z, x * 4), Props.mesh("lata", true))
 				x += 0.12
 			1:
 				_rbox(c, x + 0.08, y + 0.12, z, Vector3(0.14, 0.24, 0.09), 0.012, _s("#ffffff"), col)
+				_rbox(c, x + 0.08, y + 0.12, z, Vector3(0.141, 0.065, 0.091), 0.011, _s("loucas"), _cl("#eedac1"))
+				_cyl(c, x + 0.12, y + 0.24, z, 0.02, 0.02, 0.016, _s("loucas"), _cl("#f6efde"), 12)
 				x += 0.18
 			2:
 				_bottle(c, x + 0.05, y, z, col.darkened(0.25), 0.3)
@@ -198,13 +265,34 @@ static func _shelf_goods(c: Dictionary, y: float, x0: float, x1: float, z: float
 				x += 0.16
 
 
+static func _boiserie(c: Dictionary, w: float, alt: float) -> void:
+	var k := _w(c)
+	var metal := Mats.surface("latao_escovado", 1)
+	var luz := _glow("#ffe8b5", 1.3, 1)
+	var y := alt + 0.095
+	_box(k, 0, y, -1.046, Vector3(w, 0.028, 0.072), metal)
+	_box(k, 0, y + 0.017, -1.044, Vector3(w, 0.014, 0.067), luz)
+	for j in 3:
+		var r := w * 0.44 - j * 0.064
+		var arco: Array[Vector3] = []
+		for i in 25:
+			var a := PI * i / 24.0
+			arco.append(Vector3(cos(a) * r, y + 0.02 + sin(a) * r * 0.6, -1.051))
+		_tube(k, arco, 0.014 if j == 0 else 0.009, metal if j != 1 else luz)
+	for side: int in [-1, 1]:
+		var x := (w * 0.5 - 0.073) * side
+		_cyl(k, x, y + 0.017, -1.038, 0.046, 0.034, 0.053, metal)
+		_cyl(k, x, y + 0.07, -1.038, 0.024, 0.024, 0.29, luz)
+		_cyl(k, x, y + 0.36, -1.038, 0.034, 0.03, 0.028, metal)
+
+
 # ------------------------------------------------------------------ quartos
 
 static func _cama(c: Dictionary) -> void:
 	var w := float(c.f.def.larg)
 	var rng: RandomNumberGenerator = c.rng
 	var mb: MeshBatch = c.mb
-	var colcha := _m(c, "colcha")
+	var colcha: Material = c.casa.finishes.tint(_m(c, "colcha"), "colcha")
 	_rbox(c, 0, 0.19, 0, Vector3(w, 0.22, 2.08), 0.025, _m(c, "base"))
 	_box(c, 0, 0.05, 0, Vector3(w - 0.16, 0.1, 1.9), _s("metal_preto"))
 	_rbox(c, 0, 0.41, 0.01, Vector3(w - 0.03, 0.24, 2.0), 0.07, _m(c, "colchao"), Color.WHITE, 0.0)
@@ -214,6 +302,7 @@ static func _cama(c: Dictionary) -> void:
 	for k in gomos:
 		var x := -w * 0.5 + w * (k + 0.5) / gomos
 		_rbox(c, x, alt * 0.5 + 0.08, -1.02, Vector3(w / gomos - 0.006, alt, 0.1), 0.04, _m(c, "cabeceira"))
+	_boiserie(c, w, alt)
 	# colcha: tampo com ondas leves e caimento dos lados
 	var nx := 12
 	var nz := 16
@@ -265,9 +354,7 @@ static func _guarda_roupa(c: Dictionary) -> void:
 		_box(c, x, 1.12, 0, Vector3(0.03, 2.24, 0.56), corpo)
 	for y: float in [0.05, 2.24]:
 		_box(c, 0, y, 0, Vector3(2.0, 0.05, 0.56), corpo)
-	for k in 2:   # duas portas fechadas à esquerda, vão aberto com roupas à direita
-		_rbox(c, -0.657 + k * 0.656, 1.14, 0.285, Vector3(0.645, 2.1, 0.022), 0.006, corpo)
-		_box(c, -0.657 + k * 0.656 + (0.27 if k == 0 else -0.27), 1.15, 0.302, Vector3(0.014, 0.5, 0.016), _s("latao_escovado"))
+	c.casa.kinetics.equipment(c)
 	_hcyl(c, 0.657, 1.98, 0, 0.013, 0.63, _s("latao_escovado"))
 	var rng: RandomNumberGenerator = c.rng
 	for k in 9:
@@ -293,17 +380,29 @@ static func _penteadeira(c: Dictionary) -> void:
 	for k in 5:
 		for sx: float in [-0.46, 0.46]:
 			(w.mb as MeshBatch).sphere(_t(c, sx, 1.02 + k * 0.2, -0.205), Vector3.ONE * 0.026, _glow("#ffdcae", 2.6, 1), Color.WHITE, 6, 10)
-	var rng: RandomNumberGenerator = c.rng
-	for k in 7:
-		_cyl(c, rng.randf_range(-0.55, 0.55), 0.775, rng.randf_range(-0.15, 0.1), 0.018, 0.018, rng.randf_range(0.05, 0.14), _s("#ffffff"), _cl(ROUPAS[rng.randi() % ROUPAS.size()]), 10)
+	var brass := _s("latao_escovado")
+	var lacquer := _s({"p": "liso", "a": "#74374b", "r": 0.24, "m": 0.36, "bump": 0})
+	_rbox(c, 0.34, 0.782, -0.035, Vector3(0.39, 0.014, 0.226), 0.006, brass)
+	for k in 4:
+		var x := 0.215 + 0.079 * k
+		var h := 0.072 + 0.012 * k
+		_cyl(c, x, 0.789, -0.07, 0.033, 0.032, h, lacquer, Color.WHITE, 22)
+		_cyl(c, x, 0.789 + h, -0.07, 0.03, 0.022, 0.014, brass, Color.WHITE, 22)
+		_cyl(c, x, 0.803 + h, -0.07, 0.016, 0.016, 0.034, _s("metal_preto"), Color.WHITE, 20)
+		_cyl(c, x, 0.815, -0.07, 0.033, 0.033, 0.031, _s("loucas"), _cl(ROUPAS[2 * k]), 22)
+		_rbox(c, x, 0.831, -0.035, Vector3(0.017, 0.007, 0.002), 0.001, brass)
+	var batch: MeshBatch = c.mb
+	batch.append_mesh(_t(c, -0.33, 0.785, 0.035, PI - 0.4), Props.mesh("estojo", true))
+	batch.append_mesh(_t(c, -0.12, 0.801, 0.128, 1.2), Props.mesh("pincel", true))
+	batch.append_mesh(_t(c, 0.19, 0.803, 0.15, 1.62), Props.mesh("pente", true))
 	c.casa.lamp(_t(c, 0, 1.6, 0.25).origin, Color("#ffd9ae"), 0.5, 2.4, "abajur")
 
 
 # ------------------------------------------------------------------ estofados
 
 static func _sofa_u(c: Dictionary) -> void:
-	var fab := _m(c, "estofado")
-	var al := [_m(c, "almofada1"), _m(c, "almofada2"), _m(c, "almofada3")]
+	var fab: Material = c.casa.finishes.tint(_m(c, "estofado"), "sofa")
+	var al := [c.casa.finishes.tint(_m(c, "almofada1"), "manta"), _m(c, "almofada2"), _m(c, "almofada3")]
 	# bases
 	_rbox(c, 0, 0.19, 1.86, Vector3(8.1, 0.22, 0.86), 0.04, fab)
 	for sx: float in [-1, 1]:
@@ -312,11 +411,11 @@ static func _sofa_u(c: Dictionary) -> void:
 	_box(c, 0, 0.045, 1.85, Vector3(7.9, 0.09, 0.7), _s("metal_preto"))
 	# assentos soltos
 	for k in 7:
-		_rbox(c, -2.76 + k * 0.92, 0.365, 1.76, Vector3(0.905, 0.17, 0.72), 0.06, fab, Color.WHITE)
+		_seat(c, -2.76 + k * 0.92, 1.76, 0.905, 0.72, fab)
 	for sx: float in [-1, 1]:
-		_rbox(c, sx * 3.62, 0.365, 1.80, Vector3(0.80, 0.17, 0.80), 0.06, fab)
+		_seat(c, sx * 3.62, 1.8, 0.8, 0.8, fab)
 		for k in 4:
-			_rbox(c, sx * 3.59, 0.365, -1.71 + k * 0.905, Vector3(0.70, 0.17, 0.89), 0.06, fab)
+			_seat(c, sx * 3.59, -1.71 + k * 0.905, 0.7, 0.89, fab)
 		_rbox(c, sx * 3.665, 0.38, -2.18, Vector3(0.83, 0.50, 0.14), 0.05, fab)   # braço da ponta
 		for k in 5:
 			_rbox(c, sx * 4.0, 0.60, -1.72 + k * 0.905, Vector3(0.2, 0.52, 0.89), 0.075, fab)
@@ -329,12 +428,27 @@ static func _sofa_u(c: Dictionary) -> void:
 	for sx: float in [-1, 1]:
 		for z: float in [-1.75, -0.55, 0.6]:
 			_pillow(c, sx * 3.83, 0.66, z + rng.randf_range(-0.1, 0.1), rng.randf_range(0.40, 0.46), al[rng.randi() % 3], -sx * PI * 0.5 + rng.randf_range(-0.2, 0.2), -0.35)
-	_rbox(c, 2.0, 0.462, 1.62, Vector3(0.62, 0.025, 0.5), 0.01, al[2])   # manta jogada
-	_box(c, 2.0, 0.33, 1.375, Vector3(0.62, 0.26, 0.012), al[2])
+	var cloth := []
+	var colors := []
+	for i in 37:
+		var x := (i - 18) * 0.017
+		var fold := 0.006 * cos(x * 58.0) + 0.004 * sin(x * 89.0)
+		var ring := PackedVector3Array()
+		var cols := PackedColorArray()
+		for pair: Vector2 in [Vector2(1.89, 0.461), Vector2(1.61, 0.463), Vector2(1.49, 0.464), Vector2(1.43, 0.455), Vector2(1.401, 0.438), Vector2(1.384, 0.404), Vector2(1.38, 0.32), Vector2(1.38, 0.244), Vector2(1.38, 0.23), Vector2(1.38, 0.205)]:
+			var z := pair.x - fold if pair.y < 0.45 else pair.x
+			var y := pair.y + fold if pair.y > 0.41 else pair.y + 0.013 * x
+			ring.append((c.xf as Transform3D) * Vector3(x + 2.0, y, z))
+			cols.append(Color(0.36, 0.45, 0.4) if is_equal_approx(pair.y, 0.23) or i in [2, 34] else Color.WHITE)
+		cloth.append(ring)
+		colors.append(cols)
+		var p := Vector3(x + 2, 0.205 + 0.013 * x, 1.38 - fold)
+		_tube(c, [p, p + Vector3(0.004 * sin(i), -0.041 - 0.011 * sin(i), -0.004)], 0.003, al[2], Color.WHITE, 5)
+	(c.mb as MeshBatch).loft(cloth, al[2], false, false, Color.WHITE, colors, (c.xf as Transform3D).basis * Vector3(0, 1, -1))
 
 
 static func _sofa_reto(c: Dictionary, ext: bool) -> void:
-	var fab := _m(c, "estofado")
+	var fab: Material = c.casa.finishes.tint(_m(c, "estofado"), "sofa")
 	var w := 2.3
 	if ext:
 		var wood := _m(c, "corpo")
@@ -357,7 +471,7 @@ static func _sofa_reto(c: Dictionary, ext: bool) -> void:
 
 
 static func _poltrona_r(c: Dictionary) -> void:
-	var fab := _m(c, "estofado")
+	var fab: Material = c.casa.finishes.tint(_m(c, "estofado"), "sofa")
 	_cyl(c, 0, 0, 0, 0.27, 0.26, 0.03, _m(c, "pe"), Color.WHITE, 24)
 	_cyl(c, 0, 0.03, 0, 0.04, 0.04, 0.18, _m(c, "pe"))
 	_cyl(c, 0, 0.2, 0, 0.33, 0.37, 0.13, fab, Color.WHITE, 24)
@@ -370,7 +484,7 @@ static func _poltrona_r(c: Dictionary) -> void:
 
 
 static func _pufe(c: Dictionary) -> void:
-	var fab := _m(c, "estofado")
+	var fab: Material = c.casa.finishes.tint(_m(c, "estofado"), "sofa")
 	var h := 0.4
 	var prof: Array[Vector2] = []
 	for k in 13:   # perfil de superelipse: pufe redondo e estufado
@@ -397,7 +511,7 @@ static func _mesa_centro_r(c: Dictionary) -> void:
 	_cyl(c, -0.3, 0.36, 0.05, 0.1, 0.17, 0.07, _s("vaso_ceramica"), Color(2.4, 1.2, 0.7), 20)
 	for k in 5:
 		var a := k * 1.3
-		(c.mb as MeshBatch).sphere(_t(c, -0.3 + cos(a) * 0.075, 0.44, 0.05 + sin(a) * 0.075), Vector3.ONE * 0.042, _s("#ffffff"), [_cl("#e8912c"), _cl("#8fae2e"), _cl("#c33a2a")][k % 3], 6, 10)
+		_fruit(c, Vector3(-0.3 + cos(a) * 0.075, 0.448, 0.05 + sin(a) * 0.075), 0.042, [_cl("#e8912c"), _cl("#8fae2e"), _cl("#c33a2a")][k % 3], k)
 	_box(c, 0.03, 0.372, -0.2, Vector3(0.22, 0.02, 0.3), _s("#ffffff"), _cl("#1f7a78"), 0.3)
 	_box(c, 0.03, 0.39, -0.2, Vector3(0.19, 0.016, 0.27), _s("#ffffff"), _cl("#f2a33a"), 0.1)
 	_mug(c, 0.5, 0.25, 0.27, _cl("#e4573d"))
@@ -427,12 +541,24 @@ static func _tapete_r(c: Dictionary) -> void:
 	var w := float(t[0])
 	var d := float(t[1])
 	_rbox(c, 0, 0.006, 0, Vector3(w, 0.012, d), 0.004, _m(c, "faixa"))
-	_box(c, 0, 0.0125, 0, Vector3(w - 0.28, 0.004, d - 0.28), _m(c, "tapete"))
-	var step := 0.62
-	for i in int((w - 0.6) / step):
-		var x := -((int((w - 0.6) / step) - 1) * step) * 0.5 + i * step
-		for sz: float in [-1, 1]:
-			_box(c, x, 0.0133, sz * (d * 0.5 - 0.3), Vector3(0.2, 0.004, 0.2), _m(c, "faixa"), Color.WHITE, PI * 0.25)
+	var tecido := ShaderMaterial.new()
+	tecido.shader = preload("res://assets/shaders/reality_tapete.gdshader")
+	var base: ShaderMaterial = _m(c, "tapete")
+	var borda: ShaderMaterial = _m(c, "faixa")
+	tecido.set_shader_parameter("color_a", base.get_shader_parameter("color_a"))
+	tecido.set_shader_parameter("color_b", base.get_shader_parameter("color_b"))
+	tecido.set_shader_parameter("borda", borda.get_shader_parameter("color_a"))
+	var size := Vector2(w - 0.18, d - 0.18)
+	tecido.set_shader_parameter("dimensoes", size)
+	tecido.set_shader_parameter("contato", c.casa.floor_contact)
+	tecido.set_shader_parameter("planta", Vector2(c.casa.layout.W, c.casa.layout.D))
+	var tapete: Material = c.casa.finishes.tint(tecido, "tapete")
+	var u := size.x * 0.5
+	var v := size.y * 0.5
+	var xf: Transform3D = c.xf
+	(c.mb as MeshBatch).quad(xf * Vector3(-u, 0.015, -v), xf * Vector3(u, 0.015, -v),
+		xf * Vector3(u, 0.015, v), xf * Vector3(-u, 0.015, v), Vector3.UP, tapete, Color.WHITE,
+		PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]))
 
 
 static func _estante_r(c: Dictionary) -> void:
@@ -488,6 +614,21 @@ static func _telao(c: Dictionary) -> void:
 	_rbox(k, 0, 1.68, 0.06, Vector3(3.98, 2.27, 0.07), 0.012, _wm(c, "moldura"))
 	for s: Array in [[0, 2.83, 4.06, 0.022], [0, 0.53, 4.06, 0.022], [-2.02, 1.68, 0.022, 2.32], [2.02, 1.68, 0.022, 2.32]]:
 		_box(k, s[0], s[1], 0.045, Vector3(s[2], s[3], 0.03), _glow("#ff7a3c", 2.4, 1))
+	var latao := Mats.surface("latao_escovado", 1)
+	var pedra := Mats.surface("marmore_travertino", 1)
+	var luz := _glow("#ffd39b", 1.35, 1)
+	for side: int in [-1, 1]:
+		var x := 2.51 * side
+		_rbox(k, x, 1.68, 0.036, Vector3(0.78, 2.32, 0.055), 0.024, pedra)
+		_box(k, x + side * 0.414, 1.68, 0.038, Vector3(0.024, 2.28, 0.035), luz)
+		for j in 5:
+			var raio := 0.314 - 0.053 * j
+			var arco: Array[Vector3] = [Vector3(x - raio, 0.65, 0.081)]
+			for i in 21:
+				var a := PI * i / 20.0
+				arco.append(Vector3(x - raio * cos(a), 1.76 + 0.13 * j + raio * sin(a), 0.081))
+			arco.append(Vector3(x + raio, 0.65, 0.081))
+			_tube(k, arco, 0.015, latao if j % 2 == 0 else luz)
 	c.casa.big_screen(_t(c, 0, 1.68, 0.098), Vector2(3.88, 2.18))
 
 
@@ -495,25 +636,58 @@ static func _telao(c: Dictionary) -> void:
 
 static func _geladeira_r(c: Dictionary) -> void:
 	var a := _m(c, "corpo")
-	_rbox(c, 0, 0.95, -0.02, Vector3(0.94, 1.86, 0.66), 0.02, _s("metal_grafite"))
-	for sx: float in [-1, 1]:
-		_rbox(c, sx * 0.236, 1.22, 0.33, Vector3(0.462, 1.28, 0.05), 0.014, a)
-		_box(c, sx * 0.035, 1.2, 0.385, Vector3(0.018, 0.75, 0.022), _s("aluminio"))
+	var steel := _s("metal_grafite")
+	var interior := _s("loucas")
+	var brass := _s("latao_escovado")
+	var cool := _glow("#b2ecff", 1.0)
+	_rbox(c, 0, 0.95, -0.306, Vector3(0.94, 1.86, 0.088), 0.024, steel)
+	_rbox(c, 0, 0.3, 0, Vector3(0.94, 0.56, 0.614), 0.018, steel)
+	_rbox(c, 0, 1.858, 0, Vector3(0.94, 0.044, 0.61), 0.01, steel)
+	for s in [-1, 1]:
+		_box(c, s * 0.449, 1.21, 0, Vector3(0.042, 1.28, 0.61), steel)
+		_box(c, s * 0.423, 1.205, 0.138, Vector3(0.012, 1.205, 0.021), cool)
+	for k in 4:
+		var y := 0.602 + 0.306 * k
+		_box(c, 0, y, 0.003, Vector3(0.86, 0.012, 0.51), interior)
+		_box(c, 0, y, 0.26, Vector3(0.86, 0.022, 0.014), _s("inox"))
+		if k == 1 or k == 3:
+			for i in 6:
+				_bottle(c, -0.28 + 0.113 * i, y + 0.006, 0.081, _cl(ROUPAS[(i + 3 * k) % 10]), 0.196 + 0.023 * (i % 3))
+		else:
+			for i in 3:
+				_rbox(c, -0.26 + i * 0.26, y + 0.055, 0.01, Vector3(0.238, 0.086, 0.32), 0.016, interior)
+				_rbox(c, -0.26 + i * 0.26, y + 0.103, 0.01, Vector3(0.242, 0.016, 0.32), 0.005, _s("#ffffff"), _cl(ROUPAS[3 * i + k]))
+			for i in 5:
+				_fruit(c, Vector3(-0.31 + 0.154 * i, y + 0.15, 0.091), 0.039, _cl(["#9ac332", "#ff7f42", "#ba3624"][i % 3]), i)
+	var doors := []
+	for s in [-1, 1]:
+		var door := c.duplicate()
+		door.mb = MeshBatch.new()
+		door.xf = Transform3D.IDENTITY
+		_rbox(door, -s * 0.234, 1.22, 0, Vector3(0.462, 1.28, 0.05), 0.014, a)
+		_rbox(door, -s * 0.428, 1.2, 0.056, Vector3(0.019, 0.75, 0.023), 0.009, brass)
+		for y in [0.85, 1.55]:
+			_box(door, -s * 0.428, y, 0.04, Vector3(0.016, 0.03, 0.036), brass)
+		_box(door, -s * 0.235, 1.21, -0.026, Vector3(0.425, 1.22, 0.008), interior)
+		if s > 0:
+			_box(door, -0.23, 1.38, 0.027, Vector3(0.18, 0.26, 0.004), _s("tela_desligada"))
+			_box(door, -0.23, 1.46, 0.03, Vector3(0.12, 0.011, 0.002), cool)
+			for i in 3:
+				_box(door, -0.266 + 0.036 * i, 1.36, 0.03, Vector3(0.014, 0.023, 0.002), cool)
+		else:
+			for i in 7:
+				_box(door, 0.13 + 0.085 * (i % 3), 1.21 + 0.12 * (i / 3), 0.028, Vector3(0.055, 0.05, 0.004), _s("#ffffff"), _cl(ROUPAS[i]), sin(i) * 0.22)
+		doors.append(door.mb.commit())
+	c.casa.housekeeping.fridge(c.casa, c.xf, doors)
 	_rbox(c, 0, 0.32, 0.33, Vector3(0.934, 0.46, 0.05), 0.014, a)
-	_box(c, 0, 0.49, 0.385, Vector3(0.6, 0.018, 0.022), _s("aluminio"))
-	_box(c, 0.24, 1.38, 0.357, Vector3(0.18, 0.26, 0.004), _s("tela_desligada"))
-	_box(c, 0.24, 1.46, 0.36, Vector3(0.12, 0.03, 0.002), _glow("#8fe0ff", 1.2))
-	var rng: RandomNumberGenerator = c.rng
-	for k in 7:
-		_box(c, rng.randf_range(-0.4, -0.1), rng.randf_range(1.2, 1.75), 0.357, Vector3(0.055, 0.05, 0.004), _s("#ffffff"), _cl(ROUPAS[k]), rng.randf_range(-0.1, 0.1))
+	_box(c, 0, 0.49, 0.385, Vector3(0.6, 0.018, 0.022), brass)
 
 
 static func _torre(c: Dictionary) -> void:
-	_rbox(c, 0, 1.1, 0, Vector3(0.66, 2.2, 0.64), 0.008, _m(c, "corpo"))
-	for y: float in [0.95, 1.52]:
-		_rbox(c, 0, y, 0.325, Vector3(0.6, 0.5, 0.02), 0.01, _m(c, "vidro"))
-		_box(c, 0, y + 0.2, 0.365, Vector3(0.46, 0.018, 0.022), _s("aluminio"))
-		_box(c, 0, y - 0.05, 0.337, Vector3(0.42, 0.2, 0.002), _glow("#7a3a14", 0.10))
+	c.casa.kinetics.range_oven(c)
+	_rbox(c, 0, 1.52, 0.325, Vector3(0.6, 0.5, 0.02), 0.01, _m(c, "vidro"))
+	_box(c, 0, 1.72, 0.365, Vector3(0.46, 0.018, 0.022), _s("aluminio"))
+	_box(c, 0, 1.47, 0.337, Vector3(0.42, 0.2, 0.002), _glow("#7a3a14", 0.1))
 	for y: float in [0.35, 2.0]:
 		_box(c, 0, y, 0.323, Vector3(0.62, 0.004 if y > 1 else 0.005, 0.004), _s("metal_preto"))
 		_box(c, 0, y, 0.334, Vector3(0.18, 0.014, 0.018), _s("latao_escovado"))
@@ -530,6 +704,40 @@ static func _counter(c: Dictionary, w: float) -> void:
 		_box(c, x, 0.80, 0.325, Vector3(0.2, 0.013, 0.018), _s("latao_escovado"))
 
 
+static func _induction(c: Dictionary, x: float, z: float, y: float) -> void:
+	_rbox(c, x, y - 0.005, z, Vector3(0.38, 0.012, 0.34), 0.006, _s("vidro_escuro"))
+	var metal := _s("aluminio")
+	for raio: float in [0.085, 0.135]:
+		var points: Array[Vector3] = []
+		for i in 41:
+			var a := TAU * i / 40
+			points.append(Vector3(x + cos(a) * raio, y + 0.001, z + sin(a) * raio))
+		_tube(c, points, 0.0012, metal, Color.WHITE, 4)
+	_box(c, x, y + 0.001, z, Vector3(0.035, 0.001, 0.002), metal)
+	_box(c, x, y + 0.001, z, Vector3(0.002, 0.001, 0.035), metal)
+	for k in 7:
+		_box(c, x - 0.068 + k * 0.022, y + 0.001, z + 0.15, Vector3(0.012, 0.001, 0.004), metal)
+
+
+static func _toaster(c: Dictionary) -> void:
+	var steel := _s("inox")
+	var black := _s("metal_preto")
+	var enamel := _s({"p": "liso", "a": "#c45237", "r": 0.19, "m": 0.2, "bump": 0})
+	_rbox(c, -1.55, 1.017, -0.08, Vector3(0.27, 0.19, 0.3), 0.046, enamel)
+	_rbox(c, -1.55, 0.93, -0.08, Vector3(0.242, 0.028, 0.27), 0.012, black)
+	_rbox(c, -1.55, 1.105, -0.08, Vector3(0.23, 0.015, 0.25), 0.007, steel)
+	for s in [-1, 1]:
+		var x: float = -1.55 + 0.049 * s
+		_rbox(c, x, 1.113, -0.08, Vector3(0.046, 0.004, 0.202), 0.002, black)
+		_rbox(c, x, 1.137, -0.08, Vector3(0.022, 0.065, 0.14), 0.011, _s("#aa6028"))
+		_rbox(c, x + 0.001, 1.137, -0.08, Vector3(0.023, 0.05, 0.123), 0.008, _s("#e3b36d"))
+	_box(c, -1.5, 1.02, 0.071, Vector3(0.006, 0.091, 0.003), black)
+	_rbox(c, -1.5, 1.058, 0.084, Vector3(0.042, 0.012, 0.025), 0.005, steel)
+	_hcyl(c, -1.585, 1.026, 0.074, 0.031, 0.015, black, false)
+	_hcyl(c, -1.585, 1.026, 0.086, 0.024, 0.012, steel, false)
+	_box(c, -1.585, 1.038, 0.093, Vector3(0.004, 0.014, 0.002), black)
+
+
 static func _bancada_fogao(c: Dictionary) -> void:
 	_counter(c, 3.8)
 	var k := _w(c)
@@ -541,15 +749,12 @@ static func _bancada_fogao(c: Dictionary) -> void:
 	# coifa e cooktop
 	_rbox(k, 0, 1.70, -0.09, Vector3(0.9, 0.09, 0.44), 0.01, Mats.surface("aluminio_branco", 1))
 	_rbox(k, 0, 2.32, -0.18, Vector3(0.3, 1.2, 0.26), 0.01, Mats.surface("aluminio_branco", 1))
-	_rbox(c, 0, 0.917, 0, Vector3(0.88, 0.012, 0.5), 0.004, _s("vidro_escuro"))
-	for x: float in [-0.29, 0.0, 0.29]:
-		for z: float in [-0.12, 0.13]:
-			_cyl(c, x, 0.922, z, 0.075, 0.07, 0.012, _s("metal_preto"), Color.WHITE, 16)
-	_cyl(c, -0.29, 0.936, -0.12, 0.12, 0.12, 0.14, _m(c, "metal"), Color.WHITE, 22)
-	_cyl(c, 0.29, 0.936, 0.10, 0.13, 0.145, 0.045, _s("metal_preto"), Color.WHITE, 22)
-	_tube(c, [Vector3(0.36, 0.965, 0.21), Vector3(0.47, 0.985, 0.36)], 0.012, _s("metal_preto"))
-	# objetos
-	_rbox(c, -1.55, 1.03, -0.08, Vector3(0.22, 0.23, 0.3), 0.04, _s("#e4573d"))   # torradeira
+	_rbox(c, -0.05, 0.917, 0, Vector3(1.55, 0.013, 0.57), 0.006, _s("vidro_escuro"))
+	for x in [-0.55, 0.45]:
+		_induction(c, x, 0.14, 0.931)
+	_induction(c, -0.05, -0.06, 0.931)
+	(c.mb as MeshBatch).append_mesh(_t(c, -0.05, 0.955, -0.06, -1.17), Props.mesh("frigideira", true))
+	_toaster(c)
 	_cyl(c, -1.12, 0.912, -0.16, 0.055, 0.065, 0.16, _s("vaso_ceramica"), Color(2, 1.6, 1.2), 14)
 	for i in 4:
 		_tube(c, [Vector3(-1.12 + i * 0.014, 1.0, -0.16), Vector3(-1.16 + i * 0.03, 1.24, -0.17 + 0.01 * i)], 0.008, _s("mesa_carvalho"))
@@ -559,12 +764,12 @@ static func _bancada_fogao(c: Dictionary) -> void:
 	c.casa.lamp(_t(c, 0, 1.45, 0.1).origin, Color("#ffd9a0"), 0.6, 2.6, "abajur")
 
 
-static func _faucet(c: Dictionary, x: float, y: float, z: float, h := 0.3) -> void:
+static func _faucet(c: Dictionary, x: float, y: float, z: float, h := 0.3, span := 0.14) -> void:
 	var pts := [Vector3(x, y, z)]
 	for k in 9:
 		var a := PI * k / 8.0
-		pts.append(Vector3(x, y + h + sin(a) * 0.07, z + 0.07 - cos(a) * 0.07))
-	pts.append(Vector3(x, y + h - 0.07, z + 0.14))
+		pts.append(Vector3(x, y + h + sin(a) * 0.07, z + span * (1.0 - cos(a)) * 0.5))
+	pts.append(Vector3(x, y + h - 0.07, z + span))
 	_tube(c, pts, 0.012, _m(c, "metal", "inox"), Color.WHITE, 10)
 	_cyl(c, x + 0.07, y, z, 0.014, 0.011, 0.07, _m(c, "metal", "inox"))
 
@@ -574,7 +779,7 @@ static func _bancada_pia_r(c: Dictionary) -> void:
 	for x: float in [-0.55, 0.55]:
 		_rbox(c, x, 0.905, 0.02, Vector3(0.72, 0.022, 0.44), 0.008, _m(c, "metal"))
 		_box(c, x, 0.9135, 0.02, Vector3(0.64, 0.006, 0.36), _s({"p": "liso", "a": "#5d6265", "r": 0.3, "m": 0.7}))
-		_faucet(c, x, 0.912, -0.21)
+		_faucet(c, x, 0.912, -0.21, 0.335, 0.325)
 	# escorredor com pratos, detergente, plantas de tempero
 	for k in 7:
 		var b := Basis(Vector3.BACK, PI * 0.5 - 0.2)
@@ -588,6 +793,7 @@ static func _bancada_pia_r(c: Dictionary) -> void:
 
 
 static func _ilha(c: Dictionary) -> void:
+	c.casa.kinetics.espresso(c)
 	_box(c, 0, 0.44, -0.08, Vector3(2.84, 0.86, 0.72), _m(c, "corpo"))
 	_box(c, 0, 0.05, -0.08, Vector3(2.8, 0.1, 0.66), _s("metal_preto"))
 	for k in 29:
@@ -597,17 +803,20 @@ static func _ilha(c: Dictionary) -> void:
 		_rbox(c, sx * 1.47, 0.44, 0, Vector3(0.06, 0.88, 1.0), 0.014, _m(c, "pedra"))
 	for v: Dictionary in _vagas(c, "sentar"):
 		_stool(c, v.p[0], v.p[1], PI, 0.68)
-	# preparo: tábua, frutas, tigela
-	_rbox(c, -0.75, 0.945, -0.2, Vector3(0.5, 0.03, 0.32), 0.01, _s("mesa_carvalho"))
-	for k in 4:
-		(c.mb as MeshBatch).sphere(_t(c, -0.88 + k * 0.07, 0.985, -0.2 + (k % 2) * 0.05), Vector3.ONE * 0.034, _s("#ffffff"), _cl("#d8402c"), 6, 10)
-	_cyl(c, 0.55, 0.93, -0.05, 0.09, 0.19, 0.1, _s("loucas"), _cl("#1f9a8f"), 24)
+	for x in [-0.75, 0.75]:
+		_induction(c, x, -0.32, 0.931)
+	(c.mb as MeshBatch).append_mesh(_t(c, 0, 0.95, -0.19), Props.mesh("tabua", true))
+	(c.mb as MeshBatch).append_mesh(_t(c, 0.08, 0.959, -0.22, PI / 2), Props.mesh("espatula", true))
+	_bottle(c, -0.29, 0.93, -0.24, _cl("#33582c"), 0.29)
+	_bottle(c, -0.2, 0.93, -0.19, _cl("#925318"), 0.25)
+	_cyl(c, 0.55, 0.93, 0.064, 0.09, 0.19, 0.1, _s("loucas"), _cl("#1f9a8f"), 24)
 	for k in 7:
 		var a := k * 0.9
-		(c.mb as MeshBatch).sphere(_t(c, 0.55 + cos(a) * 0.09 * (1 if k else 0), 1.035 + (0.04 if k == 0 else 0.0), -0.05 + sin(a) * 0.09 * (1 if k else 0)), Vector3.ONE * 0.048, _s("#ffffff"), [_cl("#e8912c"), _cl("#b9c33a"), _cl("#c33a2a")][k % 3], 7, 12)
+		_fruit(c, Vector3(0.55 + cos(a) * 0.093 * (1 if k else 0), 1.055 + (0.032 if k == 0 else 0.0), 0.064 + sin(a) * 0.093 * (1 if k else 0)), 0.047, [_cl("#e8912c"), _cl("#b9c33a"), _cl("#c33a2a")][k % 3], k)
 
 
 static func _mesa_jantar(c: Dictionary) -> void:
+	c.casa.kinetics.serving(c)
 	_rbox(c, 0, 0.745, 0, Vector3(5.3, 0.055, 1.2), 0.024, _m(c, "tampo"))
 	for x: float in [-1.75, 0, 1.75]:
 		for sx: float in [-1, 1]:
@@ -620,9 +829,9 @@ static func _mesa_jantar(c: Dictionary) -> void:
 		n += 1
 		# lugar posto
 		var to := Vector3(v.p[0], 0, v.p[1])
-		var q := Vector3(clampf(to.x, -2.36, 2.36), 0.773, clampf(to.z, -0.38, 0.38))
-		_cyl(c, q.x, q.y, q.z, 0.17, 0.17, 0.004, _s("palha"), Color.WHITE, 24)
-		_cyl(c, q.x, q.y + 0.004, q.z, 0.09, 0.128, 0.014, _s("loucas"), Color.WHITE, 24)
+		var angle := deg_to_rad(float(v.giro))
+		var q := to + Vector3(sin(angle) * 0.42, 0.773, cos(angle) * 0.42)
+		_cyl(c, q.x, q.y, q.z, 0.14, 0.14, 0.004, _s("palha"), Color.WHITE, 24)
 		_cyl(c, q.x + 0.16 * signf(q.z + 0.01), q.y, q.z - 0.13 * signf(q.z), 0.028, 0.034, 0.11, _s("loucas"), _cl("#8fd0cc"), 12)
 	_rbox(c, 0, 0.775, 0, Vector3(4.4, 0.005, 0.26), 0.002, _s({"p": "tecido", "a": "#1f7a78", "s": 0.4}))
 	for x: float in [-1.4, 0.0, 1.4]:
@@ -653,7 +862,17 @@ static func _pendente_r(c: Dictionary) -> void:
 	var o: MeshBatch = c.over
 	var luz := _m(c, "luz")
 	o.cyl(_t(c, 0, y + 0.2, 0), 0.004, 0.004, c.h - y - 0.2, _s("metal_preto"), Color.WHITE, 6)
-	o.cyl(_t(c, 0, y, 0), 0.19, 0.05, 0.2, _s("palha"), Color.WHITE, 24, false)
+	var haste := _s("latao_escovado")
+	o.cyl(_t(c, 0, c.h - 0.04, 0), 0.075, 0.075, 0.042, haste, Color.WHITE, 20)
+	o.cyl(_t(c, 0, y + 0.19, 0), 0.052, 0.034, 0.077, haste, Color.WHITE, 20)
+	var k := c.duplicate()
+	k.mb = o
+	for i in 24:
+		var a := TAU * i / 24.0
+		var d := Vector3(cos(a), 0, sin(a))
+		var p := Vector3.UP * y
+		_tube(k, [p + Vector3.UP * 0.22 + d * 0.05, p + Vector3.UP * 0.16 + d * 0.18, p + Vector3.UP * 0.07 + d * 0.244, p + d * 0.249], 0.009, _s("palha"), Color.WHITE, 5)
+	o.cyl(_t(c, 0, y - 0.006, 0), 0.252, 0.251, 0.02, haste, Color.WHITE, 36, false)
 	o.cyl(_t(c, 0, y + 0.001, 0), 0.185, 0.046, 0.196, _glow("#ffce8a", 0.8), Color.WHITE, 24, false)
 	o.sphere(_t(c, 0, y + 0.05, 0), Vector3.ONE * 0.045, luz, Color.WHITE, 8, 12)
 	c.casa.spot(_t(c, 0, y, 0).origin, Color("#ffc890"), 1.9, 2.6, 62.0, "pendente")
@@ -787,6 +1006,7 @@ static func _banco(c: Dictionary) -> void:
 
 
 static func _lavadora(c: Dictionary) -> void:
+	c.casa.kinetics.equipment(c)
 	_rbox(c, 0, 0.44, 0, Vector3(0.62, 0.86, 0.6), 0.02, _m(c, "corpo"))
 	var b := Basis(Vector3.RIGHT, PI * 0.5)
 	var mb: MeshBatch = c.mb
@@ -815,14 +1035,15 @@ static func _varal(c: Dictionary) -> void:
 	for sx: float in [-0.75, 0.75]:
 		_tube(c, [Vector3(sx, 0, -0.28), Vector3(sx, 0.95, 0.2)], 0.012, m)
 		_tube(c, [Vector3(sx, 0, 0.28), Vector3(sx, 0.95, -0.2)], 0.012, m)
-	var rng: RandomNumberGenerator = c.rng
 	for k in 5:
 		var z := -0.24 + k * 0.12
 		_hcyl(c, 0, 0.95, z, 0.006, 1.5, m)
-		if k % 2 == 0:
-			for j in 3:
-				var h := rng.randf_range(0.28, 0.5)
-				_box(c, -0.48 + j * 0.47 + rng.randf_range(-0.04, 0.04), 0.955 - h * 0.5, z + 0.008, Vector3(0.38, h, 0.012), _s({"p": "tecido", "a": "#ffffff", "s": 0.4}), _cl(ROUPAS[rng.randi() % ROUPAS.size()]))
+		if k == 0:
+			for j in 8:
+				_rbox(c, -0.671 + 0.044 * j, 0.947, z, Vector3(0.014, 0.071, 0.026), 0.004, _s("mesa_carvalho"))
+	for side in [-1, 1]:
+		_tube(c, [Vector3(0.75 * side, 0.95, -0.244), Vector3(0.75 * side, 0.95, 0.244)], 0.013, m)
+	c.casa.kinetics.line(c)
 
 
 static func _prateleira(c: Dictionary) -> void:
@@ -832,7 +1053,8 @@ static func _prateleira(c: Dictionary) -> void:
 	for k in 5:
 		var y := 0.18 + k * 0.42
 		_box(c, 0, y, 0, Vector3(1.98, 0.03, 0.46), _m(c, "corpo"))
-		_shelf_goods(c, y + 0.015, -0.92, 0.92, 0.06)
+		if k < 4: _shelf_goods(c, y + 0.015, -0.92, 0.92, 0.06)
+	c.casa.kinetics.pantry(c)
 	var rng: RandomNumberGenerator = c.rng
 	_rbox(c, rng.randf_range(-0.5, 0.5), 0.09, 0.0, Vector3(0.6, 0.16, 0.4), 0.02, _s("palha"))
 
@@ -848,7 +1070,7 @@ static func _limpeza(c: Dictionary) -> void:
 # ------------------------------------------------------------------ confessionário
 
 static func _trono(c: Dictionary) -> void:
-	var fab := _m(c, "estofado")
+	var fab: Material = c.casa.finishes.tint(_m(c, "estofado"), "sofa")
 	_cyl(c, 0, 0, 0, 0.62, 0.6, 0.06, _s("metal_preto"), Color.WHITE, 40)
 	_cyl(c, 0, 0.02, 0, 0.625, 0.625, 0.015, _glow("#ff5a4a", 2.4), Color.WHITE, 40)
 	_rbox(c, 0, 0.27, -0.02, Vector3(0.96, 0.24, 0.8), 0.06, fab)
@@ -891,6 +1113,7 @@ static func _camera_estudio(c: Dictionary) -> void:
 # ------------------------------------------------------------------ academia
 
 static func _esteira(c: Dictionary) -> void:
+	c.casa.kinetics.equipment(c)
 	var m := _m(c, "corpo")
 	_rbox(c, 0, 0.09, 0, Vector3(0.82, 0.13, 1.85), 0.03, m)
 	_box(c, 0, 0.158, -0.08, Vector3(0.54, 0.012, 1.6), _m(c, "lona"))
@@ -903,6 +1126,7 @@ static func _esteira(c: Dictionary) -> void:
 
 
 static func _bicicleta(c: Dictionary) -> void:
+	c.casa.kinetics.equipment(c)
 	var m := _m(c, "corpo")
 	for z: float in [-0.5, 0.5]:
 		_box(c, 0, 0.03, z, Vector3(0.52, 0.06, 0.08), m)
@@ -954,6 +1178,9 @@ static func _halteres(c: Dictionary) -> void:
 			_hcyl(c, x, y, z, 0.013, 0.2, _s("aluminio"))
 			for sx: float in [-0.085, 0.085]:
 				_hcyl(c, x + sx, y, z, r, 0.06, _m(c, "peso") if (j + k) % 3 else _m(c, "cor"))
+				_hcyl(c, x + sx * 1.34, y, z, r * 0.73, 0.009, _s("aluminio"))
+				_hcyl(c, x + sx * 1.41, y, z, r * 0.61, 0.006, _s("metal_preto"))
+				_hcyl(c, x + sx * 1.46, y, z, r * 0.21, 0.006, _s("aluminio"))
 
 
 static func _saco(c: Dictionary) -> void:
@@ -961,10 +1188,7 @@ static func _saco(c: Dictionary) -> void:
 	_box(c, 0, 0.03, -0.1, Vector3(0.7, 0.05, 0.6), m)
 	_box(c, 0, 1.15, -0.34, Vector3(0.07, 2.25, 0.07), m)
 	_box(c, 0, 2.25, -0.16, Vector3(0.06, 0.06, 0.42), m)
-	_cyl(c, 0, 1.95, 0, 0.005, 0.005, 0.3, m)
-	_cyl(c, 0, 0.75, 0, 0.17, 0.17, 1.15, _m(c, "corpo"), Color.WHITE, 24)
-	(c.mb as MeshBatch).sphere(_t(c, 0, 1.9, 0), Vector3(0.17, 0.06, 0.17), _m(c, "corpo"), Color.WHITE, 5, 24, 0.0, 1.0)
-	_cyl(c, 0, 1.5, 0, 0.173, 0.173, 0.1, _s("#f25c3a"), Color.WHITE, 24)
+	c.casa.kinetics.equipment(c)
 
 
 # ------------------------------------------------------------------ varanda e jardim
@@ -986,7 +1210,8 @@ static func _mesa_jogo(c: Dictionary) -> void:
 static func _rede(c: Dictionary) -> void:
 	for sx: float in [-1, 1]:
 		_cyl(c, sx * 1.42, 0, 0, 0.075, 0.06, 1.75, _m(c, "poste"), Color.WHITE, 12)
-	var mb: MeshBatch = c.mb
+	var mb := MeshBatch.new()
+	var support := Vector3.UP * 1.52
 	var pano := _m(c, "pano")
 	var n := 18
 	var m := 8
@@ -1004,14 +1229,16 @@ static func _rede(c: Dictionary) -> void:
 			var nn := (d - a).cross(b - a)
 			if nn.length_squared() < 1e-9:
 				nn = Vector3.UP
-			nn = (c.xf as Transform3D).basis * nn.normalized()
+			nn = nn.normalized()
 			var col := Color.WHITE if (k / 2) % 2 == 0 else Color(0.55, 0.42, 0.35)
 			var off := nn * 0.006
-			mb.quad(c.xf * a + off, c.xf * b + off, c.xf * e + off, c.xf * d + off, nn, pano, col)
-			mb.quad(c.xf * a - off, c.xf * b - off, c.xf * e - off, c.xf * d - off, -nn, pano, col)
+			mb.quad(-support + a + off, -support + b + off, -support + e + off, -support + d + off, nn, pano, col)
+			mb.quad(-support + a - off, -support + b - off, -support + e - off, -support + d - off, -nn, pano, col)
+	var cloth := {"mb": mb, "xf": Transform3D(Basis.IDENTITY, -support)}
 	for sx: float in [-1, 1]:
 		for k in 5:
-			_tube(c, [Vector3(sx * 1.10, 1.17, (k - 2) * 0.05), Vector3(sx * 1.38, 1.52, 0)], 0.005, _s("palha"), Color.WHITE, 4)
+			_tube(cloth, [Vector3(sx * 1.1, 1.17, (k - 2) * 0.05), Vector3(sx * 1.38, 1.52, 0)], 0.005, _s("palha"), Color.WHITE, 4)
+	c.casa.kinetics.joint(c, mb, "Rede", support)
 
 
 static func _fogueira(c: Dictionary) -> void:
@@ -1033,39 +1260,6 @@ static func _fogueira(c: Dictionary) -> void:
 			mb.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.17, 0)), Vector3(0.228, 0.34, 0.5), _m(c, "madeira"), Color.WHITE * (0.9 + 0.05 * (k % 3)))
 			mb.rbox(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.38, 0)), Vector3(0.222, 0.09, 0.5), 0.02, _m(c, "estofado"), Color.WHITE, 2)
 			mb.rbox(xf * Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(0, 0.6, -0.27)), Vector3(0.246, 0.42, 0.09), 0.03, _m(c, "estofado"), Color.WHITE, 2)
-
-
-static func _espreguicadeira(c: Dictionary) -> void:
-	var w := _m(c, "corpo")
-	for sx: float in [-0.32, 0.32]:
-		_box(c, sx, 0.27, 0, Vector3(0.05, 0.07, 1.96), w)
-		for z: float in [-0.75, 0.8]:
-			_box(c, sx, 0.13, z, Vector3(0.05, 0.26, 0.06), w)
-	for k in 12:
-		_box(c, 0, 0.31, -0.2 + k * 0.1, Vector3(0.66, 0.02, 0.07), w)
-	_rbox(c, 0, 0.355, 0.36, Vector3(0.62, 0.075, 1.2), 0.03, _m(c, "estofado"))
-	_rbox(c, 0, 0.435, -0.58, Vector3(0.62, 0.075, 0.78), 0.03, _m(c, "estofado"), Color.WHITE, 0.0, 0.22)
-	_rbox(c, 0, 0.396, 0.52, Vector3(0.64, 0.012, 0.62), 0.004, _m(c, "toalha"))
-	_hcyl(c, 0, 0.565, -0.84, 0.055, 0.44, _m(c, "toalha"))
-
-
-static func _guarda_sol(c: Dictionary) -> void:
-	_cyl(c, 0, 0, 0, 0.24, 0.22, 0.07, _s("soco_pedra"), Color.WHITE, 20)
-	_cyl(c, 0, 0.05, 0, 0.024, 0.024, 2.5, _m(c, "pe"))
-	var mb: MeshBatch = c.leaf_solid
-	for k in 8:
-		var a := TAU * k / 8.0
-		var b := TAU * (k + 1) / 8.0
-		var p0: Vector3 = c.xf * Vector3(0, 2.6, 0)
-		var p1: Vector3 = c.xf * Vector3(cos(a) * 1.25, 2.12, sin(a) * 1.25)
-		var p2: Vector3 = c.xf * Vector3(cos(b) * 1.25, 2.12, sin(b) * 1.25)
-		var n := (p1 - p0).cross(p2 - p0).normalized()
-		if n.y < 0:
-			n = -n
-		var col := Color("#e4573d") if k % 2 else Color("#f6ecd8")
-		mb.tri(p0, p1, p2, n, Plants.cloth(), Color(col, 0.0))
-		var d := Vector3.DOWN * 0.14
-		mb.quad(p1, p2, p2 + d, p1 + d, (n * Vector3(1, 0, 1)).normalized(), Plants.cloth(), Color(col, 0.15))
 
 
 static func _canteiro(c: Dictionary) -> void:

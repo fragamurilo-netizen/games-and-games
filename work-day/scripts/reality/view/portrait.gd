@@ -12,7 +12,7 @@ const Emotion = preload("res://scripts/reality/view/avatar_emotion.gd")
 
 ## Expressão da foto (nome de emoção do contrato) e intensidade.
 var mood := "felicidade"
-var mood_w := 0.75
+var mood_w := 0.46
 ## Giro do corpo (rad): 0 = quase de frente. Vale para os próximos pedidos (ficha, comparação).
 var side := 0.0
 ## Enquadramento: 1 = cabeça e ombros, 0,6 = só o rosto.
@@ -131,22 +131,23 @@ func _setup_studio() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.05, 0.05, 0.07)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.66, 0.7, 0.85)
-	e.ambient_light_energy = 0.34
+	e.ambient_light_color = Color(0.75, 0.81, 0.91)
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	e.ambient_light_energy = 0.35 if compat else 0.3
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
-	e.tonemap_exposure = 1.05
+	e.tonemap_exposure = 0.96
 	e.ssao_enabled = true
 	e.ssao_radius = 0.12
 	e.ssao_intensity = 1.4
 	we.environment = e
 	_vp.add_child(we)
-	# principal (quente, do alto, com sombra), preenchimento (fria, fraca) e contraluz nos cabelos
-	_light(Vector3(-1.15, 0.95, 1.7), 2.7, Color(1.0, 0.92, 0.83), true)
-	_light(Vector3(1.6, 0.1, 1.5), 1.05, Color(0.8, 0.88, 1.0), false)
-	_light(Vector3(0.95, 0.85, -1.4), 2.3, Color(1.0, 0.95, 0.9), true)
-	_light(Vector3(-1.2, 0.6, -1.3), 1.3, Color(0.75, 0.85, 1.0), true)
+	_light(Vector3(-0.36, 0.65, 2.1), 0.45, Color(1.0, 0.945, 0.905), false)
+	_light(Vector3(-1.5, 1.48, 1.55), 1.69, Color(1.0, 0.95, 0.91), true)
+	_light(Vector3(1.52, 0.37, 1.82), 0.78, Color(0.8, 0.88, 1.0), false)
+	_light(Vector3(1.05, 1.18, -1.6), 1.8, Color(1.0, 0.79, 0.62), false)
+	_light(Vector3(-1.2, 0.6, -1.3), 1.15, Color(0.75, 0.85, 1.0), false)
 	_cam = Camera3D.new()
-	_cam.fov = 20.0
+	_cam.fov = 17.0
 	_vp.add_child(_cam)
 	_back = MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -157,8 +158,8 @@ func _setup_studio() -> void:
 	var g := GradientTexture2D.new()
 	g.gradient = Gradient.new()
 	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(0.5, 0.86)
+	g.fill_from = Vector2(0.45, 0.47)
+	g.fill_to = Vector2(0.57, 0.765)
 	m.albedo_texture = g
 	_back.material_override = m
 	_vp.add_child(_back)
@@ -170,15 +171,18 @@ var _lights: Array = []
 func _light(at: Vector3, energy: float, col: Color, shadow: bool) -> void:
 	var l := SpotLight3D.new()
 	l.light_color = col
-	l.light_energy = energy
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	l.light_energy = energy * ((0.49 if at.z < 0.0 else 0.77) if compat else 1.0)
 	l.spot_range = 8.0
 	l.spot_angle = 38.0
 	l.spot_attenuation = 0.6
-	l.light_size = 0.12
+	l.light_specular = 0.18 if at.z > 0.0 else 0.31
+	l.light_size = 0.19 if at.z > 0.0 else 0.32
 	l.shadow_enabled = shadow
-	l.shadow_blur = 1.2
-	l.shadow_bias = 0.008
-	l.shadow_normal_bias = 0.35
+	l.shadow_opacity = 0.34 if compat else 0.74
+	l.shadow_blur = 1.32
+	l.shadow_bias = 0.048 if compat else 0.008
+	l.shadow_normal_bias = 0.98 if compat else 0.48
 	_vp.add_child(l)
 	_lights.append([l, at])
 
@@ -198,28 +202,38 @@ func _place(built: Dictionary) -> void:
 	an.portrait = true
 	an.snap_pose("em_pe")
 	an.update(0.05)
-	# meio de lado: rosto quase de frente para a câmera, ombros um pouco virados
-	var turn := 0.2 if posmod(seed_v, 2) == 0 else -0.2
+	var mesh: MeshInstance3D = _body.get_node("esqueleto/malha")
+	mesh.set_instance_shader_parameter("alive", an.expressive_skin(Vector4.ZERO))
+	var turn := 0.32 if posmod(seed_v, 2) == 0 else -0.32
 	_body.rotation.y = turn
 	var sk: Skeleton3D = _body.get_node("esqueleto")
 	var hq := sk.get_bone_pose_rotation(HumanBuilder.CABECA)
-	sk.set_bone_pose_rotation(HumanBuilder.CABECA, Quaternion(Vector3.UP, -turn * 0.75) * hq)
+	sk.set_bone_pose_rotation(HumanBuilder.CABECA, Quaternion(Vector3.UP, -turn * 0.73) * hq)
 	sk.force_update_all_bone_transforms()
 	var size: Vector2i = _now["size"]
-	_vp.size = size * (2 if maxi(size.x, size.y) <= 512 else 1)
+	_vp.size = size * (2 if maxi(size.x, size.y) <= 768 else 1)
 	var head := _body.transform * (sk.get_bone_global_pose(HumanBuilder.CABECA).origin)
 	var hh := float(j.get("head_h", 0.23))
-	var c := head + Vector3(0, hh * 0.3, hh * 0.25)
+	var c := head + Vector3(0, hh * 0.19, hh * 0.25)
 	if side != 0.0:
 		_body.rotation.y = side
 	var aspect := float(size.x) / float(size.y)
-	var span := hh * 2.05 * framing / minf(1.0, aspect * 1.15)
+	var span := hh * 1.84 * framing / minf(1.0, aspect * 1.15)
 	if full:
 		c = Vector3(0, float(j["H"]) * 0.52, 0)
 		span = float(j["H"]) * 1.16 / minf(1.0, aspect * 2.4)
 	var dist := span * 0.5 / tan(deg_to_rad(_cam.fov * 0.5))
-	_cam.position = c + Vector3(0, hh * 0.1, dist)
+	_cam.position = c + Vector3(0, hh * 0.22, dist)
 	_cam.look_at(c)
+	if side == 0.0:
+		var head_basis := (_body.transform * sk.get_bone_global_pose(HumanBuilder.CABECA)).basis.orthonormalized()
+		for bone: int in [HumanBuilder.Bn.OLHO_E, HumanBuilder.Bn.OLHO_D]:
+			var center := (_body.transform * sk.get_bone_global_pose(bone)).origin
+			var aim := head_basis.inverse() * (_cam.position - center)
+			var yaw := clampf(atan2(aim.x, aim.z), -0.24, 0.24)
+			var pitch := clampf(-atan2(aim.y, Vector2(aim.x, aim.z).length()), -0.14, 0.14)
+			sk.set_bone_pose_rotation(bone, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, pitch))
+		sk.force_update_all_bone_transforms()
 	for l: Array in _lights:
 		var lamp: SpotLight3D = l[0]
 		var at: Vector3 = (l[1] as Vector3) * (1.9 if full else 1.0)
@@ -228,6 +242,6 @@ func _place(built: Dictionary) -> void:
 	_back.position = Vector3(c.x, c.y, -2.6)
 	var base := Color.html(backdrops[posmod(seed_v, backdrops.size())])
 	var grad: Gradient = ((_back.material_override as StandardMaterial3D).albedo_texture as GradientTexture2D).gradient
-	grad.set_color(0, base.lightened(0.18))
-	grad.set_color(1, base.darkened(0.62))
+	grad.set_color(0, base.lerp(Color(0.61, 0.63, 0.67), 0.49))
+	grad.set_color(1, base.darkened(0.81))
 	((_back.mesh as QuadMesh)).size = Vector2.ONE * span * 3.4 * (dist + 2.6) / dist * 0.62

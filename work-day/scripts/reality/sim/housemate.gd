@@ -26,6 +26,10 @@ var emo_base := PackedFloat32Array()
 var emo_cause: Array = []        # última causa de cada emoção (texto curto de id)
 var needs := PackedFloat32Array()
 var rel: Array = []              # por id do outro: PackedFloat32Array(17)
+var outreach: Dictionary = {}
+var affairs: Dictionary = {}
+var encounters: Dictionary = {}
+var ties: Dictionary = {}
 var mem: Array = []
 var sem: Dictionary = {}         # memória semântica por pessoa: {bom, mau, n, ult}
 var know: Dictionary = {}        # id da informação -> {c, f, abs}
@@ -71,7 +75,9 @@ var tan := 0.0                 # bronzeado ganho na casa (0..1)
 var burn := 0.0                # queimadura de sol (0..1), some em dois ou três dias
 var fit := 0.0                 # treino acumulado; muda força, fôlego e, aos poucos, o corpo
 var fit_seen := 0.0            # quanto disso já aparece no corpo
+var habits: Dictionary = {}
 var look_rev := 0              # aparência mudou: o corpo na tela precisa ser refeito
+var thermal: Dictionary = {}
 var sweat := 0.0
 var fatigue := 0.0               # desgaste do confinamento
 var is_player := false
@@ -83,6 +89,7 @@ var talked: Dictionary = {}      # minutos conversados por pessoa
 var today: Dictionary = {}       # minutos hoje por pessoa
 var recent: Dictionary = {}      # interação*64+pessoa -> última vez
 var told: Dictionary = {}        # informação*64+pessoa já contada
+var limits: Dictionary = {}
 var memv: Dictionary = {}        # quem votou em mim e eu ainda não cobrei
 var ut := PackedFloat32Array()   # parte fixa (traços) da vontade de cada interação
 var rt := PackedFloat32Array()   # parte fixa da aceitação
@@ -101,23 +108,14 @@ func goal(tipo: String, alvo: int, inter: String, w: float, now: float, com := -
 
 
 func init_state(n: int) -> void:
-	var db: RefCounted = Defs.db()
-	tv.resize(db.trait_names.size())
-	for i in tv.size():
-		tv[i] = float(traits.get(db.trait_names[i], 0.5))
-	ut = db.trait_part(self, "util")
-	rt = db.trait_part(self, "rec")
+	refresh_traits()
 	emo.resize(Defs.EMO.size())
 	emo_base.resize(Defs.EMO.size())
 	emo_cause.resize(Defs.EMO.size())
 	emo_cause.fill("")
 	needs.resize(Defs.NEED.size())
 	needs.fill(0.8)
-	var b := {"felicidade": 0.3 - 0.15 * t("inseguranca") + 0.1 * t("humor"), "ansiedade": 0.05 + 0.25 * t("inseguranca"), "tristeza": 0.03 + 0.08 * t("sensibilidade"),
-		"raiva": 0.01 + 0.06 * t("agressividade"), "orgulho": 0.08 + 0.15 * t("orgulho"), "esperanca": 0.25, "desconfianca": 0.06 + 0.12 * t("int_estrategica"),
-		"estresse": 0.05 + 0.12 * (1.0 - t("res_pressao")), "tedio": 0.05, "entusiasmo": 0.15 * t("extroversao")}
-	for k: String in b:
-		emo_base[db.eix[k]] = b[k]
+	refresh_baseline()
 	for i in emo.size():
 		emo[i] = emo_base[i]
 	belief_pop.resize(n)
@@ -265,9 +263,22 @@ func from_dict(d: Dictionary) -> void:
 		if get(k) is float and v is int:
 			v = float(v)
 		set(k, v)
+	refresh_traits()
+
+
+func refresh_traits() -> void:
 	var db: RefCounted = Defs.db()
 	tv.resize(db.trait_names.size())
 	for i in tv.size():
 		tv[i] = float(traits.get(db.trait_names[i], 0.5))
 	ut = db.trait_part(self, "util")
 	rt = db.trait_part(self, "rec")
+
+
+func refresh_baseline() -> void:
+	var db: RefCounted = Defs.db()
+	var b := {"felicidade": 0.3 - 0.15 * t("inseguranca") + 0.1 * t("humor"), "ansiedade": 0.05 + 0.25 * t("inseguranca"), "tristeza": 0.03 + 0.08 * t("sensibilidade"),
+		"raiva": 0.01 + 0.06 * t("agressividade"), "orgulho": 0.08 + 0.15 * t("orgulho"), "esperanca": 0.25, "desconfianca": 0.06 + 0.12 * t("int_estrategica"),
+		"estresse": 0.05 + 0.12 * (1.0 - t("res_pressao")), "tedio": 0.05, "entusiasmo": 0.15 * t("extroversao")}
+	for k: String in b:
+		emo_base[db.eix[k]] = b[k]

@@ -1,0 +1,216 @@
+{
+  "contratos": [
+    {
+      "nome": "Café de Casa",
+      "texto": "Mostre uma parceria ou um gesto de cuidado.",
+      "tipos": [
+        "consolo",
+        "abraco",
+        "defesa",
+        "cozinhou",
+        "pazes",
+        "alianca"
+      ],
+      "meta": 1,
+      "paga": 45,
+      "multa": 10
+    },
+    {
+      "nome": "Giro Esportes",
+      "texto": "Leve duas cenas de competição ao ar.",
+      "tipos": [
+        "lider",
+        "imune",
+        "salvo",
+        "castigo",
+        "indicacao",
+        "paredao"
+      ],
+      "meta": 2,
+      "paga": 90,
+      "multa": 25
+    },
+    {
+      "nome": "Pulso FM",
+      "texto": "Faça um programa com três cenas de festa, romance ou humor.",
+      "tipos": [
+        "festa",
+        "beijo",
+        "danca",
+        "casal",
+        "flerte",
+        "piada"
+      ],
+      "meta": 3,
+      "paga": 125,
+      "multa": 35
+    }
+  ],
+  "cenarios": [
+    {
+      "nome": "Original",
+      "cor": "ffffff",
+      "mistura": 0.0
+    },
+    {
+      "nome": "Pôr do sol",
+      "cor": "ff9661",
+      "mistura": 0.45
+    },
+    {
+      "nome": "Azul piscina",
+      "cor": "62dbff",
+      "mistura": 0.42
+    },
+    {
+      "nome": "Jardim lilás",
+      "cor": "bb92ff",
+      "mistura": 0.42
+    }
+  ],
+  "tons": [
+    {
+      "id": "sincero",
+      "nome": "Abrir o jogo",
+      "afinidade": 0.008,
+      "confianca": 0.012,
+      "custo": 0.02
+    },
+    {
+      "id": "leve",
+      "nome": "Quebrar o gelo",
+      "afinidade": 0.018,
+      "confianca": 0.003,
+      "custo": 0.01
+    },
+    {
+      "id": "reservado",
+      "nome": "Em particular",
+      "afinidade": 0.004,
+      "confianca": 0.018,
+      "custo": 0.03
+    }
+  ],
+  "trajetorias": {
+    "experiencia": [
+      [
+        "já coordenou uma equipe em um prazo apertado",
+        "lideranca",
+        0.1
+      ],
+      [
+        "mudou de área depois de perder o emprego",
+        "adaptacao",
+        0.09
+      ],
+      [
+        "teve dois empregos ao mesmo tempo",
+        "res_pressao",
+        0.08
+      ],
+      [
+        "ensinou o ofício a quem estava começando",
+        "paciencia",
+        0.09
+      ],
+      [
+        "precisou aprender a negociar o próprio salário",
+        "persuasao",
+        0.09
+      ]
+    ],
+    "passado": [
+      [
+        "aprendeu a impor limites depois de uma separação",
+        "autoconfianca",
+        0.07
+      ],
+      [
+        "viveu um relacionamento à distância",
+        "apego",
+        0.07
+      ],
+      [
+        "já confundiu amizade com paixão",
+        "romantismo",
+        0.08
+      ],
+      [
+        "preferiu ficar só por uma fase da vida",
+        "medo_rejeicao",
+        -0.08
+      ],
+      [
+        "uma quebra de confiança ainda pesa",
+        "perdao",
+        -0.08
+      ]
+    ],
+    "principio": [
+      [
+        "um acordo vale mesmo quando ninguém está olhando",
+        "consistencia_moral",
+        0.1
+      ],
+      [
+        "no jogo, cada pessoa responde por si",
+        "risco",
+        0.09
+      ],
+      [
+        "quem tem espaço deve abrir espaço para os outros",
+        "empatia",
+        0.12
+      ],
+      [
+        "discutir de frente é melhor que falar pelas costas",
+        "sinceridade",
+        0.09
+      ],
+      [
+        "quem conta um segredo merece discrição",
+        "guarda_segredo",
+        0.11
+      ]
+    ],
+    "habito": [
+      [
+        "gosta de fazer o café antes da casa acordar",
+        "matinal",
+        0.12
+      ],
+      [
+        "precisa de silêncio depois de uma festa",
+        "extroversao",
+        -0.08
+      ],
+      [
+        "lava a louça assim que termina de comer",
+        "organizacao",
+        0.15
+      ],
+      [
+        "quebra o silêncio fazendo piada",
+        "humor",
+        0.09
+      ],
+      [
+        "prefere conversar de madrugada",
+        "matinal",
+        -0.14
+      ]
+    ]
+  },
+  "destino": {
+    "familia": "garantir moradia para a família",
+    "tratamento": "pagar cuidados de saúde",
+    "divida": "sair do vermelho",
+    "negocio": "investir no próprio negócio",
+    "causa": "ajudar um projeto da comunidade",
+    "fama": "bancar uma nova carreira",
+    "aventura": "conhecer o país",
+    "jogo": "investir para viver de renda",
+    "provar": "conquistar independência financeira",
+    "recomeco": "montar uma casa do zero"
+  }
+}

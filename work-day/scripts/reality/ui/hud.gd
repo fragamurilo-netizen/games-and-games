@@ -30,6 +30,7 @@ var _topic: Label
 var _toasts: VBoxContainer
 var _skip_box: PanelContainer
 var _live: Control
+var _cams: HBoxContainer
 var _tools: HBoxContainer
 var _t := 0.0
 var _q: Array = []
@@ -77,13 +78,21 @@ func setup(game: Node) -> void:
 
 
 func secret() -> bool:
-	## No modo Participante, o que o jogador não teria como saber fica escondido.
-	return s.player >= 0 and s.cast[s.player].status in ["casa", "secreto"] and not s.finished
+	return s.confined()
 
 
 func face(i: int, size := 72, ring := Kit.LINE) -> PanelContainer:
 	var f := Kit.face(g.faces.get(i), size, ring)
 	if not g.faces.has(i):
+		var initials: String = s.cast[i].apelido.left(1)
+		var surname := str(s.cast[i].nome).get_slice(" ", 1)
+		if surname != "" and size >= 48: initials += surname.left(1)
+		var letter := Kit.label(initials.to_upper(), maxi(12, int(size * 0.39)), Kit.SOFT, Kit.TITLE)
+		letter.name = "iniciais"
+		letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		letter.mouse_filter = MOUSE_FILTER_IGNORE
+		f.add_child(letter)
 		if not _faces.has(i):
 			_faces[i] = []
 		_faces[i].append(weakref(f))
@@ -241,7 +250,7 @@ func _toast_box() -> void:
 
 
 func _toolbar() -> void:
-	_tools = Kit.hbox(6)
+	_tools = Kit.hbox(4)
 	_tools.set_anchors_preset(PRESET_BOTTOM_RIGHT)
 	_tools.grow_horizontal = GROW_DIRECTION_BEGIN
 	_tools.grow_vertical = GROW_DIRECTION_BEGIN
@@ -249,23 +258,32 @@ func _toolbar() -> void:
 	_tools.offset_bottom = -16
 	add_child(_tools)
 	var l := [["cameras", "Câmeras"], ["casa", "Casa"], ["historias", "Histórias"], ["relacoes", "Relações"], ["votos", "Votos"], ["publico", "Público"], ["redes", "Redes"], ["numeros", "Números"]]
-	if g.mode in ["diretor", "sandbox"]:
+	if g.mode in ["diretor", "sandbox"] and not s.finished:
 		l.append(["producao", "Produção"])
 	l.append(["calendario", "Agenda"])
 	l.append(["menu", "Menu"])
 	for x: Array in l:
 		var b := Kit.button(x[1], func() -> void: panels.toggle(x[0]), 18, Kit.PINK if x[0] == "producao" else Color(0, 0, 0, 0))
+		b.icon = Kit.Symbols.icon(x[0], 19)
+		b.tooltip_text = x[1]
 		b.set_meta("id", x[0])
 		_tools.add_child(b)
+	camera_controls()
+
+
+func camera_controls() -> void:
+	if _cams != null: _cams.queue_free()
 	var cams := Kit.hbox(6)
+	_cams = cams
 	cams.set_anchors_preset(PRESET_BOTTOM_LEFT)
 	cams.grow_vertical = GROW_DIRECTION_BEGIN
 	cams.offset_left = 24
 	cams.offset_bottom = -16
 	add_child(cams)
-	var modes := [["Diretor", 0], ["Cima", 3], ["Livre", 4]] if s.player < 0 else [["3ª pessoa", 5], ["1ª pessoa", 6], ["Cima", 3]]
+	var modes := [["Diretor", 0], ["Cima", 3], ["Livre", 4]] if not secret() else [["3ª pessoa", 5], ["1ª pessoa", 6]]
 	for m: Array in modes:
 		cams.add_child(Kit.button(m[0], func() -> void: g.cam.set_mode(m[1]), 18))
+	if secret(): return
 	cams.add_child(Kit.button("◀", func() -> void: g.cam.show_point(g.cam.point_i - 1), 18))
 	cams.add_child(Kit.button("▶", func() -> void: g.cam.show_point(g.cam.point_i + 1), 18))
 
@@ -306,7 +324,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 				panels.toggle("menu")
 		KEY_TAB: panels.toggle("casa")
 		KEY_F: g.skip("evento")
-		KEY_C: g.cam.set_mode(0 if g.cam.mode != 0 else 3)
+		KEY_C:
+			if secret(): g.cam.set_mode(6 if g.cam.mode == 5 else 5)
+			else: g.cam.set_mode(0 if g.cam.mode != 0 else 3)
 		KEY_H: visible = true
 
 
@@ -318,7 +338,12 @@ func _process(dt: float) -> void:
 	_clock.text = Kit.clock(s.minute())
 	_day.text = "DIA %d" % s.day()
 	for i in _speed.size():
-		_speed[i].modulate = Color.WHITE if i == g.speed else Color(1, 1, 1, 0.5)
+		var bt: Button = _speed[i]
+		var active: bool = i == g.speed
+		if bt.get_meta("active_speed", -1) != int(active):
+			bt.set_meta("active_speed", int(active))
+			bt.add_theme_stylebox_override("normal", Kit.box(Kit.CYAN if active else Kit.NIGHT, 7, 1, Kit.CYAN if active else Kit.LINE, 9))
+			bt.add_theme_color_override("font_color", Kit.NIGHT if active else Kit.SOFT)
 	g.cam.blocked = panels.open_id != "" or cer.visible or typing()
 	if fmod(_t, 0.4) < dt:
 		_refresh()
@@ -330,7 +355,9 @@ func _process(dt: float) -> void:
 
 
 func _refresh() -> void:
+	_next.text = "TEMPORADA ENCERRADA" if s.finished else ""
 	for a: Dictionary in s.agenda:
+		if s.finished: break
 		if a["etapa"] in ["fim_festa", "banquete"]:
 			continue
 		var h: float = (a["abs"] - s.now) / 60.0
@@ -338,20 +365,23 @@ func _refresh() -> void:
 		break
 	var w := ""
 	if s.party != "":
-		w = "FESTA: " + str(s.party_def["nome"]).to_upper()
+		w = "FESTA  ·  " + str(s.party_def["nome"]).to_upper()
+		if s.party_def.has("artista"):
+			w = ["ABERTURA", "NO PALCO", "ÚLTIMA SEQUÊNCIA"][s.party_def.ato] + "  /  " + s.party_def.artista.to_upper() if s.party_def.ato > 0 else w
 	elif not s.nominated.is_empty():
 		w = "PAREDÃO: " + ", ".join(s.nominated.map(func(i: int) -> String: return s.cast[i].apelido))
 	_status.text = w
 	for i: int in _cards:
 		var c: Dictionary = _cards[i]
 		var p: RefCounted = s.cast[i]
-		var k := "FORA" if not p.in_house() else ("LÍDER" if s.lider == i else ("PAREDÃO" if i in s.nominated else ("ESCUDO" if i in s.immune else ("CASTIGO" if i in s.punished else ""))))
+		var k := "CAMPEÃ" if s.champion == i and p.sexo == "f" else ("CAMPEÃO" if s.champion == i else ("FINAL" if s.finished and p.in_house() else ""))
+		if k.is_empty(): k = "FORA" if not p.in_house() else ("LÍDER" if s.lider == i else ("PAREDÃO" if i in s.nominated else ("ESCUDO" if i in s.immune else ("CASTIGO" if i in s.punished else ""))))
 		if p.status == "secreto":
 			k = "FORA" if secret() and s.player != i else "SECRETO"
 		if k == c["k"]:
 			continue
 		c["k"] = k
-		var col: Color = {"FORA": Color("4a5478"), "LÍDER": Kit.GOLD, "PAREDÃO": Kit.RED, "ESCUDO": Kit.CYAN, "CASTIGO": Color("c04dff"), "SECRETO": Color("c04dff")}.get(k, Kit.LINE)
+		var col: Color = {"CAMPEÃO": Kit.GOLD, "CAMPEÃ": Kit.GOLD, "FINAL": Kit.CYAN, "FORA": Color("4a5478"), "LÍDER": Kit.GOLD, "PAREDÃO": Kit.RED, "ESCUDO": Kit.CYAN, "CASTIGO": Color("c04dff"), "SECRETO": Color("c04dff")}.get(k, Kit.LINE)
 		(c["f"].get_theme_stylebox("panel") as StyleBoxFlat).border_color = col
 		var l: Label = c["t"]
 		l.text = "" if k == "FORA" else k
@@ -363,14 +393,16 @@ func watched() -> Dictionary:
 	## A conversa que a câmera está mostrando.
 	if s.player >= 0 and s.cast[s.player].conv >= 0 and s.convs.has(s.cast[s.player].conv):
 		return s.convs[s.cast[s.player].conv]
-	if g.cam.mode == 0 and s.convs.has(g.cam.conv_id):
-		return s.convs[g.cam.conv_id]
-	if g.cam.mode == 2 and g.cam.subject >= 0 and s.convs.has(s.cast[g.cam.subject].conv):
-		return s.convs[s.cast[g.cam.subject].conv]
+	if not secret() and g.cam.mode == 0 and s.convs.has(g.cam.conv_id):
+		var active: Dictionary = s.convs[g.cam.conv_id]
+		return {} if s.social.reserved(active.inter) else active
+	if not secret() and g.cam.mode == 2 and g.cam.subject >= 0 and s.convs.has(s.cast[g.cam.subject].conv):
+		var active: Dictionary = s.convs[s.cast[g.cam.subject].conv]
+		return {} if s.social.reserved(active.inter) else active
 	var eye: Vector3 = g.cam.cam.global_position
 	var best := {}
-	var bd := 5.0 if s.player >= 0 else 9.0
-	if s.player >= 0:
+	var bd := 5.0 if secret() else 9.0
+	if secret():
 		eye = g.avatars[s.player].head_pos()
 	elif g.cam.mode == 3:
 		return {}
@@ -378,7 +410,8 @@ func watched() -> Dictionary:
 		var c: Dictionary = s.convs[k]
 		if s.now < float(c["t0"]):
 			continue
-		if s.player >= 0 and c["priv"] and s.cast[s.player].room != c["room"]:
+		if s.social.reserved(c.inter): continue
+		if secret() and not s.can_hear(s.cast[s.player], c):
 			continue
 		var d: float = g.avatars[c["a"]].head_pos().distance_to(eye)
 		if d < bd:
@@ -403,6 +436,8 @@ func _captions() -> void:
 	Kit.set_face(_sub_face, g.faces.get(l["id"]))
 	var d: Dictionary = Defs.db().inter_by[c["inter"]]
 	_topic.text = "" if secret() and s.player != c["a"] else str(d["nome"]).to_lower()
+	if c.has("versao") and (not secret() or s.player in c.who):
+		_topic.text = {"origem": "a fonte", "ouvir": "outra versão", "avisar": "um alerta", "sondar": "intenção de voto", "mudanca": "mudança de voto"}.get(c.versao.acao, "")
 	_sub_box.reset_size()
 
 
@@ -418,7 +453,9 @@ func on_event(e: Dictionary) -> void:
 	var v: float = s.audience.airtime(e)
 	if secret():
 		var p: RefCounted = s.cast[s.player]
-		if not s.player in e["quem"] and (e["privado"] or p.room != e["sala"]):
+		if e["tipo"] in ["mentira", "quarto_secreto"] or not p.in_house():
+			return
+		if not s.player in e["quem"] and (e["privado"] or p.room != e["sala"] or (not e["quem"].is_empty() and p.loc.distance_to(s.cast[e["quem"][0]].loc) > 5.0)):
 			return
 		if v < 0.35:
 			return
@@ -518,12 +555,17 @@ func on_skip(on: bool) -> void:
 
 
 func on_day(d: int) -> void:
-	g.save("auto")
+	if not g.marathon() or d % 5 == 0: g.save("auto")
 	if g.skip_to < 0.0 and not secret():
 		cer.recap(d)
 
 
 func on_ceremony(kind: String, steps: Array) -> void:
+	if kind == "final":
+		for b: Button in _tools.get_children():
+			if b.get_meta("id") == "producao": b.hide()
+	if kind != "final" and g.marathon(): return
+	if g.skip_to > 0.0 and kind in ["festa", "banquete"]: return
 	cer.play(kind, steps)
 
 

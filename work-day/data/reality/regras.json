@@ -19,8 +19,10 @@
   "dinamicas": 0.6,
   "banquete": true,
   "adulto": true,
+  "gravura": false,
   "alcool": true,
   "desistencia": true,
+  "mutirao": true,
   "dificuldade": 0.5
  },
  "ciclos": {

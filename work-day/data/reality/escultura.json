@@ -1,0 +1,17 @@
+{
+ "Crânio":["rosto","cabeca_larg","rosto_comp","Largura da cabeça","Comprimento do rosto"],
+ "Perfil":["rosto","cabeca_comp","testa","Profundidade","Altura da testa"],
+ "Maçãs":["rosto","bochechas","macas","Volume das bochechas","Maçãs do rosto"],
+ "Olhos":["rosto","olhos_dist","olhos_incl","Distância dos olhos","Inclinação dos cantos"],
+ "Olhar":["rosto","olhos_tam","olhos_fundo","Abertura dos olhos","Profundidade"],
+ "Sobrancelha":["rosto","arco_sobrancelha","inclinacao_sobrancelha","Curvatura","Inclinação externa"],
+ "Nariz":["rosto","nariz_larg","nariz_comp","Largura","Comprimento"],
+ "Ponta":["rosto","nariz_ponta","nariz_ponte","Ponta do nariz","Ponte nasal"],
+ "Boca":["rosto","boca_larg","labios","Largura","Volume do lábio inferior"],
+ "Mandíbula":["rosto","mandibula","arco_mandibula","Largura da mandíbula","Ângulo"],
+ "Queixo":["rosto","queixo","queixo_proj","Largura do queixo","Projeção"],
+ "Orelhas":["rosto","orelhas_abertas","orelhas","Abertura","Tamanho"],
+ "Silhueta":["corpo","quadril","ombros","Quadril","Largura dos ombros"],
+ "Tronco":["corpo","cintura","barriga","Cintura","Volume abdominal"],
+ "Porte":["corpo","m_bracos","m_peito","Musculatura dos braços","Musculatura do peito"]
+}

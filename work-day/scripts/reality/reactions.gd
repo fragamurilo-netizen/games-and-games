@@ -200,6 +200,18 @@ func _kiss(c: Dictionary) -> void:
 
 
 func on_event(e: Dictionary) -> void:
+	if e.d.has("marco") and e.quem.size() >= 2:
+		var a: RefCounted = s.cast[e.quem[0]]
+		var b: RefCounted = s.cast[e.quem[1]]
+		match e.d.marco:
+			"chance":
+				do(a, "engole", 0.75)
+				do(b, "concorda" if b.t("perdao") > 0.5 else "duvida")
+			"reparo", "troca":
+				do(a, "sorriso", 0.7)
+				do(b, "mao_peito" if b.t("apego") > 0.56 else "sorriso", 0.95)
+			"recaida":
+				do(b, "recua" if b.t("evita_conflito") > 0.5 else "trinca")
 	## Choque coletivo.
 	if e["tipo"] in ["agressao", "bebida_cara", "expulsao"]:
 		for o: int in s.inside:
@@ -284,6 +296,13 @@ func _next(p: RefCounted) -> Dictionary:
 		if d > 7.0:
 			continue
 		var v: float = r(p, o, Defs.ATRA) * 0.8 + r(p, o, Defs.RESS) * 0.6 + r(p, o, Defs.CIUM) * 0.6 + (0.35 if d < 2.2 else 0.0) + (0.25 if not s.cast[o].trip.is_empty() else 0.0) + rng.randf() * 0.35
+		var style: String = s.cast[o].looks.get("proposta", "")
+		var interest := 0.0
+		match style:
+			"passarela": interest = 0.1 + 0.19 * p.t("vaidade")
+			"autoral": interest = 0.06 + 0.2 * p.t("flexibilidade")
+			"cotidiano": interest = 0.1 if p.looks.get("proposta", "") == style else 0.0
+		v += interest * (1.0 - d / 9.0) / (1.0 + maxf(0.0, s.now) / 4320.0)
 		if v > bv:
 			bv = v
 			best = o

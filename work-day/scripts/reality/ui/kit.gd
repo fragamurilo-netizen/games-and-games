@@ -1,22 +1,24 @@
 extends RefCounted
-## Identidade visual de VIGIADOS: cores, tipos, painéis e peças de tela. Toda a interface nova sai daqui.
 
-const NIGHT := Color("0b1026")
-const DEEP := Color("060916")
-const PANEL := Color("121a38")
-const PANEL2 := Color("1b2550")
-const LINE := Color("33407a")
-const PINK := Color("ff2e7e")
-const CYAN := Color("19e3ff")
+
+const Symbols := preload("res://scripts/reality/ui/symbols.gd")
+const NIGHT := Color("081322")
+const DEEP := Color("050b16")
+const PANEL := Color("101f34")
+const PANEL2 := Color("182e46")
+const LINE := Color("335069")
+const PINK := Color("f32a66")
+const CYAN := Color("38eed9")
 const GOLD := Color("ffc93c")
 const GREEN := Color("3ddc97")
 const RED := Color("ff4d4d")
 const WHITE := Color("f5f7ff")
-const SOFT := Color("a9b4dd")
+const SOFT := Color("aec7dc")
 const TITLE := preload("res://assets/fonts/BarlowCondensed-ExtraBoldItalic.ttf")
 const HEAD := preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 const BODY := preload("res://assets/fonts/Barlow-SemiBold.ttf")
 const MONO := preload("res://assets/fonts/IBMPlexMono-Medium.ttf")
+const ICONS := preload("res://assets/fonts/VigiadosTV.ttf")
 const REL_COL := {"afinidade": "3ddc97", "confianca": "19e3ff", "respeito": "8fb4ff", "admiracao": "b49bff", "intimidade": "ff9ecb", "atracao": "ff2e7e", "lealdade": "ffc93c", "ressentimento": "ff4d4d", "rivalidade": "ff7a3d", "ciume": "c04dff",
 	"medo": "8a93b8", "dependencia": "e39bff", "compatibilidade": "7fe0c2", "interesse": "ffe08a", "conflitos": "d9534f", "credibilidade": "6fd3ff", "reciprocidade": "a4f0c8"}
 
@@ -24,7 +26,12 @@ const REL_COL := {"afinidade": "3ddc97", "confianca": "19e3ff", "respeito": "8fb
 static func box(c := PANEL, r := 14, bw := 0, bc := LINE, pad := 14) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = c
-	b.set_corner_radius_all(r)
+	b.set_corner_radius_all(mini(r, 12))
+	b.corner_detail = 10
+	if pad >= 8 and c.a > 0.66:
+		b.shadow_color = Color(0.005, 0.009, 0.025, 0.24)
+		b.shadow_offset = Vector2(0, 3)
+		b.shadow_size = 5 if pad > 12 else 2
 	b.set_border_width_all(bw)
 	b.border_color = bc
 	b.set_content_margin_all(pad)
@@ -35,7 +42,7 @@ static func box(c := PANEL, r := 14, bw := 0, bc := LINE, pad := 14) -> StyleBox
 static func slab(c := PINK, pad_x := 12, pad_y := 4) -> StyleBoxFlat:
 	## Tarja inclinada de transmissão.
 	var b := box(c, 3, 0, c, 0)
-	b.skew = Vector2(0.18, 0)
+	b.skew = Vector2(0.105, 0)
 	b.content_margin_left = pad_x
 	b.content_margin_right = pad_x
 	b.content_margin_top = pad_y
@@ -44,11 +51,28 @@ static func slab(c := PINK, pad_x := 12, pad_y := 4) -> StyleBoxFlat:
 
 
 static func theme() -> Theme:
+	for font: Font in [HEAD, BODY, MONO, TITLE]:
+		if ICONS not in font.fallbacks: font.fallbacks = [ICONS]
 	var t := Theme.new()
 	t.default_font = BODY
 	t.default_font_size = 20
 	t.set_color("font_color", "Label", WHITE)
-	for s: Array in [["normal", box(PANEL2, 10, 0, LINE, 10)], ["hover", box(Color("2a3878"), 10, 2, CYAN, 10)], ["pressed", box(Color("0f1737"), 10, 2, PINK, 10)], ["disabled", box(Color("141b38"), 10, 0, LINE, 10)], ["focus", box(Color(0, 0, 0, 0), 10, 2, CYAN, 10)]]:
+	t.set_color("font_color", "OptionButton", WHITE)
+	t.set_color("font_hover_color", "OptionButton", CYAN)
+	t.set_color("font_color", "LineEdit", WHITE)
+	t.set_color("font_placeholder_color", "LineEdit", SOFT)
+	t.set_color("caret_color", "LineEdit", CYAN)
+	t.set_color("font_color", "PopupMenu", WHITE)
+	t.set_color("font_hover_color", "PopupMenu", CYAN)
+	t.set_color("font_color", "TooltipLabel", WHITE)
+	t.set_stylebox("hover", "PopupMenu", box(PANEL2, 6, 0, LINE, 6))
+	t.set_constant("v_separation", "PopupMenu", 10)
+	for item: String in ["Button", "OptionButton", "MenuButton"]:
+		t.set_font("font", item, HEAD)
+		t.set_constant("h_separation", item, 8)
+		t.set_color("icon_hover_color", item, CYAN)
+	t.set_stylebox("panel", "PopupPanel", box(NIGHT, 12, 1, LINE, 10))
+	for s: Array in [["normal", box(PANEL2, 8, 1, LINE, 10)], ["hover", box(Color("1d405b"), 8, 2, CYAN, 10)], ["pressed", box(DEEP, 8, 2, PINK, 10)], ["disabled", box(Color("141b38"), 10, 0, LINE, 10)], ["focus", box(Color(0, 0, 0, 0), 10, 2, CYAN, 10)]]:
 		t.set_stylebox(s[0], "Button", s[1])
 		t.set_stylebox(s[0], "OptionButton", s[1])
 	t.set_color("font_color", "Button", WHITE)
@@ -98,12 +122,16 @@ static func button(txt: String, cb: Callable, size := 20, c := Color(0, 0, 0, 0)
 	b.add_theme_font_override("font", HEAD)
 	b.add_theme_font_size_override("font_size", size)
 	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.clip_text = false
 	if c.a > 0.0:
 		b.add_theme_stylebox_override("normal", box(c, 10, 0, LINE, 10))
 		b.add_theme_stylebox_override("hover", box(c.lightened(0.15), 10, 2, WHITE, 10))
 		b.add_theme_stylebox_override("pressed", box(c.darkened(0.2), 10, 0, LINE, 10))
-		var fc := NIGHT if c.get_luminance() > 0.5 else WHITE
+		var fc := NIGHT if c.get_luminance() > 0.51 else WHITE
 		for k: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+			b.add_theme_color_override(k, fc)
+		for k: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 			b.add_theme_color_override(k, fc)
 	b.pressed.connect(cb)
 	return b
@@ -147,7 +175,7 @@ static func bar(v: float, c := CYAN, w := 160, h := 8) -> ProgressBar:
 static func face(tex: Texture2D, size := 72, ring := LINE) -> PanelContainer:
 	## Retrato recortado em cartão arredondado. Troque com set_face.
 	var p := PanelContainer.new()
-	var st := box(PANEL2, 12, 3, ring, 0)
+	var st := box(PANEL2, maxi(8, roundi(size * 0.19)), 2, ring, 0)
 	st.set_content_margin_all(3)
 	p.add_theme_stylebox_override("panel", st)
 	p.custom_minimum_size = Vector2(size, size)
@@ -165,6 +193,7 @@ static func face(tex: Texture2D, size := 72, ring := LINE) -> PanelContainer:
 
 static func set_face(p: Control, tex: Texture2D) -> void:
 	(p.get_node("img") as TextureRect).texture = tex
+	if p.has_node("iniciais"): p.get_node("iniciais").visible = tex == null
 
 
 static func clear(n: Node) -> void:
