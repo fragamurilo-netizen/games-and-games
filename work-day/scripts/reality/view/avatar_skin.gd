@@ -2,6 +2,8 @@ extends RefCounted
 ## Material de pele, olho e unha do reality: o mesmo shader dos corpos numa cópia ajustada
 ## (assets/shaders/reality_body.gdshader), trocado só nas nossas instâncias.
 
+const Fine = preload("res://scripts/reality/view/avatar_head.gd")
+
 static var _mat: ShaderMaterial = null
 static var _wear: ShaderMaterial = null
 static var _strands: ShaderMaterial = null
@@ -32,12 +34,54 @@ static func strands() -> ShaderMaterial:
 	return _strands
 
 
+## Penteado em fitas (avatar_fitas.gd). A cor vem do vértice, então um material por tipo serve para todo mundo.
+static var _ribbons: Dictionary = {}
+
+
+static func ribbons(kind: String) -> ShaderMaterial:
+	if not _ribbons.has(kind):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/reality_fitas.gdshader")
+		m.set_shader_parameter("tex", load("res://assets/humanos/makehuman/cartao_fios.png"))
+		m.set_shader_parameter("crespo", 1.0 if kind == "cacho" else 0.0)
+		m.set_shader_parameter("curl", 1.0 if kind == "cacho" else 0.0)
+		m.set_shader_parameter("nasce", {"preso": 0.016, "longo": 0.05}.get(kind, 0.095))
+		_ribbons[kind] = m
+	return _ribbons[kind]
+
+
+static func fur(d: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/reality_pelos.gdshader")
+	for k: String in d:
+		m.set_shader_parameter(k, d[k])
+	return m
+
+
+## Pele e pelos do rosto têm um material por pessoa: é nele que ficam os 16 canais da expressão (avatar_head.gd).
 static func apply(body: Node3D) -> void:
 	var mi: MeshInstance3D = body.get_node("esqueleto/malha")
+	var olho: Vector4 = (body.get_meta("j") as Dictionary).get("olho", Vector4(1, 1, 0, 0))
+	var face: Array = []
 	for i in mi.mesh.get_surface_count():
-		if mi.mesh.surface_get_material(i) == HumanBuilder.material():
-			mi.set_surface_override_material(i, material())
-		elif mi.mesh.surface_get_material(i) == HumanBuilder.material_wear():
+		var m := mi.mesh.surface_get_material(i)
+		var id := str((mi.mesh as ArrayMesh).surface_get_name(i))
+		if id.begins_with("fitas:"):
+			mi.set_surface_override_material(i, ribbons(id.substr(6)))
+			continue
+		if id == "pelos":
+			var hairs := fur((body.get_meta("j") as Dictionary)["pelos"])
+			Fine.setup(hairs)
+			hairs.set_shader_parameter("expr_k", olho)
+			mi.set_surface_override_material(i, hairs)
+			face.append(hairs)
+			continue
+		if m == HumanBuilder.material_wear():
 			mi.set_surface_override_material(i, wear())
-		elif mi.mesh.surface_get_material(i) == MhBody.card_material("fios"):
-			mi.set_surface_override_material(i, strands())
+		elif m == HumanBuilder.material() or m == MhBody.card_material("fios"):
+			var own := (material() if m == HumanBuilder.material() else strands()).duplicate() as ShaderMaterial
+			Fine.setup(own)
+			own.set_shader_parameter("expr_k", olho)
+			mi.set_surface_override_material(i, own)
+			face.append(own)
+	body.get_node("esqueleto").set_meta("rosto", face)

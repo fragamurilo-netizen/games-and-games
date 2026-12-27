@@ -27,8 +27,13 @@ float hash11(float p) {
 	return fract(p * (p + p));
 }
 
+#include "res://assets/shaders/reality_rosto.gdshaderinc"
+
 void vertex() {
 	info = CUSTOM0;
+	if (info.w > 0.5) {
+		rosto_fio(VERTEX, NORMAL, TANGENT, CUSTOM1.xyz, CUSTOM2, UV.x);
+	}
 	thin = 1.0;
 	if (info.w > 0.5) {
 		// Fio mais fino que o pixel engorda até caber e perde força na mesma medida: não pisca nem some.

@@ -86,6 +86,15 @@ void vertex() {
 	lt = CUSTOM0;
 	lb = CUSTOM1;
 	puv = UV2;
+#ifdef ROSTO_FINO
+	if (mid == 5) {
+		// com a pálpebra fechada, a saliência da córnea não atravessa a pele
+		float pisca = clamp(lb.x > 0.0 ? expr_a.x : expr_a.y, 0.0, 1.0);
+		VERTEX -= normalize(rosto_giro(NORMAL, TANGENT, CUSTOM2.xyz)[2]) * 0.0034 * pisca * expr_k.y;
+	} else {
+		rosto(VERTEX, NORMAL, TANGENT, CUSTOM2, lb.x);
+	}
+#endif
 	if (lay >= 4096 && lt.b < 0.001 && lt.a > 1.5) {
 		// bíceps: o braço dobra com força e o músculo sobe
 		float dir = step(3.5, lt.a);
@@ -1268,6 +1277,46 @@ void fragment() {
 		c = mix(c, c * vec3(1.12, 0.74, 0.70), 0.6 * alive.y * smoothstep(0.45, 0.8, length(puv)));
 		rough = mix(rough, 0.06, 0.6 * alive.y);
 	}
+#ifdef ROSTO_FINO
+	if (m == 18) {
+		// Dentes, gengiva e língua. UV2 = (fundura, 0 em cima / 1 embaixo / 2 língua); COLOR = altura na coroa,
+		// gengiva, sorteio do dente e posição de um lado ao outro do dente.
+		float expose = clamp(expr_c.w + 0.39 * max(expr_c.x, expr_c.y), 0.0, 1.0);
+		bool lingua = puv.y > 1.5;
+		bool gengiva = !lingua && COLOR.g > 0.5;
+		float enamel = 1.0;
+		if (lingua) {
+			c = vec3(0.42, 0.105, 0.096) * (0.77 + 0.40 * vnoise(lb.xy * 1500.0));
+			rough = 0.36;
+		} else if (gengiva) {
+			c = mix(vec3(0.38, 0.093, 0.080), vec3(0.54, 0.194, 0.154), smoothstep(0.14, 0.86, abs(2.0 * COLOR.r - 1.0)));
+			rough = 0.39;
+		} else {
+			float side = 2.0 * COLOR.a - 1.0;
+			float contact = smoothstep(0.68, 0.99, abs(side));
+			c = mix(vec3(0.58, 0.525, 0.455), vec3(0.435, 0.33, 0.225), smoothstep(0.30, 0.86, COLOR.r));
+			c = mix(c, vec3(0.47, 0.47, 0.455), (1.0 - smoothstep(0.01, 0.18, COLOR.r)) * 0.66);
+			c *= (0.93 + 0.12 * COLOR.b) * (1.0 - 0.34 * contact);
+			rough = 0.34 + 0.064 * contact;
+			enamel = (1.0 - 0.7 * contact) * (1.0 - 0.42 * smoothstep(0.28, 0.73, COLOR.r));
+		}
+		// o lábio faz sombra: a borda da coroa recebe a luz, o fundo da boca quase nada
+		float deep = smoothstep(0.06, 0.59, puv.x);
+		float light_in = (1.0 - 0.95 * deep) * mix(0.21, 0.80, smoothstep(0.06, 0.68, expose));
+		light_in *= mix(0.16, 1.0, smoothstep(0.0, 0.22, expose));
+		if (!lingua && !gengiva && puv.y < 0.5) {
+			light_in += (0.16 + 0.25 * min(expr_c.x, expr_c.y)) * smoothstep(0.06, 0.30, expose) * (1.0 - smoothstep(0.06, 0.68, COLOR.r)) * (1.0 - deep);
+		}
+		if (puv.y > 0.5 && !lingua) {
+			light_in *= 0.75;
+		}
+		c *= light_in;
+		spec = 0.34 * light_in * enamel;
+		h = 0.0;
+		rim = 0.0;
+		dn = vec2(0.0);
+	}
+#endif
 	if (m == 6) {
 		METALLIC = 0.8;
 	}

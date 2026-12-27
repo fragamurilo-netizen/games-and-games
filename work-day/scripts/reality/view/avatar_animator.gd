@@ -785,6 +785,58 @@ func _face_layer(delta: float) -> void:
 		sk.set_bone_pose_rotation(Bn.OLHO_D, Quaternion.IDENTITY)
 		sk.set_bone_pose_rotation(Bn.PALPEBRA_E, qx(clampf(_e("palpebra") + 7.0 * _e("bochecha"), -9.0, 9.0)))
 		sk.set_bone_pose_rotation(Bn.PALPEBRA_D, qx(clampf(_e("palpebra") + 7.0 * _e("bochecha"), -9.0, 9.0)))
+	_channels(sm, wide, press, one_side)
+
+
+const Fine = preload("res://scripts/reality/view/avatar_head.gd")
+var _chan := PackedFloat32Array()
+var _chan_side := 9.0
+
+
+## Traduz o rosto do momento para os 16 canais da pele (Fine.CHANNELS). Pálpebra e mandíbula saem da pose dos ossos,
+## que várias ações já mexem; boca e testa saem dos parâmetros da emoção.
+func _channels(sm: float, wide: float, press: float, one_side: float) -> void:
+	var mats: Array = sk.get_meta("rosto", [])
+	if mats.is_empty():
+		return
+	var Bn = B.Bn
+	var v := PackedFloat32Array()
+	v.resize(16)
+	var fav := 1 if float(style["sobe"]) > 0.0 else -1
+	for side: int in [1, -1]:
+		var q := sk.get_bone_pose_rotation(Bn.PALPEBRA_E if side == 1 else Bn.PALPEBRA_D)
+		var lid := rad_to_deg(2.0 * atan2(q.x, q.w))
+		v[0 if side == 1 else 1] = smoothstep(2.0, 34.0, lid)
+		v[2] = maxf(v[2], clampf(-lid / 9.0, 0.0, 1.0))
+		var one := 1.0 + side * float(style["torto"]) * smoothstep(0.25, 1.0, absf(sm))
+		v[8 if side == 1 else 9] = clampf(0.92 * maxf(sm, 0.0) * one + 0.62 * one_side * (1.0 if side == fav else -0.15), 0.0, 1.0)
+	var jaw := sk.get_bone_pose_rotation(Bn.MANDIBULA)
+	var open := rad_to_deg(2.0 * atan2(jaw.x, jaw.w)) / 28.26
+	var cheek := maxf(_e("bochecha"), 0.0)
+	v[3] = clampf(0.55 * cheek + 0.35 * laugh + 0.25 * press + 0.30 * cry, 0.0, 1.0)
+	var brow := _e("sobrancelha") - 0.10
+	var tilt := (_e("inclina_sob") - 5.0) / 7.0
+	var furrow := _e("franze")
+	var beat := 0.30 * clampf(_voice_slow * 1.8 - 0.35, 0.0, 1.0) if talking else 0.0
+	v[4] = clampf(0.75 * maxf(brow, 0.0) + 0.75 * maxf(tilt, 0.0) + 0.6 * cry + beat, 0.0, 1.0)
+	v[5] = clampf(0.85 * maxf(brow, 0.0) - 0.25 * maxf(tilt, 0.0) + beat, 0.0, 1.0)
+	v[6] = clampf(0.75 * furrow + 0.55 * maxf(-brow, 0.0) + 0.55 * maxf(-tilt, 0.0) + 0.35 * cry, 0.0, 1.0)
+	v[7] = clampf(0.45 * maxf(-tilt, 0.0) + 0.2 * laugh + 0.25 * maxf(one_side, 0.0) * furrow, 0.0, 0.7)
+	v[10] = clampf(maxf(-sm, 0.0) * 0.85 + 0.55 * cry, 0.0, 1.0)
+	v[11] = clampf(open, 0.0, 1.0)
+	v[12] = clampf(press, 0.0, 1.0) * 0.7 * (1.0 - smoothstep(0.02, 0.10, open))
+	v[13] = clampf(maxf(wide, 0.0) * 0.55, 0.0, 0.7)
+	v[14] = clampf(maxf(-wide, 0.0) * 0.9 + (0.5 * float(pair.get("w", 0.0)) if str(pair.get("kind", "")).begins_with("beijo") else 0.0), 0.0, 0.9)
+	var solo := clampf(_e("sob_lado") * 0.85, -1.0, 1.0) * fav
+	if _chan.size() == 16 and absf(solo - _chan_side) < 0.004:
+		var d := 0.0
+		for i in 16:
+			d = maxf(d, absf(v[i] - _chan[i]))
+		if d < 0.004:
+			return
+	_chan = v
+	_chan_side = solo
+	Fine.express(mats, v, solo)
 
 
 ## Olho no alvo, pálpebra que acompanha e piscada que fecha rápido e abre devagar.

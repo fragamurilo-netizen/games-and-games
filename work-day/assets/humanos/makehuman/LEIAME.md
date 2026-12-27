@@ -34,3 +34,9 @@ MakeHuman (hm08-mh_system_CC0, https://github.com/Makehuman-2/MH2_Asset_Reposito
 - Cabelos extras do pacote da comunidade (legacy-community_hair_pack1_CC0, mesmo repositório, CC0):
   blunt_bob, bob com franja, bob curvo, bob invertido, coque solto, trança francesa, hair_05, curto
   bagunçado. Gerar: `python3 tools/content/gerar_makehuman_texturas.py <assets do sistema> <pacote de cabelos>`.
+
+## Cabeça fina, expressões, boca e cabelos em fitas
+
+Vieram do jogo Podium, deste mesmo repositório (mesma malha base): `alvos.*` (com `realista/*` e `musculos/*`, esculpidos a
+partir do Human Base Meshes da Blender Studio, CC0), `rosto_fino.*`, `expressoes.*`, `boca.*`, `cabelos.*`, `cabelos_afro.*` e
+`cartao_fios.png`. Todos são gerados por scripts de lá (`tools/content/`), sobre ativos CC0 do MakeHuman.

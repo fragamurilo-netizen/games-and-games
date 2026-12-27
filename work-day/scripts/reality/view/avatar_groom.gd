@@ -228,6 +228,8 @@ class Strips extends RefCounted:
 	var l1 := PackedInt32Array()
 	var l2 := PackedInt32Array()
 	var count := 0
+	## tiras de pelo do rosto: [primeiro vértice, quantos, raiz]; ganham a linha da expressão em avatar_body
+	var face: Array = []
 
 	## pts: linha da mecha. out: para onde é "fora" em cada ponto. kind: 0 cabelo, 0,25 crespo (fosco), 1 sobrancelha e barba, 2 cílio.
 	func strip(pts: PackedVector3Array, out: PackedVector3Array, w0: float, twist: float, tile: int, root: Color, tip: Color, ao0: float, ao1: float, kind: float, rnd: float, bones: PackedInt32Array, ws: PackedFloat32Array, eye_y := 0.0, taper := 0.30) -> void:
@@ -235,6 +237,8 @@ class Strips extends RefCounted:
 		if k < 2:
 			return
 		var base := v.size()
+		if kind > 0.5:
+			face.append([base, k * 2, pts[0]])
 		var u0 := (tile + 0.03) / TILES
 		var u1 := (tile + 0.97) / TILES
 		if rnd * 7.0 - floorf(rnd * 7.0) > 0.5:
@@ -320,7 +324,19 @@ class Strips extends RefCounted:
 			lods[0.0032] = l1
 		if l2.size() > 2:
 			lods[0.0110] = l2
-		return {"arrays": arr, "lods": lods, "wear": true, "card": "fios"}
+		# repouso das direções (CUSTOM1 = tangente, CUSTOM2 = normal + linha da expressão)
+		var c2 := PackedFloat32Array()
+		c2.resize(v.size() * 4)
+		for q: Array in face:
+			for i in range(int(q[0]), int(q[0]) + int(q[1])):
+				c2[i * 4] = n[i].x
+				c2[i * 4 + 1] = n[i].y
+				c2[i * 4 + 2] = n[i].z
+				c2[i * 4 + 3] = q[3] if q.size() > 3 else 0
+		arr[Mesh.ARRAY_CUSTOM1] = t.duplicate()
+		arr[Mesh.ARRAY_CUSTOM2] = c2
+		var f := Mesh.ARRAY_CUSTOM_RGBA_FLOAT
+		return {"arrays": arr, "lods": lods, "wear": true, "card": "fios", "fmt": f << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | f << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | f << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT}
 
 
 static func has(fx: Dictionary) -> bool:
