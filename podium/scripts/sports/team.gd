@@ -257,7 +257,7 @@ func _setup() -> void:
 	if pitch in Five.RULES:
 		ginga = Ginga.new(self)
 		drib = 0.62
-		hint_on = "{a} passe  {x} chute  {b} drible (parado: pisada)  {r}+{b} elástico  {b}{b} croqueta  {r}{r} caneta"
+		hint_on = "{a} passe  {x} chute  {b} drible  {r}+{b} elástico  {r}{r} caneta"
 		ball.scale *= float(C.R)/0.11
 	add_child(ball)
 	trail = Trail.new(0.06, Color(1, 1, 0.9, 0.35), 14)

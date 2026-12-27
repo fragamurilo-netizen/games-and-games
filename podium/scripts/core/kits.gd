@@ -38,15 +38,42 @@ static func ink(c: Color) -> Color:
 	return Color("#101426") if c.get_luminance() > 0.45 else Color.WHITE
 
 
+## A primeira cor da lista que não se confunde com nenhuma das outras. Se todas se confundem, a que mais se afasta.
+static func longe(lista: Array[Color], outras: Array) -> Color:
+	var melhor := lista[0]
+	var folga := -1.0
+	for cor in lista:
+		var perto := INF
+		for o: Color in outras:
+			perto = minf(perto, Vector3(cor.r - o.r, cor.g - o.g, cor.b - o.b).length())
+		if perto > 0.42:
+			return cor
+		if perto > folga:
+			folga = perto
+			melhor = cor
+	return melhor
+
+
+## Camisa, segunda cor e terceira cor. O reserva inverte as duas primeiras; `evita`, na ficha, é a camisa do outro time.
+static func cores(p: Dictionary, away := false) -> Array[Color]:
+	var cod: String = p["pais"]
+	var a := Person.col(cod, 1 if away else 0)
+	var b := Person.col(cod, 0 if away else 1)
+	var c := Person.col(cod, 2)
+	var evita := str((p.get("spec", {}) as Dictionary).get("evita", ""))
+	if evita != "":
+		var deles := Color(evita)
+		a = longe([a, b, c, Color("#f2f2ee"), Color("#14213d")], [deles])
+		b = longe([Person.col(cod, 0 if away else 1), c, Color("#f2f2ee"), Color("#14213d"), Color("#949eac")], [deles, a])
+	return [a, b, c]
+
+
 static func make(kind: String, p: Dictionary, away := false) -> Array:
 	var cod: String = p["pais"]
-	var a := Person.col(cod, 0)
-	var b := Person.col(cod, 1)
-	var c := Person.col(cod, 2)
-	if away:
-		var q := a
-		a = b
-		b = q
+	var tons := cores(p, away)
+	var a := tons[0]
+	var b := tons[1]
+	var c := tons[2]
 	var fem: bool = p["sexo"] == "f"
 	var event := str(p.get("prova_id", ""))
 	var mode := str((p.get("spec", {}) as Dictionary).get("modalidade", ""))

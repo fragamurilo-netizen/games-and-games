@@ -446,7 +446,7 @@ func _pes(dt: float, r: Dictionary, v: Vector3, vivo: float, pivo: float) -> voi
 		r[fr] = (r[fr] as Vector3) + rumo * 0.26 * abre
 		# o pé de trás vem arrastando a ponta: calcanhar alto, bico no chão
 		var atras := (r[tr] as Vector3) - rumo * 0.12 * abre
-		atras.y = lerpf(atras.y, 0.135, abre)
+		atras.y = lerpf(atras.y, 0.115, abre)
 		r[tr] = atras
 		r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.085, 0) * abre - rumo * 0.03 * abre
 		r[fr + "f"] = Pernas._vira(r[fr + "f"], Vector3(rumo.x, -0.05, rumo.z), 0.45 * abre)

@@ -12,7 +12,6 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 
 ### Basquete
 - Ponte aérea, flutuante, passo europeu, mão quente, corta-luz e jogadas desenhadas no **pedido de tempo** (botão Y com a bola parada).
-
 - Bola de doze gomos em laranja e creme, tênis de solado esculpido com placa de carbono, nome do país no peito, sobrenome nas costas e números maiores.
 
 ### Vôlei e praia
@@ -24,6 +23,7 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 ### Futsal e futebol de areia
 - **Ginga**: drible certo, caneta e tabela enchem a barra, e variar rende mais que repetir. Barra cheia dá 9 segundos de **embalo**, com passe, chute e corte melhores. Perder a bola desfaz a sequência.
 - Pisada com a sola, passe de calcanhar e tabela. O rival também parte para o drible quando está no um contra um.
+- Câmera de transmissão mais baixa e perto da quadra, e a barra de ginga em cima do cartão de cada time.
 
 ### Tênis
 - Três pisos: **quadra dura, saibro e grama**. No saibro a bola fica lenta e alta, o topspin pega mais e o atleta **chega deslizando**, com risco no chão, pó e golpe no meio da deslizada. Na grama a bola escorrega baixa, o quique falha de vez em quando e a linha de fundo já está gasta. A bola e o pé deixam marca no saibro.
@@ -85,7 +85,7 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 - Com o jogo parado, dois colegas viram um para o outro e **conversam**: um explica com as mãos, o outro escuta, concorda e responde. Quem pede a bola ou orienta também fala.
 
 ### Meus atletas
-- Corte de cabelo e barba **escolhidos por foto**.
+- Corte de cabelo e barba **escolhidos por foto**: 44 cortes, em homem e em mulher, e 15 barbas. Degradês com o topo desfiado, rabo alto e coque encostados na cabeça.
 - Seis assuntos (Pessoa, Corpo, Rosto, Cabelo, Estilo e Sortear), com as abas dentro de cada um.
 - Confirmar abre a **grade com todas as opções**: a escolha aparece no atleta na hora, e voltar deixa como estava.
 - Tatuagem nos dois braços, na perna e no pescoço, com cor da tinta. Manga, perneira, munhequeira, faixa, óculos, viseira, joelheira e fita, com cor própria. As peças valem nas provas que as usam.
@@ -97,8 +97,9 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 - Jogo: horário do futebol, impedimento, lei da vantagem e cartões. Transmissão: distância e altura da câmera. Placar: quem recebe o passe e mapa do campo. Imagem: sombras, luz indireta (com iluminação global SDFGI ao ar livre), reflexos, névoa, público, limite de quadros e sincronia vertical.
 
 ## Imagem
+- O **uniforme do rival nunca repete a cor da sua camisa**, nem na manga, na lateral ou no calção. Antes acontecia em 42% dos confrontos possíveis (Brasil e Espanha, os dois de amarelo). `uniformes_test` confere os 4.290.
 - Corpos com perímetros por prova, músculos definidos também em repouso e veias no braço; barba, cabelo e sobrancelha fio a fio; rostos sorteados dentro de proporções humanas.
-- A roupa **cai sobre o corpo**: apoia nos ombros e no quadril, tem cós com elástico e cordão, barra pesada e folga medida por modalidade. Malha furadinha, jersey, sarja e canelado modelados fio a fio (`tools/content/gerar_tecidos.py`); a trama dá a volta no tronco, em cada manga e em cada perna. Meias com punho canelado.
+- A roupa **cai sobre o corpo**: apoia nos ombros e no quadril, tem cós com elástico e cordão, barra pesada e folga medida por modalidade. Malha furadinha, jersey, sarja e canelado modelados fio a fio (`tools/content/gerar_tecidos.py`); a trama dá a volta no tronco, em cada manga e em cada perna. A gola sobe acompanhando o pescoço até o ombro, sem degrau. Meias com punho canelado.
 - Mar aberto, piscina, corredeira e lagos com a mesma água. A praia tem ondas que quebram, areia molhada, morros, calçadão e avenida.
 - Morros com mata, clareiras, grotas e bruma própria, que azula com a distância. A corredeira tem talude de capim natural com moitas e pedras. O muro das arquibancadas veste a identidade do evento.
 - Campo com relevo, bosque e vila do evento; cidade com ruas e prédios nos quatro lados; trilha dentro da mata.

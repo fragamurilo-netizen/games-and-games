@@ -262,6 +262,12 @@ func broadcast(s: Node, dt: float) -> void:
 		# futebol de 11: cerca de 34 m de lado a lado, com quem recebe sempre dentro. Mais baixa e mais perto, a câmera mostra
 		# o atleta com um oitavo da altura da tela e deixa a arquibancada aparecer atrás do lance
 		span = 19.2
+	var curta: bool = not basket and "pitch" in s and str(s.pitch) in ["futsal", "areia"]
+	if curta:
+		# salão e areia: câmera de beira de quadra, mais baixa e mais perto, para ler o drible e o pé na bola
+		mount.x = width * 1.36 + 3.6
+		mount.y = width * 0.50 + 2.9
+		span = 9.8 if s.pitch == "futsal" else 10.8
 	span += _pace.length() * (0.11 if basket else 0.18)
 	if s.ctl != null:
 		span = maxf(span, absf(s.ctl.p.z - z) * 2.55 / maxf(1.2, aspect))

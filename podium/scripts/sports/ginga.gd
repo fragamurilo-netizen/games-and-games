@@ -93,16 +93,16 @@ func bonus(lado: int, acao: String) -> float:
 
 
 func desenha(h: Hud) -> void:
-	var c := Vector2(h.W * 0.5, h.H - 92.0)
-	var larg := 150.0
+	# em cima da ficha de cada lado: a barra enche, e no embalo ela vira ouro e vai se esvaziando
+	var larg := 210.0
+	var y := h.H - 112.0
 	for lado in 2:
-		var sg := -1.0 if lado == 0 else 1.0
-		var x0 := c.x + sg * 26.0
-		var cheio := float(embalo[lado]) / DURA if float(embalo[lado]) > 0.0 else float(nivel[lado])
-		var cor := Hud.GOLD if float(embalo[lado]) > 0.0 else (Hud.TEAL if lado == 0 else Hud.CORAL)
-		h.draw_rect(Rect2(minf(x0, x0 + sg * larg), c.y - 4.0, larg, 8.0), Color(Hud.NAVY, 0.70))
-		var w := larg * cheio
-		h.draw_rect(Rect2(minf(x0, x0 + sg * w), c.y - 4.0, w, 8.0), cor)
-	h.text(c + Vector2(0, 7), "GINGA", 17, Hud.WHITE, "texto_forte", 0, 4)
+		var x := 48.0 if lado == 0 else h.W - 48.0 - larg
+		var no_embalo := float(embalo[lado]) > 0.0
+		var cheio := clampf(float(embalo[lado]) / DURA if no_embalo else float(nivel[lado]), 0.0, 1.0)
+		var cor := Hud.GOLD if no_embalo else (Hud.TEAL if lado == 0 else Hud.CORAL)
+		h.draw_rect(Rect2(x, y, larg, 8.0), Color(Hud.NAVY, 0.78))
+		h.draw_rect(Rect2(x if lado == 0 else x + larg * (1.0 - cheio), y, larg * cheio, 8.0), cor)
+		h.text(Vector2(x if lado == 0 else x + larg, y - 13.0), "EMBALO" if no_embalo else "GINGA", 18, cor if no_embalo else Hud.WHITE, "texto_forte", -1 if lado == 0 else 1, 4)
 	if s.t - _txt_t < 1.8 and s.st == "jogo":
-		h.text(c + Vector2(-26.0 - larg * 0.5, -14.0), _txt, 21, Hud.WHITE, "texto_forte", 0, 5)
+		h.text(Vector2(48.0, y - 38.0), _txt, 23, Hud.WHITE, "texto_forte", -1, 5)

@@ -88,11 +88,17 @@ float cover_top() {
 	float k = clamp(ax / w, 0.0, 1.0);
 	float shape = mix(1.0 - k * k, 1.0 - k, top_neck.y);
 	float depth = mix(0.25 * min(top_neck.x, 0.08), top_neck.x, front);
-	float edge = 0.985 - depth * shape;
+	// A gola sobe da frente até encostar no lado do pescoço. No quimono a lapela tem o traçado próprio (kit_combat).
+	bool lapela = top_neck.y > 0.999;
+	float topo = lapela ? 0.985 : 1.040;
+	float edge = topo - (depth + topo - 0.985) * shape;
 	float d = (edge - t) * torso_m;
-	d += smoothstep(w * 0.92, w * 1.12, ax) * 0.2;
+	// Da gola para o ombro a borda é uma curva só, medida em metros: o debrum mantém a largura até a lateral do pescoço.
+	float ombro = (ax - w) * 0.19;
+	float junta = max(0.022 - abs(d - ombro), 0.0) / 0.022;
+	d = max(d, ombro) + junta * junta * 0.0055;
 	// do lado do pescoço a gola termina na altura do ombro, sem subir em ponta
-	d = min(d, (0.988 + 0.16 * smoothstep(w, w * 1.75, ax) - t) * torso_m);
+	d = min(d, ((lapela ? 0.988 : 1.030) + 0.16 * smoothstep(w, w * 1.75, ax) - t) * torso_m);
 	float hem = (t - top_hem) * torso_m;
 	float arm = c0.z;
 	if (top_sleeve < 0.0) {

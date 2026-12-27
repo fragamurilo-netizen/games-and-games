@@ -304,17 +304,20 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 				var back := 1.0 - smoothstep(-0.083, -0.022, v.z)
 				var ends := free * (1.0 - crown)
 				delta.y += ends * (0.052 - 0.119 * back + 0.009 * cos(lock + 12.0 * k))
-				delta.x -= 0.021 * lateral * ends * (1.0 - 0.61 * back)
+				# Mais que isto e a lateral entra no couro e aparece picotada.
+				delta.x -= 0.006 * lateral * ends * (1.0 - back)
 				delta.z -= ends * back * (0.012 + 0.009 * cos(7.0 * t + lock))
 			"repicado":
 				var ends := smoothstep(0.25, 0.97, t)
 				var fall := 1.0 - smoothstep(-0.085, 0.028, v.z)
-				delta.y += ends * (0.061 - 0.085 * fall + 0.026 * (k - 0.5))
+				# Só encurta o que pende. No alto da cabeça a ponta subia em pé junto da risca.
+				delta.y += ends * (0.061 - 0.085 * fall + 0.026 * (k - 0.5)) * (1.0 - smoothstep(-0.10, 0.06, v.y))
 				delta.x += lateral * ends * (0.008 + 0.009 * cos(13.0 * t + lock))
 				delta.z -= (0.008 + 0.011 * sin(t * 10.0)) * ends
 			"surf":
 				var ends := smoothstep(0.06, 0.87, t)
 				var flow := 36.0 * v.y + lock
+				ends *= 1.0 - smoothstep(-0.10, 0.06, v.y)
 				delta.x += ends * (0.004 * lateral + 0.007 * sin(flow))
 				delta.y += ends * (0.065 + 0.033 * (k - 0.5))
 				delta.z += ends * (0.009 * cos(flow) - 0.010)
@@ -697,6 +700,41 @@ static func _mean(pos: PackedVector3Array, ids: PackedInt32Array) -> Vector3:
 	return m / maxf(ids.size(), 1.0)
 
 
+## O nó do molde fica atrás do ponto mais fundo da cabeça. No alto, onde o crânio já curvou para a frente, o rabo e o
+## coque pareciam soltos no ar. Traz o nó até o couro e recolhe junto a ponta dos fios que chegam nele.
+static func _encosta(style: String, pos: PackedVector3Array, fio: PackedFloat32Array, u: float) -> void:
+	var bun := style == "coque"
+	var solto := pos.size() - (150 * 16 * 2 if bun else (190 * 13 + 26 * 12) * 2)
+	var knot := Vector3.ZERO
+	var fim := pos.size() if bun else solto + 26 * 12 * 2
+	for i in range(solto, fim):
+		knot += pos[i]
+	knot = knot / float(fim - solto) + (Vector3(0, -0.004, 0.017) * u if bun else Vector3.ZERO)
+	var leva := Vector3(0, -0.009, 0.021) * u
+	for i in range(0, solto, 2):
+		var perto := 1.0 - smoothstep(0.004, 0.066, ((pos[i] + pos[i + 1]) * 0.5).distance_to(knot) / u)
+		var d := leva * (perto * smoothstep(0.35, 0.9, fio[i * 3 + 1]))
+		pos[i] += d
+		pos[i + 1] += d
+	# O laço entra mais um pouco que os fios: a volta de cabelo cobre a emenda.
+	for i in range(solto, pos.size()):
+		pos[i] += leva + Vector3(0, -0.002, 0.006) * u
+
+
+## Lateral de degradê: só o raspado. As pontas que descem do topo por baixo do couro furavam a têmpora em pontos
+## soltos. Cada fio acaba numa altura um pouco diferente, senão o topo parece um boné.
+static func _lateral_raspada(col: PackedColorArray, pos: PackedVector3Array, fio: PackedFloat32Array, hd: Vector3, eye: float, u: float, nuca := true) -> void:
+	for i in pos.size():
+		var y := (pos[i].y - eye) * u
+		if y < 0.098:
+			var az := absf(atan2(pos[i].x - hd.x, pos[i].z - hd.z - 0.010 / u))
+			var fim := 0.052 + 0.030 * fposmod(sin(fio[i * 3] * 91.7) * 43.7, 1.0)
+			var tint := col[i]
+			var lado := smoothstep(0.66, 0.90, az) * (1.0 if nuca else 1.0 - smoothstep(1.98, 2.25, az))
+			tint.a *= lerpf(1.0, smoothstep(fim, fim + 0.016, y), lado)
+			col[i] = tint
+
+
 ## Superfície do penteado para o corpo P. H é a altura do atleta; casco, a altura do topo do capacete (0 = sem).
 static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float, color: Color, casco := 0.0, spec: Dictionary = {}) -> Dictionary:
 	var d := _load(style)
@@ -784,6 +822,12 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 				var tint := color
 				tint.a = 1.0 - line
 				col[i] = tint
+		if cut == "crespo_fade" or cut == "burst":
+			_lateral_raspada(col, pos, fio, hd, eye, u, cut != "burst")
+	elif cut == "degrade" or cut == "moicano":
+		_lateral_raspada(col, pos, fio, hd, (J["l-eye"] as Vector3).y, 1.75 / H)
+	if (style == "rabo_alto" or style == "coque") and not PAIRS.has(cut):
+		_encosta(style, pos, fio, H / 1.75)
 	if PAIRS.has(cut):
 		_split(cut, pos, fio, H / 1.75, portrait)
 	var pin := PackedFloat32Array()

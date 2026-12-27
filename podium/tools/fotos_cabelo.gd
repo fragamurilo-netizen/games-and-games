@@ -41,6 +41,7 @@ func _ready() -> void:
 	cam.fov = 13.0
 	cam.make_current()
 	var feitas := 0
+	var guarda: Athlete = null
 	for q: Array in pedidos:
 		var destino := ProjectSettings.globalize_path(DIR + str(q[0]) + ".jpg")
 		if a["ids"] != "" and not str(q[2] if q[3] == "" and not str(q[0]).begins_with("barba") else q[3]) in str(a["ids"]).split(","):
@@ -53,7 +54,7 @@ func _ready() -> void:
 		var sp: Dictionary = (p["spec"] as Dictionary).duplicate(true)
 		sp.merge({"cabelo": q[2], "cabelo_cor": "#1b1613" if crespo else "#402a20", "luzes": "", "headwear": 0, "idade": 25,
 			"pele": "#754836" if crespo else ("#d69d7a" if q[1] == "f" else "#c88e69"), "sardas": 0.0, "cicatriz": 0.0,
-			"barba": 0.9 if q[3] != "" else 0.0, "barba_tipo": q[3], "barba_rala": 0.0, "barba_cor": "#26180f"}, true)
+			"genes": {}, "barba": 0.9 if q[3] != "" else 0.0, "barba_tipo": q[3], "barba_rala": 0.0, "barba_cor": "#26180f"}, true)
 		sp["barba_comp"] = {"por_fazer": 0.0018, "curta": 0.005, "longa": 0.034, "cheia": 0.016}.get(q[3], 0.008)
 		p["spec"] = sp
 		var t0 := Time.get_ticks_msec()
@@ -62,7 +63,7 @@ func _ready() -> void:
 		r.set_process(false)
 		for i in 30:
 			r.tick(1.0 / 60.0)
-		r.expr = {"sorriso": 0.40}
+		r.expr = {"sorriso": 0.24}
 		for i in 20:
 			r.tick(1.0 / 30.0)
 		# ninguém sai piscando na foto
@@ -86,6 +87,11 @@ func _ready() -> void:
 		im.save_jpg(destino, 0.88)
 		feitas += 1
 		print("foto %s montagem %d ms, desenho %d ms" % [q[0], t1 - t0, Time.get_ticks_msec() - t1])
-		r.free()
+		# o primeiro fica escondido: enquanto alguém usa os materiais, o motor não os compila de novo a cada retrato
+		if guarda == null:
+			guarda = r
+			r.visible = false
+		else:
+			r.free()
 	print("OK ", feitas)
 	OS.kill(OS.get_process_id())

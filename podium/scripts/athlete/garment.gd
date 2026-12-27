@@ -712,7 +712,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var ax := absf(c0[r].x)
 			var f := clampf(ax / neck.z, 0.0, 1.0)
 			var deep := lerpf(0.25 * minf(neck.x, 0.08), neck.x, smoothstep(-0.03, 0.03, c0[r].y))
-			var border := (0.985 - deep * lerpf(1.0 - f * f, 1.0 - f, neck.y) - t) * torso
+			var topo := 0.985 if neck.y > 0.999 else 1.040         # como em cover_top()
+			var border := (topo - (deep + topo - 0.985) * lerpf(1.0 - f * f, 1.0 - f, neck.y) - t) * torso
 			var roll := (1.0 - smoothstep(0.0, 0.029, absf(border - 0.005))) * (1.0 - smoothstep(neck.z, neck.z + 0.14, ax))
 			if sleeve < 0.0:
 				var strap := lerpf(1.18, neck.w, smoothstep(0.622, 0.842, t)) - c0[r].z * 0.16
