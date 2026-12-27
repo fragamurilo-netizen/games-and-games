@@ -45,6 +45,7 @@ static func person(ev: Dictionary, cod: String, sd: int, k := 0) -> Dictionary:
 	if k > 0:
 		p["forca"] = clampf(float(p["forca"]) - 0.025 * k, 0.3, 1.0)     # segundo e terceiro do país
 		p["vaga"] = k
+	p["mundo"] = sd                      # a edição a que ele pertence: é dela que sai o passado (Historico)
 	Atributos.prepara(p, ev, sd)
 	return p
 
@@ -79,6 +80,7 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoe
 		var q := Person.create(p["pais"], sexos[i] if i < sexos.size() else p["sexo"], tipo, rng,
 			str(p.get("modalidade", "")), str(p.get("prova_id", "")))
 		q["eu"] = p["eu"]
+		q["mundo"] = int(p.get("mundo", 1))
 		q["forca"] = p.get("forca_base", p["forca"])
 		if i < funcoes.size():
 			q["funcao"] = funcoes[i]

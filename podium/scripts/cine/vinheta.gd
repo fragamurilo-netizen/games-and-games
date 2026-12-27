@@ -364,8 +364,12 @@ func _nome(p: Dictionary, marca: String, a: float, place := -1) -> void:
 	elif p.has("time"):
 		s += "   ·   " + ("Capitã" if p.get("sexo") == "f" else "Capitão")
 	else:
-		var tr: Array = Person.TRACO_TXT.get(str(p.get("traco", "")), Person.TRACO_TXT["calmo"])
-		s += "   ·   " + str(tr[1 if p.get("sexo", "") == "f" else 0])
+		# o que faz deste nome um nome: o título, o recorde ou a estreia
+		var feito := Historico.manchete(p, {})
+		if feito == "":
+			var tr: Array = Person.TRACO_TXT.get(str(p.get("traco", "")), Person.TRACO_TXT["calmo"])
+			feito = str(tr[1 if p.get("sexo", "") == "f" else 0])
+		s += "   ·   " + feito
 	var w2 := minf(W - 280, text_w(s, 26, "texto_forte") + 76.0)
 	slab(Rect2(60, y + 82, w2 * a, 44), Color([GOLD, SILVER, BRONZE][place] if place >= 0 and place < 3 else CORAL, 0.97), 12)
 	text(Vector2(92, y + 105), s, 26, Color(NAVY if place >= 0 and place < 3 else WHITE, k), "texto_forte", -1, 0, w2 * a - 52)

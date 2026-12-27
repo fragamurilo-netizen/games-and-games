@@ -6,8 +6,7 @@ extends RefCounted
 ## Só mexe nos corpos depois que o resultado já está decidido.
 
 const TIMES := ["team", "basket", "volley", "rugby", "flag"]
-const SOLO := ["race_track", "field_jump", "field_throw"]
-const APERTO := 2.3                # segundos do cumprimento no fim de um duelo
+const SOLO := ["race_track", "field_jump", "field_throw", "race_pace", "archery", "climb", "climb_speed", "laser_run", "obstacle", "lifting", "routine", "pentathlon"]
 const RODA := 3.2                  # segundos do plano que gira em volta da roda
 
 var dur := 4.4                     # quanto a transmissão fica no ar
@@ -17,8 +16,12 @@ var raio := 1.0
 var _g: Array = []                 # {a, ang, fase} na roda
 var _vem: Array = []               # {a, de, ate} de quem chega para cumprimentar
 var _giro := 0.0
-var _dois: Array[Athlete] = []       # aperto de mão no fim de um duelo
-var _modo := ""
+var _dois: Array[Athlete] = []       # quem se cumprimenta no fim de um duelo
+var _enc: Encontro
+var _enc_solo: Encontro              # o cumprimento em andamento numa prova individual
+var _corte := 0.0                  # quando a lente deixa os dois
+var _outros: Array = []            # {a, b, tipo, lag, e}: quem se fala fora do centro da festa
+var _vira := 0.0                   # para onde o vencedor olhava antes de se virar para o rival
 
 
 func begin(s: Sport, w: Athlete) -> void:
@@ -141,14 +144,19 @@ func _aperto(d: Duel, w: Athlete, sc: String) -> void:
 	var b := d.away[0]
 	if not is_instance_valid(a) or not is_instance_valid(b) or not a.is_visible_in_tree() or not b.is_visible_in_tree():
 		return
-	_modo = "abraco" if sc == "fight" else ("reverencia" if sc == "grapple" and str(d.ev["p"].get("tipo", "")) == "judo" else "mao")
+	var modo := Encontro.escolhe(a.info, b.info, sc == "fight")
+	if sc == "fight" and modo == "toque":
+		modo = "abraco"
+	elif sc == "grapple":
+		modo = "reverencia" if str(d.ev["p"].get("tipo", "")) == "judo" else ("abraco" if modo == "abraco" else "aperto")
+	elif sc in ["racket", "fencing"] and modo not in ["abraco", "reverencia"]:
+		modo = "aperto"
 	var y := w.global_position.y
 	var c := Vector3(0, y, 0)
 	var eixo := Vector3(0, 0, 1)
-	var vao := 0.46
+	var vao := Encontro.vao(modo, a, b) * 0.5
 	if sc == "racket":
 		var k := str(d.get("kind"))
-		vao = 0.52
 		if k == "mesa":
 			c = Vector3(1.55, y, 0)          # ao lado da mesa
 		elif k == "squash":
@@ -157,7 +165,6 @@ func _aperto(d: Duel, w: Athlete, sc: String) -> void:
 		eixo = Vector3(1, 0, 0)
 	else:
 		eixo = Vector3(1, 0, 0)
-		vao = {"abraco": 0.19, "reverencia": 0.85, "mao": 0.44}[_modo]
 	centro = c
 	for i in 2:
 		var q := a if i == 0 else b
@@ -166,12 +173,12 @@ func _aperto(d: Duel, w: Athlete, sc: String) -> void:
 		_olha(q, c)
 		q.play("parado", {"blend": 0.0})
 		q.feel("feliz" if q == w else "sereno", 0.6, 2.2)
-	a.glance_at(b, 2.2)
-	b.glance_at(a, 2.2)
+	_enc = Encontro.new(w, b if w == a else a, modo)
 	_dois = [a, b]
+	_corte = _enc.dur + 0.05
 	# a lente fica do lado do sol: rosto iluminado, não silhueta
 	_giro = 1.0 if Vector3.UP.cross((a.global_position - b.global_position).normalized()).dot(_sol(d)) >= 0.0 else -1.0
-	dur = 5.8
+	dur = _corte + 3.6
 
 
 ## Direção de onde vem a luz principal da cena, no plano do chão.
@@ -184,74 +191,84 @@ static func _sol(n: Node) -> Vector3:
 	return Vector3(0.3, 0, 1)
 
 
-func _step_aperto(t: float) -> void:
-	for i in 2:
-		var a := _dois[i]
-		var b := _dois[1 - i]
-		if not is_instance_valid(a) or not is_instance_valid(b):
-			return
-		var meio := (a.global_position + b.global_position) * 0.5
-		var inv := a.global_transform.affine_inverse()
-		var u := (a.hip_h + b.hip_h) * 0.5 / 0.95
-		var w := smoothstep(0.05, 0.45, t)
-		match _modo:
-			"mao":
-				var pump := 0.035 * sin(maxf(0.0, t - 0.5) * 9.0) * exp(-maxf(0.0, t - 0.5) * 0.9)
-				var lado := 0 if a.held[1] and not a.held[0] else 1
-				var sg := 1.0 if lado == 0 else -1.0
-				if not a.held[lado]:
-					a.ik["mao_e" if lado == 0 else "mao_d"] = {"pos": inv * (meio + Vector3.UP * (1.06 * u + pump)) - Vector3(0, 0, 0.018), "w": w, "polo": Vector3(sg * 0.7, -1, -0.5), "dedos": Vector3(0, 0.08, 1), "palma": Vector3(-sg, 0, 0)}
-			"abraco":
-				for s in 2:
-					if a.held[s]:
-						continue
-					var sg := 1.0 if s == 0 else -1.0
-					a.ik["mao_e" if s == 0 else "mao_d"] = {"pos": Vector3(sg * 0.06, (1.24 if (s == 0) == (i == 0) else 1.02) * a.hip_h / 0.95, 0.47), "w": w, "polo": Vector3(sg, -0.55, -0.15), "dedos": Vector3(-sg * 0.75, 0.1, 0.5), "palma": Vector3(0, 0, -1)}
-			"reverencia":
-				var k := sin(PI * clampf((t - 0.25) / 1.7, 0.0, 1.0))
-				a.layers[Athlete.Bn.COLUNA] = Vector3(26.0 * k, 0, 0)
-				a.layers[Athlete.Bn.PEITO] = Vector3(12.0 * k, 0, 0)
-
-
-func _fecha_aperto() -> void:
-	for a in _dois:
-		if is_instance_valid(a):
-			a.ik.clear()
-			a.layers.erase(Athlete.Bn.COLUNA)
-			a.layers.erase(Athlete.Bn.PEITO)
-	_dois.clear()
-
-
 # ------------------------------------------------------------------ provas individuais
 
+## Os dois rivais do pódio vêm falar com quem venceu, um de cada vez, e cada dupla se cumprimenta do seu jeito. Os outros
+## que ainda estão por perto falam entre si, consolam quem perdeu ou só olham o telão.
 func _cumprimento(s: Sport, w: Athlete) -> void:
 	if not w.can_react() and not w.reacting():
 		return
 	var fw := Vector3(w.global_basis.z.x, 0, w.global_basis.z.z).normalized()
 	var lado := Vector3.UP.cross(fw)
 	var n := 0
-	for i in range(1, mini(4, s.results.size())):
+	var usados: Array[Athlete] = [w]
+	for i in range(1, mini(6, s.results.size())):
 		var a := s.athlete_of(s.index_of(s.results[i]["p"]))
-		if a == null or a == w or not is_instance_valid(a) or not a.is_visible_in_tree() or a.mode == 4 or a.fallen() or absf(a.global_position.y - w.global_position.y) > 0.25:
+		if a == null or a in usados or not is_instance_valid(a) or not a.is_visible_in_tree() or a.mode == 4 or a.fallen() or absf(a.global_position.y - w.global_position.y) > 0.25:
+			continue
+		if not a.can_react() and not a.reacting():
 			continue
 		var sg := -1.0 if n == 0 else 1.0
-		var ate := w.global_position + lado * sg * (0.98 + 0.06 * n) - fw * (0.12 + 0.1 * n)
+		var tipo := Encontro.escolhe(a.info, w.info, str(a.info.get("pais", "")) == str(w.info.get("pais", "")))
+		var rumo := (lado * sg - fw * 0.10).normalized() if n == 0 else (lado * sg + fw * 0.16).normalized()
+		var ate := w.global_position + rumo * Encontro.vao(tipo, a, w)
 		_livra(a)
-		var de := ate + lado * sg * (2.5 + n * 0.9) - fw * 1.1
+		var de := ate + rumo * (2.5 + n * 0.9) - fw * 0.7
 		a.global_position = de
-		_vem.append({"a": a, "de": de, "ate": ate, "w": w, "chegou": false, "lag": 0.55 * n, "sg": sg})
+		_vem.append({"a": a, "de": de, "ate": ate, "w": w, "estado": 0, "lag": 0.0, "sg": sg, "tipo": tipo, "t": 0.0})
+		usados.append(a)
 		n += 1
 		if n == 2:
 			break
 	if n > 0:
-		dur = 5.6
+		_vira = w.global_rotation.y
+		dur = 4.2 + 3.1 * n
+		_giro = 1.0 if fw.dot(_sol(s)) >= -0.2 else -1.0
+	# Quem não subiu ao pódio não fica parado de braços caídos: os que estão perto se falam.
+	var resto: Array[Athlete] = []
+	for a: Athlete in s.ath:
+		if a not in usados and is_instance_valid(a) and a.is_visible_in_tree() and a.can_react() and not a.fallen() and a.global_position.distance_to(w.global_position) > 3.2:
+			resto.append(a)
+	for i in resto.size():
+		var a := resto[i]
+		var perto: Athlete = null
+		for b: Athlete in resto:
+			if b != a and b not in usados and a not in usados and a.global_position.distance_to(b.global_position) < 2.6 and absf(a.global_position.y - b.global_position.y) < 0.1:
+				perto = b
+				break
+		if perto == null:
+			continue
+		usados.append(a)
+		usados.append(perto)
+		var consola := s.index_of(a.info) % 2 == 0
+		var tipo := "consolo" if consola else Encontro.escolhe(a.info, perto.info)
+		var v := a.global_position - perto.global_position
+		v.y = 0.0
+		var meio := (a.global_position + perto.global_position) * 0.5
+		var eixo := v.normalized() if v.length() > 0.05 else lado
+		var d := Encontro.vao(tipo, a, perto) * 0.5
+		for q: Athlete in [a, perto]:
+			_livra(q)
+			q.play("parado", {"blend": 0.0})
+			q.global_position = Vector3(meio.x, q.global_position.y, meio.z) + eixo * d * (1.0 if q == a else -1.0)
+			Encontro.olha(q, meio)
+		if consola:
+			perto.global_rotation.y += 1.25          # quem perdeu olha para o lado; o colega chega de perfil
+		_outros.append({"e": null, "a": a, "b": perto, "tipo": tipo, "lag": 0.4 + 1.1 * _outros.size()})
 
 
 # ------------------------------------------------------------------ andamento
 
 func step(t: float, dt: float) -> void:
-	if not _dois.is_empty():
-		_step_aperto(t)
+	if not _dois.is_empty() and _enc != null and not _enc.passo(dt):
+		_enc = null
+	for o: Dictionary in _outros:
+		if o["lag"] > 0.0:
+			o["lag"] -= dt
+			if o["lag"] <= 0.0 and is_instance_valid(o["a"]) and is_instance_valid(o["b"]):
+				o["e"] = Encontro.new(o["a"], o["b"], o["tipo"])
+		elif o["e"] != null and not (o["e"] as Encontro).passo(dt):
+			o["e"] = null
 	if roda:
 		_giro += dt * 0.42
 		var n := _g.size()
@@ -274,42 +291,84 @@ func step(t: float, dt: float) -> void:
 				var q := a.global_transform.affine_inverse() * alvo
 				var sg := 1.0 if sd == 0 else -1.0
 				a.ik["mao_e" if sd == 0 else "mao_d"] = {"pos": q, "w": smoothstep(0.0, 0.25, t), "polo": Vector3(sg, -0.35, -0.5), "dedos": Vector3(sg, -0.15, 0.3), "palma": Vector3(0, -0.5, 1)}
-	for e: Dictionary in _vem:
+	_chegadas(dt)
+
+
+## Um rival por vez: anda, o vencedor o vê chegar e se vira, os dois se cumprimentam e o rival abre espaço aplaudindo.
+func _chegadas(dt: float) -> void:
+	for k in _vem.size():
+		var e: Dictionary = _vem[k]
 		var a: Athlete = e["a"]
 		var w: Athlete = e["w"]
 		if not is_instance_valid(a) or not is_instance_valid(w):
 			continue
 		var de: Vector3 = e["de"]
 		var ate: Vector3 = e["ate"]
-		var L := de.distance_to(ate)
-		var u := clampf(maxf(0.0, t - float(e["lag"])) * 1.55 / L, 0.0, 1.0)
-		a.global_position = de.lerp(ate, u)
-		if u < 0.98:
-			_olha(a, ate)
-			a.run_at(1.55 if u < 0.85 else 1.1)
-		elif not e["chegou"]:
-			e["chegou"] = true
-			a.play("parado", {"blend": 0.3})
-			_olha(a, w.global_position)
-			a.emote_seq([["aplauso", 2.4, 0.9], ["", 1.2], ["aplauso", 2.0, 0.8]], true)
-			a.feel("feliz", 0.6, 2.4)
-			w.glance_at(a, 1.3)
-			a.glance_at(w, 2.0)
+		var L := maxf(0.1, de.distance_to(ate))
+		match int(e["estado"]):
+			0:
+				# o segundo espera o primeiro terminar, já a caminho, mais devagar
+				var vez := k == 0 or int(_vem[k - 1]["estado"]) >= 2
+				var teto := L if vez else L - 1.25
+				var x := minf(teto, float(e["t"]) + dt * (1.55 if vez else 1.15))
+				var v := (x - float(e["t"])) / maxf(dt, 0.0001)
+				e["t"] = x
+				a.global_position = de.lerp(ate, x / L)
+				_olha(a, ate if x < L - 0.4 else w.global_position)
+				if v > 0.2:
+					a.run_at(clampf(v, 0.9, 1.55))
+				elif a.mode == 3:
+					a.play("parado", {"blend": 0.25})
+					a.emote_seq([["aplauso", 1.6, 0.9], ["", 1.0]], true)
+				if L - x < 1.15 and vez:
+					if not e.has("viu"):
+						e["viu"] = true
+						w.emote("")
+						w.glance_at(a, 1.4)
+						w.feel("surpresa", 0.35, 0.5)
+						a.feel("feliz", 0.7, 2.4)
+					var alvo := a.global_position - w.global_position
+					w.global_rotation = Vector3(0, lerp_angle(w.global_rotation.y, atan2(alvo.x, alvo.z), 1.0 - exp(-dt * 5.0)), 0)
+				if x >= L - 0.001:
+					e["estado"] = 1
+					a.play("parado", {"blend": 0.22})
+					_olha(a, w.global_position)
+					_olha(w, a.global_position)
+					w.play("parado", {"blend": 0.2})
+					_enc_solo = Encontro.new(a, w, str(e["tipo"]))
+			1:
+				if _enc_solo == null or not _enc_solo.passo(dt):
+					_enc_solo = null
+					e["estado"] = 2
+					e["t"] = 0.0
+					a.emote_seq([["aplauso", 2.4, 0.9], ["quadril", 2.2], ["aplauso", 2.0, 0.8]], true)
+					w.feel("feliz", 0.8, 2.0)
+					if k == _vem.size() - 1:
+						w.celebrate(1, 8, 0.4)
+			2:
+				# dá um passo atrás e deixa o vencedor sozinho no quadro
+				e["t"] = float(e["t"]) + dt
+				var u := smoothstep(0.0, 0.9, float(e["t"]))
+				a.global_position = ate.lerp(ate + (ate - w.global_position).normalized() * 0.85, u)
+				if k == _vem.size() - 1:
+					w.global_rotation = Vector3(0, lerp_angle(w.global_rotation.y, _vira, 1.0 - exp(-dt * 3.2)), 0)
 
 
 ## Plano que gira em volta da roda, com quem perdeu ao fundo. Falso: vale o plano comum do vencedor.
 func camera(cam: TvCam, t: float, dt: float) -> bool:
 	if not _dois.is_empty():
-		if t >= APERTO:
+		if t >= _corte:
 			return false
 		var lado := Vector3.UP.cross((_dois[0].global_position - _dois[1].global_position).normalized()) * _giro
-		var k := smoothstep(0.0, 1.0, t / APERTO)
+		var k := smoothstep(0.0, 1.0, t / _corte)
 		var foco := centro + Vector3.UP * 1.28
 		var p0 := foco + lado.rotated(Vector3.UP, lerpf(-0.42, -0.12, k)) * lerpf(3.3, 2.8, k) + Vector3.UP * 0.16
 		cam.foco = p0.distance_to(foco)
 		cam.abertura = 1.3
 		cam.mao = 1.2
 		cam.place(p0, foco, 33.0, dt)
+		return true
+	if _dupla(cam, dt):
 		return true
 	if not roda or t >= RODA:
 		return false
@@ -325,6 +384,34 @@ func camera(cam: TvCam, t: float, dt: float) -> bool:
 	return true
 
 
+## Enquanto alguém cumprimenta o vencedor, a lente mostra os dois de perfil, do lado da luz.
+func _dupla(cam: TvCam, dt: float) -> bool:
+	for e: Dictionary in _vem:
+		if not e.has("viu") or int(e["estado"]) == 2 and float(e["t"]) > 0.35:
+			continue
+		var a: Athlete = e["a"]
+		var w: Athlete = e["w"]
+		if not is_instance_valid(a) or not is_instance_valid(w):
+			return false
+		e["plano"] = float(e.get("plano", 0.0)) + dt
+		var k := smoothstep(0.0, 1.0, float(e["plano"]) / 3.4)
+		var eixo := (e["ate"] as Vector3) - w.global_position
+		eixo = Vector3(eixo.x, 0, eixo.z).normalized()
+		var fw := Vector3(sin(_vira), 0, cos(_vira)) * _giro
+		var foco := (w.global_position + (e["ate"] as Vector3)) * 0.5 + Vector3.UP * 1.30 * (a.hip_h + w.hip_h) * 0.5 / 0.95
+		var lado := Vector3.UP.cross(eixo)
+		if lado.dot(fw) < 0.0:
+			lado = -lado
+		# de três quartos, por trás de quem chega: o rosto do vencedor é o assunto
+		var p := foco + (lado + eixo * lerpf(0.42, 0.24, k)).normalized() * lerpf(3.3, 2.75, k) + Vector3.UP * 0.10
+		cam.foco = p.distance_to(foco)
+		cam.abertura = 1.3
+		cam.mao = 0.0 if Hud.calm else 1.3
+		cam.place(p, foco, 34.0, dt)
+		return true
+	return false
+
+
 ## Terminou o plano conjunto? Aí a lente passa ao vencedor.
 func conjunto() -> bool:
 	return roda or not _dois.is_empty()
@@ -334,7 +421,10 @@ func conjunto() -> bool:
 func abre(w: Athlete) -> void:
 	if not _dois.is_empty():
 		var outro := _dois[0] if _dois[1] == w else _dois[1]
-		_fecha_aperto()
+		if _enc != null:
+			_enc.solta()
+			_enc = null
+		_dois.clear()
 		if is_instance_valid(outro):
 			outro.global_position -= outro.global_basis.z * 1.7
 			outro.emote_seq([["quadril", 2.4], ["lamento", 3.0]], true)

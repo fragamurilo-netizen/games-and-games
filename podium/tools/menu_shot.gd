@@ -3,7 +3,7 @@ extends Node
 ## --t=S segundos de tela antes da foto (3). --op=texto:1.3,contraste:true muda opções. --marca=1 a 3: botões de controle.
 ## --out=PASTA define o destino. --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
 ## Além dos nomes de tela: lista:PROVA, menu:ITEM, opcoes:ITEM, recordes:ABA, pais:SIGLA, pausa, regras, dia:N,
-## comparar:PROVA:N, perfil:PROVA:N (apresentação com a ficha do atleta N) e cerimonia:SEGUNDOS.
+## comparar:PROVA:N, perfil:PROVA:N e carreira:PROVA:N (apresentação com a ficha ou a carreira do atleta N) e cerimonia:SEGUNDOS.
 var g: Node
 var secs := 3.0
 var out_dir := "/tmp"
@@ -140,7 +140,7 @@ func _shot(tl: String) -> void:
 		g._clear_scene()
 		g.state = "menu"
 		return
-	if st in ["perfil", "pausa", "comparar"]:
+	if st in ["perfil", "pausa", "comparar", "carreira"]:
 		g.ev = Roster.event(arg if arg != "" else "100m")
 		g.people = Roster.make(g.ev, "BRA", 5)
 		g._clear_scene()
@@ -157,6 +157,7 @@ func _shot(tl: String) -> void:
 			g._matchup_input()
 			g._clicked = false
 			n = g.sport.destaque
+		g.show_career = st == "carreira"
 		g.sport.destaque = n
 		g.sport.destaque_cam = n > 0
 		for i in 80:
@@ -168,6 +169,7 @@ func _shot(tl: String) -> void:
 		return
 	if st == "cerimonia":
 		await g._ceremony()
+		g.t = maxf(0.0, float(arg) - 3.0)          # só os últimos três segundos são andados
 		while g.t < (float(arg) if arg != "" else 6.0):
 			g.t += 1.0 / 30.0
 			g._menus(1.0 / 30.0)

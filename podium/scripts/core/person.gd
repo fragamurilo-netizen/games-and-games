@@ -428,7 +428,8 @@ static var _cities: Dictionary = {}
 
 ## Perfil de um atleta, tirado sempre dos mesmos sorteios (a semente dele): idade, nascimento, cidade, medidas,
 ## mão boa, jeito, ritual, comemoração, experiência e uma curiosidade. Linhas prontas para a tela em "linhas".
-static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
+## Com passado, a ficha traz também a carreira nesta prova (Historico): títulos, marcas, clube e a linha do tempo.
+static func profile(p: Dictionary, ev: Dictionary = {}, passado := true) -> Dictionary:
 	if _cities.is_empty():
 		_cities = DB.read("cidades").get("cidades", {"": []})
 	var sp: Dictionary = p.get("spec", {})
@@ -444,7 +445,8 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 	var cs: Array = _cities.get(str(p.get("pais", "")), [])
 	var cidade := str(cs[rg.randi() % cs.size()]) if not cs.is_empty() else str(country(str(p.get("pais", "BRA")))["nome"])
 	var tr: Array = TRACO_TXT.get(str(p.get("traco", "calmo")), TRACO_TXT["calmo"])
-	var jogos := clampi(1 + int((idade - 19 + rg.randi_range(-2, 2)) / 4.0), 1, 5)
+	var carreira: Dictionary = Historico.de(p, ev) if passado else {}
+	var jogos: int = (carreira.get("jogos", []) as Array).size() + 1
 	var forca := float(p.get("forca", 0.6))
 	var estrelas := clampi(int(round(1.0 + (forca - 0.42) / 0.5 * 4.0)), 1, 5)
 	var lines: Array = VOICE.get(str(p.get("traco", "")), VOICE["calmo"])
@@ -453,7 +455,7 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 	var out := {
 		"nome": full(p), "pais": str(country(str(p.get("pais", "BRA")))["nome"]), "idade": idade, "nascimento": "%d de %s de %d" % [dia, MESES[mes], ano],
 		"cidade": cidade, "altura": h, "peso": peso, "mao": mao, "jeito": str(tr[1 if fem else 0]), "ritual": str(tr[2]), "comemora": str(tr[3]),
-		"jogos": jogos, "estrelas": estrelas,
+		"jogos": jogos, "estrelas": estrelas, "carreira": carreira,
 	}
 	out.merge(story)
 	out["linhas"] = [
@@ -461,6 +463,7 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 		["De", "%s, %s" % [cidade, out["pais"]]],
 		["Medidas", ("%.2f m · %d kg · %s" % [h, peso, mao.to_lower()]).replace(".", ",")],
 		["Jogos", "Estreia nos Jogos" if jogos == 1 else "%dª participação nos Jogos" % jogos],
+		["Carreira", str(carreira.get("texto", ""))],
 		["Jeito", out["jeito"]],
 		["Antes da prova", out["ritual"]],
 		["Comemoração", out["comemora"]],

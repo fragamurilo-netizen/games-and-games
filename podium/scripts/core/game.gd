@@ -37,6 +37,7 @@ var mode := "livre"                # livre ou jogos
 var paused := false
 var show_group := false
 var show_matchup := false
+var show_career := false          # terceira página do cartão: a carreira do atleta em destaque
 const Scouting := preload("res://scripts/ui/scouting.gd")
 var grade: ColorRect
 var _grade_profile := -1
@@ -520,6 +521,7 @@ func _load_event() -> void:
 	s.finished.connect(_on_finished)
 	sport = s
 	show_matchup = false
+	show_career = false
 	state = "prova"
 	paused = false
 	lesson = -1
@@ -601,6 +603,8 @@ func _ceremony() -> void:
 	state = "cerimonia"
 	t = 0.0
 	_pod_shot = -1
+	if has_meta("foto"):
+		remove_meta("foto")
 	add_child(w)
 	Stage.hype(0.75)
 	Sfx.crowd(0.6)
@@ -629,9 +633,7 @@ func _podium_scene(w: Node3D) -> void:
 		a.info = ps[i]["p"]
 		a.play("parado")
 		a.expr = {"sorriso": 1.0 if i == 0 else 0.7, "boca": 0.25 if i == 0 else 0.1, "testa": 0.3}
-		# o ouro comemora, a prata e o bronze acenam e aplaudem; na hora das bandeiras todos param para olhar
-		a.emote_seq([["aceno", 3.0], ["aplauso", 5.2], ["bracos", 2.2], ["punho", 1.4], ["", 7.0], ["aceno", 3.0], ["aplauso", 2.4]] if i == 0
-			else [["aplauso", 5.7 if i == 1 else 3.0], ["aceno", 2.8], ["aplauso", 3.0 if i == 1 else 5.7], ["", 7.2], ["aplauso", 2.4], ["aceno", 2.6]], true)
+		a.emote_seq(_pod_fila(ps[i]["p"], i), true)
 		back_ath.append(a)
 		var m := Build.new()
 		var chest: Vector3 = a.gp[2]
@@ -692,11 +694,62 @@ func _podium_scene(w: Node3D) -> void:
 
 
 const POD := Vector3(10, 0, 24)
+const POD_T := [0.0, 3.4, 6.0, 8.6, 12.0, 18.6]
+
+
+## O que cada medalhista faz na cerimônia. O gesto mais pessoal cai no plano em que a câmera está nele (bronze 3,4 s, prata 6 s,
+## ouro 8,6 s); aos 12 s as bandeiras sobem, e o costume do país volta depois da foto dos três.
+func _pod_fila(p: Dictionary, i: int) -> Array:
+	var rg := RandomNumberGenerator.new()
+	rg.seed = int(p.get("visual", p.get("semente", 7))) + 5 + i
+	var tr := str(p.get("traco", "calmo"))
+	var cod := str(p.get("pais", ""))
+	var meu: Array = {
+		"showman": ["beijo", "biceps", "ouvido"], "brincalhao": ["danca", "beijo", "dedo"], "emotivo": ["rosto", "chora", "beijo"],
+		"explosivo": ["punho", "bracos", "escudo"], "timido": ["medalha", "boca", "chora"], "focado": ["medalha", "punho", "escudo"],
+		"frio": ["medalha", "aceno", "punho"]}.get(tr, ["aceno", "medalha", "beijo"])
+	var gesto := str(meu[rg.randi() % meu.size()])
+	var costume := Tradicoes.gesto(cod, tr, rg)
+	var hino := ["hino", 6.7] if i == 0 or rg.randf() < 0.35 else ["", 6.7]
+	var volta: Array = costume if not costume.is_empty() else ["aceno", 2.6]
+	match i:
+		0:
+			return [["aceno", 3.0], ["aplauso", 5.0], ["bracos" if gesto != "bracos" else "punho", 1.7], [gesto, 2.2], hino, ["", 5.8], volta, ["medalha", 3.0], ["aceno", 3.0]]
+		1:
+			return [["aplauso", 3.0], ["medalha", 2.7], [gesto, 2.7], ["aplauso", 3.5], hino, ["", 5.8], volta, ["aplauso", 2.4], ["aceno", 2.6]]
+	return [["aplauso", 3.0], [gesto, 2.9], ["medalha", 2.2], ["aplauso", 3.8], hino, ["", 5.8], volta, ["aceno", 2.4], ["aplauso", 2.6]]
+
+
+## Depois das bandeiras, prata e bronze sobem ao degrau do ouro e os três se abraçam para a foto.
+func _pod_foto() -> void:
+	if results.size() < 3 or back_ath.size() < 3 or t < POD_T[5]:
+		return
+	var d: float = t - POD_T[5]
+	var tres := back_ath.slice(0, 3)
+	for a: Athlete in tres:
+		if not is_instance_valid(a):
+			return
+	if not has_meta("foto"):
+		set_meta("foto", true)
+		for i in [1, 2]:
+			var a: Athlete = back_ath[i]
+			a.position = Podium.spot(POD, 0) + Vector3(0.50 * signf(Podium.X[i]), 0, 0.02)
+			a.rotation.y = -0.13 * signf(Podium.X[i])
+			a.feel("feliz", 0.9, 5.0)
+		(back_ath[0] as Athlete).feel("feliz", 1.0, 5.0)
+	var w := smoothstep(0.0, 0.5, d) * (1.0 - smoothstep(5.0, 5.6, d))
+	if w > 0.0:
+		Encontro.trio(tres, w)
+	elif d > 5.6 and has_meta("foto") and get_meta("foto"):
+		set_meta("foto", false)
+		for a: Athlete in tres:
+			a.ik.clear()
+			a.layers.clear()
 
 ## A câmera segue o locutor: conjunto, bronze, prata, ouro, as bandeiras subindo e o plano final.
 func _pod_cam() -> void:
 	var o := POD
-	var T := [0.0, 3.4, 6.0, 8.6, 12.0, 18.6]
+	var T := POD_T
 	var shot := 0
 	while shot < 5 and t >= float(T[shot + 1]):
 		shot += 1
@@ -844,7 +897,10 @@ func _matchup_input() -> bool:
 	if i < 0:
 		return false
 	if toggle:
-		show_matchup = not show_matchup
+		# ficha, frente a frente, carreira e de volta à ficha
+		var estava := show_matchup
+		show_matchup = not show_matchup and not show_career
+		show_career = estava
 		_said = ""
 	else:
 		var step := 1 if _hover == "match_next" else -1
@@ -1006,6 +1062,7 @@ func _menus(dt: float) -> void:
 	if back_cam != null and is_instance_valid(back_cam):
 		if state == "cerimonia":
 			_pod_cam()
+			_pod_foto()
 			for i in _lift.size():
 				var f: Node3D = _lift[i][0]
 				f.position.y = lerpf(4.95, float(_lift[i][1]), smoothstep(11.8, 18.2, t))

@@ -293,7 +293,7 @@ static func intro(g: Node, h: Hud) -> void:
 		var q: Dictionary = ps[i]
 		var tag := "" if not ev.get("time", false) else (", capitã" if str(q.get("sexo", "m")) == "f" else ", capitão")
 		var px := h.W - pw - M + 60.0 * (1.0 - u)
-		var ph := Scouting.draw(g, h, px, 62, pw) if g.show_matchup else h.profile(q, px, 62, pw, tag, ev)
+		var ph := Scouting.draw(g, h, px, 62, pw) if g.show_matchup else (h.career(q, px, 62, pw, ev) if g.show_career else h.profile(q, px, 62, pw, tag, ev))
 		if g.show_matchup:
 			var line := 62.0 + ph + 27.0
 			for side in 2:
@@ -312,7 +312,7 @@ static func intro(g: Node, h: Hud) -> void:
 			h.hint("{ok} começar")
 			return
 		var prefix := "{ok} começar     {left}{right} " + ("rival" if g.show_matchup else "ver os atletas")
-		var action := "Biografia" if g.show_matchup else "Comparar"
+		var action := "Carreira" if g.show_matchup else ("Biografia" if g.show_career else "Comparar")
 		var prompt := prefix + "     " + ("{guide} " if g.guide_shortcut() else "") + action
 		var sz := minf(27.0, 27.0 * (h.W - 2.0 * M) / h.hint_w(prompt, 27.0))
 		h.hint(prompt, -1, sz)
