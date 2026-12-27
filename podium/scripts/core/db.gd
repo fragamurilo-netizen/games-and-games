@@ -4,6 +4,7 @@ extends Node
 var countries: Array = []
 var names := {}
 var sports: Array = []
+var rm := {}                       # recorde mundial de catálogo por prova; o que cai no jogo fica em Recordes
 var potencias := {}                # prova ou esporte: países em ordem de tradição
 var quadro := {}                   # medalhas reais somadas de cada país: {verao: [o, p, b], inverno: [...]}
 var ordem: Array = []              # países em ordem alfabética, para as telas de escolha
@@ -15,6 +16,9 @@ func _enter_tree() -> void:
 	names = read("nomes")
 	countries = read("paises").get("paises", [])
 	sports = read("esportes").get("esportes", [])
+	for e: Dictionary in sports:
+		if e.has("rm"):
+			rm[str(e["id"])] = float(e["rm"])
 	potencias = read("potencias")
 	quadro = read("quadro")
 	for c: Dictionary in countries:

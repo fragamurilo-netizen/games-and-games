@@ -71,18 +71,6 @@ const SEQ := [0, 1, 2, 3, 5, 2]
 ## Praia: sinal de bloqueio nas costas antes do saque do parceiro.
 const CALLS := ["linha", "diag", "recua"]
 const CALL_TXT := {"linha": "FECHA A PARALELA", "diag": "FECHA A DIAGONAL", "recua": "FINTA E RECUA"}
-## Ataque e saque em suspensão (contato em 0,35): pés plantam com os braços jogados para trás, os dois braços sobem
-## no impulso, arco e flecha no alto (braço esquerdo aponta a bola, cotovelo direito alto e atrás, tronco girado),
-## o braço bate esticado na frente do ombro, o tronco fecha e a mão cruza para o quadril; cai nos dois pés.
-const SPIKE := [
-	[0.0, {"hip": Vector3(0, 0.74, -0.02), "spine": Vector3(26, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.30, 0.86, -0.32), "hr": Vector3(-0.34, 0.86, -0.34), "hlf": Vector3(0, -1, -0.3), "hrf": Vector3(0, -1, -0.3), "fl": Vector3(0.16, 0.085, 0.14), "fr": Vector3(-0.16, 0.085, -0.06), "flf": Vector3(0.0, 0, 1), "frf": Vector3(-0.3, 0, 1)}],
-	[0.12, {"hip": Vector3(0, 0.98, 0), "spine": Vector3(2, -6, 0), "head": Vector3(-26, 10, 0), "hl": Vector3(0.20, 1.90, 0.30), "hr": Vector3(-0.30, 1.80, 0.12), "fl": Vector3(0.14, 0.10, -0.04), "fr": Vector3(-0.16, 0.12, -0.10), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.24, {"hip": Vector3(0, 0.98, 0), "rot": Vector3(-8, -30, 0), "spine": Vector3(-18, -24, 0), "head": Vector3(-14, 44, 0), "hl": Vector3(0.14, 2.02, 0.36), "hr": Vector3(-0.42, 1.80, -0.20), "hrp": Vector3(-1, 0.4, -0.5), "hrf": Vector3(0.1, 0.6, -0.8), "hrn": Vector3(0.3, 0.8, 0.5), "fl": Vector3(0.12, 0.26, -0.20), "fr": Vector3(-0.16, 0.42, -0.36), "flf": Vector3(0, -1, 0.1), "frf": Vector3(0, -1, -0.5)}],
-	[0.35, {"hip": Vector3(0, 0.98, 0), "rot": Vector3(4, 6, 0), "spine": Vector3(8, 10, 4), "head": Vector3(-12, 0, 0), "hl": Vector3(0.26, 1.12, 0.20), "hr": Vector3(-0.12, 2.12, 0.30), "hrp": Vector3(-1, 0.2, 0.2), "hrf": Vector3(0, 1, 0.3), "hrn": Vector3(0, -0.3, 1), "fl": Vector3(0.12, 0.20, -0.02), "fr": Vector3(-0.16, 0.26, -0.12), "flf": Vector3(0, -1, 0.4), "frf": Vector3(0, -1, 0.2)}],
-	[0.52, {"hip": Vector3(0, 0.95, 0.02), "rot": Vector3(8, 22, 0), "spine": Vector3(22, 14, 0), "head": Vector3(-20, -18, 0), "hl": Vector3(0.30, 1.02, 0.10), "hr": Vector3(0.14, 0.94, 0.48), "hrf": Vector3(0.2, -0.8, 0.5), "hrn": Vector3(0.3, -0.4, -0.8), "fl": Vector3(0.14, 0.14, 0.14), "fr": Vector3(-0.16, 0.14, 0.10), "flf": Vector3(0, -0.6, 1), "frf": Vector3(0, -0.6, 1)}],
-	[0.72, {"hip": Vector3(0, 0.84, 0.02), "spine": Vector3(18, 6, 0), "head": Vector3(-16, 0, 0), "hl": Vector3(0.32, 1.00, 0.28), "hr": Vector3(-0.06, 0.96, 0.42), "fl": Vector3(0.18, 0.10, 0.10), "fr": Vector3(-0.18, 0.10, 0.04), "flf": Vector3(0.1, -0.3, 1), "frf": Vector3(-0.1, -0.3, 1)}],
-	[0.90, {"hip": Vector3(0, 0.74, 0), "spine": Vector3(22, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.30, 0.94, 0.32), "hr": Vector3(-0.28, 0.92, 0.34), "hrf": Vector3(0, 0, 1), "hrn": Vector3(1, 0, 0), "fl": Vector3(0.20, 0.085, 0.10), "fr": Vector3(-0.20, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
-]
 ## Bloqueio (topo do salto em 0,30): pernas dobradas com as mãos na altura dos ombros, as mãos sobem juntas e passam
 ## por cima da rede, ombros encolhidos e dedos abertos; na descida as mãos voltam na vertical para não tocar a rede.
 const BLOCK := [
@@ -133,7 +121,8 @@ var mark: MeshInstance3D           # onde a pessoa mira
 var drop: MeshInstance3D           # onde a bola vai chegar
 
 
-var _spike_keys := _bounded(SPIKE)
+## Ataque e saque em suspensão: captação de um arremessador, com as pernas do salto. Contato em 0,35.
+var _spike_keys := _bounded(Gestos.keys("cortada"))
 var _block_keys := _bounded(BLOCK)
 var _dig_keys := _bounded(DIG)
 var _set_keys := _bounded(Plays.SET)

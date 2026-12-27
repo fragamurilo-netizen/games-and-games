@@ -1,8 +1,16 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **1.8.1**, sobre a 1.8.0 (PR 312). **160 provas de 53 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **2.1.0**, que junta a 1.8.1 (PR 290) e a 2.0 (PR 314). **160 provas de 53 esportes**, masculino e feminino.
 
 > **Vai continuar o jogo?** Comece por [o que vem agora](docs/proximos-passos.md): gramados e sombras, pele e tatuagens, luz, esportes de inverno e transmissão, com o que já existe e o que falta em cada um.
+
+### Podium 2.0
+
+O [guia da versão](docs/podium-2.0.md) lista o que entrou.
+
+- Tamanho de grupos e chaves, saída para o mata-mata, repescagem, fases, cotas e pontuação vêm de `data/regulamentos.json`. Cada edição guarda só o que muda em relação à anterior. No código: `Regulamento.r(modalidade, chave, padrão)`, `torneio(ev)`, `fases(ev)` e `cota(ev)`. Prova nova de confronto precisa de uma linha em `torneios`.
+- `Recordes` responde pelos recordes mundial, dos Jogos e nacional. O esporte com restrição de vento sobrescreve `vale_recorde(i)`. Durante a prova, `ev["rm"]` e `ev["rj"]` são as marcas em vigor; `DB.rm` é o catálogo.
+- `Cast` solta os corpos depois de montar e guarda poucos entre provas, conforme a memória do computador. `tools/desempenho.gd` mede.
 
 ### Podium 1.8.1
 

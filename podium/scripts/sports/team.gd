@@ -186,7 +186,12 @@ var scorer := ""
 
 ## Regras e formações do esporte. Cada subclasse devolve as suas.
 func _regulation() -> Dictionary:
-	return Five.RULES[pitch] if pitch in Five.RULES else REG.get(kind, {})
+	var base: Dictionary = Five.RULES[pitch] if pitch in Five.RULES else REG.get(kind, {})
+	if kind == "hoquei" and int(Regulamento.r("hoquei", "tempos", 4)) == 2:
+		base = base.duplicate()
+		base["n"] = 2
+		base["nome"] = "TEMPO"
+	return base
 
 
 func _box(p: Vector3, z: float) -> bool:

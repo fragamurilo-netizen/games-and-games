@@ -7,8 +7,8 @@ extends RefCounted
 ## Fases antes da final: [nome, séries, vagas diretas por série, vagas por marca, repescagem?, inscritos por série].
 const FASES := {
 	"100m": [["Eliminatórias", 6, 3, 6], ["Semifinais", 3, 2, 2]],
-	"110mb": [["Eliminatórias", 6, 3, 6], ["Semifinais", 3, 2, 2]],
-	"100mb": [["Eliminatórias", 6, 3, 6], ["Semifinais", 3, 2, 2]],
+	"110mb": [["Eliminatórias", 5, 3, 0], ["Repescagem", 4, 2, 1, true], ["Semifinais", 3, 2, 2]],
+	"100mb": [["Eliminatórias", 5, 3, 0], ["Repescagem", 4, 2, 1, true], ["Semifinais", 3, 2, 2]],
 	"800m": [["Eliminatórias", 6, 3, 0], ["Repescagem", 4, 1, 2, true], ["Semifinais", 3, 2, 2]],
 	"4x100": [["Eliminatórias", 2, 3, 2]],
 	"field_jump": [["Classificação", 2, 0, 8]],
@@ -57,6 +57,9 @@ var rng := RandomNumberGenerator.new()
 
 static func de(e: Dictionary) -> Array:
 	var id := str(e["id"])
+	var da_edicao := Regulamento.fases(e)
+	if not da_edicao.is_empty():
+		return da_edicao
 	for k: String in [id, id.trim_suffix("_m").trim_suffix("_f"), str(e["script"])]:
 		if FASES.has(k) and not (k == "mesa" and str(e["script"]) == "racket"):
 			return FASES[k]
@@ -92,11 +95,12 @@ static func inscritos(e: Dictionary, cod: String, sd: int, total: int) -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("inscritos|%s|%d" % [e["id"], sd])
 	var fila := []
+	var cota := Regulamento.cota(e)
 	for c: Dictionary in DB.countries:
 		var trad := DB.tradicao(e, c["cod"])
 		var bom := trad > 0.62
 		for k in (1 if e.get("time", false) or str(e["id"]).begins_with("4x") else (3 if bom else (2 if int(c["nivel"]) >= 3 else 1))):
-			if k < int(tem.get(c["cod"], 0)):
+			if k < int(tem.get(c["cod"], 0)) or k >= cota:
 				continue
 			fila.append([float(c["nivel"]) * 0.7 + 9.0 * trad - 2.4 * k + r.randf() * 4.5, c["cod"], k])
 	fila.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])

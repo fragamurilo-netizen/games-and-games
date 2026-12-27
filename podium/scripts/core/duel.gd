@@ -175,6 +175,8 @@ func over(win: bool, txt := "") -> void:
 			pause = 5.4
 			if not nx.begins_with("g"):
 				txt += "   ·   " + ("Classificação garantida" if nx != "" else "Fim da campanha")
+		elif not win and nx == "p":
+			txt += "   ·   Volta pela repescagem"
 		if nx != "":
 			who[nx] = cup.opponent
 	else:
@@ -332,8 +334,12 @@ func _close() -> void:
 
 func _places(order: Array) -> void:
 	var rows: Array = []
+	if cup != null and cup.bronzes == 2 and order[3] == me:
+		# os dois bronzes valem o mesmo: o do jogador aparece primeiro e vai ao pódio
+		order[3] = order[2]
+		order[2] = me
 	for k in order.size():
-		rows.append({"p": people[order[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else ("Bronze" if k == 3 and cup != null and cup.sport == "boxe" else "%dº" % (k + 1))})
+		rows.append({"p": people[order[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else ("Bronze" if k == 3 and cup != null and cup.bronzes == 2 else "%dº" % (k + 1))})
 	finish(rows, 0.6)
 
 

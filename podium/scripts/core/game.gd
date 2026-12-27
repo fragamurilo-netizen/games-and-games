@@ -193,10 +193,10 @@ func medals() -> Array:
 	var m := {}
 	for id: String in games().get("res", {}):
 		var r: Array = games()["res"][id]["podio"]
-		for k in mini(3, r.size()):
+		for k in r.size():
 			if not m.has(r[k]):
 				m[r[k]] = [0, 0, 0]
-			m[r[k]][k] += 1
+			m[r[k]][mini(k, 2)] += 1
 	var rows: Array = []
 	for c: String in m:
 		rows.append([c, m[c][0], m[c][1], m[c][2]])
@@ -211,8 +211,10 @@ func medals() -> Array:
 func store(e: Dictionary, rows: Array, played: bool) -> void:
 	var pod: Array = []
 	var pos := 0
+	# judô, luta, taekwondo e boxe entregam dois bronzes
+	var medalhas := 4 if int(Regulamento.torneio(e).get("bronzes", 1)) == 2 else 3
 	for i in rows.size():
-		if i < 3:
+		if i < medalhas:
 			pod.append(rows[i]["p"]["pais"])
 		if rows[i]["p"]["eu"]:
 			pos = i + 1
@@ -423,6 +425,7 @@ func open_event(e: Dictionary, m: String) -> void:
 	VidaAtleta.jogando = m == "carreira"
 	if m == "carreira":
 		format = Format.STANDARD
+	Regulamento.pela_opcao(0 if m == "carreira" else int(Save.opt("edicao")))
 	base_ev = e
 	ev = Tournament.configure(e) if full_route(m) else e
 	if m == "livre" and format == Format.STANDARD and partida.unico(e):
@@ -493,6 +496,7 @@ func _route_result(rows: Array) -> void:
 	for r: Dictionary in rows:
 		if r["p"].get("eu", false):
 			flash_rec = Save.record(base_ev, r)
+	_marcas(rows)
 	route.registra(rows)
 	if last:
 		var again := flash_rec
@@ -504,6 +508,20 @@ func _route_result(rows: Array) -> void:
 	state = "fase"
 	t = 0.0
 	Sfx.play("recorde" if flash_rec else "ui_ok")
+
+
+## Recordes mundial, dos Jogos e nacional batidos na prova que acabou de ser disputada. Treino e duelo local não contam.
+var quedas := []
+
+func _marcas(rows: Array) -> void:
+	quedas = []
+	if training() or local_duel() or sport == null or not base_ev.has("rm"):
+		return
+	var na_edicao := mode != "carreira" or str(VidaAtleta.atual.agora()["tipo"]) == "J"
+	var s := sport
+	quedas = Recordes.confere(base_ev, rows, na_edicao, func(p: Dictionary) -> bool: return s.vale_recorde(s.index_of(p)), Historico.ANO)
+	if not quedas.is_empty():
+		Save.write()
 
 
 ## Eliminado: as fases que faltam são calculadas e a classificação geral aparece.
@@ -555,6 +573,8 @@ func _rematch() -> void:
 
 func _load_event() -> void:
 	Cast.trim()
+	if ev.has("rm"):
+		ev = Recordes.vigentes(ev)
 	Sport.draw_anim = true
 	Sfx.music("")
 	if local_duel():
@@ -624,6 +644,8 @@ func _on_finished(rows: Array) -> void:
 			pos = i + 1
 			_compare_plan(rows[i], pos)
 			flash_rec = not training() and Save.record(ev, rows[i])
+	if route == null:
+		_marcas(rows)
 	if mode == "jogos":
 		store(ev, rows, true)
 	vida_saldo = {}
@@ -1574,6 +1596,7 @@ const OPTS := [
 	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos. Vale a partir da próxima prova."],
 	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa", "Regulamentar"], "Jogo", "Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas raquetes. Na neve, soma duas descidas. Nas demais provas usa a duração longa."],
 	["Caminho da competição", "percurso", "l", ["Completo", "Só as últimas fases"], "Jogo", "Completo começa na primeira fase, como no programa oficial: séries, repescagem, grupos, oitavas, quartas, semifinal e final. Dá para simular uma série."],
+	["Regras de qual edição", "edicao", "l", ["Jogos Mundiais 2028", "Paris 2024", "Tóquio 2020", "Rio 2016", "Londres 2012", "Pequim 2008"], "Jogo", "Muda grupos, chaves, repescagem e pontuação. Em 2028 o badminton vai a 15 e o futebol feminino tem 16 seleções; em 2024 o judô não tem yuko; em 2008 a primeira largada queimada adverte todos. A carreira usa sempre 2028."],
 	["Clima em campo", "clima", "l", FieldWeather.OPTIONS, "Jogo", "Futebol, rúgbi, flag, hóquei e lacrosse. Na chuva, o campo muda a partir da próxima partida. No futebol, muda também a aderência e o quique."],
 	["Gramado", "gramado", "l", Grass.MOWING, "Jogo", "O corte entra na próxima partida. No futebol, gramado baixo acelera a bola. O natural amortece o quique."],
 	["Horário do futebol", "hora", "l", ["Da partida", "Sorteado", "Dia", "Tarde", "Noite"], "Jogo", "Luz do estádio. Da partida segue a tabela da competição."],

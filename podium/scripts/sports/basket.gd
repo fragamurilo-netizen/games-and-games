@@ -318,7 +318,7 @@ func gain(m: Mover) -> void:
 		_stat("rebotes", s)
 		_stat("ofensivos", s)
 		# rebote de ataque: o relógio de posse volta a 14 (no 3x3, a 12)
-		poss[s] = 0.0 if half else possession_limit()*10.0/24.0
+		poss[s] = 0.0 if half else possession_limit() * (1.0 - float(Regulamento.r("basquete", "reb", 14.0)) / 24.0)
 	if other:
 		play = [{}, {}]
 		called = [false, false]
