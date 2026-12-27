@@ -1,7 +1,8 @@
 shader_type spatial;
-render_mode cull_back, specular_schlick_ggx, diffuse_burley;
-// Mar aberto e lago: ondas somadas (as mesmas contas de Sea.h na CPU), rajadas que escurecem a água,
-// carneiros nas cristas e espuma dos barcos guardada num mapa circular, levada pela corrente.
+render_mode cull_back, depth_draw_always, specular_schlick_ggx, diffuse_burley;
+// Mar aberto e lago: ondas somadas (as mesmas contas de Sea.h na CPU), a marola do vento por cima
+// (mar simulado, gravado em 48 quadros), rajadas que escurecem a água, transparência com absorção por cor,
+// carneiros só onde a crista fica íngreme e espuma guardada num mapa circular, levada pela corrente.
 uniform vec4 ondas[7];             // kx, kz, amplitude, frequência
 uniform vec4 rajadas[8];           // x, z, raio, força (+ rajada, - calmaria)
 uniform vec3 fundo : source_color = vec3(0.012, 0.085, 0.14);
@@ -9,6 +10,12 @@ uniform vec3 raso : source_color = vec3(0.03, 0.30, 0.34);
 uniform vec3 cor_espuma : source_color = vec3(0.93, 0.97, 1.0);
 uniform sampler2D ruido : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bolhas : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D marola : filter_linear, repeat_disable;
+uniform sampler2D rolo_t : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tela : hint_screen_texture, filter_linear_mipmap, repeat_disable;
+uniform sampler2D prof : hint_depth_texture, filter_nearest, repeat_disable;
+uniform vec3 absorve = vec3(0.42, 0.115, 0.080);   // por metro: o vermelho some primeiro
+uniform float turva = 0.10;                        // o que a água devolve de luz por metro
 uniform sampler2D rastro : filter_nearest, repeat_enable;   // R hora em que a espuma nasceu, G força
 uniform float lado = 128.0;
 uniform float hora = 0.0;
@@ -22,6 +29,18 @@ varying vec3 wp;
 varying float alt;
 varying vec2 base;
 varying float celula;
+
+/// Mar de vento em laço de 8 s: inclinação em rg, altura em b. 48 quadros de 256 numa folha só.
+vec4 marola_em(vec2 uv, float q) {
+	float f = fract(q / 8.0) * 48.0;
+	float a = floor(f);
+	float k = f - a;
+	float b = mod(a + 1.0, 48.0);
+	vec2 m = clamp(fract(uv), 0.5 / 256.0, 1.0 - 0.5 / 256.0);
+	vec2 ca = vec2(mod(a, 8.0), floor(a / 8.0));
+	vec2 cb = vec2(mod(b, 8.0), floor(b / 8.0));
+	return mix(textureLod(marola, (ca + m) / vec2(8.0, 6.0), 0.0), textureLod(marola, (cb + m) / vec2(8.0, 6.0), 0.0), k);
+}
 
 float altura(vec2 p, float cel, out vec2 g) {
 	float h = 0.0;
@@ -73,8 +92,36 @@ void vertex() {
 	celula = UV.x;
 	base = w.xz;
 	alt = altura(w.xz, UV.x, g);
+	// ondinha de vento: poucos centímetros, só na malha fina perto da câmera
+	float perto = 1.0 - smoothstep(0.30, 1.1, UV.x);
+	if (perto > 0.0) {
+		alt += (marola_em((w.xz - corrente * hora) / 7.3, hora).b - 0.5) * 0.16 * mexida * perto;
+	}
 	VERTEX.y += alt;
 	wp = vec3(w.x, w.y + alt, w.z);
+}
+
+vec2 a2(float n) {
+	return fract(sin(vec2(n * 12.9898, n * 78.233) + 1.7) * 43758.5453);
+}
+
+/// Espuma que ferve: duas fases da mesma textura que se revezam sem escorregar.
+vec4 ferve(vec2 q, float esc, float ritmo) {
+	float T = hora * ritmo + esc;
+	float k = abs(fract(T) * 2.0 - 1.0);
+	vec4 a = texture(rolo_t, q / esc + a2(floor(T)));
+	vec4 b = texture(rolo_t, q / esc + a2(floor(T + 0.5) + 37.0));
+	return (mix(a, b, k) - 0.5) / sqrt(k * k + (1.0 - k) * (1.0 - k)) + 0.5;
+}
+
+/// Renda de espuma com a cobertura pedida (0 a 1): abre em furos quando rareia.
+float renda(vec2 uv, float cob) {
+	return smoothstep(1.0 - cob - 0.16, 1.0 - cob + 0.10, texture(bolhas, uv).r) * smoothstep(0.0, 0.08, cob);
+}
+
+float linear_z(vec2 uv, mat4 inv) {
+	vec4 q = inv * vec4(uv * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, textureLod(prof, uv, 0.0).r), 1.0);
+	return -q.z / max(q.w, 0.00001);
 }
 
 void fragment() {
@@ -82,6 +129,7 @@ void fragment() {
 	if (p.y < costa_z) {
 		discard;
 	}
+	float dist = length(VERTEX);
 	float px = max(length(dFdx(p)), length(dFdy(p)));
 	vec2 g;
 	float h = altura(p, max(celula * 0.35, px), g);
@@ -91,51 +139,100 @@ void fragment() {
 		raj += rajadas[i].w * exp(-dot(d, d) * 1.4);
 	}
 	raj *= 0.75 + 0.5 * texture(ruido, p * 0.021 + vento * hora * 0.004).r;
-	// ondinhas em três escalas, levadas pelo vento
+	// ---- marola do vento em quatro tamanhos, cada uma some quando fica menor que o pixel
 	vec2 q = p - corrente * hora;
 	vec2 wd = normalize(vento + vec2(1e-4));
 	mat2 r = mat2(wd, vec2(-wd.y, wd.x));
-	vec2 qr = q * r * vec2(1.0, 0.62);
-	vec2 det = (texture(ruido, qr * 1.05 + vec2(-hora * 0.40, hora * 0.09)).gr - 0.5) * 0.42;
-	det += (texture(ruido, qr * 0.33 + vec2(-hora * 0.21, hora * 0.03)).rg - 0.5) * 0.85;
-	det += (texture(ruido, qr.yx * 0.121 + vec2(hora * 0.05, -hora * 0.07)).gb - 0.5) * 0.5;
-	det += (texture(ruido, qr * 0.043 + vec2(-hora * 0.02, hora * 0.013)).br - 0.5) * 0.3;
-	float forca = mexida * (0.34 + 0.55 * max(raj, -0.45));
-	g += det * forca;
-	// rastro dos barcos
+	vec2 qr = q * r;
+	float forca = mexida * (0.62 + 0.75 * max(raj, -0.55));
+	// manchas de vento: a água nunca é lisa nem crespa por igual
+	float crespo = 0.62 + 0.76 * texture(ruido, p * 0.0061 + wd * hora * 0.003).g;
+	forca *= crespo;
+	vec4 m1 = marola_em(qr / 31.0, hora * 0.62);
+	vec4 m2 = marola_em(qr.yx / 11.3 + 0.37, hora * 0.94);
+	vec4 m3 = marola_em(qr / 3.7 + vec2(0.61, 0.13), hora * 1.55);
+	vec4 m4 = marola_em(qr.yx / 1.13 + 0.23, hora * 2.3);
+	vec2 i1 = (m1.rg - 0.5) * 0.55 * smoothstep(1.6, 0.25, px);
+	vec2 i2 = (m2.gr - 0.5) * 0.85 * smoothstep(0.62, 0.09, px);
+	vec2 i3 = (m3.rg - 0.5) * 0.80 * smoothstep(0.21, 0.030, px);
+	vec2 i4 = (m4.gr - 0.5) * 0.55 * smoothstep(0.065, 0.010, px);
+	vec2 det = (i1 + i2 + i3 + i4) * forca;
+	// o que ficou menor que o pixel vira aspereza: o brilho do sol se espalha em vez de cintilar
+	float perdido = forca * (0.040 * smoothstep(0.09, 0.62, px) + 0.055 * smoothstep(0.03, 0.21, px) + 0.045 * smoothstep(0.01, 0.065, px));
+	det = r * det;
+	// ---- espuma largada por barco e nadador
 	vec2 borda;
 	float esp = rastro_em(q, px, borda);
-	g += borda * 0.13 + det * (esp * 0.22);
+	g += borda * 0.13 + det * (1.0 - 0.45 * clamp(esp, 0.0, 1.0));
+	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 nw = normalize(vec3(-g.x, 1.0, -g.y));
-	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
-	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float b1 = texture(bolhas, q * 0.23).r;
-	float b2 = texture(bolhas, q * 0.071 + 0.37).b;
-	float grao = b1 * 0.6 + b2 * 0.4;
-	float crista = clamp(length(g) * 1.15 + h * 0.55 - 0.62 + raj * 0.22, 0.0, 1.0);
-	float bv = texture(ruido, p * 0.017 + wd * hora * 0.01).r;
-	float f = carneiros * smoothstep(0.10, 0.45, crista * smoothstep(0.42, 0.68, bv + raj * 0.2)) * smoothstep(0.35, 0.75, grao + crista * 0.3);
-	f = max(f, smoothstep(0.30, 0.95, esp * (0.45 + grao * 0.95)) * 0.95);
-	// Faixa de espuma onde a onda quebra e veio translúcido sob a crista.
-	float edge = clamp((wp.z-costa_z)*0.24,0.0,1.0);
-	float wash = smoothstep(0.36,0.8,grao+0.12*sin(wp.x*2.6-hora*3.2)+h*0.3);
-	f = max(f,(1.0-smoothstep(0.07,0.95,edge))*wash*0.87);
-	vec3 vw = normalize(wp - CAMERA_POSITION_WORLD);
+	// a face que ficaria de costas para a câmera não aparece: dobra a normal para o lado visível
+	float cn = dot(nw, V);
+	nw = normalize(nw + V * (0.5 * (sqrt(cn * cn + 0.010) - cn)));
+	float nv = clamp(dot(nw, V), 0.0, 1.0);
+	// ---- carneiros: só na crista íngreme e em tufos espalhados pelo vento
+	float ingreme = length(g);
+	float bv = texture(ruido, p * 0.017 + wd * hora * 0.012).r * 0.6 + texture(ruido, p * 0.071 + wd * hora * 0.03).b * 0.4;
+	float quebra = smoothstep(0.24, 0.62, ingreme + h * 0.42 + raj * 0.12) * smoothstep(0.02, 0.22, h);
+	float cob = carneiros * quebra * smoothstep(0.50, 0.66, bv + raj * 0.10) * 1.05;
+	// filetes que sobram do carneiro que já passou, esticados pelo vento
+	float filete = texture(bolhas, qr * vec2(0.085, 0.020)).r;
+	cob = max(cob, carneiros * 0.30 * smoothstep(0.56, 0.74, bv) * smoothstep(0.60, 0.92, filete));
+	vec4 t1 = vec4(0.5);
+	vec4 t2 = vec4(0.5);
+	float F = 0.0;
+	float miolo = 0.0;
+	float total = clamp(max(cob, esp * (0.62 + 0.42 * smoothstep(0.35, 0.70, texture(ruido, q * 0.23).r))), 0.0, 1.0);
+	// praia: língua de água que sobe e desce e deixa um rendado
+	float edge = clamp((wp.z - costa_z) * 0.24, 0.0, 1.0);
+	float lingua = abs(edge - 0.24 - 0.086 * sin(0.72 * wp.x - hora * 0.9) - 0.10 * h);
+	total = max(total, (1.0 - smoothstep(0.07, 0.95, edge)) * 0.46 + (1.0 - smoothstep(0.012, 0.16, lingua)) * 0.55);
+	if (total > 0.004) {
+		vec2 torce = (texture(ruido, q / 6.0 + hora * 0.02).rg - 0.5) * 0.25;
+		t1 = ferve(q + torce, 1.9, 0.8);
+		t2 = ferve(q + 3.0, 0.62, 1.3);
+		float tur = t1.r * 0.6 + t2.r * 0.4;
+		float c0 = clamp(total * (0.50 + tur * 0.9), 0.0, 0.95);
+		float furo = smoothstep(0.28 - c0 * 0.26, 0.62 - c0 * 0.30, texture(bolhas, q * 1.9 + torce).r);
+		F = renda(q / 1.9 + torce, c0) * mix(0.50, 1.0, furo);
+		F = max(F, renda(q / 0.55, c0 * 0.70) * 0.50 * smoothstep(0.09, 0.02, px));
+		miolo = smoothstep(0.50, 1.0, total * (0.45 + tur * 1.1));
+		F = clamp(max(F, miolo), 0.0, 1.0);
+		// longe, o rendado vira cobertura média: não cintila nem some
+		F = mix(F, total * 0.52, smoothstep(0.10, 0.45, px));
+	}
+	// ---- o que está embaixo, torto pela onda e comido pela água
+	vec3 ruim = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+	vec3 reto = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	vec2 suv = SCREEN_UV;
+	float atras = max(linear_z(suv, INV_PROJECTION_MATRIX) + VERTEX.z, 0.0);
+	vec2 bq = smoothstep(vec2(0.0), vec2(0.06), suv) * smoothstep(vec2(1.0), vec2(0.94), suv);
+	vec2 suv2 = clamp(suv + (ruim.xy - reto.xy) * 0.16 * clamp(atras * 0.5, 0.0, 1.0) / max(1.0, dist * 0.12) * bq.x * bq.y, 0.001, 0.999);
+	float z1 = linear_z(suv2, INV_PROJECTION_MATRIX);
+	if (z1 < -VERTEX.z) {
+		suv2 = suv;
+		z1 = atras - VERTEX.z;
+	}
+	float caminho = max(z1 + VERTEX.z, 0.0) * dist / max(-VERTEX.z, 0.01);
+	vec3 passa = exp(-(absorve + turva) * caminho * 1.35);
+	vec3 baixo = textureLod(tela, suv2, clamp(caminho * 0.5, 0.0, 2.5)).rgb;
+	// ---- cor do corpo da água: escura de frente, verde e acesa onde a crista fica fina contra a luz
 	float sobe = clamp(h * 0.9 + 0.35, 0.0, 1.0);
-	vec3 c = mix(fundo, raso, 0.16 + 0.42 * sobe * (0.35 + 0.65 * nv));
-	c = mix(c, raso * 1.25, clamp(esp * 0.55, 0.0, 0.6));
-	c *= 1.0 - 0.38 * clamp(raj, 0.0, 1.0) + 0.22 * clamp(-raj, 0.0, 1.0);
-	float fresnel = pow(1.0-nv,5.0);
-	// Mais bolhas na frente da onda, espuma separada em filetes no refluxo.
-	float runup = abs(edge-0.24-0.086*sin(0.72*wp.x-hora*2.16)-0.10*h);
-	f = max(f,(1.0-smoothstep(0.012,0.14,runup))*smoothstep(0.15,0.74,grao));
-	c *= 1.0+0.12*(1.0-nv)*sobe;
-	c = mix(c,raso*(1.17+0.30*grao),0.45*(1.-edge));
-	c *= vec3(0.94,1.04,1.03)*(1.-0.18*fresnel);
-	ALBEDO = mix(c, cor_espuma*(0.81+0.29*grao), f);
-	// luz que atravessa a crista contra o sol
-	EMISSION = raso * (0.36*sobe*sobe*pow(1.0-nv,2.0)+0.15*crista+0.06*fresnel) * (1.0 - f);
-	ROUGHNESS = mix(clamp(0.10 + px * 0.014 + 0.12 * max(raj, 0.0), 0.08, 0.34), 0.85, f);
-	SPECULAR = mix(0.5, 0.2, f);
+	float fino = clamp(ingreme * 0.9, 0.0, 1.0) * smoothstep(0.0, 0.40, h + 0.12);
+	vec3 c = mix(fundo, raso, 0.13 + 0.16 * sobe + 0.34 * fino * (0.35 + 0.65 * nv));
+	c = mix(c, raso * 1.25, clamp(esp * 0.62 * (0.55 + 0.9 * t1.r), 0.0, 0.72));      // bolha abaixo da superfície
+	c *= 1.0 - 0.34 * clamp(raj, 0.0, 1.0) + 0.20 * clamp(-raj, 0.0, 1.0);
+	c = mix(c, raso * 1.30, 0.45 * (1.0 - edge));
+	float refletida = 0.0204 + 0.9796 * pow(1.0 - nv, 5.0);
+	float cheio = 1.0 - dot(passa, vec3(0.2, 0.5, 0.3));
+	vec2 ir = (t1.ba - 0.5) * 1.1 + (t2.ba - 0.5) * 1.2;
+	vec3 nf = normalize(vec3(-g.x - ir.x, 1.0, -g.y - ir.y));
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(nw, nf, F)), 0.0)).xyz);
+	float grao = 0.70 + 0.30 * smoothstep(0.25, 0.75, t1.r * 0.5 + t2.r * 0.5);
+	ALBEDO = mix(c * cheio * (1.0 - refletida), cor_espuma * 0.86 * grao, F);
+	EMISSION = (baixo * passa * (1.0 - refletida) + raso * (0.30 * fino * pow(1.0 - nv, 2.0) + 0.05 * sobe)) * (1.0 - F);
+	ROUGHNESS = mix(clamp(0.045 + perdido * 1.9 + px * 0.004 + 0.06 * max(raj, 0.0), 0.04, 0.36), 0.88, F);
+	SPECULAR = mix(0.36, 0.15, F);
 	METALLIC = 0.0;
+	BACKLIGHT = vec3(0.18) * F;
 }

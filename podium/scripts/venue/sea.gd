@@ -39,8 +39,10 @@ static func make(parent: Node3D, o: Dictionary = {}) -> Sea:
 	s.mat.set_shader_parameter("ondas", s.waves)
 	s.mat.set_shader_parameter("ruido", AguaTexturas.mar("ruido"))
 	s.mat.set_shader_parameter("bolhas", AguaTexturas.mar("espuma"))
+	s.mat.set_shader_parameter("marola", AguaTexturas.mar("marola"))
+	s.mat.set_shader_parameter("rolo_t", AguaTexturas.mar("rolo"))
 	s.mat.set_shader_parameter("lado", SIDE)
-	for k: String in ["fundo", "raso", "carneiros", "mexida", "vida", "vento", "corrente"]:
+	for k: String in ["fundo", "raso", "carneiros", "mexida", "vida", "vento", "corrente", "absorve", "turva"]:
 		if o.has(k):
 			s.mat.set_shader_parameter(k, o[k])
 	# A camada superficial deriva com o vento. A corrente informada pelo

@@ -401,8 +401,14 @@ func _tick(dt: float) -> void:
 				r["done"] = gun
 				_crossed(r)
 		_contact(dt)
+	var hulls: Array = []
 	for r: Dictionary in run:
 		_place(r, dt)
+		if draw_anim:
+			var fl := rp.flow(float(r["s"]), float(r["x"]))
+			hulls.append([r["s"], r["x"], r["psi"], Vector2(float(r["vs"]) - fl.x, float(r["vx"]) - fl.y)])
+	if draw_anim:
+		rp.boats(hulls)
 	var m: Dictionary = run[0]
 	_mark(m)
 	Sfx.loop("corredeira", 0.30, 0.95 + 0.05 * absf(float(m["vs"])))

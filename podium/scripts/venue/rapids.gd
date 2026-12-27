@@ -12,7 +12,7 @@ var frames: Array[Transform3D] = []
 var drops: Array = []              # [s, x da língua, altura]
 var blocks: Array = []             # [s, lado, quanto entra no canal]
 var gates: Array = []              # {s, x, d, n: nó, l, r: varas, sw: balanço}
-var _wide := 1.0
+var mat: ShaderMaterial
 
 
 func build(parent: Node3D, pts: Array, p_drops: Array, p_blocks: Array) -> void:
@@ -81,13 +81,18 @@ func flow(s: float, x: float) -> Vector2:
 	return Vector2(lerpf(v, -0.85, e), lerpf(side, 0.0, e))
 
 
+## Onda parada de rio: crista fina, cava larga.
+static func _crest(w: float) -> float:
+	return 2.13 * exp(w - 1.0) - 0.99
+
+
 func h(s: float, x: float) -> float:
 	var y := level(s)
 	for d: Array in drops:
 		var u := s - float(d[0])
 		if u > -1.0 and u < 22.0:
 			var A := (0.30 + 0.75 * float(d[2])) * smoothstep(-1.0, 0.9, u) * exp(-maxf(u, 0.0) / 6.5)
-			y += A * -cos((u - 0.4) * 1.75) * 0.62 * exp(-pow((x - float(d[1])) / (1.7 + u * 0.09), 2.0))
+			y += A * _crest(-cos((u - 0.4) * 1.75)) * 0.66 * exp(-pow((x - float(d[1])) / (1.7 + u * 0.09), 2.0))
 	for b: Array in blocks:
 		var u := s - float(b[0])
 		if absf(u) < 4.0 and float(b[2]) <= HW:
@@ -114,38 +119,131 @@ func foam(s: float, x: float) -> float:
 
 # ------------------------------------------------------------------ cenário
 
+## Uma fileira de pontos da água de margem a margem. Roda em várias linhas de execução: só lê o canal.
+func _row(i: int, ds: float, n: int, out: Array) -> void:
+	var s := i * ds
+	var lv := level(s)
+	var p := PackedVector3Array()
+	var v := PackedVector2Array()
+	var c4 := PackedColorArray()
+	for k in n + 1:
+		var x := lerpf(-HW, HW, k / float(n))
+		var fl := flow(s, x)
+		var f := foam(s, x)
+		var y := h(s, x)
+		p.append(point(s, x, y))
+		v.append(Vector2(fl.y, fl.x))
+		c4.append(Color(f, clampf(0.18 + f * 0.9, 0.0, 1.0), clampf(0.5 + (y - lv) * 0.5, 0.0, 1.0), clampf((HW - absf(x)) / HW, 0.0, 1.0)))
+	out[i] = [p, v, c4]
+
+
 func surface() -> void:
+	var ds: float = Gfx.pick([0.36, 0.27, 0.20, 0.16, 0.14])
+	var n: int = Gfx.pick([32, 40, 56, 68, 78])
+	var m := int((L - 1.0) / ds)
+	var rows: Array = []
+	rows.resize(m + 1)
+	var id := WorkerThreadPool.add_group_task(_row.bind(ds, n, rows), m + 1)
+	WorkerThreadPool.wait_for_group_task_completion(id)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)
-	var ds := 0.36
-	var n := 32
-	var m := int((L - 1.0) / ds)
 	for i in m + 1:
-		var s := i * ds
+		var q: Array = rows[i]
 		for k in n + 1:
-			var x := lerpf(-HW, HW, k / float(n))
-			var fl := flow(s, x)
-			var f := foam(s, x)
-			st.set_uv(Vector2(x, s))
-			st.set_uv2(Vector2(fl.y, fl.x))
-			st.set_color(Color(f, clampf(0.18 + f * 0.9, 0, 1), 0))
-			st.add_vertex(point(s, x, h(s, x)))
+			st.set_uv(Vector2(lerpf(-HW, HW, k / float(n)), i * ds))
+			st.set_uv2(q[1][k])
+			st.set_color(q[2][k])
+			st.add_vertex(q[0][k])
 	for i in m:
 		for k in n:
 			var q := i * (n + 1) + k
 			for w: int in [q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2]:
 				st.add_index(w)
 	st.generate_normals()
+	st.generate_tangents()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var mt := ShaderMaterial.new()
-	mt.shader = load("res://assets/shaders/corredeira.gdshader")
-	mt.set_shader_parameter("ruido", AguaTexturas.mar("ruido"))
-	mt.set_shader_parameter("bolhas", AguaTexturas.mar("espuma"))
-	mi.material_override = mt
+	mat = ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/corredeira.gdshader")
+	for k: String in ["ruido", "marola"]:
+		mat.set_shader_parameter(k, AguaTexturas.mar(k))
+	mat.set_shader_parameter("bolhas", AguaTexturas.mar("espuma"))
+	mat.set_shader_parameter("rolo_t", AguaTexturas.mar("rolo"))
+	mi.material_override = mat
+	mi.extra_cull_margin = 0.5
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_spray()
+
+
+## Respingo parado em cada rolo e em cada bloco que a corrente bate de frente.
+func _spray() -> void:
+	var sun: DirectionalLight3D = null
+	for n: Node in get_parent().get_children():
+		if n is DirectionalLight3D:
+			sun = n
+			break
+	var gm := ShaderMaterial.new()
+	gm.shader = load("res://agua/shaders/gotas.gdshader")
+	gm.set_shader_parameter("atlas", AguaTexturas.mar("respingo"))
+	if sun != null:
+		var col := sun.light_color.srgb_to_linear() * sun.light_energy * 0.385
+		gm.set_shader_parameter("sol_dir", sun.global_basis.z if sun.is_inside_tree() else sun.basis.z)
+		gm.set_shader_parameter("sol_cor", Vector3(col.r, col.g, col.b))
+	var dens: float = Gfx.pick([0.0, 0.5, 1.0, 1.4, 1.8])
+	if dens <= 0.0:
+		return
+	for d: Array in drops:
+		for k in 2:                              # o rolo principal e a segunda onda, menor
+			var s := float(d[0]) + 1.55 + k * 3.5
+			_jet(gm, s, float(d[1]), Vector3(1.9 + 0.3 * k, 0.12, 0.55), (0.55 + 1.5 * float(d[2])) * (1.0 - 0.45 * k), int((170 - 70 * k) * dens))
+	for b: Array in blocks:
+		if float(b[2]) <= HW:
+			_jet(gm, float(b[0]) - 0.9, float(b[1]) * (HW - float(b[2]) * 0.55), Vector3(float(b[2]) * 0.45, 0.1, 0.25), 0.45, int(80 * dens))
+
+
+func _jet(gm: ShaderMaterial, s: float, x: float, half: Vector3, force: float, count: int) -> void:
+	if s > L - 2.0 or count < 4:
+		return
+	var p := GPUParticles3D.new()
+	p.amount = count
+	p.lifetime = 0.85
+	p.preprocess = 0.8
+	p.fixed_fps = 0
+	p.local_coords = false
+	p.visibility_aabb = AABB(Vector3(-5, -2, -5), Vector3(10, 6, 12))
+	var pm := ShaderMaterial.new()
+	pm.shader = load("res://assets/shaders/corredeira_gotas.gdshader")
+	pm.set_shader_parameter("abre", half)
+	pm.set_shader_parameter("forca", force)
+	pm.set_shader_parameter("corrente", Vector3(0.0, 0.0, flow(s, x).x))
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.material = gm
+	p.draw_pass_1 = q
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.transform = Transform3D(frame(s).basis, point(s, x, h(s, x) + 0.04))
+	add_child(p)
+
+
+## Barcos na água: [s, x, rumo, velocidade em relação à água (s, x)]. O casco levanta a água, abre um V e deixa rastro.
+func boats(list: Array) -> void:
+	if mat == null:
+		return
+	var a := PackedVector4Array()
+	var v := PackedVector4Array()
+	for q: Array in list.slice(0, 4):
+		var psi := float(q[2])
+		var rel: Vector2 = q[3]
+		a.append(Vector4(q[1], q[0], cos(psi), sin(psi)))
+		v.append(Vector4(rel.y, rel.x, clampf(rel.length() / 2.2, 0.15, 1.2), 0.0))
+	var n := a.size()
+	a.resize(4)
+	v.resize(4)
+	mat.set_shader_parameter("barcos", a)
+	mat.set_shader_parameter("barcos_v", v)
+	mat.set_shader_parameter("n_barcos", n)
 
 
 func _strip(x0: float, x1: float, n: int, mat: Material, fy: Callable) -> void:
@@ -190,6 +288,7 @@ func scenery(rg: RandomNumberGenerator, out_y := 0.9) -> void:
 		_strip(minf(x0, x1), maxf(x0, x1), 6, gr, func(s: float, u: float) -> float:
 			var v := u if sg > 0.0 else 1.0 - u
 			return lerpf(float(top.call(s)), -4.6, smoothstep(0.35, 1.0, v)))
+	_strip(-HW, HW, 1, Stage.floor_mat("concreto", {"col": Color("#7d8078"), "col2": Color("#5f665f")}), func(s: float, _u: float) -> float: return level(s) - 1.15)
 	var b := Build.new()
 	var cl := [Hud.CORAL, Hud.TEAL, Hud.GOLD, Color("#3a62d8")]
 	for i in blocks.size():
