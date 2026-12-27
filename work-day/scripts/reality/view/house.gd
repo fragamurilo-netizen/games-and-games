@@ -17,6 +17,9 @@ const FONT := preload("res://assets/fonts/BarlowCondensed-ExtraBoldItalic.ttf")
 ## zona de luz por sala (bit da camada de render); salas vizinhas com parede ficam em zonas diferentes
 const ZONA := {"S": 10, "K": 10, "J": 10, "H": 11, "M": 12, "D": 12, "A": 13, "W": 13, "X": 13, "V": 13,
 	"B": 14, "L": 14, "C": 14, "E": 15, "G": 15, "F": 15, "P": 15, "R": 16}
+const GRAMA_PERTO := 13.0       # metros; daí em diante o tufo tem folhas mais simples
+const SEM_SOL := "ABLWCDVX"    # cômodos sem vidro para fora: laje e parede já barram o sol, o móvel só faz sombra das lâmpadas
+const SO_LAMPADA := 1 << 24
 const EXT_MASK := (1 << 15) | (1 << 16)
 const ALL := 0xFFFFF
 const OUT_Z := 18.0            # daqui para fora é varanda, jardim, piscina, festa e provas
@@ -73,7 +76,9 @@ var _day := 1.0
 var _probes: Array[ReflectionProbe] = []
 var _probe_hour := -99.0
 var _furn_nodes: Array[MeshInstance3D] = []
-var _grass: MultiMeshInstance3D
+var _grass: Array[MultiMeshInstance3D] = []
+const ERRO_SOMBRA := 0.012        # metros: o ponto do mapa de sombra das luminárias, com a borda macia por cima
+var _so_sombra: Array = [null, null]   # materiais da malha que só faz sombra: uma face e duas faces
 var _led: ShaderMaterial
 var _time := 0.0
 var _built := false
@@ -157,16 +162,110 @@ func _leve(mb: MeshBatch) -> ArrayMesh:
 	return im.get_mesh()
 
 
+## Como o material entra no mapa de sombra: 0 não faz sombra (vidro), 1 sólido de uma face, 2 sólido de duas faces,
+## 3 vazado ou que balança (a sombra precisa do material de verdade).
+static func _tipo_de_sombra(m: Material) -> int:
+	if m is StandardMaterial3D:
+		var st := m as StandardMaterial3D
+		if st.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			return 3 if st.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA else 0
+		return 2 if st.cull_mode == BaseMaterial3D.CULL_DISABLED else 1
+	if not m is ShaderMaterial or (m as ShaderMaterial).shader == null:
+		return 3
+	match (m as ShaderMaterial).shader.resource_path.get_file():
+		"surface.gdshader":
+			return 3 if int((m as ShaderMaterial).get_shader_parameter("pattern")) == 21 else 1
+		"reality_rotulo.gdshader", "reality_tela.gdshader", "reality_espelho.gdshader":
+			return 1
+		"reality_fosco.gdshader", "reality_mural.gdshader", "reality_pano.gdshader":      # o recorte deles não vale na sombra
+			return 2
+		"reality_vidro.gdshader":
+			return 0
+	return 3
+
+
+## Junta os pontos repetidos por cor e quina: a silhueta só quer a posição.
+static func _juntar(arr: Array) -> Array:
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arr)
+	st.deindex()
+	st.index()
+	return st.commit_to_arrays()
+
+
+## Um cômodo tem até 45 materiais, e cada um pedia o seu desenho em cada mapa de sombra (4 do sol, 4 das luminárias).
+## A silhueta não tem cor: aqui ela vira uma malha só, sem textura, com níveis de detalhe. Mesma sombra, bem menos chamadas.
+func _com_sombra(mb: MeshBatch, name_: String, layers_: int, cut: bool, leve: bool) -> Array[MeshInstance3D]:
+	var faz: Array[MeshInstance3D] = []
+	var liso := MeshBatch.new()
+	var vazado := MeshBatch.new()
+	var pontos := [PackedVector3Array(), PackedVector3Array()]
+	var indices := [PackedInt32Array(), PackedInt32Array()]
+	for mat: Material in mb._surfs:
+		var tipo := _tipo_de_sombra(mat)
+		(vazado if tipo == 3 else liso)._surfs[mat] = mb._surfs[mat]
+		if tipo == 1 or tipo == 2:
+			var base: int = pontos[tipo - 1].size()
+			var v: PackedVector3Array = mb._surfs[mat].v
+			if tipo == 2 and (mat as ShaderMaterial) != null and (mat as ShaderMaterial).shader.resource_path.ends_with("pano.gdshader"):
+				v = v.duplicate()      # vivo e costura (marcados no alfa) somem dentro do pano ao longe: na sombra já vão recolhidos
+				var cores: PackedColorArray = mb._surfs[mat].c
+				var normais: PackedVector3Array = mb._surfs[mat].n
+				for i in v.size():
+					if absf(fposmod(cores[i].a * 16.0 + 0.02, 1.0) - 0.5) <= 0.25:
+						v[i] -= normais[i] * 0.011
+			pontos[tipo - 1].append_array(v)
+			var idx: PackedInt32Array = mb._surfs[mat].i.duplicate()
+			for i in idx.size():
+				idx[i] += base
+			indices[tipo - 1].append_array(idx)
+	if not liso.is_empty():
+		_add(_leve(liso) if leve else liso.commit(), name_, layers_, cut, false)
+	if not vazado.is_empty():
+		faz.append(_add(_leve(vazado) if leve else vazado.commit(), name_ + "_vazado", layers_, cut))
+	var malha := ArrayMesh.new()
+	for k in 2:
+		if indices[k].is_empty():
+			continue
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = pontos[k]
+		arr[Mesh.ARRAY_INDEX] = indices[k]
+		arr = _juntar(arr)
+		# costura e chanfro menores que um ponto do mapa de sombra não mudam a silhueta
+		var niveis := ImporterMesh.new()
+		niveis.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
+		niveis.generate_lods(60.0, 0.0, [])
+		var lods := {}
+		for l in niveis.get_surface_lod_count(0):
+			if niveis.get_surface_lod_size(0, l) <= ERRO_SOMBRA:
+				arr[Mesh.ARRAY_INDEX] = niveis.get_surface_lod_indices(0, l)
+			else:
+				lods[niveis.get_surface_lod_size(0, l)] = niveis.get_surface_lod_indices(0, l)
+		if _so_sombra[k] == null:
+			_so_sombra[k] = StandardMaterial3D.new()
+			(_so_sombra[k] as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_BACK if k == 0 else BaseMaterial3D.CULL_DISABLED
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
+		malha.surface_set_material(malha.get_surface_count() - 1, _so_sombra[k])
+	if malha.get_surface_count() > 0:
+		var s := _add(malha, "Sombra" + name_, layers_)
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		faz.append(s)
+	return faz
+
+
 func _commit() -> void:
 	for letter: String in layout.rooms:
 		if not (_walls_mb[letter] as MeshBatch).is_empty():
-			_add(_walls_mb[letter].commit(), "Paredes_" + letter, _lay(letter), true)
+			_com_sombra(_walls_mb[letter], "Paredes_" + letter, _lay(letter), true, false)
 		if not (_furn_mb[letter] as MeshBatch).is_empty():
-			var mi := _add(_leve(_furn_mb[letter]), "Moveis_" + letter, _lay(letter))
-			mi.set_meta("ext", _is_ext(letter))
-			_furn_nodes.append(mi)
+			for mi in _com_sombra(_furn_mb[letter], "Moveis_" + letter, _lay(letter), false, true):
+				mi.set_meta("ext", _is_ext(letter))
+				if letter in SEM_SOL and mi.name.begins_with("Sombra"):
+					mi.layers = SO_LAMPADA
+				_furn_nodes.append(mi)
 		if not (_fino_mb[letter] as MeshBatch).is_empty():      # louça, frutas e frascos: só perto do cômodo
-			var mi := _add(_fino_mb[letter].commit(), "Miudezas_" + letter, _lay(letter), false, false)
+			var mi := _add(_leve(_fino_mb[letter]), "Miudezas_" + letter, _lay(letter), false, false)
 			mi.visibility_range_end = maxf(mi.get_aabb().size.length() * 0.5 + 8.0, 26.0 if _is_ext(letter) else 0.0)
 	if not _over_mb.is_empty():
 		_low_only.append(_add(_over_mb.commit(), "Pendentes", ALL & ~Mirrors.LAYER, false, false))
@@ -930,13 +1029,17 @@ func _garden() -> void:
 		[Vector3(0.06, 0, 30.5), Vector3(0.06, 0, 35.9), Vector3.RIGHT, MURO]]:
 		Plants.ivy(_leaf_mb, s[0], s[1], s[2], s[3], rng)
 	var grama: Array[Rect2] = [Rect2(14.1, 21.0, 16.8, 3.95), Rect2(14.1, 25, 1.8, 9), Rect2(14.1, 34.05, 16.8, 1.5), Rect2(36.1, 18.2, 7.7, 2.7), Rect2(0.1, 18.2, 4.8, 2.7)]
-	_grass = Plants.grass(grama, 85.0)
-	_grass.name = "Grama"
-	_grass.layers = _lay("G")
-	_grass.visibility_range_end = 26.0
-	_grass.visibility_range_end_margin = 6.0
-	_grass.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	add_child(_grass)
+	for canteiro in Plants.grass(grama, 85.0):      # em canteiros: o que está fora do quadro ou atrás da parede não é desenhado
+		canteiro.name = "Grama_%d" % _grass.size()
+		canteiro.layers = _lay("G")
+		if canteiro.get_meta("longe"):
+			canteiro.visibility_range_begin = GRAMA_PERTO
+			canteiro.visibility_range_end_margin = 6.0
+			canteiro.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		else:
+			canteiro.visibility_range_end = GRAMA_PERTO
+		add_child(canteiro)
+		_grass.append(canteiro)
 	# caminho de placas da varanda ao portão das provas e à piscina
 	var mb: MeshBatch = _furn_mb["G"]
 	var placa := Mats.surface({"p": "cimento", "a": "#d9cdb8", "r": 0.8})
@@ -1653,6 +1756,7 @@ func apply_quality(q: Dictionary) -> void:
 		env.sdfgi_read_sky_light = true
 		env.sdfgi_energy = 0.95
 		env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
+	sun.shadow_caster_mask = 0xFFFFFFFF & ~SO_LAMPADA
 	_gi = gi
 	_ambient()
 	RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_HIGH if nivel_alto(q) else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM)
@@ -1670,11 +1774,18 @@ func apply_quality(q: Dictionary) -> void:
 	_shadow_budget = clampi(int(q.get("limite_sombras_locais", 0)), 0, _panels.size()) if locais else 0
 	_update_shadows(true)
 	for n in _furn_nodes:   # dentro de casa só as luminárias com sombra precisam da silhueta
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n.get_meta("ext") or locais else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var faz: bool = n.get_meta("ext") or locais
+		if n.name.begins_with("Sombra"):
+			n.visible = faz
+		else:
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if faz else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for p in _probes:
 		p.visible = bool(q.get("reflexo_salao", true))
-	if _grass:
-		_grass.visible = bool(q.get("detalhes", true))
+	for canteiro in _grass:
+		canteiro.visible = bool(q.get("detalhes", true))
+		if canteiro.get_meta("longe"):
+			canteiro.visibility_range_end = float(q.get("grama_m", 26.0)) + 8.0
+		canteiro.multimesh.visible_instance_count = int(canteiro.multimesh.instance_count * clampf(float(q.get("grama", 1.0)), 0.0, 1.0))
 	var nivel := 0 if big <= 1024 else (1 if big <= 2048 else (2 if big <= 4096 else 3))
 	if _water:
 		_water.set_shader_parameter("passos", [0, 10, 18, 26][nivel])

@@ -88,7 +88,7 @@ func _ready() -> void:
 	var resumo := {}
 	for c in h.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
-		if mi.mesh == null or str(mi.name) in FORA or mi.get_parent() is SubViewport:
+		if mi.mesh == null or str(mi.name) in FORA or str(mi.name).begins_with("SombraMoveis_") or str(mi.name).begins_with("SombraParedes_") or mi.get_parent() is SubViewport:
 			continue
 		var xf := mi.global_transform
 		for i in mi.mesh.get_surface_count():

@@ -709,6 +709,17 @@ static func skin_detail() -> Texture2DArray:
 	return _skin_arr
 
 
+## Imagem de material: a da importação, se já veio comprimida; senão uma cópia com mipmaps.
+static func _textura(path: String) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	var t: Texture2D = load(path)
+	if Mats.pronta(t):
+		return t
+	var img := _image(path)
+	return ImageTexture.create_from_image(img) if img != null else null
+
+
 static func _image(path: String) -> Image:
 	if not ResourceLoader.exists(path):
 		return null
@@ -716,6 +727,8 @@ static func _image(path: String) -> Image:
 	var img: Image = t.get_image() if t != null else null
 	if img == null or img.is_empty():
 		return null
+	if img.is_compressed() and img.has_mipmaps():
+		return img
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
@@ -820,12 +833,12 @@ static func cloth_material(outfit: String) -> ShaderMaterial:
 		for weave: String in ["malha", "tecido", "jeans", "couro"]:
 			if HumanBuilder._tex_cache.has(weave):
 				m.set_shader_parameter("tex_" + weave, HumanBuilder._tex_cache[weave])
-		var img := _image(DIR + "roupa_%s.png" % outfit)
+		var img := _textura(DIR + "roupa_%s.png" % outfit)
 		if img != null:
-			m.set_shader_parameter("tex", ImageTexture.create_from_image(img))
-		var nimg := _image(DIR + "roupa_%s_n.png" % outfit)
+			m.set_shader_parameter("tex", img)
+		var nimg := _textura(DIR + "roupa_%s_n.png" % outfit)
 		if nimg != null:
-			m.set_shader_parameter("tex_n", ImageTexture.create_from_image(nimg))
+			m.set_shader_parameter("tex_n", nimg)
 			m.set_shader_parameter("use_n", true)
 		_cloth_mats[outfit] = m
 	return _cloth_mats[outfit]

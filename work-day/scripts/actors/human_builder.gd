@@ -82,6 +82,9 @@ static func _textures(m: ShaderMaterial) -> void:
 			if not ResourceLoader.exists(path):
 				continue
 			var t: Texture2D = load(path)
+			if Mats.pronta(t):
+				_tex_cache[n] = t
+				continue
 			var img: Image = t.get_image() if t != null else null
 			if img == null or img.is_empty():
 				continue

@@ -52,6 +52,20 @@ static func pesar(m: Mesh) -> Dictionary:
 	return r
 
 
+## Memória do programa e o que dela é do jogo: imagens e malhas no motor. O resto, sem placa de vídeo, é o desenho por processador.
+static func memoria(rotulo: String) -> void:
+	var saida: Array = []
+	OS.execute("grep", ["VmRSS", "/proc/%d/status" % OS.get_process_id()], saida)
+	var prog := 0.0
+	for s: String in saida:
+		prog = float(s.replace("VmRSS:", "").strip_edges().get_slice(" ", 0)) / 1024.0
+	var programas := 0
+	for k: int in [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		programas += int(Performance.get_monitor(k as Performance.Monitor))
+	print("%-42s programa %6.0f MB | vídeo %5.0f MB, texturas %5.0f MB, malhas %5.0f MB | %d programas de desenho" % [rotulo, prog, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, programas])
+
+
 func _montagem() -> void:
 	var t0 := Time.get_ticks_msec()
 	var h := House.new()
@@ -157,8 +171,14 @@ func _texturas() -> void:
 
 
 func _cameras() -> void:
+	memoria("janela aberta")
+	# --efeitos=0 mede chamadas e triângulos sem os efeitos de tela: cada efeito pede programas de desenho a mais, e
+	# sem placa de vídeo cada programa ocupa uns 20 MB (com 20 pessoas, o nível Alto inteiro passa de 13 GB aqui).
+	var crus := arg("efeitos", "1") == "0"
+	GraphicsQuality.set_level("baixa" if crus else arg("niveis", "alta").get_slice(",", 0))
 	var g: Node = load("res://scripts/reality/game.gd").new()
 	add_child(g)
+	memoria("casa montada")
 	g.skip_budget = 400000
 	var part := int(arg("part", "20"))
 	var vp := get_viewport()
@@ -185,7 +205,10 @@ func _cameras() -> void:
 	add_child(cam)
 	cam.make_current()
 	RenderingServer.render_loop_enabled = true
-	print("cena pronta, montando os programas de desenho")
+	memoria("cena pronta, antes do primeiro desenho")
+	for i in 3:
+		await RenderingServer.frame_post_draw
+		memoria("desenho %d no nível de abertura" % (i + 1))
 	var pts: Array = g.house.camera_points()
 	var quer := arg("cameras", "8")
 	if quer.is_valid_int():
@@ -196,8 +219,11 @@ func _cameras() -> void:
 	var r := vp.get_viewport_rid()
 	print("nível       câmera              objetos  chamadas  triângulos | sombra: chamadas  triângulos")
 	for q: String in arg("niveis", "alta").split(","):
-		var nivel: Dictionary = GraphicsQuality.levels()[q]
+		var nivel: Dictionary = (GraphicsQuality.levels()[q] as Dictionary).duplicate()
+		if crus:
+			nivel.merge({"aa": "fxaa", "escala": 0.67, "ssao": false, "ssil": false, "ssr": false, "glow": false, "volumetrico": false, "luz_global": false, "reflexo_salao": false}, true)
 		GraphicsQuality.apply(vp, g.house, nivel)
+		Avatar.lod_m = nivel["npc_lod_m"]
 		vp.mesh_lod_threshold *= vp.get_visible_rect().size.x / LARGURA if vp.get_window().content_scale_mode == Window.CONTENT_SCALE_MODE_DISABLED else float(vp.get_window().size.x) / LARGURA
 		var med := [0, 0, 0, 0]
 		for c: Dictionary in pts:
@@ -205,7 +231,7 @@ func _cameras() -> void:
 			cam.position = c.pos
 			cam.look_at(c.look)
 			g.house.set_focus(c.look)
-			for i in 4:
+			for i in int(arg("quadros", "4")):
 				await RenderingServer.frame_post_draw
 			var v := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
 			var w := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
@@ -213,5 +239,37 @@ func _cameras() -> void:
 			print("%-11s %-20s %6d  %8d  %10d | %8d  %10d" % [q, c.id, RenderingServer.viewport_get_render_info(r, v, 0), n[0], n[1], n[2], n[3]])
 			for i in 4:
 				med[i] += n[i]
+			if arg("partes", "0") == "1":
+				await _partes(g, r, n)
 		print("%-11s MÉDIA                        %8d  %10d | %8d  %10d   vídeo %.0f MB, texturas %.0f MB, malhas %.0f MB" % [q, med[0] / pts.size(), med[1] / pts.size(), med[2] / pts.size(), med[3] / pts.size(),
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0])
+
+
+## Quem pesa no quadro: esconde um grupo de cada vez e mostra quanto caiu.
+func _partes(g: Node, r: RID, cheio: Array) -> void:
+	var grupos := {"pessoas": g.avatars.values()}
+	for n: Node in g.house.get_children():
+		if n is GeometryInstance3D and n.visible:
+			var k := str(n.name).get_slice("_", 0).trim_prefix("@").get_slice("@", 0)
+			if not grupos.has(k):
+				grupos[k] = []
+			grupos[k].append(n)
+	var linhas: Array = []
+	for k: String in grupos:
+		var vis: Array = (grupos[k] as Array).filter(func(x: Node3D) -> bool: return x.visible)
+		for x: Node3D in vis:
+			x.visible = false
+		for i in 2:
+			await RenderingServer.frame_post_draw
+		var l := [k, vis.size()]
+		var j := 0
+		for t: int in [0, 1]:
+			for q: int in [2, 1]:
+				l.append(int(cheio[j]) - RenderingServer.viewport_get_render_info(r, t as RenderingServer.ViewportRenderInfoType, q as RenderingServer.ViewportRenderInfo))
+				j += 1
+		linhas.append(l)
+		for x: Node3D in vis:
+			x.visible = true
+	linhas.sort_custom(func(a: Array, b: Array) -> bool: return a[3] + a[5] > b[3] + b[5])
+	for l: Array in linhas.slice(0, 16):
+		print("    %-22s x%-4d %5d %9d | %5d %9d" % l)

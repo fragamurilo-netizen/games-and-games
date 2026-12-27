@@ -17,10 +17,19 @@ static var _cache: Dictionary = {}
 static var _maps: Dictionary = {}
 
 
+## Imagem que já veio da importação comprimida para a placa (BC7, com mipmaps): usa direto, sem abrir e copiar.
+## São 1,3 MB por imagem de 1024 em vez de 5,3 MB.
+static func pronta(t: Texture2D) -> bool:
+	return t is CompressedTexture2D and ((t as CompressedTexture2D).load_path.contains(".bptc.") or (t as CompressedTexture2D).load_path.contains(".s3tc."))
+
+
 ## Uma única pirâmide de mipmaps por arquivo, compartilhada por todas as cores.
 static func _map(path: String) -> Texture2D:
 	if not _maps.has(path):
 		var tex := load(path) as Texture2D
+		if pronta(tex):
+			_maps[path] = tex
+			return tex
 		var img := tex.get_image()
 		if img.is_compressed():
 			img.decompress()
