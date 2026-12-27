@@ -9,6 +9,7 @@ const APITO := 2.3                 # segundos até o juiz lançar a bola ao alto
 const VY := 5.75                   # velocidade da bola lançada pelo juiz
 const TAPA := 0.80                 # do lançamento até o toque dos pivôs
 
+var _junto := Vector3.INF           # lugar da bola no corpo de quem a segura
 var vem := Vector3.ZERO            # como a bola vinha quando o lance morreu
 var de_fora := false               # quem repõe está atrás da linha
 var _w := 0.0                      # quanto as mãos já estão na bola
@@ -164,7 +165,12 @@ func maos() -> void:
 		return
 	var inv := quem.a.global_transform.affine_inverse()
 	if fase != "busca" and _k >= 1.0:
-		s.bp = _colo()                # o corpo acabou de andar e virar: a bola vai junto
+		# o corpo acabou de andar e virar: a bola vai junto e desliza até o peito no passo das mãos, sem salto
+		var peito := inv * _colo()
+		_junto = peito if _junto == Vector3.INF else _junto.move_toward(peito, _dt * 0.8)
+		s.bp = quem.a.global_transform * _junto
+	else:
+		_junto = inv * s.bp
 	var quer := 1.0
 	if fase == "busca":
 		quer = smoothstep(1.25, 0.60, quem.dist(s.bp)) * (1.0 if s.bp.y < 1.75 else 0.0)
@@ -208,6 +214,7 @@ func corta() -> void:
 	fase = "pronta"
 	_k = 1.0
 	livre = 0.3
+	_junto = Vector3.INF
 	s.bp = _colo()
 
 
