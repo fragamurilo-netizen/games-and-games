@@ -18,6 +18,8 @@ os nomes e os uniformes são inventados, e o jogo não tem ligação com nenhuma
 | Texturas de foto de terra, rocha e casca (`foto_terra`, `foto_rocha`, `foto_casca`) | [Poly Haven](https://polyhaven.com), pelo pacote npm aframe-enviropacks 0.10.0 | CC0 1.0 |
 | Água | Pacote de água do jogo Maré da Ilha, do mesmo dono | Própria |
 | Sons de lance, passos e ambientes | Montados em `tools/content/sons/efeitos.py` com gravações do pacote npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) 0.2.6 (Kenney, OpenGameArt e FSD50K) | CC0 1.0 |
+| Som próprio de cada esporte (cravo, barreira, anilha, vela, remo, golpes, bolas por piso e outros) | Modelagem física e as mesmas gravações acima, em `tools/content/sons/materiais.py` | Própria; gravações CC0 1.0 |
+| Vozes dos árbitros (hajime, matte, sijak, kalyeo, allez, contagem) | Sintetizadas com o Kokoro-82M por `tools/content/sons/juiz.py` | Apache 2.0 |
 | Pancadas e sopros das vinhetas | Pacote npm [@fastmotion/sfx](https://www.npmjs.com/package/@fastmotion/sfx) 0.7.0 | CC0 1.0 |
 | Vozes que formam a torcida | Montadas em `tools/content/sons/torcida.py` com gravações do [Speech Commands v0.02](https://arxiv.org/abs/1804.03209), de Pete Warden (Google), sobrepostas e alteradas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Quadras e pistas | Poly Haven · [Wooden Floor 02](https://polyhaven.com/a/wooden_floor_02) e [Concrete Floor 01](https://polyhaven.com/a/concrete_floor_01), mapas de cor, normal OpenGL e rugosidade em 1K. Canais combinados por `tools/content/pack_surfaces.py` | [CC0 1.0](https://polyhaven.com/license) |

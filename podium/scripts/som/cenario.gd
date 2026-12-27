@@ -5,6 +5,7 @@ extends RefCounted
 ## sala (Mesa.SALAS), piso (som do passo; "" não toca), gente (arena, beira ou nada), fundo {som: volume}
 const PADRAO := {"sala": "estadio", "piso": "passo", "gente": "arena", "fundo": {}}
 const LUGAR := {
+	"race_track": {"piso": "cravo"}, "field_jump": {"piso": "cravo"}, "field_throw": {"piso": "passo"},
 	"swim": {"sala": "piscina", "piso": ""}, "air": {"sala": "ginasio", "piso": "passo_tatame"}, "routine": {"sala": "ginasio", "piso": "passo_tatame"},
 	"fight": {"sala": "ginasio", "piso": "passo_tatame"}, "fencing": {"sala": "ginasio", "piso": "passo_madeira"}, "grapple": {"sala": "ginasio", "piso": "passo_tatame"},
 	"lifting": {"sala": "ginasio", "piso": "passo_madeira"}, "basket": {"sala": "ginasio", "piso": "passo_madeira"}, "volley": {"sala": "ginasio", "piso": "passo_madeira"},

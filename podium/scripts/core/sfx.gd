@@ -17,8 +17,10 @@ const CAP := {"apito": "Apito", "trave": "Bola na trave", "tiro": "Tiro de larga
 	"uuh": "Torcida: uuh", "coro": "Torcida canta", "palmas_ritmo": "Palmas no compasso", "queda": "Queda", "rede": "Bola na rede", "erro": "Erro", "recorde": "Recorde", "raquete": "Batida na bola", "galope": "Galope", "mergulho": "Mergulho", "soco": "Golpe"}
 ## Sons da tela: não têm lugar nem sala.
 const TELA := ["ui_move", "ui_ok", "ui_volta", "ok", "perfeito", "erro", "recorde", "bipe", "bipe_fino"]
-const FUNDO := ["mar", "vento", "corredeira", "campo", "chuva_campo"]
-const VOZES := 28
+const FUNDO := ["mar", "vento", "corredeira", "campo", "chuva_campo", "brisa", "ventania", "mata", "onda_quebra", "piscina_borda", "submerso", "chuva_teto", "casco_agua"]
+## Reações da torcida e vinhetas não passam pela identidade do esporte.
+const DA_CASA := ["gol", "vibra", "vibra_curta", "palmas", "lamento", "uuh", "coro", "palmas_ritmo", "coracao"]
+const VOZES := 36
 
 var plateia: Plateia
 var passos: Passos
@@ -42,6 +44,10 @@ var _last := {}
 var _turn := {}
 var _sport: Sport
 var _cen := {}
+static var diario: Variant = null  # testes: nome do som -> vezes que tocou
+var relogio := 0.0                 # segundos somados pelos testes, que correm mais depressa que o relógio
+var _fila: Array = []              # camadas que entram um pouco depois: [falta, som, volume, tom, lugar]
+var continuo := Continuo.new()
 
 
 func _init() -> void:
@@ -120,7 +126,7 @@ static func _live() -> bool:
 static func play(n: String, vol := 1.0, pitch := 1.0) -> void:
 	if not _live() or vol <= 0.01:
 		return
-	var now := Time.get_ticks_msec()
+	var now := Time.get_ticks_msec() + int(I.relogio * 1000.0)
 	if now - int(I._last.get(n, -999)) < 25:
 		return
 	I._last[n] = now
@@ -138,8 +144,27 @@ static func play(n: String, vol := 1.0, pitch := 1.0) -> void:
 		# o som do passo é o do piso; com os passos automáticos ligados este é só o reforço da tecla
 		var c := str(I._cen.get("piso", ""))
 		n = c if c != "" else n
-	Replay.som(n, vol, pitch, foco)
-	I._voz(n, vol, pitch, foco)
+	if I._sport == null or not is_instance_valid(I._sport) or n in DA_CASA:
+		I._toca(n, vol, pitch, foco)
+		return
+	# cada esporte dá ao pedido o seu material, a sua força e o seu lugar
+	var onde: Variant = Identidade.ponto(I._sport, n)
+	for c: Array in Identidade.de(I._sport, n, vol, pitch):
+		var nome := str(c[0]) if I.ficha.has(c[0]) or I._cache.has(c[0]) or ResourceLoader.exists("res://assets/sons/%s.ogg" % c[0]) else n
+		var pos: Vector3 = c[4] if c[4] is Vector3 else (onde if onde is Vector3 else foco)
+		if float(c[3]) > 0.012:
+			I._fila.append([float(c[3]), nome, float(c[1]), float(c[2]), pos])
+		else:
+			I._toca(nome, float(c[1]), float(c[2]), pos)
+
+
+func _toca(n: String, vol: float, pitch: float, pos: Vector3) -> void:
+	if vol <= 0.01:
+		return
+	if diario != null:
+		diario[n] = int(diario.get(n, 0)) + 1
+	Replay.som(n, vol, pitch, pos)
+	_voz(n, vol, pitch, pos)
 
 
 ## Som num ponto da cena, mais fraco com a distância até a câmera.
@@ -200,9 +225,19 @@ func _voz(n: String, vol: float, pitch: float, pos: Vector3) -> void:
 static func loop(n: String, vol: float, pitch := 1.0) -> void:
 	if not _live():
 		return
+	if I._sport != null and is_instance_valid(I._sport):
+		for c: Array in Identidade.laco(I._sport, n):
+			_loop(str(c[0]), vol * float(c[1]), pitch * float(c[2]))
+		return
+	_loop(n, vol, pitch)
+
+
+static func _loop(n: String, vol: float, pitch := 1.0) -> void:
 	if not I._loops.has(n):
 		if vol <= 0.0:
 			return
+		if diario != null:
+			diario[n] = int(diario.get(n, 0)) + 1
 		var p := AudioStreamPlayer.new()
 		p.stream = I._get_stream(n, true)
 		p.bus = Mesa.bus("Ambiente" if n in FUNDO else "Lances")
@@ -328,6 +363,8 @@ static func prova(s: Sport, dt: float) -> void:
 		I.plateia.troca(I._cen["gente"], str(I._cen["sala"]), str(s.ev["script"]))
 		I.passos.piso = I._cen["piso"]
 		I.passos.limpa()
+		I._fila.clear()
+		I.continuo.limpa()
 		if Sport.draw_anim:
 			I.locutor.nova_prova(s.ev)
 	foco = s.cam.global_position if s.cam.subjective else s.cam.at
@@ -335,7 +372,8 @@ static func prova(s: Sport, dt: float) -> void:
 		return
 	for k: String in I._cen["fundo"]:
 		if not I._loops.has(k):
-			loop(k, float(I._cen["fundo"][k]))
+			_loop(k, float(I._cen["fundo"][k]))
+	I.continuo.passo(s, dt)
 	I.passos.passo(s, dt)
 	I.locutor.ouve(s)
 
@@ -347,6 +385,14 @@ func _process(dt: float) -> void:
 		Mesa.lugar("estadio")
 		plateia.troca("arena")
 		locutor.cala()
+	var fila := _fila
+	_fila = []
+	for c: Array in fila:
+		c[0] = float(c[0]) - dt
+		if float(c[0]) <= 0.0:
+			_toca(c[1], c[2], c[3], c[4])
+		else:
+			_fila.append(c)
 	var parado: bool = get_parent() != null and get_parent().get("paused") == true
 	if parado and Mesa.cena == "":
 		Mesa.cena = "pausa"
