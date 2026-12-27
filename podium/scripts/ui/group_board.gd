@@ -5,7 +5,7 @@ extends RefCounted
 
 static func draw(h: Hud, d: Duel, pause := false) -> void:
 	var cup := d.cup
-	if cup == null:
+	if cup == null or cup.groups.is_empty():
 		return
 	var elapsed := d.t-d.table_since
 	if not pause and (d.live or elapsed > 5.2 or Hud.board_mode == 2):

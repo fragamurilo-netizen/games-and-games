@@ -93,6 +93,22 @@ func _shot(tl: String) -> void:
 		g.flash_rec = true
 		for k in g.results.size():
 			g.results[k]["txt"] = Sport.fmt_time(9.8 + k * 0.04)
+	if st in ["caminho", "fase"]:
+		# caminho:PROVA:FASE:SEMENTE, com o quadro das séries; fase:… mostra o resultado daquela fase
+		var alvo := int(tl.get_slice(":", 2)) if tl.count(":") > 1 else 0
+		g.mode = "livre"
+		g.base_ev = Roster.event(arg if arg != "" else "100m")
+		g.ev = g.base_ev
+		g.route = Percurso.new()
+		g.route.comeca(g.base_ev, "BRA", int(tl.get_slice(":", 3)) if tl.count(":") > 2 else 1)
+		for k in alvo:
+			g.route.registra([])
+		g._open_route()
+		if st == "fase":
+			g.route.registra([])
+			g.state = "fase"
+		await _save(tl)
+		return
 	if st == "recordes":
 		# carreira de exemplo: algumas provas disputadas
 		var rg := RandomNumberGenerator.new()

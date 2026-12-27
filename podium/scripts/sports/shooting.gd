@@ -167,7 +167,7 @@ func _range() -> void:
 	Props.camera_crew(self, Props.xf(Vector3(X0 - 7.4, 0, -6.0), 75.0), 1.8)
 	# telões da final sobre os alvos
 	for s: float in [-1.0, 1.0]:
-		tela.append(Props.scoreboard(self, Props.xf(Vector3(X0 + 10.5, 3.15, s * 3.3), -90.0), 5.6, 2.5, 0.0, "FINAL · " + str(ev["prova"]).to_upper()))
+		tela.append(Props.scoreboard(self, Props.xf(Vector3(X0 + 10.5, 3.15, s * 3.3), -90.0), 5.6, 2.5, 0.0, fase_txt("FINAL") + " · " + str(ev["prova"]).to_upper()))
 	Stage.label(self, "JOGOS MUNDIAIS 2028", Vector3(X0 + 10.52, 2.42, 0), 0.13, Color.WHITE, Vector3(0, -90, 0))
 	# cada um no seu posto: o jogador no meio
 	var ks: Array = []
@@ -240,7 +240,7 @@ func _play() -> void:
 	cam.tele = 1.0
 	super._play()
 	_screens()
-	hud.say("FINAL", "%d tiros, depois o último sai a cada dois tiros" % series, Hud.GOLD, 2.6)
+	hud.say(fase_txt("FINAL"), "%d tiros, depois o último sai a cada dois tiros" % series, Hud.GOLD, 2.6)
 
 
 func _alive_n() -> int:

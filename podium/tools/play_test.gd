@@ -10,6 +10,7 @@ extends Node
 ## --tv testa a narração, a ficha de resultado e o enquadramento mesmo sem tela.
 ## --tabela=1 com --grupos fotografa a classificação ao encerrar o primeiro jogo.
 ## --grupos ativa a fase classificatória. --dur=3 usa tempos e sets regulamentares.
+## --fase=0 joga a prova naquela fase do caminho completo (0 é a primeira; 9 é a final) e mostra quem passou.
 ## --hora=dia|tarde|noite escolhe o horário dos campos abertos.
 ## --borrao=0..2 escolhe o desfoque de movimento; --parado tira a foto sem ele.
 var hud: Hud
@@ -76,6 +77,19 @@ func _run(id: String, a: Dictionary) -> bool:
 	hud.sport = s
 	hud.set_process(false)
 	var ps := Roster.make(ev, str(a.get("pais", "BRA")), int(a.get("sd", 1)))
+	var rota: Percurso = null
+	if a.has("fase"):
+		rota = Percurso.new()
+		if rota.comeca(ev, str(a.get("pais", "BRA")), int(a.get("sd", 1))):
+			while (rota.i < int(a["fase"]) and not rota.final()) or rota.minha < 0:
+				rota.registra([])
+				if rota.eliminado:
+					print("SEM PROVA ", id, ": o atleta cai antes desta fase na semente pedida")
+					return false
+			ev = rota.prova()
+			ps = rota.elenco()
+		else:
+			rota = null
 	s.dif = int(a.get("dif", 1))
 	s.game_plan = clampf(float(a.get("plano", 0.0)), -1.0, 1.0)
 	s.setup(ev, ps, hud, int(a.get("sd", 1)) + 77)
@@ -195,6 +209,9 @@ func _run(id: String, a: Dictionary) -> bool:
 			if res[0][i]["p"]["eu"]:
 				line += "EU %dº %s" % [i + 1, res[0][i]["txt"]]
 	print(line)
+	if rota != null and res[0] != null:
+		rota.registra(res[0])
+		print("FASE ", id, " ", rota.historia, " ", "medalha" if rota.acabou else ("fora" if rota.eliminado else "passa"), " · ", rota.classificacao().size() if rota.acabou else rota.elenco().size())
 	if a.has("numeros") and ok and res[0] != null:
 		var g := preload("res://scripts/core/game.gd").new()
 		g.state = "resultado"

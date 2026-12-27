@@ -57,7 +57,7 @@ echo "$out" | grep "Física da bola"
 for test in quadras_test cabelos_test interval_test interview_test equipment_test face_motion_test tactics_test court_read_test \
             net_detail_test athlete_shot_test effort_test portrait_test control_contact_test arena_audio_test \
             play_options_test surface_test park_moves_test weather_test anatomy_test replay_control_test sand_rope_test joint_limit_test indoor_test volley_motion_test \
-            venue_detail_test wheel_contact_test garment_fit_test local_match_test surface_contact_test pisos_ginga_test uniformes_test relva_test pitch_contact_test weight_transfer_test pose_continuity_test broadcast_test \
+            venue_detail_test wheel_contact_test garment_fit_test local_match_test surface_contact_test pisos_ginga_test uniformes_test percurso_test relva_test pitch_contact_test weight_transfer_test pose_continuity_test broadcast_test \
             tournament_test regulation_test calls_test lineup_test football_clock_test football_flow_test \
             football_read_test surface_stability_test muscle_motion_test frame_step_test limb_path_test rival_plan_test \
             atributos_test reading_test winter_test fisica_test golfe_voo_test scouting_test; do

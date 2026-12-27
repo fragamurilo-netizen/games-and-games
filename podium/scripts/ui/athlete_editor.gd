@@ -642,6 +642,11 @@ func keyboard(action: String) -> void:
 		buffer += ch if buffer == "" or buffer.ends_with(" ") else ch.to_lower()
 
 
+## A aba Barba só existe para homens.
+func _tabs(all: Array) -> Array:
+	return all if str(draft.get("sexo", "m")) == "m" else all.filter(func(k: int) -> bool: return k != 5)
+
+
 func step_tab(i: int) -> void:
 	tab = posmod(i, PANELS.size())
 	row = 0
@@ -747,8 +752,8 @@ func navigate(g: Node, dt: float) -> bool:
 		return false
 	var turn := int(Ctl.hit("r")) - int(Ctl.hit("l"))
 	if turn != 0 or hit.begins_with("aba"):
-		var place := FIELD_ORDER.find(tab)
-		step_tab(FIELD_ORDER[posmod(place + turn, FIELD_ORDER.size())] if turn else int(hit.substr(3)))
+		var tabs := _tabs(FIELD_ORDER)
+		step_tab(tabs[posmod(tabs.find(tab) + turn, tabs.size())] if turn else int(hit.substr(3)))
 		Sfx.play("ui_move")
 		return false
 	var count := rows().size()
@@ -892,7 +897,7 @@ func draw(h: Hud) -> void:
 		# Seis assuntos em cima; embaixo, as abas do assunto escolhido.
 		var tw := width / GROUPS.size()
 		for i in GROUPS.size():
-			var inside: Array = GROUPS[i][1]
+			var inside := _tabs(GROUPS[i][1])
 			var here := tab in inside
 			var rect := Rect2(x+tw*i,135*scale,tw,43*scale)
 			if here:

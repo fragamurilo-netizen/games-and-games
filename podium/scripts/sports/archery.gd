@@ -12,7 +12,7 @@ const ARROW_T := 20.0
 
 var opp := -1                      # rival do confronto atual
 var others: Array = []             # rivais do mais forte para o mais fraco
-var stage := 0                     # 0 semifinal, 1 final ou bronze
+var stage := 0                     # -2 rodada única do caminho, -1 quartas, 0 semifinal, 1 final ou bronze
 var for_gold := false
 var need := 6
 var sp := [0, 0]                   # pontos de set (eu, rival)
@@ -72,6 +72,9 @@ func _setup() -> void:
 	var a: int = others[0]
 	var b: int = others[mini(1, others.size() - 1)]
 	semi2 = [a, b] if rng.randf() < 0.5 + (power(a) - power(b)) * 2.0 else [b, a]
+	if ev.has("fase"):
+		stage = -1 if ev["fase"]["final"] else -2
+		opp = others[mini(5, others.size() - 1)]
 	wbase = Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * byd(1.6, 2.4, 3.2)
 	for k in 6:
 		wph.append(rng.randf() * TAU)
@@ -340,13 +343,23 @@ func _play() -> void:
 	_start_match()
 
 
+func _rodada() -> String:
+	match stage:
+		-2: return fase_txt("RODADA")
+		-1: return "QUARTAS DE FINAL"
+		0: return "SEMIFINAL"
+	return "OURO" if for_gold else "BRONZE"
+
+
 func _start_match() -> void:
 	sp = [0, 0]
 	set_n = 0
 	tiebreak = false
 	first = 0 if power(opp) > float(P()["forca"]) else 1
 	_seat_all()
-	var nm := "SEMIFINAL" if stage == 0 else ("DISPUTA DO OURO" if for_gold else "DISPUTA DO BRONZE")
+	var nm := _rodada()
+	if stage == 1:
+		nm = "DISPUTA DO " + nm
 	hud.say(nm, "%s × %s · primeiro a %d pontos de set" % [P()["sobrenome"], people[opp]["sobrenome"], need], Hud.GOLD, 2.8)
 	note("confronto %d" % stage)
 	_screen()
@@ -631,6 +644,30 @@ func _end_set() -> void:
 func _end_match() -> void:
 	var won: bool = sp[0] > sp[1]
 	var txt := "%d–%d" % [sp[0], sp[1]]
+	if stage == -2 or (stage == -1 and not won):
+		var pair := [me, opp] if won else [opp, me]
+		var lista: Array = pair
+		if stage == -1:
+			lista = others.filter(func(i: int) -> bool: return i != opp).slice(0, 3) + pair
+			for i: int in others:
+				if not i in lista:
+					lista.append(i)
+		var saida: Array = []
+		for k in lista.size():
+			var i: int = lista[k]
+			var t: String = txt if i == me else ("%d–%d" % [sp[1], sp[0]] if i == opp else (["ouro", "prata", "bronze"][k] if k < 3 else "quartas"))
+			saida.append({"p": people[i], "valor": 8 - k, "txt": t})
+		if won:
+			cheer(0.8)
+		finish(saida, 1.4)
+		return
+	if stage == -1:
+		hud.say("VAI À SEMIFINAL", "Quartas de final: %s" % txt, Hud.GOLD, 2.6)
+		cheer(0.8)
+		stage = 0
+		opp = others[mini(2, others.size() - 1)]
+		after(2.8, _start_match)
+		return
 	if stage == 0:
 		res_txt[opp] = "%d–%d" % [sp[1], sp[0]]
 		set_meta("semi", txt)
@@ -682,7 +719,7 @@ func _end_match() -> void:
 func _screen() -> void:
 	if tela.is_empty() or opp < 0:
 		return
-	var nm := "SEMIFINAL" if stage == 0 else ("OURO" if for_gold else "BRONZE")
+	var nm := _rodada()
 	Props.board_text(tela, "fase", nm + ("" if tiebreak else " · SET %d" % (set_n + 1)), Vector2(0, 0.20), 0.11, Color.WHITE)
 	for s in 2:
 		var i := me if s == 0 else opp
@@ -737,7 +774,7 @@ func _hud(h: Hud) -> void:
 	var extra: Array = []
 	for k in (1 if tiebreak else 3):
 		extra.append([_txt(shots[0][k]) if k < (shots[0] as Array).size() else "·", _txt(shots[1][k]) if k < (shots[1] as Array).size() else "·"])
-	var nm := "SEMIFINAL" if stage == 0 else ("OURO" if for_gold else "BRONZE")
+	var nm := _rodada()
 	h.score(P(), people[opp], str(sp[0]), str(sp[1]), "DESEMPATE" if tiebreak else "SET %d" % (set_n + 1), "%s · primeiro a %d · soma do set %d × %d" % [nm, need, _sum(0), _sum(1)], extra)
 	# vento: seta no plano do alvo (de lado e de frente) com a força
 	var wc := Vector2(150, 250)

@@ -15,7 +15,7 @@ var tipo := "slalom"
 var rp: Rapids
 var run: Array = []                # um por barco em cena
 var field: Array = []              # índices das pessoas em cena
-var heat := 0
+var heat := 0                      # 0 passam dois; 1 vale medalha
 var gun := -1.0
 var set_t := 0.0
 var state := "prontos"
@@ -63,6 +63,8 @@ func _setup() -> void:
 			o[i] = o[j]
 			o[j] = sw
 		field = [me] + o.slice(0, 3)
+		if ev.has("fase"):
+			heat = int(ev["fase"]["final"])
 	for i in people.size():
 		ath[i].visible = field.has(i)
 		if tipo == "slalom" and i != me:
@@ -349,9 +351,9 @@ func _play() -> void:
 	state = "prontos"
 	gun = -1.0
 	if tipo == "cross":
-		hud.say("SEMIFINAL" if heat == 0 else "FINAL", "Passam os dois primeiros" if heat == 0 else "Vale medalha", Hud.GOLD, 1.7)
+		hud.say(fase_txt("SEMIFINAL" if heat == 0 else "FINAL"), "Passam os dois primeiros" if heat == 0 else "Vale medalha", Hud.GOLD, 1.7)
 	else:
-		hud.say("DESCIDA ÚNICA", "Verde desce, vermelha sobe. Toque +2 s, porta perdida +50 s", Hud.GOLD, 2.0)
+		hud.say(fase_txt("DESCIDA ÚNICA"), "Verde desce, vermelha sobe. Toque +2 s, porta perdida +50 s", Hud.GOLD, 2.0)
 
 
 func _tick(dt: float) -> void:
@@ -530,6 +532,9 @@ func _over() -> void:
 	var ids: Array = []
 	for k: int in o:
 		ids.append(field[k])
+	if ev.has("fase"):
+		_send(ids)
+		return
 	if heat == 0:
 		var rest: Array = []
 		for i in people.size():
@@ -557,7 +562,7 @@ func _over() -> void:
 func _send(ids: Array) -> void:
 	var rows: Array = []
 	for k in ids.size():
-		rows.append({"p": people[ids[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else "%dº" % (k + 1)})
+		rows.append({"p": people[ids[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 and not (ev.has("fase") and not ev["fase"]["final"]) else "%dº" % (k + 1)})
 	finish(rows, 1.2)
 
 
@@ -687,7 +692,7 @@ func _hud(h: Hud) -> void:
 			var q: Dictionary = run[k]
 			var g := _prog(run[o[0]]) - _prog(q)
 			rows.append({"p": people[field[k]], "valor": 0.0, "txt": "porta perdida" if q["lost"] else (Sport.fmt_time(float(q["done"]) * K) if float(q["done"]) > 0.0 else ("+%d m" % int(g) if g > 1.0 else ""))})
-		h.board("Semifinal" if heat == 0 else "Final", rows)
+		h.board(fase_txt("Semifinal" if heat == 0 else "Final"), rows)
 		h.clock(Sport.fmt_time(maxf(0.0, gun if float(r["done"]) < 0.0 else float(r["done"])) * K, 1), "Passam 2" if heat == 0 else "")
 	if phase != "play" or float(r["done"]) > 0.0:
 		return

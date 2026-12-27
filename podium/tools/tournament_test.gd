@@ -57,6 +57,41 @@ func _ready() -> void:
 					check(row[5] >= 0,id+" sem empate no mata-mata")
 			if seed%4==3 and cup.sport=="fut":
 				check(cup.table[0].points==3,id+" três empates")
-	check(count==18,"18 torneios")
+	check(count==32,"%d torneios com grupos" % count)
+	var chaves := _chaves()
+	print("Chaves: %d provas" % chaves)
 	print("Torneios: %d formatos em %d provas, %d verificações, %d falhas" % [Tournament.POOLS.size(),count,total,bad])
 	get_tree().quit(int(bad>0))
+
+
+## Mata-mata desde a primeira rodada: rodadas certas, rival sempre novo, medalha e classificação completas.
+func _chaves() -> int:
+	var n := 0
+	for origin: Dictionary in DB.sports:
+		var event := Tournament.configure(origin)
+		if not event.has("chave"):
+			continue
+		n += 1
+		var id := str(event.id)
+		check(not origin.has("chave"), id + " catálogo preservado")
+		for seed in 12:
+			var teams := Roster.make(event, "BRA", seed)
+			check(teams.size() == int(event.chave), "%s com %d de %d" % [id, teams.size(), event.chave])
+			var cup := Tournament.new()
+			cup.start(event, teams, 0)
+			var games := 0
+			var seen := {}
+			while cup.stage != "" and games < 10:
+				var i := cup.opponent
+				check(i > 0 and not seen.has(i), id + " rival novo")
+				seen[i] = true
+				var win := seed % 3 == 0 or games < seed % 6
+				cup.submit(3 if win else 1, 1 if win else 3, win)
+				games += 1
+			check(cup.ranked.size() == teams.size(), "%s classificação %d de %d" % [id, cup.ranked.size(), teams.size()])
+			for i in teams.size():
+				check(cup.ranked.count(i) == 1, id + " representação")
+			if seed % 3 == 0:
+				check(cup.ranked.find(0) == 0, id + " ouro")
+				check(1 << games == int(event.chave), "%s: %d jogos até o ouro numa chave de %d" % [id, games, event.chave])
+	return n

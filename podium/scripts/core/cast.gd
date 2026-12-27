@@ -11,6 +11,9 @@ static var _cache: Dictionary = {}  # semente -> malha pronta
 static func spec_of(p: Dictionary, sp: Dictionary) -> Dictionary:
 	var s: Dictionary = (p["spec"] as Dictionary).duplicate()
 	s.merge(sp, true)
+	if str(s.get("sexo", "m")) == "f":
+		# barba e bigode são só dos homens, mesmo numa ficha antiga ou editada à mão
+		s.merge({"barba": 0.0, "barba_tipo": "", "barba_rala": 0.0, "barba_comp": 0.0}, true)
 	return s
 
 

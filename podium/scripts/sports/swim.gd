@@ -79,7 +79,7 @@ func _setup() -> void:
 	laps = strokes.size()
 	total = laps * 50.0
 	vbase = float(ev["p"]["vel"])
-	rounds = 2 if bool(ev["p"].get("series", false)) else 1
+	rounds = 2 if bool(ev["p"].get("series", false)) and not ev.has("fase") else 1
 	var fa: Array = ev["p"]["faixa"]
 	cr = 0.8 / maxf(60.0, (float(fa[0]) + float(fa[1])) * 0.5)
 	water = Venues.pool(self, 50.0, 8 * LANE + 5.0, DEPTH, {"agua": {"raias": range(9).map(func(k: int) -> float: return (k - 4) * LANE)}})
@@ -152,7 +152,7 @@ func _new_round(lanes: Array) -> void:
 		(fx[i] as GPUParticles3D).emitting = false
 		_block(i, false)
 	if sb.size() > 0:
-		Props.board_text(sb, "titulo", "%s · %s" % [str(ev["prova"]).to_upper(), "FINAL" if final else "ELIMINATÓRIA"], Vector2(0, 0.42), 0.085, Props.GOLD)
+		Props.board_text(sb, "titulo", "%s · %s" % [str(ev["prova"]).to_upper(), fase_txt("FINAL" if final else "ELIMINATÓRIA")], Vector2(0, 0.42), 0.085, Props.GOLD)
 		for k in 8:
 			Props.board_text(sb, "t%d" % k, "", Vector2(0.4, 0.29 - 0.095 * k), 0.08)
 		for i in people.size():
@@ -572,7 +572,7 @@ func _play() -> void:
 func _marks() -> void:
 	state = "prontos"
 	set_t = rng.randf_range(2.2, 3.3)
-	hud.say("ÀS SUAS MARCAS", ("ELIMINATÓRIA" if round < rounds - 1 else "FINAL") + "  ·  raia %d" % (int(run[me]["lane"]) + 1), Hud.WHITE, 1.5)
+	hud.say("ÀS SUAS MARCAS", fase_txt("ELIMINATÓRIA" if round < rounds - 1 else "FINAL") + "  ·  raia %d" % (int(run[me]["lane"]) + 1), Hud.WHITE, 1.5)
 	Sfx.crowd(0.1)
 	Sfx.play("apito", 0.4, 0.8)
 	for i in people.size():
@@ -1211,6 +1211,8 @@ func _hud(h: Hud) -> void:
 		return
 	var r: Dictionary = run[me]
 	var fase := "Final" if round == rounds - 1 else "Eliminatória"
+	if ev.has("fase"):
+		fase = str(ev["fase"]["nome"])
 	h.clock(Sport.fmt_time(maxf(0.0, gun if float(r["done"]) < 0.0 else float(r["done"]))), "%s  ·  %s  ·  RM %s" % [str(ev["prova"]), fase, Sport.fmt_time(float(ev.get("rm", 0.0)))])
 	if state == "entre":
 		var rows: Array = []

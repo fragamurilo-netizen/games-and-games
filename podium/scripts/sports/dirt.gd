@@ -369,7 +369,7 @@ func _arm() -> void:
 	gate_t = rng.randf_range(2.6, 3.9)
 	gate_q = 0.0
 	if tipo == "bmx":
-		hud.say("SEMIFINAL" if heat == 0 else "FINAL", "Aperte {a} quando o portão cair".replace("{a}", Ctl.label("a")), Hud.GOLD, 1.8)
+		hud.say(fase_txt("SEMIFINAL" if heat == 0 else "FINAL"), "Aperte {a} quando o portão cair".replace("{a}", Ctl.label("a")), Hud.GOLD, 1.8)
 		gate.rotation.z = 0.0
 	else:
 		hud.say("PREPARAR", "", Hud.WHITE, 1.4)
@@ -695,7 +695,7 @@ func _heat_over() -> void:
 			run[i]["rola"] = true
 			run[i]["done"] = gun + (L - 14.0 - float(run[i]["s"])) / maxf(5.0, float(run[i]["v"]))
 	var o := _order_idx()
-	if tipo == "bmx" and heat == 0:
+	if tipo == "bmx" and heat == 0 and not ev.has("fase"):
 		var pl := o.find(me) + 1
 		if pl <= 4:
 			state = "troca"
@@ -854,7 +854,7 @@ func _hud(h: Hud) -> void:
 		return
 	var r: Dictionary = run[me]
 	var dn := float(r["done"])
-	h.board(("SEMIFINAL" if heat == 0 else "FINAL") if tipo == "bmx" else str(ev["prova"]), _rows())
+	h.board(fase_txt("SEMIFINAL" if heat == 0 else "FINAL") if tipo == "bmx" else str(ev["prova"]), _rows())
 	h.clock(Sport.fmt_time((gun if dn < 0.0 else dn) * clockK, 1 if clockK < 2.0 else 0), "%d%%" % int(100.0 * clampf(float(r["s"]) / (L - 14.0), 0, 1)))
 	if phase != "play":
 		return

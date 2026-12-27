@@ -212,15 +212,17 @@ static func result(g: Node, h: Hud) -> void:
 	for i in rs.size():
 		if rs[i]["p"]["eu"]:
 			mine = i + 1
-	for i in n:
-		var u := Hud.ease_out(clampf(t * 3.0 - (n - i) * 0.2, 0, 1)) if not Hud.calm else 1.0
+	for vaga in n:
+		# lista longa: a última linha mostra o seu lugar quando ele fica abaixo do corte
+		var i: int = mine - 1 if vaga == n - 1 and mine > n else vaga
+		var u := Hud.ease_out(clampf(t * 3.0 - (n - vaga) * 0.2, 0, 1)) if not Hud.calm else 1.0
 		if u <= 0.0:
 			continue
 		h.al = u
 		var r: Dictionary = rs[i]
 		var p: Dictionary = r["p"]
 		var x := M - 60.0 * (1.0 - u)
-		var y := top + i * rh
+		var y := top + vaga * rh
 		var c := INK if p["eu"] else Hud.WHITE
 		if p["eu"]:
 			h._box(Rect2(x - 20, y, w + 20, rh - 4), Hud.CHALK, 0, 24, 0, 0)

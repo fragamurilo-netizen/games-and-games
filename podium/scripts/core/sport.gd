@@ -52,6 +52,11 @@ var _fid := false
 var _dq_manual := false
 var focus_rivals := false          # na comparação, pule o próprio atleta antes de mover a câmera
 var clima := {}                    # o dia da prova (Clima.hoje): temp, umid, vento, chuva, sol, alt, coberto
+## Nome da fase que está sendo disputada, em maiúsculas; sem caminho, o texto de sempre.
+func fase_txt(padrao: String) -> String:
+	return str(ev["fase"]["nome"]).to_upper() if ev.has("fase") else padrao
+
+
 var etapa := {}                    # fase do torneio em disputa, vazio no formato rápido
 var decisivo := 0.0                # 0 a 1, posto pelo esporte: match point, última tentativa, últimos metros
 var _fad := PackedFloat32Array()   # cansaço de cada um nesta prova

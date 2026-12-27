@@ -19,6 +19,8 @@ var editor := AthleteEditor.new()
 var hud: Hud
 var sport: Sport
 var ev: Dictionary = {}
+var base_ev: Dictionary = {}       # a prova como está no programa, sem a fase do momento
+var route: Percurso                # o caminho até a final; nulo na final direta e nos confrontos
 var people: Array = []
 var state := "titulo"
 var sel := 0
@@ -375,9 +377,15 @@ func _guide() -> bool:
 	return true
 
 
+## O caminho completo, da primeira fase à final, vale nos Jogos, na carreira e na prova livre padrão.
+func full_route(m: String) -> bool:
+	return int(Save.opt("percurso")) == 0 and (m != "livre" or format == Format.STANDARD)
+
+
 func open_event(e: Dictionary, m: String) -> void:
-	var groups := int(Save.opt("torneio")) == 1 and (m == "jogos" or format == Format.STANDARD)
-	ev = Tournament.configure(e) if groups else e
+	base_ev = e
+	ev = Tournament.configure(e) if full_route(m) else e
+	route = null
 	mode = m
 	var cod := str(games().get("pais", "BRA")) if m == "jogos" else str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
 	attempt = 1
@@ -399,7 +407,63 @@ func open_event(e: Dictionary, m: String) -> void:
 		Ctl.release()
 		Hud.speak("Duelo local. J%d começa. Uma tentativa por pessoa." % (local_match.turn+1))
 		return
+	if full_route(m) and not ev.has("pools") and not ev.has("chave"):
+		var p := Percurso.new()
+		if p.comeca(e, cod, _draw_seed):
+			for s: Array in p.series:
+				for q: Dictionary in s:
+					if q.get("eu", false):
+						PlayerLooks.apply_to(q)
+			route = p
+			_open_route()
+			return
 	_start_round()
+
+
+## Tela do caminho: séries, quem passa e o que vem depois.
+func _open_route() -> void:
+	state = "caminho"
+	t = 0.0
+	sel = maxi(route.minha, 0)
+	Ctl.release()
+	Hud.speak("%s. %s. %s." % [base_ev["prova"], route.fase()[0], route.regra()])
+
+
+func _run_route() -> void:
+	ev = route.prova()
+	people = route.elenco()
+	attempt = 1
+	_reference = PackedFloat32Array()
+	_sport_seed = 0 if mode == "jogos" else randi_range(1, 2147483647)
+	_start_round()
+
+
+## Fim de uma série. As marcas da fase contam para o recorde pessoal; medalha só na final.
+func _route_result(rows: Array) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Sfx.stop_loops()
+	var last := route.final()
+	flash_rec = false
+	for r: Dictionary in rows:
+		if r["p"].get("eu", false):
+			flash_rec = Save.record(base_ev, r)
+	route.registra(rows)
+	if last:
+		var again := flash_rec
+		_on_finished(route.classificacao())
+		flash_rec = flash_rec or again
+		return
+	results = route.tabela
+	report_page = -1
+	state = "fase"
+	t = 0.0
+	Sfx.play("recorde" if flash_rec else "ui_ok")
+
+
+## Eliminado: as fases que faltam são calculadas e a classificação geral aparece.
+func _finish_route() -> void:
+	hud.clear_msgs()
+	_on_finished(route.completa())
 
 
 func _start_round() -> void:
@@ -415,6 +479,12 @@ func _start_round() -> void:
 func _rematch() -> void:
 	if rivalry() and series.complete():
 		open_event(ev, "livre")
+		return
+	if route != null:
+		_go(func() -> void:
+			hud.clear_msgs()
+			_backdrop()
+			open_event(base_ev, "livre"))
 		return
 	for i in results.size():
 		var row: Dictionary = results[i]
@@ -480,6 +550,11 @@ func _compare_plan(row: Dictionary, rank: int) -> void:
 
 func _on_finished(rows: Array) -> void:
 	interview.close()
+	if route != null and not route.acabou:
+		_route_result(rows)
+		return
+	if route != null:
+		ev = base_ev
 	results = rows
 	if rivalry():
 		series.record(rows)
@@ -1114,6 +1189,34 @@ func _menus(dt: float) -> void:
 		"creditos":
 			if _ok() or _back() or (_clicked and t > 0.4):
 				_open("opcoes")
+		"caminho":
+			if t < 0.25 or fade > 0.0:
+				return
+			var turn := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+			if turn != 0 and route.series.size() > 1:
+				sel = posmod(sel + turn, route.series.size())
+				Sfx.play("ui_move")
+			elif _clicked and _hover.begins_with("serie"):
+				sel = int(_hover.substr(5))
+			elif _back():
+				_leave_event()
+			elif Ctl.hit("x") or (_clicked and _hover == "simular"):
+				Sfx.play("ui_ok")
+				_route_result([])
+			elif _ok():
+				if route.minha < 0:
+					_route_result([])
+				else:
+					_run_route()
+		"fase":
+			if t > 0.8 and fade <= 0.0 and (_ok() or _clicked):
+				if route.eliminado:
+					_finish_route()
+				else:
+					_go(func() -> void:
+						hud.clear_msgs()
+						_backdrop()
+						_open_route())
 		"resultado":
 			if t <= 0.8 or fade > 0.0:
 				return
@@ -1181,6 +1284,8 @@ func _menus(dt: float) -> void:
 
 
 func _leave_event() -> void:
+	if not base_ev.is_empty():
+		ev = base_ev
 	_go(func() -> void:
 		hud.clear_msgs()
 		_open("programa" if mode == "jogos" else "lista")
@@ -1231,7 +1336,7 @@ func filters() -> Array:
 const OPTS := [
 	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos. Vale a partir da próxima prova."],
 	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa", "Regulamentar"], "Jogo", "Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas raquetes. Na neve, soma duas descidas. Nas demais provas usa a duração longa."],
-	["Torneios de equipes", "torneio", "l", ["Eliminatórias", "Grupos + eliminatórias"], "Jogo", "Fase de grupos nos Jogos e na prova livre padrão de futebol, vôlei, basquete, 3x3, rúgbi, handebol, hóquei e polo."],
+	["Caminho da competição", "percurso", "l", ["Completo", "Só as últimas fases"], "Jogo", "Completo começa na primeira fase, como no programa oficial: séries, repescagem, grupos, oitavas, quartas, semifinal e final. Dá para simular uma série."],
 	["Clima em campo", "clima", "l", FieldWeather.OPTIONS, "Jogo", "Futebol, rúgbi, flag, hóquei e lacrosse. Na chuva, o campo muda a partir da próxima partida. No futebol, muda também a aderência e o quique."],
 	["Gramado", "gramado", "l", Grass.MOWING, "Jogo", "O corte entra na próxima partida. No futebol, gramado baixo acelera a bola. O natural amortece o quique."],
 	["Horário do futebol", "hora", "l", ["Da partida", "Sorteado", "Dia", "Tarde", "Noite"], "Jogo", "Luz do estádio. Da partida segue a tabela da competição."],
@@ -1372,6 +1477,8 @@ func _hud(h: Hud) -> void:
 		"quadro", "quadro_livre", "final": TelasJogos.table(self, h)
 		"lista": TelasProvas.list(self, h)
 		"vez": LocalBoard.ready(self,h)
+		"caminho": TelasPercurso.caminho(self, h)
+		"fase": TelasPercurso.fase(self, h)
 		"recordes": TelasJogos.career(self, h)
 		"opcoes": TelasInicio.options(self, h, "Opções", "opcoes", OPTS, ["Controles e botões", "Acessibilidade", "Créditos", "Restaurar padrão", "Voltar"])
 		"acesso": TelasInicio.options(self, h, "Acessibilidade", "acesso", ACCESS, ["Restaurar padrão", "Voltar"])

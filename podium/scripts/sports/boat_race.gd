@@ -420,7 +420,7 @@ func _intro_cam(u: float) -> void:
 func _play() -> void:
 	state = "apresenta"
 	set_t = 2.6
-	hud.say("FINAL", "Você larga na raia %d" % (int(run[me]["lane"]) + 1), Hud.WHITE, 2.0)
+	hud.say(fase_txt("FINAL"), "Você larga na raia %d" % (int(run[me]["lane"]) + 1), Hud.WHITE, 2.0)
 
 
 func _attention() -> void:

@@ -8,7 +8,7 @@ const NAMES := {"o":"OITAVAS DE FINAL", "p":"REPESCAGEM",
 	"g1":"GRUPOS · 1ª RODADA", "g2":"GRUPOS · 2ª RODADA", "g3":"GRUPOS · 3ª RODADA",
 	"g4":"GRUPOS · 4ª RODADA", "g5":"GRUPOS · 5ª RODADA", "g6":"GRUPOS · 6ª RODADA",
 	"g7":"GRUPOS · 7ª RODADA",
-	"q": "QUARTAS DE FINAL", "s": "SEMIFINAL", "f": "FINAL", "b": "DISPUTA DO BRONZE"}
+	"r1": "PRIMEIRA RODADA", "r2": "SEGUNDA RODADA", "q": "QUARTAS DE FINAL", "s": "SEMIFINAL", "f": "FINAL", "b": "DISPUTA DO BRONZE"}
 
 var cup: Tournament
 var table_since := -100.0
@@ -30,7 +30,7 @@ var _talk_number := 0
 
 
 func _bracket() -> void:
-	if ev.has("pools"):
+	if ev.has("pools") or ev.has("chave"):
 		cup = Tournament.new()
 		cup.start(ev,people,me)
 		stage = cup.stage
@@ -322,10 +322,10 @@ func _close() -> void:
 func _places(order: Array) -> void:
 	var rows: Array = []
 	for k in order.size():
-		rows.append({"p": people[order[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else "%dº" % (k + 1)})
+		rows.append({"p": people[order[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else ("Bronze" if k == 3 and cup != null and cup.sport == "boxe" else "%dº" % (k + 1))})
 	finish(rows, 0.6)
 
 
 ## Nível do adversário (0..1) já com a dificuldade.
 func lv() -> float:
-	return clampf(power(foe) + {"q": -0.10, "s": -0.03, "f": 0.05, "b": 0.0}.get(stage,-0.08), 0.1, 1.1)
+	return clampf(power(foe) + {"r1": -0.16, "r2": -0.13, "q": -0.10, "s": -0.03, "f": 0.05, "b": 0.0}.get(stage,-0.08), 0.1, 1.1)
