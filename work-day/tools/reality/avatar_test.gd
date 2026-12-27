@@ -96,6 +96,7 @@ func _ready() -> void:
 				_pair(a, b, kind)
 	_transitions(avs[0])
 	_chair_round(avs[0])
+	_reactions(avs[1])
 	await _swap(avs[1])
 	await _portrait(avs[2])
 	for k: String in worst:
@@ -171,6 +172,30 @@ func _feet_ok(a: Node3D, tag: String, up: float) -> void:
 	for b: int in [B.PE_E, B.PE_D]:
 		var y: float = a.anim.fk(a.anim._cur_rot, a.anim._cur_root, b).origin.y - float(a.anim.j["ankle"])
 		check(y > -0.03 and y < up, "pé fora do chão em %s (%.2f)" % [tag, y])
+
+
+## Cada reação do começo ao fim, em pé e sentado: corpo inteiro válido, pé no chão e nenhum tranco entre dois quadros.
+func _reactions(a: Node3D) -> void:
+	for pose: String in ["em_pe", "sentado"]:
+		for kind: String in Avatar.Anim.React.KIND:
+			var last: Array = []
+			var peak := 0.0
+			for f in 270:
+				a.tick({"pos": Vector3.ZERO, "pose": pose, "warp": f == 0, "seat": 0.46}, 1.0 / 60.0, 1.0 / 60.0)
+				if f == 20:
+					a.anim.react._queue.clear()
+					a.anim.react.id = ""
+					a.react(kind, 1.0, 0.0)
+				var now: Array = a.anim._cur_rot
+				if f > 21:
+					for b in 19:
+						peak = maxf(peak, rad_to_deg((last[b] as Quaternion).angle_to(now[b])))
+				last = now.duplicate()
+				if f % 6 == 0:
+					_body_ok(a, "reação " + kind)
+					if pose == "em_pe":
+						_feet_ok(a, "reação " + kind, 0.13)
+			check(peak < 26.0, "tranco de %.0f graus na reação %s (%s)" % [peak, kind, pose])
 
 
 func _pair(a: Node3D, b: Node3D, kind: String) -> void:

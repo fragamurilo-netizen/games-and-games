@@ -22,6 +22,7 @@ var _heard: Dictionary = {}      # conversa -> tempo da última fala tratada
 var _eyes: Dictionary = {}       # pessoa -> {at: id ou -1, off: Vector3, t: segundos que faltam, kind}
 var _noise: Dictionary = {}      # sala -> {who, t}
 var _kissed: Dictionary = {}
+var _laughed: Dictionary = {}    # sala -> até quando o riso já contagiou
 var _social: Dictionary = {}     # pessoa -> {t, e, w}: ciúme ou inveja de quem está vendo a cena
 
 
@@ -36,6 +37,7 @@ func setup(season: RefCounted, st: RefCounted, av: Dictionary, au: Node) -> void
 	_noise.clear()
 	_kissed.clear()
 	_social.clear()
+	_laughed.clear()
 
 
 func r(a: RefCounted, b: int, ix: int) -> float:
@@ -58,8 +60,28 @@ func do(p: RefCounted, kind: String, k := 1.0, dist := 0.0) -> void:
 	if kind == "" or not avatars.has(p.id):
 		return
 	avatars[p.id].react(kind, force(p) * k, delay(p, dist))
-	if audio != null and kind in ["riso", "suspira"] and rng.randf() < 0.4 and dist < 5.0:
-		audio.react("riso" if kind == "riso" else "suspiro", p.voz, avatars[p.id].head_pos(), p.id)
+	if kind in ["riso", "gargalhada"]:
+		_catch(p, 0.75 if kind == "gargalhada" else 0.35)
+	if audio != null and kind in ["riso", "gargalhada", "suspira"] and rng.randf() < 0.4 and dist < 5.0:
+		audio.react("riso" if kind != "suspira" else "suspiro", p.voz, avatars[p.id].head_pos(), p.id)
+
+
+func _catch(p: RefCounted, k: float) -> void:
+	## Riso pega: quem está perto e de bem com a pessoa ri um instante depois, cada um menos que o anterior.
+	if s.now < float(_laughed.get(p.room, -1.0)) and s.now > float(_laughed.get(p.room, -1.0)) - 60.0:
+		return
+	_laughed[p.room] = s.now + 5.0
+	for o: int in s.inside:
+		var q: RefCounted = s.cast[o]
+		if o == p.id or q.room != p.room or not avatars.has(o) or q.act.get("id", "") in ["dormir", "cochilar", "banho", "ducha", "passar_mal", "banheiro"]:
+			continue
+		var d: float = s.pos_at(q).distance_to(s.pos_at(p))
+		var like: float = r(q, p.id, Defs.AFIN) - r(q, p.id, Defs.RESS) - q.emo[1] * 0.6 - q.emo[3] * 0.6
+		if d > 3.5 or like < -0.15 or rng.randf() > k * (0.45 + 0.4 * q.t("empatia") + like * 0.4):
+			continue
+		avatars[o].react(pick({"riso": 0.5 + q.t("humor") * 0.6, "sorriso": 1.0, "riso_preso": 0.3}), force(q) * 0.8, delay(q, d) + 0.35)
+		if rng.randf() < 0.6:
+			_eyes[o] = {"at": p.id, "t": rng.randf_range(1.0, 2.6), "off": Vector3.ZERO, "wait": 0.3}
 
 
 func pick(o: Dictionary) -> String:
@@ -87,10 +109,10 @@ func listener(p: RefCounted, sp: int, mv: String, c: Dictionary) -> String:
 		"piada", "riso":
 			if read == "deboche" or sore > 0.5:
 				return pick({"revira_olhos": 1.0, "trinca": sore, "sorriso_torto": 0.6, "bufa": 0.5})
-			return pick({"riso": 0.6 + p.t("humor") + warm, "sorriso": 0.8, "riso_preso": 0.3, "nega": 0.25, "testa": 0.2 if warm > 0.2 else 0.0})
+			return pick({"riso": 0.6 + p.t("humor") + warm, "gargalhada": (p.t("humor") + p.t("extroversao") - 0.9) * 1.1 + warm * 0.4, "sorriso": 0.8, "riso_preso": 0.3, "nega": 0.25, "testa": 0.2 if warm > 0.2 else 0.0})
 		"grito", "xinga", "ameaca", "acusacao", "confronta_mentira":
 			return pick({"trinca": 0.4 + p.t("agressividade") * 1.4, "bufa": 0.3 + p.t("orgulho"), "recua": 0.2 + (1.0 - p.t("autoconfianca")) + r(p, sp, Defs.MEDO) * 2.0, "olhos_molhados": p.t("sensibilidade") * 1.3 - 0.35, "nega": 0.6, "engole": p.t("evita_conflito"),
-				"revira_olhos": 0.2 + p.t("humor") * 0.5, "abana": 0.4 * p.t("autoconfianca"), "boca_aberta": 0.35, "cruza": 0.4})
+				"revira_olhos": 0.2 + p.t("humor") * 0.5, "abana": 0.4 * p.t("autoconfianca"), "boca_aberta": 0.35, "cruza": 0.4, "esfrega_braco": p.t("inseguranca") * 0.6})
 		"critica", "provocacao", "rebate", "ironia", "rompe_alianca", "recusa_alianca":
 			return pick({"duvida": 0.6, "bufa": 0.3 + p.t("orgulho") * 0.8, "nega": 0.6, "engole": p.t("inseguranca"), "revira_olhos": 0.5, "sorriso_torto": 0.4 * p.t("autocontrole"), "cruza": 0.5, "desvia": p.t("evita_conflito") * 0.8})
 		"elogio", "agradece", "convite_danca":
@@ -103,15 +125,15 @@ func listener(p: RefCounted, sp: int, mv: String, c: Dictionary) -> String:
 				return pick({"desvia": 1.0, "recua": 0.5, "sorriso_torto": 0.6, "coca_nuca": 0.5})
 			return pick({"cora": 0.5 + at + p.t("inseguranca") * 0.5, "sorriso": 1.0, "riso_preso": 0.6, "engole": 0.3})
 		"fofoca", "segredo", "reage_segredo", "reage_fofoca":
-			return pick({"boca_aberta": 0.4 + p.t("fofoca") * 0.9, "espanto": 0.8, "duvida": 0.3 + p.t("leitura_social") * 0.6, "riso_preso": 0.35, "testa": 0.25, "nega": 0.3})
+			return pick({"boca_aberta": 0.4 + p.t("fofoca") * 0.9, "espanto": 0.8, "chega_perto": 0.5 + p.t("fofoca") * 0.8, "mao_queixo": p.t("leitura_social") * 0.4, "duvida": 0.3 + p.t("leitura_social") * 0.6, "riso_preso": 0.35, "testa": 0.25, "nega": 0.3})
 		"desabafo", "lamenta":
-			return pick({"concorda": 0.7, "olhos_molhados": p.t("empatia") * p.t("sensibilidade") * 1.6, "mao_peito": p.t("empatia") * 0.8, "suspira": 0.3, "desvia": 0.6 - p.t("empatia")})
+			return pick({"concorda": 0.7, "olhos_molhados": p.t("empatia") * p.t("sensibilidade") * 1.6, "mao_peito": p.t("empatia") * 0.8, "chega_perto": p.t("empatia") * 0.7, "suspira": 0.3, "desvia": 0.6 - p.t("empatia")})
 		"consolo", "conselho", "aparta":
-			return pick({"suspira": 0.9, "concorda": 0.7, "olhos_molhados": p.emo[1] * 1.5, "bufa": p.emo[3]})
+			return pick({"suspira": 0.9, "concorda": 0.7, "olhos_molhados": p.emo[1] * 1.5, "cobre_rosto": p.emo[1] * 1.1, "bufa": p.emo[3]})
 		"mente":
 			return pick({"duvida": p.t("leitura_social") * 1.4, "concorda": 0.5, "espanto": 0.6})
 		"combina_voto", "estrategia", "propoe_alianca", "promete", "indica", "declara_voto":
-			return pick({"concorda": 1.0 if c["ok"] else 0.2, "duvida": 0.5 + float(not c["ok"]), "engole": p.t("inseguranca") * 0.6, "encolhe": 0.25, "cruza": 0.2})
+			return pick({"concorda": 1.0 if c["ok"] else 0.2, "duvida": 0.5 + float(not c["ok"]), "engole": p.t("inseguranca") * 0.6, "encolhe": 0.25, "cruza": 0.2, "mao_queixo": 0.3 + p.t("leitura_social") * 0.5, "chega_perto": 0.4})
 		"pede_desculpa":
 			return pick({"suspira": 0.8, "duvida": sore, "mao_peito": p.t("perdao") * 0.6, "desvia": 0.5, "olhos_molhados": p.t("sensibilidade") * 0.6})
 		"flerte_recusa", "recusa_quarto", "recusa_desculpa", "silencio", "desconversa":

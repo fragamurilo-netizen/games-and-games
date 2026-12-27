@@ -21,6 +21,13 @@ static var _list: Array = []
 static var _time := 0.0
 
 
+## Nível gráfico (0 a 4): no Baixo a roupa só acompanha o corpo.
+static func quality(q: int) -> void:
+	limit = [0, 3, 6, 10, 14][clampi(q, 0, 4)]
+	rounds = [2, 3, 4, 4, 5][clampi(q, 0, 4)]
+	far = [0.0, 5.0, 7.0, 9.0, 14.0][clampi(q, 0, 4)]
+
+
 static func available() -> bool:
 	if not on or DisplayServer.get_name() == "headless":
 		return false

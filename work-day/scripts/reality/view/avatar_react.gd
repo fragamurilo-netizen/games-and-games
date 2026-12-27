@@ -36,12 +36,34 @@ const KIND := {
 	"coca_nuca": [2.4, 0.3, 0.8, true, {"sorriso": 0.2, "olhar_baixo": 5.0, "inclina": 5.0}],
 	"cruza": [5.0, 0.5, 1.2, true, {"franze": 0.3, "sorriso": -0.25, "palpebra": 3.0}],
 	"palmas": [2.2, 0.2, 0.5, true, {"sorriso": 0.8, "boca_abre": 2.0, "sobrancelha": 0.3}],
+	"gargalhada": [3.4, 0.22, 1.0, true, {"sorriso": 1.0, "palpebra": 10.0, "boca_abre": 4.0, "boca_larga": 0.4, "sobrancelha": 0.2}],
+	"cobre_rosto": [3.2, 0.35, 1.0, true, {"palpebra": 14.0, "sorriso": -0.2, "inclina_sob": 5.0}],
+	"esfrega_braco": [3.6, 0.5, 1.0, true, {"inclina_sob": 5.0, "olhar_baixo": 5.0, "sorriso": -0.12, "boca_larga": -0.15}],
+	"chega_perto": [2.8, 0.4, 0.9, false, {"sobrancelha": 0.3, "palpebra": -3.0, "boca_abre": 0.6}],
+	"mao_queixo": [3.4, 0.4, 0.9, true, {"franze": 0.25, "palpebra": 4.0, "boca_larga": -0.15}],
+}
+
+## O que costuma vir depois, quando a primeira onda passa: id -> [[reação, peso], ...]; o que falta para 1 é não vir nada.
+const DEPOIS := {
+	"susto": [["mao_peito", 0.3], ["riso", 0.2], ["suspira", 0.25]],
+	"boca_aberta": [["nega", 0.25], ["riso_preso", 0.2]],
+	"gargalhada": [["suspira", 0.35], ["sorriso", 0.45]],
+	"riso": [["sorriso", 0.5]],
+	"bufa": [["cruza", 0.25], ["revira_olhos", 0.15]],
+	"trinca": [["bufa", 0.3], ["cruza", 0.2]],
+	"cora": [["sorriso", 0.35], ["coca_nuca", 0.2]],
+	"olhos_molhados": [["cobre_rosto", 0.25], ["suspira", 0.3]],
+	"recua": [["esfrega_braco", 0.25], ["cruza", 0.15]],
+	"cobre_rosto": [["suspira", 0.5]],
+	"chega_perto": [["concorda", 0.3], ["espanto", 0.15]],
 }
 
 var id := ""
 var k := 0.0                 # força
 var t := 0.0
 var side := 1.0
+var rate := 1.0              # pressa desta vez: a mesma pessoa nunca repete o gesto igual
+var hand := 0                # mão usada desta vez; 0 = a mão boa
 var _queue: Array = []       # [id, força, atraso]
 var _face: Dictionary = {}
 
@@ -64,10 +86,25 @@ func update(dt: float) -> void:
 		k = q[1]
 		t = 0.0
 		side = 1.0 if randf() < 0.5 else -1.0
+		rate = randf_range(0.86, 1.16)
+		k *= randf_range(0.85, 1.08)
+		hand = -1 if randf() < 0.22 else 1
 	elif id != "":
-		t += dt
+		t += dt * rate
 		if t >= float(KIND[id][0]):
+			_after()
 			id = ""
+
+
+func _after() -> void:
+	if k < 0.45 or not _queue.is_empty():
+		return
+	var x := randf()
+	for o: Array in DEPOIS.get(id, []):
+		x -= float(o[1])
+		if x <= 0.0:
+			_queue.append([o[0], k * 0.8, randf_range(0.05, 0.5)])
+			return
 
 
 func env(lag := 0.0) -> float:
@@ -97,7 +134,7 @@ func apply(a: Object, r: Array, root: Vector3, p: String, hands: bool) -> Vector
 	var b := env(0.14)
 	var s := side
 	var H: float = a.H
-	var good := int(a.style.get("mao", -1))
+	var good := int(a.style.get("mao", -1)) * (hand if hand != 0 else 1)
 	var sit: bool = a.seated(p)
 	match id:
 		"susto":
@@ -223,4 +260,40 @@ func apply(a: Object, r: Array, root: Vector3, p: String, hands: bool) -> Vector
 				for sd: int in [1, -1]:
 					a.reach(r, root, sd, Vector3((0.012 + c) * sd, 0.735 * H, 0.27), Vector3(-0.15 * sd, 0.75, 0.6), Vector3(-sd, 0, 0.1), Vector3(sd, -0.8, -0.3), b)
 			r[B.CABECA] *= a.qx(-3.0 * e)
+		"gargalhada":
+			# dobra o corpo, a mão vai na barriga, e o ar volta com a cabeça para trás
+			var ha := sin(t * 14.0) * e * (0.65 + 0.35 * sin(t * 2.3))
+			var bend := b * (0.65 + 0.35 * sin(t * 2.1 - 0.6))
+			r[B.COLUNA] *= a.qx(15.0 * bend + 1.6 * ha)
+			r[B.PEITO] *= a.qx(8.0 * bend + 1.6 * ha) * a.qy(5.0 * s * b)
+			r[B.CABECA] *= a.qx(-12.0 * e + 7.0 * bend + 2.5 * ha) * a.qz(5.0 * s * e)
+			r[B.OMBRO_E] *= a.qz(3.0 * ha)
+			r[B.OMBRO_D] *= a.qz(-3.0 * ha)
+			if hands:
+				Poses.put(a, r, root, good, Poses.G["barriga"], b)
+			a.jaw_open = maxf(a.jaw_open, (8.0 + 4.0 * ha) * e)
+			a.eyes_shut = maxf(a.eyes_shut, 0.7 * e)
+		"cobre_rosto":
+			r[B.CABECA] *= a.qx(17.0 * e)
+			r[B.PESCOCO] *= a.qx(5.0 * b)
+			r[B.PEITO] *= a.qx(5.0 * b)
+			if hands:
+				var hd: Transform3D = a.fk(r, root, B.CABECA)
+				for sd: int in [1, -1]:
+					a.reach(r, root, sd, hd * Vector3(0.036 * sd, 0.030, 0.098), hd.basis * Vector3(-0.25 * sd, 0.95, -0.1), hd.basis * Vector3(-0.15 * sd, 0, -1), Vector3(0.6 * sd, -1.0, 0.25), b)
+			a.eyes_shut = maxf(a.eyes_shut, e)
+		"esfrega_braco":
+			# se abraça de um lado só e passa a mão no outro braço
+			r[B.CABECA] *= a.qx(6.0 * e) * a.qy(10.0 * s * e)
+			r[B.PEITO] *= a.qx(3.0 * b)
+			if hands:
+				Poses.put(a, r, root, good, Poses.G["ombro_opp"], b, Vector3(0.0, -0.045 + 0.016 * sin(t * 5.0), 0.0) * H)
+		"chega_perto":
+			r[B.COLUNA] *= a.qx(8.0 * b)
+			r[B.PEITO] *= a.qx(4.0 * b)
+			r[B.CABECA] *= a.qx(-6.0 * e) * a.qz(6.0 * s * e) * a.qy(7.0 * s * e)
+		"mao_queixo":
+			r[B.CABECA] *= a.qz(5.0 * s * e) * a.qx(3.0 * e)
+			if hands:
+				Poses.put(a, r, root, good, Poses.G["queixo"], b)
 	return root

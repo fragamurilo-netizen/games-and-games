@@ -642,6 +642,8 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	# soak leva a água (0..1) e, de 2 em 2, a espuma em décimos
 	_mesh.set_instance_shader_parameter("soak", clampf(_wet, 0.0, 1.0) + 2.0 * floorf(_foam * 10.0))
 	_mesh.set_instance_shader_parameter("soak_h", 3.0)
+	if anim.sk.has_meta("pano"):
+		anim.sk.get_meta("pano")["agua"] = clampf(_wet, 0.0, 1.0)
 	# sangue, lágrima e suor seguem a cena com o tempo do corpo: o rubor sobe rápido e some devagar
 	var red := 0.0
 	match emotion:

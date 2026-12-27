@@ -361,6 +361,7 @@ func _stage() -> void:
 		"livre2": list = Avatar.Anim.Acts.POSES.slice(12, 24)
 		"livre3": list = Avatar.Anim.Acts.POSES.slice(24)
 		"pares": list = PAIRS
+		"reacoes": list = ["gargalhada", "cobre_rosto", "esfrega_braco", "chega_perto", "mao_queixo", "susto"]
 		"dancas": list = DANCES
 		"pele": list = SKIN + SKIN
 		"roupas": list = range(24)
@@ -406,6 +407,8 @@ func _stage() -> void:
 					tag = "%s %s" % [occ, p["estilo"]]
 				"corpos":
 					tag = "%s %.2f" % [p["biotipo"], p["altura"]]
+				"reacoes":
+					tag = list[i]
 				"pele":
 					a.set_outfit("banho")
 					tag = list[i]
@@ -481,6 +484,8 @@ func _stage() -> void:
 		var dt := 0.033 if k < n else 0.0
 		for q: Array in avs:
 			_step(q, k, n, dt)
+			if kind == "reacoes" and k == 0:
+				q[0].react(str(list[avs.find(q)]), 1.0, 0.0)
 		if k == n - 1:
 			get_viewport().disable_3d = false
 		await get_tree().process_frame

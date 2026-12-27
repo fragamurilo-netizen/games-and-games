@@ -1438,8 +1438,14 @@ void fragment() {
 		vec2 dq2 = vec2(puv.x * 8.0 - puv.y * 13.0, puv.x * 6.0 + puv.y * 4.0) + 1.6 * vnoise(puv * 7.0 + 8.0);
 		float d2 = 1.0 - abs(vnoise(dq2) * 2.0 - 1.0);
 		float drape = (d1 * d1 * 0.6 + d2 * d2 * d2 * 0.6) * smoothstep(0.004, 0.05, edge) * (m == 2 ? 0.7 : 1.0) * (1.0 - smoothstep(0.006, 0.012, fw));
+#ifdef PANO
+		// a dobra grande vem do molde e da física; aqui fica só o amassado leve do uso
+		h += drape * 0.8;
+		c *= 0.985 + 0.025 * drape;
+#else
 		h += drape * 2.6;
 		c *= 0.94 + 0.10 * drape;
+#endif
 	}
 	if ((mid == 8 || shell) && (m == 1 || m == 2 || m == 7 || m == 13 || m == 14)) {
 		// barra: dobra do tecido um pouco mais escura e levantada, com a linha da costura

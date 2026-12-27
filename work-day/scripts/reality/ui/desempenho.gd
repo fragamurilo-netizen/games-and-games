@@ -6,6 +6,7 @@ extends Control
 
 const Kit = preload("res://scripts/reality/ui/kit.gd")
 const Avatar = preload("res://scripts/reality/view/avatar.gd")
+const Pano = preload("res://scripts/reality/view/avatar_pano.gd")
 const Options = preload("res://scripts/reality/ui/options.gd")
 const LAJE := 3.36                    # até onde a parede esconde quem está atrás (mesma altura de house.gd)
 const PLANOS := 4                     # câmeras por nível no teste
@@ -41,6 +42,7 @@ static func aplicar(vp: Viewport, house: Node, q: Dictionary = {}) -> void:
 	Avatar.lod_m = q.get("npc_lod_m", Avatar.lod_m)
 	Avatar.face_m = float(q.get("npc_rosto_m", Avatar.face_m))
 	var fino := clampi(int(q.get("efeitos", 2)), 0, 4)
+	Pano.quality(fino)
 	# meia resolução até o Ultra: a diferença some com o anti-serrilhado temporal e custa um quarto
 	RenderingServer.environment_set_ssao_quality(fino as RenderingServer.EnvironmentSSAOQuality, fino < 4, 0.5, 2, 50.0, 300.0)
 	RenderingServer.environment_set_ssil_quality(mini(fino, 3) as RenderingServer.EnvironmentSSILQuality, true, 0.5, 4, 50.0, 300.0)
