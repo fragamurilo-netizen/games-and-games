@@ -831,7 +831,9 @@ func _rig(dt: float) -> void:
 
 func _dof(k: String) -> void:
 	var d: CameraAttributesPractical = c._dof
-	var z: Array = FOCO.get(k, [])
+	# com MSAA sem TAA (nível média) o motor desfoca o quadro inteiro, até quem está em foco: ali fica tudo nítido
+	var vp: Viewport = c.get_viewport()
+	var z: Array = FOCO.get(k, []) if vp.use_taa or vp.msaa_3d == Viewport.MSAA_DISABLED else []
 	d.dof_blur_far_enabled = not z.is_empty()
 	d.dof_blur_near_enabled = not z.is_empty() and float(z[1]) > 0.0
 	if z.is_empty():
