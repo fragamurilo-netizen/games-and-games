@@ -29,6 +29,9 @@ void vertex(){
 		VERTEX = p + NORMAL * 0.003;
 	} else {
 		float k = gauge * edge;
+		// de longe o fio nunca fica mais fino que um terço de pixel: não pisca nem some na câmera do jogo
+		float px = length((MODELVIEW_MATRIX * vec4(p, 1.0)).xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+		k = max(k, min(px * 0.34, gauge * 3.2));
 		VERTEX = p + radial*k + surface * (UV2.y*gauge*0.42);
 		NORMAL = radial;
 	}

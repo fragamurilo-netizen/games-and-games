@@ -81,6 +81,7 @@ func _ready() -> void:
 	add_child(Sfx.new())
 	add_child(Gfx.new())
 	Save.read()
+	Save.conhece_placa()
 	grade = Gfx.broadcast_grade()
 	grade.visible = false
 	add_child(grade)

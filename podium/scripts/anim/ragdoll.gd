@@ -23,6 +23,8 @@ var _u := 1.0
 var speed := 0.0
 var hit_v := 0.0                   # velocidade da última pancada no chão (m/s), para som e reação
 var _f := 0.0
+var _tone := 0.0                   # quanto o músculo já voltou a trabalhar depois da pancada
+var _leg := -1                     # perna que dobra quando ele fica de costas
 var _down := false                 # as costas ou o peito já chegaram ao chão
 
 
@@ -140,13 +142,19 @@ func _sub() -> void:
 	if awake > 0.0 and air and _f < 0.9:
 		# proteção: as mãos vão para o chão do lado em que cai, os joelhos dobram e a cabeça se afasta do chão
 		var k := awake * 0.030
+		var trunk := (chest - (p[HI_E] + p[HI_D]) * 0.5).normalized()
+		# a mão procura o chão ao lado do corpo: com o tronco já deitado, ela não passa da cabeça
+		var ahead := fall * 0.42 * _u
+		ahead -= trunk * maxf(ahead.dot(trunk) - 0.06 * _u, 0.0)
 		for s in 2:
 			var side := (p[SH_E + s] - chest)
-			var tgt := chest + fall * 0.42 * _u + side * 1.3
+			var tgt := chest + ahead + side * 1.5
 			tgt.y = maxf(0.05, chest.y - 0.50 * _u)
 			p[HA_E + s] = p[HA_E + s].lerp(tgt, k)
 		var up := (chest - (p[HI_E] + p[HI_D]) * 0.5).normalized()
 		p[HEAD] = p[HEAD].lerp(chest + (up - fall * 0.45).normalized() * 0.27 * _u, k * 1.5)
+	if awake > 0.0 and _down:
+		_settle(chest)
 	for it in 5:
 		for l: Array in _links:
 			var a: int = l[0]
@@ -176,6 +184,38 @@ func _sub() -> void:
 			v.z *= 0.955
 			v.y = minf(v.y * (0.97 if v.y < 0.0 else 0.85), lim)
 			o[i] = p[i] - v
+
+
+## Já no chão e acordado: os braços voltam para perto do corpo e, de costas, um joelho dobra com a sola no chão.
+## É devagar, com o músculo voltando a trabalhar; quem apagou fica como caiu.
+func _settle(chest: Vector3) -> void:
+	_tone = minf(_tone + STEP * 1.6, 1.0)
+	var hips := (p[HI_E] + p[HI_D]) * 0.5
+	var trunk := (chest - hips).normalized()
+	var back := face_up()
+	var k := awake * _tone * 0.012
+	for s in 2:
+		var side := (p[SH_E + s] - chest).normalized()
+		# de bruços a mão fica ao lado do ombro, pronta para empurrar; de costas, ao lado do quadril
+		var tgt := p[SH_E + s] + side * 0.20 * _u + trunk * ((-0.36 if back else -0.04) * _u)
+		tgt.y = maxf(R[HA_E] * _u, tgt.y - 0.10 * _u)
+		var d := (tgt - p[HA_E + s]) * k
+		p[HA_E + s] += d
+		o[HA_E + s] += d
+	if back:
+		if _leg < 0:
+			_leg = 0 if p[KN_E].y >= p[KN_D].y else 1
+		var leg := _leg
+		var h := p[HI_E + leg]
+		var foot := h - trunk * 0.50 * _u
+		foot.y = R[AN_E] * _u
+		var d := (foot - p[AN_E + leg]) * k
+		p[AN_E + leg] += d
+		o[AN_E + leg] += d
+		# o joelho fica em pé, sem tombar para o lado
+		d = (h - trunk * 0.24 * _u + Vector3.UP * 0.34 * _u - p[KN_E + leg]) * k * 1.5
+		p[KN_E + leg] += d
+		o[KN_E + leg] += d
 
 
 ## Joelho só dobra para trás e cotovelo só para a frente do corpo.
