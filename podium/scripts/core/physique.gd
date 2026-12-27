@@ -66,13 +66,13 @@ const HEIGHTS := {
 
 static func discipline(sport: String, event_id: String) -> String:
 	match event_id:
-		"110mb", "100mb_f": return "barreiras"
+		"110mb", "100mb_f", "400mb", "400mb_f": return "barreiras"
 		"distancia", "distancia_f", "triplo", "triplo_m", "vara", "vara_f": return "saltos_pista"
 		"altura", "altura_m": return "altura"
 		"peso_arr", "peso_arr_f", "disco", "disco_m", "martelo", "martelo_f": return "arremesso"
 		"dardo", "dardo_f": return "dardo"
-		"800m", "800m_m": return "meio_fundo"
-		"maratona", "maratona_f": return "maratona"
+		"800m", "800m_m", "1500m", "1500m_f", "3000obs", "3000obs_f": return "meio_fundo"
+		"maratona", "maratona_f", "5000m", "5000m_f", "10000m", "10000m_f", "marcha", "marcha_f": return "maratona"
 		"aguas", "aguas_m": return "aguas"
 		"keirin", "keirin_m": return "keirin"
 		"b3_m", "b3_f": return "basquete3"
