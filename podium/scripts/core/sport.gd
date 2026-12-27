@@ -206,6 +206,16 @@ func _tick(_dt: float) -> void:
 	pass
 
 
+## O jogo está num momento em que a transmissão pode sair dele para mostrar um lance?
+func cabe_replay() -> bool:
+	return true
+
+
+## O replay ao vivo acabou e a imagem volta ainda sob a vinheta.
+func depois_do_replay() -> void:
+	pass
+
+
 func interval_active() -> bool:
 	return false
 
@@ -418,6 +428,11 @@ func step(dt: float) -> void:
 	if TvCam.mode == TvCam.FIRST:
 		cam.step(dt)
 	cine.record(dt)
+
+
+## Perfil de botões do controle neste instante (ver Ctl.SPORT_PAD).
+func comando() -> String:
+	return Ctl.perfil_de(str(ev.get("p", {}).get("tipo", "")))
 
 
 ## A transmissão está cobrindo o placar?

@@ -103,7 +103,6 @@ var pis: Dictionary = PISOS["dura"]
 var poeira: GPUParticles3D
 var c: Dictionary
 var ball: Node3D
-var trail: Trail
 var F: Array = []                  # 0 eu, 1 adversário
 var tr := PackedVector3Array()     # amostras da bola
 var bn: Array = []                 # índices dos quiques que valem para a regra
@@ -215,8 +214,6 @@ func _setup() -> void:
 	if kind == "badminton":
 		ball.scale = Vector3.ONE * 1.8
 	add_child(ball)
-	trail = Trail.new(float(c["bola"]) * 0.7, Color(1, 1, 0.8, 0.5), 18)
-	add_child(trail)
 	spot = _ring_node(Color(Hud.GOLD, 0.8))
 	mark = _ring_node(Color(0.05, 0.05, 0.08, 0.7) if kind != "badminton" else Color(1, 1, 1, 0.55))
 	if kind == "tenis":
@@ -258,7 +255,7 @@ func _extra() -> Array:
 		return []
 	if kid_p.is_empty():
 		for i in 2:
-			kid_p.append(PropsLutas.ref_person(int(rng.seed % 89) + 3 + i * 5))
+			kid_p.append(PropsLutas.ref_person(int(rng.seed % 89) + 3 + i * 5, "gandula"))
 	return [[kid_p[0], "arbitro"], [kid_p[1], "arbitro"]]
 
 
@@ -474,7 +471,6 @@ func _new_point() -> void:
 	chal = {}
 	let_ask = -1
 	blocked = [0.0, 0.0]
-	trail.clear()
 	spot.visible = false
 	mark.visible = false
 	spin_now = Vector2.ZERO
@@ -556,11 +552,6 @@ func _launch_begin(i: int) -> void:
 
 func _launch_end(sp: Dictionary, q: float) -> void:
 	_plan()
-	trail.clear()
-	var col := ""
-	if kind == "mesa":
-		col = "lado" if absf(spin_now.y) > 0.5 else ("top" if spin_now.x > 0.6 else ("corte" if spin_now.x < -0.6 else ""))
-	trail.color = SPIN_COL[col]
 	var hard: bool = float(sp.get("cost", 2.0)) >= 4.0
 	Sfx.play(str(c["som"]), 1.0 if hard else (0.5 if float(sp.get("cost", 2.0)) < 1.6 else 0.75), rng.randf_range(0.94, 1.06))
 	if kind in ["tenis","badminton","squash"] and hitter >= 0 and hitter < F.size():
@@ -2497,7 +2488,6 @@ func _ball_draw() -> void:
 		if tb > 0.10:
 			desvio = Vector3.ZERO
 	ball.position = p
-	trail.push(p, cam.position)
 	# marca de encontro no chão
 	spot.visible = st == "rali" and hitter == 1 and ih >= 0 and not missed and fate == ""
 	if spot.visible:

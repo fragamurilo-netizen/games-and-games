@@ -72,7 +72,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	RenderingServer.global_shader_parameter_set("quadra_luz", Vector4.ZERO)      # Lights acende quando o ginásio tem treliças
 	# [altura do sol, força, cor, luz do céu, brilho do céu, exposição]
 	var P := {
-		"dia": [50.0, 2.75, Color(1, 0.945, 0.86), 1.0, 0.50, 0.98],
+		"dia": [44.0, 3.25, Color(1, 0.935, 0.835), 0.84, 0.50, 0.95],
 		"manha": [28.0, 2.75, Color(1, 0.87, 0.70), 1.0, 0.50, 1.02],
 		"tarde": [17.0, 2.9, Color(1, 0.74, 0.47), 1.0, 0.50, 1.06],
 		"noite": [58.0, 2.3, Color(0.93, 0.96, 1.0), 0.6, 0.0, 0.92],

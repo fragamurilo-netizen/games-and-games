@@ -16,7 +16,7 @@ static func reset(s: TeamSport) -> void:
 	for player: Mover in s.all:
 		if player.data.has("caught") or player.k_spd == 0.0:
 			player.release()
-		for state in ["caught", "cut", "barr", "batida", "mira", "recebe", "first_touch", "enfiada"]:
+		for state in ["caught", "cut", "barr", "batida", "mira", "recebe", "first_touch", "mata", "enfiada"]:
 			player.data.erase(state)
 
 

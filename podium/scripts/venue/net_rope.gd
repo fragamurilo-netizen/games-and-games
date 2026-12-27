@@ -46,7 +46,8 @@ func setup(panel: MeshInstance3D, w: float, h: float, o: Dictionary) -> void:
 	mat.set_shader_parameter("gauge",0.0036 if hoop else (0.00225 if edge > 0.0 else 0.00295))
 	mat.set_shader_parameter("yarn",o.get("cor",Color(0.94,0.96,0.98)))
 	material_override = mat
-	var distance := 18.0 if hoop else 26.0
+	# dos níveis altos para cima os fios são tubos de verdade também na câmera do jogo
+	var distance: float = Gfx.pick([12.0, 18.0, 26.0, 46.0, 70.0]) * (0.85 if hoop else 1.0)
 	visibility_range_end = distance
 	panel.visibility_range_begin = distance
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if Gfx.at(Gfx.ULTRA) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

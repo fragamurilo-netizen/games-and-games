@@ -78,7 +78,7 @@ static func chapeu(s: TeamSport, m: Mover, direcao: Vector3) -> void:
 	var vy := sqrt(2.0 * 9.8 * (alto - s.bp.y))
 	var T := 2.0 * vy / 9.8
 	s.bv = dir * clampf((d + 2.4) / T, 2.8, 4.6) + Vector3.UP * vy
-	s.bspin = Vector3.UP.cross(dir) * -0.5
+	s.bspin = Vector3.UP.cross(dir) * -14.0
 	m.act(Plays.PASS_IN, 0.26, 0.48, null, 0.35, 1.35)
 	m.data["cool"] = 0.8
 	m.data["burst"] = 0.75

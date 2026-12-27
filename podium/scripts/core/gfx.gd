@@ -83,6 +83,26 @@ static func max_scale() -> float:
 	return SCALE[level]
 
 
+## Nível para começar, pelo nome da placa: RTX e RX 6000 para cima abrem no Ultra; a resolução automática segura os quadros.
+static func sugere(nome: String, tipo: int) -> int:
+	if tipo in [RenderingDevice.DEVICE_TYPE_CPU, RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU]:
+		return BAIXA
+	var r := RegEx.new()
+	r.compile("(?i)(rtx|rx|gtx|arc)\\D{0,6}([abv]?\\d{3,4})")
+	var m := r.search(nome)
+	if m == null:
+		return MEDIA if tipo == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU else ALTA
+	var n := int(m.get_string(2).lstrip("abvABV"))
+	match m.get_string(1).to_lower():
+		"rtx":
+			return ALTA if n in [2050, 3050, 4050] else ULTRA
+		"rx":
+			return ULTRA if n >= 6600 and n < 10000 else ALTA if n >= 5500 or n >= 570 and n < 1000 else MEDIA
+		"gtx":
+			return ALTA if n >= 1060 else MEDIA
+	return ALTA
+
+
 static func apply(n: int, fps := 0, method := 0) -> void:
 	reconstruction = clampi(method,0,EDGES.size()-1)
 	if RenderingServer.get_current_rendering_method() != "forward_plus":

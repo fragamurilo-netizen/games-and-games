@@ -1,8 +1,17 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **1.8.0**, sobre a 1.7.0 em `f9213053`. **160 provas de 53 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **1.8.1**, sobre a 1.8.0 (PR 312). **160 provas de 53 esportes**, masculino e feminino.
 
 > **Vai continuar o jogo?** Comece por [o que vem agora](docs/proximos-passos.md): gramados e sombras, pele e tatuagens, luz, esportes de inverno e transmissão, com o que já existe e o que falta em cada um.
+
+### Podium 1.8.1
+
+O [guia da versão](docs/podium-1.8.1.md) lista o que mudou, os arquivos de cada parte, os comandos de conferência e o que falta medir em placa de vídeo.
+
+- `Reposicao` conduz a bola parada por etapas (buscar, levar, pôr, autorizar, cobrar). `ReposicaoCesta` faz o mesmo no basquete, com `alto()` para a bola ao alto. Esporte novo de bola deve passar por ela em vez de teleportar a bola.
+- `MaoNaBola` e `MaoNoArremesso` ajustam a pose depois do movimento, no mesmo quadro. Mexeu na ordem de `_place_ball`: rode `volei_toque_test` e `basquete_etapas_test`.
+- `Save.conhece_placa` só troca a qualidade na primeira vez ou quando a placa muda. A escolha feita em Opções fica.
+- Na queda, `_settle` só age em quem está acordado (`awake`). Nocaute continua como caiu.
 
 ### Podium 1.8.0
 

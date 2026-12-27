@@ -34,8 +34,6 @@ func _ready() -> void:
 	s.ball = Gear.ball("futebol")
 	s.add_child(s.ball)
 	s.bp = Vector3(0,0.11,-0.36)
-	s.trail = Trail.new(0.06,Color.WHITE,14)
-	s.add_child(s.trail)
 	s.cam = TvCam.new()
 	s.add_child(s.cam)
 	s.cam.eyes = s._eyes

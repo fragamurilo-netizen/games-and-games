@@ -26,10 +26,11 @@ static func position(goal: Vector3, ball: Vector3, width: float, rush: bool) -> 
 ## permite antecipar o salto para o lado escolhido, inclusive o lado errado.
 static func aim(side: float, height: float, eta: float, ability: float, move: float, error: Vector2, guess: int, reach := 1.0) -> Vector3:
 	var penalty := guess != 2
-	var reaction := 0.035 if penalty else lerpf(0.235, 0.135, ability)
+	# De perto o goleiro não espera a bola sair: lê o pé que arma, abre braços e pernas e fecha o que der do gol.
+	var reaction := 0.035 if penalty else lerpf(0.235, 0.135, ability) * lerpf(0.42, 1.0, smoothstep(0.16, 0.52, eta))
 	var time := maxf(eta - reaction, 0.0)
 	var ready := smoothstep(0.0, 0.17, time)
-	var edge := (0.28 + 0.46 * ready) * reach + time * lerpf(4.0, 5.7, ability)
+	var edge := (0.28 + 0.46 * ready) * reach + time * lerpf(2.7, 3.9, ability)
 	var limit := minf(3.30 * reach, edge) * (1.0 - 0.22 * smoothstep(1.6, 2.55, height))
 	var x := side + error.x
 	if penalty:

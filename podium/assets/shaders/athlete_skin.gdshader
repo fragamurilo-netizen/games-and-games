@@ -375,8 +375,9 @@ void fragment() {
 		float corpo_ = 1.0 - hw;
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa + 0.10 * definicao * corpo_) * lado);
 		// ventres e sulcos: em repouso já se lê a divisão dos músculos de um atleta; contraído, ela fecha
-		vec4 mus = texture(musculos, puv);
-		float marca = definicao * (0.42 + 0.50 * tensa + 0.12 * esforco) * corpo_;
+		// Em repouso a pele e a gordura arredondam a divisão; o ventre contraído a deixa nítida.
+		vec4 mus = texture(musculos, puv, 2.2 * (1.0 - tensa));
+		float marca = definicao * (0.34 + 0.58 * tensa + 0.12 * esforco) * corpo_;
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(mus.rg, 1.0), 2.0 * marca * lado);
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
@@ -592,7 +593,7 @@ void fragment() {
 		// a película escorre dos pontos altos e junta nos poros: o brilho fica picotado, não de plástico
 		float picota = smoothstep(0.25, 0.75, noise2(suv * 1450.0) * 0.6 + (1.0 - fi.b) * 0.4);
 		picota = mix(picota, 0.5, smoothstep(0.00068, 0.0024, px));
-		rough = mix(rough, 0.24, brilho * mix(mix(0.30, 0.66, picota), mix(0.46, 0.86, picota) * mix(0.8, 1.0, heat), hw));
+		rough = mix(rough, mix(0.24, 0.31, corpo_), brilho * mix(mix(0.26, 0.60, picota), mix(0.46, 0.86, picota) * mix(0.8, 1.0, heat), hw));
 		if (max(suor, water) > 0.05 && px < 0.0026) {
 			// Coordenadas em metros no corpo em repouso. A gota não
 			// desliza quando o quadro congela ou a câmera gira.

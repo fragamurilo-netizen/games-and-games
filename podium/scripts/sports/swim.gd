@@ -69,6 +69,7 @@ func _casting() -> Array:
 	var out := super()
 	if ref_p.is_empty():
 		ref_p = Person.create("USA", "f", "tecnico", rng)
+		ref_p["juiz"] = "natacao"
 	out.append([ref_p, "arbitro"])
 	return out
 

@@ -200,7 +200,9 @@ func _furniture() -> void:
 	# árbitro com as duas bandeiras
 	var rr := RandomNumberGenerator.new()
 	rr.seed = 91
-	ump = Cast.make(Person.create("USA", "f" if fem else "m", "tecnico", rr), "arbitro")
+	var fiscal := Person.create("USA", "f" if fem else "m", "tecnico", rr)
+	fiscal["juiz"] = "campo"
+	ump = Cast.make(fiscal, "arbitro")
 	add_child(ump)
 	ump.position = O + (Vector3(6.6, 0, -3.4) if cg else (Vector3(1.0, 0, -3.3) if kind == "dardo" else Vector3(2.4, 0, -2.3)))
 	ump.rotation.y = atan2(O.x - 1.5 - ump.position.x, 2.5 - ump.position.z)

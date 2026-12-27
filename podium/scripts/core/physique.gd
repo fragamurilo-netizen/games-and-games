@@ -64,6 +64,23 @@ const HEIGHTS := {
 }
 
 
+## Quanto cada função foge da média do time, em centímetros (elencos masculinos de seleção; o feminino usa 80% disso).
+const POSTOS := {
+	"futebol": {"goleiro": 8.5, "defensor": 5.0, "lateral": -2.0, "meio": -2.0, "atacante": 1.0},
+	"futsal": {"goleiro": 3.5, "defensor": -1.0, "meio": -4.0},
+	"areia": {"goleiro": 4.0, "defensor": 1.0, "meio": -2.0},
+	"handebol": {"goleiro": 2.0, "ala": -7.0, "meio": 2.5, "pivo": 4.0},
+	"basquete": {"armador": -9.0, "ala": 1.0, "pivo": 9.0},
+	"3x3": {"ala": -1.0, "pivo": 5.0},
+	"volei": {"armador": -4.0, "pivo": 5.0, "ala": 1.0, "libero": -11.0},
+	"polo": {"goleiro": 3.0, "ala": -3.0, "defensor": 2.0, "atacante": 1.0},
+}
+
+
+static func posto(mod: String, funcao: String, female: bool) -> float:
+	return float((POSTOS.get(mod, {}) as Dictionary).get(funcao, 0.0)) * (0.8 if female else 1.0) * 0.01
+
+
 static func discipline(sport: String, event_id: String) -> String:
 	match event_id:
 		"110mb", "100mb_f": return "barreiras"

@@ -49,6 +49,8 @@ var _pod_shot := -1
 var _regras := false              # a lista de provas mostra o regulamento no lugar dos controles
 var show_fps := false              # F3
 var psel := 0
+var show_time := false            # escalação aberta na pausa
+var partida := TelasPartida.new() # montagem da prova livre
 var flash_rec := false
 var attempt := 1
 var report_page := -1
@@ -79,6 +81,7 @@ func _ready() -> void:
 	add_child(Sfx.new())
 	add_child(Gfx.new())
 	Save.read()
+	Save.conhece_placa()
 	grade = Gfx.broadcast_grade()
 	grade.visible = false
 	add_child(grade)
@@ -106,11 +109,11 @@ func _ready() -> void:
 	fl.add_child(filt)
 	_access()
 	_menu_sound()
+	Ctl.carrega_mapas()
 	Input.joy_connection_changed.connect(_joy)
 	if not Input.get_connected_joypads().is_empty():
 		# controle já ligado ao abrir: os textos saem com os botões dele até alguém tocar no teclado ou no mouse
-		Ctl.dev = Input.get_connected_joypads()[0]
-		Ctl.pad = true
+		Ctl.ligou(Input.get_connected_joypads()[0])
 
 
 ## Filtro de cores e tamanho da interface, conforme as opções de acessibilidade.
@@ -125,7 +128,7 @@ func _joy(d: int, on: bool) -> void:
 	notice_t = 3.5
 	if on:
 		if not Ctl.pad or not Ctl.dev in Input.get_connected_joypads():
-			Ctl.dev = d
+			Ctl.ligou(d)
 	elif d == Ctl.dev:
 		Ctl.release()
 		var l := Input.get_connected_joypads()
@@ -295,7 +298,11 @@ func _studio(st: Studio, dt: float) -> void:
 			if sel < es.size():
 				_hero_for(st, es[sel], str(games()["pais"]), int(games()["sd"]))
 			view = hero
-		"pais", "pais_livre":
+		"partida", "escalacao":
+			var q: Dictionary = partida.ev
+			_hero_for(st, q, partida.meu(self), Escalacao.MUNDO)
+			view = hero
+		"pais", "pais_livre", "pais_partida":
 			if sel < DB.ordem.size():
 				var cod := str(DB.ordem[sel]["cod"])
 				var melhores := DB.provas_fortes(cod, 0.0)
@@ -395,6 +402,8 @@ func _guide() -> bool:
 func full_route(m: String) -> bool:
 	if m == "carreira":
 		return int(Save.opt("percurso")) == 0 and VidaAtleta.atual.completo()
+	if m == "livre" and format == Format.STANDARD and partida.unico(base_ev):
+		return false
 	return int(Save.opt("percurso")) == 0 and (m != "livre" or format == Format.STANDARD)
 
 
@@ -403,8 +412,11 @@ func _escala() -> void:
 	if mode == "carreira":
 		people = VidaAtleta.atual.elenco(ev, int(ev.get("n", 8)))
 		return
-	people = Roster.make(ev, _country, _draw_seed)
+	var livre := mode == "livre" and format == Format.STANDARD
+	people = Roster.make(ev, _country, _draw_seed, {}, partida.rival(self) if livre else "")
 	PlayerLooks.apply_to(people[0])
+	if livre:
+		partida.veste(self, people)
 
 
 func open_event(e: Dictionary, m: String) -> void:
@@ -413,6 +425,11 @@ func open_event(e: Dictionary, m: String) -> void:
 		format = Format.STANDARD
 	base_ev = e
 	ev = Tournament.configure(e) if full_route(m) else e
+	if m == "livre" and format == Format.STANDARD and partida.unico(e):
+		# jogo único contra a seleção escolhida
+		ev = e.duplicate(true)
+		ev["amistoso"] = true
+		ev["n"] = 2
 	route = null
 	mode = m
 	var cod := str(games().get("pais", "BRA")) if m == "jogos" else str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
@@ -424,7 +441,7 @@ func open_event(e: Dictionary, m: String) -> void:
 	if m == "carreira":
 		cod = str(VidaAtleta.atual.d["pais"])
 	_country = cod
-	_draw_seed = int(games()["sd"]) if m == "jogos" else randi() % 100000
+	_draw_seed = int(games()["sd"]) if m == "jogos" else (Escalacao.MUNDO if m == "livre" and format == Format.STANDARD else randi() % 100000)
 	_sport_seed = 0 if m == "jogos" else randi_range(1, 2147483647)
 	_escala()
 	if rivalry():
@@ -872,7 +889,7 @@ func _process(dt: float) -> void:
 			_next.call()
 	elif fade < 0.0:
 		fade = minf(0.0, fade + dt * 3.0)
-	Ctl.layout = str(ev.get("p", {}).get("tipo", "")) if state == "prova" and sport != null and not sport.no_ar() else ""
+	Ctl.set_layout(sport.comando() if state == "prova" and sport != null and not sport.no_ar() else "")
 	if state == "prova" and sport != null:
 		Ctl.poll(dt, paused)
 		if not paused and not sport.interval_active() and _guide():
@@ -882,6 +899,7 @@ func _process(dt: float) -> void:
 		if Ctl.hit("start"):
 			paused = not paused
 			show_group = false
+			show_time = false
 			psel = 0
 			if not paused:
 				Ctl.release()
@@ -972,6 +990,11 @@ func _change_plan(prev: String, next: String) -> bool:
 
 
 func _pause_menu() -> void:
+	if show_time:
+		_mouse_scan()
+		if partida.passo_escala(self):
+			show_time = false
+		return
 	if sport is Duel and sport.cup != null and (Ctl.hit("guide") or (_clicked and _hover == "grupo")):
 		show_group = not show_group
 		Sfx.play("ui_move")
@@ -979,33 +1002,38 @@ func _pause_menu() -> void:
 		return
 	if live_plan() and _change_plan("left", "right"):
 		return
-	psel = _nav(TelasProvas.PAUSE.size() + int(guide_available()), psel)
+	var opcoes := TelasProvas.pausa_opcoes(self)
+	psel = _nav(opcoes.size(), psel)
 	if Ctl.hit("back") and not Ctl.hit("start"):
 		paused = false
 		_grab_mouse()
 		Ctl.release()
 	elif _ok("p"):
 		paused = false
-		match psel:
-			0:
+		match str(opcoes[psel][2]):
+			"segue":
 				_grab_mouse()
 				Ctl.release()
-			1: _go(func() -> void:
+			"escala":
+				paused = true
+				show_time = true
+				partida.abre_no_jogo(self, sport as TeamSport)
+			"recomeca": _go(func() -> void:
 				_last_plan = sport.game_plan
 				_clear_scene()
 				state = "carrega"
 				_load_event())
-			2:
+			"opcoes":
 				paused = true
 				in_pause = true
 				_open("opcoes")
-			3: _go(func() -> void:
+			"sai": _go(func() -> void:
 				hud.clear_msgs()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				state = "programa" if mode == "jogos" else ("vida" if mode == "carreira" else "lista")
 				_backdrop()
 				_menu_sound())
-			4:
+			"guia":
 				lesson = 0
 				psel = 0
 				Ctl.release()
@@ -1027,10 +1055,10 @@ func _leave_opts() -> void:
 		state = "prova"
 		t = 0.0
 		paused = true
-		psel = 2
+		psel = maxi(0, TelasProvas.pausa_opcoes(self).find_custom(func(o: Array) -> bool: return o[2] == "opcoes"))
 	else:
 		_open("menu")
-		sel = 4
+		sel = TelasInicio.lugar(self, "opcoes")
 
 
 var _rep := 0.0
@@ -1152,7 +1180,9 @@ func _menus(dt: float) -> void:
 			if editor.navigate(self, dt):
 				_open("menu")
 				sel = TelasInicio.lugar(self, "atletas")
-		"pais", "pais_livre":
+		"partida": partida.passo(self)
+		"escalacao": partida.passo_escala(self)
+		"pais", "pais_livre", "pais_partida":
 			sel = _nav(DB.ordem.size(), sel, TelasJogos.COLS)
 			# ombros: pula para a próxima letra
 			var salto := int(Ctl.hit("r")) - int(Ctl.hit("l"))
@@ -1161,6 +1191,12 @@ func _menus(dt: float) -> void:
 				while sel + salto >= 0 and sel + salto < DB.ordem.size() and DB._chave(DB.ordem[sel]["nome"])[0] == letra:
 					sel += salto
 				Sfx.play("ui_move")
+			if state == "pais_partida" and (_back() or _ok()):
+				if Ctl.hit("back"):
+					partida.volta(self)
+				else:
+					partida.escolheu(self, str(DB.ordem[sel]["cod"]))
+				return
 			if _back():
 				_open("menu" if state == "pais" else "lista")
 			elif _ok():
@@ -1235,7 +1271,10 @@ func _menus(dt: float) -> void:
 				if _hover == "pais" and _clicked:
 					_open("pais_livre")
 				else:
-					open_event(l[sel], "livre")
+					if format == Format.STANDARD:
+						partida.abre(self, l[sel])
+					else:
+						open_event(l[sel], "livre")
 		"recordes":
 			var hop := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 			if hop != 0 or (_clicked and _hover.begins_with("aba")):
@@ -1493,6 +1532,8 @@ func _open(s: String) -> void:
 	_hover = ""
 	if s == "lista" and not ev.is_empty():
 		sel = maxi(0, list().find(base_ev if ev.has("fase") or ev.has("pools") or ev.has("chave") else ev))
+	elif s == "pais_partida":
+		sel = maxi(0, DB.ordem.find(DB.country(partida.meu(self) if partida.alvo == "meu" else partida.rival(self))))
 	elif s in ["pais", "pais_livre"]:
 		var atual := str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
 		sel = maxi(0, DB.ordem.find(DB.country(atual)))
@@ -1668,7 +1709,9 @@ func _hud(h: Hud) -> void:
 		"titulo": TelasInicio.title(self, h)
 		"menu": TelasInicio.menu(self, h)
 		"atletas": editor.draw(h)
-		"pais", "pais_livre": TelasJogos.countries(self, h)
+		"pais", "pais_livre", "pais_partida": TelasJogos.countries(self, h)
+		"partida": partida.desenha(self, h)
+		"escalacao": partida.desenha_escala(self, h)
 		"programa": TelasJogos.program(self, h)
 		"quadro", "quadro_livre", "final": TelasJogos.table(self, h)
 		"lista": TelasProvas.list(self, h)
@@ -1690,7 +1733,9 @@ func _hud(h: Hud) -> void:
 		"controles": TelasInicio.pads(self, h)
 		"carrega": TelasProvas.loading(self, h)
 		"prova":
-			if paused:
+			if paused and show_time:
+				partida.desenha_escala(self, h)
+			elif paused:
 				TelasProvas.pause(self, h)
 			elif lesson >= 0:
 				TelasProvas.guide(self, h)
@@ -1753,7 +1798,7 @@ var _fit := {}
 func _help_box(h: Hud, p: Vector2, lines: Array, w: float, room: float, event := {}) -> void:
 	var previous_layout := Ctl.layout
 	if not event.is_empty():
-		Ctl.layout = str(event.get("p",{}).get("tipo",""))
+		Ctl.layout = Ctl.perfil_de(str(event.get("p",{}).get("tipo","")))
 	var buttons := str(Ctl.pads) + str(Ctl.icons) + Ctl.layout if Ctl.pad else str(Ctl.keys)
 	var id := "%d %d %.1f %s %s" % [w, room, h.text_w("M", 22.0, "texto"), "|".join(lines), buttons]
 	if not _fit.has(id):
@@ -1763,13 +1808,22 @@ func _help_box(h: Hud, p: Vector2, lines: Array, w: float, room: float, event :=
 			sz -= 1.0
 			tall = -sz * 0.55
 			for q: String in lines:
+				_ajuda_perfil(q, event)
 				tall += _help_line(h, Vector2.ZERO, q, w, sz, false) + sz * 0.55
 		_fit[id] = sz
 	var k: float = _fit[id]
 	var y := 0.0
 	for q: String in lines:
+		_ajuda_perfil(q, event)
 		y += _help_line(h, p + Vector2(0, y), q, w, k) + k * 0.55
 	Ctl.layout = previous_layout
+
+
+## A linha que fala da defesa mostra os botões de quem está sem a bola.
+func _ajuda_perfil(linha: String, event: Dictionary) -> void:
+	var e := event if not event.is_empty() else ev
+	var tipo := Ctl.perfil_de(str(e.get("p", {}).get("tipo", "")))
+	Ctl.layout = tipo + "_def" if (linha.begins_with("Sem a bola") or linha.begins_with("Defesa:")) and Ctl.SPORT_PAD.has(tipo + "_def") else tipo
 
 
 ## Linha de ajuda com teclas no meio do texto e quebra de linha. Devolve a altura.
@@ -1805,6 +1859,7 @@ const CREDITS := [
 	["Corpos, cabelos e roupas de base", "MakeHuman e MPFB 2, ativos em CC0 1.0."],
 	["Movimentos", "CMU Graphics Lab Motion Capture Database, de uso livre, e Universal Animation Library, de Quaternius, em CC0 1.0."],
 	["Bandeiras", "flag-icons, de Panayiotis Lipiridis, licença MIT."],
+	["Controles", "Mapas de botões do SDL_GameControllerDB, licença zlib."],
 	["Letras", "Archivo, de Omnibus-Type, em cortes próprios do jogo, licença SIL Open Font 1.1."],
 	["Marca, ícones, sons, texturas, placas, cavalos e arenas", "Gerados pelos programas do próprio jogo."],
 	["Sem vínculo oficial", "Atletas, nomes e marcas são inventados. O jogo não tem ligação com nenhuma entidade esportiva."],

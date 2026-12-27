@@ -261,7 +261,8 @@ func broadcast(s: Node, dt: float) -> void:
 	if campo:
 		# futebol de 11: cerca de 34 m de lado a lado, com quem recebe sempre dentro. Mais baixa e mais perto, a câmera mostra
 		# o atleta com um oitavo da altura da tela e deixa a arquibancada aparecer atrás do lance
-		span = 19.2
+		span = 18.4
+		mount.y = 14.8             # baixa como a câmera principal de um estádio: vê-se o corpo, não o alto da cabeça
 	var curta: bool = not basket and "pitch" in s and str(s.pitch) in ["futsal", "areia"]
 	if curta:
 		# salão e areia: câmera de beira de quadra, mais baixa e mais perto, para ler o drible e o pé na bola

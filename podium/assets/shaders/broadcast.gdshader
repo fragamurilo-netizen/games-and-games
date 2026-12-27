@@ -88,7 +88,7 @@ void fragment() {
 		float sat = (g - min(c.r, min(c.g, c.b))) / max(g, 0.001);
 		float verde = smoothstep(0.0, 0.12, c.g - max(c.r, c.b));
 		float saturation = look == 2 ? 0.84 : (look == 1 ? 0.985 : 0.945);
-		saturation -= 0.11 * verde + 0.13 * smoothstep(0.55, 0.95, sat);
+		saturation -= 0.20 * verde + 0.13 * smoothstep(0.55, 0.95, sat);
 		c = mix(vec3(luma(c)), c, mix(saturation, 1.0, skin * 0.75));
 		// Contraste em luminância, com o pé da curva mais aberto nas
 		// arquibancadas. Devolve a crominância sem recortar um canal

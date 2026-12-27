@@ -11,7 +11,7 @@ static func event(id: String) -> Dictionary:
 
 
 ## Lista de competidores: o do jogador primeiro. sd fixa os nomes (mesma edição dos jogos, mesmos atletas).
-static func make(ev: Dictionary, mine: String, sd: int, custom := {}) -> Array:
+static func make(ev: Dictionary, mine: String, sd: int, custom := {}, rival := "") -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(ev["id"]) + str(sd))
 	var n := int(ev.get("n", 8))
@@ -26,6 +26,10 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}) -> Array:
 	out[0]["eu"] = true
 	if not custom.is_empty():
 		out[0].merge(custom, true)
+	if rival != "" and rival != mine:
+		# o adversário escolhido pelo jogador está sempre na disputa
+		pool = pool.filter(func(q: Array) -> bool: return q[1] != rival)
+		pool.push_front([99.0, rival])
 	for i in mini(n - 1, pool.size()):
 		out.append(person(ev, pool[i][1], sd))
 	if ev.get("time", false):
@@ -45,6 +49,9 @@ static func person(ev: Dictionary, cod: String, sd: int, k := 0) -> Dictionary:
 	if k > 0:
 		p["forca"] = clampf(float(p["forca"]) - 0.025 * k, 0.3, 1.0)     # segundo e terceiro do país
 		p["vaga"] = k
+	if sd == Escalacao.MUNDO and k == 0:
+		# seleção de sempre do jogo livre: a força segue a tradição do país, com pouco sorteio
+		p["forca"] = clampf(lerpf(Person.nivel_medio(cod, str(ev.get("id", "")), str(ev.get("forte", ""))), float(p["forca"]), 0.25), 0.3, 1.0)
 	p["mundo"] = sd                      # a edição a que ele pertence: é dela que sai o passado (Historico)
 	Atributos.prepara(p, ev, sd)
 	return p
@@ -78,7 +85,8 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoe
 	var out: Array = []
 	for i in n:
 		var q := Person.create(p["pais"], sexos[i] if i < sexos.size() else p["sexo"], tipo, rng,
-			str(p.get("modalidade", "")), str(p.get("prova_id", "")))
+			str(p.get("modalidade", "")), str(p.get("prova_id", "")),
+			Person.Physique.posto(mod, str(funcoes[i]) if i < funcoes.size() else "", str(sexos[i] if i < sexos.size() else p["sexo"]) == "f"))
 		q["eu"] = p["eu"]
 		q["mundo"] = int(p.get("mundo", 1))
 		q["forca"] = p.get("forca_base", p["forca"])
