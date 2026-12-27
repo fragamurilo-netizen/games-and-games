@@ -547,7 +547,24 @@ func night_glow(hex: String, e: float) -> Material:
 
 
 func mirror(xf: Transform3D, size: Vector2) -> void:
-	mirrors.add(self, xf, size)
+	mirrors.add(self, xf, size, _room_box(xf.origin + xf.basis.z * 0.4))
+
+
+## Caixa e cores do cômodo onde o ponto está: o espelho desenha esse volume quando não há câmera planar.
+func _room_box(p: Vector3) -> Dictionary:
+	var letra := layout.room_at(p)
+	var a := Vector2(INF, INF)
+	var b := -a
+	for z in layout.rows.size():
+		var linha: String = layout.rows[z]
+		for x in linha.length():
+			if linha[x] == letra:
+				a = a.min(Vector2(x, z))
+				b = b.max(Vector2(x + 1, z + 1))
+	var r: Dictionary = layout.rooms.get(letra, {})
+	var cor := func(k: String, senao: String) -> Color:
+		return Color(str(Mats._resolve(r.get(k, senao)).get("a", senao)))
+	return {"min": Vector3(a.x, 0.0, a.y), "max": Vector3(b.x, layout.height, b.y), "piso": cor.call("piso", "#8a7a68"), "parede": cor.call("parede", "#d8ccb8")}
 
 
 func neon(xf: Transform3D, texto: String, cor: String, tam: float, cut := true) -> void:
@@ -1039,7 +1056,7 @@ func _cameras_mesh() -> void:
 		var room := layout.room_at(q[0] + xf.basis.z * 0.2)
 		var s: Vector2 = q[2]
 		(_walls_mb[room] as MeshBatch).rbox(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.008)), Vector3(s.x + 0.09, s.y + 0.09, 0.03), 0.008, Mats.surface("metal_preto", 1))
-		mirrors.add(self, xf * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.0085)), s)
+		mirrors.add(self, xf * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.0085)), s, _room_box(xf.origin + xf.basis.z * 0.4))
 
 
 func _event_rig() -> void:
@@ -1774,7 +1791,12 @@ func _decor() -> void:
 		["L", 34.92, 4.0, 270, "quadro", 1.7, 1.0], ["L", 33.4, 6.92, 180, "prateleira"], ["L", 28.08, 1.9, 90, "tapecaria", "#c99a3c"],
 		["A", 9.92, 1.1, 270, "tapecaria", "#d98a5b"], ["A", 9.92, 5.7, 270, "cabideiro"], ["A", 0.08, 5.6, 90, "prateleira"], ["A", 4.6, 6.92, 180, "chapeus"],
 		["B", 10.08, 1.1, 90, "tapecaria", "#5f8a4a"], ["B", 10.08, 5.7, 90, "cabideiro"], ["B", 19.92, 5.6, 270, "prateleira"], ["B", 15.3, 6.92, 180, "chapeus"],
-		["X", 35.08, 5.0, 90, "relogio"], ["W", 25.7, 6.92, 180, "cabideiro"], ["K", 5.08, 11.75, 90, "lousa"], ["K", 12.5, 9.08, 0, "relogio"], ["M", 36.6, 9.08, 0, "relogio"], ["V", 3.6, 13.08, 0, "prateleira"]]:
+		["X", 35.08, 5.0, 90, "relogio"], ["W", 25.7, 6.92, 180, "cabideiro"], ["K", 5.08, 11.75, 90, "lousa"], ["K", 12.5, 9.08, 0, "relogio"], ["M", 36.6, 9.08, 0, "relogio"], ["V", 3.6, 13.08, 0, "prateleira"],
+		["C", 41.0, 6.92, 180, "no_ar"], ["H", 41.5, 7.08, 0, "no_ar"], ["X", 35.08, 3.05, 90, "monitores"], ["L", 28.08, 5.25, 90, "tv"],
+		["A", 6.7, 6.92, 180, "split"], ["B", 13.3, 6.92, 180, "split"], ["L", 29.6, 6.92, 180, "split"], ["X", 39.92, 2.4, 270, "split"], ["M", 38.6, 9.08, 0, "split"], ["C", 43.92, 1.7, 270, "split"],
+		["A", 9.0, 0.08, 0, "escuta"], ["B", 11.0, 0.08, 0, "escuta"], ["K", 12.0, 9.08, 0, "escuta"], ["S", 32.4, 9.08, 0, "escuta"], ["J", 14.4, 9.08, 0, "escuta"], ["W", 27.92, 6.2, 270, "escuta"], ["X", 39.4, 0.08, 0, "escuta"], ["L", 34.3, 0.08, 0, "escuta"], ["M", 36.9, 9.08, 0, "escuta"], ["C", 40.08, 2.3, 90, "escuta"], ["H", 22.0, 7.08, 0, "escuta"],
+		["D", 1.5, 9.08, 0, "placa", "VIP"], ["D", 3.7, 9.08, 0, "placa", "!BÁSICO"], ["W", 24.55, 0.08, 0, "placa", "BANHO: 5 MINUTOS"], ["V", 1.55, 17.92, 180, "escala"], ["V", 0.08, 14.2, 90, "tabua"], ["V", 4.55, 13.08, 0, "cestos"],
+		["M", 43.92, 10.95, 270, "treino"], ["R", 43.92, 29.0, 270, "chevrons", "RESISTÊNCIA"], ["R", 31.08, 29.6, 90, "chevrons", "VELOCIDADE"]]:
 		var room: String = q[0]
 		_cur_room = room
 		var rng := RandomNumberGenerator.new()
@@ -1790,6 +1812,8 @@ func letters(xf: Transform3D, texto: String, tam: float, cor: Color, meio := tru
 	var t := TextMesh.new()
 	t.text = texto
 	t.font = FONT if texto == texto.to_upper() else preload("res://assets/fonts/Barlow-SemiBold.ttf")
+	if texto.is_valid_int():
+		t.font = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")      # nas outras duas o "2" não fecha a malha
 	t.font_size = 48
 	t.pixel_size = tam / 34.0
 	t.depth = 0.0008

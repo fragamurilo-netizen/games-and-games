@@ -1,5 +1,5 @@
 extends Node
-## Fotos da casa: --tool=reality/house_shot --out=DIR [--so=id1,id2] [--hora=12] [--q=alta] [--festa=1] [--evento=eliminacao] [--fps=1]
+## Fotos da casa: --tool=reality/house_shot --out=DIR [--so=id1,id2] [--hora=12] [--q=alta] [--festa=1] [--evento=eliminacao] [--fps=1] [--viva=0.8]
 ## ids: "cima_dia", "cima_noite", "cima_tarde", "cima_x_z_dist" ou qualquer câmera fixa de casa.json. Sufixo "@21" muda a hora.
 
 const Leave = preload("res://scripts/reality/leave.gd")
@@ -30,6 +30,16 @@ func _ready() -> void:
 		h.set_party({"nome": a.festa, "cores": FESTAS.get(a.festa, FESTAS.neon)}, true)
 	if a.evento != "":
 		h.set_event_light(a.evento)
+	if a.has("viva"):      # --viva=0.8: casa em uso com esse nível de sujeira, como house_marks.gd desenha na temporada
+		var mk := preload("res://scripts/reality/view/house_marks.gd").new()
+		add_child(mk)
+		var quer := {}
+		for i in l.slots.size():
+			var tg := str(l.slots[i].tag)
+			var k: String = {"dormir": "cama", "dormir_lider": "cama", "comer": "prato", "bar": "copo"}.get(tg, "")
+			if k != "" and i % 2 == 0:
+				quer["%s%d" % [k, i]] = [k, mk._lugar(k, l.slots[i]), i]
+		mk.mostrar(quer, l.furniture, float(a.viva), 0.7)
 	var cam := Camera3D.new()
 	cam.near = 0.05
 	cam.far = 900.0
@@ -65,6 +75,13 @@ func _ready() -> void:
 			cam.position = alvo + Vector3(sin(yaw) * cos(pit), -sin(pit), cos(yaw) * cos(pit)) * dist
 			cam.look_at(alvo)
 			h.set_focus(alvo)
+		elif id.begins_with("olho_"):      # olho_x_y_z_ax_ay_az_fov
+			var o := id.split("_")
+			h.set_cutaway(false)
+			cam.fov = float(o[7])
+			cam.position = Vector3(float(o[1]), float(o[2]), float(o[3]))
+			cam.look_at(Vector3(float(o[4]), float(o[5]), float(o[6])))
+			h.set_focus(cam.position)
 		elif pts.has(id):
 			var c: Dictionary = pts[id]
 			h.set_cutaway(false)

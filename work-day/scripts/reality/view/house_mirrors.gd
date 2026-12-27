@@ -12,9 +12,12 @@ var _res := 720
 var _wait := 0.0
 
 
-func add(parent: Node3D, xf: Transform3D, size: Vector2) -> void:
+func add(parent: Node3D, xf: Transform3D, size: Vector2, sala := {}) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://assets/shaders/reality_espelho.gdshader")
+	if not sala.is_empty():
+		for k: Array in [["sala_min", "min"], ["sala_max", "max"], ["cor_piso", "piso"], ["cor_parede", "parede"]]:
+			m.set_shader_parameter(k[0], sala[k[1]])
 	var right := xf.basis.z.cross(Vector3.UP).normalized()   # direita da câmera que olha para fora do espelho
 	var c := xf.origin
 	var h := size * 0.5
