@@ -55,7 +55,14 @@ uniform float brilho = 0.0;         // cristais do collant
 uniform float elastico = 0.0;       // cós largo de elástico na peça de baixo
 uniform float belt_bot = 0.0;      // cinto com passadores na calça
 uniform int sub = 0;                // estampa tom sobre tom da camisa (0 = lisa)
+uniform float sub_forca = 1.0;
 uniform float crest = 0.0;          // escudo no peito esquerdo
+uniform float lateral_cheia = 0.0;  // painel lateral na segunda cor (1) ou no mesmo tom (0)
+uniform float recorte = 1.0;        // força das cores dos painéis do molde
+uniform int punho = 0;              // 1 uma faixa, 2 duas, 3 canelado largo
+uniform int gola = 0;               // 1 polo, 2 com botões, 3 V transpassado
+uniform int num_estilo = 0;         // 0 contorno, 1 cheio, 2 sombra, 3 vazado
+uniform float num_escala = 1.0;
 // Casca do uniforme: UV2.x = 0 peça de cima, 1 peça de baixo, 2 saia; UV2.y = folga (dobras aparecem mais)
 
 // Filetes em metros. A cobertura média de um fio fino cai com a distância.
@@ -78,13 +85,23 @@ vec3 transfer(vec3 c, bool back, vec2 center, vec2 size, ivec3 glyph_ids, int co
 		return c;
 	}
 	float fill = text_mask(back, center, size, glyph_ids, count);
-	if (pixel < stroke * 2.5) {
-		vec2 u = vec2(stroke, 0.0);
-		vec2 v = vec2(0.0, stroke / torso_m);
-		float edge = max(text_mask(back, center + u, size, glyph_ids, count), text_mask(back, center - u, size, glyph_ids, count));
-		edge = max(edge, max(text_mask(back, center + v, size, glyph_ids, count), text_mask(back, center - v, size, glyph_ids, count)));
+	if (num_estilo != 1 && pixel < stroke * 2.5) {
+		// quatro amostras servem à borda (0), à sombra (2) e ao algarismo vazado (3)
+		float afasta = num_estilo == 3 ? 1.5 : (num_estilo == 2 ? 0.8 : 1.0);
+		vec2 desvio = num_estilo == 2 ? vec2(1.0, -1.0) * stroke : vec2(0.0);
+		vec2 u = vec2(stroke * afasta, 0.0);
+		vec2 v = vec2(0.0, stroke * afasta / torso_m);
+		vec2 base = center + desvio * vec2(1.0, 1.0 / torso_m);
+		vec4 em_volta = vec4(text_mask(back, base + u, size, glyph_ids, count), text_mask(back, base - u, size, glyph_ids, count),
+			text_mask(back, base + v, size, glyph_ids, count), text_mask(back, base - v, size, glyph_ids, count));
+		float perto = 1.0 - smoothstep(1.5 * stroke, 2.5 * stroke, pixel);
+		if (num_estilo == 3) {
+			float dentro = min(min(em_volta.x, em_volta.y), min(em_volta.z, em_volta.w));
+			return mix(c, text_col, fill * (1.0 - 0.94 * dentro * perto));
+		}
+		float edge = max(max(em_volta.x, em_volta.y), max(em_volta.z, em_volta.w));
 		vec3 outline = dot(text_col, vec3(0.30, 0.59, 0.11)) > 0.40 ? vec3(0.012, 0.019, 0.042) : vec3(0.92);
-		c = mix(c, outline, 0.87 * edge * (1.0 - smoothstep(1.5 * stroke, 2.5 * stroke, pixel)));
+		c = mix(c, num_estilo == 2 ? top_col3 : outline, 0.87 * edge * perto);
 	}
 	return mix(c, text_col, fill);
 }
@@ -165,12 +182,64 @@ vec3 lettering(vec3 c, float d, float pixel) {
 		if (!back && (design == CUT_FOOTBALL || design == CUT_KEEPER || design == CUT_HOCKEY || design == CUT_VOLLEYBALL)) {
 			cy = 0.653;
 		}
+		h *= num_escala;
 		c = transfer(c, back, vec2(0.0, cy), h, ivec3(number.xy, -1), n, pixel);
 	}
 	return c;
 }
 
 #include "kit_street.gdshaderinc"
+
+// Gola escolhida no ateliê, por cima de qualquer molde. d: distância até a borda do decote, em metros.
+vec3 gola_feita(vec3 c, float d, float pixel, inout float height) {
+	float x = c0.x * 0.19;
+	float ax = abs(x);
+	bool frente = c0.y > 0.0;
+	float abaixo = (0.985 - top_neck.x - c1.z) * torso_m;      // quanto desceu a partir do fundo do decote
+	float s = max(pixel, 0.00035);
+	if (gola == 3) {
+		// uma ponta da tira passa por cima da outra e fica presa por um pesponto
+		if (frente) {
+			float aba = x * 0.62 - abaixo;
+			float dobra_v = stitch(aba + 0.013, 0.0012, s) * smoothstep(-0.022, -0.014, x) * (1.0 - smoothstep(0.018, 0.026, x));
+			c *= 1.0 - 0.42 * dobra_v;
+			height += 0.0012 * dobra_v;
+		}
+		return c;
+	}
+	// carcela com botões, com a aba de cima costurada em volta
+	float altura = gola == 1 ? 0.104 : 0.128;
+	if (frente && ax < 0.03 && abaixo > -0.01 && abaixo < altura + 0.02) {
+		float borda_c = min(0.0145 - ax, altura - abaixo);
+		float tira = smoothstep(-s, s, borda_c);
+		c *= 1.0 - 0.30 * exp(-max(-borda_c, 0.0) / 0.0022) * (1.0 - tira);
+		c = mix(c, gola == 2 ? mix(top_col, trim_col, 0.12) : top_col * 0.96, tira);
+		c *= 1.0 - 0.30 * stitch(borda_c - 0.0028, 0.0005, s) * step(0.35, fract(abaixo * 420.0));
+		float passo = gola == 1 ? 0.042 : 0.036;
+		float k = clamp(floor((abaixo - 0.012) / passo + 0.5), 0.0, gola == 1 ? 1.0 : 2.0);
+		float r = length(vec2(x, abaixo - 0.016 - k * passo));
+		float botao = 1.0 - smoothstep(0.0050 - s, 0.0050 + s, r);
+		c *= 1.0 - 0.35 * (1.0 - smoothstep(0.0050, 0.0078, r)) * (1.0 - botao);
+		float furo = 1.0 - smoothstep(0.0006, 0.0006 + s, abs(length(vec2(abs(x) - 0.0013, abs(abaixo - 0.016 - k * passo) - 0.0013))));
+		c = mix(c, vec3(0.90, 0.91, 0.93) * (1.0 - 0.6 * furo) * (0.86 + 0.14 * smoothstep(0.0036, 0.0030, r)), botao);
+		height += 0.0011 * tira + 0.0019 * botao;
+	}
+	if (gola == 1) {
+		// aba dobrada: acompanha o decote por fora e termina em ponta de cada lado da carcela
+		float aba = (frente ? 0.046 : 0.040) - d;
+		if (frente) {
+			aba = min(aba, (ax * 1.10 - abaixo + 0.003) * 0.67);
+		}
+		float por_cima = smoothstep(-s, s, aba);
+		c *= 1.0 - 0.46 * exp(-max(-aba, 0.0) / 0.0042) * (1.0 - por_cima);
+		float cana = 0.5 + 0.5 * sin((c0.x * 0.19 + c0.y) * 2100.0);
+		vec3 malha_g = trim_col * (1.0 - 0.10 * cana * (1.0 - smoothstep(0.0009, 0.0030, pixel)));
+		malha_g = mix(malha_g, top_col3, 0.92 * stitch(aba - 0.0068, 0.0013, s));
+		c = mix(c, malha_g, por_cima);
+		height += 0.0026 * smoothstep(-0.0008, 0.0016, aba);
+	}
+	return c;
+}
 
 // Detalhes de construção. Primeiro os painéis, depois números e escudos.
 vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
@@ -350,7 +419,7 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 			bool jacket = design == CUT_RIDING;
 			bool baseball = design == CUT_BASEBALL;
 			float half_width = jacket ? 0.022 : 0.014;
-			float base = (jacket || baseball) ? top_hem : 0.68;
+			float base = (jacket || baseball) ? top_hem : (gola == 0 ? 0.68 : 2.0);
 			float strip = smoothstep(base, base + 0.012, t) * stitch(x, half_width, s);
 			float slot = abs(fract((0.838 - t) * 7.8 + 0.5) - 0.5) * torso_m / 7.8;
 			float button = strip * stitch(length(vec2(x, slot)), jacket ? 0.0064 : 0.0047, s);
@@ -362,7 +431,7 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 				c = mix(c, white, (1.0 - smoothstep(-s, s, fold + 0.034)));
 				c = mix(c, navy, 0.92 * stitch(fold, 0.018, s));
 				height += 0.0017 * stitch(fold, 0.015, s);
-			} else if (design == CUT_STAFF) {
+			} else if (design == CUT_STAFF && gola == 0) {
 				float fold = ax - 0.034 + (t - 0.84) * 0.16;
 				float collar = stitch(fold, 0.022, s) * smoothstep(0.823, 0.863, t);
 				c = mix(c, top_col * 1.85, collar);
@@ -460,9 +529,11 @@ void fragment() {
 	if (d < -borda) {
 		discard;
 	}
-	// Gola, cava e barra: a borda do pano vira cobertura das amostras do MSAA, em vez de um degrau por pixel.
-	ALPHA = clamp(0.5 + d * 20.0, 0.0, 1.0);
-	ALPHA_SCISSOR_THRESHOLD = clamp(0.5 - borda * 20.0, 0.004, 0.5);
+	// Gola, cava e barra: a borda do pano vira cobertura das amostras do MSAA, em vez de um degrau por pixel. A opacidade
+	// chega a 1 em um pixel: o motor descarta do passo de profundidade tudo que ficar abaixo de 0,99, e a tira da gola,
+	// do punho e da barra sumia inteira.
+	ALPHA = clamp(0.5 + 0.5 * d / borda, 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = 0.02;
 	ALPHA_ANTIALIASING_EDGE = 0.5;
 	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	// Na peça por dentro da calça o cós é a camada externa.
@@ -499,9 +570,26 @@ void fragment() {
 	float x = c0.x * 0.19;
 	float y = c1.z * torso_m;
 	float span = max(fwidth(x), fwidth(y));
-	vec3 c;
+	// uma chamada só: o compilador embute o corpo inteiro a cada chamada
+	int desenho = bottom ? (bot_pattern == 33 ? top_pattern : (bot_pattern < 20 ? bot_pattern : 0)) : top_pattern;
+	vec3 c = kit_pattern(desenho, bottom ? bot_col : top_col, bottom ? bot_col2 : top_col2, bottom ? trim_col : top_col3);
 	if (bottom) {
-		c = kit_pattern(bot_pattern, bot_col, bot_col2, trim_col);
+		if (bot_pattern >= 30) {
+			float perna_m = (bot_leg - c1.y) * limbs_m;
+			float ps = max(span, 0.0004);
+			float fora = smoothstep(0.50, 0.60, abs(c0.x));
+			float lz = abs(c0.y - 0.008);
+			if (bot_pattern == 30) {
+				c = mix(c, bot_col2, 1.0 - smoothstep(0.034 - ps, 0.034 + ps, perna_m));
+				c = mix(c, trim_col, stitch(perna_m - 0.041, 0.0022, ps));
+			} else if (bot_pattern == 31) {
+				float cunha = 0.012 + 0.052 * smoothstep(-0.02, bot_leg, c1.y);
+				c = mix(c, bot_col2, fora * (1.0 - smoothstep(cunha - ps, cunha + ps, lz)));
+				c = mix(c, trim_col, fora * stitch(lz - cunha - 0.006, 0.0018, ps));
+			} else if (bot_pattern == 32) {
+				c = mix(c, bot_col2, fora * stitch(lz - 0.014, 0.0055, ps));
+			}
+		}
 		if (bot_pattern == 20) { // friso lateral na perna: faixa reta na costura de fora, igual em qualquer quadril
 			float fz = max(fwidth(c0.y), 0.0005) * 1.2;
 			c = mix(bot_col, bot_col2, (1.0 - smoothstep(0.020 - fz, 0.020 + fz, abs(c0.y - 0.008))) * smoothstep(0.50, 0.60, abs(c0.x)));
@@ -515,8 +603,8 @@ void fragment() {
 			float outer = smoothstep(0.50, 0.64, abs(c0.x));
 			float panel = outer * (1.0 - smoothstep(-px, px, side));
 			float tape = outer * stitch(side - 0.003, 0.0015, px);
-			if (bot_pattern != 20) {
-				c = mix(c, satin ? trim_col : bot_col2, panel * (satin ? 0.87 : 0.48));
+			if (bot_pattern < 20) {
+				c = mix(c, satin ? trim_col : (lateral_cheia > 0.5 ? bot_col2 : c * 0.68), panel * 0.90);
 			}
 			c = mix(c, satin ? bot_col : top_col3, tape * 0.82);
 			ridge += 0.0007 * tape - 0.00045 * outer * stitch(side, 0.002, px);
@@ -542,7 +630,6 @@ void fragment() {
 			print_mask = mark;
 		}
 	} else {
-		c = kit_pattern(top_pattern, top_col, top_col2, top_col3);
 		// estampa tom sobre tom, como nas camisas sublimadas
 		if (sub > 0) {
 			vec2 sp = vec2(c0.x * 0.19 + (c0.z > 0.5 ? c1.x * arm_m : 0.0), c1.z * torso_m);
@@ -555,11 +642,33 @@ void fragment() {
 				sv = smoothstep(0.28, 0.40, length(fract(hx) - 0.5));
 			} else if (sub == 3) {
 				sv = smoothstep(0.30, 0.70, fract(sp.y * 12.0)) * smoothstep(0.25, 0.80, c1.z) + 0.5 * (1.0 - smoothstep(0.25, 0.80, c1.z));
-			} else {
+			} else if (sub == 4) {
 				sv = smoothstep(0.40, 0.60, fract(noise2(sp * 8.0 + seed * 9.0) * 6.0));
+			} else if (sub == 5) {
+				vec2 lo = abs(fract(vec2(sp.x + 0.6 * sp.y, sp.x - 0.6 * sp.y) * 30.0) - 0.5);
+				sv = smoothstep(0.36, 0.44, max(lo.x, lo.y));
+			} else if (sub == 6) {
+				vec2 hx = vec2(sp.x * 1.1547, sp.y + 0.57735 * sp.x) * 34.0;
+				vec2 pi_ = floor(hx);
+				vec2 pf = fract(hx);
+				float v3 = mod(pi_.x + pi_.y, 3.0);
+				float ca = step(1.0, v3);
+				float cb = step(2.0, v3);
+				vec2 ma = step(pf.xy, pf.yx);
+				float lado_ = dot(ma, 1.0 - pf.yx + ca * (pf.x + pf.y - 1.0) + cb * (pf.yx - 2.0 * pf.xy));
+				sv = 1.0 - smoothstep(0.05, 0.13, lado_);
+			} else if (sub == 7) {
+				float an = atan(sp.x, sp.y + 0.10) * 13.0;
+				sv = smoothstep(0.42, 0.58, abs(fract(an) - 0.5) * 2.0);
+			} else if (sub == 8) {
+				sv = smoothstep(0.40, 0.60, abs(fract(sp.y * 26.0 + 0.45 * sin(sp.x * 46.0)) - 0.5) * 2.0);
+			} else {
+				vec2 tr = sp * 32.0;
+				float qual = mod(floor(tr.x) + floor(tr.y), 2.0);
+				sv = smoothstep(0.25, 0.60, abs(fract(qual > 0.5 ? tr.x * 3.0 : tr.y * 3.0) - 0.5) * 2.0);
 			}
 			float fa = 1.0 - smoothstep(0.0020, 0.009, length(fwidth(sp)));
-			c *= 1.0 + (sv - 0.5) * 0.21 * fa;
+			c *= 1.0 + (sv - 0.5) * 0.21 * sub_forca * fa;
 		}
 		// Recorte lateral de tecido respirável, debruado na terceira cor do país.
 		// Os grafismos ficam fora da área reservada ao número e ao escudo.
@@ -570,8 +679,9 @@ void fragment() {
 			float pixel = clamp(fwidth(side), 0.002, 0.12);
 			float panel = smoothstep(-pixel, pixel, side) * (1.0 - smoothstep(0.75, 0.88, height));
 			float piping = (1.0 - smoothstep(0.007, 0.014 + pixel, abs(side + 0.04))) * min(1.0, 0.019 / pixel);
-			vec3 accent = mix(top_col, top_col2, 0.78);
-			c = mix(c, accent * 0.77, panel * 0.84);
+			// tom sobre tom em duas de cada três seleções, a segunda cor inteira na outra: misturar as duas dava uma cor suja
+			vec3 accent = lateral_cheia > 0.5 ? top_col2 : c * 0.70;
+			c = mix(c, accent, panel * mix(1.0, recorte, lateral_cheia) * 0.92);
 			float tape = piping * (1.0 - smoothstep(0.75, 0.88, height));
 			c = mix(c, top_col3, 0.90 * tape);
 			ridge += 0.00085 * tape - 0.00055 * stitch(side * 0.19, 0.002, pixel * 0.19);
@@ -582,7 +692,7 @@ void fragment() {
 				float shoulder = smoothstep(0.67, 0.81, height);
 				float seam = shoulder * stitch(line, 0.002, px);
 				c *= 1.0 - 0.17 * seam;
-				c = mix(c, top_col2, 0.24 * shoulder * smoothstep(0.0, 0.022, line));
+				c *= 1.0 - 0.10 * shoulder * smoothstep(0.0, 0.022, line);
 				// Canal pespontado em duas agulhas ao longo do recorte.
 				float holes = 0.5 + 0.5 * cos(y * 1560.0 + abs(x) * 711.0);
 				float rows = stitch(abs(line) - 0.004, 0.00069, px) * (0.50 + 0.50 * holes) * shoulder;
@@ -605,7 +715,12 @@ void fragment() {
 		if (canvas && c0.y > 0.0 && c0.z < 0.5) {
 			c = gi_front(c, x, c1.z, span, ridge);
 		}
+		vec3 liso = c;
 		c = panels(c, false, false, span, ridge);
+		c = mix(liso, c, recorte);      // com estampa escolhida, as costuras ficam e as cores dos painéis do esporte saem
+		if (gola > 0 && c0.z < 0.5 && c1.z > 0.55) {
+			c = gola_feita(c, d, span, ridge);
+		}
 		vec3 printed = lettering(c, d, span);
 		print_mask = smoothstep(0.02, 0.30, length(c - printed));
 		c = printed;
@@ -640,7 +755,7 @@ void fragment() {
 	}
 	c = mix(edging, c, smoothstep(trim_w - edge_aa, trim_w + edge_aa, d));
 	float stripe = stitch(d - trim_w * 0.63, 0.0011, px);
-	if (crest > 0.5) {
+	if (crest > 0.5 && !(gola == 1 && !bottom && c0.z < 0.5 && c1.z > 0.6)) {
 		c = mix(c, top_col3, 0.80 * stripe);
 	}
 	float binding = 1.0 - smoothstep(trim_w - 0.0018, trim_w + 0.0018, d);
@@ -655,6 +770,22 @@ void fragment() {
 		c = mix(c,top_col,supplier==1 ? stripe2 : accent);
 		c = mix(c,top_col3,supplier==3 ? stripe2 : accent*0.70);
 		ridge += 0.00044*stripe2 + 0.00027*accent;
+	}
+	if (punho > 0 && !bottom && c0.z > 0.5 && top_sleeve > 0.0) {
+		float fim = (top_sleeve - c1.x) * arm_m;
+		float ps = max(span, 0.0004);
+		if (punho == 1) {
+			c = mix(c, top_col2, stitch(fim - trim_w - 0.021, 0.0075, ps));
+		} else if (punho == 2) {
+			c = mix(c, top_col2, stitch(fim - trim_w - 0.015, 0.0042, ps));
+			c = mix(c, top_col3, stitch(fim - trim_w - 0.029, 0.0042, ps));
+		} else {
+			float largo = 1.0 - smoothstep(0.030 - ps, 0.030 + ps, fim);
+			c = mix(c, trim_col, largo);
+			float risco = 0.5 + 0.5 * sin((c0.y + c0.x * 0.19) * 1500.0);
+			c *= 1.0 - 0.16 * largo * risco * (1.0 - smoothstep(0.0012, 0.004, span));
+			ridge += 0.0009 * largo;
+		}
 	}
 	float cane = 0.5 + 0.5 * sin((c0.x * 0.19 + c0.y + c1.y * 0.02) * 1500.0);
 	float fc0 = clamp(1.3 - fwidth(c0.x) * 90.0, 0.0, 1.0);

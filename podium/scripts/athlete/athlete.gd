@@ -879,7 +879,10 @@ func _surface_motion(dt: float, detail := 1.0) -> void:
 			var chest := inv * (_upper_speed - upper)
 			var hip := inv * (_lower_speed - lower)
 			var omega := 35.0
-			var target := (Vector4(chest.x, chest.y, hip.x, hip.y) * (0.18 / (dt * omega * omega))).clampf(-0.0034, 0.0034)
+			# quem tem mais gordura desloca mais; o corpo seco quase não se mexe
+			var solto := _maciez(0.13, 0.36)
+			var teto := 0.0024 + 0.010 * maxf(0.0, solto - 0.13)
+			var target := (Vector4(chest.x, chest.y, hip.x, hip.y) * (solto / (dt * omega * omega))).clampf(-teto, teto)
 			var delta := _mass_offset - target
 			var j := _mass_velocity + omega * delta
 			var decay := exp(-omega * dt)
@@ -894,6 +897,12 @@ func _surface_motion(dt: float, detail := 1.0) -> void:
 	if offset.distance_squared_to(_mass_sent) > 1.6e-9 or (_mass_samples == 1 and _mass_sent != Vector4.ZERO):
 		_mass_sent = offset
 		(body["mesh"] as MeshInstance3D).set_instance_shader_parameter(&"inercia_corpo", _mass_sent)
+
+
+## Quanto a massa cede: gordura da ficha mais o ajuste "Balanço do corpo" do editor.
+func _maciez(seco: float, mole: float) -> float:
+	var g := clampf(float(spec.get("gordura", 0.3)), 0.0, 1.0)
+	return lerpf(seco, mole, g) * (1.0 + 0.75 * clampf(float(spec.get("balanco", 0.0)), -1.0, 1.0))
 
 
 ## Coxas e panturrilhas soltas do osso por uma mola fraca (uns 10 Hz, pouco amortecida): no impacto do pé o músculo desce,
@@ -912,7 +921,7 @@ func _limb_motion(dt: float, detail := 1.0) -> void:
 	else:
 		var v := (y - _limb_y) / dt
 		if _mass_samples > 1:
-			var soft := lerpf(0.17, 0.44, clampf(float(spec.get("gordura", 0.3)), 0.0, 1.0))
+			var soft := _maciez(0.17, 0.44)
 			var push := ((_limb_v - v) / dt).clampf(-70.0, 70.0) * soft
 			# Solução fechada de x″ + 34x′ + 4200x = força. Um quadro
 			# de 24 Hz não zera o balanço nem injeta energia na mola.

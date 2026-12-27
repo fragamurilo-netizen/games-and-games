@@ -845,6 +845,7 @@ func _go(f: Callable) -> void:
 func _exit_tree() -> void:
 	interview.close()
 	Mount.finish()
+	Sfx.cala()
 
 
 func _process(dt: float) -> void:
@@ -1133,7 +1134,9 @@ func _menus(dt: float) -> void:
 						format = Format.LOCAL
 						local_match.reset()
 						_open("lista")
-					"sair": get_tree().quit()
+					"sair":
+						Sfx.cala()
+						get_tree().quit()
 		"vida_nova", "vida", "vida_treino", "vida_evento", "vida_tempo":
 			_vida(dt)
 		"vez":

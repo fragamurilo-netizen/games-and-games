@@ -14,7 +14,9 @@ static var _mutex := Mutex.new()
 
 
 ## Prepara as peças a partir de um corpo de referência (t e arm por índice do molde).
-static func warm_up(tq: PackedFloat32Array, arm: PackedFloat32Array, head: PackedFloat32Array, foot: PackedFloat32Array, xs: PackedFloat32Array) -> void:
+static func warm_up(tq: PackedFloat32Array, arm: PackedFloat32Array, head: PackedFloat32Array, foot: PackedFloat32Array, xs: PackedFloat32Array, ref := PackedVector3Array()) -> void:
+	if not ref.is_empty():
+		_liga(ref, arm)
 	var pd: Dictionary = MhBase._parts["justa"]
 	var v: PackedInt32Array = pd["v"]
 	var idx: PackedInt32Array = pd["idx"]
@@ -36,6 +38,75 @@ static func warm_up(tq: PackedFloat32Array, arm: PackedFloat32Array, head: Packe
 		if kind.begins_with("cima"):
 			_topo[kind + REGATA] = _solta_axila(_topo[kind], tq)
 	_topo[GiBelt.TAG] = GiBelt.topology(_topo["cima_s"], RINGS)
+
+
+# O molde justo do MakeHuman foi feito para vestir por cima: passa 5 a 13 mm fora da pele, e toda roupa nascia sobrevoando.
+# Cada ponto dele guarda os três pontos da pele mais próximos, medidos uma vez no corpo de referência.
+static var _perto := PackedInt32Array()
+static var _peso := PackedFloat32Array()
+
+
+static func _liga(P: PackedVector3Array, arm: PackedFloat32Array) -> void:
+	const LADO := 0.035
+	var celas := {}
+	for i in (MhBase._parts["pele"]["v"] as PackedInt32Array):
+		var c := Vector3i((P[i] / LADO).floor())
+		if not celas.has(c):
+			celas[c] = PackedInt32Array()
+		celas[c].append(i)
+	var jv: PackedInt32Array = MhBase._parts["justa"]["v"]
+	_perto.resize(jv.size() * 3)
+	_peso.resize(jv.size() * 3)
+	_perto.fill(-1)
+	for k in jv.size():
+		var i := jv[k]
+		var c := Vector3i((P[i] / LADO).floor())
+		var ds := Vector3(9, 9, 9)
+		var quem := Vector3i(-1, -1, -1)
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				for z in range(-1, 2):
+					for j: int in celas.get(c + Vector3i(x, y, z), PackedInt32Array()):
+						if (arm[j] > 0.5) != (arm[i] > 0.5):
+							continue
+						var d := P[i].distance_squared_to(P[j])
+						if d < ds.x:
+							ds = Vector3(d, ds.x, ds.y)
+							quem = Vector3i(j, quem.x, quem.y)
+						elif d < ds.y:
+							ds = Vector3(ds.x, d, ds.y)
+							quem = Vector3i(quem.x, j, quem.y)
+						elif d < ds.z:
+							ds.z = d
+							quem.z = j
+		var soma := 0.0
+		for e in 3:
+			if quem[e] >= 0:
+				_perto[k * 3 + e] = quem[e]
+				_peso[k * 3 + e] = 1.0 / (ds[e] + 2e-5)
+				soma += _peso[k * 3 + e]
+		for e in 3:
+			_peso[k * 3 + e] /= maxf(soma, 1e-6)
+
+
+## O molde encostado na pele desta pessoa. Onde o pano faz ponte (entre os seios, na virilha, na axila) ele continua esticado.
+static func encosta(P: PackedVector3Array, N_pele: PackedVector3Array, N_molde: PackedVector3Array) -> PackedVector3Array:
+	var out := P.duplicate()
+	if _perto.is_empty():
+		return out
+	var jv: PackedInt32Array = MhBase._parts["justa"]["v"]
+	for k in jv.size():
+		var i := jv[k]
+		var d := 0.0
+		var n := Vector3.ZERO
+		for e in 3:
+			var j := _perto[k * 3 + e]
+			if j >= 0:
+				d += (P[i] - P[j]).dot(N_pele[j]) * _peso[k * 3 + e]
+				n += N_pele[j] * _peso[k * 3 + e]
+		if d > 0.0:
+			out[i] = P[i] - n * minf(d, 0.016) * smoothstep(0.50, 0.88, n.dot(N_molde[i]))
+	return out
 
 
 ## A mesma peça sem manga. O corpo prende o pano da axila até dois terços ao braço; numa regata isso abria uma aba do lado
@@ -261,6 +332,20 @@ static func _front(P: PackedVector3Array, arm: PackedFloat32Array, cage: PackedI
 	return smooth
 
 
+## Profundidade do corpo logo abaixo e logo acima da virilha: a reta que a frente de uma peça colada segue.
+static func _reta_da_frente(P: PackedVector3Array, arm: PackedFloat32Array, cage: PackedInt32Array, crotch: float, torso: float, u: float) -> Vector2:
+	var r := Vector2.ZERO
+	for i in cage:
+		if arm[i] > 0.35 or absf(P[i].x) > 0.115 * u:
+			continue
+		var t := (P[i].y - crotch) / torso
+		if absf(t + 0.21) < 0.035:
+			r.x = maxf(r.x, P[i].z)
+		elif absf(t - 0.21) < 0.035:
+			r.y = maxf(r.y, P[i].z)
+	return r if r.x > 0.0 and r.y > 0.0 else Vector2.ZERO
+
+
 ## Maior raio medido no braço ou na coxa, no meio do segmento.
 ## A folga segue a circunferência do atleta mesmo em braços curtos e largos.
 static func _girth(P: PackedVector3Array, arm: PackedFloat32Array, cage: PackedInt32Array, L: Dictionary, upper: bool, u: float) -> float:
@@ -325,6 +410,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var pr := _profile(P, L, cage, ring) if slack > 0.0 and part != 1 else {}
 	var cz := float(pr.get("cz", 0.0))
 	var front := _front(P, arm, cage, crotch, torso, u) if slack > 0.0 and part != 2 else PackedFloat32Array()
+	var liso := _reta_da_frente(P, arm, cage, crotch, torso, u) if slack <= 0.0 and part != 2 else Vector2.ZERO
 	var fabric: Vector3 = o.get("tecido", Vector3(1.0, 1.0, 0.69))
 	var tucked := bool(o.get("por_dentro", false))
 	var waist := float(o.get("cintura", 0.3))
@@ -355,7 +441,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	ex.resize(nc)
 	var off := (0.0026 if part == 1 else (0.0034 if part == 0 else 0.004)) * u
 	if slack == 0.0:
-		off += (0.0028 if fit > 0 else 0.00085) * fit * u
+		if not bonded:
+			off = (0.0016 if part == 1 else 0.0019) * u      # malha colada encosta na pele; a pele já recua debaixo dela
+		off += (0.0028 if fit > 0 else 0.0004) * fit * u
 	# Distância extra à pele, em milímetros. Não muda a largura do
 	# decote, o comprimento da peça nem a amplitude da simulação.
 	var extra := clampf(float(o.get("afastamento_mm", 0.0)), 0.0, 6.0) * 0.001
@@ -706,6 +794,14 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				weight *= smoothstep(0.30, 0.54, t) * (1.0 - smoothstep(0.76, 0.93, t))
 				depth -= (0.012 if broad else 0.022) * u * pow(p.x / (0.142 * u), 2.0)
 			q.z += weight * smoothstep(0.0, 0.46, slack) * clampf(depth + 0.012 * u - q.z, 0.0, (0.085 if part == 1 and short_leg else 0.055) * u)
+		# Forro da peça colada: do baixo-ventre à coxa a frente é uma superfície lisa, como no uniforme de prova.
+		if liso.x > 0.0 and arm[i] < 0.35 and p.z > 0.0 and absf(t) < 0.24:
+			var teto := lerpf(liso.x, liso.y, (t + 0.21) / 0.42) - 0.024 * u * cos(clampf(t / 0.21, -1.0, 1.0) * PI * 0.5)
+			var meio := (1.0 - smoothstep(0.062, 0.110, absf(p.x) / u)) * (1.0 - smoothstep(0.17, 0.24, absf(t)))
+			q.z = lerpf(q.z, minf(q.z, teto), meio)
+		# a camisa colada passa por cima do cós
+		if part == 0 and slack <= 0.0 and not bonded and arm[i] < 0.35:
+			q += N[i] * u * 0.0021 * (1.0 - smoothstep(waist - 0.02, waist + 0.07, t)) * float(bool(o.get("tem_baixo", true)))
 		# Gola, debrum da alça e punho ganham espessura mesmo com a
 		# física desligada. As mesmas medidas orientam o corte no shader.
 		if part == 0 and arm[i] < 0.5 and t > 0.46:
@@ -730,14 +826,14 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var depth := (t - line) * torso / u
 			var trim := 1.0 - smoothstep(0.003, 0.024, absf(depth - 0.005))
 			var liner := 1.0 - smoothstep(0.014, 0.047, absf(depth - 0.025))
-			q += N[i] * u * (0.0024 * trim + 0.0012 * liner)
+			q += N[i] * u * (0.0009 * trim + 0.0006 * liner)
 			if part == 1:
-				q += N[i] * u * 0.002 * (1.0 - smoothstep(0.010, 0.042, absf(t - waist + 0.016)))
+				q += N[i] * u * 0.0003 * (1.0 - smoothstep(0.010, 0.042, absf(t - waist + 0.016)))
 		elif part == 1 and slack == 0.0:
 			var band := 1.0 - smoothstep(0.010, 0.042, absf(t - waist + 0.016))
 			var cuff := 1.0 - smoothstep(0.0, 0.032, absf(c1[r].y - leg))
 			var grip := 1.0 - smoothstep(0.0, 0.038, absf(c1[r].y - leg + 0.030))
-			var trim := 0.002 * band + 0.0028 * cuff + 0.0015 * grip
+			var trim := 0.0003 * band + 0.0010 * cuff + 0.0006 * grip
 			q += N[i] * trim * (0.48 if bonded else 1.0) * u
 		# A lapela acolchoada acompanha o decote e engrossa onde a
 		# esquerda cruza por cima da direita. O dobok fecha num V simples.

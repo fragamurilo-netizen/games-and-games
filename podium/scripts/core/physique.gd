@@ -209,6 +209,40 @@ static func contours(key: String, power: float, balance: float, taper: float, ou
 	}
 
 
+## Corpos de partida do editor. Valem para os dois sexos: o molde de cada sexo já traz as proporções. Só mudam o corpo;
+## altura, rosto e roupa ficam. Ordem: músculo, gordura, definição, balanço; depois os genes e o porte.
+const CORPOS := {
+	"equilibrado": ["Equilibrado", 0.66, 0.22, 0.10, 0.0, {}, {}],
+	"seco": ["Leve e definido", 0.62, 0.09, 0.45, -0.4, {"cintura": -0.30, "m_bracos": 0.05, "ombros": 0.05}, {}],
+	"fundo": ["Fundista", 0.40, 0.08, 0.30, -0.5, {"ombros": -0.30, "cintura": -0.25, "quadril": -0.30, "gluteo": -0.08, "m_bracos": -0.25}, {"coxa": -0.03, "panturrilha": -0.01}],
+	"velocidade": ["Explosivo", 0.90, 0.12, 0.25, -0.2, {"ombros": 0.30, "cintura": -0.35, "gluteo": 0.46, "m_bracos": 0.35, "m_peito": 0.20}, {"coxa": 0.05, "quadriceps": 0.045, "extensores": 0.065, "panturrilha": 0.03}],
+	"nadador": ["Ombros largos", 0.76, 0.16, 0.25, -0.1, {"ombros": 0.72, "cintura": -0.35, "quadril": -0.25, "m_bracos": 0.25, "m_peito": 0.25}, {"torax": 0.045, "coxa": -0.01}],
+	"pernas": ["Pernas e glúteos fortes", 0.82, 0.22, 0.35, 0.15, {"cintura": -0.35, "quadril": 0.25, "gluteo": 0.62}, {"coxa": 0.085, "quadriceps": 0.07, "extensores": 0.08, "panturrilha": 0.03}],
+	"compacto": ["Compacto e forte", 0.95, 0.13, 0.50, -0.3, {"ombros": 0.45, "cintura": -0.20, "gluteo": 0.25, "m_bracos": 0.65, "m_peito": 0.45, "pescoco": -0.25}, {"torax": 0.03, "coxa": 0.03, "antebraco": 0.05}],
+	"longo": ["Alto e longilíneo", 0.58, 0.16, 0.25, 0.0, {"ombros": 0.10, "cintura": -0.20, "quadril": -0.15, "pescoco": 0.25}, {"coxa": -0.01}],
+	"potente": ["Forte e pesado", 0.94, 0.52, -0.20, 0.35, {"ombros": 0.45, "cintura": 0.35, "gluteo": 0.30, "m_bracos": 0.55, "m_peito": 0.35}, {"torax": 0.06, "abdome": 0.05, "coxa": 0.07, "antebraco": 0.05}],
+	"robusto": ["Robusto", 0.78, 0.80, -0.55, 0.75, {"ombros": 0.25, "cintura": 0.60, "quadril": 0.40, "gluteo": 0.35, "m_bracos": 0.30}, {"torax": 0.07, "abdome": 0.09, "coxa": 0.09}],
+}
+
+
+## Põe o corpo de partida na ficha, sem tocar em altura, rosto, cabelo ou roupa.
+static func corpo_modelo(spec: Dictionary, id: String) -> void:
+	var c: Array = CORPOS[id]
+	spec["musculo"] = c[1]
+	spec["gordura"] = c[2]
+	spec["definicao"] = c[3]
+	spec["balanco"] = c[4]
+	for g: String in ["ombros", "cintura", "quadril", "gluteo", "m_bracos", "m_peito", "pescoco"]:
+		spec["genes"][g] = float((c[5] as Dictionary).get(g, 0.0))
+	for g: String in ["torax", "abdome", "coxa", "quadriceps", "extensores", "panturrilha", "antebraco"]:
+		spec["porte"][g] = float((c[6] as Dictionary).get(g, 0.0))
+	# o contorno por prova volta ao centro: quem manda agora é o modelo
+	for g: String in ["braco", "deltoide", "dorso", "posterior_coxa", "soleo"]:
+		if (spec["porte"] as Dictionary).has("contornos"):
+			spec["porte"]["contornos"][g] = 0.0
+	spec["corpo_modelo"] = id
+
+
 const WEIGHT_CLASSES := {
 	"peso_m":94, "peso_f":69, "boxe_m":80, "boxe_f":60, "tkd_m":68,
 	"tkd":57, "judo_m":90, "judo_f":57, "luta":86, "luta_f":62,

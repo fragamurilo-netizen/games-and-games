@@ -145,5 +145,10 @@ func _ready() -> void:
 	scoring()
 	options()
 	await duel()
+	# fecha como o jogo fecha: tira a tela, cala o som e deixa o servidor de áudio largar os arquivos
+	g.queue_free()
+	Sfx.cala()
+	for i in 12:
+		await get_tree().process_frame
 	print("Duelo local e assistência · %d verificações, %d falhas" % [total,bad])
 	get_tree().quit(int(bad != 0))

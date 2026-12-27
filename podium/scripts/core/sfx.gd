@@ -229,6 +229,17 @@ static func stop_loops() -> void:
 	I._loops.clear()
 
 
+## Silêncio imediato, para fechar o jogo: som ainda tocando segura o arquivo dele na memória do servidor de áudio.
+static func cala() -> void:
+	if I == null:
+		return
+	for q: Node in I.find_children("*", "", true, false):
+		if q is AudioStreamPlayer:
+			(q as AudioStreamPlayer).stop()
+		elif q is AudioStreamPlayer3D:
+			(q as AudioStreamPlayer3D).stop()
+
+
 ## Troca de música com passagem cruzada. "" cala.
 static func music(n: String, vol := 1.0) -> void:
 	if not _live():

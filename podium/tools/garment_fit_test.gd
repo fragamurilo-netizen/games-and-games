@@ -46,6 +46,7 @@ func _inspect(id: String, fit: float) -> Vector2:
 		check(spec.tecido.z==kit.absorption and kit.absorption<0.30,id+" absorção")
 	var shape := AthleteBody._shape(spec)
 	var p: PackedVector3Array = shape[0]
+	p = Garment.encosta(p,AthleteBody._normals(p,"pele"),AthleteBody._normals(p,"justa"))
 	var n := AthleteBody._normals(p,"justa")
 	var result := Vector2.ZERO
 	for side in 2:

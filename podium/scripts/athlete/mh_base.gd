@@ -103,7 +103,7 @@ static func target_weights(q: Dictionary) -> Dictionary:
 			var bust := clampf(float(q.get("busto", -0.35)), -1.0, 1.0) * 0.8
 			out["breast/female-%s-averagemuscle-averageweight-%s-averagefirmness" % [ak, "maxcup" if bust > 0.0 else "mincup"]] = ga * absf(bust)
 	out["realista/" + gk] = 1.0          # corpo e rosto esculpidos (tools/content/gerar_anatomia.py)
-	var cut := definition(float(q["musculo"]), float(q["gordura"]), gk == "female")
+	var cut := definition(float(q["musculo"]), float(q["gordura"]), gk == "female", float(q.get("definicao", 0.0)))
 	if cut > 0.01:
 		out["musculos/" + gk] = cut * 0.50   # em repouso o volume é discreto; a contração vem do shader; ventres de braços e pernas (tools/content/gerar_musculos.py)
 	var genes: Dictionary = q["genes"]
@@ -122,9 +122,10 @@ static func target_weights(q: Dictionary) -> Dictionary:
 
 ## Definição muscular de braços e pernas: sobe com o músculo e some debaixo da gordura. O alvo da malha e o relevo da pele
 ## usam o mesmo peso.
-static func definition(muscle: float, fat: float, female: bool) -> float:
+## `ajuste` (−1 a 1) é o controle do editor: seca ou esconde a divisão dos músculos sem mudar o volume.
+static func definition(muscle: float, fat: float, female: bool, ajuste := 0.0) -> float:
 	var d := clampf(0.22 + 1.05 * muscle - 0.95 * maxf(fat - 0.12, 0.0), 0.0, 1.2)
-	return d * (0.76 if female else 1.0)
+	return clampf(d * (0.94 if female else 1.0) * (1.0 + 0.62 * clampf(ajuste, -1.0, 1.0)), 0.0, 1.65)
 
 
 static func _read_json(path: String) -> Dictionary:

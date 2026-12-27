@@ -4,6 +4,7 @@ const float VOLTAS = 25.0;       // repetições da trama em volta da canela: as
 
 // Tricô de verdade em volta da perna. Punho canelado de elastano, perna em malha lisa, listras com o degrau das
 // fileiras e pano que escorrega e junta dobras no tornozelo. altura: relevo em metros. trama: normal do fio e força.
+uniform int meia_des = -1;       // desenho da meia escolhido no ateliê; −1 = o do esporte
 void meia(inout vec3 c, inout float rough, inout float skin, vec3 pos, inout float altura, inout vec4 trama, inout vec2 uv) {
 	float ds = c1.w < -0.5 ? 1.0 : (c1.y - (1.0 - sock)) * limbs_m;
 	if (ds <= 0.0) {
@@ -32,7 +33,26 @@ void meia(inout vec3 c, inout float rough, inout float skin, vec3 pos, inout flo
 	float aa = max(px * 0.7, 0.00012);
 	float pin = abs(dl - alto_punho - 0.016);
 	float faixa = (1.0 - smoothstep(0.0045 - aa, 0.0045 + aa, pin)) + (1.0 - smoothstep(0.0016 - aa, 0.0016 + aa, abs(pin - 0.0095)));
-	c = mix(sock_col, trim_col, faixa * smoothstep(0.14, 0.2, sock));
+	if (meia_des < 0) {
+		c = mix(sock_col, trim_col, faixa * smoothstep(0.14, 0.2, sock));
+	} else {
+		c = sock_col;
+		float alto = max(0.0, dl - alto_punho);
+		float listra = 0.0;
+		if (meia_des >= 1 && meia_des <= 3) {
+			for (int i = 0; i < meia_des; i++) {
+				listra = max(listra, 1.0 - smoothstep(0.0058 - aa, 0.0058 + aa, abs(alto - 0.018 - 0.021 * float(i))));
+			}
+		} else if (meia_des == 4) {
+			float f = abs(fract(alto / 0.052) - 0.5) * 0.052;
+			listra = 1.0 - smoothstep(0.013 - aa, 0.013 + aa, f);
+		} else if (meia_des == 5) {
+			listra = smoothstep(0.42 * sock * limbs_m - aa, 0.42 * sock * limbs_m + aa, dl);
+		} else if (meia_des == 6) {
+			listra = max(punho, smoothstep(0.90, 0.905, v + (c1.w < -0.5 ? 1.0 : 0.0)));
+		}
+		c = mix(c, trim_col, listra);
+	}
 	// entre as laçadas aparece o avesso, mais escuro; na panturrilha o fio estica e clareia
 	float perto = 1.0 - smoothstep(0.0008, 0.0034, px);
 	c *= mix(0.92, 0.30 + 0.78 * fio.a, 0.35 + 0.65 * perto);

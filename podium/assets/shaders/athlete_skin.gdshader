@@ -194,7 +194,9 @@ void fragment() {
 	float cb = cover_bot();
 	// a pele some por baixo da roupa; na boca da manga e da perna largas ela continua um bom pedaço para dentro,
 	// senão quem olha por ali vê o avesso da camisa no lugar da coxa
-	if (ct > mix(0.018, 0.07, folgas.x * max(step(0.5, c0.z), 0.65 * smoothstep(0.60, 0.80, c1.z))) || (cb > 0.018 && (bot_leg - c1.y) * limbs_m > mix(0.018, 0.11, folgas.y * step(bot_cut, 0.0)))) {
+	// debaixo de uma alça a pele fica inteira: pela cava se via através do peito, até o céu do outro lado
+	float alca = top_sleeve < 0.0 ? smoothstep(0.50, 0.58, c1.z) : 0.0;
+	if (ct > mix(0.018, 0.07, folgas.x * max(step(0.5, c0.z), 0.65 * smoothstep(0.60, 0.80, c1.z))) + 0.12 * alca || (cb > 0.018 && (bot_leg - c1.y) * limbs_m > mix(0.018, 0.11, folgas.y * step(bot_cut, 0.0)))) {
 		discard;
 	}
 	if (shod > 0.5 && c1.w < -0.55) {

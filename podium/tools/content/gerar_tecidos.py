@@ -5,6 +5,8 @@ python3 tools/content/gerar_tecidos.py [nome...]    grava em assets/texturas/tec
   jersey  malha lisa de compressão e da perna da meia (V de laçadas)
   furos   malha de jogo com furinhos em losango, das camisas e regatas
   sarja   microfibra tecida dos calções, fio sobre fio
+  pique   malha de camisa polo, com casinhas em colmeia
+  cetim   fio de filamento longo que passa por cima de quatro, dos calções de boxe e das camisas dos anos 90
   canelado punho da meia, gola: duas colunas para fora, duas para dentro
 """
 import sys
@@ -150,6 +152,32 @@ def sarja():
 	t.grava("sarja", -12, 0.55)
 
 
+def pique():
+	# laçadas retidas alternadas: formam casinhas fundas com borda alta
+	t = Tear(17)
+	malha(t, 24, 32, 9.8, 7.5, pula=lambda c, f: (c // 2 + (f // 4)) % 2 == 0 and f % 4 in (1, 2) and c % 2 == 0, solta=0.012)
+	y, x = np.mgrid[0:N, 0:N] / N * 2 * np.pi
+	favo = np.cos(12 * x) * np.cos(8 * y) + 0.5 * np.cos(24 * x)
+	t.h = np.where(t.h > -9, t.h + 5.0 * favo, t.h)
+	t.grava("pique", -30, 0.56, 1.1)
+
+
+def cetim():
+	t = Tear(21)
+	n = 64
+	P = N / n
+	u = np.arange(0, N, 1.0)
+	for i in range(0, n, 1):
+		z = -4.0 + 0.6 * np.sin(2 * np.pi * u / P / 4)
+		t.fio(np.column_stack([u, np.full_like(u, (i + 0.5) * P), z]), P * 0.50, 0.8, 0.03, 0.4)
+	for i in range(n):
+		# flutua por cima de três e mergulha em um, em degraus de duas casas
+		fase = (u / P + 2 * (i % 4) + 0.5 * (i % 3)) % 4
+		z = 2.8 - 7.5 * np.exp(-((fase - 2.0) / 0.42) ** 2)
+		t.fio(np.column_stack([np.full_like(u, (i + 0.5) * P + t.rng.normal(0, 0.3)), u, z]), P * 0.60, 0.8, 0.04, 0.5)
+	t.grava("cetim", -9, 0.42)
+
+
 if __name__ == "__main__":
-	for nome in sys.argv[1:] or ["jersey", "furos", "canelado", "sarja"]:
+	for nome in sys.argv[1:] or ["jersey", "furos", "canelado", "sarja", "pique", "cetim"]:
 		globals()[nome]()

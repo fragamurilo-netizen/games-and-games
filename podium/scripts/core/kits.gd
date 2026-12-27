@@ -170,7 +170,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				"glove": 1.0, "glove_col": Color("#e8e8ec"), "text_col": a if a.get_luminance() < 0.7 else c, "code": code(cod, 2)}, true)
 		"futebol":
 			sp.merge({"folga_cima": 0.72 if not fem else 0.60, "folga_baixo": 1.02 if not fem else 0.90}, true)
-			k.merge({"top_sleeve": 0.30 if not fem else 0.27, "top_hem": 0.063, "tela": 1.0, "elastico": 1.0, "top_pattern": [0, 1, 3, 5, 7][pat],
+			k.merge({"top_sleeve": 0.30 if not fem else 0.27, "top_hem": 0.063, "tela": 1.0, "elastico": 1.0, "top_pattern": [0, 1, 3, 5, 7, 11, 23, 0, 25, 13][int(hash(cod + kind) % 10)],
 				"design": Cut.FOOTBALL, "top_neck": Vector4(0.089, 0.64, 0.392, 0.69), "trim_w": 0.0115, "bot_leg": 0.355 if not fem else 0.305, "bot_waist": 0.3,
 				"bot_col": b, "sock": 0.45, "sock_col": a, "number": number(p["num"], 3), "code": code("", 0)}, true)
 			if cod == "BRA" and not away:
@@ -212,7 +212,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		"volei":
 			sp.merge({"folga_cima": 0.66 if not fem else 0.25, "folga_baixo": 0.92 if not fem else 0.0}, true)
 			k.merge({"top_sleeve": 0.28 if not fem else 0.18, "top_hem": 0.078 if not fem else 0.165, "tela": 1.0,
-				"elastico": 1.0 if not fem else 0.0, "top_pattern": 0, "design": Cut.VOLLEYBALL, "trim_w": 0.009,
+				"elastico": 1.0 if not fem else 0.0, "top_pattern": [0, 24, 25, 22, 0, 19, 23][int(hash(cod + kind) % 7)], "design": Cut.VOLLEYBALL, "trim_w": 0.009,
 				"bot_leg": 0.305 if not fem else 0.175, "bot_waist": 0.3, "bot_col": b if b.get_luminance() < 0.8 else c,
 				"number": number(p["num"], 3), "sock": [0.24, 0.40][posmod(int(p["num"]), 2)], "code": code("", 0)}, true)
 		"praia":
@@ -224,7 +224,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		"raquete":
 			sp.merge({"folga_cima": 0.8 if not fem else 0.3, "folga_baixo": 1.0 if not fem else 0.0}, true)
 			k.merge({"top_sleeve": 0.36 if not fem else (-1.0 if pat % 2 else 0.16), "top_hem": 0.085 if not fem else 0.23, "tela": 1.0,
-				"elastico": 1.0, "top_pattern": 0, "design": Cut.RACKET, "trim_w": 0.007, "bot_leg": 0.31 if not fem else 0.12, "bot_waist": 0.3,
+				"elastico": 1.0, "top_pattern": [0, 23, 0, 25, 13][pat], "design": Cut.RACKET, "trim_w": 0.007, "bot_leg": 0.31 if not fem else 0.12, "bot_waist": 0.3,
 				"bot_col": Color("#f2f3f6") if a.get_luminance() < 0.7 else navy, "sock": 0.17, "code": code(cod, 2)}, true)
 			if fem:
 				sp["saia"] = -0.10
@@ -332,6 +332,9 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		_street(sp, k, p, a, b, cod)
 	if kind in ["beisebol", "cricket", "ciclismo", "vela", "hipismo", "skate", "colete", "arbitro", "esgrima"]:
 		sp["casco"] = true
+	Molde.gola_da_selecao(k, kind, cod)
+	var u := Molde.regra(p, kind)
+	Molde.forma(sp, k, u, kind, away, str((p.get("spec", {}) as Dictionary).get("evita", "")))
 	if sp["tenis"]:
 		var model := preload("res://scripts/athlete/footwear.gd").model("skate" if sp.has("street_style") else kind)
 		if quadra:
@@ -375,6 +378,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 	if beach_soccer or not kind.trim_suffix("_azul") in ["natacao", "sunga", "collant", "collant_curto", "judogi", "dobok", "boxe", "neoprene", "esgrima", "mira", "arbitro", "hipismo", "luta", "praia", "polo", "peso", "colete", "vela", "skate", "remo"]:
 		k["sub"] = 0 if kind == "tecnico" else int(hash(cod + "s") % 5)
 		k["crest"] = 1.0
+		k["lateral_cheia"] = 1.0 if hash(cod + "lado") % 3 == 0 else 0.0
 		# A camisa reserva conserva o desenho e as cores originais do escudo.
 		k["team_code"] = code(cod)
 		k["team_primary"] = Person.col(cod, 0)
@@ -391,6 +395,9 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			k["nome_peito"] = peito[0]
 	else:
 		k["nome_prop"] = Vector2.ZERO
+	Molde.acaba(k, u, kind)
+	# atleta que troca de roupa não herda o desenho da anterior
+	k.merge({"estampa_aj": Vector4(1, 0, 1, 0), "sub": 0, "sub_forca": 1.0, "recorte": 1.0, "lateral_cheia": 0.0, "punho": 0, "gola": 0, "meia_des": -1, "num_estilo": 0, "num_escala": 1.0})
 	Extras.headwear(sp, kind, p)
 	sp["stud_allowed"] = kind in ["atletismo", "fundo", "arremesso", "tenis", "golfe", "tecnico"]
 	k.merge(Extras.pick(kind, p), false)

@@ -41,14 +41,13 @@ const HEADWEAR := {0:"Sem acessório",1:"Turbante cruzado",2:"Turbante baixo",3:
 const LADOS := {-1:"Do esporte",0:"Sem",1:"Esquerda",2:"Direita",3:"Nos dois lados"}
 const PECA := {-1:"Do esporte",0:"Sem",1:"Branca",2:"Preta",3:"Cor do país"}
 const FESTAS := {"":"Pelo jeito","joelhos":"Deslize de joelhos","soco":"Soco no ar","ceu":"Dedos para o céu","coracao":"Coração","frio":"Pose fria"}
-const PANELS := {
+const BASE := {
 	"Perfil":[["Nome","nome"],["Sobrenome","sobrenome"],["Idade","idade",[18,39,1]],["Personalidade","traco"],
 		["Mão e pé bons","mao",{"D":"Direitos","E":"Esquerdos"}],["Comemoração do gol","festa",FESTAS],
 		["Pele","pele",SKIN],["Olhos","olhos",EYES],["Uniforme","kit"],["Caimento","caimento",FABRIC],["Sortear outro visual","novo"]],
-	"Corpo":[["Altura","altura",[1.50,2.10,0.01]],["Musculatura","musculo",[0.24,1,0.04]],["Gordura corporal","gordura",[0.06,0.90,0.03]],
-		["Pescoço","genes.pescoco",[-0.7,0.8,0.05]],["Ombros","genes.ombros",[-0.85,1,0.05]],["Braços","genes.m_bracos",[-0.45,1,0.05]],["Tórax","porte.torax",[-0.06,0.115,0.005]],
-		["Cintura","genes.cintura",[-0.7,0.75,0.05]],["Quadril","genes.quadril",[-0.7,0.8,0.05]],["Coxas","porte.coxa",[-0.06,0.14,0.01]],
-		["Porte por prova","origem_corpo"]],
+	"Corpo":[["Modelo de corpo","corpo_modelo"],["Porte por prova","origem_corpo"],["Altura","altura",[1.50,2.10,0.01]],["Músculo","musculo",[0.24,1,0.02]],
+		["Gordura corporal","gordura",[0.06,0.90,0.02]],["Definição muscular","definicao",[-1.0,1.0,0.05]],["Balanço do corpo","balanco",[-1.0,1.0,0.05]],
+		["Ombros","genes.ombros",[-0.85,1,0.05]],["Cintura","genes.cintura",[-0.7,0.75,0.05]],["Quadril","genes.quadril",[-0.7,0.8,0.05]]],
 	"Rosto":[["Comprimento","retrato.face"],["Largura","genes.cabeca_larg"],["Maçãs do rosto","retrato.zigoma"],["Bochechas","genes.bochechas"],
 		["Mandíbula","genes.mandibula"],["Queixo","retrato.queixo"],["Projeção","genes.queixo_proj"],["Orelhas","genes.orelhas"],["Sardas","sardas",[0,1,0.05]]],
 	"Traços":[["Altura da cabeça","genes.rosto_comp"],["Profundidade","genes.cabeca_comp"],["Testa","genes.testa"],
@@ -59,8 +58,7 @@ const PANELS := {
 		["Mechas e pontas","luzes",STREAKS]],
 	"Barba":[["Estilo","barba_tipo",BEARDS],["Cor natural","barba_cor",HAIR],["Comprimento","barba_comp",[0.002,0.030,0.001]],
 		["Densidade","barba",[0.2,1.0,0.05]],["Bigode","retrato.bigode"],["Costeletas","retrato.costeleta"],["Sombra","barba_rala",[0,1,0.05]]],
-	"Detalhes":[["Glúteos","genes.gluteo",[-0.34,0.70,0.02]],
-		["Posterior de coxa","porte.extensores",[-0.04,0.11,0.005]],["Caimento","caimento",FABRIC],["Uniforme","kit"],["Folga extra","afastamento_mm",[0.0,6.0,0.5]],
+	"Detalhes":[["Caimento","caimento",FABRIC],["Uniforme","kit"],["Folga extra","afastamento_mm",[0.0,6.0,0.5]],
 		["Na cabeça","turbante",HEADWEAR],["Corte esportivo","corte_esportivo",{0:"Automático",1:"Competição",2:"Intermediário",3:"Cobertura ampliada"}],
 		["Pelos corporais","pelos",{-1:"Natural",0:"Sem pelos",1:"Finos",2:"Médios",3:"Densos"}],
 		["Esmalte","esmalte",{0:"Natural",1:"Cereja",2:"Vinho",3:"Coral",4:"Ameixa",5:"Azul profundo",6:"Jade",7:"Marfim",8:"Rosa antigo"}],
@@ -89,11 +87,25 @@ const PANELS := {
 		["Faixa na testa","ac_faixa",PECA],["Óculos esportivos","ac_oculos",{-1:"Do esporte",0:"Sem óculos",1:"Lente preta",2:"Lente marrom",3:"Lente azul",4:"Lente laranja",5:"Lente verde"}],
 		["Viseira","ac_viseira",PECA],["Joelheira","ac_joelho",PECA],
 		["Fita esportiva","ac_fita",{-1:"Do esporte",0:"Sem fita",1:"Joelho esquerdo",2:"Joelho direito",3:"Punhos",4:"Abaixo do joelho"}],
-		["Cor das peças","ac_cor",{-1:"Do esporte",0:"Branco",1:"Preto",2:"Cor do país",3:"Vermelho",4:"Azul",5:"Verde",6:"Amarelo",7:"Rosa"}]]
+		["Cor das peças","ac_cor",{-1:"Do esporte",0:"Branco",1:"Preto",2:"Cor do país",3:"Vermelho",4:"Azul",5:"Verde",6:"Amarelo",7:"Rosa"}]],
+	"Medidas":[["Pescoço","genes.pescoco",[-0.7,0.8,0.05]],["Peitoral","genes.m_peito",[-0.6,1.0,0.05]],["Busto","busto",[-0.95,0.35,0.05]],["Tórax","porte.torax",[-0.06,0.115,0.005]],
+		["Abdome","porte.abdome",[-0.075,0.10,0.005]],["Braços","genes.m_bracos",[-0.45,1,0.05]],["Antebraços","porte.antebraco",[-0.055,0.15,0.005]],
+		["Glúteos","genes.gluteo",[-0.34,0.70,0.02]],["Coxas","porte.coxa",[-0.06,0.14,0.01]],["Quadríceps","porte.quadriceps",[-0.04,0.11,0.005]],
+		["Posterior de coxa","porte.extensores",[-0.04,0.11,0.005]],["Panturrilhas","porte.panturrilha",[-0.08,0.18,0.01]]]
 }
-## Seis assuntos na primeira linha; as abas do assunto escolhido na segunda.
-const GROUPS := [["Pessoa",[0,10]],["Corpo",[1]],["Rosto",[2,3,7,8,9]],["Cabelo",[4,5]],["Estilo",[6,13,12]],["Sortear",[11]]]
-const FIELD_ORDER := [0,10,1,2,3,7,8,9,4,5,6,13,12,11]
+## As abas do uniforme (15 a 19) vêm de Molde, que também sabe aplicar cada campo.
+static var PANELS: Dictionary = BASE.merged(Molde.ABAS)
+## Sete assuntos na primeira linha; as abas do assunto escolhido na segunda.
+const GROUPS := [["Pessoa",[0,10]],["Corpo",[1,14]],["Rosto",[2,3,7,8,9]],["Cabelo",[4,5]],["Uniforme",[15,16,17,18,19]],["Estilo",[6,13,12]],["Sortear",[11]]]
+const FIELD_ORDER := [0,10,1,14,2,3,7,8,9,4,5,15,16,17,18,19,6,13,12,11]
+const UNIFORME := 15
+const FOTOS_UNIFORME := ["uni.modelo", "uni.gola", "uni.manga", "uni.punho", "uni.tecido", "uni.estampa", "uni.relevo", "uni.baixo", "uni.meia_des", "uni.numero"]
+## Onde olhar enquanto a peça muda: altura (parte do corpo), abertura (m) e giro.
+const FOCO := {"gola": [0.83, 0.52, -0.22], "decote": [0.83, 0.52, -0.22], "manga": [0.74, 0.92, -0.45], "manga_aj": [0.74, 0.92, -0.45], "punho": [0.72, 0.70, -0.75],
+	"vivo": [0.80, 0.62, -0.30], "tecido": [0.70, 0.36, -0.30], "relevo": [0.70, 0.46, -0.20], "relevo_f": [0.70, 0.46, -0.20], "numero": [0.72, 0.72, 2.95], "numero_t": [0.72, 0.72, 2.95],
+	"nome": [0.76, 0.66, 2.95], "cor_num": [0.72, 0.80, 2.95], "escudo": [0.76, 0.52, -0.15], "meia": [0.16, 0.66, -0.65], "meia_des": [0.16, 0.60, -0.65], "cor_meia": [0.16, 0.66, -0.65],
+	"tenis": [0.05, 0.42, -0.95], "cor_pe": [0.05, 0.42, -0.95], "cor_pe2": [0.05, 0.42, -0.95], "baixo": [0.45, 0.80, -0.80], "cor_baixo2": [0.45, 0.80, -0.80],
+	"cos": [0.55, 0.62, -0.25], "perna": [0.40, 0.95, -0.40]}
 # Somente os controles deste grupo são substituídos, inclusive quando
 # outros atributos da pessoa também dependem da semente de geração.
 const RANDOM_PANELS := {"sortear_forma":[2,3], "sortear_olhar":[7], "sortear_boca":[8,9], "sortear_cabelo":[4]}
@@ -183,7 +195,8 @@ func _defaults(card: Dictionary) -> void:
 	spec["esmalte"] = clampi(int(spec.get("esmalte", 0)), 0, 8)
 	spec["piercing"] = clampi(int(spec.get("piercing", 0)), 0, 3)
 	spec["turbante"] = clampi(int(spec.get("turbante", 0)), 0, 5)
-	spec.merge({"corte_esportivo":0, "luzes":"", "afastamento_mm":0.0, "genes":{}, "porte":{}, "retrato":{}, "palpebra":0.18, "cicatriz":0.0, "sobrancelha":0.5})
+	spec.merge({"corte_esportivo":0, "luzes":"", "afastamento_mm":0.0, "genes":{}, "porte":{}, "retrato":{}, "palpebra":0.18, "cicatriz":0.0, "sobrancelha":0.5,
+		"corpo_modelo":"", "definicao":0.0, "balanco":0.0, "busto":-0.35})
 	for key: String in ["tat_lado","tat_perna","tat_pescoco","tat_tinta","ac_manga","ac_perna","ac_munheq","ac_faixa","ac_oculos","ac_viseira","ac_joelho","ac_fita","ac_cor"]:
 		spec[key] = int(spec.get(key, -1))
 	card["mao"] = "E" if str(card.get("mao","D")) == "E" else "D"
@@ -191,7 +204,7 @@ func _defaults(card: Dictionary) -> void:
 	spec["genes"].merge({"gluteo":0.0})
 	spec["porte"].merge({"extensores":0.0})
 	# Zero reproduz as feições anteriores ao editor avançado.
-	for field: Array in PANELS.values():
+	for field: Array in BASE.values():
 		for item: Array in field:
 			var path: String = item[1]
 			if path.contains("."):
@@ -212,7 +225,7 @@ func generate(sd: int) -> Dictionary:
 
 func preview(st: Studio, h: Hud, _dt: float) -> Array:
 	# A touca e o capacete saem no close para revelar os fios.
-	var outfit := kind if tab in [0,1,6,12,13] else "atletismo"
+	var outfit := kind if tab in [0,1,6,12,13,14] or tab >= UNIFORME else "atletismo"
 	if editing and tab == 6 and rows()[row][1] in ["esmalte", "piercing"]:
 		# A prévia remove luvas, protetores e capacetes. Na competição
 		# prevalecem os equipamentos e restrições da modalidade.
@@ -252,6 +265,10 @@ func preview(st: Studio, h: Hud, _dt: float) -> Array:
 		elif field in ["pelos", "tatuagem", "tat_lado", "tat_tinta"]:
 			span = (0.40 if field == "pelos" else 0.57) * height / 1.75
 			y = (0.63 if field == "pelos" else 0.73) * height
+	if editing and tab >= UNIFORME and zoom == 1:
+		var f: Array = FOCO.get(str(rows()[row][1]).trim_prefix("uni."), [0.72, 0.95, 0.0])
+		y = float(f[0]) * height
+		span = float(f[1]) * height / 1.75 * perto
 	var x := target_x - 0.227 * span * h.W / maxf(1.0, h.H)
 	var distance: float = [4.3, 2.45, 1.75][zoom]
 	return [Vector3(x,y,distance), Vector3(x,y,0), rad_to_deg(2.0 * atan(span / (2.0 * distance)))]
@@ -259,6 +276,8 @@ func preview(st: Studio, h: Hud, _dt: float) -> Array:
 
 func rows() -> Array:
 	var fields: Array = PANELS.values()[tab]
+	if tab == 14 and draft["sexo"] == "m":
+		return fields.filter(func(f: Array) -> bool: return f[1] != "busto")
 	if tab == 5:
 		var style: String = draft["spec"]["barba_tipo"]
 		if style == "":
@@ -324,17 +343,32 @@ func apply_body(id: String) -> void:
 		if ref.genes.has(k):
 			spec.genes[k] = ref.genes[k]
 	spec.origem_corpo = id
+	spec.corpo_modelo = ""
 	zoom = 0
 	Hud.speak("Porte de %s, %d centímetros, %d quilos." % [
 		body_choices()[id],roundi(spec.altura*100),Person.Physique.weight_kg(spec,draft.sexo == "f")])
 
 
+## Corpo de partida: troca músculo, gordura e medidas. Altura, rosto, cabelo e roupa ficam.
+func aplica_corpo(id: String) -> void:
+	remember()
+	Person.Physique.corpo_modelo(draft["spec"], id)
+	draft["spec"]["origem_corpo"] = ""
+	zoom = 0
+	Hud.speak("%s, %d quilos." % [Person.Physique.CORPOS[id][0], Person.Physique.weight_kg(draft["spec"], draft["sexo"] == "f")])
+
+
 func options(field: Array) -> Variant:
-	if str(field[1]).begins_with("sortear_"):
+	if str(field[1]).begins_with("sortear_") or field[1] == "limpar_uniforme":
 		return null
 	match field[1]:
 		"kit": return kits
 		"origem_corpo": return body_choices()
+		"corpo_modelo":
+			var modelos := {}
+			for id: String in Person.Physique.CORPOS:
+				modelos[id] = Person.Physique.CORPOS[id][0]
+			return modelos
 		"traco":
 			var out := {}
 			for k: String in Person.TRACOS:
@@ -348,9 +382,61 @@ func options(field: Array) -> Variant:
 func group(path: String) -> Dictionary:
 	if path in ["nome","sobrenome","traco","mao","festa"]:
 		return draft
+	if path.begins_with("uni."):
+		return uniforme()
 	if path.contains("."):
 		return draft["spec"][path.get_slice(".",0)]
 	return draft["spec"]
+
+
+## As escolhas desta pessoa para a peça à vista. Quem ainda não tem começa pelo desenho da seleção.
+func uniforme() -> Dictionary:
+	var spec: Dictionary = draft["spec"]
+	if not spec.get("uni") is Dictionary:
+		spec["uni"] = {}
+	var todos: Dictionary = spec["uni"]
+	if not todos.has(kind):
+		var da_selecao: Dictionary = Molde.regra({"pais": country}, kind)
+		todos[kind] = da_selecao.duplicate()
+		todos[kind]["alcance"] = 0 if da_selecao.is_empty() else 1
+	var u: Dictionary = todos[kind]
+	for aba: Array in Molde.ABAS.values():
+		for f: Array in aba:
+			var c := str(f[1]).trim_prefix("uni.")
+			if str(f[1]).begins_with("uni."):
+				var d: Variant = Molde.padrao(c)
+				if not u.has(c):
+					u[c] = d
+				elif d is int:
+					u[c] = int(u[c])
+	return u
+
+
+func _foca(campo: String) -> void:
+	zoom_free = 0.0
+	if FOCO.has(campo):
+		zoom = 1
+		yaw = float(FOCO[campo][2])
+	else:
+		zoom = 0
+
+
+## Ao salvar, o que vale para a seleção sai da ficha e passa para a delegação.
+func _guarda_uniformes() -> void:
+	var todos: Variant = draft["spec"].get("uni", {})
+	if not todos is Dictionary:
+		return
+	for k: String in (todos as Dictionary).keys():
+		var u: Dictionary = todos[k]
+		if int(u.get("alcance", 0)) == 1:
+			Molde.guarda(country, k, u)
+			todos.erase(k)
+			continue
+		for c: String in u.keys():
+			if u[c] == Molde.padrao(c):
+				u.erase(c)
+		if u.is_empty():
+			todos.erase(k)
 
 
 func remember() -> void:
@@ -368,6 +454,12 @@ func remember() -> void:
 
 func _randomize_group(path: String) -> void:
 	remember()
+	if path in ["sortear_uniforme", "limpar_uniforme"]:
+		var alcance: int = uniforme()["alcance"]
+		draft["spec"]["uni"][kind] = Molde.sorteia(kind, country, _roll) if path == "sortear_uniforme" else {}
+		draft["spec"]["uni"][kind]["alcance"] = alcance
+		zoom = 0
+		return
 	if path in ["sortear_nome", "sortear_primeiro", "sortear_sobre"]:
 		var delegation := Person.country(country)
 		var names := Person.pick_name(delegation, draft["sexo"], _roll)
@@ -417,12 +509,17 @@ func adjust(d: int, ratio := -1.0) -> void:
 		buffer = draft[path]
 		cursor = 0
 		return
-	if path == "novo" or path.begins_with("sortear_"):
+	if path == "novo" or path == "limpar_uniforme" or path.begins_with("sortear_"):
 		_randomize_group(path)
 		return
 	if path == "modelo":
 		var ids := body_choices().keys()
 		apply_model(ids[_roll.randi() % ids.size()])
+		return
+	if path == "corpo_modelo":
+		var ids: Array = Person.Physique.CORPOS.keys()
+		var agora := ids.find(target[key])
+		aplica_corpo(ids[(0 if d > 0 else ids.size() - 1) if agora < 0 else posmod(agora + d, ids.size())])
 		return
 	if path == "origem_corpo":
 		var ids := body_choices().keys()
@@ -460,12 +557,16 @@ func adjust(d: int, ratio := -1.0) -> void:
 		var step := float(cfg[2])
 		var v := float(target[key]) + d * step if ratio < 0 else lerpf(origin, float(cfg[1]), ratio)
 		v = clampf(origin + snappedf(v - origin, step), origin, float(cfg[1]))
+		if path.begins_with("uni."):
+			_foca(key)
 		target[key] = int(round(v)) if key == "idade" else v
 
 
 ## Grava a escolha e leva a câmera para onde ela aparece.
 func _set_choice(key: String, target: Dictionary, value: Variant) -> void:
 	target[key] = value
+	if tab >= UNIFORME:
+		_foca(key)
 	if key == "barba_tipo":
 		target["barba"] = 0.0 if target[key] == "" else 0.9
 		target["barba_rala"] = 0.0
@@ -525,6 +626,7 @@ func pick(i: int) -> void:
 			kind = str(value)
 			zoom = 0
 		"origem_corpo": apply_body(str(value))
+		"corpo_modelo": aplica_corpo(str(value))
 		"modelo": apply_model(str(value))
 		_:
 			remember()
@@ -650,7 +752,7 @@ func _tabs(all: Array) -> Array:
 func step_tab(i: int) -> void:
 	tab = posmod(i, PANELS.size())
 	row = 0
-	zoom = 1 if tab == 0 else (0 if tab in [1,6] else 2)
+	zoom = 1 if tab == 0 else (0 if tab in [1,6,14] or tab >= UNIFORME else 2)
 	Hud.speak(PANELS.keys()[tab])
 
 
@@ -740,6 +842,7 @@ func navigate(g: Node, dt: float) -> bool:
 			Sfx.play("ui_ok")
 		return false
 	if hit == "salvar" or Ctl.hit("x"):
+		_guarda_uniformes()
 		PlayerLooks.store(slot(), draft)
 		choose(index)
 		Sfx.play("ui_ok")
@@ -799,12 +902,24 @@ func _pick_cols() -> int:
 	return 8 if _is_color(path) else (5 if _is_photo(path) else 3)
 
 
-## Cabelo e barba se escolhem pela foto (tools/fotos_cabelo.gd).
+## Cabelo e barba se escolhem pela foto (tools/fotos_cabelo.gd); as peças do uniforme também (tools/fotos_uniforme.gd).
 func _is_photo(path: String) -> bool:
-	return path.get_slice(".", path.count(".")) in ["cabelo", "barba_tipo"]
+	return path.get_slice(".", path.count(".")) in ["cabelo", "barba_tipo", "corpo_modelo"] or path in FOTOS_UNIFORME
 
 
 func _photo(path: String, id: String) -> Texture2D:
+	if path == "corpo_modelo":
+		var corpo := "%s_%s" % [draft["sexo"], id]
+		if not _photos.has("corpo_" + corpo):
+			var arq := "res://assets/ui/corpos/%s.jpg" % corpo
+			_photos["corpo_" + corpo] = load(arq) if ResourceLoader.exists(arq) else null
+		return _photos["corpo_" + corpo]
+	if path in FOTOS_UNIFORME:
+		var peca := "%s_%s" % [path.trim_prefix("uni."), id if id != "" else "padrao"]
+		if not _photos.has(peca):
+			var arq := "res://assets/ui/uniforme/%s.jpg" % peca
+			_photos[peca] = load(arq) if ResourceLoader.exists(arq) else null
+		return _photos[peca]
 	var name_ := ("barba_" + (id if id != "" else "sem")) if path.ends_with("barba_tipo") else "%s_%s" % [draft["sexo"], id]
 	if not _photos.has(name_):
 		var file := "res://assets/ui/cortes/%s.jpg" % name_
@@ -813,7 +928,7 @@ func _photo(path: String, id: String) -> Texture2D:
 
 
 func _is_color(path: String) -> bool:
-	return path in ["pele","olhos","cabelo_cor","barba_cor","luzes"]
+	return path in ["pele","olhos","cabelo_cor","barba_cor","luzes"] or path.begins_with("uni.cor")
 
 
 func _navigate_picker(g: Node, dt: float, hit: String, ok: bool, back: bool) -> void:
@@ -917,13 +1032,18 @@ func draw(h: Hud) -> void:
 		var rhythm := 39.5 if tab == 1 else minf(55.0, 505.0 / fields.size())
 		if picking:
 			_draw_picker(h, Rect2(x, 236*scale, width, 516*scale), scale)
-		var first := 200.0 if tab in [1,11] else 235.0       # assunto de uma aba só não tem a segunda linha
+		var first := 200.0 if tab == 11 else 235.0       # assunto de uma aba só não tem a segunda linha
 		for i in (0 if picking else fields.size()):
 			draw_field(h, fields[i],i, Rect2(x, (first+i*rhythm)*scale,width,(rhythm-4)*scale),scale)
 		if picking:
 			pass
 		elif tab == 1:
 			_fitness(h,sp,x,width,scale)
+		elif tab >= UNIFORME:
+			var aviso := "Vale para toda a delegação: %s." % DB.country(country)["nome"] if int(uniforme()["alcance"]) == 1 else "Só para %s." % draft["nome"]
+			if kind in Molde.FIXO:
+				aviso = "O regulamento desta modalidade fixa a cor e o corte."
+			h.text(Vector2(x,744*scale),aviso,19*scale,DIM,"texto",-1,0,width)
 		elif tab == 13 or tab == 6 and fields[row][1] in ["turbante", "piercing"]:
 			h.text(Vector2(x,744*scale),"O acessório aparece nas provas compatíveis.",19*scale,DIM,"texto",-1,0,width)
 		var key_text := "{l}{r} aba    {up}{down} opção    {left}{right} ajustar    {ok} ver todas"
@@ -1064,14 +1184,14 @@ func draw_field(h: Hud, field: Array, i: int, r: Rect2, s: float) -> void:
 	else:
 		h.draw_rect(Rect2(x,r.end.y,w,1),Color(WHITE,0.12))
 	h.text(Vector2(x+17*s,y),field[0],22*s,c,"texto_forte",-1,0,w*0.405)
-	var label := "Sortear" if path in ["novo","modelo"] or path.begins_with("sortear_") else str(val)
+	var label := "Sortear" if path in ["novo","modelo"] or path.begins_with("sortear_") else ("Limpar" if path == "limpar_uniforme" else str(val))
 	var cap := w*0.39
 	var center := x+w*0.715
 	if path == "modelo":
 		label = "Escolher"
 	elif cfg is Dictionary:
 		label = str(cfg.get(val,"Original"))
-		if path in ["pele","olhos","cabelo_cor","barba_cor"] or (path == "luzes" and val != ""):
+		if path in ["pele","olhos","cabelo_cor","barba_cor"] or ((path == "luzes" or path.begins_with("uni.cor")) and val != ""):
 			h.draw_circle(Vector2(x+w*0.55,y),14*s,c)
 			h.draw_circle(Vector2(x+w*0.55,y),12*s,Color.html(str(val)))
 			center += 25*s
