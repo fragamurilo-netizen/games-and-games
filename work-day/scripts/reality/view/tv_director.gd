@@ -959,6 +959,8 @@ func _run_show(dt: float) -> void:
 		"anda":
 			x = _best(_solo(a, 0.5))
 		"rodizio":
+			if first:
+				_last_solo = -1        # começa por quem foi citado primeiro
 			_walk_faces(who, false)
 			return
 	if x.is_empty():

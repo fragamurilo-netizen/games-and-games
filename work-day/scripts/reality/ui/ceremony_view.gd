@@ -570,13 +570,15 @@ func _final(steps: Array) -> Array:
 	if c.is_empty():
 		return []
 	var w: int = c["quem"][0]
+	var fin: Array = c["quem"].duplicate()
+	fin.sort()                    # a lista chega na ordem do resultado: mostrar assim entregava o campeão antes da hora
 	return [func() -> void:
 		head("A GRANDE FINAL", Kit.GOLD, "%s, DIA %d" % [g.programa.to_upper(), s.day()])
-		air(c["quem"], "rodizio", 3.4, 0.5)
-		faces(c["quem"], 170, Kit.GOLD)
-		text(say("final", {"lista": c["quem"].map(nm)}))] + _moments(s.story.best, 5, "MELHORES MOMENTOS DA EDIÇÃO") + [func() -> void:
+		air(fin, "rodizio", 3.4, 0.5)
+		faces(fin, 170, Kit.GOLD)
+		text(say("final", {"lista": fin.map(nm)}))] + _moments(s.story.best, 5, "MELHORES MOMENTOS DA EDIÇÃO") + [func() -> void:
 		_cor = Kit.GOLD
-		air(c["quem"], "rodizio", 4.0, 0.8)
+		air(fin, "rodizio", 4.0, 0.8)
 		text(say("campeao", {"p": s.cast[w], "pct": c["d"]["pct"][w], "fatos": s.facts_of(s.cast[w], 6), "dias": s.day()}), 25, Kit.WHITE, 1240),
 	func() -> void:
 		g.audio.play("vitoria_curta")
