@@ -92,11 +92,11 @@ func skin() -> ShaderMaterial:
 	# Três campos de altura em uma única leitura. O atlas de 512 já
 	# tem o tamanho do celular e é compartilhado por atletas do mesmo sexo.
 	var build := HumanShape.Build.profile(r)
-	var cut := .10 if staff else float(build.cut)
+	var cut := .10 if staff else float(build.skin_cut)
 	m.set_shader_parameter("profiles", preload("res://assets/corpo3d/perfis_female.png") if r.fem else preload("res://assets/corpo3d/perfis_male.png"))
 	m.set_shader_parameter("relief_weights", Vector3.ZERO if staff else build.relief)
-	m.set_shader_parameter("regional", Vector4(build.core,build.back,build.arms,build.legs))
-	m.set_shader_parameter("padding", build.pad)
+	m.set_shader_parameter("regional", Vector4(maxf(build.core,0. if staff else .30),build.back,build.arms,build.legs))
+	m.set_shader_parameter("padding", float(build.pad) * (1.0 if staff else .58))
 	# O controle da ficha varia a vascularização em atletas secos.
 	# O tecido subcutâneo esconde até as veias de quem tem muita massa magra.
 	var fat := float(f.get("body_fat", .16))

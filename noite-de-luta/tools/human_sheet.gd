@@ -1,6 +1,7 @@
 extends SceneTree
 ## Corpos da luta 3D na pose de montagem, de frente, de lado e de costas.
 ## xvfb-run -a -s "-screen 0 1700x1000x24" godot --path . --resolution 1600x900 --script res://tools/human_sheet.gd -- --out=/tmp/humanos.png [--rosto] [--seed=21]
+## --perto mostra só o primeiro de --div, maior.
 ## --pele=#F0C8A8,#C8946A,#8D5524,#4A2C1A troca o tom de pele de cada um, para conferir a luz em peles diferentes.
 
 func _initialize() -> void:
@@ -39,12 +40,14 @@ func _initialize() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
-	for l: Array in [[Vector3(-52, 35, 0), 1.0, Color(1, 0.96, 0.9)], [Vector3(-20, -140, 0), 0.7, Color(0.7, 0.82, 1.0)]]:
+	# As mesmas luzes da jaula (`FightView3D._build_world`).
+	for l: Array in [[Vector3(-62, 34, 0), FightView3D.KEY, Color("#FFF5EB")], [Vector3(-34, 163, 0), FightView3D.RIM, Color("#DDE9FF")],
+			[Vector3(-15, -58, 0), FightView3D.FILL, Color("#E7EEFF")], [Vector3(-15, 58, 0), FightView3D.FILL, Color("#E7EEFF")]]:
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = l[0]
-		sun.light_energy = l[1] * 0.8
+		sun.light_energy = l[1]
 		sun.light_color = l[2]
-		sun.shadow_enabled = false
+		sun.shadow_enabled = l[1] == FightView3D.KEY
 		root.add_child(sun)
 	var cam := Camera3D.new()
 	cam.fov = 20.0
@@ -53,7 +56,8 @@ func _initialize() -> void:
 	# A mesma luz da arena, para conferir a pele como ela aparece na luta.
 	we.environment = ArenaLight.environment(2, Color("#23262E"), Color("#617C91"))
 	we.environment.background_mode = Environment.BG_COLOR
-	we.environment.background_color = Color("#23262E")
+	we.environment.background_color = Color("#0B0D12")
+	we.environment.ambient_light_energy = FightView3D.AMBIENT
 	var w := GameWorld.new()
 	w.rng.seed = seed
 	var angs := [-90.0, -40.0, 90.0] if not face else [-90.0, -35.0, 0.0]
@@ -63,6 +67,11 @@ func _initialize() -> void:
 	if face:
 		cam.fov = 9.0 if divs.size() > 1 else 4.2
 		x = -3.3 if divs.size() > 1 else -0.55
+	if "--perto" in OS.get_cmdline_user_args():
+		# Só o primeiro, da coxa para cima, de frente, de três quartos e de costas.
+		divs = [divs[0]]
+		cam.fov = 11.5
+		cam.position = Vector3(-4.6, 1.5, 26.0)
 	for i in divs.size():
 		var f := FighterGenerator.make(w, String(divs[i]), 72.0, 28, false, String(nats[i % nats.size()]))
 		if ink != "":
@@ -89,7 +98,7 @@ func _initialize() -> void:
 				var col := i % 4
 				holder.position = Vector3(x + float(k) * 0.55 * 1.0 + col * 1.7 * 1.0, -head.y + 0.05, 0)
 			else:
-				holder.position = Vector3(x + float(k) * 1.25 + i * 4.0 + (0.0 if k == 0 else 0.0), 0.2 - 0.3 * (head.y - 3.0), 0)
+				holder.position = Vector3(x + float(k) * (2.4 if "--perto" in OS.get_cmdline_user_args() else 1.25) + i * 4.0, 0.2 - 0.3 * (head.y - 3.0), 0)
 			holder.rotation_degrees.y = angs[k]
 		print("%s montagem %.0f ms" % [divs[i], (Time.get_ticks_usec() - t0) / 3000.0])
 	for i in 4:

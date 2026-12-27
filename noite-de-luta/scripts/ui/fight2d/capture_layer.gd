@@ -18,7 +18,11 @@ const UPPER := 12
 ## Do meio da bacia gravada até a altura da cabeça do fêmur, em pernas.
 const SOCKET := 0.10
 ## Inclinação comum da guarda em pé no MMA, em graus. `lean` de cada escola soma ou tira daqui.
-const PLUMB := 7.0
+const PLUMB := 11.5
+## No boxe a inclinação é menor: a distância curta do gancho e do uppercut não deixa espaço para a cabeça ir à frente.
+const PLUMB_BOXING := 7.0
+## Queixo guardado: quanto a cabeça avança (alturas de cabeça) e quanto o pescoço some entre os ombros.
+const TUCK := Vector2(0.08, 0.05)
 
 ## Guarda de cada escola: trechos gravados, inclinação do tronco, perfil do corpo e onde as mãos
 ## moram em relação às da gravação (frente, cima, fora), em alturas de cabeça.
@@ -131,11 +135,11 @@ const SETTLE_BOB := 0.40
 ## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
 const SETTLE_CHEST := 0.34
 ## A guarda de MMA fica mais alta que a do boxeador gravado: quanto a bacia sobe, em pernas, e até onde.
-const SETTLE_LIFT := 0.030
-const SETTLE_TALL := 0.945
-const SETTLE_LOW := 0.872
+const SETTLE_LIFT := 0.004
+const SETTLE_TALL := 0.915
+const SETTLE_LOW := 0.850
 ## Até onde a perna mais esticada da guarda estica: o quadrado da fração do osso (0,962 deixa o joelho com uns 22 graus).
-const STAND := 0.962
+const STAND := 0.918
 ## Balançado (`reel`, de 0 a 1): quanto o tronco pende e oscila, a cabeça cai, as mãos descem e a bacia afunda.
 const REEL_BOW := 11.0 ## graus para a frente
 const REEL_ROLL := 9.0 ## graus para cada lado
@@ -913,7 +917,7 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	var strike := float(cap.strike)
 	var stance := r.stance()
 	var extra := deg_to_rad(float(r.pose.get("torso", 0.0)) - float(stance.get("torso", 0.0))) * 0.75 * (1.0 - 0.8 * strike)
-	extra += deg_to_rad(PLUMB + float(style.lean) + 5.0 * r.winded) * (1.0 - 0.6 * strike)
+	extra += deg_to_rad((PLUMB_BOXING if r.boxing else PLUMB) + float(style.lean) + 5.0 * r.winded) * (1.0 - (0.6 if r.boxing else 0.76) * strike)
 	extra = clampf(extra, -0.9, 1.2)
 	var blade := deg_to_rad(float(style.blade)) * (1.0 - strike)
 	# Inclinar para a frente é girar em torno da direita do atleta.
@@ -973,9 +977,11 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	cap.chest = chest
 	cap.pelvis = pelvis
 	# Pescoço do peito até a base do crânio, com o queixo guardado.
-	var stem := ((bow * pose[CHEST_U]).lerp(pose[HEAD_U], 0.55) + Vector3(0.10, 0, 0)).normalized()
+	# Na guarda a cabeça vem um pouco à frente e os ombros sobem até perto do queixo (`TUCK`).
+	var hunch := 0.0 if r.boxing else 1.0 - 0.45 * strike
+	var stem := ((bow * pose[CHEST_U]).lerp(pose[HEAD_U], 0.55) + Vector3(0.10 + TUCK.x * hunch, 0, 0)).normalized()
 	var s3 := world(stem, r.dir, south, turn)
-	var reach := (j.head as Vector2).distance_to(from)
+	var reach := (j.head as Vector2).distance_to(from) * (1.0 - TUCK.y * hunch)
 	var head := neck + Vector2(s3.x, -s3.y) * reach
 	cap.head_z = float(cap.neck_z) + s3.z * reach * w
 	j.head = (j.head as Vector2 + move).lerp(head, w * 0.85)

@@ -47,9 +47,9 @@ float bell(float x, float r) {
 // valores foram ajustados contra as fotos de referência.
 vec3 develop(vec3 c) {
 	c = pow(clamp(c, 0.0, 1.0), vec3(0.89));
-	c = mix(c, c * c * (3.0 - 2.0 * c), 0.42);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.54);
 	float y = dot(c, vec3(0.299, 0.587, 0.114));
-	return clamp(mix(vec3(y), c, 1.16), 0.0, 1.0);
+	return clamp(mix(vec3(y), c, 1.05), 0.0, 1.0);
 }
 
 void fragment() {
@@ -104,10 +104,10 @@ void fragment() {
 	float sy = luma(skin);
 	float py = max(0.02, luma(pigment));
 	// Luz de estúdio macia: a foto do banco tem sombra e brilho duros demais.
-	float soft = py * pow(max(sy, 0.004) / py, 0.90);
+	float soft = py * pow(max(sy, 0.004) / py, 1.02);
 	// Osso e suor não chegam a branco: brilho forte ali parece plástico.
 	float peak = py * 1.18;
-	soft = soft > peak ? peak + (soft - peak) * 0.42 : soft;
+	soft = soft > peak ? peak + (soft - peak) * 0.60 : soft;
 	skin *= soft / max(0.004, sy);
 	sy = soft;
 	vec3 ramp = sy < py ? pigment * sy / py : mix(pigment, vec3(1.0, 0.955, 0.915), (sy - py) / max(0.02, 0.96 - py));
@@ -146,5 +146,7 @@ void fragment() {
 		color *= mix(vec3(0.60, 0.54, 0.52), vec3(1.0), smoothstep(jaw.y * 0.55, 0.085, p.y - 0.10 * abs(p.x)));
 	}
 	color *= finish.w;
+	// A mesma queda de luz do rosto (rosto.gdshader).
+	color *= 1.0 - 0.15 * smoothstep(-0.10, 0.26, p.x) + 0.03 * smoothstep(0.02, -0.24, p.x);
 	COLOR = vec4(mix(develop(color), color, 0.6 * cloth), c.a * hide);
 }

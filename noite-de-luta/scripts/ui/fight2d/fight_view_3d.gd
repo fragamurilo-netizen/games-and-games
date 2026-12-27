@@ -45,12 +45,12 @@ var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a jaula acesa pela treliça e a plateia na penumbra, como na transmissão. O refletor
 ## principal modela o corpo; os de preenchimento só abrem o rosto de quem olha para longe dele.
-const FILL := 0.37
-const KEY := 1.14
-const RIM := 1.10
-const AMBIENT := 0.32
+const FILL := 0.17
+const KEY := 1.52
+const RIM := 1.75
+const AMBIENT := 0.25
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
-const HOUSE := 0.76
+const HOUSE := 0.42
 var _dimmed := -1
 var _grade: ShaderMaterial
 var _walk_hidden: Array[Node3D] = []
@@ -332,9 +332,9 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 		var seat := rng.randi_range(0, _bowl.lower - 1)
 		var spot := _bowl.ring_point(a, seat * ArenaBowl.ROW_D + 1.0, _bowl.deck_y(0, seat) + 5.0)
 		var tint := Color("#B7D5FF").lerp(Color.WHITE, rng.randf())
-		spots.append([spot, tint * rng.randf_range(0.25, 0.95), atan2(spot.x, spot.z)])
+		spots.append([spot, tint * rng.randf_range(0.20, 0.70), atan2(spot.x, spot.z)])
 	var phone := QuadMesh.new()
-	phone.size = Vector2(0.4, 0.6)
+	phone.size = Vector2(0.15, 0.24)
 	var glow := _lit(Color.WHITE)
 	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_cluster(_venue, phone, glow, spots)
@@ -514,7 +514,7 @@ func _build_world() -> void:
 		_fill.append(fill)
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-60, 26, 0)
+	sun.rotation_degrees = Vector3(-62, 34, 0)
 	sun.light_energy = KEY
 	sun.light_color = Color("#FFF5EB")
 	sun.light_angular_distance = 2.6
@@ -1089,7 +1089,7 @@ const Mat := preload("res://scripts/ui/fight2d/mat_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
-const ROCK := 1.8
+const ROCK := 2.1
 ## Quanto a bacia desce (em unidades do corpo) por radiano de tranco, a partir de quanto tranco e o teto disso.
 const BUCKLE := 2.0
 const BUCKLE_FROM := 0.04
@@ -1719,7 +1719,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		# Queixo guardado e olhos no adversário por baixo da sobrancelha.
 		var sight: Vector3 = ((pair.head as Vector3) - head) * Vector3(1, 0, 1)
 		if sight.length_squared() > 0.01:
-			var tuck := clampf(-float((cap.pose as PackedVector3Array)[Capture.HEAD_F].y), 0.02, 0.42) * 0.7 + 0.06
+			var tuck := clampf(-float((cap.pose as PackedVector3Array)[Capture.HEAD_F].y), 0.02, 0.42) * 0.7 + 0.17
 			var gaze := sight.normalized()
 			gaze = (Basis(Vector3.UP, snap.x) * gaze - Vector3.UP * tuck).normalized()
 			var level := Capture.frame(gaze, hu.lerp(Vector3.UP, 0.35))

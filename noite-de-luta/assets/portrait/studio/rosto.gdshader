@@ -117,9 +117,9 @@ vec3 blend_part(vec3 c, vec3 low, sampler2D map, vec2 uv, vec3 tint, float m, in
 // valores foram ajustados contra as fotos de referência.
 vec3 develop(vec3 c) {
 	c = pow(clamp(c, 0.0, 1.0), vec3(0.89));
-	c = mix(c, c * c * (3.0 - 2.0 * c), 0.42);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.54);
 	float y = dot(c, vec3(0.299, 0.587, 0.114));
-	return clamp(mix(vec3(y), c, 1.16), 0.0, 1.0);
+	return clamp(mix(vec3(y), c, 1.05), 0.0, 1.0);
 }
 
 void fragment() {
@@ -182,7 +182,7 @@ void fragment() {
 		float pupil = 1.0 - smoothstep(0.0062, 0.0088, length(at));
 		vec3 stained = iris * (0.34 + mix(1.65, 1.15, smoothstep(0.22, 0.5, luma(iris))) * y) + vec3(max(0.0, y - 0.62) * 1.2);
 		// A íris do doador perde a cor inteira: olho castanho não herda o azul dele.
-		c = mix(c, mix(vec3(y), stained, 0.86), ring * smoothstep(0.05, 0.45, globe) * (1.0 - pupil));
+		c = mix(c, mix(vec3(y), stained, 0.74), ring * smoothstep(0.05, 0.45, globe) * (1.0 - pupil));
 		c = mix(c, vec3(luma(c)) * vec3(1.0, 0.975, 0.95), smoothstep(0.1, 0.6, globe) * (1.0 - ring) * 0.72);
 		// O olho fica na sombra da pálpebra: branco puro dá cara de boneco.
 		c *= 1.0 - 0.13 * globe * (1.0 - ring);
@@ -192,7 +192,13 @@ void fragment() {
 		vec3 tint = lip_color.rgb * (0.30 + luma(c) / max(0.12, luma(field)));
 		c = mix(c, tint, lip * lip_color.a * 0.40);
 	}
+	// Boca de quem luta, sem cara de batom: o lábio volta para perto do tom da pele, mais escuro e pouco rosado.
+	vec3 bare = pigment * vec3(0.88, 0.71, 0.73) * luma(c) / max(0.02, luma(pigment * vec3(0.88, 0.71, 0.73)));
+	c = mix(c, mix(vec3(luma(bare)), bare, 0.72) * 0.90, lip * 0.78 * (1.0 - 0.25 * lip_color.a));
 	float open_skin = (1.0 - globe) * (1.0 - lip) * (1.0 - fiber);
+	// Poro e linha fina: o detalhe pequeno da foto ganha força só na pele aberta.
+	float pore = luma(texture(base_map, uv).rgb) / max(0.02, luma(textureLod(base_map, uv, 2.6).rgb));
+	c *= mix(1.0, clamp(pore, 0.80, 1.22), 0.55 * open_skin * (1.0 - detail.a) * (1.0 - relief.b * 0.5) * skin_px.a);
 	// ---- rubor, olheiras e sardas ----
 	float cheek = spot(vec2(abs(dx) - 0.135, uv.y - 0.50), vec2(0.085, 0.060));
 	float tip = spot(vec2(dx, uv.y - 0.508), vec2(0.050, 0.040));
@@ -292,10 +298,12 @@ void fragment() {
 	n.z = sqrt(max(0.05, 1.0 - dot(n.xy, n.xy)));
 	vec3 l = normalize(vec3(-0.35 + key_light.x, -0.55, 0.95));
 	float lit = dot(n, l) - l.z;
-	float shape = 1.0 + (0.17 + key_light.z) * lit * (1.0 - 0.6 * globe);
+	float shape = 1.0 + (0.30 + key_light.z) * lit * (1.0 - 0.6 * globe);
+	// A luz principal vem de um lado: a outra metade do rosto cai na penumbra. O corpo usa a mesma queda.
+	shape *= 1.0 - 0.15 * smoothstep(-0.10, 0.20, dx) + 0.03 * smoothstep(0.02, -0.18, dx);
 	c *= shape * key_light.y;
 	vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
-	float gloss = pow(max(0.0, dot(n, h)), 26.0) * (0.05 + 0.09 * (optics.x - 0.8)) * (1.25 - 0.5 * optics.z);
+	float gloss = pow(max(0.0, dot(n, h)), 26.0) * (0.105 + 0.12 * (optics.x - 0.8)) * (1.25 - 0.5 * optics.z);
 	c += (1.0 - c) * vec3(1.0, 0.96, 0.92) * max(0.0, gloss) * open_skin * (0.5 + luma(field));
 	// ---- cabelo ----
 	// Abaixo do maxilar aparece o pescoço do corpo.

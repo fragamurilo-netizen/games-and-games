@@ -418,7 +418,7 @@ void fragment() {
 	float trunk = mix(regional.y,mix(regional.x,1.,smoothstep(2.92,3.84,tp.y)),smoothstep(-.45,.55,tp.x));
 	float local_cut = dot(COLOR.rg,regional.zw) + max(0.,1.-COLOR.r-COLOR.g)*trunk;
 	float amount = clamp(local_cut * body_look.x,0.,1.);
-	float detail_gain = mix(.53 + .90*body_look.x,1.02 * amount,body_mask);
+	float detail_gain = mix(.53 + .90*body_look.x,1.72 * amount,body_mask);
 	vec2 bump = (rel.rg - .502) * 2. * detail_gain;
 	// Os dois lados da textura se encontram sobre a linha alba. Atenua
 	// a normal tangente ali para não acender apenas metade do abdome.
@@ -454,16 +454,16 @@ void fragment() {
 	// da abertura das ilhas de UV. A flexão continua seguindo cada junta.
 	vec3 profiles_dm = (texture(profiles,UV).rgb * 255. - 128.) / 1400.;
 	float mask = smoothstep(-7.35,-6.78,tp.y) * body_mask;
-	float height = mask * dot(profiles_dm,relief_weights) * (.49 + .40 * amount) * (1. - core * padding);
+	float height = mask * dot(profiles_dm,relief_weights) * (.58 + .82 * amount) * (1. - core * padding);
 	if (fine_skin && !shoes && tp.y > -7.35 && tp.y < 6.28) {
-		float amplitude = 1.23 * amount / (.42 + amount);
+		float amplitude = 2.05 * amount / (.42 + amount);
 		// A inclinação desta superfície também muda quando o volume sobe.
 		height += (muscle_height(tp,COLOR.rg) * amplitude + displacement * (1. - .45*padding)) * mask;
 	}
 	float det_pos = dot(dpx,p2);
 	vec3 grad = (p2 * dFdx(height) + p1 * dFdy(height)) * dm * sign(det_pos) / max(abs(det_pos),1e-9);
 	n = normalize(n - grad * inversesqrt(1. + 4. * dot(grad,grad)));
-	base *= 1. + clamp(height * 3.03,-.148,.092);
+	base *= 1. + clamp(height * 3.4,-.27,.115);
 	vec3 smooth_n = n;
 	if (fine_skin && near > .01) {
 		// A veia do antebraço e do bíceps tem volume: sobe da pele e pega a luz de lado.
@@ -492,6 +492,8 @@ void fragment() {
 	float heat = clamp(.55 * wet.x + .6 * expression.w, 0., 1.);
 	float flush_zone = smoothstep(4.2, 5.6, tp.y) * (1. - .5 * smoothstep(7.5, 8.2, tp.y)) * (1. - COLOR.g) * mix(1., .55, COLOR.r);
 	base *= mix(vec3(1.), vec3(1.07, .90, .88), heat * flush_zone * (.25 + .75 * light_skin) * (.6 + .5 * blot));
+	// Pele clara não é de cera: o sangue aparece em manchas largas no peito, no pescoço, nos ombros e nas juntas.
+	if (!shoes) base *= mix(vec3(1.), vec3(1.0, .885, .855), light_skin * clamp(.26 + .42 * flush_zone * blot + .40 * worn, 0., .8));
 	// A proximidade do cós e das bordas do top reduz a luz difusa.
 	if (trunks.x > trunks.y && !shoes && COLOR.r < .5) {
 		float belt = 1. - smoothstep(.018,.193,abs(tp.y - trunks.x));
@@ -777,7 +779,9 @@ void fragment() {
 	rough = clamp(rough + .069 * fibers * fine_k - .061 * crest - .09 * mouth, .37, .8);
 	// Só o filme que cobre a superfície acende o lóbulo estreito.
 	// A pele seca mantém um reflexo largo e fraco, mesmo no deltoide.
-	float sheen = film * clamp(.77 + .24*gloss + .18*oil,0.,1.);
+	// O atleta já entra aquecido: ombro, peito e costas têm um filme fino antes do primeiro suor.
+	float warm = shoes ? 0. : (.20 + .34 * gloss + .16 * oil) * (1. - .6 * worn) * (.72 + .56 * hn(tp * 2.3 + 7.));
+	float sheen = max(film * clamp(.77 + .24*gloss + .18*oil,0.,1.), warm);
 	rough = mix(rough, .351, sheen * .91);
 	rough -= .088 * film_edge_noise * damp_k;
 	float liquid = max(bead, fresh*stain);
@@ -806,7 +810,7 @@ void fragment() {
 	NORMAL = n;
 	ALBEDO = clamp(base * visibility * (1. - .052 * damp_k), vec3(.003), vec3(.92));
 	ROUGHNESS = rough;
-	SPECULAR = .24 + .36 * moisture;
+	SPECULAR = .30 + .40 * moisture;
 	AO = mix(1., ao, .85);
 	AO_LIGHT_AFFECT = .5;
 }
@@ -842,13 +846,13 @@ void light() {
 			float D = a2 / (PI * d * d);
 			float k = a * .5;
 			float G = 1. / ((nv * (1. - k) + k) * (nl * (1. - k) + k) * 4.);
-			spec += D * G * (i == 0 ? .79 : .29 * moisture);
+			spec += D * G * (i == 0 ? .84 : .52 * moisture);
 		}
 		// A luz que vem por trás recorta a silhueta só no lado exposto.
 		// A oclusão entre os atletas também modula esse reflexo.
 		float edge = pow(1. - min(nv,1.), 2.28);
 		float away = 1. - smoothstep(-.58,.34,dot(VIEW,LIGHT));
-		float rim = edge * away * (.065 + .101 * moisture) * gore;
-		SPECULAR_LIGHT += visibility * (min(spec * f0, vec3(.344)) * nl + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
+		float rim = edge * away * (.085 + .17 * moisture) * gore;
+		SPECULAR_LIGHT += visibility * (min(spec * f0, vec3(.62)) * nl + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

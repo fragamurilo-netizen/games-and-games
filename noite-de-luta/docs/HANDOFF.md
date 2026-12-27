@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 227 de 27/12/2026 — CagePulse MMA 4.1.0 (versionCode 259) — Realismo da luta 3D e dos retratos
+
+[Guia do que mudou, como conferir e limites](REALISMO_4_1_0.md). Godot 4.7.2 em GL Compatibility. Só imagem e pose: saves e referência de 26 semanas iguais.
+
+- **Corpo e pele.** Relevo muscular redesenhado por `tools/corpo3d/desenhar_musculos.py`, emenda das costas tratada por `costurar_perfis.py`, proporções em `athlete_build.gd`, suor e contraluz em `human_skin.gdshader`.
+- **Luz.** `KEY`, `FILL`, `RIM`, `AMBIENT` e `HOUSE` em `fight_view_3d.gd`. A prancha `tools/realismo_sheet.gd` fotografa a luta pela transmissão e de perto.
+- **Pose.** Guarda mais baixa e tronco à frente em `capture_layer.gd` (`PLUMB`, `STAND`, `SETTLE_*`, `TUCK`).
+- **Retratos.** `Portraits.VERSION` 105, com luz lateral e poros em `rosto.gdshader` e `corpo.gdshader`.
+- **Pendências.** Conferir em celular Android. `strike_motion_probe`, `quadril_probe`, `impact_sequence_probe`, `range_response_probe` e `strike_chain_probe` já falhavam na 4.0.11, nas mesmas verificações.
+
 ## Rodada 226 de 27/12/2026 — CagePulse MMA 4.0.11 (versionCode 258) — Proporções, golpes e luta agarrada
 
 [Guia de movimentos, medições e limites](PROPORCOES_4_0_11.md). Godot 4.7.2 em GL Compatibility.

@@ -39,13 +39,15 @@ static func profile(r: Rig2D) -> Dictionary:
 	var w := Vector3(dry + .54*sport + .83*long + .36*compact,
 			strong + .46*sport + .17*long + .64*compact,heavy) / total
 	var cut := clampf(.24 + .46*muscle + .24*lean + .15*float(a.get("cuts",0.)) - .07*age,0.,1.) * (1. - pad)
+	# Quem luta profissionalmente tem peito, ombro e costas desenhados mesmo com gordura por cima:
+	# `skin_cut` põe esse piso só no material. A definição medida (`cut`) continua a da ficha.
 	# O sinal da diferença entre lados vem da ficha. Nada do gerador
 	# aleatório da carreira é consumido durante a montagem ou a reprise.
 	var seed_id := int(f.get("texture_seed",f.get("ink_seed",0)))
 	var side := sin(float(seed_id % 4093)*1.728)
 	return {"seco":dry/total, "atletico":sport/total, "forte":strong/total,
 			"pesado":heavy/total, "longilineo":long/total, "compacto":compact/total,
-			"relief":w, "pad":pad, "cut":cut, "side":side, "age":age,
+			"relief":w, "pad":pad, "cut":cut, "skin_cut":maxf(cut,.40 + .16*muscle - .13*pad), "side":side, "age":age,
 			"core":clampf((1. - smoothstep(.08,.72,pad)) * (.74 + .30*lean + .24*float(a.get("cuts",0.))),0.,1.),
 			"arms":clampf(.92 + .16*strong - .10*long + .72*(float(a.get("biceps",1.))-1.),.64,1.25),
 			"legs":clampf(.92 + .14*compact + .87*(float(a.get("quads",1.))-1.),.64,1.24),
@@ -95,6 +97,12 @@ static func targets(r: Rig2D, values: PackedFloat32Array) -> void:
 		arm *= 1. + .061*strong + .025*compact - .051*elongated - .026*soft
 		thigh *= 1. + .04*strong + .046*compact - .042*elongated
 		neck *= 1. + .052*compact - .035*elongated
+		# Lutador de elite na transmissão: trapézio, ombro e braço pesam mais que a cintura.
+		socket *= 1.022
+		chest *= 1.028
+		arm *= 1.085
+		neck *= 1.105
+		waist *= .985
 	calf *= 1. + .03*compact - .047*elongated
 	# A largura da ficha é um raio médio. Pequenas diferenças ao quadrado
 	# representam muito volume, sobretudo nas duas coxas. Moderar os extremos

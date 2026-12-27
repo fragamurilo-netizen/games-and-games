@@ -49,7 +49,8 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
   devagar, e o gesto, que anda depressa. Fora do golpe só uma parte do gesto passa (`SETTLE_TURN`, `SETTLE_SLIDE`,
   `SETTLE_BOB`). No golpe (`_busy`) a bacia gravada volta inteira, porque ali o quadril é o motor.
 - `Capture._quiet` faz o mesmo com o peito, o prumo e a cabeça do ciclo de guarda (`SETTLE_CHEST`). As mãos seguem
-  inteiras. `STAND` diz até onde a perna da guarda estica; a guarda ficou mais alta que a do boxeador gravado.
+  inteiras. `STAND` diz até onde a perna da guarda estica; desde a 4.1.0 a guarda é baixa, com o
+  joelho dobrado, e `TUCK` avança a cabeça e a encaixa entre os ombros.
 - `Footwork.WIDE` abre para o lado os pés gravados: o boxeador da gravação pisa quase em linha e a base de MMA é mais
   larga. A busca de passos compara já descontando essa largura.
 - `Footwork._tap` segura o pé na lona quando o passo gravado pousaria a menos de `TAP` de onde ele já está. Quem foi
@@ -175,4 +176,4 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - Estado novo que muda a pose do 3D entra em `Capture.tape`; sem isso a reprise diverge.
 - Na vista 3D a dupla guarda de 0,85 a 1,15 U a mais que no 2D quando ninguém bate
   (`FightStage2D._idle_gap`). O giro, a guarda e a leitura do lance são os mesmos.
-- `lean` em `STYLES` e `OWN` soma aos 7 graus de `PLUMB`: a inclinação de quem foi gravado é tirada antes.
+- `lean` em `STYLES` e `OWN` soma aos 11,5 graus de `PLUMB` (7 no boxe, `PLUMB_BOXING`): a inclinação de quem foi gravado é tirada antes.
