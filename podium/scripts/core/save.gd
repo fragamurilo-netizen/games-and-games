@@ -5,11 +5,11 @@ extends RefCounted
 const PATH := "user://podium.json"
 static var dry := false            # testes não gravam o progresso
 static var d := {"opcoes": {"dif": 1, "quality": 2, "fps": 0, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "curva": 1, "invert": false, "icons": 0,
-	"dur": 1, "percurso": 0, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "ajuda": 1, "aux_pos": 0, "aux_dir": 0, "aux_exec": 0, "aux_tempo": 0, "aux_eq": 0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false,
+	"dur": 1, "percurso": 0, "disputa": 0, "rival_livre": "ARG", "cam": 0, "tremor": 1.0, "ritmo": 1.0, "ajuda": 1, "aux_pos": 0, "aux_dir": 0, "aux_exec": 0, "aux_tempo": 0, "aux_eq": 0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false,
 	"reconstrucao": 0, "perfil_cor": 0, "clima": 0, "gramado": 0, "estavel": false, "fov_pov": 1, "bola_visivel": false, "dicas": 1, "quadro": 0, "placas": 0.92, "calmo": false,
 	"sombra": 0, "luz": 0, "reflexo": 0, "ar": 0, "vsync": true, "limite": 0, "imped": true, "vantagem": true, "cartoes": 1, "hora": 0, "piso_tenis": 0, "publico": 1, "alvo_passe": true, "radar": true, "tv_dist": 1, "tv_alt": 1,
 	"replay": 0, "rastro": false, "cortes": true, "festa": 0, "arena": true, "locutor": 0.8,
-	"borrao": 1}, "controles": {}, "recordes": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}, "vida": {}, "uniformes": {}}
+	"borrao": 1}, "controles": {}, "recordes": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}, "vida": {}, "uniformes": {}, "escala": {}}
 
 
 static var padrao: Dictionary = (d["opcoes"] as Dictionary).duplicate(true)      # para "Restaurar padrão"

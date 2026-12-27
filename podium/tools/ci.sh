@@ -60,7 +60,7 @@ for test in quadras_test cabelos_test interval_test interview_test equipment_tes
             venue_detail_test wheel_contact_test garment_fit_test molde_test local_match_test surface_contact_test pisos_ginga_test uniformes_test percurso_test historico_test vida_test festa_test relva_test pitch_contact_test weight_transfer_test pose_continuity_test broadcast_test \
             tournament_test regulation_test calls_test lineup_test football_clock_test football_flow_test \
             football_read_test surface_stability_test muscle_motion_test frame_step_test limb_path_test rival_plan_test \
-            atributos_test reading_test winter_test fisica_test golfe_voo_test scouting_test bola_campo_test goleiro_test comandos_test pad_test; do
+            atributos_test reading_test winter_test fisica_test golfe_voo_test scouting_test bola_campo_test goleiro_test comandos_test partida_test pad_test; do
   out="$(timeout 180 godot --headless --path . -- --tool="$test" 2>&1)" || { echo "$out"; exit 1; }
   if [[ "$out" == *"ERROR:"* || "$out" != *" 0 falhas"* ]]; then echo "$out"; exit 1; fi
   echo "$out" | grep " 0 falhas"

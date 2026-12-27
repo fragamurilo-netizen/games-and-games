@@ -221,7 +221,7 @@ func rematch() -> void:
 	editor()
 	Save.d["opcoes"]["percurso"] = 1      # aqui a prova abre direto na final; o caminho tem teste próprio
 	g.open_event(Roster.event("100m"), "livre")
-	var base := Roster.make(g.ev, g._country, g._draw_seed)
+	var base := Roster.make(g.ev, g._country, g._draw_seed, {}, g.partida.rival(g))
 	check(g.people[0]["nome"] == "Óscar" and g.people[0]["forca"] == base[0]["forca"], "titular na prova")
 	check(g.people[0]["semente"] == base[0]["semente"] and g.people.slice(1) == base.slice(1), "preserva o sorteio")
 	if not await wait_event():

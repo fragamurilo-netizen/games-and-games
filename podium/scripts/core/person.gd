@@ -255,6 +255,11 @@ static func _palette(base: String, rng: RandomNumberGenerator) -> Dictionary:
 	return {"shape":shape, "tone":tone, "weight":amount * rng.randf_range(0.23, 1.0)}
 
 
+## Força esperada de um país numa prova, pelo nível geral e pela tradição.
+static func nivel_medio(cod: String, event_id: String, forte: String) -> float:
+	return lerpf(0.41 + float(country(cod)["nivel"]) * 0.06, 0.92, 0.88 * DB.tradicao({"id": event_id, "forte": forte}, cod))
+
+
 ## Um atleta novo. tipo é a chave de BODIES; forte, a chave do esporte nos "fortes" do país.
 static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGenerator, forte := "", event_id := "", posto := 0.0) -> Dictionary:
 	var c := country(cod)
@@ -285,7 +290,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	elif g in ["af", "et"]:
 		rng.randi()
 	# a base vem da estrutura do país; a tradição na prova aproxima do nível de medalha até quem tem delegação pequena
-	var forca := lerpf(0.41 + float(c["nivel"]) * 0.06, 0.92, 0.88 * DB.tradicao({"id": event_id, "forte": forte}, cod)) + rng.randfn(0.0, 0.055)
+	var forca := nivel_medio(cod, event_id, forte) + rng.randfn(0.0, 0.055)
 	var hc: Array = lk[2]
 	var num := rng.randi_range(2, 99)
 	var sem := rng.randi()

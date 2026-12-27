@@ -148,11 +148,12 @@ func _side(p: Dictionary, fora: bool) -> Array:
 	var b := str(ev["p"]["tipo"]) == "praia"
 	var k := "praia" if b else "volei"
 	var f := fora and swap_kit(p)
-	var ms := Roster.mates(p, 1 if b else 5, "alto")
 	if b:
+		var ms := Roster.mates(p, 1, "alto")
 		return [[p, k, f], [ms[0], k, f]]
 	# levantador, ponta (o craque), central, oposto, líbero, ponta 2
-	return [[ms[0], k, f], [p, k, f], [ms[1], k, f], [ms[2], k, f], [ms[3], k, not f], [ms[4], k, f]]
+	var time := Escalacao.time(ev, p, 6, 1, "alto")
+	return range(6).map(func(i: int) -> Array: return [time[i], k, f != (i == 4)])
 
 
 func _extra() -> Array:

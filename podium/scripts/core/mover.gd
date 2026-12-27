@@ -122,6 +122,17 @@ func _init(p_a: Athlete, pos: Vector3, p_yaw := 0.0) -> void:
 	a.rotation.y = yaw
 
 
+## Outro atleta assume este lugar em quadra (substituição), vindo de onde ele estava esperando.
+func troca_corpo(novo: Athlete, pos: Vector3) -> void:
+	a = novo
+	_fit = a.fitness()
+	p = pos
+	v = Vector3.ZERO
+	y = 0.0
+	a.position = p
+	a.rotation.y = yaw
+
+
 func go(to: Vector3, speed := 5.5) -> void:
 	goal = Vector3(to.x, 0, to.z)
 	top = speed

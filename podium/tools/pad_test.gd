@@ -106,6 +106,10 @@ func _ready() -> void:
 	Ctl.dead = previous_dead
 	g.sel = 0
 	await tap(JOY_BUTTON_A)
+	ok("a escolha da prova abre a montagem", g.state == "partida")
+	await tap(JOY_BUTTON_DPAD_RIGHT)
+	ok("direcional troca de seleção", str(Save.d["opcoes"].get("pais_livre", "")) != "")
+	await tap(JOY_BUTTON_X)
 	await _until(func() -> bool: return g.state == "caminho" and g.t > 0.4 and g.fade <= 0.0 or g.state == "prova" and g.sport != null)
 	if g.state == "caminho":
 		await tap(JOY_BUTTON_A)

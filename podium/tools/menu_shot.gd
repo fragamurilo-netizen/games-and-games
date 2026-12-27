@@ -140,6 +140,17 @@ func _shot(tl: String) -> void:
 		g._clear_scene()
 		g.state = "menu"
 		return
+	if st in ["partida", "escalacao"]:
+		# partida:PROVA:LINHA e escalacao:PROVA:ATLETA:MARCADO
+		g.format = g.Format.STANDARD
+		g.partida.abre(g, Roster.event(arg if arg != "" else "fut_m"))
+		if st == "escalacao":
+			g.partida.abre_escala(g, 0)
+			if tl.count(":") > 2:
+				g.partida.pega = int(tl.get_slice(":", 3))
+		g.sel = int(tl.get_slice(":", 2)) if tl.count(":") > 1 else 0
+		await _save(tl)
+		return
 	if st in ["perfil", "pausa", "comparar", "carreira"]:
 		g.ev = Roster.event(arg if arg != "" else "100m")
 		g.people = Roster.make(g.ev, "BRA", 5)

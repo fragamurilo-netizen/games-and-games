@@ -164,6 +164,7 @@ var hint_off := "{dir} corre  ·  {a} rouba  {b} troca de jogador  {r} arranca"
 var stam := 1.0
 var dead_t := 0.0
 var drib := 0.42                   # quanto os robôs driblam quando apertados
+var trocas: Trocas                 # elenco, fôlego e substituições
 var pend := {}                     # chute ou passe saindo: {t, f, m}
 var kick := {}                     # reposição: {s, pos, m, tipo}
 var safe := 0.0
@@ -219,19 +220,14 @@ func _side(p: Dictionary, fora: bool) -> Array:
 	kind = str(ev["p"]["tipo"])
 	_rules()
 	var f := fora and swap_kit(p)
-	var ms := Roster.mates(p, int(C["n"]) - 1, str(C["corpo"]))
+	var time := Escalacao.time(ev, p, int(C["n"]), int(C["craque"]), str(C["corpo"]))
 	var out: Array = []
-	var k := 0
 	for i in int(C["n"]):
 		if kind == "futebol":
-			var player: Dictionary = p if i == int(C.craque) else ms[k]
+			var player: Dictionary = time[i]
 			player.spec["modalidade"] = pitch
 			player.spec["goleiro"] = i == 0
-		if i == int(C["craque"]):
-			out.append([p, C["kit"], f])
-		else:
-			out.append([ms[k], "goleiro" if i == 0 and has_gk and kind != "polo" and pitch != "areia" else C["kit"], f])
-			k += 1
+		out.append([time[i], "goleiro" if i == 0 and has_gk and kind != "polo" and pitch != "areia" else C["kit"], f])
 	if kind in ["futebol","basquete","hoquei","lacrosse","handebol"]:
 		# A comissão viaja com a equipe, inclusive ao trocar o rival na final.
 		var seed_staff := RandomNumberGenerator.new()
@@ -521,6 +517,26 @@ func _staff_pos(s: int) -> Vector3:
 	return Vector3(-HW-1.94,0,sign_side*9.0)
 
 
+func elenco_do_jogo(lado: int) -> Array:
+	return trocas.lista(lado)
+
+
+func pede_troca(a: int, b: int) -> String:
+	return trocas.pede(a, b)
+
+
+func muda_forma(f: String) -> void:
+	trocas.forma(0, f)
+
+
+func subs_livres() -> int:
+	return trocas.livres(0)
+
+
+func folego_de(p: Dictionary) -> float:
+	return trocas.folego(p)
+
+
 func _coaching(dt: float) -> void:
 	if not referee.is_empty():
 		var line := Vector3(HW+0.92,0,clampf(bp.z*0.81,-HL+1.4,HL-1.4))
@@ -552,6 +568,7 @@ func _coaching(dt: float) -> void:
 
 
 func _movers() -> void:
+	trocas = Trocas.new(self)
 	staff.clear()
 	referee.clear()
 	juizes = null
@@ -571,9 +588,11 @@ func _movers() -> void:
 			var coach: Athlete = l[-1]
 			coach.rotation.y = PI*0.5
 			staff.append({"s":s,"a":coach,"body":PropsLutas.ref_new(coach,_staff_pos(s)),"timer":0.9+s*0.85,"score":0,"against":0})
+		var forma := str((P() if s == 0 else foe_p()).get("escala", {}).get("f", ""))
+		var base: Array = Escalacao.desenho(ev, forma) if forma != "" else F
 		for i in mini(l.size(),F.size()):
-			var m := Mover.new(l[i], W(s, F[i]), PI if s == 0 else 0.0)
-			m.data = {"s": s, "i": i, "gk": i == 0 and has_gk, "base": F[i], "dec": rng.randf(), "cool": 0.0, "stun": 0.0, "burst": 0.0, "scr": 0.0, "ph": rng.randf() * TAU, "run": 0.0, "blk": 0.0, "roll": -1, "sw": -1.0, "nado": rng.randf()}
+			var m := Mover.new(l[i], W(s, base[i]), PI if s == 0 else 0.0)
+			m.data = {"s": s, "i": i, "gk": i == 0 and has_gk, "base": base[i], "dec": rng.randf(), "cool": 0.0, "stun": 0.0, "burst": 0.0, "scr": 0.0, "ph": rng.randf() * TAU, "run": 0.0, "blk": 0.0, "roll": -1, "sw": -1.0, "nado": rng.randf()}
 			m.stance = "goleiro" if i == 0 and has_gk else "base"
 			if i == 0 and has_gk and C["modo"] == "pe":
 				Gear.keeper_gloves(l[i])
@@ -1022,7 +1041,10 @@ func _tick(dt: float) -> void:
 	if ginga != null:
 		ginga.passo(dt)
 	for m: Mover in all:
+		if tat.serve() and kind != "polo":
+			trocas.cansa(m, dt)
 		_step_one(m, dt)
+	trocas.passo(dt)
 	_apart(dt)
 	if juizes != null and draw_anim:
 		juizes.step(dt)
