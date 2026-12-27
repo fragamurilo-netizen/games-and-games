@@ -19,6 +19,7 @@ Tudo é vetor em `data/marca.json`, gerado por `tools/content/gerar_marca.py` (s
 | `scripts/core/game.gd` | Estados e navegação. Não desenha telas |
 | `scripts/ui/telas_inicio.gd` | Abertura, menu, opções, controles, créditos |
 | `scripts/ui/telas_jogos.gd` | Países, dia, quadro, resultado, cerimônia, carreira |
+| `scripts/ui/telas_partida.gd` | Montagem da partida no jogo livre: equipes, formação, atletas e ajustes |
 | `scripts/ui/telas_provas.gd` | Prova livre, carregamento, apresentação, pausa |
 | `scripts/ui/ui.gd` | Peças das telas: título, linha, botão, abas, rolagem, passagem |
 | `scripts/ui/studio.gd` | Cenário 3D dos menus e os atletas. `Game._studio` escolhe quem aparece e a câmera |
