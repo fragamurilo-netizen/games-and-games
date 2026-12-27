@@ -46,6 +46,7 @@ static func apply(vp: Viewport, builder: Node = null, q: Dictionary = {}) -> voi
 	var scale := float(q.get("escala", 1.0))
 	vp.scaling_3d_scale = scale
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if scale >= 0.999 else Viewport.SCALING_3D_MODE_FSR
+	vp.fsr_sharpness = 1.1      # 0 = muito nítido: no cabelo e na roupa virava serrilhado
 	var aa := str(q.get("aa", "taa"))
 	vp.use_taa = aa == "taa" or aa == "msaa4_taa"
 	# Recupera contraste da trama distante após a filtragem temporal.

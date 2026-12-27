@@ -1231,7 +1231,9 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 			var r := region[i]
 			var v := -1.0
 			if strappy:
-				if r in [0, 1, 3] and not (r == 1 and p.y < (arm[1][0] as Vector3).y - 0.045 * H):
+				if r == 2:
+					v = minf(_strap(p, out["corte"]), p.y - crotch - 0.012 * H) if not top.has("saia") else -1.0
+				elif r in [0, 1, 3] and not (r == 1 and p.y < (arm[1][0] as Vector3).y - 0.045 * H):
 					v = _strap(p, out["corte"])
 					if r == 1:
 						v = minf(v, (0.067 if gola == "alca" else 0.083) * H - absf(p.x))
@@ -1249,6 +1251,9 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 					v = minf(v, maxf(-sx, (neck_y - 0.11 * H) - p.y))
 				if gola == "um_ombro" and p.x < 0.0:
 					v = minf(v, (neck_y - 0.075 * H) - p.y)
+			elif r == 2 and not top.has("saia"):
+				# a lateral do quadril já conta como perna: sem isto a barra subia ali, em degrau
+				v = p.y - maxf(hem, crotch + 0.012 * H)
 			elif r == 1:
 				if gola in ["tomara", "frente_unica"] or (gola == "um_ombro" and p.x < 0.0):
 					v = -0.02
@@ -1869,6 +1874,7 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 	var top: PackedFloat32Array = cover["top"]
 	var shoe: PackedFloat32Array = cover["shoe"]
 	var out: Array = []
+	var below := {}                      # calça, short ou saia já montados, para a blusa cair por cima
 	var waist := lerpf(j["crotch"], j["waist"], float(fit["bottom"].get("cos", 1.85)) / 2.35)
 	if bot.size() > 0 and cover["lining"]:
 		var st: Dictionary = lk["top_style"] if (fit["top"] as Dictionary).has("saia") else lk["bottom_style"]
@@ -1882,6 +1888,7 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 			"elastico": str(pc.get("tecido", "")) == "moletom" and float(pc.get("perna", 0.0)) > 6.0}))
 		if belted:
 			Tailoring.buckle_on(g["o"], 0, waist - 0.011 * H, H, lk["metal_col"])
+		below = g
 		out.append(_cloth_surface("pano:baixo", g, pc, J, j, _cloth_details("baixo", str(lk["ids"][1]), pc, st, int(lk["badge_code"]), lk["ids"][2])))
 	if top.size() > 0:
 		var pc: Dictionary = fit["top"]
@@ -1895,6 +1902,9 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 				return minf(d, (0.067 if corte["gola"] == "alca" else 0.083) * H - absf(p.x)) if arm else d
 		var g := Tecido.build(P, NT, J, j, top, _cloth_spec(pc, st, extra))
 		Tailoring.shirt(g["o"], 0, j, J["neck"], pc, st, "gravata" in lk["acc"])
+		if not below.is_empty() and not bool(pc.get("para_dentro", false)):
+			var hips: Vector3 = J["l-upper-leg"]
+			Tecido.over(g, below, j["crotch"], hips.z, H / 1.75)
 		out.append(_cloth_surface("pano:cima", g, pc, J, j, _cloth_details("cima", str(lk["ids"][0]), pc, st, int(lk["badge_code"]), lk["ids"][2])))
 	if shoe.size() > 0:
 		var sh: Dictionary = fit["shoe"]
@@ -1949,11 +1959,11 @@ static func _cloth_surface(id: String, g: Dictionary, pc: Dictionary, J: Diction
 		d["tecido"] = FABRICS.get(kind, FABRICS["malha"])
 		j[id] = d
 	var a := o.to_arrays()
-	var lods := _lods(a)
 	if not j.has(id):
-		return {"arrays": a, "lods": lods, "wear": true, "card": ""}
+		return {"arrays": a, "lods": _lods(a), "wear": true, "card": ""}
 	a[Mesh.ARRAY_CUSTOM2] = Tecido.pattern_points(g)
-	return {"arrays": a, "lods": lods, "wear": true, "card": id, "fmt": MO.FORMAT | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)}
+	# sem malha simplificada: são poucos triângulos, e a simplificação comia a barra a poucos metros da câmera
+	return {"arrays": a, "lods": {}, "wear": true, "card": id, "fmt": MO.FORMAT | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)}
 
 
 ## Detalhes desenhados em cada peça (T_* de reality_pano_detalhe.gdshaderinc), sorteados com a pessoa e a cor.

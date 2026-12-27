@@ -39,7 +39,7 @@
   "media": {
    "nome": "Médio",
    "escala": 0.8,
-   "aa": "msaa2",
+   "aa": "msaa4",
    "sombra": 2048,
    "sombra_suave": 2,
    "sombra_dist": 1.0,

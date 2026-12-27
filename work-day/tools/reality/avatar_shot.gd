@@ -32,6 +32,8 @@ func _ready() -> void:
 		if a.begins_with("--") and "=" in a:
 			args[a.substr(2).get_slice("=", 0)] = a.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(args["out"])
+	if args.get("pano", "1") == "0":        # --pano=0: roupa só presa ao corpo, sem física
+		preload("res://scripts/reality/view/avatar_pano.gd").on = false
 	Wardrobe.data()
 	# --folha=close,elenco,corpos tira várias numa abertura só (as de palco ficam por último)
 	for kind: String in str(args["folha"]).split(","):

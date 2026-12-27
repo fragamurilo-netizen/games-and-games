@@ -329,7 +329,7 @@ static func build(P: PackedVector3Array, N: PackedVector3Array, J: Dictionary, j
 		var side := "l" if p.x > 0.0 else "r"
 		if _limb[c] == 1:
 			along[c] = _axis(p, J[side + "-shoulder"], J[side + "-elbow"], J[side + "-hand"])[1]
-		elif _limb[c] == 2 or _limb[c] == 4:
+		elif not top and (_limb[c] == 2 or _limb[c] == 4):
 			along[c] = _axis(p, J[side + "-upper-leg"], J[side + "-knee"], J[side + "-ankle"])[1]
 		else:
 			along[c] = 0.0 if not top else -0.5
@@ -427,6 +427,91 @@ static func pattern_points(g: Dictionary) -> PackedFloat32Array:
 	for r in fid.size():
 		out[r] = molde[fid[r]]
 	return out.to_byte_array().to_float32_array()
+
+
+## Blusa por fora da calça ou da saia: onde as duas se encontram, a de cima passa por cima com uma folga pequena, e a
+## física não a deixa entrar na de baixo. `cz` é a fundura do eixo do tronco.
+static func over(top: Dictionary, bottom: Dictionary, crotch: float, cz: float, u: float) -> void:
+	const A := 40
+	var step := 0.014 * u
+	var b: MO = bottom["o"]
+	var hi := -INF
+	for i in int(bottom["n"]):
+		hi = maxf(hi, b.verts[i].y)
+	var rows := maxi(2, int(ceil((hi - crotch) / step)) + 1)
+	var wide := PackedFloat32Array()
+	wide.resize(A * rows)
+	var cells: Array = []                    # pontos da peça de baixo em cada casa: a blusa segue os ossos do mais perto
+	cells.resize(A * rows)
+	for i in int(bottom["n"]):
+		var p := b.verts[i]
+		if p.y < crotch - step:
+			continue
+		var c := posmod(int(floor(atan2(p.x, p.z - cz) / TAU * A)), A) + A * clampi(int((p.y - crotch) / step), 0, rows - 1)
+		wide[c] = maxf(wide[c], Vector2(p.x, p.z - cz).length())
+		if cells[c] == null:
+			cells[c] = PackedInt32Array()
+		(cells[c] as PackedInt32Array).append(i)
+	var o: MO = top["o"]
+	var fid: PackedInt32Array = top["fid"]
+	var free: PackedVector2Array = top["free"]
+	for i in o.verts.size():
+		var p := o.verts[i]
+		if p.y > hi + 0.05 * u or p.y < crotch - 0.06 * u:
+			continue
+		var d := Vector2(p.x, p.z - cz)
+		var r := d.length()
+		var a := int(floor(atan2(p.x, p.z - cz) / TAU * A))
+		var y := int((p.y - crotch) / step)
+		var need := 0.0
+		for q in range(-1, 2):
+			for k in range(-1, 2):
+				need = maxf(need, wide[posmod(a + q, A) + A * clampi(y + k, 0, rows - 1)])
+		if need <= 0.0 or r < 0.01 or r > need * 1.35:
+			continue                             # manga ou mão ao lado do quadril: não é com ela
+		var near := -1
+		var best := INF
+		for q in range(-1, 2):
+			for k in range(-1, 2):
+				var list: Variant = cells[posmod(a + q, A) + A * clampi(y + k, 0, rows - 1)]
+				if list != null:
+					for x: int in list:
+						var dq := b.verts[x].distance_squared_to(p)
+						if dq < best:
+							best = dq
+							near = x
+		if near >= 0:
+			_follow(o, i, b, near, 1.0 - smoothstep(hi, hi + 0.05 * u, p.y))
+		if p.y > hi + step:
+			continue
+		need += 0.0065 * u
+		if r < need:
+			d *= need / r
+			o.verts[i] = Vector3(d.x, p.y, d.y + cz)
+			r = need
+		if i < fid.size():
+			free[fid[i]].y = minf(free[fid[i]].y, maxf(0.0, r - need + 0.0015 * u))
+	top["free"] = free
+
+
+## Aproxima os ossos do ponto i de `o` dos ossos do ponto k de `b`. w = 1 copia: as duas peças mexem juntas no quadril.
+static func _follow(o: MO, i: int, b: MO, k: int, w: float) -> void:
+	if w <= 0.0:
+		return
+	var sum := {}
+	for q in 4:
+		var x := int(o.bones[i * 4 + q])
+		sum[x] = float(sum.get(x, 0.0)) + o.weights[i * 4 + q] * (1.0 - w)
+		x = int(b.bones[k * 4 + q])
+		sum[x] = float(sum.get(x, 0.0)) + b.weights[k * 4 + q] * w
+	var ids := sum.keys()
+	ids.sort_custom(func(m: int, n: int) -> bool: return sum[m] > sum[n])
+	var tot := 0.0
+	for q in mini(4, ids.size()):
+		tot += sum[ids[q]]
+	for q in 4:
+		o.bones[i * 4 + q] = ids[q] if q < ids.size() else 0
+		o.weights[i * 4 + q] = float(sum[ids[q]]) / maxf(tot, 1e-6) if q < ids.size() else 0.0
 
 
 ## Fecha a peça depois que gola e botões entraram na malha: vizinhos, ossos e folgas de cada partícula.

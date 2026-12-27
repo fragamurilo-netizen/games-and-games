@@ -1460,6 +1460,12 @@ void fragment() {
 		float d2 = 1.0 - abs(vnoise(dq2) * 2.0 - 1.0);
 		float drape = (d1 * d1 * 0.6 + d2 * d2 * d2 * 0.6) * smoothstep(0.004, 0.05, edge) * (m == 2 ? 0.7 : 1.0) * (1.0 - smoothstep(0.006, 0.012, fw));
 #ifdef PANO
+		// vinco redondo: a crista em ponta riscava o pano como um corte
+		float v1 = vnoise(dq) * 2.0 - 1.0;
+		float v2 = vnoise(dq2) * 2.0 - 1.0;
+		d1 = 1.0 - sqrt(v1 * v1 + 0.06);
+		d2 = 1.0 - sqrt(v2 * v2 + 0.06);
+		drape = (d1 * d1 * 0.6 + d2 * d2 * d2 * 0.6) * smoothstep(0.004, 0.05, edge) * (m == 2 ? 0.7 : 1.0) * (1.0 - smoothstep(0.006, 0.012, fw));
 		// a dobra grande vem do molde e da física; aqui fica só o amassado leve do uso
 		h += drape * 0.8;
 		c *= 0.985 + 0.025 * drape;
