@@ -11,6 +11,8 @@ const FIRST := 4
 static var steady := false
 static var eye_angle := 76.0
 static var track_ball := false
+static var perto_k := 1.0            # opção: abertura da câmera de TV nos esportes de time
+static var alto_k := 1.0             # opção: altura dela
 var eyes: Callable
 var subjective := false
 var _subject := 0
@@ -29,6 +31,7 @@ var _focal_span := 0.0
 var _ball := Vector3.ZERO
 var _aspect := 16.0 / 9.0
 var locked := false                # provas de mira mandam na câmera
+var fechado := false               # plano fechado numa parada: vale o enquadramento pedido, sem tripé nem lateral
 var follow: Callable               # devolve [posição, giro, distância, altura] do atleta, ou [] se não houver
 var _yaw := 0.0
 var tele := 1.0                    # quantas vezes mais longe que o pedido (a lente fecha na mesma medida)
@@ -57,6 +60,9 @@ var _t := 0.0
 var _vp := Vector3.ZERO
 var _va := Vector3.ZERO
 var _vz := 0.0
+var _diopters := 0.0
+var _last_lens := Vector3.INF
+var _last_target := Vector3.INF
 var foco := -1.0                   # distância do ponto em foco; negativo usa a mira
 var abertura := 1.0                # quanto a lente desfoca (0 tudo nítido)
 var mao := 1.0                     # balanço do operador (0 tripé travado, 2 ou mais câmera na mão)
@@ -87,6 +93,7 @@ func cut(p: Vector3, look: Vector3, z := 40.0) -> void:
 	_p = v[0]
 	_a = v[1]
 	_z = v[2]
+	_snap = true  # também sinaliza cortes explícitos ao gravador
 	step(0.0)
 
 
@@ -162,16 +169,42 @@ func place(p: Vector3, a: Vector3, z: float, dt := 0.0) -> void:
 	else:
 		position = p + o
 	fov = clampf(z, 1.0, 120.0)
-	# lente longa desfoca o que está fora do foco
+	var subject := foco if foco > 0.0 else p.distance_to(a)
+	var jump := dt <= 0.0 or p.distance_squared_to(_last_lens) > 4.0 or a.distance_squared_to(_last_target) > 4.0
+	_last_lens = p
+	_last_target = a
+	_focus(subject, z, dt, jump)
+
+
+## Um corte ou salto no replay pede foco imediato. Durante a tomada,
+## acompanhar em dioptrias impede que a respiração do atleta faça pulsar a lente.
+func _focus(subject: float, angle: float, dt: float, jump: bool) -> void:
 	var ca := attributes as CameraAttributesPractical
-	if ca != null:
-		var f := foco if foco > 0.0 else p.distance_to(a)
-		var on := Stage.quality >= 1 and z < 26.0 and (not locked or foco > 0.0) and abertura > 0.0
-		ca.dof_blur_far_enabled = on
-		if on:
-			ca.dof_blur_far_distance = f * 1.9 + 4.0 if foco < 0.0 else f + 1.0 + f * 0.12
-			ca.dof_blur_far_transition = f * 2.2 + 6.0 if foco < 0.0 else f * 0.9 + 2.0
-			ca.dof_blur_amount = clampf((26.0 - z) * 0.006, 0.0, 0.085) * abertura
+	if ca == null:
+		return
+	var cue := foco > 0.0
+	var active := Stage.quality >= 1 and not subjective and (cue or not locked) and abertura > 0.0
+	var target := 1.0 / maxf(0.35, subject)
+	if jump or _diopters <= 0.0 or absf(target - _diopters) > target * 0.38:
+		_diopters = target
+	else:
+		_diopters = lerpf(_diopters, target, 1.0 - exp(-dt * (14.0 if cue else 9.0)))
+	var d := 1.0 / _diopters
+	# No jogo ao vivo a bola e os companheiros precisam continuar legíveis.
+	var tele := 1.0 - smoothstep(10.0, 34.0 if cue else 26.0, angle)
+	var amount := minf(0.14, tele * abertura * (0.095 if cue else 0.054))
+	var on := active and amount > 0.002
+	ca.dof_blur_far_enabled = on
+	ca.dof_blur_near_enabled = on and cue and Gfx.at(Gfx.ALTA) and d > 1.3 and not steady
+	if not on:
+		return
+	var clear := maxf(0.52, d * 0.14)
+	ca.dof_blur_far_distance = maxf(subject + 0.35, d + clear) if cue else d * 1.9 + 4.0
+	ca.dof_blur_far_transition = maxf(1.85, 0.88 * d) if cue else d * 2.2 + 6.0
+	ca.dof_blur_amount = amount
+	if ca.dof_blur_near_enabled:
+		ca.dof_blur_near_distance = maxf(0.1, minf(d, subject) - clear * 1.4)
+		ca.dof_blur_near_transition = maxf(0.55, d * 0.40)
 
 
 ## O ataque cruza a tela da esquerda para a direita. A direção de quem
@@ -188,7 +221,7 @@ func field_dir(dir: Vector2) -> Vector3:
 ## As cobranças e comemorações usam os planos dedicados da modalidade.
 func broadcast(s: Node, dt: float) -> void:
 	var before := sideline
-	sideline = mode == 0 and live and not locked and s.phase == "play" and s.live and s.st in ["jogo", "parada"]
+	sideline = mode == 0 and live and not locked and not fechado and s.phase == "play" and s.live and s.st in ["jogo", "parada"]
 	if before != sideline:
 		_snap = true
 	if not sideline:
@@ -198,6 +231,7 @@ func broadcast(s: Node, dt: float) -> void:
 	var width := float(s.HW)
 	var basket := str(s.ev["script"]) == "basket"
 	var half := basket and bool(s.half)
+	var campo: bool = str(s.ev["script"]) == "team" and s.kind == "futebol" and s.pitch == "campo"
 	var f: Vector3 = s.own.p if s.own != null else s.bp
 	f.y = 0.0
 	var velocity := (f - _play_pos) / maxf(dt, 0.001)
@@ -218,17 +252,30 @@ func broadcast(s: Node, dt: float) -> void:
 	var x := clampf(interest.x * (0.69 + 0.17 * near_touch), -width * 0.65, width * 0.86)
 	var target := Vector3(x, 1.32 if basket else 0.65, z)
 	# Num campo de 68 m a conta pela largura punha a câmera dentro da arquibancada: ela para na plataforma, à frente do anel
-	var mount := Vector3(minf(width * 1.51 + 5.0, width + 18.4), minf(width * 0.64 + (3.4 if basket else 4.9), 22.0), home + (z-home) * 0.21)
+	var mount := Vector3(minf(width * 1.51 + 5.0, width + 18.4), minf(width * 0.64 + (2.7 if basket else 4.9), 17.6), home + (z-home) * (0.46 if campo else 0.21))
 	# Limites da lente em metros de jogo. Uma tela 4:3 também precisa
 	# enquadrar o recebedor, sem obrigar o jogador a passar às cegas.
 	var aspect := get_viewport().get_visible_rect().size.aspect() if is_inside_tree() else 16.0 / 9.0
 	_aspect = maxf(aspect, 0.1)
 	var span := clampf(length * 0.54, 7.8, 23.0) + width * 0.26
+	if campo:
+		# futebol de 11: cerca de 34 m de lado a lado, com quem recebe sempre dentro. Mais baixa e mais perto, a câmera mostra
+		# o atleta com um oitavo da altura da tela e deixa a arquibancada aparecer atrás do lance
+		span = 19.2
+	var curta: bool = not basket and "pitch" in s and str(s.pitch) in ["futsal", "areia"]
+	if curta:
+		# salão e areia: câmera de beira de quadra, mais baixa e mais perto, para ler o drible e o pé na bola
+		mount.x = width * 1.36 + 3.6
+		mount.y = width * 0.50 + 2.9
+		span = 9.8 if s.pitch == "futsal" else 10.8
 	span += _pace.length() * (0.11 if basket else 0.18)
 	if s.ctl != null:
 		span = maxf(span, absf(s.ctl.p.z - z) * 2.55 / maxf(1.2, aspect))
 	if basket:
-		span = maxf(span, 11.7 if half else 12.9)
+		# meia quadra de ponta a ponta no quadro, com os atletas em torno de um quinto da altura da tela
+		span = maxf(span, 9.8 if half else 10.3)
+	span *= perto_k
+	mount.y = maxf(3.2, mount.y * alto_k)
 	if discontinuity:
 		_focal_span = span
 		_snap = true
@@ -283,7 +330,7 @@ func _tv(dt: float) -> Array:
 
 ## Enquadramento pedido pela prova, visto do jeito que o jogador escolheu.
 func _view() -> Array:
-	if locked:
+	if locked or fechado:
 		return [pos, at, zoom]
 	if mode == 0:
 		return _tv(get_process_delta_time() if _dt < 0.0 else _dt)

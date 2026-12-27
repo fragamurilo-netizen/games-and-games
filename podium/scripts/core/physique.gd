@@ -59,6 +59,8 @@ const HEIGHTS := {
 	"cricket": Vector4(183, 168, 6.4, 5.6),
 	"hipismo": Vector4(178, 166, 6.0, 5.8),
 	"pentatlo": Vector4(182, 170, 5.9, 5.5),
+	"esqui": Vector4(178.8, 167.7, 5.1, 5.2),
+	"snowboard": Vector4(179.8, 168.8, 6.3, 6.6),
 }
 
 
@@ -153,6 +155,94 @@ static func muscle_load(key: String) -> Vector4:
 	return Vector4.ZERO
 
 
+## Contorno dos tecidos moles, em frações do raio local da malha.
+## O alcance, o comprimento dos ossos, o peso e os atributos de jogo
+## continuam definidos pelos parâmetros anteriores da ficha.
+## Ordem dos alvos: braço, dorso, cadeia posterior da coxa e panturrilha.
+## Amostras de referência e limites em docs/medidas-atletas.md.
+static func _sections(key: String) -> Vector4:
+	match key:
+		"natacao", "polo": return Vector4(0.041, 0.060, -0.016, -0.018)
+		"remo", "canoagem", "slalom": return Vector4(0.046, 0.064, 0.003, -0.011)
+		"aguas", "surfe", "artistico": return Vector4(0.018, 0.038, -0.012, -0.014)
+		"ginastica", "trampolim", "escalada": return Vector4(0.054, 0.048, -0.007, -0.009)
+		"saltos": return Vector4(0.017, 0.022, 0.013, 0.008)
+		"vela", "arco": return Vector4(0.017, 0.039, 0.0, -0.006)
+		"tiro", "golfe": return Vector4(0.006, 0.012, 0.0, 0.0)
+		"hipismo": return Vector4(-0.007, 0.008, 0.012, 0.013)
+		"pentatlo": return Vector4(-0.006, 0.018, 0.009, 0.004)
+		"flag", "lacrosse": return Vector4(0.019, 0.013, 0.028, 0.009)
+		"judo", "luta", "rugby", "peso": return Vector4(0.056, 0.039, 0.045, 0.026)
+		"arremesso", "dardo": return Vector4(0.042, 0.034, 0.019, 0.006)
+		"boxe": return Vector4(0.033, 0.027, -0.029, -0.013)
+		"taekwondo", "esgrima": return Vector4(-0.017, -0.013, 0.032, 0.014)
+		"atletismo", "barreiras": return Vector4(0.017, 0.017, 0.055, 0.012)
+		"altura", "saltos_pista": return Vector4(-0.014, 0.0, 0.028, 0.017)
+		"maratona": return Vector4(-0.051, -0.034, -0.046, -0.042)
+		"triatlo", "meio_fundo", "ritmica": return Vector4(-0.033, -0.012, -0.026, -0.022)
+		"basquete", "basquete3": return Vector4(0.009, 0.018, -0.004, -0.012)
+		"volei", "volei_praia": return Vector4(-0.008, 0.012, 0.028, 0.021)
+		"handebol", "beisebol", "softbol", "cricket": return Vector4(0.033, 0.018, 0.013, 0.009)
+		"futebol", "hoquei": return Vector4(-0.024, -0.009, 0.040, 0.036)
+		"keirin", "bmx": return Vector4(0.012, 0.015, 0.050, 0.025)
+		"ciclismo": return Vector4(-0.034, -0.018, 0.032, 0.024)
+		"skate": return Vector4(-0.021, -0.013, 0.018, 0.027)
+		"esqui": return Vector4(0.003, 0.018, 0.048, 0.019)
+		"snowboard": return Vector4(-0.022, -0.008, 0.022, 0.016)
+		"tenis", "badminton", "squash", "mesa": return Vector4(0.007, 0.007, 0.013, 0.023)
+	return Vector4.ZERO
+
+
+## Combina a tendência da prova com a estrutura e a distribuição de carga
+## que a pessoa já recebeu. Não consome o sorteio de atributos ou do rosto.
+static func contours(key: String, power: float, balance: float, taper: float, outline: float, drive: float) -> Dictionary:
+	var sections := _sections(key)
+	var upper := 0.018 * power + 0.023 * balance
+	var lower := 0.014 * power - 0.021 * balance
+	return {
+		"braco": clampf(sections.x + upper - 0.017 * outline, -0.083, 0.093),
+		"deltoide": clampf(0.57 * sections.x + 0.51 * sections.y + 0.019 * taper + 0.59 * upper, -0.062, 0.089),
+		"dorso": clampf(sections.y + 0.019 * taper + 0.38 * upper, -0.051, 0.080),
+		"posterior_coxa": clampf(sections.z + lower + 0.032 * drive, -0.077, 0.088),
+		"soleo": clampf(sections.w + 0.016 * drive + 0.57 * lower - 0.010 * outline, -0.071, 0.072),
+		"pico_panturrilha": clampf(0.32 + 0.047 * outline - 0.028 * drive, 0.235, 0.425),
+	}
+
+
+## Corpos de partida do editor. Valem para os dois sexos: o molde de cada sexo já traz as proporções. Só mudam o corpo;
+## altura, rosto e roupa ficam. Ordem: músculo, gordura, definição, balanço; depois os genes e o porte.
+const CORPOS := {
+	"equilibrado": ["Equilibrado", 0.66, 0.22, 0.10, 0.0, {}, {}],
+	"seco": ["Leve e definido", 0.62, 0.09, 0.45, -0.4, {"cintura": -0.30, "m_bracos": 0.05, "ombros": 0.05}, {}],
+	"fundo": ["Fundista", 0.40, 0.08, 0.30, -0.5, {"ombros": -0.30, "cintura": -0.25, "quadril": -0.30, "gluteo": -0.08, "m_bracos": -0.25}, {"coxa": -0.03, "panturrilha": -0.01}],
+	"velocidade": ["Explosivo", 0.90, 0.12, 0.25, -0.2, {"ombros": 0.30, "cintura": -0.35, "gluteo": 0.46, "m_bracos": 0.35, "m_peito": 0.20}, {"coxa": 0.05, "quadriceps": 0.045, "extensores": 0.065, "panturrilha": 0.03}],
+	"nadador": ["Ombros largos", 0.76, 0.16, 0.25, -0.1, {"ombros": 0.72, "cintura": -0.35, "quadril": -0.25, "m_bracos": 0.25, "m_peito": 0.25}, {"torax": 0.045, "coxa": -0.01}],
+	"pernas": ["Pernas e glúteos fortes", 0.82, 0.22, 0.35, 0.15, {"cintura": -0.35, "quadril": 0.25, "gluteo": 0.62}, {"coxa": 0.085, "quadriceps": 0.07, "extensores": 0.08, "panturrilha": 0.03}],
+	"compacto": ["Compacto e forte", 0.95, 0.13, 0.50, -0.3, {"ombros": 0.45, "cintura": -0.20, "gluteo": 0.25, "m_bracos": 0.65, "m_peito": 0.45, "pescoco": -0.25}, {"torax": 0.03, "coxa": 0.03, "antebraco": 0.05}],
+	"longo": ["Alto e longilíneo", 0.58, 0.16, 0.25, 0.0, {"ombros": 0.10, "cintura": -0.20, "quadril": -0.15, "pescoco": 0.25}, {"coxa": -0.01}],
+	"potente": ["Forte e pesado", 0.94, 0.52, -0.20, 0.35, {"ombros": 0.45, "cintura": 0.35, "gluteo": 0.30, "m_bracos": 0.55, "m_peito": 0.35}, {"torax": 0.06, "abdome": 0.05, "coxa": 0.07, "antebraco": 0.05}],
+	"robusto": ["Robusto", 0.78, 0.80, -0.55, 0.75, {"ombros": 0.25, "cintura": 0.60, "quadril": 0.40, "gluteo": 0.35, "m_bracos": 0.30}, {"torax": 0.07, "abdome": 0.09, "coxa": 0.09}],
+}
+
+
+## Põe o corpo de partida na ficha, sem tocar em altura, rosto, cabelo ou roupa.
+static func corpo_modelo(spec: Dictionary, id: String) -> void:
+	var c: Array = CORPOS[id]
+	spec["musculo"] = c[1]
+	spec["gordura"] = c[2]
+	spec["definicao"] = c[3]
+	spec["balanco"] = c[4]
+	for g: String in ["ombros", "cintura", "quadril", "gluteo", "m_bracos", "m_peito", "pescoco"]:
+		spec["genes"][g] = float((c[5] as Dictionary).get(g, 0.0))
+	for g: String in ["torax", "abdome", "coxa", "quadriceps", "extensores", "panturrilha", "antebraco"]:
+		spec["porte"][g] = float((c[6] as Dictionary).get(g, 0.0))
+	# o contorno por prova volta ao centro: quem manda agora é o modelo
+	for g: String in ["braco", "deltoide", "dorso", "posterior_coxa", "soleo"]:
+		if (spec["porte"] as Dictionary).has("contornos"):
+			spec["porte"]["contornos"][g] = 0.0
+	spec["corpo_modelo"] = id
+
+
 const WEIGHT_CLASSES := {
 	"peso_m":94, "peso_f":69, "boxe_m":80, "boxe_f":60, "tkd_m":68,
 	"tkd":57, "judo_m":90, "judo_f":57, "luta":86, "luta_f":62,
@@ -233,3 +323,33 @@ static func fitness(spec: Dictionary) -> Dictionary:
 		factors[key] = 1.0 + 0.04 * (float(factors[key]) - mean) / peak
 	factors.make_read_only()
 	return factors
+
+
+const Silhouette := preload("res://scripts/core/silhouette.gd")
+const BuildSample := preload("res://scripts/core/anthropometry.gd")
+
+
+## Uma estatura sozinha não informa a largura de braço, perna ou tronco.
+## Usa o volume relativo de quem já foi sorteado nos dois lados da mediana.
+## Não estima composição corporal a partir de IMC ou de nacionalidade.
+static func calibrate(spec: Dictionary, key: String, event_id: String) -> void:
+	spec.porte.silhueta = Silhouette.of(key, str(spec.sexo) == "f")
+	if event_id.begins_with("mtb_"):
+		key = "mtb"
+	if event_id.begins_with("areia_") or event_id.begins_with("futsal_"):
+		return
+	var female := str(spec.sexo) == "f"
+	var sample: Array = BuildSample.SAMPLE.get(key + ("_f" if female else "_m"), [])
+	if sample.is_empty():
+		return
+	var delta := _mass_index(spec, female) - float(sample[4])
+	var width := float(sample[5]) - float(sample[4]) if delta >= 0.0 else float(sample[4]) - float(sample[3])
+	var volume := tanh(delta / maxf(1.5, width))
+	# Ajuste contínuo na superfície. A massa, os pivôs e o alcance foram
+	# decididos antes, inclusive nas categorias que exigem pesagem.
+	var c: Dictionary = spec.porte.contornos
+	c.braco = clampf(c.braco + 0.022 * volume,-0.083,0.093)
+	c.deltoide = clampf(c.deltoide + 0.014 * volume,-0.062,0.089)
+	c.dorso = clampf(c.dorso + 0.012 * volume,-0.051,0.080)
+	c.posterior_coxa = clampf(c.posterior_coxa + 0.019 * volume,-0.077,0.088)
+	c.soleo = clampf(c.soleo + 0.013 * volume,-0.071,0.072)

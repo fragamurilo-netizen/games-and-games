@@ -26,10 +26,7 @@ var ball: MeshInstance3D
 var trail: Trail
 var fx: GPUParticles3D
 var bp := Vector3.ZERO
-var drag := 0.0061
-var rest := 0.46                    # quique
-var grip_h := 0.80                  # quanto da velocidade sobra no quique
-var roll := 3.4                     # freio da rolagem (m/s²)
+var ball_kind := "beisebol"
 var vthrow := 32.0
 var vrun := 7.0
 var st := "pronto"
@@ -49,6 +46,43 @@ var press := -9.0                   # último toque do jogador na defesa
 var barred := {}                    # defensor que errou -> até quando não tenta
 var pend := {}                      # arremesso saindo da mão
 var last_msg := ""
+var _new_delivery := false
+var _camera_side := 1.0
+
+
+## A defesa muda de formação com a bola morta. Troca de câmera no
+## mesmo quadro da reposição, até quando o lado que rebate não muda.
+func _delivery_camera(eye: Vector3, look: Vector3, lens: float) -> void:
+	if _new_delivery:
+		_camera_side *= -1.0
+		var side := (look - eye).cross(Vector3.UP).normalized()
+		cam.cut(eye + side * _camera_side * 1.30 + Vector3.UP * 0.60, look, lens + 4.0)
+		_new_delivery = false
+	elif cam.pos.distance_to(eye) > 3.0:
+		cam.cut(eye, look, lens)
+	cam.to(eye, look, lens, 6.0)
+
+
+## A apresentação já mostra cada defensor no posto da partida.
+func _show_field() -> void:
+	for m: Mover in D:
+		m.a.position = m.p
+		m.a.rotation.y = m.yaw
+	_put_ball(hand(D[0]))
+	_new_delivery = live
+
+
+## O time em campo reage junto: quem lançou primeiro, os outros um a um, cada um do seu jeito.
+func _reage_defesa(nota: float, resto := 0.6) -> void:
+	if not draw_anim:
+		return
+	for m: Mover in D:
+		var i := int(m.data["i"])
+		var a := m.a
+		if i == 0:
+			Reage.lance(a, nota)
+		else:
+			after(0.12 * i, func() -> void: Reage.lance(a, nota * resto))
 
 
 func ours() -> bool:
@@ -60,6 +94,7 @@ func team(side: int) -> Array:
 
 
 func _ball_setup(kind: String) -> void:
+	ball_kind = "criquete" if kind == "cricket" else kind
 	ball = Gear.ball(kind, 1.25)
 	add_child(ball)
 	trail = Trail.new(0.07, Color(1, 1, 1, 0.6), 22)
@@ -90,8 +125,9 @@ func _edge(_a: Vector3, _b: Vector3) -> String:
 	return ""
 
 
-## Integra a bola rebatida até parar ou sair. spin: aceleração do efeito por m/s de velocidade.
-func _launch(p: Vector3, v: Vector3, lift := 0.0, side := 0.0) -> void:
+## Integra a bola rebatida até parar ou sair. A defesa, os limites do campo
+## e a câmera leem a mesma trajetória a 60 Hz. Giro para trás em rotações por minuto.
+func _launch(p: Vector3, v: Vector3, rpm := 0.0) -> void:
 	path = PackedVector3Array([p])
 	land = 99.0
 	edge = 99.0
@@ -99,54 +135,54 @@ func _launch(p: Vector3, v: Vector3, lift := 0.0, side := 0.0) -> void:
 	var q := p
 	var h := 1.0 / 60.0
 	var ground := false
-	var r := 0.04
+	var r := float(Bola.K[ball_kind]["r"])
+	var w := v.cross(Vector3.UP).normalized() * (rpm * TAU / 60.0)
+	var turf := Piso.de("grama", rain)
 	for i in 720:
-		var sp := v.length()
+		var n: Vector3
 		if not ground:
-			var a := Vector3(0, -9.81, 0) - v * sp * drag
-			if land > 90.0:
-				a += (Vector3.UP * lift + v.cross(Vector3.UP).normalized() * side) * sp * 0.1
-			v += a * h
+			var flight := Bola.passo(ball_kind, q, v, w, Ar.vento(q, t + i * h), h)
+			n = flight[0]
+			v = flight[1]
+			w = flight[2]
+			if n.y < r:
+				var u := clampf((q.y - r) / maxf(q.y - n.y, 0.00001), 0.0, 1.0)
+				if land > 90.0:
+					land = (i + u) * h
+				var hit := Bola.quica(ball_kind, v, w, Vector3.UP, turf)
+				v = hit[0]
+				w = hit[1]
+				if v.y < 0.50:
+					ground = true
+					v.y = 0.0
+				n = q.lerp(n, u)
+				n.y = r
+				n += v * ((1.0 - u) * h)
 		else:
-			v = v.move_toward(Vector3.ZERO, roll * h)
-			v.y = 0.0
-		var n := q + v * h
-		if n.y < r and not ground:
-			n.y = r
-			if land > 90.0:
-				land = i * h
-			if absf(v.y) < 1.1:
-				ground = true
-				v.y = 0.0
-			else:
-				v = Vector3(v.x * grip_h, -v.y * rest, v.z * grip_h)
-		var e := _edge(q, n)
+			var next := Bola.rola(v, turf, h)
+			n = q + (next + v) * (0.5 * h)
+			v = next
+		var e := _edge(q, n) if edge > 90.0 else ""
 		if e == "fora":
-			edge = i * h
+			edge = (i + 1) * h
 			edge_air = land > 90.0
-			path.append(n)
-			# mais um pouco de voo para a câmera acompanhar
-			for k in 70:
-				v += Vector3(0, -9.81, 0) * h
-				n += v * h
-				if n.y < r:
-					n.y = r
-					v *= 0.5
-				path.append(n)
-			return
-		if e == "muro":
+		elif e == "muro":
 			var out := Vector3(n.x, 0, n.z).normalized()
 			v -= out * v.dot(out) * 1.35
 			v *= 0.6
+			w *= 0.5
 			n = q
 		q = n
 		path.append(q)
-		if ground and v.length() < 0.2:
+		# Um pouco além da cerca ou da corda, para a câmera acompanhar a saída.
+		if (ground and v.length() < 0.2) or (i + 1) * h > edge + 1.15:
 			break
 
 
 func at(t0: float) -> Vector3:
-	return path[clampi(int(t0 * 60.0), 0, path.size() - 1)]
+	var f := clampf(t0 * 60.0, 0.0, path.size() - 1.0)
+	var i := int(f)
+	return path[i].lerp(path[mini(i + 1, path.size() - 1)], f - i)
 
 
 # ------------------------------------------------------------------ defesa

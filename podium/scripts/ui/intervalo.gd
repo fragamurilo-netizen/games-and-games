@@ -16,6 +16,7 @@ var length := HALF
 var title := ""
 var next := ""
 var _rows: Array = []
+var _second: Array = []
 var _teams: Array = []
 var _focus: Array[Mover] = []
 var _side := -1
@@ -37,6 +38,7 @@ func begin(s: Node, k: int, rules: Dictionary) -> void:
 	var starter := (int(s.first_ko) + k) % 2
 	next = "%dº %s   ·   Saída de %s" % [k + 1, rules.nome, _teams[starter]["pais"]]
 	_rows = _metrics(s.stats, s.kind)
+	_second = _detail(s.stats, s.kind)
 	_locked = s.cam.locked
 	_foco = s.cam.foco
 	_visible = s.ball.visible
@@ -70,6 +72,27 @@ func _metrics(stats: Dictionary, kind: String) -> Array:
 		var v: Array = stats.get(name, [0, 0])
 		rows.append([fields[name], v[0], v[1], ""])
 	return rows
+
+
+## O contraplano traz os fundamentos que tiveram peso na disputa.
+## Não exibir uma segunda tabela vazia em um período sem essas jogadas.
+static func _detail(stats: Dictionary, kind: String) -> Array:
+	var fields := {}
+	if kind == "futebol":
+		fields = {"completos":"Passes certos","pressao_alta":"Retomadas no ataque",
+			"carrinhos_limpos":"Carrinhos certos","encaixes":"Defesas sem rebote","dribles":"Dribles",
+			"espalmadas":"Espalmadas","cruzamentos":"Cruzamentos","roubos":"Roubadas de bola"}
+	elif kind == "basquete":
+		fields = {"ofensivos":"Rebotes ofensivos","tri_ok":"Cestas de três","tocos":"Tocos",
+			"roubos":"Roubadas de bola","ll_ok":"Lances livres certos","completos":"Passes certos","dribles":"Dribles"}
+	var rows := []
+	for key: String in fields:
+		var v: Array = stats.get(key,[0,0])
+		if v[0] + v[1] > 0:
+			rows.append([fields[key],v[0],v[1],""])
+		if rows.size() == 4:
+			break
+	return rows if rows.size() >= 2 else []
 
 
 ## A câmera pega a roda pela abertura entre os atletas. A saída seguinte
@@ -205,14 +228,17 @@ func _panel(s: Node, h: Hud, p: Vector2, t: float, left: float) -> void:
 		h.text(p + Vector2(286 if side == 0 else 372, 117), str(s.pts[side]), 61, Hud.WHITE, "numero", 1 if side == 0 else -1, 0, 83)
 	h.text(p + Vector2(329, 116), "–", 43, Hud.DIM, "texto_forte")
 	h.text(p + Vector2(329, 172), _headline(s), 24, Hud.CHALK, "texto_forte", 0, 0, 594)
-	var dy := 232.0 / _rows.size()
-	for i in _rows.size():
-		var r: Array = _rows[i]
+	var detail := _side == 1 and not _second.is_empty()
+	var rows := _second if detail else _rows
+	var elapsed := t - length * 0.52 if detail else t
+	var dy := 232.0 / rows.size()
+	for i in rows.size():
+		var r: Array = rows[i]
 		var n0 := int(r[1])
 		var n1 := int(r[2])
 		var row := p + Vector2(329, 201 + dy * (i + 0.5))
 		var fill := (0.0 if n0 + n1 == 0 else float(n0) / (n0 + n1))
-		var grow := 1.0 if Hud.calm else smoothstep(0.25, 0.65, t - i * 0.08)
+		var grow := 1.0 if Hud.calm else smoothstep(0.25, 0.65, elapsed - i * 0.08)
 		h.text(row + Vector2(-301,-7), str(n0) + str(r[3]), 25, Hud.CHALK, "numero", -1)
 		h.text(row + Vector2(301,-7), str(n1) + str(r[3]), 25, Hud.CHALK, "numero", 1)
 		h.text(row + Vector2(0,-7), r[0], 21, Hud.CHALK, "texto_forte")

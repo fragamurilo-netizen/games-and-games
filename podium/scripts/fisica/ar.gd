@@ -1,7 +1,7 @@
 class_name Ar
 extends RefCounted
 ## O ar da prova: temperatura, umidade, altitude, densidade e vento. Um só para tudo que voa, corre, nada ou veleja.
-## `Ar.dia(id, semente)` sorteia o dia; quem não chama fica com o ar parado de 20 °C ao nível do mar.
+## `Clima.prova(ev, semente)` sorteia o dia; quem não chama fica com o ar parado de 20 °C ao nível do mar.
 ## O vento cresce com a altura (perfil de potência) e vem em rajadas; `Ar.vento(p, t)` serve a qualquer ponto do mundo.
 
 const RHO0 := 1.204                # kg/m³ a 20 °C, nível do mar

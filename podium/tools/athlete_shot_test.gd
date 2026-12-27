@@ -67,7 +67,8 @@ func _ready() -> void:
 			# o segundo colocado sai de longe e chega para cumprimentar
 			var perto := rival.global_position.distance_to(w.global_position)
 			_check(longe > 2.0 and perto > 0.6 and perto < 1.4, "rival cumprimenta na chegada")
-		if i == 159:
+		if i == 330:
+			# o plano dos dois no cumprimento vem antes; o rosto de quem venceu, depois dele
 			_check(d._detail != null and d._detail.kind == "reacao", "close na comemoração")
 			await _photo(d, "reacao")
 	_check(d.estado == "resultado", "tempo da vitória")

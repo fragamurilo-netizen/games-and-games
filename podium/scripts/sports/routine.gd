@@ -11,6 +11,7 @@ const POD := 0.9                   # altura do pódio dos aparelhos sobre o piso
 const MAT_H := 0.2                 # colchão de base
 const FLOOR_Y := 0.108             # tablado do solo
 const BEAM_Y := 1.25
+const ENTRADA_NADO := 7.0       # saudação, salto e travessia até a formação
 const PC := Vector3(0, 0, -3.5)    # centro das formações do nado
 const TUCK := {"hip": Vector3.ZERO, "rot": Vector3.ZERO, "roll": 0.0, "spine": Vector3(50, 0, 0), "head": Vector3(26, 0, 0), "al": Vector3(62, 8, 0), "ar": Vector3(62, 8, 0), "el": 58.0, "er": 58.0, "tl": Vector3(126, 5, 0), "tr": Vector3(126, 5, 0), "kl": 132.0, "kr": 132.0, "alk": 50.0, "ark": 50.0}
 const PIKE := {"hip": Vector3.ZERO, "rot": Vector3.ZERO, "roll": 0.0, "spine": Vector3(38, 0, 0), "head": Vector3(-10, 0, 0), "al": Vector3(105, 24, 0), "ar": Vector3(105, 24, 0), "el": 4.0, "er": 4.0, "tl": Vector3(112, 4, 0), "tr": Vector3(112, 4, 0), "kl": 0.0, "kr": 0.0, "alk": 55.0, "ark": 55.0}
@@ -123,6 +124,7 @@ func _setup() -> void:
 			continue
 		var sk := clampf(0.42 + 0.5 * power(i) + rng.randfn(0.0, 0.04), 0.3, 0.96)
 		var q := GymPerf.new(kind, GymPerf.ai_picks(kind, sk, rng), rng.randi(), 1.0, sk)
+		q.amplitude = athlete_plan(i)
 		if i == rv and kind != "nado":
 			rv_v = _view(ath[i], q)
 		else:
@@ -467,7 +469,17 @@ func _tick(dt: float) -> void:
 		"serie":
 			_serie(dt)
 		"nota":
-			_draw(me_v, dt)
+			if kind == "nado" or mt < 1.25:
+				_draw(me_v, dt)
+			elif not me_v.d.has("reagiu"):
+				me_v.d["reagiu"] = 1
+				var a := me_v.a
+				a.ik = {}
+				a.play("parado", {"blend": 0.45})
+				var atras := 0
+				for i: int in rivals:
+					atras += int(i != me and float(rivals[i]["tot"]) < my_tot)
+				Reage.lance(a, 1.0 if atras >= people.size() - 1 else (0.6 if atras >= people.size() - 3 else (0.0 if atras >= people.size() / 2 else -0.6)))
 			if mt > 1.0 and not me_v.d.has("placar"):
 				me_v.d["placar"] = 1
 				_board()
@@ -515,25 +527,57 @@ func _monta(dt: float) -> void:
 
 
 func _start_serie() -> void:
-	if kind == "solo" and not GymPerf.masc:
-		Sfx.music("giro",0.84)
 	if rv_v != null:
 		if not rivals.has(rv):
 			rv_v.p.run_ai()
 			rivals[rv] = _row(rv_v.p)
-		var a := rv_v.a
-		a.ik = {}
-		a.layers = {}
-		a.root_motion = false
-		a.position = spot_me + Vector3(0.3, 0, -1.5)
-		a.rotation_degrees = Vector3(0, 90, 0)
-		a.play("parado", {"blend": 0.0})
 		if rv_v.rib != null:
 			rv_v.rib.stick.visible = false
 			rv_v.rib.mesh.clear_surfaces()
 	me_v.p = GymPerf.new(kind, picks, rng.randi(), wk, bot_skill)
 	me_v.p.amplitude = game_plan
 	me_v.d = {}
+	if kind == "nado":
+		_inicia()
+		return
+	mode = "entrada"
+	# As duas atletas usam lados opostos da escada de acesso. O relógio
+	# técnico e a trilha da apresentação começam só ao chegar ao aparelho.
+	var marca := Vector3(me_v.p.pos.x, FLOOR_Y, me_v.p.pos.y)
+	var yaw := atan2(me_v.p.dirv.x, me_v.p.dirv.y)
+	var topo := Vector3(-7.0, 0, 3.5)
+	match kind:
+		"fita":
+			marca = Vector3(-3.0, FLOOR_Y, -3.0)
+			yaw = PI * 0.25
+		"trave":
+			marca = Vector3(0, MAT_H, -5.6)
+			topo = Vector3(-3.4, 0, -4.5)
+			yaw = 0.0
+		"barra", "paralelas":
+			marca = Vector3(0, MAT_H, _bar_o(me_v.p.bar).z + 0.2)
+			topo = Vector3(-3.6, 0, 4.5)
+			yaw = 0.0
+	var pe := topo + Vector3(-1.4, -POD, 0)
+	var faixa := Vector3(0, 0, 0.4)
+	var a := rv_v.a
+	# Na barra e nos saltos o nó fica na bacia. Voltar ao referencial
+	# dos pés antes da caminhada evita somar a altura do quadril duas vezes.
+	var hip := a.bone_pos(Bn.RAIZ)
+	var saida: Array[Vector3] = [topo - faixa]
+	var altura := maxf(marca.y, hip.y - a.hip_h)
+	if altura > marca.y + 0.12:
+		# Se a confirmação veio com a rival ainda no alto, primeiro
+		# desce ao colchão ao lado do aparelho.
+		saida.push_front(Vector3(hip.x - 0.72, marca.y, hip.z))
+	a.muda_base(Vector3(hip.x, altura, hip.z), a.rotation.y)
+	leave_mark(rv, spot_me + Vector3(0.3, 0, -1.5), PI * 0.5, pe - faixa, saida)
+	approach(me, marca, yaw, _inicia, topo + faixa, [pe + faixa])
+
+
+func _inicia() -> void:
+	if kind == "solo" and not GymPerf.masc:
+		Sfx.music("giro", 0.84)
 	mode = "serie"
 	mt = 0.0
 	note("série começa")
@@ -551,7 +595,9 @@ func _serie(dt: float) -> void:
 		q.set_in(k[0], k[1], k[2])
 	else:
 		q.set_in(Ctl.held("a"), Ctl.held("b"), Ctl.dir)
-	q.step(dt)
+	# Os três segundos lógicos de abertura não têm comandos. Reservamos
+	# tempo real para a última nadadora também chegar à sua posição.
+	q.step(dt * 3.0 / ENTRADA_NADO if kind == "nado" and q.st == "ini" else dt)
 	_events(me_v, true)
 	_draw(me_v, dt)
 	if q.done:
@@ -1060,8 +1106,11 @@ func _d_bars(v: View, dt: float) -> void:
 			r["tl"] = Vector3(78 * kp, 2, 0)
 			r["tr"] = r["tl"]
 			a.rotation_degrees = Vector3.ZERO
-			a.position = Vector3(0, MAT_H + k, _bar_o(p.bar).z + 0.2).lerp(_pt(p.bar, p.phi), w)
-			a.set_rig(r, 0.15)
+			# A transição transfere a altura da bacia da pose para o nó
+			# aos poucos. A trajetória das mãos até a barra é preservada.
+			r["hip"] = Vector3.UP * k * (1.0 - w)
+			a.position = Vector3(0, MAT_H, _bar_o(p.bar).z + 0.2).lerp(_pt(p.bar, p.phi), w)
+			a.set_rig(r, 0.25)
 			a.grip = [w, w]
 		"giro":
 			_on_bar(a, p.bar, p.phi, roll, _swing_rig(p))
@@ -1390,7 +1439,10 @@ func _slot(i: int, f: int) -> Vector3:
 	var q: Vector3
 	match f % 4:
 		0:
-			var an := TAU * i / n
+			# Distribui os postos da roda da esquerda para a direita,
+			# na mesma ordem da borda, sem cruzar as rotas de mergulho.
+			var setor: int = [4, 3, 5, 2, 6, 1, 7, 0][i]
+			var an := TAU * setor / n
 			q = Vector3(cos(an) * 2.6, 0, sin(an) * 2.6)
 		1:
 			q = Vector3((i % 4 - 1.5) * 1.7 + (0.85 if i >= 4 else 0.0), 0, -1.1 if i < 4 else 1.1)
@@ -1429,7 +1481,7 @@ func _d_nado(v: View, dt: float) -> void:
 		var a := team[i]
 		var k := a.hip_h
 		if p.st == "ini":
-			_nado_entry(a, i, p.tt - i * 0.07, d)
+			_nado_entry(a, i, p.tt * ENTRADA_NADO / 3.0 - i * 0.07, d)
 			continue
 		var lg := p.lag(i)
 		var bt := (t - lg) * PI * 1.7
@@ -1557,7 +1609,7 @@ func _nado_entry(a: Athlete, i: int, tl: float, d: Dictionary) -> void:
 			water.bate(Vector3(ent.x, -0.12, ent.z), 0.6, 0.3)
 			if i == 0:
 				Sfx.play("mergulho_limpo", 0.5)
-		var w := smoothstep(1.75, 2.95, tl)
+		var w := smoothstep(1.75, ENTRADA_NADO - i * 0.07 - 0.08, tl)
 		var gl := Air_open()
 		gl["rot"] = Vector3(88, 0, 0)
 		var base := R({"hip": Vector3(0, -0.52, 0), "spine": Vector3(-4, 0, 0), "head": Vector3(-10, 0, 0), "al": Vector3(35, 60, 0), "ar": Vector3(35, 60, 0), "el": 60.0, "er": 60.0, "tl": Vector3(65, 30, 0), "tr": Vector3(65, 30, 0), "kl": 80.0, "kr": 80.0, "alk": 20.0, "ark": 20.0})

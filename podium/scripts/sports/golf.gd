@@ -7,7 +7,7 @@ extends Sport
 ## força e precisão. No green, o putt cai para onde o terreno cai: o quadro de leitura mostra a queda.
 ## Encurtado: 3, 4 ou 6 buracos (opção de duração) em vez de 72; empate decide pelo último buraco jogado.
 
-const CLUBS := [["Driver", 236.0, 15.0], ["Madeira 3", 208.0, 17.0], ["Ferro 4", 180.0, 21.0], ["Ferro 6", 156.0, 25.0], ["Ferro 8", 132.0, 30.0], ["Pitching wedge", 106.0, 37.0], ["Sand wedge", 74.0, 47.0]]
+const CLUBS := [["Driver", 236.0], ["Madeira 3", 208.0], ["Ferro 4", 180.0], ["Ferro 6", 156.0], ["Ferro 8", 132.0], ["Pitching wedge", 106.0], ["Sand wedge", 74.0]]
 const TYPES := ["CHEIA", "PUNCH", "FLOP", "CHIP", "PUTT"]
 const TYPE_TIP := ["voo normal", "baixa: foge do vento e rola mais", "alta e curta: para logo", "rasteira: voa pouco e rola até a bandeira", "de fora do green: seguro, mas freia na grama mais alta"]
 const SHAPES := ["DRAW FORTE", "DRAW", "RETA", "FADE", "FADE FORTE"]
@@ -61,7 +61,7 @@ var fx_water: GPUParticles3D
 var putt_max := 10.0
 var B := {}                        # bola do jogador em movimento
 var big_map := false
-var pred := {}                     # previsão da tacada cheia (sem vento)
+var pred := {}                     # previsão da tacada cheia no vento indicado
 var pred_key := ""
 var pred_t := 0.0
 var holed_out := false
@@ -96,7 +96,7 @@ func _setup() -> void:
 	var d := int(Save.opt("dur"))
 	order = [1, 0, 2] if d == 0 else ([0, 1, 3, 2] if d == 1 else [0, 1, 2, 3, 4, 5])
 	Stage.sky(self, "dia", 40.0)
-	Stage.ground(self, "mato", Vector2(1800, 1800), Vector3(220, -0.06, 0), {"col": Color("#4a7342"), "col2": Color("#41693a"), "alt": 0.085})
+	Stage.ground(self, "mato", Vector2(1800, 1800), Vector3(220, -0.06, 0), {"col": Color("#4d7340"), "col2": Color("#3f6536"), "alt": 0.085})
 	Stage.hills(self, 800, 90, Color("#68905e"))
 	ball = Gear.ball("golfe", 1.6)
 	add_child(ball)
@@ -379,9 +379,12 @@ func _load_hole(n: int) -> void:
 		if _grad(c.x, c.y).length() < 0.03 and _surface(c.x, c.y) == "green":
 			break
 	flag = Vector3(fp.x, _h(fp.x, fp.y), fp.y)
-	wind = Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized() * rng.randf_range(0.5, byd(2.5, 4.0, 5.5))
+	# Direções dos corredores no campo. Mesma rajada para o grupo todo, em coordenadas do buraco.
+	wind = Ar.vento(Vector3(0, 10, 0), hi * 53.0).rotated(Vector3.UP, [0.0, 1.9, 3.2, 4.4, 0.9, 2.6][hn])
 	_build_hole(r)
 	bp = Vector3(0, _h(0, 0) + BR, 0)
+	ball.position = bp
+	_stance(A(), bp, atan2(flag.z, flag.x))
 	strokes = 0
 	holed_out = false
 	for k in riv.size():
@@ -412,10 +415,10 @@ func _build_hole(r: RandomNumberGenerator) -> void:
 	var grp := _blob(gblob[0], gblob[1], gblob[2], gblob[3], gblob[4])
 	var teep := PackedVector2Array([Vector2(-4.5, -3.5), Vector2(4.5, -3.5), Vector2(4.5, 3.5), Vector2(-4.5, 3.5)])
 	# base de mato com lâminas
-	var base := Terrain.mesh(root, _hb, Rect2(-96, minf(0.0, off) - 150.0, L + 236.0, absf(off) + 300.0), 3.0, _gmat("mato", {"col": Color("#4a7342"), "col2": Color("#41693a"), "alt": 0.085}), false)
-	Stage.grass3d(base, 0.085)
+	var base := Terrain.mesh(root, _hb, Rect2(-96, minf(0.0, off) - 150.0, L + 236.0, absf(off) + 300.0), 3.0, _gmat("mato", {"col": Color("#4d7340"), "col2": Color("#3f6536"), "alt": 0.11}), false)
+	Stage.grass3d(base, 0.11)
 	# pistas (cortadas onde há banca, lago ou green), colar, green, tee
-	var fm := _gmat("grama", {"col": Color("#58894a"), "col2": Color("#4d7c40"), "alt": 0.018, "scale": 1.4, "corte": 0})
+	var fm := _gmat("grama", {"col": Color("#66994f"), "col2": Color("#558745"), "alt": 0.018, "scale": 1.4, "corte": 0})
 	var cutp: Array = sandp + bankp
 	cutp.append(colp)
 	for p: PackedVector2Array in fwp:
@@ -432,7 +435,7 @@ func _build_hole(r: RandomNumberGenerator) -> void:
 		var s: Array = waters[k]
 		_overlay(bankp[k], 1.5, 0.03, Stage.floor_mat("areia", {"col": Color("#b9a878"), "col2": Color("#8f8660")}))
 		var wl := float(flats[3 + k][3]) - 0.32
-		Stage.water(root, Vector2(float(s[2]) * 2.5, float(s[3]) * 2.5), Vector3(s[0], wl, s[1]), {}, 1.6)
+		Lago.make(root, Vector2(float(s[2]) * 2.5, float(s[3]) * 2.5), Vector3(s[0], wl, s[1]), {"seed": hn + k})
 		mp.append(["agua", waterp[k]])
 	# bancas fundas, com areia riscada de rastelo
 	for k in sands.size():
@@ -462,7 +465,44 @@ func _build_hole(r: RandomNumberGenerator) -> void:
 			tgrid[key] = []
 		(tgrid[key] as Array).append(p)
 	Stage.trees(root, tr, "arvore", hn + 2)
+	if Sport.draw_anim:
+		_mato(hn)
 	_furniture(r)
+
+
+## Vegetação que não para a bola: moitas de capim dourado na divisa da área jogável, arbustos e a mata densa do fundo.
+func _mato(hn: int) -> void:
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 700 + hn
+	var capim: Array = []
+	var moita: Array = []
+	var fundo: Array = []
+	var pinho: Array = []
+	var nc: int = [140, 420, 900][Stage.quality]
+	for i in nc:
+		var x := rg.randf_range(-40.0, L + 80.0)
+		var z := _mid(x) + (1.0 if i % 2 else -1.0) * (27.0 + 40.0 * rg.randf() * rg.randf())
+		if _surface(x, z) != "rough" and _surface(x, z) != "ob" or _lat(x, z) < 26.0 or Vector2(x, z).length() < 26.0 or Vector2(x - gc.x, z - gc.y).length() < 32.0:
+			continue
+		# em manchas, como cresce de verdade
+		if sin(x * 0.11 + hn) * cos(z * 0.13) < 0.12:
+			continue
+		if rg.randf() < 0.10:
+			moita.append(_g(x, z, -0.05))
+		else:
+			capim.append(_g(x, z, -0.06))
+	for i in [160, 320, 560][Stage.quality]:
+		var x := rg.randf_range(-70.0, L + 130.0)
+		var z := _mid(x) + (1.0 if i % 2 else -1.0) * rg.randf_range(92.0, 210.0)
+		var p := _g(x, z, -0.2)
+		if rg.randf() < 0.4:
+			pinho.append(p)
+		else:
+			fundo.append(p)
+	Stage.trees(root, capim, "capim", hn + 20)
+	Stage.trees(root, moita, "arbusto", hn + 21)
+	Stage.trees(root, fundo, "arvore", hn + 22)
+	Stage.trees(root, pinho, "pinheiro", hn + 23)
 
 
 ## Meio da linha de jogo em z, na altura x.
@@ -610,28 +650,30 @@ func _launch(p0: Vector3, ang: float, power: float, er: float, cl: int, tp: int,
 	var side := _grad(p0.x, p0.z).dot(Vector2(-d.z, d.x))
 	var tilt := er * 0.95 - shp * 0.06 + (clampf(side, -0.15, 0.15) * 0.35 if li != "tee" else 0.0)
 	var q := GolfeVoo.sai(d.rotated(Vector3.UP, er * 0.55), cl, tp, full, carry, tilt, li)
-	return {"p": p0, "v": q[0], "w": q[1], "air": true, "b": false, "putt": false, "tree": false, "land": Vector3.ZERO, "dry": p0, "t": 0.0}
+	return {"p": p0, "v": q[0], "w": q[1], "air": true, "tree": false, "land": Vector3.ZERO, "dry": p0, "t": 0.0}
 
 
 func _launch_putt(p0: Vector3, ang: float, dist: float, er: float) -> Dictionary:
 	var d := Vector3(cos(ang + er * 0.35), 0, sin(ang + er * 0.35))
-	return {"p": p0, "v": d * sqrt(2.0 * 0.62 * maxf(dist, 0.05)), "w": Vector3.ZERO, "air": false, "b": true, "putt": true, "tree": false, "land": p0, "dry": p0, "t": 0.0}
+	return {"p": p0, "v": d * sqrt(2.0 * GolfeVoo.brake("green", rain) * maxf(dist, 0.05)), "w": Vector3.ZERO, "air": false, "tree": false, "land": p0, "dry": p0, "t": 0.0}
 
 
 ## Anda com a bola um passo. Devolve "", "quique", "arvore" (bateu, segue), "agua", "ob", "buraco" ou "parou".
 func _ball_step(bl: Dictionary, dt: float, with_wind: bool) -> String:
 	var p: Vector3 = bl["p"]
 	var v: Vector3 = bl["v"]
+	var start := p
 	var out := ""
+	var gap := float(bl.get("gap", 0.0))
 	bl["t"] = float(bl["t"]) + dt
 	if bool(bl["air"]):
-		var q := GolfeVoo.voa(p, v, bl["w"], wind if with_wind else Vector3.ZERO, p.y - _h(p.x, p.z), dt)
+		var q := GolfeVoo.voa(p, v, bl["w"], wind if with_wind else Vector3.ZERO, gap + BR, dt)
 		p = q[0]
 		v = q[1]
 		bl["w"] = q[2]
 	else:
 		p += v * dt
-	var gy := _h(p.x, p.z) + BR
+	var gy := _h(p.x, p.z) + BR if bl["air"] else 0.0
 	if bool(bl["air"]) and not bool(bl["tree"]) and p.y - gy > 1.2 and p.y - gy < 11.0:
 		# copa e tronco das árvores
 		var key := Vector2i(int(floorf(p.x / 12.0)), int(floorf(p.z / 12.0)))
@@ -641,13 +683,19 @@ func _ball_step(bl: Dictionary, dt: float, with_wind: bool) -> String:
 					var d2 := Vector2(p.x - tp.x, p.z - tp.z).length()
 					if d2 < 2.9 and p.y - tp.y < 10.5 and (p.y - tp.y > 3.0 or d2 < 0.45):
 						bl["tree"] = true
+						bl["w"] = (bl["w"] as Vector3) * 0.2
 						v = Vector3(v.x * 0.18, minf(v.y, 0.0) - 1.0, v.z * 0.18)
 						out = "arvore"
 	var s := ""
 	if bool(bl["air"]):
 		if p.y <= gy:
+			# Resolve o contato entre amostras. Evita atravessar a margem de um lago ou
+			# ganhar meio metro no primeiro quique quando a frequência de desenho cai.
+			var u := clampf(gap / maxf(gap + gy - p.y, 0.00001), 0.0, 1.0)
+			p = start.lerp(p, u)
+			v = (bl["v"] as Vector3).lerp(v, u)
 			s = _surface(p.x, p.z)
-			p.y = gy
+			p.y = _h(p.x, p.z) + BR
 			if s == "agua":
 				bl["p"] = p
 				bl["v"] = v
@@ -657,41 +705,50 @@ func _ball_step(bl: Dictionary, dt: float, with_wind: bool) -> String:
 			var n := _nrm(p.x, p.z)
 			var vn := v.dot(n)
 			if vn < -0.9:
-				var q := GolfeVoo.quica(v, bl["w"], n, s)
+				var q := GolfeVoo.quica(v, bl["w"], n, s, rain)
 				v = q[0]
 				bl["w"] = q[1]
-				bl["b"] = true
+				var rest := (1.0 - u) * dt
+				p += v * rest
+				v.y -= Bola.G * rest
+				p.y -= 0.5 * Bola.G * rest * rest
+				bl["gap"] = maxf(0.0, p.y - _h(p.x, p.z) - BR)
 				if out == "":
 					out = "quique"
 			else:
 				bl["air"] = false
 				v.y = 0.0
-		elif _surface(p.x, p.z) != "agua":
-			bl["dry"] = p
+		else:
+			bl["gap"] = p.y - gy
+			if _surface(p.x, p.z) != "agua":
+				bl["dry"] = p
 	else:
 		# rolando: a ladeira puxa, o piso freia
 		s = _surface(p.x, p.z)
-		p.y = gy
 		if s == "agua":
+			p.y = _h(p.x, p.z) + BR
 			bl["p"] = p
 			bl["v"] = v
 			return "agua"
-		bl["dry"] = p
 		var h2 := Vector2(v.x, v.z)
-		var fr: float = {"green": 0.62, "colar": 1.5, "fairway": 2.6, "tee": 2.4, "rough": 6.0, "areia": 20.0, "ob": 7.0}[s]
+		var fr := GolfeVoo.brake(s, rain)
 		var g := _grad(p.x, p.z) * -6.9
 		h2 += g * dt
-		if (h2.length() < 0.07 and g.length() < fr) or float(bl["t"]) > 45.0:
-			bl["p"] = p
-			bl["v"] = Vector3.ZERO
-			return "ob" if s == "ob" else "parou"
 		h2 = h2.move_toward(Vector2.ZERO, fr * dt)
 		v = Vector3(h2.x, 0, h2.y)
+		p.x = start.x + ((bl["v"] as Vector3).x + v.x) * 0.5 * dt
+		p.z = start.z + ((bl["v"] as Vector3).z + v.z) * 0.5 * dt
+		p.y = _h(p.x, p.z) + BR
+		bl["dry"] = p
 		var hd := Vector2(flag.x - p.x, flag.z - p.z).length()
 		if hd < byd(0.17, 0.14, 0.12) and h2.length() < 2.3 and s == "green":
 			bl["p"] = Vector3(flag.x, flag.y - 0.1, flag.z)
 			bl["v"] = Vector3.ZERO
 			return "buraco"
+		if (h2.length() < 0.05 and g.length() < fr) or float(bl["t"]) > 45.0:
+			bl["p"] = p
+			bl["v"] = Vector3.ZERO
+			return "ob" if s == "ob" else "parou"
 	bl["p"] = p
 	bl["v"] = v
 	return out
@@ -699,16 +756,16 @@ func _ball_step(bl: Dictionary, dt: float, with_wind: bool) -> String:
 
 ## Joga uma bola até o fim sem mostrar. Devolve {ev, end, land, dry, pts}.
 func _run(bl: Dictionary, with_wind: bool, keep := false) -> Dictionary:
-	var pts: Array = []
+	var pts: Array = [bl["p"]] if keep else []
 	var ev2 := "parou"
-	for k in 2400:
-		var e := _ball_step(bl, 1.0 / 40.0, with_wind)
-		if keep and k % 2 == 0:
+	for k in 3600:
+		var e := _ball_step(bl, 1.0 / 60.0, with_wind)
+		if keep and k % 3 == 2:
 			pts.append(bl["p"])
 		if e in ["agua", "ob", "buraco", "parou"]:
 			ev2 = e
 			break
-	if keep:
+	if keep and pts[-1] != bl["p"]:
 		pts.append(bl["p"])
 	return {"ev": ev2, "end": bl["p"], "land": bl["land"], "pts": pts, "dry": bl["dry"]}
 
@@ -767,12 +824,12 @@ func _plan(p: Vector3, li: String, skill: float, swing := 1.0) -> Dictionary:
 	var d := Vector2(tg.x - p.x, tg.z - p.z).length()
 	var cl := mc
 	var tp := 0
-	if df < 42.0 and li != "areia":
+	if df < (15.0 if li == "rough" else 24.0) and li != "areia":
 		tp = 3
 		cl = 5
 	elif li == "areia" and df < 55.0:
 		tp = 2
-		cl = 6
+		cl = 6 if df < 41.0 * swing else 5
 	else:
 		for i in range(mc, CLUBS.size()):
 			if float(CLUBS[i][1]) * lk * swing >= d - 2.0:
@@ -856,13 +913,16 @@ func _address() -> void:
 		for i in range(_min_club(lie), CLUBS.size()):
 			if float(CLUBS[i][1]) * _lie_k() * _swing_power() >= dtg - 4.0:
 				club = i
-		if d < 42.0 and lie != "areia":
+		if d < (15.0 if lie == "rough" else 24.0) and lie != "areia":
 			typ = 3
 			club = 5
 	bp.y = _h(bp.x, bp.z) + BR
 	ball.position = bp
 	trail.clear()
+	if stick_kind == -2:
+		A().held[1] = false
 	_make_stick()
+	A().emote_stop()
 	_stance(A(), bp, aimang)
 	_anim(A(), stick, stick_kind, an, _putting())
 	cam.cut(_above(_back(4.6, 1.9)), _ahead(18.0, 0.6), 44)
@@ -1055,7 +1115,9 @@ func _fly(dt: float) -> void:
 	bp = B["p"]
 	var bv: Vector3 = B["v"]
 	ball.position = bp
-	ball.rotation.x += dt * 9.0
+	var w: Vector3 = B["w"] if B["air"] else Vector3.UP.cross(bv) / float(Bola.K.golfe.r)
+	if w.length_squared() > 0.01:
+		ball.rotate(w.normalized(), w.length() * dt)
 	if stick_kind != 2:
 		trail.push(bp, cam.position)
 	match e:
@@ -1074,6 +1136,7 @@ func _fly(dt: float) -> void:
 			Sfx.aww(0.6)
 			strokes += 1
 			st = "parou"
+			_reage_tacada("agua")
 			bp = _drop(B["dry"], from)
 			ball.position = bp
 			after(2.0, _after_shot)
@@ -1083,6 +1146,7 @@ func _fly(dt: float) -> void:
 			Sfx.aww(0.6)
 			strokes += 1
 			st = "parou"
+			_reage_tacada("ob")
 			bp = from
 			after(2.0, _after_shot)
 			return
@@ -1092,6 +1156,7 @@ func _fly(dt: float) -> void:
 		"parou":
 			st = "parou"
 			_say_result()
+			_reage_tacada("")
 			after(1.5, _after_shot)
 			return
 	# câmeras
@@ -1101,7 +1166,11 @@ func _fly(dt: float) -> void:
 		cam.to(_above(from - _dir() * 5.4 + Vector3(0, 2.2, 0)), bp, 34, 8.0)
 	else:
 		if land_cam == Vector3.ZERO and (bv.y < 0.0 or st_t > 1.6):
-			var fall := Bola.voo("golfe", bp, bv, B["w"], wind, flag.y, 0.05)
+			# A câmera acompanha o relevo e os obstáculos do voo real.
+			var fall := B.duplicate()
+			for k in 360:
+				if not fall["air"] or fall["land"] != Vector3.ZERO or _ball_step(fall, 1.0 / 30.0, true) == "agua":
+					break
 			var lp: Vector3 = fall["p"]
 			var f := Vector3(bv.x, 0, bv.z).normalized()
 			land_cam = _above(Vector3(lp.x, 0, lp.z) + f * 17.0 + Vector3(-f.z, 0, f.x) * 7.0, 4.2)
@@ -1110,6 +1179,51 @@ func _fly(dt: float) -> void:
 			cam.to(land_cam, bp, clampf(900.0 / maxf(cam.pos.distance_to(bp), 12.0), 16, 46), 9.0)
 		else:
 			cam.to(_above(from - _dir() * 5.4 + Vector3(0, 2.6, 0)), bp, 24, 8.0)
+
+
+## O que a tacada vale para quem bateu, de -1 (água) a 1 (abaixo do par).
+func _nota_tacada(ev_: String, p: Vector3, putt: bool, n: int) -> float:
+	if ev_ in ["agua", "ob"]:
+		return -0.95
+	var d := n - int(H["par"])
+	if ev_ == "buraco":
+		return 1.0 if d < 0 else (0.45 if d == 0 else -0.45)
+	var longe := Vector2(flag.x - p.x, flag.z - p.z).length()
+	if putt:
+		return -0.75 if longe < 2.5 else -0.2
+	match _surface(p.x, p.z):
+		"green":
+			return 0.85 if longe < 4.0 else 0.4
+		"areia":
+			return -0.6
+		"rough":
+			return -0.4
+	return 0.1
+
+
+## Sai da pose da batida com o taco solto na mão direita e reage ao resultado.
+func _solta_taco(a: Athlete, sk: Node3D, nota: float) -> void:
+	if sk != null and sk.get_parent() == a:
+		a.remove_child(sk)
+		a.hold(1, sk, Transform3D(Basis(Vector3(0, 0, 1), Vector3(0.6, 0.8, 0), Vector3(-0.8, 0.6, 0)), Vector3.ZERO))
+	a.grip = [0.3, 1.0]
+	a.play("parado", {"blend": 0.4})
+	Reage.lance(a, nota)
+
+
+## A minha reação: nos lances que contam muito a transmissão corta para o jogador.
+func _reage_tacada(ev_: String) -> void:
+	var nota := _nota_tacada(ev_, bp, stick_kind == 2, strokes)
+	_solta_taco(A(), stick, nota)
+	stick_kind = -2
+	if absf(nota) < 0.8:
+		return
+	after(0.55, func() -> void:
+		if st != "parou":
+			return
+		var a := A()
+		var p := a.position + a.basis.z * 3.7 + a.basis.x * 0.9
+		cam.cut(Vector3(p.x, maxf(_h(p.x, p.z), a.position.y) + 1.55, p.z), a.position + Vector3(0, 1.2, 0), 36))
 
 
 func _say_result() -> void:
@@ -1128,6 +1242,7 @@ func _holed() -> void:
 	Sfx.play("quique", 0.5, 0.7)
 	holed_out = true
 	st = "parou"
+	_reage_tacada("buraco")
 	var d := strokes - int(H["par"])
 	hud.say(_score_name(strokes, d), "%d tacadas" % strokes, Hud.GOLD if d < 0 else (Hud.WHITE if d == 0 else Hud.CORAL), 2.4)
 	if d < 0:
@@ -1192,7 +1307,8 @@ func _rival_go(q: Dictionary) -> void:
 	if li in ["agua", "ob"]:
 		li = "rough"
 	var sk := _skill(i)
-	var pl := _plan(p, li, 0.55 + 0.4 * sk)
+	var swing := 1.0 + 0.052 * athlete_plan(i)
+	var pl := _plan(p, li, 0.55 + 0.4 * sk, swing)
 	var bl: Dictionary
 	var kind := 1
 	if bool(pl["putt"]):
@@ -1200,8 +1316,13 @@ func _rival_go(q: Dictionary) -> void:
 		bl = _launch_putt(p, float(pl["ang"]) + rng.randfn(0.0, lerpf(0.026, 0.008, sk)), float(pl["dist"]) * (1.0 + rng.randfn(0.0, lerpf(0.10, 0.035, sk))), 0.0)
 	else:
 		kind = 0 if int(pl["club"]) < 2 else 1
-		var sg := lerpf(0.060, 0.018, sk) * (1.5 if li in ["rough", "areia"] else 1.0)
-		bl = _launch(p, float(pl["ang"]) + rng.randfn(0.0, sg), clampf(float(pl["pw"]) * (1.0 + rng.randfn(0.0, lerpf(0.07, 0.022, sk))), 0.05, 1.0), rng.randfn(0.0, lerpf(0.05, 0.015, sk)), int(pl["club"]), int(pl["typ"]), 0, li, 0.0)
+		var sg := lerpf(0.060, 0.018, sk) * (1.0 + 0.28 * athlete_plan(i)) * (1.5 if li in ["rough", "areia"] else 1.0)
+		bl = _launch(p, float(pl["ang"]) + rng.randfn(0.0, sg), clampf(float(pl["pw"]) * (1.0 + rng.randfn(0.0, lerpf(0.07, 0.022, sk))), 0.05, 1.0) * swing, rng.randfn(0.0, lerpf(0.05, 0.015, sk)), int(pl["club"]), int(pl["typ"]), 0, li, 0.0)
+	if q.get("mao") != null:
+		(q["mao"] as Node3D).queue_free()
+		q["mao"] = null
+		a.held[1] = false
+	a.emote_stop()
 	if kind != int(q["kind"]) or q["stick"] == null:
 		if q["stick"] != null:
 			(q["stick"] as Node3D).queue_free()
@@ -1232,6 +1353,7 @@ func _rival_go(q: Dictionary) -> void:
 		fin = true
 		n = int(H["par"]) + 5
 	a.visible = true
+	_routes.erase(i)
 	_stance(a, p, float(pl["ang"]))
 	(q["ball"] as Node3D).visible = true
 	(q["ball"] as Node3D).position = p
@@ -1292,30 +1414,44 @@ func _rival_tick(dt: float) -> void:
 		after(0.5, _rival_next)
 
 
-## Rival parado ao lado da bola dele (ou atrás do tee, antes da saída).
+## O rival espera atrás do tee e dá espaço após bater.
 func _rival_idle(q: Dictionary, tee: bool) -> void:
 	var a := ath[int(q["i"])]
 	var p: Vector3 = q["p"]
 	var rb: Node3D = q["ball"]
 	if tee:
+		_routes.erase(int(q["i"]))
 		a.position = Vector3(p.x - 3.0, _h(p.x - 3.0, p.z * 1.6), p.z * 1.6)
 		a.rotation.y = PI * 0.5
 		rb.visible = false
 	else:
-		var d := Vector2(flag.x - p.x, flag.z - p.z).normalized()
-		var s := Vector2(-d.y, d.x) * 0.9 - d * 0.4
-		if _surface(p.x, p.z) == "green":
-			# no green, sai da linha de quem vai bater
-			s = Vector2(-d.y, d.x) * 2.6 - d * 3.2
-		a.position = Vector3(p.x + s.x, _h(p.x + s.x, p.z + s.y), p.z + s.y)
-		a.rotation.y = atan2(d.x, d.y)
-	a.visible = tee or not bool(q["done"])
+		# A câmera ainda acompanha a bola. Deixe o jogador sair da linha
+		# no lugar da batida e só avance pelo campo no corte da próxima tacada.
+		var d := Vector2(flag.x - a.position.x, flag.z - a.position.z).normalized()
+		var side := Vector2(d.y, -d.x) * 1.4 - d * 0.6
+		var target := a.position + Vector3(side.x, 0, side.y)
+		target.y = _h(target.x, target.z)
+		leave_mark(int(q["i"]), target, atan2(d.x, d.y))
+	a.visible = true
+	if not tee and bool(q["done"]):
+		# quem embocou reage antes de deixar o green
+		var buraco := hi
+		after(2.0, func() -> void: a.visible = hi != buraco or not bool(q["done"]))
+	if q.get("mao") != null:
+		(q["mao"] as Node3D).queue_free()
+	q["mao"] = null
+	a.held[1] = false
 	if q["stick"] != null:
-		(q["stick"] as Node3D).queue_free()
+		if tee:
+			(q["stick"] as Node3D).queue_free()
+		else:
+			_solta_taco(a, q["stick"], _nota_tacada(str(rv["ev"]), p, bool(rv["putt"]), int(q["n"])))
+			q["mao"] = q["stick"]
 		q["stick"] = null
 		q["kind"] = -1
-	a.grip = [0.3, 0.3]
-	a.play("parado")
+	if tee:
+		a.grip = [0.3, 0.3]
+		a.play("parado")
 
 
 ## Fecha o buraco: cartões do grupo (o que jogaram) e dos outros grupos (sorteio pela força).
@@ -1364,7 +1500,7 @@ func _table() -> Array:
 
 # ------------------------------------------------------------------ previsão, mapa e painel
 
-## Previsão da tacada cheia, sem vento: onde cai e onde para (para o mapa e a marca de força).
+## Previsão da tacada cheia, com vento: onde cai e onde para (para o mapa e a marca de força).
 func _predict(dt: float) -> void:
 	pred_t -= dt
 	var key := "%.3f %d %d %d %s" % [aimang, club, typ, shape, lie]
@@ -1375,7 +1511,7 @@ func _predict(dt: float) -> void:
 	if _putting():
 		pred = {}
 		return
-	var r := _run(_launch(bp, aimang, _swing_power(), 0.0, club, typ, shape, lie, 0.0), false)
+	var r := _run(_launch(bp, aimang, _swing_power(), 0.0, club, typ, shape, lie, 0.0), true)
 	var e: Vector3 = r["end"]
 	pred = {"land": r["land"], "end": e, "ev": r["ev"], "d": Vector2(e.x - bp.x, e.z - bp.z).length()}
 
@@ -1497,7 +1633,7 @@ func _map(h: Hud, rc: Rect2, big: bool) -> void:
 			h.draw_circle(bm.lerp(em, meter), 4, Color.WHITE, true, -1, true)
 	h.draw_circle(bm, 4.5, Color.WHITE, true, -1, true)
 	if big:
-		h.text(Vector2(rc.position.x + rc.size.x * 0.5, rc.position.y + 18), "BURACO %d  ·  círculo: onde cai  ·  ponto: onde para (tacada cheia, sem vento)" % (hi + 1), 18, Hud.WHITE, "texto_forte", 0, 4)
+		h.text(Vector2(rc.position.x + rc.size.x * 0.5, rc.position.y + 18), "BURACO %d  ·  círculo: onde cai  ·  ponto: onde para (tacada cheia, com vento)" % (hi + 1), 18, Hud.WHITE, "texto_forte", 0, 4)
 
 
 ## Leitura do green: setas apontam para onde a bola cai, entre a bola (embaixo) e o buraco.

@@ -15,6 +15,8 @@ var _img: Image
 var _tex: ImageTexture
 var _dirty := true
 var _wait := 0.0
+var _current := Vector2.ZERO
+var _life := 7.0
 
 
 ## o: alt (altura das ondas), comp (comprimento da maior), dir (para onde vão, em radianos, 0 = +Z), vento, corrente,
@@ -37,11 +39,22 @@ static func make(parent: Node3D, o: Dictionary = {}) -> Sea:
 	s.mat.set_shader_parameter("ondas", s.waves)
 	s.mat.set_shader_parameter("ruido", AguaTexturas.mar("ruido"))
 	s.mat.set_shader_parameter("bolhas", AguaTexturas.mar("espuma"))
+	s.mat.set_shader_parameter("marola", AguaTexturas.mar("marola"))
+	s.mat.set_shader_parameter("rolo_t", AguaTexturas.mar("rolo"))
 	s.mat.set_shader_parameter("lado", SIDE)
-	for k: String in ["fundo", "raso", "carneiros", "mexida", "vida", "vento", "corrente"]:
+	for k: String in ["fundo", "raso", "carneiros", "mexida", "vida", "vento", "corrente", "absorve", "turva", "caixa"]:
 		if o.has(k):
 			s.mat.set_shader_parameter(k, o[k])
-	s._img = Image.create(N, N, false, Image.FORMAT_RGH)
+	# A camada superficial deriva com o vento. A corrente informada pelo
+	# cenário, inclusive corrente nula, prevalece sobre a deriva.
+	var wind: Vector2 = o.get("vento", Vector2(0.0,-6.0))
+	s._current = o.get("corrente", wind * 0.018)
+	s.mat.set_shader_parameter("corrente", s._current)
+	s._life = maxf(0.10, float(o.get("vida", 7.0)))
+	s.mat.set_shader_parameter("vida", s._life)
+	# R e G guardam hora e intensidade. B e A identificam o bloco
+	# de 128 m sem repetir a espuma na outra ponta da raia ou do lago.
+	s._img = Image.create(N, N, false, Image.FORMAT_RGBAH)
 	s._img.fill(Color(-1000, 0, 0))
 	s._tex = ImageTexture.create_from_image(s._img)
 	s.mat.set_shader_parameter("rastro", s._tex)
@@ -116,14 +129,14 @@ func gust(x: float, z: float) -> float:
 	return g
 
 
-## Espuma num ponto; some sozinha em `vida` segundos.
+## A posição acompanha a corrente, no mesmo referencial que o shader.
 func foam(p: Vector3, r: float, k: float) -> void:
-	if not Sport.draw_anim:
+	if not Sport.draw_anim or r <= 0.0 or k <= 0.0:
 		return
 	var c := N / SIDE
 	var ix := int(ceilf(r * c))
-	var px := p.x * c
-	var pz := p.z * c
+	var px := (p.x - _current.x * t) * c
+	var pz := (p.z - _current.y * t) * c
 	var cx := int(floorf(px))
 	var cz := int(floorf(pz))
 	for j in range(-ix, ix + 1):
@@ -134,11 +147,13 @@ func foam(p: Vector3, r: float, k: float) -> void:
 			var x := posmod(cx + i, N)
 			var y := posmod(cz + j, N)
 			var old := _img.get_pixel(x, y)
-			var left := old.g * exp(-(t - old.r) / 7.0)
+			var bx := floorf(float(cx + i) / N)
+			var bz := floorf(float(cz + j) / N)
+			var left := old.g * exp(-maxf(t - old.r, 0.0) / _life) if old.b == bx and old.a == bz else 0.0
 			var f := k * (1.0 - d * d)
 			if f > left:
-				_img.set_pixel(x, y, Color(t, f, 0))
-	_dirty = true
+				_img.set_pixel(x, y, Color(t, f, bx, bz))
+				_dirty = true
 
 
 func step(dt: float, focus: Vector3) -> void:

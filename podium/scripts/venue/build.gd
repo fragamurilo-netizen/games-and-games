@@ -21,6 +21,7 @@ const MAT_TEX := ["pintura", "escovado", "plastico", "borracha", "madeira", "vin
 
 var st := SurfaceTool.new()
 var st_t: SurfaceTool               # vidro e acrílico
+var verde: SurfaceTool              # cartões de folhagem (Jardim)
 var col := Color(1, 1, 1, 0.7)     # a = aspereza
 var glow := 0.0
 var occ := 0.0                      # oclusão pintada nos próximos vértices (0 nenhuma, 1 canto fechado)
@@ -43,6 +44,22 @@ func _init() -> void:
 
 
 ## Textura de relevo com níveis para longe (assets/texturas, feitas por tools/content/gerar_texturas.py).
+static func prepare_floor(event_id: String) -> void:
+	# Executado uma vez na transição entre arenas. Não manter os dois
+	# mapas de 1K e suas cadeias de mip em VRAM entre modalidades.
+	var next := ""
+	if Gfx.at(Gfx.ALTA):
+		if event_id.begins_with("skate_") or event_id.begins_with("bmx_free"):
+			next = "foto_concreto"
+		elif event_id.begins_with("basq_") or event_id.begins_with("volei_"):
+			next = "foto_taco"
+	for name: String in ["foto_taco", "foto_concreto"]:
+		if name != next:
+			_tex.erase(name)
+	if next != "":
+		relief(next)
+
+
 static func relief(n: String) -> Texture2D:
 	if not _tex.has(n):
 		_tex[n] = ImageTexture.create_from_image(_img(n))
@@ -54,6 +71,9 @@ static func _img(n: String) -> Image:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
+	# os níveis mais baixos poupam memória de vídeo com a metade do lado
+	if Gfx.level < Gfx.ALTA and img.get_width() >= 1024 and not n.begins_with("foto_"):
+		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_LANCZOS)
 	img.generate_mipmaps()
 	return img
 
@@ -667,20 +687,24 @@ func piping(pts: Array, r := 0.006, closed := false) -> Build:
 
 
 func mesh() -> ArrayMesh:
-	if st_t == null:
+	if st_t == null and verde == null:
 		return st.commit()
 	var m: ArrayMesh = st.commit() if _n > 0 else ArrayMesh.new()
-	st_t.commit(m)
 	if _n > 0:
 		m.surface_set_material(0, material())
-	m.surface_set_material(m.get_surface_count() - 1, glass())
+	if st_t != null:
+		st_t.commit(m)
+		m.surface_set_material(m.get_surface_count() - 1, glass())
+	if verde != null:
+		verde.commit(m)
+		m.surface_set_material(m.get_surface_count() - 1, Arvores.folha("folhas"))
 	return m
 
 
 func node(mat: Material = null, shadow := true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh()
-	if mat != null or st_t == null:
+	if mat != null or (st_t == null and verde == null):
 		mi.material_override = mat if mat != null else material()
 	if not shadow:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

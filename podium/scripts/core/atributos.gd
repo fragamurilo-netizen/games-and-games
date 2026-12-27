@@ -79,12 +79,12 @@ static func grupo(k: String) -> String:
 ## Dá ao atleta os atributos da modalidade, o jeito de competir e a condição do dia. sd é a semente dos Jogos.
 static func prepara(p: Dictionary, ev: Dictionary, sd := 0) -> void:
 	var mod := modalidade(ev)
-	if mod == "" or p.has("atr"):
+	if p.has("atr") or pesos(mod).is_empty():
 		return
 	p["mod"] = mod
 	var r := RandomNumberGenerator.new()
 	r.seed = int(p["semente"]) + 550007
-	if not p.has("estilo"):
+	if not ESTILOS.has(p.get("estilo", "")):
 		var op: Array = PUXA.get(str(p.get("traco", "")), ["equilibrado"])
 		p["estilo"] = op[r.randi() % op.size()] if r.randf() < 0.62 else ESTILOS.keys()[r.randi() % ESTILOS.size()]
 	p["forca_base"] = float(p["forca"])
@@ -116,13 +116,24 @@ static func _sorteia(p: Dictionary, mod: String, r: RandomNumberGenerator) -> vo
 		# o corpo cai depois do pico; a leitura e a cabeça seguem subindo
 		d += {"F": -0.045, "T": 0.012, "A": 0.040, "M": 0.035}[g] * passou
 		out[k] = d
-		if fun.is_empty() or not fun.has(k):
-			soma += d * float(w[k])
-			peso += float(w[k])
+		soma += d * float(w[k])
+		peso += float(w[k])
 	var meio := soma / maxf(peso, 0.01)
 	var base := float(p["forca_base"])
+	# Mantém a média ponderada até nos extremos. Uma vantagem do
+	# atacante sai da defesa, sem criar força ao escolher uma posição.
+	var spread := 1.0
 	for k: String in out:
-		out[k] = clampf(base + float(out[k]) - meio, 0.12, 1.12)
+		if float(w[k]) == 0.0:
+			continue
+		var delta := float(out[k]) - meio
+		if delta > 0.0:
+			spread = minf(spread, (1.12 - base) / delta)
+		elif delta < 0.0:
+			spread = minf(spread, (0.12 - base) / delta)
+	for k: String in out:
+		var delta := float(out[k]) - meio
+		out[k] = clampf(base + delta * (spread if float(w[k]) > 0.0 else 1.0), 0.12, 1.12)
 	p["atr"] = out
 
 
@@ -153,7 +164,19 @@ static func ajuste(p: Dictionary) -> float:
 	var c: Dictionary = p.get("cond", {})
 	if c.is_empty():
 		return 0.0
-	return 0.045 * float(c["forma"]) + 0.03 * (float(c["confianca"]) - 0.55) + 0.02 * float(c["idade"]) - 0.12 * float(c["fadiga"]) - 0.11 * float(c["lesao"])
+	var general := 0.045 * float(c["forma"]) + 0.03 * (float(c["confianca"]) - 0.55) + 0.02 * float(c["idade"]) - 0.12 * float(c["fadiga"]) - 0.11 * float(c["lesao"])
+	# O motor também lê a força geral em provas decididas numa jogada.
+	# Pondera os fundamentos do dia com os pesos da própria prova.
+	# Combinar as duas leituras evita somar a mesma lesão duas vezes.
+	var weights := pesos(str(p.get("mod", "")))
+	var weighted := 0.0
+	var total := 0.0
+	for key: String in weights:
+		weighted += _today(p, key) * float(weights[key])
+		total += float(weights[key])
+	if total <= 0.0:
+		return general
+	return lerpf(general, weighted / total - float(p["forca_base"]), 0.45)
 
 
 ## Recalcula a força depois de mexer na condição (cansaço entre as fases, lesão que piora, confiança que muda).
@@ -167,19 +190,76 @@ static func v(p: Dictionary, k: String) -> float:
 	var a: Dictionary = p.get("atr", {})
 	if not a.has(k):
 		return float(p.get("forca", 0.6))
+	return clampf(_today(p, k), 0.05, 1.0)
+
+
+# A média é calculada antes do limite individual para não penalizar
+# a especialização dos atletas que já estão perto do teto da escala.
+static func _today(p: Dictionary, k: String) -> float:
 	var c: Dictionary = p["cond"]
-	var x := float(a[k])
+	var x := float(p["atr"][k])
 	match grupo(k):
 		"F": x += 0.06 * float(c["forma"]) + 0.03 * float(c["idade"]) - 0.20 * float(c["fadiga"]) - 0.16 * float(c["lesao"])
 		"T": x += 0.03 * float(c["forma"]) - 0.08 * float(c["fadiga"]) - 0.08 * float(c["lesao"])
 		"A": x += 0.02 * float(c["forma"]) - 0.05 * float(c["fadiga"])
 		"M": x += 0.12 * (float(c["confianca"]) - 0.55) + 0.05 * (float(c["experiencia"]) - 0.5) - 0.05 * float(c["fadiga"])
-	return clampf(x, 0.05, 1.05)
+	return x
 
 
 ## Atributo em volta de 1: `Atributos.k(p, "saque", 0.06)` vai de 0,94 a 1,06. Serve de multiplicador sem mudar a média.
 static func k(p: Dictionary, chave: String, faixa := 0.06) -> float:
 	return 1.0 + clampf((v(p, chave) - float(p.get("forca", 0.6))) / 0.22, -1.0, 1.0) * faixa
+
+
+# Que qualidades de jogo mudam a resposta do corpo. O alcance é anatômico.
+const MOVEMENT := {
+	"acceleration": ["aceleracao", "largada", "velocidade", "vel_max", "explosao", "sprint", "arrancada", "gate"],
+	"power": ["potencia", "impulsao", "fisico", "poder", "forca", "contato", "cortada", "arremesso", "finalizacao"],
+	"agility": ["deslocamento", "pes", "rapidez", "evasao", "drible", "conducao", "finta", "antecipacao"],
+	"balance": ["base", "equilibrio", "recepcao", "defesa", "desarme", "dominio", "rebote"],
+	"endurance": ["resistencia", "economia", "lactato", "limiar", "resist_vel", "sofrimento", "ritmo"],
+}
+
+
+## Distribui a mesma capacidade física entre valências da modalidade.
+## O ajuste é relativo ao próprio atleta, sem aplicar a força do time
+## nem a dificuldade duas vezes. Conserva os limites físicos do motor.
+static func fitness(p: Dictionary, body: Dictionary) -> Dictionary:
+	var ratings: Dictionary = p.get("atr", {})
+	if ratings.is_empty():
+		return body
+	var delta := {}
+	var mean := 0.0
+	for axis: String in MOVEMENT:
+		var sum := 0.0
+		var count := 0
+		for key: String in MOVEMENT[axis]:
+			if ratings.has(key):
+				sum += v(p, key) - float(p["forca"])
+				count += 1
+		var shift := clampf(sum / maxi(count, 1), -0.25, 0.25) * 0.075
+		delta[axis] = shift
+		mean += shift / MOVEMENT.size()
+	# O que encostar em um limite volta para as demais valências.
+	var out := body.duplicate()
+	for axis: String in delta:
+		out[axis] = float(body[axis]) + float(delta[axis]) - mean
+	for pass_id in delta.size():
+		var excess := 0.0
+		for axis: String in delta:
+			var adjusted := clampf(float(out[axis]), 0.96, 1.04)
+			excess += float(out[axis]) - adjusted
+			out[axis] = adjusted
+		if absf(excess) < 0.000001:
+			break
+		var free_axes := []
+		for axis: String in delta:
+			if (float(out[axis]) < 1.04 if excess > 0.0 else float(out[axis]) > 0.96):
+				free_axes.append(axis)
+		for axis: String in free_axes:
+			out[axis] += excess / free_axes.size()
+	out.make_read_only()
+	return out
 
 
 static func estilo(p: Dictionary) -> Dictionary:

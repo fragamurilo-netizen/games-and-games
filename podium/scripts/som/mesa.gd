@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## A sala muda com o lugar da prova: ginásio, piscina, estádio aberto ou campo.
 
-const CANAIS := ["Musica", "Torcida", "Ambiente", "Lances", "Locutor", "Tela"]
+const CANAIS := ["Vozes", "Cabine", "Musica", "Torcida", "Ambiente", "Lances", "Locutor", "Tela"]
 ## [tamanho, abafamento, quanto da sala entra nos lances, na torcida, atraso do primeiro eco (ms)]
 const SALAS := {
 	"ginasio": [0.72, 0.45, 0.20, 0.16, 28.0],
@@ -35,6 +35,16 @@ static func monta() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, n)
 			AudioServer.set_bus_send(i, &"Master")
+	# A cabine não passa pelo filtro de corneta da arena. Os dois
+	# microfones ainda abrem espaço na torcida e na música juntos.
+	for channel: String in ["Locutor", "Cabine"]:
+		AudioServer.set_bus_send(_i(channel), &"Vozes")
+	var desk := AudioEffectCompressor.new()
+	desk.threshold = -14.0
+	desk.ratio = 2.3
+	desk.attack_us = 7000.0
+	desk.release_ms = 125.0
+	AudioServer.add_bus_effect(_i("Cabine"), desk)
 	var lim := AudioEffectHardLimiter.new()
 	lim.ceiling_db = -1.0
 	lim.release = 0.12
@@ -63,7 +73,7 @@ static func monta() -> void:
 		d.ratio = 4.0 if n == "Musica" else 2.2
 		d.attack_us = 30000.0
 		d.release_ms = 500.0
-		d.sidechain = &"Locutor"
+		d.sidechain = &"Vozes"
 		AudioServer.add_bus_effect(_i(n), d)
 	# locutor: corneta de estádio, com a volta do som pela arquibancada
 	var hp := AudioEffectHighPassFilter.new()

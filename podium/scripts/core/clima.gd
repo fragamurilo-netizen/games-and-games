@@ -17,9 +17,9 @@ static func coberto(ev: Dictionary) -> bool:
 	var p: Dictionary = ev.get("p", {}) if ev.get("p") is Dictionary else {}
 	if p.has("coberto"):
 		return bool(p["coberto"])
-	if str(p.get("hora", "")) == "interno" or str(p.get("tipo", "")) in ["pistola", "carabina", "keirin"]:
+	if p.get("modalidade") == "futsal" or str(p.get("hora", "")) == "interno" or str(p.get("tipo", "")) in ["pistola", "carabina", "keirin"]:
 		return true
-	if str(ev.get("script", "")) == "race_pace":
+	if str(ev.get("script", "")) in ["race_pace", "obstacle", "laser_run"]:
 		return false
 	return str(ev.get("forte", "")) in COBERTO and str(p.get("tipo", "")) != "3x3"
 
@@ -42,6 +42,11 @@ static func prova(ev: Dictionary, sd: int, dia := -1) -> Dictionary:
 		c["rajada"] = snappedf(r.randf_range(0.12, 0.40), 0.01)
 		c["sol"] = snappedf(clampf(r.randf_range(0.35, 1.0) * (1.0 - ch), 0.0, 1.0), 0.01)
 		c["tipo"] = "chuva" if ch > 0.7 else ("garoa" if ch > 0.0 else ("nublado" if float(c["sol"]) < 0.5 else "sol"))
+	if ev.get("script") == "winter":
+		c["temp"] = snappedf(r.randf_range(-11.0, -2.5), 0.1)
+		c["alt"] = 1820.0
+		c["chuva"] = 0.0
+		c["tipo"] = "nublado" if float(c["sol"]) < 0.5 else "sol"
 	c["rumo"] = r.randf() * TAU
 	hoje = c
 	Ar.define(float(c["temp"]), float(c["umid"]), float(c["alt"]), Vector3(cos(c["rumo"]), 0, sin(c["rumo"])) * float(c["vento"]), float(c["rajada"]), sd)
@@ -63,7 +68,11 @@ static func a_favor(d: Vector3, p := Vector3(0, 10, 0), t := 0.0) -> float:
 	return Ar.vento(p, t).dot(d.normalized())
 
 
-static func texto() -> String:
-	if bool(hoje["coberto"]):
+static func texto(dia := {}, vento := true) -> String:
+	var c := hoje if dia.is_empty() else dia
+	if bool(c["coberto"]):
 		return NOMES["coberto"]
-	return ("%s, %d °C, umidade %d%%, vento %.1f m/s" % [NOMES[hoje["tipo"]], roundi(hoje["temp"]), roundi(100.0 * float(hoje["umid"])), float(hoje["vento"])]).replace(".", ",")
+	var line := "%s, %d °C, umidade %d%%" % [NOMES[c["tipo"]], roundi(c["temp"]), roundi(100.0 * float(c["umid"]))]
+	if vento:
+		line += (", vento %.1f m/s" % float(c["vento"])).replace(".", ",")
+	return line

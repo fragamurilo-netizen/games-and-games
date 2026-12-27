@@ -22,6 +22,6 @@ func _ready() -> void:
 			tx += " | %s h%.3f v%.1f off(%.2f %.2f %.2f)" % ["T" if a._lk_on[s] else ".", p.y, (p - (lp[s] as Vector3)).length() * 60.0, a._lk_off[s].x, a._lk_off[s].y, a._lk_off[s].z]
 			lp[s] = p
 		if w:
-			var st: Vector4 = Steps.stat[int(a._sf) + (Steps.count if a._sm else 0)]
+			var st: Vector4 = Steps.de("passos").stat[int(a._sf) + (Steps.de("passos").count if a._sm else 0)]
 			print("%3d v%.1f f%5d%s cv%.1f rate%.2f k%.2f ap%d%d drop%.2f%s" % [i, m.v.length(), int(a._sf), "m" if a._sm else " ", st.y * a.hip_h, a._s_rate, a.stride_k, st.z, st.w, a._drop, tx])
 	get_tree().quit()

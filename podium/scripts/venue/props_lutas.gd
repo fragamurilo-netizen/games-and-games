@@ -102,12 +102,20 @@ static func ref_new(r: Athlete, pos: Vector3) -> Dictionary:
 	return {"g": "", "gt": 0.0, "gl": 1.0, "walk": false}
 
 
-## Gesto: "alto_e"/"alto_d" (braço para cima), "lado_e"/"lado_d" (braço estendido para o lado),
-## "frente" (braço à frente, parar), "baixo_e"/"baixo_d" (aponta para o tapete), "cruz" (braços cruzados no alto).
+## Faz o sinal g por dur segundos. Os nomes estão em GestoJuiz.
 static func ref_sign(st: Dictionary, g: String, dur := 1.4) -> void:
 	st["g"] = g
 	st["gt"] = dur
 	st["gl"] = dur
+	st["fila"] = []
+
+
+## Vários sinais em sequência: [[gesto, segundos], ...]. No vôlei, primeiro o motivo e depois quem saca.
+static func ref_frase(st: Dictionary, l: Array) -> void:
+	if l.is_empty():
+		return
+	ref_sign(st, str(l[0][0]), float(l[0][1]))
+	st["fila"] = l.slice(1)
 
 
 static func ref_step(r: Athlete, st: Dictionary, dt: float, goal: Vector3, look: Vector3, vmax := 1.5) -> void:
@@ -132,27 +140,13 @@ static func ref_step(r: Athlete, st: Dictionary, dt: float, goal: Vector3, look:
 	var gt := float(st["gt"])
 	if gt > 0.0:
 		st["gt"] = gt - dt
-		var gl := float(st["gl"])
-		var w := smoothstep(0.0, 0.22, gl - gt) * smoothstep(0.0, 0.25, gt)
-		var k := r.hip_h / 0.95
-		var ik := {}
-		var g := str(st["g"])
-		var s := 1.0 if g.ends_with("_e") else -1.0
-		var hand := "mao_e" if s > 0 else "mao_d"
-		if g.begins_with("alto"):
-			ik[hand] = {"pos": Vector3(s * 0.26, 2.08, 0.08) * k, "w": w}
-		elif g.begins_with("lado"):
-			ik[hand] = {"pos": Vector3(s * 0.86, 1.46, 0.10) * k, "w": w}
-		elif g.begins_with("baixo"):
-			ik[hand] = {"pos": Vector3(s * 0.55, 0.95, 0.45) * k, "w": w}
-		elif g == "frente":
-			ik["mao_d"] = {"pos": Vector3(-0.16, 1.42, 0.72) * k, "w": w}
-		elif g == "cruz":
-			ik["mao_e"] = {"pos": Vector3(-0.10, 1.92, 0.20) * k, "w": w}
-			ik["mao_d"] = {"pos": Vector3(0.10, 1.92, 0.20) * k, "w": w}
-		r.ik = ik
-	elif not r.ik.is_empty():
-		r.ik = {}
+	elif not (st.get("fila", []) as Array).is_empty():
+		var q: Array = (st["fila"] as Array).pop_front()
+		st["g"] = q[0]
+		st["gt"] = q[1]
+		st["gl"] = q[1]
+		gt = float(q[1])
+	GestoJuiz.aplica(r, st, str(st["g"]) if gt > 0.0 else "", float(st["gl"]) - gt, 1.0 if gt > 0.18 else 0.0, dt)
 
 
 ## Pessoa do árbitro (sempre a mesma para a mesma semente, sem gastar o sorteio da prova).

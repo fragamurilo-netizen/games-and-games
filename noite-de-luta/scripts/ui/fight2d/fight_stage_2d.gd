@@ -1189,6 +1189,15 @@ const THROW_FAIL_D := [[0.0, {}], [0.28, {"torso": 10.0, "crouch": 0.2}],
 	[0.42, {"torso": 28.0, "crouch": 0.5, "head": 10.0, "x": -0.45}],
 	[0.7, {"torso": 20.0, "crouch": 0.4, "head": 6.0, "x": -0.3}],
 	[1.0, {}]]
+## Pegada de cintura defendida: um entra por baixo e força para cima, o outro senta o quadril.
+const LOCK_FAIL_A := [[0.0, {}], [0.2, {"torso": 22.0, "crouch": 0.4, "head": 4.0, "x": 0.2}],
+	[0.38, {"torso": 10.0, "crouch": 0.16, "head": -6.0, "x": 0.35, "tw": 14.0}],
+	[0.56, {"torso": 24.0, "crouch": 0.36, "head": 4.0, "x": 0.25, "tw": -8.0}],
+	[1.0, {}]]
+const LOCK_FAIL_D := [[0.0, {}], [0.22, {"torso": 14.0, "crouch": 0.24, "head": 4.0}],
+	[0.4, {"torso": 34.0, "crouch": 0.46, "head": 10.0, "x": -0.5}],
+	[0.62, {"torso": 28.0, "crouch": 0.38, "head": 8.0, "x": -0.35}],
+	[1.0, {}]]
 ## Calço por fora (o-soto-gari, o "trip" do MMA): de frente para o outro, uma mão no peito e a
 ## outra na nuca, a perna da frente passa por fora da perna dele e varre para trás enquanto o
 ## tronco empurra; quem leva cai de costas, a perna varrida subindo.
@@ -4110,6 +4119,8 @@ func _animate(dt: float) -> void:
 		var inset := signf(half_gap) * minf(0.75, absf(half_gap) - projected)
 		pxs[0] += inset
 		pxs[1] -= inset
+	if String(s_now.pos) == "clinch" and not floor_on:
+		_close_in(pxs)
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var tg_pose: Dictionary = (poses[i] as Dictionary).duplicate()
@@ -4266,6 +4277,22 @@ func _animate(dt: float) -> void:
 	for athlete: Rig2D in rigs:
 		athlete.scalp_contact = athlete.hair_pressure(rigs[1] if athlete == rigs[0] else rigs[0]) if s_now.pos == "clinch" else 0.0
 		athlete.secondary(dt)
+
+
+## Quem agarra primeiro encosta e só depois os dois andam para onde a luta foi. Com os dois indo para a
+## grade no mesmo passo a distância entre eles não fechava, e a pegada passava segundos de braço esticado.
+func _close_in(pxs: Array) -> void:
+	var gap := float(pxs[1]) - float(pxs[0])
+	var now: float = rigs[1].px - rigs[0].px
+	if gap * now <= 0.0:
+		return
+	var apart := smoothstep(0.08, 0.45, absf(now) - absf(gap))
+	# Enquanto falta encostar, o meio da dupla anda bem menos do que cada um consegue andar.
+	var here: float = (rigs[0].px + rigs[1].px) * 0.5
+	var stride := lerpf(bounds, 0.30, apart)
+	var middle := here + clampf((float(pxs[0]) + float(pxs[1])) * 0.5 - here, -stride, stride)
+	pxs[0] = middle - gap * 0.5
+	pxs[1] = middle + gap * 0.5
 
 
 ## A queda começa do corpo como ele está na tela, já dobrado ou jogado para
@@ -10274,6 +10301,9 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 		_mix(pd, _resolve(rigs[d], float(dirs[d]), {"Ll_h": -4.0, "Ll_k": 34.0, "torso": 8.0}), dodge)
 		_add(pd, {"x": -0.35}, dodge)
 		return
+	if not ok and not dirs.is_empty():
+		_lock_stuffed(pa, pd, p, pxs, a, d, dirs)
+		return
 	if p < 0.5:
 		var u := smoothstep(0.0, 0.3, p)
 		if throw:
@@ -10380,6 +10410,32 @@ func _throw_stuffed(pa: Dictionary, pd: Dictionary, p: float, pxs: Array, a: int
 	_ik.append({"who": who, "gr": ["A", "fa", "D", rd.lead() + "a_el", 0.0, 0.0, -1.0], "e": ea, "w": ga, "direct": true})
 	_ik.append({"who": who, "gr": ["D", "na", "A", "back", 0.0, -0.2, 1.0], "e": ed, "w": gd, "direct": true})
 	_ik.append({"who": who, "gr": ["D", "fa", "A", "belly", 0.2, 0.0, 1.0], "e": ed, "w": gd, "direct": true})
+
+
+## Pegada de cintura que não derruba: ele tranca as mãos nas costas e tenta tirar do chão, o outro
+## afunda o quadril para trás, prende a nuca e o braço, e os dois voltam para a disputa de pegada.
+## Sem as mãos presas, os braços dos dois ficavam esticados no ar até o lance acabar.
+func _lock_stuffed(pa: Dictionary, pd: Dictionary, p: float, pxs: Array, a: int, d: int, dirs: Array) -> void:
+	var ra: Rig2D = rigs[a]
+	var rd: Rig2D = rigs[d]
+	var ea := float(dirs[a])
+	var ed := float(dirs[d])
+	var da := signf(float(pxs[d]) - float(pxs[a]))
+	if da == 0.0:
+		da = ea
+	_keyed(pa, ra, ea, LOCK_FAIL_A, p)
+	_keyed(pd, rd, ed, LOCK_FAIL_D, p)
+	var near := smoothstep(0.04, 0.26, p) * (1.0 - smoothstep(0.76, 1.0, p))
+	pxs[a] = lerpf(float(pxs[a]), float(pxs[d]) - da * 2.3, near)
+	var who := {"A": ra, "D": rd}
+	# De pegada em pegada: no clinch as mãos já estavam no outro, então o alvo novo entra logo.
+	var hold := smoothstep(0.0, 0.14, p) * (1.0 - smoothstep(0.88, 1.0, p))
+	_ik.append({"who": who, "gr": ["A", "na", "D", "back", -0.24, -0.62, -1.0], "e": ea, "w": hold, "direct": true})
+	_ik.append({"who": who, "gr": ["A", "fa", "D", "back", -0.24, -0.45, -1.0], "e": ea, "w": hold, "direct": true})
+	_ik.append({"who": who, "gr": ["D", "na", "A", "nape", -0.1, 0.05, 1.0], "e": ed, "w": hold, "direct": true})
+	_ik.append({"who": who, "gr": ["D", "fa", "A", "back", -0.22, 0.0, 1.0], "e": ed, "w": hold, "direct": true})
+	if near > 0.3:
+		_hold_draw = [[d, 1], [a, 1], [d, 3], [a, 3]]
 
 
 func _submission(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, s: Dictionary) -> void:

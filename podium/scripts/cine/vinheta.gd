@@ -97,6 +97,7 @@ func _replay() -> void:
 	slab(Rect2(W - 318,y,258,52), Color(NAVY,0.92), 14)
 	text(Vector2(W-294,y+26),angle,21,WHITE,"texto_forte",-1)
 	text(Vector2(W-81,y+26),speed,26,GOLD,"numero",1)
+	_dados_do_lance(s, y + 66.0)
 	var buttons := "{cam} " + ("Câmera do replay" if dir.original_view else "Câmera original") + "     {y} " + ("Câmera lenta" if dir.real_time else "Tempo real")
 	buttons += "    {x} " + ("Retomar" if dir.paused else "Pausa") + "    {left}{right} " + ("Quadro" if dir.paused else "Buscar") + "    {r} Lance    {l} Início"
 	var base := H - H*0.062 - 34
@@ -112,6 +113,29 @@ func _replay() -> void:
 	hint_at(Vector2(80,base),buttons,20,WHITE)
 	if dir._t > 0.7:
 		_pula()
+
+
+## Cartão do lance: o que a fita da bola mediu. Entra quando a bola sai e fica até o fim do plano.
+func _dados_do_lance(s: Dictionary, y: float) -> void:
+	var r := dir.rastro
+	if r == null or not r.ok or dir.original_view or r.dados.is_empty() or not Save.opt("rastro"):
+		return
+	var u := 1.0 if Hud.calm else smoothstep(r.ta - 0.02, r.ta + 0.08, float(s["t"]))
+	if u <= 0.01:
+		return
+	var w := 258.0
+	var h := 40.0 + 58.0 * r.dados.size()
+	var o := Vector2(W - 60.0 - w + (1.0 - u) * 60.0, y)
+	al = u
+	slab(Rect2(o, Vector2(w, h)), Color(NAVY, 0.92), 14)
+	draw_rect(Rect2(o + Vector2(0, 0), Vector2(w, 4)), Color(GOLD, u))
+	text(o + Vector2(20, 24), r.titulo, 21, GOLD, "texto_forte", -1)
+	for i in r.dados.size():
+		var q: Array = r.dados[i]
+		var yy := o.y + 48.0 + 58.0 * i
+		text(Vector2(o.x + 20, yy + 4), str(q[0]), 15, CHALK, "texto_forte", -1)
+		text(Vector2(o.x + 20, yy + 30), str(q[1]), 32, WHITE, "numero", -1)
+	al = 1.0
 
 
 func _pula() -> void:
@@ -145,6 +169,16 @@ func _abre() -> void:
 	var rail := Rect2(x, H * 0.938 - 8, W - 2*x, 3)
 	draw_rect(rail,Color(WHITE,0.26))
 	draw_rect(Rect2(rail.position, Vector2(rail.size.x * clampf(progress,0,1), 3)),GOLD)
+	if show_title and not s.clima.is_empty() and not s.clima.coberto:
+		# As mesmas condições que afetam a bola e a tração na pista.
+		var line := Clima.texto(s.clima)
+		var width := minf(W - 2.0*x, text_w(line,19,"texto_forte")+36.0)
+		var fade := 1.0 if calm else _in(t,0.22,0.28)
+		if fade > 0.0:
+			al = fade
+			slab(Rect2(W-x-width,y+50,width,38),Color(NAVY,0.84*fade),10)
+			text(Vector2(W-x-17,y+69),line,19,WHITE,"texto_forte",1,0,width-34.0)
+			al = 1.0
 	if show_title:
 		var k := 1.0 if calm else _in(t,0.04,0.27)
 		if k > 0:
@@ -253,6 +287,18 @@ func _entrada(t: float) -> void:
 	if not s is Duel:
 		return
 	var d := s as Duel
+	if e.rival_shot:
+		var other := e.rival.info
+		var height := float(other.spec.altura)
+		var y := H*0.938-132
+		var x := W*0.052
+		var w := minf(W*0.60,maxf(445,text_w(Person.full(other),38,"destaque")+148))
+		slab(Rect2(x,y,w,94),Color(NAVY,0.95),16)
+		flag(other.pais,Rect2(x+20,y+25,55,40))
+		text(Vector2(x+94,y+28),Person.full(other),38,WHITE,"destaque",-1,0,w-106)
+		var label := "%s    /    Nº %d    /    %d cm" % [d.name_of(d.foe_p()),int(other.get("num",1)),roundi(height*100.0)]
+		text(Vector2(x+94,y+68),label,21,GOLD,"texto_forte",-1,0,w-106)
+		return
 	if e.foco < 0:
 		# os dois times andando: o confronto no rodapé
 		var a := _in(t, 0.15)
@@ -318,8 +364,12 @@ func _nome(p: Dictionary, marca: String, a: float, place := -1) -> void:
 	elif p.has("time"):
 		s += "   ·   " + ("Capitã" if p.get("sexo") == "f" else "Capitão")
 	else:
-		var tr: Array = Person.TRACO_TXT.get(str(p.get("traco", "")), Person.TRACO_TXT["calmo"])
-		s += "   ·   " + str(tr[1 if p.get("sexo", "") == "f" else 0])
+		# o que faz deste nome um nome: o título, o recorde ou a estreia
+		var feito := Historico.manchete(p, {})
+		if feito == "":
+			var tr: Array = Person.TRACO_TXT.get(str(p.get("traco", "")), Person.TRACO_TXT["calmo"])
+			feito = str(tr[1 if p.get("sexo", "") == "f" else 0])
+		s += "   ·   " + feito
 	var w2 := minf(W - 280, text_w(s, 26, "texto_forte") + 76.0)
 	slab(Rect2(60, y + 82, w2 * a, 44), Color([GOLD, SILVER, BRONZE][place] if place >= 0 and place < 3 else CORAL, 0.97), 12)
 	text(Vector2(92, y + 105), s, 26, Color(NAVY if place >= 0 and place < 3 else WHITE, k), "texto_forte", -1, 0, w2 * a - 52)

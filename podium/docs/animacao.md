@@ -55,6 +55,10 @@ sorteio da animação (`Athlete.rv`) é separado do sorteio das provas.
 - `tranco_test`: trancos, deslize do pé, corpo boiando e custo. `LOD=1` mede com a economia de longe ligada.
 - `campo_shot`, `queda_shot`, `feel_shot`, `jeito_shot`: tiras de deslocamento, quedas, expressões e jeito de cada um.
 - `tools/content/gerar_passos.py` e `gerar_extras.py`: refazem o acervo a partir do CMU.
+- `tools/content/gerar_jogo.py`: refaz os gestos de basquete e futebol (`quique`, `guarda`, `lances`, `lances_futebol`). Cada gesto
+  traz o instante do contato (`toca`, `solta`) e, nos chutes, o rumo da batida em relação ao corpo.
+- `bola_shot`: tira do pé na bola (passe, chute, falta, condução, domínio, corte, pedalada). `--diz=1` escreve as distâncias sem tela.
+- `lance_shot`, `gesto_shot`, `jogada_shot`: tiras dos gestos gravados, sozinhos ou dentro da partida.
 
 ## O que falta
 

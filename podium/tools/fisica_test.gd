@@ -81,6 +81,7 @@ func _ready() -> void:
 		Bola.mira("futebol", Vector3.ZERO, alvo, 1.5, Vector3(0, 40, 0))
 	print("       mira de 1,5 s custa %.2f ms" % ((Time.get_ticks_usec() - t0) / 200000.0))
 	print("FALHOU %d medidas" % bad if bad else "OK  física das bolas confere")
+	print("Física em voo · %d falhas" % bad)
 	get_tree().quit(1 if bad else 0)
 
 

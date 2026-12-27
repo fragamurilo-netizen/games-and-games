@@ -43,7 +43,7 @@ void fragment() {
 		float limiar = tipo == 1 ? vida * 0.1 : 0.10 + vida * 0.55;
 		a = max(a - limiar, 0.0) / (1.0 - limiar);
 	}
-	float d = textureLod(prof, SCREEN_UV, 0.0).r; vec4 w = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
+	float d = textureLod(prof, SCREEN_UV, 0.0).r; vec4 w = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, d), 1.0);
 	float suave = clamp((-w.z / w.w + VERTEX.z) / (tipo == 2 ? 0.1 : 0.7), 0.0, 1.0) * smoothstep(tipo == 2 ? 0.2 : 0.6, tipo == 2 ? 0.8 : 3.2, -VERTEX.z);
 	vec3 olha = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 L = normalize(sol_dir);

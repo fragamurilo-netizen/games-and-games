@@ -1,11 +1,12 @@
 extends Node
 ## Fotos dos menus: percorre as telas do jogo e grava /tmp/m_TELA.jpg. --telas=menu,pais,lista:arco,...
 ## --t=S segundos de tela antes da foto (3). --op=texto:1.3,contraste:true muda opções. --marca=1 a 3: botões de controle.
-## --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
+## --out=PASTA define o destino. --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
 ## Além dos nomes de tela: lista:PROVA, menu:ITEM, opcoes:ITEM, recordes:ABA, pais:SIGLA, pausa, regras, dia:N,
-## perfil:PROVA:N (apresentação com a ficha do atleta N) e cerimonia:SEGUNDOS.
+## comparar:PROVA:N, perfil:PROVA:N e carreira:PROVA:N (apresentação com a ficha ou a carreira do atleta N) e cerimonia:SEGUNDOS.
 var g: Node
 var secs := 3.0
+var out_dir := "/tmp"
 
 
 func _ready() -> void:
@@ -16,7 +17,13 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(g)
 	await _frames(3)
 	for s in OS.get_cmdline_user_args():
-		if s.begins_with("--telas="):
+		if s.begins_with("--out="):
+			out_dir = s.substr(6)
+			if DirAccess.make_dir_recursive_absolute(out_dir) != OK:
+				push_error("Falha ao preparar a pasta de fotos " + out_dir)
+				get_tree().quit(1)
+				return
+		elif s.begins_with("--telas="):
 			telas = s.substr(8)
 		elif s.begins_with("--t="):
 			secs = float(s.substr(4))
@@ -86,6 +93,22 @@ func _shot(tl: String) -> void:
 		g.flash_rec = true
 		for k in g.results.size():
 			g.results[k]["txt"] = Sport.fmt_time(9.8 + k * 0.04)
+	if st in ["caminho", "fase"]:
+		# caminho:PROVA:FASE:SEMENTE, com o quadro das séries; fase:… mostra o resultado daquela fase
+		var alvo := int(tl.get_slice(":", 2)) if tl.count(":") > 1 else 0
+		g.mode = "livre"
+		g.base_ev = Roster.event(arg if arg != "" else "100m")
+		g.ev = g.base_ev
+		g.route = Percurso.new()
+		g.route.comeca(g.base_ev, "BRA", int(tl.get_slice(":", 3)) if tl.count(":") > 2 else 1)
+		for k in alvo:
+			g.route.registra([])
+		g._open_route()
+		if st == "fase":
+			g.route.registra([])
+			g.state = "fase"
+		await _save(tl)
+		return
 	if st == "recordes":
 		# carreira de exemplo: algumas provas disputadas
 		var rg := RandomNumberGenerator.new()
@@ -117,23 +140,36 @@ func _shot(tl: String) -> void:
 		g._clear_scene()
 		g.state = "menu"
 		return
-	if st == "perfil" or st == "pausa":
+	if st in ["perfil", "pausa", "comparar", "carreira"]:
 		g.ev = Roster.event(arg if arg != "" else "100m")
 		g.people = Roster.make(g.ev, "BRA", 5)
 		g._clear_scene()
 		g.state = "carrega"
 		await g._load_event()
 		var n := int(tl.get_slice(":", 2)) if tl.count(":") > 1 else 0
+		# A foto da ficha precisa vir depois da vinheta da transmissão.
+		var replay: int = Save.opt("replay")
+		Save.d["opcoes"]["replay"] = 2
+		if st == "comparar":
+			g.sport.destaque = n
+			g._clicked = true
+			g._hover = "matchup"
+			g._matchup_input()
+			g._clicked = false
+			n = g.sport.destaque
+		g.show_career = st == "carreira"
 		g.sport.destaque = n
 		g.sport.destaque_cam = n > 0
 		for i in 80:
 			g.sport.step(1.0 / 30.0)
+		Save.d["opcoes"]["replay"] = replay
 		g.paused = st == "pausa"
 		await _save(tl)
 		g._backdrop()
 		return
 	if st == "cerimonia":
 		await g._ceremony()
+		g.t = maxf(0.0, float(arg) - 3.0)          # só os últimos três segundos são andados
 		while g.t < (float(arg) if arg != "" else 6.0):
 			g.t += 1.0 / 30.0
 			g._menus(1.0 / 30.0)
@@ -142,8 +178,38 @@ func _shot(tl: String) -> void:
 		await _save(tl)
 		g._backdrop()
 		return
+	if st.begins_with("vida"):
+		# vida, vida_treino, vida_evento, vida_tempo:PROVA:PAÍS:ETAPAS já vividas
+		var o := tl.split(":")
+		seed(11)
+		g._backdrop()
+		if st != "vida_nova":
+			var q := Roster.event(o[1] if o.size() > 1 else "100m_f")
+			var v := VidaAtleta.nova(q, o[2] if o.size() > 2 else "BRA", 18)
+			for k in (int(o[3]) if o.size() > 3 else 3):
+				if not v.evento().is_empty():
+					v.responde(0)
+				v.treina(k % 4)
+				v.treina(4)
+				var rows := Sport.rank(v.elenco(q, int(q["n"])).map(func(p: Dictionary) -> Dictionary: return {"p": p, "valor": float(p["forca"]) + randfn(0.0, 0.09), "txt": ""}))
+				if v.vaga()[0]:
+					v.registra(rows)
+				else:
+					v.pula()
+			if st == "vida_evento":
+				v.d["evento"] = {"k": "rival"}
+			TelasVida.aviso = ""
 	g._regras = st == "regras"
 	g.state = {"regras": "lista"}.get(st, st)
+	if st == "duelo":
+		g.format = g.Format.LOCAL
+		g.local_match.reset()
+		g.open_event(Roster.event("100m"),"livre")
+		for j in clampi(int(arg),0,2):
+			if j == 1:
+				g.local_match.take_over()
+			var mark := [10.14,10.02][j] as float
+			g._on_finished([{"p":g.people[0],"txt":Sport.fmt_time(mark),"valor":mark}])
 	g.grade.visible = st in ["atletas","editor"] and Gfx.at(Gfx.ALTA) and not get_viewport().disable_3d
 	if st in ["atletas", "editor"]:
 		g.state = "atletas"
@@ -154,9 +220,16 @@ func _shot(tl: String) -> void:
 		if st == "editor":
 			g.editor.editing = true
 			g.editor.step_tab(int(arg))
+			if tl.get_slice(":", 3) == "porte":
+				g.editor.row = g.editor.rows().size()-1
+				g.editor.apply_body(tl.get_slice(":",4))
 			if tl.get_slice(":", 3) == "tatuagem":
 				for i in 7:
 					g.editor.adjust(1)
+			if tl.get_slice(":", 3) == "grade":        # editor:ABA:FICHA:grade:LINHA:OPÇÃO
+				g.editor.row = int(tl.get_slice(":", 4))
+				g.editor.open_picker()
+				g.editor.pick(int(tl.get_slice(":", 5)))
 			if tl.get_slice(":", 3) == "nome":
 				g.editor.adjust(1)
 	elif st in ["lista", "regras"]:
@@ -164,8 +237,8 @@ func _shot(tl: String) -> void:
 			if str(DB.sports[k]["id"]) == (arg if arg != "" else "100mb_f"):
 				g.sel = k
 	elif st == "pais":
-		for k in DB.countries.size():
-			if DB.countries[k]["cod"] == (arg if arg != "" else "JPN"):
+		for k in DB.ordem.size():
+			if DB.ordem[k]["cod"] == (arg if arg != "" else "JPN"):
 				g.sel = k
 	elif arg != "" and st in ["menu", "opcoes", "acesso", "controles"]:
 		g.sel = int(arg)
@@ -189,7 +262,9 @@ func _save(tl: String) -> void:
 		g.hud._process(0.05)
 		await get_tree().process_frame
 	RenderingServer.force_draw(false)
-	get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
+	var path := out_dir.path_join("m_%s.jpg" % tl.replace(":", "_"))
+	if get_viewport().get_texture().get_image().save_jpg(path, 0.9) != OK:
+		push_error("Falha ao gravar a foto " + path)
 
 
 func _frames(n: int) -> void:

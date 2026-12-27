@@ -53,7 +53,7 @@ static func cl(b: Dictionary, S: float) -> float:
 
 
 ## Aceleração (m/s²). `giro` em rad/s; `vento` no mundo.
-static func acel(tipo: String, v: Vector3, giro := Vector3.ZERO, vento := Vector3.ZERO) -> Vector3:
+static func acel(tipo: String, v: Vector3, giro := Vector3.ZERO, vento := Vector3.ZERO, rho := -1.0) -> Vector3:
 	var b: Dictionary = K[tipo]
 	var u := v - vento
 	var s := u.length()
@@ -61,7 +61,7 @@ static func acel(tipo: String, v: Vector3, giro := Vector3.ZERO, vento := Vector
 		return Vector3(0, -G, 0)
 	var w := giro.length()
 	var S := w * float(b["r"]) / s
-	var q := fator(b) * Ar.rho * s
+	var q := fator(b) * (Ar.rho if rho < 0.0 else rho) * s
 	var a := u * (-q * cd(b, s, S))
 	if w > 0.5:
 		a += giro.cross(u) * (q * cl(b, S) / w)
@@ -70,9 +70,9 @@ static func acel(tipo: String, v: Vector3, giro := Vector3.ZERO, vento := Vector
 
 
 ## Um passo de h segundos por ponto médio. Devolve [posição, velocidade, giro].
-static func passo(tipo: String, p: Vector3, v: Vector3, giro: Vector3, vento: Vector3, h: float) -> Array:
-	var a := acel(tipo, v, giro, vento)
-	var m := acel(tipo, v + a * (h * 0.5), giro, vento)
+static func passo(tipo: String, p: Vector3, v: Vector3, giro: Vector3, vento: Vector3, h: float, rho := -1.0) -> Array:
+	var a := acel(tipo, v, giro, vento, rho)
+	var m := acel(tipo, v + a * (h * 0.5), giro, vento, rho)
 	var r := float(K[tipo]["r"])
 	return [p + v * h + m * (h * h * 0.5), v + m * h, giro * exp(-2.0e-5 * v.length() / r * h * (1.0 if tipo == "golfe" else 6.0))]
 
@@ -80,6 +80,8 @@ static func passo(tipo: String, p: Vector3, v: Vector3, giro: Vector3, vento: Ve
 ## Quique numa superfície de normal n. `piso` vem de Piso.de(). Devolve [velocidade, giro].
 static func quica(tipo: String, v: Vector3, giro: Vector3, n: Vector3, piso: Dictionary) -> Array:
 	var b: Dictionary = K[tipo]
+	if v.dot(n) >= 0.0:
+		return [v, giro]
 	var nn := n
 	var cede := float(piso["cede"])
 	if cede > 0.0:
@@ -126,11 +128,12 @@ static func mira(tipo: String, de: Vector3, ate: Vector3, T: float, giro := Vect
 	for k in voltas:
 		var p := de
 		var u := v
+		var w := giro
 		for i in n:
-			var a := acel(tipo, u, giro, vento)
-			a = acel(tipo, u + a * (h * 0.5), giro, vento)
-			p += u * h + a * (h * h * 0.5)
-			u += a * h
+			var q := passo(tipo, p, u, w, vento, h)
+			p = q[0]
+			u = q[1]
+			w = q[2]
 		var falta := ate - p
 		v += falta / T
 		if falta.length_squared() < 0.00001:
@@ -139,17 +142,18 @@ static func mira(tipo: String, de: Vector3, ate: Vector3, T: float, giro := Vect
 
 
 ## Voo completo até a altura y (descendo). Devolve {p, v, w, t, topo}.
-static func voo(tipo: String, p: Vector3, v: Vector3, giro := Vector3.ZERO, vento := Vector3.ZERO, y := 0.0, h := 1.0 / 60.0) -> Dictionary:
+static func voo(tipo: String, p: Vector3, v: Vector3, giro := Vector3.ZERO, vento := Vector3.ZERO, y := 0.0, h := 1.0 / 60.0, rho := -1.0) -> Dictionary:
 	var q := [p, v, giro]
 	var t := 0.0
 	var topo := p.y
 	while t < 14.0:
 		var antes: Vector3 = q[0]
-		q = passo(tipo, q[0], q[1], q[2], vento, h)
+		var prev := q
+		q = passo(tipo, q[0], q[1], q[2], vento, h, rho)
 		t += h
 		var o: Vector3 = q[0]
 		topo = maxf(topo, o.y)
 		if o.y <= y and (q[1] as Vector3).y < 0.0:
 			var k := clampf((antes.y - y) / maxf(antes.y - o.y, 0.00001), 0.0, 1.0)
-			return {"p": antes.lerp(o, k), "v": q[1], "w": q[2], "t": t - h * (1.0 - k), "topo": topo}
+			return {"p": antes.lerp(o, k), "v": (prev[1] as Vector3).lerp(q[1], k), "w": (prev[2] as Vector3).lerp(q[2], k), "t": t - h * (1.0 - k), "topo": topo}
 	return {"p": q[0], "v": q[1], "w": q[2], "t": t, "topo": topo}

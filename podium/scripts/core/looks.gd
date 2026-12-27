@@ -49,20 +49,20 @@ const G := {
 }
 ## Cortes que cada textura usa no esporte: 0 liso, 1 ondulado, 2 cacheado, 3 crespo.
 const CORTES_M := [
-	[["curto1", 17], ["curto2", 16], ["curto4", 13], ["degrade", 17], ["topete", 10], ["curto3", 7], ["maquina", 10], ["baguncado", 2], ["cortina", 3], ["raspado", 5]],
-	[["curto2", 21], ["ondulado", 5], ["degrade", 17], ["topete", 14], ["baguncado", 4], ["curto1", 11], ["maquina", 10], ["cortina", 4], ["raspado", 3], ["mullet", 1]],
-	[["cacheado", 32], ["degrade", 21], ["crespo_fade", 16], ["ondulado", 3], ["maquina", 16], ["raspado", 6], ["curto4", 6]],
-	[["raspado", 20], ["maquina", 20], ["crespo_fade", 22], ["crespo_curto", 14], ["careca", 6], ["nago", 6], ["crespo_alto", 5], ["nago_longo", 4], ["afro", 3]],
+	[["curto1", 12], ["crop", 5], ["curto2", 13], ["pompa", 3], ["curto4", 13], ["degrade", 17], ["topete", 10], ["curto3", 7], ["maquina", 10], ["baguncado", 2], ["cortina", 3], ["raspado", 5]],
+	[["curto2", 16], ["crop", 5], ["ondulado", 5], ["degrade", 17], ["topete", 10], ["pompa", 4], ["baguncado", 4], ["curto1", 11], ["maquina", 10], ["cortina", 4], ["raspado", 3], ["mullet", 1]],
+	[["cacheado", 23], ["franja_cacheada", 9], ["degrade", 17], ["burst", 4], ["crespo_fade", 16], ["ondulado", 3], ["maquina", 16], ["raspado", 6], ["curto4", 6]],
+	[["raspado", 20], ["maquina", 20], ["crespo_fade", 15], ["burst", 7], ["crespo_curto", 14], ["careca", 6], ["nago", 6], ["crespo_alto", 5], ["nago_longo", 4], ["afro", 3]],
 ]
 const CORTES_F := [
-	[["rabo", 26], ["rabo_alto", 24], ["coque", 13], ["coque2", 13], ["tranca", 9], ["tranca2", 7], ["chanel", 4], ["chanel2", 2], ["pixie", 2]],
-	[["rabo", 24], ["rabo_alto", 23], ["coque", 16], ["coque2", 11], ["tranca", 9], ["tranca2", 6], ["bob_ondas", 4], ["ondulado", 4], ["pixie", 2]],
-	[["rabo_alto", 24], ["cacheado", 20], ["coque", 24], ["rabo", 14], ["coque2", 12], ["tranca2", 6]],
-	[["nago", 21], ["nago_longo", 16], ["tranca2", 15], ["coque2", 19], ["rabo_alto", 8], ["crespo_curto", 9], ["afro", 5], ["crespo_alto", 4], ["raspado", 3]],
+	[["rabo", 26], ["rabo_alto", 24], ["coque", 13], ["coque2", 13], ["tranca", 9], ["tranca2", 7], ["chanel", 2], ["lob", 2], ["chanel2", 2], ["pixie", 1], ["bixie", 1]],
+	[["rabo", 24], ["rabo_alto", 23], ["coque", 16], ["coque2", 11], ["tranca", 9], ["tranca2", 6], ["bob_ondas", 3], ["lob", 2], ["ondulado", 2], ["bixie", 1], ["pixie", 2]],
+	[["rabo_alto", 24], ["cacheado", 15], ["franja_cacheada", 5], ["coque", 24], ["rabo", 14], ["coque2", 12], ["tranca2", 6]],
+	[["nago", 21], ["nago_longo", 16], ["tranca2", 15], ["coque2", 19], ["rabo_alto", 8], ["crespo_curto", 7], ["burst", 2], ["afro", 5], ["crespo_alto", 4], ["raspado", 3]],
 ]
 ## Skate, BMX, surfe e vôlei de praia puxam para cortes mais soltos, dentro do que a textura permite.
-const RUA_M := [["cortina", "topete", "surf", "mullet"], ["cortina", "surf", "topete", "mullet"], ["cacheado", "mullet"], ["nago_longo", "crespo_alto", "nago"]]
-const RUA_F := [["surf", "repicado", "trancas_duplas", "tranca"], ["surf", "repicado", "trancas_duplas"], ["cacheado", "surf"], ["nago_longo", "tranca2", "afro"]]
+const RUA_M := [["cortina", "topete", "surf", "mullet"], ["cortina", "surf", "topete", "mullet"], ["cacheado", "mullet", "franja_cacheada"], ["nago_longo", "crespo_alto", "nago", "burst"]]
+const RUA_F := [["surf", "repicado", "trancas_duplas", "tranca", "bixie"], ["surf", "repicado", "trancas_duplas", "lob"], ["cacheado", "franja_cacheada", "surf"], ["nago_longo", "tranca2", "afro"]]
 const RUIVOS := ["#813725", "#a84a22", "#d49968"]
 
 
@@ -195,11 +195,11 @@ static func apply(spec: Dictionary, g: String, c: Dictionary, sem: int, sport: S
 		var b: Array = d["barba"]
 		if r.randf() < float(b[0]) * clampf(0.55 + (idade - 18) * 0.06, 0.55, 1.15):
 			var rala := float(b[1]) < 0.5
-			var tipos := [["por_fazer", 0.0016, 26], ["por_fazer", 0.0026, 18], ["curta", 0.005, 20], ["curta", 0.008, 12], ["cheia", 0.012, 11], ["cavanhaque", 0.008, 7], ["bigode", 0.006, 3], ["longa", 0.026, 2], ["sem_bigode", 0.008, 1]]
+			var tipos := [["por_fazer", 0.0016, 26], ["por_fazer", 0.0026, 18], ["curta", 0.005, 13], ["caixa", 0.006, 7], ["curta", 0.008, 9], ["balbo", 0.010, 3], ["cheia", 0.012, 8], ["italiana", 0.014, 3], ["cavanhaque", 0.008, 5], ["ancora", 0.007, 2], ["bigode", 0.006, 2], ["chevron", 0.009, 1], ["longa", 0.026, 2], ["sem_bigode", 0.008, 1]]
 			if rala:
-				tipos = [["por_fazer", 0.0014, 52], ["cavanhaque", 0.005, 26], ["bigode", 0.004, 14], ["queixo", 0.006, 8]]
+				tipos = [["por_fazer", 0.0014, 52], ["cavanhaque", 0.005, 18], ["ancora", 0.005, 8], ["bigode", 0.004, 14], ["queixo", 0.006, 8]]
 			elif k in ["me", "sa"]:
-				tipos = [["por_fazer", 0.0024, 26], ["curta", 0.006, 28], ["curta", 0.009, 16], ["cheia", 0.014, 20], ["bigode", 0.007, 4], ["cavanhaque", 0.008, 4], ["longa", 0.028, 2]]
+				tipos = [["por_fazer", 0.0024, 26], ["curta", 0.006, 21], ["caixa", 0.007, 7], ["curta", 0.009, 12], ["balbo", 0.010, 4], ["cheia", 0.014, 14], ["italiana", 0.016, 6], ["bigode", 0.007, 2], ["chevron", 0.009, 2], ["cavanhaque", 0.008, 4], ["longa", 0.028, 2]]
 			var t: Array = _pick(r, tipos.map(func(q: Array) -> Array: return [q, q[2]]))
 			spec["barba_tipo"] = t[0]
 			spec["barba_comp"] = float(t[1]) * r.randf_range(0.85, 1.2)

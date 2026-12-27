@@ -10,6 +10,7 @@ var salto := 0.012                  # altura do saltito (m); acima de uns 2,5 cm
 var quadril := Vector3.ZERO         # quanto o quadril se desloca (m, espaço do atleta)
 var p: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]      # tornozelos no mundo
 var d: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]      # pontas dos pés no mundo
+var desliza := 0.0                  # 1: os pés no chão escorregam junto com o corpo, sem dar passo
 var _de: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _dd: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _u := PackedFloat32Array([1.0, 1.0])                  # 0 a 1: pé no ar; 1: no chão
@@ -71,6 +72,10 @@ func passo(dt: float, base: Transform3D, v: Vector3, oe: Vector3, od: Vector3, p
 		_on = true
 	if dt <= 0.0:
 		return
+	if desliza > 0.0:
+		for s in 2:
+			if _u[s] >= 1.0:
+				p[s] += Vector3(v.x, 0, v.z) * dt * desliza
 	# quem está parado ajeita a base de vez em quando
 	_espera -= dt
 	if _espera <= 0.0:

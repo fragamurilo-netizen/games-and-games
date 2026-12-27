@@ -5,6 +5,9 @@ render_mode cull_disabled;
 // montinhos largos, marolas do vento e, onde ninguém pisou, os sulcos do rastelo. De perto cada grão tem cor e
 // relevo, alguns brilham (quartzo); a superfície rastelada ou cavada é mais úmida e escura.
 uniform sampler2D marcas : filter_linear, repeat_disable;
+uniform sampler2D densidade : filter_linear, repeat_disable;
+uniform sampler2D mineral : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool mineral_on = false;
 uniform vec4 area = vec4(-7.0, -11.0, 14.0, 22.0);   // canto e tamanho do mapa, em metros
 uniform vec2 px = vec2(0.0025, 0.0016);
 uniform vec3 seca : source_color = vec3(0.80, 0.70, 0.535);
@@ -59,6 +62,10 @@ void fragment() {
 	float dist = length(wp - CAMERA_POSITION_WORLD);
 	float e = 0.028 + dist * 0.0012;
 	float m = mapa(p);
+	vec2 uv = (p-area.xy) / area.zw;
+	vec2 peso = smoothstep(vec2(0.0), vec2(0.02), min(uv,1.0-uv));
+	float compacta = textureLod(densidade, uv, 0.0).r * peso.x * peso.y;
+	float solidez = 1.0 - 0.38 * compacta;
 	float perto = clamp(1.3 - dist * 0.05, 0.25, 1.0);
 	float near = clamp(1.6 - dist * 0.09, 0.0, 1.0);
 	vec2 g = vec2(altura(p + vec2(e, 0.0)) - altura(p - vec2(e, 0.0)), altura(p + vec2(0.0, e)) - altura(p - vec2(0.0, e))) / (2.0 * e);
@@ -68,13 +75,13 @@ void fragment() {
 	g += vec2(fino(p + vec2(ef, 0.0), m, near) - f0, fino(p + vec2(0.0, ef), m, near) - f0) / ef;
 	vec4 t1 = texture(relevo, p / 1.3);
 	vec4 t2 = texture(relevo, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 0.37);
-	g -= (t1.xy * 2.0 - 1.0) * vec2(1.0, -1.0) * 0.55 * perto;
-	g -= (t2.xy * 2.0 - 1.0) * vec2(1.0, -1.0) * 0.35 * perto;
+	g -= (t1.xy * 2.0 - 1.0) * vec2(1.0, -1.0) * 0.55 * perto * solidez;
+	g -= (t2.xy * 2.0 - 1.0) * vec2(1.0, -1.0) * 0.35 * perto * solidez;
 	// cada grão um nada inclinado: de perto a superfície fica granulada na luz rasante
 	float pixel = max(fwidth(p.x), fwidth(p.y));
 	float gr = clamp(1.2 - pixel * 190.0, 0.0, 1.0);
 	vec2 cel = floor(p * 420.0);
-	g += (vec2(h(cel + 3.1), h(cel + 8.7)) - 0.5) * 0.9 * gr;
+	g += (vec2(h(cel + 3.1), h(cel + 8.7)) - 0.5) * 0.9 * gr * solidez;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-g.x, 1.0, -g.y)), 0.0)).xyz);
 	// cavado mostra areia mais úmida; a borda levantada é solta e clara; o fundo dos sulcos guarda umidade
 	float dig = clamp(-m * 16.0, 0.0, 1.0);
@@ -85,6 +92,15 @@ void fragment() {
 	c *= 0.94 + 0.12 * n(p * 0.12 + 40.0);
 	c = mix(c, umida, wet);
 	c = mix(c, seca * 1.05, solta * 0.5);
+	if (mineral_on) {
+		// Albedo medido da amostra em espaço linear. Mantém a cor local
+		// de cada praia e quebra a repetição por rotação e escala.
+		vec3 areia = texture(mineral,p / 2.7).rgb;
+		vec3 areia2 = texture(mineral,mat2(vec2(0.6,0.8),vec2(-0.8,0.6))*p / 1.17).rgb;
+		vec3 variacao = mix(areia, areia2, 0.18 + 0.63 * n(p * 0.8)) / vec3(0.150,0.118,0.078);
+		c *= mix(vec3(1.0), clamp(variacao,vec3(0.46),vec3(1.85)), 0.72 * solidez);
+	}
+	c *= 1.0 - compacta * (0.055 + 0.09 * wet);
 	// grãos: quartzo claro, feldspato rosado, minerais escuros e lasca de concha, em duas escalas
 	float grao = h(cel);
 	float tipo = h(cel + 17.0);
@@ -95,7 +111,7 @@ void fragment() {
 	c *= 0.80 + 0.30 * t1.a;
 	float brilho = step(0.991, h(cel + 5.0)) * gr;
 	ALBEDO = c;
-	ROUGHNESS = mix(mix(0.96, 0.62, wet), 0.35, brilho);
+	ROUGHNESS = mix(mix(0.96, 0.62, wet) - compacta*(0.055 + 0.065*wet), 0.35, brilho);
 	SPECULAR = 0.22 + 0.15 * wet + 0.6 * brilho;
 	AO = clamp(1.0 - dig * 0.45 - sulco * 0.35, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.3;

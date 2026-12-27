@@ -10,6 +10,7 @@ const LUGAR := {
 	"lifting": {"sala": "ginasio", "piso": "passo_madeira"}, "basket": {"sala": "ginasio", "piso": "passo_madeira"}, "volley": {"sala": "ginasio", "piso": "passo_madeira"},
 	"racket": {"sala": "ginasio", "piso": "passo_madeira"}, "shooting": {"sala": "ginasio", "piso": "", "gente": "beira"},
 	"rugby": {"piso": "passo_grama"}, "flag": {"piso": "passo_grama"}, "baseball": {"piso": "passo_grama"}, "cricket": {"piso": "passo_grama"}, "team": {"piso": "passo_grama"},
+	"winter": {"sala": "campo", "piso": "", "gente": "beira", "fundo": {"vento": 0.16}},
 	"golf": {"sala": "campo", "piso": "passo_grama", "gente": "beira", "fundo": {"campo": 0.55, "vento": 0.10}},
 	"archery": {"sala": "campo", "piso": "", "gente": "beira", "fundo": {"campo": 0.35, "vento": 0.10}}, "skeet": {"sala": "campo", "piso": "", "gente": "beira", "fundo": {"campo": 0.35, "vento": 0.10}},
 	"equestrian": {"piso": "", "fundo": {"campo": 0.35}}, "dirt": {"sala": "campo", "piso": "", "fundo": {"campo": 0.3}},
@@ -18,6 +19,9 @@ const LUGAR := {
 	"climb": {"piso": ""}, "climb_speed": {"piso": ""}, "skate": {"piso": ""}, "obstacle": {}, "laser_run": {"piso": "passo_grama"},
 }
 const PROVA := {
+	"futsal_m": {"sala": "ginasio", "piso": "passo_madeira"}, "futsal_f": {"sala": "ginasio", "piso": "passo_madeira"},
+	"areia_m": {"sala": "campo", "piso": "passo_areia", "fundo": {"mar": 0.19, "vento": 0.08}},
+	"areia_f": {"sala": "campo", "piso": "passo_areia", "fundo": {"mar": 0.19, "vento": 0.08}},
 	"plataforma": {"sala": "piscina"}, "plataforma_f": {"sala": "piscina"}, "trampolim3": {"sala": "piscina"}, "trampolim3_m": {"sala": "piscina"}, "sincro10": {"sala": "piscina"}, "sincro10_m": {"sala": "piscina"}, "nado_art": {"sala": "piscina", "piso": ""},
 	"polo_m": {"sala": "piscina", "piso": ""}, "polo_f": {"sala": "piscina", "piso": ""}, "hand_m": {"sala": "ginasio", "piso": "passo_madeira"}, "hand_f": {"sala": "ginasio", "piso": "passo_madeira"},
 	"b3_m": {"sala": "estadio", "piso": "passo"}, "b3_f": {"sala": "estadio", "piso": "passo"}, "praia_m": {"sala": "campo", "piso": "passo_areia", "fundo": {"mar": 0.2}}, "praia_f": {"sala": "campo", "piso": "passo_areia", "fundo": {"mar": 0.2}},

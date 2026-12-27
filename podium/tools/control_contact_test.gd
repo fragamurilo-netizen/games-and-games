@@ -14,6 +14,7 @@ func _ready() -> void:
 		Stage.sky(s,"dia",33.0)
 		Stage.ground(s,"grama",Vector2(68,110))
 	s.ev = Roster.event("fut_m")
+	s.rng.seed = 302
 	s.people = [Roster.person(s.ev,"BRA",2)]
 	s._rules()
 	s.live = true
@@ -70,6 +71,7 @@ func _ready() -> void:
 			if toe.y < 0.0:
 				bad += 1
 	bad += _feet(s,m)
+	bad += _penalty(s,m)
 	if n < 5 or worst > 0.205 or visible != n:
 		bad += 1
 	print("Condução em 1ª pessoa: %d/%d toques em quadro com a meta, até %.3f m dos dedos ao centro da bola, %d falhas" % [visible,n,worst,bad])
@@ -93,10 +95,19 @@ func _feet(s: TeamSport, m: Mover) -> int:
 			m.yaw = PI
 			m.go(m.p)
 			s.bp = Vector3(0,radius,-0.36)
+			# Cada montagem começa uma nova posse. O último impulso da corrida
+			# pertence ao trecho anterior, mais de 20 m à frente do ponto reiniciado.
+			s.gain(m)
 			for i in 16:
+				s.own_t += dt
 				m.step(dt,true)
 				s._place_ball(dt)
 				a.advance(dt)
+			if s.own != m or m.data.has("coast"):
+				bad += 1
+			# Na transição de uma condução viva para o gesto, testar também
+			# o cancelamento da rolagem antes do próximo contato.
+			m.data["coast"] = TeamSport.FootballTouch.start_roll(s.bp,Vector3.FORWARD*6.0,0.42)
 			s._release(m,Vector3.FORWARD*12.0,kind,func(): pass)
 			while float(s.pend.t) > dt:
 				s.pend.t -= dt
@@ -104,6 +115,8 @@ func _feet(s: TeamSport, m: Mover) -> int:
 				s._place_ball(dt)
 				a.advance(dt)
 				s._after_pose(dt)
+				if m.data.has("coast") or s.own != m:
+					bad += 1
 			var toe := a.bone_pos(Athlete.Bn.DEDOS_PE_E if left else Athlete.Bn.DEDOS_PE_D)
 			var heel := a.bone_pos(Athlete.Bn.PE_E if left else Athlete.Bn.PE_D)
 			var support := a.bone_pos(Athlete.Bn.PE_D if left else Athlete.Bn.PE_E)
@@ -115,6 +128,7 @@ func _feet(s: TeamSport, m: Mover) -> int:
 	s.pend = {}
 	m.release()
 	s.hud = Hud.new()
+	m.data["coast"] = TeamSport.FootballTouch.start_roll(s.bp,Vector3.FORWARD*6.0,0.42)
 	s._cut(m,Vector3.FORWARD)
 	if not m.data.cut.get("pedal",false):
 		return bad + 1
@@ -126,6 +140,8 @@ func _feet(s: TeamSport, m: Mover) -> int:
 		s._place_ball(dt)
 		a.advance(dt)
 		s._after_pose(dt)
+		if i == 0 and (m.data.has("coast") or s.own != m):
+			bad += 1
 		if m.data.has("cut") and not m.data.cut.has("push"):
 			var toe := Athlete.Bn.DEDOS_PE_E if m.data.cut.side > 0 else Athlete.Bn.DEDOS_PE_D
 			var lift := a.bone_pos(toe).y - 2.0 * radius
@@ -137,3 +153,29 @@ func _feet(s: TeamSport, m: Mover) -> int:
 		bad += 1
 	s.hud.free()
 	return bad
+
+
+## A cobrança de desempate entrega a posse diretamente ao cobrador no exato
+## quadro de início do chute. Nunca pode reaproveitar a trajetória do jogo.
+func _penalty(s: TeamSport,m: Mover) -> int:
+	var dt := 1.0 / 60.0
+	m.data["coast"] = TeamSport.FootballTouch.start_roll(s.bp,Vector3.FORWARD*6.0,0.42)
+	m.release()
+	s.st = "pen"
+	s.pend = {}
+	s.own = null
+	var spot := s.goal_of(0) * (1.0 - float(s._regulation().spot)/s.HL)
+	s.kick = {"s":0,"m":m,"pos":spot,"tipo":"penalti"}
+	s.pen = {"s":0,"m":m,"t":0.05,"fase":"corre","aim":0.38,"pw":0.55}
+	m.p = spot + s._recuo(m,spot,"penalti")
+	m.v = Vector3.ZERO
+	m.go(m.p)
+	m.yaw = PI
+	var start := spot + Vector3.UP*float(s.C.R)
+	s.bp = start
+	s._pen_tick(dt)
+	m.step(dt,true)
+	s._place_ball(dt)
+	var ok: bool = s.own == m and s.pen.fase == "chute" and s.pend.has("bola") and not m.data.has("coast") and s.bp.distance_to(start) < 0.001
+	print("Pênalti após condução, bola na marca e posse do cobrador ",ok)
+	return int(not ok)

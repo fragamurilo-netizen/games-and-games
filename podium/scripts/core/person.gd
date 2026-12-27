@@ -72,7 +72,8 @@ static func _styling(sem: int, base: String, sex: String, sport: String) -> Arra
 
 # barba modelada: nome e comprimento em metros (AthleteBody._fur)
 const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
-	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010]]
+	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010],
+	["chevron", 0.009], ["balbo", 0.010], ["ancora", 0.007], ["caixa", 0.006], ["italiana", 0.014]]
 const EYES := {
 	"eu": ["#4a2c18", "#3a2414", "#5e4a2a", "#3e5670", "#34506e", "#4a6249", "#55656f", "#65532f"],
 	"la": ["#3a2414", "#4a2c18", "#2e1c10", "#5e4a2a", "#47562f"], "me": ["#3a2414", "#4a2c18", "#5e4a2a", "#4c5a3e"],
@@ -155,6 +156,7 @@ static func _build(sem: int, kind: String, sport: String, key: String, female: b
 	var thigh := 0.099 * lower + 0.36 * load.y + 0.009 * drive - 0.012 * outline
 	return {
 		"massa": 0.084 * power + adjust.x, "reserva": reserve,
+		"contornos": Physique.contours(key, power, balance, taper, outline, drive),
 		"envergadura": clampf(reach, 0.96, 1.085),
 		"pernas": legs, "tibia": clampf(r.randf_range(-0.007, 0.007) + 0.002 * outline, -0.008, 0.008),
 		"coxa": clampf(thigh, -0.06, 0.14),
@@ -168,10 +170,7 @@ static func _build(sem: int, kind: String, sport: String, key: String, female: b
 
 
 static func country(cod: String) -> Dictionary:
-	for c: Dictionary in DB.countries:
-		if c["cod"] == cod:
-			return c
-	return DB.countries[0]
+	return DB.country(cod)
 
 
 static func col(cod: String, i := 0) -> Color:
@@ -193,7 +192,35 @@ static func _portrait(seed_id: int) -> Dictionary:
 	for feature: String in ["tempora", "masseter", "ponta", "columela", "cupido", "cantos", "covinha", "iris", "limbo",
 			"sorriso", "assimetria", "expressao", "sobrolho", "piscar", "fixacao", "risada"]:
 		p[feature] = snappedf(clampf(r.randfn(0.0, 0.52), -1.0, 1.0), 0.001)
+	# em repouso a boca de quase todo mundo é reta ou sobe um pouco nos cantos; caída, lê como cara fechada
+	p["cantos"] = snappedf(clampf(float(p["cantos"]) * 0.6 + 0.42, -0.2, 1.0), 0.001)
+	p["boca"] = snappedf(clampf(float(p["boca"]), -0.35, 1.0), 0.001)
 	return p
+
+
+## O sorteio dá traços independentes; gente de verdade tem traços que combinam. Puxa cada um para a faixa em que o rosto
+## continua marcante sem virar caricatura: boca que acompanha a largura da maçã, nariz que não domina, queixo do porte da
+## mandíbula. Quem quiser um traço extremo ainda o encontra no editor.
+const FAIXA := {   # gene: [desvio, mínimo, máximo] nos homens; nas mulheres, os quatro que mudam vêm em FAIXA_F
+	"olhos_tam": [0.16, -0.30, 0.75], "olhos_dist": [0.0, -0.38, 0.42], "olhos_incl": [0.08, -0.35, 0.70], "olhos_fundo": [0.0, -0.45, 0.45],
+	"palpebra": [0.10, -0.40, 0.70], "boca_larg": [0.14, -0.22, 0.72], "labios": [0.10, -0.40, 0.80], "labio_sup": [0.06, -0.45, 0.72],
+	"nariz_larg": [-0.10, -0.80, 0.46], "nariz_comp": [-0.06, -0.60, 0.42], "nariz_ponte": [0.0, -0.55, 0.60], "nariz_ponta": [-0.14, -0.80, 0.34],
+	"queixo": [0.0, -0.55, 0.55], "queixo_proj": [0.10, -0.35, 0.60], "mandibula": [0.0, -0.60, 0.58], "macas": [0.12, -0.45, 0.72],
+	"bochechas": [-0.16, -0.85, 0.24], "orelhas": [-0.10, -0.70, 0.35], "orelhas_abertas": [-0.18, -0.85, 0.30], "testa": [-0.05, -0.55, 0.40],
+	"sobrancelha_osso": [0.0, -0.60, 0.55], "cabeca_larg": [-0.08, -0.60, 0.36], "cabeca_comp": [0.0, -0.50, 0.50], "rosto_comp": [0.05, -0.45, 0.50]}
+const FAIXA_F := {"mandibula": [-0.24, -0.85, 0.16], "queixo": [-0.16, -0.75, 0.26], "sobrancelha_osso": [-0.20, -0.75, 0.20],
+	"olhos_tam": [0.24, -0.20, 0.85], "labios": [0.20, -0.25, 0.90]}
+
+
+static func _harmonia(genes: Dictionary, fem: bool) -> void:
+	for gn: String in FAIXA:
+		var f: Array = FAIXA_F[gn] if fem and FAIXA_F.has(gn) else FAIXA[gn]
+		var v := float(genes[gn]) * 0.90 + float(f[0])
+		# encosta no limite aos poucos, para muita gente não ficar com o mesmo valor
+		var meio := (float(f[1]) + float(f[2])) * 0.5
+		var raio := (float(f[2]) - float(f[1])) * 0.5
+		var d := (v - meio) / raio
+		genes[gn] = snappedf(meio + raio * tanh(d * 1.15) / tanh(1.6) * 0.94, 0.01)
 
 
 ## A lista feminina de sobrenomes existe apenas quando o idioma a exige.
@@ -257,7 +284,8 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 			rng.randf()
 	elif g in ["af", "et"]:
 		rng.randi()
-	var forca := 0.42 + float(c["nivel"]) * 0.075 + (0.12 if forte != "" and forte in c["fortes"] else 0.0) + rng.randfn(0.0, 0.07)
+	# a base vem da estrutura do país; a tradição na prova aproxima do nível de medalha até quem tem delegação pequena
+	var forca := lerpf(0.41 + float(c["nivel"]) * 0.06, 0.92, 0.88 * DB.tradicao({"id": event_id, "forte": forte}, cod)) + rng.randfn(0.0, 0.055)
 	var hc: Array = lk[2]
 	var num := rng.randi_range(2, 99)
 	var sem := rng.randi()
@@ -272,6 +300,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	var genes := {}
 	for gn: String in GENES_FACE:
 		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.52 if sexo == "m" else 0.48), -1.0, 1.0), 0.01)
+	_harmonia(genes, sexo == "f")
 	for gn: String in GENES_BODY:
 		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.28), -0.7, 0.7), 0.01)
 	var key := Physique.discipline(forte, event_id)
@@ -348,6 +377,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	Looks.apply(person.spec, g, c, sem, forte)
 	_finish_look(person.spec, sem)
 	Physique.weigh_in(person.spec,event_id,sem)
+	Physique.calibrate(person.spec,key,event_id)
 	return person
 
 
@@ -398,7 +428,8 @@ static var _cities: Dictionary = {}
 
 ## Perfil de um atleta, tirado sempre dos mesmos sorteios (a semente dele): idade, nascimento, cidade, medidas,
 ## mão boa, jeito, ritual, comemoração, experiência e uma curiosidade. Linhas prontas para a tela em "linhas".
-static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
+## Com passado, a ficha traz também a carreira nesta prova (Historico): títulos, marcas, clube e a linha do tempo.
+static func profile(p: Dictionary, ev: Dictionary = {}, passado := true) -> Dictionary:
 	if _cities.is_empty():
 		_cities = DB.read("cidades").get("cidades", {"": []})
 	var sp: Dictionary = p.get("spec", {})
@@ -408,13 +439,14 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 	var idade := int(sp.get("idade", 25))
 	var mes := rg.randi_range(0, 11)
 	var dia := rg.randi_range(1, 28)
-	var ano := 2028 - idade - (1 if mes > 6 else 0)        # os Jogos são em julho de 2028
+	var ano := int(p.get("no_ano", 2028)) - idade - (1 if mes > 6 else 0)        # os Jogos são em julho de 2028; na carreira vale o ano da temporada
 	var h := float(sp.get("altura", 1.75))
 	var peso := Physique.weight_kg(sp, fem)
 	var cs: Array = _cities.get(str(p.get("pais", "")), [])
 	var cidade := str(cs[rg.randi() % cs.size()]) if not cs.is_empty() else str(country(str(p.get("pais", "BRA")))["nome"])
 	var tr: Array = TRACO_TXT.get(str(p.get("traco", "calmo")), TRACO_TXT["calmo"])
-	var jogos := clampi(1 + int((idade - 19 + rg.randi_range(-2, 2)) / 4.0), 1, 5)
+	var carreira: Dictionary = Historico.de(p, ev) if passado else {}
+	var jogos: int = (carreira.get("jogos", []) as Array).size() + 1
 	var forca := float(p.get("forca", 0.6))
 	var estrelas := clampi(int(round(1.0 + (forca - 0.42) / 0.5 * 4.0)), 1, 5)
 	var lines: Array = VOICE.get(str(p.get("traco", "")), VOICE["calmo"])
@@ -423,7 +455,7 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 	var out := {
 		"nome": full(p), "pais": str(country(str(p.get("pais", "BRA")))["nome"]), "idade": idade, "nascimento": "%d de %s de %d" % [dia, MESES[mes], ano],
 		"cidade": cidade, "altura": h, "peso": peso, "mao": mao, "jeito": str(tr[1 if fem else 0]), "ritual": str(tr[2]), "comemora": str(tr[3]),
-		"jogos": jogos, "estrelas": estrelas,
+		"jogos": jogos, "estrelas": estrelas, "carreira": carreira,
 	}
 	out.merge(story)
 	out["linhas"] = [
@@ -431,6 +463,7 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 		["De", "%s, %s" % [cidade, out["pais"]]],
 		["Medidas", ("%.2f m · %d kg · %s" % [h, peso, mao.to_lower()]).replace(".", ",")],
 		["Jogos", "Estreia nos Jogos" if jogos == 1 else "%dª participação nos Jogos" % jogos],
+		["Carreira", str(carreira.get("texto", ""))],
 		["Jeito", out["jeito"]],
 		["Antes da prova", out["ritual"]],
 		["Comemoração", out["comemora"]],
@@ -440,6 +473,18 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 		["Técnica", story["tecnica"]],
 	]
 	return out
+
+
+## Preferência tática persistente. Um mesmo atleta pode arriscar na
+## piscina e poupar na pista. O temperamento só inclina essa decisão.
+## Não usa força, aparência nem o gerador aleatório da competição.
+static func preference(p: Dictionary, ev: Dictionary) -> float:
+	var key := Story.discipline(p, ev)
+	var draw := hash("plano/%d/%s" % [Story.identity(p), key]) % 10
+	match str(p.get("traco","")):
+		"explosivo", "showman": draw += 1
+		"calmo", "frio": draw -= 1
+	return -1.0 if draw < 3 else (1.0 if draw >= 7 else 0.0)
 
 
 static func full(p: Dictionary) -> String:

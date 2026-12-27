@@ -53,11 +53,18 @@ static func tem(ev: Dictionary) -> bool:
 	return not (Atributos.modalidade(ev) in fora or str(ev.get("id", "")) in fora)
 
 
-## Fases, inscritos, cota por país, índice e desempates da prova. Vazio: só o formato rápido.
+## Apresenta o formato que o motor realmente montou. A tabela de
+## grupos é a de Tournament, inclusive nas chaves com folgas.
 static func formato(ev: Dictionary) -> Dictionary:
 	var fs: Dictionary = dados().get("formatos", {})
 	var f: Dictionary = (fs.get(Atributos.modalidade(ev), {}) as Dictionary).duplicate()
 	f.merge(fs.get(str(ev.get("id", "")), {}), true)
+	if ev.has("pools"):
+		f["grupos"] = int(ev.pools)
+		f["inscritos"] = int(ev.n)
+	elif ev.get("p", {}).has("fases"):
+		f["fases"] = int(ev.p.fases)
+		f["inscritos"] = int(ev.get("n", 8))
 	var m: Variant = r(Atributos.modalidade(ev), "formato")
 	if m is Dictionary:
 		f.merge(m, true)
