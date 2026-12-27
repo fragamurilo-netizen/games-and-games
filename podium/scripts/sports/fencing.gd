@@ -47,7 +47,7 @@ var wires: Array = []
 
 func _extra() -> Array:
 	if ref_p.is_empty():
-		ref_p = PropsLutas.ref_person(int(rng.seed % 83))
+		ref_p = PropsLutas.ref_person(int(rng.seed % 83), "paleta")
 	return [[ref_p, "arbitro"]]
 
 

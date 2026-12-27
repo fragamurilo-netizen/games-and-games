@@ -63,7 +63,7 @@ var cam_side := 1.0               # de que lado do par a câmera fica (troca par
 
 func _extra() -> Array:
 	if ref_p.is_empty():
-		ref_p = PropsLutas.ref_person(int(rng.seed % 89))
+		ref_p = PropsLutas.ref_person(int(rng.seed % 89), "paleta" if str(ev["p"]["tipo"]) == "tkd" else "boxe")
 	return [[ref_p, "arbitro"]]
 
 

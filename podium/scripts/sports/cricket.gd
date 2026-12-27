@@ -89,6 +89,7 @@ func _side(p: Dictionary, fora: bool) -> Array:
 func _extra() -> Array:
 	var u := P().duplicate()
 	u["num"] = 1
+	u["juiz"] = "cricket"
 	return [[u, "arbitro"]]
 
 

@@ -181,7 +181,7 @@ func _build_moves() -> void:
 
 func _extra() -> Array:
 	if ref_p.is_empty():
-		ref_p = PropsLutas.ref_person(int(rng.seed % 97))
+		ref_p = PropsLutas.ref_person(int(rng.seed % 97), "paleta" if str(ev["p"]["tipo"]) == "judo" else "luta")
 	return [[ref_p, "arbitro"]]
 
 

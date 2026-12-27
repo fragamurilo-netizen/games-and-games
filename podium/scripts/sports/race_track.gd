@@ -317,7 +317,7 @@ func _furniture() -> void:
 	Props.people(self, zs, false, 47)
 	add_child(b.node())
 	# o juiz de partida é um atleta com uniforme de árbitro (gestos de verdade)
-	var rp := PropsLutas.ref_person(int(rng.randi() % 7))
+	var rp := PropsLutas.ref_person(int(rng.randi() % 7), "partida")
 	starter = Cast.make(rp, "arbitro")
 	add_child(starter)
 	starter.set_process(false)

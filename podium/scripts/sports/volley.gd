@@ -160,7 +160,7 @@ func _side(p: Dictionary, fora: bool) -> Array:
 
 func _extra() -> Array:
 	if ref2_p.is_empty():
-		ref2_p = PropsLutas.ref_person(int(rng.seed % 97) + 5)
+		ref2_p = PropsLutas.ref_person(int(rng.seed % 97) + 5, "volei")
 	return [[ref2_p, "arbitro"]]
 
 

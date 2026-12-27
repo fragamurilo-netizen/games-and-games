@@ -267,7 +267,9 @@ func _furniture() -> void:
 	_field_board(-1, "")
 	var rr := RandomNumberGenerator.new()
 	rr.seed = 92
-	ump = Cast.make(Person.create("USA", "f" if fem else "m", "tecnico", rr), "arbitro")
+	var fiscal := Person.create("USA", "f" if fem else "m", "tecnico", rr)
+	fiscal["juiz"] = "campo"
+	ump = Cast.make(fiscal, "arbitro")
 	add_child(ump)
 	ump.position = up
 	ump.rotation.y = atan2(BOARD - 4.0 - up.x, Z + 7.0 - up.z)

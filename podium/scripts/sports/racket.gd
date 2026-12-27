@@ -255,7 +255,7 @@ func _extra() -> Array:
 		return []
 	if kid_p.is_empty():
 		for i in 2:
-			kid_p.append(PropsLutas.ref_person(int(rng.seed % 89) + 3 + i * 5))
+			kid_p.append(PropsLutas.ref_person(int(rng.seed % 89) + 3 + i * 5, "gandula"))
 	return [[kid_p[0], "arbitro"], [kid_p[1], "arbitro"]]
 
 

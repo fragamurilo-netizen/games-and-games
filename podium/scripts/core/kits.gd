@@ -305,6 +305,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			sp.merge({"folga_cima": 0.8, "folga_baixo": 0.85}, true)
 			k.merge({"top_sleeve": 0.34, "top_hem": 0.06, "top_col": Color("#17c3b2"), "top_pattern": 0, "design": Cut.OFFICIAL,
 				"trim_col": navy, "trim_w": 0.009, "bot_leg": 0.95, "bot_col": Color("#0b1437"), "code": code("", 0)}, true)
+			KitJuiz.veste(sp, k, p)
 		_:
 			push_error("uniforme desconhecido: " + kind)
 	if kind in ["natacao", "sunga", "polo"]:
@@ -331,13 +332,13 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		sp["folga_baixo"] = 0.72
 	if kind == "ciclismo" and str(p.get("prova_id", "")).begins_with("bmx_race"):
 		_street(sp, k, p, a, b, cod)
-	if kind in ["beisebol", "cricket", "ciclismo", "vela", "hipismo", "skate", "colete", "arbitro", "esgrima"]:
+	if kind in ["beisebol", "cricket", "ciclismo", "vela", "hipismo", "skate", "colete", "arbitro", "esgrima"] and sp.get("casco", true):
 		sp["casco"] = true
 	Molde.gola_da_selecao(k, kind, cod)
 	var u := Molde.regra(p, kind)
 	Molde.forma(sp, k, u, kind, away, str((p.get("spec", {}) as Dictionary).get("evita", "")))
 	if sp["tenis"]:
-		var model := preload("res://scripts/athlete/footwear.gd").model("skate" if sp.has("street_style") else kind)
+		var model := preload("res://scripts/athlete/footwear.gd").model("skate" if sp.has("street_style") else ("futebol" if kind == "arbitro" and str(p.get("juiz", "")) == "futebol" else kind))
 		if quadra:
 			model = preload("res://scripts/athlete/footwear.gd").Style.COURT
 		sp["solado"] = model
@@ -370,6 +371,8 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			k["shoe_col"] = black
 			k["shoe_col2"] = k["top_col"]
 	_finish(sp, k, cod)
+	if kind == "arbitro":
+		k["sponsor_ratio"] = 0.0          # juiz não leva patrocinador no peito
 	_fit(sp, k, clampf(float((p.get("spec", {}) as Dictionary).get("caimento", 0.0)), -1.0, 1.0))
 	if float(k.get("top_on", 1.0)) < 0.5:
 		sp["tem_cima"] = false

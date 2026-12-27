@@ -150,10 +150,11 @@ static func ref_step(r: Athlete, st: Dictionary, dt: float, goal: Vector3, look:
 
 
 ## Pessoa do árbitro (sempre a mesma para a mesma semente, sem gastar o sorteio da prova).
-static func ref_person(sd: int) -> Dictionary:
+static func ref_person(sd: int, estilo := "") -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = 9000 + sd
-	var p := Person.create(["FRA", "JPN", "ITA", "KOR"][sd % 4], "m" if sd % 2 == 0 else "f", "tecnico", r)
+	var p := Person.create(["FRA", "JPN", "ITA", "KOR"][sd % 4], "m" if sd % 2 == 0 else "f", str(KitJuiz.CORPO.get(estilo, "tecnico")), r)
+	p["juiz"] = estilo
 	p["num"] = 1
 	p["eu"] = false
 	return p

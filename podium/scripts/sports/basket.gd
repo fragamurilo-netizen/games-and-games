@@ -81,7 +81,7 @@ func _rules() -> void:
 func _extra() -> Array:
 	if refs_p.is_empty():
 		for i in (2 if str(ev["p"]["tipo"]) == "3x3" else 3):
-			refs_p.append(PropsLutas.ref_person(int(rng.seed % 97) + i * 13))
+			refs_p.append(PropsLutas.ref_person(int(rng.seed % 97) + i * 13, "basquete"))
 	var o: Array = []
 	for rp: Dictionary in refs_p:
 		o.append([rp, "arbitro"])

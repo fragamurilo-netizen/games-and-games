@@ -202,10 +202,18 @@ func _extra() -> Array:
 	if kind != "futebol":
 		return []
 	var sd := int(rng.seed % 97)
-	var trio := [[PropsLutas.ref_person(sd+51),"arbitro"]]
-	if pitch == "campo":
-		# os dois assistentes entram antes: quem procura o árbitro usa o último da lista
-		trio = [[PropsLutas.ref_person(sd+17),"arbitro"], [PropsLutas.ref_person(sd+34),"arbitro"]] + trio
+	# a camisa do trio não pode se confundir com os dois times nem com os goleiros
+	var em_campo: Array = []
+	for q: Dictionary in [P(), foe_p()]:
+		var c := Kits.cores(q)[0]
+		em_campo.append_array([c, Kits._keeper_color(c)])
+	var cor := KitJuiz.camisa(em_campo)
+	var trio := []
+	# os dois assistentes entram antes: quem procura o árbitro usa o último da lista
+	for salto: int in ([17, 34, 51] if pitch == "campo" else [51]):
+		var juiz := PropsLutas.ref_person(sd + salto, "futebol")
+		juiz["juiz_cor"] = cor
+		trio.append([juiz, "arbitro"])
 	return trio
 
 
