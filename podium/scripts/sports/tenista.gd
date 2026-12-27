@@ -220,8 +220,9 @@ func _corre(dt: float, v: Vector3, base: float) -> void:
 	_tronco()
 	# e o corpo todo chega um passo adiante quando nem assim a raquete alcança
 	var lon := Vector3(dif.x, 0, dif.z)
-	a.hip_offset = lon.normalized() * clampf(lon.length() - 0.16, 0.0, 0.75) * perto if lon.length() > 0.01 else Vector3.ZERO
-	a.hip_offset.y = clampf(dif.y * 0.36, -0.24, 0.0) * perto
+	a.hip_offset = lon.normalized() * clampf(lon.length() - 0.08, 0.0, 0.95) * perto if lon.length() > 0.01 else Vector3.ZERO
+	# bola rasteira: quem chega correndo afunda no passo, com o joelho de trás perto do chão
+	a.hip_offset.y = clampf(dif.y * 0.52, -0.40, 0.0) * perto
 	_w_ik = smoothstep(-0.16, -0.03, tc) * (1.0 - smoothstep(0.05, 0.26, tc))
 	_maos_no_alvo(r, a.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, base), a.position), _w_ik, float(r["w2"]) > 0.9)
 	a.grip = [0.35, 1.0]
