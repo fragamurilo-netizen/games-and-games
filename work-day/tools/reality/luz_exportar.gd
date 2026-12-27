@@ -148,7 +148,7 @@ func _ready() -> void:
 		var c := lt.light_color.srgb_to_linear()
 		for d: Dictionary in h._lamps:
 			if d.l == lt:
-				c *= float(d.e) * 0.42
+				c = (d.c as Color).srgb_to_linear() * float(d.e) * 0.42
 		var p := lt.global_position
 		suaves.append({"sala": "", "p": [p.x, l.height - 0.03, p.z], "fio": [0.34, 0, 0], "cor": [c.r, c.g, c.b], "alcance": 9.0, "at": 1.0, "perto": 0.3, "lobulo": 1.0})
 	var ext: Array = []

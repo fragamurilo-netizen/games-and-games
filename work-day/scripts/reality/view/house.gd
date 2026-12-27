@@ -1166,10 +1166,11 @@ func _process_dark(dt: float) -> void:
 func _gain(kind: String, room: String) -> float:
 	var k := 1.0
 	match kind:
-		"teto": k = lerpf(_noite_alta, 0.52, _day) if not _is_ext(room) else _night
+		"teto": k = lerpf(_noite_alta, 0.38 if room in "SJE" else 0.55, _day) if not _is_ext(room) else _night
 		"abajur", "pendente": k = lerpf(1.0, 0.6, _day)
 		"neon": k = lerpf(1.0, 0.45, _day)
-		"jardim", "flood", "piscina": k = _night
+		"jardim", "flood": k = _night * lerpf(1.0, _noite_alta * _noite_alta, 0.9)      # de madrugada sobram a lua e a piscina
+		"piscina": k = _night
 		"fogo": k = lerpf(0.0, 1.0, _night)
 		"evento": return _ev_f if _evento == "eliminacao" else 0.0
 	if _ev_f > 0.0:
@@ -1326,7 +1327,7 @@ func _weather_light() -> void:
 		# nuvem apaga o sol e espalha a luz dele pelo céu inteiro, já sem cor
 		var c := _ceu_cor.srgb_to_linear() * _ceu_f
 		var cinza := Color.WHITE * (c.get_luminance() * lerpf(1.0, 1.25, _day))
-		luz.daylight(_dia_f, s, c.lerp(cinza, cloud * 0.8) + Color(0.75, 0.82, 1.0) * _bolt * 1.4)
+		luz.daylight(_dia_f, s if not _lua else Color(0, 0, 0), c.lerp(cinza, cloud * 0.8) + Color(0.75, 0.82, 1.0) * _bolt * 1.4)
 	_sky.set_shader_parameter("cobertura", cloud)
 	_sky.set_shader_parameter("clarao", _bolt)
 	env.adjustment_saturation = SATURA * lerpf(1.0, 0.93, cloud * _day)
@@ -1390,6 +1391,7 @@ func _make_rain() -> void:
 	_splash = mk.call("res://assets/shaders/reality_respingo.gdshader", ring, 3600, 0.34, 0.035, 0.0)
 
 
+var _lua := false
 var _dia_f := 0.5               # 0 nascer do sol, 1 pôr do sol
 var _ceu_cor := Color.WHITE
 var _ceu_f := 0.5
@@ -1415,13 +1417,17 @@ func set_daylight(t: float) -> void:
 	if d.is_empty() or env == null:
 		return
 	var f := clampf((hora - 5.7) / 12.9, 0.0, 1.0)
-	_day = clampf(sin(f * PI) * 1.7, 0.0, 1.0)
+	_day = clampf(sin(f * PI) * 2.4, 0.0, 1.0)
 	_night = float(d.cidade)
 	var a := PI * f
 	var to_sun := Vector3(cos(a), maxf(0.05, sin(a) * 1.05), 0.62).normalized()
 	sun.basis = Basis.looking_at(-to_sun)
 	_sun_e = float(d.sol) * 2.3
-	sun.light_color = (d.sol_cor as Color).lerp(Color("#ffe2b8"), 0.35 * _day)
+	_lua = _night > 0.93
+	if _lua:             # a mesma luz direcional vira a lua, do lado em que o céu a desenha
+		sun.basis = Basis.looking_at(-Vector3(-0.45, 0.55, -0.6).normalized())
+		_sun_e = 0.17
+	sun.light_color = (d.sol_cor as Color).lerp(Color("#ffe2b8"), 0.35 * _day if not _lua else 0.0)
 	_bounce.light_color = Color("#ffe3bd").lerp(Color("#5a78c8"), _night)
 	_bounce.light_energy = lerpf(0.08, 0.30, _day)
 	_bounce.rotation_degrees = Vector3(-38, 160, 0)
@@ -1433,11 +1439,11 @@ func set_daylight(t: float) -> void:
 	_sky.set_shader_parameter("noite", _night)
 	_sky.set_shader_parameter("deriva", hora * 0.12)
 	_sky.set_shader_parameter("energia", 1.0)
-	env.background_energy_multiplier = (lerpf(0.45, 1.0, _day) if _night > 0.0 else float(d.ceu)) * lerpf(1.0, 1.25, _day)
+	env.background_energy_multiplier = (maxf(lerpf(0.45, 1.0, _day), 1.25 * float(d.ceu)) if _night > 0.0 else float(d.ceu)) * lerpf(1.0, 1.25, _day)
 	env.ambient_light_color = Color("#8ea2dc").lerp(Color("#f3ead9"), _day)
 	_dia_f = f
 	_ceu_cor = (d.ceu_horizonte as Color).lerp(d.ceu_topo, 0.45)
-	_ceu_f = lerpf(0.16, 1.3, _day) * lerpf(1.0, float(d.ceu), 0.5)
+	_ceu_f = lerpf(0.16, 1.3, maxf(_day, float(d.ceu) * 0.8 if float(d.sol) > 0.0 else 0.0)) * lerpf(1.0, float(d.ceu), 0.5)
 	_ambient()
 	_weather_light()
 	env.fog_light_color = (d.ceu_horizonte as Color)
