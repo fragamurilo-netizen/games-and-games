@@ -41,6 +41,10 @@ static func _controls(source: Dictionary) -> Dictionary:
 					for name: String in Wardrobe.STORED:
 						var field: Variant = item.get(name,Wardrobe.DETAILS.get(name))
 						if typeof(field) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(field)):
+							if name in Wardrobe.SIZE_LIMITS:
+								var bounds: Vector2 = Wardrobe.SIZE_LIMITS[name]
+								kit[name] = clampf(float(field), bounds.x, bounds.y)
+								continue
 							kit[name] = clampi(int(field), -2 if name == "sh_c" else (-1 if name in ["sh_t", "sh_ink", "kit_color","sh_glove","sh_boot"] else 0), OPTIONS[name].size() - 1)
 					if kit.size() == Wardrobe.STORED.size():
 						bank[slot] = kit
@@ -88,7 +92,10 @@ static func _controls(source: Dictionary) -> Dictionary:
 			continue
 		if typeof(v) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(v)):
 			continue
-		if k in OPTIONS:
+		if k in Wardrobe.SIZE_LIMITS:
+			var limits: Vector2 = Wardrobe.SIZE_LIMITS[k]
+			out[k] = clampf(float(v), limits.x, limits.y)
+		elif k in OPTIONS:
 			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t", "sh_ink","sh_glove","sh_boot"] else 0, OPTIONS[k].size() - 1)
 		elif k in MAXIMUM:
 			out[k] = clampi(int(v), 0, MAXIMUM[k])

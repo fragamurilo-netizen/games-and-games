@@ -184,8 +184,9 @@ const SEAMS := [[],
 const PANELLING := ["Clássico","Diagonal","Duplo","Espinha"]
 const PIPING := ["Padrão","Detalhe","Marfim","Dourado"]
 const PATCH := ["Padrão","Nome e país","Sem etiqueta"]
-const DETAILS := {"sh_panel":0, "sh_edge":0, "sh_patch":0, "sh_boot":-1, "sh_glove":-1}
-const STORED := ["sh_c","sh_t","kit_cut","sh_d","sh_print","sh_fabric","sh_walk","outfit","kit_color","sh_title","sh_thread","sh_ink","sh_panel","sh_edge","sh_patch","sh_boot","sh_glove"]
+const SIZE_LIMITS := {"sh_length":Vector2(0.82,1.12), "sh_fit":Vector2(0.65,1.30)}
+const DETAILS := {"sh_length":1.0,"sh_fit":1.0,"sh_panel":0, "sh_edge":0, "sh_patch":0, "sh_boot":-1, "sh_glove":-1}
+const STORED := ["sh_c","sh_t","kit_cut","sh_d","sh_print","sh_fabric","sh_walk","outfit","kit_color","sh_title","sh_thread","sh_ink","sh_panel","sh_edge","sh_patch","sh_boot","sh_glove","sh_length","sh_fit"]
 const WEIGHTS := ["Fino", "Regular", "Largo"]
 
 

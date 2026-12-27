@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; connect-src blob:; media-src blob:; worker-src blob:; img-src blob: data:">
-<title>CagePulse · Captura de movimento</title>
+<title>CagePulse · Estúdio de captura</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--red:#e52c40;--edge:#333842;--cal:#ffcc60}
@@ -37,9 +37,46 @@ input[type=range]{width:100%;accent-color:var(--red);flex:1;min-width:1px}
 summary{cursor:pointer}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:810px){.grid{grid-template-columns:1fr}.sidebar{padding:14px}header strong{font-size:20px}main{padding:12px 4vw}header span{font-size:10px}}
+[hidden]{display:none!important}
+nav{max-width:520px;margin:0 0 18px}
+.mode button{color:#b4bbca;background:#1c1f26;border:0;border-radius:0;border-bottom:3px solid transparent}
+.mode button[aria-pressed=true]{border-color:var(--red);color:white;background:#282c35}
+#scanCanvas{height:clamp(360px,62vh,755px);aspect-ratio:auto;object-fit:contain;cursor:default;background:radial-gradient(#222733,#080b10)}
+#scanTable{margin:12px 0 16px}
+#scanTable div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--edge);font-size:14px;padding:6px 0;color:#c5cbd6}
+#scanTable strong{color:white;font-variant-numeric:tabular-nums}
+#scanStatus{font-size:14px;margin:12px 0;color:#ffcf71;white-space:pre-line}
+#scanSave{margin-bottom:12px}
+#scanTabs button{min-width:0;font-size:13px}
+#scanTabs [aria-pressed=true]{border-color:#76dec3}
+#scanExample{margin-bottom:12px}
+.legend{color:#76dec3}
 </style>
 <header><strong>CAGE<i>PULSE</i></strong><span>● Processamento local</span></header>
 <main>
+<nav class="row mode" aria-label="Modo de captura">
+<button id="showVideo" aria-pressed="true">Movimento</button><button id="showScan" aria-pressed="false">Escaneamento corporal</button>
+</nav>
+<div id="scan" hidden>
+<h1>Escaneamento corporal</h1>
+<p>Escolha de uma a quatro fotos de frente da mesma pessoa adulta. Inclua a cabeça e os pés, use roupa justa e afaste os braços do tronco.</p>
+<div class="grid">
+<section>
+<canvas id="scanCanvas" width="620" height="850" aria-label="Foto com articulações e seções medidas sobre a silhueta"></canvas>
+<div class="row" id="scanTabs"></div>
+<div class="guide"><span class="legend">● Articulações</span>　<b>━ Larguras</b>　As regiões ocultas ficam de fora. Calções largos podem aumentar a largura aparente das coxas.</div>
+</section>
+<section class="sidebar">
+<label>Fotos próprias ou autorizadas<input id="photos" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>
+<button id="scanExample" hidden>Testar com atleta fictício</button>
+<div role="status" id="scanStatus">A análise começa ao escolher as fotos.</div>
+<div id="scanTable"></div>
+<a id="scanSave" class="primary" download="Corpo.cps.json" hidden>Salvar medidas</a>
+<small>Em <b>Visual → Ajustar corpo por foto</b>, escolha <b>Importar medidas</b>. A ficha mantém a altura e a envergadura. O arquivo contém apenas proporções. Confira a prévia antes de aplicar.</small>
+</section>
+</div>
+</div>
+<div id="movement">
 <h1>Captura de movimento</h1>
 <p>Transfira um golpe de um vídeo de treino para um atleta fictício. O arquivo final guarda direções dos segmentos do corpo, sem imagem, áudio ou rosto.</p>
 <div class="grid">
@@ -65,6 +102,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
 <p id="metrics"></p>
 <small>Abra o CagePulse e procure <b>Opções → Captura de movimento</b>. Importe o arquivo .cpm.json. O vídeo fica no seu aparelho.</small>
 </section>
+</div>
 </div>
 </main>
 <footer>MediaPipe Pose Landmarker Full · Google · Tasks Vision 0.10.21 · Estimativa de pose por uma câmera. Oclusões, cortes ou troca de lado podem comprometer as medidas. Confira a guarda, o cotovelo e o joelho no vídeo.

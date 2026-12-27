@@ -62,6 +62,8 @@ var kit_label := "" # sobrenome no calção, com a bandeira de `kit_nation`
 var kit_nation := ""
 var kit_thread := Color.TRANSPARENT
 var kit_width := 1.0
+var kit_length := 1.0
+var kit_fit := 1.0
 var kit_title := false
 var kit_band := true
 var kit_panel := 0
@@ -436,6 +438,8 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.kit_nation = f.nation
 	r.kit_thread = kit.thread
 	r.kit_width = kit.width
+	r.kit_length = clampf(float(f.look.get("sh_length", 1.0)), 0.82, 1.12)
+	r.kit_fit = clampf(float(f.look.get("sh_fit", 1.0)), 0.65, 1.30)
 	r.kit_title = kit.title
 	r.kit_panel = clampi(int(f.look.get("sh_panel",0)),0,3)
 	r.kit_piping = clampi(int(f.look.get("sh_edge",0)),0,3)

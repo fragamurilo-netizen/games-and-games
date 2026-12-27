@@ -36,6 +36,7 @@ var load := 0.0
 var kick := 0.0
 var pivot_side := ""
 var heel_drive := 0.0
+var transfer_side := 0.0
 var brace := 0.0
 var extend := 0.0
 var guide := 0.0
@@ -145,6 +146,7 @@ func bridge_spatial(old: RefCounted, w: float) -> void:
 	pelvis_turn = lerpf(pelvis_turn,old.pelvis_turn,w)
 	slip = lerpf(slip,old.slip,w)
 	shift = lerpf(shift,old.shift,w)
+	transfer_side = lerpf(transfer_side,old.transfer_side,w)
 	turn_head = lerpf(turn_head,old.turn_head,w)
 	cover = lerpf(cover,old.cover,w)
 	alignment = lerpf(alignment,old.alignment,w)
@@ -387,6 +389,10 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 				brace = smoothstep(0.045,0.715,phase)*(1.0-smoothstep(0.057,0.368,dt))
 				brace *= on_feet * (0.84-0.21*fatigue)
 				if part == "a":
+					# A bacia sai do apoio motor e chega ao outro pé antes da luva.
+					var push := (1.0 if pivot_side == "n" else -1.0)
+					transfer_side = push*(0.33*coil-0.65*heel_drive-0.21*roll)
+					shift += transfer_side*u*0.129
 					# Após a pausa de impacto, soltar a projeção da luva
 					# antes de o cotovelo dobrar. Manter a mão presa ao alvo
 					# durante a reação da cabeça concentra a volta num quadro.
@@ -500,6 +506,15 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					hip.x -= 0.14 * evade
 					slip *= 0.37
 					chest.x -= (0.198 if defense == "lean" else 0.091) * evade
+				if cue.pos == "solto" and defense in ["slip","roll","esquiva"]:
+					# O joelho recebe o peso antes da cabeça. No pêndulo a
+					# saída passa de uma perna para a outra sob a guarda.
+					transfer_side = _pulse(dt,-minf(0.361,at),-0.083,0.207)
+					if defense == "roll":
+						transfer_side -= _pulse(dt,-0.048,0.139,0.402)
+					transfer_side *= flank*on_feet*softness
+					shift += 0.135*transfer_side*u
+					hip_turn -= turn*0.128*transfer_side
 				cover = 0.49 * evade
 				if cue.pos == "solto" and zone=="head" and not r.boxing:
 					# O pé que suporta a saída recebe o peso enquanto o
@@ -832,6 +847,63 @@ func bridge_arm(r: Rig2D, pair: Dictionary, side: String, start: Vector3, bend: 
 	return [shoulder,chain[0],chain[1]]
 
 
+## O ajuste de alcance da captura às vezes levanta os dois pés.
+## Descarregar apenas o apoio motor na lona enquanto o outro pé sai.
+func plant_depth(r: Rig2D, ld: String, height: float) -> float:
+	if pivot_side == "" or not ld.begins_with(pivot_side) or height <= 0.0:
+		return 0.0
+	var pressure := smoothstep(0.065,0.414,heel_drive)*upright
+	pressure *= 1.0-smoothstep(0.017,0.53,float(r._free_w[ld]))
+	return height * pressure * (1.0-smoothstep(0.316,0.626,height/u))
+
+
+## O marcador da sola fica no piso. A malha prende a tíbia ao
+## tornozelo acima dele. Distribuir esta diferença entre os dois ossos
+## da perna, acompanhando o arco do calcanhar sem deslocar o antepé.
+func support_knee(body: Human3D, r: Rig2D, s: int, ld: String, hip: Vector3, knee: Vector3, heel: Vector3, toe: Vector3) -> Vector3:
+	var weight := upright * (1.0-smoothstep(0.058,0.51,minf(heel.y,toe.y)/u))
+	if ld.begins_with(strike_side) and part in ["l","k"]:
+		weight *= 1.0-maxf(drive,windup)
+	if weight < 0.001:
+		return knee
+	var sole := heel.direction_to(toe)
+	var height := float(body.joint_pos["l-ankle" if s==0 else "r-ankle"].y)-body.sole
+	var ankle := heel + Vector3.UP.slide(sole).normalized()*height
+	var length := (r.thigh_length+r.shin_length)*u
+	var span := maxf(length-height,hip.distance_to(ankle)*1.003)
+	var thigh := span * r.thigh_length*u/length
+	var forward := Vector3.RIGHT*r.dir
+	var pole := (knee-hip.lerp(heel,0.5))/u
+	# Com a perna estendida o plano da dobra quase desaparece.
+	# Guiar a patela na direção dos dedos ao retomar a flexão.
+	pole += forward*0.118 + sole.slide(Vector3.UP)*(0.176+0.186*absf(transfer_side))
+	return solve(hip,knee,ankle,pole,thigh,span-thigh,0.12,weight)[0]
+
+
+## O pé gravado já traz flexão e torção. Conduzir a sola até o
+## ângulo de impulso, sem somar outra elevação à que foi capturada.
+func _push_off(r: Rig2D, side: String, heel: Vector3, toe: Vector3, support: float) -> Vector3:
+	var axis := heel.direction_to(toe)
+	var sign_z := 1.0 if side == "n" else -1.0
+	var motor := side == pivot_side
+	var jab := technique.begins_with("jab")
+	var push := heel_drive*(2.0 if jab else 1.0)
+	var weight := maxf(push,absf(transfer_side))*support
+	if weight < 0.001:
+		return heel
+	var loaded := maxf(0.0,sign_z*transfer_side)
+	var pitch := 0.094 + 0.132*maxf(0.0,-sign_z*transfer_side)
+	var yaw := atan2(axis.z*sign_z,axis.x*r.dir)
+	if motor:
+		pitch = 0.345 if jab else 0.477
+		yaw = 0.263 if jab else (-0.342 if hook else -0.151)
+	else:
+		pitch *= 1.0-loaded
+		yaw = clampf(yaw,-0.27,0.69)
+	var target := Vector3(r.dir*cos(yaw),0.0,sign_z*sin(yaw))*cos(pitch) + Vector3.DOWN*sin(pitch)
+	return toe - axis.lerp(target,weight*0.88).normalized()*0.55*u
+
+
 func leg(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, knee: Vector3, ankle: Vector3, toe: Vector3) -> Array:
 	var active := side == strike_side and part in ["l", "k"]
 	var forward := Vector3.RIGHT * r.dir
@@ -864,7 +936,9 @@ func leg(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, knee: Vector3, 
 		var push_foot := heel_drive if side==pivot_side else 0.0
 		var transfer := load if pivot_side=="" else push_foot*1.41
 		var pivot := (kick * 0.61 + transfer * 0.22) * support
-		if pivot > 0.001:
+		if part=="a" or absf(transfer_side)>0.001:
+			ankle = _push_off(r,side,ankle,toe,support)
+		elif pivot > 0.001:
 			var pivot_angle := pivot * r.dir * lateral.z
 			ankle = toe + (ankle - toe).rotated(Vector3.UP, pivot_angle)
 			ankle.y += (0.104 * kick + 0.071 * transfer) * u * support

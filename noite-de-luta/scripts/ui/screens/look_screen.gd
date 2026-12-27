@@ -1371,6 +1371,8 @@ func _slider(c: VBoxContainer, title: String, key: String, cur: float, lo: float
 	var v := UIKit.vbox(0)
 	var word := func(x: float) -> String:
 		var t := clampf((x - lo) / (hi - lo), 0.0, 0.999)
+		if key in Wardrobe.SIZE_LIMITS:
+			return "%d%%" % roundi(x * 100.0)
 		if key.begins_with("an_"):
 			return "%+d" % roundi(x * 100) if absf(x) > 0.004 else I18n.t("Neutro")
 		return I18n.t(String(words[int(t * words.size())]))
@@ -1380,7 +1382,7 @@ func _slider(c: VBoxContainer, title: String, key: String, cur: float, lo: float
 	var s := HSlider.new()
 	s.min_value = lo
 	s.max_value = hi
-	s.step = (hi - lo) / 40.0
+	s.step = 0.01 if key in Wardrobe.SIZE_LIMITS else (hi - lo) / 40.0
 	s.value = clampf(cur, lo, hi)
 	s.custom_minimum_size.y = 52
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1875,6 +1877,11 @@ func _tab_shorts(c: VBoxContainer) -> void:
 		else:
 			c.add_child(_title(I18n.t("Bermuda de boxe"),I18n.t("Cós alto")))
 		var tailor := UIKit.card("Card",0)
+		for key: String in ["sh_length","sh_fit"]:
+			var limits: Vector2 = Wardrobe.SIZE_LIMITS[key]
+			var label := I18n.t("Comprimento do calção") if key == "sh_length" else I18n.t("Folga do tecido")
+			_slider(tailor, label, key, float(_f.look.get(key, 1.0)), limits.x, limits.y, [])
+		tailor.add_child(UIKit.label(I18n.t("Confira o caimento na vista 3D. O valor de 100% mantém o corte original."), "Small", true))
 		_stepper(tailor,I18n.t("Tecido"),"sh_fabric",Wardrobe.FABRICS,kit.fabric)
 		_stepper(tailor,"Desenho","sh_d",Wardrobe.DESIGNS,design)
 		c.add_child(UIKit.card_panel(tailor))

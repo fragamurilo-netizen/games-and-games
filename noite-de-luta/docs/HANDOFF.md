@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 224 de 27/12/2026 — CagePulse MMA 4.0.9 (versionCode 256) — Medidas corporais, movimento e uniformes
+
+[Guia de escaneamento, ajustes e verificações](ESCANEAMENTO_4_0_9.md). Godot 4.7.2 em compatibilidade. A referência de 26 semanas permanece igual.
+
+- **Corpo por foto.** Em `photo_reference_screen.gd`, a leitura direta usa `silhouette_sections.gd`. O estúdio local em `tools/captura/video/corpo.js` cruza a máscara corporal e as articulações de até quatro fotos. `body_capture.gd` valida CPS1 e ajusta as proporções do modelo antes da confirmação. As fotos ficam fora do arquivo de medidas.
+- **Anatomia.** `human_shape.gd`, `human_3d.gd` e `human_skin.gdshader` tratam relevo e contração dos braços, ombros e pernas. `combat_motion.gd` e `kick_layer_3d.gd` corrigem a passada, a flexão e o pivô do apoio.
+- **Roupa.** `wardrobe.gd` guarda comprimento e folga dos calções. `human_dress.gd` e `human_cloth.gdshader` ajustam cós e barras à pose no MMA e no boxe.
+- **Verificação.** Cinco execuções novas na Action. O guia detalha a divergência anterior do teste de projeção, as medições de superfície e os limites das fotos. Conferir em aparelhos físicos e no Windows.
+
 ## Rodada 223 de 27/12/2026 — CagePulse MMA 4.0.8 (versionCode 255) — Captura, passada e contato
 
 [Guia de movimento, proporções e testes](CAPTURA_4_0_8.md). Godot 4.7.2 em compatibilidade. A biblioteca local de golpes fica fora da carreira. A referência de 26 semanas permanece igual.

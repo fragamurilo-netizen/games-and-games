@@ -1612,6 +1612,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			if depth < 0.0 and kn.y > 0.34*Uh:
 				an.y -= depth
 				toe.y -= depth
+			var drop: float = motion.plant_depth(r,ld,minf(an.y,toe.y))
+			an.y -= drop
+			toe.y -= drop
+			kn = motion.support_knee(body,r,s,ld,h0,kn,an,toe)
 		# Um único decalque de custo fixo por pé. Encurta no pivô,
 		# acompanha a ponta do pé e gira com a mudança de base.
 		if not is_ref:

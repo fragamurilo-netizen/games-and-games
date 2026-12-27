@@ -11,11 +11,12 @@ const GLOVE := preload("res://scripts/ui/fight2d/human_glove.gdshader")
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const KitPrint := preload("res://scripts/ui/fight2d/kit_print.gd")
 
-## Altura da barra na coxa (0 no quadril, 1 no joelho), folga do pano (dm) e abertura lateral.
+## Folga extra sobre o molde justo (dm) e abertura lateral, em fração da coxa.
+## O comprimento vem de Wardrobe.block, compartilhado com o uniforme 2D.
 const CUTS := {
-	"board": [0.94, 0.30, 0.0], "medio": [0.76, 0.27, 0.0], "duplo": [0.72, 0.30, 0.10],
-	"curto": [0.54, 0.24, 0.0], "fenda": [0.62, 0.26, 0.30], "thai": [0.46, 0.34, 0.24],
-	"vale": [0.40, 0.03, 0.0], "sunga": [0.17, 0.02, 0.0],
+	"board": Vector2(0.22, 0.0), "medio": Vector2(0.16, 0.0), "duplo": Vector2(0.18, 0.10),
+	"curto": Vector2(0.14, 0.0), "fenda": Vector2(0.17, 0.30), "thai": Vector2(0.245, 0.24),
+	"vale": Vector2(0.014, 0.0), "sunga": Vector2(0.008, 0.0),
 }
 ## Camadas de fio por nível de qualidade.
 const LAYERS := [5, 8, 14, 18]
@@ -100,8 +101,7 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("shoes", staff)
 	m.set_shader_parameter("coat", 0.09 if r.outfit in ["walk", "ref", "polo", "suit"] else 0.0)
 	if not staff and r.outfit in ["", "walk"]:
-		var shorts := shorts_cut()
-		m.set_shader_parameter("trunks", Vector2(0.5 - shorts.w * 5.35, 0.486 - 2.2 * (shorts.x - shorts.z * 0.35)))
+		m.set_shader_parameter("trunks", lining_limits(shorts_cut()))
 	head_fields(m)
 	var slit := int(f.get("brow_slit", 0))
 	m.set_shader_parameter("brow_style", brow_style(r))
@@ -356,12 +356,33 @@ func fibers(head: Array, beard: bool) -> Array:
 
 ## Barra na coxa, folga, fenda e altura do cós do calção do atleta.
 func shorts_cut() -> Vector4:
+	# kit_width dá a escala do bordado. O caimento tem regulagem independente.
+	var length := clampf(r.kit_length, 0.82, 1.12)
+	var ease := clampf(r.kit_fit, 0.65, 1.30)
 	if r.boxing:
-		return Vector4(0.90, 0.37 * clampf(r.kit_width, 0.90, 1.12), 0.0, -0.33)
-	var kit: Array = CUTS.get(r.kit_cut, CUTS.medio)
-	# A barra fica na mesma altura da coxa que no boneco 2D.
-	var hem := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem).x * 0.68
-	return Vector4(hem, kit[1] * clampf(r.kit_width, 0.85, 1.2), kit[2], -0.27)
+		return Vector4(minf(0.95, 0.88 * length), 0.28 * ease, 0.0, -0.33)
+	var kit: Vector2 = CUTS.get(r.kit_cut, CUTS.medio)
+	var block := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem)
+	var hem := clampf(block.x * 0.68 * length, 0.30, 0.95)
+	# Ao encurtar, limitar a abertura para que ela não chegue ao
+	# quadril mesmo com o joelho alto. O modelo duplo só curva a barra.
+	var slit := minf(kit.y * length, (hem - 0.26) / 0.85) if kit.y > 0.1 else kit.y
+	return Vector4(hem, kit.x * ease, slit, -0.27)
+
+
+## Altura no molde neutro, em dm. O recuo começa sob o elástico e
+## termina antes da abertura mais alta da barra, mesmo com o joelho alto.
+func lining_limits(cut: Vector4) -> Vector2:
+	if r.outfit == "walk":
+		return Vector2(0.5 - cut.w * 5.35, 0.486 - 2.2 * (cut.x - cut.z * 0.35))
+	var seat := 0.486 - cut.w * 5.404 - 0.12
+	var tight := cut.y < 0.024
+	var rise := 0.015 if tight else 0.104
+	var slit := cut.z * (0.85 if cut.z > 0.1 else 0.35)
+	# Na compressão, a pele retoma todo o volume 2,8 cm abaixo da
+	# barra. O recorte termina 2,2 cm antes, coberto pela malha.
+	var liner := 0.486 - 4.181 * (cut.x - slit - rise) - (0.28 if tight else 0.08)
+	return Vector2(seat, liner)
 
 
 func cloth() -> ShaderMaterial:
@@ -381,6 +402,7 @@ func cloth() -> ShaderMaterial:
 		shine = lerpf(0.29, 0.51, weave.y)
 		m.set_shader_parameter("fight_kit", true)
 		m.set_shader_parameter("boxing_kit", r.boxing)
+		m.set_shader_parameter("band_width", 0.16 if r.boxing else (0.112 if r.kit_cut == "thai" else 0.072))
 		m.set_shader_parameter("panel", r.kit_panel)
 		m.set_shader_parameter("binding", r.kit_piping != 0)
 		m.set_shader_parameter("piping", r.piping_color())

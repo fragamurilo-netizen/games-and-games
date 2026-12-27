@@ -30,13 +30,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('saida', type=Path)
     parser.add_argument('--cache', type=Path, default=Path.home()/'.cache'/'cagepulse')
-    parser.add_argument('--exemplo', type=Path, help='Treino.mp4 com o atleta fictício da versão 4.0.8')
+    parser.add_argument('--exemplo', type=Path, help='Treino.mp4 com o atleta fictício da edição 4.0.8')
+    parser.add_argument('--corpo', type=Path, help='Imagem PNG de exemplo de um lutador fictício gerado no jogo')
     args = parser.parse_args()
     args.cache.mkdir(parents=True, exist_ok=True)
     package = obtain(args.cache/'mediapipe-tasks-vision-0.10.21.tgz', LIB)
     model = obtain(args.cache/'pose.task', POSE)
     data = {'POSE': model.read_bytes()}
     data['EXAMPLE'] = b''
+    data['BODY_SAMPLE'] = args.corpo.read_bytes() if args.corpo else b''
     if args.exemplo:
         clip = args.exemplo.read_bytes()
         if sha256(clip).hexdigest() != 'dc1afafde6dbfd566b186a90f9c923e6784d44905edd8d1613aaa9be6d3c01a1':
@@ -47,7 +49,7 @@ def main():
                           ('WASM','wasm/vision_wasm_internal.wasm')]:
             data[key] = bundle.extractfile('package/' + name).read()
     page = (HERE/'estudio.html').read_text(encoding='utf-8')
-    page = page.replace('/*__APP__*/', (HERE/'captura.js').read_text(encoding='utf-8'))
+    page = page.replace('/*__APP__*/', '\n'.join((HERE/file).read_text(encoding='utf-8') for file in ['captura.js', 'corpo.js']))
     for key, blob in data.items():
         page = page.replace('__' + key + '__', b64encode(blob).decode('ascii'))
     page = page.replace('__LICENSE__', (HERE/'Apache-2.0.txt').read_text(encoding='utf-8'))

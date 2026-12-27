@@ -18,7 +18,7 @@ const clamp=(x,a,b)=>Math.min(Math.max(x,a),b)
 const message=(text,ok=false)=>{$('message').textContent=text;$('message').classList.toggle('ok',ok)}
 const seconds=t=>t.toFixed(2).replace('.',',')+' s'
 function controls(){
-  document.querySelectorAll('button,input,select').forEach(i=>i.disabled=busy || (!loaded&&!['file','example'].includes(i.id)))
+  document.querySelectorAll('#movement button,#movement input,#movement select').forEach(i=>i.disabled=busy || (!loaded&&!['file','example'].includes(i.id)))
   $('clear').disabled=busy||!crop
   $('analyze').textContent=busy?'Medindo o movimento…':'Extrair movimento'
 }
@@ -119,14 +119,14 @@ $('back').onclick=()=>video.currentTime=Math.max(0,video.currentTime-1/30)
 $('next').onclick=()=>video.currentTime=Math.min(video.duration,video.currentTime+1/30)
 document.querySelectorAll('[data-point]').forEach(b=>b.onclick=()=>{$(b.dataset.point).value=video.currentTime.toFixed(3);invalidate();draw()})
 for(const key of [...points,'arm','facing','move'])$(key).oninput=()=>{invalidate();draw()}
-async function engine(){
+async function engine(photoMode=false){
   if(!lib){
     const moduleURL=objectURL(bytes('__VISION__'),'text/javascript')
     lib=await import(moduleURL)
     runtime={wasmLoaderPath:objectURL(bytes('__LOADER__'),'text/javascript'),wasmBinaryPath:objectURL(bytes('__WASM__'),'application/wasm')}
     model=bytes('__POSE__')
   }
-  return lib.PoseLandmarker.createFromOptions(runtime,{baseOptions:{modelAssetBuffer:model,delegate:'CPU'},runningMode:'VIDEO',numPoses:2,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.55})
+  return lib.PoseLandmarker.createFromOptions(runtime,{baseOptions:{modelAssetBuffer:model,delegate:'CPU'},runningMode:photoMode?'IMAGE':'VIDEO',outputSegmentationMasks:photoMode,numPoses:2,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.55})
 }
 function seek(t){
   if(Math.abs(video.currentTime-t)<.0001&&!video.seeking)return Promise.resolve()

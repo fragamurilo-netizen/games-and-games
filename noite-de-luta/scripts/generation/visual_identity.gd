@@ -247,7 +247,9 @@ static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) ->
 	f["anatomy"] = {
 		"shoulders": 1.0 + g.shoulders * 0.16, "chest": 1.0 + g.upper * 0.14,
 		"torso": torso, "leg_length": 1.0 - (torso - 1.0) * 2.55 / 3.7,
-		"arm_split": g.arms * 0.12, "leg_split": g.legs * 0.13,
+		# Nos ajustes manuais e medidos, usar toda a faixa de segurança do esqueleto.
+		"arm_split": g.arms * (0.30 if look.has("an_arms") else 0.12),
+		"leg_split": g.legs * (0.25 if look.has("an_legs") else 0.13),
 		"hips": 1.0 + g.hips * 0.15, "neck": 1.0 + g.neck * 0.23,
 		"hands": 1.0 + g.hands * 0.18, "feet": 1.0 + g.feet * 0.18,
 		"neck_width": 1.0 + g.neck_width * 0.17, "ribs": 1.0 + g.ribs * 0.105,

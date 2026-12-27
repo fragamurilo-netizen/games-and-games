@@ -41,6 +41,12 @@ static func limb(r: Rig2D, kick: Dictionary, pair: Dictionary, ld: String, hip: 
 		# O pé de apoio gira na bola do pé, que não sai do lugar.
 		toe = drawn[2]
 		var foot := _pivot(toe - (drawn[1] as Vector3), kick.sole, w) * FOOT * u
+		# Abrir a base no recolhimento da canela, antes da extensão.
+		# Preservar a direção gravada no contato e no retorno à guarda.
+		var motion: Motion = pair.motion
+		if motion.coming and not kick.straight:
+			var outward := r.dir * (-1.0 if ld=="nl" else 1.0)
+			foot = foot.rotated(Vector3.UP,outward*0.364*motion.chamber*w)
 		knee = (drawn[0] as Vector3).lerp(hip + (kick.brace_thigh as Vector3) * a, w)
 		ankle = toe - foot
 		var held := Motion.solve(hip, knee, ankle, knee - (hip + ankle) * 0.5, a, b, 0.05, 1.0)

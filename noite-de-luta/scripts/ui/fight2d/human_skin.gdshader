@@ -33,6 +33,7 @@ uniform float skin_phase = 0.;
 uniform float padding = 0.;
 uniform vec4 lip_look = vec4(1., 1., 1., 0.); // batom ou lábio da ficha e a força
 
+uniform vec2 press; // avanço do úmero, por lado
 uniform vec4 contraction; // flexão dos cotovelos (xy) e joelhos (zw)
 uniform vec4 expression; // contração, impacto, boca aberta, cansaço
 uniform vec4 face_marks;
@@ -56,6 +57,7 @@ uniform bool contact_light = false;
 varying float visibility;
 varying vec3 tp;
 varying float gore;
+varying float displacement;
 
 float spot(vec2 q, vec2 radius) {
 	vec2 xy = q / radius;
@@ -64,6 +66,13 @@ float spot(vec2 q, vec2 radius) {
 
 void vertex() {
 	tp = CUSTOM0.xyz;
+	// CUSTOM0.w guarda a resposta local em decímetros. O deslocamento
+	// acompanha a normal já transformada pelos ossos, inclusive na guarda.
+	vec2 flex = tp.z > 0. ? contraction.xz : contraction.yw;
+	float reach = tp.z > 0. ? press.x : press.y;
+	float load = dot(COLOR.rg,flex) + max(0.,1. - COLOR.r - COLOR.g) * reach * (1. - lash_k);
+	displacement = CUSTOM0.w * load * (.41 + .59 * body_look.x) * (1. - .56 * padding);
+	VERTEX += NORMAL * dm * displacement;
 	if (coat > 0. && COLOR.g < .5) {
 		float neck = length(vec2((tp.x - .12) * (tp.x > .12 ? 1. : 1.3), tp.z));
 		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(1.0, 1.3, neck) : 1.);
@@ -165,7 +174,11 @@ float arm_height(vec3 p, float flex) {
 	float cap = spot(vec2(x, t - .31), vec2(.60, .486));
 	float cut = spot(vec2(x, ridge), vec2(.50, .151));
 	float outer = smoothstep(-.05,.31,side);
-	float h = (.060 * cap - .036 * cut) * outer;
+	float front = smoothstep(.04,.38,x);
+	float h = (.067 * cap - .031 * cut) * outer;
+	float anterior = spot(vec2(t - .36 - .39 * side,side - .08),vec2(.38,.299));
+	float insertion = spot(vec2(t - .712 + .43 * side,side - .103),vec2(.125,.31));
+	h += front * (.054 * anterior - .024 * insertion);
 	// As porções visíveis do tríceps convergem pouco antes do olécrano.
 	float triceps = spot(vec2(t - 1.25,x + .206 - .202 * (t - 1.3)),vec2(.507,.247));
 	float gap = spot(vec2(t - 1.478,x + .34 - .308 * (t - 1.36)),vec2(.513,.107));
@@ -185,14 +198,21 @@ float arm_height(vec3 p, float flex) {
 	h -= .042 * flex * fold;
 	float line = spot(vec2(u - .673,ext - .128 + u * .211),vec2(.615,.179));
 	float tendon = spot(vec2(u - .94,ext + .039 + u * .195),vec2(.56,.075));
-	h += (.061 * line - .025 * tendon) * smoothstep(.0,.22,s) * smoothstep(-.17,.33,u);
+	float border = spot(vec2(u - .79,s - .103 - .12 * u),vec2(.573,.102));
+	float ulna = spot(vec2(u - 1.12,s + .128 - .079 * u),vec2(.717,.121));
+	float pad = spot(vec2(u - .660,s + .201),vec2(.517,.209));
+	float elbow = spot(vec2(t - 2.22,side),vec2(.176,.266)) * (1. - smoothstep(-.23,.0,x));
+	h += .031 * elbow;
+	h += ((.073 * line - .031 * tendon) * smoothstep(.0,.22,s)
+		+ (.037 * pad - .021 * border) * smoothstep(-.18,.217,ext)
+		+ .031 * ulna * (1. - smoothstep(-.19,.0,ext))) * smoothstep(-.17,.33,u);
 	return h;
 }
 
 float leg_height(vec3 p, float flex) {
 	float y = p.y;
 	float z = p.z - 1.581 + .115 * (y + 3.694);
-	float x = p.x - .32;
+	float x = p.x - .32 + .047 * (y + 3.694);
 	float thigh = smoothstep(-3.85,-3.38,y);
 	float front = smoothstep(-.03,.34,x);
 	// Vasto lateral e vasto medial em alturas diferentes sobre a patela.
@@ -200,18 +220,39 @@ float leg_height(vec3 p, float flex) {
 	float inner = spot(vec2(y + 3.04,z + .27 + .12 * (y + 2.8)), vec2(.46,.24));
 	float center = spot(vec2(y + 2.316,z - .032),vec2(.778,.26));
 	float line = spot(vec2(y + 2.6,z - .228 - .073 * (y + 2.353)),vec2(.70,.09));
-	float h = (.055 * outer + .053 * inner + .032 * center - .022 * line) * (.78 + .44 * flex) * front;
+	float inner_line = spot(vec2(y + 2.84,z + .168 + .224 * (y + 2.77)),vec2(.487,.108));
+	float h = (.078 * outer + .072 * inner + .052 * center - .038 * line - .025 * inner_line) * (1.04 - .18 * flex) * front;
+	float lateral = spot(vec2(y + 2.36,x + .012 + .13 * (y + 2.32)),vec2(.856,.274));
+	h += .054 * lateral * smoothstep(.19,.502,z);
 	float ham = spot(vec2(y + 2.48,x + .15 + .17 * (y + 2.41)),vec2(.84,.139));
 	h = (h - .034 * ham * smoothstep(.02,.39,z)) * thigh;
-	float patella = spot(vec2(y + 3.691,z + .047),vec2(.25,.26));
-	h += .036 * patella * front;
+	// Patela de base larga, borda inferior mais estreita e tendão
+	// central visível na continuidade da tuberosidade da tíbia.
+	float level = y + 3.69;
+	float patella = spot(vec2(level,z + .047),vec2(.271,.208 + .082 * smoothstep(-.214,.18,level)));
+	float socket = spot(vec2(level + .146, abs(z + .041) - .26), vec2(.174,.118));
+	float cord = spot(vec2(level + .318,z + .036),vec2(.245,.124));
+	float bursa = spot(vec2(level - .305,z + .056),vec2(.101,.24));
+	h += (.057 * patella + .027 * cord - .028 * socket - .014 * bursa) * front;
+	float back = 1. - smoothstep(-.45,-.02,x);
+	float tendons = spot(vec2(level - .175,abs(z) - .312),vec2(.526,.124));
+	float crease = spot(vec2(level + .043 - .215 * z,z),vec2(.087,.33));
+	h += back * (.042 * tendons - (.012 + .028 * flex) * crease);
 	// O sóleo acompanha a lateral da perna. A crista da tíbia é mais fina.
-	x -= .088 * (y + 3.694);
+	x -= .135 * (y + 3.694);
 	z += .049 * (y + 3.694);
 	float shin = spot(vec2(y + 5.14,z + .057),vec2(1.13,.113));
 	float calf = spot(vec2(y + 4.989,x + .195 + .142 * (y + 4.96)),vec2(.696,.32));
 	float gap = spot(vec2(y + 5.054,x - .09 + .121 * (y + 4.96)),vec2(.836,.088));
-	h += (.025 * shin * smoothstep(.0,.28,x) + (.049 * calf - .023 * gap) * smoothstep(.01,.37,z)) * (1. - thigh);
+	float heads = spot(vec2(y + 5.01 - .58 * z,abs(z - .081) - .214),vec2(.704,.206));
+	float channel = spot(vec2(y + 5.01,z - .083),vec2(.544,.103));
+	float achilles = spot(vec2(y + 6.34,z - .082),vec2(.725,.124));
+	float sole = spot(vec2(y + 5.55,x + .226),vec2(.764,.206));
+	float tibialis = spot(vec2(y + 5.12,z - .238),vec2(.952,.139));
+	float outside = smoothstep(.04,.426,z);
+	h += ((.041 * shin + .029 * tibialis) * smoothstep(.0,.254,x)
+		+ (.065 * calf - .034 * gap + .043 * sole) * outside
+		+ (.062 * heads - .028 * channel + .031 * achilles) * back) * (1. - thigh);
 	return h;
 }
 
@@ -229,7 +270,8 @@ float trunk_height(vec3 p) {
 	float line = y - 3.59 - .332 * (z - .661) * (z - .661);
 	float ledge = .024 * spot(vec2(z - .752,line - .286),vec2(.64,.386))
 		- .009 * spot(vec2(z - .78,line + .041),vec2(.64,.154));
-	h += (.067 * pectoral + ledge) * (1. - lash_k) * (1. - .48 * padding);
+	float squeeze = tp.z > .0 ? press.x : press.y;
+	h += ((.061 + .029 * squeeze) * pectoral + ledge) * (1. - lash_k) * (1. - .48 * padding);
 	float front = smoothstep(.33,1.,p.x);
 	// Linha alba, gomos, oblíquo e feixes oblíquos do serrátil.
 	float belly = spot(vec2(z - .381,y - 2.74),vec2(.35,.798));
@@ -246,7 +288,7 @@ float trunk_height(vec3 p) {
 	h += (.021 * belly + row - .031 * seam - .025 * oblique) * (1. - .93 * padding) * (1. - .46 * lash_k);
 	float back = spot(vec2(z - .76,y - 4.54 - .24 * z),vec2(.51,.539));
 	float lat = spot(vec2(z - 1.047,y - 2.746 - .91 * z),vec2(.404,.816));
-	return front * h + .016 * ribs * sin(13.8 * (y + .603 * p.x))
+	return front * h + .014 * ribs * sin(13.8 * (y + .603 * p.x))
 		+ (.043 * back + .055 * lat) * (1. - smoothstep(-.64,.22,p.x));
 }
 
@@ -365,7 +407,8 @@ void fragment() {
 	if (fine_skin && !shoes && tp.y > -7.35 && tp.y < 6.28) {
 		float amplitude = 1.71 * body_look.x / (.353 + body_look.x);
 		float mask = smoothstep(-7.35,-6.78,tp.y) * (1. - smoothstep(5.81,6.28,tp.y));
-		height = muscle_height(tp,COLOR.rg) * amplitude * mask;
+		// A inclinação desta superfície também muda quando o volume sobe.
+		height = (muscle_height(tp,COLOR.rg) * amplitude + displacement) * mask;
 	}
 	float det_pos = dot(dpx,p2);
 	vec3 grad = (p2 * dFdx(height) + p1 * dFdy(height)) * dm * sign(det_pos) / max(abs(det_pos),1e-9);
@@ -391,7 +434,7 @@ void fragment() {
 	float knee = COLOR.g * spot(vec2(tp.x - .55, tp.y + 3.65), vec2(.62, .58));
 	vec3 el = vec3(tp.x, tp.y, abs(tp.z)) - vec3(-.12, 3.49, 3.13);
 	float elbow = COLOR.r * exp2(-3.2 * dot(el, el));
-	float worn = clamp(knee + elbow, 0., 1.);
+	float worn = clamp(.78 * knee + .9 * elbow, 0., 1.);
 	base *= mix(vec3(1.), mix(vec3(.80, .76, .76), vec3(.93, .80, .78), light_skin), worn * .75);
 	// Esforço: com o suor e o cansaço o sangue sobe para o rosto, o pescoço, os ombros e o alto do peito.
 	float heat = clamp(.55 * wet.x + .6 * expression.w, 0., 1.);
@@ -629,7 +672,8 @@ void fragment() {
 	// Película irregular sobre os relevos expostos, sem molhar o
 	// tecido. As zonas brilhantes ficam fixas no atleta ao girar.
 	float shoulder = spot(vec2(abs(tp.z) - 1.931,tp.y - 5.046),vec2(.72,.6));
-	float gloss = clamp(.78 * shoulder + .54 * pec + .46 * core + .32 * COLOR.r,0.,1.);
+	float legs = COLOR.g * smoothstep(-7.20,-5.97,tp.y);
+	float gloss = clamp(.78 * shoulder + .54 * pec + .46 * core + .32 * COLOR.r + .31 * legs,0.,1.);
 	rough -= .062 * film_edge_noise + gloss * (.064 + .04 * blot);
 	rough -= .08 * max(height,0.);
 	rough = clamp(rough + .069 * fibers * fine_k - .061 * crest - .09 * mouth, .37, .8);

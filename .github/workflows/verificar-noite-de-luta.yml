@@ -198,6 +198,11 @@ jobs:
           bash tools/ci_run.sh encarada-3d res://tools/faceoff_pose_probe.gd
           bash tools/ci_run.sh costas-3d res://tools/back_control_3d_probe.gd
           bash tools/ci_run.sh proporcoes-foto res://tools/photo_calibration_probe.gd
+          bash tools/ci_run.sh medidas-automaticas res://tools/body_capture_probe.gd
+          bash tools/ci_run.sh relevo-membros res://tools/limb_shape_probe.gd
+          bash tools/ci_run.sh ajuste-calcao res://tools/kit_fit_3d_probe.gd
+          bash tools/ci_run.sh transferencia-peso res://tools/kinetic_chain_probe.gd
+          bash tools/ci_run.sh transferencia-boxe res://tools/kinetic_chain_probe.gd -- --boxing --south
           bash tools/ci_run.sh fisico-individual res://tools/physique_3d_probe.gd
           bash tools/ci_run.sh identidade-facial res://tools/face_identity_3d_probe.gd
           bash tools/ci_run.sh uniforme-boxe-3d res://tools/boxing_kit_3d_probe.gd

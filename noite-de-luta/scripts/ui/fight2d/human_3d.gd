@@ -295,6 +295,7 @@ func _normals_of(d: HumanData, p: PackedVector3Array, keys: Array) -> PackedVect
 	var ns := PackedVector3Array()
 	ns.resize(p.size())
 	for key: String in keys:
+		var skin := key == "body"
 		var t: PackedInt32Array = d.tris[key]
 		var rp := d.rpos
 		for i in range(0, t.size(), 3):
@@ -303,6 +304,10 @@ func _normals_of(d: HumanData, p: PackedVector3Array, keys: Array) -> PackedVect
 			var c := rp[t[i + 2]]
 			var va := p[a]
 			var n := (p[c] - va).cross(p[b] - va)
+			# Na perna, os triângulos compridos da canela encontram os
+			# curtos da articulação. Equilibrar a contribuição por área.
+			if skin and d.pos[a].y + d.pos[b].y + d.pos[c].y < 3.0 * 5.7:
+				n *= 1.0 / sqrt(maxf(n.length(), 0.0000001))
 			ns[a] += n
 			ns[b] += n
 			ns[c] += n
@@ -355,6 +360,8 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 	ws.resize(n * 4)
 	cs.resize(n)
 	var coat := key == "cloth"
+	var active := key == "body" and rig.outfit == ""
+	var relief := HumanShape.flexion() if active else PackedFloat32Array()
 	var tags := _tags(d)
 	for i in n:
 		var q := d.rpos[a + i]
@@ -381,6 +388,8 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 			c0[t] = g.x
 			c0[t + 1] = g.y
 			c0[t + 2] = g.z
+			if active:
+				c0[t + 3] = relief[q]
 		for k in 4:
 			bs[t + k] = _skin_bones[q4 + k]
 			ws[t + k] = _skin_weights[q4 + k]
@@ -696,11 +705,17 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 	_world[B_NECK] = Transform3D(Basis(qc.slerp(qh, 0.5)), np)
 	_bone(B_NECK, np, _world[B_NECK].basis)
 	var bend := Vector4.ZERO
+	var press := Vector2.ZERO
+	var chest := tc.basis.orthonormalized()
 	for s in 2:
 		_settle_arm(s, qc)
 		_settle_foot(s)
 		var arm := side_bone(s, P_UARM)
 		var leg := side_bone(s, P_THIGH)
+		# Adução e elevação do úmero recrutam o peitoral e o deltoide
+		# sem mudar a trajetória da mão, o tronco nem os pontos de contato.
+		var humerus := chest.transposed() * (_world[arm] as Transform3D).basis.y.normalized()
+		press[s] = smoothstep(0.02, 0.98, humerus.x) * (0.69 + 0.31 * smoothstep(-0.87, 0.05, humerus.y))
 		bend[s] = _bend(arm)
 		bend[s + 2] = _bend(leg)
 		_hinge(B_ELBOW + s, arm, arm + 1)
@@ -713,6 +728,7 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 		var pitch := clampf(atan2(look.y, maxf(0.01, Vector2(look.x, look.z).length())), -0.28, 0.28)
 		skel.set_bone_pose_rotation(eb, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, pitch))
 	surface.set_shader_parameter("contraction", bend)
+	surface.set_shader_parameter("press", press)
 
 
 ## A pose já passou pela captura e pelo contato. Usa o ângulo final dos
