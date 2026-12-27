@@ -304,17 +304,29 @@ static func _frente(c: Dictionary, x: float, y: float, z: float, w: float, h: fl
 
 # ------------------------------------------------------------------ louça e vidro
 
+## Mesmo desenho na malha das miudezas do cômodo, que some de longe.
+static func _mi(c: Dictionary) -> Dictionary:
+	if not c.has("fino") or c.mb == c.fino or c.mb == c.get("wall"):
+		return c
+	var d := c.duplicate()
+	d.mb = c.fino
+	return d
+
+
 static func _prato(c: Dictionary, xf: Transform3D, r := 0.13, cor := Color("#f6f3ec"), fundo := 0.017) -> void:
+	c = _mi(c)
 	_torno(c, xf, [Vector2(0.001, 0.002), Vector2(r * 0.55, 0.002), Vector2(r * 0.66, 0.006), Vector2(r * 0.97, fundo), Vector2(r, fundo + 0.0025), Vector2(r * 0.97, fundo + 0.004), Vector2(r * 0.68, 0.010), Vector2(r * 0.6, 0.007), Vector2(0.001, 0.007)],
 		_s(LOUCA), cor.srgb_to_linear(), 24)
 
 
 static func _tigela(c: Dictionary, xf: Transform3D, r := 0.08, h := 0.065, cor := Color("#f6f3ec")) -> void:
+	c = _mi(c)
 	_torno(c, xf, [Vector2(0.001, 0.0), Vector2(r * 0.42, 0.0), Vector2(r * 0.45, 0.006), Vector2(r * 0.80, h * 0.42), Vector2(r * 0.98, h), Vector2(r * 0.96, h + 0.003), Vector2(r * 0.92, h), Vector2(r * 0.74, h * 0.45), Vector2(r * 0.4, h * 0.14), Vector2(0.001, h * 0.11)],
 		_s(LOUCA), cor.srgb_to_linear(), 24)
 
 
 static func _caneca(c: Dictionary, xf: Transform3D, cor: Color, bebida := "#3a1d10") -> void:
+	c = _mi(c)
 	const R := 0.040
 	const H := 0.092
 	_torno(c, xf, [Vector2(0.001, 0.0), Vector2(R * 0.86, 0.0), Vector2(R, 0.006), Vector2(R, H - 0.002), Vector2(R - 0.0015, H), Vector2(R - 0.004, H - 0.002), Vector2(R - 0.004, 0.012), Vector2(0.001, 0.012)], _s(LOUCA), cor.srgb_to_linear(), 18)
@@ -331,6 +343,7 @@ static func _caneca(c: Dictionary, xf: Transform3D, cor: Color, bebida := "#3a1d
 
 ## Copo de vidro com parede e fundo grosso; `bebida` é a cor do que sobrou dentro ("" = vazio).
 static func _copo(c: Dictionary, xf: Transform3D, h := 0.12, r := 0.033, bebida := "", nivel := 0.5, tinta := Color(0.90, 0.97, 0.98, 0.14)) -> void:
+	c = _mi(c)
 	var v := _vidro(c)
 	if bebida != "":
 		_torno(c, xf, [Vector2(0.001, 0.010), Vector2(r * 0.80, 0.010), Vector2(lerpf(r * 0.80, r * 0.92, nivel), h * nivel), Vector2(0.001, h * nivel)], _s({"p": "liso", "a": "#ffffff", "r": 0.05, "bump": 0, "v": 0}), Color(bebida).srgb_to_linear(), 14)
@@ -338,6 +351,7 @@ static func _copo(c: Dictionary, xf: Transform3D, h := 0.12, r := 0.033, bebida 
 
 
 static func _taca(c: Dictionary, xf: Transform3D, bebida := "", tinta := Color(0.92, 0.97, 0.98, 0.14)) -> void:
+	c = _mi(c)
 	if bebida != "":
 		_torno(c, xf, [Vector2(0.001, 0.090), Vector2(0.024, 0.098), Vector2(0.036, 0.120), Vector2(0.001, 0.120)], _s({"p": "liso", "a": "#ffffff", "r": 0.05, "bump": 0, "v": 0}), Color(bebida).srgb_to_linear(), 14)
 	_torno(c, xf, [Vector2(0.001, 0.0), Vector2(0.034, 0.001), Vector2(0.033, 0.003), Vector2(0.006, 0.007), Vector2(0.0035, 0.02), Vector2(0.0035, 0.075), Vector2(0.008, 0.084), Vector2(0.028, 0.100), Vector2(0.039, 0.128), Vector2(0.034, 0.185), Vector2(0.0335, 0.186), Vector2(0.033, 0.185), Vector2(0.038, 0.128), Vector2(0.026, 0.102), Vector2(0.001, 0.088)], _vidro(c), tinta, 18)
@@ -345,6 +359,7 @@ static func _taca(c: Dictionary, xf: Transform3D, bebida := "", tinta := Color(0
 
 ## Garrafa: 0 vinho, 1 destilado de ombro reto, 2 long neck, 3 pet, 4 azeite quadrado.
 static func _garrafa(c: Dictionary, xf: Transform3D, cor: Color, h := 0.3, tipo := 0, rotulo := -1) -> void:
+	c = _mi(c)
 	var R := 0.037
 	var pr: Array
 	match tipo:
@@ -365,6 +380,7 @@ static func _garrafa(c: Dictionary, xf: Transform3D, cor: Color, h := 0.3, tipo 
 
 ## Fruta: 0 maçã, 1 laranja, 2 limão, 3 banana, 4 tomate.
 static func _fruta(c: Dictionary, xf: Transform3D, tipo: int) -> void:
+	c = _mi(c)
 	var m := _s({"p": "couro", "a": "#ffffff", "r": 0.34, "v": 0.3, "bump": 0.5})
 	var rng: RandomNumberGenerator = c.rng
 	if tipo == 3:
@@ -400,6 +416,7 @@ static func _lin(h: Variant) -> Color:
 
 ## Talheres ao lado do prato: garfo e faca de inox.
 static func _talheres(c: Dictionary, xf: Transform3D, abre := 0.165) -> void:
+	c = _mi(c)
 	var mb: MeshBatch = c.mb
 	var m := _s("inox")
 	mb.rbox(xf * Transform3D(Basis.IDENTITY, Vector3(abre, 0.002, 0.03)), Vector3(0.013, 0.003, 0.10), 0.0014, m, Color.WHITE, 1)
@@ -412,6 +429,7 @@ static func _talheres(c: Dictionary, xf: Transform3D, abre := 0.165) -> void:
 
 ## Panela de inox com tampa de vidro ou frigideira.
 static func _panela(c: Dictionary, xf: Transform3D, r := 0.11, h := 0.13, tampa := true, cor := Color.WHITE, mat: Material = null) -> void:
+	c = _mi(c)
 	var m: Material = mat if mat != null else _s("inox")
 	_torno(c, xf, [Vector2(0.001, 0.0), Vector2(r * 0.93, 0.0), Vector2(r, 0.010), Vector2(r, h - 0.004), Vector2(r + 0.004, h), Vector2(r, h + 0.002), Vector2(r - 0.004, h - 0.002), Vector2(r - 0.004, 0.012), Vector2(0.001, 0.012)], m, cor, 28)
 	var preto := _s("metal_preto")

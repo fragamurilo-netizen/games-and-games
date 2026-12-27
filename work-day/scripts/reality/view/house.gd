@@ -94,6 +94,7 @@ func build(l: OfficeLayout, context := {}) -> void:
 	for letter: String in layout.rooms:
 		_walls_mb[letter] = MeshBatch.new()
 		_furn_mb[letter] = MeshBatch.new()
+		_fino_mb[letter] = MeshBatch.new()
 	for f: Dictionary in layout.furniture:   # a piscina abre um buraco no piso
 		if f.recipe == "r_piscina":
 			var s := Vector2(f.def.tam[0], f.def.tam[1])
@@ -142,14 +143,27 @@ func _add(mesh: ArrayMesh, name_: String, layers_: int, cut := false, shadow := 
 	return mi
 
 
+## Malha com níveis de detalhe: o cômodo do outro lado da casa não gasta triângulo de costura.
+func _leve(mb: MeshBatch) -> ArrayMesh:
+	var cheia := mb.commit()
+	var im := ImporterMesh.new()
+	for i in cheia.get_surface_count():
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, cheia.surface_get_arrays(i), [], {}, cheia.surface_get_material(i))
+	im.generate_lods(40.0, 0.0, [])
+	return im.get_mesh()
+
+
 func _commit() -> void:
 	for letter: String in layout.rooms:
 		if not (_walls_mb[letter] as MeshBatch).is_empty():
 			_add(_walls_mb[letter].commit(), "Paredes_" + letter, _lay(letter), true)
 		if not (_furn_mb[letter] as MeshBatch).is_empty():
-			var mi := _add(_furn_mb[letter].commit(), "Moveis_" + letter, _lay(letter))
+			var mi := _add(_leve(_furn_mb[letter]), "Moveis_" + letter, _lay(letter))
 			mi.set_meta("ext", _is_ext(letter))
 			_furn_nodes.append(mi)
+		if not (_fino_mb[letter] as MeshBatch).is_empty():      # louça, frutas e frascos: só perto do cômodo
+			var mi := _add(_fino_mb[letter].commit(), "Miudezas_" + letter, _lay(letter), false, false)
+			mi.visibility_range_end = mi.get_aabb().size.length() * 0.5 + 8.0
 	if not _over_mb.is_empty():
 		_low_only.append(_add(_over_mb.commit(), "Pendentes", ALL & ~Mirrors.LAYER, false, false))
 	_add(_leaf_mb.commit(), "Folhagem", EXT_MASK)
@@ -484,13 +498,14 @@ func _furniture() -> void:
 			room = "G"
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash("%s|%.2f|%.2f" % [f.forma, f.xf.origin.x, f.xf.origin.z])
-		var c := {"mb": _furn_mb[room], "wall": _walls_mb[room], "over": _over_mb, "leaf": _leaf_mb, "leaf_solid": _solid_mb,
+		var c := {"mb": _furn_mb[room], "fino": _fino_mb[room], "wall": _walls_mb[room], "over": _over_mb, "leaf": _leaf_mb, "leaf_solid": _solid_mb,
 			"f": f, "xf": f.xf, "rng": rng, "h": layout.height, "ctx": sinks, "casa": self, "room": room, "p": layout.data.moveis[i]}
 		_cur_room = room
 		if not Props.draw(c):
 			Furniture.build(_walls_mb[room] if f.forma in Furniture.WALL_FORMS else _furn_mb[room], f, sinks)
 
 var _cur_room := "S"
+var _fino_mb: Dictionary = {}
 
 
 # ------- chamados por house_props -------
@@ -1816,7 +1831,7 @@ func letters(xf: Transform3D, texto: String, tam: float, cor: Color, meio := tru
 		t.font = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")      # nas outras duas o "2" não fecha a malha
 	t.font_size = 48
 	t.pixel_size = tam / 34.0
-	t.depth = 0.0008
+	t.depth = 0.0
 	t.curve_step = 1.0
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if meio else HORIZONTAL_ALIGNMENT_LEFT
 	var arr := t.get_mesh_arrays()

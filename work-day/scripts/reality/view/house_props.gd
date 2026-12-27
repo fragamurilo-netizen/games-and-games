@@ -296,6 +296,7 @@ static func _folhagem(c: Dictionary) -> void:
 
 
 static func _bottle(c: Dictionary, x: float, y: float, z: float, col: Color, h := 0.3, cell := -1) -> void:
+	c = _mi(c)
 	var tipo := 0
 	if cell >= 0:
 		tipo = {16: 1, 17: 1, 18: 0, 19: 2, 20: 2, 21: 3, 22: 1, 23: 1}.get(cell, 3)
@@ -315,6 +316,7 @@ static func _label_flat(c: Dictionary, x: float, y: float, z: float, w: float, h
 
 ## Livros de capa dura: lombada arredondada, miolo de papel, um ou outro inclinado.
 static func _books(c: Dictionary, x0: float, y: float, z: float, w: float) -> void:
+	c = _mi(c)
 	var rng: RandomNumberGenerator = c.rng
 	var x := x0
 	var capa := _s({"p": "tecido", "a": "#ffffff", "s": 0.3, "bump": 0.2})
@@ -424,6 +426,7 @@ static func _stool(c: Dictionary, x: float, z: float, yaw: float, seat: float) -
 
 ## Produtos de cuidado em cima da bancada: frasco com bomba, pote de creme, perfume, copo de pincéis e batom.
 static func _toiletries(c: Dictionary, y: float, x0: float, z: float, n: int, dir := 1.0) -> void:
+	c = _mi(c)
 	var rng: RandomNumberGenerator = c.rng
 	var x := x0
 	var kinds := [0, 1, 2, 3, 4]
@@ -469,6 +472,7 @@ const GARRAFAS := ["#4c6420", "#a8712e", "#3a1846", "#a32416", "#24100b", "#bcd8
 
 static func _shelf_goods(c: Dictionary, y: float, x0: float, x1: float, z: float) -> void:
 	## Compra do mês: cada produto vem em um, dois ou três iguais, um pouco tortos, como quem guardou com pressa.
+	c = _mi(c)
 	var rng: RandomNumberGenerator = c.rng
 	var x := x0
 	while x < x1 - 0.1:
@@ -1713,6 +1717,7 @@ static func _colchonete_r(c: Dictionary) -> void:
 
 ## Garrafa térmica de treino, com tampa e alça.
 static func _garrafinha(c: Dictionary, xf: Transform3D, cor: Color) -> void:
+	c = _mi(c)
 	_torno(c, xf, [Vector2(0.001, 0.0), Vector2(0.033, 0.0), Vector2(0.036, 0.006), Vector2(0.036, 0.165), Vector2(0.026, 0.188), Vector2(0.024, 0.194)], _s(LOUCA), cor.srgb_to_linear(), 20)
 	_torno(c, xf, [Vector2(0.027, 0.192), Vector2(0.028, 0.222), Vector2(0.020, 0.230), Vector2(0.001, 0.231)], _s("metal_preto"), Color.WHITE, 18)
 	(c.mb as MeshBatch).tube(PackedVector3Array([xf * Vector3(-0.022, 0.226, 0), xf * Vector3(0, 0.258, 0), xf * Vector3(0.022, 0.226, 0)]), PackedFloat32Array([0.004, 0.004, 0.004]), _s("metal_preto"), Color.WHITE, 6)
@@ -2329,6 +2334,7 @@ static func _cabide(c: Dictionary, x: float, y: float, z: float, h: float, cor: 
 
 ## Roupa ou toalha dobrada: folhas com a dobra redonda virada para a frente.
 static func _dobrada(c: Dictionary, xf: Transform3D, s: Vector3, cor: Color, tecido := ALGODAO) -> void:
+	c = _mi(c)
 	var mb: MeshBatch = c.mb
 	var n := 2
 	for k in n:
@@ -2336,6 +2342,7 @@ static func _dobrada(c: Dictionary, xf: Transform3D, s: Vector3, cor: Color, tec
 
 
 static func _sapatos(c: Dictionary, x: float, y: float, z: float, cor: Color, yaw := 0.0) -> void:
+	c = _mi(c)
 	for s: float in [-1, 1]:
 		var xf := _t(c, x, y, z, yaw) * Transform3D(Basis(UP, s * 0.06), Vector3(s * 0.045, 0, 0))
 		var p := PackedVector3Array()
@@ -2359,11 +2366,13 @@ static func _concha(u: float, v: float, face: float) -> Vector3:
 
 
 static func _faca(c: Dictionary, xf: Transform3D) -> void:
+	c = _mi(c)
 	(c.mb as MeshBatch).extrude(xf * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.002, 0)), PackedVector2Array([Vector2(-0.018, -0.02), Vector2(0.016, -0.02), Vector2(0.016, 0.12), Vector2(0.008, 0.16), Vector2(-0.004, 0.185), Vector2(-0.018, 0.12)]), 0.0018, _s("inox"))
 	(c.mb as MeshBatch).rbox(xf * Transform3D(Basis.IDENTITY, Vector3(0.004, 0.008, 0.075)), Vector3(0.024, 0.016, 0.115), 0.006, _s("metal_preto"), Color.WHITE, 2)
 
 
 static func _torradeira(c: Dictionary, xf: Transform3D) -> void:
+	c = _mi(c)
 	var mb: MeshBatch = c.mb
 	var pint := _s({"p": "liso", "a": "#c8492f", "r": 0.22, "bump": 0, "v": 0.1})
 	mb.rbox(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.112, 0)), Vector3(0.20, 0.185, 0.30), 0.045, pint, Color.WHITE, 4)
