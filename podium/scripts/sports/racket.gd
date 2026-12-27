@@ -88,6 +88,8 @@ const BALL_R := {"tenis": 0.034, "mesa": 0.02, "badminton": 0.034}
 const SPIN_COL := {"top": Color(1.0, 0.45, 0.35, 0.75), "corte": Color(0.45, 0.7, 1.0, 0.75), "lado": Color(1.0, 0.9, 0.3, 0.75), "": Color(1, 1, 0.8, 0.5)}
 const FATE_TXT := {"rede": "NA REDE", "lata": "NA LATA", "fora": "FORA", "chao": "NÃO CHEGOU À PAREDE", "falta": "ABAIXO DA LINHA DE SERVIÇO"}
 
+const Reader := preload("res://scripts/sports/rival.gd")
+var reader := Reader.new()
 var kind := "tenis"
 var c: Dictionary
 var ball: Node3D
@@ -379,6 +381,7 @@ func _reset() -> void:
 
 
 func _match() -> void:
+	reader = Reader.new(foe_p(), lv(), rng.seed)
 	server = rng.randi() % 2
 	game_first = server
 	pts2 = [0, 0]
@@ -399,9 +402,20 @@ func _match() -> void:
 	for i in 2:
 		F[i]["sta"] = 100.0
 		F[i]["posz"] = 0
-	# estilo e ponto fraco do rival, sempre os mesmos para o mesmo atleta
+	# A especialidade de saque e o perfil da ficha orientam a tática.
+	# Mantém o sorteio estável para fichas antigas.
 	var h := hash(str(foe_p().get("sobrenome", "")) + str(foe_p().get("pais", "")))
 	style = ["sacador", "agressivo", "defensivo", "completo"][absi(h) % 4]
+	if foe_p().has("estilo"):
+		var attrs: Dictionary = foe_p().get("atr", {})
+		if float(attrs.get("saque", 0.0)) > float(foe_p().get("forca_base", 0.6)) + 0.05:
+			style = "sacador"
+		elif reader.key in ["pressao", "explosivo", "instavel"]:
+			style = "agressivo"
+		elif reader.key in ["muralha", "contra"]:
+			style = "defensivo"
+		else:
+			style = "completo"
 	weak = ["esquerda", "curta", "alta", "folego"][absi(h / 7) % 4]
 	_scout_until = -1.0
 	after(1.9, func() -> void:
@@ -414,6 +428,7 @@ func _match() -> void:
 
 
 func _new_point() -> void:
+	_read_score()
 	st = "saque"
 	st_t = 0.0
 	rally = 0
@@ -1594,6 +1609,18 @@ func _strike(i: int, q: float, btn: String, dir: Vector2) -> void:
 	_launch_end(sp, q)
 
 
+## Em ponto de quebra ou de set, conservar uma vantagem e procurar
+## uma virada são decisões diferentes. O tempo do saque não muda.
+func _read_score() -> void:
+	var target := fmt_n
+	if kind == "tenis":
+		target = (7 if regulation or fmt_n == 0 else 5) if tiebreak else 4
+	var best := maxi(pts2[0], pts2[1])
+	var remaining := 1.0 - float(best) / maxi(1, target - 1)
+	var margin := float(pts2[1] - pts2[0]) / (1.0 if kind == "tenis" else 2.0)
+	reader.situation(margin, remaining, best >= target - 1)
+
+
 ## O rival guarda até seis devoluções. A previsão que vale nesta batida é a
 ## anterior. Variar a direção pega o rival no contrapé, sem alterar seu alcance.
 func _observe_shot(landing: Vector3, sk: String, skill: float) -> float:
@@ -1605,6 +1632,13 @@ func _observe_shot(landing: Vector3, sk: String, skill: float) -> float:
 	var zone := Vector2(landing.x / hw, clampf((depth - 0.54) * 2.5, -1.0, 1.0))
 	var guess := Vector2(guard_zone.x, -guard_zone.y).normalized()
 	var delay := -guess.dot(zone) * lerpf(0.018, 0.053, skill)
+	# A memória mais longa regula quanto o rival se compromete. Mudar
+	# de lado repentinamente pune a aposta feita na bola anterior.
+	var belief := Vector2(reader.bias("right", "left", "side"), reader.bias("deep", "short", "length"))
+	delay *= 1.0 + 0.38 * belief.length() - 0.25 * reader.nerves()
+	reader.saw("center" if absf(zone.x) < 0.30 else ("right" if zone.x > 0.0 else "left"), "side")
+	reader.saw("middle" if absf(zone.y) < 0.35 else ("deep" if zone.y > 0.0 else "short"), "length")
+	reader.saw(sk, "shot")
 	shot_map.append(zone)
 	shot_types.append(sk)
 	if shot_map.size() > 6:
@@ -1621,6 +1655,7 @@ func _observe_shot(landing: Vector3, sk: String, skill: float) -> float:
 		mean /= total
 		var repeated := shot_types.count(sk) >= ceili(shot_types.size() * 0.66)
 		var k := lerpf(0.48, 1.0, skill) * (1.10 if style == "defensivo" else 1.0)
+		k *= 0.90 + 0.28 * reader.expects(sk, "shot") - 0.12 * reader.nerves()
 		if absf(mean.x) > 0.35:
 			guard_zone.x = mean.x * hw * 0.39 * k
 			read_hint = "Rival cobre a direita" if mean.x > 0.0 else "Rival cobre a esquerda"
@@ -1669,17 +1704,22 @@ func _weak_k(hp: Vector3, f: Dictionary) -> float:
 func _ai_serve() -> Array:
 	var r := rng.randf()
 	var dx := rng.randf_range(-1.0, 1.0)
+	var risk := _risk_shift()
 	match kind:
 		"tenis":
 			if srv_n == 2:
 				return ["y" if r < 0.7 else "a", Vector2(dx * 0.5, 0)]
-			var px := 0.5 if style == "sacador" else (0.35 if style == "agressivo" else 0.2)
+			var px := (0.5 if style == "sacador" else (0.35 if style == "agressivo" else 0.2)) + risk
 			return ["x" if r < px else ("b" if r < px + 0.25 else ("y" if r < 0.9 else "a")), Vector2(signf(dx) if absf(dx) > 0.3 else 0.0, 0)]
 		"mesa":
 			return [["a", "x", "b", "b", "y"][rng.randi() % 5], Vector2(dx, rng.randf_range(-1, 1))]
 		"badminton":
-			return ["x" if r < (0.35 if style == "agressivo" else 0.2) else "a", Vector2(dx, 0)]
-	return ["x" if r < 0.35 else "a", Vector2(dx, 0)]
+			return ["x" if r < (0.35 if style == "agressivo" else 0.2) + risk else "a", Vector2(dx, 0)]
+	return ["x" if r < 0.35 + risk else "a", Vector2(dx, 0)]
+
+
+func _risk_shift() -> float:
+	return clampf(0.13 * reader.urgency + 0.10 * (reader.trait_of("risco") - 0.5) - 0.07 * reader.nerves(), -0.15, 0.15)
 
 
 func _ai_strike() -> void:
@@ -1723,6 +1763,7 @@ func _ai_choice(hp: Vector3, q: float, L: float) -> Array:
 	var pp: Vector3 = F[0]["p"]
 	var r := rng.randf()
 	var agg := {"agressivo": 0.22, "sacador": 0.10, "defensivo": -0.12}.get(style, 0.0) as float
+	agg += _risk_shift()
 	var weak_in := float(f.get("q_in", 1.0)) < 0.5
 	# longe do jogador (na tela, o lado para onde mirar)
 	var away_x := -signf(pp.x) if absf(pp.x) > 0.15 * float(c["hw"]) else (1.0 if rng.randf() < 0.5 else -1.0)
@@ -1757,7 +1798,7 @@ func _ai_choice(hp: Vector3, q: float, L: float) -> Array:
 		"mesa":
 			# leitura do efeito: pior quando o jogador varia
 			var varied: bool = spin_hist.size() >= 2 and spin_hist[-1] != spin_hist[-2]
-			var read := rng.randf() < 0.52 + 0.42 * L - (0.16 if varied else 0.0)
+			var read := rng.randf() < lerpf(0.52 + 0.42 * L, reader.read(0.85), 0.28) - (0.16 if varied else 0.0)
 			var s_in := spin_now.x if read else -spin_now.x
 			if hp.y > TY + 0.42:
 				btn = "x"
@@ -1805,7 +1846,8 @@ func _ai_choice(hp: Vector3, q: float, L: float) -> Array:
 				btn = "a"
 	# Um rival que leu a sequência varia o comprimento da resposta.
 	# Quem chega desequilibrado mantém a escolha de segurança.
-	if q > 0.54 and r < 0.22 + 0.25 * L and guard_zone.y != 0.0:
+	var pattern := absf(reader.bias("deep", "short", "length"))
+	if q > 0.54 and r < 0.22 + 0.25 * L + 0.24 * pattern and guard_zone.y != 0.0:
 		var short_in := guard_zone.y > 0.0
 		match kind:
 			"tenis":

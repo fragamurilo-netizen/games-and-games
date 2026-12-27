@@ -350,7 +350,7 @@ func _cut(m: Mover, stick: Vector3, fake := false) -> void:
 ## Quem marca de perto às vezes compra a finta e sobe: é a hora de atacar a cesta.
 func _isca(m: Mover) -> void:
 	for o: Mover in M[1 - int(m.data["s"])]:
-		if o != ctl and o.dist(m.p) < 2.0 and not o.air() and not o.busy() and rng.randf() < 0.62 - 0.38 * skill(o):
+		if o != ctl and o.dist(m.p) < 2.0 and not o.air() and not o.busy() and rng.randf() < 0.62 - 0.38 * action_skill(o, "defesa"):
 			after(rng.randf_range(0.16, 0.28), func() -> void:
 				_jump_block(o)
 				o.data["stun"] = maxf(float(o.data["stun"]), 0.75))
@@ -972,7 +972,7 @@ func _rebound() -> void:
 		if m.air() or m.busy() or float(m.data["cool"]) > 0.0 or m.dist(q) > 0.95 or (m == ctl and not Ctl.bot_on and dif > 0):
 			continue
 		m.data["cool"] = 0.7
-		if rng.randf() < 0.45 + 0.5 * skill(m):
+		if rng.randf() < 0.45 + 0.5 * action_skill(m, "rebote"):
 			_leap_ball(m, q, tc)
 
 
@@ -1105,7 +1105,7 @@ func _ft_tick(dt: float) -> void:
 					charge = 0.0
 					var L := _gesto(m, "livre", "livre", {"em": 0.72 * 0.92 + 0.02, "de": 0.55, "mira": g})
 					L.espera = true
-					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - skill(m)))
+					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - action_skill(m, "frieza")))
 				return
 			if pend.is_empty():
 				charge = minf(charge + dt * charge_rate, 1.0)
@@ -1119,7 +1119,7 @@ func _ft_tick(dt: float) -> void:
 			if float(pend["t"]) <= 0.0:
 				var e := float(pend["pw"]) - 0.72
 				pend = {}
-				var p := 0.80 + 0.14 * skill(m)
+				var p := 0.80 + 0.14 * action_skill(m, "arremesso")
 				_launch(m, p, _time_for(4.35), false, 0.0 if absf(e) < byd(0.06, 0.045, 0.035) else e * 1.4)
 				_stat("ll", s)
 				shot["pts"] = 1
@@ -1278,7 +1278,7 @@ func _solta_em(m: Mover) -> float:
 ## Quem marca de perto pula para o toco.
 func _contest(m: Mover) -> void:
 	for o: Mover in M[1 - int(m.data["s"])]:
-		if o != ctl and o.dist(m.p) < 1.7 and not o.air() and rng.randf() < 0.35 + 0.4 * skill(o):
+		if o != ctl and o.dist(m.p) < 1.7 and not o.air() and rng.randf() < 0.35 + 0.4 * action_skill(o, "defesa"):
 			after(rng.randf_range(0.18, 0.42), func() -> void: _jump_block(o))
 			return
 
@@ -1324,12 +1324,12 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 	else:
 		_jumper(m)
 		wait = SOLTA
-		e = absf(rng.randfn(0, 0.075 * (1.45 - skill(m))))
+		e = absf(rng.randfn(0, 0.075 * (1.45 - action_skill(m, "tres" if arc(m.p, s) > 6.75 else "arremesso"))))
 	pend = {"m": m, "t": wait, "f": func() -> void:
 		var d := arc(m.p, s)
 		var bias := 0.0
 		var base := lerpf(0.60, 0.52, smoothstep(3.0, 7.0, d)) - 0.10 * maxf(0.0, d - 7.4)
-		base *= 0.80 + 0.40 * skill(m)
+		base *= 0.80 + 0.40 * action_skill(m, "tres" if d > 6.75 else "arremesso")
 		base -= 0.18 * _pressure(m)
 		# quem arremessa correndo ou desequilibrado erra mais; quem recebe parado e solta logo acerta mais
 		base -= 0.16 * smoothstep(2.4, 5.0, bal)
@@ -1383,7 +1383,7 @@ func _layup(m: Mover, run: bool) -> void:
 	lay = true
 	_contest(m)
 	pend = {"m": m, "t": tt, "f": func() -> void:
-		var p := (0.95 if dunk else 0.88) - (0.18 if dunk else 0.26) * _pressure(m) + 0.10 * (skill(m) - 0.6)
+		var p := (0.95 if dunk else 0.88) - (0.18 if dunk else 0.26) * _pressure(m) + 0.10 * (action_skill(m, "infiltracao") - 0.6)
 		if dunk and m.lance != null:
 			m.data["aro"] = 0.42
 			m.lance.ritmo2 = 0.22

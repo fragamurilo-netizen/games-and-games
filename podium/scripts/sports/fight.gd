@@ -26,6 +26,8 @@ const RED := Color("#d8303a")
 const BLUE := Color("#2a5ad0")
 
 const RingRopes := preload("res://scripts/venue/ring_ropes.gd")
+const Reader := preload("res://scripts/sports/rival.gd")
+var reader := Reader.new()
 var ropes: RingRopes
 var tkd := false
 var AT: Dictionary = BOX
@@ -325,6 +327,7 @@ func _intro_cam(u: float) -> void:
 
 
 func _match() -> void:
+	reader = Reader.new(foe_p(), lv(), rng.seed)
 	rnd = 0
 	cards = [0, 0]
 	judges = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]
@@ -336,6 +339,8 @@ func _match() -> void:
 
 
 func _round() -> void:
+	if rnd > 0:
+		reader.forget(0.72)
 	rnd += 1
 	clock = RL
 	round_pts = [0.0, 0.0]
@@ -445,6 +450,12 @@ func _start(i: int, k: String, low := false, up := false, combo := 0) -> bool:
 	f["up"] = up and tkd and k == "x"
 	f["buf"] = ""
 	f["combo"] = combo
+	if i == 0:
+		# O braço já precisa estar saindo. Cada elo da combinação
+		# ganha sua própria janela, sem consultar o próximo botão.
+		f.erase("visto")
+		_read_round()
+		f["visible_at"] = reader.react(0.108 if combo == 0 else 0.092)
 	var cost := float(m["sta"]) * (1.05 if not tkd else 1.5) * (0.7 if combo > 0 else 1.0) * (1.12 if str(f["plan"]) == "pressionar" else 1.0)
 	var pressure := side_plan(i)
 	cost *= 1.0 + 0.22 * pressure
@@ -530,6 +541,15 @@ func _fase(i: int) -> String:
 	return str(f.get("fase", "estuda"))
 
 
+func _read_round() -> void:
+	var margin := float(pts[1] - pts[0]) / 3.0 if tkd else float(round_pts[1] - round_pts[0]) / 9.0
+	reader.situation(margin, clock / RL, rnd == 3)
+
+
+func _body_chance() -> float:
+	return clampf(0.26 + 0.42 * reader.bias("high", "low", "guard"), 0.09, 0.70)
+
+
 func _ai(dt: float) -> void:
 	var f: Dictionary = F[1]
 	var o: Dictionary = F[0]
@@ -538,12 +558,14 @@ func _ai(dt: float) -> void:
 	f["gdt"] = maxf(0.0, float(f["gdt"]) - dt)
 	var d := (f["pos"] as Vector3).distance_to(o["pos"])
 	# reação ao golpe do jogador: guarda na altura certa ou esquiva do tipo certo, conforme o nível
-	if o["st"] == "golpe" and not o["hit"] and not o.has("visto"):
+	if o["st"] == "golpe" and not o["hit"] and not o.has("visto") and float(o["t"]) >= float(o.get("visible_at", 0.12)):
 		o["visto"] = 1
 		if f["st"] == "livre" and rng.randf() < (0.36 + 0.50 * L if not tkd else 0.46 + 0.40 * L):
 			var m: Dictionary = AT[o["k"]]
-			var reads := rng.randf() < 0.35 + 0.6 * L
-			if rng.randf() < 0.4:
+			var known := reader.expects(str(m["kind"]), "attack")
+			var reads := rng.randf() < lerpf(0.35 + 0.6 * L, reader.read(0.56 + 0.44 * known), 0.55)
+			var retreat := 0.40 + 0.16 * (reader.trait_of("paciencia") - 0.5) - 0.13 * reader.urgency
+			if rng.randf() < retreat:
 				var dk := "recuo"
 				if not tkd:
 					if reads:
@@ -555,7 +577,7 @@ func _ai(dt: float) -> void:
 				_dodge(1, dk)
 			elif float(f["sta"]) > 10.0:
 				f["gdt"] = 0.55 if not tkd else 1.0
-				f["gl"] = (bool(o["low"]) if reads else rng.randf() < 0.3) and not tkd
+				f["gl"] = not tkd and (bool(o["low"]) if reads else reader.rng.randf() < _low_guard())
 	if o["st"] != "golpe":
 		o.erase("visto")
 	f["gd"] = float(f["gdt"]) > 0.0 and f["st"] == "livre" and float(f["sta"]) > 6.0
@@ -564,17 +586,22 @@ func _ai(dt: float) -> void:
 		f["pensou"] = 1
 		if rng.randf() < 0.30 + 0.50 * L and float(f["sta"]) > 25.0:
 			f["buf"] = ["b", "x", "a", "y"][rng.randi() % 4]
-			f["buf_low"] = rng.randf() < 0.3
+			f["buf_low"] = rng.randf() < _body_chance()
 	if f["st"] != "golpe" or not f["hit"]:
 		f.erase("pensou")
 	if float(f["think"]) > 0.0 or f["st"] != "livre":
 		return
+	_read_round()
 	f["think"] = rng.randf_range(0.16, 0.52) * lerpf(1.5, 0.72, L)
 	var fase := _fase(1)
 	if float(f["gdt"]) <= 0.0 and rng.randf() < (0.14 if not tkd else 0.30) and float(f["sta"]) > 30.0:
 		f["gdt"] = 0.5 if not tkd else 0.8
-		f["gl"] = false
+		f["gl"] = not tkd and reader.rng.randf() < _low_guard()
 	var want := 1.28 if tkd else 0.98
+	want += 0.12 * (0.5 - reader.trait_of("agressivo")) - 0.11 * reader.urgency
+	if tkd:
+		# Fecha a distância do giro ou sai do alcance de quem insiste no soco.
+		want -= 0.14 * reader.bias("x", "y", "move")
 	if str(f["plan"]) == "contra":
 		want += 0.12
 	if fase == "estuda":
@@ -610,8 +637,12 @@ func _ai(dt: float) -> void:
 		var r := rng.randf()
 		var k := "a" if r < (0.42 if fase != "estuda" else 0.86) else ("b" if r < 0.72 else ("x" if r < 0.88 else "y"))
 		# trabalha o corpo quando o jogador vive de guarda alta; gira na cabeça quando arrisca
-		var low: bool = not tkd and rng.randf() < (0.22 + (0.3 if o["gd"] and not o["gl"] else 0.0))
+		var low := not tkd and rng.randf() < _body_chance()
 		_start(1, k, low, tkd and rng.randf() < 0.35 + 0.2 * L)
+
+
+func _low_guard() -> float:
+	return clampf(0.30 + 0.55 * reader.bias("low", "high", "target"), 0.08, 0.86)
 
 
 func _step_f(i: int, dt: float) -> void:
@@ -832,6 +863,13 @@ func _after_pose(_dt: float) -> void:
 func _impact(i: int, m: Dictionary, dist: float) -> void:
 	var f: Dictionary = F[i]
 	var o: Dictionary = F[1 - i]
+	# Só agora a escolha se revelou, mesmo se o golpe passou no vazio.
+	if i == 0:
+		reader.saw(str(m["kind"]), "attack")
+		reader.saw(str(f["k"]), "move")
+		reader.saw("high" if _high(f, m) else "low", "target")
+	elif not tkd:
+		reader.saw(("low" if o["gl"] else "high") if o["gd"] else "open", "guard")
 	f["landed"] = -1
 	if dist > float(m["reach"]) or o["st"] in ["queda", "caido"]:
 		f["buf"] = ""
@@ -1226,9 +1264,19 @@ func _go_corner() -> void:
 		var a: Athlete = f["a"]
 		a.play("sentado", {"blend": 0.5})
 		(stools[i] as Node3D).visible = true
-	F[1]["plan"] = ["recuperar", "pressionar", "contra"][rng.randi() % 3]
-	if float(F[1]["hp"]) < 45.0 or float(F[1]["sta"]) < 35.0:
-		F[1]["plan"] = "recuperar"
+	F[1]["plan"] = _corner_plan(F[1])
+
+
+func _corner_plan(f: Dictionary) -> String:
+	if float(f["hp"]) < 45.0 or float(f["sta"]) < 35.0:
+		return "recuperar"
+	reader.situation(float(cards[1] - cards[0]) / 3.0, 0.0, rnd >= 2)
+	var predictable := absf(reader.bias("high", "low", "target"))
+	return reader.choose({
+		"recuperar": (1.0 - float(f["sta"]) / 100.0) * (0.85 - 0.25 * reader.trait_of("folego")),
+		"pressionar": 0.48 * reader.trait_of("agressivo"),
+		"contra": 0.38 * reader.trait_of("paciencia") + 0.40 * predictable,
+	}, {"pressionar": 1.0})
 
 
 func _interval() -> void:

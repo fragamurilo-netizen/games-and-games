@@ -30,6 +30,7 @@ static func title(g: Node, h: Hud) -> void:
 		h.al = clampf((t - 1.3) * 2.0, 0, 1) if not Hud.calm else 1.0
 		h.text(Vector2(h.W * 0.5, y + hh + 44), "Jogos Mundiais 2028", 30, Hud.WHITE, "titulo", 0, 5)
 		h.grad(Rect2(0, h.H - 220, h.W, 220), Color(INK, 0), Color(INK, 0.92), true)
+		h.text(Vector2(h.W - M, h.H - 42), "Podium  " + str(ProjectSettings.get_setting("application/config/version")), 18, Hud.DIM, "numero", 1, 3)
 		var s := "{ok} para começar"
 		if not Hud.calm:
 			h.al *= 0.82 + 0.18 * cos(t * 3.0)

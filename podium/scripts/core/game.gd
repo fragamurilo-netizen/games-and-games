@@ -31,6 +31,8 @@ var results: Array = []
 var mode := "livre"                # livre ou jogos
 var paused := false
 var show_group := false
+var show_matchup := false
+const Scouting := preload("res://scripts/ui/scouting.gd")
 var grade: ColorRect
 var _grade_profile := -1
 var _grade_calm := false
@@ -430,6 +432,7 @@ func _load_event() -> void:
 	add_child(s)
 	s.finished.connect(_on_finished)
 	sport = s
+	show_matchup = false
 	state = "prova"
 	paused = false
 	lesson = -1
@@ -700,6 +703,11 @@ func _process(dt: float) -> void:
 		elif sport != null:
 			var before := sport.phase == "intro"
 			if before and not sport.no_ar():
+				_mouse_scan()
+				if _matchup_input():
+					_clicked = false
+					_wheel = 0
+					return
 				if _change_plan("up", "down") and _clicked:
 					# O clique também aciona o botão principal. Não dê a largada.
 					_clicked = false
@@ -717,6 +725,33 @@ func _process(dt: float) -> void:
 		_menus(dt)
 	_clicked = false
 	_wheel = 0
+
+
+## A comparação prende a câmera no rival enquanto se lê o cartão.
+## Consome o clique para que o botão principal não inicie a disputa.
+func _matchup_input() -> bool:
+	if people.size() < 2:
+		return false
+	var toggle := (Ctl.hit("guide") and guide_shortcut()) or (_clicked and _hover == "matchup")
+	if not toggle and (not show_matchup or not _clicked or _hover not in ["match_prev", "match_next"]):
+		return false
+	var i: int = Scouting.opponent(people, sport.destaque)
+	if i < 0:
+		return false
+	if toggle:
+		show_matchup = not show_matchup
+		_said = ""
+	else:
+		var step := 1 if _hover == "match_next" else -1
+		i = wrapi(i + step, 0, people.size())
+		if i == sport.me:
+			i = wrapi(i + step, 0, people.size())
+	sport.destaque = i
+	sport.destaque_cam = true
+	sport._dq_manual = true
+	sport.focus_rivals = show_matchup
+	Sfx.play("ui_move")
+	return true
 
 
 func live_plan() -> bool:
@@ -1127,7 +1162,7 @@ const OPTS := [
 	["Perfil de cor", "perfil_cor", "l", Gfx.GRADES, "Imagem", "O mapa de tons AgX comprime a luz da cena. A partir da qualidade Alta, escolha a cor da imagem sem alterar o placar. Sem filtro desativa a etapa final."],
 	["Qualidade gráfica", "quality", "l", Gfx.NAMES, "Imagem", "Luz, sombra, público e nitidez. Se o jogo engasgar, baixe um nível."],
 	["Desfoque de movimento", "borrao", "l", Borrao.NAMES, "Imagem", "O que corre na tela deixa rastro, como numa câmera de TV. Suave imita a transmissão de esporte; Cinema alonga o rastro. Funciona a partir da qualidade Alta."],
-	["Estabilidade 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "TAA suaviza o contorno de redes e fios em movimento. FSR 2 reconstrói a cena a partir de uma resolução menor. Disponível no renderizador Forward+."],
+	["Estabilidade 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "No Forward+, TAA suaviza o movimento e FSR 2 economiza GPU. Superamostragem combina TAA com até quatro vezes os pixels. Acima de 4K usa a resolução da tela."],
 	["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"], "Imagem", "Desenha a cena um pouco menor quando a placa de vídeo não dá conta da meta. Menus e placar continuam nítidos."],
 	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],
 	["Chamadas da arena", "arena", "b", [], "Som", "Acrescenta avisos do sistema de som local nas pausas da narração."],
@@ -1241,7 +1276,11 @@ func _hud(h: Hud) -> void:
 		h.icon("jogo", Vector2(h.W * 0.5 - nw * 0.5 + 36, y + 27), 30, Hud.NAVY)
 		h.text(Vector2(h.W * 0.5 - nw * 0.5 + 66, y + 28), notice, 24, Hud.NAVY, "texto_forte", -1)
 	if show_fps:
-		h.text(Vector2(h.W - 24, 26), "%d quadros por segundo  ·  %s  ·  qualidade %s  ·  3D a %d%%" % [Engine.get_frames_per_second(), RenderingServer.get_video_adapter_name(), str(Gfx.NAMES[Gfx.level]).to_lower(), int(Gfx.scale * 100.0)], 20, Hud.WHITE, "texto_forte", 1, 5)
+		var pixels := Vector2i(Vector2(get_tree().root.size) * Gfx.scale)
+		var display := "Podium %s  ·  %d fps  ·  %s  ·  %s  ·  3D %d × %d (%d%%)" % [
+			ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second(),
+			RenderingServer.get_video_adapter_name(), Gfx.NAMES[Gfx.level], pixels.x, pixels.y, roundi(Gfx.scale * 100)]
+		h.text(Vector2(h.W - 24, 26), display, 20, Hud.WHITE, "texto_forte", 1, 5, h.W - 48)
 		if Gfx.stats != "":
 			h.text(Vector2(h.W - 24, 52), Gfx.stats, 18, Hud.WHITE, "texto_forte", 1, 5)
 	if fade != 0.0:

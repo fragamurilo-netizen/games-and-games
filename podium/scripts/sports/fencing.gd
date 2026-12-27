@@ -21,6 +21,8 @@ const LINES := {
 }
 const ARROW := {1: "▲", 0: "▶", -1: "▼"}
 
+const Reader := preload("res://scripts/sports/rival.gd")
+var reader := Reader.new()
 var F: Array = []
 var st := "espera"
 var st_t := 0.0
@@ -183,6 +185,7 @@ func _reset() -> void:
 
 
 func _match() -> void:
+	reader = Reader.new(foe_p(), lv(), rng.seed)
 	clock = P_LEN
 	period = 1
 	extra = false
@@ -194,6 +197,7 @@ func _match() -> void:
 
 
 func _engarde() -> void:
+	_read_bout()
 	st = "guarda"
 	st_t = 0.0
 	for i in 2:
@@ -362,6 +366,29 @@ func _gap() -> float:
 	return float(F[1]["x"]) - float(F[0]["x"])
 
 
+func _read_bout() -> void:
+	var left := (P_LEN * (3 - period) + clock) / (3.0 * P_LEN)
+	left = minf(left, 1.0 - float(maxi(pts[0], pts[1])) / to_win)
+	reader.situation(float(pts[1] - pts[0]), 0.0 if extra else left, extra or maxi(pts[0], pts[1]) == to_win - 1)
+
+
+## Ao errar a leitura, protege a linha mais procurada até aqui.
+## A finta mostra uma linha tão convincente quanto um ataque real.
+func _guard_line(line: int, skill: float) -> int:
+	var familiar := reader.expects(str(line), "line")
+	var clarity := 0.55 + 0.45 * familiar
+	if rng.randf() < lerpf(0.35 + 0.55 * skill, reader.read(clarity), 0.5):
+		return line
+	var roll := rng.randf()
+	var high := reader.expects("1", "line")
+	var low := reader.expects("-1", "line")
+	var mid := reader.expects("0", "line")
+	var threshold := (1.0 - 0.75 * (high + low + mid)) / 3.0
+	if roll < threshold + 0.75 * high:
+		return 1
+	return -1 if roll > 1.0 - threshold - 0.75 * low else 0
+
+
 func _ai(dt: float) -> void:
 	var f: Dictionary = F[1]
 	var o: Dictionary = F[0]
@@ -371,12 +398,14 @@ func _ai(dt: float) -> void:
 	# vê o braço do jogador esticar: não sabe se é ataque ou finta
 	if o["st"] in ["afundo", "flecha", "finta"] and not o.has("visto"):
 		o["visto"] = 1
+		_read_bout()
 		# quem já caiu em fintas passa a desconfiar do primeiro movimento
 		var wary := 1.0 / (1.0 + 0.35 * L * float(f["fooled"]))
 		if g < 2.9 and f["st"] == "livre" and rng.randf() < (0.18 + 0.5 * L * byd(0.6, 0.85, 1.05)) * wary:
 			f["reage"] = (byd(0.16, 0.10, 0.07) + rng.randf() * 0.04) * lerpf(1.2, 0.8, L)
 			# lê a linha conforme o nível
-			f["rl"] = int(o["line"]) if rng.randf() < 0.35 + 0.55 * L else [1, 0, -1][rng.randi() % 3]
+			f["rl"] = _guard_line(int(o["line"]), L)
+		reader.saw(str(o["line"]), "line")
 	if o["st"] == "livre":
 		o.erase("visto")
 	if f.has("reage"):
@@ -399,7 +428,8 @@ func _ai(dt: float) -> void:
 	if float(f["think"]) > 0.0 or f["st"] != "livre":
 		return
 	f["think"] = rng.randf_range(0.12, 0.45) * lerpf(1.5, 0.8, L)
-	var want := 2.55
+	_read_bout()
+	var want := 2.55 - 0.16 * reader.urgency
 	# na frente no placar e no fim do período: segura a distância
 	if pts[1] > pts[0] and clock < 8.0:
 		want = 3.0
@@ -433,7 +463,7 @@ func _ai(dt: float) -> void:
 	elif g < 2.42 + float(LINES[ln][1]) and rng.randf() < 0.13 + 0.20 * L:
 		_act(1, "afundo", ln)
 		f["prep"] = rng.randf_range(0.7, 2.4)
-	elif g < 3.1 and rng.randf() < 0.03 + 0.05 * L:
+	elif g < 3.1 and rng.randf() < 0.03 + 0.05 * L + 0.035 * reader.urgency:
 		_act(1, "flecha", ln)
 	elif g < 2.4 and rng.randf() < 0.06 and float(f["cool"]) <= 0.0:
 		_act(1, "parada", 0)

@@ -15,6 +15,7 @@ func _ready() -> void:
 	_goal()
 	_high_pass()
 	_hoop()
+	_jump_pass()
 	_scorebook()
 	_racket()
 	_volley()
@@ -108,6 +109,29 @@ func _high_pass() -> void:
 				_check(absf(q[0].z - end.z) < 0.75, "alcance do passe de %s" % kind)
 	_check(t._field_lob(Vector3.UP * 2, Vector3.FORWARD * 55, 4.6, true).length() < 18.51, "limite da cobrança lateral")
 	t.free()
+
+
+## Um passe em corrida pode trocar só o tronco quando os pés ainda
+## estão no ar. Sem a aterrissagem o atleta não consegue frear nem repor.
+func _jump_pass() -> void:
+	for captured: bool in [false, true]:
+		var m := Mover.new(Athlete.new(), Vector3.ZERO)
+		m.v = Vector3.LEFT * 4.5
+		if captured:
+			m.y = 0.03625
+			m._gesto_y = true
+		else:
+			m.leap(0.25, 0.23)
+			m.step(0.12, false)
+		var h := m.y
+		m.gesto("passe_peito", {"tronco": true, "em": 0.20})
+		m.go(Vector3.RIGHT)
+		m.step(DT, false)
+		_check(m.y > 0.0 and (captured or m.y > h), "passe preserva o salto")
+		for i in 120:
+			m.step(DT, false)
+		_check(is_zero_approx(m.y) and m.at_goal(), "aterrissa e volta ao ponto de reposição")
+		m.a.free()
 
 
 func _hoop() -> void:

@@ -1,4 +1,4 @@
-PODIUM - versão 1.4.0 para Windows
+PODIUM - versão 1.5.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
@@ -7,6 +7,15 @@ PODIUM - versão 1.4.0 para Windows
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
+
+Na apresentação
+- Confirme a versão no canto da abertura ou com F3.
+- Depois da vinheta, use Tab ou o botão de visualização do controle para comparar
+  os fundamentos de cada atleta. As setas laterais trocam o rival em destaque.
+  Cima e baixo mudam seu plano de prova. Tab retorna à biografia.
+- Em Opções > Imagem > Estabilidade 3D, a Superamostragem combina TAA e até
+  quatro vezes os pixels. A opção exige Forward+ e mais capacidade da placa de vídeo.
+  Em caso de lentidão, use Por qualidade ou ajuste a meta da resolução automática.
 
 Torneios e duração
 - Em Opções > Jogo, escolha Torneios de equipes > Grupos + eliminatórias. Vale nos Jogos e

@@ -81,10 +81,8 @@ func _setup() -> void:
 		CT = 67.0
 		WALL = 1.9
 		PT = PITCH_S
-		drag = 0.0078
 		vthrow = 27.0
 		vrun = 6.5
-		rest = 0.40
 	else:
 		vthrow = 34.0
 		vrun = 7.2
@@ -536,7 +534,9 @@ func _contact() -> void:
 	var el := deg_to_rad(la)
 	var v := Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el)) * ev_
 	hr = false
-	_launch(ball_at(float(pit["F"])), v, clampf(la / 30.0, -0.6, 1.0) * 0.55, 0.0)
+	# Contato abaixo do centro gera giro para trás. Uma bola rasteira recebe giro contrário.
+	var rpm := clampf(la / 28.0, -0.60, 1.20) * (1550.0 if soft else 2000.0)
+	_launch(ball_at(float(pit["F"])), v, rpm * clampf(ev_ / vm, 0.35, 1.1))
 	lt = 0.0
 	press = -9.0
 	crossed = []

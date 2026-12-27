@@ -59,7 +59,8 @@ for test in quadras_test cabelos_test interval_test interview_test equipment_tes
             play_options_test surface_test park_moves_test weather_test anatomy_test replay_control_test sand_rope_test joint_limit_test indoor_test volley_motion_test \
             venue_detail_test weight_transfer_test pose_continuity_test broadcast_test \
             tournament_test regulation_test calls_test lineup_test football_clock_test football_flow_test \
-            football_read_test surface_stability_test muscle_motion_test frame_step_test limb_path_test rival_plan_test; do
+            football_read_test surface_stability_test muscle_motion_test frame_step_test limb_path_test rival_plan_test \
+            atributos_test reading_test fisica_test golfe_voo_test scouting_test; do
   out="$(timeout 180 godot --headless --path . -- --tool="$test" 2>&1)" || { echo "$out"; exit 1; }
   if [[ "$out" == *"ERROR:"* || "$out" != *" 0 falhas"* ]]; then echo "$out"; exit 1; fi
   echo "$out" | grep " 0 falhas"

@@ -95,10 +95,6 @@ func _extra() -> Array:
 func _setup() -> void:
 	vthrow = 30.0
 	vrun = 6.5
-	drag = 0.0058
-	rest = 0.40
-	grip_h = 0.86
-	roll = 2.5
 	maxov = [1, 2, 3][clampi(Save.opt("dur"), 0, 2)]
 	maxw = [2, 3, 4][clampi(Save.opt("dur"), 0, 2)]
 	hype_base = 0.3
@@ -729,7 +725,7 @@ func _contact() -> void:
 	var A := deg_to_rad(az)
 	var E := deg_to_rad(el)
 	bp = ball_at(float(pit["F"]))
-	_launch(bp, Vector3(cos(A) * cos(E), sin(E), sin(A) * cos(E)) * sp, 0.25 if el > 15.0 else 0.0, 0.0)
+	_launch(bp, Vector3(cos(A) * cos(E), sin(E), sin(A) * cos(E)) * sp, clampf(el / 32.0, -0.3, 1.0) * 1000.0)
 	lt = 0.0
 	press = -9.0
 	play_done = 0.0

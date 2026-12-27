@@ -8,12 +8,27 @@ render_mode cull_disabled;
 uniform vec3 col : source_color = vec3(1.0);
 uniform float wear = 0.12;
 uniform bool field_overlay = false;     // no futebol a malha cede lugar à marcação analítica
+global uniform float temporal_paint;
 varying vec3 wp;
 void vertex() {
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v.xyz *= 0.9985;
 	POSITION = PROJECTION_MATRIX * v;
+	// UV2 dá a direção transversal da faixa. Quando a câmera temporal
+	// oscila menos de um pixel, preserve a cobertura da tinta estreita.
+	// Desloca só a borda projetada, sem mexer na altura nem no eixo.
+	if (temporal_paint > 0.0 && !field_overlay && POSITION.w > 0.1 && dot(UV2, UV2) > 0.5) {
+		vec4 across = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(UV2.x, 0.0, UV2.y, 0.0));
+		vec4 along = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(-UV2.y, 0.0, UV2.x, 0.0));
+		vec2 ndc = POSITION.xy / POSITION.w;
+		vec2 axis = (along.xy - ndc * along.w) * VIEWPORT_SIZE;
+		vec2 normal = vec2(-axis.y, axis.x) / max(0.00001, length(axis));
+		vec2 offset = (across.xy - ndc * across.w) * VIEWPORT_SIZE;
+		float width_px = abs(dot(normal, offset)) * UV.y / POSITION.w;
+		float extra = clamp(1.20 - width_px, 0.0, min(0.65, width_px));
+		POSITION.xy += normal * sign(dot(normal, offset) * UV.x) * extra * POSITION.w / VIEWPORT_SIZE;
+	}
 }
 float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float n(vec2 p) {

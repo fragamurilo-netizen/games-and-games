@@ -27,18 +27,26 @@ func _ready() -> void:
 	for level in Gfx.NAMES.size():
 		for method in Gfx.EDGES.size():
 			Gfx.apply(level, 0, method)
-			var temporal := forward and method != 0
-			check((Gfx.reconstruction != 0) == temporal, "método compatível")
-			check(Gfx.scale >= Gfx.LOWEST and Gfx.scale <= 1.0, "escala no orçamento")
+			check(Gfx.reconstruction == (method if forward else 0), "método compatível")
+			check(Gfx.scale >= Gfx.LOWEST and Gfx.scale <= (2.0 if method == Gfx.SUPERSAMPLE else 1.0), "escala no orçamento")
 			if draw:
-				check(vp.msaa_3d == (Viewport.MSAA_DISABLED if temporal else Gfx.MSAA[level]), "MSAA")
-				check(vp.use_taa == (forward and method == 1), "TAA isolado")
-				var fxaa := not temporal and level == Gfx.BAIXA
+				var aa := Viewport.MSAA_DISABLED if Gfx.reconstruction != 0 else int(Gfx.MSAA[level])
+				check(vp.msaa_3d == aa, "MSAA")
+				check(vp.use_taa == (forward and method in [1, Gfx.SUPERSAMPLE]), "TAA isolado")
+				if Gfx.reconstruction == Gfx.SUPERSAMPLE:
+					check(vp.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR, "redução espacial")
+					check(is_equal_approx(vp.scaling_3d_scale, Gfx.oversample(get_tree().root.size)), "resolução maior")
+				var fxaa := Gfx.reconstruction == 0 and level == Gfx.BAIXA
 				check(vp.screen_space_aa == (Viewport.SCREEN_SPACE_AA_FXAA if fxaa else Viewport.SCREEN_SPACE_AA_DISABLED), "filtro de tela")
-				check(vp.texture_mipmap_bias >= 0.0 and vp.texture_mipmap_bias <= 0.36, "limite de mip")
-	Gfx.apply(Gfx.ALTA)
+				check(vp.texture_mipmap_bias >= 0.0 and vp.texture_mipmap_bias <= (0.75 if Gfx.reconstruction == Gfx.SUPERSAMPLE else 0.36), "limite de mip")
+	for size: Vector2 in [Vector2(1280,720), Vector2(1920,1080), Vector2(2560,1440), Vector2(3840,2160), Vector2(5120,2880)]:
+		var factor := Gfx.oversample(size)
+		check(factor >= 1.0 and factor <= 2.0, "escala de superamostragem")
+		check(is_equal_approx(factor, clampf(3840.0 / size.x, 1.0, 2.0)), "orçamento para %s" % size)
+	Gfx.apply(Gfx.ALTA, 0, Gfx.SUPERSAMPLE if "--super" in OS.get_cmdline_user_args() else 0)
 	if draw:
-		check(is_zero_approx(vp.texture_mipmap_bias), "resolução nativa sem viés")
+		if is_equal_approx(Gfx.scale, 1.0):
+			check(is_zero_approx(vp.texture_mipmap_bias), "resolução nativa sem viés")
 		await _capture()
 	print("Estabilidade dos pisos · %d verificações · %d falhas" % [checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)

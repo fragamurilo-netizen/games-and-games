@@ -83,8 +83,16 @@ func passo(d: Dictionary, dt: float) -> void:
 	# A passada e o golpe usam pesos diferentes para a empunhadura.
 	# Começa o apoio com a contribuição que a mão já tinha na corrida.
 	_plant_in = _w_ik if modo == "corre" else minf(1.0, _plant_in + dt / 0.10)
-	a.ik.erase("mao_d")
-	a.ik.erase("mao_e")
+	# O ponto pode acabar no meio da preparação, antes de bate().
+	# O braço termina o gesto por inércia durante a volta à posição.
+	var cancelled := est in ["anda", "espera"] and not bateu and tc < 0.0
+	for hand: String in ["mao_d", "mao_e"]:
+		if cancelled and a.ik.has(hand):
+			var grip: Dictionary = a.ik[hand]
+			grip["w"] = move_toward(float(grip["w"]), 0.0, dt / 0.12)
+			if float(grip["w"]) > 0.0:
+				continue
+		a.ik.erase(hand)
 	var before := a.hip_offset.rotated(Vector3.UP, a.rotation.y)
 	a.hip_offset *= exp(-dt * 8.0)
 	match est:
@@ -209,7 +217,7 @@ func _golpe(dt: float, v: Vector3, base: float, d: Dictionary) -> void:
 	var w := smoothstep(-0.34, -0.17, tc) * (1.0 - smoothstep(0.34, 0.46, tc))
 	if modo != "saque" and tc < 0.0:
 		w = minf(w, maxf(_plant_in, smoothstep(-0.19, -0.055, tc)))
-	_maos_no_alvo(r, Transform3D.IDENTITY, w, float(r["w2"]) > 0.9)
+	_maos_no_alvo(r, Transform3D.IDENTITY, w, float(r["w2"]) > 0.20)
 	a.grip = [0.35 if float(r["w2"]) < 0.4 else (0.86 if (r["two"] as Vector2).x < 0.18 else 0.5), 1.0]
 	_olha(d)
 
@@ -273,7 +281,7 @@ func _corre(dt: float, v: Vector3, base: float, eta := 0.0) -> void:
 		sobra.y = clampf(sobra.y, -0.05, 0.04)
 		a.hip_offset += sobra * perto
 	var w := smoothstep(-0.16, -0.03, tc) * (1.0 - smoothstep(0.05, 0.26, tc))
-	_maos_no_alvo(r, a.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, base), a.position), w, float(r["w2"]) > 0.9)
+	_maos_no_alvo(r, a.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, base), a.position), w, float(r["w2"]) > 0.20)
 	a.grip = [0.35, 1.0]
 	a.look = bola if tc < 0.1 else null
 
@@ -288,7 +296,9 @@ func _maos_no_alvo(r: Dictionary, x: Transform3D, w: float, duas: bool) -> void:
 		return
 	a.ik["mao_d"] = {"pos": x * (r["hr"] as Vector3), "w": w, "polo": x.basis * (r["hrp"] as Vector3), "dedos": x.basis * (r["hrf"] as Vector3), "palma": x.basis * (r["hrn"] as Vector3)}
 	if duas:
-		a.ik["mao_e"] = {"pos": x * (r["hl"] as Vector3), "w": w, "polo": x.basis * (r["hlp"] as Vector3), "dedos": x.basis * (r["hlf"] as Vector3), "palma": x.basis * (r["hln"] as Vector3)}
+		# A mão de apoio acompanha a troca de cortada para esquerda.
+		var support := w * smoothstep(0.20, 0.90, float(r["w2"]))
+		a.ik["mao_e"] = {"pos": x * (r["hl"] as Vector3), "w": support, "polo": x.basis * (r["hlp"] as Vector3), "dedos": x.basis * (r["hlf"] as Vector3), "palma": x.basis * (r["hln"] as Vector3)}
 
 
 ## Espera e volta ao meio: raquete na frente do corpo, de lado ou de frente conforme o caminho.
@@ -379,8 +389,10 @@ func _pes(dt: float, r: Dictionary, v: Vector3, vivo: float, pivo: float) -> voi
 	pernas.hz = 1.8 * lerpf(0.72, 1.0, vivo)
 	var df: Vector3 = r["flf"]
 	var dg: Vector3 = r["frf"]
-	pernas.passo(dt, a.global_transform, v, r["fl"], r["fr"], df, dg)
-	var inv := a.global_transform.affine_inverse()
+	# A prévia da partida monta a pose antes de entrar na árvore.
+	var frame := a.global_transform if a.is_inside_tree() else a.transform
+	pernas.passo(dt, frame, v, r["fl"], r["fr"], df, dg)
+	var inv := frame.affine_inverse()
 	r["fl"] = pernas.pe(0, inv)
 	r["fr"] = pernas.pe(1, inv)
 	r["flf"] = Pernas._vira(pernas.ponta(0, inv), df, pivo)

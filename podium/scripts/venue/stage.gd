@@ -414,6 +414,7 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 			var p: Vector2 = k[0]
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(float(k[1]), hw))
+			st.set_uv2(Vector2(-d.y, d.x))
 			st.add_vertex(Vector3(p.x, y, p.y))
 	for it: Array in items:
 		match str(it[0]):
@@ -449,6 +450,7 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 						for k: int in [0, 1, 2, 0, 2, 3]:
 							st.set_normal(Vector3.UP)
 							st.set_uv(Vector2(us[k], w * 0.5))
+							st.set_uv2(p0 if k < 2 else p1)
 							st.add_vertex(Vector3(q[k].x, y, q[k].y))
 					else:
 						var ud := [0.0, r, r]
@@ -456,6 +458,7 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 						for k in 3:
 							st.set_normal(Vector3.UP)
 							st.set_uv(Vector2(ud[k], r))
+							st.set_uv2(Vector2.ZERO)
 							st.add_vertex(Vector3(pd[k].x, y, pd[k].y))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()

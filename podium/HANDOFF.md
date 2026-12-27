@@ -1,6 +1,14 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **1.4.0**, sobre a 1.3.0 em `c4f32b56`. **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **1.5.0**, sobre a 1.4.0 em `f6cdf684`. **156 provas de 51 esportes**, masculino e feminino.
+
+### Podium 1.5.0
+
+O [guia da versão](docs/podium-1.5.md) registra a relação com a main e as três integrações de trabalho experimental do Claude. A versão aparece na abertura e no F3.
+
+- Tab depois da vinheta compara os fundamentos da prova entre o atleta e o adversário em foco. O cartão é alimentado pelos atributos da própria disputa.
+- Nas provas de raquete e luta, confira a leitura de padrões com `reading_test`. Os testes `atributos_test`, `scouting_test`, `fisica_test` e `golfe_voo_test` também fazem parte da verificação automática.
+- A superamostragem é opcional e requer Forward+. Para comparar os pisos, rode `surface_stability_test` com e sem `--super`.
 
 ### Podium 1.4.0
 

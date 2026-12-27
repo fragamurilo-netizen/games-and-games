@@ -3,7 +3,7 @@ extends Node
 ## --t=S segundos de tela antes da foto (3). --op=texto:1.3,contraste:true muda opções. --marca=1 a 3: botões de controle.
 ## --out=PASTA define o destino. --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
 ## Além dos nomes de tela: lista:PROVA, menu:ITEM, opcoes:ITEM, recordes:ABA, pais:SIGLA, pausa, regras, dia:N,
-## perfil:PROVA:N (apresentação com a ficha do atleta N) e cerimonia:SEGUNDOS.
+## comparar:PROVA:N, perfil:PROVA:N (apresentação com a ficha do atleta N) e cerimonia:SEGUNDOS.
 var g: Node
 var secs := 3.0
 var out_dir := "/tmp"
@@ -124,17 +124,28 @@ func _shot(tl: String) -> void:
 		g._clear_scene()
 		g.state = "menu"
 		return
-	if st == "perfil" or st == "pausa":
+	if st in ["perfil", "pausa", "comparar"]:
 		g.ev = Roster.event(arg if arg != "" else "100m")
 		g.people = Roster.make(g.ev, "BRA", 5)
 		g._clear_scene()
 		g.state = "carrega"
 		await g._load_event()
 		var n := int(tl.get_slice(":", 2)) if tl.count(":") > 1 else 0
+		# A foto da ficha precisa vir depois da vinheta da transmissão.
+		var replay: int = Save.opt("replay")
+		Save.d["opcoes"]["replay"] = 2
+		if st == "comparar":
+			g.sport.destaque = n
+			g._clicked = true
+			g._hover = "matchup"
+			g._matchup_input()
+			g._clicked = false
+			n = g.sport.destaque
 		g.sport.destaque = n
 		g.sport.destaque_cam = n > 0
 		for i in 80:
 			g.sport.step(1.0 / 30.0)
+		Save.d["opcoes"]["replay"] = replay
 		g.paused = st == "pausa"
 		await _save(tl)
 		g._backdrop()

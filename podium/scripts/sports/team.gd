@@ -882,8 +882,8 @@ func gain(m: Mover) -> void:
 		# pede mais tempo, orientar o domínio para a corrida dá a saída.
 		var axis := Vector3(arrival.x, 0, arrival.z).normalized()
 		var d := _wdir() if m.data["s"] == 0 else m.v.normalized()
-		var heavy := smoothstep(7.0, 24.0, arrival.length()) * (1.25 - skill(m)*0.68) / float(m.a.fitness().balance)
-		var offset := axis * (0.15 + heavy*0.56) + d * (0.17 + skill(m)*0.16)
+		var heavy := smoothstep(7.0, 24.0, arrival.length()) * (1.25 - action_skill(m, "conducao")*0.68) / float(m.a.fitness().balance)
+		var offset := axis * (0.15 + heavy*0.56) + d * (0.17 + action_skill(m, "conducao")*0.16)
 		m.data["first_touch"] = offset.limit_length(0.79)
 		m.data["touch_from"] = (bp - m.p).slide(Vector3.UP).limit_length(0.90)
 		m.data["gap"] = 0.32 + heavy * 0.18
@@ -1438,7 +1438,7 @@ func _pen_keeper() -> void:
 	var side := 0 if absf(to.x) < float(C["gw"]) * 0.3 else int(signf(to.x))
 	var g: int = int(pen["mira"]) if int(pen["s"]) == 1 else [-1, 0, 1][rng.randi() % 3]
 	var good := absf(to.x) < float(C["gw"]) and to.y < float(C["gh"])
-	var ch := 0.72 - 0.35 * float(pen["pw"]) + 0.12 * skill(M[1 - int(pen["s"])][0])
+	var ch := 0.72 - 0.35 * float(pen["pw"]) + 0.12 * action_skill(M[1 - int(pen["s"])][0], "goleiro")
 	shot["salva"] = good and g == side and rng.randf() < ch
 	if g != side:
 		var gk: Mover = M[1 - int(pen["s"])][0]
@@ -1776,7 +1776,7 @@ func _free_ball(dt: float) -> void:
 		if m.data["s"] == last.data["s"]:
 			continue
 		# cortar passe ou bloquear chute
-		var ch := (0.30 if not shot.is_empty() else (0.55 if not kind in ["basquete", "3x3"] else 0.26)) * (0.75 + 0.35 * skill(m))
+		var ch := (0.30 if not shot.is_empty() else (0.55 if not kind in ["basquete", "3x3"] else 0.26)) * (0.75 + 0.35 * action_skill(m, "defesa" if kind in ["basquete", "3x3"] else "desarme"))
 		if rng.randf() < ch:
 			if spd > 17.0:
 				last = m
@@ -2022,6 +2022,22 @@ func skill(m: Mover) -> float:
 	return clampf(lv() if m.data["s"] == 1 else float(P()["forca"]) + 0.12, 0.1, 1.1)
 
 
+## Conserva a força da seleção e a dificuldade da rodada. Quem executa
+## a ação traz seu desvio em relação à própria média. Sem o atributo,
+## vale exatamente a leitura anterior, inclusive nos esportes de taco.
+func action_skill(m: Mover, action: String) -> float:
+	var base := skill(m)
+	if m.a != null and m.a.info.get("atr", {}).has(action):
+		var p := m.a.info
+		var center := float(p["forca"])
+		# A nota bruta da posição inclui a especialização do goleiro.
+		# Só a diferença entre goleiros deve mudar o alcance da defesa.
+		if action == "goleiro" and p.get("funcao", "") == "goleiro":
+			center = minf(1.0, center + float(Atributos.FUNCOES.goleiro.goleiro))
+		base += clampf((Atributos.v(p, action) - center) * 0.85, -0.18, 0.18)
+	return clampf(base, 0.1, 1.1)
+
+
 ## Solta a bola no tempo certo do movimento.
 func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 	if not pend.is_empty():
@@ -2130,7 +2146,7 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 			_stat("profundidade", int(m.data["s"]))
 		to.x = clampf(to.x, -HW + 1.0, HW - 1.0)
 		to.z = clampf(to.z, -HL + 1.0, HL - 1.0)
-		var e := (0.25 + d * 0.022) * (1.35 - 0.7 * skill(m)) * (1.5 if lob else 1.0)
+		var e := (0.25 + d * 0.022) * (1.35 - 0.7 * action_skill(m, "passe")) * (1.5 if lob else 1.0)
 		if tat.serve():
 			e *= 1.20 + 0.85 * _pressure(m)          # apertado, o passe sai pior
 			if kind == "futebol" and pitch == "campo" and m != ctl:
@@ -2207,7 +2223,7 @@ func _shoot(m: Mover, aim: float, pw: float, head := false) -> void:
 	var keeper_out := false
 	if kind == "futebol" and not head and m != ctl and not M[1-s].is_empty():
 		var keeper: Mover = M[1-s][0]
-		keeper_out = keeper.dist(g) > 4.2 and m.dist(g) > 10.0 and m.dist(g) < 24.0 and skill(m)>0.55
+		keeper_out = keeper.dist(g) > 4.2 and m.dist(g) > 10.0 and m.dist(g) < 24.0 and action_skill(m, "visao")>0.55
 	var chip := kind == "futebol" and not head and (keeper_out or m==ctl and high_arc)
 	var placed := kind == "futebol" and not head and not chip and m == ctl and Ctl.held("l")
 	var low := kind == "futebol" and not head and not chip and not placed and m==ctl and Ctl.held("r") and not Ctl.bot_on
@@ -2218,7 +2234,7 @@ func _shoot(m: Mover, aim: float, pw: float, head := false) -> void:
 		var by := Y_POOL if kind == "polo" else 0.0
 		var d := m.dist(g)
 		var pr := _pressure(m)
-		var sk := skill(m)
+		var sk := action_skill(m, "cabeceio" if head else "finalizacao")
 		var err := (0.10 + d * 0.030 + 0.35 * pr) * (1.45 - 0.8 * sk) * (1.0 if m != ctl else byd(0.6, 0.85, 1.05)) * clampf(gw / 2.0, 0.55, 1.35)
 		if placed:
 			err *= 0.66
@@ -2294,7 +2310,7 @@ func _read_football(s: int, guess := 2) -> void:
 	if eta <= 0.0 or absf(pos.z) > HL + 0.05 or pos.y > 3.0:
 		return
 	var side := (pos - origin).dot(left)
-	var ability := clampf(skill(gk) * (byd(1.15, 1.0, 0.88) if s == 0 else 1.0), 0.0, 1.0)
+	var ability := clampf(action_skill(gk, "goleiro") * (byd(1.15, 1.0, 0.88) if s == 0 else 1.0), 0.0, 1.0)
 	# Um defensor na linha do chute encobre os primeiros metros da trajetória.
 	var screen := 0.0
 	if guess == 2:
@@ -2357,7 +2373,7 @@ func _keeper_read(s: int, to: Vector3, T: float, d: float) -> void:
 	# o goleiro do hóquei fecha o gol com caneleiras e luvas grandes: precisa de menos tempo
 	if kind == "hoquei":
 		need -= 0.13
-	var pr := smoothstep(-0.16, 0.24, T - need) * (0.52 + 0.34 * skill(gk)) + (0.10 if lat < 0.35 else 0.0)
+	var pr := smoothstep(-0.16, 0.24, T - need) * (0.52 + 0.34 * action_skill(gk, "goleiro")) + (0.10 if lat < 0.35 else 0.0)
 	if s == 0:
 		pr *= byd(1.12, 1.0, 0.9)
 	if golden and tm > T_all + 40.0:
@@ -2396,7 +2412,7 @@ func _save() -> void:
 	if shot.has("read"):
 		var aim: Vector3 = shot["read"]["aim"]
 		stretch = maxf(smoothstep(0.6, 2.4, absf(aim.x)), smoothstep(1.65, 2.30, bp.y))
-		hold = stretch < 0.26 and bv.length() < 15.5 + 5.5 * skill(gk) - 2.7*rain
+		hold = stretch < 0.26 and bv.length() < 15.5 + 5.5 * action_skill(gk, "goleiro") - 2.7*rain
 	else:
 		hold = rng.randf() < (0.35 if kind != "hoquei" else 0.1)
 	last = gk
@@ -2760,7 +2776,7 @@ func _challenge(m: Mover, slide: bool) -> void:
 		if m == ctl:
 			m.data["stun"] = 0.25
 		return
-	var ch := (0.62 if slide else 0.52) * (1.0 - smoothstep(0.7, R + 0.5, d) * 0.6) * (0.75 + 0.4 * skill(m))
+	var ch := (0.62 if slide else 0.52) * (1.0 - smoothstep(0.7, R + 0.5, d) * 0.6) * (0.75 + 0.4 * action_skill(m, "defesa" if kind in ["basquete", "3x3"] else "desarme"))
 	ch *= float(C["roubo"])
 	if kind == "futebol" and pitch == "campo" and m == ctl:
 		ch *= byd(0.92, 0.76, 0.66)      # o rival protege a bola: o desarme pede chegar perto e na hora certa
@@ -3044,7 +3060,7 @@ func _step_cut(dt: float) -> void:
 		weight = lerpf(0.09 if kind!="futebol" else 0.27,1.0,leave)
 		if u>0.48:
 			move["back"] = false
-	var speed := float(C["sprint"]) * (0.73 if move["back"] else 1.0) * (0.9 + 0.15 * skill(m))
+	var speed := float(C["sprint"]) * (0.73 if move["back"] else 1.0) * (0.9 + 0.15 * action_skill(m, "conducao"))
 	m.go(_keep_out(m, m.p + dir * 2.6), speed * lerpf(0.16,1.0,weight))
 	m.face = m.p + (move["f"] as Vector3).lerp(dir, 0.0 if move["back"] else weight*0.58) * 3.0
 	if kind == "futebol":
@@ -3453,7 +3469,7 @@ func _ai_owner(dt: float) -> void:
 		if o[0] != null and rng.randf() < want and (float(o[1]) > 1.4 or pr > 0.7):
 			_pass(m, o[0], _lane(m, (o[0] as Mover).p) < 1.0 and rng.randf() < 0.6)
 			return
-		if pr > 0.6 and rng.randf() < drib * skill(m):
+		if pr > 0.6 and rng.randf() < drib * action_skill(m, "conducao"):
 			if kind in ["futebol", "basquete", "3x3"] and float(m.data["cool"]) <= 0.0:
 				var axis := (g - m.p).normalized().cross(Vector3.UP)
 				if _lane(m, m.p + axis*3.0) < _lane(m, m.p - axis*3.0):
@@ -3840,10 +3856,10 @@ func _touch(m: Mover, sp: float, dt: float) -> float:
 			period *= surface*(1.0-0.21*turn-0.16*close)
 			# Resolve o impulso para que a bola volte ao alcance na próxima passada.
 			if kind == "futebol":
-				gv = FootballTouch.impulse(sp, gap, period, turf_drag, skill(m))
+				gv = FootballTouch.impulse(sp, gap, period, turf_drag, action_skill(m, "conducao"))
 			else:
 				var braking := 1.4 + sp * turf_drag
-				gv = sp + (0.5 * braking * period + 0.28) * (1.21 - 0.25 * skill(m))
+				gv = sp + (0.5 * braking * period + 0.28) * (1.21 - 0.25 * action_skill(m, "conducao"))
 			m.data["stride"] = -float(m.data.get("stride",1.0))
 			if mirou:
 				# a bola sai pelo lado do pé que tocou

@@ -4,6 +4,7 @@ extends RefCounted
 
 const M := Ui.M
 const INK := Brand.INK
+const Scouting := preload("res://scripts/ui/scouting.gd")
 const SEX := {"m": "masculino", "f": "feminino", "x": "misto"}
 
 
@@ -290,15 +291,33 @@ static func intro(g: Node, h: Hud) -> void:
 		var q: Dictionary = ps[i]
 		var tag := "" if not ev.get("time", false) else (", capitã" if str(q.get("sexo", "m")) == "f" else ", capitão")
 		var px := h.W - pw - M + 60.0 * (1.0 - u)
-		var ph := h.profile(q, px, 62, pw, tag, ev)
-		if ps.size() > 1:
+		var ph := Scouting.draw(g, h, px, 62, pw) if g.show_matchup else h.profile(q, px, 62, pw, tag, ev)
+		if g.show_matchup:
+			var line := 62.0 + ph + 27.0
+			for side in 2:
+				var arrow := Vector2(px + 26 + (pw - 52) * side, line)
+				h.key(arrow, "left" if side == 0 else "right", 26)
+				h.clickables.append([Rect2(arrow.x - 24, line - 22, 52, 44), "match_prev" if side == 0 else "match_next"])
+			h.text(Vector2(px + pw * 0.5, line), "Trocar rival", 20, Hud.WHITE, "texto_forte", 0, 4)
+		elif ps.size() > 1:
 			var opponent := "Adversária" if q.get("sexo", "m") == "f" else "Adversário"
 			h.text(Vector2(px, 62 + ph + 26), "Você" if q.get("eu", false) else opponent, 20, Hud.WHITE, "texto_forte", -1, 5)
 			h.text(Vector2(px + pw, 62 + ph + 26), "%d de %d" % [i + 1, ps.size()], 20, Hud.WHITE, "numero", 1, 5)
 	_strategy(g, h, x, minf(555.0, h.W * 0.43))
 	h.al = 1.0
 	if g.sport.pt > 0.4:
-		h.hint("{ok} começar     {left}{right} ver os atletas" if ps.size() > 1 else "{ok} começar", -1, 30)
+		if ps.size() < 2:
+			h.hint("{ok} começar")
+			return
+		var prefix := "{ok} começar     {left}{right} " + ("rival" if g.show_matchup else "ver os atletas")
+		var action := "Biografia" if g.show_matchup else "Comparar"
+		var prompt := prefix + "     " + ("{guide} " if g.guide_shortcut() else "") + action
+		var sz := minf(27.0, 27.0 * (h.W - 2.0 * M) / h.hint_w(prompt, 27.0))
+		h.hint(prompt, -1, sz)
+		var left := (h.W - h.hint_w(prompt, sz)) * 0.5
+		var start := left + h.hint_w(prefix, sz)
+		if Hud.tips != 2:
+			h.clickables.append([Rect2(start, h.H - 84, h.W - left - start + 15, 64), "matchup"])
 
 
 # ------------------------------------------------------------------ pausa
