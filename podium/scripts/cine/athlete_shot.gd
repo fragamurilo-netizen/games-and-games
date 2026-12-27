@@ -49,7 +49,7 @@ func _neighbor(s: Sport, a: Athlete) -> Athlete:
 	if s is Duel:
 		var duel := s as Duel
 		list = duel.home if duel.home.has(a) else duel.away
-	elif str(s.ev["script"]) not in ["race_track", "race_pace"]:
+	elif str(s.ev["script"]) not in ["race_track", "race_pace", "race_run"]:
 		return null
 	var best: Athlete
 	var near := 2.85
@@ -110,7 +110,7 @@ func begin(dir: Diretor, a: Athlete, intro: bool, close: bool, time: float) -> b
 		return false
 	var sport := dir.sport
 	var event := str(sport.ev.get("script", ""))
-	if event not in ["race_track", "race_pace", "racket", "basket", "team", "volley", "field_jump", "field_throw", "lifting", "routine", "fight", "grapple"]:
+	if event not in ["race_track", "race_pace", "race_run", "racket", "basket", "team", "volley", "field_jump", "field_throw", "lifting", "routine", "fight", "grapple"]:
 		return false
 	if sport.ev.get("kit") in ["polo", "natacao"]:
 		return false

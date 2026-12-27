@@ -158,7 +158,7 @@ func _eyes() -> Array:
 	var a := A()
 	if not is_instance_valid(a) or not a.is_visible_in_tree():
 		return []
-	return [a, f[1], -0.20 if ev.get("script") in ["skate","dirt","race_pace"] else -0.095]
+	return [a, f[1], -0.20 if ev.get("script") in ["skate","dirt","race_pace","race_run"] else -0.095]
 
 
 func _after_pose(_dt: float) -> void:

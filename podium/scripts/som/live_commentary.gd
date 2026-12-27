@@ -10,7 +10,7 @@ const PLAYS := {
 	"lifting":{"puxa":"lift","valeu":"good_lift"}, "rugby":{"ruck":"ruck","try":"try"},
 	"racket":{"revisao":"review"}, "skeet":{"voa":"plate"}, "team":{"pen":"penalty"}
 }
-const IN_PLAY := {"race_track":"corrida","race_pace":"prova","swim":"prova","boat_race":"prova",
+const IN_PLAY := {"race_track":"corrida","race_pace":"prova","race_run":"prova","swim":"prova","boat_race":"prova",
 	"slalom":"prova","dirt":"prova","climb_speed":"prova"}
 const COUNT := {"defesas":"save", "tocos":"block", "rebotes":"board", "roubos":"turnover", "faltas":"foul"}
 const EXTRA := {"surf":"waves","sail":"wind","climb":"route","slalom":"route","basket":"three","archery":"archer"}
@@ -57,7 +57,7 @@ func line(s: Node) -> String:
 		if s.state != IN_PLAY[sc]:
 			return ""
 		seen["restart"] = false
-		if sc in ["race_track","race_pace","swim","dirt","boat_race"]:
+		if sc in ["race_track","race_pace","race_run","swim","dirt","boat_race"]:
 			response = race(s,sc)
 	elif sc == "field_jump" and entered:
 		if phase == "corre" and s.hz:
@@ -111,7 +111,7 @@ func race(s: Node, sc: String) -> String:
 		"race_track": total = s.dist
 		"boat_race","dirt": total = s.L
 		"swim": total = s.total
-		"race_pace":
+		"race_pace", "race_run":
 			distance = s.total_done(r)
 			total = s.total_len()
 	var u := distance / maxf(total, 1.0)
@@ -128,7 +128,7 @@ func race(s: Node, sc: String) -> String:
 	if prior < 0.5 and u >= 0.5:
 		return "halfway"
 	if prior < 0.86 and u >= 0.86:
-		return "sprint" if sc in ["race_track","race_pace"] else "last"
+		return "sprint" if sc in ["race_track","race_pace","race_run"] else "last"
 	if u > 0.10 and sc in ["race_track","boat_race","swim","dirt"]:
 		var gap := INF
 		for i in s.run.size():
