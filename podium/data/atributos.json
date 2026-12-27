@@ -53,6 +53,7 @@
   "potencia": ["Potência", "F"],
   "equilibrio": ["Equilíbrio", "T"],
   "linha": ["Leitura da linha", "A"],
+  "borda": ["Controle da borda", "T"],
   "manobra": ["Manobra do barco", "T"],
   "transicao": ["Transição", "T"],
   "subida": ["Subida", "F"],
@@ -230,6 +231,8 @@
   "volei_praia": {"pico": 30, "pesos": {"cortada": 1.1, "bloqueio": 0.9, "recepcao": 1.2, "levantamento": 1, "defesa_fundo": 1.2, "saque": 1, "deslocamento": 1.1, "calor": 0.5, "leitura": 0.8}},
   "futebol": {"pico": 27, "pesos": {"finalizacao": 1.1, "passe": 1.2, "conducao": 1.1, "desarme": 1, "velocidade": 1, "fisico": 0.8, "cabeceio": 0.6, "visao": 1, "tatica": 0.8, "resistencia": 0.8, "frieza": 0.6, "goleiro": 0}},
   "futsal": {"pico": 28.5, "pesos": {"finalizacao": 1.1, "passe": 1.2, "conducao": 1.3, "desarme": 1, "rapidez": 1.1, "visao": 1, "tatica": 1, "frieza": 0.6, "goleiro": 0}},
+  "esqui": {"pico": 27.5, "pesos": {"largada": 0.9, "linha": 1.3, "borda": 1.4, "equilibrio": 1.1, "resistencia": 1.1, "frieza": 0.7}},
+  "snowboard": {"pico": 26, "pesos": {"largada": 1.1, "linha": 1.2, "borda": 1.3, "equilibrio": 1.4, "resistencia": 0.8, "frieza": 0.8}},
   "areia": {"pico": 29.5, "pesos": {"finalizacao": 1.2, "dominio": 1.2, "aereo": 1.2, "passe": 1, "fisico": 1, "resistencia": 0.9, "visao": 0.8, "frieza": 0.5, "goleiro": 0}},
   "handebol": {"pico": 28, "pesos": {"arremesso": 1.4, "passe": 1.1, "fisico": 1.1, "defesa": 1.1, "velocidade": 0.9, "impulsao": 0.8, "visao": 0.9, "tatica": 0.8, "frieza": 0.5, "goleiro": 0}},
   "hoquei": {"pico": 27.5, "pesos": {"finalizacao": 1, "passe": 1.2, "conducao": 1.3, "desarme": 1.1, "velocidade": 1, "resistencia": 0.9, "visao": 0.9, "tatica": 0.8, "goleiro": 0}},
@@ -322,6 +325,8 @@
   "cce": ["hip_cce"],
   "pentatlo": ["pent_m", "pent_f"],
   "futsal": ["futsal_m", "futsal_f"],
+  "esqui": ["ski_m", "ski_f"],
+  "snowboard": ["snow_m", "snow_f"],
   "areia": ["areia_m", "areia_f"]
  }
 }

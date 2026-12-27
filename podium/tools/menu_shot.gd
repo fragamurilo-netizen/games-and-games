@@ -162,6 +162,15 @@ func _shot(tl: String) -> void:
 		return
 	g._regras = st == "regras"
 	g.state = {"regras": "lista"}.get(st, st)
+	if st == "duelo":
+		g.format = g.Format.LOCAL
+		g.local_match.reset()
+		g.open_event(Roster.event("100m"),"livre")
+		for j in clampi(int(arg),0,2):
+			if j == 1:
+				g.local_match.take_over()
+			var mark := [10.14,10.02][j] as float
+			g._on_finished([{"p":g.people[0],"txt":Sport.fmt_time(mark),"valor":mark}])
 	g.grade.visible = st in ["atletas","editor"] and Gfx.at(Gfx.ALTA) and not get_viewport().disable_3d
 	if st in ["atletas", "editor"]:
 		g.state = "atletas"
@@ -172,6 +181,9 @@ func _shot(tl: String) -> void:
 		if st == "editor":
 			g.editor.editing = true
 			g.editor.step_tab(int(arg))
+			if tl.get_slice(":", 3) == "porte":
+				g.editor.row = g.editor.rows().size()-1
+				g.editor.apply_body(tl.get_slice(":",4))
 			if tl.get_slice(":", 3) == "tatuagem":
 				for i in 7:
 					g.editor.adjust(1)

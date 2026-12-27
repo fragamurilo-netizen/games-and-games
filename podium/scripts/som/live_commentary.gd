@@ -78,6 +78,18 @@ func line(s: Node) -> String:
 			response = "park"
 		elif previous == "ar" and s.mode == "chao" and not s.moves.is_empty():
 			response = "catch"
+	if sc == "winter":
+		if s.state != "prova":
+			return ""
+		if not opened:
+			return "slalom"
+		if s.decisivo > 0.1 and not said.has("last"):
+			return "last"
+		if s.halfway() and not said.has("halfway"):
+			return "halfway"
+		if s.t > 8.0 and not said.has("route"):
+			return "route"
+		return ""
 	if not opened and response == "" and s.t > 0.45 and s.t < 12.0:
 		return sc
 	if response == "" and s.t > 14.0 and EXTRA.has(sc) and not said.has(EXTRA[sc]):
@@ -286,7 +298,7 @@ func choose(s: Node, now: float, busy: bool) -> String:
 	var urgent := key in ["press","glove","slide","roll","wood","park","through","cross","save_two","basket_run","net_point","photo_last","relay_last","tennis_break"]
 	if key == "" or busy or (not urgent and now < next) or now - float(said.get(key,-99.0)) < 16.0:
 		return ""
-	if key == s.ev["script"] or key == "center":
+	if key == s.ev["script"] or key == "center" or (s.ev["script"] == "winter" and key == "slalom"):
 		opened = true
 	said[key] = now
 	next = now + (4.4 if key in ["dive","race_track","swim"] else 5.8)

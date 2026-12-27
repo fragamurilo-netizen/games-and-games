@@ -153,7 +153,9 @@ func _after_pose(_dt: float) -> void:
 
 ## Folga extra nas janelas de tempo (opção de acessibilidade).
 static func ease_k() -> float:
-	return [1.0, 1.35, 1.75][clampi(int(Save.opt("janela")), 0, 2)]
+	var base: float = [1.0, 1.35, 1.75][clampi(int(Save.opt("janela")), 0, 2)]
+	var help := Ctl.aid(Ctl.Aid.TIMING)
+	return base * (1.0 + help * (0.20 if help > 0.0 else 0.08))
 
 
 ## A escolha de quem joga é livre, inclusive ao voltar de uma pausa.

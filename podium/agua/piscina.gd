@@ -9,6 +9,13 @@ extends MeshInstance3D
 ##   ag.olhar(camera, environment)   # todo quadro, se a câmera pode entrar na água
 
 const MAX_FONTES := 96
+const MAX_ANEIS := 24
+var _aneis := PackedVector4Array()
+var _cursor := 0
+var _ativos := 0
+var _ultimo := -INF
+var _alterou := false
+var _analitica := false
 const CEL := 0.06
 const PASSO := 1.0 / 120.0
 
@@ -93,7 +100,11 @@ func _monta(o: Dictionary) -> void:
 		_t2d.append(Texture2DRD.new())
 	var vazio := ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBAH))
 	mat.set_shader_parameter("ondinhas", vazio)
-	RenderingServer.call_on_render_thread(_gpu_monta)
+	_analitica = RenderingServer.get_rendering_device() == null
+	if _analitica:
+		_aneis.resize(MAX_ANEIS)
+	else:
+		RenderingServer.call_on_render_thread(_gpu_monta)
 	if respingos:
 		_gotas()
 	luz()
@@ -110,16 +121,49 @@ func nadador(pos: Vector3, vel: Vector3, forca := 1.0, pes := 1.0) -> void:
 	var c := Vector2(pos.x, pos.z)
 	fonte(c + d * 0.85, 0.26, 0.42 * k, 0.5 * k, 0.4 * k)                       # onda de proa
 	fonte(c - d * 0.10, 0.34, -0.36 * k, 0.0, 0.3 * k)                          # cava ao longo do tronco
+	if pes <= 0.0:
+		return # Pernadas fornecidas pelos ossos de cada pé.
 	var tr := t * TAU * 2.6
 	var lado := Vector2(-d.y, d.x) * 0.11 * signf(sin(tr))
 	fonte(c - d * pes + lado, 0.20, 1.1 * k * absf(sin(tr)), 6.5 * k, 5.0 * k)     # pernada
 	fonte(c - d * (pes + 0.45), 0.30, 0.0, 1.6 * k, 2.6 * k)
 
 
+## O ponto pode atravessar a lâmina entre dois quadros. Interpola o
+## instante de entrada para o jato não nascer já atrás do nadador.
+## Retorna a intensidade de espuma junto ao pé, para o spray contínuo.
+func contato(antes: Vector3, agora: Vector3, dt: float, mao: bool) -> float:
+	if dt <= 0.0 or not antes.is_finite() or not agora.is_finite():
+		return 0.0
+	var desloc := agora - antes
+	if desloc.length() > minf(0.95, dt * 18.0 + 0.02):
+		return 0.0
+	var vel := desloc / dt
+	var h := agora.y - centro.y
+	var fundo := 0.5 if mao else 0.34
+	if antes.y > centro.y and h <= 0.0 and vel.y < -0.18:
+		var ponto := antes.lerp(agora, (centro.y - antes.y) / desloc.y)
+		var forca := clampf((-vel.y + 0.13*vel.length()) / 3.85, 0.11, 1.55)
+		if mao:
+			bracada(ponto, forca, vel)
+		else:
+			_passos.append([ponto.x,ponto.z,0.16,-0.57*forca,5.2*forca,6.1*forca,0.075])
+			_anel(ponto, 0.31 * forca)
+	if h > 0.024 or h < -fundo:
+		return 0.0
+	var sub := 1.0 - smoothstep(0.0, fundo, -h)
+	var contato_k := 1.0 - smoothstep(-0.025, 0.024, h)
+	var energia := clampf(vel.length()/3.3, 0.0, 1.4) * contato_k
+	var impulso := clampf(vel.y * 0.21, -0.95, 0.95) * sub * contato_k
+	fonte(Vector2(agora.x, agora.z), 0.13 if mao else 0.19, impulso,
+		energia*sub*(2.4 if mao else 5.5), energia*(1.6+sub*3.3))
+	return energia*sub
+
+
 ## Mão entrando na água.
-func bracada(pos: Vector3, forca := 1.0) -> void:
+func bracada(pos: Vector3, forca := 1.0, vel := Vector3.ZERO) -> void:
 	_passos.append([pos.x, pos.z, 0.15, -0.9 * forca, 6.0 * forca, 6.0 * forca, 0.10])
-	_espirra(pos, 0.35 * forca, 0.10)
+	_espirra(pos, 0.35 * forca, 0.10, vel)
 
 
 ## Batida forte: saída do bloco, salto ornamental, virada, soco na água. `forca` 0,2 a 3.
@@ -196,6 +240,19 @@ func avancar(dt: float) -> void:
 		return
 	t += dt
 	mat.set_shader_parameter("t", t)
+	if _analitica:
+		if _ativos > 0 and t - _ultimo > 1.3:
+			_ativos = 0
+			_cursor = 0
+			mat.set_shader_parameter("n_aneis", 0)
+		elif _alterou:
+			mat.set_shader_parameter("velocidade", onda_vel)
+			mat.set_shader_parameter("aneis", _aneis)
+			mat.set_shader_parameter("n_aneis", _ativos)
+		_alterou = false
+		_n = 0
+		_passos.clear()
+		return
 	var vivos: Array = []
 	for p: Array in _passos:
 		fonte(Vector2(p[0], p[1]), p[2], p[3], p[4], p[5])
@@ -236,7 +293,20 @@ func _gotas() -> void:
 		_jatos.append(p)
 
 
-func _espirra(pos: Vector3, forca: float, raio: float) -> void:
+## No renderizador de compatibilidade não há compute. O lote circular
+## só sobe para a GPU quando uma batida realmente acontece.
+func _anel(pos: Vector3, forca: float) -> void:
+	if not _analitica:
+		return
+	_aneis[_cursor] = Vector4(pos.x, pos.z, t, forca)
+	_cursor = (_cursor + 1) % MAX_ANEIS
+	_ativos = mini(_ativos + 1, MAX_ANEIS)
+	_ultimo = t
+	_alterou = true
+
+
+func _espirra(pos: Vector3, forca: float, raio: float, vel := Vector3.ZERO) -> void:
+	_anel(pos,forca)
 	if _jatos.is_empty():
 		return
 	var p := _jatos[_jato]
@@ -245,6 +315,7 @@ func _espirra(pos: Vector3, forca: float, raio: float) -> void:
 	p.amount_ratio = clampf(0.25 + forca * 0.5, 0.1, 1.0)
 	var pm := p.process_material as ShaderMaterial
 	pm.set_shader_parameter("forca", forca)
+	pm.set_shader_parameter("deriva", Vector3(vel.x, 0, vel.z).limit_length(4.2) * 0.43)
 	pm.set_shader_parameter("raio", raio)
 	pm.set_shader_parameter("nivel", centro.y)
 	p.restart()
@@ -256,8 +327,6 @@ func _espirra(pos: Vector3, forca: float, raio: float) -> void:
 func _gpu_monta() -> void:
 	_rd = RenderingServer.get_rendering_device()
 	if _rd == null:
-		if DisplayServer.get_name() != "headless":
-			push_warning("AguaPiscina: sem compute (precisa de Forward+ ou Mobile); a água fica só com a marola")
 		return
 	var arq: RDShaderFile = load("res://agua/shaders/ondinhas.glsl")
 	_sh = _rd.shader_create_from_spirv(arq.get_spirv())

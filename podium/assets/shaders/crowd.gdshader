@@ -109,6 +109,19 @@ void vertex() {
 	NORMAL = normalize(nn);
 	cu = INSTANCE_CUSTOM;
 	part = floor(COLOR.r * 10.0 + 0.5);
+	// A malha gravada por gen_crowd marcou vértices da testa como
+	// cabelo e escureceu os olhos. Em triângulos simplificados esse
+	// material se estendia pelo nariz. Recupere a pele antes de interpolar.
+	float tone = COLOR.g;
+	if (rp.z > 0.04 && abs(abs(rp.x) - 0.031) < 0.0211) {
+		if (part == 3.0 && abs(rp.y - 0.019) < 0.0061 && abs(tone - 0.5) < 0.005) {
+			part = 0.0;
+			tone = 0.76;
+		}
+		if (part == 0.0 && abs(rp.y) < 0.0081 && abs(abs(rp.x) - 0.031) < 0.0131) {
+			tone = clamp(tone / 0.45, 0.58, 0.90);
+		}
+	}
 	pat = COLOR.ba;
 	float r1 = rnd(cu.x * 13.7 + cu.w * 5.1);
 	vec3 skin = mix(vec3(0.80, 0.54, 0.41), vec3(0.17, 0.085, 0.05), cu.z);
@@ -142,7 +155,7 @@ void vertex() {
 		if (part > 1.5 && part < 2.5) { cc = (role > 2.5 ? vec3(0.50, 0.44, 0.33) : vec3(0.02, 0.025, 0.04)) * COLOR.g; }
 		if (part > 5.5) { cc = sa * COLOR.g; }
 	}
-	cc *= COLOR.g;
+	cc *= tone;
 	// sentadas lado a lado, as pessoas tapam o céu umas das outras: só cabeça e ombros recebem a luz cheia
 	ao = mix(0.14, 1.0, smoothstep(-0.10, 0.95, p.y));
 }
@@ -238,30 +251,41 @@ void fragment() {
 		r = 0.52;
 		if (perto > 0.0) {
 			// rosto pintado pela posição: olhos, sobrancelha, boca, bochecha e barba por fazer
-			vec3 pele = cc / max(COLOR.g, 0.3);
 			float cara = step(0.0, rp.z) * step(abs(rp.y + 0.02), 0.13);
+			float f = cara * smoothstep(0.039, 0.056, rp.z);
+			float shape = rnd(cu.x * 77.0);
 			vec2 e = vec2(abs(rp.x) - 0.0315, rp.y);
-			float aber = 0.0036 + 0.0012 * rnd(cu.x * 77.0);
+			e.y -= e.x * (0.14 * shape - 0.046);
 			float phase = fract(TIME * (0.186 + 0.12 * cu.w) + cu.x * 4.77);
-			aber *= mix(0.16, 1.0, smoothstep(0.005, 0.023, abs(phase - 0.5)));
-			float ol = e.x * e.x / (0.0132 * 0.0132) + e.y * e.y / (aber * aber);
-			float f = cara * step(0.045, rp.z);
-			float ei = length(e - vec2(-0.0012, 0.0006)) * 1.12;
-			// de alguns metros para trás o olho vira sombra da órbita, não um desenho
-			float nitido = 1.0 - smoothstep(0.0010, 0.0030, px);
-			vec2 orb = vec2(e.x / 0.021, (e.y - 0.003) / 0.013);
-			c *= 1.0 - 0.42 * f * exp(-dot(orb, orb));
-			vec3 iris = mix(vec3(0.05, 0.025, 0.012), vec3(0.16, 0.20, 0.20), step(0.8, rnd(cu.w * 13.0)) * step(cu.z, 0.4));
-			vec3 olho = mix(iris, cc / max(COLOR.g, 0.3) * 0.25 + vec3(0.19, 0.175, 0.165), smoothstep(0.0050, 0.0066, ei));
-			olho = mix(vec3(0.004), olho, smoothstep(0.0020, 0.0028, ei));
-			olho *= 0.55 + 0.45 * smoothstep(aber, -aber, e.y);
-			c = mix(c, c * 0.66, f * nitido * (1.0 - smoothstep(1.0, 1.7, ol)));       // cílios e contorno
-			c = mix(c, olho, f * nitido * (1.0 - smoothstep(0.80, 1.10, ol)));
-			r = mix(r, 0.22, f * nitido * step(ol, 1.0));
-			float sob = (1.0 - smoothstep(0.0025, 0.0060, abs(e.y - 0.0205 + e.x * e.x * 9.0))) * (1.0 - smoothstep(0.016, 0.022, abs(e.x + 0.001)));
-			c = mix(c, c * 0.50, f * nitido * sob * 0.5);
+			float aber = (0.0036 + 0.0012 * shape) * mix(0.12, 1.0, smoothstep(0.005, 0.023, abs(phase - 0.5)));
+			float aa = clamp(px * 0.39, 0.00018, 0.0035);
+			// A órbita continua visível quando os olhos já são subpixel.
+			vec2 orb = vec2(e.x / 0.022, (e.y - 0.004) / 0.012);
+			c *= 1.0 - (0.23 + 0.09 * shape) * f * perto * exp(-dot(orb, orb));
+			float nitido = 1.0 - smoothstep(0.0026, 0.0078, px);
+			if (nitido * f > 0.0) {
+				float arco = max(0.0, 1.0 - e.x * e.x * 5570.0);
+				float lid = abs(e.y) - aber * arco;
+				float ol = nitido * f * (1.0 - smoothstep(0.0115, 0.0145, abs(e.x)));
+				float eye = (1.0 - smoothstep(-aa, aa, lid)) * ol;
+				float ei = length(e - vec2(-0.0011, 0.0005));
+				vec3 iris = mix(vec3(0.05, 0.025, 0.012), vec3(0.16, 0.20, 0.20), step(0.8, rnd(cu.w * 13.0)) * step(cu.z, 0.4));
+				vec3 olho = mix(iris, cc * 0.15 + vec3(0.23, 0.215, 0.205), smoothstep(0.0054 - aa, 0.0054 + aa, ei));
+				olho = mix(vec3(0.004), olho, smoothstep(0.0024 - aa, 0.0024 + aa, ei));
+				olho *= 1.0 - 0.45 * smoothstep(-aber, aber, e.y);
+				c *= 1.0 - 0.38 * ol * (1.0 - smoothstep(-aa, aa + 0.0013, lid));
+				c = mix(c, olho, eye);
+				r = mix(r, 0.26, eye);
+			}
+			// O arco afina na cauda e deixa o espaço entre as sobrancelhas livre.
+			float tail = smoothstep(-0.018, 0.022, e.x);
+			float height = 0.015 + 0.004 * shape + (0.004 + 0.002 * cu.w) * sin(3.32 * tail);
+			float width = (0.0021 + 0.0014 * cu.w) * (1.0 - 0.72 * tail * tail);
+			float sob = 1.0 - smoothstep(width - aa, width + aa, abs(e.y - height));
+			sob *= smoothstep(-0.022, -0.015, e.x) * (1.0 - smoothstep(0.014, 0.024, e.x));
+			c *= 1.0 - f * perto * sob * (0.58 - 0.18 * cu.w);
 			c = mix(c, c * vec3(1.10, 0.86, 0.82), cara * perto * 0.5 * (1.0 - smoothstep(0.012, 0.030, length(vec2(abs(rp.x) - 0.040, rp.y + 0.040)))));
-			float barba = cara * smoothstep(-0.035, -0.055, rp.y) * step(0.45, rnd(cu.w * 29.0)) * step(0.002, COLOR.g);
+			float barba = cara * (1.0 - smoothstep(-0.055, -0.035, rp.y)) * step(0.45, rnd(cu.w * 29.0)) * step(0.002, COLOR.g);
 			c *= 1.0 - 0.16 * barba * perto;
 			c *= 0.93 + 0.14 * mix(0.5, n3(rp * 60.0 + cu.x), perto);
 		}

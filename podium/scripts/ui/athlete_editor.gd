@@ -9,10 +9,12 @@ const CUTS := {
 	"afro":"Afro", "crespo_fade":"Crespo degradê", "halo":"Afro arredondado", "nago":"Nagô", "nago_longo":"Nagô em ondas", "chanel":"Chanel", "chanel2":"Chanel curvo", "bob_ondas":"Chanel ondulado",
 	"longo":"Longo", "rabo":"Rabo baixo", "rabo_alto":"Rabo alto", "coque":"Coque alto", "coque2":"Coque baixo",
 	"rabos_duplos":"Rabos duplos", "coques_duplos":"Coques duplos", "trancas_duplas":"Tranças duplas",
+	"crop":"Crop texturizado", "pompa":"Pompadour", "burst":"Burst fade", "franja_cacheada":"Franja cacheada", "lob":"Long bob", "bixie":"Bixie",
 	"tranca":"Trança", "tranca2":"Trança lisa", "careca":"Sem cabelo"
 }
 const BEARDS := {"":"Sem barba", "por_fazer":"Por fazer", "curta":"Curta", "cheia":"Cheia", "longa":"Longa",
-	"bigode":"Bigode", "cavanhaque":"Cavanhaque", "queixo":"Queixo", "costeleta":"Costeletas", "sem_bigode":"Sem bigode"}
+	"bigode":"Bigode", "cavanhaque":"Cavanhaque", "queixo":"Queixo", "costeleta":"Costeletas", "sem_bigode":"Sem bigode",
+	"chevron":"Bigode chevron", "balbo":"Balbo", "ancora":"Âncora", "caixa":"Quadrada curta", "italiana":"Italiana em degradê"}
 const FABRIC := {-1:"Justo", 0:"Normal", 1:"Solto"}
 const HAIR := {"#100e0d":"Preto", "#1b1613":"Ébano", "#26180f":"Café", "#33231d":"Cacau", "#493327":"Noz",
 	"#57372b":"Chocolate", "#6b503f":"Castanho claro", "#766454":"Taupe", "#94734a":"Loiro avelã",
@@ -41,7 +43,8 @@ const PANELS := {
 		["Pele","pele",SKIN],["Olhos","olhos",EYES],["Uniforme","kit"],["Caimento","caimento",FABRIC],["Sortear outro visual","novo"]],
 	"Corpo":[["Altura","altura",[1.50,2.10,0.01]],["Musculatura","musculo",[0.24,1,0.04]],["Gordura corporal","gordura",[0.06,0.90,0.03]],
 		["Ombros","genes.ombros",[-0.85,1,0.05]],["Braços","genes.m_bracos",[-0.45,1,0.05]],["Tórax","porte.torax",[-0.06,0.115,0.005]],
-		["Cintura","genes.cintura",[-0.7,0.75,0.05]],["Quadril","genes.quadril",[-0.7,0.8,0.05]],["Coxas","porte.coxa",[-0.06,0.14,0.01]]],
+		["Cintura","genes.cintura",[-0.7,0.75,0.05]],["Quadril","genes.quadril",[-0.7,0.8,0.05]],["Coxas","porte.coxa",[-0.06,0.14,0.01]],
+		["Porte por prova","origem_corpo"]],
 	"Rosto":[["Comprimento","retrato.face"],["Largura","genes.cabeca_larg"],["Maçãs do rosto","retrato.zigoma"],["Bochechas","genes.bochechas"],
 		["Mandíbula","genes.mandibula"],["Queixo","retrato.queixo"],["Projeção","genes.queixo_proj"],["Orelhas","genes.orelhas"],["Sardas","sardas",[0,1,0.05]]],
 	"Traços":[["Altura da cabeça","genes.rosto_comp"],["Profundidade","genes.cabeca_comp"],["Testa","genes.testa"],
@@ -145,6 +148,7 @@ func choose(i: int) -> void:
 ## Compatibilidade com atletas salvos antes do painel de detalhes.
 func _defaults(card: Dictionary) -> void:
 	var spec: Dictionary = card["spec"]
+	spec["origem_corpo"] = str(spec.get("origem_corpo",""))
 	spec["tatuagem"] = int(spec.get("tatuagem", -1))
 	spec["pelos"] = clampi(int(spec.get("pelos", -1)), -1, 3)
 	spec["esmalte"] = clampi(int(spec.get("esmalte", 0)), 0, 8)
@@ -221,8 +225,17 @@ func preview(st: Studio, h: Hud, _dt: float) -> Array:
 
 func rows() -> Array:
 	var fields: Array = PANELS.values()[tab]
-	if tab == 5 and draft["spec"]["barba_tipo"] == "":
-		return [fields[0], fields[1], fields[-1]]
+	if tab == 5:
+		var style: String = draft["spec"]["barba_tipo"]
+		if style == "":
+			return [fields[0], fields[1], fields[-1]]
+		# O comprimento aparente da barba por fazer é menor que o
+		# do bigode. As duas faixas ainda permitem ajuste de meio mm.
+		if style in ["por_fazer", "bigode", "chevron"]:
+			var compact := fields.duplicate()
+			var limits := [0.0005,0.0035,0.0005] if style == "por_fazer" else [0.002,0.011,0.0005]
+			compact[2] = [fields[2][0], fields[2][1], limits]
+			return compact
 	if tab == 4:
 		var cut: String = draft["spec"]["cabelo"]
 		if cut == "careca":
@@ -232,11 +245,62 @@ func rows() -> Array:
 	return fields
 
 
+## A origem continua visível quando a pessoa ajusta as medidas à mão.
+## O ajuste só troca o corpo. O rosto, o nome e as escolhas da roupa ficam.
+var _builds := {}
+
+
+func body_choices() -> Dictionary:
+	var sex := str(draft.sexo)
+	if _builds.has(sex):
+		return _builds[sex]
+	var choices := {}
+	var seen := {}
+	for ev: Dictionary in DB.sports:
+		if str(ev.sexo) not in [sex, "x"]:
+			continue
+		var category := str(ev.esporte)
+		var discipline := Person.Physique.discipline(ev.forte, ev.id)
+		var key := category + "|" + discipline
+		if seen.has(key):
+			continue
+		seen[key] = true
+		var labels := {"atletismo":"Velocidade", "barreiras":"Barreiras", "altura":"Salto em altura",
+			"meio_fundo":"Meio-fundo", "arremesso":"Arremesso", "dardo":"Dardo",
+			"saltos_pista":"Saltos de pista", "maratona":"Maratona", "keirin":"Keirin"}
+		choices[ev.id] = labels.get(discipline,category)
+	_builds[sex] = choices
+	return choices
+
+
+func apply_body(id: String) -> void:
+	var ev := Roster.event(id)
+	if ev.is_empty() or not body_choices().has(id):
+		return
+	# O mesmo perfil reencontra as mesmas medidas ao percorrer a lista.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("porte|%s|%d" % [id, int(draft.semente)])
+	var model := Person.create(country,draft.sexo,ev.corpo,rng,ev.forte,id)
+	var ref: Dictionary = model.spec
+	remember()
+	var spec: Dictionary = draft.spec
+	for k: String in ["altura","musculo","gordura","porte"]:
+		spec[k] = ref[k]
+	for k: String in Person.GENES_BODY + ["m_peito","m_bracos","gluteo"]:
+		if ref.genes.has(k):
+			spec.genes[k] = ref.genes[k]
+	spec.origem_corpo = id
+	zoom = 0
+	Hud.speak("Porte de %s, %d centímetros, %d quilos." % [
+		body_choices()[id],roundi(spec.altura*100),Person.Physique.weight_kg(spec,draft.sexo == "f")])
+
+
 func options(field: Array) -> Variant:
 	if str(field[1]).begins_with("sortear_"):
 		return null
 	match field[1]:
 		"kit": return kits
+		"origem_corpo": return body_choices()
 		"traco":
 			var out := {}
 			for k: String in Person.TRACOS:
@@ -315,6 +379,12 @@ func adjust(d: int, ratio := -1.0) -> void:
 		return
 	if path == "novo" or path.begins_with("sortear_"):
 		_randomize_group(path)
+		return
+	if path == "origem_corpo":
+		var ids := body_choices().keys()
+		var current := ids.find(target[key])
+		var next := (0 if d > 0 else ids.size()-1) if current < 0 else posmod(current+d,ids.size())
+		apply_body(ids[next])
 		return
 	if path == "kit":
 		kind = kits.keys()[posmod(kits.keys().find(kind) + d, kits.size())]
@@ -585,7 +655,7 @@ func draw(h: Hud) -> void:
 			h.draw_rect(Rect2(rect.position.x, rect.end.y-4*scale,tw-2,4*scale),GOLD if tab==i else Brand.INK2)
 			h.clickables.append([rect,"aba%d"%i])
 		var fields := rows()
-		var rhythm := 44.0 if tab == 1 else (42.0 if tab == 6 else 55.0)
+		var rhythm := 40.0 if tab == 1 else (42.0 if tab == 6 else 55.0)
 		for i in fields.size():
 			draw_field(h, fields[i],i, Rect2(x, (235+i*rhythm)*scale,width,(rhythm-4)*scale),scale)
 		if tab == 1:
@@ -680,7 +750,9 @@ func draw_field(h: Hud, field: Array, i: int, r: Rect2, s: float) -> void:
 			"idade": label = "%d anos" % val
 			"afastamento_mm": label = ("%.1f mm" % val).replace(".",",")
 			"altura": label = "%d cm" % roundi(float(val)*100)
-			"barba_comp": label = "%d mm" % roundi(float(val)*1000)
+			"barba_comp":
+				var mm := float(val) * 1000.0
+				label = "%d mm" % roundi(mm) if is_equal_approx(mm, roundf(mm)) else ("%.1f mm" % mm).replace(".",",")
 			"retrato.implantacao": label = ("%+.1f mm" % (float(val)*1000)).replace(".",",")
 	h.text(Vector2(center,y),label,21*s,c,"texto_forte",0,0,cap)
 	h.clickables.append([r,"linha/%d/0"%i])

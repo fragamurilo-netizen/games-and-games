@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx, diffuse_burley;
 // Mar aberto e lago: ondas somadas (as mesmas contas de Sea.h na CPU), rajadas que escurecem a água,
-// carneiros nas cristas e espuma dos barcos guardada num mapa que se repete a cada `lado` metros.
+// carneiros nas cristas e espuma dos barcos guardada num mapa circular, levada pela corrente.
 uniform vec4 ondas[7];             // kx, kz, amplitude, frequência
 uniform vec4 rajadas[8];           // x, z, raio, força (+ rajada, - calmaria)
 uniform vec3 fundo : source_color = vec3(0.012, 0.085, 0.14);
@@ -9,7 +9,7 @@ uniform vec3 raso : source_color = vec3(0.03, 0.30, 0.34);
 uniform vec3 cor_espuma : source_color = vec3(0.93, 0.97, 1.0);
 uniform sampler2D ruido : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bolhas : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rastro : filter_linear, repeat_enable;   // R hora em que a espuma nasceu, G força
+uniform sampler2D rastro : filter_nearest, repeat_enable;   // R hora em que a espuma nasceu, G força
 uniform float lado = 128.0;
 uniform float hora = 0.0;
 uniform vec2 vento = vec2(0.0, -6.0);
@@ -36,6 +36,35 @@ float altura(vec2 p, float cel, out vec2 g) {
 		g += o.xy * (o.z * f * 2.0 * e * cos(a));
 	}
 	return h;
+}
+
+// Filtrar a hora de nascimento mistura espuma nova com texels vazios.
+// Decair e testar a origem de cada amostra antes da interpolação.
+float espuma_em(vec2 cel, vec2 n) {
+	vec2 uv = (cel + 0.5) / n;
+	vec4 tr = textureLod(rastro, uv, 0.0);
+	if (tr.g <= 0.0 || any(notEqual(floor(uv),tr.ba))) {
+		return 0.0;
+	}
+	float idade = max(hora - tr.r, 0.0);
+	return tr.g * exp(-idade / vida) * step(idade, vida * 4.0);
+}
+
+float rastro_em(vec2 q, float pixel, out vec2 inclina) {
+	vec2 n = vec2(textureSize(rastro,0));
+	vec2 u = q * n / lado;
+	inclina = vec2(0.0);
+	if (pixel > 0.5) {
+		return espuma_em(floor(u),n) * (1.0-smoothstep(0.5,1.1,pixel));
+	}
+	vec2 i = floor(u-0.5);
+	vec2 f = fract(u-0.5);
+	float a = espuma_em(i,n);
+	float b = espuma_em(i+vec2(1.0,0.0),n);
+	float c = espuma_em(i+vec2(0.0,1.0),n);
+	float d = espuma_em(i+vec2(1.0,1.0),n);
+	inclina = vec2(mix(b-a,d-c,f.y),mix(c-a,d-b,f.x));
+	return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
 }
 
 void vertex() {
@@ -74,10 +103,9 @@ void fragment() {
 	float forca = mexida * (0.34 + 0.55 * max(raj, -0.45));
 	g += det * forca;
 	// rastro dos barcos
-	vec2 ru = p / lado;
-	vec2 tr = texture(rastro, ru).rg;
-	float idade = max(hora - tr.r, 0.0);
-	float esp = tr.g * exp(-idade / vida) * step(idade, vida * 4.0);
+	vec2 borda;
+	float esp = rastro_em(q, px, borda);
+	g += borda * 0.13 + det * (esp * 0.22);
 	vec3 nw = normalize(vec3(-g.x, 1.0, -g.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);

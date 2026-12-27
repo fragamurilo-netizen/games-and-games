@@ -87,15 +87,21 @@ void fragment() {
 		float g = max(c.r, max(c.g, c.b));
 		float sat = (g - min(c.r, min(c.g, c.b))) / max(g, 0.001);
 		float verde = smoothstep(0.0, 0.12, c.g - max(c.r, c.b));
-		float saturation = look == 2 ? 0.84 : (look == 1 ? 1.05 : 0.93);
+		float saturation = look == 2 ? 0.84 : (look == 1 ? 0.985 : 0.945);
 		saturation -= 0.11 * verde + 0.13 * smoothstep(0.55, 0.95, sat);
 		c = mix(vec3(luma(c)), c, mix(saturation, 1.0, skin * 0.75));
 		// Contraste em luminância, com o pé da curva mais aberto nas
 		// arquibancadas. Devolve a crominância sem recortar um canal
 		// isolado nas luzes de quadra, nas camisas claras ou na pele.
 		float y = clamp(luma(c),0.0,1.0);
-		float curve = y + (y-0.43)*y*(1.0-y)*(look == 1 ? 0.22 : 0.26);
-		curve += shadow*(look == 2 ? 0.005 : 0.010);
+		// Curva monotônica. A luz difusa recupera a leitura do rosto e
+		// a curva comprime os realces sem deslocar o preto e o branco.
+		float shoulder = smoothstep(0.58, 0.96, y);
+		float toe = 1.0 - smoothstep(0.16, 0.54, y);
+		float curve = y + y * (1.0-y) * (toe * (look == 1 ? 0.164 : 0.118) - 0.08 * shoulder);
+		if (look == 2) {
+			curve = y + (y-0.43)*y*(1.0-y)*0.26 + shadow*0.005;
+		}
 		vec3 chroma = c - vec3(y);
 		float high = max(0.001,max(chroma.r,max(chroma.g,chroma.b)));
 		float low = max(0.001,-min(chroma.r,min(chroma.g,chroma.b)));
@@ -104,7 +110,7 @@ void fragment() {
 		c = vec3(curve) + chroma * mix(clamp(0.94*room,0.0,1.0),1.0,knee);
 		c += shadow * (look == 2 ? 0.012 : 0.003);
 		float rim = smoothstep(0.18, 1.0, dot(q * vec2(1.5, 1.25), q * vec2(1.5, 1.25)));
-		c *= 1.0 - (look == 2 ? 0.12 : 0.036) * rim;
+		c *= 1.0 - (look == 2 ? 0.12 : 0.009) * rim;
 		// grão do sensor: mais nos meios-tons e na sombra, quase nada no branco; muda a cada quadro
 		vec2 gp = floor(uv / px / max(1.0, 1.0 / (px.y * 1080.0)));
 		float t = floor(mod(TIME * 30.0, 512.0));

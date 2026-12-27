@@ -66,6 +66,7 @@ float stitch(float offset, float radius, float pixel) {
 #include "kit_combat.gdshaderinc"
 #include "kit_competition.gdshaderinc"
 #include "kit_sand.gdshaderinc"
+#include "kit_tailoring.gdshaderinc"
 
 // Converte a altura de uma costura na inclinação do tecido em espaço de câmera.
 vec3 sewn_normal(vec3 n, vec3 pos, float height) {
@@ -155,12 +156,16 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 		float line = ax - (0.096 + 0.032 * sin(t * 6.4 - 0.6));
 		float panel = smoothstep(-s, s, line);
 		float taper = smoothstep(-0.58, -0.02, t);
-		float seam = stitch(line + 0.008, 0.0018, s);
+		// União plana sem pesponto aparente. A fita é ligeiramente
+		// mais escura e os dois bordos curvam com o recorte lateral.
+		float bonded = stitch(line+0.008,0.0055,s);
+		float seam = stitch(abs(line+0.008)-0.0051,0.00082,s);
 		float band = stitch(line - 0.012, 0.008, s);
 		c = mix(c, top_col2, 0.58 * panel);
 		c = mix(c, top_col3, band * (0.30 + 0.65 * taper));
-		c = mix(c, white, 0.57 * seam);
-		height += 0.00045 * seam;
+		c *= 1.0 - 0.18*bonded;
+		c = mix(c, white, 0.34 * seam);
+		height += 0.00023*bonded - 0.00012*seam;
 		if (design == CUT_POLO) {
 			float arc = t - 0.44 - 0.12 * sin(c0.x * 2.8);
 			c = mix(c, top_col2, 0.85 * smoothstep(-aa, aa, -arc));
@@ -263,6 +268,8 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 			c = mix(c, top_col2, 0.65 * stitch(yoke, 0.014, s));
 			c = mix(c, top_col3, stitch(yoke + 0.021, 0.0026, s));
 		}
+	} else if (winter_shell()) {
+		c = snow_panels(c,bottom,s,height);
 	} else if (design == CUT_CYCLING || design == CUT_NEOPRENE) {
 		if (bottom) {
 			float cuff = (bot_leg - leg) * limbs_m;
@@ -271,11 +278,18 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 		} else if (sleeve) {
 			c = mix(c, top_col2, smoothstep(0.15, 0.24, arm));
 		} else if (front) {
-			float zip = stitch(x, 0.004, s);
-			float pull = stitch(x, 0.006, s) * stitch(t - 0.85, 0.021, aa);
-			c = mix(c, navy, 0.94 * zip);
-			c = mix(c, white, 0.83 * pull);
-			height += zip * 0.0008 + pull * 0.0018;
+			c = zip_tape(c,x,(t-0.855)*torso_m,s,design == CUT_NEOPRENE,height);
+		} else if (design == CUT_CYCLING) {
+			// Três bolsos traseiros. A borda elástica fica abaixo da
+			// identificação e chega à lateral em uma curva contínua.
+			float edge = (t-top_hem)*torso_m - 0.137 + 1.52*x*x;
+			float zone = (1.0-smoothstep(0.106,0.131,ax)) * (1.0-smoothstep(-s,s,edge));
+			float lip = stitch(edge+0.006,0.005,s)*zone;
+			float split = stitch(ax-0.041,0.0014,s)*zone;
+			c = mix(c,top_col2,0.24*zone);
+			c = mix(c,trim_col,0.62*lip);
+			c *= 1.0-0.26*split;
+			height += 0.0012*zone + 0.0014*lip - 0.00077*split;
 		}
 	} else if (design == CUT_VEST && !bottom && !sleeve) {
 		float strap = stitch(t - 0.34, 0.028, aa) + stitch(t - 0.53, 0.028, aa);
@@ -420,7 +434,7 @@ void fragment() {
 		// A calça de skate e a de quimono sobem até a cintura.
 		// Quando uma coxa empurra a aba para o lado, a perna da
 		// calça continua fechada mesmo na flexão máxima.
-		float fold = (design == CUT_SKATE || design == CUT_GI) ? torso_m : 0.009 + 0.009 * UV2.y;
+		float fold = (design == CUT_SKATE || design == CUT_GI || (winter_shell() && top_pattern == 6)) ? torso_m : 0.009 + 0.009 * UV2.y;
 		if (overlap_m > (skirt ? 0.004 : fold)) {
 			discard;
 		}
@@ -431,6 +445,11 @@ void fragment() {
 	bool satin = elastico > 1.5;
 	float loose = UV2.y;
 	float coating = (satin && bottom) ? 0.79 : (canvas ? 0.0 : cloth_gloss);
+	bool winter = winter_shell();
+	bool sealed = design == CUT_AQUATIC || design == CUT_POLO || design == CUT_NEOPRENE;
+	if (winter) {
+		coating = top_pattern == 6 ? 0.19 : 0.36;
+	}
 	float ridge = 0.0;
 	float patch = 0.0;
 	float print_mask = 0.0;
@@ -585,6 +604,15 @@ void fragment() {
 	ridge += binding * (canvas ? 0.0024 : 0.0011) + stripe * 0.0003;
 	// barra canelada: gola, punho e perna
 	float inb = 1.0 - smoothstep(trim_w * 0.8, trim_w, d);
+	if (design == CUT_BASKETBALL && !bottom) {
+		// O viés envolve cava e gola em duas cores, com variação
+		// estável por fornecedor da delegação.
+		float stripe2 = stitch(d-0.004,0.0017,px);
+		float accent = stitch(d-0.010,0.0010,px);
+		c = mix(c,top_col,supplier==1 ? stripe2 : accent);
+		c = mix(c,top_col3,supplier==3 ? stripe2 : accent*0.70);
+		ridge += 0.00044*stripe2 + 0.00027*accent;
+	}
 	float cane = 0.5 + 0.5 * sin((c0.x * 0.19 + c0.y + c1.y * 0.02) * 1500.0);
 	float fc0 = clamp(1.3 - fwidth(c0.x) * 90.0, 0.0, 1.0);
 	c *= 1.0 - 0.13 * inb * cane * fc0 * (1.0 - cloth_gloss);
@@ -676,6 +704,12 @@ void fragment() {
 	// O viés faz uma sombra estreita e reflete na borda elevada.
 	float welt = exp(-abs(d - trim_w) / max(0.002, px)) * fade;
 	float twin = stitch(d - trim_w - 0.007, 0.0006, px) * dash;
+	if (sealed) {
+		// O viés soldado não recebe a fileira de agulhas da camiseta.
+		st *= 0.16;
+		twin = 0.0;
+		welt *= 0.55;
+	}
 	c *= 1.0 + 0.20 * welt - (0.38 * st + 0.19 * twin) * fade;
 	ridge += (0.00055 * welt - 0.00032 * st - 0.00018 * twin) * fade;
 	if (canvas && !bottom && c0.z < 0.5) {
@@ -836,7 +870,7 @@ void fragment() {
 	float yarn = 0.0;
 	// Piquê de jogo, trama aberta nas laterais e cetim de boxe
 	// refletem a luz em direções diferentes. Um único passo por ponto.
-	if (!canvas && !tie && px_m < 0.0045) {
+	if (!canvas && !tie && !winter && !sealed && px_m < 0.0045) {
 		float focus = 1.0 - smoothstep(0.00068, 0.0025, px_m);
 		float free_thread = focus * (1.0 - max(patch, print_mask));
 		vec2 pitch = vec2(warp.x - 0.16 * warp.y, warp.y) * vec2(418.0, 337.0);
@@ -860,6 +894,23 @@ void fragment() {
 		}
 		c *= 1.0 - fiber_depth * (0.39 + 0.16 * fabric_water);
 		ridge -= 0.00046 * fiber_depth;
+	}
+	// A trama aberta é uma alteração de cor e relevo das zonas
+	// ventiladas, preservando a cobertura opaca do uniforme.
+	float weave_px = length(fwidth(warp));
+	float porous = ventilation(warp,weave_px,bottom,d,stretch,1.0-max(patch,print_mask));
+	ridge -= 0.00048*porous;
+	c *= 1.0-0.37*porous;
+	if (winter && weave_px < 0.006) {
+		// Fio de reforço quadriculado da jaqueta e microcanais do
+		// macacão laminado. A escala vem do molde e não da tela.
+		float detail = (1.0-smoothstep(0.0014,0.0056,weave_px))*(1.0-max(patch,print_mask));
+		vec2 grid = abs(fract(warp/0.0085)-0.5)*0.0085;
+		float thread = stitch(min(grid.x,grid.y),0.00055,weave_px);
+		float knit = 0.41*cos(1050.0*warp.x+44.0*warp.y);
+		yarn = detail*(top_pattern == 6 ? thread-0.23 : knit);
+		c *= 1.0+0.16*yarn;
+		ridge += 0.00016*yarn;
 	}
 	float hea = mix(0.5, noise2(wu * 23.0), clamp(1.5 - px_m * 300.0, 0.0, 1.0)) * 0.6 + mix(0.5, noise2(wu * 61.0 + 3.0), clamp(1.5 - px_m * 800.0, 0.0, 1.0)) * 0.4;
 	c *= 0.95 + 0.10 * hea;
@@ -942,7 +993,7 @@ void fragment() {
 	NORMAL = sewn_normal(NORMAL, VERTEX, ridge * (1.0 - smoothstep(0.003, 0.010, span)));
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, (canvas ? 1.02 : 0.94) * amt);
 	// a trama só existe de perto: de longe ela viraria faixas que tremem
-	float trama = (1.0 - smoothstep(0.00078, 0.0026, length(fwidth(warp)))) * (1.0 - 0.72 * max(print_mask, patch));
+	float trama = (1.0 - smoothstep(0.00078, 0.0026, weave_px)) * (1.0 - 0.72 * max(print_mask, patch));
 	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, (canvas ? 0.68 : 0.31) * trama * (1.0 - 0.39 * film));
 	ALBEDO = c;
 	float fiber = (we.a - 0.5) * trama;
@@ -952,6 +1003,7 @@ void fragment() {
 	// na película d'água e na tinta aplicada sobre a trama.
 	float nap = (1.0 - max(print_mask, patch)) * (1.0 - film) * (1.0 - coating);
 	float finish = mix(0.91, 0.53, coating) + nap * (0.14 * (hea - 0.5) + (canvas ? 0.034 : 0.0)) + 0.070 * buraco - 0.19 * fiber + 0.051 * yarn;
+	finish += 0.048*porous;
 	finish = mix(finish, 0.56 - 0.13 * film, print_mask);
 	finish = mix(finish, 0.72 - 0.16 * film, patch);
 	finish = mix(finish, 0.31 + 0.25 * absorption, film * (0.72 - 0.38 * absorption));

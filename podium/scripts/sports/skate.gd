@@ -755,7 +755,7 @@ func _manual(dt: float, sp: float, flat: bool) -> void:
 		man["dt"] = rng.randf_range(0.3, 0.6)
 		man["dr"] = rng.randf_range(-0.9, 0.9) * byd(0.6, 1.0, 1.35) / ease_k()
 	var b := float(man["bal"])
-	b += (b * 1.5 + float(man["dr"]) - Ctl.dir.y * 3.0) * dt
+	b += (b * (1.5 - 1.25 * Ctl.aid(Ctl.Aid.BALANCE)) + float(man["dr"]) - Ctl.dir.y * 3.0) * dt
 	man["bal"] = b
 	if b > 1.0 and mode == "chao":
 		_wipe("CAIU PARA A FRENTE" if man.get("nose", false) else "CAIU PARA TRÁS")
@@ -955,7 +955,7 @@ func _grind(dt: float) -> void:
 	# equilíbrio: a tábua tomba para um lado e o corpo corrige
 	if fmod(rail_t, 0.35) < dt:
 		bal_d = rng.randf_range(-1.1, 1.1) * byd(0.6, 1.0, 1.35) / ease_k()
-	bal += (bal * 1.8 + bal_d + Ctl.dir.x * 3.2) * dt
+	bal += (bal * (1.8 - 1.4 * Ctl.aid(Ctl.Aid.BALANCE)) + bal_d + Ctl.dir.x * 3.2) * dt
 	if absf(bal) > 1.0 and rail_t > 0.2:
 		_wipe("ESCAPOU DO TRILHO")
 		return

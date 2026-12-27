@@ -2532,7 +2532,7 @@ func _option(m: Mover, dir := Vector3.ZERO) -> Array:
 		var sc := 0.0
 		if dir != Vector3.ZERO:
 			var an := absf(Vector2(dir.x, dir.z).angle_to(Vector2(v.x, v.z)))
-			sc = -an * 3.2 - d / HL * 1.2 + minf(lane, 2.5) * 0.25
+			sc = Ctl.pass_score(an,d / HL,lane,m == ctl and s == 0)
 			if o.data["gk"]:
 				sc -= 1.5
 		else:

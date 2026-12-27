@@ -25,6 +25,7 @@ const PLACES := {
 	"quadra": [Color("#E39A34"), ["Basquete", "Basquete 3x3", "Vôlei", "Vôlei de praia", "Handebol", "Tênis", "Tênis de mesa", "Badminton", "Squash"]],
 	"combate": [Color("#CF3F5C"), ["Boxe", "Taekwondo", "Esgrima", "Judô", "Luta livre"]],
 	"ginasio": [Color("#8C6BE0"), ["Ginástica artística", "Ginástica de trampolim", "Ginástica rítmica"]],
+	"inverno": [Color("#71BCE2"), ["Esqui alpino", "Snowboard"]],
 	"rua": [Color("#23B3A6"), ["Skate", "Ciclismo BMX", "Escalada esportiva", "Ciclismo de estrada", "Ciclismo de pista", "Tiro esportivo"]],
 }
 

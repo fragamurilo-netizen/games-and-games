@@ -23,6 +23,7 @@ varying vec4 fio;
 varying float beira;               // de um lado ao outro da fita, -1 a 1 (os vértices vêm em pares)
 varying vec3 dir;
 varying vec3 tinta;
+varying float fiber_variance;
 
 float h1(float x) {
 	return fract(sin(x * 12.9898) * 43758.5453);
@@ -181,7 +182,12 @@ void fragment() {
 	}
 	NORMAL = normalize(NORMAL + BINORMAL * (curvature * 0.22 + channel * 0.13 + grain * 0.078 + 0.19 * shade + 0.10 * (tuft - 0.5) + 0.053 * bundle));
 	dir = normalize(TANGENT + 0.27 * curl * BINORMAL * sin(lock_turn) + NORMAL * ((risco - 0.5) * 0.22 * perto + (fio.x - 0.5) * 0.10 + 0.045 * grain + 0.16 * shade + 0.12 * (tuft - 0.5)));
-	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha);
+	// A direção varia dentro de um pixel, sobretudo em cachos e pontas finas.
+	// Integre o brilho da fibra antes que a mecha vire uma série de pontos.
+	vec3 du = dFdx(dir);
+	vec3 dv = dFdy(dir);
+	fiber_variance = min(0.032, (dot(du, du) + dot(dv, dv)) / 12.0);
+	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha) + 0.9 * fiber_variance;
 	SPECULAR = 0.05;
 	AO = fundo;
 	AO_LIGHT_AFFECT = 0.55;
@@ -202,8 +208,10 @@ void light() {
 	// fio escuro reflete a mesma faixa de luz, só que estreita: um brilho largo o deixava grisalho
 	float claro = smoothstep(0.015, 0.16, dot(tinta, vec3(0.3, 0.59, 0.11)));
 	float k = mix(mix(210.0, 96.0, claro) - 18.0 * crespo, 230.0, sheen);
-	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (mix(0.036, 0.043, claro) + 0.018 * sheen) * (1.0 - 0.49 * crespo);
-	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
+	// A faixa especular alarga e perde pico na mesma proporção.
+	float energy = inversesqrt(1.0 + k * fiber_variance);
+	float s1 = pow(max(1.0 - a * a, 0.0), 0.5 * k * energy * energy) * energy * (mix(0.036, 0.043, claro) + 0.018 * sheen) * (1.0 - 0.49 * crespo);
+	float s2 = pow(max(1.0 - b * b, 0.0), 12.0);
 	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.62 + 0.0015) * s2 * 0.48) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás
 	// O pigmento absorve mais azul do que vermelho. Na contraluz

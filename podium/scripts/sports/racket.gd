@@ -2190,13 +2190,15 @@ func _walk(i: int, dt: float) -> void:
 			run = clampf(Vector2(tx - p.x, tz - p.z).length() / left, run, minf(run * 1.28, 6.6))
 		if i == 0:
 			var help := byd(0.92, 0.66, 0.36)
+			var assist := Ctl.aid(Ctl.Aid.POSITION)
+			help = lerpf(help,1.0 if assist > 0.0 else 0.0,absf(assist))
 			var vx := clampf((tx - p.x) / left * 1.3, -run, run) * help
 			if absf(Ctl.dir.x) > 0.2:
 				vx = Ctl.dir.x * run
 				# freia sozinho quando já está no lugar certo
 				if signf(tx - p.x) != signf(Ctl.dir.x) and absf(tx - p.x) < 0.5:
 					vx *= 0.25
-			if estica and (absf(Ctl.dir.x) < 0.2 or signf(Ctl.dir.x) == signf(tx - p.x)):
+			if estica and ((assist >= 0.0 and absf(Ctl.dir.x) < 0.2) or signf(Ctl.dir.x) == signf(tx - p.x)):
 				vx = clampf((tx - p.x) / left, -run, run)
 			want = Vector3(vx, 0, clampf((tz - p.z) / left * 1.4, -run, run))
 		else:

@@ -1,12 +1,31 @@
-PODIUM - versão 1.6.0 para Windows
+PODIUM - versão 1.7.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
    Siga as orientações de segurança do Windows ao abrir Podium.exe.
-3. No menu, "Prova livre" abre qualquer uma das 156 provas direto. Na lista, Q mostra as regras de cada esporte.
+3. No menu, "Prova livre" abre qualquer uma das 160 provas direto. Na lista, Q mostra as regras de cada esporte.
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
+
+Para jogar em dupla
+- Duelo local coloca duas pessoas na mesma prova, por turnos. Usem o mesmo teclado ou controle.
+  Joguem com o mesmo atleta e o mesmo sorteio. Depois de cada tentativa, Tab abre as estatísticas.
+  A vitória rende um ponto. Os empates são contados à parte. R no placar final inicia outra rodada.
+  O duelo não grava resultados na carreira e não precisa de conexão.
+- Para ajustar a criação do atleta, entre em Meus atletas > Corpo > Porte por prova. Use as setas
+  para trocar a base, refine as medidas e pressione Q para desfazer a última mudança.
+- Em Opções > Acessibilidade, escolha Acessível, Competitivo ou Simulação. É possível regular
+  posição nas raquetes, direção de passes, gestos no analógico direito, tempo e equilíbrio.
+  Escolha Do perfil para acompanhar as mudanças de perfil em cada ajuste.
+
+Na neve
+- Esqui alpino e Snowboard estão no fim da lista de Prova livre. Suba uma vez a partir da
+  primeira prova com o filtro Todos. Também é possível escolher Duelo local.
+- Espaço dá a largada. Mova para os lados para trocar de borda, segure Espaço para se abaixar
+  e Shift para frear. Siga as portas da sua raia. Perder uma porta soma 2,5 segundos.
+- Em Duração das partidas, Regulamentar soma os tempos das duas descidas. A campanha continua
+  com as 156 provas originais de verão.
 
 Na apresentação
 - A dupla da cabine comenta entradas, lances, replays e intervalos. Se você pular uma
@@ -136,10 +155,29 @@ Na lista de Prova livre, clique no modo ou use Tab, View (Xbox), Create (PlaySta
 - Competição usa a dificuldade e o ritmo das suas opções.
 - Treino reduz a velocidade e a dificuldade. Use o mesmo atalho ou o menu de pausa para abrir o guia.
   Mude de dica com esquerda e direita. Enter retoma. Os resultados do treino não contam para os recordes.
-- Elite usa a dificuldade mais alta. Ganhe um ouro por prova e acompanhe o total de 156.
+- Elite usa a dificuldade mais alta. Ganhe um ouro por prova e acompanhe o total de 160.
 - Rivalidade mantém o elenco e sorteia as condições a cada rodada. Fique à frente do rival
   na classificação final duas vezes. Empate não conta. Use R para jogar a próxima rodada.
   Ao sair da série, só as vitórias em séries completas ficam salvas.
+
+Para jogar em dupla
+- Duelo local coloca duas pessoas na mesma prova, por turnos. Usem o mesmo teclado ou controle.
+  Joguem com o mesmo atleta e o mesmo sorteio. Depois de cada tentativa, Tab abre as estatísticas.
+  A vitória rende um ponto. Os empates são contados à parte. R no placar final inicia outra rodada.
+  O duelo não grava resultados na carreira e não precisa de conexão.
+- Para ajustar a criação do atleta, entre em Meus atletas > Corpo > Porte por prova. Use as setas
+  para trocar a base, refine as medidas e pressione Q para desfazer a última mudança.
+- Em Opções > Acessibilidade, escolha Acessível, Competitivo ou Simulação. É possível regular
+  posição nas raquetes, direção de passes, gestos no analógico direito, tempo e equilíbrio.
+  Escolha Do perfil para acompanhar as mudanças de perfil em cada ajuste.
+
+Na neve
+- Esqui alpino e Snowboard estão no fim da lista de Prova livre. Suba uma vez a partir da
+  primeira prova com o filtro Todos. Também é possível escolher Duelo local.
+- Espaço dá a largada. Mova para os lados para trocar de borda, segure Espaço para se abaixar
+  e Shift para frear. Siga as portas da sua raia. Perder uma porta soma 2,5 segundos.
+- Em Duração das partidas, Regulamentar soma os tempos das duas descidas. A campanha continua
+  com as 156 provas originais de verão.
 
 Na apresentação, use cima e baixo ou clique nas setas para mudar de plano. Esquerda e direita mostram os atletas.
 Nos jogos de equipe, lutas, raquetes e algumas provas de resistência, também dá para mudar a tática

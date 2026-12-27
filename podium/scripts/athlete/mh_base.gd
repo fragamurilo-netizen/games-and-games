@@ -299,6 +299,15 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 	var posterior := float(shape.get("extensores", 0.0))
 	var quad := float(shape.get("quadriceps", 0.0))
 	var forearm := float(shape["antebraco"])
+	# A ausência do grupo mantém exatamente a silhueta das fichas antigas.
+	var sections: Dictionary = shape.get("contornos", {})
+	var upper := float(sections.get("braco", 0.0))
+	var deltoid := float(sections.get("deltoide", 0.0))
+	var lats := float(sections.get("dorso", 0.0))
+	var hamstrings := float(sections.get("posterior_coxa", 0.0))
+	var soleus := float(sections.get("soleo", 0.0))
+	var calf_peak := float(sections.get("pico_panturrilha", 0.32))
+	var shoulder_joint: Vector3 = J["l-shoulder"]
 	var trunk := (J["spine-1"] as Vector3).y
 	var neck := (J["neck"] as Vector3).y
 	var mid := (J["spine-3"] as Vector3).y
@@ -311,6 +320,18 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 		var dy := 0.0
 		if w > 0.0:
 			dy = -clampf(shoulder - v.y, 0.0, shoulder - arm) * extension * w
+			if v.y < shoulder and v.y > elbow.y and (upper != 0.0 or deltoid != 0.0):
+				# A cabeça lateral do deltoide arredonda só a face externa.
+				# O bíceps e o tríceps atingem o pico em pontos distintos.
+				var t := inverse_lerp(shoulder, elbow.y, v.y)
+				var axis := shoulder_joint.lerp(elbow, t)
+				var radial := Vector3(v.x - signf(v.x) * axis.x, 0, v.z - axis.z)
+				var cap := smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(0.18, 0.49, t))
+				var outer := smoothstep(-0.009, 0.020, radial.x * signf(v.x) / height)
+				var peak := 0.57 if radial.z > 0.0 else 0.43
+				var belly := smoothstep(0.11, peak, t) * (1.0 - smoothstep(peak, 0.91, t))
+				var clear := 0.38 + 0.62 * outer
+				v += radial * w * (cap * deltoid * outer + belly * upper * clear)
 			if v.y < elbow.y and v.y > wrist.y:
 				v += _muscle(v, elbow, wrist, 0.30) * forearm * w
 			if w > 0.5 and v.y < wrist.y + 0.03:
@@ -324,6 +345,16 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 			var width := _torso(v.y, hip.y, mid, trunk, shoulder, neck, waist, chest) * (1.0 - w)
 			v.x *= 1.0 + width
 			v.z *= 1.0 + 0.58 * width
+			if lats != 0.0 and v.y > mid and v.y < shoulder:
+				# Expansão abaixo das escápulas. A dobra da axila e a
+				# frente do peito ficam livres para a rotação do braço.
+				var t := inverse_lerp(mid, shoulder, v.y)
+				var wing := smoothstep(0.08, 0.65, t) * (1.0 - smoothstep(0.66, 0.98, t))
+				var back := 1.0 - smoothstep(-0.030, 0.038, (v.z - shoulder_joint.z) / height)
+				var edge := smoothstep(0.018, 0.086, absf(v.x) / height)
+				var spread := wing * back * edge * (1.0 - w) * lats
+				v.x *= 1.0 + spread
+				v.z += minf(0.0, v.z - shoulder_joint.z) * 0.53 * spread
 		if w < 1.0 and v.y < trunk:
 			dy += _body_shift(v.y, levels, hip_offset, knee_offset) * (1.0 - w)
 			# O volume do quadril continua até o início da coxa. A transição
@@ -337,12 +368,18 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 				v.x *= 1.0 + 0.17 * shape_k
 			if v.y < hip.y:
 				if v.y > knee.y:
-					v += _thigh(v, hip, knee, thigh, quad, posterior) * (1.0 - w)
+					v += _thigh(v, hip, knee, thigh, quad, posterior, hamstrings) * (1.0 - w)
 				else:
-					var bulge := _muscle(v, knee, ankle, 0.32)
+					var bulge := _muscle(v, knee, ankle, calf_peak)
 					# Mais relevo atrás da perna. A crista da tíbia muda pouco.
 					bulge.z *= 1.24 if bulge.z < 0.0 else 0.36
-					v += bulge * calf * (1.0 - w)
+					if soleus != 0.0:
+						# O sóleo reaparece sob os gêmeos e afina até o Aquiles.
+						var t := inverse_lerp(knee.y, ankle.y, v.y)
+						var low := smoothstep(0.22, 0.59, t) * (1.0 - smoothstep(0.59, 0.83, t))
+						v += bulge * (calf + soleus * low) * (1.0 - w)
+					else:
+						v += bulge * calf * (1.0 - w)
 		v.y += dy
 		P[i] = v
 	for key: String in J:
@@ -394,7 +431,7 @@ static func _muscle(p: Vector3, start: Vector3, end: Vector3, peak: float) -> Ve
 
 ## Perfis distintos do vasto lateral, do medial perto da patela e dos
 ## posteriores. A face interna da coxa não atravessa a linha entre as pernas.
-static func _thigh(p: Vector3, hip: Vector3, knee: Vector3, mass: float, front: float, back: float) -> Vector3:
+static func _thigh(p: Vector3, hip: Vector3, knee: Vector3, mass: float, front: float, back: float, hamstrings := 0.0) -> Vector3:
 	var t := inverse_lerp(hip.y, knee.y, p.y)
 	var center := hip.lerp(knee, t)
 	var side := signf(p.x)
@@ -408,6 +445,12 @@ static func _thigh(p: Vector3, hip: Vector3, knee: Vector3, mass: float, front: 
 	if dx < 0.0:
 		dx *= smoothstep(0.0, 0.042, absf(p.x))
 	var depth := mass * envelope + (front * vastus if z > 0.0 else back * envelope * 0.67)
+	if z < 0.0 and hamstrings != 0.0:
+		# Bíceps femoral lateral e semitendíneo medial. Evita somar
+		# o volume da coxa ao do quadril na dobra superior.
+		var peak := 0.47 if lateral > 0.0 else 0.56
+		var belly := smoothstep(0.09, peak, t) * (1.0 - smoothstep(peak, 0.89, t))
+		depth += hamstrings * belly * smoothstep(0.0, 0.043, -z)
 	return Vector3(side * dx, 0.0, z * depth)
 
 

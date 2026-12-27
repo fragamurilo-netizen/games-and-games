@@ -102,7 +102,7 @@ func surface(mat: ShaderMaterial, height: float) -> void:
 	var day := str(env.get_meta("hora", "dia")) == "dia"
 	var white := Color(0.94, 0.97, 1.0) if day else Color(1.0, 0.88, 0.79)
 	bounce.light_color = white.lerp(_ground_tint, 0.40)
-	bounce.light_energy = lerpf(0.36, 0.68, smoothstep(0.035, 0.60, value))
+	bounce.light_energy = lerpf(0.45, 0.72, smoothstep(0.035, 0.60, value))
 	bounce.light_energy *= lerpf(1.0, 0.55, float(sky.get_shader_parameter("storm")))
 	sky.set_shader_parameter("chao", (mean * 0.55 + Color(0.034, 0.037, 0.044)).linear_to_srgb())
 
@@ -121,7 +121,7 @@ func _rig() -> void:
 			break
 	if mk == null:
 		# ginásio sem treliças conhecidas (velódromo, salões): sol bem de cima, sombra curta e macia
-		sun.rotation_degrees.x = -78.0
+		sun.rotation_degrees.x = -61.0
 		sun.shadow_blur = 2.4
 		return
 	var d: Dictionary = mk.get_meta("luz")
@@ -151,9 +151,11 @@ func _rig() -> void:
 		var src := xf * (row[0] as Vector3).lerp(row[1], 0.39 if i == 0 else 0.61)
 		var ray := c - src
 		var lateral := Vector3(ray.x, 0, ray.z) / maxf(1.0, absf(ray.y))
-		var aim := Vector3.DOWN + lateral.limit_length(0.74)
+		# O segundo banco cruza a quadra com um ângulo mais baixo.
+		# O piso recebe menos luz direta e a face vertical, mais.
+		var aim := Vector3.DOWN + lateral.limit_length(0.88 if i == 0 else 1.08)
 		kl.global_basis = Basis.looking_at(aim.normalized(), ax)
-		kl.light_energy = (1.08 if i == 0 else 0.7) if keys.size() == 2 else 1.5
+		kl.light_energy = (1.04 if i == 0 else 0.77) if keys.size() == 2 else 1.5
 		kl.light_volumetric_fog_energy = 0.0
 		# A fileira de luz direta é mais quente que o recorte do lado oposto.
 		kl.light_color = Color(1.0,0.968,0.925) if i == 0 else Color(0.866,0.932,1.0)
@@ -170,7 +172,7 @@ func _rig() -> void:
 			kl.directional_shadow_split_1 = 0.09 if i == 0 else 0.24
 			kl.directional_shadow_split_2 = 0.24
 			kl.directional_shadow_split_3 = 0.51
-		kl.shadow_opacity = 0.9
+		kl.shadow_opacity = 0.84 if i == 0 else 0.68
 		kl.directional_shadow_max_distance = maxf(hw, hd) * 2.6 + 20.0
 		kl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 and i == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if env.sky != null and env.sky.sky_material is ShaderMaterial:
@@ -187,12 +189,22 @@ func _rig() -> void:
 		sm.set_shader_parameter("lamps", 17.0)
 	for n: Node in get_parent().get_children():
 		if n is DirectionalLight3D and not (n in keys):
-			(n as DirectionalLight3D).light_energy *= 0.3
+			var fill := n as DirectionalLight3D
+			# Cruzar os dois refletores fracos com o eixo das treliças.
+			# Sem mais passes de sombras ou luz especular sobre o verniz.
+			var right := fill.light_color.r < fill.light_color.b
+			var side := 1.0 if right else -1.0
+			var across := Vector3(ax.x,0,ax.z).normalized()
+			if not across.is_zero_approx():
+				fill.global_basis = Basis.looking_at((side*across + Vector3.DOWN*0.37).normalized(),Vector3.UP)
+			fill.light_energy = 0.36 if right else 0.31
+			fill.light_specular = 0.18
+			fill.light_volumetric_fog_energy = 0.0
 	# A cor do piso entra na luz difusa. Reservar a imagem do teto para o reflexo.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55,0.60,0.68).lerp(_ground_tint,0.19)
-	env.ambient_light_energy = 0.43
-	env.tonemap_exposure = 1.08
+	env.ambient_light_energy = 0.54
+	env.tonemap_exposure = 1.065
 	# o clarão do refletor no verniz não vira névoa por cima dos atletas
 	env.glow_hdr_threshold = 1.9
 	env.glow_intensity = 0.24

@@ -31,3 +31,7 @@ A base de captura de movimentos da CMU pede este aviso: os dados usados neste pr
 banco criado com financiamento da NSF EIA-0196217.
 
 Como cada material é gerado está em `tools/content/` e em `assets/humanos/makehuman/LEIAME.md`.
+
+### Medidas agregadas dos atletas
+
+[120 years of Olympic history, athletes and results](https://www.kaggle.com/datasets/heesoo37/120-years-of-olympic-history-athletes-and-results), R. Griffin, CC0. A geração de personagens usa apenas estatísticas de grupos adultos. O cálculo e as referências de modelagem estão em docs/medidas-atletas.md e docs/uniformes.md.

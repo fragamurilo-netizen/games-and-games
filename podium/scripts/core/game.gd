@@ -3,9 +3,11 @@ extends Node
 ## O desenho das telas fica em scripts/ui (TelasInicio, TelasJogos, TelasProvas) e o cenário dos menus em Studio.
 
 const DAYS := 12
-enum Format { STANDARD, TRAINING, ELITE, SERIES }
+enum Format { STANDARD, TRAINING, ELITE, SERIES, LOCAL }
 var series := preload("res://scripts/core/rivalry.gd").new()
-const FORMATS := ["Competição", "Treino", "Elite", "Rivalidade"]
+const FORMATS := ["Competição", "Treino", "Elite", "Rivalidade", "Duelo local"]
+var local_match := preload("res://scripts/core/local_match.gd").new()
+const LocalBoard := preload("res://scripts/ui/local_board.gd")
 var format := Format.STANDARD
 var lesson := -1                   # só no treino, o guia congela a prova no ponto da dúvida
 var new_gold := false
@@ -164,7 +166,7 @@ func games() -> Dictionary:
 func day_events(day: int) -> Array:
 	var out: Array = []
 	for i in DB.sports.size():
-		if _day_of(i) == day:
+		if DB.sports[i].get("script") != "winter" and _day_of(i) == day:
 			out.append(DB.sports[i])
 	return out
 
@@ -262,7 +264,7 @@ func _studio(st: Studio, dt: float) -> void:
 		"titulo":
 			st.show_trio()
 			view = [Vector3(0, 0.75, 7.6 - 0.5 * smoothstep(0.0, 6.0, t)) + o, Vector3(0, 2.05, 0), 38.0]
-		"lista":
+		"lista", "vez":
 			var l := list()
 			if sel < l.size():
 				var e: Dictionary = l[sel]
@@ -304,6 +306,10 @@ func _hero_for(st: Studio, e: Dictionary, cod: String, sd: int) -> void:
 
 
 # ------------------------------------------------------------------ provas
+
+func local_duel() -> bool:
+	return mode == "livre" and format == Format.LOCAL
+
 
 func rivalry() -> bool:
 	return mode == "livre" and format == Format.SERIES
@@ -386,6 +392,17 @@ func open_event(e: Dictionary, m: String) -> void:
 	PlayerLooks.apply_to(people[0])
 	if rivalry():
 		series.begin(people)
+	if local_duel():
+		local_match.begin(ev,people,difficulty(),pace())
+		state = "vez"
+		t = 0.0
+		Ctl.release()
+		Hud.speak("Duelo local. J%d começa. Uma tentativa por pessoa." % (local_match.turn+1))
+		return
+	_start_round()
+
+
+func _start_round() -> void:
 	Sfx.play("ui_ok")
 	_go(func() -> void:
 		_clear_scene()
@@ -425,7 +442,10 @@ func _load_event() -> void:
 	Cast.trim()
 	Sport.draw_anim = true
 	Sfx.music("")
-	var s := await Mount.event(ev, people, hud, difficulty(), _sport_seed)
+	if local_duel():
+		people = local_match.roster.duplicate(true)
+	var level := local_match.difficulty if local_duel() else difficulty()
+	var s := await Mount.event(ev, people, hud, level, _sport_seed)
 	s.previous_splits = _reference
 	s.game_plan = _last_plan
 	_mixed_plan = false
@@ -468,6 +488,15 @@ func _on_finished(rows: Array) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	flash_rec = false
 	new_gold = false
+	if local_duel():
+		local_match.record(rows,sport.report.games if sport != null else [])
+		report_page = -1
+		state = "resultado"
+		t = 0.0
+		Sfx.stop_loops()
+		Sfx.play("ui_ok")
+		Hud.speak(local_match.announcement())
+		return
 	var pos := 0
 	for i in rows.size():
 		if rows[i]["p"]["eu"]:
@@ -714,7 +743,8 @@ func _process(dt: float) -> void:
 					_wheel = 0
 					return
 			var plan_before := sport.game_plan
-			sport.advance(dt * (pace() if sport.phase == "play" else float(Save.opt("ritmo"))))
+			var rate := local_match.pace if local_duel() else pace()
+			sport.advance(dt * (rate if sport.phase == "play" else float(Save.opt("ritmo"))))
 			if sport.game_plan != plan_before:
 				_mixed_plan = true
 			if before and sport.phase == "play":
@@ -922,13 +952,29 @@ func _menus(dt: float) -> void:
 							_open("pais")
 						else:
 							_open("programa")
-					1: _open("lista")
+					1:
+						if format == Format.LOCAL:
+							format = Format.STANDARD
+						_open("lista")
 					2:
 						editor.open(str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA"))))
 						_open("atletas")
 					3: _open("recordes")
 					4: _open("opcoes")
-					5: get_tree().quit()
+					5:
+						format = Format.LOCAL
+						local_match.reset()
+						_open("lista")
+					6: get_tree().quit()
+		"vez":
+			if fade == 0.0 and t > 0.25:
+				if _back():
+					if sport != null:
+						_leave_event()
+					else:
+						_open("lista")
+				elif _ok():
+					_start_round()
 		"atletas":
 			if editor.navigate(self, dt):
 				_open("menu")
@@ -994,6 +1040,8 @@ func _menus(dt: float) -> void:
 			if Ctl.hit("guide") or (_clicked and _hover == "formato"):
 				format = (format + 1) % FORMATS.size() as Format
 				Sfx.play("ui_move")
+				if format == Format.LOCAL:
+					local_match.reset()
 				Hud.speak(FORMATS[format])
 				return
 			if Ctl.hit("y"):
@@ -1053,7 +1101,7 @@ func _menus(dt: float) -> void:
 			if interview.active:
 				interview.step(self,dt)
 				return
-			if sport != null and report_page < 0 and (Ctl.hit("y") or (_clicked and _hover == "entrevista")):
+			if not local_duel() and sport != null and report_page < 0 and (Ctl.hit("y") or (_clicked and _hover == "entrevista")):
 				if interview.open(self):
 					hud.clear_msgs()
 					Locutor.bridge("interview_gold" if not results.is_empty() and results[0]["p"].get("eu",false) else "interview")
@@ -1081,6 +1129,22 @@ func _menus(dt: float) -> void:
 							report_sheet = posmod(report_sheet + signi(scroll), pages)
 							Hud.speak("Estatísticas. Página %d de %d." % [report_sheet+1,pages])
 							Sfx.play("ui_move")
+			elif local_duel():
+				if _back():
+					local_match.reset()
+					format = Format.STANDARD
+					_leave_event()
+				elif local_match.complete() and (Ctl.hit("retry") or (_clicked and _hover == "revanche")):
+					_go(func() -> void:
+						_backdrop()
+						open_event(ev,"livre"))
+				elif _ok():
+					if local_match.take_over():
+						_last_plan = 0.0
+						hud.clear_msgs()
+						_start_round()
+					else:
+						_leave_event()
 			elif mode == "livre" and (Ctl.hit("retry") or (_clicked and _hover == "revanche")):
 				_rematch()
 			elif _ok() or _clicked:
@@ -1147,7 +1211,7 @@ func filters() -> Array:
 ## [nome, chave, tipo, valores, seção, explicação]. Tipos: l lista de nomes, n lista de números, b sim ou não, v volume, m sensibilidade.
 const OPTS := [
 	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos. Vale a partir da próxima prova."],
-	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa", "Regulamentar"], "Jogo", "Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas raquetes. As outras provas mantêm a duração longa."],
+	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa", "Regulamentar"], "Jogo", "Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas raquetes. Na neve, soma duas descidas. Nas demais provas usa a duração longa."],
 	["Torneios de equipes", "torneio", "l", ["Eliminatórias", "Grupos + eliminatórias"], "Jogo", "Fase de grupos nos Jogos e na prova livre padrão de futebol, vôlei, basquete, 3x3, rúgbi, handebol, hóquei e polo."],
 	["Clima em campo", "clima", "l", FieldWeather.OPTIONS, "Jogo", "Futebol, rúgbi, flag, hóquei e lacrosse. Na chuva, o campo muda a partir da próxima partida. No futebol, muda também a aderência e o quique."],
 	["Gramado", "gramado", "l", Grass.MOWING, "Jogo", "O corte entra na próxima partida. No futebol, gramado baixo acelera a bola. O natural amortece o quique."],
@@ -1171,6 +1235,12 @@ const OPTS := [
 	["Volume da torcida", "crowd", "v", [], "Som", "Ambiente das arquibancadas e reações do público."],
 	["Volume do locutor", "locutor", "v", [], "Som", "Voz que apresenta a prova, os lances e a cerimônia."]]
 const ACCESS := [
+	["Perfil", "ajuda", "l", Ctl.GUIDES, "Assistências", "Acessível oferece mais ajuda. Competitivo mantém os controles originais. Simulação pede mais precisão. Ajustes individuais têm prioridade."],
+	["Posicionamento", "aux_pos", "l", Ctl.LEVELS, "Assistências", "Define quanto o atleta acompanha a bola na lateral da quadra nos jogos de raquete."],
+	["Correção do passe", "aux_dir", "l", Ctl.LEVELS, "Assistências", "Ao apontar o passe, mais ajuda favorece companheiros livres. Menos ajuda segue de perto o ângulo indicado."],
+	["Execução de gestos", "aux_exec", "l", Ctl.LEVELS, "Assistências", "Aumente para iniciar dribles e manobras com movimentos menores do analógico direito."],
+	["Tempo de reação", "aux_tempo", "l", Ctl.LEVELS, "Assistências", "Ajusta a margem para acertar a batida e encaixar ações. A janela ampliada continua disponível."],
+	["Equilíbrio", "aux_eq", "l", Ctl.LEVELS, "Assistências", "Quanto o atleta corrige a inclinação no manual e no trilho do skate ou recupera o equilíbrio no surfe."],
 	["Velocidade do jogo", "ritmo", "n", [1.0, 0.85, 0.7, 0.55], "Ajuda para jogar", "Deixa a disputa inteira mais lenta, sem mudar marcas nem regras."],
 	["Tempo para apertar", "janela", "l", ["Normal", "Maior", "Bem maior"], "Ajuda para jogar", "Aumenta a folga nos comandos que pedem a hora certa."],
 	["Arrancar", "alterna", "l", ["Segurar o botão", "Apertar uma vez"], "Ajuda para jogar", "Troca o botão segurado por um toque que liga e desliga."],
@@ -1243,6 +1313,7 @@ func _hud(h: Hud) -> void:
 		"programa": TelasJogos.program(self, h)
 		"quadro", "quadro_livre", "final": TelasJogos.table(self, h)
 		"lista": TelasProvas.list(self, h)
+		"vez": LocalBoard.ready(self,h)
 		"recordes": TelasJogos.career(self, h)
 		"opcoes": TelasInicio.options(self, h, "Opções", "opcoes", OPTS, ["Controles e botões", "Acessibilidade", "Créditos", "Voltar"])
 		"acesso": TelasInicio.options(self, h, "Acessibilidade", "acesso", ACCESS, ["Voltar"])
@@ -1264,6 +1335,8 @@ func _hud(h: Hud) -> void:
 				interview.draw(h)
 			elif report_page >= 0 and sport != null:
 				TelasJogos.report(self, h)
+			elif local_duel():
+				LocalBoard.draw(self,h)
 			else:
 				TelasJogos.result(self, h)
 		"cerimonia": TelasJogos.podium(self, h)

@@ -58,7 +58,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.025
+	e.adjustment_saturation = 1.0
 	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
 	var bounce: DirectionalLight3D
@@ -87,11 +87,11 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.sky = sk
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-		e.ambient_light_energy = 0.55
+		e.ambient_light_energy = 0.65
 		e.ssr_enabled = quality >= 2 and kind == "interno"
 		e.ssr_max_steps = int(Gfx.pick([0, 0, 48, 80, 128]))
 		e.tonemap_agx_contrast = 1.5
-		e.adjustment_saturation = 1.055
+		e.adjustment_saturation = 1.012
 		e.ssr_fade_in = 0.16
 		e.ssr_fade_out = 1.55
 		e.ssr_depth_tolerance = 0.15
@@ -101,9 +101,10 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.light_color = Color(1, 0.965, 0.90)
 		var fill := DirectionalLight3D.new()
 		fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-		fill.rotation_degrees = Vector3(-35, sun_yaw + 160.0, 0)
-		fill.light_energy = 0.5
-		fill.light_color = Color(0.72, 0.83, 1.0)
+		fill.rotation_degrees = Vector3(-23, sun_yaw + 138.0, 0)
+		fill.light_energy = 0.66
+		fill.light_specular = 0.34
+		fill.light_color = Color(0.87, 0.93, 1.0)
 		parent.add_child(fill)
 		# contraluz dos refletores do outro lado: recorta os atletas do fundo escuro
 		var rim := DirectionalLight3D.new()
@@ -119,7 +120,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.shadow_blur = 0.9
 		# Do nível Alto para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância.
 		sun.light_angular_distance = 0.53 if Gfx.at(Gfx.ALTA) and not nt else 0.0
-		sun.shadow_opacity = 0.91 if not nt else 0.76
+		sun.shadow_opacity = 0.87 if not nt else 0.72
 		sun.light_specular = 0.96 if not nt else 0.60
 		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
 		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
@@ -203,8 +204,12 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	var indoor := kind == "interno"
 	var dark := kind == "noite"
 	e.tonemap_agx_white = 10.0 if indoor or dark else 12.0
-	e.tonemap_agx_contrast = 1.34 if indoor else 1.31
-	e.tonemap_exposure *= 1.06 if indoor else 1.04
+	e.tonemap_agx_contrast = 1.24 if indoor or dark else 1.265
+	e.tonemap_exposure *= 1.07 if indoor or dark else 1.04
+	# Iluminação vertical para o plano de jogo. O refletor secundário
+	# já existente ilumina os rostos de perfil sob o banco principal.
+	if not indoor and not dark and kind != "estudio":
+		e.ambient_light_energy *= 1.12
 	if Gfx.at(Gfx.ALTA):
 		# Reservar resolução para dedos e sola, sem perder a lateral oposta.
 		var reach := sun.directional_shadow_max_distance
@@ -215,14 +220,14 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.shadow_normal_bias = 0.59 if Gfx.at(Gfx.ULTRA) else 0.69
 		sun.shadow_bias = 0.023 if Gfx.at(Gfx.ULTRA) else 0.031
 		sun.shadow_blur = 1.86 if indoor else clampf(sun.shadow_blur,1.1,2.0)
-		e.ssao_radius = 0.32 if indoor else 0.28
-		e.ssao_intensity = 2.15 if indoor else 1.9
-		e.ssao_sharpness = 0.72
+		e.ssao_radius = 0.22 if indoor else 0.23
+		e.ssao_intensity = 1.55 if indoor else 1.52
+		e.ssao_sharpness = 0.62
 		e.ssao_detail = 0.88
 		# Rejeitar luz vazada atrás dos jogadores e preservar a luz do rebote.
 		e.ssil_normal_rejection = 1.42
-		e.ssao_light_affect = 0.16
-		e.ssao_power = 1.34
+		e.ssao_light_affect = 0.09
+		e.ssao_power = 1.17
 		e.glow_bloom = 0.0
 		if dark:
 			# Dois bancos de projetores. A luz de recorte fria vem da
@@ -233,7 +238,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			var bank := DirectionalLight3D.new()
 			bank.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 			bank.rotation_degrees = Vector3(-31.0, sun_yaw + 148.0, 0.0)
-			bank.light_energy = 0.68
+			bank.light_energy = 0.77
 			bank.light_specular = 0.75
 			bank.light_color = Color(0.78, 0.89, 1.0)
 			# A segunda fileira recorta a camisa e projeta uma sombra
@@ -252,7 +257,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 				bank.shadow_blur = 2.3
 				bank.light_angular_distance = 1.6
 			parent.add_child(bank)
-			e.ambient_light_energy *= 0.77
+			e.ambient_light_energy *= 0.93
 			e.volumetric_fog_length = maxf(104.0, e.volumetric_fog_length)
 			e.volumetric_fog_anisotropy = 0.36
 	we.compositor = Borrao.compositor()

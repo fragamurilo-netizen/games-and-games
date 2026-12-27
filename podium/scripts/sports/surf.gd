@@ -262,7 +262,7 @@ func _ride(dt: float) -> void:
 			_score_move("Tubo", minf(4.2 + tube_now * 1.7, 9.6))
 		tube_now = 0.0
 		if gap < 1.0:
-			bal -= dt * (0.55 if Ctl.held("b") else 1.1) * byd(0.7, 1.0, 1.25) / ease_k()
+			bal -= dt * (1.0 - 0.30 * Ctl.aid(Ctl.Aid.BALANCE)) * (0.55 if Ctl.held("b") else 1.1) * byd(0.7, 1.0, 1.25) / ease_k()
 	if gap < -5.0:
 		bal -= dt * 2.0
 	bal = minf(1.0, bal + dt * 0.10)

@@ -281,6 +281,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var keeper := part == 0 and bool(o.get("cotoveleiras", false))
 	var satin := bool(o.get("cetim", false))
 	var short_leg := leg < 0.60 and not satin and style == 0
+	var winter := int(o.get("winter_cut",0))
+	var snowboard := winter == 2
+	var bonded := fabric.z <= 0.001 and slack <= 0.0
 	var under_shirt := part == 1 and slack > 0.0 and not tucked and not belt and bool(o.get("tem_cima", true)) and float(o.get("folga_cima", 0.0)) > 0.0
 	var curve := float(o.get("recorte_perna", 0.0))
 	var canvas := gi and not bool(o.get("dobok", false))
@@ -434,6 +437,16 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var forearm := smoothstep(0.32, 0.66, al) * (1.0 - 0.72 * cuff)
 					q += N[i] * u * ((0.0041 * forearm + 0.0011) * flutes - 0.0026 * cuff)
 					free *= 1.0 - 0.20 * forearm
+				if winter > 0:
+					# A jaqueta fecha no punho mas tem reserva de volume
+					# sobre a dobra do cotovelo. O macacão acompanha o braço.
+					var outer_arm := 1.0 - smoothstep(-0.019,0.015,dv.z/u)
+					var forearm := 1.0 - smoothstep(0.098,0.162,absf(al-0.60))
+					var wrist_lock := smoothstep(0.79,0.95,al)
+					var padding := outer_arm * forearm
+					var room := 0.0046*opening + 0.0034*elbow if snowboard else 0.0047*padding
+					q += N[i]*u*room*(1.0-wrist_lock)
+					free *= (1.0-0.62*wrist_lock)*(0.76 if snowboard else 0.32)
 				if keeper:
 					# A espuma segue a face de fora do cotovelo sem repuxar
 					# a parte interna. O punho estreito entra sob a luva.
@@ -467,6 +480,13 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var folds := 0.58 * sin(line) + 0.33 * sin(1.75 * line)
 					q += N[i] * (0.0032 * u * slack / fabric.x) * mid * (side_panel * folds + maxf(0.0, -sin(th)))
 					free *= 1.0 - 0.27 * side_panel * smoothstep(0.54, 0.76, t)
+				if winter > 0:
+					# A vista é pouco elástica em relação à malha. Diminui
+					# a oscilação perto do fecho sem prender a lateral.
+					var zipper := (1.0-smoothstep(0.010,0.039,absf(p.x)/u))*smoothstep(0.02,0.08,p.z/u)
+					var shoulder := smoothstep(0.58,0.87,t)
+					q += N[i]*u*(0.0026*zipper + (0.0038*shoulder if snowboard else 0.0))
+					free *= (1.0-0.68*zipper)*(0.74 if snowboard else 0.27)
 				if canvas:
 					var under := smoothstep(0.23, 0.39, t) * (1.0 - smoothstep(0.54, 0.74, t))
 					var ripple := sin(21.0 * th + 9.0 * t) + 0.55 * cos(29.0 * th - 11.0 * t)
@@ -518,6 +538,17 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						ease *= 1.0 - 0.26 * front_panel
 						var lower := smoothstep(0.08, maxf(0.15, leg * 0.88), al2)
 						want3 = lerpf(want3, minf(want3, rr3 + room * u), lower)
+					if winter > 0:
+						# Reserva de tecido na patela e no tornozelo da
+						# calça de neve. No esqui o tecido entra na bota.
+						var front_knee := smoothstep(-0.008,0.034,dv2.z/u)
+						var knee_patch := 1.0-smoothstep(0.072,0.165,absf(al2-0.495))
+						if snowboard:
+							var boot := smoothstep(0.68,0.93,al2)
+							want3 = maxf(want3, (0.078 + 0.005*fit + 0.006*boot)*u)
+							want3 += (0.005 + 0.005*front_knee)*knee_patch*u
+						else:
+							want3 = rr3 + (0.0048 + 0.0057*front_knee*knee_patch)*u
 					if style > 0:
 						# Sarja de skate e de freestyle, mais reta sobre o
 						# tornozelo. Na pista o punho fecha longe da corrente.
@@ -561,6 +592,13 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				# A costura interna recebe menos vento e permanece junto da perna.
 				var edge := 1.0 - smoothstep(0.03, 0.16, absf(leg - al2))
 				var hem_flex := smoothstep(0.015, 0.104, absf(p.x) / u)
+				if winter > 0:
+					var knee_patch := 1.0 - smoothstep(0.032,0.18,absf(al2-0.495))
+					free *= (0.77 if snowboard else 0.24)*(1.0-0.47*knee_patch)
+					if snowboard:
+						var ankle := smoothstep(0.72,0.87,al2)*(1.0-cuff)
+						var fold := sin(71.0*al2+18.0*p.z/u+9.0*p.x/u)
+						q += N[i]*0.0036*u*ankle*fold
 				if short_leg:
 					# A costura lateral encurta. Duas pregas suaves quebram
 					# o aro rígido da bainha e se perdem ao subir pela coxa.
@@ -601,7 +639,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			# A costura da gola puxa a malha até a base do pescoço.
 			var collar := smoothstep(0.875, 0.982, t) * (1.0 - smoothstep(0.45, 0.68, ax))
 			q = q.lerp(p + N[i] * (0.0032 * u), collar)
-			q += N[i] * roll * (0.008 if belt else 0.003) * u
+			q += N[i] * roll * (0.008 if belt else (0.0012 if bonded else 0.003)) * u
 			free *= (1.0 - 0.7 * roll) * (1.0 - collar)
 		elif curve > 0.0 and slack == 0.0 and arm[i] < 0.5 and t < 0.42:
 			# O debrum acompanha a linha arqueada do recorte do shader.
@@ -617,7 +655,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var band := 1.0 - smoothstep(0.010, 0.042, absf(t - waist + 0.016))
 			var cuff := 1.0 - smoothstep(0.0, 0.032, absf(c1[r].y - leg))
 			var grip := 1.0 - smoothstep(0.0, 0.038, absf(c1[r].y - leg + 0.030))
-			q += N[i] * (0.002 * band + 0.0028 * cuff + 0.0015 * grip) * u
+			var trim := 0.002 * band + 0.0028 * cuff + 0.0015 * grip
+			q += N[i] * trim * (0.48 if bonded else 1.0) * u
 		# A lapela acolchoada acompanha o decote e engrossa onde a
 		# esquerda cruza por cima da direita. O dobok fecha num V simples.
 		if gi and arm[i] < 0.35 and p.z > 0.0 and t > 0.22:
@@ -657,6 +696,11 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			q = q.lerp(p + N[i] * (0.005 * u), 0.76 * under)
 			free *= 1.0 - 0.88 * under
 		if gi_pants:
+			# Dupla camada na frente, sem engrossar a dobra de trás.
+			var knee := 1.0-smoothstep(0.155,0.204,absf(c1[r].y-0.515)*float(L["leg"]))
+			var front_knee := smoothstep(-0.024,0.029,(p.z-(L["kn_"+s] as Vector3).z)/u)
+			q += N[i]*u*0.0023*knee*front_knee
+			free *= 1.0-0.41*knee*front_knee
 			# A aba cobre o alto da calça. A perna volta à largura de
 			# competição antes do reforço do joelho, sem uma quina na lateral.
 			var covered := smoothstep(hem - 0.29, hem - 0.015, t)

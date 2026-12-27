@@ -21,7 +21,13 @@ uniform vec3 sol_cor = vec3(1.0);
 uniform vec3 ceu_cor = vec3(0.45, 0.55, 0.65);
 uniform float causticas = 1.0;
 uniform float submersa = 0.0;
+// Em compatibilidade, o mesmo contato lança uma onda amortecida
+// sem depender de compute. São processados só os últimos impactos.
+uniform vec4 aneis[24]; // x, z, instante, força
+uniform int n_aneis = 0;
+uniform float velocidade = 1.25;
 varying vec3 w;
+varying vec4 agitacao;
 
 vec4 marola_em(vec2 uv, float q) {
 	float f = fract(q / 8.0) * 48.0; float a = floor(f), k = f - a;
@@ -35,6 +41,24 @@ vec2 uv_de(vec2 p) { return (p - area.xy) / area.zw + 0.5; }
 void vertex() {
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float h = textureLod(ondinhas, uv_de(w.xz), 0.0).r + (marola_em(w.xz / 9.0, t).b - 0.5) * 0.10 * mexida;
+	vec4 local = vec4(0.0);
+	for (int i = 0; i < n_aneis; i++) {
+		vec4 evento = aneis[i];
+		float idade = t - evento.z;
+		vec2 raio = w.xz - evento.xy;
+		float r2 = dot(raio, raio);
+		if (idade < 0.0 || idade >= 1.3 || r2 > 5.3) {
+			continue;
+		}
+		float r = sqrt(r2 + 0.0001);
+		float frente = r - idade * velocidade;
+		float k = evento.w * exp(-1.7*idade) * (1.0 - smoothstep(0.85,1.3,idade));
+		float ondula = 0.047 * k * exp(-15.0*frente*frente);
+		h += ondula * sin(frente*13.0);
+		local.xy += raio/r * ondula * (13.0*cos(frente*13.0) - 30.0*frente*sin(frente*13.0));
+		local.zw += vec2(1.5,1.1) * k * exp(-r2/(0.058+0.20*idade));
+	}
+	agitacao = local;
 	VERTEX.y += h; w.y += h;
 }
 vec2 a2(float n) { return fract(sin(vec2(n * 12.9898, n * 78.233) + 1.7) * 43758.5453); }
@@ -58,6 +82,8 @@ void fragment() {
 	vec2 px = cel / area.zw;
 	vec4 S = texture(ondinhas, u);
 	vec2 gr = vec2(texture(ondinhas, u + vec2(px.x, 0.0)).r - texture(ondinhas, u - vec2(px.x, 0.0)).r, texture(ondinhas, u + vec2(0.0, px.y)).r - texture(ondinhas, u - vec2(0.0, px.y)).r) / (2.0 * cel);
+	gr += agitacao.xy;
+	S.ba += agitacao.zw;
 	float agito = clamp(mexida + abs(S.r) * 5.0 + S.a * 0.6, 0.0, 1.6);
 	vec4 a = marola_em(p / 9.0, t), b = marola_em(p.yx / 3.1 + 0.37, t * 1.31), c = marola_em(p / 1.05 + vec2(0.61, 0.13), t * 1.9);
 	vec2 incl = gr + ((a.rg - 0.5) * 0.75 + (b.gr - 0.5) * 0.70 * smoothstep(160.0, 25.0, dist) + (c.rg - 0.5) * 0.45 * smoothstep(40.0, 6.0, dist)) * agito;
@@ -83,15 +109,15 @@ void fragment() {
 	}
 	// ---- refração, absorção e cáusticas
 	vec2 suv = SCREEN_UV;
-	float d0 = textureLod(prof, suv, 0.0).r; vec4 q0 = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, d0, 1.0); float z0 = -q0.z / q0.w;
+	float d0 = textureLod(prof, suv, 0.0).r; vec4 q0 = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, d0), 1.0); float z0 = -q0.z / max(q0.w, 0.00001);
 	float atras = max(z0 + VERTEX.z, 0.0);
 	vec3 nv = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), nu = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	vec2 bq = smoothstep(vec2(0.0), vec2(0.08), suv) * smoothstep(vec2(1.0), vec2(0.92), suv);
 	vec2 suv2 = clamp(suv + (nv.xy - nu.xy) * 0.20 * clamp(atras * 0.35, 0.0, 1.0) / max(1.0, dist * 0.09) * bq.x * bq.y, 0.001, 0.999);
-	float d1 = textureLod(prof, suv2, 0.0).r; vec4 q1 = INV_PROJECTION_MATRIX * vec4(suv2 * 2.0 - 1.0, d1, 1.0); float z1 = -q1.z / q1.w;
+	float d1 = textureLod(prof, suv2, 0.0).r; vec4 q1 = INV_PROJECTION_MATRIX * vec4(suv2 * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, d1), 1.0); float z1 = -q1.z / max(q1.w, 0.00001);
 	if (z1 < -VERTEX.z) { suv2 = suv; z1 = z0; q1 = q0; }
 	float caminho = max(z1 + VERTEX.z, 0.0) * dist / max(-VERTEX.z, 0.01);
-	vec3 fundo_p = (INV_VIEW_MATRIX * vec4(q1.xyz / q1.w, 1.0)).xyz;
+	vec3 fundo_p = (INV_VIEW_MATRIX * vec4(q1.xyz / max(q1.w, 0.00001), 1.0)).xyz;
 	float fundura = clamp(nivel - fundo_p.y, 0.0, 8.0);
 	vec3 L = normalize(sol_dir);
 	vec3 luz = sol_cor * clamp(L.y * 1.2 + 0.05, 0.0, 1.0) * 0.62 + ceu_cor * 0.42;
@@ -110,9 +136,12 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(n, nf, F)), 0.0)).xyz);
 	ALBEDO = vec3(0.80, 0.84, 0.86) * F * mix(0.72 + 0.28 * bol, 0.62 + 0.38 * smoothstep(0.25, 0.75, t1.r * 0.5 + t2.r * 0.5), miolo);
 	ROUGHNESS = mix(clamp(ruga * 0.10 + perdido * 0.32 + 0.035 + smoothstep(10.0, 200.0, dist) * 0.10, 0.03, 0.4), 0.9, F);
-	SPECULAR = mix(0.255, 0.15, F);
+	// Índice de refração da água em ar = 1,333. A parcela refletida
+	// aumenta em ângulo rasante e deixa de atravessar a lâmina.
+	float refletida = 0.0204 + 0.9796 * pow(1.0 - clamp(dot(n,V),0.0,1.0), 5.0);
+	SPECULAR = mix(0.50, 0.15, F);
 	METALLIC = 0.0;
-	EMISSION = agua * (1.0 - F) + F * luz * 0.16;
+	EMISSION = agua * (1.0 - refletida) * (1.0 - F) + F * luz * 0.16;
 	BACKLIGHT = vec3(0.2) * F;
 	if (submersa > 0.5) {
 		// de baixo: dentro do cone de 48,6 graus aparece o ginásio; fora, a superfície espelha a piscina

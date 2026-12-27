@@ -53,17 +53,17 @@ static func _piso(mi: MeshInstance3D, mais := 0) -> void:
 static func luz(w: Node3D) -> void:
 	if not is_instance_valid(w) or not Sport.draw_anim:
 		return
-	RenderingServer.global_shader_parameter_set("crowd_light", 0.27)
+	RenderingServer.global_shader_parameter_set("crowd_light", 0.45)
 	for n: Node in w.find_children("*", "SpotLight3D", true, false):
 		(n as SpotLight3D).light_specular *= 0.25
 	for n: Node in w.get_children():
 		if n is DirectionalLight3D:
 			# o clarão de uma direcional no verniz vira uma mancha branca no meio do jogo; o brilho do piso vem do reflexo
 			n.light_specular *= 0.05
-			n.light_energy *= 1.12
+			n.light_energy *= 1.035
 		elif n is WorldEnvironment:
 			var e := (n as WorldEnvironment).environment
-			e.ambient_light_energy *= 0.86
+			e.ambient_light_energy *= 0.99
 			e.tonemap_exposure *= 1.03
 			# com a folga de fábrica o reflexo passava por trás de braço e perna, e só as placas apareciam no verniz
 			e.ssr_depth_tolerance = 0.6

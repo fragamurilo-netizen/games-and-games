@@ -73,7 +73,8 @@ static func items(g: Node) -> Array:
 		["Prova livre", "Qualquer uma das %d provas, de %d esportes" % [DB.sports.size(), g.filters().size() - 1], "livre"],
 		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo"],
 		["Carreira", "Suas medalhas, seus recordes e as campanhas que você já terminou", "carreira"],
-		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair"]]
+		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes"],
+		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair"]]
 
 
 ## Campanha em andamento, no canto de baixo à direita.

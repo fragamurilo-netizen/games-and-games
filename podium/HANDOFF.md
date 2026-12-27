@@ -1,6 +1,10 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **1.6.0**, sobre a 1.5.0 em `dbf32d39`. **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **1.7.0**, sobre a 1.6.0 em `ff606fdc`. **160 provas de 53 esportes**, masculino e feminino.
+
+### Podium 1.7.0
+
+Consulte o [guia da versão](docs/podium-1.7.md) para reproduzir os duelos e as descidas, conferir os perfis de assistência e validar as medidas. A campanha atual conserva os 156 eventos de verão. Os quatro eventos de inverno ficam em Prova livre e Duelo local.
 
 ### Podium 1.6.0
 

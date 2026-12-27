@@ -79,7 +79,7 @@ instance uniform float surface_time : instance_index(6) = 0.0;
 // Um poro recebe água, a gota cresce, cede ao próprio peso e deixa
 // uma película mais estreita. A fase é contínua dentro da mesma célula.
 // Resultados em metros de relevo, área da gota e trilha residual.
-vec3 rivulet(vec2 p, float amount, float slope, float px) {
+vec3 rivulet(vec2 p, float amount, float slope, float flow, float px) {
 	vec2 uv = p * vec2(39.0, 18.0);
 	uv.x += 0.052 * sin(uv.y * 5.7 + derme.x * 13.0);
 	uv.y += 0.79 * hash2(vec2(floor(uv.x), derme.x));
@@ -97,7 +97,10 @@ vec3 rivulet(vec2 p, float amount, float slope, float px) {
 	float path = smoothstep(0.22, 0.82, t) * 0.74;
 	float x = fract(uv.x) - 0.18 - 0.64 * hash2(cell + 5.7);
 	float y = 0.87 - fract(uv.y);
-	vec2 delta = vec2(x / 39.0, (y - path) / 18.0);
+	// A trilha desvia junto com a gota. A tensão superficial limita
+	// a excursão para que nunca se cruze a borda da célula vizinha.
+	float drift = 0.0032 * flow;
+	vec2 delta = vec2(x / 39.0 + drift * smoothstep(0.0, 0.74, y), (y - path) / 18.0);
 	delta.y *= mix(1.0, 0.68, 4.0 * path * (1.0 - path));
 	float r = max(radius * size, 0.00015);
 	float d = length(delta);
@@ -105,9 +108,10 @@ vec3 rivulet(vec2 p, float amount, float slope, float px) {
 	float bead = 1.0 - smoothstep(r - a, r + a, d);
 	float film = (1.0 - smoothstep(radius * 0.21, radius * 0.72 + a, abs(delta.x))) *
 			smoothstep(-0.04, 0.06, y) * (1.0 - smoothstep(-0.04, 0.0, y - path));
-	float h = sqrt(max(0.0, r * r - d * d)) * 0.55 + 0.000076 * film * size;
-	float fade = present * slope * (1.0 - smoothstep(0.77, 1.0, t));
-	return vec3(h, bead * size, film * size) * fade;
+	// A gota se desfaz primeiro. A trilha umedece a pele por mais tempo.
+	float trail = film * smoothstep(0.22, 0.44, t) * (1.0 - smoothstep(0.78, 1.0, t));
+	float h = sqrt(max(0.0, r * r - d * d)) * 0.55 * size + 0.000076 * trail;
+	return vec3(h, bead * size, trail) * (present * slope);
 }
 
 // Microgotas de 0,3 a 1,1 mm, em bandos: a pele poreja mais em uns pontos do que em outros. Uma amostra local basta porque
@@ -357,7 +361,9 @@ void fragment() {
 		// raso. Os sulcos adjacentes conservam a textura em repouso.
 		float tension = smoothstep(0.04, 0.88, tensa) * corpo_;
 		float plane = tension * smoothstep(0.26, 0.74, mus.a);
-		poro *= 1.0 - 0.23 * plane;
+		// A microestrutura some antes de virar ruído nos planos gerais.
+		float unresolved = smoothstep(0.00075, 0.004, px);
+		poro *= (1.0 - 0.23 * plane) * (1.0 - 0.86 * unresolved);
 		float veia = mus.b * veias * (0.40 + 0.60 * max(esforco, 0.7 * tensa)) * corpo_;
 		if (veia > 0.004 && px < 0.006) {
 			irregular += 0.0009 * veia * (1.0 - smoothstep(0.0025, 0.006, px));
@@ -384,11 +390,12 @@ void fragment() {
 		c *= 1.0 + 0.16 * clamp(curva, 0.0, 1.0);
 		c *= mix(vec3(0.70, 0.52, 0.47), vec3(1.0), mix(smoothstep(0.15, 0.85, rel.b), 1.0, 0.38 * hw));
 		rough = mix(0.62, 0.40, zona.a) + (fi.a - 0.5) * mix(0.22, 0.34, hw) + hw * 0.09 * (noise2(suv * 620.0) - 0.5);
-		rough -= 0.036 * plane;
+		rough += 0.022 * unresolved * (1.0 - water) - 0.036 * plane;
 		if (body_hair > 0.01 && px < 0.0019 && hw < 0.01 && abs(c1.w) < 0.2) {
 			limb_hair(c, rough, px, water);
 		}
 		float heat = 0.0;
+		float brow_ridge = 0.0;
 		float shield = 1.0;
 		// Unhas acetinadas e sulcos junto à cutícula. A máscara é a da
 		// própria mão ou pé e não atravessa luvas, meias nem o uniforme.
@@ -412,7 +419,7 @@ void fragment() {
 			// Larguras em metros, presas à pele mesmo durante as expressões.
 			vec2 socket = vec2((hx - face_dims.y) / 0.022, (dy - 0.003) / 0.013);
 			float orbit = exp(-dot(socket, socket)) * hw * fr;
-			c *= mix(vec3(1.0), vec3(0.85, 0.77, 0.74), orbit);
+			c *= mix(vec3(1.0), vec3(0.935, 0.874, 0.843), orbit);
 			c *= mix(vec3(1.0), vec3(1.02, 0.95, 0.945), blush * hw);
 			rough = min(0.78, rough + 0.085 * orbit + 0.045 * blush);
 			// A bochecha se eleva ao sorrir. A pálpebra inferior bloqueia
@@ -433,7 +440,7 @@ void fragment() {
 			// Sombra quente sob o arco da sobrancelha, bolsa lacrimal e narinas.
 			vec2 arch = vec2((hx - face_dims.y) / 0.023, (dy - 0.007) / 0.009);
 			vec2 ala = vec2((hx - 0.012) / 0.006, (dy + 0.045) / 0.0035);
-			c *= 1.0 - hw * fr * (0.13 * exp(-dot(arch, arch)) + 0.19 * exp(-dot(ala, ala)));
+			c *= 1.0 - hw * fr * (0.065 * exp(-dot(arch, arch)) + 0.19 * exp(-dot(ala, ala)));
 			c *= mix(vec3(1.0), vec3(0.92, 0.86, 0.91), lash);
 			vec2 chin = vec2(hx / 0.024, (dy + face_dims.z + 0.024 + 0.006 * expr_c.w) / 0.008);
 			c *= 1.0 - 0.12 * exp(-dot(chin, chin)) * fr * hw;
@@ -473,7 +480,11 @@ void fragment() {
 			// têmporas. Sem gotas grandes atravessando pálpebras ou lábios.
 			float forehead = smoothstep(0.012, 0.033, dy);
 			heat = max(bridge, max(temple * 0.86, forehead)) * hw * fr;
-			shield *= 1.0 - clamp(1.8 * orbit + lipm + 0.5 * ear, 0.0, 1.0);
+			// As sobrancelhas retêm a transpiração e desviam os filetes
+			// para as têmporas. A pele junto aos pelos fica úmida primeiro.
+			brow_ridge = risco(dy - 0.023 + 11.0 * eye_dx * eye_dx, 0.008) * risco(eye_dx, 0.024) * hw * fr;
+			heat = max(heat, 0.89 * brow_ridge);
+			shield *= 1.0 - clamp(1.8 * orbit + lipm + 0.5 * ear + 0.59 * brow_ridge, 0.0, 1.0);
 			if (cicatriz > 0.0) {
 				// cicatriz: risco claro e liso na sobrancelha, na maçã ou no queixo
 				float lx = cicatriz > 0.5 ? 1.0 : -1.0;
@@ -551,6 +562,7 @@ void fragment() {
 		brilho = clamp(film * (0.97 + 0.21 * (pigment.b - 0.5)), 0.0, 1.0);
 		// a película escorre dos pontos altos e junta nos poros: o brilho fica picotado, não de plástico
 		float picota = smoothstep(0.25, 0.75, noise2(suv * 1450.0) * 0.6 + (1.0 - fi.b) * 0.4);
+		picota = mix(picota, 0.5, smoothstep(0.00068, 0.0024, px));
 		rough = mix(rough, 0.24, brilho * mix(mix(0.30, 0.66, picota), mix(0.46, 0.86, picota) * mix(0.8, 1.0, heat), hw));
 		if (max(suor, water) > 0.05 && px < 0.0026) {
 			// Coordenadas em metros no corpo em repouso. A gota não
@@ -573,7 +585,8 @@ void fragment() {
 			// A película de água continua sobre toda a pele exposta.
 			vec2 du = dFdx(p);
 			vec2 dv = dFdy(p);
-			float area = abs(du.x * dv.y - du.y * dv.x);
+			float jacobian = du.x * dv.y - du.y * dv.x;
+			float area = abs(jacobian);
 			float distortion = area / max(1e-12, dot(du,du) + dot(dv,dv));
 			float skin = shield * (1.0 - max(raiz, density)) * (1.0 - goela);
 			skin *= smoothstep(0.08, 0.31, distortion);
@@ -591,10 +604,14 @@ void fragment() {
 			// Na horizontal ou de cabeça para baixo, a gota deixa
 			// de descer pelo mesmo sulco. A película fina permanece.
 			float world_y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
-			vec2 slope = vec2(du.y, dv.y);
-			float down = dot(slope, vec2(dFdx(world_y), dFdy(world_y))) / max(1e-11, dot(slope,slope));
-			float runoff = smoothstep(0.20, 0.85, down) * (1.0 - smoothstep(0.0011, 0.0026, px));
-			vec3 large = rivulet(p, max(water, smoothstep(0.19,0.89,sweat) * mix(0.58, 0.30 + 0.50 * heat, hw)), runoff, px);
+			// Transforme a gravidade para os dois eixos da pele. Uma projeção
+			// só no eixo vertical fazia o escoamento mudar com a câmera.
+			vec2 gravity = vec2(dFdx(world_y), dFdy(world_y));
+			vec2 slope = vec2(dv.y * gravity.x - du.y * gravity.y, du.x * gravity.y - dv.x * gravity.x);
+			slope *= sign(jacobian) / max(1e-12, area);
+			float flow = clamp(slope.x - sign(c0.x) * brow_ridge, -1.0, 1.0);
+			float runoff = smoothstep(0.20, 0.85, slope.y) * (1.0 - smoothstep(0.0011, 0.0026, px));
+			vec3 large = rivulet(p, max(water, smoothstep(0.19,0.89,sweat) * mix(0.58, 0.30 + 0.50 * heat, hw)), runoff, flow, px);
 			float bead = max(fine.y, large.y) * skin;
 			float track = large.z * skin;
 			float drop_h = max(fine.x, large.x) * skin;
@@ -638,7 +655,7 @@ void fragment() {
 	float edge = smoothstep(-0.016, 0.0, near) * skinny;
 	ALBEDO *= 1.0 - 0.38 * edge * edge;
 	AO *= 1.0 - 0.5 * edge;
-	AO_LIGHT_AFFECT = 0.45;
+	AO_LIGHT_AFFECT = mix(0.45, 0.25, viva);
 }
 
 // Luz na pele: a sombra começa avermelhada, porque o sangue espalha a luz, e o brilho tem duas camadas (pele e película oleosa).
@@ -650,8 +667,8 @@ float ggx(float nh, float a) {
 
 void light() {
 	float nl = dot(NORMAL, LIGHT);
-	vec3 w = vec3(0.150, 0.082, 0.060) * viva;
-	vec3 lambert = mix(vec3(nl), vec3(dot(under_skin, LIGHT)), vec3(0.67, 0.44, 0.30) * viva);
+	vec3 w = vec3(0.183, 0.111, 0.085) * viva;
+	vec3 lambert = mix(vec3(nl), vec3(dot(under_skin, LIGHT)), vec3(0.72, 0.49, 0.34) * viva);
 	vec3 dif = clamp((lambert + w) / ((1.0 + w) * (1.0 + w)), 0.0, 1.0);
 	vec3 som = mix(vec3(ATTENUATION), vec3(pow(ATTENUATION, 0.80), ATTENUATION, ATTENUATION), viva);
 	DIFFUSE_LIGHT += (dif * som + BACKLIGHT * clamp(-nl, 0.0, 1.0) * ATTENUATION) * LIGHT_COLOR / PI;

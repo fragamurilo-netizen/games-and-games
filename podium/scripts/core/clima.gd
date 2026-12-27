@@ -42,6 +42,11 @@ static func prova(ev: Dictionary, sd: int, dia := -1) -> Dictionary:
 		c["rajada"] = snappedf(r.randf_range(0.12, 0.40), 0.01)
 		c["sol"] = snappedf(clampf(r.randf_range(0.35, 1.0) * (1.0 - ch), 0.0, 1.0), 0.01)
 		c["tipo"] = "chuva" if ch > 0.7 else ("garoa" if ch > 0.0 else ("nublado" if float(c["sol"]) < 0.5 else "sol"))
+	if ev.get("script") == "winter":
+		c["temp"] = snappedf(r.randf_range(-11.0, -2.5), 0.1)
+		c["alt"] = 1820.0
+		c["chuva"] = 0.0
+		c["tipo"] = "nublado" if float(c["sol"]) < 0.5 else "sol"
 	c["rumo"] = r.randf() * TAU
 	hoje = c
 	Ar.define(float(c["temp"]), float(c["umid"]), float(c["alt"]), Vector3(cos(c["rumo"]), 0, sin(c["rumo"])) * float(c["vento"]), float(c["rajada"]), sd)

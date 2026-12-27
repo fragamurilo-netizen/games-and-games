@@ -23,6 +23,8 @@ const SWING := {
 ## Cortes curtos, cachos e coques. O miolo fica preso ao couro e a
 ## superfície responde com três molas. Valores em N/kg/m, mm e arrasto.
 const SPRINGS := {
+	"crop": Vector3(3500, 5, 0.10), "pompa": Vector3(2170, 9, 0.14),
+	"burst": Vector3(1490, 13, 0.15), "franja_cacheada": Vector3(1140, 16, 0.18),
 	"coques_duplos": Vector3(1450, 12, 0.12), "cortina": Vector3(1670, 11, 0.15),
 	"moicano": Vector3(2450, 8, 0.12), "crespo_fade":Vector3(1630, 11, 0.14), "halo":Vector3(860, 18, 0.19),
 	"curto": Vector3(4700, 3, 0.09), "social": Vector3(4100, 4, 0.10),
@@ -121,8 +123,8 @@ static func fade(spec: Dictionary) -> float:
 	var p: Dictionary = spec.get("retrato", {})
 	var k := float(p.get("degrade", 0.45))
 	match str(spec.get("cabelo", "")):
-		"degrade", "moicano", "crespo_fade": return 1.0
-		"curto4", "topete", "maquina": return 0.52 + 0.42 * k
+		"degrade", "moicano", "crespo_fade", "crop", "burst": return 1.0
+		"curto4", "topete", "maquina", "pompa": return 0.52 + 0.42 * k
 		"curto1", "curto2", "curto3", "raspado", "cortina": return 0.16 + 0.58 * k
 	return 0.0
 
@@ -244,6 +246,48 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 		# As silhuetas partem da mesma implantação. Só as pontas livres
 		# se afastam do couro; a nuca e a testa têm caimentos distintos.
 		match cut:
+			"crop":
+				# Franja curta recortada em pequenos grupos acima das têmporas.
+				var edge := free * smoothstep(0.025, 0.084, v.z)
+				var section := sin(284.0 * v.x + phase + 1.2 * k)
+				delta.x -= edge * (0.007 * lateral + 0.65 * sweep)
+				delta.y += edge * (0.016 - 0.008 * absf(lateral) + 0.004 * section)
+				delta.z += edge * (0.005 + 0.002 * section)
+			"pompa":
+				# Topo penteado para trás, com mais sustentação acima da testa.
+				var bend := free * crown
+				var roll := smoothstep(-0.063, 0.061, v.z) * (1.0 - 0.58 * absf(lateral))
+				delta.y += bend * (0.031 * roll + 0.003 * sin(lock))
+				delta.x += bend * (0.008 * part - 0.006 * lateral)
+				delta.z -= bend * (0.018 + 0.022 * roll) * smoothstep(0.10, 0.92, t)
+			"burst":
+				# Arco baixo em volta das orelhas. Mais volume no topo e na nuca.
+				var ear := free * absf(lateral) * (1.0 - smoothstep(0.024, 0.125, v.y))
+				var neck := free * (1.0 - smoothstep(-0.120, -0.046, v.z))
+				delta.x -= 0.011 * ear * lateral
+				delta.y += 0.012 * free * crown - 0.032 * neck * (1.0 - crown)
+				delta.z -= 0.016 * neck
+			"franja_cacheada":
+				var curls := free * smoothstep(0.008, 0.076, v.z)
+				var turn := 11.0 * t + lock
+				delta.x += curls * (0.012 * part + 0.006 * cos(turn))
+				delta.y -= curls * (0.026 - 0.008 * absf(lateral) + 0.005 * sin(turn))
+				delta.z += curls * (0.009 + 0.005 * cos(turn))
+			"lob":
+				# Long bob com a base inclinada até a clavícula e pontas viradas.
+				var ends := smoothstep(0.28, 0.98, t) * (1.0 - smoothstep(-0.071, 0.037, v.y))
+				var nape := 1.0 - smoothstep(-0.086, 0.022, v.z)
+				delta.y -= ends * (0.093 - 0.038 * nape + 0.011 * part * lateral + 0.005 * sin(lock))
+				delta.x += ends * lateral * (0.013 - 0.010 * smoothstep(0.84, 1.0, t))
+				delta.z += ends * (0.008 - 0.015 * nape)
+			"bixie":
+				# Pixie alongado sobre uma têmpora e estreito na nuca.
+				var ends := free * (1.0 - crown)
+				var side := smoothstep(-0.06, 0.06, v.x * (-1.0 if part < 0.0 else 1.0))
+				var fringe := smoothstep(-0.01, 0.072, v.z)
+				delta.y += ends * (0.035 - 0.050 * side - 0.015 * fringe + 0.007 * sin(lock))
+				delta.x += free * (0.020 * part * fringe - 0.009 * lateral * (1.0 - side))
+				delta.z += free * fringe * 0.009
 			"moicano":
 				var ridge := 1.0 - smoothstep(0.006, 0.044, absf(v.x - part * 0.006))
 				delta.y += free * crown * (ridge * (0.029 + 0.008 * size) - 0.014)
@@ -672,6 +716,10 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 			stretch *= Vector3(0.46, 0.61, 0.46)
 		elif cut == "crespo_fade":
 			stretch *= Vector3(0.47, 0.82, 0.58)
+		elif cut == "burst":
+			stretch *= Vector3(0.57, 1.06, 0.79)
+		elif cut == "franja_cacheada":
+			stretch *= Vector3(0.90, 0.92, 1.06)
 		elif cut == "halo":
 			stretch *= Vector3(1.04, 0.91, 1.0)
 		elif cut == "crespo_alto":
@@ -804,6 +852,10 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	# mesmo quando a topologia de partida é a mesma.
 	if not out.is_empty():
 		match cut:
+			"lob":
+				out.merge({"rigidez":PackedFloat32Array([0,540,274,124]), "limite":0.61, "ar":0.127},true)
+			"bixie":
+				out.merge({"rigidez":PackedFloat32Array([0,610,282]), "limite":0.36, "ar":0.091},true)
 			"mullet":
 				out.merge({"rigidez":PackedFloat32Array([0,390,215]), "limite":0.40, "ar":0.108},true)
 			"repicado":

@@ -442,6 +442,7 @@ func _start(i: int, k: String, low := false, up := false, combo := 0) -> bool:
 	var m: Dictionary = AT[k]
 	f["st"] = "golpe"
 	f["k"] = k
+	f.erase("jab_target")
 	f["t"] = 0.0
 	f["hit"] = false
 	f["gd"] = false
@@ -841,20 +842,42 @@ func _after_pose(_dt: float) -> void:
 		var m: Dictionary = AT[f["k"]]
 		var dt := float(f["t"]) * float(f.get("sp", 1.0)) - Clips.peak(m["c"], m["l"])
 		var weight := 1.0 - smoothstep(0.021, 0.17, absf(dt))
-		if weight <= 0.0 or f["hit"] and int(f["landed"]) < 0:
+		if weight <= 0.0:
 			continue
+		var jab: bool = m["c"] == "jab_e"
+		var missed: bool = f["hit"] and int(f["landed"]) < 0
 		if not f["hit"] and o["st"] == "esquiva" and float(o["esq"]) > 0.0:
-			if _evades(o["dk"], m["kind"], f["low"], int(o["rope"])):
-				continue
+			missed = _evades(o["dk"], m["kind"], f["low"], int(o["rope"]))
 		var a: Athlete = f["a"]
 		var b: Athlete = o["a"]
-		if a.position.distance_to(b.position) > float(m["reach"]) + 0.05:
+		var distance := a.position.distance_to(b.position)
+		var reach := float(m["reach"])
+		if jab:
+			# A luva começa a se alinhar na aproximação, ainda no ar.
+			# Na distância de contato o alinhamento já é integral.
+			# A extensão continua limitada pelos ossos em hand_contact.
+			weight *= 1.0 - smoothstep(reach + 0.05, reach + 0.19, distance)
+			if weight <= 0.0 or (missed and not f.has("jab_target")):
+				continue
+		elif missed or distance > reach + 0.05:
 			continue
 		var left := str(m["l"]) == "mao_e"
 		var forward := (b.position - a.position).normalized()
 		var outside := Vector3.UP.cross(forward) * (1.0 if left else -1.0)
 		var block: bool = int(f["landed"]) == 0 if f["hit"] else o["gd"] and bool(o["gl"]) == bool(f["low"])
-		var target := _target(b, not f["low"], m["kind"], block)
+		var target: Vector3
+		if missed:
+			# Na esquiva a luva segue a linha já iniciada, sem perseguir
+			# a cabeça. O clipe retoma a extensão e a volta à guarda.
+			target = f["jab_target"]
+			var release := smoothstep(0.0, 0.104, dt - float(f["jab_phase"]))
+			weight = minf(weight, float(f["jab_weight"]) * (1.0 - release))
+		else:
+			target = _target(b, not f["low"], m["kind"], block)
+			if jab:
+				f["jab_target"] = target
+				f["jab_phase"] = dt
+				f["jab_weight"] = weight
 		var elbow := Vector3.DOWN + outside * (1.7 if m["kind"] == "gancho" else 0.52)
 		var palm := -outside + Vector3.DOWN * (1.3 if m["kind"] == "reto" else 0.12)
 		a.hand_contact(0 if left else 1, target, elbow, palm, weight, true)

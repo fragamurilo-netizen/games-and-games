@@ -192,6 +192,8 @@ func individual(s: Node, results: Array) -> Array:
 			rows.append(["Energia restante","%d%%" % roundi(100.0 * float(boat["E"]))])
 		"race_pace":
 			rows.append(["Energia restante","%d%%" % roundi(100.0 * float(s.run[s.me]["E"]))])
+		"winter":
+			rows.append_array(s.winter_rows())
 		"slalom":
 			for boat: Dictionary in s.run:
 				if boat["i"] == s.me:

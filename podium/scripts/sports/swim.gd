@@ -5,6 +5,7 @@ extends Sport
 ## por queimar a saída, passar dos 15 m ou tocar com uma mão só. Eliminatória e final quando `p.series` está ligado.
 ## Os rivais nadam com as mesmas contas (`_ai_step`), cada um com um plano de prova.
 
+const Bn = preload("res://scripts/athlete/bones.gd")
 const LANE := 2.5
 const Y := -0.12
 const DEPTH := 3.0
@@ -117,7 +118,7 @@ func _new_round(lanes: Array) -> void:
 		var sk := clampf(0.45 + 0.5 * power(i), 0.4, 0.97)
 		var r := {"lane": lanes[i], "s": 0.0, "v": 0.0, "done": -1.0, "react": rng.randf_range(0.58, 0.74), "ph": rng.randf(), "mode": "bloco", "mt": 0.0, "lap": 0, "k": 1.0, "q": 0.62 + 0.3 * sk,
 			"gear": 0, "L": 0.0, "B": 1.0, "kp": 0.85, "dive": 0.8, "tq": 0.55 + 0.4 * sk * rng.randf_range(0.7, 1.0), "bt": 0.0, "sub_at": 0.0, "skill": sk, "plan": kinds[rng.randi() % 3] if laps > 1 else "tiro",
-			"dsq": "", "fault": -1, "q1": 0.7, "q2": 0.7, "pull": -1.0, "sim": false, "era": "bloco", "br": -1,
+			"dsq": "", "fault": -1, "q1": 0.7, "q2": 0.7, "pull": -1.0, "sim": false, "era": "bloco",
 			"cad": 1.0, "scan": 0.0, "push": -1.0, "wake": 0.0}
 		r["stroke_load"] = athlete_plan(i) if i != me else 0.0
 		r["turn_skill"] = r["tq"]
@@ -664,7 +665,6 @@ func _tick(dt: float) -> void:
 			_swim(i, dt)
 			if state == "fora":
 				break
-		_wakes(dt)
 		_extras()
 		if state == "prova" and float(run[me]["done"]) > 0.0 and (gun > float(run[me]["done"]) + 3.2 or run.all(func(r: Dictionary) -> bool: return float(r["done"]) > 0.0)):
 			_round_over()
@@ -1022,9 +1022,6 @@ func _place(i: int, dt: float) -> void:
 				"peito": rig = Moves.peito(fposmod(ph + 0.1, 1.0))
 				_: rig = Moves.borboleta(fposmod(ph + 0.2, 1.0))
 			a.set_rig(rig, 0.3)
-			var f: GPUParticles3D = fx[i]
-			f.emitting = true
-			f.global_position = Vector3(x - _dir(lap) * 0.75, Y, z)
 		"vira":
 			var open := _open_turn(lap - 1)
 			var u := clampf(float(r["mt"]) / _turn_time(r, lap - 1), 0, 1)
@@ -1059,8 +1056,35 @@ func _place(i: int, dt: float) -> void:
 			(fx[i] as GPUParticles3D).emitting = false
 
 
-func _wakes(dt: float) -> void:
-	if not Sport.draw_anim:
+## Mede a pose final, inclusive rolamento, recuperação do braço e troca
+## de estilo. A distância oficial da prova continua medida em "s".
+func _stroke_contact(i: int, r: Dictionary, dr: float, dt: float) -> void:
+	var a := ath[i]
+	var hip := a.bone_pos(Bn.RAIZ)
+	var points := PackedVector3Array([a.palm(0), a.palm(1), a.bone_pos(Bn.DEDOS_PE_E), a.bone_pos(Bn.DEDOS_PE_D)])
+	var spray: GPUParticles3D = fx[i]
+	water.nadador(hip, Vector3(dr * float(r["v"]), 0, 0), 1.0, 0.0)
+	var kick := 0.0
+	var foot := hip
+	if r.has("apoios"):
+		var last: PackedVector3Array = r["apoios"]
+		for j in 4:
+			var power := water.contato(last[j], points[j], dt, j < 2)
+			if j >= 2 and power > kick:
+				kick = power
+				foot = points[j]
+	r["apoios"] = points
+	spray.emitting = kick > 0.15
+	if spray.emitting:
+		spray.amount_ratio = clampf(kick, 0.12, 1.0)
+		spray.global_position = Vector3(foot.x,Y,foot.z)
+
+
+func _after_pose(dt: float) -> void:
+	if not Sport.draw_anim or water == null or phase != "play" or dt <= 0.0:
+		return
+	if state != "prova":
+		water.avancar(dt)
 		return
 	for i in people.size():
 		var r: Dictionary = run[i]
@@ -1073,16 +1097,15 @@ func _wakes(dt: float) -> void:
 				r["punho"] = true
 				water.bate(Vector3(hands.x,Y,p.z),0.46,0.13)
 		if r["mode"] == "nado":
-			water.nadador(p, Vector3(dr * float(r["v"]), 0, 0))
-			# duas entradas de mão por ciclo no livre e nas costas, uma nos outros
-			var n := int(floorf(float(r["ph"]) * (2.0 if strokes[int(r["lap"])] in ["livre", "costas"] else 1.0)))
-			if n != int(r["br"]):
-				r["br"] = n
-				water.bracada(p + Vector3(dr * 0.75, 0, 0.22 * (1 if n % 2 else -1)))
+			_stroke_contact(i, r, dr, dt)
+		elif era == "nado":
+			r.erase("apoios")
+			(fx[i] as GPUParticles3D).amount_ratio = 1.0
 		if era != r["mode"]:
 			if era == "voo":
 				water.bate(p,lerpf(1.66,0.98,float(r.dive)),0.37)
 			elif r["mode"] == "vira":
+				(fx[i] as GPUParticles3D).global_position = p
 				water.bate(p, 0.8)
 			elif r["mode"] == "fim":
 				water.bate(p, 0.5)

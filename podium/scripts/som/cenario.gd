@@ -10,6 +10,7 @@ const LUGAR := {
 	"lifting": {"sala": "ginasio", "piso": "passo_madeira"}, "basket": {"sala": "ginasio", "piso": "passo_madeira"}, "volley": {"sala": "ginasio", "piso": "passo_madeira"},
 	"racket": {"sala": "ginasio", "piso": "passo_madeira"}, "shooting": {"sala": "ginasio", "piso": "", "gente": "beira"},
 	"rugby": {"piso": "passo_grama"}, "flag": {"piso": "passo_grama"}, "baseball": {"piso": "passo_grama"}, "cricket": {"piso": "passo_grama"}, "team": {"piso": "passo_grama"},
+	"winter": {"sala": "campo", "piso": "", "gente": "beira", "fundo": {"vento": 0.16}},
 	"golf": {"sala": "campo", "piso": "passo_grama", "gente": "beira", "fundo": {"campo": 0.55, "vento": 0.10}},
 	"archery": {"sala": "campo", "piso": "", "gente": "beira", "fundo": {"campo": 0.35, "vento": 0.10}}, "skeet": {"sala": "campo", "piso": "", "gente": "beira", "fundo": {"campo": 0.35, "vento": 0.10}},
 	"equestrian": {"piso": "", "fundo": {"campo": 0.35}}, "dirt": {"sala": "campo", "piso": "", "fundo": {"campo": 0.3}},
