@@ -16,6 +16,8 @@ static var _blob_orm: Texture2D
 var indoor := false
 var sun: DirectionalLight3D
 var bounce: DirectionalLight3D
+const Turf := preload("res://scripts/venue/turf_close.gd")
+var turf: Turf
 var _ground_level := -INF
 var _ground_tint := Color.WHITE
 var env: Environment
@@ -24,6 +26,10 @@ var _marks: Dictionary = {}          # atleta -> decalques reutilizados pelos ap
 var _off := false
 var _court := false
 var _built := false
+var _compat := false
+var _contact: MultiMesh
+var _used := 0
+const MAX_CONTACTS := 256
 
 
 ## O ginásio guarda onde ficam as treliças de luz. rows: pares [a, b] (espaço do pai), yc altura da treliça,
@@ -58,6 +64,7 @@ static func make(parent: Node3D, s: DirectionalLight3D, e: Environment, inside: 
 func _ready() -> void:
 	# Ler os ossos depois do avanço da animação, inclusive na câmera lenta.
 	process_priority = 10
+	_compat = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	_sport = _find_sport()
 	if _sport != null:
 		var ev: Dictionary = _sport.get("ev") if _sport.get("ev") is Dictionary else {}
@@ -346,8 +353,46 @@ static func _radial(c0: Color, c1: Color) -> Texture2D:
 	return t
 
 
+## O renderizador de compatibilidade não tem decalques. Na quadra,
+## um lote único reúne as manchas do corpo, da sola e de cada apoio.
+## Não usar o plano em rampas, onde a superfície pode ficar inclinada.
+func _flat_stamp(center: Vector3, axis: Vector3, size: Vector3, opacity: float) -> void:
+	if _used >= MAX_CONTACTS:
+		return
+	if _contact == null:
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_texture = blob()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE
+		plane.material = mat
+		_contact = MultiMesh.new()
+		_contact.transform_format = MultiMesh.TRANSFORM_3D
+		_contact.use_colors = true
+		_contact.mesh = plane
+		_contact.instance_count = MAX_CONTACTS
+		_contact.visible_instance_count = 0
+		var batch := MultiMeshInstance3D.new()
+		batch.name = "Apoios"
+		batch.multimesh = _contact
+		batch.top_level = true
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(batch)
+	var angle := atan2(axis.x, axis.z) if axis.length_squared() > 0.00001 else 0.0
+	var basis := Basis(Vector3.UP, angle).scaled_local(Vector3(size.x, 1.0, size.z))
+	_contact.set_instance_transform(_used, Transform3D(basis, center))
+	_contact.set_instance_color(_used, Color(1, 1, 1, opacity * 0.56))
+	_used += 1
+
+
 func _stamp(pool: Array, index: int, center: Vector3, axis: Vector3, size: Vector3, opacity: float) -> int:
 	if opacity < 0.003:
+		return index
+	if _compat:
+		if _court or is_instance_valid(turf) or (_sport as Sport).cushion != null:
+			_flat_stamp(center, axis, size, opacity)
 		return index
 	var d: Decal
 	if index >= pool.size():
@@ -387,7 +432,7 @@ func _support(pool: Array, index: int, g: float, start: Vector3, end: Vector3, r
 	return _stamp(pool, index, center, axis, Vector3(width, 0.22, span), weight * (1.0 - lift))
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if _off or _sport == null or not Sport.draw_anim:
 		return
 	var list: Array = _sport.get("ath")
@@ -395,6 +440,9 @@ func _process(_dt: float) -> void:
 	var feet := Stage.quality >= 1
 	var lens := get_viewport().get_camera_3d()
 	var padding := (_sport as Sport).cushion
+	_used = 0
+	var elapsed := minf(dt, 0.1) * (_sport as Sport).slow
+	var on_grass := is_instance_valid(turf) and (_sport as Sport).phase == "play"
 	for v: Variant in list:
 		if not is_instance_valid(v):
 			continue
@@ -409,7 +457,9 @@ func _process(_dt: float) -> void:
 		# Numa bandeja ou bloqueio a origem do atleta sobe. A sombra
 		# permanece no piso. Preservar a cota do terreno em ladeiras e rampas.
 		var g := 0.0 if _court else a.global_position.y
-		if padding != null:
+		if is_instance_valid(turf):
+			g = turf.global_position.y
+		elif padding != null:
 			g = (_sport as Sport).global_position.y + padding.height
 		var distance := lens.global_position.distance_to(a.global_position) if lens != null else 0.0
 		if not a.is_visible_in_tree() or (distance > 2.0 and lens.is_position_behind(a.global_position)):
@@ -450,6 +500,8 @@ func _process(_dt: float) -> void:
 			var area := Vector3(0.235 + up * 0.16, 0.22, lerpf(0.365, 0.175, maxf(tilt, heel)) + up * 0.12)
 			var contact := (1.0 if indoor else 0.85) * (1.0 - up) * (1.0 - smoothstep(42.0, 58.0, distance))
 			used = _stamp(m, used, sole, axis, area, contact)
+			if on_grass and distance < 34.0:
+				turf.step(a.get_instance_id() * 2 + s, sole, minf(heel_y, toe_y) - g, elapsed, distance)
 			if detail <= 0.0 or Stage.quality < 2:
 				continue
 			var knee := xf * a.sk.get_bone_global_pose(Bn.CANELA_E if s == 0 else Bn.CANELA_D).origin
@@ -464,6 +516,10 @@ func _process(_dt: float) -> void:
 				used = _support(m, used, g, hand, finger, 0.044, 0.12, 0.73 * detail)
 		for i in range(used, m.size()):
 			(m[i] as Decal).visible = false
+	if _contact != null:
+		_contact.visible_instance_count = _used
+	if is_instance_valid(turf):
+		turf.advance(elapsed)
 	for a: Variant in _marks.keys():
 		if not seen.has(a):
 			for d: Decal in _marks[a]:

@@ -22,6 +22,8 @@ var _preferences := PackedFloat32Array()
 var dif := 1                       # 0 fácil, 1 normal, 2 difícil
 var rng := RandomNumberGenerator.new()
 var cam: TvCam
+const PitchContact = preload("res://scripts/athlete/pitch_contact.gd")
+var pitch_contact: PitchContact
 var rain := 0.0
 const Padding = preload("res://scripts/venue/mat_contact.gd")
 var cushion: Padding
@@ -69,6 +71,9 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 		rng.seed = sd
 	clima = Clima.prova(ev, int(rng.seed))
 	rain = float(clima["chuva"])
+	if PitchContact.applies(ev):
+		pitch_contact = PitchContact.new()
+		pitch_contact.random.seed = rng.seed ^ 42643
 	_fad.resize(people.size())
 	_fad.fill(0.0)
 	if draw_anim:
@@ -205,11 +210,15 @@ func help() -> Array:
 # ------------------------------------------------------------------ laço
 
 func _exit_tree() -> void:
+	if draw_anim:
+		Cloth.wind = Vector3.ZERO
 	if rain > 0.0 and draw_anim:
 		RenderingServer.global_shader_parameter_set("stadium_rain", 0.0)
 
 
 func _weather() -> void:
+	if draw_anim:
+		Cloth.wind = Ar.vento(Vector3.UP*1.2,t+pt)
 	if rain <= 0.0:
 		return
 	Sfx.loop("chuva_campo", rain * 0.68, 0.93 + 0.1 * rain)
@@ -375,6 +384,8 @@ func step(dt: float) -> void:
 		if a.visible:
 			a.tick(dt)
 	_after_pose(dt)
+	if pitch_contact != null and phase == "play" and not interval_active():
+		pitch_contact.sample(self,dt)
 	if cushion != null:
 		cushion.step(ath,dt)
 	if TvCam.mode == TvCam.FIRST:

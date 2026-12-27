@@ -15,6 +15,54 @@ var _pausa := 0.0
 var _visto := {}
 var comments := LiveCommentary.new()
 var subtitles := {}
+var segment := ""
+var _short_question := false
+# Pausa entre “É dia de decisão” e a pergunta na gravação da cabine.
+const QUESTION_IN := 1.37
+
+
+## A conversa só entra completa, com espaço para a pergunta e a resposta.
+## Se o jogador pular a entrada ou a revisão, os dois microfones saem do ar.
+func exchange(scene: String, question: String, answer: String, gap := 35.0) -> bool:
+	if segment != "" or not existe("analise_"+answer) or not _studio(question,gap):
+		return false
+	segment = scene
+	fala(["analise_"+answer])
+	return true
+
+
+func close_segment(scene: String) -> void:
+	if segment == scene:
+		cala()
+
+
+static func replay_open(s: Sport, fallback: String, multiple: bool) -> void:
+	if not Sfx._live() or Sfx.I.locutor == null:
+		return
+	var voice := Sfx.I.locutor
+	var key := "replay_hoop" if s is Basket else "replay_feet"
+	var field: bool = s is TeamSport and s.kind == "futebol" and fallback == "replay_pass"
+	if multiple and (s is Basket or field) and voice.exchange("replay","replay_booth",key,70.0):
+		return
+	voice._studio(fallback,42.0)
+
+
+static func replay_end() -> void:
+	if Sfx._live() and Sfx.I.locutor != null:
+		Sfx.I.locutor.close_segment("replay")
+
+
+static func preview(s: Sport) -> String:
+	if s is Basket:
+		return "intro_hoop"
+	if s is TeamSport and s.kind == "futebol":
+		return "intro_field"
+	if s.ev["script"] in ["volley","racket"]:
+		return "intro_net"
+	if s.ev["script"] in ["fight","fencing"]:
+		return "intro_fight"
+	return ""
+
 
 
 func _ready() -> void:
@@ -72,6 +120,8 @@ func _studio(key: String, gap: float) -> bool:
 
 
 func cala() -> void:
+	segment = ""
+	_short_question = false
 	_fila.clear()
 	_agenda.clear()
 	_p.stop()
@@ -86,14 +136,25 @@ func passo(dt: float) -> void:
 		_pausa = 0.12
 		return
 	_pausa -= dt
-	if _pausa > 0.0 or _fila.is_empty():
+	if _fila.is_empty():
+		segment = ""
+		return
+	if _pausa > 0.0:
 		return
 	var clip := str(_fila.pop_front())
+	var in_booth := clip.begins_with("lance_") or clip.begins_with("analise_")
+	_p.bus = Mesa.bus("Cabine" if in_booth else "Locutor")
 	_p.stream = load(PASTA + clip + ".ogg")
+	var offset := QUESTION_IN if clip == "lance_intro_booth" and _short_question else 0.0
 	if Sfx.captions and subtitles.has(clip):
-		get_tree().call_group("legendas", "subtitle", subtitles[clip], _p.stream.get_length())
+		var caption := str(subtitles[clip])
+		if clip.begins_with("analise_"):
+			caption = "COMENTÁRIO  ·  " + caption
+		if offset > 0.0:
+			caption = caption.get_slice("! ",1)
+		get_tree().call_group("legendas", "subtitle", caption, _p.stream.get_length() - offset)
 	_p.volume_db = linear_to_db(maxf(volume, 0.001)) - 1.0
-	_p.play()
+	_p.play(offset)
 
 
 func nova_prova(ev: Dictionary) -> void:
@@ -105,7 +166,16 @@ func nova_prova(ev: Dictionary) -> void:
 
 ## Uma olhada por passo: fase do confronto, comandos da largada e gols.
 func ouve(s: Sport) -> void:
+	if segment == "entrada" and s.phase != "intro":
+		close_segment("entrada")
+	if segment == "aro" and (not s is Basket or not s.live or s.st in ["cesta","ll","intervalo"]):
+		close_segment("aro")
 	if s.phase == "intro" and s.cine.estado == "abre" and s.cine._t > 1.85 and s.cine._t < 3.55:
+		var reply := preview(s)
+		if reply != "" and s is Duel:
+			if exchange("entrada","intro_booth",reply):
+				_short_question = s.stage.begins_with("g") or not s.ev["script"] in Entrada.TIMES
+			return
 		var key := "intro"
 		if s.ev.get("time", false):
 			key = "intro_team"
@@ -123,13 +193,17 @@ func ouve(s: Sport) -> void:
 	if s.interval_active():
 		if not _visto.has("pausa"):
 			_visto["pausa"] = _hora
-			_studio("break_tie" if s.pts[0] == s.pts[1] else "break_adv", 9.0)
+			var tied: bool = s.pts[0] == s.pts[1]
+			var paired: bool = (s is Basket or s.kind == "futebol") and s.intermission.length >= 7.8
+			if not paired or not exchange("intervalo","mark","back_tie" if tied else "back_down",15.0):
+				_studio("break_tie" if tied else "break_adv",9.0)
 		var elapsed := _hora - float(_visto["pausa"])
-		if elapsed > 5.4 and elapsed < 6.0 and s.intermission.length >= 10.0:
+		if elapsed > 7.0 and elapsed < 7.75 and s.intermission.length >= 10.0:
 			if not _pa("segundo" if s.kind == "futebol" and s.per <= 1 else "retorno"):
 				_studio("restart", 10.0)
 		return
 	if _visto.has("pausa"):
+		close_segment("intervalo")
 		_visto.erase("pausa")
 		_studio("return_play", 15.0)
 	if s is TeamSport and s.live and s.st == "jogo" and s.T_reg > 0 and s.tm < s.T_reg:
@@ -187,6 +261,10 @@ func ouve(s: Sport) -> void:
 	var clip := comments.choose(s, _hora, _p.playing or not _fila.is_empty() or _pausa>0 or volume<=0.01)
 	if clip != "":
 		fala([clip])
+		if clip == "lance_roll" and _hora-float(_visto.get("aro",-60.0)) > 55.0:
+			segment = "aro"
+			_visto["aro"] = _hora
+			fala(["analise_rim"])
 
 
 func vencedor(s: Sport) -> void:

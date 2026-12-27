@@ -116,6 +116,8 @@ func _play() -> void:
 
 
 func _open() -> void:
+	if pitch_contact != null:
+		pitch_contact.new_match(self)
 	report.begin(self)
 	pts = [0, 0]
 	hud.say(NAMES[stage], "%s x %s" % [name_of(P()), name_of(foe_p())], Hud.GOLD, 1.7)

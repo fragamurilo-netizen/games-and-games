@@ -1,6 +1,15 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **1.5.0**, sobre a 1.4.0 em `f6cdf684`. **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **1.6.0**, sobre a 1.5.0 em `dbf32d39`. **156 provas de 51 esportes**, masculino e feminino.
+
+### Podium 1.6.0
+
+O [guia de contato, gramado e transmissão](docs/podium-1.6.md) mostra como reproduzir os testes de bola, skate, uniformes e cabine.
+
+- O toque dá impulso à bola. O goleiro usa a pose de mergulho no instante em que a bola passa pelo plano da defesa. O basquete integra o quique fora da mão.
+- A grama de perto usa blocos de instâncias e lê os apoios. Camisa e calção acumulam terra separadamente até a próxima partida.
+- O canal Cabine recebe duas vozes. A seleção de comentários depende das estatísticas e do tempo restante na transmissão. A abertura do 3×3 usa o centro da meia quadra.
+- O teste de contato do skate mede as rodas e o solo. Para conferir a postura do atleta, rode também o teste de trancos e assista aos saltos.
 
 ### Podium 1.5.0
 

@@ -3,6 +3,9 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled;
 #define CLOTH
 #include "athlete.gdshaderinc"
 #include "athlete_light.gdshaderinc"
+uniform vec4 pitch_top = vec4(0.0);
+uniform vec4 pitch_shorts = vec4(0.0);
+uniform float pitch_spray = 0.0;
 uniform float suor = 0.0;
 uniform float cloth_water = 0.0;
 global uniform float stadium_rain;
@@ -895,6 +898,29 @@ void fragment() {
 			c = gi_tension(c, span, ridge);
 		}
 	}
+	// Terra aderida à face que tocou o campo. Os riscos e os respingos
+	// usam o molde em repouso para permanecer no mesmo fio durante o giro.
+	vec4 soil = bottom ? pitch_shorts : pitch_top;
+	float dirt = 0.0;
+	if (dot(soil,vec4(1.0)) + pitch_spray > 0.001 && !tie) {
+		float face = smoothstep(-0.036,0.036,c0.y);
+		float side = smoothstep(-0.04,0.04,x);
+		float side_weight = smoothstep(0.042,0.158,abs(x));
+		float exposure = mix(mix(soil.y,soil.x,face),mix(soil.w,soil.z,side),side_weight);
+		vec2 spot = m + vec2(seed * 1.12,seed * 0.54);
+		spot.y += spot.x * (side-0.5)*0.43;
+		float patchiness = noise2(spot*vec2(16.0,9.0));
+		float drag = noise2(spot*vec2(85.0,23.0));
+		float dust = noise2(spot*183.0);
+		float hem = 1.0-smoothstep(0.002, bottom ? 0.15 : 0.085,d);
+		float spray = smoothstep(0.66,0.86,dust)*pitch_spray*hem*(bottom ? 0.82 : 0.24);
+		float smudge = smoothstep(0.32,0.79,0.60*patchiness+0.27*drag+0.13*dust);
+		dirt = min(0.90,exposure*(0.12+0.77*smudge)+spray);
+		vec3 earth = mix(vec3(0.078,0.111,0.021),vec3(0.090,0.046,0.022),0.21+0.76*fabric_water);
+		earth *= (0.65+0.62*drag)*(1.0-0.35*fabric_water);
+		c = mix(c,earth,dirt);
+		ridge += dirt*0.00055*dust*(1.0-smoothstep(0.001,0.006,px_m));
+	}
 	float grains = 0.0;
 	if (sand_amount > 0.001) {
 		// O quadril, a lateral da coxa e a dobra da barra retêm
@@ -930,6 +956,7 @@ void fragment() {
 	finish = mix(finish, 0.72 - 0.16 * film, patch);
 	finish = mix(finish, 0.31 + 0.25 * absorption, film * (0.72 - 0.38 * absorption));
 	finish = mix(finish, 0.16, bead);
+	finish = mix(finish, 0.84 - 0.37 * fabric_water, dirt);
 	finish = mix(finish, 0.88 - 0.28 * fabric_water, grains);
 	ROUGHNESS = mix(clamp(finish - 0.086 * welt - 0.05 * binding, 0.22, 0.97), 0.12, cris);
 	SPECULAR = mix(0.19 - 0.061 * nap + 0.042 * welt + 0.12 * coating + 0.043 * film + 0.31 * bead, 0.9, cris);

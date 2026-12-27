@@ -726,11 +726,7 @@ static func people(parent: Node3D, seats: Array, seated := true, sd := 23) -> vo
 		by[k].append(t)
 	for k: int in by:
 		var list: Array = by[k]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = ppl[k][0]
-		mm.instance_count = list.size()
+		var mm := Stage.audience_instances(ppl[k][0], list.size())
 		for i in list.size():
 			var t: Transform3D = list[i]
 			var s := rng.randf_range(0.96, 1.04)

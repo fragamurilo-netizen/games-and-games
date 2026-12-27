@@ -43,3 +43,27 @@ static func control(state: Dictionary, desired: Vector3, age: float) -> Vector3:
 	state.touch_angle = angle
 	var radius := lerpf(start.length(), maxf(target.length(), 0.22), phase)
 	return heading.rotated(Vector3.UP, angle * phase) * radius
+
+
+## O impulso parte da posição da bola no gramado. Enquanto o pé não a
+## alcança de novo, girar o quadril não muda a trajetória dessa passada.
+static func start_roll(pos: Vector3, velocity: Vector3, period: float) -> Dictionary:
+	return {"pos": pos, "velocity": velocity.slide(Vector3.UP), "age": 0.0, "period": period}
+
+
+static func coast(state: Dictionary, drag: float, dt: float) -> Vector3:
+	var velocity: Vector3 = state.velocity
+	var axis := velocity.normalized()
+	var motion := roll(velocity.length(), drag, dt)
+	state.velocity = axis * motion.y
+	state.pos += axis * motion.x
+	state.age += dt
+	return state.pos
+
+
+## Perto do próximo apoio, há espaço para amortecer a bola. Na freada
+## brusca, deixar uma bola lançada escapar permite a disputa até o fim.
+static func out_of_reach(state: Dictionary, base: Vector3, body_v: Vector3, reach: float) -> bool:
+	var gap := (state.pos as Vector3) - base
+	gap.y = 0.0
+	return gap.length() > 1.32 * reach and gap.dot((state.velocity as Vector3) - body_v) > 1.0

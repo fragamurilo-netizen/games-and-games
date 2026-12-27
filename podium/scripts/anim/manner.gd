@@ -45,6 +45,8 @@ var _tracking := false
 var _velocity := Vector3.ZERO
 var _incline := Vector3.ZERO
 var _incline_rate := Vector3.ZERO
+var _cut_load := Vector2.ZERO
+var _cut_rate := Vector2.ZERO
 var _loaded := false
 
 
@@ -122,9 +124,23 @@ func field_stride(a: Athlete, dt: float) -> void:
 	var rate := (step - _step_delta) / (dt * TAU * clampf(1.25 + 0.14 * speed, 1.25, 2.4))
 	_step_rate = lerpf(_step_rate, clampf(rate, -1.0, 1.0), 1.0 - exp(-dt * 28.0)) if _tracking else 0.0
 	_step_delta = step
+	# O comando pode inverter em um quadro. O quadril precisa carregar o
+	# apoio antes de devolver o peso, mesmo se o analógico já voltou.
+	var target := Vector2(clampf((speed - a._dw.dot(a._dv.normalized())) / 5.0, 0.0, 1.0),
+		clampf(a._dturn * 0.38 + direction.x * 0.59, -1.0, 1.0))
+	if not _tracking or dt > 0.085:
+		_cut_load = target
+		_cut_rate = Vector2.ZERO
+	else:
+		var response := (32.0 if a._lk_on[0] or a._lk_on[1] else 23.0) * cadence
+		var offset := _cut_load - target
+		var momentum := _cut_rate + response * offset
+		var damp := exp(-response * dt)
+		_cut_load = target + (offset + momentum * dt) * damp
+		_cut_rate = (_cut_rate - response * momentum * dt) * damp
 	_tracking = true
-	var brake := clampf((speed - a._dw.dot(a._dv.normalized())) / 5.0, 0.0, 1.0)
-	var cut := clampf(a._dturn * 0.38 + direction.x * 0.59, -1.0, 1.0)
+	var brake := _cut_load.x
+	var cut := _cut_load.y
 	var forward := smoothstep(-0.24, 0.90, direction.z)
 	var weight := smoothstep(0.85, 2.62, speed) * lerpf(0.49, 0.95, forward)
 	var amplitude := lerpf(0.46, 1.0, forward) * (1.0 - 0.30 * brake)
@@ -132,7 +148,8 @@ func field_stride(a: Athlete, dt: float) -> void:
 	# A base desce antes do giro. O peito mantém o alvo à vista.
 	var crouch := (brake * 0.035 + absf(cut) * 0.018) * weight
 	p.hip.y -= crouch
-	p.q[Bn.COLUNA] = Quaternion(Vector3.UP, cut * 0.11 * weight) * p.q[Bn.COLUNA]
+	p.q[Bn.COLUNA] = Quaternion(Vector3.UP, cut * 0.064 * weight) * p.q[Bn.COLUNA]
+	p.q[Bn.PEITO] = Quaternion(Vector3.UP, cut * 0.046 * weight) * p.q[Bn.PEITO]
 	p.q[Bn.PESCOCO] = Quaternion(Vector3.UP, -cut * 0.085 * weight) * p.q[Bn.PESCOCO]
 
 

@@ -301,6 +301,7 @@ func gain(m: Mover) -> void:
 	m.data["mao"] = 0.0 if left else 1.0
 	m.data["lado"] = -1.0 if left else 1.0
 	m.data["qu"] = 0.0
+	m.data.erase("court_flight")
 	m.data.erase("quica")
 	m.data.erase("gather")
 	m.data.erase("receive")
@@ -462,6 +463,8 @@ func _place_ball(dt: float) -> void:
 	if motion.is_empty() and not m.data.get("quica", false) and st == "jogo" and (m.v.length() > 1.1 or own_t > 0.85 or m.data.has("cut")):
 		m.data["quica"] = true
 	var dribbling: bool = motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (m.data.get("quica", false) or m.data.has("cut"))
+	if not dribbling:
+		m.data.erase("court_flight")
 	if draw_anim:
 		# o acervo gravado traz a bola, a mão e o corpo juntos: o lugar dela sai dele, depois da pose (_after_pose)
 		_corpos(dt)
@@ -476,7 +479,50 @@ func _place_ball(dt: float) -> void:
 		return
 	var f := Vector3(sin(m.yaw),0,cos(m.yaw))
 	var target := _bounce(m, f, Vector3(-f.z,0,f.x), m.v.length(), dt) if dribbling else _held_center(m,motion)
-	bp = _gather_ball(bp, target, m, dt)
+	if dribbling:
+		target = _floor_dribble(m, bp, target, dt)
+	var next := _gather_ball(bp, target, m, dt)
+	m.data["carry_v"] = ((next - bp) / maxf(0.0001, dt)).limit_length(16.0)
+	bp = next
+
+
+## A mão dita a saída. Fora do alcance dela, a bola conserva o impulso
+## mesmo que o atleta gire. Resolve o choque no instante em que a esfera
+## toca a madeira e devolve o controle gradualmente na subida.
+func _floor_dribble(m: Mover, origin: Vector3, target: Vector3, dt: float) -> Vector3:
+	if dt <= 0.0:
+		return origin
+	var r := float(C.R)
+	var flight: Dictionary = m.data.get("court_flight", {})
+	if flight.is_empty():
+		var impulse := (target - origin) / dt
+		if impulse.y > -1.3 or target.y > r + 0.41 or origin.y < r + 0.025:
+			return target
+		var v := impulse.slide(Vector3.UP).limit_length(10.0)
+		v.y = maxf(-7.5, impulse.y)
+		flight = {"p": origin, "v": v, "age": 0.0, "hit": false}
+		m.data.court_flight = flight
+	var pos: Vector3 = flight.p
+	var vel: Vector3 = flight.v
+	var stride := dt
+	flight.age += dt
+	if not flight.hit and pos.y + vel.y * dt - 4.9 * dt * dt <= r:
+		var impact := sqrt(vel.y * vel.y + 19.6 * maxf(0.0, pos.y - r))
+		var fall := clampf((vel.y + impact) / 9.8, 0.0, dt)
+		pos += vel * fall
+		pos.y = r
+		vel *= 0.94
+		vel.y = 0.79 * impact
+		stride -= fall
+		flight.hit = true
+	pos += vel * stride + Vector3.DOWN * 4.9 * stride * stride
+	vel.y -= 9.8 * stride
+	flight.p = pos
+	flight.v = vel
+	var pickup := maxf(smoothstep(0.18, 0.28, flight.age), smoothstep(0.13, 0.44, pos.y - r) if flight.hit else 0.0)
+	if pickup >= 1.0:
+		m.data.erase("court_flight")
+	return pos.lerp(target, pickup)
 
 
 ## Mesma velocidade de domínio com ou sem o esqueleto desenhado.
@@ -592,8 +638,14 @@ func _after_pose(dt: float) -> void:
 		m = kick.m
 	if m == null or not is_instance_valid(ball) or m.a.bola == Vector3.INF:
 		return
-	var q := _gather_ball(ball.position, m.a.global_transform * m.a.bola, m, dt)
+	var target := m.a.global_transform * m.a.bola
+	if m == own and st == "jogo" and not m.busy() and m.data.get("quica", false) and m.a.bola_maos.x + m.a.bola_maos.y < 0.2:
+		target = _floor_dribble(m, ball.position, target, dt)
+	else:
+		m.data.erase("court_flight")
+	var q := _gather_ball(ball.position, target, m, dt)
 	if dt > 0.0:
+		m.data["carry_v"] = ((q - ball.position) / dt).limit_length(16.0)
 		var vy := (q.y - ball.position.y) / dt
 		var era := float(m.data.get("qv", 0.0))
 		if vy > 0.3 and era < -0.3 and q.y < float(C.R) + 0.16 and m.data.get("quica", false):
@@ -977,7 +1029,7 @@ func _rebound() -> void:
 
 
 func _leap_ball(m: Mover, q: Vector3, tc: float) -> void:
-	var standing := float(m.a.info.get("spec",{}).get("altura",1.95))*1.21
+	var standing := standing_reach(m)
 	var lift := clampf(q.y-standing,0.20,0.58*float(m.a.fitness().power))
 	m.leap(lift,maxf(tc,sqrt(2.0*lift/9.8)))
 	m.act(Plays.REBOUND, 0.0, 0.6, q, 0.30, 1.05)
@@ -1680,9 +1732,9 @@ func _contested(m: Mover) -> bool:
 
 
 ## Tentativa de roubo: além do sorteio do roubo, a mão no braço vira falta (mais vezes por trás).
-func _tackle(m: Mover, slide := false) -> void:
+func _challenge(m: Mover, slide: bool, touched := true) -> void:
 	var o := own
-	super._tackle(m, slide)
+	super._challenge(m, slide, touched)
 	if o == null or own != o or int(o.data["s"]) == int(m.data["s"]) or st != "jogo" or safe > 0.0 or m.dist(o.p) > 1.5:
 		return
 	var beh := (o.p - m.p).normalized().dot(Vector3(sin(o.yaw), 0, cos(o.yaw)))

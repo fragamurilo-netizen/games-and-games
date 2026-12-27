@@ -48,6 +48,10 @@ func _ready() -> void:
 					e.camera(d.rcam,time,DT*3)
 				for member: Dictionary in e._g:
 					var athlete: Athlete = member.a
+					if s is Basket and s.half:
+						check(athlete.position.z < 0.0 and athlete.position.z > -s.HL,id+" dentro da meia quadra")
+						if frame % 3 == 0:
+							check(d.rcam.global_position.z < 1.8,id+" câmera antes da grade")
 					if s is Volley:
 						check(athlete.position.z*member.ate.z>0,id+" lado da rede")
 					if prev.has(athlete):

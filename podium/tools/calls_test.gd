@@ -17,12 +17,33 @@ func _ready() -> void:
 	add_child(voice)
 	var clips := 0
 	for key: String in voice.subtitles:
-		if not key.begins_with("lance_"):
+		if not key.begins_with("lance_") and not key.begins_with("analise_"):
 			continue
 		var file := load(Locutor.PASTA+key+".ogg") as AudioStreamOggVorbis
 		check(file!=null and file.get_length()>0.45 and not file.loop,key)
 		check(not str(voice.subtitles[key]).strip_edges().is_empty(),"legenda "+key)
 		clips += 1
+	check(voice.exchange("entrada","intro_booth","intro_field"),"conversa na abertura")
+	check(voice._fila == ["lance_intro_booth","analise_intro_field"],"dois microfones em ordem")
+	check(not voice.exchange("intervalo","mark","back_down"),"espera para conversar")
+	voice.close_segment("entrada")
+	check(voice._fila.is_empty(),"entrada pulada sem resposta atrasada")
+	var cup_game := Basket.new()
+	cup_game.ev = Roster.event("basq_m")
+	cup_game.cine = Diretor.new(cup_game)
+	cup_game.cine.estado = "abre"
+	cup_game.cine._t = 2.2
+	cup_game.stage = "g1"
+	voice.nova_prova({})
+	voice.ouve(cup_game)
+	check(voice._short_question and voice._fila == ["lance_intro_booth","analise_intro_hoop"], "pergunta na fase de grupos")
+	cup_game.cine.estado = ""
+	voice.ouve(cup_game)
+	check(voice._fila.size()==2,"comentarista termina na apresentação")
+	voice.close_segment("entrada")
+	check(not voice._short_question,"rearmar a pergunta completa")
+	cup_game.cine.free()
+	cup_game.free()
 	var stream := LiveCommentary.new()
 	var s := TeamSport.new()
 	s.ev = Roster.event("fut_m")
@@ -55,6 +76,12 @@ func _ready() -> void:
 	check(stream.choose(s,39.0,false)=="","evitar repetição")
 	s.stats.defesas = [1,2]
 	check(stream.choose(s,40.0,false)=="lance_save_two","mesmo goleiro")
+	s.stats.carrinhos_limpos = [1,0]
+	check(stream.choose(s,41.0,false) == "lance_slide","carrinho na bola")
+	s.stats.encaixes = [0,1]
+	check(stream.choose(s,42.0,false) == "lance_glove","defesa segura")
+	s.stats.pressao_alta = [1,0]
+	check(stream.choose(s,43.0,false) == "lance_press","recuperação no ataque")
 	for i in [0,1,1]:
 		s.st = "jogo"
 		voice.ouve(s)

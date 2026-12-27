@@ -82,6 +82,20 @@ void vertex() {
 	p = mix(p, mix(grab(v, 4, 0), grab(v, 5, 0), fist), up);
 	nn = mix(nn, mix(grab(v, 4, 1), grab(v, 5, 1), fist), up);
 	float h = clamp(p.y, 0.0, 1.6);
+	// A cabeça segue o lance em relação à orientação do assento.
+	// A região em volta dos olhos acompanha o giro inteiro. O pescoço
+	// amortece o movimento e os braços continuam livres para aplaudir.
+	float neck = smoothstep(-0.245, -0.094, rp.y) * (1.0 - smoothstep(0.128, 0.19, abs(rp.x)));
+	neck *= (1.0 - smoothstep(0.151, 0.22, abs(rp.z))) * (1.0 - smoothstep(0.22, 0.31, rp.y));
+	if (neck > 0.0) {
+		vec2 target = crowd_event.xz - orig.xz;
+		float gaze = dot(MODEL_MATRIX[0].xz, target) / max(1.0, length(target));
+		float yaw = neck * (clamp(gaze, -0.84, 0.84) * surge * 0.74 + sin(tm * 0.86 + ph * 4.3) * 0.085);
+		mat2 turn = mat2(vec2(cos(yaw), -sin(yaw)), vec2(sin(yaw), cos(yaw)));
+		p.xz += turn * rp.xz - rp.xz;
+		nn.xz = turn * nn.xz;
+	}
+	p.z += smoothstep(0.18, 0.90, h) * surge * (1.0 - up) * (0.023 + 0.056 * en);
 	p.y += up * abs(sin(tm * (5.0 + 2.0 * en) + ph)) * 0.15 * step(0.4, fract(en * 7.3));
 	p.x += (sin(tm * (0.7 + en) + ph) * 0.022 + up * sin(tm * 2.6 + ph) * 0.04) * h;
 	p.z += sin(tm * (0.5 + en) + ph * 1.7) * 0.012 * h;
@@ -228,6 +242,8 @@ void fragment() {
 			float cara = step(0.0, rp.z) * step(abs(rp.y + 0.02), 0.13);
 			vec2 e = vec2(abs(rp.x) - 0.0315, rp.y);
 			float aber = 0.0036 + 0.0012 * rnd(cu.x * 77.0);
+			float phase = fract(TIME * (0.186 + 0.12 * cu.w) + cu.x * 4.77);
+			aber *= mix(0.16, 1.0, smoothstep(0.005, 0.023, abs(phase - 0.5)));
 			float ol = e.x * e.x / (0.0132 * 0.0132) + e.y * e.y / (aber * aber);
 			float f = cara * step(0.045, rp.z);
 			float ei = length(e - vec2(-0.0012, 0.0006)) * 1.12;
@@ -262,7 +278,13 @@ void fragment() {
 	r = mix(r,min(r,0.33 + textile*0.16),exposure_rain);
 	// roupa de rua de verdade é menos viva que a da paleta, e o vão entre as pessoas é escuro
 	c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.84) * mix(0.60, 1.0, ao);
-	ALBEDO = c * crowd_light * penumbra;
+	// A atenuação da arquibancada é dada em luz linear. Em OpenGL
+	// aplicar 0,27 direto no sRGB deixava a plateia quase apagada.
+	float light_ratio = crowd_light * penumbra;
+	if (OUTPUT_IS_SRGB) {
+		light_ratio = 1.055 * pow(light_ratio, 1.0 / 2.4) - 0.055;
+	}
+	ALBEDO = c * max(0.0,light_ratio);
 	ROUGHNESS = r;
 	SPECULAR = 0.35 * crowd_light;
 	AO = ao;

@@ -145,6 +145,16 @@ func _abre() -> void:
 	var rail := Rect2(x, H * 0.938 - 8, W - 2*x, 3)
 	draw_rect(rail,Color(WHITE,0.26))
 	draw_rect(Rect2(rail.position, Vector2(rail.size.x * clampf(progress,0,1), 3)),GOLD)
+	if show_title and not s.clima.is_empty() and not s.clima.coberto:
+		# As mesmas condições que afetam a bola e a tração na pista.
+		var line := Clima.texto(s.clima)
+		var width := minf(W - 2.0*x, text_w(line,19,"texto_forte")+36.0)
+		var fade := 1.0 if calm else _in(t,0.22,0.28)
+		if fade > 0.0:
+			al = fade
+			slab(Rect2(W-x-width,y+50,width,38),Color(NAVY,0.84*fade),10)
+			text(Vector2(W-x-17,y+69),line,19,WHITE,"texto_forte",1,0,width-34.0)
+			al = 1.0
 	if show_title:
 		var k := 1.0 if calm else _in(t,0.04,0.27)
 		if k > 0:

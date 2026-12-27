@@ -226,7 +226,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.glow_bloom = 0.0
 		if dark:
 			# Dois bancos de projetores. A luz de recorte fria vem da
-			# arquibancada oposta, sem uma segunda sombra dura sobre o campo.
+			# arquibancada oposta, com uma sombra mais difusa no campo.
 			sun.light_angular_distance = 1.28
 			sun.light_energy *= 0.89
 			sun.light_color = Color(1.0, 0.965, 0.91)
@@ -236,7 +236,21 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			bank.light_energy = 0.68
 			bank.light_specular = 0.75
 			bank.light_color = Color(0.78, 0.89, 1.0)
-			bank.shadow_enabled = false
+			# A segunda fileira recorta a camisa e projeta uma sombra
+			# de menor contraste no lado oposto. Limitar o alcance à área
+			# em jogo preserva a resolução das duas cascatas.
+			bank.shadow_enabled = Gfx.at(Gfx.ULTRA)
+			if bank.shadow_enabled:
+				bank.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				bank.directional_shadow_max_distance = 62.0
+				bank.directional_shadow_split_1 = 0.30
+				bank.directional_shadow_blend_splits = true
+				bank.directional_shadow_fade_start = 0.72
+				bank.shadow_opacity = 0.53
+				bank.shadow_bias = 0.043
+				bank.shadow_normal_bias = 0.76
+				bank.shadow_blur = 2.3
+				bank.light_angular_distance = 1.6
 			parent.add_child(bank)
 			e.ambient_light_energy *= 0.77
 			e.volumetric_fog_length = maxf(104.0, e.volumetric_fog_length)
@@ -367,7 +381,7 @@ static func hole(parent: Node, r: Rect2) -> void:
 				m.set_shader_parameter("furo", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 		elif c is MultiMeshInstance3D:
 			var g := (c as MultiMeshInstance3D).material_override as ShaderMaterial
-			if g != null and g.shader == Grass.shader():
+			if g != null and (g.shader == Grass.shader() or c is Grass.Turf):
 				g.set_shader_parameter("furo", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 		if c.get_child_count() > 0:
 			hole(c, r)
@@ -513,6 +527,21 @@ static func _people() -> Array:
 			m.set_shader_parameter("pal", pal)
 			_persons.append([load("res://assets/publico/pessoa%d.res" % i), m])
 	return _persons
+
+
+## O canal COLOR dos corpos codifica parte, luz e coordenadas da roupa.
+## No OpenGL um MultiMesh sem cor pode multiplicar esses dados por zero.
+static func audience_instances(mesh: ArrayMesh, count: int) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	mm.mesh = mesh
+	mm.instance_count = count
+	if mm.use_colors:
+		for i in count:
+			mm.set_instance_color(i, Color.WHITE)
+	return mm
 
 
 static func _chair_mesh() -> ArrayMesh:
@@ -689,11 +718,7 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	var ppl := _people()
 	for key: Vector3i in by:
 		var list: Array = by[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = ppl[key.z][0]
-		mm.instance_count = list.size()
+		var mm := audience_instances(ppl[key.z][0], list.size())
 		for i in list.size():
 			var t: Transform3D = list[i]
 			var s := rng.randf_range(0.93, 1.05)
@@ -803,12 +828,8 @@ static func staff(parent: Node3D, a: Vector3, b: Vector3, back: Vector3, sd := 3
 				bd.color(Color("#e8f4ff"), 0.3)
 	parent.add_child(bd.node())
 	for w: Array in who:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
 		var k := rng.randi() % ppl.size()
-		mm.mesh = ppl[k][0]
-		mm.instance_count = 1
+		var mm := audience_instances(ppl[k][0], 1)
 		mm.set_instance_transform(0, w[0])
 		mm.set_instance_custom_data(0, Color(rng.randf(), w[1], pow(rng.randf(), 1.5), rng.randf()))
 		var mi := MultiMeshInstance3D.new()
@@ -921,9 +942,36 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 					vb.color(Color("#0f8a4a"), 0.4)
 					vb.glow = 2.0
 					vb.box(c - nn * 0.1 + Vector3.UP * 2.17, Vector3(0.72, 0.2, 0.04), face)
+					# Setas e luz de balizamento na própria malha do acesso.
+					if quality >= 1:
+						vb.color(Color("#e2f9eb"), 0.48)
+						vb.glow = 1.6
+						for side: int in [-1, 1]:
+							var middle := c - nn * 0.127 + Vector3.UP * 2.17 + face.x * (side * 0.165)
+							vb.box(middle, Vector3(0.022, 0.13, 0.009), face)
+							for arm: int in [-1, 1]:
+								var angle := face * Basis(Vector3.BACK, -arm * 0.79)
+								vb.box(middle + face.x * (0.032 * arm) - Vector3.UP * 0.032, Vector3(0.022, 0.095, 0.009), angle)
+						vb.color(Color("#ffc986"), 0.56)
+						vb.glow = 1.25
+						for side: int in [-1, 1]:
+							vb.box(c - nn * 0.123 + face.x * (side * 1.28) + Vector3.UP * 0.27, Vector3(0.16, 0.07, 0.035), face)
 					vb.glow = 0.0
 					vb.color(Color(0.035, 0.04, 0.055), 1.0)
 					vb.box(c - nn * 0.02 + Vector3.UP * 1.02, Vector3(2.2, 2.04, 0.08), face)
+					if quality >= 1:
+						# Folhas duplas com janelas protegidas e barras antipânico.
+						for side: int in [-1, 1]:
+							var door := c - nn * 0.077 + face.x * (side * 0.548)
+							vb.color(Color("#293245"), 0.54)
+							vb.box(door + Vector3.UP * 1.025, Vector3(1.078, 2.017, 0.032), face)
+							vb.color(Color("#596274"), 0.36)
+							vb.box(door + Vector3.UP * 1.55, Vector3(0.65, 0.52, 0.039), face)
+							vb.box(door + Vector3.UP * 0.16, Vector3(1.025, 0.26, 0.039), face)
+							vb.color(Color("#142331"), 0.14)
+							vb.box(door + Vector3.UP * 1.55, Vector3(0.604, 0.473, 0.047), face)
+							vb.color(Color("#adb2ba"), 0.29)
+							vb.box(door + Vector3.UP * 0.99 - nn * 0.041, Vector3(0.871, 0.078, 0.067), face)
 					vb.color(o.get("wall", NAVY), 0.7)
 					vb.box(c - nn * 0.04 + Vector3.UP * 2.17, Vector3(3.3, 0.26, 0.06), face)
 					vb.color(Color(0.82, 0.84, 0.88), 0.3)

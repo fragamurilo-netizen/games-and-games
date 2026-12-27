@@ -396,7 +396,7 @@ func _rola(sh: Array) -> void:
 	_ocultos = ["spot", "mark", "ring"].map(func(n: String) -> Variant: return sport.get(n)).filter(func(n: Variant) -> bool: return n is Node3D and (n as Node3D).visible)
 	sport.hud.clear_msgs()
 	Sfx.cena("replay")
-	Locutor.bridge(str(sh[0].get("call","replay")), 42.0)
+	Locutor.replay_open(sport,str(sh[0].get("call","replay")),sh.size() > 1)
 	_proximo()
 
 
@@ -635,6 +635,7 @@ func _step_replay(dt: float) -> void:
 
 
 func _acaba() -> void:
+	Locutor.replay_end()
 	paused = false
 	rep.restore()
 	for n: Node3D in _ocultos:
@@ -889,7 +890,10 @@ func _step_abre(dt: float) -> void:
 	elif tt < c2:
 		_detail = null
 		sport.portrait.present(sport, rcam, a, tt, dt)
-	if tt >= c2 or (_t > 0.35 and (Ctl.hit("a") or Ctl.hit("ok"))):
+	var skipped := _t > 0.35 and (Ctl.hit("a") or Ctl.hit("ok"))
+	if tt >= c2 or skipped:
+		if skipped and Sfx._live() and Sfx.I.locutor != null:
+			Sfx.I.locutor.close_segment("entrada")
 		if entrada != null:
 			entrada.end()
 		if _detail != null:

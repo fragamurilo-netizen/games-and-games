@@ -52,6 +52,9 @@ func _fila(d: Duel, sc: String) -> bool:
 	tipo = "fila"
 	var vao := 0.86
 	var rede := sc == "volley"
+	# No 3×3 a linha de saída fica em z=0, com a grade logo atrás.
+	# A meia quadra e a grua compartilham o centro da área de jogo.
+	var center := Vector3(0,0,-d.HL * 0.5) if d is Basket and d.half else Vector3.ZERO
 	_net = rede
 	_frente = Vector3.BACK if rede else Vector3.RIGHT
 	_lado = Vector3.LEFT if rede else Vector3.BACK
@@ -71,7 +74,7 @@ func _fila(d: Duel, sc: String) -> bool:
 				ate = Vector3(((n - 1) * 0.5 - i) * vao, 0, 3.4 if lado == 0 else -3.0)
 			else:
 				# lado a lado no centro: o capitão perto do árbitro, os outros abrindo a fila
-				ate = Vector3(0, 0, (1.15 + i * vao) * (-1.0 if lado == 0 else 1.0))
+				ate = center + Vector3(0, 0, (1.15 + i * vao) * (-1.0 if lado == 0 else 1.0))
 			_entra(a, ate, 0.05 + 0.16 * absf(sin(i * 2.3 + lado)))
 		if lado == 0:
 			gente.assign(time)
@@ -85,14 +88,14 @@ func _fila(d: Duel, sc: String) -> bool:
 	var k := 0
 	for a in d.ath:
 		if not a in d.home and not a in d.away and is_instance_valid(a) and str(a.info.get("tipo", "")) != "tecnico" and k < 1 and not rede:
-			_entra(a, Vector3.ZERO, 0.0)
+			_entra(a, center, 0.0)
 			k += 1
 	var b: Variant = d.get("ball")
 	if b is Node3D and is_instance_valid(b):
 		_bola = b
 		_virou = _bola.visible
 		_bola.visible = false
-	_centro = Vector3(0, 0, 3.4) if rede else Vector3.ZERO
+	_centro = Vector3(0, 0, 3.4) if rede else center
 	# começa na ponta de fora e termina no capitão
 	gente.reverse()
 	dur = CHEGA + RIVAL + clampf(gente.size() * 0.40, 2.2, 3.7)

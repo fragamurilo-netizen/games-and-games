@@ -9,7 +9,7 @@ const TOPO := 184.0
 const LARG := 372.0
 ## Números de cada esporte de time, na ordem em que aparecem: [chave das estatísticas, título, é porcentagem?]
 const NUM := {
-	"team": [["posse", "POSSE DE BOLA", true], ["chutes", "FINALIZAÇÕES", false], ["completos", "PASSES CERTOS", false], ["roubos", "ROUBADAS DE BOLA", false], ["defesas", "DEFESAS", false]],
+	"team": [["posse", "POSSE DE BOLA", true], ["chutes", "FINALIZAÇÕES", false], ["completos", "PASSES CERTOS", false], ["roubos", "ROUBADAS DE BOLA", false], ["defesas", "DEFESAS", false], ["pressao_alta", "RETOMADAS NO ATAQUE", false], ["carrinhos_limpos", "CARRINHOS CERTOS", false]],
 	"basket": [["cestas", "CESTAS DE QUADRA", false], ["rebotes", "REBOTES", false], ["tri_ok", "DE TRÊS PONTOS", false], ["roubos", "ROUBADAS DE BOLA", false], ["tocos", "TOCOS", false]],
 	"rugby": [["posse", "POSSE DE BOLA", true], ["completos", "PASSES CERTOS", false], ["roubos", "BOLAS RECUPERADAS", false]],
 	"flag": [["completos", "PASSES COMPLETOS", false], ["roubos", "INTERCEPTAÇÕES", false]],
