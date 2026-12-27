@@ -60,9 +60,26 @@ sorteio da animação (`Athlete.rv`) é separado do sorteio das provas.
 - `bola_shot`: tira do pé na bola (passe, chute, falta, condução, domínio, corte, pedalada). `--diz=1` escreve as distâncias sem tela.
 - `lance_shot`, `gesto_shot`, `jogada_shot`: tiras dos gestos gravados, sozinhos ou dentro da partida.
 
+## Gestos captados em cima da marionete (2.0)
+
+`tools/content/gerar_gestos.py` transforma um trecho do acervo CMU em quadros-chave da marionete e grava em
+`assets/animacoes/gestos.json`; `Gestos.keys("cortada")` devolve o gesto no mesmo formato de `Plays` e `Strokes`. Assim o contato
+com a bola, o pé preso ao chão, o espelho e a mistura continuam funcionando, e o corpo passa a ter a sequência de uma pessoa: bacia,
+tronco, ombro, cotovelo, mão.
+
+| Gesto | De onde | O que é escrito à mão |
+|---|---|---|
+| Cortada e saque em suspensão | arremessador de beisebol (124_01) | pernas do salto, subida dos braços, altura do contato |
+| Arremesso do handebol | 124_01 | pernas do salto |
+| Passe do handebol | 143_22, espelhado | passo |
+| Dardo | 124_01, corpo inteiro | mão mais alta e mais atrás |
+| Guarda e socos do boxe | boxeadores 13_17, 15_13 e 17_10 (`--socos`, em `clipes.bin`) | ritmo, para o contato cair no mesmo instante de antes |
+
+`--cru=FID:ini:fim` desenha a tomada em bonecos em meio segundo, para escolher o trecho sem abrir o jogo.
+
 ## O que falta
 
-- Gestos próprios por esporte ainda são marionete em boa parte: cortada e saque do vôlei, saques de raquete, judô.
+- Gestos ainda de marionete: judô e luta agarrada, bloqueio e manchete do vôlei, peso, disco e martelo.
 - Pé acompanhando terreno inclinado, e levantada depois de cair no skate e na escalada.
 - Poeira na batida do corpo no chão: `Ragdoll.hit_v` já dá a força.
 - Movimento de roupa e cabelo está com a frente de personagens.

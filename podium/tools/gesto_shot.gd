@@ -199,6 +199,7 @@ var G := {
 			(s["m"] as Mover).act(Plays.HAND_SHOT, 0.35 - 0.29 * 1.1, 0.35 - 0.29 * 1.1 + 0.79, null, 0.35, 1.1)},
 	"hand_passe": {"t0": 0.0, "t1": 0.35, "tc": 0.15,
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Plays.HAND_PASS, 0.35 - 0.15 * 1.25, 0.35 - 0.15 * 1.25 + 0.44, null, 0.35, 1.25)},
+	"dardo": {"t0": 0.0, "t1": 0.8, "tc": 0.15, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Gestos.keys("dardo"), 0.0)},
 	"lateral": {"t0": 0.0, "t1": 0.55, "tc": 0.17,
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(TeamSport.THROW, 0.0, -1.0, null, 0.35, 1.0)},
 	"basq_arremesso": {"t0": 0.0, "t1": 1.2, "tc": 0.62, "go": _lance.bind("arremesso", 0.62, 2.0)},
@@ -216,7 +217,7 @@ var G := {
 	"volei_saque": {"t0": 0.0, "t1": 1.3, "tc": 0.52, "cy": 0.3,
 		"go": func(s: Dictionary) -> void:
 			(s["m"] as Mover).hands = 1
-			(s["m"] as Mover).act(Volley.SPIKE, 0.0, 0.9, null, 0.35, 0.35 / 0.52)
+			(s["m"] as Mover).act(Volley._bounded(Gestos.keys("cortada")), 0.0, 0.9, null, 0.35, 0.35 / 0.52)
 			(s["m"] as Mover).leap(0.38, 0.52)},
 	"cortada": {"bola": Vector3(-0.2, 3.05, 0.45), "t0": 0.0, "t1": 1.3, "tc": 0.5, "cy": 0.4,
 		"go": func(s: Dictionary) -> void:
@@ -224,7 +225,7 @@ var G := {
 			m.hands = 1
 			m.ct_off = [Vector3.ZERO, Vector3(0, -0.10, -0.06)]
 			m.leap(0.62, 0.5)
-			m.act(Volley.SPIKE, 0.0, 0.9, Vector3(-0.2, 3.05, 0.45), 0.35, 0.35 / 0.5)},
+			m.act(Volley._bounded(Gestos.keys("cortada")), 0.0, 0.9, Vector3(-0.2, 3.05, 0.45), 0.35, 0.35 / 0.5)},
 	"manchete": {"bola": Vector3(0, 0.62, 0.62), "t0": 0.0, "t1": 0.8, "tc": 0.35, "stance": "baixa",
 		"go": func(s: Dictionary) -> void:
 			var m: Mover = s["m"]

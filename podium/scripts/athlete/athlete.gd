@@ -2793,6 +2793,7 @@ func _apply() -> void:
 	sk.set_bone_pose_rotation(0, q0)
 	for i in range(1, 19):
 		sk.set_bone_pose_rotation(i, pose.q[i])
+	_dedos_do_pe(q0)
 	sk.set_bone_pose_rotation(28, pose.q[28])
 	sk.set_bone_pose_rotation(29, pose.q[29])
 	var perto := _cam_dist() < 11.0
@@ -2852,6 +2853,21 @@ func _tronco_olha() -> void:
 	# a cintura cede um pouco, as costelas giram mais e o ombro do lado de fora desce
 	pose.q[Bn.COLUNA] = pose.q[Bn.COLUNA] * Quaternion(Vector3.UP, _tronco.x * 0.36) * Quaternion(Vector3.RIGHT, _tronco.y * 0.4)
 	pose.q[Bn.PEITO] = pose.q[Bn.PEITO] * Quaternion(Vector3.UP, _tronco.x * 0.64) * Quaternion(Vector3.BACK, -_tronco.x * 0.10) * Quaternion(Vector3.RIGHT, _tronco.y * 0.6)
+
+
+## Os dedos do pé só dobram para cima o quanto o calcanhar está fora do chão. A captura traz o dedo erguido de quem estava na ponta
+## do pé; quando o jogo assenta a sola, o tênis ficava com o bico virado para cima.
+func _dedos_do_pe(q0: Quaternion) -> void:
+	for s in 2:
+		var pe := Bn.PE_E if s == 0 else Bn.PE_D
+		var dedo := Bn.DEDOS_PE_E if s == 0 else Bn.DEDOS_PE_D
+		var ergue := asin(clampf((pose.q[dedo] * Vector3.BACK).y, -1.0, 1.0))
+		if ergue < 0.07:
+			continue
+		var sola := q0 * pose.q[pe - 2] * pose.q[pe - 1] * pose.q[pe] * Vector3.BACK
+		var cabe := 0.07 + clampf(-asin(clampf(sola.y, -1.0, 1.0)), 0.0, 0.95)
+		if ergue > cabe:
+			pose.q[dedo] = Quaternion(Vector3.RIGHT, ergue - cabe) * pose.q[dedo]
 
 
 func _clear_support() -> void:
