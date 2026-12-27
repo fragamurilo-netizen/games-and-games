@@ -74,6 +74,14 @@ var lugar := Vector3.ZERO
 var _eixo := Vector3.ZERO
 var _vel := 0.0
 var _roda := {}                    # companheiro: lugar na roda
+var livre := false                 # quem joga pegou o artilheiro na mão
+var _toque := 0.0                  # último comando dado (st_t)
+var _rumo := Vector3.ZERO          # para onde ele corre, já em coordenadas do campo
+
+## Botão de cada festa. O de passe fica para seguir o jogo.
+const BOTOES := {"x": "joelhos", "y": "ceu", "b": "coracao", "l": "frio", "m": "soco"}
+const DICA := "{dir} corre  ·  {x} joelhos  {y} para o céu  {b} coração  {l} braços cruzados  {m} soco no ar  ·  {a} segue o jogo"
+const LIMITE := 16.0               # segundos, no máximo, de festa na mão de quem joga
 
 
 static func vale(s: TeamSport) -> bool:
@@ -81,7 +89,59 @@ static func vale(s: TeamSport) -> bool:
 
 
 func dura(s: TeamSport) -> float:
+	if livre:
+		return minf(LIMITE, maxf(DURA, _toque + 3.0))
 	return DURA if vale(s) and s.draw_anim and not Hud.calm else 3.4
+
+
+## O gol é de quem joga e há alguém com o controle na mão?
+func pode(s: TeamSport) -> bool:
+	return s.draw_anim and vale(s) and not Ctl.bot_on and int(s.shot.get("s", 1)) == 0 and s.last != null and int(s.last.data["s"]) == 0 and not s.last.data["gk"]
+
+
+## O artilheiro obedece a quem joga: corre para onde a alavanca manda e faz a festa do botão apertado.
+func _na_mao(s: TeamSport, h: Mover) -> void:
+	var quer := ""
+	for b: String in BOTOES:
+		if Ctl.hit(b):
+			quer = BOTOES[b]
+	var d := Ctl.dir
+	if not livre:
+		if s.st_t < 0.35 or (d.length() < 0.4 and quer == ""):
+			return
+		livre = true
+		if t0 < 0.0:
+			h.release()
+			h.a.emote_stop()
+	if d.length() > 0.2 or quer != "":
+		_toque = s.st_t
+	if t0 >= 0.0:
+		# a festa já feita pode ser largada para correr outra vez ou trocada por outra
+		var u := s.st_t - t0
+		if u > 0.9 and (quer != "" or d.length() > 0.5) or not h.busy() and u > 0.3:
+			h.release()
+			t0 = -1.0
+			_roda.clear()
+	if t0 >= 0.0 or h.air():
+		_toque = s.st_t                # enquanto a festa roda o tempo não conta
+		return
+	_rumo = s._wdir().limit_length(1.0)
+	var alvo := h.p + _rumo * 4.0
+	alvo.x = clampf(alvo.x, -s.HW - 1.6, s.HW + 1.6)
+	alvo.z = clampf(alvo.z, -s.HL - 1.2, s.HL + 1.2)
+	h.go(alvo if _rumo.length() > 0.2 else h.p, lerpf(2.0, 7.0 if Ctl.held("r") else 5.6, _rumo.length()))
+	h.face = null
+	lugar = h.p
+	if _rumo.length() > 0.2 and h.v.length() > 3.0 and not h.a.reacting():
+		h.a.emote_seq([[["bracos", "torcida"][int(s.st_t) % 2], 1.6]])
+	if quer != "":
+		festa = quer
+		if s.pitch == "futsal" and festa == "joelhos":
+			festa = "soco"
+		_pose(s, h)
+		if festa != "joelhos":
+			h.face = Vector3(s.cam.position.x, 0, s.cam.position.z)
+			_eixo = h.p.direction_to(h.face)
 
 
 func passo(s: TeamSport, dt: float) -> void:
@@ -105,6 +165,12 @@ func passo(s: TeamSport, dt: float) -> void:
 				m.a.feel("frustrado", 0.75, 3.2)
 	if h == null:
 		return
+	if pode(s):
+		_na_mao(s, h)
+	if livre:
+		if t0 >= 0.0 and festa == "joelhos":
+			_desliza(s, h)
+		return
 	if t0 < 0.0:
 		if h.busy() or h.air():
 			return
@@ -112,14 +178,20 @@ func passo(s: TeamSport, dt: float) -> void:
 		if s.st_t > 0.5 and (h.dist(lugar) < 1.3 or s.st_t > 2.15):
 			_pose(s, h)
 	elif festa == "joelhos":
-		# o corpo escorrega na direção da corrida e para aos poucos
-		var u := s.st_t - t0
-		h.v = _eixo * _vel * maxf(0.0, 1.0 - u / 1.05)
-		h.goal = h.p
+		_desliza(s, h)
+
+
+## O corpo escorrega na direção da corrida e para aos poucos.
+func _desliza(s: TeamSport, h: Mover) -> void:
+	var u := s.st_t - t0
+	h.v = _eixo * _vel * maxf(0.0, 1.0 - u / 1.05)
+	h.goal = h.p
 
 
 func _comeca(s: TeamSport, h: Mover, lado: int) -> void:
 	t0 = -1.0
+	livre = false
+	_toque = 0.0
 	_roda.clear()
 	if h == null:
 		return
@@ -164,7 +236,8 @@ func _companheiro(s: TeamSport, m: Mover, h: Mover) -> void:
 		m.a.feel("feliz", 0.85, DURA)
 	if t0 < 0.0:
 		if not m.busy():
-			m.go(lugar, 5.4)
+			# com o artilheiro solto os outros correm atrás dele, sem atropelar
+			m.go(lugar if not livre else h.p + (m.p - h.p).normalized() * (1.5 + 0.35 * float(int(m.data["i"]) % 5)), 5.4)
 		return
 	if not _roda.has(m):
 		# primeiro os lados e as costas do artilheiro: a frente fica livre para a imagem
@@ -196,6 +269,10 @@ func pulou(s: TeamSport) -> bool:
 ## A câmera corre com o artilheiro e depois fecha de baixo, na frente dele. Devolve [lugar, mira, lente, rapidez].
 func camera(s: TeamSport) -> Array:
 	var w := s.scorer_pos()
+	if livre:
+		# enquanto quem joga comanda, a imagem fica sempre do mesmo lado: a alavanca não troca de sentido
+		var parado := smoothstep(0.0, 1.2, s.st_t - t0) if t0 >= 0.0 else 0.0
+		return [w + Vector3(1.4, lerpf(2.5, 1.5, parado), lerpf(8.4, 5.2, parado)), w + Vector3(0, 1.1, 0), 40.0, 3.0]
 	if t0 < 0.0:
 		return [w + Vector3(3.2, 1.9, 5.4), w + Vector3(0, 1.35, 0), 42.0, 3.4]
 	var u := s.st_t - t0

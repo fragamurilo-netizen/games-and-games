@@ -338,8 +338,13 @@ func _vencedor() -> void:
 	var place := dir._lugar(w) - 1
 	var p: Dictionary = dir.sport.results[place]["p"] if place < dir.sport.results.size() else dir.sport.P()
 	var r: Dictionary = dir.sport.results[place] if place < dir.sport.results.size() else {}
-	_nome(p, str(r.get("txt", "")), _in(dir._t, 0.45), place)
-	if dir._t > 0.7:
+	var solto := dir.solta != null and dir.solta.ativo
+	_nome(p, str(r.get("txt", "")), _in(dir._t, 0.45) * (1.0 if not solto else clampf(3.0 - dir.solta.t, 0.0, 1.0)), place)
+	if dir.solta != null and dir._t > 0.9:
+		var base := H - H * 0.062 - 34
+		slab(Rect2(60, base - 21, hint_w(FestaLivre.DICA, 20) + 42, 42), Color(NAVY, 0.88), 12)
+		hint_at(Vector2(80, base), FestaLivre.DICA, 20, WHITE)
+	elif dir._t > 0.7:
 		_pula()
 
 

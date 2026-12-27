@@ -93,6 +93,7 @@ var entrada: Entrada              # times em fila ou finalistas nas raias
 var _ent := false
 var festa: Festa                  # comemoração do fim
 var _aberta := false
+var solta: FestaLivre              # o vencedor na mão de quem joga
 var rastro: Rastro                 # caminho da bola no replay em andamento
 var _para := -1.0                  # quanto falta da parada no instante do toque
 var resumo := false                # os replays do intervalo levam a vinheta de melhores momentos
@@ -712,6 +713,10 @@ func _vencedor() -> void:
 	_aberta = false
 	if not Hud.calm:
 		festa.begin(sport, w)
+	solta = null
+	if not Hud.calm and FestaLivre.cabe(sport, w, lugar):
+		solta = FestaLivre.new()
+		solta.begin(sport, w)
 	Sfx.vinheta("vencedor")
 	if lugar == 1:
 		Locutor.bridge("winner")
@@ -805,6 +810,18 @@ func _step_vencedor(dt: float) -> void:
 		festa.step(_t, dt)
 	_vivos(dt)
 	var w := campeao()
+	if w != null and solta != null and _t > 0.6 and (solta.ativo or _wipe < 0.0):
+		if not solta.ativo and festa != null and festa.conjunto() and not _aberta and (Ctl.dir.length() > 0.4 or FestaLivre.BOTOES.keys().any(func(b: String) -> bool: return Ctl.hit(b))):
+			_aberta = true
+			festa.abre(w)
+		if solta.step(rcam, dt):
+			festa = null
+			solta.camera(rcam, dt)
+			Sfx.crowd(0.95)
+			Stage.hype(1.0)
+			if solta.fim() or _pulou():
+				_encerra()
+			return
 	if w != null and not (festa != null and festa.camera(rcam, _t, dt)):
 		if festa != null and festa.conjunto() and not _aberta:
 			_aberta = true

@@ -5165,6 +5165,13 @@ func _hud(h: Hud) -> void:
 		return
 	if draw_anim and ctl != null and st != "gol":
 		_hud_alvo(h)
+	if st == "gol" and st_t > 0.4 and comemora.pode(self):
+		h.hint(Comemora.DICA, _hint_y(h), 22)
+	elif st == "parada" and draw_anim and repoe.leva() and st_t > 0.6 and not repoe.pressa:
+		h.hint("{a} apressa a cobrança", _hint_y(h), 22)
+		_hud_ficha(h)
+		_radar(h)
+		return
 	_hud_ficha(h)
 	_radar(h)
 	if ginga != null and draw_anim and st != "gol":
