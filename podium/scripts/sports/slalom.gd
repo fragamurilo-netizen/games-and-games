@@ -145,7 +145,7 @@ func _launch() -> void:
 		a.transform = Transform3D(Basis.IDENTITY, Vector3(0, -0.05, 0))
 		var c := Person.col(people[i]["pais"], 0)
 		var c2 := Person.col(people[i]["pais"], 1)
-		n.add_child(Gear.kayak(c, c2, true))
+		n.add_child(Barcos.caiaque(c, c2, people[i]["pais"], true))
 		var pad := Gear.paddle()
 		n.add_child(pad)
 		if not a.has_meta("canoa"):
@@ -606,6 +606,11 @@ func _place(r: Dictionary, dt: float) -> void:
 		r["fim_t"] = float(r["fim_t"]) + dt
 		rig = Moves.fim_barco(a, float(r["fim_t"]), float(r["nota"]), true)
 		a.grip = [0.9, 0.9]
+	# pernas esticadas por baixo do convés, joelhos apoiados na borda da cabine
+	for sg: float in [1.0, -1.0]:
+		var l := "l" if sg > 0.0 else "r"
+		rig["f" + l] = Vector3(sg * 0.13, 0.12, 0.86 * a.hip_h / 0.95)
+		rig["f" + l + "p"] = Vector3(sg * 0.7, 1, 0)
 	rig["rot"] = (rig["rot"] as Vector3) + Vector3(float(r["pit"]) * 40.0, 0, float(r["roll"]) * 26.0)
 	a.set_rig(rig, 0.2)
 	(r["pad"] as Node3D).transform = Moves.lugar_do_remo(a, rig)

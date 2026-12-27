@@ -189,8 +189,11 @@ static func regatta(w: Node3D, L: float, lane: float, sky := "manha", o: Diction
 			var big := x <= 0.0 and x > -L + 1.0 and absf(fposmod(real + mark * 0.5, mark) - mark * 0.5) < 5.0 * K
 			if big:
 				c = Color("#ff8a1e")
-			b.color(c, 0.5)
-			b.ball(Vector3(x, 0.05, z), 0.26 if big else 0.16, 7)
+			b.color(c, 0.5).mat("plastico")
+			b.ball(Vector3(x, 0.05, z), 0.26 if big else 0.16, 14)
+			if big:
+				b.color(Color("#f4f4f4"), 0.5).mat("plastico")
+				b.ring(Vector3(x, 0.05, z), 0.258, 0.012, Vector3.UP, 20, 6)
 			x -= 10.0
 	PropsRaias.finish_line(b, half, lane)
 	# largada: pontão, quem segura os barcos e torre do alinhador com semáforo

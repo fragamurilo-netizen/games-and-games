@@ -24,6 +24,9 @@ func _init(jogo: TeamSport, trio: Array) -> void:
 	centro = Mover.new(trio[2], Vector3(7.0, 0, 9.0), 0.0)
 	centro.acc = 8.5
 	centro.inert = true
+	for m in todos():
+		# juiz não marca ninguém: anda ereto e de braços soltos, sem a base baixa de quem joga
+		m.solto = true
 
 
 ## Todos os que correm em campo com o jogo (para quem precisa desviar).
@@ -85,7 +88,8 @@ func _anda_lados() -> void:
 			z = clampf(m.p.z * d, s.HL * 0.3, s.HL) * d
 		var falta := absf(z - m.p.z)
 		m.go(Vector3((s.HW + 0.85) * (1.0 if i == 0 else -1.0), 0, z), clampf(1.0 + falta * 1.6, 1.2, 7.4))
-		m.slide = falta < 5.0
+		# de lado só nos ajustes curtos; para acompanhar a linha ele vira e corre
+		m.slide = falta < 0.9
 		m.face = Vector3(0, 0, m.p.z * 0.6 + s.bp.z * 0.4)
 		m.watch = s.bp
 

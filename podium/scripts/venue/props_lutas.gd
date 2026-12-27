@@ -103,7 +103,7 @@ static func ref_new(r: Athlete, pos: Vector3) -> Dictionary:
 
 
 ## Gesto: "alto_e"/"alto_d" (braço para cima), "lado_e"/"lado_d" (braço estendido para o lado),
-## "frente" (braço à frente, parar), "baixo_e"/"baixo_d" (aponta para o tapete), "cruz" (braços cruzados no alto).
+## "frente" (braço à frente, parar), "baixo_e"/"baixo_d" (aponta para o tapete), "cruz" (braços cruzados no alto), "dupla" (os dois braços erguidos).
 static func ref_sign(st: Dictionary, g: String, dur := 1.4) -> void:
 	st["g"] = g
 	st["gt"] = dur
@@ -147,6 +147,10 @@ static func ref_step(r: Athlete, st: Dictionary, dt: float, goal: Vector3, look:
 			ik[hand] = {"pos": Vector3(s * 0.55, 0.95, 0.45) * k, "w": w}
 		elif g == "frente":
 			ik["mao_d"] = {"pos": Vector3(-0.16, 1.42, 0.72) * k, "w": w}
+		elif g == "dupla":
+			# toque dos dois: antebraços em pé dos dois lados, palmas para a frente
+			ik["mao_e"] = {"pos": Vector3(0.36, 1.76, 0.16) * k, "w": w}
+			ik["mao_d"] = {"pos": Vector3(-0.36, 1.76, 0.16) * k, "w": w}
 		elif g == "cruz":
 			ik["mao_e"] = {"pos": Vector3(-0.10, 1.92, 0.20) * k, "w": w}
 			ik["mao_d"] = {"pos": Vector3(0.10, 1.92, 0.20) * k, "w": w}

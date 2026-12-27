@@ -178,27 +178,36 @@ func _sea() -> void:
 
 
 func _buoys(c: Curve3D) -> void:
-	var b := Build.new()
 	var L := c.get_baked_length()
 	var i := 0
 	var s := 30.0
 	while s < L - 10:
 		var t := Venues.road_xf(c, s)
-		b.color(Hud.CORAL if i % 2 else Hud.GOLD, 0.5)
 		for sg: float in ([-1.0] if i % 3 else [-1.0, 1.0]):
-			var p := t * Vector3(sg * 6.2, -0.1, 0)
-			b.lathe(p, [[0.0, -0.1], [0.75, 0.0], [0.8, 0.5], [0.3, 1.8], [0.0, 1.9]], 14)
+			var n := Veleiros.boia(Hud.CORAL if i % 2 else Hud.GOLD, 0.72, 1.75)
+			add_child(n)
+			n.position = t * Vector3(sg * 6.2, -0.28, 0)
+			n.rotation = Vector3(0.05 * sin(s), s, 0.05 * cos(s * 1.7))
 		s += 24.0
 		i += 1
-	add_child(b.node())
 	if kind == "aguas":
 		var e := Venues.road_xf(c, L - 22.0)
 		var g := Build.new()
 		g.color(Hud.CORAL, 0.6)
 		for sg: float in [-1.0, 1.0]:
-			g.box(Vector3(sg * 5.0, 1.4, 0), Vector3(1.0, 3.2, 1.0))
-			g.box(Vector3(sg * 9.0, 0.1, 0), Vector3(8.0, 0.4, 3.0))
-		g.box(Vector3(0, 3.2, 0), Vector3(11, 1.2, 1.0))
+			# colunas infladas em pé nos flutuadores, com as cintas que seguram o pórtico
+			g.color(Hud.CORAL, 0.55).mat("vinil")
+			g.rbox(Vector3(sg * 5.0, 1.35, 0), Vector3(1.05, 3.4, 1.05), 0.34, Basis.IDENTITY, 6)
+			g.color(Color("#e9ecf0"), 0.6).mat("plastico")
+			g.rbox(Vector3(sg * 9.0, 0.08, 0), Vector3(8.0, 0.46, 3.0), 0.10, Basis.IDENTITY, 3)
+			g.color(Color("#1b2244"), 0.8).mat("borracha")
+			for k in 9:
+				g.box(Vector3(sg * (5.4 + k * 0.9), 0.315, 0), Vector3(0.03, 0.012, 2.8))
+			g.color(Color("#1b1d23"), 0.8).mat("tecido")
+			for z: float in [-1.35, 1.35]:
+				g.cyl(Vector3(sg * 5.0, 2.7, 0.45 * signf(z)), Vector3(sg * 7.2, 0.31, z), 0.012, 5)
+		g.color(Hud.CORAL, 0.55).mat("vinil")
+		g.rbox(Vector3(0, 3.2, 0), Vector3(11.05, 1.25, 1.05), 0.34, Basis.IDENTITY, 6)
 		var n := g.node()
 		n.transform = e
 		add_child(n)

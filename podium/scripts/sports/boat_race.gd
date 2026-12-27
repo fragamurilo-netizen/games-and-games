@@ -95,8 +95,10 @@ func _setup() -> void:
 		var c2 := Person.col(people[i]["pais"], 1)
 		var n := Node3D.new()
 		add_child(n)
-		n.add_child(Gear.kayak(c, c2) if kay else Gear.scull(c if c.get_luminance() < 0.85 else c2))
-		var d := {"node": n, "lane": [3, 4, 2, 5, 1, 6, 0, 7][(i - me + 8) % 8], "s": 0.0, "v": 0.0, "y": 0.0, "h": 0.0, "lean": 0.0, "lw": 0.0, "E": 1.0, "st": "rec", "ut": 9.0, "pf": 1.0, "pw": false,
+		var raia: int = [3, 4, 2, 5, 1, 6, 0, 7][(i - me + 8) % 8]
+		var barco := Barcos.caiaque(c, c2, people[i]["pais"], false, raia + 1) if kay else Barcos.skiff(c, c2, people[i]["pais"], raia + 1)
+		n.add_child(barco)
+		var d := {"node": n, "lane": raia, "assento": barco.get_node_or_null("assento"), "s": 0.0, "v": 0.0, "y": 0.0, "h": 0.0, "lean": 0.0, "lw": 0.0, "E": 1.0, "st": "rec", "ut": 9.0, "pf": 1.0, "pw": false,
 			"side": 1, "since": 9.0, "spm": 0.0, "q": 0.8, "cool": 0.0, "was": false, "done": -1.0, "k": 1.0, "ph": 0.0, "n": 0, "rel": 0.97, "next": 0.0, "resp": 0, "rcool": 0.0, "sim": false,
 			"react": rng.randf_range(0.16, 0.38), "swl": 0, "tm": 0.0, "due": 0.0, "go": false}
 		d["load_k"] = athlete_plan(i) if i != me else 0.0
@@ -108,7 +110,7 @@ func _setup() -> void:
 		else:
 			d["oars"] = []
 			for s: float in [1.0, -1.0]:
-				var o := Gear.oar(c)
+				var o := Barcos.remo(c, c2, s)
 				n.add_child(o)
 				d["oars"].append(o)
 		ath[i].get_parent().remove_child(ath[i])
@@ -395,21 +397,19 @@ func _place(i: int) -> void:
 			_:
 				var rec := maxf(RMIN_ROW + 0.2, 60.0 / maxf(26.0, float(r["spm"])) - TD_ROW) if float(r["spm"]) > 1.0 else 0.9
 				u = 0.4 + 0.57 * smoothstep(0.0, rec, float(r["ut"]))
-		var rig := Moves.remo(a, u)
+		# a pá entra e sai da água em dois ou três quadros, e só fica em pé de novo no fim da volta
+		r["pa"] = lerpf(float(r.get("pa", 0.2)), (-0.15 if r["st"] == "crab" else -0.02) if inwater else 0.20, 0.38)
+		r["vira"] = lerpf(float(r.get("vira", 1.0)), 0.0 if inwater or u > 0.90 else 1.0, 0.26)
+		var rig := Moves.remo(a, u, float(r["pa"]), float(r["vira"]))
 		if r.has("fim_t"):
 			rig = Moves.fim_barco(a, float(r["fim_t"]), float(r["nota"]), false)
-			rig["drive"] = 0.9
 		a.set_rig(rig, 0.2)
-		var drive: float = rig["drive"]
-		var sweep := lerpf(-0.9, 0.62, drive)
+		a.grip = [1.0, 1.0] if not r.has("fim_t") else [0.35, 0.35]
+		a.held = [not r.has("fim_t"), not r.has("fim_t")]      # presa no cabo, a mão não desvia da coxa nem da outra mão
+		if r["assento"] != null:
+			(r["assento"] as Node3D).position.z = -(rig["hip"] as Vector3).z      # o banco corre no trilho com o quadril
 		for k in 2:
-			var s := 1.0 if k == 0 else -1.0
-			var o: Node3D = r["oars"][k]
-			o.position = Vector3(0.8 * s, 0.47, 0.05)
-			var dip := -0.17 if inwater else 0.02
-			if r["st"] == "crab":
-				dip = -0.3
-			o.rotation = Vector3(0 if inwater else 1.4, (0.0 if s > 0 else PI) + sweep * s, dip)
+			(r["oars"][k] as Node3D).transform = Moves.remo_no_pino(rig, 1.0 if k == 0 else -1.0)
 
 
 func _intro_cam(u: float) -> void:
