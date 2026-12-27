@@ -39,10 +39,33 @@ static func burst(parent: Node3D, kind: String, amount := 40) -> GPUParticles3D:
 	gt.gradient = g
 	m.color_ramp = gt
 	p.process_material = m
-	p.draw_pass_1 = _quad(float(d[1]))
+	if kind == "agua" or kind == "suor":
+		# a gota estica no rumo da queda; o eixo Y da partícula leva esse rumo até o desenho
+		m.particle_flag_align_y = true
+		m.scale_min = 0.35
+		m.scale_max = 1.5
+		m.damping_min = 0.2
+		m.damping_max = 1.4
+		p.draw_pass_1 = _drops(1.0 if kind == "agua" else 0.55, 1.0 if kind == "agua" else 0.0)
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind == "agua":
+			p.amount = int(amount * 2.2)
+	else:
+		p.draw_pass_1 = _quad(float(d[1]))
 	p.visibility_aabb = AABB(Vector3(-6, -3, -6), Vector3(12, 12, 12))
 	parent.add_child(p)
 	return p
+
+
+static func _drops(size: float, tufts: float) -> Mesh:
+	var q := QuadMesh.new()
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://assets/shaders/respingo.gdshader")
+	mt.set_shader_parameter("atlas", AguaTexturas.mar("respingo"))
+	mt.set_shader_parameter("grossura", size)
+	mt.set_shader_parameter("tufos", tufts)
+	q.material = mt
+	return q
 
 
 static func _quad(s: float) -> Mesh:

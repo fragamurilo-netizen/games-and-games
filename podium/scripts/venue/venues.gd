@@ -145,14 +145,17 @@ static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}
 
 ## Raia de remo e canoagem: água ao longo de X, com 8 raias de `lane` metros, largada em x = -L e chegada em x = 0.
 ## o: {k: metros de prova por metro de jogo, caiaque: bool, prova: título do telão}.
-## Devolve {agua, lancha, luz: {red, green}, botas: [suportes de proa da canoagem], placar}.
+## Devolve {agua: Sea, lancha, luz: {red, green}, botas: [suportes de proa da canoagem], placar}.
 static func regatta(w: Node3D, L: float, lane: float, sky := "manha", o: Dictionary = {}) -> Dictionary:
 	var K := float(o.get("k", 1.0))
 	var kay := bool(o.get("caiaque", false))
 	var half := 4.0 * lane
 	var bank := maxf(56.0, half + 20.0)
 	Stage.sky(w, sky, 150.0)
-	var wm := Stage.water(w, Vector2(L + 700, bank * 2.0 + 18.0), Vector3(-L * 0.5 + 60, 0, 0), {"deep": Color("#0d3f5c"), "shallow": Color("#2a7f94"), "clarity": 0.15, "wave_h": 0.03, "wave_s": 0.9}, 2.0)
+	# lago artificial: ondinha curta de vento lateral, sem carneiro, água verde que fecha em dois metros
+	var wm := Sea.make(w, {"alt": 0.045, "comp": 6.5, "dir": PI * 0.72, "vento": Vector2(-2.2, -1.6), "corrente": Vector2.ZERO, "carneiros": 0.0, "mexida": 0.50, "vida": 5.5,
+		"fundo": Color("#123c42"), "raso": Color("#3f8582"), "absorve": Vector3(0.95, 0.42, 0.50), "raio": 1500.0, "seed": 5,
+		"caixa": Vector4(-L * 1.0 - 290.0, -bank - 9.0, 410.0, bank + 9.0)})
 	for sg: float in [-1.0, 1.0]:
 		Stage.ground(w, "mato", Vector2(L + 900, 300), Vector3(-L * 0.5 + 60, 0.35, sg * (bank + 150)))
 		Stage.ground(w, "concreto", Vector2(L + 300, 5), Vector3(-L * 0.5 + 40, 0.4, sg * (bank + 2.5)))

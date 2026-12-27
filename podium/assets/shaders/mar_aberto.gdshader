@@ -25,6 +25,7 @@ uniform float carneiros = 0.4;
 uniform float mexida = 1.0;
 uniform float vida = 7.0;
 uniform float costa_z = -1e9;      // a água some para z menor que isto (praia em linha reta)
+uniform vec4 caixa = vec4(-1e9, -1e9, 1e9, 1e9);   // lago ou raia: x0, z0, x1, z1
 varying vec3 wp;
 varying float alt;
 varying vec2 base;
@@ -126,7 +127,7 @@ float linear_z(vec2 uv, mat4 inv) {
 
 void fragment() {
 	vec2 p = base;
-	if (p.y < costa_z) {
+	if (p.y < costa_z || p.x < caixa.x || p.y < caixa.y || p.x > caixa.z || p.y > caixa.w) {
 		discard;
 	}
 	float dist = length(VERTEX);

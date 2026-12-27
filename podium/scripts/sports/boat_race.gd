@@ -32,7 +32,7 @@ var set_t := 0.0
 var state := "apresenta"           # apresenta, atencao, prova, fora
 var warned := false                # já levou advertência por queimar a largada
 var energy := 1.0
-var water: ShaderMaterial
+var water: Sea
 var fx: GPUParticles3D
 var fx2: GPUParticles3D
 var lim := 1.6                     # folga lateral até a boia
@@ -523,7 +523,7 @@ func _tick(dt: float) -> void:
 		launch.position.x = lerpf(launch.position.x, minf(last, L + 20.0) - L - 22.0, 1.0 - exp(-dt * 0.8))
 		launch.position.y = 0.02 * sin(gun * 1.1)
 	hype_base = 0.15 + 0.7 * smoothstep(L * 0.55, L, lead)
-	_wakes()
+	_wakes(dt)
 	_board(dt)
 	Sfx.loop("corredeira", 0.05 + 0.012 * float(run[me]["v"]), 0.7)
 	Sfx.loop("vento", clampf(absf(wind) * 0.5, 0.0, 0.4), 0.9)
@@ -581,9 +581,18 @@ func _splash(i: int, r: Dictionary, evs: int) -> void:
 		return
 	if i == me or absi(int(r["lane"]) - int(run[me]["lane"])) == 1:
 		Sfx.play("remada", 0.6 if i == me else 0.22, (1.0 if int(r["side"]) < 0 else 1.12) if kay else 1.0)
-	if i != me or not Sport.draw_anim:
+	if not Sport.draw_anim:
 		return
 	var nd: Node3D = r["node"]
+	# a pá empurra a água e larga um redemoinho branco, em todos os barcos perto do jogador
+	if absi(int(r["lane"]) - int(run[me]["lane"])) <= 2:
+		var hits: Array = [Vector3(-0.75 * int(r["side"]), 0, 0.4)] if kay else [Vector3(2.3, 0, 1.2), Vector3(-2.3, 0, 1.2)]
+		for q: Vector3 in hits:
+			var p := nd.global_transform * q
+			water.foam(p, 0.42, 0.85)
+			water.foam(p + Vector3(-0.35, 0, 0.1), 0.26, 0.6)
+	if i != me:
+		return
 	if kay:
 		Fx.at(fx, nd.global_transform * Vector3(-0.75 * int(r["side"]), 0.15, 0.4))
 	else:
@@ -649,29 +658,32 @@ func _crossed(i: int) -> void:
 		hud.say("%dº LUGAR" % pos, Sport.fmt_time(run[me]["done"]), Hud.GOLD if pos <= 3 else Hud.WHITE, 2.6)
 
 
-func _wakes() -> void:
+## Esteira na água: a popa deixa um fio de espuma, a proa abre duas linhas e cada pá larga um redemoinho.
+func _wakes(dt: float) -> void:
 	if not Sport.draw_anim:
 		return
-	var w := PackedVector4Array()
 	for i in people.size():
 		var x := float(run[i]["s"]) - L
 		var z := _z(i) + float(run[i]["y"])
-		var v := clampf(float(run[i]["v"]) / 6.0, 0, 1)
-		w.append(Vector4(x - 2.8, z, 0.5 * v, 0.5))
-		if i == me:
-			w.append(Vector4(x - 5.5, z, 0.34 * v, 0.9))
-	# o shader aceita 16 marcas: 9 dos barcos, 1 da lancha e 5 da marola
+		var v := clampf(float(run[i]["v"]) / 6.0, 0.0, 1.0)
+		if v < 0.08:
+			continue
+		var stern := 2.5 if kay else 4.0
+		water.foam(Vector3(x - stern, 0, z), 0.26, 0.55 * v)
+		if absi(int(run[i]["lane"]) - int(run[me]["lane"])) <= 2:
+			var side := 0.24 + 0.05 * sin(gun * 5.0 + i)
+			water.foam(Vector3(x - stern * 0.2, 0, z + side), 0.20, 0.30 * v)
+			water.foam(Vector3(x - stern * 0.2, 0, z - side), 0.20, 0.30 * v)
 	if launch != null:
-		w.append(Vector4(launch.position.x - 3.5, launch.position.z, 0.8, 1.6))
+		water.foam(launch.position + Vector3(-3.5, 0, 0), 1.1, 0.8)
 	for sw: Array in swells:
 		var u := (gun - float(sw[0])) / 2.4
-		if u > -0.2 and u < 1.2 and w.size() <= 11:
+		if u > -0.2 and u < 1.2:
 			var z := lerpf(-4.0 * LANE, 4.0 * LANE, u) * float(sw[1])
 			var x0 := float(run[me]["s"]) - L
-			for k in 5:
-				w.append(Vector4(x0 + (k - 2) * 7.0, z, 0.6, 1.6))
-	water.set_shader_parameter("wakes", w)
-	water.set_shader_parameter("n_wakes", w.size())
+			for k in 9:
+				water.foam(Vector3(x0 + (k - 4) * 3.2 + sin(gun * 7.0 + k) * 1.2, 0, z), 0.55, 0.36)
+	water.step(dt, Vector3(float(run[me]["s"]) - L, 0, _z(me)))
 
 
 ## Telão da margem: os três primeiros e o relógio.
