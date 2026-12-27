@@ -24,6 +24,7 @@ var rng := RandomNumberGenerator.new()
 var cam: TvCam
 const PitchContact = preload("res://scripts/athlete/pitch_contact.gd")
 var pitch_contact: PitchContact
+var impacto: Impacto               # pedaços do piso, poeira e som de quem cai
 var rain := 0.0
 const Padding = preload("res://scripts/venue/mat_contact.gd")
 var cushion: Padding
@@ -69,11 +70,18 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 		rng.randomize()
 	else:
 		rng.seed = sd
+	# a animação tem sorteio próprio: com a mesma semente, a mesma prova se mexe igual
+	Athlete.rv.seed = rng.seed ^ 77191
+	Athlete._cam_f = -1
 	clima = Clima.prova(ev, int(rng.seed))
 	rain = float(clima["chuva"])
 	if PitchContact.applies(ev):
 		pitch_contact = PitchContact.new()
 		pitch_contact.random.seed = rng.seed ^ 42643
+	if draw_anim and Impacto.piso_de(ev) != "":
+		impacto = Impacto.new()
+		add_child(impacto)
+		impacto.monta(Impacto.piso_de(ev))
 	_fad.resize(people.size())
 	_fad.fill(0.0)
 	if draw_anim:
@@ -390,6 +398,8 @@ func step(dt: float) -> void:
 		pitch_contact.sample(self,dt)
 	if cushion != null:
 		cushion.step(ath,dt)
+	if impacto != null and (phase == "play" or phase == "fim"):
+		impacto.passo(self, dt)
 	if TvCam.mode == TvCam.FIRST:
 		cam.step(dt)
 	cine.record(dt)

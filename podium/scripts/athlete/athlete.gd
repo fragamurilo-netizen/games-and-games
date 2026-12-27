@@ -235,7 +235,7 @@ func _init(portrait_seed := -1) -> void:
 	else:
 		_face_n = rv.randi() % 3
 		_turn_n = rv.randi() % 6
-		_br_t = randf() * 10.0
+		_br_t = rv.randf() * 10.0
 
 
 ## Monta o atleta já com malha (rápido se `built` veio de AthleteBody.build em outra thread).
@@ -254,9 +254,9 @@ static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}
 	a.dress(p_kit)
 	Cloth.dress(a, a.body["pieces"])
 	HairSim.dress(a, a.body["balanco"], a.body["fios"])
-	a.face = FaceRig.new(portrait_seed if portrait_seed >= 0 else randi())
-	Clips.sample("parado", 0.0 if portrait_seed >= 0 else randf() * 2.0, a.pose)
-	a.clip_t = 0.0 if portrait_seed >= 0 else randf() * 2.0
+	a.face = FaceRig.new(portrait_seed if portrait_seed >= 0 else rv.randi())
+	Clips.sample("parado", 0.0 if portrait_seed >= 0 else rv.randf() * 2.0, a.pose)
+	a.clip_t = 0.0 if portrait_seed >= 0 else rv.randf() * 2.0
 	a._apply()
 	return a
 

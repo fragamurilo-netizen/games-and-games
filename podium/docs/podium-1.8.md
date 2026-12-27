@@ -1,6 +1,6 @@
 # Podium 1.8.0
 
-Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, basquete, cenários e transmissão. Base: 1.7.0 em `f9213053`.
+Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, basquete, cenários, transmissão, editor de atletas e menus. Base: 1.7.0 em `f9213053`.
 
 ## O que muda para quem joga
 
@@ -8,10 +8,10 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 - **Impedimento** no campo. Lance claro para na hora; no ajustado o jogo segue e o vídeo confere se sair gol. Com a direção apontada, a seta mostra quem recebe o passe e avisa **IMPEDIDO** quando ele está adiantado.
 - **Lei da vantagem**: a falta não para o jogo quando a bola sobra para um companheiro. Se o rival recupera a bola em até 2,6 s, o juiz volta à falta. O cartão sai na primeira parada.
 - Voleio, bicicleta, roleta, chapéu e caneta. Câmera mais baixa e mais perto.
-- O gol tem **comemoração**: deslize de joelhos, soco no ar, dedos para o céu, coração ou pose fria, conforme o traço do atleta, e abraço do time. {a} pula.
+- O gol tem **comemoração**: deslize de joelhos, soco no ar, dedos para o céu, coração ou pose fria, conforme o traço do atleta, e abraço do time. O botão de confirmar pula.
 
 ### Basquete
-- Ponte aérea, flutuante, passo europeu, mão quente, corta-luz e jogadas desenhadas no **pedido de tempo** ({y} com a bola parada).
+- Ponte aérea, flutuante, passo europeu, mão quente, corta-luz e jogadas desenhadas no **pedido de tempo** (botão Y com a bola parada).
 
 ### Vôlei e praia
 - A bola voa com arrasto, giro e flutuação. Embalo, tempo técnico com conselho do treinador, desafio de vídeo e radar de saque.
@@ -21,13 +21,29 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 
 ### Transmissão
 - No replay a **bola desenha o caminho** e um cartão mede o lance: velocidade, distância do gol, ângulo e altura do arremesso, altura do contato na cortada. A imagem para por um instante no toque.
-- Nas paradas a câmera fecha em quem errou, em quem fez ou sofreu a falta, no goleiro ou no técnico, e volta antes da cobrança. {cam} troca de câmera e desliga os planos fechados. As três novidades têm opção própria em **Opções → Transmissão**.
+- Nas paradas a câmera fecha em quem errou, em quem fez ou sofreu a falta, no goleiro ou no técnico, e volta antes da cobrança. Trocar de câmera (tecla V) desliga os planos fechados. As três novidades têm opção própria em **Opções → Transmissão**.
+
+### Impactos
+- Quem cai, desliza ou freia forte solta pedaços do piso: grama e terra no campo, areia na praia, suor na quadra. O tombo tem som no lugar dele, mais grave em corpo pesado, e treme a câmera quando é perto.
+- Poeira do skate e do mountain bike e pó de magnésio viraram nuvem macia, no lugar das bolinhas.
+
+### Meus atletas
+- Seis assuntos (Pessoa, Corpo, Rosto, Cabelo, Estilo e Sortear), com as abas dentro de cada um.
+- Confirmar abre a **grade com todas as opções**: a escolha aparece no atleta na hora, e voltar deixa como estava.
+- Tatuagem nos dois braços, na perna e no pescoço, com cor da tinta. Manga, perneira, munhequeira, faixa, óculos, viseira, joelheira e fita, com cor própria. As peças valem nas provas que as usam.
+- Pescoço, mão e pé bons, comemoração favorita e **modelo pronto** para qualquer um dos esportes.
+- Desfazer e refazer, duplicar e apagar ficha, dez vagas. A alavanca direita e a roda do mouse giram e aproximam.
+
+### Opções
+- Seções no alto (botões de ombro) e todos os valores da opção à direita, prontos para clicar. **Restaurar padrão** em Opções e em Acessibilidade.
+- Jogo: horário do futebol, impedimento, lei da vantagem e cartões. Transmissão: distância e altura da câmera. Placar: quem recebe o passe e mapa do campo. Imagem: sombras, luz indireta (com iluminação global SDFGI ao ar livre), reflexos, névoa, público, limite de quadros e sincronia vertical.
 
 ## Imagem
 - Corpos com perímetros por prova; uniformes com caimento solto; barba e cabelo fio a fio.
 - Mar aberto, piscina, corredeira e lagos com a mesma água. A praia tem ondas que quebram, areia molhada, morros, calçadão e avenida.
 - Campo com relevo, bosque e vila do evento; cidade com ruas e prédios nos quatro lados; trilha dentro da mata.
 - Nuvens em 8192×2048 para dia, manhã e tarde (`tools/content/gerar_ceu.py`).
+- Os 23 mapas de piso, metal, couro, tecido, borracha, asfalto e grama foram refeitos em 1024×1024 (`tools/content/gerar_texturas.py`). Nas qualidades Baixa e Média entram com metade do lado.
 - Vôlei, handebol e futsal usam a luz de arena do basquete: quadra forte e plateia na penumbra.
 
 ## Onde fica cada parte
@@ -37,7 +53,14 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 | Caminho da bola e medidas | `scripts/cine/rastro.gd`, `assets/shaders/rastro.gdshader` |
 | Planos fechados | `scripts/cine/corte.gd` |
 | Comemoração, vantagem, impedimento | `scripts/sports/comemora.gd`, `vantagem.gd`, `impedimento.gd` |
+| Pancadas e pedaços do piso | `scripts/athlete/impacto.gd`, `assets/shaders/nuvem_chao.gdshader`, `poeira.gdshader` |
+| Editor de atletas e acessórios | `scripts/ui/athlete_editor.gd`, `scripts/core/extras.gd` |
+| Opções de imagem | `scripts/core/gfx.gd` (`tune`) |
 | Praia, campo, cidade, árvores, lagos | `scripts/venue/praia.gd`, `entorno.gd`, `arvores.gd`, `lago.gd` |
+
+## Mesma semente, mesma prova
+
+Até a 1.7 a animação usava o sorteio global do motor. Como o corpo decide parte dos lances, duas rodadas com a mesma semente davam partidas diferentes (basquete e futebol separavam antes dos 5 s). Agora o sorteio da animação parte da semente da prova. `repete_test` joga duas vezes e compara corpo por corpo.
 
 ## Conferência
 

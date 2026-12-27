@@ -528,7 +528,9 @@ func _foco(s: Dictionary, t: float) -> Vector3:
 				# Leitura da trajetória gravada, inclusive se o jogador retroceder.
 				var near := 1.0-smoothstep(0.05,0.45,absf(q-float(s.tm)))
 				var reach := float(s.h)*(0.30+0.45*(1.0-near))
-				p += delta.limit_length(reach)*(0.49+0.44*(1.0-near))
+				# o goleiro só interessa quando a bola chega: antes disso o plano acompanha a jogada
+				var jogada := smoothstep(0.40, 1.05, float(s.tm)-q) * smoothstep(3.0, 8.0, delta.length())
+				p += delta.limit_length(reach)*(0.49+0.44*(1.0-near)) * (1.0-jogada) + delta * jogada
 			elif s["who"] == null:
 				p += delta.limit_length(float(s.h)*0.40)*0.64
 		sum += p
