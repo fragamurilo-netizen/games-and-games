@@ -36,6 +36,12 @@ func setup(seed_v: int) -> void:
 	_idle_in = _rng.randf_range(0.0, 2.0)
 
 
+## Nervoso pisca mais e varre o ambiente; seguro de si vira o rosto inteiro e sustenta o olhar.
+func temper(nerve: float, conf: float) -> void:
+	calm = clampf(calm * lerpf(1.35, 0.70, nerve), 0.6, 1.7)
+	share = clampf(share + 0.22 * (conf - 0.5), 0.52, 0.95)
+
+
 ## `at`: alvo em ângulos do corpo; `w`: 0 = ninguém em especial; `face`: o alvo é um rosto.
 func step(at: Vector2, w: float, dist: float, face: bool, dt: float, roam: float, energy: float, talking: bool, tense: float) -> void:
 	var want := at

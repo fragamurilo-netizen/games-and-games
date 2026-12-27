@@ -19,6 +19,7 @@ const AHEAD := 0.5            # o corpo mira meio metro à frente no caminho, en
 
 var s: RefCounted
 var _pool := Rect2()             # espelho d'água: dentro dele ninguém anda, nada
+var _temper: Dictionary = {}     # id -> traços que o corpo mostra (ver avatar_animator.set_persona)
 var _trail: Dictionary = {}      # id -> {t0, pts, at: comprimento até cada ponto, s: quanto o corpo já andou, sim: comprimento da viagem}
 
 
@@ -133,6 +134,7 @@ func _on(c: Dictionary, x: float) -> Array:
 func state(p: RefCounted, avatars: Dictionary, warp := false) -> Dictionary:
 	var st := _state(p, avatars, warp)
 	_bathe(p, st, avatars, warp)
+	st["persona"] = temper(p)
 	if p.slot < 0 or bool(st["moving"]) or not s.space.slots[p.slot].has("gate"):
 		return st
 	# cama se usa deitado ou sentado; qualquer coisa de pé acontece ao lado dela
@@ -146,6 +148,15 @@ func state(p: RefCounted, avatars: Dictionary, warp := false) -> Dictionary:
 		st["pos"] = (slot["gate"] as Vector3) + Vector3(0, (st["pos"] as Vector3).y, 0)
 		st["yaw"] = slot["out"]
 	return st
+
+
+## O jeito de cada um se mexer sai dos traços de verdade; o dicionário é um só por pessoa, o corpo só relê se ele trocar.
+func temper(p: RefCounted) -> Dictionary:
+	if not _temper.has(p.id):
+		var v := func(k: String) -> float: return float(p.traits.get(k, 0.5))
+		_temper[p.id] = {"idade": p.idade, "ext": v.call("extroversao"), "conf": v.call("autoconfianca"), "nervo": v.call("inseguranca"), "agr": v.call("agressividade"),
+			"sens": v.call("sensibilidade"), "impulso": v.call("impulsividade"), "ctrl": v.call("autocontrole")}
+	return _temper[p.id]
 
 
 ## Na piscina o corpo fica na altura da água. Quem entra ou sai dela vai nadando, não andando por cima.

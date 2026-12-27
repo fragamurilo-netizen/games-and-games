@@ -22,6 +22,7 @@ var _heard: Dictionary = {}      # conversa -> tempo da última fala tratada
 var _eyes: Dictionary = {}       # pessoa -> {at: id ou -1, off: Vector3, t: segundos que faltam, kind}
 var _noise: Dictionary = {}      # sala -> {who, t}
 var _kissed: Dictionary = {}
+var _social: Dictionary = {}     # pessoa -> {t, e, w}: ciúme ou inveja de quem está vendo a cena
 
 
 func setup(season: RefCounted, st: RefCounted, av: Dictionary, au: Node) -> void:
@@ -34,6 +35,7 @@ func setup(season: RefCounted, st: RefCounted, av: Dictionary, au: Node) -> void
 	_eyes.clear()
 	_noise.clear()
 	_kissed.clear()
+	_social.clear()
 
 
 func r(a: RefCounted, b: int, ix: int) -> float:
@@ -245,23 +247,121 @@ func on_spoke(l: Dictionary) -> void:
 
 # ------------------------------------------------------------------ rosto e olhar
 
+const SOUR := ["raiva", "frustracao", "desconfianca", "tristeza", "medo", "vergonha", "culpa", "estresse", "ansiedade", "solidao"]
+
+
 func mood(p: RefCounted, st: Dictionary) -> void:
-	## Na conversa, a fala do momento pesa mais no rosto do que o humor do dia.
+	## Na conversa, a fala do momento pesa mais no rosto do que o humor do dia. Quem tem motivo e controle põe uma cara
+	## por cima da outra: a de baixo vai em `hidden` e escapa de vez em quando (avatar_emotion.leak).
 	if p.conv < 0 or not s.convs.has(p.conv):
+		_watch(p, st)
 		return
 	var c: Dictionary = s.convs[p.conv]
 	var l: Dictionary = stage.line_now(c)
 	if l.is_empty():
+		_mask(p, st, c["b"] if p.id == c["a"] else c["a"])
 		return
-	if l["id"] == p.id and FACE.has(l["mv"]):
-		var f: Array = FACE[l["mv"]]
-		var w := float(f[1]) * (0.6 + 0.5 * force(p))
-		if w > float(st["emo_w"]) or st["emotion"] != f[0]:
-			st["emotion"] = f[0]
-			st["emo_w"] = clampf(maxf(w, float(st["emo_w"]) * 0.6), 0.0, 1.0)
-	elif l["mv"] in HOSTILE and int(l.get("para", -1)) == p.id:
-		st["emotion"] = "medo" if r(p, l["id"], Defs.MEDO) > 0.4 else ("raiva" if p.t("agressividade") + p.emo[3] > 0.7 else ("tristeza" if p.t("sensibilidade") > 0.6 else "frustracao"))
-		st["emo_w"] = maxf(float(st["emo_w"]), 0.6)
+	var mv := str(l["mv"])
+	var who: int = l["id"]
+	var to_me: bool = int(l.get("para", -1)) == p.id
+	if who == p.id:
+		var other: int = c["b"] if p.id == c["a"] else c["a"]
+		if mv == "ironia" or mv == "provocacao" and p.t("humor") > 0.5:
+			_wear(st, "sarcasmo", 0.65 + 0.35 * p.t("humor"))
+			return
+		if mv in ["elogio", "agradece", "piada", "riso", "promete"] and r(p, other, Defs.RESS) + r(p, other, Defs.RIVA) > 0.45:
+			# elogia quem não suporta: a boca sorri sozinha
+			_hide(p, st, "desprezo" if p.t("orgulho") > 0.55 else "raiva", 0.4 + r(p, other, Defs.RESS) * 0.6)
+			_wear(st, "sorriso_forcado", 0.8)
+			return
+		if FACE.has(mv):
+			var f: Array = FACE[mv]
+			var w := float(f[1]) * (0.6 + 0.5 * force(p))
+			var id: String = "sorriso_genuino" if f[0] == "felicidade" and r(p, other, Defs.AFIN) > 0.35 else f[0]
+			if w > float(st["emo_w"]) or st["emotion"] != f[0]:
+				_wear(st, id, clampf(maxf(w, float(st["emo_w"]) * 0.6), 0.0, 1.0))
+		else:
+			_mask(p, st, other)
+		return
+	var since: float = s.now - float(l["t"])
+	if mv in HOSTILE and to_me:
+		var e := "medo" if r(p, who, Defs.MEDO) > 0.4 else ("raiva" if p.t("agressividade") + p.emo[3] > 0.7 else ("tristeza" if p.t("sensibilidade") > 0.6 else "frustracao"))
+		if p.t("autocontrole") > 0.62 or p.t("humor") > 0.72:
+			# não dá o gosto: devolve deboche ou cara de paisagem, e o resto escapa
+			_hide(p, st, e, 0.75)
+			_wear(st, "sarcasmo" if p.t("humor") > 0.55 else "neutro", 0.6)
+		else:
+			_wear(st, e, maxf(float(st["emo_w"]), 0.6))
+	elif mv in ["fofoca", "segredo", "reage_segredo", "comemora"] and since < 1.3 and p.t("fofoca") + p.emo[14] * 0.4 > 0.35:
+		_wear(st, "surpresa", 0.45 + 0.4 * force(p))
+	elif mv in ["flerte", "chamego", "chama_quarto"] and to_me:
+		if r(p, who, Defs.ATRA) < 0.22:
+			_wear(st, "constrangimento", 0.75)
+		else:
+			_wear(st, "sorriso_genuino", 0.55 + 0.3 * r(p, who, Defs.ATRA))
+	elif mv in ["piada", "riso", "elogio"]:
+		var sore := r(p, who, Defs.RESS) + r(p, who, Defs.RIVA) * 0.7 - r(p, who, Defs.AFIN) * 0.5
+		if sore > 0.25:
+			_hide(p, st, "desprezo", 0.35 + 0.5 * sore)
+			_wear(st, "sorriso_forcado", 0.75)
+		elif r(p, who, Defs.AFIN) > 0.2:
+			_wear(st, "sorriso_genuino", 0.55 + 0.35 * force(p))
+		else:
+			_mask(p, st, who)
+	else:
+		_mask(p, st, who)
+
+
+func _wear(st: Dictionary, e: String, w: float) -> void:
+	st["emotion"] = e
+	st["emo_w"] = clampf(w, 0.0, 1.0)
+
+
+func _hide(p: RefCounted, st: Dictionary, e: String, w: float) -> void:
+	st["hidden"] = e
+	st["hidden_w"] = clampf(w * (0.7 + 0.5 * p.t("sensibilidade")), 0.0, 1.0)
+
+
+## De bem com todo mundo por fora: quem se controla (ou precisa agradar) segura o que sente na frente do outro.
+func _mask(p: RefCounted, st: Dictionary, other: int) -> void:
+	var w := float(st["emo_w"])
+	if not st["emotion"] in SOUR or w < 0.25 or r(p, other, Defs.CONF) > 0.55:
+		return
+	var hold: float = p.t("autocontrole") * 0.7 + p.t("nec_aprovacao") * 0.35 - p.t("sinceridade") * 0.3 - p.drunk * 0.4 - maxf(0.0, w - 0.75)
+	if hold < 0.36:
+		return
+	_hide(p, st, st["emotion"], w)
+	if p.t("nec_aprovacao") + r(p, other, Defs.AFIN) * 0.4 > 0.55:
+		_wear(st, "sorriso_forcado", 0.45 + 0.3 * hold)
+	else:
+		st["emo_w"] = w * 0.3
+
+
+## Fora da conversa, quem vê o par (ou a paixão) de papo com outro sente ciúme; quem vê um rival em alta, inveja.
+func _watch(p: RefCounted, st: Dictionary) -> void:
+	var q: Dictionary = _social.get(p.id, {})
+	if q.is_empty() or s.now >= float(q["t"]) or s.now < float(q["t"]) - 5.0:
+		q = {"t": s.now + rng.randf_range(0.6, 1.4), "e": "", "w": 0.0}
+		if not p.act.get("id", "") in ["dormir", "cochilar"]:
+			for k: int in s.convs:
+				var c: Dictionary = s.convs[k]
+				if c["room"] != p.room or s.now < float(c["t0"]) or p.id in c["who"]:
+					continue
+				var warm: bool = str(Defs.db().inter_by[c["inter"]]["cat"]) != "conflito" and c["ok"]
+				for o: int in c["who"]:
+					var hot := (0.55 if p.partner == o else 0.0) + r(p, o, Defs.ATRA) * 0.6 + r(p, o, Defs.CIUM) * 0.7
+					var jeal: float = hot * (0.35 + p.t("ciume")) if warm else 0.0
+					var envy: float = r(p, o, Defs.RIVA) * (0.3 + 0.7 * p.t("inseguranca")) if warm else 0.0
+					if maxf(jeal, envy) > maxf(0.32, float(q["w"])):
+						q["e"] = "ciume" if jeal >= envy else "inveja"
+						q["w"] = clampf(maxf(jeal, envy), 0.0, 0.95)
+		_social[p.id] = q
+	if q["e"] == "" or float(q["w"]) < float(st["emo_w"]) * 0.8:
+		return
+	if p.t("autocontrole") > 0.6:
+		_hide(p, st, q["e"], q["w"])
+	else:
+		_wear(st, q["e"], q["w"])
 
 
 func gaze(p: RefCounted, dt: float) -> Vector3:

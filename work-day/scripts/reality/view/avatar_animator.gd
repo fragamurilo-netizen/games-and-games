@@ -51,6 +51,9 @@ var step_turn := 0.0               # giro parado: 0..1, os pés acompanham
 var chair_slide := 0.0             # quanto o corpo ainda está à frente da cadeira (m)
 var feet := Feet.new()              # pé preso no chão e passo de ajuste (ver avatar_feet.gd)
 var last_dt := 0.0
+var persona := {}                   # traços e idade que mudam o jeito de se mexer (ver set_persona)
+var tempo := 1.0                    # relógio dos gestos: uns são elétricos, outros sem pressa
+var _seed := 0
 var _curl_now := Vector2(0.29, 0.29)
 var _shut := 0.0
 var _jaw_x := 0.0
@@ -59,7 +62,9 @@ var _turn_clock := 0.0
 
 func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	super.setup(skeleton, proportions, seed_v)
+	_seed = seed_v
 	_personal(seed_v)
+	gaze.setup(seed_v)
 	feet.setup(skeleton, proportions)
 	_ox.resize(BODY)
 	_ov.resize(BODY)
@@ -78,8 +83,36 @@ func _personal(seed_v: int) -> void:
 		"mao": 1 if rng.randf() < 0.16 else -1, "aduz": lerpf(10.0, 2.5, clampf((fat - 0.3) / 0.55, 0.0, 1.0)),
 		"gesto": rng.randf_range(0.5, 1.25), "var": rng.randi_range(0, 9999),
 		"torto": rng.randf_range(-0.30, 0.30), "sobe": rng.randf_range(-1.0, 1.0),        # ninguém sorri nem ergue a sobrancelha igual dos dois lados
+		"ritmo": rng.randf_range(0.90, 1.12), "troca": rng.randf_range(0.78, 1.35), "fundo": rng.randf_range(0.8, 1.0), "gosto": {},
 	}
-	gaze.setup(seed_v)
+	var g: Dictionary = style["gosto"]
+	for k: String in ["ombro_opp", "quadril", "junta", "costas", "queixo", "solta", "aberta", "aponta", "corta", "peito", "conta", "abre", "baixa"]:
+		g[k] = rng.randf_range(-0.5, 0.5)
+
+
+## Personalidade e idade no corpo. d: idade e, de 0 a 1, ext, conf, nervo, agr, sens, impulso. O que faltar vale 0,5.
+func set_persona(d: Dictionary) -> void:
+	persona = d
+	_personal(_seed)
+	var v := func(k: String) -> float: return clampf(float(d.get(k, 0.5)), 0.0, 1.0) - 0.5
+	var ext: float = v.call("ext")
+	var conf: float = v.call("conf")
+	var nerve: float = v.call("nervo")
+	var old := clampf((float(d.get("idade", 30)) - 42.0) / 26.0, 0.0, 1.0)
+	style["ritmo"] = clampf(float(style["ritmo"]) * (1.0 + 0.24 * ext + 0.20 * nerve + 0.14 * float(v.call("impulso"))) * (1.0 - 0.17 * old), 0.74, 1.30)
+	style["gesto"] = clampf(float(style["gesto"]) * (1.0 + 0.9 * ext), 0.4, 1.6)
+	style["troca"] = float(style["troca"]) * (1.0 - 0.45 * nerve + 0.25 * old)
+	style["passo"] = float(style["passo"]) * (1.0 - 0.07 * old + 0.05 * conf)
+	style["braco"] = float(style["braco"]) * (1.0 - 0.2 * old + 0.3 * ext)
+	style["coluna"] = float(style["coluna"]) + 5.0 * old - 4.0 * conf + 2.0 * nerve
+	style["peito"] = float(style["peito"]) + 3.0 * old - 5.0 * conf
+	style["cabeca"] = float(style["cabeca"]) - 4.0 * conf - 2.5 * old
+	style["fundo"] = float(style["fundo"]) * (1.0 - 0.22 * old)
+	var g: Dictionary = style["gosto"]
+	for q: Array in [["ombro_opp", -0.8 * ext - 0.4 * conf + 0.5 * float(v.call("agr"))], ["junta", 1.0 * nerve - 0.7 * conf], ["quadril", 1.2 * conf + 0.4 * ext], ["costas", 0.6 * old - 0.5 * nerve],
+			["queixo", 0.6 * nerve - 0.4 * ext], ["solta", -0.7 * nerve], ["aberta", 1.2 * ext], ["abre", 1.2 * ext], ["aponta", 1.5 * float(v.call("agr"))], ["corta", 1.1 * float(v.call("agr"))], ["peito", 1.3 * float(v.call("sens"))], ["baixa", -1.0 * ext]]:
+		g[q[0]] = float(g[q[0]]) + float(q[1])
+	gaze.temper(0.5 + nerve, 0.5 + conf)
 
 
 ## O nó mudou de lugar e de rumo sem o corpo sair de onde está: refaz a pose atual no referencial novo.
@@ -325,8 +358,11 @@ func update(delta: float) -> void:
 	delta = maxf(_lod_acc, 0.0)
 	_lod_acc = 0.0
 	_lod_n = 0
-	t += delta
-	pose_t += delta
+	# cada um no seu ritmo: a energia e o humor do momento puxam para cima ou para baixo; a dois, todos no mesmo relógio
+	var pace := float(style["ritmo"]) * lerpf(1.0, _e("andar_vel", 1.0), 0.6) * lerpf(0.90, 1.04, clampf(energy, 0.0, 1.0)) if pair.is_empty() else 1.0
+	tempo = lerpf(tempo, clampf(pace, 0.62, 1.4), 1.0 - exp(-1.5 * delta))
+	t += delta * tempo
+	pose_t += delta * tempo
 	support_motion.advance(self, delta)
 	_turn_lean = lerpf(_turn_lean, clampf(-yaw_rate * speed * 4.0, -7.0, 7.0), 1.0 - exp(-6.0 * delta))
 	_turn_clock += delta * 1.7
@@ -718,29 +754,37 @@ func _face_layer(delta: float) -> void:
 	var hh := float(j.get("head_h", 0.23))
 	var sm := clampf(_e("sorriso") + 0.75 * laugh - 0.5 * cry + 0.13, -1.0, 1.25)      # em repouso a boca não cai
 	var wide := _e("boca_larga")
+	var press := _e("aperta") * (0.25 if talking else 1.0)
+	var one_side := _e("canto_lado")
+	if wide < 0.0:
+		wide *= 0.35                       # bico quase nunca é o que o rosto quer dizer
 	if talking and voice >= 0.0:
 		# "o" e "u" fecham o bico, "e" e "i" abrem: o canto da boca não para enquanto a pessoa fala
 		wide += (sin(t * 13.7 + _var * 9.0) * 0.6 + sin(t * 8.3 + 1.3) * 0.5) * 0.42 * clampf(_voice_x * 1.6, 0.0, 1.0)
 	for side: int in [1, -1]:
 		var bb: int = Bn.BOCA_E if side == 1 else Bn.BOCA_D
 		if _face_rest.has(bb):
-			var one := 1.0 + side * float(style["torto"]) * (0.6 + 0.8 * minf(absf(sm), 1.0))
+			# em repouso a boca é reta; o torto de cada um só aparece quando ela se mexe
+			var one := 1.0 + side * float(style["torto"]) * smoothstep(0.25, 1.0, absf(sm))
+			var smirk := one_side * (1.0 if side == (1 if float(style["sobe"]) > 0.0 else -1) else -0.22)
 			var up := maxf(sm, 0.0) * one
-			sk.set_bone_pose_position(bb, (_face_rest[bb] as Vector3) + Vector3(side * (0.040 * up + 0.034 * wide), 0.060 * sm * one - 0.012 * absf(sm), -0.026 * up) * hh)
+			sk.set_bone_pose_position(bb, (_face_rest[bb] as Vector3) + Vector3(side * (0.040 * up + 0.034 * wide + 0.022 * smirk + 0.006 * press), 0.060 * sm * one - 0.012 * absf(sm) + 0.046 * smirk - 0.012 * press, -0.026 * up - 0.014 * maxf(smirk, 0.0) - 0.012 * press) * hh)
 	if not talking and encounter.weight < 0.01:
 		jaw_open = maxf(jaw_open, maxf(_e("boca_abre"), 0.0) * 1.7 + 7.0 * maxf(sm - 0.62, 0.0))
+	if press > 0.05 and jaw_open < 1.0:
+		jaw_open = -1.3 * clampf(press, 0.0, 1.0)
 	_jaw_x = jaw_open if portrait else lerpf(_jaw_x, jaw_open, 1.0 - exp(-16.0 * delta))
 	if talking and voice >= 0.0:
 		# a mandíbula segue o volume da voz que está tocando, não um vaivém qualquer
 		_voice_x = lerpf(_voice_x, voice, 1.0 - exp(-28.0 * delta))
-		sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(0.6 + 10.5 * pow(_voice_x, 0.8)))
-	elif _jaw_x > 0.3 and not talking:
-		sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(_jaw_x))
+		sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(0.5 + 8.5 * clampf(0.75 + 0.27 * float(style["gesto"]), 0.8, 1.2) * pow(_voice_x, 0.8)))
+	elif (_jaw_x > 0.3 or _jaw_x < -0.1) and not talking:
+		sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(_jaw_x * (0.75 if _jaw_x > 0.0 else 1.0)))
 	if portrait:
 		sk.set_bone_pose_rotation(Bn.OLHO_E, Quaternion.IDENTITY)
 		sk.set_bone_pose_rotation(Bn.OLHO_D, Quaternion.IDENTITY)
-		sk.set_bone_pose_rotation(Bn.PALPEBRA_E, qx(clampf(_e("palpebra"), -4.0, 6.0)))
-		sk.set_bone_pose_rotation(Bn.PALPEBRA_D, qx(clampf(_e("palpebra"), -4.0, 6.0)))
+		sk.set_bone_pose_rotation(Bn.PALPEBRA_E, qx(clampf(_e("palpebra") + 7.0 * _e("bochecha"), -9.0, 9.0)))
+		sk.set_bone_pose_rotation(Bn.PALPEBRA_D, qx(clampf(_e("palpebra") + 7.0 * _e("bochecha"), -9.0, 9.0)))
 
 
 ## Olho no alvo, pálpebra que acompanha e piscada que fecha rápido e abre devagar.
@@ -750,7 +794,7 @@ func _eyes(Bn: Variant) -> void:
 	_eye_lead = Vector2.ZERO
 	e.y -= _e("olhar_baixo") * (0.35 if look_w > 0.25 else 1.0)
 	e = Vector2(clampf(e.x, -34.0, 34.0), clampf(e.y, -28.0, 22.0))
-	var open := clampf(_e("palpebra") + gaze.lid, -8.0, 26.0)
+	var open := clampf(_e("palpebra") + gaze.lid + 8.5 * _e("bochecha"), -8.0, 26.0)
 	var lid := lerpf(open, 34.0, maxf(_shut, gaze.shut()))
 	var v := gaze.verge() if look_w > 0.25 else 0.4
 	for side: int in [1, -1]:
@@ -762,7 +806,8 @@ func _eyes(Bn: Variant) -> void:
 	for side: int in [1, -1]:
 		var sb: int = Bn.SOBRANCELHA_E if side == 1 else Bn.SOBRANCELHA_D
 		if _face_rest.has(sb):
-			var extra := (acc * (1.0 + 0.7 * side * float(style["sobe"])) + 0.10 * side * float(style["sobe"]) * clampf(_e("sobrancelha") + _e("franze"), 0.0, 1.0)) * 0.030
+			var solo := _e("sob_lado") * (1.0 if side == (1 if float(style["sobe"]) > 0.0 else -1) else -0.45)
+			var extra := (1.05 * solo + acc * (1.0 + 0.7 * side * float(style["sobe"])) + 0.10 * side * float(style["sobe"]) * clampf(_e("sobrancelha") + _e("franze"), 0.0, 1.0)) * 0.030
 			sk.set_bone_pose_position(sb, sk.get_bone_pose_position(sb) + Vector3(0, extra * hh, 0))
 
 

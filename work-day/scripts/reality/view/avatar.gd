@@ -45,6 +45,7 @@ var dance_style := ""
 var sim_pos := Vector3.ZERO        # o que a simulação mandou (o par lê daqui)
 var sim_yaw := 0.0
 var _emo := Emotion.new()
+var _persona := {}                  # traços que mudam o jeito de se mexer (st["persona"])
 var _props: Node3D
 var _mesh: MeshInstance3D
 var _job: Job
@@ -87,6 +88,94 @@ class Job extends RefCounted:
 	func _run() -> void:
 		_out = Body.build_arrays(looks) if Body.available() else HumanBuilder.build_arrays(looks)
 		(_out["j"] as Dictionary)["vg"] = measure(_out)
+		lips(_out)
+
+	## O lábio de baixo vinha preso ao crânio: a mandíbula girava e a boca não abria. Aqui ele passa a ir com o queixo.
+	## Sobe do queixo de vértice em vértice pela malha; como os lábios só se encostam, sem aresta comum, o de cima fica de fora.
+	static func lips(b: Dictionary) -> void:
+		var j: Dictionary = b["j"]
+		if not j.has("mouth_anchor") or not b.has("bones"):
+			return
+		var g: Array = b["bones"]
+		var m: Vector3 = (g[HumanBuilder.CABECA] as Vector3) + (j["mouth_anchor"] as Vector3)
+		var jaw: int = HumanBuilder.Bn.MANDIBULA
+		for sf: Dictionary in b["surfaces"]:
+			if sf.has("card"):
+				continue
+			var ar: Array = sf["arrays"]
+			var vs: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+			var ids: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
+			var near := {}                     # vértice -> ponto (a malha repete vértices nas costuras)
+			for i in vs.size():
+				var d := vs[i] - m
+				if absf(d.x) < 0.024 and d.y > -0.036 and d.y < 0.012 and d.z > -0.0065 - absf(d.x) * 0.5:
+					near[i] = Vector3i((vs[i] * 20000.0).round())
+			if near.size() < 60:
+				continue
+			var side := {}
+			var open: Array = []
+			for q in range(0, ids.size(), 3):
+				if near.has(ids[q]) and near.has(ids[q + 1]) and near.has(ids[q + 2]):
+					for e in 3:
+						var a: Vector3i = near[ids[q + e]]
+						var c: Vector3i = near[ids[q + (e + 1) % 3]]
+						if not side.has(a):
+							side[a] = []
+						if not side.has(c):
+							side[c] = []
+						side[a].append(c)
+						side[c].append(a)
+			# até onde vai a boca: no canto os lábios se juntam e a subida vazaria para o de cima; estreita até não vazar
+			var low := {}
+			var reach := 0.0
+			for lim: float in [0.0215, 0.0195, 0.0180, 0.0165, 0.0150, 0.0135]:
+				low = {}
+				var top := -9.0
+				for a: Vector3i in side:
+					if a.y / 20000.0 < m.y - 0.022:
+						low[a] = true
+						open.append(a)
+				while not open.is_empty():
+					for c: Vector3i in side[open.pop_back()]:
+						if not low.has(c) and absf(c.x / 20000.0 - m.x) < lim:
+							low[c] = true
+							top = maxf(top, c.y / 20000.0 - m.y)
+							open.append(c)
+				if top < 0.006:
+					reach = lim
+					break
+			if reach <= 0.0:
+				continue
+			var bo: PackedInt32Array = PackedInt32Array(ar[Mesh.ARRAY_BONES])
+			var we: PackedFloat32Array = PackedFloat32Array(ar[Mesh.ARRAY_WEIGHTS])
+			var n := bo.size() / vs.size()
+			for i: int in near:
+				if not low.has(near[i]):
+					continue
+				var want := 0.92 * (1.0 - smoothstep(0.45, 1.05, absf(vs[i].x - m.x) / reach))
+				var has := 0.0
+				var slot := -1
+				var least := 0
+				for k in n:
+					if bo[i * n + k] == jaw and we[i * n + k] > 0.0:
+						slot = k
+						has = we[i * n + k]
+					if we[i * n + k] < we[i * n + least]:
+						least = k
+				if has >= want:
+					continue
+				if slot < 0:
+					slot = least
+					bo[i * n + slot] = jaw
+					we[i * n + slot] = 0.0
+				var rest := 0.0
+				for k in n:
+					if k != slot:
+						rest += we[i * n + k]
+				for k in n:
+					we[i * n + k] = want if k == slot else we[i * n + k] * (1.0 - want) / maxf(rest, 0.0001)
+			ar[Mesh.ARRAY_BONES] = bo
+			ar[Mesh.ARRAY_WEIGHTS] = we
 
 	func start() -> void:
 		HumanBuilder.warm_up()
@@ -191,11 +280,12 @@ func _poll_job() -> void:
 	var old := anim
 	var next := Anim.new()
 	next.setup(fresh.get_node("esqueleto"), fresh.get_meta("j"), seed_v)
+	next.set_persona(_persona if not _persona.is_empty() else {"idade": looks.get("idade", 30)})
 	if old != null:
 		# continua no mesmo instante da animação: a roupa muda, o gesto não pula
 		for k: String in ["t", "pose_t", "_phase", "beat", "dance_style", "pose", "_from_pose", "_blend", "_fade", "_cur_root", "_from_root",
 				"seat_h", "lie_h", "speed", "_walk_k", "emo", "energy", "stress", "look_target", "_look_now", "look_w", "gaze", "drunk", "cry", "laugh",
-				"react", "pair", "face_on", "lod", "talking", "chair_slide", "_curl_now"]:
+				"react", "pair", "face_on", "lod", "talking", "chair_slide", "_curl_now", "tempo"]:
 			next.set(k, old.get(k))
 		next._cur_rot = old._cur_rot.duplicate()
 		next._from_rot = old._from_rot.duplicate()
@@ -255,6 +345,9 @@ func tick(state: Dictionary, dt_jogo: float, dt_real: float) -> void:
 		rotation.y = sim_yaw
 		_yaw = sim_yaw
 		return
+	if st.has("persona") and not is_same(st["persona"], _persona):
+		_persona = st["persona"]
+		anim.set_persona(_persona)
 	var warp := bool(st["warp"]) or not _shown
 	_shown = true
 	var pose := str(st["pose"])
@@ -568,6 +661,12 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	anim.emo = _emo.update(emotion, ew, anim.energy, anim.drunk, dt_real, warp)
 	anim.react.update(dt_real if dt_jogo > 0.0 else 0.0)
 	var extra: Dictionary = anim.react.face()
+	if anim.face_on and anim.lod <= 1 and st.has("hidden"):
+		var slip := _emo.leak(str(st["hidden"]), clampf(float(st.get("hidden_w", 0.0)), 0.0, 1.0), float(_persona.get("ctrl", 0.5)), dt_real if dt_jogo > 0.0 else 0.0)
+		if not slip.is_empty():
+			extra = extra.duplicate()
+			for key: String in slip:
+				extra[key] = float(extra.get(key, 0.0)) + float(slip[key])
 	if not extra.is_empty():
 		# a reação soma no rosto sem mexer na emoção de fundo
 		anim.emo = anim.emo.duplicate()
@@ -636,6 +735,8 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	match emotion:
 		"raiva": red = 0.85 * ew
 		"vergonha": red = 0.95 * ew
+		"constrangimento": red = 0.75 * ew
+		"ciume", "inveja": red = 0.3 * ew
 		"euforia", "entusiasmo": red = 0.35 * ew
 		"frustracao", "estresse": red = 0.4 * ew
 	if anim.react.id == "cora":
