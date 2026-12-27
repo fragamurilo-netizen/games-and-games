@@ -760,7 +760,7 @@ func _land() -> void:
 		after(0.5, func() -> void:
 			done(m, last_info)
 			_arcs()
-			A().play("comemorar_pulo" if m > float(span[0]) else "parado", {"blend": 0.3}))
+			reacao(me, m))
 
 
 func _peg(p: Vector3, col: Color) -> void:
@@ -795,6 +795,7 @@ func _foul(n: String) -> void:
 		A().play("parado", {"blend": 0.4})
 	_field_board(me, "X", false)
 	done(-1.0, n)
+	after(0.35, func() -> void: reacao(me, -1.0))
 
 
 # ------------------------------------------------------------------ rivais em cena
@@ -914,8 +915,10 @@ func _rival_fly(dt: float) -> void:
 	if kind == "dardo":
 		item_r.global_position = lp + Vector3(0, 0.3, 0)
 	rival_done(i, rv_mark, 0.15 if fast else 0.4)
+	var marca := rv_mark
 	after(0.12 if fast else 0.36, func() -> void:
 		_send_home(i)
+		reacao(i, marca)
 		_arcs())
 
 

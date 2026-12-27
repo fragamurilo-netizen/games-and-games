@@ -178,6 +178,119 @@ static func caiaque(a: Athlete, ph: float, amp := 1.0) -> Dictionary:
 		"pad_c": center, "pad_x": axis}
 
 
+## Em pé na água, com a origem do atleta na superfície: pernas em batedeira, mãos remando por baixo e o corpo subindo e descendo.
+## t: segundos desde que parou; ele passa a mão no rosto e só depois reage. nota: de -1 (decepção) a 1 (vitória). k: porte (hip_h / 0,95).
+static func boia(t: float, nota: float, k := 1.0, fase := 0.0) -> Dictionary:
+	var w := TAU * (t * 0.82 + fase)
+	# vitória: dois socos no ar que tiram o peito da água, depois o braço erguido para a torcida
+	var alto := 0.0
+	var soco := 0.0
+	if nota >= 0.7:
+		var u := t - 1.35
+		alto = smoothstep(0.0, 0.3, u) * (1.0 - smoothstep(3.4, 4.2, u))
+		soco = maxf(0.0, sin(clampf(u, 0.0, 1.5) / 0.75 * TAU * 0.5 + 0.0)) * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(1.4, 1.7, u))
+	elif nota >= 0.25:
+		var u := t - 1.5
+		alto = smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.9, 1.4, u)) * 0.55
+	var ruim := smoothstep(1.3, 1.8, t) * (1.0 - smoothstep(3.4, 4.4, t)) if nota <= -0.3 else 0.0
+	var y := -0.60 + 0.018 * sin(w * 2.0) + 0.13 * soco + 0.03 * alto - 0.03 * ruim
+	var r := {"hip": Vector3(0.012 * sin(w), y, 0) * k, "rot": Vector3(-5.0 + 7.0 * ruim, 0, 3.0 * sin(w)), "spine": Vector3(3.0 - 7.0 * alto + 8.0 * ruim, 5.0 * sin(w), 0),
+		"head": Vector3(-2.0 - 9.0 * alto + 16.0 * ruim, 10.0 * sin(w * 0.31 + fase * 5.0) * (1.0 - ruim), 0)}
+	for sg: float in [1.0, -1.0]:
+		var c := w + (0.0 if sg > 0.0 else PI)
+		var l := "l" if sg > 0.0 else "r"
+		r["t" + l] = Vector3(48.0 + 14.0 * sin(c), 24.0 + 10.0 * cos(c), 0)
+		r["k" + l] = 78.0 + 34.0 * cos(c)
+		# a mão varre por baixo da superfície, com a palma para o fundo
+		var varre := Vector3(sg * (0.43 + 0.10 * sin(w * 1.3)), -0.17 + 0.025 * cos(w * 1.3 * 2.0), 0.25 + 0.04 * cos(w * 1.3))
+		var pol := Vector3(sg * 0.7, -0.7, -0.4)
+		var ded := Vector3(sg * 0.35, 0.05, 1.0)
+		var nor := Vector3(0, -1, 0.1)
+		if sg < 0.0 or nota <= -0.3:
+			# enxuga o rosto: da testa para cima do cabelo
+			var u := clampf((t - 0.25) / 1.0, 0.0, 1.0)
+			var e := smoothstep(0.0, 0.22, u) * (1.0 - smoothstep(0.80, 1.0, u))
+			var passa := smoothstep(0.22, 0.8, u)
+			e = maxf(e, ruim)
+			passa = lerpf(passa, 0.16, ruim)
+			var rosto := Vector3(sg * lerpf(0.045, 0.075, passa), lerpf(0.06, 0.25, passa) + y + 0.60, lerpf(0.165, 0.015, passa))
+			varre = varre.lerp(rosto, e)
+			pol = pol.lerp(Vector3(sg, -0.25, 0.45), e)
+			ded = ded.lerp(Vector3(-sg * 0.35, 1.0, -0.35), e)
+			nor = nor.lerp(Vector3(0, -0.15, -1), e)
+		if sg < 0.0 and alto > 0.0:
+			var topo := Vector3(-0.20, 0.42 + 0.22 * alto + 0.10 * soco, 0.10 + 0.10 * soco)
+			varre = varre.lerp(topo, minf(alto * 1.3, 1.0))
+			pol = pol.lerp(Vector3(-0.8, -0.3, 0.3), alto)
+			ded = ded.lerp(Vector3(0, 1, 0.1), alto)
+			nor = nor.lerp(Vector3(0.3, 0, 1), alto)
+		r["h" + l] = varre * k
+		r["h" + l + "p"] = pol
+		r["h" + l + "f"] = ded
+		r["h" + l + "n"] = nor
+	return r
+
+
+## Depois da chegada, ainda sentado no barco. Quem vence ergue os braços (no caiaque, o remo inteiro); os outros largam o peso do corpo
+## sobre os joelhos e respiram fundo. t: segundos desde a linha. nota: de -1 a 1.
+static func fim_barco(a: Athlete, t: float, nota: float, caiaque_: bool) -> Dictionary:
+	var hs := a.hip_h / 0.95
+	var base := caiaque(a, 0.25, 0.35) if caiaque_ else remo(a, 0.45)
+	var ar := sin(t * TAU * 0.55)
+	var festa := smoothstep(0.55, 0.95, t) * (1.0 - smoothstep(4.2, 5.2, t)) if nota >= 0.7 else (smoothstep(0.7, 1.1, t) * (1.0 - smoothstep(1.7, 2.3, t)) * 0.8 if nota >= 0.4 else 0.0)
+	var murcha := smoothstep(0.6, 1.7, t) * (1.0 - festa) * (1.0 if nota < 0.4 else 0.55)
+	var caido := base.duplicate()
+	caido["rot"] = (base["rot"] as Vector3).lerp(Vector3(20, 0, 0), 0.8)
+	caido["spine"] = Vector3(40.0 + 4.0 * ar, 0, 0)
+	caido["head"] = Vector3(24.0 - 3.0 * ar, 0, 0)
+	var alegre := base.duplicate()
+	var soco := maxf(0.0, sin((t - 0.7) * 6.2)) * (1.0 - smoothstep(2.4, 3.0, t))
+	alegre["rot"] = Vector3(-10, 0, 0)
+	alegre["spine"] = Vector3(-8, 0, 0)
+	alegre["head"] = Vector3(-14, 0, 0)
+	if caiaque_:
+		var c0 := Vector3(0, 0.46 * hs + 0.02, 0.44 * hs)
+		var c1 := Vector3(0, (1.02 + 0.10 * soco) * hs, 0.14 * hs)
+		var eixo := Vector3(1, 0.10 * sin(t * 3.1) * festa, 0).normalized()
+		for q: Array in [[caido, c0, Vector3.RIGHT], [alegre, c1, eixo]]:
+			q[0]["pad_c"] = q[1]
+			q[0]["pad_x"] = q[2]
+			q[0]["hl"] = (q[1] as Vector3) + (q[2] as Vector3) * 0.36
+			q[0]["hr"] = (q[1] as Vector3) - (q[2] as Vector3) * 0.36
+		alegre["hlf"] = Vector3(0, 1, 0.3)
+		alegre["hrf"] = Vector3(0, 1, 0.3)
+		alegre["hln"] = Vector3(0, -0.2, 1)
+		alegre["hrn"] = Vector3(0, -0.2, 1)
+	else:
+		for sg: float in [1.0, -1.0]:
+			var l := "hl" if sg > 0.0 else "hr"
+			caido[l] = Vector3(sg * 0.20, 0.49, (base[l] as Vector3).z + 0.16)
+			alegre[l] = Vector3(sg * 0.36, (1.10 + 0.13 * soco) * hs, (base["hip"] as Vector3).z + 0.10)
+			alegre[l + "p"] = Vector3(sg, -0.2, 0.2)
+			alegre[l + "f"] = Vector3(-sg * 0.1, 1, 0)
+			alegre[l + "n"] = Vector3(0, 0, 1)
+	var r := mix(base, caido, murcha)
+	r = mix(r, alegre, festa)
+	r["festa"] = festa
+	return r
+
+
+## Lugar do remo de caiaque. Remando, as mãos vão ao remo; erguido na comemoração, o remo é que vai às mãos: o braço de quem é
+## mais baixo não alcança a altura pedida, e o cabo ficava flutuando acima dos dedos.
+static func lugar_do_remo(a: Athlete, r: Dictionary) -> Transform3D:
+	var x: Vector3 = r["pad_x"]
+	var c: Vector3 = r["pad_c"]
+	var w := smoothstep(0.15, 0.7, float(r.get("festa", 0.0)))
+	if w > 0.0 and a.is_inside_tree():
+		var e := a.to_local(a.palm(0))
+		var d := a.to_local(a.palm(1))
+		if e.distance_to(d) > 0.2:
+			c = c.lerp((e + d) * 0.5, w)
+			x = x.lerp((e - d).normalized(), w).normalized()
+	var y := Vector3(0, 0, 1).cross(x).normalized()
+	return Transform3D(Basis(x, y, x.cross(y)), c)
+
+
 ## Mistura dois rigs com as mesmas chaves.
 static func mix(a: Dictionary, b: Dictionary, w: float) -> Dictionary:
 	return Athlete.sample_keys([[0.0, a], [1.0, b]], w) if w > 0.0 and w < 1.0 else (a if w <= 0.0 else b).duplicate()

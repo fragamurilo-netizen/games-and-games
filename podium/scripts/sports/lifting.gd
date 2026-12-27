@@ -516,10 +516,12 @@ func _rival_tick() -> void:
 		if ok:
 			Sfx.play("buzina", 0.4)
 			cheer(0.45)
-			ath[i].play("comemorar_pulo", {"blend": 0.3})
+			ath[i].play("parado", {"blend": 0.3})
+			after(0.25, _reage.bind(i, int(rv["w"]), true))
 		else:
 			Sfx.aww(0.35)
 			_fall(ath[i])
+			after(1.35, _reage.bind(i, int(rv["w"]), false))
 		_record(i, int(rv["w"]), ok)
 		last_line = "%s  ·  %d kg  ·  %s" % [str(people[i]["sobrenome"]).to_upper(), int(rv["w"]), "VALEU" if ok else "NÃO VALEU"]
 		after(2.0, _next)
@@ -776,7 +778,8 @@ func _tick(dt: float) -> void:
 				_pose(me, _seq_pose())
 			if st_t > 0.9 and not drop:
 				_release()
-				A().play("comemorar_pulo", {"blend": 0.3})
+				A().play("parado", {"blend": 0.3})
+				after(0.25, _reage.bind(me, int(decl[me]), true))
 		"rival":
 			_rival_tick()
 	if drop and bars.has(cur):
@@ -802,6 +805,17 @@ func _tick(dt: float) -> void:
 func _mmss(s: float) -> String:
 	var v := maxi(0, int(ceilf(s)))
 	return "%d:%02d" % [v / 60, v % 60]
+
+
+## Barra largada: peso perto do limite ou que põe na frente é festa; a última tentativa perdida pesa mais que a primeira.
+func _reage(i: int, w: int, ok: bool) -> void:
+	if not Sport.draw_anim or phase != "play" and i != me:
+		return
+	var nota := -0.95 if _n(i) >= 3 else -0.55
+	if ok:
+		var lider := int((standings()[0] as Dictionary).get("i", -1)) == i
+		nota = 1.0 if lider and _n(i) >= 2 or i == me and float(w) >= _limit() * 0.98 else (0.6 if _n(i) >= 2 else 0.4)
+	Reage.lance(ath[i], nota)
 
 
 func _release() -> void:
@@ -852,6 +866,7 @@ func _fail(why: String, keep := false) -> void:
 		_fall(A())
 	else:
 		A().layers = {}
+	after(1.35, _reage.bind(me, int(decl[me]), false))
 	hud.say(why, "NÃO VALEU · %d kg" % int(decl[me]), Hud.CORAL, 2.2)
 	Sfx.aww(0.6)
 	_record(me, int(decl[me]), false)

@@ -318,6 +318,18 @@ func _place() -> void:
 		(pad_lbl[i] as Label3D).modulate = Hud.GOLD if i + 1 == station else Color("#fff4c8")
 
 
+## Fim: a espingarda desce ao lado da perna, cano para o chão, e o atleta reage em pé.
+func _larga(i: int) -> void:
+	var g: Node3D = guns[i]
+	var a := ath[i]
+	if g.get_parent() != a:
+		return
+	a.remove_child(g)
+	a.play("parado", {"blend": 0.4, "from": i * 0.6})
+	a.hold(1, g, Transform3D(Basis(Vector3(0, 0, 1), Vector3(0.8, 0.6, 0), Vector3(-0.6, 0.8, 0)), Vector3.ZERO))
+	a.grip = [0.24, 0.85]
+
+
 ## Pose com a espingarda: mt 0 = arma baixa (pronta, na cintura), 1 = no ombro. px = elevação da mira.
 func _rig(a: Athlete, g: Node3D, px: float, mt: float, rc: float) -> void:
 	var h := a.hip_h / 0.95
@@ -564,6 +576,7 @@ func _end_call() -> void:
 		PropsLutas.ref_sign(ump_st, "alto_d", 1.2)
 	hud.pop((["PERDIDO", "QUEBROU!"] if n == 1 else ["NENHUM", "UM PRATO", "DOIS PRATOS!"])[broke], [Hud.CORAL, Hud.WHITE if n == 2 else Hud.GOLD, Hud.GOLD][broke], Vector2(hud.W * 0.5, hud.H * 0.35), 1.4)
 	note("resultado %d de %d" % [broke, n])
+	Reage.leve(A(), 0.85 if broke == n and n == 2 else (0.35 if broke == n else (0.0 if broke > 0 else -0.7)))
 	if final_on:
 		fpts[me] += broke
 		_screen()
@@ -745,6 +758,7 @@ func _rival_tick(dt: float) -> void:
 	_rig(a, guns[i], float(rv["pitch"]), float(rv["mount"]), float(rv["rec"]))
 	if live == 0 and float(rv["end"]) < 0.0:
 		rv["end"] = st_t + 0.9
+		Reage.leve(a, [-0.7, 0.0, 0.85][int(rv["hits"])])
 		fpts[i] += int(rv["hits"])
 		hud.pop("%s: %s" % [people[i]["pais"], ["NENHUM", "UM PRATO", "DOIS PRATOS"][int(rv["hits"])]], Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.35), 1.3)
 		if int(rv["hits"]) < 2:

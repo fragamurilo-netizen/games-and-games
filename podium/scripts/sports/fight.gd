@@ -1130,7 +1130,8 @@ func _win_pose(i: int) -> void:
 	a.layers = {}
 	a.hip_offset = Vector3.ZERO
 	F[i]["st"] = "festa"
-	a.play("comemorar_pulo", {"blend": 0.3, "loop": true})
+	a.play("parado", {"blend": 0.3})
+	a.celebrate(1, 2, 0.8)
 
 
 ## Desempate do round no taekwondo: giros, cabeça, colete, menos gam-jeom, mais acertos, mais fôlego.

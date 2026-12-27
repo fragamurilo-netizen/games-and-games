@@ -562,8 +562,11 @@ func _tick(dt: float) -> void:
 				clock -= dt
 			_falling(dt)
 		"topo":
-			c.step(dt)
-			c.place()
+			if mt > 0.55 and lead and draw_anim:
+				_festeja_topo(c.a, wall, mt - 0.55, dt)
+			else:
+				c.step(dt)
+				c.place()
 	if acting and clock <= 0.0 and mode in ["sobe", "chao"]:
 		hud.pop("TEMPO!", Hud.CORAL)
 		if mode == "sobe":
@@ -575,6 +578,17 @@ func _tick(dt: float) -> void:
 	_cams()
 	if int(t * 4.0) != int((t - dt) * 4.0):
 		_board3d()
+
+
+## Topo costurado: senta na corda, afasta-se da parede e soca o ar para a torcida.
+func _festeja_topo(a: Athlete, w: ClimbWall, t0: float, dt: float) -> void:
+	var n := w.at(0, w.top - 0.6).basis.z
+	if t0 < 0.62:
+		a.position += n * 0.75 * dt
+	a.basis = a.basis.slerp(Basis(Vector3.UP, PI * 0.72), 1.0 - exp(-dt * 3.2))
+	var soco := maxf(0.0, sin(t0 * 6.4)) * (1.0 - smoothstep(1.4, 1.9, t0))
+	a.set_rig(RIG_HANG.merged({"hip": Vector3(0, a.hip_h, 0), "ar": Vector3(lerpf(118.0, 172.0, soco), 16, 0), "er": lerpf(70.0, 8.0, soco), "head": Vector3(-10, 14, 0), "spine": Vector3(2, 0, 0)}, true), 0.35 if t0 < 0.05 else 0.08)
+	a.grip = [0.9, 1.0]
 
 
 func _anchor() -> Vector3:
@@ -830,7 +844,7 @@ func _top() -> void:
 	c.grab(hand, to + Vector2(0.16 if hand == 1 else -0.16, 0.0), 0.35)
 	cheer(1.0)
 	note("topo")
-	after(1.0, _close)
+	after(1.9 if lead else 1.0, _close)
 
 
 func _fall(why: String) -> void:
@@ -915,6 +929,7 @@ func _ground(dt: float) -> void:
 		var start: Vector2 = route[0]["o"][0]["p"]
 		c.free = {}
 		_retry = Approach.new(A(), Vector3(wx[prob] + start.x + 0.2, MAT_H, 1.25), PI, Callable(), Vector3.INF, [])
+		Reage.lance(A(), -0.45)
 	if _retry != null:
 		if not _retry.advance(A(), dt, 1.0):
 			return
@@ -1130,6 +1145,7 @@ func _ghost_step(dt: float) -> void:
 				if g.body.y <= 1.01 and a.position.distance_to(target) < 0.02:
 					g_state = "fora"
 					a.play("parado", {"blend": 0.35})
+					Reage.lance(a, 0.9 if g_top else -0.4)
 			else:
 				g.step(dt)
 				var p: Vector3 = g.free["p"]
@@ -1148,10 +1164,12 @@ func _ghost_step(dt: float) -> void:
 					g_state = "fora"
 					if draw_anim:
 						a.play("parado", {"blend": 0.3})
+						Reage.lance(a, 0.9)
 				else:
 					var mat := _first_hold.origin
 					mat.y = MAT_H
 					_rival_retry = Approach.new(a, mat, _first_hold.basis.get_euler().y, Callable(), Vector3.INF, [])
+					Reage.lance(a, -0.45)
 					g_state = "retorna"
 		"retorna":
 			a.basis = a.basis.slerp(Basis(Vector3.UP, a.rotation.y), 1.0 - exp(-dt * 10.0))

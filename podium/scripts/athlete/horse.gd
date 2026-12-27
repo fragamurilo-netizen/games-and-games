@@ -413,6 +413,33 @@ func at_chest(p: Vector3) -> Vector3:
 
 
 ## Põe o cavaleiro na sela. mode: 0 sentado, 1 suspenso (galope de salto); fold dobra o tronco sobre o pescoço.
+## Reação do cavaleiro ao fim da prova: {t, nota}. A mão direita larga a rédea para o punho no ar e para afagar o pescoço do cavalo.
+var gesto: Dictionary = {}
+
+
+func _afaga(a: Athlete, r: Dictionary, inv: Transform3D) -> bool:
+	var t := float(gesto["t"])
+	var nota := float(gesto["nota"])
+	var ini := 0.4
+	if nota >= 0.7:
+		Reage.punho_no_ar(a, r, 1, t, 0.2, 1.5)
+		ini = 2.2
+	elif nota <= -0.3:
+		Reage.desanimo(r, t, 0.2)
+		ini = 1.0
+	var w := smoothstep(ini, ini + 0.6, t)
+	if w > 0.0:
+		var bate := 0.5 + 0.5 * sin((t - ini) * 11.0) * (1.0 - smoothstep(ini + 3.0, ini + 3.6, t))
+		var onde := inv * (P[PESCOCO1] + Q[PESCOCO1] * (Vector3(-0.135 - 0.05 * bate, 1.66, 0.74) - gp[PESCOCO1]))
+		r["rot"] = (r["rot"] as Vector3) + Vector3(13.0 * w, 0, 0)
+		r["spine"] = (r["spine"] as Vector3) + Vector3(9.0 * w, 0, 0)
+		r["hr"] = (r["hr"] as Vector3).lerp(onde, w)
+		r["hrf"] = (r["hrf"] as Vector3).lerp(Vector3(0.1, -0.35, 1), w)
+		r["hrn"] = (r["hrn"] as Vector3).lerp(Vector3(1, -0.15, 0), w)
+		a.grip[1] = lerpf(a.grip[1], 0.08, w)
+	return t > 0.45 if nota >= 0.7 else w > 0.4
+
+
 func ride(a: Athlete, mode := 0.0, fold := 0.0, give := 0.0, post := 0.0) -> void:
 	if sk == null or not Sport.draw_anim:
 		return
@@ -442,17 +469,20 @@ func ride(a: Athlete, mode := 0.0, fold := 0.0, give := 0.0, post := 0.0) -> voi
 		r["h" + n + "f"] = Vector3(-x * 0.25, -0.1, 1.0)
 		r["h" + n + "n"] = Vector3(-x, 0, 0)
 	a.grip = [0.9, 0.9]
+	var livre := _afaga(a, r, inv) if not gesto.is_empty() else false
 	a.set_rig(r, 0.0)
-	_reins(a)
+	_reins(a, livre)
 
 
-func _reins(a: Athlete) -> void:
+## solta: a mão direita está livre e a esquerda segura as duas rédeas.
+func _reins(a: Athlete, solta := false) -> void:
 	_im.clear_surfaces()
 	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for s in 2:
 		var x := 1.0 if s == 0 else -1.0
 		var bit := P[CABECA] + Q[CABECA] * (Vector3(0.070 * x, 1.545, 1.475) - gp[CABECA])
-		var h := a.transform * (a.sk.get_bone_global_pose(Bn.MAO_E if s == 0 else Bn.MAO_D) * a.palm_local(s))
+		var m := 0 if solta else s
+		var h := a.transform * (a.sk.get_bone_global_pose(Bn.MAO_E if m == 0 else Bn.MAO_D) * a.palm_local(m))
 		var prev := bit
 		for i in range(1, 9):
 			var u := i / 8.0

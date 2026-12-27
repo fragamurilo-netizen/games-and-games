@@ -72,6 +72,19 @@ func _show_field() -> void:
 	_new_delivery = live
 
 
+## O time em campo reage junto: quem lançou primeiro, os outros um a um, cada um do seu jeito.
+func _reage_defesa(nota: float, resto := 0.6) -> void:
+	if not draw_anim:
+		return
+	for m: Mover in D:
+		var i := int(m.data["i"])
+		var a := m.a
+		if i == 0:
+			Reage.lance(a, nota)
+		else:
+			after(0.12 * i, func() -> void: Reage.lance(a, nota * resto))
+
+
 func ours() -> bool:
 	return bat_side == 0
 

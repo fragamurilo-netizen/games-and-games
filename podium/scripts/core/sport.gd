@@ -429,7 +429,11 @@ func start_play() -> void:
 
 
 ## Anota o instante de um lance no teste (RASTRO=1), para escolher as fotos.
+var ultima := ""                   # último marco da prova: as ferramentas de foto esperam por ele
+
+
 func note(m: String) -> void:
+	ultima = m
 	if OS.has_environment("RASTRO"):
 		print("  t=%.2f %s" % [t, m])
 
@@ -477,8 +481,15 @@ func finish(rows: Array, wait := 2.5) -> void:
 		for k in rows.size():
 			var i := index_of(rows[k]["p"])
 			# no caiaque cross quem é eliminado sai da cena junto com o barco: atleta que já não existe não reage
-			if i >= 0 and is_instance_valid(ath[i]) and not ath[i].reacting() and ath[i].can_react():
+			if i >= 0 and is_instance_valid(ath[i]):
+				_larga(i)
+			if i >= 0 and is_instance_valid(ath[i]) and not ath[i].festa and ath[i].can_react():
 				ath[i].celebrate(k + 1, rows.size(), effort())
+
+
+## Antes de reagir ao resultado: a prova em que o atleta termina na pose do gesto (arco erguido, arma apontada) o põe em pé aqui.
+func _larga(_i: int) -> void:
+	pass
 
 
 ## Atleta que representa people[i] na cena (o primeiro da equipe, nas provas de time e nos revezamentos).

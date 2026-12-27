@@ -91,6 +91,19 @@ func done(m: float, note := "") -> void:
 	after(wait_len, _advance)
 
 
+## O atleta reage à marca que acabou de sair (já anotada). m negativo: tentativa queimada.
+func reacao(i: int, m: float) -> void:
+	if not draw_anim or i < 0 or i >= ath.size():
+		return
+	var nota := -0.85
+	if m >= 0.0:
+		var antes := best(i, marks[i].size() - 1)
+		var melhor := m > antes and antes > 0.0
+		var lider: Dictionary = standings()[0]
+		nota = Reage.nota_marca(inverse_lerp(float(span[0]) * 0.98, float(span[1]), m), melhor, int(lider.get("i", -1)) == i and m >= best(i) and round_n + attempt > 0)
+	Reage.lance(ath[i], nota)
+
+
 func _rivals_try() -> void:
 	for i in people.size():
 		if i != me:

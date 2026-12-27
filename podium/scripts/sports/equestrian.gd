@@ -760,6 +760,7 @@ func _finish_dressage() -> void:
 	hud.say(Sport.num(pct, 3) + " %", "Nota final", Hud.GOLD, 2.6)
 	cheer(clampf((pct - 60.0) / 25.0, 0.2, 1.0))
 	horse.gait_to("parado", 0.4)
+	horse.gesto = {"t": 0.0, "nota": 1.0 if pct >= 78.0 else (0.3 if pct >= 68.0 else -0.4)}
 	finish(_order(), 3.0)
 
 
@@ -918,6 +919,7 @@ func _end() -> void:
 	faults += tf
 	rival[me] = [faults, clock]
 	horse.gait_to("trote", 0.5)
+	horse.gesto = {"t": 0.0, "nota": 1.0 if faults <= 0.0 else (0.2 if faults <= 4.0 else -0.6)}
 	if faults <= 0.0:
 		hud.say("PERCURSO LIMPO", Sport.fmt_time(clock) + " s", Hud.GOLD, 2.6)
 		cheer(1.0)
@@ -981,6 +983,8 @@ func _after(dt: float) -> void:
 		horse.ju = -1.0
 		horse.jh = 0.0
 	_place(dt)
+	if not horse.gesto.is_empty():
+		horse.gesto["t"] = float(horse.gesto["t"]) + dt
 	horse.ride(A(), 0.0)
 	_cams()
 	super._after(dt)

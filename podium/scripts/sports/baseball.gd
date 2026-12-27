@@ -839,7 +839,9 @@ func _over_fence() -> void:
 		hud.say("HOME RUN!", name_of(P() if ours() else foe_p()), Hud.GOLD if ours() else Hud.CORAL, 2.4)
 		cheer(1.0)
 		cam.shake = 0.6
+		_reage_defesa(-0.9, 0.5)
 		for r: Dictionary in R:
+			Reage.lance(r["a"], 1.0 if r["bat"] else 0.8)
 			r["goal"] = 4
 			r["forced"] = false
 		if ours():
@@ -865,6 +867,8 @@ func _end_play() -> void:
 			hud.pop(["", "NA PRIMEIRA", "DUPLA!", "TRIPLA!", "VOLTA COMPLETA!"][g], Hud.GOLD if ours() else Hud.CORAL)
 			if g >= 2:
 				cheer(0.9)
+			var quem: Athlete = r["a"]
+			after(0.3, func() -> void: Reage.lance(quem, 0.35 + 0.25 * g))
 	last_msg = "jogada"
 	_dead(1.3)
 
@@ -892,6 +896,9 @@ func _call() -> void:
 		outs += 1
 		last_msg = "k"
 		cheer(0.7)
+		_reage_defesa(0.95, 0.45)
+		if batter != null:
+			Reage.leve(batter, -0.9)
 		hud.say("ELIMINADO", "Três strikes", Hud.CORAL if ours() else Hud.TEAL, 1.2)
 		note("strikeout")
 	elif balls >= 4:

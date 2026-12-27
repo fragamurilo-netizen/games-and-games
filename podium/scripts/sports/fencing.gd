@@ -307,10 +307,13 @@ func _time_up() -> void:
 
 
 func _finish_m(win: bool, why: String) -> void:
-	var a: Athlete = F[0 if win else 1]["a"]
-	(a.get_meta("arma") as Node3D).visible = false
-	a.play("comemorar_pulo", {"blend": 0.3})
-	F[0 if win else 1]["st"] = "festa"
+	for k in 2:
+		var a: Athlete = F[k]["a"]
+		(a.get_meta("arma") as Node3D).visible = false
+		a.grip = [0.24, 0.24]
+		a.play("parado", {"blend": 0.35})
+		F[k]["st"] = "festa"
+		a.celebrate(1 if (k == 0) == win else 2, 2, 0.6)
 	_board()
 	PropsLutas.ref_sign(ref_st, "lado_e" if win else "lado_d", 2.4)
 	over(win, "%d a %d%s" % [pts[0], pts[1], why])
@@ -601,9 +604,44 @@ func _point(i: int, txt: String) -> void:
 	Sfx.play("esgrima", 0.6)
 	hud.pop(txt, Hud.GOLD if i != 1 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.32), 1.7)
 	cheer(0.6 if i != 1 else 0.35)
+	tocou = i
+	for k in 2:
+		var fa: Athlete = F[k]["a"]
+		if i == 2:
+			Reage.leve(fa, 0.0)
+		else:
+			fa.feel("garra" if k == i else "frustrado", 0.95, 1.8)
 	PropsLutas.ref_sign(ref_st, "cruz" if i == 2 else ("lado_e" if i == 0 else "lado_d"), 1.5)
 	note("toque %d (%d a %d)" % [i, pts[0], pts[1]])
 	_board()
+
+
+var tocou := 2                     # quem marcou o último toque (2 = os dois)
+
+
+## Depois do toque a guarda se desfaz: quem marcou se ergue de punho fechado, quem levou baixa a arma e a cabeça.
+func _solta_guarda(i: int, a: Athlete, r: Dictionary, d: Vector3) -> Vector3:
+	var u := st_t - 0.30
+	var w := smoothstep(0.0, 0.45, u)
+	if w <= 0.0:
+		return d
+	r["hip"] = (r["hip"] as Vector3).lerp(Vector3(0, 0.90, 0.02), w)
+	r["rot"] = (r["rot"] as Vector3).lerp(Vector3(0, 26, 0), w)
+	r["head"] = (r["head"] as Vector3).lerp(Vector3(0, -24, 0), w)
+	r["hr"] = (r["hr"] as Vector3).lerp(Vector3(-0.30, 0.80, 0.30), w)
+	r["al"] = (r["al"] as Vector3).lerp(Vector3(6, 16, 0), w)
+	r["el"] = lerpf(float(r["el"]), 22.0, w)
+	r["fr"] = (r["fr"] as Vector3).lerp(Vector3(-0.10, 0.085, 0.14), w)
+	r["fl"] = (r["fl"] as Vector3).lerp(Vector3(0.12, 0.085, -0.10), w)
+	if tocou == i:
+		var soco := maxf(0.0, sin(u * 9.0)) * (1.0 - smoothstep(0.9, 1.3, u))
+		r["spine"] = Vector3(-4.0 * w, 0, 0)
+		r["al"] = (r["al"] as Vector3).lerp(Vector3(62.0 + 26.0 * soco, 26, 0), w)
+		r["el"] = lerpf(float(r["el"]), 108.0 - 22.0 * soco, w)
+		a.grip = [1.0, 0.95]
+	elif tocou < 2:
+		Reage.desanimo(r, u, 0.0)
+	return d.lerp(Vector3(0.10, -0.62, 1).normalized(), w).normalized()
 
 
 func _pose() -> void:
@@ -637,6 +675,8 @@ func _pose() -> void:
 			var w := sin(clampf(float(f["t"]) / 1.0, 0, 1) * PI)
 			r["spine"] = Vector3(26.0 * w, 0, 0)
 			f["ph"] = float(f["ph"]) + absf(float(f["v"])) * 0.02
+		if st == "toque" and not f["st"] in ["presa"]:
+			d = _solta_guarda(i, a, r, d)
 		# passos: cada pé avança em metade do ciclo
 		var ph := fposmod(float(f["ph"]), 1.0)
 		var amp := clampf(absf(float(f["v"])) / 1.5, 0, 1) * 0.16 * (1.0 - k)

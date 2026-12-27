@@ -3,9 +3,11 @@ extends Node
 ## torcida, arquibancada e prédios, e simplifica a malha distante. Junta tudo numa grade.
 ## bash tools/run.sh --foto cena_rapida --ev=tenis_m --t=9,9.2,9.4 --out=/tmp/x.jpg
 ##   --t=9,9.5 instantes de prova, ou --de=9 --n=12 --dt=0.08 · --cols=4 · --w=480 · --q=1 · --sd=1
+##   --quem=2 ou --quem=primeiro escolhe o atleta fotografado
 ##   --cam=jogo (a do jogo), perto (acompanha o atleta do jogador), rival ou solta · --ang=90 --dist=4 --alt=1.0 (perto)
 ##   --alvo=x,y,z fixa o centro da imagem no mundo para comparar deslocamentos com --fixo
 ##   --pasta=/tmp/v grava os quadros soltos (para vídeo) em vez da grade
+##   --nota=toque conta os instantes a partir de um marco da prova (Sport.note) que comece assim; --vez=2 espera o segundo
 ##   --st=rali --vez=2 conta os instantes da entrada nessa fase (variável `st` ou `mode` da prova) · --cheio deixa o cenário
 ## O primeiro quadro leva mais de um minuto para montar os materiais. Com --fica=/tmp/pedido o programa continua aberto:
 ## escreva os argumentos nesse arquivo e ele relê os scripts mudados e responde em segundos ("fim" fecha).
@@ -90,7 +92,7 @@ func _foto() -> void:
 	if ts.is_empty():
 		for i in int(a["n"]):
 			ts.append(float(a.get("de", 8.0)) + i * float(a["dt"]))
-	var zero := 0.0 if not a.has("st") else -1.0
+	var zero := 0.0 if not a.has("st") and not a.has("nota") else -1.0
 	var vez := int(a.get("vez", 1))
 	var ant := ""
 	var cam := Camera3D.new()
@@ -106,7 +108,12 @@ func _foto() -> void:
 		hud._process(1.0 / 60.0)
 		tt += 1.0 / 60.0
 		var f := str(s.get("st")) if "st" in s else str(s.get("mode"))
-		if zero < 0.0 and f == str(a.get("st")) and ant != f:
+		if zero < 0.0 and a.has("nota") and s.ultima.begins_with(str(a["nota"])):
+			s.ultima = ""
+			vez -= 1
+			if vez == 0:
+				zero = tt
+		elif zero < 0.0 and a.has("st") and f == str(a.get("st")) and ant != f:
 			vez -= 1
 			if vez == 0:
 				zero = tt
@@ -222,8 +229,19 @@ func _golpe(s: Sport, cam: Camera3D, fotos: Array[Image]) -> void:
 			tc += 1.0 / 60.0
 
 
+## --quem=2 é o atleta 2; --quem=primeiro procura quem cruzou a linha na frente (provas com `run`).
+func _quem(s: Sport) -> int:
+	if str(a["quem"]) == "primeiro" and "run" in s:
+		var run: Array = s.get("run")
+		for i in run.size():
+			if int(run[i].get("place", 0)) == 1 or not run[i].has("place") and float(run[i].get("nota", 0.0)) >= 1.0:
+				return int(run[i].get("i", i))
+		return 0
+	return int(a["quem"])
+
+
 func _mira(cam: Camera3D, s: Sport) -> void:
-	var at: Athlete = s.ath[int(a["quem"])]
+	var at: Athlete = s.ath[_quem(s)]
 	var y := deg_to_rad(float(a["ang"]))
 	if not a.has("fixo"):
 		y += at.global_rotation.y

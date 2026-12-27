@@ -291,6 +291,7 @@ func pose(s: SkateRun, a: Athlete, dt: float) -> void:
 
 	# ---- pés
 	_pes(s, a, r, rel, k, rw, q)
+	s.reage_volta(a, r)
 	a.set_rig(r, 0.075 if ar else 0.12)
 
 

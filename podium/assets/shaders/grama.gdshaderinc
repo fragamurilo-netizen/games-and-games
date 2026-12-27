@@ -45,8 +45,19 @@ float turf_wear(vec2 p) {
 vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
 	vec3 c;
 	if (kind == 9) {
+		// capim solto: manchas de dezenas de metros, mais secas nas partes altas, trevo escuro nas úmidas e tufos por cima.
+		// Sem elas o campo vira um tapete de uma cor só visto do alto.
+		float larga = fb(p * 0.021 + 5.0);
+		float media = fb(p * 0.087 + 1.7);
+		float miuda = fb(p * 0.43 + 9.1);
 		c = mix(col, col2, fb(p * 0.12));
-		c *= 0.85 + 0.3 * fb(p * 1.7);
+		float seco = smoothstep(0.50, 0.68, larga * 0.52 + media * 0.34 + miuda * 0.22);
+		float luz = dot(c, vec3(0.30, 0.59, 0.11));
+		c = mix(c, luz * vec3(1.62, 1.30, 0.58), seco * 0.58);
+		float trevo = smoothstep(0.54, 0.70, fb(p * 0.047 + 31.0) * 0.62 + miuda * 0.40) * (1.0 - seco);
+		c = mix(c, c * vec3(0.62, 0.84, 0.66), trevo * 0.72);
+		c *= 0.80 + 0.40 * fb(p * 1.7);
+		c *= 1.0 + (n(p * vec2(5.2, 5.6) + 3.0) - 0.5) * 0.30 * mid;
 		c *= 1.0 + (n(p * vec2(70.0, 70.0)) - 0.5) * 0.6 * near;
 	} else {
 		// Faixas na direção de corte, com sobreposição dos rolos,

@@ -1871,8 +1871,28 @@ func _point(w: int, why: String) -> void:
 	hud.pop(txt, Hud.GOLD if w == 0 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.34), 1.5)
 	cheer(clampf(0.35 + rally * 0.05, 0.3, 1.0))
 	set_meta("vencedor", w)
+	remove_meta("reagiu")
 	if kind == "tenis" and draw_anim:
 		_kid_call()
+
+
+## Cada ponto tem o tamanho dele: troca longa, ace e sequência fazem o vencedor fechar o punho a caminho da marca; os outros
+## só merecem um aceno de cabeça. Quem perde olha para baixo, ou reclama consigo quando a troca foi longa.
+func _reage_ponto(w: int) -> void:
+	set_meta("reagiu", true)
+	if not draw_anim:
+		return
+	var peso := clampf(0.25 + rally * 0.06 + 0.15 * (streak[w] - 1) + (0.3 if rally <= 1 and w == server else 0.0), 0.0, 1.0)
+	for i in 2:
+		for a: Athlete in (home if i == 0 else away):
+			if peso < 0.55:
+				Reage.leve(a, 0.4 if i == w else -0.4)
+			elif i == w:
+				Reage.leve(a, peso)
+				a.emote_seq([["punho", 1.1, peso]])
+			else:
+				Reage.leve(a, -peso)
+				a.emote_seq([["reclama" if str(a.info.get("traco", "")) in ["explosivo", "showman"] else "lamento", 1.2, 0.7]])
 
 
 ## Bola morta: espera, desafio eletrônico e segundo saque.
@@ -1891,6 +1911,8 @@ func _dead(_dt: float) -> void:
 				_review(1)
 				return
 			chal = {}
+	if st == "ponto" and st_t > 0.32 and not has_meta("reagiu"):
+		_reage_ponto(int(get_meta("vencedor", server)))
 	var wait := (0.95 if kind != "tenis" else 0.75) if st == "ponto" else (0.9 if kind != "tenis" else 0.55)
 	if not chal.is_empty() and can and int(chal["by"]) == 0 and chal_left[0] > 0:
 		wait = 2.0
@@ -2034,8 +2056,12 @@ func _after_point() -> void:
 func _end(win: bool) -> void:
 	st = "fim"
 	_board()
-	(home[0] if win else away[0]).play("comemorar_pulo", {"blend": 0.3})
-	F[0 if win else 1]["festa"] = true
+	for k in 2:
+		# os dois saem da guarda: um comemora, o outro engole a derrota até o cumprimento na rede
+		for a: Athlete in (home if k == 0 else away):
+			a.play("parado", {"blend": 0.35})
+			a.celebrate(1 if (k == 0) == win else 2, 2, 0.7)
+		F[k]["festa"] = true
 	var parts: PackedStringArray = []
 	for h: Array in hist:
 		parts.append("%d-%d" % [h[0], h[1]])

@@ -377,12 +377,11 @@ func _place(i: int) -> void:
 		if r["st"] == "brace":
 			ph = 0.25
 		var rig := Moves.caiaque(a, ph, 1.0 if gun > 0.0 and float(r["since"]) < 2.0 else 0.35)
+		if r.has("fim_t"):
+			rig = Moves.fim_barco(a, float(r["fim_t"]), float(r["nota"]), true)
+			a.grip = [0.9, 0.9]
 		a.set_rig(rig, 0.2)
-		var x: Vector3 = rig["pad_x"]
-		var p: Node3D = r["pad"]
-		var z := Vector3(0, 0, 1)
-		var yv := z.cross(x).normalized()
-		p.transform = Transform3D(Basis(x, yv, x.cross(yv)), rig["pad_c"])
+		(r["pad"] as Node3D).transform = Moves.lugar_do_remo(a, rig)
 	else:
 		var u := 0.97
 		var inwater := false
@@ -397,6 +396,9 @@ func _place(i: int) -> void:
 				var rec := maxf(RMIN_ROW + 0.2, 60.0 / maxf(26.0, float(r["spm"])) - TD_ROW) if float(r["spm"]) > 1.0 else 0.9
 				u = 0.4 + 0.57 * smoothstep(0.0, rec, float(r["ut"]))
 		var rig := Moves.remo(a, u)
+		if r.has("fim_t"):
+			rig = Moves.fim_barco(a, float(r["fim_t"]), float(r["nota"]), false)
+			rig["drive"] = 0.9
 		a.set_rig(rig, 0.2)
 		var drive: float = rig["drive"]
 		var sweep := lerpf(-0.9, 0.62, drive)
@@ -513,6 +515,7 @@ func _tick(dt: float) -> void:
 			r["st"] = "rec"
 			r["ut"] = 9.0
 			r["lean"] = float(r["lean"]) * 0.95
+			r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
 		lead = maxf(lead, float(r["s"]))
 		last = minf(last, float(r["s"]))
 		_place(i)
@@ -531,10 +534,44 @@ func _tick(dt: float) -> void:
 	var rest := 0.0
 	for i in people.size():
 		rest = maxf(rest, 9e9 if float(run[i]["done"]) < 0.0 and i != me else float(run[i]["done"]) / K)
-	if (float(run[me]["done"]) > 0.0 and (gun > float(run[me]["done"]) / K + 3.5 or rest < 9e8)) or gun > rest + 12.0:
+	if (float(run[me]["done"]) > 0.0 and gun > float(run[me]["done"]) / K + 3.8) or gun > rest + 12.0:
 		Sfx.stop_loops()
 		finish(_order(true), 1.2)
 	_cams()
+
+
+## Depois do resultado os barcos ainda deslizam: quem falta chegar completa a prova e quem chegou reage a bordo.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if state != "prova" or not Sport.draw_anim:
+		return
+	gun += dt
+	for i in people.size():
+		var r: Dictionary = run[i]
+		if float(r["s"]) < L and i != me:
+			var evs := _phys(r, dt, _ai(r), 0.0, athlete_plan(i))
+			_splash(i, r, evs)
+			if float(r["s"]) >= L:
+				_nota_fim(i)
+		else:
+			r["v"] = maxf(0.6, float(r["v"]) - dt * 0.7)
+			r["s"] = float(r["s"]) + float(r["v"]) * dt
+			r["st"] = "rec"
+			r["ut"] = 9.0
+			if r.has("nota"):
+				r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+		_place(i)
+	_wakes(dt)
+
+
+func _nota_fim(i: int) -> void:
+	var pos := 0
+	for r: Dictionary in run:
+		if r.has("nota"):
+			pos += 1
+	run[i]["nota"] = 1.0 if pos == 0 else (0.5 if pos <= 2 else -0.5)
+	run[i]["fim_t"] = 0.0
+	note("chega %d" % (pos + 1))
 
 
 func _say(tx: String, c: Color) -> void:
@@ -642,6 +679,7 @@ func _swell() -> void:
 
 
 func _crossed(i: int) -> void:
+	_nota_fim(i)
 	var pos := 0
 	for r: Dictionary in run:
 		if float(r["done"]) > 0.0:

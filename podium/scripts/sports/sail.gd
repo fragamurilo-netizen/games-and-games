@@ -604,6 +604,9 @@ func _legs(i: int, r: Dictionary, p0: Vector2) -> void:
 			for q: Dictionary in run:
 				if float(q["done"]) > 0.0:
 					pos += 1
+			r["fim_t"] = 0.0
+			r["nota"] = 1.0 if pos == 1 else (0.5 if pos <= 3 else -0.4)
+			note("chega %d" % pos)
 			if pos == 1:
 				cheer(1.0)
 				Sfx.play("buzina", 0.6)
@@ -611,6 +614,21 @@ func _legs(i: int, r: Dictionary, p0: Vector2) -> void:
 				hud.say("%dº LUGAR" % pos, Sport.fmt_time(gun * float(Q["K"]), 0), Hud.GOLD if pos <= 3 else Hud.WHITE, 2.6)
 		elif i == me:
 			hud.pop("A chegada fica entre a boia laranja e a lancha", Hud.CORAL)
+
+
+## Com o resultado no ar os barcos continuam velejando e o mar continua vivo.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if not draw_anim:
+		return
+	gun += dt
+	for i in run.size():
+		_move(i, dt)
+	var me_p: Vector2 = run[me]["p"]
+	sea.step(dt, Vector3(me_p.x, 0, me_p.y))
+	for i in run.size():
+		_place(i, dt)
+	_cams(dt)
 
 
 func _prog(r: Dictionary) -> float:
@@ -713,6 +731,7 @@ func _body(i: int, r: Dictionary, rig: Node3D, side: float) -> void:
 		if float(r["down"]) > 0.0:
 			g["hip"] = Vector3(0, 0.55, -0.1)
 			g["rot"] = Vector3(10, 0, 0)
+		_festeja(a, r, g, 0 if s > 0.0 else 1)
 		a.set_rig(g, 0.18)
 		return
 	# windsurf: em pé na borda, pendurado na retranca
@@ -736,7 +755,20 @@ func _body(i: int, r: Dictionary, rig: Node3D, side: float) -> void:
 	if float(r["down"]) > 0.0:
 		g["hip"] = Vector3(0, 0.3, -0.7)
 		g["rot"] = Vector3(-60, 0, 0)
+	_festeja(a, r, g, 1 if s > 0.0 else 0)
 	a.set_rig(g, 0.2)
+
+
+## Cruzada a linha, uma mão continua no barco e a outra fica livre para a reação.
+func _festeja(a: Athlete, r: Dictionary, g: Dictionary, mao: int) -> void:
+	a.grip = [0.9, 0.9]
+	if not r.has("fim_t"):
+		return
+	r["fim_t"] = float(r["fim_t"]) + get_process_delta_time()
+	if float(r["nota"]) >= 0.4:
+		Reage.punho_no_ar(a, g, mao, float(r["fim_t"]), 0.3, 3.0 if float(r["nota"]) >= 0.7 else 1.4)
+	else:
+		Reage.desanimo(g, float(r["fim_t"]))
 
 
 # ------------------------------------------------------------------ câmera, placar e robô

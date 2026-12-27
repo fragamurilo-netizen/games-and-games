@@ -1013,8 +1013,10 @@ func _volta(dt: float) -> void:
 		vt.clear()
 		var w := home[0] if win else away[0]
 		var l := away[0] if win else home[0]
-		w.play("comemorar_pulo", {"blend": 0.4})
+		w.play("parado", {"blend": 0.4})
+		w.celebrate(1, 2, 0.8)
 		l.play("parado", {"blend": 0.5})
+		l.celebrate(2, 2, 0.8)
 		l.feel("frustrado", 1.0, 6.0)
 		PropsLutas.ref_sign(ref_st, "lado_d" if win else "lado_e", 2.2)
 	elif st == "volta" and (prontos == 2 and st_t > float(vt["espera"]) or st_t > 6.0):

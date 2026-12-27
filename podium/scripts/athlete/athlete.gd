@@ -166,6 +166,8 @@ var emo_t := 0.0
 var emo_w := 0.0
 var emo_k := 1.0
 var arfar := 0.0                   # 0 a 1: respiração pesada depois do esforço; passa sozinha
+var leve: Dictionary = {}          # reação só de cabeça, por cima do gesto técnico (Reage.leve)
+var festa := false                 # já reage ao resultado final (celebrate), não a uma tentativa nem à espera
 var expr: Dictionary = {}          # rosto pedido: sorriso, boca, testa, olhos (AthleteBody.face)
 var held := [false, false]         # mão ocupada (hold): a reação não mexe nesse braço
 var _emo_next := ""
@@ -993,6 +995,8 @@ func _step(dt: float) -> void:
 	for b: int in layers:
 		var e: Vector3 = layers[b]
 		pose.q[b] = pose.q[b] * Quaternion.from_euler(e * (PI / 180.0))
+	if not leve.is_empty():
+		Reage.passo_leve(self, dt)
 
 
 ## Em apresentações e treinos na esteira a raiz pode ficar parada.
@@ -1189,6 +1193,7 @@ func _stand(arms: float) -> void:
 ## n: "" (nenhuma), quadril, joelhos, cabeca, bracos, punho, aceno, aplauso, soltar, pulinhos, alongar, ceu, peito,
 ## lamento, foco, dedo, torcida, pede, aponta, reclama, enxuga. k: intensidade.
 func emote(n: String, k := 1.0) -> void:
+	festa = false
 	_emo_seq = []
 	_emo_next = n
 	emo_k = k
@@ -1196,6 +1201,7 @@ func emote(n: String, k := 1.0) -> void:
 
 ## Fila de reações: [[nome, segundos, intensidade, rosto], ...]. Com loop, recomeça do início.
 func emote_seq(seq: Array, loop := false) -> void:
+	festa = false
 	_emo_seq = seq
 	_emo_i = -1
 	_emo_left = 0.0
@@ -1203,6 +1209,7 @@ func emote_seq(seq: Array, loop := false) -> void:
 
 
 func emote_stop() -> void:
+	festa = false
 	_emo_seq = []
 	_emo_next = ""
 	expr = {}
@@ -1318,6 +1325,7 @@ func celebrate(place: int, n: int, effort := 0.4) -> void:
 	for e: Array in seq:
 		e[1] = float(e[1]) * rg.randf_range(0.85, 1.2)
 	emote_seq(seq, true)
+	festa = true
 
 
 func _emo_step(dt: float) -> void:

@@ -359,6 +359,7 @@ func _finish_ride() -> void:
 	mode = "fim"
 	mt = 0.0
 	last_score = snappedf(wave_score(true), 0.01)
+	Reage.leve(A(), 0.9 if last_score >= 7.0 else (0.4 if last_score >= 4.5 else -0.4))
 	done(last_score, "Onda completa")
 
 
@@ -435,6 +436,16 @@ func _place(dt: float) -> void:
 			c["head"] = Vector3(-50, 0, 0)
 			a.set_rig(c, 0.2)
 		return
+	if mode == "caiu" and mt > 1.5 and draw_anim:
+		# volta à tona ao lado da prancha, tira a água do rosto e fica boiando
+		var tona := mt - 1.5
+		var pz := p.z + 1.6
+		var y := s.mar.altura_em(x, pz)
+		a.transform = Transform3D(Basis(Vector3.UP, d * 0.7), Vector3(x, y - 0.75 * (1.0 - smoothstep(0.0, 0.4, tona)), pz))
+		a.set_rig(Moves.boia(tona, -0.6, a.hip_h / 0.95), 0.3 if tona < 0.3 else 0.1)
+		var by := s.mar.altura_em(x + d * 1.3, pz + 0.5)
+		board.transform = board.transform.interpolate_with(Transform3D(Basis(Vector3.UP, d * 1.2) * Basis(Vector3.BACK, 0.05 * sin(mt * 2.0)), Vector3(x + d * 1.3, by + 0.03, pz + 0.5)), 0.08)
+		return
 	if mode == "caiu":
 		var y := s.mar.altura_em(x, p.z + 1.0)
 		var depth := Vector3(x, y - 0.3 - 0.3 * minf(mt, 1.0), p.z + 1.0)
@@ -490,6 +501,17 @@ func _stance(a: Athlete, _dt: float) -> void:
 	r["hr"] = Vector3(lerpf(-0.24, 0.30, low * 0.5) - lean * 0.18, lerpf(1.12, 0.80, low) - w, -0.52)
 	for n: String in ["hip", "hl", "hr"]:
 		r[n] = (r[n] as Vector3) * k
+	if mode == "fim":
+		# sai da onda em pé e agradece: os dois braços numa onda grande, um punho numa boa
+		if last_score >= 7.0:
+			Reage.punho_no_ar(a, r, 0, mt, 0.15, 2.2, true)
+			Reage.punho_no_ar(a, r, 1, mt, 0.15, 2.2, true)
+		elif last_score >= 4.5:
+			Reage.punho_no_ar(a, r, 1, mt, 0.2, 1.3)
+		else:
+			Reage.desanimo(r, mt)
+	else:
+		a.grip = [0.2, 0.2]
 	# onda para a direita: o surfista fica de frente para a parede do outro lado
 	if s.mar.lado < 0:
 		r["rot"] = Vector3(0, 102, 0)

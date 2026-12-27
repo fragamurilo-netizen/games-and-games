@@ -442,6 +442,12 @@ func _land() -> void:
 		cheer(0.4)
 		Sfx.play("ok", 0.5)
 	note("meu tiro %s" % Sport.num(s, 1))
+	# o atirador segura a mira depois do disparo e só então olha o monitor
+	after(0.7, func() -> void: Reage.leve(ath[me], _nota(s)))
+
+
+func _nota(s: float) -> float:
+	return 0.9 if s >= 10.7 else (0.4 if s >= 10.3 else (0.0 if s >= 9.4 else -0.7))
 
 
 ## Marca no alvo e no monitor de um posto.
@@ -474,6 +480,7 @@ func _rivals(dt: float) -> void:
 			r_rec[i] = 1.0
 			Sfx.play("pistola", 0.22, rng.randf_range(0.9, 1.1))
 			_dot(i, r_hit[i], score_of(r_hit[i]))
+			Reage.leve(ath[i], _nota(score_of(r_hit[i])))
 		if alive[i] and (d0 != float(r_draw[i]) or float(r_rec[i]) > 0.0):
 			_rig(i, float(r_draw[i]), float(r_rec[i]))
 
@@ -558,6 +565,8 @@ func _drop(i: int) -> void:
 		ath[i].position.x = X0 - 1.25
 		ath[i].rotation.y = PI / 2
 		ath[i].play("parado", {"blend": 0.4, "from": i * 0.7})
+		var pose := ath[i]
+		after(0.5, func() -> void: Reage.lance(pose, 0.8 if pl <= 3 else -0.6))
 		hud.say("%s ELIMINADO" % str(people[i]["sobrenome"]).to_upper(), "%dº lugar · %s" % [pl, _cut_txt()], Hud.WHITE, 2.0)
 		if pl <= 3:
 			cheer(0.6)
@@ -567,6 +576,14 @@ func _drop(i: int) -> void:
 		_sim_rest()
 		_end(2.4)
 	_screens()
+
+
+## Fim da final: a arma fica na bancada e quem ainda estava no posto reage ao resultado em pé.
+func _larga(i: int) -> void:
+	if not guns[i].visible:
+		return
+	guns[i].visible = false
+	ath[i].play("parado", {"blend": 0.4, "from": i * 0.7})
 
 
 func _cut_txt() -> String:

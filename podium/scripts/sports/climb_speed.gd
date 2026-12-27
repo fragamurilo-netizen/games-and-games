@@ -266,6 +266,11 @@ func _step_bodies(dt: float) -> void:
 				c.a.set_rig(RIG_HANG.merged({"hip": Vector3(0, c.a.hip_h, 0)}), 0.25)
 		if hang[w] > 0.0:
 			hang[w] += dt
+			if draw_anim and _venceu(w) and hang[w] > 0.35:
+				# quem bateu primeiro desce socando o ar
+				var soco := maxf(0.0, sin(hang[w] * 7.0))
+				c.a.set_rig(RIG_HANG.merged({"hip": Vector3(0, c.a.hip_h, 0), "ar": Vector3(lerpf(120.0, 172.0, soco), 16, 0), "er": lerpf(75.0, 8.0, soco), "head": Vector3(-8, 0, 0)}, true), 0.10)
+				c.a.grip = [0.9, 1.0]
 			var v := 7.0 if hang[w] < 0.22 and o == "queda" else 3.3
 			c.body.y = maxf(1.05, c.body.y - dt * v)
 			var t := wall.at(c.body.x + _lx(w), c.body.y)
@@ -276,6 +281,7 @@ func _step_bodies(dt: float) -> void:
 				c.a.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(t.origin.x, 0.14, 0.8))
 				if draw_anim:
 					c.a.play("parado", {"blend": 0.3})
+					Reage.lance(c.a, 0.95 if _venceu(w) else -0.55)
 			continue
 		if hang[w] < 0.0:
 			continue
@@ -283,6 +289,13 @@ func _step_bodies(dt: float) -> void:
 		c.place()
 	_ropes()
 	_cams()
+
+
+## O corredor w bateu no topo antes do outro (ou o outro caiu, queimou ou estourou o tempo).
+func _venceu(w: int) -> bool:
+	var f := float(st[w].get("fin", -1.0))
+	var g := float(st[1 - w].get("fin", -1.0))
+	return f > 0.0 and str(st[w].get("out", "")) == "" and (g < 0.0 or f < g or str(st[1 - w].get("out", "")) != "")
 
 
 func _false_start(w: int) -> void:

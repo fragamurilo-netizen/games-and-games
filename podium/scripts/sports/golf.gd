@@ -96,7 +96,7 @@ func _setup() -> void:
 	var d := int(Save.opt("dur"))
 	order = [1, 0, 2] if d == 0 else ([0, 1, 3, 2] if d == 1 else [0, 1, 2, 3, 4, 5])
 	Stage.sky(self, "dia", 40.0)
-	Stage.ground(self, "mato", Vector2(1800, 1800), Vector3(220, -0.06, 0), {"col": Color("#4a7342"), "col2": Color("#41693a"), "alt": 0.085})
+	Stage.ground(self, "mato", Vector2(1800, 1800), Vector3(220, -0.06, 0), {"col": Color("#4d7340"), "col2": Color("#3f6536"), "alt": 0.085})
 	Stage.hills(self, 800, 90, Color("#68905e"))
 	ball = Gear.ball("golfe", 1.6)
 	add_child(ball)
@@ -415,10 +415,10 @@ func _build_hole(r: RandomNumberGenerator) -> void:
 	var grp := _blob(gblob[0], gblob[1], gblob[2], gblob[3], gblob[4])
 	var teep := PackedVector2Array([Vector2(-4.5, -3.5), Vector2(4.5, -3.5), Vector2(4.5, 3.5), Vector2(-4.5, 3.5)])
 	# base de mato com lâminas
-	var base := Terrain.mesh(root, _hb, Rect2(-96, minf(0.0, off) - 150.0, L + 236.0, absf(off) + 300.0), 3.0, _gmat("mato", {"col": Color("#4a7342"), "col2": Color("#41693a"), "alt": 0.085}), false)
-	Stage.grass3d(base, 0.085)
+	var base := Terrain.mesh(root, _hb, Rect2(-96, minf(0.0, off) - 150.0, L + 236.0, absf(off) + 300.0), 3.0, _gmat("mato", {"col": Color("#4d7340"), "col2": Color("#3f6536"), "alt": 0.11}), false)
+	Stage.grass3d(base, 0.11)
 	# pistas (cortadas onde há banca, lago ou green), colar, green, tee
-	var fm := _gmat("grama", {"col": Color("#58894a"), "col2": Color("#4d7c40"), "alt": 0.018, "scale": 1.4, "corte": 0})
+	var fm := _gmat("grama", {"col": Color("#66994f"), "col2": Color("#558745"), "alt": 0.018, "scale": 1.4, "corte": 0})
 	var cutp: Array = sandp + bankp
 	cutp.append(colp)
 	for p: PackedVector2Array in fwp:
@@ -919,7 +919,10 @@ func _address() -> void:
 	bp.y = _h(bp.x, bp.z) + BR
 	ball.position = bp
 	trail.clear()
+	if stick_kind == -2:
+		A().held[1] = false
 	_make_stick()
+	A().emote_stop()
 	_stance(A(), bp, aimang)
 	_anim(A(), stick, stick_kind, an, _putting())
 	cam.cut(_above(_back(4.6, 1.9)), _ahead(18.0, 0.6), 44)
@@ -1133,6 +1136,7 @@ func _fly(dt: float) -> void:
 			Sfx.aww(0.6)
 			strokes += 1
 			st = "parou"
+			_reage_tacada("agua")
 			bp = _drop(B["dry"], from)
 			ball.position = bp
 			after(2.0, _after_shot)
@@ -1142,6 +1146,7 @@ func _fly(dt: float) -> void:
 			Sfx.aww(0.6)
 			strokes += 1
 			st = "parou"
+			_reage_tacada("ob")
 			bp = from
 			after(2.0, _after_shot)
 			return
@@ -1151,6 +1156,7 @@ func _fly(dt: float) -> void:
 		"parou":
 			st = "parou"
 			_say_result()
+			_reage_tacada("")
 			after(1.5, _after_shot)
 			return
 	# câmeras
@@ -1175,6 +1181,51 @@ func _fly(dt: float) -> void:
 			cam.to(_above(from - _dir() * 5.4 + Vector3(0, 2.6, 0)), bp, 24, 8.0)
 
 
+## O que a tacada vale para quem bateu, de -1 (água) a 1 (abaixo do par).
+func _nota_tacada(ev_: String, p: Vector3, putt: bool, n: int) -> float:
+	if ev_ in ["agua", "ob"]:
+		return -0.95
+	var d := n - int(H["par"])
+	if ev_ == "buraco":
+		return 1.0 if d < 0 else (0.45 if d == 0 else -0.45)
+	var longe := Vector2(flag.x - p.x, flag.z - p.z).length()
+	if putt:
+		return -0.75 if longe < 2.5 else -0.2
+	match _surface(p.x, p.z):
+		"green":
+			return 0.85 if longe < 4.0 else 0.4
+		"areia":
+			return -0.6
+		"rough":
+			return -0.4
+	return 0.1
+
+
+## Sai da pose da batida com o taco solto na mão direita e reage ao resultado.
+func _solta_taco(a: Athlete, sk: Node3D, nota: float) -> void:
+	if sk != null and sk.get_parent() == a:
+		a.remove_child(sk)
+		a.hold(1, sk, Transform3D(Basis(Vector3(0, 0, 1), Vector3(0.6, 0.8, 0), Vector3(-0.8, 0.6, 0)), Vector3.ZERO))
+	a.grip = [0.3, 1.0]
+	a.play("parado", {"blend": 0.4})
+	Reage.lance(a, nota)
+
+
+## A minha reação: nos lances que contam muito a transmissão corta para o jogador.
+func _reage_tacada(ev_: String) -> void:
+	var nota := _nota_tacada(ev_, bp, stick_kind == 2, strokes)
+	_solta_taco(A(), stick, nota)
+	stick_kind = -2
+	if absf(nota) < 0.8:
+		return
+	after(0.55, func() -> void:
+		if st != "parou":
+			return
+		var a := A()
+		var p := a.position + a.basis.z * 3.7 + a.basis.x * 0.9
+		cam.cut(Vector3(p.x, maxf(_h(p.x, p.z), a.position.y) + 1.55, p.z), a.position + Vector3(0, 1.2, 0), 36))
+
+
 func _say_result() -> void:
 	var s := _surface(bp.x, bp.z)
 	var d := _dist()
@@ -1191,6 +1242,7 @@ func _holed() -> void:
 	Sfx.play("quique", 0.5, 0.7)
 	holed_out = true
 	st = "parou"
+	_reage_tacada("buraco")
 	var d := strokes - int(H["par"])
 	hud.say(_score_name(strokes, d), "%d tacadas" % strokes, Hud.GOLD if d < 0 else (Hud.WHITE if d == 0 else Hud.CORAL), 2.4)
 	if d < 0:
@@ -1266,6 +1318,11 @@ func _rival_go(q: Dictionary) -> void:
 		kind = 0 if int(pl["club"]) < 2 else 1
 		var sg := lerpf(0.060, 0.018, sk) * (1.0 + 0.28 * athlete_plan(i)) * (1.5 if li in ["rough", "areia"] else 1.0)
 		bl = _launch(p, float(pl["ang"]) + rng.randfn(0.0, sg), clampf(float(pl["pw"]) * (1.0 + rng.randfn(0.0, lerpf(0.07, 0.022, sk))), 0.05, 1.0) * swing, rng.randfn(0.0, lerpf(0.05, 0.015, sk)), int(pl["club"]), int(pl["typ"]), 0, li, 0.0)
+	if q.get("mao") != null:
+		(q["mao"] as Node3D).queue_free()
+		q["mao"] = null
+		a.held[1] = false
+	a.emote_stop()
 	if kind != int(q["kind"]) or q["stick"] == null:
 		if q["stick"] != null:
 			(q["stick"] as Node3D).queue_free()
@@ -1375,13 +1432,25 @@ func _rival_idle(q: Dictionary, tee: bool) -> void:
 		var target := a.position + Vector3(side.x, 0, side.y)
 		target.y = _h(target.x, target.z)
 		leave_mark(int(q["i"]), target, atan2(d.x, d.y))
-	a.visible = tee or not bool(q["done"])
+	a.visible = true
+	if not tee and bool(q["done"]):
+		# quem embocou reage antes de deixar o green
+		var buraco := hi
+		after(2.0, func() -> void: a.visible = hi != buraco or not bool(q["done"]))
+	if q.get("mao") != null:
+		(q["mao"] as Node3D).queue_free()
+	q["mao"] = null
+	a.held[1] = false
 	if q["stick"] != null:
-		(q["stick"] as Node3D).queue_free()
+		if tee:
+			(q["stick"] as Node3D).queue_free()
+		else:
+			_solta_taco(a, q["stick"], _nota_tacada(str(rv["ev"]), p, bool(rv["putt"]), int(q["n"])))
+			q["mao"] = q["stick"]
 		q["stick"] = null
 		q["kind"] = -1
-	a.grip = [0.3, 0.3]
 	if tee:
+		a.grip = [0.3, 0.3]
 		a.play("parado")
 
 

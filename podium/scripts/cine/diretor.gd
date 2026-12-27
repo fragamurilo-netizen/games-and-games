@@ -697,7 +697,7 @@ func _vencedor() -> void:
 		_encerra()
 		return
 	var lugar := _lugar(w)
-	if w.can_react() and not w.reacting():
+	if w.can_react() and not w.festa and not (sport is TeamSport and w.reacting()):
 		w.celebrate(lugar, maxi(2, sport.people.size()), sport.effort())
 	festa = Festa.new()
 	_aberta = false

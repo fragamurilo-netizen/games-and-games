@@ -1344,12 +1344,34 @@ func score() -> float:
 	return clampf(100.0 * (1.0 - exp(-total / (24.0 if best_trick else float({"rua": 140.0, "park": 182.0, "bmx": 82.0}[tipo])))), 0.0, 99.5)
 
 
+var fim_t := -1.0                   # hora em que a volta acabou, para a reação
+var fim_nota := 0.0
+
+
+## Fim da volta ainda em cima do skate ou da bicicleta: braços para cima numa volta boa, cabeça baixa numa fraca.
+func reage_volta(a: Athlete, r: Dictionary) -> void:
+	if fim_t < 0.0 or mode != "fim" or acting:
+		return
+	var t0 := t - fim_t
+	if fim_nota >= 0.7:
+		Reage.punho_no_ar(a, r, 0, t0, 0.35, 2.4, true)
+		Reage.punho_no_ar(a, r, 1, t0, 0.25, 2.6)
+	elif fim_nota >= 0.3:
+		Reage.punho_no_ar(a, r, 1, t0, 0.35, 1.2)
+	elif fim_nota <= -0.3:
+		Reage.desanimo(r, t0)
+
+
 func _close() -> void:
 	if not acting:
 		return
 	if mode == "chao":
 		mode = "fim"
-	done(snappedf(clampf(score() + rng.randfn(0.0, 1.1), 0.0, 99.0), 0.01), "Melhor manobra" if best_trick else "Fim da volta")
+	var antes := best(me)
+	var marca := snappedf(clampf(score() + rng.randfn(0.0, 1.1), 0.0, 99.0), 0.01)
+	fim_t = t
+	fim_nota = Reage.nota_marca(inverse_lerp(35.0, 88.0, marca), marca > antes and antes > 0.0, false)
+	done(marca, "Melhor manobra" if best_trick else "Fim da volta")
 
 
 func _wipe(why: String) -> void:
@@ -1674,6 +1696,7 @@ func _bike_pose(a: Athlete, dt: float, hop: float) -> void:
 				a.grip = [0.82, 0.7]
 				r["hr"] = (r["hr"] as Vector3).lerp(Vector3(-0.06, 0.66, -0.26), u)
 				r["spine"] = (r["spine"] as Vector3) + Vector3(14, -26, 0) * u
+	reage_volta(a, r)
 	a.set_rig(r, 0.14)
 	Gear.spin(board, "bmx", roll_distance, fakie)
 

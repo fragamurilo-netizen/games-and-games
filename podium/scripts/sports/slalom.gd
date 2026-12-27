@@ -446,7 +446,38 @@ func _total(r: Dictionary) -> float:
 	return (float(r["done"]) if float(r["done"]) > 0.0 else gun) * K + int(r["pen"])
 
 
+## A bordo, cada um reage ao que fez: no slalom conta a colocação com as punições; no cross, quem passa adiante festeja.
+func _nota_fim(r: Dictionary) -> void:
+	r["fim_t"] = 0.0
+	if tipo == "slalom":
+		var na_frente := 0
+		for i in people.size():
+			na_frente += int(i != me and float(times[i][0]) + int(times[i][1]) < _total(r))
+		r["nota"] = 1.0 if na_frente == 0 else (0.5 if na_frente <= 2 else -0.5)
+	else:
+		var pos := _order().find(run.find(r))
+		r["nota"] = -0.8 if r["lost"] else (1.0 if pos == 0 else (0.5 if pos == 1 else -0.5))
+
+
+## O resultado saiu, a água não parou: os caiaques seguem no remanso da chegada.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if not draw_anim:
+		return
+	gun += dt
+	rp.swing(dt)
+	for r: Dictionary in run:
+		if not is_instance_valid(r["n"]) or not is_instance_valid(ath[int(r["i"])]):
+			continue
+		var fim := float(r["done"]) > 0.0 or float(r["s"]) >= END
+		_move(r, Vector2(0.3, -float(r["x"]) * 0.1) if fim else _guide(r), false, fim and float(r["vs"]) > 1.0, dt)
+		if not r.has("fim_t") and float(r["s"]) >= END:
+			_nota_fim(r)
+		_place(r, dt)
+
+
 func _crossed(r: Dictionary) -> void:
+	_nota_fim(r)
 	if int(r["i"]) != me:
 		return
 	if tipo == "slalom":
@@ -571,11 +602,13 @@ func _place(r: Dictionary, dt: float) -> void:
 	var ph := float(r["ph"])
 	var rig := Moves.caiaque(a, ph, clampf(0.55 + float(r["eff"]) * 0.6, 0.4, 1.1))
 	# inclina o tronco para dentro da curva e para a frente quando a proa sobe
+	if r.has("fim_t"):
+		r["fim_t"] = float(r["fim_t"]) + dt
+		rig = Moves.fim_barco(a, float(r["fim_t"]), float(r["nota"]), true)
+		a.grip = [0.9, 0.9]
 	rig["rot"] = (rig["rot"] as Vector3) + Vector3(float(r["pit"]) * 40.0, 0, float(r["roll"]) * 26.0)
 	a.set_rig(rig, 0.2)
-	var X: Vector3 = rig["pad_x"]
-	var Y := Vector3(0, 0, 1).cross(X).normalized()
-	(r["pad"] as Node3D).transform = Transform3D(Basis(X, Y, X.cross(Y)), rig["pad_c"])
+	(r["pad"] as Node3D).transform = Moves.lugar_do_remo(a, rig)
 	if int(r["i"]) == me and state == "prova" and dt > 0.0:
 		var half := floorf(ph * 2.0)
 		if half != float(r.get("half", 0.0)):

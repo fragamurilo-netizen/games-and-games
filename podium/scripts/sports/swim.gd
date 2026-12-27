@@ -666,7 +666,7 @@ func _tick(dt: float) -> void:
 			if state == "fora":
 				break
 		_extras()
-		if state == "prova" and float(run[me]["done"]) > 0.0 and (gun > float(run[me]["done"]) + 3.2 or run.all(func(r: Dictionary) -> bool: return float(r["done"]) > 0.0)):
+		if state == "prova" and float(run[me]["done"]) > 0.0 and gun > float(run[me]["done"]) + 4.2:
 			_round_over()
 	_cams()
 
@@ -920,7 +920,42 @@ func _touch(i: int) -> void:
 			a.glance_at(ath[j], 1.15)
 			ath[j].glance_at(a, 0.85)
 			break
-	a.set_rig({"hip": Vector3(0, -0.72, 0), "rot": Vector3(-6, 0, 0), "al": Vector3(20, 70, 0), "el": 40.0, "ar": Vector3(150 if pos == 1 else 20, 20 if pos == 1 else 70, 0), "er": 15.0 if pos == 1 else 40.0, "tl": Vector3(30, 6, 0), "kl": 40.0, "tr": Vector3(10, 6, 0), "kr": 30.0}, 0.4)
+	_toque_fim(run[i], pos)
+
+
+## Quem tocou a parede vira para a piscina, passa a mão no rosto, procura o placar e só então reage à colocação.
+func _toque_fim(r: Dictionary, pos: int) -> void:
+	r["fim_t"] = 0.0
+	var n := run.size()
+	r["nota"] = -0.6 if r["dsq"] != "" else (1.0 if pos == 1 else (0.6 if pos <= 3 else (0.0 if pos <= n / 2 + 1 else -0.5)))
+	r["gira"] = PI * 0.86 * (1.0 if int(r["lane"]) % 2 == 0 else -1.0)
+
+
+func _boia(i: int, dt: float) -> void:
+	var r: Dictionary = run[i]
+	if not Sport.draw_anim or not r.has("fim_t"):
+		return
+	var a := ath[i]
+	var t0 := float(r["fim_t"]) + dt
+	r["fim_t"] = t0
+	var dr := _dir(int(r["lap"]))
+	a.position = a.position.lerp(Vector3(_x(float(r["s"])) - dr * 0.62, Y, _lane_z(i)), 1.0 - exp(-dt * 4.0))
+	a.rotation.y = PI / 2 * dr + float(r["gira"]) * smoothstep(0.35, 1.5, t0)
+	var rig := Moves.boia(maxf(0.0, t0 - 0.35), float(r["nota"]), a.hip_h / 0.95, float(i) * 0.37)
+	a.set_rig(rig, 0.35 if t0 < 0.4 else 0.1)
+	a.grip = [0.2, 0.95 if float(r["nota"]) >= 0.7 and t0 > 1.6 else 0.2]
+	if float(r["nota"]) >= 0.7 and water != null and t0 > 1.7 and t0 - dt <= 1.7:
+		water.bate(a.position, 0.7, 0.3)
+
+
+func _after(dt: float) -> void:
+	super._after(dt)
+	if not Sport.draw_anim or run.is_empty():
+		return
+	for i in run.size():
+		_boia(i, dt)
+	if water != null:
+		water.avancar(dt)
 
 
 ## A posição do quadril é balística no voo. A ponta dos dedos fura a
@@ -1051,8 +1086,7 @@ func _place(i: int, dt: float) -> void:
 				a.set_rig({"hip": Vector3.ZERO, "rot": Vector3(pitch, yaw, 0), "roll": roll, "spine": Vector3(60 * sin(PI * k), 0, 0), "al": Vector3(lerpf(20, 175, k), 10, 0), "ar": Vector3(lerpf(20, 175, k), 10, 0), "tl": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kl": 100.0 * sin(PI * minf(k, 0.9)), "tr": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kr": 100.0 * sin(PI * minf(k, 0.9))}, 0.1)
 			(fx[i] as GPUParticles3D).emitting = u < 0.4
 		"fim":
-			a.position = a.position.move_toward(Vector3(x - _dir(lap) * 0.45, Y, z), 1.5 * dt)
-			a.rotation.y = fwd
+			_boia(i, dt)
 			(fx[i] as GPUParticles3D).emitting = false
 
 

@@ -459,7 +459,9 @@ func _move(i: int, dt: float) -> void:
 		if float(r["down"]) <= 0.0:
 			r["v"] = 2.0
 		return
-	var fin := float(r["done"]) > 0.0
+	if r.get("rola", false) and s >= L - 14.0:
+		r["rola"] = false
+	var fin: bool = float(r["done"]) > 0.0 and not r.get("rola", false)
 	var pump := false
 	var sprint := false
 	if fin:
@@ -588,6 +590,7 @@ func _move(i: int, dt: float) -> void:
 		r["done"] = maxf(gun, 0.01)
 		_placed += 1
 		r["place"] = _placed
+		note("chega %d" % _placed)
 		if _placed == 1:
 			cheer(1.0)
 		if i == me:
@@ -673,10 +676,23 @@ func _brain(i: int, r: Dictionary) -> Array:
 	return [slope < -0.05 and sin(gun * 3.0 + i * 4.0) < 0.15 + pw * 0.95, go]
 
 
+## Depois do resultado as bicicletas seguem rolando na reta de chegada.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if not draw_anim or run.is_empty() or state == "troca":
+		return
+	gun += dt
+	for i in people.size():
+		if float(run[i]["s"]) < L + 40.0:
+			_move(i, dt)
+			_place(i, dt)
+
+
 func _heat_over() -> void:
 	Sfx.stop_loops()
 	for i in people.size():
 		if float(run[i]["done"]) < 0.0:
+			run[i]["rola"] = true
 			run[i]["done"] = gun + (L - 14.0 - float(run[i]["s"])) / maxf(5.0, float(run[i]["v"]))
 	var o := _order_idx()
 	if tipo == "bmx" and heat == 0:
@@ -787,6 +803,9 @@ func _place(i: int, dt: float) -> void:
 	rig.rot += Vector3(0, 18.0 * whip, 12.0 * whip)
 	rig.spine += Vector3(0, -8.0 * whip, -5.0 * whip)
 	rig.head += Vector3(0, -9.0 * whip, -6.0 * whip)
+	if float(r["done"]) > 0.0 and int(r["place"]) > 0 and not r["ar"]:
+		r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+		Rider.chegada(a, rig, float(r["fim_t"]), 1.0 if int(r["place"]) == 1 else (0.5 if int(r["place"]) <= 3 else -0.5))
 	a.set_rig(rig, 0.16)
 	Gear.spin(bike, bk, float(r["roll"]), ph)
 

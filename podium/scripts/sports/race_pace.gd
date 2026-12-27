@@ -317,10 +317,27 @@ func _tick(dt: float) -> void:
 	_cams()
 
 
+## O resultado saiu, o pelotão não some: quem vinha atrás completa e quem chegou perde velocidade e reage.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if state != "prova" or not Sport.draw_anim:
+		return
+	gun += dt
+	for i in people.size():
+		var r: Dictionary = run[i]
+		if r.has("place"):
+			_move(i, dt)
+		else:
+			r["s"] = minf(float(r["s"]) + float(r["v"]) * dt, float(stages[int(r["st"])]["L"]) + 60.0)
+		_place(i, dt)
+	_sea_dt = dt
+	_water()
+
+
 func _move(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	if float(r["done"]) > 0.0:
-		r["v"] = maxf(1.0, float(r["v"]) - dt * (1.6 if kind != "keirin" else 0.8))
+		r["v"] = maxf(1.0 if not r.has("fim_t") or stages[int(r["st"])]["modo"] == "bike" else 0.0, float(r["v"]) - dt * (1.6 if kind != "keirin" else 0.8))
 		r["s"] += float(r["v"]) * dt
 		return
 	if float(r["wait"]) > 0.0:
@@ -590,6 +607,7 @@ func _crossed(i: int) -> void:
 		if float(r["done"]) > 0.0:
 			pos += 1
 	run[i]["place"] = pos
+	note("chega %d" % pos)
 	if pos == 1:
 		cheer(1.0)
 	if i == me:
@@ -633,7 +651,12 @@ func _place(i: int, dt: float) -> void:
 			var grade := t.basis.z.y
 			r["ph"] += v * dt / (7.2 if kind != "keirin" else 7.9) / clampf(1.0 - grade * 3.0, 0.5, 1.3)
 			var stand := clampf(sp + clampf(grade * 8.0 - 0.3, 0, 0.8), 0, 1)
-			a.set_rig(Rider.cycle(a, float(r["ph"]), r["bk"], stand * (0.8 if kind != "keirin" else 0.45), 0.5 + 0.5 * float(r["eff"])), 0.3)
+			var pedala := Rider.cycle(a, float(r["ph"]), r["bk"], stand * (0.8 if kind != "keirin" else 0.45), 0.5 + 0.5 * float(r["eff"]))
+			if float(r["done"]) > 0.0 and r.has("place"):
+				r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+				var pl := int(r["place"])
+				Rider.chegada(a, pedala, float(r["fim_t"]), 1.0 if pl == 1 else (0.5 if pl <= 3 else -0.5))
+			a.set_rig(pedala, 0.3)
 			Gear.spin(r["bike"], r["bk"], float(r["s"]), float(r["ph"]))
 			var lean := 0.0
 			if not S.has("velo"):
@@ -648,7 +671,14 @@ func _place(i: int, dt: float) -> void:
 			if sea != null and v > 0.8 and (i == me or i % 2 == 0):
 				sea.foam(t * Vector3(0, 0, -0.9), 0.8, 0.5)
 			var ph := float(r["ph"])
-			a.set_rig(Moves.crawl(ph, 0.8, maxf(0.0, sin(TAU * ph / 2.0)) if fposmod(ph, 2.0) > 1.0 else 0.0), 0.3)
+			if float(r["done"]) > 0.0 and v < 1.4 and r.has("place"):
+				# depois do pórtico o nadador para, fica em pé na água e olha em volta
+				r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+				r["v"] = maxf(0.0, v - dt)
+				var pl := int(r["place"])
+				a.set_rig(Moves.boia(float(r["fim_t"]), 1.0 if pl == 1 else (0.6 if pl <= 3 else -0.4), a.hip_h / 0.95, i * 0.37), 0.45 if float(r["fim_t"]) < 0.3 else 0.1)
+			else:
+				a.set_rig(Moves.crawl(ph, 0.8, maxf(0.0, sin(TAU * ph / 2.0)) if fposmod(ph, 2.0) > 1.0 else 0.0), 0.3)
 			var f: GPUParticles3D = fx[i]
 			f.emitting = v > 0.8
 			f.position = t * Vector3(0, 0.05, -0.75)
