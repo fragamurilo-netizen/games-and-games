@@ -42,7 +42,17 @@ func _ready() -> void:
 	match str(a["tipo"]):
 		"gol":
 			s._kickoff(side)
-			s._volta_ao_lugar()
+			if s.kind == "futebol":
+				s._volta_ao_lugar()
+		"cesta":
+			var m: Mover = s.M[side][1]
+			m.p = s.goal_of(side) - Vector3(0, 0, d * 5.0)
+			s.own = null
+			s.last = m
+			s.shot = {"s": side, "T": 1.0, "t": 1.0, "to": s.goal_of(side), "pts": 2, "enterrada": false, "quem": m}
+			s.bp = s.goal_of(side) + Vector3(0, 2.98, 0)
+			s.bv = Vector3(0, -4.0, 0)
+			s._basket(side)
 		"festa":
 			var m: Mover = s.M[side][9 if s.M[side].size() > 9 else 3]
 			m.p = Vector3(4.0, 0, d * (hl - 14.0))
@@ -81,7 +91,7 @@ func _ready() -> void:
 			t += 1.0 / 60.0
 			_anda(s, t > float(ts[i]) - 0.35)
 		if str(a["perto"]) != "0":
-			var m: Mover = s.kick["m"] if s.kick.has("m") else s.last
+			var m: Mover = s.own if s.own != null else (s.kick["m"] if s.kick.has("m") else s.last)
 			var f := m.p + Vector3(0, 0.95, 0)
 			perto.look_at_from_position(f + Basis(Vector3.UP, m.yaw - 0.9) * Vector3(0, 0.25, 4.2 * float(a["perto"])), f)
 			perto.make_current()

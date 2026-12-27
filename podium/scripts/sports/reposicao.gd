@@ -133,6 +133,16 @@ func leva() -> bool:
 	return fase != ""
 
 
+## Onde quem cobra tem de estar; p é o lugar de sempre.
+func posto(p: Vector3) -> Vector3:
+	return p
+
+
+## Para onde ele olha enquanto espera (INF: para o campo).
+func olha() -> Vector3:
+	return Vector3.INF
+
+
 ## Ritmo de quem volta ao lugar com o jogo parado: trote se está longe, passo se está perto.
 func ritmo(d: float) -> float:
 	return clampf(1.0 + d * 0.30, 1.35, float(s.C["run"]) * (0.92 if pressa else 0.70))

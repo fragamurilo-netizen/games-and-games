@@ -62,6 +62,8 @@ func _rules() -> void:
 	half = kind == "3x3"
 	if not tat is TaticaBasquete:
 		tat = TaticaBasquete.new(self)
+	if not repoe is ReposicaoCesta:
+		repoe = ReposicaoCesta.new(self)
 	C = RULES[kind]
 	F = FORMS[kind][0]
 	D = FORMS[kind][1]
@@ -228,6 +230,8 @@ func _refs_step(dt: float) -> void:
 				0: to = Vector3(clampf(-2.2 - bp.x * 0.2, -4.0, -1.4), 0, sg * (HL + 0.9))
 				1: to = Vector3(HW + 0.7, 0, clampf(bp.z - sg * 3.5, -HL + 1.0, HL - 1.0))
 				_: to = Vector3(-HW - 0.7, 0, clampf(bp.z - sg * 1.0, -HL + 2.0, HL - 2.0))
+		if repoe.fase == "alto":
+			to = (repoe as ReposicaoCesta)._juiz() if i == 1 else (r["a"] as Athlete).position
 		PropsLutas.ref_step(r["a"], r["st"], dt, to, bp, 3.2)
 
 
@@ -272,6 +276,22 @@ func _kickoff(s: int) -> void:
 	# Na saída o armador já espera com as duas mãos na bola. O apito
 	# libera o relógio e os comandos, sem tirar a bola do chão de uma vez.
 	var starter: Mover = kick.m
+	if Reposicao.vale() and not half:
+		var cesta := repoe as ReposicaoCesta
+		if t < 60.0 and pts[0] + pts[1] == 0 and per <= 1:
+			kick["tipo"] = "alto"
+			cesta.ao_alto()
+			for m: Mover in all:
+				# os outros esperam fora do círculo central
+				if not m in cesta._pivos and Vector2(m.p.x, m.p.z).length() < 2.5:
+					var x := 2.3 if m.p.x > 0.0 or int(m.data["i"]) == 0 else -2.3
+					m.p = Vector3(x, 0, -dz(int(m.data["s"])) * 1.4)
+					m.go(m.p)
+		else:
+			kick["tipo"] = "lateral"
+			kick["pos"] = Vector3(HW + ReposicaoCesta.FORA, 0, 0)
+			cesta.do_lado(starter, kick["pos"])
+		return
 	starter.posa = "segura"
 	bp = _held_center(starter, "")
 
@@ -289,6 +309,8 @@ func gain(m: Mover) -> void:
 	if not shot.is_empty():
 		BasqueteLances.errou(shot.get("quem"))
 	var s: int = m.data["s"]
+	if repoe.leva():
+		repoe.limpa()
 	super.gain(m)
 	if other:
 		poss[s] = 0.0
@@ -446,8 +468,11 @@ func _held_center(m: Mover, motion: String) -> Vector3:
 	var at := m.p + Vector3.UP * m.y + basis * center
 	if m.data.has("crava"):
 		at = _na_cravada(m, at)
-	elif not motion.is_empty() and m.data.has("receive"):
-		at = (m.p + (m.data.receive as Vector3)).lerp(at, smoothstep(0.0, 0.138, m.k))
+	else:
+		if MaoNoArremesso.vale(m):
+			at = m.p + Vector3.UP * m.y + basis * MaoNoArremesso.bola(m, center)
+		if not motion.is_empty() and m.data.has("receive"):
+			at = (m.p + (m.data.receive as Vector3)).lerp(at, smoothstep(0.0, 0.138, m.k))
 	return at
 
 
@@ -470,6 +495,12 @@ func _place_ball(dt: float) -> void:
 	if own == null:
 		if draw_anim:
 			_corpos(dt)
+			if last != null and last.lance != null:
+				# a bola já saiu: o braço termina o gesto
+				if MaoNoArremesso.vale(last):
+					MaoNoArremesso.maos(last)
+				else:
+					MaoNoArremesso.passe(last)
 		super._place_ball(dt)
 		return
 	var m := own
@@ -490,6 +521,9 @@ func _place_ball(dt: float) -> void:
 			m.a.bola_mundo = Vector3.INF
 			if not motion.is_empty():
 				bp = _held_center(m, motion)
+				if MaoNoArremesso.vale(m):
+					m.a.bola_mundo = bp
+					MaoNoArremesso.maos(m)
 		return
 	var f := Vector3(sin(m.yaw),0,cos(m.yaw))
 	var target := _bounce(m, f, Vector3(-f.z,0,f.x), m.v.length(), dt) if dribbling else _held_center(m,motion)
@@ -647,6 +681,7 @@ func _braco_na_bola(o: Mover) -> void:
 func _after_pose(dt: float) -> void:
 	_anel(dt)
 	_no_aro(dt)
+	(repoe as ReposicaoCesta).encosta()
 	var m := own
 	if st == "parada" and kick.get("tipo") == "saida":
 		m = kick.m
@@ -804,6 +839,7 @@ func _tick(dt: float) -> void:
 
 func _restart(s: int, pos: Vector3, tipo: String) -> void:
 	# 3x3: bola morta (fora, falta sem lance livre, tempo de posse) recomeça com o "check" no topo do arco
+	(repoe as ReposicaoCesta).vem = bv if own == null else own.v * 0.6
 	var check := half and tipo == "lateral"
 	if check:
 		pos = Vector3(0, 0, goal_of(s).z + 7.6)
@@ -816,7 +852,51 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 			hud.pop("CHECK", Hud.GOLD if s == 0 else Hud.WHITE)
 
 
+## Com a bola parada, quem repõe vai para trás da linha e só tem o passe: cinco segundos, como na regra.
+func _dead_ball(dt: float) -> void:
+	var cesta := repoe as ReposicaoCesta
+	if cesta.fase == "alto":
+		_hold_places()
+		if cesta.alto(dt):
+			for m: Mover in all:
+				m.data["cool"] = maxf(float(m.data["cool"]), 0.3)
+		return
+	var fora := cesta.de_fora and cesta.leva()
+	super._dead_ball(dt)
+	if st == "jogo" and fora and own != null:
+		fixo = 5.0
+		safe = 5.2
+		own.v = Vector3.ZERO
+		own.go(own.p)
+
+
+## O tempo da reposição acabou sem ninguém apertar nada: a bola vai para o companheiro mais livre.
+func _repoe_so() -> void:
+	if own == null or not pend.is_empty():
+		return
+	var melhor: Mover = null
+	var nota := INF
+	for m: Mover in M[int(own.data["s"])]:
+		if m == own or m.data.has("fora"):
+			continue
+		var n := absf(own.dist(m.p) - 4.0) + 5.0 * _pressure(m) + 3.0 * maxf(0.0, 1.2 - _lane(own, m.p)) + (0.0 if int(m.data["i"]) < 3 else 1.5)
+		if n < nota:
+			nota = n
+			melhor = m
+	if melhor != null:
+		_pass(own, melhor)
+
+
+func _ai_piece(m: Mover) -> void:
+	if m == own and (repoe as ReposicaoCesta).vale():
+		_repoe_so()
+	else:
+		super._ai_piece(m)
+
+
 func _carry_limits() -> void:
+	if fixo > 0.0:
+		return
 	own.p.x = clampf(own.p.x, -HW + 0.15, HW - 0.15)
 	own.p.z = clampf(own.p.z, -HL + 0.15, -0.2 if half else HL - 0.15)
 
@@ -1326,6 +1406,9 @@ func _charge_begin(m: Mover) -> void:
 	if half and clear_need:
 		charge = -1.0
 		hud.pop("SAIA DO ARCO", Hud.WHITE)
+		return
+	if fixo > 0.0:
+		charge = -1.0                 # de fora da quadra só se passa
 		return
 	var g := goal_of(0)
 	var indo := m.v.dot((g - m.p).normalized())
@@ -1936,6 +2019,14 @@ func _bot(dt: float) -> void:
 # ------------------------------------------------------------------ câmera e placar
 
 func _cams() -> void:
+	if repoe.fase == "alto":
+		# no mesmo rumo da câmera do jogo, só que baixa e perto: os dois pivôs e o juiz enchem a tela
+		var u := smoothstep(0.0, ReposicaoCesta.APITO + 0.6, st_t)
+		var de := Vector3(-1.5 + 0.8 * u, 1.9 + 0.5 * u, 6.6 - 0.5 * u)
+		if st_t < 0.05:
+			cam.cut(de, Vector3(0, 1.75, 0), 40)
+		cam.to(de, Vector3(0.1, 1.75 + 0.75 * smoothstep(ReposicaoCesta.APITO, ReposicaoCesta.APITO + 0.4, st_t), 0), 40, 5.0)
+		return
 	if st == "ll":
 		if st_t < 0.05 and int(ft["k"]) == 0:
 			corte.mostra(self, ft["m"], "LANCE LIVRE", 1.35)
@@ -1968,7 +2059,7 @@ func _hud(h: Hud) -> void:
 		h.hint("CORTA-LUZ!  {y} troca de marcação", h.H * 0.3, 28)
 	if st == "tempo" and not Ctl.bot_on:
 		h.hint(("Jogada: %s" % str(PLAYS[jogada]) if jogada != "" else "{dir} desenha a jogada") + "  ·  {a} volta para a quadra", h.H * 0.40, 26)
-	elif st == "parada" and tempos[0] > 0 and not half and not golden and T_all - tm >= 3.0:
+	elif st == "parada" and repoe.fase != "alto" and tempos[0] > 0 and not half and not golden and T_all - tm >= 3.0:
 		h.hint("{y} pede tempo  (%d)" % int(tempos[0]), h.H * 0.30, 22)
 	if st == "ll" and int(ft["s"]) == 0 and str(ft["fase"]) == "mira":
 		h.hint("Segure {x} e solte na faixa verde", h.H * 0.3, 26)

@@ -1182,7 +1182,7 @@ func _dead_ball(dt: float) -> void:
 			# na transição para os limites de posse de bola.
 			mark.x = clampf(mark.x, -HW + 0.2, HW - 0.2)
 			mark.z = clampf(mark.z, -HL + 0.2, HL - 0.2)
-			mark = _keep_out(tk, mark)
+			mark = repoe.posto(_keep_out(tk, mark))
 		_ai_shape(dt)
 		tk.go(mark, float(C["sprint"]) if not Reposicao.vale() else repoe.ritmo(tk.dist(mark)))
 		if not field:
@@ -1203,18 +1203,20 @@ func _dead_ball(dt: float) -> void:
 	if Reposicao.vale():
 		# ninguém dispara com o jogo parado: volta ao lugar no trote
 		for m: Mover in all:
-			if m != tk and not m.data["gk"]:
+			if m != tk and not m.data.get("gk", false):
 				m.top = minf(m.top, repoe.ritmo(m.dist(m.goal)))
 		if in_transit:
 			return
 	tk.face = pos if corre else pos + Vector3(0, 0, dz(int(kick["s"])) * 4.0) - Vector3(pos.x * 0.5, 0, 0)
 	if field and tipo == "saida":
 		tk.face = (kick.support as Mover).p
+	elif repoe.olha() != Vector3.INF:
+		tk.face = repoe.olha()
 	var parada := field or tipo in ["penalti", "escanteio", "falta"]
 	var delay := float({"saida": 1.4, "penalti": 2.6, "escanteio": 2.0, "falta": 1.8 if not (kick.get("lug", {}) as Dictionary).is_empty() else 1.0}.get(tipo, 0.8))
 	delay += float(kick.get("espera", 0.0))
 	var ready := st_t > delay and not in_transit
-	if Reposicao.vale():
+	if Reposicao.vale() and (field or repoe.quem != null):
 		# o juiz só autoriza com todos no lugar e um respiro depois de a bola estar pronta
 		ready = ready and repoe.livre > float({"saida": 1.5, "penalti": 2.0, "falta": 1.3, "escanteio": 1.2, "tiro": 0.9}.get(tipo, 0.35))
 		if tipo == "saida" and not kick.has("posto"):
@@ -1283,6 +1285,7 @@ func _apressa() -> void:
 		tk.p = pos + Vector3(signf(pos.x) * 0.5, 0, 0)
 	elif tipo == "tiro":
 		tk.p = Vector3(pos.x, 0, pos.z - dz(int(kick["s"])) * 0.44)
+	tk.p = repoe.posto(tk.p)
 	tk.v = Vector3.ZERO
 	st_t = maxf(st_t, 3.0)
 	repoe.livre = maxf(repoe.livre, 1.0)
@@ -1359,6 +1362,9 @@ func _live(dt: float) -> void:
 			# lateral virava condução e o goleiro levava a bola para a frente.
 			fixo = dt
 			_ai_piece(own)
+		elif fixo <= 0.0 and self is Basket:
+			fixo = dt
+			(self as Basket)._repoe_so()
 		elif fixo <= 0.0:
 			safe = 0.3
 			if own.k_spd == 0.0:
@@ -1998,6 +2004,8 @@ func _free_ball(dt: float) -> void:
 		# Quem cobra com as mãos está fora. O lateral só entrou em jogo
 		# quando a trajetória cruzou a linha de fora para dentro.
 		if kind == "futebol" and kick.has("feed") and last == kick.m and absf(from.x) > HW and bp.x * bv.x < 0.0:
+			return
+		if self is Basket and last == kick.get("m") and absf(bp.x) < HW + 0.6 and bp.x * bv.x < 0.0:
 			return
 		_out_side(bp, int(last.data["s"]) if last != null else 0)
 		return
@@ -5168,7 +5176,7 @@ func _hud(h: Hud) -> void:
 	if st == "gol" and st_t > 0.4 and comemora.pode(self):
 		h.hint(Comemora.DICA, _hint_y(h), 22)
 	elif st == "parada" and draw_anim and repoe.leva() and st_t > 0.6 and not repoe.pressa:
-		h.hint("{a} apressa a cobrança", _hint_y(h), 22)
+		h.hint("{a} salta quando a bola subir" if repoe.fase == "alto" else "{a} apressa a cobrança", _hint_y(h), 22)
 		_hud_ficha(h)
 		_radar(h)
 		return
