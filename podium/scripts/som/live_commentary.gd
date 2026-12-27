@@ -91,7 +91,7 @@ func line(s: Node) -> String:
 			return "route"
 		return ""
 	if not opened and response == "" and s.t > 0.45 and s.t < 12.0:
-		return sc
+		return "race_pace" if sc == "race_run" else sc
 	if response == "" and s.t > 14.0 and EXTRA.has(sc) and not said.has(EXTRA[sc]):
 		return EXTRA[sc]
 	return response

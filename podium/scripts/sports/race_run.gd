@@ -16,14 +16,19 @@ const LADO := 0.62                 # largura de um corredor com os braços
 const KF := 1.127                  # tempo feminino de referência sobre o masculino
 const R0 := 36.8                   # raio da linha de medida
 const CURVA := PI * R0
+const LO := 396.084                # volta dos 3000 m com obstáculos, com o fosso por dentro da segunda curva
+const D0 := 3000.0 - 7.0 * 396.084 # trecho inicial, sem barreiras
+const TK := 1.65                   # impulso antes da barreira e queda depois dela
+const LD := 1.35
+const FOSSO := 3                   # quarta passagem da volta
 ## L metros, T tempo de um finalista mediano sozinho em ritmo parelho, D reserva (m), top velocidade do chute, dur peso do
 ## calor, W aceleração do miolo, fim = metros finais em tempo real, momentos = quantas paradas de decisão no meio.
 const CFG := {
 	"800": {"L": 800.0, "T": 102.4, "D": 152.0, "top": 8.90, "dur": 0.08, "folga": 0.955},
 	"1500": {"L": 1500.0, "T": 209.3, "D": 185.0, "top": 8.55, "dur": 0.14, "folga": 0.885},
-	"3000obs": {"L": 3000.0, "T": 487.0, "D": 185.0, "top": 8.10, "dur": 0.32, "folga": 0.92, "W": 10.0, "fim": 640.0, "momentos": 3},
+	"3000obs": {"L": 3000.0, "T": 474.0, "D": 185.0, "top": 8.10, "dur": 0.32, "folga": 0.92, "W": 10.0, "fim": 640.0, "momentos": 3},
 	"5000": {"L": 5000.0, "T": 779.0, "D": 190.0, "top": 8.15, "dur": 0.45, "folga": 0.90, "W": 15.0, "fim": 620.0, "momentos": 4},
-	"10000": {"L": 10000.0, "T": 1628.0, "D": 190.0, "top": 8.0, "dur": 0.7, "folga": 0.915, "W": 28.0, "fim": 560.0, "momentos": 5},
+	"10000": {"L": 10000.0, "T": 1628.0, "D": 190.0, "top": 8.0, "dur": 0.7, "folga": 0.915, "W": 40.0, "fim": 560.0, "momentos": 5},
 	"marcha": {"L": 21097.5, "T": 4960.0, "D": 110.0, "top": 4.86, "dur": 0.8, "folga": 0.975, "W": 84.0, "fim": 330.0, "momentos": 6, "cv": 1.035, "Lg": 1.32},
 	"maratona": {"L": 42195.0, "T": 7590.0, "D": 175.0, "top": 7.25, "dur": 1.0, "folga": 0.975, "W": 118.0, "fim": 420.0, "momentos": 7, "cv": 1.055, "Lg": 0.985},
 }
@@ -72,6 +77,13 @@ var preso := 0.0
 var manual_x := 0.0
 var _presses := {}
 var clock := {}
+var obs := false                   # 3000 m com obstáculos
+var BO: Array[float] = []          # barreiras, em metros depois da linha de chegada
+var agua: Array[GPUParticles3D] = []
+var _agua_n := 0
+var desc := 0.0                    # passada fora do ponto antes da barreira (-0,5 a 0,5)
+var arma := ""                     # jeito pedido para a próxima barreira: passa, pe, voo
+var arma_e := 9.0
 var fila_cam := Vector3.ZERO
 
 
@@ -83,6 +95,7 @@ func _setup() -> void:
 	fem = str(ev["sexo"]) == "f"
 	L = float(C["L"])
 	estrada = kind in ["marcha", "maratona"]
+	obs = kind == "3000obs"
 	Vr = L / (float(C["T"]) * (KF if fem else 1.0))
 	stages = [{"modo": "run", "L": L}]
 	animo = rng.randf()
@@ -119,6 +132,10 @@ func _local() -> void:
 	Venues.athletics(self, "noite" if kind in ["1500", "5000", "10000"] else "tarde")
 	Cena.pista(self, kind, people.size())
 	clock = Cena.chegada(self)
+	if obs:
+		BO = Cena.obstaculos(self, 0.762 if fem else 0.914)
+		for i in 5:
+			agua.append(Fx.burst(self, "agua", 46))
 
 
 ## Capacidade de um corredor. Atributo de elite (0,75) = tempo de referência; cada 0,1 vale poucos décimos por volta.
@@ -262,27 +279,29 @@ func _lo() -> float:
 
 
 func _hi() -> float:
-	return 2.8 if kind == "maratona" else (3.4 if kind == "marcha" else 6.5)
+	return 2.8 if kind == "maratona" else (3.4 if kind == "marcha" else (3.1 if obs else 6.5))
 
 
 ## Curvatura (1/raio) da linha de medida a d metros da largada.
 func _k(d: float) -> float:
 	if estrada:
 		return 0.0
+	if obs and d >= D0:
+		return Cena.curva_obs(fposmod(d - L, LO))
 	var s := fposmod(d - L, 400.0)
 	return 1.0 / R0 if s < CURVA or (s >= 200.0 and s < 200.0 + CURVA) else 0.0
 
 
 ## Posição na linha: d metros percorridos, x metros para a direita da linha de medida.
 func _xf(d: float, x: float) -> Transform3D:
-	var q := Venues.oval_point(fposmod(d - L, 400.0), Venues.TL, R0)
+	var q := Cena.ponto_obs(fposmod(d - L, LO)) if obs and d >= D0 else Venues.oval_point(fposmod(d - L, 400.0), Venues.TL, R0)
 	q.origin -= q.basis.x * x
 	return q
 
 
 ## Metros por volta desta prova.
 func _volta_m() -> float:
-	return 400.0
+	return LO if obs else 400.0
 
 
 func total_done(r: Dictionary) -> float:
@@ -514,6 +533,8 @@ func _ar(r: Dictionary, v: float, abrigo: float) -> float:
 
 ## Direção da corrida ali (sem montar a transformação inteira).
 func _rumo(d: float) -> Vector3:
+	if obs and d >= D0:
+		return Cena.rumo_obs(fposmod(d - L, LO))
 	var s := fposmod(d - L, 400.0)
 	if s < CURVA:
 		var y := PI / 2 + s / R0
@@ -593,8 +614,111 @@ func _separa(h: float) -> void:
 
 
 ## O que o percurso faz com quem passa (barreiras, fosso, juízes, água).
-func _eventos(_r: Dictionary, _antes: float, _h: float) -> void:
-	pass
+func _eventos(r: Dictionary, antes: float, _h: float) -> void:
+	if obs:
+		_barreiras(r, antes)
+
+
+# ------------------------------------------------------------------ obstáculos
+
+## Distância até a próxima barreira e qual ela é na volta (4ª = fosso). Longe do primeiro trecho não há barreiras.
+func _proxima(d: float) -> Array:
+	var s := d - D0 if d < D0 else fposmod(d - D0, LO)
+	for j in BO.size():
+		if BO[j] - s > TK * 0.55:
+			return [BO[j] - s, j]
+	return [BO[0] + LO - s, 0]
+
+
+func _barreiras(r: Dictionary, antes: float) -> void:
+	var d := float(r["d"])
+	if d < D0 - 3.0:
+		return
+	var s1 := d - D0
+	var s0 := antes - D0
+	var v0 := floorf(maxf(s1, 0.0) / LO)
+	for j in BO.size():
+		var b := BO[j] + v0 * LO - TK
+		if s0 < b and s1 >= b and b + TK < 7.0 * LO:
+			_salta(r, j)
+			return
+
+
+## Passagem. q 0 a 1 = passada certa. Rasante custa pouco; batida e queda no fundo do fosso custam muito.
+func _salta(r: Dictionary, j: int) -> void:
+	var i := int(r["i"])
+	var lac := float(r["L"])
+	var tec := dom(i, "ataque_barreira")
+	var q := clampf(0.66 + 0.45 * (tec - 0.55) + rng.randfn(0.0, 0.13) - 0.28 * lac * lac - (0.10 if float(r["ah"]) < 1.9 else 0.0), 0.0, 1.0)
+	var voo := j == FOSSO and not fem and tec > 0.80 and lac < 0.75
+	if i == me and W <= 1.0:
+		q = (1.0 - smoothstep(0.30 * ease_k(), 1.25 * ease_k(), absf(arma_e))) * (1.0 - 1.1 * maxf(0.0, absf(desc) - 0.08))
+		if arma == "":
+			q = 0.0
+		voo = arma == "voo"
+		arma = ""
+		arma_e = 9.0
+	elif i == me:
+		voo = false
+		q = maxf(q, 0.55)
+	r["q"] = q
+	r["voo"] = voo
+	var v := float(r["v"])
+	var alto := 0.914 if not fem else 0.80
+	var custo := (1.1 + 3.4 * (1.0 - q)) * alto
+	var perde := 0.022 + 0.10 * (1.0 - q)
+	if j == FOSSO:
+		custo = (2.0 + 3.2 * (1.0 - q)) if not voo else (2.9 + 4.5 * (1.0 - q))
+		perde = (0.115 + 0.12 * (1.0 - q)) if not voo else (0.055 + 0.34 * maxf(0.0, 0.75 - q))
+	var batida := q < 0.16 and (i == me or rng.randf() < 0.5)
+	if batida:
+		perde += 0.22
+		custo += 3.0
+	r["v"] = v * (1.0 - perde)
+	r["vm"] = minf(float(r["vm"]), float(r["v"]) + 0.35)
+	r["W"] = maxf(0.0, float(r["W"]) - custo / float(r["D"]))
+	r["L"] = clampf(lac + custo / float(r["D"]) * 0.7, 0.0, 1.0)
+	if i == me:
+		desc = 0.0
+		if W > 1.0:
+			return
+		if batida:
+			hud.pop("TROPEÇOU NA BARREIRA" if j != FOSSO else "CAIU NO FUNDO DO FOSSO", Hud.CORAL)
+			cam.shake = 0.5
+			Sfx.play("barra")
+		elif q > 0.78:
+			hud.pop("PASSADA CERTA" if j != FOSSO else ("POR CIMA DO FOSSO" if voo else "BOM IMPULSO NA BARREIRA"), Hud.TEAL)
+		elif q > 0.42:
+			hud.pop("PASSOU", Hud.WHITE)
+		else:
+			hud.pop("PASSADA QUEBRADA", Hud.GOLD)
+		note("barreira %d q=%.2f" % [j + 1, q])
+
+
+## Últimos metros antes da barreira: {up}{down} acertam a passada e o impulso tem hora.
+func _aproxima(r: Dictionary, dt: float) -> bool:
+	if not obs or W > 1.0 or float(r["d"]) < D0 - 14.0:
+		return false
+	var b := _proxima(float(r["d"]))
+	var g := float(b[0])
+	if g > 14.0:
+		if g < 18.0:
+			desc = 0.0
+		return false
+	if desc == 0.0:
+		# a passada chega onde chega; vir embalado ou no meio do pelotão piora o acerto
+		desc = clampf(rng.randfn(0.0, 0.24), -0.5, 0.5)
+		if absf(desc) < 0.02:
+			desc = 0.03
+	desc = clampf(desc + Ctl.dir.y * dt * 0.55, -0.55, 0.55)
+	if arma == "" and g < 5.0:
+		if Ctl.hit("x"):
+			arma = "pe" if int(b[1]) == FOSSO else "passa"
+			arma_e = g - TK
+		elif Ctl.hit("y") and int(b[1]) == FOSSO:
+			arma = "voo"
+			arma_e = g - TK
+	return true
 
 
 # ------------------------------------------------------------------ cabeça dos corredores
@@ -605,7 +729,7 @@ func _justo(r: Dictionary) -> float:
 	var cf := float(r["eco"]) * (1.0 + float(r["calor"]) * 0.7) * 0.988 * (1.0 + 0.03 * pow(maxf(float(r["L"]), 0.45), 2.0))
 	var cv := float(r["cv"])
 	var top := float(r["top"]) * (1.0 - 0.16 * pow(float(r["L"]), 1.5)) * _tampa(r)
-	var tt := (dl * cf - float(r["W"]) * float(r["D"]) * 0.97) / cv
+	var tt := (dl * cf - float(r["W"]) * float(r["D"]) * 0.97 + _pedagio(dl)) / cv
 	var v := top if tt <= dl / top else dl / tt
 	if C.has("Lg"):
 		var vg := Vr * pow(maxf(0.02, float(r["G"]) - _reserva_g(dl)) * L * float(C["Lg"]) / dl, 0.25)
@@ -615,6 +739,17 @@ func _justo(r: Dictionary) -> float:
 
 func _reserva_g(_dl: float) -> float:
 	return 0.0
+
+
+## Reserva (m) que as barreiras que faltam ainda vão cobrar.
+func _pedagio(dl: float) -> float:
+	return 0.0 if not obs else minf(dl / LO, 7.0) * (4.0 * 2.3 + 6.2)
+
+
+## Quanto dá para passar do ritmo justo para não perder a roda: só o que a reserva tiver de sobra para esta altura.
+func _margem(r: Dictionary) -> float:
+	var resta := (L - float(r["d"])) / L
+	return clampf(0.012 + 0.03 * dom(int(r["i"]), "sofrimento") + 0.22 * (float(r["W"]) - 0.92 * resta), 0.004, 0.075)
 
 
 ## Corredor livre: escolhe a linha com menos gente lenta na frente, sem dar volta à toa por fora.
@@ -707,10 +842,10 @@ func _pensa(r: Dictionary, k: int) -> void:
 		r["modo"] = "ataca"
 		r["lx"] = _linha(i, k, minf(float(r["I"]) * cv / cf, float(r["top"])))
 		return
-	var teto := Ij * (1.035 + 0.045 * dom(i, "sofrimento") * smoothstep(0.02, 0.4, W0))
+	var teto := Ij * (1.0 + _margem(r))
 	if cobre:
 		r["alvo"] = _abrigo_de(int(r["cobre"][0]), i)
-		r["I"] = maxf(teto, minf(1.0 + 0.45 * W0, Ij * 1.15))
+		r["I"] = maxf(teto, minf(1.0 + 0.45 * W0, Ij * (1.15 if L < 2000.0 or dl < 900.0 else 1.07)))
 		r["lx"] = _atras(i, k, int(r["alvo"]))
 		r["modo"] = "cobre"
 		return
@@ -825,7 +960,9 @@ func _comanda(dt: float) -> void:
 	if float(r["done"]) > 0.0 or bool(r["out"]):
 		cola = -1
 		return
-	cmd = clampf(cmd + Ctl.dir.y * dt * 0.20, 0.80, 1.60)
+	var perto := _aproxima(r, dt)
+	if not perto:
+		cmd = clampf(cmd + Ctl.dir.y * dt * 0.20, 0.80, 1.60)
 	manual_x = Ctl.dir.x
 	if absf(manual_x) < 0.25:
 		manual_x = 0.0
@@ -839,11 +976,11 @@ func _comanda(dt: float) -> void:
 			hud.pop(("NA RODA DE " + str(people[cola]["sobrenome"]).to_upper()) if cola >= 0 else "NINGUÉM POR PERTO", Hud.TEAL if cola >= 0 else Hud.WHITE)
 			if cola >= 0:
 				cmd = maxf(cmd, _justo(r) * float(r.get("cf", 1.0)) / float(r["cv"]) * 1.05)
-	if Ctl.hit("x"):
+	if Ctl.hit("x") and not perto:
 		_acao(r)
 	if W > 1.0 and (Ctl.hit("a") or Ctl.hit("b") or absf(manual_x) > 0.5) and not Ctl.bot_on:
 		_chama("comando")
-	if Ctl.hit("y") and C.has("W") and not final_ok:
+	if Ctl.hit("y") and C.has("W") and not final_ok and not perto:
 		_troca_tempo()
 
 
@@ -981,7 +1118,7 @@ func _pousa() -> void:
 	W = 1.0
 	var por := chamado
 	chamado = ""
-	vivo = maxf(vivo, {"comando": 7.0, "ataque": 11.0, "final": 9999.0}.get(por, 10.5))
+	vivo = maxf(vivo, {"comando": 7.0, "ataque": 11.0, "final": 9999.0}.get(por, 9.0))
 	if por == "final":
 		_manchete("RETA FINAL DA PROVA" if estrada else "ÚLTIMOS %d m" % (roundi((L - float(run[me]["d"])) / 50.0) * 50), 2.6)
 
@@ -1095,6 +1232,8 @@ func _desenha(i: int, dt: float) -> void:
 
 
 func _passo(r: Dictionary, a: Athlete, v: float, dt: float) -> void:
+	if obs and _no_ar(r, a, float(r["d"]) + off):
+		return
 	a.run_at(v)
 	# corpo entra na curva; no ataque o tronco vai à frente
 	var tomba := clampf(_k(float(r["d"])) * v * v / 9.8, 0.0, 0.25)
@@ -1103,6 +1242,43 @@ func _passo(r: Dictionary, a: Athlete, v: float, dt: float) -> void:
 	inc -= 4.0 * smoothstep(0.7, 1.0, float(r["L"]))
 	var era: Vector3 = a.layers.get(1, Vector3.ZERO)
 	a.layers[1] = era.lerp(Vector3(inc, 0, 0), 1.0 - exp(-dt * 4.0))
+
+
+## Barreira e fosso, pela posição desenhada: a pose depende só de onde o corpo está em relação à travessa.
+func _no_ar(r: Dictionary, a: Athlete, d: float) -> bool:
+	if d < D0 - 2.0 or d > L:
+		return false
+	var s := d - D0 if d < D0 else fposmod(d - D0, LO)
+	var hb := 0.762 if fem else 0.914
+	for j in BO.size():
+		var z := s - BO[j]
+		if z < -TK or z > 4.6:
+			continue
+		if j == FOSSO:
+			if z > 2.9 and float(r.get("zf", 9.0)) <= 2.9 and not agua.is_empty():
+				var p := agua[_agua_n % agua.size()]
+				_agua_n += 1
+				var q := _xf(d, float(r["x"]))
+				Fx.at(p, q * Vector3(0, 0.05, 0.1), (q.basis.z * 0.7 + Vector3.UP).normalized())
+				Sfx.em("agua", q.origin, 0.7)
+				gesto_em(int(r["i"]), "pouso", 0.7)
+			r["zf"] = z
+			if not bool(r.get("voo", false)):
+				if z < 4.3:
+					a.set_rig(Cena.pe_na_barreira(z, a.hip_h, hb), 0.12)
+					return true
+				return false
+		var fim := LD if j != FOSSO else 3.0
+		if z < fim:
+			if a.clip != "barreira" or a.mode != 0:
+				a.play("barreira", {"blend": 0.08, "loop": false})
+			a.speed = 0.0
+			a.clip_t = clampf((z + TK) / (fim + TK) * 0.80, 0.0, 0.98) * Clips.length("barreira")
+			a.hip_turn = Quaternion.IDENTITY
+			return true
+	if a.clip == "barreira":
+		a.play("corrida", {"blend": 0.12})
+	return false
 
 
 func _intro_cam(u: float) -> void:
@@ -1182,10 +1358,10 @@ func _hud(h: Hud) -> void:
 
 
 func _distancia(falta: float) -> String:
-	var q := _volta_m()
-	var tot := int(ceilf(L / q))
-	var n := clampi(tot - int(ceilf(falta / q)) + 1, 1, tot)
-	return "VOLTA %d DE %d  ·  FALTAM %s m" % [n, tot, _milhar(int(ceilf(falta)))]
+	var n := int(ceilf(falta / _volta_m() - 0.0001))
+	if n <= 1:
+		return "ÚLTIMA VOLTA  ·  %s m" % _milhar(int(ceilf(falta)))
+	return "FALTAM %d VOLTAS  ·  %s m" % [n, _milhar(int(ceilf(falta)))]
 
 
 static func _milhar(n: int) -> String:
@@ -1207,6 +1383,12 @@ func _avisos(h: Hud, r: Dictionary) -> void:
 		var u := clampf((gun - float(ataque["t"])) / 1.6, 0.0, 1.3)
 		h.ring(u, u < 1.0, "x", "RESPONDA A " + str(people[int(ataque["i"])]["sobrenome"]).to_upper(), Vector2(h.W * 0.5, h.H - 330))
 		return
+	if obs and float(r["d"]) > D0 - 9.0:
+		var b := _proxima(float(r["d"]))
+		var g := float(b[0])
+		if g < 13.0:
+			_faixa(h, g, int(b[1]))
+			return
 	var s := ""
 	var cor := Hud.TEAL
 	if bool(r["apagou"]):
@@ -1241,6 +1423,25 @@ func _painel(h: Hud, r: Dictionary) -> void:
 		h.bar(Rect2(x + 652, y + 10, 210, 20), g, Hud.GOLD if g > 0.18 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Glicogênio")
 	else:
 		h.bar(Rect2(x + 652, y + 10, 210, 20), l, Hud.GOLD if l < 0.7 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Lactato")
+
+
+## Chegada à barreira: anel do impulso e ponteiro da passada (curta à esquerda, longa à direita).
+func _faixa(h: Hud, g: float, j: int) -> void:
+	var c := Vector2(h.W * 0.5, h.H - 330)
+	var fosso := j == FOSSO
+	h.ring(1.0 - (g - TK) / 9.0, absf(g - TK) < 0.42 * ease_k(), "x", "PÉ NA BARREIRA" if fosso else "SALTE", c)
+	if fosso:
+		h.hint_at(Vector2(c.x + 150, c.y), "{y} por cima: rápido e arriscado", 23)
+	var q := Rect2(c.x - 130, c.y + 66, 260, 12)
+	h.rect(q.grow(4), Color(Hud.NAVY, 0.85), 5)
+	h.draw_rect(Rect2(q.get_center().x - 26, q.position.y, 52, q.size.y), Hud.TEAL)
+	var x := q.get_center().x + desc * q.size.x
+	h.draw_rect(Rect2(x - 4, q.position.y - 7, 8, q.size.y + 14), Hud.WHITE)
+	var s := "PASSADA CERTA" if absf(desc) < 0.1 else ("{up} ALONGUE" if desc < 0.0 else "{down} ENCURTE")
+	if absf(desc) < 0.1:
+		h.text(Vector2(c.x, q.end.y + 22), s, 20, Hud.TEAL, "texto_forte", 0, 5)
+	else:
+		h.hint_at(Vector2(c.x - h.hint_w(s, 22) * 0.5, q.end.y + 22), s, 22, Hud.GOLD)
 
 
 func _zonas(h: Hud, q: Rect2, r: Dictionary) -> void:
@@ -1316,6 +1517,12 @@ func _bot(_dt: float) -> void:
 	var k := int(r["pos"]) - 1
 	var cf := float(r.get("cf", 1.0))
 	var Ij := _justo(r) * cf / float(r["cv"])
+	if obs and W <= 1.0 and float(r["d"]) > D0 - 14.0:
+		var b := _proxima(float(r["d"]))
+		if float(b[0]) < 14.0:
+			Ctl.bot_dir.y = clampf(-desc * 9.0, -1.0, 1.0) if absf(desc) > 0.06 else 0.0
+			Ctl.bot_btn["x"] = float(b[0]) - TK < 0.05 + 0.25 * sin(gun * 7.0)
+			return
 	# último ataque: quando a reserva paga o caminho até a linha
 	var foge := dl < _alcance(r) * 0.92 and dl < 420.0 or dl < 140.0
 	if foge:
@@ -1328,7 +1535,7 @@ func _bot(_dt: float) -> void:
 		var j := _escolhe_roda()
 		if j >= 0 and float(run[j]["d"]) - float(r["d"]) < 9.0 and float(run[j]["v"]) < _justo(r) * 1.07:
 			Ctl.bot_btn["b"] = true
-	var quero := Ij * (1.045 if cola >= 0 else 0.997)
+	var quero := Ij * (1.0 + _margem(r) if cola >= 0 else 0.997)
 	Ctl.bot_dir.y = clampf((quero - cmd) * 12.0, -1.0, 1.0)
 	if foge or cola < 0:
 		var lx := _linha(me, k, float(r["v"]) + (0.4 if foge else 0.0))

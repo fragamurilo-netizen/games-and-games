@@ -256,7 +256,9 @@
   "hip_saltos": {"pico": 38, "pesos": {"conjunto": 1.4, "aproximacao": 1.4, "cavalo": 1.1, "equilibrio": 0.8, "linha": 0.9, "frieza": 0.9}},
   "adestramento": {"pico": 39, "pesos": {"conjunto": 1.5, "figuras": 1.4, "cavalo": 1.1, "postura": 0.9, "ritmo": 0.9, "frieza": 0.6}},
   "cce": {"pico": 37, "pesos": {"conjunto": 1.3, "aproximacao": 1.1, "cavalo": 1.1, "figuras": 0.8, "coragem": 0.9, "ritmo": 0.7, "resistencia": 0.6}},
-  "pentatlo": {"pico": 27.5, "pesos": {"esgrima": 1.2, "natacao": 1, "obstaculos": 1.1, "tiro": 1.2, "corrida": 1.3, "transicao": 0.5, "frieza": 0.8}}
+  "pentatlo": {"pico": 27.5, "pesos": {"esgrima": 1.2, "natacao": 1, "obstaculos": 1.1, "tiro": 1.2, "corrida": 1.3, "transicao": 0.5, "frieza": 0.8}},
+  "obstaculos": {"pico": 27, "pesos": {"limiar": 1.2, "resistencia": 1.2, "economia": 1, "arrancada": 0.9, "ataque_barreira": 1.1, "ritmo_barreira": 0.6, "posicao": 0.8, "leitura": 0.7, "ritmo": 0.6, "sofrimento": 1}},
+  "marcha": {"pico": 30, "pesos": {"limiar": 1.2, "resistencia": 1.3, "economia": 1.1, "passada": 1.4, "relaxamento": 0.9, "calor": 0.8, "ritmo": 1, "leitura": 0.5, "sofrimento": 0.9, "frieza": 0.6}}
  },
  "provas": {
   "velocidade": ["100m", "100m_f"],
