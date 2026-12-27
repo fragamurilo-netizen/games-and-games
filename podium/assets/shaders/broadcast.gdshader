@@ -35,18 +35,27 @@ void fragment() {
 			c = vec3(textureLod(frame, uv + ca, 0.).r, raw.g, textureLod(frame, uv - ca, 0.).b);
 		}
 		float mid = luma(c);
-		float north = luma(textureLod(frame, uv - dy, 0.).rgb);
-		float south = luma(textureLod(frame, uv + dy, 0.).rgb);
-		float west = luma(textureLod(frame, uv - dx, 0.).rgb);
-		float east = luma(textureLod(frame, uv + dx, 0.).rgb);
-		float hi = max(max(north, south), max(west, east));
-		float lo = min(min(north, south), min(west, east));
+		vec3 n = textureLod(frame, uv - dy, 0.).rgb;
+		vec3 s = textureLod(frame, uv + dy, 0.).rgb;
+		vec3 w = textureLod(frame, uv - dx, 0.).rgb;
+		vec3 e = textureLod(frame, uv + dx, 0.).rgb;
+		vec3 viz = (n + s + w + e) * 0.25;
+		// Inclui o centro no contraste local. Um brilho isolado não deve
+		// receber nitidez extra quando os quatro vizinhos têm o mesmo tom.
+		float north = luma(n);
+		float south = luma(s);
+		float west = luma(w);
+		float east = luma(e);
+		float hi = max(mid, max(max(north, south), max(west, east)));
+		float lo = min(mid, min(min(north, south), min(west, east)));
 		float weight = (1.0 - smoothstep(0.095, 0.32, hi - lo)) * smoothstep(0.03, 0.18, mid);
-		float signal = clamp(mid - (north + south + west + east) * 0.25, -0.04, 0.04);
+		float signal = clamp(mid - luma(viz), -min(0.04, mid - lo), min(0.04, hi - mid));
 		c += signal * weight * detail;
-		// nas bordas de contraste forte a lente é um pouco mais mole que o computador
-		vec3 viz = (textureLod(frame, uv - dy, 0.).rgb + textureLod(frame, uv + dy, 0.).rgb + textureLod(frame, uv - dx, 0.).rgb + textureLod(frame, uv + dx, 0.).rgb) * 0.25;
-		c = mix(c, viz, (look == 2 ? 0.12 : 0.04) * smoothstep(0.12, 0.45, hi - lo));
+		// Só a lente de cinema difunde as altas luzes; a tela de jogo já
+		// recebe o antisserrilhado antes deste passe, sem atingir o HUD.
+		if (look == 2) {
+			c = mix(c, viz, 0.12 * smoothstep(0.12, 0.45, hi - lo));
+		}
 		// halo: a luz forte atravessa o sensor, volta e deixa um contorno quente
 		vec3 halo = look == 2 ? max(textureLod(frame, uv, 4.5).rgb - 0.72, vec3(0.)) : vec3(0.);
 		c += halo * vec3(0.17, 0.075, 0.035) * (1.0 - mid);

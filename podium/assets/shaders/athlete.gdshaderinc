@@ -249,6 +249,7 @@ instance uniform vec4 carga : instance_index(11) = vec4(0.0); // elevação dos 
 instance uniform vec4 inercia_corpo : instance_index(12) = vec4(0.0); // tronco xy, bacia xy, em metros
 instance uniform vec4 pegada : instance_index(13) = vec4(0.0); // mãos fechadas, impulso dos pés
 instance uniform vec4 balanco : instance_index(14) = vec4(0.0); // coxas e panturrilhas, em metros
+instance uniform vec4 torso_load : instance_index(15) = vec4(0.0); // flexão, inclinação, torção e esforço do tronco
 uniform vec2 apoio_muscular = vec2(0.0);
 uniform vec4 volume = vec4(1.0);             // braço, quadríceps, posteriores e panturrilha
 uniform vec3 eixo_braco = vec3(0.0);        // z do osso no ombro, cotovelo e punho, a partir do pescoço
@@ -335,8 +336,24 @@ vec2 musculo(vec4 a, vec4 b) {
 		float calf_pull = (0.17 * support + 0.08 * rate) * volume.w * (1.0 - f) * gomo(v, 0.655, 0.09);
 		glide = apoio_muscular.y * (rate * thigh_pull + calf_pull);
 	} else {
-		// A lateral da caixa torácica acompanha o esforço dos braços.
-		h = (0.17 * shoulder + 0.12 * carga.z) * gomo(abs(a.x), 0.74, 0.19) * gomo(b.z, 0.68, 0.15);
+		// A caixa torácica gira sobre a bacia. O oblíquo encurta
+		// na diagonal que fecha e o dorsal acompanha o braço oposto.
+		float side = smoothstep(-0.19, 0.19, a.x) * 2.0 - 1.0;
+		float front = smoothstep(-0.045, 0.056, a.y);
+		float ax = abs(a.x);
+		float bend = max(0.0, torso_load.y * side);
+		float turn = max(0.0, torso_load.z * side * (2.0 * front - 1.0));
+		float crunch = max(0.0, torso_load.x * (2.0 * front - 1.0));
+		float core = torso_load.w;
+		float lat = 0.18 * shoulder + 0.13 * carga.z + 0.24 * turn;
+		float oblique = 0.14 * core + 0.31 * turn + 0.28 * bend;
+		float rectus = 0.18 * core + 0.28 * crunch;
+		h = lat * gomo(ax, 0.74, 0.19) * gomo(b.z, 0.68 - 0.03 * turn, 0.15);
+		h += oblique * gomo(ax, 0.58, 0.21) * gomo(b.z, 0.38 + 0.14 * ax, 0.16);
+		h += rectus * gomo(ax, 0.21, 0.19) * gomo(b.z, 0.45 - 0.03 * crunch, 0.18) * (0.65 + 0.35 * front);
+		float reach = esq ? pegada.x : pegada.y;
+		h += (0.19 * shoulder + 0.16 * reach * core) * gomo(ax, 0.47, 0.29) * gomo(b.z, 0.75 + 0.04 * shoulder, 0.10) * front;
+		h *= 1.0 - smoothstep(0.17, 0.50, a.z);
 	}
 	return vec2(clamp(h, 0.0, 1.20), clamp(glide, -0.22, 0.22));
 }
@@ -348,6 +365,10 @@ vec3 balanca(vec4 a, vec4 b, vec3 n) {
 		return vec3(0.0);
 	}
 	vec2 s = a.x > 0.0 ? balanco.xz : balanco.yw;
+	// Na impulsão a contração reduz o movimento residual das fibras.
+	float support = a.x > 0.0 ? pegada.z : pegada.w;
+	float drive = abs(a.x > 0.0 ? impulso.z : impulso.w);
+	s *= vec2(1.0 - 0.31 * drive, 1.0 - 0.43 * support) * apoio_muscular.y;
 	float tras = 1.0 - smoothstep(-0.03, 0.045, a.y - mix(eixo_perna.y, eixo_perna.z, 0.5));
 	float coxa = gomo(b.y, 0.25, 0.130);
 	float pant = gomo(b.y, 0.640, 0.090) * (0.25 + 0.75 * tras);
@@ -359,6 +380,7 @@ vec3 balanca(vec4 a, vec4 b, vec3 n) {
 uniform sampler2D cloth_tex : filter_nearest, repeat_disable;
 uniform int cloth_rows = 0;
 uniform float cloth_on = 0.0;
+varying vec2 cloth_response; // compressão longitudinal média e afastamento da superfície
 #endif
 
 void vertex() {
@@ -366,10 +388,14 @@ void vertex() {
 	rosto(VERTEX, NORMAL, TANGENT, CUSTOM2);
 #endif
 #ifdef CLOTH
+	cloth_response = vec2(0.0);
 	if (cloth_on > 0.5) {
 		ivec2 vc = ivec2(VERTEX_ID % 128, VERTEX_ID / 128);
-		VERTEX = texelFetch(cloth_tex, vc, 0).xyz;
-		NORMAL = texelFetch(cloth_tex, vc + ivec2(0, cloth_rows), 0).xyz;
+		vec4 point = texelFetch(cloth_tex, vc, 0);
+		vec4 orientation = texelFetch(cloth_tex, vc + ivec2(0, cloth_rows), 0);
+		VERTEX = point.xyz;
+		NORMAL = orientation.xyz;
+		cloth_response = vec2(point.w - 1.0, orientation.w);
 	}
 #endif
 	vec2 flex = musculo(CUSTOM0, CUSTOM1);

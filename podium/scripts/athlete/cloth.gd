@@ -184,7 +184,8 @@ static func _dress(a: Athlete, pieces: Array) -> void:
 			else:
 				fabric.z *= 0.32
 		var shorts := kind == "baixo_s" and float(a.spec.get("perna", 0.3)) < 0.6
-		ps.append({"shorts": shorts, "judogi": kind == Garment.GiBelt.TAG and a.body["L"].has("gi_lapel"), "fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
+		var shirt := kind == "cima_s" and not bool(a.spec.get("por_dentro", false))
+		ps.append({"shorts": shorts, "shirt": shirt, "judogi": kind == Garment.GiBelt.TAG and a.body["L"].has("gi_lapel"), "fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
 	a.cloth = {"p": ps, "fresh": true, "live": false, "dt": 0.0, "last": 1.0 / 60.0, "o": Vector3.ZERO, "b": Basis.IDENTITY}
 	if LaceMotion.applies(a.spec):
 		a.cloth["laces"] = LaceMotion.new()
@@ -330,7 +331,11 @@ static func tick() -> void:
 			pc.encode_float(40, p["rows"])
 			# A malha do obi vem depois da última partícula do casaco.
 			var coat := int(Garment._topo["cima_s"]["n"]) if p["judogi"] else 0
-			pc.encode_u32(44, 0x80000000 if p["shorts"] else coat)
+			if p["shorts"]:
+				coat = 0x80000000
+			elif p["shirt"]:
+				coat = 0x40000000
+			pc.encode_u32(44, coat)
 			pc.encode_float(48, fabric.x)
 			pc.encode_float(52, fabric.y)
 			pc.encode_float(56, fabric.z)

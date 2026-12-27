@@ -345,6 +345,11 @@ void fragment() {
 		if (hw < 0.01 && px < 0.008 && abs(c1.w) < 0.2) {
 			irregular = relevo_corpo(c, px);
 		}
+		// A pele esticada sobre o ventre muscular tem o poro mais
+		// raso. Os sulcos adjacentes conservam a textura em repouso.
+		float tension = smoothstep(0.04, 0.88, tensa) * corpo_;
+		float plane = tension * smoothstep(0.26, 0.74, mus.a);
+		poro *= 1.0 - 0.23 * plane;
 		float veia = mus.b * veias * (0.40 + 0.60 * max(esforco, 0.7 * tensa)) * corpo_;
 		if (veia > 0.004 && px < 0.006) {
 			irregular += 0.0009 * veia * (1.0 - smoothstep(0.0025, 0.006, px));
@@ -352,7 +357,7 @@ void fragment() {
 		}
 		// A malha muda de silhueta. A normal acompanha a inclinação do volume.
 		NORMAL = sobe(NORMAL, VERTEX, irregular + tensa * massa * (0.63 + 0.25 * derme.w));
-		c *= 1.0 + vec3(0.046, -0.033, -0.060) * tensa * esforco;
+		c *= 1.0 + vec3(0.057, -0.034, -0.058) * tension * max(esforco, 0.5 * carga.z);
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(fi.rg, 1.0), mix(0.95, 1.45, hw) * poro * lado);
 		c *= 1.0 + (fi.b - 0.5) * 0.34 * poro;
 		// Melanina em pequenas ilhas e vasos mais difusos, em escalas
@@ -367,6 +372,7 @@ void fragment() {
 		c *= 1.0 + 0.16 * clamp(curva, 0.0, 1.0);
 		c *= mix(vec3(0.70, 0.52, 0.47), vec3(1.0), smoothstep(0.15, 0.85, rel.b));
 		rough = mix(0.62, 0.40, zona.a) + (fi.a - 0.5) * mix(0.22, 0.34, hw) + hw * 0.09 * (noise2(suv * 620.0) - 0.5);
+		rough -= 0.036 * plane;
 		if (body_hair > 0.01 && px < 0.0019 && hw < 0.01 && abs(c1.w) < 0.2) {
 			limb_hair(c, rough, px, water);
 		}

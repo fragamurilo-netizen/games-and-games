@@ -1,11 +1,17 @@
 class_name Duel
 extends Sport
-## Confrontos: o jogador entra na semifinal (ou nas quartas) e disputa o ouro ou o bronze.
+## Confrontos por eliminação direta ou em grupos seguidos de eliminatórias.
 ## O esporte escreve _match() para começar um confronto, _foes(p, fora) para dizer quem entra
 ## em cena e chama over(venceu, texto) no fim.
 
-const NAMES := {"q": "QUARTAS DE FINAL", "s": "SEMIFINAL", "f": "FINAL", "b": "DISPUTA DO BRONZE"}
+const NAMES := {"o":"OITAVAS DE FINAL", "p":"REPESCAGEM",
+	"g1":"GRUPOS · 1ª RODADA", "g2":"GRUPOS · 2ª RODADA", "g3":"GRUPOS · 3ª RODADA",
+	"g4":"GRUPOS · 4ª RODADA", "g5":"GRUPOS · 5ª RODADA", "g6":"GRUPOS · 6ª RODADA",
+	"g7":"GRUPOS · 7ª RODADA",
+	"q": "QUARTAS DE FINAL", "s": "SEMIFINAL", "f": "FINAL", "b": "DISPUTA DO BRONZE"}
 
+var cup: Tournament
+var table_since := -100.0
 var home: Array[Athlete] = []
 var away: Array[Athlete] = []
 var stage := "s"
@@ -15,6 +21,7 @@ var pts := [0, 0]
 var live := false
 var log_txt: Array = []
 var _job := -1
+var _next_round := ""
 var _last_call := -20.0
 var _speaker: Athlete
 var _listener: Athlete
@@ -23,6 +30,13 @@ var _talk_number := 0
 
 
 func _bracket() -> void:
+	if ev.has("pools"):
+		cup = Tournament.new()
+		cup.start(ev,people,me)
+		stage = cup.stage
+		foe = cup.opponent
+		who[stage] = foe
+		return
 	var o: Array = []
 	for i in people.size():
 		if i != me:
@@ -76,6 +90,18 @@ func build() -> void:
 	super.build()
 
 
+## Só duas seleções estão em cena. A posição no quadro de competidores
+## não é um índice da escalação (o primeiro pode ser o goleiro).
+func athlete_of(i: int) -> Athlete:
+	if i<0 or i>=people.size() or i not in [me,foe]:
+		return null
+	var side := home if i==me else away
+	for actor: Athlete in side:
+		if is_instance_valid(actor) and is_same(actor.info,people[i]):
+			return actor
+	return null if side.is_empty() else side[0]
+
+
 func foe_p() -> Dictionary:
 	return people[foe]
 
@@ -106,28 +132,52 @@ func over(win: bool, txt := "") -> void:
 		return
 	report.close(self, win, txt)
 	live = false
-	_acknowledge(home, away, win)
-	_acknowledge(away, home, not win)
+	var score := _match_score()
+	var tied: bool = cup != null and cup.can_draw() and score[0] == score[1]
 	log_txt.append([stage, win, txt])
-	hud.say("VITÓRIA" if win else "DERROTA", txt, Hud.GOLD if win else Hud.CORAL, 2.8)
-	if win:
-		cheer(1.0)
-	else:
-		Sfx.aww(0.9)
+	if not tied:
+		_acknowledge(home, away, win)
+		_acknowledge(away, home, not win)
+		if win:
+			cheer(1.0)
+		else:
+			Sfx.aww(0.9)
 	var nx := ""
-	match stage:
-		"q": nx = "s" if win else ""
-		"s": nx = "f" if win else "b"
+	var pause := 3.2
+	if cup != null:
+		cup.submit(score[0],score[1],win)
+		nx = cup.stage
+		if stage.begins_with("g"):
+			table_since = t
+			pause = 5.4
+			if not nx.begins_with("g"):
+				txt += "   ·   " + ("Classificação garantida" if nx != "" else "Fim da campanha")
+		if nx != "":
+			who[nx] = cup.opponent
+	else:
+		match stage:
+			"q": nx = "s" if win else ""
+			"s": nx = "f" if win else "b"
+	hud.say("EMPATE" if tied else ("VITÓRIA" if win else "DERROTA"), txt, Hud.WHITE if tied else (Hud.GOLD if win else Hud.CORAL), 2.8)
 	if nx == "":
-		after(3.0, _close)
+		after(pause - 0.2, _close)
 		return
-	stage = nx
-	foe = who[nx]
+	_prepare_round(nx, pause)
+
+
+## A classificatória da escalada também prepara o rival por este caminho.
+## O placar mantém quem acabou de jogar até a troca de fase e de uniforme.
+func _prepare_round(nx: String, pause: float) -> void:
+	_next_round = nx
 	var sp: Array = []
-	for c: Array in _side(foe_p(), true):
+	for c: Array in _side(people[who[nx]], true):
 		sp.append(Cast.spec_of(c[0], Kits.make(c[1], c[0], c[2])[0]))
 	_job = Cast.start(sp)
-	after(3.2, _swap)
+	after(pause, func() -> void: cine.next_match(_swap))
+
+
+func _match_score() -> Array:
+	return pts
 
 
 ## Duas falas breves na pausa. As escolhas dependem do lance e da
@@ -200,6 +250,9 @@ func _acknowledge(side: Array[Athlete], rivals: Array[Athlete], won: bool) -> vo
 
 func _swap() -> void:
 	Cast.wait(_job)
+	stage = _next_round
+	_next_round = ""
+	foe = who[stage]
 	var n := home.size()
 	for a in away:
 		ath.erase(a)
@@ -222,6 +275,9 @@ func _swapped() -> void:
 
 
 func _close() -> void:
+	if cup != null:
+		_places(cup.ranked)
+		return
 	var order: Array = []
 	var win: bool = log_txt[-1][1]
 	var a: int = who["f"]
@@ -243,6 +299,10 @@ func _close() -> void:
 			rest.append(i)
 	rest.sort_custom(func(x: int, y: int) -> bool: return float(people[x]["forca"]) > float(people[y]["forca"]))
 	order += rest
+	_places(order)
+
+
+func _places(order: Array) -> void:
 	var rows: Array = []
 	for k in order.size():
 		rows.append({"p": people[order[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else "%dº" % (k + 1)})
@@ -251,4 +311,4 @@ func _close() -> void:
 
 ## Nível do adversário (0..1) já com a dificuldade.
 func lv() -> float:
-	return clampf(power(foe) + {"q": -0.10, "s": -0.03, "f": 0.05, "b": 0.0}[stage], 0.1, 1.1)
+	return clampf(power(foe) + {"q": -0.10, "s": -0.03, "f": 0.05, "b": 0.0}.get(stage,-0.08), 0.1, 1.1)

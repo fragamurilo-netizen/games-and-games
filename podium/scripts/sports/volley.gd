@@ -46,6 +46,10 @@ var ring_u := -1.0
 var ring_lab := ""
 var rally := 0
 var win_pts := 7
+var sets_won := [0,0]
+var set_target := 1
+var first_server := 0
+var set_scores := PackedStringArray()
 var dust: GPUParticles3D
 const VolleyNet := preload("res://scripts/venue/volley_net.gd")
 var net: VolleyNet
@@ -277,7 +281,7 @@ func _surround() -> void:
 
 
 func _score_boards() -> void:
-	PropsLutas.score(boards, faces, str(P()["pais"]), str(pts[0]), str(foe_p()["pais"]), str(pts[1]), "SET 1", "Saque: %s" % str((P() if server == 0 else foe_p())["pais"]))
+	PropsLutas.score(boards, faces, str(P()["pais"]), str(pts[0]), str(foe_p()["pais"]), str(pts[1]), "SET %d" % (1 + set_scores.size()), "Saque: %s" % str((P() if server == 0 else foe_p())["pais"]))
 
 
 func _movers() -> void:
@@ -305,11 +309,21 @@ func W(s: int, q: Vector2, y := 0.0) -> Vector3:
 	return Vector3(q.x, y, q.y) if s == 0 else Vector3(-q.x, y, -q.y)
 
 
+func _match_score() -> Array:
+	return sets_won
+
+
 func _match() -> void:
+	sets_won = [0,0]
+	set_scores.clear()
+	if int(Save.opt("dur")) == 3:
+		win_pts = 21 if beach else 25
+		set_target = 2 if beach else 3
 	tendencies.clear()
 	defense_read = Vector3.ZERO
 	rival_style = ["potência", "colocação", "equilibrado"][posmod(int(foe_p().get("semente", 0)), 3)]
 	server = rng.randi() % 2
+	first_server = server
 	pts = [0, 0]
 	rot = [rng.randi() % 2, rng.randi() % 2] if beach else [0, rng.randi() % 6]
 	wind = Vector3.ZERO
@@ -1640,15 +1654,27 @@ func _after_point() -> void:
 	for s in 2:
 		for m: Mover in M[s]:
 			m.release()
-	if maxi(a, b) >= win_pts and absi(a - b) >= 2 or maxi(a, b) >= win_pts + 3:
-		st = "fim"
+	if (maxi(a,b) >= win_pts and absi(a-b) >= 2) or (set_target == 1 and maxi(a,b) >= win_pts+3):
 		var win := a > b
+		var winner := 0 if win else 1
+		sets_won[winner] += 1
+		set_scores.append("%d–%d" % [a,b])
+		if sets_won[winner] < set_target:
+			var deciding := set_scores.size() == set_target*2-2
+			if deciding:
+				win_pts = 15
+			pts = [0,0]
+			server = rng.randi()%2 if deciding else (first_server+set_scores.size())%2
+			hud.say("SET DECISIVO" if deciding else "FIM DO SET", "  /  ".join(set_scores), Hud.GOLD, 2.0)
+			_new_point()
+			return
+		st = "fim"
 		for m: Mover in M[0 if win else 1]:
 			m.goal = m.p
 			m.clip("comemorar_pulo", {"blend": 0.3, "from": 0.0}, 9.0)
-		over(win, "%d a %d" % [a, b])
+		over(win, "%d a %d" % sets_won if set_target > 1 else "%d a %d" % [a,b])
 	else:
-		if beach and (a + b) % 7 == 0:
+		if beach and (a+b) % (5 if win_pts == 15 else 7) == 0:
 			wind = -wind
 			hud.say("TROCA DE LADO", "O vento agora sopra do outro lado", Hud.WHITE, 1.6)
 		_new_point()
@@ -1732,7 +1758,7 @@ func _spt(w: Vector3) -> Vector2:
 func _hud(h: Hud) -> void:
 	if phase != "play":
 		return
-	h.score(P(), foe_p(), str(pts[0]), str(pts[1]), "PRAIA" if beach else "VÔLEI", NAMES[stage])
+	h.score(P(), foe_p(), str(pts[0]), str(pts[1]), "PRAIA" if beach else "VÔLEI", NAMES[stage], [["S %d" % sets_won[0],"S %d" % sets_won[1]]] if set_target > 1 else [])
 	if st in ["saque", "jogo"]:
 		h.text(Vector2(h.W - 48, h.H - 116), _defense_note(), 20, Hud.GOLD, "texto_forte", 1, 4)
 	var m := _who()

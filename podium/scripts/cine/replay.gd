@@ -127,6 +127,8 @@ func record(dt: float, cam: TvCam) -> void:
 	var f := _grab()
 	f["t"] = clock
 	f["at"] = cam.at
+	if root is TeamSport or root is Volley:
+		f["ball"] = root.bp
 	f["eye"] = cam.pos
 	f["z"] = cam.zoom
 	# O pedido da prova pode ser diferente da imagem que o jogador viu na TV.

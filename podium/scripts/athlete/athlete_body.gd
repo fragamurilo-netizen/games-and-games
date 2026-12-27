@@ -1186,7 +1186,7 @@ static func _hair_proc(tx: Texture2D) -> float:
 ## Mede no esqueleto final, depois da IK e também no replay. A velocidade
 ## angular distingue a flexão da extensão mesmo quando o ângulo é igual.
 ## Os últimos ângulos brutos não dependem do limiar de envio ao shader.
-static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0, air := 0.0) -> void:
+static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0, air := 0.0, detail := 1.0) -> void:
 	var sk: Skeleton3D = b["skeleton"]
 	var gp: Array = b["bones"]
 	var a := Vector4.ZERO
@@ -1213,12 +1213,20 @@ static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0, air := 0.
 		var bend := Quaternion.IDENTITY.angle_to(sk.get_bone_pose_rotation(middle))
 		tension[s] = smoothstep(0.28, 1.16, bend)
 		tension[s + 2] = smoothstep(0.10, 0.66, -sk.get_bone_pose_rotation(Bn.DEDOS_PE_E + s).get_euler().x)
-	var first := last.size() != 10
+	# A caixa torácica trabalha em relação à bacia. Girar o atleta
+	# inteiro não deve contrair o abdômen nem vincar a camisa.
+	var chest := sk.get_bone_pose_rotation(Bn.COLUNA) * sk.get_bone_pose_rotation(Bn.PEITO)
+	var up := chest * Vector3.UP
+	var front := chest * Vector3.BACK
+	var brace := clampf(0.38 * load.z + 0.24 * maxf(tension.x, tension.y) + 0.55 * absf(up.z) + 0.37 * absf(front.x), 0.0, 1.0)
+	var trunk := Vector4(1.85 * up.z, 2.85 * up.x, 1.65 * front.x, brace).clampf(-1.0, 1.0)
+	var first := last.size() != 12
 	var drive := Vector4.ZERO
 	if first:
-		last.assign([a, c, drive, load, angles, drive, tension, c, load, tension])      # enviados; depois o estado de cada ativação
+		last.assign([a, c, drive, load, angles, drive, tension, c, load, tension, trunk, trunk])      # enviados; depois o estado de cada ativação
 	elif dt > 0.0 and dt <= 0.16:
 		# o músculo liga em uns 40 ms e leva o triplo para soltar
+		trunk = _activate(last[11], trunk, dt)
 		tension = _activate(last[9], tension, dt)
 		c = _activate(last[7], c, dt)
 		load = _activate(last[8], load, dt)
@@ -1230,12 +1238,14 @@ static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0, air := 0.
 	last[8] = load
 	load.w = air                     # peito cheio ou vazio (Acabamento)
 	last[9] = tension
+	last[11] = trunk
 	var mi: MeshInstance3D = b["mesh"]
-	_flex_param(mi, last, 0, &"dobra", a, first)
-	_flex_param(mi, last, 1, &"forca", c, first)
-	_flex_param(mi, last, 2, &"impulso", drive, first)
-	_flex_param(mi, last, 3, &"carga", load, first)
-	_flex_param(mi, last, 6, &"pegada", tension, first)
+	_flex_param(mi, last, 0, &"dobra", a * detail, first)
+	_flex_param(mi, last, 1, &"forca", c * detail, first)
+	_flex_param(mi, last, 2, &"impulso", drive * detail, first)
+	_flex_param(mi, last, 3, &"carga", load * detail, first)
+	_flex_param(mi, last, 6, &"pegada", tension * detail, first)
+	_flex_param(mi, last, 10, &"torso_load", trunk * detail, first)
 
 
 static func _activate(from: Vector4, to: Vector4, dt: float) -> Vector4:

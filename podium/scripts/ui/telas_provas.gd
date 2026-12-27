@@ -333,6 +333,14 @@ static func pause(g: Node, h: Hud) -> void:
 		h.text(Vector2(M, y0 + rh * options.size() + 18), options[g.psel][1], 21, Hud.DIM.lightened(0.2), "texto", -1)
 	if g.live_plan():
 		_strategy(g, h, M, minf(555.0, h.W * 0.43))
+	if g.sport is Duel and g.sport.cup != null:
+		var label := "{guide} Como jogar" if g.show_group else "{guide} Classificação"
+		h.hint_at(Vector2(h.W-M-246,h.H-103),label,22,Hud.GOLD)
+		h.clickables.append([Rect2(h.W-M-270,h.H-129,285,52),"grupo"])
+		if g.show_group:
+			GroupBoard.draw(h,g.sport,true)
+			Ui.foot(h, "{ok} escolhe     {start} continua")
+			return
 	# os comandos da prova sempre à mão
 	var pw := minf(520.0, h.W * 0.40)
 	var x := h.W - M - pw

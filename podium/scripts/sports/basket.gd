@@ -265,19 +265,25 @@ func _kickoff(s: int) -> void:
 		clear_need = false
 
 
+func possession_limit() -> float:
+	if half:
+		return 12.0
+	return 24.0 if int(Save.opt("dur")) == 3 else 15.0
+
+
 func gain(m: Mover) -> void:
 	var arrival := bv
 	var other: bool = last == null or last.data["s"] != m.data["s"]
 	var miss := missed or not shot.is_empty()
 	var s: int = m.data["s"]
 	super.gain(m)
-	if other and not half:
+	if other:
 		poss[s] = 0.0
 	elif not other and miss and st == "jogo":
 		_stat("rebotes", s)
 		_stat("ofensivos", s)
 		# rebote de ataque: o relógio de posse volta a 14 (no 3x3, a 12)
-		poss[s] = 0.0 if half else minf(float(poss[s]), 15.0 * 10.0 / 24.0)
+		poss[s] = 0.0 if half else possession_limit()*10.0/24.0
 	if other:
 		play = [{}, {}]
 		called = [false, false]
@@ -666,8 +672,9 @@ func _tick(dt: float) -> void:
 		(h[0] as Node3D).visible = not (float(h[1]) > 0.0 and cam.position.z > HL - 3.5)
 	# relógio de posse em cima das tabelas, na mesma conta do placar da tela
 	var full := 12.0 if half else 24.0
+	var remaining := _posse()
 	for h: Dictionary in clocks:
-		PropsJogo.hoop_clock(h, clampf(1.0 - float(poss[own.data["s"]]) / (12.0 if half else 15.0), 0.0, 1.0) * full if st == "jogo" and own != null and shot.is_empty() else full)
+		PropsJogo.hoop_clock(h,remaining if remaining>=0.0 else full)
 	if st == "ll":
 		_ft_tick(dt)
 	elif st == "jogo":
@@ -689,7 +696,7 @@ func _tick(dt: float) -> void:
 		clear_need = false
 	# relógio de posse
 	if st == "jogo" and own != null and shot.is_empty() and pend.is_empty() and charge < 0.0:
-		if float(poss[own.data["s"]]) > (12.0 if half else 15.0):
+		if float(poss[own.data["s"]]) >= possession_limit():
 			hud.pop("ESTOUROU O TEMPO", Hud.CORAL if own.data["s"] == 0 else Hud.TEAL)
 			Sfx.play("apito")
 			poss = [0.0, 0.0]
@@ -1100,7 +1107,7 @@ func _ft_tick(dt: float) -> void:
 			if _scored(_bp1):
 				_stat("ll_ok", s)
 				ft["k"] = int(ft["k"]) + 1
-				if int(ft["k"]) >= int(ft["n"]):
+				if int(ft["k"]) >= int(ft["n"]) or _wins_three(s, 1):
 					_ft_end()
 					_basket(s)
 				else:
@@ -1156,6 +1163,15 @@ func _net_hit(p: Vector3, v: Vector3) -> void:
 		(nets[i] as HoopNet).strike(p, v, 1.0)
 
 
+## A meta de 21 vale só no tempo normal. Na prorrogação contam
+## os pontos desde o empate, inclusive no meio de uma série de lances livres.
+func _wins_three(s: int, pending_points := 0) -> bool:
+	if not half:
+		return false
+	var score := int(pts[s]) + pending_points
+	return score >= int(ot0[s]) + 2 if golden else score >= 21
+
+
 func _basket(s: int) -> void:
 	var n := int(shot["pts"])
 	pts[s] += n
@@ -1184,15 +1200,9 @@ func _basket(s: int) -> void:
 	else:
 		hype = maxf(hype, 0.55)
 	crowd_reaction(bp, (0.95 if big or n == 3 else 0.6) if s == 0 else 0.52)
-	if half and pts[s] >= 21:
+	if _wins_three(s):
 		_end()
-	elif half and golden:
-		# prorrogação do 3x3: vence quem fizer 2 pontos primeiro
-		if pts[s] - int(ot0[s]) >= 2:
-			after(1.0, func() -> void:
-				if st in ["cesta", "parada"]:
-					_end())
-	elif pts[0] != pts[1] and (golden or tm >= T_all) and not shot.has("falta"):
+	elif not (half and golden) and pts[0] != pts[1] and tm >= T_all and not shot.has("falta"):
 		after(1.0, func() -> void:
 			if st in ["cesta", "parada"]:
 				_end())
@@ -1747,6 +1757,7 @@ func _bot_charge() -> float:
 
 
 func _match() -> void:
+	poss = [0.0,0.0]
 	tf = [0, 0]
 	tf_per = 0
 	play = [{}, {}]
@@ -1828,7 +1839,7 @@ func _hint_y(h: Hud) -> float:
 func _posse() -> float:
 	if st != "jogo" or own == null or not shot.is_empty():
 		return -1.0
-	var lim := 12.0 if half else 15.0
+	var lim := possession_limit()
 	return clampf(1.0 - float(poss[own.data["s"]]) / lim, 0.0, 1.0) * (12.0 if half else 24.0)
 
 

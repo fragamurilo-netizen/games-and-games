@@ -79,7 +79,8 @@ static func apply(n: int, fps := 0, method := 0) -> void:
 	# Distância projetada em pixels. O nível mais caro guarda mais
 	# detalhe nas malhas progressivas do público e dos equipamentos.
 	vp.mesh_lod_threshold = LOD_PIXELS[level]
-	# Não some FXAA à reconstrução temporal. Redes e bordas perdiam nitidez.
+	# Não some outro filtro a MSAA ou à reconstrução temporal. O SMAA
+	# oscila nas linhas de um pixel na panorâmica da câmera de campo.
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if reconstruction == 0 and level == BAIXA else Viewport.SCREEN_SPACE_AA_DISABLED
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW[level], level < ALTA)
 	var quality: RenderingServer.ShadowQuality = pick([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
@@ -92,6 +93,9 @@ static func apply(n: int, fps := 0, method := 0) -> void:
 
 
 static func _rescale(vp: Viewport) -> void:
+	# O redimensionador do motor já usa mips mais finos ao reduzir a escala.
+	# Compensa parte desse viés quando faltam amostras para o detalhe fino.
+	vp.texture_mipmap_bias = clampf((1.0 - scale) * 0.72, 0.0, 0.36)
 	if reconstruction >= 2:
 		# O FSR 2 faz sua própria acumulação temporal. Evite uma segunda passagem.
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2

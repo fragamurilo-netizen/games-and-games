@@ -138,7 +138,8 @@ var _flex_on := Gfx.at(Gfx.ALTA) and DisplayServer.get_name() != "headless"
 var _mass_samples := 0
 var _mass_top := Vector3.ZERO
 var _mass_base := Vector3.ZERO
-var _mass_speed := Vector4.ZERO
+var _upper_speed := Vector3.ZERO
+var _lower_speed := Vector3.ZERO
 var _mass_offset := Vector4.ZERO
 var _mass_velocity := Vector4.ZERO
 var _mass_sent := Vector4.ZERO
@@ -829,59 +830,73 @@ func moved(dt: float) -> void:
 	if hair != null:
 		hair.dt += dt
 	if _flex_on:
-		if _cam_dist() < 24.0:
-			AthleteBody.flex(body, _flex, dt, maxf(esforco, strain), acabamento.ar)
+		var detail := 1.0 - smoothstep(20.0, 24.0, _cam_dist())
+		if detail > 0.0:
+			AthleteBody.flex(body, _flex, dt, maxf(esforco, strain), acabamento.ar, detail)
 			if int(spec.get("idade", 0)) >= 18:
-				_surface_motion(dt)
+				_surface_motion(dt, detail)
 		elif not _flex.is_empty():
+			# O material continua visível depois do corte de detalhe.
+			# Não congele a última contração sobre a próxima passada.
+			var mi := body["mesh"] as MeshInstance3D
+			for key: StringName in [&"dobra", &"forca", &"impulso", &"carga", &"pegada", &"torso_load", &"inercia_corpo", &"balanco"]:
+				mi.set_instance_shader_parameter(key, Vector4.ZERO)
 			_flex.clear()
 			_mass_samples = 0
+			_mass_sent = Vector4.ZERO
+			_limb_sent = Vector4.ZERO
 
 
 ## Aceleração medida no esqueleto depois dos contatos. Uma mola com
 ## amortecimento crítico filtra o atraso da massa do tronco e da bacia.
 ## Não há oscilador periódico nem dependência do relógio global.
-func _surface_motion(dt: float) -> void:
+func _surface_motion(dt: float, detail := 1.0) -> void:
 	var top := bone_pos(Bn.PEITO)
 	var base := bone_pos(Bn.RAIZ)
-	_limb_motion(dt)
-	var gap := dt <= 0.0001 or dt > 0.090 or base.distance_squared_to(_mass_base) > 1.0
-	if gap or _mass_samples == 0:
+	if dt <= 0.0001 or dt > 0.090 or base.distance_squared_to(_mass_base) > 1.0:
+		_mass_samples = 0
+	_limb_motion(dt, detail)
+	if _mass_samples == 0:
 		_mass_offset = Vector4.ZERO
 		_mass_velocity = Vector4.ZERO
 		_mass_samples = 1
 	else:
-		var inv := global_basis.orthonormalized().transposed()
-		var upper := inv * ((top - _mass_top) / dt)
-		var lower := inv * ((base - _mass_base) / dt)
-		var v := Vector4(upper.x, upper.y, lower.x, lower.y)
+		var upper := (top - _mass_top) / dt
+		var lower := (base - _mass_base) / dt
 		if _mass_samples > 1:
+			# Subtraia as velocidades no mundo antes de projetá-las no
+			# novo referencial. Uma virada por si só não é um impacto.
+			var inv := global_basis.orthonormalized().transposed()
+			var chest := inv * (_upper_speed - upper)
+			var hip := inv * (_lower_speed - lower)
 			var omega := 35.0
-			var target := ((_mass_speed - v) * (0.18 / (dt * omega * omega))).clampf(-0.0034, 0.0034)
+			var target := (Vector4(chest.x, chest.y, hip.x, hip.y) * (0.18 / (dt * omega * omega))).clampf(-0.0034, 0.0034)
 			var delta := _mass_offset - target
 			var j := _mass_velocity + omega * delta
 			var decay := exp(-omega * dt)
 			_mass_offset = target + (delta + j * dt) * decay
 			_mass_velocity = (_mass_velocity - j * omega * dt) * decay
-		_mass_speed = v
+		_upper_speed = upper
+		_lower_speed = lower
 		_mass_samples = 2
 	_mass_top = top
 	_mass_base = base
-	if _mass_offset.distance_squared_to(_mass_sent) > 1.6e-9 or (_mass_samples == 1 and _mass_sent != Vector4.ZERO):
-		_mass_sent = _mass_offset
+	var offset := _mass_offset * detail
+	if offset.distance_squared_to(_mass_sent) > 1.6e-9 or (_mass_samples == 1 and _mass_sent != Vector4.ZERO):
+		_mass_sent = offset
 		(body["mesh"] as MeshInstance3D).set_instance_shader_parameter(&"inercia_corpo", _mass_sent)
 
 
 ## Coxas e panturrilhas soltas do osso por uma mola fraca (uns 10 Hz, pouco amortecida): no impacto do pé o músculo desce,
 ## engrossa embaixo e volta em dois ou três balanços. Quem tem mais gordura balança mais; o músculo contraído, menos.
-func _limb_motion(dt: float) -> void:
+func _limb_motion(dt: float, detail := 1.0) -> void:
 	var y := Vector4.ZERO
 	for s in 2:
 		var leg := Bn.COXA_E if s == 0 else Bn.COXA_D
 		var knee := bone_pos(leg + 1).y
 		y[s] = (bone_pos(leg).y + knee) * 0.5
 		y[s + 2] = (knee + bone_pos(leg + 2).y) * 0.5
-	if _mass_samples == 0 or dt <= 0.0001 or dt > 0.034:
+	if _mass_samples == 0 or dt <= 0.0001 or dt > 0.090:
 		_limb_v = Vector4.ZERO
 		_limb_off = Vector4.ZERO
 		_limb_off_v = Vector4.ZERO
@@ -890,16 +905,21 @@ func _limb_motion(dt: float) -> void:
 		if _mass_samples > 1:
 			var soft := lerpf(0.17, 0.44, clampf(float(spec.get("gordura", 0.3)), 0.0, 1.0))
 			var push := ((_limb_v - v) / dt).clampf(-70.0, 70.0) * soft
-			var steps := 2 if dt > 0.018 else 1
-			var h := dt / steps
-			for i in steps:
-				_limb_off_v += (push - _limb_off * 4200.0 - _limb_off_v * 34.0) * h
-				_limb_off += _limb_off_v * h
-			_limb_off = _limb_off.clampf(-0.007, 0.007)
+			# Solução fechada de x″ + 34x′ + 4200x = força. Um quadro
+			# de 24 Hz não zera o balanço nem injeta energia na mola.
+			var target := push / 4200.0
+			var delta := _limb_off - target
+			var freq := sqrt(4200.0 - 17.0 * 17.0)
+			var decay := exp(-17.0 * dt)
+			var c := decay * cos(freq * dt)
+			var s := decay * sin(freq * dt) / freq
+			_limb_off = (target + delta * (c + 17.0 * s) + _limb_off_v * s).clampf(-0.007, 0.007)
+			_limb_off_v = _limb_off_v * (c - 17.0 * s) - delta * (4200.0 * s)
 		_limb_v = v
 	_limb_y = y
-	if _limb_off.distance_squared_to(_limb_sent) > 4e-8:
-		_limb_sent = _limb_off
+	var offset := _limb_off * detail
+	if offset.distance_squared_to(_limb_sent) > 4e-9 or (_mass_samples == 0 and _limb_sent != Vector4.ZERO):
+		_limb_sent = offset
 		(body["mesh"] as MeshInstance3D).set_instance_shader_parameter(&"balanco", _limb_sent)
 
 

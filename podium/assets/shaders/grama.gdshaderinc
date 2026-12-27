@@ -1,5 +1,6 @@
 // Gramado: cor, faixas de corte e desgaste, usados pelo piso (floor.gdshader) e pelas cascas da grama 3D
 // (grama3d.gdshader), para as duas camadas baterem na cor e emendarem ao longe.
+#include "surface_filter.gdshaderinc"
 uniform int kind = 0;
 uniform vec3 col : source_color = vec3(0.5);
 uniform vec3 col2 : source_color = vec3(0.4);
@@ -21,12 +22,13 @@ float fb(vec2 p) { return 0.55 * n(p) + 0.3 * n(p * 2.1 + 3.0) + 0.15 * n(p * 4.
 float turf_stripe(vec2 p) {
 	if (corte == 2) { return 0.5; }
 	float s = dot(p, dir) / (5.25 * scale);
-	float w = fwidth(s);
+	float w = max(0.00001, 0.5 * fwidth(s));
 	float a = smoothstep(0.25 - w, 0.25 + w, abs(fract(s * 0.5) - 0.5));
 	if (corte == 1) {
 		float s2 = dot(p, vec2(-dir.y, dir.x)) / (5.25 * scale);
-		float w2 = fwidth(s2);
-		a = abs(a - smoothstep(0.25 - w2, 0.25 + w2, abs(fract(s2 * 0.5) - 0.5)));
+		float w2 = max(0.00001, 0.5 * fwidth(s2));
+		float b = smoothstep(0.25 - w2, 0.25 + w2, abs(fract(s2 * 0.5) - 0.5));
+		a = a + b - 2.0 * a * b;
 	}
 	return a;
 }
@@ -88,5 +90,5 @@ float turf_lean(vec2 p, float st, vec2 cam) {
 	float k = 0.14 * smoothstep(1.0, 14.0, l);
 	return 1.0 - k * s * a;
 }
-// Visibilidade das lâminas pela distância: 1 de perto, 0 quando a touceira fica menor que um pixel e meio.
-float turf_vis(float px, float c) { return clamp((c * 1.5 - px) / c, 0.0, 1.0); }
+// Cada casca se recolhe antes de um pixel cobrir uma touceira inteira.
+float turf_vis(float px, float c) { return 1.0 - smoothstep(0.32 * c, 1.10 * c, px); }

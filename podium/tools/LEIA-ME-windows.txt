@@ -1,4 +1,4 @@
-PODIUM - versão 1.2.1 para Windows
+PODIUM - versão 1.3.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
@@ -7,6 +7,16 @@ PODIUM - versão 1.2.1 para Windows
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
+
+Torneios e duração
+- Em Opções > Jogo, escolha Torneios de equipes > Grupos + eliminatórias. Vale nos Jogos e
+  na Prova livre padrão de futebol, vôlei de quadra e praia, basquete, 3x3, handebol, hóquei,
+  rúgbi e polo aquático. A pausa permite consultar a classificação. Treino, Elite e Série
+  preservam seus formatos. Os outros confrontos da rodada são simulados.
+- A opção Duração das partidas é independente. Para jogar o calendário todo mais rápido,
+  use Curta. Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas
+  raquetes. Cada torneio deve ser jogado até o fim antes de sair da prova.
+- O torneio adapta os grupos e as vagas de 2024. Os sorteios e desempates são simplificados.
 
 Futebol e basquete
 - Aperte Espaço pouco antes de receber. Sem indicar direção, você devolve para quem passou.

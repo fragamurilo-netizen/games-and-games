@@ -6,6 +6,8 @@ extends Node
 ## --pad: o robô joga por eventos de um controle (alavancas, gatilhos e botões), lidos como os de uma pessoa.
 ## Sem fotos, roda sem tela o mais rápido possível e confere o resultado.
 ## --tv testa a narração, a ficha de resultado e o enquadramento mesmo sem tela.
+## --tabela=1 com --grupos fotografa a classificação ao encerrar o primeiro jogo.
+## --grupos ativa a fase classificatória. --dur=3 usa tempos e sets regulamentares.
 ## --hora=dia|tarde|noite escolhe o horário dos campos abertos.
 ## --borrao=0..2 escolhe o desfoque de movimento; --parado tira a foto sem ele.
 var hud: Hud
@@ -48,13 +50,17 @@ func _run(id: String, a: Dictionary) -> bool:
 	if ev.is_empty():
 		print("SEM PROVA ", id)
 		return false
+	if OS.get_cmdline_user_args().has("--grupos"):
+		ev = Tournament.configure(ev)
+	if a.has("dur"):
+		Save.d.opcoes.dur = int(a.dur)
 	if a.has("hora"):
 		ev = ev.duplicate(true)
 		ev["p"]["hora"] = a["hora"]
 	var shots: Array = []
 	for s in str(a.get("fotos", "")).split(",", false):
 		shots.append(float(s))
-	var photo := not shots.is_empty() or a.has("intro")
+	var photo := not shots.is_empty() or a.has("intro") or a.has("tabela")
 	Sport.draw_anim = photo or a.has("anim")
 	Cast.stub = not photo or a.has("stub")
 	var t0 := Time.get_ticks_msec()
@@ -142,7 +148,10 @@ func _run(id: String, a: Dictionary) -> bool:
 		tt += 1.0 / 60.0
 		if photo and k < shots.size() and s.t + (s.pt if s.phase == "fim" else 0.0) > shots[k] - 0.5:
 			Cloth.tick()     # o tecido já chega balançando na foto
-		if photo and k < shots.size() and s.phase != "intro" and s.t + (s.pt if s.phase == "fim" else 0.0) >= shots[k]:
+		if a.has("tabela") and s is Duel and s.cup != null and s.table_since > 0 and s.t >= s.table_since+1.0:
+			await _snap("%s_%s_grupo.jpg" % [a.get("out","/tmp/s"),id])
+			break
+		if not a.has("tabela") and photo and k < shots.size() and s.phase != "intro" and s.t + (s.pt if s.phase == "fim" else 0.0) >= shots[k]:
 			if a.has("perto"):
 				# foto de perto do atleta do jogador, com o que ele veste e segura
 				var who: Athlete = s.athlete_of(s.me) if s.athlete_of(s.me) != null else (s.ath[0] if not s.ath.is_empty() else null)

@@ -115,6 +115,7 @@ var games := [0, 0]                # games do set (tênis) ou games ganhos
 var sets := [0, 0]
 var hist: Array = []               # parciais fechadas
 var tiebreak := false
+var regulation := false
 var deuce_n := 0
 var game_first := 0                # quem sacou primeiro neste game
 var fmt_n := 3
@@ -186,6 +187,10 @@ func _setup() -> void:
 		dur = clampi(int(OS.get_environment("DUR")), 0, 2)       # teste: DUR=0|1|2 troca o formato
 	fmt_n = int(ev["p"].get("n", FMT[kind]["n"][dur]))
 	fmt_win = int(ev["p"].get("win", FMT[kind]["win"][dur]))
+	regulation = int(Save.opt("dur")) == 3
+	if regulation:
+		fmt_n = {"tenis":6,"mesa":11,"badminton":21,"squash":11}[kind]
+		fmt_win = {"tenis":2,"mesa":4,"badminton":2,"squash":3}[kind]
 	_split()
 	var title := "%s · %s" % [str(ev["esporte"]).to_upper(), str(ev["prova"]).to_upper()]
 	match kind:
@@ -486,7 +491,7 @@ func _pts_txt(i: int) -> String:
 	if tiebreak:
 		return str(a)
 	if a >= 3 and b >= 3:
-		return "40"
+		return "AD" if regulation and a > b else "40"
 	return ["0", "15", "30", "40"][mini(a, 3)]
 
 
@@ -1932,14 +1937,14 @@ func _after_point() -> void:
 		F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + {"tenis": 8.0, "mesa": 5.0, "badminton": 4.0, "squash": 5.0}[kind])
 	if kind == "tenis":
 		if tiebreak:
-			var to := 7 if fmt_n == 0 else 5
-			game_over = maxi(a, b) >= to and absi(a - b) >= 2 or maxi(a, b) >= to + 2
+			var to := 7 if regulation or fmt_n == 0 else 5
+			game_over = maxi(a, b) >= to and absi(a - b) >= 2 or (not regulation and maxi(a, b) >= to + 2)
 			if not game_over and (a + b) % 2 == 1:
 				server = 1 - server
 		else:
 			# sem vantagem: no 40 iguais o ponto seguinte decide o game
-			var golden := deuce_n >= 1
-			if a == b and a >= 3:
+			var golden := not regulation and deuce_n >= 1
+			if not regulation and a == b and a >= 3:
 				deuce_n += 1
 				hud.say("PONTO DECISIVO", "40 iguais: quem ganhar leva o game", Hud.GOLD, 1.4)
 			game_over = maxi(a, b) >= 4 and (absi(a - b) >= 2 or golden)
@@ -1952,7 +1957,7 @@ func _after_point() -> void:
 			server = game_first
 			for i in 2:
 				F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + 18.0)
-			var set_over: bool = games[g] >= maxi(fmt_n, 1) or tiebreak
+			var set_over: bool = tiebreak or (games[g] >= maxi(fmt_n,1) and (not regulation or games[g]-games[1-g] >= 2))
 			if set_over:
 				sets[g] += 1
 				hist.append([a, b] if fmt_n == 0 else [games[0], games[1]])
@@ -1962,13 +1967,17 @@ func _after_point() -> void:
 					_end(g == 0)
 					return
 				games = [0, 0]
-			elif fmt_n > 0 and games[0] == fmt_n - 1 and games[1] == fmt_n - 1:
+			elif fmt_n > 0 and games[0] == games[1] and games[0] == (fmt_n if regulation else fmt_n-1):
 				tiebreak = true
-				hud.say("TIE-BREAK", "até 5 pontos, com 2 de diferença", Hud.GOLD, 1.8)
+				hud.say("TIE-BREAK", "até %d pontos, com 2 de diferença" % (7 if regulation else 5), Hud.GOLD, 1.8)
 			else:
 				hud.say("GAME", "%s  %d a %d" % [name_of(P() if g == 0 else foe_p()), games[0], games[1]], Hud.GOLD if g == 0 else Hud.CORAL, 1.5)
 	else:
-		game_over = maxi(a, b) >= fmt_n and absi(a - b) >= 2 or maxi(a, b) >= fmt_n + (1 if kind == "squash" else 2)
+		game_over = maxi(a,b) >= fmt_n and absi(a-b) >= 2
+		if regulation:
+			game_over = game_over or (kind == "badminton" and maxi(a,b) >= 30)
+		else:
+			game_over = game_over or maxi(a,b) >= fmt_n + (1 if kind == "squash" else 2)
 		if kind == "mesa":
 			var deuce := a >= fmt_n - 1 and b >= fmt_n - 1
 			if deuce or (a + b) % 2 == 0:

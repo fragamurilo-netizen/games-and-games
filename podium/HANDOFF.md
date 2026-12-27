@@ -1,6 +1,14 @@
 # Podium: passagem de trabalho
 
-Atualizado em 26/12/2026. Versão **1.2.1**, sobre o conteúdo do PR #306 integrado à main em `3ad62e67`. **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 26/12/2026. Versão **1.3.0**, sobre o conteúdo do PR #306 integrado à main em `3ad62e67`. **156 provas de 51 esportes**, masculino e feminino.
+
+### Podium 1.3.0
+
+O [guia de torneios e validação](docs/podium-1.3.md) cobre 18 provas com grupos opcionais, tempos regulamentares, sets, narração e testes. **Opções → Jogo** contém os dois seletores. A opção inicial mantém as partidas rápidas e a identidade visual atual.
+
+- Futebol, futsal e areia compartilham a leitura do passe, a saída do goleiro e o domínio orientado em `football_read.gd`, `football_restart.gd` e `football_touch.gd`.
+- O calendário fica em `scripts/core/tournament.gd`. Os outros placares usam um gerador independente. O painel de grupo reaparece na pausa com Tab.
+- Os testes de renderização em Vulkan são separados dos testes de simulação sem tela. Verifique o monitor de tempos de quadro em uma GPU de destino antes de oferecer uma meta como desempenho medido.
 
 ### Podium 1.2.1
 
