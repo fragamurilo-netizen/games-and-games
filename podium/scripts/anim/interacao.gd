@@ -71,6 +71,14 @@ func step(times: Array, vivo: bool, rng: RandomNumberGenerator, dt: float) -> vo
 				return
 
 
+## Fim da prova no meio de um gesto: sem isto, os dois ficam presos um ao outro na memória.
+func encerra() -> void:
+	for p: Dictionary in pares:
+		(p["a"] as Mover).par = null
+		(p["b"] as Mover).par = null
+	pares.clear()
+
+
 func _pode(m: Mover) -> bool:
 	return m.solto and m.par == null and m.v.length() < 0.9 and not m.a.held[0] and not m.a.held[1] and float(m.data.get("par_t", -99.0)) < _t - 4.0
 

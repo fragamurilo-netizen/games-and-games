@@ -221,6 +221,8 @@ func help() -> Array:
 # ------------------------------------------------------------------ laço
 
 func _exit_tree() -> void:
+	if "vida" in self and get("vida") != null:
+		(get("vida") as Vida).dupla.encerra()
 	if draw_anim:
 		Cloth.wind = Vector3.ZERO
 	if rain > 0.0 and draw_anim:

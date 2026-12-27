@@ -932,7 +932,7 @@ func gain(m: Mover) -> void:
 	m.data["toque"] = 0.0
 	if receiving:
 		_stat("completos", int(m.data["s"]))
-		if ginga != null and m.data.get("deu_a") == last and t - float(m.data.get("deu_t", -9.0)) < 2.8:
+		if ginga != null and last != null and m.data.get("deu_a") == last.a and t - float(m.data.get("deu_t", -9.0)) < 2.8:
 			_stat("tabelas", int(m.data["s"]))
 	var previous := control_side if kind == "futebol" else (int(last.data.s) if last != null else -1)
 	var side := int(m.data.s)
@@ -2310,7 +2310,7 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 	var delivery := ("lancamento" if lob else "rolada") if keeper_ball else "passe"
 	_release(m, r.p, delivery, func() -> void:
 		_stat("passes", m.data["s"])
-		m.data["deu_a"] = r
+		m.data["deu_a"] = r.a        # o corpo, não o Mover: dois Movers que se guardam nunca saem da memória
 		m.data["deu_t"] = t
 		var d := m.dist(r.p)
 		var spd := float(C["passe"]) * (0.80 + 0.25 * clampf(d / 25.0, 0.0, 1.0))
