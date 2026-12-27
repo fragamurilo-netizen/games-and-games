@@ -145,7 +145,14 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	var b := r.forearm*u*r.reach_k
 	var pole := (elbow-shoulder.lerp(wrist,0.5))/u
 	var intent := flank*0.82 + Vector3.DOWN*0.29 if m.hook else Vector3.DOWN + flank*0.29
-	pole = pole.lerp(intent,0.45*force)
+	if m.hook:
+		# Manter cotovelo e punho num plano quase horizontal. O flanco
+		# orienta a dobra mesmo quando o braço aponta para a câmera.
+		intent = flank + Vector3.UP*(0.152 if m.zone=="head" else -0.308)
+	elif m.hammer:
+		intent = flank*0.63 + Vector3.UP*0.832
+	var rotate := 0.86 if m.hook or m.hammer else 0.45
+	pole = pole.lerp(intent,rotate*force)
 	# A escápula permite uma pequena protração. Além desse limite,
 	# o alcance real do braço prevalece, inclusive em guarda oposta.
 	var extra := clampf(shoulder.distance_to(end)-(a+b+glove)*0.995,0.0,0.149*u)
@@ -157,3 +164,63 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	chain[0] = shoulder
 	chain[1] = elbow.lerp(hinge,weight)
 	chain[2] = wrist.lerp(solved,weight)
+
+
+## A gravação fornece o gesto individual. O alvo e a altura são os da
+## luta. Conduzir o punho antes da colisão e recolhê-lo sem acompanhar
+## a cabeça em recuo. O braço que equilibra o chute deixa a canela livre.
+static func path(r: Rig2D, pair: Dictionary, side: String, arm: Array, head: Vector3) -> void:
+	var m: Motion = pair.motion
+	if side != m.strike_side or r.boxing or pair.grapple:
+		return
+	var w := maxf(m.balance,maxf(m.setup_arc,m.to_guard))*(1.0-m._blend)
+	if w < 0.001:
+		return
+	var root: Vector3 = arm[0]
+	var elbow: Vector3 = arm[1]
+	var wrist: Vector3 = arm[2]
+	var u := m.u
+	var flank := Vector3.BACK if side=="n" else Vector3.FORWARD
+	var front := Vector3.RIGHT*r.dir
+	var target := wrist
+	var pole := (elbow-root.lerp(wrist,0.5))/u
+	var bend := Vector3.DOWN + flank*0.215
+	if m.part == "l":
+		if m.balance <= 0.0:
+			return
+		w = m.balance*(1.0-m._blend)
+		if m.straight_kick:
+			target = head + (front*0.791 + flank*0.52 + Vector3.DOWN*0.246)*u
+		else:
+			target = root + (-front*1.15 + flank*0.934 + Vector3.DOWN*1.72)*u
+			bend = flank*0.468 - front + Vector3.DOWN*0.37
+	elif m.part == "a":
+		if m.setup_arc > 0.0:
+			var high := m.zone=="head"
+			var slot := Vector3(1.742, -0.116 if high else -0.843, 0.48)
+			var strength := 0.493
+			if m.hook:
+				slot = Vector3(1.473,-0.187 if high else -1.04,1.29)
+				bend = flank + Vector3.DOWN*0.281
+				strength = 0.796
+			elif m.rising:
+				slot = Vector3(0.866,-1.214 if high else -1.96,0.651)
+				strength = 0.634
+			elif m.hammer:
+				slot = Vector3(1.084,0.558,1.11)
+				bend = flank + Vector3.UP*0.321
+				strength = 0.907
+			target = head + (front*slot.x+Vector3.UP*slot.y+flank*slot.z)*u
+			w *= strength
+		else:
+			target = head + (front*(0.729 if m.lead else 0.422) + flank*0.465 + Vector3.DOWN*0.27)*u
+			# A mão que acabou de errar atravessa a linha por mais tempo.
+			if not m.landed and not m.blocked:
+				target -= flank*u*0.455*m.return_arc
+	else:
+		return
+	var goal := wrist.lerp(target,w)
+	var hinge := pole.lerp(bend,w)
+	var lock := Motion.solve(root,elbow,goal,hinge,r.upper_arm*r.reach_k*u,r.forearm*r.reach_k*u,0.16,1.0)
+	arm[1] = lock[0]
+	arm[2] = lock[1]

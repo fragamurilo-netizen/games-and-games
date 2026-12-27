@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 219 de 27/12/2026 — CagePulse MMA 4.0.4 (versionCode 251) — Da trocação à luta no chão
+
+[Como lutar](CONTROLE.md) e [Ensaios da 4.0.4](VALIDACAO_4_0_4.md). Godot 4.7.2 em compatibilidade. A carreira mantém o formato e a referência das 26 semanas.
+
+- **Trocação.** Em `direct_striking.gd`, o contato alimenta as combinações da escola. A distância contínua, o apoio, o cansaço e as defesas limitam a próxima ação. `fight_pilot.gd` registra a defesa de canela e o aparo no tempo da simulação. `fight_engine.gd` resolve a distância, a defesa e a potência do chute abafado. No painel, o azul indica a série disponível e o verde indica a brecha. Checar usa G, LB + RT ou o botão de toque.
+- **Clinch e solo.** `direct_grapple.gd` governa esgrima, postura, amarração, pressão e ponte. A vantagem é disputada pelos dois lados e se encerra após o uso, a mudança de posição ou o limite de tempo. O adversário lê o apoio que já apareceu e pode responder antes da próxima ação. O motor distingue o atleta que tentou a esgrima daquele que controla o clinch.
+- **Animação.** `combat_motion.gd`, `fight_stage_2d.gd`, `fight_view_3d.gd`, `strike_contact_3d.gd` e `kick_layer_3d.gd` diferenciam arco, rotação, apoio e retorno. `close_contact_3d.gd`, `mat_3d.gd` e `mat_motion_2d.gd` cuidam das pegadas e do contato dos dois atletas na lona. O tempo restante da defesa de canela segue na reprise.
+- **Galeria.** Em `menu_screen.gd`, a dupla fictícia recebe uniformes apenas quando há bonecos ativos. O teste `interface_regression_runner.gd` percorre as duas capas do PC e do celular, verifica as identidades e a opção de recortes. A verificação antiga esperava a ausência de setas no celular e uma propriedade da capa anterior no PC.
+- **Verificação.** Entraram na Action as sondas `direct_striking_probe`, `direct_grapple_probe`, `striking_arc_probe` e `grapple_motion_probe`. Continuar acompanhando o contato em ângulos extremos, o aviso de objetos no encerramento da interface e o desempenho em aparelho físico.
+
 ## Rodada 218 de 27/12/2026 — CagePulse MMA 4.0.3 (versionCode 250) — Guarda, apoio e revanche
 
 Consulte [Como lutar](CONTROLE.md) e [Verificações da 4.0.3](VALIDACAO_4_0_3.md). Versão de teste com Godot 4.7.2, renderizador de compatibilidade e os mesmos espaços de carreira.

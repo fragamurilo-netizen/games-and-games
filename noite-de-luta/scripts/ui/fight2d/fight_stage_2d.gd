@@ -3557,6 +3557,18 @@ func motion_cue() -> Dictionary:
 			cue.protect = _direct_guard
 			cue.sprawl = _direct_brace.x
 			cue.tell = _direct_tell
+	if st.pos == "solto" and direct_side() >= 0 and _direct.get("guard","") == "checar":
+		# A perna sai mesmo se o adversário desistir de chutar. A fita
+		# guarda o gesto deste instante, sem consultar o controle depois.
+		var left := float(_direct.get("check_left",0.0))
+		var lift := smoothstep(0.0,0.115,left) * (1.0-smoothstep(0.211,0.34,left))
+		if cue.type in ["","move","estudo","pausa"] or (cue.type=="golpe" and actor!=direct_side()):
+			cue.check_side = direct_side()
+			cue.check_lift = lift
+	elif st.pos == "clinch" and _plum < 0:
+		# A reprise precisa do instante de soltar o braço, antes do
+		# punho procurar a outra axila em profundidade.
+		cue.inside = [_inside_arm(0), _inside_arm(1)]
 	elif st.pos == "chao" and direct_side() >= 0 and cue.type == "":
 		cue.ground_cover = _direct_guard.x
 		cue.ground_brace = Vector2(_direct_brace.y, _direct_brace.z)
@@ -6438,11 +6450,19 @@ func _floor_motion(out: Array) -> void:
 				start *= mirror
 			dest[joint] = start + Rig2D.pose_delta(joint, start, end) * timing
 		var arch := sin(PI * shift)
+		var prepare := smoothstep(0.0,0.21,p) * (1.0 - smoothstep(0.24,0.56,p))
+		var catch := smoothstep(0.41,0.71,p) * (1.0 - smoothstep(0.76,1.0,p))
 		if i == actor:
+			if _act.type == "raspa":
+				_add(dest, {"y":0.18, "fl_k":21.0, "tw":-18.0, "na_e":22.0}, prepare)
+			else:
+				_add(dest, {"torso":11.0, "tw":-12.0, "na_s":-21.0, "fl_h":-12.0}, prepare)
+			_add(dest, {"fl_k":15.0, "nl_h":-13.0, "head":-11.0, "spine":5.0}, catch)
 			_add(dest, {"y": 0.21, "tw": 18.0, "nl_k": 20.0}, arch)
 			dest["sw_nl"] = arch * 0.58
 		else:
 			_add(dest, {"tw": -14.0, "fa_s": 12.0, "head": 8.0}, arch)
+			_add(dest, {"na_s":24.0, "na_e":-21.0, "fl_k":-15.0, "head":-13.0}, catch)
 
 
 ## Saída visual do solo: o atleta de cima desocupa primeiro; quem estava
@@ -6476,6 +6496,52 @@ func _rise_motion(out: Array) -> void:
 		# Cria espaço enquanto o tronco sobe, não desloca o corpo inteiro
 		# no primeiro quadro da mudança de estado.
 		out[1][i] = lerpf(float(source[1]), float(out[1][i]), smoothstep(0.08 if i == top else 0.30, 1.0, p))
+
+
+## Retirada do cotovelo, entrada por dentro e tração. Os dois atletas
+## alternam a iniciativa entre os lances. Na esgrima, o relógio do lance
+## substitui o ciclo de repouso e o braço oposto mantém a pegada.
+func _inside_arm(i: int) -> Vector3:
+	var kind := String(_act.get("type", ""))
+	if _plum >= 0 or kind not in ["", "pausa", "move", "estudo", "clinch"]:
+		return Vector3.ZERO
+	var phase := fposmod(_time * 0.55 + float(i) * 0.5 + 0.14, 1.0)
+	var scale := 0.68 + 0.24 * _hash01(floori(_time * 0.55 + i * 0.5 + 0.14), 67 + i)
+	var fatigue := clampf(float(_forearms[i]) + 0.54 * (1.0 - float(stamina[i])), 0.0, 1.0)
+	var u := phase / (0.41 + 0.062 * fatigue)
+	if kind == "clinch":
+		if _act.b.get("grip", "") != "esgrima" or int(_act.side) != i:
+			return Vector3.ZERO
+		u = float(_act.p)
+		scale = 1.0 if _act.b.get("ok", true) else 0.72
+	var dip := smoothstep(0.0, 0.19, u) * (1.0 - smoothstep(0.22, 0.5, u))
+	var thread := smoothstep(0.18, 0.47, u) * (1.0 - smoothstep(0.51, 0.74, u))
+	var draw := smoothstep(0.41, 0.69, u) * (1.0 - smoothstep(0.74, 1.0, u))
+	return Vector3(dip, thread, draw) * scale * (1.0 - 0.36 * fatigue)
+
+
+## A palma dá apoio na lona antes de procurar o outro braço.
+func _mat_grips(who: Dictionary, direction: float, action: String, p: float) -> void:
+	var reach := smoothstep(0.025, 0.27, p) * (1.0 - smoothstep(0.67, 0.965, p))
+	var answer := smoothstep(0.17, 0.45, p) * (1.0 - smoothstep(0.68, 0.985, p))
+	if reach + answer < 0.001:
+		return
+	var grabs := []
+	match action:
+		"postura":
+			grabs = [["T", "na", "B", "hip", 0.04, 0.27, -1.0], ["B", "na", "T", "na_wr", 0.04, 0.19, -1.0]]
+		"prender":
+			grabs = [["B", "na", "T", "nape", -0.16, 0.04, -1.0], ["B", "fa", "T", "fa_el", -0.06, 0.04, -1.0],
+				["T", "fa", "mat", "sh", -0.71, 0.0, -1.0]]
+		"ponte":
+			grabs = [["B", "na", "T", "na_wr", -0.1, 0.05, -1.0], ["T", "fa", "mat", "sh", -0.84, 0.0, -1.0]]
+		"sobe":
+			grabs = [["B", "na", "mat", "hip", -0.79, 0.0, -1.0], ["T", "na", "B", "chest", 0.03, 0.08, -1.0]]
+		"trava":
+			grabs = [["B", "na", "T", "hip", -0.21, 0.25, -1.0], ["B", "fa", "T", "chest", -0.09, 0.19, -1.0]]
+	for gr: Array in grabs:
+		var initiator := "T" if action == "postura" else "B"
+		_ik.append({"who": who, "gr": gr, "e": direction, "w": reach if gr[0] == initiator else answer, "direct": false})
 
 
 ## Pegadas da posição: no chão e no clinch as mãos e as pernas agarram o outro de verdade, em vez
@@ -6527,6 +6593,9 @@ func _holds(s: Dictionary, out: Array) -> void:
 		if type == "" and _direct_brace.z > 0.0 and s.g != "costas":
 			for aim: Array in [["B", "na", "T", "chest", -0.14, 0.13, -1.0], ["B", "fa", "T", "hip", -0.21, 0.22, -1.0]]:
 				_ik.append({"who": who, "gr": aim, "e": e, "w": _direct_brace.z, "direct": false})
+		if type == "disputa" and s.g != "costas":
+			var attempt := String(_act.b.get("attempt", ""))
+			_mat_grips(who,e, "prender" if attempt == "postura" and not _act.b.get("ok",true) else attempt,p)
 		for stp: Array in sc["draw"]:
 			_hold_draw.append([tp if String(stp[0]) == "T" else bt, int(stp[1])])
 		_sup = {"who": who, "on": sc.get("on", []), "lean": sc.get("lean", [])}
@@ -6577,6 +6646,16 @@ func _holds(s: Dictionary, out: Array) -> void:
 				if i != _tie_owner and _grip in ["cintura", "grade"] and ph != 1:
 					# O pressionado enquadra o peito para reentrar por dentro.
 					rear_gr = [str(i), r.rear() + "a", str(1 - i), "chest", 0.09, 0.2, -1.0]
+				var inside := _inside_arm(i)
+				if type == "clinch" and _act.b.get("grip", "") == "esgrima":
+					# O braço livre atravessa a axila. O oponente trava
+					# o bíceps por cima e a mão da frente continua presa.
+					if i == a:
+						rear_gr = [str(i), r.rear()+"a", str(1-i), "back", -0.17, -0.32 + inside.z*0.25, -1.0]
+					else:
+						rear_gr = [str(i), r.rear()+"a", str(1-i), rigs[1-i].rear()+"a_el", -0.12, 0.02, -1.0]
+					contact[i] = 1.0
+				contact[i] *= 1.0 - minf(1.0, inside.x + 0.59 * inside.y)
 				grabs.append(rear_gr)
 		var free := ""
 		if type == "golpe" and p > 0.03 and p < 0.86:
@@ -6587,7 +6666,7 @@ func _holds(s: Dictionary, out: Array) -> void:
 		for gr: Array in grabs:
 			var i2 := int(String(gr[0]))
 			var reach := float(contact[i2]) if String(gr[1]) == rigs[i2].rear() + "a" else 1.0
-			if type == "clinch":
+			if type == "clinch" and _act.b.get("grip", "") != "esgrima":
 				# Primeiro a mão de dentro, depois a de fora procura a
 				# segunda pegada. A defesa responde uma fração depois.
 				var second: bool = String(gr[1]) != rigs[i2].lead() + "a"
@@ -6825,19 +6904,24 @@ func _base(s: Dictionary) -> Array:
 					p["torso"] = float(p.get("torso", 0.0)) + (7.0 if driving else -4.0)
 					p["crouch"] = float(p.get("crouch", 0.0)) + (0.13 if driving else 0.02)
 					p["tw"] = float(p.get("tw", 0.0)) + (14.0 if driving else -10.0)
-				# Briga pela posição: os dois trocam o peso e a cabeça de lado enquanto as mãos
-				# disputam por dentro (ver _holds); quem perde a pegada sobe um pouco.
-				var cyc := _time * 0.55 + float(i) * 0.5
-				var fr := fposmod(cyc, 1.0)
-				var window := 0.22 - 0.08 * (_tie_edge if i == _tie_owner else -_tie_edge)
-				var pummel := sin(fr / window * PI) if fr < window else 0.0
-				p["torso"] = float(p.get("torso", 0.0)) + 3.0 * sin(_time * 1.1 + float(i) * PI) - 5.0 * pummel
-				p["x"] = float(p.get("x", 0.0)) + 0.1 * sin(_time * 0.9 + float(i) * PI)
-				p["head"] = float(p.get("head", 0.0)) + 4.0 * sin(_time * 0.7 + float(i))
-				p["crouch"] = float(p.get("crouch", 0.0)) + 0.05 * pummel
-				# A mão que soltou mergulha rente ao próprio peito e sobe por dentro do braço dele.
-				var rear_arm := (rigs[i] as Rig2D).rear() + "a"
-				_add(p, {rear_arm + "_s": -26.0, rear_arm + "_e": 14.0, "tw": -9.0}, pummel)
+				var rig: Rig2D = rigs[i]
+				var inside := _inside_arm(i)
+				var counter := _inside_arm(1 - i)
+				var rear := rig.rear() + "a"
+				var lead := rig.lead() + "l"
+				var base := rig.rear() + "l"
+				# O calcanhar de trás sobe enquanto a testa protege
+				# o lado que abre. A sola da frente recebe a tração.
+				_add(p, {rear+"_s": -32.0, rear+"_e": 37.0, "torso": -7.0, "head": -9.0,
+					"tw": -17.0, "crouch": 0.13, "x": -0.16, base+"_pivot": 0.81}, inside.x)
+				_add(p, {rear+"_s": 23.0, rear+"_e": -33.0, "head": 11.0, "tw": 19.0,
+					"torso": 5.0, lead+"_h": 12.0, lead+"_k": 17.0, "x": 0.14}, inside.y)
+				_add(p, {"tw": 23.0, "torso": -8.0, "crouch": -0.14, "x": -0.1,
+					lead+"_pivot": 0.63, base+"_h": -5.0, base+"_k": 7.0}, inside.z)
+				_add(p, {"head": -8.0, "spine": -6.0, "x": -0.12, "tw": -14.0,
+					"crouch": 0.13, base+"_pivot": 0.59}, counter.y)
+				_add(p, {"head": 9.0, "torso": 7.0, "tw": -15.0, "rib": -0.35,
+					"crouch": 0.11, lead+"_k": 15.0}, counter.z)
 			# A pressão alterna de lado. O outro corpo cede com atraso e o cotovelo
 			# perde altura com a fadiga, antes de prender as mãos nos alvos do clinch.
 			if i == direct_side() and _direct_brace.x > 0.0:
@@ -9295,7 +9379,7 @@ func _ground_contest(bot: Dictionary, top: Dictionary, p: float, b: Dictionary) 
 	var push := smoothstep(0.14, 0.48, p) * (1.0 - smoothstep(0.54, 0.95, p))
 	var post := smoothstep(0.28, 0.56, p) * (1.0 - smoothstep(0.65, 1.0, p))
 	var settle := smoothstep(0.52, 0.71, p) * (1.0 - smoothstep(0.74, 1.0, p))
-	var force := (0.92 + 0.19 * float(b.hips)) if b.partial else 0.6
+	var force := (0.92 + 0.19 * float(b.get("hips",0.0))) if b.get("partial",false) else 0.6
 	_add(bot, {"fl_k": 18.0, "nl_k": 23.0, "torso": 6.0, "na_e": 12.0}, prep)
 	match String(b.get("g", "")):
 		"guarda":
@@ -9310,6 +9394,23 @@ func _ground_contest(bot: Dictionary, top: Dictionary, p: float, b: Dictionary) 
 		"costas":
 			_add(bot, {"head": 12.0, "na_e": 22.0, "tw": 14.0}, push)
 	match String(b.attempt):
+		"postura":
+			# O de cima firma uma palma na bacia, recua o quadril
+			# e solta o outro punho. A guarda tenta reter o pulso.
+			var rise := 1.0 if b.get("ok",true) else 0.44
+			_add(top, {"x":-0.29, "y":0.19, "torso":-27.0, "tw":-18.0, "head":10.0,
+				"fa_s":51.0, "fa_e":35.0, "nl_h":8.0, "fl_k":-12.0}, push*rise)
+			_add(bot, {"y":0.11, "head":15.0, "tw":16.0, "nl_h":-24.0, "fl_k":-25.0, "fa_s":19.0}, post*rise)
+			if not b.get("ok",true):
+				_add(top, {"torso":17.0, "x":0.16, "head":8.0}, settle)
+		"prender":
+			var lock := 1.0 if b.partial else 0.54
+			_add(bot, {"head":14.0, "y":0.17, "tw":-15.0, "na_s":16.0,
+				"nl_h":18.0, "fl_h":14.0, "fl_k":-13.0}, push)
+			_add(top, {"x":0.29, "torso":26.0, "head":12.0, "y":-0.1,
+				"tw":-18.0, "nl_h":-14.0, "fl_h":9.0}, post * lock)
+			if not b.partial:
+				_add(top, {"torso":-21.0, "x":-0.24, "fa_s":21.0, "fa_e":13.0}, settle)
 		"sobe":
 			_add(bot, {"rot": -21.0, "torso": 11.0, "head": 10.0, "tw": -23.0, "na_s": -42.0, "na_e": -25.0, "fl_k": 26.0, "x": -0.22}, push * force)
 			_add(top, {"torso": 14.0, "tw": 16.0, "nl_h": 14.0, "x": 0.16, "na_e": -12.0}, post * force)
@@ -9797,6 +9898,16 @@ func _travel_load(p: Dictionary, r: Rig2D, i: int, tired: float) -> void:
 func _enter_clinch(pa: Dictionary, pd: Dictionary, ra: Rig2D, rd: Rig2D, b: Dictionary, p: float) -> void:
 	var switched := bool(b.get("switch", false))
 	var wall := bool(b.get("cage", false))
+	if b.get("grip", "") == "esgrima":
+		# Já há contato nos ombros. O lado que perdeu a disputa
+		# precisa abrir a base antes que o outro recupere a altura.
+		var won := bool(b.get("ok", int(b.get("control",-1)) == int(b.side)))
+		var react := smoothstep(0.42,0.74,p) * (1.0 - smoothstep(0.81,1.0,p))
+		var held := pd if won else pa
+		var defender := rd if won else ra
+		_add(held, _resolve(defender, defender.dir, {"x": -0.07 if wall else -0.26, "crouch": 0.14,
+			"Rl_h": -6.0, "Rl_k": 7.0, "Rl_pivot": 0.46, "tw": -14.0, "torso": 8.0}), react)
+		return
 	var high: bool = b.get("grip", "") == "nuca"
 	var inside := _tie_owner == int(b.side) or _tie_owner < 0
 	var level := smoothstep(0.0, 0.26, p) * (1.0 - smoothstep(0.33, 0.68, p))
@@ -10565,6 +10676,17 @@ func _gnp(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, ra: Rig2D, di
 		var rise := (posture - 0.42) * cham
 		_add(pa, {"torso":-28.0, "y":0.26, post + "_s":-19.0, post + "_e":-18.0}, rise)
 	var body := String(b.get("z", "head")) == "body"
+	# O antebraço desvia a mão antes da pancada. Uma defesa atrasada
+	# vira o ombro e puxa o joelho do mesmo lado na recuperação.
+	var shield := smoothstep(0.06, at, p) * (1.0 - smoothstep(at + 0.08, 0.81, p))
+	var recoil := smoothstep(at, at + 0.14, p) * (1.0 - smoothstep(at + 0.17, 0.96, p))
+	if not hit:
+		_add(pd, {"tw":-25.0*direction, "head":14.0, "y":0.09, "na_s":-17.0, "na_e":21.0}, shield)
+		_add(pa, {"tw":-16.0*direction, "x":-0.13, "head":-9.0}, recoil)
+	else:
+		var load := clampf(0.24 + float(b.get("dmg", 0.46)), 0.28, 1.0)
+		_add(pd, {"nl_h":-16.0, "fl_k":19.0, "tw":12.0*direction,
+			"head":-9.0 if not body else 13.0, "y":0.11, post+"_e":22.0}, recoil * load)
 	if hit:
 		_add(pd, {"head":6.0 if body else -26.0, "torso":14.0 if body else -4.0,
 			"rib":-0.69 if body else -0.22, "tw":direction * 14.0}, compression)

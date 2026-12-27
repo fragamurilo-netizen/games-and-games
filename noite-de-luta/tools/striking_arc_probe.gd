@@ -1,0 +1,209 @@
+extends SceneTree
+## godot --headless --script res://tools/striking_arc_probe.gd
+## Para capturas, godot --resolution 832x314 --script res://tools/striking_arc_probe.gd -- --gallery=/tmp/gesto.png
+## Cada linha vai da preparação ao recolhimento e usa dois atletas gerados.
+const Flat := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
+const CASES := [["jab","head",""],["direto","head",""],["gancho","head",""],["uppercut","head",""],
+	["overhand","head",""],["gancho","head","roll"],["chute_corpo","body",""],
+	["chute_frontal","body",""],["chute_alto","head","lean"],["chute_baixo","leg","check"]]
+const DT := 1.0/60.0
+var stage: FightStage2D
+var arena: FightView3D
+var gallery := ""
+var grid: Image
+var errors := 0
+var saved := []
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--gallery=") and DisplayServer.get_name()!="headless":
+			gallery = arg.trim_prefix("--gallery=")
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	_run.call_deferred()
+
+
+func _check(ok: bool, why: String) -> void:
+	if not ok:
+		push_error(why)
+		errors += 1
+
+
+func _read(cue: Dictionary, clock: float) -> Array:
+	var actor: Rig2D = stage.rigs[0]
+	var foe: Rig2D = stage.rigs[1]
+	var j := Flat.pose(actor,foe,Vector3(0,0,1),0,cue,clock)
+	var d := Flat.pose(foe,actor,Vector3(0,0,1),1,cue,clock)
+	Flat.contact(stage.rigs,[j,d],cue)
+	var side := actor.lead() if cue.code.begins_with("L") else actor.rear()
+	var s := 0 if (side=="n") == (actor.dir>0) else 1
+	var body: Human3D = arena._figs[0].body
+	var arm: bool = cue.code.ends_with("a")
+	var a := side+("a" if arm else "l")
+	var head := body.skel.get_bone_pose_position(Body3D.B_HEAD)
+	var hip := body.skel.get_bone_pose_position(Body3D.B_PELVIS)
+	var start: Vector3 = body.skel.get_bone_pose_position(Body3D.side_bone(s,Body3D.P_UARM if arm else Body3D.P_THIGH))
+	var hinge := body.skel.get_bone_pose_position(Body3D.side_bone(s,Body3D.P_FARM if arm else Body3D.P_SHIN))
+	var end := body.skel.get_bone_pose_position(Human3D.B_HAND+s if arm else Body3D.side_bone(s,Body3D.P_FOOT))
+	var front := body.skel.get_bone_pose(Body3D.B_CHEST).basis.x
+	var pelvis := body.skel.get_bone_pose(Body3D.B_PELVIS).basis.x
+	var wrist := body.skel.get_bone_pose_position(Human3D.B_HAND+s)
+	var u := float(j.U)
+	var eye := head if arm else hip
+	var ref: Vector2 = j.head if arm else j.hip
+	var line := Vector3(actor.dir,1.0,1.0 if side=="n" else -1.0)/u
+	var screen := Vector2(actor.dir,-1.0)/u
+	var el := (hinge-eye)*line
+	var tip := (end-eye)*line
+	var elbow: Vector2 = (j[a+("_el" if arm else "_kn")]-ref)*screen
+	var hand: Vector2 = (j[a+("_wr" if arm else "_an")]-ref)*screen
+	return [el,tip,elbow,hand,(wrist-head)*line,Vector2(front.z,pelvis.z)*line.z,head,hip,start,end]
+
+
+func _snap(row: int, column: int) -> void:
+	if gallery=="":
+		return
+	stage.queue_redraw()
+	await RenderingServer.frame_post_draw
+	var img:=root.get_texture().get_image()
+	var size:=Vector2i(518,196)
+	if grid == null:
+		grid=Image.create(size.x*3,size.y*CASES.size(),false,img.get_format())
+	img.resize(size.x,size.y,Image.INTERPOLATE_LANCZOS)
+	grid.blit_rect(img,Rect2i(Vector2i.ZERO,size),size*Vector2i(column,row))
+
+
+func _run() -> void:
+	var w := GameWorld.new()
+	w.rng.seed = 5
+	var a := FighterGenerator.make(w,"M77",70,0,false,"BRA")
+	var b := FighterGenerator.make(w,"M77",70,0,false,"USA")
+	a.base = "boxe"
+	b.base = "muay_thai"
+	stage = FightStage2D.new()
+	stage.setup(w,a,b)
+	arena = FightView3D.new()
+	arena.setup(stage)
+	root.add_child(arena)
+	arena.release()
+	arena.size = Vector2(root.size.x/2,root.size.y) if gallery!="" else Vector2(540,360)
+	arena.position.x = arena.size.x
+	root.add_child(stage)
+	stage.size = arena.size
+	stage.position = Vector2.ZERO
+	stage.set_process(false)
+	arena.set_process(false)
+	arena._hud.visible = false
+	if gallery!="":
+		arena._vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		await process_frame
+	for n in 60:
+		stage._process(DT)
+	var rng := w.rng.state
+	for i in CASES.size():
+		var key: String = CASES[i][0]
+		var event := {"r":1,"t":10.0+i,"type":"golpe","side":0,"k":key,"pos":"solto",
+			"dist":1,"cage":false,"g":"","top":-1,"z":CASES[i][1],"hit":CASES[i][2]=="","def":CASES[i][2],
+			"quality":0.74,"dmg":0.28,"impulse":0.54,"cadence":100}
+		stage.add_beat(event)
+		var poses := []
+		for tick in 100:
+			stage._process(DT)
+			arena._process(DT)
+			var cue:=stage.motion_cue()
+			if cue.get("type")=="golpe":
+				var parts := _read(cue,stage._time)
+				if "--detail" in OS.get_cmdline_user_args():
+					print(key, " ",snappedf(float(cue.p)-float(cue.at),0.001)," ",parts[0].snappedf(0.01)," ",parts[1].snappedf(0.01)," ",parts[2].snappedf(0.01)," ",parts[3].snappedf(0.01)," ",parts[4].snappedf(0.01)," ",parts[5].snappedf(0.01))
+				if poses.size()<3 and cue.p >= [float(cue.at)*0.61,cue.at,float(cue.at)+0.185][poses.size()]:
+					await _snap(i,poses.size())
+					poses.append(parts)
+					# Esta cena de teste desenha as duas vistas ao mesmo tempo.
+					# A fita espacial dispensa o relógio adicional da vista plana.
+					saved.append([stage._frame(DT),parts,stage._time])
+			if stage.idle():
+				break
+		if poses.size()==3:
+			_measure(i,poses)
+		for n in 19:
+			stage._process(DT)
+			arena._process(DT)
+	if grid:
+		_check(grid.save_png(gallery)==OK,"Tira")
+	_check(w.rng.state==rng,"Interferiu no sorteio")
+	_check(saved.size()==3*CASES.size(),"Trajetória incompleta")
+	_test_check()
+	stage.replay = {"test":true}
+	stage._ended = true
+	var drift := 0.0
+	for frame: Array in saved:
+		stage._apply_frame(frame[0])
+		arena._stage_cast()
+		var actual := _read(stage.motion_cue(),frame[2])
+		for j in actual.size():
+			drift = maxf(drift,actual[j].distance_to(frame[1][j]))
+			if "--detail" in OS.get_cmdline_user_args() and actual[j].distance_to(frame[1][j]) > 0.0005:
+				print("GAP ",stage.motion_cue().k, " ",j," ", actual[j].distance_to(frame[1][j]))
+	_check(drift<0.0005,"Reprise perdeu a trajetória")
+	print("Poses ",saved.size(),"  desvio da reprise ",drift,"  falhas ",errors)
+	stage.free()
+	arena.free()
+	quit(1 if errors>0 else 0)
+
+
+func _measure(i: int, poses: Array) -> void:
+	# Em cada amostra, dobradiça e extremidade em 3D e 2D, mão, giro e base.
+	var pre: Array = poses[0]
+	var hit: Array = poses[1]
+	var back: Array = poses[2]
+	match i:
+		0,1:
+			_check(hit[1].x>2.32 and back[1].x<1.35,"Recolhimento do reto em 3D")
+			_check(hit[3].x>2.28 and back[3].x<1.18,"Recolhimento do reto em 2D")
+		2:
+			_check(pre[1].z>1.0 and absf(hit[0].y-hit[1].y)<0.71,"Cotovelo do gancho 3D")
+			_check(absf(hit[2].y-hit[3].y)<0.58,"Cotovelo do gancho 2D")
+		3:
+			_check(pre[1].y< -0.95 and hit[1].y>pre[1].y+0.42,"Subida do uppercut 3D")
+			_check(pre[3].y< -0.70 and hit[3].y>pre[3].y+0.42,"Subida do uppercut 2D")
+		4:
+			_check(pre[1].y>0.12 and pre[3].y>0.55,"Arco descendente do overhand")
+		5:
+			_check(back[1].z< -0.42,"Gancho no vazio deve cruzar a linha")
+		6,7,8,9:
+			_check(back[0].y>back[1].y+0.91 and back[2].y>back[3].y+1.04,"Recolhimento do chute")
+			_check(hit[4].y> -0.51 if i==7 else hit[4].x<0.08,"Contrapeso do chute")
+	if "--detail" not in OS.get_cmdline_user_args():
+		return
+	print("ARC ",CASES[i][0])
+	for p: Array in poses:
+		print("    ",p[0].snappedf(0.01)," ",p[1].snappedf(0.01)," ",p[2].snappedf(0.01)," ",p[3].snappedf(0.01)," ",p[4].snappedf(0.01)," ",p[5].snappedf(0.01))
+
+
+func _test_check() -> void:
+	var state := {"side":0,"range":0.0,"dist":0,"pos":"solto","guard":"checar","space":0.0,
+		"lane":0.0,"angle":0.0,"move":"circular","mover":0,"cage":false,"stance":0,
+		"stances":[0,1],"check_left":0.34}
+	for n in 35:
+		state.check_left=maxf(0.0,0.34-n*DT)
+		if n>=21:
+			state.guard=""
+		stage.set_direct_state(state)
+		stage._process(DT)
+		arena._process(DT)
+		if n not in [10,34]:
+			continue
+		var cue := stage.motion_cue()
+		var r: Rig2D = stage.rigs[0]
+		var lead := r.lead()+"l"
+		var j := Flat.pose(r,stage.rigs[1],Vector3(0,0,1),0,cue,stage._time)
+		var sk: Skeleton3D = arena._figs[0].body.skel
+		var s := 0 if (lead=="nl")==(r.dir>0) else 1
+		var heel := sk.get_bone_pose_position(Body3D.side_bone(s,Body3D.P_FOOT))
+		var lift := Vector2(-j[lead+"_an"].y,heel.y)/float(j.U)
+		print("Checagem ",n," ",lift)
+		if n==10:
+			_check(lift.x>0.72 and lift.y>0.72,"Erguer a canela em guarda sem ataque")
+		else:
+			_check(lift.x<0.55 and lift.y<0.55,"Retorno à base")
+	stage.set_direct_state({})

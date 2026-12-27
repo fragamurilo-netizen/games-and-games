@@ -41,6 +41,12 @@ static func prepare(targets: Array, rigs: Array, cue: Dictionary) -> void:
 		var sign_z := side if i==0 else -side
 		var hands := maxf(rig.hand_near.y,rig.hand_far.y)
 		var tie := squeeze * smoothstep(0.0,0.62,hands)
+		var phases: Array = cue.get("inside", [])
+		var inside: Vector3 = phases[i] if stage == "clinch" and phases.size() == 2 else Vector3.ZERO
+		me["inside"] = inside
+		# O braço se solta primeiro. A testa continua apoiada no lado
+		# oposto durante a passagem do cotovelo, inclusive na reprise.
+		tie = maxf(tie, 0.86 * maxf(inside.x,inside.y))
 		me["shoot"] = drive if actor == i else 0.0
 		me["penetration"] = low and actor == i and (stopped or p < 0.65)
 		me["frame"] = drive if actor != i else 0.0
@@ -62,6 +68,7 @@ static func prepare(targets: Array, rigs: Array, cue: Dictionary) -> void:
 			# Se a cabeça já está fora do tronco, basta um pequeno apoio.
 			# A clavícula e a cintura dividem a mudança de profundidade.
 			var target := maxf(required,contact*0.39*u)
+			target += (0.23 * inside.x + 0.12 * inside.y) * u * contact
 			if low and i == actor:
 				target = maxf(target,u*0.8*drive)
 			var lane := sign_z * clampf(target + sign_z*(float(foe.pelvis.z)-float(me.pelvis.z)),0.0,1.025*u)
@@ -191,6 +198,18 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 				var post := foe_head.lerp(neck,0.66) + flank*unit*0.54
 				var near_head := 1.0-smoothstep(0.36,1.59,wrist.distance_to(post)/unit)
 				target = target.lerp(post,0.6*near_head*(1.0-grip))
+	# Na esgrima, a palma passa entre os peitos antes de contornar
+	# o braço. O cotovelo abre só depois que a mão alcança a axila.
+	var inside: Vector3 = pair.get("inside", Vector3.ZERO)
+	if side == r.rear() and not inside.is_zero_approx() and high_block == 0.0:
+		var nape: Vector3 = pair.nape
+		var underarm: Vector3 = nape.lerp(pair.hips,0.29)
+		var pocket := shoulder + (front*0.61 + Vector3.DOWN*0.72 - flank*0.17)*unit
+		target = target.lerp(pocket,inside.x)
+		target = target.lerp(underarm + (flank*0.57-front*0.29)*unit,inside.y)
+		target = target.lerp(underarm + (flank*0.682+front*0.347+Vector3.UP*0.237)*unit,inside.z)
+		bend = bend.lerp(Vector3.DOWN - flank*0.184,inside.x)
+		bend = bend.lerp(Vector3.DOWN*0.37 + flank*0.95,inside.y*0.55 + inside.z*0.60)
 	var reach := (1.0-clampf(state.z,0.0,1.0))*amount
 	wrist += (target-wrist).limit_length(1.87*u)*reach
 	pole = pole.lerp(bend,reach)

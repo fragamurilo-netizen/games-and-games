@@ -67,6 +67,9 @@ var _read_at := 0.0
 var _pivot_speed := 0.0
 var _pivot_goal := 0.0
 var _rival := Rival.new()
+var _grapple := preload("res://scripts/systems/direct_grapple.gd").new()
+const Striking := preload("res://scripts/systems/direct_striking.gd")
+var _striking := Striking.new()
 var _answering := false
 var _opening := ""
 var _until := 0.0
@@ -81,7 +84,9 @@ func _init(player: int, current_distance: int) -> void:
 ## O jogador troca de canto, a recuperação dos dois continua correndo.
 func switch_to(player: int) -> void:
 	side = player
+	_grapple.reset()
 	_rival = Rival.new()
+	_striking = Striking.new()
 	_opening = ""
 	_school.clear()
 	_cancel()
@@ -108,7 +113,7 @@ func actions(e: FightEngine, advanced: bool) -> Array[String]:
 	if e.pos == "solto":
 		list.assign(EXTRA if advanced else FEET)
 	elif e.pos == "clinch":
-		list.assign(TIE if advanced else ["joelhada", "cotovelada" if elbows else "soco_curto", "gancho_costela", "queda", "dominar", "soltar"])
+		list.assign(TIE if advanced else ["joelhada", "cotovelada" if elbows else "soco_curto", "gancho_costela", "queda", "dominar", "soltar", "esgrima"])
 	elif side == e.top:
 		if advanced:
 			list.assign(["soco", "martelo"])
@@ -125,9 +130,13 @@ func actions(e: FightEngine, advanced: bool) -> Array[String]:
 			if e._can_sub_from_top():
 				list.append("finalizar")
 			list.append_array(["dominar", "levantar", "pesar"])
+			if e.gpos != "costas":
+				list.append("postura")
 	elif not advanced:
 		list.assign(["raspar", "repor", "finalizar", "levantar"] if e.gpos in ["guarda", "meia"] else ["repor", "ponte"])
 		list.append("enquadrar")
+		if e.gpos in ["guarda", "meia"]:
+			list.append("prender")
 	return list
 
 
@@ -195,7 +204,13 @@ func ready_in() -> float:
 ## Uma ação, no alcance em que pode aproveitar a brecha. A contagem
 ## só começa quando o jogador já recuperou a base e consegue responder.
 func opening(e: FightEngine, kind: String) -> float:
+	if e.pos != "solto":
+		if kind == "finalizar" and _grip[side] < 1.0:
+			return 0.0
+		return _grapple.opening(e, side, kind)
 	if _opening.is_empty() or e.t >= _until or not e.POOL[e.dist].has(kind):
+		return 0.0
+	if _striking.short_of_target(e, side, kind):
 		return 0.0
 	var spec: Dictionary = e.STRIKES[kind]
 	match _opening:
@@ -265,6 +280,9 @@ func tick(e: FightEngine, dt: float) -> void:
 		feedback = ""
 	if brace_left <= 0.0:
 		guard = "esquiva" if _slip > 0.0 else ("guarda" if _guard_held and (e._submission != null or _cool[side] < 0.18) else "")
+	_striking.advance(dt, e.pos == "solto" and guard == "guarda")
+	if _striking.raised > 0.0 and e.pos == "solto":
+		guard = "checar"
 	if guard == "guarda":
 		e._spend(side, dt * (0.0025 if e.pos == "solto" else 0.0035))
 		# Proteger o rosto por baixo libera o quadril de quem tenta passar.
@@ -307,6 +325,19 @@ func tick(e: FightEngine, dt: float) -> void:
 		_prepare(e, opponent)
 	# Até o passo do contato pode-se baixar a base. A defesa não segura
 	# o relógio nem adia o ataque que já estava a caminho.
+	if _queued == "checar" and ready_in() <= 0.0 and e.pos == "solto":
+		_queued = ""
+		if _striking.check_lock <= 0.0:
+			_striking.lift()
+			_striking.break_series(side)
+			_opening = ""
+			guard = "checar"
+			_cool[side] = 0.46
+			_link[side] = 0.0
+			e._spend(side, 0.0058)
+			_note(I18n.t("Canela erguida"))
+		else:
+			_note(I18n.t("Firme o apoio"))
 	if _queued in BRACES and ready_in() <= 0.0:
 		_brace(e, _queued)
 		_queued = ""
@@ -344,6 +375,7 @@ func _brace(e: FightEngine, a: String) -> void:
 		_note(I18n.t("Recupere a base"))
 		return
 	guard = a
+	_striking.break_series(side)
 	_opening = ""
 	_link[side] = 0.0
 	brace_left = 0.46 if a == "sprawl" else 0.55
@@ -423,6 +455,7 @@ func _stop_transition(e: FightEngine, i: int, a: String) -> bool:
 	else:
 		e._contest_ground(side, "trava", true)
 	_note(I18n.t("Quadril preso") if above else I18n.t("Espaço para sair"))
+	_grapple.give(e, side, "pressao" if above else "ponte")
 	return true
 
 
@@ -568,15 +601,25 @@ func _prepare(e: FightEngine, i: int) -> void:
 	_answering = _counter[i] > 0.0 and e.STRIKES.has(a)
 	_winds = 0.48
 	if e.pos == "chao":
-		threat = I18n.t("Ameaça de chave") if a == "finalizar" else (I18n.t("Braço armado") if a == "bater" else I18n.t("Ajuste de quadril"))
+		match a:
+			"finalizar": threat = I18n.t("Ameaça de chave")
+			"postura": threat = I18n.t("Ergue o tronco")
+			"prender": threat = I18n.t("Puxa a nuca")
+			"passar", "pegar_costas": threat = I18n.t("Avança o joelho")
+			"levantar": threat = I18n.t("Apoia a mão")
+			"raspar", "ponte": threat = I18n.t("Gira o quadril")
+			_: threat = I18n.t("Braço armado") if a in _grapple.STRIKES else I18n.t("Ajuste de quadril")
 		_winds = 0.68
+	elif e.pos == "clinch" and a in ["esgrima", "trip", "corpo"]:
+		threat = I18n.t("Busca o braço") if a == "esgrima" else I18n.t("Fecha a cintura")
+		_winds = 0.59
 	elif a in ["queda", "finta_queda", "clinch", "dominar", "soltar"]:
 		threat = I18n.t("Desceu a base") if a in ["queda", "finta_queda"] else I18n.t("Busca a pegada")
 		_winds = 0.57
 	elif a == "finta":
 		threat = I18n.t("Mão alta")
 	elif e.STRIKES[a].skill == "chutes":
-		threat = I18n.t("Prepara o chute")
+		threat = I18n.t("Arma embaixo" if e.STRIKES[a].zone == "legs" else "Prepara o chute")
 	elif e.STRIKES[a].skill == "clinch":
 		threat = I18n.t("Golpe curto")
 	else:
@@ -605,6 +648,9 @@ func _choose(e: FightEngine, i: int) -> String:
 			# Mesmo o striker preserva a montada se o tempo joga a seu favor.
 			if p.por_cima == 3 and (lead < 0.32 or e.gpos in ["guarda", "meia"]):
 				return "levantar"
+			var top_action := _grapple.choice(e, i, roll, _grip[i])
+			if top_action != "":
+				return top_action
 			# Apoiar os dois braços contra a passagem descobre a cabeça.
 			if frames > 0.0 and roll < frames * 0.85:
 				return "bater"
@@ -621,6 +667,9 @@ func _choose(e: FightEngine, i: int) -> String:
 			if chase > 0.32 and (time_left < 8.0 or p.por_cima == 2):
 				return "bater"
 			return "passar" if e.gpos != "costas" and roll < (0.72 if p.por_cima == 1 else 0.25) else "bater"
+		var bottom_action := _grapple.choice(e, i, roll, _grip[i])
+		if bottom_action != "":
+			return bottom_action
 		if e.gpos in ["lateral", "costas", "montada"]:
 			return "ponte" if e._hip_space < 0.18 and roll < 0.34 else "repor"
 		if time_left >= 1.55 and _grip[i] >= 1.0 and roll < frames * 0.54 * e._sub_bias(i):
@@ -633,6 +682,9 @@ func _choose(e: FightEngine, i: int) -> String:
 	var wrestle := float(e.TD_INTENT[p.jogo]) * e._shot_window(i, _link[i] > 0.0) * e._shot_bias(i)
 	wrestle *= 1.0 - 0.80 * shot_read(e, i, _link[i] > 0.0)
 	if e.pos == "clinch":
+		var tie_action := _grapple.choice(e, i, roll, _grip[i])
+		if tie_action != "":
+			return tie_action
 		if i != e.tie_owner and roll < 0.34:
 			return "dominar"
 		if p.jogo < 2 and p.distancia < 2 and roll < 0.42:
@@ -661,6 +713,11 @@ func _choose(e: FightEngine, i: int) -> String:
 			return "queda"
 		if e.dist == 2 and e.rng.randf() < 0.12 + 0.18 * maxf(e._tr(i, "plum"), e._tr(i, "cage")):
 			return "clinch"
+	# Uma continuação da escola só serve se o contato anterior a preparou
+	# e a outra pessoa ainda está no alcance no momento da decisão.
+	var next := _striking.answer(e, i, roll)
+	if not next.is_empty():
+		return next
 	var setup := _rival.setup_attack(e, i, e.rng.randf())
 	if not setup.is_empty():
 		return setup
@@ -697,6 +754,11 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 	elif e.pos == "solto":
 		_rival.just_feinted = a in ["finta", "finta_queda"]
 		_rival.drew_sprawl = a == "finta_queda" and guard == "sprawl"
+	var standing_shot := old_pos == "solto" and e.STRIKES.has(a)
+	var chained := standing_shot and _striking.follow(e, i, a) > 0.0
+	var landed := false
+	if not standing_shot:
+		_striking.break_series(i)
 	var duration := 1.25
 	var lock := 0.92
 	var linked: bool = _link[i] > 0.0
@@ -717,6 +779,11 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 		if a in ["bater", "soco", "martelo", "cotovelada", "joelhada"]:
 			duration = 0.62
 			lock = 0.34
+		elif a in ["postura", "prender", "ponte", "dominar"]:
+			duration = 0.79
+			lock = 0.35
+			if i == side and a in ["prender", "postura"] and _preparing.is_empty():
+				_decide[opponent] = minf(_decide[opponent], 0.43)
 		elif a == "finalizar":
 			duration = 2.45
 			lock = 1.85
@@ -752,7 +819,11 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 		duration = 0.4
 		lock = 0.26
 	elif a in ["queda", "trip", "corpo"]:
+		if e.pos == "clinch" and _grapple.ready(e, i, "esgrima"):
+			linked = true
 		e._takedown(i, e.pos == "clinch", 0, linked, "" if a == "queda" else a)
+		if old_pos == "clinch":
+			_grapple.reset()
 		if opponent == side and guard == "sprawl":
 			_note(I18n.t("Queda defendida") if e.pos != "chao" else I18n.t("A base cedeu"))
 		duration = 1.62
@@ -778,6 +849,14 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 			e._log(i, "info", e._say(["{a} amarra no clinch."], i))
 		duration = 0.89
 		lock = 0.64
+	elif a == "esgrima":
+		var won := _grapple.pummel(e, i)
+		if i == side:
+			_note(I18n.t("Braço por dentro" if won else "Braço bloqueado"))
+			if _preparing.is_empty():
+				_decide[opponent] = minf(_decide[opponent], 0.44)
+		duration = 0.74
+		lock = 0.33
 	elif a in ["dominar", "soltar"]:
 		_tie(e, i, a)
 		duration = 1.06
@@ -795,20 +874,42 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 		var hit: bool
 		if e.pos == "clinch":
 			hit = e._clinch_hit(i, a, int(_combo[i]))
+			if _grapple.owner == i:
+				_grapple.reset()
 		else:
 			var zone := String(e.STRIKES[a].zone) if i == side else ""
 			if i != side:
 				_rival.observe(guard)
 			hit = e._strike(i, int(_combo[i]), counter, a, -1, zone)
+			landed = hit
+			_striking.observe(e, i, a, hit)
+			if e.pos == "solto" and not hit:
+				# O giro que passou no vazio pede um passo a mais. Um chute
+				# parado na canela exige primeiro recolher a perna.
+				if e._last_defense == "check":
+					duration += 0.21
+				elif e._last_defense in ["back","slip","roll","legback","lean"]:
+					duration += 0.31 if a in e.SPINNING else (0.14 if kick else (0.02 if a.begins_with("jab") else 0.09))
+			if chained and hit:
+				duration *= 0.93
 			if i == side:
 				if hit and opening(e, a) > 0.0:
 					_note(I18n.t("Contra limpo" if _opening == "contra" else "Finta e golpe"))
+				elif hit and chained:
+					_note(I18n.t("Série encaixada"))
+				elif not hit and e._last_defense == "back":
+					_note(I18n.t("Saiu do alcance"))
+				elif not hit and e._last_defense == "check":
+					_note(I18n.t("Chute checado"))
 				_opening = ""
 				_rival.fakes *= 0.48
 			elif hit:
 				if not _opening.is_empty():
 					_opening = ""
 					feedback_time = 0.0
+			elif (guard == "checar" and e._last_defense == "check") or (_striking.tap > 0.0 and e._last_defense == "parry"):
+				_offer(e, "contra", maxf(lock, _cool[side]))
+				_note(I18n.t("Chute checado" if guard == "checar" else "Mão desviada"))
 			elif guard == "esquiva" and _slip > 0.0 and e._last_defense in ["slip", "roll"]:
 				_offer(e, "contra", maxf(lock, _cool[side]))
 		_repeated[i] = minf(1.0, float(_repeated[i]) + 0.54) if _last[i] == a else 0.0
@@ -854,6 +955,10 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 			_decide[i] = duration + e.rng.randf_range(1.05, 3.25) / pace
 		if old_pos == "solto" and e.pos == "solto" and e.STRIKES.has(a):
 			_rival.recover(e, i, float(_decide[i]) - duration, duration)
+		elif e.pos in ["clinch", "chao"] and _grapple.owner == i and e.t < _grapple.until:
+			_decide[i] = duration + 0.09
+	if standing_shot and e.pos == "solto":
+		_striking.connect_strike(e, i, a, landed, duration)
 	_cool[i] = duration
 	_shared = lock
 	if old_pos != e.pos or old_top != e.top or old_hold != e.gpos or e._submission != null:
@@ -862,8 +967,10 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 
 func reset_position(e: FightEngine) -> void:
 	_cancel()
+	_grapple.reset()
 	_opening = ""
 	_rival = Rival.new()
+	_striking = Striking.new()
 	brace_left = 0.0
 	guard = ""
 	if not _queued.is_empty():
@@ -889,18 +996,22 @@ func reset_position(e: FightEngine) -> void:
 func _tie(e: FightEngine, i: int, a: String) -> void:
 	var grip := e._grip(e.tie_owner)
 	var owner := i == e.tie_owner
+	var lever := _grapple.bonus(e, i, a)
+	if _grapple.ready(e, 1 - i, "esgrima"):
+		lever = -0.70 * e._support(1 - i)
+	_grapple.reset()
 	e._spend(i, 0.007)
 	if a == "soltar":
-		var chance := clampf(e._break_chance(i, e.tie_owner, grip) * 1.9 + (0.23 if owner else 0.0), 0.06, 0.94)
+		var chance := clampf(e._break_chance(i, e.tie_owner, grip) * 1.9 + (0.23 if owner else 0.0) + 0.23 * lever, 0.06, 0.94)
 		var roll := e.rng.randf()
 		if roll < chance:
 			e._break_tie(i, grip, 1.0 - roll / chance)
 			return
 	elif owner:
-		e.tie_edge = minf(1.0, e.tie_edge + 0.23 * e._support(i))
+		e.tie_edge = clampf(e.tie_edge + 0.23 * e._support(i) + 0.16 * lever, -1.0, 1.0)
 		e.space = clampf(e.space + e._edge(i, 0.22), -1.0, 1.0)
 		e.cage = not e.ring and absf(e.space) > 0.83
-	elif e.rng.randf() < e._clinch_contest() + 0.16:
+	elif e.rng.randf() < clampf(e._clinch_contest() + 0.16 + 0.22 * lever, 0.04, 0.94):
 		e._switch_clinch(i)
 		return
 	else:
@@ -913,14 +1024,24 @@ func _tie(e: FightEngine, i: int, a: String) -> void:
 func _mat(e: FightEngine, i: int, a: String) -> void:
 	if _stop_transition(e, i, a):
 		return
+	if a in ["postura", "prender"]:
+		var won := _grapple.posture(e, i, a)
+		if i == side:
+			if a == "postura":
+				_note(I18n.t("Braço livre" if won else "Tronco preso"))
+			else:
+				_note(I18n.t("Postura quebrada" if won else "O rival soltou o braço"))
+		return
 	var before := e.gpos
 	if a == "finalizar":
 		e._sub_attempt(i, e._pick_sub(i, i == e.top))
+		_grapple.reset()
 		return
 	if i == e.top:
 		match a:
 			"dominar":
 				e._spend(i, 0.005)
+				_grapple.give(e, i, "pressao")
 				e.pin_edge = minf(1.0, e.pin_edge + 0.27 * e._support(i))
 				e._hip_space *= 0.36
 				e._beat("disputa", 1 - i, {"attempt":"trava", "partial":false, "hips":e._hip_space})
@@ -928,11 +1049,13 @@ func _mat(e: FightEngine, i: int, a: String) -> void:
 			"passar", "pegar_costas":
 				e._spend(i, 0.008)
 				e._advance(i, a == "pegar_costas")
+				_grapple.reset()
 			"levantar":
 				e._stand_from_top(i)
 				return
 			_:
 				e._gnp(i, "" if a == "bater" else a)
+				_grapple.reset()
 				return
 	else:
 		match a:
@@ -940,18 +1063,22 @@ func _mat(e: FightEngine, i: int, a: String) -> void:
 			"levantar": e._get_up(i)
 			"ponte":
 				e._spend(i, 0.008)
+				_grapple.give(e, i, "ponte")
 				e._contest_ground(i, "ponte", true)
 				return
 			"repor":
 				if e.gpos in ["meia", "guarda"]:
 					e._spend(i, 0.006)
-					if e.gpos == "meia" and e.rng.randf() < clampf(0.45 - 0.25 * e.pin_edge + 0.18 * e._hip_space, 0.15, 0.88):
+					var bonus := _grapple.bonus(e, i, a)
+					_grapple.reset()
+					if e.gpos == "meia" and e.rng.randf() < clampf(0.45 - 0.25 * e.pin_edge + 0.18 * e._hip_space + 0.15 * bonus, 0.15, 0.88):
 						e.gpos = "guarda"
 						e._beat("repoe", i, {"from":before})
 					else:
 						e._contest_ground(i, "trava", true)
 					return
 				e._recover(i)
+		_grapple.reset()
 	if e.gpos == before and i == side and e.pos == "chao" and e.top == 1 - i and a == "raspar":
 		_note(I18n.t("Raspagem defendida"))
 	elif e.gpos == before and i == side and e.pos == "chao" and a != "raspar":
@@ -967,6 +1094,7 @@ func feint_read(e: FightEngine) -> float:
 func accuracy(e: FightEngine, i: int, kind: String, zone: String) -> float:
 	var delta := 0.0
 	if e.pos == "solto":
+		delta += _striking.adjust(e, i, kind, zone)
 		if not e.POOL[e.dist].has(kind):
 			delta -= 0.16
 		if e.dist == 0 and e.STRIKES[kind].skill == "maos":

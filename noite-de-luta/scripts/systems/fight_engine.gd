@@ -724,11 +724,11 @@ func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
 	return {"preparing": _pilot._preparing, "winds": _pilot._winds,
-		"entry": _pilot._preparing in ["queda", "clinch", "finta_queda"], "brace": _pilot.brace_left,
+		"entry": _pilot._preparing in ["queda", "trip", "corpo", "clinch", "finta_queda"], "brace": _pilot.brace_left,
 		"pressure": direct_control_edge(), "top": top, "tie_owner": tie_owner,
 		"side": control_side, "pos": pos, "gpos": gpos, "dist": dist, "space": space,
 		"lane": lane, "angle": angle_edge, "cage": cage, "mover": mover, "move": movement,
-		"guard": direct_guard, "range": direct_range, "stance": direct_stance(), "stances": [_stance(0), _stance(1)]}
+		"guard": direct_guard, "check_left": _pilot._striking.raised, "range": direct_range, "stance": direct_stance(), "stances": [_stance(0), _stance(1)]}
 
 
 func direct_grip() -> float:
@@ -737,6 +737,14 @@ func direct_grip() -> float:
 
 func direct_opening(kind: String) -> float:
 	return _pilot.opening(self, kind) if _pilot != null else 0.0
+
+
+func direct_chain(kind: String) -> float:
+	return _pilot._striking.follow(self, control_side, kind) if _pilot != null else 0.0
+
+
+func direct_check_ready() -> float:
+	return maxf(direct_ready(), _pilot._striking.check_lock) if _pilot != null else 0.0
 
 
 func direct_actions(advanced: bool = false) -> Array[String]:
@@ -2549,6 +2557,10 @@ func _contact_quality(i: int, acc: float, roll: float, kick: bool) -> float:
 ## O mesmo sorteio que decidiu o erro dá a reação, tanto ao vivo como na simulação.
 ## A correção pela chance de acerto devolve um valor uniforme no intervalo dos erros.
 func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
+	if d == control_side:
+		var timed := _pilot._striking.timed(self, d, kind, zone)
+		if not timed.is_empty():
+			return timed
 	if d == control_side and zone != "legs":
 		if direct_guard == "guarda":
 			return "block" if zone == "head" else "cover"
@@ -2557,6 +2569,8 @@ func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
 	var mobility := clampf(0.5 + (_at(d, "movimentacao") - _at(d, "defesa")) / 75.0 - float(s[d]["effort"]) * 0.24, 0.1, 0.95)
 	if zone == "legs":
 		var check_skill := maxf(_tr(d, "low_kicks"), _tr(d, "plum"))
+		if _pilot != null and d != control_side and pos == "solto":
+			check_skill += _pilot._striking.reads_low(self, d)
 		return "check" if float(s[d]["legs"]) < 0.7 and roll < 0.16 + check_skill * 0.68 else "legback"
 	if pos == "clinch":
 		return "cover" if zone == "body" else "block"
@@ -2681,6 +2695,11 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	if _pilot != null:
 		acc += _pilot.accuracy(self, att, kind, zone)
 	acc = clampf(acc, 0.05, 0.9)
+	# O mesmo alcance rege acerto, estatística, desgaste e animação.
+	# Sair da distância vale antes de qualquer resposta com contato.
+	var missed_range := _pilot != null and _pilot._striking.short_of_target(self, att, kind)
+	if missed_range:
+		acc = 0.0
 	var roll := rng.randf()
 	if not adjustments.is_empty() and pos == "solto":
 		adjustments[att].strike(zone, roll < acc, counter)
@@ -2693,7 +2712,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		s[d].flurry *= 0.38
 		# A defesa da escola (vale com e sem animação: a canela que apara machuca quem chutou e a
 		# esquiva do boxeador abre o contragolpe).
-		var defense := _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc))
+		var defense := "back" if missed_range else _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc))
 		_last_defense = defense
 		if not adjustments.is_empty() and pos == "solto":
 			adjustments[d].defend(defense)
@@ -2753,6 +2772,10 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	# Um acerto no limite da guarda entra de raspão. A margem usa o próprio
 	# sorteio do golpe, com a precisão, a defesa e a leitura já aplicadas.
 	var quality := _contact_quality(att, acc, roll, String(sp["skill"]) == "chutes")
+	if _pilot != null and pos == "solto" and sp.skill == "chutes" and dist == 2:
+		# Sem espaço para desdobrar a perna, falta velocidade na ponta.
+		var reach := smoothstep(1.57, 2.0, direct_range)
+		quality *= 1.0 - reach * (0.08 if POOL[2].has(kind) else 0.27)
 	if pos == "clinch" and tie_owner != att:
 		quality *= 0.83
 	elif pos == "solto" and not POOL[dist if zone_dist < 0 else zone_dist].has(kind):
@@ -3139,6 +3162,7 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false, force
 	p += 0.061 * (float(_unstable[o]) - float(_unstable[i]))
 	if o == control_side:
 		match direct_guard:
+			"checar": p += 0.14
 			"guarda": p -= 0.11 * _support(o)
 			"esquiva": p += 0.10
 			"sprawl":
@@ -3148,6 +3172,10 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false, force
 		p -= 0.19 * _pilot.shot_read(self, i, linked)
 	if from_clinch:
 		p += tie_edge * (0.075 if i == tie_owner else -0.075)
+		if _pilot != null and depth == 0:
+			p += 0.12 * _pilot._grapple.bonus(self, i, "queda")
+			if _pilot._grapple.ready(self, o, "esgrima"):
+				p -= 0.12 * _support(o)
 		p += (0.11 if i == tie_owner else 0.015) + (_at(i, "clinch") - _at(o, "clinch")) / 300.0 + 0.05 * _tr(i, "throws")
 	# Uma entrada disfarçada tem vantagem sobre a repetição da mesma
 	# queda a seco. O defensor aprende a rota, mesmo se foi derrubado.
@@ -3689,6 +3717,12 @@ func _gnp(tp: int, forced := "") -> void:
 	var frame := clampf(_hip_space + 0.35 * maxf(0.0, -pin_edge) - 0.2 * float(_grip_load[bt]), 0.0, 1.0)
 	acc = clampf(acc + 0.085 * pin_edge - 0.106 * frame, 0.15, 0.9)
 	var open_guard := gpos in ["meia", "guarda"]
+	if _pilot != null:
+		var lift := _pilot._grapple.bonus(self, tp, "bater")
+		if _pilot._grapple.ready(self, bt, "prender"):
+			lift -= _support(bt)
+		posture = clampf(posture + 0.48 * lift, 0.04, 1.0)
+		acc = clampf(acc + 0.16 * lift, 0.07, 0.92)
 	pin_edge = maxf(-1.0, pin_edge - (0.145 if open_guard else 0.065) * (0.62 + 0.8 * posture))
 	_hip_space = minf(1.0, _hip_space + (0.09 if open_guard else 0.038) * posture * (1.0 - float(s[bt]["rock"])))
 	_spend(tp, 0.003)
@@ -3778,6 +3812,8 @@ func _gnp(tp: int, forced := "") -> void:
 func _advance(tp: int, take_back := false) -> void:
 	var bt := 1 - tp
 	var p := 0.24 + 0.13 * pin_edge + (_at(tp, "por_cima") - _at(bt, "por_baixo")) / 150.0
+	if _pilot != null:
+		p += 0.14 * _pilot._grapple.bonus(self, tp, "passar")
 	p = clampf(p - 0.075 * _hip_space, 0.04, 0.82)
 	var roll := rng.randf()
 	if roll >= p:
@@ -3848,6 +3884,8 @@ func _get_up(bt: int) -> void:
 	if cage and not ring:
 		p += 0.07 * clampf(_skill(bt, "levantar") / 70.0, 0.5, 1.4)
 	p += 0.06 * _tr(bt, "scramble") - 0.05 * _tr(tp, "ride")
+	if _pilot != null:
+		p += 0.16 * _pilot._grapple.bonus(self, bt, "levantar")
 	p = clampf(p + 0.16 * _hip_space - 0.055 * float(s[bt].effort), 0.04, 0.75)
 	_spend(bt, 0.012)
 	var roll := rng.randf()
@@ -3884,6 +3922,8 @@ func _sweep(bt: int) -> void:
 	var tp := 1 - bt
 	# Guarda de jiu-jitsu: a raspagem é a outra metade da ameaça de finalização.
 	var p := 0.17 - 0.11 * pin_edge + (_at(bt, "por_baixo") - _at(tp, "por_cima")) / 130.0 + 0.06 * _tr(bt, "guard")
+	if _pilot != null:
+		p += 0.18 * _pilot._grapple.bonus(self, bt, "raspar")
 	p = clampf(p + 0.12 * _hip_space, 0.03, 0.6)
 	_spend(bt, 0.01)
 	var roll := rng.randf()
@@ -3909,6 +3949,7 @@ func _recover(bt: int) -> void:
 	p += (0.08 if cage else 0.0) - (0.09 if gpos == "costas" else 0.0)
 	if _pilot != null:
 		p += 0.18 * _hip_space - 0.095 * pin_edge
+		p += 0.17 * _pilot._grapple.bonus(self, bt, "repor")
 	_spend(bt, 0.009)
 	if rng.randf() < clampf(p, 0.08, 0.72):
 		_regain_space(bt)
@@ -3974,6 +4015,8 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	_grip_load[i] = minf(1.0, float(_grip_load[i]) + 0.11 + 0.05 * depth)
 	_grip_load[o] = minf(1.0, float(_grip_load[o]) + 0.06)
 	bonus += pin_edge * (0.06 if i == top else -0.055)
+	if _pilot != null and depth == 0:
+		bonus += 0.085 * _pilot._grapple.bonus(self, i, "finalizar")
 	if top >= 0 and _pin_owner == top and _pin_position == gpos:
 		bonus += _hip_space * (-0.046 if i == top else 0.038)
 	if o == control_side and direct_guard == "guarda":
@@ -4383,7 +4426,8 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 	if pos == "clinch" and tie_owner >= 0:
 		data["tie"] = tie_edge
 		data["control"] = tie_owner
-		data["grip"] = _grip(tie_owner)
+		if not data.has("grip"):
+			data["grip"] = _grip(tie_owner)
 		data["plum"] = data["grip"] == "nuca"
 	if pos == "chao":
 		data["pin"] = pin_edge if _pin_owner == top and _pin_position == gpos else 0.0

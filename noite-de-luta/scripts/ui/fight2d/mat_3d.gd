@@ -425,8 +425,20 @@ func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictiona
 			_go(ready, 0.42, brain)
 		_hold = maxf(_hold, 0.9)
 	elif fresh and type == "disputa":
-		var who := 1 if int(act.get("side", -1)) == _top else -1
-		_go(_choose(brain, who), 0.55, brain)
+		# A ficha da disputa sempre identifica o de baixo. A tentativa
+		# de ganhar postura, porém, começa nos joelhos do adversário.
+		var b: Dictionary = act.get("b", {})
+		var action := String(b.get("attempt",""))
+		var pick := _choose(brain, -1)
+		if pinned < 0:
+			if (action == "postura" and b.get("ok",true)) or (action == "prender" and not b.get("partial",false)):
+				pick = _striking()
+			elif action in ["prender","postura"]:
+				pick = 1 if _g in ["montada","costas"] else 0
+			elif action == "ponte" and _g in ["montada","lateral"]:
+				pick = 2 if _g == "montada" else 1
+		var span := float(act.get("dur",0.75)) / maxf(brain.time_scale,0.2)
+		_go(pick, clampf(span*0.58,0.32,0.76), brain)
 	elif _u >= 1.0 and _hold <= 0.0 and type in ["", "pausa", "estudo", "move"]:
 		var edge := brain._pin_edge
 		var who := 1 if brain._hash01(_beat, 71) < 0.5 + 0.32 * edge else -1
@@ -518,11 +530,25 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		nudge[bot][1] += Vector3(0.12, 0.0, 0.045) * support.y
 		nudge[bot][3] *= 1.0 - support.y
 		nudge[_top][3] *= 1.0 - support.x
+	# A troca de base move primeiro a bacia. Os alvos relativos à
+	# bacia, ao peito e à nuca são resolvidos só depois desse impulso.
+	var work := Vector4.ZERO
+	var action := ""
+	if _key == "" and (type == "disputa" or type in SHIFTS):
+		var b: Dictionary = act.get("b", {})
+		action = String(b.get("attempt","")) if type == "disputa" else type
+		work = _contest(nudge, action, p, b)
+		if action == "postura" and not b.get("ok", true):
+			action = "prender"
 	var aim := _place(sheet, nudge)
 	var bodies: Array = [aim[0], aim[1]]
 	if _u < 1.0 and _from[0] != null:
 		for i in 2:
 			bodies[i] = (_from[i] as Stance).toward(aim[i], _u, _build[i].u)
+	if _key == "" and _g != "costas":
+		_rest_head(bodies)
+		if action != "":
+			_exchange(bodies, action, work)
 	_now = [bodies[0], bodies[1]]
 	if _key != "":
 		_suffer(bodies, t)
@@ -565,6 +591,142 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		gaze[i] = Basis(b.head).x
 		spine[i] = [Basis(b.pel).y, Basis(b.che).y]
 		open[i] = Vector2(b.open[0], b.open[1])
+
+
+## Um mesmo impulso liga os corpos. O quadril começa, o ombro
+## responde com atraso e a mão posta antes da volta do peso.
+func _contest(nudge: Array, action: String, p: float, beat: Dictionary) -> Vector4:
+	var preload_k := smoothstep(0.0,0.15,p) * (1.0-smoothstep(0.19,0.39,p))
+	var push := smoothstep(0.11,0.43,p) * (1.0-smoothstep(0.51,0.91,p))
+	var post := smoothstep(0.24,0.53,p) * (1.0-smoothstep(0.64,0.97,p))
+	var settle := smoothstep(0.49,0.75,p) * (1.0-smoothstep(0.78,1.0,p))
+	var lower := 1 - _top
+	var side := _mirror()
+	var bottom: Array = nudge[lower]
+	var upper: Array = nudge[_top]
+	var u := 0.5 * (_build[0].u + _build[1].u)
+	var lock := 1.0 if beat.get("partial",true) else 0.51
+	var pressure := 0.0
+	var bridge := 0.0
+	var shift := 0.0
+	match action:
+		"postura":
+			var rise := 1.0 if beat.get("ok",true) else 0.44
+			pressure = 0.24 * preload_k - 0.92 * rise * push + (1.0-rise)*settle
+			shift = -0.43 * push * rise
+			bottom[2] += Vector3(0.14*side, 0.0, 0.18) * post
+		"prender":
+			pressure = lock * post - (1.0-lock)*settle
+			bridge = push*0.48
+			shift = push*0.53
+		"ponte","raspa":
+			bridge = push * lock
+			shift = post
+		"sobe","repoe":
+			bridge = 0.48 * push
+			shift = -push
+			bottom[1] += Vector3(0.0,0.0,0.28)*push
+			pressure = 0.65*post
+		"trava","passa":
+			shift = -0.91*push
+			pressure = 0.74*push + 0.3*settle
+			bridge = 0.52*post
+	if _g == "costas":
+		shift *= 0.44
+		pressure *= 0.28
+		bridge *= 0.42
+	bottom[0] += Vector3(-0.18*absf(shift), 0.255*bridge, side*0.273*shift) * u
+	bottom[1] += Vector3(0.29*side*shift, 0.0, 0.10*bridge)
+	bottom[2] += Vector3(-0.23*side*shift, 0.0, 0.16*preload_k)
+	upper[0] += Vector3(0.184*pressure, 0.19*bridge-0.096*pressure, side*0.148*shift) * u
+	upper[1] += Vector3(-0.236*shift*side, -side*0.094*post, -0.204*pressure)
+	upper[2] += Vector3(0.206*side*shift, 0.0, -0.19*pressure)
+	for row: Array in nudge:
+		row[3] *= 1.0 - maxf(push,post)
+	return Vector4(preload_k,push,post,settle)
+
+
+## A testa de cima repousa na clavícula ao ter a postura quebrada.
+## Deslocar o eixo inteiro do tronco mantém o comprimento do pescoço.
+func _rest_head(bodies: Array) -> void:
+	var low := 1 - _top
+	var upper: Stance = bodies[_top]
+	var above := _trunk(_top,upper)
+	var under := _trunk(low,bodies[low])
+	var u := 0.5 * (_build[low].u+_build[_top].u)
+	var face := above[HEAD]
+	var chest := Geometry3D.get_closest_point_to_segment(face,under[NECK],under[HIP])
+	var distance := minf(face.distance_to(chest),face.distance_to(under[HEAD]))
+	var overlap := 0.944*u - distance
+	if overlap <= 0.0:
+		return
+	var trunk := above[NECK]-above[HIP]
+	var along := Basis(upper.che).z*_mirror()
+	var lift := (Vector3.UP + along*0.33)*minf(overlap,0.59*u)
+	var tilt := Quaternion(trunk.normalized(),(trunk+lift).normalized())
+	upper.che = tilt*upper.che
+	upper.pel = tilt*upper.pel
+	upper.head = tilt*upper.head
+
+
+## Abrir o cotovelo na direção do apoio. O alvo do pulso permanece
+## no corpo do outro ou na lona mesmo quando o peito muda de eixo.
+func _reach(i: int, stance: Stance, trunk: PackedVector3Array, side: int, goal: Vector3, weight_k: float, palm: float) -> void:
+	var outward := Basis(stance.che).z * (1.0 if side == 0 else -1.0)
+	var shoulder := trunk[SH+side]
+	var u := _build[i].u
+	var reach := (_build[i].arm[0]+_build[i].arm[1])*0.985
+	var wrist := shoulder+(goal-shoulder).limit_length(reach)
+	wrist.y = maxf(wrist.y, 0.224*u)
+	stance.hand[side] = _around(shoulder, stance.hand[side], wrist, weight_k)
+	var bend := (outward*0.71 - Basis(stance.che).y*0.66 + Vector3.UP*0.29).normalized()
+	stance.elbow[side] = stance.elbow[side].normalized().lerp(bend,weight_k)
+	stance.open[side] = lerpf(stance.open[side],palm,weight_k)
+
+
+func _exchange(bodies: Array, action: String, work: Vector4) -> void:
+	var low := 1 - _top
+	var top: Stance = bodies[_top]
+	var bot: Stance = bodies[low]
+	var pt := _trunk(_top,top)
+	var pb := _trunk(low,bot)
+	var s := 0 if _mirror() > 0.0 else 1
+	var u := _build[_top].u
+	var side := Basis(top.che).z * _mirror()
+	var post := pt[SH+s] + side*0.64*u
+	post.y = u*0.235
+	var support := post
+	match action:
+		"postura":
+			var hip := pb[HIP] + (Vector3.UP*0.47 + side*0.31)*u
+			_reach(_top,top,pt,s,hip,work.y,0.83)
+			_reach(low,bot,pb,1-s,top.hand[s]+Vector3.UP*0.24*u,work.z,0.32)
+			var temple := pt[HEAD] - side*0.61*u + Basis(top.che).x*0.28*u
+			_reach(_top,top,pt,1-s,temple,work.z,0.19)
+		"prender":
+			var nape := pt[HEAD] - Basis(top.head).x*0.45*u + side*0.14*u
+			_reach(low,bot,pb,1-s,nape,work.y,0.29)
+			_reach(low,bot,pb,s,pt[SH+1-s],work.z*0.87,0.42)
+			_reach(_top,top,pt,s,post,work.z,0.95)
+		"ponte","raspa":
+			_reach(_top,top,pt,s,post,work.z,0.94)
+			_reach(low,bot,pb,s,top.hand[1-s],work.y*0.74,0.27)
+		"sobe","repoe":
+			support = pb[SH+s] + Basis(bot.che).z*_mirror()*0.64*u
+			support.y = 0.23*u
+			_reach(low,bot,pb,s,support,work.y,0.94)
+			_reach(_top,top,pt,s,pb[NECK]+Vector3.UP*0.41*u,work.z*0.84,0.72)
+		"passa","trava":
+			_reach(low,bot,pb,1-s,pt[HIP]+side*0.46*u,work.z,0.82)
+			_reach(_top,top,pt,s,post,work.y*0.78,0.93)
+	# A base abre para o lado do braço que segura o peso. A outra
+	# perna conserva a posição tomada na ficha, inclusive na meia.
+	var balance := work.z if action in ["prender","ponte","raspa"] else work.y*0.55
+	if top.foot[s].y < u*0.51:
+		top.knee[s] += side*balance*0.43
+		top.foot[s] += (side*0.24*balance + Vector3.UP*0.115*work.x)*u
+		top.toe[s] += Vector3.DOWN*0.37*balance
+	bot.knee[1-s] += (Vector3.UP*0.22-side*0.24)*work.y
 
 
 ## Quem está preso esperneia enquanto tem força, e quem apagou larga tudo.
@@ -818,6 +980,9 @@ func _blow(brain: FightStage2D, act: Dictionary, type: String, p: float) -> Dict
 	var kind := String(act.get("gk", b.get("gk", "soco")))
 	var out := {"side": side, "p": p, "at": FightStage2D._contact_time(String(b.get("k", ""))), "kind": kind, "leg": kind == "joelhada",
 		"hit": bool(b.get("hit", true)), "body": String(b.get("z", "head")) == "body", "dmg": clampf(float(b.get("dmg", 0.5)), 0.0, 1.2), "limb": limb}
+	out.posture = clampf(float(b.get("posture",0.5)),0.0,1.0)
+	out.frame = clampf(float(b.get("frame",0.0)),0.0,1.0)
+	out.pin = clampf(float(b.get("pin",0.0)),-1.0,1.0)
 	if out.leg:
 		# O joelho que bate é o do lado do quadril de quem está embaixo.
 		out.limb = 1 if _mirror() < 0.0 else 0
@@ -852,8 +1017,14 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 	# O peito abre para armar e gira junto com o golpe.
 	var che := Basis(me.che)
 	var heavy: bool = blow.kind in ["martelo", "cotovelada"]
-	var swing := zl * (-0.42 * load + 0.46 * drop)
-	che = Basis(che.y, swing) * Basis(che.z, (0.22 if heavy else 0.15) * load - 0.20 * drop) * che
+	var posture := float(blow.get("posture",0.5))
+	var freedom := 0.53 + posture*0.87
+	var swing := zl * (-0.42 * load * freedom + 0.46 * drop)
+	che = Basis(che.y, swing) * Basis(che.z, (0.22 if heavy else 0.15) * freedom * load - 0.20 * drop) * che
+	if a == _top and not blow.leg:
+		me.hip += Vector3.UP * (0.14*load*freedom - 0.061*drop)*ma.u
+		me.hip.y = maxf(LooseBody.RADIUS[HIP]*ma.u, me.hip.y)
+		me.knee[1-s] -= che.z*zl*0.25*drop
 	me.che = che.get_rotation_quaternion()
 	me.pel = (Basis(Basis(me.pel).y, swing * 0.35) * Basis(me.pel)).get_rotation_quaternion()
 	var mine := _trunk(a, me)
@@ -914,6 +1085,13 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 		var loose := smoothstep(0.0, 0.12, p) * (1.0 - smoothstep(0.8, 1.0, p))
 		me.elbow[s] = me.elbow[s].normalized().lerp(che * Vector3(-0.60, 0.0, 0.80 * zl), loose)
 		me.open[s] = lerpf(me.open[s], 0.02, loose)
+	# Ao armar, a outra palma sustenta o peso. A mão pousa no
+	# peito ou perto do ombro antes do primeiro contato do golpe.
+	if a == _top and not blow.leg and _g != "costas":
+		var brace := smoothstep(0.0,0.27,p) * (1.0-smoothstep(0.69,0.98,p))
+		var shoulder := theirs[NECK].lerp(theirs[HIP],0.31) + Vector3.UP*0.49*md.u
+		shoulder -= che.z * zl * 0.41 * ma.u
+		_reach(a,me,mine,1-s,shoulder,brace*0.84,0.79)
 	# Quem apanha cobre o rosto; o golpe que entra passa antes da mão chegar.
 	var cover := smoothstep(0.02, 0.26, p) * (1.0 - smoothstep(0.66, 1.0, p)) * (0.42 if blow.hit else 0.9)
 	var skull := Basis(foe.head)
@@ -929,7 +1107,20 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 		if axis.length() > 0.05:
 			skull = Basis(axis.normalized(), 0.42 * knock) * Basis(skull.y, -zl * 0.65 * knock) * skull
 			foe.head = skull.get_rotation_quaternion()
+	var recoil := smoothstep(at,at+0.15,p)*(1.0-smoothstep(at+0.17,0.95,p))
+	var guard := (0.89 if not blow.hit else float(blow.get("frame",0.0))*0.68)
+	guard *= 1.0 - 0.32*float(blow.get("pin",0.0))
+	var twist := (0.21*knock - 0.27*guard*cover)*zl
+	foe.che = (Basis(Basis(foe.che).y,twist)*Basis(foe.che)).get_rotation_quaternion()
+	foe.knee[s] += (Vector3.UP*0.45 - che.z*zl*0.27)*recoil
+	theirs = _trunk(d,foe)
 	_cover(foe, theirs, md.u, cover)
+	if guard > 0.0 and not blow.leg:
+		var arm := 1-s
+		var block := theirs[HEAD] + (Vector3.UP*0.49+che.z*zl*0.32)*md.u
+		if blow.body:
+			block = theirs[NECK].lerp(theirs[HIP],0.36)+Vector3.UP*0.54*md.u
+		_reach(d,foe,theirs,arm,block,minf(1.0,guard*cover),0.42)
 	var out: Array = [null, null]
 	out[a] = me
 	out[d] = foe

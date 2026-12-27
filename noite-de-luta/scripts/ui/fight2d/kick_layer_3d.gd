@@ -17,8 +17,23 @@ static func limb(r: Rig2D, kick: Dictionary, pair: Dictionary, ld: String, hip: 
 	var front := Vector3.ZERO
 	if ld == kick.leg:
 		var aim := _aim(kick, _target(kick, pair) - hip)
-		knee = hip + aim * (kick.thigh as Vector3) * a
-		ankle = knee + aim * (kick.shin as Vector3) * b
+		var thigh := aim * (kick.thigh as Vector3)
+		var shin := aim * (kick.shin as Vector3)
+		var motion: Motion = pair.motion
+		if motion.chamber > 0.0:
+			# A coxa comanda a volta, com o calcanhar já recolhido.
+			# No circular a patela abre para o mesmo lado do contrapeso.
+			var side := 1.0 if ld=="nl" else -1.0
+			var frontal: bool = kick.straight
+			var low: bool = kick.zone in ["leg","legs"]
+			var angle := -0.34 if low else (0.31 if frontal else 0.19)
+			var high := Vector3(r.dir,angle,side*(0.14 if frontal else 0.42)).normalized()
+			var fold := Vector3(-0.318*r.dir,-1.0,side*(0.088 if frontal else 0.21)).normalized()
+			var load := motion.chamber*(0.60 if motion.coming else 0.48)
+			thigh = thigh.slerp(high,load).normalized()
+			shin = shin.slerp(fold,load).normalized()
+		knee = hip + thigh*a
+		ankle = knee + shin*b
 		toe = ankle + aim * (kick.foot as Vector3) * FOOT * u
 		# Esticada, a perna não diz para que lado dobra: quem diz é o peito do pé.
 		front = (aim * (kick.foot as Vector3)).slide(hip.direction_to(ankle)) * 0.35 * u

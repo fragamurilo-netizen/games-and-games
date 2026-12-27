@@ -7,17 +7,19 @@ signal command(key: String)
 enum Device { TOUCH, KEYBOARD, GAMEPAD }
 
 const KEYS := [KEY_Y, KEY_U, KEY_I, KEY_O, KEY_H, KEY_J, KEY_K, KEY_L]
-const SHORTCUTS := {"sprawl": KEY_T, "guarda": KEY_Q, "esquiva": KEY_E, "trocar_base": KEY_R, "more": KEY_F, "view": KEY_V, "pause": KEY_SPACE}
+const SHORTCUTS := {"checar": KEY_G, "sprawl": KEY_T, "guarda": KEY_Q, "esquiva": KEY_E, "trocar_base": KEY_R, "more": KEY_F, "view": KEY_V, "pause": KEY_SPACE}
 const FACES := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_A, JOY_BUTTON_B]
 const BUTTONS := {
 	JOY_BUTTON_RIGHT_SHOULDER: "guarda", JOY_BUTTON_LEFT_STICK: "trocar_base",
 	JOY_BUTTON_RIGHT_STICK: "sprawl", JOY_BUTTON_START: "pause", JOY_BUTTON_BACK: "view"
 }
 const JOY_HINT := {
-	"sprawl":"R3", "guarda":"RB", "esquiva":"RT", "trocar_base":"L3", "more":"LT", "view":"Back", "pause":"Start"
+	"checar":"LB+RT", "sprawl":"R3", "guarda":"RB", "esquiva":"RT", "trocar_base":"L3", "more":"LT", "view":"Back", "pause":"Start"
 }
 const DEAD_ZONE := 0.2
+const CHAIN := Color("#55caf8")
 const TEXT := {
+	"checar":"Checar", "esgrima":"Esgrima", "postura":"Postura", "prender":"Amarrar",
 	"jab":"Jab", "direto":"Direto", "gancho":"Gancho", "chute_baixo":"Chute baixo",
 	"chute_alto":"Chute alto", "clinch":"Clinch", "queda":"Queda", "finta":"Finta",
 	"jab_corpo_passo":"Jab no corpo", "direto_corpo":"Direto baixo", "uppercut":"Upper",
@@ -52,6 +54,9 @@ var _position := ""
 var _notice := ""
 var _threat := false
 var _openings := {}
+var _chains := {}
+var _check_wait := 0.0
+var _low_threat := false
 var _stance := 0
 var _page := 0
 var _school: Array[String] = []
@@ -154,6 +159,7 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	_clock = "R%d   %s" % [e.round_no, time]
 	_view3d = spatial
 	_openings.clear()
+	_chains.clear()
 	if waiting or stopped:
 		_waiting = true
 		_notice = I18n.t("Luta interrompida" if stopped else "Fim da troca")
@@ -167,9 +173,16 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	_recovery = e.direct_ready()
 	_grip = e.direct_grip()
 	_defense_wait = e.direct_defense_ready()
+	_check_wait = e.direct_check_ready()
 	_pressure = e.direct_control_edge()
 	_active_guard = e.direct_guard
-	_entry = not e.direct_threat.is_empty() and bool(e.direct_state().get("entry", false))
+	_entry = false
+	_low_threat = false
+	if not e.direct_threat.is_empty():
+		var state := e.direct_state()
+		_entry = bool(state.get("entry", false))
+		var kind: String = state.get("preparing", "")
+		_low_threat = e.STRIKES.has(kind) and e.STRIKES[kind].zone == "legs" and e.STRIKES[kind].skill == "chutes"
 	if _recovery <= 0.0:
 		_longest = 0.0
 	else:
@@ -200,11 +213,15 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 			_position = I18n.t(FightEngine.GPOS_NAME.get(e.gpos, "Chão")) + "  ·  " + I18n.t("Por cima" if e.top == _player else "Por baixo")
 	if e.cage:
 		_position += "  ·  " + I18n.t("Grade")
-	if _standing and _recovery <= FightEngine.Pilot.BUFFER:
+	if _recovery <= FightEngine.Pilot.BUFFER:
 		for key: String in _actions:
 			var window := e.direct_opening(key)
 			if window > 0.0:
 				_openings[key] = window
+			elif _standing:
+				var chain := e.direct_chain(key)
+				if chain > 0.0:
+					_chains[key] = chain
 	_threat = not e.direct_threat.is_empty()
 	if e.direct_attacker >= 0:
 		_threat = true
@@ -215,6 +232,8 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 		_notice = e.direct_feedback
 	elif _blocking():
 		_notice = I18n.t("Guarda alta")
+	elif not _chains.is_empty():
+		_notice = I18n.t("Combine os golpes")
 	elif _standing:
 		_notice = I18n.t("Base canhota" if _stance else "Base ortodoxa")
 	else:
@@ -270,7 +289,7 @@ func _layout() -> void:
 		queue_redraw()
 		return
 	if _standing:
-		utility.append_array(["esquiva", "trocar_base"])
+		utility.append_array(["esquiva", "trocar_base", "checar"])
 	if _can_sprawl:
 		utility.append("sprawl")
 	if not _extra.is_empty():
@@ -348,7 +367,10 @@ func _joy(event: InputEvent) -> bool:
 			if value < 0.62 or _triggers.has(axis):
 				return true
 			_triggers[axis] = true
-			key = "more" if axis == JOY_AXIS_TRIGGER_LEFT else "esquiva"
+			if axis == JOY_AXIS_TRIGGER_LEFT:
+				key = "more"
+			else:
+				key = "checar" if _standing and _buttons.has(JOY_BUTTON_LEFT_SHOULDER) else "esquiva"
 		else:
 			return false
 	else:
@@ -519,12 +541,12 @@ func _draw() -> void:
 		area.size.y *= 0.5
 		_label(area, _position.to_upper(), 22, MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 		area.position.y += area.size.y
-	var ink := OPEN if not _openings.is_empty() else Color.WHITE
+	var ink := OPEN if not _openings.is_empty() else (CHAIN if not _chains.is_empty() else Color.WHITE)
 	_label(area, _notice.to_upper(), 22, GOLD if _threat else ink, HORIZONTAL_ALIGNMENT_LEFT)
 	for key: String in _cells:
 		var rect: Rect2 = _cells[key]
 		var brace := key in ["sprawl", "pesar", "enquadrar"]
-		var hot := (brace and _active_guard == key) or (_light > 0.0 and key == _flash) or (key == "guarda" and _blocking()) or (key == "more" and _page > 0)
+		var hot := ((brace or key == "checar") and _active_guard == key) or (_light > 0.0 and key == _flash) or (key == "guarda" and _blocking()) or (key == "more" and _page > 0)
 		var move := key in _actions
 		var base := PANEL if move else Color("#181c23")
 		draw_rect(rect, (RED if _player == 0 else BLUE).darkened(0.24) if hot else base)
@@ -538,7 +560,7 @@ func _draw() -> void:
 		if move and key == _signature:
 			draw_colored_polygon(PackedVector2Array([rect.position, rect.position + Vector2(15, 0), rect.position + Vector2(0, 15)]), GOLD)
 		var isolating := key == "finalizar" and _grip < 1.0
-		var faded := _waiting or isolating or (brace and _defense_wait > 0.0 and not hot) or (move and _recovery > 0.22 and not hot)
+		var faded := _waiting or isolating or (key == "checar" and _check_wait > 0.0 and not hot) or (brace and _defense_wait > 0.0 and not hot) or (move and _recovery > 0.22 and not hot)
 		var label := rect.grow(-3)
 		if uses_gamepad():
 			var i := _actions.find(key)
@@ -554,7 +576,13 @@ func _draw() -> void:
 			var k: int = KEYS[_actions.find(key)] if move else SHORTCUTS[key]
 			caption = OS.get_keycode_string(k) + "  " + caption
 		_button_text(label, caption.to_upper(), 22 if wide else 21, MUTED if faded else Color.WHITE)
-		if brace and not _waiting:
+		if key == "checar" and not _waiting:
+			if _check_wait > 0.0:
+				var filled := clampf(1.0 - _check_wait / FightEngine.Pilot.Striking.RESET, 0, 1)
+				draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x * filled, 4), MUTED)
+			elif _low_threat:
+				draw_rect(rect.grow(-1.5), GOLD, false, 3)
+		elif brace and not _waiting:
 			if _defense_wait > 0.0:
 				# Relógio separado dos golpes. Ainda pode haver tempo de recuperação da base.
 				draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x * clampf(1.0 - _defense_wait / 2.72, 0, 1), 4), MUTED)
@@ -565,6 +593,9 @@ func _draw() -> void:
 		elif move and _openings.has(key):
 			draw_rect(rect.grow(-1.5), OPEN, false, 3)
 			draw_rect(Rect2(rect.position.x, rect.end.y - 6, rect.size.x * _openings[key], 6), OPEN)
+		elif move and _chains.has(key):
+			draw_rect(rect.grow(-1.0), CHAIN, false, 2)
+			draw_rect(Rect2(rect.position.x, rect.end.y - 5, rect.size.x * _chains[key], 5), CHAIN)
 		elif isolating:
 			draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x * _grip, 4), GOLD)
 		elif move and _longest > 0.0:

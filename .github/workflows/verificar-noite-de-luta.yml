@@ -43,6 +43,8 @@ jobs:
           bash tools/ci_run.sh escolas res://tools/direct_school_test.gd
           bash tools/ci_run.sh perfis-graficos res://tools/platform_quality_test.gd
           bash tools/ci_run.sh brechas res://tools/direct_openings_probe.gd
+          bash tools/ci_run.sh trocacao res://tools/direct_striking_probe.gd
+          bash tools/ci_run.sh luta-agarrada res://tools/direct_grapple_probe.gd
           bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd
           bash tools/ci_run.sh carreira-direta res://tools/direct_career_test.gd
       - name: Faltas, lesões, fôlego e córner
@@ -58,6 +60,8 @@ jobs:
           bash tools/ci_run.sh pes res://tools/feet_scan.gd
           bash tools/ci_run.sh dedos-2d res://tools/hand_foot_2d_probe.gd
           bash tools/ci_run.sh dedos-3d res://tools/hands_feet_3d_probe.gd
+          bash tools/ci_run.sh arcos res://tools/striking_arc_probe.gd
+          bash tools/ci_run.sh gestos res://tools/grapple_motion_probe.gd
           grep -qE "TOTAL quadros=[0-9]+ ruins=0$" "$RUNNER_TEMP/ndl-pes.log" || { echo "::error title=pes::há quadros com o pé para trás"; exit 1; }
       - name: Saves de versões anteriores
         run: |

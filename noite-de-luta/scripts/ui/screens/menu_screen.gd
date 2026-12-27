@@ -286,7 +286,8 @@ func _faceoff(px: int) -> Control:
 	fb.base = "boxe"
 	var st := FighterStage.of(w, [fa, fb])
 	var kits := [[Color("#B3262E"), Color("#F1F0EC")], [Color("#1F3A6E"), Color("#F1F0EC")]]
-	for i in 2:
+	# Com os bonecos desligados, a mesma dupla usa os recortes de retrato.
+	for i in st.rigs.size():
 		var r: Rig2D = st.rigs[i]
 		r.shorts = kits[i][0]
 		r.trim = kits[i][1]

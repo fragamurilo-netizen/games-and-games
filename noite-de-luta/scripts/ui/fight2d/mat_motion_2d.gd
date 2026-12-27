@@ -117,7 +117,7 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictionary, clock: float) -> Dictionary:
 	var action := String(cue.get("type",""))
 	var m := CombatMotion.new()
-	var j := m.planar(r, lens, i, cue) if action in ["golpe","queda"] else r.joints(lens.x,lens.y,lens.z)
+	var j := m.planar(r, lens, i, cue) if action in ["golpe","queda"] or cue.has("check_lift") else r.joints(lens.x,lens.y,lens.z)
 	if cue.is_empty() or r.ko or r.boxing or cue.pos != "solto":
 		return j
 	var landing := 0.0
@@ -204,7 +204,7 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 		var front := sd == lead
 		var arm := sd + "a"
 		var ld := sd + "l"
-		if not (sd == m.strike_side and m.part in ["l","k"]) and rooted > 0.92:
+		if not (front and m.check_lift>0.0) and not (sd == m.strike_side and m.part in ["l","k"]) and rooted > 0.92:
 			var heel := float(m.load)
 			if m.pivot_side != "":
 				heel = m.heel_drive * (-1.42 if front else 1.42) if sd==m.pivot_side else 0.0
@@ -243,6 +243,12 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 		var height := 0.125 if cue.zone == "head" else 0.43
 		var guard: Vector2 = j.head + Vector2((0.83 if front else 0.48)*r.dir,height)*u
 		wrist += (guard-wrist).limit_length(1.06*u) * minf(0.91,cover)
+		if m.balance > 0.0 and sd == m.strike_side:
+			# No circular o braço abre como contrapeso. O chute de frente
+			# pede as duas mãos altas para resistir ao contra-ataque.
+			var swing: Vector2 = j[arm+"_sh"] + Vector2(-1.10*r.dir,1.63)*u
+			var shield: Vector2 = j.head + Vector2(0.825*r.dir,0.25)*u
+			wrist = wrist.lerp(shield if m.straight_kick else swing,m.balance*0.84)
 		if m.brace > 0.0 and sd != m.strike_side:
 			# Quem mira o corpo também precisa cobrir o próprio queixo.
 			var reach := (0.562 if front else 0.458) + 0.055*m.kick
@@ -375,6 +381,17 @@ static func _resolve(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	var target := center + normal * radius * float(other.U)
 	var correction := (target-point).limit_length((0.687 if defended else 0.43) * float(j.U))
 	_arm(j, r, arm, point + correction * weight, glove)
+	if String(cue.k).begins_with("gancho") or String(cue.k).begins_with("overhand"):
+		# O braço se abre em profundidade. Encurte a projeção na tela
+		# e preserve a posição de contato dos nós dos dedos.
+		wrist = j[arm+"_wr"]
+		var elbow: Vector2 = j[arm+"_el"]
+		var end := wrist + elbow.direction_to(wrist)*glove
+		var level := Vector2(j[arm+"_sh"]).lerp(end,0.46)
+		level.y = end.y + (-0.23 if cue.k=="overhand" else 0.19)*float(j.U)
+		elbow = elbow.lerp(level,0.74*weight)
+		j[arm+"_el"] = elbow
+		j[arm+"_wr"] = end + end.direction_to(elbow)*glove
 
 
 ## A cabeça já saiu da linha, o direto atravessa o espaço que ela

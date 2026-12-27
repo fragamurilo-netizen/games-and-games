@@ -1,4 +1,4 @@
-# CagePulse MMA 4.0.3 • Como lutar
+# CagePulse MMA 4.0.4 • Como lutar
 
 ## Primeira luta
 
@@ -31,6 +31,8 @@ Abra **Noite de lutas** no menu. O primeiro card vem pronto. Em **Nova noite**, 
 | Ações 1 a 4 | Botões na tela | Y, U, I, O | X, Y, A, B |
 | Ações 5 a 8 | Botões na tela | H, J, K, L | LB com X, Y, A, B |
 | Manter a guarda | Segurar **Defender** | Segurar Q | Segurar RB |
+| Aparar jab ou direto alto | **Defender** no instante do golpe | Q | RB |
+| Erguer a canela | **Checar** | G | LB + RT |
 | Esquivar | **Esquiva** | E | RT |
 | Defender uma entrada de queda | **Sprawl** | T | Apertar o analógico direito |
 | Trocar a base | **Base** | R | Apertar o analógico esquerdo |
@@ -46,13 +48,33 @@ No canto vermelho, avance para a direita. No azul, avance para a esquerda. Circu
 - **Sprawl.** Ao perceber que o rival baixou a base, toque uma vez. A borda dourada ajuda a identificar a entrada. O quadril recua por 0,46 s. Uma finta pode induzir a defesa cedo demais e deixar a cabeça exposta. Observe a linha da defesa antes de repetir. Recuperar a base leva pelo menos dois segundos.
 - **Pressão.** No clinch e no chão, a faixa central ganha a cor do canto que exerce pressão. No solo, avance por cima para assentar o peso e circule por baixo para ganhar espaço. Por cima, use **Peso** quando o rival tentar levantar. Por baixo, use **Espaço** contra uma passagem. Os dois apoios duram 0,55 s, consomem fôlego e podem dar ao adversário a oportunidade de encaixar uma chave.
 
+### Socos e chutes
+
+- **Combinação em azul.** Na média distância, teste o jab do boxeador. Se a mão chegar ao rosto ou à guarda, a borda azul pode indicar o direto. A série depende da escola do atleta, da distância, do equilíbrio e do fôlego. Após a recuperação há 0,52 s para continuar. Um golpe no vazio, um aparo ou um impacto sofrido interrompe a série.
+- **Aparo.** Espere a mão do rival sair e acione **Defender** logo antes do contato. Os primeiros 0,145 s podem desviar jabs e diretos altos. Manter o botão apertado sustenta a guarda. Soltar e apertar de novo só renova o aparo depois de 0,74 s. Ganchos e ataques ao corpo passam por fora dessa defesa curta.
+- **Canela.** Quando aparecer **Arma embaixo**, espere o adversário começar a girar e toque em **Checar**. A perna protege por 0,34 s. Antecipar demais deixa o pé voltar à lona antes do golpe. A perna levantada facilita a entrada de uma queda. O pequeno traço mostra quando dá para repetir a defesa.
+- **Distância.** Para alcançar quem recua, avance ou tente uma reta com passo, se a escola permitir. Um chute circular precisa de espaço para ganhar velocidade. Se o adversário colar em você, tente uma mão curta ou entre no clinch.
+
 ### Como aproveitar a abertura
 
 - **Esquiva.** Saia da linha da mão que vem ao rosto. Se o golpe passar no vazio, procure a borda verde sobre as opções de mão. Depois de recuperar a base você tem 0,60 s para iniciar a resposta.
 - **Finta.** Ameace o rosto. Se o adversário subir a guarda, mire o corpo ou a perna. Uma ameaça por baixo pode abrir o caminho para a cabeça. O traço verde encolhe à medida que a oportunidade acaba. A vantagem de precisão vale para uma tentativa e depende do apoio.
 - **Leitura.** Repetir a mesma esquiva convida a fintas. Duas guardas altas podem incentivar o adversário a chutar baixo. Após errar, observe se o rival tem espaço para sair de lado ou se vai tentar amarrar.
 
-### O que observar na 4.0.3
+### Da grade para a lona
+
+Nas disputas de posição, uma borda verde indica onde usar a vantagem. A brecha dura até 1,9 s a partir da preparação. O adversário pode interrompê-la antes.
+
+| Situação | O que tentar | O que o adversário pode fazer |
+|---|---|---|
+| Clinch | **Esgrima** para passar o braço por dentro. Emende **Dominar**, a saída ou uma queda. | Recuperar a posição com outra esgrima |
+| Por cima | Use **Postura** para afastar o peito e abrir espaço para a martelada em **Mais**. | Aproveitar a folga no quadril para levantar, raspar ou amarrar |
+| Por baixo na guarda ou meia | **Amarrar** para puxar o tronco e reduzir a força dos golpes. Tente raspar, sair ou atacar uma chave. | Prender o quadril e avançar na passagem |
+| Por baixo na montada | **Ponte** para deslocar o peso, depois **Repor**. | Assentar o quadril e retomar o controle |
+
+### O que observar na 4.0.4
+
+Compare a mão que sobe no upper com a que desce no overhand. No chute circular, o braço compensa o giro do quadril e o calcanhar volta para baixo do joelho. No chão, acompanhe o braço que prende o rival e a mudança na distância entre os dois peitos quando alguém tenta recuperar a postura.
 
 Na câmera 3D, observe o polegar quando a mão se fecha, o calcanhar que levanta no pivô e a posição da luva ao buscar uma perna. A sombra entre braço e tronco acompanha a distância no PC em qualidade alta ou ultra. Em 2D, repare nos dedos que abrem para pegar e na flexão do pé carregado. Os detalhes aparecem melhor em planos fechados.
 
@@ -64,8 +86,8 @@ Em **Opções → Luta ao vivo → Ferimentos na transmissão**, escolha **Norma
 
 ## Um round de treino
 
-1. **Em pé**, aproxime-se até a média distância. Lance um jab e emende um direto quando a linha dourada do golpe estiver quase cheia. O adversário pode reconhecer a repetição. A guarda alta deixa a perna exposta.
-2. **No clinch**, tente dominar a pegada antes da queda. Contra a grade, entrar no clinch de costas para a cerca mantém a pressão do adversário. Use **Dominar** para tentar inverter. Em **Mais** há entradas de quadril e golpes curtos.
+1. **Em pé**, aproxime-se até a média distância. Lance um jab e emende um direto quando a borda azul aparecer. O adversário pode reconhecer a repetição. A guarda alta deixa a perna exposta.
+2. **No clinch**, use **Esgrima** para disputar a pegada antes da queda. Contra a grade, entrar no clinch de costas para a cerca mantém a pressão do adversário. Use **Dominar** para tentar inverter. Em **Mais** há entradas de quadril e golpes curtos.
 3. **Por cima**, alterne controle, golpes e passagem. Uma oportunidade de finalização depende da posição. Depois de tentar uma chave, a linha em **Finalizar** indica a recuperação da pegada. Mudar de posição ou firmar o controle ajuda.
 4. **Por baixo**, procure espaço com a ponte, reponha a guarda ou raspe. Manter a defesa protege o rosto e pode deixar o oponente avançar.
 5. **Com uma chave encaixada**, ajuste a cada etapa. Quem ataca pode apertar ou soltar. Na defesa, **Escapar** é mais eficaz contra estrangulamentos e **Ponte** ajuda mais contra chaves articulares. Fôlego, técnica, posição e desgaste da pegada influenciam o desfecho.

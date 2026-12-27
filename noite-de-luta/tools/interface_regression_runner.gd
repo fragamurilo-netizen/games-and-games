@@ -65,10 +65,27 @@ func _ready() -> void:
 	_check(_action("Baixar Mundo Real") != null and _action("Instalar pacote .cpmod") != null, "Instalação direta ou por arquivo")
 	UIManager.back()
 	await _capture("capa-afc")
-	if pc:
-		_check(String(UIManager.current().get("_art")).begins_with("mirror/"), "PC sem fotografia real no fictício")
-	else:
-		_check(_action("Próxima capa") == null, "Menu do celular respeita o fictício")
+	# A galeria agora é a mesma no PC e no celular. Percorra todas
+	# as capas fictícias, inclusive com os bonecos desativados.
+	var menu := UIManager.current()
+	var original := AppSettings.no_rigs
+	for static_cast: bool in [false, true]:
+		AppSettings.no_rigs = static_cast
+		_check(menu.get("_cover") == 0, "Arte original na abertura")
+		await _tap("Próxima capa")
+		var duels := 0
+		for node: Node in menu.find_children("*", "Control", true, false):
+			if node is FighterStage and node.is_visible_in_tree():
+				duels += 1
+				_check(node._photos == static_cast and node._cast.size() == 2, "Dupla conforme as opções de vídeo")
+				for athlete: Fighter in node._cast:
+					_check(not RealPhotos.real_identity(athlete, node._world), "Identidade fictícia na galeria")
+		_check(duels == 1 and menu.get("_cover") == 1, "Segunda capa com duelo fictício")
+		for card: Array in menu.COVERS:
+			_check(not _said(card[1]), "Sem atleta do acervo no fictício")
+		await _tap("Próxima capa")
+		_check(menu.get("_cover") == 0, "Galeria fictícia fecha em duas capas")
+	AppSettings.no_rigs = original
 	await _tap("Opções")
 	await _tap("Mundo real")
 	UIManager.back()

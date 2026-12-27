@@ -1210,11 +1210,12 @@ func _control_menu() -> void:
 	if _pad != null and _pad.uses_gamepad():
 		v.add_child(UIKit.label(I18n.t("X Y A B  Ações     LB + botão  Segunda fileira"), "Small", true))
 		v.add_child(UIKit.label(I18n.t("RB  Defender     RT  Esquiva     R3  Sprawl     L3  Base     LT  Mais"), "Small", true))
-		v.add_child(UIKit.label(I18n.t("Back  Câmera     Start  Pausa"), "Small", true))
+		v.add_child(UIKit.label(I18n.t("LB + RT  Checar     Back  Câmera     Start  Pausa"), "Small", true))
 	elif not DisplayServer.is_touchscreen_available():
 		v.add_child(UIKit.label(I18n.t("WASD  Mover     Q  Defender     E  Esquivar     T  Sprawl     R  Base"), "Small", true))
 		v.add_child(UIKit.label(I18n.t("Y U I O  e  H J K L  Ações da posição atual"), "Small", true))
-		v.add_child(UIKit.label(I18n.t("F  Mais golpes     V  Câmera     Espaço  Pausa"), "Small", true))
+		v.add_child(UIKit.label(I18n.t("G  Checar     F  Mais golpes     V  Câmera     Espaço  Pausa"), "Small", true))
+	v.add_child(UIKit.label(I18n.t("Azul indica combinação. Verde indica brecha."), "Small", true))
 	var dialog := UIManager.show_modal(v, true)
 	dialog.tree_exited.connect(func():
 		if is_inside_tree() and _desk_paused:

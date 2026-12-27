@@ -1238,6 +1238,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var pelvis: Basis = Basis(Vector3.UP, sway * 0.4) * (cap.pelvis as Basis)
 		bc = Basis(bc.get_rotation_quaternion().slerp(chest.get_rotation_quaternion(), held))
 		bp = Basis(bp.get_rotation_quaternion().slerp(pelvis.get_rotation_quaternion(), held))
+	if motion != null and not pair.get("grapple",false):
+		# A bacia já iniciou a volta quando o punho chega à guarda.
+		bc = Basis(up,stance_sign*motion.shoulder_turn)*bc
+		bp = Basis(lower[1],stance_sign*motion.hip_turn)*bp
 	if not walk.is_empty():
 		bc = walk.chest
 		bp = walk.pelvis
@@ -1361,6 +1365,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 					StrikeContact.punch(r,pair,sd.left(1),chain)
 				elif pair.has("past"):
 					StrikeContact.pass_by(r,pair,sd.left(1),chain)
+				StrikeContact.path(r,pair,sd.left(1),chain,head)
 				s0 = chain[0]
 				el = chain[1]
 				wr = chain[2]
@@ -1511,6 +1516,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			kn = stride[0]
 			an = stride[1]
 			toe = stride[2]
+		if motion != null and motion.check_lift > 0.0 and ld.begins_with(r.lead()):
+			var shield := motion.shield(r,h0,ld.left(1),false)
+			var check := motion.check_lift
+			var lift := an.lerp(shield[1],check)
+			var bent := Motion.solve(h0,kn,lift,kn.lerp(shield[0],check)-(h0+lift)*0.5,r.thigh_length*Uh,r.shin_length*Uh,0.1,1.0)
+			kn = bent[0]
+			an = bent[1]
+			toe = toe.lerp(shield[2],check) + an-lift
 		if pair.has("receive") and ld.begins_with(r.lead()):
 			pair.receive.hip = hip
 			pair.receive.knee = kn
@@ -1541,7 +1554,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var toe_dir := (toe-an).normalized()
 		toe = an + toe_dir * 0.55 * Uh
 		if (motion != null and r.plant and absf(whirl) < 0.001 and walk.is_empty()
-				and not r.ko and not pair.get("guard", false)):
+				and not r.ko and not pair.get("guard", false) and not (motion.check_lift>0.0 and ld.begins_with(r.lead()))):
 			var fixed := Contact.plant(r, ld, motion, h0, kn, an, toe, toe_mark, tracking, Uh)
 			kn = fixed[0]
 			an = fixed[1]
