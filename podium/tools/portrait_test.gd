@@ -77,7 +77,7 @@ func _editor() -> void:
 			ed.step_tab(tab)
 			for field: Array in ed.rows():
 				var path: String = field[1]
-				if ed.options(field) != null and path != "kit":
+				if ed.options(field) != null and path not in ["kit", "modelo"]:
 					check(ed.group(path).has(path.get_slice(".",path.count("."))), "campo " + path)
 		ed.step_tab(AthleteEditor.PANELS.keys().find("Corpo"))
 		ed.row = ed.rows().size()-1
@@ -107,7 +107,8 @@ func _editor() -> void:
 		for row in ed.rows().size():
 			ed.row = row
 			ed.adjust(1)
-			for prop: String in ["semente","forca","mao","traco","pais"]:
+			var whole: bool = ed.rows()[row][1] == "modelo"
+			for prop: String in (["semente","forca","pais","nome","sobrenome"] if whole else ["semente","forca","mao","traco","pais"]):
 				check(ed.draft[prop] == before[prop], "preservar " + prop)
 			if row < 3:
 				check(ed.draft["spec"] == before["spec"], "nome sem alterar visual")
@@ -115,6 +116,61 @@ func _editor() -> void:
 				check(ed.draft["visual"] == before["visual"] and ed.draft["spec"]["porte"] == before["spec"]["porte"], "variação local")
 			ed.draft = ed.history.pop_back()
 			check(ed.draft == before, "desfazer")
+		_choices(ed)
+
+
+## Grade de escolha, refazer, cópia da ficha, tatuagens e acessórios.
+func _choices(ed: AthleteEditor) -> void:
+	var keep := ed.draft.duplicate(true)
+	ed.history.clear()
+	ed.future.clear()
+	for tab in AthleteEditor.PANELS.size():
+		ed.step_tab(tab)
+		for i in ed.rows().size():
+			ed.row = i
+			var path: String = ed.rows()[i][1]
+			var cfg: Variant = ed.options(ed.rows()[i])
+			if not cfg is Dictionary:
+				continue
+			var kit := ed.kind
+			ed.open_picker()
+			check(ed.picking, "abrir a grade de " + path)
+			ed.pick((cfg as Dictionary).size() - 1)
+			ed.close_picker(false)
+			check(ed.draft == keep and ed.kind == kit and ed.history.is_empty(), "cancelar a grade de " + path)
+			if path == "kit":
+				continue
+			ed.open_picker()
+			ed.pick(0)
+			ed.pick((cfg as Dictionary).size() - 1)
+			var chosen := ed.draft.duplicate(true)
+			ed.close_picker(true)
+			if chosen != keep:
+				check(ed.history.size() == 1, "uma etapa de desfazer em " + path)
+				ed.undo(true)
+				check(ed.draft == keep, "desfazer a grade de " + path)
+				ed.undo(false)
+				check(ed.draft == chosen, "refazer a grade de " + path)
+				ed.undo(true)
+			ed.future.clear()
+	check(ed.draft == keep, "ficha intacta depois das grades")
+	# ordem das abas: todas aparecem uma vez só
+	var seen: Array = AthleteEditor.FIELD_ORDER.duplicate()
+	seen.sort()
+	check(seen == range(AthleteEditor.PANELS.size()), "todas as abas têm assunto")
+	# peça escolhida vale onde a modalidade usa
+	var sp: Dictionary = ed.draft["spec"]
+	sp["ac_manga"] = 3
+	sp["ac_munheq"] = 1
+	sp["tat_perna"] = 3
+	sp["tat_pescoco"] = 2
+	var k := Extras.pick("basquete", ed.draft)
+	check((k["sleeve"] as Vector4).x == 1.0 and (k["sleeve"] as Vector4).y == 1.0, "manga nos dois braços")
+	check((k["wrist"] as Vector2).x > 0.0 and (k["wrist"] as Vector2).y == 0.0, "munhequeira no braço esquerdo")
+	check((k["tattoo"] as Vector4i).z == 3 and (k["tattoo"] as Vector4i).w == 2, "tatuagem de perna e pescoço")
+	sp["ac_manga"] = 0
+	check((Extras.pick("basquete", ed.draft)["sleeve"] as Vector4).x == 0.0, "sem manga")
+	ed.draft = keep
 
 
 ## Todo corte selecionável possui malha ou comprimento de máquina.

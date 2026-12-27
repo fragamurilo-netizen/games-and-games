@@ -304,10 +304,11 @@ func _pernas(i: int, a: Athlete, f: Dictionary) -> void:
 	var gira := 0.0
 	if soco and str(AT[f["k"]]["l"]) == "mao_d":
 		gira = sin(clampf(float(f["t"]) / 0.5, 0.0, 1.0) * PI)
-	L.passo(1.0 / 60.0, a.global_transform, (f["vel"] as Vector3) if f["st"] == "livre" else Vector3.ZERO,
+	var onde := a.global_transform if a.is_inside_tree() else a.transform      # na montagem o atleta ainda não entrou na cena
+	L.passo(1.0 / 60.0, onde, (f["vel"] as Vector3) if f["st"] == "livre" else Vector3.ZERO,
 		Vector3(0.15, 0.092, 0.25) * u, Vector3(-0.17, 0.118 + 0.03 * gira, -0.25) * u,
 		Vector3(-0.28, 0.0, 1.0), Vector3(-0.72 + 0.62 * gira, -0.30 - 0.25 * gira, 0.85))
-	var inv := a.global_transform.affine_inverse()
+	var inv := onde.affine_inverse()
 	var w := smoothstep(0.0, 1.0, float(f["pw"]))
 	var ik := a.ik.duplicate()
 	# no chute a perna que bate sai na frente; o pé de apoio larga o chão por último

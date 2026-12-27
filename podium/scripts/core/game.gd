@@ -1070,7 +1070,15 @@ func _menus(dt: float) -> void:
 				sel = 3
 		"opcoes", "acesso":
 			var L: Array = OPTS if state == "opcoes" else ACCESS
-			var bt: Array = ["controles", "acesso", "creditos", "sai"] if state == "opcoes" else ["opcoes"]
+			var bt: Array = ["controles", "acesso", "creditos", "padrao", "sai"] if state == "opcoes" else ["padrao", "opcoes"]
+			var jump := int(Ctl.hit("r")) - int(Ctl.hit("l"))
+			if jump != 0 or (_clicked and _hover.begins_with("sec")):
+				sel = _opt_section(L, jump, int(_hover.substr(3)) if jump == 0 else -1)
+				Sfx.play("ui_move")
+			if _clicked and _hover.begins_with("val") and sel < L.size() and L[sel][2] in ["l", "b"]:
+				var now := int(Save.opt(L[sel][1]))
+				if int(_hover.substr(3)) != now:
+					_opt(L[sel], int(_hover.substr(3)) - now)
 			sel = _nav(L.size() + bt.size(), sel)
 			var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 			if _clicked and _hover.is_valid_int():
@@ -1086,7 +1094,15 @@ func _menus(dt: float) -> void:
 				_opt(L[sel], d if d != 0 else 1)
 			elif _back():
 				to = bt[-1]
-			if to == "sai":
+			if to == "padrao":
+				for o: Array in L:
+					Save.d["opcoes"][o[1]] = Save.padrao[o[1]]
+				Save.apply()
+				Save.write()
+				_access()
+				Sfx.play("ui_ok")
+				_said = ""
+			elif to == "sai":
 				_leave_opts()
 			elif to != "":
 				_open(to)
@@ -1215,22 +1231,37 @@ const OPTS := [
 	["Torneios de equipes", "torneio", "l", ["Eliminatórias", "Grupos + eliminatórias"], "Jogo", "Fase de grupos nos Jogos e na prova livre padrão de futebol, vôlei, basquete, 3x3, rúgbi, handebol, hóquei e polo."],
 	["Clima em campo", "clima", "l", FieldWeather.OPTIONS, "Jogo", "Futebol, rúgbi, flag, hóquei e lacrosse. Na chuva, o campo muda a partir da próxima partida. No futebol, muda também a aderência e o quique."],
 	["Gramado", "gramado", "l", Grass.MOWING, "Jogo", "O corte entra na próxima partida. No futebol, gramado baixo acelera a bola. O natural amortece o quique."],
+	["Horário do futebol", "hora", "l", ["Da partida", "Sorteado", "Dia", "Tarde", "Noite"], "Jogo", "Luz do estádio. Da partida segue a tabela da competição."],
+	["Impedimento", "imped", "b", [], "Jogo", "Futebol de campo. O lance ajustado vai para o vídeo se sair gol."],
+	["Lei da vantagem", "vantagem", "b", [], "Jogo", "Futebol de campo. O jogo segue depois da falta quando a bola sobra para o time que sofreu."],
+	["Cartões", "cartoes", "l", ["Juiz rigoroso", "Normal", "Só falta dura", "Sem cartões"], "Jogo", "Com que frequência a falta vira cartão amarelo no futebol. O segundo expulsa."],
 	["Resposta do analógico", "curva", "l", Ctl.CURVES, "Jogo", "Progressiva dá precisão perto do centro. Rápida facilita arrancadas e gestos curtos."],
 	["Câmera", "cam", "l", TvCam.MODES, "Jogo", "Vista usada durante a disputa. Também dá para trocar no meio da prova."],
 	["Lente em 1ª pessoa", "fov_pov", "l", ["Fechada", "Natural", "Ampla"], "Jogo", "Quanto da cena aparece na visão pelos olhos do atleta. A mira de precisão usa a lente própria da prova."],
 	["Sensibilidade do mouse", "mouse", "m", [], "Jogo", "Velocidade da mira nas provas de pontaria."],
 	["Replays e aberturas", "replay", "l", ["Todos", "Só no fim", "Desligados"], "Transmissão", "Abertura da prova, repetição dos lances e plano do vencedor. Tudo pode ser pulado com o botão de confirmar."],
+	["Distância da câmera de TV", "tv_dist", "l", ["Perto", "Normal", "Longe"], "Transmissão", "Quanto do campo ou da quadra cabe na imagem nos esportes de time."],
+	["Altura da câmera de TV", "tv_alt", "l", ["Baixa", "Normal", "Alta"], "Transmissão", "Baixa mostra os corpos e a torcida; alta mostra melhor os espaços."],
 	["Caminho da bola no replay", "rastro", "b", [], "Transmissão", "A repetição desenha por onde a bola passou e mostra velocidade, distância, ângulo ou altura do lance."],
 	["Planos fechados nas paradas", "cortes", "b", [], "Transmissão", "Nos esportes de time, a câmera mostra de perto quem errou, quem fez ou sofreu a falta, o goleiro e o técnico enquanto a bola não volta."],
 	["Comemoração do gol", "festa", "l", ["Completa", "Curta"], "Transmissão", "Completa: o artilheiro corre, faz a festa dele e recebe o abraço do time. O botão de confirmar pula."],
 	["Comandos na tela", "dicas", "l", ["Sempre", "Automático", "Nunca"], "Placar", "No automático, a linha de comandos se recolhe depois de alguns segundos e volta quando o comando muda."],
 	["Classificação na prova", "quadro", "l", ["Completa", "Três primeiros e você", "Escondida"], "Placar", "Quanto da lista de posições fica na tela durante a disputa."],
+	["Quem recebe o passe", "alvo_passe", "b", [], "Placar", "Marca o companheiro que vai receber na direção apontada. No futebol, avisa quando ele está impedido."],
+	["Mapa do campo", "radar", "b", [], "Placar", "Posição de todos os atletas, embaixo da tela, nos esportes de time."],
 	["Fundo das placas", "placas", "n", [0.92, 1.0, 0.75, 0.55], "Placar", "Opacidade do fundo atrás dos textos do placar."],
 	["Perfil de cor", "perfil_cor", "l", Gfx.GRADES, "Imagem", "O mapa de tons AgX comprime a luz da cena. A partir da qualidade Alta, escolha a cor da imagem sem alterar o placar. Sem filtro desativa a etapa final."],
 	["Qualidade gráfica", "quality", "l", Gfx.NAMES, "Imagem", "Luz, sombra, público e nitidez. Se o jogo engasgar, baixe um nível."],
+	["Sombras", "sombra", "l", Gfx.SHADOWS, "Imagem", "Resolução e suavidade das sombras. Por qualidade segue o nível escolhido em Qualidade gráfica."],
+	["Luz indireta", "luz", "l", Gfx.LIGHTS, "Imagem", "Luz que rebate nas superfícies. Global (SDFGI) calcula o rebote no lugar inteiro ao ar livre e pede placa de vídeo forte. Vale a partir da próxima prova."],
+	["Reflexos", "reflexo", "l", Gfx.MIRRORS, "Imagem", "Reflexo dos atletas e do lugar no piso polido, nas poças e na água. Vale a partir da próxima prova."],
+	["Névoa com luz", "ar", "l", Gfx.AIRS, "Imagem", "Feixes dos refletores no ginásio e bruma iluminada ao ar livre. Vale a partir da próxima prova."],
+	["Público", "publico", "l", ["Casa cheia", "Normal", "Meia casa", "Portões fechados"], "Imagem", "Quanta gente há nas arquibancadas. Menos público também alivia a placa de vídeo. Vale a partir da próxima prova."],
 	["Desfoque de movimento", "borrao", "l", Borrao.NAMES, "Imagem", "O que corre na tela deixa rastro, como numa câmera de TV. Suave imita a transmissão de esporte; Cinema alonga o rastro. Funciona a partir da qualidade Alta."],
 	["Estabilidade 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "No Forward+, TAA suaviza o movimento e FSR 2 economiza GPU. Superamostragem combina TAA com até quatro vezes os pixels. Acima de 4K usa a resolução da tela."],
 	["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"], "Imagem", "Desenha a cena um pouco menor quando a placa de vídeo não dá conta da meta. Menus e placar continuam nítidos."],
+	["Limite de quadros", "limite", "l", ["Sem limite", "30", "60", "90", "120", "144", "240"], "Imagem", "Quadros por segundo no máximo. Limitar deixa o computador mais frio e silencioso."],
+	["Sincronia vertical", "vsync", "b", [], "Imagem", "Evita que a imagem se rasgue no movimento. Desligada, os comandos respondem um pouco antes."],
 	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],
 	["Chamadas da arena", "arena", "b", [], "Som", "Acrescenta avisos do sistema de som local nas pausas da narração."],
 	["Volume dos efeitos", "fx", "v", [], "Som", "Bola, apito, passos e batidas."],
@@ -1257,6 +1288,26 @@ const ACCESS := [
 	["Tremor da câmera", "tremor", "v", [], "Ver e ouvir", "Balanço da câmera nas batidas e quedas. Zero desliga."],
 	["Legendas dos sons", "legenda", "b", [], "Ver e ouvir", "Mostra em texto os sons que importam, como apito, trave e tiro de largada."],
 	["Ler menus e avisos em voz alta", "voz", "b", [], "Ver e ouvir", "Usa a voz do sistema para ler a opção escolhida e os avisos da prova."]]
+
+
+## Seções da lista, na ordem em que aparecem.
+static func opt_sections(L: Array) -> Array:
+	var out: Array = []
+	for o: Array in L:
+		if not o[4] in out:
+			out.append(o[4])
+	return out
+
+
+## Primeira linha da seção vizinha (jump) ou da escolhida (at).
+func _opt_section(L: Array, jump: int, at: int) -> int:
+	var names := opt_sections(L)
+	var now := names.find(L[mini(sel, L.size() - 1)][4])
+	var want: String = names[at if at >= 0 else posmod(now + jump, names.size())]
+	for i in L.size():
+		if L[i][4] == want:
+			return i
+	return sel
 
 
 func _opt(o: Array, d: int) -> void:
@@ -1318,8 +1369,8 @@ func _hud(h: Hud) -> void:
 		"lista": TelasProvas.list(self, h)
 		"vez": LocalBoard.ready(self,h)
 		"recordes": TelasJogos.career(self, h)
-		"opcoes": TelasInicio.options(self, h, "Opções", "opcoes", OPTS, ["Controles e botões", "Acessibilidade", "Créditos", "Voltar"])
-		"acesso": TelasInicio.options(self, h, "Acessibilidade", "acesso", ACCESS, ["Voltar"])
+		"opcoes": TelasInicio.options(self, h, "Opções", "opcoes", OPTS, ["Controles e botões", "Acessibilidade", "Créditos", "Restaurar padrão", "Voltar"])
+		"acesso": TelasInicio.options(self, h, "Acessibilidade", "acesso", ACCESS, ["Restaurar padrão", "Voltar"])
 		"creditos": TelasInicio.credits(self, h)
 		"controles": TelasInicio.pads(self, h)
 		"carrega": TelasProvas.loading(self, h)

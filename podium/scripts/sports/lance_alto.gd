@@ -36,6 +36,8 @@ static func tenta(s: TeamSport, m: Mover) -> bool:
 			"voleio": serve = h > 0.42 and h < 1.02 and falta.length() < 1.15
 			"tesoura": serve = h >= 1.02 and h < 1.48 and falta.length() < 1.10 and costas > -0.35
 			"bicicleta": serve = h >= 1.42 and h < 2.32 and falta.length() < 0.85 and costas < 0.30 and s.pitch != "futsal"
+		if serve and tipo == "tesoura" and _desce(s, m, tt):
+			return false                     # daqui a pouco ela chega na altura do voleio de pé no chão
 		if not serve:
 			continue
 		if not humano:
@@ -48,6 +50,18 @@ static func tenta(s: TeamSport, m: Mover) -> bool:
 				return false
 		_comeca(s, m, tipo, c, rumo)
 		return true
+	return false
+
+
+## Quando cair para a altura do voleio comum, a bola vai estar ao lado do corpo, no alcance da perna? Então compensa esperar.
+static func _desce(s: TeamSport, m: Mover, tt: float) -> bool:
+	for i in 13:
+		var c := _onde(s, tt + 0.02 * i)
+		if not c.is_finite():
+			return false
+		if (c.y - m.y) * 0.95 / m.a.hip_h < 0.80:
+			var d := Vector2(c.x - m.p.x, c.z - m.p.z).length()
+			return d > 0.30 and d < 0.72
 	return false
 
 

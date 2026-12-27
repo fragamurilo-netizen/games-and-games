@@ -211,6 +211,7 @@ func _rig() -> void:
 	var lado := (xf.basis * Vector3(hw, 0, hd)).abs()
 	RenderingServer.global_shader_parameter_set("quadra_luz", Vector4(c.x, c.z, lado.x, lado.z))
 	_haze(yc)
+	Gfx.tune(env, false)
 	if q < 1:
 		return
 	_probe(xf, d)

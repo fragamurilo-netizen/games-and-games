@@ -282,7 +282,7 @@ func _venue() -> void:
 		turf_bounce = surface.y
 	match kind:
 		"futebol", "hoquei", "lacrosse":
-			var hora := str(ev["p"].get("hora", "dia"))
+			var hora: String = str(ev["p"].get("hora", "dia")) if int(Save.opt("hora")) == 0 else ["", "sorteio", "dia", "tarde", "noite"][int(Save.opt("hora"))]
 			Stage.sky(self, hora if hora != "sorteio" else CampoFutebol.hora(rng.seed), 35.0)
 			Stage.ground(self, "mato", Vector2(700, 700), Vector3(0, -0.06, 0))
 			if kind == "hoquei":
@@ -3225,7 +3225,7 @@ func _foul(m: Mover, o: Mover, hard: bool) -> void:
 
 ## Sorteia o cartão da falta. O segundo amarelo tira o atleta do jogo.
 func _cartao(m: Mover, hard: bool) -> void:
-	if kind != "futebol" or rng.randf() >= (0.45 if hard else 0.10):
+	if kind != "futebol" or rng.randf() >= float([[0.22, 0.65], [0.10, 0.45], [0.0, 0.30], [0.0, 0.0]][int(Save.opt("cartoes"))][1 if hard else 0]):
 		return
 	var who_n := str(m.a.info.get("sobrenome", ""))
 	if m.data.has("amarelo"):
@@ -4868,7 +4868,7 @@ func _topo(m: Mover) -> Vector3:
 ## Seta sobre quem a pessoa comanda, ponto sobre o companheiro com a bola e a barra de força.
 ## Quem recebe o passe com a direção apontada agora. No futebol de campo, avisa quando ele está adiantado.
 func _hud_recebe(h: Hud) -> void:
-	if Ctl.bot_on or own != ctl or own == null or st != "jogo" or not pend.is_empty() or charge >= 0.0:
+	if not Save.opt("alvo_passe") or Ctl.bot_on or own != ctl or own == null or st != "jogo" or not pend.is_empty() or charge >= 0.0:
 		return
 	var d := cam.field_dir(Ctl.dir)
 	if d.length() < 0.28:
@@ -4977,6 +4977,8 @@ func _map_pos(pos: Vector3, rect: Rect2) -> Vector2:
 
 
 func _radar(h: Hud) -> void:
+	if not Save.opt("radar"):
+		return
 	if _tv_bola():
 		var alto := 118.0 if pitch == "campo" else 104.0
 		var larg := alto * HL / HW

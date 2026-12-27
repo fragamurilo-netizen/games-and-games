@@ -262,6 +262,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			e.ambient_light_energy *= 0.93
 			e.volumetric_fog_length = maxf(104.0, e.volumetric_fog_length)
 			e.volumetric_fog_anisotropy = 0.36
+	Gfx.tune(e, not indoor and kind != "estudio")
 	we.compositor = Borrao.compositor()
 	parent.add_child(we)
 	parent.add_child(sun)
@@ -689,6 +690,9 @@ static func _flush_drapes(parent: Node3D, codes: Array) -> void:
 
 ## Público nos lugares dados (Transform3D de cada cadeira). foot: gente de pé, sem cadeira.
 ## Os lugares vazios vêm em manchas (setores mais cheios, fileiras do alto mais vazias), não salpicados por igual.
+static var publico := 1.0            # opção: quanto da arquibancada tem gente
+
+
 static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := false) -> void:
 	_flush_chairs(parent)
 	var codes := nations(parent) if Sport.draw_anim else []
@@ -698,7 +702,7 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	_dress(codes)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
-	var f: float = fill * float([0.45, 0.75, 1.0][quality])
+	var f: float = minf(0.985, fill * publico) * float([0.45, 0.75, 1.0][quality])
 	if _empty == null:
 		_empty = FastNoiseLite.new()
 		_empty.frequency = 0.07

@@ -146,16 +146,19 @@ func editor() -> void:
 	g._process(0.016)
 	check(ed.draft["nome"] == "Óscar" and ed.typing == "", "texto com acento")
 	editor_key(KEY_C)
+	check(ed.tab == 10, "abas na ordem dos assuntos")
+	editor_key(KEY_C)
 	var height := float(ed.draft["spec"]["altura"])
 	editor_key(KEY_RIGHT)
 	check(ed.tab == 1 and ed.draft["spec"]["altura"] > height, "altura no editor")
 	editor_key(KEY_Q)
 	check(ed.draft["spec"]["altura"] == height, "desfazer")
-	ed.step_tab(6)
+	ed.step_tab(AthleteEditor.PANELS.keys().find("Tatuagens"))
 	editor_key(KEY_RIGHT)
 	editor_key(KEY_RIGHT)
 	var ink: Vector4i = Extras.pick(ed.kind, ed.draft)["tattoo"]
 	check(ed.draft["spec"]["tatuagem"] == 1 and ed.zoom == 1 and is_equal_approx(ed.yaw, -1.26 if ink.x > 0 else 1.26), "tatuagem e orientação do braço")
+	ed.step_tab(6)
 	for i in ed.rows().size():
 		var field: String = ed.rows()[i][1]
 		if field not in ["esmalte", "piercing"]:

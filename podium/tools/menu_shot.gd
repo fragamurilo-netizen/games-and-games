@@ -187,6 +187,10 @@ func _shot(tl: String) -> void:
 			if tl.get_slice(":", 3) == "tatuagem":
 				for i in 7:
 					g.editor.adjust(1)
+			if tl.get_slice(":", 3) == "grade":        # editor:ABA:FICHA:grade:LINHA:OPÇÃO
+				g.editor.row = int(tl.get_slice(":", 4))
+				g.editor.open_picker()
+				g.editor.pick(int(tl.get_slice(":", 5)))
 			if tl.get_slice(":", 3) == "nome":
 				g.editor.adjust(1)
 	elif st in ["lista", "regras"]:

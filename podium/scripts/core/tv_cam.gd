@@ -11,6 +11,8 @@ const FIRST := 4
 static var steady := false
 static var eye_angle := 76.0
 static var track_ball := false
+static var perto_k := 1.0            # opção: abertura da câmera de TV nos esportes de time
+static var alto_k := 1.0             # opção: altura dela
 var eyes: Callable
 var subjective := false
 var _subject := 0
@@ -266,6 +268,8 @@ func broadcast(s: Node, dt: float) -> void:
 	if basket:
 		# meia quadra de ponta a ponta no quadro, com os atletas em torno de um quinto da altura da tela
 		span = maxf(span, 9.8 if half else 10.3)
+	span *= perto_k
+	mount.y = maxf(3.2, mount.y * alto_k)
 	if discontinuity:
 		_focal_span = span
 		_snap = true

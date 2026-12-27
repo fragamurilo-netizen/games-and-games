@@ -9,7 +9,7 @@ const DUR := 6.0                   # s de conferência
 
 
 static func vale(s: TeamSport) -> bool:
-	return s.kind == "futebol" and s.pitch == "campo"
+	return s.kind == "futebol" and s.pitch == "campo" and bool(Save.opt("imped"))
 
 
 ## Linha de impedimento de quem ataca do lado dado, medida na direção do ataque: a mais avançada entre o penúltimo

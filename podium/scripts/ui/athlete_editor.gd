@@ -38,11 +38,15 @@ const INK_STYLES := {-1:"Natural",0:"Sem tatuagem",1:"Faixas",2:"Manga inteira",
 	4:"Ramo",5:"Geométrica",6:"Bússola",7:"Montanhas",8:"Ondas",9:"Órbita",10:"Flecha",
 	11:"Sol e louros",12:"Fênix",13:"Arcos e raios",14:"Âncora",15:"Borboleta"}
 const HEADWEAR := {0:"Sem acessório",1:"Turbante cruzado",2:"Turbante baixo",3:"Turbante alto",4:"Turbante lateral",5:"Boné"}
+const LADOS := {-1:"Do esporte",0:"Sem",1:"Esquerda",2:"Direita",3:"Nos dois lados"}
+const PECA := {-1:"Do esporte",0:"Sem",1:"Branca",2:"Preta",3:"Cor do país"}
+const FESTAS := {"":"Pelo jeito","joelhos":"Deslize de joelhos","soco":"Soco no ar","ceu":"Dedos para o céu","coracao":"Coração","frio":"Pose fria"}
 const PANELS := {
 	"Perfil":[["Nome","nome"],["Sobrenome","sobrenome"],["Idade","idade",[18,39,1]],["Personalidade","traco"],
+		["Mão e pé bons","mao",{"D":"Direitos","E":"Esquerdos"}],["Comemoração do gol","festa",FESTAS],
 		["Pele","pele",SKIN],["Olhos","olhos",EYES],["Uniforme","kit"],["Caimento","caimento",FABRIC],["Sortear outro visual","novo"]],
 	"Corpo":[["Altura","altura",[1.50,2.10,0.01]],["Musculatura","musculo",[0.24,1,0.04]],["Gordura corporal","gordura",[0.06,0.90,0.03]],
-		["Ombros","genes.ombros",[-0.85,1,0.05]],["Braços","genes.m_bracos",[-0.45,1,0.05]],["Tórax","porte.torax",[-0.06,0.115,0.005]],
+		["Pescoço","genes.pescoco",[-0.7,0.8,0.05]],["Ombros","genes.ombros",[-0.85,1,0.05]],["Braços","genes.m_bracos",[-0.45,1,0.05]],["Tórax","porte.torax",[-0.06,0.115,0.005]],
 		["Cintura","genes.cintura",[-0.7,0.75,0.05]],["Quadril","genes.quadril",[-0.7,0.8,0.05]],["Coxas","porte.coxa",[-0.06,0.14,0.01]],
 		["Porte por prova","origem_corpo"]],
 	"Rosto":[["Comprimento","retrato.face"],["Largura","genes.cabeca_larg"],["Maçãs do rosto","retrato.zigoma"],["Bochechas","genes.bochechas"],
@@ -55,7 +59,7 @@ const PANELS := {
 		["Mechas e pontas","luzes",STREAKS]],
 	"Barba":[["Estilo","barba_tipo",BEARDS],["Cor natural","barba_cor",HAIR],["Comprimento","barba_comp",[0.002,0.030,0.001]],
 		["Densidade","barba",[0.2,1.0,0.05]],["Bigode","retrato.bigode"],["Costeletas","retrato.costeleta"],["Sombra","barba_rala",[0,1,0.05]]],
-	"Detalhes":[["Tatuagem","tatuagem",INK_STYLES],["Glúteos","genes.gluteo",[-0.34,0.70,0.02]],
+	"Detalhes":[["Glúteos","genes.gluteo",[-0.34,0.70,0.02]],
 		["Posterior de coxa","porte.extensores",[-0.04,0.11,0.005]],["Caimento","caimento",FABRIC],["Uniforme","kit"],["Folga extra","afastamento_mm",[0.0,6.0,0.5]],
 		["Na cabeça","turbante",HEADWEAR],["Corte esportivo","corte_esportivo",{0:"Automático",1:"Competição",2:"Intermediário",3:"Cobertura ampliada"}],
 		["Pelos corporais","pelos",{-1:"Natural",0:"Sem pelos",1:"Finos",2:"Médios",3:"Densos"}],
@@ -75,8 +79,21 @@ const PANELS := {
 		["Firmeza do olhar","retrato.fixacao"],["Arco da sobrancelha","retrato.arco"],["Sobrancelhas","sobrancelha",[0,1,0.05]]],
 	"Variações":[["Nome completo","sortear_nome"],["Só o prenome","sortear_primeiro"],["Só o sobrenome","sortear_sobre"],
 		["Formato do rosto","sortear_forma"],["Olhos e sobrancelhas","sortear_olhar"],["Nariz e boca","sortear_boca"],
-		["Corte e textura","sortear_cabelo"],["Jeito de sorrir","sortear_sorriso"],["Visual completo","novo"]]
+		["Corte e textura","sortear_cabelo"],["Jeito de sorrir","sortear_sorriso"],["Visual completo","novo"],
+		["Modelo pronto por esporte","modelo"]],
+	"Tatuagens":[["Desenho no braço","tatuagem",INK_STYLES],["Em qual braço","tat_lado",{-1:"Natural",0:"Esquerdo",1:"Direito",2:"Nos dois"}],
+		["Panturrilha","tat_perna",{-1:"Natural",0:"Sem tatuagem",1:"Faixas",2:"Manga inteira",3:"Meia manga",4:"Ramo",5:"Geométrica",6:"Bússola",7:"Montanhas",8:"Ondas",9:"Órbita",10:"Flecha"}],
+		["Pescoço","tat_pescoco",{-1:"Natural",0:"Sem tatuagem",1:"Desenho 1",2:"Desenho 2",3:"Desenho 3"}],
+		["Tinta","tat_tinta",{-1:"Natural",0:"Azul-escura",1:"Preta",2:"Petróleo",3:"Verde-escura",4:"Vinho",5:"Azul-noite"}]],
+	"Acessórios":[["Manga de compressão","ac_manga",LADOS],["Perneira de compressão","ac_perna",LADOS],["Munhequeira","ac_munheq",LADOS],
+		["Faixa na testa","ac_faixa",PECA],["Óculos esportivos","ac_oculos",{-1:"Do esporte",0:"Sem óculos",1:"Lente preta",2:"Lente marrom",3:"Lente azul",4:"Lente laranja",5:"Lente verde"}],
+		["Viseira","ac_viseira",PECA],["Joelheira","ac_joelho",PECA],
+		["Fita esportiva","ac_fita",{-1:"Do esporte",0:"Sem fita",1:"Joelho esquerdo",2:"Joelho direito",3:"Punhos",4:"Abaixo do joelho"}],
+		["Cor das peças","ac_cor",{-1:"Do esporte",0:"Branco",1:"Preto",2:"Cor do país",3:"Vermelho",4:"Azul",5:"Verde",6:"Amarelo",7:"Rosa"}]]
 }
+## Seis assuntos na primeira linha; as abas do assunto escolhido na segunda.
+const GROUPS := [["Pessoa",[0,10]],["Corpo",[1]],["Rosto",[2,3,7,8,9]],["Cabelo",[4,5]],["Estilo",[6,13,12]],["Sortear",[11]]]
+const FIELD_ORDER := [0,10,1,2,3,7,8,9,4,5,6,13,12,11]
 # Somente os controles deste grupo são substituídos, inclusive quando
 # outros atributos da pessoa também dependem da semente de geração.
 const RANDOM_PANELS := {"sortear_forma":[2,3], "sortear_olhar":[7], "sortear_boca":[8,9], "sortear_cabelo":[4]}
@@ -92,6 +109,13 @@ var row := 0
 var editing := false
 var draft := {}
 var history := []
+var future := []                   # o que foi desfeito e ainda pode voltar
+var picking := false               # grade com todas as opções do campo
+var pick_i := 0
+var _pick_keep := {}
+var _pick_kind := ""
+var erasing := false               # pergunta antes de apagar uma ficha
+var zoom_free := 0.0               # aproximação fina, em torno do plano escolhido
 var country := ""
 var kits := {}
 var kind := "atletismo"
@@ -136,6 +160,10 @@ func choose(i: int) -> void:
 	confirm = false
 	dirty = false
 	history.clear()
+	future.clear()
+	picking = false
+	erasing = false
+	zoom_free = 0.0
 	biography = {}
 	typing = ""
 	drag = false
@@ -155,6 +183,10 @@ func _defaults(card: Dictionary) -> void:
 	spec["piercing"] = clampi(int(spec.get("piercing", 0)), 0, 3)
 	spec["turbante"] = clampi(int(spec.get("turbante", 0)), 0, 5)
 	spec.merge({"corte_esportivo":0, "luzes":"", "afastamento_mm":0.0, "genes":{}, "porte":{}, "retrato":{}, "palpebra":0.18, "cicatriz":0.0, "sobrancelha":0.5})
+	for key: String in ["tat_lado","tat_perna","tat_pescoco","tat_tinta","ac_manga","ac_perna","ac_munheq","ac_faixa","ac_oculos","ac_viseira","ac_joelho","ac_fita","ac_cor"]:
+		spec[key] = int(spec.get(key, -1))
+	card["mao"] = "E" if str(card.get("mao","D")) == "E" else "D"
+	card["festa"] = str(card.get("festa","")) if FESTAS.has(str(card.get("festa",""))) else ""
 	spec["genes"].merge({"gluteo":0.0})
 	spec["porte"].merge({"extensores":0.0})
 	# Zero reproduz as feições anteriores ao editor avançado.
@@ -179,7 +211,7 @@ func generate(sd: int) -> Dictionary:
 
 func preview(st: Studio, h: Hud, _dt: float) -> Array:
 	# A touca e o capacete saem no close para revelar os fios.
-	var outfit := kind if tab in [0,1,6] else "atletismo"
+	var outfit := kind if tab in [0,1,6,12,13] else "atletismo"
 	if editing and tab == 6 and rows()[row][1] in ["esmalte", "piercing"]:
 		# A prévia remove luvas, protetores e capacetes. Na competição
 		# prevalecem os equipamentos e restrições da modalidade.
@@ -200,12 +232,13 @@ func preview(st: Studio, h: Hud, _dt: float) -> Array:
 	if st.hero != null:
 		st.hero.face.mood = MOODS.keys()[mood]
 	var height := st.hero.height() if st.hero != null else float(draft["spec"]["altura"])
-	var span: float = [2.40, 0.93, 0.49][zoom] * height / 1.75
+	var perto := lerpf(1.0, 0.45, maxf(zoom_free, 0.0)) * lerpf(1.0, 1.7, maxf(-zoom_free, 0.0))
+	var span: float = [2.40, 0.93, 0.49][zoom] * height / 1.75 * perto
 	var y: float = [0.51, 0.849, 0.925][zoom] * height
 	# O plano médio vira para o membro escolhido. A visão geral e o
 	# retrato continuam disponíveis no botão de troca de câmera.
 	var target_x := 0.0
-	if editing and tab == 6 and zoom == 1:
+	if editing and tab in [6,12] and zoom == 1:
 		var field: String = rows()[row][1]
 		if field == "esmalte":
 			span = 0.29 * height / 1.75
@@ -215,7 +248,7 @@ func preview(st: Studio, h: Hud, _dt: float) -> Array:
 				var center := st.hero.palm(0).lerp(st.hero.bone_pos(Athlete.Bn.DEDOS_E + 8), 0.66)
 				target_x = center.x
 				y = center.y
-		elif field == "pelos" or field == "tatuagem":
+		elif field in ["pelos", "tatuagem", "tat_lado", "tat_tinta"]:
 			span = (0.40 if field == "pelos" else 0.57) * height / 1.75
 			y = (0.63 if field == "pelos" else 0.73) * height
 	var x := target_x - 0.227 * span * h.W / maxf(1.0, h.H)
@@ -306,12 +339,13 @@ func options(field: Array) -> Variant:
 			for k: String in Person.TRACOS:
 				out[k] = Person.TRACO_TXT[k][int(draft["sexo"] == "f")]
 			return out
+		"modelo": return body_choices()
 		"nome", "sobrenome", "novo": return null
 	return field[2] if field.size() > 2 else [-1.0,1.0,0.1]
 
 
 func group(path: String) -> Dictionary:
-	if path in ["nome","sobrenome","traco"]:
+	if path in ["nome","sobrenome","traco","mao","festa"]:
 		return draft
 	if path.contains("."):
 		return draft["spec"][path.get_slice(".",0)]
@@ -319,6 +353,11 @@ func group(path: String) -> Dictionary:
 
 
 func remember() -> void:
+	if picking:
+		dirty = true
+		revision += 1
+		return
+	future.clear()
 	history.push_back(draft.duplicate(true))
 	if history.size() > 60:
 		history.pop_front()
@@ -380,6 +419,10 @@ func adjust(d: int, ratio := -1.0) -> void:
 	if path == "novo" or path.begins_with("sortear_"):
 		_randomize_group(path)
 		return
+	if path == "modelo":
+		var ids := body_choices().keys()
+		apply_model(ids[_roll.randi() % ids.size()])
+		return
 	if path == "origem_corpo":
 		var ids := body_choices().keys()
 		var current := ids.find(target[key])
@@ -410,38 +453,146 @@ func adjust(d: int, ratio := -1.0) -> void:
 				if dif < best:
 					best = dif
 					i = j
-		target[key] = keys[posmod(i + d, keys.size())]
-		if key == "barba_tipo":
-			target["barba"] = 0.0 if target[key] == "" else 0.9
-			target["barba_rala"] = 0.0
-			target["barba_comp"] = 0.0
-			for style: Array in Person.BEARDS:
-				if style[0] == target[key]:
-					target["barba_comp"] = style[1]
-		if key == "tatuagem" and int(target[key]) > 0:
-			var tattoo: Vector4i = Extras.pick(kind,draft)["tattoo"]
-			yaw = -1.26 if tattoo.x > 0 else 1.26
-			zoom = 1
-		if key == "pelos":
-			yaw = -0.93
-			zoom = 1
-		if key == "esmalte":
-			yaw = -1.35
-			zoom = 1
-		if key == "piercing":
-			yaw = -1.05
-			zoom = 2
-		if key == "turbante":
-			yaw = -0.37
-			zoom = 2
-		if key in ["caimento","corte_esportivo"]:
-			zoom = 0
+		_set_choice(key, target, keys[posmod(i + d, keys.size())])
 	else:
 		var origin := float(cfg[0])
 		var step := float(cfg[2])
 		var v := float(target[key]) + d * step if ratio < 0 else lerpf(origin, float(cfg[1]), ratio)
 		v = clampf(origin + snappedf(v - origin, step), origin, float(cfg[1]))
 		target[key] = int(round(v)) if key == "idade" else v
+
+
+## Grava a escolha e leva a câmera para onde ela aparece.
+func _set_choice(key: String, target: Dictionary, value: Variant) -> void:
+	target[key] = value
+	if key == "barba_tipo":
+		target["barba"] = 0.0 if target[key] == "" else 0.9
+		target["barba_rala"] = 0.0
+		target["barba_comp"] = 0.0
+		for style: Array in Person.BEARDS:
+			if style[0] == target[key]:
+				target["barba_comp"] = style[1]
+	if key == "tatuagem" and int(target[key]) > 0:
+		var tattoo: Vector4i = Extras.pick(kind,draft)["tattoo"]
+		yaw = -1.26 if tattoo.x > 0 else 1.26
+		zoom = 1
+	if key == "pelos":
+		yaw = -0.93
+		zoom = 1
+	if key == "esmalte":
+		yaw = -1.35
+		zoom = 1
+	if key == "piercing":
+		yaw = -1.05
+		zoom = 2
+	if key == "turbante":
+		yaw = -0.37
+		zoom = 2
+	if key in ["caimento","corte_esportivo"]:
+		zoom = 0
+	if key in ["tat_lado","tat_perna","tat_pescoco"]:
+		var where: Vector4i = Extras.pick(kind,draft)["tattoo"]
+		zoom = 0 if key == "tat_perna" else (2 if key == "tat_pescoco" else 1)
+		yaw = -2.4 if key == "tat_perna" else (-0.8 if key == "tat_pescoco" else (-1.26 if where.x > 0 else 1.26))
+	if key.begins_with("ac_"):
+		zoom = 2 if key in ["ac_faixa","ac_oculos","ac_viseira"] else 0
+		if zoom == 2:
+			yaw = -0.37
+
+
+## Todas as opções do campo, para escolher olhando em vez de passar uma por uma.
+func open_picker() -> void:
+	var cfg: Variant = options(rows()[row])
+	if not cfg is Dictionary:
+		return
+	var path: String = rows()[row][1]
+	_pick_keep = draft.duplicate(true)
+	_pick_kind = kind
+	var now: Variant = kind if path == "kit" else group(path).get(path.get_slice(".", path.count(".")), null)
+	pick_i = maxi(0, (cfg as Dictionary).keys().find(now))
+	picking = true
+
+
+## Mostra a opção i no atleta sem fechar a grade.
+func pick(i: int) -> void:
+	var path: String = rows()[row][1]
+	var cfg: Dictionary = options(rows()[row])
+	pick_i = clampi(i, 0, cfg.size() - 1)
+	var value: Variant = cfg.keys()[pick_i]
+	match path:
+		"kit":
+			kind = str(value)
+			zoom = 0
+		"origem_corpo": apply_body(str(value))
+		"modelo": apply_model(str(value))
+		_:
+			remember()
+			_set_choice(path.get_slice(".", path.count(".")), group(path), value)
+	Hud.speak(str(cfg[value]))
+
+
+func close_picker(keep: bool) -> void:
+	picking = false
+	if keep:
+		if draft != _pick_keep:
+			future.clear()
+			history.push_back(_pick_keep)
+			dirty = true
+	else:
+		draft = _pick_keep
+		kind = _pick_kind
+		dirty = not history.is_empty()
+		revision += 1
+	row = mini(row, rows().size() - 1)
+	_pick_keep = {}
+
+
+## Pessoa inteira pronta para uma prova: corpo, rosto, cabelo e jeito. O nome fica.
+func apply_model(id: String) -> void:
+	var ev := Roster.event(id)
+	if ev.is_empty():
+		return
+	remember()
+	var model := Roster.person(ev, country, hash("modelo|%s|%d" % [id, _roll.randi() if not picking else pick_i * 7 + index]))
+	for key: String in ["traco","spec","mao"]:
+		if model.has(key):
+			draft[key] = model[key]
+	draft["visual"] = model["semente"]
+	draft["spec"]["caimento"] = 0
+	draft["spec"]["origem_corpo"] = id
+	_defaults(draft)
+	zoom = 0
+
+
+func undo(back: bool) -> void:
+	var from := history if back else future
+	var to := future if back else history
+	if from.is_empty():
+		return
+	to.push_back(draft.duplicate(true))
+	draft = from.pop_back()
+	row = mini(row, rows().size() - 1)
+	dirty = not history.is_empty()
+	revision += 1
+	Sfx.play("ui_volta" if back else "ui_ok")
+
+
+## Copia a ficha para a próxima vaga livre da mesma categoria.
+func duplicate_card() -> void:
+	var card := PlayerLooks.read(slot())
+	if card.is_empty():
+		return
+	for i in PlayerLooks.SLOTS.size():
+		var other: String = PlayerLooks.SLOTS[i]
+		if other.left(1) == slot().left(1) and PlayerLooks.read(other).is_empty():
+			var copy := card.duplicate(true)
+			copy["sobrenome"] = (str(copy["sobrenome"]).left(15) + " II") if not str(copy["sobrenome"]).ends_with(" II") else str(copy["sobrenome"]) + "I"
+			Save.d["atletas"][other] = copy
+			Save.write()
+			choose(i)
+			Sfx.play("ui_ok")
+			return
+	Hud.speak("Não há vaga livre nesta categoria.")
 
 
 func finish_name(save: bool) -> void:
@@ -508,6 +659,19 @@ func navigate(g: Node, dt: float) -> bool:
 		if back or ok or hit == "historia" or Ctl.hit("y"):
 			biography.clear()
 		return false
+	if erasing:
+		if back or hit == "cancelar":
+			erasing = false
+		elif ok or hit == "descartar":
+			if PlayerLooks.active(slot().left(1)) == slot():
+				PlayerLooks.select(slot(), false)
+			Save.d["atletas"].erase(slot())
+			Save.write()
+			choose(index)
+		return false
+	if picking:
+		_navigate_picker(g, dt, hit, ok, back)
+		return false
 	if confirm:
 		if back or hit == "cancelar":
 			confirm = false
@@ -528,6 +692,8 @@ func navigate(g: Node, dt: float) -> bool:
 		yaw = wrapf(yaw + PI / 4.0, -PI, PI)
 	elif hit == "zoom" or Ctl.hit("cam"):
 		zoom = (zoom + 1) % ZOOMS.size()
+		zoom_free = 0.0
+	_orbit(g, dt)
 	if g._clicked and hit == "" and g._mouse.x > g.hud.W * 0.5:
 		drag = true
 		last_x = g._mouse.x
@@ -535,7 +701,8 @@ func navigate(g: Node, dt: float) -> bool:
 		drag = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		yaw = wrapf(yaw + (g._mouse.x - last_x) * 0.009, -PI, PI)
 		last_x = g._mouse.x
-	var vertical := int(Ctl.hit("down")) - int(Ctl.hit("up")) + int(g._wheel)
+	var on_model: bool = g._mouse.x > g.hud.W * 0.52
+	var vertical := int(Ctl.hit("down")) - int(Ctl.hit("up")) + (0 if on_model else int(g._wheel))
 	var horizontal := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 	repeat -= dt
 	if vertical != 0 or horizontal != 0:
@@ -553,6 +720,12 @@ func navigate(g: Node, dt: float) -> bool:
 		if Ctl.hit("y") or hit == "historia":
 			biography = Person.profile(draft)
 			return false
+		if Ctl.hit("r") or hit == "duplicar":
+			duplicate_card()
+			return false
+		if (Ctl.hit("l") or hit == "apagar") and not PlayerLooks.read(slot()).is_empty():
+			erasing = true
+			return false
 		if ok or hit == "editar":
 			editing = true
 			Sfx.play("ui_ok")
@@ -566,16 +739,15 @@ func navigate(g: Node, dt: float) -> bool:
 		Sfx.play("ui_ok")
 		return false
 	if hit == "desfazer" or Ctl.hit("y"):
-		if not history.is_empty():
-			draft = history.pop_back()
-			row = mini(row,rows().size()-1)
-			dirty = not history.is_empty()
-			revision += 1
-			Sfx.play("ui_volta")
+		undo(true)
+		return false
+	if hit == "refazer" or (not Ctl.pad and Ctl.hit("retry")):
+		undo(false)
 		return false
 	var turn := int(Ctl.hit("r")) - int(Ctl.hit("l"))
 	if turn != 0 or hit.begins_with("aba"):
-		step_tab(tab + turn if turn else int(hit.substr(3)))
+		var place := FIELD_ORDER.find(tab)
+		step_tab(FIELD_ORDER[posmod(place + turn, FIELD_ORDER.size())] if turn else int(hit.substr(3)))
 		Sfx.play("ui_move")
 		return false
 	var count := rows().size()
@@ -586,8 +758,15 @@ func navigate(g: Node, dt: float) -> bool:
 	if hit.begins_with("linha"):
 		row = int(hit.get_slice("/",1))
 		horizontal = int(hit.get_slice("/",2))
-	if hit.begins_with("linha") and horizontal == 0 and options(rows()[row]) == null:
+	if hit.begins_with("linha") and horizontal == 0:
 		ok = true
+	var cfg: Variant = options(rows()[row])
+	if ok and cfg is Dictionary and (cfg as Dictionary).size() > 3:
+		open_picker()
+		Sfx.play("ui_ok")
+		return false
+	if ok and hit.begins_with("linha") and cfg is Array:
+		ok = false                       # clicar no nome da linha só seleciona
 	if hit.begins_with("barra"):
 		row = int(hit.get_slice("/",1))
 		for entry: Array in g.hud.clickables:
@@ -598,6 +777,56 @@ func navigate(g: Node, dt: float) -> bool:
 		adjust(horizontal if horizontal else 1)
 		Sfx.play("ui_move")
 	return false
+
+
+## Alavanca direita ou roda do mouse sobre o atleta: gira e aproxima sem trocar de plano.
+func _orbit(g: Node, dt: float) -> void:
+	if g._mouse.x > g.hud.W * 0.52 and g._wheel != 0:
+		zoom_free = clampf(zoom_free - 0.12 * float(g._wheel), -1.0, 1.0)
+	if not Ctl.flick.is_zero_approx():
+		yaw = wrapf(yaw + Ctl.flick.x * dt * 2.6, -PI, PI)
+		zoom_free = clampf(zoom_free + Ctl.flick.y * dt * 1.1, -1.0, 1.0)
+
+
+func _pick_cols() -> int:
+	return 8 if _is_color(str(rows()[row][1])) else 3
+
+
+func _is_color(path: String) -> bool:
+	return path in ["pele","olhos","cabelo_cor","barba_cor","luzes"]
+
+
+func _navigate_picker(g: Node, dt: float, hit: String, ok: bool, back: bool) -> void:
+	var n: int = (options(rows()[row]) as Dictionary).size()
+	_orbit(g, dt)
+	if back or hit == "voltar":
+		close_picker(false)
+		Sfx.play("ui_volta")
+		return
+	if hit.begins_with("op"):
+		var i := int(hit.substr(2))
+		if i == pick_i:
+			ok = true
+		else:
+			pick(i)
+			Sfx.play("ui_move")
+			return
+	if ok or hit == "aceitar" or Ctl.hit("x"):
+		close_picker(true)
+		Sfx.play("ui_ok")
+		return
+	var step := int(Ctl.hit("right")) - int(Ctl.hit("left")) + _pick_cols() * (int(Ctl.hit("down")) - int(Ctl.hit("up")))
+	repeat -= dt
+	if step != 0:
+		repeat = 0.42
+	elif repeat <= 0.0:
+		step = int(Ctl.held("right")) - int(Ctl.held("left")) + _pick_cols() * (int(Ctl.held("down")) - int(Ctl.held("up")))
+		repeat = 0.14
+	if g._mouse.x < g.hud.W * 0.52 and g._wheel != 0:
+		step = int(g._wheel)
+	if step != 0 and pick_i + step >= 0 and pick_i + step < n:
+		pick(pick_i + step)
+		Sfx.play("ui_move")
 
 
 const WHITE := Brand.CHALK
@@ -627,7 +856,7 @@ func draw(h: Hud) -> void:
 	h.grad(Rect2(0,0,w,ht*0.19),Color(INK,0.91),Color(INK,0.0),true)
 	h.grad(Rect2(0, ht*0.78, w, ht*0.22), Color(INK,0.0), Color(INK,0.96), true)
 	h.art("marca", Vector2(x, 37*scale), 40*scale)
-	h.text(Vector2(x,116*scale), "Editar atleta" if editing else "Meus atletas", 49*scale,WHITE,"cartaz",-1)
+	h.text(Vector2(x,(98 if editing else 116)*scale), "Editar atleta" if editing else "Meus atletas", (40 if editing else 49)*scale,WHITE,"cartaz",-1)
 	var p := draft
 	var sp: Dictionary = p["spec"]
 	var name_x := right
@@ -645,58 +874,115 @@ func draw(h: Hud) -> void:
 		button(h,Rect2(x,foot,240*scale,58*scale),"historia","{back} Voltar",true)
 		return
 	if editing:
-		# Duas linhas deixam os doze títulos legíveis até na escala maior.
-		var tw := width / 6.0
-		for i in PANELS.size():
-			var rect := Rect2(x+tw*(i%6),(135+(i/6)*43)*scale,tw,43*scale)
-			if tab == i:
-				h.slab(rect.grow(-2 * scale), Color(GOLD,0.15),5*scale)
-			h.text(rect.get_center(),PANELS.keys()[i],20*scale,GOLD if tab==i else DIM,"texto_forte",0,0,tw-6)
-			h.draw_rect(Rect2(rect.position.x, rect.end.y-4*scale,tw-2,4*scale),GOLD if tab==i else Brand.INK2)
-			h.clickables.append([rect,"aba%d"%i])
+		# Seis assuntos em cima; embaixo, as abas do assunto escolhido.
+		var tw := width / GROUPS.size()
+		for i in GROUPS.size():
+			var inside: Array = GROUPS[i][1]
+			var here := tab in inside
+			var rect := Rect2(x+tw*i,135*scale,tw,43*scale)
+			if here:
+				h.slab(rect.grow(-2 * scale), GOLD,6*scale)
+			h.text(rect.get_center(),GROUPS[i][0],22*scale,INK if here else WHITE,"destaque",0,0,tw-8)
+			h.clickables.append([rect,"aba%d"%int(inside[0])])
+			if not here or inside.size() < 2:
+				continue
+			var sw := width / inside.size()
+			for k in inside.size():
+				var part := Rect2(x+sw*k,180*scale,sw,38*scale)
+				var on := tab == int(inside[k])
+				h.text(part.get_center(),PANELS.keys()[inside[k]],20*scale,GOLD if on else DIM,"texto_forte",0,0,sw-6)
+				h.draw_rect(Rect2(part.position.x, part.end.y-4*scale,sw-3,4*scale),GOLD if on else Brand.INK2)
+				h.clickables.append([part,"aba%d"%int(inside[k])])
 		var fields := rows()
-		var rhythm := 40.0 if tab == 1 else (42.0 if tab == 6 else 55.0)
-		for i in fields.size():
-			draw_field(h, fields[i],i, Rect2(x, (235+i*rhythm)*scale,width,(rhythm-4)*scale),scale)
-		if tab == 1:
+		var rhythm := 39.5 if tab == 1 else minf(55.0, 505.0 / fields.size())
+		if picking:
+			_draw_picker(h, Rect2(x, 236*scale, width, 516*scale), scale)
+		var first := 200.0 if tab in [1,11] else 235.0       # assunto de uma aba só não tem a segunda linha
+		for i in (0 if picking else fields.size()):
+			draw_field(h, fields[i],i, Rect2(x, (first+i*rhythm)*scale,width,(rhythm-4)*scale),scale)
+		if picking:
+			pass
+		elif tab == 1:
 			_fitness(h,sp,x,width,scale)
-		elif tab == 6 and fields[row][1] in ["turbante", "piercing"]:
-			h.text(Vector2(x,709*scale),"O acessório aparece nas provas compatíveis.",19*scale,DIM,"texto",-1,0,width)
-		var key_text := "{l}{r} aba    {up}{down} opção    {left}{right} ajustar    {ok} escolher"
-		h.hint_at(Vector2(x,760*scale),key_text,17*scale,DIM)
+		elif tab == 13 or tab == 6 and fields[row][1] in ["turbante", "piercing"]:
+			h.text(Vector2(x,744*scale),"O acessório aparece nas provas compatíveis.",19*scale,DIM,"texto",-1,0,width)
+		var key_text := "{l}{r} aba    {up}{down} opção    {left}{right} ajustar    {ok} ver todas"
+		if picking:
+			key_text = "{dir} olha no atleta    {ok} fica com esta    {back} volta como estava"
+		h.hint_at(Vector2(x,768*scale),key_text,17*scale,DIM)
 	else:
 		h.text(Vector2(x,174*scale),"Escolha um perfil para as provas da categoria.",23*scale,DIM,"texto",-1,0,width)
 		for i in PlayerLooks.SLOTS.size():
 			var card: Dictionary = PlayerLooks.read(PlayerLooks.SLOTS[i])
 			var sex := str(PlayerLooks.SLOTS[i]).left(1)
-			var rect := Rect2(x, (211 + i*82)*scale, width,74*scale)
+			var pitch := minf(82.0, 505.0 / PlayerLooks.SLOTS.size())
+			var rect := Rect2(x, (205 + i*pitch)*scale, width,(pitch-6)*scale)
 			var c := INK if i == index else WHITE
 			h.slab(rect, WHITE if i == index else Color(Brand.INK2,0.8),13*scale)
 			var y := rect.get_center().y
 			var category := ("Feminino" if sex == "f" else "Masculino") + " " + str(i/2+1)
 			h.text(Vector2(x+22*scale,y),category,20*scale,c,"texto_forte",-1)
-			h.text(Vector2(x+width*0.31,y),"Criar atleta" if card.is_empty() else Person.full(card),29*scale,c,"destaque",-1,0,width*0.51)
+			h.text(Vector2(x+width*0.31,y),"Criar atleta" if card.is_empty() else Person.full(card),26*scale,c,"destaque",-1,0,width*0.51)
 			if PlayerLooks.active(sex) == PlayerLooks.SLOTS[i]:
 				h.text(Vector2(x+width-18*scale,y),"Titular",18*scale,Color("#106441") if i == index else Brand.GREEN,"texto_forte",1)
 			h.clickables.append([rect,"vaga%d"%i])
-		h.hint_at(Vector2(x,750*scale),"{up}{down} perfil     {ok} criar ou editar",20*scale,DIM)
-		button(h,Rect2(x+width-195*scale,723*scale,195*scale,48*scale),"historia","{y} História")
+		h.hint_at(Vector2(x,752*scale),"{up}{down} perfil    {ok} editar",18*scale,DIM)
+		button(h,Rect2(x+width-150*scale,728*scale,150*scale,46*scale),"historia","{y} História")
+		if not PlayerLooks.read(slot()).is_empty():
+			button(h,Rect2(x+width-315*scale,728*scale,157*scale,46*scale),"duplicar","{r} Duplicar")
+			button(h,Rect2(x+width-463*scale,728*scale,140*scale,46*scale),"apagar","{l} Apagar")
 	var rh := 58*scale
 	var usable := editing or not PlayerLooks.read(slot()).is_empty()
 	button(h,Rect2(x,foot,width*0.237,rh),"voltar","{back} Voltar")
-	if usable:
+	if picking:
+		pass
+	elif editing:
+		button(h,Rect2(x+width*0.253,foot,width*0.185,rh),"desfazer","{y} Desfazer")
+		button(h,Rect2(x+width*0.446,foot,width*0.124,rh),"refazer","Refazer")
+	elif usable:
 		var active := PlayerLooks.active(draft["sexo"]) == slot()
-		var label := "{y} Desfazer" if editing else ("{x} Retirar titular" if active else "{x} Usar nas provas")
-		button(h,Rect2(x+width*0.253,foot,width*0.317,rh),"desfazer" if editing else "usar",label)
-	button(h,Rect2(x+width*0.586,foot,width*0.414,rh),"salvar" if editing else "editar",
-		"{x} Salvar e usar" if editing else ("{ok} Editar atleta" if usable else "{ok} Criar atleta"),true)
+		button(h,Rect2(x+width*0.253,foot,width*0.317,rh),"usar","{x} Retirar titular" if active else "{x} Usar nas provas")
+	button(h,Rect2(x+width*0.586,foot,width*0.414,rh),"aceitar" if picking else ("salvar" if editing else "editar"),
+		"{ok} Ficar com esta" if picking else "{x} Salvar e usar" if editing else ("{ok} Editar atleta" if usable else "{ok} Criar atleta"),true)
 	button(h,Rect2(right-253*scale,foot,145*scale,rh),"girar","{guide} Girar")
 	button(h,Rect2(right-94*scale,foot,156*scale,rh),"zoom","{cam} " + ZOOMS[zoom])
 	button(h,Rect2(right+76*scale,foot,177*scale,rh),"expressao","{expression} " + MOODS.values()[mood])
 	if waiting:
 		h.text(Vector2(right,foot-24*scale),"Atualizando modelo…",19*scale,DIM,"texto_forte")
-	if confirm or typing != "":
+	if confirm or erasing or typing != "":
 		dialog(h,scale)
+
+
+## Grade de opções: amostras para as cores, nomes em três colunas para o resto.
+func _draw_picker(h: Hud, r: Rect2, s: float) -> void:
+	var field: Array = rows()[row]
+	var cfg: Dictionary = options(field)
+	var keys := cfg.keys()
+	var cols := _pick_cols()
+	var lines := ceili(keys.size() / float(cols))
+	h.text(r.position + Vector2(4, 14) * s, field[0], 26*s, WHITE, "destaque", -1, 0, r.size.x * 0.5)
+	h.text(r.position + Vector2(r.size.x - 4*s, 14*s), str(cfg[keys[pick_i]]), 24*s, GOLD, "texto_forte", 1, 0, r.size.x * 0.48)
+	var top := r.position.y + 40*s
+	var cw := r.size.x / cols
+	var color := _is_color(str(field[1]))
+	var ch := minf(78.0*s if color else 50.0*s, (r.size.y - 46*s) / lines)
+	for i in keys.size():
+		var cell := Rect2(r.position.x + cw*(i%cols), top + ch*(i/cols), cw, ch).grow(-2.5*s)
+		var on := i == pick_i
+		h.clickables.append([cell, "op%d" % i])
+		if color:
+			var c := cell.get_center()
+			var rad := minf(cell.size.x, cell.size.y) * 0.40
+			if on:
+				h.draw_circle(c, rad + 6*s, GOLD, true, -1, true)
+			h.draw_circle(c, rad + 2*s, INK, true, -1, true)
+			if str(keys[i]) == "":
+				h.text(c, "Sem", 17*s, WHITE, "texto_forte")
+			else:
+				h.draw_circle(c, rad, Color.html(str(keys[i])), true, -1, true)
+			continue
+		h.slab(cell, WHITE if on else Color(Brand.INK2, 0.85), 8*s)
+		h.text(cell.get_center(), str(cfg[keys[i]]), minf(21*s, ch*0.62), INK if on else WHITE, "texto_forte", 0, 0, cell.size.x - 12*s)
 
 
 func _fitness(h: Hud, spec: Dictionary, x: float, width: float, s: float) -> void:
@@ -726,10 +1012,12 @@ func draw_field(h: Hud, field: Array, i: int, r: Rect2, s: float) -> void:
 	else:
 		h.draw_rect(Rect2(x,r.end.y,w,1),Color(WHITE,0.12))
 	h.text(Vector2(x+17*s,y),field[0],22*s,c,"texto_forte",-1,0,w*0.405)
-	var label := "Sortear" if path == "novo" or path.begins_with("sortear_") else str(val)
+	var label := "Sortear" if path in ["novo","modelo"] or path.begins_with("sortear_") else str(val)
 	var cap := w*0.39
 	var center := x+w*0.715
-	if cfg is Dictionary:
+	if path == "modelo":
+		label = "Escolher"
+	elif cfg is Dictionary:
 		label = str(cfg.get(val,"Original"))
 		if path in ["pele","olhos","cabelo_cor","barba_cor"] or (path == "luzes" and val != ""):
 			h.draw_circle(Vector2(x+w*0.55,y),14*s,c)
@@ -771,12 +1059,13 @@ func dialog(h: Hud, s: float) -> void:
 	h.clickables.clear()
 	Ui.shade(h,0.86)
 	var x := h.W*0.5 - 335*s
-	var y := h.H*0.5 - (100 if confirm else 244)*s
-	h.slab(Rect2(x-30*s,y-24*s,730*s,(230 if confirm else 516)*s),INK,24*s)
-	if confirm:
-		h.text(Vector2(h.W*0.5,y+50*s),"Descartar as alterações?",36*s,WHITE,"cartaz")
-		button(h,Rect2(x,y+110*s,315*s,60*s),"descartar","{ok} Descartar")
-		button(h,Rect2(x+335*s,y+110*s,335*s,60*s),"cancelar","{back} Continuar editando",true)
+	var ask := confirm or erasing
+	var y := h.H*0.5 - (100 if ask else 244)*s
+	h.slab(Rect2(x-30*s,y-24*s,730*s,(230 if ask else 516)*s),INK,24*s)
+	if ask:
+		h.text(Vector2(h.W*0.5,y+50*s),"Apagar este atleta?" if erasing else "Descartar as alterações?",36*s,WHITE,"cartaz")
+		button(h,Rect2(x,y+110*s,315*s,60*s),"descartar","{ok} Apagar" if erasing else "{ok} Descartar")
+		button(h,Rect2(x+335*s,y+110*s,335*s,60*s),"cancelar","{back} Voltar" if erasing else "{back} Continuar editando",true)
 		return
 	h.text(Vector2(x,y+16*s),"Nome" if typing=="nome" else "Sobrenome",24*s,GOLD,"texto_forte",-1)
 	h.text(Vector2(x,y+72*s),buffer+"|",38*s,WHITE,"destaque",-1,0,660*s)

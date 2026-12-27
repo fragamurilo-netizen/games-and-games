@@ -18,6 +18,16 @@ const SUPERSAMPLE := 4
 const PIXEL_LIMIT := 3840.0 * 2160.0
 static var reconstruction := 0
 static var profile := 0
+# Ajustes que passam por cima do nível: 0 é sempre "Por qualidade".
+const SHADOWS := ["Por qualidade", "Baixas", "Médias", "Altas", "Ultra"]
+const LIGHTS := ["Por qualidade", "Só oclusão", "Espaço de tela", "Global (SDFGI)"]
+const MIRRORS := ["Por qualidade", "Sempre", "Desligados"]
+const AIRS := ["Por qualidade", "Sempre", "Desligado"]
+const LIMITS := [0, 30, 60, 90, 120, 144, 240]
+static var shadows := 0
+static var bounce := 0
+static var mirror := 0
+static var air := 0
 const FPS := [0, 30, 60, 120]      # metas de quadros da opção "Resolução automática" (0 = desligada)
 
 const SCALE := [0.6, 0.77, 1.0, 1.0, 1.0]
@@ -96,10 +106,11 @@ static func apply(n: int, fps := 0, method := 0) -> void:
 	# Evite empilhar um filtro de pós-processamento. O SMAA
 	# oscila nas linhas de um pixel na panorâmica da câmera de campo.
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if reconstruction == 0 and level == BAIXA else Viewport.SCREEN_SPACE_AA_DISABLED
-	RenderingServer.directional_shadow_atlas_set_size(SHADOW[level], level < ALTA)
-	var quality: RenderingServer.ShadowQuality = pick([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+	var sl: int = level if shadows == 0 else [BAIXA, MEDIA, ALTA, CINEMA][shadows - 1]
+	RenderingServer.directional_shadow_atlas_set_size(SHADOW[sl], sl < ALTA)
+	var quality: RenderingServer.ShadowQuality = [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
-		RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA])
+		RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][sl]
 	RenderingServer.directional_soft_shadow_filter_set_quality(quality)
 	RenderingServer.positional_soft_shadow_filter_set_quality(quality)
 	if RenderingServer.get_current_rendering_method() == "forward_plus":
@@ -112,6 +123,41 @@ static func apply(n: int, fps := 0, method := 0) -> void:
 		RenderingServer.environment_set_ssil_quality(gi, level < CINEMA, 0.63, 3, 31.0, 78.0)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), target > 0 or monitor)
 	_rescale(vp)
+
+
+## Opções de imagem sobre o ambiente já montado. Quem monta um ambiente chama por último.
+static func tune(e: Environment, open_air: bool) -> void:
+	if RenderingServer.get_current_rendering_method() != "forward_plus":
+		return
+	if bounce > 0:
+		e.ssil_enabled = bounce == 2
+		e.ssao_enabled = true
+	# A luz global rebate no chão, nas arquibancadas e nos muros. Só ao ar livre: no ginásio o reflexo do lugar já faz isso.
+	e.sdfgi_enabled = bounce == 3 and open_air
+	if e.sdfgi_enabled:
+		e.sdfgi_cascades = 5
+		e.sdfgi_min_cell_size = 0.25
+		e.sdfgi_use_occlusion = true
+		e.sdfgi_bounce_feedback = 0.4
+		e.sdfgi_energy = 1.0
+		e.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
+	if mirror == 1 and not e.ssr_enabled:
+		e.ssr_enabled = true
+		e.ssr_max_steps = 64
+		e.ssr_depth_tolerance = 0.19
+		e.ssr_fade_in = 0.18
+		e.ssr_fade_out = 1.5
+	elif mirror == 2:
+		e.ssr_enabled = false
+	if air == 1 and not e.volumetric_fog_enabled:
+		e.volumetric_fog_enabled = true
+		e.volumetric_fog_density = 0.00035 if open_air else 0.0010
+		e.volumetric_fog_length = 96.0
+		e.volumetric_fog_anisotropy = 0.42
+		e.volumetric_fog_sky_affect = 0.0
+		e.volumetric_fog_ambient_inject = 0.14 if open_air else 0.0
+	elif air == 2:
+		e.volumetric_fog_enabled = false
 
 
 static func msaa_mode() -> int:

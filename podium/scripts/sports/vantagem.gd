@@ -9,7 +9,7 @@ const SOBRA := 7.0                 # metros até o companheiro que fica com a bo
 
 ## Falta de m em o. Devolve true quando o jogo segue.
 static func segue(s: TeamSport, m: Mover, o: Mover, hard: bool) -> bool:
-	if s.kind != "futebol" or s.pitch != "campo" or not s.vantagem.is_empty() or s.st != "jogo" or s.fixo > 0.0:
+	if s.kind != "futebol" or s.pitch != "campo" or not s.vantagem.is_empty() or s.st != "jogo" or s.fixo > 0.0 or not Save.opt("vantagem"):
 		return false
 	var lado := int(o.data["s"])
 	if o.p.distance_to(s.goal_of(lado)) > s.HL * 1.30:

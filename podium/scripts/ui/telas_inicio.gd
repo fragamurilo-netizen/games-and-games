@@ -115,6 +115,7 @@ const SECT := {"Jogo": "jogo", "Transmissão": "video", "Placar": "recordes", "I
 static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Array) -> void:
 	Ui.shade(h, 0.90)
 	var top := Ui.head(h, title, "", ic)
+	top += _sections(g, h, L, top)
 	var w := minf(820.0, h.W * 0.55)
 	var bottom := h.H - 100.0
 	var rh := 48.0
@@ -161,15 +162,51 @@ static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Ar
 	var sec: String = L[g.sel][4] if on_opt else "Mais"
 	h.icon(SECT.get(sec, "opcoes"), Vector2(x + 40, top + 50), 80, Hud.GOLD)
 	h.text(Vector2(x, top + 128), L[g.sel][0] if on_opt else bt[g.sel - L.size()], 32, Hud.WHITE, "destaque", -1, 0, pw)
-	h.para(Vector2(x, top + 156), L[g.sel][5] if on_opt else BT_TXT.get(bt[g.sel - L.size()], ""), 22, pw, Hud.DIM.lightened(0.2))
-	Ui.foot(h, "{left}{right} muda     {back} volta")
+	var text: String = L[g.sel][5] if on_opt else BT_TXT.get(bt[g.sel - L.size()], "")
+	var used := h.para(Vector2(x, top + 156), text, 22, pw, Hud.DIM.lightened(0.2))
+	if on_opt:
+		_choices(h, L[g.sel], Rect2(x, top + 180 + used, pw, 0), bottom)
+	Ui.foot(h, "{l}{r} seção     {left}{right} muda     {back} volta")
 	var say: String = "%s, %s" % [L[g.sel][0], g.opt_text(L[g.sel])] if on_opt else str(bt[g.sel - L.size()])
 	if say != g._said:
 		g._said = say
 		Hud.speak(say)
 
 
-const BT_TXT := {"Controles e botões": "Troque teclas e botões, a vibração e a resposta das alavancas.", "Acessibilidade": "Ajudas de ritmo e de leitura: velocidade, tempo para apertar, contraste, cores, legendas e voz.",
+## Todos os valores da opção escolhida, com o atual marcado. Dá para clicar direto no que se quer.
+static func _choices(h: Hud, o: Array, at: Rect2, bottom: float) -> void:
+	if not o[2] in ["l", "b"]:
+		return
+	var names: Array = o[3] if o[2] == "l" else ["Não", "Sim"]
+	var now := int(Save.opt(o[1]))
+	var rh := minf(46.0, (bottom - at.position.y) / names.size())
+	for i in names.size():
+		var r := Rect2(at.position.x, at.position.y + rh * i, minf(at.size.x, 430.0), rh - 5.0)
+		var on := i == now
+		h.slab(r, Color(Brand.INK2, 0.90 if on else 0.55), 8)
+		h.draw_circle(Vector2(r.position.x + 22, r.get_center().y), 7.0, Hud.GOLD if on else Color(Hud.WHITE, 0.25), true, -1, true)
+		h.text(Vector2(r.position.x + 44, r.get_center().y), names[i], minf(22.0, rh * 0.55), Hud.WHITE if on else Hud.DIM.lightened(0.2), "texto_forte", -1, 0, r.size.x - 56)
+		h.clickables.append([r, "val%d" % i])
+
+
+## Faixa com as seções da lista: pula direto para o assunto. Devolve a altura que ocupou.
+static func _sections(g: Node, h: Hud, L: Array, top: float) -> float:
+	var names: Array = g.opt_sections(L)
+	if names.size() < 3:
+		return 0.0
+	var now: String = L[g.sel][4] if g.sel < L.size() else ""
+	var x := M - 20.0
+	var cw := minf(186.0, (h.W - 2.0 * M + 40.0) / names.size())
+	for i in names.size():
+		var r := Rect2(x + cw * i, top - 8.0, cw - 6.0, 40.0)
+		var on: bool = names[i] == now
+		h.slab(r, Hud.GOLD if on else Color(Brand.INK2, 0.80), 8)
+		h.text(r.get_center(), names[i], 20, Brand.INK if on else Hud.WHITE, "texto_forte", 0, 0, cw - 20.0)
+		h.clickables.append([r, "sec%d" % i])
+	return 52.0
+
+
+const BT_TXT := {"Restaurar padrão": "Volta todas as opções desta tela ao que vem com o jogo. Recordes, atletas e botões ficam como estão.", "Controles e botões": "Troque teclas e botões, a vibração e a resposta das alavancas.", "Acessibilidade": "Ajudas de ritmo e de leitura: velocidade, tempo para apertar, contraste, cores, legendas e voz.",
 	"Créditos": "Quem fez o que o jogo usa, e com qual licença.", "Voltar": "As mudanças já estão salvas."}
 
 
