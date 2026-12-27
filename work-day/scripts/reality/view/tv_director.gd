@@ -38,6 +38,7 @@ var _side := 0.0                  # lado do eixo em que a câmera mora nesta con
 var _seen: Dictionary = {}
 var _lost := 0.0
 var _check := 0.0
+var _costas := 0.0                # há quanto tempo quem importa está de costas
 var _think := 0.0
 var _vel := Vector3.ZERO
 var _at := Vector3.ZERO           # para onde a lente aponta de fato
@@ -314,6 +315,7 @@ func _take(x: Dictionary) -> void:
 	_t = 0.0
 	_lost = 0.0
 	_check = 0.2
+	_costas = 0.0
 	_vel = Vector3.ZERO
 	var k := str(x["k"])
 	_iguais = _iguais + 1 if k == shot.get("k", "") else 0
@@ -646,7 +648,12 @@ func _taste(x: Dictionary) -> float:
 			var to: Vector3 = pos - c._head(i)
 			to.y = 0.0
 			var f := _face(i).dot(to.normalized())
-			v += (f * 0.22 if f > -0.2 else -0.85) / x["on"].size()
+			v += (f * 0.22 if f > -0.2 else (-1.3 if i == _sp else -0.85)) / x["on"].size()
+	else:
+		var far: Vector3 = pos - c._head(a)
+		far.y = 0.0
+		if _face(_sp if _sp in x["on"] else a).dot(far.normalized()) < -0.3:
+			v -= 0.6
 	# corte que muda pouco parece erro: troca o tamanho ou o ângulo
 	if not shot.is_empty() and a in shot["on"]:
 		var h: Vector3 = c._head(a)
@@ -739,6 +746,15 @@ func _lose(dt: float) -> bool:
 		if not k in FIXAS and not c.sight.clear(c._pos, 0.06):
 			gone = true
 		_lost = 9.0 if gone else (_lost + 0.2 if bad else 0.0)
+		# virou de costas para a lente: espera um instante e procura o rosto
+		var foco: int = _sp if _sp in on else (int(on[0]) if not on.is_empty() else -1)
+		if foco >= 0 and k != "vigia" and _onde(foco):
+			var to: Vector3 = c._pos - c._head(foco)
+			to.y = 0.0
+			_costas = _costas + 0.2 if _face(foco).dot(to.normalized()) < -0.3 else 0.0
+			if _costas > 1.0 and _t > 2.2:
+				_costas = -2.0          # sem plano melhor, não fica cortando à toa
+				_lost = 9.0
 	return _lost > (0.55 if _t > 1.4 else 1.1)
 
 
@@ -765,7 +781,7 @@ func _goal() -> Vector3:
 		m += c._head(i)
 	m /= on.size()
 	var h := float(shot["h"])
-	m.y = maxf(0.3, m.y - float(shot.get("drop", 0.1)))
+	m.y = maxf(0.3, m.y - float(shot.get("drop", 0.1)) - (h * 0.15 if not show.is_empty() else 0.0))       # o letreiro ocupa embaixo
 	# respiro do lado para onde a pessoa olha
 	if on.size() == 1 and str(shot["k"]) in ["perto", "extremo", "reacao", "observa", "medio", "ombro"]:
 		var rt: Vector3 = c.cam.global_transform.basis.x if _t > 0.0 else ((shot["look"] as Vector3) - (shot["pos"] as Vector3)).cross(Vector3.UP).normalized()
@@ -864,7 +880,7 @@ func _walk_faces(l: Array, wide: bool) -> void:
 		_t = 0.0
 
 
-func _room_view(l: Array) -> Dictionary:
+func _room_view(l: Array, onde := "") -> Dictionary:
 	## Quadro aberto da sala onde a maioria está: a câmera fixa que vê mais gente.
 	var count := {}
 	for i: Variant in l:
@@ -874,6 +890,8 @@ func _room_view(l: Array) -> Dictionary:
 	for r: String in count:
 		if int(count[r]) > int(count.get(room, 0)):
 			room = r
+	if onde != "" and c.points.any(func(p: Dictionary) -> bool: return p["sala"] == onde):
+		room = onde
 	var best := {}
 	var bv := -1.0
 	for p: Dictionary in c.points:
@@ -892,7 +910,7 @@ func _room_view(l: Array) -> Dictionary:
 
 
 func _run_show(dt: float) -> void:
-	## Pedido de uma apresentação: "geral", "rosto", "rodizio", "dupla", "sala" (aberto e parado) ou "anda".
+	## Pedido de uma apresentação: "geral", "rosto", "rodizio", "dupla", "sala" (aberto e parado), "lugar" (um cômodo) ou "anda".
 	var who: Array = (show["who"] as Array).filter(func(i: Variant) -> bool: return c.avatars.has(int(i)) and (c.avatars[int(i)] as Node3D).visible)
 	var st := str(show["estilo"])
 	cur = {"key": "show", "v": 9.0, "who": who if not who.is_empty() else [0], "room": "S", "calor": float(show.get("calor", 0.35)), "conv": -1}
@@ -901,7 +919,7 @@ func _run_show(dt: float) -> void:
 		_side = 0.0
 	if who.is_empty() or st == "sala":
 		if first or shot.is_empty() or st == "sala" and _t > 7.0:
-			var x := _room_view(show["who"] if not (show["who"] as Array).is_empty() else s.inside)
+			var x := _room_view(show["who"] if not (show["who"] as Array).is_empty() else s.inside, str(show.get("sala", "")))
 			if not x.is_empty():
 				_take(x)
 				show["novo"] = false

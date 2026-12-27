@@ -318,6 +318,14 @@ func show_people(who: Array, estilo: String, calor := 0.35, ritmo := 3.0) -> voi
 	tv.show = {"who": who, "estilo": estilo, "calor": calor, "ritmo": ritmo, "novo": true}
 
 
+## O quadro aberto de um cômodo, com ou sem gente.
+func show_place(sala: String) -> void:
+	if tv.show.is_empty() and mode != Mode.DIRETOR:
+		_back = mode
+		set_mode(Mode.DIRETOR)
+	tv.show = {"who": [], "estilo": "lugar", "sala": sala, "novo": true}
+
+
 func end_show() -> void:
 	if tv.show.is_empty():
 		return

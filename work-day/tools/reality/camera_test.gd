@@ -12,6 +12,7 @@ var cuts := 0
 var lens := PackedFloat32Array()       # duração de cada plano
 var strong := {}                       # chave -> {txt, forca, visto: segundos, tempo: segundos no ar da casa}
 var kinds := {}
+var costas := {}
 var fora := {}
 var conf := {}                         # quem está no confessionário -> [visto, tempo]
 var _ball := SphereShape3D.new()
@@ -143,6 +144,7 @@ func run(sec: float) -> void:
 			f.y = 0.0
 			if who in seen and to.length() > 0.1 and f.normalized().dot(to.normalized()) < -0.35:
 				n["nuca"] += 1
+				costas[g.cam._kind] = int(costas.get(g.cam._kind, 0)) + 1
 			if who in seen and 0.24 / (2.0 * p.z * tan(deg_to_rad(c.fov * 0.5))) < 0.045:
 				n["longe"] += 1
 			if str(g.s.cast[who].act.get("id", "")) in ["banheiro", "passar_mal"]:
@@ -228,5 +230,6 @@ func report() -> void:
 		print("motivos dos cortes: ", g.cam.tv.motivos)
 	if arg("fora", "") != "":
 		print("alvo fora, por tipo de plano: ", fora)
+		print("de nuca, por tipo de plano: ", costas)
 	var good: bool = pc("alvo") > 85.0 and pc("solido") < 1.0 and n["privado"] == 0
 	print("OK" if good else "FALHA")

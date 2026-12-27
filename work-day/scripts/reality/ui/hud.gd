@@ -38,6 +38,11 @@ var _last_toast := 0.0
 var _cur_line := {}
 var _faces: Dictionary = {}
 var _dark: ColorRect
+var _extra: Array = []                # some durante as apresentações
+var _vigia: Control                  # acabamento da câmera de canto
+var _strap: PanelContainer           # letreiro de quem está no confessionário
+var _strap_of := -1
+var _fest: Control                   # abertura da festa, passa sozinha
 
 
 func setup(game: Node) -> void:
@@ -55,6 +60,7 @@ func setup(game: Node) -> void:
 	dl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_dark.add_child(dl)
 	add_child(_dark)
+	_tv()
 	_top()
 	_people()
 	_subtitles()
@@ -79,6 +85,103 @@ func setup(game: Node) -> void:
 	perf.setup(g)
 	g.cam.shot_changed.connect(func(n: String) -> void: _cam.text = n.to_upper())
 	_cam.text = g.cam.label.to_upper()
+
+
+func _tv() -> void:
+	_vigia = ColorRect.new()
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/shaders/reality_tv_vigia.gdshader")
+	_vigia.material = m
+	_vigia.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_vigia.mouse_filter = MOUSE_FILTER_IGNORE
+	_vigia.visible = false
+	add_child(_vigia)
+	_strap = PanelContainer.new()
+	var st := Kit.box(Color(Kit.NIGHT, 0.92), 4, 0, Kit.PINK, 16)
+	st.border_width_left = 8
+	_strap.add_theme_stylebox_override("panel", st)
+	_strap.set_anchors_preset(PRESET_BOTTOM_LEFT)
+	_strap.grow_vertical = GROW_DIRECTION_BEGIN
+	_strap.offset_left = 24
+	_strap.offset_bottom = -84
+	_strap.mouse_filter = MOUSE_FILTER_IGNORE
+	_strap.visible = false
+	add_child(_strap)
+
+
+func _confessional() -> void:
+	## Quem fala sozinho para a câmera ganha nome na tela.
+	var who := -1
+	if not secret() and not cer.visible and g.skip_to < 0.0 and g.cam.mode in [0, 2]:
+		var q: int = g.cam.subject
+		if q >= 0 and s.cast[q].in_house() and str(s.cast[q].act.get("id", "")) == "confessionario" and s.cast[q].trip.is_empty():
+			who = q
+	if who == _strap_of:
+		return
+	_strap_of = who
+	_strap.visible = who >= 0
+	if who < 0:
+		return
+	Kit.clear(_strap)
+	var p: RefCounted = s.cast[who]
+	var v := Kit.vbox(0)
+	v.add_child(Kit.label("CONFESSIONÁRIO, DIA %d" % s.day(), 19, Kit.PINK, Kit.HEAD))
+	v.add_child(Kit.label(p.apelido.to_upper(), 46, Kit.WHITE, Kit.TITLE))
+	v.add_child(Kit.label("%d anos, %s" % [p.idade, p.profissao], 20, Kit.SOFT, Kit.HEAD))
+	_strap.add_child(v)
+	_strap.reset_size()
+	_strap.modulate.a = 0.0
+	_strap.create_tween().tween_property(_strap, "modulate:a", 1.0, 0.35)
+
+
+func close_opening() -> void:
+	if _fest == null:
+		return
+	_fest.queue_free()
+	_fest = null
+	if not cer.visible:
+		g.cam.end_show()
+
+
+func party_opening(d: Dictionary) -> void:
+	## A festa abre com o nome dela na tela e a câmera na pista. O jogo não para; um clique dispensa.
+	if g.skip_to > 0.0 or g.speed > 2 or cer.visible:
+		notice("FESTA: " + str(d["nome"]).to_upper(), Kit.PINK)
+		return
+	close_opening()
+	_fest = Button.new()
+	_fest.flat = true
+	_fest.focus_mode = FOCUS_NONE
+	for k: String in ["normal", "hover", "pressed"]:
+		_fest.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+	_fest.set_anchors_preset(PRESET_CENTER_BOTTOM)
+	_fest.grow_horizontal = GROW_DIRECTION_BOTH
+	_fest.grow_vertical = GROW_DIRECTION_BEGIN
+	_fest.custom_minimum_size = Vector2(1100, 200)
+	_fest.offset_bottom = -170
+	_fest.pressed.connect(close_opening)
+	var v := Kit.vbox(2)
+	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = MOUSE_FILTER_IGNORE
+	var tg := Kit.tag("HOJE TEM FESTA", Kit.PINK, 26)
+	tg.size_flags_horizontal = SIZE_SHRINK_CENTER
+	v.add_child(tg)
+	var l := Kit.label(str(d["nome"]).to_upper(), 104, Kit.WHITE, Kit.TITLE)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_constant_override("outline_size", 18)
+	l.add_theme_color_override("font_outline_color", Color(Kit.PINK, 0.7))
+	v.add_child(l)
+	_fest.add_child(v)
+	add_child(_fest)
+	if s.player < 0 and g.cam.mode == 0:
+		g.cam.show_people(s.inside.duplicate(), "sala")
+	_fest.modulate.a = 0.0
+	var tw := _fest.create_tween()
+	tw.tween_property(_fest, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(4.6)
+	tw.tween_property(_fest, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(close_opening)
 
 
 func secret() -> bool:
@@ -128,6 +231,7 @@ func _top() -> void:
 	var row := Kit.hbox(6)
 	row.position = Vector2(24, 62)
 	add_child(row)
+	_extra.append(row)
 	var names := ["❚❚", "▶", "▶▶", "▶▶▶", "TURBO"]
 	for i in names.size():
 		var b := Kit.button(names[i], func() -> void: set_speed(i), 16)
@@ -171,6 +275,7 @@ func _people() -> void:
 	sc.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(sc)
 	_strip = HBoxContainer.new()
+	_extra.append(_strip)
 	_strip.add_theme_constant_override("separation", 3)
 	sc.add_child(_strip)
 	var sz: int = clampi(int(1040.0 / s.cast.size()) - 3, 34, 58)
@@ -253,6 +358,7 @@ func _toolbar() -> void:
 	_tools.offset_right = -20
 	_tools.offset_bottom = -16
 	add_child(_tools)
+	_extra.append(_tools)
 	var l := [["cameras", "Câmeras"], ["casa", "Casa"], ["historias", "Histórias"], ["relacoes", "Relações"], ["votos", "Votos"], ["publico", "Público"], ["redes", "Redes"], ["numeros", "Números"]]
 	if g.mode in ["diretor", "sandbox"]:
 		l.append(["producao", "Produção"])
@@ -268,6 +374,7 @@ func _toolbar() -> void:
 	cams.offset_left = 24
 	cams.offset_bottom = -16
 	add_child(cams)
+	_extra.append(cams)
 	var modes := [["Diretor", 0], ["Cima", 3], ["Livre", 4]] if s.player < 0 else [["3ª pessoa", 5], ["1ª pessoa", 6], ["Cima", 3]]
 	for m: Array in modes:
 		cams.add_child(Kit.button(m[0], func() -> void: g.cam.set_mode(m[1]), 18))
@@ -328,6 +435,10 @@ func _process(dt: float) -> void:
 	if fmod(_t, 0.4) < dt:
 		_refresh()
 		_night_camera()
+		_confessional()
+	for x: Control in _extra:
+		x.visible = not cer.visible
+	_vigia.visible = g.cam.vigia and g.cam.mode == 0 and not cer.visible
 	_captions()
 	if not _q.is_empty() and _t - _last_toast > 1.1:
 		_last_toast = _t

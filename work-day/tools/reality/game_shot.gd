@@ -285,3 +285,99 @@ func _r_m() -> void:
 			await wait(3.0 if k == 0 else 4.5)
 			await shot("m_%s_%d" % [h.replace(".", "_"), k])
 	Leave.close(get_tree())
+
+
+func _card(k: int, n: String) -> void:
+	## Vai até a cartela `k` da apresentação aberta e fotografa depois que a passagem acabou.
+	var c: Control = g.hud.cer
+	while c.visible and c.i < k:
+		c._advance()
+	if c.visible:
+		await wait(1.6)
+		await shot(n)
+
+
+func _r_x() -> void:
+	## Uma prova por execução, para caber na memória: --cena=conversa|briga|festa|confessionario|entrada|eliminacao|flashback|melhores|final [--dia=] [--conta=2]
+	var s: RefCounted = g.s
+	var cena := arg("cena", "conversa")
+	var dia := int(arg("dia", "4"))
+	g.cam.sight.finish()
+	if cena == "entrada":
+		g.hud.cer.entrance()
+		await _card(0, "x_entrada_0")
+		await _card(2, "x_entrada_1")
+		Leave.close(get_tree())
+		return
+	if cena in ["eliminacao", "flashback", "paredao", "lider", "imunidade", "roda_verdade", "final"]:
+		var want := "eliminacao" if cena == "flashback" else cena
+		view3d(false)
+		var guard := 0
+		while guard < 60000 and not (g.hud.cer.visible and g.hud.cer._kind == want and s.day() >= dia):
+			guard += 1
+			if g.hud.cer.visible:
+				g.hud.cer._end()
+			if not s.prompt.is_empty():
+				_auto_answer()
+			g.skip_to = s.now + 1440.0
+			await get_tree().process_frame
+		view3d(true)
+		for k: String in arg("cartas", "0").split(","):
+			await _card(int(k), "x_%s_%s" % [cena, k])
+		Leave.close(get_tree())
+		return
+	if cena == "festa":
+		await skip_to(1440.0 * dia + 600.0)
+		for a: Dictionary in s.agenda:
+			if a["etapa"] == "festa":
+				await skip_to(float(a["abs"]) - 0.5)
+				break
+	else:
+		await skip_to(1440.0 * dia + float(arg("horas", "18.5")) * 60.0)
+	if g.hud.cer.visible: g.hud.cer._end()
+	g.stop_skip()
+	g.speed = 1
+	g.cam.set_mode(0)
+	if cena == "melhores":
+		g.hud.cer._week()
+		await _card(0, "x_melhores_0")
+		await _card(1, "x_melhores_1")
+		Leave.close(get_tree())
+		return
+	if cena == "festa":
+		view3d(false)
+		while s.party == "":
+			await get_tree().process_frame
+		await get_tree().create_timer(2.0).timeout
+		view3d(true)
+		await wait(0.5)
+		await shot("x_festa_abre")
+		await wait(5.0)
+		g.speed = 1
+		await skip_to(s.now + 45.0)
+	elif cena == "confessionario":
+		view3d(false)
+		var n := 0
+		while n < 9000:
+			n += 1
+			var l: Array = s.inside.filter(func(o: int) -> bool: return str(s.cast[o].act.get("id", "")) == "confessionario" and s.cast[o].trip.is_empty())
+			if not l.is_empty():
+				break
+			g.skip_to = s.now + 3.0
+			await get_tree().process_frame
+		g.stop_skip()
+		view3d(true)
+	elif cena in ["conversa", "briga"]:
+		var free: Array = s.inside.filter(func(o: int) -> bool: return s.social.available(s.cast[o]))
+		free.sort_custom(func(x: int, y: int) -> bool: return s.pos_at(s.cast[x]).distance_to(s.pos_at(s.cast[free[0]])) < s.pos_at(s.cast[y]).distance_to(s.pos_at(s.cast[free[0]])))
+		if free.size() > 1:
+			var c: Dictionary = s.social.start(s.cast[free[0]], s.cast[free[1]], preload("res://scripts/reality/sim/defs.gd").db().inter_by[arg("inter", "xingar" if cena == "briga" else "elogiar")], {}, {"ok": cena != "briga"})
+			view3d(false)
+			while not c.is_empty() and s.now < float(c["t0"]):
+				await get_tree().process_frame
+			view3d(true)
+			g.cam.watch(c["id"])
+	for k in int(arg("conta", "3")):
+		await wait(float(arg("passo", "2.6")))
+		await shot("x_%s_%d" % [cena, k])
+	Leave.close(get_tree())

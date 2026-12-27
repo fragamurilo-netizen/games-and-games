@@ -135,7 +135,9 @@ func open_menu() -> void:
 	ui.add_child(menu)
 	if menu.has_method("setup"):
 		menu.setup({"portrait": portrait, "audio": audio})
-	menu.start.connect(begin)
+	menu.start.connect(func(cfg: Dictionary) -> void:
+		begin(cfg)
+		hud.cer.entrance())
 	menu.load_save.connect(load_season)
 	menu.quit.connect(func() -> void: close_app())
 	audio.music("tensao_leve" if audio.has_sound("tensao_leve") else "emocao", 2.0)
