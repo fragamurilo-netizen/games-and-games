@@ -408,6 +408,12 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 			c = street_jersey(c, x, t, s, height);
 		}
 	}
+	// Florete e sabre: colete de fio metálico sobre a jaqueta branca (60 só no tronco, 61 com mangas).
+	if (!bottom && design == CUT_FENCING && top_pattern >= 60 && (!sleeve || top_pattern == 61)) {
+		vec2 trama_m = abs(fract(vec2(x, t * torso_m) * 260.0) - 0.5);
+		float fio = smoothstep(0.10, 0.42, max(trama_m.x, trama_m.y));
+		c = mix(vec3(0.40, 0.42, 0.46), vec3(0.60, 0.62, 0.66), mix(0.5, fio, clamp(1.0 - s * 400.0, 0.0, 1.0)));
+	}
 	// Jaqueta de esgrima, paletó de hipismo e camisas com vista abotoada.
 	if (!bottom && front && !sleeve) {
 		if (design == CUT_FENCING) {

@@ -7,7 +7,7 @@ const POOLS := {"fut_m":[4,4], "fut_f":[3,4], "basq":[3,4], "volei":[3,4],
 	"b3":[1,8], "rug":[3,4], "praia":[6,4], "futsal":[4,4], "areia":[4,4],
 	"lax":[2,3], "flag":[2,3], "beisebol":[2,3], "softbol":[2,3], "cricket":[2,3], "badminton":[16,3]}
 ## Chaves de eliminação direta, com o tamanho de cada esporte. Os cabeças de chave só se cruzam nas últimas fases.
-const CHAVES := {"tenis":64, "mesa":64, "squash":32, "boxe":32, "tkd":16, "judo":32, "luta":16, "espada":32}
+const CHAVES := {"tenis":64, "mesa":64, "squash":32, "boxe":32, "tkd":16, "judo":32, "luta":16, "espada":32, "florete":32, "sabre":32, "greco":16}
 const VOLTAS := {64:"r1", 32:"r2", 16:"o", 8:"q", 4:"s"}
 
 var sport: String
