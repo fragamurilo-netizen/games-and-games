@@ -81,6 +81,8 @@ float luz_casa(vec3 l_p, vec3 l_n, vec3 l_r, float l_aspero, out vec3 l_difusa, 
 	return l_peso;
 }
 
+// Metal: a grade só guarda a luz borrada, e sem contraste ele parece tinta cinza; forro claro, linha do horizonte
+// e chão escuro voltam pelo lado do reflexo, com a mesma média.
 // A luz direta das luminárias sem sombra própria é tapada pelo canal de oclusão (AO_LIGHT_AFFECT = 1);
 // a luz que rebate já nasce tapada, então é dividida pelo mesmo valor para não escurecer duas vezes.
 #define LUZ_DA_CASA { \
@@ -93,6 +95,11 @@ float luz_casa(vec3 l_p, vec3 l_n, vec3 l_r, float l_aspero, out vec3 l_difusa, 
 		lc_w = luz_casa(lc_p, lc_n, lc_r, ROUGHNESS, lc_dif, lc_bri, lc_lamp, lc_cont, lc_den); \
 	} \
 	if (lc_w > 0.0) { \
+		if (METALLIC > 0.3) { \
+			float lc_forro = smoothstep(0.18, 0.62, lc_r.y); \
+			float lc_faixa = smoothstep(-0.16, -0.02, lc_r.y) * (1.0 - smoothstep(0.02, 0.22, lc_r.y)); \
+			lc_bri *= mix(1.0, 0.42 + 1.05 * lc_forro + 0.75 * lc_faixa, METALLIC * (1.0 - 0.75 * smoothstep(0.2, 0.75, ROUGHNESS))); \
+		} \
 		float lc_ao = AO * lc_cont; \
 		float lc_dir = max(mix(1.0, AO, AO_LIGHT_AFFECT) * lc_lamp, 0.04); \
 		IRRADIANCE = vec4(lc_dif * lc_ao / lc_dir, lc_w); \

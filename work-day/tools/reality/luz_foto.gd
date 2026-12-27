@@ -1,6 +1,7 @@
 extends Node
 ## Folha de luz: as mesmas câmeras em várias horas, com a casa montada uma vez só.
 ## --tool=reality/luz_foto --out=DIR [--so=sala_leste,piscina_b] [--horas=6.2,9,15,18.2,21,3] [--q=alta] [--res=640x360] [--quadros=6]
+## Câmera livre: --livre="nome:x,y,z,olha_x,olha_y,olha_z,fov;outro:..." entra na lista junto das de --so.
 ## --var="nome:propriedade=valor,propriedade=valor;outro:..." compara ajustes do Environment na mesma foto.
 
 const Leave = preload("res://scripts/reality/leave.gd")
@@ -11,7 +12,7 @@ const Tv := preload("res://scripts/reality/view/tv_camera.gd")
 
 func _ready() -> void:
 	var a := {"out": "user://luz_foto", "so": "sala_leste,cozinha_geral,areia_porta,banheiro_pias,jardim_c,piscina_b", "horas": "6.2,9,15,18.2,21,3",
-		"q": "alta", "res": "640x360", "quadros": "6", "var": "", "clima": "", "festa": "", "evento": ""}
+		"q": "alta", "res": "640x360", "quadros": "6", "var": "", "clima": "", "festa": "", "evento": "", "livre": ""}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and s.contains("="):
 			a[s.substr(2).get_slice("=", 0)] = s.substr(s.find("=") + 1)
@@ -39,6 +40,10 @@ func _ready() -> void:
 	var pts := {}
 	for c: Dictionary in h.camera_points():
 		pts[c.id] = c
+	for q: String in (a.livre as String).split(";", false):
+		var n := q.get_slice(":", 1).split_floats(",")
+		pts[q.get_slice(":", 0)] = {"pos": Vector3(n[0], n[1], n[2]), "look": Vector3(n[3], n[4], n[5]), "fov": n[6]}
+		a.so = str(a.so) + "," + q.get_slice(":", 0)
 	var variantes: Array = [""] if a.var == "" else Array((a.var as String).split(";"))
 	for id: String in (a.so as String).split(","):
 		if not pts.has(id):
