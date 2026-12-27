@@ -269,13 +269,15 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		spec = 0.28;
 	} else if (m == 5) {
 		// olho: UV2 = direção no olho (x, y); íris e pupila desenhadas aqui, a cor da íris vem do vértice
+		// lt = íris desta pessoa: diâmetro, contorno, âmbar e pupila (0..1)
+		uv /= mix(0.93, 1.07, lt.x);
 		float r = length(uv);
 		// Um filtro de meio pixel preserva a pupila quando o rosto encolhe.
 		float aa = clamp(fw * 0.48, 0.01, 0.29);
 		// Estrias radiais, colarete quente e anel limbar. O filtro usa o
 		// raio em pixels e preserva a cor da íris mesmo à distância.
 		float ring = 1.0 - smoothstep(0.46 - aa, 0.46 + aa, r);
-		float pupil = 1.0 - smoothstep(0.20 - aa, 0.20 + aa, r);
+		float pupil = 1.0 - smoothstep(mix(0.16, 0.25, lt.w) - aa, mix(0.16, 0.25, lt.w) + aa, r);
 		float close = 1.0 - smoothstep(0.055, 0.26, fw);
 		// castanho de olho é escuro e pouco saturado; laranja aceso é de boneco
 		float ilum = dot(c, vec3(0.3, 0.59, 0.11));
@@ -288,10 +290,10 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 			float detail = (strand - 0.5) * 1.25 + (curl - 0.5) * 0.82;
 			float collar = 1.0 - smoothstep(0.014,0.068,abs(r - 0.26 - 0.044 * curl));
 			iris *= 1.0 + close * detail;
-			iris += vec3(0.020,0.011,0.004) * close * collar;
+			iris += vec3(0.050,0.027,0.008) * lt.z * close * collar;
 		}
 		// A íris é mais clara embaixo. A pálpebra faz sombra em cima.
-		iris *= 0.93 - 0.50 * smoothstep(0.31 - aa, 0.46 + aa, r);
+		iris *= 0.93 - mix(0.30, 0.70, lt.y) * smoothstep(0.31 - aa, 0.46 + aa, r);
 		iris *= 1.18 - 0.66 * smoothstep(-0.30,0.20,uv.y);
 		float corner = smoothstep(0.45,1.0,abs(uv.x));
 		vec3 sclera = mix(vec3(0.42,0.392,0.35),vec3(0.24,0.14,0.11),corner);

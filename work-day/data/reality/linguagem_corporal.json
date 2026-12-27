@@ -1,0 +1,20 @@
+{
+  "campos": [
+    ["postura", "Postura ereta"],
+    ["passo", "Passo longo"],
+    ["bracos", "Balanço dos braços"],
+    ["quadril", "Balanço do quadril"],
+    ["gesto", "Gesticulação"],
+    ["contato", "Contato visual"],
+    ["expressao", "Expressividade"],
+    ["sorriso", "Sorriso de lado"]
+  ],
+  "perfis": [
+    ["Discreto", [0.44, 0.40, 0.22, 0.28, 0.12, 0.31, 0.25, 0.22]],
+    ["Imponente", [0.92, 0.74, 0.49, 0.24, 0.47, 0.88, 0.31, 0.25]],
+    ["Expansivo", [0.64, 0.56, 0.84, 0.57, 0.96, 0.73, 0.93, 0.68]],
+    ["Despojado", [0.19, 0.61, 0.68, 0.72, 0.55, 0.34, 0.52, 0.88]],
+    ["Elegante", [0.82, 0.42, 0.29, 0.65, 0.34, 0.64, 0.46, 0.34]],
+    ["Enérgico", [0.72, 0.87, 0.92, 0.32, 0.77, 0.53, 0.62, 0.14]]
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "_doc": "Coleções fictícias de Vigiados. Cada família combina seis acabamentos com cinco propostas de molde. Por proposta: nome, base de figurino automático (u = universal), parte de cima, parte de baixo, calçado, segunda opção de calçado. A paleta é própria da grife. Os moldes também podem ser editados peça por peça.",
+  "marcas": {
+    "Viela 38": {
+      "linha":"Streetwear de concreto e lima", "estilos":["urbano","alternativo","basico"], "ocasioes":["casual","festa"],
+      "cores":["#25232b","#eee7d7","#626c86","#bada49","#684ca5","#c34a34"],
+      "bases":[
+        ["Viaduto","u","camiseta_longa","bermuda_jeans","tenis","coturno"],
+        ["Laje","f","cropped","calca_moletom","tenis","bota"],
+        ["Galpão","u","moletom","calca_jeans","coturno","tenis"],
+        ["Graffiti","u","camiseta","bermuda","tenis","chinelo"],
+        ["Rolê","f","baby_look","short_jeans","tenis","coturno"]
+      ]
+    },
+    "Fio de Sal": {
+      "linha":"Resort de algodão e sarja", "estilos":["praiano","basico","romantico"], "ocasioes":["casual"],
+      "cores":["#146861","#fff1dc","#36536c","#fbb67a","#95382d","#8ab5be"],
+      "bases":[
+        ["Concha","f","vestido_curto","nenhuma","sandalia","chinelo"],
+        ["Jangada","u","camisa_curta","bermuda","chinelo","sandalia"],
+        ["Doca","u","camisa_polo","bermuda_jeans","sapatenis","chinelo"],
+        ["Barra","f","cropped_alca","saia_midi","sandalia","sapatilha"],
+        ["Tarde","u","regata","short_tactel","chinelo","tenis"]
+      ]
+    },
+    "Lumea": {
+      "linha":"Vestidos de festa e saias fluidas", "estilos":["fashion","romantico","social","alternativo"], "ocasioes":["festa"],
+      "cores":["#222131","#f6e7dd","#7c3958","#c9a977","#1d6b62","#a488c0"],
+      "bases":[
+        ["Ária","f","vestido_um_ombro","nenhuma","salto","sandalia"],
+        ["Cenário","f","vestido_princesa","nenhuma","salto","sapatilha"],
+        ["Lua","f","vestido_tubinho","nenhuma","bota","salto"],
+        ["Canto","f","vestido_ombro","nenhuma","sandalia","salto"],
+        ["Passo","f","blusa_social","saia_plissada","sapatilha","bota"]
+      ]
+    },
+    "Terno Oito": {
+      "linha":"Alfaiataria contemporânea", "estilos":["social","fashion","sertanejo","romantico","basico"], "ocasioes":["festa","casual"],
+      "cores":["#1b2634","#eee4d3","#574942","#b39060","#616f5f","#9eaeb5"],
+      "bases":[
+        ["Bossa","u","camisa","calca_social","sapato","sapatenis"],
+        ["Vitral","f","blusa_social","calca_jeans","salto","sapatilha"],
+        ["Café","u","camisa_polo","calca_social","sapatenis","tenis"],
+        ["Valsa","u","blazer","calca_social","sapato","bota"],
+        ["Museu","u","camisa_curta","calca_jeans","sapatenis","sapato"]
+      ]
+    },
+    "Sela 71": {
+      "linha":"Jeans, couro e botas", "estilos":["sertanejo","urbano","alternativo"], "ocasioes":["casual","festa"],
+      "cores":["#293748","#e7d8bc","#753e2b","#cc924d","#8c3947","#6281a2"],
+      "bases":[
+        ["Terra","u","camisa","calca_jeans","bota","coturno"],
+        ["Rodeio","f","cropped","short_jeans","bota","sandalia"],
+        ["Serra","u","camisa_curta","bermuda_jeans","bota","tenis"],
+        ["Estrada","u","camiseta","calca_jeans","bota","sapatenis"],
+        ["Noite","f","vestido_camiseta","nenhuma","bota","coturno"]
+      ]
+    },
+    "Vox 5K": {
+      "linha":"Treino e movimento", "estilos":["esportivo","urbano"], "ocasioes":["treino","casual"],
+      "cores":["#181f31","#d5e1ec","#3b46af","#cded69","#ec5a55","#41bda8"],
+      "bases":[
+        ["Salto","f","top_treino","short_lycra","tenis","tenis"],
+        ["Raia","u","regata_treino","short_treino","tenis","tenis"],
+        ["Pista","u","camiseta","short","tenis","tenis"],
+        ["Sprint","f","cropped","ciclista","tenis","tenis"],
+        ["Volta","u","moletom","calca_moletom","tenis","tenis"]
+      ]
+    },
+    "Azulejo 9": {
+      "linha":"Estampa e recorte tropical", "estilos":["praiano","fashion","esportivo"], "ocasioes":["banho"],
+      "cores":["#174766","#f8ecd2","#178383","#ffb549","#ae354b","#77becb"],
+      "bases":[
+        ["Mosaico","f","biquini_cima","biquini_retro","descalco","descalco"],
+        ["Areia","m","nenhuma","sunga_boxer","descalco","descalco"],
+        ["Pérola","f","maio","biquini_baixo","descalco","descalco"],
+        ["Vela","m","nenhuma","sunga","descalco","descalco"],
+        ["Norte","f","top_surfe","biquini_alto","descalco","descalco"]
+      ]
+    },
+    "Luar 03": {
+      "linha":"Lingerie e pijamas de forro opaco", "estilos":["romantico","fashion","basico","social"], "ocasioes":["pijama"],
+      "cores":["#392e47","#f9e4d7","#685272","#8c4258","#69303f","#8394ac"],
+      "bases":[
+        ["Lua nova","f","biquini_cima","short_lycra","descalco","descalco"],
+        ["Aurora","f","top_treino","short","descalco","descalco"],
+        ["Orvalho","f","cropped_alca","short_treino","descalco","descalco"],
+        ["Nuvem","u","camiseta","short_treino","descalco","chinelo"],
+        ["Sereno","u","camiseta_longa","short_tactel","chinelo","descalco"]
+      ]
+    },
+    "Auréola": {
+      "linha":"Gala, drapeados e recortes assimétricos", "estilos":["fashion","romantico","social"], "ocasioes":["festa"],
+      "cores":["#531934","#e7ca8b","#302646","#28766c","#cb563e","#e2acd0"],
+      "bases":[
+        ["Cristal","f","vestido_longo","nenhuma","salto","sandalia"],
+        ["Palco","f","vestido_tomara","nenhuma","salto","bota"],
+        ["Vênus","f","um_ombro","pantalona","sandalia","salto"],
+        ["Sereno","u","gola_alta","calca_linho","sapato","bota"],
+        ["Arco","u","colete","calca_social","sapato","coturno"]
+      ]
+    },
+    "Linha 12": {
+      "linha":"Alfaiataria leve e tricô", "estilos":["fashion","social","basico"], "ocasioes":["casual","festa"],
+      "cores":["#132840","#c8ad90","#665748","#b5904b","#336766","#e1d4c7"],
+      "bases":[
+        ["Linho","u","camisa","calca_linho","sapatenis","sandalia"],
+        ["Galeria","u","blazer","jeans_larga","sapatenis","bota"],
+        ["Estação","u","sueter_v","calca_social","sapato","tenis"],
+        ["Corte","f","frente_unica","saia_lapis","salto","sapatilha"],
+        ["Âmbar","f","blusa_alca","saia_longa","sandalia","bota"]
+      ]
+    },
+    "Frequência": {
+      "linha":"Jaquetas, couro e volumes de rua", "estilos":["alternativo","urbano","fashion"], "ocasioes":["festa","casual"],
+      "cores":["#212127","#eb4d39","#8446bf","#c1e863","#3b72d0","#fe76a3"],
+      "bases":[
+        ["Subsolo","u","jaqueta_couro","calca_skinny","coturno","bota"],
+        ["Brechó","u","jaqueta_jeans","calca_cargo","tenis","coturno"],
+        ["Sample","u","oversized","bermuda_cargo","tenis","bota"],
+        ["Palco B","f","cropped_longa","minissaia","bota","coturno"],
+        ["Remix","f","cropped_tomara","calca_couro","coturno","salto"]
+      ]
+    },
+    "Brisa Alta": {
+      "linha":"Conforto de varanda e roupas de viagem", "estilos":["praiano","basico","esportivo"], "ocasioes":["casual"],
+      "cores":["#375c55","#f7e7d4","#ab7259","#68918e","#e8ad52","#9ba7d0"],
+      "bases":[
+        ["Manhã","u","decote_v","bermuda_moletom","chinelo","tenis"],
+        ["Varanda","u","camisao","bermuda_jeans","sandalia","chinelo"],
+        ["Caminho","u","regata_cavada","bermuda_cargo","tenis","chinelo"],
+        ["Sombra","f","ombro_a_ombro","short_alto","sandalia","sapatilha"],
+        ["Vereda","f","vestido_midi","nenhuma","sandalia","chinelo"]
+      ]
+    },
+    "Vento Sul": {
+      "linha":"Roupa de praia e surfe", "estilos":["praiano","esportivo","basico"], "ocasioes":["banho"],
+      "cores":["#352c4f","#fbebdf","#b54421","#ec9abe","#295746","#96c2ae"],
+      "bases":[
+        ["Paraty","f","biquini_cima","biquini_alto","descalco","descalco"],
+        ["Recife","m","nenhuma","short_tactel","descalco","descalco"],
+        ["Garopaba","f","top_surfe","biquini_retro","descalco","descalco"],
+        ["Ondina","f","biquini_cima","biquini_baixo","descalco","descalco"],
+        ["Itaúna","m","regata_treino","short_tactel","descalco","descalco"]
+      ]
+    }
+  }
+}

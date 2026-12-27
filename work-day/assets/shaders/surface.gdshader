@@ -26,6 +26,8 @@ uniform sampler2D map_diff : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D map_nor_gl : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D map_arm : filter_linear_mipmap_anisotropic, repeat_enable;
 // Largura em metros, média linear do albedo, participação da cor e força da normal.
+instance uniform float reality_finish = 0.0;
+uniform bool studio_surface = false;
 uniform vec4 map_params = vec4(0.0);
 uniform sampler2D floor_contact : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform vec2 floor_span = vec2(0.0);
@@ -538,6 +540,12 @@ void fragment() {
 		float value = dot(dye, vec3(0.25, 0.60, 0.15));
 		vec3 grain = mix(vec3(value), dye, 0.28) / map_params.y;
 		albedo *= mix(vec3(1.0), clamp(grain, vec3(0.18), vec3(2.2)), map_params.z);
+		if (studio_surface) {
+			// Cor medida do revestimento com parte da direção de arte do cômodo.
+			albedo = mix(albedo, dye, 0.73);
+			metal_finish = arm.b;
+			r0 = arm.g;
+		}
 		ao *= arm.r;
 		if (pattern == 11 && metal > 0.35) {
 			metal_finish = mix(metal, arm.b, 0.25);
@@ -613,7 +621,12 @@ void fragment() {
 	albedo *= 1.0 - 0.35 * wet;
 	ALBEDO = albedo;
 	if (floor_span.x > 0.0) {
-		ao *= texture(floor_contact, grain_pos.xz / floor_span).r;
+		float contact = texture(floor_contact, grain_pos.xz / floor_span).r;
+		ao *= contact;
+		if (OUTPUT_IS_SRGB && reality_finish > 0.5) {
+			// A oclusão do modo de compatibilidade não afeta toda a luz direta.
+			ALBEDO *= mix(1.0,contact,0.62);
+		}
 	}
 	AO = ao;
 	AO_LIGHT_AFFECT = floor_span.x > 0.0 ? 0.80 : 0.5;

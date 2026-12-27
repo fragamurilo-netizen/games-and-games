@@ -21,6 +21,7 @@ extends RefCounted
 ## Dados: assets/humanos/makehuman (gerados) e data/makehuman.json (genes -> alvos).
 
 const Bn = preload("res://scripts/actors/body/bones.gd")
+const Atelier = preload("res://scripts/reality/view/atelier.gd")
 const Rig = preload("res://scripts/actors/body/rig.gd")
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
 const Wear = preload("res://scripts/actors/body/wear.gd")
@@ -492,11 +493,19 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var strong := clampf(float(p.get("musculo", 0.4)), 0.0, 1.0)
 	j["pele_corpo"] = Vector3(1.0, (0.10 + 0.90 * smoothstep(0.35, 0.9, strong)) * lean, smoothstep(0.55, 1.0, strong) * lean * (1.0 if lk["man"] else 0.4))
 	lk["beard_len"] = float(p.get("barba_comp", 0.0))
+	var own_face: Dictionary = p.get("rosto", {})
+	lk["iris"] = Color(float(own_face.get("iris_raio", 0.5)), float(own_face.get("iris_anel", 0.5)), float(own_face.get("iris_dourado", 0.4)), float(own_face.get("pupila", 0.44)))
+	lk["beard_dens"] = clampf(float(p.get("barba_densidade", 0.8)), 0.0, 1.0)
 	lk["band_col"] = HumanBuilder._c(p.get("cor_elastico", "#17171a"))
 	var make: Dictionary = p.get("make", {})
 	if str(make.get("batom", "")) != "":
 		lk["lips"] = HumanBuilder._c(make["batom"]).lerp(lk["skin"], 0.12)
 	var fit := HumanBuilder._outfit(p, j, lk)
+	if p.get("atelie") is Dictionary:
+		Atelier.cut(fit, p["atelie"], str(p.get("blusa", "")), str(p.get("calca", "")), lk)
+	if fit["bottom"].has("cava") and p.has("cava"):
+		fit["bottom"] = (fit["bottom"] as Dictionary).duplicate()
+		fit["bottom"]["cava"] = clampf(float(p["cava"]), 0.0, 1.0)
 	j["skin_col"] = lk["skin"]
 	j["anc"] = p.get("ancestralidade", {})
 	j["asian_hint"] = clampf(float(absi(str(p.get("nome", "")).hash()) % 100) / 100.0 - 0.7, 0.0, 0.3) * 2.0
@@ -985,7 +994,7 @@ static func _fur(skin: MO, arr: Array, j: Dictionary, J: Dictionary, lk: Diction
 					k += sc[Fine.par[(r - nb) * 4 + q]] * Fine.pwt[(r - nb) * 4 + q]
 		mask[r] = Color(0, 0, k, maxf(skin.lay_top[r * 4], 0.0))
 	var hair: Color = lk["hair"]
-	j["pelos"] = {"comp_barba": beard, "comp_couro": short_, "altura": float(j["H"]), "hair_col": hair, "beard_col": lk.beard_col, "dens": 0.95,
+	j["pelos"] = {"comp_barba": beard, "comp_couro": short_, "altura": float(j["H"]), "hair_col": hair, "beard_col": lk.beard_col, "dens": lerpf(0.72, 1.0, float(lk.get("beard_dens", 0.8))),
 		"lados": {"lenhador": 0.45, "ancora": 0.55}.get(kind, 0.72), "chevron": 1.0 if kind == "bigode" else 0.0,
 		"crespo": 1.0 if str(lk["textura"]) == "crespo" else (0.4 if str(lk["textura"]) == "cacheado" else 0.0),
 		"groom": Vector3(float(persona["retrato"]["fase"]), float(persona["retrato"]["bigode"]), 0.0)}
@@ -1641,7 +1650,7 @@ static func _eyes(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary) -
 			p.z += bulge * 0.00048
 			nrm = nrm.lerp(Vector3.BACK, bulge * 0.14).normalized()
 			var ev := o.add(p, nrm, iris, M_EYE, e2, [[bone, 1.0]])
-			o.lay_bot[ev * 4] = float(s)
+			o.set_custom(ev, lk["iris"], Color(float(s), 0.0, 0.0, 0.0))
 		for t in range(0, tri.size(), 3):
 			var tt := PackedInt32Array([base + tri[t], base + tri[t + 2], base + tri[t + 1]])
 			o.add_tris(tt, tt, PackedInt32Array())
@@ -2014,6 +2023,9 @@ static func _cloth_details(slot: String, id: String, pc: Dictionary, st: Diction
 			t |= 8
 	if t & 1 == 0 and slot == "baixo" and (t & 64) and not (t & 16):
 		ink = col.lightened(0.55) if col.get_luminance() < 0.4 else col.darkened(0.45)
+	if pc.has("recorte"):
+		t |= int(pc["recorte"])
+		ink = Color.from_string(str(pc["vivo"]), ink)
 	return {"tipo": t, "tinta": Vector4(pow(ink.r, 2.2), pow(ink.g, 2.2), pow(ink.b, 2.2), rng.randf())}
 
 
@@ -2230,6 +2242,7 @@ static func _ribbons(skin: MO, P: PackedVector3Array, J: Dictionary, j: Dictiona
 	spec["comp"] = float(fx["comp"]) if id != "long_bob" else 0.0
 	pt["volume"] = clampf(float(pt["volume"]) * 0.5 + float(fx["volume"]) + 0.5 * float(fx["topo"]), -1.0, 1.4)
 	pt["risca"] = clampf(float(pt["risca"]) + float(fx["lado"]), -1.0, 1.0)
+	pt["onda"] = clampf(float(pt.get("onda", 0.0)) + 1.6 * float(fx["onda"]), -1.0, 2.0)
 	match id:
 		"risca_lateral": pt["risca"] = 0.9 * float(J.part_side)
 		"rabo_lateral": pt["risca"] = 1.0 * float(J.part_side)
@@ -2256,6 +2269,7 @@ static func _ribbons(skin: MO, P: PackedVector3Array, J: Dictionary, j: Dictiona
 	if not Fitas.CUTS.has(id):
 		return
 	var two := streak != hair
+	var full_n := lerpf(0.66, 1.34, float(fx["densidade"]))      # parte das mechas some quando o cabelo é ralo
 	spec["pinta"] = func(p: Vector3, from: Vector3, k: float, along: float) -> Color:
 		var c := hair
 		if two:
@@ -2263,7 +2277,10 @@ static func _ribbons(skin: MO, P: PackedVector3Array, J: Dictionary, j: Dictiona
 				c = hair.lerp(streak, smoothstep(0.50, 0.75, fposmod(k * 317.0, 1.0)) * smoothstep(0.05, 0.5, along) * 0.85)
 			else:
 				c = Hair.tint(hair, streak, fx, p, J, along)
+		c = Hair.grey(c, fx, fposmod(k * 191.0, 1.0))
 		c.a = 1.0 - smoothstep(0.35, 0.65, Hair.shaved(from, J, fx)) if shave != "" else 1.0
+		if fposmod(k * 83.0, 1.0) > full_n:
+			c.a = 0.0
 		return c
 	J["fitas"] = Fitas.build(str(Fitas.FIOS[cut]), P, J, float(j["H"]), hair, 0.0, spec)
 

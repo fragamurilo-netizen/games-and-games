@@ -1,4 +1,8 @@
 extends Node3D
+
+
+const Screen = preload("res://scripts/reality/view/avatar_screen.gd")
+const Presentation = preload("res://scripts/reality/sim/presentation.gd")
 ## Corpo de um participante na tela. Só espelha o que a simulação manda (`st`): anda até o ponto com
 ## o passo ligado à velocidade, vira antes de andar, senta, levanta, deita, dança, chora, abraça.
 ## A montagem do corpo e a troca de roupa acontecem em outra thread; o corpo velho fica até o novo
@@ -34,9 +38,11 @@ static var crowd: Array = []       # todos os corpos em cena, para um desviar do
 static var _beat_owner := 0
 static var _beat_frame := -1
 
+var _traits: Dictionary = {}
 var looks: Dictionary = {}
 var seed_v := 0
 var anim: Anim
+var _contact := preload("res://scripts/reality/view/foot_contact.gd").new()
 var body: Node3D
 var outfit_id := ""
 var head_h := 1.7
@@ -49,7 +55,16 @@ var _persona := {}                  # traços que mudam o jeito de se mexer (st[
 var _props: Node3D
 var _mesh: MeshInstance3D
 var _job: Job
+var _uniforms := {}
+var _priority := false
 var _wanted := ""
+var _screen: Screen
+var _curtain := 0.0
+var _transition := false
+var _visual: Dictionary = {}
+var _revision := 0
+var _model_version := 0
+var _clothes := false
 var _pose := ""
 var _yaw := 0.0
 var _yaw_v := 0.0
@@ -82,25 +97,23 @@ var _pair_kind := ""
 class Job extends RefCounted:
 	var looks: Dictionary
 	var id := ""
+	var revision := 0
 	var _out: Dictionary = {}
 	var _task := -1
 
 	func _run() -> void:
 		_out = Body.build_arrays(looks) if Body.available() else HumanBuilder.build_arrays(looks)
 		(_out["j"] as Dictionary)["vg"] = measure(_out)
-
-	func start() -> void:
+	func start(priority := false) -> void:
 		HumanBuilder.warm_up()
 		Body.available()
-		_task = WorkerThreadPool.add_task(_run, false, "corpo do reality")
-
+		_task = WorkerThreadPool.add_task(_run, priority, "corpo do reality")
 	func done() -> bool:
 		return _task < 0 or WorkerThreadPool.is_task_completed(_task)
 
 	func take() -> Dictionary:
 		drop()
 		return HumanBuilder.finish(_out)
-
 	func drop() -> void:
 		if _task >= 0:
 			WorkerThreadPool.wait_for_task_completion(_task)
@@ -141,14 +154,44 @@ class Job extends RefCounted:
 		return out
 
 
-# ------------------------------------------------------------------ montagem
-
-func setup(p_looks: Dictionary, p_seed: int) -> void:
+func setup(p_looks: Dictionary, p_seed: int, initial_outfit := "casual", source: Node3D = null, priority := false) -> void:
+	add_child(_contact)
 	looks = p_looks.duplicate(true)
+	if not looks.get("jeito") is Dictionary: looks["jeito"] = {}
 	seed_v = p_seed
 	Wardrobe.data()
 	dance_style = Dance.pick(seed_v)
-	set_outfit("casual")
+	_priority = priority
+	if source and source.seed_v == seed_v and source.looks == looks:
+		source._poll_job()
+		if source.ready_body() and source.outfit_id == initial_outfit:
+			_wanted = initial_outfit
+			_apply_body(source._copy_build(), initial_outfit)
+			return
+	set_outfit(initial_outfit)
+
+
+func _copy_build() -> Dictionary:
+	var src: Skeleton3D = body.get_node("esqueleto")
+	var rig := Skeleton3D.new()
+	rig.name = "esqueleto"
+	for i in src.get_bone_count():
+		rig.add_bone(src.get_bone_name(i))
+	for i in src.get_bone_count():
+		rig.set_bone_parent(i, src.get_bone_parent(i))
+		rig.set_bone_rest(i, src.get_bone_rest(i))
+	rig.reset_bone_poses()
+	return {"mesh": _mesh.mesh, "skeleton": rig, "j": body.get_meta("j").duplicate(true), "face": _uniforms.duplicate()}
+
+
+func set_personality(traits: Dictionary) -> void:
+	_traits = traits.duplicate()
+	if anim != null: anim.manner(seed_v, _traits, looks.get("jeito", {}))
+
+
+func preview_manner(values: Dictionary) -> void:
+	looks["jeito"] = values.duplicate()
+	if anim != null: anim.manner(seed_v, _traits, values)
 
 
 func ready_body() -> bool:
@@ -167,25 +210,75 @@ func set_outfit(id: String) -> void:
 ## Aparência nova (editor, corte de cabelo): remonta com a roupa atual.
 func set_looks(p_looks: Dictionary) -> void:
 	looks = p_looks.duplicate(true)
+	if not looks.get("jeito") is Dictionary: looks["jeito"] = {}
 	if _job == null:
 		_start_job()
 	else:
 		outfit_id = ""
 
 
+func wardrobe_start(state: Dictionary, version: int) -> void:
+	_visual = state
+	_model_version = version
+
+
+func sync_wardrobe(p: RefCounted, st: Dictionary, dt: float, game: Node) -> void:
+	var state: Dictionary = p.habits.get("visual", {})
+	var body_change: bool = _model_version != p.look_rev and (p.act.get("id", "") in ["dormir", "banho"] or st.warp)
+	var clothes: bool = p.outfit != _wanted or state.get("tecido", 0) != _visual.get("tecido", 0)
+	if clothes or body_change or state.get("chave", 0) != _visual.get("chave", 0):
+		if body_change:
+			looks = p.looks.duplicate(true)
+			_model_version = p.look_rev
+		_revision += 1
+		_visual = state
+		_wanted = p.outfit
+		_clothes = (_clothes or clothes) and body != null
+		if _job == null: _start_job()
+	if not _clothes and _curtain <= 0.0: return
+	var safe: bool = not st.warp and st.visible and st.pose == "em_pe" and not st.moving and st.pair.is_empty() and _shown and _pose == "em_pe"
+	if safe:
+		safe = position.distance_squared_to(st.pos) < 0.01 and Screen.fits(game.house.layout, position, game._nearby(p.id, position))
+	if safe and (_curtain > 0.0 or _clothes):
+		if not _screen:
+			_screen = Screen.new()
+			add_child(_screen)
+		_transition = _clothes
+		_curtain = move_toward(_curtain, 1.0 if _clothes else 0.0, minf(dt, 0.08) * 1.88)
+		_screen.open(smoothstep(0, 1, _curtain))
+	else:
+		_transition = false
+		_curtain = 0.0
+		if _screen: _screen.open(0)
+
+
 func _start_job() -> void:
 	_job = Job.new()
 	_job.id = _wanted
+	_job.revision = _revision
 	_job.looks = Wardrobe.outfit(looks, seed_v, _wanted)
-	_job.start()
+	Presentation.apply_style(_job.looks, _visual, _wanted)
+	_job.start(_priority)
 
 
 func _poll_job() -> void:
 	if _job == null or not _job.done():
 		return
+	if _job.revision != _revision:
+		_job.drop()
+		_start_job()
+		return
+	if _transition and _curtain < 1.0: return
+	_clothes = false
+	_transition = false
 	var built := _job.take()
 	var id := _job.id
 	_job = null
+	_apply_body(built, id)
+
+
+func _apply_body(built: Dictionary, id: String) -> void:
+	_uniforms = built.get("face", {})
 	var fresh := HumanBuilder.assemble(built)
 	SkinMat.apply(fresh)
 	add_child(fresh)
@@ -193,10 +286,11 @@ func _poll_job() -> void:
 	var next := Anim.new()
 	next.setup(fresh.get_node("esqueleto"), fresh.get_meta("j"), seed_v)
 	next.set_persona(_persona if not _persona.is_empty() else {"idade": looks.get("idade", 30)})
+	next.manner(seed_v, _traits, looks.get("jeito", {}))
 	if old != null:
 		# continua no mesmo instante da animação: a roupa muda, o gesto não pula
-		for k: String in ["t", "pose_t", "_phase", "beat", "dance_style", "pose", "_from_pose", "_blend", "_fade", "_cur_root", "_from_root",
-				"seat_h", "lie_h", "speed", "_walk_k", "emo", "energy", "stress", "look_target", "_look_now", "look_w", "gaze", "drunk", "cry", "laugh",
+		for k: String in ["t", "pose_t", "gait", "wash", "quick", "_phase", "beat", "dance_style", "pose", "_from_pose", "_blend", "_fade", "_cur_root", "_from_root",
+				"seat_h", "lie_h", "speed", "_walk_k", "emo", "energy", "stress", "look_target", "_look_now", "look_w", "gaze", "_seal", "_last_speed", "_push", "_load", "_recovery_phase", "subtext", "lips", "drunk", "cry", "laugh",
 				"react", "pair", "face_on", "lod", "talking", "chair_slide", "_curl_now", "tempo"]:
 			next.set(k, old.get(k))
 		next._cur_rot = old._cur_rot.duplicate()
@@ -280,7 +374,8 @@ func tick(state: Dictionary, dt_jogo: float, dt_real: float) -> void:
 	_lag = float(st["lag"])
 	_pace = float(st["pace"])
 	pose = _move(target, face, pose, moving, warp, dt_jogo, dt_real)
-	_drive(st, pose, warp, dt_jogo, dt_real, other)
+	_drive(st, pose, warp and not st.get("provador", false), dt_jogo, dt_real, other)
+	if not anim.pair.is_empty(): anim.pair.erase("other")
 
 
 static func _floor_pose(p: String) -> bool:
@@ -299,6 +394,7 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 		_vel = Vector3.ZERO
 		_speed = 0.0
 		_turning = 0.0
+		_rise = 0.0
 		_chair = 1.0 if seat_pose else 0.0
 		rotation.y = _yaw
 		_bed = _gate if bed else {}
@@ -338,7 +434,7 @@ func _move(target: Vector3, face: float, pose: String, moving: bool, warp: bool,
 	if pose in Anim.WATER:
 		_rise = 0.0
 	elif anim.pose in Anim.WATER:
-		_rise = 1.4
+		_rise = _fade(anim.pose, "em_pe")
 	if _rise > 0.0:
 		_rise -= dt_real
 		_vel = Vector3.ZERO
@@ -539,14 +635,16 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	var seat := float(st["seat"])
 	if pose in Anim.LYING:
 		anim.lie_h = seat if seat > 0.05 else float(SEAT_H[pose])
+	elif pose == "bicicleta":
+		anim.seat_h = seat if seat > 0.7 else 0.97
 	elif pose == "sentado_borda":
 		anim.seat_h = seat if seat >= 0.0 and seat < 0.3 else 0.0
 	else:
 		anim.seat_h = seat if seat > 0.2 else 0.46
-	anim.speed = _speed if pose == "andar" else 0.0
+	anim.speed = float(st.get("passarela", _speed)) if pose == "andar" else 0.0
 	anim.accel = lerpf(anim.accel, clampf((anim.speed - _was) / maxf(dt_jogo, 0.001), -4.0, 4.0) if dt_jogo > 0.0 else 0.0, 1.0 - exp(-7.0 * dt_real))
 	_was = anim.speed
-	anim.tread = 2.8 if pose == "esteira" else 0.0
+	anim.tread = 2.8 * (0.5 + 0.5 * clampf(float(st.get("ritmo", 1.0)), 0.0, 1.25)) if pose == "esteira" else 0.0
 	var spin := angle_difference(float(get_meta("yaw0", _yaw)), _yaw) / maxf(dt_real, 0.0001) if dt_real > 0.0 else 0.0
 	set_meta("yaw0", _yaw)
 	anim.yaw_rate = lerpf(anim.yaw_rate, clampf(spin, -4.0, 4.0), 1.0 - exp(-8.0 * dt_real))
@@ -561,6 +659,10 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	else:
 		ft.along = (ft.along as Vector3).lerp(Vector3(0, 0, 1), 1.0 - exp(-3.0 * dt_real))
 	_ground = Vector3.ZERO
+	anim.gait = anim.gait.lerp(st.get("gait", Vector3.ZERO), 1.0 if warp else 1.0 - exp(-3.6 * dt_real))
+	anim.dressing = _curtain if pose == "em_pe" and not warp else 0.0
+	anim.wash = float(st.get("wash", -1.0))
+	anim.quick = st.get("quick", false)
 	anim.energy = float(st["energy"])
 	anim.stress = float(st["stress"])
 	anim.drunk = lerpf(anim.drunk, clampf(float(st["drunk"]), 0.0, 1.0), 1.0 - exp(-2.0 * dt_real))
@@ -568,9 +670,12 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	anim.drink = str(st["prop"]) if str(st["prop"]) != "" else "copo"
 	anim.act_prop = str(st.get("act", ""))
 	anim.voice = float(st.get("mouth", -1.0))
+	anim.lips.line(str(st.get("words", "")) if anim.talking else "", float(st.get("phrase_t", 0.0)))
 	var emotion := str(st["emotion"])
 	var ew := clampf(float(st["emo_w"]), 0.0, 1.0)
 	anim.emo = _emo.update(emotion, ew, anim.energy, anim.drunk, dt_real, warp)
+	anim.subtext.step(anim, pose, str(st.get("clima", "")), dt_jogo, warp)
+	anim.emo = anim.subtext.facial(anim.emo)
 	anim.react.update(dt_real if dt_jogo > 0.0 else 0.0)
 	var extra: Dictionary = anim.react.face()
 	if anim.face_on and anim.lod <= 1 and st.has("hidden"):
@@ -596,7 +701,7 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 		anim.door_w = move_toward(anim.door_w, 1.0, dt_real * 4.5)
 	else:
 		anim.door_w = move_toward(anim.door_w, 0.0, dt_real * 2.6)
-	anim.dance_style = dance_style
+	anim.dance_style = str(st.get("dance", dance_style))
 	anim.beat = party_beat
 	if pose == "comer":
 		anim.meal.progress = fposmod(anim.pose_t / 180.0, 0.96)
@@ -617,8 +722,17 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 		anim.set_pose(pose, _fade(anim.pose, pose))
 	_pose = pose
 	anim.update(dt_jogo)
+	if not st.has("passarela"): _contact.follow(anim, pose)
+	var rain := clampf(float(st.get("rain", 0.0)) * 1.3, 0.0, 0.9)
+	var water := 1.0 if pose in ["banho", "nadar", "boiar"] else rain
+	var wet := maxf(water, clampf(float(st["sweat"]), 0.0, 1.0) * 0.32)
+	if st.has("wet"):
+		_wet = maxf(wet, clampf(float(st.wet), 0.0, 1.0))
+	else:
+		_wet = move_toward(_wet, wet, dt_real * (0.6 if wet > _wet else 0.03))
+	var wet_hair := maxf(water, clampf(float(st.get("wet_hair", _wet)), 0.0, 1.0))
 	if anim.lod <= 1 and dt_real > 0.0:
-		anim.hair_step(dt_real)
+		anim.hair_step(dt_real, wet_hair)
 		anim.muscle_step(dt_real)
 		var mus := 0.25 + 0.75 * clampf(float(looks.get("musculo", 0.35)), 0.0, 1.0)
 		_mesh.set_instance_shader_parameter("body_height", clampf(head_h, 1.0, 2.6) + 4.0 * floorf(clampf(anim.flex.x * mus, 0.0, 1.0) * 15.0) + 64.0 * floorf(clampf(anim.flex.y * mus, 0.0, 1.0) * 15.0))
@@ -631,14 +745,12 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 		anim.lie_side = float(st.get("lie_side", 1.0))
 		var tucked: bool = bool(st.get("cover", false)) and pose in Anim.LYING and (warp or anim.pose_t > 2.5)
 		_cover.step(tucked, seat if seat > 0.05 else 0.56, dt_real, warp)
-	# suor, banho e piscina molham a pele e o cabelo; seca aos poucos
-	var wet := clampf(float(st["sweat"]), 0.0, 1.0) * 0.4
-	if pose in ["banho", "nadar", "boiar"]:
-		wet = 1.0
-	wet = maxf(wet, float(st.get("wet", 0.0)))
-	wet = maxf(wet, clampf(float(st.get("rain", 0.0)) * 1.3, 0.0, 0.9))
-	_wet = move_toward(_wet, wet, dt_real * (0.6 if wet > _wet else 0.03))
-	_foam = move_toward(_foam, anim.foam if pose == "banho" else 0.0, dt_real * (0.35 if pose == "banho" else 0.12))
+	if pose != "banho" or anim.quick:
+		_foam = move_toward(_foam, 0.0, dt_real * 0.12)
+	elif anim.wash >= 0.0:
+		_foam = anim.foam
+	else:
+		_foam = move_toward(_foam, anim.foam, dt_real * 0.35)
 	# soak leva a água (0..1) e, de 2 em 2, a espuma em décimos
 	_mesh.set_instance_shader_parameter("soak", clampf(_wet, 0.0, 1.0) + 2.0 * floorf(_foam * 10.0))
 	_mesh.set_instance_shader_parameter("soak_h", 3.0)
@@ -657,7 +769,7 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 		red = maxf(red, 0.9 * anim.react.env())
 	if str(anim.pair.get("kind", "")) in ["beijo", "beijo_longo", "agarrado"]:
 		red = maxf(red, 0.55 * _pair_w)
-	red = maxf(red, 0.5 * anim.drunk)
+	red = maxf(red, maxf(0.5 * anim.drunk, clampf(float(st.get("flush", 0.0)), 0.0, 1.0)))
 	var tears := clampf(anim.cry * 1.1, 0.0, 1.0)
 	if anim.react.id == "olhos_molhados":
 		tears = maxf(tears, 0.35 * anim.react.env())
@@ -670,7 +782,6 @@ func _drive(st: Dictionary, pose: String, warp: bool, dt_jogo: float, dt_real: f
 	var sent := _alive
 	sent.w = clampf(_alive.w, 0.0, 1.0) * 0.98 + floorf(clampf(float(st.get("tan", 0.0)), 0.0, 1.0) * 50.0) + (100.0 if str(looks.get("sexo", "f")) == "f" else 0.0)
 	_mesh.set_instance_shader_parameter("alive", sent)
-	_mesh.set_instance_shader_parameter("soak_h", 3.0 + clampf(float(st.get("burn", 0.0)), 0.0, 1.0))
 
 
 static func _fade(from: String, to: String) -> float:
@@ -753,6 +864,20 @@ func _pair_place(other: Node3D) -> Dictionary:
 func react(kind: String, force := 1.0, delay := 0.0) -> void:
 	if anim != null:
 		anim.react.start(kind, force, delay)
+
+
+var _stroke := -1
+
+
+func stroke_impact() -> Vector3:
+	if anim == null or anim.pose != "nadar":
+		_stroke = -1
+		return Vector3.INF
+	var now := floori((anim.t * 0.62 + anim._var) * 2.0)
+	if _stroke == now: return Vector3.INF
+	_stroke = now
+	var palm := anim.palm_at(anim._cur_rot, anim._cur_root, 1 if now % 2 == 0 else -1)
+	return global_transform * palm.origin
 
 
 # ------------------------------------------------------------------ medidas e detalhe

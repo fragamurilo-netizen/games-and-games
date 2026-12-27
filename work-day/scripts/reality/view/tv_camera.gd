@@ -65,7 +65,7 @@ func _ready() -> void:
 	add_child(cam)
 	add_child(sight)
 	cam.make_current()
-	for l: SpotLight3D in [_key, _rim]:
+	for l: SpotLight3D in [_key, _rim, _fill]:
 		l.light_cull_mask = Body.BODY_LAYER
 		l.spot_angle = 34.0
 		l.spot_angle_attenuation = 1.4
@@ -74,7 +74,7 @@ func _ready() -> void:
 		l.light_energy = 0.0
 		l.visible = false
 		add_child(l)
-	_key.light_size = 0.16
+	_key.light_size = 0.19
 	_key.light_specular = 0.55
 	_key.light_color = Color("#fff0df")
 	_key.shadow_bias = 0.02
@@ -86,8 +86,6 @@ func _ready() -> void:
 	_fill.light_specular = 0.12
 	_fill.light_bake_mode = Light3D.BAKE_DISABLED
 	_fill.light_color = Color("#ffe9d6")
-	_fill.visible = false
-	add_child(_fill)
 	_rim.light_specular = 0.6
 	_rim.shadow_bias = 0.02
 	_rim.shadow_normal_bias = 0.6
@@ -99,6 +97,8 @@ func setup(season: RefCounted, st: RefCounted, h: Node3D, av: Dictionary) -> voi
 	stage = st
 	house = h
 	avatars = av
+	conv_id = -1
+	subject = -1
 	layout = season.space.layout
 	points = h.camera_points()
 	sight.avatars = av
@@ -115,6 +115,8 @@ func setup(season: RefCounted, st: RefCounted, h: Node3D, av: Dictionary) -> voi
 
 
 func set_mode(m: int) -> void:
+	if s != null and s.confined() and m not in [Mode.PRIMEIRA, Mode.TERCEIRA]:
+		m = Mode.TERCEIRA
 	mode = m as Mode
 	_t = 0.0
 	_cut = true
@@ -150,6 +152,7 @@ func show_point(i: int) -> void:
 
 
 func follow(p: int) -> void:
+	if s.confined(): return
 	subject = p
 	set_mode(Mode.SEGUIR)
 	_name("Seguindo " + s.cast[p].apelido)
@@ -209,11 +212,11 @@ func _process(dt: float) -> void:
 	house.set_focus(target if mode == Mode.CIMA else Vector3(cam.position.x, 0, cam.position.z))
 
 
-func _portrait(dt: float) -> void:
+func _portrait(dt: float, replay := false) -> void:
 	## A luz de rosto acompanha o eixo da câmera, do lado oposto ao da sombra. Vale o tamanho da pessoa no quadro, não a
 	## distância: a câmera fixa do corredor fecha com lente longa e sem isto o rosto fica preto contra a parede clara.
 	var tall := 2.0 * cam.position.distance_to(_look) * tan(deg_to_rad(cam.fov * 0.5))
-	var on: float = clampf(1.0 - (tall - 2.1) / 4.4, 0.0, 1.0) if mode in [Mode.DIRETOR, Mode.SEGUIR, Mode.TERCEIRA] and _kind != "" else 0.0
+	var on: float = clampf(1.0 - (tall - 2.1) / 4.4, 0.0, 1.0) if (replay or mode in [Mode.DIRETOR, Mode.SEGUIR, Mode.TERCEIRA]) and (replay or _kind != "") else 0.0
 	var night: float = house.get("_night") if house.get("_night") != null else 0.0
 	# pele escura pede mais luz para ler o mesmo rosto; fotógrafo de TV compensa pessoa por pessoa
 	var dark := 0.0
@@ -265,6 +268,28 @@ func _head(i: int) -> Vector3:
 	if avatars.has(i) and is_instance_valid(avatars[i]):
 		return avatars[i].head_pos()
 	return s.pos_at(s.cast[i]) + Vector3(0, 1.6, 0)
+
+
+func frame_replay(eye: Vector3, front: Vector3, angle: float, distance: float, partner: Vector3) -> void:
+	_look = eye - Vector3.UP * 0.12
+	var best := -INF
+	for arc: float in [angle, -angle, 0.0, 1.05, -1.05, 1.38, -1.38]:
+		var dir := front.rotated(Vector3.UP, arc)
+		var end := clear_reach(eye, eye + dir * (distance + 0.32))
+		var reach := clampf(eye.distance_to(end) - 0.32, 0.22, distance)
+		var point := eye + dir * reach + Vector3.UP * 0.055
+		var score := reach - 0.1 * absf(angle - arc)
+		if partner.is_finite() and Geometry3D.get_closest_point_to_segment(partner, eye, point).distance_to(partner) < 0.42:
+			score -= 1.0
+		if score > best:
+			best = score
+			_pos = point
+	cam.position = _pos
+	cam.look_at(_look)
+	cam.fov = clampf(rad_to_deg(2.0 * atan(0.455 / cam.position.distance_to(_look))), 31.0, 66.0)
+	_cut = true
+	_portrait(0.0, true)
+	house.set_focus(_look)
 
 
 func clear_reach(from: Vector3, to: Vector3) -> Vector3:
@@ -344,7 +369,7 @@ func _best_point(p: Vector3, room: String) -> Dictionary:
 		if c["sala"] != room:
 			continue
 		var d: float = c["pos"].distance_to(p)
-		if d < 1.2:
+		if d < 1.2 or clear_reach(p, c.pos).distance_squared_to(c.pos) > 0.0025:
 			continue
 		if d < bv:
 			bv = d
@@ -354,10 +379,21 @@ func _best_point(p: Vector3, room: String) -> Dictionary:
 
 func _track_point(i: int) -> void:
 	var h := _head(i)
-	var c := _best_point(h, s.cast[i].room)
+	var c := _best_point(h, layout.room_at(h) if layout != null else s.cast[i].room)
 	if c.is_empty():
-		_orbit(i, 3.0)
+		var front: float = avatars[i].rotation.y if avatars.has(i) else yaw
+		var best := -INF
+		for offset: float in [0.44, -0.44, 0.0, 1.25, -1.25, 2.18, -2.18, PI]:
+			var candidate := clear_reach(h, h + Vector3(sin(front + offset) * 2.65, 0.38, cos(front + offset) * 2.65))
+			var score := h.distance_to(candidate) - absf(offset) * 0.31
+			if score > best:
+				best = score
+				_pos = candidate
+		_look = h - Vector3(0.0, 0.22, 0.0)
+		_fov = clampf(rad_to_deg(2.0 * atan(0.87 / maxf(0.8, _pos.distance_to(h)))), 30.0, 64.0)
+		_name("Câmera móvel")
 		return
+	if _pos.distance_squared_to(c.pos) > 2.25: _cut = true
 	_pos = c["pos"]
 	_look = h - Vector3(0, 0.35, 0)
 	_fov = clampf(rad_to_deg(2.0 * atan(1.5 / maxf(1.0, _pos.distance_to(h)))), 14.0, 48.0)
@@ -470,6 +506,7 @@ func _third(dt: float) -> void:
 		return
 	if s.cast[s.player].conv >= 0 and s.convs.has(s.cast[s.player].conv) and s.convs[s.cast[s.player].conv]["t0"] <= s.now:
 		var c: Dictionary = s.convs[s.cast[s.player].conv]
+		_dof.dof_blur_far_enabled = false
 		var o: int = c["b"] if c["a"] == s.player else c["a"]
 		var a := _head(s.player)
 		var h := _head(o)

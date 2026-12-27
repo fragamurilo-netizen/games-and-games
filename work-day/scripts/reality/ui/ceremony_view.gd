@@ -25,6 +25,7 @@ var _auto := -1.0               # segundos até a próxima cartela, sem ninguém
 var _host: Node                 # apresentador em 3D
 var _pane: PanelContainer
 var _said := ""
+var _reels := {}
 
 
 func setup(h: Control) -> void:
@@ -147,6 +148,7 @@ func joke(e: Dictionary) -> String:
 
 
 func play(kind: String, steps: Array) -> void:
+	_reels.clear()
 	var l: Array = []
 	match kind:
 		"lider", "imunidade": l = _trial(kind, steps)
@@ -196,6 +198,7 @@ func recap(d: int) -> void:
 	if evs.size() < 2 or float(evs[0]["exib"]) < 0.55:
 		return
 	var names: Array = _names()
+	_reels.clear()
 	if d % 7 == 0 and _week():
 		return
 	_kind = "resumo"
@@ -253,12 +256,18 @@ func _open(l: Array) -> void:
 
 
 func _show() -> void:
+	if i >= cards.size():      # a reprise terminou depois de a apresentação já ter sido fechada
+		return
 	Kit.clear(_box)
 	_said = ""
 	_aberta = false
 	_auto = -1.0
 	_cor = Kit.PINK
 	(_bg.material as ShaderMaterial).set_shader_parameter("arquivo", 0.0)
+	if _reels.has(i):
+		var shot: Array = _reels[i]
+		_reels.erase(i)
+		if g.feature(shot[0], shot[1], shot[2], _show): return
 	cards[i].call()
 	if not _aberta and g.cam.tv.show.is_empty():
 		g.cam.show_people(s.inside.duplicate(), "sala")
@@ -388,6 +397,7 @@ func _trial(kind: String, steps: Array) -> Array:
 	var l := _trial_cards(x, "PROVA DO LÍDER" if kind == "lider" else "PROVA DO ESCUDO")
 	if kind == "lider":
 		var w: int = _find(steps, "lider")["quem"][0]
+		_reels[l.size()] = ["lider", w, -1]
 		l.append(func() -> void:
 			g.audio.play("vitoria_curta")
 			head("NOVA LÍDER" if s.cast[w].sexo == "f" else "NOVO LÍDER", Kit.GOLD, "SEMANA DE PODER")
@@ -433,7 +443,8 @@ func _nomination(steps: Array) -> Array:
 			gr.add_theme_constant_override("h_separation", 26)
 			gr.size_flags_horizontal = SIZE_SHRINK_CENTER
 			for v: int in vt["d"]["votos"]:
-				gr.add_child(Kit.label("%s → %s  (%s)" % [nm(v), nm(vt["d"]["votos"][v]), WHY.get(vt["d"]["porques"].get(v, ""), "")], 17, Kit.SOFT))
+				var detail := "" if hud.secret() else "  (%s)" % WHY.get(vt["d"]["porques"].get(v, ""), "")
+				gr.add_child(Kit.label("%s → %s%s" % [nm(v), nm(vt["d"]["votos"][v]), detail], 17, Kit.SOFT))
 			_box.add_child(gr))
 	for x: Dictionary in steps:
 		if x["tipo"] == "contragolpe":
@@ -488,14 +499,16 @@ func _elim(steps: Array) -> Array:
 			tg.size_flags_horizontal = SIZE_SHRINK_CENTER
 			_box.add_child(tg)
 			text(sp, 25, Kit.WHITE, 1240))
+		_reels[out.size()] = ["saida", p.id, -1]
 		out.append_array(_flashback(p))
 		out.append(func() -> void:
 			g.audio.play("eliminacao")
 			air(s.inside, "rodizio", 2.4, 0.7)       # quem ficou, na hora em que soube
-			head(nm(p.id).to_upper(), Kit.RED, ("SECRETO: " if falso else "") + ("ELIMINADA" if p.sexo == "f" else "ELIMINADO"))
-			faces([p.id], 190, Kit.RED, {p.id: ("%.2f%% dos votos" % x["d"]["pct"]).replace(".", ",")})
+			head(nm(p.id).to_upper(), Kit.RED, ("SECRETO: " if falso and (not hud.secret() or p.id == s.player) else "") + ("ELIMINADA" if p.sexo == "f" else "ELIMINADO"))
+			faces([p.id], 190, Kit.RED, {p.id: "" if hud.secret() else ("%.2f%% dos votos" % x["d"]["pct"]).replace(".", ",")})
 			if falso and not hud.secret():
 				text("A casa acha que acabou. Mas é um paredão falso: %s vai para o quarto secreto." % p.apelido, 23, Color("d79bff")))
+	if hud.secret(): return out
 	out.append(func() -> void:
 		head("O RESULTADO", Kit.GOLD)
 		var sub := {}
@@ -572,6 +585,7 @@ func _final(steps: Array) -> Array:
 	var w: int = c["quem"][0]
 	var fin: Array = c["quem"].duplicate()
 	fin.sort()                    # a lista chega na ordem do resultado: mostrar assim entregava o campeão antes da hora
+	_reels[2] = ["final", w, c.quem[1] if c.quem.size() > 1 else -1]
 	return [func() -> void:
 		head("A GRANDE FINAL", Kit.GOLD, "%s, DIA %d" % [g.programa.to_upper(), s.day()])
 		air(fin, "rodizio", 3.4, 0.5)

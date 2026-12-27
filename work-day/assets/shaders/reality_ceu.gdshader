@@ -40,8 +40,13 @@ void sky() {
 	float sd = max(dot(d, normalize(sol_dir)), 0.0);
 	float cinza = dot(col, vec3(0.3, 0.59, 0.11));
 	col = mix(col, vec3(cinza) * vec3(0.90, 0.95, 1.0), cobertura * 0.75);
+	float low = 1.0-smoothstep(0.065,0.56,sol_dir.y);
+	float air = exp(-y*4.7);
+	float sunrise = low*(1.0-noite)*(1.0-0.92*cobertura);
 	vec3 clar = sol_cor * sol_forca * (1.0 - 0.95 * cobertura);
 	col += clar * (pow(sd, 6.0) * 0.10 + pow(sd, 64.0) * 0.35 + pow(sd, 900.0) * 1.2);
+	col += sunrise*air*vec3(0.42,0.11,0.023)*(0.47+0.85*pow(sd,3.0));
+	col = mix(col,col*vec3(0.74,0.57,0.89),sunrise*(1.0-air)*0.6);
 	if (d.y > 0.015) {
 		vec2 p = d.xz / (d.y + 0.12);
 		float c = smoothstep(0.50 - 0.42 * cobertura, 0.78 - 0.30 * cobertura, fbm(p * 1.15 + deriva));
@@ -50,6 +55,7 @@ void sky() {
 		float aceso = clamp(0.62 + (fbm(p * 1.15 + deriva) - l) * 3.2 - c * 0.22, 0.0, 1.0);
 		vec3 nuv = mix(mix(topo, horizonte, 0.6) * 0.80, vec3(1.25) * (0.55 + 0.45 * sol_forca) * mix(vec3(1.0), sol_cor, 0.6), aceso);
 		nuv = mix(nuv, vec3(dot(nuv, vec3(0.3, 0.59, 0.11))) * vec3(0.80, 0.85, 0.92) * (0.95 - 0.40 * l), cobertura * 0.85);
+		nuv = mix(nuv,nuv*vec3(1.06,0.58,0.47),sunrise);
 		nuv = mix(nuv, topo * 1.6 + 0.01, noite);
 		nuv += vec3(0.75, 0.82, 1.0) * clarao * (0.4 + l);
 		float fade = smoothstep(0.015, 0.22, d.y);
@@ -66,7 +72,7 @@ void sky() {
 		}
 	}
 	if (!AT_CUBEMAP_PASS) {
-		col += clar * smoothstep(0.99955, 0.9998, sd) * 14.0 * (1.0 - noite);
+		col += clar * smoothstep(0.99991, 0.99997, sd) * 22.0 * (1.0 - noite);
 	}
 	col += vec3(0.55, 0.26, 0.10) * noite * exp(-abs(d.y) * 9.0) * 0.26;
 	if (d.y < 0.0) {

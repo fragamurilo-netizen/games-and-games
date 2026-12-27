@@ -766,6 +766,11 @@ const CUTS := {
 	"rabo_baixo": "rabo", "rabo_lateral": "rabo", "maria_chiquinha": "rabos_duplos", "maria_trancas": "trancas_duplas", "coque": "coque",
 	"coque_alto": "coque", "coque_baixo": "coque2", "dois_coques": "coques_duplos", "samurai": "coque", "nago": "nago", "nago_longa": "nago_longo",
 	"crop": "crop", "burst": "burst", "crespo_fade": "crespo_fade", "cortina": "cortina", "surfista": "surf", "bixie": "bixie", "halo": "halo",
+	"pixie_lateral": "bixie", "topete_lateral": "topete", "corte_italiano": "curto4", "curto_irregular": "baguncado", "slick_back": "pompa",
+	"crop_reto": "crop", "bro_flow": "cortina", "franja_cortina": "ondulado", "wolf_cut": "mullet", "bob_frances": "invertido", "bob_onda": "bob_ondas",
+	"chanel_lateral": "chanel2", "clavicut": "lob", "liso_repartido": "longo", "escova_longa": "longo", "camadas": "surf", "butterfly": "surf",
+	"ondas_praia": "surf", "cachos_degrade": "burst", "taper_cacheado": "franja_cacheada", "burst_fade": "burst", "anelado": "cacheado",
+	"shag_cacheado": "cacheado", "crespo_medio": "crespo_curto", "high_top": "crespo_alto", "black_redondo": "halo",
 }
 const FIOS := {
 	"crop": "franjinha", "pompa": "escovado", "burst": "afro", "franja_cacheada": "cacheado", "lob": "chanel", "bixie": "medio",

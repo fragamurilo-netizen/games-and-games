@@ -3,6 +3,10 @@ extends Control
 
 signal closed
 signal wants_new
+signal returning(cfg: Dictionary)
+signal watch(path: String)
+const Legacy = preload("res://scripts/reality/sim/legacy.gd")
+const Season = preload("res://scripts/reality/sim/season.gd")
 
 const K = preload("res://scripts/reality/ui/kit.gd")
 const L = preload("res://scripts/reality/ui/logo.gd")
@@ -115,12 +119,35 @@ func show_edition(i: int) -> void:
 		var others: Array = fin.filter(func(x: Variant) -> bool: return str(x) != str(c.get("apelido", "")))
 		r.add_child(K.label("Na final contra %s%s" % [" e ".join([", ".join(others.slice(0, -1)), others[-1]]) if others.size() > 1 else (others[0] if others.size() == 1 else "ninguém"), "" if str(e.get("vice", "")) == "" else ". Segundo lugar: %s" % e["vice"]], 25, K.WHITE, K.BODY, true))
 	var v := K.vbox(10)
+	_history_tools(e, v)
 	_story(v, "A temporada", e.get("momentos", []), K.PINK)
 	_story(v, "Depois do programa", e.get("depois", []), K.CYAN)
 	r.add_child(K.scroll(v))
 	if is_inside_tree():
 		h.modulate.a = 0.0
 		h.create_tween().tween_property(h, "modulate:a", 1.0, 0.25)
+
+
+func _history_tools(e: Dictionary, v: VBoxContainer) -> void:
+	var file: String = e.get("partida", "")
+	if not file.begins_with("edicoes/") or file.contains("..") or not FileAccess.file_exists(L.DIR + file): return
+	v.add_child(K.tag("NA CASA OUTRA VEZ", K.CYAN, 19))
+	var roles := OptionButton.new()
+	roles.add_item("Assistir ao retorno do elenco")
+	for person: String in e.pessoas: roles.add_item("Jogar com " + person)
+	v.add_child(roles)
+	var row := K.hbox(10)
+	v.add_child(row)
+	var note := K.label("O elenco volta com parte da reputação e dos vínculos. A nova edição começa sem compromissos.", 18, K.SOFT, K.BODY, true)
+	row.add_child(K.button("Nova edição", func() -> void:
+		var s := Season.new()
+		if not s.load_file(L.DIR + file) or not s.finished:
+			note.text = "Não foi possível ler essa edição."
+			return
+		var cfg := Legacy.return_cast(s, roles.selected - 1, randi_range(1, 99999999))
+		if not cfg.is_empty(): returning.emit(cfg), 20, K.PINK))
+	row.add_child(K.button("Rever temporada", func() -> void: watch.emit(L.DIR + file), 20, K.CYAN))
+	v.add_child(note)
 
 
 func _num(n: String, t: String, c: Color) -> Control:

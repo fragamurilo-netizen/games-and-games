@@ -3,6 +3,7 @@ extends RefCounted
 ## s é a temporada (season.gd). Ninguém lê a cabeça do outro: cada decisão usa só rel/know/belief de quem decide.
 
 const Defs = preload("res://scripts/reality/sim/defs.gd")
+const CastGen = preload("res://scripts/reality/sim/cast_gen.gd")
 const HM = preload("res://scripts/reality/sim/housemate.gd")
 
 ## Leituras possíveis de um gesto, com os efeitos: [ganho do bom, ganho do ruim, relação extra (dele com quem fez), emoção extra]
@@ -16,15 +17,19 @@ const READ := {
 	"manipulacao": [0.15, 1.2, {"credibilidade": -0.05, "confianca": -0.03}, {"desconfianca": 0.14}], "parceria": [1.2, 0.8, {"interesse": 0.02}, {}],
 	"desespero": [0.6, 1.0, {"respeito": -0.02}, {}]}
 
-var s: RefCounted
+var _season: WeakRef
+var s: RefCounted:
+	get: return _season.get_ref()
 var rng: RandomNumberGenerator
 var db: RefCounted
+var hearts := preload("res://scripts/reality/sim/hearts.gd").new()
 
 
 func setup(season: RefCounted) -> void:
-	s = season
+	_season = weakref(season)
 	rng = s.rng
 	db = Defs.db()
+	hearts.setup(season)
 
 
 # ------------------------------------------------------------------ contexto e utilidade
@@ -39,6 +44,11 @@ func context(a: RefCounted, b: RefCounted) -> Dictionary:
 		"mesma_alianca": 1.0 if a.ally >= 0 and a.ally == b.ally else 0.0, "sem_alianca": 1.0 if a.ally < 0 else 0.0, "alvo_lider": 1.0 if s.lider == b.id else 0.0,
 		"em_grupo": 1.0 if a.ally >= 0 and a.ally != b.ally else 0.0, "casa_suja": s.sujeira, "ress_dele": estimate_ress(a, b), "tem_novidade": 0.0, "sabe_perigo": 0.0, "sabe_voto_contra": 0.0,
 		"tem_desafeto": 0.0, "defende": 0.0, "mesmo_alvo": 0.0, "gosta_do_alvo": 0.0, "sobrio": 1.0 if a.drunk < 0.45 and b.drunk < 0.45 else 0.0}
+	if c.comprometido == 0.0:
+		for id: int in a.kissed:
+			if id != b.id and s.cast[id].in_house() and bond(a.id, id).get("exclusivo", false):
+				c.comprometido = 0.4 + a.t("consistencia_moral")
+				break
 	if a.memv.has(b.id):
 		c["sabe_voto_contra"] = 1.0
 	var d := foe(a, b.id)
@@ -55,8 +65,8 @@ func context(a: RefCounted, b: RefCounted) -> Dictionary:
 		if lm["tipo"] in ["fofoca", "briga", "roda_verdade", "exclusao"] and int(lm["d"].get("sobre", -1)) >= 0 and lm["d"]["sobre"] != b.id and (a.rel[lm["d"]["sobre"]] as PackedFloat32Array)[Defs.AFIN] > 0.4:
 			c["defende"] = 0.8
 	if a.vote_target >= 0 and a.vote_target != b.id:
-		c["mesmo_alvo"] = 1.0 if b.vote_target == a.vote_target else 0.0
-		c["gosta_do_alvo"] = maxf(0.0, (b.rel[a.vote_target] as PackedFloat32Array)[Defs.AFIN])
+		c["mesmo_alvo"] = 1.0 if a.belief_vote.get(b.id, -1) == a.vote_target else 0.0
+		c["gosta_do_alvo"] = 0.8 if a.ally >= 0 and a.ally == b.ally and s.cast[a.vote_target].ally == a.ally else 0.0
 	return c
 
 
@@ -88,6 +98,7 @@ func news_for(a: RefCounted, b: RefCounted) -> Array:
 		var i: Dictionary = s.infos.get(k, {})
 		if i.is_empty() or i["a"] == b.id or i["b"] == b.id and i["a"] == a.id:
 			continue
+		if a.know[k].get("estado") == "recua" or a.know[k].c < 0.25: continue
 		if a.told.has(k * 64 + b.id):
 			continue
 		var age: float = (s.now - float(i["abs"])) / 1440.0
@@ -135,7 +146,7 @@ func allowed(d: Dictionary, v: PackedFloat32Array) -> bool:
 	for q: Array in d["cond_c"]:
 		if (v[q[0]] > q[2]) != q[1]:
 			return false
-	if d["cat"] == "romance" and v[Defs.F_REL + Defs.ATRA] <= 0.0 and d["id"] != "cena_ciume" and d["id"] != "chamar_dancar":
+	if d["cat"] == "romance" and v[Defs.F_REL + Defs.ATRA] <= 0.0 and d["id"] not in ["cena_ciume", "chamar_dancar", "terminar", "encerrar_acordo"]:
 		return false
 	return true
 
@@ -143,7 +154,8 @@ func allowed(d: Dictionary, v: PackedFloat32Array) -> bool:
 func available(b: RefCounted) -> bool:
 	if b.act.get("indo", false) or b.is_player and not b.auto and not s.acts.fila.is_empty():
 		return false             # está indo fazer uma coisa: ninguém puxa pelo braço no caminho
-	return b.status == "casa" and b.conv < 0 and (b.trip.is_empty() or s.now >= float(b.trip["t1"]) - 0.5) and not (b.act.get("id", "") in ["dormir", "cochilar", "banho", "banheiro", "confessionario", "cena"]) and not b.busy
+	if b.act.has("dupla") and s.now < b.act.juntos + 6.0: return false
+	return b.status == "casa" and b.conv < 0 and (b.trip.is_empty() or s.now >= float(b.trip["t1"]) - 0.5) and not (b.act.get("id", "") in ["dormir", "cochilar", "banho", "banheiro", "confessionario", "cena", "protetor", "toalha"]) and not b.busy
 
 
 func pick_target(a: RefCounted) -> Array:
@@ -153,7 +165,7 @@ func pick_target(a: RefCounted) -> Array:
 		if o == a.id:
 			continue
 		var b: RefCounted = s.cast[o]
-		if not available(b):
+		if not available(b) or s.bonds.apart(a, o):
 			continue
 		var r: PackedFloat32Array = a.rel[o]
 		var v = r[Defs.AFIN] * 0.7 + r[Defs.INTI] * 0.45 + r[Defs.ATRA] * 0.55 * (0.5 + a.t("romantismo")) + r[Defs.LEAL] * 0.3 + r[Defs.INTE] * 0.25
@@ -165,12 +177,89 @@ func pick_target(a: RefCounted) -> Array:
 		v -= tk * 0.0022
 		for g: Dictionary in a.goals:
 			if g["alvo"] == o:
-				v += 0.35 * float(g["w"])
+				v += (0.86 if g.tipo == "reparar" else 0.35) * float(g["w"])
 		if a.is_player == false and b.is_player and b.act.is_empty():
 			v += 0.05
 		out.append([o, v])
 	out.sort_custom(func(x: Array, y: Array) -> bool: return x[1] > y[1])
 	return out.slice(0, 2)
+
+
+const Garden := preload("res://scripts/reality/sim/garden.gd")
+const Studio = preload("res://scripts/reality/sim/production.gd")
+const CONTACT := ["nos_dois", "danca_lenta", "carinho", "sussurrar_desejo", "exclusividade", "combinar_limites", "dia_seguinte", "flertar", "beijar", "assumir_casal", "ficar_agarrado", "beijo_longo", "amasso", "noite_juntos", "dividir_coberta", "massagem", "banho_espuma"]
+const CHOICES := ["propor_alianca", "combinar_voto", "chamar_dancar", "abracar"]
+
+
+func bond(a: int, b: int) -> Dictionary:
+	var key := "vinculo_%d_%d" % [mini(a, b), maxi(a, b)]
+	return s.flags.get(key, {})
+
+
+func _bond_update(a: int, b: int, changes: Dictionary) -> void:
+	var key := "vinculo_%d_%d" % [mini(a, b), maxi(a, b)]
+	var state := bond(a, b)
+	state.merge(changes, true)
+	s.flags[key] = state
+
+
+func reserved(id: String) -> bool:
+	return id in ["nos_dois", "encerrar_acordo", "combinar_limites", "dia_seguinte", "sussurrar_desejo", "exclusividade", "noite_juntos"]
+
+
+func withdraw(p: RefCounted) -> bool:
+	if p.conv < 0 or not s.convs.has(p.conv): return false
+	var c: Dictionary = s.convs[p.conv]
+	if c.inter not in CONTACT or p.id not in [c.a, c.b]: return false
+	var other: int = c.a if p.id == c.b else c.b
+	p.limits[other] = s.now + 1440.0
+	c["cancelled"] = true
+	finish(c)
+	return true
+
+
+func restricted(a: RefCounted, b: RefCounted, d: Dictionary) -> bool:
+	var id: String = d.id
+	if id == "dar_comida" and s.comida_pronta < 0.06: return true
+	if id not in ["encerrar_acordo", "terminar", "apartar"] and s.bonds.apart(a, b.id): return true
+	if d["adulto"] and (not s.cfg.get("adulto", true) or mini(a.idade, b.idade) < 22): return true
+	if id == "encerrar_acordo": return not bond(a.id, b.id).get("exclusivo", false)
+	if id not in CONTACT:
+		return false
+	if id == "nos_dois": return false
+	if d.cat == "romance" and hearts.has_limit(a, b): return true
+	if id == "assumir_casal" and (a.partner >= 0 or b.partner >= 0): return true
+	if id in ["assumir_casal", "amasso", "noite_juntos"] and a.affairs.get(b.id, {}).get("fase") == "novo": return true
+	if s.now < maxf(a.limits.get(b.id, -1.0), b.limits.get(a.id, -1.0)) or maxf(a.drunk, b.drunk) >= 0.45:
+		return true
+	if d.cat == "romance" and id not in ["combinar_limites", "dia_seguinte"]:
+		if not CastGen.can_attract(a, b) or not CastGen.can_attract(b, a): return true
+	if id == "danca_lenta" and s.party == "": return true
+	if id in ["combinar_limites", "exclusividade", "dia_seguinte", "noite_juntos", "amasso"]:
+		var state := bond(a.id, b.id)
+		if id == "dia_seguinte":
+			var elapsed: float = s.now - state.get("noite", -9999.0)
+			return not state.get("pendente", false) or elapsed < 180.0 or elapsed > 2160.0
+		if id == "exclusividade" and s.now < float(state.get("encerrado", -1.0)): return true
+		if id == "exclusividade" and (state.get("exclusivo", false) or a.partner not in [-1, b.id] or b.partner not in [-1, a.id]): return true
+		if id == "combinar_limites" and s.now < float(state.get("devagar", -14400.0)) + 2880.0 and not a.is_player: return true
+		if id in ["noite_juntos", "amasso", "combinar_limites"] and s.now < float(state.get("devagar", -1.0)): return true
+		if id == "noite_juntos":
+			if maxf(a.drunk, b.drunk) > 0.05 or not a.kissed.has(b.id) or not b.kissed.has(a.id): return true
+			if minf(a.rel[b.id][Defs.INTI], b.rel[a.id][Defs.INTI]) < 0.42: return true
+			if minf(a.rel[b.id][Defs.ATRA], b.rel[a.id][Defs.ATRA]) < 0.35: return true
+			if maxf(a.emo[1], b.emo[1]) > 0.58 or maxf(a.emo[3], b.emo[3]) > 0.48: return true
+			if s.now - float(state.get("noite", -9999.0)) < 960.0: return true
+	return b.emo[3] > 0.7 or b.emo[1] > 0.8
+
+
+func boundary(a: RefCounted, b: RefCounted, id: String) -> void:
+	var ix := int(db.inter_by[id]["ix"])
+	a.recent[ix * 64 + b.id] = s.now
+	if id in CONTACT:
+		b.limits[a.id] = s.now + 1440.0
+		a.goals = a.goals.filter(func(g: Dictionary) -> bool: return g["tipo"] != "romance" or g["alvo"] != b.id)
+		remember(a, "fora", [a.id, b.id], -0.15, 0.35, "", 1.0, -1, {"inter": id}, 0.1, a.room)
 
 
 func best_interaction(a: RefCounted) -> Dictionary:
@@ -192,6 +281,7 @@ func best_interaction(a: RefCounted) -> Dictionary:
 		var gm := {}
 		for g: Dictionary in a.goals:
 			if g["alvo"] == b.id or g["com"] == b.id:
+				if g.tipo == "reparar" and a.outreach.get(b.id, {}).get("ate", -1) <= s.now: continue
 				gm[g["inter"]] = maxf(float(gm.get(g["inter"], 0.0)), float(g["w"]) * 0.75)
 		var full: bool = s.crowd(a.room) > 6
 		var lift := float(tg[1]) * 0.28
@@ -208,7 +298,9 @@ func best_interaction(a: RefCounted) -> Dictionary:
 			if not okc:
 				continue
 			var d: Dictionary = db.inter[ix]
-			if d["adulto"] and not s.cfg.get("adulto", true):
+			if restricted(a, b, d) or d["adulto"] and not s.cfg.get("adulto", true):
+				continue
+			if b.is_player and not b.auto and (d["id"] in CONTACT or d["id"] in CHOICES or d.id in ["pedir_desculpa", "reconciliar"]) and (s.cruise or s.now - float(a.recent.get(ix * 64 + b.id, -9999.0)) < 720.0):
 				continue
 			if d["cat"] == "romance" and not allowed(d, v) or d["id"] == "contar_segredo" and a.told.has(-64 - b.id):
 				continue
@@ -244,6 +336,7 @@ func best_interaction(a: RefCounted) -> Dictionary:
 # ------------------------------------------------------------------ conversa
 
 func start(a: RefCounted, b: RefCounted, d: Dictionary, c: Dictionary = {}, opt: Dictionary = {}) -> Dictionary:
+	if d.id == "nos_dois" and not opt.has("afetos"): return {}
 	## Começa uma interação. O resultado é decidido agora e aplicado quando ela termina.
 	if c.is_empty():
 		c = context(a, b)
@@ -262,15 +355,49 @@ func start(a: RefCounted, b: RefCounted, d: Dictionary, c: Dictionary = {}, opt:
 		about = -1
 	if d["id"] == "mentir" and about < 0:
 		about = _any_other(a, b)
-	# onde: assunto reservado procura canto vazio
-	var privado = float(d["priv"]) > 0.55 and s.party == ""
-	var place: Dictionary = s.place_bed(a, b) if d["id"] == "noite_juntos" else (s.place_bath(a, b) if d["id"] == "banho_espuma" and (not opt.has("ok") or opt["ok"]) else s.place_pair(a, b, privado))
-	if d["id"] == "noite_juntos":
+	if restricted(a, b, d):
+		a.next = s.now + 3.0
+		return {}
+	var pending: Dictionary = b.ties.get(a.id, {})
+	var repair: bool = d.id in ["pedir_desculpa", "reconciliar"] and pending.get("fase") == "magoa" and pending.ate > s.now
+	if repair and b.is_player and not b.auto and not opt.has("ok"):
+		s.ask("convite", "%s quer fazer as pazes. Como você se sente depois de tudo que aconteceu?" % a.apelido,
+			[{"id": 1, "txt": "Dar uma segunda chance"}, {"id": 0, "txt": "Pedir um dia de espaço"}],
+			{"de": a.id, "inter": d.id, "sobre": -1, "reparo": true})
+		return {}
+	if b.is_player and not b.auto and not opt.has("ok") and (d["id"] in CONTACT or d["id"] in CHOICES):
+		var target: String = " em " + s.cast[about].apelido if d["id"] == "combinar_voto" and about >= 0 else ""
+		s.ask("convite", "%s fez um convite. Você aceita?\n%s%s" % [a.apelido, d["nome"], target],
+			[{"id": 1, "txt": "Aceitar"}, {"id": 0, "txt": "Recusar"}], {"de": a.id, "inter": d["id"], "sobre": about})
+		return {}
+	var styles: Array = Studio.config()["tons"]
+	var preferred := 0
+	if d["priv"] > 0.55 or a.t("guarda_segredo") + a.emo[14] > 1.0: preferred = 2
+	elif a.t("humor") + float(c["festa"]) * 0.25 > 0.58 and d["cat"] not in ["conflito", "emocional"]: preferred = 1
+	var style: Dictionary = styles[clampi(int(opt.get("estilo", preferred)), 0, styles.size() - 1)]
+	var privado: bool = float(d["priv"]) > 0.55 or style["id"] == "reservado"
+	if repair or d["id"] == "noite_juntos" or (d.id in s.bonds.HELP and a.outreach.get(b.id, {}).get("fase") == "prova"):
 		privado = true
 	var dur = rng.randf_range(d["dur"][0], d["dur"][1]) * (0.75 + 0.5 * a.t("extroversao"))
-	var arrive: float = place["t"]
+	if privado: dur *= 1.15
+	var arrive: float = s.now
 	var conv := {"id": s.next_id(), "a": a.id, "b": b.id, "who": [a.id, b.id], "inter": d["id"], "topic": topic, "about": about, "info": info, "t0": arrive, "t1": arrive + dur,
-		"room": place["room"], "priv": privado, "ok": true, "read": "", "lines": [], "done": false, "tone": d["tom"], "form": "", "ctx_f": float(c["festa"])}
+		"room": a.room, "priv": privado, "estilo": style["id"], "ok": true, "read": "", "lines": [], "done": false, "tone": d["tom"], "form": "", "ctx_f": float(c["festa"])}
+	if opt.has("afetos"):
+		conv.afetos = opt.afetos
+		dur = 11.8
+	if opt.has("encontro"):
+		conv.encontro = opt.encontro
+		conv.marco = "encontro"
+		conv.priv = false
+		privado = false
+		dur = 5.7 if conv.encontro.falas.size() == 2 else 7.8
+	if opt.has("versao"):
+		conv.versao = opt.versao
+		conv.marco = "versao"
+		conv.info = -1
+		conv.about = -1
+		dur = clampf(dur, 9.6, 13.0)
 	if not (d["variantes"] as Array).is_empty():
 		conv["form"] = d["variantes"][rng.randi() % d["variantes"].size()]
 	# aceitação de quem recebe
@@ -289,19 +416,54 @@ func start(a: RefCounted, b: RefCounted, d: Dictionary, c: Dictionary = {}, opt:
 				ac -= 0.35 if d["id"] != "noite_juntos" else 0.95
 			if d["id"] in ["noite_juntos", "amasso"] and (a.drunk >= 0.45 or b.drunk >= 0.45):
 				ac = -1.0          # quem bebeu demais não decide isso
+		match style["id"]:
+			"sincero": ac += (b.t("sinceridade") - 0.5) * 0.18 - b.emo[3] * 0.08
+			"leve": ac += (a.t("humor") + b.t("humor") - 1.0) * 0.2 - (b.emo[1] + b.emo[3]) * 0.22
+			"reservado": ac += (b.t("guarda_segredo") - 0.5) * 0.14 - b.emo[14] * 0.15
+		if repair:
+			ac += 0.18 * b.t("perdao") - 0.18 * pending.quedas - 0.14 * b.emo[3]
 		conv["ok"] = ac > 0.18
+	if d["id"] in ["sussurrar_desejo", "danca_lenta", "carinho", "exclusividade", "beijar", "beijo_longo", "amasso", "noite_juntos", "assumir_casal", "ficar_agarrado"] and not b.is_player:
+		if (b.rel[a.id] as PackedFloat32Array)[Defs.ATRA] < 0.2 or (not a.is_player and (a.rel[b.id] as PackedFloat32Array)[Defs.ATRA] < 0.2):
+			conv["ok"] = false
+	if not conv["ok"] and d["id"] in CONTACT and not conv.has("afetos"):
+		boundary(a, b, d["id"])
+	var place: Dictionary
+	if conv["ok"] and d["id"] == "noite_juntos":
+		place = s.place_bed(a, b)
+	elif conv["ok"] and d["id"] == "banho_espuma":
+		place = s.place_bath(a, b)
+	elif conv.ok and d.id in ["beijar", "beijo_longo", "carinho"] and mini(a.idade, b.idade) >= 22:
+		var kind := str(opt.get("jardim", ""))
+		if not opt.has("jardim"):
+			kind = Garden.near(s, b)
+			if kind == "": kind = Garden.near(s, a)
+		place = Garden.meet(s, a, b, kind)
+		if place.is_empty(): place = s.place_pair(a, b, privado)
+		else: conv.local = kind
+	else:
+		place = s.place_pair(a, b, privado)
+	conv["t0"] = place["t"]
+	conv["t1"] = float(place["t"]) + dur
+	conv["room"] = place["room"]
+	conv["clima"] = s.bonds.climate(a, b, d)
+	if conv.has("afetos"):
+		conv.clima = ("reparo" if conv.afetos.tema in ["voto", "ciume", "recomeco"] else "carinho") if conv.ok else "cautela"
+	if conv.has("encontro"):
+		conv.clima = s.encounters.bank[conv.encontro.tipo].tom if conv.ok else "cautela"
+	if conv.has("versao"):
+		conv.clima = "tensao" if conv.versao.resposta in ["nega", "recua"] else "cautela"
 	if d["id"] in ["jogar_bebida", "empurrar"]:
 		conv["ok"] = false
 	conv["read"] = str(opt.get("read", interpret(b, a, d, c)))
 	a.recent[int(d["ix"]) * 64 + b.id] = s.now
 	a.recent[int(d["ix"]) * 64 + 63] = s.now
-	# quem está por perto pode entrar na roda
-	if not privado and d["cat"] in ["convivio", "humor"] and dur > 6:
+	if not conv.has("encontro") and not privado and d["cat"] in ["convivio", "humor"] and dur > 6:
 		for o: int in s.inside:
 			if conv["who"].size() >= 6:
 				break
 			var q: RefCounted = s.cast[o]
-			if o == a.id or o == b.id or q.room != conv["room"] or not available(q) or q.is_player:
+			if o == a.id or o == b.id or q.room != conv["room"] or s.bonds.apart(a, o) or s.bonds.apart(b, o) or not available(q) or q.is_player:
 				continue
 			if rng.randf() < 0.12 + q.t("extroversao") * 0.3 + (q.rel[a.id] as PackedFloat32Array)[Defs.AFIN] * 0.3 - (q.rel[b.id] as PackedFloat32Array)[Defs.RESS] * 0.5:
 				conv["who"].append(o)
@@ -377,13 +539,55 @@ func finish(conv: Dictionary) -> void:
 			q.conv = -1
 	if not a.in_house() or not b.in_house():
 		return
+	if conv.get("cancelled", false) or ((conv.has("versao") or conv.has("encontro") or conv.inter in CONTACT or reserved(conv.inter)) and s.now + 0.001 < float(conv.t1)):
+		for q: RefCounted in [a, b]:
+			if not q.trip.is_empty():
+				q.loc = s.pos_at(q)
+				q.trip = {}
+				if s.space.layout != null:
+					q.loc = s.space.layout.cell_pos(s.space.layout.free_cell_near(s.space.layout.to_cell(q.loc)))
+					q.room = s.space.layout.room_at(q.loc)
+			if conv.inter == "banho_espuma":
+				q.outfit = s.Routine.wardrobe(s, q)
+				s.Routine.Presentation.review(s, q)
+			if q.act.is_empty(): s.space.leave(q)
+			q.next = s.now + 1.0
+		return
 	var d: Dictionary = db.inter_by[conv["inter"]]
 	var ok: bool = conv["ok"]
+	if conv.has("versao") or conv.has("encontro") or conv.has("afetos"):
+		if conv.has("versao"): s.accounts.apply(conv, a, b)
+		for p: RefCounted in [a, b]:
+			p.st.conversas += 1
+			p.st.min_conversa += conv.t1 - conv.t0
+			p.needs[7] = minf(1.0, p.needs[7] + (0.13 if conv.has("versao") else 0.035 if ok else 0.0))
+			var o: int = b.id if p.id == a.id else a.id
+			p.today[o] = p.today.get(o, 0.0) + conv.t1 - conv.t0
+			p.talked[o] = p.talked.get(o, 0.0) + conv.t1 - conv.t0
+		if conv.has("afetos"):
+			hearts.finish(conv, a, b)
+			s.event("conversa", [a.id, b.id], conv.room, 0.32, {"inter": conv.inter, "reservado": true}, true)
+			return
+		_consequences(conv, d, a, b, ok)
+		if conv.has("encontro"): s.encounters.finish(conv, a, b)
+		return
+	if conv.has("estilo") and not d["cat"] == "conflito":
+		for style: Dictionary in Studio.config()["tons"]:
+			if style["id"] != conv["estilo"]: continue
+			a.needs[3] = maxf(0.0, a.needs[3] - float(style["custo"]))
+			if ok and not conv["read"] in ["falsidade", "deboche", "manipulacao"]:
+				b.radd(a.id, Defs.AFIN, style["afinidade"])
+				b.radd(a.id, Defs.CONF, style["confianca"])
+			elif not ok and style["id"] == "leve" and b.emo[1] > 0.3:
+				b.feel(9, 0.08, "deboche")
 	var rd: Array = READ[conv["read"]]
 	var e: Dictionary = d["ok_c"] if ok else d["no_c"]
 	var gain := (0.7 + 0.5 * rng.randf()) * 0.8
 	var gpos := gain * float(rd[0]) * (0.6 + 0.8 * (b.rel[a.id] as PackedFloat32Array)[Defs.COMP])
 	var gneg := gain * float(rd[1])
+	if d.id in s.bonds.SORRY and (a.ties.has(b.id) or b.ties.has(a.id)):
+		gain *= 0.35
+		gpos *= 0.35
 	for x: Array in e["ab"]:
 		a.radd(b.id, x[0], float(x[1]) * gain * (0.6 + 0.8 * (a.rel[b.id] as PackedFloat32Array)[Defs.COMP] if x[1] > 0 and x[0] in [0, 1, 4] else 1.0))
 	for x: Array in e["ba"]:
@@ -420,22 +624,25 @@ func finish(conv: Dictionary) -> void:
 		b.needs[9] = minf(1.0, b.needs[9] + 0.35)
 	if d["cat"] == "emocional" and ok:
 		a.needs[12] = minf(1.0, a.needs[12] + 0.15)
+	s.bonds.resolve(conv)
 	var ev := _consequences(conv, d, a, b, ok)
+	if d.cat == "romance": hearts.public_step(conv, a, b)
 	# memória dos dois
 	var f := float(d["forca"]) * (1.0 if ok else 1.1)
 	if f >= 0.12:
 		var val := _valence(e["ba"], e["eb"])
-		var md := {"topico": conv["topic"], "forma": conv["form"], "ok": ok, "sobre": conv["about"]}
+		var md := {"estilo": conv.get("estilo", ""), "topico": conv["topic"], "forma": conv["form"], "ok": ok, "sobre": conv["about"]}
 		remember(b, ev["tipo"], [a.id, b.id], val * float(rd[0] if val > 0 else rd[1]), f, conv["read"], 1.0, -1, md, float(d["priv"]) * 0.5, conv["room"])
 		remember(a, ev["tipo"], [a.id, b.id], _valence(e["ab"], e["ea"]), f * 0.85, "", 1.0, -1, md, float(d["priv"]) * 0.5, conv["room"])
-	_witness(conv, d, ev, a, b, ok)
+	if not reserved(d.id): _witness(conv, d, ev, a, b, ok)
 	if id_hit(d):
 		s.cer.assault(a, b)
 	if d["id"] == "banho_espuma":
 		for o: int in conv["who"]:
 			var q: RefCounted = s.cast[o]
 			if q.outfit == "banho":
-				q.outfit = "casual"
+				q.outfit = s.Routine.wardrobe(s, q)
+				s.Routine.Presentation.review(s, q)
 				q.needs[4] = 1.0
 				q.sweat = 0.0
 				q.needs[6] = minf(1.0, q.needs[6] + 0.25)
@@ -462,10 +669,46 @@ func _consequences(conv: Dictionary, d: Dictionary, a: RefCounted, b: RefCounted
 	var ty := str(d["ev"])
 	var id := str(d["id"])
 	var about := int(conv["about"])
-	var x := {"topico": conv["topic"], "forma": conv["form"], "ok": ok, "sobre": about, "leitura": conv["read"], "inter": id}
+	var x := {"estilo": conv.get("estilo", ""), "topico": conv["topic"], "forma": conv["form"], "ok": ok, "sobre": about, "leitura": conv["read"], "inter": id}
+	if reserved(id): x["reservado"] = true
+	if conv.has("marco"): x["marco"] = conv.marco
+	if conv.has("clima"): x["clima"] = conv.clima
+	if d.has("dialogo") and not ok: ty = "conversa"
+	if s.text_on and not conv["lines"].is_empty() and not reserved(id) and id != "banho_espuma":
+		x["palco"] = []
+		for id2: int in conv["who"]:
+			var person: RefCounted = s.cast[id2]
+			x["palco"].append({"id": id2, "pos": person.loc, "yaw": person.yaw, "emotion": person.emotion(), "outfit": person.outfit, "slot": person.slot})
+		x["trecho"] = conv["lines"].filter(func(l: Dictionary) -> bool: return l["t"] <= s.now).slice(0, 5)
+	if conv.has("encontro"):
+		var e: Dictionary = conv.encontro
+		x.atividade = e.tipo
+		x.programa = s.encounters.bank[e.tipo].nome.to_lower()
+		x.fala = e.falas[0]
+		x.retorno = e.adiado
+		x.lembranca = e.lembrar
+		x.resposta = e.resposta
+		var label := "recordou" if e.lembrar else "retomou" if e.adiado else "convidou"
+		s.freq[label] = int(s.freq.get(label, 0)) + 1
+		return s.event("conversa", [a.id, b.id], conv.room, 0.42 if e.lembrar else 0.24, x, false)
+	if conv.has("versao"):
+		x["resposta"] = conv.versao.resposta
+		x["acao"] = conv.versao.acao
+		x["fala"] = conv.versao.falas[1]
+		s.freq["versao"] = int(s.freq.get("versao", 0)) + 1
+		var force := 0.78 if x.resposta in ["recua", "confirma", "nega"] else 0.4
+		return s.event("conversa", [a.id, b.id], conv.room, force, x, true)
 	var ra: PackedFloat32Array = a.rel[b.id]
 	var rb: PackedFloat32Array = b.rel[a.id]
 	match id:
+		"combinar_limites":
+			if ok: _bond_update(a.id, b.id, {"devagar": s.now + 1440.0})
+		"exclusividade":
+			if ok: _bond_update(a.id, b.id, {"exclusivo": true, "quebrou": []})
+		"encerrar_acordo":
+			_bond_update(a.id, b.id, {"exclusivo": false, "quebrou": [], "encerrado": s.now + 2880.0})
+		"dia_seguinte":
+			_bond_update(a.id, b.id, {"pendente": false, "conversaram": ok})
 		"beijo_longo", "amasso":
 			if not ok:
 				ty = "conversa"
@@ -486,9 +729,7 @@ func _consequences(conv: Dictionary, d: Dictionary, a: RefCounted, b: RefCounted
 						q.feel(6, 0.5, "noite_juntos")
 					if q.partner >= 0 and q.partner != a.id and q.partner != b.id:
 						x["traicao"] = true
-						if s.cast[q.partner].in_house() and rng.randf() < 0.6:
-							jealous(s.cast[q.partner], q.id, a.id if q == b else b.id, 0.8)
-							learn(s.cast[q.partner], add_info("beijo", a.id, b.id, true, 0.95, false, [a.id, b.id]), 0.9, -1)
+				_bond_update(a.id, b.id, {"noite": s.now, "pendente": true})
 				x["primeira"] = int(s.worn.get("noite" + str(mini(a.id, b.id) * 64 + maxi(a.id, b.id)), 0)) == 0
 				s.worn["noite" + str(mini(a.id, b.id) * 64 + maxi(a.id, b.id))] = 1
 				var gos := add_info("noite", a.id, b.id, true, 0.95, false, [a.id, b.id])
@@ -526,7 +767,8 @@ func _consequences(conv: Dictionary, d: Dictionary, a: RefCounted, b: RefCounted
 				b.partner = a.id
 		"terminar", "cena_ciume":
 			if id == "terminar":
-				if a.partner >= 0: a.partner = -1
+				_bond_update(a.id, b.id, {"exclusivo": false, "pendente": false})
+				if a.partner == b.id: a.partner = -1
 				if b.partner == a.id: b.partner = -1
 		"propor_alianca":
 			if not ok or not s.strat.ally(a, b):
@@ -612,8 +854,9 @@ func _consequences(conv: Dictionary, d: Dictionary, a: RefCounted, b: RefCounted
 				learn(b, secret_of(a), 1.0, a.id)
 		"questionar_voto":
 			a.memv.erase(b.id)
-			if ok and rng.randf() < 0.75:
-				add_info("votou", b.id, a.id, true, 0.4, false, [a.id, b.id])
+			if ok and not b.st["votos_dados"].is_empty() and b.st["votos_dados"][-1][1] == a.id:
+				var evidence := add_info("votou", b.id, a.id, true, 0.7, false, [b.id])
+				learn(a, evidence, 1.0, b.id)
 		"pedir_desculpa", "reconciliar", "perdoar":
 			if ok:
 				a.st["pazes"] += 1
@@ -627,8 +870,22 @@ func _consequences(conv: Dictionary, d: Dictionary, a: RefCounted, b: RefCounted
 		"cobrar_louca":
 			if ok:
 				s.sujeira = maxf(0.0, s.sujeira - 0.15)
+	if ok and id in ["beijar", "beijo_longo", "amasso", "noite_juntos", "exclusividade"]:
+		for p: RefCounted in [a, b]:
+			for other: int in s.inside:
+				if other in [a.id, b.id] or not bond(p.id, other).get("exclusivo", false): continue
+				var broken: Array = bond(p.id, other).get("quebrou", [])
+				if p.id in broken: continue
+				broken.append(p.id)
+				_bond_update(p.id, other, {"quebrou": broken})
+				p.feel(6, 0.32 * p.t("consistencia_moral"), "exclusividade")
+				p.st["promessas_quebradas"] += 1
 	if id in ["confrontar", "discutir_alto", "acusar", "questionar_voto", "tirar_satisfacao"]:
 		_expose_lies(a, b)
+	for who: RefCounted in [a, b]:
+		if not who.goals.is_empty():
+			who.goals = who.goals.filter(func(g: Dictionary) -> bool: return not (g["alvo"] in [a.id, b.id] and g["inter"] == id and (not g.has("plano") or g["plano"].size() == 1 or not ok)))
+			s.strat.planner.revise(who, s)
 	if ty in ["briga", "acusacao", "provocacao"] and d["cat"] == "conflito":
 		a.st["conflitos"] += 1
 		b.st["conflitos"] += 1
@@ -642,14 +899,17 @@ func _consequences(conv: Dictionary, d: Dictionary, a: RefCounted, b: RefCounted
 		var hk := id + str(mini(a.id, b.id) * 64 + maxi(a.id, b.id))     # o que se repete no casal ou na dupla deixa de ser notícia
 		worn = maxf(0.3, 1.0 / (1.0 + float(s.worn.get(hk, 0)) * 0.45))
 		s.worn[hk] = int(s.worn.get(hk, 0)) + 1
-	return s.event(ty, [a.id, b.id], conv["room"], worn * float(d["forca"]) * (0.8 + 0.4 * rng.randf()) * (1.15 if not ok and d["cat"] == "conflito" else 1.0), x, conv["priv"], conv["who"])
+	var strength := float(d["forca"])
+	if conv.has("marco"):
+		strength = maxf(strength, 0.76 if conv.marco == "reparo" else 0.48)
+	return s.event(ty, [a.id, b.id], conv["room"], worn * strength * (0.8 + 0.4 * rng.randf()) * (1.15 if not ok and d["cat"] == "conflito" else 1.0), x, conv["priv"], conv["who"])
 
 
 func _expose_lies(a: RefCounted, b: RefCounted) -> void:
 	## Cara a cara, uma mentira plantada pode cair.
 	for k: int in a.know.keys():
 		var i: Dictionary = s.infos.get(k, {})
-		if i.is_empty() or i["ok"] or i["a"] != b.id or not i.has("autor") or i["autor"] == a.id:
+		if i.is_empty() or i["ok"] or i["a"] != b.id or not i.has("autor") or i["autor"] == a.id or i.autor != a.know[k].f:
 			continue
 		var liar: RefCounted = s.cast[i["autor"]]
 		if rng.randf() < 0.25 + (a.rel[b.id] as PackedFloat32Array)[Defs.CRED] * 0.4 + a.t("leitura_social") * 0.25:
@@ -678,11 +938,10 @@ func _witness(conv: Dictionary, d: Dictionary, ev: Dictionary, a: RefCounted, b:
 		if q.act.get("id", "") == "dormir":
 			continue
 		var near: bool = q.room == conv["room"]
-		if not near and not (loud > 0.85 and rng.randf() < 0.45):
+		if not near or q.loc.distance_to(a.loc) > (9.0 if loud > 0.85 else 5.0):
 			continue
 		if conv["priv"]:
-			# escutar escondido: exige estar por perto e prestar atenção
-			if not near or rng.randf() > 0.07 + q.t("fofoca") * 0.1 + q.t("leitura_social") * 0.05:
+			if not s.can_hear(q, conv) or rng.randf() > 0.07 + q.t("fofoca") * 0.1 + q.t("leitura_social") * 0.05:
 				continue
 			for k: int in [conv["info"]]:
 				if k >= 0:
@@ -758,7 +1017,8 @@ func _break_up(conv: Dictionary, d: Dictionary, a: RefCounted, b: RefCounted) ->
 			break
 
 
-func jealous(q: RefCounted, who: int, rival: int, amt: float) -> void:
+func jealous(q: RefCounted, who: int, rival: int, amt: float, heard := false) -> void:
+	hearts.notice(q, who, "ouvi" if heard else "vi", rival)
 	amt *= 0.4 + q.t("ciume") * 1.2
 	q.radd(who, Defs.CIUM, amt)
 	q.radd(rival, Defs.RESS, amt * 0.45)
@@ -773,7 +1033,7 @@ func add_info(tipo: String, a: int, b: int, verdade: bool, sal: float, seg: bool
 	# a mesma notícia recente não vira outra
 	for k: int in s.info_recent:
 		var i: Dictionary = s.infos.get(k, {})
-		if not i.is_empty() and i["tipo"] == tipo and i["a"] == a and i["b"] == b and i["ok"] == verdade and s.now - float(i["abs"]) < 2880.0:
+		if tipo != "votou" and not i.is_empty() and i["tipo"] == tipo and i["a"] == a and i["b"] == b and i["ok"] == verdade and s.now - float(i["abs"]) < 2880.0:
 			i["abs"] = s.now
 			for o: int in quem:
 				if not s.cast[o].know.has(k):
@@ -803,10 +1063,16 @@ func learn(h: RefCounted, k: int, cert: float, src: int) -> void:
 	var i: Dictionary = s.infos[k]
 	if i["a"] == h.id and i["tipo"] != "segredo":
 		return
+	var certainty: float = s.accounts.confidence(h, k, cert, src)
+	if i["tipo"] == "votou":
+		var voter: RefCounted = s.cast[i["a"]]
+		for deal: Dictionary in voter.promises:
+			if deal["a"] == h.id and deal.get("urna", -1) == k:
+				s.strat.expose(voter, deal, i["b"], k, src, certainty)
 	if h.know.has(k):
-		h.know[k]["c"] = minf(1.0, float(h.know[k]["c"]) + cert * 0.3)
+		h.know[k]["c"] = certainty
 		return
-	h.know[k] = {"c": cert, "f": src, "abs": s.now}
+	h.know[k] = {"c": cert, "f": src, "abs": s.now, "raiz": s.accounts.origin(k, src, h.id)}
 	var a := int(i["a"])
 	var b := int(i["b"])
 	if not s.cast[a].in_house():
@@ -815,7 +1081,7 @@ func learn(h: RefCounted, k: int, cert: float, src: int) -> void:
 	var why := str(i["tipo"]) + ":" + str(a)
 	match str(i["tipo"]):
 		"falou_mal", "quer_votar", "votou":
-			if i["tipo"] != "falou_mal":
+			if i["tipo"] != "falou_mal" and cert >= 0.39:
 				h.belief_vote[a] = b
 			if b == h.id:
 				var rr: PackedFloat32Array = h.rel[a]
@@ -829,15 +1095,19 @@ func learn(h: RefCounted, k: int, cert: float, src: int) -> void:
 				h.feel(2, c * 0.15, why)
 				h.feel(14, c * 0.15, why)
 				remember(h, i["tipo"] if i["tipo"] != "votou" else "voto_contra", [a, h.id], -0.7, 0.45 + bet * 0.4, "falsidade" if bet > 0.35 else "tatica", cert, src, {"info": k}, 0.9, h.room)
-				if bet > 0.45 and cert > 0.5:
-					_betrayal(h, s.cast[a], k)
+				if i["tipo"] == "votou":
+					h.memv[a] = s.now
+					if certainty >= 0.55:
+						hearts.notice(h, a, "urna" if src < 0 and i.ok and not i.seg else "relato")
+					if cert >= 0.7 and i["ok"]:
+						_betrayal(h, s.cast[a], k)
 			elif b >= 0 and (h.rel[b] as PackedFloat32Array)[Defs.AFIN] > 0.35:
 				h.radd(a, Defs.RESS, c * 0.06)
 				h.radd(a, Defs.AFIN, -c * 0.03)
 		"beijo", "noite":
 			for z: Array in [[a, b], [b, a]]:
 				if h.id != z[0] and h.id != z[1] and (h.partner == z[0] or (h.rel[z[0]] as PackedFloat32Array)[Defs.ATRA] > 0.45):
-					jealous(h, z[0], z[1], 0.45 * c if h.partner == z[0] else 0.2 * c)
+					jealous(h, z[0], z[1], 0.45 * c if h.partner == z[0] else 0.2 * c, true)
 		"alianca":
 			if b != h.id:
 				h.belief_threat[a] = minf(1.0, h.belief_threat[a] + 0.08 * c)
@@ -853,6 +1123,7 @@ func learn(h: RefCounted, k: int, cert: float, src: int) -> void:
 				own.radd(src, Defs.CONF, -0.4)
 				own.radd(src, Defs.RESS, 0.3)
 				own.radd(src, Defs.CRED, -0.25)
+				s.bonds.hurt(own, src, "segredo", 0.94, false)
 				own.feel(3, 0.3, "vazou:" + str(src))
 				own.feel(5, 0.25, "vazou:" + str(src))
 				remember(own, "promessa_quebrada", [src, a], -0.9, 0.85, "falsidade", 0.9, -1, {"segredo": true}, 0.6, own.room)
@@ -868,9 +1139,11 @@ func learn(h: RefCounted, k: int, cert: float, src: int) -> void:
 
 func _betrayal(h: RefCounted, a: RefCounted, k: int) -> void:
 	for pr: Dictionary in a.promises:
-		if pr["a"] == h.id and pr["tipo"] == "protecao" and not pr.get("q", false):
+		var at := float(s.infos[k]["abs"]) if k >= 0 else float(s.now)
+		if pr["a"] == h.id and pr["tipo"] == "protecao" and not pr.get("q", false) and at >= pr["abs"] and at - pr["abs"] < 10000.0:
 			pr["q"] = true
 			a.st["promessas_quebradas"] += 1
+			s.bonds.hurt(h, a.id, "promessa", 1.0, k < 0)
 			h.feel(1, 0.2, "traicao:" + str(a.id))
 			h.radd(a.id, Defs.AFIN, -0.2)
 			s.event("promessa_quebrada", [a.id, h.id], h.room, 0.8, {"info": k} if k >= 0 else {}, false)

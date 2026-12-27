@@ -15,7 +15,12 @@ var _smoke: Array[MeshInstance3D] = []
 var _wash: Array[OmniLight3D] = []
 var _ball: MeshInstance3D
 var _dots: SpotLight3D
-var _strobe: OmniLight3D
+const ESTILOS := ["verao", "piscina", "fantasia", "gala", "eletronica", "brasileira", "retro", "festival", "luau", "futurista"]
+var _painel := ShaderMaterial.new()
+var _luminarias := MultiMeshInstance3D.new()
+var _difusor := ShaderMaterial.new()
+var _ato := 0
+var _batida := 0.0
 var _base := Transform3D.IDENTITY
 var _t := 0.0
 var _qualidade := 2
@@ -23,6 +28,7 @@ var _qualidade := 2
 
 func setup(xf: Transform3D, px: float, pz: float, h: float) -> void:
 	_base = xf
+	_cabine(px, pz, h)
 	set_theme({})
 	var feixe := ShaderMaterial.new()
 	feixe.shader = BEAM
@@ -122,6 +128,50 @@ func setup(xf: Transform3D, px: float, pz: float, h: float) -> void:
 	_apply(0.0)
 
 
+func _cabine(px: float, pz: float, h: float) -> void:
+	var tela := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(7.5, 2.32)
+	_painel.shader = preload("res://assets/shaders/reality_palco.gdshader")
+	q.material = _painel
+	tela.mesh = q
+	tela.transform = _base * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-7.34, 1.26, 0))
+	tela.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(tela)
+	var mb := MeshBatch.new()
+	var metal := Mats.surface("metal_preto")
+	_difusor.shader = preload("res://assets/shaders/reality_lanterna.gdshader")
+	mb.sphere(Transform3D.IDENTITY, Vector3(0.075, 0.11, 0.075), _difusor, Color.WHITE, 8, 14)
+	mb.cyl(Transform3D(Basis.IDENTITY, Vector3.UP * 0.094), 0.037, 0.027, 0.051, metal, Color.WHITE, 10)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mb.commit()
+	mm.use_colors = true
+	mm.instance_count = 54
+	var fios := MeshBatch.new()
+	for k in 3:
+		var pts := PackedVector3Array()
+		var rr := PackedFloat32Array()
+		for i in 20:
+			var u := float(i) / 19.0
+			var p := Vector3(px * (u * 2.0 - 1.0), h - 0.15 - 0.55 * sin(u * PI), pz * (-1 if k == 0 else 1))
+			if k == 2:
+				p = Vector3(-px, p.y, pz * (u * 2.0 - 1.0))
+			pts.append(p)
+			rr.append(0.012)
+			if i > 0 and i < 19:
+				mm.set_instance_transform(k * 18 + i - 1, Transform3D(Basis.IDENTITY, p - Vector3.UP * 0.14))
+		fios.tube(pts, rr, metal, Color.WHITE, 5)
+	var cabos := MeshInstance3D.new()
+	cabos.mesh = fios.commit()
+	cabos.transform = _base
+	add_child(cabos)
+	_luminarias.multimesh = mm
+	_luminarias.transform = _base
+	_luminarias.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_luminarias)
+
+
 func set_theme(tema: Dictionary) -> void:
 	cores.clear()
 	for c: Variant in tema.get("cores", PADRAO):
@@ -131,12 +181,19 @@ func set_theme(tema: Dictionary) -> void:
 	while cores.size() < 4:
 		cores.append(cores[cores.size() % maxi(1, cores.size() - 1)] if cores.size() > 1 else cores[0].lightened(0.4))
 	bpm = float(tema.get("bpm", 122.0))
-	if floor_mat != null:
-		var arr := PackedColorArray()
-		for k in 4:
-			arr.append(cores[k])
-		floor_mat.set_shader_parameter("cores", arr)
-		floor_mat.set_shader_parameter("bpm", bpm)
+	_ato = clampi(int(tema.get("ato", 0)), 0, 2)
+	var estilo := maxi(0, ESTILOS.find(tema.get("estilo", "verao")))
+	var arr := PackedColorArray()
+	for k in 4:
+		arr.append(cores[k])
+	for mat: ShaderMaterial in [_painel, floor_mat]:
+		if mat == null:
+			continue
+		mat.set_shader_parameter("cores", arr)
+		mat.set_shader_parameter("estilo", estilo)
+		mat.set_shader_parameter("ato", float(_ato))
+	for k in _luminarias.multimesh.instance_count:
+		_luminarias.multimesh.set_instance_color(k, cores[(k + _ato) % 4].lerp(Color.WHITE, 0.27))
 
 
 func quality(nivel: int) -> void:
@@ -184,6 +241,9 @@ static func _dot_texture() -> ImageTexture:
 func _apply(f: float) -> void:
 	visible = true
 	var on := f > 0.01
+	_painel.set_shader_parameter("ligada", f)
+	_luminarias.visible = on
+	_difusor.set_shader_parameter("ligada", f)
 	for h in _heads:
 		h.beam.visible = on
 		if h.light != null:
@@ -209,9 +269,13 @@ func _process(dt: float) -> void:
 	if forca <= 0.01:
 		return
 	_t += dt
-	var beat := _t * bpm / 60.0
+	_batida += dt * bpm / 60.0
+	var beat := _batida
+	_painel.set_shader_parameter("batida", beat)
+	if floor_mat != null:
+		floor_mat.set_shader_parameter("batida", beat)
 	var pulso := 0.55 + 0.45 * exp(-fposmod(beat, 1.0) * 2.6)
-	var bloco := int(beat / 16.0) % 3
+	var bloco := (int(beat / 16.0) + _ato) % 3
 	for k in _heads.size():
 		var h := _heads[k]
 		var f: float = h.fase
@@ -239,14 +303,14 @@ func _process(dt: float) -> void:
 		var m := _lasers[k]
 		var i := k % 5
 		var ab := sin(_t * 0.9 + (k / 5) * 1.4) * 0.35 + 0.5
-		m.rotation = Vector3(0, 0, PI * 0.5 - 0.06 + 0.07 * sin(_t * 1.7 + i))
+		m.rotation = Vector3(0, 0, PI * 0.5 + 0.032 + 0.035 * sin(_t * 1.7 + i))
 		m.rotate_y((i - 2) * 0.22 * ab + 0.25 * sin(_t * 0.5 + (k / 5)))
 		m.set_instance_shader_parameter("cor", cores[(k / 5 + 1) % cores.size()])
-		m.set_instance_shader_parameter("forca", 1.1 * forca * (1.0 if fposmod(beat * 0.5 + i * 0.2, 1.0) < 0.8 else 0.1))
+		m.set_instance_shader_parameter("forca", 0.84 * forca * (1.0 if fposmod(beat * 0.5 + i * 0.2, 1.0) < 0.8 else 0.1))
 	for k in _wash.size():
 		var c: Color = cores[(k + int(beat / 8.0)) % cores.size()]
-		_wash[k].light_color = _wash[k].light_color.lerp(c, minf(1.0, dt * 3.0))
-		_wash[k].light_energy = 2.4 * forca * (0.7 + 0.3 * pulso)
+		_wash[k].light_color = _wash[k].light_color.lerp(c.lerp(Color("#ffecea"), 0.17), minf(1.0, dt * 3.0))
+		_wash[k].light_energy = 3.15 * forca * (0.78 + 0.22 * pulso)
 	for k in _smoke.size():
 		_smoke[k].set_instance_shader_parameter("cor", cores[k % cores.size()].lerp(Color(0.6, 0.6, 0.7), 0.35) * 0.7)
 	_dots.rotation = Vector3(-PI * 0.5, 0, 0)

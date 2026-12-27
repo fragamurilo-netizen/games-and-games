@@ -1,0 +1,140 @@
+{
+  "alegacoes": {
+    "falou_mal": "{a} falou mal de {b}",
+    "quer_votar": "{a} cogitou votar em {b}",
+    "votou": "{a} votou em {b}"
+  },
+  "perguntas": {
+    "origem": [
+      "Aquela história de que {fato}... você tava lá?",
+      "Eu fiquei com aquilo na cabeça. De onde saiu que {fato}?"
+    ],
+    "ouvir": [
+      "Ouvi que {fato}. Prefiro te perguntar direto.",
+      "Quero ouvir de você. É verdade que {fato}?"
+    ],
+    "avisar": [
+      "Eu ouvi que {fato}. Queria que você soubesse.",
+      "Posso estar por fora, mas chegou em mim que {fato}."
+    ],
+    "sondar": [
+      "Se o voto fosse agora, ia em quem?",
+      "Vamos falar de jogo? Quem tá na sua mira?"
+    ],
+    "mudanca": [
+      "Antes era {antes}. Na hora, você votou em {depois}. O que mudou?",
+      "Você falou em {antes} e acabou votando em {depois}. Quando decidiu?"
+    ]
+  },
+  "respostas": {
+    "relato": [
+      "Eu tava lá. Ouvi com meus próprios ouvidos.",
+      "Ouvi, sim. Não tô repetindo conversa dos outros."
+    ],
+    "elo": [
+      "Foi {nome} que me contou. Eu não vi.",
+      "Foi {nome} que me falou. Não ouvi isso de quem disse."
+    ],
+    "recua": [
+      "Eu aumentei a história. Não devia ter te falado aquilo.",
+      "Eu passei do ponto. Não tenho como sustentar isso."
+    ],
+    "reserva": [
+      "Eu prometi que ia guardar o nome.",
+      "Se eu te disser, amanhã ninguém confia em mim."
+    ],
+    "confirma": [
+      "É verdade. Ia te falar, eu só não sabia como.",
+      "Fui eu, sim. Não vou ficar dando volta."
+    ],
+    "nega": [
+      "Não. Da onde tiraram isso?",
+      "Não fiz isso. Tão misturando as coisas."
+    ],
+    "silencio": [
+      "Hoje eu não vou falar disso.",
+      "Não quero me explicar agora. Me dá um tempo."
+    ],
+    "alerta": [
+      "Valeu por me contar. Vou prestar atenção.",
+      "Eu desconfiava. Mas preciso ouvir o outro lado."
+    ],
+    "palpite": [
+      "Hoje? Em {nome}. Mas o jogo muda rápido.",
+      "Tô pensando em {nome}. Não leva isso pro quarto, tá?"
+    ],
+    "muda": [
+      "Mudei de ideia perto da votação. Devia ter te procurado.",
+      "Eu pensei melhor. Não dava mais pra ir naquele nome."
+    ]
+  },
+  "volta": {
+    "relato": [
+      "Isso muda as coisas pra mim.",
+      "Você tem certeza do que ouviu?"
+    ],
+    "elo": [
+      "Então já passou por mais de uma pessoa.",
+      "Tá. Até aqui eu só tenho uma versão."
+    ],
+    "recua": [
+      "E eu levando isso a sério.",
+      "Quase comprei uma briga por nada."
+    ],
+    "reserva": [
+      "Só não me pede pra agir no escuro.",
+      "Tudo bem. Por enquanto, eu vou observar."
+    ],
+    "confirma": [
+      "Era isso que eu precisava ouvir.",
+      "Preferia ter sabido por você."
+    ],
+    "nega": [
+      "Entendi. Tem duas versões e eu tô no meio.",
+      "Não vou comprar essa briga sem entender direito."
+    ],
+    "silencio": [
+      "Tá. Eu respeito.",
+      "Tudo bem, a gente para por aqui."
+    ],
+    "alerta": [
+      "Só não decide nada de cabeça quente.",
+      "Vai com calma. Eu ainda tô juntando as peças."
+    ],
+    "palpite": [
+      "Vou pensar nisso até a votação.",
+      "Entendi. Quero ver se o resto da casa vai junto."
+    ],
+    "muda": [
+      "Podia ter me dado um toque.",
+      "Tudo bem mudar. O problema foi eu descobrir na hora."
+    ]
+  },
+  "fecho": {
+    "relato": "Se precisar, eu repito na frente de todo mundo.",
+    "elo": "Só não fala que fui eu que te passei o nome.",
+    "recua": "Desculpa. Eu devia ter falado isso antes.",
+    "reserva": "Não quero que isso sobre pra outra pessoa.",
+    "confirma": "É melhor a gente se acertar aqui.",
+    "nega": "Eu também queria entender quem ganhou com essa história.",
+    "silencio": "Valeu por entender.",
+    "alerta": "Eu vou conversar antes de tomar partido.",
+    "palpite": "Espero não me arrepender de te contar.",
+    "muda": "Se acontecer de novo, eu falo com você."
+  },
+  "estado": {
+    "nova": "Relato recebido",
+    "relato": "Diz que presenciou",
+    "elo": "Outra fonte citada",
+    "recua": "Relato retirado",
+    "reserva": "Fonte preservada",
+    "confirma": "Confirmou a versão",
+    "nega": "Versões em conflito",
+    "silencio": "Preferiu não falar",
+    "alerta": "Alvo avisado",
+    "palpite": "Intenção declarada",
+    "muda": "Explicou a mudança",
+    "troca": "Mudança no voto",
+    "bateu": "Votou como disse"
+  }
+}

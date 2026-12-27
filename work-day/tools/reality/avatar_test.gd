@@ -16,12 +16,14 @@ const POSES := ["em_pe", "conversar", "ouvir", "discutir", "chorar", "rir", "and
 	"dancar", "dj", "limpar", "lavar_roupa", "relaxar", "celebrar", "prova_equilibrio", "prova_segurar", "sentado_borda", "jogar_cartas", "apontar", "saco", "bicicleta", "abdominal", "supino", "deitado_junto", "fumar", "vomitar"]
 const EMOTIONS := ["felicidade", "tristeza", "ansiedade", "raiva", "medo", "vergonha", "culpa", "orgulho", "esperanca", "frustracao", "solidao",
 	"saudade", "tedio", "entusiasmo", "desconfianca", "alivio", "estresse", "euforia", "exaustao"]
-const NO_CHAO := ["desmaio", "flexao", "bananeira"]        # a cabeça perto do piso faz parte
+const NO_CHAO := ["desmaio", "flexao", "bananeira", "agachado"]        # a cabeça perto do piso faz parte
 const DT := 1.0 / 30.0
 
 var fails: Array = []
 var checks := 0
 var worst := {}
+var palms := {}
+var palm_error := {}
 
 
 func _ready() -> void:
@@ -32,6 +34,13 @@ func _ready() -> void:
 			n = int(a.substr(4))
 		elif a.begins_with("--semente="):
 			seed_v = int(a.substr(10))
+	var vis := preload("res://scripts/reality/view/articulation.gd").new()
+	vis.line("Pá!", 0.0)
+	check(vis.sample(0.07).w > 0.85, "fecha a boca no P")
+	check(vis.sample(0.3).x > 0.88, "abre a mandíbula no A")
+	check(vis.sample(0.91).length() < 0.05, "pausa na exclamação")
+	vis.line("U", 0.0)
+	check(vis.sample(0.4).z > 0.8, "projeção do lábio no U")
 	Wardrobe.data()
 	_test_looks()
 	var rng := RandomNumberGenerator.new()
@@ -79,6 +88,8 @@ func _ready() -> void:
 					"drunk": 0.5 if k % 5 == 0 else 0.0, "look_at": Vector3(i * 3.0 + 1.0, 1.5, 2.0), "energy": 0.3 + 0.07 * (k % 10), "seat": 0.97 if pose == "bicicleta" else 0.46}, 0.31, DT)
 				cost += Time.get_ticks_usec() - t1
 				_body_ok(a, pose)
+				if pose == "cozinhar" and f == 11:
+					_check_pan(a.anim)
 		for s: String in Dance.STYLES:
 			a.dance_style = s
 			for f in 10:
@@ -99,6 +110,10 @@ func _ready() -> void:
 	_reactions(avs[1])
 	await _swap(avs[1])
 	await _portrait(avs[2])
+	for kind: String in palms:
+		if kind in ["abraco", "maos_dadas", "danca_junto"]:
+			check(palms[kind] < 0.045, "contato das palmas em " + kind)
+		print("distância palma-alvo %s em mm, média %.2f, maior %.2f" % [kind, (palm_error[kind] as Array).reduce(func(a: float, b: float) -> float: return a + b, 0.0) * 1000.0 / palm_error[kind].size(), palms[kind] * 1000.0])
 	for k: String in worst:
 		print("mão até o alvo, pior caso %s: %.1f cm" % [k, worst[k] * 100.0])
 	if fails.is_empty():
@@ -119,6 +134,24 @@ func check(ok: bool, msg: String) -> void:
 	checks += 1
 	if not ok:
 		fails.append(msg)
+
+
+func _check_pan(anim: Object) -> void:
+	# a mão só segura o cabo enquanto mexe, prova ou tempera, depois de chegar e antes de sair
+	var step: Array = preload("res://scripts/reality/view/avatar_use.gd").cook_step(anim.t, anim._var)
+	if step[0] == "picar" or step[1] < 0.15 or step[1] > 0.85 or anim._blend < 1.0 or anim.pose_t < 1.0:
+		return
+	for item: Array in anim.items:
+		if item[0] == "frigideira":
+			var hand := -int(anim.style.get("mao", -1))
+			var palm: Transform3D = anim.palm_at(anim._cur_rot, anim._cur_root, hand)
+			var local: Vector3 = (item[1] as Transform3D).affine_inverse() * palm.origin
+			var axis := Vector3(0, 0.016, clampf(local.z, -0.276, -0.155))
+			var distance := axis.distance_to(local)
+			worst["frigideira"] = maxf(distance, float(worst.get("frigideira", 0.0)))
+			check(distance < 0.05, "mão fora do cabo da frigideira " + str(local))
+			return
+	check(false, "pose de cozinha sem frigideira")
 
 
 func _test_looks() -> void:
@@ -144,7 +177,7 @@ func _test_looks() -> void:
 			check((DB.clothes["calcados"] as Dictionary).has(q["calcado"]), "calçado desconhecido: " + str(q["calcado"]))
 			check(q == Wardrobe.outfit(p, i, o), "look não se repete com a mesma semente")
 	check(styles.size() >= 14, "poucos penteados: %d" % styles.size())
-	check(builds.size() == 12, "faltou biotipo: %d" % builds.size())
+	check(builds.size() == 20, "faltou biotipo: %d" % builds.size())
 	check(skins.size() > 150, "tons de pele repetidos")
 	for k in 3:
 		check(tones[k] >= 30, "tons desequilibrados: %s" % str(tones))
@@ -165,7 +198,7 @@ func _body_ok(a: Node3D, tag: String) -> void:
 		check(d.z < 0.22, "joelho ao contrário em %s" % tag)
 	if tag not in Avatar.Anim.LYING and tag not in Avatar.Anim.WATER and not tag.begins_with("transição"):
 		var top: Vector3 = an.fk(an._cur_rot, an._cur_root, B.CABECA).origin
-		check(top.y > 0.55 or tag in NO_CHAO, "cabeça no chão em " + tag)
+		check(top.y > 0.55 or tag in NO_CHAO, "cabeça no chão em %s (%.2f m)" % [tag, top.y])
 
 
 func _feet_ok(a: Node3D, tag: String, up: float) -> void:
@@ -211,6 +244,11 @@ func _pair(a: Node3D, b: Node3D, kind: String) -> void:
 		_body_ok(q, kind)
 		var an: Object = q.anim
 		for c: Dictionary in an.contacts:
+			var miss: float = an.palm_at(an._cur_rot, an._cur_root, c.side).origin.distance_to(c.at)
+			if not palm_error.has(kind):
+				palm_error[kind] = []
+			palm_error[kind].append(miss)
+			palms[kind] = maxf(palms.get(kind, 0.0), miss)
 			var hand: Transform3D = an.fk(an._cur_rot, an._cur_root, B.MAO_E if c["side"] == 1 else B.MAO_D)
 			var d := absf(hand.origin.distance_to(c["at"]) - sqrt(pow(0.05 * an.H, 2.0) + 0.022 * 0.022))
 			worst[kind] = maxf(float(worst.get(kind, 0.0)), d)

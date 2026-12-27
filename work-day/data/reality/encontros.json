@@ -1,0 +1,345 @@
+{
+  "sessao": {"nome": "Assistir no telão", "contexto": "a sessão no sofá", "convites": ["Vamos sentar ali na frente? Quero ver o que vai passar.", "Guarda um lugar pra mim no sofá? Vamos ver o telão.", "Topa uma pausa no sofá pra assistir comigo?"], "sim": ["Claro. Só não vale dormir.", "Vou sim, vamos.", "Tá, mas você não vai falar o tempo todo, né?"], "volta": ["Naquela hora no sofá a gente até esqueceu das câmeras.", "Quando a gente for assistir de novo me chama!"], "tom": "leve"},
+  "roda_fogo": {"nome": "Sentar junto ao fogo", "contexto": "a conversa perto do fogo", "convites": ["Bora lá fora? Tem um lugar vago do meu lado.", "Queria ficar um pouco no jardim. Vem comigo?", "Senta comigo perto do fogo? Bateu uma saudade de casa."], "sim": ["Se eu começar a rir, você já sabe.", "Vamos. A noite tá bonita.", "Claro! Tá um friozinho gostoso."], "volta": ["Gostei daquele papo do lado de fora.", "Tava pensando naquela noite perto do fogo."], "tom": "carinho"},
+  "sinuca": {"nome": "Jogar sinuca", "contexto": "a partida de sinuca", "convites": ["Topa uma melhor de cinco na sinuca?", "A mesa tá livre. Vamos bater uma bola?", "Dizem que você joga bem. Me mostra?", "Quero ver se sua mira é boa mesmo. Vem pra mesa?"], "sim": ["Só se não chorar quando perder.", "Vai lá que eu já vou.", "Tá valendo! Você começa."], "volta": ["Ainda lembro da nossa partida. Quando tem revanche?", "Depois da sinuca eu até esqueci do voto."], "tom": "leve"},
+  "refeicao": {
+    "nome": "Preparar marmitas juntos",
+    "contexto": "as marmitas que fizeram juntos",
+    "convites": [
+      "Eu vou picando as coisas e você acerta o tempero. Pode ser?",
+      "Me ensina aquele seu jeito de fazer arroz? Eu separo as marmitas.",
+      "Tem gente que ainda nem comeu. Monta uns pratos comigo?",
+      "Dá uma força aqui? Com duas pessoas a gente adianta o almoço.",
+      "Queria deixar alguma coisa pronta pra depois da prova. Me ajuda?",
+      "A gente podia deixar umas marmitas na geladeira. Topa, {nome}?"
+    ],
+    "sim": ["Claro. Eu pego os potes e vamos.","Tá, mas eu quero provar primeiro!","Bora! Faz tempo que eu não cozinho com alguém.","Deixa o tempero comigo."],
+    "volta": ["Eu lembrei de você quando fui esquentar a comida.", "Tem que ter outra rodada daquelas marmitas, hein?", "Sabe o que me fez bem? Aquele tempo com você na cozinha."],
+    "tom": "leve"
+  },
+  "meditacao": {
+    "nome": "Respirar juntos no sofá",
+    "contexto": "a pausa para respirar",
+    "convites": [
+      "Vem respirar comigo no sofá um minutinho? Sem falar de jogo.",
+      "Eu tô precisando desacelerar um pouco. Vem junto?",
+      "Posso te chamar pra fazer uma coisa diferente? Uma pausa em silêncio.",
+      "Topa um minuto de olhos fechados, só ouvindo a respiração?",
+      "Às vezes me ajuda ter alguém por perto. Vem meditar comigo?"
+    ],
+    "sim": ["Vamos. Quero ver se a cabeça dá uma trégua.", "Topo. Vou tentar acompanhar você.", "Me espera. Vou ali sentar com você.", "Eu tava precisando disso, sabia?"],
+    "volta": ["Fazia tempo que eu não parava assim. Gostei.", "Lembra da pausa que a gente fez? Ainda faço quando bate a ansiedade.", "Eu achava que tinha que falar o tempo todo com você. Aquele silêncio foi bom."],
+    "tom": "carinho"
+  },
+  "sofa": {
+    "nome": "Descansar no sofá",
+    "contexto": "um pouco de companhia",
+    "convites": [
+      "Quer sentar comigo ali? Pode ser sem papo nenhum.",
+      "Tô precisando de cinco minutos longe do barulho. Vem?",
+      "Você tá mais na sua hoje. Cabe mais um ali no sofá?",
+      "Posso te fazer companhia um pouquinho?",
+      "Cabe nós dois no sofá. Topa?",
+      "Quer ficar aqui do meu lado um pouco?",
+      "{nome}, vem sentar. Nem precisa dizer nada.",
+      "Que tal uma pausa no sofá?",
+      "Eu vou ali descansar. Gosto da sua companhia, sabe?",
+      "Posso sentar com você?",
+      "A gente pode só ficar de boa ali na sala?"
+    ],
+    "sim": [
+      "Vem. É bom ter alguém por perto.",
+      "Eu tava mesmo precisando parar um pouco.",
+      "Bora. Hoje eu só quero um canto quieto.",
+      "Tá. Chega mais.",
+      "Vou com você, mas se eu dormir me acorda.",
+      "Boa. Vou pegar uma almofada.",
+      "Pode ser. Hoje tá puxado.",
+      "Eu quero sim.",
+      "Vamos. Cansei de ficar de pé."
+    ],
+    "volta": [
+      "Lembra daquela pausa no sofá? Me fez bem.",
+      "Aquele dia no sofá... valeu por ficar ali comigo.",
+      "Às vezes eu só queria voltar praquele sofá com você.",
+      "A gente nem precisou falar muito lá no sofá, né?"
+    ],
+    "tom": "carinho"
+  },
+  "treinar": {
+    "nome": "Treinar em dupla",
+    "contexto": "o treino em dupla",
+    "convites": [
+      "Se eu for só, vou enrolar. Puxa um treino comigo?",
+      "Tô com a cabeça a mil. Vamos gastar essa energia?",
+      "Faz uma série comigo? Você conta as minhas e eu conto as suas.",
+      "{nome}, me acompanha na academia?",
+      "Me ajuda a pegar o ritmo? Queria treinar um pouco.",
+      "Treino curto, prometo. Topa?",
+      "Bora. Se a gente sentar agora, acabou o treino.",
+      "Quero ver se eu acompanho seu ritmo. Vamos?",
+      "Eu tô indo fazer exercício. Vai também?",
+      "A gente podia fazer uma série juntos, o que acha?",
+      "Você marca o meu tempo e eu marco o seu?",
+      "Me convence a sair daqui e ir pra academia?",
+      "Queria cansar o corpo um pouco. Me acompanha?",
+      "Bora botar essa preguiça pra correr?",
+      "Se eu começar a reclamar, finge que não ouviu. Vamos treinar?",
+      "Vem alongar comigo antes do treino, {nome}?"
+    ],
+    "sim": [
+      "Vou, mas no meu ritmo.",
+      "Topo. Só não vem roubar na contagem.",
+      "Fechou. Hoje eu não fujo.",
+      "Deixa só eu prender o tênis.",
+      "Partiu. Mas começa devagar.",
+      "Eu ia te chamar agora mesmo.",
+      "Topo. Eu conto, você começa.",
+      "Se for pra sofrer, vamos juntos.",
+      "Vou. Me dá um toque se eu fizer errado.",
+      "Era o empurrão que tava faltando.",
+      "Bora fazer esse treino render.",
+      "Só não vale desistir no meio, hein."
+    ],
+    "volta": [
+      "Ainda tô sentindo aquele nosso treino. E você?",
+      "Sabe que eu rendo mais quando a gente treina junto?",
+      "O treino com você passou voando.",
+      "Aquele treino me tirou umas coisas da cabeça.",
+      "Até que eu gostei de treinar com você."
+    ],
+    "tom": "leve"
+  },
+  "jogos": {
+    "nome": "Jogar uma partida",
+    "contexto": "a partida na sala de jogos",
+    "convites": [
+      "Uma partida pra decidir quem lava a louça? Brincadeira. Ou não.",
+      "Tem coragem de me enfrentar num jogo sem valer nada?",
+      "Chega de falar em voto. Bora jogar uma?",
+      "Uma partida rapidinha? Juro que sei perder.",
+      "{nome}, bora desempatar o dia com um jogo?",
+      "Você leva jogo a sério? Bora testar?",
+      "Vai uma partida?",
+      "Queria jogar um pouco. Faz dupla comigo?",
+      "Quem ganhar escolhe o próximo jogo. Topa?",
+      "Uma melhor de três, vai?",
+      "Preciso distrair a cabeça. Joga comigo?"
+    ],
+    "sim": [
+      "Se perder, sem desculpa, hein.",
+      "Uma só. E nada de facilitar pra mim.",
+      "Quero ver essa confiança toda na hora.",
+      "Mas eu escolho o jogo.",
+      "Bora, hoje eu tô com sorte.",
+      "Vamos. Sem apostar nada.",
+      "Tá bom, só não fica de cara se eu ganhar.",
+      "Puxa a cadeira que eu vou."
+    ],
+    "volta": [
+      "Fiquei pensando na nossa partida. Tem revanche?",
+      "Dei risada na nossa partida. Topa outra hora?",
+      "Já dá pra marcar outra partida?",
+      "Nosso jogo me fez esquecer o resto por um tempo."
+    ],
+    "tom": "leve"
+  },
+  "piscina_borda": {
+    "nome": "Molhar os pés na piscina",
+    "contexto": "a pausa na beira da piscina",
+    "convites": [
+      "Eu vou molhar os pés. Vem comigo?",
+      "Tem um solzinho lá fora. Bora pra beira da piscina?",
+      "Vem sentar na borda. Quero ver se essa água tá gelada.",
+      "Tô indo ali na borda. Vamos?",
+      "Que tal largar tudo e ir molhar os pés?",
+      "Você também tá querendo um ar? Vem pra piscina.",
+      "Bora conversar na beira da água, {nome}?"
+    ],
+    "sim": [
+      "Se me jogar na água, eu te puxo junto.",
+      "Vou. Só os pés, hein!",
+      "Era disso que eu precisava.",
+      "Tá, eu levo uma toalha.",
+      "Vamos lá. Tô precisando sair um pouco.",
+      "Vou sim, me espera.",
+      "Opa. Já tô indo."
+    ],
+    "volta": [
+      "A gente podia repetir aquela pausa na piscina.",
+      "Sabe a hora que a gente sentou na borda? Até esqueci das câmeras.",
+      "Pensei na gente lá na piscina hoje.",
+      "Aquela pausa na beira da água valeu a pena."
+    ],
+    "tom": "carinho"
+  },
+  "dancar": {
+    "nome": "Dançar na festa",
+    "contexto": "a dança na festa",
+    "convites": [
+      "Essa eu não vou dançar sem você. Vem?",
+      "Me ensina aquele passo?",
+      "Bora pra pista? Eu prometo não pisar no seu pé.",
+      "Uma música só, {nome}. Vem?",
+      "Duvido você dançar essa comigo.",
+      "Me tira daqui, vamos dançar!",
+      "Vem improvisar comigo na pista?",
+      "Você dança?"
+    ],
+    "sim": [
+      "Vamos inventar um passo só nosso.",
+      "Topo, mas eu sou do time dos dois pés esquerdos.",
+      "Agora você falou a minha língua.",
+      "Nem precisava pedir duas vezes.",
+      "Já tô indo!",
+      "Dançar eu danço. Bem é outra história.",
+      "Tá, mas você puxa o passo."
+    ],
+    "volta": [
+      "Me peguei fazendo aquele passo da festa de novo.",
+      "Nunca mais vou ouvir aquela batida sem lembrar de você.",
+      "Ainda tô com aquela música da festa na cabeça.",
+      "A gente se divertiu na pista, né?"
+    ],
+    "tom": "leve"
+  },
+  "lavar_louca": {
+    "nome": "Dividir a louça",
+    "contexto": "a louça que dividiram",
+    "convites": [
+      "Se eu lavar, você seca? A pia já tá pedindo socorro.",
+      "Vamos resolver essa louça antes que vire discussão?",
+      "Me dá uma força na pia? Deixo as panelas comigo.",
+      "{nome}, pega um pano pra mim? Vou atacar essa pia.",
+      "Me ajuda a dar um jeito na cozinha?",
+      "Dá tempo de deixar a pia em ordem. Divide comigo?",
+      "Bora fazer uma boa ação? Eu começo pela louça.",
+      "Se eu pegar as panelas, você fica com os copos?",
+      "Ô {nome}, me dá um minuto lá na pia?",
+      "Eu seco. Topa lavar?",
+      "Tava pensando em adiantar a louça. Vem?",
+      "Quer companhia pra encarar a pia?",
+      "Tenho uma proposta muito glamourosa. Eu, você e a louça.",
+      "Vem comigo dar um trato na cozinha?",
+      "Eu faço a parte chata. Qual parte você acha chata?",
+      "Me salva com esses pratos, {nome}?"
+    ],
+    "sim": [
+      "Me passa o pano. Em dois a gente acaba logo.",
+      "Bora. Hoje não sobra pra ninguém.",
+      "Vou sim. Guarda um pedaço da bancada pra mim.",
+      "Vambora, antes que apareça mais coisa.",
+      "Pode deixar os copos por minha conta.",
+      "Tá bom. Mas amanhã é a vez dos outros.",
+      "Só porque é você, hein.",
+      "Vou lá pegar detergente.",
+      "Bora tirar isso da frente.",
+      "Tá, mas você me deve uma.",
+      "Vamos. Eu odeio pia cheia.",
+      "Tá bom. Puxa a cadeira pro lado que eu já vou."
+    ],
+    "volta": [
+      "Sabe aquele dia que você dividiu a louça comigo? Não esqueci.",
+      "Foi bom ter ajuda naquela pia, viu?",
+      "Já fiz muita coisa pra fugir de conversa. Até lavar louça com você.",
+      "A gente até que funciona bem naquela cozinha.",
+      "Eu tava lembrando da gente na pia. Em dois rende, né?"
+    ],
+    "tom": "reparo"
+  },
+  "agora_nao": [
+    "Agora eu queria ficar na minha. Tudo bem?",
+    "Hoje não vai dar. Tô sem cabeça.",
+    "Valeu por chamar, mas vou passar essa.",
+    "Não, valeu. Vou ficar por aqui.",
+    "Tô querendo um pouco de silêncio.",
+    "Não tô a fim, {nome}.",
+    "Passo dessa vez.",
+    "Valeu por lembrar de mim, mas hoje não vai dar.",
+    "Agora eu não quero.",
+    "Prefiro ficar aqui. Vai lá.",
+    "Não leva a mal. Preciso de um tempo.",
+    "Deixa pra outra.",
+    "Hoje minha bateria acabou.",
+    "Melhor não, viu?"
+  ],
+  "depois": [
+    "Agora não consigo. Me chama de novo mais tarde?",
+    "Pode ser daqui a pouco? Preciso de um tempo.",
+    "Pode me chamar mais tarde?",
+    "Espera um pouco? Depois você me chama.",
+    "Agora tá ruim. Me lembra depois?",
+    "Daqui a pouco, pode ser?",
+    "Fica pra mais tarde?",
+    "Quero, mas não agora. Passa aqui depois?",
+    "Me dá um tempinho e a gente vê?",
+    "Volta daqui a pouco, {nome}?"
+  ],
+  "retomar": [
+    "Voltei, como a gente combinou. Ainda anima?",
+    "E agora, melhorou a hora?",
+    "Você falou pra eu voltar depois. Bora?",
+    "E aí, {nome}? Ainda tá de pé o convite.",
+    "Eu falei que vinha te chamar. Quer ir agora?",
+    "Agora dá pra gente ir?"
+  ],
+  "acolhe": [
+    "Tranquilo. Até depois.",
+    "Tudo bem, claro.",
+    "Tá certo. Vai no seu tempo.",
+    "Claro. Fica bem.",
+    "De boa.",
+    "Tudo certo, {nome}.",
+    "Pode deixar.",
+    "Beleza, vou lá.",
+    "Sem problema.",
+    "Tá. A gente se vê.",
+    "Tá bom. Até já."
+  ],
+  "combinado": [
+    "Fechou. Eu te chamo.",
+    "Tá, te procuro depois.",
+    "Combinado.",
+    "Beleza, eu volto.",
+    "Tá, então fica pra mais tarde.",
+    "Fechado. A gente se fala.",
+    "Vou lembrar, hein.",
+    "Eu passo aqui depois.",
+    "Tá bom, {nome}."
+  ],
+  "lembranca": [
+    "Eu lembro. Foi bom ter esse tempo com você.",
+    "E eu achando que só eu tinha guardado isso.",
+    "Foi a melhor parte do meu dia.",
+    "Lembro sim, {nome}.",
+    "É. Eu tava precisando daquilo.",
+    "Sabe que eu faria de novo?",
+    "Não esqueci, não.",
+    "O tempo passou tão rápido, né?",
+    "Eu tava lembrando disso agora.",
+    "Foi bom mesmo.",
+    "Também guardei esse momento."
+  ],
+  "convite": "Convite de {nome} para {atividade}\n“{fala}”",
+  "recordar": "{nome} lembrou de vocês dois\n“{fala}”",
+  "tambem": "Eu também lembro",
+  "mudar": "Mudar de assunto",
+  "desvia": [
+    "Depois a gente fala disso? Hoje minha cabeça tá longe.",
+    "Lembro, mas vamos falar de outra coisa?",
+    "Tô pensando em outra coisa agora, desculpa.",
+    "A gente fala disso outra hora?"
+  ],
+  "opcoes": [
+    "Bora",
+    "Mais tarde",
+    "Prefiro ficar na minha"
+  ],
+  "por_humor": {
+    "estresse": "Quero baixar a bola um pouco. {convite}",
+    "ansiedade": "Minha cabeça não para. {convite}",
+    "solidao": "Hoje senti falta de companhia. {convite}",
+    "saudade": "Bateu uma saudade de casa. {convite}",
+    "tedio": "Esse dia não passa. {convite}"
+  }
+}

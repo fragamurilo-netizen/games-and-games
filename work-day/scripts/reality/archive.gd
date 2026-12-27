@@ -18,27 +18,67 @@ static func save(g: Node, name_: String) -> bool:
 	return true
 
 
-static func history() -> Array:
-	var p := DIR + "historico.json"
+static func history(root := DIR) -> Array:
+	var p := root + "historico.json"
 	if not FileAccess.file_exists(p):
 		return []
 	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
 	return v if v is Array else []
 
 
-static func store(g: Node) -> void:
+static func store(g: Node, root := DIR) -> void:
 	var s: RefCounted = g.s
-	var h := history()
+	DirAccess.make_dir_recursive_absolute(root + "edicoes")
+	var file := "edicoes/%d-%d.sav" % [int(Time.get_unix_time_from_system() * 1000000), s.seed_v]
+	if not s.save_file(root + file): file = ""
+	var h := history(root)
 	var fin: Array = s.out_order.filter(func(o: Dictionary) -> bool: return o["tipo"] == "final")
 	var pct: Dictionary = s.results[-1]["pct"]
-	h.push_front({"programa": g.programa, "quando": Time.get_date_string_from_system(), "dias": s.day(), "modo": g.mode, "seed": s.seed_v,
+	h.push_front({"programa": g.programa, "partida": file, "pessoas": s.cast.map(func(p: RefCounted) -> String: return p.nome), "edicao": s.cfg.get("edicao", 1), "quando": Time.get_date_string_from_system(), "dias": s.day(), "modo": g.mode, "seed": s.seed_v,
 		"campeao": CastGen.card(s.cast[s.champion]), "vice": s.cast[fin[-1]["id"]].nome if not fin.is_empty() else "",
 		"finalistas": [s.cast[s.champion].apelido] + fin.map(func(o: Dictionary) -> String: return s.cast[o["id"]].apelido), "pct": pct.values().max(),
-		"momentos": s.story.arcs.filter(func(a: Dictionary) -> bool: return a["caps"].size() > 0).slice(0, 14).map(func(a: Dictionary) -> String: return "Dia %d. %s" % [a["ini"], a["caps"][-1]["txt"]]),
+		"momentos": highlights(s),
 		"stats": {"beijos": int(s.cast.reduce(func(x: int, p: RefCounted) -> int: return x + p.st["beijos"], 0) / 2.0), "conflitos": int(s.cast.reduce(func(x: int, p: RefCounted) -> int: return x + p.st["conflitos"], 0) / 2.0), "audiencia": s.audience.ratings.max()},
 		"depois": afterlife(s).map(func(x: Dictionary) -> String: return x["txt"])})
-	var f := FileAccess.open(DIR + "historico.json", FileAccess.WRITE)
+	var f := FileAccess.open(root + "historico.json", FileAccess.WRITE)
+	if f == null: return
 	f.store_string(JSON.stringify(h.slice(0, 60)))
+
+
+static func highlights(s: RefCounted) -> Array:
+	var pool := []
+	var chosen := []
+	for a: Dictionary in s.story.arcs:
+		var idx: int = a.caps.size() - 1
+		if a.fase == "fim" and idx > 0 and a.caps[idx].ev < 0: idx -= 1
+		if idx < 0: continue
+		var c: Dictionary = a.caps[idx]
+		var score: float = minf(1.0, 0.12 * idx) + 0.42 * a.calor
+		if a.tipo in ["palco", "companhia", "versao", "reparo", "retorno"]: score += 0.65
+		pool.append({"dia": c.dia, "txt": c.txt, "nome": a.titulo, "tipo": a.tipo, "score": score})
+	var kinds := {}
+	var days := {}
+	var used := {}
+	while not pool.is_empty() and chosen.size() < 14:
+		var highest := -INF
+		var pick := -1
+		for i in pool.size():
+			var item: Dictionary = pool[i]
+			if used.has(item.txt): continue
+			var score: float = item.score - 0.73 * kinds.get(item.tipo, 0) - 0.64 * days.get(item.dia, 0)
+			if score > highest:
+				highest = score
+				pick = i
+		if pick < 0: break
+		var c: Dictionary = pool.pop_at(pick)
+		used[c.txt] = true
+		kinds[c.tipo] = int(kinds.get(c.tipo, 0)) + 1
+		days[c.dia] = int(days.get(c.dia, 0)) + 1
+		chosen.append(c)
+	chosen.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.dia < y.dia)
+	return chosen.map(func(c: Dictionary) -> String:
+		var caption: String = c.nome + "  ·  " + c.txt if c.txt.begins_with("“") else c.txt
+		return "Dia %d. %s" % [c.dia, caption])
 
 
 static func afterlife(s: RefCounted) -> Array:

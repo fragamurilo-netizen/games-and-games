@@ -1,0 +1,7 @@
+[
+ ["sequencia", ["abaixo","sede",0.065], ["seletor", ["agir","beber_agua"], ["agir","comer"]]],
+ ["sequencia", ["abaixo","fome",0.06], ["seletor", ["agir","comer"], ["agir","beliscar"]]],
+ ["sequencia", ["abaixo","sono",0.045], ["seletor", ["agir","cochilar"], ["agir","dormir"]]],
+ ["sequencia", ["abaixo","higiene",0.025], ["seletor", ["agir","banho"], ["agir","ducha"]]],
+ ["sequencia", ["acima","estresse",0.84], ["abaixo","privacidade",0.22], ["seletor", ["agir","confessionario"], ["agir","cama_pensando"]]]
+]

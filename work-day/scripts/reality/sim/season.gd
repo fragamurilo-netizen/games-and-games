@@ -1,4 +1,7 @@
 extends RefCounted
+const PublicMoments := preload("res://scripts/reality/sim/public_moments.gd")
+const Routine = preload("res://scripts/reality/sim/routine.gd")
+const Lineup = preload("res://scripts/reality/sim/lineup.gd")
 ## Uma temporada inteira, sem tela: relógio por eventos, rotina, cerimônias, público, salvar e carregar.
 ## A tela só lê o estado daqui. Com a mesma semente e as mesmas escolhas, a edição se repete igual.
 
@@ -61,6 +64,11 @@ var debug := false
 var talk: RefCounted = null
 var space: RefCounted
 var social: RefCounted
+var encounters: RefCounted
+var accounts: RefCounted
+var bonds: RefCounted
+var objects: RefCounted
+var climate: RefCounted
 var strat: RefCounted
 var audience: RefCounted
 var story: RefCounted
@@ -107,27 +115,24 @@ func create(c: Dictionary, sd: int, cards: Array = [], player_ix := -1) -> void:
 	_calendar()
 	now = 9.0 * 60.0
 	for p: RefCounted in cast:
+		Routine.ensure(p)
 		p.last_upd = now
+		climate.ensure(p)
+		Routine.Presentation.review(self, p)
 		p.next = now + 5 + p.id * 4.0
+	if cfg.has("legado"): preload("res://scripts/reality/sim/legacy.gd").inherit_season(self)
+	Routine.open_task(self)
+	objects.ensure()
 	event("chegada", inside.duplicate(), "S", 0.6, {}, false)
 	acts.cenas.begin()
 
 
 func _arrive() -> void:
-	## Todo mundo entra junto, mas cada um no seu espaço: espiral aberta a partir da porta, virados para dentro.
-	var mid: Vector3 = space.entrance
+	var center: Vector3 = space.center.get("S", space.entrance)
+	var spots: PackedVector3Array = space.welcome_spots(cast.size(), center)
 	for p: RefCounted in cast:
-		var k: int = p.id
-		p.loc = space.stand_near(space.entrance, 0.55 + 0.52 * sqrt(float(k)), k * 2.39996)
-		for t in 6:
-			var clash := false
-			for q: RefCounted in cast:
-				if q.id < k and q.loc.distance_to(p.loc) < 0.62:
-					clash = true
-			if not clash:
-				break
-			p.loc = space.stand_near(space.entrance, 0.9 + 0.52 * sqrt(float(k)) + t * 0.45, k * 2.39996 + t * 1.1)
-		var d: Vector3 = mid - p.loc
+		p.loc = spots[p.id]
+		var d: Vector3 = center - p.loc
 		p.yaw = atan2(d.x, d.z) if d.length() > 0.2 else 0.0
 
 
@@ -135,8 +140,18 @@ func _mods() -> void:
 	space = Space.new()
 	space.setup()
 	space.host = weakref(self)
+	objects = preload("res://scripts/reality/sim/amenities.gd").new()
+	objects.setup(self)
+	climate = preload("res://scripts/reality/sim/climate.gd").new()
+	climate.setup(self)
 	social = Social.new()
 	social.setup(self)
+	bonds = preload("res://scripts/reality/sim/bonds.gd").new()
+	bonds.setup(self)
+	accounts = preload("res://scripts/reality/sim/accounts.gd").new()
+	accounts.setup(self)
+	encounters = preload("res://scripts/reality/sim/encounters.gd").new()
+	encounters.setup(self)
 	strat = Strategy.new()
 	strat.setup(self)
 	audience = Audience.new()
@@ -222,7 +237,7 @@ func _calendar() -> void:
 			agenda.append({"abs": (d - 1) * 1440.0 + float(e[0]), "etapa": st, "k": ei if st in ["paredao", "eliminacao"] else -1})
 			if st == "eliminacao":
 				ei += 1
-	if not agenda.any(func(a: Dictionary) -> bool: return a["etapa"] == "festa" and a["abs"] < 1440.0):
+	if int(cfg["festas"]) > 0 and not agenda.any(func(a: Dictionary) -> bool: return a["etapa"] == "festa" and a["abs"] < 1440.0):
 		agenda.push_front({"abs": 1260.0, "etapa": "festa", "k": -1})
 	# numeração dos paredões: cada formação aponta para a próxima eliminação
 	for i in agenda.size():
@@ -287,7 +302,9 @@ func run_until(t: float, max_steps := 2000000) -> void:
 		now = maxf(now, bt)
 		if now > _sky_t:
 			_sky_t = now + 10.0
+			objects.tick()
 			_sky()
+		if party != "": Lineup.step(self)
 		match kind:
 			0:
 				return
@@ -339,9 +356,12 @@ func _weather_day(d: int) -> Dictionary:
 
 
 func weather() -> Dictionary:
-	## {tipo, chuva 0..1, nuvem 0..1, nevoa 0..1} agora.
-	var w := _weather_day(int(now / 1440.0))
-	var m := minute()
+	return weather_at(now)
+
+
+func weather_at(at: float) -> Dictionary:
+	var w := _weather_day(int(at / 1440.0))
+	var m := fmod(at, 1440.0)
 	var rain := 0.0
 	var cloud: float = w["nuvem"]
 	if float(w["forca"]) > 0.0:
@@ -360,7 +380,8 @@ func _sky() -> void:
 		return
 	for o: int in inside:
 		var p: RefCounted = cast[o]
-		if p.conv < 0 and p.act.get("id", "") in ["sol", "nadar", "piscina_borda", "ducha"] and float(p.act["ate"]) > now + 3.0:
+		if p.conv < 0 and p.act.get("id", "") in climate.OPEN and float(p.act["ate"]) > now + 3.0:
+			p.act.previsto = p.act.ate
 			p.act["ate"] = now + rng.randf_range(0.2, 2.5)
 			p.next = p.act["ate"]
 
@@ -399,7 +420,7 @@ func _update(p: RefCounted) -> void:
 	if p.needs[2] < 0.2: p.feel(16, 0.04 * h, "sono")
 	if p.needs[8] < 0.15: p.feel(16, 0.025 * h, "falta_privacidade")
 	p.drunk = maxf(0.0, p.drunk - 0.13 * h)
-	p.sweat = maxf(0.0, p.sweat - 0.8 * h)
+	climate.commit(p)
 	p.hang = maxf(0.0, p.hang - 0.11 * h)
 	if p.hang > 0.25:
 		p.feel(16, 0.03 * h * p.hang, "ressaca")
@@ -409,8 +430,6 @@ func _update(p: RefCounted) -> void:
 		if p.nic < 0.2:
 			p.feel(16, 0.035 * h, "abstinencia")
 			p.feel(3, 0.015 * h, "abstinencia")
-	p.burn = maxf(0.0, p.burn - 0.014 * h)
-	p.tan = maxf(0.0, p.tan - 0.0007 * h)
 
 
 func crowd(r: String) -> int:
@@ -434,19 +453,33 @@ func _decide(p: RefCounted) -> void:
 			p.next = p.act["ate"]
 			return
 	_end_act(p)
+	if not prompt.is_empty():
+		p.next = now + 1.0
+		return
 	if not p.act.is_empty():
 		return                 # o fim de uma coisa já puxou outra (passou mal no bar)
 	if p.is_player and not p.auto and not cruise:
+		if return_to_deck(p): return
 		p.next = now + 10.0
 		if not acts.fila.is_empty():
 			acts.next_order(p)
 		return
+	if now >= float(p.recent.get(-12, -1)):
+		_heat()
+		strat.review(p)
+		p.recent[-12] = now + lerpf(240.0, 60.0, vote_heat) + p.id
 	stats["dec"] += 1
+	var planner: RefCounted = strat.planner
+	if planner.react(p, self, planner.priorities): return
+	if climate.resume(p): return
+	if accounts.consider(p): return
+	if social.hearts.consider(p): return
+	if encounters.consider(p): return
 	if acts.spontaneous(p):
 		return
 	var ua := best_activity(p)
 	var us := {}
-	if inside.size() > 1 and p.needs[2] > 0.12 and not (ua.get("id", "") == "dormir" and ua["u"] > 1.5):
+	if inside.size() > 1 and p.needs[2] > 0.12 and minf(p.needs[0], p.needs[1]) > 0.04 and not (ua.get("id", "") == "dormir" and ua["u"] > 1.5):
 		us = social.best_interaction(p)
 	var soc = -9.0 if us.is_empty() else float(us["u"]) + (0.62 - p.needs[7]) * 0.95 - 0.12 + (0.12 if party != "" else 0.0)
 	var pick_s: bool = soc + rng.randfn(0.0, 0.07) > float(ua["u"])
@@ -456,7 +489,7 @@ func _decide(p: RefCounted) -> void:
 			p.log.pop_front()
 	if pick_s:
 		social.start(p, cast[us["b"]], us["def"], us["ctx"])
-	else:
+	elif not climate.prepare(p, ua.id):
 		do_activity(p, ua["id"], ua["slot"])
 
 
@@ -464,6 +497,7 @@ func best_activity(p: RefCounted) -> Dictionary:
 	var m := minute()
 	var all: Array = []
 	var wx := weather()
+	var pool: float = climate.pool_appeal(p, wx) if m >= 600.0 and m <= 1110.0 else 0.0
 	var night = m > 1380.0 - (p.t("matinal") - 0.5) * 100.0 or m < 480.0 - (p.t("matinal") - 0.5) * 170.0
 	for a: Dictionary in Defs.db().ativ:
 		var id: String = a["id"]
@@ -476,6 +510,9 @@ func best_activity(p: RefCounted) -> Dictionary:
 		if id == "bar" and (not cfg["alcool"] or p.drunk > 0.75):
 			continue
 		var u := 0.04
+		if a.get("objeto", false):
+			if objects.blocked(p, id) != "": continue
+			u += objects.interest(p, id)
 		for x: Array in a["need_c"]:
 			var lack: float = 1.0 - p.needs[x[0]]
 			u += float(x[1]) * lack * lack * 1.5
@@ -491,6 +528,11 @@ func best_activity(p: RefCounted) -> Dictionary:
 				if p.needs[0] > 0.7: u -= 0.6
 			"cozinhar":
 				u += (1.0 - comida_pronta) * 0.45 + (p.skills["cozinha"] - 0.5) * 0.5 - (0.6 if comida_pronta > 0.7 else 0.0)
+			"lavar_roupa":
+				var load: Array = flags.casa_viva.lavadas
+				if load.size() >= 6 or p.id in load or p.id in flags.casa_viva.varal: continue
+				if m < 740 and not p.habits.hoje.vezes.has(id):
+					u += 0.09 + 0.14 * p.t("organizacao")
 			"lavar_louca", "limpar":
 				u += (sujeira - 0.35) * 0.7
 			"banho", "ducha":
@@ -515,6 +557,9 @@ func best_activity(p: RefCounted) -> Dictionary:
 				if party != "": u -= 0.5
 		if party != "" and not a["tag"] in ["dancar", "bar", "dj", "dormir", "vaso"]:
 			u -= 0.25
+		if party != "": u += Lineup.bonus(party_def, p, id)
+		u += Routine.bonus(self, p, id)
+		if climate.bank.acoes.has(id) or id == "banho": u += climate.preference(p, id, pool)
 		if id in OUTSIDE and id != "fumar":
 			u -= float(wx["chuva"]) * 3.0 + (float(wx["nuvem"]) * (0.7 if id == "sol" else 0.35)) + float(wx["nevoa"]) * 0.5
 		var rc: float = now - float(p.recent.get(-100 - int(a.get("ix", 0)), -9999.0))
@@ -524,13 +569,19 @@ func best_activity(p: RefCounted) -> Dictionary:
 		all.append([u, id, a["tag"]])
 	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	for x: Array in all:
-		var sl = _slot_for(p, x[2])
+		var sl = _slot_for(p, x[2], x[1])
 		if sl >= 0:
 			return {"id": x[1], "u": x[0], "slot": sl}
 	return {"id": "varanda", "u": -1.0, "slot": -1}
 
 
-func _slot_for(p: RefCounted, tag: String) -> int:
+func _slot_for(p: RefCounted, tag: String, id := "") -> int:
+	if id in objects.USE: return objects.free_place(p, id)
+	if id == "alongar":
+		var floor_slot: int = space.free_slot(tag, p.loc, rng, "M")
+		return floor_slot if floor_slot >= 0 else space.free_slot(tag, p.loc, rng, "S")
+	if id == "arrumar_cama":
+		return p.bed if p.bed >= 0 and space.occ[p.bed] in [-1, p.id] else -1
 	if tag == "dormir":
 		if p.id == lider and space.free_slot("dormir_lider", p.loc, rng) >= 0:
 			return space.free_slot("dormir_lider", p.loc, rng)
@@ -546,10 +597,13 @@ func _slot_for(p: RefCounted, tag: String) -> int:
 	return space.free_slot(tag, p.loc, rng)
 
 
-func do_activity(p: RefCounted, id: String, slot := -1) -> void:
+func do_activity(p: RefCounted, id: String, slot := -1, option := -1) -> void:
 	var a: Dictionary = Defs.db().ativ_by[id]
 	if slot < 0:
-		slot = _slot_for(p, a["tag"])
+		slot = _slot_for(p, a["tag"], id)
+	if slot >= 0 and (a.get("clima", false) or id == "nadar") and climate.blocked(p, id) != "": slot = -1
+	if a.get("objeto", false) and slot >= 0:
+		if objects.blocked(p, id) != "" or not objects.accepts(p, id, slot) or space.occ[slot] not in [-1, p.id]: slot = -1
 	if slot < 0:
 		p.next = now + 5.0
 		return
@@ -558,13 +612,28 @@ func do_activity(p: RefCounted, id: String, slot := -1) -> void:
 		# dorme até acordar descansado ou a produção acender a luz
 		var wake = (floorf((now - 360.0) / 1440.0) + 1.0) * 1440.0 + 560.0 - (p.t("matinal") - 0.5) * 190.0 + rng.randf_range(-20, 40)
 		dur = clampf(minf((1.0 - p.needs[2]) * 520.0 + 60.0, wake - now), 90.0, 600.0)
-	_go(p, slot)
+	var standing: bool = p.slot < 0 or space.slots[p.slot].tag not in ["sentar", "sol", "piscina_borda", "nadar", "comer", "dormir", "dormir_lider", "jogo", "treinar", "esteira", "vaso"]
+	if id == "arrumar_cama":
+		var bed: Dictionary = space.slots[slot]
+		space.take(p, slot)
+		var dir: Vector3 = bed.pos - bed.approach
+		_walk(p, bed.approach, bed.room, atan2(dir.x, dir.z))
+	else:
+		_go(p, slot)
+	if id != "escovar":
+		var before: String = p.outfit
+		var cloth: int = p.habits.get("visual", {}).get("tecido", 0)
+		p.outfit = Routine.wardrobe(self, p, a.outfit)
+		Routine.Presentation.review(self, p)
+		if standing and not p.trip.is_empty() and (before != p.outfit or cloth != p.habits.visual.tecido):
+			var delay: float = 1.0 + 0.3 * p.t("vaidade")
+			p.trip.preparo = delay
+			p.trip.t1 += delay
 	p.act = {"id": id, "ate": now + _trip_left(p) + dur, "nome": a["nome"], "ini": now + _trip_left(p)}
+	if id == "dancar": PublicMoments.choose(self, p)
+	if a.get("objeto", false): objects.begin(p, id, option)
+	elif id in climate.WORK or id == "sol": climate.begin(p, id, option)
 	p.recent[-100 - int(a.get("ix", 0))] = now
-	if a["outfit"] != "":
-		p.outfit = a["outfit"]
-	elif party == "" and p.outfit != "casual" and id != "escovar":
-		p.outfit = "casual"
 	p.next = p.act["ate"]
 
 
@@ -576,7 +645,7 @@ func _go(p: RefCounted, slot: int) -> void:
 
 func _walk(p: RefCounted, to: Vector3, room: String, yaw: float) -> void:
 	var from := pos_at(p)
-	var t: float = space.walk_min(from, to) / pace(p)
+	var t: float = space.walk_min(from, to) / (pace(p) * (1.0 + 0.23 * (p.habits.get("vigor", 0.5) - 0.5) - 0.07 * p.fatigue))
 	p.trip = {"de": from, "para": to, "t0": now, "t1": now + t} if t > 0.15 else {}
 	p.loc = to
 	p.room = room
@@ -604,27 +673,6 @@ func _morning_after(p: RefCounted) -> void:
 		var q: RefCounted = cast[o]
 		if o != p.id and o != w and rng.randf() < 0.12 + q.t("humor") * 0.22 + q.t("fofoca") * 0.2:
 			q.goal("piada", p.id if rng.randf() < 0.5 else w, "piada", 0.7, now)
-
-
-func total_min(_p: RefCounted, a: Dictionary, frac: float) -> float:
-	return (float(a["dur"][0]) + float(a["dur"][1])) * 0.5 * frac
-
-
-func _sunbathe(p: RefCounted, mins: float, k: float) -> void:
-	## Sol de verdade: bronzeia devagar, e quem esquece o protetor paga à noite. Pele clara queima antes.
-	var sun := sin(clampf((minute() / 60.0 - 6.2) / 12.0, 0.0, 1.0) * PI) * (1.0 - 0.75 * float(weather()["nuvem"]))
-	if sun <= 0.05:
-		return
-	var dose := mins / 60.0 * k * sun
-	var mel := clampf(float(p.looks.get("melanina", 0.4)), 0.05, 1.0)
-	p.tan = minf(1.0, p.tan + dose * 0.075 * (1.0 - p.tan))
-	if rng.randf() > 0.38 + p.t("organizacao") * 0.45:
-		var was: float = p.burn
-		p.burn = minf(1.0, p.burn + dose * maxf(0.0, 0.62 - mel) * 0.95)
-		if p.burn > 0.45 and was <= 0.45:
-			p.feel(16, 0.14, "queimou_sol")
-			p.feel(9, 0.12, "queimou_sol")
-			p.needs[4] = maxf(0.0, p.needs[4] - 0.3)
 
 
 func _sick(p: RefCounted) -> void:
@@ -655,35 +703,40 @@ func _train(p: RefCounted, id: String, frac: float) -> void:
 	p.fit = minf(1.0, p.fit + 0.016 * frac)
 	if kind == "saco":
 		p.emo[3] = maxf(0.0, p.emo[3] - 0.18 * frac)      # descontou no saco, não em alguém
-	# de tempos em tempos o corpo muda de verdade
-	if p.fit - p.fit_seen >= 0.10:
-		var d: float = p.fit - p.fit_seen
-		p.fit_seen = p.fit
-		p.looks["musculo"] = clampf(float(p.looks.get("musculo", 0.35)) + d * 0.55, 0.0, 1.0)
-		p.looks["peso"] = clampf(float(p.looks.get("peso", 0.4)) - d * 0.22 * maxf(0.0, float(p.looks.get("peso", 0.4)) - 0.3) * 3.0, 0.0, 1.0)
-		p.look_rev += 1
 
 
 func pos_at(p: RefCounted) -> Vector3:
 	if p.trip.is_empty() or now >= float(p.trip["t1"]):
 		return p.loc
-	var f := (now - float(p.trip["t0"])) / maxf(0.01, float(p.trip["t1"]) - float(p.trip["t0"]))
-	return space.along(p.trip["de"], p.trip["para"], f)[0]
+	var start: float = p.trip["t0"] + p.trip.get("preparo", 0.0)
+	return space.along(p.trip["de"], p.trip["para"], clampf((now - start) / maxf(0.01, float(p.trip["t1"]) - start), 0.0, 1.0))[0]
 
 
 func _end_act(p: RefCounted) -> void:
 	if p.act.is_empty():
 		return
+	climate.commit(p)
+	Routine.record(self, p)
+	if p.act.has("dupla"): encounters.leave(p)
 	var id := str(p.act["id"])
 	var a: Dictionary = Defs.db().ativ_by.get(id, {})
 	var frac := 1.0
 	if not a.is_empty():
-		var total: float = float(p.act["ate"]) - float(p.act["ini"])
+		var total: float = float(p.act.get("previsto", p.act.ate)) - float(p.act["ini"])
 		frac = clampf((now - float(p.act["ini"])) / maxf(1.0, total), 0.0, 1.0)
 		for x: Array in a["need_c"]:
-			p.needs[x[0]] = clampf(p.needs[x[0]] + float(x[1]) * frac * (0.75 if p.id in basic and x[0] == 0 else 1.0), 0.0, 1.0)
-	var was: Dictionary = p.act
+			var rate := float(p.act.get("ritmo", 1.0)) if x[0] == 11 else (0.75 if p.id in basic and x[0] == 0 else 1.0)
+			p.needs[x[0]] = clampf(p.needs[x[0]] + float(x[1]) * frac * rate, 0, 1)
+	var activity: Dictionary = p.act
+	var was := activity
+	if id in PublicMoments.OPEN or id == "dancar": PublicMoments.report(self, p, activity, frac)
 	p.act = {}
+	objects.finish(p, activity, frac)
+	climate.finish(p, activity, frac)
+	Routine.finish(self, p, id, frac)
+	if id == "banho" and frac > 0.0:
+		p.outfit = Routine.wardrobe(self, p)
+		Routine.Presentation.review(self, p, true)
 	match id:
 		"livre", "cena":
 			acts.finish(p, was, clampf((now - float(was["ini"])) / maxf(0.5, float(was["ate"]) - float(was["ini"])), 0.0, 1.0))
@@ -691,7 +744,8 @@ func _end_act(p: RefCounted) -> void:
 			p.needs[2] = clampf(p.needs[2] + frac * 0.2, 0.0, 1.0)
 			if p.night_with >= 0:
 				_morning_after(p)
-			p.outfit = "casual"
+			p.outfit = Routine.wardrobe(self, p)
+			Routine.Presentation.review(self, p, true)
 			# acordou: o que bebeu ontem cobra hoje, mais de quem aguenta menos
 			p.hang = clampf((p.peak - 0.38) * 1.5 * (1.3 - p.toler), 0.0, 1.0) if frac > 0.4 else p.hang
 			if p.hang > 0.35:
@@ -735,15 +789,17 @@ func _end_act(p: RefCounted) -> void:
 				if o != p.id and cast[o].room == p.room:
 					cast[o].radd(p.id, Defs.RESP, 0.012)
 		"treinar", "esteira":
-			p.sweat = 1.0
-			_train(p, id, frac)
-		"sol", "nadar", "piscina_borda":
-			_sunbathe(p, total_min(p, a, frac), {"sol": 1.0, "piscina_borda": 0.6, "nadar": 0.45}[id])
-			if id == "nadar":
-				_train(p, id, frac * 0.5)
+			_train(p, id, frac * float(activity.get("ritmo", 1.0)))
+		"nadar":
+			if not activity.get("boiar", false):
+				_train(p, id, frac * 0.5 * float(activity.get("ritmo", 1.0)))
 		"confessionario":
 			p.recent[-1] = now
-			confess(p)
+			if p.is_player and not p.auto and not cruise and not cer.active and frac >= 0.8 and talk != null:
+				var facts := facts_of(p, 4)
+				ask("entrevista", talk.question(p, facts, trng), [], {"fatos": facts, "respostas": talk.confession(p, facts, trng)})
+			else:
+				confess(p)
 	if id != "escovar" and id != "beber_agua" and sujeira > 0.75 and rng.randf() < 0.05:
 		for o: int in inside:
 			if cast[o].t("organizacao") > 0.6: cast[o].feel(9, 0.06, "casa_suja")
@@ -753,11 +809,15 @@ func confess(p: RefCounted, called := false) -> Dictionary:
 	p.st["confess"] += 1
 	p.feel(15, 0.15, "confessionario")
 	var facts := facts_of(p, 4)
-	var d := {"fatos": facts, "chamado": called, "alvo": p.vote_target if vote_heat > 0.2 else -1}
+	var d := {"emotion": p.emotion(), "fatos": facts, "chamado": called, "alvo": p.vote_target if vote_heat > 0.2 else -1}
 	if text_on and talk != null:
 		d["pergunta"] = talk.question(p, facts, trng)
 		d["txt"] = talk.confession(p, facts, trng)
-	return event("confessionario", [p.id], "C", 0.25 + p.t("carisma") * 0.3 + p.emo_level() * 0.2, d, false)
+		var line: String = bonds.reflection(p)
+		if line != "" and p.st["confess"] % 2 == 0:
+			d["pergunta"] = "O que mudou na sua relação com o pessoal da casa?"
+			d["txt"] = [line]
+	return event("confessionario", [p.id], "C", 0.25 + p.t("carisma") * 0.3 + p.emo_level() * 0.2, d, true)
 
 
 func facts_of(p: RefCounted, k: int) -> Array:
@@ -827,6 +887,7 @@ func place_bath(a: RefCounted, b: RefCounted) -> Dictionary:
 			return place_pair(a, b, false)
 		_go(q, sl)
 		q.outfit = "banho"
+		Routine.Presentation.review(self, q)
 	return {"room": a.room, "pos": a.loc, "t": now + maxf(_trip_left(a), _trip_left(b)) + 0.5}
 
 
@@ -920,6 +981,7 @@ func join_circle(q: RefCounted, conv: Dictionary, place: Dictionary) -> void:
 		if sl >= 0:
 			_go(q, sl)
 			q.outfit = "banho"
+			Routine.Presentation.review(self, q)
 			return
 	space.leave(q)
 	var k: int = conv["who"].find(q.id)
@@ -949,6 +1011,23 @@ func script_conv(c: Dictionary, d: Dictionary) -> void:
 	var b: RefCounted = cast[c["b"]]
 	var moves: Array = (d["moves"] if c["ok"] else d["moves_no"]).duplicate()
 	var dur: float = c["t1"] - c["t0"]
+	var exchange: Array = c.afetos.falas if c.has("afetos") else c.versao.falas if c.has("versao") else c.encontro.falas if c.has("encontro") else bonds.conversation(c, a, b)
+	if not exchange.is_empty():
+		for i in exchange.size():
+			var first := i % 2 == 0
+			c.lines.append({"t": c.t0 + dur * (i + 0.06) / exchange.size(), "id": a.id if first else b.id,
+				"para": b.id if first else a.id, "mv": moves[i % moves.size()], "txt": exchange[i]})
+		return
+	if d.id == "noite_juntos" and c.ok:
+		dur = minf(5.6, dur * 0.14)
+	if d.has("dialogo"):
+		for i in 2:
+			var bank: Array = d.dialogo[0 if i == 0 else 1 if c.ok else 2]
+			var speaker: RefCounted = a if i == 0 else b
+			var listener: RefCounted = b if i == 0 else a
+			var line: String = bank[trng.randi_range(0, bank.size() - 1)]
+			c.lines.append({"t": c.t0 + 0.25 + i * minf(3.5, dur * 0.41), "id": speaker.id, "para": listener.id, "mv": moves[i], "txt": line})
+		return
 	# na tela a conversa precisa de fala o tempo todo; na simulação em massa basta o esqueleto
 	var want := clampi(int(dur / (1.9 if rich else 2.4)), moves.size(), 18 if rich else 11)
 	var fl: Array = FILL.get(d["cat"], FILL["convivio"])
@@ -979,7 +1058,7 @@ func script_conv(c: Dictionary, d: Dictionary) -> void:
 		if txt != "":
 			c["lines"].append({"t": c["t0"] + dur * (i + 0.15) / moves.size(), "id": who, "para": to.id, "mv": mv, "txt": txt})
 			last = who
-	if rich:
+	if rich and not social.reserved(d.id):
 		_listen_back(c, d)
 
 
@@ -1039,6 +1118,7 @@ func event(tipo: String, quem: Array, sala: String, forca: float, d: Dictionary,
 	var e := {"id": next_id(), "abs": now, "dia": day(), "tipo": tipo, "quem": quem, "sala": sala, "forca": clampf(forca, 0.0, 1.2), "privado": priv, "d": d, "exib": 0.0, "roda": wit if wit.size() > 2 else []}
 	events.append(e)
 	_day_evs.append(e)
+	story._from_event(e)
 	happened.emit(e)
 	return e
 
@@ -1047,11 +1127,16 @@ func _new_day() -> void:
 	## 6h da manhã: fecha a edição do dia, o público reage, as relações assentam, planos novos.
 	var aired: Array = audience.episode(_day_evs)
 	story.day_end(aired)
+	for ev: Dictionary in _day_evs:
+		if ev["exib"] <= 0.0:
+			ev["d"].erase("palco")
+			ev["d"].erase("trecho")
 	_day_evs.clear()
 	var base_f := minf(0.6, day() * 0.0055)
 	for o: int in inside:
 		var p: RefCounted = cast[o]
 		_update(p)
+		Routine.daily(self, p)
 		p.st["dias"] += 1
 		p.hist.append([day() - 1, snappedf(audience.popularity(o), 0.001), snappedf(p.mood(), 0.01), snappedf(p.emo[16], 0.01)])
 		p.fatigue = lerpf(p.fatigue, clampf(base_f * (1.35 - p.t("res_pressao") * 0.8) + p.emo[16] * 0.3 + (0.15 if p.needs[2] < 0.35 else 0.0), 0.0, 1.0), 0.15)
@@ -1062,6 +1147,7 @@ func _new_day() -> void:
 	for o: int in inside:
 		var p: RefCounted = cast[o]
 		strat.daily(p)
+		bonds.daily(p)
 		if (day() + o) % 7 == 0:
 			strat.choose_style(p)
 	sujeira = minf(1.0, sujeira + 0.08)
@@ -1081,6 +1167,7 @@ func _new_day() -> void:
 	for x: Dictionary in secret.duplicate():
 		if now >= float(x["volta"]):
 			cer.come_back(x)
+	Routine.open_task(self)
 	day_done.emit(day() - 1)
 
 
@@ -1092,6 +1179,7 @@ func _heat() -> void:
 func remove(p: RefCounted, st: String) -> void:
 	## Tira alguém da casa e mexe com quem fica.
 	_update(p)
+	if p.act.get("id") in objects.USE: _end_act(p)
 	if p.conv >= 0 and convs.has(p.conv):
 		var c: Dictionary = convs[p.conv]
 		convs.erase(p.conv)
@@ -1103,7 +1191,12 @@ func remove(p: RefCounted, st: String) -> void:
 	p.act = {}
 	p.trip = {}
 	inside.erase(p.id)
-	if st != "secreto":
+	if st == "secreto":
+		var room: Dictionary = space.by_tag["dormir_secreto"][p.id % space.by_tag["dormir_secreto"].size()]
+		p.loc = room["pos"]
+		p.yaw = room["yaw"]
+		p.room = room["room"]
+	else:
 		p.out_day = day()
 		if p.ally >= 0:
 			strat.leave_ally(p, "")
@@ -1137,10 +1230,76 @@ func ask(tipo: String, texto: String, opcoes: Array, extra := {}) -> void:
 func answer(v: Variant) -> void:
 	var pr := prompt
 	prompt = {}
+	if pr.is_empty():
+		return
+	if pr["tipo"] == "afetos":
+		var guest: RefCounted = cast[pr.de]
+		if int(v) < 0 or social.hearts.start(guest, cast[player], pr.tema, int(v), pr).is_empty():
+			guest.next = now + 6.0
+		return
+	if pr["tipo"] == "encontro":
+		var host: RefCounted = cast[pr.de]
+		if encounters.invite(host, cast[player], pr.proposta, int(v)).is_empty():
+			host.next = now + 6.0
+		return
+	if pr["tipo"] == "versao":
+		var reply: String = {1: "confirma", 2: "nega", 4: "muda"}.get(v, "silencio")
+		var inviter: RefCounted = cast[pr.de]
+		if accounts.start(inviter, cast[player], pr.get("acao", "ouvir"), pr.caso, reply).is_empty():
+			inviter.next = now + 6.0
+		return
+	if pr["tipo"] == "entrevista":
+		var me: RefCounted = cast[player]
+		var text := str(v).strip_edges().left(300)
+		if text != "":
+			me.st["confess"] += 1
+			me.feel(15, 0.18, "confessionario")
+			var d := {"emotion": me.emotion(), "pergunta": pr["texto"], "txt": [text], "fatos": pr["fatos"], "chamado": false, "alvo": -1}
+			event("confessionario", [player], "C", 0.45 + me.emo_level() * 0.25, d, true)
+		return
+	if pr["tipo"] == "convite":
+		var a: RefCounted = cast[pr["de"]]
+		var b: RefCounted = cast[player]
+		if int(v) == 1 and social.available(a) and social.available(b):
+			social.start(a, b, Defs.db().inter_by[pr["inter"]], {}, {"ok": true, "about": pr["sobre"]})
+		else:
+			if pr.get("reparo", false):
+				bonds.space(b, a.id)
+			else:
+				social.boundary(a, b, pr["inter"])
+			a.next = now + 4.0
+		return
 	cer.reply(pr, v)
 
 
+func confined() -> bool:
+	return player >= 0 and cast[player].status in ["casa", "secreto"] and not finished
+
+
+func can_hear(p: RefCounted, c: Dictionary) -> bool:
+	if not p.in_house() or p.act.get("id", "") in ["dormir", "cochilar", "confessionario", "banheiro"]:
+		return false
+	if p.id in c["who"]:
+		return true
+	if c["room"] != p.room or c["room"] in ["C", "X"] or social.reserved(c.inter):
+		return false
+	if not p.trip.is_empty() and now < p.trip["t1"]:
+		return false
+	var limit := 1.65 if c["priv"] else 5.0
+	if party != "" and p.room == "F":
+		limit *= 0.65
+	return p.loc.distance_to(cast[c["a"]].loc) <= limit
+
+
 func player_interact(target: int, inter: String, opt := {}) -> Dictionary:
+	if player < 0 or not cast[player].in_house() or target == player or not target in inside or not prompt.is_empty():
+		return {}
+	if not player_options(target).any(func(x: Dictionary) -> bool: return x["id"] == inter):
+		return {}
+	opt.erase("ok")
+	opt.erase("versao")
+	opt.erase("encontro")
+	opt.erase("afetos")
 	## O jogador começa uma interação do catálogo. Devolve {} se não dá agora.
 	var p: RefCounted = cast[player]
 	var b: RefCounted = cast[target]
@@ -1159,10 +1318,10 @@ func player_options(target: int, all := false) -> Array:
 	var out: Array = []
 	var v: PackedFloat32Array = social.vec(p, b, c)
 	for d: Dictionary in Defs.db().inter:
-		if d["adulto"] and not cfg.get("adulto", true) or d["id"] == "apartar" or d["id"] == "jogar_bebida" and party == "":
+		if social.restricted(p, b, d) or d["adulto"] and not cfg.get("adulto", true) or d["id"] == "apartar" or d["id"] == "jogar_bebida" and party == "":
 			continue
 		if all or d["cat"] != "romance" and d["id"] != "jogar" or social.allowed(d, v):
-			if d["cat"] == "romance" and not CastGen.can_attract(p, b) and d["id"] != "chamar_dancar" and not all:
+			if d["cat"] == "romance" and not CastGen.can_attract(p, b) and d["id"] not in ["chamar_dancar", "encerrar_acordo", "terminar"] and not all:
 				continue
 			if d["id"] in ["fofocar", "avisar"] and float(c["tem_novidade"]) <= 0.0:
 				continue
@@ -1216,10 +1375,23 @@ func player_walk_out() -> void:
 	p.next = now + 5.0
 
 
+func return_to_deck(p: RefCounted) -> bool:
+	if p.slot < 0 or not p.act.is_empty() or not p.is_player or p.auto: return false
+	var slot: Dictionary = space.slots[p.slot]
+	if slot.tag != "nadar" or (not p.trip.is_empty() and p.trip.t1 > now): return false
+	var edge: Vector3 = slot.approach
+	var toward: Vector3 = edge - p.loc
+	space.leave(p)
+	_walk(p, edge, slot.room, atan2(toward.x, toward.z))
+	p.next = now + maxf(_trip_left(p), 0.2)
+	return true
+
+
 func player_go(to: Vector3, room: String, yaw: float) -> void:
 	var p: RefCounted = cast[player]
 	if p.conv >= 0 or p.busy:
 		return
+	if room != p.room: _update(p)
 	_end_act(p)
 	space.leave(p)
 	p.loc = to
@@ -1228,15 +1400,23 @@ func player_go(to: Vector3, room: String, yaw: float) -> void:
 	p.yaw = yaw
 
 
+func _dance_scores() -> Dictionary:
+	var copy := {}
+	var scores: Dictionary = party_def.get("pista", {})
+	for id in scores:
+		copy[id] = PackedFloat64Array([float(scores[id])]).to_byte_array().hex_encode()
+	return copy
+
+
 # ------------------------------------------------------------------ salvar
 
 func to_dict() -> Dictionary:
 	var E := HM._enc
-	return {"v": 1, "seed": seed_v, "rng": str(rng.state), "trng": str(trng.state), "cfg": cfg, "now": now, "cast": cast.map(func(p: RefCounted) -> Dictionary: return p.to_dict()), "inside": inside,
+	return {"v": 1, "seed": seed_v, "rng": str(rng.state), "trng": str(trng.state), "cfg": cfg, "now": now, "clock64": PackedFloat64Array([now]).to_byte_array().hex_encode(), "cast": cast.map(func(p: RefCounted) -> Dictionary: return p.to_dict()), "inside": inside,
 		"events": E.call(events), "infos": E.call(infos), "info_recent": info_recent, "convs": E.call(convs), "agenda": agenda, "plan": plan, "cycle_len": cycle_len, "lider": lider, "last_lider": last_lider, "immune": immune,
-		"nominated": nominated, "punished": punished, "secret": secret, "last_win": E.call(last_win), "basic": basic, "party": party, "party_def": party_def, "party_until": party_until, "sujeira": sujeira, "comida_pronta": comida_pronta,
+		"nominated": nominated, "punished": punished, "secret": secret, "last_win": E.call(last_win), "basic": basic, "party": party, "party_def": party_def, "pista64": _dance_scores(), "party_until": party_until, "sujeira": sujeira, "comida_pronta": comida_pronta,
 		"vote_heat": vote_heat, "next_vote": next_vote, "flags": E.call(flags), "out_order": out_order, "results": E.call(results), "trials": E.call(trials), "champion": champion, "finished": finished, "player": player, "prompt": E.call(prompt),
-		"id": _id, "freq": freq, "worn": worn, "groups": E.call(strat.groups), "aud": audience.to_dict(), "arcs": E.call(story.arcs), "days": E.call(story.days), "best": E.call(story.best), "day_evs": _day_evs.map(func(e: Dictionary) -> int: return e["id"]),
+		"id": _id, "falas_encontros": encounters.last_use, "freq": freq, "worn": worn, "groups": E.call(strat.groups), "aud": audience.to_dict(), "arcs": E.call(story.arcs), "days": E.call(story.days), "best": E.call(story.best), "clips": E.call(story.clips), "day_evs": _day_evs.map(func(e: Dictionary) -> int: return e["id"]),
 		"occ": Array(space.occ), "cer": E.call(cer.to_dict()), "acts": E.call(acts.to_dict()), "talk": talk.to_dict() if talk != null and talk.has_method("to_dict") else {}}
 
 
@@ -1248,24 +1428,50 @@ func from_dict(d: Dictionary) -> void:
 	for c: Dictionary in d["cast"]:
 		var p := HM.new()
 		p.from_dict(c)
+		Routine.ensure(p)
+		climate.ensure(p)
 		cast.append(p)
 	for k: String in ["cfg", "inside", "events", "infos", "info_recent", "convs", "agenda", "plan", "immune", "nominated", "punished", "secret", "last_win", "basic", "party_def", "flags", "out_order", "results", "trials", "prompt", "freq", "worn"]:
 		set(k, D.call(d[k]))
 	for k: String in ["now", "party_until", "sujeira", "comida_pronta", "vote_heat", "next_vote"]:
 		set(k, float(d[k]))
+	var saved: Dictionary = d.get("pista64", {}) if d.get("pista64") is Dictionary else {}
+	var scores: Dictionary = party_def.get("pista", {})
+	for id in scores:
+		var raw := str(saved.get(id, ""))
+		if raw.length() == 16 and raw.is_valid_hex_number(false):
+			var exact_score := raw.hex_decode().decode_double(0)
+			if absf(float(scores[id]) - exact_score) < 0.000001: scores[id] = exact_score
+	var clock := str(d.get("clock64", "")).hex_decode()
+	if clock.size() == 8:
+		var exact := clock.decode_double(0)
+		if absf(now - exact) < 0.000001: now = exact
 	for k: String in ["cycle_len", "lider", "last_lider", "champion", "player"]:
 		set(k, int(d[k]))
+	objects.ensure()
 	party = d["party"]
 	finished = d["finished"]
 	_id = int(d["id"])
+	encounters.last_use = d.get("falas_encontros", {})
 	strat.groups = D.call(d["groups"])
 	audience.from_dict(D.call(d["aud"]))
 	story.arcs = D.call(d["arcs"])
 	story.days = D.call(d["days"])
 	story.best = D.call(d["best"])
+	story.clips = D.call(d.get("clips", []))
 	var ids: Array = D.call(d["day_evs"])
 	_day_evs = events.filter(func(e: Dictionary) -> bool: return e["id"] in ids)
 	space.occ = PackedInt32Array(d["occ"])
+	if space.occ.size() < space.slots.size():
+		var old: int = space.occ.size()
+		for i in range(old, space.slots.size()):
+			space.occ.append(-1)
+		for p: RefCounted in cast.slice(24):
+			if p.bed >= 0 and p.bed < old: continue
+			p.bed = space.by_tag["dormir"][p.id]["i"]
+			p.bedroom = space.slots[p.bed]["room"]
+	for p: RefCounted in cast:
+		if not p.habits.has("visual"): Routine.Presentation.review(self, p)
 	cer.from_dict(D.call(d["cer"]))
 	acts.from_dict(D.call(d.get("acts", {})))
 	rng.state = str(d["rng"]).to_int()

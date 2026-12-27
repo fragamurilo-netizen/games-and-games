@@ -4896,7 +4896,7 @@
 },
 {
 "id": "noite_juntos",
-"nome": "Passar a noite juntos",
+"nome": "Propor sexo em privado (+18)",
 "cat": "romance",
 "base": -1.0,
 "util": {
@@ -6294,5 +6294,657 @@
 "tom": "humor",
 "variantes": [],
 "adulto": false
+},
+{
+"id": "danca_lenta",
+"nome": "Dançar bem perto",
+"cat": "romance",
+"base": -0.16,
+"util": {
+"k.festa": 1.7,
+"r.atracao": 1.15,
+"t.romantismo": 0.55,
+"r.afinidade": 0.35,
+"k.comprometido": -1.5
+},
+"rec": {
+"r.afinidade": 0.72,
+"r.atracao": 1.18,
+"k.festa": 0.28
+},
+"ok": {
+"ab": {
+"atracao": 0.043,
+"intimidade": 0.019
+},
+"ba": {
+"atracao": 0.032,
+"intimidade": 0.032
+},
+"ea": {
+"entusiasmo": 0.15
+},
+"eb": {
+"felicidade": 0.15
+}
+},
+"no": {
+"ab": {},
+"ba": {},
+"ea": {},
+"eb": {}
+},
+"ev": "danca",
+"moves": [
+"flerte",
+"flerte_aceita"
+],
+"moves_no": [
+"flerte",
+"flerte_recusa"
+],
+"dur": [
+5,
+13
+],
+"priv": 0.93,
+"cond": [
+[
+"r.atracao",
+">",
+0.27
+],
+[
+"r.intimidade",
+">",
+0.14
+]
+],
+"topics": [
+"relacionamento"
+],
+"pair": "danca_junto",
+"interp": "romance",
+"forca": 0.48,
+"sobre": "",
+"tom": "flerte",
+"variantes": [],
+"adulto": true,
+"dialogo": [
+[
+"Me acompanha nessa? Quero dançar só com você.",
+"E se a gente dançasse um pouco mais perto?"
+],
+[
+"Chega mais. Deixa que eu marco o passo.",
+"Vem. Só não repara se eu errar o passo."
+],
+[
+"Vou ficar por aqui hoje.",
+"Essa eu vou passar."
+]
+]
+},
+{
+"id": "sussurrar_desejo",
+"nome": "Sussurrar um desejo",
+"cat": "romance",
+"base": -0.22,
+"util": {
+"r.atracao": 1.18,
+"k.noite": 0.7,
+"t.risco": 0.57,
+"r.intimidade": 0.61,
+"k.comprometido": -1.5
+},
+"rec": {
+"r.atracao": 1.22,
+"r.confianca": 0.44
+},
+"ok": {
+"ab": {
+"atracao": 0.04,
+"reciprocidade": 0.04
+},
+"ba": {
+"atracao": 0.05,
+"intimidade": 0.03
+},
+"ea": {
+"euforia": 0.08
+},
+"eb": {
+"entusiasmo": 0.13
+}
+},
+"no": {
+"ab": {},
+"ba": {},
+"ea": {},
+"eb": {}
+},
+"ev": "flerte",
+"moves": [
+"flerte",
+"flerte_aceita"
+],
+"moves_no": [
+"flerte",
+"flerte_recusa"
+],
+"dur": [
+5,
+13
+],
+"priv": 0.93,
+"cond": [
+[
+"r.atracao",
+">",
+0.37
+],
+[
+"r.intimidade",
+">",
+0.23
+],
+[
+"k.beijaram",
+">",
+0.5
+]
+],
+"topics": [
+"relacionamento"
+],
+"pair": "sussurrar",
+"interp": "romance",
+"forca": 0.48,
+"sobre": "",
+"tom": "flerte",
+"variantes": [],
+"adulto": true,
+"dialogo": [
+[
+"Eu passei a festa imaginando como seria te beijar de novo.",
+"Quando você sorri assim eu esqueço que tem câmera. Tô com vontade de te beijar."
+],
+[
+"E eu aqui tentando disfarçar. Não tá dando.",
+"Tava esperando você falar isso."
+],
+[
+"Gosto de você, mas agora não.",
+"Hoje eu só quero conversar."
+]
+]
+},
+{
+"id": "carinho",
+"nome": "Fazer carinho sem pressa",
+"cat": "romance",
+"base": -0.08,
+"util": {
+"k.casal": 0.47,
+"r.intimidade": 0.9,
+"s.afeto": 0.81,
+"r.atracao": 0.52,
+"k.alvo_triste": 0.7,
+"t.empatia": 0.42,
+"k.comprometido": -1.2
+},
+"rec": {
+"r.atracao": 0.95,
+"r.intimidade": 0.86,
+"s.afeto": 0.37
+},
+"ok": {
+"ab": {
+"confianca": 0.036,
+"intimidade": 0.046
+},
+"ba": {
+"afinidade": 0.027,
+"intimidade": 0.052
+},
+"ea": {
+"estresse": -0.13
+},
+"eb": {
+"solidao": -0.17
+}
+},
+"no": {
+"ab": {},
+"ba": {},
+"ea": {},
+"eb": {}
+},
+"ev": "abraco",
+"moves": [
+"flerte",
+"flerte_aceita"
+],
+"moves_no": [
+"flerte",
+"flerte_recusa"
+],
+"dur": [
+5,
+13
+],
+"priv": 0.93,
+"cond": [
+[
+"r.atracao",
+">",
+0.34
+],
+[
+"r.intimidade",
+">",
+0.33
+],
+[
+"k.beijaram",
+">",
+0.5
+]
+],
+"topics": [
+"relacionamento"
+],
+"pair": "agarrado",
+"interp": "romance",
+"forca": 0.48,
+"sobre": "",
+"tom": "flerte",
+"variantes": [],
+"adulto": true,
+"dialogo": [
+[
+"Posso chegar mais perto? Tô com saudade do teu cheiro.",
+"Se eu te abraçar agora você fica um pouquinho?"
+],
+[
+"Pode. Sem pressa, tá?",
+"Fico. Tava precisando de um abraço seu."
+],
+[
+"Preciso ficar um pouco só.",
+"Agora não. A gente se fala mais tarde?"
+]
+]
+},
+{
+"id": "combinar_limites",
+"nome": "Conversar sobre limites",
+"cat": "romance",
+"base": -0.11,
+"util": {
+"r.intimidade": 0.83,
+"t.honestidade": 0.68,
+"t.empatia": 0.54,
+"e.ansiedade": 0.65,
+"n.risco": 0.51,
+"r.confianca": 0.52
+},
+"rec": {
+"r.confianca": 1.1,
+"t.sinceridade": 0.45
+},
+"ok": {
+"ab": {
+"respeito": 0.08,
+"confianca": 0.065
+},
+"ba": {
+"respeito": 0.07,
+"confianca": 0.064
+},
+"ea": {
+"ansiedade": -0.12
+},
+"eb": {
+"alivio": 0.16
+}
+},
+"no": {
+"ab": {},
+"ba": {},
+"ea": {},
+"eb": {}
+},
+"ev": "conversa",
+"moves": [
+"flerte",
+"flerte_aceita"
+],
+"moves_no": [
+"flerte",
+"flerte_recusa"
+],
+"dur": [
+5,
+13
+],
+"priv": 0.93,
+"cond": [
+[
+"r.atracao",
+">",
+0.23
+],
+[
+"r.intimidade",
+">",
+0.12
+],
+[
+"k.beijaram",
+">",
+0.5
+]
+],
+"topics": [
+"relacionamento"
+],
+"pair": "",
+"interp": "romance",
+"forca": 0.48,
+"sobre": "",
+"tom": "flerte",
+"variantes": [],
+"adulto": true,
+"dialogo": [
+[
+"Posso te perguntar uma coisa? O que você prefere deixar só entre nós?",
+"Quero ficar com você. Só não quero que a casa decida o nosso ritmo."
+],
+[
+"Quero ir devagar. Hoje eu prefiro só beijo e abraço.",
+"Sem pressão. Essa noite, vamos ficar só no carinho."
+],
+[
+"Quero pensar um pouco antes de falar disso.",
+"Agora não consigo conversar sobre isso."
+]
+]
+},
+{
+"id": "exclusividade",
+"nome": "Propor exclusividade",
+"cat": "romance",
+"base": -0.58,
+"util": {
+"r.intimidade": 1.05,
+"t.apego": 0.78,
+"r.atracao": 0.86,
+"k.casal": 0.42,
+"r.confianca": 0.67,
+"t.ciume": 0.37,
+"k.comprometido": -1.6
+},
+"rec": {
+"r.atracao": 1.0,
+"r.confianca": 0.88,
+"t.lealdade": 0.38,
+"k.comprometido": -1.4
+},
+"ok": {
+"ab": {
+"lealdade": 0.08,
+"intimidade": 0.04
+},
+"ba": {
+"lealdade": 0.075,
+"intimidade": 0.065
+},
+"ea": {
+"esperanca": 0.19
+},
+"eb": {
+"orgulho": 0.12
+}
+},
+"no": {
+"ab": {},
+"ba": {},
+"ea": {},
+"eb": {}
+},
+"ev": "conversa",
+"moves": [
+"flerte",
+"flerte_aceita"
+],
+"moves_no": [
+"flerte",
+"flerte_recusa"
+],
+"dur": [
+5,
+13
+],
+"priv": 0.93,
+"cond": [
+[
+"r.atracao",
+">",
+0.41
+],
+[
+"r.intimidade",
+">",
+0.38
+],
+[
+"k.beijaram",
+">",
+0.5
+]
+],
+"topics": [
+"relacionamento"
+],
+"pair": "maos_dadas",
+"interp": "romance",
+"forca": 0.48,
+"sobre": "",
+"tom": "flerte",
+"variantes": [],
+"adulto": true,
+"dialogo": [
+[
+"Quero ficar só com você. Você quer isso também?",
+"Topa fechar comigo? Digo eu e você, sem ficar com mais ninguém."
+],
+[
+"Eu topo. Se mudar, a gente conversa antes.",
+"Também quero. Que fique combinado entre a gente."
+],
+[
+"Não quero prometer o que não sei se vou cumprir.",
+"Eu gosto de você, só não quero fechar nada agora."
+]
+]
+},
+{
+"id": "dia_seguinte",
+"nome": "Falar sobre a noite",
+"cat": "romance",
+"base": -0.05,
+"util": {
+"r.intimidade": 1.1,
+"t.empatia": 0.78,
+"k.manha": 0.83
+},
+"rec": {
+"r.confianca": 0.76,
+"r.intimidade": 0.81
+},
+"ok": {
+"ab": {
+"confianca": 0.085,
+"intimidade": 0.07
+},
+"ba": {
+"confianca": 0.07,
+"respeito": 0.064
+},
+"ea": {
+"alivio": 0.16
+},
+"eb": {
+"ansiedade": -0.16
+}
+},
+"no": {
+"ab": {},
+"ba": {},
+"ea": {},
+"eb": {}
+},
+"ev": "conversa",
+"moves": [
+"flerte",
+"flerte_aceita"
+],
+"moves_no": [
+"flerte",
+"flerte_recusa"
+],
+"dur": [
+5,
+13
+],
+"priv": 0.93,
+"cond": [
+[
+"r.atracao",
+">",
+0.15
+],
+[
+"r.intimidade",
+">",
+0.12
+],
+[
+"k.beijaram",
+">",
+0.5
+]
+],
+"topics": [
+"relacionamento"
+],
+"pair": "",
+"interp": "romance",
+"forca": 0.48,
+"sobre": "",
+"tom": "flerte",
+"variantes": [],
+"adulto": true,
+"dialogo": [
+[
+"Antes de a casa acordar, queria saber como você se sentiu ontem.",
+"Acordei pensando na gente. Como você tá depois de ontem?"
+],
+[
+"Tô bem. Gostei de você ter vindo perguntar.",
+"Tô feliz. Só quero que o que rolou fique entre nós."
+],
+[
+"Ainda tô entendendo o que eu sinto.",
+"Preciso de espaço hoje. Depois a gente conversa."
+]
+]
+},
+{
+"id": "encerrar_acordo",
+"nome": "Encerrar a exclusividade",
+"cat": "romance",
+"base": 0.08,
+"util": {
+"r.ressentimento": 1.7,
+"n.lealdade": 0.75,
+"t.sinceridade": 0.42,
+"r.atracao": -0.68,
+"e.culpa": 1.25,
+"r.confianca": -0.7,
+"r.conflitos": 0.45
+},
+"rec": {
+"t.empatia": 0.5,
+"r.ressentimento": -0.78
+},
+"ok": {
+"ab": {
+"dependencia": -0.09
+},
+"ba": {
+"respeito": 0.04
+},
+"ea": {
+"alivio": 0.21
+},
+"eb": {
+"tristeza": 0.11
+}
+},
+"no": {
+"ab": {
+"dependencia": -0.09
+},
+"ba": {
+"ressentimento": 0.06
+},
+"ea": {
+"culpa": 0.08
+},
+"eb": {
+"frustracao": 0.16
+}
+},
+"ev": "conversa",
+"moves": [
+"desabafo",
+"concorda"
+],
+"moves_no": [
+"desabafo",
+"lamenta"
+],
+"dur": [
+5,
+12
+],
+"priv": 0.99,
+"cond": [],
+"topics": [
+"relacionamento"
+],
+"pair": "",
+"interp": "intimo",
+"forca": 0.45,
+"sobre": "",
+"tom": "triste",
+"variantes": [],
+"adulto": true,
+"dialogo": [
+[
+"Eu mudei de ideia. A partir de hoje não quero mais exclusividade.",
+"Preciso desfazer aquele acordo. Queria te falar antes de ficar com outra pessoa."
+],
+[
+"Obrigado por me contar. A gente segue sem esse compromisso.",
+"Entendi. Ainda bem que você veio falar direto comigo."
+],
+[
+"Eu queria continuar. Vou levar um tempo pra digerir isso.",
+"Eu não esperava ouvir isso. Preciso de espaço."
+]
+]
 }
 ]

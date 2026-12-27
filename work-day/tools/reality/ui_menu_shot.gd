@@ -51,7 +51,11 @@ func _ready() -> void:
 	layer.add_child(menu)
 	menu.setup({"portrait": studio, "audio": null})
 	menu.start.connect(func(c: Dictionary) -> void: got = c)
-	await _run()
+	if args.so == "carreira" and args.has("from"):
+		L.DIR = str(args["from"]).trim_suffix("/") + "/"
+		await _career()
+	else:
+		await _run()
 	print("falhas: ", fails)
 	get_tree().quit(1 if fails else 0)
 
@@ -113,7 +117,7 @@ func go(txt: String) -> void:
 func _run() -> void:
 	await wait(1.2)
 	await snap("inicio_vazio")
-	await go("Salão da Fama")
+	await go("Carreira e Salão da Fama")
 	await snap("salao_vazio")
 	await go("Voltar")
 	_fake_data()
@@ -122,7 +126,7 @@ func _run() -> void:
 	await go("Carregar")
 	await snap("carregar")
 	await go("Voltar")
-	await go("Salão da Fama")
+	await go("Carreira e Salão da Fama")
 	await snap("salao", true)
 	await go("Voltar")
 	await go("Opções")
@@ -224,3 +228,20 @@ func _fake_data() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		print("a janela recebeu pedido para fechar aos ", Time.get_ticks_msec(), " ms")
+
+
+func _career() -> void:
+	await wait(1.0)
+	await go("Carreira e Salão da Fama")
+	await snap("carreira", true)
+	var path := [""]
+	menu.load_save.connect(func(f: String) -> void: path[0] = f)
+	press("Rever temporada")
+	check(FileAccess.file_exists(path[0]), "arquivo histórico disponível")
+	press("Nova edição")
+	check(got.get("modo") == "espectador" and got.get("elenco", []).size() == 12, "voltar como espectador")
+	var opt := menu.screen.find_children("*", "OptionButton", true, false)
+	if not opt.is_empty():
+		opt[0].select(3)
+		press("Nova edição")
+	check(got.get("modo") == "participante" and got.get("jogador") == 2, "voltar como terceiro participante")

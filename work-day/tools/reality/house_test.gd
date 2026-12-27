@@ -4,8 +4,8 @@ extends Node
 ## godot --headless --path . -- --tool=reality/house_test
 
 const Plan := preload("res://scripts/reality/sim/plan.gd")
-## tag -> [mínimo, salas aceitas ("" = qualquer)]
-const NEED := [["dormir", 20, "AB"], ["dormir_lider", 2, "L"], ["dormir_secreto", 2, "X"], ["sentar", 22, "S"], ["sentar", 2, "E"],
+
+const NEED := [["dormir", 30, "AB"], ["dormir_lider", 2, "L"], ["dormir_secreto", 2, "X"], ["sentar", 22, "S"], ["sentar", 2, "E"],
 	["sentar", 4, "G"], ["sentar", 4, "F"], ["comer", 16, ""], ["cozinhar", 3, "K"], ["geladeira", 1, "K"], ["louca", 2, "K"], ["banho", 3, "W"],
 	["pia", 3, "W"], ["vaso", 2, "W"], ["espelho", 3, ""], ["lavar_roupa", 2, "V"], ["treinar", 4, "M"], ["esteira", 2, "M"], ["nadar", 6, "P"],
 	["sol", 6, ""], ["piscina_borda", 4, "P"], ["dancar", 24, "F"], ["bar", 3, "F"], ["dj", 1, "F"], ["prova", 30, "R"], ["confessar", 1, "C"],
@@ -19,6 +19,18 @@ func _fail(t: String) -> void:
 
 
 func _ready() -> void:
+	_contacts()
+	const Space := preload("res://scripts/reality/sim/space.gd")
+	var space := Space.new()
+	space.setup()
+	var arrival := space.welcome_spots(30, space.center["S"])
+	var minimum := INF
+	for i in arrival.size():
+		if space.layout.room_at(arrival[i]) != "S" or space.layout.nav.is_point_solid(space.layout.to_cell(arrival[i])):
+			_fail("chegada fora da área livre da sala")
+		for j in i: minimum = minf(minimum, arrival[i].distance_to(arrival[j]))
+	if arrival.size() != 30 or minimum < 0.7: _fail("sem folga na chegada")
+	print("Chegada de 30 pessoas, distância mínima %.2f m" % minimum)
 	var l: OfficeLayout = Plan.load_layout()
 	print("planta %dx%d, %d móveis, %d vagas, %d portas" % [l.W, l.D, l.furniture.size(), l.slots.size(), l.doors.size()])
 	if l.furniture.size() != (l.data.get("moveis", []) as Array).size():
@@ -117,3 +129,25 @@ func _overlaps(l: OfficeLayout) -> void:
 			var across := Vector2(0, 0.6) if dr.size.x > dr.size.y else Vector2(0.6, 0)
 			if ra.intersects(Rect2(dr.position - across, dr.size + across * 2.0)):
 				_fail("móvel na porta: %s em %s" % [boxes[a][1], ra.get_center()])
+
+
+func _contacts() -> void:
+	const Walk := preload("res://scripts/reality/view/locomotion.gd")
+	var l := OfficeLayout.new()
+	l.W = 6
+	l.D = 6
+	l.nav.region = Rect2i(0, 0, 24, 24)
+	l.nav.update()
+	for j in 24: l.nav.set_point_solid(Vector2i(12, j))
+	var a := Vector3(1, 0, 1)
+	var crowd := PackedVector3Array()
+	var hit := Walk.slide(l, a, Vector3(4, 0, 1), crowd)
+	if hit.x >= 3.0 or hit.x < 2.7 or absf(hit.z - 2.0) > 0.01: _fail("atravessou ou prendeu na parede")
+	crowd.append(Vector3(2, 0, 1))
+	var stop := Walk.slide(l, a, Vector3.RIGHT * 1.8, crowd)
+	if absf(stop.distance_to(crowd[0]) - Walk.GAP) > 0.001: _fail("contato com outro participante")
+	var b := a + Vector3.RIGHT * 0.08
+	var left := Walk.pass_by(l, a, PI / 2, PackedVector3Array([b]))
+	var right := Walk.pass_by(l, b, -PI / 2, PackedVector3Array([a]))
+	if left.distance_to(right) < Walk.GAP: _fail("duas pessoas se cruzam sem dar passagem")
+	if Walk.slide(l, a, Vector3.LEFT * 2.5, crowd).x < Walk.CLEARANCE: _fail("saiu da planta")

@@ -66,7 +66,8 @@ func travel(p: RefCounted) -> Array:
 	## [posição, direção, andando] seguindo o caminho a pé de verdade.
 	if p.trip.is_empty() or s.now >= float(p.trip["t1"]):
 		return [p.loc, p.yaw, false]
-	var k: float = p.trip["t0"]
+	var k: float = p.trip["t0"] + p.trip.get("preparo", 0.0)
+	if s.now < k: return [p.trip.de, p.yaw, false]
 	var at: Array = s.space.along(p.trip["de"], p.trip["para"], (s.now - k) / maxf(0.01, float(p.trip["t1"]) - k))
 	var dir: Vector3 = at[1]
 	return [at[0], atan2(dir.x, dir.z) if dir.length() > 0.02 else p.yaw, true]
@@ -82,12 +83,13 @@ func _follow(p: RefCounted, avatars: Dictionary, warp: bool) -> Array:
 		return tr + [0.0, 0.0]
 	var here := Vector3(body.position.x, 0.0, body.position.z)
 	var c: Dictionary = _trail.get(p.id, {})
+	var start: float = float(p.trip["t0"]) + float(p.trip.get("preparo", 0.0)) if not p.trip.is_empty() else 0.0      # o tempo de se vestir não conta
 	if tr[2] and (c.is_empty() or c["t0"] != p.trip["t0"] or c["para"] != p.trip["para"]):
 		c = _lay(here, p.trip["para"])
 		c["t0"] = p.trip["t0"]
 		c["para"] = p.trip["para"]
 		c["sim"] = _lay(p.trip["de"], p.trip["para"])["len"]
-		c["v"] = float(c["sim"]) * MIN_PER_SEC / maxf(0.05, float(p.trip["t1"]) - float(p.trip["t0"]))
+		c["v"] = float(c["sim"]) * MIN_PER_SEC / maxf(0.05, float(p.trip["t1"]) - start)
 		_trail[p.id] = c
 	if c.is_empty() or c["para"] != p.loc:
 		_trail.erase(p.id)
@@ -104,7 +106,7 @@ func _follow(p: RefCounted, avatars: Dictionary, warp: bool) -> Array:
 	c["s"] = at
 	var rem := 0.0
 	if tr[2]:
-		rem = float(c["sim"]) * (1.0 - clampf((s.now - float(p.trip["t0"])) / maxf(0.01, float(p.trip["t1"]) - float(p.trip["t0"])), 0.0, 1.0))
+		rem = float(c["sim"]) * (1.0 - clampf((s.now - start) / maxf(0.01, float(p.trip["t1"]) - start), 0.0, 1.0))
 	elif float(c["len"]) - at < 0.25:
 		_trail.erase(p.id)
 		return tr + [0.0, 0.0]
@@ -181,9 +183,19 @@ func _bathe(p: RefCounted, st: Dictionary, avatars: Dictionary, warp: bool) -> v
 func _state(p: RefCounted, avatars: Dictionary, warp: bool) -> Dictionary:
 	var tr := _follow(p, avatars, warp)
 	var moving: bool = tr[2]
+	var body: Dictionary = s.climate.visual_state(p)
 	var st := {"pos": tr[0], "yaw": tr[1], "moving": moving, "visible": p.in_house(), "talking": false, "emotion": p.emotion(), "emo_w": p.emo_level(), "energy": p.needs[3], "stress": p.emo[16],
-		"seat": -1.0, "prop": "", "cover": false, "shower": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": p.sweat, "tan": p.tan, "burn": p.burn, "drunk": p.drunk, "warp": false, "pair": {}, "lag": tr[3], "pace": tr[4], "pose": "andar" if moving else "em_pe"}
-	if moving:
+		"seat": -1.0, "prop": "", "cover": false, "shower": false, "lie_side": 1.0, "look_at": Vector3.INF, "sweat": body.sweat, "tan": body.tan, "burn": body.burn,
+		"wet": body.wet, "wet_hair": body.wet_hair, "heat": body.heat, "flush": body.flush, "exertion": body.exertion, "spf": body.spf,
+		"ritmo": p.act.get("ritmo", 1.0), "drunk": p.drunk, "warp": false, "pair": {}, "lag": tr[3], "pace": tr[4], "pose": "andar" if moving else "em_pe"}
+	var burden := clampf(p.fatigue * 0.48 + body.exertion * 0.33 + body.heat * 0.26 + (1.0 - st.energy) * 0.36, 0.0, 1.0)
+	var resolve: float = p.t("autoconfianca") - 0.5 + p.emo[7] * 0.4 - p.emo[4] * 0.55
+	var rush := 0.45 if p.busy or p.act.get("id", "") in ["banheiro", "vomitar"] else 0.0
+	st.gait = Vector3(clampf(resolve * 0.55 + rush - burden, -1, 1), clampf(1.5 * burden + 0.35 * st.stress - resolve - 0.3, -1, 1),
+		clampf(p.t("extroversao") - 0.4 + 0.36 * resolve - burden + 0.55 * rush, -1, 1))
+	if moving: return st
+	if p.trip.has("preparo") and s.now < p.trip.t0 + p.trip.preparo:
+		st.changing = true
 		return st
 	var slot: Dictionary = s.space.slots[p.slot] if p.slot >= 0 else {}
 	var tag := str(slot.get("tag", ""))
@@ -203,19 +215,27 @@ func _state(p: RefCounted, avatars: Dictionary, warp: bool) -> Dictionary:
 	if not p.act.is_empty():
 		var a: Dictionary = Defs.db().ativ_by.get(p.act["id"], {})
 		base = a.get("pose", base)
+		if base == "nadar" and p.act.get("boiar", false): base = "boiar"
 		if tag == "treinar" and slot.get("pose", "") in ["saco", "bicicleta", "abdominal", "supino"]:
 			base = slot["pose"]
 			st["seat"] = float(slot.get("seat", 0.05))
 		if base == "banho":
 			st["shower"] = true
+			st.wash = clampf((s.now - p.act.ini) / maxf(0.1, p.act.ate - p.act.ini), 0, 1)
+			st.quick = p.act.id == "ducha"
 		if base == "vomitar":
 			# de joelhos, virado para o vaso
 			st["yaw"] = float(st["yaw"]) + PI
 			st["pos"] = (st["pos"] as Vector3) + Vector3(sin(p.yaw), 0, cos(p.yaw)) * 0.72
 		if base == "jogar_cartas" and not sit:
 			base = "em_pe"
-		if base == "beber":
+		if a.get("objeto", false) or a.get("clima", false):
+			st.prop = p.act.id
+		elif base == "beber":
 			st["prop"] = ["caipirinha", "taca", "lata", "copo"][p.id % 4] if p.act["id"] == "bar" else "copo"
+		elif p.act.id in ["beliscar", "lanche", "guardar_roupa", "figurino", "cabelo", "refeicao", "alongar", "arrumar_cama"]:
+			st["prop"] = p.act.id
+			if p.act.id == "arrumar_cama": st.seat = -1.0
 	elif s.cer.active and p.busy:
 		if tag == "prova" and s.cer.stage >= 2:
 			base = "prova_equilibrio"
@@ -234,6 +254,20 @@ func _state(p: RefCounted, avatars: Dictionary, warp: bool) -> Dictionary:
 	if st["talking"]:
 		base = {"em_pe": "conversar", "sentado": "sentado_falando"}.get(base, base)
 	st["pose"] = base
+	if base == "dancar" and s.PublicMoments.solo(s, p, p.act) and body.heat < 0.78 and body.exertion < 0.87:
+		st.dance = "balanco"
+	if base in ["em_pe", "sentado_borda", "sentado", "relaxar", "sol"] and st.prop == "" and not p.busy:
+		if body.sweat > 0.56: st.prop = "testa"
+		elif body.heat > 0.59: st.prop = "abano"
+	if p.act.has("dupla") and s.now >= p.act.juntos:
+		if base == "relaxar": st.pose = "sentado"
+		var other: int = p.act.dupla
+		var delay := 0.0 if p.id < other else 0.52
+		var cycle: float = 5.1 + 0.37 * ((p.id + other) % 5)
+		var phase := fposmod(s.now - p.act.juntos - delay, cycle)
+		if phase < 1.6 and avatars.has(other) and s.cast[other].act.get("dupla", -1) == p.id:
+			st.look_at = avatars[other].head_pos()
+			st.clima = "leve"
 	if p.act.get("id", "") == "dormir" and _in_bed(tag):
 		st["cover"] = true
 		var w: int = p.night_with
@@ -298,6 +332,10 @@ func _talk(p: RefCounted, c: Dictionary, st: Dictionary, sit: bool, tag: String,
 	var l := line_now(c)
 	var on: bool = not l.is_empty() and l["id"] == p.id and s.now - float(l["t"]) < 1.2 + str(l["txt"]).length() * 0.035
 	st["talking"] = on
+	if on:
+		st["words"] = l.txt
+		st["phrase_t"] = (s.now - float(l.t)) / (1.2 + str(l.txt).length() * 0.035)
+	st["clima"] = c.get("clima", "")
 	var other: int = l["id"] if not l.is_empty() and l["id"] != p.id else (c["b"] if p.id == c["a"] else c["a"])
 	if avatars.has(other) and is_instance_valid(avatars[other]):
 		st["look_at"] = avatars[other].head_pos()

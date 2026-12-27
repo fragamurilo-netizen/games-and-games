@@ -1,4 +1,5 @@
 extends RefCounted
+const Lineup = preload("res://scripts/reality/sim/lineup.gd")
 ## Cerimônias da edição em etapas: prova do líder, escudo, paredão, eliminação, festa, roda, surpresas e final.
 ## Cada etapa pode parar para o jogador responder. `steps` conta o que aconteceu, para a tela encenar.
 
@@ -6,7 +7,9 @@ const Defs = preload("res://scripts/reality/sim/defs.gd")
 const TRIAL := "res://scripts/reality/trials/trial_sim.gd"
 const LABELS := [["figurante", "quem está de figurante"], ["falso", "a pessoa mais falsa"], ["aliado", "em quem você confia"], ["perigo", "quem é o maior perigo"], ["fogo", "quem adora botar fogo"], ["podio", "quem você leva para a final"]]
 
-var s: RefCounted
+var _season: WeakRef
+var s: RefCounted:
+	get: return _season.get_ref()
 var rng: RandomNumberGenerator
 var active := false
 var next := 0.0
@@ -19,7 +22,7 @@ static var _trial: Script = null
 
 
 func setup(season: RefCounted) -> void:
-	s = season
+	_season = weakref(season)
 	rng = s.rng
 
 
@@ -61,6 +64,7 @@ func begin(a: Dictionary) -> void:
 		_party()
 		return
 	if kind == "fim_festa":
+		Lineup.close(s)
 		s.party = ""
 		s.ceremony.emit("fim_festa", [])
 		return
@@ -84,6 +88,7 @@ func gather(room: String) -> void:
 		p.busy = true
 		if s.party == "":
 			p.outfit = "prova" if room == "R" else "casual"
+			s.Routine.Presentation.review(s, p)
 		var sl: int = s.space.free_slot(tag, p.loc, rng, room, 0.4)
 		if sl < 0:
 			sl = s.space.free_slot("conversar", p.loc, rng, room, 0.4)
@@ -138,6 +143,11 @@ func _names(l: Array) -> Array:
 # ------------------------------------------------------------------ provas
 
 func pick_trial(uso: String) -> Dictionary:
+	if s.flags.has("prova_" + uso):
+		var custom: Dictionary = s.flags["prova_" + uso]
+		if custom["tipo"] not in ["dupla", "equipe"] or s.inside.size() >= 6:
+			s.flags.erase("prova_" + uso)
+			return custom
 	var l: Array = Defs.db().provas.filter(func(p: Dictionary) -> bool: return uso in p["uso"] and not p["id"] in s.trials.slice(-9).map(func(t: Dictionary) -> String: return t["prova"]))
 	if uso == "lider" and s.inside.size() < 6:
 		l = l.filter(func(p: Dictionary) -> bool: return p["tipo"] != "equipe")
@@ -286,6 +296,7 @@ func _best(p: RefCounted, ops: Array, sg: float) -> int:
 	for o: int in ops:
 		var r: PackedFloat32Array = p.rel[o]
 		var x := (r[Defs.AFIN] + r[Defs.LEAL] * 0.8 + r[Defs.INTI] * 0.4 + (1.5 if p.partner == o else 0.0) - r[Defs.RESS] * 1.2 - r[Defs.RIVA] * 0.6) * sg + rng.randfn(0.0, 0.1)
+		x -= s.bonds.bias(p, o) * sg
 		if x > bv:
 			bv = x
 			b = o
@@ -294,6 +305,7 @@ func _best(p: RefCounted, ops: Array, sg: float) -> int:
 
 func _favor(who: int, giver: int, x: float) -> void:
 	var q: RefCounted = s.cast[who]
+	s.bonds.give(s.cast[giver], q, "protecao")
 	q.radd(giver, Defs.AFIN, 0.12 * x)
 	q.radd(giver, Defs.LEAL, 0.14 * x)
 	q.radd(giver, Defs.RECI, 0.25 * x)
@@ -336,6 +348,8 @@ func _nomination() -> void:
 			s.nominated.append(t)
 			v["lider_ind"] = t
 			var q: RefCounted = s.cast[t]
+			s.bonds.hurt(q, L.id, "indicacao", 0.79)
+			s.social._betrayal(q, L, -1)
 			q.radd(s.lider, Defs.RESS, 0.22)
 			q.radd(s.lider, Defs.RIVA, 0.15)
 			q.radd(s.lider, Defs.LEAL, -0.3)
@@ -488,7 +502,7 @@ func _elimination() -> void:
 				s.event("eliminacao" if not fake else "quarto_secreto", [o], "S", 1.0, {"pct": pct[o], "falso": fake}, false)
 				s.remove(p, "secreto" if fake else "eliminado")
 				if fake:
-					s.secret.append({"id": o, "volta": s.now + 2100.0})
+					s.secret.append({"id": o, "inicio": s.now, "volta": s.now + 2100.0})
 				# o voto da casa ganha ou perde moral
 				for q: int in s.inside:
 					var bp: float = s.cast[q].belief_pop[o]
@@ -515,16 +529,16 @@ func come_back(x: Dictionary) -> void:
 	p.room = "S"
 	p.busy = false
 	s.out_order = s.out_order.filter(func(o: Dictionary) -> bool: return o["id"] != p.id or o["tipo"] != "secreto")
+	if x.has("inicio"):
+		for id: int in s.info_recent:
+			var info: Dictionary = s.infos.get(id, {})
+			if info.get("b", -1) == p.id and info["abs"] >= x["inicio"] and info["ok"] and info["tipo"] in ["falou_mal", "defendeu"]:
+				s.social.learn(p, id, 0.95, -1)
 	# ouviu a casa falar dele enquanto estava no quarto secreto
 	for o: int in s.inside:
 		if o != p.id:
 			var q: RefCounted = s.cast[o]
 			var r: PackedFloat32Array = q.rel[p.id]
-			if r[Defs.RESS] + r[Defs.RIVA] > 0.45 and rng.randf() < 0.7:
-				s.social.learn(p, s.social.add_info("falou_mal", o, p.id, true, 0.7, false, [o]), 0.95, -1)
-			elif r[Defs.AFIN] > 0.45:
-				p.radd(o, Defs.AFIN, 0.08)
-				p.radd(o, Defs.LEAL, 0.1)
 			q.feel(13, maxf(0.0, r[Defs.AFIN]) * 0.8, "volta")
 			q.feel(4, r[Defs.RIVA] * 0.6, "volta")
 			q.belief_pop[p.id] = minf(1.0, q.belief_pop[p.id] + 0.25)
@@ -591,20 +605,20 @@ func _leave(p: RefCounted, how: String) -> void:
 # ------------------------------------------------------------------ festa, comida, roda, surpresas
 
 func _party() -> void:
-	var l: Array = Defs.db().regras["festas"]
-	var d: Dictionary = s.flags.get("festa_tema", {})
-	if d.is_empty():
-		d = l[rng.randi() % l.size()]
+	if s.party != "": return
+	var d: Dictionary = Lineup.choose(s)
 	s.flags.erase("festa_tema")
 	s.party = d["id"]
 	s.party_def = d
-	s.party_until = s.now + rng.randf_range(270, 380)
-	s.agenda.push_front({"abs": s.party_until, "etapa": "fim_festa", "k": -1})
+	s.party_until = s.now + rng.randf_range(270, 345) * d.get("duracao", 1.0)
+	Lineup.begin(s)
+	s.agenda.append({"abs": s.party_until, "etapa": "fim_festa", "k": -1})
 	s.agenda.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["abs"] < y["abs"])
 	for o: int in s.inside:
 		var p: RefCounted = s.cast[o]
 		p.st["festas"] += 1
-		p.outfit = "festa"
+		p.outfit = s.Routine.wardrobe(s, p, "festa")
+		s.Routine.Presentation.review(s, p)
 		p.feel(13, 0.25, "festa")
 		if p.conv < 0:
 			p.next = minf(p.next, s.now + rng.randf_range(1.0, 25.0))
@@ -786,7 +800,8 @@ func _final() -> void:
 			s.event("eliminacao", [o], "S", 0.8, {"pct": pct[o]}, false)
 			say("eliminado", [o], {"pct": pct[o]})
 			s.remove(s.cast[o], "eliminado")
-		s.audience.episode(s._day_evs)
+		s.story.day_end(s.audience.episode(s._day_evs))
+		s._day_evs.clear()
 		s.event("final", s.inside.duplicate(), "S", 1.0, {}, false)
 		say("final", s.inside.duplicate())
 		next = s.now + 20.0

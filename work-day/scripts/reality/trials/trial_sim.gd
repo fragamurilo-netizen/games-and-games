@@ -335,16 +335,17 @@ class Ctx extends RefCounted:
 		sum.resize(n)
 		var lead := -1
 		say(0.0, txt.abre.get(tipo, txt.abre.habilidade), rng.randi() % n)
-		const E := 5
-		for e in E:
-			var t := dur * (e + 0.8) / E
+		var count := clampi(int(def.get("etapas", 5)), 3, 9)
+		var final_weight := float(def.get("final_valor", 1.0))
+		for e in count:
+			var t := dur * (e + 0.8) / count
 			var worst := -1
 			var wv := 9.0
 			var bestv := -9.0
 			var star := -1
 			for i in n:
 				var g := clampf(perf[i] + rng.randfn(0.0, 0.10 if i != me else 0.03), 0.0, 1.0)
-				sum[i] += g
+				sum[i] += g * (final_weight if e == count - 1 else 1.0)
 				if g < wv:
 					wv = g
 					worst = i
@@ -352,7 +353,7 @@ class Ctx extends RefCounted:
 					bestv = g
 					star = i
 			var idx := sorted_by(sum)
-			if e < E - 1:
+			if e < count - 1:
 				if idx[0] != lead:
 					say(t, txt.lidera, idx[0])
 				elif rng.randf() < 0.5:
@@ -365,7 +366,7 @@ class Ctx extends RefCounted:
 					say(t - dur * 0.06, scene("boa"), star)
 			lead = idx[0]
 		for i in n:
-			sum[i] /= E
+			sum[i] /= count - 1 + final_weight
 		out.momentos.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.t < y.t)
 		var idx := sorted_by(sum)
 		close(idx, sum)

@@ -43,15 +43,16 @@ static func apply(vp: Viewport, builder: Node = null, q: Dictionary = {}) -> voi
 		q = current()
 	if q.is_empty():
 		return
+	var renderer := RenderingServer.get_current_rendering_method()
 	var scale := float(q.get("escala", 1.0))
 	vp.scaling_3d_scale = scale
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if scale >= 0.999 else Viewport.SCALING_3D_MODE_FSR
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if scale >= 0.999 or renderer != "forward_plus" else Viewport.SCALING_3D_MODE_FSR
 	vp.fsr_sharpness = 1.1      # 0 = muito nítido: no cabelo e na roupa virava serrilhado
 	var aa := str(q.get("aa", "taa"))
-	vp.use_taa = aa == "taa" or aa == "msaa4_taa"
+	vp.use_taa = renderer == "forward_plus" and aa in ["taa", "msaa4_taa"]
 	# Recupera contraste da trama distante após a filtragem temporal.
 	vp.texture_mipmap_bias = -0.32 if vp.use_taa else 0.0
-	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" and renderer != "gl_compatibility" else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.msaa_3d = Viewport.MSAA_4X if aa.begins_with("msaa4") else (Viewport.MSAA_2X if aa == "msaa2" else Viewport.MSAA_DISABLED)
 	vp.mesh_lod_threshold = 1.0 / maxf(float(q.get("lod_bias", 1.0)), 0.1)
 	RenderingServer.directional_shadow_atlas_set_size(int(q.get("sombra", 4096)), true)

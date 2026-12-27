@@ -1,0 +1,103 @@
+{
+  "nome": "Nós dois",
+  "ajuda": "Conversa reservada. Cada aproximação depende de uma nova escolha dos dois.",
+  "pergunta": "{nome} quer conversar a sós\n“{frase}”",
+  "perfis": {
+    "calma": "Preciso de tempo e confiança antes de me envolver.",
+    "livre": "Prefiro conhecer alguém sem prometer um futuro.",
+    "parceria": "Quero uma parceria que dure depois da casa.",
+    "reserva": "Quero viver o que sinto sem virar assunto da casa."
+  },
+  "fases": {
+    "inicio": "Conhecendo melhor",
+    "sintonia": "Interesse recíproco",
+    "ficando": "Ficando",
+    "leve": "Sem compromisso",
+    "acordo": "Exclusividade combinada",
+    "namoro": "Namorando",
+    "amizade": "Só amizade",
+    "fim": "Término",
+    "novo": "Recomeço",
+    "pausa": "Um tempo para pensar"
+  },
+  "registros": {
+    "beijo": "Primeiro beijo.",
+    "retomada": "Voltaram a se beijar.",
+    "assumir_casal": "Assumiram o namoro.",
+    "terminar": "O namoro terminou.",
+    "exclusividade": "Combinaram exclusividade.",
+    "encerrar_acordo": "Encerraram o acordo de exclusividade.",
+    "flertar": "O flerte foi correspondido.",
+    "vi": "Vi uma aproximação com {terceiro}.",
+    "ouvi": "Ouvi algo sobre {terceiro}. Não vi o que houve.",
+    "urna": "A votação aberta me deixou com uma pergunta.",
+    "relato": "Recebi uma versão do voto. Preciso ouvir o outro lado.",
+    "apoio": "Votaram em pessoas diferentes e mantiveram o acordo.",
+    "sofa": "Passaram {min} min a dois no sofá.",
+    "piscina_borda": "Passaram {min} min a dois na beira da piscina.",
+    "dancar": "Passaram {min} min a dois na pista.",
+    "lotado": "Os lugares já estavam ocupados. O encontro ficou para outro dia.",
+    "livre": "Cada um decide o próprio voto.",
+    "retomar": "Só quem pediu amizade pode reabrir essa conversa."
+  },
+  "assuntos": {
+    "interesse": {
+      "titulo": "Abrir o coração",
+      "fala": ["Eu fico procurando você quando entro na sala. É só comigo?", "A gente ri e eu esqueço até que tem câmera. Tô gostando de você.", "Posso falar uma coisa? Acho que tá rolando um clima entre a gente.", "Tem uma parte do meu dia que eu espero chegar. A hora que você aparece."],
+      "opcoes": ["Também sinto algo", "Prefiro ir com calma", "Só quero amizade"],
+      "respostas": [["Não é só com você, não.", "Eu achei que tava imaginando. Também tô sentindo.", "Acho que o meu sorriso já me entregou."], ["Eu ainda tô entendendo o que eu sinto. Vamos devagar?", "Tenho medo de confundir carinho com outra coisa. Me dá um tempo?"], ["Gosto de você como amizade. Pra mim é isso.", "Vou falar a verdade. Eu só quero amizade."]],
+      "fim": [["Que alívio. Eu ensaiei tanto pra te dizer isso.", "Então vamos ver aonde isso leva a gente."], ["Tá bem. Sem pressa.", "Vou respeitar seu tempo."], ["Valeu por falar. Não vou insistir.", "Entendi. Tá tudo bem."]],
+      "nota": ["Contaram um ao outro que sentem algo.", "Um dos dois pediu tempo.", "Ficaram na amizade."]
+    },
+    "encontro": {
+      "titulo": "Propor um encontro",
+      "fala": ["Queria você só pra mim por cinco minutos. Vem {lugar}?", "Que tal um encontro sem falar de voto? Vamos {lugar}?", "A gente sempre tá no meio de todo mundo. Vem {lugar}?"],
+      "opcoes": ["Quero ir", "Hoje não", "Prefiro não marcar encontros"],
+      "respostas": [["Quero. Eu tava com saudade de ficar a sós.", "Vamos. Hoje eu só quero ouvir sua voz.", "Topo. Mas nem uma palavra de paredão, hein."], ["Hoje eu tô precisando de um canto só meu.", "Hoje não vai dar. Amanhã a gente vê."], ["Quero dar um passo atrás. Preciso de espaço.", "Não tô a fim de encontro. Não me chama de novo por enquanto."]],
+      "fim": [["Então vem.", "Já tô indo."], ["Tá certo. Descansa.", "Claro. A gente se vê."], ["Entendi. Vou dar esse espaço.", "Tudo bem. Não vou insistir."]],
+      "nota": ["Aceitaram um encontro.", "O encontro ficou para outro dia.", "Pediu uma pausa nos encontros."]
+    },
+    "leve": {
+      "titulo": "Propor uma ficada sem compromisso",
+      "fala": ["Tô curtindo a gente, mas eu não quero prometer namoro. Funciona pra você?", "Eu queria continuar ficando, sem exclusividade. E você, como se sente?"],
+      "opcoes": ["Também prefiro algo casual", "Preciso pensar", "Isso não funciona pra mim"],
+      "respostas": [["Também prefiro assim. Se mudar eu te falo.", "Pra mim funciona. A gente vai se falando."], ["Posso pensar com calma?", "Tenho medo de me machucar. Ainda não sei."], ["Eu ia acabar esperando outra coisa. Melhor ficar na amizade.", "Prefiro parar por aqui. A gente quer coisas diferentes."]],
+      "fim": [["Combinado. E se mudar pra mim eu vou te falar também."], ["Não precisa decidir agora."], ["Eu entendo. Valeu por falar com clareza."]],
+      "nota": ["Preferiram ficar sem compromisso.", "Precisam de tempo para pensar.", "Expectativas diferentes. Ficaram na amizade."]
+    },
+    "jogo": {
+      "titulo": "Separar o voto da relação",
+      "fala": ["Eu gosto da gente, mas e se eu votar diferente de você?", "Não quero que a gente vire dois votos em um só. Topa cada um jogar seu jogo?", "Se eu não seguir seu grupo, o que acontece com a gente?"],
+      "opcoes": ["Cada um escolhe o seu voto", "Quero conversar antes de decidir", "Prefiro não falar de jogo"],
+      "respostas": [["Meu voto é meu, o seu é seu. Não muda o que eu sinto.", "A gente não precisa concordar em tudo. Fechado."], ["Podemos pelo menos conversar antes? Não quero descobrir tudo ao vivo.", "Quero entender como você tá pensando primeiro."], ["Não quero misturar esses assuntos agora.", "Me deixa decidir isso outro dia?"]],
+      "fim": [["Nem imagina o peso que tirou de mim."], ["Tá. Mas não vou decidir por você."], ["Tá, vamos deixar isso quieto."]],
+      "nota": ["Combinaram independência no voto.", "Não chegaram a um acordo sobre o voto.", "Deixaram o assunto para depois."]
+    },
+    "voto": {
+      "titulo": "Ouvir o outro lado sobre o voto",
+      "fala": ["{origem} Eu fiquei sem chão. Como a gente fica agora?", "{origem} Tô tentando separar o que eu sinto do jogo. Me ajuda?"],
+      "opcoes": ["Ouvir e conversar", "Pedir tempo", "Prefiro não explicar o voto"],
+      "respostas": [["Quero te ouvir. Não quero que o jogo decida pela gente.", "A gente pode discordar e ainda cuidar um do outro."], ["Agora eu não consigo conversar sem me defender.", "Me dá um tempo pra organizar a cabeça."], ["Eu prefiro guardar os motivos do meu voto. Não quero te fazer promessas.", "Não vou falar do que eu fiz na votação."]],
+      "fim": [["Tá. Me ouviu, já é um começo."], ["Então fica pra depois."], ["É seu direito. Eu precisava dizer como me senti."]],
+      "nota": ["Conversaram sobre o peso da votação.", "Precisam de distância depois do voto.", "O voto ficou fora da conversa."]
+    },
+    "ciume": {
+      "titulo": "Falar sobre ciúme",
+      "fala": ["{origem} Não quero tirar conclusão sem te ouvir.", "{origem} Bateu ciúme. Posso falar de como eu me senti?"],
+      "opcoes": ["Conversar sem cobranças", "Pedir um tempo", "Não falar de outra pessoa"],
+      "respostas": [["Pode falar. Só não quero que isso vire cobrança.", "Quero entender o que te incomodou."], ["Agora não. Dá um tempo pra gente esfriar a cabeça?", "Não sei se eu consigo te ouvir agora."], ["Não quero falar de outra pessoa. Vamos respeitar esse limite?", "Eu quero continuar tendo meu espaço aqui."]],
+      "fim": [["Eu sei que não mando em você. Queria conseguir falar disso sem brigar."], ["Tudo bem, eu vou respirar um pouco."], ["Tá. Eu vou respeitar."]],
+      "nota": ["Conversaram sobre o ciúme.", "Pediram espaço depois de um incômodo.", "Preferiram não envolver outra pessoa."]
+    },
+    "recomeco": {
+      "titulo": "Perguntar se dá para recomeçar",
+      "fala": ["Eu sei que a gente parou. Queria saber se ainda cabe uma conversa sobre nós.", "Pensei muito na gente. Você toparia começar de novo, bem devagar?"],
+      "opcoes": ["Recomeçar sem pressa", "Ainda preciso de tempo", "Prefiro continuar na amizade"],
+      "respostas": [["Vamos do começo. Sem pular nenhuma etapa.", "Quero tentar. Mas eu preciso que seja diferente."], ["É cedo demais pra mim.", "Ainda não sei o que eu quero."], ["Eu não quero voltar. Prefiro a amizade.", "Pra mim ficou no passado."]],
+      "fim": [["Prometo te ouvir mais."], ["Tudo bem. Fica no seu tempo."], ["Eu respeito isso."]],
+      "nota": ["Decidiram se conhecer de novo.", "Ainda não é hora de recomeçar.", "Ficaram na amizade."]
+    }
+  },
+  "locais": {"sofa":"sentar no sofá", "piscina_borda":"molhar os pés na piscina", "dancar":"dançar comigo"},
+  "causas": {"vi":"Eu vi você com {terceiro}.", "ouvi":"Me falaram de você e {terceiro}.", "urna":"Você falou meu nome na votação.", "relato":"Ouvi dizer que você votou em mim."}
+}

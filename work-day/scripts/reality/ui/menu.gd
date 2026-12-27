@@ -12,21 +12,8 @@ const Setup = preload("res://scripts/reality/ui/setup.gd")
 const Options = preload("res://scripts/reality/ui/options.gd")
 const Hall = preload("res://scripts/reality/ui/hall.gd")
 const MODES := {"participante": "Participante", "diretor": "Diretor", "espectador": "Espectador", "sandbox": "Livre"}
-const FROST := "shader_type canvas_item;
-uniform sampler2D scr : hint_screen_texture, repeat_disable, filter_linear_mipmap;
-uniform float k = 0.0;
-uniform float left = 1.0;
-void fragment() {
-	vec3 c = vec3(0.0);
-	float lod = 4.2 * k;
-	vec2 px = SCREEN_PIXEL_SIZE * 9.0 * k;
-	for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) c += textureLod(scr, SCREEN_UV + vec2(float(x), float(y)) * px, lod).rgb;
-	c /= 9.0;
-	vec3 night = vec3(0.024, 0.035, 0.09);
-	float side = smoothstep(0.62, 0.05, UV.x) * 0.93 + smoothstep(0.72, 1.0, UV.y) * 0.6;
-	float a = mix(clamp(side, 0.0, 0.94) * left, 0.84, k);
-	COLOR = vec4(mix(c, night, a), 1.0);
-}"
+const FROST := "shader_type canvas_item;\nuniform sampler2D scr : hint_screen_texture, repeat_disable, filter_linear_mipmap;\nuniform float k = 0.0;\nuniform float left = 1.0;\nvoid fragment() {\n\tvec3 c = vec3(0.0);\n\tfloat lod = 4.2 * k;\n\tvec2 px = SCREEN_PIXEL_SIZE * 9.0 * k;\n\tfor (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) c += textureLod(scr, SCREEN_UV + vec2(float(x), float(y)) * px, lod).rgb;\n\tc /= 9.0;\n\tvec3 night = vec3(0.024, 0.035, 0.09);\n\tfloat side = (1.0 - smoothstep(0.18, 0.72, UV.x)) * 0.94 + smoothstep(0.69, 1.0, UV.y) * 0.66;\n\tnight += vec3(0.0,0.06,0.082) * (1.0 - UV.y) + vec3(0.08,0.0,0.04) * UV.y;\n\tfloat gloss = 1.0 - smoothstep(0.0,0.26,abs(UV.x + UV.y*0.16 - 0.67));\n\tc *= 0.94 + 0.06 * gloss;\n\tfloat a = mix(clamp(side, 0.0, 0.94) * left, 0.84, k);\n\tCOLOR = vec4(mix(c, night, a), 1.0);\n}"
+
 
 var ctx: Dictionary = {"portrait": null, "audio": null}
 var screen: Control
@@ -112,6 +99,8 @@ func _swap(id: String) -> void:
 			h.ctx = ctx
 			h.closed.connect(go.bind("inicio"))
 			h.wants_new.connect(go.bind("nova"))
+			h.watch.connect(func(path: String) -> void: load_save.emit(path))
+			h.returning.connect(func(cfg: Dictionary) -> void: start.emit(cfg))
 			screen = h
 		"carregar":
 			screen = _load_screen()
@@ -153,12 +142,16 @@ func _home() -> Control:
 	var v := K.vbox(0)
 	v.mouse_filter = MOUSE_FILTER_IGNORE
 	var live := Live.new()
-	v.add_child(live)
+	var mark := K.hbox(16)
+	mark.add_child(live)
+	if preload("res://scripts/reality/pack.gd").has_hd():
+		mark.add_child(K.tag("EDIÇÃO ESTÚDIO    /    0.10", K.NIGHT, 21))
+	v.add_child(mark)
 	v.add_child(L.gap(0, 18))
-	v.add_child(L.new(214.0))
+	v.add_child(L.new(202.0))
 	var slogan := K.label("Ninguém se esconde de todo mundo.", 34, K.SOFT, K.HEAD)
 	v.add_child(slogan)
-	v.add_child(L.gap(0, 44))
+	v.add_child(L.gap(0, 38))
 	var sv := saves()
 	var alive: Array = sv.filter(func(d: Dictionary) -> bool: return not d.get("fim", false))
 	var items: Array = [["Nova temporada", "Escolha o seu papel, as regras e quem entra na casa.", go.bind("nova")]]
@@ -166,12 +159,12 @@ func _home() -> Control:
 		items.push_front(["Continuar", "%s. %s." % [alive[0].get("programa", "VIGIADOS"), resume_of(alive[0])], func() -> void: load_save.emit(alive[0]["path"])])
 	if not sv.is_empty():
 		items.append(["Carregar", "%d temporada%s guardada%s." % [sv.size(), "s" if sv.size() > 1 else "", "s" if sv.size() > 1 else ""], go.bind("carregar")])
-	items.append_array([["Salão da Fama", "Campeões, momentos e o que veio depois de cada edição.", go.bind("salao")], ["Opções", "Imagem, som, voz e texto.", go.bind("opcoes")], ["Sair", "Desligar as câmeras.", func() -> void: quit.emit()]])
+	items.append_array([["Carreira e Salão da Fama", "Reveja as edições encerradas ou entre de novo com o mesmo elenco.", go.bind("salao")], ["Opções", "Imagem, som, voz e texto.", go.bind("opcoes")], ["Sair", "Desligar as câmeras.", func() -> void: quit.emit()]])
 	var list := K.vbox(2)
 	list.name = "itens"
 	var i := 0
 	for it: Array in items:
-		var b := Item.new(it[0])
+		var b := Item.new(it[0], i + 1)
 		b.pressed.connect(it[2])
 		b.lit.connect(func() -> void: _tell(it[1]))
 		list.add_child(b)
@@ -310,12 +303,13 @@ class Item extends Button:
 	signal lit
 	var k := 0.0
 	var txt := ""
-
-	func _init(t: String) -> void:
+	var number := 1
+	func _init(t: String, index: int) -> void:
+		number = index
 		txt = t
 		focus_mode = Control.FOCUS_ALL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		custom_minimum_size = Vector2(K.TITLE.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x + 70, 68)
+		custom_minimum_size = Vector2(518, 69)
 		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		for s: String in ["normal", "hover", "pressed", "focus"]:
 			add_theme_stylebox_override(s, StyleBoxEmpty.new())
@@ -338,7 +332,10 @@ class Item extends Button:
 		if w > 6.0:
 			draw_colored_polygon(PackedVector2Array([Vector2(12, 3), Vector2(w + 12, 3), Vector2(w, 65), Vector2(0, 65)]), K.PINK)
 			draw_colored_polygon(PackedVector2Array([Vector2(w + 18, 3), Vector2(w + 26, 3), Vector2(w + 14, 65), Vector2(w + 6, 65)]), K.CYAN)
-		draw_string(K.TITLE, Vector2(4 + 22 * k, 53), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, K.WHITE if k > 0.4 else Color(K.WHITE, 0.82))
+		draw_string(K.MONO, Vector2(18, 43), "%02d" % number, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, K.WHITE if k > 0.4 else K.CYAN)
+		draw_string(K.TITLE, Vector2(66 + 13 * k, 51), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 49, K.WHITE if k > 0.4 else Color(K.WHITE, 0.86))
+		if k > 0.6:
+			draw_polyline(PackedVector2Array([Vector2(476, 22), Vector2(487, 34), Vector2(476, 46)]), Color(K.WHITE, k), 4.0, true)
 
 
 class Wipe extends Control:

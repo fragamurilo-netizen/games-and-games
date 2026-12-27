@@ -77,6 +77,14 @@ func _people(n: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(args["semente"])
 	var out: Array = []
+	if args.has("elenco"):
+		var people: Array = preload("res://scripts/reality/sim/cast_gen.gd").new().make(clampi(n, 12, 30), str(args.elenco), rng)
+		for style: String in ["passarela", "autoral", "cotidiano", ""]:
+			for person: RefCounted in people:
+				if person.looks.get("proposta", "") == style:
+					print(style, " ", person.apelido, " ", person.idade, " ", person.looks.biotipo)
+					out.append(person.looks)
+		return out.slice(0, n)
 	for i in n:
 		out.append(Wardrobe.random_looks("f" if i % 2 == 0 else "m", int(clampf(absf(rng.randfn(0.0, 11.0)) + 21.0, 21.0, 68.0)), rng))
 	return out
@@ -574,6 +582,7 @@ func _step(q: Array, k: int, n: int, dt: float) -> void:
 	var sb: Dictionary = (q[4] as Dictionary).duplicate()
 	sb["warp"] = k == 0
 	var t := minf(0.5, 0.05 + 0.45 * k / maxf(n - 25, 1.0))
+	if args.get("video", "0") == "1": t = clampf(float(k) / maxi(n, 1), 0.0, 1.0)
 	if q[2] == "high_five":
 		t = 0.47
 	st["pair"] = {"kind": q[2], "role": "a", "partner": b, "t": t}

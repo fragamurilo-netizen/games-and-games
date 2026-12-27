@@ -4,7 +4,7 @@ extends RefCounted
 ## `beat` conta batidas (o Avatar avança pelo BPM). A dança a dois fica em pair_motion.gd.
 
 const B = preload("res://scripts/actors/human_builder.gd")
-const STYLES := ["samba", "funk", "forro", "sertanejo", "eletronica", "timido", "animado", "desajeitado"]
+const STYLES := ["samba", "funk", "forro", "sertanejo", "eletronica", "timido", "animado", "desajeitado", "balanco"]
 
 static var bpm := 112.0
 
@@ -14,7 +14,7 @@ static func pick(seed_v: int, extro := 0.5, music := "") -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("danca%d" % seed_v)
 	for s: String in STYLES:
-		if music.to_lower().begins_with(s.left(4)) and rng.randf() < 0.75:
+		if s != "balanco" and music.to_lower().begins_with(s.left(4)) and rng.randf() < 0.75:
 			return s
 	if rng.randf() < 0.55 - extro * 0.6:
 		return "timido"
@@ -50,6 +50,22 @@ static func apply(a: Object, r: Array, style: String, beat: float) -> Vector3:
 	var alt := posmod(hash(phrase * 131 + v), 3)
 	var P = a.Poses
 	match style:
+		"balanco":
+			var phase := b * PI * 0.5
+			var side := sin(phase) * m
+			var weight := amp * (0.86 + 0.14 * cos(phase * 0.25))
+			var wave := sin(phase * 2.0 - 0.42) * weight
+			root += Vector3(0.038 * side, -0.026 + 0.011 * cos(phase * 2.0), 0.012 * sin(phase * 2.0)) * H * weight
+			r[B.RAIZ] = a.qz(-10.2 * side * weight) * a.qy(13.7 * wave * m) * a.qx(5.2 * cos(phase * 2.0) * weight)
+			r[B.COLUNA] = a.qy(-7.8 * wave * m) * a.qz(6.1 * side * weight) * a.qx(-3.5 * sin(phase - 0.8))
+			r[B.PEITO] = a.qz(5.0 * sin(phase - 0.57) * m) * a.qy(-11.5 * wave * m) * a.qx(4.0 * sin(phase - 1.1))
+			r[B.CABECA] = a.qz(-5.0 * cos(phase * 0.5)) * a.qy(13.0 * m * cos(phase * 0.5)) * a.qx(-4.0 + 2.0 * wave)
+			for s: int in [1, -1]:
+				var free := smoothstep(0.23, 0.95, -side * s)
+				a.foot(r, root, s, 0.092 * H * s, 0.018 * H * s * m, 0.0, 8.0 * free, 14.0)
+				var lift := smoothstep(-0.59, 0.96, cos(phase * 0.5 - 0.54) * m * s)
+				var path := 0.043 * sin(lift * PI)
+				P.put(a, r, root, s, [0.123 + path, 0.54 + 0.435 * lift, 0.058 + 0.036 * cos(phase + s), -0.42, -0.38 + 1.26 * lift, 0.55, -0.58, -0.21, -0.58, 0.28])
 		"samba":
 			# três passinhos por batida, joelhos soltos, quadril no contratempo
 			var q := b * 2.0

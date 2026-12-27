@@ -1,0 +1,218 @@
+{
+  "acoes": {
+    "fornada": {
+      "nome": "Forno",
+      "acao": "Preparar a massa e ligar o forno",
+      "escolhas": [
+        "Bolo de fubá",
+        "Bolo de laranja",
+        "Bolo de chocolate"
+      ],
+      "moveis": []
+    },
+    "servir_bolo": {
+      "nome": "Forno",
+      "acao": "Levar o bolo para a mesa",
+      "escolhas": [],
+      "moveis": []
+    },
+    "comer_bolo": {
+      "nome": "Mesa do café",
+      "acao": "Comer uma fatia",
+      "escolhas": [],
+      "moveis": []
+    },
+    "cafe_passado": {
+      "nome": "Cafeteira",
+      "acao": "Preparar uma garrafa de café",
+      "escolhas": [
+        "Café tradicional",
+        "Descafeinado"
+      ],
+      "moveis": []
+    },
+    "pegar_cafe": {
+      "nome": "Cafeteira",
+      "acao": "Tomar uma xícara",
+      "escolhas": [],
+      "moveis": []
+    },
+    "repor": {
+      "nome": "Despensa",
+      "acao": "Abastecer o armário da cozinha",
+      "escolhas": [],
+      "moveis": []
+    },
+    "sinuca": {
+      "nome": "Mesa de sinuca",
+      "acao": "Praticar uma série de tacadas",
+      "escolhas": [
+        "Jogar na defesa",
+        "Arriscar as caçapas",
+        "Treinar a mira"
+      ],
+      "moveis": []
+    },
+    "sessao": {
+      "nome": "Telão",
+      "acao": "Assistir no sofá",
+      "escolhas": [
+        "Melhores momentos da casa",
+        "Exercício de memória"
+      ],
+      "moveis": [
+        "r_sofa_u"
+      ]
+    },
+    "arrumar_mala": {
+      "nome": "Guarda-roupa",
+      "acao": "Separar o próximo visual",
+      "escolhas": [
+        "Dia a dia",
+        "Treino",
+        "Festa",
+        "Descanso"
+      ],
+      "moveis": []
+    },
+    "secar_roupa": {
+      "nome": "Varal",
+      "acao": "Estender a roupa lavada",
+      "escolhas": [],
+      "moveis": []
+    },
+    "recolher_roupa": {
+      "nome": "Varal",
+      "acao": "Recolher e entregar a roupa",
+      "escolhas": [],
+      "moveis": []
+    },
+    "roda_fogo": {
+      "nome": "Lareira do jardim",
+      "acao": "Sentar perto do fogo",
+      "escolhas": [],
+      "moveis": [
+        "r_fogueira"
+      ]
+    },
+    "descanso_rede": {
+      "nome": "Rede",
+      "acao": "Relaxar na varanda",
+      "escolhas": [],
+      "moveis": [
+        "r_rede"
+      ]
+    },
+    "regar": {
+      "nome": "Vasos",
+      "acao": "Regar o jardim interno",
+      "escolhas": [],
+      "moveis": []
+    }
+  },
+  "vagas": [
+    [
+      "r_torre_forno",
+      "forno",
+      0.0,
+      1.04,
+      180
+    ],
+    [
+      "r_varal",
+      "varal",
+      0.0,
+      0.69,
+      180
+    ],
+    [
+      "r_planta",
+      "planta",
+      0.0,
+      0.71,
+      180,
+      [
+        21.5,
+        9.5
+      ]
+    ],
+    [
+      "r_planta",
+      "planta",
+      0.0,
+      0.71,
+      180,
+      [
+        35.5,
+        9.5
+      ]
+    ],
+    [
+      "r_planta",
+      "planta",
+      -0.71,
+      0.0,
+      90,
+      [
+        20.4,
+        17.5
+      ]
+    ],
+    [
+      "r_planta",
+      "planta",
+      0.71,
+      0.0,
+      270,
+      [
+        12.4,
+        17.5
+      ]
+    ]
+  ],
+  "titulos": {
+    "cozinha": "Cozinha e despensa",
+    "social": "Lazer e descanso",
+    "servico": "Cuidado da casa"
+  },
+  "areas": {
+    "cozinha": [
+      "repor",
+      "fornada",
+      "servir_bolo",
+      "comer_bolo",
+      "cafe_passado",
+      "pegar_cafe"
+    ],
+    "social": [
+      "sinuca",
+      "sessao",
+      "roda_fogo",
+      "descanso_rede"
+    ],
+    "servico": [
+      "arrumar_mala",
+      "lavar_roupa",
+      "secar_roupa",
+      "recolher_roupa",
+      "regar"
+    ]
+  },
+  "resultado": {
+    "fornada": "{item} no forno. Volte em 32 minutos.",
+    "servir_bolo": "Bolo servido. Há seis fatias na mesa.",
+    "comer_bolo": "Ficou uma fatia a menos na mesa.",
+    "cafe_passado": "Café coando. Pronto em cinco minutos.",
+    "pegar_cafe": "Que bom parar para um café.",
+    "repor": "A cozinha recebeu novas provisões.",
+    "sinuca": "Fim do treino. Acertou {q} de 5 tacadas.",
+    "sessao": "Fim da sessão no telão.",
+    "arrumar_mala": "Roupa separada para as próximas três horas.",
+    "secar_roupa": "O varal está cheio. Confira se a roupa secou mais tarde.",
+    "recolher_roupa": "Roupa entregue a quem lavou.",
+    "roda_fogo": "Uma pausa para esquentar as mãos.",
+    "descanso_rede": "Uns minutos de descanso fizeram bem.",
+    "regar": "As plantas estão regadas.",
+    "lavar_roupa": "Tem roupa limpa para estender no varal."
+  }
+}

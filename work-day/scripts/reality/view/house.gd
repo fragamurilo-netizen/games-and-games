@@ -7,8 +7,11 @@ extends OfficeBuilder
 ## Uso: var h := House.new(); add_child(h); h.build(layout). Ver API no fim do arquivo.
 
 const Props := preload("res://scripts/reality/view/house_props.gd")
+const Architecture := preload("res://scripts/reality/view/house_architecture.gd")
 const Plants := preload("res://scripts/reality/view/house_plants.gd")
 const Mirrors := preload("res://scripts/reality/view/house_mirrors.gd")
+const SunDeck := preload("res://scripts/reality/view/house_sundeck.gd")
+const PoolReflection := preload("res://scripts/reality/view/house_pool_reflection.gd")
 const Party := preload("res://scripts/reality/view/house_party.gd")
 const Screen := preload("res://scripts/reality/view/house_screen.gd")
 const HouseLight := preload("res://scripts/reality/view/house_light.gd")
@@ -44,6 +47,7 @@ const TETO := {"S": [3.7, 3.0, 66.0], "K": [3.6, 2.1, 72.0], "J": [4.2, 2.4, 66.
 ## Fita de LED escondida atrás da moldura do forro; tools/reality/luz_exportar.gd leva cada uma para a luz calculada.
 const SANCA := {"A": "#ffc890", "B": "#a8ffba", "L": "#ffd98a", "X": "#ff3040", "H": "#ffc890", "M": "#ffa070", "S": "#ffcb92", "C": "#ff3b63"}
 
+var finishes := preload("res://scripts/reality/view/finishes.gd").new()
 var mirrors: Node
 var luz := HouseLight.new()             # luz que rebate, calculada antes
 var party: Node3D
@@ -64,6 +68,8 @@ var _doors: Array[Dictionary] = []
 var _low_only: Array[Node3D] = []       # forro, telhado, pérgola: somem na vista de cima
 var _pool := Rect2()
 var _water: ShaderMaterial
+var pool_mirror: PoolReflection
+var pool_gear := preload("res://scripts/reality/view/house_pool.gd").new()
 var _swim := 0
 var _sky: ShaderMaterial
 var _cut := true
@@ -84,12 +90,15 @@ var _so_sombra: Array = [null, null]   # materiais da malha que só faz sombra: 
 var _led: ShaderMaterial
 var _time := 0.0
 var _built := false
+var housekeeping := preload("res://scripts/reality/view/house_life.gd").new()
+var kinetics := preload("res://scripts/reality/view/house_actions.gd").new()
 
 
 # ================================================================== montagem
 
 func build(l: OfficeLayout, context := {}) -> void:
 	layout = l
+	add_child(finishes)
 	ctx = context
 	ctx["altura"] = l.height
 	CameraRig.cutaway_enabled = true
@@ -124,6 +133,7 @@ func build(l: OfficeLayout, context := {}) -> void:
 	_cameras_mesh()
 	_event_rig()
 	_commit()
+	housekeeping.build(self)
 	_reflections()
 	_built = true
 	RenderingServer.global_shader_parameter_set("cv_cut_building", BUILDING)
@@ -144,6 +154,7 @@ func _add(mesh: ArrayMesh, name_: String, layers_: int, cut := false, shadow := 
 	var mi := MeshInstance3D.new()
 	mi.name = name_
 	mi.mesh = mesh
+	mi.set_instance_shader_parameter("reality_finish", 1.0)
 	mi.layers = layers_
 	if not shadow:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -333,6 +344,9 @@ func _commit() -> void:
 	_add(_solid_mb.commit(), "Panos", EXT_MASK)
 
 
+var floor_contact: Texture2D
+
+
 # ------------------------------------------------------------------ pisos
 
 func _floors() -> void:
@@ -340,6 +354,7 @@ func _floors() -> void:
 	contacts.name = "Contato"
 	add_child(contacts)
 	var occ := contacts.bake(layout)
+	floor_contact = occ
 	for letter: String in layout.rooms:
 		var room: Dictionary = layout.rooms[letter]
 		var material: ShaderMaterial
@@ -353,6 +368,7 @@ func _floors() -> void:
 			if room.get("piso") is Dictionary and room.piso.get("p", "") == "ceramica":
 				material.set_shader_parameter("map_params", Vector4.ZERO)
 			material.set_shader_parameter("floor_span", Vector2(layout.W, layout.D))
+			finishes.register(letter, false, material)
 		var mb := MeshBatch.new()
 		var rects: Array[Rect2] = []
 		for z in layout.D:
@@ -401,14 +417,22 @@ func _side_mat(room: String, horiz: bool, side: int) -> Material:
 	if horiz and side > 0 and MURAL.has(room):
 		return mural(room)
 	var spec: Variant = layout.rooms[room].get("parede", "tinta_areia")
-	if spec is Dictionary and spec.get("p", "") == "ceramica":
-		return clean(spec, 1)
-	if spec is Dictionary:
-		# tinta de parede de verdade é menos pura que a do catálogo, ainda mais quando o próprio rebote a tinge
-		var d := (spec as Dictionary).duplicate()
-		d["a"] = "#" + dull(DB.col(d.get("a", "#e9d3b0")), 0.38).to_html(false)
-		return Mats.surface(d, 1)
-	return Mats.surface(spec, 1)
+	if not finishes.walls.has(room):
+		var tile: bool = spec is Dictionary and spec.get("p", "") == "ceramica"
+		var mat: ShaderMaterial
+		if tile:
+			mat = clean(spec, 1)
+		elif spec is Dictionary:
+			# tinta de parede de verdade é menos pura que a do catálogo, ainda mais quando o próprio rebote a tinge
+			var d := (spec as Dictionary).duplicate()
+			d["a"] = "#" + dull(DB.col(d.get("a", "#e9d3b0")), 0.38).to_html(false)
+			mat = Mats.surface(d, 1)
+		else:
+			mat = Mats.surface(spec, 1)
+		mat = mat.duplicate()
+		finishes.walls[room] = mat
+		finishes.register(room, true, mat)
+	return finishes.walls[room]
 
 
 static func dull(c: Color, k: float) -> Color:
@@ -664,6 +688,7 @@ func _furniture() -> void:
 		var c := {"mb": _furn_mb[room], "fino": _fino_mb[room], "wall": _walls_mb[room], "over": _over_mb, "leaf": _leaf_mb, "leaf_solid": _solid_mb,
 			"f": f, "xf": f.xf, "rng": rng, "h": layout.height, "ctx": sinks, "casa": self, "room": room, "p": layout.data.moveis[i]}
 		_cur_room = room
+		Architecture.dress(c)
 		if not Props.draw(c):
 			Furniture.build(_walls_mb[room] if f.forma in Furniture.WALL_FORMS else _furn_mb[room], f, sinks)
 
@@ -921,23 +946,23 @@ func pool(xf: Transform3D, size: Vector2) -> void:
 		bb.tube(pts, rr, inox, Color.WHITE, 10)
 	for k in 3:
 		bb.box(Transform3D(Basis.IDENTITY, p.call(h.x - 0.05, -0.35 - k * 0.28, 0)), Vector3(0.09, 0.025, 0.48), inox)
-	# boias
-	for q: Array in [[-2.1, 0.3, "#ff6fa0"], [2.9, -0.4, "#ffd15a"]]:
-		var anel := PackedVector3Array()
-		var ar := PackedFloat32Array()
-		for k in 21:
-			anel.append(p.call(q[0] + cos(TAU * k / 20.0) * 0.38, -0.05, q[1] + sin(TAU * k / 20.0) * 0.38))
-			ar.append(0.115)
-		bb.tube(anel, ar, Mats.surface({"p": "liso", "a": q[2], "r": 0.2, "bump": 0, "v": 0}), Color.WHITE, 12)
 	_water = ShaderMaterial.new()
 	_water.shader = preload("res://assets/shaders/reality_agua.gdshader")
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = size
+	pm.subdivide_width = 72
+	pm.subdivide_depth = 40
 	pm.material = _water
+	pool_gear.build(self, o, size, tile, _water)
+	SunDeck.poolside(self, o, h)
 	mi.mesh = pm
-	mi.position = o + Vector3(0, -0.12, 0)
-	mi.layers = _lay("P")
+	mi.position = o + Vector3(0, PoolReflection.WATERLINE, 0)
+	mi.name = "EspelhoAgua"
+	pool_mirror = PoolReflection.new()
+	pool_mirror.name = "OpticaPiscina"
+	add_child(pool_mirror)
+	mi.layers = PoolReflection.LAYER
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	for q: Vector2 in [Vector2(-3.0, 0), Vector2(0, 0), Vector2(3.0, 0)]:
@@ -1003,6 +1028,7 @@ func _room_lights() -> void:
 
 	for q: Array in [["F", Vector3(3.0, 2.8, 23.0), "#c06bff", 2.2, 8.0], ["F", Vector3(12.4, 2.8, 24.0), "#ff6fb0", 1.8, 8.0], ["F", Vector3(12.0, 2.8, 33.6), "#ffb070", 1.8, 7.0], ["F", Vector3(1.6, 2.8, 33.6), "#7a6bff", 1.8, 7.0],
 		["G", Vector3(18.0, 3.0, 22.6), "#ffc88a", 2.0, 7.5], ["G", Vector3(27.0, 3.0, 22.6), "#ffc88a", 2.0, 7.5], ["P", Vector3(29.6, 2.9, 29.4), "#ffc88a", 1.8, 7.0], ["G", Vector3(22.3, 1.6, 34.3), "#9fe08a", 1.4, 6.0],
+		["G", Vector3(5.4, 2.68, 39.2), "#ffd293", 2.4, 5.8], ["G", Vector3(21.9, 2.68, 39.2), "#ffd293", 2.4, 5.8], ["G", Vector3(38.4, 2.68, 39.2), "#ffd293", 2.4, 5.8],
 		["G", Vector3(2.5, 2.8, 19.5), "#ffc88a", 1.6, 5.0], ["G", Vector3(40.0, 2.8, 19.5), "#ffc88a", 1.8, 6.0]]:
 		_cur_room = q[0]
 		lamp(q[1], Color(str(q[2])), q[3], q[4], "jardim")
@@ -1017,7 +1043,17 @@ func _ceiling() -> void:
 		if _is_ext(letter):
 			continue
 		var b := Rect2(_room_bounds[letter])
-		var mat := Mats.surface({"p": "madeira", "a": "#b3a48e", "b": "#8f8069", "s": 1.4, "r": 0.82}) if letter in "SJL" else Mats.surface({"p": "liso", "a": "#efe4d2", "r": 0.94, "bump": 0, "v": 0.1})
+		var mat := Mats.surface({"p": "liso", "a": "#efe4d2", "r": 0.94, "bump": 0, "v": 0.1})
+		if letter in "SJL":
+			mat = finishes.tint(mat, "forro")
+			var wood := finishes.tint(Mats.surface({"p": "reboco", "a": "#875633", "r": 0.68, "bump": 0.15}), "ripado")
+			for end in [false, true]:
+				var edge: float = b.end.y - 0.25 if end else b.position.y + 0.25
+				for i in 8:
+					var z := edge + (-1 if end else 1) * 0.116 * i
+					under.box_at(Vector3(b.get_center().x, y - 0.03, z), Vector3(b.size.x - 0.4, 0.06, 0.076), wood)
+				var strip := edge + (-1 if end else 1) * 0.96
+				under.box_at(Vector3(b.get_center().x, y - 0.015, strip), Vector3(b.size.x - 0.4, 0.02, 0.023), Props._glow("#ffebc6", 1.6))
 		under.quad(Vector3(b.position.x, y, b.position.y), Vector3(b.end.x, y, b.position.y), Vector3(b.end.x, y, b.end.y), Vector3(b.position.x, y, b.end.y), Vector3.DOWN, mat)
 		slab.box_at(Vector3(b.get_center().x, y + 0.08, b.get_center().y), Vector3(b.size.x, 0.12, b.size.y), StandardMaterial3D.new())
 		if SANCA.has(letter):   # sanca iluminada
@@ -1107,6 +1143,50 @@ func _garden() -> void:
 		mb.rbox(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)), Vector3(26.4 + k * 0.56, 0.012, 21.35 + 0.22 * k)), Vector3(0.46, 0.04, 0.62), 0.012, placa)
 	for k in 5:
 		mb.rbox(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)), Vector3(18.3 + rng.randf_range(-0.05, 0.05), 0.012, 21.5 + k * 0.72)), Vector3(0.8, 0.04, 0.5), 0.012, placa)
+	_patio()
+
+
+func _patio() -> void:
+	if layout.D < 42: return
+	var mb: MeshBatch = _furn_mb.G
+	var roof: MeshBatch = _walls_mb.G
+	var timber := Mats.surface("madeira_ripada")
+	var walnut := Mats.surface("nogueira_movel")
+	var brass := Mats.surface("latao_escovado")
+	var path := Mats.surface({"p": "cimento", "a": "#e7d3ae", "r": 0.79, "bump": 0.32})
+	var cord := Mats.surface("metal_preto")
+	var glow := Mats.surface({"p": "liso", "a": "#ffdaa0", "ec": "#ffbc62", "e": 1.85})
+	for i in 55:
+		mb.rbox(Transform3D(Basis.IDENTITY, Vector3(0.63 + i * 0.79, 0.007, 36.4)), Vector3(0.76, 0.022, 0.71), 0.009, path)
+	for x: float in [5.4, 21.9, 38.4]:
+		mb.rbox(Transform3D(Basis.IDENTITY, Vector3(x, 0.004, 39.23)), Vector3(7.85, 0.023, 5.03), 0.009, timber)
+		for z: float in [36.8, 41.6]:
+			for sign_x: int in [-1, 1]:
+				var base := Vector3(x + 3.8 * sign_x, 0, z)
+				mb.rbox(Transform3D(Basis.IDENTITY, base + Vector3.UP * 1.51), Vector3(0.146, 3.02, 0.146), 0.009, walnut)
+				for y: float in [0.12, 2.75]:
+					mb.rbox(Transform3D(Basis.IDENTITY, base + Vector3.UP * y), Vector3(0.161, 0.16, 0.161), 0.009, brass)
+			roof.rbox(Transform3D(Basis.IDENTITY, Vector3(x, 3.04, z)), Vector3(8.22, 0.21, 0.18), 0.013, walnut)
+		for i in 23:
+			roof.rbox(Transform3D(Basis.IDENTITY, Vector3(x - 3.96 + i * 0.36, 3.21, 39.2)), Vector3(0.134, 0.15, 5.44), 0.006, timber)
+		for sign_x: int in [-1, 1]:
+			for i in 13:
+				mb.box(Transform3D(Basis(Vector3.UP, 0.27 * sign_x), Vector3(x + sign_x * (1.64 + 0.16 * i), 1.48, 41.78)), Vector3(0.104, 2.96, 0.096), walnut)
+			_string_lights(mb, Vector3(x + 3.74 * sign_x, 2.98, 37.05), Vector3(x - 3.74 * sign_x, 2.98, 41.3), cord, glow)
+		var mural := Mats.surface({"p": "reboco", "a": ("#15655e" if x < 10 else ("#b24c34" if x > 30 else "#223a61")), "s": 0.58, "r": 0.76})
+		var wall_xf := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(x, 1.47, 41.84))
+		mb.cyl(wall_xf, 1.36, 1.36, 0.11, brass, Color.WHITE, 56)
+		wall_xf.origin.z -= 0.045
+		mb.cyl(wall_xf, 1.31, 1.31, 0.085, mural, Color.WHITE, 56)
+		for k in 3:
+			var points := PackedVector3Array()
+			for i in 41:
+				var angle := lerpf(-0.35, PI + 0.35, i / 40.0)
+				points.append(Vector3(x + cos(angle) * (0.91 - 0.17 * k), 1.51 + sin(angle) * (0.91 - 0.17 * k), 41.726))
+			var radii := PackedFloat32Array()
+			radii.resize(points.size())
+			radii.fill(0.022)
+			mb.tube(points, radii, glow if k == 1 else brass, Color.WHITE, 8)
 
 
 ## Serra em volta: relevo de verdade em coroa, com crista, vale e mata (a cor e as copas ficam no shader).
@@ -1279,6 +1359,14 @@ func _environment() -> void:
 	env.adjustment_saturation = SATURA
 	env.adjustment_contrast = 1.0
 	sun.directional_shadow_max_distance = 60.0
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_split_1 = 0.085
+	sun.directional_shadow_split_2 = 0.235
+	sun.directional_shadow_split_3 = 0.49
+	sun.shadow_normal_bias = 0.24
+	sun.shadow_bias = 0.014
+	sun.shadow_opacity = 0.96
+	sun.shadow_blur = 1.22
 
 
 func _reflections() -> void:
@@ -1334,7 +1422,7 @@ func _gain(kind: String, room: String) -> float:
 		"neon": k = lerpf(1.0, 0.45, _day)
 		"jardim", "flood": k = _night * lerpf(1.0, _noite_alta * _noite_alta, 0.9)      # de madrugada sobram a lua e a piscina
 		"piscina": k = _night
-		"fogo": k = lerpf(0.0, 1.0, _night)
+		"fogo": k = maxf(_night, kinetics.fire)
 		"evento": return _ev_f if _evento == "eliminacao" else 0.0
 	if _ev_f > 0.0:
 		match _evento:
@@ -1356,6 +1444,14 @@ func _gain(kind: String, room: String) -> float:
 
 var _tom := Color.WHITE         # cor das luminárias de teto nesta hora: neutra de dia, dourada à noite
 var _noite_alta := 1.0          # de madrugada a casa baixa a luz
+
+
+func set_palette(index: int) -> void:
+	var styles: Array = preload("res://scripts/reality/sim/production.gd").config()["cenarios"]
+	var style: Dictionary = styles[clampi(index, 0, styles.size() - 1)]
+	for d: Dictionary in _lamps:
+		if d["room"] not in ["C", "W", "R"]:
+			d["l"].light_color = Color(d["c"]).lerp(Color(style["cor"]), style["mistura"])
 
 
 func _refresh_lamps() -> void:
@@ -1385,6 +1481,8 @@ func _process(dt: float) -> void:
 		return
 	_process_dark(dt)
 	_time += dt
+	housekeeping.step(dt)
+	kinetics.step(dt)
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		var over := _cut and cam.global_position.y > layout.height + 0.35
@@ -1403,10 +1501,10 @@ func _process(dt: float) -> void:
 		_refresh_lamps()
 	for f in _flames:
 		var dry := 1.0 - smoothstep(0.12, 0.45, _wet)      # chuva apaga a fogueira
-		f.n.visible = _night > 0.05 and dry > 0.02
+		var lit := maxf(_night, kinetics.fire) > 0.05
+		f.n.visible = lit and dry > 0.02
 		f.n.scale = Vector3.ONE * lerpf(0.35, 1.0, dry)
-		if _night > 0.05:
-			f.l.light_energy = 3.4 * dry * _gain("fogo", "G") * (0.85 + 0.15 * sin(_time * 11.0) * sin(_time * 7.3) + 0.08 * sin(_time * 23.0))
+		f.l.light_energy = 0.0 if not lit else 3.4 * dry * _gain("fogo", "G") * (0.85 + 0.15 * sin(_time * 11.0) * sin(_time * 7.3) + 0.08 * sin(_time * 23.0))
 	for d in _doors:
 		var want: float = d.padrao
 		if not people.is_empty():
@@ -1444,6 +1542,15 @@ var _bolt_wait := 6.0
 signal thunder(delay: float)
 
 
+func surface_wetness() -> float:
+	return _wet
+
+
+func jump_weather(w: Dictionary, wetness := -1.0) -> void:
+	_wet = wetness if wetness >= 0.0 else clampf(float(w.chuva) * 1.6, 0.0, 1.0)
+	set_weather(w, 0.0)
+
+
 func set_weather(w: Dictionary, dt: float) -> void:
 	## O tempo lá fora: nuvem, chuva, poça, névoa e relâmpago. Chamado algumas vezes por segundo.
 	if env == null:
@@ -1475,6 +1582,15 @@ func set_weather(w: Dictionary, dt: float) -> void:
 	_weather_light()
 
 
+func sunlight() -> Vector4:
+	if not _built or not is_instance_valid(sun): return Vector4.ZERO
+	var direction := sun.basis.z.normalized()
+	var direct := clampf(_sun_e / 1.9, 0.0, 1.0)
+	direct *= smoothstep(0.03, 0.38, direction.y) * (1.0 - _night)
+	direct *= 1.0 - smoothstep(0.1, 1.0, float(_wx["nuvem"]))
+	return Vector4(direction.x, direction.y, direction.z, direct)
+
+
 func _weather_light() -> void:
 	var cloud: float = _wx["nuvem"]
 	var fog: float = _wx["nevoa"]
@@ -1492,6 +1608,9 @@ func _weather_light() -> void:
 		var cinza := Color.WHITE * (c.get_luminance() * lerpf(1.0, 1.25, _day))
 		luz.daylight(_dia_f, s if not _lua else Color(0, 0, 0), c.lerp(cinza, cloud * 0.8) + Color(0.75, 0.82, 1.0) * _bolt * 1.4)
 	_sky.set_shader_parameter("cobertura", cloud)
+	if _water:
+		pool_gear.lighting(sunlight(), sun.light_color, cloud, _wet)
+	_bounce.light_energy = lerpf(0.075, 0.175 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.26, _day) * (1.0 - 0.5 * cloud)
 	_sky.set_shader_parameter("clarao", _bolt)
 	env.adjustment_saturation = SATURA * lerpf(1.0, 0.93, cloud * _day)
 	var haze := maxf(fog, rain * 0.35)
@@ -1634,6 +1753,7 @@ func set_party(tema: Dictionary, ligado: bool) -> void:
 	if not tema.is_empty():
 		party.set_theme(tema)
 	party.ligada = ligado
+	pool_gear.theme(party.cores, ligado)
 
 
 ## "normal", "eliminacao", "prova" ou "confessionario".
@@ -1708,17 +1828,37 @@ func set_showers(at: Array) -> void:
 			_jets[i][0].global_position = (at[i] as Vector3) + Vector3(0, 2.16, 0.0)
 
 
-func set_swimmers(l: Array) -> void:
-	## Quem está na água: [x, z, força, fase]. Cada um faz as próprias ondas e espuma.
-	if _water == null or l.is_empty() and _swim == 0:
-		return
-	_swim = l.size()
+var _impacts := PackedVector4Array()
+
+
+func splash(at: Vector3) -> void:
+	if _impacts.size() == 12: _impacts.remove_at(0)
+	_impacts.append(Vector4(at.x, at.z, 0.0, 1.0))
+
+
+func set_swimmers(l: Array, dt := 0.0) -> void:
+	if _water == null: return
+	pool_gear.step(_time, dt, l, _impacts)
+	if not _impacts.is_empty():
+		for i in range(_impacts.size() - 1, -1, -1):
+			var v := _impacts[i]
+			v.z += minf(dt, 0.15)
+			if v.z > 1.35: _impacts.remove_at(i)
+			else:
+				v.w = pow(1.0 - v.z / 1.35, 2.0)
+				_impacts[i] = v
+		var waves := _impacts.duplicate()
+		waves.resize(12)
+		_water.set_shader_parameter("impactos", waves)
+		_water.set_shader_parameter("batidas", _impacts.size())
+	if l.is_empty() and _swim == 0: return
+	_swim = mini(8, l.size())
 	var a := PackedVector4Array()
 	a.resize(8)
-	for i in l.size():
+	for i in _swim:
 		a[i] = l[i]
 	_water.set_shader_parameter("gente", a)
-	_water.set_shader_parameter("quantos", l.size())
+	_water.set_shader_parameter("quantos", _swim)
 
 
 func set_screen(texto: String, ids: Array = []) -> void:
@@ -1727,7 +1867,7 @@ func set_screen(texto: String, ids: Array = []) -> void:
 
 func set_face(id: Variant, nome: String, tex: Texture2D = null) -> void:
 	screen.faces[id] = {"nome": nome, "tex": tex}
-	if id in screen.ids:
+	if id in screen.ids or id in screen.subjects:
 		screen.refresh()
 
 
@@ -1743,6 +1883,15 @@ func door_hand(p: Vector3, fwd: Vector3) -> Vector3:
 		if to.length() < 1.05 and to.dot(fwd) > 0.12:
 			return at
 	return Vector3.INF
+
+
+func set_housekeeping(season: RefCounted) -> void:
+	housekeeping.update(season)
+	kinetics.update(season, screen)
+
+
+func drive(slot: int, anim: Object, pose: String) -> void:
+	kinetics.drive(slot, anim, pose)
 
 
 ## Posições de quem está andando pela casa: abre e fecha as portas perto delas.
@@ -1799,14 +1948,15 @@ func apply_quality(q: Dictionary) -> void:
 	if env == null or not _built:
 		return
 	env.ssao_enabled = bool(q.get("ssao", true))
-	env.ssil_enabled = bool(q.get("ssil", true))
-	env.ssr_enabled = bool(q.get("ssr", false))
+	var forward := RenderingServer.get_current_rendering_method() == "forward_plus"
+	env.ssil_enabled = forward and bool(q.get("ssil", true))
+	env.ssr_enabled = forward and bool(q.get("ssr", false))
 	env.ssr_max_steps = int(q.get("ssr_passos", 32))
 	env.glow_enabled = bool(q.get("glow", true))
-	env.volumetric_fog_enabled = bool(q.get("volumetrico", false))
+	env.volumetric_fog_enabled = forward and bool(q.get("volumetrico", false))
 	env.volumetric_fog_density = 0.006
 	# luz global de verdade: a cor do piso sobe na parede, o sol que entra pela varanda ilumina o fundo da sala
-	var gi := bool(q.get("luz_global", false)) and not luz.ok      # a luz calculada já traz o rebote
+	var gi := forward and bool(q.get("luz_global", false)) and not luz.ok      # a luz calculada já traz o rebote
 	env.sdfgi_enabled = gi
 	if gi:
 		env.sdfgi_cascades = 4
@@ -1848,7 +1998,8 @@ func apply_quality(q: Dictionary) -> void:
 		canteiro.multimesh.visible_instance_count = int(canteiro.multimesh.instance_count * clampf(float(q.get("grama", 1.0)), 0.0, 1.0))
 	var nivel := 0 if big <= 1024 else (1 if big <= 2048 else (2 if big <= 4096 else 3))
 	if _water:
-		_water.set_shader_parameter("passos", [0, 10, 18, 26][nivel])
+		_water.set_shader_parameter("reflexos", [0, 6, 10, 16][nivel])
+		pool_mirror.setup(_pool, _water, env, nivel)
 	mirrors.setup(env, [0, 0, 1, 2][nivel], 640 if nivel < 3 else 960)
 	if party:
 		party.quality(nivel)

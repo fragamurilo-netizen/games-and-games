@@ -3,6 +3,7 @@
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D strand_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool is_hair = false;
+uniform bool studio = false;
 uniform float alpha_cut = 0.42;
 uniform float base_rough = 0.64;
 uniform float base_spec = 0.2;
@@ -31,6 +32,14 @@ void fragment() {
 	vec2 groom = vec2(scalp.x + cut.y * 0.006 * sin(scalp.y * 20.0 + scalp.x * 30.0), -scalp.y) / vec2(0.071, 0.13);
 	vec2 gx = dFdx(groom);
 	vec2 gy = dFdy(groom);
+	if (studio && is_hair) {
+		// A própria textura controla os fios soltos. Desfaz a linha
+		// uniforme das pontas sem ruído temporal nem espaço de tela.
+		float breakup = sin(groom.x*242.0 + 2.7*sin(groom.x*93.0+groom.y*4.1)+groom.y*11.0);
+		float scale = 1.0-smoothstep(0.012,0.045,max(length(gx),length(gy)));
+		float edge = 1.0 - smoothstep(0.55,0.98,t.a);
+		t.a *= 1.0 - edge*scale*(0.18 + 0.17*breakup);
+	}
 	if (cut.x > 0.5) {
 		// A transição nas laterais preserva a raiz opaca do degradê.
 		float line = mix(0.036, -0.045, smoothstep(0.09, 0.24, abs(scalp.x)));
@@ -91,6 +100,39 @@ void fragment() {
 		pigment += vec3(0.006, 0.004, 0.003) * t.r;
 		BACKLIGHT = pigment * 0.145;
 		rough += 0.065 * (1.0 - t.r);
+	}
+	if (studio) {
+		if (is_hair) {
+			// Tons por mecha e uma faixa de reflexo perpendicular ao crescimento.
+			float edge = 1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
+			float wave = sin(93.0 * scalp.x + 1.55 * sin(35.0 * scalp.y + cut.y));
+			float arch = dot(NORMAL, normalize(VIEW+vec3(-0.3,0.68,0.24)));
+			float sheen = exp(-28.0 * pow(abs(arch - 0.83 + wave * 0.048), 2.0));
+			float roots = smoothstep(0.034, 0.113, scalp.y);
+			float near_strand = 1.0 - smoothstep(0.045, 0.13, max(length(gx),length(gy)));
+			float curl = 1.95*sin(21.0*groom.x + 3.0*groom.y)+0.63*sin(17.0*groom.y+6.0*groom.x);
+			float fine = sin(131.0*groom.x+2.0*wave+curl);
+			float thin = sin(367.0*groom.x+curl*3.0+2.5*sin(135.0*groom.x));
+			thin *= 1.0-smoothstep(0.006,0.025,max(length(gx),length(gy)));
+			float ribbon = sin(groom.x*38.0+1.8*sin(groom.y*4.5+cut.y));
+			// As pontas herdam a cor do fio ao invés de formar contornos claros.
+			float fringe = (1.0 - smoothstep(0.25, 0.95, t.a)) * near_strand;
+			pigment = mix(pigment, tint * (0.65 + wave * 0.14), fringe * 0.55);
+			pigment *= (0.94 - roots * 0.23 + 0.071 * wave) * (1.0 + near_strand*(0.114*fine+0.132*ribbon+0.18*thin));
+			pigment = pigment / (1.0 + pigment * 0.38);
+			pigment += vec3(0.009,0.007,0.006) * (1.0 + ribbon*0.43 + 0.25*fine*near_strand);
+			pigment += vec3(0.011,0.008,0.007) * (0.27 + edge*edge + sheen*0.85);
+			float glint = sheen*(0.85+near_strand*(thin*0.26+fine*0.18));
+			pigment += vec3(0.014,0.012,0.010)*glint+vec3(0.012,0.010,0.008)*edge*edge;
+			rough = clamp(rough - glint * 0.11 + 0.036*wave,0.43,0.85);
+			BACKLIGHT = pigment * 0.17;
+		} else {
+			float stroke = sin(517.0*tuv.x+19.0*tuv.y+sin(33.0*tuv.x));
+			float detail_brow = 1.0-smoothstep(0.008,0.045,length(dux)+length(duy));
+			pigment = min(pigment*0.58,vec3(0.16)) + vec3(0.038,0.026,0.019)*(1.67-t.a);
+			pigment *= 1.0 + 0.33*stroke*detail_brow;
+		}
+		if (OUTPUT_IS_SRGB) pigment = pow(max(pigment, vec3(0.0)),vec3(0.573)) * 0.78;
 	}
 	ALBEDO = pigment;
 	ROUGHNESS = clamp(rough, 0.45, 0.94);

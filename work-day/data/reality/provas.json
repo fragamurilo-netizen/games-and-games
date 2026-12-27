@@ -1958,5 +1958,1827 @@
     "{a} e {b} completam a frase um do outro."
    ]
   }
+ },
+ {
+  "id": "circuito_01",
+  "nome": "Costa de Vidro",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "coordenacao": 1.0,
+   "natacao": 0.79,
+   "equilibrio": 0.58
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "Água lisa na largada e marolas pequenas no corredor de chegada. São 4 etapas na disputa.",
+  "regra": "Passe por 14 portais de caiaque, mirando o centro. Vence a maior soma.",
+  "minigame": "slalom",
+  "dificuldade": 0.37,
+  "etapas": 4,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} toca a boia de fora.",
+    "{a} perde terreno em Costa de Vidro."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Costa de Vidro."
+   ]
+  },
+  "portais": 14,
+  "corrente": 0.5
+ },
+ {
+  "id": "circuito_02",
+  "nome": "Ressaca",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "natacao": 1.0,
+   "agilidade": 0.79,
+   "concentracao": 0.58
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "A corrente arrasta o casco para fora da linha das boias. São 6 etapas na disputa.",
+  "regra": "Passe por 13 portais de caiaque, mirando o centro. A última vale 50% a mais.",
+  "minigame": "slalom",
+  "dificuldade": 0.67,
+  "etapas": 6,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} rema tarde demais.",
+    "{a} perde terreno em Ressaca."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Ressaca."
+   ]
+  },
+  "portais": 13,
+  "corrente": 1.66
+ },
+ {
+  "id": "circuito_03",
+  "nome": "Canal do Farol",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "resistencia": 1.0,
+   "coordenacao": 0.79,
+   "natacao": 0.58
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "Balizas em um canal longo premiam remadas econômicas. São 5 etapas na disputa.",
+  "regra": "Passe por 19 portais de caiaque, mirando o centro. A última vale o dobro.",
+  "minigame": "slalom",
+  "dificuldade": 0.46,
+  "etapas": 5,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} deixa a proa escapar.",
+    "{a} perde terreno em Canal do Farol."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Canal do Farol."
+   ]
+  },
+  "portais": 19,
+  "corrente": 0.84
+ },
+ {
+  "id": "circuito_04",
+  "nome": "Ponte do Vento",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1.0,
+   "natacao": 0.79,
+   "equilibrio": 0.58
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "O vento lateral faz os portais oscilarem sob a ponte. São 7 etapas na disputa.",
+  "regra": "Passe por 16 portais de caiaque, mirando o centro. Vence a maior soma.",
+  "minigame": "slalom",
+  "dificuldade": 0.65,
+  "etapas": 7,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} toca a boia de fora.",
+    "{a} perde terreno em Ponte do Vento."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Ponte do Vento."
+   ]
+  },
+  "portais": 16,
+  "corrente": 1.57
+ },
+ {
+  "id": "circuito_05",
+  "nome": "Enseada Azul",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "natacao": 1.0,
+   "agilidade": 0.79,
+   "concentracao": 0.58
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "Um trajeto curto de precisão junto à plataforma flutuante. São 4 etapas na disputa.",
+  "regra": "Passe por 10 portais de caiaque, mirando o centro. A última vale 50% a mais.",
+  "minigame": "slalom",
+  "dificuldade": 0.4,
+  "etapas": 4,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} rema tarde demais.",
+    "{a} perde terreno em Enseada Azul."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Enseada Azul."
+   ]
+  },
+  "portais": 10,
+  "corrente": 0.61
+ },
+ {
+  "id": "circuito_06",
+  "nome": "Correnteza",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "resistencia": 1.0,
+   "coordenacao": 0.79,
+   "natacao": 0.58
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "Um canal veloz pede contraesterço antes das curvas. São 6 etapas na disputa.",
+  "regra": "Passe por 15 portais de caiaque, mirando o centro. A última vale o dobro.",
+  "minigame": "slalom",
+  "dificuldade": 0.69,
+  "etapas": 6,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} deixa a proa escapar.",
+    "{a} perde terreno em Correnteza."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Correnteza."
+   ]
+  },
+  "portais": 15,
+  "corrente": 1.73
+ },
+ {
+  "id": "circuito_07",
+  "nome": "Rota das Garças",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "coordenacao": 1.0,
+   "natacao": 0.79,
+   "equilibrio": 0.58
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "O trajeto das ilhas alterna passagens e águas abertas. São 5 etapas na disputa.",
+  "regra": "Passe por 17 portais de caiaque, mirando o centro. Vence a maior soma.",
+  "minigame": "slalom",
+  "dificuldade": 0.48,
+  "etapas": 5,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} toca a boia de fora.",
+    "{a} perde terreno em Rota das Garças."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Rota das Garças."
+   ]
+  },
+  "portais": 17,
+  "corrente": 0.94
+ },
+ {
+  "id": "circuito_08",
+  "nome": "Volta da Lagoa",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "natacao": 1.0,
+   "agilidade": 0.79,
+   "concentracao": 0.58
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "Uma maratona de curvas testa a resistência dos braços. São 7 etapas na disputa.",
+  "regra": "Passe por 23 portais de caiaque, mirando o centro. A última vale 50% a mais.",
+  "minigame": "slalom",
+  "dificuldade": 0.55,
+  "etapas": 7,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} rema tarde demais.",
+    "{a} perde terreno em Volta da Lagoa."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Volta da Lagoa."
+   ]
+  },
+  "portais": 23,
+  "corrente": 1.18
+ },
+ {
+  "id": "circuito_09",
+  "nome": "Quebra-mar",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "resistencia": 1.0,
+   "coordenacao": 0.79,
+   "natacao": 0.58
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "A força da água cresce nos intervalos entre as remadas. São 4 etapas na disputa.",
+  "regra": "Passe por 15 portais de caiaque, mirando o centro. A última vale o dobro.",
+  "minigame": "slalom",
+  "dificuldade": 0.6,
+  "etapas": 4,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} deixa a proa escapar.",
+    "{a} perde terreno em Quebra-mar."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Quebra-mar."
+   ]
+  },
+  "portais": 15,
+  "corrente": 1.37
+ },
+ {
+  "id": "circuito_10",
+  "nome": "Foz do Rio",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1.0,
+   "natacao": 0.79,
+   "equilibrio": 0.58
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "A ondulação joga a embarcação de um lado para outro. São 6 etapas na disputa.",
+  "regra": "Passe por 18 portais de caiaque, mirando o centro. Vence a maior soma.",
+  "minigame": "slalom",
+  "dificuldade": 0.58,
+  "etapas": 6,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} toca a boia de fora.",
+    "{a} perde terreno em Foz do Rio."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Foz do Rio."
+   ]
+  },
+  "portais": 18,
+  "corrente": 1.29
+ },
+ {
+  "id": "circuito_11",
+  "nome": "Maré de Dentro",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "natacao": 1.0,
+   "agilidade": 0.79,
+   "concentracao": 0.58
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "As boias derivam pouco. A prova premia a passagem rente ao centro. São 5 etapas na disputa.",
+  "regra": "Passe por 16 portais de caiaque, mirando o centro. A última vale 50% a mais.",
+  "minigame": "slalom",
+  "dificuldade": 0.34,
+  "etapas": 5,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} rema tarde demais.",
+    "{a} perde terreno em Maré de Dentro."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Maré de Dentro."
+   ]
+  },
+  "portais": 16,
+  "corrente": 0.38
+ },
+ {
+  "id": "circuito_12",
+  "nome": "Travessia Noturna",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "resistencia": 1.0,
+   "coordenacao": 0.79,
+   "natacao": 0.58
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "Uma travessia extensa com sinalização por boias luminosas. São 7 etapas na disputa.",
+  "regra": "Passe por 21 portais de caiaque, mirando o centro. A última vale o dobro.",
+  "minigame": "slalom",
+  "dificuldade": 0.52,
+  "etapas": 7,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} deixa a proa escapar.",
+    "{a} perde terreno em Travessia Noturna."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Travessia Noturna."
+   ]
+  },
+  "portais": 21,
+  "corrente": 1.06
+ },
+ {
+  "id": "circuito_13",
+  "nome": "Ilha sem Sinal",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "raciocinio": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "Um cabo partido isolou as câmeras da sala de controle. São 4 etapas na disputa.",
+  "regra": "Gire as conexões e complete 3 circuitos. Vence a maior soma.",
+  "minigame": "rede",
+  "dificuldade": 0.26,
+  "etapas": 4,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} gira um conector além da posição.",
+    "{a} perde terreno em Ilha sem Sinal."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Ilha sem Sinal."
+   ]
+  },
+  "quadros": 3
+ },
+ {
+  "id": "circuito_14",
+  "nome": "Rede de Emergência",
+  "tipo": "raciocinio",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 1.0,
+   "raciocinio": 0.79
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "Uma queda de energia deixou os transmissores fora do ar. São 6 etapas na disputa.",
+  "regra": "Gire as conexões e complete 4 circuitos. A última vale 50% a mais.",
+  "minigame": "rede",
+  "dificuldade": 0.335,
+  "etapas": 6,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} gira um conector além da posição.",
+    "{a} perde terreno em Rede de Emergência."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Rede de Emergência."
+   ]
+  },
+  "quadros": 4
+ },
+ {
+  "id": "circuito_15",
+  "nome": "Corte ao Vivo",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "concentracao": 1.0,
+   "coordenacao": 0.79,
+   "raciocinio": 0.58
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "A central precisa ligar o confessionário ao estúdio antes do corte. São 5 etapas na disputa.",
+  "regra": "Gire as conexões e complete 5 circuitos. A última vale o dobro.",
+  "minigame": "rede",
+  "dificuldade": 0.41000000000000003,
+  "etapas": 5,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} gira um conector além da posição.",
+    "{a} perde terreno em Corte ao Vivo."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Corte ao Vivo."
+   ]
+  },
+  "quadros": 5
+ },
+ {
+  "id": "circuito_16",
+  "nome": "Repetidora",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "raciocinio": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "A antena da cobertura perdeu contato com os monitores da festa. São 7 etapas na disputa.",
+  "regra": "Gire as conexões e complete 3 circuitos. Vence a maior soma.",
+  "minigame": "rede",
+  "dificuldade": 0.485,
+  "etapas": 7,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} gira um conector além da posição.",
+    "{a} perde terreno em Repetidora."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Repetidora."
+   ]
+  },
+  "quadros": 3
+ },
+ {
+  "id": "circuito_17",
+  "nome": "Cabo Cruzado",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "memoria": 1.0,
+   "raciocinio": 0.79
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "O circuito reserva cruza a grade de nove conectores. São 4 etapas na disputa.",
+  "regra": "Gire as conexões e complete 6 circuitos. A última vale 50% a mais.",
+  "minigame": "rede",
+  "dificuldade": 0.56,
+  "etapas": 4,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} gira um conector além da posição.",
+    "{a} perde terreno em Cabo Cruzado."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Cabo Cruzado."
+   ]
+  },
+  "quadros": 6
+ },
+ {
+  "id": "circuito_18",
+  "nome": "Último Satélite",
+  "tipo": "raciocinio",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "concentracao": 1.0,
+   "coordenacao": 0.79,
+   "raciocinio": 0.58
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "A janela de transmissão está acabando e falta alinhar o sinal. São 6 etapas na disputa.",
+  "regra": "Gire as conexões e complete 4 circuitos. A última vale o dobro.",
+  "minigame": "rede",
+  "dificuldade": 0.635,
+  "etapas": 6,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} gira um conector além da posição.",
+    "{a} perde terreno em Último Satélite."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Último Satélite."
+   ]
+  },
+  "quadros": 4
+ },
+ {
+  "id": "circuito_19",
+  "nome": "Circuito Pirata",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "raciocinio": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "Uma interferência exige redirecionar os cabos pela mesa. São 5 etapas na disputa.",
+  "regra": "Gire as conexões e complete 5 circuitos. Vence a maior soma.",
+  "minigame": "rede",
+  "dificuldade": 0.71,
+  "etapas": 5,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} gira um conector além da posição.",
+    "{a} perde terreno em Circuito Pirata."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Circuito Pirata."
+   ]
+  },
+  "quadros": 5
+ },
+ {
+  "id": "circuito_20",
+  "nome": "Frequência Livre",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 1.0,
+   "raciocinio": 0.79
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "A central abriu um canal extra para as câmeras externas. São 7 etapas na disputa.",
+  "regra": "Gire as conexões e complete 6 circuitos. A última vale 50% a mais.",
+  "minigame": "rede",
+  "dificuldade": 0.785,
+  "etapas": 7,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} gira um conector além da posição.",
+    "{a} perde terreno em Frequência Livre."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Frequência Livre."
+   ]
+  },
+  "quadros": 6
+ },
+ {
+  "id": "circuito_21",
+  "nome": "Nas Alturas",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "equilibrio": 1.0,
+   "resistencia": 0.79
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "Uma passarela suspensa reage a cada mudança de peso. São 4 etapas na disputa.",
+  "regra": "Mantenha o centro sobre a prancha. A última vale o dobro.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.45,
+  "etapas": 4,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} pisa em falso.",
+    "{a} perde terreno em Nas Alturas."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Nas Alturas."
+   ]
+  }
+ },
+ {
+  "id": "circuito_22",
+  "nome": "Tábua de Maré",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "equilibrio": 1.0,
+   "natacao": 0.79
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "A prancha acompanha a oscilação das ondas na piscina. São 6 etapas na disputa.",
+  "regra": "Compense os balanços sem cair. Vence a maior soma.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.52,
+  "etapas": 6,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} escorrega na espuma.",
+    "{a} perde terreno em Tábua de Maré."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Tábua de Maré."
+   ]
+  }
+ },
+ {
+  "id": "circuito_23",
+  "nome": "Mesa Giratória",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "coordenacao": 1.0,
+   "equilibrio": 0.79
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "Uma plataforma de apoio estreita exige correções curtas. São 5 etapas na disputa.",
+  "regra": "Segure a posição pelo máximo de tempo. A última vale 50% a mais.",
+  "minigame": "equilibrio",
+  "dificuldade": 0.59,
+  "etapas": 5,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} perde o ponto de apoio.",
+    "{a} perde terreno em Mesa Giratória."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Mesa Giratória."
+   ]
+  }
+ },
+ {
+  "id": "circuito_24",
+  "nome": "Sino de Bronze",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "forca": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "Uma corda regula a altura do badalo em um campanário. São 7 etapas na disputa.",
+  "regra": "Sustente o indicador na faixa verde. A última vale o dobro.",
+  "minigame": "barra",
+  "dificuldade": 0.66,
+  "etapas": 7,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} deixa a corda escapar.",
+    "{a} perde terreno em Sino de Bronze."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Sino de Bronze."
+   ]
+  }
+ },
+ {
+  "id": "circuito_25",
+  "nome": "Catraca",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "resistencia": 1.0,
+   "forca": 0.79
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "A carga desliza enquanto o operador tenta equilibrar a tensão. São 4 etapas na disputa.",
+  "regra": "Mantenha a força na zona indicada. Vence a maior soma.",
+  "minigame": "barra",
+  "dificuldade": 0.72,
+  "etapas": 4,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} solta o cabo antes da hora.",
+    "{a} perde terreno em Catraca."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Catraca."
+   ]
+  }
+ },
+ {
+  "id": "circuito_26",
+  "nome": "Ar de Reserva",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "concentracao": 1.0,
+   "coordenacao": 0.79
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "Uma válvula dosa o ar numa câmara de treinamento. São 6 etapas na disputa.",
+  "regra": "Ajuste a pressão seguindo a faixa. A última vale 50% a mais.",
+  "minigame": "barra",
+  "dificuldade": 0.79,
+  "etapas": 6,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} perde pressão.",
+    "{a} perde terreno em Ar de Reserva."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Ar de Reserva."
+   ]
+  }
+ },
+ {
+  "id": "circuito_27",
+  "nome": "Rota de Fuga",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "raciocinio": 1.0,
+   "agilidade": 0.79
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "Os corredores da cenografia formam uma rede de atalhos. São 5 etapas na disputa.",
+  "regra": "Ache a passagem antes do fim do tempo. A última vale o dobro.",
+  "minigame": "labirinto",
+  "dificuldade": 0.32,
+  "etapas": 5,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} fica sem saída.",
+    "{a} perde terreno em Rota de Fuga."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Rota de Fuga."
+   ]
+  }
+ },
+ {
+  "id": "circuito_28",
+  "nome": "Porão de Espelhos",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 1.0,
+   "raciocinio": 0.79
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "O mapa se dobra entre portas cenográficas e corredores curtos. São 7 etapas na disputa.",
+  "regra": "Complete a rota até a saída. Vence a maior soma.",
+  "minigame": "labirinto",
+  "dificuldade": 0.39,
+  "etapas": 7,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} volta à primeira curva.",
+    "{a} perde terreno em Porão de Espelhos."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Porão de Espelhos."
+   ]
+  }
+ },
+ {
+  "id": "circuito_29",
+  "nome": "Metrô Circular",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "raciocinio": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "A planta da estação esconde uma passagem para a plataforma. São 4 etapas na disputa.",
+  "regra": "Encontre a saída sem perder tempo. A última vale 50% a mais.",
+  "minigame": "labirinto",
+  "dificuldade": 0.45,
+  "etapas": 4,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} erra a baldeação.",
+    "{a} perde terreno em Metrô Circular."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Metrô Circular."
+   ]
+  }
+ },
+ {
+  "id": "circuito_30",
+  "nome": "Conta da Feira",
+  "tipo": "raciocinio",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "raciocinio": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "As compras da semana viraram uma corrida de cálculo mental. São 6 etapas na disputa.",
+  "regra": "Acerte as operações o mais rápido possível. A última vale o dobro.",
+  "minigame": "soma",
+  "dificuldade": 0.52,
+  "etapas": 6,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} erra a conta.",
+    "{a} perde terreno em Conta da Feira."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Conta da Feira."
+   ]
+  }
+ },
+ {
+  "id": "circuito_31",
+  "nome": "Bilheteria",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "concentracao": 1.0,
+   "raciocinio": 0.79
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "Uma fila de ingressos exige calcular valores sem errar. São 5 etapas na disputa.",
+  "regra": "Responda às contas dentro do prazo. Vence a maior soma.",
+  "minigame": "soma",
+  "dificuldade": 0.59,
+  "etapas": 5,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} se atrapalha no troco.",
+    "{a} perde terreno em Bilheteria."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Bilheteria."
+   ]
+  }
+ },
+ {
+  "id": "circuito_32",
+  "nome": "Estoque Secreto",
+  "tipo": "raciocinio",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "raciocinio": 1.0,
+   "memoria": 0.79
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "Os itens da despensa viraram parcelas de uma conta. São 7 etapas na disputa.",
+  "regra": "Some as quantidades de cada lote. A última vale 50% a mais.",
+  "minigame": "soma",
+  "dificuldade": 0.66,
+  "etapas": 7,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} esquece um item.",
+    "{a} perde terreno em Estoque Secreto."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Estoque Secreto."
+   ]
+  }
+ },
+ {
+  "id": "circuito_33",
+  "nome": "Olho do Furacão",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "coordenacao": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "O alvo atravessa o painel da arena de um lado para outro. São 4 etapas na disputa.",
+  "regra": "Mire no centro para ganhar mais pontos. A última vale o dobro.",
+  "minigame": "pontaria",
+  "dificuldade": 0.72,
+  "etapas": 4,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} erra o alvo.",
+    "{a} perde terreno em Olho do Furacão."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Olho do Furacão."
+   ]
+  }
+ },
+ {
+  "id": "circuito_34",
+  "nome": "Caça ao Foco",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "agilidade": 1.0,
+   "coordenacao": 0.79
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "A cabine procura um ponto de luz em movimento. São 6 etapas na disputa.",
+  "regra": "Acerte os alvos no tempo disponível. Vence a maior soma.",
+  "minigame": "pontaria",
+  "dificuldade": 0.79,
+  "etapas": 6,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} passa longe do centro.",
+    "{a} perde terreno em Caça ao Foco."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Caça ao Foco."
+   ]
+  }
+ },
+ {
+  "id": "circuito_35",
+  "nome": "Lente Longa",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "concentracao": 1.0,
+   "agilidade": 0.79
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "Um enquadramento de precisão exige firmeza na mão. São 5 etapas na disputa.",
+  "regra": "Capture o centro de cada alvo. A última vale 50% a mais.",
+  "minigame": "pontaria",
+  "dificuldade": 0.32,
+  "etapas": 5,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} perde o enquadramento.",
+    "{a} perde terreno em Lente Longa."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Lente Longa."
+   ]
+  }
+ },
+ {
+  "id": "circuito_36",
+  "nome": "Mirante",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "equilibrio": 1.0,
+   "coordenacao": 0.79
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "A torre de observação ganha altura a cada bloco bem colocado. São 7 etapas na disputa.",
+  "regra": "Empilhe as plataformas com precisão. A última vale o dobro.",
+  "minigame": "empilhar",
+  "dificuldade": 0.39,
+  "etapas": 7,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} desalinha a estrutura.",
+    "{a} perde terreno em Mirante."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Mirante."
+   ]
+  }
+ },
+ {
+  "id": "circuito_37",
+  "nome": "Arranha-céu",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "coordenacao": 1.0,
+   "raciocinio": 0.79
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "As peças de uma fachada chegam uma a uma à grua. São 4 etapas na disputa.",
+  "regra": "Alinhe os blocos e preserve a base. Vence a maior soma.",
+  "minigame": "empilhar",
+  "dificuldade": 0.45,
+  "etapas": 4,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} solta uma peça no vazio.",
+    "{a} perde terreno em Arranha-céu."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Arranha-céu."
+   ]
+  }
+ },
+ {
+  "id": "circuito_38",
+  "nome": "Louça Fina",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "cozinha": 1.0,
+   "coordenacao": 0.79
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "Um serviço de jantar em caixas precisa caber sobre a bancada. São 6 etapas na disputa.",
+  "regra": "Monte a pilha sem perder largura. A última vale 50% a mais.",
+  "minigame": "empilhar",
+  "dificuldade": 0.52,
+  "etapas": 6,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} deixa uma caixa tombar.",
+    "{a} perde terreno em Louça Fina."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Louça Fina."
+   ]
+  }
+ },
+ {
+  "id": "circuito_39",
+  "nome": "Virada de Câmera",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "agilidade": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "A direção troca o sinal entre câmeras a todo instante. São 5 etapas na disputa.",
+  "regra": "Atenda aos sinais no menor tempo. A última vale o dobro.",
+  "minigame": "reflexo",
+  "dificuldade": 0.59,
+  "etapas": 5,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} reage no sinal errado.",
+    "{a} perde terreno em Virada de Câmera."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Virada de Câmera."
+   ]
+  }
+ },
+ {
+  "id": "circuito_40",
+  "nome": "Toque de Saída",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "concentracao": 1.0,
+   "agilidade": 0.79
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "Os sinais mudam no painel de largada da pista. São 7 etapas na disputa.",
+  "regra": "Reaja apenas ao comando indicado. Vence a maior soma.",
+  "minigame": "reflexo",
+  "dificuldade": 0.66,
+  "etapas": 7,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} se precipita na largada.",
+    "{a} perde terreno em Toque de Saída."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Toque de Saída."
+   ]
+  }
+ },
+ {
+  "id": "circuito_41",
+  "nome": "Plantão",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "agilidade": 1.0,
+   "coordenacao": 0.79
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "A mesa de operação dispara chamadas rápidas em sequência. São 4 etapas na disputa.",
+  "regra": "Acerte as chamadas sem se antecipar. A última vale 50% a mais.",
+  "minigame": "reflexo",
+  "dificuldade": 0.72,
+  "etapas": 4,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} demora a responder.",
+    "{a} perde terreno em Plantão."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Plantão."
+   ]
+  }
+ },
+ {
+  "id": "circuito_42",
+  "nome": "Bateria da Casa",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "coordenacao": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "Uma batida guia as marcações luminosas sobre a pista. São 6 etapas na disputa.",
+  "regra": "Marque as notas no tempo correto. A última vale o dobro.",
+  "minigame": "ritmo",
+  "dificuldade": 0.79,
+  "etapas": 6,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} atrasa uma batida.",
+    "{a} perde terreno em Bateria da Casa."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Bateria da Casa."
+   ]
+  }
+ },
+ {
+  "id": "circuito_43",
+  "nome": "Passo Marcado",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "agilidade": 1.0,
+   "coordenacao": 0.79
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "Sinais no palco marcam o tempo de uma coreografia coletiva. São 5 etapas na disputa.",
+  "regra": "Acerte cada sinal na batida. Vence a maior soma.",
+  "minigame": "ritmo",
+  "dificuldade": 0.32,
+  "etapas": 5,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} perde o compasso.",
+    "{a} perde terreno em Passo Marcado."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Passo Marcado."
+   ]
+  }
+ },
+ {
+  "id": "circuito_44",
+  "nome": "Luz de Palco",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "concentracao": 1.0,
+   "coordenacao": 0.79
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "Os pulsos do painel seguem a marcação do espetáculo. São 7 etapas na disputa.",
+  "regra": "Acompanhe a sequência no ritmo. A última vale 50% a mais.",
+  "minigame": "ritmo",
+  "dificuldade": 0.39,
+  "etapas": 7,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} adianta a entrada.",
+    "{a} perde terreno em Luz de Palco."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Luz de Palco."
+   ]
+  }
+ },
+ {
+  "id": "circuito_45",
+  "nome": "Código de Acesso",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "imunidade"
+  ],
+  "pesos": {
+   "memoria": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "autocontrole": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 8,
+  "texto": "Os sinais do cofre revelam a ordem das teclas. São 4 etapas na disputa.",
+  "regra": "Reproduza as sequências na ordem. A última vale o dobro.",
+  "minigame": "sequencia",
+  "dificuldade": 0.45,
+  "etapas": 4,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} troca dois sinais.",
+    "{a} perde terreno em Código de Acesso."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Código de Acesso."
+   ]
+  }
+ },
+ {
+  "id": "circuito_46",
+  "nome": "Mapa de Luz",
+  "tipo": "habilidade",
+  "uso": [
+   "imunidade",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 1.0,
+   "coordenacao": 0.79
+  },
+  "traits": {
+   "adaptacao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 18,
+  "texto": "Um conjunto de pontos luminosos desenha um percurso. São 6 etapas na disputa.",
+  "regra": "Repita os padrões do painel. Vence a maior soma.",
+  "minigame": "sequencia",
+  "dificuldade": 0.52,
+  "etapas": 6,
+  "final_valor": 1.0,
+  "cena": {
+   "sai": [
+    "{a} pula uma posição.",
+    "{a} perde terreno em Mapa de Luz."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Mapa de Luz."
+   ]
+  }
+ },
+ {
+  "id": "circuito_47",
+  "nome": "Álbum da Casa",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "castigo"
+  ],
+  "pesos": {
+   "memoria": 1.0,
+   "concentracao": 0.79
+  },
+  "traits": {
+   "res_pressao": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 20,
+  "texto": "As imagens de um álbum estão viradas sobre a mesa. São 5 etapas na disputa.",
+  "regra": "Descubra as duplas de imagens. A última vale 50% a mais.",
+  "minigame": "pares",
+  "dificuldade": 0.59,
+  "etapas": 5,
+  "final_valor": 1.5,
+  "cena": {
+   "sai": [
+    "{a} confunde duas cartas.",
+    "{a} perde terreno em Álbum da Casa."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Álbum da Casa."
+   ]
+  }
+ },
+ {
+  "id": "circuito_48",
+  "nome": "Achados e Perdidos",
+  "tipo": "habilidade",
+  "uso": [
+   "lider",
+   "bate_volta"
+  ],
+  "pesos": {
+   "memoria": 1.0,
+   "raciocinio": 0.79
+  },
+  "traits": {
+   "competitividade": 0.3
+  },
+  "emo": {
+   "exaustao": -0.18,
+   "estresse": -0.12
+  },
+  "duracao_min": 35,
+  "texto": "Cartas espalhadas formam conjuntos que precisam ser reunidos. São 7 etapas na disputa.",
+  "regra": "Encontre os pares antes do fim. A última vale o dobro.",
+  "minigame": "pares",
+  "dificuldade": 0.66,
+  "etapas": 7,
+  "final_valor": 2.0,
+  "cena": {
+   "sai": [
+    "{a} esquece onde estava o par.",
+    "{a} perde terreno em Achados e Perdidos."
+   ],
+   "boa": [
+    "{a} se recupera e volta à disputa.",
+    "{a} encontra o ritmo em Achados e Perdidos."
+   ]
+  }
  }
 ]

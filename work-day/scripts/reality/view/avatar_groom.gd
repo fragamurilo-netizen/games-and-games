@@ -408,7 +408,10 @@ static func grow(o: Strips, h: Head, fx: Dictionary, lk: Dictionary, J: Dictiona
 		if maxf(dist[tri[t]], maxf(dist[tri[t + 1]], dist[tri[t + 2]])) > 0.0 and minf(dist[tri[t]], minf(dist[tri[t + 1]], dist[tri[t + 2]])) > -0.5:
 			edge.append(t)
 	for g: Dictionary in recipe(fx):
-		var dense := 1.3 if str(g["modo"]) == "curto" and float(g["topo"]) > 0.02 else 1.0
+		if float(fx["onda"]) > 0.0 and str(g["modo"]) in ["curto", "queda"]:
+			g = g.duplicate()
+			g["onda"] = float(g.get("onda", 0.0)) + 0.012 * float(fx["onda"])
+		var dense := lerpf(0.72, 1.28, float(fx["densidade"])) * (1.3 if str(g["modo"]) == "curto" and float(g["topo"]) > 0.02 else 1.0)
 		var rs := roots(h, int(float(g["n"]) * dense), P, N, ids, tri, dist, edge)
 		_shuffle(rs, h.rng)
 		match str(g["modo"]):
@@ -435,6 +438,9 @@ static func _tone(h: Head, fx: Dictionary, lk: Dictionary, J: Dictionary, p: Vec
 			_:
 				a = Hair.tint(col, streak, fx, p, J)
 				b = a
+	var white := h.rng.randf()
+	a = Hair.grey(a, fx, white)
+	b = Hair.grey(b, fx, white)
 	var v := h.rng.randf_range(0.90, 1.10)
 	var warm := h.rng.randf_range(-0.02, 0.02)
 	a = Color(a.r * v + warm, a.g * v, a.b * v - warm)

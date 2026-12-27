@@ -38,6 +38,32 @@ const STYLES := {
 	"halo": ["Crespo halo", "Crespo e cacheado", "black", {}, ""],
 	"bixie": ["Bixie", "Curto", "pixie", {}, ""],
 	"surfista": ["Surfista", "Longo", "ondulado", {}, ""],
+	"pixie_lateral": ["Pixie assimétrico", "Curto", "pixie", {"lado": 0.52, "topo": 0.18}, ""],
+	"topete_lateral": ["Topete lateral", "Curto", "topete", {"topo": 0.4, "lado": 0.68}, ""],
+	"corte_italiano": ["Italiano", "Curto", "curto", {"comp": 0.17, "lado": -0.46}, ""],
+	"curto_irregular": ["Curto texturizado", "Curto", "baguncado", {"topo": 0.2, "frizz": 0.4}, ""],
+	"slick_back": ["Penteado para trás", "Curto", "topete", {"volume": -0.55, "topo": -0.2}, ""],
+	"crop_reto": ["French crop", "Curto", "curto", {"raspa": "lados", "volume": -0.3}, ""],
+	"bro_flow": ["Flow com ondas", "Médio", "medio", {"volume": 0.18, "topo": 0.3, "comp": -0.2}, ""],
+	"franja_cortina": ["Franja cortina longa", "Médio", "medio", {"comp": 0.3, "volume": 0.22}, ""],
+	"wolf_cut": ["Wolf cut", "Médio", "repicado", {"comp": 0.35, "topo": 0.5, "frizz": 0.35}, ""],
+	"bob_frances": ["Bob francês", "Médio", "chanel", {"comp": -0.2, "volume": 0.1}, ""],
+	"bob_onda": ["Bob ondulado", "Médio", "medio", {"lado": -0.46, "volume": 0.25}, ""],
+	"chanel_lateral": ["Chanel lateral", "Médio", "medio", {"lado": -0.86, "topo": 0.2}, ""],
+	"clavicut": ["Na clavícula", "Médio", "medio", {"comp": 0.2, "lado": 0.37}, ""],
+	"liso_repartido": ["Risca central", "Longo", "longo", {"comp": 0.36, "volume": -0.3}, ""],
+	"escova_longa": ["Escova longa", "Longo", "longo", {"comp": 0.3, "topo": 0.35, "volume": 0.2}, ""],
+	"camadas": ["Camadas longas", "Longo", "ondulado", {"comp": 0.18, "lado": 0.45, "volume": 0.25}, ""],
+	"butterfly": ["Camadas borboleta", "Longo", "ondulado", {"comp": 0.14, "topo": 0.36, "volume": 0.45}, ""],
+	"ondas_praia": ["Ondas de praia", "Longo", "ondulado", {"comp": -0.24, "lado": -0.39, "frizz": 0.3}, ""],
+	"cachos_degrade": ["Cachos em degradê", "Crespo e cacheado", "cacheado_curto", {"volume": 0.16}, ""],
+	"taper_cacheado": ["Taper cacheado", "Crespo e cacheado", "cacheado_curto", {"topo": 0.45, "raspa": "lados"}, ""],
+	"burst_fade": ["Burst fade alto", "Crespo e cacheado", "cacheado_curto", {"volume": 0.3, "topo": 0.24}, ""],
+	"anelado": ["Anelado", "Crespo e cacheado", "cacheado", {"topo": 0.24, "lado": -0.48}, ""],
+	"shag_cacheado": ["Shag cacheado", "Crespo e cacheado", "cacheado", {"topo": 0.5, "comp": 0.6}, ""],
+	"crespo_medio": ["Crespo médio", "Crespo e cacheado", "black", {"volume": -0.22, "topo": 0.22}, ""],
+	"high_top": ["High top", "Crespo e cacheado", "black", {"topo": 0.62, "raspa": "lados"}, ""],
+	"black_redondo": ["Black arredondado", "Crespo e cacheado", "black", {"volume": 0.5, "topo": 0.3}, ""],
 	"mullet": ["Mullet", "Médio", "curto", {}, ""],
 	"chanel": ["Chanel com franja", "Médio", "chanel", {}, ""],
 	"franja": ["Franja reta", "Médio", "franja", {}, ""],
@@ -90,7 +116,7 @@ const STYLES := {
 	"dois_coques": ["Dois coques", "Preso", "puxado", {}, "coque:dois"],
 	"samurai": ["Samurai", "Preso", "puxado", {"raspa": "lados"}, "coque:samurai"],
 }
-const TINTS := {"luzes": "Luzes", "pontas": "Pontas", "raiz": "Raiz", "frente": "Mecha da frente", "metade": "Metade"}
+const TINTS := {"luzes": "Luzes", "pontas": "Pontas", "raiz": "Raiz", "frente": "Mecha da frente", "metade": "Metade", "balayage": "Balayage", "contorno": "Moldura do rosto"}
 const SHAVES := {"": "Nenhum", "lados": "Os dois lados", "esq": "Lado esquerdo", "dir": "Lado direito", "moicano": "Moicano"}
 const HATS := {"": "Nada", "bone": "Boné", "bone_tras": "Boné para trás", "bucket": "Bucket", "gorro": "Gorro", "country": "Chapéu country", "palha": "Chapéu de palha", "bandana": "Bandana", "faixa": "Faixa", "turbante": "Turbante", "tiara": "Tiara", "flor": "Flor", "coroa": "Coroa de flores", "fone": "Fone de ouvido"}
 const COVER := ["bone", "bone_tras", "bucket", "gorro", "country", "palha", "turbante"]
@@ -108,10 +134,21 @@ static func resolve(p: Dictionary) -> Dictionary:
 	var own: Dictionary = p.get("cabelo_fx", {})
 	for k: String in ["comp", "volume", "topo", "lado", "frizz"]:
 		fx[k] = clampf(float(fx[k]) + float(own.get(k, 0.0)), -1.0, 1.4)
+	# acabamento do fio: 0,5 é o corte como foi desenhado; ondulação e grisalhos começam em zero
+	for k: String in ["densidade", "balanco", "onda", "grisalho"]:
+		fx[k] = clampf(float(own.get(k, 0.5 if k in ["densidade", "balanco"] else 0.0)), 0.0, 1.0)
 	for k: String in ["raspa", "tinta"]:
 		if str(own.get(k, "")) != "":
 			fx[k] = str(own[k])
 	return fx
+
+
+## Fios brancos espalhados pela cabeça; `k` é o sorteio de cada mecha (0..1).
+static func grey(col: Color, fx: Dictionary, k: float) -> Color:
+	var g := float(fx.get("grisalho", 0.0))
+	if g <= 0.0:
+		return col
+	return Color(col.lerp(Color("#c9c6c1"), 0.88 * smoothstep(1.0 - g * 0.85 - 0.12, 1.0 - g * 0.85 + 0.12, k)), col.a)
 
 
 ## Cor de um ponto do cabelo quando a tinta é por partes. y = altura em relação aos olhos.
@@ -122,6 +159,14 @@ static func tint(col: Color, streak: Color, fx: Dictionary, p: Vector3, J: Dicti
 		"pontas": k = along if along >= 0.0 else smoothstep(-0.03, -0.20, d.y)
 		"raiz": k = 1.0 - (smoothstep(0.05, 0.35, along) if along >= 0.0 else smoothstep(0.09, 0.02, d.y))
 		"frente": k = smoothstep(0.030, 0.046, d.x * float(J.part_side)) * smoothstep(-0.085, -0.045, d.z)
+		"balayage":
+			var shift := 0.063 * sin(138.0 * d.x + 43.0 * d.z) + 0.03 * sin(304.0 * d.x)
+			var progress := clampf((0.066 - d.y) / 0.252, 0.0, 1.0)
+			if along >= 0.0: progress = lerpf(progress, along, 0.37)
+			k = smoothstep(0.27 + shift, 0.98 + shift, progress) * (0.77 + 0.18 * sin(308.0 * d.x + 51.0 * d.z))
+		"contorno":
+			var strand := smoothstep(-0.056, 0.0, d.z) * (1.0 - smoothstep(0.053, 0.094, d.y))
+			k = strand * (0.73 + 0.21 * sin(211.0 * d.x)) * smoothstep(0.018, 0.044, absf(d.x))
 		"metade": k = smoothstep(-0.003, 0.003, d.x)
 		_: return col
 	return Color(lerpf(col.r, streak.r, k), lerpf(col.g, streak.g, k), lerpf(col.b, streak.b, k), col.a)

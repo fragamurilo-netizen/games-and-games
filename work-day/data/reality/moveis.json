@@ -1,5 +1,69 @@
 {
  "_doc": "Receitas de móveis da casa, geradas por tools/reality/house_gerar.py. Mesmo formato de data/moveis.json. Formas 'r_*' são desenhadas em scripts/reality/view/house_props.gd.",
+ "r_cama_dupla": {
+  "forma": "r_cama",
+  "mat": {
+   "base": "mesa_carvalho",
+   "cabeceira": {
+    "p": "tecido",
+    "a": "#d98a5b",
+    "b": "#b96a3f",
+    "s": 0.4,
+    "bump": 0.3,
+    "v": 0.6
+   },
+   "colchao": "colchao",
+   "travesseiro": {
+    "p": "tecido",
+    "a": "#fbf3e4",
+    "b": "#fbf3e4",
+    "s": 1.5,
+    "bump": 0.3,
+    "v": 0.6
+   }
+  },
+  "bloqueia": [
+   [
+    -0.77,
+    -1.08,
+    0.77,
+    1.0
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "dormir",
+    "p": [
+     -0.37,
+     0.02
+    ],
+    "giro": 0,
+    "pose": "dormir",
+    "assento": 0.56,
+    "entrada": [
+     -0.185,
+     1.4
+    ]
+   },
+   {
+    "tag": "dormir",
+    "p": [
+     0.37,
+     0.02
+    ],
+    "giro": 0,
+    "pose": "dormir",
+    "assento": 0.56,
+    "entrada": [
+     0.185,
+     1.4
+    ]
+   }
+  ],
+  "larg": 1.48,
+  "comp": 2.1,
+  "king": false
+ },
  "r_cama_solteiro": {
   "forma": "r_cama",
   "mat": {
@@ -3784,6 +3848,19 @@
     "pose": "conversar"
    }
   ]
+ },
+ "r_apoio_pergola": {
+  "forma": "r_nada",
+  "mat": {},
+  "bloqueia": [
+   [
+    -0.085,
+    -0.085,
+    0.085,
+    0.085
+   ]
+  ],
+  "vagas": []
  },
  "r_tv": {
   "forma": "r_tv",
