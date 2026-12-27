@@ -178,6 +178,27 @@ func _shot(tl: String) -> void:
 		await _save(tl)
 		g._backdrop()
 		return
+	if st.begins_with("vida"):
+		# vida, vida_treino, vida_evento, vida_tempo:PROVA:PAÍS:ETAPAS já vividas
+		var o := tl.split(":")
+		seed(11)
+		g._backdrop()
+		if st != "vida_nova":
+			var q := Roster.event(o[1] if o.size() > 1 else "100m_f")
+			var v := VidaAtleta.nova(q, o[2] if o.size() > 2 else "BRA", 18)
+			for k in (int(o[3]) if o.size() > 3 else 3):
+				if not v.evento().is_empty():
+					v.responde(0)
+				v.treina(k % 4)
+				v.treina(4)
+				var rows := Sport.rank(v.elenco(q, int(q["n"])).map(func(p: Dictionary) -> Dictionary: return {"p": p, "valor": float(p["forca"]) + randfn(0.0, 0.09), "txt": ""}))
+				if v.vaga()[0]:
+					v.registra(rows)
+				else:
+					v.pula()
+			if st == "vida_evento":
+				v.d["evento"] = {"k": "rival"}
+			TelasVida.aviso = ""
 	g._regras = st == "regras"
 	g.state = {"regras": "lista"}.get(st, st)
 	if st == "duelo":

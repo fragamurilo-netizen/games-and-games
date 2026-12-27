@@ -439,7 +439,7 @@ static func profile(p: Dictionary, ev: Dictionary = {}, passado := true) -> Dict
 	var idade := int(sp.get("idade", 25))
 	var mes := rg.randi_range(0, 11)
 	var dia := rg.randi_range(1, 28)
-	var ano := 2028 - idade - (1 if mes > 6 else 0)        # os Jogos são em julho de 2028
+	var ano := int(p.get("no_ano", 2028)) - idade - (1 if mes > 6 else 0)        # os Jogos são em julho de 2028; na carreira vale o ano da temporada
 	var h := float(sp.get("altura", 1.75))
 	var peso := Physique.weight_kg(sp, fem)
 	var cs: Array = _cities.get(str(p.get("pais", "")), [])

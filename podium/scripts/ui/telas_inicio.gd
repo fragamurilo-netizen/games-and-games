@@ -69,12 +69,29 @@ static func menu(g: Node, h: Hud) -> void:
 
 static func items(g: Node) -> Array:
 	var on: bool = not g.games().is_empty()
-	return [["Os Jogos", "Continue a campanha: dia %d de %d" % [mini(int(g.games()["dia"]) + 1, g.DAYS), g.DAYS] if on else "Escolha um país e dispute o quadro de medalhas em %d dias" % g.DAYS, "jogos"],
-		["Prova livre", "Qualquer uma das %d provas, de %d esportes" % [DB.sports.size(), g.filters().size() - 1], "livre"],
-		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo"],
-		["Carreira", "Suas medalhas, seus recordes e as campanhas que você já terminou", "carreira"],
-		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes"],
-		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair"]]
+	return [["Os Jogos", "Continue a campanha: dia %d de %d" % [mini(int(g.games()["dia"]) + 1, g.DAYS), g.DAYS] if on else "Escolha um país e dispute o quadro de medalhas em %d dias" % g.DAYS, "jogos", "jogos"],
+		["Vida de atleta", _vida_txt(), "carreira", "vida"],
+		["Prova livre", "Qualquer uma das %d provas, de %d esportes" % [DB.sports.size(), g.filters().size() - 1], "livre", "livre"],
+		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo", "atletas"],
+		["Medalhas e recordes", "Suas medalhas, suas marcas e as campanhas que você já terminou", "recordes", "recordes"],
+		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes", "opcoes"],
+		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre", "local"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair", "sair"]]
+
+
+static func _vida_txt() -> String:
+	var v: Dictionary = Save.d.get("vida", {})
+	if v.is_empty():
+		return "Uma pessoa, uma prova, doze anos: seletivas, circuito, Mundiais e três edições dos Jogos"
+	return "%s, temporada %d" % [Person.full(v["p"]), v["ano"]] if not v["fim"] else "%s encerrou a carreira. Reveja ou comece outra" % Person.full(v["p"])
+
+
+## Posição de um item do menu pelo nome interno.
+static func lugar(g: Node, chave: String) -> int:
+	var l := items(g)
+	for i in l.size():
+		if l[i][3] == chave:
+			return i
+	return 0
 
 
 ## Campanha em andamento, no canto de baixo à direita.

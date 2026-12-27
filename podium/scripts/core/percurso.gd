@@ -83,6 +83,8 @@ func comeca(e: Dictionary, cod: String, sd: int) -> bool:
 
 ## Os mais fortes entram primeiro. País de tradição na prova leva até três atletas, revezamento só um.
 static func inscritos(e: Dictionary, cod: String, sd: int, total: int) -> Array:
+	if VidaAtleta.atual != null and VidaAtleta.jogando:
+		return VidaAtleta.atual.elenco(e, total)
 	var out := Roster.make(e, cod, sd)
 	var tem := {}
 	for p: Dictionary in out:

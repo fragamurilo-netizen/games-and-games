@@ -119,7 +119,7 @@ func editor_key(code: Key) -> void:
 func editor() -> void:
 	Save.d["atletas"] = {}
 	g._open("menu")
-	g.sel = 2
+	g.sel = TelasInicio.lugar(g, "atletas")
 	editor_key(KEY_ENTER)
 	check(g.state == "atletas", "acesso ao editor")
 	editor_key(KEY_Q)
@@ -201,7 +201,7 @@ func editor() -> void:
 	PlayerLooks.apply_to(other)
 	check(other == original, "titular de outra categoria")
 	editor_key(KEY_ESCAPE)
-	check(g.state == "menu" and g.sel == 2, "voltar ao menu")
+	check(g.state == "menu" and g.sel == TelasInicio.lugar(g, "atletas"), "voltar ao menu")
 	Ctl.clear()
 
 

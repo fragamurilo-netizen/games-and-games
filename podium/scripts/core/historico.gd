@@ -5,7 +5,9 @@ extends RefCounted
 ## por isso dois rivais nunca são campeões do mesmo ano, e quem tem 19 anos em 2028 não aparece no pódio de 2016.
 ## Tudo sai da semente dos Jogos. Os nomes são inventados; as cidades e os anos das edições são os reais.
 
-const ANO := 2028
+static var ANO := 2028              # o ano de hoje: 2028 nos Jogos, o da temporada no modo carreira
+static var _anais := {}            # edições que já foram disputadas de verdade no modo carreira: "J2028": [{cod, k, nome, ...}]
+static var _desde := 0             # primeiro ano da carreira do jogador
 ## [ano em que a prova foi disputada, nome da edição]
 const VERAO := [[2008, "Pequim 2008"], [2012, "Londres 2012"], [2016, "Rio 2016"], [2021, "Tóquio 2020"], [2024, "Paris 2024"]]
 const INVERNO := [[2010, "Vancouver 2010"], [2014, "Sóchi 2014"], [2018, "Pyeongchang 2018"], [2022, "Pequim 2022"], [2026, "Milão-Cortina 2026"]]
@@ -48,6 +50,15 @@ static var _provas := {}           # "id|sd": {vagas, edicoes}
 static var _fichas := {}
 
 
+## Muda o ano de hoje. O modo carreira entrega também os pódios que o jogador viu acontecer.
+static func muda(ano: int, anais: Dictionary, desde: int) -> void:
+	ANO = ano
+	_anais = anais
+	_desde = desde
+	_fichas.clear()
+	_provas.clear()
+
+
 # ------------------------------------------------------------------ calendário
 
 static func base(ev: Dictionary) -> String:
@@ -70,16 +81,27 @@ static func jogos(ev: Dictionary) -> Array:
 	var lista: Array = INVERNO if inverno(ev) else VERAO
 	var desde: Variant = _chave(ev, ESTREIA)
 	var fora: Variant = _chave(ev, FORA)
-	return lista.filter(func(e: Array) -> bool: return (desde == null or e[0] >= int(desde)) and (fora == null or e[0] not in (fora as Array)))
+	if ANO > 2028:
+		lista = lista + ([[2030, VidaAtleta.SEDES[2030]], [2034, VidaAtleta.SEDES[2034]]] if inverno(ev) else [[2028, VidaAtleta.SEDES[2028]], [2032, VidaAtleta.SEDES[2032]]])
+	return lista.filter(func(e: Array) -> bool: return e[0] < ANO and (desde == null or e[0] >= int(desde)) and (fora == null or e[0] not in (fora as Array)))
+
+
+## Anos de Mundial até 2027, do calendário real.
+static func anos_de_mundial(ev: Dictionary) -> Array:
+	var anos: Variant = _chave(ev, MUNDIAL)
+	return anos if anos != null else [2013, 2014, 2015, 2017, 2018, 2019, 2022, 2023, 2025, 2026, 2027]
 
 
 static func mundiais(ev: Dictionary) -> Array:
-	var anos: Variant = _chave(ev, MUNDIAL)
-	if anos == null:
-		anos = [2013, 2014, 2015, 2017, 2018, 2019, 2022, 2023, 2025, 2026, 2027]
+	var anos := anos_de_mundial(ev).duplicate()
 	var f := str(ev.get("forte", ""))
 	var out := []
+	for a in range(2028, ANO):
+		if VidaAtleta.tem_mundial(ev, a):
+			anos.append(a)
 	for a: int in anos:
+		if a >= maxi(ANO, 2028):
+			continue
 		var nome := "Mundial %d" % a
 		if f == "tenis":
 			nome = "%s %d" % [TENIS[a % 4], a]
@@ -130,8 +152,12 @@ static func _vaga(ev: Dictionary, sd: int, p: Dictionary) -> Dictionary:
 	var idade := int(p["spec"]["idade"])
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("estreia|%s|%s|%d|%d" % [ev["id"], p["pais"], int(p.get("vaga", 0)), sd])
-	var desde := ANO - idade + int(auge[1]) + r.randi_range(0, 3)
-	return {"cod": p["pais"], "k": int(p.get("vaga", 0)), "p": p, "nome": Person.full(p), "forca": float(p["forca"]), "nasc": ANO - idade, "desde": mini(desde, ANO - 1), "auge": int(auge[0])}
+	var hoje := int(p.get("no_ano", 2028))          # o ano em que ele tem a idade da ficha
+	var nasc := hoje - idade
+	var desde := nasc + int(auge[1]) + r.randi_range(0, 3)
+	# para quem compete em 2028, a carreira não termina antes disso
+	var ate := maxi(nasc + maxi(33, int(auge[0]) + 8) + absi(hash("%s%s%d" % [p["pais"], Person.full(p), sd])) % 4, 2028)
+	return {"cod": p["pais"], "k": int(p.get("vaga", 0)), "p": p, "nome": Person.full(p), "forca": float(p["forca"]), "nasc": nasc, "desde": mini(desde, hoje - 1), "ate": ate, "auge": int(auge[0])}
 
 
 ## Quem ocupava a vaga naquele ano e com que força: [nome, força, na ativa em 2028?].
@@ -144,27 +170,56 @@ static func _dono(ev: Dictionary, sd: int, v: Dictionary, ano: int) -> Array:
 		var time := lerpf(0.41 + float(pais["nivel"]) * 0.06, 0.92, 0.88 * DB.tradicao(ev, v["cod"])) + r.randfn(0.0, 0.05)
 		r.seed = hash("forma|%s|%s|%d|%d" % [ev["id"], v["cod"], sd, ano])
 		return [pais["nome"], time + r.randfn(0.0, 0.04), true]
-	if ano >= int(v["desde"]):
+	if ano >= int(v["desde"]) and ano <= int(v["ate"]):
 		var idade: int = ano - int(v["nasc"])
 		var longe := absf(float(idade - int(v["auge"])))
 		r.seed = hash("forma|%s|%s|%d|%d|%d" % [ev["id"], v["cod"], v["k"], sd, ano])
 		# o começo de carreira pesa mais que os últimos anos
 		var f: float = float(v["forca"]) - 0.0045 * pow(longe, 1.45) * (1.35 if idade < int(v["auge"]) else 0.9)
 		return [v["nome"], f + r.randfn(0.0, 0.055), true]
-	var g := int(floor((ano + absi(hash("%s%d" % [v["cod"], v["k"]])) % 9) / 9.0))
+	# antes dele ou depois dele, a vaga foi e será de outros, por uns nove anos cada um
+	var g := int(floor((ano + absi(hash("%s%d" % [v["cod"], v["k"]])) % 9) / 9.0)) if ano < int(v["desde"]) else 1000 + (ano - int(v["ate"]) - 1) / 9
 	r.seed = hash("antes|%s|%s|%d|%d|%d" % [ev["id"], v["cod"], v["k"], sd, g])
 	var c := DB.country(v["cod"])
 	var sx := str(v["p"].get("sexo", "m"))
 	var nome: Array = Person.pick_name(c, sx, r)
 	var forca := lerpf(0.41 + float(c["nivel"]) * 0.06, 0.92, 0.88 * DB.tradicao(ev, v["cod"])) + r.randfn(0.0, 0.05) - 0.02 * int(v["k"])
 	r.seed = hash("forma|%s|%s|%d|%d|%d" % [ev["id"], v["cod"], v["k"], sd, ano])
-	return ["%s %s" % [nome[0], nome[1]], forca + r.randfn(0.0, 0.055), false]
+	return ["%s %s" % [nome[0], nome[1]], forca + r.randfn(0.0, 0.055), false, nome, g]
+
+
+## A pessoa que ocupa a vaga num ano qualquer, com a idade e a força daquele ano. É o que põe o tempo para andar no modo carreira.
+static func quem(ev: Dictionary, sd: int, cod: String, k: int, ano: int) -> Dictionary:
+	var p := Roster.person(ev, cod, sd, k)
+	var v := _vaga(ev, sd, p)
+	var o := _dono(ev, sd, v, ano)
+	if not ev.get("time", false) and not o[2]:
+		var g := int(o[4])
+		p = Roster.person(ev, cod, sd + 5000 + g, k)
+		p["mundo"] = sd
+		p["nome"] = o[3][0]
+		p["sobrenome"] = o[3][1]
+		# a idade corre dentro dos nove anos dele
+		var volta := posmod(ano + absi(hash("%s%d" % [cod, k])) % 9, 9) if g < 1000 else (ano - int(v["ate"]) - 1) % 9
+		p["spec"]["idade"] = maxi(18, int(v["auge"]) - 4) + volta
+	else:
+		p["spec"]["idade"] = clampi(ano - int(v["nasc"]), 16, 45)
+	p["no_ano"] = ano
+	var antes := float(p["forca"])
+	p["forca"] = clampf(float(o[1]), 0.28, 1.05)
+	for a: String in p.get("atr", {}):
+		p["atr"][a] = clampf(float(p["atr"][a]) + float(p["forca"]) - antes, 0.12, 1.12)
+	if p.has("forca_base"):
+		p["forca_base"] = clampf(float(p["forca_base"]) + float(p["forca"]) - antes, 0.25, 1.05)
+	return p
 
 
 ## Classificação de uma edição: [{cod, k, nome, valor, ativo}], do campeão para baixo.
 static func edicao(ev: Dictionary, sd: int, torneio: String, ano: int) -> Array:
-	var m := _mundo(ev, sd)
 	var chave := "%s%d" % [torneio, ano]
+	if _anais.has(chave):
+		return _anais[chave]
+	var m := _mundo(ev, sd)
 	if m["edicoes"].has(chave):
 		return m["edicoes"][chave]
 	var out := []
@@ -190,6 +245,8 @@ static func podios(ev: Dictionary, sd: int, torneio := "J") -> Array:
 
 ## Tudo o que se sabe da carreira de p nesta prova. A mesma pessoa, na mesma semente, recebe sempre a mesma ficha.
 static func de(p: Dictionary, prova: Dictionary = {}) -> Dictionary:
+	if p.get("vida", false) and VidaAtleta.atual != null:
+		return VidaAtleta.atual.ficha()
 	var ev := prova if prova.has("id") else Roster.event(str(p.get("prova_id", "")))
 	if ev.is_empty():
 		return {}
@@ -228,7 +285,7 @@ static func _lugar(ev: Dictionary, sd: int, v: Dictionary, torneio: String, ano:
 	var l := edicao(ev, sd, torneio, ano)
 	var pior := 1.0
 	for i in l.size():
-		if l[i]["cod"] == v["cod"] and (int(l[i]["k"]) == int(v["k"]) and l[i]["ativo"] or ev.get("time", false)):
+		if l[i]["cod"] == v["cod"] and (l[i]["nome"] == v["nome"] or ev.get("time", false)):
 			return i + 1
 		pior = minf(pior, float(l[i]["valor"]))
 	var meu: float = _dono(ev, sd, v, ano)[1]
@@ -240,12 +297,12 @@ static func _continental(ev: Dictionary, sd: int, v: Dictionary, f: Dictionary) 
 	f["continental"] = CONTINENTE[g][0]
 	f["continentais"] = []
 	for ano: int in CONTINENTE[g][1]:
-		if ano < int(v["desde"]):
+		if ano < int(v["desde"]) or ano >= ANO:
 			continue
 		var l := edicao(ev, sd, "C", ano).filter(func(e: Dictionary) -> bool: return continente(e["cod"]) == g)
 		var pos := 0
 		for i in l.size():
-			if l[i]["cod"] == v["cod"] and (int(l[i]["k"]) == int(v["k"]) and l[i]["ativo"] or ev.get("time", false)):
+			if l[i]["cod"] == v["cod"] and (l[i]["nome"] == v["nome"] or ev.get("time", false)):
 				pos = i + 1
 		if pos == 0:
 			var meu: float = _dono(ev, sd, v, ano)[1]
@@ -435,7 +492,7 @@ static func _cap(s: String) -> String:
 
 ## Ano a ano: [[ano, texto, metal (0 nenhum, 1 ouro, 2 prata, 3 bronze), peso (2 Jogos, 1 Mundial, 0 resto)], ...].
 static func _linha(ev: Dictionary, p: Dictionary, f: Dictionary) -> Array:
-	var nasc := ANO - int(p.get("spec", {}).get("idade", 25))
+	var nasc := int(p.get("no_ano", 2028)) - int(p.get("spec", {}).get("idade", 25))
 	var out := [[nasc + int(f["inicio"]), "Começa a treinar em %s" % f["cidade"], 0, 0]]
 	if f.has("junior"):
 		var j: Dictionary = f["junior"]
@@ -452,7 +509,8 @@ static func _linha(ev: Dictionary, p: Dictionary, f: Dictionary) -> Array:
 		out.append([f["marca_ano"], "Melhor marca da vida: %s%s" % [f["marca"], " (recorde nacional)" if f.get("nacional", false) else ""], 0, 0])
 	if not (f["lesao"] as Dictionary).is_empty():
 		out.append([f["lesao"]["ano"], "Lesão %s: %d meses fora" % [f["lesao"]["onde"], f["lesao"]["meses"]], 0, 0])
-	out.append([ANO, "%s nos Jogos Mundiais" % ("Estreia" if (f["jogos"] as Array).is_empty() else "%dª participação" % ((f["jogos"] as Array).size() + 1)), 0, 2])
+	if ANO == 2028:
+		out.append([ANO, "%s nos Jogos Mundiais" % ("Estreia" if (f["jogos"] as Array).is_empty() else "%dª participação" % ((f["jogos"] as Array).size() + 1)), 0, 2])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and int(a[3]) < int(b[3]))
 	return out
 

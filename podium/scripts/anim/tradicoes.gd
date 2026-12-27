@@ -22,6 +22,30 @@ const CEU := ["MAR", "ALG", "TUN", "EGY", "LBA", "SUD", "MTN", "SEN", "GAM", "GU
 const ESCUDO := ["ARG", "URU", "BRA", "ITA", "ESP", "SRB", "CRO", "TUR", "GRE", "MAR", "ALG", "EGY", "NZL", "AUS", "GBR", "IRL", "FRA", "USA", "POL", "SEN"]
 
 
+## Onde o V com os dedos sai em toda foto.
+const VE := ["JPN", "KOR", "TPE", "CHN", "HKG", "THA", "VIE", "PHI", "MAS", "INA", "SGP"]
+## Turma da prancha: o cumprimento é com o polegar e o mínimo.
+const PRANCHA := ["surfe", "skate", "snow", "bmx", "vela", "escalada"]
+
+
+## Gesto pequeno, de mão, que quem ganhou manda para a câmera, para a família ou para a torcida.
+static func recado(info: Dictionary, traco: String, rg: RandomNumberGenerator) -> Array:
+	var modal := str(info.get("prova_id", "")) + " " + str(info.get("modalidade", ""))
+	for m: String in PRANCHA:
+		if m in modal and rg.randf() < 0.7:
+			return ["shaka", 1.9]
+	if str(info.get("pais", "")) in VE and rg.randf() < 0.5:
+		return ["paz", 1.9]
+	var r := rg.randf()
+	if r < {"emotivo": 0.62, "brincalhao": 0.45, "timido": 0.42, "showman": 0.34, "calmo": 0.28}.get(traco, 0.10):
+		return ["coracao", 2.2]
+	if traco in ["explosivo", "showman"] and r > 0.80:
+		return ["silencio", 1.8]
+	if traco in ["calmo", "focado", "timido", "brincalhao"] and r > 0.72:
+		return ["legal", 1.7]
+	return []
+
+
 ## O gesto do lugar, ou vazio quando o atleta não é de mostrar.
 static func gesto(cod: String, traco: String, rg: RandomNumberGenerator) -> Array:
 	var chance := float({"emotivo": 0.95, "showman": 0.95, "brincalhao": 0.9, "explosivo": 0.75, "calmo": 0.65, "timido": 0.6, "focado": 0.5, "frio": 0.25}.get(traco, 0.6))
@@ -51,4 +75,8 @@ static func antes(cod: String, traco: String, rg: RandomNumberGenerator) -> Arra
 		return ["namaste", 1.9]
 	if cod in CRUZ and traco in ["emotivo", "timido", "focado", "calmo"] and rg.randf() < 0.45:
 		return ["cruz", 2.6]
+	if cod in VE and traco in ["brincalhao", "showman", "timido"] and rg.randf() < 0.4:
+		return ["paz", 1.6]
+	if traco in ["calmo", "brincalhao", "timido"] and rg.randf() < 0.22:
+		return ["legal", 1.5]
 	return []

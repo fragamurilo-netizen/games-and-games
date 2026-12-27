@@ -34,7 +34,7 @@ const OF_EMOTE := {"bracos": ["euforia", 1.0], "punho": ["garra", 1.0], "aceno":
 	"medalha": ["emocionado", 0.8], "hino": ["sereno", 0.7],
 	"placar": ["ansioso", 0.7], "beijo": ["feliz", 0.9], "rosto": ["emocionado", 1.0], "boca": ["surpresa", 1.0], "cruz": ["sereno", 0.8], "escudo": ["garra", 0.7],
 	"ouvido": ["feliz", 0.7], "biceps": ["garra", 0.9], "namaste": ["sereno", 1.0], "reverencia": ["sereno", 0.8], "nuca": ["frustrado", 0.8], "chora": ["emocionado", 1.0],
-	"danca": ["euforia", 0.8]}
+	"danca": ["euforia", 0.8], "legal": ["feliz", 0.7], "paz": ["feliz", 0.9], "shaka": ["feliz", 0.9], "coracao": ["feliz", 1.0], "silencio": ["garra", 0.55]}
 ## Vogais: boca, bico, estica.
 const VOWEL := {"a": [0.62, 0.0, 0.1], "e": [0.36, 0.0, 0.4], "i": [0.16, 0.0, 0.65], "o": [0.42, 0.65, 0.0], "u": [0.16, 0.95, 0.0]}
 const CLOSED := "pbm"

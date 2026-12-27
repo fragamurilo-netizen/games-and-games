@@ -93,7 +93,7 @@ func _point(a: Athlete, side: int) -> void:
 	var index := a.bone_pos(Bn.finger(side, 1, 2)) - a.bone_pos(Bn.finger(side, 1, 0))
 	var ring := a.bone_pos(Bn.finger(side, 3, 2)) - a.bone_pos(Bn.finger(side, 3, 0))
 	if index.normalized().y < 0.8 or ring.normalized().y > 0.4 or not grip.is_equal_approx(a.sk.get_bone_pose_rotation(b)):
-		print("FALHOU indicador ou pegada ", side)
+		print("FALHOU indicador ou pegada ", side, "  ", index.normalized().y, " ", ring.normalized().y, " ", grip.angle_to(a.sk.get_bone_pose_rotation(b)))
 		bad += 1
 
 

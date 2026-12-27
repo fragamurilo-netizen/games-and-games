@@ -37,6 +37,7 @@ var mode := "livre"                # livre ou jogos
 var paused := false
 var show_group := false
 var show_matchup := false
+var vida_saldo := {}               # o que a última prova valeu para a carreira
 var show_career := false          # terceira página do cartão: a carreira do atleta em destaque
 const Scouting := preload("res://scripts/ui/scouting.gd")
 var grade: ColorRect
@@ -274,6 +275,21 @@ func _studio(st: Studio, dt: float) -> void:
 				var e: Dictionary = l[sel]
 				_hero_for(st, e, str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA"))), 7)
 			view = hero
+		"vida_nova":
+			var q := TelasVida.prova(self)
+			_hero_for(st, q, TelasVida.nova["pais"], 7)
+			view = hero
+		"vida", "vida_treino", "vida_evento", "vida_tempo":
+			var v := VidaAtleta.atual
+			if v != null:
+				var q := v.ev()
+				st.tint = Brand.place(str(q["esporte"]))
+				var key := "vida|%s|%s|%s|%d" % [q["id"], v.d["pais"], Person.full(v.d["p"]), v.idade()]
+				if st._want != key:
+					var p := v.pessoa()
+					p["eu"] = false
+					st.show_hero(key, p, str(q.get("kit", "atletismo")))
+			view = hero
 		"programa":
 			var es := day_events(int(games().get("dia", 0)))
 			if sel < es.size():
@@ -377,10 +393,24 @@ func _guide() -> bool:
 
 ## O caminho completo, da primeira fase à final, vale nos Jogos, na carreira e na prova livre padrão.
 func full_route(m: String) -> bool:
+	if m == "carreira":
+		return int(Save.opt("percurso")) == 0 and VidaAtleta.atual.completo()
 	return int(Save.opt("percurso")) == 0 and (m != "livre" or format == Format.STANDARD)
 
 
+## Quem compete: na carreira, a turma daquele ano; fora dela, o elenco da edição com o atleta escolhido pelo jogador.
+func _escala() -> void:
+	if mode == "carreira":
+		people = VidaAtleta.atual.elenco(ev, int(ev.get("n", 8)))
+		return
+	people = Roster.make(ev, _country, _draw_seed)
+	PlayerLooks.apply_to(people[0])
+
+
 func open_event(e: Dictionary, m: String) -> void:
+	VidaAtleta.jogando = m == "carreira"
+	if m == "carreira":
+		format = Format.STANDARD
 	base_ev = e
 	ev = Tournament.configure(e) if full_route(m) else e
 	route = null
@@ -391,11 +421,12 @@ func open_event(e: Dictionary, m: String) -> void:
 	_reference = PackedFloat32Array()
 	_last_plan = 0.0
 	plan_bests.clear()
+	if m == "carreira":
+		cod = str(VidaAtleta.atual.d["pais"])
 	_country = cod
 	_draw_seed = int(games()["sd"]) if m == "jogos" else randi() % 100000
 	_sport_seed = 0 if m == "jogos" else randi_range(1, 2147483647)
-	people = Roster.make(ev, cod, _draw_seed)
-	PlayerLooks.apply_to(people[0])
+	_escala()
 	if rivalry():
 		series.begin(people)
 	if local_duel():
@@ -410,7 +441,7 @@ func open_event(e: Dictionary, m: String) -> void:
 		if p.comeca(e, cod, _draw_seed):
 			for s: Array in p.series:
 				for q: Dictionary in s:
-					if q.get("eu", false):
+					if q.get("eu", false) and m != "carreira":
 						PlayerLooks.apply_to(q)
 			route = p
 			_open_route()
@@ -498,8 +529,7 @@ func _rematch() -> void:
 	_go(func() -> void:
 		hud.clear_msgs()
 		_clear_scene()
-		people = Roster.make(ev, _country, _draw_seed)
-		PlayerLooks.apply_to(people[0])
+		_escala()
 		if rivalry():
 			_sport_seed = series.prepare(people, _sport_seed)
 		state = "carrega"
@@ -579,6 +609,7 @@ func _on_finished(rows: Array) -> void:
 			flash_rec = not training() and Save.record(ev, rows[i])
 	if mode == "jogos":
 		store(ev, rows, true)
+	vida_saldo = {}
 	if pos > 0 and not training() and str(rows[pos - 1]["txt"]) not in ["sem marca", "sem tempo", "DQ", "DESCL."]:
 		var id := str(ev["id"])
 		Save.d["total"][id] = mini(pos, int(Save.d["total"].get(id, 99)))
@@ -586,6 +617,9 @@ func _on_finished(rows: Array) -> void:
 			Save.d["elite"][id] = true
 			new_gold = true
 		Save.write()
+	if mode == "carreira":
+		vida_saldo = VidaAtleta.atual.registra(rows)
+		VidaAtleta.jogando = false
 	report_page = -1
 	state = "resultado"
 	t = 0.0
@@ -967,7 +1001,7 @@ func _pause_menu() -> void:
 			3: _go(func() -> void:
 				hud.clear_msgs()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-				state = "programa" if mode == "jogos" else "lista"
+				state = "programa" if mode == "jogos" else ("vida" if mode == "carreira" else "lista")
 				_backdrop()
 				_menu_sound())
 			4:
@@ -1078,26 +1112,30 @@ func _menus(dt: float) -> void:
 		"menu":
 			sel = _nav(TelasInicio.items(self).size(), sel)
 			if _ok():
-				match sel:
-					0:
+				match str(TelasInicio.items(self)[sel][3]):
+					"jogos":
 						if games().is_empty():
 							_open("pais")
 						else:
 							_open("programa")
-					1:
+					"vida":
+						_open("vida" if VidaAtleta.carrega() != null else "vida_nova")
+					"livre":
 						if format == Format.LOCAL:
 							format = Format.STANDARD
 						_open("lista")
-					2:
+					"atletas":
 						editor.open(str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA"))))
 						_open("atletas")
-					3: _open("recordes")
-					4: _open("opcoes")
-					5:
+					"recordes": _open("recordes")
+					"opcoes": _open("opcoes")
+					"local":
 						format = Format.LOCAL
 						local_match.reset()
 						_open("lista")
-					6: get_tree().quit()
+					"sair": get_tree().quit()
+		"vida_nova", "vida", "vida_treino", "vida_evento", "vida_tempo":
+			_vida(dt)
 		"vez":
 			if fade == 0.0 and t > 0.25:
 				if _back():
@@ -1110,7 +1148,7 @@ func _menus(dt: float) -> void:
 		"atletas":
 			if editor.navigate(self, dt):
 				_open("menu")
-				sel = 2
+				sel = TelasInicio.lugar(self, "atletas")
 		"pais", "pais_livre":
 			sel = _nav(DB.ordem.size(), sel, TelasJogos.COLS)
 			# ombros: pula para a próxima letra
@@ -1206,7 +1244,7 @@ func _menus(dt: float) -> void:
 			sel = clampi(_nav(n, sel) + _wheel * 2, 0, maxi(0, n - 1))
 			if _back():
 				_open("menu")
-				sel = 3
+				sel = TelasInicio.lugar(self, "recordes")
 		"opcoes", "acesso":
 			var L: Array = OPTS if state == "opcoes" else ACCESS
 			var bt: Array = ["controles", "acesso", "creditos", "padrao", "sai"] if state == "opcoes" else ["padrao", "opcoes"]
@@ -1344,18 +1382,109 @@ func _menus(dt: float) -> void:
 				_leave_event()
 
 
+## Telas do modo carreira.
+func _vida(dt: float) -> void:
+	TelasVida.aviso_t = maxf(0.0, TelasVida.aviso_t - dt)
+	var v := VidaAtleta.atual
+	match state:
+		"vida_nova":
+			var l := TelasVida.linhas(self)
+			sel = _nav(l.size(), sel)
+			var lado := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+			if _back():
+				_open("menu")
+				sel = TelasInicio.lugar(self, "vida")
+			elif lado != 0:
+				TelasVida.muda(self, sel, lado)
+				Sfx.play("ui_move")
+			elif _clicked and _hover == "mais":
+				TelasVida.muda(self, sel, 1)
+				Sfx.play("ui_move")
+			elif _ok():
+				if sel < l.size() - 1:
+					TelasVida.muda(self, sel, 1)
+					Sfx.play("ui_move")
+				else:
+					TelasVida.comeca(self)
+					Sfx.play("ui_ok")
+					_open("vida")
+		"vida":
+			var a := TelasVida.acoes(v)
+			sel = _nav(a.size(), mini(sel, a.size() - 1))
+			if _back():
+				_open("menu")
+				sel = TelasInicio.lugar(self, "vida")
+			elif _ok():
+				match str(a[sel][1]):
+					"compete": open_event(v.ev(), "carreira")
+					"treino": _open("vida_treino")
+					"tempo":
+						_open("vida_tempo")
+						_rola = 9999
+					"pula":
+						v.pula()
+						Sfx.play("ui_ok")
+						_open("vida_evento" if not v.evento().is_empty() else "vida")
+					"encerra":
+						# pede duas vezes: a despedida não tem volta
+						if TelasVida.aviso_t > 0.0 and TelasVida.aviso.begins_with("Confirme"):
+							v.encerra()
+							TelasVida.aviso_t = 0.0
+							_open("vida")
+						else:
+							TelasVida.aviso = "Confirme mais uma vez para encerrar a carreira."
+							TelasVida.aviso_t = 4.0
+					"nova": _open("vida_nova")
+					_:
+						_open("menu")
+						sel = TelasInicio.lugar(self, "vida")
+		"vida_treino":
+			sel = _nav(VidaAtleta.TREINOS.size(), sel)
+			if _back() or int(v.d["blocos"]) <= 0:
+				var fica := TelasVida.aviso_t
+				_open("vida")
+				TelasVida.aviso_t = fica
+			elif _ok():
+				TelasVida.aviso = v.treina(sel)
+				TelasVida.aviso_t = 4.5
+				Hud.speak(TelasVida.aviso)
+				Sfx.play("ui_ok")
+		"vida_evento":
+			var e := v.evento()
+			if e.is_empty():
+				_open("vida")
+				return
+			sel = _nav((e[2] as Array).size(), sel)
+			if t > 0.4 and _ok():
+				TelasVida.aviso = v.responde(sel)
+				Hud.speak(TelasVida.aviso)
+				Sfx.play("ui_ok")
+				_open("vida")
+				TelasVida.aviso_t = 5.0
+		"vida_tempo":
+			_rola += int(Ctl.hit("down")) - int(Ctl.hit("up")) + _wheel * 2
+			if _back() or _ok():
+				_open("vida")
+
+
 func _leave_event() -> void:
 	if not base_ev.is_empty():
 		ev = base_ev
 	_go(func() -> void:
 		hud.clear_msgs()
-		_open("programa" if mode == "jogos" else "lista")
+		if mode == "carreira":
+			VidaAtleta.jogando = false
+			_open("vida_evento" if not VidaAtleta.atual.evento().is_empty() else "vida")
+		else:
+			_open("programa" if mode == "jogos" else "lista")
 		_backdrop()
 		_menu_sound())
 
 
 func _open(s: String) -> void:
 	state = s
+	if s == "menu":
+		VidaAtleta.sai()          # fora da carreira, o ano volta a ser 2028
 	sel = 0
 	t = 0.0
 	_hover = ""
@@ -1540,6 +1669,14 @@ func _hud(h: Hud) -> void:
 		"programa": TelasJogos.program(self, h)
 		"quadro", "quadro_livre", "final": TelasJogos.table(self, h)
 		"lista": TelasProvas.list(self, h)
+		"vida_nova": TelasVida.criar(self, h)
+		"vida": TelasVida.painel(self, h)
+		"vida_treino": TelasVida.treino(self, h)
+		"vida_tempo": TelasVida.tempo(self, h)
+		"vida_evento":
+			TelasVida.painel(self, h)
+			h.clickables.clear()
+			TelasVida.evento(self, h)
 		"vez": LocalBoard.ready(self,h)
 		"caminho": TelasPercurso.caminho(self, h)
 		"fase": TelasPercurso.fase(self, h)
@@ -1568,6 +1705,7 @@ func _hud(h: Hud) -> void:
 				LocalBoard.draw(self,h)
 			else:
 				TelasJogos.result(self, h)
+				TelasVida.saldo(h, vida_saldo if mode == "carreira" else {})
 		"cerimonia": TelasJogos.podium(self, h)
 	h.al = 1.0
 	if notice_t > 0.0:

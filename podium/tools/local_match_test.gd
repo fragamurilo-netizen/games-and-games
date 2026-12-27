@@ -89,7 +89,7 @@ func duel() -> void:
 		await get_tree().process_frame
 	g.set_process(false)
 	g._open("menu")
-	g.sel = 5
+	g.sel = TelasInicio.lugar(g, "local")
 	tap(KEY_ENTER)
 	check(g.state == "lista" and g.format == g.Format.LOCAL,"acesso pelo menu")
 	g.sel = g.list().find(Roster.event("100m"))

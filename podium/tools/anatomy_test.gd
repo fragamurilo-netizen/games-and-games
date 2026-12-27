@@ -192,7 +192,7 @@ func _replay(a: Athlete) -> void:
 			frame["t"] = u
 			frames.append(frame)
 	var clip := {"f": frames, "e": []}
-	check(frames[0].hands.size() == 88 and frames[0].p[10].size() == 31, "tamanho do replay")
+	check(frames[0].hands.size() == 242 and frames[0].p[10].size() == 31, "tamanho do replay")
 	var index := Bn.finger(-1, 1, 0)
 	var live := a.sk.get_bone_pose_rotation(index)
 	rec.begin(clip)
