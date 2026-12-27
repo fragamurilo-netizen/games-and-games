@@ -73,7 +73,7 @@ func _ready() -> void:
 				fotos = [4, 10, 18, 30, 40]
 			"manual":
 				btn = {"b": true}
-				fotos = [6, 14, 24, 34]
+				fotos = [10, 18, 28, 38]
 			"queda":
 				s.v = Vector3(0, 0, 6)
 				s.moves = [{}, {}, {}] if q.size() > 1 else []      # "queda:solta" força o corpo mole
@@ -95,7 +95,7 @@ func _ready() -> void:
 				fotos = [2, 6, 12, 20, 30, 40]
 		var dir: Vector2 = {"u": Vector2(0, 1), "d": Vector2(0, -1), "l": Vector2(-1, 0), "r": Vector2(1, 0)}.get(q[1].trim_suffix("+") if q.size() > 1 else "", Vector2.ZERO)
 		for j in 110:
-			Ctl.bot_btn = btn if q[0] != "rev" or j < 3 else {}
+			Ctl.bot_btn = btn if (q[0] != "rev" or j < 3) and (q[0] != "manual" or j > 5) else {}
 			if q[0] in ["grab", "trilho", "borda"]:
 				Ctl.bot_dir = dir if j < 2 else Vector2.ZERO
 			Ctl.poll(dt)

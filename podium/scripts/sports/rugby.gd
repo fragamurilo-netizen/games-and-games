@@ -448,7 +448,7 @@ func _option(m: Mover, dir := Vector3.ZERO) -> Array:
 	return [best, bs]
 
 
-func _shoot(m: Mover, aim: float, pw: float, _head := false) -> void:
+func _shoot(m: Mover, aim: float, pw: float, _head := false, _alto := "") -> void:
 	var s: int = m.data["s"]
 	var g := goal_of(s)
 	_release(m, m.p + Vector3(0, 0, dz(s) * 5.0), "chute", func() -> void:

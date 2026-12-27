@@ -591,7 +591,7 @@ func _pass(_m: Mover, _r: Mover, _lob := false) -> void:
 	pass
 
 
-func _shoot(_m: Mover, _aim: float, _pw: float, _head := false) -> void:
+func _shoot(_m: Mover, _aim: float, _pw: float, _head := false, _alto := "") -> void:
 	pass
 
 
