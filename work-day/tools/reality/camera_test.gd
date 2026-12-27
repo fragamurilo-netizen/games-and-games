@@ -172,7 +172,7 @@ func run(sec: float) -> void:
 			side = pair
 		for i: int in g.s.inside:
 			var pc_: RefCounted = g.s.cast[i]
-			if str(pc_.act.get("id", "")) == "confessionario" and pc_.trip.is_empty():
+			if str(pc_.act.get("id", "")) == "confessionario" and g.s._trip_left(pc_) <= 0.0:
 				if not conf.has(i):
 					conf[i] = [0.0, 0.0]
 				conf[i][1] += dt

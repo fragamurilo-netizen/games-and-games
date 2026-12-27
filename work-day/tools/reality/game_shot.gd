@@ -352,20 +352,31 @@ func _r_x() -> void:
 		view3d(true)
 		await wait(0.5)
 		await shot("x_festa_abre")
-		await wait(5.0)
-		g.speed = 1
-		await skip_to(s.now + 45.0)
+		await wait(1.0)
+		g.hud.close_opening()
+		await skip_to(s.now + 90.0)
+		g.stop_skip()
+		g.cam.show_place("F")
+		await wait(4.0)
+		await shot("x_festa_pista")
+		var la: Array = s.inside.filter(func(o: int) -> bool: return s.cast[o].room == "F")
+		if not la.is_empty():
+			g.cam.show_people(la, "rodizio", 0.4, 2.4)
 	elif cena == "confessionario":
 		view3d(false)
 		for o: int in s.inside:
 			if s.social.available(s.cast[o]):
 				s.do_activity(s.cast[o], "confessionario")
+				print("  ", s.cast[o].apelido, " vai: ", s.cast[o].act.get("id", ""), " ocupado ", s.inside.filter(func(q: int) -> bool: return s.cast[q].room == "C"))
+				if str(s.cast[o].act.get("id", "")) != "confessionario":
+					continue
 				var n := 0
-				while n < 3000 and not (str(s.cast[o].act.get("id", "")) == "confessionario" and s.cast[o].trip.is_empty()):
+				while n < 600 and str(s.cast[o].act.get("id", "")) == "confessionario" and s._trip_left(s.cast[o]) > 0.0:
 					n += 1
 					await get_tree().process_frame
+				print("  ação ", s.cast[o].act, " viagem ", s.cast[o].trip.size(), " agora ", s.now, " corpo a ", g.avatars[o].position.distance_to(s.pos_at(s.cast[o])))
 				print("  no confessionário: ", s.cast[o].apelido, " em ", n, " quadros")
-				g.cam.subject = o
+				g.cam.tv._open({"key": "p%d" % o, "v": 9.0, "who": [o], "room": "C", "calor": 0.55, "conv": -1})
 				break
 		g.stop_skip()
 		view3d(true)

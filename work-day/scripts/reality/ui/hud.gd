@@ -114,7 +114,7 @@ func _confessional() -> void:
 	var who := -1
 	if not secret() and not cer.visible and g.skip_to < 0.0 and g.cam.mode in [0, 2]:
 		var q: int = g.cam.subject
-		if q >= 0 and s.cast[q].in_house() and str(s.cast[q].act.get("id", "")) == "confessionario" and s.cast[q].trip.is_empty():
+		if q >= 0 and s.cast[q].in_house() and str(s.cast[q].act.get("id", "")) == "confessionario" and s._trip_left(s.cast[q]) <= 0.0:
 			who = q
 	if who == _strap_of:
 		return
@@ -129,7 +129,8 @@ func _confessional() -> void:
 	v.add_child(Kit.label(p.apelido.to_upper(), 46, Kit.WHITE, Kit.TITLE))
 	v.add_child(Kit.label("%d anos, %s" % [p.idade, p.profissao], 20, Kit.SOFT, Kit.HEAD))
 	_strap.add_child(v)
-	_strap.reset_size()
+	_strap.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT, PRESET_MODE_MINSIZE)
+	_strap.position += Vector2(24, -84)
 	_strap.modulate.a = 0.0
 	_strap.create_tween().tween_property(_strap, "modulate:a", 1.0, 0.35)
 
@@ -510,7 +511,7 @@ func _captions() -> void:
 	var solo := _solo() if g.skip_to < 0.0 and g.speed < 4 and not cer.visible else {}
 	if not solo.is_empty() and (l.is_empty() or float(solo["t"]) > float(l["t"])):
 		l = solo
-	if l.is_empty() or s.now - float(l["t"]) > 9.0 or _fest != null:
+	if l.is_empty() or s.now - float(l["t"]) > 9.0 or _fest != null or _strap_of >= 0 and l["id"] != _strap_of:       # voz de outro cômodo não legenda o confessionário
 		_sub_box.visible = false
 		_cur_line = {}
 		return

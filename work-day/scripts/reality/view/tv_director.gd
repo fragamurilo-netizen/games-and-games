@@ -113,7 +113,7 @@ func _stories() -> Array:
 	for o: int in s.inside:
 		var p: RefCounted = s.cast[o]
 		var id := str(p.act.get("id", ""))
-		if p.conv >= 0 or id in FORA or not p.trip.is_empty() and id != "" and id != "livre":
+		if p.conv >= 0 or id in FORA or s._trip_left(p) > 0.0 and id != "" and id != "livre":
 			continue
 		var x := 0.05
 		if id == "confessionario":
@@ -122,7 +122,7 @@ func _stories() -> Array:
 			x = 0.03
 		elif id in ["livre", "cena"]:
 			x = 0.18
-		elif id == "" or not p.trip.is_empty():
+		elif id == "" or s._trip_left(p) > 0.0:
 			x = 0.04
 		else:
 			x = 0.11
@@ -451,7 +451,9 @@ func _sides() -> Array:
 
 
 func _room(i: int) -> String:
-	return s.space.room_name(s.cast[i].room)
+	# onde o corpo está agora: a simulação já conta a pessoa no cômodo para onde ela vai
+	var r: String = c.layout.room_at(c._head(i)) if c.layout != null else ""
+	return s.space.room_name(r if r != "" else str(s.cast[i].room))
 
 
 func _two(a: int, b: int, v: float) -> Array:
