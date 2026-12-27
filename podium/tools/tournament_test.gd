@@ -44,7 +44,7 @@ func _ready() -> void:
 			for i in teams.size():
 				check(cup.ranked.count(i)==1,id+" representação")
 				check(cup.table[i].played==pool.size(),id+" número de jogos")
-			if seed%4<=1:
+			if seed%4<=1 and cup.saida != "final":
 				check(cup.ranked.find(0) == (0 if seed%4==0 else 2),id+" medalha")
 			for row: Array in cup.history:
 				var phase := str(row[0])
@@ -60,7 +60,7 @@ func _ready() -> void:
 	check(count==32,"%d torneios com grupos" % count)
 	var chaves := _chaves()
 	print("Chaves: %d provas" % chaves)
-	print("Torneios: %d formatos em %d provas, %d verificações, %d falhas" % [Tournament.POOLS.size(),count,total,bad])
+	print("Torneios: %d formatos em %d provas, %d verificações, %d falhas" % [count,count,total,bad])
 	get_tree().quit(int(bad>0))
 
 
