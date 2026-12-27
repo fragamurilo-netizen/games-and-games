@@ -132,7 +132,7 @@ func _venue() -> void:
 		Stage.boards(self, Vector3(-x, 0, -HL - 3.5), Vector3(x, 0, -HL - 3.5), 0.9, 0)
 		Stage.boards(self, Vector3(-x + 0.1, 0, 8), Vector3(-x + 0.1, 0, -HL - 3), 0.9, 1)
 		Stage.boards(self, Vector3(x - 0.1, 0, -HL - 3), Vector3(x - 0.1, 0, 8), 0.9, 2)
-		Stage.skyline(self, Vector3(0, 0, -190), 420)
+		Entorno.cidade(self, Rect2(-34, -44, 68, 74), {"sd": 11, "y": -0.06})
 		preload("res://scripts/venue/perimeter.gd").back(self,x,9.0,9)
 	else:
 		Stage.sky(self, "interno", 40.0)
@@ -1938,6 +1938,12 @@ func _bot(dt: float) -> void:
 
 func _cams() -> void:
 	if st == "ll":
+		if st_t < 0.05 and int(ft["k"]) == 0:
+			corte.mostra(self, ft["m"], "LANCE LIVRE", 1.35)
+		if charge < 0.0 and corte.step(self):
+			return
+		if corte.no_ar():
+			corte._sai(self)
 		var g := goal_of(int(ft["s"]))
 		var b := -signf(g.z)
 		cam.to(Vector3(2.6, 2.5, g.z + b * 8.4), g + Vector3(0, 2.2, 0), 42, 3.0)
@@ -1994,6 +2000,7 @@ func _hud_placar(h: Hud) -> void:
 
 ## Medidor do arremesso ao lado do atleta, como a pessoa espera de um jogo de basquete: o arco enche e a faixa verde é a hora de soltar.
 func _hud_alvo(h: Hud) -> void:
+	_hud_recebe(h)
 	if own != null and own != ctl:
 		var q := _spt(_topo(own))
 		h.draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -14), q + Vector2(8, -14), q + Vector2(0, -3)]), Hud.CORAL if own.data["s"] == 1 else Hud.WHITE)

@@ -149,6 +149,14 @@ static func _tsport() -> TeamSport:
 	return TeamSport.new()
 
 var G := {
+	"festa_joelhos": {"t1": 3.0, "cy": -0.1, "frente": true, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.DESLIZE)},
+	"festa_soco": {"t1": 2.6, "cy": 0.1, "dist": 4.0, "frente": true, "go": func(s: Dictionary) -> void:
+		(s["m"] as Mover).act(Comemora.SOCO)
+		(s["m"] as Mover).leap(0.34, 0.52)},
+	"festa_ceu": {"t1": 3.0, "frente": true, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.CEU)},
+	"festa_coracao": {"t1": 3.0, "frente": true, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.CORACAO)},
+	"festa_frio": {"t1": 3.0, "frente": true, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.FRIO)},
+	"festa_abraco": {"t1": 2.2, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.ABRACO)},
 	"chute": {"bola": Vector3(-0.05, 0.11, 0.55), "t0": -0.05, "t1": 0.55, "tc": 0.163,
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Plays.KICK, 0.35 - 0.163, 0.35 - 0.163 + 0.6, null, 0.35, 1.0)},
 	"passe": {"bola": Vector3(-0.05, 0.11, 0.45), "t0": -0.05, "t1": 0.42, "tc": 0.129,

@@ -27,7 +27,7 @@ const CFG := {
 	"race_pace": {"antes": 3.0, "depois": 0.8, "h": 4.2, "foco": "vencedor", "gira": 0.2, "ang": [[172.0, 5.0, 0.9, 0.4], [14.0, 9.0, 0.85, 1.0]]},
 	"dirt": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[30.0, 6.0, 0.9, 0.4], [-25.0, 10.0, 0.9, 1.0]]},
 	"slalom": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[25.0, 10.0, 0.9, 0.5], [-25.0, 14.0, 0.9, 1.0]]},
-	"team": {"ja": 0.9, "esp": 2.4, "antes": 3.4, "depois": 0.9, "h": 5.0, "foco": "cena", "ang": [[34.0, 9.0, 0.75, 0.8], [-40.0, 5.0, 0.65, 0.9]]},
+	"team": {"ja": 0.9, "esp": 4.7, "antes": 3.4, "depois": 0.9, "h": 5.0, "foco": "cena", "ang": [[34.0, 9.0, 0.75, 0.8], [-40.0, 5.0, 0.65, 0.9]]},
 	"basket": {"antes": 2.6, "depois": 0.9, "h": 5.2, "foco": "cena", "ang": [[34.0, 7.0, 0.8, 0.7], [-36.0, 12.0, 0.75, 0.9]]},
 	"rugby": {"ja": 0.8, "esp": 1.6, "antes": 3.4, "depois": 1.0, "h": 5.0, "foco": "cena"},
 	"flag": {"ja": 1.0, "esp": 1.6, "antes": 3.4, "depois": 1.0, "h": 5.0, "foco": "cena"},
@@ -93,6 +93,8 @@ var entrada: Entrada              # times em fila ou finalistas nas raias
 var _ent := false
 var festa: Festa                  # comemoração do fim
 var _aberta := false
+var rastro: Rastro                 # caminho da bola no replay em andamento
+var _para := -1.0                  # quanto falta da parada no instante do toque
 var resumo := false                # os replays do intervalo levam a vinheta de melhores momentos
 
 
@@ -397,7 +399,14 @@ func _rola(sh: Array) -> void:
 	sport.hud.clear_msgs()
 	Sfx.cena("replay")
 	Locutor.replay_open(sport,str(sh[0].get("call","replay")),sh.size() > 1)
+	_tira_rastro()
 	_proximo()
+
+
+func _tira_rastro() -> void:
+	if rastro != null and is_instance_valid(rastro):
+		rastro.queue_free()
+	rastro = null
 
 
 func _proximo() -> void:
@@ -410,6 +419,11 @@ func _proximo() -> void:
 		_cobre(_acaba)
 		return
 	var s: Dictionary = _shots[_shot]
+	if rastro == null or _shot > 0 and not is_same(s["c"], _shots[_shot - 1]["c"]):
+		_tira_rastro()
+		rastro = Rastro.make(sport, s["c"], float(s["tm"]))
+		add_child(rastro)
+	_para = 0.62 if _shot == 0 and rastro.ok and bool(Save.opt("rastro")) and not Hud.calm and rastro.ta > float(s["t0"]) + 0.25 else -1.0
 	if _shot > 0 and is_same(s["c"], _shots[_shot-1]["c"]) and not original_view:
 		Locutor.bridge("angle", 55.0)
 	rep.begin(s["c"])
@@ -607,6 +621,10 @@ func _step_replay(dt: float) -> void:
 		if Ctl.hit("y"):
 			real_time = not real_time
 	var v := 1.0 if real_time else lerpf(float(s["v"]), float(s["vs"]), near)
+	# a imagem para por um instante no toque que decidiu o lance
+	if _para > 0.0 and not moved and not real_time and float(s["t"]) >= rastro.ta:
+		_para -= dt
+		v = 0.001
 	if paused:
 		v = 0.0
 	s["vel"] = v
@@ -621,6 +639,7 @@ func _step_replay(dt: float) -> void:
 				(a as Athlete).moved(dt*v if not moved else rep.rate)
 	var u := (float(s["t"]) - float(s["t0"])) / maxf(0.01, float(s["t1"]) - float(s["t0"]))
 	_quadro(s,u,0.0 if paused or moved else dt)
+	rastro.mostra(float(s["t"]), not original_view and bool(Save.opt("rastro")))
 	Sfx.crowd(0.12 if paused else 0.28)
 	if _wipe >= 0.0 and _then.is_valid():
 		return
@@ -636,6 +655,7 @@ func _step_replay(dt: float) -> void:
 
 func _acaba() -> void:
 	Locutor.replay_end()
+	_tira_rastro()
 	paused = false
 	rep.restore()
 	for n: Node3D in _ocultos:

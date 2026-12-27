@@ -45,6 +45,16 @@ static func rua(w: Node3D, hw: float, hl: float) -> void:
 		_marca(w, "marca_branca", Vector3(s * (hw + 1.2), 0, -hl * 0.5), 1.0, 90.0, Color(1.0, 0.96, 0.92))
 
 
+## Nome do Podium pintado na sobra em volta das linhas (vôlei, handebol, futsal). folga: metros da linha ao meio do nome.
+static func letreiro(w: Node3D, hw: float, hl: float, folga: float, alt := 0.9) -> void:
+	if not Sport.draw_anim:
+		return
+	for s: float in [-1.0, 1.0]:
+		_marca(w, "marca_branca", Vector3(0, 0, s * (hl + folga)), alt, 0.0 if s < 0 else 180.0, Color(0.96, 0.98, 1.0, 0.92))
+		for z: float in [-0.55, 0.55]:
+			_marca(w, "marca_branca", Vector3(s * (hw + folga), 0, z * hl), alt, 90.0, Color(0.96, 0.98, 1.0, 0.92))
+
+
 static func _piso(mi: MeshInstance3D, mais := 0) -> void:
 	mi.layers |= PISO | mais
 

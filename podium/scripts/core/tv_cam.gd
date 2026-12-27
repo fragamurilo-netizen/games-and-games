@@ -29,6 +29,7 @@ var _focal_span := 0.0
 var _ball := Vector3.ZERO
 var _aspect := 16.0 / 9.0
 var locked := false                # provas de mira mandam na câmera
+var fechado := false               # plano fechado numa parada: vale o enquadramento pedido, sem tripé nem lateral
 var follow: Callable               # devolve [posição, giro, distância, altura] do atleta, ou [] se não houver
 var _yaw := 0.0
 var tele := 1.0                    # quantas vezes mais longe que o pedido (a lente fecha na mesma medida)
@@ -218,7 +219,7 @@ func field_dir(dir: Vector2) -> Vector3:
 ## As cobranças e comemorações usam os planos dedicados da modalidade.
 func broadcast(s: Node, dt: float) -> void:
 	var before := sideline
-	sideline = mode == 0 and live and not locked and s.phase == "play" and s.live and s.st in ["jogo", "parada"]
+	sideline = mode == 0 and live and not locked and not fechado and s.phase == "play" and s.live and s.st in ["jogo", "parada"]
 	if before != sideline:
 		_snap = true
 	if not sideline:
@@ -319,7 +320,7 @@ func _tv(dt: float) -> Array:
 
 ## Enquadramento pedido pela prova, visto do jeito que o jogador escolheu.
 func _view() -> Array:
-	if locked:
+	if locked or fechado:
 		return [pos, at, zoom]
 	if mode == 0:
 		return _tv(get_process_delta_time() if _dt < 0.0 else _dt)

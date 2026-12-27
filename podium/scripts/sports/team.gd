@@ -113,6 +113,10 @@ var bv := Vector3.ZERO
 var bspin := Vector3.ZERO          # efeito: eixo do giro, tamanho = força da curva
 var own: Mover = null
 var own_t := 0.0
+var corte := Corte.new()           # planos fechados nas paradas
+var comemora := Comemora.new()     # festa do gol no futebol, no hóquei e no lacrosse
+var vantagem := {}                 # futebol: falta em que o juiz mandou seguir
+var cartao: Array = []             # [quem, foi duro]: cartão que espera a bola parar
 var last: Mover = null             # último a tocar
 var control_side := -1            # último a dominar, mesmo após desvios
 var lock := 0.0                    # quem chutou não domina de novo antes disso
@@ -315,10 +319,12 @@ func _venue() -> void:
 		"handebol":
 			Stage.sky(self, "interno", 40.0)
 			Stage.arena(self, HW + 3.5, HL + 4.0, 15, {"seat": Color("#2f6fd0"), "seat2": Color("#ff5a4e")})
-			Stage.ground(self, "lona", Vector2(HW * 2 + 7, HL * 2 + 8), Vector3.ZERO, {"col": Color("#2a62b8"), "col2": Color("#275bab")})
-			Stage.ground(self, "lona", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0), {"col": Color("#4d9ac8"), "col2": Color("#4892bf")})
+			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2 + 7, HL * 2 + 8), Vector3.ZERO, {"col": Color("#1d4a94"), "col2": Color("#1a4488"), "brilho": 0.7}))
+			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0), {"col": Color("#4d9ac8"), "col2": Color("#4892bf"), "brilho": 0.7}))
+			QuadraBasquete.letreiro(self, HW, HL, 1.75, 1.0)
+			(func() -> void: QuadraBasquete.luz(self)).call_deferred()
 			for s: float in [-1.0, 1.0]:
-				Stage.patch(self, "lona", _half_disc(s, 6.0), 0.008, {"col": Color("#d8893a"), "col2": Color("#cf8236")})
+				Stage.patch(self, "lona", _half_disc(s, 6.0), 0.008, {"col": Color("#d8893a"), "col2": Color("#cf8236"), "brilho": 0.7})
 		"polo":
 			water = Venues.pool(self, HW * 2 + 6.0, HL * 2 + 5.0, 2.4, {"rows": 13, "agua": {"causticas": 0.6, "mexida": 0.45}})
 			water.sozinha = false
@@ -670,6 +676,7 @@ func _match() -> void:
 
 func _kickoff(s: int) -> void:
 	if kind == "futebol":
+		Vantagem.parou(self, s, Vector3.ZERO, "saida")
 		control_side = -1
 		Restart.reset(self)
 	st = "parada"
@@ -726,6 +733,10 @@ func _volta_ao_lugar() -> void:
 
 func _restart(s: int, pos: Vector3, tipo: String) -> void:
 	if kind == "futebol":
+		var q := Vantagem.parou(self, s, pos, tipo)
+		s = q[0]
+		pos = q[1]
+		tipo = q[2]
 		control_side = -1
 		Restart.reset(self)
 		pos.y = 0.0
@@ -1014,10 +1025,13 @@ func _match_step(dt: float) -> void:
 		"var":
 			Impedimento.passo(self)
 		"gol":
-			_celebra()
+			if Comemora.vale(self):
+				comemora.passo(self, dt)
+			else:
+				_celebra()
 			if st_t > 2.6 and Impedimento.pende(self, int(shot["s"])):
 				Impedimento.comeca(self)
-			elif st_t > 3.4:
+			elif st_t > comemora.dura(self) or comemora.pulou(self):
 				_kickoff(1 - int(shot["s"]))
 				_volta_ao_lugar()
 
@@ -1189,6 +1203,10 @@ func _live(dt: float) -> void:
 	if not waiting or (pitch == "campo" and kick.tipo != "saida"):
 		tm += dt
 	own_t += dt
+	if not vantagem.is_empty():
+		Vantagem.passo(self)
+		if st != "jogo":
+			return
 	if fixo > 0.0:
 		fixo -= dt
 		if own != kick["m"]:
@@ -3182,7 +3200,6 @@ func _foul(m: Mover, o: Mover, hard: bool) -> void:
 		"hoquei": pen_ok = d < 14.63 and rng.randf() < 0.3
 	if OS.has_environment("DBG"):
 		stats["faltas"] = int(stats.get("faltas", 0)) + 1
-	Sfx.play("apito")
 	var shove := kind == "futebol" and _clash(m,o,1.6 if hard else m.v.distance_to(o.v),not hard)
 	if kind != "polo" and not shove:
 		o.act(LUNGE, 0.0, -1.0)
@@ -3194,20 +3211,30 @@ func _foul(m: Mover, o: Mover, hard: bool) -> void:
 	o.data["stun"] = 0.8
 	m.data["stun"] = 0.8
 	note("falta de %d em %s" % [m.data["s"], pos])
+	if not pen_ok and Vantagem.segue(self, m, o, hard):
+		return
+	Sfx.play("apito")
 	var txt: String = {"futebol": "PÊNALTI!", "handebol": "TIRO DE 7 METROS", "polo": "PÊNALTI DE 5 METROS", "hoquei": "PÊNALTI!"}[kind] if pen_ok else "FALTA"
 	hud.pop(txt, Hud.GOLD if s == 0 else Hud.CORAL, Vector2(-1, -1), 1.3 if pen_ok else 1.0)
 	if pen_ok:
 		hype = 1.0
-	if kind == "futebol" and rng.randf() < (0.45 if hard else 0.10):
-		var who_n := str(m.a.info.get("sobrenome", ""))
-		if m.data.has("amarelo"):
-			m.data["fora"] = true
-			hud.say("CARTÃO VERMELHO", "%s · segundo amarelo" % who_n, Hud.CORAL, 2.2)
-			_send_off(m)
-		else:
-			m.data["amarelo"] = true
-			hud.say("CARTÃO AMARELO", who_n, Hud.GOLD, 1.6)
+	_cartao(m, hard)
+	corte.falta = [m, o]
 	_restart(s, pos, "penalti" if pen_ok else "falta")
+
+
+## Sorteia o cartão da falta. O segundo amarelo tira o atleta do jogo.
+func _cartao(m: Mover, hard: bool) -> void:
+	if kind != "futebol" or rng.randf() >= (0.45 if hard else 0.10):
+		return
+	var who_n := str(m.a.info.get("sobrenome", ""))
+	if m.data.has("amarelo"):
+		m.data["fora"] = true
+		hud.say("CARTÃO VERMELHO", "%s · segundo amarelo" % who_n, Hud.CORAL, 2.2)
+		_send_off(m)
+	else:
+		m.data["amarelo"] = true
+		hud.say("CARTÃO AMARELO", who_n, Hud.GOLD, 1.6)
 
 
 ## Finta com a bola: ginga de corpo ou troca de mão.
@@ -4699,6 +4726,8 @@ func _chase() -> Array:
 
 
 func _cams() -> void:
+	if corte.step(self):
+		return
 	var c: Array = C["cam"]
 	var f := own.p if own != null else bp
 	if st == "parada" and kick.has("espera") and is_instance_valid(fora) and st_t < 1.75:
@@ -4707,6 +4736,10 @@ func _cams() -> void:
 		return                         # a imagem é do vídeo (Impedimento.mostra)
 	if st in ["gol", "var"] and st_t > 0.25:
 		var w := scorer_pos()
+		if st == "gol" and Comemora.vale(self):
+			var q := comemora.camera(self)
+			cam.to(q[0], q[1], q[2], q[3])
+			return
 		if last != null and not last.busy():
 			last.face = w + Vector3(3.2, 0, 5.4)
 		cam.to(w + Vector3(3.2, 1.9, 5.4), w + Vector3(0, 1.75 if kind != "polo" else 0.7, 0), 42, 3.4)
@@ -4782,6 +4815,9 @@ func _hud(h: Hud) -> void:
 		intermission.draw(self, h)
 		return
 	_hud_placar(h)
+	if corte.no_ar():
+		corte.hud(self, h)
+		return
 	if st == "pen":
 		_pen_hud(h)
 		return
@@ -4830,7 +4866,28 @@ func _topo(m: Mover) -> Vector3:
 
 
 ## Seta sobre quem a pessoa comanda, ponto sobre o companheiro com a bola e a barra de força.
+## Quem recebe o passe com a direção apontada agora. No futebol de campo, avisa quando ele está adiantado.
+func _hud_recebe(h: Hud) -> void:
+	if Ctl.bot_on or own != ctl or own == null or st != "jogo" or not pend.is_empty() or charge >= 0.0:
+		return
+	var d := cam.field_dir(Ctl.dir)
+	if d.length() < 0.28:
+		return
+	var r: Mover = _option(ctl, d.normalized())[0]
+	if r == null:
+		return
+	var q := _spt(_topo(r))
+	if not Rect2(0, 0, h.W, h.H).has_point(q):
+		return
+	var fora_de_jogo := Impedimento.vale(self) and fixo <= 0.0 and Impedimento.margem(self, r) > 0.05
+	var c := Hud.CORAL if fora_de_jogo else Color(Hud.WHITE, 0.92)
+	h.draw_polyline(PackedVector2Array([q + Vector2(-11, -19), q + Vector2(0, -7), q + Vector2(11, -19)]), Color(Hud.NAVY, 0.8), 8.0, true)
+	h.draw_polyline(PackedVector2Array([q + Vector2(-11, -19), q + Vector2(0, -7), q + Vector2(11, -19)]), c, 4.0, true)
+	h.text(q + Vector2(0, -34), "IMPEDIDO" if fora_de_jogo else str(r.a.info.get("sobrenome", "")), 18, c, "texto_forte", 0, 5)
+
+
 func _hud_alvo(h: Hud) -> void:
+	_hud_recebe(h)
 	var c := _spt(_topo(ctl))
 	if _tv_bola():
 		var cor := _camisas()

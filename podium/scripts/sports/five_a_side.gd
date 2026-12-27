@@ -35,12 +35,15 @@ static func arena(w: Node3D, x: float, z: float, beach: bool) -> Sand:
 	else:
 		Stage.sky(w,"interno",39.0)
 		Stage.arena(w,x+5.3,z+4.8,13,{"seat":Color("#175479"),"seat2":Color("#e05b35")})
-		Stage.ground(w,"lona",Vector2(2*x+10.6,2*z+9.6),Vector3(0,-0.01,0),{"col":Color("#193661"),"col2":Color("#122c53")})
-		Stage.ground(w,"lona",Vector2(2*x,2*z),Vector3.ZERO,{"col":Color("#278ea6"),"col2":Color("#258ba3")})
+		# assoalho de madeira com a sobra tingida, como nas finais de futsal
+		QuadraBasquete._piso(Stage.ground(w,"madeira",Vector2(2*x+10.6,2*z+9.6),Vector3(0,-0.01,0),{"col":Color("#143a5e"),"col2":Color("#10304f"),"verniz":0.85}))
+		QuadraBasquete._piso(Stage.ground(w,"madeira",Vector2(2*x,2*z),Vector3.ZERO,{"col":Color("#d9ab76"),"col2":Color("#b98851"),"verniz":0.85}))
+		QuadraBasquete.letreiro(w,x,z,1.7,1.0)
+		(func() -> void: QuadraBasquete.luz(w)).call_deferred()
 		var lines: Array = [["r",-x,-z,x,z],["l",-x,0,x,0],["c",0,0,3.0,0,360]]
 		for d: float in [-1.0,1.0]:
 			var arc: PackedVector2Array = w._half_disc(d,6.0)
-			Stage.patch(w,"lona",arc,0.003,{"col":Color("#145485"),"col2":Color("#18598d")})
+			QuadraBasquete._piso(Stage.patch(w,"madeira",arc,0.003,{"col":Color("#1a4f7e"),"col2":Color("#164570"),"verniz":0.85}))
 			for i in arc.size()-1:
 				lines.append(["l",arc[i].x,arc[i].y,arc[i+1].x,arc[i+1].y])
 			for dist: float in [6.0,10.0]:

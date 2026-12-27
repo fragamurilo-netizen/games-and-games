@@ -109,7 +109,7 @@ static func days(h: Hud, r: Rect2, day: int, n: int) -> void:
 
 # ------------------------------------------------------------------ opções
 
-const SECT := {"Jogo": "jogo", "Placar": "recordes", "Imagem": "video", "Som": "som", "Mais": "opcoes", "Ajuda para jogar": "acesso", "Ver e ouvir": "som"}
+const SECT := {"Jogo": "jogo", "Transmissão": "video", "Placar": "recordes", "Imagem": "video", "Som": "som", "Mais": "opcoes", "Ajuda para jogar": "acesso", "Ver e ouvir": "som"}
 
 
 static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Array) -> void:

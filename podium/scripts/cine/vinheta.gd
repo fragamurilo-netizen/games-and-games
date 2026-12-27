@@ -97,6 +97,7 @@ func _replay() -> void:
 	slab(Rect2(W - 318,y,258,52), Color(NAVY,0.92), 14)
 	text(Vector2(W-294,y+26),angle,21,WHITE,"texto_forte",-1)
 	text(Vector2(W-81,y+26),speed,26,GOLD,"numero",1)
+	_dados_do_lance(s, y + 66.0)
 	var buttons := "{cam} " + ("Câmera do replay" if dir.original_view else "Câmera original") + "     {y} " + ("Câmera lenta" if dir.real_time else "Tempo real")
 	buttons += "    {x} " + ("Retomar" if dir.paused else "Pausa") + "    {left}{right} " + ("Quadro" if dir.paused else "Buscar") + "    {r} Lance    {l} Início"
 	var base := H - H*0.062 - 34
@@ -112,6 +113,29 @@ func _replay() -> void:
 	hint_at(Vector2(80,base),buttons,20,WHITE)
 	if dir._t > 0.7:
 		_pula()
+
+
+## Cartão do lance: o que a fita da bola mediu. Entra quando a bola sai e fica até o fim do plano.
+func _dados_do_lance(s: Dictionary, y: float) -> void:
+	var r := dir.rastro
+	if r == null or not r.ok or dir.original_view or r.dados.is_empty() or not Save.opt("rastro"):
+		return
+	var u := 1.0 if Hud.calm else smoothstep(r.ta - 0.02, r.ta + 0.08, float(s["t"]))
+	if u <= 0.01:
+		return
+	var w := 258.0
+	var h := 40.0 + 58.0 * r.dados.size()
+	var o := Vector2(W - 60.0 - w + (1.0 - u) * 60.0, y)
+	al = u
+	slab(Rect2(o, Vector2(w, h)), Color(NAVY, 0.92), 14)
+	draw_rect(Rect2(o + Vector2(0, 0), Vector2(w, 4)), Color(GOLD, u))
+	text(o + Vector2(20, 24), r.titulo, 21, GOLD, "texto_forte", -1)
+	for i in r.dados.size():
+		var q: Array = r.dados[i]
+		var yy := o.y + 48.0 + 58.0 * i
+		text(Vector2(o.x + 20, yy + 4), str(q[0]), 15, CHALK, "texto_forte", -1)
+		text(Vector2(o.x + 20, yy + 30), str(q[1]), 32, WHITE, "numero", -1)
+	al = 1.0
 
 
 func _pula() -> void:

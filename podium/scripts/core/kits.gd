@@ -51,6 +51,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 	var event := str(p.get("prova_id", ""))
 	var mode := str((p.get("spec", {}) as Dictionary).get("modalidade", ""))
 	var indoor := (mode == "futsal" or event.begins_with("futsal_")) and kind in ["futebol", "goleiro"]
+	var quadra := indoor or event.begins_with("hand_")      # piso de quadra pede sola lisa, sem trava
 	var beach_soccer := (mode == "areia" or event.begins_with("areia_")) and kind == "praia"
 	# Variações estáveis por seleção. O segundo uniforme inverte as cores.
 	var pat := int(hash(cod + kind) % 5)
@@ -295,7 +296,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		sp["casco"] = true
 	if sp["tenis"]:
 		var model := preload("res://scripts/athlete/footwear.gd").model("skate" if sp.has("street_style") else kind)
-		if indoor:
+		if quadra:
 			model = preload("res://scripts/athlete/footwear.gd").Style.COURT
 		sp["solado"] = model
 		k["shoe_model"] = model

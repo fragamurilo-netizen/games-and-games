@@ -1,6 +1,14 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **1.7.0**, sobre a 1.6.0 em `ff606fdc`. **160 provas de 53 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **1.8.0**, sobre a 1.7.0 em `f9213053`. **160 provas de 53 esportes**, masculino e feminino.
+
+### Podium 1.8.0
+
+O [guia da versão](docs/podium-1.8.md) lista o que mudou em corpos, uniformes, água, bolas, redes, esportes, cenários e transmissão, com os arquivos de cada parte e os comandos de conferência.
+
+- `Rastro` lê a bola gravada no replay e mede o lance. `Corte` escolhe os planos fechados nas paradas. Nenhum dos dois altera a partida.
+- `Vantagem.parou` é chamado em toda reposição do futebol: é ali que a vantagem pendente vira falta e o cartão adiado aparece.
+- `Entorno.campo` e `Entorno.cidade` recebem o retângulo livre da prova e montam o resto em volta.
 
 ### Podium 1.7.0
 

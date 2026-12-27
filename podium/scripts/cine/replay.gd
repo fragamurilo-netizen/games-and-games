@@ -35,6 +35,8 @@ var _surface_source := false
 var _dirty := true
 var _turn := 0
 var _live := {}
+var _bola: Node3D                  # bola da prova, para o caminho desenhado no replay
+var _bola_de := false
 var _i := 0
 var _ev := 0
 var _shown := -INF
@@ -43,6 +45,8 @@ var _shown := -INF
 func _init(p_root: Node3D) -> void:
 	root = p_root
 	_surface_source = root.has_method("replay_surface") and root.has_method("display_surface")
+	if root is Sport and str((root as Sport).ev.get("script", "")) in Rastro.USA:
+		_bola_de = true
 	rec = self
 
 
@@ -105,6 +109,9 @@ func record(dt: float, cam: TvCam) -> void:
 	var us := Time.get_ticks_usec()
 	if _dirty:
 		_scan()
+		if _bola_de:
+			var b: Variant = root.get("ball")
+			_bola = b as Node3D if b is Node3D else null
 	# quem começou a se mover entra na lista dos gravados. Filhos diretos da prova (atletas, bolas) são vistos a cada
 	# quadro; o resto, um pedaço por vez
 	_turn = (_turn + 1) % 6
@@ -129,6 +136,8 @@ func record(dt: float, cam: TvCam) -> void:
 	f["at"] = cam.at
 	if root is TeamSport or root is Volley:
 		f["ball"] = root.bp
+	elif _bola != null and is_instance_valid(_bola):
+		f["ball"] = _bola.global_position
 	f["eye"] = cam.pos
 	f["z"] = cam.zoom
 	# O pedido da prova pode ser diferente da imagem que o jogador viu na TV.
