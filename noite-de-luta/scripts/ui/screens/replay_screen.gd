@@ -188,7 +188,7 @@ func refresh() -> void:
 	if not params.has("tv_world"):
 		_connections(details, w, ev)
 	else:
-		details.add_child(UIKit.button("Voltar ao especial", "GhostButton", UIManager.back, "trophy"))
+		details.add_child(UIKit.button(I18n.t("Voltar ao resultado" if params.has("exhibition") else "Voltar ao especial"), "GhostButton", UIManager.back, "trophy"))
 	_numbers = UIKit.vbox(UITokens.S2)
 	_numbers.visible = false
 	details.add_child(_numbers)
@@ -472,7 +472,7 @@ func _play(index: int) -> void:
 	_stage.set_event(w, w.event(_b.event_id))
 	_crowd()
 	_display = _stage
-	if AppSettings.fight_view == "octagon3d":
+	if params.get("view", AppSettings.fight_view) == "octagon3d":
 		var view := FightView3D.new()
 		view.setup(_stage, _stage._org, _stage.logo)
 		_display = view

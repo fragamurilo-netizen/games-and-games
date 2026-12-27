@@ -179,6 +179,10 @@ func referee(e: Variant) -> void:
 		e.gpos = ""
 		e.cage = false
 		e.tie_owner = -1
+		if e.control_side >= 0:
+			# Nenhuma raspagem ou chave pendente sobrevive ao reinício em pé.
+			e._submission = null
+			e._pilot.reset_position(e)
 		# Os dois respiram enquanto o relógio está parado.
 		for i in 2:
 			e.s[i].st = minf(1.0, float(e.s[i].st) + (1.0 - float(e.s[i].st)) * 0.18 * float(secs) / 100.0)

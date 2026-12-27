@@ -1,0 +1,107 @@
+extends "res://tools/menus_navegacao_runner.gd"
+## godot --headless --script res://tools/design_shots.gd -- --runner=quick_fight_runner
+## Com imagem, --out=DIR. Não cria nem apaga carreira ou modelos do jogador.
+const Quick := preload("res://scripts/ui/screens/quick_fight_screen.gd")
+
+
+func _run() -> void:
+	UILayout.force_tablet = "--tablet" in OS.get_cmdline_user_args()
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await _frames(8)
+	await UIManager.screens_ready()
+	var before := GameManager.world
+	var summary := GameManager.save_summary()
+	var view := AppSettings.fight_view
+	var text := AppSettings.no_rigs
+	AppSettings.no_rigs = false
+	UIManager.goto("menu")
+	await _frames(6)
+	await _shot("1-menu")
+	if not await _tap("Luta rápida"):
+		get_tree().quit(1)
+		return
+	var quick := UIManager.current() as Quick
+	_check(quick != null, "Menu abre a luta rápida")
+	await _shot("2-cartaz")
+	_check(quick.content().size.x <= quick.size.x, "Cartaz cabe na tela")
+	var source := GameWorld.new()
+	source.rng.seed = 4733
+	var old := FighterGenerator.make(source, "M70", 76.0, 28, false, "BRA", "muay_thai")
+	var data := Quick.Model.decode(JSON.stringify(Quick.Model.capture(source, old)))
+	quick._select(0)
+	await _frames(3)
+	await _shot("3-estilo")
+	await _tap(Styles.name("bjj"))
+	_check(quick._pair[0].base == "bjj", "Escolha da escola")
+	quick._change_division("F57")
+	_check(not quick._use_model(0, data), "Modelo incompatível não substitui a atleta")
+	quick._change_division("M70")
+	_check(quick._use_model(0, data), "Modelo compatível na divisão de origem")
+	_check(quick._pair[0].display_name() == old.display_name(), "Nome do modelo")
+	_check(quick._pair[0].base == old.base, "Estilo do modelo")
+	quick._select(1)
+	await _frames(2)
+	if await _tap("Editar atleta"):
+		var editor: Variant = UIManager.current()
+		_check(editor._desk() == quick._pool and not editor._has_values(), "Editor só vê a dupla da exibição")
+		editor._edit.draft.nickname = "Arco"
+		editor._review()
+		await _frames(3)
+		await _tap("Aplicar ao cartaz")
+		_check(UIManager.current() == quick and quick._pair[1].nickname == "Arco", "Edição devolvida ao cartaz")
+		_check(GameManager.world == before and GameManager.save_summary() == summary, "Editor não gravou carreira")
+	await _tap("1")
+	await _tap("Azul")
+	await _tap("Ringue")
+	await _tap("2D")
+	AppSettings.no_rigs = true
+	await _tap("Começar luta")
+	var screen := UIManager.current() as FightScreen
+	_check(screen != null and screen._pad != null, "Exibição abre o controle")
+	var w := screen.world()
+	var bout := screen._b
+	var e := screen._e
+	_check(w != before and GameManager.world == before, "Mundo separado")
+	_check(e.ring and e.whole_fight() and e.rounds == 1, "Regulamento e duração do ringue")
+	_check(e.control_side == 1 and screen._stage != null and screen._view3d == null, "Controle azul em 2D")
+	_check(e.f[1].nickname == "Arco", "Edição aplicada à luta")
+	_check(e.f[0] != quick._pair[0] and e.f[0].base == old.base, "Atleta copiado do cartaz")
+	await _shot("4-luta")
+	screen._set_control(-1)
+	screen._clock = 99999.0
+	screen._skip = true
+	for frame in 300:
+		if screen._state == "done":
+			break
+		await get_tree().process_frame
+	_check(screen._state == "done" and bout.status == "feita" and not bout.result.is_empty(), "Resultado de exibição")
+	_check(GameManager.world == before and GameManager.save_summary() == summary, "Carreira intacta")
+	_check(AppSettings.fight_view == view and AppSettings.no_rigs, "Preferências da carreira intactas")
+	await _shot("5-resultado")
+	# A exibição usa 2D mesmo com a carreira em outra câmera.
+	AppSettings.fight_view = "octagon3d"
+	if await _tap("CagePulse TV"):
+		var replay := UIManager.current()
+		_check(replay.world() == w and replay.get("_display") is FightStage2D, "Reprise mantém o mundo e a câmera da exibição")
+		_check(AppSettings.fight_view == "octagon3d", "Reprise preserva a câmera da carreira")
+		await _tap("Voltar ao resultado")
+		_check(UIManager.current() == screen and GameManager.world == before, "Reprise volta ao resultado sem trocar de carreira")
+	AppSettings.fight_view = view
+	UIManager.back()
+	await _frames(4)
+	_check(UIManager.current() == quick, "Volta para o mesmo cartaz")
+	await _tap("5")
+	await _tap("Grade")
+	await _tap("Assistir")
+	await _tap("3D")
+	await _tap("Começar luta")
+	var second := UIManager.current() as FightScreen
+	_check(second.world() != w and second._b != bout and second._b.status == "marcada", "Nova luta independente")
+	_check(not second._e.ring and second._e.rounds == 5 and second._e.control_side == -1, "Grade e simulação")
+	_check(second._view3d != null and second._pad == null, "Exibição em 3D sem controle")
+	UIManager.back()
+	await _frames(4)
+	AppSettings.no_rigs = text
+	print("Luta rápida · %d falhas" % fails)
+	get_tree().quit(int(fails > 0))

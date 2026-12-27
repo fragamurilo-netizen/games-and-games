@@ -8,6 +8,8 @@ const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
 const Studio := preload("res://scripts/ui/components/logo_studio.gd")
 const PAGE := 16
 const Desk := preload("res://scripts/ui/components/editor_ui.gd")
+const Preset := preload("res://scripts/systems/athlete_preset.gd")
+const PresetSheet := preload("res://scripts/ui/components/athlete_preset_sheet.gd")
 const Preview := preload("res://scripts/ui/components/editor_preview.gd")
 const Look := preload("res://scripts/ui/screens/look_screen.gd")
 const WorldIndex := preload("res://scripts/systems/world_editor_index.gd")
@@ -54,6 +56,8 @@ var _cstate := {}
 
 
 func _desk() -> GameWorld:
+	if params.has("exhibition"):
+		return params.exhibition
 	if params.has("base"):
 		return params.base
 	return params.get("studio", world())
@@ -235,7 +239,7 @@ func _redraw() -> void:
 
 ## A ficha tem valores de contrato ou de bolsa para mexer (o atleta criado no estúdio não tem).
 func _has_values() -> bool:
-	if _base_mode():
+	if _base_mode() or params.has("exhibition"):
 		return false
 	for k: String in ["cash", "cut", "fights", "fee", "pay", "rate", "show"]:
 		if (_edit.draft as Dictionary).has(k):
@@ -253,9 +257,10 @@ func _hub(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 			_focus_after = "tab"
 			_redraw()
 	var hair := I18n.t("Careca") if int(f.look.get("hs", 0)) == 0 and f.look.has("hs") else I18n.t("Corte e barba")
-	var inks := (f.look.get("ink", []) as Array).size() if f.look.get("ink", []) is Array else 0
+	var inks := InkStudio.clean(f.look.get("ink")).values().filter(func(pc: Dictionary): return pc.m != "none").size()
 	var rows: Array = [
 		["Informações básicas", "%s · %d cm" % [Matchmaker.division_short(f.division), int(d.get("height_cm", f.height_cm))], go.call("ficha")],
+		["Meus modelos", I18n.t("Salvar e importar"), _presets],
 		["Aparência física", "%.1f kg" % float(d.get("natural_kg", f.natural_kg)), _open_visual.bind("corpo")],
 		["Rosto", I18n.t("Traços"), _open_visual.bind("rosto")],
 		["Cabelo e barba", hair, _open_visual.bind("cabelo")],
@@ -275,6 +280,33 @@ func _hub(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	c.add_child(band)
 	if _focus_after == "tab":
 		(list.get_child(0) as Control).grab_focus.call_deferred()
+
+
+func _presets() -> void:
+	var w := _desk()
+	var checked := Edit.preview(w, _edit)
+	if checked.error != "":
+		UIManager.toast(checked.error, UIColors.RED)
+		return
+	PresetSheet.new().open(w, _sample(w, w.fighter(int(_edit.id))), _use_preset)
+
+
+func _use_preset(p: Dictionary, groups: Array) -> bool:
+	if GameManager.turning or _visual_stale():
+		return false
+	var w := _desk()
+	var f := w.fighter(int(_edit.id))
+	if f == null:
+		return false
+	var next := Preset.prepare(w, _edit, _sample(w, f), p, groups)
+	if next.error != "":
+		UIManager.toast(next.error, UIColors.RED)
+		return false
+	_edit.draft = next.draft
+	if next.has("visual"):
+		_visual = next.visual
+	_redraw()
+	return true
 
 
 ## Rodapé do menu: a faixa vermelha com Aceitar, Aleatório e Sair, como na tela de criar
@@ -1170,7 +1202,10 @@ func _review() -> void:
 		row.add_child(UIKit.label(Edit.label(key), "Muted"))
 		row.add_child(UIKit.label(old + "   →   " + val, "", true))
 		v.add_child(row)
-	if _base_mode():
+	if params.has("exhibition"):
+		v.add_child(UIKit.label(I18n.t("Vale para este cartaz. Para usar o atleta em outras lutas, salve uma cópia em Meus modelos."), "Muted", true))
+		v.add_child(UIKit.button(I18n.t("Aplicar ao cartaz"), "PrimaryButton", _save))
+	elif _base_mode():
 		v.add_child(UIKit.label(I18n.t("Vale nas próximas carreiras deste mundo. As partidas em andamento não mudam."), "Muted", true))
 		v.add_child(UIKit.button(I18n.t("Salvar alterações"), "PrimaryButton", _save))
 	else:
@@ -1247,6 +1282,9 @@ func _save() -> void:
 			VisualIdentity.sync(f)
 		if _desk().has_meta(&"visual_index"):
 			_desk().remove_meta(&"visual_index")
+	if params.has("exhibition"):
+		UIManager.back()
+		return
 	GameManager.save_now()
 	UIManager.refresh_chrome()
 	if not UIManager.back():

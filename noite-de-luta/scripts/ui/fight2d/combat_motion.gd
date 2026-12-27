@@ -161,6 +161,15 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 	var chin := Vector2.ZERO
 	var turn := 1.0 if r.rear() == "n" else -1.0
 	var k := String(cue.k)
+	if i == int(cue.get("player", -1)):
+		# A postura defensiva também desloca ombros e luvas em volume.
+		# O contato usa a defesa resolvida pelo lance, sem somar as duas.
+		var protect: Vector2 = cue.protect
+		block = upright * protect.x
+		cover = block
+		zone = "head"
+		slip = turn * u * 0.37 * protect.y * upright
+		pelvis_turn = -0.15 * protect.y * upright
 	if kind == "golpe" and cue.code != "" and cue.pos != "chao":
 		var code := String(cue.code)
 		var at := float(cue.at)

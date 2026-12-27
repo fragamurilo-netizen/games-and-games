@@ -36,6 +36,11 @@ jobs:
         run: bash tools/ci_run.sh compilar res://tools/check_scripts.gd
       - name: Lutas (amostra do motor)
         run: bash tools/ci_run.sh lutas res://tools/fight_soak.gd -- --n=60
+      - name: Controle direto, tática e resultado da carreira
+        run: |
+          bash tools/ci_run.sh controle res://tools/direct_engine_test.gd
+          bash tools/ci_run.sh tatica-direta res://tools/direct_tactics_test.gd
+          bash tools/ci_run.sh carreira-direta res://tools/direct_career_test.gd
       - name: Faltas, lesões, fôlego e córner
         run: |
           bash tools/ci_run.sh incidentes res://tools/incident_probe.gd -- --n=40 --check
@@ -179,6 +184,9 @@ jobs:
       - name: Editor de carreira, finanças, comissão e marcas
         run: |
           bash tools/ci_run.sh editor-carreira res://tools/career_editor_probe.gd
+          bash tools/ci_run.sh modelos-atleta res://tools/athlete_preset_test.gd
+          bash tools/ci_run.sh palco-direto res://tools/direct_stage_probe.gd
+          bash tools/ci_run.sh controle-gamepad res://tools/direct_gamepad_test.gd
           bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner
           bash tools/ci_run.sh estudio res://tools/design_shots.gd -- --runner=look_studio_runner
           bash tools/ci_run.sh fluxo-caixa res://tools/cash_plan_probe.gd
@@ -205,6 +213,10 @@ jobs:
         run: bash tools/ci_run.sh rivalidades res://tools/rivalry_test.gd
       - name: Reality
         run: bash tools/ci_run.sh reality res://tools/reality_test.gd
+      - name: Exibição isolada e luta direta na carreira
+        run: |
+          XDG_DATA_HOME="$RUNNER_TEMP/exibicao" bash tools/ci_run.sh exibicao res://tools/design_shots.gd -- --runner=quick_fight_runner
+          XDG_DATA_HOME="$RUNNER_TEMP/direto" bash tools/ci_run.sh luta-direta res://tools/design_shots.gd -- --runner=direct_fight_runner
       - name: Contagem de toques (caminhos comuns na interface)
         run: |
           bash tools/ci_run.sh toques res://tools/design_shots.gd -- --runner=tap_count_runner

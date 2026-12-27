@@ -196,6 +196,13 @@ func _foot(w: GameWorld, b: Bout) -> void:
 	sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sim.size_flags_stretch_ratio = 0.6
 	row.add_child(sim)
+	if not AppSettings.no_rigs:
+		var play := UIKit.button(I18n.t("Lutar"), "InkButton", func():
+			plans[b.id] = _plan.duplicate()
+			UIManager.replace("fight", {"bout": b.id, "control": _side, "plan": _plan.duplicate(), "return_to_card": bool(params.get("return_to_card", false))}))
+		play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		play.size_flags_stretch_ratio = 0.53
+		row.add_child(play)
 	var go := UIKit.button("Entrar no octógono", "PrimaryButton", func():
 		plans[b.id] = _plan.duplicate()
 		UIManager.replace("fight", {"bout": b.id, "plan": _plan.duplicate(), "return_to_card":bool(params.get("return_to_card",false))}))

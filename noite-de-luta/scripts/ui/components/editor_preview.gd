@@ -115,6 +115,12 @@ func _choose(i: int) -> void:
 
 
 func _arrange() -> void:
+	# Não cobrir os botões de câmera com o atalho para os retratos.
+	var poses := get_node_or_null("StudioPoses") as Button
+	if poses != null:
+		poses.position = size - poses.size - Vector2(8, 8)
+		if _tab == "hub":
+			poses.position = Vector2(20, size.y - poses.size.y - 4) if size.y >= 430 else Vector2(size.x - poses.size.x - 8, 8)
 	if _tab != "hub" or not is_instance_valid(_image):
 		super._arrange()
 		return

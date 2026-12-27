@@ -274,6 +274,7 @@ const S_ATHLETE_OFFICE := preload("res://scripts/ui/screens/athlete_office_scree
 const S_ATHLETE_SELECT := preload("res://scripts/ui/screens/athlete_select_screen.gd")
 const S_ATHLETE := preload("res://scripts/ui/screens/athlete_screen.gd")
 const S_MENU := preload("res://scripts/ui/screens/menu_screen.gd")
+const S_QUICK_FIGHT := preload("res://scripts/ui/screens/quick_fight_screen.gd")
 const S_BOXING := preload("res://scripts/ui/screens/boxing_screen.gd")
 const S_BOXING_FIGHT := preload("res://scripts/ui/screens/boxing_fight_screen.gd")
 const S_NEW_CAREER := preload("res://scripts/ui/screens/new_career_screen.gd")

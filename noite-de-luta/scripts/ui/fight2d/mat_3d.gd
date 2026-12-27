@@ -515,6 +515,13 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		_suffer(bodies, t)
 	if not blow.is_empty():
 		bodies = _strike(blow, bodies)
+	elif _key == "" and type == "" and (brain.direct_side() >= 0 or brain.in_replay()):
+		var cover := float(brain.motion_cue().get("ground_cover", 0.0))
+		if cover > 0.0:
+			var i := 1 - _top
+			var defender := (bodies[i] as Stance).mixed(bodies[i], 1.0)
+			_cover(defender, _trunk(i, defender), _build[i].u, cover)
+			bodies[i] = defender
 	# Um golpe emenda no outro antes de a mão voltar: o corpo parte de onde estava.
 	if brain._act_n != _eased:
 		_eased = brain._act_n
@@ -896,13 +903,19 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 		if axis.length() > 0.05:
 			skull = Basis(axis.normalized(), 0.42 * knock) * Basis(skull.y, -zl * 0.65 * knock) * skull
 			foe.head = skull.get_rotation_quaternion()
-	for k in 2:
-		var kz := 1.0 if k == 0 else -1.0
-		var guard := theirs[HEAD] + skull * Vector3(0.52, 0.05, 0.38 * kz) * md.u
-		foe.hand[k] = _around(theirs[SH + k], foe.hand[k], guard, cover)
-		foe.elbow[k] = foe.elbow[k].normalized().lerp(Basis(foe.che) * Vector3(0.5, -0.8, 0.45 * kz), cover)
-		foe.open[k] = lerpf(foe.open[k], 0.25, cover)
+	_cover(foe, theirs, md.u, cover)
 	var out: Array = [null, null]
 	out[a] = me
 	out[d] = foe
 	return out
+
+
+## A mesma defesa cobre o rosto no impacto e ao segurar a guarda por baixo.
+func _cover(foe: Stance, theirs: PackedVector3Array, u: float, cover: float) -> void:
+	var skull := Basis(foe.head)
+	for k in 2:
+		var kz := 1.0 if k == 0 else -1.0
+		var guard := theirs[HEAD] + skull * Vector3(0.52, 0.05, 0.38 * kz) * u
+		foe.hand[k] = _around(theirs[SH + k], foe.hand[k], guard, cover)
+		foe.elbow[k] = foe.elbow[k].normalized().lerp(Basis(foe.che) * Vector3(0.5, -0.8, 0.45 * kz), cover)
+		foe.open[k] = lerpf(foe.open[k], 0.25, cover)

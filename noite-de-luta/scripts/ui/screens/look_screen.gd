@@ -1,4 +1,5 @@
 extends BaseScreen
+const Fit3D := preload("res://scripts/ui/components/fit_preview_3d.gd")
 const StudioPose := preload("res://scripts/ui/components/studio_pose.gd")
 ## Visual. No perfil, grava direto no atleta. Dentro do editor de carreira
 ## trabalha numa cópia e só devolve as escolhas ao tocar em Aplicar.
@@ -107,6 +108,8 @@ var _preview_walk := false
 var _finish := false
 var _motion: FighterStage
 var _modes: Control
+var _turntable: VBoxContainer
+var _model: Fit3D
 var _before: Fighter
 var _studio_ticket := 0
 var _studio_area := ""
@@ -274,7 +277,10 @@ func _build_preview() -> void:
 	_rig.clip_contents = true
 	row.add_child(_rig)
 	v.add_child(row)
-	var modes := [["todos", I18n.t("Geral")], ["frente", I18n.t("Retrato")], ["perfil", I18n.t("Perfil")], ["corpo", I18n.t("Corpo")], ["guarda", I18n.t("Guarda")]]
+	_turntable = UIKit.vbox(4)
+	_turntable.hide()
+	v.add_child(_turntable)
+	var modes := [["todos", I18n.t("Geral")], ["frente", I18n.t("Retrato")], ["perfil", I18n.t("Perfil")], ["corpo", I18n.t("Corpo")], ["guarda", I18n.t("Guarda")], ["3d", "3D"]]
 	_modes = UIKit.segment(modes, _view, _set_view)
 	v.add_child(_modes)
 	top.add_child(v)
@@ -295,6 +301,37 @@ func _build_preview() -> void:
 	_timer.wait_time = 0.05
 	_timer.timeout.connect(_update_preview)
 	add_child(_timer)
+
+
+## O mesmo corpo da luta, carregado só ao abrir 3D. Arrastar ou girar pelos
+## botões muda a câmera sem refazer a malha. O cronômetro agrupa os sliders.
+func _show_3d(w: GameWorld, actor: Fighter) -> void:
+	if _model != null:
+		_model.show_actor(w, actor)
+		return
+	_model = Fit3D.new()
+	_turntable.add_child(_model)
+	_model.setup(w, actor, {}, 240.0, 0.22, _tab in ["rosto", "cabelo", "maquiagem", "barba"])
+	_model.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_model.mouse_filter = Control.MOUSE_FILTER_STOP
+	_model.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	_model.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			_model.orbit(-TAU * ev.relative.x / maxf(1.0, _model.size.x), _model.close_up))
+	var row := UIKit.hbox(6)
+	var zoom := UIKit.segment([["corpo", "Corpo"], ["rosto", "Rosto"]], "rosto" if _model.close_up else "corpo",
+		func(mode: String): _model.orbit(0.0, mode == "rosto"))
+	zoom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for direction: float in [-1.0, 1.0]:
+		var b := UIKit.button(I18n.t("← Girar" if direction < 0.0 else "Girar →"), "GhostButton",
+			func(): _model.orbit(direction * PI / 4.0, _model.close_up))
+		b.custom_minimum_size = Vector2(90, UIKit.segment_height())
+		b.add_theme_color_override(&"font_color", UIColors.ON_INK)
+		b.add_theme_font_size_override(&"font_size", 20)
+		if direction > 0:
+			row.add_child(zoom)
+		row.add_child(b)
+	_turntable.add_child(row)
 
 
 func _set_view(key: String) -> void:
@@ -322,6 +359,9 @@ func _size_preview() -> void:
 	if not wide and size.y > 0:
 		h = minf(h, maxf(100.0, size.y - 430.0))
 	h = floorf(h)
+	_turntable.visible = _view == "3d"
+	if _model != null:
+		_model.custom_minimum_size = Vector2(0, maxf(96.0, h - UIKit.segment_height() - 4))
 	_rig.kit_detail = detail
 	_face_frame.visible = faces or _view == "frente"
 	_body.visible = (all_views and not faces) or _view == "corpo"
@@ -682,6 +722,10 @@ func _update_preview() -> void:
 		_motion.get_parent().remove_child(_motion)
 		_motion.queue_free()
 		_motion = null
+	if _view == "3d":
+		_show_3d(w, actor)
+		_size_preview()
+		return
 	if _view == "guarda":
 		_motion = FighterStage.of(w, [actor])
 		_motion.entry = false

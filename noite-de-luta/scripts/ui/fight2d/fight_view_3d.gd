@@ -90,6 +90,14 @@ func _resize_surface() -> void:
 	var next := _quality.resolution(size, scale_on_screen)
 	if _vp.size != next:
 		_vp.size = next
+	if _grade != null:
+		# Abaixo da resolução da tela o realce de nitidez acentua os degraus
+		# nos ombros e na grade. Aproveite as mesmas quatro amostras do filtro
+		# para suavizar o contorno e abrir os meios-tons na sombra.
+		var density := next.y / maxf(1.0, size.y * absf(scale_on_screen.y))
+		var detail := smoothstep(0.68, 1.0, density)
+		_grade.set_shader_parameter(&"sharp", lerpf(-0.12, 0.30, detail))
+		_grade.set_shader_parameter(&"grade", lerpf(0.76, 1.0, detail))
 
 
 func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: String = "") -> void:
@@ -2596,6 +2604,11 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	if still:
 		pitch = deg_to_rad(7.0)
 		yaw = 0.0
+	elif brain.direct_side() >= 0:
+		# Conservar vermelho à esquerda. O eixo acompanha parte do
+		# giro da dupla para que um passo lateral permaneça legível.
+		yaw = clampf(0.60 * _pair_yaw + brain._pan_lead * 0.07, -0.43, 0.43)
+		pitch = deg_to_rad(13.0)
 	else:
 		yaw += signf(_live_side) * 0.09 * travel + 0.05 * sin(_t * 0.21)
 		yaw += clampf(brain._pan_lead * 0.062, -0.06, 0.06)
@@ -2621,7 +2634,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	var blend := 1.0 if cut else 1.0 - exp(-7.4 * delta)
 	_cam_look = _cam_look.lerp(aim, blend)
 	var fill := float(lens.fill)
-	if still or safe:
+	if still or safe or brain.direct_side() >= 0:
 		fill = minf(fill, 0.84)
 	elif _shot == "grua":
 		fill += 0.21 * travel
@@ -2816,6 +2829,10 @@ func _direct(delta: float) -> void:
 		if squeeze and _last_ground and _shot != "aperto":
 			want = "aperto"
 			_shot_left = 3.0
+		if brain.direct_side() >= 0:
+			# Trocar a câmera apenas após a queda, mantendo pés e
+			# cabeça sempre à vista enquanto a pessoa controla.
+			want = "cima" if _last_ground else "aberto"
 	if want != _shot:
 		_shot = want
 		cut = true

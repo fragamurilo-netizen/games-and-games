@@ -306,6 +306,7 @@ func _actions() -> VBoxContainer:
 		mma.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		mma.add_theme_constant_override(&"icon_max_width", 25)
 		box.add_child(mma)
+	box.add_child(UIKit.button(I18n.t("Luta rápida"), "InkButton", UIManager.push.bind("quick_fight")))
 	var boxing := UIKit.button("Boxe", "GhostButton", func(): UIManager.push("boxing"), "glove")
 	boxing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sports.add_child(boxing)

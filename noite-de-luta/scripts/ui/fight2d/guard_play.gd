@@ -82,7 +82,18 @@ func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float)
 			var shown := NIVEL if String(cue.get("zone", "head")) == "body" or r.family() in ["wrestler", "sambo", "greco"] else JAB
 			return [shown, p, 0.5, 1.0]
 		return [REAGE, clampf((p - 0.22) / 0.78, 0.0, 1.0), 0.5, 1.0 if bool(cue.get("ok", false)) else 0.35]
-	if boxing_or_done(r) or not cue.has("rhythm") or foe == null:
+	# O atleta controlado nunca finge um ataque por conta própria.
+	# O rival também não deve reagir a uma finta que não aconteceu.
+	if boxing_or_done(r) or not cue.has("rhythm") or foe == null or int(cue.get("player", -1)) == i:
+		return [NADA, 0.0, 0.0, 0.0]
+	if cue.has("player"):
+		var tell: Vector3 = cue.tell
+		if tell.z > 0.0:
+			return [NIVEL, tell.z * 0.38, 0.50, 0.85]
+		if tell.y > 0.0:
+			return [OMBRO, tell.y * 0.38, 0.50, 0.72]
+		if tell.x > 0.0:
+			return [MAO, tell.x * 0.25, 0.50, 0.72]
 		return [NADA, 0.0, 0.0, 0.0]
 	var time: Vector2 = cue.rhythm
 	var free := smoothstep(0.25, 0.9, float(_calm[i])) * (1.0 - hurt) * (1.0 - 0.45 * clampf(r.winded, 0.0, 1.0))

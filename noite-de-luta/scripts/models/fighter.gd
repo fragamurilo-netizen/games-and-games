@@ -289,6 +289,9 @@ func style_label() -> String:
 
 ## Ordem dos números da carreira no save (lista em vez de dicionário: o save agradece).
 const STAT_KEYS := ["n", "t", "sl", "sa", "ab", "oa", "td", "ta", "otd", "ota", "sub", "kd", "kdt", "ctrl"]
+## Desde a 4.0, o save preserva os acertos medidos na cabeça, no corpo e nas pernas.
+## Os 14 totais antigos continuam na mesma ordem quando ainda não há alvos medidos.
+const TARGET_KEYS := ["zh", "zb", "zl"]
 ## Campos de uma luta do histórico, na ordem em que vão para o save (uma lista em vez de um
 ## dicionário: o histórico é o que mais pesa no arquivo). O que não está aqui vai num dicionário
 ## no fim da lista.
@@ -410,6 +413,9 @@ func to_dict() -> Dictionary:
 	if not stats.is_empty():
 		for k: String in STAT_KEYS:
 			st.append(int(round(float(stats.get(k, 0)))))
+		if stats.has("zh"):
+			for k: String in TARGET_KEYS:
+				st.append(int(stats.get(k, 0)))
 	var d := {
 		"id": id, "first": first, "last": last, "nick": nickname, "ff": family_first, "sex": sex, "nation": nation, "city": city,
 		"eth": eth, "face": face_seed, "look": _round_map(look, 0.001), "by": birth_year, "bm": birth_month, "h": height_cm,
@@ -547,6 +553,9 @@ static func from_dict(d: Dictionary) -> Fighter:
 		if (st as Array).size() >= STAT_KEYS.size():
 			for i in STAT_KEYS.size():
 				f.stats[STAT_KEYS[i]] = float(st[i]) if STAT_KEYS[i] in ["t", "ctrl"] else int(st[i])
+		if (st as Array).size() >= STAT_KEYS.size() + TARGET_KEYS.size():
+			for i in TARGET_KEYS.size():
+				f.stats[TARGET_KEYS[i]] = int(st[STAT_KEYS.size() + i])
 	else:
 		f.stats = st
 	f.curve = (d.get("cv", []) as Array).map(func(v): return int(v))
