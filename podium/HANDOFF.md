@@ -3,6 +3,25 @@
 Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
 (`claude/project-thread-u9rf15`, commit `9a5b4680`). **156 provas de 51 esportes**, masculino e feminino.
 
+### Tênis e skate no nível de um jogo próprio
+
+Branch `claude/project-thread-p3bgws`, a partir de `f910283`. O pedido foi animação, gráfico e fluxo muito melhores nos dois.
+
+| O que | Onde | Como conferir |
+| --- | --- | --- |
+| **Raquete presa certo na mão** nos quatro esportes. `Gear.to_hand` apagava a pega e a raquete saía pelo antebraço: a bola passava a 70 cm das cordas. Agora é `a.hold(...)`; não use `to_hand` em raquete | `racket.gd` (`_arm`) | `raquete_test` |
+| Golpes do tênis de corpo inteiro, com o tempo contado a partir da batida: direita, esquerda de duas mãos, cortadas, voleios, saque e smash. `Golpe.ajusta` leva o corpo e a mão até o ponto da bola | `anim/golpe.gd`, `sports/tenista.gd` | `raquete_test` (bola a 6 a 8 cm do centro das cordas, cabeça a 36 a 50 m/s); `cena_rapida --golpe=direita --t=-0.4,0,0.2` |
+| Segurar o botão arma o golpe e soltar na hora bate; a nota (PERFEITO, BOM, CEDO, TARDE), a velocidade e o anel do tempo ficam em cima do jogador | `racket.gd` (`_rally_tenis`, `_serve_tenis`, `_nota`), `sports/placar_tenis.gd` | jogar |
+| Estádio fechado, piso num plano só (linhas, desgaste e marcas da bola no shader) e câmera baixa atrás do jogador | `venue/quadra_central.gd`, `quadra_tenis.gdshader`, `letra_piso.gdshader` | foto |
+| **Pista de skate por peças exatas**: caixa, rampa, escada, quarter, pirâmide e contorno. A mesma peça dá a altura, a normal e a malha, então o que se vê é o que se pisa. Peças se sobrepõem, vale a mais alta | `venue/pista.gd`, `pista.gdshader`, `skate.gd` (`_street`, `_park`, `_bmx`) | `park_moves_test` |
+| Corpo do skate no referencial da tábua, com tempos e medidas das capturas 134_02, 05, 08 e 15 da CMU: remada, pop, giro com o pé chutando a borda, pega, trilho, empinada e pouso. Os pés ficam presos à madeira | `sports/skatista.gd` (`pose`, `tabua`) | `cena_rapida --ev=skate_rua_m --cam=perto --st=ar --anim` |
+| Câmera de perseguição baixa, placar que mostra a sequência viva e equilíbrio em volta do corpo | `skate.gd` (`step`), `sports/placar_skate.gd` | foto |
+| Soltar o direcional no ar assenta o giro na meia volta mais próxima; quem cai se levanta onde caiu | `skate.gd` (`_air`, `_levanta`) | `QUEDA=1.2` força uma queda |
+
+`tools/cena_rapida.gd` tira fotos em sequência de qualquer prova e pode ficar aberto relendo os scripts (`--fica=/tmp/pedido`).
+O `ritmo_test` conta um "teleporte" por saque do tênis: é a raiz do atleta indo para onde o corpo já estava; a bacia não salta
+(o `raquete_test` mede). Falta: tênis de mesa, badminton e squash ainda usam os golpes antigos; no skate, `switch` não tem remada.
+
 ### Futebol e basquete no nível de um jogo de cada um
 
 Pedido da dona: melhorar muito os dois, com animação, gráfico e fluxo de jogo dedicado. Branch `claude/project-thread-dtbxpg`,

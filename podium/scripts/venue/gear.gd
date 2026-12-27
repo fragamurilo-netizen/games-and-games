@@ -1102,7 +1102,9 @@ static func racket(kind: String, c: Color) -> Node3D:
 		return _table_blade(c)
 	var b := Build.new()
 	var light := kind == "badminton"
-	var center := Vector3(0,0.50 if kind == "squash" else 0.52,0)
+	# do meio da empunhadura ao centro das cordas; a de tênis fica com 69 cm no total, como a oficial
+	var center := Vector3(0,{"tenis":0.40,"badminton":0.52,"squash":0.50}[kind],0)
+	var neck := 0.80 if kind == "tenis" else 1.0
 	var radius: Vector2 = {"tenis":Vector2(0.125,0.165),"badminton":Vector2(0.095,0.12),"squash":Vector2(0.10,0.15)}[kind]
 	var detailed := Stage.quality >= 2
 	var grip := 0.013 if light else 0.0165
@@ -1127,8 +1129,8 @@ static func racket(kind: String, c: Color) -> Node3D:
 	else:
 		for side: float in [-1,1]:
 			var end := center + Vector3(radius.x*side*0.8,-radius.y*0.6,0)
-			b.tube([Vector3(0.004*side,0.10,0),Vector3(0.012*side,0.177,0),
-				Vector3(radius.x*0.48*side,0.316,0),end],[0.009,0.0074,0.0084,width],sides)
+			b.tube([Vector3(0.004*side,0.10,0),Vector3(0.012*side,0.10+0.077*neck,0),
+				Vector3(radius.x*0.48*side,0.10+0.216*neck*neck*0.98 if kind == "tenis" else 0.316,0),end],[0.009,0.0074,0.0084,width],sides)
 	var loop := []
 	var guard := []
 	var count := 72 if detailed else 44

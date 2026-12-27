@@ -1,0 +1,338 @@
+class_name Tenista
+extends RefCounted
+## O corpo de quem joga tênis: arma o golpe assim que a bola sai da raquete do outro, corre com a raquete pronta, planta os pés,
+## bate no instante exato e volta para o meio. Quem chama é `RacketSport._pose`; aqui não há regra de jogo, só movimento.
+
+const Bn := preload("res://scripts/athlete/bones.gd")
+
+var a: Athlete
+var i := 0
+var modo := ""                       # anda, espera, corre, golpe, saque
+var n := ""                          # golpe em curso
+var de := ""                         # golpe anterior, enquanto um vira o outro
+var mix := 1.0
+var tc := 9.0                        # tempo em relação à batida
+var bola := Vector3.ZERO             # onde a bola é batida (mundo)
+var alvo := Vector3.ZERO             # o mesmo no espaço do atleta, congelado depois da batida
+var bateu := false
+var pernas: Pernas
+var torce := 0.0                     # quanto o tronco gira a mais que o quadril durante a corrida (graus)
+var yaw := 0.0
+var frente := 0.0                    # giro de quem olha a rede
+var avanco := 0.0                    # metros para a frente que o golpe andou e a prova precisa somar à posição
+var _arm := Vector2.ZERO
+var _w_ik := 0.0
+var _agora := false
+var _pende := Vector2.ZERO           # quanto o tronco pende para a bola durante a corrida (graus: para a frente, para o lado)
+
+
+func _init(p_a: Athlete, p_i: int) -> void:
+	a = p_a
+	i = p_i
+	pernas = Pernas.new(11 + i * 17)
+
+
+func k() -> float:
+	return a.hip_h / 0.95
+
+
+## Qual golpe serve para a bola que chega.
+static func escolhe(hp: Vector3, lado: float, voleio: bool, corte: bool, longe := 0.0) -> String:
+	if hp.y > (2.0 if voleio else 2.1):
+		return "smash"
+	if voleio:
+		return "voleio_d" if lado > 0.0 else "voleio_e"
+	if lado > 0.0:
+		return "direita_cortada" if corte or longe > 0.75 else "direita"
+	return "cortada" if corte or longe > 0.6 or hp.y > 1.55 else "esquerda"
+
+
+func arma(novo: String) -> void:
+	if novo == n:
+		return
+	de = n if modo in ["corre", "golpe"] and n != "" and tc < 0.0 else ""
+	mix = 0.0 if de != "" else 1.0
+	n = novo
+
+
+## Um passo de animação.
+## d: p (posição), v (velocidade), base (giro de quem olha a rede), estado (anda, espera, bola, saque), falta (s até a batida),
+##    ponto (onde bate, mundo), preciso (velocidade que ainda falta para chegar), sai (0..1 saltinho do outro bater)
+func passo(d: Dictionary, dt: float) -> void:
+	var p: Vector3 = d["p"]
+	var v: Vector3 = d["v"]
+	var base: float = d["base"]
+	var est: String = d["estado"]
+	var sp := v.length()
+	a.position = p
+	frente = base
+	if mix < 1.0:
+		mix = minf(1.0, mix + dt / 0.16)
+	_w_ik = 0.0
+	a.ik.erase("mao_d")
+	a.ik.erase("mao_e")
+	var antes := a.hip_offset
+	a.hip_offset *= exp(-dt * 8.0)
+	match est:
+		"saque":
+			modo = "saque"
+			tc = float(d["tc"])
+			_golpe(dt, v, base, d)
+			return
+		"bola":
+			tc = -float(d["falta"])
+			bola = d["ponto"]
+			bateu = false
+			# parado ou chegando: pés no chão e o golpe de corpo inteiro. Longe ainda: corre com a raquete armada.
+			var planta := sp < 1.1 or (tc > -0.34 and float(d["preciso"]) < 3.0)
+			if modo == "golpe" and (sp < 2.2 or tc > -0.45):
+				planta = true
+			if modo == "corre" and tc > -0.17 and sp > 2.0:
+				planta = false
+			if planta and tc > Golpe.inicio(n) - 0.05:
+				modo = "golpe"
+				_golpe(dt, v, base, d)
+			elif sp > 0.5:
+				modo = "corre"
+				_corre(dt, v, base)
+				a.hip_offset = antes.move_toward(a.hip_offset, dt * 7.5)
+			else:
+				modo = "espera"
+				_espera(dt, v, base, d)
+			return
+	if n != "" and bateu:
+		# no quadro da batida a bola está na raquete; o tempo do golpe só anda a partir do próximo
+		tc = tc + dt if not _agora else 0.0
+		_agora = false
+		var sai := 0.44 if n != "saque" else 0.55
+		if tc < Golpe.fim(n) and not (tc > sai and (sp > 1.3 or n == "saque")):
+			if modo == "corre" and tc < 0.34:
+				_corre(dt, v, base)
+				a.hip_offset = antes.move_toward(a.hip_offset, dt * 7.5)
+			else:
+				modo = "golpe"
+				_golpe(dt, v, base, d)
+			return
+		if n == "saque":
+			avanco = 0.55 * k()
+			a.position = p + Basis(Vector3.UP, base) * Vector3(0, 0, avanco)
+		n = ""
+		bateu = false
+	if est == "anda":
+		modo = "anda"
+		_anda(dt, v, base)
+	elif sp > 0.5 or (modo == "desloca" and sp > 0.25):
+		modo = "desloca"
+		_desloca(dt, v, base)
+	else:
+		modo = "espera"
+		_espera(dt, v, base, d)
+
+
+## A raquete encontrou (ou furou) a bola agora.
+func bate(ponto: Vector3) -> void:
+	bola = ponto
+	bateu = true
+	_agora = true
+	tc = 0.0
+	# no referencial do golpe: a posição do atleta, de frente para a rede, ainda que ele esteja correndo de lado
+	alvo = Transform3D(Basis(Vector3.UP, frente), a.position).affine_inverse() * bola
+
+
+func _quadro(t: float) -> Dictionary:
+	var r := Golpe.quadro(n, t, k())
+	if mix < 1.0 and de != "":
+		var o := Golpe.quadro(de, t, k())
+		var w := smoothstep(0.0, 1.0, mix)
+		for c: String in r:
+			if c == "q":
+				r[c] = (o[c] as Quaternion).slerp(r[c], w)
+			elif r[c] is Vector3:
+				r[c] = (o[c] as Vector3).lerp(r[c], w)
+			elif r[c] is Vector2:
+				r[c] = (o[c] as Vector2).lerp(r[c], w)
+	return r
+
+
+func _golpe(dt: float, v: Vector3, base: float, d: Dictionary) -> void:
+	yaw = base
+	a.rotation.y = base
+	# o giro que o tronco trazia da corrida se desfaz dentro do golpe
+	if tc < -0.12 or bateu:
+		_destorce(dt * 2.0)
+	else:
+		torce = 0.0
+		_pende = Vector2.ZERO
+		_destorce(dt)
+	var r := _quadro(tc)
+	if modo != "saque" or tc > -0.4:
+		if not bateu:
+			# onde o corpo vai estar quando a bola chegar
+			var q := a.position + v * minf(-minf(tc, 0.0), 0.30) * 0.55
+			alvo = (Transform3D(Basis(Vector3.UP, base), q)).affine_inverse() * bola
+		Golpe.ajusta(r, n, tc, alvo, k())
+	if modo == "saque" and d.has("mao"):
+		r["hl"] = d["mao"]
+	Golpe.maos(r)
+	var pivo := smoothstep(-0.32, -0.12, tc) * (1.0 - smoothstep(0.32, 0.5, tc))
+	_pes(dt, r, v, 0.0, pivo)
+	a.set_rig(r, 0.14 if modo != "saque" else 0.2)
+	# a marionete amacia giros muito rápidos, e a chicotada do braço é um deles: perto da batida a mão vai direto ao alvo
+	var w := smoothstep(-0.34, -0.17, tc) * (1.0 - smoothstep(0.34, 0.46, tc))
+	_maos_no_alvo(r, Transform3D.IDENTITY, w, float(r["w2"]) > 0.9)
+	a.grip = [0.35 if float(r["w2"]) < 0.4 else (0.86 if (r["two"] as Vector2).x < 0.18 else 0.5), 1.0]
+	_olha(d)
+
+
+## Corre com a raquete armada. As pernas vêm da captura; o tronco gira para o golpe e o braço leva a raquete.
+func _corre(dt: float, v: Vector3, base: float) -> void:
+	pernas.solta()
+	var sp := v.length()
+	# de lado para a rede, virado para onde corre; perto da batida o peito abre
+	var para := wrapf(atan2(v.x, v.z) - base, -PI, PI) if sp > 0.6 else 0.0
+	var lim := 1.15 if tc < -0.3 else 0.85
+	var quer := clampf(para, -lim, lim) * smoothstep(1.0, 2.6, sp)
+	if absf(para) > 2.3:
+		quer = signf(para) * 1.9          # bola por cima da cabeça: vira e corre para o fundo
+	yaw = lerp_angle(yaw, base + quer, 1.0 - exp(-dt * 11.0))
+	a.rotation.y = yaw
+	var rel := wrapf(yaw - base, -PI, PI)
+	var t := maxf(tc, -0.62) if tc < 0.0 else tc
+	var r := _quadro(t)
+	var giro_t := (r["rot"] as Vector3).y + (r["spine"] as Vector3).y
+	if tc > -0.4:
+		var q := a.position + v * minf(-minf(tc, 0.0), 0.30)
+		if not bateu:
+			alvo = (Transform3D(Basis(Vector3.UP, base), q)).affine_inverse() * bola
+		Golpe.ajusta(r, n, tc, alvo, k())
+	Golpe.maos(r)
+	a.guard = r
+	a.guard_w = 1.0
+	a.crouch = 0.04
+	a.drive(v, v, 0.78 * (signf(rel) if absf(rel) > 0.05 else 1.0))
+	# o peito precisa olhar para giro_t; o quadril já está em rel
+	var falta := clampf(giro_t - rad_to_deg(rel), -62.0, 62.0)
+	torce = lerpf(torce, falta, 1.0 - exp(-dt * (9.0 if tc < -0.12 else 26.0)))
+	# bola longe do corpo na corrida: o tronco se joga na direção dela
+	var perto := smoothstep(-0.30, -0.06, tc) * (1.0 - smoothstep(0.08, 0.34, tc))
+	var dif := Basis(Vector3.UP, -rel) * (alvo - Golpe.contato(n, k()))
+	_pende = Vector2(clampf(dif.z * 34.0 - dif.y * 34.0, -8.0, 48.0), clampf(-dif.x * 34.0, -26.0, 26.0)) * perto
+	_tronco()
+	# e o corpo todo chega um passo adiante quando nem assim a raquete alcança
+	var lon := Vector3(dif.x, 0, dif.z)
+	a.hip_offset = lon.normalized() * clampf(lon.length() - 0.08, 0.0, 0.95) * perto if lon.length() > 0.01 else Vector3.ZERO
+	# bola rasteira: quem chega correndo afunda no passo, com o joelho de trás perto do chão
+	a.hip_offset.y = clampf(dif.y * 0.52, -0.40, 0.0) * perto
+	_w_ik = smoothstep(-0.16, -0.03, tc) * (1.0 - smoothstep(0.05, 0.26, tc))
+	_maos_no_alvo(r, a.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, base), a.position), _w_ik, float(r["w2"]) > 0.9)
+	a.grip = [0.35, 1.0]
+	a.look = bola if tc < 0.1 else null
+
+
+func _maos_no_alvo(r: Dictionary, x: Transform3D, w: float, duas: bool) -> void:
+	if w <= 0.0:
+		return
+	a.ik["mao_d"] = {"pos": x * (r["hr"] as Vector3), "w": w, "polo": x.basis * (r["hrp"] as Vector3), "dedos": x.basis * (r["hrf"] as Vector3), "palma": x.basis * (r["hrn"] as Vector3)}
+	if duas:
+		a.ik["mao_e"] = {"pos": x * (r["hl"] as Vector3), "w": w, "polo": x.basis * (r["hlp"] as Vector3), "dedos": x.basis * (r["hlf"] as Vector3), "palma": x.basis * (r["hln"] as Vector3)}
+
+
+## Espera e volta ao meio: raquete na frente do corpo, de lado ou de frente conforme o caminho.
+func _desloca(dt: float, v: Vector3, base: float) -> void:
+	_destorce(dt)
+	pernas.solta()
+	var para := wrapf(atan2(v.x, v.z) - base, -PI, PI)
+	var quer := 0.0
+	if v.length() > 3.2:
+		quer = clampf(para, -1.0, 1.0) * 0.8
+	yaw = lerp_angle(yaw, base + quer, 1.0 - exp(-dt * 9.0))
+	a.rotation.y = yaw
+	var r := Golpe.quadro("direita", -0.95, k())
+	Golpe.maos(r)
+	a.guard = r
+	a.guard_w = 1.0
+	a.crouch = 0.06
+	a.drive(v, v, 0.78)
+	a.grip = [0.5, 1.0]
+
+
+func _anda(dt: float, v: Vector3, base: float) -> void:
+	_destorce(dt)
+	var sp := v.length()
+	if sp > 0.45:
+		pernas.solta()
+		yaw = lerp_angle(yaw, atan2(v.x, v.z), 1.0 - exp(-dt * 5.0))
+		a.rotation.y = yaw
+		a.guard_w = move_toward(a.guard_w, 0.0, dt * 3.0)
+		a.crouch = 0.0
+		a.drive(v, v, 0.0)
+		a.grip = [0.3, 1.0]
+	else:
+		_espera(dt, v, base, {})
+
+
+func _destorce(dt: float) -> void:
+	if absf(torce) < 0.4:
+		torce = 0.0
+		for b: int in [Bn.COLUNA, Bn.PEITO, Bn.PESCOCO]:
+			a.layers.erase(b)
+		return
+	torce *= exp(-dt * 9.0)
+	_pende *= exp(-dt * 9.0)
+	_tronco()
+
+
+func _tronco() -> void:
+	a.layers[Bn.COLUNA] = Vector3(_pende.x * 0.6, torce * 0.5, -_pende.y * 0.6)
+	a.layers[Bn.PEITO] = Vector3(_pende.x * 0.4, torce * 0.5, -_pende.y * 0.4)
+	a.layers[Bn.PESCOCO] = Vector3(-_pende.x * 0.5, -torce * 0.35, 0)
+
+
+func _espera(dt: float, v: Vector3, base: float, d: Dictionary) -> void:
+	_destorce(dt)
+	yaw = lerp_angle(yaw, base, 1.0 - exp(-dt * (13.0 if d.get("vivo", false) else 5.0)))
+	a.rotation.y = yaw
+	var r: Dictionary
+	if d.has("rig"):
+		r = d["rig"]
+	else:
+		r = Golpe.quadro("direita", -0.95, k())
+	if d.has("sai") and float(d["sai"]) >= 0.0:
+		# saltinho no instante em que o outro bate; cai com a base aberta para sair a qualquer lado
+		var u := float(d["sai"])
+		r["hip"] = (r["hip"] as Vector3) + Vector3(0, 0.085 * sin(u * PI) - 0.06 * smoothstep(0.55, 1.0, u), 0)
+		for c: String in ["fl", "fr"]:
+			r[c] = (r[c] as Vector3) + Vector3((0.09 if c == "fl" else -0.09) * u, 0.075 * maxf(0.0, sin(u * PI * 1.25)), 0)
+	Golpe.maos(r)
+	_pes(dt, r, v, 1.0 if d.get("vivo", false) else 0.45, 0.0)
+	a.set_rig(r, 0.2)
+	a.grip = [0.5 if float(r["w2"]) > 0.5 else 0.3, 1.0]
+
+
+func _olha(d: Dictionary) -> void:
+	# olho parado no ponto da batida até a bola sair, como quem treina para isso
+	if bateu and tc < 0.14 or not bateu and tc > -0.10:
+		a.look = bola
+	elif d.has("olho"):
+		a.look = d["olho"]
+
+
+## Pés no chão com passos de verdade; no golpe o pé pivota na ponta.
+func _pes(dt: float, r: Dictionary, v: Vector3, vivo: float, pivo: float) -> void:
+	if not pernas.ligado():
+		pernas.comeca(a)
+	pernas.salto = 0.030 * vivo
+	pernas.hz = 1.8 * lerpf(0.72, 1.0, vivo)
+	var df: Vector3 = r["flf"]
+	var dg: Vector3 = r["frf"]
+	pernas.passo(dt, a.global_transform, v, r["fl"], r["fr"], df, dg)
+	var inv := a.global_transform.affine_inverse()
+	r["fl"] = pernas.pe(0, inv)
+	r["fr"] = pernas.pe(1, inv)
+	r["flf"] = Pernas._vira(pernas.ponta(0, inv), df, pivo)
+	r["frf"] = Pernas._vira(pernas.ponta(1, inv), dg, pivo)
+	r["hip"] = (r["hip"] as Vector3) + pernas.quadril * (0.3 + 0.7 * vivo)
+	if vivo > 0.3:
+		_arm = _arm.lerp(Vector2(pernas.quadril.x * 1.3, pernas.quadril.y * 1.5), 1.0 - exp(-dt * 10.0))
+		for h: String in ["hl", "hr"]:
+			r[h] = (r[h] as Vector3) + Vector3(_arm.x, _arm.y, 0)
