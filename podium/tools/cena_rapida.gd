@@ -3,7 +3,7 @@ extends Node
 ## torcida, arquibancada e prédios, e simplifica a malha distante. Junta tudo numa grade.
 ## bash tools/run.sh --foto cena_rapida --ev=tenis_m --t=9,9.2,9.4 --out=/tmp/x.jpg
 ##   --t=9,9.5 instantes de prova, ou --de=9 --n=12 --dt=0.08 · --cols=4 · --w=480 · --q=1 · --sd=1
-##   --quem=2 ou --quem=primeiro escolhe o atleta fotografado
+##   --quem=2, --quem=primeiro ou --quem=bola (quem está com a bola) escolhe o atleta fotografado
 ##   --cam=jogo (a do jogo), perto (acompanha o atleta do jogador), rival ou solta · --ang=90 --dist=4 --alt=1.0 (perto)
 ##   --alvo=x,y,z fixa o centro da imagem no mundo para comparar deslocamentos com --fixo
 ##   --pasta=/tmp/v grava os quadros soltos (para vídeo) em vez da grade
@@ -66,6 +66,7 @@ func _rele(dir: String) -> void:
 
 func _foto() -> void:
 	var t0 := Time.get_ticks_msec()
+	Sport.draw_anim = true             # a foto anterior pode ter parado com a animação desligada, e o cenário nasce por ela
 	Gfx.apply(int(a["q"]))
 	Borrao.nivel = 0
 	if not a.has("fino"):
@@ -236,6 +237,12 @@ func _quem(s: Sport) -> int:
 		for i in run.size():
 			if int(run[i].get("place", 0)) == 1 or not run[i].has("place") and float(run[i].get("nota", 0.0)) >= 1.0:
 				return int(run[i].get("i", i))
+		return 0
+	if str(a["quem"]) == "bola":
+		for nome in ["own", "ctl", "last"]:
+			var m: Variant = s.get(nome) if nome in s else null
+			if m is Mover and s.ath.has(m.a):
+				return s.ath.find(m.a)
 		return 0
 	return int(a["quem"])
 

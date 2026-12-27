@@ -309,8 +309,7 @@ static func preview_kit(a: Athlete, kind: String) -> void:
 			vest(a, c)
 		"vela": vest(a, Hud.CORAL)
 		"dobok":
-			helmet(a, "boxe", Color("#bc2030"))
-			vest(a, Color("#bc2030"))
+			Protecao.taekwondo(a, Color("#bc2030"))
 		"natacao": goggles(a)
 		"goleiro": keeper_gloves(a)
 		"boxe", "boxe_azul":
@@ -462,22 +461,9 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	return n
 
 
-## Colete rígido do taekwondo.
-static func vest(a: Athlete, c: Color) -> Node3D:
-	var b := Build.new()
-	var hip: Vector3 = a.gp[0]
-	var ch: Vector3 = a.gp[2]
-	var w := absf((a.gp[6] as Vector3).x) * 1.02
-	var top := (a.gp[6] as Vector3).y - 0.05
-	var o := Vector3(0, hip.y - 0.02 - ch.y, 0.01)
-	var h := top - hip.y
-	b.color(c, 0.5)
-	b.lathe(o, [[w * 0.80, 0.0], [w * 0.95, 0.03], [w * 0.98, h * 0.45], [w * 1.04, h * 0.72], [w * 0.92, h * 0.95], [w * 0.80, h * 1.0]], 22, Vector3(1, 1, 0.80))
-	b.color(Color("#f4f4f4"), 0.5)
-	b.lathe(o + Vector3(0, h * 0.40, 0), [[w * 0.985, 0.0], [w * 1.0, 0.0], [w * 1.02, h * 0.10], [w * 0.99, h * 0.10]], 22, Vector3(1, 1, 0.81))
-	var n := b.node()
-	a.attach(2, n)
-	return n
+## Colete medido no tronco (Protecao.colete): flutua, hogu ou receptor.
+static func vest(a: Athlete, c: Color, tipo := "flutua") -> Node3D:
+	return Protecao.colete(a, c, tipo)
 
 
 ## Óculos de natação ou de sol.
@@ -1338,27 +1324,9 @@ static func mitt(a: Athlete, s := 0, kind := "campo") -> Node3D:
 	return n
 
 
-## Caneleiras altas: críquete (acolchoadas) e receptor do beisebol.
-static func leg_pads(a: Athlete, c := Color("#f2f2ee"), big := true) -> Array:
-	var out: Array = []
-	for s in 2:
-		var kn: Vector3 = a.gp[Bn.CANELA_E if s == 0 else Bn.CANELA_D]
-		var an: Vector3 = a.gp[Bn.PE_E if s == 0 else Bn.PE_D]
-		var d := an - kn
-		var b := Build.new()
-		b.color(c, 0.6)
-		var w := 0.105 if big else 0.085
-		for i in 5:
-			var x := (i - 2) * w * 0.40
-			var z := 0.062 - absf(i - 2) * 0.012
-			b.tube([Vector3(x, 0.16 if big else 0.06, z + 0.022), Vector3(x, 0.02, z + 0.026), d * 0.5 + Vector3(x, 0, z + 0.012), d * 0.94 + Vector3(x * 0.9, 0, z + 0.022)], w * 0.235, 7)
-		b.color(c.darkened(0.35), 0.7)
-		for h: float in [0.22, 0.6]:
-			b.ring(d * h + Vector3(0, 0, 0.0), 0.066, 0.008, Vector3.UP, 16, 5)
-		var n := b.node()
-		a.attach(Bn.CANELA_E if s == 0 else Bn.CANELA_D, n)
-		out.append(n)
-	return out
+## Caneleiras do rebatedor de críquete.
+static func leg_pads(a: Athlete, c := Color("#f2f2ee")) -> Array:
+	return Protecao.perneiras_criquete(a, c)
 
 
 ## Bota de montaria: cano de couro até abaixo do joelho, medido na própria perna (pele e culote), com a borda mais alta por fora,
@@ -1447,22 +1415,7 @@ static func botas(a: Athlete, c := Color("#17120f"), vivo := Color("#4a3224")) -
 
 ## Máscara, peitoral e caneleiras do receptor. Devolve as peças.
 static func catcher(a: Athlete, c: Color) -> Array:
-	var out: Array = [helmet(a, "beisebol", c)]
-	var hd: Vector3 = a.gp[4]
-	var r := (a.height() - hd.y) * 0.48
-	var o := Vector3(0, r / 0.48 * 0.62, 0.012)
-	var b := Build.new()
-	b.color(Color("#22252e"), 0.35)
-	for k in 5:
-		var y := r * (0.35 - k * 0.32)
-		b.tube([o + Vector3(-r * 0.92, y, r * 0.5), o + Vector3(-r * 0.5, y, r * 1.35), o + Vector3(r * 0.5, y, r * 1.35), o + Vector3(r * 0.92, y, r * 0.5)], 0.006, 5)
-	b.tube([o + Vector3(0, r * 0.4, r * 1.38), o + Vector3(0, -r * 0.95, r * 1.38)], 0.006, 5)
-	var mk := b.node()
-	a.attach(4, mk)
-	out.append(mk)
-	out.append(vest(a, c))
-	out.append_array(leg_pads(a, c, false))
-	return out
+	return Protecao.receptor(a, c)
 
 
 ## Três estacas de 71 cm com as travessas soltas. Devolve [nó, estacas, travessas].

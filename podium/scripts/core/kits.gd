@@ -124,8 +124,8 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				"trim_col": w.darkened(0.12), "trim_w": 0.027, "bot_leg": 0.92, "bot_col": w,
 				"design": Cut.GI, "undershirt": fem, "belt": 1.0, "belt_col": Color("#22232c"), "text_col": ink(w), "code": code(cod, 2)}, true)
 		"dobok":
-			sp.merge({"tenis": false, "folga_cima": 1.04, "folga_baixo": 1.12, "dobok": true}, true)
-			k.merge({"top_sleeve": 0.887, "top_hem": -0.14, "dobok": true, "top_neck": Vector4(0.205, 1.0, 0.46, 0.6), "top_col": Color("#f6f6f6"),
+			sp.merge({"tenis": false, "folga_cima": 1.04, "folga_baixo": 1.12, "dobok": true, "colete": true, "casco": true}, true)
+			k.merge({"top_sleeve": 0.887, "glove": 0.35, "glove_col": Color("#f4f4f4"), "top_hem": -0.14, "dobok": true, "top_neck": Vector4(0.205, 1.0, 0.46, 0.6), "top_col": Color("#f6f6f6"),
 				"top_pattern": 0, "trim_col": Color("#15151a"), "trim_w": 0.027, "bot_leg": 0.95, "bot_col": Color("#f6f6f6"),
 				"design": Cut.GI, "belt": 1.0, "belt_col": Color("#25262d"), "text_col": Color("#15151a"), "code": code(cod, 2)}, true)
 		"boxe", "boxe_azul":
@@ -287,6 +287,17 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 	if kind in ["atletismo", "fundo", "praia", "collant", "collant_curto", "boxe", "boxe_azul"]:
 		_performance(sp, k, kind, p, beach_soccer)
 		sp["recorte_perna"] = maxf(float(k.get("bot_cut", 0.0)), float(k.get("top_cut", 0.0)))
+	if kind == "goleiro" and event.begins_with("hand_"):
+		# goleiro do handebol: calça comprida folgada e mão nua
+		sp.merge({"folga_baixo": 0.95, "cotoveleiras": false}, true)
+		k.merge({"glove": 0.0, "bot_leg": 0.93, "bot_col": Color("#20232c"), "bot_col2": Color("#20232c"), "sock": 0.2}, true)
+	elif kind == "goleiro" and event.begins_with("hoq_"):
+		# colete e calção acolchoados por baixo do uniforme
+		sp.merge({"casco": true, "folga_cima": 1.05, "folga_baixo": 1.0}, true)
+		k.merge({"glove": 1.0, "glove_col": Color("#1b1e26"), "bot_leg": 0.44, "bot_col": Color("#20232c"), "bot_col2": Color("#20232c")}, true)
+	elif event.begins_with("lax_") and (kind == "goleiro" or not fem):
+		sp.merge({"casco": true, "folga_cima": 1.0, "folga_baixo": 1.0, "cotoveleiras": false}, true)
+		k.merge({"glove": 1.0, "glove_col": Color("#1b1e26"), "bot_leg": 0.42}, true)
 	if indoor:
 		k.merge({"tucked": true, "bot_leg": 0.289, "tela": 0.96, "top_hem": 0.166}, true)
 		sp["folga_baixo"] = 0.72
@@ -535,6 +546,9 @@ static func _fit(sp: Dictionary, k: Dictionary, fit: float) -> void:
 		hem -= 0.027 * fit
 	if lower > 0.0:
 		sp["folga_baixo"] = clampf(lower * (1.0 + 0.34 * fit), 0.15, 1.65)
+	if tucked and k.has("bot_waist"):
+		# por dentro do short com sobra: curvar ou girar o tronco não mostra a barriga
+		hem = minf(hem, float(k["bot_waist"]) - 0.09)
 	if sleeve > 0.0:
 		sleeve = minf(0.995, sleeve + fit * (0.045 if upper > 0.0 and sleeve < 0.60 else 0.018))
 	if leg > 0.0:

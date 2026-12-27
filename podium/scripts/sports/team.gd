@@ -569,6 +569,7 @@ func _movers() -> void:
 			m.stance = "goleiro" if i == 0 and has_gk else "base"
 			if i == 0 and has_gk and C["modo"] == "pe":
 				Gear.keeper_gloves(l[i])
+			Protecao.veste(l[i], kind, i == 0 and has_gk, str(P().get("sexo", "m")) == "f")
 			# arrancada de gente: um velocista faz uns 9 m/s² no primeiro passo e já caiu à metade aos 5 m/s (Mover._push)
 			m.acc = 10.0 if pitch=="areia" else (15.2 if pitch=="futsal" else (13.0 if kind != "polo" else 2.6))
 			if tat.serve() and kind != "polo":
@@ -4549,8 +4550,9 @@ func _stick(m: Mover, dt: float) -> void:
 		top = Vector3(0.08, 0.92, 0.36)
 		tip = Vector3(-0.22 + c, 0.05 if m == own or run < 0.5 else 0.30, 0.86)
 		if m.data["gk"]:
-			top = Vector3(-0.42, 0.86, 0.34)
-			tip = Vector3(-0.62, 0.10, 0.62)
+			# o goleiro leva o taco numa mão só, perto da ponta de cima, com o gancho solto acima do piso
+			top = Vector3(-0.355, 1.035, 0.285)
+			tip = Vector3(-0.700, 0.320, 0.770)
 		if sw >= 0.0:
 			var u := clampf(sw, 0, 1)
 			var ang := lerpf(-1.9, 1.5, smoothstep(0.0, 1.0, u))
@@ -4576,7 +4578,7 @@ func _stick(m: Mover, dt: float) -> void:
 	tip *= hk
 	var dirv := (tip - top).normalized()
 	var L := 0.93 if kind == "hoquei" else 1.02
-	var low := top + dirv * (0.34 if kind == "hoquei" else 0.42)
+	var low := top + dirv * ((0.15 if m.data["gk"] else 0.34) if kind == "hoquei" else 0.42)
 	var dive: bool = m.data["gk"] and m.busy()
 	if kind == "lacrosse":
 		# Direções dos dedos para o IK descontar a distância do pulso à
@@ -4589,12 +4591,15 @@ func _stick(m: Mover, dt: float) -> void:
 			"mao_d": {"pos": low, "w": grip, "polo": Vector3(-0.7, -0.6, -0.2), "dedos": Vector3(0.4, 0.48, 1.0), "palma": Vector3.RIGHT, "bounded": true},
 			"mao_e": {"pos": top, "w": grip, "polo": Vector3(0.7, -0.5, -0.2), "dedos": Vector3(-0.65, -0.28, 1.0), "palma": Vector3.LEFT, "bounded": true}
 		}
+		if grip < 1.0:
+			# No mergulho o bastão vai junto com a mão direita, sem ficar parado no ar.
+			top = top.lerp(a.to_local(a.palm(1)) - dirv * 0.42, 1.0 - grip)
 	else:
 		a.ik = {"mao_d": {"pos": low, "w": 1.0, "polo": Vector3(-0.7, -0.6, -0.2), "palma_no_alvo": true}, "mao_e": {"pos": top, "w": 0.0 if dive or m.data["gk"] else 1.0, "polo": Vector3(0.7, -0.5, -0.2), "palma_no_alvo": true}}
 		if dive:
 			a.ik = {}
-			top = a.to_local(a.palm(1))
 			dirv = (Vector3(-0.3, -0.5, 0.8)).normalized()
+			top = a.to_local(a.palm(1)) - dirv * 0.15
 	var x := Mount.world(a)
 	var wt := x * top
 	var wd := (x.basis * dirv).normalized()
@@ -4655,7 +4660,7 @@ func _swimmer(m: Mover, dt: float) -> void:
 		var r := Moves.crawl(ph, 1.0, 0.0)
 		r["head"] = Vector3(-42, 0, 0)
 		a.set_rig(r, 0.25)
-		m.data["rise"] = move_toward(float(m.data.get("rise", 0.0)), -0.03, 3.0 * dt)
+		m.data["rise"] = move_toward(float(m.data.get("rise", 0.0)), 0.04, 3.0 * dt)
 		a.position = Vector3(m.p.x, Y_POOL - 0.10 + float(m.data.rise), m.p.z)
 		water.nadador(Vector3(m.p.x, Y_POOL, m.p.z), m.v, 0.8, 0.8)
 		return
@@ -4663,14 +4668,16 @@ func _swimmer(m: Mover, dt: float) -> void:
 	var stroke_time := t + (st_t if interval_active() else 0.0)
 	var e := sin(stroke_time * 6.0 + float(m.data["ph"]))
 	var r2 := {"hip": Vector3(0, -0.94 + 0.035 * e, 0), "spine": Vector3(10, 0, 0), "head": Vector3(-8, 0, 0), "tl": Vector3(62, 26 + 10 * e, 0), "tr": Vector3(62, 26 - 10 * e, 0), "kl": 88.0 + 24 * e, "kr": 88.0 - 24 * e,
-		"al": Vector3(46, 44 + 12 * e, 0), "ar": Vector3(46, 44 - 12 * e, 0), "el": 24.0, "er": 24.0}
+		"al": Vector3(66, 46 + 14 * e, 0), "ar": Vector3(66, 46 - 14 * e, 0), "el": 30.0, "er": 30.0}
+	if bool(m.data["gk"]) and absf(bp.z - m.p.z) < 9.0:
+		up = 0.09                          # bola perto: ombros de fora, pronto para subir
 	if m == own and sw < 0.0:
 		r2["ar"] = Vector3(-30, 78, 0)
 		r2["er"] = 78.0
 		up = 0.12
 	if sw >= 0.0:
 		var u := smoothstep(0.0, 1.0, sw)
-		up = 0.56 * sin(PI * clampf(sw * 1.1, 0, 1))
+		up = 0.46 * sin(PI * clampf(sw * 1.1, 0, 1))
 		r2["spine"] = Vector3(lerpf(-14, 26, u), lerpf(-26, 22, u), 0)
 		r2["ar"] = Vector3(lerpf(-40, 128, u), lerpf(84, 12, u), 0)
 		r2["er"] = lerpf(92.0, 8.0, u)
@@ -4679,7 +4686,7 @@ func _swimmer(m: Mover, dt: float) -> void:
 		var u := clampf(float(jump[0]) / float(jump[3]), 0, 1)
 		var w := sin(minf(u, 1.0) * PI * 0.5) * (1.0 - smoothstep(float(jump[3]) + 0.15, float(jump[3]) + 0.7, float(jump[0])))
 		var lx := float(jump[1])
-		up = 0.72 * w
+		up = 0.52 * w
 		r2["hip"] = Vector3(lx * 0.55 * w, -0.94, 0)
 		r2["rot"] = Vector3(0, 0, clampf(lx, -1, 1) * 34.0 * w)
 		r2["al"] = Vector3(lerpf(46, 150, w), 40 + maxf(lx, 0) * 25, 0)
@@ -4690,7 +4697,9 @@ func _swimmer(m: Mover, dt: float) -> void:
 			jump.append(1)
 			water.bate(Vector3(m.p.x, Y_POOL, m.p.z), 0.8, 0.4)
 	a.set_rig(r2, 0.2)
-	m.data["rise"] = move_toward(float(m.data.get("rise", 0.0)), up, 3.0 * dt)
+	# Boiando, o queixo fica na linha d'água e os ombros logo abaixo, seja qual for o tronco do atleta.
+	var boia := 1.10 - 0.985 * ((a.gp[4] as Vector3).y - (a.gp[0] as Vector3).y)
+	m.data["rise"] = move_toward(float(m.data.get("rise", 0.0)), up + boia, 3.0 * dt)
 	a.position = Vector3(m.p.x, Y_POOL - 0.10 + float(m.data.rise), m.p.z)
 	water.nadador(Vector3(m.p.x, Y_POOL, m.p.z), Vector3(e, 0, -e) * 0.5, 0.45, 0.2)
 

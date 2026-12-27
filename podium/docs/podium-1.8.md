@@ -30,6 +30,14 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 - **A mão segura o remo** a prova toda: o cabo gira no pino, o banco corre no trilho e a pá deita na volta. `pega_test` mede até 3,1 cm entre a palma e o cabo.
 - Na vela, a escota e a extensão do leme acompanham as mãos.
 
+### Equipamento de proteção e polo aquático
+- O **goleiro de hóquei** entra com capacete de grade, colar, caneleiras largas de espuma, bota de espuma e placas nas mãos, e leva o taco numa mão só. No **lacrosse**, os homens usam capacete, luvas acolchoadas e cotoveleiras; as mulheres, óculos de grade; quem fica no gol ganha colar e caneleira. No mergulho, taco e bastão vão junto com a mão. O **goleiro do handebol** joga de calça comprida e sem luvas.
+- **Taekwondo** com protetor de cabeça de espuma, colete amarrado nas costas por cima do dobok, luvas e meias com sensor. **Colete salva-vidas** de espuma na canoagem e na vela. No **beisebol**, o receptor usa máscara inteiriça, peitoral e caneleiras de três conchas; no **críquete**, o rebatedor usa caneleiras de gomos com rolos no joelho. O colete é medido no tronco de cada atleta e dobra com a coluna.
+- No **polo aquático** quem boia fica com o queixo na linha d'água. Antes a cabeça ficava submersa.
+
+### Atletismo
+- A regata fica por dentro do short e a lateral acompanha o tórax: não abre na axila nem deixa a barriga à mostra. Vale também para o basquete e o 3x3.
+
 ### Esgrima
 - A ponta para no corpo do rival e a **lâmina arqueia**, depois chicoteia. De perto o afundo é curto, e os dois não se atravessam. Depois do toque a guarda se desfaz.
 
@@ -83,6 +91,7 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 | Remada e caiaque | `scripts/athlete/moves.gd` (`remo`, `remo_no_pino`, `lugar_do_remo`) |
 | Bota, estribo e assento do cavaleiro | `scripts/venue/gear.gd` (`botas`), `scripts/athlete/horse.gd` (`ride`, `estribos`) |
 | Sinais dos árbitros | `scripts/venue/gesto_juiz.gd`, `props_lutas.gd` (`ref_sign`, `ref_frase`) |
+| Capacetes, coletes, caneleiras e luvas de proteção | `scripts/venue/protecao.gd` (foto: `protecao_shot`) |
 | Morros ao longe | `assets/shaders/morro.gdshader`, `Stage.hills` |
 | Lâmina de esgrima | `scripts/sports/fencing.gd` (`_verga`), `assets/shaders/lamina.gdshader` |
 | Sebes, vasos e flores | `scripts/venue/jardim.gd` (`Build.verde`) |

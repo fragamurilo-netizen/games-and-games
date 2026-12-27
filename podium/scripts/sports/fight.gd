@@ -245,8 +245,7 @@ func _gear() -> void:
 func _gear_one(a: Athlete, i: int) -> void:
 	var col := RED if i == 0 else BLUE
 	if tkd:
-		Gear.helmet(a, "boxe", col)
-		Gear.vest(a, col)
+		Protecao.taekwondo(a, col)
 	else:
 		_glove(a, col)
 

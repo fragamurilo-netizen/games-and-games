@@ -8,6 +8,7 @@ extends RefCounted
 
 const GiBelt := preload("res://scripts/athlete/gi_belt.gd")
 const RINGS := 7
+const REGATA := "_regata"
 static var _topo: Dictionary = {}
 static var _mutex := Mutex.new()
 
@@ -32,7 +33,58 @@ static func warm_up(tq: PackedFloat32Array, arm: PackedFloat32Array, head: Packe
 			if keep:
 				tris.append_array([v[idx[t]], v[idx[t + 1]], v[idx[t + 2]]])
 		_topo[kind] = _make(tris, tq, arm, xs, kind == "cima_s" or kind == "saia")
+		if kind.begins_with("cima"):
+			_topo[kind + REGATA] = _solta_axila(_topo[kind], tq)
 	_topo[GiBelt.TAG] = GiBelt.topology(_topo["cima_s"], RINGS)
+
+
+## A mesma peça sem manga. O corpo prende o pano da axila até dois terços ao braço; numa regata isso abria uma aba do lado
+## do peito quando o cotovelo ia para trás. Aqui a lateral fica com o tórax e só a alça, no alto, acompanha o ombro.
+static func _solta_axila(tp: Dictionary, tq: PackedFloat32Array) -> Dictionary:
+	var out := tp.duplicate()
+	var bo: PackedInt32Array = (tp["bones"] as PackedInt32Array).duplicate()
+	var we: PackedFloat32Array = (tp["weights"] as PackedFloat32Array).duplicate()
+	var sk: PackedByteArray = (tp["skin"] as PackedByteArray).duplicate()
+	var cage: PackedInt32Array = tp["cage"]
+	var ri: PackedInt32Array = tp["ri"]
+	var rw: PackedFloat32Array = tp["rw"]
+	var start: PackedInt32Array = tp["start"]
+	var bracos: Array = []
+	for b: int in [AthleteBody.Bn.BRACO_E, AthleteBody.Bn.BRACO_D]:
+		bracos.append_array([b, b + 1, b + 2])
+	for i in int(tp["n"]):
+		var t := 0.0
+		for r in range(start[i], start[i + 1]):
+			t += tq[cage[ri[r]]] * rw[r]
+		var fica := lerpf(0.16, 1.0, smoothstep(0.72, 0.95, t))
+		var sobra := 0.0
+		var peito := -1
+		for k in 4:
+			var j := i * 4 + k
+			if bo[j] in bracos and we[j] > 0.0:
+				sobra += we[j] * (1.0 - fica)
+				we[j] *= fica
+			elif bo[j] == AthleteBody.Bn.PEITO and we[j] > 0.0:
+				peito = j
+		if sobra <= 0.0:
+			continue
+		if peito < 0:
+			# sem o tórax entre os quatro ossos: ele entra no lugar do mais leve
+			peito = i * 4
+			for k in 4:
+				if we[i * 4 + k] < we[peito]:
+					peito = i * 4 + k
+			sobra += we[peito]
+			bo[peito] = AthleteBody.Bn.PEITO
+			we[peito] = 0.0
+		we[peito] += sobra
+		for k in 4:
+			sk[i * 8 + k] = bo[i * 4 + k]
+			sk[i * 8 + 4 + k] = int(round(we[i * 4 + k] * 255.0))
+	out["bones"] = bo
+	out["weights"] = we
+	out["skin"] = sk
+	return out
 
 
 static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFloat32Array, xs: PackedFloat32Array, extrude: bool) -> Dictionary:
@@ -502,6 +554,11 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					# A amarração franze o tecido acima e abaixo das voltas da faixa.
 					var gather := exp(-pow((absf(t - 0.24) - 0.096) / 0.062, 2.0))
 					q += N[i] * u * (0.007 + 0.004 * sin(th * 19.0 + t * 10.0)) * gather
+				if o.get("colete", false):
+					# o colete aperta o pano contra o tronco, da faixa ao peito
+					var preso := smoothstep(0.24, 0.31, t) * (1.0 - smoothstep(0.80, 0.90, t))
+					q = q.lerp(p + N[i] * 0.005 * u, preso)
+					free *= 1.0 - 0.96 * preso
 				elif tucked:
 					var anchor := 1.0 - smoothstep(0.0, 0.090, t - waist)
 					var gather := exp(-pow((t - waist - 0.075) / 0.045, 2.0))
@@ -822,6 +879,9 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 		n = tp["n"]
 		idx = tp["idx"]
 		nrm.resize(n)
+	elif part == 0 and sleeve < 0.0 and _topo.has(kind + REGATA):
+		kind += REGATA
+		tp = _topo[kind]
 	for t in range(0, idx.size(), 3):
 		var f := (pos[idx[t + 2]] - pos[idx[t]]).cross(pos[idx[t + 1]] - pos[idx[t]])
 		nrm[idx[t]] += f

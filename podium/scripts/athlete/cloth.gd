@@ -184,7 +184,7 @@ static func _dress(a: Athlete, pieces: Array) -> void:
 			else:
 				fabric.z *= 0.32
 		var shorts := kind == "baixo_s" and float(a.spec.get("perna", 0.3)) < 0.6
-		var shirt := kind == "cima_s" and not bool(a.spec.get("por_dentro", false))
+		var shirt := kind.begins_with("cima_s") and not bool(a.spec.get("por_dentro", false))
 		ps.append({"shorts": shorts, "shirt": shirt, "judogi": kind == Garment.GiBelt.TAG and a.body["L"].has("gi_lapel"), "fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
 	a.cloth = {"p": ps, "fresh": true, "live": false, "dt": 0.0, "last": 1.0 / 60.0, "o": Vector3.ZERO, "b": Basis.IDENTITY}
 	if LaceMotion.applies(a.spec):
