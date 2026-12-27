@@ -30,10 +30,16 @@ const MICRO := [{TESTA_FORA: 0.45, TESTA_DENTRO: 0.35}, {APERTADOS: 0.75}, {SORR
 	{FRANZIR: 0.55}, {BICO: 0.45}, {ESTICA: 0.4}, {TRISTE: 0.4, TESTA_DENTRO: 0.3}]
 ## Reação do corpo (Athlete.emote) que já diz o que o rosto sente.
 const OF_EMOTE := {"bracos": ["euforia", 1.0], "punho": ["garra", 1.0], "aceno": ["feliz", 0.8], "aplauso": ["feliz", 0.45], "ceu": ["emocionado", 0.9],
-	"dedo": ["feliz", 0.8], "peito": ["garra", 0.8], "lamento": ["frustrado", 0.9], "joelhos": ["exausto", 0.9], "cabeca": ["surpresa", 0.7]}
+	"dedo": ["feliz", 0.8], "peito": ["garra", 0.8], "lamento": ["frustrado", 0.9], "joelhos": ["exausto", 0.9], "cabeca": ["surpresa", 0.7],
+	"medalha": ["emocionado", 0.8], "hino": ["sereno", 0.7],
+	"placar": ["ansioso", 0.7], "beijo": ["feliz", 0.9], "rosto": ["emocionado", 1.0], "boca": ["surpresa", 1.0], "cruz": ["sereno", 0.8], "escudo": ["garra", 0.7],
+	"ouvido": ["feliz", 0.7], "biceps": ["garra", 0.9], "namaste": ["sereno", 1.0], "reverencia": ["sereno", 0.8], "nuca": ["frustrado", 0.8], "chora": ["emocionado", 1.0],
+	"danca": ["euforia", 0.8], "legal": ["feliz", 0.7], "paz": ["feliz", 0.9], "shaka": ["feliz", 0.9], "coracao": ["feliz", 1.0], "silencio": ["garra", 0.55]}
 ## Vogais: boca, bico, estica.
 const VOWEL := {"a": [0.62, 0.0, 0.1], "e": [0.36, 0.0, 0.4], "i": [0.16, 0.0, 0.65], "o": [0.42, 0.65, 0.0], "u": [0.16, 0.95, 0.0]}
 const CLOSED := "pbm"
+const ACCENTS := {"á": "a", "â": "a", "ã": "a", "à": "a", "é": "e", "ê": "e", "í": "i", "ó": "o", "ô": "o", "õ": "o", "ú": "u"}
+const PAIRS := {"ch":"x", "nh":"n", "lh":"l", "ss":"s", "rr":"r", "qu":"k"}
 
 var val := PackedFloat32Array()    # canais mostrados
 var _want := PackedFloat32Array()
@@ -76,6 +82,11 @@ var _descent := 0.0
 var _contact := 0.0
 var _talk := ""                    # letras que faltam falar
 var _talk_t := 0.0
+var _duration := 0.0
+var _accent := 0.0
+var _tracking_velocity := Vector2.ZERO
+var _tracked_point := Vector2.ZERO
+var _following := false
 var _syl := [0.0, 0.0, 0.0, 0.0]
 var _rg := RandomNumberGenerator.new()
 var _mesh: MeshInstance3D = null
@@ -116,7 +127,8 @@ func blink() -> void:
 
 
 func say(text: String) -> void:
-	_talk = text.to_lower()
+	_talk = text.strip_edges().to_lower()
+	_accent = 0.0
 	_talk_t = 0.0
 
 
@@ -246,6 +258,18 @@ func _reaction(dt: float, amount: float) -> void:
 			_add({BOCA:0.43, BICO:0.31}, amount * (1.0 - first) * (1.0 - smoothstep(0.42,0.83,_reaction_age)))
 		"surpresa":
 			_add(FEEL[_feel], amount * (0.43 + 0.57 * first))
+		"ansioso":
+			# Pequena retenção de ar seguida de liberação. Os lábios só
+			# voltam a se comprimir depois da expiração.
+			var release := smoothstep(0.31, 0.49, _reaction_age) * (1.0 - smoothstep(0.61, 0.93, _reaction_age))
+			_add(FEEL[_feel], amount * (0.72 + 0.28 * first))
+			_add({BOCA:0.23, BICO:0.21, NARIZ:0.34}, release * amount)
+			_want[APERTADOS] *= 1.0 - release
+		"exausto":
+			var inhale := 0.5 + 0.5 * cos(TAU * _cycle)
+			_add(FEEL[_feel], amount * (0.65 + 0.35 * inhale))
+			_add({PISCAR_E:0.42, PISCAR_D:0.42, BICO:0.36}, amount * (1.0 - inhale))
+			_add({NARIZ:0.54, BOCA:0.61}, amount * inhale)
 		"garra":
 			# Antes do grito os lábios se comprimem. A tensão do rosto
 			# recua antes de os cantos da boca voltarem ao repouso.
@@ -425,48 +449,74 @@ func _speech(dt: float, a: Athlete) -> void:
 			if _rg.randf() < 0.2:
 				s += " "
 		_talk = s
-	# A última letra já saiu da fila, mas os lábios ainda a articulam.
-	_talk_t = maxf(0.0, _talk_t - dt)
 	if not talking():
 		return
+	# Carregar a sobra de tempo entre fonemas preserva o ritmo no
+	# replay lento, no modo de desempenho e em quadros irregulares.
+	_talk_t -= dt
+	while _talk_t <= 0.0 and not _talk.is_empty():
+		_next_sound()
 	if _talk_t <= 0.0:
-		var ch := _talk[0]
-		_talk = _talk.substr(1)
-		ch = {"á": "a", "â": "a", "ã": "a", "à": "a", "é": "e", "ê": "e", "í": "i", "ó": "o", "ô": "o", "õ": "o", "ú": "u"}.get(ch, ch)
-		if VOWEL.has(ch):
-			var v: Array = VOWEL[ch]
-			_syl = [v[0], v[1], v[2], 0.0]
-			_talk_t = _rg.randf_range(0.09, 0.14)
-		elif ch in CLOSED:
-			_syl = [0.0, 0.1, 0.0, 0.8]
-			_talk_t = 0.07
-		elif ch in "tdln":
-			_syl = [0.12, 0.0, 0.33, 0.14]
-			_talk_t = 0.056
-		elif ch in "fv":
-			_syl = [0.07, 0.0, 0.26, 0.44]
-			_talk_t = 0.082
-		elif ch in "szçjx":
-			_syl = [0.09, 0.16 if ch in "jx" else 0.0, 0.38, 0.05]
-			_talk_t = 0.091
-		elif ch in " ,.!?":
-			_syl = [0.06, 0.0, 0.0, 0.1]
-			_talk_t = 0.09 if ch == " " else 0.3
-		else:
-			_syl = [0.16, 0.0, 0.2, 0.0]
-			_talk_t = 0.055
-	# Os lábios antecipam uma vogal arredondada, mesmo antes da abertura
-	# do maxilar. Um fonema fechado desfaz o sorriso durante a consoante.
-	var round_next := 0.0
-	if not _talk.is_empty() and _talk[0] in "oóôõuú":
-		round_next = (1.0 - smoothstep(0.0, 0.065, _talk_t)) * 0.37
-	var release := 1.0 - 0.7 * maxf(float(_syl[3]), float(_syl[1]))
+		_talk_t = 0.0
+		return
+	var phase := clampf(1.0 - _talk_t / _duration, 0.0, 1.0)
+	var lead := smoothstep(0.34, 0.94, phase)
+	var next := _talk.left(1)
+	var seal := not next.is_empty() and next in CLOSED
+	var round_next := not next.is_empty() and next in "oóôõuú"
+	var close := maxf(float(_syl[3]), 0.60 * lead if seal else 0.0)
+	var pout := maxf(float(_syl[1]), 0.43 * lead if round_next else 0.0)
+	var release := 1.0 - 0.85 * maxf(close, pout)
 	_want[SORRISO_E] *= release
 	_want[SORRISO_D] *= release
-	_want[BOCA] = float(_syl[0])
-	_want[BICO] = maxf(round_next, float(_syl[1]))
-	_want[ESTICA] = maxf(_want[ESTICA] * release, float(_syl[2]))
-	_want[APERTADOS] = float(_syl[3])
+	_want[BOCA] = float(_syl[0]) * (1.0 - 0.76 * close)
+	_want[BICO] = pout
+	_want[ESTICA] = maxf(_want[ESTICA] * release, float(_syl[2]) * (1.0 - 0.81 * pout))
+	_want[APERTADOS] = close
+	# Uma sílaba tônica ergue o arco. A ênfase chega à testa mesmo
+	# quando o maxilar já está preparando a palavra seguinte.
+	_accent *= exp(-dt * 8.4)
+	_add({TESTA_DENTRO:0.19, TESTA_FORA:0.29, ABERTOS:0.13}, _accent)
+
+
+func _next_sound() -> void:
+	var ch := _talk[0]
+	var pair := _talk.left(2)
+	if PAIRS.has(pair) and (pair != "qu" or _talk.substr(2, 1) in ["e", "i", "é", "ê", "í"]):
+		ch = PAIRS[pair]
+		_talk = _talk.substr(2)
+	else:
+		_talk = _talk.substr(1)
+	var stressed := ACCENTS.has(ch)
+	ch = ACCENTS.get(ch, ch)
+	if VOWEL.has(ch):
+		var v: Array = VOWEL[ch]
+		_syl = [v[0] * (1.13 if stressed else 0.96), v[1], v[2], 0.0]
+		_duration = _rg.randf_range(0.095, 0.13) * (1.32 if stressed else 1.0)
+		if stressed:
+			_accent = 1.0
+	elif ch in CLOSED:
+		_syl = [0.0, 0.05, 0.0, 0.92]
+		_duration = 0.079
+	elif ch in "tdln":
+		_syl = [0.12, 0.0, 0.33, 0.14]
+		_duration = 0.056
+	elif ch in "fv":
+		_syl = [0.07, 0.0, 0.26, 0.44]
+		_duration = 0.082
+	elif ch in "szçjx":
+		_syl = [0.09, 0.35 if ch in "jx" else 0.0, 0.38, 0.05]
+		_duration = 0.091
+	elif ch in " ,.!?":
+		_syl = [0.06, 0.0, 0.0, 0.1]
+		_duration = 0.075 if ch == " " else 0.25
+		if ch == "?":
+			_accent = 0.87
+	else:
+		_syl = [0.16, 0.0, 0.2, 0.0]
+		_duration = 0.055
+	_duration *= 1.07 - 0.14 * _phase
+	_talk_t += _duration
 
 
 ## Dois momentos do retrato. O rosto responde antes dos braços e relaxa
@@ -522,6 +572,19 @@ func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 			convergence = minf(3.5, rad_to_deg(atan2(half_gap, d.length()))) * smoothstep(0.0, 0.4, d.z / d.length())
 		if d.z > -0.2 * d.length():
 			goal = Vector2(rad_to_deg(atan2(d.x, maxf(d.z, 0.05))), rad_to_deg(atan2(d.y, Vector2(d.x, maxf(d.z, 0.05)).length())))
+		# Acompanhe um alvo móvel compensando a latência do olhar.
+		# A diferença angular inclui a rotação da cabeça. Em cortes,
+		# troca de alvo ou entrevista nunca extrapole a última direção.
+		var next := d.z > 0.0 and a.portrait_look == null and dt > 0.0 and dt < 0.11
+		var delta := goal - _tracked_point
+		if next and _following and delta.length_squared() < 100.0:
+			var vel := delta / dt
+			_tracking_velocity = _tracking_velocity.lerp(vel.limit_length(170.0), 1.0 - exp(-dt * 31.0))
+		else:
+			_tracking_velocity = Vector2.ZERO
+		_tracked_point = goal
+		_following = next
+		goal += (_tracking_velocity * 0.033).limit_length(3.8)
 		if _fix_t <= 0.0:
 			# mesmo olhando um ponto o olho faz pequenos saltos em volta dele
 			_fix = Vector2(_rg.randfn(0.0, 0.8), _rg.randfn(0.0, 0.5))
@@ -531,6 +594,7 @@ func _eyes(a: Athlete, dt: float, look: Variant) -> void:
 		_fix = Vector2(_rg.randfn(0.0, 9.0), _rg.randfn(-1.5, 4.0)) * calm if _rg.randf() < 0.6 else Vector2(_rg.randfn(0.0, 2.0), _rg.randfn(-1.0, 1.5))
 		_fix_t = _rg.randf_range(0.5, 2.6) * (1.6 if calm < 1.0 else 1.0)
 	if not track:
+		_following = false
 		goal = _course(a)
 		if _feel_w > 0.0 and a.esforco < 0.35 and a.emo_w < 0.2:
 			# Um breve desvio, sem perder a bola nem o olhar para a entrevista.
@@ -610,6 +674,16 @@ func apply(sk: Skeleton3D) -> void:
 		_mesh.set_instance_shader_parameter("surface_time", _surface_time)
 	for s: int in [1, -1]:
 		sk.set_bone_pose_rotation(Bn.OLHO_E if s == 1 else Bn.OLHO_D, Quaternion(Vector3.UP, deg_to_rad(_eye.x - s * _vergence)) * Quaternion(Vector3.RIGHT, deg_to_rad(-_eye.y)))
+	if _mesh != null:
+		_socket(sk)
+
+
+## Eixo de cada globo no referencial da cabeça. O menisco e a sombra
+## das pálpebras permanecem no rosto quando o atleta acompanha a bola.
+func _socket(sk: Skeleton3D) -> void:
+	var left := sk.get_bone_pose_rotation(Bn.OLHO_E) * Vector3.BACK
+	var right := sk.get_bone_pose_rotation(Bn.OLHO_D) * Vector3.BACK
+	_mesh.set_instance_shader_parameter("eye_axis", Vector4(left.x, left.y, right.x, right.y))
 
 
 ## Guarda os canais enviados à malha, já com as correções da pálpebra
@@ -626,6 +700,9 @@ func display_frame(a: PackedByteArray, b: PackedByteArray, offset: int, u: float
 	if not is_instance_valid(_mesh) or _out.size() != TOTAL:
 		return
 	_mesh.set_instance_shader_parameter("surface_time", maxf(_surface_time - rewind, 0.0))
+	var skull := _mesh.get_parent() as Skeleton3D
+	if skull != null:
+		_socket(skull)
 	if offset + TOTAL > a.size():
 		FineHead.express_v(_mesh, _out)
 		return

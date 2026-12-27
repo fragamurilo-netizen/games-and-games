@@ -1,12 +1,63 @@
-PODIUM - versão 1.1 para Windows
+PODIUM - versão 1.8.0 para Windows
 
-1. Extraia o arquivo zip e abra Podium.exe.
-2. O programa não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador".
-   Clique em "Mais informações" e depois em "Executar assim mesmo".
-3. No menu, "Prova livre" abre qualquer uma das 156 provas direto. Na lista, Q mostra as regras de cada esporte.
+1. Extraia o arquivo zip. O programa não tem assinatura digital.
+2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
+   Siga as orientações de segurança do Windows ao abrir Podium.exe.
+   A primeira abertura demora mais, enquanto a placa de vídeo prepara os materiais.
+3. No menu, "Prova livre" abre qualquer uma das 160 provas direto. Na lista, Q mostra as regras de cada esporte.
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
+
+O que experimentar na 1.8
+- Vida de atleta, no menu: uma carreira de 2025 a 2036, com treino, Mundiais e Jogos.
+- Meus atletas: dez vagas. A aba Corpo tem dez modelos com foto, e o uniforme se edita em cinco abas
+  (molde, gola, estampa, cores e acabamento), para um atleta ou para a delegação inteira.
+- Basquete com a camisa de cada seleção, e as placas do estádio que mostram a prova ao vivo.
+- Tênis em quadra dura, saibro e grama. Em Opções > Jogo, Piso do tênis fixa um deles.
+- Se a imagem ficar lenta, baixe a qualidade em Opções > Imagem. F3 mostra o tempo de cada quadro.
+
+Para jogar em dupla
+- Duelo local coloca duas pessoas na mesma prova, por turnos. Usem o mesmo teclado ou controle.
+  Joguem com o mesmo atleta e o mesmo sorteio. Depois de cada tentativa, Tab abre as estatísticas.
+  A vitória rende um ponto. Os empates são contados à parte. R no placar final inicia outra rodada.
+  O duelo não grava resultados na carreira e não precisa de conexão.
+- Para ajustar a criação do atleta, entre em Meus atletas > Corpo > Porte por prova. Use as setas
+  para trocar a base, refine as medidas e pressione Q para desfazer a última mudança.
+- Em Opções > Acessibilidade, escolha Acessível, Competitivo ou Simulação. É possível regular
+  posição nas raquetes, direção de passes, gestos no analógico direito, tempo e equilíbrio.
+  Escolha Do perfil para acompanhar as mudanças de perfil em cada ajuste.
+
+Na neve
+- Esqui alpino e Snowboard estão no fim da lista de Prova livre. Suba uma vez a partir da
+  primeira prova com o filtro Todos. Também é possível escolher Duelo local.
+- Espaço dá a largada. Mova para os lados para trocar de borda, segure Espaço para se abaixar
+  e Shift para frear. Siga as portas da sua raia. Perder uma porta soma 2,5 segundos.
+- Em Duração das partidas, Regulamentar soma os tempos das duas descidas. A campanha continua
+  com as 156 provas originais de verão.
+
+Na apresentação
+- A dupla da cabine comenta entradas, lances, replays e intervalos. Se você pular uma
+  apresentação ou uma revisão, a resposta que estava na fila também sai do ar.
+- Na pausa entre períodos, a câmera passa pela segunda equipe e o quadro mostra outros
+  fundamentos se houver pelo menos dois com registro. Setas laterais ajustam o plano.
+- Confirme a versão no canto da abertura ou com F3.
+- Depois da vinheta, use Tab ou o botão de visualização do controle para comparar
+  os fundamentos de cada atleta. As setas laterais trocam o rival em destaque.
+  Cima e baixo mudam seu plano de prova. Tab retorna à biografia.
+- Em Opções > Imagem > Estabilidade 3D, a Superamostragem combina TAA e até
+  quatro vezes os pixels. A opção exige Forward+ e mais capacidade da placa de vídeo.
+  Em caso de lentidão, use Por qualidade ou ajuste a meta da resolução automática.
+
+Torneios e duração
+- Em Opções > Jogo, escolha Torneios de equipes > Grupos + eliminatórias. Vale nos Jogos e
+  na Prova livre padrão de futebol, vôlei de quadra e praia, basquete, 3x3, handebol, hóquei,
+  rúgbi e polo aquático. A pausa permite consultar a classificação. Treino, Elite e Série
+  preservam seus formatos. Os outros confrontos da rodada são simulados.
+- A opção Duração das partidas é independente. Para jogar o calendário todo mais rápido,
+  use Curta. Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas
+  raquetes. Cada torneio deve ser jogado até o fim antes de sair da prova.
+- O torneio adapta os grupos e as vagas de 2024. Os sorteios e desempates são simplificados.
 
 Futebol e basquete
 - Aperte Espaço pouco antes de receber. Sem indicar direção, você devolve para quem passou.
@@ -84,6 +135,8 @@ Skate street e park
   Inward heelflip, Varial kickflip, Laser flip e 360 shove-it.
 - No ar, segure Z + Q para Benihana, Method, Crail, Japan ou Tailgrab, na mesma ordem.
   Solte Q antes da aterrissagem. Toque C pouco antes de pousar para firmar os pés no shape.
+- No plano, segure Shift para empinar nas rodas de trás. Comece com Z + Shift para
+  equilibrar nas rodas da frente (nose manual). Ajuste o peso com cima e baixo.
 - No controle padrão Xbox para skate, Espaço equivale a A, E a X, Q a Y, Z a LB e C a RB.
 
 Durante a disputa, V ou um clique no analógico direito alterna entre TV, Próxima, Alta,
@@ -96,7 +149,7 @@ Para controlar os avisos de alto-falante entre as falas da narração, use Chama
 No editor, procure Corte esportivo e Na cabeça entre as opções de corpo e equipamento.
 Os modelos variam por modalidade. A faixa instrumental original toca durante o solo feminino.
 
-Em Meus atletas, escolha uma das seis vagas e use Enter para criar ou editar. Z e C mudam de aba.
+Em Meus atletas, escolha uma das dez vagas e use Enter para criar ou editar. Z e C mudam de aba.
 Use as setas para escolher e ajustar, Tab ou o mouse para girar, V para o enquadramento e N para a expressão.
 Q desfaz uma alteração. E salva e ativa o atleta. Na lista, Q abre sua história e E alterna entre seu atleta
 e a escalação automática. Na aba Detalhes, ajuste os pelos corporais e escolha entre 15 desenhos de tatuagem.
@@ -111,14 +164,36 @@ Na lista de Prova livre, clique no modo ou use Tab, View (Xbox), Create (PlaySta
 - Competição usa a dificuldade e o ritmo das suas opções.
 - Treino reduz a velocidade e a dificuldade. Use o mesmo atalho ou o menu de pausa para abrir o guia.
   Mude de dica com esquerda e direita. Enter retoma. Os resultados do treino não contam para os recordes.
-- Elite usa a dificuldade mais alta. Ganhe um ouro por prova e acompanhe o total de 156.
+- Elite usa a dificuldade mais alta. Ganhe um ouro por prova e acompanhe o total de 160.
 - Rivalidade mantém o elenco e sorteia as condições a cada rodada. Fique à frente do rival
   na classificação final duas vezes. Empate não conta. Use R para jogar a próxima rodada.
   Ao sair da série, só as vitórias em séries completas ficam salvas.
 
+Para jogar em dupla
+- Duelo local coloca duas pessoas na mesma prova, por turnos. Usem o mesmo teclado ou controle.
+  Joguem com o mesmo atleta e o mesmo sorteio. Depois de cada tentativa, Tab abre as estatísticas.
+  A vitória rende um ponto. Os empates são contados à parte. R no placar final inicia outra rodada.
+  O duelo não grava resultados na carreira e não precisa de conexão.
+- Para ajustar a criação do atleta, entre em Meus atletas > Corpo > Porte por prova. Use as setas
+  para trocar a base, refine as medidas e pressione Q para desfazer a última mudança.
+- Em Opções > Acessibilidade, escolha Acessível, Competitivo ou Simulação. É possível regular
+  posição nas raquetes, direção de passes, gestos no analógico direito, tempo e equilíbrio.
+  Escolha Do perfil para acompanhar as mudanças de perfil em cada ajuste.
+
+Na neve
+- Esqui alpino e Snowboard estão no fim da lista de Prova livre. Suba uma vez a partir da
+  primeira prova com o filtro Todos. Também é possível escolher Duelo local.
+- Espaço dá a largada. Mova para os lados para trocar de borda, segure Espaço para se abaixar
+  e Shift para frear. Siga as portas da sua raia. Perder uma porta soma 2,5 segundos.
+- Em Duração das partidas, Regulamentar soma os tempos das duas descidas. A campanha continua
+  com as 156 provas originais de verão.
+
 Na apresentação, use cima e baixo ou clique nas setas para mudar de plano. Esquerda e direita mostram os atletas.
 Nos jogos de equipe, lutas, raquetes e algumas provas de resistência, também dá para mudar a tática
 na pausa com esquerda e direita. Cada escolha traz uma vantagem e um custo.
+O título Técnica da ficha do adversário mostra seu plano preferido. Ele pode mudar com o placar.
+No resultado, Tab abre as estatísticas. Use cima e baixo ou a roda do mouse para mudar de página.
+Em torneios, esquerda e direita percorrem as partidas. Esc volta ao resultado.
 
 Na Prova livre, escolha Revanche no resultado para repetir o sorteio com os mesmos adversários.
 Use R no teclado, X no Xbox, quadrado no PlayStation ou Y no Nintendo. Enter avança para a premiação ou volta à lista.
@@ -141,5 +216,12 @@ No intervalo, use esquerda e direita para ajustar o plano ou Enter para retomar 
 No replay, V alterna entre os ângulos da direção e da transmissão original. Q muda o ritmo. Enter pula.
 A narração combina os anúncios da arena e os comentários dos lances. Ajuste o volume do locutor em Opções.
 
-F3 mostra os quadros por segundo. Se estiver lento, baixe a Qualidade gráfica em Opções.
+F3 alterna o painel de desempenho. Mostra quadros por segundo, resolução interna, tempo de GPU
+quando disponível, chamadas de desenho e memória de vídeo estimada pelo motor. P95 é o tempo
+que 95% dos últimos 120 quadros não ultrapassaram. Para 60 quadros/s, a meta é 16,7 ms.
+A resolução automática reage à carga prolongada e dá tempo para a imagem estabilizar.
+O perfil Natural conserva os contornos sem grão ou separação de cores. Cinema simula uma lente.
+Nos replays dirigidos, a câmera abre espaço na direção do atleta e centraliza o contato.
+O ajuste de câmera estável reduz esse movimento. Em todas as curvas do controle, a navegação
+pelos menus usa o deslocamento original do analógico depois da zona morta.
 Precisa de placa de vídeo com Vulkan.

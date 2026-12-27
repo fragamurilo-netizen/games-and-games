@@ -30,8 +30,9 @@ func _setup() -> void:
 	hype_base = 0.3
 	total = LEAD + STOPS * lap
 	Stage.sky(self, str(ev["p"].get("ceu", "tarde")), 35.0)
-	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.02, 0))
+	Stage.ground(self, "grama", Vector2(124, 92), Vector3(0, -0.02, 4))
 	Stage.hills(self, 420, 60)
+	Entorno.campo(self, Rect2(-62, -42, 124, 92), {"sd": 5, "vila": Vector3(-76, 0, 20)})
 	# pista oval de saibro em volta do estande de tiro
 	var outer := PackedVector2Array()
 	var inner := PackedVector2Array()
@@ -276,7 +277,7 @@ func _running(i: int, r: Dictionary, dt: float) -> void:
 		r["eff"] = move_toward(float(r["eff"]), 0.85 if last else (0.5 if float(r["E"]) > 0.35 else 0.2), dt * 0.5)
 		sprint = 1.0 if last and total - float(r["s"]) < 45.0 and float(r["E"]) > 0.1 else 0.0
 	r["sprint"] = move_toward(float(r["sprint"]), sprint, dt * 1.6)
-	var want := vc * (1.0 + (0.028 * game_plan if i == me else 0.0)) * (0.88 + 0.14 * float(r["eff"]) + 0.10 * float(r["sprint"]))
+	var want := vc * (1.0 + 0.028 * athlete_plan(i)) * (0.88 + 0.14 * float(r["eff"]) + 0.10 * float(r["sprint"]))
 	if float(r["E"]) <= 0.03:
 		want = minf(want, vc * 0.86)
 	r["v"] = lerpf(float(r["v"]), want, 1.0 - exp(-dt * 1.3))

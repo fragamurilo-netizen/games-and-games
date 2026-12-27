@@ -12,3 +12,12 @@ vec3 relief(vec3 n, vec3 vtx, vec2 uv, vec3 tx, float k) {
 	vec2 q = (tx.xy * 2.0 - 1.0) * k;
 	return normalize(n + (T * q.x + B * q.y) * m);
 }
+
+// Converte a altura de uma costura na inclinação do tecido em espaço de câmera.
+vec3 sewn_normal(vec3 n, vec3 pos, float height) {
+	vec3 tx = cross(dFdy(pos), n);
+	vec3 ty = cross(n, dFdx(pos));
+	float det = dot(dFdx(pos), tx);
+	vec3 grad = dFdx(height) * tx + dFdy(height) * ty;
+	return normalize(n - sign(det) * grad / max(abs(det), 1e-9));
+}

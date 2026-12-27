@@ -29,6 +29,30 @@ var trans_q := -1.0
 var last_place := 0
 
 
+## O custo de sustentar o ritmo e a potência da arrancada dependem
+## de habilidades diferentes. Calculado uma vez por atleta, sem novos
+## sorteios nem alteração nas janelas de comando do jogador.
+func _pace_profile(i: int) -> Dictionary:
+	var p: Dictionary = people[i]
+	var long_race := kind not in ["800", "keirin"]
+	var endurance := "resist_vel" if kind == "keirin" else ("economia" if kind == "triatlo" else "resistencia")
+	var sprint := "sprint" if kind in ["estrada", "keirin"] else ("corrida" if kind == "triatlo" else "arrancada")
+	var cover := "vacuo" if kind in ["estrada", "keirin"] else ("esteira" if kind == "aguas" else "posicao")
+	var tolerance := Atributos.v(p, "calor") if p.get("atr", {}).has("calor") else 0.6
+	# O calor pesa na reserva acima do limiar. Poupar continua a
+	# recuperar energia, mesmo em dia abafado. Na água o efeito é menor.
+	var exposure := 0.0 if bool(clima.get("coberto", false)) else (1.0 if long_race else 0.10)
+	if kind == "aguas":
+		exposure *= 0.35
+	var extra := clampf((Clima.cansa(exposure, tolerance) - 1.0) * 0.38, 0.0, 0.18)
+	return {
+		"cost": (1.0 + extra) / dom_k(i, endurance, 0.085),
+		"sprint_k": dom_k(i, sprint, 0.085),
+		"draft_k": dom_k(i, cover, 0.05),
+		"legs": [dom_k(i, "natacao", 0.012), dom_k(i, "ciclismo", 0.012), dom_k(i, "corrida", 0.012)] if kind == "triatlo" else [1.0],
+	}
+
+
 func _setup() -> void:
 	kind = str(ev["p"]["tipo"])
 	fem = ev["sexo"] == "f"
@@ -84,11 +108,14 @@ func _setup() -> void:
 		var r := {"n": n, "st": 0, "s": -0.4 - (i / 4) * 1.5, "x": ((i % 4) - 1.5) * 1.2, "v": 0.0, "E": 1.0, "eff": 0.6, "done": -1.0, "c": 0.958 + 0.05 * clampf((pw - 0.35) / 0.65, 0, 1.05) + rng.randfn(0, 0.005), "surge": rng.randf_range(0.72, 0.9), "wx": 0.0, "ph": rng.randf(), "wait": 0.0, "dr": false, "gx": 0.0}
 		# O traço define a disposição para atacar. A semente mantém a
 		# preferência de roda e a janela de reação nas revanches.
+		r.merge(_pace_profile(i))
 		var bold := float(r["ph"])
 		match str(people[i].get("traco", "")):
 			"explosivo", "showman": bold = 0.62 + 0.38 * bold
 			"calmo", "frio": bold *= 0.42
-		r.merge({"bold": bold, "decide": 0.0, "target": 0.6, "lane": r["x"],
+		if i != me:
+			bold = lerpf(bold, float(decide(i)["risco"]), 0.25)
+		r.merge({"i": i, "bold": bold, "decide": 0.0, "target": 0.6, "lane": r["x"],
 			"attack": -1.0, "recover": -1.0, "pass": -1.0, "sp": 0.0})
 		if kind == "keirin":
 			r["s"] = -0.5 - i * 2.1
@@ -105,6 +132,8 @@ func _setup() -> void:
 			var hel := Gear.helmet(ath[i], "bike", Person.col(people[i]["pais"], 0) if i % 2 else Color.WHITE)
 			hel.name = "Capacete"
 			r["hel"] = hel
+			if kind == "triatlo":
+				_enxoval(r, ath[i])
 		run.append(r)
 		if stages.any(func(q: Dictionary) -> bool: return q["modo"] == "swim"):
 			var f := Fx.burst(self, "agua", 22)
@@ -116,6 +145,27 @@ func _setup() -> void:
 	last_place = people.size()
 	intro_len = 6.0
 	hype_base = 0.3
+
+
+## O triatleta nada descalço, de touca e óculos de natação. O que ele usa na cabeça nas outras etapas espera na transição.
+func _enxoval(r: Dictionary, a: Athlete) -> void:
+	var seco: Array[Node3D] = []
+	for at: Node in a.sk.get_children():
+		if at is BoneAttachment3D and (at as BoneAttachment3D).bone_idx == Athlete.Bn.CABECA and at != (r["hel"] as Node).get_parent():
+			seco.append(at)
+	r["seco"] = seco
+	r["mergulho"] = Gear.goggles(a)
+	r["na_agua"] = false
+
+
+func _troca(r: Dictionary, a: Athlete, agua: bool) -> void:
+	if not r.has("na_agua") or r["na_agua"] == agua:
+		return
+	r["na_agua"] = agua
+	AthleteBody.banhista(a.body, agua, a.kit)
+	(r["mergulho"] as Node3D).visible = agua
+	for n: Node3D in r["seco"]:
+		n.visible = not agua
 
 
 func _has_bike() -> bool:
@@ -151,27 +201,36 @@ func _sea() -> void:
 
 
 func _buoys(c: Curve3D) -> void:
-	var b := Build.new()
 	var L := c.get_baked_length()
 	var i := 0
 	var s := 30.0
 	while s < L - 10:
 		var t := Venues.road_xf(c, s)
-		b.color(Hud.CORAL if i % 2 else Hud.GOLD, 0.5)
 		for sg: float in ([-1.0] if i % 3 else [-1.0, 1.0]):
-			var p := t * Vector3(sg * 6.2, -0.1, 0)
-			b.lathe(p, [[0.0, -0.1], [0.75, 0.0], [0.8, 0.5], [0.3, 1.8], [0.0, 1.9]], 14)
+			var n := Veleiros.boia(Hud.CORAL if i % 2 else Hud.GOLD, 0.72, 1.75)
+			add_child(n)
+			n.position = t * Vector3(sg * 6.2, -0.28, 0)
+			n.rotation = Vector3(0.05 * sin(s), s, 0.05 * cos(s * 1.7))
 		s += 24.0
 		i += 1
-	add_child(b.node())
 	if kind == "aguas":
 		var e := Venues.road_xf(c, L - 22.0)
 		var g := Build.new()
 		g.color(Hud.CORAL, 0.6)
 		for sg: float in [-1.0, 1.0]:
-			g.box(Vector3(sg * 5.0, 1.4, 0), Vector3(1.0, 3.2, 1.0))
-			g.box(Vector3(sg * 9.0, 0.1, 0), Vector3(8.0, 0.4, 3.0))
-		g.box(Vector3(0, 3.2, 0), Vector3(11, 1.2, 1.0))
+			# colunas infladas em pé nos flutuadores, com as cintas que seguram o pórtico
+			g.color(Hud.CORAL, 0.55).mat("vinil")
+			g.rbox(Vector3(sg * 5.0, 1.35, 0), Vector3(1.05, 3.4, 1.05), 0.34, Basis.IDENTITY, 6)
+			g.color(Color("#e9ecf0"), 0.6).mat("plastico")
+			g.rbox(Vector3(sg * 9.0, 0.08, 0), Vector3(8.0, 0.46, 3.0), 0.10, Basis.IDENTITY, 3)
+			g.color(Color("#1b2244"), 0.8).mat("borracha")
+			for k in 9:
+				g.box(Vector3(sg * (5.4 + k * 0.9), 0.315, 0), Vector3(0.03, 0.012, 2.8))
+			g.color(Color("#1b1d23"), 0.8).mat("tecido")
+			for z: float in [-1.35, 1.35]:
+				g.cyl(Vector3(sg * 5.0, 2.7, 0.45 * signf(z)), Vector3(sg * 7.2, 0.31, z), 0.012, 5)
+		g.color(Hud.CORAL, 0.55).mat("vinil")
+		g.rbox(Vector3(0, 3.2, 0), Vector3(11.05, 1.25, 1.05), 0.34, Basis.IDENTITY, 6)
 		var n := g.node()
 		n.transform = e
 		add_child(n)
@@ -290,10 +349,27 @@ func _tick(dt: float) -> void:
 	_cams()
 
 
+## O resultado saiu, o pelotão não some: quem vinha atrás completa e quem chegou perde velocidade e reage.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if state != "prova" or not Sport.draw_anim:
+		return
+	gun += dt
+	for i in people.size():
+		var r: Dictionary = run[i]
+		if r.has("place"):
+			_move(i, dt)
+		else:
+			r["s"] = minf(float(r["s"]) + float(r["v"]) * dt, float(stages[int(r["st"])]["L"]) + 60.0)
+		_place(i, dt)
+	_sea_dt = dt
+	_water()
+
+
 func _move(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	if float(r["done"]) > 0.0:
-		r["v"] = maxf(1.0, float(r["v"]) - dt * (1.6 if kind != "keirin" else 0.8))
+		r["v"] = maxf(1.0 if not r.has("fim_t") or stages[int(r["st"])]["modo"] == "bike" else 0.0, float(r["v"]) - dt * (1.6 if kind != "keirin" else 0.8))
 		r["s"] += float(r["v"]) * dt
 		return
 	if float(r["wait"]) > 0.0:
@@ -308,6 +384,7 @@ func _move(i: int, dt: float) -> void:
 	var S: Dictionary = stages[st]
 	var M: Dictionary = INFO[S["modo"]]
 	var Vc := float(S["V"]) * float(r["c"]) * (byd(1.02, 1.0, 0.985) * (1.006 if kind == "keirin" else 1.0) if i == me else 1.0)
+	Vc *= float(r["legs"][st])
 	var u := _work(r)
 	var grade := _xf(st, float(r["s"]), 0).basis.z.y if kind == "estrada" else 0.0
 	var gap: float = M["gap"]
@@ -333,7 +410,7 @@ func _move(i: int, dt: float) -> void:
 		var wake := smoothstep(0.25, 0.88, g / gap) * (1.0 - smoothstep(1.1, 3.2, g / gap))
 		shelter = maxf(shelter, wake * (1.0 - smoothstep(0.16, 0.90, side)))
 	var saving := shelter * (1.0 - float(M["draft"])) * smoothstep(0.1, 0.84, here.z / Vc)
-	saving *= 1.0 - 0.63 * smoothstep(0.01, 0.09, grade)
+	saving *= float(r["draft_k"]) * (1.0 - 0.63 * smoothstep(0.01, 0.09, grade))
 	r["saving"] = saving
 	r["dr"] = saving > 0.015
 	r["grade"] = grade
@@ -350,8 +427,8 @@ func _move(i: int, dt: float) -> void:
 		r["wx"] = clampf((float(r["lane"]) - here.y) * 2.0, -float(M["side"]), float(M["side"]))
 		sprint = float(r["sp"])
 	r["sprint"] = move_toward(float(r.get("sprint", 0.0)), sprint, dt * 1.4)
-	var effort := game_plan if i == me else 0.0
-	var want := Vc * (0.90 + 0.14 * float(r["eff"]) + (0.095 + 0.035 * effort) * float(r["sprint"]))
+	var effort := athlete_plan(i)
+	var want := Vc * (0.90 + 0.14 * float(r["eff"]) + (0.095 + 0.035 * effort) * float(r["sprint_k"]) * float(r["sprint"]))
 	if float(r["E"]) <= 0.02:
 		want = minf(want, Vc * 0.9)
 	if S["modo"] == "bike":
@@ -373,7 +450,9 @@ func _move(i: int, dt: float) -> void:
 	var cost := pow(rel, 3.0) * (1.0 - saving)
 	cost *= 1.0 + 0.025 * effort
 	if gun > 3.0:
-		r["E"] = clampf(float(r["E"]) - dt * (cost - 0.87) / (0.15 * T), 0.0, 1.0)
+		var burn := (cost - 0.87) * (float(r["cost"]) if cost > 0.87 else 1.0)
+		r["E"] = clampf(float(r["E"]) - dt * burn / (0.15 * T), 0.0, 1.0)
+		_fad[i] = 1.0 - float(r["E"])
 	var lim := float(S["w"]) * 0.5
 	var lo := -lim
 	var hi := lim
@@ -489,6 +568,10 @@ func _brain(r: Dictionary, u: float, ahead: float, ahead_v: float, ahead_x: floa
 		if score < best:
 			lane = q.y
 			best = score
+	# Uma fuga pede resposta mais arriscada quando já falta pouco.
+	# Sem roda à frente, o perfil original ainda orienta o ataque.
+	var decision := decide(int(r["i"]), {"placar": -minf(1.0, lead / (V * 4.0)), "resta": left})
+	bold = clampf(bold + 0.35 * (float(decision["agr"]) - 0.5), 0.0, 1.0)
 	var reserve := energy - left
 	var effort := 0.565 + reserve * 2.48 + (bold - 0.5) * 0.082
 	var climb := smoothstep(0.018, 0.079, float(r["grade"]))
@@ -556,6 +639,7 @@ func _crossed(i: int) -> void:
 		if float(r["done"]) > 0.0:
 			pos += 1
 	run[i]["place"] = pos
+	note("chega %d" % pos)
 	if pos == 1:
 		cheer(1.0)
 	if i == me:
@@ -580,6 +664,7 @@ func _place(i: int, dt: float) -> void:
 		r["water"] = wet
 		if absf(wet-float(a.body.get("cloth_water",0.0))) > 0.02:
 			a.set_wetness(wet)
+	_troca(r, a, str(S["modo"]) == "swim")
 	match S["modo"]:
 		"run":
 			if S.has("c"):
@@ -599,7 +684,12 @@ func _place(i: int, dt: float) -> void:
 			var grade := t.basis.z.y
 			r["ph"] += v * dt / (7.2 if kind != "keirin" else 7.9) / clampf(1.0 - grade * 3.0, 0.5, 1.3)
 			var stand := clampf(sp + clampf(grade * 8.0 - 0.3, 0, 0.8), 0, 1)
-			a.set_rig(Rider.cycle(a, float(r["ph"]), r["bk"], stand * (0.8 if kind != "keirin" else 0.45), 0.5 + 0.5 * float(r["eff"])), 0.3)
+			var pedala := Rider.cycle(a, float(r["ph"]), r["bk"], stand * (0.8 if kind != "keirin" else 0.45), 0.5 + 0.5 * float(r["eff"]))
+			if float(r["done"]) > 0.0 and r.has("place"):
+				r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+				var pl := int(r["place"])
+				Rider.chegada(a, pedala, float(r["fim_t"]), 1.0 if pl == 1 else (0.5 if pl <= 3 else -0.5))
+			a.set_rig(pedala, 0.3)
 			Gear.spin(r["bike"], r["bk"], float(r["s"]), float(r["ph"]))
 			var lean := 0.0
 			if not S.has("velo"):
@@ -614,7 +704,14 @@ func _place(i: int, dt: float) -> void:
 			if sea != null and v > 0.8 and (i == me or i % 2 == 0):
 				sea.foam(t * Vector3(0, 0, -0.9), 0.8, 0.5)
 			var ph := float(r["ph"])
-			a.set_rig(Moves.crawl(ph, 0.8, maxf(0.0, sin(TAU * ph / 2.0)) if fposmod(ph, 2.0) > 1.0 else 0.0), 0.3)
+			if float(r["done"]) > 0.0 and v < 1.4 and r.has("place"):
+				# depois do pórtico o nadador para, fica em pé na água e olha em volta
+				r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+				r["v"] = maxf(0.0, v - dt)
+				var pl := int(r["place"])
+				a.set_rig(Moves.boia(float(r["fim_t"]), 1.0 if pl == 1 else (0.6 if pl <= 3 else -0.4), a.hip_h / 0.95, i * 0.37), 0.45 if float(r["fim_t"]) < 0.3 else 0.1)
+			else:
+				a.set_rig(Moves.crawl(ph, 0.8, maxf(0.0, sin(TAU * ph / 2.0)) if fposmod(ph, 2.0) > 1.0 else 0.0), 0.3)
 			var f: GPUParticles3D = fx[i]
 			f.emitting = v > 0.8
 			f.position = t * Vector3(0, 0.05, -0.75)

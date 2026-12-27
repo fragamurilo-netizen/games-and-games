@@ -109,11 +109,53 @@ static func hurdle(hh: float, w := 1.18) -> Node3D:
 
 
 ## Quadro de tempo da chegada: relógio de LED em pé ao lado da pista. Devolve o placar para Props.board_text.
-static func finish_clock(parent: Node3D, t: Transform3D) -> Dictionary:
-	var d := Props.scoreboard(parent, t, 1.9, 0.62, 0.95, "")
-	Props.board_text(d, "t", "0,00", Vector2(0.08, -0.04), 0.62, Color("#ffd23d"))
-	Props.board_text(d, "s", "", Vector2(-0.38, 0.0), 0.3, WHITE)
-	return d
+static func finish_clock(parent: Node3D, t: Transform3D) -> Array[PainelLed]:
+	var w := 1.86
+	var h := 0.58
+	var y := 0.86
+	var b := Build.new()
+	b.at(t)
+	# tripé duplo, estojo amarelo com pontas de borracha e alça
+	b.color(Color("#a7adb4"), 0.34).mat("metal_escovado")
+	for x: float in [-0.56, 0.56]:
+		b.beam(Vector3(x, 0.03, 0.0), Vector3(x, y, 0.0), 0.045, 0.045, Vector3.RIGHT)
+		for z: float in [-1.0, 1.0]:
+			b.beam(Vector3(x, 0.02, z * 0.34), Vector3(x, 0.44, z * 0.03), 0.026, 0.026, Vector3.RIGHT)
+			b.rbox(Vector3(x, 0.012, z * 0.35), Vector3(0.11, 0.024, 0.09), 0.008)
+	b.beam(Vector3(-0.56, 0.30, 0), Vector3(0.56, 0.30, 0), 0.024, 0.024)
+	b.color(Color("#f0b41f"), 0.42).mat("metal_pintado")
+	b.rbox(Vector3(0, y + h * 0.5, 0), Vector3(w + 0.16, h + 0.16, 0.22), 0.035)
+	b.color(Color("#101216"), 0.8).mat("borracha")
+	for x: float in [-1.0, 1.0]:
+		b.rbox(Vector3(x * (w * 0.5 + 0.075), y + h * 0.5, 0), Vector3(0.05, h + 0.19, 0.25), 0.02)
+		b.rbox(Vector3(0, y + h * 0.5, x * 0.108), Vector3(w + 0.045, h + 0.045, 0.012), 0.004)
+	b.color(Color("#c9ced4"), 0.3).mat("metal_escovado")
+	b.tube([Vector3(-0.24, y + h + 0.075, 0), Vector3(-0.21, y + h + 0.15, 0), Vector3(0.21, y + h + 0.15, 0), Vector3(0.24, y + h + 0.075, 0)], 0.013, 8)
+	parent.add_child(b.node())
+	var out: Array[PainelLed] = []
+	for g: float in [0.0, PI]:
+		out.append(PainelLed.novo(parent, t * Transform3D(Basis(Vector3.UP, g), Vector3.ZERO) * Transform3D(Basis.IDENTITY, Vector3(0, y, 0.1155)), w, h, PainelLed.relogio))
+	return out
+
+
+## Faixa de LED com raia, bandeira e nome atrás dos blocos. t no chão, no meio da pista, com +Z para a chegada.
+static func start_screen(parent: Node3D, t: Transform3D, w: float, h := 0.62) -> PainelLed:
+	var b := Build.new()
+	var alto := 0.52                       # acima dos cubos de raia, que ficam na frente
+	var pe := t * Transform3D(Basis.IDENTITY, Vector3(0, alto, 0))
+	PainelLed.caixa(b, pe, w, h, 0.11)
+	b.at(t)
+	var n := int(roundf(w / 1.22))
+	for i in n + 1:
+		var x := -w * 0.5 + w * i / n
+		b.color(Color("#8f969e"), 0.4).mat("metal_pintado")
+		b.beam(Vector3(x, alto + h * 0.80, -0.13), Vector3(x, 0.02, -0.62), 0.030, 0.030, Vector3.RIGHT)
+		b.box(Vector3(x, 0.010, -0.30), Vector3(0.080, 0.020, 0.72))
+		b.box(Vector3(x, (alto + 0.02) * 0.5, -0.055), Vector3(0.05, alto + 0.02, 0.06))
+	b.color(Color("#0c0d10"), 0.9).mat("borracha")
+	b.tube([Vector3(-w * 0.5 + 0.1, 0.014, -0.52), Vector3(0, 0.014, -0.56), Vector3(w * 0.5 + 0.9, 0.014, -0.50)], 0.012, 6, false, 0.2)
+	parent.add_child(b.node())
+	return PainelLed.novo(parent, pe * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.001)), w, h, PainelLed.largada, 260.0)
 
 
 ## Câmera de foto-finish em mastro, alinhada com a linha de chegada. t na base, olhando para a pista (+Z).

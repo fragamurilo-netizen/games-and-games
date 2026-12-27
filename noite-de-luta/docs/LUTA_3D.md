@@ -121,6 +121,30 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - Para ver: `tools/luta3d_filme.gd --cam=busto` (peito para cima) e `--cam=inteiro` (os dois de perto), com
   `--div=F57` ou `M120`; `tools/human_sheet.gd` mostra os corpos parados, mas com outra luz.
 
+## Gestos entre os golpes
+
+- `guard_play.gd` decide o que cada um faz quando ninguém bate: jab que não sai, mão tateando, direto ameaçado, troca
+  de nível, cabeça fora da linha, ombro. `TASTE` dá o peso por escola. A agenda sai do relógio do atleta (`rhythm`),
+  sem sorteio, e a finta do motor (`finta`) manda na frente dela. O outro responde com `REAGE`, `LAG` depois.
+- O gesto altera a pose e os pés que `capture_layer.gd` já grava em `Capture.tape`, então a reprise sai igual.
+- `FightStage2D._close_in` fecha a distância do clinch antes de a dupla andar para a grade. Sem isso os dois iam para
+  o mesmo lado na mesma velocidade e a pegada ficava a um braço de distância.
+- `_lock_stuffed` cuida da pegada de cintura que não derruba. Toda queda que falha precisa prender as mãos no outro
+  (`_ik`); só com ângulo os braços ficam esticados no ar.
+
+## Câmeras da luta
+
+- `LIVE` guarda cada câmera da luta em pé: lente, altura, quanto a dupla ocupa, ângulo, tempo no ar e tremida da mão.
+  `ROTATION` volta sempre ao plano `aberto`. O round abre na `grua`, que termina a descida quando a troca começa.
+- `_pick_side` escolhe o lado em cada corte: 0,42 rad de diferença do plano anterior, árbitro fora de cima dos dois e
+  rostos virados para a lente. `_pair_yaw` acompanha devagar o giro da dupla.
+- Só se corta com a fila de golpes vazia, com até 4 s de atraso. No clinch de mais de 1,5 s entra a `pegada`, da coxa
+  para cima, que abre sozinha quando alguém solta ou derruba.
+- Na queda a câmera segue do mesmo ângulo (`_live_yaw`) e corre junto (`rush`).
+- `fight_light_probe` cobra a dupla inteira no quadro e a altura mínima dela durante a troca.
+- Imagem: `broadcast_grade.gdshader` faz nitidez, contraste de meio-tom, sombra fria e luz quente. A torcida
+  (`bowl_3d.gdshader`) recebe `soft` pela distância da câmera, luz da jaula nas primeiras filas e flash na reação forte.
+
 ## Como o chão funciona
 
 - A transmissão 2D diz a posição, quem está por cima e o lance. `FightView3D._floor` (`mat_3d.gd`) monta os dois

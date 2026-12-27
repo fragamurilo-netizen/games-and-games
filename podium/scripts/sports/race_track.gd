@@ -52,7 +52,8 @@ var starter: Athlete
 var starter_st := {}
 var starter_pos := Vector3.ZERO
 var starter_look := Vector3.ZERO
-var clock: Dictionary = {}
+var clock: Array[PainelLed] = []   # as duas faces do relógio da chegada
+var nomes: PainelLed               # a faixa com os nomes atrás dos blocos
 var dolly: Node3D
 var pf_said := false
 var pf_t := 0.0
@@ -112,7 +113,7 @@ func _setup() -> void:
 		wind = snappedf(clampf(rng.randfn(0.6, 1.0), -1.8, 2.8), 0.1)
 	for i in people.size():
 		var rm := rng.randf_range(0.128, 0.172)
-		run.append({"lane": lane_of(i), "s": 0.0, "v": 0.0, "done": -1.0, "react": rm, "rm": rm, "prof": rng.randi() % 3, "leg": 0, "h": 0,
+		run.append({"lane": lane_of(i), "s": 0.0, "v": 0.0, "done": -1.0, "react": rm, "rm": rm, "leg": 0, "h": 0,
 			"jump": -1.0, "pow": 0.0, "stumble": 0.0, "pen": 0.0, "card": 0, "dq": false, "mark": MARK_M[rng.randi() % 3],
 			"rise": -1.0, "pn": 0.6, "pc": 0, "arm": false, "e": 0.0, "hard": false, "fall": 0.0, "top_k": 1.0,
 			"rs": 0.0, "rv": 0.0, "rgo": false, "rt": 0.0, "drop": -1.0, "cool": 0.0, "off": 0.0})
@@ -253,8 +254,12 @@ func _furniture() -> void:
 	# chegada: câmeras de foto-finish dos dois lados da linha, quadro de tempo, câmera de TV
 	PropsPista.photo_cam(b, Transform3D(Basis(Vector3.UP, PI), Vector3(fx, 0, outer + 2.6)), 3.6)
 	PropsPista.photo_cam(b, Transform3D(Basis.IDENTITY, Vector3(fx, 0, Venues.TR - 2.4)), 2.6)
-	clock = PropsPista.finish_clock(self, Props.facing(Vector3(fx + 4.5, 0, outer + 2.2), Vector3(fx - 30, 0, outer - 4)))
-	Props.board_text(clock, "s", ("VENTO " + _wind_txt()) if not relay else "", Vector2(-0.28, -0.3), 0.18, Color("#c9d3e0"))
+	clock = PropsPista.finish_clock(self, Props.facing(Vector3(fx + 4.5, 0, outer + 1.45), Vector3(fx - 30, 0, outer - 4)))
+	_clock()
+	if not relay:
+		# atrás dos blocos, de frente para a chegada: raia 8 à esquerda de quem lê
+		nomes = PropsPista.start_screen(self, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(Venues.TL - dist - 4.6, 0, Venues.TR + 4 * Venues.LANE)), 8 * Venues.LANE)
+		_start_names()
 	Props.camera_crew(self, Props.facing(Vector3(fx + 14, 0, Venues.TR - 3.5), Vector3(fx - 10, 0, Venues.TR + 4)), 0.0)
 	# juízes da chegada numa arquibancadinha no gramado, alinhada com a linha
 	var jt := Props.facing(Vector3(fx + 1.0, 0, Venues.TR - 7.5), Vector3(fx + 1.0, 0, Venues.TR + 10))
@@ -349,7 +354,7 @@ func _plan_rivals() -> void:
 			tt -= wind * 0.05 * dist / 100.0
 		var r: Dictionary = run[i]
 		r["alvo"] = tt - float(r["rm"])
-		var prof := int(r["prof"])
+		var prof := 1 - int(athlete_plan(i))
 		r["tau"] = [rng.randf_range(1.0, 1.15), rng.randf_range(1.15, 1.35), rng.randf_range(1.35, 1.55)][prof]
 		r["fade"] = [rng.randf_range(0.004, 0.008), rng.randf_range(0.002, 0.005), rng.randf_range(0.0, 0.002)][prof]
 		# acha o pico por busca
@@ -1196,6 +1201,22 @@ func _cams(dt: float) -> void:
 	cam.to(c.origin + f * lerpf(5.0, 6.4, u) - side * lerpf(4.0, 5.0, u) + Vector3(0, lerpf(1.5, 2.6, u), 0), c.origin + f * lerpf(0.0, 1.6, u) + Vector3(0, 0.95, 0) + side * 0.8, 42, 6.0)
 
 
+## Os nomes na faixa da largada; depois da prova, com os tempos.
+func _start_names() -> void:
+	if nomes == null:
+		return
+	var rs: Array = []
+	for L in range(8, 0, -1):
+		var r := {"raia": L, "cod": "", "nome": ""}
+		for i in people.size():
+			if lane_of(i) == L - 1:
+				r = {"raia": L, "cod": str(people[i]["pais"]), "nome": str(people[i]["sobrenome"]).to_upper(), "eu": i == me}
+				if i < run.size() and float(run[i]["done"]) > 0.0 and not bool(run[i]["dq"]):
+					r["txt"] = Sport.fmt_time(float(run[i]["done"]), 2)
+		rs.append(r)
+	nomes.muda({"raias": rs})
+
+
 ## Relógio da chegada: corre até o primeiro cruzar e para no tempo do vencedor.
 func _clock() -> void:
 	if clock.is_empty():
@@ -1204,7 +1225,9 @@ func _clock() -> void:
 	for r: Dictionary in run:
 		if float(r["done"]) > 0.0:
 			first = minf(first, float(r["done"]))
-	Props.board_text(clock, "t", Sport.fmt_time(minf(gun, first), 2), Vector2(0.08, -0.04), 0.62, Color("#58e08a") if first < 1.0e8 else Color("#ffd23d"))
+	var d := {"t": Sport.fmt_time(maxf(minf(gun, first), 0.0), 2 if first < 1.0e8 else 1), "parado": first < 1.0e8, "titulo": str(ev["prova"]).to_upper(), "sub": ("VENTO " + _wind_txt()) if not relay else ""}
+	for c in clock:
+		c.muda(d)
 
 
 func _order() -> Array:
@@ -1228,6 +1251,7 @@ func _order() -> Array:
 
 
 func _end() -> void:
+	_start_names.call_deferred()
 	for i in people.size():
 		var r: Dictionary = run[i]
 		if float(r["done"]) < 0.0 and not bool(r["dq"]):

@@ -7,6 +7,11 @@ var bad := 0
 
 
 func _ready() -> void:
+	var interval := preload("res://scripts/ui/intervalo.gd")
+	var numbers := {"completos":[11,9], "pressao_alta":[0,2], "tocos":[1,0], "ofensivos":[3,2]}
+	_check(interval._detail({},"futebol").is_empty(),"sem segunda tabela vazia")
+	_check(interval._detail(numbers,"futebol")[1] == ["Retomadas no ataque",0,2,""],"recuperações no último terço")
+	_check(interval._detail(numbers,"basquete")[0] == ["Rebotes ofensivos",3,2,""],"rebotes na segunda página")
 	var args := {"ev": "fut_m,basq_f", "out": ""}
 	for opt in OS.get_cmdline_user_args():
 		if "=" in opt:

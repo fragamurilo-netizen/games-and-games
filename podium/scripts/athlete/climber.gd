@@ -3,6 +3,8 @@ extends RefCounted
 ## Corpo de escalador: mãos e pés presos a pontos da parede, quadril em mola (balança com a inércia) e
 ## pés que procuram apoio sozinhos. A parede é uma função (x, s) -> Transform3D: s sobe pela superfície.
 
+const TORNOZELO := 0.09            # altura do tornozelo com a sola no chão
+
 var a: Athlete
 var wall: Callable
 var holds: Array = []              # Vector2 das agarras (os pés usam as que ficaram para baixo)
@@ -18,6 +20,7 @@ var reach_len := 0.0               # quanto o corpo se estica no alcance
 var look := Vector2.ZERO
 var k := 1.0
 var shake := 0.0
+var chao := -INF                   # altura do colchão: na partida o pé apoia nele em vez de atravessar
 
 
 func _init(p_a: Athlete, p_wall: Callable) -> void:
@@ -134,8 +137,15 @@ func place() -> void:
 		r[tag + "p"] = Vector3(0.75 if i == 0 else -0.75, -0.7, -0.35)
 		var ft: String = ["fl", "fr"][i]
 		var fl := sin(PI * float(_mv[2 + i]["u"])) * 0.10 if busy(2 + i) else 0.0
-		r[ft] = inv * world(f[i] + Vector2(0, 0.07), 0.17 + fl)
-		r[ft + "f"] = Vector3(0.45 if i == 0 else -0.45, -0.15, 1)
+		var fp := world(f[i] + Vector2(0, 0.07), 0.17 + fl)
+		var piso := chao + TORNOZELO * k
+		# perto do colchão a sola fica reta; na parede a ponta do pé desce até a agarra
+		var solo := 1.0 - smoothstep(piso, piso + 0.10, fp.y)
+		if solo > 0.0:
+			fp += t.basis.z * 0.05 * solo
+			fp.y = maxf(fp.y, piso)
+		r[ft] = inv * fp
+		r[ft + "f"] = Vector3(0.45 if i == 0 else -0.45, -0.15 * (1.0 - solo), 1)
 		r[ft + "p"] = Vector3(0.75 if i == 0 else -0.75, 0.35, 0.55)
 	if shake > 0.0:
 		r["hip"] = (r["hip"] as Vector3) + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.006 * shake

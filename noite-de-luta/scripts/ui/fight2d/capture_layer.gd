@@ -9,6 +9,7 @@ const BODY := 17
 const PATH := "res://data/corpo3d/captura.bin"
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Footwork := preload("res://scripts/ui/fight2d/footwork_3d.gd")
+const GuardPlay := preload("res://scripts/ui/fight2d/guard_play.gd")
 
 enum { HIP, HIP_F, HIP_U, CHEST_F, CHEST_U, HEAD_F, HEAD_U, NECK, R_UP, R_FORE, L_UP, L_FORE, R_THIGH, R_SHIN, R_FOOT, R_ANKLE, L_THIGH, L_SHIN, L_FOOT, L_ANKLE, ADVANCE }
 const AT := [0, 3, 6, 9, 12, 15, 18, 21, 27, 30, 39, 42, 48, 51, 54, 57, 60, 63, 66, 69]
@@ -30,7 +31,7 @@ const STYLES := {
 	"karate": {"idle": ["solto_a", "firme_b"], "lean": -4.0, "blade": 18.0, "lead": Vector3(0.55, -0.62, 0.0), "rear": Vector3(0.18, -0.72, 0.0), "speed": 1.25},
 	"tkd": {"idle": ["solto_a"], "lean": -4.0, "blade": 20.0, "lead": Vector3(0.10, -1.15, 0.10), "rear": Vector3(0.10, -0.52, 0.0), "speed": 1.3},
 	"capoeira": {"idle": ["solto_a", "baixo_a"], "lean": 6.0, "blade": 4.0, "lead": Vector3(0.20, -0.55, 0.10), "rear": Vector3(0.15, -0.95, 0.20), "speed": 1.2},
-	"wrestler": {"idle": ["baixo_a", "baixo_b"], "lean": 9.0, "blade": -10.0, "lead": Vector3(0.42, -0.42, 0.02), "rear": Vector3(0.36, -0.38, 0.04), "speed": 0.95},
+	"wrestler": {"idle": ["baixo_a", "baixo_b"], "lean": 9.0, "blade": -10.0, "lead": Vector3(0.46, -0.25, 0.02), "rear": Vector3(0.32, -0.20, 0.04), "speed": 0.95},
 	"greco": {"idle": ["baixo_a"], "lean": 5.0, "blade": -20.0, "lead": Vector3(0.40, -0.40, 0.08), "rear": Vector3(0.40, -0.40, 0.08), "speed": 0.85},
 	"judo": {"idle": ["firme_b", "baixo_a"], "lean": 0.0, "blade": -10.0, "lead": Vector3(0.60, -0.16, 0.03), "rear": Vector3(0.42, -0.28, 0.05), "speed": 0.85},
 	"sambo": {"idle": ["baixo_b", "boxe_b"], "lean": 4.0, "blade": -4.0, "lead": Vector3(0.32, -0.20, 0.0), "rear": Vector3(0.08, -0.06, 0.0), "speed": 0.95},
@@ -141,6 +142,9 @@ const REEL_NOD := 16.0 ## graus do queixo para o peito
 const REEL_SINK := 0.060 ## pernas
 const REEL_DRIFT := 0.055 ## pernas, para cada lado
 const REEL_HANDS := 0.55 ## quanto o antebraço da guarda desce
+## Fintas, mão que mede e troca de nível entre os golpes, e o gesto deste quadro.
+var play := GuardPlay.new()
+var _gesture := [[0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0]]
 var _reel := [0.0, 0.0]
 var _reel_t := [0.0, 0.0]
 ## A pancada que acabou de entrar: as mãos descem por um instante, sem o tronco ir junto (ele está indo
@@ -554,7 +558,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	_feet[i] = feet
 	var firm := float(_firm[i])
 	var seat := _settle(i, got.hip, got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed))
-	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase))
+	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase)) + GuardPlay.seat(_gesture[i])
 	_feet[i] = feet
 	pose[HIP_F] = _toward(pose[HIP_F], seat[1], firm)
 	pose[HIP_U] = _toward(pose[HIP_U], seat[2], firm)
@@ -708,11 +712,13 @@ func clear() -> void:
 		_reel[i] = 0.0
 		_reel_t[i] = 0.0
 		_dip[i] = 0.0
+		_gesture[i] = [0, 0.0, 0.0, 0.0]
+		play.reset(i)
 
 
 ## Pose gravada deste instante, já misturada (ciclo de guarda, golpe e troca de trecho), no eixo do
 ## atleta. `w` é quanto ela manda no corpo; `strike` quanto o golpe gravado manda nela.
-func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, facing := 0.0, hurt := 0.0, felt := 0.0) -> Dictionary:
+func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, facing := 0.0, hurt := 0.0, felt := 0.0, foe: Rig2D = null) -> Dictionary:
 	if not ready():
 		return {}
 	# Quem sentiu o golpe demora a se recompor: o corpo entra no cambaleio em décimos e sai devagar.
@@ -782,6 +788,7 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 			var second := clip(String(idle[1]))
 			pose = mix(pose, _level(second, read(second, beat + seed * 53.0, true)), turn)
 	pose = _quiet(i, pose, dt)
+	_gesture[i] = play.pick(i, r, foe, cue, delta, maxf(float(_reel[i]), float(_dip[i])))
 	var strike := 0.0
 	var key := "guarda"
 	var blow := {}
@@ -814,6 +821,8 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 		var shot := kick(i, r, cue, facing)
 		if not shot.is_empty():
 			pose = _lean_back(pose, shot)
+	if name == "":
+		pose = play.apply(i, pose, _gesture[i], get_script())
 	pose = _stagger(i, pose, float(r.manner.phase), 1.0 - 0.6 * strike)
 	# Quando o lance muda de repente, a diferença some aos poucos em vez de saltar.
 	var hands := Vector2.ZERO

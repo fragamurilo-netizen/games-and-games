@@ -19,8 +19,14 @@ const LINES := {
 	0: ["MÉDIA", 0.0, 0.40, 0.80, 0.0, Vector3(0, 0.0, 1)],
 	-1: ["BAIXA", 0.08, 0.40, 0.98, -0.52, Vector3(0, -0.42, 1)],
 }
+const LAMINA := 0.90
+## Afundo curto, para quem já está perto: o braço estica e o pé da frente só avança um palmo.
+const CURTO := {"hip": Vector3(0, 0.74, 0.12), "rot": Vector3(0, 56, 0), "spine": Vector3(8, 0, 0), "head": Vector3(0, -50, 0), "hr": Vector3(0.0, 1.27, 0.84), "hrp": Vector3(-0.5, -1, 0), "hrf": Vector3(0, 0, 1), "hrn": Vector3(1, -0.3, 0), "al": Vector3(-46, 50, 0), "el": 40.0,
+	"fr": Vector3(-0.02, 0.085, 0.46), "fl": Vector3(0.06, 0.085, -0.30), "frf": Vector3(0, 0, 1), "flf": Vector3(1, 0, 0.1), "frp": Vector3(0, 0, 1), "flp": Vector3(1, 0, 0.3), "bl": Vector3(0, 0.0, 1)}
 const ARROW := {1: "▲", 0: "▶", -1: "▼"}
 
+const Reader := preload("res://scripts/sports/rival.gd")
+var reader := Reader.new()
 var F: Array = []
 var st := "espera"
 var st_t := 0.0
@@ -158,13 +164,45 @@ func _apparatus() -> void:
 func _equip(a: Athlete, i: int) -> void:
 	Gear.helmet(a, "esgrima")
 	var b := Build.new()
-	b.color(Color("#c8ccd6"), 0.2)
-	b.tube([Vector3(0, 0, 0.0), Vector3(0, 0, 0.5), Vector3(0, 0, 0.90)], [0.006, 0.0045, 0.003], 6)
-	b.color(Color("#d8dce6"), 0.2)
-	b.ball(Vector3(0, 0, 0.03), 0.06, 14, Vector3(1, 1, 0.45))
-	b.color(Color("#d8303a") if i == 0 else Color("#2a9a4a"), 0.6)
-	b.cyl(Vector3(0, 0, 0.0), Vector3(0, -0.01, -0.12), 0.014, 8)
-	var n := b.node()
+	# copo largo da espada, com a almofada por dentro, o fio que vai para a manga, punho e pomo
+	b.at(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))
+	b.color(Color("#d8dce6"), 0.2).mat("cromado")
+	b.lathe(Vector3.ZERO, [[0.0675, -0.052], [0.0665, -0.034], [0.057, -0.014], [0.040, -0.003], [0.016, 0.003], [0.0, 0.003]], 28)
+	b.at(Transform3D.IDENTITY)
+	b.color(Color("#d8dce6"), 0.2).mat("cromado")
+	b.ring(Vector3(0, 0, 0.052), 0.0672, 0.0022, Vector3.BACK, 32, 6)
+	b.color(Color("#d8303a") if i == 0 else Color("#2a9a4a"), 0.7).mat("tecido")
+	b.cyl(Vector3(0, 0, 0.012), Vector3(0, 0, 0.020), 0.046, 20)
+	b.color(Color("#1b1d23"), 0.6).mat("borracha")
+	b.tube([Vector3(0, 0, 0.012), Vector3(0, -0.004, -0.045), Vector3(0, -0.010, -0.115)], [0.013, 0.0145, 0.0120], 10)
+	b.color(Color("#c8ccd6"), 0.3).mat("metal_escovado")
+	b.ball(Vector3(0, -0.011, -0.128), 0.0145, 12)
+	b.color(Color("#e8eaee"), 0.6).mat("plastico")
+	b.tube([Vector3(0.035, -0.02, 0.022), Vector3(0.040, -0.035, -0.02), Vector3(0.020, -0.045, -0.09)], 0.0028, 6)
+	var n := Node3D.new()
+	var copo := b.node()
+	copo.name = "copo"
+	n.add_child(copo)
+	var lam := MeshInstance3D.new()
+	lam.name = "lamina"
+	var fio := SurfaceTool.new()
+	fio.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# seção em Y, que afina até a ponta
+	for q in 26:
+		for v in 3:
+			for w: Array in [[q, v], [q + 1, v], [q + 1, v + 1], [q, v], [q + 1, v + 1], [q, v + 1]]:
+				var u: float = w[0] / 26.0
+				var an: float = float(w[1]) * TAU / 3.0 + PI * 0.5
+				var rr := lerpf(0.0072, 0.0026, pow(u, 0.7)) + (0.0016 if u > 0.985 else 0.0)
+				fio.set_normal(Vector3(cos(an), sin(an), 0))
+				fio.add_vertex(Vector3(cos(an) * rr, sin(an) * rr, u * LAMINA))
+	lam.mesh = fio.commit()
+	var lm := ShaderMaterial.new()
+	lm.shader = load("res://assets/shaders/lamina.gdshader")
+	lm.set_shader_parameter("comp", LAMINA)
+	lam.material_override = lm
+	lam.extra_cull_margin = 0.3
+	n.add_child(lam)
 	a.add_child(n)
 	a.set_meta("arma", n)
 	a.grip = [0.2, 1.0]
@@ -183,6 +221,7 @@ func _reset() -> void:
 
 
 func _match() -> void:
+	reader = Reader.new(foe_p(), lv(), rng.seed)
 	clock = P_LEN
 	period = 1
 	extra = false
@@ -194,12 +233,11 @@ func _match() -> void:
 
 
 func _engarde() -> void:
+	_read_bout()
 	st = "guarda"
 	st_t = 0.0
 	for i in 2:
 		var f: Dictionary = F[i]
-		if absf(float(f["x"]) - (-2.0 if i == 0 else 2.0)) > 0.6:
-			f["x"] = -2.0 if i == 0 else 2.0
 		f["st"] = "livre"
 		f["t"] = 0.0
 		f["v"] = 0.0
@@ -237,13 +275,11 @@ func _tick(dt: float) -> void:
 		"toque":
 			for i in 2:
 				_move(i, dt)
-				if st_t > 0.75:
-					_volta(i, dt)
 			if st_t > 0.35:
 				slow = 1.0
-			var no_lugar := absf(float(F[0]["x"]) + 2.0) < 0.5 and absf(float(F[1]["x"]) - 2.0) < 0.5
-			if st_t > 1.35 and (no_lugar or st_t > 2.5 or maxi(pts[0], pts[1]) >= to_win):
-				if maxi(pts[0], pts[1]) >= to_win or (extra and pts[0] != pts[1]):
+			var finished: bool = maxi(pts[0], pts[1]) >= to_win or (extra and pts[0] != pts[1])
+			if st_t > 1.35 and (finished or _on_marks()):
+				if finished:
 					st = "fim"
 					_finish_m(pts[0] > pts[1], "")
 				elif clock <= 0.0:
@@ -253,8 +289,7 @@ func _tick(dt: float) -> void:
 		"pausa":
 			for i in 2:
 				_move(i, dt)
-				_volta(i, dt)
-			if st_t > 2.6:
+			if st_t > 2.6 and _on_marks():
 				_engarde()
 	_pose()
 	_ref(dt)
@@ -264,15 +299,14 @@ func _tick(dt: float) -> void:
 		_board()
 
 
-## Depois do toque cada um volta andando para a linha de guarda.
-func _volta(i: int, dt: float) -> void:
-	var f: Dictionary = F[i]
-	if f["st"] != "livre":
-		return
-	var d := (-2.0 if i == 0 else 2.0) - float(f["x"])
-	f["mv"] = 0.0
-	f["v"] = lerpf(float(f["v"]), clampf(d * 3.0, -2.5, 2.5), 1.0 - exp(-dt * 7.0))
-	f["ph"] = float(f["ph"]) + float(f["v"]) * (1.0 if i == 0 else -1.0) * dt * 1.9
+## A ordem de guarda espera os dois terminarem o passo. Mesmo depois
+## de uma flecha até o limite da pista, a posição só muda em _move.
+func _on_marks() -> bool:
+	for i in 2:
+		var f: Dictionary = F[i]
+		if f.st != "livre" or absf(float(f.x) - (-2.0 if i == 0 else 2.0)) > 0.04 or absf(float(f.v)) > 0.18:
+			return false
+	return true
 
 
 ## Fim do tempo: próximo período, vitória de quem está na frente, ou minuto extra com prioridade sorteada.
@@ -309,10 +343,13 @@ func _time_up() -> void:
 
 
 func _finish_m(win: bool, why: String) -> void:
-	var a: Athlete = F[0 if win else 1]["a"]
-	(a.get_meta("arma") as Node3D).visible = false
-	a.play("comemorar_pulo", {"blend": 0.3})
-	F[0 if win else 1]["st"] = "festa"
+	for k in 2:
+		var a: Athlete = F[k]["a"]
+		(a.get_meta("arma") as Node3D).visible = false
+		a.grip = [0.24, 0.24]
+		a.play("parado", {"blend": 0.35})
+		F[k]["st"] = "festa"
+		a.celebrate(1 if (k == 0) == win else 2, 2, 0.6)
 	_board()
 	PropsLutas.ref_sign(ref_st, "lado_e" if win else "lado_d", 2.4)
 	over(win, "%d a %d%s" % [pts[0], pts[1], why])
@@ -331,6 +368,7 @@ func _act(i: int, k: String, line := 0) -> void:
 	else:
 		f["line"] = line
 		Sfx.play("passo", 0.5)
+	report.tally({"afundo":"Afundos","flecha":"Flechas","parada":"Paradas tentadas","finta":"Fintas"}[k], i)
 	f["st"] = k
 	f["t"] = 0.0
 	f["hit"] = false
@@ -349,6 +387,8 @@ func _player() -> void:
 	elif f["st"] == "afundo" and float(f["t"]) < 0.12 and not Ctl.held("a"):
 		# toque curto no botão: só a finta (mostra o ataque e recolhe)
 		f["st"] = "finta"
+		report.tally("Afundos",0,-1)
+		report.tally("Fintas",0)
 	if Ctl.hit("b"):
 		_act(0, "parada", ln)
 	if Ctl.hit("x"):
@@ -357,6 +397,29 @@ func _player() -> void:
 
 func _gap() -> float:
 	return float(F[1]["x"]) - float(F[0]["x"])
+
+
+func _read_bout() -> void:
+	var left := (P_LEN * (3 - period) + clock) / (3.0 * P_LEN)
+	left = minf(left, 1.0 - float(maxi(pts[0], pts[1])) / to_win)
+	reader.situation(float(pts[1] - pts[0]), 0.0 if extra else left, extra or maxi(pts[0], pts[1]) == to_win - 1)
+
+
+## Ao errar a leitura, protege a linha mais procurada até aqui.
+## A finta mostra uma linha tão convincente quanto um ataque real.
+func _guard_line(line: int, skill: float) -> int:
+	var familiar := reader.expects(str(line), "line")
+	var clarity := 0.55 + 0.45 * familiar
+	if rng.randf() < lerpf(0.35 + 0.55 * skill, reader.read(clarity), 0.5):
+		return line
+	var roll := rng.randf()
+	var high := reader.expects("1", "line")
+	var low := reader.expects("-1", "line")
+	var mid := reader.expects("0", "line")
+	var threshold := (1.0 - 0.75 * (high + low + mid)) / 3.0
+	if roll < threshold + 0.75 * high:
+		return 1
+	return -1 if roll > 1.0 - threshold - 0.75 * low else 0
 
 
 func _ai(dt: float) -> void:
@@ -368,12 +431,14 @@ func _ai(dt: float) -> void:
 	# vê o braço do jogador esticar: não sabe se é ataque ou finta
 	if o["st"] in ["afundo", "flecha", "finta"] and not o.has("visto"):
 		o["visto"] = 1
+		_read_bout()
 		# quem já caiu em fintas passa a desconfiar do primeiro movimento
 		var wary := 1.0 / (1.0 + 0.35 * L * float(f["fooled"]))
 		if g < 2.9 and f["st"] == "livre" and rng.randf() < (0.18 + 0.5 * L * byd(0.6, 0.85, 1.05)) * wary:
 			f["reage"] = (byd(0.16, 0.10, 0.07) + rng.randf() * 0.04) * lerpf(1.2, 0.8, L)
 			# lê a linha conforme o nível
-			f["rl"] = int(o["line"]) if rng.randf() < 0.35 + 0.55 * L else [1, 0, -1][rng.randi() % 3]
+			f["rl"] = _guard_line(int(o["line"]), L)
+		reader.saw(str(o["line"]), "line")
 	if o["st"] == "livre":
 		o.erase("visto")
 	if f.has("reage"):
@@ -396,7 +461,8 @@ func _ai(dt: float) -> void:
 	if float(f["think"]) > 0.0 or f["st"] != "livre":
 		return
 	f["think"] = rng.randf_range(0.12, 0.45) * lerpf(1.5, 0.8, L)
-	var want := 2.55
+	_read_bout()
+	var want := 2.55 - 0.16 * reader.urgency
 	# na frente no placar e no fim do período: segura a distância
 	if pts[1] > pts[0] and clock < 8.0:
 		want = 3.0
@@ -430,7 +496,7 @@ func _ai(dt: float) -> void:
 	elif g < 2.42 + float(LINES[ln][1]) and rng.randf() < 0.13 + 0.20 * L:
 		_act(1, "afundo", ln)
 		f["prep"] = rng.randf_range(0.7, 2.4)
-	elif g < 3.1 and rng.randf() < 0.03 + 0.05 * L:
+	elif g < 3.1 and rng.randf() < 0.03 + 0.05 * L + 0.035 * reader.urgency:
 		_act(1, "flecha", ln)
 	elif g < 2.4 and rng.randf() < 0.06 and float(f["cool"]) <= 0.0:
 		_act(1, "parada", 0)
@@ -445,11 +511,19 @@ func _move(i: int, dt: float) -> void:
 	var tt: float = f["t"]
 	match f["st"]:
 		"livre":
-			var mv: float = f["mv"]
-			var sp := 1.55 if mv * s > 0.0 else 1.35
-			if i == 0:
-				sp *= 1.0 + 0.15 * game_plan * signf(mv)
-			f["v"] = lerpf(float(f["v"]), mv * sp, 1.0 - exp(-dt * 10.0))
+			var target := 0.0
+			if st in ["toque", "pausa"]:
+				# A mesma velocidade desloca o corpo e marca o ritmo dos pés.
+				# Antes, o retorno e o comando de luta freavam um ao outro.
+				if st == "pausa" or st_t > 0.75:
+					var distance := -2.0 * s - float(f["x"])
+					target = clampf(distance * 3.5, -2.5, 2.5)
+			else:
+				var mv: float = f["mv"]
+				var sp := 1.55 if mv * s > 0.0 else 1.35
+				sp *= 1.0 + 0.15 * side_plan(i) * signf(mv * s)
+				target = mv * sp
+			f["v"] = lerpf(float(f["v"]), target, 1.0 - exp(-dt * 10.0))
 			f["k"] = move_toward(float(f["k"]), 0.0, dt * 6.0)
 			f["ph"] = float(f["ph"]) + float(f["v"]) * s * dt * 1.9
 		"afundo":
@@ -487,6 +561,9 @@ func _move(i: int, dt: float) -> void:
 			f["k"] = maxf(0.0, 1.0 - tt / 0.75)
 			if tt > 0.75:
 				f["st"] = "livre"
+	if st == "toque" and float(f["v"]) * s > 0.0 and f["st"] != "livre":
+		# tocou: o pé da frente já pousou e segura o corpo. Ninguém continua escorregando para cima do outro.
+		f["v"] = float(f["v"]) * exp(-dt * 40.0) if _gap() > 1.9 else 0.0
 	if f["st"] == "finta":
 		f["fez_finta"] = 0.5
 	elif f.has("fez_finta"):
@@ -529,6 +606,10 @@ func _hits() -> void:
 				o["st"] = "livre"
 				o["resp"] = 0.55
 				Sfx.play("esgrima", 0.8)
+				for q: Dictionary in [f, o]:
+					# as duas lâminas tremem na batida
+					q["solta"] = 0.0
+					q["arco"] = 0.10
 				Fx.at(fx, Vector3((float(F[0]["x"]) + float(F[1]["x"])) * 0.5, 1.5, 0))
 				hud.pop("PAROU!" if 1 - i == 0 else "ELE PAROU!", Hud.TEAL if i == 1 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.34), 1.1)
 				note("parada %d linha %d" % [1 - i, int(o["pl"])])
@@ -566,9 +647,103 @@ func _point(i: int, txt: String) -> void:
 	Sfx.play("esgrima", 0.6)
 	hud.pop(txt, Hud.GOLD if i != 1 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.32), 1.7)
 	cheer(0.6 if i != 1 else 0.35)
-	PropsLutas.ref_sign(ref_st, "cruz" if i == 2 else ("lado_e" if i == 0 else "lado_d"), 1.5)
+	tocou = i
+	for k in 2:
+		var fa: Athlete = F[k]["a"]
+		if i == 2:
+			Reage.leve(fa, 0.0)
+		else:
+			fa.feel("garra" if k == i else "frustrado", 0.95, 1.8)
+	PropsLutas.ref_sign(ref_st, "dupla" if i == 2 else ("lado_e" if i == 0 else "lado_d"), 1.5)
 	note("toque %d (%d a %d)" % [i, pts[0], pts[1]])
 	_board()
+
+
+var tocou := 2                     # quem marcou o último toque (2 = os dois)
+
+
+## Depois do toque a guarda se desfaz: quem marcou se ergue de punho fechado, quem levou baixa a arma e a cabeça.
+func _solta_guarda(i: int, a: Athlete, r: Dictionary, d: Vector3) -> Vector3:
+	var u := st_t - 0.30
+	var w := smoothstep(0.0, 0.45, u)
+	if w <= 0.0:
+		return d
+	r["hip"] = (r["hip"] as Vector3).lerp(Vector3(0, 0.90, 0.02), w)
+	r["rot"] = (r["rot"] as Vector3).lerp(Vector3(0, 26, 0), w)
+	r["head"] = (r["head"] as Vector3).lerp(Vector3(0, -24, 0), w)
+	r["hr"] = (r["hr"] as Vector3).lerp(Vector3(-0.30, 0.80, 0.30), w)
+	r["al"] = (r["al"] as Vector3).lerp(Vector3(6, 16, 0), w)
+	r["el"] = lerpf(float(r["el"]), 22.0, w)
+	r["fr"] = (r["fr"] as Vector3).lerp(Vector3(-0.10, 0.085, 0.14), w)
+	r["fl"] = (r["fl"] as Vector3).lerp(Vector3(0.12, 0.085, -0.10), w)
+	if tocou == i:
+		var soco := maxf(0.0, sin(u * 9.0)) * (1.0 - smoothstep(0.9, 1.3, u))
+		r["spine"] = Vector3(-4.0 * w, 0, 0)
+		r["al"] = (r["al"] as Vector3).lerp(Vector3(62.0 + 26.0 * soco, 26, 0), w)
+		r["el"] = lerpf(float(r["el"]), 108.0 - 22.0 * soco, w)
+		a.grip = [1.0, 0.95]
+	elif tocou < 2:
+		Reage.desanimo(r, u, 0.0)
+	return d.lerp(Vector3(0.10, -0.62, 1).normalized(), w).normalized()
+
+
+## Quanto a mão precisa avançar para a ponta chegar ao corpo do rival, que também pode estar vindo.
+func _falta(i: int) -> float:
+	return _gap() - 0.17 - LAMINA - float(F[1 - i].get("hz", 0.0))
+
+
+## Tamanho do afundo (0 curto, 1 inteiro) conforme a distância. Cresce e encolhe aos poucos, e para quando o pé pousa.
+func _medida(i: int) -> float:
+	var f: Dictionary = F[i]
+	var o := float(F[1 - i].get("hz", 0.0))
+	var quer := clampf(minf((_falta(i) - 0.84) / 0.44, (_gap() - 0.98 - o - 0.12) / 0.34), 0.0, 1.0)
+	if not f["st"] in ["afundo", "flecha", "finta"] and float(f["k"]) < 0.02 or not f.has("med"):
+		f["med"] = quer
+	elif float(f["k"]) < 0.97 and f["st"] in ["afundo", "flecha", "finta"] or float(f["med"]) > quer + 0.25:
+		f["med"] = move_toward(float(f["med"]), quer, 0.10)
+	return float(f["med"])
+
+
+## Lâmina apoiada no corpo do outro: a ponta fica onde encostou e o aço arqueia. Quando solta, ele chicoteia.
+func _verga(i: int, f: Dictionary, a: Athlete, w3: Node3D) -> void:
+	var lam := w3.get_node("lamina") as MeshInstance3D
+	var copo := w3.get_node("copo") as Node3D
+	var m := lam.material_override as ShaderMaterial
+	var preso: bool = st == "toque" and (tocou == i or tocou == 2) and st_t < 0.34 and f["st"] in ["afundo", "flecha"]
+	if preso:
+		var o: Athlete = F[1 - i]["a"]
+		var osso: int = {1: Athlete.Bn.ANTEBRACO_D, 0: Athlete.Bn.PEITO, -1: Athlete.Bn.COXA_D}[int(f["line"])]
+		var g := w3.global_position
+		var ponta := g + w3.global_basis.z.normalized() * LAMINA
+		var c := o.bone_pos(osso)
+		var pra_mim := Vector3(signf(g.x - c.x), 0, 0)
+		var alvo := c + pra_mim * (0.05 if int(f["line"]) == 1 else (0.135 if int(f["line"]) == 0 else 0.10))
+		alvo += Vector3(0, clampf(ponta.y - alvo.y, -0.09, 0.09), clampf(ponta.z - alvo.z, -0.07, 0.07))
+		var v := alvo - g
+		var corda := clampf(v.length(), 0.55, LAMINA - 0.004)
+		var arco := sqrt(maxf(0.0, 3.0 * corda * (LAMINA - corda) / 8.0))
+		var z := v.normalized()
+		var x := Vector3.UP.cross(z).normalized()
+		w3.global_basis = Basis(x, z.cross(x), z)
+		copo.rotation.x = -atan(4.0 * arco / corda)
+		m.set_shader_parameter("corda", corda)
+		m.set_shader_parameter("arco", arco)
+		m.set_shader_parameter("vibra", 0.0)
+		f["solta"] = 0.0
+		f["arco"] = arco
+		return
+	if not f.has("solta"):
+		return
+	var u := float(f["solta"]) + 1.0 / 60.0
+	f["solta"] = u
+	var vib := (0.35 * float(f["arco"]) + 0.02) * exp(-5.5 * u) * cos(u * 52.0)
+	copo.rotation.x = 0.0
+	m.set_shader_parameter("corda", LAMINA)
+	m.set_shader_parameter("arco", 0.0)
+	m.set_shader_parameter("vibra", vib)
+	if u > 1.0:
+		m.set_shader_parameter("vibra", 0.0)
+		f.erase("solta")
 
 
 func _pose() -> void:
@@ -582,7 +757,7 @@ func _pose() -> void:
 		if f["st"] == "festa":
 			continue
 		var k: float = f["k"]
-		var r := Athlete.sample_keys([[0.0, BASE], [0.4, EXT], [1.0, LUNGE]], k)
+		var r := Athlete.sample_keys([[0.0, BASE], [0.4, EXT], [1.0, Moves.mix(CURTO, LUNGE, _medida(i))]], k)
 		var d := (r["bl"] as Vector3).normalized()
 		# linha do ataque: a mão sobe para a mão do rival ou desce para o pé
 		if f["st"] in ["afundo", "flecha", "finta"]:
@@ -590,6 +765,9 @@ func _pose() -> void:
 			var e := smoothstep(0.0, 0.4, k)
 			r["hr"] = (r["hr"] as Vector3) + Vector3(0, float(ln[4]) * e, 0)
 			d = d.lerp((ln[5] as Vector3).normalized(), e).normalized()
+			# a mão para onde a ponta encosta: dali em diante quem cede é a lâmina
+			var hz: float = (r["hr"] as Vector3).z
+			r["hr"] = Vector3((r["hr"] as Vector3).x, (r["hr"] as Vector3).y, lerpf(hz, minf(hz, maxf(0.42, _falta(i) + 0.08)), e))
 		if f["st"] == "parada":
 			var w := sin(clampf(float(f["t"]) / 0.42, 0, 1) * PI) ** 0.5
 			r = Moves.mix(r, PARRY, w)
@@ -602,6 +780,8 @@ func _pose() -> void:
 			var w := sin(clampf(float(f["t"]) / 1.0, 0, 1) * PI)
 			r["spine"] = Vector3(26.0 * w, 0, 0)
 			f["ph"] = float(f["ph"]) + absf(float(f["v"])) * 0.02
+		if st == "toque" and not f["st"] in ["presa"]:
+			d = _solta_guarda(i, a, r, d)
 		# passos: cada pé avança em metade do ciclo
 		var ph := fposmod(float(f["ph"]), 1.0)
 		var amp := clampf(absf(float(f["v"])) / 1.5, 0, 1) * 0.16 * (1.0 - k)
@@ -640,6 +820,9 @@ func _pose() -> void:
 			d = Vector3(-0.5, 0.6, 1).normalized()
 		var x := Vector3.UP.cross(d).normalized()
 		w3.transform = Transform3D(Basis(x, d.cross(x), d), r["hr"])
+		f["hz"] = (r["hip"] as Vector3).z
+		if draw_anim:
+			_verga(i, f, a, w3)
 
 
 ## Fio da enroladeira até as costas do atleta.

@@ -82,6 +82,39 @@ func _ready() -> void:
 		check(rep._ev==(1 if k>10 else 0),"fila de som")
 	rep.restore()
 	check(live.is_equal_approx(Vector3(runner.body.cloth_water,runner.sand,runner._suor_was)),"retomada")
+	# Bola a 75 m/s, troca de plano e último quadro do recorte.
+	var ball := Node3D.new()
+	world.add_child(ball)
+	var pole := MeshInstance3D.new()
+	world.add_child(pole)
+	var grip := CylinderMesh.new()
+	var bent := ArrayMesh.new()
+	rep = Replay.new(world)
+	rep.rate = 1.0 / 30.0
+	for j in 5:
+		if j == 1:
+			pole.mesh = grip
+		if j == 3:
+			pole.mesh = bent
+		if j == 4:
+			cam.cut(Vector3(1, 2, 3), Vector3.ZERO)
+			ball.visible = false
+		ball.position.x = j * 2.5
+		rep.record(rep.rate, cam)
+	c = rep.cut(0, rep.clock)
+	rep.begin(c)
+	rep.seek(c, 2 * rep.rate, 0, false)
+	check(pole.mesh == grip, "vara na corrida")
+	rep.seek(c, rep.rate, 0, false)
+	check(pole.mesh == null, "antes de pegar a vara")
+	rep.seek(c, 3.5 * rep.rate, 0, false)
+	check(is_equal_approx(ball.position.x, 6.25), "bola rápida a 30 Hz")
+	rep.seek(c, 4.5 * rep.rate, 0, false)
+	check(ball.visible and is_equal_approx(ball.position.x, 7.5), "último instante antes do corte")
+	rep.seek(c, rep.clock, 0, false)
+	check(not ball.visible and is_equal_approx(ball.position.x, 10.0), "fim exato no corte")
+	rep.restore()
+	check(pole.mesh == bent, "restaura a vara ao vivo")
 	world.free()
 	director.free()
 	sport.free()

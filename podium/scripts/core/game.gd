@@ -3,9 +3,11 @@ extends Node
 ## O desenho das telas fica em scripts/ui (TelasInicio, TelasJogos, TelasProvas) e o cenário dos menus em Studio.
 
 const DAYS := 12
-enum Format { STANDARD, TRAINING, ELITE, SERIES }
+enum Format { STANDARD, TRAINING, ELITE, SERIES, LOCAL }
 var series := preload("res://scripts/core/rivalry.gd").new()
-const FORMATS := ["Competição", "Treino", "Elite", "Rivalidade"]
+const FORMATS := ["Competição", "Treino", "Elite", "Rivalidade", "Duelo local"]
+var local_match := preload("res://scripts/core/local_match.gd").new()
+const LocalBoard := preload("res://scripts/ui/local_board.gd")
 var format := Format.STANDARD
 var lesson := -1                   # só no treino, o guia congela a prova no ponto da dúvida
 var new_gold := false
@@ -17,6 +19,9 @@ var editor := AthleteEditor.new()
 var hud: Hud
 var sport: Sport
 var ev: Dictionary = {}
+var base_ev: Dictionary = {}       # a prova como está no programa, sem a fase do momento
+var _rola := 0                     # primeira linha visível nas grades longas
+var route: Percurso                # o caminho até a final; nulo na final direta e nos confrontos
 var people: Array = []
 var state := "titulo"
 var sel := 0
@@ -30,7 +35,14 @@ var job := -1
 var results: Array = []
 var mode := "livre"                # livre ou jogos
 var paused := false
+var show_group := false
+var show_matchup := false
+var vida_saldo := {}               # o que a última prova valeu para a carreira
+var show_career := false          # terceira página do cartão: a carreira do atleta em destaque
+const Scouting := preload("res://scripts/ui/scouting.gd")
 var grade: ColorRect
+var _grade_profile := -1
+var _grade_calm := false
 var filt: ColorRect
 var _said := ""
 var _pod_shot := -1
@@ -40,6 +52,7 @@ var psel := 0
 var flash_rec := false
 var attempt := 1
 var report_page := -1
+var report_sheet := 0
 var interview := preload("res://scripts/ui/athlete_interview.gd").new()
 var previous := ""
 var _reference := PackedFloat32Array()
@@ -120,6 +133,7 @@ func _joy(d: int, on: bool) -> void:
 			Ctl.dev = l[0]
 		if Ctl.pad and state == "prova" and sport != null and not paused:
 			lesson = -1
+			show_group = false
 			paused = true
 			psel = 0
 
@@ -130,6 +144,7 @@ func _input(e: InputEvent) -> void:
 	Ctl.feed(e)
 	if e is InputEventKey and e.is_pressed() and not e.is_echo() and (e as InputEventKey).keycode == KEY_F3:
 		show_fps = not show_fps
+		Gfx.show_monitor(show_fps, get_viewport())
 	if e is InputEventMouseMotion:
 		_mouse = _to_hud((e as InputEventMouseMotion).position)
 	elif e is InputEventMouseButton and e.is_pressed():
@@ -156,7 +171,7 @@ func games() -> Dictionary:
 func day_events(day: int) -> Array:
 	var out: Array = []
 	for i in DB.sports.size():
-		if _day_of(i) == day:
+		if DB.sports[i].get("script") != "winter" and _day_of(i) == day:
 			out.append(DB.sports[i])
 	return out
 
@@ -254,11 +269,26 @@ func _studio(st: Studio, dt: float) -> void:
 		"titulo":
 			st.show_trio()
 			view = [Vector3(0, 0.75, 7.6 - 0.5 * smoothstep(0.0, 6.0, t)) + o, Vector3(0, 2.05, 0), 38.0]
-		"lista":
+		"lista", "vez":
 			var l := list()
 			if sel < l.size():
 				var e: Dictionary = l[sel]
 				_hero_for(st, e, str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA"))), 7)
+			view = hero
+		"vida_nova":
+			var q := TelasVida.prova(self)
+			_hero_for(st, q, TelasVida.nova["pais"], 7)
+			view = hero
+		"vida", "vida_treino", "vida_evento", "vida_tempo":
+			var v := VidaAtleta.atual
+			if v != null:
+				var q := v.ev()
+				st.tint = Brand.place(str(q["esporte"]))
+				var key := "vida|%s|%s|%s|%d" % [q["id"], v.d["pais"], Person.full(v.d["p"]), v.idade()]
+				if st._want != key:
+					var p := v.pessoa()
+					p["eu"] = false
+					st.show_hero(key, p, str(q.get("kit", "atletismo")))
 			view = hero
 		"programa":
 			var es := day_events(int(games().get("dia", 0)))
@@ -266,14 +296,10 @@ func _studio(st: Studio, dt: float) -> void:
 				_hero_for(st, es[sel], str(games()["pais"]), int(games()["sd"]))
 			view = hero
 		"pais", "pais_livre":
-			if sel < DB.countries.size():
-				var cod := str(DB.countries[sel]["cod"])
-				var fs := TelasJogos.forts(DB.countries[sel])
-				var e := Roster.event("100m")
-				for q: Dictionary in DB.sports:
-					if not fs.is_empty() and q["esporte"] == fs[0]:
-						e = q
-						break
+			if sel < DB.ordem.size():
+				var cod := str(DB.ordem[sel]["cod"])
+				var melhores := DB.provas_fortes(cod, 0.0)
+				var e: Dictionary = melhores[0][1] if not melhores.is_empty() and float(melhores[0][0]) > 0.0 else Roster.event("100m")
 				_hero_for(st, e, cod, 7)
 			view = [Vector3(-0.9, 1.25, 4.9) + o, Vector3(-1.34 * wide, 1.02, 0), 29.0]
 		"menu":
@@ -296,6 +322,10 @@ func _hero_for(st: Studio, e: Dictionary, cod: String, sd: int) -> void:
 
 
 # ------------------------------------------------------------------ provas
+
+func local_duel() -> bool:
+	return mode == "livre" and format == Format.LOCAL
+
 
 func rivalry() -> bool:
 	return mode == "livre" and format == Format.SERIES
@@ -361,8 +391,29 @@ func _guide() -> bool:
 	return true
 
 
+## O caminho completo, da primeira fase à final, vale nos Jogos, na carreira e na prova livre padrão.
+func full_route(m: String) -> bool:
+	if m == "carreira":
+		return int(Save.opt("percurso")) == 0 and VidaAtleta.atual.completo()
+	return int(Save.opt("percurso")) == 0 and (m != "livre" or format == Format.STANDARD)
+
+
+## Quem compete: na carreira, a turma daquele ano; fora dela, o elenco da edição com o atleta escolhido pelo jogador.
+func _escala() -> void:
+	if mode == "carreira":
+		people = VidaAtleta.atual.elenco(ev, int(ev.get("n", 8)))
+		return
+	people = Roster.make(ev, _country, _draw_seed)
+	PlayerLooks.apply_to(people[0])
+
+
 func open_event(e: Dictionary, m: String) -> void:
-	ev = e
+	VidaAtleta.jogando = m == "carreira"
+	if m == "carreira":
+		format = Format.STANDARD
+	base_ev = e
+	ev = Tournament.configure(e) if full_route(m) else e
+	route = null
 	mode = m
 	var cod := str(games().get("pais", "BRA")) if m == "jogos" else str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
 	attempt = 1
@@ -370,13 +421,81 @@ func open_event(e: Dictionary, m: String) -> void:
 	_reference = PackedFloat32Array()
 	_last_plan = 0.0
 	plan_bests.clear()
+	if m == "carreira":
+		cod = str(VidaAtleta.atual.d["pais"])
 	_country = cod
 	_draw_seed = int(games()["sd"]) if m == "jogos" else randi() % 100000
 	_sport_seed = 0 if m == "jogos" else randi_range(1, 2147483647)
-	people = Roster.make(e, cod, _draw_seed)
-	PlayerLooks.apply_to(people[0])
+	_escala()
 	if rivalry():
 		series.begin(people)
+	if local_duel():
+		local_match.begin(ev,people,difficulty(),pace())
+		state = "vez"
+		t = 0.0
+		Ctl.release()
+		Hud.speak("Duelo local. J%d começa. Uma tentativa por pessoa." % (local_match.turn+1))
+		return
+	if full_route(m) and not ev.has("pools") and not ev.has("chave"):
+		var p := Percurso.new()
+		if p.comeca(e, cod, _draw_seed):
+			for s: Array in p.series:
+				for q: Dictionary in s:
+					if q.get("eu", false) and m != "carreira":
+						PlayerLooks.apply_to(q)
+			route = p
+			_open_route()
+			return
+	_start_round()
+
+
+## Tela do caminho: séries, quem passa e o que vem depois.
+func _open_route() -> void:
+	state = "caminho"
+	t = 0.0
+	sel = maxi(route.minha, 0)
+	Ctl.release()
+	Hud.speak("%s. %s. %s." % [base_ev["prova"], route.fase()[0], route.regra()])
+
+
+func _run_route() -> void:
+	ev = route.prova()
+	people = route.elenco()
+	attempt = 1
+	_reference = PackedFloat32Array()
+	_sport_seed = 0 if mode == "jogos" else randi_range(1, 2147483647)
+	_start_round()
+
+
+## Fim de uma série. As marcas da fase contam para o recorde pessoal; medalha só na final.
+func _route_result(rows: Array) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Sfx.stop_loops()
+	var last := route.final()
+	flash_rec = false
+	for r: Dictionary in rows:
+		if r["p"].get("eu", false):
+			flash_rec = Save.record(base_ev, r)
+	route.registra(rows)
+	if last:
+		var again := flash_rec
+		_on_finished(route.classificacao())
+		flash_rec = flash_rec or again
+		return
+	results = route.tabela
+	report_page = -1
+	state = "fase"
+	t = 0.0
+	Sfx.play("recorde" if flash_rec else "ui_ok")
+
+
+## Eliminado: as fases que faltam são calculadas e a classificação geral aparece.
+func _finish_route() -> void:
+	hud.clear_msgs()
+	_on_finished(route.completa())
+
+
+func _start_round() -> void:
 	Sfx.play("ui_ok")
 	_go(func() -> void:
 		_clear_scene()
@@ -389,6 +508,12 @@ func open_event(e: Dictionary, m: String) -> void:
 func _rematch() -> void:
 	if rivalry() and series.complete():
 		open_event(ev, "livre")
+		return
+	if route != null:
+		_go(func() -> void:
+			hud.clear_msgs()
+			_backdrop()
+			open_event(base_ev, "livre"))
 		return
 	for i in results.size():
 		var row: Dictionary = results[i]
@@ -404,8 +529,7 @@ func _rematch() -> void:
 	_go(func() -> void:
 		hud.clear_msgs()
 		_clear_scene()
-		people = Roster.make(ev, _country, _draw_seed)
-		PlayerLooks.apply_to(people[0])
+		_escala()
 		if rivalry():
 			_sport_seed = series.prepare(people, _sport_seed)
 		state = "carrega"
@@ -416,13 +540,18 @@ func _load_event() -> void:
 	Cast.trim()
 	Sport.draw_anim = true
 	Sfx.music("")
-	var s := await Mount.event(ev, people, hud, difficulty(), _sport_seed)
+	if local_duel():
+		people = local_match.roster.duplicate(true)
+	var level := local_match.difficulty if local_duel() else difficulty()
+	var s := await Mount.event(ev, people, hud, level, _sport_seed)
 	s.previous_splits = _reference
 	s.game_plan = _last_plan
 	_mixed_plan = false
 	add_child(s)
 	s.finished.connect(_on_finished)
 	sport = s
+	show_matchup = false
+	show_career = false
 	state = "prova"
 	paused = false
 	lesson = -1
@@ -450,6 +579,11 @@ func _compare_plan(row: Dictionary, rank: int) -> void:
 
 func _on_finished(rows: Array) -> void:
 	interview.close()
+	if route != null and not route.acabou:
+		_route_result(rows)
+		return
+	if route != null:
+		ev = base_ev
 	results = rows
 	if rivalry():
 		series.record(rows)
@@ -458,6 +592,15 @@ func _on_finished(rows: Array) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	flash_rec = false
 	new_gold = false
+	if local_duel():
+		local_match.record(rows,sport.report.games if sport != null else [])
+		report_page = -1
+		state = "resultado"
+		t = 0.0
+		Sfx.stop_loops()
+		Sfx.play("ui_ok")
+		Hud.speak(local_match.announcement())
+		return
 	var pos := 0
 	for i in rows.size():
 		if rows[i]["p"]["eu"]:
@@ -466,6 +609,7 @@ func _on_finished(rows: Array) -> void:
 			flash_rec = not training() and Save.record(ev, rows[i])
 	if mode == "jogos":
 		store(ev, rows, true)
+	vida_saldo = {}
 	if pos > 0 and not training() and str(rows[pos - 1]["txt"]) not in ["sem marca", "sem tempo", "DQ", "DESCL."]:
 		var id := str(ev["id"])
 		Save.d["total"][id] = mini(pos, int(Save.d["total"].get(id, 99)))
@@ -473,6 +617,9 @@ func _on_finished(rows: Array) -> void:
 			Save.d["elite"][id] = true
 			new_gold = true
 		Save.write()
+	if mode == "carreira":
+		vida_saldo = VidaAtleta.atual.registra(rows)
+		VidaAtleta.jogando = false
 	report_page = -1
 	state = "resultado"
 	t = 0.0
@@ -490,9 +637,12 @@ func _ceremony() -> void:
 	state = "cerimonia"
 	t = 0.0
 	_pod_shot = -1
+	if has_meta("foto"):
+		remove_meta("foto")
 	add_child(w)
 	Stage.hype(0.75)
 	Sfx.crowd(0.6)
+	Sfx.vinheta("medalhas")
 	Sfx.music("cerimonia")
 	Sfx.I.locutor.podio(results)
 
@@ -517,9 +667,7 @@ func _podium_scene(w: Node3D) -> void:
 		a.info = ps[i]["p"]
 		a.play("parado")
 		a.expr = {"sorriso": 1.0 if i == 0 else 0.7, "boca": 0.25 if i == 0 else 0.1, "testa": 0.3}
-		# o ouro comemora, a prata e o bronze acenam e aplaudem; na hora das bandeiras todos param para olhar
-		a.emote_seq([["aceno", 3.0], ["aplauso", 5.2], ["bracos", 2.2], ["punho", 1.4], ["", 7.0], ["aceno", 3.0], ["aplauso", 2.4]] if i == 0
-			else [["aplauso", 5.7 if i == 1 else 3.0], ["aceno", 2.8], ["aplauso", 3.0 if i == 1 else 5.7], ["", 7.2], ["aplauso", 2.4], ["aceno", 2.6]], true)
+		a.emote_seq(_pod_fila(ps[i]["p"], i), true)
 		back_ath.append(a)
 		var m := Build.new()
 		var chest: Vector3 = a.gp[2]
@@ -572,18 +720,70 @@ func _podium_scene(w: Node3D) -> void:
 		back_ath[0].glance_at(back_ath[1], 1.25)
 		back_ath[1].glance_at(back_ath[0], 1.55)
 		back_ath[2].glance_at(back_ath[0], 1.90)
+	# Pê e Régis fazem a festa nas pontas do palco
+	for m in Mascote.dupla(back, o + Vector3(0.1, Podium.FLOOR, 1.5), o + Vector3(0.1, Podium.FLOOR, 12.0), 28, 9.4):
+		m.faz("festa", 5.0)
 	Fx.confetti(back, o + Vector3(0, 6.5, 0.5))
 	back_cam.cut(o + Vector3(-4.6, 1.5, 9.5), o + Vector3(0, 1.5, 0), 34)
 
 
 const POD := Vector3(10, 0, 24)
+const POD_T := [0.0, 3.4, 6.0, 8.6, 12.0, 18.6]
 
-## Cerimônia em planos de transmissão: geral do palco, o ouro de perto, passeio pelos três, as bandeiras
-## subindo vistas de baixo e a geral final.
+
+## O que cada medalhista faz na cerimônia. O gesto mais pessoal cai no plano em que a câmera está nele (bronze 3,4 s, prata 6 s,
+## ouro 8,6 s); aos 12 s as bandeiras sobem, e o costume do país volta depois da foto dos três.
+func _pod_fila(p: Dictionary, i: int) -> Array:
+	var rg := RandomNumberGenerator.new()
+	rg.seed = int(p.get("visual", p.get("semente", 7))) + 5 + i
+	var tr := str(p.get("traco", "calmo"))
+	var cod := str(p.get("pais", ""))
+	var meu: Array = {
+		"showman": ["beijo", "biceps", "ouvido"], "brincalhao": ["danca", "beijo", "dedo"], "emotivo": ["rosto", "chora", "beijo"],
+		"explosivo": ["punho", "bracos", "escudo"], "timido": ["medalha", "boca", "chora"], "focado": ["medalha", "punho", "escudo"],
+		"frio": ["medalha", "aceno", "punho"]}.get(tr, ["aceno", "medalha", "beijo"])
+	var gesto := str(meu[rg.randi() % meu.size()])
+	var costume := Tradicoes.gesto(cod, tr, rg)
+	var hino := ["hino", 6.7] if i == 0 or rg.randf() < 0.35 else ["", 6.7]
+	var volta: Array = costume if not costume.is_empty() else ["aceno", 2.6]
+	match i:
+		0:
+			return [["aceno", 3.0], ["aplauso", 5.0], ["bracos" if gesto != "bracos" else "punho", 1.7], [gesto, 2.2], hino, ["", 5.8], volta, ["medalha", 3.0], ["aceno", 3.0]]
+		1:
+			return [["aplauso", 3.0], ["medalha", 2.7], [gesto, 2.7], ["aplauso", 3.5], hino, ["", 5.8], volta, ["aplauso", 2.4], ["aceno", 2.6]]
+	return [["aplauso", 3.0], [gesto, 2.9], ["medalha", 2.2], ["aplauso", 3.8], hino, ["", 5.8], volta, ["aceno", 2.4], ["aplauso", 2.6]]
+
+
+## Depois das bandeiras, prata e bronze sobem ao degrau do ouro e os três se abraçam para a foto.
+func _pod_foto() -> void:
+	if results.size() < 3 or back_ath.size() < 3 or t < POD_T[5]:
+		return
+	var d: float = t - POD_T[5]
+	var tres := back_ath.slice(0, 3)
+	for a: Athlete in tres:
+		if not is_instance_valid(a):
+			return
+	if not has_meta("foto"):
+		set_meta("foto", true)
+		for i in [1, 2]:
+			var a: Athlete = back_ath[i]
+			a.position = Podium.spot(POD, 0) + Vector3(0.50 * signf(Podium.X[i]), 0, 0.02)
+			a.rotation.y = -0.13 * signf(Podium.X[i])
+			a.feel("feliz", 0.9, 5.0)
+		(back_ath[0] as Athlete).feel("feliz", 1.0, 5.0)
+	var w := smoothstep(0.0, 0.5, d) * (1.0 - smoothstep(5.0, 5.6, d))
+	if w > 0.0:
+		Encontro.trio(tres, w)
+	elif d > 5.6 and has_meta("foto") and get_meta("foto"):
+		set_meta("foto", false)
+		for a: Athlete in tres:
+			a.ik.clear()
+			a.layers.clear()
+
 ## A câmera segue o locutor: conjunto, bronze, prata, ouro, as bandeiras subindo e o plano final.
 func _pod_cam() -> void:
 	var o := POD
-	var T := [0.0, 3.4, 6.0, 8.6, 12.0, 18.6]
+	var T := POD_T
 	var shot := 0
 	while shot < 5 and t >= float(T[shot + 1]):
 		shot += 1
@@ -592,19 +792,22 @@ func _pod_cam() -> void:
 	var p := Vector3.ZERO
 	var l := Vector3.ZERO
 	var z := 34.0
+	# O corte da cerimônia independe da câmera escolhida para a partida.
+	# Mantenha rosto, mãos em movimento e medalha no mesmo campo nítido.
+	back_cam.locked = true
 	back_cam.abertura = 0.0
 	match shot:
 		0:
 			p = o + Vector3(lerpf(-5.4, -3.2, e), lerpf(2.6, 1.5, e), lerpf(11.0, 8.6, e))
 			l = o + Vector3(0, 1.5, 0)
 		1, 2, 3:
-			# rosto de quem está sendo chamado, com a câmera chegando; lente longa e fundo desfocado
+			# A altura real mantém a medalha acima do placar e dá espaço ao gesto.
 			var i := 3 - shot
 			if i < back_ath.size():
-				l = Podium.spot(o, i) + Vector3(0, 1.42 if i > 0 else 1.40, 0)
+				var height := clampf((back_ath[i] as Athlete).height(), 1.35, 2.35)
+				l = Podium.spot(o, i) + Vector3(0, 0.82 * height, 0.06)
 				p = l + Vector3(lerpf(1.5, 0.7, e) * (-1.0 if i == 2 else 1.0), lerpf(-0.25, 0.05, e), lerpf(5.4, 4.5, e))
-				z = 18.0
-				back_cam.abertura = 1.3
+				z = rad_to_deg(2.0 * atan(0.09 * height))
 			else:
 				p = o + Vector3(lerpf(-2.4, 2.4, u), 2.0, 6.4)
 				l = o + Vector3(0, 1.72, 0)
@@ -617,7 +820,7 @@ func _pod_cam() -> void:
 			l = o + Vector3(0, 1.7, 0)
 			z = 36.0
 	back_cam.foco = p.distance_to(l)
-	back_cam.mao = 1.2
+	back_cam.mao = 0.0 if TvCam.steady else 0.8
 	if shot != _pod_shot:
 		_pod_shot = shot
 		back_cam.cut(p, l, z)
@@ -642,13 +845,17 @@ func _go(f: Callable) -> void:
 func _exit_tree() -> void:
 	interview.close()
 	Mount.finish()
+	Sfx.cala()
 
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	t += dt
-	if not grade.visible:
-		(grade.material as ShaderMaterial).set_shader_parameter("look",Gfx.profile)
+	if _grade_profile != Gfx.profile or _grade_calm != Hud.calm:
+		_grade_profile = Gfx.profile
+		_grade_calm = Hud.calm
+		(grade.material as ShaderMaterial).set_shader_parameter("look", _grade_profile)
+		(grade.material as ShaderMaterial).set_shader_parameter("grao", 0.0 if _grade_calm else 1.0)
 	grade.visible = Gfx.profile != 3 and Gfx.at(Gfx.ALTA) and state in ["prova","resultado","cerimonia","atletas"] and not get_viewport().disable_3d
 	notice_t = maxf(0.0, notice_t - dt)
 	var big := float(Save.opt("texto"))
@@ -667,13 +874,14 @@ func _process(dt: float) -> void:
 		fade = minf(0.0, fade + dt * 3.0)
 	Ctl.layout = str(ev.get("p", {}).get("tipo", "")) if state == "prova" and sport != null and not sport.no_ar() else ""
 	if state == "prova" and sport != null:
-		Ctl.poll(dt)
+		Ctl.poll(dt, paused)
 		if not paused and not sport.interval_active() and _guide():
 			_clicked = false
 			_wheel = 0
 			return
 		if Ctl.hit("start"):
 			paused = not paused
+			show_group = false
 			psel = 0
 			if not paused:
 				Ctl.release()
@@ -687,23 +895,59 @@ func _process(dt: float) -> void:
 		elif sport != null:
 			var before := sport.phase == "intro"
 			if before and not sport.no_ar():
+				_mouse_scan()
+				if _matchup_input():
+					_clicked = false
+					_wheel = 0
+					return
 				if _change_plan("up", "down") and _clicked:
 					# O clique também aciona o botão principal. Não dê a largada.
 					_clicked = false
 					_wheel = 0
 					return
 			var plan_before := sport.game_plan
-			sport.step(dt * (pace() if sport.phase == "play" else float(Save.opt("ritmo"))))
+			var rate := local_match.pace if local_duel() else pace()
+			sport.advance(dt * (rate if sport.phase == "play" else float(Save.opt("ritmo"))))
 			if sport.game_plan != plan_before:
 				_mixed_plan = true
 			if before and sport.phase == "play":
 				_grab_mouse()
 	else:
 		if state != "carrega":
-			Ctl.poll(dt)
+			Ctl.poll(dt, true)
 		_menus(dt)
 	_clicked = false
 	_wheel = 0
+
+
+## A comparação prende a câmera no rival enquanto se lê o cartão.
+## Consome o clique para que o botão principal não inicie a disputa.
+func _matchup_input() -> bool:
+	if people.size() < 2:
+		return false
+	var toggle := (Ctl.hit("guide") and guide_shortcut()) or (_clicked and _hover == "matchup")
+	if not toggle and (not show_matchup or not _clicked or _hover not in ["match_prev", "match_next"]):
+		return false
+	var i: int = Scouting.opponent(people, sport.destaque)
+	if i < 0:
+		return false
+	if toggle:
+		# ficha, frente a frente, carreira e de volta à ficha
+		var estava := show_matchup
+		show_matchup = not show_matchup and not show_career
+		show_career = estava
+		_said = ""
+	else:
+		var step := 1 if _hover == "match_next" else -1
+		i = wrapi(i + step, 0, people.size())
+		if i == sport.me:
+			i = wrapi(i + step, 0, people.size())
+	sport.destaque = i
+	sport.destaque_cam = true
+	sport._dq_manual = true
+	sport.focus_rivals = show_matchup
+	Sfx.play("ui_move")
+	return true
 
 
 func live_plan() -> bool:
@@ -728,6 +972,11 @@ func _change_plan(prev: String, next: String) -> bool:
 
 
 func _pause_menu() -> void:
+	if sport is Duel and sport.cup != null and (Ctl.hit("guide") or (_clicked and _hover == "grupo")):
+		show_group = not show_group
+		Sfx.play("ui_move")
+		Hud.speak("Classificação do grupo" if show_group else "Como jogar")
+		return
 	if live_plan() and _change_plan("left", "right"):
 		return
 	psel = _nav(TelasProvas.PAUSE.size() + int(guide_available()), psel)
@@ -753,7 +1002,7 @@ func _pause_menu() -> void:
 			3: _go(func() -> void:
 				hud.clear_msgs()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-				state = "programa" if mode == "jogos" else "lista"
+				state = "programa" if mode == "jogos" else ("vida" if mode == "carreira" else "lista")
 				_backdrop()
 				_menu_sound())
 			4:
@@ -848,6 +1097,7 @@ func _menus(dt: float) -> void:
 	if back_cam != null and is_instance_valid(back_cam):
 		if state == "cerimonia":
 			_pod_cam()
+			_pod_foto()
 			for i in _lift.size():
 				var f: Node3D = _lift[i][0]
 				f.position.y = lerpf(4.95, float(_lift[i][1]), smoothstep(11.8, 18.2, t))
@@ -863,29 +1113,58 @@ func _menus(dt: float) -> void:
 		"menu":
 			sel = _nav(TelasInicio.items(self).size(), sel)
 			if _ok():
-				match sel:
-					0:
+				match str(TelasInicio.items(self)[sel][3]):
+					"jogos":
 						if games().is_empty():
 							_open("pais")
 						else:
 							_open("programa")
-					1: _open("lista")
-					2:
+					"vida":
+						_open("vida" if VidaAtleta.carrega() != null else "vida_nova")
+					"livre":
+						if format == Format.LOCAL:
+							format = Format.STANDARD
+						_open("lista")
+					"atletas":
 						editor.open(str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA"))))
 						_open("atletas")
-					3: _open("recordes")
-					4: _open("opcoes")
-					5: get_tree().quit()
+					"recordes": _open("recordes")
+					"opcoes": _open("opcoes")
+					"local":
+						format = Format.LOCAL
+						local_match.reset()
+						_open("lista")
+					"sair":
+						Sfx.cala()
+						get_tree().quit()
+		"vida_nova", "vida", "vida_treino", "vida_evento", "vida_tempo":
+			_vida(dt)
+		"vez":
+			if fade == 0.0 and t > 0.25:
+				if _back():
+					if sport != null:
+						_leave_event()
+					else:
+						_open("lista")
+				elif _ok():
+					_start_round()
 		"atletas":
 			if editor.navigate(self, dt):
 				_open("menu")
-				sel = 2
+				sel = TelasInicio.lugar(self, "atletas")
 		"pais", "pais_livre":
-			sel = _nav(DB.countries.size(), sel, 11)
+			sel = _nav(DB.ordem.size(), sel, TelasJogos.COLS)
+			# ombros: pula para a próxima letra
+			var salto := int(Ctl.hit("r")) - int(Ctl.hit("l"))
+			if salto != 0:
+				var letra := DB._chave(DB.ordem[sel]["nome"])[0]
+				while sel + salto >= 0 and sel + salto < DB.ordem.size() and DB._chave(DB.ordem[sel]["nome"])[0] == letra:
+					sel += salto
+				Sfx.play("ui_move")
 			if _back():
 				_open("menu" if state == "pais" else "lista")
 			elif _ok():
-				var cod := str(DB.countries[sel]["cod"])
+				var cod := str(DB.ordem[sel]["cod"])
 				if state == "pais":
 					new_games(cod)
 					_open("programa")
@@ -941,6 +1220,8 @@ func _menus(dt: float) -> void:
 			if Ctl.hit("guide") or (_clicked and _hover == "formato"):
 				format = (format + 1) % FORMATS.size() as Format
 				Sfx.play("ui_move")
+				if format == Format.LOCAL:
+					local_match.reset()
 				Hud.speak(FORMATS[format])
 				return
 			if Ctl.hit("y"):
@@ -966,10 +1247,18 @@ func _menus(dt: float) -> void:
 			sel = clampi(_nav(n, sel) + _wheel * 2, 0, maxi(0, n - 1))
 			if _back():
 				_open("menu")
-				sel = 3
+				sel = TelasInicio.lugar(self, "recordes")
 		"opcoes", "acesso":
 			var L: Array = OPTS if state == "opcoes" else ACCESS
-			var bt: Array = ["controles", "acesso", "creditos", "sai"] if state == "opcoes" else ["opcoes"]
+			var bt: Array = ["controles", "acesso", "creditos", "padrao", "sai"] if state == "opcoes" else ["padrao", "opcoes"]
+			var jump := int(Ctl.hit("r")) - int(Ctl.hit("l"))
+			if jump != 0 or (_clicked and _hover.begins_with("sec")):
+				sel = _opt_section(L, jump, int(_hover.substr(3)) if jump == 0 else -1)
+				Sfx.play("ui_move")
+			if _clicked and _hover.begins_with("val") and sel < L.size() and L[sel][2] in ["l", "b"]:
+				var now := int(Save.opt(L[sel][1]))
+				if int(_hover.substr(3)) != now:
+					_opt(L[sel], int(_hover.substr(3)) - now)
 			sel = _nav(L.size() + bt.size(), sel)
 			var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 			if _clicked and _hover.is_valid_int():
@@ -985,7 +1274,15 @@ func _menus(dt: float) -> void:
 				_opt(L[sel], d if d != 0 else 1)
 			elif _back():
 				to = bt[-1]
-			if to == "sai":
+			if to == "padrao":
+				for o: Array in L:
+					Save.d["opcoes"][o[1]] = Save.padrao[o[1]]
+				Save.apply()
+				Save.write()
+				_access()
+				Sfx.play("ui_ok")
+				_said = ""
+			elif to == "sai":
 				_leave_opts()
 			elif to != "":
 				_open(to)
@@ -994,19 +1291,48 @@ func _menus(dt: float) -> void:
 		"creditos":
 			if _ok() or _back() or (_clicked and t > 0.4):
 				_open("opcoes")
+		"caminho":
+			if t < 0.25 or fade > 0.0:
+				return
+			var turn := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+			if turn != 0 and route.series.size() > 1:
+				sel = posmod(sel + turn, route.series.size())
+				Sfx.play("ui_move")
+			elif _clicked and _hover.begins_with("serie"):
+				sel = int(_hover.substr(5))
+			elif _back():
+				_leave_event()
+			elif Ctl.hit("x") or (_clicked and _hover == "simular"):
+				Sfx.play("ui_ok")
+				_route_result([])
+			elif _ok():
+				if route.minha < 0:
+					_route_result([])
+				else:
+					_run_route()
+		"fase":
+			if t > 0.8 and fade <= 0.0 and (_ok() or _clicked):
+				if route.eliminado:
+					_finish_route()
+				else:
+					_go(func() -> void:
+						hud.clear_msgs()
+						_backdrop()
+						_open_route())
 		"resultado":
 			if t <= 0.8 or fade > 0.0:
 				return
 			if interview.active:
 				interview.step(self,dt)
 				return
-			if sport != null and report_page < 0 and (Ctl.hit("y") or (_clicked and _hover == "entrevista")):
+			if not local_duel() and sport != null and report_page < 0 and (Ctl.hit("y") or (_clicked and _hover == "entrevista")):
 				if interview.open(self):
 					hud.clear_msgs()
 					Locutor.bridge("interview_gold" if not results.is_empty() and results[0]["p"].get("eu",false) else "interview")
 					Sfx.play("ui_ok")
 				return
 			if sport != null and (Ctl.hit("guide") or (_clicked and _hover == "numeros")):
+				report_sheet = 0
 				report_page = maxi(0,sport.report.games.size()-1) if report_page < 0 else -1
 				if report_page >= 0 and not sport.report.games.is_empty():
 					Locutor.bridge("analysis")
@@ -1015,9 +1341,34 @@ func _menus(dt: float) -> void:
 				var step := int(Ctl.hit("right") or (_clicked and _hover == "mais")) - int(Ctl.hit("left") or (_clicked and _hover == "menos"))
 				if _back() or Ctl.hit("ok"):
 					report_page = -1
-				elif step != 0:
-					report_page = posmod(report_page + step, maxi(1,sport.report.games.size()))
+				elif step != 0 and sport.report.games.size() > 1:
+					report_page = posmod(report_page + step, sport.report.games.size())
+					report_sheet = 0
 					Sfx.play("ui_move")
+				else:
+					var scroll := signi(_wheel) + int(Ctl.hit("down") or (_clicked and _hover == "stat_next")) - int(Ctl.hit("up") or (_clicked and _hover == "stat_prev"))
+					if scroll != 0:
+						var pages := TelasJogos.sheet_count(TelasJogos.report_rows(self).size(), hud.H)
+						if pages > 1:
+							report_sheet = posmod(report_sheet + signi(scroll), pages)
+							Hud.speak("Estatísticas. Página %d de %d." % [report_sheet+1,pages])
+							Sfx.play("ui_move")
+			elif local_duel():
+				if _back():
+					local_match.reset()
+					format = Format.STANDARD
+					_leave_event()
+				elif local_match.complete() and (Ctl.hit("retry") or (_clicked and _hover == "revanche")):
+					_go(func() -> void:
+						_backdrop()
+						open_event(ev,"livre"))
+				elif _ok():
+					if local_match.take_over():
+						_last_plan = 0.0
+						hud.clear_msgs()
+						_start_round()
+					else:
+						_leave_event()
 			elif mode == "livre" and (Ctl.hit("retry") or (_clicked and _hover == "revanche")):
 				_rematch()
 			elif _ok() or _clicked:
@@ -1034,21 +1385,117 @@ func _menus(dt: float) -> void:
 				_leave_event()
 
 
+## Telas do modo carreira.
+func _vida(dt: float) -> void:
+	TelasVida.aviso_t = maxf(0.0, TelasVida.aviso_t - dt)
+	var v := VidaAtleta.atual
+	match state:
+		"vida_nova":
+			var l := TelasVida.linhas(self)
+			sel = _nav(l.size(), sel)
+			var lado := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+			if _back():
+				_open("menu")
+				sel = TelasInicio.lugar(self, "vida")
+			elif lado != 0:
+				TelasVida.muda(self, sel, lado)
+				Sfx.play("ui_move")
+			elif _clicked and _hover == "mais":
+				TelasVida.muda(self, sel, 1)
+				Sfx.play("ui_move")
+			elif _ok():
+				if sel < l.size() - 1:
+					TelasVida.muda(self, sel, 1)
+					Sfx.play("ui_move")
+				else:
+					TelasVida.comeca(self)
+					Sfx.play("ui_ok")
+					_open("vida")
+		"vida":
+			var a := TelasVida.acoes(v)
+			sel = _nav(a.size(), mini(sel, a.size() - 1))
+			if _back():
+				_open("menu")
+				sel = TelasInicio.lugar(self, "vida")
+			elif _ok():
+				match str(a[sel][1]):
+					"compete": open_event(v.ev(), "carreira")
+					"treino": _open("vida_treino")
+					"tempo":
+						_open("vida_tempo")
+						_rola = 9999
+					"pula":
+						v.pula()
+						Sfx.play("ui_ok")
+						_open("vida_evento" if not v.evento().is_empty() else "vida")
+					"encerra":
+						# pede duas vezes: a despedida não tem volta
+						if TelasVida.aviso_t > 0.0 and TelasVida.aviso.begins_with("Confirme"):
+							v.encerra()
+							TelasVida.aviso_t = 0.0
+							_open("vida")
+						else:
+							TelasVida.aviso = "Confirme mais uma vez para encerrar a carreira."
+							TelasVida.aviso_t = 4.0
+					"nova": _open("vida_nova")
+					_:
+						_open("menu")
+						sel = TelasInicio.lugar(self, "vida")
+		"vida_treino":
+			sel = _nav(VidaAtleta.TREINOS.size(), sel)
+			if _back() or int(v.d["blocos"]) <= 0:
+				var fica := TelasVida.aviso_t
+				_open("vida")
+				TelasVida.aviso_t = fica
+			elif _ok():
+				TelasVida.aviso = v.treina(sel)
+				TelasVida.aviso_t = 4.5
+				Hud.speak(TelasVida.aviso)
+				Sfx.play("ui_ok")
+		"vida_evento":
+			var e := v.evento()
+			if e.is_empty():
+				_open("vida")
+				return
+			sel = _nav((e[2] as Array).size(), sel)
+			if t > 0.4 and _ok():
+				TelasVida.aviso = v.responde(sel)
+				Hud.speak(TelasVida.aviso)
+				Sfx.play("ui_ok")
+				_open("vida")
+				TelasVida.aviso_t = 5.0
+		"vida_tempo":
+			_rola += int(Ctl.hit("down")) - int(Ctl.hit("up")) + _wheel * 2
+			if _back() or _ok():
+				_open("vida")
+
+
 func _leave_event() -> void:
+	if not base_ev.is_empty():
+		ev = base_ev
 	_go(func() -> void:
 		hud.clear_msgs()
-		_open("programa" if mode == "jogos" else "lista")
+		if mode == "carreira":
+			VidaAtleta.jogando = false
+			_open("vida_evento" if not VidaAtleta.atual.evento().is_empty() else "vida")
+		else:
+			_open("programa" if mode == "jogos" else "lista")
 		_backdrop()
 		_menu_sound())
 
 
 func _open(s: String) -> void:
 	state = s
+	if s == "menu":
+		VidaAtleta.sai()          # fora da carreira, o ano volta a ser 2028
 	sel = 0
 	t = 0.0
 	_hover = ""
 	if s == "lista" and not ev.is_empty():
-		sel = maxi(0, list().find(ev))
+		sel = maxi(0, list().find(base_ev if ev.has("fase") or ev.has("pools") or ev.has("chave") else ev))
+	elif s in ["pais", "pais_livre"]:
+		var atual := str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
+		sel = maxi(0, DB.ordem.find(DB.country(atual)))
 
 
 ## Guarda o resultado da campanha que terminou, para a tela de carreira.
@@ -1084,22 +1531,42 @@ func filters() -> Array:
 ## [nome, chave, tipo, valores, seção, explicação]. Tipos: l lista de nomes, n lista de números, b sim ou não, v volume, m sensibilidade.
 const OPTS := [
 	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos. Vale a partir da próxima prova."],
-	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa"], "Jogo", "Tamanho dos tempos, sets e entradas nos esportes de confronto."],
+	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa", "Regulamentar"], "Jogo", "Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas raquetes. Na neve, soma duas descidas. Nas demais provas usa a duração longa."],
+	["Caminho da competição", "percurso", "l", ["Completo", "Só as últimas fases"], "Jogo", "Completo começa na primeira fase, como no programa oficial: séries, repescagem, grupos, oitavas, quartas, semifinal e final. Dá para simular uma série."],
 	["Clima em campo", "clima", "l", FieldWeather.OPTIONS, "Jogo", "Futebol, rúgbi, flag, hóquei e lacrosse. Na chuva, o campo muda a partir da próxima partida. No futebol, muda também a aderência e o quique."],
 	["Gramado", "gramado", "l", Grass.MOWING, "Jogo", "O corte entra na próxima partida. No futebol, gramado baixo acelera a bola. O natural amortece o quique."],
+	["Horário do futebol", "hora", "l", ["Da partida", "Sorteado", "Dia", "Tarde", "Noite"], "Jogo", "Luz do estádio. Da partida segue a tabela da competição."],
+	["Piso do tênis", "piso_tenis", "l", ["Da prova", "Quadra dura", "Saibro", "Grama", "Sorteado"], "Jogo", "Muda o quique, a velocidade da bola e a corrida. No saibro o atleta desliza; na grama a bola fica baixa. Da prova: masculino na dura, feminino no saibro."],
+	["Impedimento", "imped", "b", [], "Jogo", "Futebol de campo. O lance ajustado vai para o vídeo se sair gol."],
+	["Lei da vantagem", "vantagem", "b", [], "Jogo", "Futebol de campo. O jogo segue depois da falta quando a bola sobra para o time que sofreu."],
+	["Cartões", "cartoes", "l", ["Juiz rigoroso", "Normal", "Só falta dura", "Sem cartões"], "Jogo", "Com que frequência a falta vira cartão amarelo no futebol. O segundo expulsa."],
 	["Resposta do analógico", "curva", "l", Ctl.CURVES, "Jogo", "Progressiva dá precisão perto do centro. Rápida facilita arrancadas e gestos curtos."],
 	["Câmera", "cam", "l", TvCam.MODES, "Jogo", "Vista usada durante a disputa. Também dá para trocar no meio da prova."],
 	["Lente em 1ª pessoa", "fov_pov", "l", ["Fechada", "Natural", "Ampla"], "Jogo", "Quanto da cena aparece na visão pelos olhos do atleta. A mira de precisão usa a lente própria da prova."],
-	["Replays e aberturas", "replay", "l", ["Todos", "Só no fim", "Desligados"], "Jogo", "Abertura da prova, repetição dos lances e plano do vencedor. Tudo pode ser pulado com o botão de confirmar."],
 	["Sensibilidade do mouse", "mouse", "m", [], "Jogo", "Velocidade da mira nas provas de pontaria."],
+	["Replays e aberturas", "replay", "l", ["Todos", "Só no fim", "Desligados"], "Transmissão", "Abertura da prova, repetição dos lances e plano do vencedor. Tudo pode ser pulado com o botão de confirmar."],
+	["Distância da câmera de TV", "tv_dist", "l", ["Perto", "Normal", "Longe"], "Transmissão", "Quanto do campo ou da quadra cabe na imagem nos esportes de time."],
+	["Altura da câmera de TV", "tv_alt", "l", ["Baixa", "Normal", "Alta"], "Transmissão", "Baixa mostra os corpos e a torcida; alta mostra melhor os espaços."],
+	["Caminho da bola no replay", "rastro", "b", [], "Transmissão", "A repetição desenha por onde a bola passou e mostra velocidade, distância, ângulo ou altura do lance."],
+	["Planos fechados nas paradas", "cortes", "b", [], "Transmissão", "Nos esportes de time, a câmera mostra de perto quem errou, quem fez ou sofreu a falta, o goleiro e o técnico enquanto a bola não volta."],
+	["Comemoração do gol", "festa", "l", ["Completa", "Curta"], "Transmissão", "Completa: o artilheiro corre, faz a festa dele e recebe o abraço do time. O botão de confirmar pula."],
 	["Comandos na tela", "dicas", "l", ["Sempre", "Automático", "Nunca"], "Placar", "No automático, a linha de comandos se recolhe depois de alguns segundos e volta quando o comando muda."],
 	["Classificação na prova", "quadro", "l", ["Completa", "Três primeiros e você", "Escondida"], "Placar", "Quanto da lista de posições fica na tela durante a disputa."],
+	["Quem recebe o passe", "alvo_passe", "b", [], "Placar", "Marca o companheiro que vai receber na direção apontada. No futebol, avisa quando ele está impedido."],
+	["Mapa do campo", "radar", "b", [], "Placar", "Posição de todos os atletas, embaixo da tela, nos esportes de time."],
 	["Fundo das placas", "placas", "n", [0.92, 1.0, 0.75, 0.55], "Placar", "Opacidade do fundo atrás dos textos do placar."],
 	["Perfil de cor", "perfil_cor", "l", Gfx.GRADES, "Imagem", "O mapa de tons AgX comprime a luz da cena. A partir da qualidade Alta, escolha a cor da imagem sem alterar o placar. Sem filtro desativa a etapa final."],
 	["Qualidade gráfica", "quality", "l", Gfx.NAMES, "Imagem", "Luz, sombra, público e nitidez. Se o jogo engasgar, baixe um nível."],
+	["Sombras", "sombra", "l", Gfx.SHADOWS, "Imagem", "Resolução e suavidade das sombras. Por qualidade segue o nível escolhido em Qualidade gráfica."],
+	["Luz indireta", "luz", "l", Gfx.LIGHTS, "Imagem", "Luz que rebate nas superfícies. Global (SDFGI) calcula o rebote no lugar inteiro ao ar livre e pede placa de vídeo forte. Vale a partir da próxima prova."],
+	["Reflexos", "reflexo", "l", Gfx.MIRRORS, "Imagem", "Reflexo dos atletas e do lugar no piso polido, nas poças e na água. Vale a partir da próxima prova."],
+	["Névoa com luz", "ar", "l", Gfx.AIRS, "Imagem", "Feixes dos refletores no ginásio e bruma iluminada ao ar livre. Vale a partir da próxima prova."],
+	["Público", "publico", "l", ["Casa cheia", "Normal", "Meia casa", "Portões fechados"], "Imagem", "Quanta gente há nas arquibancadas. Menos público também alivia a placa de vídeo. Vale a partir da próxima prova."],
 	["Desfoque de movimento", "borrao", "l", Borrao.NAMES, "Imagem", "O que corre na tela deixa rastro, como numa câmera de TV. Suave imita a transmissão de esporte; Cinema alonga o rastro. Funciona a partir da qualidade Alta."],
-	["Estabilidade 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "TAA suaviza o contorno de redes e fios em movimento. FSR 2 reconstrói a cena a partir de uma resolução menor. Disponível no renderizador Forward+."],
+	["Estabilidade 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "No Forward+, TAA suaviza o movimento e FSR 2 economiza GPU. Superamostragem combina TAA com até quatro vezes os pixels. Acima de 4K usa a resolução da tela."],
 	["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"], "Imagem", "Desenha a cena um pouco menor quando a placa de vídeo não dá conta da meta. Menus e placar continuam nítidos."],
+	["Limite de quadros", "limite", "l", ["Sem limite", "30", "60", "90", "120", "144", "240"], "Imagem", "Quadros por segundo no máximo. Limitar deixa o computador mais frio e silencioso."],
+	["Sincronia vertical", "vsync", "b", [], "Imagem", "Evita que a imagem se rasgue no movimento. Desligada, os comandos respondem um pouco antes."],
 	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],
 	["Chamadas da arena", "arena", "b", [], "Som", "Acrescenta avisos do sistema de som local nas pausas da narração."],
 	["Volume dos efeitos", "fx", "v", [], "Som", "Bola, apito, passos e batidas."],
@@ -1107,6 +1574,12 @@ const OPTS := [
 	["Volume da torcida", "crowd", "v", [], "Som", "Ambiente das arquibancadas e reações do público."],
 	["Volume do locutor", "locutor", "v", [], "Som", "Voz que apresenta a prova, os lances e a cerimônia."]]
 const ACCESS := [
+	["Perfil", "ajuda", "l", Ctl.GUIDES, "Assistências", "Acessível oferece mais ajuda. Competitivo mantém os controles originais. Simulação pede mais precisão. Ajustes individuais têm prioridade."],
+	["Posicionamento", "aux_pos", "l", Ctl.LEVELS, "Assistências", "Define quanto o atleta acompanha a bola na lateral da quadra nos jogos de raquete."],
+	["Correção do passe", "aux_dir", "l", Ctl.LEVELS, "Assistências", "Ao apontar o passe, mais ajuda favorece companheiros livres. Menos ajuda segue de perto o ângulo indicado."],
+	["Execução de gestos", "aux_exec", "l", Ctl.LEVELS, "Assistências", "Aumente para iniciar dribles e manobras com movimentos menores do analógico direito."],
+	["Tempo de reação", "aux_tempo", "l", Ctl.LEVELS, "Assistências", "Ajusta a margem para acertar a batida e encaixar ações. A janela ampliada continua disponível."],
+	["Equilíbrio", "aux_eq", "l", Ctl.LEVELS, "Assistências", "Quanto o atleta corrige a inclinação no manual e no trilho do skate ou recupera o equilíbrio no surfe."],
 	["Velocidade do jogo", "ritmo", "n", [1.0, 0.85, 0.7, 0.55], "Ajuda para jogar", "Deixa a disputa inteira mais lenta, sem mudar marcas nem regras."],
 	["Tempo para apertar", "janela", "l", ["Normal", "Maior", "Bem maior"], "Ajuda para jogar", "Aumenta a folga nos comandos que pedem a hora certa."],
 	["Arrancar", "alterna", "l", ["Segurar o botão", "Apertar uma vez"], "Ajuda para jogar", "Troca o botão segurado por um toque que liga e desliga."],
@@ -1120,6 +1593,26 @@ const ACCESS := [
 	["Tremor da câmera", "tremor", "v", [], "Ver e ouvir", "Balanço da câmera nas batidas e quedas. Zero desliga."],
 	["Legendas dos sons", "legenda", "b", [], "Ver e ouvir", "Mostra em texto os sons que importam, como apito, trave e tiro de largada."],
 	["Ler menus e avisos em voz alta", "voz", "b", [], "Ver e ouvir", "Usa a voz do sistema para ler a opção escolhida e os avisos da prova."]]
+
+
+## Seções da lista, na ordem em que aparecem.
+static func opt_sections(L: Array) -> Array:
+	var out: Array = []
+	for o: Array in L:
+		if not o[4] in out:
+			out.append(o[4])
+	return out
+
+
+## Primeira linha da seção vizinha (jump) ou da escolhida (at).
+func _opt_section(L: Array, jump: int, at: int) -> int:
+	var names := opt_sections(L)
+	var now := names.find(L[mini(sel, L.size() - 1)][4])
+	var want: String = names[at if at >= 0 else posmod(now + jump, names.size())]
+	for i in L.size():
+		if L[i][4] == want:
+			return i
+	return sel
 
 
 func _opt(o: Array, d: int) -> void:
@@ -1179,9 +1672,20 @@ func _hud(h: Hud) -> void:
 		"programa": TelasJogos.program(self, h)
 		"quadro", "quadro_livre", "final": TelasJogos.table(self, h)
 		"lista": TelasProvas.list(self, h)
+		"vida_nova": TelasVida.criar(self, h)
+		"vida": TelasVida.painel(self, h)
+		"vida_treino": TelasVida.treino(self, h)
+		"vida_tempo": TelasVida.tempo(self, h)
+		"vida_evento":
+			TelasVida.painel(self, h)
+			h.clickables.clear()
+			TelasVida.evento(self, h)
+		"vez": LocalBoard.ready(self,h)
+		"caminho": TelasPercurso.caminho(self, h)
+		"fase": TelasPercurso.fase(self, h)
 		"recordes": TelasJogos.career(self, h)
-		"opcoes": TelasInicio.options(self, h, "Opções", "opcoes", OPTS, ["Controles e botões", "Acessibilidade", "Créditos", "Voltar"])
-		"acesso": TelasInicio.options(self, h, "Acessibilidade", "acesso", ACCESS, ["Voltar"])
+		"opcoes": TelasInicio.options(self, h, "Opções", "opcoes", OPTS, ["Controles e botões", "Acessibilidade", "Créditos", "Restaurar padrão", "Voltar"])
+		"acesso": TelasInicio.options(self, h, "Acessibilidade", "acesso", ACCESS, ["Restaurar padrão", "Voltar"])
 		"creditos": TelasInicio.credits(self, h)
 		"controles": TelasInicio.pads(self, h)
 		"carrega": TelasProvas.loading(self, h)
@@ -1200,8 +1704,11 @@ func _hud(h: Hud) -> void:
 				interview.draw(h)
 			elif report_page >= 0 and sport != null:
 				TelasJogos.report(self, h)
+			elif local_duel():
+				LocalBoard.draw(self,h)
 			else:
 				TelasJogos.result(self, h)
+				TelasVida.saldo(h, vida_saldo if mode == "carreira" else {})
 		"cerimonia": TelasJogos.podium(self, h)
 	h.al = 1.0
 	if notice_t > 0.0:
@@ -1212,7 +1719,13 @@ func _hud(h: Hud) -> void:
 		h.icon("jogo", Vector2(h.W * 0.5 - nw * 0.5 + 36, y + 27), 30, Hud.NAVY)
 		h.text(Vector2(h.W * 0.5 - nw * 0.5 + 66, y + 28), notice, 24, Hud.NAVY, "texto_forte", -1)
 	if show_fps:
-		h.text(Vector2(h.W - 24, 26), "%d quadros por segundo  ·  %s  ·  qualidade %s  ·  3D a %d%%" % [Engine.get_frames_per_second(), RenderingServer.get_video_adapter_name(), str(Gfx.NAMES[Gfx.level]).to_lower(), int(Gfx.scale * 100.0)], 20, Hud.WHITE, "texto_forte", 1, 5)
+		var pixels := Vector2i(Vector2(get_tree().root.size) * Gfx.scale)
+		var display := "Podium %s  ·  %d fps  ·  %s  ·  %s  ·  3D %d × %d (%d%%)" % [
+			ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second(),
+			RenderingServer.get_video_adapter_name(), Gfx.NAMES[Gfx.level], pixels.x, pixels.y, roundi(Gfx.scale * 100)]
+		h.text(Vector2(h.W - 24, 26), display, 20, Hud.WHITE, "texto_forte", 1, 5, h.W - 48)
+		if Gfx.stats != "":
+			h.text(Vector2(h.W - 24, 52), Gfx.stats, 18, Hud.WHITE, "texto_forte", 1, 5)
 	if fade != 0.0:
 		Ui.wipe(h, fade)
 

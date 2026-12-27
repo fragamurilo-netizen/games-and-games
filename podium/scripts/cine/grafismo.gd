@@ -9,7 +9,7 @@ const TOPO := 184.0
 const LARG := 372.0
 ## Números de cada esporte de time, na ordem em que aparecem: [chave das estatísticas, título, é porcentagem?]
 const NUM := {
-	"team": [["posse", "POSSE DE BOLA", true], ["chutes", "FINALIZAÇÕES", false], ["completos", "PASSES CERTOS", false], ["roubos", "ROUBADAS DE BOLA", false], ["defesas", "DEFESAS", false]],
+	"team": [["posse", "POSSE DE BOLA", true], ["chutes", "FINALIZAÇÕES", false], ["completos", "PASSES CERTOS", false], ["roubos", "ROUBADAS DE BOLA", false], ["defesas", "DEFESAS", false], ["pressao_alta", "RETOMADAS NO ATAQUE", false], ["carrinhos_limpos", "CARRINHOS CERTOS", false]],
 	"basket": [["cestas", "CESTAS DE QUADRA", false], ["rebotes", "REBOTES", false], ["tri_ok", "DE TRÊS PONTOS", false], ["roubos", "ROUBADAS DE BOLA", false], ["tocos", "TOCOS", false]],
 	"rugby": [["posse", "POSSE DE BOLA", true], ["completos", "PASSES CERTOS", false], ["roubos", "BOLAS RECUPERADAS", false]],
 	"flag": [["completos", "PASSES COMPLETOS", false], ["roubos", "INTERCEPTAÇÕES", false]],
@@ -42,6 +42,16 @@ func gol(lado: int, quem: Dictionary, minuto: String, v: float, contra := false)
 	_gols.append({"s": lado, "nome": str(quem.get("sobrenome", "")), "min": minuto})
 	var meus := _gols.filter(func(g: Dictionary) -> bool: return g["s"] == lado and g["nome"] == str(quem.get("sobrenome", ""))).size()
 	_mostra({"tipo": "gol", "dur": 6.2, "s": lado, "p": quem, "min": minuto, "v": v * 3.6, "n": 0 if contra else meus, "contra": contra}, true)
+
+
+## O vídeo anulou o último gol deste lado.
+func tira_gol(lado: int) -> void:
+	for i in range(_gols.size() - 1, -1, -1):
+		if int(_gols[i]["s"]) == lado:
+			_gols.remove_at(i)
+			break
+	if str(_c.get("tipo", "")) == "gol":
+		_c = {}
 
 
 func _mostra(c: Dictionary, ja := false) -> void:
@@ -124,6 +134,9 @@ func _numero(d: Duel, sc: String) -> void:
 # ------------------------------------------------------------------ desenho
 
 func draw(s: Sport, h: Hud) -> void:
+	if s is Duel and s.cup != null and s.phase == "play" and not s.live and not s.no_ar():
+		GroupBoard.draw(h,s)
+		return
 	if s.phase != "play" or s.interval_active() or s.no_ar() or s.cam.subjective:
 		return
 	if _c.is_empty():

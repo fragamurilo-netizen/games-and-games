@@ -293,7 +293,7 @@ void fragment() {
 	float zlin; vec2 suv = SCREEN_UV;
 	{
 		float d0 = textureLod(prof, suv, 0.0).r;
-		vec4 w = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, d0, 1.0); zlin = -w.z / w.w;
+		vec4 w = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, d0), 1.0); zlin = -w.z / max(w.w, 0.00001);
 	}
 	float atras = max(zlin + VERTEX.z, 0.0);
 	vec3 nv = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -302,7 +302,7 @@ void fragment() {
 	desv *= bq.x * bq.y;
 	vec2 suv2 = clamp(suv + desv, 0.001, 0.999);
 	float d1 = textureLod(prof, suv2, 0.0).r;
-	vec4 w1 = INV_PROJECTION_MATRIX * vec4(suv2 * 2.0 - 1.0, d1, 1.0); float zl1 = -w1.z / w1.w;
+	vec4 w1 = INV_PROJECTION_MATRIX * vec4(suv2 * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, d1), 1.0); float zl1 = -w1.z / max(w1.w, 0.00001);
 	if (zl1 < -VERTEX.z) { suv2 = suv; zl1 = zlin; }
 	float cam_k = dist / max(-VERTEX.z, 0.01);
 	float caminho = max(zl1 + VERTEX.z, 0.0) * cam_k;

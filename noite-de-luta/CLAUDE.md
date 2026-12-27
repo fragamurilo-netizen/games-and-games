@@ -75,6 +75,15 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.99.0 (código 246)
+
+Rodada 214 do HANDOFF. Tela **Fighter Stats** (`fighter_stats`): a categoria em ordem numa medida, a página de números de
+cada lutador e o frente a frente; contas em `scripts/systems/fighter_stats.gd`, prova `fighter_stats_runner`. Na luta 3D:
+gestos entre os golpes (`guard_play.gd`), clinch que fecha a distância (`FightStage2D._close_in`), pegada de cintura
+defendida com as mãos presas (`_lock_stuffed`), direção de câmera nova (`FightView3D.LIVE`, `ROTATION`, `_pick_side`),
+cor de transmissão, cabelo sem grisalho no contraluz e torcida que sai de foco na lente longa. Como funciona: "Gestos
+entre os golpes" e "Câmeras da luta" em [docs/LUTA_3D.md](docs/LUTA_3D.md).
+
 ## O que entrou na 3.98.0 (código 245)
 
 Rodada 213 do HANDOFF. Corpos da luta 3D: a pele perde o laranja e ganha cor por região, esforço e brilho em manchas

@@ -96,5 +96,6 @@ void light() {
 	float nl = clamp(dot(NORMAL, LIGHT) * .7 + .3, 0., 1.);
 	DIFFUSE_LIGHT += (nl * .75 + .25 * sl * nl) * ATTENUATION * LIGHT_COLOR / PI;
 	float s1 = pow(max(0., sl * sv - tl * tv), mix(26., 60., damp_k));
-	SPECULAR_LIGHT += (vec3(.018) + ALBEDO * .22) * (.25 + 1.3 * gloss) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
+	// O brilho leva a cor do fio: neutro e forte, o contraluz deixava o cabelo preto grisalho.
+	SPECULAR_LIGHT += (vec3(.0045) + ALBEDO * .20) * (.25 + 1.3 * gloss) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
 }

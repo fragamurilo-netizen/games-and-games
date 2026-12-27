@@ -17,6 +17,7 @@ global uniform float stadium_rain;
 varying float saturation;
 uniform float comp_barba = 0.0;    // metros
 uniform float comp_couro = 0.0;
+uniform float chevron = 0.0;
 uniform float lados = 0.72;        // comprimento da barba nas bochechas, em partes do queixo
 uniform vec3 groom = vec3(0.0);    // fase individual, inclinação do bigode, só a borda do penteado
 uniform float altura = 1.75;
@@ -54,18 +55,28 @@ void vertex() {
 	float curl = mix(0.25,0.82,crespo) + 0.13 * field;
 	float jaw = barba ? smoothstep(0.018,0.055,abs(UV.x)) : 0.0;
 	float collar = barba ? smoothstep(0.011,0.061, -UV.y) : 0.0;
-	float cheio = barba ? dens * (0.985 + 0.094 * field) : mix(1.0, 0.62, rim);
+	float cheio = barba ? sqrt(dens) * (1.04 + 0.12 * field) : mix(1.0, 0.83, rim);
+	// A penugem acompanha os fios presos e vira gradualmente em
+	// direção à orelha. O perfil fino evita uma linha de tinta.
+	float front = rim * (1.0 - smoothstep(0.89, 1.32, UV.x));
 	float comp = barba ? comp_barba * mix(lados, 1.0, clamp(CUSTOM0.w - 1.0, 0.0, 1.0)) : comp_couro;
 	// na borda os fios ficam mais curtos e mais raros
-	comp *= mix(0.67, 1.15, r2) * mix(0.40, 1.0, smoothstep(0.08, 0.83, mask));
+	comp *= mix(0.67, 1.15, r2) * mix(barba ? 0.26 : 0.40, 1.0, smoothstep(0.08, 0.88, mask));
 	comp *= 1.0 + (barba ? 0.12 : 0.074) * field;
 	// Abaixo da costeleta o corte perde comprimento e reencontra
 	// a mandíbula. O bigode se divide nos dois lados do filtro.
 	comp *= 1.0 - 0.30 * jaw * smoothstep(0.008,0.041,UV.y);
 	comp *= 1.0 - 0.24 * lip * (1.0 - smoothstep(0.001,0.006,abs(UV.x)));
-	comp = mix(comp, min(comp, 0.0063 + 0.0017 * groom.y), lip);
-	comp *= mix(1.0, 0.60, rim);
-	bool some = r3 > cheio * smoothstep(0.16, 0.72, mask) || comp < 0.0004 || (!barba && (cap > 0.5 || (headband > 0.5 && UV.y > 0.042 && UV.y < 0.085)));
+	// No chevron os pelos terminam quase na mesma altura sobre o lábio.
+	// O comprimento é limitado pela distância à boca enquanto o centro
+	// fica curto e a extremidade segue o canto natural do sorriso.
+	float lip_length = 0.0063 + 0.0017 * groom.y;
+	float guide = clamp(UV.y - 0.0026 + 0.005 * smoothstep(0.012, 0.024, abs(UV.x)), 0.0017, 0.011);
+	comp = mix(comp, min(comp, mix(lip_length, guide, chevron)), lip);
+	comp *= mix(1.0, 0.69, rim);
+	// A barba rareia na bochecha e no pescoço em dois ou três centímetros, sem contorno de pincel.
+	float patchy = barba ? 0.13 * field + 0.10 * sin(61.0 * UV.x - 47.0 * UV.y + 2.0 * groom.x) : 0.0;
+	bool some = r3 > cheio * smoothstep(barba ? 0.05 : mix(0.16, 0.052, front), barba ? 0.92 : 0.72, mask + patchy * smoothstep(0.04, 0.30, mask) * (1.0 - mask)) || comp < 0.0004 || (!barba && (cap > 0.5 || (headband > 0.5 && UV.y > 0.042 && UV.y < 0.085)));
 	// a barba cai com o peso, o cabelo curto fica mais em pé; o crespo enrola
 	// Bigode segue o arco até o canto da boca. Na testa os fios nascem para cima.
 	vec3 comb = vec3(sign(UV.x) * (0.57 + 0.23 * groom.y), -0.37, 0.06);
@@ -74,9 +85,10 @@ void vertex() {
 	if (barba) {
 		vec3 jaw_dir = vec3(-sign(UV.x) * (0.28 * jaw + 0.13 * collar) + 0.075 * field, -1.0, -0.17 * jaw + 0.11);
 		vec3 fan = mix(comb,vec3(sign(UV.x) * 0.28,-0.82,0.03), smoothstep(0.009,0.027,abs(UV.x)));
+		fan = mix(fan, vec3(sign(UV.x) * 0.38, -0.92, 0.12), chevron);
 		desce = giro * normalize(mix(jaw_dir,fan,lip));
 	}
-	float cai = barba ? mix(1.1, 1.6, smoothstep(0.002, 0.012, comp)) : mix(1.5, 0.65, smoothstep(0.002, 0.008, comp));
+	float cai = barba ? mix(1.46, 1.91, smoothstep(0.002, 0.012, comp)) : mix(1.5, 0.65, smoothstep(0.002, 0.008, comp));
 	cai += lip * 0.58;
 	// A água alinha tufos adjacentes e pesa nas pontas compridas.
 	cai *= 1.0 + saturation * (barba ? 0.42 : 0.23);
@@ -90,8 +102,10 @@ void vertex() {
 		d = normalize(d - NORMAL * (dot(d, NORMAL) - 0.17));
 		raiz += NORMAL * 0.0005;
 	}
-	float fio_m = farto * (barba ? 0.000258 : 0.000247) * mix(0.8, 1.25, r4) * mix(1.0, 1.35, crespo);
-	float larg = (barba ? 0.00262 : 0.00335) * farto;
+	float fio_m = farto * (barba ? 0.000185 : 0.000208) * mix(0.8, 1.25, r4) * mix(1.0, 1.35, crespo);
+	float larg = (barba ? 0.00205 : 0.00305) * farto;
+	fio_m *= 1.0 - 0.38 * front;
+	larg *= 1.0 - 0.18 * front;
 	// a lâmina fica de frente para quem olha
 	vec3 olho = normalize((inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz - raiz);
 	vec3 w = normalize(cross(d, olho) + lado * 0.05) * larg;
@@ -133,7 +147,7 @@ void fragment() {
 		float ate = mix(0.54, 1.0, h1(k + 3.1));
 		// A largura mínima era de quase um pixel por fio. Num rosto menor
 		// isso fechava o tufo todo, inclusive na barba de poucos dias.
-		float g = max(fino.x * mix(0.98, 0.26, y / ate), min(px * 0.49, 0.15)) * 0.5;
+		float g = max(fino.x * mix(0.98, 0.26, y / ate), min(px * 0.39, 0.12)) * 0.5;
 		float e = (abs(fio.x - c) - g) / g + (y > ate ? 9.0 : 0.0);
 		if (y <= ate) {
 			float larg = max(px, 1e-5);
@@ -159,19 +173,21 @@ void fragment() {
 	// de longe os tons vizinhos se misturam num só: sorteio por fio ali vira pontilhado
 	float perto_ = 1.0 - smoothstep(0.045, 0.21, px);
 	junto = 1.0 - perto_;
-	float r = mix(0.52, h1(sorte + 0.31), mix(0.25, 1.0, perto_));
+	float r = mix(0.52, h1(sorte + 0.31), mix(0.09, 1.0, perto_));
 	float strand = barba ? 1.0 : 0.0;
 	float edge = smoothstep(-0.85, 0.0, min(perto, 0.0));
 	col *= (0.77 + 0.39 * smoothstep(0.03,0.96,y)) * (1.0 - 0.18 * edge);
 	col += vec3(0.031,0.023,0.017) * strand * smoothstep(0.92,1.0,r);
 	// fio a fio o tom muda, e alguns são mais claros e quentes
-	col *= mix(0.62, 1.22, r);
+	// Aproxime o tom de cada fio do conjunto que o cerca.
+	// Na barba clara as pontas ao sol conservam o pigmento.
+	col *= mix(0.73, 1.30, r) * (1.0 + 0.24 * strand * smoothstep(0.045, 0.25, cl));
 	// Os fios curtos junto à testa conservam o cobre mais escuro
 	// da raiz, inclusive quando as pontas estão iluminadas.
 	float copper = smoothstep(0.062, 0.214, hair_col.r - hair_col.g) * (1.0 - smoothstep(0.15,0.36,hair_col.b));
 	col *= mix(vec3(1.0), vec3(0.67,0.47,0.39), barba ? 0.0 : copper);
 	col = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.015, 0.009, 0.003), step(0.84, h1(sorte + 0.77)) * 0.6 * perto_);
-	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(0.86, 1.22, y) * mix(1.0, 0.54, saturation);
+	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(barba ? 0.42 : 0.66, 1.26, smoothstep(0.0, 0.85, y)) * mix(1.0, 0.54, saturation);
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
 	}
@@ -179,7 +195,7 @@ void fragment() {
 	// o tom mesmo de frente para um refletor.
 	ROUGHNESS = mix(0.65, 0.53, saturation);
 	SPECULAR = 0.11;
-	AO = mix(0.65, 1.0, y);
+	AO = mix(barba ? 0.38 : 0.56, 1.0, y);
 	AO_LIGHT_AFFECT = 0.55;
 }
 
@@ -190,5 +206,6 @@ void light() {
 	float dif = clamp((nl + 0.30) / 1.30, 0.0, 1.0) * mix(1.0, mix(sqrt(max(1.0 - tl * tl, 0.0)), 0.80, 0.7 * junto), 0.55);
 	DIFFUSE_LIGHT += dif * ATTENUATION * LIGHT_COLOR / PI;
 	float h = dot(T, normalize(LIGHT + VIEW));
-	SPECULAR_LIGHT += pow(sqrt(max(1.0 - h * h, 0.0)), mix(45.0, 78.0, saturation)) * (0.027 + 0.010 * saturation) * mix(1.0, 0.16, junto) * smoothstep(-0.2, 0.3, nl) * ATTENUATION * LIGHT_COLOR / PI;
+	float sharpness = mix(45.0, 78.0, saturation) * mix(1.0, 0.47, junto);
+	SPECULAR_LIGHT += pow(max(1.0 - h * h, 0.0), sharpness * 0.5) * (0.027 + 0.010 * saturation) * mix(1.0, 0.16, junto) * smoothstep(-0.2, 0.3, nl) * ATTENUATION * LIGHT_COLOR / PI;
 }

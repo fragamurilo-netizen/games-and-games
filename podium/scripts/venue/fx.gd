@@ -7,10 +7,12 @@ static func burst(parent: Node3D, kind: String, amount := 40) -> GPUParticles3D:
 	var D := {
 		# cor, tamanho, vel min, vel max, abertura, gravidade, vida
 		"agua": [Color(0.92, 0.97, 1.0, 0.9), 0.05, 1.2, 4.2, 40.0, 9.8, 0.75],
-		"poeira": [Color("#c9b48c", 0.55), 0.12, 0.4, 1.8, 70.0, 1.2, 0.9],
+		"poeira": [Color("#b9a27a", 0.15), 0.52, 0.3, 1.5, 75.0, 0.25, 1.1],
 		"areia": [Color("#dcc28e", 0.95), 0.016, 0.9, 3.6, 42.0, 9.8, 0.75],
 		"terra": [Color("#8a6238"), 0.045, 1.0, 3.4, 45.0, 9.8, 0.7],
-		"magnesio": [Color(1, 1, 1, 0.16), 0.10, 0.2, 0.9, 90.0, 0.4, 1.3],
+		"saibro": [Color("#c06a44", 0.20), 0.34, 0.3, 1.3, 60.0, 0.9, 0.9],
+		"grama": [Color("#6d8a3c", 0.95), 0.012, 0.7, 2.4, 55.0, 9.8, 0.55],
+		"magnesio": [Color(0.93, 0.94, 0.95, 0.13), 0.34, 0.15, 0.8, 90.0, 0.25, 1.5],
 		"faisca": [Color("#ffd870"), 0.02, 1.0, 3.5, 90.0, 6.0, 0.35],
 		"prato": [Color("#ff7a2a"), 0.05, 1.5, 6.0, 180.0, 9.8, 1.0],
 		"suor": [Color(0.9, 0.95, 1.0, 0.8), 0.018, 1.0, 3.0, 60.0, 9.8, 0.45],
@@ -39,10 +41,47 @@ static func burst(parent: Node3D, kind: String, amount := 40) -> GPUParticles3D:
 	gt.gradient = g
 	m.color_ramp = gt
 	p.process_material = m
-	p.draw_pass_1 = _quad(float(d[1]))
+	if kind == "agua" or kind == "suor":
+		# a gota estica no rumo da queda; o eixo Y da partícula leva esse rumo até o desenho
+		m.particle_flag_align_y = true
+		m.scale_min = 0.35
+		m.scale_max = 1.5
+		m.damping_min = 0.2
+		m.damping_max = 1.4
+		p.draw_pass_1 = _drops(1.0 if kind == "agua" else 0.55, 1.0 if kind == "agua" else 0.0)
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind == "agua":
+			p.amount = int(amount * 2.2)
+	elif kind in ["poeira", "magnesio", "saibro"]:
+		p.draw_pass_1 = _nuvem(float(d[1]))
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.damping_min = 0.8
+		m.damping_max = 2.2
+	else:
+		p.draw_pass_1 = _quad(float(d[1]))
 	p.visibility_aabb = AABB(Vector3(-6, -3, -6), Vector3(12, 12, 12))
 	parent.add_child(p)
 	return p
+
+
+static func _nuvem(s: float) -> Mesh:
+	var q := QuadMesh.new()
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://assets/shaders/poeira.gdshader")
+	mt.set_shader_parameter("tamanho", s)
+	q.material = mt
+	return q
+
+
+static func _drops(size: float, tufts: float) -> Mesh:
+	var q := QuadMesh.new()
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://assets/shaders/respingo.gdshader")
+	mt.set_shader_parameter("atlas", AguaTexturas.mar("respingo"))
+	mt.set_shader_parameter("grossura", size)
+	mt.set_shader_parameter("tufos", tufts)
+	q.material = mt
+	return q
 
 
 static func _quad(s: float) -> Mesh:

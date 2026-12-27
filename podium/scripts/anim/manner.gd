@@ -42,6 +42,12 @@ var _set := false
 var _step_delta := 0.0
 var _step_rate := 0.0
 var _tracking := false
+var _velocity := Vector3.ZERO
+var _incline := Vector3.ZERO
+var _incline_rate := Vector3.ZERO
+var _cut_load := Vector2.ZERO
+var _cut_rate := Vector2.ZERO
+var _loaded := false
 
 
 ## Tira o jeito do perfil. Sem perfil (figurante, teste) fica tudo neutro.
@@ -118,9 +124,23 @@ func field_stride(a: Athlete, dt: float) -> void:
 	var rate := (step - _step_delta) / (dt * TAU * clampf(1.25 + 0.14 * speed, 1.25, 2.4))
 	_step_rate = lerpf(_step_rate, clampf(rate, -1.0, 1.0), 1.0 - exp(-dt * 28.0)) if _tracking else 0.0
 	_step_delta = step
+	# O comando pode inverter em um quadro. O quadril precisa carregar o
+	# apoio antes de devolver o peso, mesmo se o analógico já voltou.
+	var target := Vector2(clampf((speed - a._dw.dot(a._dv.normalized())) / 5.0, 0.0, 1.0),
+		clampf(a._dturn * 0.38 + direction.x * 0.59, -1.0, 1.0))
+	if not _tracking or dt > 0.085:
+		_cut_load = target
+		_cut_rate = Vector2.ZERO
+	else:
+		var response := (32.0 if a._lk_on[0] or a._lk_on[1] else 23.0) * cadence
+		var offset := _cut_load - target
+		var momentum := _cut_rate + response * offset
+		var damp := exp(-response * dt)
+		_cut_load = target + (offset + momentum * dt) * damp
+		_cut_rate = (_cut_rate - response * momentum * dt) * damp
 	_tracking = true
-	var brake := clampf((speed - a._dw.dot(a._dv.normalized())) / 5.0, 0.0, 1.0)
-	var cut := clampf(a._dturn * 0.38 + direction.x * 0.59, -1.0, 1.0)
+	var brake := _cut_load.x
+	var cut := _cut_load.y
 	var forward := smoothstep(-0.24, 0.90, direction.z)
 	var weight := smoothstep(0.85, 2.62, speed) * lerpf(0.49, 0.95, forward)
 	var amplitude := lerpf(0.46, 1.0, forward) * (1.0 - 0.30 * brake)
@@ -128,7 +148,8 @@ func field_stride(a: Athlete, dt: float) -> void:
 	# A base desce antes do giro. O peito mantém o alvo à vista.
 	var crouch := (brake * 0.035 + absf(cut) * 0.018) * weight
 	p.hip.y -= crouch
-	p.q[Bn.COLUNA] = Quaternion(Vector3.UP, cut * 0.11 * weight) * p.q[Bn.COLUNA]
+	p.q[Bn.COLUNA] = Quaternion(Vector3.UP, cut * 0.064 * weight) * p.q[Bn.COLUNA]
+	p.q[Bn.PEITO] = Quaternion(Vector3.UP, cut * 0.046 * weight) * p.q[Bn.PEITO]
 	p.q[Bn.PESCOCO] = Quaternion(Vector3.UP, -cut * 0.085 * weight) * p.q[Bn.PESCOCO]
 
 
@@ -229,12 +250,56 @@ func _balance(p: Pose, speed: float, w: float) -> void:
 	p.q[3] = chest.inverse() * Quaternion(Vector3.RIGHT, head) * neck
 
 
+## Nas arrancadas e cortes, o tronco se inclina na direção da aceleração.
+## A referência é a quadra: virar só a cabeça ou trocar de orientação
+## correndo reto não introduz força lateral. O pé que apoia já permite
+## empurrar, no balanço permanece principalmente o embalo anterior.
+func _transfer(a: Athlete, dt: float, active: bool, freedom: float) -> void:
+	if not active or a.inertia._n < 2 or dt > 0.075:
+		_loaded = false
+		_incline = Vector3.ZERO
+		_incline_rate = Vector3.ZERO
+		return
+	if dt <= 0.0001:
+		return
+	var basis := a.global_basis if a.is_inside_tree() else a.basis
+	var speed := basis * Vector3(a._dv.x, 0.0, a._dv.y) if a.mode == 3 else a._nv
+	speed.y = 0.0
+	var acc := (speed - _velocity) / dt if _loaded else Vector3.ZERO
+	_velocity = speed
+	_loaded = true
+	var load := 1.0 if a._lk_on[0] or a._lk_on[1] else 0.42
+	var goal := acc.limit_length(14.0) * (0.012 * load * (1.0 - 0.17 * a.cansaco))
+	# Mola criticamente amortecida em tempo contínuo. A desaceleração
+	# inclina no sentido contrário sem reiniciar a passada nem a guarda.
+	var omega := 24.0 * cadence
+	var offset := _incline - goal
+	var momentum := _incline_rate + offset * omega
+	var decay := exp(-omega * dt)
+	_incline = goal + (offset + momentum * dt) * decay
+	_incline_rate = (_incline_rate - momentum * omega * dt) * decay
+	var angle := _incline.length() * freedom
+	if angle < 0.0002:
+		return
+	var axis := basis.inverse() * Vector3.UP.cross(_incline)
+	var turn := Quaternion(axis.normalized(), angle)
+	var q := a.pose.q
+	var root := q[Bn.RAIZ]
+	q[Bn.COLUNA] = root.inverse() * turn * root * q[Bn.COLUNA]
+	var chest := root * q[Bn.COLUNA] * q[Bn.PEITO]
+	# O labirinto estabiliza o olhar, o alvo explícito de IK vem depois.
+	var counter := Quaternion.IDENTITY.slerp(turn.inverse(), 0.74)
+	q[Bn.PESCOCO] = chest.inverse() * counter * chest * q[Bn.PESCOCO]
+
+
 ## on: se o movimento de agora aceita o jeito (corrida, caminhada, espera); arms: quanto os braços estão livres;
 ## run: velocidade (m/s); tired, pant: 0 a 1.
 func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 	if not _set and not a.info.is_empty():
 		read(a.info, a.spec)
 	_w = move_toward(_w, 1.0 if on else 0.0, dt * 3.5)
+	var available: bool = on and not a.root_motion and not a.held[0] and not a.held[1] and not a.flinch.on
+	_transfer(a, dt, available and (a.mode == 3 or Athlete.LOCO.has(a.clip)), _w * arms)
 	# Durante a queda a simulação assume os braços e o apoio das mãos.
 	# Reaplicar o balanço da corrida sobre essas rotações pode inverter o ombro.
 	if _w <= 0.0 or a.mode == 4 or not a._rise.is_empty():

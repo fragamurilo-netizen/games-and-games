@@ -173,8 +173,77 @@ func looks() -> void:
 	check(randi() == expected, "sorteio global alterado pela aparência")
 
 
+## O molde do esporte deve aparecer na malha, sem mudar juntas, alcance
+## ou desempenho. A ficha antiga sem os novos campos conserva seu formato.
+func section_shapes() -> void:
+	var base: Dictionary = Roster.person(Roster.event("100m"), "BRA", 71)["spec"].duplicate(true)
+	base.porte.erase("contornos")
+	var neutral := AthleteBody._shape(base)
+	var old: PackedVector3Array = neutral[0]
+	var shape: Dictionary = base.duplicate(true)
+	shape.porte.contornos = {}
+	check(AthleteBody._shape(shape)[0] == old, "compatibilidade da malha anterior")
+	var neutral_fitness := Person.Physique.fitness(base)
+	var neutral_mass := Person.Physique.weight_kg(base, false)
+	var knee: Vector3 = neutral[1]["l-knee"]
+	var hip: Vector3 = neutral[1]["l-upper-leg"]
+	var ankle: Vector3 = neutral[1]["l-ankle"]
+	var shoulder: Vector3 = neutral[1]["l-shoulder"]
+	var elbow: Vector3 = neutral[1]["l-elbow"]
+	var changed := {}
+	for key: String in ["natacao","ginastica","atletismo","maratona","esqui","snowboard","futebol","basquete"]:
+		shape.porte.contornos = Person.Physique.contours(key, 0, 0, 0, 0, 0)
+		var current := AthleteBody._shape(shape)
+		var pts: PackedVector3Array = current[0]
+		check(neutral[1] == current[1] and neutral[2] == current[2], "juntas e ossos de " + key)
+		check(Person.Physique.fitness(shape) == neutral_fitness, "atributos de " + key)
+		check(Person.Physique.weight_kg(shape, false) == neutral_mass, "massa de " + key)
+		var radius := Vector3.ZERO
+		var max_move := 0.0
+		for i in MhBase._parts["pele"]["v"]:
+			var y := old[i].y
+			var d := pts[i].distance_to(old[i])
+			max_move = maxf(max_move, d)
+			if y > elbow.y and y < shoulder.y:
+				radius.x = maxf(radius.x, d)
+			elif y > knee.y and y < hip.y:
+				radius.y = maxf(radius.y, d)
+			elif y > ankle.y and y < knee.y:
+				radius.z = maxf(radius.z, d)
+		check(max_move > 0.0001 and max_move < 0.020, "deslocamento local de " + key)
+		changed[key] = radius
+		print("Contorno %s · tronco e braços %.1f mm · coxa %.1f mm · perna %.1f mm" % [key, radius.x * 1000.0, radius.y * 1000.0, radius.z * 1000.0])
+	check(changed.natacao.x > changed.atletismo.x, "relevo de tronco e braços")
+	check(changed.esqui.y > changed.snowboard.y, "perfis distintos de neve")
+	check(changed.futebol.z > changed.natacao.z, "relevo de panturrilha")
+
+
+func winter_stature() -> void:
+	for id: String in ["ski_m", "ski_f", "snow_m", "snow_f"]:
+		var ev := Roster.event(id)
+		var ref: Vector4 = Person.Physique.HEIGHTS[ev.forte]
+		var female := id.ends_with("_f")
+		var mean := 0.0
+		var second := 0.0
+		for i in 128:
+			var spec: Dictionary = Roster.person(ev, "FRA", 610 + i)["spec"]
+			var cm := float(spec.altura) * 100.0
+			mean += cm / 128.0
+			second += cm * cm / 128.0
+		var sd := sqrt(maxf(second - mean * mean, 0.0))
+		check(absf(mean - (ref.y if female else ref.x)) < 1.75, id + " centro da estatura")
+		check(absf(sd - (ref.w if female else ref.z)) < 1.55, id + " dispersão de estatura")
+		print("%s · n=128 · altura %.1f ± %.1f cm" % [id, mean, sd])
+
+
 func _ready() -> void:
 	AthleteBody.warm_up()
+	section_shapes()
+	winter_stature()
+	if "--contornos" in OS.get_cmdline_user_args():
+		print("Contornos e estaturas de inverno, %d falhas" % bad)
+		get_tree().quit(1 if bad > 0 else 0)
+		return
 	wardrobe()
 	portraits()
 	legs_and_ink()

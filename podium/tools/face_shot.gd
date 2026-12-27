@@ -1,7 +1,7 @@
 extends Node
 ## Retratos de perto de gente de vários países. Salva /tmp/rosto.jpg (ou --out=).
 ## --lente=graus (menor = mais perto) --suor=0..1 --esforco=0..1 --canais=boca:0.5;bico:1,... (FineHead, um grupo por pessoa)
-## --sd=N --ev=100m --paises=BRA,JPN,SWE,FRA,NGA,IND --cabelos=rabo,tranca --barbas=cheia:0.012,bigode:0.007 --giro=graus
+## --sd=N --ev=100m --paises=BRA,JPN,SWE,FRA,NGR,IND --cabelos=rabo,tranca --barbas=cheia:0.012,bigode:0.007 --giro=graus
 func _ready() -> void:
 	AthleteBody.warm_up()
 	var w := Node3D.new()
@@ -10,7 +10,7 @@ func _ready() -> void:
 	var sd := 1
 	var hs := PackedStringArray()
 	var bs := PackedStringArray()
-	var cs := PackedStringArray(["BRA", "JPN", "SWE", "FRA", "NGA", "IND"])
+	var cs := PackedStringArray(["BRA", "JPN", "SWE", "FRA", "NGR", "IND"])
 	var evs := PackedStringArray(["100m", "volei_f"])
 	var yaw := 0.0
 	var exs := PackedStringArray()
@@ -44,6 +44,11 @@ func _ready() -> void:
 			chs = s.substr(9).split(",")
 		if s.begins_with("--out="):
 			out = s.substr(6)
+	for code in cs:
+		if Person.country(code)["cod"] != code:
+			push_error("Delegação inválida em --paises=%s. Use os códigos de data/paises.json." % code)
+			get_tree().quit(2)
+			return
 	var n := cs.size()
 	var gap := 0.27
 	var x := -gap * (n - 1) * 0.5

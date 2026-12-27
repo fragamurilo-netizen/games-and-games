@@ -33,6 +33,12 @@ func _ready() -> void:
 		s.step(1.0 / 60.0)
 		n += 1
 	Sport.draw_anim = true
+	if OS.has_environment("SEM_TORCIDA"):
+		for mi in s.find_children("*", "MultiMeshInstance3D", true, false):
+			var cm := (mi as MultiMeshInstance3D).material_override as ShaderMaterial
+			if cm != null and cm.shader != null and "crowd" in cm.shader.resource_path:
+				(mi as Node3D).visible = false
+	print("montou em %d ms" % Time.get_ticks_msec())
 	var c := Camera3D.new()
 	add_child(c)
 	c.far = 2000.0

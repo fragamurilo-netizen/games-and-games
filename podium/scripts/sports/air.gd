@@ -136,6 +136,7 @@ class Fly:
 	var lead := 1.0                # quadros de antecedência da IA (o robô de teste passa pelo controle: 2)
 	var prev_a := false
 	var award := 0.0
+	var boia := false              # já voltou à superfície
 
 
 ## Uma apresentação: um salto ornamental (um ou dois atletas), uma série de trampolim ou um salto sobre a mesa.
@@ -153,6 +154,7 @@ class Act:
 	var k := 0
 	var ring := -1.0
 	var over := false
+	var reagiu := false
 	var pts := 0.0
 	var res: Dictionary = {}
 	var pa := false                # botões no quadro anterior
@@ -694,7 +696,39 @@ func _new_act(i: int, ai: bool) -> Act:
 	return c
 
 
+## Entre um salto e outro a imagem fica com quem acabou de saltar: o saltador boia e olha as notas, em vez de a câmera mostrar
+## a plataforma vazia.
+var eco: Act
+
+
+func _after(dt: float) -> void:
+	super._after(dt)
+	if not Sport.draw_anim:
+		return
+	if water != null:
+		water.avancar(dt)
+	if eco != null:
+		eco.t += dt
+		for f: Fly in eco.fl:
+			_volta_da_agua(eco, f, dt)
+
+
+func _limpa_eco() -> void:
+	if eco == null:
+		return
+	for f: Fly in eco.fl:
+		f.a.visible = false
+	eco = null
+
+
+func _fica(c: Act) -> void:
+	if kind in ["plataforma", "trampolim"] and not c.ghost and Sport.draw_anim:
+		eco = c
+		c.t = maxf(c.t, 1.36)
+
+
 func _act_begin() -> void:
+	_limpa_eco()
 	cur = _new_act(me, false)
 	view = cur
 	A().visible = true
@@ -722,6 +756,7 @@ func _shown(i: int) -> bool:
 func _rival_turn(i: int) -> void:
 	var c := _new_act(i, true)
 	if _shown(i):
+		_limpa_eco()
 		rv = c
 		view = c
 		A().visible = false
@@ -838,6 +873,7 @@ func _tick(dt: float) -> void:
 			_tick_add(me, c)
 			slow = 1.0
 			view = null
+			_fica(c)
 			done(c.pts)
 	elif rv != null:
 		_act_step(rv, dt)
@@ -848,8 +884,13 @@ func _tick(dt: float) -> void:
 			A(c.i).visible = false
 			if duo:
 				mate(c.i).visible = false
+			_fica(c)
 			_tick_add(c.i, c)
 			rival_done(c.i, c.pts, 0.5)
+	if eco != null and view == null:
+		eco.t += dt
+		for f: Fly in eco.fl:
+			_volta_da_agua(eco, f, dt)
 	_cams(dt)
 
 
@@ -899,7 +940,7 @@ func _pop_q(c: Act, qq: float) -> void:
 func _fly_new(c: Act, a: Athlete) -> Fly:
 	var f := Fly.new()
 	f.a = a
-	f.timing = game_plan if _mine(c) else 0.0
+	f.timing = athlete_plan(c.i)
 	var tr := c.tr
 	f.pos = str(tr["pos"])
 	f.sgn = float(tr["sgn"])
@@ -1245,16 +1286,36 @@ func _dive_step(c: Act, dt: float) -> void:
 		"agua":
 			if vis:
 				for f: Fly in c.fl:
+					if c.t > 1.35:
+						_volta_da_agua(c, f, dt)
+						continue
 					f.com.y -= maxf(1.5, 11.0 - c.t * 16.0) * dt
 					f.com.z += 0.4 * dt
 					f.a.position = f.com
 					if f.com.y < -1.6:
 						f.a.visible = false
-			if c.ghost or c.t > (3.4 if mine else 2.4) or (mine and c.t > 1.4 and Ctl.hit("a")):
+			if c.ghost or c.t > (4.8 if mine else 3.6) or (mine and c.t > 2.2 and Ctl.hit("a")):
 				c.over = true
 	if duo and c.fl[0].live and c.fl[1].live:
 		c.sync_sum += absf((c.fl[0].ang - c.fl[0].target) - (c.fl[1].ang - c.fl[1].target))
 		c.sync_n += 1
+
+
+## Volta à superfície à frente de onde entrou, virado para as câmeras, tira a água do rosto e reage às notas.
+func _volta_da_agua(c: Act, f: Fly, _dt: float) -> void:
+	var a := f.a
+	var t0 := c.t - 1.35
+	if not a.visible or not f.boia:
+		f.boia = true
+		a.visible = true
+		a.ik = {}
+		a.rotation = Vector3(0, atan2(8.0, 4.0), 0)
+		water.bate(Vector3(f.com.x, -0.12, f.com.z + 0.9), 0.7, 0.3)
+		Sfx.play("mergulho_limpo", 0.25, 1.3)
+	var nota := 1.0 if f.award >= 8.8 else (0.6 if f.award >= 7.8 else (0.0 if f.award >= 6.0 else -0.7))
+	a.position = Vector3(f.com.x, lerpf(-0.95, -0.12, smoothstep(0.0, 0.4, t0)), f.com.z + 0.9)
+	a.set_rig(Moves.boia(maxf(0.0, t0 - 0.15), nota, a.hip_h / 0.95, 0.4 if f == c.fl[0] else 0.0), 0.12)
+	a.grip = [0.2, 0.95 if nota >= 0.7 and t0 > 1.3 else 0.2]
 
 
 func _dive_launch(c: Act, f: Fly) -> void:
@@ -1281,6 +1342,9 @@ func _dive_fly(c: Act, f: Fly, dt: float) -> void:
 		return
 	var done_now := _fly_step(f, dt, _inp(c, f))
 	if not c.ghost:
+		# O salto troca o pivô dos pés pelo centro de massa sem deslocar a pose anterior.
+		if f.air_t <= dt + 0.000001:
+			f.a.muda_base(f.com, PI if f.back else 0.0)
 		_fly_pose(f, "salto")
 	if done_now:
 		f.t_in = c.clock
@@ -1490,13 +1554,22 @@ func _bed_step(c: Act, dt: float) -> void:
 				if c.stuck:
 					if c.t < 0.3:
 						_pose_bounce(a, _bed_at(c), 0.25 * (1.0 - c.t / 0.3))
-					else:
+					elif c.t < 1.15:
 						a.set_rig(_salute(a, 0.0), 0.3)
+					elif not c.reagiu:
+						c.reagiu = true
+						a.play("parado", {"blend": 0.35})
+						Reage.lance(a, 0.9 if float(c.res["E"]) >= 16.0 else 0.4)
 				else:
 					_pose_bounce(a, _bed_at(c) + Vector3(0, 0.6 * sin(clampf(c.t / 0.8, 0, 1) * PI), 0), 0.0)
-			if c.t > (2.6 if mine else 1.6) or c.ghost:
+			if c.t > (3.4 if mine else 2.4) or c.ghost:
 				c.over = true
 		"caiu":
+			if vis and c.t > 0.9 and not c.reagiu:
+				# senta na lona e lamenta: a série acabou ali
+				c.reagiu = true
+				a.set_rig({"hip": Vector3(0, 0.16, 0), "rot": Vector3(-8, 0, 0), "spine": Vector3(38, 0, 0), "head": Vector3(26, 0, 0), "hl": Vector3(0.19, 0.42, 0.38), "hr": Vector3(-0.19, 0.42, 0.38), "fl": Vector3(0.16, 0.06, 0.52), "fr": Vector3(-0.16, 0.06, 0.48), "flf": Vector3(0.2, 0.2, 1), "frf": Vector3(-0.2, 0.2, 1)}, 0.55)
+				Reage.leve(a, -0.9)
 			if c.t > (2.6 if mine else 1.6) or c.ghost:
 				c.over = true
 
@@ -1723,7 +1796,18 @@ func _vault_step(c: Act, dt: float) -> void:
 			if land:
 				_vault_land(c, f)
 		"chegada":
-			if c.ghost or c.t > (3.2 if mine else 2.2) or (mine and c.t > 1.5 and Ctl.hit("a")):
+			if vis and c.t > 1.5 and not c.reagiu:
+				# cumprimenta os juízes primeiro; a reação vem depois
+				c.reagiu = true
+				var E := float(c.res["E"])
+				var como := str(c.res["como"])
+				if como == "queda":
+					a.muda_base(Vector3(a.position.x, 0.3, a.position.z), a.rotation.y)
+					a.ergue(0.9)
+				else:
+					a.play("parado", {"blend": 0.35})
+				Reage.lance(a, -0.95 if como == "queda" else (1.0 if como == "cravou" and E >= 9.0 else (0.5 if E >= 8.8 else (0.0 if E >= 8.2 else -0.5))))
+			if c.ghost or c.t > (4.0 if mine else 3.0) or (mine and c.t > 1.5 and Ctl.hit("a")):
 				c.over = true
 
 
@@ -1899,6 +1983,11 @@ func _cams(_dt: float) -> void:
 	var c := view
 	match kind:
 		"plataforma", "trampolim":
+			if c == null and eco != null and not lb_on:
+				c = eco
+			if c != null and c.st == "pronto" and c.t < 0.03:
+				# quem vai saltar já está lá em cima: corte seco, sem a câmera subir da água até a plataforma
+				cam.cut(p0 + (Vector3(2.6, 1.6, 5.4) if duo else Vector3(4.2, 1.5, 2.6)), p0 + Vector3(0.0 if duo else -0.35, 0.95, 0), 40)
 			if c == null or lb_on:
 				cam.to(p0 + Vector3(4.6, 1.7, 3.0), p0 + Vector3(-0.35, 0.95, 0), 42, 3.0)
 				return
@@ -1917,7 +2006,11 @@ func _cams(_dt: float) -> void:
 				else:
 					cam.to(Vector3(p0.x + 7.0, lerpf(com.y, H0 * 0.5, 0.35) + 0.4, p0.z + 6.8), com - Vector3(0, 0.7, 0), 25, 9.0)
 			else:
-				cam.to(Vector3(p0.x + 8.5, 2.4, p0.z + 5.2), Vector3(p0.x - 1.5, 0.6, f0.org.z + 1.6), 34, 6.0)
+				if c.t > 1.5:
+					var q := Vector3(com.x, 0.22, f0.com.z + 0.9)
+					cam.to(q + Vector3(5.2, 0.9, 2.6), q, 27 if not duo else 33, 5.0)
+				else:
+					cam.to(Vector3(p0.x + 8.5, 2.4, p0.z + 5.2), Vector3(p0.x - 1.5, 0.6, f0.org.z + 1.6), 34, 6.0)
 		"cama":
 			var a := A(c.i) if c != null else A()
 			var y := a.position.y
@@ -1925,6 +2018,8 @@ func _cams(_dt: float) -> void:
 		_:
 			var a := A(c.i) if c != null else A()
 			var p := a.position
+			if c != null and c.st == "pronto" and c.t < 0.03:
+				cam.cut(p + Vector3(1.7, 1.4, 3.2), p + Vector3(-0.3, 1.1, 0), 38)
 			if c == null or lb_on or c.st == "pronto":
 				cam.to(p + Vector3(1.7, 1.4, 3.2), p + Vector3(-0.3, 1.1, 0), 38, 3.0)
 			elif c.st == "corre":

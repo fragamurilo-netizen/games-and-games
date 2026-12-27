@@ -61,9 +61,11 @@ func _ready() -> void:
 	a.advance(DT)
 	check(a.face._drive == 0.0 and a.face._contact == 0.0, "corte sem impacto falso")
 	_water(a)
+	_speech(a)
+	_gaze(a)
 	_replay(world, cam, a)
 	check(randi() == expected, "sorteio global")
-	print("Olhar, impulso, pouso, chuva e replay. %d falhas" % failures)
+	print("Olhar, fala, impulso, pouso, chuva e replay. %d falhas" % failures)
 	get_tree().quit(0 if failures == 0 else 1)
 
 
@@ -86,11 +88,55 @@ func _water(a: Athlete) -> void:
 	check(face._water == 0.0 and face._spray < 0.01, "retirada da água")
 
 
+func _speech(a: Athlete) -> void:
+	var face := FaceRig.new(13)
+	face.say("Chegou!")
+	face._speech(DT, a)
+	check(face._talk == "egou!" and face._want[FaceRig.BICO] > 0.2, "dígrafo ch")
+	face.say("Quem?")
+	face._speech(DT, a)
+	check(face._talk == "em?", "u mudo em qu")
+	face.say("Bola")
+	face._speech(0.067, a)
+	check(face._want[FaceRig.APERTADOS] > 0.85 and face._want[FaceRig.BICO] > 0.24, "preparação do o antes de abrir os lábios")
+	face.say("É!")
+	face._speech(DT, a)
+	check(face._want[FaceRig.TESTA_FORA] > 0.17, "ênfase ao falar")
+	var elapsed := 0.0
+	for fps: int in [30, 60, 120]:
+		var f := FaceRig.new(95)
+		var time := 0.0
+		f.say("Acabou! Que jogo difícil. Vamos pra final?")
+		while f.talking() and time < 10.0:
+			f._speech(1.0 / fps, a)
+			time += 1.0 / fps
+		check(not f.talking() and time > 1.0, "fim da fala")
+		if elapsed > 0.0:
+			check(absf(time - elapsed) <= 1.0 / 30.0 + 0.0001, "ritmo em %d quadros/s" % fps)
+		elapsed = time
+
+
+func _gaze(a: Athlete) -> void:
+	var face := a.face
+	face._eye = Vector2(20.0, 8.0)
+	face._vergence = 3.0
+	face.apply(a.sk)
+	var axis: Vector4 = face._mesh.get_instance_shader_parameter("eye_axis")
+	check(axis.x < axis.z and axis.y > 0.11 and is_equal_approx(axis.y, axis.w), "menisco ancorado no referencial da cabeça")
+	for i in 12:
+		face._eyes(a, DT, a.global_position + Vector3(i * 0.012, 1.7, 2.0))
+	check(face._tracking_velocity.length() > 2.0, "perseguição ocular")
+	face._eyes(a, DT, null)
+	face._eyes(a, DT, a.global_position + Vector3(4.0, 0.0, 1.0))
+	check(face._tracking_velocity == Vector2.ZERO, "troca de alvo sem ultrapassagem")
+
+
 func _replay(world: Node3D, cam: TvCam, a: Athlete) -> void:
 	var rep := Replay.new(world)
 	var face := a.face
 	face.val.fill(0.0)
 	for i in 20:
+		face._eye = Vector2(i * 1.5 - 14.0, 0.0)
 		face.val[FaceRig.BOCA] = i / 20.0
 		face.apply(a.sk)
 		rep.record(DT, cam)
@@ -101,10 +147,13 @@ func _replay(world: Node3D, cam: TvCam, a: Athlete) -> void:
 	face.val[FaceRig.BOCA] = 0.81231
 	face.apply(a.sk)
 	var live := face._out.duplicate()
+	var eye_live: Vector4 = face._mesh.get_instance_shader_parameter("eye_axis")
 	var time := face._surface_time
 	rep.begin(clip)
 	rep.seek(clip, (float(frames[5]["t"]) + float(frames[6]["t"])) * 0.5, 0.5, false)
 	check(absf(face._screen[FaceRig.BOCA] - 0.275) < 0.002, "boca em câmera lenta")
+	var eye_replay: Vector4 = face._mesh.get_instance_shader_parameter("eye_axis")
+	check(eye_live.x > 0.0 and eye_replay.x < 0.0, "pálpebra acompanha o olho no retorno do replay")
 	var display: Variant = face._mesh.get_instance_shader_parameter("surface_time")
 	check(display != null and is_equal_approx(float(display), time - 13.5 * DT), "gotas em câmera lenta")
 	rep.seek(clip, float(frames[2]["t"]), 1.0, false)
@@ -113,4 +162,6 @@ func _replay(world: Node3D, cam: TvCam, a: Athlete) -> void:
 	rep.restore()
 	display = face._mesh.get_instance_shader_parameter("surface_time")
 	check(display != null and is_equal_approx(float(display), time) and face._surface_time == time, "relógio da pele ao vivo")
+	var eye_restored: Vector4 = face._mesh.get_instance_shader_parameter("eye_axis")
+	check(eye_live.is_equal_approx(eye_restored), "órbita restaurada")
 	check(not Replay.playing and face._out == live and face.val[FaceRig.BOCA] == live[FaceRig.BOCA], "volta ao vivo")

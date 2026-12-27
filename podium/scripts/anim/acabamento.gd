@@ -25,7 +25,7 @@ var _peso := Vector2.ZERO
 var _n := 0
 var _cab := Quaternion.IDENTITY
 var _cab_w := 0.0
-var _t := randf() * 10.0
+var _t := Athlete.rv.randf() * 10.0
 var _posta := {}                     # osso -> [o que veio, o que saiu]: se a pose não foi refeita, não soma duas vezes
 var _q1: Array[Quaternion] = []
 var _q2: Array[Quaternion] = []
@@ -34,6 +34,7 @@ var _nb := 0
 var _x: Array[Vector3] = []
 var _v: Array[Vector3] = []
 var _idade := PackedFloat32Array()
+var _assist := Vector2.ZERO          # segundos para reassumir o gesto depois de soltar um alvo parcial
 
 
 func _init() -> void:
@@ -55,6 +56,7 @@ func esquece() -> void:
 	_phi = [Vector3.ZERO, Vector3.ZERO]
 	_dphi = [Vector3.ZERO, Vector3.ZERO]
 	_idade.fill(9.0)
+	_assist = Vector2.ZERO
 
 
 func aplica(a: Athlete, hip: Vector3, q0: Quaternion, dt: float) -> void:
@@ -166,13 +168,23 @@ static func _rv(q: Quaternion) -> Vector3:
 func _sem_salto(a: Athlete, q: Array[Quaternion], dt: float, solto: bool) -> void:
 	if dt <= 0.0:
 		return
-	var y := 5.5 / ASSENTA
+	var livre := false
+	var release := false
 	for i in BRACOS.size():
 		var b: int = BRACOS[i]
 		var s := 0 if i < 3 else 1
 		var alvo := q[b]
-		var livre: bool = solto and not a.held[s] and not a.ik.has("mao_e" if s == 0 else "mao_d")
-		if livre and _nb >= 2:
+		if i % 3 == 0:
+			# Uma guarda ou sinal do árbitro recebe um alvo parcial
+			# de um quadro para o outro. Leva o braço até lá e de
+			# volta. Uma pegada firme ou uma condução têm hora exata.
+			var g: Dictionary = a.ik.get("mao_e" if s == 0 else "mao_d", {})
+			var guided := not g.is_empty() and not g.has("alcance") and not g.has("polo") and float(g.get("w", 1.0)) < 0.99
+			_assist[s] = ASSENTA if guided else maxf(0.0, _assist[s] - dt)
+			release = _assist[s] > 0.0
+			livre = not a.held[s] and (guided or g.is_empty() and (solto or release))
+		if livre and _nb >= 2 and _dt1 > 0.0001 and dt > 0.0001:
+			var y := 44.0 if release else 5.5 / ASSENTA
 			var antes := _rv(_q2[i].inverse() * _q1[i]) / _dt1
 			_idade[i] += dt
 			var sai := alvo
@@ -180,7 +192,7 @@ func _sem_salto(a: Athlete, q: Array[Quaternion], dt: float, solto: bool) -> voi
 				var e := exp(-y * _idade[i])
 				sai = alvo * _giro(_x[i] * e * (1.0 + y * _idade[i]) + _v[i] * e * _idade[i])
 			var agora := _rv(_q1[i].inverse() * sai) / dt
-			if (agora - antes).length() > SALTO:
+			if (agora - antes).length() > SALTO * clampf(30.0 * (dt + _dt1), 0.6, 1.2):
 				_x[i] = _rv(alvo.inverse() * _q1[i])
 				_v[i] = antes.limit_length(12.0)
 				_idade[i] = dt

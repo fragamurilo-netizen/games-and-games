@@ -13,21 +13,48 @@ const ULTRA := 3
 const CINEMA := 4
 const NAMES := ["Baixa", "Média", "Alta", "Ultra", "Cinematográfica"]
 const GRADES := ["Natural", "Transmissão", "Cinema", "Sem filtro"]
-const EDGES := ["Por qualidade", "Temporal (TAA)", "FSR 2 · Qualidade", "FSR 2 · Equilibrado"]
+const EDGES := ["Por qualidade", "Temporal (TAA)", "FSR 2 · Qualidade", "FSR 2 · Equilibrado", "Superamostragem · até 2×"]
+const SUPERSAMPLE := 4
+const PIXEL_LIMIT := 3840.0 * 2160.0
 static var reconstruction := 0
 static var profile := 0
+# Ajustes que passam por cima do nível: 0 é sempre "Por qualidade".
+const SHADOWS := ["Por qualidade", "Baixas", "Médias", "Altas", "Ultra"]
+const LIGHTS := ["Por qualidade", "Só oclusão", "Espaço de tela", "Global (SDFGI)"]
+const MIRRORS := ["Por qualidade", "Sempre", "Desligados"]
+const AIRS := ["Por qualidade", "Sempre", "Desligado"]
+const LIMITS := [0, 30, 60, 90, 120, 144, 240]
+static var shadows := 0
+static var bounce := 0
+static var mirror := 0
+static var air := 0
 const FPS := [0, 30, 60, 120]      # metas de quadros da opção "Resolução automática" (0 = desligada)
 
 const SCALE := [0.6, 0.77, 1.0, 1.0, 1.0]
 const MSAA := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 const SHADOW := [2048, 4096, 4096, 8192, 8192]
+const ANISO := [Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X]
 const LOWEST := 0.5                # menor escala que a resolução automática usa
 
 static var level := ALTA
 static var target := 0             # meta de quadros por segundo; 0 desliga a resolução automática
 static var scale := 1.0            # escala em uso agora
 static var gpu_ms := 0.0           # tempo da placa de vídeo no quadro, alisado
+# O painel F3 calcula percentis sem ordenar nem alocar vetores em cada quadro.
+static var monitor := false
+static var stats := ""
+const HISTORY := 120
+const LOD_PIXELS := [3.35, 2.25, 1.45, 1.0, 0.70]
+var _frames := PackedFloat32Array()
+var _cursor := 0
+var _count := 0
+var _refresh := 0.0
 var _hold := 0.0
+var _press := 0.0
+var _relax := 0.0
+var _version := -1
+var _resolution := Vector2i.ZERO
+static var _changed := 0
 
 
 ## Verdadeiro do nível pedido para cima: `if Gfx.at(Gfx.ULTRA):`
@@ -40,7 +67,15 @@ static func pick(a: Array) -> Variant:
 	return a[mini(level, a.size() - 1)]
 
 
+## O modo de superamostragem trabalha em conjunto com a
+## reprojeção temporal. A interface fica sempre na resolução nativa.
+static func oversample(size: Vector2) -> float:
+	return clampf(sqrt(PIXEL_LIMIT / maxf(1.0, size.x * size.y)), 1.0, 2.0)
+
+
 static func max_scale() -> float:
+	if reconstruction == SUPERSAMPLE:
+		return oversample((Engine.get_main_loop() as SceneTree).root.size)
 	if reconstruction == 2:
 		return 0.667
 	if reconstruction == 3:
@@ -56,28 +91,99 @@ static func apply(n: int, fps := 0, method := 0) -> void:
 	target = fps
 	Stage.quality = mini(level, 2)
 	scale = max_scale()
+	gpu_ms = 0.0
+	_changed += 1
 	if DisplayServer.get_name() == "headless":
 		return
 	var vp := (Engine.get_main_loop() as SceneTree).root
-	vp.msaa_3d = MSAA[level] if reconstruction == 0 else Viewport.MSAA_DISABLED
-	vp.use_taa = reconstruction == 1
-	RenderingServer.directional_shadow_atlas_set_size(SHADOW[level], level < ALTA)
-	var quality: RenderingServer.ShadowQuality = pick([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+	vp.msaa_3d = msaa_mode()
+	vp.use_taa = reconstruction in [1, SUPERSAMPLE]
+	RenderingServer.global_shader_parameter_set("temporal_paint", 1.0 if vp.use_taa else 0.0)
+	# Distância projetada em pixels. O nível mais caro guarda mais
+	# detalhe nas malhas progressivas do público e dos equipamentos.
+	vp.mesh_lod_threshold = LOD_PIXELS[level]
+	vp.anisotropic_filtering_level = pick(ANISO)
+	# Evite empilhar um filtro de pós-processamento. O SMAA
+	# oscila nas linhas de um pixel na panorâmica da câmera de campo.
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if reconstruction == 0 and level == BAIXA else Viewport.SCREEN_SPACE_AA_DISABLED
+	var sl: int = level if shadows == 0 else [BAIXA, MEDIA, ALTA, CINEMA][shadows - 1]
+	RenderingServer.directional_shadow_atlas_set_size(SHADOW[sl], sl < ALTA)
+	var quality: RenderingServer.ShadowQuality = [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
-		RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA])
+		RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][sl]
 	RenderingServer.directional_soft_shadow_filter_set_quality(quality)
 	RenderingServer.positional_soft_shadow_filter_set_quality(quality)
-	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), target > 0)
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		# O raio de contato e o de luz indireta têm escalas diferentes.
+		# Priorizar a oclusão em resolução plena. A luz difusa tolera
+		# meia resolução até a qualidade Ultra, poupando banda de memória.
+		var ao := level as RenderingServer.EnvironmentSSAOQuality
+		var gi := level as RenderingServer.EnvironmentSSILQuality
+		RenderingServer.environment_set_ssao_quality(ao, level < ALTA, 0.72, 2, 38.0, 92.0)
+		RenderingServer.environment_set_ssil_quality(gi, level < CINEMA, 0.63, 3, 31.0, 78.0)
+	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), target > 0 or monitor)
 	_rescale(vp)
 
 
+## Opções de imagem sobre o ambiente já montado. Quem monta um ambiente chama por último.
+static func tune(e: Environment, open_air: bool) -> void:
+	if RenderingServer.get_current_rendering_method() != "forward_plus":
+		return
+	if bounce > 0:
+		e.ssil_enabled = bounce == 2
+		e.ssao_enabled = true
+	# A luz global rebate no chão, nas arquibancadas e nos muros. Só ao ar livre: no ginásio o reflexo do lugar já faz isso.
+	e.sdfgi_enabled = bounce == 3 and open_air
+	if e.sdfgi_enabled:
+		e.sdfgi_cascades = 5
+		e.sdfgi_min_cell_size = 0.25
+		e.sdfgi_use_occlusion = true
+		e.sdfgi_bounce_feedback = 0.4
+		e.sdfgi_energy = 1.0
+		e.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
+	if mirror == 1 and not e.ssr_enabled:
+		e.ssr_enabled = true
+		e.ssr_max_steps = 64
+		e.ssr_depth_tolerance = 0.19
+		e.ssr_fade_in = 0.18
+		e.ssr_fade_out = 1.5
+	elif mirror == 2:
+		e.ssr_enabled = false
+	if air == 1 and not e.volumetric_fog_enabled:
+		e.volumetric_fog_enabled = true
+		e.volumetric_fog_density = 0.00035 if open_air else 0.0010
+		e.volumetric_fog_length = 96.0
+		e.volumetric_fog_anisotropy = 0.42
+		e.volumetric_fog_sky_affect = 0.0
+		e.volumetric_fog_ambient_inject = 0.14 if open_air else 0.0
+	elif air == 2:
+		e.volumetric_fog_enabled = false
+
+
+static func msaa_mode() -> int:
+	if reconstruction != 0:
+		return Viewport.MSAA_DISABLED
+	# O Vulkan por software só tem 1 e 4 amostras: com 2 a profundidade chega zerada aos shaders e a água sai opaca.
+	if MSAA[level] == Viewport.MSAA_2X and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU:
+		return Viewport.MSAA_4X
+	return MSAA[level]
+
+
 static func _rescale(vp: Viewport) -> void:
-	if reconstruction >= 2:
+	# O redimensionador do motor já usa mips mais finos ao reduzir a escala.
+	# Compensa parte desse viés quando faltam amostras para o detalhe fino.
+	vp.texture_mipmap_bias = clampf((1.0 - scale) * 0.72, 0.0, 0.36)
+	if reconstruction == SUPERSAMPLE and scale > 1.0:
+		# A saída ainda tem o mesmo tamanho. Não traga de volta o
+		# ruído das tramas mais finas que um pixel de saída.
+		vp.texture_mipmap_bias = 0.75 * log(scale) / log(2.0)
+	if reconstruction in [2, 3]:
 		# O FSR 2 faz sua própria acumulação temporal. Evite uma segunda passagem.
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 		vp.fsr_sharpness = 0.42
 	else:
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		var fsr := scale < 0.99 and RenderingServer.get_current_rendering_method() == "forward_plus"
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
 		vp.fsr_sharpness = 0.2
 	vp.scaling_3d_scale = scale
 
@@ -100,22 +206,76 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func _process(dt: float) -> void:
-	if target <= 0:
+static func show_monitor(enabled: bool, vp: Viewport) -> void:
+	monitor = enabled
+	stats = ""
+	_changed += 1
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), monitor or target > 0)
+
+
+func _sample(dt: float, ms: float) -> void:
+	_frames[_cursor] = dt * 1000.0
+	_cursor = (_cursor + 1) % HISTORY
+	_count = mini(_count + 1, HISTORY)
+	_refresh += dt
+	if _refresh < 0.5 or _count < 2:
 		return
+	_refresh = 0.0
+	var values := _frames.slice(0, _count)
+	values.sort()
+	var p95 := values[ceili(0.95 * _count) - 1]
+	var vram := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
+	var calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var measured := "GPU %.1f ms" % ms if ms > 0.0 else "GPU sem leitura"
+	stats = "P95 %.1f ms  ·  %s  ·  %d chamadas  ·  %.0f MiB" % [p95, measured, calls, vram]
+
+
+func _process(dt: float) -> void:
+	if reconstruction == SUPERSAMPLE and _resolution != get_tree().root.size:
+		_resolution = get_tree().root.size
+		scale = max_scale() if target <= 0 else minf(scale, max_scale())
+		_rescale(get_tree().root)
+	if target <= 0 and not monitor:
+		return
+	if _version != _changed:
+		_version = _changed
+		_frames.resize(HISTORY)
+		_count = 0
+		_cursor = 0
+		_press = 0.0
+		_relax = 0.0
+		_hold = 0.4
 	var vp := get_tree().root
 	var ms := RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
-	if ms <= 0.0:
+	if monitor:
+		_sample(dt, ms)
+	if target <= 0 or ms <= 0.0 or not is_finite(ms):
 		return
-	gpu_ms = ms if gpu_ms <= 0.0 else lerpf(gpu_ms, ms, 0.1)
-	_hold -= dt
-	if _hold > 0.0:
-		return
-	var s := next_scale(scale, gpu_ms, 1000.0 / target, max_scale())
+	var s := adapt(dt, ms)
 	if absf(s - scale) > 0.001:
 		scale = s
-		_hold = 0.5                # espera o efeito aparecer na medida antes de mexer de novo
 		_rescale(vp)
+
+
+## Um corte ou compilação de shader não derruba a resolução. Reduz só
+## com pressão sustentada. Para recuperar, exige folga por tempo maior.
+func adapt(dt: float, ms: float) -> float:
+	var budget := 1000.0 / maxi(target, 1)
+	var tick := clampf(dt, 0.0, 0.05)
+	var cost := minf(ms, budget * 2.5)
+	gpu_ms = cost if gpu_ms <= 0.0 else lerpf(gpu_ms, cost, 1.0 - exp(-tick * 9.0))
+	_hold -= tick
+	_press = _press + tick if ms > budget * 0.97 else 0.0
+	_relax = _relax + tick if gpu_ms < budget * 0.72 else 0.0
+	if _hold > 0.0 or (_press < 0.12 and _relax < 0.75):
+		return scale
+	var s := next_scale(scale, gpu_ms, budget, max_scale())
+	if absf(s - scale) > 0.001:
+		_hold = 0.36
+		_press = 0.0
+		_relax = 0.0
+	return s
 
 
 ## Próxima escala: cai na proporção do estouro (o custo cresce com a área) e sobe devagar, com folga para não oscilar.

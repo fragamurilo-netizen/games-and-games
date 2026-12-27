@@ -24,6 +24,8 @@ static func studio(parent: Node3D) -> void:
 
 ## Céu, sol e ambiente. kind: dia, tarde, noite, manha, interno, estudio
 static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
+	if not _persons.is_empty():
+		verao(false)
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	we.environment = e
@@ -58,19 +60,11 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.025
+	e.adjustment_saturation = 1.0
 	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
+	var bounce: DirectionalLight3D
 	sun.shadow_enabled = true
-	# Viés em texels menor no primeiro plano. Mantém o contato no nariz,
-	# nas mãos e sob as solas sem eliminar as cascatas para planos gerais.
-	if quality >= 2:
-		sun.shadow_normal_bias = 0.82
-		sun.shadow_bias = 0.032 if Gfx.at(Gfx.ULTRA) else 0.042
-		sun.directional_shadow_split_1 = 0.067
-		sun.directional_shadow_split_2 = 0.195
-		sun.directional_shadow_split_3 = 0.46
-		sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.6
@@ -95,11 +89,11 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.sky = sk
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-		e.ambient_light_energy = 0.55
+		e.ambient_light_energy = 0.65
 		e.ssr_enabled = quality >= 2 and kind == "interno"
 		e.ssr_max_steps = int(Gfx.pick([0, 0, 48, 80, 128]))
 		e.tonemap_agx_contrast = 1.5
-		e.adjustment_saturation = 1.055
+		e.adjustment_saturation = 1.012
 		e.ssr_fade_in = 0.16
 		e.ssr_fade_out = 1.55
 		e.ssr_depth_tolerance = 0.15
@@ -108,12 +102,15 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.light_energy = 2.0
 		sun.light_color = Color(1, 0.965, 0.90)
 		var fill := DirectionalLight3D.new()
-		fill.rotation_degrees = Vector3(-35, sun_yaw + 160.0, 0)
-		fill.light_energy = 0.5
-		fill.light_color = Color(0.72, 0.83, 1.0)
+		fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		fill.rotation_degrees = Vector3(-23, sun_yaw + 138.0, 0)
+		fill.light_energy = 0.66
+		fill.light_specular = 0.34
+		fill.light_color = Color(0.87, 0.93, 1.0)
 		parent.add_child(fill)
 		# contraluz dos refletores do outro lado: recorta os atletas do fundo escuro
 		var rim := DirectionalLight3D.new()
+		rim.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 		rim.rotation_degrees = Vector3(-18, sun_yaw - 115.0, 0)
 		rim.light_energy = 0.55
 		rim.light_color = Color(1.0, 0.93, 0.82)
@@ -123,9 +120,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		var d: Array = P[kind]
 		var nt := kind == "noite"
 		sun.shadow_blur = 0.9
-		# do nível Ultra para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância
+		# Do nível Alto para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância.
 		sun.light_angular_distance = 0.53 if Gfx.at(Gfx.ALTA) and not nt else 0.0
-		sun.shadow_opacity = 0.91 if not nt else 0.76
+		sun.shadow_opacity = 0.87 if not nt else 0.72
 		sun.light_specular = 0.96 if not nt else 0.60
 		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
 		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
@@ -140,11 +137,15 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		# Luz refletida pelo chão, larga e sem reflexo especular. Conserva
 		# os traços do rosto e o volume da roupa no lado oposto ao sol.
 		if not nt and Gfx.at(Gfx.MEDIA):
-			var bounce := DirectionalLight3D.new()
-			bounce.rotation_degrees = Vector3(12, sun_yaw + 155.0, 0)
+			bounce = DirectionalLight3D.new()
+			# O céu lê LIGHT0. Excluir o rebote impede que a atmosfera
+			# use uma luz vinda de baixo como se fosse a posição do sol.
+			bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+			bounce.rotation_degrees = Vector3(24, sun_yaw + 155.0, 0)
 			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
 			bounce.light_energy = 0.46 if kind == "dia" else 0.50
 			bounce.light_specular = 0.0
+			bounce.light_volumetric_fog_energy = 0.0
 			parent.add_child(bounce)
 		e.glow_hdr_threshold = 2.6      # só o sol, metal e LED brilham: o céu claro não vira véu
 		e.glow_intensity = 0.28
@@ -205,8 +206,12 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	var indoor := kind == "interno"
 	var dark := kind == "noite"
 	e.tonemap_agx_white = 10.0 if indoor or dark else 12.0
-	e.tonemap_agx_contrast = 1.36 if indoor else 1.34
-	e.tonemap_exposure *= 1.06 if indoor else 1.04
+	e.tonemap_agx_contrast = 1.24 if indoor or dark else 1.265
+	e.tonemap_exposure *= 1.07 if indoor or dark else 1.04
+	# Iluminação vertical para o plano de jogo. O refletor secundário
+	# já existente ilumina os rostos de perfil sob o banco principal.
+	if not indoor and not dark and kind != "estudio":
+		e.ambient_light_energy *= 1.12
 	if Gfx.at(Gfx.ALTA):
 		# Reservar resolução para dedos e sola, sem perder a lateral oposta.
 		var reach := sun.directional_shadow_max_distance
@@ -217,14 +222,51 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.shadow_normal_bias = 0.59 if Gfx.at(Gfx.ULTRA) else 0.69
 		sun.shadow_bias = 0.023 if Gfx.at(Gfx.ULTRA) else 0.031
 		sun.shadow_blur = 1.86 if indoor else clampf(sun.shadow_blur,1.1,2.0)
-		e.ssao_radius = 0.32 if indoor else 0.28
-		e.ssao_intensity = 2.15 if indoor else 1.9
-		e.ssao_sharpness = 0.72
-		e.ssao_detail = 0.93
+		e.ssao_radius = 0.22 if indoor else 0.23
+		e.ssao_intensity = 1.55 if indoor else 1.52
+		e.ssao_sharpness = 0.62
+		e.ssao_detail = 0.88
+		# Rejeitar luz vazada atrás dos jogadores e preservar a luz do rebote.
+		e.ssil_normal_rejection = 1.42
+		e.ssao_light_affect = 0.09
+		e.ssao_power = 1.17
+		e.glow_bloom = 0.0
+		if dark:
+			# Dois bancos de projetores. A luz de recorte fria vem da
+			# arquibancada oposta, com uma sombra mais difusa no campo.
+			sun.light_angular_distance = 1.28
+			sun.light_energy *= 0.89
+			sun.light_color = Color(1.0, 0.965, 0.91)
+			var bank := DirectionalLight3D.new()
+			bank.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+			bank.rotation_degrees = Vector3(-31.0, sun_yaw + 148.0, 0.0)
+			bank.light_energy = 0.77
+			bank.light_specular = 0.75
+			bank.light_color = Color(0.78, 0.89, 1.0)
+			# A segunda fileira recorta a camisa e projeta uma sombra
+			# de menor contraste no lado oposto. Limitar o alcance à área
+			# em jogo preserva a resolução das duas cascatas.
+			bank.shadow_enabled = Gfx.at(Gfx.ULTRA)
+			if bank.shadow_enabled:
+				bank.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				bank.directional_shadow_max_distance = 62.0
+				bank.directional_shadow_split_1 = 0.30
+				bank.directional_shadow_blend_splits = true
+				bank.directional_shadow_fade_start = 0.72
+				bank.shadow_opacity = 0.53
+				bank.shadow_bias = 0.043
+				bank.shadow_normal_bias = 0.76
+				bank.shadow_blur = 2.3
+				bank.light_angular_distance = 1.6
+			parent.add_child(bank)
+			e.ambient_light_energy *= 0.93
+			e.volumetric_fog_length = maxf(104.0, e.volumetric_fog_length)
+			e.volumetric_fog_anisotropy = 0.36
+	Gfx.tune(e, not indoor and kind != "estudio")
 	we.compositor = Borrao.compositor()
 	parent.add_child(we)
 	parent.add_child(sun)
-	Lights.make(parent, sun, e, kind == "interno")
+	Lights.make(parent, sun, e, indoor).bounce = bounce
 	return {"env": e, "sun": sun}
 
 
@@ -258,7 +300,12 @@ static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 	m.set_shader_parameter("col2", Color.html(d[2]))
 	if RELIEF.has(d[0]):
 		var rl: Array = RELIEF[d[0]]
-		m.set_shader_parameter("relevo", Build.relief(rl[0]))
+		var relief: String = rl[0]
+		# Os mapas fotográficos de 1K só entram no cache quando a cena os usa.
+		if Gfx.at(Gfx.ALTA) and d[0] in [3, 5]:
+			relief = "foto_taco" if d[0] == 3 else "foto_concreto"
+			m.set_shader_parameter("photo", true)
+		m.set_shader_parameter("relevo", Build.relief(relief))
 		m.set_shader_parameter("rel_m", rl[1])
 		m.set_shader_parameter("rel_k", rl[2])
 		m.set_shader_parameter("rel_a", rl[3])
@@ -303,6 +350,12 @@ static func ground(parent: Node3D, kind: String, size: Vector2, pos := Vector3.Z
 		over = Grass.cut_options(parent.rng.seed,over)
 	mi.material_override = floor_mat(kind, Grass.prep(kind, pos.y, over))
 	mi.position = pos
+	# Somente pisos que contêm o centro da prova influenciam o rebote.
+	# Um canteiro lateral ou a área atrás da arquibancada não altera a cor.
+	if absf(pos.x) <= size.x * 0.5 and absf(pos.z) <= size.y * 0.5 and (absf(pos.y) <= 0.15 or kind == "tatame"):
+		var lights := parent.get_node_or_null("Luzes") as Lights
+		if lights != null:
+			lights.surface(mi.material_override as ShaderMaterial, pos.y)
 	if parent is Sport and Sport.draw_anim and is_zero_approx(pos.x) and is_zero_approx(pos.z):
 		var gym := kind=="lona" and str(parent.ev.get("p",{}).get("tipo","")) in ["solo","fita"]
 		if kind=="tatame" or gym:
@@ -336,7 +389,7 @@ static func hole(parent: Node, r: Rect2) -> void:
 				m.set_shader_parameter("furo", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 		elif c is MultiMeshInstance3D:
 			var g := (c as MultiMeshInstance3D).material_override as ShaderMaterial
-			if g != null and g.shader == Grass.shader():
+			if g != null and (g.shader == Grass.shader() or c is Grass.Turf):
 				g.set_shader_parameter("furo", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 		if c.get_child_count() > 0:
 			hole(c, r)
@@ -383,6 +436,7 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 			var p: Vector2 = k[0]
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(float(k[1]), hw))
+			st.set_uv2(Vector2(-d.y, d.x))
 			st.add_vertex(Vector3(p.x, y, p.y))
 	for it: Array in items:
 		match str(it[0]):
@@ -418,6 +472,7 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 						for k: int in [0, 1, 2, 0, 2, 3]:
 							st.set_normal(Vector3.UP)
 							st.set_uv(Vector2(us[k], w * 0.5))
+							st.set_uv2(p0 if k < 2 else p1)
 							st.add_vertex(Vector3(q[k].x, y, q[k].y))
 					else:
 						var ud := [0.0, r, r]
@@ -425,6 +480,7 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 						for k in 3:
 							st.set_normal(Vector3.UP)
 							st.set_uv(Vector2(ud[k], r))
+							st.set_uv2(Vector2.ZERO)
 							st.add_vertex(Vector3(pd[k].x, y, pd[k].y))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -479,6 +535,21 @@ static func _people() -> Array:
 			m.set_shader_parameter("pal", pal)
 			_persons.append([load("res://assets/publico/pessoa%d.res" % i), m])
 	return _persons
+
+
+## O canal COLOR dos corpos codifica parte, luz e coordenadas da roupa.
+## No OpenGL um MultiMesh sem cor pode multiplicar esses dados por zero.
+static func audience_instances(mesh: ArrayMesh, count: int) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	mm.mesh = mesh
+	mm.instance_count = count
+	if mm.use_colors:
+		for i in count:
+			mm.set_instance_color(i, Color.WHITE)
+	return mm
 
 
 static func _chair_mesh() -> ArrayMesh:
@@ -562,6 +633,12 @@ static func _dress(codes: Array) -> void:
 		(q[1] as ShaderMaterial).set_shader_parameter("times", n)
 
 
+## Roupa de praia na torcida e em volta: bermuda, regata, biquíni e pé no chão. O céu de cada prova desliga.
+static func verao(liga: bool) -> void:
+	for q: Array in _people():
+		(q[1] as ShaderMaterial).set_shader_parameter("verao", 1.0 if liga else 0.0)
+
+
 ## Bandeira de mão: haste e pano com subdivisões para tremular (bandeirinha.gdshader).
 static func _hand_flag() -> ArrayMesh:
 	if _hflag == null:
@@ -613,6 +690,9 @@ static func _flush_drapes(parent: Node3D, codes: Array) -> void:
 
 ## Público nos lugares dados (Transform3D de cada cadeira). foot: gente de pé, sem cadeira.
 ## Os lugares vazios vêm em manchas (setores mais cheios, fileiras do alto mais vazias), não salpicados por igual.
+static var publico := 1.0            # opção: quanto da arquibancada tem gente
+
+
 static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := false) -> void:
 	_flush_chairs(parent)
 	var codes := nations(parent) if Sport.draw_anim else []
@@ -622,7 +702,7 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	_dress(codes)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
-	var f: float = fill * float([0.45, 0.75, 1.0][quality])
+	var f: float = minf(0.985, fill * publico) * float([0.45, 0.75, 1.0][quality])
 	if _empty == null:
 		_empty = FastNoiseLite.new()
 		_empty.frequency = 0.07
@@ -655,11 +735,7 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	var ppl := _people()
 	for key: Vector3i in by:
 		var list: Array = by[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = ppl[key.z][0]
-		mm.instance_count = list.size()
+		var mm := audience_instances(ppl[key.z][0], list.size())
 		for i in list.size():
 			var t: Transform3D = list[i]
 			var s := rng.randf_range(0.93, 1.05)
@@ -769,12 +845,8 @@ static func staff(parent: Node3D, a: Vector3, b: Vector3, back: Vector3, sd := 3
 				bd.color(Color("#e8f4ff"), 0.3)
 	parent.add_child(bd.node())
 	for w: Array in who:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
 		var k := rng.randi() % ppl.size()
-		mm.mesh = ppl[k][0]
-		mm.instance_count = 1
+		var mm := audience_instances(ppl[k][0], 1)
 		mm.set_instance_transform(0, w[0])
 		mm.set_instance_custom_data(0, Color(rng.randf(), w[1], pow(rng.randf(), 1.5), rng.randf()))
 		var mi := MultiMeshInstance3D.new()
@@ -833,6 +905,42 @@ static func _mute(c: Color) -> Color:
 	return c.lerp(Color(g, g, g), 0.48).darkened(0.22)
 
 
+## Vestimenta do muro da frente da arquibancada: painéis de tecido com a identidade do evento, juntas, rodapé e capa de alumínio.
+static func _muro(bd: Build, a: Vector3, b: Vector3, h: float, fundo: Vector3) -> void:
+	var comp := a.distance_to(b)
+	if comp < 6.0 or h < 0.7:
+		return
+	var d := (b - a) / comp
+	var f := -Vector3(fundo.x, 0, fundo.z).normalized()
+	var face := Basis(d, Vector3.UP, d.cross(Vector3.UP))
+	var n := maxi(2, roundi(comp / 3.2))
+	var w := comp / n
+	var tons := [Color("#1c3f78"), Color("#1f5f74"), Color("#27366f"), Color("#1c3f78"), Color("#7c3d44")]
+	var claros := [Color("#2f8f94"), Color("#3a63b8"), Color("#c8574c"), Color("#c99a3a"), Color("#e0dccf")]
+	for i in n:
+		var p := a + d * (w * i) + f * 0.012
+		var k := (i * 7) % 5
+		var y0 := 0.13
+		var y1 := h - 0.05
+		bd.color(tons[k], 0.85).mat("lona")
+		bd.quad(p + d * 0.02 + Vector3.UP * y0, p + d * 0.02 + Vector3.UP * y1, p + d * (w - 0.02) + Vector3.UP * y1, p + d * (w - 0.02) + Vector3.UP * y0)
+		# faixas diagonais que atravessam a junta, em dois tons
+		for q: Array in [[0.10, 0.34, claros[k]], [0.40, 0.47, claros[(k + 2) % 5]]]:
+			var x0 := w * float(q[0])
+			var x1 := w * float(q[1])
+			var inc := (y1 - y0) * (0.75 if i % 2 == 0 else -0.75)
+			var des := maxf(0.0, -inc) + 0.05
+			bd.color(q[2], 0.85).mat("lona")
+			bd.quad(p + d * (x0 + des) + f * 0.004 + Vector3.UP * y0, p + d * (x0 + des + inc) + f * 0.004 + Vector3.UP * y1, p + d * (x1 + des + inc) + f * 0.004 + Vector3.UP * y1, p + d * (x1 + des) + f * 0.004 + Vector3.UP * y0)
+		bd.color(Color("#8d939c"), 0.45).mat("metal_pintado")
+		bd.box(p + Vector3.UP * h * 0.5, Vector3(0.03, h, 0.02), face)
+	var meio := (a + b) * 0.5
+	bd.color(Color("#777b80"), 0.9).mat("concreto")
+	bd.box(meio + f * 0.03 + Vector3.UP * 0.06, Vector3(comp, 0.12, 0.08), face)
+	bd.color(Color("#c3c7cd"), 0.4).mat("metal_escovado")
+	bd.box(meio + f * 0.01 + Vector3.UP * (h + 0.015), Vector3(comp, 0.05, 0.12), face)
+
+
 static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vector3, rows: int, o: Dictionary) -> Array:
 	var depth := float(o.get("depth", 0.82))
 	var rise := float(o.get("rise", 0.42))
@@ -847,6 +955,8 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 	var fa := Vector3(a.x, fy, a.z)
 	var fb := Vector3(b.x, fy, b.z)
 	bd.quad(fa, Vector3(a.x, a.y + h0, a.z), Vector3(b.x, b.y + h0, b.z), fb)
+	if fy <= 0.01 and a.y < 0.5 and not o.has("wall") and quality >= 1 and Sport.draw_anim:
+		_muro(bd, fa, fb, a.y + h0, (na + nb).normalized())
 	var tun: Array = o.get("tunel", [])          # [posição 0..1 ao longo do trecho, meia largura]: túnel dos atletas
 	for r in rows:
 		var y := a.y + h0 - 0.35 + r * rise
@@ -887,9 +997,36 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 					vb.color(Color("#0f8a4a"), 0.4)
 					vb.glow = 2.0
 					vb.box(c - nn * 0.1 + Vector3.UP * 2.17, Vector3(0.72, 0.2, 0.04), face)
+					# Setas e luz de balizamento na própria malha do acesso.
+					if quality >= 1:
+						vb.color(Color("#e2f9eb"), 0.48)
+						vb.glow = 1.6
+						for side: int in [-1, 1]:
+							var middle := c - nn * 0.127 + Vector3.UP * 2.17 + face.x * (side * 0.165)
+							vb.box(middle, Vector3(0.022, 0.13, 0.009), face)
+							for arm: int in [-1, 1]:
+								var angle := face * Basis(Vector3.BACK, -arm * 0.79)
+								vb.box(middle + face.x * (0.032 * arm) - Vector3.UP * 0.032, Vector3(0.022, 0.095, 0.009), angle)
+						vb.color(Color("#ffc986"), 0.56)
+						vb.glow = 1.25
+						for side: int in [-1, 1]:
+							vb.box(c - nn * 0.123 + face.x * (side * 1.28) + Vector3.UP * 0.27, Vector3(0.16, 0.07, 0.035), face)
 					vb.glow = 0.0
 					vb.color(Color(0.035, 0.04, 0.055), 1.0)
 					vb.box(c - nn * 0.02 + Vector3.UP * 1.02, Vector3(2.2, 2.04, 0.08), face)
+					if quality >= 1:
+						# Folhas duplas com janelas protegidas e barras antipânico.
+						for side: int in [-1, 1]:
+							var door := c - nn * 0.077 + face.x * (side * 0.548)
+							vb.color(Color("#293245"), 0.54)
+							vb.box(door + Vector3.UP * 1.025, Vector3(1.078, 2.017, 0.032), face)
+							vb.color(Color("#596274"), 0.36)
+							vb.box(door + Vector3.UP * 1.55, Vector3(0.65, 0.52, 0.039), face)
+							vb.box(door + Vector3.UP * 0.16, Vector3(1.025, 0.26, 0.039), face)
+							vb.color(Color("#142331"), 0.14)
+							vb.box(door + Vector3.UP * 1.55, Vector3(0.604, 0.473, 0.047), face)
+							vb.color(Color("#adb2ba"), 0.29)
+							vb.box(door + Vector3.UP * 0.99 - nn * 0.041, Vector3(0.871, 0.078, 0.067), face)
 					vb.color(o.get("wall", NAVY), 0.7)
 					vb.box(c - nn * 0.04 + Vector3.UP * 2.17, Vector3(3.3, 0.26, 0.06), face)
 					vb.color(Color(0.82, 0.84, 0.88), 0.3)
@@ -960,63 +1097,95 @@ static func bowl(parent: Node3D, L: float, R: float, rows: int, o: Dictionary = 
 	ArchOut.bowl(parent, L, R, rows, o)
 
 
-## Placas de LED da identidade dos jogos ao longo de uma linha (placa_led.gdshader): módulos com emenda, brilho
-## próprio e troca de anúncio. two: placa vista dos dois lados (sem caixa atrás).
-static func boards(parent: Node3D, a: Vector3, b: Vector3, h := 0.9, row := 0, two := false) -> void:
-	if _boards == null:
+## Material das placas de LED, um só para o jogo inteiro (as faixas das arquibancadas usam o mesmo).
+static func board_mat() -> ShaderMaterial:
+	if _board_mat == null:
 		var img := MhBase._image("res://assets/ui/placas.png")
+		img.generate_mipmaps()
 		_boards = ImageTexture.create_from_image(img)
 		_board_mat = ShaderMaterial.new()
 		_board_mat.shader = load("res://assets/shaders/placa_led.gdshader")
 		_board_mat.set_shader_parameter("tex", _boards)
-		_board_mat.set_shader_parameter("ads",load("res://assets/marcas/arena.svg"))
+		_board_mat.set_shader_parameter("ads", load("res://assets/marcas/arena.svg"))
+	return _board_mat
+
+
+## Placas de LED da identidade dos jogos ao longo de uma linha (placa_led.gdshader): gabinetes de alumínio com emenda,
+## perfil de cima, rodapé e mão-francesa atrás; brilho próprio e troca de anúncio. A imagem olha para (b - a) x cima:
+## quem vai de a para b tem o público da placa à direita. two: placa vista dos dois lados.
+static func boards(parent: Node3D, a: Vector3, b: Vector3, h := 0.9, row := 0, two := false) -> void:
 	var L := a.distance_to(b)
+	if L < 0.05:
+		return
 	var unit := h * 16.0
-	var n := maxi(1, int(ceilf(L / unit)))
+	var n := maxi(1, int(ceilf(L / unit - 0.001)))
+	var d := (b - a) / L
+	var frente := d.cross(Vector3.UP)
+	var pe := 0.045 if h > 0.6 else 0.02           # a tela não encosta no chão
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var d := (b - a) / L
-	var nrm := d.cross(Vector3.UP) * -1.0
-	var dark := Color(1, 1, 1, 0)
-	for i in n:
-		var x0 := i * unit
-		var x1 := minf((i + 1) * unit, L)
-		var rw := (row + i) % 4
-		var u1 := (x1 - x0) / unit
-		var v0 := (rw + 0.02) / 4.0
-		var v1 := (rw + 0.98) / 4.0
-		var p := [a + d * x0, a + d * x1, a + d * x1 + Vector3.UP * h, a + d * x0 + Vector3.UP * h]
-		var uv := [Vector2(0, v1), Vector2(u1, v1), Vector2(u1, v0), Vector2(0, v0)]
-		var mt := [Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, h), Vector2(x0, h)]
-		for k: int in [0, 2, 1, 0, 3, 2]:
-			st.set_color(Color.WHITE)
-			st.set_normal(nrm)
-			st.set_uv(uv[k])
-			st.set_uv2(mt[k])
-			st.add_vertex(p[k])
-		if two:
-			# O verso precisa de triângulos próprios e de leitura da esquerda para a direita.
-			for k: int in [0,1,2,0,2,3]:
+	for lado in (2 if two else 1):
+		var nrm := frente if lado == 0 else -frente
+		var o := a if lado == 0 else b
+		var e := d if lado == 0 else -d
+		var solta := nrm * (0.052 if two else 0.0)
+		for i in n:
+			var x0 := i * unit
+			var x1 := minf((i + 1) * unit, L)
+			var u1 := (x1 - x0) / unit
+			var rw := float(posmod(row + i + lado * 5, 12))
+			var p := [o + e * x0 + Vector3.UP * pe, o + e * x1 + Vector3.UP * pe, o + e * x1 + Vector3.UP * h, o + e * x0 + Vector3.UP * h]
+			var uv := [Vector2(0, rw + 0.999), Vector2(u1, rw + 0.999), Vector2(u1, rw + 0.001), Vector2(0, rw + 0.001)]
+			var mt := [Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, h - pe), Vector2(x0, h - pe)]
+			for k: int in [0, 2, 1, 0, 3, 2]:
 				st.set_color(Color.WHITE)
-				st.set_normal(-nrm)
-				st.set_uv(Vector2(u1-uv[k].x,uv[k].y))
+				st.set_normal(nrm)
+				st.set_uv(uv[k])
 				st.set_uv2(mt[k])
-				st.add_vertex(p[k])
-			continue
-		# caixa: costas, tampa de cima e os dois topos
-		var bk := -nrm * 0.07
-		var q := [p[0] + bk, p[1] + bk, p[2] + bk, p[3] + bk]
-		for f: Array in [[q[0], q[1], q[2], q[3], -nrm], [p[3], p[2], q[2], q[3], Vector3.UP], [p[0], q[0], q[3], p[3], -d], [q[1], p[1], p[2], q[2], d]]:
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				st.set_color(dark)
-				st.set_normal(f[4])
-				st.set_uv(Vector2.ZERO)
-				st.set_uv2(Vector2.ZERO)
-				st.add_vertex(f[k])
+				st.add_vertex(p[k] + solta)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = _board_mat
+	mi.material_override = board_mat()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+	_board_frame(parent, a, d, frente, L, h, two)
+
+
+## A armação das placas. O gabinete padrão tem 96 cm; a mão-francesa entra a cada dois, só em placa apoiada no chão.
+static func _board_frame(parent: Node3D, a: Vector3, d: Vector3, frente: Vector3, L: float, h: float, two: bool) -> void:
+	var f := Build.new()
+	var bas := Basis(d, Vector3.UP, frente)
+	var meio := a + d * L * 0.5
+	var fundo := 0.10
+	var eixo := 0.0 if two else -fundo * 0.5 - 0.003
+	var at := func(x: float, y: float, z: float) -> Vector3: return a + d * x + Vector3.UP * y + frente * z
+	f.color(Color("#15181d"), 0.5).mat("metal_pintado")
+	f.box(meio + Vector3.UP * (h * 0.5 + 0.01) + frente * eixo, Vector3(L, h - 0.03, fundo), bas)
+	f.color(Color("#aeb4bb"), 0.34).mat("metal_escovado")
+	f.box(meio + Vector3.UP * (h + 0.012) + frente * (eixo + 0.004), Vector3(L + 0.02, 0.028, fundo + 0.022), bas)
+	f.color(Color("#0c0d10"), 0.85).mat("borracha")
+	f.box(meio + Vector3.UP * 0.021 + frente * (eixo + 0.004), Vector3(L, 0.042, fundo + 0.016), bas)
+	if quality >= 1:
+		var n := maxi(1, int(roundf(L / 0.96)))
+		var passo := L / n
+		f.color(Color("#8f969e"), 0.36).mat("metal_escovado")
+		for x: float in [0.0, L]:
+			f.box(at.call(x, h * 0.5, eixo + 0.004), Vector3(0.018, h, fundo + 0.020), bas)
+		if not two:
+			for i in n + 1:
+				# travessa do gabinete e trava rápida
+				f.box(at.call(i * passo, h * 0.5, -fundo - 0.009), Vector3(0.036, h - 0.06, 0.014), bas)
+			if quality >= 2:
+				f.color(Color("#0a0b0d"), 0.6).mat("plastico")
+				for i in n:
+					f.rbox(at.call((i + 0.5) * passo, h * 0.54, -fundo - 0.016), Vector3(0.40, h * 0.30, 0.030), 0.008, bas)
+				if a.y < 0.10:
+					f.color(Color("#8f969e"), 0.4).mat("metal_pintado")
+					for i in range(0, n + 1, 2):
+						var x := clampf(i * passo, 0.05, L - 0.05)
+						f.beam(at.call(x, h * 0.82, -fundo - 0.01), at.call(x, 0.02, -fundo - 0.40), 0.028, 0.028, d)
+						f.box(at.call(x, 0.010, -fundo - 0.23), Vector3(0.07, 0.018, 0.46), bas)
+	parent.add_child(f.node())
 
 
 static var _board_mat: ShaderMaterial
@@ -1059,168 +1228,7 @@ static func flags(parent: Node3D, a: Vector3, step: Vector3, codes: Array, h := 
 
 
 static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void:
-	if pts.is_empty():
-		return
-	# duas ou três formas por espécie, para o bosque não parecer carimbado
-	var nv := 1 if pts.size() < 6 else (3 if kind == "arvore" else 2)
-	for q in nv:
-		var part: Array = []
-		for i in range(q, pts.size(), nv):
-			part.append(pts[i])
-		_tree_set(parent, part, kind, sd * 7 + q, q)
-
-
-static var _bark_mat: ShaderMaterial
-
-
-static func _bark() -> ShaderMaterial:
-	if _bark_mat == null:
-		_bark_mat = ShaderMaterial.new()
-		_bark_mat.shader = load("res://assets/shaders/casca.gdshader")
-		for k: Array in [["foto", "foto_casca.jpg"], ["foto_n", "foto_casca_n.png"]]:
-			var img := (load("res://assets/texturas/" + str(k[1])) as Texture2D).get_image()
-			if img.is_compressed():
-				img.decompress()
-			img.generate_mipmaps()
-			_bark_mat.set_shader_parameter(k[0], ImageTexture.create_from_image(img))
-	return _bark_mat
-
-
-static func _leaf_mat(tex: String) -> ShaderMaterial:
-	if not _leaf.has(tex):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/folha.gdshader")
-		m.set_shader_parameter("tex", Build.relief(tex))
-		_leaf[tex] = m
-	return _leaf[tex]
-
-
-## Cartão de folhas: centro c, eixos x e y, normal de sombra n, claridade l e balanço w.
-static func _card(st: SurfaceTool, c: Vector3, x: Vector3, y: Vector3, n: Vector3, col: Color, l: float, w: float) -> void:
-	var q := [[-1.0, -1.0, 0.0, 1.0], [1.0, -1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 0.0], [-1.0, 1.0, 0.0, 0.0]]
-	for i: int in [0, 1, 2, 0, 2, 3]:
-		var e: Array = q[i]
-		st.set_color(Color(col.r, col.g, col.b, w))
-		st.set_uv(Vector2(e[2], e[3]))
-		st.set_uv2(Vector2(l, 0))
-		st.set_normal(n)
-		st.add_vertex(c + x * float(e[0]) + y * float(e[1]))
-
-
-static func _tree_set(parent: Node3D, pts: Array, kind: String, sd: int, form: int) -> void:
-	var b := Build.new()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rg := RandomNumberGenerator.new()
-	rg.seed = 40 + form * 13
-	var tex := "folhas"
-	if kind == "palmeira":
-		tex = "palma"
-		b.color("#8a6f52", 0.95)
-		var tr: Array = []
-		var rr: Array = []
-		var bend := 0.32 + 0.3 * form
-		for i in 15:
-			tr.append(Vector3(bend * sin(i * 0.17), i * 0.52, bend * 0.3 * sin(i * 0.1)))
-			rr.append(lerpf(0.21, 0.115, i / 14.0) * (1.10 if i % 2 else 0.97) * (1.35 if i == 0 else 1.0))
-		b.tube(tr, rr, 9)
-		var top: Vector3 = tr[-1]
-		b.color("#6e5a34", 0.9)
-		for i in 5:
-			var a := TAU * i / 5.0
-			b.ball(top + Vector3(cos(a) * 0.17, -0.18, sin(a) * 0.17), 0.11, 7)
-		for i in 17:
-			var a := TAU * i / 17.0 * 2.0 + rg.randf_range(-0.15, 0.15)
-			var rise := lerpf(1.0, -0.35, i / 16.0)
-			var dv := Vector3(cos(a), 0, sin(a))
-			var sdv := Vector3(-dv.z, 0, dv.x)
-			var col := Color("#4f8a38").lerp(Color("#8fa044"), rg.randf() * 0.5) if i < 14 else Color("#9a8a4e")
-			var L := rg.randf_range(2.5, 3.1)
-			var prev := top
-			for k in 5:
-				var u := (k + 1) / 5.0
-				var nx := top + dv * L * u * (1.0 - 0.18 * u) + Vector3.UP * (rise * 1.5 * u - 2.3 * u * u)
-				var up := (nx - prev).cross(sdv).normalized()
-				if up.y < 0.0:
-					up = -up
-				var hw := 0.52
-				for tq: Array in [[prev, -1.0, 0.0], [nx, -1.0, 1.0], [nx, 1.0, 1.0], [prev, -1.0, 0.0], [nx, 1.0, 1.0], [prev, 1.0, 0.0]]:
-					var v0 := 1.0 - (k + float(tq[2])) / 5.0
-					st.set_color(Color(col.r, col.g, col.b, 0.6 * u))
-					st.set_uv(Vector2(0.5 + 0.5 * float(tq[1]), v0))
-					st.set_uv2(Vector2(0.75 + 0.25 * u, 0))
-					st.set_normal(up)
-					# as laterais caem, como na folha de verdade
-					st.add_vertex((tq[0] as Vector3) + sdv * hw * float(tq[1]) - Vector3.UP * 0.16 * u)
-				prev = nx
-	elif kind == "pinheiro":
-		tex = "agulhas"
-		b.color("#64503c", 0.95)
-		var H := 7.2 + form * 1.2
-		b.tube([Vector3.ZERO, Vector3(0, H * 0.5, 0), Vector3(0, H, 0)], [0.17, 0.10, 0.02], 8)
-		var rows := 15
-		for j in rows:
-			var u := j / float(rows - 1)
-			var y := lerpf(0.9, H - 0.25, u)
-			var R := lerpf(1.95, 0.30, pow(u, 0.85))
-			var m := int(lerpf(9.0, 4.0, u))
-			for i in m:
-				var a := TAU * (i + rg.randf() * 0.5) / m + j * 0.7
-				var dv := Vector3(cos(a), lerpf(-0.30, 0.55, u), sin(a)).normalized()
-				var sv := Vector3(-sin(a), 0, cos(a))
-				var c := Vector3(0, y, 0) + dv * R * 0.5
-				var col := Color("#3d6b45").lerp(Color("#5d8a50"), rg.randf() * 0.7)
-				_card(st, c, sv * R * 0.46, dv * R * 0.52, (Vector3(dv.x, 0.75, dv.z)).normalized(), col, lerpf(0.55, 1.0, u), 0.35)
-	else:
-		# árvore adulta: tronco que engrossa na raiz, galhos mestres e uma copa de muitos tufos, larga e irregular
-		b.color("#6d543c", 0.95)
-		var hh := 3.0 + 0.5 * form
-		b.tube([Vector3.ZERO, Vector3(0.03, 0.22, 0), Vector3(0.07, hh * 0.45, 0.02), Vector3(-0.05, hh, 0.10), Vector3(0.08, hh + 2.6, 0)], [0.46, 0.30, 0.235, 0.18, 0.05], 11)
-		var blobs: Array = [[Vector3(0, hh + 3.1, 0), 1.75], [Vector3(0.3, hh + 1.8, -0.2), 1.7]]
-		var m := 6 + form
-		for i in m:
-			var a := TAU * i / m + rg.randf_range(-0.3, 0.3)
-			var rr := rg.randf_range(1.5, 2.35)
-			var p := Vector3(cos(a) * rr, hh + rg.randf_range(0.45, 2.1), sin(a) * rr)
-			blobs.append([p, rg.randf_range(1.15, 1.6)])
-			b.tube([Vector3(0, hh * rg.randf_range(0.62, 0.95), 0), p * 0.5 + Vector3(0, hh * 0.45, 0), p], [0.13, 0.08, 0.03], 7)
-		var mid := Vector3(0, hh + 1.5, 0)
-		var base := Color("#48692f") if form != 1 else Color("#5f7a3a")
-		var nc := 30 if quality >= 2 else 18
-		for q: Array in blobs:
-			var c0: Vector3 = q[0]
-			var R := float(q[1])
-			for i in nc:
-				var dv := Vector3(rg.randfn(), rg.randfn() * 0.85 + 0.10, rg.randfn()).normalized()
-				var c := c0 + dv * R * rg.randf_range(0.50, 1.0)
-				var nn := ((c - mid).normalized() * 0.7 + dv * 0.5 + Vector3.UP * 0.35).normalized()
-				# cartão perto da superfície, virado para fora com folga
-				var f := (dv + Vector3(rg.randfn(), rg.randfn(), rg.randfn()) * 0.5).normalized()
-				var x := f.cross(Vector3.UP if absf(f.y) < 0.9 else Vector3.RIGHT).normalized().rotated(f, rg.randf() * TAU)
-				var y := f.cross(x)
-				var sz := rg.randf_range(0.52, 0.86) * (1.0 if quality >= 2 else 1.25)
-				var l := clampf(0.22 + 0.40 * (c.y - hh) / 3.2 + 0.34 * (c - mid).length() / 3.2, 0.16, 1.0)
-				_card(st, c, x * sz, y * sz, nn, base.lerp(Color("#7d9148"), rg.randf() * 0.5), l, 0.8)
-	var r2 := RandomNumberGenerator.new()
-	r2.seed = sd
-	var xs: Array[Transform3D] = []
-	for i in pts.size():
-		var s := r2.randf_range(0.8, 1.35)
-		xs.append(Transform3D(Basis(Vector3.UP, r2.randf() * TAU).scaled(Vector3(s, s * r2.randf_range(0.9, 1.15), s)), pts[i]))
-	for q: Array in [[b.mesh(), Build.material() if kind == "palmeira" else _bark()], [st.commit(), _leaf_mat(tex)]]:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = q[0]
-		mm.instance_count = xs.size()
-		for i in xs.size():
-			mm.set_instance_transform(i, xs[i])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = q[1]
-		parent.add_child(mi)
-
-
-static var _leaf := {}
+	Arvores.planta(parent, pts, kind, sd)
 
 
 ## Morros ao longe: relevo de verdade em anel, com mata, capim seco e pedra nas encostas.
@@ -1239,9 +1247,16 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 	rid.frequency = 0.0021 * 420.0 / r
 	rid.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	rid.fractal_octaves = 4
-	rid.fractal_gain = 0.36
-	var na := 300
-	var nr := 34
+	rid.fractal_gain = 0.40
+	# grotas: sulcos que descem a encosta e separam as cristas
+	var gro := FastNoiseLite.new()
+	gro.seed = sd + 9
+	gro.frequency = 0.0068 * 420.0 / r
+	gro.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	gro.fractal_octaves = 3
+	gro.fractal_gain = 0.45
+	var na := 420
+	var nr := 54
 	var P := PackedVector3Array()
 	for j in nr + 1:
 		var u := j / float(nr)
@@ -1252,7 +1267,8 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 			var z := sin(a) * R
 			var ramp := smoothstep(0.0, 0.34, u) * lerpf(0.8, 3.0, u)
 			var k := clampf(no.get_noise_2d(x, z) * 0.5 + 0.55, 0.0, 1.0)
-			var y := h * ramp * (0.10 + 0.95 * k * k + 0.28 * k * (rid.get_noise_2d(x, z) * 0.5 + 0.5)) - 6.0
+			var y := h * ramp * (0.10 + 0.95 * k * k + 0.34 * k * (rid.get_noise_2d(x, z) * 0.5 + 0.5)) - 6.0
+			y -= h * 0.17 * minf(ramp, 1.4) * k * (gro.get_noise_2d(x, z) * 0.5 + 0.5)
 			P.append(Vector3(x, y, z))
 	var N := PackedVector3Array()
 	var I := PackedInt32Array()
@@ -1276,19 +1292,24 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 	ms.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var mi := MeshInstance3D.new()
 	mi.mesh = ms
+	mi.material_override = mata_mat(c1, maxf(r * 5.0, 2400.0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+static var _haze := Color("#a8c4e4")
+
+
+## Mata, capim e pedra dos morros de fundo, com a névoa da hora do dia.
+static func mata_mat(c1: Color, dist: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/morro.gdshader")
 	m.set_shader_parameter("mata", c1.lerp(Color("#3c6e34"), 0.5).darkened(0.25))
 	m.set_shader_parameter("capim", c1.lerp(Color("#93a355"), 0.4))
 	m.set_shader_parameter("rocha", Build.relief("foto_rocha"))
 	m.set_shader_parameter("longe", _haze)
-	m.set_shader_parameter("dist", maxf(r * 5.0, 2400.0))
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
-
-
-static var _haze := Color("#a8c4e4")
+	m.set_shader_parameter("dist", dist)
+	return m
 
 
 ## Prédios ao longe, de formas variadas: torres com recuos, cilíndricas, lâminas com coroamento inclinado, gêmeas

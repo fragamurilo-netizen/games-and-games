@@ -19,66 +19,8 @@ const RIM_R := 0.235               # raio do aro no centro do tubo
 const TUBE := 0.014
 ## Desvio da mira (m) para cada chance de acerto, medido simulando 1500 arremessos por ponto com esta mesma física.
 const AIM := [[1.0, 0.02], [0.9, 0.06], [0.79, 0.09], [0.65, 0.12], [0.48, 0.16], [0.36, 0.20], [0.25, 0.26], [0.19, 0.34], [0.12, 0.45], [0.03, 0.7]]
-## Arremesso em suspensão (soltura em 0,62 s): joelhos dobram com a bola no peito, a bola sobe pela frente do rosto
-## até acima da testa com o cotovelo embaixo dela, as pernas empurram e, no alto do salto, o braço estica e o punho
-## quebra para baixo; a mão fica no alto até a queda. A mão esquerda só apoia do lado.
-const JUMPER := [
-	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.14, 1.12, 0.30), "hr": Vector3(-0.10, 1.08, 0.32), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.16, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.22, {"hip": Vector3(0, 0.70, -0.02), "spine": Vector3(26, 0, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.13, 1.08, 0.30), "hr": Vector3(-0.09, 1.04, 0.30), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.16, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.40, {"hip": Vector3(0, 0.94, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.05, 1.62, 0.24), "hr": Vector3(-0.12, 1.56, 0.22), "hrp": Vector3(-0.2, -0.3, 1), "hrf": Vector3(0, 0.4, -1), "hrn": Vector3(0, 1, 0.2), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.16, 0.10, 0.08), "fr": Vector3(-0.16, 0.10, -0.02), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, -0.6, 1)}],
-	[0.55, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(-2, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.04, 1.88, 0.16), "hr": Vector3(-0.12, 1.84, 0.14), "hrp": Vector3(-0.2, -0.3, 1), "hrf": Vector3(0, 0.3, -1), "hrn": Vector3(0, 1, 0.3), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.16, 0.16, 0.02), "fr": Vector3(-0.14, 0.17, -0.04), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.62, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(0, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.10, 1.98, 0.16), "hr": Vector3(-0.10, 2.24, 0.40), "hrp": Vector3(-0.2, -0.2, 1), "hrf": Vector3(0, -0.6, 1), "hrn": Vector3(0, -1, 0.2), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.16, 0.16, 0.02), "fr": Vector3(-0.14, 0.17, -0.04), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.80, {"hip": Vector3(0, 0.95, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.14, 1.86, 0.18), "hr": Vector3(-0.10, 2.20, 0.42), "hrf": Vector3(0, -0.8, 0.8), "hrn": Vector3(0, -1, -0.2), "fl": Vector3(0.17, 0.12, 0.06), "fr": Vector3(-0.15, 0.12, 0.0), "flf": Vector3(0, -0.6, 1), "frf": Vector3(0, -0.6, 1)}],
-	[0.92, {"hip": Vector3(0, 0.76, 0.0), "spine": Vector3(14, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.22, 1.40, 0.24), "hr": Vector3(-0.10, 1.80, 0.40), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.16, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[1.25, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.26, 1.00, 0.32), "hr": Vector3(-0.26, 1.00, 0.32), "fl": Vector3(0.20, 0.085, 0.10), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-]
-## Lance livre: o mesmo gesto sem o salto; sobe na ponta dos pés na soltura e segura a mão no alto.
-const FREE_THROW := [
-	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.14, 1.10, 0.30), "hr": Vector3(-0.10, 1.06, 0.32), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.22, {"hip": Vector3(0, 0.72, -0.02), "spine": Vector3(22, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.13, 1.06, 0.30), "hr": Vector3(-0.09, 1.02, 0.30), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.42, {"hip": Vector3(0, 0.84, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.04, 1.78, 0.16), "hr": Vector3(-0.12, 1.74, 0.14), "hrp": Vector3(-0.2, -0.3, 1), "hrf": Vector3(0, 0.3, -1), "hrn": Vector3(0, 1, 0.3), "hlf": Vector3(0, 1, 0), "hln": Vector3(-1, 0, 0), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.55, {"hip": Vector3(0, 0.90, 0.02), "spine": Vector3(2, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.10, 1.84, 0.16), "hr": Vector3(-0.10, 2.12, 0.42), "hrp": Vector3(-0.2, -0.2, 1), "hrf": Vector3(0, -0.6, 1), "hrn": Vector3(0, -1, 0.2), "fl": Vector3(0.17, 0.12, 0.10), "fr": Vector3(-0.15, 0.12, 0.0), "flf": Vector3(0.1, -0.7, 1), "frf": Vector3(-0.1, -0.7, 1)}],
-	[0.85, {"hip": Vector3(0, 0.86, 0.02), "spine": Vector3(6, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.16, 1.70, 0.20), "hr": Vector3(-0.10, 2.08, 0.42), "hrf": Vector3(0, -0.8, 0.8), "hrn": Vector3(0, -1, -0.2), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[1.1, {"hip": Vector3(0, 0.84, 0.0), "spine": Vector3(12, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.24, 1.10, 0.30), "hr": Vector3(-0.14, 1.40, 0.38), "fl": Vector3(0.17, 0.085, 0.10), "fr": Vector3(-0.15, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-]
-const CHEST := [
-	[0.0, {"hip": Vector3(0, 0.84, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.12, 1.24, 0.26), "hr": Vector3(-0.12, 1.24, 0.26), "fl": Vector3(0.16, 0.085, 0.14), "fr": Vector3(-0.16, 0.085, -0.12), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.17, {"hip": Vector3(0, 0.86, 0.08), "spine": Vector3(20, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.11, 1.30, 0.66), "hr": Vector3(-0.11, 1.30, 0.66), "fl": Vector3(0.16, 0.085, 0.26), "fr": Vector3(-0.16, 0.10, -0.14), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.4, 1)}],
-	[0.48, {"hip": Vector3(0, 0.84, 0.04), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.28, 1.05, 0.34), "hr": Vector3(-0.28, 1.05, 0.34), "fl": Vector3(0.18, 0.085, 0.16), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-]
-## Bandeja (destro) com a passada de dois tempos: pé direito recolhe a bola, o esquerdo planta baixo e impulsiona,
-## o joelho direito sobe alto, a bola vai na mão direita até o aro (soltura em 0,38 s) e a esquerda protege; cai nos dois pés.
-const LAY := [
-	[0.0, {"hip": Vector3(0, 0.82, 0.02), "spine": Vector3(14, 0, 0), "head": Vector3(-16, 0, 0), "hl": Vector3(0.14, 1.10, 0.32), "hr": Vector3(-0.12, 1.12, 0.34), "fl": Vector3(0.14, 0.20, -0.26), "fr": Vector3(-0.12, 0.085, 0.30), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.12, {"hip": Vector3(0, 0.76, 0.06), "spine": Vector3(18, 0, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.02, 1.10, 0.34), "hr": Vector3(-0.18, 1.06, 0.30), "fl": Vector3(0.12, 0.085, 0.32), "fr": Vector3(-0.12, 0.22, -0.22), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.7, 1)}],
-	[0.22, {"hip": Vector3(0, 0.98, 0.06), "spine": Vector3(-2, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.10, 1.62, 0.34), "hr": Vector3(-0.14, 1.72, 0.36), "fl": Vector3(0.12, 0.06, 0.02), "fr": Vector3(-0.13, 0.56, 0.32), "flf": Vector3(0, -1, 0.4), "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.1, 0.4, 1)}],
-	[0.38, {"hip": Vector3(0, 1.0, 0.04), "spine": Vector3(-4, -10, 0), "head": Vector3(-28, 0, 0), "hl": Vector3(0.34, 1.42, 0.30), "hr": Vector3(-0.10, 2.32, 0.36), "hrf": Vector3(0, 1, 0.3), "hrn": Vector3(0, 0, 1), "fl": Vector3(0.12, 0.10, -0.12), "fr": Vector3(-0.13, 0.48, 0.28), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.1, 0.4, 1)}],
-	[0.56, {"hip": Vector3(0, 0.98, 0.02), "spine": Vector3(4, -4, 0), "head": Vector3(-20, 0, 0), "hl": Vector3(0.32, 1.30, 0.28), "hr": Vector3(-0.14, 1.86, 0.38), "fl": Vector3(0.14, 0.14, 0.0), "fr": Vector3(-0.14, 0.24, 0.10), "flf": Vector3(0, -0.8, 0.6), "frf": Vector3(0, -0.8, 0.6)}],
-	[0.85, {"hip": Vector3(0, 0.78, 0), "spine": Vector3(18, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.34, 0.98, 0.28), "hr": Vector3(-0.32, 1.06, 0.34), "fl": Vector3(0.18, 0.085, 0.10), "fr": Vector3(-0.18, 0.085, 0.0), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.15, 0, 1)}],
-]
-## Enterrada com as duas mãos: penúltima passada baixa, recolhe a bola na cintura, sobe com os dois pés levando a
-## bola atrás da cabeça, crava no aro em 0,40 s e fica pendurado no aro enquanto o corpo desce, solta e cai flexionado.
-const DUNK := [
-	[0.0, {"hip": Vector3(0, 0.76, 0), "spine": Vector3(22, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.16, 1.04, 0.34), "hr": Vector3(-0.16, 1.04, 0.34), "fl": Vector3(0.14, 0.20, -0.24), "fr": Vector3(-0.14, 0.085, 0.26), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.14, {"hip": Vector3(0, 0.68, 0.0), "spine": Vector3(30, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.14, 0.92, 0.38), "hr": Vector3(-0.14, 0.92, 0.38), "fl": Vector3(0.17, 0.085, 0.16), "fr": Vector3(-0.17, 0.085, 0.10), "flf": Vector3(0.15, 0, 1), "frf": Vector3(-0.15, 0, 1)}],
-	[0.27, {"hip": Vector3(0, 1.0, 0), "spine": Vector3(-12, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(0.12, 2.06, -0.04), "hr": Vector3(-0.12, 2.06, -0.04), "fl": Vector3(0.16, 0.40, -0.30), "fr": Vector3(-0.16, 0.44, -0.26), "flf": Vector3(0, -1, -0.2), "frf": Vector3(0, -1, -0.2)}],
-	[0.40, {"hip": Vector3(0, 0.98, 0.02), "spine": Vector3(16, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.12, 2.12, 0.48), "hr": Vector3(-0.12, 2.12, 0.48), "hlf": Vector3(0, 0.3, 1), "hrf": Vector3(0, 0.3, 1), "fl": Vector3(0.18, 0.26, 0.10), "fr": Vector3(-0.18, 0.28, 0.14), "flf": Vector3(0, -1, 0.4), "frf": Vector3(0, -1, 0.4)}],
-	[0.55, {"hip": Vector3(0, 0.98, 0.0), "spine": Vector3(4, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.12, 2.28, 0.48), "hr": Vector3(-0.12, 2.28, 0.48), "hlf": Vector3(0, 1, 0.2), "hrf": Vector3(0, 1, 0.2), "fl": Vector3(0.14, 0.10, 0.08), "fr": Vector3(-0.14, 0.10, 0.10), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.70, {"hip": Vector3(0, 0.98, -0.02), "spine": Vector3(0, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.12, 2.42, 0.46), "hr": Vector3(-0.12, 2.42, 0.46), "hlf": Vector3(0, 1, 0.1), "hrf": Vector3(0, 1, 0.1), "fl": Vector3(0.16, 0.30, -0.08), "fr": Vector3(-0.16, 0.30, -0.06), "flf": Vector3(0, -1, 0), "frf": Vector3(0, -1, 0)}],
-	[0.80, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(10, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.30, 1.70, 0.36), "hr": Vector3(-0.30, 1.70, 0.36), "fl": Vector3(0.18, 0.12, 0.04), "fr": Vector3(-0.18, 0.12, 0.06), "flf": Vector3(0, -0.8, 0.6), "frf": Vector3(0, -0.8, 0.6)}],
-	[1.0, {"hip": Vector3(0, 0.72, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.42, 1.0, 0.30), "hr": Vector3(-0.42, 1.0, 0.30), "fl": Vector3(0.24, 0.085, 0.10), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
-]
-## Enterrada com uma mão (em velocidade): sai do pé esquerdo com o joelho direito alto, a bola sobe na direita e
-## desce no aro em 0,40 s; o braço esquerdo abre para equilibrar; pendura com a direita um instante.
-const DUNK1 := [
-	[0.0, {"hip": Vector3(0, 0.80, 0.02), "spine": Vector3(16, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.14, 1.08, 0.32), "hr": Vector3(-0.14, 1.10, 0.34), "fl": Vector3(0.14, 0.20, -0.26), "fr": Vector3(-0.12, 0.085, 0.30), "flf": Vector3(0.1, -0.6, 1), "frf": Vector3(-0.1, 0, 1)}],
-	[0.14, {"hip": Vector3(0, 0.72, 0.06), "spine": Vector3(22, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(0.06, 1.04, 0.34), "hr": Vector3(-0.20, 1.00, 0.30), "fl": Vector3(0.12, 0.085, 0.32), "fr": Vector3(-0.12, 0.22, -0.22), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, -0.7, 1)}],
-	[0.27, {"hip": Vector3(0, 1.0, 0.04), "spine": Vector3(-8, -6, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.38, 1.50, 0.26), "hr": Vector3(-0.14, 2.20, 0.04), "fl": Vector3(0.12, 0.10, -0.16), "fr": Vector3(-0.13, 0.58, 0.30), "flf": Vector3(0, -1, 0.2), "frf": Vector3(0, -0.6, 1), "frp": Vector3(-0.1, 0.4, 1)}],
-	[0.40, {"hip": Vector3(0, 1.0, 0.02), "spine": Vector3(10, -8, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.48, 1.46, 0.18), "hr": Vector3(-0.10, 2.14, 0.50), "hrf": Vector3(0, 0.2, 1), "fl": Vector3(0.12, 0.16, -0.10), "fr": Vector3(-0.14, 0.36, 0.20), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.5)}],
-	[0.58, {"hip": Vector3(0, 0.98, 0.0), "spine": Vector3(2, -4, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.46, 1.40, 0.16), "hr": Vector3(-0.10, 2.34, 0.48), "hrf": Vector3(0, 1, 0.2), "fl": Vector3(0.14, 0.10, 0.02), "fr": Vector3(-0.14, 0.14, 0.08), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.76, {"hip": Vector3(0, 0.96, 0.0), "spine": Vector3(10, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.40, 1.30, 0.22), "hr": Vector3(-0.22, 1.80, 0.40), "fl": Vector3(0.18, 0.12, 0.04), "fr": Vector3(-0.18, 0.12, 0.06), "flf": Vector3(0, -0.8, 0.6), "frf": Vector3(0, -0.8, 0.6)}],
-	[1.0, {"hip": Vector3(0, 0.72, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.42, 1.0, 0.30), "hr": Vector3(-0.42, 1.0, 0.30), "fl": Vector3(0.24, 0.085, 0.10), "fr": Vector3(-0.24, 0.085, 0.0), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
-]
+## Tempo (s) entre começar o arremesso e soltar a bola; o gesto gravado é esticado ou encurtado para caber nele.
+const SOLTA := 0.62
 
 var half := false                  # 3x3, meia quadra
 var clear_need := false            # quem recuperou ainda não saiu do arco
@@ -92,6 +34,12 @@ var clocks: Array = []             # cestas (PropsJogo.hoop), para o relógio de
 ## Jogadas chamadas com {l} + direção: {up} pick and roll, {left} isolamento, {right} corte pela linha de fundo,
 ## {down} abrir para o três. Os rivais chamam as mesmas.
 const PLAYS := {"pick": "PICK AND ROLL", "iso": "ISOLAMENTO", "corte": "CORTE PELO FUNDO", "tres": "ABRIR PARA O TRÊS"}
+var ar := {}                       # ponte aérea no ar: {r, de, t, T, tt, s, stop}
+var tempos: Array = [2, 2]         # pedidos de tempo que restam
+var tempo_de := -1
+var corrida: Array = [-1, 0]       # pontos seguidos: [time, quantos]
+var jogada := ""                   # jogada desenhada no pedido de tempo
+var jogada_t: Array = []           # [time, jogada] para a posse seguinte
 var play: Array = [{}, {}]         # jogada em curso de cada time: {k, t, m}
 var called: Array = [false, false] # já chamou nesta posse
 var defz: Array = ["indiv", "indiv"]   # defesa de cada time: individual ou zona 2-3
@@ -106,10 +54,14 @@ var refs: Array = []               # [{a, st}]
 var boards: Array = []             # placar da mesa
 var faces: Array = []              # telão
 var _sc_t := 0.0
+var anel: MeshInstance3D            # anel no piso sob o atleta comandado
+var _anel_a := 0.0
 
 
 func _rules() -> void:
 	half = kind == "3x3"
+	if not tat is TaticaBasquete:
+		tat = TaticaBasquete.new(self)
 	C = RULES[kind]
 	F = FORMS[kind][0]
 	D = FORMS[kind][1]
@@ -153,6 +105,11 @@ func dz(s: int) -> float:
 	return -1.0 if half else super.dz(s)
 
 
+## Depois de montado: as luzes do ginásio entram na cena no quadro seguinte.
+func _luz_da_quadra() -> void:
+	QuadraBasquete.luz(self)
+
+
 func goal_of(s: int) -> Vector3:
 	return Vector3(0, 0, dz(s) * (HL - 1.575))
 
@@ -164,11 +121,10 @@ func arc(p: Vector3, s: int) -> float:
 # ------------------------------------------------------------------ quadra
 
 func _venue() -> void:
+	hud.pop_y = 0.20
 	if half:
 		Stage.sky(self, "dia", 35.0)
-		Stage.ground(self, "asfalto", Vector2(300, 300), Vector3(0, -0.05, 0))
-		Stage.ground(self, "lona", Vector2(HW * 2 + 6, HL + 6), Vector3(0, 0, -HL / 2), {"col": Color("#e0603a"), "col2": Color("#d85a36")})
-		Stage.ground(self, "lona", Vector2(HW * 2, HL), Vector3(0, 0.004, -HL / 2), {"col": Color("#2a4fa8"), "col2": Color("#274a9e")})
+		QuadraBasquete.rua(self, HW, HL)
 		var x := HW + 3.4
 		Stage.stand(self, Vector3(x + 1, 0, -HL - 3.6), Vector3(-x - 1, 0, -HL - 3.6), 14, {"seed": 4})
 		Stage.stand(self, Vector3(-x, 0, -HL - 3), Vector3(-x, 0, 8), 11, {"seed": 5})
@@ -176,13 +132,14 @@ func _venue() -> void:
 		Stage.boards(self, Vector3(-x, 0, -HL - 3.5), Vector3(x, 0, -HL - 3.5), 0.9, 0)
 		Stage.boards(self, Vector3(-x + 0.1, 0, 8), Vector3(-x + 0.1, 0, -HL - 3), 0.9, 1)
 		Stage.boards(self, Vector3(x - 0.1, 0, -HL - 3), Vector3(x - 0.1, 0, 8), 0.9, 2)
-		Stage.skyline(self, Vector3(0, 0, -190), 420)
+		Entorno.cidade(self, Rect2(-34, -44, 68, 74), {"sd": 11, "y": -0.06})
 		preload("res://scripts/venue/perimeter.gd").back(self,x,9.0,9)
 	else:
 		Stage.sky(self, "interno", 40.0)
 		Stage.arena(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
-		Stage.ground(self, "lona", Vector2(HW * 2 + 8, HL * 2 + 8), Vector3.ZERO, {"col": Color("#1c2c6a"), "col2": Color("#1b2a65")})
-		Stage.ground(self, "madeira", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0))
+		QuadraBasquete.arena(self, HW, HL)
+		mascotes_em(Vector3(HW + 2.6, 0, -HL - 1.8), Vector3(0, 0, -4))
+		_luz_da_quadra.call_deferred()
 		preload("res://scripts/venue/perimeter.gd").court(self, HW+4.0, HL+4.0)
 	var it: Array = [["r", -HW, -HL, HW, 0.0 if half else HL]]
 	for s: float in ([-1.0] if half else [-1.0, 1.0]):
@@ -194,13 +151,11 @@ func _venue() -> void:
 		for sx: float in [-6.6, 6.6]:
 			it.append(["l", sx, s * HL, sx, s * (HL - 2.98)])
 		it.append(["c", 0.0, hz, 1.25, a, 180.0 + a])
-		Stage.patch(self, "lona", PackedVector2Array([Vector2(-2.45, minf(s * HL, s * (HL - 5.8))), Vector2(2.45, minf(s * HL, s * (HL - 5.8))), Vector2(2.45, maxf(s * HL, s * (HL - 5.8))), Vector2(-2.45, maxf(s * HL, s * (HL - 5.8)))]), 0.008,
-			{"col": Color("#d84a3a") if half else Color("#2a3f9a"), "col2": Color("#cf4637") if half else Color("#273b91")})
 		_hoop(s)
 	if not half:
 		it.append(["l", -HW, 0.0, HW, 0.0])
 		it.append(["c", 0.0, 0.0, 1.8, 0.0, 360.0])
-	Stage.lines(self, it, 0.05, Color.WHITE, 0.014)
+	Stage.lines(self, it, 0.05, Color.WHITE, 0.016)
 	_surround()
 
 
@@ -312,23 +267,36 @@ func _kickoff(s: int) -> void:
 		var tk: Mover = M[s][0]
 		tk.p = Vector3(0, 0, -1.4)
 		tk.go(tk.p)
-		bp = Vector3(0, 1.0, -1.6)
 		kick = {"s": s, "pos": tk.p, "m": tk, "tipo": "saida"}
 		clear_need = false
+	# Na saída o armador já espera com as duas mãos na bola. O apito
+	# libera o relógio e os comandos, sem tirar a bola do chão de uma vez.
+	var starter: Mover = kick.m
+	starter.posa = "segura"
+	bp = _held_center(starter, "")
+
+
+func possession_limit() -> float:
+	if half:
+		return 12.0
+	return 24.0 if int(Save.opt("dur")) == 3 else 15.0
 
 
 func gain(m: Mover) -> void:
+	var arrival := bv
 	var other: bool = last == null or last.data["s"] != m.data["s"]
 	var miss := missed or not shot.is_empty()
+	if not shot.is_empty():
+		BasqueteLances.errou(shot.get("quem"))
 	var s: int = m.data["s"]
 	super.gain(m)
-	if other and not half:
+	if other:
 		poss[s] = 0.0
 	elif not other and miss and st == "jogo":
 		_stat("rebotes", s)
 		_stat("ofensivos", s)
 		# rebote de ataque: o relógio de posse volta a 14 (no 3x3, a 12)
-		poss[s] = 0.0 if half else minf(float(poss[s]), 15.0 * 10.0 / 24.0)
+		poss[s] = 0.0 if half else possession_limit()*10.0/24.0
 	if other:
 		play = [{}, {}]
 		called = [false, false]
@@ -342,71 +310,82 @@ func gain(m: Mover) -> void:
 	m.data["mao"] = 0.0 if left else 1.0
 	m.data["lado"] = -1.0 if left else 1.0
 	m.data["qu"] = 0.0
+	m.data.erase("court_flight")
+	m.data.erase("quica")
 	m.data.erase("gather")
 	m.data.erase("receive")
+	if draw_anim and m.a.is_inside_tree():
+		m.a.pega_bola(bp, arrival)
 	if half and other and st == "jogo":
 		clear_need = arc(m.p, 0) < 6.9
 
 
-## A bandeja canhota inverte também a passada de impulsão. Na rotação do
-## tronco, o espelho troca os sinais de giro e inclinação, preserva o avanço.
-static func _shooting_keys(source: Array, left: bool) -> Array:
-	if not left:
-		return source
-	var out := []
-	for row: Array in source:
-		var pose := {}
-		for name: String in row[1]:
-			var v: Vector3 = row[1][name]
-			var dest := name
-			if name in ["spine", "head"]:
-				v *= Vector3(1,-1,-1)
-			else:
-				if name != "hip":
-					dest = name.left(1) + ("r" if name[1] == "l" else "l") + name.substr(2)
-				v.x = -v.x
-			pose[dest] = v
-		out.append([row[0],pose])
-	return out
+func _canhoto(m: Mover) -> bool:
+	return m.a.info.get("mao", "D") == "E"
 
 
-func _gather(m: Mover, keys: Array, motion: String) -> void:
+## Começa um gesto gravado com a bola nas mãos. motion diz ao resto do jogo o que está acontecendo.
+func _gesto(m: Mover, nome: String, motion: String, o := {}) -> Lance:
 	m.data.erase("cut")
 	m.data["gather"] = motion
 	m.data["receive"] = (bp - m.p).limit_length(2.6)
-	m.act(_shooting_keys(keys, m.a.info.get("mao","D") == "E"))
+	m.posa = ""
+	if not o.has("mirror"):
+		o["mirror"] = _canhoto(m)
+	return m.gesto(nome, o)
 
 
-## Cada passe sai de um plano diferente. A perna da frente recebe o peso,
-## os polegares terminam apontados para baixo no passe reto e no picado.
-static func _delivery(height: float) -> Array:
-	var keys := CHEST.duplicate(true)
-	var high := height > 1.55
-	for side: String in ["hl", "hr"]:
-		var sign_x := 1.0 if side == "hl" else -1.0
-		var before: Dictionary = keys[0][1]
-		var push: Dictionary = keys[1][1]
-		var follow: Dictionary = keys[2][1]
-		before[side] = Vector3(sign_x * 0.128, 1.47 if high else 1.21, 0.39)
-		push[side] = Vector3(sign_x * 0.107, height, 0.57 if high else 0.68)
-		push[side + "f"] = Vector3(sign_x * 0.27, clampf((height - 1.38)*1.6,-0.58,0.65),1.0)
-		push[side + "n"] = Vector3(-sign_x, -0.48, 0.26)
-		push[side + "p"] = Vector3(0.51 * sign_x, -0.90, -0.13)
-		follow[side] = Vector3(0.30 * sign_x, 1.26 if high else 1.03, 0.37)
-	keys[1][1]["spine"] = Vector3(7 if high else (26 if height < 1.2 else 17), -5, 0)
-	return keys
+## Finta de arremesso e giro têm gesto gravado do corpo inteiro; a troca de mão e o recuo saem do acervo de drible.
+func _cut(m: Mover, stick: Vector3, fake := false) -> void:
+	super._cut(m, stick, fake)
+	var c: Dictionary = m.data.get("cut", {})
+	if c.is_empty():
+		return
+	if not fake:
+		BasqueteLances.quebra(self, m, c["axis"])
+	var f: Vector3 = c["f"]
+	if fake:
+		var marco := Lance.instante("finta", "alto")
+		_gesto(m, "finta", "finta", {"marco": "alto", "em": 0.36, "de": marco - 0.40, "ate": marco + 0.42, "mira": goal_of(int(m.data["s"])), "ritmo2": 1.25})
+		m.data.erase("quica")
+		_isca(m)
+	elif c.get("especial", false) and m.v.length() > 1.2:
+		var nome := "giro" if fmod(float(m.data["ph"]) * 5.0, 1.0) < 0.5 else "giro_b"
+		var marco := Lance.instante(nome, "solta")
+		var lado := float(c["side"])
+		var fora := Vector3(-f.z, 0, f.x) * lado
+		var L := _gesto(m, nome, "giro", {"em": 0.56, "de": marco - 0.62, "ate": marco + 0.30, "para": _keep_out(m, m.p + f * 1.7 + fora * 0.75), "inteiro": true, "mirror": float(c["start"]) < 0.0})
+		L.ritmo2 = 1.15
+		m.data["quica"] = true
+
+
+## Quem marca de perto às vezes compra a finta e sobe: é a hora de atacar a cesta.
+func _isca(m: Mover) -> void:
+	for o: Mover in M[1 - int(m.data["s"])]:
+		if o != ctl and o.dist(m.p) < 2.0 and not o.air() and not o.busy() and rng.randf() < 0.62 - 0.38 * action_skill(o, "defesa"):
+			after(rng.randf_range(0.16, 0.28), func() -> void:
+				_jump_block(o)
+				o.data["stun"] = maxf(float(o.data["stun"]), 0.75))
+			return
 
 
 func _pass(m: Mover, r: Mover, lob := false) -> void:
 	if not pend.is_empty():
 		return
+	if fixo <= 0.0 and st == "jogo" and (lob and BasqueteLances.pode_ponte(self, m, r, m != ctl) or m != ctl and BasqueteLances.pode_ponte(self, m, r) and rng.randf() < 0.55):
+		BasqueteLances.ponte(self, m, r)
+		return
 	var low := not lob and fixo <= 0.0 and m.dist(r.p) > 2.1 and (
 		Ctl.held("r") if m == ctl else (_lane(m,r.p) < 1.24 and _pressure(r) < 0.47 and m.dist(r.p) < 7.6))
 	super._pass(m, r, lob)
 	if pend.get("m") == m:
-		var h := 1.84 if lob else (1.02 if low else 1.30)
-		_gather(m, _delivery(h), "passe")
-		m.k_spd = 0.17 / float(pend.t)
+		# correndo, só o tronco passa: as pernas seguem na passada
+		var alto := lob or low and _pressure(m) > 0.5
+		var nome := "passe_alto" if alto and not low else "passe_peito"
+		var em := 0.24 if nome == "passe_alto" else 0.20
+		var marco := Lance.instante(nome, "solta")
+		pend["t"] = em
+		_gesto(m, nome, "passe", {"em": em, "de": maxf(0.0, marco - em * 1.5), "ate": marco + 0.36, "mira": r.p, "tronco": m.v.length() > 1.6, "ritmo2": 1.2, "mirror": false})
 
 
 ## O instante de quique pertence ao quadro que contém o impacto. Entre
@@ -458,127 +437,306 @@ func _bounce(m: Mover, f: Vector3, r: Vector3, sp: float, dt: float) -> Vector3:
 	return m.p + f*ahead + r*side*(0.34 + 0.036*speed) + Vector3.UP*height
 
 
-## O centro da bola segue o gesto de recolher e estender, inclusive nos
-## testes sem desenho. Não consulta os ossos atrasados do quadro anterior.
+## O centro da bola segue o gesto gravado, inclusive nos testes sem desenho. Não consulta os ossos do quadro anterior.
 func _held_center(m: Mover, motion: String) -> Vector3:
 	var basis := Basis(Vector3.UP, m.yaw)
-	var scale := m.a.hip_h / 0.95
-	var center := Vector3(0,1.17,0.40)
-	if not motion.is_empty():
-		var pose := Athlete.sample_keys(m.keys, m.k)
-		var lead: Vector3 = pose.hl if m.a.info.get("mao","D") == "E" else pose.hr
-		var both: Vector3 = ((pose.hl as Vector3) + pose.hr) * 0.5
-		if motion == "passe":
-			center = both + Vector3.BACK*0.04
-		elif motion == "dupla":
-			center = both
-			center.z = maxf(center.z,0.28 * (1.0 - smoothstep(1.75,2.00,center.y)))
-		else:
-			var single := motion == "bandeja" or motion == "cravada"
-			var transfer := smoothstep(0.10,0.24,m.k) if single else smoothstep(0.25,0.46,m.k)
-			var support := Vector3(0,0.078,0.078)
-			center = (both + Vector3.BACK*0.056).lerp(lead + support,transfer)
-			var face := smoothstep(1.32,1.52,center.y) * (1.0-smoothstep(1.78,1.97,center.y))
-			center.z = maxf(center.z,face*0.365)
-	# A altura do quadril não determina a envergadura. No fim da
-	# extensão, evita que a bola continue subindo depois da ponta dos dedos.
-	center *= scale
-	if motion in ["suspensao", "livre", "bandeja"]:
-		var ceiling := m.a.height() * (1.205 if motion == "bandeja" else 1.18)
-		center.y = minf(center.y, ceiling)
-	var at := m.p + Vector3.UP*m.y + basis*center
-	if not motion.is_empty() and m.data.has("receive"):
-		at = (m.p + (m.data.receive as Vector3)).lerp(at,smoothstep(0.0,0.138,m.k))
+	var center := Vector3(0, 1.17, 0.40) * m.a.hip_h / 0.95
+	if m.lance != null and not motion.is_empty():
+		center = m.lance.bola(m.lance.t)
+	var at := m.p + Vector3.UP * m.y + basis * center
+	if m.data.has("crava"):
+		at = _na_cravada(m, at)
+	elif not motion.is_empty() and m.data.has("receive"):
+		at = (m.p + (m.data.receive as Vector3)).lerp(at, smoothstep(0.0, 0.138, m.k))
 	return at
+
+
+## Cravada: do impulso em diante a bola sai das mãos juntas, passa por cima e por trás da cabeça e desce no aro.
+func _na_cravada(m: Mover, at: Vector3) -> Vector3:
+	var c: Dictionary = m.data["crava"]
+	if m.lance == null:
+		return at
+	var u := clampf((m.lance.t - float(c["sai"])) / maxf(m.lance.marco - float(c["sai"]), 0.05), 0.0, 1.0)
+	var g := goal_of(int(m.data["s"]))
+	var f := Vector3(sin(m.yaw), 0, cos(m.yaw))
+	var side := Vector3(-f.z, 0, f.x) * (-1.0 if _canhoto(m) else 1.0)
+	var alto := m.p + Vector3.UP * (m.y + m.a.hip_h * 2.22) - f * 0.10 + side * (0.24 if c["uma"] else 0.0)
+	var fim := Vector3(g.x, RIM + 0.17, g.z) - f * 0.03
+	var q := at.lerp(alto, smoothstep(0.0, 0.58, u))
+	return q.lerp(fim, smoothstep(0.62, 1.0, u))
 
 
 func _place_ball(dt: float) -> void:
 	if own == null:
+		if draw_anim:
+			_corpos(dt)
 		super._place_ball(dt)
 		return
 	var m := own
 	var motion := str(m.data.get("gather","")) if m.k >= 0.0 else ""
-	var dribbling := motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (own_t >= 0.20 or m.data.has("cut"))
+	if motion.is_empty() and not m.data.get("quica", false) and st == "jogo" and (m.v.length() > 1.1 or own_t > 0.85 or m.data.has("cut")):
+		m.data["quica"] = true
+	var dribbling: bool = motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (m.data.get("quica", false) or m.data.has("cut"))
+	if not dribbling:
+		m.data.erase("court_flight")
+	if draw_anim:
+		# o acervo gravado traz a bola, a mão e o corpo juntos: o lugar dela sai dele, depois da pose (_after_pose)
+		_corpos(dt)
+		m.posa = "segura" if not dribbling and motion.is_empty() and not m.busy() else ""
+		if m.data.has("crava") and m.lance != null and m.lance.t > float(m.data["crava"]["sai"]):
+			m.a.bola_mundo = _held_center(m, motion)
+			m.a.bola_maos = Vector2.ONE if not m.data["crava"]["uma"] else (Vector2(1, 0) if _canhoto(m) else Vector2(0, 1))
+		else:
+			m.a.bola_mundo = Vector3.INF
+			if not motion.is_empty():
+				bp = _held_center(m, motion)
+		return
 	var f := Vector3(sin(m.yaw),0,cos(m.yaw))
+	var target := _bounce(m, f, Vector3(-f.z,0,f.x), m.v.length(), dt) if dribbling else _held_center(m,motion)
 	if dribbling:
-		bp = _bounce(m, f, Vector3(-f.z,0,f.x), m.v.length(), dt)
-		var settle := smoothstep(0.20,0.30,own_t) if not m.data.has("cut") else 1.0
-		if settle < 1.0:
-			bp = _held_center(m,"").lerp(bp,settle)
-	else:
-		var target := _held_center(m,motion)
-		bp = bp.lerp(target,1.0-exp(-dt*29.0)) if own_t < 0.13 and motion.is_empty() else target
-	if not draw_anim:
-		return
-	ball.position = bp
-	if dribbling:
-		ball.rotate(Vector3.UP.cross(f),dt*(3.5+0.61*m.v.length()))
-	trail.clear()
-	_handle(m, dribbling, motion)
+		target = _floor_dribble(m, bp, target, dt)
+	var next := _gather_ball(bp, target, m, dt)
+	m.data["carry_v"] = ((next - bp) / maxf(0.0001, dt)).limit_length(16.0)
+	bp = next
 
 
-## Corrige só a folga visual residual depois da trava anatômica do punho.
-## A trajetória física continua idêntica nas partidas sem desenho.
-func _after_pose(_dt: float) -> void:
-	if own == null or own.k < 0.0 or not is_instance_valid(ball):
-		return
-	var action := str(own.data.get("gather",""))
-	if action not in ["suspensao", "livre", "bandeja", "cravada"]:
-		return
-	var point := own.a.palm(0 if own.a.info.get("mao","D") == "E" else 1)
-	var delta := bp-point
-	var w := smoothstep(0.16,0.36,own.k)
-	if delta.length_squared() > 0.0001:
-		ball.position = bp + ((point + delta.normalized()*float(C.R))-bp).limit_length(0.112)*w
+## A mão dita a saída. Fora do alcance dela, a bola conserva o impulso
+## mesmo que o atleta gire. Resolve o choque no instante em que a esfera
+## toca a madeira e devolve o controle gradualmente na subida.
+func _floor_dribble(m: Mover, origin: Vector3, target: Vector3, dt: float) -> Vector3:
+	if dt <= 0.0:
+		return origin
+	var r := float(C.R)
+	var flight: Dictionary = m.data.get("court_flight", {})
+	if flight.is_empty():
+		var impulse := (target - origin) / dt
+		if impulse.y > -1.3 or target.y > r + 0.41 or origin.y < r + 0.025:
+			return target
+		var v := impulse.slide(Vector3.UP).limit_length(10.0)
+		v.y = maxf(-7.5, impulse.y)
+		flight = {"p": origin, "v": v, "age": 0.0, "hit": false}
+		m.data.court_flight = flight
+	var pos: Vector3 = flight.p
+	var vel: Vector3 = flight.v
+	var stride := dt
+	flight.age += dt
+	if not flight.hit and pos.y + vel.y * dt - 4.9 * dt * dt <= r:
+		var impact := sqrt(vel.y * vel.y + 19.6 * maxf(0.0, pos.y - r))
+		var fall := clampf((vel.y + impact) / 9.8, 0.0, dt)
+		pos += vel * fall
+		pos.y = r
+		vel *= 0.94
+		vel.y = 0.79 * impact
+		stride -= fall
+		flight.hit = true
+	pos += vel * stride + Vector3.DOWN * 4.9 * stride * stride
+	vel.y -= 9.8 * stride
+	flight.p = pos
+	flight.v = vel
+	var pickup := maxf(smoothstep(0.18, 0.28, flight.age), smoothstep(0.13, 0.44, pos.y - r) if flight.hit else 0.0)
+	if pickup >= 1.0:
+		m.data.erase("court_flight")
+	return pos.lerp(target, pickup)
 
 
-func _handle(m: Mover, dribbling: bool, motion: String) -> void:
+## Mesma velocidade de domínio com ou sem o esqueleto desenhado.
+## A troca entre recepção, quique e passe pode trazer o centro da
+## gravação seguinte longe da mão do quadro anterior.
+func _gather_ball(origin: Vector3, target: Vector3, m: Mover, dt: float) -> Vector3:
+	target.y = maxf(target.y, float(C.R))
+	return origin.move_toward(target, dt * (16.0 + m.v.length()))
+
+
+## Quem dribla e quem marca de perto têm acervo próprio de movimento.
+func _corpos(dt: float) -> void:
 	for o: Mover in all:
 		o.a.ik.clear()
-		if o.stance == "marca" and o != m and not o.busy() and o.dist(m.p)<2.1 and o.data.s != m.data.s:
-			var q := o.a.global_transform.affine_inverse()*bp
-			if q.z > 0.0:
-				var sg := 1.0 if q.x > 0.0 else -1.0
-				var lift := smoothstep(1.3,2.2,q.y)
-				var elbow := Vector3(sg*0.53,-0.41,-0.56)
-				var pos := Vector3(sg*(0.42-0.14*lift),1.14+0.74*lift,0.47)
-				o.a.ik["mao_e" if sg > 0.0 else "mao_d"] = {"pos":pos * (o.a.hip_h / 0.95),"polo":elbow,"w":0.80,"alcance":true,"dedos":Vector3(0,0.3+lift,1.0),"palma":Vector3(-sg,0,0.32)}
-	var local := m.a.global_transform.affine_inverse()*bp
-	var u := float(m.data.get("qu",0.0))
-	var hand := float(m.data.get("lado",1.0))
-	var single := motion == "bandeja" or motion == "cravada"
-	var shooting := single or motion in ["suspensao","livre"]
-	var transfer := smoothstep(0.12,0.25,m.k) if single else smoothstep(0.25,0.53,m.k)
-	for side in 2:
-		var sg := 1.0 if side == 0 else -1.0
-		var normal := Vector3(-sg,0.04,0.28).normalized()
-		var fingers := Vector3(0,0.82,0.66)
-		var elbow := Vector3(sg*0.55,-0.76,-0.51)
-		var pos := local - normal * float(C.R)
-		var weight := 1.0
-		if dribbling:
-			if hand*sg >= 0.0 or local.z < -0.16:
+		if o.data.has("aro"):
+			_agarra(o)
+		elif own == null and (o == rcv or rcv == null and o.dist(bp) < 1.8):
+			_apara(o)
+		var quer: Steps = null
+		if o == own:
+			if bool(o.data.get("quica", false)) or o.data.has("cut"):
+				quer = Steps.de("quique")
+				o.a.bola_mao = _mao_do_drible(o)
+				o.a.baixo = clampf(_pressure(o) * 1.3, 0.0, 1.0)
+		else:
+			o.posa = ""
+			# Entre lances livres e nas reposições o cobrador já libera
+			# os braços. Um gesto de espera ainda ativo sumiria de uma vez
+			# ao entrar a captura com a bola.
+			var tirador: bool = st == "ll" and o == ft.get("m")
+			var repoe: bool = st == "parada" and o == kick.get("m")
+			if (tirador or repoe) and o.a.reacting():
+				o.a.emote("")
+			if repoe and kick.tipo == "saida":
+				o.posa = "segura"
+			if o.a.bola_mundo != Vector3.INF:
+				o.a.bola_mundo = Vector3.INF
+			if o.slide and own != null and o.stance == "marca" and o.dist(bp) < 9.0:
+				quer = Steps.de("guarda")
+				o.a.baixo = 1.0 if o.dist(own.p) < 3.0 else 0.35
+				_braco_na_bola(o)
+		o.a.acervo = quer
+		_maos(o, dt)
+
+
+## Os alvos das mãos entram e saem aos poucos: o braço vai até o lugar em vez de aparecer nele.
+func _maos(o: Mover, dt: float) -> void:
+	var tem: Dictionary = o.data.get("maos", {})
+	if o == own or o.busy() and not o.data.has("aro"):
+		tem.clear()
+	if tem.is_empty() and o.a.ik.is_empty():
+		return
+	for key: String in ["mao_e", "mao_d"]:
+		var g: Dictionary = o.a.ik.get(key, {})
+		var era: Dictionary = tem.get(key, {})
+		if g.is_empty():
+			if era.is_empty():
 				continue
-			var push := smoothstep(0.20,0.40,u)*(1.0-smoothstep(0.62,0.98,u))
-			normal = Vector3(0,-1,0.15)
-			fingers = Vector3(0,-0.05-push*0.66,1)
-			pos = local - normal*float(C.R)
-			pos.y = maxf(pos.y, (0.95 - 0.125*push) * m.a.hip_h / 0.95)
-			pos.z = minf(pos.z,0.45)
-			weight = smoothstep(0.0,0.59,absf(hand))
-		elif shooting:
-			var lead: bool = (side==0) == (m.a.info.get("mao","D")=="E")
-			if lead:
-				normal = normal.lerp(Vector3(0,0.82,0.58),transfer).normalized()
-				pos = local-normal*float(C.R)
-				fingers = fingers.lerp(Vector3(0,0.96,-0.24),transfer)
-				elbow = elbow.lerp(Vector3(0.17*sg,-0.35,1.0),transfer)
-			else:
-				weight = 1.0 - (transfer if single else smoothstep(0.49,0.61,m.k))
-		elif motion == "passe":
-			fingers = fingers.lerp(Vector3(0,clampf(local.y-1.3,-0.55,0.6),1.0),smoothstep(0.08,0.17,m.k))
-		if weight > 0.01:
-			m.a.ik["mao_e" if side==0 else "mao_d"] = {"pos":pos,"w":weight,"polo":elbow,"dedos":fingers,"palma":normal,"alcance":true,"bounded":true}
+			g = era.duplicate()
+			g["w"] = move_toward(float(era["w"]), 0.0, dt / 0.20)
+			if float(g["w"]) <= 0.0:
+				tem.erase(key)
+				continue
+		elif not era.is_empty():
+			g["w"] = move_toward(float(era["w"]), float(g["w"]), dt / 0.16)
+			g["pos"] = (era["pos"] as Vector3).lerp(g["pos"], 1.0 - exp(-dt * (18.0 if not o.data.has("aro") else 60.0)))
+		else:
+			g["w"] = minf(float(g["w"]), dt / 0.16 if not o.data.has("aro") else 1.0)
+		o.a.ik[key] = g
+		tem[key] = g
+	o.data["maos"] = tem
+
+
+## Mão do drible: a que o jogador pediu; sem pedido, a mais longe de quem marca.
+func _mao_do_drible(m: Mover) -> float:
+	var quer := 1.0 if float(m.data.get("mao", 1.0)) > 0.5 else -1.0
+	if m.data.has("cut") or t < float(m.data.get("mao_t", 0.0)):
+		return quer
+	m.data["mao_t"] = t + 0.45
+	var o := _nearest(1 - int(m.data["s"]), m.p)
+	if o != null and o.dist(m.p) < 2.4:
+		var l := Basis(Vector3.UP, -m.yaw) * (o.p - m.p)
+		if absf(l.x) > 0.35:
+			quer = 1.0 if l.x > 0.0 else -1.0
+			m.data["mao"] = 1.0 if quer > 0.0 else 0.0
+	return quer
+
+
+## De frente para quem tem a bola, uma mão acompanha a altura dela e a outra fecha o passe.
+func _braco_na_bola(o: Mover) -> void:
+	if own == null or o.busy() or o.dist(own.p) >= 2.1 or o.data.s == own.data.s:
+		return
+	var q := o.a.global_transform.affine_inverse() * bp
+	if q.z <= 0.0:
+		return
+	# a mão da frente só troca quando a bola passa de verdade para o outro lado
+	var sg := float(o.data.get("mao_b", 1.0))
+	if absf(q.x) > 0.22:
+		sg = signf(q.x)
+		o.data["mao_b"] = sg
+	var lift := smoothstep(1.3, 2.2, q.y)
+	var pos := Vector3(sg * (0.42 - 0.14 * lift), 1.10 + 0.78 * lift, 0.47)
+	o.a.ik["mao_e" if sg > 0.0 else "mao_d"] = {"pos": pos * (o.a.hip_h / 0.95), "polo": Vector3(sg * 0.53, -0.41, -0.56), "w": 0.45 + 0.45 * lift, "alcance": true,
+		"dedos": Vector3(0, 0.3 + lift, 1.0), "palma": Vector3(-sg, 0, 0.32)}
+
+
+## Depois da pose: a bola fica onde o movimento gravado a pôs, e o quique soa quando ela toca o piso.
+func _after_pose(dt: float) -> void:
+	_anel(dt)
+	_no_aro(dt)
+	var m := own
+	if st == "parada" and kick.get("tipo") == "saida":
+		m = kick.m
+	if m == null or not is_instance_valid(ball) or m.a.bola == Vector3.INF:
+		return
+	var target := m.a.global_transform * m.a.bola
+	if m == own and st == "jogo" and not m.busy() and m.data.get("quica", false) and m.a.bola_maos.x + m.a.bola_maos.y < 0.2:
+		target = _floor_dribble(m, ball.position, target, dt)
+	else:
+		m.data.erase("court_flight")
+	var q := _gather_ball(ball.position, target, m, dt)
+	if dt > 0.0:
+		m.data["carry_v"] = ((q - ball.position) / dt).limit_length(16.0)
+		var vy := (q.y - ball.position.y) / dt
+		var era := float(m.data.get("qv", 0.0))
+		if vy > 0.3 and era < -0.3 and q.y < float(C.R) + 0.16 and m.data.get("quica", false):
+			Sfx.play("quique", 0.24 + 0.02 * minf(-era, 8.0))
+		m.data["qv"] = vy
+		if m.a.mode == 3:
+			m.data["lado"] = clampf(-m.a.bola.x / 0.3, -1.0, 1.0)
+	var anda := (q - ball.position) * Vector3(1, 0, 1)
+	bp = q
+	ball.position = q
+	trail.clear()
+	if m.a.bola_maos.x + m.a.bola_maos.y < 0.2:
+		ball.rotate(Vector3.UP.cross(Vector3(sin(m.yaw), 0, cos(m.yaw))), dt * 6.0 + anda.length() * 2.0)
+
+
+## Os braços do basquete saem de _corpos: quem dribla, marca, recebe ou se pendura no aro.
+func _ball_limbs(_dt: float) -> void:
+	pass
+
+
+## A bola vem chegando: as mãos sobem ao encontro dela e fecham quando ela entra.
+func _apara(o: Mover) -> void:
+	if o.busy() or st != "jogo" or bv.length() < 1.5:
+		return
+	var peito := Vector3(0, 1.36, 0.10) * (o.a.hip_h / 0.95)
+	var inv := Transform3D(Basis(Vector3.UP, o.yaw), o.p + Vector3.UP * o.y).affine_inverse()
+	var q := inv * bp - peito
+	var d := q.length()
+	if d > 4.65 or (inv.basis * bv).dot(q) > 0.0:
+		return
+	var w := smoothstep(4.65, 1.5, d)
+	var c := peito + q.limit_length(0.50)
+	# A chegada rápida da bola não garante que os dois braços já
+	# saíram da guarda. Cada palma completa o gesto ao se aproximar
+	# do respectivo lado da bola, sem puxar a outra mão junto.
+	var world := o.a.global_transform if o.a.is_inside_tree() else Mount.world(o.a)
+	for k in 2:
+		var sg := 1.0 if k == 0 else -1.0
+		var pos := c + Vector3(sg * 0.115, 0, -0.02)
+		var gap := o.a.palm(k).distance_to(world * pos)
+		var grasp := 1.0 - 0.10 * smoothstep(0.09, 0.20, gap)
+		o.a.ik["mao_e" if k == 0 else "mao_d"] = {"pos": pos, "w": minf(w, grasp), "alcance": true, "polo": Vector3(sg * 0.6, -0.8, -0.3),
+			"dedos": Vector3(sg * 0.1, 0.9, 0.45), "palma": Vector3(-sg * 0.55, -0.1, 0.8)}
+
+
+## Depois da cravada os dedos fecham na frente do aro.
+func _agarra(o: Mover) -> void:
+	var g := goal_of(int(o.data["s"]))
+	var f := ((g - o.p) * Vector3(1, 0, 1)).normalized()
+	var side := Vector3(-f.z, 0, f.x)
+	var inv := Transform3D(Basis(Vector3.UP, o.yaw), o.p + Vector3.UP * o.y).affine_inverse()
+	var uma: bool = o.data.has("crava") and o.data["crava"]["uma"]
+	for k in 2:
+		var sg := 1.0 if k == 1 else -1.0          # direita, esquerda
+		if uma and sg > 0.0 == _canhoto(o):
+			continue
+		var at := Vector3(g.x, RIM + 0.03, g.z) - f * RIM_R + side * sg * (0.03 if uma else 0.13)
+		o.a.ik["mao_d" if k == 1 else "mao_e"] = {"pos": inv * at, "w": 1.0, "alcance": true, "polo": Vector3(-sg * 0.4, -0.3, 0.5), "dedos": Vector3(0, 0.35, 1), "palma": Vector3(0, -1, 0.2)}
+
+
+## Quem cravou fica um instante pendurado no aro com a mão (ou as duas) e solta.
+func _no_aro(dt: float) -> void:
+	for m: Mover in all:
+		if not m.data.has("aro"):
+			continue
+		m.data["aro"] = float(m.data["aro"]) - dt
+		if float(m.data["aro"]) <= 0.0 or m.lance == null:
+			m.data.erase("aro")
+			m.data.erase("crava")
+			if m.lance != null:
+				m.lance.ritmo2 = 1.0
+			continue
+		# pendurado, o corpo desce até o braço esticar
+		var alcance := float(m.a.info.get("spec", {}).get("altura", 1.95)) * 1.235
+		var h := m.lance.altura(m.lance.t)
+		if h > 0.1:
+			m.lance.salto = lerpf(m.lance.salto, m.lance.salto * maxf(RIM - alcance - 0.02, 0.2) / h, 1.0 - exp(-dt * 9.0))
 
 
 func _tick(dt: float) -> void:
@@ -590,18 +748,33 @@ func _tick(dt: float) -> void:
 		tf = [0, 0]
 		tf_per = per
 		_ai_defense_pick()
+	if not ar.is_empty():
+		BasqueteLances.passo_ponte(self, dt)
 	super._tick(dt)
 	if interval_active():
 		return
+	if st == "tempo":
+		BasqueteLances.passo_tempo(self)
+	elif st == "parada":
+		var pede := BasqueteLances.quer_tempo(self)
+		if pede >= 0:
+			BasqueteLances.tempo(self, pede)
+	elif st == "jogo" and not jogada_t.is_empty() and own != null and tat.modo != "arma":
+		if int(own.data["s"]) == int(jogada_t[0]) and not called[jogada_t[0]]:
+			_call(jogada_t[0], jogada_t[1])
+		jogada_t = []
 	for m: Mover in all:
 		if m.data.has("cst"):
 			m.data["cst"] = maxf(0.0, float(m.data["cst"]) - dt)
+		if m.lance != null and m != own and ar.get("r") != m and m.data.has("gather") and m.lance.t < m.lance.marco - 0.02 and st == "jogo":
+			m.release()          # tomaram a bola no meio do gesto
 	for h: Array in hoops:
 		(h[0] as Node3D).visible = not (float(h[1]) > 0.0 and cam.position.z > HL - 3.5)
 	# relógio de posse em cima das tabelas, na mesma conta do placar da tela
 	var full := 12.0 if half else 24.0
+	var remaining := _posse()
 	for h: Dictionary in clocks:
-		PropsJogo.hoop_clock(h, clampf(1.0 - float(poss[own.data["s"]]) / (12.0 if half else 15.0), 0.0, 1.0) * full if st == "jogo" and own != null and shot.is_empty() else full)
+		PropsJogo.hoop_clock(h,remaining if remaining>=0.0 else full)
 	if st == "ll":
 		_ft_tick(dt)
 	elif st == "jogo":
@@ -623,7 +796,7 @@ func _tick(dt: float) -> void:
 		clear_need = false
 	# relógio de posse
 	if st == "jogo" and own != null and shot.is_empty() and pend.is_empty() and charge < 0.0:
-		if float(poss[own.data["s"]]) > (12.0 if half else 15.0):
+		if float(poss[own.data["s"]]) >= possession_limit():
 			hud.pop("ESTOUROU O TEMPO", Hud.CORAL if own.data["s"] == 0 else Hud.TEAL)
 			Sfx.play("apito")
 			poss = [0.0, 0.0]
@@ -635,11 +808,10 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 	var check := half and tipo == "lateral"
 	if check:
 		pos = Vector3(0, 0, goal_of(s).z + 7.6)
+	if half:
+		pos.z = minf(pos.z, -0.6)
 	super._restart(s, pos, tipo)
 	if half:
-		bp.z = minf(bp.z, -0.6)
-		(kick["pos"] as Vector3).z = bp.z
-		kick["pos"] = Vector3(bp.x, 0, bp.z)
 		clear_need = not check
 		if check:
 			hud.pop("CHECK", Hud.GOLD if s == 0 else Hud.WHITE)
@@ -650,11 +822,15 @@ func _carry_limits() -> void:
 	own.p.z = clampf(own.p.z, -HL + 0.15, -0.2 if half else HL - 0.15)
 
 
-func _in_net() -> void:
+func _in_net(_dt := 1.0 / 60.0) -> void:
 	pass
 
 
 func _catchable() -> bool:
+	return ar.is_empty() and _pega_livre()
+
+
+func _pega_livre() -> bool:
 	return shot.is_empty() or bool(shot.get("bateu", false)) and bp.y < RIM - 0.12 or bp.y < 2.2 and float(shot["t"]) > 0.6
 
 
@@ -709,6 +885,7 @@ func _end_line(_from: Vector3) -> bool:
 			if s == 0 and not shot.get("bateu", false):
 				hud.pop("NEM NO ARO", Hud.WHITE)
 				Sfx.aww(0.4)
+			BasqueteLances.errou(shot.get("quem"))
 			shot = {}
 			missed = true
 			return false
@@ -878,12 +1055,12 @@ func _rebound() -> void:
 		if m.air() or m.busy() or float(m.data["cool"]) > 0.0 or m.dist(q) > 0.95 or (m == ctl and not Ctl.bot_on and dif > 0):
 			continue
 		m.data["cool"] = 0.7
-		if rng.randf() < 0.45 + 0.5 * skill(m):
+		if rng.randf() < 0.45 + 0.5 * action_skill(m, "rebote"):
 			_leap_ball(m, q, tc)
 
 
 func _leap_ball(m: Mover, q: Vector3, tc: float) -> void:
-	var standing := float(m.a.info.get("spec",{}).get("altura",1.95))*1.21
+	var standing := standing_reach(m)
 	var lift := clampf(q.y-standing,0.20,0.58*float(m.a.fitness().power))
 	m.leap(lift,maxf(tc,sqrt(2.0*lift/9.8)))
 	m.act(Plays.REBOUND, 0.0, 0.6, q, 0.30, 1.05)
@@ -980,7 +1157,9 @@ func _ft_next() -> void:
 	trail.clear()
 	m.release()
 	m.data.erase("gather")
+	m.data.erase("quica")
 	m.go(spot, 5.0)
+	m.posa = "segura"
 	own = m
 	own_t = 1.0
 	last = m
@@ -1007,23 +1186,23 @@ func _ft_tick(dt: float) -> void:
 			if charge < 0.0 and pend.is_empty():
 				if (Ctl.hit("x") or Ctl.hit("a") or u > 7.0) if s == 0 else u > 1.6:
 					charge = 0.0
-					m.yaw = atan2(g.x - m.p.x, g.z - m.p.z)
-					_gather(m, FREE_THROW, "livre")
-					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - skill(m)))
+					var L := _gesto(m, "livre", "livre", {"em": 0.72 * 0.92 + 0.02, "de": 0.55, "mira": g})
+					L.espera = true
+					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - action_skill(m, "frieza")))
 				return
 			if pend.is_empty():
 				charge = minf(charge + dt * charge_rate, 1.0)
 				var held := Ctl.held("x") or Ctl.held("a")
 				if (held and charge < 1.0) if s == 0 and u < 7.0 else charge < float(ft["alvo"]):
 					return
-				pend = {"t": maxf(0.0, (0.72 - charge) * 0.9), "pw": charge}
+				pend = {"t": _solta_em(m), "pw": charge}
 				charge = -1.0
 				return
 			pend["t"] = float(pend["t"]) - dt
 			if float(pend["t"]) <= 0.0:
 				var e := float(pend["pw"]) - 0.72
 				pend = {}
-				var p := 0.80 + 0.14 * skill(m)
+				var p := 0.80 + 0.14 * action_skill(m, "arremesso")
 				_launch(m, p, _time_for(4.35), false, 0.0 if absf(e) < byd(0.06, 0.045, 0.035) else e * 1.4)
 				_stat("ll", s)
 				shot["pts"] = 1
@@ -1034,7 +1213,7 @@ func _ft_tick(dt: float) -> void:
 			if _scored(_bp1):
 				_stat("ll_ok", s)
 				ft["k"] = int(ft["k"]) + 1
-				if int(ft["k"]) >= int(ft["n"]):
+				if int(ft["k"]) >= int(ft["n"]) or _wins_three(s, 1):
 					_ft_end()
 					_basket(s)
 				else:
@@ -1090,19 +1269,29 @@ func _net_hit(p: Vector3, v: Vector3) -> void:
 		(nets[i] as HoopNet).strike(p, v, 1.0)
 
 
+## A meta de 21 vale só no tempo normal. Na prorrogação contam
+## os pontos desde o empate, inclusive no meio de uma série de lances livres.
+func _wins_three(s: int, pending_points := 0) -> bool:
+	if not half:
+		return false
+	var score := int(pts[s]) + pending_points
+	return score >= int(ot0[s]) + 2 if golden else score >= 21
+
+
 func _basket(s: int) -> void:
 	var n := int(shot["pts"])
 	pts[s] += n
 	st = "cesta"
 	st_t = 0.0
 	_net_hit(bp, bv)
+	BasqueteLances.acertou(self, shot.get("quem"), s, n)
 	if shot.has("tipo"):
 		_stat("cestas", s)
 	shot["cesta"] = 0 if s == 0 or half else 1
 	pend = {}
 	rcv = null
 	bv = Vector3(bv.x * 0.37, clampf(bv.y * 0.78, -5.6, -1.8), bv.z * 0.37)
-	_ref_sign("cruz" if n == (2 if half else 3) else ("alto_d" if shot.has("falta") else "lado_e" if s == 0 else "lado_d"), 1.3)
+	_ref_sign("tres" if n == (2 if half else 3) else ("alto_d" if shot.has("falta") else "cesta_d"), 1.3)
 	if shot.has("falta"):
 		hud.pop("CESTA E FALTA!", Hud.GOLD if s == 0 else Hud.CORAL)
 	note("cesta %d de %d (%d a %d)" % [s, n, pts[0], pts[1]])
@@ -1112,21 +1301,15 @@ func _basket(s: int) -> void:
 		exchange(shot.get("quem"), M[s], st, [["Boa leitura!", "Livre ali!"], ["Volta!", "Tô contigo!"]])
 	if shot.has("tipo"):
 		_stat(str(shot["tipo"]) + "_ok", s)
-	hud.pop("ENTERRADA!" if big else "+%d" % n, Hud.GOLD if s == 0 else Hud.CORAL, Vector2(-1, -1), 1.3 if big else 1.0)
+	hud.pop("PONTE AÉREA!" if shot.has("ponte") else ("ENTERRADA!" if big else "+%d" % n), Hud.GOLD if s == 0 else Hud.CORAL, Vector2(-1, -1), 1.3 if big else 1.0)
 	if s == 0:
 		cheer(0.95 if big or n == 3 else 0.6)
 	else:
 		hype = maxf(hype, 0.55)
 	crowd_reaction(bp, (0.95 if big or n == 3 else 0.6) if s == 0 else 0.52)
-	if half and pts[s] >= 21:
+	if _wins_three(s):
 		_end()
-	elif half and golden:
-		# prorrogação do 3x3: vence quem fizer 2 pontos primeiro
-		if pts[s] - int(ot0[s]) >= 2:
-			after(1.0, func() -> void:
-				if st in ["cesta", "parada"]:
-					_end())
-	elif pts[0] != pts[1] and (golden or tm >= T_all) and not shot.has("falta"):
+	elif not (half and golden) and pts[0] != pts[1] and tm >= T_all and not shot.has("falta"):
 		after(1.0, func() -> void:
 			if st in ["cesta", "parada"]:
 				_end())
@@ -1146,7 +1329,13 @@ func _charge_begin(m: Mover) -> void:
 		charge = -1.0
 		hud.pop("SAIA DO ARCO", Hud.WHITE)
 		return
-	if m.dist(goal_of(0)) < 3.0:
+	var g := goal_of(0)
+	var indo := m.v.dot((g - m.p).normalized())
+	if BasqueteLances.quer_flutuante(self, m):
+		charge = -1.0
+		BasqueteLances.flutuante(self, m)
+		return
+	if m.dist(g) < (4.6 if indo > 2.6 else 2.6):
 		charge = -1.0
 		_layup(m, Ctl.sprint())
 		return
@@ -1156,17 +1345,33 @@ func _charge_begin(m: Mover) -> void:
 func _jumper(m: Mover) -> void:
 	var g := goal_of(m.data["s"])
 	m.face = g
-	m.yaw = atan2(g.x - m.p.x, g.z - m.p.z)
-	m.go(m.p)
-	_gather(m, JUMPER, "suspensao")
-	m.leap(0.26, 0.62)
+	# parado ou recebendo, o gesto de base firme; em movimento, a freada e o salto de quem vem driblando
+	var embalo := m.v.length() > 2.0
+	var nome := "suspensao" if embalo else ("arremesso" if fmod(float(m.data["ph"]) * 7.0, 1.0) < 0.6 else "arremesso_b")
+	var marco := Lance.instante(nome, "solta")
+	var o := {"em": SOLTA, "de": maxf(0.0, marco - SOLTA * (1.12 if embalo else 1.05)), "mira": g,
+		"salto": (1.15 if embalo else 2.0) * float(m.a.fitness().power), "livre": 0.9}
+	var recuo := BasqueteLances.recuo(self, m)
+	m.data["recua"] = not recuo.is_zero_approx()
+	if m.data["recua"]:
+		o["para"] = m.p + recuo
+	var L := _gesto(m, nome, "suspensao", o)
+	L.espera = m == ctl and not Ctl.bot_on
 	_contest(m)
+
+
+## Quanto falta para a mão chegar ao ponto de soltura; o gesto deixa de esperar o botão.
+func _solta_em(m: Mover) -> float:
+	if m.lance == null:
+		return 0.02
+	m.lance.espera = false
+	return maxf((m.lance.marco - m.lance.t) / m.lance.ritmo, 0.02)
 
 
 ## Quem marca de perto pula para o toco.
 func _contest(m: Mover) -> void:
 	for o: Mover in M[1 - int(m.data["s"])]:
-		if o != ctl and o.dist(m.p) < 1.7 and not o.air() and rng.randf() < 0.35 + 0.4 * skill(o):
+		if o != ctl and o.dist(m.p) < 1.7 and not o.air() and rng.randf() < 0.35 + 0.4 * action_skill(o, "defesa"):
 			after(rng.randf_range(0.18, 0.42), func() -> void: _jump_block(o))
 			return
 
@@ -1188,11 +1393,15 @@ func _defend(m: Mover, alt: bool) -> void:
 		_tackle(m)
 
 
-func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
+func _shoot(m: Mover, _aim: float, pw: float, _head := false, _alto := "") -> void:
 	if half and clear_need:
 		return
 	var s: int = m.data["s"]
-	if m.dist(goal_of(s)) < (3.0 if m == ctl else 2.7):
+	var indo := m.v.dot((goal_of(s) - m.p).normalized())
+	if m != ctl and BasqueteLances.quer_flutuante(self, m):
+		BasqueteLances.flutuante(self, m)
+		return
+	if m.dist(goal_of(s)) < (4.3 if indo > 2.6 else 2.6):
 		_layup(m, rng.randf() < 0.5)
 		return
 	var arc_shot := high_arc if m==ctl else (_contested(m) and m.dist(goal_of(s))<5.9 and skill(m)>0.56)
@@ -1207,21 +1416,25 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 	var cs := float(m.data.get("cs", 9.0)) < 1.3 and bal < 2.4
 	if m == ctl:
 		e = absf(pw - 0.72)
-		wait = maxf(0.0, 0.55 - pw * 0.92)
+		wait = _solta_em(m)
 	else:
 		_jumper(m)
-		wait = 0.62
-		e = absf(rng.randfn(0, 0.075 * (1.45 - skill(m))))
+		wait = SOLTA
+		e = absf(rng.randfn(0, 0.075 * (1.45 - action_skill(m, "tres" if arc(m.p, s) > 6.75 else "arremesso"))))
 	pend = {"m": m, "t": wait, "f": func() -> void:
 		var d := arc(m.p, s)
 		var bias := 0.0
 		var base := lerpf(0.60, 0.52, smoothstep(3.0, 7.0, d)) - 0.10 * maxf(0.0, d - 7.4)
-		base *= 0.80 + 0.40 * skill(m)
-		base -= 0.18 * _pressure(m)
+		base *= 0.80 + 0.40 * action_skill(m, "tres" if d > 6.75 else "arremesso")
+		var recua: bool = m.data.get("recua", false)
+		base -= 0.18 * _pressure(m) * (0.35 if recua else 1.0)
+		if recua:
+			base -= 0.045
+		base += BasqueteLances.embalo(m)
 		# quem arremessa correndo ou desequilibrado erra mais; quem recebe parado e solta logo acerta mais
 		base -= 0.16 * smoothstep(2.4, 5.0, bal)
 		if _contested(m):
-			base -= 0.035 if arc_shot else 0.10
+			base -= 0.035 if arc_shot or recua else 0.10
 		if arc_shot:
 			base -= 0.055*smoothstep(4.2,8.0,d)
 			_stat("arco_alto",s)
@@ -1242,27 +1455,49 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 		_launch(m, clampf(base, 0.03, 0.95), _time_for(d) + (0.18 if arc_shot else 0.0), false, bias)}
 
 
+## Bandeja e enterrada: a passada, o impulso e o salto são de uma bandeja gravada inteira. Quem chega de longe entra nela mais
+## cedo, quem já está debaixo da cesta entra na última passada.
 func _layup(m: Mover, run: bool) -> void:
 	var s: int = m.data["s"]
 	var g := goal_of(s)
 	var dir := g - m.p
 	dir.y = 0.0
-	var dunk: bool = run and (str(ev["sexo"]) == "m" or skill(m) > 0.85) and m.dist(g) < 2.9 and m.v.length() > 2.4 and skill(m) > 0.45
-	m.face = g
-	m.yaw = atan2(dir.x, dir.z)
-	var stop := g - dir.normalized() * (0.55 if dunk else 0.75)
-	var tt := 0.40 if dunk else 0.38
-	m.v = (stop - m.p) / tt * 0.95
-	m.go(stop, 6.0)
-	var one := dunk and (m.v.length() > 4.6 or rng.randf() < 0.3)
-	_gather(m, (DUNK1 if one else DUNK) if dunk else LAY, ("cravada" if one else "dupla") if dunk else "bandeja")
-	var extension := float(m.a.info.get("spec",{}).get("altura",1.95))*1.235
-	m.leap(clampf(3.27-extension,0.60,0.87) if dunk else 0.46*float(m.a.fitness().power), tt)
+	var dist := dir.length()
+	dir = dir.normalized() if dist > 0.05 else Vector3(0, 0, signf(g.z))
+	var dunk: bool = run and (str(ev["sexo"]) == "m" or skill(m) > 0.85) and dist < 4.4 and m.v.length() > 2.4 and skill(m) > 0.45
+	var uma := dunk and (m.v.length() > 4.4 or rng.randf() < 0.45)
+	var desvio := BasqueteLances.europeu(self, m, dir) if dist > 1.7 else Vector3.ZERO
+	var tt := _sobe(m, dunk, uma, -1.0, desvio)
 	lay = true
 	_contest(m)
 	pend = {"m": m, "t": tt, "f": func() -> void:
-		var p := (0.95 if dunk else 0.88) - (0.18 if dunk else 0.26) * _pressure(m) + 0.10 * (skill(m) - 0.6)
+		var p := (0.95 if dunk else 0.88) - (0.18 if dunk else 0.26) * _pressure(m) * (0.6 if not desvio.is_zero_approx() else 1.0) + 0.10 * (action_skill(m, "infiltracao") - 0.6)
+		if dunk and m.lance != null:
+			m.data["aro"] = 0.42
+			m.lance.ritmo2 = 0.22
 		_launch(m, p, 0.10 if dunk else 0.55, dunk)}
+
+
+## O gesto da bandeja ou da enterrada, sem a soltura. em: segundos até a bola sair (negativo: o tempo da gravação).
+func _sobe(m: Mover, dunk: bool, uma: bool, em := -1.0, desvio := Vector3.ZERO) -> float:
+	var g := goal_of(int(m.data["s"]))
+	var dir := (g - m.p) * Vector3(1, 0, 1)
+	dir = dir.normalized() if dir.length() > 0.05 else Vector3(0, 0, signf(g.z))
+	var side := dir.cross(Vector3.UP) * (-1.0 if _canhoto(m) else 1.0)
+	var stop := g - dir * (0.50 if dunk else 0.72) + side * (0.0 if dunk else 0.20) + desvio * (0.55 if dunk else 1.0)
+	var de := Lance.entrada("bandeja", m.dist(stop) + 0.25, m.a.hip_h, 0.34, 0.74)
+	var marco := Lance.instante("bandeja", "solta")
+	var tt := em if em > 0.0 else (marco - de) / 1.18 * (1.10 if not desvio.is_zero_approx() else 1.0)
+	# a mão precisa passar do aro: quem é mais baixo salta mais
+	var alcance := float(m.a.info.get("spec",{}).get("altura",1.95))*1.235
+	var pico := Lance.dado("bandeja", marco, 6) * m.a.hip_h
+	var alto := clampf(3.30 - alcance, 0.62, 0.90) if dunk else 0.52 * float(m.a.fitness().power)
+	_gesto(m, "bandeja", ("cravada" if uma else "dupla") if dunk else "bandeja", {"em": tt, "de": de, "ate": marco + 0.46, "mira": g, "para": stop, "salto": alto / pico})
+	m.data.erase("aro")
+	m.data.erase("crava")
+	if dunk:
+		m.data["crava"] = {"sai": marco - 0.40, "uma": uma}
+	return tt
 
 
 func aim_at(from: Vector3, g: Vector3, p: float, bias: float) -> Vector3:
@@ -1381,7 +1616,7 @@ func _ai_shape(dt: float) -> void:
 		_screen(dt)
 	if own != null and st == "jogo":
 		var s := int(own.data["s"])
-		_espaco(s, dt)
+		(tat as TaticaBasquete).espaco(s, dt)
 		_run_play(s, dt)
 		_team_defense(1 - s)
 	if half:
@@ -1401,7 +1636,7 @@ func _box_out() -> void:
 		if m != ctl and not m.busy() and float(m.data["stun"]) <= 0.0 and chase[s] != m:
 			ready.append(m)
 	var normal := 1 if half else 2
-	var count := clampi(normal + (int(game_plan) if s == 0 else 0), 0, ready.size())
+	var count := clampi(normal + roundi(side_plan(s)), 0, ready.size())
 	for m: Mover in all:
 		if m == ctl or m.busy() or float(m.data["stun"]) > 0.0 or chase[int(m.data["s"])] == m:
 			continue
@@ -1425,80 +1660,6 @@ func _box_out() -> void:
 
 
 # ------------------------------------------------------------------ jogadas, defesa e faltas
-
-## Vagas do ataque armado: x para o lado e distância da cesta em direção ao meio. Quatro abertos e um perto do aro; no 3x3, dois abertos.
-const VAGAS := [Vector2(-6.75, 0.3), Vector2(-5.6, 4.7), Vector2(0.0, 7.5), Vector2(5.6, 4.7), Vector2(6.75, 0.3), Vector2(-3.2, 7.0), Vector2(3.2, 7.0)]
-
-
-## Espaçamento: cada um guarda uma vaga aberta longe da bola e dos colegas, o pivô fica do lado fraco perto do aro. Quem
-## passa pode cortar para a cesta, e a vaga que ele deixa é reposta. Quando alguém infiltra, os outros abrem para o canto.
-func _espaco(s: int, dt: float) -> void:
-	if tat.modo == "contra" or prog(s, own.p) < (0.0 if half else 0.44):
-		return
-	var g := goal_of(s)
-	var back := -signf(g.z)
-	var pivo: Mover = M[s][int(C["n"]) - 1]
-	if pivo == own:
-		pivo = M[s][int(C["n"]) - 2]
-	var usadas: Array[int] = []
-	var gente: Array[Mover] = []
-	for m: Mover in M[s]:
-		if m == own or m == ctl and s == 0 or m.busy() or float(m.data["stun"]) > 0.0 or float(m.data["scr"]) > 0.0:
-			continue
-		gente.append(m)
-	# quem já está mais perto de uma vaga escolhe primeiro
-	gente.sort_custom(func(a: Mover, b: Mover) -> bool: return int(a.data["i"]) < int(b.data["i"]))
-	var dentro := own.data.has("infiltra") or arc(own.p, s) < 5.0
-	for m: Mover in gente:
-		var corta := float(m.data["run"]) > 0.25
-		if m == pivo and not half:
-			# lado fraco: embaixo do aro ou na cabeça do garrafão, conforme a bola
-			var fraco := -signf(own.p.x + 0.01)
-			var alto := fmod(t * 0.13 + float(m.data["ph"]), 1.0) < 0.42 and not dentro
-			var q := Vector3(fraco * (1.4 if alto else 2.7), 0, g.z + back * (4.7 if alto else 0.9))
-			if corta:
-				q = Vector3(g.x + signf(own.p.x) * 0.9, 0, g.z + back * 1.2)
-			_vai(m, q, corta)
-			continue
-		if corta:
-			# corte: por trás do marcador até o aro; no fim da corrida repõe uma vaga
-			_vai(m, Vector3(signf(m.p.x) * 0.7, 0, g.z + back * 1.0), true)
-			m.data.erase("vaga")
-			continue
-		var melhor := -1
-		var nota := 1e9
-		var antes := int(m.data.get("vaga", -1))
-		for i in VAGAS.size():
-			if i in usadas:
-				continue
-			var v: Vector2 = VAGAS[i]
-			var c := Vector3(v.x, 0, g.z + back * v.y)
-			var db := own.dist(c)
-			var n := m.dist(c) * 0.55 + maxf(0.0, 5.2 - db) * 2.6 - (1.6 if i == antes else 0.0) + (0.9 if i >= 5 else 0.0)
-			if dentro:
-				n += 0.6 * v.y          # a bola entrou: abre para o canto e para a ala
-			for o: Mover in gente:
-				if o != m and o.data.has("vaga") and int(o.data["vaga"]) != i:
-					var w: Vector2 = VAGAS[int(o.data["vaga"])]
-					n += maxf(0.0, 4.0 - w.distance_to(v)) * 0.9
-			if n < nota:
-				nota = n
-				melhor = i
-		m.data["vaga"] = melhor
-		usadas.append(melhor)
-		var v2: Vector2 = VAGAS[melhor]
-		var to := Vector3(v2.x, 0, g.z + back * v2.y)
-		# parado na vaga ele não é poste: finge que entra e volta para receber
-		var ciclo := fmod(t * 0.27 + float(m.data["ph"]), 1.0)
-		if ciclo < 0.20 and m.dist(to) < 2.4 and not dentro:
-			to += (g - to).normalized() * 1.9
-		_vai(m, to, false)
-
-
-func _vai(m: Mover, to: Vector3, corta: bool) -> void:
-	var d := m.dist(to)
-	m.go(to, float(C["sprint"]) * 0.88 if corta else lerpf(1.8, float(C["run"]), smoothstep(0.6, 4.0, d)))
-	m.face = own.p
 
 func _pick_dir(d: Vector2) -> String:
 	if d.length() < 0.3:
@@ -1527,60 +1688,56 @@ func _screened(d: Mover) -> void:
 		d.data["stun"] = 0.55
 
 
-## Os quatro companheiros de quem tem a bola seguem a jogada chamada.
+## A jogada chamada. O isolamento e a abertura para o três só mudam as vagas (TaticaBasquete.espaco); o corte tem quem corra
+## por baixo da cesta. O relógio dela começa quando o ataque está armado.
 func _run_play(s: int, dt: float) -> void:
 	var pl: Dictionary = play[s]
 	if pl.is_empty():
-		# o rival chama uma jogada quando passa do meio da quadra
-		if s == 1 and not called[1] and own_t > 1.0 and prog(1, own.p) > 0.5:
+		# o rival chama uma jogada quando arma o ataque
+		if s == 1 and not called[1] and tat.modo == "ataca" and own_t > 0.3:
 			var r := rng.randf()
-			_call(1, "pick" if r < 0.4 else ("iso" if r < 0.58 else ("corte" if r < 0.78 else "tres")))
+			_call(1, "pick" if r < 0.52 else ("iso" if r < 0.68 else ("corte" if r < 0.84 else "tres")))
 		return
-	pl["t"] = float(pl["t"]) + dt
+	if tat.modo != "arma":
+		pl["t"] = float(pl["t"]) + dt
 	if float(pl["t"]) > 7.0:
 		play[s] = {}
 		return
+	if tat.modo == "arma" or str(pl["k"]) in ["iso", "pick"]:
+		return
+	var mates: Array = M[s].filter(func(m: Mover) -> bool: return m != own and not m.busy() and float(m.data["stun"]) <= 0.0 and not (m == ctl and s == 0))
+	if str(pl["k"]) == "tres":
+		if not pl.has("m") and float(pl["t"]) > 1.3 and not mates.is_empty():
+			var best: Mover = null
+			for m: Mover in mates:
+				if arc(m.p, s) > 6.4 and (best == null or _pressure(m) < _pressure(best)):
+					best = m
+			if best != null:
+				pl["m"] = best
+		return
+	# o mais longe da bola desce pelo fundo, passa por baixo da cesta e sai do outro lado
+	if not pl.has("m"):
+		var far: Mover = null
+		for m: Mover in mates:
+			if int(m.data["i"]) != int(C["n"]) - 1 and (far == null or absf(m.p.x - own.p.x) > absf(far.p.x - own.p.x)):
+				far = m
+		if far == null:
+			return
+		pl["m"] = far
+		pl["de"] = signf(far.p.x + 0.001)
+		pl["t"] = 0.0
+	var c: Mover = pl["m"]
+	if not mates.has(c):
+		return
 	var g := goal_of(s)
 	var back := -signf(g.z)
-	var side := signf(own.p.x + 0.001)
-	var sp := float(C["sprint"])
-	var mates: Array = M[s].filter(func(m: Mover) -> bool: return m != own and not m.busy() and float(m.data["stun"]) <= 0.0)
-	match str(pl["k"]):
-		"iso":
-			# todos abrem para o lado fraco e deixam o um contra um
-			var spots := [Vector2(-side * 6.4, 0.9), Vector2(-side * 5.0, 5.4), Vector2(-side * 2.4, 7.6), Vector2(side * 6.6, 0.9)]
-			for i in mates.size():
-				var m: Mover = mates[i]
-				var q: Vector2 = spots[i % spots.size()]
-				m.go(Vector3(q.x, 0, g.z + back * q.y), sp * 0.9)
-		"corte":
-			# o mais longe da bola desce pelo fundo e corta por baixo da cesta
-			if not pl.has("m"):
-				var far: Mover = null
-				for m: Mover in mates:
-					if far == null or absf(m.p.x - own.p.x) > absf(far.p.x - own.p.x):
-						far = m
-				pl["m"] = far
-			var c: Mover = pl["m"]
-			if c != null and mates.has(c):
-				var sx := signf(c.p.x + 0.001)
-				var to := Vector3(sx * 5.4, 0, g.z + back * 0.6) if float(pl["t"]) < 1.4 else Vector3(-sx * 0.9, 0, g.z + back * 1.1)
-				c.go(to, sp)
-		"tres":
-			# dois nos cantos e um no topo, para o passe e o arremesso de primeira
-			var spots := [Vector2(-6.5, 1.0), Vector2(6.5, 1.0), Vector2(0.0, 7.5), Vector2(-4.8, 5.6)]
-			if half:
-				spots = [Vector2(-6.4, 1.0), Vector2(6.4, 1.0)]
-			for i in mates.size():
-				var m: Mover = mates[i]
-				var q: Vector2 = spots[i % spots.size()]
-				m.go(Vector3(q.x, 0, g.z + back * q.y), sp)
-			if not pl.has("m") and float(pl["t"]) > 1.3 and not mates.is_empty():
-				var best: Mover = null
-				for m: Mover in mates:
-					if best == null or _pressure(m) < _pressure(best):
-						best = m
-				pl["m"] = best
+	var de := float(pl["de"])
+	var u := float(pl["t"])
+	var to := Vector3(de * 5.0, 0, g.z + back * 0.5) if u < 0.8 else (Vector3(-de * 0.9, 0, g.z + back * 1.0) if u < 1.9 else Vector3(-de * 6.6, 0, g.z + back * 0.8))
+	c.data["run"] = 0.5 if u > 0.8 and u < 2.1 else 0.0
+	c.go(to, float(C["sprint"]) * 0.9)
+	if u > 3.0:
+		play[s] = {}
 
 
 ## Defesa por zona 2-3 (no 3x3, 1-2) e ajuda na individual quando o marcador é batido.
@@ -1633,13 +1790,13 @@ func _contested(m: Mover) -> bool:
 
 
 ## Tentativa de roubo: além do sorteio do roubo, a mão no braço vira falta (mais vezes por trás).
-func _tackle(m: Mover, slide := false) -> void:
+func _challenge(m: Mover, slide: bool, touched := true) -> void:
 	var o := own
-	super._tackle(m, slide)
+	super._challenge(m, slide, touched)
 	if o == null or own != o or int(o.data["s"]) == int(m.data["s"]) or st != "jogo" or safe > 0.0 or m.dist(o.p) > 1.5:
 		return
 	var beh := (o.p - m.p).normalized().dot(Vector3(sin(o.yaw), 0, cos(o.yaw)))
-	var ch := (0.10 + 0.14 * maxf(beh, 0.0)) * (1.0 if m == ctl and not Ctl.bot_on else 0.42)
+	var ch := (0.10 + 0.14 * maxf(beh, 0.0)) * (1.0 if m == ctl and not Ctl.bot_on else 0.30)
 	if rng.randf() < ch:
 		_bfoul(m, o)
 
@@ -1702,18 +1859,24 @@ func _screen(dt: float) -> void:
 	var want: bool = str(play[s].get("k", "")) == "pick" and float(play[s].get("t", 0.0)) > 0.4
 	if scr_t < -4.0:
 		scr_t = rng.randf_range(2.0, 4.5)
+	if tat.modo == "arma" and not half:
+		return
 	if want:
 		if arc(own.p, s) < 4.0 or prog(s, own.p) < 0.4:
 			return
 	elif scr_t > 0.0 or arc(own.p, s) < 5.0 or prog(s, own.p) < 0.5:
 		return
 	var d: Mover = _nearest(1 - s, own.p)
-	if d.dist(own.p) > 2.6:
+	if d.dist(own.p) > 4.5:
 		return
+	# fica no ombro do marcador, do lado do meio; o armador passa raspando
 	var side := 1.0 if own.p.x < 0.0 else -1.0
-	var at := d.p + Vector3(side * 0.75, 0, dz(s) * 0.1)
-	big.go(at, float(C["sprint"]))
-	if big.dist(at) < 0.45:
+	var ate := (d.p - own.p) * Vector3(1, 0, 1)
+	var at := own.p + ate.limit_length(1.7) + Vector3(side * 0.75, 0, dz(s) * 0.1)
+	big.data["vem"] = t + 0.15
+	big.go(at, float(C["sprint"]) * 0.92)
+	big.face = d.p
+	if big.dist(at) < 0.55:
 		big.data["scr"] = 0.95
 		big.v = Vector3.ZERO
 		scr_t = rng.randf_range(4.0, 7.0)
@@ -1727,6 +1890,7 @@ func _bot_charge() -> float:
 
 
 func _match() -> void:
+	poss = [0.0,0.0]
 	tf = [0, 0]
 	tf_per = 0
 	play = [{}, {}]
@@ -1735,6 +1899,10 @@ func _match() -> void:
 	ot0 = [0, 0]
 	scr_sw = -1.0
 	ftq = {}
+	ar = {}
+	tempos = [2, 2]
+	corrida = [-1, 0]
+	jogada_t = []
 	super._match()
 	_ai_defense_pick()
 
@@ -1743,11 +1911,13 @@ func _bot(dt: float) -> void:
 	super._bot(dt)
 	if st == "jogo" and own != null:
 		# chama uma jogada no começo da posse; na defesa às vezes troca para zona; no corta-luz às vezes troca
-		if own == ctl and not called[0] and own_t > 0.7 and pend.is_empty() and charge < 0.0:
+		if own == ctl and not called[0] and tat.modo == "ataca" and own_t > 0.3 and pend.is_empty() and charge < 0.0:
 			Ctl.bot_btn = {"l": true}
 			Ctl.bot_dir = [Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2.ZERO][rng.randi() % 5]
 		elif int(own.data["s"]) == 1 and rng.randf() < dt * 0.03:
 			Ctl.bot_btn["l"] = true
+		if int(own.data["s"]) == 1 and Ctl.bot_btn.get("a", false) and (tat.modo == "arma" or rng.randf() < 0.6):
+			Ctl.bot_btn.erase("a")          # cerca mais do que tenta roubar
 		if scr_sw > 0.0:
 			if not _bq.has("sw"):
 				_bq["sw"] = rng.randf() < 0.6
@@ -1769,6 +1939,12 @@ func _bot(dt: float) -> void:
 
 func _cams() -> void:
 	if st == "ll":
+		if st_t < 0.05 and int(ft["k"]) == 0:
+			corte.mostra(self, ft["m"], "LANCE LIVRE", 1.35)
+		if charge < 0.0 and corte.step(self):
+			return
+		if corte.no_ar():
+			corte._sai(self)
 		var g := goal_of(int(ft["s"]))
 		var b := -signf(g.z)
 		cam.to(Vector3(2.6, 2.5, g.z + b * 8.4), g + Vector3(0, 2.2, 0), 42, 3.0)
@@ -1786,31 +1962,99 @@ func _cams() -> void:
 
 
 func _hud(h: Hud) -> void:
+	h.caption_y = h.H - 214.0
 	super._hud(h)
-	if interval_active():
+	if interval_active() or phase != "play":
 		return
-	if phase == "play" and st != "pen":
-		var lim := 7 if half else 5
-		var ft := "Faltas  %d · %d" % [tf[0], tf[1]]
-		h.text(Vector2(h.W * 0.5, 160), ft, 19, Hud.WHITE, "texto_forte", 0, 4)
-		var dtx := "Defesa: %s" % (("zona 1-2" if half else "zona 2-3") if defz[0] == "zona" else "individual")
-		var ptx: String = ("Jogada: " + PLAYS[play[0]["k"]]) if not (play[0] as Dictionary).is_empty() else ""
-		h.text(Vector2(48, h.H - 116), dtx + ("   " + ptx if ptx != "" else ""), 19, Hud.WHITE, "texto_forte", -1, 4)
-		if int(tf[1]) >= lim:
-			h.text(Vector2(h.W * 0.5, 184), "Rival estourou as faltas: cada falta dele vale 2 lances", 18, Hud.GOLD, "texto_forte", 0, 4)
-		elif int(tf[0]) >= lim:
-			h.text(Vector2(h.W * 0.5, 184), "Seu time estourou as faltas: cuidado no roubo", 18, Hud.CORAL, "texto_forte", 0, 4)
-		if scr_sw > 0.0:
-			h.hint("CORTA-LUZ!  {y} troca de marcação", h.H * 0.3, 28)
-	if phase == "play" and st == "ll" and int(ft["s"]) == 0 and str(ft["fase"]) == "mira":
-		h.hint("Segure {x} e solte na faixa verde", h.H - 90, 26)
-	if phase == "play" and st == "jogo" and own != null:
-		var lim := 12.0 if half else 15.0
-		var r := clampf(1.0 - float(poss[own.data["s"]]) / lim, 0.0, 1.0) * (12.0 if half else 24.0)
-		h.text(Vector2(h.W * 0.5, 132), "Posse %d" % ceili(r), 24, Hud.CORAL if r < 5.0 else Hud.WHITE, "texto_forte", 0, 5)
-		if ctl != null and own == ctl and charge >= 0.0 and draw_anim:
-			var c := _spt(ctl.p + Vector3(0, 2.15 + ctl.y, 0))
-			var lab := "DESEQUILIBRADO" if float(ctl.data.get("bal", 0.0)) > 3.4 else ("CONTESTADO" if _contested(ctl) else ("MARCADO" if _pressure(ctl) > 0.55 else "LIVRE"))
-			h.text(c + Vector2(0, -96), lab, 20, Hud.TEAL if lab == "LIVRE" else Hud.CORAL, "texto_forte", 0, 4)
-		if half and clear_need and own.data["s"] == 0:
-			h.text(Vector2(h.W * 0.5, h.H * 0.26), "Leve a bola para fora do arco", 30, Hud.GOLD, "texto_forte", 0, 6)
+	if scr_sw > 0.0:
+		h.hint("CORTA-LUZ!  {y} troca de marcação", h.H * 0.3, 28)
+	if st == "tempo" and not Ctl.bot_on:
+		h.hint(("Jogada: %s" % str(PLAYS[jogada]) if jogada != "" else "{dir} desenha a jogada") + "  ·  {a} volta para a quadra", h.H * 0.40, 26)
+	elif st == "parada" and tempos[0] > 0 and not half and not golden and T_all - tm >= 3.0:
+		h.hint("{y} pede tempo  (%d)" % int(tempos[0]), h.H * 0.30, 22)
+	if st == "ll" and int(ft["s"]) == 0 and str(ft["fase"]) == "mira":
+		h.hint("Segure {x} e solte na faixa verde", h.H * 0.3, 26)
+	if st == "jogo" and own != null and half and clear_need and own.data["s"] == 0:
+		h.text(Vector2(h.W * 0.5, h.H * 0.26), "Leve a bola para fora do arco", 30, Hud.GOLD, "texto_forte", 0, 6)
+
+
+func _hint_y(h: Hud) -> float:
+	return h.H - 160.0
+
+
+## Segundos que faltam na posse, como o relógio em cima da tabela mostra; -1 sem posse.
+func _posse() -> float:
+	if st != "jogo" or own == null or not shot.is_empty():
+		return -1.0
+	var lim := possession_limit()
+	return clampf(1.0 - float(poss[own.data["s"]]) / lim, 0.0, 1.0) * (12.0 if half else 24.0)
+
+
+func _hud_placar(h: Hud) -> void:
+	if cam.subjective:
+		super._hud_placar(h)
+		return
+	var per_tx := "PRO" if extra > 0 else ("3x3" if half else "%dº" % (per + 1))
+	PlacarTV.basquete(h, {"a": P(), "b": foe_p(), "pa": pts[0], "pb": pts[1], "cor": _camisas(), "periodo": per_tx, "relogio": _clock(), "posse": _posse(),
+		"dono": int(own.data["s"]) if own != null else -1, "faltas": tf, "limite": 7 if half else 5, "fase": NAMES[stage]})
+
+
+## Medidor do arremesso ao lado do atleta, como a pessoa espera de um jogo de basquete: o arco enche e a faixa verde é a hora de soltar.
+func _hud_alvo(h: Hud) -> void:
+	_hud_recebe(h)
+	if own != null and own != ctl:
+		var q := _spt(_topo(own))
+		h.draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -14), q + Vector2(8, -14), q + Vector2(0, -3)]), Hud.CORAL if own.data["s"] == 1 else Hud.WHITE)
+	if charge < 0.0:
+		return
+	var pe := _spt(ctl.p + Vector3(0, ctl.y, 0))
+	var topo := _spt(ctl.p + Vector3(0, 2.0 + ctl.y, 0))
+	var alto := pe.distance_to(topo)
+	var lab := "DESEQUILIBRADO" if float(ctl.data.get("bal", 0.0)) > 3.4 else ("CONTESTADO" if _contested(ctl) else ("MARCADO" if _pressure(ctl) > 0.55 else "LIVRE"))
+	PlacarTV.medidor(h, pe.lerp(topo, 0.56), clampf(alto * 0.62, 58.0, 130.0), charge, zone, lab, Hud.TEAL if lab == "LIVRE" else Hud.CORAL)
+
+
+func _hud_ficha(h: Hud) -> void:
+	if ctl == null or cam.subjective:
+		super._hud_ficha(h)
+		return
+	var nota := ("Zona 1-2" if half else "Zona 2-3") if defz[0] == "zona" else "Marcação individual"
+	if own != null and own.data["s"] == 0:
+		nota = "" if (play[0] as Dictionary).is_empty() else str(PLAYS[play[0]["k"]])
+	PlacarTV.atleta(h, ctl.a.info, _camisas()[0], stam, nota)
+
+
+## A câmera mostra a meia quadra inteira: o mapa só faz falta na câmera do atleta.
+func _radar(h: Hud) -> void:
+	if cam.subjective:
+		super._radar(h)
+
+
+# ------------------------------------------------------------------ anel de quem está no comando
+
+func _anel(dt: float) -> void:
+	if not draw_anim:
+		return
+	if anel == null:
+		anel = MeshInstance3D.new()
+		var q := PlaneMesh.new()
+		q.size = Vector2(1.7, 1.7)
+		anel.mesh = q
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/anel.gdshader")
+		anel.material_override = m
+		anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(anel)
+	var on := ctl != null and phase == "play" and st in ["jogo", "parada"] and not cam.subjective and not cine.no_ar()
+	var m2 := anel.material_override as ShaderMaterial
+	_anel_a = move_toward(_anel_a, 1.0 if on else 0.0, dt * 5.0)
+	anel.visible = _anel_a > 0.01
+	if not anel.visible or ctl == null:
+		return
+	anel.position = Vector3(ctl.p.x, 0.022, ctl.p.z)
+	var c := _camisas()[0] as Color
+	m2.set_shader_parameter("cor", c.lerp(Color.WHITE, 0.25) if c.get_luminance() < 0.18 else c)
+	m2.set_shader_parameter("folego", stam)
+	m2.set_shader_parameter("forca", _anel_a)
+	var v := Vector2(ctl.v.x, ctl.v.z)
+	m2.set_shader_parameter("rumo", v.normalized() if v.length() > 0.7 else Vector2.ZERO)
