@@ -51,6 +51,15 @@ static func ribbons(kind: String) -> ShaderMaterial:
 	return _ribbons[kind]
 
 
+static var _maps: Dictionary = {}
+
+
+static func _map(id: String) -> Texture2D:
+	if not _maps.has(id):
+		_maps[id] = MhBody._textura(MhBody.DIR + id + ".png")
+	return _maps[id]
+
+
 static func fur(d: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/reality_pelos.gdshader")
@@ -78,10 +87,21 @@ static func apply(body: Node3D) -> void:
 			mi.set_surface_override_material(i, hairs)
 			face.append(hairs)
 			continue
+		if id == "tenis":
+			var shoes := ShaderMaterial.new()
+			shoes.shader = load("res://assets/shaders/reality_tenis.gdshader")
+			shoes.set_shader_parameter("tex", _map("roupa_shoes05"))
+			var look: Dictionary = (body.get_meta("j") as Dictionary)["tenis"]
+			for k: String in look:
+				shoes.set_shader_parameter(k, look[k])
+			mi.set_surface_override_material(i, shoes)
+			continue
 		if id.begins_with("pano:"):
 			var d: Dictionary = (body.get_meta("j") as Dictionary)[id]
 			var cloth := wear().duplicate() as ShaderMaterial
 			cloth.shader = load("res://assets/shaders/reality_tecido.gdshader")
+			for k: Array in [["peca_tipo", "tipo"], ["peca_cor", "tinta"], ["peca_medida", "medida"], ["eixo_perna", "eixo"]]:
+				cloth.set_shader_parameter(k[0], d[k[1]])
 			mi.set_surface_override_material(i, cloth)
 			loose.append({"material": cloth, "dados": d, "tecido": d["tecido"]})
 			continue
@@ -91,6 +111,11 @@ static func apply(body: Node3D) -> void:
 			var own := (material() if m == HumanBuilder.material() else strands()).duplicate() as ShaderMaterial
 			Fine.setup(own)
 			own.set_shader_parameter("expr_k", olho)
+			if m == HumanBuilder.material():
+				var mj: Dictionary = body.get_meta("j")
+				for k: Array in [["pele_relevo", "pele_relevo_m" if mj.get("homem", false) else "pele_relevo_f"], ["pele_zonas", "pele_zonas"], ["pele_musculos", "musculos"], ["pele_fina", "pele_fina"]]:
+					own.set_shader_parameter(k[0], _map(str(k[1])))
+				own.set_shader_parameter("pele_corpo", mj.get("pele_corpo", Vector3.ZERO))
 			mi.set_surface_override_material(i, own)
 			face.append(own)
 	body.get_node("esqueleto").set_meta("rosto", face)

@@ -40,3 +40,6 @@ MakeHuman (hm08-mh_system_CC0, https://github.com/Makehuman-2/MH2_Asset_Reposito
 Vieram do jogo Podium, deste mesmo repositório (mesma malha base): `alvos.*` (com `realista/*` e `musculos/*`, esculpidos a
 partir do Human Base Meshes da Blender Studio, CC0), `rosto_fino.*`, `expressoes.*`, `boca.*`, `cabelos.*`, `cabelos_afro.*` e
 `cartao_fios.png`. Todos são gerados por scripts de lá (`tools/content/`), sobre ativos CC0 do MakeHuman.
+
+`pele_relevo_*.png`, `pele_zonas.png`, `musculos.png` e `pele_fina.png` também vêm do Podium: são mapas calculados pelos scripts
+de lá (`gerar_pele.py`, `gerar_musculos.py`) sobre a mesma malha CC0, sem nenhuma foto.

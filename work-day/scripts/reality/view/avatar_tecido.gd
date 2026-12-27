@@ -322,7 +322,21 @@ static func build(P: PackedVector3Array, N: PackedVector3Array, J: Dictionary, j
 	rest.resize(nf)
 	var cut: Dictionary = s.get("corte", {})
 	var recorte: Callable = s.get("recorte", Callable())
+	var along := PackedFloat32Array()
+	along.resize(nc)
+	for c in nc:
+		var p := P[_cage[c]]
+		var side := "l" if p.x > 0.0 else "r"
+		if _limb[c] == 1:
+			along[c] = _axis(p, J[side + "-shoulder"], J[side + "-elbow"], J[side + "-hand"])[1]
+		elif _limb[c] == 2 or _limb[c] == 4:
+			along[c] = _axis(p, J[side + "-upper-leg"], J[side + "-knee"], J[side + "-ankle"])[1]
+		else:
+			along[c] = 0.0 if not top else -0.5
+	var molde := PackedVector4Array()
+	molde.resize(nf)
 	for i in nf:
+		var w := 0.0
 		var p := Vector3.ZERO
 		var b := Vector3.ZERO
 		var d := 0.0
@@ -336,8 +350,11 @@ static func build(P: PackedVector3Array, N: PackedVector3Array, J: Dictionary, j
 			d += D[c] * x
 			f += F[c] * x
 			arm += x if _limb[c] == 1 else 0.0
+			w += along[c] * x
 		pos[i] = p
 		rest[i] = b
+		var axis_z := (J["l-shoulder"] as Vector3).z if top and arm > 0.5 else (cz if top else lerpf(cz, (J["l-knee"] as Vector3).z, smoothstep(0.1, 0.9, w)))
+		molde[i] = Vector4(b.x / u, b.y / u, (b.z - axis_z) / u, w)
 		if recorte.is_valid() and d > -0.09:
 			var side_arm := arm > 0.5
 			var e: float = recorte.call(b, side_arm)
@@ -396,7 +413,20 @@ static func build(P: PackedVector3Array, N: PackedVector3Array, J: Dictionary, j
 			front *= 1.0 - smoothstep(0.42, 0.51, p.y / H)
 		o.set_custom(r, Color(col2.r, col2.g, col2.b, dd[f]), Color(float(s.get("escala", 1.0)), finish, crease, front))
 	o.add_tris(tris, tris, tris)
-	return {"o": o, "fid": fid, "first": first, "free": ff, "n": o.verts.size()}
+	return {"o": o, "fid": fid, "first": first, "free": ff, "n": o.verts.size(), "molde": molde,
+		"medida": Vector4(waist / u if is_finite(waist) else 0.0, crotch / u, float(s.get("barra", crotch)) / u, float(j["shoulder"]) / u), "eixo": float(j["hip_x"]) / u}
+
+
+## CUSTOM2 da superfície: o ponto do molde de cada vértice. Gola e botão ficam fora do desenho (y muito alto).
+static func pattern_points(g: Dictionary) -> PackedFloat32Array:
+	var fid: PackedInt32Array = g["fid"]
+	var molde: PackedVector4Array = g["molde"]
+	var out := PackedVector4Array()
+	out.resize((g["o"] as MO).verts.size())
+	out.fill(Vector4(9.0, 9.0, -9.0, 0.0))
+	for r in fid.size():
+		out[r] = molde[fid[r]]
+	return out.to_byte_array().to_float32_array()
 
 
 ## Fecha a peça depois que gola e botões entraram na malha: vizinhos, ossos e folgas de cada partícula.

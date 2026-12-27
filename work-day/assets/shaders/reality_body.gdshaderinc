@@ -46,6 +46,11 @@ uniform sampler2D tex_cachos : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_tex = false;
 // Corpo MakeHuman: detalhe da pele pintado (poros, rugas, barba rala, rubor) em camadas por idade e
 // sexo; RGB = cor relativa à média da região (0.5 = igual), A = relevo fino.
+uniform sampler2D pele_relevo : filter_linear_mipmap_anisotropic, repeat_disable;   // volume do peito, abdômen, costas e joelho
+uniform sampler2D pele_zonas : filter_linear_mipmap, repeat_disable;                // sangue, melanina, poro, oleosidade
+uniform sampler2D pele_musculos : filter_linear_mipmap_anisotropic, repeat_disable; // sulcos, veias
+uniform sampler2D pele_fina : filter_linear_mipmap_anisotropic, repeat_enable;      // poro e linhas miúdas
+uniform vec3 pele_corpo = vec3(0.0);      // liga, definição muscular, veias
 uniform sampler2DArray skin_detail : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float skin_detail_k = 0.8;
 instance uniform float skin_layer = -1.0;
@@ -56,7 +61,7 @@ varying flat int mid;
 varying flat int lay;
 varying vec4 lt;
 varying vec4 lb;
-varying vec2 puv;
+varying vec2 puv0;
 varying float body_y;
 
 float hash12(vec2 p) {
@@ -84,6 +89,7 @@ float bh() {
 uniform sampler2D pano_tex : filter_nearest, repeat_disable;
 uniform float pano_on = 0.0;
 uniform int pano_linhas = 1;
+#include "res://assets/shaders/reality_pano_detalhe.gdshaderinc"
 #endif
 
 void vertex() {
@@ -91,7 +97,7 @@ void vertex() {
 	lay = int(UV.y + 0.5);
 	lt = CUSTOM0;
 	lb = CUSTOM1;
-	puv = UV2;
+	puv0 = UV2;
 #ifdef ROSTO_FINO
 	if (mid == 5) {
 		// com a pálpebra fechada, a saliência da córnea não atravessa a pele
@@ -109,6 +115,7 @@ void vertex() {
 		VERTEX += NORMAL * (lt.a - 2.0 - 2.0 * dir) * mix(fl, fr, dir) / 15.0 * 0.0135;
 	}
 #ifdef PANO
+	molde = CUSTOM2;
 	if (pano_on > 0.5) {
 		// física na placa de vídeo (avatar_pano.gd): posição e normal prontas, no espaço do esqueleto
 		ivec2 vc = ivec2(VERTEX_ID % 128, VERTEX_ID / 128);
@@ -119,6 +126,22 @@ void vertex() {
 	body_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;
 }
 
+#ifdef PANO
+// O desenho do pano segue o molde, não as ilhas de UV: listra e trama dão a volta no corpo sem emenda torta. A volta
+// fecha atrás do tronco e por dentro da perna e do braço, onde a roupa de verdade tem costura.
+vec2 puv_molde() {
+	if (molde.y > 5.0) {
+		return puv0;
+	}
+	if (molde.w >= 0.0) {
+		float eixo = (peca_tipo & 1024) != 0 ? eixo_perna : mix(0.185, 0.27, clamp(molde.w * 0.5, 0.0, 1.0));
+		float raio = (peca_tipo & 1024) != 0 ? 0.085 : 0.055;
+		return vec2(atan(molde.z, abs(molde.x) - eixo) * raio, -molde.y);
+	}
+	return vec2(atan(molde.x, molde.z) * 0.155, -molde.y);
+}
+#endif
+
 // Superfície de cada material: mexe na cor e dá aspereza, especular e relevo (h).
 // Lê o ladrilho com as derivadas de fora (o material muda por triângulo; dentro do if não há derivada).
 vec4 dtx(sampler2D t, vec2 uv, vec2 tile, vec2 dx, vec2 dy) {
@@ -126,6 +149,20 @@ vec4 dtx(sampler2D t, vec2 uv, vec2 tile, vec2 dx, vec2 dy) {
 		return vec4(0.5, 0.5, 1.0, 0.5);
 	}
 	return textureGrad(t, uv / tile, dx / tile, dy / tile);
+}
+
+vec3 relevo_uv(vec3 n, vec3 v, vec2 uv, vec2 tx, float k) {
+	vec3 a = dFdx(v);
+	vec3 b = dFdy(v);
+	vec2 u1 = dFdx(uv);
+	vec2 u2 = dFdy(uv);
+	vec3 p2 = cross(b, n);
+	vec3 p1 = cross(n, a);
+	vec3 t = p2 * u1.x + p1 * u2.x;
+	vec3 w = p2 * u1.y + p1 * u2.y;
+	float m = inversesqrt(max(max(dot(t, t), dot(w, w)), 1e-20));
+	vec2 q = (tx * 2.0 - 1.0) * k * sign(dot(a, p2) + 1e-20);
+	return normalize(n + (t * q.x + w * q.y) * m);
 }
 
 // Aplica o ladrilho: relevo fino em dn (x ao longo de u, y ao longo de v), cor e cavidade.
@@ -1109,6 +1146,11 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 #include "res://assets/shaders/reality_luz.gdshaderinc"
 
 void fragment() {
+#ifdef PANO
+	vec2 puv = puv_molde();
+#else
+	vec2 puv = puv0;
+#endif
 	// cor do vértice vem em sRGB (paletas do JSON): converte para linear
 	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float fw = length(fwidth(puv));
@@ -1210,6 +1252,10 @@ void fragment() {
 		// A íris fica atrás da córnea: ao olhar de lado ela anda um pouco (paralaxe).
 		base_uv += clamp((NORMAL.xy - VIEW.xy) * 0.075, vec2(-0.05), vec2(0.05)) * (1.0 - smoothstep(0.0, 0.52, length(puv)));
 	}
+	vec4 pr_rel = vec4(0.5);
+	vec4 pr_mus = vec4(0.5);
+	vec4 pr_fina = vec4(0.5);
+	vec4 pr_k = vec4(0.0);
 	surf(m, base_uv, fw, pdx, pdy, c, rough, spec, h, rim, dn);
 	CLEARCOAT = 0.0;          // só a córnea tem verniz; sem zerar aqui a pele ganha um ponto branco de brilho
 	if ((lay & 4096) != 0 && m == 0 && skin_layer >= 0.0) {
@@ -1225,6 +1271,31 @@ void fragment() {
 		c *= mix(vec3(1.0), vec3(0.84, 0.705, 0.615), smoothstep(0.20, 0.60, lum));
 		h += (sd.a - 0.5) * 0.16 * fade;
 		rough += (0.5 - sd.a) * 0.15 * fade;
+		if (pele_corpo.x > 0.5) {
+			vec2 tuv = vec2(suv.x, 1.0 - suv.y);
+			float hw = smoothstep(0.0, 0.4, lt.b);
+			vec4 zona = texture(pele_zonas, tuv);
+			pr_rel = texture(pele_relevo, tuv);
+			pr_mus = texture(pele_musculos, tuv);
+			pr_fina = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
+			pr_k = vec4(1.0, pele_corpo.y * 0.62 * (1.0 - hw), mix(0.59, 1.32, zona.b) * (1.0 - smoothstep(0.0015, 0.006, fw)), hw);
+			float claro = smoothstep(0.05, 0.42, dot(c, vec3(0.3, 0.59, 0.11)));
+			float sangue = (zona.r - 0.5) * 2.0;
+			c *= mix(vec3(1.0), sangue > 0.0 ? vec3(1.06, 0.66, 0.63) : vec3(0.96, 1.08, 1.10), abs(sangue) * mix(0.36, 0.20, hw));
+			c *= mix(vec3(1.0), zona.g > 0.5 ? vec3(0.66, 0.54, 0.47) : vec3(1.30, 1.32, 1.34), abs(zona.g - 0.5) * 2.0 * mix(0.40, 0.55, hw));
+			float ma = vnoise(suv * 38.0) * 0.6 + vnoise(suv * 111.0) * 0.4;
+			c *= mix(vec3(0.95, 0.90, 0.88), vec3(1.05, 1.06, 1.07), ma);
+			c *= 1.0 + (pr_fina.b - 0.5) * 0.30 * pr_k.z;
+			float veia = pr_mus.b * pele_corpo.z * (1.0 - hw);
+			c *= mix(vec3(1.0), mix(vec3(0.84, 0.93, 0.97), vec3(0.87, 0.90, 0.92), claro), 0.62 * veia);
+			h += 0.075 * veia * fade;
+			// dobra guarda sombra quente, saliência clareia
+			float curva = clamp((pr_rel.a - 0.5) * 2.2 + (pr_mus.a - 0.5) * 1.3 * pr_k.y, -1.0, 1.0);
+			c *= mix(vec3(1.0), vec3(0.62, 0.44, 0.38), max(-curva, 0.0) * mix(0.70, 0.40, hw));
+			c *= 1.0 + 0.14 * max(curva, 0.0);
+			c *= mix(vec3(0.72, 0.55, 0.50), vec3(1.0), mix(smoothstep(0.15, 0.85, pr_rel.b), 1.0, 0.5 * hw));
+			rough = mix(rough, mix(0.62, 0.42, zona.a) + (pr_fina.a - 0.5) * 0.24, 0.7);
+		}
 		skin_body(suv, fw / 1.9, c);
 		tan_skin(lb.xyz, c, rough);
 		tattoo(face_h, suv, fw, c);
@@ -1367,7 +1438,7 @@ void fragment() {
 		vec2 dq2 = vec2(puv.x * 8.0 - puv.y * 13.0, puv.x * 6.0 + puv.y * 4.0) + 1.6 * vnoise(puv * 7.0 + 8.0);
 		float d2 = 1.0 - abs(vnoise(dq2) * 2.0 - 1.0);
 		float drape = (d1 * d1 * 0.6 + d2 * d2 * d2 * 0.6) * smoothstep(0.004, 0.05, edge) * (m == 2 ? 0.7 : 1.0) * (1.0 - smoothstep(0.006, 0.012, fw));
-		h += drape * 4.2;
+		h += drape * 2.6;
 		c *= 0.94 + 0.10 * drape;
 	}
 	if ((mid == 8 || shell) && (m == 1 || m == 2 || m == 7 || m == 13 || m == 14)) {
@@ -1381,6 +1452,9 @@ void fragment() {
 		c *= 1.0 - 0.1 * hem - 0.22 * stitch;
 		h += hem * 0.6 - stitch * 0.5;
 	}
+#ifdef PANO
+	detalhe(edge, length(fwidth(molde.xyz)), c, rough, h);
+#endif
 #ifdef WEAR
 	if (!FRONT_FACING) {
 		// avesso da peça: virado para quem olha (o Godot já inverte a normal em material de dupla face)
@@ -1460,6 +1534,12 @@ void fragment() {
 		rough = mix(rough, 0.34, max(fm, filme));
 		spec = mix(spec, 0.5, fm);
 		h += fm * (0.30 + 0.42 * bolha * perto);
+	}
+	if (pr_k.x > 0.5) {
+		vec2 suv = puv / 1.9;
+		NORMAL = relevo_uv(NORMAL, VERTEX, suv, pr_rel.rg, 1.0);
+		NORMAL = relevo_uv(NORMAL, VERTEX, suv, pr_mus.rg, 2.0 * pr_k.y);
+		NORMAL = relevo_uv(NORMAL, VERTEX, suv, pr_fina.rg, mix(0.95, 1.2, pr_k.w) * pr_k.z);
 	}
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);

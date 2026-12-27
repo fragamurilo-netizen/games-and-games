@@ -43,6 +43,7 @@ const CUT := 512
 const Fine = preload("res://scripts/reality/view/avatar_head.gd")
 ## Penteados em fitas de fios e pelos curtos (barba e máquina)
 const Fitas = preload("res://scripts/reality/view/avatar_fitas.gd")
+const Tenis = preload("res://scripts/reality/view/avatar_tenis.gd")
 const Tecido = preload("res://scripts/reality/view/avatar_tecido.gd")
 const Pelos = preload("res://scripts/reality/view/avatar_pelos.gd")
 ## Comprimento da barba em metros; as que não estão aqui ficam só na pele
@@ -481,10 +482,15 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var lk := HumanBuilder._look(p, j)
 	var fx := Hair.resolve(p)
 	lk["hair_style"] = fx["base"]
+	lk["ids"] = [p.get("blusa", ""), p.get("calca", ""), str(p.get("estilo", "")) in ["esportivo", "urbano"]]
 	lk["man"] = str(p.get("sexo", "f")) == "m"
 	lk["fx"] = fx
 	if str(p.get("olhos_cor2", "")) != "":
 		lk["eye_col2"] = HumanBuilder._c(p["olhos_cor2"])
+	j["homem"] = lk["man"]
+	var lean := clampf(1.15 - 1.3 * float(p.get("peso", 0.4)), 0.0, 1.0)
+	var strong := clampf(float(p.get("musculo", 0.4)), 0.0, 1.0)
+	j["pele_corpo"] = Vector3(1.0, (0.10 + 0.90 * smoothstep(0.35, 0.9, strong)) * lean, smoothstep(0.55, 1.0, strong) * lean * (1.0 if lk["man"] else 0.4))
 	lk["beard_len"] = float(p.get("barba_comp", 0.0))
 	lk["band_col"] = HumanBuilder._c(p.get("cor_elastico", "#17171a"))
 	var make: Dictionary = p.get("make", {})
@@ -619,7 +625,9 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		surfaces.append(sf)
 	for g3: Dictionary in plan:
 		var og: MO = garments[g3.slot]
-		if og.verts.size() > 0:
+		if g3["slot"] == "shoe" and str((fit["shoe"] as Dictionary).get("forma", "")) == "tenis":
+			surfaces.append(_sneaker(og, p, lk, j))
+		elif og.verts.size() > 0:
 			var cloth_arrays := og.to_arrays()
 			surfaces.append({"arrays": cloth_arrays, "lods": _lods(cloth_arrays), "wear": true, "card": "roupa:" + str(g3["outfit"])})
 	if strands.count > 0:
@@ -653,7 +661,7 @@ static func _press_hair(surfaces: Array, s: Object) -> void:
 	var room: Vector3 = (s.r + Vector3.ONE * 0.012) * 0.93
 	for sf: Dictionary in surfaces:
 		var card := str(sf.get("card", ""))
-		if not sf["wear"] or card.begins_with("roupa") or card == "pelos":
+		if not sf["wear"] or card.begins_with("roupa") or card.begins_with("pano") or card in ["pelos", "tenis"]:
 			continue
 		var arr: Array = sf["arrays"]
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -685,7 +693,7 @@ static func _loose_hair(surfaces: Array, J: Dictionary, g: Array, first: int) ->
 	var moved := 0
 	for sf: Dictionary in surfaces:
 		var card := str(sf.get("card", ""))
-		if not sf["wear"] or card.begins_with("roupa") or card == "pelos":
+		if not sf["wear"] or card.begins_with("roupa") or card.begins_with("pano") or card in ["pelos", "tenis"]:
 			continue
 		var arr: Array = sf["arrays"]
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -861,7 +869,7 @@ static func _hidden_base(P: PackedVector3Array, j: Dictionary, plan: Array) -> P
 					# antebraços estão à altura do cós e precisam ficar de fora.
 					ok = _regions[vi] != 1 and y < waist + 0.05 and y > ank - 0.02
 				"shoe":
-					ok = y < ank + 0.12
+					ok = y < ank + (0.025 if g["outfit"] in ["shoes05", "shoes06"] else 0.12)
 			if ok:
 				hb[vi] = 1
 	return hb
@@ -1264,7 +1272,9 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 		var leg_len := ((leg[1][1] as Vector3) - (leg[1][0] as Vector3)).length() + ((leg[1][2] as Vector3) - (leg[1][1] as Vector3)).length()
 		var hem_t := float(bottom.get("perna", 8.0)) / 8.0 * leg_len
 		if lining:
-			hem_t = 2.2 / 8.0 * leg_len
+			# o forro termina bem antes da barra da saia
+			var skirt: Dictionary = top["saia"] if top.has("saia") else bottom["saia"]
+			hem_t = clampf(float(skirt.get("ate", 3.0)) - 1.15, 0.35, 2.2) / 8.0 * leg_len
 		for i in n:
 			var p := P[i]
 			var r := region[i]
@@ -1867,17 +1877,17 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 		var pc: Dictionary = fit["bottom"]
 		var st: Dictionary = lk["bottom_style"]
 		var belted: bool = lk.get("cinto", false) and fit["top"].get("para_dentro", false)
-		var g := Tecido.build(P, NT, J, j, bot, _cloth_spec(pc, st, {"cima": false, "solto": float(pc.get("reto", 0.3)), "cinto": belted,
+		var g := Tecido.build(P, NT, J, j, bot, _cloth_spec(pc, st, {"cos": waist, "cima": false, "solto": float(pc.get("reto", 0.3)), "cinto": belted,
 			"aperta": lerpf(j["crotch"], j["waist"], float(fit["top"].get("barra", 1.2)) / 2.35) + 0.05 * H / 1.75 if str(lk.get("top_loose", "")) != "" else INF, "acab": 1.0 if pc.get("vinco", false) else 0.0,
 			"elastico": str(pc.get("tecido", "")) == "moletom" and float(pc.get("perna", 0.0)) > 6.0}))
 		if belted:
 			Tailoring.buckle_on(g["o"], 0, waist - 0.011 * H, H, lk["metal_col"])
-		out.append(_cloth_surface("pano:baixo", g, pc, J, j))
+		out.append(_cloth_surface("pano:baixo", g, pc, J, j, _cloth_details("baixo", str(lk["ids"][1]), pc, st, int(lk["badge_code"]), lk["ids"][2])))
 	if top.size() > 0:
 		var pc: Dictionary = fit["top"]
 		var st: Dictionary = lk["top_style"]
 		var corte: Dictionary = cover.get("corte", {})
-		var extra := {"cima": true, "solto": float(pc.get("caimento", 0.4)), "dentro": pc.get("para_dentro", false), "cos": waist,
+		var extra := {"cima": true, "solto": float(pc.get("caimento", 0.4)), "dentro": pc.get("para_dentro", false), "cos": waist, "barra": lerpf(j["crotch"], j["waist"], float(pc.get("barra", 1.2)) / 2.35),
 			"acab": 2.0 if int(pc.get("botoes", 0)) > 0 else 0.0, "punho": pc.get("punho", false), "corte": corte}
 		if not corte.is_empty():
 			extra["recorte"] = func(p: Vector3, arm: bool) -> float:
@@ -1885,7 +1895,7 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 				return minf(d, (0.067 if corte["gola"] == "alca" else 0.083) * H - absf(p.x)) if arm else d
 		var g := Tecido.build(P, NT, J, j, top, _cloth_spec(pc, st, extra))
 		Tailoring.shirt(g["o"], 0, j, J["neck"], pc, st, "gravata" in lk["acc"])
-		out.append(_cloth_surface("pano:cima", g, pc, J, j))
+		out.append(_cloth_surface("pano:cima", g, pc, J, j, _cloth_details("cima", str(lk["ids"][0]), pc, st, int(lk["badge_code"]), lk["ids"][2])))
 	if shoe.size() > 0:
 		var sh: Dictionary = fit["shoe"]
 		var upper := 3 if str(sh.get("tecido", "couro")) == "couro" else (11 if str(sh.get("tecido", "")) == "borracha" else 7)
@@ -1899,6 +1909,26 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 	return out
 
 
+## Tênis com cadarço, entressola e recortes. O modelo sai do estilo da pessoa e a cor de destaque combina com a roupa.
+static func _sneaker(og: MO, p: Dictionary, lk: Dictionary, j: Dictionary) -> Dictionary:
+	var a := og.to_arrays()
+	a[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_TEX_UV2]
+	for k in [Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_CUSTOM1]:
+		a[k] = null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(lk["badge_code"]) * 31 + 5
+	var kinds: Array = {"esportivo": [0, 7, 7, 3], "urbano": [8, 6, 8, 0], "alternativo": [6, 8], "fashion": [8, 7, 6]}.get(str(p.get("estilo", "")), [0, 6, 3, 0])
+	var style: int = kinds[rng.randi() % kinds.size()]
+	var col: Color = lk["shoe_col"]
+	var tops: Dictionary = lk["top_style"]
+	var accent: Color = tops["col"] if rng.randf() < 0.45 else [Color("#1c1d22"), Color("#e9e6df"), Color("#b3472e"), Color("#2f5d8a"), Color("#6c7a4f"), Color("#c9a24b")][rng.randi() % 6]
+	if Vector3(accent.r - col.r, accent.g - col.g, accent.b - col.b).length() < 0.25:
+		accent = col.darkened(0.6) if col.get_luminance() > 0.4 else col.lightened(0.7)
+	j["tenis"] = {"col": col, "col2": accent, "model": style, "edition": rng.randi() % 3, "sock_tint": Color(0.93, 0.92, 0.90) if rng.randf() < 0.7 else Color(0.06, 0.06, 0.07)}
+	var sf: Dictionary = Tenis.new().fit({"arrays": a}, style)
+	return {"arrays": sf["arrays"], "lods": {}, "wear": true, "card": "tenis", "fmt": Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT}
+
+
 static func _cloth_spec(pc: Dictionary, st: Dictionary, extra: Dictionary) -> Dictionary:
 	var kind := str(pc.get("tecido", "malha"))
 	var s := {"folga": float(pc.get("folga", 0.006)), "col": st["col"], "col2": st["col2"], "mat": st["mat"], "padrao": int(st.get("pattern", 0)),
@@ -1908,15 +1938,69 @@ static func _cloth_spec(pc: Dictionary, st: Dictionary, extra: Dictionary) -> Di
 	return s
 
 
-static func _cloth_surface(id: String, g: Dictionary, pc: Dictionary, J: Dictionary, j: Dictionary) -> Dictionary:
+static func _cloth_surface(id: String, g: Dictionary, pc: Dictionary, J: Dictionary, j: Dictionary, det: Dictionary) -> Dictionary:
 	var kind := str(pc.get("tecido", "malha"))
 	var o: MO = g["o"]
 	if kind != "elastano":
 		var d := Tecido.particles(g, id == "pano:cima", J, j)
+		d.merge(det)
+		d["medida"] = g["medida"]
+		d["eixo"] = g["eixo"]
 		d["tecido"] = FABRICS.get(kind, FABRICS["malha"])
 		j[id] = d
 	var a := o.to_arrays()
-	return {"arrays": a, "lods": _lods(a), "wear": true, "card": id if j.has(id) else ""}
+	var lods := _lods(a)
+	if not j.has(id):
+		return {"arrays": a, "lods": lods, "wear": true, "card": ""}
+	a[Mesh.ARRAY_CUSTOM2] = Tecido.pattern_points(g)
+	return {"arrays": a, "lods": lods, "wear": true, "card": id, "fmt": MO.FORMAT | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)}
+
+
+## Detalhes desenhados em cada peça (T_* de reality_pano_detalhe.gdshaderinc), sorteados com a pessoa e a cor.
+static func _cloth_details(slot: String, id: String, pc: Dictionary, st: Dictionary, seed_v: int, sport: bool) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(seed_v * 7919 + id.hash() + (st["col"] as Color).to_rgba32())
+	var kind := str(pc.get("tecido", "malha"))
+	var col: Color = st["col"]
+	var t := 0
+	var ink := Color(0.93, 0.92, 0.88) if col.get_luminance() < 0.45 else Color(0.09, 0.10, 0.13)
+	if rng.randf() < 0.35:
+		ink = [Color("#e4572e"), Color("#f2b705"), Color("#2ab7a9"), Color("#d6336c")][rng.randi() % 4]
+	if slot == "baixo":
+		t = 1024
+		if kind == "jeans":
+			t |= 1 | 8
+		elif pc.get("vinco", false):
+			t |= 8
+		else:
+			t |= 8 if pc.get("bolsos", false) or id in ["bermuda", "calca_linho", "calca_larga", "short_alto"] else 0
+			if kind == "moletom" or id in ["short", "short_tactel", "short_treino", "calca_malha", "bermuda"]:
+				t |= 64
+			if id in ["short_tactel", "short_treino", "calca_moletom", "bermuda_moletom"] and (sport or rng.randf() < 0.45):
+				t |= 16
+		if id in ["calca_cargo", "bermuda_cargo"]:
+			t |= 4
+		if kind == "moletom":
+			t |= 512
+	else:
+		if kind == "moletom":
+			t |= 512
+			if id.begins_with("moletom"):
+				t |= 64 | (2 if id == "moletom" else 0)
+				t |= 32 if rng.randf() < 0.45 else 0
+		elif id in ["camiseta", "oversized", "camiseta_longa", "regata_cavada", "cropped", "baby_look"] and int(st.get("pattern", 0)) == 0:
+			t |= 512
+			var x := rng.randf()
+			t |= 32 if x < 0.42 else (128 if x < 0.54 and id != "cropped" else 0)
+		elif id in ["regata_treino"] and sport:
+			t |= 32
+		elif id == "jaqueta_couro":
+			t |= 256 | 8
+		elif id in ["jaqueta_jeans", "camisa_curta", "camisao"]:
+			t |= 8
+	if t & 1 == 0 and slot == "baixo" and (t & 64) and not (t & 16):
+		ink = col.lightened(0.55) if col.get_luminance() < 0.4 else col.darkened(0.45)
+	return {"tipo": t, "tinta": Vector4(pow(ink.r, 2.2), pow(ink.g, 2.2), pow(ink.b, 2.2), rng.randf())}
 
 
 ## Eleva o calcanhar e o pivô do tornozelo juntos. Mantém a base dos

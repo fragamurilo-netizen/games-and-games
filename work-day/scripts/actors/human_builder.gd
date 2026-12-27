@@ -233,7 +233,7 @@ static func finish(r: Dictionary) -> Dictionary:
 	var k := 0
 	for sf: Dictionary in r["surfaces"]:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf["arrays"], [], sf["lods"], int(sf.get("fmt", MO.FORMAT)))
-		if str(sf.get("card", "")).begins_with("fitas") or str(sf.get("card", "")).begins_with("pano:") or str(sf.get("card", "")) == "pelos":
+		if str(sf.get("card", "")).begins_with("fitas") or str(sf.get("card", "")).begins_with("pano:") or str(sf.get("card", "")) == "tenis" or str(sf.get("card", "")) == "pelos":
 			mesh.surface_set_name(k, str(sf["card"]))       # o material é do reality (avatar_skin.gd)
 		elif sf.has("card"):
 			mesh.surface_set_material(k, MhBody.card_material(str(sf["card"])))
