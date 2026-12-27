@@ -81,15 +81,47 @@ static func _target(kick: Dictionary, pair: Dictionary) -> Vector3:
 	return pair.thigh if zone in ["leg", "legs"] else pair.chest
 
 
+## Na cabeça, o chute de frente chega com a bola do pé, não com o
+## tornozelo. O calcanhar segue atrás dos dedos, com a sola para o alvo.
+static func _ball(r: Rig2D) -> Vector3:
+	return Vector3(0.58 * r.dir, 0.815, 0.0).normalized()
+
+
+static func _high_target(r: Rig2D, pair: Dictionary, hip: Vector3) -> Vector3:
+	var center: Vector3 = pair.aim.head
+	var u := float(pair.joints.U)
+	var skin := center + center.direction_to(hip) * (0.422 * float(pair.foe_u) + 0.091 * u)
+	return skin - _ball(r) * (FOOT * 0.72 * u)
+
+
+## O quadril avança durante a câmara sobre o pé de apoio. Só entra o
+## alcance que falta à perna estendida, sem seguir o recuo do queixo.
+static func thrust(r: Rig2D, pair: Dictionary, hip: Vector3) -> float:
+	var m: Motion = pair.motion
+	if not m.landed or m.zone != "head" or not m.technique.begins_with("chute_frontal") or not pair.get("aim", {}).has("head"):
+		return 0.0
+	var delta := _high_target(r, pair, hip) - hip
+	var reach := (r.thigh_length + r.shin_length) * m.u * 0.988
+	var forward := sqrt(maxf(0.0, reach * reach - delta.y * delta.y - delta.z * delta.z))
+	var step := clampf(delta.x * r.dir - forward, 0.0, 1.08 * m.u)
+	return step * m.drive * (1.0 - 0.85 * m.reaction) * r.dir
+
+
 ## A sola do chute de frente encosta no corpo: os últimos centímetros entram com o contato.
 static func sole(r: Rig2D, kick: Dictionary, pair: Dictionary, hip: Vector3, leg: Array, motion: Motion, u: float) -> void:
 	if not (motion.landed or motion.blocked) or motion.contact <= 0.0:
 		return
 	var focus := _target(kick, pair) - Vector3.RIGHT * r.dir * (0.43 + (0.30 if motion.blocked else 0.0)) * u
 	var ankle: Vector3 = leg[1]
-	var goal := ankle + (focus - ankle).limit_length(0.63 * u) * motion.contact
+	var foot: Vector3 = leg[2] - ankle
+	var fix := 0.63
+	if motion.landed and motion.zone == "head" and motion.technique.begins_with("chute_frontal") and pair.get("aim", {}).has("head"):
+		focus = _high_target(r, pair, hip)
+		foot = foot.normalized().slerp(_ball(r), motion.contact) * FOOT * u
+		fix = 1.04
+	var goal := ankle + (focus - ankle).limit_length(fix * u) * motion.contact
 	var knee: Vector3 = leg[0]
 	var bent := Motion.solve(hip, knee, goal, knee - (hip + ankle) * 0.5, r.thigh_length * u, r.shin_length * u, 0.05, 1.0)
 	leg[0] = bent[0]
 	leg[1] = bent[1]
-	leg[2] = (leg[2] as Vector3) + (bent[1] as Vector3) - ankle
+	leg[2] = (bent[1] as Vector3) + foot

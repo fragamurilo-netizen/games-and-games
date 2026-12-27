@@ -117,7 +117,9 @@ void vertex() {
 	}
 	if (fight_kit && arm < .5 && cc.x < .5) {
 		// O cós elástico tem espessura própria, mesmo no corte justo.
-		push += .058 * smoothstep(cut.w - .12, cut.w, cc.y) * (1. - smoothstep(cut.w + .13, cut.w + .27, cc.y));
+		// Conservar uma folga à frente quando o tronco torce no golpe.
+		float slack = .049 + .049 * smoothstep(.0,.72,around.x);
+		push += slack * smoothstep(cut.w - .103, cut.w - .018, cc.y) * (1. - smoothstep(cut.w + .13, cut.w + .27, cc.y));
 	}
 	VERTEX += NORMAL * push * dm;
 }
@@ -136,6 +138,7 @@ void fragment() {
 	float seam = 0.;
 	float h = 0.;
 	float cr = 0.;
+	float pleats = 0.;
 	if (part == 1) {
 		if (shoes && t > 1.93) {
 			col = shoe_c.rgb;
@@ -180,6 +183,25 @@ void fragment() {
 			}
 			// Pano justo (sunga, vale-tudo) quase não amassa; o calção largo amassa de verdade.
 			cr = creases(t, ang_z, cc.w) * min(1., cut.y * 4.) * smoothstep(.02, .12, t) * smoothstep(hem, hem - .10, t);
+			if (fight_kit) {
+				// O quadril comprime a frente da perna. O vinco parte de
+				// dentro, se abre na lateral e levanta com a barra do calção.
+				vec4 motion = cc.w > 0. ? cloth_a : cloth_b;
+				float loose = smoothstep(.012,.34,cut.y);
+				float load = clamp(.23 + 3.50 * motion.x + 2.2 * abs(motion.y),.09,1.);
+				float curve = t - .124 - .123 * around.y - .095 * around.y * around.y + motion.y * .56;
+				float spread = .041 + .040 * (1. + around.y);
+				float v = curve / spread;
+				float fold = v * exp2(-1.39 * v * v);
+				float v2 = (curve - .085 + .047 * around.y + motion.w) / (spread * .58);
+				fold += .61 * v2 * exp2(-1.25 * v2 * v2);
+				float weight = smoothstep(.01,.100,t) * (1. - smoothstep(.36,.63,t)) * smoothstep(-.38,.70,around.x);
+				pleats = fold * weight * (.57 + .83 * load) * (.39 + .65 * loose);
+				float hemline = smoothstep(.047,.123,edge) * (1. - smoothstep(.133,.32,edge));
+				pleats += .135 * loose * hemline * sin(13. * ang_z + 19. * t + 6. * h);
+				// A luz atravessa menos pano no fundo da bainha dobrada.
+				col *= 1. - .123 * (1. - smoothstep(.0,.046,edge));
+			}
 			// Bandeira e sobrenome na frente da coxa.
 			vec2 bp = vec2((ang_z + .14) / .62, (t - cut.x + .125) / .075);
 			if (cc.w > 0. && abs(bp.x) < 1. && abs(bp.y) < 1.) {
@@ -248,6 +270,10 @@ void fragment() {
 			if (!join && abs(rest.z) < .02 * dm && t > cut.w + width + .008) seam = 1.;
 			if (fight_kit && !join) {
 				float q = (t - cut.w) / width;
+				float tuck = 1. - smoothstep(.0,.063,abs(t - cut.w - width - .019));
+				float gather = sin(ang_z * 23. + h * 4.) * sin(ang_z * 6. + 1.82);
+				pleats += (.202 * gather - .144) * tuck;
+				col *= 1. - .14 * tuck;
 				float elastic = sin(q * 25.13);
 				float rib = sin(rest.z / dm * 79.) * (1. - smoothstep(.013, .031, fwidth(rest.z / dm)));
 				float edge = abs(abs(q - .5) - .39);
@@ -290,19 +316,28 @@ void fragment() {
 	float whole = smoothstep(.55, .9, length(around)) * (1. - smoothstep(.0, .5, 4. * arm * (1. - arm)));
 	h *= whole;
 	cr *= whole;
+	if (fight_kit) {
+		pleats *= whole;
+		// O cetim é mais liso nas cristas. O atrito deixa o fundo fosco.
+		col *= 1. + .76 * pleats + .074 * h - .060 * abs(cr);
+		rough = clamp(rough - .109 * pleats + .046 * abs(cr),.345,.86);
+	}
 	col *= 1. + .16 * h * step(.5, float(part <= 1));
 	// O vinco entra na cor, ponto a ponto: a crista pega luz e o fundo fica na sombra do próprio pano.
 	// Como relevo forte ele quebrava em blocos, porque a inclinação sai da derivada da tela.
 	col *= 1. + .12 * smoothstep(.0, .6, cr) - .26 * smoothstep(.10, .62, -cr);
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
-	float hh2 = h * (boxing_kit ? .065 : .10) + cr * .03 + weave * .012;
+	float hh2 = h * (boxing_kit ? .065 : .10) + cr * .03 + weave * .012 + .087 * pleats;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec3 r1 = cross(dpy, n);
 	vec3 r2 = cross(n, dpx);
 	float det = dot(dpx, r1);
 	vec3 g = sign(det) * (dFdx(hh2) * r1 + dFdy(hh2) * r2);
-	n = normalize(max(abs(det), 1e-9) * n - g * dm * .55);
+	g *= dm * .55 / max(abs(det), 1e-9);
+	// Limite de inclinação na junção dos painéis. A derivada pode
+	// atravessar a costura ou uma fenda da perna em ângulos rasantes.
+	n = normalize(n - g * (fight_kit ? inversesqrt(1. + 1.47 * dot(g,g)) : 1.));
 	NORMAL = n;
 	if (!FRONT_FACING) col *= .35;
 	ALBEDO = col;

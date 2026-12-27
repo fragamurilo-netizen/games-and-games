@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 222 de 27/12/2026 — CagePulse MMA 4.0.7 (versionCode 254) — Luta 3D e iluminação da arena
+
+[Guia de gráficos e verificação](ARENA_4_0_7.md). Godot 4.7.2 em compatibilidade. O formato de carreira e os resultados de referência de 26 semanas continuam iguais.
+
+- **Alcance.** Em `strike_contact_3d.gd` e `fight_view_3d.gd`, a transição da guarda conserva os segmentos do braço e protege a face. Em `kick_layer_3d.gd`, o chute frontal alto coordena quadril, joelho e antepé na chegada.
+- **Pele e roupa.** `human_3d.gd` envia a flexão dos cotovelos e joelhos ao material de pele. O suor e o tecido respondem à iluminação. Os uniformes incluem o cetim do boxe e as luvas de arbitragem.
+- **Lona.** `canvas_shadows.gd` projeta a pose final em uma MultiMesh por atleta. O perfil controla quantas fontes contribuem. O quadro de reprise reaproveita as juntas da pose gravada. A sombra de sola permanece independente.
+- **Transmissão.** `fight_view_3d.gd` ajusta os vínculos entre câmera e quadris, a grua, a malha da grade e o vinil dos cantos. `arena_board_3d.gd` usa o placar da luta. `arena_bowl.gd` e os materiais cuidam de galerias, LEDs, foco da torcida e lona. `broadcast_grade.gdshader` trata o contorno da cena antes do placar.
+- **Regressão.** A Action roda `arena_depth_probe`, `muscle_light_probe`, `fight_light_probe --ultra` e `strike_contact_3d_probe` a 30 e 60 Hz. Para ler de volta as matrizes da MultiMesh, rodar também `arena_depth_probe.gd` com vídeo. O driver vazio só permite verificar a entrada da projeção. Conferir sobreposição no cós em torções extremas, os objetos retidos ao sair e o custo das sombras em aparelhos físicos.
+
 ## Rodada 221 de 27/12/2026 — CagePulse MMA 4.0.6 (versionCode 253) — Modelagem e uniforme dos atletas
 
 [Guia do editor e ensaios da 4.0.6](VISUAL_4_0_6.md) e [carreira de boxe](BOXE.md). Godot 4.7.2 em compatibilidade. Foram preservados os formatos dos arquivos de MMA e boxe e a referência de 26 semanas.

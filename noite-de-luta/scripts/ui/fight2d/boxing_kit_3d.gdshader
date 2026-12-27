@@ -51,6 +51,14 @@ void fragment() {
 		c = leather.rgb;
 		rough = .365;
 		if (part == 3) {
+			// A almofada dos nós se estende sobre o punho. O couro
+			// encurta e enruga no encontro com o fecho da luva.
+			float flex = y - .096 - .033 * cos(3. * x);
+			float fan = sin(79. * flex + 2.8 * sin(2.91 * x));
+			float fold = fan * (1. - smoothstep(.0,.221,abs(flex))) * (1. - smoothstep(.02,.056,aa));
+			float pad = exp2(-8. * (y - .38) * (y - .38) - .51 * x * x);
+			c *= .844 + .186 * pad + .118 * fold;
+			rough = .461 - .123 * pad - .045 * fold;
 			float seam = x - 1.79 + .39 * smoothstep(.24, .60, y);
 			c *= .74 + .26 * smoothstep(.02,.13,abs(seam));
 			c = mix(c, chalk * .84, line(seam, .042, ax));

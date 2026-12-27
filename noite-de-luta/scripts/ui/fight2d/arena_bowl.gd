@@ -200,12 +200,13 @@ func _tiers() -> void:
 			var y := deck_y(tier, r)
 			var at := from + r * ROW_D
 			var far := clampf((r + (0 if tier == 0 else lower)) / float(lower + upper + 1), 0.0, 1.0)
-			_strip(crowd, at, y, steps, row_id, 0.25 + 0.75 * far, lerpf(0.72, 0.26, pow(far, 0.7)), rng.randf() * 90.0)
+			var sections := _sections(at, steps)
+			_strip(crowd, at, y, sections, row_id, 0.25 + 0.75 * far, lerpf(0.72, 0.26, pow(far, 0.7)), rng.randf() * 90.0)
 			row_id += 1
-			_tread(step, at, y, LOWER_H if tier == 0 else UPPER_H, ROW_D * skip, steps, house.seats.darkened(lerpf(0.45, 0.72, far)))
+			_tread(step, at, y, (LOWER_H if tier == 0 else UPPER_H) * skip, ROW_D * skip, sections, house.seats.darkened(lerpf(0.45, 0.72, far)))
 		if count > 0:
 			# Mureta da frente de cada anel.
-			_wall(step, from - 1.6, deck_y(tier, 0) - (4.6 if tier == 0 else 5.0), deck_y(tier, 0) + 2.2, steps, Color("#101218"))
+			_wall(step, from - 1.6, deck_y(tier, 0) - (4.6 if tier == 0 else 5.0), deck_y(tier, 0) + 2.2, steps, Color("#101218"), _sections(from - 1.6, steps))
 	var mat := _crowd_material()
 	mats.append(mat)
 	view._bowl_mats.append(mat)
@@ -213,18 +214,32 @@ func _tiers() -> void:
 	_put(step.commit(), view._shell_material(Color.WHITE))
 
 
-func _strip(b: SurfaceTool, d: float, y: float, steps: int, row: int, far: float, lum: float, offset: float) -> void:
+## A distância acumulada acompanha as quinas da arena. O corredor liga
+## os mesmos setores em todos os degraus, mesmo quando a fila cresce.
+func _sections(d: float, steps: int) -> PackedFloat32Array:
+	var path := _path(d, steps)
+	var result := PackedFloat32Array([0.0])
+	for i in steps:
+		result.append(result[i] + path[i].distance_to(path[i+1]))
+	var scale := float(house.bays) / result[steps]
+	for i in steps + 1:
+		result[i] *= scale
+	return result
+
+
+func _strip(b: SurfaceTool, d: float, y: float, sections: PackedFloat32Array, row: int, far: float, lum: float, offset: float) -> void:
 	const TALL := 7.6
 	const SEAT := 2.15
 	var s := offset
+	var steps := sections.size() - 1
 	var prev := ring_point(0.0, d, y)
 	for i in range(1, steps + 1):
 		var next := ring_point(TAU * i / steps, d, y)
 		var run := prev.distance_to(next) / SEAT
 		for v: Array in [[prev, 0.0, s], [next, 0.0, s + run], [prev, 1.0, s], [next, 0.0, s + run], [next, 1.0, s + run], [prev, 1.0, s]]:
-			b.set_color(Color(lum, lum, lum))
+			b.set_color(Color(lum, lum, lum, far))
 			b.set_uv(Vector2(v[2], v[1]))
-			b.set_uv2(Vector2(row, far))
+			b.set_uv2(Vector2(row, sections[i - 1] if v[2] == s else sections[i]))
 			b.add_vertex((v[0] as Vector3) + Vector3.UP * TALL * float(v[1]))
 		s += run
 		prev = next
@@ -234,29 +249,34 @@ func _line(b: SurfaceTool, from: Vector3, to: Vector3, row: int, far: float, lum
 	const TALL := 7.2
 	var s1 := offset + from.distance_to(to) / 2.4
 	for v: Array in [[from, 0.0, offset], [to, 0.0, s1], [from, 1.0, offset], [to, 0.0, s1], [to, 1.0, s1], [from, 1.0, offset]]:
-		b.set_color(Color(lum, lum, lum))
+		b.set_color(Color(lum, lum, lum, far))
 		b.set_uv(Vector2(v[2], v[1]))
-		b.set_uv2(Vector2(row, far))
+		b.set_uv2(Vector2(row, -1.0))
 		b.add_vertex((v[0] as Vector3) + Vector3.UP * TALL * float(v[1]))
 
 
-func _tread(b: SurfaceTool, d: float, y: float, rise: float, deep: float, steps: int, tint: Color) -> void:
+func _tread(b: SurfaceTool, d: float, y: float, rise: float, deep: float, sections: PackedFloat32Array, tint: Color) -> void:
+	var steps := sections.size() - 1
 	for i in steps:
 		var a := TAU * i / steps
 		var c := TAU * (i + 1) / steps
 		var p := [ring_point(a, d - 1.0, y - rise), ring_point(c, d - 1.0, y - rise), ring_point(a, d - 1.0, y), ring_point(c, d - 1.0, y),
 			ring_point(a, d - 1.0 + deep, y), ring_point(c, d - 1.0 + deep, y)]
 		for q: Array in [[0, 0.55], [1, 0.55], [2, 0.8], [1, 0.55], [3, 0.8], [2, 0.8], [2, 1.0], [3, 1.0], [4, 0.6], [3, 1.0], [5, 0.6], [4, 0.6]]:
+			b.set_uv(Vector2(sections[i + q[0] % 2], float(int(q[0]) >> 1)))
 			b.set_color(tint * float(q[1]))
 			b.add_vertex(p[q[0]])
 
 
-func _wall(b: SurfaceTool, d: float, low: float, high: float, steps: int, tint: Color) -> void:
+func _wall(b: SurfaceTool, d: float, low: float, high: float, steps: int, tint: Color, sections := PackedFloat32Array()) -> void:
+	b.set_uv(Vector2.ZERO)
 	for i in steps:
 		var a := TAU * i / steps
 		var c := TAU * (i + 1) / steps
 		var p := [ring_point(a, d, low), ring_point(c, d, low), ring_point(a, d, high), ring_point(c, d, high)]
 		for q: int in [0, 1, 2, 1, 3, 2]:
+			if not sections.is_empty():
+				b.set_uv(Vector2(sections[i + q % 2], -1.0 - float(q >> 1)))
 			b.set_color(tint)
 			b.add_vertex(p[q])
 
@@ -271,11 +291,14 @@ func _suites() -> void:
 	var r := 22.0 + house.depth * 12.8
 	var tall := 5.4 if not house.low_roof() else 2.6
 	arch.scale = Vector3((floor_a + d + 3.0) / r, tall, (floor_b + d + 3.0) / r)
-	arch.position.y = y + 3.0 - 6.0 * house.rise * tall
-	(arch as GeometryInstance3D).material_override = view._shell_material(Color(1.0, 1.0, 1.0))
-	var bands := [[d - 0.6, y - 1.6, 5.0]]
+	arch.position.y = y + 5.6 - 6.0 * house.rise * tall
+	var glass := view._shell_material(Color.WHITE)
+	glass.set_shader_parameter("gallery", Vector2(floor_a + d + 3.0, floor_b + d + 3.0))
+	(arch as GeometryInstance3D).material_override = glass
+	# A testeira fica à frente dos camarotes e acima das últimas cadeiras.
+	var bands := [[d - 3.0, y + 2.75, 2.65]]
 	if upper > 0:
-		bands.append([d - 4.4, y + 12.6, 5.6])
+		bands.append([d - 7.2, y + 13.8, 3.35])
 	for item: Array in bands:
 		var b := SurfaceTool.new()
 		b.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -293,15 +316,18 @@ func _suites() -> void:
 			s = s1
 		var led := ArenaSet.led_material(Vector2(length * 1.6, float(item[2]) * 1.6), 2.1, view._org)
 		led.set_shader_parameter("base", 0.34)
+		led.set_shader_parameter("balcony", 1.0 if item == bands[0] else 2.0)
+		led.set_shader_parameter("accent", house.light)
+		led.set_shader_parameter("still", float(AppSettings.reduce_motion))
 		mats.append(led)
 		_put(b.commit(), led)
 		# Nome da liga e patrocinadores andando pela faixa.
 		var signs := 10 if house.low_roof() else 16
 		for n in signs:
 			var a := TAU * (n + 0.5) / signs
-			var at := ring_point(a, float(item[0]) - 0.35, float(item[1]) + float(item[2]) * 0.5)
+			var at := ring_point(a, float(item[0]) - 1.15, float(item[1]) + float(item[2]) * 0.5)
 			var word := view._print(view._logo.to_upper() if n % 2 == 0 else view._branding(n), at, Color(0.92, 0.94, 0.98), 26.0, float(item[2]) * 0.72)
-			var ahead := ring_point(a + 0.02, float(item[0]) - 0.35, at.y)
+			var ahead := ring_point(a + 0.02, float(item[0]) - 1.15, at.y)
 			var along := (ahead - at).normalized()
 			word.basis = Basis(along * -1.0, Vector3.UP, (along * -1.0).cross(Vector3.UP)).orthonormalized()
 			if word.basis.z.dot(at) > 0.0:

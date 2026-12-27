@@ -12499,7 +12499,10 @@ func _draw_scorebug(w: float, h: float) -> void:
 			"label": I18n.t(label), "va": _live_value(_stat[0], kind), "vb": _live_value(_stat[1], kind)}
 	var profile := BroadcastScore.profile(_look, _ufc())
 	if profile == "neutral" or boxing:
-		_broadcast.score(_ci, w, h, _package_logo(), bug, stat)
+		var logo := _package_logo()
+		if logo == null:
+			logo = preload("res://assets/brand/icone_mono_432.png")
+		_broadcast.score(_ci, w, h, logo, bug, stat)
 		return
 	var snapshot := broadcast_frame()
 	BroadcastScore.draw(_ci, w, h, profile, snapshot, _package_logo(), _flagp, stat)

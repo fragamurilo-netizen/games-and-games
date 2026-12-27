@@ -1,16 +1,65 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
-// Estrutura da arena em volta da lona. Na entrada abre o vão do corredor por baixo da arquibancada.
+// A abertura do corredor afeta apenas a entrada, abaixo da verga.
 uniform vec4 tint = vec4(1.);
 uniform float gap = 0.;
-uniform vec2 span = vec2(-1.4, 60.); // do piso até a verga do túnel
+uniform vec2 span = vec2(-1.4, 60.);
+uniform vec2 gallery = vec2(0.);
 varying vec3 at;
+varying flat float window_light;
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	window_light = 0.;
+	if (gallery.x > 0.) {
+		// A planta dos camarotes precisa seguir o mesmo retângulo arredondado
+		// das fileiras. Uma elipse simples encobria os painéis nas quinas.
+		vec2 q = abs(at.xz / gallery);
+		vec2 e = pow(q, vec2(3.2258));
+		at.xz *= length(q) / max(.001, pow(e.x + e.y, .31));
+		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.);
+		window_light = fract(sin(float(INSTANCE_ID) * 64.724) * 7842.54);
+	} else {
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.);
+	}
 }
 
 void fragment() {
 	if (gap > 0. && at.x < -17. && abs(at.z) < gap && at.y > span.x && at.y < span.y) discard;
-	ALBEDO = COLOR.rgb * tint.rgb;
+	vec3 c = COLOR.rgb * tint.rgb;
+	float depth = smoothstep(31., 180., length(at.xz));
+	vec3 air = mix(vec3(.008,.013,.024), vec3(.026,.047,.086), depth);
+	if (gallery.x > 0.) {
+		float light = max(max(c.r,c.g),c.b);
+		float face = .55 + .45 * abs(NORMAL.z);
+		c *= face * .56;
+		if (light > .075 && light < .40) {
+			// Reflexo no vidro e janelas de serviço entre os camarotes.
+			float shutter = .64 + .36 * smoothstep(.08, .15, abs(UV.y - .24));
+			float warm = smoothstep(.72,.95,window_light);
+			c += mix(vec3(.011,.025,.052), vec3(.18,.128,.074),warm) * shutter;
+			c += vec3(.05,.047,.042) * warm * (1. - smoothstep(.06,.21,UV.y));
+		}
+	} else if (UV.y < -.5) {
+		// Guarda-corpo com corrimão, vidro fumê e balizas na base das escadas.
+		float y = -UV.y - 1.;
+		float gate = abs(fract(UV.x) - .5);
+		float glass = smoothstep(.52,.70,y);
+		float rail = 1. - smoothstep(.011,.036,abs(y - .943));
+		c += vec3(.036,.05,.071) * glass * (.6 + .4 * cos(UV.x * 12.566));
+		c += vec3(.075,.087,.105) * rail;
+		c += vec3(.22,.32,.42) * (1. - smoothstep(.038,.072,gate))
+			* (1. - smoothstep(.025,.08,abs(y - .53)));
+	} else if (UV.y > .001) {
+		// Degraus expostos e balizadores nos dois lados da escada.
+		float lane = abs(fract(UV.x) - .5);
+		float flank = 1. - smoothstep(.008,.020,abs(lane - .048));
+		float step_top = 1. - smoothstep(.01,.16,abs(UV.y - 1.));
+		c *= .69 + .32 * step_top;
+		c += (1. - smoothstep(.038,.059,lane)) * vec3(.058,.071,.091) * (.55 + step_top);
+		c += vec3(.33,.29,.19) * flank * step_top;
+	} else {
+		c *= .80;
+	}
+	ALBEDO = c + air;
 }

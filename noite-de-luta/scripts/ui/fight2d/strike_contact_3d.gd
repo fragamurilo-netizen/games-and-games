@@ -132,6 +132,13 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	var tip := wrist + elbow.direction_to(wrist)*glove
 	var target := _point(m,surface,shoulder,tip,flank,float(pair.foe_u))
 	var force := smoothstep(0.0,0.91,m.contact)
+	# Depois da batida a cabeça recua por inércia. Soltar a mão desde o
+	# primeiro quadro da reação, para que ela não siga o queixo e depois
+	# volte inteira de uma vez. A guarda, por sua vez, amortece a parada.
+	if not m.coming and m.landed and m.contact > 0.0:
+		force = m.contact
+		var release := (0.38 if m.hook or m.hammer else 0.26) * u * m.reaction
+		target += target.direction_to(shoulder) * release
 	# O soco gravado já sai da guarda com o caminho corrigido: a distância entre onde a gravação
 	# acertaria e onde está o alvo entra aos poucos, sem puxão no último quadro.
 	var led: Array = pair.get("led", [])
@@ -164,6 +171,22 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	chain[0] = shoulder
 	chain[1] = elbow.lerp(hinge,weight)
 	chain[2] = wrist.lerp(solved,weight)
+
+
+## Repor o comprimento real dos dois ossos após a mistura da captura
+## com a guarda. A mão que não golpeia protege a face no arranque e
+## relaxa junto com o ombro, sem interferir em bloqueios e aparadas.
+static func fit_guard(r: Rig2D, m: Motion, side: String, root: Vector3, elbow: Vector3, wrist: Vector3, head: Vector3) -> Array:
+	var u := m.u
+	var pole := (elbow - root.lerp(wrist, 0.5)) / u
+	if side != m.strike_side and m.brace > 0.001 and m.block <= 0.0:
+		var flank := Vector3.BACK if side == "n" else Vector3.FORWARD
+		var front := Vector3.RIGHT * r.dir
+		var gate := clampf(m.brace * (1.0 - m._blend), 0.0, 1.0)
+		var cheek := head + u * (front * (0.57 if side == r.lead() else 0.36) + flank * 0.51 - Vector3.UP * (0.34 + 0.11 * r.winded))
+		wrist += (cheek - wrist).limit_length(0.49 * u) * gate
+		pole = pole.lerp(Vector3.DOWN + flank * 0.23 - front * 0.21, 0.42 * gate)
+	return Motion.solve(root, elbow, wrist, pole, r.upper_arm * u * r.reach_k, r.forearm * u * r.reach_k, 0.10, 1.0)
 
 
 ## A gravação fornece o gesto individual. O alvo e a altura são os da

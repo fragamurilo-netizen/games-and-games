@@ -583,6 +583,11 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var dress := HumanDress.new(self, r)
 	mat = StandardMaterial3D.new()
 	surface = dress.skin()
+	if r.duty == "arbitro":
+		# O punho é medido no molde, antes da deformação dos dedos.
+		var wrist := d.joints[d.joint_id["l-hand"]]
+		var fore := d.joints[d.joint_id["l-elbow"]].direction_to(wrist)
+		surface.set_shader_parameter("ref_cuff",Vector4(fore.x,fore.y,fore.z,-wrist.dot(fore)+.23))
 	surface.set_shader_parameter("brow_drop", HumanFit.brow_drop(r, d, p))
 	var m := ArrayMesh.new()
 	var skin_arrays := _surface(d, "body", p, ns)
@@ -690,11 +695,14 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 	var np := at(B_CHEST, rest_pos[B_NECK]).lerp(at(B_HEAD, rest_pos[B_NECK]), 0.5)
 	_world[B_NECK] = Transform3D(Basis(qc.slerp(qh, 0.5)), np)
 	_bone(B_NECK, np, _world[B_NECK].basis)
+	var bend := Vector4.ZERO
 	for s in 2:
 		_settle_arm(s, qc)
 		_settle_foot(s)
 		var arm := side_bone(s, P_UARM)
 		var leg := side_bone(s, P_THIGH)
+		bend[s] = _bend(arm)
+		bend[s + 2] = _bend(leg)
 		_hinge(B_ELBOW + s, arm, arm + 1)
 		_hinge(B_KNEE + s, leg, leg + 1)
 		_hinge(B_ROTATION + s, arm + 1, B_FTW + s)
@@ -704,6 +712,15 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 		var yaw := clampf(atan2(-look.z, maxf(0.01, look.x)), -0.42, 0.42)
 		var pitch := clampf(atan2(look.y, maxf(0.01, Vector2(look.x, look.z).length())), -0.28, 0.28)
 		skel.set_bone_pose_rotation(eb, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, pitch))
+	surface.set_shader_parameter("contraction", bend)
+
+
+## A pose já passou pela captura e pelo contato. Usa o ângulo final dos
+## segmentos, inclusive na reprise, sem tomar como base uma ação anunciada.
+func _bend(bone: int) -> float:
+	var proximal: Transform3D = _world[bone]
+	var distal: Transform3D = _world[bone + 1]
+	return smoothstep(0.98, -0.63, proximal.basis.y.normalized().dot(distal.basis.y.normalized()))
 
 
 ## A normal externa do cotovelo e da patela descreve um arco durante a flexão.

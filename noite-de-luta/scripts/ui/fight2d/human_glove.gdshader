@@ -27,6 +27,7 @@ void fragment() {
 	vec3 col = leather.rgb;
 	float wrist = smoothstep(.45, .55, COLOR.g) * (1. - step(.2, COLOR.a));
 	float pad = COLOR.r;
+	float gloss = .0;
 	float px = length(fwidth(tp));
 	float near = 1. - smoothstep(.012, .05, px);
 	// Costura dupla e vinco no fecho. A largura está no molde em dm.
@@ -46,6 +47,13 @@ void fragment() {
 		// O vivo contorna os nós da mão e as duas costuras seguem o couro.
 		vec2 uv = vec2(COLOR.g, COLOR.b);
 		float edge = abs(uv.x - .5) * 2.;
+		// O couro esticado sobre o punho tem um reflexo mais compacto
+		// que o recorte de tecido entre os dedos e a faixa de velcro.
+		float arch = uv.y - .49 - .11 * edge * edge;
+		gloss = exp2(-6. * arch * arch - 1.95 * edge * edge);
+		col *= .91 + .38 * gloss;
+		float fold = sin(91. * arch + 3. * sin(10. * uv.x));
+		col *= 1. + .125 * fold * smoothstep(.72,.97,edge) * near;
 		float line = min(.94 - edge, uv.y - .24 + .11 * edge);
 		float aa = max(.005, fwidth(line));
 		float cord = 1. - smoothstep(.014, .028 + aa, abs(line));
@@ -70,6 +78,6 @@ void fragment() {
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = n;
 	ALBEDO = col;
-	ROUGHNESS = mix(.375 + .14 * hide, .8, wrist);
+	ROUGHNESS = mix(.47 + .11 * (hide - .5) - .126 * gloss, .78, wrist);
 	SPECULAR = .45;
 }
