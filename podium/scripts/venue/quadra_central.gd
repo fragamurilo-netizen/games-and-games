@@ -44,8 +44,8 @@ func _piso(tarde: bool) -> void:
 	piso.set_shader_parameter("relevo", Build.relief({"saibro": "mat_saibro", "grama": "grama"}.get(tipo, "mat_sintetico")))
 	piso.set_shader_parameter("superficie", ["dura", "saibro", "grama"].find(tipo))
 	if tipo == "saibro":
-		piso.set_shader_parameter("quadra", Color("#b0603a"))
-		piso.set_shader_parameter("fora", Color("#a4572f"))
+		piso.set_shader_parameter("quadra", Color("#a65f45"))
+		piso.set_shader_parameter("fora", Color("#99563c"))
 	elif tipo == "grama":
 		piso.set_shader_parameter("quadra", Color("#4c7a2c"))
 		piso.set_shader_parameter("fora", Color("#3c6a28"))

@@ -8,6 +8,8 @@ extends Node
 ##   --alvo=x,y,z fixa o centro da imagem no mundo para comparar deslocamentos com --fixo
 ##   --pasta=/tmp/v grava os quadros soltos (para vídeo) em vez da grade
 ##   --nota=toque conta os instantes a partir de um marco da prova (Sport.note) que comece assim; --vez=2 espera o segundo
+##   --par=conversa --quem=par (toca, ombro, ajuda) espera um gesto a dois; use com --anim
+##   --opt=piso_tenis:2 troca uma opção do jogo na foto (número)
 ##   --mexe=/tmp/m.gd roda um experimento antes de cada foto · --fino usa a malha inteira
 ##   --st=rali --vez=2 conta os instantes da entrada nessa fase (variável `st` ou `mode` da prova) · --cheio deixa o cenário
 ## O primeiro quadro leva mais de um minuto para montar os materiais. Com --fica=/tmp/pedido o programa continua aberto:
@@ -72,6 +74,9 @@ func _foto() -> void:
 	Borrao.nivel = 0
 	if not a.has("fino"):
 		get_viewport().mesh_lod_threshold = 5.0
+	for o in str(a.get("opt", "")).split(",", false):          # --opt=piso_tenis:2 muda uma opção do jogo só nesta foto
+		Save.d["opcoes"][o.get_slice(":", 0)] = int(o.get_slice(":", 1))
+	Save.dry = true
 	var ev: Dictionary = Roster.event(str(a["ev"]))
 	var hud := Hud.new()
 	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
@@ -94,7 +99,7 @@ func _foto() -> void:
 	if ts.is_empty():
 		for i in int(a["n"]):
 			ts.append(float(a.get("de", 8.0)) + i * float(a["dt"]))
-	var zero := 0.0 if not a.has("st") and not a.has("nota") else -1.0
+	var zero := 0.0 if not a.has("st") and not a.has("nota") and not a.has("par") else -1.0
 	var vez := int(a.get("vez", 1))
 	var ant := ""
 	var cam := Camera3D.new()
@@ -115,6 +120,12 @@ func _foto() -> void:
 			vez -= 1
 			if vez == 0:
 				zero = tt
+		elif zero < 0.0 and a.has("par"):
+			var novo := _par(s)
+			if not novo.is_empty() and float(novo["t"]) < 0.02:
+				vez -= 1
+				if vez == 0:
+					zero = tt
 		elif zero < 0.0 and a.has("st") and f == str(a.get("st")) and ant != f:
 			vez -= 1
 			if vez == 0:
@@ -251,7 +262,24 @@ func _quem(s: Sport) -> int:
 			if m is Mover and s.ath.has(m.a):
 				return s.ath.find(m.a)
 		return 0
+	var par := _par(s)
+	if str(a["quem"]) == "par":
+		if not par.is_empty():
+			_ultimo_par = s.ath.find((par["a"] as Mover).a)
+		return maxi(0, _ultimo_par)
 	return int(a["quem"])
+
+
+var _ultimo_par := 0
+
+
+## Gesto a dois em andamento (Interacao): --par=conversa conta os instantes a partir dele e --quem=par mira em quem começou.
+func _par(s: Sport) -> Dictionary:
+	if "vida" in s and s.get("vida") != null:
+		for p: Dictionary in (s.get("vida") as Vida).dupla.pares:
+			if str(p["tipo"]) == str(a.get("par", "conversa")):
+				return p
+	return {}
 
 
 func _mira(cam: Camera3D, s: Sport) -> void:

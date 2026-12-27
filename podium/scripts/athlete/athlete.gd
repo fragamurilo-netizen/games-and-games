@@ -1193,7 +1193,7 @@ func _stand(arms: float) -> void:
 
 ## Reação por cima do movimento (em pé, andando ou trotando): braços, tronco, cabeça e pulinhos.
 ## n: "" (nenhuma), quadril, joelhos, cabeca, bracos, punho, aceno, aplauso, soltar, pulinhos, alongar, ceu, peito,
-## lamento, foco, dedo, torcida, pede, aponta, reclama, enxuga. k: intensidade.
+## lamento, foco, dedo, torcida, pede, aponta, reclama, enxuga, explica, escuta. k: intensidade.
 func emote(n: String, k := 1.0) -> void:
 	festa = false
 	_emo_seq = []
@@ -1478,6 +1478,16 @@ func _emote() -> void:
 		"enxuga":
 			neck = 14.0 * smoothstep(0.0, 0.35, t)
 			pitch = 5.0
+		"explica":
+			# a cabeça marca as palavras fortes e o tronco se inclina para quem ouve
+			pitch = 3.5 + 1.2 * sin(t * 2.3)
+			neck = 1.5 + 3.2 * maxf(0.0, sin(t * 4.6)) * (0.6 + 0.4 * sin(t * 1.1))
+			yaw = 4.0 * sin(t * 1.35)
+		"escuta":
+			# concorda em séries curtas, com pausas, e pende a cabeça de leve
+			var serie := smoothstep(0.25, 0.6, sin(t * 1.7 + 0.4))
+			neck = 3.0 + 6.5 * serie * (0.5 + 0.5 * sin(t * 9.0))
+			yaw = 2.5 * sin(t * 0.7)
 	# O gesto é do corpo inteiro: o peso vai para uma perna, o quadril gira, o tronco responde e o calcanhar sobe. Sem isso
 	# dezesseis reações diferentes tinham as mesmas pernas de manequim.
 	var bom := 1.0 if dom == 1 else -1.0             # lado da mão boa (+x é a esquerda)
@@ -1577,6 +1587,15 @@ func _emote() -> void:
 		"soltar":
 			lado = 0.024 * u * sin(t * 3.1)
 			cai = 2.0 * sin(t * 3.1)
+		"explica":
+			lado = 0.026 * u * sin(t * 0.9 + eu)
+			gira = 5.0 * sin(t * 1.15)
+			torce = 6.0 * sin(t * 1.35 - 0.4)
+			crouch = 0.006 * u
+		"escuta":
+			lado = 0.038 * u * eu * smoothstep(0.0, 0.8, t)
+			cai = 4.0 * eu
+			dobra = 2.0 * eu
 	if lado != 0.0:
 		crouch += absf(lado) * 0.22      # a perna que fica precisa de joelho para alcançar o chão
 	var ps := w * minf(k, 1.0) * (1.0 if standing else 0.45)
@@ -1651,6 +1670,18 @@ func _emote() -> void:
 		var g := {}
 		var fist := -1.0
 		match nm:
+			"explica":
+				# as duas mãos na altura da barriga desenham a jogada; a mão boa vai mais longe e marca o ritmo da fala
+				var vai := sin(t * (4.6 if good else 3.1) + (0.0 if good else 1.3))
+				var abre := 0.5 + 0.5 * sin(t * 1.35 + float(s))
+				g = {"pos": sh + B * Vector3(sg * (0.02 + 0.16 * abre), -0.235 + 0.050 * vai, (0.31 if good else 0.25) + 0.045 * abre) * u, "polo": Vector3(sg * 0.7, -1, -0.45), "palma_no_alvo": false,
+					"dedos": B * Vector3(sg * (0.18 + 0.35 * abre), 0.22 + 0.16 * vai, 1.0), "palma": B * Vector3(-sg * (0.9 - 0.5 * abre), 0.55 * abre + 0.15, 0.0)}
+				fist = 0.12 + 0.14 * (0.5 - 0.5 * vai)
+			"escuta":
+				# uma mão na cintura; metade cruza a outra no cotovelo, metade deixa solta
+				if (s == 0) == (eu > 0.0):
+					var hq := P[Bn.COXA_E if left else Bn.COXA_D]
+					g = {"pos": hq + Vector3(sg * 0.088 * u, 0.105 * u, 0.0), "polo": Vector3(sg, 0.1, -0.6), "dedos": Vector3(-sg * 0.3, -0.75, 0.55), "palma": Vector3(-sg, 0, 0)}
 			"quadril", "lamento":
 				var hj := P[Bn.COXA_E if left else Bn.COXA_D]
 				g = {"pos": hj + Vector3(sg * 0.088 * u, 0.105 * u, 0.0), "polo": Vector3(sg, 0.1, -0.6), "dedos": Vector3(-sg * 0.3, -0.75, 0.55), "palma": Vector3(-sg, 0, 0)}

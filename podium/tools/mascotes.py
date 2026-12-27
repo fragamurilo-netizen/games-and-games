@@ -115,12 +115,13 @@ def numero(x, y, cx, cy, h):
     return d
 
 
-def braco_mao(p, s, corpo, grossura=0.092):
+def braco_mao(p, s, grossura=0.092):
+    """Manga e pata numa peça só, com o ombro redondo dentro do tronco: levantar o braço não puxa a lateral do corpo."""
     b = caps(p, esp((0.225, 1.045, 0.01), s), esp((0.44, 0.835, 0.045), s), grossura, grossura - 0.016)
     m = smin(elip(p, esp((0.485, 0.775, 0.055), s), (0.088, 0.098, 0.082)), elip(p, esp((0.435, 0.775, 0.125), s), (0.040, 0.055, 0.045)), 0.03)
     for dx, dz in ((0.45, 0.085), (0.495, 0.075), (0.53, 0.045)):
         m = smin(m, caps(p, esp((dx, 0.735, dz), s), esp((dx + 0.012, 0.680, dz + 0.005), s), 0.036, 0.031), 0.022)
-    return smin(smin(corpo, b, 0.05), m, 0.035)
+    return smin(b, m, 0.035)
 
 
 def pe(p):
@@ -139,7 +140,7 @@ def pe(p):
         cab = smin(cab, smax(o, -elip(p, esp((0.180, 1.692, 0.012), s), (0.056, 0.068, 0.036), 16 * s, "z"), 0.02), 0.035)
     cab = smin(cab, elip(p, (0, 1.312, 0.178), (0.078, 0.050, 0.070)), 0.03)
     for s in (1, -1):
-        corpo = braco_mao(p, s, corpo)
+        G["braco%d" % s] = braco_mao(p, s)
         perna, pes = comum(p, s, 0, 0, 0, 0)
         corpo = smin(corpo, perna, 0.06)
         G["tenis%d" % s] = pes
@@ -301,7 +302,7 @@ def regis(p):
     G["queixo"] = smax(qx, y - 1.330, 0.010)
     G["lingua"] = smin(elip(p, (0, 1.330, 0.24), (0.078, 0.018, 0.17)), elip(p, (0, 1.338, 0.36), (0.070, 0.014, 0.06)), 0.02)
     for s in (1, -1):
-        corpo = braco_mao(p, s, corpo, 0.094)
+        G["braco%d" % s] = braco_mao(p, s, 0.094)
         perna, pes = comum(p, s, 0, 0, 0, 0)
         corpo = smin(corpo, perna, 0.06)
         G["tenis%d" % s] = pes
@@ -416,9 +417,8 @@ def pesos(p, g):
     W[:, 0] = (1 - cab) * (1 - tr)
     for s, ib, im, ip, it in ((1, 4, 5, 8, 9), (-1, 6, 7, 10, 11)):
         lado = x * s
-        # braço: só quem está perto do eixo dele, com a axila dividida entre braço e tronco
-        ao, r = eixo_braco(p, s)
-        k = suave(0.035, 0.190, ao) * suave(0.150, 0.110, r - 0.10 * suave(0.24, 0.32, ao)) * (lado > 0.12) * (g["_g"] != "colete")
+        # o braço é peça própria, então acompanha o osso por inteiro
+        k = (g["_g"] == "braco%d" % s).astype(np.float32)
         mao = suave(0.40, 0.47, lado) * suave(0.90, 0.80, y)
         W *= (1 - k)[:, None]
         W[:, ib] += k * (1 - mao)

@@ -1310,12 +1310,19 @@ func _dig() -> void:
 		q = clampf(rng.randfn(0.50 + 0.35 * L - hard * 0.3 - maxf(0.0, d - 0.8) * 0.2, 0.14), 0.0, 1.0)
 		if out and rng.randf() < 0.55 + 0.3 * L:
 			ok = false        # deixou sair
+	var veio := _velocity(tb).limit_length(26.0)
 	if not ok:
 		nx = {}
+		if d < 0.9 and hard > 0.35 and not m.air():
+			# a bola explode no corpo: dobra para trás e fecha o olho
+			m.contact(veio * 0.085, clampf(bp.y / 1.7, 0.2, 0.95), 0.45 if m.p.x > bp.x else -0.45)
 		note("defesa falhou %d d=%.2f" % [s, d])
 		return
 	out = false
-	Sfx.play("soco", 0.5, 1.6)
+	Sfx.play("soco", 0.5 + 0.35 * hard, 1.6 - 0.35 * hard)
+	if not nx.get("dive", false):
+		# amortece a pancada com o quadril: quanto mais forte veio, mais o corpo cede
+		m.contact(veio * (0.030 + 0.030 * hard), 0.52, 0.0)
 	touch = 1
 	last = s
 	last_i = nx["i"]
@@ -1867,6 +1874,8 @@ func _blocked(o: int, m: Mover, xc: float, tim: float) -> void:
 	var sg := 1.0 if o == 0 else -1.0
 	var usa := float(nx.get("usa", 0.0))
 	Sfx.play("soco", 1.0, 0.75)
+	# a pancada empurra as mãos e o tronco de quem bloqueia; pega na beirada da mão, torce o ombro
+	(m as Mover).contact(incoming.limit_length(24.0) * 0.062, 1.0, edge * 0.55)
 	bp.z = 0.02 * sg
 	last_i = m.data["i"]
 	if r < 0.57 + 0.2 * tim - 0.17 * absf(edge) - usa:

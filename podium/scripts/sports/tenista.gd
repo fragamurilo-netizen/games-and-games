@@ -444,9 +444,14 @@ func _pes(dt: float, r: Dictionary, v: Vector3, vivo: float, pivo: float) -> voi
 		var fr := "fl" if esq else "fr"
 		var tr := "fr" if esq else "fl"
 		r[fr] = (r[fr] as Vector3) + rumo * 0.26 * abre
-		r[tr] = (r[tr] as Vector3) - rumo * 0.12 * abre + Vector3.UP * 0.035 * abre
+		# o pé de trás vem arrastando a ponta: calcanhar alto, bico no chão
+		var atras := (r[tr] as Vector3) - rumo * 0.12 * abre
+		atras.y = lerpf(atras.y, 0.135, abre)
+		r[tr] = atras
 		r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.085, 0) * abre - rumo * 0.03 * abre
-		r[fr + "f"] = Pernas._vira(r[fr + "f"], rumo, 0.45 * abre)
+		r[fr + "f"] = Pernas._vira(r[fr + "f"], Vector3(rumo.x, -0.05, rumo.z), 0.45 * abre)
+		var bico: Vector3 = r[tr + "f"]
+		r[tr + "f"] = Pernas._vira(bico, Vector3(bico.x, -0.62 * Vector2(bico.x, bico.z).length(), bico.z), abre)
 		df = r["flf"]
 		dg = r["frf"]
 	# A prévia da partida monta a pose antes de entrar na árvore.

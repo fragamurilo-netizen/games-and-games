@@ -1,9 +1,14 @@
 class_name Interacao
 extends RefCounted
 ## Gestos a dois, com a mão de um chegando ao corpo do outro: toque de mãos, mão no ombro de quem lamenta, mão estendida
-## para quem caiu. Só acontece com quem já está perto e à vontade (Vida); não tira ninguém do lugar da prova.
+## para quem caiu, conversa de dois colegas quando o jogo para. Só acontece com quem já está perto e à vontade (Vida); não tira ninguém do lugar da prova.
 
 const ALCANCE := 1.55
+const PROSA := 3.1                 # até onde dois colegas conversam sem chegar perto
+## O que se fala dentro da quadra; quem ouve a legenda da boca lê sílabas de verdade.
+const FALAS := ["vamos juntos agora", "fica comigo na marcação", "olha a segunda bola", "calma que a gente chega", "eu fecho o meio você abre", "boa essa foi boa",
+	"na próxima eu passo antes", "cuidado com o contra-ataque", "respira e volta", "deixa que eu cubro", "eles estão cansados", "joga simples agora"]
+const RESPOSTAS := ["fechado", "isso", "pode deixar", "tá bom vamos", "eu vi", "combinado", "boa"]
 
 var pares: Array = []              # {a, b, tipo, t, dur, alto, bateu}
 var _espera := 0.0
@@ -45,6 +50,25 @@ func step(times: Array, vivo: bool, rng: RandomNumberGenerator, dt: float) -> vo
 				if not triste and rng.randf() < 0.34:
 					_abre(a, b, "toca", 1.0, rng.randf() < 0.45)
 					return
+	if vivo or rng.randf() > 0.30:
+		return
+	# com o jogo parado, dois colegas combinam a próxima jogada
+	for p in pares:
+		if p["tipo"] == "conversa":
+			return
+	for l: Array in times:
+		for a: Mover in l:
+			if not _pode(a) or a.v.length() > 0.9:
+				continue
+			for b: Mover in l:
+				if b == a or not _pode(b) or b.v.length() > 0.9 or a.dist(b.p) > PROSA or a.dist(b.p) < 0.55:
+					continue
+				_abre(a, b, "conversa", rng.randf_range(2.6, 5.2), false)
+				var c: Dictionary = pares[-1]
+				c["fala"] = rng.randi() % FALAS.size()
+				c["resp"] = rng.randi() % RESPOSTAS.size()
+				c["vira"] = rng.randf_range(0.52, 0.70)       # em que altura da conversa o outro responde
+				return
 
 
 func _pode(m: Mover) -> bool:
@@ -59,7 +83,9 @@ func _abre(a: Mover, b: Mover, tipo: String, dur: float, alto: bool) -> void:
 	a.par = b
 	if tipo != "ajuda":
 		b.par = a
-	a.a.emote("")
+	a.a.emote("explica" if tipo == "conversa" else "", 0.9)
+	if tipo == "conversa":
+		b.a.emote("escuta", 0.9)
 	if tipo == "toca":
 		b.a.emote("")
 		b.a.feel("feliz", 0.55, 1.2)
@@ -75,7 +101,12 @@ func _solta(p: Dictionary) -> void:
 		if m.par != null and (m.par == p["a"] or m.par == p["b"]):
 			m.par = null
 		m.data["par_t"] = _t
-		if is_instance_valid(m.a) and (k == "a" or p["tipo"] == "toca"):
+		if not is_instance_valid(m.a):
+			continue
+		if p["tipo"] == "conversa":
+			if m.a._emo_next in ["explica", "escuta"]:
+				m.a.emote("")
+		elif k == "a" or p["tipo"] == "toca":
 			m.a.ik.erase("mao_d")
 
 
@@ -88,10 +119,24 @@ func _anda(p: Dictionary, dt: float) -> bool:
 	p["t"] = float(p["t"]) + dt
 	var t: float = p["t"]
 	var dur: float = p["dur"]
-	if t >= dur or a.dist(b.p) > ALCANCE + 0.35 or a.busy() or not a.solto:
+	var longe := (PROSA if p["tipo"] == "conversa" else ALCANCE) + 0.35
+	if t >= dur or a.dist(b.p) > longe or a.busy() or not a.solto:
 		return false
 	var w := smoothstep(0.0, 0.26, t) * (1.0 - smoothstep(dur - 0.32, dur, t))
 	match str(p["tipo"]):
+		"conversa":
+			if not b.solto or b.busy() or a.v.length() > 1.4 or b.v.length() > 1.4:
+				return false
+			if not p.has("disse") and t > 0.30:
+				p["disse"] = true
+				a.a.face.say(FALAS[int(p["fala"])])
+			elif not p["bateu"] and t > dur * float(p["vira"]):
+				# troca de papel: quem ouvia responde, quem falava concorda
+				p["bateu"] = true
+				a.a.emote("escuta", 0.8)
+				b.a.emote("explica", 0.7)
+				b.a.face.say(RESPOSTAS[int(p["resp"])])
+				a.a.feel("feliz", 0.35, 1.0)
 		"toca":
 			if not b.solto or b.busy():
 				return false

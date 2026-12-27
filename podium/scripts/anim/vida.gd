@@ -4,6 +4,12 @@ extends RefCounted
 ## reclama, enxuga o suor, apoia as mãos no joelho quando cansa. Só muda a imagem: não mexe em posição, em sorteio da
 ## prova nem em decisão, e nem roda quando os corpos não são desenhados.
 
+const GRITO := {
+	"pede": ["aqui aqui", "toca", "sozinho", "bola bola", "tô livre"],
+	"aponta": ["marca ali", "fecha o meio", "olha as costas", "sobe sobe", "pega o seu"],
+	"reclama": ["pô juiz", "não foi nada", "e aí", "o que foi isso"],
+}
+
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _st := ""
@@ -59,6 +65,10 @@ func _um(m: Mover, lado: int, bola: Vector3, dono: Mover, vivo: bool, perto: flo
 	var g := _escolhe(m, dono, ataque, vivo, d, perto, cansa)
 	m.data["vida"] = float(g[1]) + _rng.randf_range(2.4, 7.5) * (0.62 if not vivo else 1.0)
 	a.emote_seq([[g[0], g[1], g[2]], ["", 0.2]])
+	# quem pede, orienta ou reclama também abre a boca
+	if GRITO.has(g[0]) and _rng.randf() < 0.75:
+		var l: Array = GRITO[g[0]]
+		a.face.say(str(l[_rng.randi() % l.size()]))
 
 
 ## [gesto, segundos, intensidade]
