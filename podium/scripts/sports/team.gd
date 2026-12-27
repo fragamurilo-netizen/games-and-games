@@ -4344,6 +4344,42 @@ func _press(_dt: float) -> void:
 
 # ------------------------------------------------------------------ corpos, bola e tacos
 
+## Para onde o atleta olha. Quem conduz ergue a cabeça para procurar o passe e só baixa os olhos perto do toque;
+## quem está sem a bola acompanha a jogada e, de tempos em tempos, confere por cima do ombro quem está por perto.
+func _olhar(m: Mover) -> Vector3:
+	var na_bola := bp + Vector3(0, 0.1, 0)
+	if st != "jogo" or kind == "polo" or bool(m.data.get("gk", false)):
+		return na_bola
+	var i := m.get_instance_id() % 97
+	var ritmo := fposmod(t * (0.92 + 0.0016 * i) + i * 0.37, 4.6)
+	if m == own:
+		# adversário em cima: olhos na bola, que é o que ele protege
+		if ritmo < 1.15 or m.busy():
+			return na_bola
+		for o: Mover in M[1 - int(m.data["s"])]:
+			if o.dist(m.p) < 1.7:
+				return na_bola
+		var frente := Basis(Vector3.UP, m.yaw) * Vector3.BACK
+		var alvo := m.p + frente * 14.0
+		var melhor := 0.35
+		for c: Mover in M[int(m.data["s"])]:
+			var d := c.p - m.p
+			var k := d.normalized().dot(frente) - absf(d.length() - 14.0) * 0.02
+			if c != m and k > melhor:
+				melhor = k
+				alvo = c.p
+		return alvo + Vector3(0, 1.45, 0)
+	if ritmo > 0.55 or m.dist(bp) < 7.0 or bp.y > 1.2 and m.dist(bp) < 16.0:
+		return na_bola
+	if m == rcv:
+		return na_bola
+	var perto: Mover = null
+	for o: Mover in M[1 - int(m.data["s"])]:
+		if perto == null or o.dist(m.p) < perto.dist(m.p):
+			perto = o
+	return perto.p + Vector3(0, 1.4, 0) if perto != null and perto.dist(m.p) < 14.0 else na_bola
+
+
 func _step_one(m: Mover, dt: float) -> void:
 	if kind == "polo":
 		_swimmer(m, dt)
@@ -4352,7 +4388,7 @@ func _step_one(m: Mover, dt: float) -> void:
 		var k := _keep_out(m, m.p)
 		if float(C["area"]) > 0.0 and k.distance_to(m.p) > 0.02 and not m.data["gk"]:
 			m.p = m.p.move_toward(Vector3(k.x, m.p.y, k.z), dt * 7.0)
-	m.watch = bp + Vector3(0, 0.1, 0)        # os olhos seguem a bola
+	m.watch = _olhar(m)
 	var acceleration := m.acc
 	if m == ctl and tat.serve() and kind != "polo":
 		m.acc *= 1.22                     # quem está na mão da pessoa responde um pouco mais vivo
