@@ -22,7 +22,7 @@ var st := "saque"
 var st_t := 0.0
 var server := 0
 var srv := 5
-var fl := {"p0": Vector3.ZERO, "v": Vector3.ZERO, "g": 9.8, "T": 1.0}
+var fl := {"p0": Vector3.ZERO, "v": Vector3.ZERO, "g": 9.8, "T": 1.0}   # voo em curso; "voo" guarda a curva
 var tb := 0.0
 var bp := Vector3(0, 0.11, 0)
 var nx := {}                       # próximo toque: kind, s, i, t, pos, hard
@@ -115,6 +115,20 @@ var flags: Array = []              # bandeiras de vento da praia
 var tendencies: Array[Vector3] = []  # paralela/diagonal, curta/funda, lado do destino
 var defense_read := Vector3.ZERO
 var rival_style := "equilibrado"
+## Embalo do jogo: -1 todo deles, +1 todo nosso. Sequência de pontos, ace e bloqueio empurram; o pedido de tempo esfria.
+var mom := 0.0
+var streak := [0, 0]
+var tempos := [1, 1]               # pedidos de tempo que restam no set
+var tempo_by := 0
+var tip_left := 0                  # pontos em que o conselho do banco ainda ajuda
+var tip_txt := ""
+var desafios := [2, 2]             # pedidos de vídeo que restam no set
+var review := {}                   # bola perto da linha: o que foi marcado e o que aconteceu
+var radar := ""                    # velocidade da última pancada
+var radar_t := -9.0
+var bw := Vector3.ZERO             # giro da bola depois do ponto
+var mark: MeshInstance3D           # onde a pessoa mira
+var drop: MeshInstance3D           # onde a bola vai chegar
 
 
 var _spike_keys := _bounded(SPIKE)
@@ -177,10 +191,29 @@ func _setup() -> void:
 	trail = Trail.new(0.07, Color(1, 1, 0.85, 0.45), 16)
 	add_child(trail)
 	dust = Fx.burst(self, "poeira" if not beach else "terra", 26)
+	mark = _floor_mark(1.5, Hud.GOLD, 1.0)
+	drop = _floor_mark(1.7, Hud.TEAL, 0.0)
 	_movers()
 	_surround()
 	_new_point()
 	_step_movers(0.02)
+
+
+func _floor_mark(size: float, color: Color, cross: float) -> MeshInstance3D:
+	var q := PlaneMesh.new()
+	q.size = Vector2(size, size)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/alvo_piso.gdshader")
+	m.set_shader_parameter("cor", color)
+	m.set_shader_parameter("cruz", cross)
+	m.render_priority = 1
+	q.material = m
+	var n := MeshInstance3D.new()
+	n.mesh = q
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.visible = false
+	add_child(n)
+	return n
 
 
 func replay_surface() -> PackedVector3Array:
@@ -198,8 +231,8 @@ func display_surface(samples: PackedVector3Array) -> void:
 func _court_hall() -> void:
 	Stage.sky(self, "interno", 60)
 	Stage.arena(self, 12, 16, 16, {"seat": Color("#ff5a4e"), "seat2": Color("#6c3bd1")})
-	Stage.ground(self, "lona", Vector2(24, 32), Vector3.ZERO, {"col": Color("#1f9a8a"), "col2": Color("#1d9384")})
-	Stage.ground(self, "lona", Vector2(9, 18), Vector3(0, 0.006, 0), {"col": Color("#ea7a3c"), "col2": Color("#e37437")})
+	Stage.ground(self, "lona", Vector2(24, 32), Vector3.ZERO, {"col": Color("#1b8d80"), "col2": Color("#198577"), "brilho": 0.5})
+	Stage.ground(self, "lona", Vector2(9, 18), Vector3(0, 0.006, 0), {"col": Color("#e2703a"), "col2": Color("#da6a35"), "brilho": 0.5})
 	Stage.lines(self, [["r", -4.5, -9, 4.5, 9], ["l", -4.5, 0, 4.5, 0], ["l", -4.5, -3, 4.5, -3], ["l", -4.5, 3, 4.5, 3]], 0.05, Color.WHITE, 0.012)
 
 
@@ -258,7 +291,7 @@ func _surround() -> void:
 	else:
 		# zona de ataque mais escura e a linha de 3 m tracejada para fora da quadra
 		for sz: float in [-1.0, 1.0]:
-			Stage.patch(self, "lona", PackedVector2Array([Vector2(-4.5, 0.0), Vector2(4.5, 0.0), Vector2(4.5, sz * 3.0), Vector2(-4.5, sz * 3.0)]) if sz > 0 else PackedVector2Array([Vector2(-4.5, -3.0), Vector2(4.5, -3.0), Vector2(4.5, 0.0), Vector2(-4.5, 0.0)]), 0.008, {"col": Color("#d9632c"), "col2": Color("#d25f2a")})
+			Stage.patch(self, "lona", PackedVector2Array([Vector2(-4.5, 0.0), Vector2(4.5, 0.0), Vector2(4.5, sz * 3.0), Vector2(-4.5, sz * 3.0)]) if sz > 0 else PackedVector2Array([Vector2(-4.5, -3.0), Vector2(4.5, -3.0), Vector2(4.5, 0.0), Vector2(-4.5, 0.0)]), 0.008, {"col": Color("#cf5a2a"), "col2": Color("#c85628"), "brilho": 0.5})
 			var it: Array = []
 			for sx: float in [-1.0, 1.0]:
 				for k in 5:
@@ -320,6 +353,8 @@ func _match() -> void:
 	if int(Save.opt("dur")) == 3:
 		win_pts = 21 if beach else 25
 		set_target = 2 if beach else 3
+	mom = 0.0
+	_new_set()
 	tendencies.clear()
 	defense_read = Vector3.ZERO
 	rival_style = ["potência", "colocação", "equilibrado"][posmod(int(foe_p().get("semente", 0)), 3)]
@@ -332,6 +367,131 @@ func _match() -> void:
 		var a := rng.randf() * TAU
 		wind = Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.25, 1.0)
 	_new_point()
+
+
+func _new_set() -> void:
+	var long := win_pts >= 15
+	tempos = [2, 2] if long and not beach else [1, 1]
+	desafios = [2, 2]
+	streak = [0, 0]
+	tip_left = 0
+	mom *= 0.4
+
+
+## O adversário embalado acerta mais; embalado contra ele, erra mais.
+func lv() -> float:
+	return clampf(super.lv() - 0.075 * mom, 0.1, 1.12)
+
+
+func _swing(w: int, k: float) -> void:
+	streak[w] += 1
+	streak[1 - w] = 0
+	mom = clampf(mom * 0.84 + (k + 0.05 * minf(streak[w], 4.0)) * (1.0 if w == 0 else -1.0), -1.0, 1.0)
+	tip_left = maxi(0, tip_left - 1)
+
+
+## Tempo técnico: os dois times vão para o banco, o embalo esfria e o treinador diz o que viu no jogo.
+func _timeout(s: int) -> void:
+	tempos[s] -= 1
+	tempo_by = s
+	st = "tempo"
+	st_t = 0.0
+	press_t = -9.0
+	Sfx.play("apito", 0.6)
+	hud.say("TEMPO", "Pedido por %s" % str((P() if s == 0 else foe_p()).get("time", (P() if s == 0 else foe_p())["pais"])), Hud.GOLD if s == 0 else Hud.CORAL, 1.6)
+	note("tempo %d embalo %.2f" % [s, mom])
+	tip_txt = _coach()
+	for q in 2:
+		for i in N:
+			var m: Mover = M[q][i]
+			m.release()
+			var a := TAU * i / N + 0.5
+			m.go(W(q, Vector2((HW + 1.5) * (1.0 if q == 0 else -1.0), 5.0)) + Vector3(cos(a), 0, sin(a)) * (0.62 if beach else 0.98), 4.2)
+			m.stance = "base"
+
+
+## O conselho sai do que aconteceu: estilo do rival, para onde o nosso ataque vai e como está o embalo.
+func _coach() -> String:
+	if absf(defense_read.x) > 0.36:
+		return "Eles já esperam a %s. Vire a mão para a %s." % (["paralela", "diagonal"] if defense_read.x > 0.0 else ["diagonal", "paralela"])
+	if defense_read.y > 0.36:
+		return "Largada demais: a defesa subiu. Agora é fundo e forte."
+	if defense_read.y < -0.36:
+		return "A defesa está toda no fundo. A largada vai cair."
+	match rival_style:
+		"potência": return "Eles só batem forte. Sobe no bloqueio um tempo depois."
+		"colocação": return "Eles colocam a bola. Fundo de quadra baixo e no meio."
+	return "Saque neles: passe ruim, sem bola rápida." if mom < 0.0 else "Estamos bem. Segura o passe e joga simples."
+
+
+func _timeout_step() -> void:
+	bp = Vector3(HW + 0.8, 0.11, 1.0)
+	if st_t > 6.5 or (st_t > 1.4 and Ctl.hit("a")):
+		mom *= 0.2
+		tip_left = 3 if tempo_by == 0 else 0
+		_new_point()
+
+
+## Distância da marca da bola até a borda de fora da linha: negativa dentro, positiva fora (m).
+func _line_gap(p: Vector3) -> float:
+	return maxf(absf(p.x) - HW, absf(p.z) - HL) - 0.10
+
+
+## Vídeo na linha: a imagem volta, a bola desce devagar até a marca e o placar é corrigido se o juiz errou.
+func _challenge(s: int) -> void:
+	st = "desafio"
+	st_t = 0.0
+	review["by"] = s
+	slow = 1.0
+	# a imagem é da marca: quem está em cima dela sai do quadro
+	for q in 2:
+		for m: Mover in M[q]:
+			if m.dist(review["p"]) < 2.6:
+				m.a.visible = false
+	Sfx.play("apito", 0.5)
+	hud.say("DESAFIO", "Pedido por %s" % str((P() if s == 0 else foe_p())["pais"]), Hud.GOLD if s == 0 else Hud.CORAL, 1.3)
+	note("desafio %d" % s)
+
+
+func _challenge_step() -> void:
+	var p: Vector3 = review["p"]
+	var v: Vector3 = review["v"]
+	var u := clampf((st_t - 0.5) / 2.0, 0.0, 1.0)
+	bp = p - v * (0.10 * (1.0 - u))
+	var squash := smoothstep(0.90, 1.0, u)
+	ball.basis = Basis.from_scale(Vector3(1.0 + 0.10 * squash, 1.0 - 0.24 * squash, 1.0 + 0.10 * squash))
+	bp.y -= 0.026 * squash
+	if st_t > 2.7 and not review.has("mostrou"):
+		review["mostrou"] = true
+		var gap := float(review["gap"])
+		hud.say("FORA" if gap > 0.0 else "DENTRO", "%s cm %s" % [Sport.num(maxf(0.1, absf(gap) * 100.0), 1), "depois da linha" if gap > 0.0 else "para dentro"], Hud.CORAL if gap > 0.0 else Hud.TEAL, 1.7)
+		cheer(0.7)
+	if st_t < 4.6:
+		return
+	ball.basis = Basis.IDENTITY
+	for q in 2:
+		for m: Mover in M[q]:
+			m.a.visible = true
+	var truth: int = review["truth"]
+	if truth != int(review["w"]):
+		pts = (review["pts"] as Array).duplicate()
+		server = review["server"]
+		rot = (review["rot"] as Array).duplicate()
+		pts[truth] += 1
+		if server != truth:
+			rot[truth] += 1
+		server = truth
+		_swing(truth, 0.22)
+		hud.pop("PLACAR CORRIGIDO", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.36), 1.0)
+	else:
+		desafios[int(review["by"])] -= 1
+	review = {}
+	_after_point()
+
+
+func _radar(label: String) -> void:
+	radar = "%s  %d km/h" % [label, roundi(_velocity(0.0).length() * 3.6)]
+	radar_t = t
 
 
 func _new_point() -> void:
@@ -361,6 +521,7 @@ func _new_point() -> void:
 		if rng.randf() < 0.40 + 0.48 * lv():
 			bcall[1] = _beach_read(bcall[1])
 	_shape("saque")
+	review = {}
 	var player: Mover = M[server][srv]
 	_return_from = bp
 	_return_time = maxf(0.42, player.dist(bp) / 12.0)
@@ -473,33 +634,29 @@ func _def(s: int, i: int) -> Vector2:
 
 # ------------------------------------------------------------------ voo da bola
 
-## g acima de 9,8 é a bola que gira para a frente e mergulha; w é o balanço da bola flutuante.
+## g acima de 9,8 pede bola que gira para a frente e mergulha; w é o balanço da bola flutuante.
 func _launch(p0: Vector3, p1: Vector3, T: float, g := 9.8, w := 0.0) -> void:
-	var v := (p1 - p0) / T
-	# Arrasto horizontal médio do trecho. A velocidade inicial compensa
-	# a perda até o alvo. A deriva do vento continua independente.
-	var flat := Vector3(v.x, 0, v.z)
-	var drag := -flat * minf(0.56 / T, 0.024 * flat.length())
-	v += (Vector3.UP * g - drag) * (0.5 * T)
-	fl = {"p0": p0, "v": v, "g": g, "T": T, "w": w, "wk": 1.0, "drag": drag, "wave": T}
+	var dir := Vector3(p1.x - p0.x, 0, p1.z - p0.z)
+	var top := Vector3.UP.cross(dir).normalized() * ((g - 9.8) * 14.0)
+	var f := Voo.para(_ball_type(), p0, p1, T, top, w * 12.0)
+	fl = {"p0": p0, "v": f.V[0], "g": g, "T": T, "w": w, "wk": 1.0, "voo": f}
 	tb = 0.0
 	if trail:
 		trail.clear()
 
 
-func _accel() -> Vector3:
-	return (fl.get("drag", Vector3.ZERO) as Vector3) + wind * float(fl.get("wk", 1.0)) - Vector3.UP * float(fl["g"])
+## Voo que já tem a velocidade de saída: rebote no bloqueio, resvalo na fita.
+func _loose(p0: Vector3, v: Vector3, T: float, g := 9.8, w := 0.0, wk := 1.0) -> void:
+	var top := Vector3.UP.cross(Vector3(v.x, 0, v.z)).normalized() * ((g - 9.8) * 14.0)
+	fl = {"p0": p0, "v": v, "g": g, "T": T, "w": w, "wk": wk, "voo": Voo.solto(_ball_type(), p0, v, T, top, w * 12.0)}
 
 
-## Derivada da trajetória, inclusive da oscilação do saque flutuante.
+func _ball_type() -> String:
+	return "praia" if beach else "volei"
+
+
 func _velocity(u: float) -> Vector3:
-	var v := (fl["v"] as Vector3) + _accel() * u
-	var amp := float(fl.get("w", 0.0))
-	if amp != 0.0:
-		var total := float(fl.get("wave", fl["T"]))
-		var a := PI * clampf(u / total, 0.0, 1.0)
-		v.x += amp * PI / total * (3.0 * cos(3.0 * a) * sin(a) + sin(3.0 * a) * cos(a))
-	return v
+	return (fl["voo"] as Voo).vel(u) + wind * float(fl.get("wk", 1.0)) * u
 
 
 ## O eixo acompanha a trajetória. A bola flutuante quase não gira,
@@ -507,24 +664,20 @@ func _velocity(u: float) -> Vector3:
 func _spin() -> Vector3:
 	if st == "saque":
 		return Vector3.RIGHT * (0.65 if st_t > 1.0 else 0.0)
-	var v := pv if st == "ponto" else _velocity(tb)
-	var axis := Vector3.UP.cross(v)
-	var speed := axis.length()
-	var rate := clampf(speed * 0.45 + (float(fl["g"]) - 9.8) * 8.5, 0.5, 43.0)
 	if st == "ponto":
-		rate = minf(40, speed / 0.11)
-	elif float(fl.get("w", 0.0)) != 0.0:
-		rate = 0.82
-	return axis.normalized() * rate
+		return bw.limit_length(45.0)
+	if float(fl.get("w", 0.0)) != 0.0:
+		return Vector3.UP.cross(_velocity(tb)).normalized() * 0.82
+	var w := (fl["voo"] as Voo).giro if fl.has("voo") else Vector3.ZERO
+	if w.length_squared() > 1.0:
+		return w
+	# passe e levantamento: giro preguiçoso, que a manchete deixa
+	var v := _velocity(tb) if fl.has("voo") else Vector3.ZERO
+	return Vector3.UP.cross(v).normalized() * clampf(Vector2(v.x, v.z).length() * 0.45, 0.5, 9.0)
 
 
 func _bpos(u: float) -> Vector3:
-	var q := (fl["p0"] as Vector3) + (fl["v"] as Vector3) * u + _accel() * (0.5 * u * u)
-	var w := float(fl.get("w", 0.0))
-	if w != 0.0:
-		var k := clampf(u / float(fl.get("wave", fl["T"])), 0.0, 1.0)
-		q.x += w * sin(k * TAU * 1.5) * sin(PI * k)
-	return q
+	return (fl["voo"] as Voo).pos(u) + _drift(u)
 
 
 ## Quanto o vento empurrou a bola depois de u segundos de voo.
@@ -538,10 +691,23 @@ func _is_out(L: Vector3) -> bool:
 
 ## Instante em que a bola passa pela altura h na descida.
 func _descending(h: float) -> float:
-	var vy := (fl["v"] as Vector3).y
-	var g := float(fl["g"])
-	var y0 := (fl["p0"] as Vector3).y
-	return clampf((vy + sqrt(maxf(0.0, vy * vy + 2.0 * g * (y0 - h)))) / g, 0.0, float(fl["T"]))
+	var f: Voo = fl["voo"]
+	var T := float(fl["T"])
+	for i in range(f.P.size() - 1, 0, -1):
+		if f.P[i - 1].y > h and f.P[i].y <= h:
+			return _root(func(u: float) -> float: return h - f.pos(u).y, (i - 1) * T / (f.P.size() - 1), i * T / (f.P.size() - 1))
+	return T if f.P[-1].y > h else 0.0
+
+
+## Bissecção: `f` negativa em a e positiva em b.
+static func _root(f: Callable, a: float, b: float) -> float:
+	for i in 22:
+		var m := (a + b) * 0.5
+		if float(f.call(m)) < 0.0:
+			a = m
+		else:
+			b = m
+	return (a + b) * 0.5
 
 
 ## Estima arrancada, troca de direção e recuperação com base na
@@ -643,16 +809,7 @@ func _tick(dt: float) -> void:
 			bp = _bpos(minf(tb, float(fl["T"])))
 		"ponto":
 			tb += dt
-			# a bola quica com a velocidade que trouxe
-			pv.y -= 9.8 * dt
-			bp += pv * dt
-			if bp.y < 0.11:
-				bp.y = 0.11
-				if absf(pv.y) > 1.2 and not beach:
-					Sfx.play("quique", clampf(absf(pv.y) * 0.08, 0.1, 0.6))
-				pv.y = -pv.y * (0.08 if beach else 0.66) if pv.y < -0.8 else 0.0
-				pv.x *= 0.25 if beach else 0.86
-				pv.z *= 0.25 if beach else 0.86
+			_loose_ball(dt)
 			if absf(bp.z) < 0.11 and absf(bp.x) < HW + 0.4 and bp.y < NET and bp.y > NET - 1.0:
 				var side := signf(_bp0.z)
 				if side * pv.z < 0.0:
@@ -661,8 +818,13 @@ func _tick(dt: float) -> void:
 					bp.z = 0.11 * side
 					pv.z *= -0.13
 					pv.y *= 0.64
-			if st_t > (1.9 if rally < 6 else 2.4):
+			_ask_review()
+			if st == "ponto" and st_t > (1.9 if rally < 6 else 2.4) + (0.9 if _can_ask() else 0.0):
 				_after_point()
+		"tempo":
+			_timeout_step()
+		"desafio":
+			_challenge_step()
 	if sand != null:
 		sand.track(ath, dt)
 	if draw_anim and dt > 0.0:
@@ -678,12 +840,54 @@ func _tick(dt: float) -> void:
 		var f: Node3D = flags[i]
 		f.rotation.y = atan2(-wind.z, wind.x) + sin(t * (3.0 + wind.length() * 3.0) + i) * (0.35 - 0.2 * minf(wind.length(), 1.0))
 	ball.position = bp
-	var spin := _spin()
+	var spin := _spin() if not st in ["tempo", "desafio"] else Vector3.ZERO
 	if spin.length_squared() > 0.0001:
 		ball.rotate(spin.normalized(), dt * spin.length())
-	if st != "saque":
+	if not st in ["saque", "tempo", "desafio"]:
 		trail.push(bp, cam.position)
 	_cams()
+
+
+## Depois do ponto a bola segue as mesmas contas: arrasto, quique com atrito e giro, e para nas placas do fundo.
+func _loose_ball(dt: float) -> void:
+	var kd := _ball_type()
+	var q := Bola.passo(kd, bp, pv, bw, wind, dt)
+	bp = q[0]
+	pv = q[1]
+	bw = q[2]
+	if bp.y < 0.11:
+		bp.y = 0.11
+		var floor_ := Piso.de("areia" if beach else "madeira")
+		if absf(pv.y) > 0.7:
+			if absf(pv.y) > 1.2 and not beach:
+				Sfx.play("quique", clampf(absf(pv.y) * 0.08, 0.1, 0.6))
+			var o := Bola.quica(kd, pv, bw, Vector3.UP, floor_)
+			pv = o[0]
+			bw = o[1]
+		else:
+			pv.y = 0.0
+			pv = Bola.rola(pv, floor_, dt)
+			bw = Vector3.UP.cross(pv) / 0.11
+	# placas em volta da área livre
+	var lim := Vector2(8.2, 12.2) if beach else Vector2(11.7, 15.7)
+	if bp.y < 1.0:
+		if absf(bp.x) > lim.x and bp.x * pv.x > 0.0:
+			pv.x *= -0.42
+		if absf(bp.z) > lim.y and bp.z * pv.z > 0.0:
+			pv.z *= -0.42
+
+
+func _can_ask() -> bool:
+	return not review.is_empty() and int(review["w"]) == 1 and desafios[0] > 0
+
+
+func _ask_review() -> void:
+	if review.is_empty() or st_t < 0.35:
+		return
+	if _can_ask() and Ctl.hit("y"):
+		_challenge(0)
+	elif review.get("rival", false) and st_t > 0.95:
+		_challenge(1)
 
 
 func _step_movers(dt: float) -> void:
@@ -699,6 +903,9 @@ func _step_movers(dt: float) -> void:
 				# No chão, o olhar acompanha a bola sem girar o corpo inteiro.
 				m.face = m.ct if m.k < 0.35 else null
 			m.watch = bp if st != "saque" else null      # os olhos seguem a bola
+			if st == "tempo":
+				m.face = W(s, Vector2((HW + 1.5) * (1.0 if s == 0 else -1.0), 5.0))
+				m.watch = null
 			if st == "ponto" and chatting() and m.k < 0.0 and m.a in [_speaker, _listener]:
 				var partner := _speaker if m.a == _listener else _listener
 				m.face = partner.position
@@ -720,6 +927,13 @@ func _serve(dt: float) -> void:
 		if server == 0 and Ctl.hit("l"):
 			bcall[0] = CALLS[(CALLS.find(bcall[0]) + 1) % 3]
 			hud.pop(CALL_TXT[bcall[0]], Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.24), 0.9)
+	if st_t < 0.95 and st_t > 0.15:
+		if tempos[0] > 0 and Ctl.hit("r"):
+			_timeout(0)
+			return
+		if tempos[1] > 0 and mom > 0.62 and streak[0] >= 3:
+			_timeout(1)
+			return
 	_return_left = maxf(0.0, _return_left - dt)
 	if st_t >= 0.7 and st_t < 1.0 and (_return_left > 0.0 or (serve_w < 2.4 and not (m.at_goal(0.35) and m.v.length() < 0.9))):
 		# só lança a bola depois de chegar ao fundo e se virar para a quadra
@@ -796,7 +1010,7 @@ func _serve(dt: float) -> void:
 		return
 	var risk := side_plan(server)
 	var L := Vector3(dx * HW * 0.82 + rng.randfn(0, (0.25 + 0.6 * (1.0 - q)) * (1.0 + 0.46 * risk)), 0.11, -sgn * (HL * 0.78 + rng.randfn(0, 0.3) + (1.0 - q) * rng.randf_range(-1.2, 1.4)))
-	var T := (1.30 if kd == "a" else 0.98) * lerpf(1.12, 0.94, q)
+	var T := (1.30 if kd == "a" else (0.88 if ev["sexo"] == "m" else 0.95)) * lerpf(1.12, 0.94, q)
 	if kd == "b":
 		L.z = -sgn * HL * 0.40
 		T = 1.35
@@ -829,22 +1043,25 @@ func _serve(dt: float) -> void:
 		for mm: Mover in M[server]:
 			if mm.k >= 0.0 and mm.keys == SIGNAL:
 				mm.release()
+	_radar("Saque")
 	slow = 0.92 if o == 0 else 1.0
 	_shape("saque")
 	_receive(o, float({"x": 0.42, "y": 0.28}.get(kd, 0.12)) * q)
 	note("saque %d q=%.2f %s" % [server, q, kd])
 
 
-## Resolve z(t) = 0 com a aceleração do vento. A forma racionalizada
-## evita perda de precisão mesmo com uma brisa quase paralela à rede.
+## Instante em que a bola cruza o plano da rede, com vento e efeito. -1 quando não cruza.
 func _cross_time() -> float:
-	var z := (fl["p0"] as Vector3).z
-	var v := (fl["v"] as Vector3).z
-	var a := _accel().z
-	var delta := v * v - 2.0 * a * z
-	if delta < 0.0 or absf(v) < 0.01 or z * v >= 0:
+	var f: Voo = fl["voo"]
+	var n := f.P.size() - 1
+	var dt := float(fl["T"]) / n
+	var side := signf(f.P[0].z)
+	if side == 0.0:
 		return -1.0
-	return -2.0 * z / (v + signf(v) * sqrt(delta))
+	for i in range(1, n + 1):
+		if (f.P[i].z + _drift(i * dt).z) * side <= 0.0:
+			return _root(func(u: float) -> float: return -_bpos(u).z * side, (i - 1) * dt, i * dt)
+	return -1.0
 
 
 ## Garante que o voo passe por cima da rede.
@@ -880,8 +1097,7 @@ func _tape(s: int, quality: float, threshold: float) -> bool:
 		return false
 	gap = maxf(-0.65, gap)
 	v.y += (NET + gap - pos.y) / tn
-	fl["v"] = v
-	fl["T"] = tn
+	_loose(a, v, tn, float(fl["g"]), 0.0, float(fl["wk"]))
 	nx = {"kind": "rede", "s": s, "t": tn, "gap": gap}
 	return true
 
@@ -1029,7 +1245,7 @@ func _prep(left: float, kk: Array) -> void:
 func _timing(w := 0.36) -> float:
 	var e := t - press_t
 	var ideal := byd(0.195, 0.12, 0.10)
-	w *= byd(1.18, 1.0, 1.0)
+	w *= byd(1.18, 1.0, 1.0) * (1.0 + 0.09 * mom + (0.08 if tip_left > 0 else 0.0))
 	if e > w + ideal + 0.02 or press_t < 0.0:
 		return -1.0
 	return clampf(1.0 - maxf(0.0, e - ideal) / w, 0.12, 1.0)
@@ -1475,6 +1691,8 @@ func _attack() -> void:
 		"y":
 			T = 1.25
 			hard = 0.18
+	if kd in ["a", "x"]:
+		T *= 0.86 if ev["sexo"] == "m" else 0.92       # 85 a 110 km/h no contato entre os homens
 	T *= lerpf(1.18, 0.95, q)
 	hard *= lerpf(0.55, 1.0, q)
 	var sp := 1.0 - q
@@ -1501,6 +1719,8 @@ func _attack() -> void:
 	if not lift and _tape(s, q, 0.43 if kd == "x" else 0.32):
 		return
 	_lift_over()
+	if not lift:
+		_radar("Ataque")
 	var landing := _bpos(float(fl["T"]))
 	out = _is_out(landing) or landing.z * sg >= 0.0
 	if s == 0 and not out:
@@ -1538,7 +1758,7 @@ func _attack() -> void:
 				return
 	if lift and o == 0:
 		hud.pop("LARGADA!" if kd == "b" else "POR CIMA!", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.26), 0.7)
-	slow = byd(0.62, 0.74, 0.86) if o == 0 and kd in ["a", "x"] else 1.0
+	slow = byd(0.56, 0.67, 0.80) if o == 0 and kd in ["a", "x"] else 1.0
 	_receive(o, hard)
 
 
@@ -1546,9 +1766,11 @@ func _attack() -> void:
 ## deve reduzir o alcance, sem acrescentar potência na saída do choque.
 func _rebound(v: Vector3) -> float:
 	var T := maxf(0.01, (v.y + sqrt(v.y * v.y + 19.6 * maxf(0.0, bp.y - 0.11))) / 9.8)
-	var flat := Vector3(v.x, 0.0, v.z)
-	fl = {"p0": bp, "v": v, "T": T, "g": 9.8, "wk": 1.0,
-		"drag": -flat * minf(0.56 / T, 0.024 * flat.length())}
+	_loose(bp, v, T * 1.25 + 0.05)
+	T = _descending(0.11)
+	# corta o voo no piso
+	_loose(bp, v, maxf(T, 0.01))
+	T = float(fl["T"])
 	tb = 0.0
 	if trail:
 		trail.clear()
@@ -1577,6 +1799,7 @@ func _blocked(o: int, m: Mover, xc: float, tim: float) -> void:
 		last = o
 		var T := _rebound(_wall(incoming, edge, tim))
 		out = _is_out(_bpos(T))
+		mom = clampf(mom + (0.10 if o == 0 else -0.10), -1.0, 1.0)
 		hud.pop("BLOQUEIO!", Hud.GOLD if o == 0 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.3), 1.2)
 		cheer(0.8)
 		_receive(1 - o, 1.0)
@@ -1613,12 +1836,27 @@ func _floor() -> void:
 		Fx.at(dust, Vector3(bp.x, 0.03, bp.z))
 	st = "ponto"
 	st_t = 0.0
-	pv = Vector3(pv.x * (0.2 if beach else 0.7), absf(pv.y) * (0.06 if beach else 0.6), pv.z * (0.2 if beach else 0.7))
+	var gap := _line_gap(bp)
+	review = {}
+	if absf(gap) < 0.26 and touch == 0 and rally > 0:
+		# bola na linha: o juiz erra uma parte delas, e o vídeo existe para isso
+		var truth := w
+		if rng.randf() < 0.55 * (1.0 - absf(gap) / 0.26):
+			w = 1 - w
+			out = not out
+		note("linha %.0f cm, marcado %d, certo %d" % [gap * 100.0, w, truth])
+		review = {"truth": truth, "w": w, "gap": gap, "p": bp, "v": pv, "pts": pts.duplicate(), "server": server, "rot": rot.duplicate(),
+			"rival": w == 0 and desafios[1] > 0 and ((truth == 1 and rng.randf() < 0.45 + 0.45 * lv()) or (truth == 0 and rng.randf() < 0.30))}
+	bw = _landing_spin()
+	var o := Bola.quica(_ball_type(), pv, bw, Vector3.UP, Piso.de("areia" if beach else "madeira"))
+	pv = o[0]
+	bw = o[1]
 	slow = 1.0
 	pts[w] += 1
 	nx = {}
 	ring_u = -1.0
 	var ace := rally == 1 and w == server
+	_swing(w, 0.30 if ace or rally >= 7 else 0.17)
 	report.tally("Saques", server)
 	report.tally("Pontos no próprio saque" if server == w else "Pontos na recepção", w)
 	if ace:
@@ -1662,6 +1900,12 @@ func _floor() -> void:
 			m.go(W(w, Vector2(0, HL * 0.42)) + Vector3(cos(i * TAU / 6.0), 0, sin(i * TAU / 6.0)) * 0.95, 4.5)
 
 
+## Giro no instante em que a bola toca o chão, lido antes de trocar de estado.
+func _landing_spin() -> Vector3:
+	var f: Voo = fl.get("voo")
+	return f.giro if f != null else Vector3.ZERO
+
+
 func _after_point() -> void:
 	var a: int = pts[0]
 	var b: int = pts[1]
@@ -1678,6 +1922,7 @@ func _after_point() -> void:
 			if deciding:
 				win_pts = 15
 			pts = [0,0]
+			_new_set()
 			server = rng.randi()%2 if deciding else (first_server+set_scores.size())%2
 			hud.say("SET DECISIVO" if deciding else "FIM DO SET", "  /  ".join(set_scores), Hud.GOLD, 2.0)
 			_new_point()
@@ -1696,7 +1941,31 @@ func _after_point() -> void:
 
 # ------------------------------------------------------------------ ajuda ao posicionamento
 
+## Marcas no piso para quem joga no fácil e no normal: o alvo do saque e do ataque, e onde a bola vai chegar.
+func _marks() -> void:
+	var aim := false
+	var fall := false
+	if draw_anim and dif < 2 and live:
+		if st == "saque" and server == 0 and serve_u > 0.0:
+			aim = true
+			var a := _aim()
+			mark.position = Vector3(a.x * HW * 0.82, 0.03, -HL * 0.78 - a.y * HL * (0.12 if a.y > 0.0 else 0.28))
+		elif st == "jogo" and not nx.is_empty() and int(nx.get("s", 1)) == 0:
+			if str(nx["kind"]) == "atk":
+				aim = true
+				var a := _aim()
+				mark.position = Vector3(a.x * HW * 0.84, 0.03, -_attack_depth(press_k if t - press_t < 0.4 else "a", a.y))
+			elif str(nx["kind"]) == "dig" and not _leave_long(0):
+				fall = true
+				var p: Vector3 = nx["pos"]
+				drop.position = Vector3(p.x, 0.03, p.z)
+				(drop.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("fecha", clampf((float(nx["t"]) - tb) / 0.9, 0.0, 1.0))
+	mark.visible = aim
+	drop.visible = fall
+
+
 func _guide(_dt: float) -> void:
+	_marks()
 	ring_u = -1.0
 	ring_lab = ""
 	if st != "jogo" or nx.is_empty() or str(nx["kind"]) in ["rede", "bloqueio"]:
@@ -1755,9 +2024,19 @@ func _intro_cam(u: float) -> void:
 
 
 func _cams() -> void:
+	if st == "tempo":
+		var c := Vector3(HW + 1.5, 1.2, 5.0)
+		cam.to(c + Vector3(-3.1 - 0.12 * st_t, 0.75, 2.6), c, 40, 2.4)
+		return
+	if st == "desafio":
+		var p: Vector3 = review["p"]
+		var side := absf(p.x) - HW > absf(p.z) - HL
+		var from := p + (Vector3(-signf(p.x) * 0.25, 0.42, 1.55) if side else Vector3(1.55, 0.42, -signf(p.z) * 0.25))
+		cam.to(from, p + Vector3(0, 0.10, 0), 26, 9.0)
+		return
 	var far := 1.0 if not beach else 0.88
-	var z := 17.0 * far
-	var y := 6.4
+	var z := 15.9 * far
+	var y := 5.9
 	var look := Vector3(bp.x * 0.35, 1.3, -1.8 + clampf(bp.z * 0.12, -1, 1))
 	if st == "jogo" and not nx.is_empty() and str(nx["kind"]) == "atk" and nx["s"] == 0:
 		cam.to(Vector3(bp.x * 0.7, 5.0, 11.5 * far), Vector3(bp.x * 0.45, 1.7, -2.0), 40, 3.0)
@@ -1773,6 +2052,9 @@ func _hud(h: Hud) -> void:
 	if phase != "play":
 		return
 	h.score(P(), foe_p(), str(pts[0]), str(pts[1]), "PRAIA" if beach else "VÔLEI", NAMES[stage], [["S %d" % sets_won[0],"S %d" % sets_won[1]]] if set_target > 1 else [])
+	_hud_plus(h)
+	if st in ["tempo", "desafio"]:
+		return
 	if st in ["saque", "jogo"]:
 		h.text(Vector2(h.W - 48, h.H - 116), _defense_note(), 20, Hud.GOLD, "texto_forte", 1, 4)
 	var m := _who()
@@ -1816,9 +2098,38 @@ func _hud(h: Hud) -> void:
 		h.hint(s, h.H - 44, 23)
 
 
+## Embalo, tempos e desafios que restam, radar e as telas do tempo técnico e do vídeo.
+func _hud_plus(h: Hud) -> void:
+	var c := Vector2(h.W * 0.5, 158.0)
+	var w := 132.0
+	h.draw_rect(Rect2(c.x - w, c.y - 3, w * 2.0, 6), Color(Hud.NAVY, 0.72))
+	if absf(mom) > 0.02:
+		var x := mom * w
+		h.draw_rect(Rect2(c.x - maxf(x, 0.0), c.y - 3, absf(x), 6), Hud.GOLD if mom > 0.0 else Hud.CORAL)
+	h.draw_rect(Rect2(c.x - 1.5, c.y - 6, 3, 12), Hud.WHITE)
+	for s in 2:
+		var sg := -1.0 if s == 0 else 1.0
+		for k in tempos[s]:
+			h.draw_rect(Rect2(c.x + sg * (w + 14.0 + k * 12.0) - 4, c.y - 4, 8, 8), Hud.TEAL)
+	if t - radar_t < 2.4 and st in ["jogo", "ponto"]:
+		h.text(Vector2(h.W - 48, h.H - 152), radar, 28, Hud.WHITE, "texto_forte", 1, 5)
+	if st == "ponto" and _can_ask() and st_t > 0.35:
+		h.hint("{y} pede o vídeo na linha  ·  restam %d" % desafios[0], h.H - 44, 25)
+	elif st == "tempo":
+		h.text(Vector2(h.W * 0.5, h.H - 150), tip_txt, 34, Hud.WHITE, "texto_forte", 0, 6)
+		h.hint("{a} volta para a quadra", h.H - 44, 23)
+	elif st == "saque" and tempos[0] > 0 and mom < -0.35 and serve_u <= 0.0:
+		h.text(Vector2(h.W * 0.5, h.H * 0.20), "{r} pede tempo e esfria o jogo deles".replace("{r}", Ctl.label("r")), 24, Hud.TEAL, "texto_forte", 0, 5)
+
+
 func _bot(_dt: float) -> void:
 	Ctl.bot_btn = {}
 	Ctl.bot_dir = Vector2.ZERO
+	if st == "ponto" and _can_ask():
+		Ctl.bot_btn["y"] = st_t > 0.8 and int(review["truth"]) == 0
+		return
+	if st == "saque" and tempos[0] > 0 and mom < -0.6 and st_t > 0.3:
+		Ctl.bot_btn["r"] = true
 	if st == "saque":
 		Ctl.bot_btn["a"] = server == 0 and serve_u > 0.98
 		Ctl.bot_btn["l"] = beach and server == 0 and st_t > 0.4 and st_t < 0.45 and rng.randf() < 0.5

@@ -146,6 +146,16 @@ static func pick(kind: String, p: Dictionary) -> Dictionary:
 		tp.w = 1.0
 	k["tape"] = tp
 	k["tape_col"] = Color(TAPES[q.randi() % TAPES.size()])
+	# joelheira de verdade, com volume: quase todo mundo no vôlei de quadra, parte do handebol
+	var odds: float = {"volei": 0.94, "handebol": 0.45}.get(kind, 0.0)
+	var pads := _rng(p, 313).randf() < odds
+	k["joelheira"] = (1.0 if kind == "volei" else 0.8) if pads else 0.0
+	k["joelheira_col"] = [Color("#15171c"), Color("#eceef0"), team.darkened(0.25)][hash(str(p.get("pais", ""))) % 3]
+	if pads:
+		tp.w = 0.0
+		tp.x = 0.0
+		tp.y = 0.0
+		k["tape"] = tp
 	var hb := q.randf() < float(o.get("faixa", 0.0))
 	# A faixa pintada só funciona com a testa livre. Sob uma
 	# franja, apenas pedaços dela ficariam visíveis no meio da risca.

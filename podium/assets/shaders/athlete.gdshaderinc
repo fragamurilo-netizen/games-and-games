@@ -36,6 +36,7 @@ uniform float skirt_hem = -0.25;  // barra da saia, na altura do tronco
 uniform vec3 trim_col : source_color = vec3(1.0);
 uniform float trim_w = 0.012;
 uniform float belt = 0.0;        // faixa de luta
+uniform float joelheira = 0.0;   // joelheira acolchoada (vôlei, handebol): espessura, 1 = de quadra
 uniform vec3 belt_col : source_color = vec3(0.05);
 // meia, luva, touca
 uniform float sock = 0.0;        // altura da meia (0..1 do tornozelo para cima)
@@ -435,6 +436,15 @@ void vertex() {
 		lower *= side_weight * (1.0 - 0.18 * brace_leg);
 		VERTEX.xy += fade * (inercia_corpo.xy * upper + inercia_corpo.zw * lower);
 	}
+#ifndef CLOTH
+	// joelheira: malha justa em volta da perna e almofada saliente na frente, que cede quando o joelho dobra
+	if (joelheira > 0.0 && CUSTOM0.z < 0.5 && CUSTOM0.w < 0.5 && CUSTOM1.w > -0.5) {
+		float faixa_j = smoothstep(0.392, 0.408, CUSTOM1.y) * (1.0 - smoothstep(0.572, 0.588, CUSTOM1.y));
+		float frente_j = smoothstep(-0.012, 0.030, CUSTOM0.y - eixo_perna.y);
+		float almofada = gomo(CUSTOM1.y, 0.487, 0.088);
+		VERTEX += NORMAL * joelheira * faixa_j * (0.0042 + 0.0135 * frente_j * almofada);
+	}
+#endif
 #ifdef CLOTH
 	// A curva dos cotovelos e joelhos ocupa espaço na face externa.
 	// O reforço faz parte da roupa mesmo com a simulação distante.

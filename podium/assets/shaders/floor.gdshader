@@ -14,6 +14,7 @@ uniform float rel_a = 0.0;       // quanto a altura escurece
 uniform bool photo = false;
 uniform float rel_r = 0.0;       // quanto o canal B mexe na aspereza (mapas mat_*)
 uniform float verniz = 0.0;      // madeira (3): assoalho de arena recém-encerado, reflete a cena quase como espelho (0 a 1)
+uniform float brilho = 0.0;      // lona (8): manta esportiva nova sob refletor, reflexo largo e baixo (0 a 1)
 uniform float rastelo = 0.0;     // areia (4): sulcos de rastelo, 0 a 1
 uniform int park = 0;
 varying vec3 wp;
@@ -229,8 +230,8 @@ void fragment() {
 		c = mix(col, col2, fb(p * 0.9) * 0.35);
 		c *= 0.95 + 0.07 * (0.5 + (n(p * 220.0) - 0.5) * resolved_detail(px, 220.0)) * near;
 		c *= 0.93 + 0.10 * fb(p * vec2(2.2, 0.7) + 2.0);
-		r = 0.44 + 0.16 * fb(p * 0.8);
-		sp = 0.4;
+		r = mix(0.44 + 0.16 * fb(p * 0.8), 0.20 + 0.10 * fb(p * 0.8), brilho);
+		sp = mix(0.4, 0.55, brilho);
 		// emendas soldadas das mantas, a cada 1,5 m
 		float mq = dot(p, vec2(-dir.y, dir.x)) / 1.5;
 		float mw = fwidth(mq);

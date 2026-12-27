@@ -24,6 +24,7 @@ uniform vec2 wrist = vec2(0.0);     // munhequeira esq. e dir. (largura em metro
 uniform vec3 wrist_col : source_color = vec3(1.0);
 uniform vec4 tape = vec4(0.0);      // fita: joelho esq., joelho dir., punhos, faixa abaixo do joelho
 uniform vec3 tape_col : source_color = vec3(0.1, 0.5, 0.9);
+uniform vec3 joelheira_col : source_color = vec3(0.02);
 uniform float headband = 0.0;
 uniform vec3 headband_col : source_color = vec3(1.0);           // com tênis, o pé não precisa ser desenhado
 uniform sampler2D musculos : filter_linear_mipmap_anisotropic, repeat_disable;      // tools/content/gerar_musculos.py
@@ -325,6 +326,22 @@ void fragment() {
 			rough = 0.8;
 			skinny = 0.0;
 		}
+	}
+	// joelheira: canelado nas duas bocas, malha no meio e gomos costurados na almofada da frente
+	if (joelheira > 0.0 && c0.z < 0.5 && c0.w < 0.5 && c1.w > -0.5 && c1.y > 0.396 && c1.y < 0.584) {
+		float along = c1.y * limbs_m;
+		float boca = min(c1.y - 0.396, 0.584 - c1.y) * limbs_m;
+		float frente_j = smoothstep(0.000, 0.026, c0.y - eixo_perna.y);
+		float foco = 1.0 - smoothstep(0.0006, 0.0024, fwidth(along));
+		float knit = 0.94 + 0.06 * sin(along * 2300.0) * sin((c0.y + c0.x * 0.19) * 2300.0) * foco;
+		float gomo_j = abs(fract(along * 38.0) - 0.5) * 2.0;
+		float costura = (1.0 - smoothstep(0.04, 0.16, gomo_j)) * frente_j * gomo(c1.y, 0.487, 0.075);
+		c = joelheira_col * knit;
+		c *= 1.0 - 0.34 * costura;
+		c *= 1.0 - 0.30 * (1.0 - smoothstep(0.009, 0.012, boca)) * (0.6 + 0.4 * sin(along * 1100.0) * foco);
+		c = mix(c, vec3(0.75, 0.76, 0.78), 0.8 * frente_j * (1.0 - smoothstep(0.007, 0.009, length(vec2((abs(c0.x) - 0.48) * 0.19, (c1.y - 0.545) * limbs_m)))));
+		rough = 0.86;
+		skinny = 0.0;
 	}
 	// faixa de cabeça
 	if (headband > 0.5 && c0.w > 0.6) {
