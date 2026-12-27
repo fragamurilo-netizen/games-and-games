@@ -105,7 +105,7 @@ static func target_weights(q: Dictionary) -> Dictionary:
 	out["realista/" + gk] = 1.0          # corpo e rosto esculpidos (tools/content/gerar_anatomia.py)
 	var cut := definition(float(q["musculo"]), float(q["gordura"]), gk == "female")
 	if cut > 0.01:
-		out["musculos/" + gk] = cut * 0.40   # em repouso o volume é discreto; a contração vem do shader; ventres de braços e pernas (tools/content/gerar_musculos.py)
+		out["musculos/" + gk] = cut * 0.50   # em repouso o volume é discreto; a contração vem do shader; ventres de braços e pernas (tools/content/gerar_musculos.py)
 	var genes: Dictionary = q["genes"]
 	for gene: String in genes:
 		var v := float(genes[gene])
@@ -124,7 +124,7 @@ static func target_weights(q: Dictionary) -> Dictionary:
 ## usam o mesmo peso.
 static func definition(muscle: float, fat: float, female: bool) -> float:
 	var d := clampf(0.22 + 1.05 * muscle - 0.95 * maxf(fat - 0.12, 0.0), 0.0, 1.2)
-	return d * (0.62 if female else 1.0)
+	return d * (0.76 if female else 1.0)
 
 
 static func _read_json(path: String) -> Dictionary:
@@ -400,6 +400,102 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 		else:
 			continue
 		J[key] = v
+	var outline: Dictionary = shape.get("silhueta", {})
+	if not outline.is_empty():
+		_silhouette(P, J, arm_weight, outline, height)
+
+
+## Leva os perímetros aos da prova (scripts/core/silhouette.gd). Cada região encolhe ou cresce em volta do
+## próprio eixo, com passagem suave nas dobras. Joelho, cotovelo, punho e tornozelo mudam pouco: osso não engrossa.
+static func _silhouette(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFloat32Array, k: Dictionary, h: float) -> void:
+	var chest := float(k["peito"])
+	var waist := float(k["cintura"])
+	var hips := float(k["quadril"])
+	var glute := float(k["gluteo"]) * h
+	var thigh := float(k["coxa"])
+	var calf := float(k["perna"])
+	var arm := float(k["braco"])
+	var S: Vector3 = J["l-shoulder"]
+	var E: Vector3 = J["l-elbow"]
+	var W: Vector3 = J["l-hand"]
+	var hip: Vector3 = J["l-upper-leg"]
+	var knee: Vector3 = J["l-knee"]
+	var ankle: Vector3 = J["l-ankle"]
+	var neck := (J["neck"] as Vector3).y
+	# O ombro acompanha metade da mudança do peito, para a axila continuar encostada no tronco.
+	var shift := S.x * (chest - 1.0) * 0.5
+	var y_chest := S.y - 0.065 * h
+	var y_waist := hip.y + 0.105 * h
+	var y_hip := hip.y - 0.004 * h
+	for i in P.size():
+		var v := P[i]
+		if v.y >= neck or v.y <= ankle.y:
+			continue
+		var w := arm_weight[i]
+		var d := Vector3.ZERO
+		if w > 0.0:
+			var r := 1.0
+			var c := S
+			if v.y > E.y:
+				var t := inverse_lerp(S.y, E.y, v.y)
+				c = S.lerp(E, clampf(t, 0.0, 1.0))
+				r = lerpf(1.0, arm, smoothstep(-0.12, 0.30, t) * (1.0 - 0.55 * smoothstep(0.62, 1.0, t)))
+			else:
+				var t := clampf(inverse_lerp(E.y, W.y, v.y), 0.0, 1.0)
+				c = E.lerp(W, t)
+				r = lerpf(1.0, arm, lerpf(0.45, 0.62, smoothstep(0.0, 0.25, t)) * (1.0 - 0.78 * smoothstep(0.35, 1.0, t)))
+				if v.y < W.y:
+					r = 1.0
+			d.x += w * ((v.x - signf(v.x) * c.x) * (r - 1.0) + signf(v.x) * shift)
+			d.z += w * (v.z - c.z) * (r - 1.0)
+		if w < 1.0:
+			var body := Vector3.ZERO
+			var leg := Vector3.ZERO
+			var low := smoothstep(hip.y + 0.012 * h, hip.y - 0.085 * h, v.y)
+			if low < 1.0:
+				var r := hips
+				if v.y > y_chest:
+					r = lerpf(chest, 1.0, smoothstep(y_chest, neck, v.y))
+				elif v.y > y_waist:
+					r = lerpf(waist, chest, smoothstep(y_waist, y_chest, v.y))
+				elif v.y > y_hip:
+					r = lerpf(hips, waist, smoothstep(y_hip, y_waist, v.y))
+				var axis := lerpf(hip.z, S.z, clampf(inverse_lerp(hip.y, S.y, v.y), 0.0, 1.0))
+				body = Vector3(v.x * (r - 1.0), 0.0, (v.z - axis) * (r - 1.0))
+			if low > 0.0:
+				var r := 1.0
+				var c := hip
+				if v.y > knee.y:
+					var t := clampf(inverse_lerp(hip.y, knee.y, v.y), 0.0, 1.0)
+					c = hip.lerp(knee, t)
+					r = lerpf(1.0, thigh, 1.0 - 0.62 * smoothstep(0.42, 1.0, t))
+				else:
+					var t := clampf(inverse_lerp(knee.y, ankle.y, v.y), 0.0, 1.0)
+					c = knee.lerp(ankle, t)
+					var joint := lerpf(1.0, thigh, 0.38)
+					r = lerpf(joint, calf, smoothstep(0.02, 0.26, t))
+					r = lerpf(r, lerpf(1.0, calf, 0.18), smoothstep(0.42, 0.95, t))
+				# a face de dentro da coxa não cruza a linha do meio
+				var inner := smoothstep(0.0, 0.030, absf(v.x)) if absf(v.x) < c.x else 1.0
+				leg = Vector3((v.x - signf(v.x) * c.x) * (r - 1.0) * inner, 0.0, (v.z - c.z) * (r - 1.0))
+			d += body.lerp(leg, low) * (1.0 - w)
+			if glute != 0.0 and v.z < hip.z:
+				# Glúteo máximo: uma massa de cada lado, mais cheia no meio, com a dobra firme embaixo e
+				# passagem longa para a lombar. O sulco do meio fica onde está.
+				var up := (v.y - (hip.y + 0.006 * h)) / h
+				var side := (absf(v.x) - 0.047 * h) / h
+				var tall := exp(-pow(up / (0.046 if up > 0.0 else 0.033), 2.0))
+				var wide := exp(-pow(side / (0.036 if side > 0.0 else 0.030), 2.0))
+				var rear := smoothstep(0.0, 0.040, (hip.z - v.z) / h)
+				d.z -= glute * tall * wide * rear * (1.0 - w)
+				d.x += signf(v.x) * glute * 0.16 * tall * smoothstep(0.03, 0.07, absf(v.x) / h) * rear * (1.0 - w)
+		P[i] = v + d
+	for key: String in J:
+		var bone := _joint_bone(key)
+		if (bone >= Bn.BRACO_E and bone <= Bn.MAO_D) or key.ends_with("-shoulder"):
+			var v: Vector3 = J[key]
+			v.x += signf(v.x) * shift
+			J[key] = v
 
 
 static func _torso(y: float, hip: float, mid: float, trunk: float, shoulder: float, neck: float, waist: float, chest: float) -> float:

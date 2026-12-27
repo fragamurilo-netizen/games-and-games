@@ -21,6 +21,18 @@ As amostras têm países, idades e níveis competitivos próprios. As médias de
 - Em `scripts/athlete/mh_base.gd`, a deformação ocorre em repouso, antes das medidas para os uniformes e dos volumes de contato. Ombro, cotovelo, quadril, joelho, tornozelo e punho preservam seus eixos. O dorso cresce abaixo da escápula, o ombro se arredonda pelo lado externo e o relevo dos braços e pernas se reduz junto aos tendões.
 - Perfis salvos sem o grupo `contornos` usam o molde anterior. O jogo mantém a ficha personalizada quando se troca de prova.
 
+## Perímetros por prova
+
+A malha masculina saía grossa demais: um maratonista de 60 kg tinha 103 cm de peito e 60 cm de coxa. `scripts/core/silhouette.gd` guarda, para 58 modalidades e os dois sexos, os alvos de peito, cintura, quadril, saliência do glúteo, coxa, panturrilha e braço. `tools/perimetros.sh` mede a pele de oito atletas por grupo, como uma fita métrica, e grava em `silhouette_fit.gd` os fatores que levam a média do grupo ao alvo. A diferença entre pessoas e os controles do editor continuam valendo por cima.
+
+| Fonte pública | O que informa | Aplicação |
+| --- | --- | --- |
+| [Miller e colaboradores, Sex differences in muscle morphology between male and female sprinters](https://pmc.ncbi.nlm.nih.gov/articles/PMC11365543/) | Entre velocistas de elite, o glúteo máximo tem em média 17,2 cm³ por kg nas mulheres e 20,8 cm³ por kg nos homens. | Velocistas, barreiristas, saltadores, ciclistas de pista e levantadores têm a maior saliência de glúteo e coxas mais cheias. |
+| [Cullen e colaboradores, tabela 3](https://core.ac.uk/download/328881616.pdf) | Médias masculinas de braço, cintura, quadril, coxa e panturrilha no boxe, críquete, natação, hóquei e hipismo. | Ordem de grandeza dos alvos masculinos. |
+| [Role of intensive training in the growth and maturation of artistic gymnasts](https://pmc.ncbi.nlm.nih.gov/articles/PMC3751410) | Em campeonatos mundiais, homens ficam perto de 167 cm e mulheres perto de 154 cm. | Confirma a baixa estatura da ginástica artística, já usada em `HEIGHTS`. |
+
+Os demais alvos são estimativas por semelhança de treino, estatura e massa, sem medida publicada para cada prova. Não foram usadas fotos nem corpos de pessoas específicas. Fichas salvas sem o grupo `silhueta` mantêm o corpo que tinham até a pessoa escolher de novo o porte por prova.
+
 ## Como conferir
 
 Execute no diretório do projeto com Godot 4.7.2.

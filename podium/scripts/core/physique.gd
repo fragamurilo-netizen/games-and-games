@@ -291,6 +291,7 @@ static func fitness(spec: Dictionary) -> Dictionary:
 	return factors
 
 
+const Silhouette := preload("res://scripts/core/silhouette.gd")
 const BuildSample := preload("res://scripts/core/anthropometry.gd")
 
 
@@ -298,6 +299,7 @@ const BuildSample := preload("res://scripts/core/anthropometry.gd")
 ## Usa o volume relativo de quem já foi sorteado nos dois lados da mediana.
 ## Não estima composição corporal a partir de IMC ou de nacionalidade.
 static func calibrate(spec: Dictionary, key: String, event_id: String) -> void:
+	spec.porte.silhueta = Silhouette.of(key, str(spec.sexo) == "f")
 	if event_id.begins_with("mtb_"):
 		key = "mtb"
 	if event_id.begins_with("areia_") or event_id.begins_with("futsal_"):
