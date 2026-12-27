@@ -459,6 +459,12 @@ func _stage() -> void:
 	var dist := maxf(Hh * 0.5 / tan(deg_to_rad(15.0)), W * 0.5 / tan(deg_to_rad(15.0)) / 1.778) * 1.0 + 0.6
 	cam.position = Vector3(0, Hh * 0.5 + 0.05, dist)
 	cam.look_at(Vector3(0, Hh * 0.5 - 0.1, 0))
+	if float(args["zoom"]) < 1.0:
+		# --zoom=0.5 chega mais perto, na altura de --alto (metros)
+		cam.position = Vector3(0, float(args.get("alto", "1.15")) + 0.1, dist * float(args["zoom"]))
+		cam.look_at(Vector3(0, float(args.get("alto", "1.15")), 0))
+	# sem placa de vídeo, desenhar quadro que ninguém vê é quase todo o tempo. A física do pano continua rodando
+	get_viewport().disable_3d = true
 	while true:
 		var ok := true
 		for q: Array in avs:
@@ -475,8 +481,9 @@ func _stage() -> void:
 		var dt := 0.033 if k < n else 0.0
 		for q: Array in avs:
 			_step(q, k, n, dt)
-		if k >= n - 4 or k % 30 == 0:
-			await get_tree().process_frame
+		if k == n - 1:
+			get_viewport().disable_3d = false
+		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var nm := "%s%s" % [kind, args["nome"]]
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [args["out"], nm])

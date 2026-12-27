@@ -3,6 +3,7 @@ extends RefCounted
 ## (assets/shaders/reality_body.gdshader), trocado só nas nossas instâncias.
 
 const Fine = preload("res://scripts/reality/view/avatar_head.gd")
+const Pano = preload("res://scripts/reality/view/avatar_pano.gd")
 
 static var _mat: ShaderMaterial = null
 static var _wear: ShaderMaterial = null
@@ -63,6 +64,7 @@ static func apply(body: Node3D) -> void:
 	var mi: MeshInstance3D = body.get_node("esqueleto/malha")
 	var olho: Vector4 = (body.get_meta("j") as Dictionary).get("olho", Vector4(1, 1, 0, 0))
 	var face: Array = []
+	var loose: Array = []
 	for i in mi.mesh.get_surface_count():
 		var m := mi.mesh.surface_get_material(i)
 		var id := str((mi.mesh as ArrayMesh).surface_get_name(i))
@@ -76,6 +78,13 @@ static func apply(body: Node3D) -> void:
 			mi.set_surface_override_material(i, hairs)
 			face.append(hairs)
 			continue
+		if id.begins_with("pano:"):
+			var d: Dictionary = (body.get_meta("j") as Dictionary)[id]
+			var cloth := wear().duplicate() as ShaderMaterial
+			cloth.shader = load("res://assets/shaders/reality_tecido.gdshader")
+			mi.set_surface_override_material(i, cloth)
+			loose.append({"material": cloth, "dados": d, "tecido": d["tecido"]})
+			continue
 		if m == HumanBuilder.material_wear():
 			mi.set_surface_override_material(i, wear())
 		elif m == HumanBuilder.material() or m == MhBody.card_material("fios"):
@@ -85,3 +94,4 @@ static func apply(body: Node3D) -> void:
 			mi.set_surface_override_material(i, own)
 			face.append(own)
 	body.get_node("esqueleto").set_meta("rosto", face)
+	Pano.dress(body.get_node("esqueleto"), loose)

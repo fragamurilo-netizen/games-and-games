@@ -80,6 +80,12 @@ float bh() {
 	return mod(body_height, 4.0);
 }
 
+#ifdef PANO
+uniform sampler2D pano_tex : filter_nearest, repeat_disable;
+uniform float pano_on = 0.0;
+uniform int pano_linhas = 1;
+#endif
+
 void vertex() {
 	mid = int(UV.x + 0.5);
 	lay = int(UV.y + 0.5);
@@ -102,6 +108,14 @@ void vertex() {
 		float fl = floor((body_height - fr * 64.0) / 4.0);
 		VERTEX += NORMAL * (lt.a - 2.0 - 2.0 * dir) * mix(fl, fr, dir) / 15.0 * 0.0135;
 	}
+#ifdef PANO
+	if (pano_on > 0.5) {
+		// física na placa de vídeo (avatar_pano.gd): posição e normal prontas, no espaço do esqueleto
+		ivec2 vc = ivec2(VERTEX_ID % 128, VERTEX_ID / 128);
+		VERTEX = texelFetch(pano_tex, vc, 0).xyz;
+		NORMAL = normalize(texelFetch(pano_tex, vc + ivec2(0, pano_linhas), 0).xyz);
+	}
+#endif
 	body_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;
 }
 
@@ -1369,8 +1383,8 @@ void fragment() {
 	}
 #ifdef WEAR
 	if (!FRONT_FACING) {
-		// avesso da peça
-		NORMAL = -NORMAL;
+		// avesso da peça: virado para quem olha (o Godot já inverte a normal em material de dupla face)
+		NORMAL = dot(NORMAL, VIEW) < 0.0 ? -NORMAL : NORMAL;
 		c *= 0.5;
 		rough = 0.95;
 	}

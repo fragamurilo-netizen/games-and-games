@@ -70,7 +70,7 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 		elif k in ["boca_larg", "queixo", "mandibula"]:
 			v = v * 0.6 - (0.12 if sexo == "f" and k != "boca_larg" else 0.0)      # boca e queixo largos demais endurecem o rosto
 		# passa de leve do comum e quase nunca chega à ponta do controle, que é coisa do editor
-		face[k] = 0.78 * tanh(v * 1.05)
+		face[k] = 1.02 * tanh(v * 1.15)
 	face["olhos_cor"] = Anatomy._pick_eye_color(rng, anc, {}, {})
 	if Color.html(hue).v > 0.52 and rng.randf() < 0.55:
 		face["olhos_cor"] = ["#5d84a8", "#5b7a46", "#80602e", "#7d8a92"][rng.randi_range(0, 3)]

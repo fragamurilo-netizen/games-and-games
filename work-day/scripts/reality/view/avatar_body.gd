@@ -43,6 +43,7 @@ const CUT := 512
 const Fine = preload("res://scripts/reality/view/avatar_head.gd")
 ## Penteados em fitas de fios e pelos curtos (barba e máquina)
 const Fitas = preload("res://scripts/reality/view/avatar_fitas.gd")
+const Tecido = preload("res://scripts/reality/view/avatar_tecido.gd")
 const Pelos = preload("res://scripts/reality/view/avatar_pelos.gd")
 ## Comprimento da barba em metros; as que não estão aqui ficam só na pele
 const BEARD := {"lenhador": 0.026, "cheia": 0.013, "cavanhaque": 0.010, "ancora": 0.008, "costeletas": 0.006, "bigode": 0.007, "mosca": 0.007,
@@ -67,22 +68,11 @@ static var _cards: Dictionary = {}
 static var _clothes: Dictionary = {}
 static var _cloth_mats: Dictionary = {}
 ## Peça do jogo -> roupa modelada do MakeHuman [mulher, homem]; o resto continua casca feita aqui
-const TOPS := {
-	"blazer": ["male_elegantsuit01", "male_elegantsuit01"],
-	"camiseta": ["female_casualsuit01", "male_casualsuit06"], "camiseta_longa": ["female_casualsuit01", "male_casualsuit02"],
-	"baby_look": ["female_casualsuit02", "male_casualsuit04"], "cropped": ["female_casualsuit02", "male_casualsuit04"],
-	"camisa_polo": ["female_casualsuit01", "male_casualsuit04"], "camisa": ["female_elegantsuit01", "male_casualsuit03"],
-	"camisa_curta": ["female_elegantsuit01", "male_casualsuit03"], "farda": ["female_elegantsuit01", "male_casualsuit03"],
-	"blusa_social": ["female_elegantsuit01", "male_casualsuit03"], "moletom": ["male_casualsuit05", "male_casualsuit05"],
-}
-const BOTTOMS := {
-	"calca_jeans": ["female_casualsuit01", "male_casualsuit03"], "calca_social": ["male_elegantsuit01", "male_elegantsuit01"],
-	"calca_moletom": ["female_casualsuit01", "male_casualsuit03"], "bermuda": ["female_casualsuit02", ""],
-	"bermuda_jeans": ["female_casualsuit02", ""], "short": ["female_casualsuit02", ""],
-	"short_jeans": ["female_casualsuit02", "female_casualsuit02"], "saia_social": ["female_elegantsuit01", "female_elegantsuit01"],
-}
-## Como a textura da peça entra: 0 só dobras e relevo (cor lisa), 0.5 com o desbotado do jeans,
-## 1 terno (o escuro pega a cor, camisa e gravata ficam como são)
+const TOPS := {"blazer": ["male_elegantsuit01", "male_elegantsuit01"]}
+const BOTTOMS := {}
+## Como cada pano responde na física: rigidez, quanto o ar empurra, quanto absorve de água.
+const FABRICS := {"malha": Vector3(1.0, 1.0, 0.69), "moletom": Vector3(1.35, 0.55, 0.9), "tecido": Vector3(1.15, 0.9, 0.5),
+	"jeans": Vector3(1.55, 0.4, 0.7), "couro": Vector3(1.7, 0.3, 0.05), "elastano": Vector3(1.2, 0.3, 0.3)}
 const DENIM := ["calca_jeans", "bermuda_jeans", "short_jeans"]
 static var _skin_arr: Texture2DArray = null
 const SKIN_LAYERS := ["jovem_f", "jovem_m", "meia_f", "meia_m", "velho_f", "velho_m"]
@@ -118,6 +108,7 @@ static func _load() -> bool:
 	MhBody.skin_detail()
 	_skin_arr = MhBody._skin_arr
 	Fine.warm_up()
+	Tecido.warm_up(_parts["justa"], _bones, _weights, _regions)
 	# corpo de referência para sortear onde nascem os pelos
 	var P := morph({"realista/male": 1.0, "macrodetails/universal-male-young-averagemuscle-averageweight": 1.0,
 		"macrodetails/african-male-young": 0.33, "macrodetails/asian-male-young": 0.33, "macrodetails/caucasian-male-young": 0.34})
@@ -567,7 +558,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	_eyes(ob, P, J, lk)
 	_mouth_parts(ob, P, J)
 	var NT := _normals(P, ["justa"])
-	_garments(ow, P, NT, J, j, lk, fit_shell, cover)
+	var cloth := _garments(ow, P, NT, J, j, lk, fit_shell, cover)
 	if fit_shell.shoe.get("forma", "") == "salto":
 		_raise_heels(ob, ow, g, j, fit_shell.shoe, lk.shoe_col)
 	var skirt_bones := _skirt(ow, P, j, lk, fit_shell, g)
@@ -622,6 +613,10 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	if ow.verts.size() > 0:
 		var arr2 := ow.to_arrays()
 		surfaces.append({"arrays": arr2, "lods": _lods(arr2), "wear": true})
+	for sf: Dictionary in cloth:
+		if sf["card"] == "":
+			sf.erase("card")
+		surfaces.append(sf)
 	for g3: Dictionary in plan:
 		var og: MO = garments[g3.slot]
 		if og.verts.size() > 0:
@@ -1690,7 +1685,7 @@ static func _portrait_spec(p: Dictionary, j: Dictionary) -> Dictionary:
 	var b: Dictionary = j["b"]
 	var r := {}
 	for k: String in ["face", "queixo", "zigoma", "arco", "boca", "ponte", "narina", "perfil", "tempora", "masseter", "ponta", "columela", "cupido", "cantos"]:
-		r[k] = clampf(rng.randfn(0.0, 0.42), -0.9, 0.9)
+		r[k] = clampf(rng.randfn(0.0, 0.78), -1.35, 1.35)
 	r["fase"] = rng.randf() * TAU
 	for k: String in ["onda", "volume", "risca", "bigode"]:
 		r[k] = clampf(rng.randfn(0.0, 0.4), -0.9, 0.9)
@@ -1858,33 +1853,39 @@ static func _loosen(P: PackedVector3Array, J: Dictionary, j: Dictionary, limb: i
 	return Q
 
 
-static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary, fit: Dictionary, cover: Dictionary) -> void:
+static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary, fit: Dictionary, cover: Dictionary) -> Array:
 	var H := float(j["H"])
 	var bot: PackedFloat32Array = cover["bottom"]
 	var top: PackedFloat32Array = cover["top"]
 	var shoe: PackedFloat32Array = cover["shoe"]
-	if bot.size() > 0:
+	var out: Array = []
+	var waist := lerpf(j["crotch"], j["waist"], float(fit["bottom"].get("cos", 1.85)) / 2.35)
+	if bot.size() > 0 and cover["lining"]:
+		var st: Dictionary = lk["top_style"] if (fit["top"] as Dictionary).has("saia") else lk["bottom_style"]
+		_shell(o, P, NT, bot, 0.0035 + float((fit["bottom"] as Dictionary).get("folga", 0.004)) * 0.6, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H)
+	elif bot.size() > 0:
+		var pc: Dictionary = fit["bottom"]
 		var st: Dictionary = lk["bottom_style"]
-		if (fit["top"] as Dictionary).has("saia"):
-			st = lk["top_style"]
-		var first := o.verts.size()
-		var belted: bool = lk.get("cinto", false) and not cover["lining"] and fit["top"].get("para_dentro", false)
-		var reto := float((fit["bottom"] as Dictionary).get("reto", 0.3)) if not bool(cover.get("lining", false)) else 0.0
-		_shell(o, _loosen(P, J, j, 2, reto), NT, bot, 0.0035 + float((fit["bottom"] as Dictionary).get("folga", 0.004)) * 0.6, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H, {"belt": belted, "pinch": lerpf(j["crotch"], j["waist"], float(fit["bottom"].get("cos", 1.85)) / 2.35) if str(lk.get("top_loose", "")) != "" and not cover["lining"] else INF, "hip_x": j["hip_x"], "finish": 1.0 if fit["bottom"].get("vinco", false) else 0.0})
+		var belted: bool = lk.get("cinto", false) and fit["top"].get("para_dentro", false)
+		var g := Tecido.build(P, NT, J, j, bot, _cloth_spec(pc, st, {"cima": false, "solto": float(pc.get("reto", 0.3)), "cinto": belted,
+			"aperta": lerpf(j["crotch"], j["waist"], float(fit["top"].get("barra", 1.2)) / 2.35) + 0.05 * H / 1.75 if str(lk.get("top_loose", "")) != "" else INF, "acab": 1.0 if pc.get("vinco", false) else 0.0,
+			"elastico": str(pc.get("tecido", "")) == "moletom" and float(pc.get("perna", 0.0)) > 6.0}))
 		if belted:
-			var waist := lerpf(j["crotch"], j["waist"], float(fit["bottom"].get("cos", 1.85)) / 2.35)
-			Tailoring.buckle_on(o, first, waist - 0.011 * H, H, lk["metal_col"])
+			Tailoring.buckle_on(g["o"], 0, waist - 0.011 * H, H, lk["metal_col"])
+		out.append(_cloth_surface("pano:baixo", g, pc, J, j))
 	if top.size() > 0:
+		var pc: Dictionary = fit["top"]
 		var st: Dictionary = lk["top_style"]
-		var tucked: bool = (fit["top"] as Dictionary).get("para_dentro", false)
-		# a peça de cima passa por cima da de baixo (por dentro dela, se está para dentro)
-		var off := 0.004 + float((fit["top"] as Dictionary).get("folga", 0.007)) * 0.6
-		if bot.size() > 0 and tucked:
-			off = minf(off, 0.0055)
-		var first := o.verts.size()
-		var cai := float((fit["top"] as Dictionary).get("caimento", 0.4))
-		_shell(o, _loosen(P, J, j, 1, cai), NT, top, off, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H, {"corte": cover.get("corte", {}), "finish": 2.0 if int(fit["top"].get("botoes", 0)) > 0 else 0.0})
-		Tailoring.shirt(o, first, j, J["neck"], fit["top"], st, "gravata" in lk["acc"])
+		var corte: Dictionary = cover.get("corte", {})
+		var extra := {"cima": true, "solto": float(pc.get("caimento", 0.4)), "dentro": pc.get("para_dentro", false), "cos": waist,
+			"acab": 2.0 if int(pc.get("botoes", 0)) > 0 else 0.0, "punho": pc.get("punho", false), "corte": corte}
+		if not corte.is_empty():
+			extra["recorte"] = func(p: Vector3, arm: bool) -> float:
+				var d := _strap(p, corte)
+				return minf(d, (0.067 if corte["gola"] == "alca" else 0.083) * H - absf(p.x)) if arm else d
+		var g := Tecido.build(P, NT, J, j, top, _cloth_spec(pc, st, extra))
+		Tailoring.shirt(g["o"], 0, j, J["neck"], pc, st, "gravata" in lk["acc"])
+		out.append(_cloth_surface("pano:cima", g, pc, J, j))
 	if shoe.size() > 0:
 		var sh: Dictionary = fit["shoe"]
 		var upper := 3 if str(sh.get("tecido", "couro")) == "couro" else (11 if str(sh.get("tecido", "")) == "borracha" else 7)
@@ -1895,6 +1896,27 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 		_shell(o, P, NT, shoe, 0.005, lk["shoe_col"], sole_col, M_SHOE, 0, 1.0, H,
 			{"upper": upper, "sole": float(sh.get("sola", 0.01)) + 0.004, "lay": CUT,
 			"straps": straps, "origin": origin, "span": span})
+	return out
+
+
+static func _cloth_spec(pc: Dictionary, st: Dictionary, extra: Dictionary) -> Dictionary:
+	var kind := str(pc.get("tecido", "malha"))
+	var s := {"folga": float(pc.get("folga", 0.006)), "col": st["col"], "col2": st["col2"], "mat": st["mat"], "padrao": int(st.get("pattern", 0)),
+		"escala": float(st.get("scale", 1.0)), "colante": kind == "elastano",
+		"grosso": {"moletom": 0.0035, "jeans": 0.0012, "couro": 0.0022}.get(kind, 0.0)}
+	s.merge(extra)
+	return s
+
+
+static func _cloth_surface(id: String, g: Dictionary, pc: Dictionary, J: Dictionary, j: Dictionary) -> Dictionary:
+	var kind := str(pc.get("tecido", "malha"))
+	var o: MO = g["o"]
+	if kind != "elastano":
+		var d := Tecido.particles(g, id == "pano:cima", J, j)
+		d["tecido"] = FABRICS.get(kind, FABRICS["malha"])
+		j[id] = d
+	var a := o.to_arrays()
+	return {"arrays": a, "lods": _lods(a), "wear": true, "card": id if j.has(id) else ""}
 
 
 ## Eleva o calcanhar e o pivô do tornozelo juntos. Mantém a base dos
