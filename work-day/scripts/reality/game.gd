@@ -279,6 +279,8 @@ func _process(dt: float) -> void:
 			g = minf(dt, 0.1) * SPEEDS[speed] * MIN_PER_SEC
 			if g > 0.0:
 				s.run_until(s.now + g)
+	if s == null:
+		return      # a temporada foi fechada durante o avanço
 	_player_move(dt)
 	var live: float = dt if not hold and skip_to < 0.0 and speed > 0 and speed < 4 else 0.0
 	s.cruise = skip_to > 0.0
