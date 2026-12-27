@@ -1113,7 +1113,11 @@ func _hold_places() -> void:
 
 
 func _live(dt: float) -> void:
-	tm += dt
+	# O apito libera os controles, o toque põe a bola em jogo.
+	# A espera do cobrador tem prazo próprio e não é posse de bola.
+	var waiting: bool = kind == "futebol" and fixo > 0.0 and own != null and own == kick.m
+	if not waiting or (pitch == "campo" and kick.tipo != "saida"):
+		tm += dt
 	own_t += dt
 	if fixo > 0.0:
 		fixo -= dt
@@ -1146,7 +1150,7 @@ func _live(dt: float) -> void:
 				bv = Vector3.ZERO
 				lock = 0.0
 				return
-	if own != null:
+	if own != null and not waiting:
 		stats["posse"][own.data["s"]] += dt
 		poss[own.data["s"]] += dt
 		poss[1 - int(own.data["s"])] = 0.0

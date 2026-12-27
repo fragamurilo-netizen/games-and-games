@@ -56,6 +56,8 @@ func _run(id: String) -> void:
 		Ctl.bot_on = controller == "bot"
 		s._kickoff(0)
 		var support: Mover = s.kick.support
+		var before := s.tm
+		var possessed := float(s.stats.posse[0])
 		var released := false
 		var first_press := INF
 		for frame in 540:
@@ -73,6 +75,10 @@ func _run(id: String) -> void:
 					_check(s.rcv == support, id + " · apoio sem direcional")
 				break
 		_check(released, id + " · saída sem travar " + controller)
+		_check(is_equal_approx(s.tm, before), id + " · relógio no contato " + controller)
+		_check(is_equal_approx(float(s.stats.posse[0]), possessed), id + " · espera sem posse " + controller)
+		_frame(s)
+		_check(is_equal_approx(s.tm, before + DT), id + " · relógio após o toque " + controller)
 		if controller == "manual":
 			_check(first_press < DT * 1.5, id + " · primeira leitura do botão")
 		elif controller == "sem comando":
@@ -89,11 +95,14 @@ func _run(id: String) -> void:
 			elif action == "falta":
 				p = s.goal_of(side) * 0.27
 			s._restart(side, p, action)
+			var before := s.tm
 			var attempts := s.shots
 			for frame in 1080:
 				_frame(s)
 				if s.shots > attempts:
 					break
+			if s.pitch != "campo":
+				_check(is_equal_approx(s.tm, before), "%s · relógio parado em %s" % [id, action])
 			_check(s.shots > attempts, "%s · robô %d não travou em %s" % [id, side, action])
 	s._kickoff(start)
 	s.st = "jogo"
