@@ -202,8 +202,6 @@ func _engarde() -> void:
 	st_t = 0.0
 	for i in 2:
 		var f: Dictionary = F[i]
-		if absf(float(f["x"]) - (-2.0 if i == 0 else 2.0)) > 0.6:
-			f["x"] = -2.0 if i == 0 else 2.0
 		f["st"] = "livre"
 		f["t"] = 0.0
 		f["v"] = 0.0
@@ -241,13 +239,11 @@ func _tick(dt: float) -> void:
 		"toque":
 			for i in 2:
 				_move(i, dt)
-				if st_t > 0.75:
-					_volta(i, dt)
 			if st_t > 0.35:
 				slow = 1.0
-			var no_lugar := absf(float(F[0]["x"]) + 2.0) < 0.5 and absf(float(F[1]["x"]) - 2.0) < 0.5
-			if st_t > 1.35 and (no_lugar or st_t > 2.5 or maxi(pts[0], pts[1]) >= to_win):
-				if maxi(pts[0], pts[1]) >= to_win or (extra and pts[0] != pts[1]):
+			var finished: bool = maxi(pts[0], pts[1]) >= to_win or (extra and pts[0] != pts[1])
+			if st_t > 1.35 and (finished or _on_marks()):
+				if finished:
 					st = "fim"
 					_finish_m(pts[0] > pts[1], "")
 				elif clock <= 0.0:
@@ -257,8 +253,7 @@ func _tick(dt: float) -> void:
 		"pausa":
 			for i in 2:
 				_move(i, dt)
-				_volta(i, dt)
-			if st_t > 2.6:
+			if st_t > 2.6 and _on_marks():
 				_engarde()
 	_pose()
 	_ref(dt)
@@ -268,15 +263,14 @@ func _tick(dt: float) -> void:
 		_board()
 
 
-## Depois do toque cada um volta andando para a linha de guarda.
-func _volta(i: int, dt: float) -> void:
-	var f: Dictionary = F[i]
-	if f["st"] != "livre":
-		return
-	var d := (-2.0 if i == 0 else 2.0) - float(f["x"])
-	f["mv"] = 0.0
-	f["v"] = lerpf(float(f["v"]), clampf(d * 3.0, -2.5, 2.5), 1.0 - exp(-dt * 7.0))
-	f["ph"] = float(f["ph"]) + float(f["v"]) * (1.0 if i == 0 else -1.0) * dt * 1.9
+## A ordem de guarda espera os dois terminarem o passo. Mesmo depois
+## de uma flecha até o limite da pista, a posição só muda em _move.
+func _on_marks() -> bool:
+	for i in 2:
+		var f: Dictionary = F[i]
+		if f.st != "livre" or absf(float(f.x) - (-2.0 if i == 0 else 2.0)) > 0.04 or absf(float(f.v)) > 0.18:
+			return false
+	return true
 
 
 ## Fim do tempo: próximo período, vitória de quem está na frente, ou minuto extra com prioridade sorteada.
@@ -478,10 +472,19 @@ func _move(i: int, dt: float) -> void:
 	var tt: float = f["t"]
 	match f["st"]:
 		"livre":
-			var mv: float = f["mv"]
-			var sp := 1.55 if mv * s > 0.0 else 1.35
-			sp *= 1.0 + 0.15 * side_plan(i) * signf(mv * s)
-			f["v"] = lerpf(float(f["v"]), mv * sp, 1.0 - exp(-dt * 10.0))
+			var target := 0.0
+			if st in ["toque", "pausa"]:
+				# A mesma velocidade desloca o corpo e marca o ritmo dos pés.
+				# Antes, o retorno e o comando de luta freavam um ao outro.
+				if st == "pausa" or st_t > 0.75:
+					var distance := -2.0 * s - float(f["x"])
+					target = clampf(distance * 3.5, -2.5, 2.5)
+			else:
+				var mv: float = f["mv"]
+				var sp := 1.55 if mv * s > 0.0 else 1.35
+				sp *= 1.0 + 0.15 * side_plan(i) * signf(mv * s)
+				target = mv * sp
+			f["v"] = lerpf(float(f["v"]), target, 1.0 - exp(-dt * 10.0))
 			f["k"] = move_toward(float(f["k"]), 0.0, dt * 6.0)
 			f["ph"] = float(f["ph"]) + float(f["v"]) * s * dt * 1.9
 		"afundo":

@@ -183,4 +183,24 @@ func _blade() -> void:
 				s.reader.saw("1", "line")
 	_check(hits[1] > hits[0] and hits[1] < samples and hits[2] > 50, "esgrima aprende a linha alta e fica vulnerável à finta")
 	print("Esgrima · %d leituras altas em %d antes, %d depois e %d falsas após a troca" % [hits[0], samples, hits[1], hits[2]])
+	# O avanço até a extremidade leva mais tempo para desfazer do que
+	# uma troca no centro. O apito precisa esperar a caminhada de volta.
+	for state: String in ["toque", "pausa"]:
+		for rate: int in [30, 60, 120]:
+			s.st = state
+			s.st_t = 0.0
+			s.F.clear()
+			for x: float in [-7.45, -6.3]:
+				s.F.append({"x": x, "v": -1.0, "st": "livre", "t": 0.0, "ph": 0.0,
+					"resp": 0.0, "cool": 0.0, "k": 0.0, "mv": -1.0})
+			var dt := 1.0 / rate
+			var peak := 0.0
+			while not s._on_marks() and s.st_t < 6.0:
+				s.st_t += dt
+				var before := Vector2(s.F[0].x, s.F[1].x)
+				for i in 2:
+					s._move(i, dt)
+				var delta := (Vector2(s.F[0].x, s.F[1].x) - before).abs()
+				peak = maxf(peak, maxf(delta.x, delta.y) / dt)
+			_check(s._on_marks() and s.st_t > 2.6 and peak <= 2.51, "volta à guarda em %s a %d Hz" % [state, rate])
 	s.free()
