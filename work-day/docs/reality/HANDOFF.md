@@ -45,9 +45,10 @@ Seis frentes na mesma cópia. Onde está cada coisa nova:
 `medir_test --parte=cameras --part=20 --niveis=alta --efeitos=0`. Não existe FPS que valha na nuvem.
 
 **Falta:** medir no PC do Eduardo (F9), abrir o `.exe` num Windows de verdade (o wine 9 da nuvem quebra até com o modelo
-vazio do Godot) e ver em foto os níveis Ultra e Cinematográfico com a casa cheia. Dois testes ainda falham:
-`pes_test` na cena de sentar (junta salta 7,1 vezes por minuto) e `controle_test`, que às vezes fica "preso em dormir"
-(4 de 12 rodadas antes desta etapa, 3 de 6 depois).
+vazio do Godot) e ver em foto os níveis Ultra e Cinematográfico com a casa cheia. Um teste ainda falha: `pes_test`
+na cena de sentar (junta salta 7,1 vezes por minuto; o limite é 6). O "preso em dormir" do `controle_test` era do teste: cada tecla
+saía de uma cama diferente e a que apontava para a parede contava como preso. Agora as quatro teclas saem da mesma vaga e basta
+que uma direção solte o personagem.
 
 ## O que o Eduardo pediu, nas palavras dele
 
