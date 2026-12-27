@@ -21,6 +21,8 @@ const LINES := {
 }
 const ARROW := {1: "▲", 0: "▶", -1: "▼"}
 
+const Reader := preload("res://scripts/sports/rival.gd")
+var reader := Reader.new()
 var F: Array = []
 var st := "espera"
 var st_t := 0.0
@@ -183,6 +185,7 @@ func _reset() -> void:
 
 
 func _match() -> void:
+	reader = Reader.new(foe_p(), lv(), rng.seed)
 	clock = P_LEN
 	period = 1
 	extra = false
@@ -194,12 +197,11 @@ func _match() -> void:
 
 
 func _engarde() -> void:
+	_read_bout()
 	st = "guarda"
 	st_t = 0.0
 	for i in 2:
 		var f: Dictionary = F[i]
-		if absf(float(f["x"]) - (-2.0 if i == 0 else 2.0)) > 0.6:
-			f["x"] = -2.0 if i == 0 else 2.0
 		f["st"] = "livre"
 		f["t"] = 0.0
 		f["v"] = 0.0
@@ -237,13 +239,11 @@ func _tick(dt: float) -> void:
 		"toque":
 			for i in 2:
 				_move(i, dt)
-				if st_t > 0.75:
-					_volta(i, dt)
 			if st_t > 0.35:
 				slow = 1.0
-			var no_lugar := absf(float(F[0]["x"]) + 2.0) < 0.5 and absf(float(F[1]["x"]) - 2.0) < 0.5
-			if st_t > 1.35 and (no_lugar or st_t > 2.5 or maxi(pts[0], pts[1]) >= to_win):
-				if maxi(pts[0], pts[1]) >= to_win or (extra and pts[0] != pts[1]):
+			var finished: bool = maxi(pts[0], pts[1]) >= to_win or (extra and pts[0] != pts[1])
+			if st_t > 1.35 and (finished or _on_marks()):
+				if finished:
 					st = "fim"
 					_finish_m(pts[0] > pts[1], "")
 				elif clock <= 0.0:
@@ -253,8 +253,7 @@ func _tick(dt: float) -> void:
 		"pausa":
 			for i in 2:
 				_move(i, dt)
-				_volta(i, dt)
-			if st_t > 2.6:
+			if st_t > 2.6 and _on_marks():
 				_engarde()
 	_pose()
 	_ref(dt)
@@ -264,15 +263,14 @@ func _tick(dt: float) -> void:
 		_board()
 
 
-## Depois do toque cada um volta andando para a linha de guarda.
-func _volta(i: int, dt: float) -> void:
-	var f: Dictionary = F[i]
-	if f["st"] != "livre":
-		return
-	var d := (-2.0 if i == 0 else 2.0) - float(f["x"])
-	f["mv"] = 0.0
-	f["v"] = lerpf(float(f["v"]), clampf(d * 3.0, -2.5, 2.5), 1.0 - exp(-dt * 7.0))
-	f["ph"] = float(f["ph"]) + float(f["v"]) * (1.0 if i == 0 else -1.0) * dt * 1.9
+## A ordem de guarda espera os dois terminarem o passo. Mesmo depois
+## de uma flecha até o limite da pista, a posição só muda em _move.
+func _on_marks() -> bool:
+	for i in 2:
+		var f: Dictionary = F[i]
+		if f.st != "livre" or absf(float(f.x) - (-2.0 if i == 0 else 2.0)) > 0.04 or absf(float(f.v)) > 0.18:
+			return false
+	return true
 
 
 ## Fim do tempo: próximo período, vitória de quem está na frente, ou minuto extra com prioridade sorteada.
@@ -331,6 +329,7 @@ func _act(i: int, k: String, line := 0) -> void:
 	else:
 		f["line"] = line
 		Sfx.play("passo", 0.5)
+	report.tally({"afundo":"Afundos","flecha":"Flechas","parada":"Paradas tentadas","finta":"Fintas"}[k], i)
 	f["st"] = k
 	f["t"] = 0.0
 	f["hit"] = false
@@ -349,6 +348,8 @@ func _player() -> void:
 	elif f["st"] == "afundo" and float(f["t"]) < 0.12 and not Ctl.held("a"):
 		# toque curto no botão: só a finta (mostra o ataque e recolhe)
 		f["st"] = "finta"
+		report.tally("Afundos",0,-1)
+		report.tally("Fintas",0)
 	if Ctl.hit("b"):
 		_act(0, "parada", ln)
 	if Ctl.hit("x"):
@@ -357,6 +358,29 @@ func _player() -> void:
 
 func _gap() -> float:
 	return float(F[1]["x"]) - float(F[0]["x"])
+
+
+func _read_bout() -> void:
+	var left := (P_LEN * (3 - period) + clock) / (3.0 * P_LEN)
+	left = minf(left, 1.0 - float(maxi(pts[0], pts[1])) / to_win)
+	reader.situation(float(pts[1] - pts[0]), 0.0 if extra else left, extra or maxi(pts[0], pts[1]) == to_win - 1)
+
+
+## Ao errar a leitura, protege a linha mais procurada até aqui.
+## A finta mostra uma linha tão convincente quanto um ataque real.
+func _guard_line(line: int, skill: float) -> int:
+	var familiar := reader.expects(str(line), "line")
+	var clarity := 0.55 + 0.45 * familiar
+	if rng.randf() < lerpf(0.35 + 0.55 * skill, reader.read(clarity), 0.5):
+		return line
+	var roll := rng.randf()
+	var high := reader.expects("1", "line")
+	var low := reader.expects("-1", "line")
+	var mid := reader.expects("0", "line")
+	var threshold := (1.0 - 0.75 * (high + low + mid)) / 3.0
+	if roll < threshold + 0.75 * high:
+		return 1
+	return -1 if roll > 1.0 - threshold - 0.75 * low else 0
 
 
 func _ai(dt: float) -> void:
@@ -368,12 +392,14 @@ func _ai(dt: float) -> void:
 	# vê o braço do jogador esticar: não sabe se é ataque ou finta
 	if o["st"] in ["afundo", "flecha", "finta"] and not o.has("visto"):
 		o["visto"] = 1
+		_read_bout()
 		# quem já caiu em fintas passa a desconfiar do primeiro movimento
 		var wary := 1.0 / (1.0 + 0.35 * L * float(f["fooled"]))
 		if g < 2.9 and f["st"] == "livre" and rng.randf() < (0.18 + 0.5 * L * byd(0.6, 0.85, 1.05)) * wary:
 			f["reage"] = (byd(0.16, 0.10, 0.07) + rng.randf() * 0.04) * lerpf(1.2, 0.8, L)
 			# lê a linha conforme o nível
-			f["rl"] = int(o["line"]) if rng.randf() < 0.35 + 0.55 * L else [1, 0, -1][rng.randi() % 3]
+			f["rl"] = _guard_line(int(o["line"]), L)
+		reader.saw(str(o["line"]), "line")
 	if o["st"] == "livre":
 		o.erase("visto")
 	if f.has("reage"):
@@ -396,7 +422,8 @@ func _ai(dt: float) -> void:
 	if float(f["think"]) > 0.0 or f["st"] != "livre":
 		return
 	f["think"] = rng.randf_range(0.12, 0.45) * lerpf(1.5, 0.8, L)
-	var want := 2.55
+	_read_bout()
+	var want := 2.55 - 0.16 * reader.urgency
 	# na frente no placar e no fim do período: segura a distância
 	if pts[1] > pts[0] and clock < 8.0:
 		want = 3.0
@@ -430,7 +457,7 @@ func _ai(dt: float) -> void:
 	elif g < 2.42 + float(LINES[ln][1]) and rng.randf() < 0.13 + 0.20 * L:
 		_act(1, "afundo", ln)
 		f["prep"] = rng.randf_range(0.7, 2.4)
-	elif g < 3.1 and rng.randf() < 0.03 + 0.05 * L:
+	elif g < 3.1 and rng.randf() < 0.03 + 0.05 * L + 0.035 * reader.urgency:
 		_act(1, "flecha", ln)
 	elif g < 2.4 and rng.randf() < 0.06 and float(f["cool"]) <= 0.0:
 		_act(1, "parada", 0)
@@ -445,11 +472,19 @@ func _move(i: int, dt: float) -> void:
 	var tt: float = f["t"]
 	match f["st"]:
 		"livre":
-			var mv: float = f["mv"]
-			var sp := 1.55 if mv * s > 0.0 else 1.35
-			if i == 0:
-				sp *= 1.0 + 0.15 * game_plan * signf(mv)
-			f["v"] = lerpf(float(f["v"]), mv * sp, 1.0 - exp(-dt * 10.0))
+			var target := 0.0
+			if st in ["toque", "pausa"]:
+				# A mesma velocidade desloca o corpo e marca o ritmo dos pés.
+				# Antes, o retorno e o comando de luta freavam um ao outro.
+				if st == "pausa" or st_t > 0.75:
+					var distance := -2.0 * s - float(f["x"])
+					target = clampf(distance * 3.5, -2.5, 2.5)
+			else:
+				var mv: float = f["mv"]
+				var sp := 1.55 if mv * s > 0.0 else 1.35
+				sp *= 1.0 + 0.15 * side_plan(i) * signf(mv * s)
+				target = mv * sp
+			f["v"] = lerpf(float(f["v"]), target, 1.0 - exp(-dt * 10.0))
 			f["k"] = move_toward(float(f["k"]), 0.0, dt * 6.0)
 			f["ph"] = float(f["ph"]) + float(f["v"]) * s * dt * 1.9
 		"afundo":

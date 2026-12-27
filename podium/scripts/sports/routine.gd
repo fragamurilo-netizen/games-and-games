@@ -124,6 +124,7 @@ func _setup() -> void:
 			continue
 		var sk := clampf(0.42 + 0.5 * power(i) + rng.randfn(0.0, 0.04), 0.3, 0.96)
 		var q := GymPerf.new(kind, GymPerf.ai_picks(kind, sk, rng), rng.randi(), 1.0, sk)
+		q.amplitude = athlete_plan(i)
 		if i == rv and kind != "nado":
 			rv_v = _view(ath[i], q)
 		else:

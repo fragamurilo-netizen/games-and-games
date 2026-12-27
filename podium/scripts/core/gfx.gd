@@ -13,7 +13,9 @@ const ULTRA := 3
 const CINEMA := 4
 const NAMES := ["Baixa", "Média", "Alta", "Ultra", "Cinematográfica"]
 const GRADES := ["Natural", "Transmissão", "Cinema", "Sem filtro"]
-const EDGES := ["Por qualidade", "Temporal (TAA)", "FSR 2 · Qualidade", "FSR 2 · Equilibrado"]
+const EDGES := ["Por qualidade", "Temporal (TAA)", "FSR 2 · Qualidade", "FSR 2 · Equilibrado", "Superamostragem · até 2×"]
+const SUPERSAMPLE := 4
+const PIXEL_LIMIT := 3840.0 * 2160.0
 static var reconstruction := 0
 static var profile := 0
 const FPS := [0, 30, 60, 120]      # metas de quadros da opção "Resolução automática" (0 = desligada)
@@ -21,6 +23,7 @@ const FPS := [0, 30, 60, 120]      # metas de quadros da opção "Resolução au
 const SCALE := [0.6, 0.77, 1.0, 1.0, 1.0]
 const MSAA := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 const SHADOW := [2048, 4096, 4096, 8192, 8192]
+const ANISO := [Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X]
 const LOWEST := 0.5                # menor escala que a resolução automática usa
 
 static var level := ALTA
@@ -40,6 +43,7 @@ var _hold := 0.0
 var _press := 0.0
 var _relax := 0.0
 var _version := -1
+var _resolution := Vector2i.ZERO
 static var _changed := 0
 
 
@@ -53,7 +57,15 @@ static func pick(a: Array) -> Variant:
 	return a[mini(level, a.size() - 1)]
 
 
+## O modo de superamostragem trabalha em conjunto com a
+## reprojeção temporal. A interface fica sempre na resolução nativa.
+static func oversample(size: Vector2) -> float:
+	return clampf(sqrt(PIXEL_LIMIT / maxf(1.0, size.x * size.y)), 1.0, 2.0)
+
+
 static func max_scale() -> float:
+	if reconstruction == SUPERSAMPLE:
+		return oversample((Engine.get_main_loop() as SceneTree).root.size)
 	if reconstruction == 2:
 		return 0.667
 	if reconstruction == 3:
@@ -74,12 +86,14 @@ static func apply(n: int, fps := 0, method := 0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var vp := (Engine.get_main_loop() as SceneTree).root
-	vp.msaa_3d = MSAA[level] if reconstruction == 0 else Viewport.MSAA_DISABLED
-	vp.use_taa = reconstruction == 1
+	vp.msaa_3d = msaa_mode()
+	vp.use_taa = reconstruction in [1, SUPERSAMPLE]
+	RenderingServer.global_shader_parameter_set("temporal_paint", 1.0 if vp.use_taa else 0.0)
 	# Distância projetada em pixels. O nível mais caro guarda mais
 	# detalhe nas malhas progressivas do público e dos equipamentos.
 	vp.mesh_lod_threshold = LOD_PIXELS[level]
-	# Não some outro filtro a MSAA ou à reconstrução temporal. O SMAA
+	vp.anisotropic_filtering_level = pick(ANISO)
+	# Evite empilhar um filtro de pós-processamento. O SMAA
 	# oscila nas linhas de um pixel na panorâmica da câmera de campo.
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if reconstruction == 0 and level == BAIXA else Viewport.SCREEN_SPACE_AA_DISABLED
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW[level], level < ALTA)
@@ -88,20 +102,37 @@ static func apply(n: int, fps := 0, method := 0) -> void:
 		RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA])
 	RenderingServer.directional_soft_shadow_filter_set_quality(quality)
 	RenderingServer.positional_soft_shadow_filter_set_quality(quality)
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		# O raio de contato e o de luz indireta têm escalas diferentes.
+		# Priorizar a oclusão em resolução plena. A luz difusa tolera
+		# meia resolução até a qualidade Ultra, poupando banda de memória.
+		var ao := level as RenderingServer.EnvironmentSSAOQuality
+		var gi := level as RenderingServer.EnvironmentSSILQuality
+		RenderingServer.environment_set_ssao_quality(ao, level < ALTA, 0.72, 2, 38.0, 92.0)
+		RenderingServer.environment_set_ssil_quality(gi, level < CINEMA, 0.63, 3, 31.0, 78.0)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), target > 0 or monitor)
 	_rescale(vp)
+
+
+static func msaa_mode() -> int:
+	return MSAA[level] if reconstruction == 0 else Viewport.MSAA_DISABLED
 
 
 static func _rescale(vp: Viewport) -> void:
 	# O redimensionador do motor já usa mips mais finos ao reduzir a escala.
 	# Compensa parte desse viés quando faltam amostras para o detalhe fino.
 	vp.texture_mipmap_bias = clampf((1.0 - scale) * 0.72, 0.0, 0.36)
-	if reconstruction >= 2:
+	if reconstruction == SUPERSAMPLE and scale > 1.0:
+		# A saída ainda tem o mesmo tamanho. Não traga de volta o
+		# ruído das tramas mais finas que um pixel de saída.
+		vp.texture_mipmap_bias = 0.75 * log(scale) / log(2.0)
+	if reconstruction in [2, 3]:
 		# O FSR 2 faz sua própria acumulação temporal. Evite uma segunda passagem.
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 		vp.fsr_sharpness = 0.42
 	else:
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		var fsr := scale < 0.99 and RenderingServer.get_current_rendering_method() == "forward_plus"
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
 		vp.fsr_sharpness = 0.2
 	vp.scaling_3d_scale = scale
 
@@ -150,6 +181,10 @@ func _sample(dt: float, ms: float) -> void:
 
 
 func _process(dt: float) -> void:
+	if reconstruction == SUPERSAMPLE and _resolution != get_tree().root.size:
+		_resolution = get_tree().root.size
+		scale = max_scale() if target <= 0 else minf(scale, max_scale())
+		_rescale(get_tree().root)
 	if target <= 0 and not monitor:
 		return
 	if _version != _changed:

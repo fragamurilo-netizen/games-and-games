@@ -412,7 +412,11 @@ func _worth(i: int, q: Array) -> bool:
 
 
 func _chance(i: int, w: int) -> float:
-	return clampf(0.97 - maxf(0.0, float(w) / _top(i) - 0.94) * 5.5, 0.12, 0.97)
+	# Puxada rápida ajuda a tirar a barra da plataforma, mas a
+	# oscilação na recepção pesa mais ao se aproximar do limite.
+	var load_k := float(w) / _top(i)
+	var balance := lerpf(0.025,-0.065,smoothstep(0.94,1.02,load_k)) * athlete_plan(i)
+	return clampf(0.97 + balance - maxf(0.0, load_k - 0.94) * 5.5, 0.12, 0.99)
 
 
 func _record(i: int, w: int, ok: bool) -> void:
@@ -435,7 +439,7 @@ func _plan(i: int, w: int, ok: bool) -> void:
 	var top := _top(i)
 	var d := w
 	if ok:
-		d = w + (rng.randi_range(2, 4) if n == 1 else rng.randi_range(1, 3))
+		d = w + (rng.randi_range(2, 4) if n == 1 else rng.randi_range(1, 3)) + int(athlete_plan(i))
 	elif rng.randf() < 0.25:
 		d = w + 1
 	if ph == 1 and n == 2 and _best(i, 0) > 0:

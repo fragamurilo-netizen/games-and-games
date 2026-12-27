@@ -53,7 +53,8 @@
 "luta",
 "softbol",
 "flag",
-"golfe"
+"golfe",
+"esqui"
 ]
 },
 {
@@ -102,7 +103,8 @@
 "escalada",
 "natacao",
 "beisebol",
-"badminton"
+"badminton",
+"snowboard"
 ]
 },
 {
@@ -151,7 +153,8 @@
 "rugby",
 "handebol",
 "ciclismo",
-"natacao"
+"natacao",
+"esqui"
 ]
 },
 {
@@ -199,7 +202,9 @@
 "canoagem",
 "remo",
 "hoquei",
-"basquete"
+"basquete",
+"esqui",
+"snowboard"
 ]
 },
 {
@@ -223,7 +228,9 @@
 "tiro",
 "ciclismo",
 "natacao",
-"vela"
+"vela",
+"esqui",
+"snowboard"
 ]
 },
 {
@@ -268,7 +275,8 @@
 "taekwondo",
 "tiro",
 "esgrima",
-"badminton"
+"badminton",
+"snowboard"
 ]
 },
 {
@@ -316,7 +324,8 @@
 "atletismo",
 "rugby",
 "canoagem",
-"lacrosse"
+"lacrosse",
+"snowboard"
 ]
 },
 {
@@ -461,7 +470,8 @@
 "atletismo",
 "triatlo",
 "volei_praia",
-"remo"
+"remo",
+"esqui"
 ]
 },
 {
@@ -484,7 +494,8 @@
 "tenis_mesa",
 "hipismo",
 "volei_praia",
-"handebol"
+"handebol",
+"esqui"
 ]
 },
 {
@@ -527,7 +538,8 @@
 "atletismo",
 "escalada",
 "canoagem",
-"remo"
+"remo",
+"snowboard"
 ]
 },
 {
@@ -587,7 +599,8 @@
 "nivel": 2,
 "fortes": [
 "canoagem",
-"tenis"
+"tenis",
+"snowboard"
 ]
 },
 {
@@ -630,7 +643,8 @@
 "polo",
 "remo",
 "tenis",
-"tiro"
+"tiro",
+"esqui"
 ]
 },
 {
@@ -696,7 +710,9 @@
 "tiro",
 "ciclismo",
 "triatlo",
-"hipismo"
+"hipismo",
+"esqui",
+"snowboard"
 ]
 },
 {
@@ -737,7 +753,9 @@
 "nivel": 2,
 "fortes": [
 "vela",
-"escalada"
+"escalada",
+"esqui",
+"snowboard"
 ]
 },
 {
@@ -820,7 +838,8 @@
 "escalada",
 "judo",
 "ciclismo",
-"canoagem"
+"canoagem",
+"snowboard"
 ]
 },
 {

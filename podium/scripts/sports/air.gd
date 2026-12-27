@@ -899,7 +899,7 @@ func _pop_q(c: Act, qq: float) -> void:
 func _fly_new(c: Act, a: Athlete) -> Fly:
 	var f := Fly.new()
 	f.a = a
-	f.timing = game_plan if _mine(c) else 0.0
+	f.timing = athlete_plan(c.i)
 	var tr := c.tr
 	f.pos = str(tr["pos"])
 	f.sgn = float(tr["sgn"])

@@ -13,7 +13,28 @@ layout(push_constant, std430) uniform Dados {
 	float espuma_dura; float borda; int n_fontes; int n_raias;
 } d;
 
+// 96 fontes em ordem fixa, como em AguaPiscina.MAX_FONTES. Cada bloco
+// de 8 x 8 testa a caixa só uma vez. Os bits preservam a ordem de soma.
+shared uint perto_do_bloco[3];
+
+void filtra_fontes() {
+	uint local = gl_LocalInvocationIndex;
+	if (local < 3u) perto_do_bloco[local] = 0u;
+	barrier();
+	vec2 centro = (vec2(gl_WorkGroupID.xy) * 8.0 + 4.0) * d.cel;
+	for (uint q = local; q < uint(d.n_fontes); q += 64u) {
+		vec4 s = fontes.f[q].p;
+		vec2 fora = max(abs(s.xy - centro) - 4.0 * d.cel, vec2(0.0));
+		if (dot(fora, fora) <= 9.0 * s.z * s.z) {
+			atomicOr(perto_do_bloco[q >> 5u], 1u << (q & 31u));
+		}
+	}
+	barrier();
+}
+
 void main() {
+	// Mesmo as invocações fora da borda participam das barreiras.
+	if (d.n_fontes > 0) filtra_fontes();
 	ivec2 i = ivec2(gl_GlobalInvocationID.xy), n = imageSize(antes);
 	if (i.x >= n.x || i.y >= n.y) return;
 	ivec2 m = n - 1;
@@ -31,16 +52,21 @@ void main() {
 	float bol = mix(o.a, med.a, min(d.dt * 5.0, 0.5)) * exp(-d.dt / (d.espuma_dura * 0.7));
 	vec2 P = (vec2(i) + 0.5) * d.cel;
 	float ant = o.r;
-	for (int q = 0; q < d.n_fontes; q++) {
-		vec4 s = fontes.f[q].p; vec2 r = P - s.xy;
-		float x = dot(r, r) / (s.z * s.z);
-		if (x > 9.0) continue;
-		float g = exp(-x);
-		// empurra e devolve a mesma água (o nível não sobe); mexe nos dois instantes para não virar impulso
-		float e2 = s.w * d.dt * g * (1.0 - x); h += e2; ant += e2;
-		esp += fontes.f[q].q.x * d.dt * g; bol += fontes.f[q].q.y * d.dt * g;
+	for (int b0 = 0; b0 * 32 < d.n_fontes; b0++) {
+		uint bits = perto_do_bloco[b0];
+		while (bits != 0u) {
+			int q = b0 * 32 + findLSB(bits);
+			bits &= bits - 1u;
+			vec4 s = fontes.f[q].p; vec2 r = P - s.xy;
+			float x = dot(r, r) / (s.z * s.z);
+			if (x > 9.0) continue;
+			float g = exp(-x);
+			// empurra e devolve a mesma água (o nível não sobe); mexe nos dois instantes para não virar impulso
+			float e2 = s.w * d.dt * g * (1.0 - x); h += e2; ant += e2;
+			esp += fontes.f[q].q.x * d.dt * g; bol += fontes.f[q].q.y * d.dt * g;
+		}
 	}
-	for (int q = 0; q < d.n_raias; q++) h = mix(h, med.r * 0.6, 0.35 * smoothstep(0.12, 0.04, abs(P.y - raias.z[q])));
+	for (int q = 0; q < d.n_raias; q++) h = mix(h, med.r * 0.6, 0.35 * (1.0 - smoothstep(0.04, 0.12, abs(P.y - raias.z[q]))));
 	int perto = min(min(i.x, i.y), min(m.x - i.x, m.y - i.y));
 	if (perto < 3) h *= 1.0 - d.borda;
 	h = clamp(h, -0.45, 0.45);

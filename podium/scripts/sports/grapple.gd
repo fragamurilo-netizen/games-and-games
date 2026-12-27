@@ -39,7 +39,8 @@ var rp_t := 0.0
 var bal := Vector2.ZERO            # postura do rival: para onde ele está desequilibrado
 var hold_d := Vector2.ZERO
 var hold_t := 0.0                  # há quanto tempo o jogador força na mesma direção
-var wise := {}                     # quantas vezes cada golpe já foi tentado: o rival aprende
+const Reader := preload("res://scripts/sports/rival.gd")
+var reader := Reader.new()
 var atk := 0                       # quem ataca
 var mv: Array = []                 # golpe em curso
 var mv_k := ""
@@ -340,7 +341,8 @@ func _match() -> void:
 	last_pt = -1
 	act = -1
 	period = 1
-	wise = {}
+	reader = Reader.new(foe_p(), lv(), rng.seed)
+	rp_t = 0.0
 	_center()
 	_hajime()
 	_board(true)
@@ -442,7 +444,8 @@ func _grip(dt: float) -> void:
 		inp *= 0.25
 	pf = pf.lerp(inp, 1.0 - exp(-dt * (12.0 - 4.5 * game_plan)))
 	var pw0 := lerpf(0.55, 1.0, sta[0] / 100.0) * (1.0 + 0.13 * game_plan)
-	var pw1 := lerpf(0.55, 1.0, sta[1] / 100.0)
+	var grip := side_plan(1)
+	var pw1 := lerpf(0.55, 1.0, sta[1] / 100.0) * (1.0 + 0.13 * grip)
 	# insistir na mesma direção: o rival passa a usar essa força
 	if inp.length() > 0.5 and hold_d.dot(inp.normalized()) > 0.7:
 		hold_t += dt
@@ -452,16 +455,16 @@ func _grip(dt: float) -> void:
 			hold_d = inp.normalized()
 	# reação do rival: persegue o oposto da força com atraso (ação e reação)
 	var res := lerpf(0.66, 0.92, L) * lerpf(0.5, 1.0, sta[1] / 100.0)
-	var tau := lerpf(0.56, 0.30, L) * byd(1.25, 1.0, 0.85)
-	var k := _dirkey(inp)
-	if k != "":
-		tau *= maxf(0.45, pow(0.80, float(wise.get(k, 0))))
+	var tau := lerpf(0.56, 0.30, L) * byd(1.25, 1.0, 0.85) * (1.0 + 0.23 * grip)
+	# Sente a força que já chegou à pegada. Trocar o lado depois de
+	# preparar a mesma entrada deixa o rival reagindo à força anterior.
+	tau *= _grip_delay(_dirkey(pf))
 	rf = rf.lerp(-pf * res, 1.0 - exp(-dt / tau))
 	bal += ((pf + rf) * 0.95 * pw0 - bal) * minf(1.0, 3.5 * dt)
 	bal = bal.limit_length(1.0)
 	_ai_push(dt, L)
 	sta[0] = clampf(sta[0] + dt * (6.5 - (10.5 + 1.8 * game_plan) * pf.length()), 0.0, 100.0)
-	sta[1] = clampf(sta[1] + dt * (6.5 - 4.5 * pf.length() * res - 2.5 * rp.length()), 0.0, 100.0)
+	sta[1] = clampf(sta[1] + dt * (6.5 - (4.5 * pf.length() * res + 2.5 * rp.length()) * (1.0 + 0.17 * grip)), 0.0, 100.0)
 	# o par anda pelo tapete com a soma das forças
 	var net := pf * pw0 + rf * 0.55 * pw1 + rp * pw1
 	ctr += _ax() * net.x * 1.15 * dt
@@ -494,11 +497,26 @@ func _grip(dt: float) -> void:
 		_time_up()
 
 
+func _grip_delay(direction: String) -> float:
+	if direction.is_empty():
+		return 1.0
+	var known := reader.expects(direction)
+	return 1.0 - 0.53 * known * (1.0 - 0.4 * reader.nerves())
+
+
+func _read_mat() -> void:
+	var margin := float(pts[1] - pts[0]) / 2.0
+	if judo:
+		margin = float(waza[1] - waza[0]) + 0.5 * float(yuko[1] - yuko[0])
+	reader.situation(margin, 0.0 if golden else clock / (60.0 if judo else 45.0), golden or act >= 0)
+
+
 ## O rival também força: empurra o jogador para a borda, gira para sair dela, ou só disputa a pegada.
 func _ai_push(dt: float, L: float) -> void:
 	rp_t -= dt
 	if rp_t > 0.0:
 		return
+	_read_mat()
 	rp_t = rng.randf_range(0.7, 1.5)
 	var er := _edge(_body(1))
 	var ep := _edge(_body(0))
@@ -511,13 +529,14 @@ func _ai_push(dt: float, L: float) -> void:
 	elif ep < 2.2 and rng.randf() < 0.45 + 0.4 * L:
 		want = Vector2(-1.0, 0.0)
 	else:
-		var r := rng.randf()
+		var r := rng.randf() + 0.10 * reader.urgency + 0.10 * (reader.trait_of("agressivo") - 0.5)
 		if r < 0.40:
 			want = Vector2.ZERO
 		elif r < 0.62:
 			want = Vector2(-0.6, 0.0)
 		elif r < 0.84:
-			want = Vector2(0.0, 0.7 if rng.randf() < 0.5 else -0.7)
+			var side := reader.bias("up", "down")
+			want = Vector2(0.0, 0.7 if rng.randf() < 0.5 - 0.36 * side else -0.7)
 		else:
 			want = Vector2(0.45, 0.0)
 	rp = want * lerpf(0.6, 1.0, L)
@@ -627,7 +646,6 @@ func _try(dt: float, L: float) -> void:
 				hud.pop("ATAQUE FALSO", Hud.CORAL, Vector2(hud.W * 0.5, hud.H - 330), 1.0)
 			else:
 				pas[0] = maxf(0.0, pas[0] - 0.8)
-			wise[k] = int(wise.get(k, 0)) + 1
 			_begin_move(0, k)
 			return
 	# ataque do adversário
@@ -676,7 +694,8 @@ func _try(dt: float, L: float) -> void:
 		var ks: Array = TH.keys()
 		r_k = ks[rng.randi() % ks.size()]
 		if not judo:
-			r_k = "left" if r_ql > 0.66 and rng.randf() < 0.3 else "right"
+			var throw_chance := 0.30 + 0.18 * reader.urgency + 0.14 * (reader.trait_of("risco") - 0.5)
+			r_k = "left" if r_ql > 0.66 and rng.randf() < throw_chance else "right"
 		elif commit > 0.3:
 			# usa a força do jogador: se ele empurra, entra girando; se puxa, varre para trás
 			r_k = "left" if hold_d.x > 0.3 else ("right" if hold_d.x < -0.3 else r_k)
@@ -701,6 +720,9 @@ func _quality(k: String, L: float) -> float:
 
 
 func _begin_move(i: int, k: String) -> void:
+	if i == 0:
+		reader.saw(k)
+	report.tally("Ataques iniciados", i)
 	atk = i
 	mv = TH[k]
 	mv_k = k

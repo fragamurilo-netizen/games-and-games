@@ -30,6 +30,7 @@ static func title(g: Node, h: Hud) -> void:
 		h.al = clampf((t - 1.3) * 2.0, 0, 1) if not Hud.calm else 1.0
 		h.text(Vector2(h.W * 0.5, y + hh + 44), "Jogos Mundiais 2028", 30, Hud.WHITE, "titulo", 0, 5)
 		h.grad(Rect2(0, h.H - 220, h.W, 220), Color(INK, 0), Color(INK, 0.92), true)
+		h.text(Vector2(h.W - M, h.H - 42), "Podium  " + str(ProjectSettings.get_setting("application/config/version")), 18, Hud.DIM, "numero", 1, 3)
 		var s := "{ok} para começar"
 		if not Hud.calm:
 			h.al *= 0.82 + 0.18 * cos(t * 3.0)
@@ -72,7 +73,8 @@ static func items(g: Node) -> Array:
 		["Prova livre", "Qualquer uma das %d provas, de %d esportes" % [DB.sports.size(), g.filters().size() - 1], "livre"],
 		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo"],
 		["Carreira", "Suas medalhas, seus recordes e as campanhas que você já terminou", "carreira"],
-		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair"]]
+		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes"],
+		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair"]]
 
 
 ## Campanha em andamento, no canto de baixo à direita.

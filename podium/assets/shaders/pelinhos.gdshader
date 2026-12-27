@@ -23,7 +23,9 @@ void fragment() {
 	// O tom segue os pelos da textura. A borda rareia sem virar
 	// uma faixa sólida sobre a pálpebra ou a sobrancelha.
 	float fibre = mix(0.86, 1.07, smoothstep(0.12, 0.78, t.a));
-	float mask = mix(1.0, smoothstep(0.14, 0.41, abs(brow.x)), brow.y);
+	// A cauda afina junto à têmpora. Preserve o recorte dos cílios.
+	float outer = smoothstep(1.31, 1.84, abs(brow.x));
+	float mask = mix(1.0, smoothstep(0.17, 0.48, abs(brow.x)) * (1.0 - 0.45 * outer), brow.y);
 	// Os pelos nascem mais verticais junto ao nariz e deitam na cauda.
 	float phase = UV.x * 49.0 + UV.y * mix(4.0, 26.0, smoothstep(0.3, 1.5, abs(brow.x)));
 	float fine = (1.0 - smoothstep(0.11, 0.53, fwidth(phase))) * sin(TAU * phase);
@@ -32,6 +34,7 @@ void fragment() {
 	float clump = 0.5 + 0.5 * sin(phase * 1.96 + 0.25 * sin(UV.y * 8.0));
 	ALBEDO *= 1.0 - 0.31 * wet;
 	fibre *= 1.0 + wet * (clump - 0.53) * 0.79;
+	fibre *= 1.0 - 0.22 * brow.y * smoothstep(0.015, 0.15, fwidth(brow.x));
 	ALPHA = 0.97 * mask * (1.0 - exp(-t.a * cheia * fibre * (1.95 + 0.42 * fine)));
 	ROUGHNESS = 0.8;
 	if (!FRONT_FACING) {

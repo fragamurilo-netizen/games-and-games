@@ -3,7 +3,7 @@ extends Node
 ## --t=S segundos de tela antes da foto (3). --op=texto:1.3,contraste:true muda opções. --marca=1 a 3: botões de controle.
 ## --out=PASTA define o destino. --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
 ## Além dos nomes de tela: lista:PROVA, menu:ITEM, opcoes:ITEM, recordes:ABA, pais:SIGLA, pausa, regras, dia:N,
-## perfil:PROVA:N (apresentação com a ficha do atleta N) e cerimonia:SEGUNDOS.
+## comparar:PROVA:N, perfil:PROVA:N (apresentação com a ficha do atleta N) e cerimonia:SEGUNDOS.
 var g: Node
 var secs := 3.0
 var out_dir := "/tmp"
@@ -124,17 +124,28 @@ func _shot(tl: String) -> void:
 		g._clear_scene()
 		g.state = "menu"
 		return
-	if st == "perfil" or st == "pausa":
+	if st in ["perfil", "pausa", "comparar"]:
 		g.ev = Roster.event(arg if arg != "" else "100m")
 		g.people = Roster.make(g.ev, "BRA", 5)
 		g._clear_scene()
 		g.state = "carrega"
 		await g._load_event()
 		var n := int(tl.get_slice(":", 2)) if tl.count(":") > 1 else 0
+		# A foto da ficha precisa vir depois da vinheta da transmissão.
+		var replay: int = Save.opt("replay")
+		Save.d["opcoes"]["replay"] = 2
+		if st == "comparar":
+			g.sport.destaque = n
+			g._clicked = true
+			g._hover = "matchup"
+			g._matchup_input()
+			g._clicked = false
+			n = g.sport.destaque
 		g.sport.destaque = n
 		g.sport.destaque_cam = n > 0
 		for i in 80:
 			g.sport.step(1.0 / 30.0)
+		Save.d["opcoes"]["replay"] = replay
 		g.paused = st == "pausa"
 		await _save(tl)
 		g._backdrop()
@@ -151,6 +162,15 @@ func _shot(tl: String) -> void:
 		return
 	g._regras = st == "regras"
 	g.state = {"regras": "lista"}.get(st, st)
+	if st == "duelo":
+		g.format = g.Format.LOCAL
+		g.local_match.reset()
+		g.open_event(Roster.event("100m"),"livre")
+		for j in clampi(int(arg),0,2):
+			if j == 1:
+				g.local_match.take_over()
+			var mark := [10.14,10.02][j] as float
+			g._on_finished([{"p":g.people[0],"txt":Sport.fmt_time(mark),"valor":mark}])
 	g.grade.visible = st in ["atletas","editor"] and Gfx.at(Gfx.ALTA) and not get_viewport().disable_3d
 	if st in ["atletas", "editor"]:
 		g.state = "atletas"
@@ -161,6 +181,9 @@ func _shot(tl: String) -> void:
 		if st == "editor":
 			g.editor.editing = true
 			g.editor.step_tab(int(arg))
+			if tl.get_slice(":", 3) == "porte":
+				g.editor.row = g.editor.rows().size()-1
+				g.editor.apply_body(tl.get_slice(":",4))
 			if tl.get_slice(":", 3) == "tatuagem":
 				for i in 7:
 					g.editor.adjust(1)

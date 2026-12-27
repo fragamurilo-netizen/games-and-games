@@ -179,7 +179,7 @@ func _move(r: Dictionary, want: Vector2, hard: bool, brake: bool, dt: float) -> 
 	r["steer"] = clampf(e, -1.0, 1.0)
 	# remada de volta gira; a diferença de corrente entre proa e popa também
 	var tq := clampf(e * 9.0, -9.5, 9.5) * (0.55 + 0.45 * eff) if eff > 0.1 else 0.0
-	var stroke := game_plan if int(r["i"]) == me else 0.0
+	var stroke := athlete_plan(int(r["i"]))
 	tq *= 1.0 - 0.19 * stroke
 	tq += (bow.dot(nm) - stern.dot(nm)) * 0.85
 	r["w"] = float(r["w"]) + (tq - 3.6 * float(r["w"])) * dt

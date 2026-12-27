@@ -251,6 +251,18 @@ func rematch() -> void:
 	g.fade = 0.0
 	editor_key(KEY_TAB)
 	check(g.report_page == 0 and not g.sport.report.individual(g.sport, g.results).is_empty(), "estatísticas do resultado")
+	# A lista precisa caber também no tamanho de texto ampliado.
+	var rows := []
+	for i in 42:
+		rows.append(["Indicador",str(i),str(i+1)])
+	g.sport.report.games = [{"rows":rows},{"rows":rows.slice(0,3)}]
+	editor_key(KEY_DOWN)
+	check(g.report_sheet == 1 and g.report_page == 0, "avança na mesma partida")
+	editor_key(KEY_RIGHT)
+	check(g.report_sheet == 0 and g.report_page == 1, "trocar de partida volta ao início")
+	editor_key(KEY_UP)
+	check(g.report_sheet == 0, "lista curta tem uma página")
+	g.sport.report.games.clear()
 	editor_key(KEY_ESCAPE)
 	check(g.report_page == -1, "voltar das estatísticas")
 	editor_key(KEY_Q)

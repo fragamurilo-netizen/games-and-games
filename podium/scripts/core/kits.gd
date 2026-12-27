@@ -232,6 +232,15 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 				"bot_leg": 0.95, "bot_col": Color("#f2efe6"),
 				"sock": 0.48, "sock_col": Color("#17120f"), "shoe_col": Color("#17120f"), "shoe_col2": Color("#17120f"), "glove": 1.0, "glove_col": Color("#f2f2f2")}, true)
 			k["text_col"] = ink(k["top_col"])
+		"inverno":
+			var board := event.begins_with("snow_")
+			sp["winter_cut"] = 2 if board else 1
+			sp.merge({"casco": true, "folga_cima": 0.79 if board else 0.10, "folga_baixo": 0.82 if board else 0.08}, true)
+			k.merge({"top_sleeve": 0.97, "top_hem": 0.11 if board else 0.21, "top_pattern": 6 if board else 7,
+				"design": Cut.CYCLING, "trim_w": 0.012, "trim_col": accent, "cloth_gloss": 0.15,
+				"top_neck": Vector4(0.125, 1.0, 0.4, 0.6), "bot_leg": 0.96, "bot_waist": 0.31, "bot_pattern": 20,
+				"bot_col": dark, "bot_col2": a, "sock": 0.39, "sock_col": navy, "glove": 1.0, "glove_col": navy,
+				"shoe_col": navy, "shoe_col2": accent, "number": number(p["num"], 2), "code": code(cod, 3)}, true)
 		"skate":
 			_street(sp, k, p, a, b, cod)
 		"escalada":
@@ -499,6 +508,10 @@ static func _finish(sp: Dictionary, k: Dictionary, cod: String) -> void:
 		Cut.SPRINT, Cut.CLIMBING, Cut.WEIGHT, Cut.WRESTLING, Cut.CYCLING, Cut.GYM, Cut.ROWING:
 			cloth = Vector3(1.08, 0.93, 0.45)
 		Cut.NEOPRENE, Cut.AQUATIC, Cut.POLO: cloth = Vector3(1.35, 0.0, 0.0)
+	if sp.get("winter_cut",0) == 2:
+		cloth = Vector3(1.36,0.63,0.16)
+	elif sp.get("winter_cut",0) == 1:
+		cloth = Vector3(1.16,0.49,0.26)
 	sp["tecido"] = cloth
 	k["absorption"] = cloth.z
 

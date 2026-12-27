@@ -562,10 +562,14 @@ static func _profile_height(rows: Array, speech: String, width: float, font_size
 
 func profile(p: Dictionary, x: float, y: float, w := 470.0, tag := "", ev: Dictionary = {}) -> float:
 	var pr := Person.profile(p, ev)
+	var technique := "Técnica"
+	if not p.get("eu",false) and ev.has("id") and TelasProvas.PLANS.has(ev.get("script","")):
+		var plan := Person.preference(p,ev)
+		technique += "  ·  " + str(TelasProvas.choice(ev,plan)[0])
 	var rows := [
 		["História", pr["bio"]],
 		["Motivação", pr["motivacao"]],
-		["Técnica", pr["tecnica"]],
+		[technique, pr["tecnica"]],
 		["Jeito de competir  ·  %s" % pr["jeito"], "%s %s" % [pr["ritual"], pr["comemora"]]],
 	]
 	# Com a interface a 130%, a linha de personalidade acompanha a

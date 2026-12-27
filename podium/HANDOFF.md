@@ -1,6 +1,36 @@
 # Podium: passagem de trabalho
 
-Atualizado em 26/12/2026. Versão **1.3.0**, sobre o conteúdo do PR #306 integrado à main em `3ad62e67`. **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **1.7.0**, sobre a 1.6.0 em `ff606fdc`. **160 provas de 53 esportes**, masculino e feminino.
+
+### Podium 1.7.0
+
+Consulte o [guia da versão](docs/podium-1.7.md) para reproduzir os duelos e as descidas, conferir os perfis de assistência e validar as medidas. A campanha atual conserva os 156 eventos de verão. Os quatro eventos de inverno ficam em Prova livre e Duelo local.
+
+### Podium 1.6.0
+
+O [guia de contato, gramado e transmissão](docs/podium-1.6.md) mostra como reproduzir os testes de bola, skate, uniformes e cabine.
+
+- O toque dá impulso à bola. O goleiro usa a pose de mergulho no instante em que a bola passa pelo plano da defesa. O basquete integra o quique fora da mão.
+- A grama de perto usa blocos de instâncias e lê os apoios. Camisa e calção acumulam terra separadamente até a próxima partida.
+- O canal Cabine recebe duas vozes. A seleção de comentários depende das estatísticas e do tempo restante na transmissão. A abertura do 3×3 usa o centro da meia quadra.
+- O teste de contato do skate mede as rodas e o solo. Para conferir a postura do atleta, rode também o teste de trancos e assista aos saltos.
+
+### Podium 1.5.0
+
+O [guia da versão](docs/podium-1.5.md) registra a relação com a main e as três integrações de trabalho experimental do Claude. A versão aparece na abertura e no F3.
+
+- Tab depois da vinheta compara os fundamentos da prova entre o atleta e o adversário em foco. O cartão é alimentado pelos atributos da própria disputa.
+- Nas provas de raquete e luta, confira a leitura de padrões com `reading_test`. Os testes `atributos_test`, `scouting_test`, `fisica_test` e `golfe_voo_test` também fazem parte da verificação automática.
+- A superamostragem é opcional e requer Forward+. Para comparar os pisos, rode `surface_stability_test` com e sem `--super`.
+
+### Podium 1.4.0
+
+O [guia de planos, imagem e movimento](docs/podium-1.4.md) explica como comparar duas versões com a mesma câmera e interpretar os limites das medições.
+
+- Durante a apresentação, passe pelas fichas com esquerda e direita. A preferência tática do adversário aparece junto de **Técnica**. As 33 famílias usam a identidade do rival na disputa ou na simulação das outras marcas.
+- O jogo chama `Sport.advance` uma vez por quadro. A prova recebe `step` com o tempo subdividido. As etapas do pentatlo herdam o passo do evento principal.
+- No resultado, Tab abre as estatísticas. Cima e baixo mudam de página e esquerda e direita percorrem os confrontos. A página de cada rodada conserva a escolha inicial e os dados daquela partida.
+- Para reproduzir o novo diagnóstico de entrada e de postura, rode `frame_step_test`, `limb_path_test` e `rival_plan_test`. Imagem, anatomia e desempenho precisam de verificações separadas.
 
 ### Podium 1.3.0
 

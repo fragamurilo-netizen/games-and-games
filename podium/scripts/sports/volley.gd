@@ -45,6 +45,7 @@ var serve_w := 0.0                 # quanto o saque já esperou o sacador chegar
 var ring_u := -1.0
 var ring_lab := ""
 var rally := 0
+var extra_contacts := 0             # levantamentos e desvios que não avançam a jogada da IA
 var win_pts := 7
 var sets_won := [0,0]
 var set_target := 1
@@ -341,6 +342,7 @@ func _new_point() -> void:
 	serve_u = 0.0
 	serve_w = 0.0
 	rally = 0
+	extra_contacts = 0
 	touch = 0
 	nx = {}
 	blk = [[], []]
@@ -792,7 +794,7 @@ func _serve(dt: float) -> void:
 	if q < fail:
 		_net_fault(server)
 		return
-	var risk := game_plan if server == 0 else 0.0
+	var risk := side_plan(server)
 	var L := Vector3(dx * HW * 0.82 + rng.randfn(0, (0.25 + 0.6 * (1.0 - q)) * (1.0 + 0.46 * risk)), 0.11, -sgn * (HL * 0.78 + rng.randfn(0, 0.3) + (1.0 - q) * rng.randf_range(-1.2, 1.4)))
 	var T := (1.30 if kd == "a" else 0.98) * lerpf(1.12, 0.94, q)
 	if kd == "b":
@@ -1201,6 +1203,8 @@ func _lift() -> void:
 		nx = {"kind": "atk", "s": s, "i": last_i, "t": 0.0, "pos": bp, "q": 0.6, "tip": true}
 		_attack()
 		return
+	extra_contacts += 1
+	report.tally("Levantamentos",s)
 	var hi := 1
 	var hx := -3.5
 	var hy := 0.85
@@ -1559,6 +1563,8 @@ static func _wall(v: Vector3, edge: float, quality: float) -> Vector3:
 
 
 func _blocked(o: int, m: Mover, xc: float, tim: float) -> void:
+	extra_contacts += 1
+	report.tally("Toques no bloqueio",o)
 	var r := rng.randf()
 	var edge := clampf((xc - m.p.x) / 0.62, -1.0, 1.0)
 	var incoming := _velocity(float(nx["t"]))
@@ -1613,6 +1619,14 @@ func _floor() -> void:
 	nx = {}
 	ring_u = -1.0
 	var ace := rally == 1 and w == server
+	report.tally("Saques", server)
+	report.tally("Pontos no próprio saque" if server == w else "Pontos na recepção", w)
+	if ace:
+		report.tally("Aces", w)
+	elif rally == 1 and w != server:
+		report.tally("Erros de saque", server)
+	if rally + extra_contacts >= 6:
+		report.tally("Ralis vencidos com 6 ou mais toques", w)
 	var txt := "ACE!" if ace else ("FORA" if out else ("PONTO!" if w == 0 else "PONTO DELES" if ev["sexo"] == "m" else "PONTO DELAS"))
 	hud.pop(txt, Hud.GOLD if w == 0 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.36), 1.4)
 	note("ponto %d (%s) rali %d placar %s" % [w, txt, rally, pts])

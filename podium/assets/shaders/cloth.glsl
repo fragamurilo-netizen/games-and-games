@@ -207,6 +207,17 @@ void main() {
 			acc += m * cuff * drag * (flutter * 0.55 - 0.22 * vn * abs(vn));
 			acc += cuff * drag * (rel - m * vn) * 0.52;
 		}
+		// Nas camisas soltas o ar escapa pelas laterais. A esteira
+		// perde força com a saturação. A gola e o cós permanecem presos.
+		if ((pc.coat & 0x40000000u) != 0u && maxd > 0.006) {
+			float free_edge = smoothstep(0.006,0.048,maxd);
+			float flow = smoothstep(0.45,5.5,rl) * (1.0-0.71*damp);
+			float wave = noise(r0.xyz*8.5 + vec3(0.0,pc.time*6.1,pc.time*2.4))-0.5;
+			vec3 tangent = rel - m*vn;
+			float trailing = smoothstep(-0.7,2.5,vn);
+			float pulse = trailing * (wave * 0.53 + g * 0.18) * min(52.0,rl*rl);
+			acc += free_edge * drag * flow * (m*(pulse-0.18*vn*abs(vn)) + 0.52*tangent);
+		}
 		// Atrito da sarja pesada. A margem para o corpo sustenta a
 		// parte de cima da manga e o peso puxa o avesso para baixo.
 		if (canvas) {

@@ -72,7 +72,8 @@ static func _styling(sem: int, base: String, sex: String, sport: String) -> Arra
 
 # barba modelada: nome e comprimento em metros (AthleteBody._fur)
 const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
-	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010]]
+	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010],
+	["chevron", 0.009], ["balbo", 0.010], ["ancora", 0.007], ["caixa", 0.006], ["italiana", 0.014]]
 const EYES := {
 	"eu": ["#4a2c18", "#3a2414", "#5e4a2a", "#3e5670", "#34506e", "#4a6249", "#55656f", "#65532f"],
 	"la": ["#3a2414", "#4a2c18", "#2e1c10", "#5e4a2a", "#47562f"], "me": ["#3a2414", "#4a2c18", "#5e4a2a", "#4c5a3e"],
@@ -155,6 +156,7 @@ static func _build(sem: int, kind: String, sport: String, key: String, female: b
 	var thigh := 0.099 * lower + 0.36 * load.y + 0.009 * drive - 0.012 * outline
 	return {
 		"massa": 0.084 * power + adjust.x, "reserva": reserve,
+		"contornos": Physique.contours(key, power, balance, taper, outline, drive),
 		"envergadura": clampf(reach, 0.96, 1.085),
 		"pernas": legs, "tibia": clampf(r.randf_range(-0.007, 0.007) + 0.002 * outline, -0.008, 0.008),
 		"coxa": clampf(thigh, -0.06, 0.14),
@@ -348,6 +350,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	Looks.apply(person.spec, g, c, sem, forte)
 	_finish_look(person.spec, sem)
 	Physique.weigh_in(person.spec,event_id,sem)
+	Physique.calibrate(person.spec,key,event_id)
 	return person
 
 
@@ -440,6 +443,18 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 		["Técnica", story["tecnica"]],
 	]
 	return out
+
+
+## Preferência tática persistente. Um mesmo atleta pode arriscar na
+## piscina e poupar na pista. O temperamento só inclina essa decisão.
+## Não usa força, aparência nem o gerador aleatório da competição.
+static func preference(p: Dictionary, ev: Dictionary) -> float:
+	var key := Story.discipline(p, ev)
+	var draw := hash("plano/%d/%s" % [Story.identity(p), key]) % 10
+	match str(p.get("traco","")):
+		"explosivo", "showman": draw += 1
+		"calmo", "frio": draw -= 1
+	return -1.0 if draw < 3 else (1.0 if draw >= 7 else 0.0)
 
 
 static func full(p: Dictionary) -> String:

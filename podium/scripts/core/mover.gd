@@ -213,8 +213,10 @@ func gesto(n: String, o := {}) -> Lance:
 	clip_t = 0.0
 	ct = null
 	k_spd = 1.0
-	_j0 = -1.0
 	lance = Lance.novo(n, p, yaw, v, a.hip_h, o)
+	# Só a captura de corpo inteiro assume a trajetória dos pés.
+	if not lance.tronco:
+		_j0 = -1.0
 	return lance
 
 
@@ -299,7 +301,7 @@ func step(dt: float, anim := true) -> void:
 		lance = null
 		k = -1.0
 	# gesto gravado interrompido no ar (outra ação entrou por cima): cai dali em vez de ficar suspenso
-	if lance == null and _j0 < 0.0 and y > 0.02 and _gesto_y:
+	if _j0 < 0.0 and y > 0.02 and _gesto_y:
 		leap(y, 0.0)
 	_gesto_y = false
 	# salto

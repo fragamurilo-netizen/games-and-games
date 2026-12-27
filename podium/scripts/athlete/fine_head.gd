@@ -209,8 +209,13 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 	var cupid := float(portrait.get("cupido", 0.0))
 	var corners := float(portrait.get("cantos", 0.0))
 	var dimple := float(portrait.get("covinha", 0.0))
+	# O volume da gordura bucal ocupa a região abaixo da maçã, até o
+	# masseter. A depressão nessa faixa aparece aos poucos com a idade.
+	var female := str(spec.get("sexo", "m")) == "f"
 	var age := smoothstep(20.0, 41.0, float(spec.get("idade", 25)))
 	var leanness := clampf(float(spec.get("musculo", 0.5)) - float(spec.get("gordura", 0.3)), -0.5, 0.85)
+	var pad := clampf(0.73 + 0.24 * fullness - 0.26 * leanness - 0.26 * age, 0.28, 1.0)
+	var bridge_len := 1.35 + 0.61 * bridge + 0.41 * dorsum
 	for i in _face_points:
 		var p := (P[i] - center) / scale
 		if p.z < -0.068 or p.y > 0.065 or p.y < -0.137:
@@ -224,7 +229,7 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		var socket := smoothstep(1.0, 2.6, orbit.length_squared())
 		var corner := Vector2((x - 0.023) / 0.013, low / 0.010)
 		var chin_mask := Vector2(x / 0.030, (low + 0.032) / 0.020)
-		var malar := Vector2((x - 0.046) / 0.023, (p.y + 0.027) / 0.021)
+		var malar := Vector2((x - 0.043) / 0.025, (p.y + 0.025) / 0.023)
 		var bone := Vector2((x - 0.059) / 0.022, (low + 0.010) / 0.029)
 		var brow_mask := Vector2((x - 0.035) / 0.022, (p.y - 0.018) / 0.011)
 		var tip := Vector2(x / 0.017, (p.y + 0.036) / 0.016)
@@ -234,7 +239,7 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		var arch_mask := exp(-brow_mask.length_squared()) * front
 		var nose_mask := exp(-tip.length_squared()) * plane
 		var lip_mask := exp(-pow(low / 0.009, 2.0) - pow(x / 0.023, 2.0)) * plane
-		var hollow := Vector2((x - 0.041) / 0.017, (low - 0.005) / 0.018)
+		var hollow := Vector2((x - 0.043) / 0.021, (low - 0.007) / 0.025)
 		var wing := Vector2((x - 0.014) / 0.008, (p.y + 0.042) / 0.009)
 		var dorsal := Vector2(x / 0.011, (p.y + 0.019) / 0.020)
 		var philtrum := Vector2(x / 0.0038, (low - 0.014) / 0.007)
@@ -243,19 +248,19 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		var mouth_arc := exp(-corner.length_squared()) * plane
 		var d := Vector3.ZERO
 		d.x = jawline * (side * (5.5 * jaw + 1.8 * fullness) + 0.9 * slant)
-		d.x += cheek * (side * 3.0 * cheeks + 0.7 * pitch) + base * shift * 1.1
+		d.x += cheek * (side * 2.25 * cheeks + 0.7 * pitch) + base * shift * 1.1
 		d.x += nose_mask * (x / 0.016 * side * 2.3 * nose + 0.9 * shift)
 		d.y = -base * 3.0 * chin + cheek * (1.8 * cheeks + 0.65 * side * slant)
 		d.y += arch_mask * (1.3 * side * pitch + 2.1 * arch)
 		d.y += mouth_arc * (0.65 + side * slant)
 		d.z = jawline * 1.9 * jaw + base * 3.8 * chin_z
-		d.z += cheek * (1.0 + 2.6 * cheeks + fullness) + arch_mask * (1.5 * brow + 0.5)
+		d.z += cheek * (1.95 * cheeks + fullness) + arch_mask * (1.15 * brow - 0.40)
 		d.z += nose_mask * (1.5 * bridge + 0.7 * shift) + lip_mask * (0.8 + 0.9 * lip)
 		# Maçã arredondada ou alta e marcada. A depressão abaixo recua
 		# gradualmente até o masseter. O queixo pode ser largo ou afilado.
-		d.x += side * (cheek * 2.7 * curve + jawline * (2.2 * taper - 1.3 * length))
+		d.x += side * (cheek * 1.95 * curve + jawline * (2.2 * taper - 1.3 * length))
 		d.x += (p.x / 0.020) * base * 2.7 * taper
-		d.z += (cheek * 2.8 - muscle * 2.0) * curve + muscle * fullness * 2.7
+		d.z += (cheek * 1.86 - muscle * 0.95) * curve + muscle * fullness * 1.90
 		d.y += cheek * curve * 2.3 - length * 4.3 * smoothstep(0.025, 0.093, -p.y) * front
 		d.z += base * (2.8 * projection - 2.3 * maxf(cleft, 0.0) * exp(-pow(x / 0.005, 2.0)))
 		# Ponte, asas do nariz e arco do lábio têm perfis distintos. O
@@ -275,8 +280,15 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		d.z -= 2.2 * jaw_angle * jawline
 		# Rodar a ponta não alonga a base inteira do nariz.
 		var septum := Vector2(x / 0.0045, (p.y + 0.043) / 0.008)
-		d.y += elevation * 2.75 * nose_mask - 1.45 * column * exp(-septum.length_squared()) * plane
+		d.y += (elevation * 2.45 - bridge_len) * nose_mask - 1.45 * column * exp(-septum.length_squared()) * plane
 		d.z += column * 1.2 * exp(-septum.length_squared()) * plane
+		# A ponta avança à frente da asa e recobre a columela. Dar
+		# projeção somente à parte central preserva a abertura das narinas.
+		d.z += (1.36 - 0.46 * elevation) * nose_mask - 0.52 * nasal
+		# O arco entre os cantos da boca se abre suavemente nas laterais.
+		# A linha inteira acompanha a largura, inclusive o lábio inferior.
+		d.x += side * 1.55 * mouth_arc
+		d.y += 0.55 * mouth_arc
 		# Desenha os dois picos do arco do cupido acima da linha da boca.
 		# Os cantos sobem juntos para que os lábios continuem selados.
 		var bow := Vector2((x - 0.005) / 0.004, (low - 0.006) / 0.005)
@@ -287,13 +299,21 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		# definida com pouca gordura subcutânea. A massa do queixo
 		# desce em direção ao ângulo da mandíbula, sem alargar a boca.
 		var ridge_y := p.y + 0.023 - 0.31 * (x - 0.039)
-		var arc := exp(-pow((x - 0.049) / 0.020, 2.0) - pow(ridge_y / 0.010, 2.0)) * front
+		var arc := exp(-pow((x - 0.049) / 0.023, 2.0) - pow(ridge_y / 0.014, 2.0)) * front
 		var cheek_pad := cheek * (1.0 - smoothstep(-0.044, -0.013, p.y))
 		var mandibular := exp(-pow((x - 0.048) / 0.021, 2.0) - pow((low + 0.020 - 0.27 * (x - 0.046)) / 0.014, 2.0)) * front
-		d.x += side * (0.72 + 0.69 * curve) * arc
+		d.x += side * (-1.15 + 0.51 * curve) * arc
 		d.x += side * (0.58 + 0.81 * jaw_angle) * mandibular
 		d.y -= 1.52 * age * cheek_pad
-		d.z += (0.69 + 0.91 * leanness) * arc - (0.34 + 0.92 * leanness + 0.56 * age) * muscle
+		d.z += (-0.67 + 0.59 * leanness) * arc - (0.59 * leanness + 0.44 * age) * muscle
+		# Transição contínua do zigoma à bochecha e desta ao
+		# maxilar. A face externa recua menos em atletas jovens.
+		var outer := exp(-pow((x - 0.061) / 0.017, 2.0) - pow((p.y + 0.049) / 0.024, 2.0)) * front
+		d.z += (1.20 + 2.10 * pad) * muscle
+		d.x += side * (0.38 + 2.05 * pad) * outer
+		# O ângulo do maxilar pode ser largo, mas o osso converge
+		# abaixo dele, onde termina o masseter e começa o queixo.
+		d.x -= side * (1.06 if female else 0.41) * mandibular
 		d.z += mandibular * (0.82 + 0.40 * jaw_angle)
 		# As maçãs já têm volume na base. Limita só a soma dos ajustes
 		# extremos, deixando espaço para o movimento do sorriso.
@@ -412,7 +432,16 @@ static func fit(P: PackedVector3Array, H: float, rest := 0.18) -> Vector4:
 	# Uma órbita estreita pede menos fechamento de repouso. A pálpebra
 	# ainda percorre a abertura completa no último instante da piscada.
 	var lowered := rest * lerpf(0.46, 0.91, smoothstep(0.78, 1.28, gap))
-	return Vector4(clampf(gap, 0.6, 1.7), k, lowered, 0.0)
+	# O centro da órbita esculpida pode estar até 2 mm abaixo
+	# do centro do globo. Calibre a íris de repouso pela abertura
+	# de cada rosto. A pálpebra superior cobre um pouco mais a íris.
+	var eye := MhBase._centroid(P, MhBase._parts["olho_e"]["v"])
+	var center := (P[LID_UP].y + P[LID_DOWN].y) * 0.5
+	center -= (P[LID_UP].y - P[LID_DOWN].y) * 0.35 * lowered
+	var bias := clampf(center - eye.y + 0.00054 * k, -0.00175 * k, 0.00028 * k)
+	# UV2 mede 0,5 em 6,1 mm. A compensação acompanha a rotação
+	# dos olhos, sem mover a geometria das pálpebras ou a lágrima.
+	return Vector4(clampf(gap, 0.6, 1.7), k, lowered, bias * (0.5 / 0.0061))
 
 
 static func setup(m: ShaderMaterial) -> void:

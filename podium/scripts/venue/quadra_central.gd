@@ -131,10 +131,18 @@ func _anel(parent: Node3D) -> void:
 
 
 func _process(_dt: float) -> void:
-	var cam := get_viewport().get_camera_3d()
+	# Também cobre câmeras externas e a troca de lente com a prova parada.
+	sync_camera(get_viewport().get_camera_3d())
+
+
+## A teleobjetiva pode ficar atrás das primeiras fileiras. Usar a
+## posição final da lente, já com o afastamento e a mola da transmissão.
+func sync_camera(cam: Camera3D) -> void:
 	if cam != null and perto != null:
 		var p := to_local(cam.global_position)
-		perto.visible = p.z < HZ - 0.4 or p.y > 26.0
+		var corner := clampf(absf(p.x) - (HX - CANTO), 0.0, CANTO)
+		var wall := HZ - CANTO + sqrt(maxf(0.0, CANTO * CANTO - corner * corner))
+		perto.visible = p.z < wall - 0.4 or p.y > 26.0
 
 
 # ------------------------------------------------------------------ beira da quadra

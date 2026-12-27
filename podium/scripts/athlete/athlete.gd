@@ -2273,6 +2273,20 @@ func _leva(a: int, dw: Vector3, de: Vector3, Q: Array[Quaternion], P: PackedVect
 	var dir := to.normalized()
 	var pole := up + de * 1.5 + dw * 0.35
 	pole -= dir * pole.dot(dir)
+	# A projeção no plano novo pode trocar de lado ao passar pela
+	# extensão. Transporta a dobra original com o deslocamento do
+	# punho. O desvio da pele só precisa abrir um pouco o cotovelo,
+	# mesmo junto à cabeça no arremesso. O punho continua no alvo.
+	# No rolamento o antebraço se fecha contra a cabeça. Nessa
+	# posição o eixo local cruza a direção do punho. Conservar o
+	# plano de dobra capturado evita uma inversão durante a queda.
+	if (a == Bn.BRACO_E or a == Bn.BRACO_D) and not (mode == 0 and clip == "rolar"):
+		var bend := dir.cross(Q[a] * Vector3.LEFT)
+		if bend.length_squared() > 0.01:
+			bend = bend.normalized()
+			var projected := pole.normalized()
+			var trust := smoothstep(-0.25, 0.82, bend.dot(projected)) * smoothstep(0.0, 0.12 * l1, pole.length())
+			pole = bend.lerp(projected, trust)
 	if pole.length_squared() < 0.000004:
 		return
 	pole = pole.normalized()
@@ -2574,6 +2588,13 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 			var foot := leg + 2
 			var mix := float(ball_touch["w"])
 			goal = goal.lerp(ball_touch["pos"], mix)
+			# Na inversão de posse o alvo pode nascer atrás de um pé que
+			# ainda avançava. Limita a viagem em relação à bacia, antes
+			# de resolver o joelho e a sola. Os apoios ficam livres deste
+			# ajuste, assim como as batidas marcadas de passe e chute.
+			if dt > 0.0001 and dt <= 0.055 and inertia._n > 1 and mix < 1.0:
+				var previous := P[leg] + q0 * _previous_reach(leg)
+				goal = previous.move_toward(goal, dt * 14.0 * u)
 			# O pé chega de ponta na corrida. Ao tocar, alinhe o solado com
 			# o gramado sem apagar a abertura lateral do tornozelo.
 			var heading := Q[foot] * Vector3.BACK
@@ -3005,6 +3026,14 @@ func hand_contact(side: int, target: Vector3, elbow_dir: Vector3, palm_dir: Vect
 		sk.set_bone_pose_rotation(arm + i, pose.q[arm + i])
 
 
+## Vetor até o punho/tornozelo no espaço do pai, na última pose visível.
+## Inclui o apoio e a correção da pele, ausentes na pose base de Inertia.
+func _previous_reach(a: int) -> Vector3:
+	var upper: Vector3 = gp[a + 1] - gp[a]
+	var lower: Vector3 = gp[a + 2] - gp[a + 1]
+	return sk.get_bone_pose_rotation(a) * (upper + sk.get_bone_pose_rotation(a + 1) * lower)
+
+
 ## Dois ossos até o alvo. Dobra: cotovelo e joelho com o eixo certo do corpo.
 func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVector3Array, arm: bool, left: bool, dynamic := false) -> void:
 	var b := a + 1
@@ -3016,6 +3045,7 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 	var l2 := rb.length()
 	var S := P[a]
 	var T: Vector3 = g["pos"]
+	var moving := dynamic and _adt > 0.0001 and _adt < 0.075 and inertia._n > 1
 	var hand_q: Quaternion
 	var has_hand := g.has("dedos")
 	if has_hand:
@@ -3064,6 +3094,28 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 			var radius := lerpf(initial.length(), minf(goal.length(), l1 + l2), w)
 			if ray.length_squared() > 0.0001:
 				path = S + ray.normalized() * radius
+		elif dynamic and arm and g.has("polo") and not g.has("polo_w") and not g.has("apoio"):
+			# Ao pedir a bola com a mão acima do ombro, a passagem
+			# se dá pela frente do corpo. O cotovelo permanece dobrado
+			# em vez de recuar até a clavícula e trocar de lado.
+			var initial := P[c] - S
+			var goal := T - S
+			var from := initial.normalized()
+			var toward := goal.normalized()
+			var front := Q[Bn.PEITO] * Vector3.BACK
+			var mid := from + toward
+			mid += front * maxf(0.0, 1.2 - mid.dot(front)) * (1.0 - smoothstep(-0.80, 0.05, from.dot(toward)))
+			if mid.length_squared() > 0.0001 and initial.length() > 0.02 and goal.length() > 0.02:
+				mid = mid.normalized()
+				var ray := from.slerp(mid, w).slerp(mid.slerp(toward, w), w)
+				path = S + ray * lerpf(initial.length(), minf(goal.length(), l1 + l2), w)
+		elif moving and not arm and mode == 5 and g.has("bounded") and _knee_dt[0 if left else 1] > 0.0:
+			# A perna abandona o apoio para chutar. A pose base já vinha
+			# encolhendo a canela, mas a sola continuava presa no gramado.
+			# Começa na posição vista e retoma a ação antes do contato.
+			var previous := S + Q[par] * _previous_reach(a)
+			var takeoff := 1.0 - smoothstep(0.0, 0.62, w)
+			path += (previous - P[c]) * (takeoff * (1.0 - w))
 		T = path
 	var to := T - S
 	var dist := clampf(to.length(), absf(l1 - l2) + 0.01, (l1 + l2) * 0.9995)
@@ -3098,7 +3150,6 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 	# de uma vez. O plano da dobra gira em volta da reta até o alvo,
 	# sem alterar o alcance nem o quadro de contato. Mesmo com a perna
 	# estendida o eixo anatômico define o lado certo do joelho.
-	var moving := dynamic and _adt > 0.0001 and _adt < 0.075 and inertia._n > 1
 	if moving and (arm or g.has("polo")):
 		var axis := Vector3.LEFT if arm else Vector3.RIGHT
 		var natural := dir.cross(Q[a] * axis)
@@ -3109,7 +3160,11 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 			pole = natural.rotated(dir, natural.signed_angle_to(pole, dir) * w)
 		# Perto da singularidade o polo pode trocar de lado. Transporta
 		# o plano anterior e limita apenas a rotação axial, não o golpe.
-		var last := dir.cross(Q[par] * sk.get_bone_pose_rotation(a) * axis)
+		var prev_dir := (Q[par] * _previous_reach(a)).normalized()
+		var hinge := Q[par] * sk.get_bone_pose_rotation(a) * axis
+		var last := dir.cross(hinge)
+		if prev_dir.length_squared() > 0.99 and prev_dir.dot(dir) > -0.9999:
+			last = Quaternion(prev_dir, dir) * prev_dir.cross(hinge)
 		if last.length_squared() > 0.06:
 			last = last.normalized()
 			var speed := 16.0 if arm else 13.0

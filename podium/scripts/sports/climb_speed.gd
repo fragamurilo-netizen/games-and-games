@@ -446,8 +446,8 @@ func _foe() -> void:
 	var i := int(s["i"])
 	var tk: Dictionary = seq[i]
 	var L := lv()
-	var per := lerpf(0.40, 0.256, clampf(L, 0, 1.08)) * _rivk() * rng.randf_range(0.93, 1.07)
-	if rng.randf() < lerpf(0.045, 0.012, clampf(L, 0, 1)):
+	var per := lerpf(0.40, 0.256, clampf(L, 0, 1.08)) * _rivk() * rng.randf_range(0.93, 1.07) * (1.0 - 0.06 * side_plan(1))
+	if rng.randf() < lerpf(0.045, 0.012, clampf(L, 0, 1)) * (1.0 + 0.4 * side_plan(1)):
 		_slip(1, "")
 		return
 	if bool(tk["skip"]) and rng.randf() < lerpf(0.10, 0.80, clampf(L, 0, 1)):
@@ -483,8 +483,8 @@ func _sim_time(i: int) -> float:
 	if rng.randf() < lerpf(0.10, 0.03, clampf(L, 0, 1)):
 		return 99.0
 	var n := 22.0 - 3.0 * 0.45 - (3.0 * lerpf(0.10, 0.80, clampf(L, 0, 1)) * 0.85)
-	var tt := lerpf(0.30, 0.14, clampf(L, 0, 1)) + n * lerpf(0.40, 0.256, L) * _rivk() * rng.randf_range(0.97, 1.04)
-	while rng.randf() < lerpf(0.5, 0.2, clampf(L, 0, 1)):
+	var tt := lerpf(0.30, 0.14, clampf(L, 0, 1)) + n * lerpf(0.40, 0.256, L) * _rivk() * rng.randf_range(0.97, 1.04) * (1.0 - 0.06 * athlete_plan(i))
+	while rng.randf() < lerpf(0.5, 0.2, clampf(L, 0, 1)) * (1.0 + 0.4 * athlete_plan(i)):
 		tt += 0.45
 	return tt
 

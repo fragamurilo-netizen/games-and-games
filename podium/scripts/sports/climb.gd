@@ -978,10 +978,11 @@ func _close() -> void:
 func _lead_mark(i: int) -> float:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
 	var n := LEAD_N
-	var tg := n * (0.60 + 0.48 * u) + rng.randfn(0.0, 3.0)
+	var reach := athlete_plan(i)
+	var tg := n * (0.60 + 0.48 * u) + rng.randfn(-0.5 * reach, 3.0 + 0.7 * reach)
 	if tg >= n - 0.5 and rng.randf() < 0.5 + 0.3 * u:
 		# topo: os fortes sobem mais depressa
-		return n + 0.6 + 0.3 * clampf(lerpf(0.28, 0.55, u) + rng.randfn(0.0, 0.08), 0.05, 0.75)
+		return n + 0.6 + 0.3 * clampf(lerpf(0.28, 0.55, u) + 0.052 * reach + rng.randfn(0.0, 0.08), 0.05, 0.75)
 	return clampf(floorf(tg), 6.0, n - 1.0) + (0.5 if rng.randf() < 0.55 else 0.0)
 
 
@@ -999,14 +1000,17 @@ func _rivals_try() -> void:
 func rival_mark(i: int) -> float:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
 	var hd: float = [0.0, 0.06, 0.14, 0.09][clampi(attempt, 0, 3)]
-	var ptop := clampf(0.25 + 0.66 * u - hd, 0.03, 0.93)
+	# Nos blocos mais difíceis o salto alcança a última agarra,
+	# mas a recepção instável pode derrubar antes da zona.
+	var reach := athlete_plan(i)
+	var ptop := clampf(0.25 + 0.66 * u - hd + (hd - 0.04) * reach, 0.03, 0.93)
 	var r := rng.randf()
 	var k := mini(rng.randi_range(0, 3), rng.randi_range(0, 5))
 	if r < ptop:
 		return 25.0 - 0.1 * k
 	if r < ptop + (1.0 - ptop) * 0.55:
 		return 10.0 - 0.1 * k
-	if r < ptop + (1.0 - ptop) * 0.88:
+	if r < ptop + (1.0 - ptop) * (0.88 - 0.08 * reach):
 		return 5.0 - 0.1 * k
 	return 0.0
 

@@ -4,6 +4,7 @@ extends RefCounted
 
 const M := Ui.M
 const INK := Brand.INK
+const Scouting := preload("res://scripts/ui/scouting.gd")
 const SEX := {"m": "masculino", "f": "feminino", "x": "misto"}
 
 
@@ -153,6 +154,8 @@ static func loading(g: Node, h: Hud) -> void:
 ## Cada prova interpreta o plano nos seus próprios cálculos de movimento,
 ## esforço ou posicionamento. A opção central mantém o ajuste original.
 const PLANS := {
+	"winter": ["Curva curta", "Vire com mais agilidade. A lâmina perde embalo.",
+		"Linha longa", "Ganhe velocidade. Antecipe a troca de borda."],
 	"race_track": ["Final forte", "Saída gradual. Mais velocidade nos últimos 40 m.",
 		"Explosão", "Acelere mais na saída. O ritmo cai antes da linha."],
 	"field_jump": ["Passos curtos", "Mais controle da passada e menos velocidade na chamada.",
@@ -290,15 +293,33 @@ static func intro(g: Node, h: Hud) -> void:
 		var q: Dictionary = ps[i]
 		var tag := "" if not ev.get("time", false) else (", capitã" if str(q.get("sexo", "m")) == "f" else ", capitão")
 		var px := h.W - pw - M + 60.0 * (1.0 - u)
-		var ph := h.profile(q, px, 62, pw, tag, ev)
-		if ps.size() > 1:
+		var ph := Scouting.draw(g, h, px, 62, pw) if g.show_matchup else h.profile(q, px, 62, pw, tag, ev)
+		if g.show_matchup:
+			var line := 62.0 + ph + 27.0
+			for side in 2:
+				var arrow := Vector2(px + 26 + (pw - 52) * side, line)
+				h.key(arrow, "left" if side == 0 else "right", 26)
+				h.clickables.append([Rect2(arrow.x - 24, line - 22, 52, 44), "match_prev" if side == 0 else "match_next"])
+			h.text(Vector2(px + pw * 0.5, line), "Trocar rival", 20, Hud.WHITE, "texto_forte", 0, 4)
+		elif ps.size() > 1:
 			var opponent := "Adversária" if q.get("sexo", "m") == "f" else "Adversário"
 			h.text(Vector2(px, 62 + ph + 26), "Você" if q.get("eu", false) else opponent, 20, Hud.WHITE, "texto_forte", -1, 5)
 			h.text(Vector2(px + pw, 62 + ph + 26), "%d de %d" % [i + 1, ps.size()], 20, Hud.WHITE, "numero", 1, 5)
 	_strategy(g, h, x, minf(555.0, h.W * 0.43))
 	h.al = 1.0
 	if g.sport.pt > 0.4:
-		h.hint("{ok} começar     {left}{right} ver os atletas" if ps.size() > 1 else "{ok} começar", -1, 30)
+		if ps.size() < 2:
+			h.hint("{ok} começar")
+			return
+		var prefix := "{ok} começar     {left}{right} " + ("rival" if g.show_matchup else "ver os atletas")
+		var action := "Biografia" if g.show_matchup else "Comparar"
+		var prompt := prefix + "     " + ("{guide} " if g.guide_shortcut() else "") + action
+		var sz := minf(27.0, 27.0 * (h.W - 2.0 * M) / h.hint_w(prompt, 27.0))
+		h.hint(prompt, -1, sz)
+		var left := (h.W - h.hint_w(prompt, sz)) * 0.5
+		var start := left + h.hint_w(prefix, sz)
+		if Hud.tips != 2:
+			h.clickables.append([Rect2(start, h.H - 84, h.W - left - start + 15, 64), "matchup"])
 
 
 # ------------------------------------------------------------------ pausa
@@ -357,15 +378,15 @@ static func _selector(g: Node, h: Hud) -> void:
 	var width := minf(590.0, h.W - M - minf(410.0, h.W * 0.32) - x - 36)
 	var r := Rect2(x, 34, width, 73)
 	var k: int = g.format
-	var accent: Color = [Hud.CHALK, Hud.TEAL, Hud.GOLD, Hud.CORAL][k]
+	var accent: Color = [Hud.CHALK, Hud.TEAL, Hud.GOLD, Hud.CORAL, Color("#7CCDFB")][k]
 	h.slab(r, Color(INK, 0.94), 22)
 	h.clickables.append([r, "formato"])
 	h.draw_rect(Rect2(x, 34, 5, 73), accent)
 	var kw := h.key(Vector2(x + 17, 71), "guide", 28)
 	var label := x + kw + 31
 	var room := r.end.x - label - 15
-	# Os indicadores de modo começam 76 pontos antes da borda.
-	h.text(Vector2(label, 54), "Modo  ·  " + str(g.FORMATS[k]), 24, accent, "destaque", -1, 0, room - 74)
+	# Margem da sequência de modos.
+	h.text(Vector2(label, 54), "Modo  ·  " + str(g.FORMATS[k]), 24, accent, "destaque", -1, 0, room - 88)
 	var sub := "Vale sua melhor marca"
 	if k == g.Format.TRAINING:
 		sub = "Ritmo reduzido e guia passo a passo"
@@ -373,9 +394,11 @@ static func _selector(g: Node, h: Hud) -> void:
 		sub = "Difícil   ·   %d de %d ouros" % [Save.d["elite"].size(), DB.sports.size()]
 	elif k == g.Format.SERIES:
 		sub = "Supere o mesmo rival duas vezes   ·   %d/%d" % [Save.d["series"].size(),DB.sports.size()]
+	elif k == g.Format.LOCAL:
+		sub = "2 jogadores   ·   Um controle, por turnos"
 	h.text(Vector2(label, 86), sub, 18, Hud.WHITE, "texto_forte", -1, 0, room)
 	for i in g.FORMATS.size():
-		h.draw_rect(Rect2(r.end.x - 76 + i * 16, 52, 11, 5), accent if i == k else Color(Hud.WHITE, 0.23))
+		h.draw_rect(Rect2(r.end.x - 92 + i * 16, 52, 11, 5), accent if i == k else Color(Hud.WHITE, 0.23))
 
 
 ## No treino é possível estudar uma ação por vez sem perder o instante da jogada.

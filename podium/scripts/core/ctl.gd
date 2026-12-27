@@ -46,6 +46,39 @@ static var bot_aim := Vector2.ZERO
 static var bot_pad := false        # testes: o robô joga mandando eventos de um controle, e o jogo lê como leria os de uma pessoa
 static var bot_gain := 9.0         # escala que a prova em teste dá à alavanca de mira
 static var mouse_sens := 1.0
+## Cada eixo mede intervenção acima ou abaixo da calibragem competitiva.
+## Os perfis são processados ao mudar as opções, fora do passo de física.
+const GUIDES := ["Acessível", "Competitivo", "Simulação"]
+const LEVELS := ["Do perfil", "Mínimo", "Baixo", "Padrão", "Alto", "Máximo"]
+const AXES := ["aux_pos", "aux_dir", "aux_exec", "aux_tempo", "aux_eq"]
+enum Aid { POSITION, DIRECTION, ACTION, TIMING, BALANCE }
+static var _guidance := PackedFloat32Array([0.0,0.0,0.0,0.0,0.0])
+
+
+static func configure_aids(options: Dictionary) -> void:
+	var preset := clampi(int(options.get("ajuda",1)),0,2)
+	options["ajuda"] = preset
+	for i in AXES.size():
+		var key: String = AXES[i]
+		var choice := clampi(int(options.get(key,0)),0,LEVELS.size()-1)
+		options[key] = choice
+		_guidance[i] = float(1-preset) if choice == 0 else (choice-3)*0.5
+
+
+static func aid(axis: Aid) -> float:
+	return 0.0 if bot_on else _guidance[axis]
+
+
+static func flick_threshold() -> float:
+	return 0.68 - 0.16 * aid(Aid.ACTION)
+
+
+## Peso da direção intencional e do corredor livre, sem alterar a velocidade da bola.
+static func pass_score(angle: float, distance_k: float, gap: float, controlled: bool) -> float:
+	var guide := aid(Aid.DIRECTION) if controlled else 0.0
+	return -angle * (3.2 - 0.85 * guide) - distance_k * 1.2 + minf(gap,2.5) * (0.25 + 0.20 * guide)
+
+
 static var stick_sens := 1.0
 const CURVES := ["Linear", "Progressiva", "Rápida"]
 static var curve := 1
@@ -261,7 +294,7 @@ static func gesture(v: Vector2) -> void:
 	flick = Vector2.ZERO
 	if v.length() < 0.35:
 		_centered = true
-	elif v.length() >= 0.68 and _centered:
+	elif v.length() >= flick_threshold() and _centered:
 		_centered = false
 		if not _hold:
 			flick = Vector2(v.x, -v.y).normalized()
@@ -438,6 +471,17 @@ static func _key(list: Array) -> bool:
 		if _key_down.has(k) or Input.is_physical_key_pressed(k):
 			return true
 	return false
+
+
+## O intervalo de leitura já foi consumido. Mantém eixos e botões
+## sustentados sem repetir toque, soltura, toque duplo ou gesto da alavanca.
+static func continue_sample() -> void:
+	# O deslocamento acumulado pertence ao mesmo instante do disparo.
+	# A mira precisa estar inteira no primeiro passo, inclusive na soltura.
+	aim = Vector2.ZERO
+	_prev = _now
+	_retaps.clear()
+	flick = Vector2.ZERO
 
 
 static func held(b: String) -> bool:

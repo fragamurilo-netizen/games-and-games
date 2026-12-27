@@ -3,6 +3,9 @@ extends RefCounted
 ## Um boletim por confronto, capturado antes que a fase seguinte troque os
 ## adversários ou zere os placares. Somente leitura da simulação.
 var games: Array = []
+var counts := {}
+var opening_plan := 0.0
+var stage_totals: Array = []
 var peak := 0.0
 var max_rally := 0
 var game_start := 0.0
@@ -20,7 +23,16 @@ var in_fall := false
 var in_air := false
 
 
+## O evento é emitido no contato, nunca ao redesenhar o HUD ou rever o lance.
+func tally(label: String, side: int, amount := 1) -> void:
+	if not counts.has(label):
+		counts[label] = [0,0]
+	counts[label][side] += amount
+
+
 func begin(s: Node) -> void:
+	counts.clear()
+	opening_plan = s.game_plan
 	game_start = s.t
 	max_rally = 0
 
@@ -63,8 +75,10 @@ func sample(s: Node) -> void:
 				var r: Dictionary = s.run[s.me]
 				if float(r.get("done", -1)) <= 0:
 					peak = maxf(peak, float(r.get("v", 0)))
-		"racket", "volley":
+		"racket":
 			max_rally = maxi(max_rally, s.rally)
+		"volley":
+			max_rally = maxi(max_rally, s.rally + s.extra_contacts)
 
 
 func close(s: Node, win: bool, score: String) -> void:
@@ -77,7 +91,7 @@ func close(s: Node, win: bool, score: String) -> void:
 		if pos.size() == 2 and pos[0] + pos[1] > 0.03:
 			var portion := roundi(pos[0] * 100.0 / (pos[0] + pos[1]))
 			rows.append(["Posse de bola", "%d%%" % portion, "%d%%" % (100-portion)])
-		var metrics := {"chutes":"Finalizações", "defesas":"Defesas", "passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "profundidade":"Em profundidade","cruzamentos":"Cruzamentos", "colocados":"Chutes colocados", "elastico":"Elásticos", "puxada_v":"Puxadas em V","croquetas":"Croquetas", "cabecadas":"Cabeçadas", "desvios":"Desvios", "carrinhos":"Carrinhos", "atritos":"Discussões", "empurroes":"Empurrões", "rasteiros":"Chutes rasteiros", "coberturas":"Por cobertura", "primeira":"De primeira", "roubos":"Roubadas",
+		var metrics := {"chutes":"Finalizações", "defesas":"Defesas", "passes":"Passes tentados", "completos":"Passes completos", "dribles":"Dribles tentados", "profundidade":"Em profundidade","cruzamentos":"Cruzamentos", "colocados":"Chutes colocados", "elastico":"Elásticos", "puxada_v":"Puxadas em V","croquetas":"Croquetas", "cabecadas":"Cabeçadas", "desvios":"Desvios", "carrinhos":"Carrinhos","carrinhos_limpos":"Carrinhos na bola","pressao_alta":"Recuperações no terço final","escapadas":"Bolas que escaparam", "atritos":"Discussões", "empurroes":"Empurrões", "rasteiros":"Chutes rasteiros", "coberturas":"Por cobertura", "primeira":"De primeira", "roubos":"Roubadas",
 			"adiantadas":"Toques longos", "roladas_gk":"Reposições rasteiras", "lancamentos_gk":"Lançamentos do goleiro", "interceptacoes_gk":"Saídas do goleiro", "espalmadas":"Espalmadas", "encaixes":"Encaixes", "rebotes":"Rebotes"}
 		if label == "basket":
 			metrics = {"chutes":"Arremessos", "cestas":"Cestas de quadra", "tri_ok":"De fora do arco", "ll":"Lances livres", "ll_ok":"Lances livres convertidos", "rebotes":"Rebotes", "ofensivos":"Rebotes ofensivos", "tocos":"Tocos",
@@ -95,12 +109,35 @@ func close(s: Node, win: bool, score: String) -> void:
 			rows.append(["Pedidos de let" if s.kind == "squash" else "Saques repetidos",str(d["let"])])
 		if d.get("pts",0) > 0:
 			rows.append(["Trocas por ponto",Sport.num(float(d["ral"]) / d["pts"],1)])
+	elif label == "baseball":
+		rows.append(["Rebatidas válidas",str(s.hits[0]),str(s.hits[1])])
+		rows.append(["Entradas disputadas",str(mini(s.inn,s.maxinn+2))])
+	elif label == "cricket":
+		rows.append(["Bolas no limite ou além",str(s.fours[0]),str(s.fours[1])])
+		rows.append(["Wickets perdidos",str(s.wk[0]),str(s.wk[1])])
+	elif label == "grapple":
+		rows.append(["Shidos" if s.judo else "Avisos",str(s.shido[0]),str(s.shido[1])])
+		if s.judo:
+			rows.append(["Waza-ari",str(s.waza[0]),str(s.waza[1])])
+	elif label == "fight" and counts.has("Golpes tentados"):
+		var pct := ["Precisão dos golpes"]
+		for side in 2:
+			var n := int(counts["Golpes tentados"][side])
+			pct.append("%d%%" % roundi(float(counts.get("Golpes efetivos",[0,0])[side])*100.0/n) if n > 0 else "—")
+		rows.append(pct)
+	for key: String in counts:
+		rows.append([key,str(counts[key][0]),str(counts[key][1])])
 	if max_rally > 0:
 		rows.append(["Maior sequência",str(max_rally) + " toques"])
 	rows.append(["Tempo de jogo",duration(s.t - game_start, 1)])
 	if label == "volley" and s.set_target > 1:
 		for i in s.set_scores.size():
 			rows.append(["%dº set" % (i+1),s.set_scores[i]])
+	# O relatório grava a abertura de cada confronto. Mudanças no intervalo
+	# não podem reescrever o histórico das rodadas anteriores.
+	if TelasProvas.PLANS.has(label):
+		rows.append(["Seu plano inicial",TelasProvas.choice(s.ev,opening_plan)[0]])
+		rows.append(["Preferência do adversário",TelasProvas.choice(s.ev,s.athlete_plan(s.foe))[0]])
 	games.append({"round":s.NAMES[s.stage], "foe":s.foe_p()["pais"],"score":score,"won":win,"rows":rows})
 
 
@@ -124,6 +161,47 @@ func individual(s: Node, results: Array) -> Array:
 		var gap := absf(float(mine["valor"]) - float(results[ref]["valor"]))
 		rows.append(["Vantagem sobre o segundo" if pos == 0 else "Diferença para o ouro",
 			Sport.num(gap, 3 if s.ev["un"] == "s" else int(s.ev.get("dec",2))) + " " + str(s.ev["un"])])
+	if TelasProvas.PLANS.has(s.ev["script"]):
+		rows.append(["Seu plano final",TelasProvas.choice(s.ev,s.game_plan)[0]])
+		if results.size() > ref:
+			var opponent: Dictionary = results[ref]["p"]
+			rows.append(["Plano de " + str(opponent["sobrenome"]),TelasProvas.choice(s.ev,Person.preference(opponent,s.ev))[0]])
+	match s.ev["script"]:
+		"routine":
+			if not s.my_panel.is_empty():
+				rows.append(["Dificuldade", Sport.num(s.me_v.p.d_score(), 1)])
+				rows.append(["Execução", Sport.num(GymPerf.panel_avg(s.my_panel), 3)])
+				rows.append(["Penalidades", Sport.num(s.me_v.p.pen, 2)])
+		"field_throw","field_jump","surf","skate","climb":
+			if not s.marks.is_empty() and not s.marks[s.me].is_empty():
+				var attempts: Array = s.marks[s.me]
+				for j in attempts.size():
+					var value := float(attempts[j])
+					var name := "Tentativa %d" % (j+1)
+					if s.ev["script"] == "surf":
+						name = "Onda %d" % (j+1)
+					elif s.ev["script"] == "skate":
+						name = "Manobra %d" % (j-1) if s.tipo == "rua" and j >= 2 else "Volta %d" % (j+1)
+					var mark := Sport.num(value,s.dec) if value >= 0.0 else "Sem marca"
+					if s.ev["script"] == "climb" and s.lead:
+						mark = s._lead_txt(value)
+					rows.append([name,mark])
+		"boat_race":
+			var boat: Dictionary = s.run[s.me]
+			rows.append(["Remadas", str(boat["n"])])
+			rows.append(["Energia restante","%d%%" % roundi(100.0 * float(boat["E"]))])
+		"race_pace":
+			rows.append(["Energia restante","%d%%" % roundi(100.0 * float(s.run[s.me]["E"]))])
+		"winter":
+			rows.append_array(s.winter_rows())
+		"slalom":
+			for boat: Dictionary in s.run:
+				if boat["i"] == s.me:
+					rows.append(["Portas perdidas na última descida",str(boat["miss"])])
+					if s.tipo == "slalom":
+						rows.append(["Penalidade na última descida","%d s" % int(boat["pen"])])
+		"pentathlon":
+			rows.append_array(stage_totals)
 	if peak > 0.0:
 		rows.append(["Velocidade máxima",Sport.num(peak * 3.6,1) + " km/h"])
 	if s.ev["script"] in ["skate","dirt"]:
@@ -137,7 +215,7 @@ func individual(s: Node, results: Array) -> Array:
 		else:
 			rows.append(["Tempo no vácuo",duration(draft_seconds)])
 	if s.ev["script"] == "race_track" and not s.run.is_empty():
-		var reaction := float(s.run[s.me].get("react", 0.0))
+		var reaction := float(s.react)
 		if reaction > 0.0:
 			rows.append(["Tempo de reação", "%d ms" % roundi(reaction*1000)])
 	if s.ev["script"] == "lifting":

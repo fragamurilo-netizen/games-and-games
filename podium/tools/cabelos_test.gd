@@ -59,7 +59,9 @@ func _ready() -> void:
 			var r := HairCards.build(AthleteBody.FIOS[estilo], P, J, H, Color(0.1, 0.07, 0.05), 0.0, spec)
 			var pos: PackedVector3Array = r["arrays"][Mesh.ARRAY_VERTEX]
 			var cu: PackedFloat32Array = r["arrays"][Mesh.ARRAY_CUSTOM0]
-			var ruim := 0
+			var ruim := 0 if _valid_lods(r, pos.size()) else 1
+			if ruim > 0:
+				print("FALHA no nível de detalhe de ", estilo)
 			for p in pos:
 				if not p.is_finite():
 					ruim += 1
@@ -111,3 +113,22 @@ func _ready() -> void:
 			print("%s %-14s %6d pontos  %4.1f%% fundo, %4.1f%% sob a pele%s%s" % [sexo, estilo, pos.size(), pc, fundo, ", %4.1f%% do couro da frente sem fio" % falta if preso else "", "  FALHA" if mal else ""])
 	print("cabelos: %d falhas" % falhas)      # o CI procura " 0 falhas"
 	get_tree().quit(1 if falhas > 0 else 0)
+
+
+## A silhueta usa os mesmos vértices em todos os níveis. O índice
+## da camada distante precisa referenciar a malha deformada do corte.
+func _valid_lods(surface: Dictionary, count: int) -> bool:
+	var indices: PackedInt32Array = surface["arrays"][Mesh.ARRAY_INDEX]
+	var last := indices.size()
+	if last == 0 or last % 3 != 0:
+		return false
+	var levels: Dictionary = surface["lods"]
+	for size: float in levels:
+		var lighter: PackedInt32Array = levels[size]
+		if lighter.is_empty() or lighter.size() % 3 != 0 or lighter.size() >= last:
+			return false
+		for i in lighter:
+			if i < 0 or i >= count:
+				return false
+		last = lighter.size()
+	return true

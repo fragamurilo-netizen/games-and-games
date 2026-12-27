@@ -5,10 +5,12 @@ render_mode cull_disabled;
 // das lâminas que chegam até ali. Perto da câmera viram tufos de verdade; longe, somem e fica a textura do piso.
 // Também pinta as linhas: a mesma grama, com tinta (uniform tinta), nasce em cima da malha da linha.
 #include "grama.gdshaderinc"
+#include "turf_pressure.gdshaderinc"
 uniform float camadas = 6.0;
 uniform float base_dy = 0.0;          // linhas: a malha fica um tico acima do gramado
 uniform vec4 tinta : source_color = vec4(0.0);
 uniform float vento = 1.0;
+uniform float geometry_radius = 0.0;
 uniform float longe = 1.0;            // 1 = tufos grossos também à meia distância (qualidade alta)
 uniform sampler2D mascara : filter_linear, repeat_disable, hint_default_white;
 uniform vec4 masc_r = vec4(0.0, 0.0, 0.0, 0.0);   // origem x, z e 1 / tamanho da máscara
@@ -59,6 +61,11 @@ void fragment() {
 	if (max(v1, v2) <= 0.0) { discard; }
 	float wear = turf_wear(p);
 	float top = 1.0 - 0.8 * wear;
+	vec2 dist_eye = p - CAMERA_POSITION_WORLD.xz;
+	if (dot(dist_eye,dist_eye) < 49.0) {
+		top *= 1.0 - 0.83 * flattening(p);
+		if (geometry_radius > 0.0) { top *= mix(0.30, 1.0, smoothstep(0.37, 0.91, length(wp - CAMERA_POSITION_WORLD) / geometry_radius)); }
+	}
 	if (masc_r.z > 0.0) { top *= texture(mascara, (p - masc_r.xy) * masc_r.zw).r; }
 	if (lay > top) { discard; }
 	// vento: rajadas que atravessam o campo e um tremor fino; a ponta anda mais que a raiz

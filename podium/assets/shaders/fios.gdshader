@@ -23,6 +23,7 @@ varying vec4 fio;
 varying float beira;               // de um lado ao outro da fita, -1 a 1 (os vértices vêm em pares)
 varying vec3 dir;
 varying vec3 tinta;
+varying float fiber_variance;
 
 float h1(float x) {
 	return fract(sin(x * 12.9898) * 43758.5453);
@@ -100,7 +101,7 @@ void fragment() {
 	float bundle = sin(31.0 * fio.x + 3.25 * fio.y + 1.3 * tuft);
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
 	// cor de cabelo de verdade: menos saturada, nunca preta de todo nem creme estourado
-	c = mix(vec3(l), c, 0.74) * min(1.0, 0.205 / max(l, 0.001));
+	c = mix(vec3(l), c, 0.74) * min(1.0, 0.174 / max(l, 0.001));
 	c = max(c * 0.76, vec3(0.007, 0.0052, 0.0042)) * (1.0 + 0.19 * bundle);
 	float along = uv.x * 700.0 + 0.45 * sin(fio.x * 91.0 + fio.y * 10.0);
 	float perto = clamp(1.4 - fwidth(along), 0.0, 1.0);
@@ -124,7 +125,17 @@ void fragment() {
 	float copper = smoothstep(0.11,0.35,hair_col.r - hair_col.g) * (1.0 - smoothstep(0.20,0.46,hair_col.b));
 	float root = 1.0 - smoothstep(0.20,0.83,fio.y);
 	c *= mix(vec3(1.0), vec3(0.72,0.59,0.48) * (1.0 - 0.23 * root + 0.19 * (fio.x - 0.5)), copper);
-	c *= mix(0.88, 1.0, smoothstep(0.21, 0.88, fio.y));
+	// O feixe clareia em direção à superfície. Na parte interna a
+	// absorção natural é maior, sobretudo nos cabelos claros.
+	float shell = smoothstep(0.055, 0.71, fio.z);
+	float depth = max(0.0, 1.0 - 0.56 * shell - 0.44 * smoothstep(0.06, 0.70, fio.y));
+	float flaxen = smoothstep(0.052, 0.26, l);
+	c *= mix(1.0, 0.66 - 0.32 * flaxen, depth);
+	// Cada grupo possui um perfil curvo. Retira os sulcos menores
+	// que um pixel sem eliminar o volume do cartão inteiro.
+	float fan = arc * 2.22 + sweep + fio.x;
+	float channel = sin(TAU * fan) * (1.0 - smoothstep(0.29, 0.81, fwidth(fan)));
+	c *= 1.0 + (0.25 + 0.09 * flaxen) * channel;
 	c *= mix(0.85, 1.18, ribbon) * mix(1.0, 0.43 + 0.09 * ribbon, molha);
 	// cabelo crespo prende a luz entre os cachos: escuro por dentro, sem o tom de poeira nas pontas
 	c *= mix(1.0, mix(0.52, 0.85, smoothstep(0.03, 0.14, l)), crespo);
@@ -135,9 +146,10 @@ void fragment() {
 	// Pontas e raízes não terminam em linha reta. A fita muda de
 	// espessura acompanhando os fios e se dissolve na linha do cabelo.
 	float inner = smoothstep(0.0, nasce + 0.27 * curl, fio.y) * (1.0 - smoothstep(0.78, 1.0, fio.y));
-	float edge = smoothstep(0.54, 0.98, abs(curvature));
+	float edge = smoothstep(0.35, 0.97, abs(curvature));
 	float wisps = 0.46 + 0.31 * fio.x + 0.22 * mix(0.5, risco, perto) + 0.14 * grain;
-	ALPHA = t.a * mix(wisps, 1.0, inner) * (1.0 - edge * (0.60 - 0.16 * grain));
+	ALPHA = t.a * mix(wisps, 1.0, inner) * (1.0 - edge * (0.78 - 0.12 * grain));
+	ALPHA *= 1.0 - (0.63 - 0.21 * curl) * max(0.0, -channel) * (0.45 + 0.55 * edge);
 	// Cada fio tem o seu comprimento, e os da beira são mais curtos: a mecha termina desfiada, não como uma folha.
 	float um = uv.x * 340.0 + 0.5 * sweep;
 	float dele = h1(floor(um) + floor(fio.x * 83.0));
@@ -168,9 +180,14 @@ void fragment() {
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
 	}
-	NORMAL = normalize(NORMAL + BINORMAL * (curvature * 0.21 + grain * 0.078 + 0.19 * shade + 0.10 * (tuft - 0.5) + 0.053 * bundle));
+	NORMAL = normalize(NORMAL + BINORMAL * (curvature * 0.22 + channel * 0.13 + grain * 0.078 + 0.19 * shade + 0.10 * (tuft - 0.5) + 0.053 * bundle));
 	dir = normalize(TANGENT + 0.27 * curl * BINORMAL * sin(lock_turn) + NORMAL * ((risco - 0.5) * 0.22 * perto + (fio.x - 0.5) * 0.10 + 0.045 * grain + 0.16 * shade + 0.12 * (tuft - 0.5)));
-	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha);
+	// A direção varia dentro de um pixel, sobretudo em cachos e pontas finas.
+	// Integre o brilho da fibra antes que a mecha vire uma série de pontos.
+	vec3 du = dFdx(dir);
+	vec3 dv = dFdy(dir);
+	fiber_variance = min(0.032, (dot(du, du) + dot(dv, dv)) / 12.0);
+	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha) + 0.9 * fiber_variance;
 	SPECULAR = 0.05;
 	AO = fundo;
 	AO_LIGHT_AFFECT = 0.55;
@@ -191,8 +208,10 @@ void light() {
 	// fio escuro reflete a mesma faixa de luz, só que estreita: um brilho largo o deixava grisalho
 	float claro = smoothstep(0.015, 0.16, dot(tinta, vec3(0.3, 0.59, 0.11)));
 	float k = mix(mix(210.0, 96.0, claro) - 18.0 * crespo, 230.0, sheen);
-	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (mix(0.030, 0.049, claro) + 0.018 * sheen) * (1.0 - 0.49 * crespo);
-	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
+	// A faixa especular alarga e perde pico na mesma proporção.
+	float energy = inversesqrt(1.0 + k * fiber_variance);
+	float s1 = pow(max(1.0 - a * a, 0.0), 0.5 * k * energy * energy) * energy * (mix(0.036, 0.043, claro) + 0.018 * sheen) * (1.0 - 0.49 * crespo);
+	float s2 = pow(max(1.0 - b * b, 0.0), 12.0);
 	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.62 + 0.0015) * s2 * 0.48) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás
 	// O pigmento absorve mais azul do que vermelho. Na contraluz

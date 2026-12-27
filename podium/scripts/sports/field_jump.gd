@@ -1307,13 +1307,19 @@ func _v_chosen(sel: Array) -> void:
 
 
 ## A entrada leva à aproximação. Os últimos passos ganham velocidade antes da impulsão.
+## A chamada veloz amplia a variação da altura. É menos segura
+## nas barras fáceis, mas pode salvar um salto acima da melhor marca.
+func _clears_bar(i: int) -> bool:
+	var spread := (0.022 if kind == "altura" else 0.06) * (1.0 + 0.23 * athlete_plan(i))
+	return rng.randf() < 1.0 / (1.0 + exp((bar_h - float(hs[i]["alc"])) / spread))
+
+
 func _v_rival(i: int) -> void:
 	st = "entrada"
 	_send_home(me)
 	if pole != null:
 		pole.mesh = null
-	var sg := 0.022 if kind == "altura" else 0.06
-	var okk := rng.randf() < 1.0 / (1.0 + exp(-(float(hs[i]["alc"]) - bar_h) / sg))
+	var okk := _clears_bar(i)
 	var reach := bar_h + (rng.randf_range(0.03, 0.14) if okk else -rng.randf_range(0.03, 0.14)) * (1.0 if kind == "altura" else 2.5)
 	_reset_bar()
 	_ump_pose(0)
@@ -1404,7 +1410,7 @@ func _sim_rest() -> void:
 				continue
 			h["now"] = ""
 			for k in 3:
-				var okk := rng.randf() < 1.0 / (1.0 + exp(-(float(h["alc"]) - bar_h) / (0.022 if kind == "altura" else 0.06)))
+				var okk := _clears_bar(i)
 				_score(i, okk)
 				if okk or bool(h["out"]):
 					break

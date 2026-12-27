@@ -99,6 +99,7 @@ func _setup() -> void:
 		var d := {"node": n, "lane": [3, 4, 2, 5, 1, 6, 0, 7][(i - me + 8) % 8], "s": 0.0, "v": 0.0, "y": 0.0, "h": 0.0, "lean": 0.0, "lw": 0.0, "E": 1.0, "st": "rec", "ut": 9.0, "pf": 1.0, "pw": false,
 			"side": 1, "since": 9.0, "spm": 0.0, "q": 0.8, "cool": 0.0, "was": false, "done": -1.0, "k": 1.0, "ph": 0.0, "n": 0, "rel": 0.97, "next": 0.0, "resp": 0, "rcool": 0.0, "sim": false,
 			"react": rng.randf_range(0.16, 0.38), "swl": 0, "tm": 0.0, "due": 0.0, "go": false}
+		d["load_k"] = athlete_plan(i) if i != me else 0.0
 		d["plan"] = _plan(kinds[rng.randi() % 3] if i != me else "regular", clampf(0.45 + 0.5 * power(i), 0.4, 0.97) if i != me else 0.8)
 		if kay:
 			var p := Gear.paddle()
@@ -160,7 +161,7 @@ func _sim(r: Dictionary, k: float, sdt := 0.05) -> float:
 		"was": false, "k": k, "n": 0, "rel": 0.97, "next": 0.0, "resp": 0, "rcool": 0.0, "sim": true, "plan": r["plan"], "lane": 0, "tm": 0.0, "due": 0.0, "go": false}
 	var tt := 0.0
 	while float(b["s"]) < L and tt < 400.0:
-		_phys(b, sdt, _ai(b), 0.0)
+		_phys(b, sdt, _ai(b), 0.0, float(r["load_k"]))
 		tt += sdt
 	if OS.has_environment("DBGSIM"):
 		print("SIM dt %.3f k %.3f t %.2f E %.2f n %d" % [sdt, k, tt, b["E"], b["n"]])
@@ -500,7 +501,7 @@ func _tick(dt: float) -> void:
 				energy = float(r["E"])
 				_feedback(r, evs)
 			elif gun >= float(r["react"]):
-				evs = _phys(r, dt, _ai(r), wind)
+				evs = _phys(r, dt, _ai(r), wind, athlete_plan(i))
 				_react(i, r, dt)
 			_splash(i, r, evs)
 			if float(r["s"]) >= L:

@@ -11,10 +11,14 @@ var checks := 0
 
 func _ready() -> void:
 	_keeper()
+	_physical_carry()
+	_live_ball()
+	_reach()
 	_distribution()
 	_goal()
 	_high_pass()
 	_hoop()
+	_jump_pass()
 	_scorebook()
 	_racket()
 	_volley()
@@ -56,6 +60,17 @@ func _keeper() -> void:
 			var fly: Dictionary = keys[2][1]
 			_check(absf(fly.hl.y - y) < 0.04 and fly.fl.y >= 0.08, "altura da defesa central")
 			_check((fly.hip.y < 0.55 if y < 0.3 else fly.hip.y > 0.62), "flexão para a defesa")
+
+
+	var dive := {"origin":Vector3.ZERO, "look":Vector3.BACK, "aim":Vector3(1.9,1.45,0.14),
+			"pose":Plays.dive(1.9,1.45), "moving":true, "started":0.1, "rate":1.0, "scale":1.0}
+	var crossbar := Vector3(1.9,1.45,0.5)
+	_check(not Keeper.contact(crossbar, crossbar+Vector3.FORWARD, dive, 0.13, DT).is_finite(), "sem defesa antes do salto")
+	var low := Vector3(0,0.11,0.5)
+	_check(not Keeper.contact(low, low+Vector3.FORWARD, dive, 0.08, DT).is_finite(), "bola entre as pernas antes de fechar a base")
+	var body := Vector3(0,0.98,0.5)
+	_check(Keeper.contact(body, body+Vector3.FORWARD, dive, 0.08, DT).is_finite() and not dive.glove, "bloqueio pelo corpo não é encaixe")
+	_check(Keeper.contact(crossbar, crossbar+Vector3.FORWARD, dive, 0.45+DT*0.5, DT).is_finite() and dive.glove, "luva chega pela pose no instante do cruzamento")
 
 
 func _goal() -> void:
@@ -108,6 +123,29 @@ func _high_pass() -> void:
 				_check(absf(q[0].z - end.z) < 0.75, "alcance do passe de %s" % kind)
 	_check(t._field_lob(Vector3.UP * 2, Vector3.FORWARD * 55, 4.6, true).length() < 18.51, "limite da cobrança lateral")
 	t.free()
+
+
+## Um passe em corrida pode trocar só o tronco quando os pés ainda
+## estão no ar. Sem a aterrissagem o atleta não consegue frear nem repor.
+func _jump_pass() -> void:
+	for captured: bool in [false, true]:
+		var m := Mover.new(Athlete.new(), Vector3.ZERO)
+		m.v = Vector3.LEFT * 4.5
+		if captured:
+			m.y = 0.03625
+			m._gesto_y = true
+		else:
+			m.leap(0.25, 0.23)
+			m.step(0.12, false)
+		var h := m.y
+		m.gesto("passe_peito", {"tronco": true, "em": 0.20})
+		m.go(Vector3.RIGHT)
+		m.step(DT, false)
+		_check(m.y > 0.0 and (captured or m.y > h), "passe preserva o salto")
+		for i in 120:
+			m.step(DT, false)
+		_check(is_zero_approx(m.y) and m.at_goal(), "aterrissa e volta ao ponto de reposição")
+		m.a.free()
 
 
 func _hoop() -> void:
@@ -326,4 +364,117 @@ func _distribution() -> void:
 	for m: Mover in [partner,gk,opponent]:
 		m.a.free()
 	s.hud.free()
+	s.free()
+
+
+class Defense extends TeamSport:
+	var hits := 0
+	func _challenge(_m: Mover, _slide: bool, touched := true) -> void:
+		if touched:
+			hits += 1
+
+
+func _reach() -> void:
+	_check(TeamSport.reach_hit(Vector3.LEFT, Vector3.RIGHT, 0.2), "contato relativo entre quadros")
+	_check(not TeamSport.reach_hit(Vector3.LEFT+Vector3.UP, Vector3.RIGHT+Vector3.UP, 0.2), "bola passa por cima do bote")
+	for kind: String in ["futebol", "basquete", "3x3"]:
+		for dodge in [false,true]:
+			for side: float in [-1,1]:
+				var s := Defense.new()
+				s.kind = kind
+				s.C = TeamSport.CFG.futebol if kind == "futebol" else Basket.RULES[kind]
+				var m := Mover.new(Athlete.new(), Vector3.ZERO)
+				m.data = {"s":0, "gk":false}
+				s.own = Mover.new(Athlete.new(), Vector3(0,0,1.32))
+				s.own.data = {"s":1,"gk":false}
+				s.st = "jogo"
+				s.bp = Vector3(side*0.16, 0.11 if kind == "futebol" else 0.75, 0.83)
+				s._tackle(m)
+				_check(s.hits == 0 and m.data.has("reach_play"),"o bote não muda a posse instantaneamente")
+				for frame in 18:
+					if dodge and frame==1:
+						s.bp.x += side*0.95
+					m.step(DT,false)
+					if m.data.has("reach_play"):
+						s._reach_hit(m)
+				_check(s.hits == (0 if dodge else 1), "bote %s lado %s finta %s" % [kind,side,dodge])
+				s.own.a.free()
+				m.a.free()
+				s.free()
+
+
+func _physical_carry() -> void:
+	var court := Basket.new()
+	court.C = Basket.RULES.basquete
+	var m := Mover.new(Athlete.new(),Vector3.ZERO)
+	for fps: int in [30,60,120]:
+		var dt := 1.0/fps
+		var start := Vector3(0,0.11,0.42)
+		var roll := TeamSport.FootballTouch.start_roll(start,Vector3(0,0,7.5),0.25)
+		var pos := start
+		for i in int(0.2*fps):
+			pos = TeamSport.FootballTouch.coast(roll,1.25,dt)
+		var travel := TeamSport.FootballTouch.roll(7.5,1.25,0.2)
+		_check(absf(pos.z-start.z-travel.x)<0.0001,"rolagem a %d Hz" % fps)
+		_check(TeamSport.FootballTouch.out_of_reach(roll,Vector3.ZERO,Vector3.ZERO,1.0),"a bola escapa na freada")
+		_check(not TeamSport.FootballTouch.out_of_reach(roll,Vector3(0,0,1.5),Vector3.BACK*7.5,1.0),"a bola acompanha a passada")
+		m.data.clear()
+		pos = Vector3(0,0.53,0)
+		var velocity := Vector3(1.2,-4.0,0)
+		var next := court._floor_dribble(m,pos,pos+velocity*dt,dt)
+		var rising := false
+		for i in roundi(0.126*fps)-1:
+			pos = next
+			next = court._floor_dribble(m,pos,Vector3(-0.2,0.5,0),dt)
+			rising = rising or next.y > pos.y
+			_check(next.y >= 0.12 and next.x > pos.x,"quique livre conserva o impulso a %d Hz" % fps)
+		_check(rising,"rebote no piso a %d Hz" % fps)
+	m.a.free()
+	court.free()
+
+
+class Lines extends TeamSport:
+	var restart := ""
+	func _restart(side: int, _position: Vector3, action: String) -> void:
+		restart = "%s%d" % [action, side]
+
+
+func _live_ball() -> void:
+	var s := Lines.new()
+	s._rules()
+	s.HW = 27.0
+	s.HL = 42.0
+	s.st = "jogo"
+	var m := Mover.new(Athlete.new(), Vector3.ZERO)
+	m.data = {"s":0,"gk":false}
+	var rival := Mover.new(Athlete.new(),Vector3.ZERO)
+	rival.data = {"s":1,"gk":false}
+	s.gain(rival)
+	s.last = m
+	s.bp = Vector3(0,0.11,-20)
+	s.gain(m)
+	s.gain(m)
+	_check(s.stats.get("pressao_alta",[]) == [1,0],"só o domínio após o desvio confirma a pressão alta")
+	m.data.coast = TeamSport.FootballTouch.start_roll(Vector3(0,0.11,1.62),Vector3.BACK*6.5,0.25)
+	s._coast(m,DT)
+	_check(s.own == null and s.bv.z > 5.5 and s.lock > 0.0,"bola livre após freada brusca")
+	s.gain(m)
+	var corner := Vector3(s.HW,0.11,-s.HL)
+	s.bp = corner + Vector3(0.05,0,-0.02)
+	s._carried_line(m,corner)
+	_check(s.restart.is_empty(),"parte da bola sobre a linha continua em jogo")
+	s.bp = corner + Vector3(0.31,0,-0.16)
+	s._carried_line(m,corner)
+	_check(s.restart == "lateral1","na diagonal sai primeiro pela lateral")
+	s.bp = corner + Vector3(0.16,0,-0.31)
+	s._carried_line(m,corner)
+	_check(s.restart == "tiro1","na diagonal sai primeiro pela linha de fundo")
+	s.gain(rival)
+	s._carried_line(rival,corner)
+	_check(s.restart == "escanteio0","desvio defensivo pela linha de fundo")
+	m.a.info = {"spec":{"altura":1.78}}
+	rival.a.info = {"spec":{"altura":2.15}}
+	_check(TeamSport.standing_reach(rival) > TeamSport.standing_reach(m)+0.39,"altura individual no rebote")
+	m.a.free()
+	rival.a.free()
 	s.free()

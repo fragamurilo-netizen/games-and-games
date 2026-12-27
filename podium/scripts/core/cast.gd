@@ -76,6 +76,9 @@ static func make(p: Dictionary, kind: String, away := false, portrait_seed := -1
 			_lock.unlock()
 	var a := Athlete.create(s, k[1], built, portrait_seed)
 	a.info = p
+	# Os suplentes que entram entre as fases passam pela mesma preparação.
+	if p.has("atr") and kind != "arbitro":
+		a._fitness = Atributos.fitness(p, a.fitness())
 	if not stub:
 		Extras.wear(a, p, kind)
 	return a

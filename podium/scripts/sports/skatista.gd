@@ -41,6 +41,14 @@ var arma := 0.0                     # pés na posição de saltar
 var _ant := ""
 var _v := Vector3.ZERO
 var _r := {}
+var _plant := Vector3.INF
+var _sole_forward := Vector3.BACK
+var _sole_up := Vector3.UP
+var _retiring := 0.0
+var _last_push := 0.0
+var _last_foot := Vector3.INF
+var _last_dir := Vector3.BACK
+var _last_normal := Vector3.DOWN
 
 
 static func _curva(u: float) -> Array:
@@ -84,7 +92,11 @@ func tabua(s: SkateRun, B: Basis) -> Transform3D:
 				var u := clampf(float(s.flip["t"]) / float(s.flip["dur"]), 0.0, 1.0)
 				var e := smoothstep(0.07, 0.86, u)
 				var g := giro(str(s.flip["k"]))
+				# A madeira gira em torno do próprio centro de massa.
+				# O ponto de referência dos eixos fica abaixo do shape.
+				var center := bb.y * 0.098
 				bb = bb * Basis(Vector3.UP, TAU * g.x * e) * Basis(Vector3.BACK, TAU * g.y * e)
+				bp += center - bb.y * 0.098
 				bp += up * 0.13 * sin(PI * u)
 			if not s.grab.is_empty():
 				var alc := smoothstep(0.0, 0.22, float(s.grab.t))
@@ -107,7 +119,8 @@ func tabua(s: SkateRun, B: Basis) -> Transform3D:
 		"chao", "fim":
 			if not s.man.is_empty():
 				var inc := (0.25 + 0.14 * float(s.man["bal"])) * smoothstep(0.0, 0.14, float(s.man["t"]))
-				bb = bb * Basis(Vector3.RIGHT, -inc)
+				var nose := bool(s.man.get("nose", false)) != s.switch
+				bb = bb * Basis(Vector3.RIGHT, inc if nose else -inc)
 				bp += up * sin(inc) * EIXO
 	return Transform3D(bb, bp)
 
@@ -151,7 +164,15 @@ func pose(s: SkateRun, a: Athlete, dt: float) -> void:
 	_mistura(r, FUNDO, lo * (1.0 if chao else 0.0))
 	if chao:
 		_mistura(r, POUSO, smoothstep(0.0, 1.0, pouso) * (1.0 - 0.6 * lo))
+		var travel := -1.0 if s.switch else 1.0
 		var h: Vector3 = r["hip"]
+		var brake := clampf((sp - 2.3) * 0.3, 0.0, 1.0) * smoothstep(0.35, 0.95, -Ctl.dir.y)
+		h.z -= travel * 0.085 * brake
+		h.y -= 0.08 * brake
+		var drift := s.trucks.slip * travel
+		r["hl"] = (r["hl"] as Vector3) + Vector3(0.14 * brake, drift * 0.32, -brake * 0.13)
+		r["hr"] = (r["hr"] as Vector3) + Vector3(-0.10 * brake, -drift * 0.32, brake * 0.13)
+		r["spine"] = (r["spine"] as Vector3) + Vector3(brake * 9.0, -rad_to_deg(drift), drift * 14.0)
 		h.y -= clampf(peso * 0.13, -0.05, 0.17) * (1.0 - 0.6 * lo) + s.compression * 0.55
 		r["hip"] = h
 		(r["spine"]) = (r["spine"] as Vector3) + Vector3(clampf(peso * 9.0, -4.0, 12.0), 0, 0)
@@ -184,37 +205,33 @@ func pose(s: SkateRun, a: Athlete, dt: float) -> void:
 		var mb := float(s.man["bal"])
 		var ent := smoothstep(0.0, 0.16, float(s.man["t"]))
 		_mistura(r, EMPINA, ent)
-		r["hip"] = (r["hip"] as Vector3) + Vector3(0, 0.02 * sin(tempo * 7.0), -0.06 * mb) * ent
+		var nose := bool(s.man.get("nose", false)) != s.switch
+		r["hip"] = (r["hip"] as Vector3) + Vector3(0, 0.02 * sin(tempo * 7.0), 0.30 + 0.06 * mb if nose else -0.06 * mb) * ent
 		r["hl"] = (r["hl"] as Vector3) + Vector3(0.05 * sin(tempo * 5.3), -0.12 * mb, 0) * ent
 		r["hr"] = (r["hr"] as Vector3) + Vector3(0.05 * sin(tempo * 6.1 + 1.0), 0.12 * mb, 0) * ent
 
 	# ---- remada
-	var pushing := s.push_t > 0.065 and s.mode == "chao" and lo < 0.29 and s.man.is_empty() and not s.switch
-	s.push_weight = move_toward(s.push_weight, 1.0 if pushing else 0.0, dt * (5.8 if pushing else 7.4))
-	if pushing and rema < 0.0 and pouso < 0.35:
-		rema = 0.0
-	if rema >= 0.0:
-		rema += dt / 1.02
-		if rema >= 1.0:
-			rema = rema - 1.0 if pushing else -1.0
-	if s.mode != "chao" or not s.man.is_empty() or (lo > 0.4 and (rema < 0.10 or rema > 0.86)):
-		s.push_weight = 0.0
-		rema = -1.0
-	elif rema >= 0.0 and lo > 0.29:
-		rema = minf(rema + dt * 1.6, 0.999)
+	var before := rema
+	rema = s.trucks.stroke if s.mode == "chao" and s.man.is_empty() else -1.0
+	if before >= 0.0 and rema < 0.0 and _last_foot.is_finite():
+		_retiring = 1.0
+	_retiring = maxf(0.0, _retiring - dt * 6.2)
 	var rw := 0.0
 	var q: Array = []
 	if rema >= 0.0:
-		rw = smoothstep(0.0, 0.11, rema) * (1.0 - smoothstep(0.90, 1.0, rema))
-		# no apoio a sola fica parada no chão: o tempo dela é o da velocidade do skate
-		var passo := minf(0.74, sp * 0.02 + 0.52)
-		var gu := clampf(passo / maxf(sp, 1.0) / 1.02, 0.05, 0.30)
-		var u := rema
-		if u > TOCA:
-			u = lerpf(TOCA, SAI, (u - TOCA) / gu) if u < TOCA + gu else lerpf(SAI, 1.0, (u - TOCA - gu) / (1.0 - TOCA - gu))
-		q = _curva(u)
+		rw = smoothstep(0.0, 0.14, rema) * (1.0 - smoothstep(0.84, 1.0, rema))
+		q = _curva(rema)
 		var c := {"hip": q[2], "rot": Vector3(5, q[5], 0), "spine": Vector3(q[7], float(q[6]) - float(q[5]), 0), "hl": q[3], "hr": q[4]}
+		if s.switch:
+			# Depois do 180 quem empurra é a outra perna. Espelhamos
+			# o tronco no eixo longitudinal e invertemos o balanço dos braços.
+			c.hip.z *= -1.0
+			c.rot.y = 180.0 - float(c.rot.y)
+			c.spine.y *= -1.0
+			c.hl = Vector3(q[4].x, q[4].y, -q[4].z)
+			c.hr = Vector3(q[3].x, q[3].y, -q[3].z)
 		_mistura(r, c, rw)
+	s.push_weight = rw
 
 	# ---- respiração e ajuste fino: ninguém fica imóvel sobre a tábua
 	var viva := (1.0 - rw) * (1.0 if chao else 0.4)
@@ -228,7 +245,7 @@ func pose(s: SkateRun, a: Athlete, dt: float) -> void:
 	r["hr"] = (r["hr"] as Vector3) + Vector3(-s.lean * 0.05, absf(s.lean) * 0.07 - s.lean * 0.10, absf(s.lean) * 0.05)
 
 	# ---- mão na tábua
-	var rel := a.transform.affine_inverse() * s.board.transform
+	var rel := a.transform.affine_inverse() * s.board.transform * (s.board.get_node("Shape") as Node3D).transform
 	a.grip = [0.22, 0.22]
 	var alc := 0.0
 	if not s.grab.is_empty():
@@ -246,6 +263,10 @@ func pose(s: SkateRun, a: Athlete, dt: float) -> void:
 		_r = r.duplicate()
 	for q2: String in r:
 		var taxa := 17.0 if q2 in ["hl", "hr"] else (30.0 if ar and s.mt < 0.12 else 21.0)
+		# No pop a bacia acompanha a extensão das duas pernas, sem
+		# arrancar o pé traseiro do tail antes da hora.
+		if q2 == "hip" and ar and s.estalo:
+			taxa = lerpf(9.0, taxa, smoothstep(0.0, 0.11 if s.flip.is_empty() else 0.075, s.mt))
 		_r[q2] = (_r[q2] as Vector3).lerp(r[q2], 1.0 - exp(-dt * taxa))
 		r[q2] = _r[q2]
 	for q2: String in ["hip", "hl", "hr"]:
@@ -276,34 +297,44 @@ func pose(s: SkateRun, a: Athlete, dt: float) -> void:
 func _pes(s: SkateRun, a: Athlete, r: Dictionary, rel: Transform3D, k: float, rw: float, q: Array) -> void:
 	var ar := s.mode == "ar"
 	var u := clampf(float(s.flip["t"]) / float(s.flip["dur"]), 0.0, 1.0) if not s.flip.is_empty() else 0.0
-	var solto := smoothstep(0.02, 0.16, u) * (1.0 - smoothstep(0.80, 0.95, u))
 	var g := giro(str(s.flip["k"])) if not s.flip.is_empty() else Vector2.ZERO
+	# Com uma volta completa no eixo vertical, o pé traseiro precisa
+	# soltar o tail cedo para liberar a varredura lateral do shape.
+	var rear_release := maxf(u, float(s.flip.get("t", 0.0)) / 0.48) if absf(g.x) >= 1.0 else u
 	if u > 0.5 and absf(fposmod(g.x, 1.0) - 0.5) < 0.1:
 		rel.basis *= Basis(Vector3.UP, PI)     # meia volta: o bico virou tail, o pé pisa no lado que chegou
 	# antes do salto o pé de trás vai para o tail e o da frente recua; no pop ele raspa até o bico
 	var raspa := smoothstep(0.02, 0.17, s.mt) if ar else 0.0
 	var arr := arma * (1.0 - raspa)
-	var zf := lerpf(0.215, 0.085, arr)
+	var zf := lerpf(0.215, 0.127, arr)
 	if ar and s.estalo:
 		zf += 0.05 * sin(PI * clampf(s.mt / 0.34, 0.0, 1.0))
 	var zt := lerpf(-0.250, -0.330, arma if not ar else arma * (1.0 - smoothstep(0.25, 0.45, s.mt)))
 	var frente := Vector3(0.90, 0, 0.44 + 0.12 * arr)
-	if rw > 0.0:
-		frente = frente.lerp(Vector3(0.24, 0, 1.0), rw)
+	var back := Vector3(1, 0, 0.05)
+	# Se o salto interrompe a remada, o pé de apoio e os dois joelhos
+	# ainda precisam girar de volta com a perna que retorna à madeira.
+	var pivot := rw if rw > 0.0 else _last_push * smoothstep(0.0, 1.0, _retiring)
+	if s.switch:
+		back = back.lerp(Vector3(0.24, 0, -1.0), pivot)
+	else:
+		frente = frente.lerp(Vector3(0.24, 0, 1.0), pivot)
 	for i in 2:
 		var pe := "fl" if i == 0 else "fr"
 		var tornozelo: Vector3 = a.gp[Athlete.Bn.PE_E if i == 0 else Athlete.Bn.PE_D]
 		var z := zt if i == 0 else zf
 		var sobra := maxf(absf(z) - 0.239, 0.0) / 0.167
-		var rumo := (Vector3(1, 0, 0.05) if i == 0 else frente).normalized()
+		var rumo := (back if i == 0 else frente).normalized()
 		# a pega do tail e do nose sobe: a sola acompanha
 		var incl := Basis(Vector3.RIGHT, sobra * 0.42 * (1.0 if i == 0 else -1.0))
 		var ponto := Vector3(0, 0.113 + sobra * sobra * 0.055, z) + incl.y * tornozelo.y - rumo * 0.048 * k
 		var preso := rel * ponto
 		var fv := rel.basis * incl * rumo
 		var nv := -(rel.basis * incl).y
+		var solto := smoothstep(0.02, 0.16 if i == 0 else 0.20, rear_release if i == 0 else u) * (1.0 - smoothstep(0.80, 0.95, u))
 		if solto > 0.0:
-			var base := rel.origin + Vector3(-rumo.x * 0.048 * k, 0.113 + tornozelo.y, z - rumo.z * 0.048 * k)
+			var center := rel * (Vector3.UP * 0.098)
+			var base := center + Vector3(-rumo.x * 0.048 * k, 0.015 + tornozelo.y, z - rumo.z * 0.048 * k)
 			if i == 1:
 				# chute: o pé sai pela quina do bico, passa por fora e volta por cima da tábua
 				var lado := 0.0 if g.y == 0.0 else -signf(g.y)
@@ -321,16 +352,54 @@ func _pes(s: SkateRun, a: Athlete, r: Dictionary, rel: Transform3D, k: float, rw
 	r["flp"] = Vector3(1.0, 0.2, -0.10)
 	if s.mode == "ar" or s.crouch > 0.5:
 		r["frp"] = Vector3(0.95, 0.2, 0.36)
+	var rear := "fr" if s.switch else "fl"
+	var front := "fl" if s.switch else "fr"
+	var dir := -1.0 if s.switch else 1.0
+	r[rear + "p"] = (r[rear + "p"] as Vector3).lerp(Vector3(0.25, 0.2, dir), pivot)
+	r[front + "p"] = (r[front + "p"] as Vector3).lerp(Vector3(0.20, 0.2, dir), pivot)
 	if rw > 0.0:
 		var c: Vector3 = q[1]
-		var tz := a.gp[Athlete.Bn.PE_E].y as float
+		var foot := Athlete.Bn.PE_D if s.switch else Athlete.Bn.PE_E
+		var tz := a.gp[foot].y as float
 		var u2 := float(q[0])
-		var chao := smoothstep(TOCA - 0.05, TOCA, u2) * (1.0 - smoothstep(SAI, SAI + 0.05, u2))
-		c.y = lerpf(c.y, tz + 0.004, chao)
-		c = Vector3(c.x, c.y, c.z)
-		r["fl"] = (r["fl"] as Vector3).lerp(c, rw)
-		var ponta := -0.75 * smoothstep(SAI - 0.03, SAI + 0.10, u2) * (1.0 - smoothstep(0.66, 0.92, u2)) + 0.16 * smoothstep(0.18, 0.28, u2) * (1.0 - smoothstep(TOCA - 0.03, TOCA + 0.02, u2))
-		r["flf"] = (r["flf"] as Vector3).lerp(Vector3(0.10, ponta, 1.0).normalized(), rw).normalized()
-		r["fln"] = (r["fln"] as Vector3).lerp(Vector3(0, -1, ponta).normalized(), rw).normalized()
-		r["flp"] = (r["flp"] as Vector3).lerp(Vector3(0.25, 0.2, 1.0), rw)
-		r["frp"] = (r["frp"] as Vector3).lerp(Vector3(0.20, 0.2, 1.0), rw)
+		var touch := smoothstep(TOCA - 0.055, TOCA, u2) * (1.0 - smoothstep(SAI, SAI + 0.11, u2))
+		var ponta := -0.56 * smoothstep(SAI, SAI + 0.10, u2) * (1.0 - smoothstep(0.66, 0.92, u2)) + 0.16 * smoothstep(0.18, 0.28, u2) * (1.0 - smoothstep(TOCA - 0.03, TOCA, u2))
+		c.z *= dir
+		var fv := Vector3(0.10, ponta, dir).normalized()
+		var nv := Vector3(0, -1, ponta * dir).normalized()
+		if u2 < TOCA:
+			_plant = Vector3.INF
+			c.y = lerpf(c.y, tz + 0.004, touch)
+		elif touch > 0.0:
+			# Um ponto do solo, em coordenadas da pista. A sola não viaja
+			# com o centro da tábua durante o impulso, nem em uma curva.
+			if not _plant.is_finite():
+				_plant = s.p + s.board.basis * Vector3(0.21, 0, 0.14 * dir)
+				_plant.y = s.H(_plant.x, _plant.z)
+				_sole_up = s.pista.normal(_plant.x, _plant.z)
+				_sole_forward = (s.board.basis.z * dir).slide(_sole_up).normalized()
+			var ankle := _plant + _sole_up * (tz + 0.004) - _sole_forward * (0.048 * k)
+			var local := a.transform.affine_inverse()
+			var locked := local * ankle
+			# A recuperação começa no fim da passada, sem esticar a perna
+			# até um ponto que ficou para trás em alta velocidade.
+			if u2 > SAI:
+				locked.z = clampf(locked.z, -0.61, 0.61)
+				locked.y += smoothstep(SAI, SAI + 0.11, u2) * 0.16
+			c = c.lerp(locked, touch)
+			fv = fv.lerp(local.basis * _sole_forward, touch).normalized()
+			nv = nv.lerp(local.basis * (-_sole_up), touch).normalized()
+		r[rear] = (r[rear] as Vector3).lerp(c, rw)
+		r[rear + "f"] = (r[rear + "f"] as Vector3).lerp(fv, rw).normalized()
+		r[rear + "n"] = (r[rear + "n"] as Vector3).lerp(nv, rw).normalized()
+		_last_push = rw
+		_last_foot = r[rear]
+		_last_dir = r[rear + "f"]
+		_last_normal = r[rear + "n"]
+	elif _retiring > 0.0:
+		var w := smoothstep(0.0, 1.0, _retiring)
+		r[rear] = (r[rear] as Vector3).lerp(_last_foot, w) + Vector3.UP * (0.073 * sin(w * PI))
+		r[rear + "f"] = (r[rear + "f"] as Vector3).lerp(_last_dir, w).normalized()
+		r[rear + "n"] = (r[rear + "n"] as Vector3).lerp(_last_normal, w).normalized()
+	else:
+		_plant = Vector3.INF

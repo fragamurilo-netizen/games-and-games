@@ -58,19 +58,11 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.025
+	e.adjustment_saturation = 1.0
 	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
+	var bounce: DirectionalLight3D
 	sun.shadow_enabled = true
-	# Viés em texels menor no primeiro plano. Mantém o contato no nariz,
-	# nas mãos e sob as solas sem eliminar as cascatas para planos gerais.
-	if quality >= 2:
-		sun.shadow_normal_bias = 0.82
-		sun.shadow_bias = 0.032 if Gfx.at(Gfx.ULTRA) else 0.042
-		sun.directional_shadow_split_1 = 0.067
-		sun.directional_shadow_split_2 = 0.195
-		sun.directional_shadow_split_3 = 0.46
-		sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.6
@@ -95,11 +87,11 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.sky = sk
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-		e.ambient_light_energy = 0.55
+		e.ambient_light_energy = 0.65
 		e.ssr_enabled = quality >= 2 and kind == "interno"
 		e.ssr_max_steps = int(Gfx.pick([0, 0, 48, 80, 128]))
 		e.tonemap_agx_contrast = 1.5
-		e.adjustment_saturation = 1.055
+		e.adjustment_saturation = 1.012
 		e.ssr_fade_in = 0.16
 		e.ssr_fade_out = 1.55
 		e.ssr_depth_tolerance = 0.15
@@ -108,12 +100,15 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.light_energy = 2.0
 		sun.light_color = Color(1, 0.965, 0.90)
 		var fill := DirectionalLight3D.new()
-		fill.rotation_degrees = Vector3(-35, sun_yaw + 160.0, 0)
-		fill.light_energy = 0.5
-		fill.light_color = Color(0.72, 0.83, 1.0)
+		fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		fill.rotation_degrees = Vector3(-23, sun_yaw + 138.0, 0)
+		fill.light_energy = 0.66
+		fill.light_specular = 0.34
+		fill.light_color = Color(0.87, 0.93, 1.0)
 		parent.add_child(fill)
 		# contraluz dos refletores do outro lado: recorta os atletas do fundo escuro
 		var rim := DirectionalLight3D.new()
+		rim.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 		rim.rotation_degrees = Vector3(-18, sun_yaw - 115.0, 0)
 		rim.light_energy = 0.55
 		rim.light_color = Color(1.0, 0.93, 0.82)
@@ -123,9 +118,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		var d: Array = P[kind]
 		var nt := kind == "noite"
 		sun.shadow_blur = 0.9
-		# do nível Ultra para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância
+		# Do nível Alto para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância.
 		sun.light_angular_distance = 0.53 if Gfx.at(Gfx.ALTA) and not nt else 0.0
-		sun.shadow_opacity = 0.91 if not nt else 0.76
+		sun.shadow_opacity = 0.87 if not nt else 0.72
 		sun.light_specular = 0.96 if not nt else 0.60
 		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
 		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
@@ -140,11 +135,15 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		# Luz refletida pelo chão, larga e sem reflexo especular. Conserva
 		# os traços do rosto e o volume da roupa no lado oposto ao sol.
 		if not nt and Gfx.at(Gfx.MEDIA):
-			var bounce := DirectionalLight3D.new()
-			bounce.rotation_degrees = Vector3(12, sun_yaw + 155.0, 0)
+			bounce = DirectionalLight3D.new()
+			# O céu lê LIGHT0. Excluir o rebote impede que a atmosfera
+			# use uma luz vinda de baixo como se fosse a posição do sol.
+			bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+			bounce.rotation_degrees = Vector3(24, sun_yaw + 155.0, 0)
 			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
 			bounce.light_energy = 0.46 if kind == "dia" else 0.50
 			bounce.light_specular = 0.0
+			bounce.light_volumetric_fog_energy = 0.0
 			parent.add_child(bounce)
 		e.glow_hdr_threshold = 2.6      # só o sol, metal e LED brilham: o céu claro não vira véu
 		e.glow_intensity = 0.28
@@ -205,8 +204,12 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	var indoor := kind == "interno"
 	var dark := kind == "noite"
 	e.tonemap_agx_white = 10.0 if indoor or dark else 12.0
-	e.tonemap_agx_contrast = 1.34 if indoor else 1.31
-	e.tonemap_exposure *= 1.06 if indoor else 1.04
+	e.tonemap_agx_contrast = 1.24 if indoor or dark else 1.265
+	e.tonemap_exposure *= 1.07 if indoor or dark else 1.04
+	# Iluminação vertical para o plano de jogo. O refletor secundário
+	# já existente ilumina os rostos de perfil sob o banco principal.
+	if not indoor and not dark and kind != "estudio":
+		e.ambient_light_energy *= 1.12
 	if Gfx.at(Gfx.ALTA):
 		# Reservar resolução para dedos e sola, sem perder a lateral oposta.
 		var reach := sun.directional_shadow_max_distance
@@ -217,35 +220,50 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.shadow_normal_bias = 0.59 if Gfx.at(Gfx.ULTRA) else 0.69
 		sun.shadow_bias = 0.023 if Gfx.at(Gfx.ULTRA) else 0.031
 		sun.shadow_blur = 1.86 if indoor else clampf(sun.shadow_blur,1.1,2.0)
-		e.ssao_radius = 0.32 if indoor else 0.28
-		e.ssao_intensity = 2.15 if indoor else 1.9
-		e.ssao_sharpness = 0.72
+		e.ssao_radius = 0.22 if indoor else 0.23
+		e.ssao_intensity = 1.55 if indoor else 1.52
+		e.ssao_sharpness = 0.62
 		e.ssao_detail = 0.88
 		# Rejeitar luz vazada atrás dos jogadores e preservar a luz do rebote.
 		e.ssil_normal_rejection = 1.42
-		e.ssao_light_affect = 0.16
-		e.ssao_power = 1.34
+		e.ssao_light_affect = 0.09
+		e.ssao_power = 1.17
 		e.glow_bloom = 0.0
 		if dark:
 			# Dois bancos de projetores. A luz de recorte fria vem da
-			# arquibancada oposta, sem uma segunda sombra dura sobre o campo.
+			# arquibancada oposta, com uma sombra mais difusa no campo.
 			sun.light_angular_distance = 1.28
 			sun.light_energy *= 0.89
 			sun.light_color = Color(1.0, 0.965, 0.91)
 			var bank := DirectionalLight3D.new()
+			bank.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 			bank.rotation_degrees = Vector3(-31.0, sun_yaw + 148.0, 0.0)
-			bank.light_energy = 0.68
+			bank.light_energy = 0.77
 			bank.light_specular = 0.75
 			bank.light_color = Color(0.78, 0.89, 1.0)
-			bank.shadow_enabled = false
+			# A segunda fileira recorta a camisa e projeta uma sombra
+			# de menor contraste no lado oposto. Limitar o alcance à área
+			# em jogo preserva a resolução das duas cascatas.
+			bank.shadow_enabled = Gfx.at(Gfx.ULTRA)
+			if bank.shadow_enabled:
+				bank.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				bank.directional_shadow_max_distance = 62.0
+				bank.directional_shadow_split_1 = 0.30
+				bank.directional_shadow_blend_splits = true
+				bank.directional_shadow_fade_start = 0.72
+				bank.shadow_opacity = 0.53
+				bank.shadow_bias = 0.043
+				bank.shadow_normal_bias = 0.76
+				bank.shadow_blur = 2.3
+				bank.light_angular_distance = 1.6
 			parent.add_child(bank)
-			e.ambient_light_energy *= 0.77
+			e.ambient_light_energy *= 0.93
 			e.volumetric_fog_length = maxf(104.0, e.volumetric_fog_length)
 			e.volumetric_fog_anisotropy = 0.36
 	we.compositor = Borrao.compositor()
 	parent.add_child(we)
 	parent.add_child(sun)
-	Lights.make(parent, sun, e, kind == "interno")
+	Lights.make(parent, sun, e, indoor).bounce = bounce
 	return {"env": e, "sun": sun}
 
 
@@ -329,6 +347,12 @@ static func ground(parent: Node3D, kind: String, size: Vector2, pos := Vector3.Z
 		over = Grass.cut_options(parent.rng.seed,over)
 	mi.material_override = floor_mat(kind, Grass.prep(kind, pos.y, over))
 	mi.position = pos
+	# Somente pisos que contêm o centro da prova influenciam o rebote.
+	# Um canteiro lateral ou a área atrás da arquibancada não altera a cor.
+	if absf(pos.x) <= size.x * 0.5 and absf(pos.z) <= size.y * 0.5 and (absf(pos.y) <= 0.15 or kind == "tatame"):
+		var lights := parent.get_node_or_null("Luzes") as Lights
+		if lights != null:
+			lights.surface(mi.material_override as ShaderMaterial, pos.y)
 	if parent is Sport and Sport.draw_anim and is_zero_approx(pos.x) and is_zero_approx(pos.z):
 		var gym := kind=="lona" and str(parent.ev.get("p",{}).get("tipo","")) in ["solo","fita"]
 		if kind=="tatame" or gym:
@@ -362,7 +386,7 @@ static func hole(parent: Node, r: Rect2) -> void:
 				m.set_shader_parameter("furo", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 		elif c is MultiMeshInstance3D:
 			var g := (c as MultiMeshInstance3D).material_override as ShaderMaterial
-			if g != null and g.shader == Grass.shader():
+			if g != null and (g.shader == Grass.shader() or c is Grass.Turf):
 				g.set_shader_parameter("furo", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 		if c.get_child_count() > 0:
 			hole(c, r)
@@ -409,6 +433,7 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 			var p: Vector2 = k[0]
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(float(k[1]), hw))
+			st.set_uv2(Vector2(-d.y, d.x))
 			st.add_vertex(Vector3(p.x, y, p.y))
 	for it: Array in items:
 		match str(it[0]):
@@ -444,6 +469,7 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 						for k: int in [0, 1, 2, 0, 2, 3]:
 							st.set_normal(Vector3.UP)
 							st.set_uv(Vector2(us[k], w * 0.5))
+							st.set_uv2(p0 if k < 2 else p1)
 							st.add_vertex(Vector3(q[k].x, y, q[k].y))
 					else:
 						var ud := [0.0, r, r]
@@ -451,6 +477,7 @@ static func lines(parent: Node3D, items: Array, w := 0.05, color := Color.WHITE,
 						for k in 3:
 							st.set_normal(Vector3.UP)
 							st.set_uv(Vector2(ud[k], r))
+							st.set_uv2(Vector2.ZERO)
 							st.add_vertex(Vector3(pd[k].x, y, pd[k].y))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -505,6 +532,21 @@ static func _people() -> Array:
 			m.set_shader_parameter("pal", pal)
 			_persons.append([load("res://assets/publico/pessoa%d.res" % i), m])
 	return _persons
+
+
+## O canal COLOR dos corpos codifica parte, luz e coordenadas da roupa.
+## No OpenGL um MultiMesh sem cor pode multiplicar esses dados por zero.
+static func audience_instances(mesh: ArrayMesh, count: int) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	mm.mesh = mesh
+	mm.instance_count = count
+	if mm.use_colors:
+		for i in count:
+			mm.set_instance_color(i, Color.WHITE)
+	return mm
 
 
 static func _chair_mesh() -> ArrayMesh:
@@ -681,11 +723,7 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	var ppl := _people()
 	for key: Vector3i in by:
 		var list: Array = by[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = ppl[key.z][0]
-		mm.instance_count = list.size()
+		var mm := audience_instances(ppl[key.z][0], list.size())
 		for i in list.size():
 			var t: Transform3D = list[i]
 			var s := rng.randf_range(0.93, 1.05)
@@ -795,12 +833,8 @@ static func staff(parent: Node3D, a: Vector3, b: Vector3, back: Vector3, sd := 3
 				bd.color(Color("#e8f4ff"), 0.3)
 	parent.add_child(bd.node())
 	for w: Array in who:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
 		var k := rng.randi() % ppl.size()
-		mm.mesh = ppl[k][0]
-		mm.instance_count = 1
+		var mm := audience_instances(ppl[k][0], 1)
 		mm.set_instance_transform(0, w[0])
 		mm.set_instance_custom_data(0, Color(rng.randf(), w[1], pow(rng.randf(), 1.5), rng.randf()))
 		var mi := MultiMeshInstance3D.new()
@@ -913,9 +947,36 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 					vb.color(Color("#0f8a4a"), 0.4)
 					vb.glow = 2.0
 					vb.box(c - nn * 0.1 + Vector3.UP * 2.17, Vector3(0.72, 0.2, 0.04), face)
+					# Setas e luz de balizamento na própria malha do acesso.
+					if quality >= 1:
+						vb.color(Color("#e2f9eb"), 0.48)
+						vb.glow = 1.6
+						for side: int in [-1, 1]:
+							var middle := c - nn * 0.127 + Vector3.UP * 2.17 + face.x * (side * 0.165)
+							vb.box(middle, Vector3(0.022, 0.13, 0.009), face)
+							for arm: int in [-1, 1]:
+								var angle := face * Basis(Vector3.BACK, -arm * 0.79)
+								vb.box(middle + face.x * (0.032 * arm) - Vector3.UP * 0.032, Vector3(0.022, 0.095, 0.009), angle)
+						vb.color(Color("#ffc986"), 0.56)
+						vb.glow = 1.25
+						for side: int in [-1, 1]:
+							vb.box(c - nn * 0.123 + face.x * (side * 1.28) + Vector3.UP * 0.27, Vector3(0.16, 0.07, 0.035), face)
 					vb.glow = 0.0
 					vb.color(Color(0.035, 0.04, 0.055), 1.0)
 					vb.box(c - nn * 0.02 + Vector3.UP * 1.02, Vector3(2.2, 2.04, 0.08), face)
+					if quality >= 1:
+						# Folhas duplas com janelas protegidas e barras antipânico.
+						for side: int in [-1, 1]:
+							var door := c - nn * 0.077 + face.x * (side * 0.548)
+							vb.color(Color("#293245"), 0.54)
+							vb.box(door + Vector3.UP * 1.025, Vector3(1.078, 2.017, 0.032), face)
+							vb.color(Color("#596274"), 0.36)
+							vb.box(door + Vector3.UP * 1.55, Vector3(0.65, 0.52, 0.039), face)
+							vb.box(door + Vector3.UP * 0.16, Vector3(1.025, 0.26, 0.039), face)
+							vb.color(Color("#142331"), 0.14)
+							vb.box(door + Vector3.UP * 1.55, Vector3(0.604, 0.473, 0.047), face)
+							vb.color(Color("#adb2ba"), 0.29)
+							vb.box(door + Vector3.UP * 0.99 - nn * 0.041, Vector3(0.871, 0.078, 0.067), face)
 					vb.color(o.get("wall", NAVY), 0.7)
 					vb.box(c - nn * 0.04 + Vector3.UP * 2.17, Vector3(3.3, 0.26, 0.06), face)
 					vb.color(Color(0.82, 0.84, 0.88), 0.3)

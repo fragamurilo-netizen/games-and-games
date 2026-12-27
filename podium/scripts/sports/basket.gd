@@ -260,9 +260,13 @@ func _kickoff(s: int) -> void:
 		var tk: Mover = M[s][0]
 		tk.p = Vector3(0, 0, -1.4)
 		tk.go(tk.p)
-		bp = Vector3(0, 1.0, -1.6)
 		kick = {"s": s, "pos": tk.p, "m": tk, "tipo": "saida"}
 		clear_need = false
+	# Na saída o armador já espera com as duas mãos na bola. O apito
+	# libera o relógio e os comandos, sem tirar a bola do chão de uma vez.
+	var starter: Mover = kick.m
+	starter.posa = "segura"
+	bp = _held_center(starter, "")
 
 
 func possession_limit() -> float:
@@ -297,6 +301,7 @@ func gain(m: Mover) -> void:
 	m.data["mao"] = 0.0 if left else 1.0
 	m.data["lado"] = -1.0 if left else 1.0
 	m.data["qu"] = 0.0
+	m.data.erase("court_flight")
 	m.data.erase("quica")
 	m.data.erase("gather")
 	m.data.erase("receive")
@@ -346,7 +351,7 @@ func _cut(m: Mover, stick: Vector3, fake := false) -> void:
 ## Quem marca de perto às vezes compra a finta e sobe: é a hora de atacar a cesta.
 func _isca(m: Mover) -> void:
 	for o: Mover in M[1 - int(m.data["s"])]:
-		if o != ctl and o.dist(m.p) < 2.0 and not o.air() and not o.busy() and rng.randf() < 0.62 - 0.38 * skill(o):
+		if o != ctl and o.dist(m.p) < 2.0 and not o.air() and not o.busy() and rng.randf() < 0.62 - 0.38 * action_skill(o, "defesa"):
 			after(rng.randf_range(0.16, 0.28), func() -> void:
 				_jump_block(o)
 				o.data["stun"] = maxf(float(o.data["stun"]), 0.75))
@@ -458,6 +463,8 @@ func _place_ball(dt: float) -> void:
 	if motion.is_empty() and not m.data.get("quica", false) and st == "jogo" and (m.v.length() > 1.1 or own_t > 0.85 or m.data.has("cut")):
 		m.data["quica"] = true
 	var dribbling: bool = motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (m.data.get("quica", false) or m.data.has("cut"))
+	if not dribbling:
+		m.data.erase("court_flight")
 	if draw_anim:
 		# o acervo gravado traz a bola, a mão e o corpo juntos: o lugar dela sai dele, depois da pose (_after_pose)
 		_corpos(dt)
@@ -472,7 +479,50 @@ func _place_ball(dt: float) -> void:
 		return
 	var f := Vector3(sin(m.yaw),0,cos(m.yaw))
 	var target := _bounce(m, f, Vector3(-f.z,0,f.x), m.v.length(), dt) if dribbling else _held_center(m,motion)
-	bp = _gather_ball(bp, target, m, dt)
+	if dribbling:
+		target = _floor_dribble(m, bp, target, dt)
+	var next := _gather_ball(bp, target, m, dt)
+	m.data["carry_v"] = ((next - bp) / maxf(0.0001, dt)).limit_length(16.0)
+	bp = next
+
+
+## A mão dita a saída. Fora do alcance dela, a bola conserva o impulso
+## mesmo que o atleta gire. Resolve o choque no instante em que a esfera
+## toca a madeira e devolve o controle gradualmente na subida.
+func _floor_dribble(m: Mover, origin: Vector3, target: Vector3, dt: float) -> Vector3:
+	if dt <= 0.0:
+		return origin
+	var r := float(C.R)
+	var flight: Dictionary = m.data.get("court_flight", {})
+	if flight.is_empty():
+		var impulse := (target - origin) / dt
+		if impulse.y > -1.3 or target.y > r + 0.41 or origin.y < r + 0.025:
+			return target
+		var v := impulse.slide(Vector3.UP).limit_length(10.0)
+		v.y = maxf(-7.5, impulse.y)
+		flight = {"p": origin, "v": v, "age": 0.0, "hit": false}
+		m.data.court_flight = flight
+	var pos: Vector3 = flight.p
+	var vel: Vector3 = flight.v
+	var stride := dt
+	flight.age += dt
+	if not flight.hit and pos.y + vel.y * dt - 4.9 * dt * dt <= r:
+		var impact := sqrt(vel.y * vel.y + 19.6 * maxf(0.0, pos.y - r))
+		var fall := clampf((vel.y + impact) / 9.8, 0.0, dt)
+		pos += vel * fall
+		pos.y = r
+		vel *= 0.94
+		vel.y = 0.79 * impact
+		stride -= fall
+		flight.hit = true
+	pos += vel * stride + Vector3.DOWN * 4.9 * stride * stride
+	vel.y -= 9.8 * stride
+	flight.p = pos
+	flight.v = vel
+	var pickup := maxf(smoothstep(0.18, 0.28, flight.age), smoothstep(0.13, 0.44, pos.y - r) if flight.hit else 0.0)
+	if pickup >= 1.0:
+		m.data.erase("court_flight")
+	return pos.lerp(target, pickup)
 
 
 ## Mesma velocidade de domínio com ou sem o esqueleto desenhado.
@@ -499,6 +549,15 @@ func _corpos(dt: float) -> void:
 				o.a.baixo = clampf(_pressure(o) * 1.3, 0.0, 1.0)
 		else:
 			o.posa = ""
+			# Entre lances livres e nas reposições o cobrador já libera
+			# os braços. Um gesto de espera ainda ativo sumiria de uma vez
+			# ao entrar a captura com a bola.
+			var tirador: bool = st == "ll" and o == ft.get("m")
+			var repoe: bool = st == "parada" and o == kick.get("m")
+			if (tirador or repoe) and o.a.reacting():
+				o.a.emote("")
+			if repoe and kick.tipo == "saida":
+				o.posa = "segura"
 			if o.a.bola_mundo != Vector3.INF:
 				o.a.bola_mundo = Vector3.INF
 			if o.slide and own != null and o.stance == "marca" and o.dist(bp) < 9.0:
@@ -574,11 +633,19 @@ func _braco_na_bola(o: Mover) -> void:
 func _after_pose(dt: float) -> void:
 	_anel(dt)
 	_no_aro(dt)
-	if own == null or not is_instance_valid(ball) or own.a.bola == Vector3.INF:
-		return
 	var m := own
-	var q := _gather_ball(ball.position, m.a.global_transform * m.a.bola, m, dt)
+	if st == "parada" and kick.get("tipo") == "saida":
+		m = kick.m
+	if m == null or not is_instance_valid(ball) or m.a.bola == Vector3.INF:
+		return
+	var target := m.a.global_transform * m.a.bola
+	if m == own and st == "jogo" and not m.busy() and m.data.get("quica", false) and m.a.bola_maos.x + m.a.bola_maos.y < 0.2:
+		target = _floor_dribble(m, ball.position, target, dt)
+	else:
+		m.data.erase("court_flight")
+	var q := _gather_ball(ball.position, target, m, dt)
 	if dt > 0.0:
+		m.data["carry_v"] = ((q - ball.position) / dt).limit_length(16.0)
 		var vy := (q.y - ball.position.y) / dt
 		var era := float(m.data.get("qv", 0.0))
 		if vy > 0.3 and era < -0.3 and q.y < float(C.R) + 0.16 and m.data.get("quica", false):
@@ -607,13 +674,20 @@ func _apara(o: Mover) -> void:
 	var inv := Transform3D(Basis(Vector3.UP, o.yaw), o.p + Vector3.UP * o.y).affine_inverse()
 	var q := inv * bp - peito
 	var d := q.length()
-	if d > 3.4 or (inv.basis * bv).dot(q) > 0.0:
+	if d > 4.65 or (inv.basis * bv).dot(q) > 0.0:
 		return
-	var w := smoothstep(3.4, 1.5, d)
+	var w := smoothstep(4.65, 1.5, d)
 	var c := peito + q.limit_length(0.50)
+	# A chegada rápida da bola não garante que os dois braços já
+	# saíram da guarda. Cada palma completa o gesto ao se aproximar
+	# do respectivo lado da bola, sem puxar a outra mão junto.
+	var world := o.a.global_transform if o.a.is_inside_tree() else Mount.world(o.a)
 	for k in 2:
 		var sg := 1.0 if k == 0 else -1.0
-		o.a.ik["mao_e" if k == 0 else "mao_d"] = {"pos": c + Vector3(sg * 0.115, 0, -0.02), "w": w, "alcance": true, "polo": Vector3(sg * 0.6, -0.8, -0.3),
+		var pos := c + Vector3(sg * 0.115, 0, -0.02)
+		var gap := o.a.palm(k).distance_to(world * pos)
+		var grasp := 1.0 - 0.10 * smoothstep(0.09, 0.20, gap)
+		o.a.ik["mao_e" if k == 0 else "mao_d"] = {"pos": pos, "w": minf(w, grasp), "alcance": true, "polo": Vector3(sg * 0.6, -0.8, -0.3),
 			"dedos": Vector3(sg * 0.1, 0.9, 0.45), "palma": Vector3(-sg * 0.55, -0.1, 0.8)}
 
 
@@ -950,12 +1024,12 @@ func _rebound() -> void:
 		if m.air() or m.busy() or float(m.data["cool"]) > 0.0 or m.dist(q) > 0.95 or (m == ctl and not Ctl.bot_on and dif > 0):
 			continue
 		m.data["cool"] = 0.7
-		if rng.randf() < 0.45 + 0.5 * skill(m):
+		if rng.randf() < 0.45 + 0.5 * action_skill(m, "rebote"):
 			_leap_ball(m, q, tc)
 
 
 func _leap_ball(m: Mover, q: Vector3, tc: float) -> void:
-	var standing := float(m.a.info.get("spec",{}).get("altura",1.95))*1.21
+	var standing := standing_reach(m)
 	var lift := clampf(q.y-standing,0.20,0.58*float(m.a.fitness().power))
 	m.leap(lift,maxf(tc,sqrt(2.0*lift/9.8)))
 	m.act(Plays.REBOUND, 0.0, 0.6, q, 0.30, 1.05)
@@ -1054,6 +1128,7 @@ func _ft_next() -> void:
 	m.data.erase("gather")
 	m.data.erase("quica")
 	m.go(spot, 5.0)
+	m.posa = "segura"
 	own = m
 	own_t = 1.0
 	last = m
@@ -1082,7 +1157,7 @@ func _ft_tick(dt: float) -> void:
 					charge = 0.0
 					var L := _gesto(m, "livre", "livre", {"em": 0.72 * 0.92 + 0.02, "de": 0.55, "mira": g})
 					L.espera = true
-					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - skill(m)))
+					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - action_skill(m, "frieza")))
 				return
 			if pend.is_empty():
 				charge = minf(charge + dt * charge_rate, 1.0)
@@ -1096,7 +1171,7 @@ func _ft_tick(dt: float) -> void:
 			if float(pend["t"]) <= 0.0:
 				var e := float(pend["pw"]) - 0.72
 				pend = {}
-				var p := 0.80 + 0.14 * skill(m)
+				var p := 0.80 + 0.14 * action_skill(m, "arremesso")
 				_launch(m, p, _time_for(4.35), false, 0.0 if absf(e) < byd(0.06, 0.045, 0.035) else e * 1.4)
 				_stat("ll", s)
 				shot["pts"] = 1
@@ -1255,7 +1330,7 @@ func _solta_em(m: Mover) -> float:
 ## Quem marca de perto pula para o toco.
 func _contest(m: Mover) -> void:
 	for o: Mover in M[1 - int(m.data["s"])]:
-		if o != ctl and o.dist(m.p) < 1.7 and not o.air() and rng.randf() < 0.35 + 0.4 * skill(o):
+		if o != ctl and o.dist(m.p) < 1.7 and not o.air() and rng.randf() < 0.35 + 0.4 * action_skill(o, "defesa"):
 			after(rng.randf_range(0.18, 0.42), func() -> void: _jump_block(o))
 			return
 
@@ -1301,12 +1376,12 @@ func _shoot(m: Mover, _aim: float, pw: float, _head := false) -> void:
 	else:
 		_jumper(m)
 		wait = SOLTA
-		e = absf(rng.randfn(0, 0.075 * (1.45 - skill(m))))
+		e = absf(rng.randfn(0, 0.075 * (1.45 - action_skill(m, "tres" if arc(m.p, s) > 6.75 else "arremesso"))))
 	pend = {"m": m, "t": wait, "f": func() -> void:
 		var d := arc(m.p, s)
 		var bias := 0.0
 		var base := lerpf(0.60, 0.52, smoothstep(3.0, 7.0, d)) - 0.10 * maxf(0.0, d - 7.4)
-		base *= 0.80 + 0.40 * skill(m)
+		base *= 0.80 + 0.40 * action_skill(m, "tres" if d > 6.75 else "arremesso")
 		base -= 0.18 * _pressure(m)
 		# quem arremessa correndo ou desequilibrado erra mais; quem recebe parado e solta logo acerta mais
 		base -= 0.16 * smoothstep(2.4, 5.0, bal)
@@ -1360,7 +1435,7 @@ func _layup(m: Mover, run: bool) -> void:
 	lay = true
 	_contest(m)
 	pend = {"m": m, "t": tt, "f": func() -> void:
-		var p := (0.95 if dunk else 0.88) - (0.18 if dunk else 0.26) * _pressure(m) + 0.10 * (skill(m) - 0.6)
+		var p := (0.95 if dunk else 0.88) - (0.18 if dunk else 0.26) * _pressure(m) + 0.10 * (action_skill(m, "infiltracao") - 0.6)
 		if dunk and m.lance != null:
 			m.data["aro"] = 0.42
 			m.lance.ritmo2 = 0.22
@@ -1503,7 +1578,7 @@ func _box_out() -> void:
 		if m != ctl and not m.busy() and float(m.data["stun"]) <= 0.0 and chase[s] != m:
 			ready.append(m)
 	var normal := 1 if half else 2
-	var count := clampi(normal + (int(game_plan) if s == 0 else 0), 0, ready.size())
+	var count := clampi(normal + roundi(side_plan(s)), 0, ready.size())
 	for m: Mover in all:
 		if m == ctl or m.busy() or float(m.data["stun"]) > 0.0 or chase[int(m.data["s"])] == m:
 			continue
@@ -1657,9 +1732,9 @@ func _contested(m: Mover) -> bool:
 
 
 ## Tentativa de roubo: além do sorteio do roubo, a mão no braço vira falta (mais vezes por trás).
-func _tackle(m: Mover, slide := false) -> void:
+func _challenge(m: Mover, slide: bool, touched := true) -> void:
 	var o := own
-	super._tackle(m, slide)
+	super._challenge(m, slide, touched)
 	if o == null or own != o or int(o.data["s"]) == int(m.data["s"]) or st != "jogo" or safe > 0.0 or m.dist(o.p) > 1.5:
 		return
 	var beh := (o.p - m.p).normalized().dot(Vector3(sin(o.yaw), 0, cos(o.yaw)))

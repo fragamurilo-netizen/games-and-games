@@ -23,7 +23,7 @@ os nomes e os uniformes são inventados, e o jogo não tem ligação com nenhuma
 | Quadras e pistas | Poly Haven · [Wooden Floor 02](https://polyhaven.com/a/wooden_floor_02) e [Concrete Floor 01](https://polyhaven.com/a/concrete_floor_01), mapas de cor, normal OpenGL e rugosidade em 1K. Canais combinados por `tools/content/pack_surfaces.py` | [CC0 1.0](https://polyhaven.com/license) |
 | Entrada da premiação | Assinatura instrumental original gerada para o Podium com o Sound, normalizada e convertida em Vorbis (`vinheta_medalhas.ogg`) | Material produzido para o jogo |
 | Demais músicas e vinhetas | Composições próprias (`tools/content/sons/musica.py`), tocadas pelo banco [GeneralUser GS](https://schristiancollins.com/generaluser.php) 1.471, de S. Christian Collins. O banco não vai no jogo | Composição própria; a licença do banco libera o uso em música, inclusive comercial |
-| Comentários de lance em português brasileiro | 125 falas originais com voz sintética criada no Sound da OpenAI. Textos em `data/comentarios.json` e gravações em `assets/sons/voz/lance_*.ogg` | Conteúdo gerado para o jogo, sujeito aos [termos da OpenAI](https://openai.com/policies/terms-of-use/) |
+| Comentários de lance em português brasileiro | 141 chamadas de narração e 9 respostas de comentarista com vozes sintéticas originais criadas no Sound da OpenAI. Textos em `data/comentarios.json` e gravações em `assets/sons/voz/lance_*.ogg` e `assets/sons/voz/analise_*.ogg` | Conteúdo gerado para o jogo, sujeito aos [termos da OpenAI](https://openai.com/policies/terms-of-use/) |
 | Voz do locutor | Sintetizada com o modelo [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voz pm_alex (`tools/content/sons/locucao.py`). O modelo não vai no jogo | Apache 2.0 |
 | Texturas, placas, céus, cavalos, equipamentos e arenas | Gerados pelos programas em `tools/content/` e pelos scripts do jogo | Própria |
 
@@ -31,3 +31,7 @@ A base de captura de movimentos da CMU pede este aviso: os dados usados neste pr
 banco criado com financiamento da NSF EIA-0196217.
 
 Como cada material é gerado está em `tools/content/` e em `assets/humanos/makehuman/LEIAME.md`.
+
+### Medidas agregadas dos atletas
+
+[120 years of Olympic history, athletes and results](https://www.kaggle.com/datasets/heesoo37/120-years-of-olympic-history-athletes-and-results), R. Griffin, CC0. A geração de personagens usa apenas estatísticas de grupos adultos. O cálculo e as referências de modelagem estão em docs/medidas-atletas.md e docs/uniformes.md.

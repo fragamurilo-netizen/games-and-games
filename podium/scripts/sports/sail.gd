@@ -317,7 +317,7 @@ func _move(i: int, dt: float) -> void:
 	elif deg < 20.0 and float(r["v"]) < 0.9:
 		st = signf(a) * 0.6 if a != 0.0 else 0.6      # parado contra o vento: a proa cai
 	r["turn"] = lerpf(float(r["turn"]), st, 1.0 - exp(-dt * 6.0))
-	var trim := game_plan if i == me else 0.0
+	var trim := athlete_plan(i)
 	var grip := clampf(0.45 + float(r["v"]) / 3.0, 0.45, 1.0) * (1.0 - 0.17 * trim)
 	r["hd"] = wrapf(float(r["hd"]) + float(r["turn"]) * rate * grip * dt, -PI, PI)
 	r["hike"] = want_hike

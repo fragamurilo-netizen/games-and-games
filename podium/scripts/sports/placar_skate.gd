@@ -142,5 +142,5 @@ static func _dica(h: Hud, s: SkateRun, dt: float) -> void:
 		"trilho": txt = "{left}{right} equilibra  ·  {a} salta para sair"
 		"manual": txt = "{up}{down} equilibra  ·  segure {b}  ·  {a} salta e continua a sequência"
 		"ar": txt = "{left}{right} gira  ·  {x} manobra  ·  segure {y} agarra%s  ·  {r} firma o pouso" % ("" if s.bmx else "  ·  {l} técnica  {b} trilho")
-		_: txt = "{left}{right} vira  ·  segure e solte {a} para saltar" + ("" if s.bmx else "  ·  {b} empina; no ar, encaixa no trilho")
+		_: txt = "{left}{right} vira  ·  segure e solte {a} para saltar" + ("" if s.bmx else "  ·  {b} empina  ·  {l}{b} nose manual")
 	h.hint(txt, h.H - 48, 23)

@@ -7,6 +7,7 @@ extends RefCounted
 ## Outras chaves de `over` para gramado: "cel" (tamanho da touceira), "corte" (0 faixas, 1 xadrez, 2 liso),
 ## "gasto" (lista de Vector4 x, z, raio x, raio z com as áreas gastas).
 
+const Turf := preload("res://scripts/venue/turf_close.gd")
 const MOWING := ["Por partida", "Transversal", "Xadrez", "Diagonal", "Losangos", "Longitudinal", "Natural"]
 static var mowing := 0
 
@@ -84,6 +85,16 @@ static func add(mi: MeshInstance3D, poly: PackedVector2Array, y: float) -> void:
 	if a == null or float(a) <= 0.0:
 		return
 	e["sh"] = shells(mi, m)
+	# A malha de perto acompanha somente os gramados planos. Nos
+	# contornos de terra, nas encostas e nos greens ficam as cascas.
+	if Gfx.at(Gfx.ALTA) and Stage.quality >= 2 and mi.mesh is PlaneMesh and m.get_shader_parameter("kind") == 2:
+		var turf := Turf.new()
+		turf.setup((mi.mesh as PlaneMesh).size, e.sh, KEYS)
+		mi.add_child(turf)
+		e["turf"] = turf
+		var lights := mi.get_parent().get_node_or_null("Luzes") as Lights
+		if lights != null and is_zero_approx(y) and mi.position.is_zero_approx():
+			lights.turf = turf
 	_ask()
 
 
@@ -192,6 +203,8 @@ static func _bake() -> void:
 		var sm: ShaderMaterial = e["sh"]
 		if cuts.is_empty() or area.size.x <= 0.0 or area.size.y <= 0.0:
 			sm.set_shader_parameter("masc_r", Vector4.ZERO)
+			if e.has("turf"):
+				e.turf.mask(Vector4.ZERO, null)
 			continue
 		var cap := 1024.0 if Stage.quality < 2 else 1536.0
 		var res := maxf(0.06, maxf(area.size.x, area.size.y) / cap)
@@ -202,8 +215,12 @@ static func _bake() -> void:
 		img.fill(Color.WHITE)
 		for f: Dictionary in cuts:
 			_fill(img, f["poly"], org, res)
-		sm.set_shader_parameter("mascara", ImageTexture.create_from_image(img))
-		sm.set_shader_parameter("masc_r", Vector4(org.x, org.y, 1.0 / (W * res), 1.0 / (H * res)))
+		var tex := ImageTexture.create_from_image(img)
+		var region := Vector4(org.x, org.y, 1.0 / (W * res), 1.0 / (H * res))
+		sm.set_shader_parameter("mascara", tex)
+		sm.set_shader_parameter("masc_r", region)
+		if e.has("turf"):
+			e.turf.mask(region, tex, cuts)
 
 
 static func _fill(img: Image, poly: PackedVector2Array, org: Vector2, res: float) -> void:
