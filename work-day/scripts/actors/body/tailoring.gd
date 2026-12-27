@@ -27,28 +27,48 @@ static func _collar(o: MO, garment: MO, start: int, j: Dictionary, neck: Vector3
 			front.append(i)
 	# A dobra acompanha o pescoço. As pontas assentam no tecido à frente do peito.
 	var radius := clampf(float(j["sh_x"]) * 0.38, h * 0.034, h * 0.047)
-	var rows := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
-	for k in 37:
-		var angle := lerpf(0.24, TAU - 0.24, k / 36.0)
+	# Folha dupla: pé da gola por dentro, vinco, folha de fora, borda virada e avesso. A ponta termina em curva e, na polo,
+	# as duas abas se encontram no botão em vez de deixar o pescoço solto num vão.
+	var rows: Array = []
+	for n in 7:
+		rows.append(PackedInt32Array())
+	var thick := h * 0.0020
+	var gap := 0.07 if polo else 0.20
+	var slim := radius * (0.94 if polo else 1.0)
+	const COLS := 44
+	for k in COLS + 1:
+		var angle := lerpf(gap, TAU - gap, k / float(COLS))
 		var outward := Vector3(sin(angle), 0, cos(angle))
 		var f := smoothstep(0.0, 1.0, outward.z)
 		var y := neck.y + h * ((0.008 - f * 0.019) if polo else (0.023 - f * 0.032))
-		var fold := Vector3(0, y, neck.z) + outward * radius
-		var tip := fold + outward * h * (0.009 + 0.009 * f)
-		tip.y -= h * (0.023 + f * (0.012 if polo else 0.023))
-		tip.x += signf(outward.x) * f * h * 0.016
+		var fold := Vector3(0, y, neck.z) + outward * slim
+		# perto da abertura a borda sobe em arco: ponta arredondada, não bico de papel
+		var away := minf(k, COLS - k) / float(COLS)
+		var arc := sqrt(maxf(0.0, 1.0 - pow(1.0 - clampf(away / 0.034, 0.0, 1.0), 2.0)))
+		var drop := lerpf(0.55, 1.0, arc)
+		var tip := fold + outward * h * (0.009 + 0.009 * f) * lerpf(0.75, 1.0, arc)
+		tip.y -= h * (0.023 + f * (0.012 if polo else 0.023)) * drop
+		tip.x += signf(outward.x) * f * h * (0.011 if polo else 0.016)
 		if f > 0.1:
 			var chest := HumanBuilder._front_at(garment.verts, front, tip.y, tip.x, h)
 			if chest.is_finite():
-				tip.z = lerpf(tip.z, chest.z + 0.004 * h, smoothstep(0.1, 0.7, f))
+				tip.z = lerpf(tip.z, chest.z + 0.0035 * h, smoothstep(0.1, 0.7, f))
 			var throat := HumanBuilder._front_at(garment.verts, front, y - 0.012 * h, fold.x, h)
 			if throat.is_finite():
 				fold.z = lerpf(fold.z, throat.z + 0.003 * h, f)
 		var bw := [[Bn.PEITO, 0.65], [Bn.PESCOCO, 0.35]]
+		var chest_bw := [[Bn.PEITO, 1.0]]
 		var u := angle * radius
-		rows[0].append(o.add(fold - h * (outward * 0.005 + Vector3.UP * 0.024), outward, col.darkened(0.13), mat, Vector2(u, -0.03), bw))
-		rows[1].append(o.add(fold, outward + Vector3.UP, col.lightened(0.05), mat, Vector2(u, 0), bw))
-		rows[2].append(o.add(tip, outward + Vector3.UP * 0.38, col, mat, Vector2(u, 0.05), [[Bn.PEITO, 1.0]]))
+		# a folha arqueia sobre o vinco antes de cair no peito
+		var belly := fold.lerp(tip, 0.5) + (outward + Vector3.UP * 0.6).normalized() * h * 0.0028
+		var under := (outward * 0.8 + Vector3.UP * 0.6).normalized() * thick
+		rows[0].append(o.add(fold - h * (outward * 0.006 + Vector3.UP * 0.024), -outward, col.darkened(0.13), mat, Vector2(u, -0.03), bw))
+		rows[1].append(o.add(fold - outward * thick * 1.6 - Vector3.UP * thick * 0.6, Vector3.UP - outward * 0.8, col.darkened(0.05), mat, Vector2(u, -0.005), bw))
+		rows[2].append(o.add(fold, outward + Vector3.UP, col.lightened(0.05), mat, Vector2(u, 0), bw))
+		rows[3].append(o.add(belly, outward + Vector3.UP * 0.6, col.lightened(0.02), mat, Vector2(u, 0.025), [[Bn.PEITO, 0.85], [Bn.PESCOCO, 0.15]]))
+		rows[4].append(o.add(tip, outward + Vector3.UP * 0.38, col, mat, Vector2(u, 0.05), chest_bw))
+		rows[5].append(o.add(tip - under + Vector3.DOWN * thick * 0.4, Vector3.DOWN + outward * 0.5, col.darkened(0.10), mat, Vector2(u, 0.054), chest_bw))
+		rows[6].append(o.add(fold.lerp(tip, 0.6) - under * 1.3, -outward + Vector3.DOWN, col.darkened(0.22), mat, Vector2(u, 0.03), chest_bw))
 	o.grid(rows, false, false)
 
 
