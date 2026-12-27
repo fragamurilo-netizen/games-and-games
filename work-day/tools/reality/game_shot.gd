@@ -73,12 +73,24 @@ func _ready() -> void:
 		GraphicsQuality.apply(get_viewport())
 	g = Game.new()
 	add_child(g)
+	if arg("mem", "") != "":
+		_mem()
 	g.skip_budget = 400000        # aqui ninguém está vendo: avança o máximo por quadro
 	var m := arg("modo", "espectador")
 	g.begin({"modo": m, "seed": int(arg("seed", "7")), "regras": {"participantes": int(arg("part", "20")), "dias": 90}, "jogador": 0 if m == "participante" else -1})
 	await wait(5.0)
 	var r := arg("roteiro", "a")
 	call("_r_" + r)
+
+
+## --mem=1: a cada 5 s, onde está a memória (tela, texturas, malhas, objetos), para achar vazamento.
+func _mem() -> void:
+	while true:
+		print("mem %3d s | tela %d MB, texturas %d, malhas %d | programa %d | objetos %d, recursos %d, nós %d | pipelines %d | %s" % [Time.get_ticks_msec() / 1000,
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576,
+			OS.get_static_memory_usage() / 1048576, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+			Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH), "dia %.2f" % (g.s.now / 1440.0) if g.s != null else ""])
+		await get_tree().create_timer(5.0, true, false, true).timeout
 
 
 func _r_a() -> void:

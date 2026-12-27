@@ -182,6 +182,7 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 	if (m == 1 || m == 2 || m == 7 || m == 13 || m == 14) {
 		fold = vnoise(vec2(uv.x * 7.0, uv.y * 16.0)) + 0.5 * vnoise(vec2(uv.x * 15.0 + 3.1, uv.y * 31.0));
 	}
+#ifndef PANO
 	if (m == 0) {
 		// pele: tom que varia de leve, poros e linhas finas só de perto, brilho suave
 		float tone = vnoise(uv * 7.0);
@@ -207,7 +208,9 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		rough = 0.60 - 0.07 * tone + 0.12 * (1.0 - tx.b);
 		spec = 0.34 * mix(0.6, 1.0, tx.b);
 		rim = 0.0;
-	} else if (m == 1) {
+	} else
+#endif
+	if (m == 1) {
 		// malha: canelado fino, fibra e dobras
 		// malha de camiseta é fina (jérsei): o ladrilho fica pequeno e o relevo suave
 		vec4 tx = dtx(tex_malha, uv, vec2(0.022), dx, dy);
@@ -235,6 +238,7 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		rough = 0.38 + 0.25 * (1.0 - tx.b);
 		spec = 0.55;
 		h = n * 0.2;
+#ifndef PANO
 	} else if (m == 4) {
 		// cabelo: fios ao longo do comprimento
 		// mechas largas suaves + fios finos (somem de longe)
@@ -320,6 +324,7 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 			rough = 0.55;
 			spec = 0.10;
 		}
+#endif
 	} else if (m == 13) {
 		// moletom / lã: felpudo, sem brilho
 		vec4 tx = dtx(tex_moletom, uv, vec2(0.05), dx, dy);
@@ -1179,6 +1184,7 @@ void fragment() {
 		float stitch = abs(abs(edge / bh() - 0.011) - 0.008);
 		c *= 1.0 + 0.55 * (1.0 - smoothstep(0.0004, 0.001, stitch)) * fd(850.0, fw);
 	}
+#ifndef PANO
 	if (mid == 16) {
 		// calçado: sola (e salto) até a altura de repouso em CUSTOM1.a, cabedal acima; costura na emenda
 		float yr = -puv.y;
@@ -1201,6 +1207,8 @@ void fragment() {
 		c *= 1.0 - 0.35 * exp(-pow((yr - lb.a - 0.0025) / 0.0009, 2.0)) * fd(900.0, fw);
 		c *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.004, yr + 0.002)) * so;
 	}
+#endif
+#ifndef PANO
 	if ((lay & 1024) != 0) {
 		// cabelo: a borda (raiz, pontas) se desfaz em mechas e fios
 		float fn;
@@ -1217,9 +1225,11 @@ void fragment() {
 			discard;
 		}
 	}
+#endif
 	// derivadas fora do if (o material é por triângulo e o if não é uniforme no quadradinho 2x2)
 	float fwt = max(fwidth(lt.a), 1e-5);
 	float fwb = max(fwidth(lb.a), 1e-5);
+#ifndef PANO
 	if (mid == 8) {
 		// corpo com roupa: pele, depois a peça de baixo e a de cima (ou o contrário se está
 		// para dentro), cada uma cortada na sua borda por pixel
@@ -1242,22 +1252,26 @@ void fragment() {
 			edge = over.a;
 		}
 	}
+#endif
 	float rough;
 	float spec;
 	float h;
 	float rim;
 	vec2 dn;
 	vec2 base_uv = puv;
+#ifndef WEAR
 	if (m == 5) {
 		// A íris fica atrás da córnea: ao olhar de lado ela anda um pouco (paralaxe).
 		base_uv += clamp((NORMAL.xy - VIEW.xy) * 0.075, vec2(-0.05), vec2(0.05)) * (1.0 - smoothstep(0.0, 0.52, length(puv)));
 	}
+#endif
 	vec4 pr_rel = vec4(0.5);
 	vec4 pr_mus = vec4(0.5);
 	vec4 pr_fina = vec4(0.5);
 	vec4 pr_k = vec4(0.0);
 	surf(m, base_uv, fw, pdx, pdy, c, rough, spec, h, rim, dn);
 	CLEARCOAT = 0.0;          // só a córnea tem verniz; sem zerar aqui a pele ganha um ponto branco de brilho
+#ifndef WEAR
 	if ((lay & 4096) != 0 && m == 0 && skin_layer >= 0.0) {
 		vec2 suv = puv / 1.9;
 		vec4 sd = texture(skin_detail, vec3(suv.x, 1.0 - suv.y, skin_layer));
@@ -1316,6 +1330,7 @@ void fragment() {
 			}
 		}
 	}
+#endif
 	if ((lay & 2048) != 0 && m == 7) {
 		// CUSTOM1.g = acabamento; b = x em repouso e a = direção frontal.
 		// Sarja fosca da calça e popeline da camisa reagem diferente sob a luz.
@@ -1341,9 +1356,12 @@ void fragment() {
 	}
 	// A trama ainda existe no mip, mas o relevo subpixel deve desaparecer à distância.
 	dn *= 1.0 - smoothstep(0.0015, 0.014, fw);
+#ifndef WEAR
 	if (mid == 10) {
 		face_paint(lt.xyz, hpx, c, rough, spec, h);
 	}
+#endif
+#ifndef WEAR
 	if (m == 5) {
 		// Reflexo da janela na superfície da córnea. A posição depende
 		// da curvatura e da visão, enquanto a íris acompanha o olhar.
@@ -1362,6 +1380,7 @@ void fragment() {
 		c = mix(c, c * vec3(1.12, 0.74, 0.70), 0.6 * alive.y * smoothstep(0.45, 0.8, length(puv)));
 		rough = mix(rough, 0.06, 0.6 * alive.y);
 	}
+#endif
 #ifdef ROSTO_FINO
 	if (m == 18) {
 		// Dentes, gengiva e língua. UV2 = (fundura, 0 em cima / 1 embaixo / 2 língua); COLOR = altura na coroa,
@@ -1405,6 +1424,7 @@ void fragment() {
 	if (m == 6) {
 		METALLIC = 0.8;
 	}
+#ifndef PANO
 	if (m == 17) {
 		// Cartão do crachá. Face e cabelo repetem a paleta do personagem.
 		vec3 ink = vec3(0.025, 0.043, 0.064);
@@ -1431,6 +1451,7 @@ void fragment() {
 		rough = 0.38;
 		spec = 0.42;
 	}
+#endif
 	if ((m == 1 || m == 2 || m == 7 || m == 13) && fw < 0.012) {
 		// dobras longas do caimento: poucas, tortas, mais fundas longe da costura
 		vec2 dq = vec2(puv.x * 15.0 + 2.2 * vnoise(puv * 6.0 + 2.0), puv.y * 4.0 + 1.0 * vnoise(puv * 4.0));
@@ -1498,16 +1519,19 @@ void fragment() {
 		}
 	}
 #ifdef VIGIADOS
+#ifndef PANO
 	if (m == 4 || m == 15 || m == 9) {
 		// trança, dread e chapéu: cabelo escuro absorve a luz, o brilho é menor
 		float hl = dot(c, vec3(0.3, 0.59, 0.11));
 		spec *= mix(0.22, 0.85, smoothstep(0.02, 0.30, hl));
 		rough = min(1.0, rough + 0.10);
 	}
+#endif
 	// pano e cabelo pretos de verdade ainda devolvem luz: sem piso a dobra some e vira um buraco
 	c = max(c, vec3((m == 4 || m == 15) ? 0.011 : ((m == 1 || m == 2 || m == 7 || m == 13 || m == 14) ? 0.026 : 0.0)));
 #endif
 	float foam_k = floor(soak * 0.5 + 0.001) / 10.0;
+#ifndef PANO
 	if (foam_k > 0.05 && (m == 4 || m == 15)) {
 		// xampu: o cabelo some debaixo da espuma
 		float xb = vnoise(puv * 95.0) * 0.6 + vnoise(puv * 256.0) * 0.4;
@@ -1515,6 +1539,8 @@ void fragment() {
 		c = mix(c, vec3(0.90, 0.93, 0.95), xm);
 		rough = mix(rough, 0.5, xm);
 	}
+#endif
+#ifndef PANO
 	if (foam_k > 0.05 && m == 0) {
 		// espuma: ilhas de bolha que escorrem devagar, no peito, ombro e braço. Mesmo no auge a pele aparece entre elas
 		vec3 q = lb.xyz;
@@ -1541,12 +1567,15 @@ void fragment() {
 		spec = mix(spec, 0.5, fm);
 		h += fm * (0.30 + 0.42 * bolha * perto);
 	}
+#endif
+#ifndef PANO
 	if (pr_k.x > 0.5) {
 		vec2 suv = puv / 1.9;
 		NORMAL = relevo_uv(NORMAL, VERTEX, suv, pr_rel.rg, 1.0);
 		NORMAL = relevo_uv(NORMAL, VERTEX, suv, pr_mus.rg, 2.0 * pr_k.y);
 		NORMAL = relevo_uv(NORMAL, VERTEX, suv, pr_fina.rg, mix(0.95, 1.2, pr_k.w) * pr_k.z);
 	}
+#endif
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	float dhx = dFdx(h);
