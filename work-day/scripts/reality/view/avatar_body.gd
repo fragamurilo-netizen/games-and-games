@@ -518,6 +518,11 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	if fit["bottom"].has("cava") and p.has("cava"):
 		fit["bottom"] = (fit["bottom"] as Dictionary).duplicate()
 		fit["bottom"]["cava"] = clampf(float(p["cava"]), 0.0, 1.0)
+	# cropped termina abaixo do busto em qualquer corpo; mais alto que isto, só roupa de praia
+	var hem := float(fit["top"].get("barra", 0.0))
+	if hem > 2.95 and hem < 4.0:
+		fit["top"] = (fit["top"] as Dictionary).duplicate()
+		fit["top"]["barra"] = 2.95
 	# blusa justa com saia entra no cós: por fora, as duas malhas coladas ao corpo se cruzavam em serrilha
 	if fit["bottom"].has("saia") and not fit["top"].is_empty() and not fit["top"].has("saia") and str(fit["top"].get("tecido", "")) == "elastano":
 		fit["top"] = (fit["top"] as Dictionary).duplicate()
