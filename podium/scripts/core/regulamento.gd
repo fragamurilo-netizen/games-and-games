@@ -104,7 +104,7 @@ static func resumo(ev: Dictionary) -> String:
 	if t.has("grupos"):
 		var g := int(t["grupos"])
 		var n := int(t["times"])
-		out = "%d %s " % [g * n, "duplas" if str(ev["id"]).begins_with("praia") else ("atletas" if not ev.get("time", false) else "seleções")]
+		out = "%d %s " % [g * n, "duplas" if str(ev["id"]).begins_with("praia") or ev.get("p", {}).has("dupla") else ("atletas" if not ev.get("time", false) else "seleções")]
 		out += "num grupo único" if g == 1 else "em %d grupos de %d" % [g, n]
 		out += {
 			"semi": ". Os dois primeiros de cada grupo vão à semifinal" if g > 1 else ". Os quatro primeiros vão à semifinal",
@@ -117,7 +117,7 @@ static func resumo(ev: Dictionary) -> String:
 		if g == 3 and not t.has("saida"):
 			out = out.replace("Oito vão às quartas de final", "Dois por grupo e os dois melhores terceiros vão às quartas")
 	elif t.has("chave"):
-		out = "Mata-mata com %d atletas" % int(t["chave"])
+		out = "Mata-mata com %d %s" % [int(t["chave"]), "duplas" if ev.get("p", {}).has("dupla") else "atletas"]
 		match str(t.get("repescagem", "")):
 			"quartas": out += ". Quem perde nas quartas tem repescagem, e saem dois bronzes"
 			"finalistas": out += ". Quem perde para um finalista tem repescagem, e saem dois bronzes"
