@@ -1430,7 +1430,7 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 			c = c.lerp(tint, beard_k * 0.38)
 		if absf(P[i].y - mouth.y) < 0.022 and absf(P[i].x) < float(J.mouth_width):
 			# céu da boca, gengiva e bochecha por dentro: vermelho escuro, senão a boca aberta mostra pele
-			var inside := smoothstep(0.009, 0.016, mouth.z - P[i].z) * (1.0 - smoothstep(0.80, 1.0, absf(P[i].x) / float(J.mouth_width))) * (1.0 - smoothstep(0.014, 0.022, absf(P[i].y - mouth.y)))
+			var inside := smoothstep(0.009, 0.016, mouth.z - P[i].z) * (1.0 - smoothstep(0.045, 0.060, mouth.z - P[i].z)) * (1.0 - smoothstep(0.80, 1.0, absf(P[i].x) / float(J.mouth_width))) * (1.0 - smoothstep(0.014, 0.022, absf(P[i].y - mouth.y)))
 			c = c.lerp(Color(0.30, 0.10, 0.10), inside)
 		var bwv := []
 		for k in 4:
