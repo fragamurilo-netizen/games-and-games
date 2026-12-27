@@ -233,7 +233,9 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	if a.has("medida"):
 		# A foto mostra onde fica o quadril: perna comprida sobe a virilha.
 		crotch = heads * 0.5 - measured(face, "leg") * 3.7
-	var hip := crotch-0.16
+	# O centro do fêmur fica pouco acima do períneo. Exagerar a
+	# distância subia o quadril e roubava altura do abdome.
+	var hip := crotch - (0.16 if a.has("medida") else 0.069)
 	var ankle := heads-0.20
 	var leg := ankle-hip
 	var thigh := leg*clampf(0.51+a.leg_split*0.12,0.48,0.54)
@@ -242,11 +244,14 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	# atletas longilíneos, especialmente com ombros estreitos.
 	var ratio := reach_cm / height_cm if reach_cm > 0 and height_cm > 0 else 1.0
 	var reach := heads * clampf(ratio, 0.85, 1.20)
-	var arm := (reach - socket_span) * 0.5 - 0.30
-	var upper_arm := arm*clampf(0.53+a.arm_split*0.10,0.50,0.56)
+	# Reservar a mão até as juntas da luva. Com apenas 0,30, parte
+	# da mão entrava no antebraço e reaparecia na ponta do soco.
+	var hand := 0.44 * clampf(float(a.get("hands",1.0)),0.93,1.12)
+	var arm := (reach - socket_span) * 0.5 - hand
+	var upper_arm := arm*clampf(0.538+a.arm_split*0.09,0.51,0.56)
 	return {"heads":heads,"neck":neck,"shoulder_y":shoulder_y,"shoulder_span":shoulder_span,
 		"socket_span":socket_span,"arm_radius":arm_radius,"crotch":crotch,"hip":hip,
 		"waist":hip-0.78-float(a.get("waist_height", 0.0)),"chest":shoulder_y+0.56,"ankle":ankle,"knee":hip+thigh,
 		"torso":hip-1.0-neck,"thigh":thigh,"shin":leg-thigh,
-		"upper_arm":upper_arm,"forearm":arm-upper_arm,"hand":0.30,"foot":1.0,
+		"upper_arm":upper_arm,"forearm":arm-upper_arm,"hand":hand,"foot":1.0,
 		"unit_cm":height_cm/heads,"volumes":volumes}

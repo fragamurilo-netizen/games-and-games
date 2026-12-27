@@ -58,6 +58,34 @@ func _run() -> void:
 	quit()
 
 
+## A sonda de proporções mede os mesmos adultos da prancha, na mesma ordem.
+static func sample_fighter(w: GameWorld, offset: int, i: int) -> Fighter:
+	var gray := offset >= 0
+	var row: Array = SAMPLES[offset+i] if gray else []
+	var f := FighterGenerator.make(w,row[0] if gray else CAST[i],72.0,row[3] if gray else 28,false,"BRA")
+	if gray:
+		f.height_cm = row[1]
+		f.natural_kg = row[2]
+		f.reach_cm = row[6]
+		f.look.ms = row[4]
+		f.look.bf = row[5]
+		VisualIdentity.sync(f)
+	assert(w.age_of(f) >= 18)
+	return f
+
+
+static func sample_rig(w: GameWorld, f: Fighter, gray: bool, i: int) -> Rig2D:
+	var r := Rig2D.from_fighter(w, f, 1.)
+	r.kit_cut = "vale" if gray else ["vale","sunga","curto","vale"][i]
+	r.kit_fabric = 3
+	r.shorts = Color("#172237")
+	r.trim = Color("#bb3741")
+	if not gray and i == 3:
+		r.face.muscle = .92
+		r.face.body_fat = .084
+	return r
+
+
 func _group(offset: int) -> void:
 	var gray := offset >= 0
 	var models := Node3D.new()
@@ -66,24 +94,8 @@ func _group(offset: int) -> void:
 	cam.size = 8.80 if gray else 8.12
 	var gap := cam.size * float(root.size.x) / float(root.size.y) / 4.0
 	for i in 4:
-		var row: Array = SAMPLES[offset+i] if gray else []
-		var f := FighterGenerator.make(world,row[0] if gray else CAST[i],72.0,row[3] if gray else 28,false,"BRA")
-		if gray:
-			f.height_cm = row[1]
-			f.natural_kg = row[2]
-			f.reach_cm = row[6]
-			f.look.ms = row[4]
-			f.look.bf = row[5]
-			VisualIdentity.sync(f)
-		assert(world.age_of(f) >= 18)
-		var r := Rig2D.from_fighter(world, f, 1.)
-		r.kit_cut = "vale" if gray else ["vale","sunga","curto","vale"][i]
-		r.kit_fabric = 3
-		r.shorts = Color("#172237")
-		r.trim = Color("#bb3741")
-		if not gray and i == 3:
-			r.face.muscle = .92
-			r.face.body_fat = .084
+		var f := sample_fighter(world, offset, i)
+		var r := sample_rig(world, f, gray, i)
 		var real_height := r.height_k
 		r.height_k = 1.
 		var holder := Node3D.new()

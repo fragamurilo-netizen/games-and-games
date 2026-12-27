@@ -38,6 +38,7 @@ var pivot_side := ""
 var heel_drive := 0.0
 var transfer_side := 0.0
 var brace := 0.0
+var punch_guard := 0.0
 var extend := 0.0
 var guide := 0.0
 var recover := 0.0
@@ -345,7 +346,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 				pivot_side = opposite if leg else (r.rear() if jab else strike_side)
 				var lever := 0.49 if jab else (0.58 if straight_kick else 1.0)
 				var phase := p / maxf(0.01,at)
-				if not r.boxing:
+				if not r.boxing and (leg or hammer):
 					# A base começa a girar antes do ombro. No vazio a rotação
 					# atravessa a linha e custa mais tempo voltar à guarda.
 					var linked := bool(cue.get("linked",false))
@@ -368,7 +369,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 						chin += Vector2(0.093,0.072)*balance
 					else:
 						# A esquiva curta acompanha o desenrolar da base.
-						var dip := (0.245 if rising else (0.181 if hook else 0.11))*effort*setup_arc
+						var dip := 0.11*effort*setup_arc
 						hip.y += 0.53*dip
 						chest += Vector2(-0.072*setup_arc, dip)
 						chin += Vector2(-0.037,0.098)*effort*drive
@@ -398,13 +399,15 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					# durante a reação da cabeça concentra a volta num quadro.
 					contact *= 1.0-0.81*smoothstep(0.0,0.089,dt)
 					# A luva sai da face por último e volta antes do tronco.
-					# No jab já existe extensão do braço da frente.
-					if not hook and not rising and not hammer:
-						extend = smoothstep(0.088 if jab else 0.16,0.768,phase)
-						guide = _pulse(phase,0.016,0.548,0.951)*on_feet*0.758
 					recover = _pulse(settle,0.054,0.214 if resisted else 0.308,0.519)
 					recover *= on_feet*softness*(0.54 if resisted else 0.375)
-			if cue.pos == "solto" and part == "a" and not r.boxing:
+					if not hammer:
+						var dip := _punch(cue,phase,settle,direction,fatigue,resisted,r.boxing)
+						hip.y += dip*0.51
+						chest += Vector2(-0.062*setup_arc+0.074*guide,dip)
+						chin += Vector2(-0.037,0.098)*lever*drive
+						slip += side*u*(0.155*setup_arc-0.137*to_guard)
+			if cue.pos == "solto" and part == "a" and (not r.boxing or not hammer):
 				# No vazio a rotação prossegue por uma fração do lance.
 				# Frear no joelho da frente, recolher primeiro o cotovelo,
 				# depois levar o queixo para fora da linha de resposta.
@@ -627,6 +630,42 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		j[arm + "_wr"] += chest * scale * (1.0 - anchored)
 
 
+## Fase 1 é o contato já marcado pelo lance. O tronco sai primeiro,
+## a escápula avança depois e a mão acelera no último trecho. Na saída
+## usamos o tempo de recuperação do atleta, já corrigido por sua inércia.
+func _punch(cue: Dictionary, phase: float, settle: float, direction: float, fatigue: float, resisted: bool, boxing: bool) -> float:
+	var quick := lead and not hook and not rising
+	var short_arc: bool = bool(cue.get("linked",false)) or cue.get("intercept","") != ""
+	var effort := 0.46 if quick else (1.14 if hook else 1.0)
+	var preparation := upright*(0.54 if short_arc else 1.0)
+	var p := float(cue.p)
+	var finish := upright*(1.0-smoothstep(0.69,1.0,p))
+	var stop := 0.017 if resisted else 0.089
+	var snap := 0.188 if quick or short_arc else (0.248 if resisted else 0.346)
+	if not short_arc:
+		# No gancho o retorno recolhe o cotovelo após o arco lateral.
+		# O uppercut volta por dentro, pelo caminho mais curto.
+		snap += 0.041 if hook else (-0.021 if rising else 0.0)
+	to_guard = smoothstep(stop,snap,settle)*finish*(0.95 if resisted else 0.74)
+	setup_arc = _pulse(phase,0.018,0.38 if quick else 0.47,0.94)*preparation
+	var push_at := 0.535 if quick else (0.666 if rising else 0.62)
+	var turn_at := 0.785 if quick else (0.882 if hook else 0.845)
+	var thrust := _pulse(phase,0.09,push_at,1.0)*upright
+	var rotation := _pulse(phase,0.36,turn_at,1.0)*upright
+	var hold := smoothstep(0.47,1.0,phase)*(1.0-smoothstep(stop,snap,settle))*finish
+	hip_turn = direction*effort*(0.206*thrust-0.088*setup_arc+0.104*hold-0.124*to_guard)
+	shoulder_turn = direction*effort*(0.138*rotation-0.136*setup_arc+0.095*hold-0.183*to_guard)
+	# A mão de guarda fecha antes de abrir a outra. O cotovelo oposto
+	# protege a costela mesmo enquanto o tronco atravessa um erro.
+	punch_guard = smoothstep(0.0,0.48,phase)*(1.0-smoothstep(snap*0.72,snap+0.237,settle))*finish
+	brace = maxf(brace,punch_guard*((0.98 if boxing else 0.94)-0.18*fatigue))
+	if not hook and not rising:
+		extend = smoothstep(0.09 if quick else 0.30,0.864,phase)
+		guide = _pulse(phase,0.022,0.51,0.962)*upright*(0.66 if quick else 0.79)
+	recover = maxf(recover,to_guard*(0.71 if quick else 0.59))
+	return setup_arc*effort*(0.267 if rising else (0.163 if hook else 0.098))
+
+
 ## A guarda espacial usa os mesmos perfis e o compasso da passagem
 ## lateral. A mão da frente mede a distância, a outra protege o queixo.
 ## No contato a trajetória do golpe e do bloqueio assume o controle.
@@ -736,6 +775,13 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 			wrist.y -= 0.26 * u * (windup + 0.48 * return_arc)
 		if hammer:
 			wrist.y += 0.175 * u * windup
+		# Encurtar o raio do gancho, mantendo altura. O uppercut
+		# carrega junto à costela. Soltar ambos antes do ajuste de contato.
+		if setup_arc > 0.0 and part == "a" and (hook or rising):
+			var pocket := shoulder + (forward*0.69+lateral*0.21+Vector3.DOWN*0.68)*u
+			if hook:
+				pocket = head + (forward*1.19+lateral*1.03+Vector3.DOWN*(0.13 if zone=="head" else 0.91))*u
+			wrist = wrist.lerp(pocket,setup_arc*0.58)
 		if guide > 0.0 or recover > 0.0:
 			var home := head + (forward*0.445 + lateral*0.406 + Vector3.DOWN*0.158)*u
 			if guide > 0.0:
@@ -1062,6 +1108,9 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 			wrist += (shelf - wrist).limit_length(0.56 * u) * cover * 0.65
 			if front:
 				wrist += Vector2(guard_shift.x*r.dir,guard_shift.y)*u
+		if not striking and punch_guard > 0.0:
+			var cheek: Vector2 = j.head+Vector2((0.484 if side==r.lead() else 0.373)*r.dir,0.142)*u
+			wrist = wrist.lerp(cheek,minf(brace,punch_guard))
 		if not anticipate.is_zero_approx():
 			var target := _shield(side == r.lead())
 			wrist = wrist.lerp(j.head + Vector2(r.dir*target.x,target.y)*u, target.z)

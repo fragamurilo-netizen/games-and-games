@@ -97,7 +97,12 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("relief_weights", Vector3.ZERO if staff else build.relief)
 	m.set_shader_parameter("regional", Vector4(build.core,build.back,build.arms,build.legs))
 	m.set_shader_parameter("padding", build.pad)
-	m.set_shader_parameter("body_look", Vector4(cut, clampf(r.veins, 0.0, 1.0) * 0.8, clampf(r.body_hair, 0.0, 1.0), float(f.get("age", 28))))
+	# O controle da ficha varia a vascularização em atletas secos.
+	# O tecido subcutâneo esconde até as veias de quem tem muita massa magra.
+	var fat := float(f.get("body_fat", .16))
+	var dry := 1. - smoothstep(.124 if r.fem else .091, .205 if r.fem else .167, fat)
+	var veins := 0. if staff else clampf(r.veins, 0., 1.) * dry
+	m.set_shader_parameter("body_look", Vector4(cut, veins, clampf(r.body_hair, 0., 1.), float(f.get("age", 28))))
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
 	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)
 	m.set_shader_parameter("shoes", staff)

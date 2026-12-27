@@ -44,6 +44,10 @@ static func prepare(targets: Array, rigs: Array, cue: Dictionary) -> void:
 		var phases: Array = cue.get("inside", [])
 		var inside: Vector3 = phases[i] if stage == "clinch" and phases.size() == 2 else Vector3.ZERO
 		me["inside"] = inside
+		if stage == "clinch" and not entry and cue.has("holder"):
+			me["grip"] = cue.grip
+			me["holder"] = i == int(cue.holder)
+			me["pull"] = float(cue.pull)
 		# O braço se solta primeiro. A testa continua apoiada no lado
 		# oposto durante a passagem do cotovelo, inclusive na reprise.
 		tie = maxf(tie, 0.86 * maxf(inside.x,inside.y))
@@ -194,6 +198,33 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 			var under := rib + (front*0.086 + flank*0.79)*unit
 			target = wrist.lerp(under.lerp(nape,high),grip*0.86)
 			bend = pole.lerp(flank*lerpf(0.64,0.51,high)+Vector3.DOWN*0.912,grip*0.82)
+			# A posição da palma em 2D não distingue um laço alto de um
+			# braço que trava a clavícula. Usar o eixo do rival em 3D.
+			if pair.has("grip") and grip > 0.0:
+				var pressure := float(pair.pull)
+				var leading := side == r.lead()
+				var contact := target
+				var axis := Vector3.DOWN
+				if pair.holder and pair.grip == "nuca":
+					# Palmas sobrepostas atrás do occipital, cotovelos fechados.
+					contact = neck.lerp(foe_head,0.54 if leading else 0.39)
+					contact += (front * 0.38 + flank * (0.24 - 0.07*pressure)) * unit
+					axis += flank * 0.22 - front * 0.28
+				elif pair.holder:
+					# Sob a axila, o abraço desce até a lombar. Na grade uma
+					# mão estabiliza acima do cotovelo para impedir o giro.
+					var post: bool = pair.grip == "grade" and leading
+					contact = hips.lerp(neck,0.78 if post else (0.42 if leading else 0.34))
+					contact += (front * (0.05 if post else 0.46) + flank * (0.77 if post else 0.58 - 0.12*pressure)) * unit
+					axis += flank * (0.94 if post else 0.68)
+				else:
+					# Enquadrar o peito com o antebraço e procurar espaço
+					# para entrar por dentro sem espelhar a mão do adversário.
+					contact = neck.lerp(hips,0.12 if leading else 0.30)
+					contact += (flank * (0.64 if leading else 0.76) - front * 0.31) * unit
+					axis += flank * (0.30 if leading else 0.87)
+				target = target.lerp(contact,grip * 0.87)
+				bend = bend.lerp(axis,grip * 0.79)
 			if grip < 0.5:
 				var post := foe_head.lerp(neck,0.66) + flank*unit*0.54
 				var near_head := 1.0-smoothstep(0.36,1.59,wrist.distance_to(post)/unit)

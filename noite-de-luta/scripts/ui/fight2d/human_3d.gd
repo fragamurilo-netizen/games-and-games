@@ -32,6 +32,7 @@ var unit := 1.0
 var rig: Rig2D
 var _padding := 0.0
 var _wave := Vector4.ZERO
+var _stroke := Vector4.ZERO
 var head_mesh: MeshInstance3D
 var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
@@ -787,15 +788,17 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	var bent := smoothstep(0.88, -0.72, dir.dot(fd))
 	var thick := float(_limb[ub][3])
 	var gain := clampf(0.48 + 0.5 * float(rig.face.get("muscle", 0.5)), 0.3, 1.0)
-	var flex := 0.094 * gain * bent
+	# A pele já projeta o ventre muscular em CUSTOM0. Só a pequena
+	# redistribuição entre profundidade e largura cabe ao osso.
+	var flex := 0.042 * gain * bent
 	# Ao baixar o braço, a rotação do úmero comprime a largura do bíceps
 	# na transição com o deltoide. O antebraço afina até a articulação.
 	var low := smoothstep(0.22, -0.74, dir.dot(Basis(qc).y))
-	var fullness := gain * (0.045 + 0.083 * low)
-	var active := full.scaled_local(Vector3(thick + flex + fullness * 0.37, sh.distance_to(el) / float(rest_len[ub]), thick + fullness - 0.22 * flex))
+	var fullness := gain * (0.011 + 0.032 * low)
+	var active := full.scaled_local(Vector3(thick + flex + fullness * 0.37, sh.distance_to(el) / float(rest_len[ub]), thick + fullness - 0.66 * flex))
 	_world[ub] = Transform3D(active, sh)
 	_bone(ub, sh, active)
-	var cap := 1.0 + 0.045 * gain * smoothstep(-0.84, 0.28, dir.dot(Basis(qc).y))
+	var cap := 1.0 + 0.018 * gain * smoothstep(-0.84, 0.28, dir.dot(Basis(qc).y))
 	_bone(B_UTW + s, sh, Basis(mid).scaled_local(Vector3(cap, sh.distance_to(el) / float(rest_len[ub]), cap)))
 	# Mão
 	var info: Array = _hand[s]
@@ -809,7 +812,7 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	var follow := hb * rest_twist.inverse()
 	var target := limb_basis(fd, follow.x)
 	var tq := fore.get_rotation_quaternion().slerp(target.get_rotation_quaternion(), 0.72)
-	var radius := float(_limb[fb][3]) - gain * (0.040 + 0.041 * low)
+	var radius := float(_limb[fb][3]) - gain * (0.019 + 0.031 * low)
 	var length := el.distance_to(wr) / float(rest_len[fb])
 	var fore_basis := fore.scaled_local(Vector3(radius, length, radius))
 	_world[fb] = Transform3D(fore_basis, el)
@@ -902,6 +905,7 @@ func damage(events: Array, index: int) -> void:
 	var press_at := _press_point(events, index)
 	surface.set_shader_parameter("pressure_at", press_at)
 	surface.set_shader_parameter("tissue_wave", _wave)
+	surface.set_shader_parameter("tissue_stroke", _stroke)
 	_wear()
 
 
@@ -961,6 +965,7 @@ func _wear() -> void:
 ## O golpe chega medido no esqueleto da luta; aqui vira um ponto no molde.
 func _press_point(events: Array, index: int) -> Vector4:
 	_wave = Vector4.ZERO
+	_stroke = Vector4.ZERO
 	if index < 0 or AppSettings.reduce_motion:
 		return Vector4.ZERO
 	var d := HumanData.get_one()
@@ -976,11 +981,11 @@ func _press_point(events: Array, index: int) -> Vector4:
 		var lead := rig.dir if rig.lead() == "n" else -rig.dir
 		var leg := "l-" if lead > 0.0 else "r-"
 		var spot := Vector3.ZERO
-		match String(hit.get("z", "")):
-			"head":
-				spot = Vector3(.53 + direction*.89, clampf(7.25 + pt.y * 2.0,6.48,7.91), rig.dir * .39)
-			"body":
-				spot = Vector3(.18 + direction*1.07, clampf(3.4 + pt.y * 2.1,2.12,5.19), rig.dir * .55)
+		var flank := float(hit.get("flank",rig.dir))
+		var arc := float(hit.get("arc",0.))
+		match zone:
+			"head", "body":
+				spot = Tissue.surface(zone,pt,flank,arc)
 			"leg", "calf":
 				var up := String(hit.z) == "leg"
 				var a := _j(d, d.joints, leg + ("upper-leg" if up else "knee"))
@@ -989,9 +994,18 @@ func _press_point(events: Array, index: int) -> Vector4:
 				spot = a.lerp(b, along) + Vector3(direction*(.60 if up else .32),0.,lead*(.51 if up else .35))
 			_:
 				continue
-		var pulse := Tissue.pulse(zone,float(hit.t),float(hit.pw),_padding,float(rig.face.get("muscle",.5)))
+		var stamp := Tissue.contact(hit.t,hit.pw,hit.get("impact_kind",""),hit.get("tool",""),rig.boxing)
+		var pulse := Tissue.pulse(zone,float(hit.t),hit.pw * stamp.x,_padding,float(rig.face.get("muscle",.5)))
 		if pulse == Vector4.ZERO:
 			continue
+		# A componente tangente desliza pela pele. O braço da elipse
+		# acompanha a trajetória, o lado se mantém mesmo no contracampo.
+		var rise := float(hit.get("rise",-float(hit.get("slope",0.))))
+		var tangent := Vector3(.46 * arc,rise,-flank * (.24 + .66*arc)).normalized()
+		spot += tangent * stamp.y
+		_stroke = Vector4(tangent.x,tangent.y,tangent.z,stamp.z)
+		pulse.y /= stamp.w*stamp.w
+		pulse.w *= stamp.w
 		_wave = pulse
 		return Vector4(spot.x,spot.y,spot.z,pulse.x)
 	return Vector4.ZERO

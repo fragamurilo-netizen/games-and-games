@@ -75,39 +75,63 @@ static func _surface_pins(b: Human3D) -> Array:
 	return pins
 
 
-## Pesagem: pés afastados na largura do quadril, braços soltos e olhar na câmera.
-static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> void:
-	var hip := Vector3(0.0, (r.thigh_length + r.shin_length) * 0.988 + 0.12, 0.0)
-	var up := Vector3(0.035, 1.0, 0.0).normalized()
-	var front := (Vector3.RIGHT - up * up.x).normalized()
-	var base := Basis(front, up, front.cross(up))
-	b.pose_block(Body3D.B_PELVIS, hip, base)
-	var neck := hip + up * r.torso_length
-	b.pose_block(Body3D.B_CHEST, neck, base)
-	var crown := Vector3(0.10, 1.0, 0.0).normalized()
+## Pesagem. Uma perna suporta mais peso e a outra relaxa. Resolver a
+## altura da pelve depois dos pés evita esticar a canela no lado alto.
+static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
+	var phase := float(r.manner.phase)
+	var lead := -1.0 if r.southpaw else 1.0
+	var support := lead * (.65 + .35 * sin(phase))
+	var stance := .225 + .046 * cos(phase * 1.37) + .05 * r.belly
+	var pelvis := Basis(Vector3.RIGHT, -.038 * support)
+	var hip := Vector3(.016, INF, .125 * support)
+	var feet: Array[Vector3] = []
+	var axes: Array[Vector3] = []
+	var length := r.thigh_length + r.shin_length
+	for s in 2:
+		var side := 1.0 if s == 0 else -1.0
+		var foot := Body3D.side_bone(s, Body3D.P_FOOT)
+		var heel := Vector3(-.05 - .13 * side * support, 0., side * (b.hw + stance))
+		var toe := Vector3(1.,0.,side * (.22 + .076 * cos(phase + s))).normalized()
+		b.pose_limb(foot,heel,heel + toe * float(b.rest_len[foot]),Vector3.UP)
+		var joint: Vector3 = b.joint_pos[("l-" if s == 0 else "r-") + "ankle"]
+		var ankle := b.at(foot,joint)
+		var socket := pelvis.z * side * b.hw
+		var offset := Vector2(hip.x + socket.x - ankle.x, hip.z + socket.z - ankle.z)
+		hip.y = minf(hip.y, ankle.y - socket.y + sqrt(maxf(.01,length*length - offset.length_squared())) - .007)
+		feet.append(ankle)
+		axes.append(toe)
+	b.pose_block(Body3D.B_PELVIS, hip, pelvis)
+	var chest := Basis(Vector3.RIGHT, .030*support) * Basis(Vector3.BACK, -.026)
+	var neck := hip + Vector3(.033,1.,-.038*support).normalized() * r.torso_length
+	b.pose_block(Body3D.B_CHEST, neck, chest)
+	var crown := Vector3(.093, 1., -.016*support).normalized()
 	var ahead := (Vector3.RIGHT - crown * crown.x).normalized()
-	var head := neck + crown * (r.neck_length + 0.5)
+	var head := neck + crown * (r.neck_length + .5)
 	b.pose_block(Body3D.B_HEAD, head, Basis(ahead, crown, ahead.cross(crown)))
 	if locks != null:
 		locks.pose(r, head, ahead, crown, 1.0, neck, hip)
 	for s in 2:
 		var side := 1.0 if s == 0 else -1.0
-		var joint := hip + base * Vector3(0, 0, side * b.hw)
-		var toe := Vector3(1.0, 0.0, side * 0.30).normalized()
-		var knee := joint + Vector3(0.05, -1.0, side * 0.07).normalized() * r.thigh_length
-		var ankle := knee + Vector3(-0.06, -1.0, side * 0.07).normalized() * r.shin_length
-		ankle.y = 0.12
-		b.pose_limb(Body3D.side_bone(s, 2), joint, knee, toe)
-		b.pose_limb(Body3D.side_bone(s, 3), knee, ankle, toe)
-		b.pose_limb(Body3D.side_bone(s, 4), ankle, ankle + toe * 0.55 + Vector3.DOWN * 0.12, Vector3.UP)
-		var shoulder := neck + base * b.shoulder_offset(s, 1.0)
-		var elbow := shoulder + Vector3(-0.10, -1.0, side * 0.30).normalized() * r.upper_arm
-		var wrist := elbow + Vector3(0.26, -1.0, side * 0.04).normalized() * r.forearm
-		b.pose_limb(Body3D.side_bone(s, 0), shoulder, elbow, Vector3(1.0, 0.0, side * 0.35))
-		b.pose_limb(Body3D.side_bone(s, 1), elbow, wrist, Vector3(1.0, 0.0, side * 0.35))
-		b.pose_hand(s, Vector3(0.35, 0.0, side), 0.0 if r.boxing else 0.55)
+		var origin := hip + pelvis.z * side * b.hw
+		var span := feet[s] - origin
+		var axis := span.normalized()
+		var normal := (axes[s] - axis * axis.dot(axes[s])).normalized()
+		var k := (span.length_squared() + r.thigh_length*r.thigh_length - r.shin_length*r.shin_length) / (2. * span.length())
+		var knee := origin + axis*k + normal*sqrt(maxf(0.,r.thigh_length*r.thigh_length-k*k))
+		b.pose_limb(Body3D.side_bone(s,2),origin,knee,axes[s])
+		b.pose_limb(Body3D.side_bone(s,3),knee,feet[s],axes[s])
+		var shoulder := neck + chest * b.shoulder_offset(s,1.)
+		var ease := .5 + .5 * sin(phase + side * 1.6)
+		var clearance := clampf(.23 + .055 * r.belly + .06 * ease + .04 * (r.leg_k - 1.),.20,.36)
+		var elbow := shoulder + Vector3(-.105 - .045*ease,-1.,side*clearance).normalized() * r.upper_arm
+		var wrist := elbow + Vector3(.30 + .14*ease,-1.,side*(.019+.035*ease)).normalized() * r.forearm
+		var bend := Vector3(1.,0.,side*.20)
+		b.pose_limb(Body3D.side_bone(s,0),shoulder,elbow,bend)
+		b.pose_limb(Body3D.side_bone(s,1),elbow,wrist,bend)
+		b.pose_hand(s, Vector3(.58 + .12*ease,0.,side),0.0 if r.boxing else .13 + .13*ease)
 	b.settle(Vector3.INF, Vector3(40.0, hip.y + r.torso_length + 0.9, 0.0))
 	b.mood(0.0, 0.0, 0.0, 0.12, 0.0, 0.0)
+	return head.y
 
 
 static func _studio_rig(w: GameWorld, f: Fighter) -> Rig2D:

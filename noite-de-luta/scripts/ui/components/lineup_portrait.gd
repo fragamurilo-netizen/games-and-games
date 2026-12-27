@@ -70,17 +70,17 @@ static func _leg(b: Human3D, r: Rig2D, side: int, hip: Vector3, target: Vector3,
 	b.pose_limb(Body3D.side_bone(side, 3), knee, ankle, toe)
 
 
-static func _pose(b: Human3D, r: Rig2D, locks: HumanLocks, guard: bool, corner: int) -> float:
+static func _pose(b: Human3D, r: Rig2D, locks: HumanLocks, guard: bool, _corner: int) -> float:
+	if not guard:
+		return Studio._stand(b, r, locks) + 0.68
 	var lead := -1.0 if r.southpaw else 1.0
-	var turn := (0.32 * lead if guard else (0.09 if corner == 0 else -0.09))
-	var basis := Basis(Vector3.UP, turn)
-	var pitch := 0.155 if guard else 0.012
-	var chest := basis * Basis(Vector3.BACK, -pitch)
+	var basis := Basis(Vector3.UP, 0.32 * lead)
+	var chest := basis * Basis(Vector3.BACK, -0.155)
 	var reach := r.thigh_length + r.shin_length
-	var hip := Vector3(0.0, 0.235 + reach * (0.916 if guard else 0.976), 0.0)
+	var hip := Vector3(0.0, 0.235 + reach * 0.916, 0.0)
 	var neck := hip + chest.y * r.torso_length
-	var head := neck + Vector3(0.22 if guard else 0.074, 1, 0).normalized() * (r.neck_length + 0.5)
-	var look := Basis(Vector3.BACK, -0.17 if guard else -0.018)
+	var head := neck + Vector3(0.22, 1, 0).normalized() * (r.neck_length + 0.5)
+	var look := Basis(Vector3.BACK, -0.17)
 	b.pose_block(Body3D.B_PELVIS, hip, basis)
 	b.pose_block(Body3D.B_CHEST, neck, chest)
 	b.pose_block(Body3D.B_HEAD, head, look)
@@ -90,28 +90,23 @@ static func _pose(b: Human3D, r: Rig2D, locks: HumanLocks, guard: bool, corner: 
 		var sign_side := 1.0 if i == 0 else -1.0
 		var front := sign_side == lead
 		var joint := hip + basis.z * b.hw * sign_side
-		var toe := Vector3(1, 0, sign_side * (0.07 if guard and front else 0.34)).normalized()
-		var ankle := Vector3((0.30 if guard else 0.043) * lead * sign_side * reach, 0.0, sign_side * (b.hw + reach * (0.107 if guard else 0.063)))
+		var toe := Vector3(1, 0, sign_side * (0.07 if front else 0.34)).normalized()
+		var ankle := Vector3(0.30 * lead * sign_side * reach, 0.0, sign_side * (b.hw + reach * 0.107))
 		_leg(b, r, i, joint, ankle, toe)
 		var shoulder := neck + chest * b.shoulder_offset(i, 1.0)
-		var upper := Vector3(-0.035, -1, sign_side * (0.24 if front else 0.31))
-		var fore := Vector3(0.23 if front else 0.33, -1, sign_side * 0.048)
-		var hand := Vector3(0.40, 0.0, sign_side)
-		var bend := Vector3(1, 0, sign_side * 0.32)
-		if guard:
-			var high := r.guard in ["boxe", "thai", "kick"]
-			upper = Vector3((0.59 if high else 0.34) if front else 0.39, -1.0, sign_side * 0.065)
-			fore = Vector3((0.40 if high else 0.80) if front else 0.27, 1.0, -sign_side * (0.34 if front else 0.28))
-			hand = Vector3(0.90, -0.12, sign_side * 0.71)
-			bend = Vector3(0.86, 0.44, sign_side * 0.08)
+		var high := r.guard in ["boxe", "thai", "kick"]
+		var upper := Vector3((0.59 if high else 0.34) if front else 0.39, -1.0, sign_side * 0.065)
+		var fore := Vector3((0.40 if high else 0.80) if front else 0.27, 1.0, -sign_side * (0.34 if front else 0.28))
+		var hand := Vector3(0.90, -0.12, sign_side * 0.71)
+		var bend := Vector3(0.86, 0.44, sign_side * 0.08)
 		var elbow := shoulder + upper.normalized() * r.upper_arm
 		var wrist := elbow + fore.normalized() * r.forearm
 		b.pose_limb(Body3D.side_bone(i, 0), shoulder, elbow, bend)
 		b.pose_limb(Body3D.side_bone(i, 1), elbow, wrist, bend)
-		b.pose_hand(i, hand.normalized(), 0.10 if guard or r.boxing else 0.44)
+		b.pose_hand(i, hand.normalized(), 0.10)
 	b.settle(Vector3.INF, Vector3(40, head.y, 0))
-	b.mood(0.0, 0.0, 0.0, 0.17 if guard else 0.06, 0.0, 0.0)
-	return head.y + (0.96 if guard else 0.68)
+	b.mood(0.0, 0.0, 0.0, 0.17, 0.0, 0.0)
+	return head.y + 0.96
 
 
 func _render(w: GameWorld, f: Fighter, corner: int, guard: bool) -> void:

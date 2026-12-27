@@ -56,10 +56,36 @@ func _run(w: GameWorld, div: String, boxing: bool) -> void:
 		_check(is_equal_approx(film.x, sheen), "Suor na pele " + div)
 		_check(body.surface.get_shader_parameter("tone") == tone, "Mudou a cor da ficha")
 		_check(body.surface.get_shader_parameter("contraction") == pose, "Suor alterou a pose")
+	rig.veins = 1.
+	var dye := HumanDress.new(body, rig)
+	for fat: float in [.08, .14, .31]:
+		rig.face.body_fat = fat
+		var look: Vector4 = dye.skin().get_shader_parameter("body_look")
+		if fat < .09:
+			_check(look.y == 1., "Perdeu veias do atleta seco " + div)
+		elif fat > .3:
+			_check(look.y == 0., "Veias sob gordura alta " + div)
+		else:
+			_check(look.y > 0. and look.y < 1., "Transição de veias " + div)
 	holder.free()
 
 
+func _check_maps() -> void:
+	# Alfa zero indica tecido sem veia. Corrigir borda transparente altera
+	# também a normal e a oclusão nos outros canais do mapa.
+	for key: String in ["relevo_male", "relevo_female"]:
+		var path := "res://assets/corpo3d/" + key + ".png"
+		var src := Image.new()
+		if src.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+			_check(false, "Mapa ausente " + key)
+			continue
+		var imported := (load(path) as Texture2D).get_image()
+		imported.clear_mipmaps()
+		_check(imported.get_data() == src.get_data(), "Importação mudou os dados de " + key)
+
+
 func _initialize() -> void:
+	_check_maps()
 	var w := GameWorld.new()
 	w.rng.seed = 5
 	for div: String in ["M77", "F57"]:

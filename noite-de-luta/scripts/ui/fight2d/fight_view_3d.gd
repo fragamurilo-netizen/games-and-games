@@ -1481,8 +1481,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var hint := bend * 4.0 + fw * 0.2 + up * 0.1
 		var flex := clampf(1.0 - s0.distance_to(wr) / arm_len, 0.0, 1.0)
 		var tension := clampf(float(r.pose.get("flex_"+sd,0.0)),0.0,1.0)
-		body.pose_limb(Body3D.side_bone(s, Body3D.P_UARM), s0, el, hint, 1.0 + 0.075 * flex + 0.063 * tension + effort*0.046)
-		body.pose_limb(Body3D.side_bone(s, Body3D.P_FARM), el, wr, hint, 1.0+0.051*effort)
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_UARM), s0, el, hint, 1.0 + 0.012 * flex + 0.017 * tension + effort*0.010)
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_FARM), el, wr, hint, 1.0+0.014*effort)
 		var gd := (wr - el).normalized()
 		var hand := r.hand_near if near else r.hand_far
 		var impact := clampf(hand.z, 0.0, 1.0)
@@ -1635,7 +1635,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				thigh_a = axis
 			else:
 				Rig2D.DrapeMotion.bind_panels(body.cloth_mat,r,Uh,thigh_a,axis,up)
-		body.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), h0, kn, lhint,1.0+0.048*float(r.pose.get("quad_"+ld,0.0)))
+		body.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), h0, kn, lhint,1.0+0.020*float(r.pose.get("quad_"+ld,0.0)))
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), kn, an, lhint)
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_FOOT), an, toe, kn - an)
 		spots[LooseBody.SH + s] = s0

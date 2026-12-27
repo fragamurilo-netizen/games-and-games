@@ -47,6 +47,15 @@ float cn(vec2 p) {
 	return mix(mix(ch(i), ch(i + vec2(1., 0.)), f.x), mix(ch(i + vec2(0., 1.)), ch(i + vec2(1.)), f.x), f.y);
 }
 
+// O pesponto acompanha o molde. Se o passo do ponto ficar menor que
+// dois pixels, a linha se funde em um fio contínuo de mesma luminosidade.
+float lockstitch(float distance_to_edge, float along, float width) {
+	float aa = max(.0001, fwidth(distance_to_edge));
+	float line = 1. - smoothstep(.15 * width, width + aa * .54, abs(distance_to_edge));
+	float resolve = 1. - smoothstep(.17,.50,fwidth(along));
+	return line * (.72 + .28 * cos(TAU * along) * resolve) * min(1., 1.32 * width / aa);
+}
+
 float folds(float t, float ang, float side) {
 	vec4 m = side > 0. ? cloth_a : cloth_b;
 	float shift = 8. * m.y + 6. * m.w;
@@ -164,7 +173,7 @@ float trouser_ease(vec4 c, vec2 radial) {
 		float pleat = strip.w * radial.x * (1. - free);
 		relief += 1.12 * free * gap + .76 * pleat;
 		cap = cut.y * (1.19 - .14 * free);
-		flare *= 1. - .19 * free;
+		flare *= 1. - .30 * free;
 	}
 	float slack = clamp(flare + gain * relief, .018 * cut.y, cap);
 	// A costura dupla arredonda a saída. A malha de compressão já
@@ -215,6 +224,10 @@ void vertex() {
 		if (upper.x > .5 && upper.x < 1.5) {
 			// Espessura da alça que passa sobre a clavícula.
 			push += .026 * smoothstep(.69,.88,-cc.y);
+			if (fight_kit && !boxing_kit) {
+				// A malha comprime o tórax e encontra a pele no ombro.
+				push = .019 - .003 * smoothstep(.74,.92,-cc.y);
+			}
 		}
 		if (upper.x > 1.5) push += upper.z * (.45 + .4 * smoothstep(-.7, -.2, cc.y)) + .05 * drape(cc.y, vec2(rest_side * sign(around.y) * .6, around.x)) * min(1., upper.z * 5.);
 	} else {
@@ -226,6 +239,10 @@ void vertex() {
 		float q = cc.y - cut.w;
 		float belt = .013 + .022 * smoothstep(.0, .049, q);
 		float seat = .013 + .103 * cut.y;
+		if (!boxing_kit) {
+			// Encaixe da borda superior sobre a pele que já cedeu sob o cós.
+			belt -= .057 * (1. - smoothstep(-.009,.055,q));
+		}
 		push = mix(push, mix(belt,seat,smoothstep(band_width,band_width+.103,q)),smoothstep(-.15,-.04,q));
 	}
 	VERTEX += NORMAL * push * dm;
@@ -248,6 +265,9 @@ void fragment() {
 	float pleats = 0.;
 	float grain = 0.;
 	float band_light = 0.;
+	float stitch = 0.;
+	float crease_light = 0.;
+	vec2 yarn = vec2(ang_z * 1.36, t * 5.4);
 	if (part == 1) {
 		if (shoes && t > 1.93) {
 			col = shoe_c.rgb;
@@ -324,6 +344,19 @@ void fragment() {
 				float hemline = smoothstep(.047,.123,edge) * (1. - smoothstep(.133,.32,edge));
 				pleats += .135 * loose * hemline * sin(13. * ang_z + 19. * t + 6. * h);
 				if (!boxing_kit) {
+					// Dois pontos de aperto na virilha puxam o tecido ao longo
+					// do viés. A dobra abre e perde altura em direção à coxa.
+					float u = cloth.x + .88;
+					float arc = .133 + u * (.152 - .055*u) + .05*motion.y;
+					float d = (cloth.y - arc) / (.021 + .008*clamp(u,0.,1.));
+					float d2 = (cloth.y - arc - .058 - .067*u) / .031;
+					float relief = d*exp2(-1.7*d*d) + .68*d2*exp2(-1.63*d2*d2);
+					float pull = smoothstep(-.07,.30,u) * (1. - smoothstep(.44,1.63,u));
+					crease_light = relief * pull * smoothstep(.032,.11,edge) * (.37+.58*loose) * (.74+.5*load);
+					yarn = vec2(cloth.x*.95, cloth.y*4.18);
+					float hem_line = lockstitch(edge - cuff - .007, cloth.x * 21., .0036);
+					float rail = lockstitch(out_a - lateral - .035, cloth.y * 102., .012);
+					stitch = max(hem_line, rail * fabric.z) * smoothstep(.974,.999,cc.x);
 					// A costura dobra menos que o vão livre do painel.
 					float bound = smoothstep(.014,.090,edge) * smoothstep(.015,.118,abs(out_a-lateral));
 					float drag = (cc.w > 0. ? strip_a.w : strip_b.w);
@@ -350,19 +383,42 @@ void fragment() {
 			float y = -t;
 			if (upper.x < 1.5) {
 				// Top de luta: faixa no peito e alças largas até o ombro.
-				float z = abs(rest.z) / dm;
+				float z = fight_kit && !boxing_kit ? rest_side : abs(rest.z) / dm;
+				float rim = 0.;
 				float neckline = .74 + .06 * smoothstep(.2, .7, z);
 				float drape_out = .224 * smoothstep(.74,.984,y);
 				float border = abs(z - .798 - drape_out) - .254;
 				float strap = 1. - smoothstep(-.025,.025,border);
-				if (y < .475 || (y > neckline && strap < .5) || COLOR.b < .758) discard;
+				if (fight_kit && !boxing_kit) {
+					// Decote redondo e cava sob o braço. As distâncias e o
+					// pesponto permanecem no molde ao levantar os braços.
+					float inner = .719 + .162 * z * z;
+					float outer = .846 - .235 * smoothstep(.99,1.63,z);
+					float strut = .179 + .039 * smoothstep(.75,.94,y);
+					border = abs(z - .897 - .12 * drape_out) - strut;
+					neckline = min(inner,outer);
+					strap = 1. - smoothstep(-.024,.024,border);
+					// Arredondar a junção entre a alça e o bojo.
+					float gap = y - neckline;
+					rim = min(gap,border*.24) - .011 * (1. - smoothstep(.0,.029,abs(gap-border*.24)));
+					// Nas costas as alças se encontram entre as escápulas.
+					float back = smoothstep(.10,.61,-around.x);
+					float shoulder = .54 + .57 * smoothstep(.79,.94,y);
+					float bridge = shoulder + 1.31 * (1. - smoothstep(.56,.806,y));
+					rim = mix(rim,max(y-.98,(z-bridge)*.22),back);
+					if (y < .475 || rim > 0. || COLOR.b < .824) discard;
+					stitch = max(lockstitch(rim + .014, yarn.x * 22. + yarn.y * 19., .0037),
+						lockstitch(y - .486, yarn.x * 23., .0033));
+					crease_light = -.12 * (1. - smoothstep(.0,.014,abs(rim+.009)));
+				} else if (y < .475 || (y > neckline && strap < .5) || COLOR.b < .758) discard;
 				float binding_width = (1. - smoothstep(.011,.040,abs(border))) * smoothstep(.734,.813,y);
 				seam = .67 * binding_width;
 				col = top_c.rgb;
 				if (y < .51) col = trim_c.rgb;
 				if (fight_kit) {
 					float bra = min(abs(y - .518), abs(y - neckline + .02) * (1. + 18. * strap));
-					float piping_edge = 1. - smoothstep(.004, .010 + aa, bra);
+					if (!boxing_kit) bra = min(abs(y - .518), abs(rim + .008));
+					float piping_edge = 1. - smoothstep(.003, .007 + aa * .59, bra);
 					col = mix(col, binding ? piping.rgb : trim_c.rgb, .89 * piping_edge);
 					seam = max(seam, 1. - smoothstep(.0, .006 + aa, abs(y - .535)));
 				}
@@ -430,9 +486,15 @@ void fragment() {
 				grain += (.42 * drape_band + .19 * gather) * release * smoothstep(.03,.29,cut.y);
 				float rib = sin(rest_side * 79.) * (1. - smoothstep(.013, .031, fwidth(rest_side)));
 				float edge = abs(abs(q - .5) - .39);
-				float stitch = 1. - smoothstep(.027, .045 + aa / width, edge);
-				col *= 1. + band * (.047 * elastic + .035 * rib - .09 * stitch);
-				if (boxing_kit || binding) col = mix(col, piping.rgb, stitch * band * .83);
+				float piping_line = 1. - smoothstep(.027, .045 + aa / width, edge);
+				col *= 1. + band * (.047 * elastic + .035 * rib - .09 * piping_line);
+				if (boxing_kit || binding) col = mix(col, piping.rgb, piping_line * band * .83);
+				if (!boxing_kit) {
+					float double_line = abs(q-.50) - .299;
+					stitch = lockstitch(double_line, ang_z*32., .049) * band;
+					crease_light += band * (.083 * elastic - .10 * piping_line);
+					h *= 1. - .82 * band;
+				}
 				col *= 1. - .25 * (1. - smoothstep(.0, .027, abs(t - cut.w - width - .008)));
 				rough = mix(rough, boxing_kit ? .42 : .65, band);
 			}
@@ -445,9 +507,21 @@ void fragment() {
 		h = 1.3 * drape(t * .8, normalize(around + vec2(.0001))) * smoothstep(-.05, .3, t);
 	}
 	// Trama e dobras: relevo por derivada, sem textura.
-	float weave = cn(rest.xy / dm * 40.) * .5 + cn(rest.zy / dm * 40.) * .5;
-	float px = length(fwidth(rest)) / dm;
-	weave = mix(weave, .5, smoothstep(.01, .05, px));
+	float weave;
+	bool technical = fight_kit && !boxing_kit;
+	if (technical) {
+		// Sarja fina presa ao painel. A distância funde os fios em um
+		// único tom fosco, evitando cintilação no movimento da câmera.
+		float density = max(fwidth(yarn.x),fwidth(yarn.y));
+		float coarse = 1. - smoothstep(.022,.065,density);
+		float fine = 1. - smoothstep(.007,.016,density);
+		float twill = cos(dot(yarn,vec2(154.,114.))) * cos(yarn.y*78.);
+		weave = .5 + .39*(cn(yarn*31.)-.5)*coarse + .245*twill*fine;
+	} else {
+		float px = length(fwidth(rest)) / dm;
+		weave = cn(rest.xy / dm * 40.) * .5 + cn(rest.zy / dm * 40.) * .5;
+		weave = mix(weave, .5, smoothstep(.01, .05, px));
+	}
 	if (soak.x + soak.y > .03 && part <= 1 && !shoes && !boxing_kit) {
 		// O pano absorve: a mancha abre nas fibras, desce em línguas e seca marrom.
 		float along = part == 1 ? t : -.14 + (t - cut.w) * .5;
@@ -463,6 +537,12 @@ void fragment() {
 		rough = mix(rough, .46, k * .5);
 	}
 	col *= .88 + .22 * weave;
+	if (technical) {
+		float luma = dot(col,vec3(.28,.60,.12));
+		col = mix(col,vec3(luma),.072);
+		col = col * (.962 + .42*crease_light - .21*stitch) + .026*stitch;
+		rough = clamp(rough + .051 + (.5-weave)*.1,.61,.88);
+	}
 	// No pano claro a costura é um fio de sombra, não um risco preto.
 	col *= 1. - mix(.35, .16, smoothstep(.25, .7, dot(col, vec3(.33)))) * seam;
 	// Onde o ângulo dá a volta no meio de um triângulo a dobra perde o sentido.
@@ -489,6 +569,7 @@ void fragment() {
 	col *= 1. + .12 * smoothstep(.0, .6, cr) - .26 * smoothstep(.10, .62, -cr);
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	float hh2 = h * (boxing_kit ? .065 : .10) + cr * .024 + weave * .006 + .086 * pleats + .035 * grain;
+	if (technical) hh2 += .025 * crease_light + .003 * stitch - .002 * weave;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec3 r1 = cross(dpy, n);
@@ -526,7 +607,10 @@ void light() {
 		float along = dot(warp,h);
 		float across = dot(cross(NORMAL,warp),h);
 		float broad = pow(nh, mix(75.,16.,ROUGHNESS)) * (.072 - .068 * ROUGHNESS);
-		if (fight_kit && !boxing_kit) broad *= .39 + .70 * fabric.y;
+		if (fight_kit && !boxing_kit) {
+			// Reflexo amplo da malha, com penugem discreta à contraluz.
+			broad = (.0027+.004*fabric.y)*pow(nh, mix(32.,8.,ROUGHNESS)) + .0054 * edge;
+		}
 		float streak = exp2(-9. * along * along - 57. * across * across) * pow(nh, 4.);
 		float spec = broad + satin * (.134 * streak + .048 * edge);
 		vec3 hue = mix(vec3(1.), normalize(ALBEDO + .025) * 1.4, .39 * satin);

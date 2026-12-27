@@ -3622,6 +3622,8 @@ func motion_cue() -> Dictionary:
 		"seconds":_act.get("dur",0.42), "cadence":b.get("cadence",100), "linked":_act.get("linked",false),
 		"intercept":b.get("intercept",""), "rhythm":Vector2(_rhythm_phase[0],_rhythm_phase[1]),
 		"td":TD_KIND.get(b.get("td",""), ""), "ok":b.get("ok",false)}
+	if _act.has("arrival"):
+		cue["arrival"] = _act.arrival
 	if not boxing and st.pos == "solto" and cue.type == "golpe" and actor in [0, 1]:
 		var defender := 1 - actor
 		cue.watch = _response.anticipate(defender, rigs[defender], _duel, _strain[defender])
@@ -3642,10 +3644,17 @@ func motion_cue() -> Dictionary:
 		if cue.type in ["","move","estudo","pausa"] or (cue.type=="golpe" and actor!=direct_side()):
 			cue.check_side = direct_side()
 			cue.check_lift = lift
-	elif st.pos == "clinch" and _plum < 0:
-		# A reprise precisa do instante de soltar o braço, antes do
-		# punho procurar a outra axila em profundidade.
-		cue.inside = [_inside_arm(0), _inside_arm(1)]
+	elif st.pos == "clinch":
+		# Registrar também o lado do controle e a pressão para que o
+		# contracampo da reprise reconstrua as mãos sem ler o relógio vivo.
+		var owner := _plum if _plum >= 0 else _tie_owner
+		var grip := "nuca" if _plum >= 0 else _grip
+		if owner in [0,1] and grip in ["nuca","cintura","grade"]:
+			cue.holder = owner
+			cue.grip = grip
+			cue.pull = _tie_cycle(_time,grip,false,float(_forearms[owner])).y
+		if _plum < 0:
+			cue.inside = [_inside_arm(0), _inside_arm(1)]
 	elif st.pos == "chao" and direct_side() >= 0 and cue.type == "":
 		cue.ground_cover = _direct_guard.x
 		cue.ground_brace = Vector2(_direct_brace.y, _direct_brace.z)
@@ -9038,15 +9047,7 @@ func _life(s: Dictionary, poses: Array) -> void:
 				var pinned := bool(s.get("cage", false))
 				if owner < 0:
 					owner = 0 if _cage_side > 0.0 else 1
-				var pushing := i == owner
-				var tick := _time * 3.45 - (0.0 if pushing else 0.31)
-				var drive := pow(0.5 + 0.5 * sin(tick + 0.34 * sin(tick * 0.63)), 1.6)
-				var force := drive * (1.0 - tired * 0.41) / r.inertia
-				if pushing:
-					_add(p, {"x": 0.17, "torso": 2.4, "crouch": 0.065, "spine": -3.8, "head": -4.0, "tw": 8.5}, force)
-				else:
-					_add(p, {"x": -0.055 if pinned else -0.19, "torso": -3.7, "crouch": 0.088,
-						"rib": -0.55, "spine": 4.5, "tw": -7.0, "head": 4.0}, force)
+				_clinch_pressure(p,r,i,owner,pinned,tired)
 			if pos == "clinch" and _act.is_empty():
 				# Briga no clinch: os braços trocam por dentro (a disputa do underhook), a cabeça
 				# empurra a do outro e o quadril entra; quem cansou briga menos.
@@ -9988,6 +9989,45 @@ func _travel_load(p: Dictionary, r: Rig2D, i: int, tired: float) -> void:
 	_add(p, {"torso":4.5 if advance else -4.0, "head":-3.0 if advance else 6.0,
 		"tw":(9.0 if advance else -11.0) * gait.w, leg + "a_s":-7.0, brace + "a_s":5.0,
 		brace + "a_e":7.0}, drive * (0.62 + 0.38 * sin(float(_step[i]) - 0.58)))
+
+
+## A perna assenta, o quadril transmite a carga e a clavícula termina o giro.
+## A resposta chega com atraso no oponente. Todos os canais voltam ao repouso
+## antes do próximo apoio, sem sorteio e sem integrar quadros anteriores.
+static func _tie_cycle(t: float, grip: String, defender: bool, fatigue: float) -> Vector3:
+	var period := 1.34 if grip == "nuca" else (2.14 if grip == "grade" else 1.78)
+	var phase := fposmod(t - (0.096 if defender else 0.0), period) / period
+	var plant := smoothstep(0.0,0.19,phase) * (1.0 - smoothstep(0.28,0.56,phase))
+	var drive := smoothstep(0.115,0.37,phase) * (1.0 - smoothstep(0.46,0.77,phase))
+	var turn := smoothstep(0.29,0.51,phase) * (1.0 - smoothstep(0.59,0.91,phase))
+	return Vector3(plant,drive,turn) * (1.0 - 0.56 * clampf(fatigue,0.0,1.0))
+
+
+func _clinch_pressure(p: Dictionary, r: Rig2D, i: int, owner: int, wall: bool, tired: float) -> void:
+	var high := _plum == owner or _grip == "nuca"
+	var grip := "nuca" if high else ("grade" if wall else _grip)
+	var acting := i == owner
+	var fatigue := maxf(tired, float(_forearms[i]))
+	var w := _tie_cycle(_time, grip, not acting, fatigue) / maxf(0.75,r.inertia)
+	var back := r.rear() + "l"
+	var lead := r.lead() + "l"
+	var rotation := 1.0 if (rigs[owner] as Rig2D).lead() == "n" else -1.0
+	var amplitude := 0.83 + 0.17 * absf(_tie_edge)
+	if acting:
+		_add(p, {"crouch":0.12, back+"_k":8.0, lead+"_h":4.0, "torso":3.6, "head":-5.0}, w.x)
+		# Na dupla pegada da nuca, abre a distância do quadril para
+		# puxar o rival. No abraço de cintura, entra sob o centro de massa.
+		_add(p, {"x":-0.14 if high else 0.19, "torso":-5.5 if high else 3.8, "spine":-3.6,
+			"crouch":0.08 if high else -0.04, "head":-4.0, back+"_pivot":0.48}, w.y * amplitude)
+		_add(p, {"tw":rotation * (9.0 if wall else 14.0), "rib":-0.23, lead+"_pivot":0.36,
+			"na_e":7.0,"fa_e":5.0}, w.z * amplitude)
+	else:
+		_add(p, {"crouch":0.063, back+"_k":6.0, "head":-3.0}, w.x)
+		_add(p, {"x":0.12 if high else (-0.048 if wall else -0.174),
+			"torso":7.3 if high else -4.2, "head":8.0 if high else 3.0,
+			"spine":3.4, "crouch":0.135 if high else 0.086, back+"_h":-5.0}, w.y * amplitude)
+		_add(p, {"tw":-10.0*rotation, "rib":-0.34, "torso":-2.8,
+			lead+"_k":7.0, back+"_pivot":0.39}, w.z * amplitude)
 
 
 ## No primeiro contato, um braço procura a pegada e o outro protege o
@@ -11523,8 +11563,21 @@ func _impact() -> void:
 				rd.wear.splash(residue * 0.4)
 		rd.register_pressure(surface, local, transferred * (0.47 if glanced else 1.0))
 		_mark_skin(rd, surface, local, transferred * (0.5 if glanced else 1.0))
+		# O ponto e a trajetória são locais ao atleta. O contracampo troca
+		# o lado da câmera, preservando a face anatômica atingida.
+		var arm := String(_act.get("arm","na")).left(1)
+		if type == "golpe" and CONTACT.has(tool):
+			arm = striker.lead() if String(CONTACT[tool][0]).begins_with("L") else striker.rear()
+		var flank := rd.dir * (1. if arm == "n" else -1.)
+		var rise := motion.dot(basis.y.normalized())
+		var axis := _head_axis(tool,motion.y,0.)
+		var arc := clampf((absf(axis.y) - .21) / .66,0.,1.)
+		if _straight_kick(tool) or tool.begins_with("chute_lateral"):
+			arc = 0.
+		_act["arrival"] = Vector3(rise,local.y,rd.support_factor())
 		_fx.append({"t": 0.0, "kind": "hit", "x": fx, "y": fy, "pw": transferred, "z": surface,
-			"v": away, "seed": hit_seed, "side": d, "local": local, "slope": motion.y})
+			"v": away, "seed": hit_seed, "side": d, "local": local, "slope": motion.y,
+			"flank":flank, "rise":rise, "arc":arc, "tool":tool, "impact_kind":b.get("impact_kind","")})
 		_emit_sweat(d, contact, z, transferred, motion.y, wet, water_seed, false)
 	var site := int(b.get("contact_site", -1))
 	if site >= FightDamage.SITES.size():

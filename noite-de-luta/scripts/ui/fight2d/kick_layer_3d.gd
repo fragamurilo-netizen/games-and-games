@@ -15,46 +15,79 @@ static func limb(r: Rig2D, kick: Dictionary, pair: Dictionary, ld: String, hip: 
 	var ankle: Vector3
 	var toe: Vector3
 	var front := Vector3.ZERO
+	var motion: Motion = pair.motion
+	var low: bool = kick.zone in ["leg","legs"]
+	var high: bool = kick.zone == "head"
+	var side_kick := motion.technique.begins_with("chute_lateral")
+	var frontal: bool = kick.straight and not side_kick
+	var side := 1.0 if ld == "nl" else -1.0
 	if ld == kick.leg:
 		var aim := _aim(kick, _target(kick, pair) - hip)
 		var thigh := aim * (kick.thigh as Vector3)
 		var shin := aim * (kick.shin as Vector3)
-		var motion: Motion = pair.motion
-		if motion.chamber > 0.0:
-			# A coxa comanda a volta, com o calcanhar já recolhido.
-			# No circular a patela abre para o mesmo lado do contrapeso.
-			var side := 1.0 if ld=="nl" else -1.0
-			var frontal: bool = kick.straight
-			var low: bool = kick.zone in ["leg","legs"]
-			var angle := -0.34 if low else (0.31 if frontal else 0.19)
-			var high := Vector3(r.dir,angle,side*(0.14 if frontal else 0.42)).normalized()
-			var fold := Vector3(-0.318*r.dir,-1.0,side*(0.088 if frontal else 0.21)).normalized()
-			var load := motion.chamber*(0.60 if motion.coming else 0.48)
-			thigh = thigh.slerp(high,load).normalized()
-			shin = shin.slerp(fold,load).normalized()
+		# Primeiro erguer o joelho. No circular a canela fica atrás do
+		# quadril por mais tempo, no teep o joelho aponta pelo centro.
+		# Ao encostar, a captura volta a comandar o ponto de impacto.
+		var chamber := motion.chamber * (1.0 - motion.contact)
+		var height := -0.33 if low else (0.46 if high else 0.14)
+		var lateral := 0.055 if frontal else (0.61 if high else 0.45)
+		var tuck := -0.38 if frontal else (-0.17 if low else -0.29)
+		if not motion.coming:
+			# O bloqueio devolve a perna mais cedo. No vazio, o arco
+			# continua e a subida do calcanhar fica para depois.
+			var brake := 0.44 if motion.blocked else (0.24 if motion.landed else -0.14)
+			chamber = clampf(chamber + brake * motion.return_arc * (1.0-motion.contact),0.0,1.0)
+			height -= 0.39 if low else (0.20 if frontal else 0.31)
+			lateral *= 0.52 if frontal else 0.79
+			tuck += 0.18 if low else 0.08
+		var guide := Vector3(r.dir,height,side*lateral).normalized()
+		var fold := Vector3(r.dir*tuck,-1.0,side*lateral*0.69).normalized()
+		thigh = thigh.slerp(guide,chamber * (0.79 if motion.coming else 0.64)).normalized()
+		shin = shin.slerp(fold,chamber * (0.64 if motion.coming else 0.71)).normalized()
+		if motion.coming:
+			# Soltar a tíbia por último, sem alterar o instante do contato.
+			var snap := motion.drive * (1.0-motion.drive) * (1.0-motion.contact)
+			var late := 0.47 if low else (0.27 if frontal else 0.69)
+			shin = shin.slerp(fold,snap*late).normalized()
 		knee = hip + thigh*a
 		ankle = knee + shin*b
-		toe = ankle + aim * (kick.foot as Vector3) * FOOT * u
+		var instep := aim * (kick.foot as Vector3)
+		var foot := Vector3(r.dir,0.21,0.0).normalized() if frontal else shin
+		instep = instep.slerp(foot,0.47*chamber).normalized()
+		toe = ankle + instep * FOOT * u
 		# Esticada, a perna não diz para que lado dobra: quem diz é o peito do pé.
-		front = (aim * (kick.foot as Vector3)).slide(hip.direction_to(ankle)) * 0.35 * u
+		front = instep.slide(hip.direction_to(ankle)) * 0.35 * u
 	else:
 		# O pé de apoio gira na bola do pé, que não sai do lugar.
 		toe = drawn[2]
 		var foot := _pivot(toe - (drawn[1] as Vector3), kick.sole, w) * FOOT * u
-		# Abrir a base no recolhimento da canela, antes da extensão.
-		# Preservar a direção gravada no contato e no retorno à guarda.
-		var motion: Motion = pair.motion
-		if motion.coming and not kick.straight:
-			var outward := r.dir * (-1.0 if ld=="nl" else 1.0)
-			foot = foot.rotated(Vector3.UP,outward*0.364*motion.chamber*w)
+		# O calcanhar sai da lona antes da extensão. O pivô do frontal
+		# permanece curto e o circular alto libera a rotação da bacia.
+		# A carga se desfaz após a canela, seguindo o peso da captura.
+		var turn := 0.59 if frontal else (1.73 if low else (2.15 if high else 1.94))
+		var rise := 0.24 if frontal else (0.29 if low else 0.39)
+		var loaded := motion.balance
+		if motion.coming:
+			loaded += motion.chamber * 0.31
+		else:
+			loaded += motion.return_arc * (0.12 if low else 0.26)
+		var base := Vector3(r.dir*cos(turn),-rise,side*sin(turn)).normalized()
+		foot = _pivot(foot,base,clampf(loaded,0.0,1.0)*w*0.82) * FOOT * u
 		knee = (drawn[0] as Vector3).lerp(hip + (kick.brace_thigh as Vector3) * a, w)
 		ankle = toe - foot
-		var held := Motion.solve(hip, knee, ankle, knee - (hip + ankle) * 0.5, a, b, 0.05, 1.0)
+		var pole := knee - (hip + ankle)*0.5
+		# A patela acompanha os dedos, sobretudo quando o apoio flexiona.
+		pole += foot.slide(Vector3.UP) * (0.29 * loaded * w)
+		var held := Motion.solve(hip, knee, ankle, pole, a, b, 0.05, 1.0)
 		return [held[0], held[1], toe + (held[1] as Vector3) - ankle]
 	knee = (drawn[0] as Vector3).lerp(knee, w)
 	ankle = (drawn[1] as Vector3).lerp(ankle, w)
 	toe = (drawn[2] as Vector3).lerp(toe, w)
-	var bent := Motion.solve(hip, knee, ankle, knee - (hip + ankle) * 0.5 + front * w, a, b, 0.05, 1.0)
+	# Limitar a dobra depois da mescla com a passada. Mesmo duas
+	# poses válidas podem encurtar demais o arco no ponto intermediário.
+	# Distância mínima de 40% do alcance equivale a ~133° de flexão.
+	var clearance := 0.05 + 0.35 * smoothstep(0.01,0.22,w) * (1.0-motion.contact)
+	var bent := Motion.solve(hip, knee, ankle, knee - (hip + ankle) * 0.5 + front * w, a, b, clearance, 1.0)
 	return [bent[0], bent[1], toe + (bent[1] as Vector3) - ankle, front * w]
 
 

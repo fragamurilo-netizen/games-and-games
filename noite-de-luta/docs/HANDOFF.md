@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 226 de 27/12/2026 — CagePulse MMA 4.0.11 (versionCode 258) — Proporções, golpes e luta agarrada
+
+[Guia de movimentos, medições e limites](PROPORCOES_4_0_11.md). Godot 4.7.2 em GL Compatibility.
+
+- `athlete_anatomy.gd`, `athlete_build.gd` e `human_3d.gd` ajustam o espaço da luva, a relação tronco e pernas e a espessura dos membros. Pesagem e estúdio compartilham a solução de apoio.
+- `human_skin.gdshader` lê o alfa das veias sem inversão. Os dois relevos exigem reimportação com a correção de borda transparente desativada. Os materiais do uniforme e das luvas também mudaram.
+- `combat_motion.gd`, `kick_layer_3d.gd` e `hit_inertia.gd` diferenciam rotação, pivô, recuperação e impacto. Em `fight_stage_2d.gd` e `close_contact_3d.gd` a pegada orienta as mãos e a pressão na reprise. Em `mat_3d.gd`, rever os apoios dos joelhos, a troca de mão na guarda e a distância do antebraço no controle das costas.
+- A Action inclui cinco novas sondas. Os dois saves antigos e a referência de 26 semanas passaram. Validar o desempenho no celular, observar a saída dos chutes e a transição de pegadas nas diferentes envergaduras.
+
 ## Rodada 225 de 27/12/2026 — CagePulse MMA 4.0.10 (versionCode 257) — Corpo e marcas da luta
 
 [Guia de corpos, sequências de teste e desempenho](CORPOS_4_0_10.md). Godot 4.7.2 em GL Compatibility.

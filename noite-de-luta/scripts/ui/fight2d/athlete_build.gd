@@ -96,8 +96,33 @@ static func targets(r: Rig2D, values: PackedFloat32Array) -> void:
 		thigh *= 1. + .04*strong + .046*compact - .042*elongated
 		neck *= 1. + .052*compact - .035*elongated
 	calf *= 1. + .03*compact - .047*elongated
-	var desired := [socket,chest,waist,hips,arm,thigh,calf,neck,values[8]*arm/values[4]]
+	# A largura da ficha é um raio médio. Pequenas diferenças ao quadrado
+	# representam muito volume, sobretudo nas duas coxas. Moderar os extremos
+	# progressivamente, sem igualar o atleta forte e o longilíneo.
+	var fore := values[8] * arm / maxf(.01,values[4])
+	var frame := clampf(float(r.face.get("build",.5)),0.,1.)
+	var load := .020 * compact + .012 * strong + .015 * soft - .012 * elongated
+	var upper_ref := (.177 if r.fem else .201) + .028 * frame + load
+	var thigh_ref := (.355 if r.fem else .342) + .044 * frame + load
+	var calf_ref := (.203 if r.fem else .211) + .022 * frame + .46 * load
+	var fore_ref := (.147 if r.fem else .161) + .017 * frame + .45 * load
+	arm = _taper(arm,upper_ref,.55)
+	thigh = _taper(thigh,thigh_ref,.60 if r.fem else .51)
+	calf = _taper(calf,calf_ref,.74 if r.fem else .62)
+	fore = minf(_taper(fore,fore_ref,.49),arm*.89)
+	# Compensar parte da seção no tronco e deixar o ajuste de massa
+	# distribuir o restante em profundidade, sem engrossar as articulações.
+	var recovery := maxf(0.,values[5]-thigh) + .54*maxf(0.,values[4]-arm)
+	chest += minf(.040, .51*recovery)
+	waist += minf(.030, .32*recovery)
+	hips += minf(.022, .23*recovery)
+	var desired := [socket,chest,waist,hips,arm,thigh,calf,neck,fore]
 	var axes := ["shoulders","ribs","waist","hips","upper","lower","calves","neck_width","forearms"]
 	for i in axes.size():
 		if not r.body_edits.has(axes[i]):
 			values[i] = desired[i]
+
+
+static func _taper(radius: float, reference: float, gain: float) -> float:
+	var extra := maxf(0.,radius-reference)
+	return radius * .978 - extra * gain * smoothstep(0.,.030,extra)

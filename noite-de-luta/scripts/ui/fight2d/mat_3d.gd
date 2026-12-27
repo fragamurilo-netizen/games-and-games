@@ -42,6 +42,7 @@ class Stance extends RefCounted:
 	var foot := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 	var knee := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 	var toe := PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+	var kneel := Vector2.ZERO
 	var open := PackedFloat32Array([0.4, 0.4])
 
 	## A bacia sai primeiro, o peito vem junto, e mãos e pés trocam um de cada vez.
@@ -63,6 +64,7 @@ class Stance extends RefCounted:
 			var f := smoothstep(0.02 + late, 0.74 + late, u)
 			var stride := foot[s].distance_to(to.foot[s])
 			out.foot[s] = foot[s].lerp(to.foot[s], f) + Vector3.UP * sin(PI * f) * minf(0.35 * unit, stride * 0.16)
+			out.kneel[s] = lerpf(kneel[s], to.kneel[s], f)
 			out.knee[s] = knee[s].lerp(to.knee[s], f)
 			out.toe[s] = toe[s].lerp(to.toe[s], f)
 		return out
@@ -75,6 +77,7 @@ class Stance extends RefCounted:
 		out.pel = pel.slerp(to.pel, w)
 		out.che = che.slerp(to.che, w)
 		out.head = head.slerp(to.head, w)
+		out.kneel = kneel.lerp(to.kneel, w)
 		for s in 2:
 			out.hand[s] = hand[s].lerp(to.hand[s], w)
 			out.elbow[s] = elbow[s].normalized().lerp(to.elbow[s].normalized(), w)
@@ -93,6 +96,7 @@ class Build extends RefCounted:
 	var arm := PackedFloat32Array([1.45, 1.30])
 	var leg := PackedFloat32Array([1.73, 1.77])
 	var hips := 0.48
+	var kneecap := Rig2D.KNEE_R
 	var shoulder: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 
@@ -315,6 +319,9 @@ func _measure(i: int, fig: Dictionary) -> void:
 	b.arm = PackedFloat32Array([r.upper_arm * r.reach_k * b.u, r.forearm * r.reach_k * b.u])
 	b.leg = PackedFloat32Array([r.thigh_length * b.u, r.shin_length * b.u])
 	b.hips = body.hw
+	# Raio até a face anterior da rótula em dm da malha, com folga
+	# para a pele na flexão profunda e a mistura dos ossos.
+	b.kneecap = (0.568 + 0.055*smoothstep(1.03,1.16,r.inertia)) * body.unit
 	b.shoulder = [body.shoulder_offset(0, b.u), body.shoulder_offset(1, b.u)]
 
 
@@ -632,7 +639,12 @@ func _back_control(pair: Array, ride: bool, t: float) -> void:
 		var margin := (0.54 if ride else 0.411)*u - front.dot(near-contact)
 		if absf(margin)<0.024*u or n==2:
 			break
+		# Com pouca envergadura, avançar só a mão estica o cotovelo e
+		# corta por dentro da nuca. Encurtar a pegada libera a dobra.
+		var reach := _build[_top].arm[0] + _build[_top].arm[1]
+		var taut := smoothstep(.85, .995, pt[SH+arm].distance_to(top.hand[arm])/reach)
 		top.hand[arm] += front*clampf(1.46*margin,-0.29*u,0.29*u)
+		top.hand[arm] += across*taut*clampf(1.64*margin,0.,.29*u)
 	for side in 2:
 		var high := side == arm
 		if _tap < 0.0 or high:
@@ -838,6 +850,21 @@ func _struggle(brain: FightStage2D, t: float) -> Array:
 	out[_top][0] += Vector3(0.02, 0.13, 0.07 * side) * push * u + Vector3(0.07, -0.05, 0.0) * press * u
 	out[_top][1] += Vector3(0.05 * side, 0.03 * side, -0.05) * push + Vector3(0.0, 0.0, -0.07) * press
 	out[_top][2] += Vector3(0.0, 0.0, -0.10) * press
+	if _g == "guarda" and _key == "":
+		# Descarregar uma mão de cada vez. A bacia passa para o outro
+		# joelho antes da troca. O ombro acompanha e a mão livre procura
+		# uma nova pegada. A perna oposta resiste à ponte.
+		var grip: Vector2 = out[_top][3]
+		grip.y *= 1.0 - smoothstep(0., .34, grip.x)
+		out[_top][3] = grip
+		var lead := 2.1 * float(_top) + 0.7
+		var first := _shove(t+0.105, 1.9, lead)
+		var other := _shove(t+0.105, 2.6, lead+0.41) * (1.0 - smoothstep(0., .34, first))
+		var change := (other-first) * (1.0 - 0.45 * _tired(brain, _top))
+		out[_top][0] += Vector3(0.054*press, -0.065*absf(change), 0.15*change) * _build[_top].u
+		out[_top][1] += Vector3(0.106*change, 0.108*(grip.y-grip.x), -0.041*press)
+		out[bot][0] += Vector3(-0.086*push,0.,-0.11*change)*u
+		out[bot][1] += Vector3(-0.064*change, 0., -0.047*press)
 	return out
 
 
@@ -856,6 +883,8 @@ func _place(sheet: Dictionary, nudge: Array) -> Array:
 		var spec: Dictionary = specs[i]
 		var b: Stance = out[i]
 		var n: Array = nudge[i]
+		if i == _top and _g == "guarda" and _key == "":
+			b.kneel = Vector2.ONE
 		b.hip = _at + way.call((spec.hip as Vector3) * k) + turn * (n[0] as Vector3)
 		b.hip.y = maxf(b.hip.y, LooseBody.RADIUS[HIP] * k)
 		var pel := _frame(way.call(spec.pel[0]), way.call(spec.pel[1]))
@@ -982,11 +1011,35 @@ static func _bend(o: Vector3, tip: Vector3, hint: Vector3, a: float, b: float, l
 	return got
 
 
+## No chão, a altura da rótula limita o alcance horizontal da coxa.
+## O peito do pé recua o necessário para a canela também conservar o
+## comprimento. A mistura acompanha a troca de base de cada perna.
+static func _on_mat(origin: Vector3, target: Vector3, length: float, height: float) -> Vector3:
+	var along := (target - origin).slide(Vector3.UP)
+	if along.is_zero_approx():
+		along = Vector3.RIGHT
+	var rise := clampf(height - origin.y, -length, length)
+	return origin + along.normalized()*sqrt(maxf(0., length*length - rise*rise)) + Vector3.UP*rise
+
+
 func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Array:
 	var m := _build[i]
 	var tip := b.foot[s]
 	tip.y = maxf(tip.y, LooseBody.RADIUS[AN] * m.u)
-	var got := _bend(p[HP + s], tip, b.knee[s], m.leg[0], m.leg[1], LooseBody.RADIUS[KN] * m.u)
+	var load := b.kneel[s]
+	var hip := p[HP + s]
+	var got: Array
+	if load < 1.:
+		got = _bend(hip, tip, b.knee[s], m.leg[0], m.leg[1], LooseBody.RADIUS[KN] * m.u)
+	if load > 0.:
+		var knee := _on_mat(hip, hip + b.knee[s], m.leg[0], m.kneecap)
+		var ankle := _on_mat(knee, tip, m.leg[1], 0.105*m.u)
+		if load < 1.:
+			var old_knee: Vector3 = got[0]
+			var old_ankle: Vector3 = got[1]
+			knee = _on_mat(hip, old_knee.lerp(knee, load), m.leg[0], lerpf(old_knee.y, knee.y, load))
+			ankle = _on_mat(knee, old_ankle.lerp(ankle, load), m.leg[1], lerpf(old_ankle.y, ankle.y, load))
+		got = [knee, ankle]
 	p[KN + s] = got[0]
 	p[AN + s] = got[1]
 	p[TO + s] = got[1] + b.toe[s].normalized() * 0.55 * m.u
@@ -1081,6 +1134,12 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 	che = Basis(che.y, swing) * Basis(che.z, (0.22 if heavy else 0.15) * freedom * load - 0.20 * drop) * che
 	if a == _top and not blow.leg:
 		me.hip += Vector3.UP * (0.14*load*freedom - 0.061*drop)*ma.u
+		if _g == "guarda":
+			# A bacia carrega o lado da mão de apoio antes do giro. No
+			# impacto o peso avança, sem levar a base junto com o punho.
+			var across := Basis(me.pel).z.slide(Vector3.UP).normalized()
+			var ahead := Vector3.UP.cross(across)
+			me.hip += (ahead*(0.122*drop-0.062*load)-across*zl*(0.12*load+0.052*drop))*ma.u
 		me.hip.y = maxf(LooseBody.RADIUS[HIP]*ma.u, me.hip.y)
 		me.knee[1-s] -= che.z*zl*0.25*drop
 	me.che = che.get_rotation_quaternion()
@@ -1148,8 +1207,14 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 	if a == _top and not blow.leg and _g != "costas":
 		var brace := smoothstep(0.0,0.27,p) * (1.0-smoothstep(0.69,0.98,p))
 		var shoulder := theirs[NECK].lerp(theirs[HIP],0.31) + Vector3.UP*0.49*md.u
-		shoulder -= che.z * zl * 0.41 * ma.u
-		_reach(a,me,mine,1-s,shoulder,brace*0.84,0.79)
+		# O apoio pertence ao tórax de baixo. Girar os ombros de cima
+		# não arrasta a luva sobre o peito do defensor.
+		if _g == "guarda":
+			shoulder += Basis(foe.che).z * zl * 0.41 * md.u
+			_reach(a,me,mine,1-s,shoulder,brace,0.83)
+		else:
+			shoulder -= che.z * zl * 0.41 * ma.u
+			_reach(a,me,mine,1-s,shoulder,brace*0.84,0.79)
 	# Quem apanha cobre o rosto; o golpe que entra passa antes da mão chegar.
 	var cover := smoothstep(0.02, 0.26, p) * (1.0 - smoothstep(0.66, 1.0, p)) * (0.42 if blow.hit else 0.9)
 	var skull := Basis(foe.head)

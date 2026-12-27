@@ -45,7 +45,9 @@ func step(rigs: Array, cue: Dictionary, delta: float, slow: bool) -> void:
 		var at := float(cue.at)
 		var key := "%d%s%s" % [int(cue.side), cue.k, cue.zone]
 		if key != _key or p < _p - 0.02:
-			_p = 0.0 if p < at else p
+			# O primeiro quadro visível às vezes coincide com o contato.
+			# Uma entrada tardia no meio da retirada nunca repete o golpe.
+			_p = 0.0 if p <= at else p
 			_key = key
 		if slow:
 			# Na câmera lenta a mola anda no tempo do lance, não no do relógio.
@@ -105,11 +107,24 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 	var limb := foe.lead() if code.begins_with("L") else foe.rear()
 	# De que lado da câmera o golpe vem: o membro próximo ataca de z positivo.
 	var from := 1.0 if limb == "n" else -1.0
-	var power := clampf(0.45 + 0.75 * float(cue.get("impulse", 0.49)), 0.35, 1.15) * lerpf(0.8, 1.15, clampf(float(cue.get("quality", 0.65)), 0.0, 1.0))
+	# A amplitude acompanha a energia transferida. Um toque leve não
+	# tem o piso de 45% que fazia o queixo saltar até em golpes de medida.
+	var transfer := clampf(float(cue.get("impulse",.49)),0.,1.35)
+	if transfer <= .0:
+		return
+	var power := sqrt(transfer) * 1.11 * lerpf(.77,1.13,clampf(float(cue.get("quality",.65)),0.,1.))
+	var arrival: Vector3 = cue.get("arrival",Vector3(0.,0.,r.support_factor()))
+	var rise := clampf(arrival.x,-1.,1.)
+	var lever := clampf(arrival.y*1.92,-1.,1.)
+	var unstable := clampf(.72*(1.-arrival.z) + .55*float(cue.get("imbalance",.16)),0.,1.)
+	var brace := lerpf(.89,1.19,unstable)
+	var glance := String(cue.get("impact_kind","")) == "glance"
 	if k.begins_with("jab"):
 		power *= 0.62
-	if String(cue.get("impact_kind", "")) == "glance":
-		power *= 0.55
+	if glance:
+		power *= .51
+	elif cue.get("impact_kind","") == "damped":
+		power *= .73
 	if blocked:
 		power *= 0.14 if cue.defense == "parry" else 0.32
 	power *= (1.0 + 0.25 * r.winded) / clampf(r.inertia, 0.84, 1.22)
@@ -118,6 +133,7 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 	var over := k.begins_with("overhand")
 	var rising := k.begins_with("uppercut") or k == "jab_ascendente" or k.begins_with("joelhada")
 	var propagation := clampf(r.inertia, 0.86, 1.18)
+	var drift_gain := brace * (.63 if glance else 1.)
 	match String(cue.zone):
 		"head":
 			var side := 1.0 if round_path else (0.75 if over else 0.30)
@@ -127,16 +143,28 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 				chin = -1.0
 			if kick and round_path:
 				power *= 1.18
-			_hv[1 - a] += Vector3(from * r.dir * side * 0.95, from * side * 0.62, chin * 0.62) * power * HEAD * 1.45
+			# Um golpe na mandíbula tem mais alavanca de extensão. Um
+			# raspão gira mais do que empurra. A força entra ao longo
+			# do contato, antes de chegar ao tórax e à base.
+			chin = clampf(chin - .19*rise + .23*lever,-1.14,.86)
+			if glance:
+				side = maxf(.56,side)
+				chin *= .52
+			var neck := Vector3(from*r.dir*side*.95,from*side*.62,chin*.62)*power*HEAD*1.45
+			_hv[1-a] += neck*.71
+			_late.append([.011*propagation,1-a,neck*.29,Vector3.ZERO,0.])
 			# O tronco acompanha a cabeça: vai para trás no direto e no uppercut, dobra no overhand.
 			var turn := Vector3(from * r.dir * side * 0.34, from * side * 0.13, chin * 0.24) * power * TRUNK * 1.4
-			_late.append([0.022*propagation, 1-a, Vector3.ZERO, turn, 0.0])
-			_late.append([0.049*propagation, 1-a, Vector3.ZERO, Vector3.ZERO, -from*side*power*0.30*STEP])
+			_late.append([0.022*propagation, 1-a, Vector3.ZERO, turn*brace, 0.0])
+			_late.append([0.049*propagation, 1-a, Vector3.ZERO, Vector3.ZERO, -from*side*power*0.30*STEP*drift_gain])
 		"body":
 			# O tronco fecha sobre o lado atingido e a cabeça vem junto, atrasada.
-			_tv[1 - a] += Vector3(from * r.dir * 0.26, -from * (0.24 if round_path else 0.06), 0.26) * power * TRUNK * 1.4
-			var nod := Vector3(0.0, -from*0.14, 0.30) * power * HEAD * 1.2
-			var step := -from * power * (0.30 if kick else 0.16) * STEP
+			var fold := clampf(.25 - .087*lever + .061*rise,.09,.38)
+			var bend := Vector3(from*r.dir*.26,-from*(.24 if round_path else .06),fold)*power*TRUNK*1.4*brace
+			_tv[1-a] += bend*.62
+			_late.append([.016*propagation,1-a,Vector3.ZERO,bend*.38,0.])
+			var nod := Vector3(0.0, -from*.14, fold+.04) * power * HEAD * 1.2
+			var step := -from * power * (0.30 if kick else 0.16) * STEP * drift_gain
 			_late.append([0.026*propagation, 1-a, nod, Vector3.ZERO, step])
 		_:
 			# O pé cede primeiro. A perda de apoio na panturrilha demora
@@ -144,9 +172,10 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 			var calf := k.contains("panturrilha")
 			var lean := Vector3(-from*r.dir*0.12, from*0.13, 0.10)*power*TRUNK*1.3
 			_late.append([(0.053 if calf else 0.031)*propagation, 1-a, Vector3.ZERO, lean, 0.0])
-			_dv[1 - a] -= from*power*0.22*STEP*(1.0 + 0.34*r.sting)
+			_dv[1 - a] -= from*power*0.22*STEP*(1.0 + 0.34*r.sting)*drift_gain
 	# Quem bate também sente a parada: o ombro segura o tranco.
-	_tv[a] += Vector3(from * foe.dir * 0.05, 0.0, 0.03) * power * TRUNK
+	var recoil := clampf(.55 + 3.*float(cue.get("recoil",.15)),.55,2.)
+	_tv[a] += Vector3(from * foe.dir * 0.05, 0.0, 0.03) * power * TRUNK * recoil
 
 
 func _relax(i: int, r: Rig2D, dt: float) -> void:
