@@ -30,4 +30,4 @@ static func has_hd() -> bool:
 
 
 static func default_style() -> String:
-	return "Orla" if has_art() else "Original"
+	return "Original"      # a luz da casa foi calculada com ele; os outros se escolhem em Nova temporada e em Produção

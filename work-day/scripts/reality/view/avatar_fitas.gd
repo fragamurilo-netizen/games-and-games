@@ -178,11 +178,15 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 				delta.z += edge * (0.005 + 0.002 * section)
 			"pompa":
 				# Topo penteado para trás, com mais sustentação acima da testa.
+				delta.y -= free * 0.52 * maxf(v.y - 0.118, 0.0)
 				var bend := free * crown
 				var roll := smoothstep(-0.063, 0.061, v.z) * (1.0 - 0.58 * absf(lateral))
 				delta.y += bend * (0.031 * roll + 0.003 * sin(lock))
 				delta.x += bend * (0.008 * part - 0.006 * lateral)
 				delta.z -= bend * (0.018 + 0.022 * roll) * smoothstep(0.10, 0.92, t)
+			"topete":
+				# Assentado: alto só na frente, sem virar crista.
+				delta.y -= free * 0.42 * maxf(v.y - 0.118, 0.0)
 			"burst":
 				# Arco baixo em volta das orelhas. Mais volume no topo e na nuca.
 				var ear := free * absf(lateral) * (1.0 - smoothstep(0.024, 0.125, v.y))
@@ -232,14 +236,15 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 			"repicado":
 				var ends := smoothstep(0.25, 0.97, t)
 				var fall := 1.0 - smoothstep(-0.085, 0.028, v.z)
-				delta.y += ends * (0.061 - 0.085 * fall + 0.026 * (k - 0.5))
+				# só a ponta que já desceu da coroa sobe: as mechas curtas do topo ficavam em pé
+				delta.y += ends * (0.061 - 0.085 * fall + 0.026 * (k - 0.5)) * (1.0 - smoothstep(-0.02, 0.07, v.y))
 				delta.x += lateral * ends * (0.008 + 0.009 * cos(13.0 * t + lock))
 				delta.z -= (0.008 + 0.011 * sin(t * 10.0)) * ends
 			"surf":
 				var ends := smoothstep(0.06, 0.87, t)
 				var flow := 36.0 * v.y + lock
 				delta.x += ends * (0.004 * lateral + 0.007 * sin(flow))
-				delta.y += ends * (0.065 + 0.033 * (k - 0.5))
+				delta.y += ends * (0.065 + 0.033 * (k - 0.5)) * (1.0 - smoothstep(-0.02, 0.07, v.y))
 				delta.z += ends * (0.009 * cos(flow) - 0.010)
 			"crespo_fade":
 				var peak := smoothstep(0.038, 0.117, v.y)
@@ -766,7 +771,7 @@ const CUTS := {
 	"rabo_baixo": "rabo", "rabo_lateral": "rabo", "maria_chiquinha": "rabos_duplos", "maria_trancas": "trancas_duplas", "coque": "coque",
 	"coque_alto": "coque", "coque_baixo": "coque2", "dois_coques": "coques_duplos", "samurai": "coque", "nago": "nago", "nago_longa": "nago_longo",
 	"crop": "crop", "burst": "burst", "crespo_fade": "crespo_fade", "cortina": "cortina", "surfista": "surf", "bixie": "bixie", "halo": "halo",
-	"pixie_lateral": "bixie", "topete_lateral": "topete", "corte_italiano": "curto4", "curto_irregular": "baguncado", "slick_back": "pompa",
+	"pixie_lateral": "bixie", "topete_lateral": "degrade", "corte_italiano": "curto4", "curto_irregular": "baguncado", "slick_back": "degrade",
 	"crop_reto": "crop", "bro_flow": "cortina", "franja_cortina": "ondulado", "wolf_cut": "mullet", "bob_frances": "invertido", "bob_onda": "bob_ondas",
 	"chanel_lateral": "chanel2", "clavicut": "lob", "liso_repartido": "longo", "escova_longa": "longo", "camadas": "surf", "butterfly": "surf",
 	"ondas_praia": "surf", "cachos_degrade": "burst", "taper_cacheado": "franja_cacheada", "burst_fade": "burst", "anelado": "cacheado",

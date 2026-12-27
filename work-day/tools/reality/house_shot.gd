@@ -40,6 +40,13 @@ func _ready() -> void:
 			if k != "" and i % 2 == 0:
 				quer["%s%d" % [k, i]] = [k, mk._lugar(k, l.slots[i]), i]
 		mk.mostrar(quer, l.furniture, float(a.viva), 0.7)
+	if a.get("decor", "") != "":      # --decor=Orla: cenário da pasta Estudio (VIGIADOS_ESTUDIO)
+		h.finishes.select(a.decor)
+		h.finishes.focus("S", 512)
+		while h.finishes.wanted.keys().any(func(k: String) -> bool: return not h.finishes.loaded.has(k) and not h.finishes.failed.has(k)):
+			h.finishes.pump()
+			OS.delay_msec(5)
+		print("cenário %s: %d materiais, %d falhas" % [h.finishes.style, h.finishes.loaded.size(), h.finishes.failed.size()])
 	var cam := Camera3D.new()
 	cam.near = 0.05
 	cam.far = 900.0

@@ -518,6 +518,10 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	if fit["bottom"].has("cava") and p.has("cava"):
 		fit["bottom"] = (fit["bottom"] as Dictionary).duplicate()
 		fit["bottom"]["cava"] = clampf(float(p["cava"]), 0.0, 1.0)
+	# blusa justa com saia entra no cós: por fora, as duas malhas coladas ao corpo se cruzavam em serrilha
+	if fit["bottom"].has("saia") and not fit["top"].is_empty() and not fit["top"].has("saia") and str(fit["top"].get("tecido", "")) == "elastano":
+		fit["top"] = (fit["top"] as Dictionary).duplicate()
+		fit["top"]["para_dentro"] = true
 	j["skin_col"] = lk["skin"]
 	j["anc"] = p.get("ancestralidade", {})
 	j["asian_hint"] = clampf(float(absi(str(p.get("nome", "")).hash()) % 100) / 100.0 - 0.7, 0.0, 0.3) * 2.0
@@ -1904,7 +1908,7 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 	var waist := lerpf(j["crotch"], j["waist"], float(fit["bottom"].get("cos", 1.85)) / 2.35)
 	if bot.size() > 0 and cover["lining"]:
 		var st: Dictionary = lk["top_style"] if (fit["top"] as Dictionary).has("saia") else lk["bottom_style"]
-		_shell(o, P, NT, bot, 0.0035 + float((fit["bottom"] as Dictionary).get("folga", 0.004)) * 0.6, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H)
+		_shell(o, P, NT, bot, 0.0015, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H)
 	elif bot.size() > 0:
 		var pc: Dictionary = fit["bottom"]
 		var st: Dictionary = lk["bottom_style"]
@@ -2115,7 +2119,7 @@ static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, 
 		# abre na roda: mais embaixo, mais longe do eixo
 		var down := clampf((top_y - p.y) / maxf(top_y - hem_y, 0.05), 0.0, 1.5)
 		var radial := Vector3(p.x, 0, p.z * 0.6).normalized() * roda * 0.12 * down * down
-		var q := p + radial + N[r].normalized() * 0.004
+		var q := p + radial + N[r].normalized() * 0.0085      # o forro e a blusa ficam por baixo
 		var acc := {}
 		for k in 4:
 			var bw := _weights[i * 4 + k]
@@ -2138,7 +2142,7 @@ static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, 
 			var n := N[r].normalized()
 			var front := smoothstep(-0.95, 0.95, n.z)
 			var low := smoothstep(knee.y + 0.06, knee.y - 0.06, p.y)
-			var own := 0.34 * smoothstep(0.2, 0.95, absf(n.x)) * smoothstep(knee.y + 0.05, knee.y + 0.16, p.y)      # de lado, a coxa leva o pano
+			var own := 0.86 * smoothstep(0.1, 0.8, absf(n.x)) * smoothstep(knee.y - 0.10, knee.y + 0.10, p.y)      # de lado, a coxa leva o pano
 			acc[Bn.COXA_E if p.x > 0.0 else Bn.COXA_D] = want * own
 			var free := want * (1.0 - own)
 			acc[Bn.TOTAL] = free * front * (1.0 - low)
@@ -2267,8 +2271,10 @@ static func _ribbons(skin: MO, P: PackedVector3Array, J: Dictionary, j: Dictiona
 	J["maquina"] = float(Fitas.SHORT.get(id, Fitas.SIDES.get(cut, 0.003 if shave != "" else 0.0)))
 	var hair: Color = lk["hair"]
 	var streak: Color = lk["streaks"]
-	var root := (lk.skin as Color).darkened(0.30).lerp(hair.darkened(0.25), 0.72)
-	var full := 0.55 if Fitas.SHORT.has(id) else 0.92
+	# sob fitas compridas o couro quase não aparece: claro, ele virava uma falha marrom na risca
+	var long_ := not Fitas.SHORT.has(id) and float(J["maquina"]) <= 0.0
+	var root := (lk.skin as Color).darkened(0.30).lerp(hair.darkened(0.25), 0.93 if long_ else 0.72)
+	var full := 0.55 if Fitas.SHORT.has(id) else (0.98 if long_ else 0.92)
 	var sv: PackedInt32Array = _parts["pele"]["v"]
 	for r in sv.size():
 		if sc[r] < 0.02:
@@ -2282,7 +2288,7 @@ static func _ribbons(skin: MO, P: PackedVector3Array, J: Dictionary, j: Dictiona
 	if not Fitas.CUTS.has(id):
 		return
 	var two := streak != hair
-	var full_n := lerpf(0.66, 1.34, float(fx["densidade"]))      # parte das mechas some quando o cabelo é ralo
+	var full_n := lerpf(0.84, 1.16, float(fx["densidade"]))      # parte das mechas some quando o cabelo é ralo
 	spec["pinta"] = func(p: Vector3, from: Vector3, k: float, along: float) -> Color:
 		var c := hair
 		if two:
