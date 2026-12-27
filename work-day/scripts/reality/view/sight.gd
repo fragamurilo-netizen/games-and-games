@@ -8,6 +8,7 @@ const CORPO := 0.24                  # raio de uma pessoa no caminho da lente
 
 var avatars: Dictionary = {}
 var _todo: Array = []
+var _vista := {}
 var _q := PhysicsRayQueryParameters3D.new()
 
 
@@ -15,6 +16,7 @@ func setup(house: Node3D) -> void:
 	_q.collision_mask = LAYER
 	_q.collide_with_areas = false
 	_todo.clear()
+	_vista = house.get("vista") if house.get("vista") is Dictionary else {}
 	for n: Node in house.get_children():
 		var mi := n as MeshInstance3D
 		if mi != null and mi.mesh != null and QUEM.any(func(k: String) -> bool: return String(mi.name).begins_with(k)):
@@ -33,7 +35,14 @@ func finish() -> void:
 
 
 func _solid(mi: MeshInstance3D) -> void:
-	var sh := mi.mesh.create_trimesh_shape()
+	# a casa já traz a parede e o móvel simplificados (erro de até 5 cm): com a malha cheia cada cômodo travava o jogo por meio segundo
+	var pronto: PackedVector3Array = _vista.get(String(mi.name), PackedVector3Array())
+	var sh: ConcavePolygonShape3D = null
+	if pronto.is_empty():
+		sh = mi.mesh.create_trimesh_shape()
+	else:
+		sh = ConcavePolygonShape3D.new()
+		sh.set_faces(pronto)
 	if sh == null:
 		return
 	sh.backface_collision = true

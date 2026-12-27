@@ -104,8 +104,11 @@ func _montagem() -> void:
 		print("  %8d tri  mín %8d  %3d sup  %7.0f KB  x%-6d %s" % [l[0], int(l[3]["min"]) * int(l[2]), l[3]["sup"], l[3]["kb"], l[2], l[1]])
 	var s := Season.new()
 	s.create({"participantes": int(arg("part", "20"))}, int(arg("seed", "7")))
+	var m0 := OS.get_static_memory_usage()
 	HumanBuilder.warm_up()
 	Avatar.Body.available()
+	print("dados de corpo carregados: %.0f MB" % ((OS.get_static_memory_usage() - m0) / 1048576.0))
+	m0 = OS.get_static_memory_usage()
 	var tb: Array = []
 	var tf: Array = []
 	var tris: Array = []
@@ -130,6 +133,7 @@ func _montagem() -> void:
 			for i in m.get_surface_count():
 				var um: Dictionary = RenderingServer.mesh_get_surface(m.get_rid(), i)
 				ex += "  %s sup %d: %d vért, %d tri, níveis %s\n" % [p.apelido, i, um["vertex_count"], int(um["index_count"]) / 3, (um.get("lods", []) as Array).map(func(l: Dictionary) -> String: return "%d@%.4f" % [(l["index_data"] as PackedByteArray).size() / (2 if int(um["vertex_count"]) <= 65536 else 4) / 3, l["edge_length"]])]
+	print("%d corpos na memória do programa (sem tela, conta também as malhas): %.0f MB" % [tris.size(), (OS.get_static_memory_usage() - m0) / 1048576.0])
 	tb.sort()
 	tf.sort()
 	tris.sort()

@@ -29,8 +29,10 @@ func measure(name_: String, frames: int, prepare: Callable) -> float:
 
 
 func _ready() -> void:
+	print("programa vazio: %.0f MB" % (OS.get_static_memory_usage() / 1048576.0))
 	g = Game.new()
 	add_child(g)
+	print("com a casa: %.0f MB" % (OS.get_static_memory_usage() / 1048576.0))
 	g.skip_budget = 400000
 	Engine.max_fps = 0
 	OS.low_processor_usage_mode_sleep_usec = 1        # sem tela o Godot dorme entre quadros
@@ -40,7 +42,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if g.avatars.values().all(func(a: Node3D) -> bool: return a.ready_body()):
 			break
-	print("corpos prontos em %d ms" % (Time.get_ticks_msec() - t0))
+	print("corpos prontos em %d ms; memória do programa agora %.0f MB, pico %.0f MB" % [Time.get_ticks_msec() - t0, OS.get_static_memory_usage() / 1048576.0, OS.get_static_memory_peak_usage() / 1048576.0])
 	g.skip_to = float(arg("hora", "2.55")) * 1440.0
 	while g.skip_to > 0.0 or not g.s.prompt.is_empty() or g.hud.cer.visible:
 		if g.hud.cer.visible:

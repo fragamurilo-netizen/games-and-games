@@ -78,6 +78,8 @@ var _probe_hour := -99.0
 var _furn_nodes: Array[MeshInstance3D] = []
 var _grass: Array[MultiMeshInstance3D] = []
 const ERRO_SOMBRA := 0.012        # metros: o ponto do mapa de sombra das luminárias, com a borda macia por cima
+const ERRO_VISTA := 0.05
+var vista := {}                     # nome da peça -> triângulos que tapam a visão da câmera
 var _so_sombra: Array = [null, null]   # materiais da malha que só faz sombra: uma face e duas faces
 var _led: ShaderMaterial
 var _time := 0.0
@@ -152,16 +154,6 @@ func _add(mesh: ArrayMesh, name_: String, layers_: int, cut := false, shadow := 
 	return mi
 
 
-## Malha com níveis de detalhe: o cômodo do outro lado da casa não gasta triângulo de costura.
-func _leve(mb: MeshBatch) -> ArrayMesh:
-	var cheia := mb.commit()
-	var im := ImporterMesh.new()
-	for i in cheia.get_surface_count():
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, cheia.surface_get_arrays(i), [], {}, cheia.surface_get_material(i))
-	im.generate_lods(40.0, 0.0, [])
-	return im.get_mesh()
-
-
 ## Como o material entra no mapa de sombra: 0 não faz sombra (vidro), 1 sólido de uma face, 2 sólido de duas faces,
 ## 3 vazado ou que balança (a sombra precisa do material de verdade).
 static func _tipo_de_sombra(m: Material) -> int:
@@ -195,35 +187,69 @@ static func _juntar(arr: Array) -> Array:
 
 ## Um cômodo tem até 45 materiais, e cada um pedia o seu desenho em cada mapa de sombra (4 do sol, 4 das luminárias).
 ## A silhueta não tem cor: aqui ela vira uma malha só, sem textura, com níveis de detalhe. Mesma sombra, bem menos chamadas.
-func _com_sombra(mb: MeshBatch, name_: String, layers_: int, cut: bool, leve: bool) -> Array[MeshInstance3D]:
-	var faz: Array[MeshInstance3D] = []
+## Devolve o que falta calcular; a conta pesada roda em _calcular, fora da linha principal, e _colocar põe na cena.
+func _peca(mb: MeshBatch, name_: String, letter: String, cut: bool) -> Dictionary:
 	var liso := MeshBatch.new()
 	var vazado := MeshBatch.new()
-	var pontos := [PackedVector3Array(), PackedVector3Array()]
-	var indices := [PackedInt32Array(), PackedInt32Array()]
+	var sup: Array = []
 	for mat: Material in mb._surfs:
 		var tipo := _tipo_de_sombra(mat)
 		(vazado if tipo == 3 else liso)._surfs[mat] = mb._surfs[mat]
-		if tipo == 1 or tipo == 2:
-			var base: int = pontos[tipo - 1].size()
-			var v: PackedVector3Array = mb._surfs[mat].v
-			if tipo == 2 and (mat as ShaderMaterial) != null and (mat as ShaderMaterial).shader.resource_path.ends_with("pano.gdshader"):
-				v = v.duplicate()      # vivo e costura (marcados no alfa) somem dentro do pano ao longe: na sombra já vão recolhidos
-				var cores: PackedColorArray = mb._surfs[mat].c
-				var normais: PackedVector3Array = mb._surfs[mat].n
-				for i in v.size():
-					if absf(fposmod(cores[i].a * 16.0 + 0.02, 1.0) - 0.5) <= 0.25:
-						v[i] -= normais[i] * 0.011
-			pontos[tipo - 1].append_array(v)
-			var idx: PackedInt32Array = mb._surfs[mat].i.duplicate()
-			for i in idx.size():
-				idx[i] += base
-			indices[tipo - 1].append_array(idx)
-	if not liso.is_empty():
-		_add(_leve(liso) if leve else liso.commit(), name_, layers_, cut, false)
-	if not vazado.is_empty():
-		faz.append(_add(_leve(vazado) if leve else vazado.commit(), name_ + "_vazado", layers_, cut))
-	var malha := ArrayMesh.new()
+		var pano := tipo == 2 and mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.ends_with("pano.gdshader")
+		sup.append([tipo, pano, mb._surfs[mat]])
+	return {"nome": name_, "sala": letter, "cut": cut, "sup": sup, "liso": _em_partes(liso), "vazado": _em_partes(vazado)}
+
+
+static func _em_partes(mb: MeshBatch) -> ImporterMesh:
+	var im := ImporterMesh.new()
+	for mat: Material in mb._surfs:
+		var s: Dictionary = mb._surfs[mat]
+		if s["i"].is_empty():
+			continue
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = s["v"]
+		arr[Mesh.ARRAY_NORMAL] = s["n"]
+		arr[Mesh.ARRAY_COLOR] = s["c"]
+		arr[Mesh.ARRAY_TEX_UV] = s["uv"]
+		arr[Mesh.ARRAY_INDEX] = s["i"]
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, mat)
+	return im
+
+
+static func _calcular(i: int, pecas: Array) -> void:
+	var d: Dictionary = pecas[i]
+	if not d["cut"]:
+		(d["liso"] as ImporterMesh).generate_lods(40.0, 0.0, [])
+		if d.has("vazado"):
+			(d["vazado"] as ImporterMesh).generate_lods(40.0, 0.0, [])
+	if not d.has("sup"):
+		return
+	var pontos := [PackedVector3Array(), PackedVector3Array()]
+	var indices := [PackedInt32Array(), PackedInt32Array()]
+	var vista := PackedVector3Array()      # o que tapa a lente (sight.gd): móvel e parede simplificados, vidro inteiro
+	for x: Array in d["sup"]:
+		var tipo: int = x[0]
+		var v: PackedVector3Array = x[2].v
+		var idx: PackedInt32Array = (x[2].i as PackedInt32Array).duplicate()
+		if tipo == 0:
+			for q in idx:
+				vista.append(v[q])
+		if tipo != 1 and tipo != 2:
+			continue
+		if x[1]:
+			v = v.duplicate()      # vivo e costura (marcados no alfa) somem dentro do pano ao longe: na sombra já vão recolhidos
+			var cores: PackedColorArray = x[2].c
+			var normais: PackedVector3Array = x[2].n
+			for q in v.size():
+				if absf(fposmod(cores[q].a * 16.0 + 0.02, 1.0) - 0.5) <= 0.25:
+					v[q] -= normais[q] * 0.011
+		var base: int = pontos[tipo - 1].size()
+		pontos[tipo - 1].append_array(v)
+		for q in idx.size():
+			idx[q] += base
+		indices[tipo - 1].append_array(idx)
+	var sombra: Array = []
 	for k in 2:
 		if indices[k].is_empty():
 			continue
@@ -237,36 +263,70 @@ func _com_sombra(mb: MeshBatch, name_: String, layers_: int, cut: bool, leve: bo
 		niveis.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
 		niveis.generate_lods(60.0, 0.0, [])
 		var lods := {}
+		var tapa: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		for l in niveis.get_surface_lod_count(0):
-			if niveis.get_surface_lod_size(0, l) <= ERRO_SOMBRA:
-				arr[Mesh.ARRAY_INDEX] = niveis.get_surface_lod_indices(0, l)
+			var erro := niveis.get_surface_lod_size(0, l)
+			var menos := niveis.get_surface_lod_indices(0, l)
+			if erro <= ERRO_VISTA:
+				tapa = menos
+			if erro <= ERRO_SOMBRA:
+				arr[Mesh.ARRAY_INDEX] = menos
 			else:
-				lods[niveis.get_surface_lod_size(0, l)] = niveis.get_surface_lod_indices(0, l)
+				lods[erro] = menos
+		var pv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for q in tapa:
+			vista.append(pv[q])
+		sombra.append([k, arr, lods])
+	d["sombra"] = sombra
+	d["vista"] = vista
+
+
+func _colocar(d: Dictionary) -> void:
+	var letter: String = d["sala"]
+	var nome: String = d["nome"]
+	var faz: Array[MeshInstance3D] = []
+	if (d["liso"] as ImporterMesh).get_surface_count() > 0:
+		_add((d["liso"] as ImporterMesh).get_mesh(), nome, _lay(letter), d["cut"], false)
+	if (d["vazado"] as ImporterMesh).get_surface_count() > 0:
+		faz.append(_add((d["vazado"] as ImporterMesh).get_mesh(), nome + "_vazado", _lay(letter), d["cut"]))
+	vista[nome] = d["vista"]
+	var malha := ArrayMesh.new()
+	for x: Array in d["sombra"]:
+		var k: int = x[0]
 		if _so_sombra[k] == null:
 			_so_sombra[k] = StandardMaterial3D.new()
 			(_so_sombra[k] as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_BACK if k == 0 else BaseMaterial3D.CULL_DISABLED
-		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, x[1], [], x[2])
 		malha.surface_set_material(malha.get_surface_count() - 1, _so_sombra[k])
 	if malha.get_surface_count() > 0:
-		var s := _add(malha, "Sombra" + name_, layers_)
+		var s := _add(malha, "Sombra" + nome, _lay(letter))
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		faz.append(s)
-	return faz
+	if d["cut"]:
+		return
+	for mi in faz:
+		mi.set_meta("ext", _is_ext(letter))
+		if letter in SEM_SOL and mi.name.begins_with("Sombra"):
+			mi.layers = SO_LAMPADA
+		_furn_nodes.append(mi)
 
 
 func _commit() -> void:
+	var pecas: Array = []
 	for letter: String in layout.rooms:
 		if not (_walls_mb[letter] as MeshBatch).is_empty():
-			_com_sombra(_walls_mb[letter], "Paredes_" + letter, _lay(letter), true, false)
+			pecas.append(_peca(_walls_mb[letter], "Paredes_" + letter, letter, true))
 		if not (_furn_mb[letter] as MeshBatch).is_empty():
-			for mi in _com_sombra(_furn_mb[letter], "Moveis_" + letter, _lay(letter), false, true):
-				mi.set_meta("ext", _is_ext(letter))
-				if letter in SEM_SOL and mi.name.begins_with("Sombra"):
-					mi.layers = SO_LAMPADA
-				_furn_nodes.append(mi)
-		if not (_fino_mb[letter] as MeshBatch).is_empty():      # louça, frutas e frascos: só perto do cômodo
-			var mi := _add(_leve(_fino_mb[letter]), "Miudezas_" + letter, _lay(letter), false, false)
-			mi.visibility_range_end = maxf(mi.get_aabb().size.length() * 0.5 + 8.0, 26.0 if _is_ext(letter) else 0.0)
+			pecas.append(_peca(_furn_mb[letter], "Moveis_" + letter, letter, false))
+		if not (_fino_mb[letter] as MeshBatch).is_empty():
+			pecas.append({"nome": "Miudezas_" + letter, "sala": letter, "cut": false, "liso": _em_partes(_fino_mb[letter])})
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(_calcular.bind(pecas), pecas.size(), -1, true, "malhas da casa"))
+	for d: Dictionary in pecas:
+		if d.has("sup"):
+			_colocar(d)
+		else:      # louça, frutas e frascos: só perto do cômodo
+			var mi := _add((d["liso"] as ImporterMesh).get_mesh(), d["nome"], _lay(d["sala"]), false, false)
+			mi.visibility_range_end = maxf(mi.get_aabb().size.length() * 0.5 + 8.0, 26.0 if _is_ext(d["sala"]) else 0.0)
 	if not _over_mb.is_empty():
 		_low_only.append(_add(_over_mb.commit(), "Pendentes", ALL & ~Mirrors.LAYER, false, false))
 	_add(_leaf_mb.commit(), "Folhagem", EXT_MASK)
