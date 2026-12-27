@@ -125,6 +125,7 @@ static func _cloth(H: float, foot: float, rake: float, head: float) -> ArrayMesh
 
 func _boat(i: int) -> Dictionary:
 	var cod := str(people[i]["pais"])
+	var cabos: Array = []
 	var c := Person.col(cod, 0)
 	var c2 := Person.col(cod, 1)
 	var n := Node3D.new()
@@ -140,6 +141,11 @@ func _boat(i: int) -> Dictionary:
 	var r := Build.new()
 	if tipo == "bote":
 		n.add_child(Veleiros.dinghy(c, c2, cod))
+		# extensão da cana e a escota: mão, cabine, retranca, popa e a sobra no fundo
+		for q: Array in [[Color("#17191f"), 0.011], [Color("#f0c030"), 0.0055], [Color("#f0c030"), 0.0055], [Color("#f0c030"), 0.0055], [Color("#f0c030"), 0.0055]]:
+			var cb := Veleiros.cabo(q[0], q[1])
+			n.add_child(cb)
+			cabos.append(cb)
 		rig.position = Vector3(0, 0.42, 0.95)
 		# mastro em duas peças que afina, retranca, burro, esteira e roldanas da escota
 		r.color(Color("#c9ced8"), 0.3).mat("metal_escovado")
@@ -182,7 +188,7 @@ func _boat(i: int) -> Dictionary:
 		Gear.helmet(a, "skate", c2)
 	var slot := i - (people.size() - 1) * 0.5
 	var k := 0.945 + 0.065 * clampf((power(i) - 0.35) / 0.65, 0.0, 1.05) if i != me else 0.968 + 0.024 * float(P()["forca"]) + byd(0.03, 0.0, -0.012)
-	return {"n": n, "rig": rig, "mat": m, "p": Vector2(-slot * 6.2, -30.0 if tipo == "bote" else -62.0), "hd": -0.7, "v": 1.2, "heel": 0.0, "hike": 0.4, "side": 1.0, "E": 1.0, "leg": 0, "done": -1.0, "k": k,
+	return {"n": n, "rig": rig, "cabos": cabos, "mat": m, "p": Vector2(-slot * 6.2, -30.0 if tipo == "bote" else -62.0), "hd": -0.7, "v": 1.2, "heel": 0.0, "hike": 0.4, "side": 1.0, "E": 1.0, "leg": 0, "done": -1.0, "k": k,
 		"pen": 0.0, "auto": 0.0, "to": 0.0, "roll": 0.0, "perf": 0.0, "tk": -1.0 if rng.randf() < 0.65 else 1.0, "tt": rng.randf_range(0, 8), "aim": rng.randf_range(-7.0, 7.0), "over": 0.0, "down": 0.0, "pump": 0.0, "W": 7.0, "a": 0.0,
 		"late": rng.randf_range(0.0, 1.6) * (1.4 - power(i)), "dirty": 0.0, "wet": 0.0, "wob": rng.randf() * TAU, "turn": 0.0, "slack": 0.0, "bp": false}
 
@@ -675,6 +681,7 @@ func _body(i: int, r: Dictionary, rig: Node3D, side: float) -> void:
 			g["rot"] = Vector3(10, 0, 0)
 		_festeja(a, r, g, 0 if s > 0.0 else 1)
 		a.set_rig(g, 0.18)
+		_cabos(a, r, rig, 0 if s > 0.0 else 1)
 		return
 	# windsurf: em pé na borda, pendurado na retranca
 	var s := signf(side) if side != 0.0 else 1.0
@@ -699,6 +706,21 @@ func _body(i: int, r: Dictionary, rig: Node3D, side: float) -> void:
 		g["rot"] = Vector3(-60, 0, 0)
 	_festeja(a, r, g, 1 if s > 0.0 else 0)
 	a.set_rig(g, 0.2)
+
+
+## Escota e extensão da cana seguem as mãos de verdade. mao = lado que segura a escota.
+func _cabos(a: Athlete, r: Dictionary, rig: Node3D, mao: int) -> void:
+	var cb: Array = r["cabos"]
+	var inv := (r["n"] as Node3D).global_transform.affine_inverse()
+	var leme := inv * a.palm(1 - mao)
+	var vela := inv * a.palm(mao)
+	var cana := Vector3(0, 0.485, -0.99)
+	Veleiros.estica(cb[0], cana, leme + (leme - cana).normalized() * 0.22)
+	var solta: bool = r.has("fim_t") and float(r["nota"]) >= 0.4 or float(r["down"]) > 0.0
+	Veleiros.estica(cb[1], Vector3(0, 0.40, 0.03), vela if not solta else Vector3(0.12, 0.17, -0.55))
+	Veleiros.estica(cb[2], Vector3(0, 0.42, 0.03), rig.transform * Vector3(0, 0.52, -1.02))
+	Veleiros.estica(cb[3], rig.transform * Vector3(0, 0.52, -2.10), Vector3(0, 0.49, -2.0))
+	Veleiros.estica(cb[4], vela if not solta else Vector3(0.12, 0.17, -0.55), Vector3(-0.10, 0.16, -0.75))
 
 
 ## Cruzada a linha, uma mão continua no barco e a outra fica livre para a reação.

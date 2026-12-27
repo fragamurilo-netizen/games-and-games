@@ -55,8 +55,6 @@ static func dinghy(c1: Color, c2: Color, cod := "") -> Node3D:
 		b.box(Vector3(0, y, -2.095), Vector3(0.07, 0.018, 0.05))
 	b.color(Color("#17191f"), 0.3).mat("polido")
 	b.tube([Vector3(0, 0.44, -2.17), Vector3(0, 0.455, -1.5), Vector3(0, 0.475, -0.98)], 0.0135, 10)
-	b.color(Color("#17191f"), 0.8).mat("borracha")
-	b.tube([Vector3(0, 0.485, -1.0), Vector3(0.22, 0.60, -0.55), Vector3(0.40, 0.70, -0.30)], 0.011, 8)
 	# burro da escota de um bordo ao outro, roldanas e mordedores
 	b.color(Color("#e6e9ee"), 0.8).mat("tecido")
 	b.tube([Vector3(-0.47, 0.375, -2.0), Vector3(-0.12, 0.475, -2.0), Vector3(0.12, 0.475, -2.0), Vector3(0.47, 0.375, -2.0)], 0.0045, 6)
@@ -78,6 +76,31 @@ static func dinghy(c1: Color, c2: Color, cod := "") -> Node3D:
 	if cod != "":
 		Barcos.pais(n, "dinghy", cod, -1.15, 0.76, 0.16, Color("#1b2033") if (par[0] as Color).get_luminance() > 0.6 else par[0])
 	return n
+
+
+## Cabo ou haste de um metro ao longo de +Y, para esticar entre dois pontos a cada quadro.
+static func cabo(cor: Color, r: float) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = 1.0
+	c.radial_segments = 8
+	c.rings = 1
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = 0.8
+	var mi := MeshInstance3D.new()
+	mi.mesh = c
+	mi.material_override = m
+	return mi
+
+
+static func estica(mi: MeshInstance3D, p: Vector3, q: Vector3) -> void:
+	var d := q - p
+	var L := maxf(d.length(), 0.001)
+	var y := d / L
+	var x := y.cross(Vector3.BACK if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	mi.transform = Transform3D(Basis(x, y * L, x.cross(y)), (p + q) * 0.5)
 
 
 ## Prancha de windsurf com fólio: alças, mastro de carbono, fuselagem, asa da frente e estabilizador.

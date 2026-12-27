@@ -21,6 +21,18 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 - A raquete encontra a bola. Na 1.7 a bola passava a 63 cm da raquete na direita da mesa, a 37 cm no squash e a 36 cm no badminton; agora fica a menos de 10 cm do centro. O saque da mesa sai da raquete e quica onde a física manda.
 - O botão escolhido muda o gesto antes da batida: cortada na mesa, smash no badminton.
 
+### Reações
+- Cada atleta **responde ao próprio lance**: arremesso medido, salto, flecha, tiro, barra, tacada, nota, toque, strikeout, wicket e ponto de raquete. O gesto depende do resultado e do traço, e não se repete em seguida. Arco, espingarda, taco e barra baixam entre as tentativas.
+- Na **chegada ninguém congela**: barcos, bicicletas, pranchas, esquis e cavalos continuam no embalo. O ciclista solta o guidão, o cavaleiro afaga o cavalo, o nadador boia e procura o placar, quem salta da plataforma volta à tona.
+
+### Remo, canoagem e vela
+- Barcos novos: skiff, caiaque de velocidade, caiaque de slalom com saia, monotipo, prancha com fólio, botes de apoio, lancha da comissão e boias.
+- **A mão segura o remo** a prova toda: o cabo gira no pino, o banco corre no trilho e a pá deita na volta. `pega_test` mede até 3,1 cm entre a palma e o cabo.
+- Na vela, a escota e a extensão do leme acompanham as mãos.
+
+### Esgrima
+- A ponta para no corpo do rival e a **lâmina arqueia**, depois chicoteia. De perto o afundo é curto, e os dois não se atravessam. Depois do toque a guarda se desfaz.
+
 ### Skate e BMX
 - As manobras saem da alavanca direita, com base trocada, grinds novos, revert e queda com física.
 
@@ -49,6 +61,7 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 - Campo com relevo, bosque e vila do evento; cidade com ruas e prédios nos quatro lados; trilha dentro da mata.
 - Nuvens em 8192×2048 para dia, manhã e tarde (`tools/content/gerar_ceu.py`).
 - Os 23 mapas de piso, metal, couro, tecido, borracha, asfalto e grama foram refeitos em 1024×1024 (`tools/content/gerar_texturas.py`). Nas qualidades Baixa e Média entram com metade do lado.
+- Golfe com mato alto, tufos e trevo. No hipismo, sebes, vasos podados e canteiros têm folhas e flores.
 - Vôlei, handebol e futsal usam a luz de arena do basquete: quadra forte e plateia na penumbra.
 
 ## Onde fica cada parte
@@ -58,6 +71,11 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 | Caminho da bola e medidas | `scripts/cine/rastro.gd`, `assets/shaders/rastro.gdshader` |
 | Planos fechados | `scripts/cine/corte.gd` |
 | Golpes de mesa, badminton e squash | `scripts/anim/golpe_leve.gd`, `scripts/sports/tenista.gd` |
+| Reação ao lance | `scripts/anim/reage.gd`, `_larga` e `_after` de cada esporte |
+| Barcos, remos e raia de vela | `scripts/venue/barcos.gd`, `veleiros.gd`, `assets/shaders/barco.gdshader` |
+| Remada e caiaque | `scripts/athlete/moves.gd` (`remo`, `remo_no_pino`, `lugar_do_remo`) |
+| Lâmina de esgrima | `scripts/sports/fencing.gd` (`_verga`), `assets/shaders/lamina.gdshader` |
+| Sebes, vasos e flores | `scripts/venue/jardim.gd` (`Build.verde`) |
 | Comemoração, vantagem, impedimento | `scripts/sports/comemora.gd`, `vantagem.gd`, `impedimento.gd` |
 | Pancadas e pedaços do piso | `scripts/athlete/impacto.gd`, `assets/shaders/nuvem_chao.gdshader`, `poeira.gdshader` |
 | Editor de atletas e acessórios | `scripts/ui/athlete_editor.gd`, `scripts/core/extras.gd` |
@@ -70,4 +88,4 @@ Até a 1.7 a animação usava o sorteio global do motor. Como o corpo decide par
 
 ## Conferência
 
-`bash tools/chk.sh`, depois `bash tools/provas.sh "fut_m basq_m volei_m areia_m hand_m" "1 2 3"`. Fotos: `paisagem_shot --cena=praia|campo|cidade`, `cena_shot --ev=ID`, `cine_shot --so=replay`, `gesto_shot --g=festa_joelhos`. As fotos rodam em Vulkan por software; desempenho em placa de vídeo precisa ser medido na máquina de destino.
+`bash tools/chk.sh`, depois `bash tools/provas.sh "fut_m basq_m volei_m areia_m hand_m" "1 2 3"`. Fotos: `paisagem_shot --cena=praia|campo|cidade`, `cena_shot --ev=ID`, `cine_shot --so=replay`, `gesto_shot --g=festa_joelhos`, `barco_shot [--vela]`, `cena_rapida --nota=MARCO` (conta o tempo a partir de um marco da prova; use `--anim` quando o gesto nasce no próprio marco). As fotos rodam em Vulkan por software; desempenho em placa de vídeo precisa ser medido na máquina de destino.

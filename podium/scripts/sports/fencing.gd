@@ -561,6 +561,9 @@ func _move(i: int, dt: float) -> void:
 			f["k"] = maxf(0.0, 1.0 - tt / 0.75)
 			if tt > 0.75:
 				f["st"] = "livre"
+	if st == "toque" and float(f["v"]) * s > 0.0 and f["st"] != "livre":
+		# tocou: o pé da frente já pousou e segura o corpo. Ninguém continua escorregando para cima do outro.
+		f["v"] = float(f["v"]) * exp(-dt * 40.0) if _gap() > 1.9 else 0.0
 	if f["st"] == "finta":
 		f["fez_finta"] = 0.5
 	elif f.has("fez_finta"):
