@@ -582,8 +582,6 @@ func _podium_scene(w: Node3D) -> void:
 
 const POD := Vector3(10, 0, 24)
 
-## Cerimônia em planos de transmissão: geral do palco, o ouro de perto, passeio pelos três, as bandeiras
-## subindo vistas de baixo e a geral final.
 ## A câmera segue o locutor: conjunto, bronze, prata, ouro, as bandeiras subindo e o plano final.
 func _pod_cam() -> void:
 	var o := POD
@@ -596,19 +594,22 @@ func _pod_cam() -> void:
 	var p := Vector3.ZERO
 	var l := Vector3.ZERO
 	var z := 34.0
+	# O corte da cerimônia independe da câmera escolhida para a partida.
+	# Mantenha rosto, mãos em movimento e medalha no mesmo campo nítido.
+	back_cam.locked = true
 	back_cam.abertura = 0.0
 	match shot:
 		0:
 			p = o + Vector3(lerpf(-5.4, -3.2, e), lerpf(2.6, 1.5, e), lerpf(11.0, 8.6, e))
 			l = o + Vector3(0, 1.5, 0)
 		1, 2, 3:
-			# rosto de quem está sendo chamado, com a câmera chegando; lente longa e fundo desfocado
+			# A altura real mantém a medalha acima do placar e dá espaço ao gesto.
 			var i := 3 - shot
 			if i < back_ath.size():
-				l = Podium.spot(o, i) + Vector3(0, 1.42 if i > 0 else 1.40, 0)
+				var height := clampf((back_ath[i] as Athlete).height(), 1.35, 2.35)
+				l = Podium.spot(o, i) + Vector3(0, 0.82 * height, 0.06)
 				p = l + Vector3(lerpf(1.5, 0.7, e) * (-1.0 if i == 2 else 1.0), lerpf(-0.25, 0.05, e), lerpf(5.4, 4.5, e))
-				z = 18.0
-				back_cam.abertura = 1.3
+				z = rad_to_deg(2.0 * atan(0.09 * height))
 			else:
 				p = o + Vector3(lerpf(-2.4, 2.4, u), 2.0, 6.4)
 				l = o + Vector3(0, 1.72, 0)
@@ -621,7 +622,7 @@ func _pod_cam() -> void:
 			l = o + Vector3(0, 1.7, 0)
 			z = 36.0
 	back_cam.foco = p.distance_to(l)
-	back_cam.mao = 1.2
+	back_cam.mao = 0.0 if TvCam.steady else 0.8
 	if shot != _pod_shot:
 		_pod_shot = shot
 		back_cam.cut(p, l, z)

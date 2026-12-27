@@ -12,7 +12,7 @@ Base de comparação `372ff67f`. O catálogo contém 156 provas de 51 esportes. 
 | Personagens | Em aprimoramento | Bases MakeHuman, variação corporal, deformação muscular, dispersão na pele, suor, olhos, fios, barba e tecido simulado. Conferir rosto de perto, silhueta na troca de nível de detalhe e gola do judô sob tração. A boca segue o texto, sem alinhamento fonético ao áudio. |
 | Animação e contato | Em aprimoramento | `steps.gd` seleciona movimentos por trajetória e apoios em ações específicas. Captura, cinemática inversa, inércia e quedas físicas coexistem com gestos procedurais. A transferência de peso passou a 30, 60 e 120 Hz. Persistem desvios de contato, quantificados abaixo. |
 | Arenas | Em aprimoramento | Arquibancadas por setores com `MultiMesh`, perímetro e mapas de piso. `venue_detail_test` passou em 25.398 verificações de arquibancadas e trilhos. Procurar repetições, sombras desconectadas e degraus flutuantes no plano geral e junto ao chão. |
-| Transmissão | Aceitável e integrado | `diretor.gd` antecipa a ação e `tv_cam.gd` ajusta o foco. As 54 verificações de `broadcast_test` passaram, incluindo pressão simulada sobre a resolução. Conferir cortes e replays lentos. O histórico de poses não garante a reprodução exata de cada dobra ou grão de areia. |
+| Transmissão | Aceitável e integrado | `diretor.gd` antecipa a ação e `tv_cam.gd` ajusta o foco. As 150 verificações de `broadcast_test` passaram, incluindo pressão simulada sobre a resolução e o enquadramento dos três medalhistas nos oito modos de câmera. Conferir cortes e replays lentos. O histórico de poses não garante a reprodução exata de cada dobra ou grão de areia. |
 | Áudio | Aceitável e integrado | 28 vozes reutilizáveis, perspectiva do ouvinte, passos por superfície e redução da ambiência durante a fala. Ouvir saque, arquibancada e entrega de medalhas em sequência. A vinheta deve tocar uma vez e a narração permanecer inteligível. |
 | Desempenho | Em aprimoramento | `mount.gd` e `cast.gd` distribuem a montagem e reutilizam malhas. Há resolução dinâmica e redução de detalhe por distância. Faltam medições de residência de texturas e eficácia da oclusão em arenas lotadas. |
 | QA e integração | Em aprimoramento | Exigir `tools/chk.sh`, `tools/ci.sh`, provas alteradas com sementes 1, 2 e 3 e comparação de capturas com a mesma câmera. Reabrir partidas e verificar o encerramento sem avisos de recursos Vulkan pendentes. |
@@ -31,11 +31,13 @@ Base de comparação `372ff67f`. O catálogo contém 156 provas de 51 esportes. 
 | Vôlei | 25,1 → 18,7 | 150 → 42 |
 | Skate de rua | 13,7 → 13,7 | 34 → 34 |
 
-No futebol, a velocidade média do pé apoiado caiu de 0,124 para 0,075 m/s. No vôlei ficou em 0,192 m/s, ante 0,191. Em outro ensaio, `corpo_test` marcou penetração do braço em 0,36% de 4.667 amostras do vôlei. No tênis, `raquete_test` encontrou 4 de 56 batidas a mais de 17 cm da bola. Revisar esses lances em vídeo antes de generalizar os resultados de uma única semente.
+No futebol, a velocidade média do pé apoiado caiu de 0,124 para 0,075 m/s. No vôlei ficou em 0,192 m/s, ante 0,191. Em outro ensaio, `corpo_test` marcou penetração do braço em 0,36% de 4.667 amostras do vôlei. No tênis, `raquete_test` encontrou 4 de 56 batidas a mais de 17 cm da bola. Em um ensaio maior com as sementes 1, 2 e 3, foram 11 desvios em 163 batidas masculinas e 8 em 166 femininas. Não houve saltos da bacia acima de 25 cm durante a troca de bolas. Revisar os lances de maior desvio em vídeo.
 
 ## Orçamento e método de medição
 
 Na base, o tênis a 640 × 360 em Média, com 4 quadros de aquecimento e 18 medidos, registrou 243 chamadas e 1.550.376 primitivas na mediana. A simulação levou 3,91 ms na mediana e o quadro completo levou 3,92 segundos. O P95 do quadro coincidiu com o máximo de 5,80 segundos. O motor informou 385 MiB de memória estática e 368 MiB de vídeo, incluindo 218 MiB de texturas. O Vulkan usou **llvmpipe por software**. Esses números servem para reproduzir a carga de trabalho. Não permitem estimar FPS nem VRAM em uma placa dedicada.
+
+Na 1.2, nas mesmas condições de cena, o motor informou 1.512.464 primitivas e 243 chamadas na mediana, com 368,51 MiB de vídeo e 217,51 MiB de texturas. O quadro levou 1,32 s na mediana e 1,62 s no P95. O pico de memória estática foi de 382,72 MiB. A carga de CPU e o cache de shaders variaram entre as execuções, o que inviabiliza atribuir a diferença de tempo a uma otimização específica. A lista de recursos gráficos pendentes no encerramento passou de oito a zero.
 
 Metas propostas para Windows, sujeitas a validação em três execuções por cenário.
 

@@ -53,6 +53,7 @@ func _ready() -> void:
 	camera._focus(7.0, 16.0, 0.0, true)
 	check(not ca.dof_blur_far_enabled and not ca.dof_blur_near_enabled, "campo de visão livre")
 	camera.free()
+	_medals()
 	for sex in ["m", "f"]:
 		var sand := Cenario.de(Roster.event("areia_" + sex))
 		var wood := Cenario.de(Roster.event("futsal_" + sex))
@@ -66,3 +67,40 @@ func _ready() -> void:
 	Gfx.apply(q)
 	print("Transmissão e escala · %d verificações · %d falhas" % [checks, bad])
 	get_tree().quit(int(bad > 0))
+
+
+## Os três planos fechados precisam incluir o topo da cabeça e a medalha,
+## mesmo com o modo tático ativo ou uma grande diferença de estatura.
+func _medals() -> void:
+	var game := preload("res://scripts/core/game.gd").new()
+	var lens := TvCam.new()
+	add_child(lens)
+	game.back_cam = lens
+	var old_mode := TvCam.mode
+	var stable := TvCam.steady
+	TvCam.steady = true
+	for h: float in [1.45, 1.78, 2.19]:
+		var athlete := Athlete.new()
+		athlete.spec = {"altura":h}
+		game.back_ath.append(athlete)
+	for m in TvCam.MODES.size():
+		TvCam.mode = m
+		for i in 3:
+			game.t = [8.6, 6.0, 3.4][i]
+			game._pod_cam()
+			lens.step(1.0 / 60.0)
+			var attr := lens.attributes as CameraAttributesPractical
+			check(not attr.dof_blur_far_enabled and not attr.dof_blur_near_enabled, "nitidez na entrega de medalhas")
+			var origin := Podium.spot(game.POD, i)
+			var h := (game.back_ath[i] as Athlete).height()
+			for fraction: float in [0.65, 1.02]:
+				var at := lens.to_local(origin + Vector3(0, fraction * h, 0.20))
+				var y := 0.5 - 0.5 * at.y / (-at.z * tan(deg_to_rad(lens.fov) * 0.5))
+				check(at.z < 0.0 and y >= 0.12 and y <= 0.79, "rosto e medalha entre cabeçalho e placar")
+			check(lens.mao == 0.0, "câmera estável na cerimônia")
+	TvCam.mode = old_mode
+	TvCam.steady = stable
+	for athlete: Athlete in game.back_ath:
+		athlete.free()
+	lens.free()
+	game.free()
