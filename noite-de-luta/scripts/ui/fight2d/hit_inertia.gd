@@ -19,9 +19,13 @@ var _tv := [Vector3.ZERO, Vector3.ZERO]
 var _dv := [0.0, 0.0]
 var _p := 0.0
 var _key := ""
+## Propagação pelo pescoço, tórax e base. Cada entrada guarda os impulsos
+## [atraso, lado, cabeça, tórax, deslocamento lateral] no tempo do lance.
+var _late: Array = []
 
 
 func clear() -> void:
+	_late.clear()
 	for i in 2:
 		head[i] = Vector3.ZERO
 		trunk[i] = Vector3.ZERO
@@ -47,12 +51,35 @@ func step(rigs: Array, cue: Dictionary, delta: float, slow: bool) -> void:
 			# Na câmera lenta a mola anda no tempo do lance, não no do relógio.
 			dt = clampf((p - _p) * float(cue.get("seconds", 0.42)), 0.0, delta)
 		if _p < at and p >= at:
+			# A mão pode chegar no final de um quadro. Conservar a cabeça
+			# no ponto de contato até o instante em que recebe o impulso.
+			var before := dt * clampf((at - _p) / (p - _p), 0.0, 1.0)
+			_advance(rigs, before)
+			dt -= before
 			strike(rigs, cue)
 		_p = p
 	else:
 		_key = ""
-	for i in 2:
-		_relax(i, rigs[i], dt)
+	_advance(rigs, dt)
+
+
+func _advance(rigs: Array, dt: float) -> void:
+	while dt > 0.000001:
+		var h := dt
+		for wave: Array in _late:
+			h = minf(h, wave[0])
+		for i in 2:
+			_relax(i, rigs[i], h)
+		dt -= h
+		for n in range(_late.size() - 1, -1, -1):
+			var wave: Array = _late[n]
+			wave[0] -= h
+			if wave[0] <= 0.000001:
+				var i := int(wave[1])
+				_hv[i] += wave[2]
+				_tv[i] += wave[3]
+				_dv[i] += wave[4]
+				_late.remove_at(n)
 
 
 ## Reprise: o tranco que foi ao ar, lido da gravação da luta.
@@ -70,7 +97,7 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 	var foe: Rig2D = rigs[a]
 	var r: Rig2D = rigs[1 - a]
 	var landed := bool(cue.get("hit", false))
-	var blocked := not landed and String(cue.get("defense", "")) in ["block", "cover", "guard", "check", "shell"]
+	var blocked := not landed and String(cue.get("defense", "")) in ["block", "cover", "guard", "check", "shell", "parry"]
 	if not landed and not blocked:
 		return
 	var k := String(cue.k)
@@ -84,12 +111,13 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 	if String(cue.get("impact_kind", "")) == "glance":
 		power *= 0.55
 	if blocked:
-		power *= 0.32
+		power *= 0.14 if cue.defense == "parry" else 0.32
 	power *= (1.0 + 0.25 * r.winded) / clampf(r.inertia, 0.84, 1.22)
 	var kick := k.begins_with("chute")
 	var round_path := k.begins_with("gancho") or k.begins_with("cruzado") or k.begins_with("cotovelada") or k.begins_with("backfist") or (kick and not FightStage2D._straight_kick(k))
 	var over := k.begins_with("overhand")
 	var rising := k.begins_with("uppercut") or k == "jab_ascendente" or k.begins_with("joelhada")
+	var propagation := clampf(r.inertia, 0.86, 1.18)
 	match String(cue.zone):
 		"head":
 			var side := 1.0 if round_path else (0.75 if over else 0.30)
@@ -101,33 +129,41 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 				power *= 1.18
 			_hv[1 - a] += Vector3(from * r.dir * side * 0.95, from * side * 0.62, chin * 0.62) * power * HEAD * 1.45
 			# O tronco acompanha a cabeça: vai para trás no direto e no uppercut, dobra no overhand.
-			_tv[1 - a] += Vector3(from * r.dir * side * 0.34, from * side * 0.13, chin * 0.24) * power * TRUNK * 1.4
-			_dv[1 - a] -= from * side * power * 0.30 * STEP
+			var turn := Vector3(from * r.dir * side * 0.34, from * side * 0.13, chin * 0.24) * power * TRUNK * 1.4
+			_late.append([0.022*propagation, 1-a, Vector3.ZERO, turn, 0.0])
+			_late.append([0.049*propagation, 1-a, Vector3.ZERO, Vector3.ZERO, -from*side*power*0.30*STEP])
 		"body":
 			# O tronco fecha sobre o lado atingido e a cabeça vem junto, atrasada.
 			_tv[1 - a] += Vector3(from * r.dir * 0.26, -from * (0.24 if round_path else 0.06), 0.26) * power * TRUNK * 1.4
-			_hv[1 - a] += Vector3(0.0, -from * 0.14, 0.30) * power * HEAD * 1.2
-			_dv[1 - a] -= from * power * (0.30 if kick else 0.16) * STEP
+			var nod := Vector3(0.0, -from*0.14, 0.30) * power * HEAD * 1.2
+			var step := -from * power * (0.30 if kick else 0.16) * STEP
+			_late.append([0.026*propagation, 1-a, nod, Vector3.ZERO, step])
 		_:
-			_tv[1 - a] += Vector3(-from * r.dir * 0.12, from * 0.13, 0.10) * power * TRUNK * 1.3
-			_dv[1 - a] -= from * power * 0.22 * STEP
+			# O pé cede primeiro. A perda de apoio na panturrilha demora
+			# mais para chegar ao tórax do que a pancada na coxa.
+			var calf := k.contains("panturrilha")
+			var lean := Vector3(-from*r.dir*0.12, from*0.13, 0.10)*power*TRUNK*1.3
+			_late.append([(0.053 if calf else 0.031)*propagation, 1-a, Vector3.ZERO, lean, 0.0])
+			_dv[1 - a] -= from*power*0.22*STEP*(1.0 + 0.34*r.sting)
 	# Quem bate também sente a parada: o ombro segura o tranco.
 	_tv[a] += Vector3(from * foe.dir * 0.05, 0.0, 0.03) * power * TRUNK
 
 
 func _relax(i: int, r: Rig2D, dt: float) -> void:
 	var tired := clampf(r.winded + (0.5 if r.wince > 0.5 else 0.0), 0.0, 1.0)
-	var left := minf(dt, 0.1)
-	while left > 0.0001:
-		var h := minf(left, 1.0 / 120.0)
-		left -= h
-		# O pescoço cansado segura menos; a cabeça passa do ponto e volta.
-		_hv[i] += (-(head[i] as Vector3) * HEAD * HEAD * lerpf(1.0, 0.72, tired) - (_hv[i] as Vector3) * 2.0 * 0.52 * HEAD) * h
-		head[i] += _hv[i] * h
-		_tv[i] += (-(trunk[i] as Vector3) * TRUNK * TRUNK - (_tv[i] as Vector3) * 2.0 * 0.62 * TRUNK) * h
-		trunk[i] += _tv[i] * h
-		_dv[i] += (-float(drift[i]) * STEP * STEP * 0.5 - float(_dv[i]) * 2.0 * 0.8 * STEP) * h
-		drift[i] += _dv[i] * h
+	# Deslocamento e velocidade exatos para o intervalo restante entre
+	# dois impulsos, inclusive quando caem no mesmo quadro de 30 Hz.
+	var neck := HEAD*sqrt(lerpf(1.0, 0.72, tired))
+	for axis in 3:
+		var h := FightStage2D._damped(head[i][axis], _hv[i][axis], neck, 0.52*HEAD/neck, dt)
+		head[i][axis] = h.x
+		_hv[i][axis] = h.y
+		var t := FightStage2D._damped(trunk[i][axis], _tv[i][axis], TRUNK, 0.62, dt)
+		trunk[i][axis] = t.x
+		_tv[i][axis] = t.y
+	var foot := FightStage2D._damped(drift[i], _dv[i], STEP*(0.78 - 0.14*r.sting), 1.0, dt)
+	drift[i] = foot.x
+	_dv[i] = foot.y
 	head[i] = (head[i] as Vector3).clamp(Vector3(-1.05, -0.62, -0.75), Vector3(1.05, 0.62, 0.55))
 	trunk[i] = (trunk[i] as Vector3).clamp(Vector3(-0.5, -0.34, -0.2), Vector3(0.5, 0.34, 0.34))
 	drift[i] = clampf(drift[i], -0.55, 0.55)

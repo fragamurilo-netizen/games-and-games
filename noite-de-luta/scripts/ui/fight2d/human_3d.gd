@@ -1,7 +1,7 @@
 class_name Human3D
 extends Body3D
 ## Corpo humano da luta 3D: malha anatômica única (`HumanData`) com as formas da ficha
-## (`HumanShape`), 58 ossos e expressão. Usa a mesma interface do `Body3D`: a vista posa os
+## (`HumanShape`), 58 ossos, seis juntas de apoio e expressão. Usa a mesma interface do `Body3D`: a vista posa os
 ## treze ossos principais e `settle` completa coluna, clavículas, torções, mãos e dedos.
 
 const EXTRA := 13
@@ -15,6 +15,15 @@ const B_BALL := 22
 const B_FING := 24
 const B_EYE := 54
 const B_UTW := 56
+# A junta entre os dois ossos descreve o arco que o peso linear da pele perde.
+# Três por lado, com os mesmos quatro pesos por vértice e sem mudar o arquivo.
+const B_ELBOW := 58
+const B_KNEE := 60
+const B_ROTATION := 62
+const HINGES := ["elbow_l", "elbow_r", "knee_l", "knee_r", "radius_l", "radius_r"]
+static var _skin_bones := PackedInt32Array()
+static var _skin_weights := PackedFloat32Array()
+static var _hinge_lock := Mutex.new()
 const EXPR := ["blink", "open", "grit", "frown", "slit", "smile"]
 
 ## Decímetros do modelo para unidades da luta, já com a altura do atleta.
@@ -83,10 +92,12 @@ func _make(r: Rig2D, parent: Node) -> void:
 	if not measured.is_empty():
 		HumanScan.apply(d, p, j, measured)
 	if r.outfit in ["", "walk"]:
+		HumanShape.sculpt(r, d, p)
 		HumanFit.body(r, d, p, j)
 	_place(r, d, p, j)
 	shape_pos = p
 	shape_joints = j
+	_hinge_weights(d)
 	_skeleton(parent, d)
 	_meshes(r, d, p)
 
@@ -113,7 +124,7 @@ func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array
 	joint_pos = {}
 	for k: String in d.joint_id:
 		joint_pos[k] = j[d.joint_id[k]]
-	var n: int = d.info.bones.size()
+	var n: int = d.info.bones.size() + HINGES.size()
 	rests.resize(n)
 	rest_pos.resize(n)
 	rest_len.resize(n)
@@ -146,6 +157,9 @@ func _place(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array
 		_rest_limb(B_CLAV + s, joint_pos[k + "clavicle"], sh, Vector3.UP)
 		_rest_limb(B_FTW + s, el, wr, bend)
 		_rest_limb(B_UTW + s, sh, el, bend)
+		rests[B_ELBOW + s] = Transform3D(Basis.IDENTITY, el)
+		rests[B_KNEE + s] = Transform3D(Basis.IDENTITY, kn)
+		rests[B_ROTATION + s] = Transform3D(Basis.IDENTITY, el)
 		# Mão: Y do punho ao dedo médio, X para fora do dorso.
 		var mid: Vector3 = joint_pos[k + "finger-3-1"]
 		var across: Vector3 = joint_pos[k + "finger-2-1"] - joint_pos[k + "finger-5-1"]
@@ -185,9 +199,43 @@ static func limb_basis(d: Vector3, front: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
+## Os pesos do molde são ordenados. Transferir a mesma parcela dos dois maiores
+## para a rotação intermediária preserva a soma, o centro e a direção do movimento.
+static func _hinge_weights(d: HumanData) -> void:
+	_hinge_lock.lock()
+	if _skin_bones.is_empty():
+		var pairs := {}
+		for s in 2:
+			var arm := side_bone(s, P_UARM)
+			var thigh := side_bone(s, P_THIGH)
+			pairs[Vector2i(arm, arm + 1)] = B_ELBOW + s
+			pairs[Vector2i(thigh, thigh + 1)] = B_KNEE + s
+			pairs[Vector2i(arm + 1, B_FTW + s)] = B_ROTATION + s
+		_skin_bones = d.bones.duplicate()
+		_skin_weights = d.weights.duplicate()
+		for i in range(0, d.bones.size(), 4):
+			# O arquivo compacta os pesos em precisão reduzida. Devolver o arredondamento
+			# ao maior peso elimina pequenas frestas na pele em movimento.
+			_skin_weights[i] = 1.0 - d.weights[i + 1] - d.weights[i + 2] - d.weights[i + 3]
+			if d.weights[i + 1] < 0.01 or d.weights[i + 3] > 0.0:
+				continue
+			var a := d.bones[i]
+			var b := d.bones[i + 1]
+			var pair := Vector2i(mini(a, b), maxi(a, b))
+			if not pairs.has(pair):
+				continue
+			var joint: int = pairs[pair]
+			var share := d.weights[i + 1] * (0.88 if joint >= B_ROTATION else 0.72)
+			_skin_bones[i + 3] = joint
+			_skin_weights[i] -= share
+			_skin_weights[i + 1] -= share
+			_skin_weights[i + 3] = 2.0 * share
+	_hinge_lock.unlock()
+
+
 func _skeleton(parent: Node, d: HumanData) -> void:
 	skel = Skeleton3D.new()
-	var names: Array = d.info.bones
+	var names: Array = d.info.bones + HINGES
 	for i in names.size():
 		skel.add_bone(names[i])
 	for i in names.size():
@@ -306,8 +354,8 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 			c0[t + 1] = g.y
 			c0[t + 2] = g.z
 		for k in 4:
-			bs[t + k] = d.bones[q4 + k]
-			ws[t + k] = d.weights[q4 + k]
+			bs[t + k] = _skin_bones[q4 + k]
+			ws[t + k] = _skin_weights[q4 + k]
 	var idx: PackedInt32Array = d.tris[key].duplicate()
 	for i in idx.size():
 		idx[i] -= a
@@ -609,12 +657,34 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 	for s in 2:
 		_settle_arm(s, qc)
 		_settle_foot(s)
+		var arm := side_bone(s, P_UARM)
+		var leg := side_bone(s, P_THIGH)
+		_hinge(B_ELBOW + s, arm, arm + 1)
+		_hinge(B_KNEE + s, leg, leg + 1)
+		_hinge(B_ROTATION + s, arm + 1, B_FTW + s)
 		var eb: int = B_EYE + s
 		var eye: Vector3 = th * (_inv[B_HEAD] * rest_pos[eb])
 		var look: Vector3 = th.basis.orthonormalized().inverse() * (aim - eye)
 		var yaw := clampf(atan2(-look.z, maxf(0.01, look.x)), -0.42, 0.42)
 		var pitch := clampf(atan2(look.y, maxf(0.01, Vector2(look.x, look.z).length())), -0.28, 0.28)
 		skel.set_bone_pose_rotation(eb, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, pitch))
+
+
+## A normal externa do cotovelo e da patela descreve um arco durante a flexão.
+## As duas rotações são relativas aos eixos da pose de montagem, que já é dobrada.
+func _hinge(id: int, above: int, below: int) -> void:
+	var a: Transform3D = _world[above]
+	var b: Transform3D = _world[below]
+	var qa := (a.basis.orthonormalized() * _inv[above].basis).get_rotation_quaternion()
+	var qb := (b.basis.orthonormalized() * _inv[below].basis).get_rotation_quaternion()
+	var mid := Basis(qa.slerp(qb, 0.5))
+	if id >= B_ROTATION:
+		# O rádio e a ulna compartilham o comprimento, mesmo com a palma virada.
+		mid = mid * rests[above].basis
+		mid = mid.scaled_local(a.basis.get_scale().lerp(b.basis.get_scale(), 0.5))
+		mid = mid * _inv[above].basis
+	_world[id] = Transform3D(mid, b.origin)
+	_bone(id, b.origin, mid)
 
 
 func _settle_arm(s: int, qc: Quaternion) -> void:
@@ -638,9 +708,23 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	var clean := Basis(arc) * from
 	var full: Basis = limb_basis(el - sh, _limb[ub][2])
 	var mid := clean.get_rotation_quaternion().slerp(full.get_rotation_quaternion(), 0.35)
-	_bone(B_UTW + s, sh, Basis(mid).scaled_local(Vector3(1.0, sh.distance_to(el) / float(rest_len[ub]), 1.0)))
-	# Mão
+	# O braço encurta na guarda. A contração projeta o bíceps para a frente
+	# e deixa o deltoide arredondado, sem engrossar todo o braço por igual.
 	var fd := (wr - el).normalized()
+	var bent := smoothstep(0.88, -0.72, dir.dot(fd))
+	var thick := float(_limb[ub][3])
+	var gain := clampf(0.48 + 0.5 * float(rig.face.get("muscle", 0.5)), 0.3, 1.0)
+	var flex := 0.094 * gain * bent
+	# Ao baixar o braço, a rotação do úmero comprime a largura do bíceps
+	# na transição com o deltoide. O antebraço afina até a articulação.
+	var low := smoothstep(0.22, -0.74, dir.dot(Basis(qc).y))
+	var fullness := gain * (0.045 + 0.083 * low)
+	var active := full.scaled_local(Vector3(thick + flex + fullness * 0.37, sh.distance_to(el) / float(rest_len[ub]), thick + fullness - 0.22 * flex))
+	_world[ub] = Transform3D(active, sh)
+	_bone(ub, sh, active)
+	var cap := 1.0 + 0.045 * gain * smoothstep(-0.84, 0.28, dir.dot(Basis(qc).y))
+	_bone(B_UTW + s, sh, Basis(mid).scaled_local(Vector3(cap, sh.distance_to(el) / float(rest_len[ub]), cap)))
+	# Mão
 	var info: Array = _hand[s]
 	var back: Vector3 = info[0]
 	if back == Vector3.ZERO:
@@ -652,7 +736,14 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	var follow := hb * rest_twist.inverse()
 	var target := limb_basis(fd, follow.x)
 	var tq := fore.get_rotation_quaternion().slerp(target.get_rotation_quaternion(), 0.72)
-	_bone(B_FTW + s, el, Basis(tq).scaled_local(Vector3(1.0, el.distance_to(wr) / float(rest_len[fb]), 1.0)))
+	var radius := float(_limb[fb][3]) - gain * (0.040 + 0.041 * low)
+	var length := el.distance_to(wr) / float(rest_len[fb])
+	var fore_basis := fore.scaled_local(Vector3(radius, length, radius))
+	_world[fb] = Transform3D(fore_basis, el)
+	_bone(fb, el, fore_basis)
+	var twist := Basis(tq).scaled_local(Vector3(0.985, length, 0.985))
+	_world[B_FTW + s] = Transform3D(twist, el)
+	_bone(B_FTW + s, el, twist)
 	_world[B_HAND + s] = Transform3D(hb, wr)
 	_bone(B_HAND + s, wr, hb)
 	var open: float = info[1]
@@ -713,6 +804,7 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 func damage(events: Array, index: int) -> void:
 	const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
 	Effects.skin(surface, rig)
+	eye_mat.set_shader_parameter("state", Vector4(rig.winded, Effects.edema(rig), rig.flash * AppSettings.damage_scale(), rig.dir))
 	surface.set_shader_parameter("pressure_at", _press_point(events, index))
 	_wear()
 

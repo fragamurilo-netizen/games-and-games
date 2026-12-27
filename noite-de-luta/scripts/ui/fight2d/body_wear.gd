@@ -60,14 +60,23 @@ func tick(dt: float, flow: float, between: bool) -> void:
 	if between:
 		# O córner limpa rosto, pescoço e peito. O pano não limpa.
 		blood.x = move_toward(blood.x, 0.0, dt * 0.16)
-		blood.y = move_toward(blood.y, blood.y * 0.4, dt * 0.05)
+		blood.y = move_toward(blood.y, 0.0, dt * 0.05)
 		blood.w = move_toward(blood.w, 0.0, dt * 0.06)
 		return
-	if flow <= 0.02:
+	if flow <= 0.02 or dt <= 0.0 or (blood.z >= 1.0 and blood.y >= 1.0 and blood.x >= 1.0):
 		return
-	blood.x = minf(1.0, blood.x + dt * flow * 0.115)
-	blood.y = minf(1.0, blood.y + dt * flow * 0.075 * smoothstep(0.30, 0.75, blood.x))
-	blood.z = minf(1.0, blood.z + dt * flow * 0.045 * smoothstep(0.35, 0.85, blood.y))
+	# A frente líquida percorre primeiro o pescoço e depois o peito.
+	# Em saltos longos dividimos o volume em porções pequenas para o
+	# calção não absorver desde o instante em que o corte abriu.
+	var volume := minf(48.0, dt * flow)
+	var steps := ceili(volume * 8.0)
+	var portion := volume / float(steps)
+	for i in steps:
+		var neck := blood.x
+		blood.x = minf(1.0, neck + portion * 0.115)
+		var chest := blood.y
+		blood.y = minf(1.0, chest + portion * 0.075 * smoothstep(0.30, 0.75, (neck + blood.x) * 0.5))
+		blood.z = minf(1.0, blood.z + portion * 0.045 * smoothstep(0.35, 0.85, (chest + blood.y) * 0.5))
 
 
 func settled(i: int) -> float:

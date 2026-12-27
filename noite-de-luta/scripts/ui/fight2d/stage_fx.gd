@@ -198,6 +198,28 @@ vec3 skull_normal(vec2 local) {
 	slope += 0.72 * plane_slope(p - vec2(0.94, 0.17), vec2(0.18, 0.20));
 	return vec3(arc + slope, sqrt(max(0.19, 1. - dot(arc, arc))));
 }
+// A silhueta já varia com a pose. Uma seção cilíndrica pura espalharia
+// o mesmo reflexo do punho até a clavícula. Inclinar a normal ao longo
+// dos ventres grandes antes de aplicar os detalhes do mapa de músculos.
+vec2 anatomy_normal(float panel, float arc, float y) {
+	vec2 p = vec2(arc, y);
+	if (panel < 0.5) {
+		vec2 s = plane_slope(p - vec2(-0.24, 0.283), vec2(0.96, 0.31));
+		s += 0.63 * plane_slope(p - vec2(0.61, 0.268), vec2(0.68, 0.195));
+		s += 0.40 * plane_slope(p - vec2(0.23, 0.692), vec2(0.83, 0.36));
+		return s * vec2(0.26, 0.70);
+	}
+	if (panel < 1.5) {
+		vec2 shoulder = plane_slope(p - vec2(0., 0.117), vec2(1.28, 0.153));
+		vec2 arm = plane_slope(p - vec2(0.07, 0.297), vec2(1.31, 0.181));
+		vec2 wrist = plane_slope(p - vec2(-0.12, 0.656), vec2(1.19, 0.231));
+		return shoulder * vec2(0.21, 1.19) + (arm + wrist) * vec2(0.15, 0.59);
+	}
+	vec2 quad = plane_slope(p - vec2(0.23, 0.278), vec2(1.24, 0.218));
+	vec2 calf = plane_slope(p - vec2(-0.37, 0.66), vec2(1.02, 0.186));
+	vec2 knee = plane_slope(p - vec2(0.59, 0.508), vec2(0.7, 0.078));
+	return (quad + calf + 0.72*knee) * vec2(0.18, 0.74);
+}
 float ggx(float nh, float rough) {
 	float a2 = rough * rough;
 	a2 *= a2;
@@ -242,10 +264,13 @@ void fragment() {
 			across = len2 > 0.0000000001 ? tangent : across * inversesqrt(max(wide, 0.0000000001));
 			vec3 surface;
 			float cavity = 1.;
+			float sweat_mask = 1.;
+			float joint = 0.;
 			vec3 albedo = COLOR.rgb;
 			vec2 skin_uv = local * vec2(1.0, 1.5);
 			if (head) {
 				surface = skull_normal(local);
+				sweat_mask = 1.26 - 0.58*smoothstep(0.3, 0.8, local.y);
 				albedo = tint.rgb / SHADE_MAX * mix(vec3(1.), atlas.rgb * SHADE_MAX, 0.66);
 			} else if (nape) {
 				local = (vec2(px, row) - vec2(776., 2262.)) / vec2(56., 48.);
@@ -278,10 +303,18 @@ void fragment() {
 					vec2 st = vec2((panel * 512. + 16. + 480. * clamp(ang / span, -0.03, 1.03)) / 1536., clamp(local.y, 0.002, 0.998));
 					// Texels do mapa por pixel, na direção mais apertada do encurtamento.
 					float texel = max((trunk ? 2140. : 1070.) * sqrt(wide), 6200. * sqrt(len2));
-					vec3 map = textureLod(sculpt, st, clamp(log2(max(texel, 0.01)) - 0.6, 0., 4.)).rgb;
+					vec3 map = textureLod(sculpt, st, clamp(log2(max(texel, 0.01)) - 0.18, 0., 4.)).rgb;
 					vec2 slope = (map.rg * 2. - 1.) * 1.2 * vec2(way, 1.);
 					// Secos mostram cada feixe; nos pesados e nas mulheres a pele cobre o relevo fino.
-					float cut = mix(0.74, 1.42, bulk) * mix(1., 0.62, soft) * relief_k;
+					surface.xy += anatomy_normal(panel, arc, local.y);
+					float cut = mix(0.63, 1.03, bulk) * mix(1., 0.70, soft) * relief_k;
+					if (!trunk) {
+						joint = 1. - smoothstep(0.008, 0.097, abs(local.y - (panel < 1.5 ? 0.52 : 0.50)));
+						cut *= 1. - 0.30*joint;
+					}
+					sweat_mask = trunk ? 1.19 - 0.48*smoothstep(0.31, 0.82, local.y) :
+						(panel < 1.5 ? 1.32 - 0.50*smoothstep(0.13, 0.48, local.y) : 0.86);
+					sweat_mask *= 1. - 0.37*joint;
 					surface -= slope.x * cut * vec3(front, 0., -arc) + vec3(0., slope.y * cut, 0.);
 					cavity = mix(1., map.b, min(1., 0.92 * cut));
 					albedo = tint.rgb / SHADE_MAX;
@@ -291,7 +324,8 @@ void fragment() {
 			float detail = log2(max(0.01, 128. * max(length(uvx) * 7., length(uvy) * 7.)));
 			vec2 pores = textureLod(dermis, skin_uv * 1.36, clamp(detail + 0.45, 0., 7.)).rb - 0.5;
 			vec2 patches = textureLod(dermis, skin_uv * 0.16, clamp(detail - 2.4, 0., 7.)).rb - 0.5;
-			surface.xy += pores * (head || nape ? 0.10 : 0.13);
+			// As irregularidades são presas à pele. Só o reflexo percorre o corpo.
+			surface.xy += pores * (head || nape ? 0.12 : 0.143) + patches*0.034;
 			vec3 n = normalize(vec3(across * surface.x + along * surface.y, surface.z));
 			// A carga comprime a pele junto à luva e inclina a normal na direção do golpe.
 			float compression = 0.;
@@ -329,30 +363,35 @@ void fragment() {
 			vec3 alb = pow(max(albedo, vec3(0.)), vec3(2.2));
 			// O contraste da luz afasta os extremos: a exposição devolve a pele ao tom cadastrado do atleta.
 			alb *= clamp(pow(max(dot(alb, vec3(0.30, 0.59, 0.11)), 0.02) / 0.24, -0.26), 0.86, 1.50);
-			alb *= 1. + vec3(0.05, 0.15, 0.16) * patches.x * 0.8 + pores.x * 0.10;
+			alb *= 1. + vec3(0.095, 0.186, 0.197) * patches.x + pores.x * 0.114;
+			alb *= 1. - vec3(0.026, 0.096, 0.101)*joint;
+			alb *= 1. - vec3(0.021, 0.048, 0.058)*smoothstep(0.22, 0.57, alb.r);
 			alb *= mix(vec3(0.70, 0.46, 0.40), vec3(1.), smoothstep(0.25, 0.95, cavity));
 			alb *= 1. - vec3(0.18, 0.285, 0.271) * compression;
 			alb *= 1. + vec3(0.23, 0.036, 0.021) * exposed;
 			float k_l = dot(n, key_l);
 			float t_l = dot(n, top_l);
-			vec3 light = flesh(k_l) * vec3(1.0, 0.95, 0.88) * 1.44 * open_k;
+			vec3 light = flesh(k_l) * vec3(1.0, 0.955, 0.89) * 1.32 * open_k;
 			light += flesh(t_l) * vec3(0.84, 0.92, 1.0) * 0.34 * open_k;
 			float ba = max(dot(n, back_a), 0.);
 			float bb = max(dot(n, back_b), 0.);
 			light += vec3(0.62, 0.80, 1.0) * (ba + bb) * 0.72 * (1. - 0.55 * shade);
 			// Luz que sobra: teto frio, lona clara devolvendo por baixo e o ginásio de frente.
-			float below = max(n.y, 0.);
+			// A difusão nos meios-tons retém a cor entre a sombra da
+			// guarda e o reflexo frio da lona, inclusive na pele escura.
+			float scatter = (1. - smoothstep(0.06, 0.72, abs(k_l))) * open_k;
+			light += vec3(0.082, 0.045, 0.029) * scatter;
 			vec3 amb = mix(vec3(0.10, 0.115, 0.14), vec3(0.24, 0.245, 0.26) * mix(1.25, 0.72, lit), 0.5 + 0.5 * n.y);
 			amb += (head ? vec3(0.17, 0.155, 0.14) : vec3(0.075, 0.07, 0.066)) * n.z;
 			light += amb * 0.86 * cavity * (1. - 0.35 * shade) * mix(0.45, 1., grounded) * (1. - 0.28 * screen_k);
 			vec3 c = alb * light * mix(1., 0.9 + 0.1 * contrast, ring_light);
 			// Brilho: a oleosidade da pele espalha, o suor em ilhas concentra.
-			float wet = clamp(moisture * (0.92 + 1.5 * patches.y + 0.9 * pores.y), 0., 1.) * (1. - 0.8 * compression);
+			float wet = clamp(moisture * sweat_mask * (0.928 + 1.63 * patches.y + 0.94 * pores.y), 0., 1.) * (1. - 0.8 * compression);
 			vec3 v = vec3(0., 0., 1.);
 			float nv = max(n.z, 0.05);
 			float fres = 0.030 + 0.55 * pow(1. - nv, 5.);
-			float dry_r = head ? 0.56 : 0.50;
-			float wet_r = mix(0.46, 0.30, wet);
+			float dry_r = head ? 0.59 : 0.52;
+			float wet_r = mix(0.47, 0.32, wet);
 			float kh = max(dot(n, normalize(key_l + v)), 0.);
 			float th = max(dot(n, normalize(top_l + v)), 0.);
 			float spec_k = (ggx(kh, dry_r) * 0.30 + ggx(kh, wet_r) * wet * 0.62) * max(k_l + 0.1, 0.);
@@ -364,10 +403,15 @@ void fragment() {
 			spec += vec3(0.80, 0.88, 1.0) * smoothstep(0.30, 0.48, pores.x) * wet * wet * max(k_l, 0.) * 0.22;
 			if (head) { spec *= 0.62; }
 			if (nape) { spec *= 0.5; c *= 0.86; }
-			c += spec * (1. - 0.75 * compression) * mix(0.4, 1., ring_light);
+			c += spec / (1. + spec*1.24) * (1. - 0.75 * compression) * mix(0.4, 1., ring_light);
 			// Ombro de filme: segura a cor da pele no ponto mais claro.
 			c *= lift;
 			c = c * (1. + 0.10 * c) / (1. + 0.46 * c);
+			// Comprimir os canais juntos conserva o tom de pele quando
+			// a borda dos dois bancos de luz coincide no ombro.
+			float peak = max(c.r, max(c.g, c.b));
+			float excess = max(0., peak - 0.67);
+			c *= (peak - excess + 0.30 * (1. - exp(-excess / 0.30))) / max(0.0001, peak);
 			COLOR.rgb = pow(max(c, vec3(0.)), vec3(0.4545)) * 1.02;
 			if (direct_fill) {
 				COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * COLOR.rgb * (3. - 2. * COLOR.rgb), 0.10);
@@ -507,7 +551,7 @@ static func dof() -> ShaderMaterial:
 
 
 const SCULPT := preload("res://assets/anatomy/sculpt.png")
-const RELIEF_K := 1.8
+const RELIEF_K := 1.48
 
 
 static func actors() -> ShaderMaterial:

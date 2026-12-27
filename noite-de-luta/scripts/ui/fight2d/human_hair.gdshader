@@ -3,6 +3,7 @@ render_mode cull_disabled, depth_draw_opaque;
 #include "human_head.gdshaderinc"
 // Fios em camadas sobre o couro cabeludo e a barba. CUSTOM0.w é a altura da camada (0 raiz, 1 ponta).
 uniform bool beard = false;
+uniform vec4 root_tone : source_color = vec4(.5, .34, .24, 1.);
 uniform vec4 tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 tips : source_color = vec4(.1, .07, .05, 0.);
 uniform float dm = .44;
@@ -67,7 +68,7 @@ void fragment() {
 	float edge = mix(.5, .35, layer);
 	if (keep < edge) discard;
 	// Onde o cabelo rareia (degradê, borda, falha) somem fios inteiros, da raiz à ponta.
-	float thin = hn(tp * mix(vec3(60.), beard ? vec3(120., 46., 120.) : mix(vec3(120., 40., 120.), vec3(26., 60., 130.), crown), close_k));
+	float thin = hn(tp * mix(vec3(60.), beard ? vec3(172., 52., 172.) : mix(vec3(120., 40., 120.), vec3(26., 60., 130.), crown), close_k));
 	// De longe o ruído fio a fio vira chuvisco na borda: lá o corte é uma linha limpa, que recua camada a camada.
 	thin = mix(.5, thin, max(close_k, .22));
 	if (thin > cover * mix(.25, 1.25, smoothstep(.0, .035, len)) + .10 - .25 * layer) discard;
@@ -79,6 +80,10 @@ void fragment() {
 	// Fio escuro não é massa preta: alguns fios pegam a luz e aparecem um a um, mais na ponta.
 	c += (vec3(.034, .028, .022) + tint.rgb * .30) * smoothstep(.56, .92, fine) * close_k * mix(.35, 1., layer);
 	c = mix(c, tips.rgb, tips.a * smoothstep(.3, .8, layer));
+	// No degradê ou cavanhaque curto, cada fio ocupa uma fração do
+	// pixel. Misturar com a raiz evita pontos pretos isolados na pele.
+	float skin_k = (1. - smoothstep(.15, .92, cover)) * (1. - smoothstep(.06, .24, len));
+	c = mix(c, root_tone.rgb, (beard ? .57 : .36) * skin_k * (.88 + .22 * thin));
 	ALBEDO = c * (1. - .35 * damp_k);
 	gloss = fine * close_k + .5 * (1. - close_k);
 	ROUGHNESS = mix(.62, .34, damp_k);
@@ -97,5 +102,5 @@ void light() {
 	DIFFUSE_LIGHT += (nl * .75 + .25 * sl * nl) * ATTENUATION * LIGHT_COLOR / PI;
 	float s1 = pow(max(0., sl * sv - tl * tv), mix(26., 60., damp_k));
 	// O brilho leva a cor do fio: neutro e forte, o contraluz deixava o cabelo preto grisalho.
-	SPECULAR_LIGHT += (vec3(.0045) + ALBEDO * .20) * (.25 + 1.3 * gloss) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
+	SPECULAR_LIGHT += (vec3(.0045) + ALBEDO * .20) * (.18 + .92 * gloss) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
 }

@@ -8,8 +8,12 @@ uniform vec4 mark_c : source_color = vec4(.85, .85, .82, 1.);
 uniform float transfer = 0.;
 uniform float dm = .44;
 varying vec3 tp;
+varying float strap;
 
-void vertex() { tp = CUSTOM0.xyz; }
+void vertex() {
+	tp = CUSTOM0.xyz;
+	strap = CUSTOM0.w + .49;
+}
 
 float gh(vec3 p) { p = fract(p * .1031); p += dot(p, p.yzx + 33.3); return fract((p.x + p.y) * p.z); }
 float gn(vec3 p) {
@@ -24,7 +28,12 @@ void fragment() {
 	float pad = COLOR.r;
 	float px = length(fwidth(tp));
 	float near = 1. - smoothstep(.012, .05, px);
-	col = mix(col, strap_c.rgb, wrist);
+	// Costura dupla e vinco no fecho. A largura está no molde em dm.
+	if (strap < 0.) discard;
+	float rim = smoothstep(.0, .027, strap) * smoothstep(.53, .45, strap);
+	float seam = 1. - smoothstep(.006, .014 + .42 * px, min(abs(strap - .061), abs(strap - .397)));
+	vec3 tape = strap_c.rgb * (.57 + .43 * rim - .23 * seam * smoothstep(.18, .034, px));
+	col = mix(col, tape, wrist);
 	float hide = gn(tp * 40.) * .6 + gn(tp * 80.) * .4;
 	col *= .86 + .28 * mix(.5, hide, near);
 	float stitch = (1. - smoothstep(.02, .05, abs(pad - .22))) * step(COLOR.g, .4);

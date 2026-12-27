@@ -96,10 +96,44 @@ func sample(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float, read: V
 	shell *= strength
 	chamber *= strength
 	transfer *= strength
+	if cue.has("read_a"):
+		_spare(r, cycle, near, step, room)
 	if not actor and action == "golpe" and not cue.hit and cue.zone == "head":
 		_evade(school,cue,p,wrestler)
 	expression.x = clampf(expression.x+0.23*near+0.08*absf(rock),0.0,1.0)
 	expression.z = maxf(expression.z,(0.054+0.39*fatigue)*(0.5+0.5*sin(cycle*0.48)))
+
+
+## A marca pode durar o round inteiro mesmo depois de o susto passar.
+## Evitar somar três deslocamentos completos num atleta muito castigado.
+func _spare(r: Rig2D, cycle: float, near: float, step: float, room: float) -> void:
+	var orbit := maxf(r.swelling, maxf(r.face_marks.x, r.face_marks.y))
+	var temple := smoothstep(0.06, 0.68, orbit)*(0.46 + 0.54*near)
+	var air := smoothstep(0.08, 0.83, maxf(r.winded, r.body_dmg*0.82))
+	var leg := smoothstep(0.10, 0.76, maxf(r.sting, r.leg_dmg))
+	if temple + air + leg <= 0.001:
+		return
+	# Depois de sentir a perna, testar a carga quando o pé de trás
+	# está no chão. Na panturrilha a retirada de peso começa antes.
+	var calf := clampf(r.calf_dmg / maxf(0.01, r.calf_dmg + r.thigh_dmg), 0.0, 1.0)
+	var support := 1.0 - smoothstep(0.02, 0.16, float(r.feet_up[r.rear()+"l"]))
+	var unload := leg*(0.61 + 0.39*support)*(0.86 + 0.14*sin(cycle*0.71 - 0.77*calf))
+	var exhale := 0.5 + 0.5*sin(cycle*0.61 + 0.51)
+	var brace := air*(0.58 + 0.42*exhale)
+	var freedom := room / maxf(1.0, 0.59*(temple + brace + unload))
+	# A mão de trás cobre a órbita. É o cotovelo dianteiro que desce
+	# para a costela quando o rival continua na distância de ataque.
+	rear += Vector2(-0.154*temple, -0.216*temple + 0.043*brace)*freedom
+	front += Vector2(-0.216*brace - 0.105*temple, 0.319*brace - 0.086*temple)*freedom
+	shoulder += Vector2(0.047*temple, 0.128*brace - 0.076*temple)*freedom
+	chin += 0.061*temple*freedom
+	shell = minf(0.88, shell + 0.19*temple*freedom)
+	var shorten := maxf(0.0, step)*0.085
+	shift += Vector2(-(0.122 + 0.068*calf + shorten)*unload, 0.088*brace+0.072*unload*(1.0-calf))*freedom
+	transfer -= unload*0.379*freedom
+	tilt += (0.071*brace+0.026*unload)*freedom
+	expression.x += 0.17*temple
+	expression.z = maxf(expression.z, 0.43*brace)
 
 
 ## Carrega a perna de apoio e recupera a guarda entre as trocas.

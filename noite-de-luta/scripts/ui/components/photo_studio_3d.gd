@@ -16,10 +16,10 @@ func _lighting() -> void:
 	_lights = Node3D.new()
 	_viewport.add_child(_lights)
 	# Luz principal, preenchimento e recorte de ombros e cabelo.
-	_softbox(Vector3(2.8, 2.4, 2.0), Color("#FFF0DE"), 1.10)
-	_softbox(Vector3(2.0, 0.7, -2.5), Color("#D6E5FF"), 0.48)
-	_rim = _softbox(Vector3(-2.5, 1.2, -1.4), Color("#C4DAFF"), 1.48)
-	_cam.environment.ambient_light_energy = 0.38
+	_softbox(Vector3(2.36, 2.95, 2.6), Color("#FFF5EB"), 1.36)
+	_softbox(Vector3(2.0, 0.7, -2.5), Color("#D6E5FF"), 0.34)
+	_rim = _softbox(Vector3(-2.5, 1.2, -1.4), Color("#C4DAFF"), 1.19)
+	_cam.environment.ambient_light_energy = 0.34
 	_cam.environment.tonemap_exposure = 1.24
 
 

@@ -3189,6 +3189,8 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 				if uvs[2 * i].y > 24.0 / SHADE_H:
 					uvs[2 * i].y += spin
 					uvs[2 * i + 1].y += spin
+			if key == "na" and not fem:
+				_blend_shoulder(pts, cols)
 			_push(pts, cols, uvs)
 		elif volume:
 			_skin_volume(pts, cols, uvs, first, turn, dim >= 1.0)
@@ -3284,15 +3286,7 @@ func _skin_volume(pts: PackedVector2Array, cols: PackedColorArray, uv: PackedVec
 	# Projetar a borda do deltoide no gradil. Só a parte apoiada
 	# sobre o tronco se funde. A silhueta livre continua opaca.
 	var ribs: Array = _parts.get("tronco", []) if arm and near and not fem else []
-	var axis := Vector2.ZERO
-	var base := Vector2.ZERO
-	if not ribs.is_empty():
-		var rows: PackedFloat32Array = ribs[5]
-		var low := rows.bsearch(1.07)
-		var high := mini(rows.size()-1,rows.bsearch(2.342))
-		var direction: Vector2 = ribs[0][high] - ribs[0][low]
-		axis = direction * (rows[high] - rows[low]) / maxf(0.01,direction.length_squared())
-		base = ribs[0][low] - direction * (rows[low] / (rows[high] - rows[low]))
+	var plane := _chest_plane(ribs) if not ribs.is_empty() else Vector3.ZERO
 	for i in count:
 		var k := 2 * i
 		var b := 4 * count - k - 2
@@ -3352,8 +3346,8 @@ func _skin_volume(pts: PackedVector2Array, cols: PackedColorArray, uv: PackedVec
 			ba = Color(ba.r * (sky + weight*0.033), ba.g * sky, ba.b * (sky - weight*0.022), ba.a)
 		if t < 0.676 and not ribs.is_empty():
 			var join := 1.0 - smoothstep(0.20,0.676,t)
-			f.a *= 1.0 - join * _on_chest(ribs,pts[k],axis.dot(pts[k]-base))
-			a.a *= 1.0 - join * _on_chest(ribs,pts[k+1],axis.dot(pts[k+1]-base))
+			f.a *= 1.0 - join * _on_chest(ribs, pts[k], plane)
+			a.a *= 1.0 - join * _on_chest(ribs, pts[k+1], plane)
 			# Na raiz do braço as colunas centrais também apoiam
 			# sobre o tórax. O pico do deltoide fica livre para girar.
 			var bridge := 0.43 * join * (1.0 - smoothstep(0.03,0.37,t))
@@ -3389,7 +3383,33 @@ func _skin_volume(pts: PackedVector2Array, cols: PackedColorArray, uv: PackedVec
 		_push(full, paint, st)
 
 
-func _on_chest(ribs: Array, point: Vector2, t: float) -> float:
+## O contorno do braço junto à escápula atravessa o peito na guarda.
+## Esmaecer só a pele encostada, mantendo a silhueta livre e o tecido do top.
+func _blend_shoulder(pts: PackedVector2Array, cols: PackedColorArray) -> void:
+	var ribs: Array = _parts.get("tronco", [])
+	if ribs.is_empty():
+		return
+	var plane := _chest_plane(ribs)
+	for i in _tt.size():
+		if _tt[i] > 0.491:
+			break
+		var weight := 0.76*(1.0-smoothstep(-0.018,0.491,_tt[i]))
+		for j in 2:
+			var k := 2*i+j
+			cols[k].a *= 1.0 - weight*_on_chest(ribs, pts[k], plane)
+
+
+func _chest_plane(ribs: Array) -> Vector3:
+	var rows: PackedFloat32Array = ribs[5]
+	var low := rows.bsearch(1.07)
+	var high := mini(rows.size()-1,rows.bsearch(2.342))
+	var direction: Vector2 = ribs[0][high] - ribs[0][low]
+	var axis := direction * (rows[high] - rows[low]) / maxf(0.01,direction.length_squared())
+	return Vector3(axis.x, axis.y, rows[low] - axis.dot(ribs[0][low]))
+
+
+func _on_chest(ribs: Array, point: Vector2, plane: Vector3) -> float:
+	var t := plane.x * point.x + plane.y * point.y + plane.z
 	if t < 1.28 or t > 2.49:
 		return 0.0
 	var rows: PackedFloat32Array = ribs[5]
@@ -3997,6 +4017,14 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 				var head := smoothstep(-0.15,0.18,t) * (1.0 - smoothstep(0.29,0.63,t))
 				_fr[i] += Uh * head * (0.015 + 0.009 * lift + 0.009 * pull_load)
 				_bk[i] += Uh * head * (0.018 - 0.013 * lift + 0.017 * press)
+				# O feixe posterior acompanha a omoplata. Quando o braço
+				# avança, o deltoide sustenta a curva até a inserção lateral.
+				var rear_cap := smoothstep(-0.211,0.054,t)*(1.0-smoothstep(0.225,0.69,t))
+				var shoulder := Uh*rear_cap*(0.021 + 0.032*definition + 0.009*load_arm)
+				_fr[i] += shoulder*0.79
+				_bk[i] += shoulder*(0.94 + 0.21*extended)
+				_cs[i] -= humerus * (0.45*shoulder)
+
 				if t > 1.04 and t < 1.79:
 					var radial := smoothstep(1.04,1.361,t) * (1.0 - smoothstep(1.361,1.78,t))
 					_fr[i] *= 1.0 + radial * (0.038 + 0.083 * extended)
@@ -4020,6 +4048,11 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 				_fr[i] += Uh * brachial * (0.005 + 0.011 * push)
 				_cs[i] -= humerus * Uh * (0.022 * upper * contracted)
 				_cs[i].y += Uh * 0.033 * slack * upper
+				# A cabeça longa do tríceps une a parte de trás do ombro
+				# ao cotovelo. O ventre perde espessura antes do olécrano.
+				var long_belly := smoothstep(0.27,0.57,t)*(1.0-smoothstep(0.83,1.172,t))
+				_bk[i] += Uh * long_belly * (0.019 + 0.017*definition + 0.014*push)
+				_fr[i] += Uh * peak * (0.008 + 0.014*contracted)
 			if 1.35 < t and t < 2.32 and outfit == "":
 				# Braquiorradial contraído no fechamento da guarda.
 				var fore := smoothstep(1.35,1.63,t) * (1.0 - smoothstep(1.69,2.32,t))
@@ -5108,6 +5141,11 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 					var knee := 1.0 - smoothstep(0.012,0.338,absf(t-1.903))
 					var cross := smoothstep(1.30,1.61,t) * (1.0 - smoothstep(1.94,2.25,t))
 					_fr[i] += Uh * tendon * (0.011 + 0.017 * quad_flex)
+					# Preencher os côndilos dos dois lados sem aumentar o
+					# vértice da patela nem deslocar o apoio do esqueleto.
+					var condyle := smoothstep(1.36,1.668,t)*(1.0-smoothstep(1.717,1.922,t))
+					_bk[i] += Uh*condyle*(0.019 + 0.01*flex)
+					_fr[i] += Uh*condyle*(0.012 + 0.008*quad_flex)
 					_bk[i] += Uh * cross * (0.018 + 0.019 * flex)
 					_fr[i] -= Uh * knee * 0.008 * flex
 				if t > 1.97 and t < 3.19:
@@ -5123,6 +5161,10 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 					# a borda anterior, onde a tíbia fica sob a pele.
 					var achilles := smoothstep(2.76 - calf_shift,3.03,t) * (1.0 - smoothstep(3.04,3.19,t))
 					_bk[i] += Uh * (lower * 0.018 - achilles * 0.014 * calf_flex)
+					# O gêmeo sob carga sobe para o joelho. Em pernas mais
+					# cheias o sóleo preenche o trecho antes do tendão.
+					_bk[i] += Uh*(0.009*lower - 0.022*muscle*(1.0 - 0.71*calf_flex))
+					_fr[i] -= Uh*0.012*muscle*(1.0 - 0.47*flex)
 					_fr[i] -= Uh * muscle * (0.007 + 0.014 * calf_flex)
 				elif t > 0.3 and t < 1.69:
 					var upper := smoothstep(0.3,0.73,t) * (1.0 - smoothstep(0.91,1.6,t))
@@ -5133,6 +5175,9 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 					var belly := 1.0 - smoothstep(0.0, 0.46, absf(t - 1.05 + 0.15 * ham_load))
 					_bk[i] *= 1.0 + posterior * (0.111 * flex - 0.032 * quad_flex + 0.142 * ham_load)
 					_bk[i] += Uh * 0.026 * ham_load * belly
+					var vastus := smoothstep(0.67,1.12,t)*(1.0-smoothstep(1.188,1.669,t))
+					_fr[i] += Uh*vastus*(0.013 + 0.016*quad_flex)
+					_bk[i] += Uh*vastus*(0.016 + 0.011*flex)
 					_fr[i] *= 1.0 + upper * (0.011 + 0.123 * quad_flex - 0.044 * flex)
 					var distal := 1.0 - smoothstep(0.012, 0.33, absf(t - 1.36 + 0.097 * quad_load))
 					var patellar_cord := smoothstep(1.301,1.517,t) * (1.0 - smoothstep(1.517,1.69,t))
@@ -6883,6 +6928,10 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 					bk += (0.53*back - hollow) * taper
 					fr -= hollow * taper * 0.33
 					bk += 0.017 * scapula * float(anatomy.get("lats",1.0))
+					# O dorsal sustenta a parte inferior da escápula e afina
+					# no encontro com o oblíquo. A guarda alta o alonga.
+					var spread := smoothstep(0.96,1.64,y)*(1.0-smoothstep(1.85,2.26,y))
+					bk += spread*(0.026 + 0.038*_contour.tone + 0.016*_contour.bulk)
 					# Quando o braço se projeta a escápula gira em torno da
 					# caixa torácica. O contorno perde espessura junto à coluna.
 					bk += scapula * (0.037 * tension - 0.028 - 0.057 * raise_arm * maxf(0.0, protract))

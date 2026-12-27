@@ -126,3 +126,124 @@ static func morphs(r: Rig2D) -> Dictionary:
 	for k: String in extra:
 		o[k] = clampf(float(o.get(k, 0.0)) + float(extra[k]), -1.5, 1.5)
 	return o
+
+
+# A malha está em decímetros. As inserções dos músculos ficam ancoradas no molde
+# (e não nas coordenadas já alargadas pelo peso). A camada do tecido segue o mesmo
+# campo que a pele. Só calculamos as curvas uma vez para todas as montagens.
+static var _fields := {}
+static var _shape_mutex := Mutex.new()
+
+
+static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
+	_shape_mutex.lock()
+	if _fields.is_empty():
+		_fields = _build_fields(d)
+	_shape_mutex.unlock()
+	var f := r.face
+	var a: Dictionary = f.get("anatomy", {})
+	var tone := AthleteAnatomy.definition(f)
+	var mus := clampf(float(f.get("muscle", 0.5)), 0.0, 1.0)
+	var lean := 1.0 - smoothstep(0.15, 0.44, float(f.get("body_fat", 0.16)))
+	var strength := (0.23 + 0.35 * mus + 0.52 * tone) * lean
+	var effect := {
+		"pecs": 0.0 if r.fem else strength,
+		"back": strength,
+		"neck": strength * (0.55 + float(f.get("trap", 0.3))),
+		"shoulder": (0.32 + strength * 0.81) * float(a.get("delts", 1.0)),
+		"arm": 0.32 + strength,
+		"thigh": 0.30 + strength * float(a.get("quads", 1.0)),
+		"calf": 0.18 + strength * float(a.get("calves", 1.0)),
+	}
+	for field: String in _fields:
+		var k := clampf(float(effect[field]), 0.0, 1.45)
+		var ids: PackedInt32Array = _fields[field][0]
+		var delta: PackedVector3Array = _fields[field][1]
+		for i in ids.size():
+			p[ids[i]] += delta[i] * k
+
+
+static func _bell(x: float, width: float) -> float:
+	var t := x / width
+	return exp(-t * t)
+
+
+static func _add(g: Dictionary, name: String, i: int, offset: Vector3) -> void:
+	if offset.length_squared() > 0.000001:
+		g[name][0].append(i)
+		g[name][1].append(offset)
+
+
+static func _build_fields(d: HumanData) -> Dictionary:
+	var fields := {}
+	for name: String in ["pecs", "back", "neck", "shoulder", "arm", "thigh", "calf"]:
+		fields[name] = [PackedInt32Array(), PackedVector3Array()]
+	var sh := d.joints[d.joint_id["l-shoulder"]]
+	var el := d.joints[d.joint_id["l-elbow"]]
+	var wr := d.joints[d.joint_id["l-hand"]]
+	var upper := el - sh
+	var fore := wr - el
+	var hip := d.joints[d.joint_id["l-upper-leg"]]
+	var knee := d.joints[d.joint_id["l-knee"]]
+	var ankle := d.joints[d.joint_id["l-ankle"]]
+	for i in d.pos.size():
+		var q := d.pos[i]
+		var side := signf(q.z)
+		q.z = absf(q.z)
+		if q.y > 6.40 or q.y < -7.10:
+			continue
+		var x := q.x
+		var y := q.y
+		var z := q.z
+		if y > 1.4 and z < 2.1:
+			# Pectoral até a inserção no úmero, clavícula e faixa oblíqua das costas.
+			var front := smoothstep(0.48, 0.96, x)
+			var chest := _bell(z - 0.78, 0.69) * (1.0 - _bell(z, 0.16))
+			var sternum := 4.49 + 0.19 * z
+			var pec := 0.11 * _bell(y - sternum, 0.49) - 0.034 * _bell(y - sternum + 0.60, 0.16)
+			_add(fields, "pecs", i, Vector3(front * chest * pec, 0, 0))
+			var ridge := 0.054 * _bell(y - 5.28 - z * 0.16, 0.16) * _bell(z - 0.85, 0.61)
+			var trap := _bell(z - 0.83, 0.73) * _bell(y - 5.77 + 0.26 * z, 0.35) * smoothstep(0.58, -0.22, x)
+			var tendon := _bell(z - 0.28 - 0.29 * (y - 5.62), 0.14) * _bell(y - 5.80, 0.37)
+			var nape := _bell(y - 5.85, 0.37) * _bell(z - 0.47, 0.26) * _bell(x, 0.55)
+			_add(fields, "neck", i, Vector3(front * (ridge + 0.049 * tendon) - 0.04 * trap, 0.12 * trap, 0.066 * side * nape))
+			var scap := _bell(z - 0.9, 0.49) * _bell(y - 4.35 - 0.37 * z, 0.62)
+			var lat := _bell(z - 1.24, 0.56) * _bell(y - 2.34 - 1.04 * z, 0.84)
+			_add(fields, "back", i, Vector3(-0.081 * scap - 0.067 * lat, 0, 0.081 * lat * side) * smoothstep(0.20, -0.45, x))
+		if y > 2.0 and z > 1.25:
+			var t := (q - sh).dot(upper) / upper.length_squared()
+			var v := q - sh - upper * t
+			# Três porções do deltoide convergem no terço lateral do úmero.
+			var lateral := v.y * 0.64 + v.z * 0.77
+			var cap := (0.105 * _bell(t - 0.09, 0.25) - 0.013 * _bell(t - 0.39, 0.12))
+			cap *= smoothstep(-0.29, 0.15, lateral) * smoothstep(1.26, 1.83, z)
+			var outward := Vector3(v.x, v.y, side * v.z).normalized()
+			_add(fields, "shoulder", i, outward * cap)
+			# A curva do bíceps termina antes da dobra, com o tríceps mais alto atrás.
+			var arm := (0.083 * _bell(t - 0.55, 0.23) * smoothstep(-0.02, 0.32, v.x)
+				+ 0.062 * _bell(t - 0.48, 0.29) * smoothstep(0.02, -0.3, v.x)
+				+ 0.062 * _bell(t - 0.52, 0.29) * _bell(v.x, 0.29))
+			var u := (q - el).dot(fore) / fore.length_squared()
+			var w := q - el - fore * u
+			var flexor := Vector3(w.x, w.y, w.z * side).normalized() * 0.024 * _bell(u - 0.31, 0.28)
+			_add(fields, "arm", i, outward * arm * smoothstep(0.78, 0.55, v.length()) + flexor * smoothstep(0.66, 0.41, w.length()))
+		elif y < 0.10:
+			var t := (hip.y - y) / (hip.y - knee.y)
+			var off := q - hip.lerp(knee, t)
+			var face := smoothstep(-0.07, 0.54, off.x)
+			# Vasto medial mais baixo que o lateral, com o tendão convergindo na patela.
+			var med := _bell(t - 0.793, 0.119) * smoothstep(0.16, -0.36, off.z)
+			var lat := _bell(t - 0.585, 0.238) * smoothstep(-0.2, 0.49, off.z)
+			var rect := _bell(t - 0.58, 0.207) * _bell(off.z + 0.035, 0.24)
+			var quad := face * (0.09 * med + 0.061 * lat + 0.074 * rect)
+			var patella := face * _bell(t - 0.98, 0.066) * _bell(off.z + 0.06, 0.24)
+			var ham := smoothstep(-0.15, -0.54, off.x) * _bell(t - 0.59, 0.222)
+			_add(fields, "thigh", i, Vector3(quad + 0.067 * patella - 0.061 * ham, 0, side * (0.063 * lat - 0.047 * med)))
+			var u := (knee.y - y) / (knee.y - ankle.y)
+			var v := q - knee.lerp(ankle, u)
+			var inner := _bell(u - 0.37, 0.206) * _bell(v.z + 0.18, 0.26)
+			var outer := _bell(u - 0.285, 0.18) * _bell(v.z - 0.34, 0.26)
+			var shin := _bell(u - 0.45, 0.27) * _bell(v.z - 0.20, 0.21) * smoothstep(0.0, 0.24, v.x)
+			var calf := (0.089 * inner + 0.063 * outer) * smoothstep(0.02, -0.57, v.x)
+			_add(fields, "calf", i, Vector3(0.034 * shin - calf, 0, side * (outer - inner) * 0.069))
+	return fields

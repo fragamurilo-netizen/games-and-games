@@ -12,7 +12,7 @@ config_version=5
 
 config/name="CagePulse MMA"
 config/description="Controle um lutador em 2D ou 3D, treine sua equipe ou presida uma liga de MMA."
-config/version="4.0.1"
+config/version="4.0.2"
 run/main_scene="res://scenes/main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "GL Compatibility")

@@ -45,10 +45,10 @@ var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a jaula acesa pela treliça e a plateia na penumbra, como na transmissão. O refletor
 ## principal modela o corpo; os de preenchimento só abrem o rosto de quem olha para longe dele.
-const FILL := 0.56
-const KEY := 1.02
-const RIM := 1.12
-const AMBIENT := 0.40
+const FILL := 0.37
+const KEY := 1.08
+const RIM := 0.96
+const AMBIENT := 0.36
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
 const HOUSE := 0.76
 var _dimmed := -1
@@ -457,6 +457,9 @@ func _build_world() -> void:
 	_bowl = ArenaBowl.new(_house, brain.ring)
 	_oct = _bowl.apothem / cos(PI / 8.0)
 	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
+	env.ambient_light_energy = AMBIENT
+	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = 1.0
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
@@ -490,15 +493,15 @@ func _build_world() -> void:
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-15, yaw, 0)
 		fill.light_energy = FILL
-		fill.light_color = Color("#FFF6EE")
+		fill.light_color = Color("#E7EEFF")
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
 		_fill.append(fill)
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-61, 27, 0)
+	sun.rotation_degrees = Vector3(-54, 23, 0)
 	sun.light_energy = KEY
-	sun.light_color = Color("#FFF1E0")
+	sun.light_color = Color("#FFF5EB")
 	sun.light_angular_distance = 1.2
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
 	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
@@ -511,7 +514,7 @@ func _build_world() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = _quality.level == FightQuality.ULTRA
 	sun.directional_shadow_max_distance = 46.0
-	sun.shadow_opacity = 0.86
+	sun.shadow_opacity = 0.68
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
@@ -1468,6 +1471,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				ShinContact.spatial(r,pair,ld.left(1),h0,stride)
 			if float(pair.get("closure",0.0)) > 0.001:
 				Contact.guard(r,pair,near,h0,stride)
+			if pair.get("penetration", false):
+				Contact.kneel(r, near, Uh, stride)
 			kn = stride[0]
 			an = stride[1]
 			toe = stride[2]
@@ -1498,6 +1503,31 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				kn = Motion.solve(h0, side_knee, an, side_knee - (h0 + an) * 0.5, r.thigh_length * Uh, r.shin_length * Uh, 0.1, 1.0)[0]
 		# Conservar o comprimento do pé mesmo durante um pivô.
 		var toe_dir := (toe-an).normalized()
+		# No impulso do jab o calcanhar de trás sobe, mas a bola do pé
+		# continua na lona. A captura às vezes leva o calcanhar além dos
+		# dedos. Repartir a correção entre os dois preserva o passo.
+		if (motion != null and motion.technique.begins_with("jab") and ld.begins_with(rear)
+				and r.plant and absf(whirl) < 0.001 and walk.is_empty() and kn.y > 0.85 * Uh
+				and hip.y > 1.95 * Uh and not pair.get("grapple", false) and not r.ko):
+			var support := (1.0 - smoothstep(0.15, 0.50, float(r._free_w[ld])))
+			support *= 1.0 - smoothstep(0.23, 0.42, toe.y / Uh)
+			support *= 1.0 - smoothstep(0.27, 0.73, toe_dir.x * r.dir)
+			if support > 0.001:
+				var anchor := an.lerp(an + toe_dir * 0.55 * Uh, 0.54)
+				var lift := clampf(-toe_dir.y, 0.0, 0.61)
+				var planted_dir := Vector3(r.dir * 0.78, -lift, 0.50 if near else -0.50).normalized()
+				toe_dir = toe_dir.lerp(planted_dir, support).normalized()
+				an = anchor - toe_dir * 0.297 * Uh
+				an.y = lerpf(an.y, -toe_dir.y * 0.55 * Uh, support)
+				kn = Motion.solve(h0, kn, an, kn - (h0 + an) * 0.5, r.thigh_length * Uh, r.shin_length * Uh, 0.1, support)[0]
+		# Ao misturar a passada com a reação, o calcanhar pode descer além da
+		# lona. Em pé, devolvemos a folga ao joelho sem deslizar o apoio.
+		if motion != null and an.y < 0.0 and kn.y > 0.76 * Uh and hip.y > 1.95 * Uh and not r.ko:
+			var flexion := smoothstep(0.0, 0.12 * Uh, -an.y)
+			an.y = 0.0
+			kn = Motion.solve(h0, kn, an, kn - (h0 + an) * 0.5, r.thigh_length * Uh, r.shin_length * Uh, 0.1, flexion)[0]
+			if absf(toe_dir.y) < 0.99:
+				toe_dir = Vector3(toe_dir.x, 0.0, toe_dir.z).normalized()
 		toe = an + toe_dir * 0.55 * Uh
 		if an.y < 0.175 * Uh and kn.y > 0.76*Uh:
 			# Na transferência de peso o antepé encosta antes do calcanhar.
@@ -2609,7 +2639,9 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		# Conservar vermelho à esquerda. O eixo acompanha parte do
 		# giro da dupla para que um passo lateral permaneça legível.
 		yaw = clampf(0.60 * _pair_yaw + brain._pan_lead * 0.07, -0.43, 0.43)
-		pitch = deg_to_rad(13.0)
+		# Na curta distância a câmera desce com a dupla. A lente
+		# continua cobrindo as quatro luvas e todos os apoios.
+		pitch = deg_to_rad(lerpf(7.2, 11.8, smoothstep(3.2, 9.4, _apart())))
 	else:
 		yaw += signf(_live_side) * 0.09 * travel + 0.05 * sin(_t * 0.21)
 		yaw += clampf(brain._pan_lead * 0.062, -0.06, 0.06)
@@ -2635,8 +2667,10 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	var blend := 1.0 if cut else 1.0 - exp(-7.4 * delta)
 	_cam_look = _cam_look.lerp(aim, blend)
 	var fill := float(lens.fill)
-	if still or safe or brain.direct_side() >= 0:
+	if still or safe:
 		fill = minf(fill, 0.84)
+	elif brain.direct_side() >= 0:
+		fill = 0.91
 	elif _shot == "grua":
 		fill += 0.21 * travel
 	else:

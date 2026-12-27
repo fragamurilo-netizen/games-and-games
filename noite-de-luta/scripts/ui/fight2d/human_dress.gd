@@ -240,6 +240,7 @@ func hair(beard: bool) -> ShaderMaterial:
 	m.shader = HAIR
 	head_fields(m)
 	m.set_shader_parameter("beard", beard)
+	m.set_shader_parameter("root_tone", scan.get("tom", tone(r.skin)))
 	m.set_shader_parameter("dm", body.unit)
 	var fiber: Color = scan.get("barba", hair_tone(r.beard)) if beard else scan.get("cabelo", hair_tone(r.hair))
 	# Fio branco devolve no máximo dois terços da luz; acima disso vira gesso sob os refletores.
@@ -436,6 +437,8 @@ func mitts(src: Array, d: HumanData) -> Array:
 	var count := v0.size()
 	var inside := PackedByteArray()
 	inside.resize(count)
+	var wrist_line := PackedFloat32Array()
+	wrist_line.resize(count)
 	var push := PackedFloat32Array()
 	push.resize(count)
 	var shade := PackedColorArray()
@@ -459,7 +462,9 @@ func mitts(src: Array, d: HumanData) -> Array:
 			if p.z * (1.0 if s == 0 else -1.0) < 3.4:
 				continue
 			var along := (p - wr).dot(fore)
-			if along < -0.62:
+			# Uma fileira além da fita. O material corta a borda em um só
+			# plano, em vez de acabar no último triângulo de cada lado.
+			if along < -1.06:
 				continue
 			# Até a metade da primeira falange de cada dedo; o polegar fica quase todo de fora.
 			var limit := true
@@ -475,6 +480,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 			if not limit:
 				continue
 			inside[i] = 1
+			wrist_line[i] = along
 			var side := (p - wr).dot(back)
 			var reach := (p - wr).dot(axis) / wr.distance_to(mid)
 			var pad := smoothstep(-0.02, 0.10, side) * smoothstep(0.42, 0.78, reach) * (1.0 - smoothstep(1.42, 1.62, reach))
@@ -503,7 +509,8 @@ func mitts(src: Array, d: HumanData) -> Array:
 				v.append(v0[o] + n0[o] * push[o] * body.unit)
 				n.append(n0[o])
 				c.append(shade[o])
-				cc.append_array(c0.slice(o * 4, o * 4 + 4))
+				cc.append_array(c0.slice(o * 4, o * 4 + 3))
+				cc.append(wrist_line[o])
 				bs.append_array(b0.slice(o * 4, o * 4 + 4))
 				ws.append_array(w0.slice(o * 4, o * 4 + 4))
 			tri.append(map[o])

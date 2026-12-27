@@ -44,6 +44,9 @@ var evade_cover := 0.0
 var evade_front := Vector3.ZERO
 var evade_rear := Vector3.ZERO
 var shrug := 0.0
+## Preparação sem conhecer o desfecho do lance. As mãos saem em tempos diferentes.
+var anticipate := Vector3.ZERO
+var gather := 0.0
 var cover := 0.0
 var block := 0.0
 var defense := ""
@@ -142,6 +145,30 @@ func bridge_spatial(old: RefCounted, w: float) -> void:
 
 static func _pulse(t: float, start: float, peak: float, end: float) -> float:
 	return smoothstep(start, peak, t) * (1.0 - smoothstep(peak, end, t))
+
+
+## A pista inicial é o movimento do rival. Antes de distinguir o alvo
+## da vez, o atleta tende a repetir a cobertura que a troca exigiu.
+## Um jab curto pode chegar antes do tempo de reação de quem está cansado.
+static func read_start(observed: Vector4, p: float, at: float, seconds: float) -> Vector3:
+	var learned := Vector3(observed.x, observed.y, observed.z)
+	var habit := learned.length()
+	var delay := lerpf(0.158, 0.085, observed.w) * (1.0 - 0.43*habit)
+	var rise := smoothstep(delay, delay + 0.084, seconds*p)
+	var release := 1.0 - smoothstep(0.67*at, at, p)
+	var reflex := Vector3(0.36, 0.14, 0.08)*(1.0 - habit)
+	return (learned + reflex)*rise*release
+
+
+## O ombro dianteiro encurta o caminho até a têmpora. Para a costela
+## desce só a mão desse lado, mantendo a outra próxima ao rosto.
+func _shield(front: bool) -> Vector3:
+	var high := anticipate.x
+	var low := anticipate.y
+	var pull := 0.68*anticipate.z
+	var weight := high + low + pull
+	var height := (0.085 if front else 0.129) + (0.71 if front else 0.088)*low/maxf(0.001,weight)
+	return Vector3(0.636 if front else 0.384, height, weight*(0.87 if front else 0.72))
 
 
 ## Desloca o centro de massa antes do membro distal. O pé de apoio não
@@ -327,6 +354,22 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 						guide = _pulse(phase,0.016,0.548,0.951)*on_feet*0.758
 					recover = _pulse(settle,0.054,0.214 if resisted else 0.308,0.519)
 					recover *= on_feet*softness*(0.54 if resisted else 0.375)
+			if cue.pos == "solto" and part == "a" and not r.boxing:
+				# No vazio a rotação prossegue por uma fração do lance.
+				# Frear no joelho da frente, recolher primeiro o cotovelo,
+				# depois levar o queixo para fora da linha de resposta.
+				var whiff := 0.0 if resisted else _pulse(settle, 0.0, 0.122, 0.374)*on_feet*softness
+				var swing := whiff*(0.49 if not hook and not hammer and not rising else 1.0)
+				var delay_back := 0.149 + fatigue*0.064 + (0.071 if not resisted else 0.0)
+				gather = _pulse(settle, delay_back, delay_back+0.139, 0.648)*on_feet*softness
+				gather *= 0.47 if cue.get("linked", false) else 1.0
+				hip += Vector2(0.076*swing-0.075*gather, 0.108*swing+0.038*gather)
+				chest += Vector2(0.174*swing-0.112*gather, 0.112*swing+0.051*gather)
+				chin += Vector2(-0.054, 0.045)*gather
+				twist += direction*(0.282*swing-0.146*gather)
+				slip += side*u*(0.143*swing-0.206*gather)
+				brace = maxf(brace, 0.61*gather)
+				recover = maxf(recover, gather*(0.76 - 0.28*fatigue))
 			if answer > 0.0:
 				var down := 0.132 if reply == "roll" else 0.036
 				var cross := -0.161 if reply in ["slip","roll"] else 0.089
@@ -400,8 +443,8 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					var rolling := defense == "roll"
 					var retreat := defense in ["lean","back","pull"]
 					var family := r.family()
-					var high := family in ["muay_thai","kickboxing"]
-					var compact := family in ["boxe","muay_thai"]
+					var high := family in ["thai","kick"]
+					var compact := family in ["boxe","thai"]
 					if low:
 						# Pêndulo: agachar antes de transferir a cabeça para
 						# o outro lado. O mergulho reto não cruza o eixo.
@@ -447,6 +490,19 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					cover = maxf(cover,0.673*evade_cover)
 					grip = 0.39*evade_cover
 					release_air = (0.21+0.16*fatigue)*out
+			if cue.has("watch") and cue.pos == "solto" and p < at:
+				anticipate = read_start(cue.watch, p, at, seconds)*on_feet
+				var high := anticipate.x
+				var low := anticipate.y
+				var leg_line := anticipate.z
+				hip += Vector2(-0.042*high - 0.173*leg_line, 0.087*low + 0.043*high)
+				chest += Vector2(-0.109*high - 0.196*leg_line, 0.216*low + 0.093*high)
+				chin += Vector2(0.035*low, 0.066*high)
+				twist -= turn*(0.148*high + 0.103*low)
+				slip -= turn*u*(0.122*high + 0.078*low)
+				shift += turn*u*0.138*leg_line
+				shrug += 0.153*high
+				grip = maxf(grip, 0.45*anticipate.length())
 	elif kind == "queda" and cue.td in ["double", "single"]:
 		# A entrada baixa termina antes que a coreografia de chão assuma.
 		var level := _pulse(p, 0.0, 0.19, 0.48) * smoothstep(0.66, 1.61, depth)
@@ -674,6 +730,11 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 		var slot := head+(forward*temple.x + Vector3.DOWN*temple.y + lateral*temple.z)*u
 		wrist = wrist.lerp(slot,evade_cover)
 		pole = pole.lerp(Vector3.DOWN + forward*0.16 + lateral*0.271,evade_cover*0.83)
+	if not anticipate.is_zero_approx():
+		var target := _shield(side == r.lead())
+		var guard_point := head+(forward*target.x + Vector3.DOWN*target.y + lateral*0.476)*u
+		wrist = wrist.lerp(guard_point,target.z)
+		pole = pole.lerp(Vector3.DOWN + lateral*0.193,target.z)
 	pole += lateral * 0.096 * amount
 	var chain := solve(shoulder, elbow, wrist, pole, a, b, 0.258, amount)
 	return [shoulder, chain[0], chain[1]]
@@ -766,6 +827,7 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 	# Dissolver também a segunda passagem do IK nas pontas da ação.
 	# Assim uma sequência começa e termina na guarda já desenhada.
 	var envelope := smoothstep(0.0, 0.18, maxf(cover, maxf(shoot, sprawl)))
+	envelope = maxf(envelope, smoothstep(0.0, 0.28, maxf(anticipate.length(),gather)))
 	if envelope <= 0.0:
 		return j
 	for side: String in ["n", "f"]:
@@ -813,6 +875,9 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 			if block > 0.0:
 				shelf.y += (-0.16 if zone == "head" else 0.36) * block * u
 			wrist += (shelf - wrist).limit_length(0.56 * u) * cover * 0.65
+		if not anticipate.is_zero_approx():
+			var target := _shield(side == r.lead())
+			wrist = wrist.lerp(j.head + Vector2(r.dir*target.x,target.y)*u, target.z)
 		# A dobradiça do braço aponta para baixo no direto e para
 		# trás em guarda alta. Usa o mesmo limite da malha espacial.
 		var ray := wrist - shoulder

@@ -58,7 +58,7 @@ func push(channel: String, amplitude: float, delay: float = 0.0) -> void:
 		_strike(channel, amplitude)
 
 
-func _strike(channel: String, amplitude: float) -> void:
+func _strike(channel: String, amplitude: float, age: float = 0.0) -> void:
 	var spec: Array = CHANNELS[channel]
 	var w := float(spec[0])
 	var z := float(spec[1])
@@ -66,9 +66,9 @@ func _strike(channel: String, amplitude: float) -> void:
 	# Crista de um oscilador em repouso que recebe velocidade v:
 	# v / w * exp(-z / raiz(1 - z²) * acos(z)). Aqui se resolve para v.
 	var peak := exp(-z / damped * acos(z)) / w
-	_vel[channel] = float(_vel.get(channel, 0.0)) + amplitude / peak
-	if not _pos.has(channel):
-		_pos[channel] = 0.0
+	var state := FightStage2D._damped(0.0, amplitude / peak, w, z, age)
+	_vel[channel] = float(_vel.get(channel, 0.0)) + state.y
+	_pos[channel] = float(_pos.get(channel, 0.0)) + state.x
 
 
 func tick(dt: float, striking: bool, falling: bool) -> void:
@@ -76,25 +76,27 @@ func tick(dt: float, striking: bool, falling: bool) -> void:
 	_body = move_toward(_body, 0.0 if falling else 1.0, dt * (9.0 if falling else 5.0))
 	if dt <= 0.0 or resting():
 		return
-	for i in range(_late.size() - 1, -1, -1):
-		_late[i][0] -= dt
-		if _late[i][0] <= 0.0:
-			_strike(_late[i][1], _late[i][2])
-			_late.remove_at(i)
-	for k: String in _pos.keys():
+	for k: String in _pos:
 		var spec: Array = CHANNELS[k]
 		var w := float(spec[0])
 		var z := float(spec[1])
 		var x0 := float(_pos[k])
 		var v0 := float(_vel[k])
-		# Solução exata do quadro: a mesma curva a 30, 60 ou 120 Hz.
-		var decay := w * z
-		var freq := w * sqrt(1.0 - z * z)
-		var envelope := exp(-decay * dt)
-		var c := cos(freq * dt)
-		var s := sin(freq * dt) / freq
-		var x := (x0 * c + (v0 + decay * x0) * s) * envelope
-		var v := (v0 * c - (decay * v0 + w * w * x0) * s) * envelope
+		var state := FightStage2D._damped(x0, v0, w, z, dt)
+		_pos[k] = state.x
+		_vel[k] = state.y
+	# O impulso atrasado atua somente na fração do quadro depois de
+	# chegar à articulação. Em 30 Hz pescoço e joelhos já não arrancam
+	# juntos por causa de arredondamento para a borda do quadro.
+	for i in range(_late.size() - 1, -1, -1):
+		_late[i][0] -= dt
+		if _late[i][0] <= 0.0:
+			_strike(_late[i][1], _late[i][2], -float(_late[i][0]))
+			_late.remove_at(i)
+	for k: String in _pos.keys():
+		var spec: Array = CHANNELS[k]
+		var x := float(_pos[k])
+		var v := float(_vel[k])
 		var low := float(spec[2])
 		var high := float(spec[3])
 		if x < low or x > high:

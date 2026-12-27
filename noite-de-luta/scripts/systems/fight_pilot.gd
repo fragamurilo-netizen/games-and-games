@@ -62,6 +62,8 @@ var _preparing := ""
 var _winds := 0.0
 var _goal := 1
 var _read_at := 0.0
+var _pivot_speed := 0.0
+var _pivot_goal := 0.0
 
 
 func _init(player: int, current_distance: int) -> void:
@@ -82,6 +84,8 @@ func switch_to(player: int) -> void:
 	brace_left = 0.0
 	_axis = Vector2.ZERO
 	_velocity = Vector2.ZERO
+	_pivot_speed = 0.0
+	_pivot_goal = 0.0
 	_read_at = 0.0
 	feedback_time = 0.0
 
@@ -421,10 +425,47 @@ func _target_distance(e: FightEngine, i: int) -> int:
 	return goal
 
 
+## O rival só enxerga as últimas trocas concluídas. Ajusta a saída no
+## momento da leitura, freia para inverter o apoio e não gira em uma queda.
+func _read_exit(e: FightEngine, i: int) -> float:
+	var s: Dictionary = e.s[i]
+	var fence := smoothstep(0.48, 0.89, -e._edge(i, e.space))
+	var repeat := float(_repeated[side])
+	var danger := maxf(float(s.rock), minf(1.0, float(s.swell) + 0.51 * float(s.winded)))
+	if maxf(fence, maxf(danger, repeat)) < 0.21:
+		return 0.0
+	var outside := (_pivot_goal > 0.0) if absf(_pivot_goal) > 0.01 else ((e._stance(i) == 1) == (i == 0))
+	if absf(e.lane) > 0.78:
+		outside = e.lane < 0.0
+	var savvy := e._savvy(i)
+	var drive := maxf(fence * (0.48 + 0.52 * savvy), maxf(danger * 0.82, repeat * savvy))
+	return (0.39 if outside else -0.39) * drive
+
+
+func _circle(e: FightEngine, i: int, dt: float) -> float:
+	var support := e._support(i) * (1.0 - 0.48 * clampf(float(e.s[i].sting), 0.0, 1.0))
+	var planted: bool = _cool[i] > 0.21 or (not _preparing.is_empty() and _winds < 0.26)
+	var target := _pivot_goal * support * (0.09 if planted else 1.0)
+	var before := _pivot_speed
+	_pivot_speed = move_toward(before, target, dt * (0.46 + 0.82 * support))
+	var arc := clampf(e.lane + (before + _pivot_speed) * 0.5 * dt, -1.0, 1.0) - e.lane
+	e.lane += arc
+	var escape := absf(arc)
+	if escape > 0.0 and e._edge(i, e.space) < -0.32:
+		# Quão bem o outro atleta corta o octógono limita a saída da grade.
+		e.space = move_toward(e.space, 0.0, escape * (0.54 - 0.18 * e._tr(side, "cage")))
+		if e.cage and absf(e.space) <= 0.83:
+			e._count_exchange(i, "escapes")
+	if escape > 0.0:
+		e._spend(i, escape * 0.0011)
+	return escape
+
+
 func _move(e: FightEngine, dt: float) -> void:
 	var ai := 1 - side
 	if e.t >= _read_at:
 		_goal = _target_distance(e, ai)
+		_pivot_goal = _read_exit(e, ai)
 		_read_at = e.t + clampf(0.86 - e._at(ai, "qi") * 0.005, 0.35, 0.85)
 	var speed := clampf(0.82 + e._at(side, "movimentacao") * 0.009, 0.55, 1.75)
 	speed *= e._support(side) * (0.6 if not guard.is_empty() else 1.0)
@@ -457,8 +498,9 @@ func _move(e: FightEngine, dt: float) -> void:
 		e.space = move_toward(e.space, 0.0, crossed * 0.50)
 		if e.cage and absf(e.space) <= 0.83:
 			e._count_exchange(side, "escapes")
+	var turned := _circle(e, ai, dt)
 	e.cage = not e.ring and absf(e.space) > 0.83
-	e.angle_edge = clampf(move_toward(e.angle_edge, 0.0, dt * 0.54) + e._edge(side, 1.06 * crossed), -1.0, 1.0)
+	e.angle_edge = clampf(move_toward(e.angle_edge, 0.0, dt * 0.54) + e._edge(side, 1.06 * (crossed - turned)), -1.0, 1.0)
 	if maxf(step.x, chase) > 0.2 and e.movement != "circular":
 		e.round_stats.back()[e.mover].pressure += dt
 		e.s[e.mover].total.pressure += dt
@@ -540,6 +582,16 @@ func _choose(e: FightEngine, i: int) -> String:
 		if e.rng.randf() < wrestle * 1.68 + 0.12 * e._tr(i, "throws"):
 			return "queda"
 		return e._clinch_pick(i, e.tie_owner, e._grip(e.tie_owner))
+	# Sofreu uma mão forte: com as costas na grade, encosta para
+	# interromper a série. Com espaço, volta a medir antes de se expor.
+	var state: Dictionary = e.s[i]
+	var danger := maxf(float(state.rock), float(state.shock) * 0.66)
+	if danger > 0.21 and _counter[i] <= 0.0:
+		var shelter := smoothstep(0.21, 0.74, danger) * (0.42 + 0.46 * e._savvy(i))
+		if roll < shelter:
+			if e.dist == 2 or (e.dist == 1 and e._edge(i, e.space) < -0.59):
+				return "clinch"
+			return "jab" if float(state.st) > 0.26 else "finta"
 	if e.dist > 0:
 		if roll < wrestle * float(e.TD_DIST[e.dist]) or (float(e.s[i].rock) > 0.46 and roll < 0.23):
 			return "queda"
@@ -713,6 +765,8 @@ func reset_position(e: FightEngine) -> void:
 		_note(I18n.t("Posição mudou"))
 	_slip = 0.0
 	_velocity = Vector2.ZERO
+	_pivot_speed = 0.0
+	_pivot_goal = 0.0
 	_link.fill(0.0)
 	_counter.fill(0.0)
 	if e.pos != "chao":

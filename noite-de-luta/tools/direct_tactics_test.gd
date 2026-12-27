@@ -84,6 +84,55 @@ func _match(a: Fighter, b: Fighter, i: int) -> void:
 	_expect(_choice_count(e, i, "bater") == 128, "Sem tempo para apertar uma chave no último segundo")
 
 
+func _footwork(a: Fighter, b: Fighter, i: int) -> void:
+	var e := FightEngine.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 106
+	e.setup(a, b, 3, false, rng)
+	e.begin_round()
+	e.set_control(1 - i)
+	e.plans[i].distancia = 1
+	e.plans[i].jogo = 0
+	var pilot := e._pilot
+	var before := rng.state
+	_expect(pilot._read_exit(e, i) == 0.0, "Sem perigo mede de frente")
+	pilot._repeated[1 - i] = 1.0
+	_expect(absf(pilot._read_exit(e, i)) > 0.0, "Circula ao reconhecer a sequência")
+	pilot._repeated[1 - i] = 0.0
+	e.space = e._edge(i, -0.90)
+	e.cage = true
+	pilot._pivot_goal = pilot._read_exit(e, i)
+	var angle := pilot._pivot_goal
+	pilot._circle(e, i, 0.07)
+	var first := absf(pilot._pivot_speed)
+	_expect(first > 0.0 and first < absf(angle), "Primeiro passo ganha velocidade com apoio")
+	pilot._pivot_goal = -angle
+	pilot._circle(e, i, 0.03)
+	_expect(angle * pilot._pivot_speed > 0.0, "Freia antes da inversão")
+	pilot._pivot_goal = angle
+	for step in 60:
+		pilot._move(e, 1.0 / 60.0)
+	_expect(absf(e.space) < 0.83 and absf(e.lane) > 0.06 and e.s[i].total.escapes == 1, "Sai da grade uma vez")
+	_expect(before == rng.state, "Passo não consome sorteios")
+	var healthy := absf(pilot._pivot_speed)
+	e.s[i].legs = 1.0
+	e.s[i].sting = 0.86
+	for step in 30:
+		pilot._circle(e, i, 1.0 / 60.0)
+	_expect(absf(pilot._pivot_speed) < healthy, "Perna castigada limita a saída")
+	e.s[i].legs = 0.0
+	e.s[i].sting = 0.0
+	e.space = e._edge(i, -0.96)
+	e.dist = 2
+	var clinches := _choice_count(e, i, "clinch")
+	e.s[i].rock = 0.86
+	_expect(_choice_count(e, i, "clinch") > clinches + 20, "Abalado procura a amarração")
+	e.dist = 0
+	_expect(_choice_count(e, i, "clinch") == 0, "Fora do alcance não tenta agarrar")
+	pilot.switch_to(i)
+	_expect(pilot._pivot_goal == 0.0 and pilot._pivot_speed == 0.0, "Trocar de lado encerra a saída")
+
+
 func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 701
@@ -91,5 +140,6 @@ func _initialize() -> void:
 	var b := FighterGenerator.make(w, "M77", 72.0)
 	for i in 2:
 		_match(a, b, i)
+		_footwork(a, b, i)
 	print("Leitura tática no controle direto · %d verificações, %d falhas" % [_checks, _errors])
 	quit(int(_errors > 0))

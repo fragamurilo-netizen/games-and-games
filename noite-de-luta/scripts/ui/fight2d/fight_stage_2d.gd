@@ -1504,7 +1504,7 @@ var bug := {}
 var _rng := RandomNumberGenerator.new()
 ## Árbitro: terceiro boneco, atrás da dupla.
 var ref: Rig2D
-## Manchas de sangue na lona: {x, z (0 perto da câmera, 1 longe), w}.
+## Marcas em coordenadas do piso, com velocidade de chegada e idade desde o toque.
 var stains: Array = []
 ## Replay do nocaute: últimos quadros gravados e o replay em andamento.
 var _hist: Array = []
@@ -1706,6 +1706,21 @@ var _plan_len := 4.0
 
 
 func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8102E")) -> void:
+	# Uma nova dupla pode aproveitar o palco. Nem o piso, nem o replay, nem
+	# a fração de uma gota pertencem à próxima luta.
+	stains.clear()
+	_drip_t.fill(0.0)
+	_fx.clear()
+	_trail.clear()
+	_hist.clear()
+	_history_seconds = 0.0
+	_rec_clock = 0.0
+	_record_tick = 0.0
+	_replayed = false
+	_best = {}
+	_reel.clear()
+	_hl_pending = {}
+	replay = {}
 	_direct = {}
 	_archive_stances = []
 	_direct_guard = Vector2.ZERO
@@ -3128,25 +3143,34 @@ static func _flight(v: Vector2, t: float, drag: float) -> Vector2:
 
 ## Um corte aberto solta um leque de gotas. Um raspão solta duas ou três.
 static func _drop_count(f: Dictionary) -> int:
-	return 4 + floori(17.0 * float(f.pw))
+	return 2 + floori(19.0 * clampf(float(f.pw), 0.0, 1.0))
 
 
+## Fragmentos do mesmo filamento saem em pares. A gota de trás é
+## menor, perde velocidade antes e fica suspensa por mais tempo.
 static func _drop_drag(sd: int, i: int) -> float:
-	return 1.9 - float((sd + i * 3) % 5) * 0.28
+	var parent := 0.29 + 0.71 * _hash01(sd + 59, i >> 1)
+	var mass := parent if i % 2 == 0 else parent * (0.21 + 0.38 * _hash01(sd, i + 641))
+	return 1.9 - 1.12 * mass
 
 
-static func _landing_x(v: Vector2, height: float, t0: float, t1: float, drag: float) -> float:
+static func _landing_time(v: Vector2, height: float, t0: float, t1: float, drag: float) -> float:
 	if _flight(v, t1, drag).y < height or _flight(v, t0, drag).y >= height:
 		return INF
-	# Só refina no quadro em que cruzou a lona. Mesmo no avanço rápido
-	# o ponto de contato independe do salto entre dois quadros.
-	for i in 12:
+	# Refina somente no quadro que cruzou a lona. Conservamos o tempo que
+	# sobrou no quadro, inclusive ao acelerar a transmissão.
+	for i in 17:
 		var mid := 0.5 * (t0 + t1)
 		if _flight(v, mid, drag).y < height:
 			t0 = mid
 		else:
 			t1 = mid
-	return _flight(v, t1, drag).x
+	return t1
+
+
+static func _landing_x(v: Vector2, height: float, t0: float, t1: float, drag: float) -> float:
+	var t := _landing_time(v, height, t0, t1, drag)
+	return _flight(v, t, drag).x if is_finite(t) else INF
 
 
 ## Posição e ângulo do protetor. Perde energia na colisão e rola até parar.
@@ -3173,9 +3197,13 @@ static func _mouthguard(height: float, t: float, side: float) -> Vector3:
 # Pingos pequenos perdem mais velocidade no ar. Os maiores carregam mais líquido.
 static func _drop_velocity(f: Dictionary, index: int) -> Vector2:
 	var sd := int(f.seed)
-	var mass := float((sd + index * 3) % 5) * 0.25
-	var angle := float(f.get("angle", -0.25)) + (_hash01(sd, index + 7) - 0.5) * (1.15 - 0.43 * mass)
-	var speed := (1.9 + 3.2 * _hash01(sd + 37, index)) * (0.52 + float(f.pw)) * (1.26 - 0.51 * mass)
+	var group := index >> 1
+	var mass := (1.9 - _drop_drag(sd, index)) / 1.12
+	var angle := float(f.get("angle", -0.25)) + (_hash01(sd, group + 7) - 0.5) * (1.13 - 0.38 * mass)
+	var speed := (2.4 + 3.1 * _hash01(sd + 37, group)) * (0.53 + float(f.pw)) * (1.14 - 0.34 * mass)
+	if index % 2 != 0:
+		angle += (_hash01(sd, index + 643) - 0.5) * 0.26
+		speed *= 0.82
 	return Vector2(float(f.v) * cos(angle), sin(angle)) * speed * float(f.get("speed_k", 1.0)) + Vector2(float(f.get("drift", 0.0)), 0.0)
 
 
@@ -3184,13 +3212,28 @@ static func _drop_velocity(f: Dictionary, index: int) -> Vector2:
 func _liquid_origin(r: Rig2D, fx: Dictionary) -> void:
 	fx["depth"] = -float(r.pose.get("orbit", 0.0))
 	# O desenho do atleta tem ainda um deslocamento no chão no grappling.
-	fx["y"] = maxf(0.0, float(fx.y) - float(r.pose.get("zz", 0.0)) * 0.35 * (1.0 + float(fx.depth) / _lens_distance))
+	fx["y"] = maxf(0.01, float(fx.y) - float(r.pose.get("zz", 0.0)) * 0.35 * (1.0 + float(fx.depth) / _lens_distance))
 	fx["yaw"] = 0.0 if AppSettings.reduce_motion or ring else _azimuth
 
 
-static func _spray_depth(f: Dictionary, n: int, dx: float) -> float:
-	var divergence := _hash01(int(f.seed), n + 69) - 0.5
-	return float(f.get("depth", 0.0)) + 0.49 * divergence * absf(dx)
+## Componente transversal do leque. O gancho imprime rotação e o raspão
+## desvia para o lado. A gota que cai na vertical ainda pode sair do plano.
+static func _drop_cross(f: Dictionary, n: int) -> float:
+	if f.kind == "drip":
+		return 0.0
+	var sd := int(f.seed)
+	var spread := (_hash01(sd, (n >> 1) + 69) - 0.5) * 0.87
+	spread += float(f.get("twist", 0.0)) + (_hash01(sd, n + 801) - 0.5) * 0.16
+	return spread * (1.1 + 3.2 * float(f.pw)) * float(f.get("speed_k", 1.0))
+
+
+static func _spray_depth(f: Dictionary, n: int, dx: float, t: float = -1.0) -> float:
+	var base := float(f.get("depth", 0.0))
+	if not f.get("film", false):
+		return base + 0.49 * (_hash01(int(f.seed), n + 69) - 0.5) * absf(dx)
+	var drag := _drop_drag(int(f.seed), n)
+	var travel := (1.0 - exp(-drag * t)) / drag if t >= 0.0 else absf(dx) / maxf(absf(_drop_velocity(f,n).x), 0.001)
+	return base + _drop_cross(f, n) * travel
 
 
 func _liquid_pos(f: Dictionary, dx: float, height: float, depth: float) -> Vector2:
@@ -3200,7 +3243,17 @@ func _liquid_pos(f: Dictionary, dx: float, height: float, depth: float) -> Vecto
 
 func _spot(x: float, width: float, seed_v: int, speed: float, depth_at: float = INF) -> void:
 	if stains.size() >= STAIN_LIMIT:
-		stains.pop_front()
+		# Os pingos menores e secos saem primeiro. Uma sequência de golpes
+		# não apaga uma poça grande que ainda recebe líquido no chão.
+		var low := INF
+		var oldest := 0
+		for k in stains.size():
+			var mark: Dictionary = stains[k]
+			var importance := float(mark.w) / (1.0 + 0.35 * float(mark.get("age", 0.0)))
+			if importance < low:
+				oldest = k
+				low = importance
+		stains.remove_at(oldest)
 	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
 	# Coordenadas no chão no instante do pouso. A câmera pode girar depois.
 	var depth := (_hash01(seed_v, 57) - 0.5) * (0.29 + 0.12 * minf(absf(speed), 5.0))
@@ -3209,44 +3262,95 @@ func _spot(x: float, width: float, seed_v: int, speed: float, depth_at: float = 
 	stains.append({"x": x, "depth": depth, "yaw": yaw, "w": width, "speed": speed, "seed": seed_v})
 
 
-func _tick_fx(delta: float) -> void:
+## A absorção no tecido depende do volume. A borda abre no instante do
+## contato, recua e se espalha lentamente pelos fios enquanto seca.
+## X = tamanho, Y = umidade, Z = alongamento, W = avanço dos satélites.
+static func _stain_state(m: Dictionary) -> Vector4:
+	var age := maxf(0.0, float(m.get("age", 0.0)))
+	var speed := Vector2(float(m.get("speed", 0.0)), float(m.get("cross", 0.0))).length()
+	var down := maxf(0.5, float(m.get("fall", 15.0)))
+	var pool := bool(m.get("pool", false))
+	var wet := exp(-age / (2.9 + minf(15.0, 72.0 * float(m.w))))
+	var stretch := 1.0 + 1.46 * smoothstep(0.02, 0.58, speed / down)
+	var burst := smoothstep(0.011, 0.16, age)
+	var spread := 1.0
+	if not pool:
+		spread = 0.46 + 0.54 * smoothstep(0.0, 0.053, age)
+		spread += 0.26 * sin(PI * minf(1.0, age / 0.146)) * smoothstep(1.0, 13.0, down)
+	return Vector4(spread * (1.0 + 0.13 * (1.0 - wet)), wet, stretch, burst)
+
+
+func _land(f: Dictionary, n: int, old: float) -> void:
+	var drip: bool = f.kind == "drip"
+	var v := Vector2(float(f.vx), float(f.get("vy", 0.0))) if drip else _drop_velocity(f, n)
+	var drag := 0.83 if drip else _drop_drag(int(f.seed), n)
+	var delay := _drop_delay(f, n)
+	var elapsed := float(f.t) - delay
+	if elapsed <= 0.0:
+		return
+	var t := _landing_time(v, float(f.y), maxf(0.0, old - delay), elapsed, drag)
+	if not is_finite(t):
+		return
+	var offset := _flight(v, t, drag).x
+	var depth := float(f.get("depth", 0.0)) if drip else _spray_depth(f, n, offset, t)
+	var drag_k := exp(-drag * t)
+	var down := v.y * drag_k + GRAVITY * (1.0 - drag_k) / drag
+	var mass := (1.9 - drag) / 1.12
+	var radius := (0.018 + 0.064 * mass) * (0.64 + 0.73 * float(f.pw))
+	if drip:
+		radius = 0.042 + 0.045 * float(f.pw)
+	radius *= 0.68 + 0.32 * smoothstep(1.0, 16.0, down)
+	_spot(float(f.x) + offset, radius, int(f.seed) + n * 17, v.x * drag_k, depth)
+	var mark: Dictionary = stains.back()
+	mark.yaw = f.get("yaw", mark.yaw)
+	mark.age = elapsed - t
+	mark.fall = down
+	if drip:
+		mark.drop = true
+	elif f.get("film", false):
+		mark.cross = _drop_cross(f, n) * drag_k
+	elif absf(offset) > 0.0001:
+		mark.cross = (depth - float(f.get("depth", 0.0))) * float(mark.speed) / offset
+
+
+func _age_floor(delta: float) -> void:
 	for mark: Dictionary in stains:
-		if float(mark.get("age", 0.0)) < 30.0:
-			mark["age"] = float(mark.get("age", 0.0)) + delta
+		var age := float(mark.get("age", 0.0))
+		if age < 90.0:
+			mark["age"] = age + delta
+
+
+func _tick_fx(delta: float) -> void:
+	_age_floor(delta)
 	for r: Rig2D in rigs:
 		r.bleed = maxf(0.0, r.bleed - delta * (0.13 if _between else 0.006))
 		if not r.pressure_2d.is_empty():
 			r.age_pressure(delta * (3.0 if _between else 1.0))
 		r.wear.tick(delta, r.bleed * smoothstep(0.05, 0.4, r.cut), _between)
+		if _between:
+			r.smear = move_toward(r.smear, 0.0, delta * 0.115)
+			r.glove_blood = move_toward(r.glove_blood, 0.0, delta * 0.043)
 		if AppSettings.injuries == 0:
 			r.advance_tracks(delta, _between)
 	if AppSettings.injuries == 0 and not _between and not _ended:
 		_bleed_fx(delta)
+	_advance_fx_clock(delta)
+	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["t"]) < float(FX_LIFE.get(String(f["kind"]), 0.5)))
+
+
+## Na interpolação da reprise uma gota pode tocar o chão entre dois
+## quadros gravados. Só as cópias dos efeitos são avançadas.
+func _advance_fx_clock(delta: float) -> void:
 	for f: Dictionary in _fx:
 		var old := float(f["t"])
 		f["t"] = old + delta
+		if AppSettings.injuries != 0:
+			continue
 		if f["kind"] == "blood":
 			for n in _drop_count(f):
-				var v := _drop_velocity(f, n)
-				var drag := _drop_drag(int(f.seed), n)
-				var delay := _drop_delay(f, n)
-				var offset := _landing_x(v, float(f.y), maxf(0.0, old - delay), maxf(0.0, float(f.t) - delay), drag)
-				if is_finite(offset):
-					var mass := (1.9 - drag) / 1.12
-					var radius := (0.018 + 0.072 * mass) * (0.64 + 0.73 * float(f.pw))
-					var depth := _spray_depth(f, n, offset)
-					_spot(float(f.x) + offset, radius, int(f.seed) + n * 17, v.x - drag * offset, depth)
-					stains.back().yaw = f.get("yaw", stains.back().yaw)
+				_land(f, n, old)
 		elif f["kind"] == "drip":
-			var initial := Vector2(float(f.vx), float(f.get("vy", 0.0)))
-			var offset := _landing_x(initial, float(f.y), old, float(f.t), 0.83)
-			if is_finite(offset):
-				var radius := (0.042 + 0.045 * float(f.pw)) * (0.73 + 0.27 * smoothstep(0.25, 5.0, float(f.y)))
-				_spot(float(f.x) + offset, radius, int(f.seed), initial.x - 0.83 * offset, float(f.get("depth", 0.0)))
-				stains.back()["drop"] = true
-				stains.back().yaw = f.get("yaw", stains.back().yaw)
-
-	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["t"]) < float(FX_LIFE.get(String(f["kind"]), 0.5)))
+			_land(f, 0, old)
 
 
 ## Sangue que não vem do golpe: pinga do queixo de quem sangra em pé e empoça embaixo da cabeça
@@ -3325,7 +3429,7 @@ func _pool(x: float, add: float, depth: float = 0.0) -> void:
 			stn["w"] = minf(0.56, sqrt(float(stn.w) * float(stn.w) + 0.27 * add))
 			stn["age"] = 0.0
 			return
-	_spot(x, 0.09, 31, 0.0, depth)
+	_spot(x, 0.09, 31 + absi(roundi(x * 199.0 + depth * 131.0)), 0.0, depth)
 	stains.back()["pool"] = true
 
 
@@ -3441,6 +3545,9 @@ func motion_cue() -> Dictionary:
 		"seconds":_act.get("dur",0.42), "cadence":b.get("cadence",100), "linked":_act.get("linked",false),
 		"intercept":b.get("intercept",""), "rhythm":Vector2(_rhythm_phase[0],_rhythm_phase[1]),
 		"td":TD_KIND.get(b.get("td",""), ""), "ok":b.get("ok",false)}
+	if not boxing and st.pos == "solto" and cue.type == "golpe" and actor in [0, 1]:
+		var defender := 1 - actor
+		cue.watch = _response.anticipate(defender, rigs[defender], _duel, _strain[defender])
 	if not boxing and st.pos == "solto" and cue.type in ["","move","pausa","estudo"]:
 		# Valores em coordenadas do próprio atleta, também no contracampo.
 		cue.read_a = _response.guard[0]
@@ -3604,6 +3711,10 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 				and following.k == _motion_replay.k and following.td == _motion_replay.td)
 		if same and following.p >= _motion_replay.p:
 			_motion_replay.p = lerpf(_motion_replay.p, following.p, f)
+			# Não antecipar a leitura do novo impacto ao interpolar a
+			# preparação com o quadro em que a luva finalmente chega.
+			if _motion_replay.has("watch") and following.has("watch") and following.p < following.at:
+				_motion_replay.watch = Vector4(_motion_replay.watch).lerp(following.watch, f)
 	_restore_damage(fr)
 	capture_tape = fr.get("capture", [])
 	if f > 0.001 and capture_tape.size() == 2 and (nxt.get("capture", []) as Array).size() == 2:
@@ -3688,8 +3799,8 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	if blend:
 		# Os efeitos andam junto: o estalo cresce, o sangue voa, sem pular de quadro em quadro.
 		var gap := maxf(0.0, float(nxt.get("at", 0.0)) - float(fr.get("at", 0.0)))
-		for fxd: Dictionary in _fx:
-			fxd["t"] = float(fxd["t"]) + gap * f
+		_age_floor(gap * f)
+		_advance_fx_clock(gap * f)
 	if mirror:
 		for fxd: Dictionary in _fx:
 			fxd["x"] = 2.0 * mc - float(fxd["x"])
@@ -8421,12 +8532,12 @@ func _tick_follow() -> void:
 			_fx.append({"t": 0.0, "kind": "hit", "x": hand.x, "y": -hand.y, "pw": pw, "z": "head", "v": -rd.dir,
 				"side": 1 - _winner, "local": offset, "slope": 0.86})
 			_emit_sweat(1 - _winner, hand, "head", pw, 0.86, rd.sheen * 0.54, _act_n + _follow_hit, false)
-		if rd.bleed > 0.09 or rd.cut > 0.0:
+		if touched and rd.cut > 0.0 and AppSettings.injuries == 0:
 			rd.bleed = minf(1.0, rd.bleed + 0.08)
 			(rigs[_winner] as Rig2D).glove_blood = minf(0.85, (rigs[_winner] as Rig2D).glove_blood + 0.1)
 			var sd := _rng.randi() % 1000
-			if touched and AppSettings.injuries == 0 and rd.bleed > 0.09:
-				var spray := {"t": 0.0, "kind": "blood", "x": hand.x, "y": -hand.y, "angle": 0.82,
+			if rd.bleed > 0.09:
+				var spray := {"t": 0.0, "kind": "blood", "x": hand.x, "y": -hand.y, "angle": 0.82, "film": true,
 					"pw": minf(0.5, rd.bleed), "v": -rd.dir, "seed": sd}
 				_liquid_origin(rd, spray)
 				_fx.append(spray)
@@ -8458,8 +8569,13 @@ func _life(s: Dictionary, poses: Array) -> void:
 		r.feet_tap["fl"] = 0.0
 		# Piscada a cada três ou quatro segundos (cada um no seu tempo) e a boca que abre com o
 		# cansaço, no ritmo da respiração.
-		var bp := fmod(_time * (0.27 + 0.035 * float(i)) + float(m["phase"]) * 0.37, 1.0)
-		r.blink = 1.0 if bp < 0.045 or (bp > 0.5 and bp < 0.52 and int(_time * 0.27) % 3 == 0) else 0.0
+		var bp := _time * (0.27 + 0.035 * float(i)) + float(m["phase"]) * 0.37
+		# Fechamento rápido, abertura mais lenta. Variar o intervalo sem
+		# sorteio e evitar piscar voluntariamente em plena troca.
+		var rest := 1.0 - smoothstep(0.08, 0.69, _eng)
+		var pivot := 0.13 + 0.42 * _hash01(floori(bp), i)
+		var t_eye := (fposmod(bp, 1.0) - pivot) / (0.27 + 0.035 * float(i))
+		r.blink = smoothstep(-0.052, -0.006, t_eye) * (1.0 - smoothstep(0.022, 0.122 + 0.053*tired, t_eye)) * rest
 		# Quem bate aperta o olho mirando até o contato e solta depois (1.75).
 		r.effort = 0.0
 		if String(_act.get("type", "")) in ["golpe", "gnp"] and int(_act.get("side", -1)) == i:
@@ -10106,7 +10222,7 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 				_add(pd, {"spine": 11.0 * pw, "x": -0.5 * pw, "rib": -0.8}, snap)
 				_add(pd, {"torso": 15.0 * pw, "crouch": 0.19 * pw, "head": 10.0, "x": -0.23 * pw}, absorb)
 				_add(pd, {"na_s": -29.0, "na_e": 26.0, "fa_s": -23.0}, absorb + 0.45 * recover)
-			"leg":
+			"leg", "legs":
 				# A perna da frente cede de lado e o peso cai na de trás.
 				_add(pd, _resolve(rd, dir, {"Ll_k": 46.0 * pw, "Ll_h": -16.0, "rot": 4.0 * pw}), snap)
 				_add(pd, _resolve(rd, dir, {"Rl_k": 16.0, "crouch": 0.22 * pw, "torso": -8.0, "x": -0.28}), absorb)
@@ -10995,6 +11111,10 @@ static func _head_axis(kind: String, slope: float, offset: float) -> Vector2:
 	return Vector2(clampf(pitch,-0.84,1.28),spin)
 
 
+static func _uses_glove(kind: String) -> bool:
+	return kind not in KICKS and kind not in SPINS and not kind.begins_with("cotovel") and not kind.begins_with("joelh")
+
+
 ## Contato na pose de extensão: som, reação do corpo, suor e resposta da torcida.
 func _impact() -> void:
 	var b: Dictionary = _act["b"]
@@ -11153,6 +11273,17 @@ func _impact() -> void:
 	var transferred := lerpf(dmg * impulse, clampf(float(b.get("impulse", dmg * impulse)), 0.0, 1.6), 0.39)
 	var glanced := String(b.get("impact_kind", "")) == "glance"
 	if tip_contact:
+		var tool := String(b.get("k", b.get("gk", "")))
+		var striker: Rig2D = rigs[1 - d]
+		if AppSettings.injuries == 0 and striker.glove_blood > 0.03 and _uses_glove(tool):
+			# O contato seguinte retira parte do filme na luva. A pele recebe
+			# uma marca de transferência, sem criar outro corte ou uma nuvem.
+			var residue := striker.glove_blood * minf(0.18, transferred * (0.063 if glanced else 0.13))
+			striker.glove_blood -= residue
+			if surface == "body":
+				rd.smear = minf(1.0, rd.smear + residue)
+			elif surface == "head" and rd.cut > 0.0:
+				rd.wear.splash(residue * 0.4)
 		rd.register_pressure(surface, local, transferred * (0.47 if glanced else 1.0))
 		_mark_skin(rd, surface, local, transferred * (0.5 if glanced else 1.0))
 		_fx.append({"t": 0.0, "kind": "hit", "x": fx, "y": fy, "pw": transferred, "z": surface,
@@ -11162,7 +11293,8 @@ func _impact() -> void:
 	if site >= FightDamage.SITES.size():
 		site = -1
 	var active := rd.local_flow(site) if site >= 0 else rd.bleed
-	if z == "head" and active > 0.09 and AppSettings.injuries == 0:
+	var open := rd.cut > 0.0 and (site < 0 or rd.sites.is_empty() or (site < rd.sites.size() and float(rd.sites[site]) > 0.0))
+	if z == "head" and open and active > 0.09 and AppSettings.injuries == 0:
 		var sd := _rng.randi() % 1000
 		var wound: Vector2 = FightDamage.SITES[site] if site >= 0 else rd.wound
 		var wound_origin := basis * (rd.wound_anchor(wound) * Rig2D.R_HEAD)
@@ -11172,8 +11304,7 @@ func _impact() -> void:
 			var kind := String(b.get("k", b.get("gk", "")))
 			var attacker: Rig2D = rigs[1 - d]
 			var load := minf(1.0, active * (0.62 + 0.67 * transferred) * (0.58 if glanced else 1.0))
-			var glove := kind not in KICKS and kind not in SPINS and not kind.begins_with("cotovel") and not kind.begins_with("joelh")
-			if glove:
+			if _uses_glove(kind):
 				attacker.glove_blood = minf(0.85, attacker.glove_blood + load * 0.17)
 			if type == "gnp" or String(st["pos"]) == "clinch":
 				attacker.smear = minf(1.0, attacker.smear + load * 0.07)
@@ -11187,7 +11318,8 @@ func _impact() -> void:
 				angle = 0.62
 			angle = lerpf(angle, asin(clampf(motion.y, -0.93, 0.93)), 0.71 if glanced else 0.39)
 			var drift := clampf(float(_vel[d]) * 0.46, -1.6, 1.6)
-			var spray := {"speed_k": _ejection_speed(d, transferred), "angle": angle, "drift": drift, "t": 0.0,
+			var twist := float(Vector2(_act.get("head_axis", Vector2.ZERO)).y) * (0.54 if glanced else 0.34)
+			var spray := {"twist": twist, "speed_k": _ejection_speed(d, transferred), "angle": angle, "drift": drift, "t": 0.0,
 				"kind": "blood", "x": wound_origin.x, "y": -wound_origin.y, "pw": flow, "v": away, "seed": sd, "film": true}
 			_liquid_origin(rd, spray)
 			_fx.append(spray)
@@ -11622,6 +11754,30 @@ func _blot(center: Vector2, ax: Vector2, ay: Vector2, col: Color, step: int = 1)
 		_stain_idx.append(first + i + 1)
 
 
+## A borda absorvida se espalha pelos fios. Contorno e reflexos ficam
+## presos à poça. Todos os triângulos fazem parte do mesmo lote do piso.
+func _pool_on_canvas(p: Vector2, sw: float, ratio: float, seed_v: int, wet: float, stain: Color) -> void:
+	var first := _stain_pts.size()
+	var axis := Vector2(sw * 1.12, 0.0)
+	var across := Vector2(0.0, sw * ratio)
+	var count := 12 if sw < 9.0 else 24
+	_stain_pts.append(p)
+	_stain_cols.append(Color(stain.darkened(0.38), 0.77 + 0.20 * wet))
+	for i in count:
+		var theta := float(i) * TAU / float(count)
+		var edge := axis * cos(theta) + across * sin(theta)
+		edge *= 0.86 + 0.27 * _hash01(seed_v, i) + 0.09 * sin(theta * 3.0 + seed_v)
+		_stain_pts.append(p + edge)
+		_stain_pts.append(p + edge * (1.18 + 0.18 * _hash01(seed_v + 1, i)))
+		_stain_cols.append(stain)
+		_stain_cols.append(Color(stain, 0.0))
+		var a := first + 1 + 2 * i
+		var b := first + 1 + 2 * ((i + 1) % count)
+		_stain_idx.append_array(PackedInt32Array([first, a, b, a, a+1, b, b, a+1, b+1]))
+	if wet > 0.06:
+		_blot(p - axis * 0.25 - across * 0.29, axis * 0.21, across * 0.09, Color(1.0, 0.75, 0.7, 0.19 * wet))
+
+
 ## Sangue na lona. A gota que caiu inclinada fica comprida e aponta para onde
 ## ia. A mancha seca escurece e perde o brilho.
 func _draw_stains() -> void:
@@ -11638,28 +11794,29 @@ func _draw_stains() -> void:
 		var sw := maxf(0.55, float(stn.w) * _U * _lens_distance / (_lens_distance + plane_depth))
 		if sp.x < -_U * 2.0 or sp.x > size.x + _U * 2.0:
 			continue
-		var age := float(stn.get("age", 0.0))
-		if stn.get("drop", false):
-			# Ao tocar a lona, alarga depressa, recua e seca de fora para dentro.
-			sw *= 0.46 + 0.54 * smoothstep(0.0, 0.063, age) + 0.29 * sin(PI * minf(1.0, age / 0.17))
-		var wet := exp(-age * 0.145)
-		var stain := Color(0.215, 0.061, 0.049, 0.61).lerp(Color(0.45, 0.014, 0.024, 0.9), wet)
+		var state := _stain_state(stn)
+		sw *= state.x
+		var wet := state.y
+		var stain := Color(0.226, 0.063, 0.054, 0.66).lerp(Color(0.48, 0.018, 0.029, 0.94), wet)
 		if bool(stn.get("pool", false)):
-			# Poça: mais escura no meio, borda irregular e um brilho molhado de refletor.
-			_blot(sp, Vector2(sw * 1.15, 0), Vector2(0, sw * 0.34), Color(stain, 0.53))
-			_blot(sp + Vector2(-sw * 0.62, sw * 0.10), Vector2(sw * 0.44, 0), Vector2(0, sw * 0.17), Color(stain, 0.50))
-			_blot(sp + Vector2(sw * 0.70, -sw * 0.07), Vector2(sw * 0.38, 0), Vector2(0, sw * 0.13), Color(stain, 0.50))
-			_blot(sp + Vector2(-sw * 0.1, 0), Vector2(sw * 0.75, 0), Vector2(0, sw * 0.22), Color(0.3, 0.01, 0.02, 0.7))
-			_blot(sp + Vector2(-sw * 0.25, -sw * 0.06), Vector2(sw * 0.22, 0), Vector2(0, sw * 0.04), Color(1.0, 0.75, 0.7, 0.18 * wet))
+			var ratio := clampf(_lens_height / (_lens_distance + plane_depth), 0.15, 0.53)
+			_pool_on_canvas(sp, sw, ratio, int(stn.get("seed", 0)), wet, stain)
 			continue
-		var speed := float(stn.get("speed", 0.0))
-		var fall_dir := Vector2.RIGHT.rotated(-yaw)
-		var edge := _proj(floor_pt.x + fall_dir.x, 0.0, floor_pt.y + fall_dir.y)
-		var axis := (edge - sp).normalized() * sw * (1.0 + minf(absf(speed), 4.0) * 0.17)
-		var across := -axis.normalized().orthogonal() * maxf(0.43, sw * clampf(_lens_height / (_lens_distance + plane_depth), 0.15, 0.53))
+		var speed := Vector2(float(stn.get("speed", 0.0)), float(stn.get("cross", 0.0)))
+		var fall_dir := (speed.normalized() if speed.length_squared() > 0.001 else Vector2.RIGHT).rotated(-yaw)
+		# Projeta as duas direções do tecido, inclusive se a cauda aponta
+		# para a câmera. A gota se alonga com o ângulo de incidência.
+		var edge := floor_pt + fall_dir * float(stn.w)
+		var rim := floor_pt + fall_dir.orthogonal() * float(stn.w)
+		var axis := (_proj(edge.x, 0.0, edge.y) - sp) * state.x * state.z
+		var across := (_proj(rim.x, 0.0, rim.y) - sp) * state.x / sqrt(state.z)
+		if axis.length() < 0.55:
+			axis = axis.normalized() * 0.55
+		if across.length() < 0.43:
+			across = across.normalized() * 0.43
 		var sd := int(stn.get("seed", 0))
 		if stn.get("drop", false) and sw > 1.1:
-			var advance := smoothstep(0.013, 0.18, age)
+			var advance := state.w
 			for idx in 5:
 				var angle := (float(idx) + _hash01(sd, idx) * 0.71) * TAU / 5.0
 				var radial := axis * cos(angle) + across * sin(angle)
@@ -11670,10 +11827,10 @@ func _draw_stains() -> void:
 			_blot(sp, axis * 1.31, across * 1.28, Color(0.34, 0.032, 0.04, 0.17))
 		_blot(sp, axis, across, stain)
 		if sw > 1.5:
-			var sgn := -1.0 if speed < 0 else 1.0
-			_blot(sp + axis * sgn * 0.82, axis * 0.58, across * 0.63, Color(stain, stain.a * 0.68))
+			_blot(sp + axis * 0.72, axis * 0.58, across * 0.57, Color(stain, stain.a * 0.57))
 			for k in 3:
-				var offset := axis * sgn * (0.58 + 1.83 * _hash01(sd, k)) + across * (4.0 * _hash01(sd, k + 4) - 2.0)
+				var offset := axis * (0.58 + 1.83 * _hash01(sd, k)) + across * (4.0 * _hash01(sd, k + 4) - 2.0)
+				offset *= state.w
 				var speck := maxf(0.5, sw * (0.08 + 0.12 * _hash01(sd, k + 7)))
 				_blot(sp + offset, axis.normalized() * speck * 1.5, across.normalized() * speck * 0.8, stain, 3)
 			if wet > 0.1:
@@ -14500,7 +14657,10 @@ func _draw_trail(ox: float) -> void:
 static func _drop_delay(f: Dictionary, index: int) -> float:
 	if index == 0 or not f.get("film", false):
 		return 0.0
-	return (0.004 + 0.019 * _hash01(int(f.seed), 141 + index)) * (1.14 - 0.51 * float(f.pw))
+	var lag := 0.012 * _hash01(int(f.seed), 141 + (index >> 1)) if index > 1 else 0.0
+	if index % 2 != 0:
+		lag += 0.005 + 0.009 * _hash01(int(f.seed), 153 + index)
+	return lag * (1.14 - 0.51 * float(f.pw))
 
 
 ## O rastro segue o arco projetado nas duas pontas. A luminosidade muda
@@ -14519,14 +14679,14 @@ func _blood_in_air(f: Dictionary, age: float, pw: float) -> void:
 		var shift := _flight(v, t, drag)
 		if shift.y >= origin_y:
 			continue
-		var z := depth if drip else _spray_depth(f, i, shift.x)
+		var z := depth if drip else _spray_depth(f, i, shift.x, t)
 		var q := _liquid_pos(f, shift.x, origin_y - shift.y, z)
 		var mass := 1.0 if drip else (1.9 - drag) / 1.12
 		var radius := (0.018 + 0.012 * pw) if drip else (0.009 + 0.013 * pw) * (0.58 + 0.82 * mass)
 		radius = maxf(0.59 / _vzd, radius * _U * _lens_distance / (_lens_distance + z))
 		var delta := minf(t, 0.0026 + 0.0027 * mass)
 		var prev := _flight(v, t - delta, drag)
-		var zo := depth if drip else _spray_depth(f, i, prev.x)
+		var zo := depth if drip else _spray_depth(f, i, prev.x, t - delta)
 		var tail := _liquid_pos(f, prev.x, origin_y - prev.y, zo)
 		var axis := q - tail
 		var tint := Color(0.58, 0.017, 0.035, 0.94).lerp(Color(0.36, 0.011, 0.021, 0.81), clampf(0.31 * (z - depth), 0.0, 1.0))
@@ -14540,7 +14700,7 @@ func _blood_in_air(f: Dictionary, age: float, pw: float) -> void:
 				var fine_v := v.rotated((_hash01(sd,i+351)-0.5)*0.28)*0.91
 				var fine := _flight(fine_v,t,drag*2.41)
 				if fine.y < origin_y:
-					var sat := _liquid_pos(f,fine.x,origin_y-fine.y,_spray_depth(f,i,fine.x))
+					var sat := _liquid_pos(f,fine.x,origin_y-fine.y,_spray_depth(f,i,fine.x,t))
 					var opacity := smoothstep(0.009,0.033,t)*(1.0-smoothstep(0.057,0.196,t))
 					_ci.draw_circle(sat,maxf(0.416/_vzd, radius*0.586),Color(0.579,0.061,0.043,0.67*opacity),true,-1.0,true)
 		_ci.draw_circle(q, radius, tint)
@@ -14669,10 +14829,43 @@ func _emit_sweat(d: int, source: Vector2, zone: String, energy: float, slope: fl
 		angle = clampf(angle, -0.28, 0.28)
 	var f := {"kind": "sweat", "x": source.x, "y": -source.y, "t": 0.0, "seed": sd, "v": -r.dir,
 		"water": water, "angle": angle, "pw": _ejection_speed(d, energy), "block": blocked,
+		"twist": Vector2(_act.get("head_axis", Vector2.ZERO)).y if zone == "head" and not blocked else 0.0,
 		"drift": clampf(float(_vel[d]) * 0.71, -1.9, 1.9)}
 	_liquid_origin(r, f)
 	_fx.append(f)
 	r.sheen = maxf(0.0, r.sheen - water * 0.089)
+
+
+## Mesma velocidade de lançamento nas duas câmeras. A gota fina se
+## desprende na mesma lateral do filamento. A defesa desvia pelos lados
+## do antebraço, enquanto a queda levanta um leque rente ao piso.
+static func _sweat_velocity(f: Dictionary, i: int, mass: float) -> Vector3:
+	var sd := int(f.seed)
+	var group := i >> 1
+	var fine := i % 2 != 0
+	var angle := float(f.get("angle", 0.0))
+	var spread := _hash01(sd, group + 29) - 0.5
+	if fine:
+		spread += 0.11 * (_hash01(sd, i + 137) - 0.5)
+	var theta := angle + spread * (1.65 - mass * 0.39) - 0.27 * cos(angle)
+	var dz := 0.13 + 0.44 * _hash01(sd, group + 89)
+	if f.get("block", false):
+		theta += 1.17 if group % 2 == 0 else -1.17
+		dz += 0.34
+	elif f.get("mat", false):
+		theta = -0.48 + spread * 0.59
+		if group % 2 == 1:
+			theta = -PI - theta
+		dz += 0.16
+	else:
+		dz += absf(float(f.get("twist", 0.0))) * 0.28
+	var speed := (9.2 + 9.3 * _hash01(sd, group + 55)) * float(f.pw) * (1.0 - mass * 0.47)
+	if fine:
+		dz += 0.09 * (_hash01(sd, i + 637) - 0.5)
+	var launch := Vector3(float(f.v) * cos(theta), sin(theta), dz if group % 2 == 0 else -dz)
+	var flow := launch.normalized() * speed
+	flow.x += float(f.get("drift", 0.0))
+	return flow
 
 
 ## O mesmo lote de gotas é desenhado em dois planos. O índice de cada
@@ -14690,13 +14883,11 @@ func _draw_sweat_pass(behind: bool) -> void:
 		var sd := int(f.seed)
 		var elapsed := float(f.t)
 		var blocked := bool(f.get("block", false))
-		var floor_spray := bool(f.get("mat", false))
-		var angle := float(f.get("angle", 0.0))
 		var count := clampi(roundi(1.0 + wet * minf(1.0, float(f.pw)) * 53.0), 2, 52)
 		if _quality_level == FightQuality.PERFORMANCE:
 			count = mini(count,24)
 		for i in count:
-			if (i % 3 == 1) != behind:
+			if ((i >> 1) % 2 == 0) != behind:
 				continue
 			# A gota menor se desprende da maior e desacelera mais no ar.
 			var group := i >> 1
@@ -14711,21 +14902,7 @@ func _draw_sweat_pass(behind: bool) -> void:
 			if t >= life:
 				continue
 			var drag := lerpf(7.3, 1.8, mass)
-			var spread := _hash01(sd, group + 29) - 0.5
-			if small:
-				spread += 0.11 * (_hash01(sd, i + 137) - 0.5)
-			# Na guarda as gotas escapam pelas laterais do antebraço.
-			var theta := angle + spread * (1.74 - mass * 0.44) - 0.31 * cos(angle)
-			if blocked:
-				theta += 1.17 if group % 2 == 0 else -1.17
-			if floor_spray:
-				theta = -0.54 + spread * 0.7
-				if group % 2 == 1:
-					theta = -PI - theta
-			var speed := (9.2 + 9.3 * _hash01(sd, group + 55)) * float(f.pw) * (1.0 - mass * 0.47)
-			var v := Vector2(float(f.v) * cos(theta), sin(theta)) * speed + Vector2(float(f.get("drift", 0.0)), 0.0)
-			var dz := (0.12 + 0.45 * _hash01(sd, i + 89)) * (1.0 if behind else -1.0)
-			var flow := Vector3(v.x, v.y, speed * dz)
+			var flow := _sweat_velocity(f, i, mass)
 			var shift := _sweat_flight(flow, t, drag)
 			var height := float(f.y) - shift.y
 			if height <= 0.0:

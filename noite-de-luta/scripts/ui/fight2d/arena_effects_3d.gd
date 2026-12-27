@@ -7,12 +7,11 @@ const BLOOD_LIMIT := 110
 const FLOOR_LIMIT := 96
 ## A gota e a marca são desenhadas maiores do que são: na distância da transmissão, e na tela do
 ## celular, o sangue no tamanho real some. A trajetória e o lugar do pouso continuam os da luta.
-const DROP_SIZE := 1.55
+const DROP_SIZE := 1.02
 const MARK_SIZE := 1.28
 const SWEAT_SIZE := 1.4
 var _water: MultiMesh
 var _water_limit := WATER_LIMIT
-static var _print_cache: Texture2D
 var _red: MultiMesh
 var _floor: MultiMesh
 var _gum: MeshInstance3D
@@ -73,40 +72,6 @@ static func _batch(parent: Node, mesh: Mesh, material: Material, count: int) -> 
 	return mm
 
 
-## Bordas irregulares, núcleo escuro e alguns respingos satélites por marca.
-static func _imprint() -> Texture2D:
-	if _print_cache != null:
-		return _print_cache
-	var img := Image.create(96,96,true,Image.FORMAT_RGBA8)
-	img.fill(Color.TRANSPARENT)
-	for y in 96:
-		for x in 96:
-			var p := Vector2(x-47.5,y-47.5)/48.0
-			# A parte densa desacelera no tecido. A cauda fina acompanha
-			# a velocidade horizontal da gota em _marks.
-			var grain := FightStage2D._hash01(x+1707,y)
-			var wave := sin(13.0*p.y+1.4*cos(p.x*21.0))
-			var core := Vector2((p.x+0.062)*1.14,p.y+wave*0.017)
-			var r := core.length()+0.013*wave+(grain-0.5)*0.068
-			var tail := Vector2((p.x-0.274)*0.51,p.y+0.064*sin(p.x*10.0)).length()
-			r = minf(r,tail+0.283+0.132*p.x+grain*0.047)
-			var opacity := 1.0-smoothstep(0.376,0.487,r)
-			var bright := 0.684+grain*0.146+0.15*smoothstep(0.268,0.423,r)
-			if opacity > 0.0:
-				img.set_pixel(x,y,Color(bright,bright,bright,opacity))
-	for k in 21:
-		var pt := Vector2.from_angle(k*2.39)*(22.0+FightStage2D._hash01(98,k)*20.0)+Vector2(49,48)
-		var radius := 0.84+2.54*pow(FightStage2D._hash01(931,k),2)
-		for y in range(-4,5):
-			for x in range(-4,5):
-				var d := Vector2(x*0.91,y).length()
-				if d < radius:
-					img.set_pixel(int(pt.x)+x,int(pt.y)+y,Color(0.79,0.79,0.79,minf(0.97,radius-d)))
-	img.generate_mipmaps()
-	_print_cache = ImageTexture.create_from_image(img)
-	return _print_cache
-
-
 func setup(parent: Node) -> void:
 	var bead := SphereMesh.new()
 	bead.radius = 0.5
@@ -122,17 +87,13 @@ func setup(parent: Node) -> void:
 	_water = _batch(parent,bead,water,_water_limit)
 	var liquid := StandardMaterial3D.new()
 	liquid.vertex_color_use_as_albedo = true
-	liquid.roughness = 0.28
-	liquid.metallic_specular = 0.36
+	liquid.roughness = 0.39
+	liquid.metallic_specular = 0.26
 	_red = _batch(parent,bead,liquid,BLOOD_LIMIT)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
-	var stain := StandardMaterial3D.new()
-	stain.vertex_color_use_as_albedo = true
-	stain.albedo_texture = _imprint()
-	stain.roughness = 0.34
-	stain.metallic_specular = 0.6
-	stain.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var stain := ShaderMaterial.new()
+	stain.shader = preload("res://scripts/ui/fight2d/stain_3d.gdshader")
 	stain.render_priority = 4
 	_floor = _batch(parent,plane,stain,FLOOR_LIMIT)
 	var gum := TorusMesh.new()
@@ -172,15 +133,20 @@ func _blood(e: Dictionary, index: int) -> int:
 		var p := FightStage2D._flight(velocity,t,drag)
 		if p.y >= origin.y:
 			continue
-		var tail := FightStage2D._flight(velocity,maxf(0.0,t-0.007),drag)
+		var mass := 0.85 if drip else clampf((1.9-drag)/1.12,0.0,1.0)
+		var exposure := 0.0 if AppSettings.reduce_motion else 0.0022 + 0.0012 * mass
+		var before := maxf(0.0, t - exposure)
+		var tail := FightStage2D._flight(velocity,before,drag)
 		var head := origin + Vector3(p.x,-p.y,0)
 		var back := origin + Vector3(tail.x,-tail.y,0)
 		if not drip:
-			head.z = -FightStage2D._spray_depth(e,i,p.x)
-			back.z = -FightStage2D._spray_depth(e,i,tail.x)
-		var mass := 0.85 if drip else clampf((1.9-drag)/1.12,0.0,1.0)
-		var width := (0.019+0.030*mass)*(0.84+float(e.pw)*0.36)*DROP_SIZE
-		_bead(_red,index,head,back,width,Color("#74090F").lerp(Color("#C2121C"),mass))
+			head.z = -FightStage2D._spray_depth(e,i,p.x,t)
+			back.z = -FightStage2D._spray_depth(e,i,tail.x,before)
+		var width := (0.015 + 0.027 * mass) * (0.76 + float(e.pw) * 0.44) * DROP_SIZE
+		# O centro ponderado segue a trajetória. O fio é curto quando a gota
+		# perde velocidade perto do ápice, e segue a tangente na descida.
+		var ink := Color("#A8141D").lerp(Color("#6A050D"), mass)
+		_bead(_red,index,head,back,width,ink)
 		index += 1
 	return index
 
@@ -191,10 +157,8 @@ func _sweat(e: Dictionary, index: int) -> int:
 	var wet := float(e.water)
 	var seed_v := int(e.seed)
 	var blocked := bool(e.get("block",false))
-	var floor_spray := bool(e.get("mat",false))
 	var origin := Vector3(float(e.x),float(e.y),-float(e.get("depth",0.0)))
 	var count := clampi(roundi(1.0+wet*minf(1.0,float(e.pw))*78.0),2,_water_limit)
-	var angle := float(e.get("angle",0.0))
 	for i in count:
 		if index >= _water_limit:
 			break
@@ -206,24 +170,11 @@ func _sweat(e: Dictionary, index: int) -> int:
 		if t <= 0.0 or t >= life:
 			continue
 		var drag := lerpf(7.3,1.8,mass)
-		var spread := FightStage2D._hash01(seed_v,group+29)-0.5
-		if small:
-			spread += 0.11*(FightStage2D._hash01(seed_v,i+137)-0.5)
-		var theta := angle + spread*(1.74-mass*0.44)-0.31*cos(angle)
-		if blocked:
-			theta += 1.17 if group%2 == 0 else -1.17
-		if floor_spray:
-			theta = -0.54+spread*0.7
-			if group%2 == 1:
-				theta = -PI-theta
-		var speed := (9.2+9.3*FightStage2D._hash01(seed_v,group+55))*float(e.pw)*(1.0-mass*0.47)
-		var dz := (0.12+0.45*FightStage2D._hash01(seed_v,i+89))*(1.0 if i%3 == 1 else -1.0)
-		var flow := Vector3(float(e.v)*cos(theta),sin(theta),dz)*speed
-		flow.x += float(e.get("drift",0.0))
+		var flow := FightStage2D._sweat_velocity(e,i,mass)
 		var p := origin + FightStage2D._sweat_flight(flow,t,drag)*Vector3(1,-1,-1)
 		if p.y < 0.02:
 			continue
-		var tail := origin + FightStage2D._sweat_flight(flow,maxf(0.0,t-0.0027),drag)*Vector3(1,-1,-1)
+		var tail := origin + FightStage2D._sweat_flight(flow,maxf(0.0,t-0.0024-0.0015*mass),drag)*Vector3(1,-1,-1)
 		var alpha := (0.41+0.48*wet)*(1.0-smoothstep(0.18*life,life,t))
 		alpha *= smoothstep(0.0,0.019,t)*(0.84+0.16*cos(48.0*t+seed_v+i*0.83))
 		var glint := maxf(0.0,cos(53.0*t+group*1.97))
@@ -238,22 +189,16 @@ func _marks(stains: Array) -> void:
 	_floor.visible_instance_count = count
 	for i in count:
 		var m: Dictionary = stains[i]
-		var age := float(m.get("age",0.0))
-		var velocity := float(m.get("speed",0.0))
-		var jitter := FightStage2D._hash01(int(m.seed),69)-0.5
-		var direction := atan2(jitter,velocity)+jitter*lerpf(3.5,0.54,smoothstep(0.0,2.7,absf(velocity)))
+		var state := FightStage2D._stain_state(m)
+		var speed := Vector2(float(m.get("speed", 0.0)), float(m.get("cross", 0.0)))
+		var variation := FightStage2D._hash01(int(m.seed),69)
+		var direction := speed.angle() if speed.length_squared() > 0.001 else TAU * variation
 		var pool := bool(m.get("pool",false))
-		var width := float(m.w)*(5.2 if pool else 3.95)*MARK_SIZE*lerpf(0.55,1.0,smoothstep(0.0,0.074,age))
-		var center := Vector3(float(m.x),0.040+0.00019*i,-float(m.get("depth",0.0)))
-		var stretch := 1.0+0.91*smoothstep(0.18,3.7,absf(velocity))
-		var basis := Basis(Vector3.UP,direction).scaled_local(Vector3(width*stretch,1,width/sqrt(stretch)))
-		# Fresco é vermelho vivo e brilha; em meio minuto escurece e perde o brilho no pano.
-		var ink := Color("#A80C17").lerp(Color("#4A1016"),smoothstep(0.8,26.0,age))
-		if pool:
-			# A poça embaixo da cabeça continua escura e molhada.
-			ink = Color("#7A0912").lerp(Color("#3A0A0F"),smoothstep(2.0,40.0,age))
+		var width := float(m.w) * (4.12 if pool else 3.95) * MARK_SIZE * state.x
+		var center := Vector3(float(m.x),0.035,-float(m.get("depth",0.0)))
+		var basis := Basis(Vector3.UP,direction).scaled_local(Vector3(width * state.z,1,width / sqrt(state.z)))
 		_floor.set_instance_transform(i,Transform3D(basis,center))
-		_floor.set_instance_color(i,ink)
+		_floor.set_instance_color(i,Color(state.y,variation,state.w,1.0 if pool else 0.0))
 
 
 func frame(events: Array, stains: Array) -> void:

@@ -42,6 +42,7 @@ static func prepare(targets: Array, rigs: Array, cue: Dictionary) -> void:
 		var hands := maxf(rig.hand_near.y,rig.hand_far.y)
 		var tie := squeeze * smoothstep(0.0,0.62,hands)
 		me["shoot"] = drive if actor == i else 0.0
+		me["penetration"] = low and actor == i and (stopped or p < 0.65)
 		me["frame"] = drive if actor != i else 0.0
 		me["fall"] = _envelope(p,0.16,0.35,0.47,0.70) if entry and not low and actor != i else 0.0
 		var influence := maxf(tie,drive)
@@ -163,9 +164,11 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 		var grip := smoothstep(0.02,0.85,state.y)
 		if float(pair.shoot)>0.0:
 			# A mão fecha por trás da coxa e o cotovelo fica por fora.
-			var hook := hips + (flank*0.528 + front*0.17 - Vector3.UP*0.584)*unit
-			target = wrist.lerp(hook,0.32+0.57*grip)
-			bend = flank*0.87 + Vector3.DOWN*0.49
+			# O quadril está no centro do tronco. A luva precisa contornar
+			# a largura da bacia e o tecido antes de a palma girar para dentro.
+			var hook := hips + flank*float(pair.foe_u)*1.188 - (front*0.074 + Vector3.UP*0.467)*unit
+			target = wrist.lerp(hook,0.81+0.19*grip)
+			bend = flank*1.25 + Vector3.DOWN*0.42
 		elif float(pair.frame)>0.0 or falling>0.0:
 			# Ao defender a entrada, o peso vai sobre a escápula, não
 			# em direção à lona. A mão oposta trava a linha do pescoço.
@@ -233,3 +236,42 @@ static func guard(r: Rig2D, pair: Dictionary, near: bool, hip: Vector3, leg: Arr
 	leg[0] = knee.lerp(folded[0],weight)
 	leg[1] = step
 	leg[2] = (toe+step-ankle).lerp(tip,weight)
+
+
+## Entrada nas pernas. O ponto do joelho é o centro da articulação, não
+## a pele da patela. Quando a canela deita, o peso passa ao antepé.
+static func kneel(r: Rig2D, near: bool, u: float, stride: Array) -> void:
+	var knee: Vector3 = stride[0]
+	var ankle: Vector3 = stride[1]
+	var toe: Vector3 = stride[2]
+	var down := 1.0 - smoothstep(0.31, 0.93, knee.y/u)
+	var rear := smoothstep(0.26, 0.97, (knee.x-ankle.x)*r.dir/u)
+	var load := down*rear
+	var pad := (0.283 + 0.048*clampf(r.leg_k - 0.85, 0.0, 0.65))*u
+	knee.y = maxf(knee.y, pad)
+	if load > 0.001:
+		# Calcanhar alto, dedos dobrados na lona e tornozelo atrás do
+		# joelho. O pé roda com a tíbia em vez de inverter na flexão.
+		var lateral := 1.0 if near else -1.0
+		var shin := Vector3(-r.dir, 0.0, 0.12*lateral).normalized()
+		var heel := 0.548*u
+		var length := r.shin_length*u
+		var reach := sqrt(maxf(0.0, length*length - pow(heel - knee.y, 2.0)))
+		var target := knee + shin*reach
+		target.y = heel
+		var axis := Vector3(0.49*r.dir, -0.825, 0.255*lateral).normalized()
+		var facing := (toe-ankle).normalized().lerp(axis,load).normalized()
+		ankle = ankle.lerp(target,load)
+		toe = ankle + facing*0.55*u
+	# Durante a troca de base o outro pé pode apontar verticalmente
+	# para a lona. Limitar a flexão antes que o antepé vire do avesso.
+	var direction := (toe-ankle).normalized()
+	if direction.y < -0.65 and direction.x*r.dir < 0.41:
+		var axis := Vector3(0.69*r.dir, -0.685, 0.23 if near else -0.23).normalized()
+		var curl := 1.0-smoothstep(0.13, 0.41, direction.x*r.dir)
+		toe = ankle + direction.lerp(axis,curl).normalized()*0.55*u
+	var clearance := 0.09*u*smoothstep(0.36, 0.83, (ankle.y-toe.y)/(0.55*u))
+	var lift := maxf(0.0, maxf(clearance-toe.y, -ankle.y))
+	stride[0] = knee
+	stride[1] = ankle + Vector3.UP*lift
+	stride[2] = toe + Vector3.UP*lift

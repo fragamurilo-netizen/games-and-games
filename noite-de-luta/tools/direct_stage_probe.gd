@@ -23,6 +23,7 @@ func _initialize() -> void:
 	for spatial: bool in [false, true]:
 		_mode = "3D" if spatial else "2D"
 		_check(await _test(spatial), "completou o ensaio")
+	await _jab_pivot()
 	print("direct_stage_probe: %d falhas" % _failed)
 	quit(int(_failed > 0))
 
@@ -248,3 +249,86 @@ func _test(spatial: bool) -> bool:
 	shown.queue_free()
 	await process_frame
 	return true
+
+
+## O apoio traseiro invertia na extensão do jab, entre os quadros 12 e 17
+## desta troca. Conferir a orientação da malha, já com o pivô e a flexão.
+func _jab_pivot() -> void:
+	const STEP := 1.0 / 24.0
+	var w := GameWorld.new()
+	w.rng.seed = 5
+	var a := FighterGenerator.make(w, "M77", 70, 0, false, "BRA")
+	var b := FighterGenerator.make(w, "M77", 70, 0, false, "USA")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1042
+	var sim := FightEngine.new()
+	sim.setup(a, b, 3, false, rng, {"narrate": true})
+	sim.begin_round()
+	sim.set_control(0)
+	var stage := RoundTV.new()
+	stage.setup(w, a, b)
+	stage.time_scale = 1.0
+	stage.intro = false
+	stage.custom_minimum_size = Vector2.ZERO
+	stage.size = Vector2(1152, 648)
+	var view := FightView3D.new()
+	view.setup(stage)
+	view.size = stage.size
+	root.add_child(view)
+	view.set_process(false)
+	stage.set_process(false)
+	await process_frame
+	var index := 0
+	var tested := 0
+	var knees := 0
+	var palms := 0
+	var commands := {9:"jab", 26:"direto", 43:"gancho", 74:"chute_baixo"}
+	for frame in 77:
+		var travel := Vector2(1.0 if frame < 44 else 0.0, -0.8 if frame in range(57, 75) else 0.0)
+		sim.direct_step(STEP, travel, commands.get(frame, ""))
+		stage.set_direct_state(sim.direct_state())
+		for i in 2:
+			stage.stamina[i] = float(sim.s[i].st)
+		while index < sim.beats.size():
+			var beat: Dictionary = sim.beats[index]
+			if float(beat.get("cue", beat.t)) > sim.t:
+				break
+			stage.add_beat(beat)
+			index += 1
+		stage._process(STEP)
+		view._process(STEP)
+		var cue := stage.motion_cue()
+		if cue.get("type") == "queda" and cue.td == "single" and cue.side == 1:
+			var attacker: Skeleton3D = view._figs[1].body.skel
+			var unit := float(view._figs[1].joints.U)
+			var hips: Vector3 = view._figs[0].frame_hip
+			for side in 2:
+				var knee := attacker.get_bone_pose_position(Body3D.side_bone(side, Body3D.P_SHIN))
+				var heel := attacker.get_bone_pose_position(Body3D.side_bone(side, Body3D.P_FOOT))
+				var toes := attacker.get_bone_pose_position(Human3D.B_BALL + side)
+				var forward := (toes-heel).normalized().x*(stage.rigs[1] as Rig2D).dir
+				_check(toes.y >= -0.02*unit and forward > 0.2, "antepé invertido na queda no quadro %d" % frame)
+				if knee.y < 0.44*unit:
+					_check(knee.y >= 0.25*unit and heel.y >= 0.34*unit and toes.y >= -0.01*unit,
+						"canela atravessou a lona no quadro %d" % frame)
+					knees += 1
+				if cue.p > 0.36 and cue.p < 0.79:
+					var wrist := attacker.get_bone_pose_position(Human3D.B_HAND + side)
+					_check(absf(wrist.z - hips.z) > 0.73*unit, "luva dentro do quadril no quadro %d" % frame)
+					palms += 1
+		if frame < 12 or stage.motion_cue().get("k") != "jab":
+			continue
+		var rig: Rig2D = stage.rigs[0]
+		var side := 0 if (rig.rear() == "n") == (rig.dir > 0.0) else 1
+		var body: Human3D = view._figs[0].body
+		var foot := body.skel.get_bone_pose(Body3D.side_bone(side, Body3D.P_FOOT))
+		var ball := body.skel.get_bone_pose(Human3D.B_BALL + side)
+		_check(foot.basis.y.x * rig.dir > 0.0 and ball.basis.y.x * rig.dir > 0.0 and foot.basis.x.y > 0.0,
+			"apoio traseiro invertido no quadro %d do jab" % frame)
+		tested += 1
+	_check(tested >= 4, "jab em movimento reproduzido")
+	_check(knees >= 8 and palms >= 16, "entrada baixa reproduzida")
+	print("Jab 3D · %d quadros com apoio conferido" % tested)
+	print("Queda defendida · %d apoios no joelho e %d posições de luva" % [knees, palms])
+	view.queue_free()
+	await process_frame

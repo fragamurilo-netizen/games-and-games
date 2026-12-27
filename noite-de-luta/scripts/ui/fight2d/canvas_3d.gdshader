@@ -36,9 +36,9 @@ void fragment() {
 	vec2 warp = p + .5 * vec2(cn(p * .9), cn(p * .9 + 5.));
 	float scuff = max(cn(vec2(warp.x * 1.1 + warp.y * .5, warp.y * 9. - warp.x * 3.)), cn(vec2(warp.x * 8. + warp.y * 5., warp.y * 1.2 - warp.x * .8)));
 	col *= 1. - .16 * worn * smoothstep(.74, .95, scuff) * smoothstep(.35, .6, cn(p * .9 + 4.));
-	// Sangue antigo, já esfregado: só um rosado sem brilho.
-	float old = smoothstep(.79, .90, cn(p * 1.05 + 31.)) * smoothstep(.35, .8, cn(p * 6.));
-	col = mix(col, col * vec3(.86, .55, .50), old * wear * .45);
+	// Apenas o efeito localizado da luta pode tingir o tecido de vermelho.
+	float grip = smoothstep(.79, .90, cn(p * 1.05 + 31.)) * smoothstep(.35, .8, cn(p * 6.));
+	col *= 1. - grip * wear * .12;
 	float h = 0.;
 	if (detail > .5) {
 		float close_k = 1. - smoothstep(.02, .09, px);

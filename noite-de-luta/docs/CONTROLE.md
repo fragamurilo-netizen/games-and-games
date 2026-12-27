@@ -1,4 +1,4 @@
-# CagePulse MMA 4.0.1 • Como lutar
+# CagePulse MMA 4.0.2 • Como lutar
 
 ## Primeira luta
 
@@ -39,6 +39,14 @@ No canto vermelho, avance para a direita. No azul, avance para a esquerda. Circu
 - **Golpes da escola.** Em pé, passe por **Mais** e depois **Escola**. A terceira página aparece se houver golpes adicionais permitidos. Ela considera as artes do atleta, combinações treinadas e especialidade. Um canto dourado destaca o golpe de assinatura quando disponível. Alguns golpes exigem encurtar a distância.
 - **Sprawl.** Ao perceber que o rival baixou a base, toque uma vez. A borda dourada ajuda a identificar a entrada. O quadril recua por 0,46 s. Uma finta pode induzir a defesa cedo demais e deixar a cabeça exposta. Observe a linha da defesa antes de repetir. Recuperar a base leva pelo menos dois segundos.
 - **Pressão.** No clinch e no chão, a faixa central ganha a cor do canto que exerce pressão. No solo, avance por cima para assentar o peso e circule por baixo para ganhar espaço. Por cima, use **Peso** quando o rival tentar levantar. Por baixo, use **Espaço** contra uma passagem. Os dois apoios duram 0,55 s, consomem fôlego e podem dar ao adversário a oportunidade de encaixar uma chave.
+
+### O que observar na 4.0.2
+
+Ao acertar um direto, observe a cabeça, o ombro e a base. O movimento chega a cada parte em momentos diferentes. Se errar, a rotação continua até o atleta frear e voltar à guarda. Ficar sem fôlego atrasa a reação. Alterne a altura dos golpes e veja como as mãos do adversário se ajustam.
+
+Com o adversário de costas para a grade, acompanhe a saída lateral. A perna castigada limita o pivô. Depois de um golpe forte, o rival pode abandonar a resposta que estava preparando e tentar amarrar na curta distância.
+
+Em **Opções → Luta ao vivo → Ferimentos na transmissão**, escolha **Normal** para ver cortes, sangue e marcas na lona. **Reduzido** mantém hematomas discretos e oculta o sangue. **Desligado** oculta os ferimentos. A escolha vale para as vistas 2D e 3D e preserva a apuração do combate.
 
 ## Um round de treino
 

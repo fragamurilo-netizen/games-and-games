@@ -8,7 +8,7 @@ extends RefCounted
 const CM := 178.0 / 7.05
 ## A ficha mede o pescoço na base do trapézio; a malha, no meio.
 const NECK := 0.86
-const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck"]
+const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck", "forearm"]
 
 ## Formas que o ajuste pode mexer, com o limite de cada uma.
 const KNOBS := {
@@ -18,7 +18,7 @@ const KNOBS := {
 	"lowerleg-scale-horiz": 1.2, "lowerleg-scale-depth": 1.2, "neck-circ": 1.0,
 }
 ## Peso de cada medida no ajuste. O quilo da balança manda mais.
-const PULL := [1.0, 1.0, 1.0, 0.7, 1.0, 1.0, 0.9, 0.5, 3.0]
+const PULL := [1.0, 1.0, 1.0, 0.7, 1.0, 1.0, 0.9, 0.5, 1.0, 4.5]
 
 static var _bands := {}
 static var _slopes := {}
@@ -68,7 +68,7 @@ static func bands(d: HumanData) -> Dictionary:
 				if absf((q.y - hip.y) / span - float(row[1])) < float(row[2]) and absf(q.z) < 2.3 and _torso(d, v):
 					ids.append(v)
 			b[row[0]] = ids
-		for row: Array in [["arm", "l-shoulder", "l-elbow", 0.52], ["thigh", "l-upper-leg", "l-knee", 0.40], ["calf", "l-knee", "l-ankle", 0.30], ["neck", "neck", "head", 0.45]]:
+		for row: Array in [["arm", "l-shoulder", "l-elbow", 0.52], ["thigh", "l-upper-leg", "l-knee", 0.40], ["calf", "l-knee", "l-ankle", 0.30], ["neck", "neck", "head", 0.45], ["forearm", "l-elbow", "l-hand", 0.31]]:
 			var a: Vector3 = at.call(row[1])
 			var c: Vector3 = at.call(row[2])
 			var ids := PackedInt32Array()
@@ -102,7 +102,7 @@ static func widths(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, h
 		for v: int in b[k]:
 			m = maxf(m, absf(p[v].z))
 		out.append(m / h)
-	for row: Array in [["arm", "l-shoulder", "l-elbow"], ["thigh", "l-upper-leg", "l-knee"], ["calf", "l-knee", "l-ankle"], ["neck", "neck", "head"]]:
+	for row: Array in [["arm", "l-shoulder", "l-elbow"], ["thigh", "l-upper-leg", "l-knee"], ["calf", "l-knee", "l-ankle"], ["neck", "neck", "head"], ["forearm", "l-elbow", "l-hand"]]:
 		var a := j[d.joint_id[row[1]]]
 		var axis := (j[d.joint_id[row[2]]] - a).normalized()
 		var mid := Vector3.ZERO
@@ -234,7 +234,12 @@ static func targets(r: Rig2D) -> PackedFloat32Array:
 	var cm := float(f.get("stature_cm", 178.0))
 	var m := AthleteAnatomy.measure(f, cm, cm)
 	var v: Dictionary = m.volumes
-	return PackedFloat32Array([float(m.socket_span) * 0.5, v.chest, v.waist, v.hips, v.arm, v.thigh, v.calf, float(v.neck) * NECK])
+	# Sem a medida do antebraço o ajuste de volume acumulava ali a diferença
+	# de peso até ultrapassar o braço. A maior espessura fica abaixo da dobra.
+	var anatomy: Dictionary = f.get("anatomy", {})
+	var fore := clampf(0.82 + 0.32 * (float(anatomy.get("forearms", 1.0)) - 1.0), 0.75, 0.90)
+	return PackedFloat32Array([float(m.socket_span) * 0.5, v.chest, v.waist, v.hips,
+		v.arm, v.thigh, v.calf, float(v.neck) * NECK, float(v.arm) * fore])
 
 
 # --- Rosto -------------------------------------------------------------------------------------

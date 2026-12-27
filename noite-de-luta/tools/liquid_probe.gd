@@ -1,0 +1,197 @@
+extends SceneTree
+## Ensaio das gotas em voo, das marcas na lona e da transferência por
+## contato. Com janela também verifica os lotes 3D sob os três filtros.
+const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
+var failures := 0
+var checks := 0
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("Falha em ", what)
+
+
+func _spray() -> Dictionary:
+	return {"kind":"blood", "film":true, "seed":742, "x":0.34, "y":5.87, "depth":-0.46, "v":1.0,
+		"pw":0.85, "angle":-0.52, "speed_k":1.08, "twist":0.28, "yaw":-0.18, "t":0.0}
+
+
+func _run(stage: FightStage2D, steps: int) -> Dictionary:
+	stage._fx = [_spray()]
+	stage.stains.clear()
+	for i in steps:
+		stage._tick_fx(1.1 / steps)
+	var landed := {}
+	for mark: Dictionary in stage.stains:
+		landed[mark.seed] = Vector4(mark.x, mark.depth, mark.w, mark.age)
+	return landed
+
+
+func _trajectory(stage: FightStage2D) -> void:
+	var e := _spray()
+	var once := _run(stage, 1)
+	check(once.size() == FightStage2D._drop_count(e), "Toda gota chega ao solo uma vez")
+	for steps in [22, 33, 66, 132]:
+		var sampled := _run(stage, steps)
+		check(sampled.size() == once.size(), "Quantidade de gotas com %d passos" % steps)
+		for id: int in once:
+			check(sampled.has(id) and Vector4(sampled[id]).distance_to(once[id]) < 0.0002,
+				"Pouso e secagem da gota %d com %d passos" % [id, steps])
+	for i in range(0, once.size() - 1, 2):
+		check(FightStage2D._drop_delay(e, i) < FightStage2D._drop_delay(e, i + 1), "Separação de filamento")
+		check(FightStage2D._drop_drag(e.seed, i) < FightStage2D._drop_drag(e.seed, i + 1), "Desaceleração da gota fina")
+	e.v = -1.0
+	stage._fx = [e]
+	stage.stains.clear()
+	stage._tick_fx(1.1)
+	for mark: Dictionary in stage.stains:
+		var left: Vector4 = once[mark.seed]
+		check(absf(left.x + float(mark.x) - 2.0 * float(e.x)) < 0.0002 and is_equal_approx(left.y, mark.depth),
+			"Reprise espelhada mantém o lado do leque")
+	var point := FightStage2D._spray_depth(e, 0, 0.0, 0.3)
+	check(absf(point - float(e.depth)) > 0.001, "Voo fora do plano em golpe vertical")
+	var water := {"seed":41, "angle":-0.2, "pw":0.86, "v":1.0, "mat":true}
+	for i in 12:
+		var jet := FightStage2D._sweat_velocity(water, i, 0.55)
+		var smaller := FightStage2D._sweat_velocity(water, i ^ 1, 0.2)
+		check(jet.y < 0 and signf(jet.z) == signf(smaller.z), "Par de gotas de suor no mesmo lado da queda")
+
+
+func _surface(stage: FightStage2D) -> void:
+	var mark := {"age":0.05, "speed":0.0, "w":0.04, "fall":7.5}
+	var plumb := FightStage2D._stain_state(mark)
+	mark.cross = 4.0
+	var fresh := FightStage2D._stain_state(mark)
+	mark.age = 8.0
+	var aged := FightStage2D._stain_state(mark)
+	mark.w = 0.22
+	var thick := FightStage2D._stain_state(mark)
+	check(plumb.z < fresh.z and fresh.y > aged.y and thick.y > aged.y, "Ângulo e absorção segundo o volume")
+	stage.stains.clear()
+	stage._pool(0.2, 0.045, 0.4)
+	var initial := float(stage.stains[0].w)
+	stage._pool(0.21, 0.045, 0.4)
+	check(stage.stains.size() == 1 and float(stage.stains[0].w) > initial, "Acúmulo no local")
+	var old := stage._frame(1.0/60.0)
+	for i in 2 * FightStage2D.STAIN_LIMIT:
+		stage._spot(1.0,0.015,i,0.2)
+	check(stage.stains.size() == FightStage2D.STAIN_LIMIT and stage.stains[0].get("pool",false), "Limite e retenção da poça")
+	stage._restore_damage(old)
+	check(stage.stains.size() == 1 and stage.stains[0].get("pool",false), "Piso recuperado na reprise")
+
+
+func _replay(stage: FightStage2D) -> void:
+	stage.stains.clear()
+	stage._fx = [{"kind":"drip", "seed":95, "y":5.4, "x":1.3, "vx":0.5, "vy":0.4, "pw":0.55, "t":0.0}]
+	var t := FightStage2D._landing_time(Vector2(0.5,0.4), 5.4, 0.0, 1.0, 0.83)
+	stage._tick_fx(t - 0.012)
+	var a := stage._frame(0.0)
+	stage._tick_fx(0.032)
+	var b := stage._frame(0.032)
+	b.at = float(a.at) + 0.032
+	stage._apply_frame(a,b,0.25)
+	check(stage.stains.is_empty(), "Sem marca antes do pouso")
+	stage._apply_frame(a,b,0.75)
+	check(stage.stains.size() == 1 and absf(stage.stains[0].age - 0.012) < 0.0001, "Pouso entre quadros da reprise")
+	check(a.stains.is_empty() and b.stains.size() == 1, "Gravação original intacta")
+	stage._apply_frame(a,b,0.75,true,0.0)
+	check(stage.stains.size() == 1 and is_equal_approx(stage.stains[0].x, -b.stains[0].x), "Pouso espelhado")
+
+
+func _profiles(stage: FightStage2D) -> void:
+	var host := Node3D.new()
+	var effects := Effects.new()
+	effects.setup(host)
+	var event := _spray()
+	event.t = 0.102
+	var mist := {"kind":"sweat", "water":0.86, "seed":88, "x":1.0, "y":6.0, "pw":0.72, "v":1, "t":0.071}
+	for setting in [0,1,2]:
+		AppSettings.injuries = setting
+		effects.frame([event,mist],stage.stains)
+		if DisplayServer.get_name() != "headless":
+			check((effects._red.visible_instance_count > 0) == (setting == 0), "Filtro de sangue em voo")
+			check((effects._floor.visible_instance_count > 0) == (setting == 0), "Filtro no piso")
+			check(effects._water.visible_instance_count > 0, "Suor preservado")
+		if setting != 0:
+			stage._fx = [_spray()]
+			stage._tick_fx(1.1)
+			check(stage.stains.size() == 1, "Filtro no pouso")
+	AppSettings.injuries = 0
+	host.free()
+
+
+func _contact(stage: FightStage2D, cut: float, landed: bool) -> void:
+	stage.intro = false
+	stage._start({"type":"golpe", "k":"direto", "z":"head", "r":1, "t":24.3, "side":0, "pos":"solto",
+		"g":"", "top":-1, "cage":false, "dist":1, "hit":landed, "dmg":0.84, "bleed":[0.0,0.74], "cut":[0.0,cut]})
+	var at := FightStage2D._contact_time("direto")
+	for i in 14:
+		stage._act.p = at * float(i + 1) / 14.0
+		stage._animate(1.0/60.0)
+	stage._impact()
+	var stained := stage._fx.any(func(f: Dictionary) -> bool: return f.kind == "blood")
+	check(stained == (cut > 0.0 and landed), "Sangue exige corte e contato")
+	check((stage.rigs[0].glove_blood > 0.0) == stained, "Transferência só no toque")
+	if stained:
+		var transfer := float(stage.rigs[0].glove_blood)
+		stage._between = true
+		stage._tick_fx(1.0)
+		check(stage.rigs[0].glove_blood < transfer, "Limpeza no intervalo")
+		stage._between = false
+
+
+func _runoff() -> void:
+	var jump := Rig2D.BodyWear.new()
+	var live := Rig2D.BodyWear.new()
+	jump.tick(14.0, 0.45, false)
+	for i in 840:
+		live.tick(1.0/60.0, 0.45, false)
+	check(jump.blood.distance_to(live.blood) < 0.0003 and jump.blood.z == 0.0, "Descida até o peito no avanço rápido")
+	jump.tick(24.0, 0.45, false)
+	for i in 1440:
+		live.tick(1.0/60.0, 0.45, false)
+	check(jump.blood.distance_to(live.blood) < 0.0003 and jump.blood.z > 0.0, "Absorção posterior no calção")
+	var cloth := jump.blood.z
+	jump.tick(14.0, 0.0, true)
+	for i in 840:
+		live.tick(1.0/60.0, 0.0, true)
+	check(jump.blood.distance_to(live.blood) < 0.0003 and jump.blood.z == cloth, "Limpeza sem apagar o tecido")
+
+
+func _initialize() -> void:
+	var setting := AppSettings.injuries
+	var reduce := AppSettings.reduce_motion
+	AppSettings.injuries = 0
+	AppSettings.reduce_motion = false
+	var world := GameWorld.new()
+	world.rng.seed = 121
+	var a := FighterGenerator.make(world, "M70", 70, 28)
+	var b := FighterGenerator.make(world, "M70", 70, 28)
+	var stage := FightStage2D.new()
+	stage.setup(world, a, b)
+	_runoff()
+	_trajectory(stage)
+	_surface(stage)
+	_replay(stage)
+	_profiles(stage)
+	stage._drip_t[0] = 0.9
+	stage._best = {"at": 1.3}
+	stage._reel.append(stage._best)
+	stage._record_tick = 0.015
+	stage._replayed = true
+	stage.setup(world, a, b)
+	check(stage.stains.is_empty() and stage._fx.is_empty() and stage._drip_t[0] == 0.0, "Outra luta recebe piso limpo")
+	check(stage._best.is_empty() and stage._reel.is_empty() and not stage._replayed and stage._record_tick == 0.0,
+		"Outra luta inicia sem destaques nem frações de tempo da anterior")
+	stage.free()
+	for sample: Array in [[0.0,true],[0.55,false],[0.55,true]]:
+		stage = FightStage2D.new()
+		stage.setup(world,a,b)
+		_contact(stage, sample[0], sample[1])
+		stage.free()
+	AppSettings.injuries = setting
+	AppSettings.reduce_motion = reduce
+	print("Gotas, lona e transferência em ", DisplayServer.get_name(), " – ", checks, " verificações, falhas ", failures)
+	quit(int(failures > 0))

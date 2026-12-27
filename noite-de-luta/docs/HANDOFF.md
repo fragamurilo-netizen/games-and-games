@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 217 de 26/12/2026 — CagePulse MMA 4.0.2 (versionCode 249) — Corpo, resposta e ferimentos
+
+A linha 4.0 segue em teste. Consulte [Como jogar](CONTROLE.md) e [Ensaios da 4.0.2](VALIDACAO_4_0_2.md).
+
+- **Corpo e imagem.** O estúdio e o octógono compartilham os volumes de `human_shape.gd`, o novo ajuste do antebraço em `human_fit.gd` e as seis juntas de apoio de `human_3d.gd`. O material da pele, dos olhos e dos fios acompanha a expressão e a umidade. A câmera do controle direto desce na aproximação e volta a abrir para as quedas. O 2D ganhou transições do deltoide, tríceps, coxa e panturrilha e luz regional em `rig2d.gd` e `stage_fx.gd`.
+- **Movimento.** A guarda conserva a memória do alvo durante a série. O movimento de volta depende do contato. A reação recebe o impulso no tempo do lance, incluindo na reprise. A correção do pé traseiro no jab ocorre em `fight_view_3d.gd`, depois de aplicar a captura. Na entrada de queda, o joelho, o antepé e a pegada ao redor da coxa usam os apoios de `close_contact_3d.gd`. No controle direto, `fight_pilot.gd` escolhe a saída pela posição da grade, pela repetição e pelo desgaste. Um golpe forte pode interromper o preparo da resposta.
+- **Marcas.** `skin_flow.gdshaderinc` segue o arco do rosto. A vazão ativa e a película antiga usam trajetos diferentes. `body_wear.gd` integra o volume até peito e calção. A queda, o arrasto e o instante de pouso das gotas são comuns aos dois palcos. `stain_3d.gdshader` muda a absorção e o brilho com a idade de cada mancha. O intervalo limpa a pele e conserva a marca do tecido. Uma nova dupla no mesmo palco começa sem os destaques e as manchas da luta anterior.
+- **Validação.** Entram na Action as sondas de anatomia 3D, preparação defensiva, partículas e material de pele. As sondas de controle cobrem o pivô no jab e as escolhas do rival. A referência de 26 semanas continua `6485df4094777e06`. O formato de save permanece igual.
+
 ## Rodada 216 de 26/12/2026 — CagePulse MMA 4.0.1 (versionCode 248) — Noite de lutas, grappling e escala de elenco
 
 A linha 4.0 segue em teste. Consulte [Como jogar](CONTROLE.md), [Coleções de atletas](MODS.md) e [Ensaios e limites da 4.0.1](VALIDACAO_4_0_1.md).
