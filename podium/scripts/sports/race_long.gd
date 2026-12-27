@@ -205,7 +205,7 @@ func lap_seca(c0: Corpo, u: float) -> Array:
 		tt += 0.1
 		if hurdles > 0 and h < hurdles and s > h_first + h_gap * h - H_TAKE:
 			h += 1
-			c.n -= 0.42 / c.k
+			c.n -= 0.58 / c.k
 			ar = (H_TAKE + H_LAND) / v
 		if s >= st * (sp.size() + 1):
 			sp.append(tt - (s - st * (sp.size() + 1)) / v)
@@ -775,8 +775,8 @@ func _lap_hold(r: Dictionary) -> float:
 # ------------------------------------------------------------------ barreiras
 
 func lap_nat(r: Dictionary) -> float:
-	# passada que cabe na velocidade: a frequência de quem salta barreiras fica perto de 3,9 por segundo
-	return maxf(3.0, float(r["v"])) / (3.95 if fem else 3.92)
+	# passada que cabe na velocidade: a frequência de quem salta barreiras fica perto de 3,8 por segundo
+	return maxf(3.0, float(r["v"])) / (3.70 if fem else 3.82)
 
 
 func lap_side(e: int) -> String:
@@ -803,7 +803,7 @@ func _lap_stride_cost(r: Dictionary) -> void:
 	if int(r["h"]) == 0 or int(r["h"]) >= hurdles:
 		r["perda"] = 0.0
 		return
-	var q := float(r["ls"]) / lap_nat(r)
+	var q := float(r["ls"]) / lap_nat({"v": maxf(float(r["v"]), float(r.get("vi", 0.0)) * 0.98)})
 	r["fit"] = q
 	var e := 0.0
 	if q > 1.025:
@@ -870,6 +870,7 @@ func _lap_jump(i: int, e: float, alto: bool, forced: bool) -> void:
 		perde += 1.3 if forte else 0.35
 		r["bump"] = 2 if forte else 1
 		c.T = minf(1.0, c.T + (0.15 if forte else 0.05))
+	r["vi"] = c.n * c.k                    # velocidade do intervalo, antes do voo: é ela que diz quantas passadas cabem
 	c.n = maxf(1.5, c.n - perde / c.k)
 	r["v"] = c.n * c.k
 	r["ar"] = (H_TAKE + H_LAND) / maxf(4.0, float(r["v"]))
@@ -986,8 +987,9 @@ func lap_best_n(r: Dictionary) -> int:
 	var run_m := hs - H_TAKE - float(r["s"])
 	var best := 15
 	var cost := 99.0
+	var nat := lap_nat({"v": float(r.get("vi", r["v"])) * 0.985})
 	for n in range(12, 20):
-		var q := run_m / n / (lap_nat(r) * 1.02)
+		var q := run_m / n / nat
 		var e := maxf(0.0, q - 1.025) + maxf(0.0, 0.965 - q) * 0.75
 		var pe := int(r["pe"]) if n % 2 == 1 else 1 - int(r["pe"])
 		if pe != int(r["boa"]):
@@ -1692,9 +1694,13 @@ func lap_bot(_dt: float) -> void:
 		if int(lb.get("h", -1)) != k:
 			lb["h"] = k
 			lb["tp"] = clampf(rng.randfn(0.09, 0.055), 0.0, 0.3)
-			lb["ajusta"] = lap_n[mini(9, k + 1)] - lap_best_bot(r)
+			lb["ajusta"] = 0
+			lb["viu"] = false
 		var tp := (h_first + h_gap * k - H_TAKE - float(r["s"])) / maxf(3.0, float(r["v"]))
 		Ctl.bot_btn["a"] = tp < float(lb["tp"]) and not r.has("arm_t") and float(r["ar"]) <= 0.0
+		if not bool(lb["viu"]) and tp < 2.0 and k < 9:
+			lb["viu"] = true               # decide no meio do intervalo, já na velocidade de cruzeiro
+			lb["ajusta"] = lap_n[k + 1] - lap_best_bot(r)
 		if int(lb["ajusta"]) != 0 and k > 0 and k < 9 and float(r["ar"]) <= 0.0 and tick and not bool(lb.get("on", false)):
 			Ctl.bot_dir.x = 1.0 if int(lb["ajusta"]) > 0 else -1.0
 			lb["ajusta"] = int(lb["ajusta"]) - signi(int(lb["ajusta"]))
@@ -1724,5 +1730,5 @@ func lap_best_bot(r: Dictionary) -> int:
 	var q := r.duplicate()
 	q["s"] = h_first + h_gap * mini(9, int(r["h"])) + H_LAND
 	q["h"] = mini(9, int(r["h"]) + 1)
-	q["v"] = maxf(6.0, float(r["v"]) - 0.25)
+	q["vi"] = float(r["v"]) * (1.0 if float(r["ar"]) <= 0.0 else 1.04)
 	return lap_best_n(q)
