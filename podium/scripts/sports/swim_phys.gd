@@ -372,7 +372,16 @@ func orcamento(r: Dictionary, guarda := 0.02) -> float:
 	var tt := falta / maxf(1.0, float(r["v_med"]))
 	# a parte aeróbia ainda está acordando: a média de ox no tempo que falta
 	var ox := 1.0 - (1.0 - float(r["ox"])) * 22.0 / tt * (1.0 - exp(-tt / 22.0))
-	return ox + maxf(0.0, float(r["W"]) - guarda) * float(r["c"]["w0"]) / tt - custo_perna(r)
+	# cada parede custa: a ondulação submersa gasta acima da crítica, a virada devolve um pouco
+	var voltas := falta / 50.0
+	var subs := float(r["sub_at"]) / 2.1 * maxf(0.0, 1.75 * float(r["kp"]) + 0.2 - ox) if nados[int(r["lap"])] != "peito" else 0.0
+	return ox + (maxf(0.0, float(r["W"]) - guarda) * float(r["c"]["w0"]) - voltas * (subs - 0.25)) / tt - custo_perna(r)
+
+
+## Ondulação de cada distância: quem nada muito poupa a perna debaixo d'água.
+func kp_prova() -> float:
+	var d := (leg_laps if leg_laps > 0 else laps) * 50.0
+	return 1.0 if d <= 200.0 else (0.78 if d <= 400.0 else 0.55)
 
 
 ## Custo da pernada de agora: no peito e na borboleta ela faz parte do ciclo e não se escolhe.
@@ -410,6 +419,7 @@ func _simula(cs: Array, guarda_curva: bool) -> float:
 	var tt := 0.68
 	var dt := 1.0 / 30.0
 	r["mode"] = "voo"
+	r["kp"] = 0.8 * kp_prova()
 	r["sub_at"] = plano_sub(0, 0.76)
 	r["v_med"] = 1.7 * pow(pw, 1.0 / 3.0)
 	var soma := 0.0

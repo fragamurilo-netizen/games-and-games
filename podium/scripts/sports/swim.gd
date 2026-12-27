@@ -388,7 +388,7 @@ func _afina(i: int, r: Dictionary) -> void:
 	var p: Dictionary = pessoa(i, int(r["leg"])) if rev else people[i]
 	r["q0"] = clampf(0.56 + 0.30 * _attr(i, p, "nado") + rng.randfn(0.0, 0.03), 0.4, 0.97)
 	r["q"] = r["q0"]
-	r["kp"] = clampf(0.52 + 0.42 * _attr(i, p, "submerso"), 0.3, 1.0)
+	r["kp"] = clampf(0.52 + 0.42 * _attr(i, p, "submerso"), 0.3, 1.0) * fis.kp_prova()
 	r["vira"] = clampf(0.45 + 0.50 * _attr(i, p, "virada"), 0.2, 1.0)
 	r["tq"] = r["vira"]
 	r["tp"] = r["vira"]
@@ -687,7 +687,7 @@ func _na_zona() -> bool:
 
 func _zona() -> int:
 	var r: Dictionary = run[me]
-	if r["mode"] != "nado" or float(r["done"]) > 0.0:
+	if float(r["done"]) > 0.0 or (r["mode"] != "nado" and not rapido):
 		return -1
 	for k in zonas.size():
 		if k != pula and float(r["s"]) >= float(zonas[k][0]) and float(r["s"]) < float(zonas[k][1]):
@@ -835,7 +835,9 @@ func _ia(i: int, r: Dictionary) -> void:
 	# disputa ombro a ombro no fim: quem lê bem responde antes
 	if falta < 40.0 + 30.0 * float(r["ler"]) and float(r["W"]) > 0.08:
 		f *= 1.0 + 0.10 * float(r["risco"]) * (1.0 - clampf(absf(_placar(i)), 0.0, 1.0))
-	r["arm"] = clampf(fis.orcamento(r, float(r["guarda"])) * f, 0.55, 4.0)
+	# prova longa: guarda um resto para o sprint dos últimos 100 m
+	var guarda := maxf(float(r["guarda"]), 0.13 if total >= 400.0 and not rev and falta > 100.0 else 0.0)
+	r["arm"] = clampf(fis.orcamento(r, guarda) * f, 0.55, 4.0)
 	r["gear"] = 1 if f > 1.06 or falta < 25.0 else 0
 	var bat := 2 if fim - ini <= 200.0 else (1 if total <= 400.0 else 0)
 	r["kick"] = 2 if falta < (100.0 if float(r["W"]) > 0.2 else 50.0) else bat
@@ -963,7 +965,7 @@ func _auto_me(r: Dictionary, dt: float) -> void:
 	fis.anda(r, dt, game_plan)
 	if str(r["mode"]) == "sub":
 		r["sub_at"] = fis.plano_sub(int(r["lap"]), 0.76)
-		r["kp"] = 0.72
+		r["kp"] = 0.80 * fis.kp_prova()
 
 
 ## Parcial de 50 m.
