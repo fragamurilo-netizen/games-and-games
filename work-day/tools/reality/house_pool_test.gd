@@ -25,7 +25,8 @@ func _ready() -> void:
 		var light := h.sunlight()
 		var direction := Vector3(light.x, light.y, light.z)
 		check(direction.is_equal_approx(h.sun.basis.z), "mesma direção do sol")
-		check(direction.is_equal_approx(h._sky.get_shader_parameter("sol_dir")), "disco solar")
+		# de noite a mesma luz é a lua, que o céu desenha noutro ponto
+		check(h._lua or direction.is_equal_approx(h._sky.get_shader_parameter("sol_dir")), "disco solar")
 		check(h._water.get_shader_parameter("sol_direto") == light, "lâmina de água")
 		check(gear._tile.get_shader_parameter("sol_direto") == light, "caústicas")
 		signals.append(light)

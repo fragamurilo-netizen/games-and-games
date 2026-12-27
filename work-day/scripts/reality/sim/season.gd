@@ -1380,8 +1380,10 @@ func return_to_deck(p: RefCounted) -> bool:
 	var slot: Dictionary = space.slots[p.slot]
 	if slot.tag != "nadar" or (not p.trip.is_empty() and p.trip.t1 > now): return false
 	var edge: Vector3 = slot.approach
-	var toward: Vector3 = edge - p.loc
+	var from: Vector3 = p.loc
+	var toward := edge - from
 	space.leave(p)
+	p.loc = from          # sai nadando de onde está; `leave` já poria a pessoa na borda
 	_walk(p, edge, slot.room, atan2(toward.x, toward.z))
 	p.next = now + maxf(_trip_left(p), 0.2)
 	return true

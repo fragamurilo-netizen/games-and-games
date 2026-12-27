@@ -40,6 +40,7 @@ func _ready() -> void:
 	var seen := 0
 	var bad := 0
 	var why := {}
+	# quem corre na esteira está em cima do aparelho
 	for day: String in arg("dias", "4.35,4.55,4.73,4.89").split(","):
 		g.skip_to = float(day) * 1440.0
 		while g.skip_to > 0.0 or not g.s.prompt.is_empty() or g.hud.cer.visible:
@@ -54,7 +55,7 @@ func _ready() -> void:
 			for p: RefCounted in g.s.cast:
 				var a: Node3D = g.avatars[p.id]
 				var pose: String = a.anim.pose
-				if not p.in_house() or not a.visible or a._chair > 0.0 or Anim.seated(pose) or pose in Anim.LYING or pose in Anim.MOUNT or pose in Anim.WATER or pose in Anim.Acts.CHAO:
+				if not p.in_house() or not a.visible or a._chair > 0.0 or pose == "esteira" or Anim.seated(pose) or pose in Anim.LYING or pose in Anim.MOUNT or pose in Anim.WATER or pose in Anim.Acts.CHAO:
 					continue
 				seen += 1
 				var hit := inside(a.position)

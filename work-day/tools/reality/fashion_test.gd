@@ -94,7 +94,7 @@ func _ready() -> void:
 	ed._pose = "andar"
 	await _settle()
 	if ed._av.anim != null:
-		check(ed._av.anim.j.has("envelope"), "Largura medida no corpo vestido")
+		check((ed._av.anim.j.get("pano:cima", {}) as Dictionary).has("medida"), "Largura medida no corpo vestido")
 		var motion := ed._av.anim
 		var previous := Vector3.ZERO
 		for i in 48:
@@ -143,15 +143,14 @@ func _ready() -> void:
 
 
 func _verify_model(p: Dictionary, key: String) -> void:
-	var found := []
 	var valid := true
-	for surface: Dictionary in Body.build_arrays(p).surfaces:
-		if not str(surface.get("card", "")).begins_with("roupa:"): continue
-		var a: Array = surface.arrays
-		var custom: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]
-		for pt: Vector3 in a[Mesh.ARRAY_VERTEX]:
+	var built := Body.build_arrays(p)
+	for surface: Dictionary in built.surfaces:
+		if not str(surface.get("card", "")).begins_with("pano:"): continue
+		for pt: Vector3 in surface.arrays[Mesh.ARRAY_VERTEX]:
 			if not pt.is_finite() or pt.length() > 3.0: valid = false
-		for i in range(0, custom.size(), 4):
-			var code := int(custom[i]) >> 8
-			if code > 0 and not code in found: found.append(code)
-	check(valid and (p.atelie.pala == 0 or int(p.atelie.pala) in found) and int(p.atelie.lateral) in found, "Recortes " + key + " " + p.sexo)
+	# o recorte da linha tem de chegar ao desenho da peça vestida, a menos que ela seja de elastano (sem costura desenhada)
+	for part: Array in [["pano:cima", int(p.atelie.pala)], ["pano:baixo", int(p.atelie.lateral)]]:
+		if part[1] > 0 and (built.j as Dictionary).has(part[0]):
+			valid = valid and int(built.j[part[0]].tipo) & int(Atelier.PANELS[part[1]]) != 0
+	check(valid, "Recortes " + key + " " + p.sexo)

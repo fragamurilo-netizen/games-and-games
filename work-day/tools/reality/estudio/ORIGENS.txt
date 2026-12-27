@@ -1,0 +1,20 @@
+Vigiados • conteúdo extra (pasta Estudio)
+
+Qwen2.5-7B-Instruct-GGUF • Q8_0 • 3 arquivos originais sem alterações
+Qwen Team • Apache 2.0 • Modelo/LICENSE
+https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/tree/bb5d59e06d9551d752d08b292a50eb208b07ab1f
+
+llama.cpp b13725 • ggml authors • MIT • LICENCA-llama.cpp.txt
+https://github.com/ggml-org/llama.cpp/releases/tag/b13725
+Windows CPU x64 • SHA-256 do download
+a7a18f8c795bfb5f80893c278eef71556d50c1b29a63efbdbcc8f43a2d9b5088
+Ubuntu x64 • SHA-256 do download
+951bc946345dbd7a290e7eef5ef73bb9179bc305dbcb82f520fadd76ded4915d
+O pacote contém somente o servidor e as bibliotecas de CPU necessárias, incluindo o aviso LLVM OpenMP no Windows.
+
+Materiais fotográficos de Poly Haven • CC0 1.0
+https://polyhaven.com/license
+Consulte os autores e as páginas individuais em Casa/CREDITOS.txt.
+A pasta Casa/512 contém versões reduzidas dos mapas originais.
+
+Os endereços, tamanhos em bytes e SHA-256 dos conteúdos opcionais ficam em arquivos.json.

@@ -235,6 +235,18 @@ static func _creator_params(p: Dictionary, age: float) -> Dictionary:
 	return out
 
 
+## Meia largura e meia profundidade do quadril vestido: o braço que balança passa por fora dele.
+static func _hip_extent(P: PackedVector3Array, j: Dictionary, fit: Dictionary) -> Vector2:
+	var out := Vector2.ZERO
+	var crotch := float(j["crotch"])
+	var band := 0.10 * float(j["H"])
+	for i: int in _parts["pele"]["v"]:
+		if _regions[i] != 1 and P[i].y > crotch and P[i].y < crotch + band:
+			out = out.max(Vector2(absf(P[i].x), absf(P[i].z)))
+	var ease := maxf(float((fit["top"] as Dictionary).get("folga", 0.0)), float((fit["bottom"] as Dictionary).get("folga", 0.0)))
+	return out + Vector2.ONE * ease
+
+
 ## Pesos dos alvos para uma aparência: {nome do alvo: peso}.
 static func target_weights(p: Dictionary, j: Dictionary) -> Dictionary:
 	var out := {}
@@ -551,6 +563,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	J["olho"] = Fine.fit(P, H, 0.12)
 	var g := _skeleton(J, P)
 	_fill_j(j, J, g, P)
+	j["envelope"] = _hip_extent(P, j, fit)
 	# normais por vértice do MakeHuman (as costuras de UV não quebram a normal)
 	var N := _normals(P, ["pele"])
 	var ob := MO.new()

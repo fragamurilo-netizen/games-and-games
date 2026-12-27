@@ -1,4 +1,4 @@
-VIGIADOS 0.4.0
+VIGIADOS 0.15.0
 Simulador de reality show de confinamento. Jogo para maiores de 18 anos.
 
 
@@ -10,6 +10,16 @@ COMO ABRIR
 4. A primeira abertura demora mais: o jogo prepara os sons e a placa de vídeo prepara a imagem.
 
 Precisa de Windows de 64 bits e placa de vídeo com Vulkan e driver atualizado.
+
+
+VERSÃO ÚNICA
+Esta versão junta a Compacta 0.14.0 e a Estúdio com os gráficos novos. Não precisa das outras pastas.
+A pasta Estudio ao lado do jogo já traz os cenários (Orla, Mata, Noite, Solar) em 512 px e o motor de texto.
+Extras opcionais (cerca de 10 GB: cenários em 4K e a inteligência artificial que escreve falas sem internet):
+1. Feche o jogo e instale o Python 3 (python.org), se ainda não tiver.
+2. Dê dois cliques em Completar.bat. Se cair a internet, abra de novo que ele continua de onde parou.
+Quem já tem a pasta Estudio completa da 0.4.1 pode extrair esta versão por cima dela, sem baixar de novo.
+Para ligar as falas: Opções, Fala e texto, Diálogos e episódios, Qwen 7B (pede 16 GB de memória ou mais).
 
 
 CONTROLES GERAIS
@@ -61,3 +71,8 @@ COMO MANDAR O DESEMPENHO DO SEU PC
 SEUS ARQUIVOS
 Temporadas salvas e opções:
 %APPDATA%\Godot\app_userdata\Work Day Vigiados\vigiados
+
+
+CRÉDITOS
+Godot Engine 4.7.2 (MIT). Corpos do MakeHuman (CC0). Materiais do Poly Haven (CC0): autores em Estudio\Casa\CREDITOS.txt.
+Modelo de texto Qwen2.5-7B-Instruct (Apache 2.0) e llama.cpp (MIT): origem e licenças em Estudio\ORIGENS.txt.

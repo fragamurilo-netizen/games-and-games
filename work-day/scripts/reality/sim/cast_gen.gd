@@ -192,6 +192,7 @@ func _looks(p: RefCounted, prof := "", classe := "") -> Dictionary:
 				used[p.sexo + "_" + build] = true
 		var d: Dictionary = _wd.random_looks(p.sexo, p.idade, rng, {"uf": p.uf, "regiao": p.regiao, "profissao": prof, "classe": classe, "traits": p.traits, "corpo": build})
 		d["musculo"] = clampf(lerpf(float(d.get("musculo", 0.3)), p.skills["forca"], 0.45), 0.05, 0.9)
+		if d.get("corpo") is Dictionary: d["corpo"]["musculo"] = d["musculo"]
 		return d
 	return {"altura": 1.7, "peso": 0.45, "musculo": 0.3, "pele": "#c68a63", "cabelo": "curto", "cabelo_cor": "#1b1410", "blusa": "camiseta", "cor_blusa": "#2c3e50", "calca": "calca_jeans", "cor_calca": "#1c2833", "calcado": "tenis"}
 

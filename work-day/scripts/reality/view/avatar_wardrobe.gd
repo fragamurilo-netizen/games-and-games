@@ -289,6 +289,8 @@ static func _individual(p: Dictionary, modern := true) -> void:
 		hair[key] = snappedf(rng.randf_range(0.21, 0.87), 0.01)
 	for key: String in ["celulite", "estrias", "sardas_corpo", "foliculos"]:
 		p.pele_det[key] = snappedf(pow(rng.randf(), 1.65), 0.01)
+	for gene: String in p.rosto:
+		if p.rosto[gene] is float: p.rosto[gene] = clampf(p.rosto[gene], -1.0, 1.0)
 
 
 static func seaside(id: String) -> Dictionary:

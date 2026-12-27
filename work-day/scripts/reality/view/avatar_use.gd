@@ -21,7 +21,10 @@ static func compute(a: Object, r: Array, p: String) -> Vector3:
 	var root := Acts.stand(a, r)
 	match p:
 		"cozinhar":
-			_cook(a, r, root, hand, t, v, P)
+			if a.drink == "lanche":
+				P.Actions.slice(a, r, root, hand)
+			else:
+				_cook(a, r, root, hand, t, v, P)
 		"petiscar":
 			var find := Acts.hold(clampf(pt / 4.2, 0.0, 1.0), 0.16, 0.78) if pt < 4.2 else 0.0
 			var u := fposmod((pt - 4.2) / (3.0 + v), 1.0) if pt > 4.2 else 0.0

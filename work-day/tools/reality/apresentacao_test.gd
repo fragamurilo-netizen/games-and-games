@@ -28,6 +28,9 @@ func _ready() -> void:
 		if c.visible:
 			var k: String = c._kind
 			while c.visible:
+				if g.replay != null:          # a reprise cobre a tela até terminar
+					await get_tree().process_frame
+					continue
 				seen[k] = int(seen.get(k, 0)) + 1
 				if g.cam.mode != 0 or g.cam.tv.show.is_empty() or c._box.get_child_count() == 0:
 					bad += 1

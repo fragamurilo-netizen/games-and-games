@@ -4,6 +4,20 @@ Escrito em 26/12/2026. O Work Day virou um simulador de reality show de confinam
 Este texto nasceu na branch `claude/work-day-reality`. O trabalho mais novo é a seção "Reconstrução gráfica" logo abaixo.
 
 
+## 0.15.0 (27/12): versão única
+
+Junta três linhas: os gráficos da 0.4.0 (abaixo), a **Compacta 0.14.0** (feita fora do GitHub; o código foi recuperado do pacote
+entregue ao Eduardo e está no commit `64a0f4b`) e a **Estúdio 0.4.1**, a de 10 GB, que é o mesmo jogo com arquivos extras.
+
+- **Vence o visual da 0.4.0:** corpo, rosto, cabelo, roupa, luz, câmeras. **Vieram da 0.14.0:** cozinha e objetos usáveis, piscina e
+  rotina, climas, ateliê, reprises, carreira, cenários, trilha, 26 cortes de cabelo e o conversador local.
+- **Ateliê:** `atelier.gd` `cut()` muda o molde antes da costura; o recorte vira `tipo` em `reality_pano_detalhe.gdshaderinc`.
+- **Cabelo sorteado:** `Persona.hair` escolhe por idade, fio e profissão; `Wardrobe.CUTS` entra em parte do elenco, por sexo.
+- **Saíram:** nudez artística e escultura sem roupa (o banho é sempre com traje), e controles do editor que a malha nova não lê.
+- **Extras:** `scripts/reality/pack.gd` procura `Estudio/` ao lado do executável. Para testar no editor, `VIGIADOS_ESTUDIO=PASTA`.
+  `tools/reality/estudio/` guarda o baixador, a lista com SHA-256 e as origens. `offline_test` só passa com o modelo de 8 GB na pasta.
+- **Não medido:** Windows e placa de vídeo reais.
+
 ## 0.4.0 (27/12): personagens novos
 
 - **Cabeça, cabelo e barba:** malha fina com 16 expressões, dentes, penteados em fitas (`avatar_fitas.gd`) e pelos fio a fio.

@@ -48,7 +48,7 @@ func _ready() -> void:
 	var perf: Control = g.hud.get_node("Desempenho")
 	confere(not perf._painel.visible, "medidor começa fechado")
 	await tecla(KEY_F3)
-	confere(perf._painel.visible and "quadros/s" in perf._txt.text and "0.4.0" in perf._txt.text, "F3 abre o medidor")
+	confere(perf._painel.visible and "quadros/s" in perf._txt.text and "0.15.0" in perf._txt.text, "F3 abre o medidor")
 	await foto("medidor")
 	await tecla(KEY_F3)
 	confere(not perf._painel.visible, "F3 fecha o medidor")

@@ -1,0 +1,737 @@
+{
+ "Casa/herringbone_parquet_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_parquet/herringbone_parquet_diff_4k.jpg",
+  14252931,
+  "8e585f4aecf0f5b09cb7496161ed994800a385c52861c002cce9a2eb475ebf80"
+ ],
+ "Casa/herringbone_parquet_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_parquet/herringbone_parquet_nor_gl_4k.jpg",
+  9117574,
+  "4cc80aa6b655bc65ef3e1b8cf543d84b39adfefa67d885cabe2c57f31509bd18"
+ ],
+ "Casa/herringbone_parquet_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_parquet/herringbone_parquet_arm_4k.jpg",
+  11296155,
+  "318eff17596c01b7a25fd7575748ddf5dfd59ab6a47eb3c1f84ad5376283f100"
+ ],
+ "Casa/terrazzo_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/terrazzo_tiles/terrazzo_tiles_diff_4k.jpg",
+  16681106,
+  "e359b1f4e0113eb882561a181558d28d7b631e2991d951fe4e9d5883c5daf12f"
+ ],
+ "Casa/terrazzo_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/terrazzo_tiles/terrazzo_tiles_nor_gl_4k.jpg",
+  2897989,
+  "ef72dc5bb10c65f259cb16217379757253d6ffb9a8ba35cca795fcc49678ac3e"
+ ],
+ "Casa/terrazzo_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/terrazzo_tiles/terrazzo_tiles_arm_4k.jpg",
+  7530827,
+  "30f272af9ce816dffe921bfe6e160cf2ca9ae1a96a07a05aa9a7b2507651b4d1"
+ ],
+ "Casa/oak_wood_planks_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_wood_planks/oak_wood_planks_diff_4k.jpg",
+  10094919,
+  "aadbd93033fdfd15d875e85ce7da3558a8375ea282e55d6c3a3dd4ce5272f483"
+ ],
+ "Casa/oak_wood_planks_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_wood_planks/oak_wood_planks_nor_gl_4k.jpg",
+  10862907,
+  "fa16cba89c558836fa166f12a7e54df856de475e5e76fa157ed2d33cec4658a0"
+ ],
+ "Casa/oak_wood_planks_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_wood_planks/oak_wood_planks_arm_4k.jpg",
+  15160816,
+  "c9d5e2e5e53a2b977ffe1421e07fb1bb6936101094ca591c3fa723d440bc54f8"
+ ],
+ "Casa/marble_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_tiles/marble_tiles_diff_4k.jpg",
+  11271580,
+  "ce3172cedb3e20e9a577e25a19c37edac60ac7cca961d123b1e80a20de180141"
+ ],
+ "Casa/marble_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_tiles/marble_tiles_nor_gl_4k.jpg",
+  9730414,
+  "be79093088d75e53217fa75fd8f5a5512e5900edf77c06f747f0bd90ef638d65"
+ ],
+ "Casa/marble_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_tiles/marble_tiles_arm_4k.jpg",
+  11573063,
+  "cbfa5054e2015f7f3e10124d0381b3f7121e34db9625e1f12a475243bb42d516"
+ ],
+ "Casa/blue_floor_tiles_01_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/blue_floor_tiles_01/blue_floor_tiles_01_diff_4k.jpg",
+  8042651,
+  "62ce5e4365ef686aa10bfcaf9ff63129d92dacc32c504a85804406e149f452af"
+ ],
+ "Casa/blue_floor_tiles_01_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/blue_floor_tiles_01/blue_floor_tiles_01_nor_gl_4k.jpg",
+  8968612,
+  "8329797c36a74f1d64a92b811989f3ee35fac7b9e7b1b60f93f426e8d6d267c6"
+ ],
+ "Casa/blue_floor_tiles_01_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/blue_floor_tiles_01/blue_floor_tiles_01_arm_4k.jpg",
+  2722607,
+  "b4a9166ec4e90d864b8dcc23ab7ed4071224a9306197606e38e984228871a092"
+ ],
+ "Casa/wood_floor_deck_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor_deck/wood_floor_deck_diff_4k.jpg",
+  14671241,
+  "c874bcec3609a36e98c143f796b4ea48ba44178e8a788b3e10d5f1d45295d9e5"
+ ],
+ "Casa/wood_floor_deck_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor_deck/wood_floor_deck_nor_gl_4k.jpg",
+  13413817,
+  "207af3ee6b0deb8fe9d281d24ceee795c0dc9f76211310dc8c6c3639e3ae8b45"
+ ],
+ "Casa/wood_floor_deck_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor_deck/wood_floor_deck_arm_4k.jpg",
+  13069538,
+  "9000a3e8cd6a82eb3b82e719e8b346877caa19db72f2ecd87c4844fabcc3880e"
+ ],
+ "Casa/rubber_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rubber_tiles/rubber_tiles_diff_4k.jpg",
+  7971930,
+  "722d3d5e26921bc9bab71b529dda5469ce3bc63daa807eb80e4c08f5b205fdeb"
+ ],
+ "Casa/rubber_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rubber_tiles/rubber_tiles_nor_gl_4k.jpg",
+  11680991,
+  "16ba80bf70628c1cf6d1d211038be518ebbe16959b3c370c1b970b2540c8d424"
+ ],
+ "Casa/rubber_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rubber_tiles/rubber_tiles_arm_4k.jpg",
+  13627326,
+  "044b5be4a0fa5d659c3167a730d83e88f39d7287d6e1c66c63f2ada8a792033d"
+ ],
+ "Casa/white_plaster_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_diff_4k.jpg",
+  10554018,
+  "a0c48b2de0d4e4c5ad51cda7110dbeb31698fa41b87bce3b28caa608b6e64745"
+ ],
+ "Casa/white_plaster_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_nor_gl_4k.jpg",
+  13443163,
+  "addfca7ccb03ce152f1dedc388d7c8bfe323229fca44b5414f069e7c3c0365a6"
+ ],
+ "Casa/white_plaster_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/white_plaster_02/white_plaster_02_arm_4k.jpg",
+  3971894,
+  "cce1d58c467049c24ed1257de423bd67027c5ab200a77e1c41bd7f97ac4f9dd2"
+ ],
+ "Casa/bamboo_wall_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bamboo_wall_02/bamboo_wall_02_diff_4k.jpg",
+  11475040,
+  "7e452ab0775ec0ff9f4c59e12be15a721aa82a13a0958a9726561846bc9128d0"
+ ],
+ "Casa/bamboo_wall_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bamboo_wall_02/bamboo_wall_02_nor_gl_4k.jpg",
+  11748416,
+  "43c8932c4bf81735c8032950f1c768e9e887cd95b2c24173dd0f0a80cc1380b0"
+ ],
+ "Casa/bamboo_wall_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bamboo_wall_02/bamboo_wall_02_arm_4k.jpg",
+  9734047,
+  "c69676f0af08ff459246350cf32096d4cc2442cf103fa9c0bb4f6d16c5a1d23e"
+ ],
+ "Casa/blue_plaster_wall_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/blue_plaster_wall/blue_plaster_wall_diff_4k.jpg",
+  9286379,
+  "96daa7dc59918de61c96edc42e142ca4a0f741921e46f68a9bd2f9a751c267a1"
+ ],
+ "Casa/blue_plaster_wall_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/blue_plaster_wall/blue_plaster_wall_nor_gl_4k.jpg",
+  14279874,
+  "000144fb560e3591e119c2edf80f02f9cdd23a2336d0dddebc3d7f19b94537a2"
+ ],
+ "Casa/blue_plaster_wall_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/blue_plaster_wall/blue_plaster_wall_arm_4k.jpg",
+  9200225,
+  "4b620b703f3f0cbf3a42e936e9217a94286bcd98901bddc567a290506d3783cc"
+ ],
+ "Casa/long_white_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/long_white_tiles/long_white_tiles_diff_4k.jpg",
+  9441130,
+  "542a17f912a21db90b55254865c2185c3c4f4e60a71512e878f447b4ba2eb095"
+ ],
+ "Casa/long_white_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/long_white_tiles/long_white_tiles_nor_gl_4k.jpg",
+  9310753,
+  "06ad1f26c52d6d1071028c2b0f3312c48e65980ad34e94666b1899a32b26a498"
+ ],
+ "Casa/long_white_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/long_white_tiles/long_white_tiles_arm_4k.jpg",
+  9566092,
+  "eb062256cafaee36a474ca36f79bf1351fd6ed85d10004b1f9b056c68bd20331"
+ ],
+ "Casa/whitewashed_brick_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/whitewashed_brick/whitewashed_brick_diff_4k.jpg",
+  13010270,
+  "c37b6e9c560b9aad8aadee031696f9b89414f3e619a30e2c9c844f8ac0402ad6"
+ ],
+ "Casa/whitewashed_brick_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/whitewashed_brick/whitewashed_brick_nor_gl_4k.jpg",
+  13969283,
+  "6af6cd2772c7bb441d158dd0a614a60e80bc9dfc9b1a937dde625ec7c02af32f"
+ ],
+ "Casa/whitewashed_brick_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/whitewashed_brick/whitewashed_brick_arm_4k.jpg",
+  8085417,
+  "679e58f93d2e5d352b76ba4a31b4da9f24e55e1df10724ffa6834b5443ca05e2"
+ ],
+ "Casa/plank_flooring_03_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/plank_flooring_03/plank_flooring_03_diff_4k.jpg",
+  13443699,
+  "a00871c0ea73ec8d01c7e3a608005198c8a5bc3db092a788251add0fa26459a3"
+ ],
+ "Casa/plank_flooring_03_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/plank_flooring_03/plank_flooring_03_nor_gl_4k.jpg",
+  17476068,
+  "2790d71a5192e03b6c02d917a4283e57dce63e1f09b0b1cbd0d9a06373c62652"
+ ],
+ "Casa/plank_flooring_03_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/plank_flooring_03/plank_flooring_03_arm_4k.jpg",
+  9287179,
+  "6e2301cb73769fa497ecb1d254e4fd150662d25c8bc16857d2ecdad1b991865f"
+ ],
+ "Casa/terracotta_floor_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/terracotta_floor_tiles/terracotta_floor_tiles_diff_4k.jpg",
+  10615771,
+  "5c18f0b44dd87c1f9d7846b64b102d68a6bfe9e2d4b157fafb9de6e260e79ec5"
+ ],
+ "Casa/terracotta_floor_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/terracotta_floor_tiles/terracotta_floor_tiles_nor_gl_4k.jpg",
+  11664001,
+  "5aa99ea0fb3b45fa4b8a38a06a9044e18f8f1412b39d995e006efe4fc7c89b02"
+ ],
+ "Casa/terracotta_floor_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/terracotta_floor_tiles/terracotta_floor_tiles_arm_4k.jpg",
+  12417235,
+  "d6d8916f739a258e49e0b48de0bc1e76a58d91b9b34460664064f51ab461cff3"
+ ],
+ "Casa/laminate_floor_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/laminate_floor_02/laminate_floor_02_diff_4k.jpg",
+  14438275,
+  "9138b055cea1d8ac0e5c19ee588cf2d402cf42e61cbdacf9c77d5cc69667aff0"
+ ],
+ "Casa/laminate_floor_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/laminate_floor_02/laminate_floor_02_nor_gl_4k.jpg",
+  10582397,
+  "541f10b5f2256918230eb980c4d9c275a3fd3ea00d541a2ac3e07283d0d1637a"
+ ],
+ "Casa/laminate_floor_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/laminate_floor_02/laminate_floor_02_arm_4k.jpg",
+  12430658,
+  "cd3bbdeb3d527a3036d74e2063522d968696a63e7f28f4e853c194e1eb5d39a7"
+ ],
+ "Casa/dark_paneled_wood_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_paneled_wood/dark_paneled_wood_diff_4k.jpg",
+  9578218,
+  "161c6670eb642975b53fcda2a70de26c3d3cb5eff8afba1a495c2512819d0e9f"
+ ],
+ "Casa/dark_paneled_wood_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_paneled_wood/dark_paneled_wood_nor_gl_4k.jpg",
+  16026716,
+  "f20cbf72aef3b64c53712712ff63183eb405b294fad03139d3febb8a6bdc7e01"
+ ],
+ "Casa/dark_paneled_wood_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_paneled_wood/dark_paneled_wood_arm_4k.jpg",
+  12750750,
+  "798d7ad2cd1326c5bfac02960f8bbf89fc9dc29722f93a665db8ae412dd0f0db"
+ ],
+ "Casa/interior_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/interior_tiles/interior_tiles_diff_4k.jpg",
+  11617848,
+  "fbddc82b449e12ec7b570e46064d9ef24b9678d10cb843e3e977527fe395362f"
+ ],
+ "Casa/interior_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/interior_tiles/interior_tiles_nor_gl_4k.jpg",
+  8378049,
+  "563f2abf6c22b5e8bc70736993308cc0702b7e1f7a328a6bd360eb33e4af3742"
+ ],
+ "Casa/interior_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/interior_tiles/interior_tiles_arm_4k.jpg",
+  10842273,
+  "0ff74b98a415869f952f88566053208cbf6176260b4fcb841006111094fd0d5d"
+ ],
+ "Casa/stone_tiles_03_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/stone_tiles_03/stone_tiles_03_diff_4k.jpg",
+  18563167,
+  "657b068e5e6444d02c185b86114a31250b6fe4618e0c8a6a1c701fe1a837ca8d"
+ ],
+ "Casa/stone_tiles_03_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/stone_tiles_03/stone_tiles_03_nor_gl_4k.jpg",
+  16000391,
+  "c75fd91c87e7c1f0867ab64f1618aeafe9172af67677eea53f74ca6cb11ffc44"
+ ],
+ "Casa/stone_tiles_03_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/stone_tiles_03/stone_tiles_03_arm_4k.jpg",
+  11415118,
+  "d5283ea93175b8fa15e7de9b8d05bc5f9d5cf1a9790701d6a5b1896c04b099ad"
+ ],
+ "Casa/anti_slip_concrete_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/anti_slip_concrete/anti_slip_concrete_diff_4k.jpg",
+  16145533,
+  "c7d10ee6d3f38262e69ced55121f5314e0cafe559e74b9dbcd312d1641dcba95"
+ ],
+ "Casa/anti_slip_concrete_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/anti_slip_concrete/anti_slip_concrete_nor_gl_4k.jpg",
+  15903389,
+  "7e327f1496a1545b4dff351ffc3fe63e4ace8367921d5ffe8904da6465b77964"
+ ],
+ "Casa/anti_slip_concrete_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/anti_slip_concrete/anti_slip_concrete_arm_4k.jpg",
+  9492967,
+  "a0107e5cc5f7386546915dfd307f1e79546ea7b897c1ceffca9e0713c851a566"
+ ],
+ "Casa/clay_plaster_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/clay_plaster/clay_plaster_diff_4k.jpg",
+  7127502,
+  "6e24d01ae7135cb43ae5c0621d9c0f724f757c71272b926eb80f853fc98eca47"
+ ],
+ "Casa/clay_plaster_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/clay_plaster/clay_plaster_nor_gl_4k.jpg",
+  12662888,
+  "f29e185b9c7548b8604c0c21f2beea83ea685ffcae9d1d6a5a1448c66c2c7d5a"
+ ],
+ "Casa/clay_plaster_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/clay_plaster/clay_plaster_arm_4k.jpg",
+  5458692,
+  "5988a6863c48cf8278b998a5ff0ab3b3341d6da949ed4616de3fde8a97f96825"
+ ],
+ "Casa/japanese_wooden_wall_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/japanese_wooden_wall/japanese_wooden_wall_diff_4k.jpg",
+  7490462,
+  "0daf3b1e8b0dedf572bc9f3f8d070edc4991e2852f0df50ac98da414a5fb579a"
+ ],
+ "Casa/japanese_wooden_wall_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/japanese_wooden_wall/japanese_wooden_wall_nor_gl_4k.jpg",
+  15575000,
+  "0d1c2922d8549d6c1e8bfc7a9d036eb14942fab31022089911fe81962bf5b31f"
+ ],
+ "Casa/japanese_wooden_wall_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/japanese_wooden_wall/japanese_wooden_wall_arm_4k.jpg",
+  7082641,
+  "67e8f505635931b14c81f9c958f2dac13c874de058a4f416e459620dd9b78191"
+ ],
+ "Casa/black_walnut_veneer_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/black_walnut_veneer_02/black_walnut_veneer_02_diff_4k.jpg",
+  9173634,
+  "8d142a9dc4db11563dd4da8ac9e4a82c294d577e84d78588b0aae9501a6dfc24"
+ ],
+ "Casa/black_walnut_veneer_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/black_walnut_veneer_02/black_walnut_veneer_02_nor_gl_4k.jpg",
+  8384665,
+  "6272bc95901f40e45777073107189813a6a8250109f0cc2cf33c4c10ae25f3a4"
+ ],
+ "Casa/black_walnut_veneer_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/black_walnut_veneer_02/black_walnut_veneer_02_arm_4k.jpg",
+  10091159,
+  "55d29df2ae7d4b0cafa7561bd2b8b05219b34af9969a3292d52fc290c387f585"
+ ],
+ "Casa/rounded_square_tiled_wall_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rounded_square_tiled_wall/rounded_square_tiled_wall_diff_4k.jpg",
+  8435614,
+  "d777973fdfb05f5a97bfefa05706503f03e4613335d1e0fd982a80455af420cb"
+ ],
+ "Casa/rounded_square_tiled_wall_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rounded_square_tiled_wall/rounded_square_tiled_wall_nor_gl_4k.jpg",
+  13113356,
+  "de2ee4ea09dab4770fb13268223d253bb7b54677c9c3ed24bfd86bdaac26a4e6"
+ ],
+ "Casa/rounded_square_tiled_wall_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rounded_square_tiled_wall/rounded_square_tiled_wall_arm_4k.jpg",
+  11610553,
+  "19728a948eadc03f3eaa1fa5f290ebe525b8d7354e22e111094b11eb04722548"
+ ],
+ "Casa/sandstone_brick_wall_01_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sandstone_brick_wall_01/sandstone_brick_wall_01_diff_4k.jpg",
+  13975205,
+  "1863acbe0620e18b0dea3e7421bccfb741c052d52901ae7d7065e565b46c1394"
+ ],
+ "Casa/sandstone_brick_wall_01_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sandstone_brick_wall_01/sandstone_brick_wall_01_nor_gl_4k.jpg",
+  12168550,
+  "b17e12a4f00261e9a81a999786101b8fbe818ccc3c71db49b5ca8c9d98bde184"
+ ],
+ "Casa/sandstone_brick_wall_01_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sandstone_brick_wall_01/sandstone_brick_wall_01_arm_4k.jpg",
+  12792208,
+  "db120ce4ba94cbc42498bffa65cfeb4c389812843c15ab7826b6b01b0f99e1d6"
+ ],
+ "Casa/diagonal_parquet_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/diagonal_parquet/diagonal_parquet_diff_4k.jpg",
+  11520079,
+  "e2053df38dce49c329cc9df6237fe7866d26f24794b45cff801773ec23c6eea8"
+ ],
+ "Casa/diagonal_parquet_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/diagonal_parquet/diagonal_parquet_nor_gl_4k.jpg",
+  11247474,
+  "c53e05f3d04d7b1c7029246004fdc9891382e314b718209e1325153c1e9a9a00"
+ ],
+ "Casa/diagonal_parquet_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/diagonal_parquet/diagonal_parquet_arm_4k.jpg",
+  5931825,
+  "99794ef428c1e6c40332dc03a650d91a288212f7e1a75f0056a0526a83d87185"
+ ],
+ "Casa/slate_floor_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/slate_floor_02/slate_floor_02_diff_4k.jpg",
+  8819476,
+  "78a43980e4a3d5b83bf0b37740350ca0cb3bdb0e3fa936c8fce0ada6b7f99124"
+ ],
+ "Casa/slate_floor_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/slate_floor_02/slate_floor_02_nor_gl_4k.jpg",
+  4416731,
+  "3fd0b41c38ba1050187c2fdccbf17031308fabd24541c496294981e577d25077"
+ ],
+ "Casa/slate_floor_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/slate_floor_02/slate_floor_02_arm_4k.jpg",
+  10883958,
+  "811eda46992c95e8c080e5cc007a4c3730b16328bca72ee4916229d2ed2bd359"
+ ],
+ "Casa/laminate_floor_03_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/laminate_floor_03/laminate_floor_03_diff_4k.jpg",
+  12581050,
+  "0da539bb2662502ae95148605530ae921ec155d4c7206ff32b6dd5e224fb3df3"
+ ],
+ "Casa/laminate_floor_03_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/laminate_floor_03/laminate_floor_03_nor_gl_4k.jpg",
+  8463278,
+  "5645ca097df175c490a286f25bf32d93c3f065f70132fb92abfe7fe9749328d5"
+ ],
+ "Casa/laminate_floor_03_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/laminate_floor_03/laminate_floor_03_arm_4k.jpg",
+  9168885,
+  "873203619cf835b7145d54b0dee9b4e77c163bce0e0759cc0ffee47cc3dd9e69"
+ ],
+ "Casa/slate_floor_03_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/slate_floor_03/slate_floor_03_diff_4k.jpg",
+  9934495,
+  "9059e81172b8af724fa8e8d0670edb77879084535211a2f1f6f636267c4fb0bf"
+ ],
+ "Casa/slate_floor_03_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/slate_floor_03/slate_floor_03_nor_gl_4k.jpg",
+  15732733,
+  "a5c870bb35194e56d7270d32819a1ead0b949e744e4aaf87d45989eddd07edb1"
+ ],
+ "Casa/slate_floor_03_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/slate_floor_03/slate_floor_03_arm_4k.jpg",
+  12556235,
+  "1ee69e7a618aa5f4af08833a8e0074d900d6dda1d09b8650c1c0a501618d3691"
+ ],
+ "Casa/granite_tile_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/granite_tile_02/granite_tile_02_diff_4k.jpg",
+  12611657,
+  "3ddc453ef1fffe5685bcfd8982ee7ea6623e47117b1a7577d3a87ebb8627d35a"
+ ],
+ "Casa/granite_tile_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/granite_tile_02/granite_tile_02_nor_gl_4k.jpg",
+  10311206,
+  "b65f851d1a48a20aceb02d6c029779d88768e70392070c32472efcdedda1d409"
+ ],
+ "Casa/granite_tile_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/granite_tile_02/granite_tile_02_arm_4k.jpg",
+  7983401,
+  "17a4a20c5ddc7e90791c32e17d06d25307ccda30b27cd6147d2236d01f1f3d8e"
+ ],
+ "Casa/patterned_slate_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/patterned_slate_tiles/patterned_slate_tiles_diff_4k.jpg",
+  10009239,
+  "c394f8ce5313c721ccd95faab1df204f9ab1098caa8e5c5984b9203a736de6ce"
+ ],
+ "Casa/patterned_slate_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/patterned_slate_tiles/patterned_slate_tiles_nor_gl_4k.jpg",
+  14438206,
+  "8ea378c6cc332367aa84036a4830a2401fba41db1680712ef68cc1701f40bbb7"
+ ],
+ "Casa/patterned_slate_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/patterned_slate_tiles/patterned_slate_tiles_arm_4k.jpg",
+  11172739,
+  "9961fc1ab1dc95a1641d0251a54238712a2ac26aecd0e5d1a232cd159c87e92b"
+ ],
+ "Casa/concrete_floor_03_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_floor_03/concrete_floor_03_diff_4k.jpg",
+  18689761,
+  "93d7ecadf6a9b26e3c5e12e85fb59933ab7305d1a79456a4480bb1f168efd5a5"
+ ],
+ "Casa/concrete_floor_03_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_floor_03/concrete_floor_03_nor_gl_4k.jpg",
+  18809294,
+  "05c30ff2d927964240fbdfb504a32555c2185dc7f471495156ba8662e6e590fa"
+ ],
+ "Casa/concrete_floor_03_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_floor_03/concrete_floor_03_arm_4k.jpg",
+  17346964,
+  "6137091dfe86fc31d51e3c3bc32fb34cbf0af6e3d33289f7ce0a77be105a6fbc"
+ ],
+ "Casa/concrete_wall_004_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_wall_004/concrete_wall_004_diff_4k.jpg",
+  6183682,
+  "13f4cbe62f22dff6086250a5e1d3e92a58b7a010707e4b48bd9dc87580dc3011"
+ ],
+ "Casa/concrete_wall_004_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_wall_004/concrete_wall_004_nor_gl_4k.jpg",
+  17004926,
+  "9d1ae26d9375d2f300ff1a6e15821d1edf1079addd038fb85663cfec5c573c0e"
+ ],
+ "Casa/concrete_wall_004_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_wall_004/concrete_wall_004_arm_4k.jpg",
+  14858937,
+  "7b5da7675507312cec7fce2045fd3b9c29dfc1072a0c56b9af2498f9b132a96e"
+ ],
+ "Casa/grey_plaster_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grey_plaster_02/grey_plaster_02_diff_4k.jpg",
+  11696391,
+  "4148f19eb07a679066844b8f3aa5814acb609f19fae59a6b371531dd010a4595"
+ ],
+ "Casa/grey_plaster_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grey_plaster_02/grey_plaster_02_nor_gl_4k.jpg",
+  6490265,
+  "b40ee2524f0e3e8b1e0ec20436cf30c51f41ae96801f895b1780f771fb7a864c"
+ ],
+ "Casa/grey_plaster_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grey_plaster_02/grey_plaster_02_arm_4k.jpg",
+  6823704,
+  "c9be3d731cbdaf6fd18fed3c7ebe58e2645fed872f791178b3dbdb4b43dc5425"
+ ],
+ "Casa/flamed_black_veneer_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/flamed_black_veneer/flamed_black_veneer_diff_4k.jpg",
+  7307431,
+  "0fb467edb7d51b1dfb290d2b3d72608026c35c9a2fcac15246b7c039cf641e29"
+ ],
+ "Casa/flamed_black_veneer_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/flamed_black_veneer/flamed_black_veneer_nor_gl_4k.jpg",
+  8016101,
+  "39aa2df44fba7a19d3c8c454de5d6a3928689f22d9ba61f19aadc4ecc0c113d1"
+ ],
+ "Casa/flamed_black_veneer_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/flamed_black_veneer/flamed_black_veneer_arm_4k.jpg",
+  7458173,
+  "93fecb131e5ddc512e071f530c8aabf8db9ed8dd06bbd3d7f2988c8d7fa102d7"
+ ],
+ "Casa/grey_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grey_tiles/grey_tiles_diff_4k.jpg",
+  9023688,
+  "8837f24ac49de6489b34ef1ff27096becb260df08a5a8a6cc55f4174a083d63f"
+ ],
+ "Casa/grey_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grey_tiles/grey_tiles_nor_gl_4k.jpg",
+  6304953,
+  "b5b9ec77cf4a55499072867b30f6b2e2f2e5bdc91dc4c1a5769d72dc76094680"
+ ],
+ "Casa/grey_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grey_tiles/grey_tiles_arm_4k.jpg",
+  8390633,
+  "aa0aee163aaa2ecc4c5cdd15e10ebd5deaeb76db20dad8d2968bea95533dc3f0"
+ ],
+ "Casa/concrete_panels_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_panels/concrete_panels_diff_4k.jpg",
+  10390840,
+  "33f1da3ee2f24c01a12b56e6b81e438b780c2340be9a6c269f62cca260031130"
+ ],
+ "Casa/concrete_panels_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_panels/concrete_panels_nor_gl_4k.jpg",
+  14004004,
+  "061b127cea2a91127b4b19cb447849bc2c75e680c6c777e34713b8c53c3659bf"
+ ],
+ "Casa/concrete_panels_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/concrete_panels/concrete_panels_arm_4k.jpg",
+  6013119,
+  "6a77bc0fe8f92482710edcace3ff3a20380514904321a8ddaa8649db35aa0ef6"
+ ],
+ "Casa/rectangular_parquet_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rectangular_parquet/rectangular_parquet_diff_4k.jpg",
+  11660825,
+  "85c8791958a541441d1cc8ab6f3b20a3abcee599d88f65202c52ff564cf1b3c7"
+ ],
+ "Casa/rectangular_parquet_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rectangular_parquet/rectangular_parquet_nor_gl_4k.jpg",
+  8693636,
+  "4ca4ad06e91fe6a9ccd0c90a6ca11078f53ef46aec832829cc7039eebfd96f6a"
+ ],
+ "Casa/rectangular_parquet_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rectangular_parquet/rectangular_parquet_arm_4k.jpg",
+  8817921,
+  "b6ee2cc32c64974a8f8b7b05910df60f2b8f5ea49c108ec2a0ef3f99e21d2472"
+ ],
+ "Casa/floor_pattern_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/floor_pattern_02/floor_pattern_02_diff_4k.jpg",
+  13694068,
+  "fcf5c2dc38265efc577c158ef421b8b885f2440d655731212b9fc3e2e2c71cef"
+ ],
+ "Casa/floor_pattern_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/floor_pattern_02/floor_pattern_02_nor_gl_4k.jpg",
+  16273690,
+  "47ca4ab8664906757f1da854fb0fbe7385755e0872af045192645f4398955a01"
+ ],
+ "Casa/floor_pattern_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/floor_pattern_02/floor_pattern_02_arm_4k.jpg",
+  14576449,
+  "755b93632823847e989a1e9696cd01e85dd8d56a3fc4dade27e0df6ac5175272"
+ ],
+ "Casa/wood_floor_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor/wood_floor_diff_4k.jpg",
+  10771881,
+  "366789dbb28a4d6b6a8d3dad51eb8930444d6aa26dce418624b12b5bf1d0c46b"
+ ],
+ "Casa/wood_floor_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor/wood_floor_nor_gl_4k.jpg",
+  6964039,
+  "b579e55fa92aaa483775948cf46d27797546dedae2b32f75e9a1acf0ec00b0bb"
+ ],
+ "Casa/wood_floor_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/wood_floor/wood_floor_arm_4k.jpg",
+  7958372,
+  "c165a193207e3ad199e5138ffb36becef762973ac54a0fa6d58767f2e8130c86"
+ ],
+ "Casa/marble_mosaic_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_mosaic_tiles/marble_mosaic_tiles_diff_4k.jpg",
+  14288574,
+  "36b89994fc81db86eea5173e9a5ec75de0d74258d68f08b0efb26325932ae0be"
+ ],
+ "Casa/marble_mosaic_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_mosaic_tiles/marble_mosaic_tiles_nor_gl_4k.jpg",
+  13425645,
+  "e10ff0bf605a150fe7e8ce164c02f8ab846c83c520fb6e76988f534aeffd3dda"
+ ],
+ "Casa/marble_mosaic_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/marble_mosaic_tiles/marble_mosaic_tiles_arm_4k.jpg",
+  14621186,
+  "712893d9925b90ee234225beb1969ff21f12326b91dae91c8142186931a84641"
+ ],
+ "Casa/square_tiles_03_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/square_tiles_03/square_tiles_03_diff_4k.jpg",
+  12517845,
+  "a4c057022e4b0d6b5a05ebd57d80347ff7339a089ef99a28f73fc4a0f0d3ddaa"
+ ],
+ "Casa/square_tiles_03_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/square_tiles_03/square_tiles_03_nor_gl_4k.jpg",
+  12203473,
+  "b4443d71a0faa0336740e80ade05172bb5c401675b497827d85764194cfd12a9"
+ ],
+ "Casa/square_tiles_03_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/square_tiles_03/square_tiles_03_arm_4k.jpg",
+  9117971,
+  "d8b48bf48691cce991ea8e1b785b8676743767b162b73cab0c512d77fd5d0c33"
+ ],
+ "Casa/patio_tiles_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/patio_tiles/patio_tiles_diff_4k.jpg",
+  13331991,
+  "902121b70fc788e1e46718af4a88f3541b5a04573c2c706064a786caa9bef116"
+ ],
+ "Casa/patio_tiles_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/patio_tiles/patio_tiles_nor_gl_4k.jpg",
+  8723470,
+  "bebd44cb86ef4c9aff25e9ec521dc3759a904fcbfc62a0308fed1913b2741a96"
+ ],
+ "Casa/patio_tiles_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/patio_tiles/patio_tiles_arm_4k.jpg",
+  10989175,
+  "f179e4514d17924cdab00539ebd087a5f19d0f3ec8971f44b9f38ac0077efd99"
+ ],
+ "Casa/brushed_concrete_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brushed_concrete/brushed_concrete_diff_4k.jpg",
+  14348222,
+  "73dfd690ff0e574e4dac84927c80e64c753ff375aab5eaf5de425a5cd87c8214"
+ ],
+ "Casa/brushed_concrete_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brushed_concrete/brushed_concrete_nor_gl_4k.jpg",
+  13224436,
+  "2c2cfbe48eb0cb752075f72f2f94e3a5dd73b31369408e787f13591217017648"
+ ],
+ "Casa/brushed_concrete_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brushed_concrete/brushed_concrete_arm_4k.jpg",
+  15636910,
+  "13afbbb2b50dd295ad4487d66fb2dfefa5604fe26585c0e9b773c5756024dd86"
+ ],
+ "Casa/yellow_plaster_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/yellow_plaster_02/yellow_plaster_02_diff_4k.jpg",
+  12457563,
+  "4ddba83bd86a39651656bc016afc9ebbb15d649a63a743d34f972bce1174871f"
+ ],
+ "Casa/yellow_plaster_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/yellow_plaster_02/yellow_plaster_02_nor_gl_4k.jpg",
+  16098323,
+  "f0e7b703ad84a6342c6b2484168cf805cb7af6b4a2756fdfeaa8cdc86ade367e"
+ ],
+ "Casa/yellow_plaster_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/yellow_plaster_02/yellow_plaster_02_arm_4k.jpg",
+  11630570,
+  "2c7a348b33dfa8fb2781c2411cc5fdd8cfea70f10a4aa3d486a133f64f5b01a4"
+ ],
+ "Casa/patterned_clay_plaster_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/patterned_clay_plaster/patterned_clay_plaster_diff_4k.jpg",
+  9778761,
+  "addc7a4522d980dabcc98767d56ff5b97731451c7061e57ccfbd7b0bf81f9c7d"
+ ],
+ "Casa/patterned_clay_plaster_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/patterned_clay_plaster/patterned_clay_plaster_nor_gl_4k.jpg",
+  13159785,
+  "2f439d7c508c572662cbbbde06ef462c244b3a65a7198f2ccc50d39f4c84101c"
+ ],
+ "Casa/patterned_clay_plaster_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/patterned_clay_plaster/patterned_clay_plaster_arm_4k.jpg",
+  8125461,
+  "68d7dec896ffaa922e8b8fcb0c65d13c8b8112483e17438de234657c2a5beaed"
+ ],
+ "Casa/oak_veneer_01_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_veneer_01/oak_veneer_01_diff_4k.jpg",
+  12587069,
+  "7e8c64811e580ef6664c20524606359c739e6fe030eff5c2c06c3482ecc8b1cf"
+ ],
+ "Casa/oak_veneer_01_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_veneer_01/oak_veneer_01_nor_gl_4k.jpg",
+  11584844,
+  "e9bb26f63682773895ce3f0dfd9a43554a719c4caae65b6bcf41712ecfaf3d26"
+ ],
+ "Casa/oak_veneer_01_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/oak_veneer_01/oak_veneer_01_arm_4k.jpg",
+  21094151,
+  "114a5f9f9422c4fe12339ea98ec72ccd8ce1a1cf7d3b33b5fbe567e448a06586"
+ ],
+ "Casa/plastered_wall_05_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/plastered_wall_05/plastered_wall_05_diff_4k.jpg",
+  8837282,
+  "2edc2f17c20aa0639fbc94be60ebc5ca40e62e27d8cae353456b3b5407539750"
+ ],
+ "Casa/plastered_wall_05_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/plastered_wall_05/plastered_wall_05_nor_gl_4k.jpg",
+  17050067,
+  "8f6414eda7209949b27e39075e6dc3cf16f49f5de3d05f89ac1d394ce5119826"
+ ],
+ "Casa/plastered_wall_05_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/plastered_wall_05/plastered_wall_05_arm_4k.jpg",
+  9982089,
+  "cb9eca50384b1730864417f6383696a480f3759209b8e1eef95ebbc32ba7195d"
+ ],
+ "Casa/herringbone_brick_02_diff.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_brick_02/herringbone_brick_02_diff_4k.jpg",
+  12163748,
+  "e51fccfe0cbafe4fbece50a0916fb9a46ab8cb82ead8f32eb258beb7bf606185"
+ ],
+ "Casa/herringbone_brick_02_nor_gl.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_brick_02/herringbone_brick_02_nor_gl_4k.jpg",
+  11360331,
+  "292c83b27fb34847737343f9d541aa8d8c1d8df22df1b8dd3a7e090c76763774"
+ ],
+ "Casa/herringbone_brick_02_arm.jpg": [
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/herringbone_brick_02/herringbone_brick_02_arm_4k.jpg",
+  6734263,
+  "d5878d0ab53e396db53c18d8a44f8eb3f4c4937c22fdcf24dcf6dc91a674fe8f"
+ ],
+ "Modelo/qwen2.5-7b-instruct-q8_0-00001-of-00003.gguf": [
+  "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/bb5d59e06d9551d752d08b292a50eb208b07ab1f/qwen2.5-7b-instruct-q8_0-00001-of-00003.gguf",
+  3980069248,
+  "26e30cb4559f0d9e9e11f34d351292af6f42199ce3fa742b5e7c5af4bc35b0f0"
+ ],
+ "Modelo/qwen2.5-7b-instruct-q8_0-00002-of-00003.gguf": [
+  "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/bb5d59e06d9551d752d08b292a50eb208b07ab1f/qwen2.5-7b-instruct-q8_0-00002-of-00003.gguf",
+  3942935680,
+  "e93856ce0cb05d5abd698eb439c0fea3acd412d9040f5ab7d2d4d088add5287d"
+ ],
+ "Modelo/qwen2.5-7b-instruct-q8_0-00003-of-00003.gguf": [
+  "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/bb5d59e06d9551d752d08b292a50eb208b07ab1f/qwen2.5-7b-instruct-q8_0-00003-of-00003.gguf",
+  175520480,
+  "8f29c0e4173d4d92d35c52a7c5807c34a3edfe6bb078ea785d145b7d88c16e44"
+ ]
+}
