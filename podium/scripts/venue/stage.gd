@@ -1097,63 +1097,95 @@ static func bowl(parent: Node3D, L: float, R: float, rows: int, o: Dictionary = 
 	ArchOut.bowl(parent, L, R, rows, o)
 
 
-## Placas de LED da identidade dos jogos ao longo de uma linha (placa_led.gdshader): módulos com emenda, brilho
-## próprio e troca de anúncio. two: placa vista dos dois lados (sem caixa atrás).
-static func boards(parent: Node3D, a: Vector3, b: Vector3, h := 0.9, row := 0, two := false) -> void:
-	if _boards == null:
+## Material das placas de LED, um só para o jogo inteiro (as faixas das arquibancadas usam o mesmo).
+static func board_mat() -> ShaderMaterial:
+	if _board_mat == null:
 		var img := MhBase._image("res://assets/ui/placas.png")
+		img.generate_mipmaps()
 		_boards = ImageTexture.create_from_image(img)
 		_board_mat = ShaderMaterial.new()
 		_board_mat.shader = load("res://assets/shaders/placa_led.gdshader")
 		_board_mat.set_shader_parameter("tex", _boards)
-		_board_mat.set_shader_parameter("ads",load("res://assets/marcas/arena.svg"))
+		_board_mat.set_shader_parameter("ads", load("res://assets/marcas/arena.svg"))
+	return _board_mat
+
+
+## Placas de LED da identidade dos jogos ao longo de uma linha (placa_led.gdshader): gabinetes de alumínio com emenda,
+## perfil de cima, rodapé e mão-francesa atrás; brilho próprio e troca de anúncio. A imagem olha para (b - a) x cima:
+## quem vai de a para b tem o público da placa à direita. two: placa vista dos dois lados.
+static func boards(parent: Node3D, a: Vector3, b: Vector3, h := 0.9, row := 0, two := false) -> void:
 	var L := a.distance_to(b)
+	if L < 0.05:
+		return
 	var unit := h * 16.0
-	var n := maxi(1, int(ceilf(L / unit)))
+	var n := maxi(1, int(ceilf(L / unit - 0.001)))
+	var d := (b - a) / L
+	var frente := d.cross(Vector3.UP)
+	var pe := 0.045 if h > 0.6 else 0.02           # a tela não encosta no chão
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var d := (b - a) / L
-	var nrm := d.cross(Vector3.UP) * -1.0
-	var dark := Color(1, 1, 1, 0)
-	for i in n:
-		var x0 := i * unit
-		var x1 := minf((i + 1) * unit, L)
-		var rw := (row + i) % 4
-		var u1 := (x1 - x0) / unit
-		var v0 := (rw + 0.02) / 4.0
-		var v1 := (rw + 0.98) / 4.0
-		var p := [a + d * x0, a + d * x1, a + d * x1 + Vector3.UP * h, a + d * x0 + Vector3.UP * h]
-		var uv := [Vector2(0, v1), Vector2(u1, v1), Vector2(u1, v0), Vector2(0, v0)]
-		var mt := [Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, h), Vector2(x0, h)]
-		for k: int in [0, 2, 1, 0, 3, 2]:
-			st.set_color(Color.WHITE)
-			st.set_normal(nrm)
-			st.set_uv(uv[k])
-			st.set_uv2(mt[k])
-			st.add_vertex(p[k])
-		if two:
-			# O verso precisa de triângulos próprios e de leitura da esquerda para a direita.
-			for k: int in [0,1,2,0,2,3]:
+	for lado in (2 if two else 1):
+		var nrm := frente if lado == 0 else -frente
+		var o := a if lado == 0 else b
+		var e := d if lado == 0 else -d
+		var solta := nrm * (0.052 if two else 0.0)
+		for i in n:
+			var x0 := i * unit
+			var x1 := minf((i + 1) * unit, L)
+			var u1 := (x1 - x0) / unit
+			var rw := float(posmod(row + i + lado * 5, 12))
+			var p := [o + e * x0 + Vector3.UP * pe, o + e * x1 + Vector3.UP * pe, o + e * x1 + Vector3.UP * h, o + e * x0 + Vector3.UP * h]
+			var uv := [Vector2(0, rw + 0.999), Vector2(u1, rw + 0.999), Vector2(u1, rw + 0.001), Vector2(0, rw + 0.001)]
+			var mt := [Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, h - pe), Vector2(x0, h - pe)]
+			for k: int in [0, 2, 1, 0, 3, 2]:
 				st.set_color(Color.WHITE)
-				st.set_normal(-nrm)
-				st.set_uv(Vector2(u1-uv[k].x,uv[k].y))
+				st.set_normal(nrm)
+				st.set_uv(uv[k])
 				st.set_uv2(mt[k])
-				st.add_vertex(p[k])
-			continue
-		# caixa: costas, tampa de cima e os dois topos
-		var bk := -nrm * 0.07
-		var q := [p[0] + bk, p[1] + bk, p[2] + bk, p[3] + bk]
-		for f: Array in [[q[0], q[1], q[2], q[3], -nrm], [p[3], p[2], q[2], q[3], Vector3.UP], [p[0], q[0], q[3], p[3], -d], [q[1], p[1], p[2], q[2], d]]:
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				st.set_color(dark)
-				st.set_normal(f[4])
-				st.set_uv(Vector2.ZERO)
-				st.set_uv2(Vector2.ZERO)
-				st.add_vertex(f[k])
+				st.add_vertex(p[k] + solta)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = _board_mat
+	mi.material_override = board_mat()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+	_board_frame(parent, a, d, frente, L, h, two)
+
+
+## A armação das placas. O gabinete padrão tem 96 cm; a mão-francesa entra a cada dois, só em placa apoiada no chão.
+static func _board_frame(parent: Node3D, a: Vector3, d: Vector3, frente: Vector3, L: float, h: float, two: bool) -> void:
+	var f := Build.new()
+	var bas := Basis(d, Vector3.UP, frente)
+	var meio := a + d * L * 0.5
+	var fundo := 0.10
+	var eixo := 0.0 if two else -fundo * 0.5 - 0.003
+	var at := func(x: float, y: float, z: float) -> Vector3: return a + d * x + Vector3.UP * y + frente * z
+	f.color(Color("#15181d"), 0.5).mat("metal_pintado")
+	f.box(meio + Vector3.UP * (h * 0.5 + 0.01) + frente * eixo, Vector3(L, h - 0.03, fundo), bas)
+	f.color(Color("#aeb4bb"), 0.34).mat("metal_escovado")
+	f.box(meio + Vector3.UP * (h + 0.012) + frente * (eixo + 0.004), Vector3(L + 0.02, 0.028, fundo + 0.022), bas)
+	f.color(Color("#0c0d10"), 0.85).mat("borracha")
+	f.box(meio + Vector3.UP * 0.021 + frente * (eixo + 0.004), Vector3(L, 0.042, fundo + 0.016), bas)
+	if quality >= 1:
+		var n := maxi(1, int(roundf(L / 0.96)))
+		var passo := L / n
+		f.color(Color("#8f969e"), 0.36).mat("metal_escovado")
+		for x: float in [0.0, L]:
+			f.box(at.call(x, h * 0.5, eixo + 0.004), Vector3(0.018, h, fundo + 0.020), bas)
+		if not two:
+			for i in n + 1:
+				# travessa do gabinete e trava rápida
+				f.box(at.call(i * passo, h * 0.5, -fundo - 0.009), Vector3(0.036, h - 0.06, 0.014), bas)
+			if quality >= 2:
+				f.color(Color("#0a0b0d"), 0.6).mat("plastico")
+				for i in n:
+					f.rbox(at.call((i + 0.5) * passo, h * 0.54, -fundo - 0.016), Vector3(0.40, h * 0.30, 0.030), 0.008, bas)
+				if a.y < 0.10:
+					f.color(Color("#8f969e"), 0.4).mat("metal_pintado")
+					for i in range(0, n + 1, 2):
+						var x := clampf(i * passo, 0.05, L - 0.05)
+						f.beam(at.call(x, h * 0.82, -fundo - 0.01), at.call(x, 0.02, -fundo - 0.40), 0.028, 0.028, d)
+						f.box(at.call(x, 0.010, -fundo - 0.23), Vector3(0.07, 0.018, 0.46), bas)
+	parent.add_child(f.node())
 
 
 static var _board_mat: ShaderMaterial

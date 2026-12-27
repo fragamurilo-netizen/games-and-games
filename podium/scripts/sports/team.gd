@@ -2173,6 +2173,10 @@ func _goal_in(s: int) -> void:
 	note("gol %d (%d a %d)" % [s, pts[0], pts[1]])
 	arte.gol(s, who_p, _clock().get_slice(":", 0).lstrip("0") + "'", maxf(_pico, bv.length()), auto)
 	hud.say("GOL!", "%s · %s" % ["Contra" if auto else str(who_p.get("sobrenome", "")), name_of(P() if s == 0 else foe_p())], Hud.GOLD if s == 0 else Hud.CORAL, 2.8)
+	if placas != null:
+		var dono: Dictionary = P() if s == 0 else foe_p()
+		var txt := str(who_p.get("sobrenome", "")).to_upper()
+		placas.mostra(["GOL!", {"cod": str(dono["pais"]), "txt": "%d x %d" % [pts[s], pts[1 - s]]}, "CONTRA" if auto or txt == "" else txt, "GOL!"], Brand.GOLD, Brand.INK, 9.0)
 	Sfx.play("rede")
 	if s == 0:
 		cheer(1.0)

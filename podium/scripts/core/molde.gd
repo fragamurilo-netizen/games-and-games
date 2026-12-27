@@ -23,7 +23,8 @@ const RELEVOS := {-1: "Do país", 0: "Sem relevo", 1: "Diagonais", 2: "Pontos", 
 const CALCAO := {-1: "Do esporte", 0: "Liso", 20: "Friso lateral", 32: "Friso duplo", 31: "Cunha lateral", 30: "Faixa na barra", 33: "Igual à camisa"}
 const TECIDOS := {"": "Do esporte", "furos": "Tela leve", "jersey": "Jersey", "pique": "Piquê", "sarja": "Microfibra", "canelado": "Canelado", "cetim": "Cetim"}
 const MEIAS := {-1: "Do esporte", 0: "Lisa", 1: "Uma faixa", 2: "Duas faixas", 3: "Três faixas", 4: "Aros", 5: "Bicolor", 6: "Sola colorida"}
-const NUMEROS := {-1: "Com contorno", 1: "Cheio", 2: "Com sombra", 3: "Vazado"}
+const LETRAS := {-1: "Do esporte", 0: "Arredondada", 1: "Em bloco"}
+const NUMEROS := {-1: "Do esporte", 0: "Com contorno", 1: "Cheio", 2: "Com sombra", 3: "Vazado"}
 const SIM := {-1: "Do esporte", 0: "Sem", 1: "Com"}
 const CALCADOS := {-1: "Do esporte", 0: "Modelo 1", 1: "Modelo 2", 2: "Modelo 3"}
 const ALCANCE := {0: "Só este atleta", 1: "Seleção inteira"}
@@ -43,17 +44,18 @@ const ABAS := {
 	"Gola": [["Gola", "uni.gola", GOLAS], ["Abertura", "uni.decote", [-1.0, 1.0, 0.05]], ["Manga", "uni.manga", MANGAS], ["Ajuste da manga", "uni.manga_aj", [-1.0, 1.0, 0.05]],
 		["Punho", "uni.punho", PUNHOS], ["Largura do debrum", "uni.vivo", [-1.0, 1.0, 0.05]], ["Tecido", "uni.tecido", TECIDOS], ["Brilho", "uni.brilho", [-1.0, 1.0, 0.05]]],
 	"Estampa": [["Desenho", "uni.estampa", ESTAMPAS], ["Escala", "uni.escala", [-1.0, 1.0, 0.05]], ["Altura do desenho", "uni.altura", [-1.0, 1.0, 0.05]],
-		["Contraste", "uni.contraste", [0.0, 1.0, 0.05]], ["Relevo da malha", "uni.relevo", RELEVOS], ["Força do relevo", "uni.relevo_f", [0.0, 1.0, 0.05]], ["Calção", "uni.baixo", CALCAO]],
+		["Contraste", "uni.contraste", [0.0, 1.0, 0.05]], ["Relevo da malha", "uni.relevo", RELEVOS], ["Força do relevo", "uni.relevo_f", [0.0, 1.0, 0.05]], ["Calção", "uni.baixo", CALCAO],
+		["Lateral", "uni.lateral", CamisaBasquete.LATERAIS]],
 	"Cores": [["Camisa", "uni.cor1", AMOSTRAS], ["Segunda cor", "uni.cor2", AMOSTRAS], ["Terceira cor", "uni.cor3", AMOSTRAS], ["Debrum", "uni.cor_vivo", AMOSTRAS],
 		["Calção", "uni.cor_baixo", AMOSTRAS], ["Detalhe do calção", "uni.cor_baixo2", AMOSTRAS], ["Meia", "uni.cor_meia", AMOSTRAS], ["Letras e números", "uni.cor_num", AMOSTRAS],
 		["Calçado", "uni.cor_pe", AMOSTRAS], ["Detalhe do calçado", "uni.cor_pe2", AMOSTRAS]],
 	"Acabamento": [["Altura da meia", "uni.meia", [-1.0, 1.0, 0.05]], ["Desenho da meia", "uni.meia_des", MEIAS], ["Calçado", "uni.tenis", CALCADOS],
-		["Números", "uni.numero", NUMEROS], ["Tamanho do número", "uni.numero_t", [-1.0, 1.0, 0.05]], ["Nome nas costas", "uni.nome", SIM], ["Escudo", "uni.escudo", SIM],
+		["Letras", "uni.fonte", LETRAS], ["Números", "uni.numero", NUMEROS], ["Tamanho do número", "uni.numero_t", [-1.0, 1.0, 0.05]], ["Nome nas costas", "uni.nome", SIM], ["Escudo", "uni.escudo", SIM],
 		["Sortear uniforme", "sortear_uniforme"], ["Voltar ao do esporte", "limpar_uniforme"]]
 }
 ## Valor de cada campo quando a pessoa nunca mexeu nele.
 const PADRAO := {"alcance": 0, "modelo": "", "gola": "", "manga": "", "tecido": "", "punho": -1, "dentro": -1, "estampa": -1, "relevo": -1, "baixo": -1, "meia_des": -1,
-	"numero": -1, "nome": -1, "escudo": -1, "tenis": -1, "contraste": 1.0, "relevo_f": 0.5}
+	"numero": -1, "fonte": -1, "lateral": -1, "nome": -1, "escudo": -1, "tenis": -1, "contraste": 1.0, "relevo_f": 0.5}
 
 
 static func padrao(campo: String) -> Variant:
@@ -63,13 +65,15 @@ static func padrao(campo: String) -> Variant:
 ## Campos que fazem sentido para esta peça.
 static func campos(aba: String, kind: String) -> Array:
 	var fora: Array[String] = []
+	if kind != "basquete":
+		fora.append("lateral")
 	if kind in FIXO:
-		fora.append_array(["modelo", "dentro", "gola", "decote", "manga", "punho", "vivo", "tecido", "brilho", "estampa", "escala", "altura", "contraste", "relevo", "relevo_f", "baixo",
+		fora.append_array(["fonte", "modelo", "dentro", "gola", "decote", "manga", "punho", "vivo", "tecido", "brilho", "estampa", "escala", "altura", "contraste", "relevo", "relevo_f", "baixo",
 			"cor1", "cor2", "cor3", "cor_vivo", "cor_baixo", "cor_baixo2", "cor_num", "numero", "numero_t", "nome", "escudo"])
 	elif kind in JUSTO:
 		fora.append_array(["modelo", "folga", "folga2", "barra", "dentro", "cos", "nome", "escudo", "relevo", "relevo_f"])
 		if kind in ["natacao", "sunga", "polo"]:
-			fora.append_array(["gola", "decote", "manga", "manga_aj", "punho", "tecido", "meia", "meia_des", "tenis", "cor_meia", "cor_pe", "cor_pe2", "numero", "numero_t"])
+			fora.append_array(["fonte", "gola", "decote", "manga", "manga_aj", "punho", "tecido", "meia", "meia_des", "tenis", "cor_meia", "cor_pe", "cor_pe2", "numero", "numero_t"])
 	if kind == "inverno":
 		fora.append_array(["estampa", "escala", "altura", "contraste", "gola", "decote", "tecido", "baixo"])      # o corte da neve depende do molde
 	return (ABAS[aba] as Array).filter(func(f: Array) -> bool: return not str(f[1]).trim_prefix("uni.") in fora)
@@ -174,6 +178,13 @@ static func forma(sp: Dictionary, k: Dictionary, u: Dictionary, kind: String, aw
 	if int(u.get("estampa", -1)) >= 0 and kind != "inverno":
 		k["top_pattern"] = int(u["estampa"])
 		k["recorte"] = 0.0 if solto else 0.35
+		if kind == "basquete" and int(k["top_pattern"]) > 0:
+			k["basq"] = 2                # a estampa escolhida não disputa espaço com as faixas da seleção
+	if kind == "basquete" and int(u.get("lateral", -1)) >= 0:
+		k["basq"] = int(u["lateral"])
+	if int(u.get("fonte", -1)) >= 0:
+		k["letra_bloco"] = int(u["fonte"]) == 1
+		k["glyphs"] = AthleteBody.glyphs(k["letra_bloco"])
 	if int(u.get("baixo", -1)) >= 0 and kind != "inverno":
 		k["bot_pattern"] = int(u["baixo"])
 	k["estampa_aj"] = Vector4(pow(2.1, _n(u, "escala")), 0.22 * _n(u, "altura"), clampf(float(u.get("contraste", 1.0)), 0.0, 1.0), 0.0)

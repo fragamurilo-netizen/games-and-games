@@ -205,10 +205,11 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		"basquete":
 			# Regata por dentro do cós: a barra solta atravessava o calção
 			# ao levantar o joelho na bandeja e na arrancada.
-			sp.merge({"folga_cima": 1.02 if not fem else 0.80, "folga_baixo": 1.30 if not fem else 1.12}, true)
-			k.merge({"top_sleeve": -1.0, "top_hem": 0.285, "tela": 1.0, "elastico": 1.0, "top_neck": Vector4(0.135, 0.46, 0.41, 0.78),
-				"top_pattern": 0, "design": Cut.BASKETBALL, "trim_w": 0.014, "tucked": true, "bot_leg": 0.432 if not fem else 0.375, "bot_waist": 0.325, "bot_pattern": 20,
+			sp.merge({"folga_cima": 0.86 if not fem else 0.60, "folga_baixo": 1.30 if not fem else 1.05}, true)
+			k.merge({"top_sleeve": -1.0, "top_hem": 0.285, "tela": 1.0, "elastico": 1.0, "top_neck": Vector4(0.150, 0.80, 0.405, 0.78),
+				"top_pattern": 0, "design": Cut.BASKETBALL, "tucked": true, "bot_leg": 0.432 if not fem else 0.375, "bot_waist": 0.325,
 				"number": number(p["num"], 3), "sock": [0.17, 0.23, 0.27][posmod(int(p["num"]), 3)], "code": code(cod, 1)}, true)
+			CamisaBasquete.veste(k, cod, tons)
 		"volei":
 			sp.merge({"folga_cima": 0.66 if not fem else 0.25, "folga_baixo": 0.92 if not fem else 0.0}, true)
 			k.merge({"top_sleeve": 0.28 if not fem else 0.18, "top_hem": 0.078 if not fem else 0.165, "tela": 1.0,
@@ -376,7 +377,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		sp["tem_baixo"] = false
 	# estampa tom sobre tom e escudo: por país, nos uniformes de tecido estampado
 	if beach_soccer or not kind.trim_suffix("_azul") in ["natacao", "sunga", "collant", "collant_curto", "judogi", "dobok", "boxe", "neoprene", "esgrima", "mira", "arbitro", "hipismo", "luta", "praia", "polo", "peso", "colete", "vela", "skate", "remo"]:
-		k["sub"] = 0 if kind == "tecnico" else int(hash(cod + "s") % 5)
+		k["sub"] = 0 if kind in ["tecnico", "basquete"] else int(hash(cod + "s") % 5)
 		k["crest"] = 1.0
 		k["lateral_cheia"] = 1.0 if hash(cod + "lado") % 3 == 0 else 0.0
 		# A camisa reserva conserva o desenho e as cores originais do escudo.
@@ -386,8 +387,9 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		k["team_style"] = {"BRA": 0, "USA": 1, "ITA": 2, "JPN": 3, "FRA": 4, "GER": 5}.get(cod, posmod(hash("escudo:" + cod), 6))
 	if kind in ["basquete", "volei", "futebol", "goleiro", "rugby", "hoquei", "beisebol"] and not beach_soccer:
 		# sobrenome acima do número nas costas; na regata do basquete, o país por extenso no peito
-		var costas := Letreiro.tira(str(p.get("sobrenome", "")))
-		var peito := Letreiro.tira(Letreiro.pais(cod)) if kind == "basquete" else [null, 0.0]
+		var bloco: bool = k.get("letra_bloco", false)
+		var costas := Letreiro.tira(str(p.get("sobrenome", "")), bloco)
+		var peito := Letreiro.tira(CamisaBasquete.PEITO.get(cod, Letreiro.pais(cod)) if bloco else Letreiro.pais(cod), bloco, 1.22 if bloco else 1.0) if kind == "basquete" else [null, 0.0]
 		k["nome_prop"] = Vector2(float(peito[1]), float(costas[1]))
 		if costas[0] != null:
 			k["nome_costas"] = costas[0]
@@ -397,7 +399,8 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		k["nome_prop"] = Vector2.ZERO
 	Molde.acaba(k, u, kind)
 	# atleta que troca de roupa não herda o desenho da anterior
-	k.merge({"estampa_aj": Vector4(1, 0, 1, 0), "sub": 0, "sub_forca": 1.0, "recorte": 1.0, "lateral_cheia": 0.0, "punho": 0, "gola": 0, "meia_des": -1, "num_estilo": 0, "num_escala": 1.0})
+	k.merge({"estampa_aj": Vector4(1, 0, 1, 0), "sub": 0, "sub_forca": 1.0, "recorte": 1.0, "lateral_cheia": 0.0, "punho": 0, "gola": 0, "meia_des": -1, "num_estilo": 0, "num_escala": 1.0,
+		"letra_bloco": false, "nome_arco": 0.85, "glyphs": AthleteBody.glyphs()})
 	Extras.headwear(sp, kind, p)
 	sp["stud_allowed"] = kind in ["atletismo", "fundo", "arremesso", "tenis", "golfe", "tecnico"]
 	k.merge(Extras.pick(kind, p), false)

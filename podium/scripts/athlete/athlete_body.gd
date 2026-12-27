@@ -36,7 +36,7 @@ const SIDES := {"crop":0.003, "pompa":0.005, "burst":0.0028, "moicano":0.003, "c
 static var _topo: Dictionary = {}
 static var _lods: Dictionary = {}
 static var _tex: Dictionary = {}
-static var _glyphs: Texture2D
+static var _glyphs := {}
 static var _mutex := Mutex.new()
 static var _oculta: ShaderMaterial
 
@@ -132,6 +132,7 @@ static func warm_up() -> void:
 	texture("pele_zonas")
 	texture("musculos")
 	glyphs()
+	glyphs(true)
 
 
 ## As duas faces de cada aresta compartilham o ponto novo. As máscaras
@@ -289,17 +290,19 @@ static func texture(n: String) -> Texture2D:
 
 
 ## Atlas de letras do uniforme (A-Z e 0-9, 8 colunas por 5 linhas).
-static func glyphs() -> Texture2D:
-	if _glyphs == null:
-		var img: Image = (load("res://assets/ui/letras.png") as Texture2D).get_image() if ResourceLoader.exists("res://assets/ui/letras.png") else null
+## Alfabeto dos números e nomes: o do jogo ou o de bloco, das camisas de basquete.
+static func glyphs(bloco := false) -> Texture2D:
+	if not _glyphs.has(bloco):
+		var arq := "res://assets/ui/letras_bloco.png" if bloco else "res://assets/ui/letras.png"
+		var img: Image = (load(arq) as Texture2D).get_image() if ResourceLoader.exists(arq) else null
 		if img == null:
 			img = Image.create(8, 5, false, Image.FORMAT_R8)
 		if img.is_compressed():
 			img.decompress()
 		img.convert(Image.FORMAT_R8)
 		img.generate_mipmaps()
-		_glyphs = ImageTexture.create_from_image(img)
-	return _glyphs
+		_glyphs[bloco] = ImageTexture.create_from_image(img)
+	return _glyphs[bloco]
 
 
 static func _normals(P: PackedVector3Array, part: String) -> PackedVector3Array:

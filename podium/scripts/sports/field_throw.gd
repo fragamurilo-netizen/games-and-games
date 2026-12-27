@@ -74,7 +74,6 @@ var landed := false
 var ump: Athlete
 var ump_t := 0.0
 var ump_side := 0
-var fboard: Dictionary = {}
 var lead_arc: MeshInstance3D
 var my_arc: MeshInstance3D
 var rv_i := -1                     # rival em cena
@@ -191,11 +190,7 @@ func _furniture() -> void:
 	add_child(b.node())
 	# placar de campo giratório: quem lança, tentativa e marca
 	var sp := O + (Vector3(9.5, 0, -7.2) if cg else (Vector3(7.5, 0, -5.2) if kind == "dardo" else Vector3(6.2, 0, -4.2)))
-	var pb := Build.new()
-	pb.color(Color("#30364f"), 0.5)
-	pb.lathe(sp, [[0.55, 0.0], [0.55, 0.08], [0.12, 0.12], [0.12, 0.5]], 14)
-	add_child(pb.node())
-	fboard = Props.scoreboard(self, Props.facing(sp + Vector3(0, 0.45, 0), O + Vector3(-3.5, 0, 4.5)), 2.3, 1.25, 0.25, str(ev["prova"]).to_upper())
+	telas = PainelLed.placar_campo(self, Props.facing(sp, O + Vector3(-3.5, 0, 4.5)))
 	_field_board(-1, "")
 	sock = PropsCampo.windsock(self, O + (Vector3(12.0, 0, -9.0) if cg else Vector3(9.0, 0, -6.4)), 4.2)
 	# recorde mundial marcado no setor
@@ -217,12 +212,7 @@ func _furniture() -> void:
 
 
 func _field_board(i: int, mark: String, good := true) -> void:
-	if fboard.is_empty():
-		return
-	var nm := "" if i < 0 else "%s  %s" % [people[i]["pais"], str(people[i]["sobrenome"]).to_upper()]
-	Props.board_text(fboard, "nome", nm, Vector2(0, 0.14), 0.17, Color.WHITE)
-	Props.board_text(fboard, "marca", mark, Vector2(0, -0.14), 0.3, Props.GOLD if good else Props.CORAL)
-	Props.board_text(fboard, "tent", "TENTATIVA %d" % (round_n + 1), Vector2(0, -0.4), 0.11, Props.TEAL)
+	mostra_campo(i, mark, good)
 
 
 func _ump_pose(side: int) -> void:

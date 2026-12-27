@@ -67,7 +67,6 @@ var land_q := -2.0                 # -2 sem toque, -1 cedo demais, 0..1 qualidad
 var phases: Array = []             # comprimento de cada fase do triplo
 var ph_x := 0.0
 var cursor: Node3D
-var fboard: Dictionary = {}
 var ump: Athlete
 var ump_t := 0.0
 var ump_side := 0
@@ -210,8 +209,6 @@ func _reset_bar() -> void:
 	pegs.position = Vector3(_bar_x(), bar_h, Z)
 	if posts_n != null:
 		posts_n.position = Vector3(_bar_x(), 0, Z)
-	if not fboard.is_empty():
-		Props.board_text(fboard, "alt", Sport.num(bar_h), Vector2(0, -0.12), 0.34, Props.GOLD)
 
 
 ## Mobília: juízes com bandeiras, placar de campo, banco dos atletas, medidores, câmeras e equipamento da prova.
@@ -266,11 +263,8 @@ func _furniture() -> void:
 		Props.people(self, [Props.cam_tower(b, Props.facing(Vector3(BOARD + 8.5, 0, Z - 7.5), Vector3(BOARD + 1.0, 4.0, Z)), 2.6)], false, 5)
 		PropsCampo.windsock(self, Vector3(BOARD - 2.0, 0, Z - 8.0), 4.2)
 	add_child(b.node())
-	var pb := Build.new()
-	pb.color(Color("#30364f"), 0.5)
-	pb.lathe(sbp, [[0.55, 0.0], [0.55, 0.08], [0.12, 0.12], [0.12, 0.5]], 14)
-	add_child(pb.node())
-	fboard = Props.scoreboard(self, Props.facing(sbp + Vector3(0, 0.45, 0), Vector3(BOARD - 3.0, 0, Z + 8.0)), 2.3, 1.25, 0.25, str(ev["prova"]).to_upper())
+	telas = PainelLed.placar_campo(self, Props.facing(sbp, Vector3(BOARD - 3.0, 0, Z + 8.0)))
+	_field_board(-1, "")
 	var rr := RandomNumberGenerator.new()
 	rr.seed = 92
 	ump = Cast.make(Person.create("USA", "f" if fem else "m", "tecnico", rr), "arbitro")
@@ -299,16 +293,21 @@ func _ump_pose(side: int) -> void:
 
 
 func _field_board(i: int, mark: String, good := true) -> void:
-	if fboard.is_empty():
-		return
-	var nm := "" if i < 0 else "%s  %s" % [people[i]["pais"], str(people[i]["sobrenome"]).to_upper()]
 	if hz:
-		Props.board_text(fboard, "nome", nm, Vector2(0, 0.14), 0.17, Color.WHITE)
-		Props.board_text(fboard, "marca", mark, Vector2(0, -0.14), 0.3, Props.GOLD if good else Props.CORAL)
-		Props.board_text(fboard, "tent", "TENTATIVA %d" % (round_n + 1), Vector2(0, -0.4), 0.11, Props.TEAL)
-	else:
-		Props.board_text(fboard, "nome", nm, Vector2(0, 0.17), 0.15, Color.WHITE)
-		Props.board_text(fboard, "tent", mark, Vector2(0, -0.39), 0.14, Props.TEAL if good else Props.CORAL)
+		mostra_campo(i, mark, good, {"vento": "VENTO %s" % _wind_txt(wind_v)} if mark != "" and i >= 0 else {})
+		return
+	if i < 0 or i >= hs.size():
+		mostra_campo(-1, "")
+		return
+	# salto com barra: a altura no lugar da marca e as três tentativas nela
+	var ja := str(hs[i]["now"])
+	var casas: Array = []
+	var boas: Array = []
+	for c in ja:
+		casas.append({"x": "X", "o": "O"}.get(c, "–"))
+		boas.append(c != "x")
+	mostra_campo(i, "", true, {"marca": Sport.num(bar_h), "boa": good, "pos": 0, "total": 3, "marcas": casas, "boas": boas, "tent": mini(ja.count("x"), 2),
+		"recorde": false, "vento": "MELHOR %s" % Sport.num(float(hs[i]["best"])) if float(hs[i]["best"]) > 0.0 else "BARRA A %s M" % Sport.num(bar_h)})
 
 
 func _intro_cam(u: float) -> void:

@@ -44,6 +44,7 @@ var slow := 1.0                    # câmera lenta
 var portrait := Portrait.new()
 var report := EventReport.new()
 var arte := Grafismo.new()         # cartões da transmissão durante a disputa
+var placas: PlacasVivas            # o recado ao vivo das placas de LED (null sem desenho)
 var cine: Diretor                  # abertura, replays e plano do vencedor (scripts/cine/diretor.gd)
 var _done_sent := false
 var _timers: Array = []
@@ -131,6 +132,9 @@ func build() -> void:
 		add_child(a)
 		ath.append(a)
 	_setup()
+	if draw_anim:
+		placas = PlacasVivas.nova(self)
+		placas.chamada(self)
 	# câmeras de transmissão: mais longe e com lente longa; nas corridas de pista, de pontos fixos com corte
 	var sc := str(ev.get("script", ""))
 	cam.tele = float(TELE.get(sc, 1.5))
@@ -495,6 +499,8 @@ func finish(rows: Array, wait := 2.5) -> void:
 	pt = 0.0
 	slow = 1.0
 	set_meta("espera", wait)
+	if placas != null:
+		placas.podio(rows)
 	# nas provas individuais, quem está em pé ou andando reage ao próprio resultado
 	if ath.size() == people.size():
 		for k in rows.size():

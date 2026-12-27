@@ -73,8 +73,8 @@ static func athletics(w: Node3D, sky := "dia") -> Dictionary:
 		var n := Stage.label(w, str(i + 1), Vector3(TL - 1.2, 0.01, TR + (i + 0.5) * LANE), 0.8, Color.WHITE, Vector3(-90, 90, 0), "numero")
 		n.shaded = true
 	Stage.bowl(w, TL + 8, 57.0, 22, {"base": 1.6, "pira": true})
-	Stage.boards(w, Vector3(TL + 8, 0, -56.6), Vector3(-TL - 8, 0, -56.6), 1.1, 0)
-	Stage.boards(w, Vector3(-TL - 8, 0, 56.6), Vector3(TL + 8, 0, 56.6), 1.1, 2)
+	Stage.boards(w, Vector3(-TL - 8, 0, -56.6), Vector3(TL + 8, 0, -56.6), 1.1, 0)
+	Stage.boards(w, Vector3(TL + 8, 0, 56.6), Vector3(-TL - 8, 0, 56.6), 1.1, 2)
 	Stage.hills(w)
 	Stage.skyline(w, Vector3(60, 0, -360), 520)
 	# entorno: esplanada, ruas de acesso e estacionamentos dos dois lados
@@ -234,7 +234,7 @@ static func regatta(w: Node3D, L: float, lane: float, sky := "manha", o: Diction
 	lancha.position = Vector3(-L - 26.0, 0, 0)
 	Stage.stand(w, Vector3(-75, 0.4, -bank - 8.0), Vector3(-6, 0.4, -bank - 8.0), 14, {"base": 1.2, "inv": true})
 	Stage.stand(w, Vector3(8, 0.4, -bank - 8.0), Vector3(60, 0.4, -bank - 8.0), 14, {"base": 1.2, "inv": true, "seed": 9})
-	Stage.boards(w, Vector3(65, 0.45, -bank - 1.2), Vector3(-120, 0.45, -bank - 1.2), 1.1, 1)
+	Stage.boards(w, Vector3(-120, 0.45, -bank - 1.2), Vector3(65, 0.45, -bank - 1.2), 1.1, 1)
 	PropsRaias.boathouse(w, Vector3(-L * 0.5, 0.36, -bank - 22.0))
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
@@ -644,7 +644,7 @@ static func diamond(w: Node3D, o: Dictionary, sky := "dia") -> void:
 		b.color(Color("#ffd23d"), 0.5)
 		b.tube([p0 + Vector3.UP * wall, p1 + Vector3.UP * wall], 0.06, 6)
 		if i % 5 == 2:
-			Stage.boards(w, p1 + Vector3(0, 0.55, 0) - p1.normalized() * 0.08, p0 + Vector3(0, 0.55, 0) - p0.normalized() * 0.08, wall * 0.42, i)
+			Stage.boards(w, p0 + Vector3(0, 0.55, 0) - p0.normalized() * 0.12, p1 + Vector3(0, 0.55, 0) - p1.normalized() * 0.12, wall * 0.42, i)
 	for s: float in [-1.0, 1.0]:
 		var p := polar(s * PI / 4, ln)
 		b.color(Color("#ffd23d"), 0.4)
@@ -802,7 +802,7 @@ static func cricket(w: Node3D, cx: float, R: float, pl: float, sky := "dia") -> 
 		if absf(sin((a0 + a1) * 0.5)) < 0.16:
 			continue
 		var q := func(a: float) -> Vector3: return Vector3(cx + cos(a) * (R + 6.4), 0, sin(a) * (R + 6.4))
-		Stage.boards(w, q.call(a1), q.call(a0), 0.95, i)
+		Stage.boards(w, q.call(a0), q.call(a1), 0.95, i)
 	var c := Node3D.new()
 	c.position = Vector3(cx, 0, 0)
 	w.add_child(c)

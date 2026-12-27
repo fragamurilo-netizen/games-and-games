@@ -76,6 +76,7 @@ float stitch(float offset, float radius, float pixel) {
 #include "kit_competition.gdshaderinc"
 #include "kit_sand.gdshaderinc"
 #include "kit_tailoring.gdshaderinc"
+#include "kit_basket.gdshaderinc"
 
 // O número é uma película de cor única. Quatro amostras da mesma fonte
 // formam uma borda fina mesmo quando o algarismo cruza uma listra da camisa.
@@ -109,6 +110,8 @@ vec3 transfer(vec3 c, bool back, vec2 center, vec2 size, ivec3 glyph_ids, int co
 // Nome em tira própria: país no peito, em arco suave, ou sobrenome nas costas. A mesma película e a mesma borda do número.
 uniform sampler2D nome_peito : filter_linear_mipmap, repeat_disable;
 uniform sampler2D nome_costas : filter_linear_mipmap, repeat_disable;
+uniform bool letra_bloco = false;    // números e nomes no alfabeto de cantos cortados
+uniform float nome_arco = 0.85;      // curva do nome no peito
 uniform vec2 nome_prop = vec2(0.0);  // largura sobre altura de cada tira; 0 = sem nome
 
 float nome_tinta(bool back, vec2 p, vec2 h) {
@@ -128,13 +131,19 @@ vec3 nome(vec3 c, bool back, float cy, float alto, float largo, float arco, floa
 	h /= vec2(sobra, pow(sobra, 0.55));
 	float x = c0.x * 0.19 * (back ? -1.0 : 1.0);
 	vec2 p = vec2(x, (c1.z - cy) * torso_m + arco * x * x);
+	if (back && letra_bloco) {
+		// nas costas o nome acompanha um círculo: cada letra gira junto com a curva
+		const float RAIO = 0.215;
+		vec2 q = vec2(x, (c1.z - cy) * torso_m + RAIO);
+		p = vec2(atan(q.x, q.y) * RAIO, length(q) - RAIO);
+	}
 	float traco = clamp(pixel * 0.76, 0.06 * h.y, 0.18 * h.y);
 	if (abs(p.x) > h.x + traco || abs(p.y) > h.y + traco) {
 		return c;
 	}
 	float tinta = nome_tinta(back, p, h);
 	float borda = 0.0;
-	if (pixel < traco * 2.5) {
+	if (num_estilo != 1 && pixel < traco * 2.5) {
 		borda = max(max(nome_tinta(back, p + vec2(traco, 0.0), h), nome_tinta(back, p - vec2(traco, 0.0), h)),
 			max(nome_tinta(back, p + vec2(0.0, traco), h), nome_tinta(back, p - vec2(0.0, traco), h)));
 		vec3 outline = dot(text_col, vec3(0.30, 0.59, 0.11)) > 0.40 ? vec3(0.012, 0.019, 0.042) : vec3(0.92);
@@ -151,10 +160,10 @@ vec3 lettering(vec3 c, float d, float pixel) {
 	int side = back ? 2 : 1;
 	if ((back ? nome_prop.y : nome_prop.x) > 0.0) {
 		if (back) {
-			c = nome(c, true, 0.845, 0.0215, 0.128, 0.55, pixel);
+			c = letra_bloco ? nome(c, true, 0.862, 0.0265, 0.119, 0.0, pixel) : nome(c, true, 0.845, 0.0215, 0.128, 0.55, pixel);
 		} else {
 			float cima = 0.985 - top_neck.x - (trim_w + 0.030) / torso_m;
-			c = nome(c, false, min(0.725, cima), 0.0235, 0.104, 0.85, pixel);
+			c = nome(c, false, min(0.725, cima), letra_bloco ? 0.0270 : 0.0235, letra_bloco ? 0.118 : 0.104, nome_arco, pixel);
 		}
 	} else if ((code.w & side) != 0) {
 		float cy = (back && (number.w & 2) != 0) ? 0.88 : 0.74;
@@ -168,6 +177,10 @@ vec3 lettering(vec3 c, float d, float pixel) {
 		int n = number.y < 0 ? 1 : 2;
 		bool large = design == CUT_BASKETBALL;
 		vec2 h = back ? vec2(0.06 * float(n), 0.10) : (large ? vec2(0.047 * float(n), 0.081) : vec2(0.026 * float(n), 0.042));
+		if (letra_bloco) {
+			// o algarismo em bloco já enche a casa: proporção de camisa de seleção, 12 cm na frente e 20 cm nas costas
+			h = back ? vec2(0.054 * float(n), 0.104) : (large ? vec2(0.041 * float(n), 0.070) : vec2(0.025 * float(n), 0.042));
+		}
 		float cy = back ? 0.62 : (large ? 0.515 : max(0.58, top_hem + 0.12));
 		if (design == CUT_BEACH && top_hem > 0.36) {
 			// Uma regata curta precisa de uma caixa menor, centrada
@@ -299,23 +312,17 @@ vec3 panels(vec3 c, bool bottom, bool skirt, float pixel, inout float height) {
 		if (design == CUT_WRESTLING && bottom) {
 			c = mix(c, top_col2, stitch(leg - bot_leg + 0.060, 0.025, s / limbs_m));
 		}
-	} else if (design == CUT_BOXING || design == CUT_BASKETBALL) {
-		// O painel de basquete se abre em cunha perto da barra. O cetim de
-		// boxe recebe a faixa branca de competição nas laterais.
-		float width = bottom ? 0.031 + 0.032 * smoothstep(0.22, bot_leg, leg) : 0.028 + 0.020 * smoothstep(0.35, 0.7, t);
-		if (design == CUT_BOXING) {
-			width = bottom ? 0.023 + 0.019 * smoothstep(0.08,bot_leg,leg) : 0.022 + 0.011 * smoothstep(0.38,0.68,t);
-			width += 0.007 * cos(12.0 * t) * lateral;
-		}
+	} else if (design == CUT_BASKETBALL) {
+		c = basket_panels(c, bottom, s, height);
+	} else if (design == CUT_BOXING) {
+		// O cetim de boxe recebe a faixa branca de competição nas laterais.
+		float width = bottom ? 0.023 + 0.019 * smoothstep(0.08,bot_leg,leg) : 0.022 + 0.011 * smoothstep(0.38,0.68,t);
+		width += 0.007 * cos(12.0 * t) * lateral;
 		float panel = lateral * (1.0 - smoothstep(width - s, width + s, side));
 		float welt = lateral * stitch(side - width - 0.007, 0.0026, s);
-		c = mix(c, design == CUT_BOXING ? white : top_col2, panel * 0.95);
-		c = mix(c, design == CUT_BOXING ? white : top_col3, welt);
+		c = mix(c, white, panel * 0.95);
+		c = mix(c, white, welt);
 		height += 0.00065 * welt;
-		if (design == CUT_BASKETBALL && bottom) {
-			float angle = (bot_leg - leg) * limbs_m - 0.032 - 0.04 * panel;
-			c = mix(c, top_col2, stitch(angle, 0.005, s));
-		}
 	} else if (design == CUT_KEEPER) {
 		// A proteção se estende do quadril à costura lateral. Na camisa,
 		// o recorte do ombro aponta para a pala sob o braço.
@@ -625,7 +632,7 @@ void fragment() {
 			vec2 uv = p * vec2(0.70, 0.50) + vec2(0.50, 0.50);
 			uv.x += n == 1 ? 0.0 : 0.50 - index;
 			float mark = glyph(index == 0.0 ? number.x : number.y, uv);
-			vec3 ink = dot(bot_col, vec3(0.299, 0.587, 0.114)) > 0.36 ? vec3(0.01, 0.018, 0.04) : vec3(0.95);
+			vec3 ink = design == CUT_BASKETBALL ? text_col : dot(bot_col, vec3(0.299, 0.587, 0.114)) > 0.36 ? vec3(0.01, 0.018, 0.04) : vec3(0.95);
 			c = mix(c, ink, mark);
 			print_mask = mark;
 		}
@@ -753,9 +760,15 @@ void fragment() {
 	if (canvas && !bottom && c0.z < 0.5 && c0.y > 0.0 && c1.z > 0.42) {
 		edging = c;
 	}
+	bool ribana = design == CUT_BASKETBALL && c0.z < 0.5 && !(bottom || c1.z < 0.5);
+	if (ribana) {
+		edging = basket_binding(edging, d, abs(c0.x) < 0.5, max(px, 0.00035), ridge);
+	}
 	c = mix(edging, c, smoothstep(trim_w - edge_aa, trim_w + edge_aa, d));
 	float stripe = stitch(d - trim_w * 0.63, 0.0011, px);
-	if (crest > 0.5 && !(gola == 1 && !bottom && c0.z < 0.5 && c1.z > 0.6)) {
+	if (design == CUT_BASKETBALL) {
+		c *= 1.0 - 0.30 * stitch(d - trim_w - 0.0022, 0.0005, px) * step(0.3, fract((c0.x * 0.19 + c1.z * torso_m) * 330.0));
+	} else if (crest > 0.5 && !(gola == 1 && !bottom && c0.z < 0.5 && c1.z > 0.6)) {
 		c = mix(c, top_col3, 0.80 * stripe);
 	}
 	float binding = 1.0 - smoothstep(trim_w - 0.0018, trim_w + 0.0018, d);

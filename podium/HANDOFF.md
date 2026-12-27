@@ -2,6 +2,8 @@
 
 Atualizado em 27/12/2026. Versão **1.8.0**, sobre a 1.7.0 em `f9213053`. **160 provas de 53 esportes**, masculino e feminino.
 
+> **Vai continuar o jogo?** Comece por [o que vem agora](docs/proximos-passos.md): gramados e sombras, pele e tatuagens, luz, esportes de inverno e transmissão, com o que já existe e o que falta em cada um.
+
 ### Podium 1.8.0
 
 O [guia da versão](docs/podium-1.8.md) lista o que mudou em corpos, uniformes, água, bolas, redes, esportes, cenários e transmissão, com os arquivos de cada parte e os comandos de conferência.
@@ -14,6 +16,9 @@ O [guia da versão](docs/podium-1.8.md) lista o que mudou em corpos, uniformes, 
 - `GestoJuiz` tem a pose de cada sinal. `PropsLutas.ref_frase` encadeia vários; o futebol usa os mesmos em `arbitragem.gd`.
 - `morro.gdshader` não recebe a névoa da prova (`fog_disabled`) e calcula a própria bruma.
 - `Jardim` prende folhas e flores ao mesmo `Build` da peça, pela superfície `Build.verde`.
+- Placa de LED: quem anda de `a` para `b` em `Stage.boards` tem a disputa à direita; na ordem contrária, ela acende para a arquibancada e fica preta na transmissão. Tela com texto ao vivo é `PainelLed`; recado nas placas é `placas.mostra`.
+- `Molde` guarda as escolhas de uniforme e `Kits.make` chama `forma` antes das medidas e `acaba` depois. `Garment.encosta` traz a peça até a pele de cada corpo: molde novo precisa passar por ele.
+- `Percurso` monta as fases de uma prova, `Historico` decide as edições passadas e `VidaAtleta` guarda a carreira. A ficha só lê o que eles dizem.
 - A gola, a cava e a barra da roupa e a borda das folhas usam `alpha_to_coverage`: só ficam lisas com MSAA ligado (qualidade Média para cima) ou com TAA.
 
 ### Podium 1.7.0
