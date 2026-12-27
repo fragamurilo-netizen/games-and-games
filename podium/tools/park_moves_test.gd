@@ -1,6 +1,7 @@
 extends Node
 ## Inicia no mesmo ponto da pista, varia o controle no ar e acompanha até o pouso.
 ## bash tools/run.sh --foto park_moves_test --out=/tmp/pista
+const Motion := preload("res://tools/tranco_test.gd")
 const STICK := {"":Vector2.ZERO,"l":Vector2.LEFT,"r":Vector2.RIGHT,"u":Vector2.DOWN,"d":Vector2.UP}
 var prefix := ""
 var bad := 0
@@ -28,6 +29,7 @@ func _ready() -> void:
 	s.build()
 	s._begin(0)
 	_supports(s)
+	_deck_probe()
 	hud.hide()
 	Ctl.clear()
 	Ctl.bot_on = true
@@ -107,3 +109,17 @@ func _supports(s: SkateRun) -> void:
 			bad += 1
 	if s.push_weight > 0.001:
 		bad += 1
+
+
+## Uma curva em rampa muda a posição e os três eixos da madeira.
+## Só o deslocamento extra do calçado deve aparecer no instrumento.
+func _deck_probe() -> void:
+	var board := Transform3D(Basis.from_euler(Vector3(0.31, 1.2, -0.18)), Vector3(12, 2, -7))
+	var ankle := Transform3D(Basis(Vector3.UP, 1.2), Vector3(-0.04, 0.19, 0.18))
+	var home := Motion.deck_contact(Transform3D.IDENTITY, ankle, 0.08, 1.0)
+	var fixed := Motion.deck_contact(board, board * ankle, 0.08, 1.0)
+	var drift := Motion.deck_contact(board, board * ankle.translated(Vector3.BACK * 0.02), 0.08, 1.0)
+	var air := Motion.deck_contact(board, board * ankle.translated(Vector3.UP * 0.16), 0.08, 1.0)
+	if not home.is_finite() or fixed.distance_to(home) > 0.00001 or absf(drift.distance_to(home) - 0.02) > 0.00001 or air != Vector3.INF:
+		bad += 1
+		print("FALHOU medição do apoio no shape")

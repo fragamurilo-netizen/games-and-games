@@ -2,6 +2,7 @@ shader_type spatial;
 // Pista de skate: concreto alisado com juntas serradas, pintura gasta, granito encerado de tanto raspar, laterais de forma e calçada.
 // UV.x material (0 concreto, 1 pintura, 2 granito, 3 lateral, 4 degrau, 5 calçada, 6 azulejo), UV.y gasto de borda, UV2 metros na superfície.
 uniform sampler2D relevo : filter_linear_mipmap_anisotropic, repeat_enable;   // R, G normal; B aspereza; A cor
+uniform bool photo = false;
 varying flat float mt;
 varying vec3 wp;
 
@@ -45,6 +46,13 @@ void fragment() {
 		vec3 k = c * (0.86 + 0.26 * nuvem) * (0.94 + 0.12 * t2.a) * (0.93 + 0.14 * t.a);
 		float polido = smoothstep(0.35, 0.75, fb(p * 0.9 + 3.0));
 		r = 0.66 - 0.20 * polido;
+		if (photo) {
+			// Matriz de cimento escurecida pelo tráfego, borda polida.
+			float pores = mix(t.a, t2.a, 0.38);
+			k *= 1.0 + (pores - 0.5) * (0.61 - 0.28 * polido);
+			r = mix(r, t.b, 0.54) + 0.12 * (0.5 - pores) - 0.11 * uso;
+			rn = 0.98;
+		}
 		k *= 1.0 + graos * 0.10;
 		if (m == 1) {
 			// tinta de piso: fina, falha onde a roda passa

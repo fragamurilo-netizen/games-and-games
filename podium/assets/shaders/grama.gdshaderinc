@@ -47,7 +47,16 @@ vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
 		c *= 0.85 + 0.3 * fb(p * 1.7);
 		c *= 1.0 + (n(p * vec2(70.0, 70.0)) - 0.5) * 0.6 * near;
 	} else {
-		c = mix(col, col2, mix(0.5, st, 0.75));
+		// Faixas na direção de corte, com sobreposição dos rolos,
+		// falhas de irrigação e variação de vigor que persistem no plano geral.
+		float row = dot(p, dir);
+		float line = dot(p, vec2(-dir.y, dir.x));
+		float roller = n(vec2(row * 1.4, line * 0.048) + 17.0);
+		float vigor = n(p * 0.27 + 11.5) * 0.58 + n(p * 1.6 + 2.7) * 0.42;
+		float pitch = (corte == 2 ? 0.0 : 0.10) * (roller - 0.5);
+		c = mix(col, col2, mix(0.5, st, 0.63) + pitch);
+		c *= mix(vec3(1.10, 0.87, 0.78), vec3(0.85, 1.12, 1.18), vigor);
+		c *= 0.94 + 0.12 * roller;
 		c *= 0.93 + 0.14 * fb(p * 0.6);
 		// manchas largas de tom (adubo, sombra de nuvem passada, rega desigual) para não virar verde liso ao longe
 		c *= 0.92 + 0.16 * fb(p * 0.045 + 13.0);
@@ -76,7 +85,7 @@ float turf_lean(vec2 p, float st, vec2 cam) {
 	float a = dot(vd, dir);
 	if (corte == 1) { a = a * 0.6 + dot(vd, vec2(-dir.y, dir.x)) * 0.4; }
 	// de cima (perto da câmera, olhando para baixo) quase não muda; rasante, muda muito
-	float k = 0.20 * smoothstep(1.0, 14.0, l);
+	float k = 0.14 * smoothstep(1.0, 14.0, l);
 	return 1.0 - k * s * a;
 }
 // Visibilidade das lâminas pela distância: 1 de perto, 0 quando a touceira fica menor que um pixel e meio.

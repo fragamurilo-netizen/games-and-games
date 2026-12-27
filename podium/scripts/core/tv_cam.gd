@@ -57,6 +57,9 @@ var _t := 0.0
 var _vp := Vector3.ZERO
 var _va := Vector3.ZERO
 var _vz := 0.0
+var _diopters := 0.0
+var _last_lens := Vector3.INF
+var _last_target := Vector3.INF
 var foco := -1.0                   # distância do ponto em foco; negativo usa a mira
 var abertura := 1.0                # quanto a lente desfoca (0 tudo nítido)
 var mao := 1.0                     # balanço do operador (0 tripé travado, 2 ou mais câmera na mão)
@@ -162,16 +165,42 @@ func place(p: Vector3, a: Vector3, z: float, dt := 0.0) -> void:
 	else:
 		position = p + o
 	fov = clampf(z, 1.0, 120.0)
-	# lente longa desfoca o que está fora do foco
+	var subject := foco if foco > 0.0 else p.distance_to(a)
+	var jump := dt <= 0.0 or p.distance_squared_to(_last_lens) > 4.0 or a.distance_squared_to(_last_target) > 4.0
+	_last_lens = p
+	_last_target = a
+	_focus(subject, z, dt, jump)
+
+
+## Um corte ou salto no replay pede foco imediato. Durante a tomada,
+## acompanhar em dioptrias impede que a respiração do atleta faça pulsar a lente.
+func _focus(subject: float, angle: float, dt: float, jump: bool) -> void:
 	var ca := attributes as CameraAttributesPractical
-	if ca != null:
-		var f := foco if foco > 0.0 else p.distance_to(a)
-		var on := Stage.quality >= 1 and z < 26.0 and (not locked or foco > 0.0) and abertura > 0.0
-		ca.dof_blur_far_enabled = on
-		if on:
-			ca.dof_blur_far_distance = f * 1.9 + 4.0 if foco < 0.0 else f + 1.0 + f * 0.12
-			ca.dof_blur_far_transition = f * 2.2 + 6.0 if foco < 0.0 else f * 0.9 + 2.0
-			ca.dof_blur_amount = clampf((26.0 - z) * 0.006, 0.0, 0.085) * abertura
+	if ca == null:
+		return
+	var cue := foco > 0.0
+	var active := Stage.quality >= 1 and not subjective and (cue or not locked) and abertura > 0.0
+	var target := 1.0 / maxf(0.35, subject)
+	if jump or _diopters <= 0.0 or absf(target - _diopters) > target * 0.38:
+		_diopters = target
+	else:
+		_diopters = lerpf(_diopters, target, 1.0 - exp(-dt * (14.0 if cue else 9.0)))
+	var d := 1.0 / _diopters
+	# No jogo ao vivo a bola e os companheiros precisam continuar legíveis.
+	var tele := 1.0 - smoothstep(10.0, 34.0 if cue else 26.0, angle)
+	var amount := minf(0.14, tele * abertura * (0.095 if cue else 0.054))
+	var on := active and amount > 0.002
+	ca.dof_blur_far_enabled = on
+	ca.dof_blur_near_enabled = on and cue and Gfx.at(Gfx.ALTA) and d > 1.3 and not steady
+	if not on:
+		return
+	var clear := maxf(0.52, d * 0.14)
+	ca.dof_blur_far_distance = maxf(subject + 0.35, d + clear) if cue else d * 1.9 + 4.0
+	ca.dof_blur_far_transition = maxf(1.85, 0.88 * d) if cue else d * 2.2 + 6.0
+	ca.dof_blur_amount = amount
+	if ca.dof_blur_near_enabled:
+		ca.dof_blur_near_distance = maxf(0.1, minf(d, subject) - clear * 1.4)
+		ca.dof_blur_near_transition = maxf(0.55, d * 0.40)
 
 
 ## O ataque cruza a tela da esquerda para a direita. A direção de quem

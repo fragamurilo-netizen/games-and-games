@@ -18,6 +18,7 @@ var env: Environment
 var _sport: Node = null
 var _marks: Dictionary = {}          # atleta -> [decal pé e, decal pé d, decal corpo]
 var _off := false
+var _court := false
 var _built := false
 
 
@@ -54,6 +55,7 @@ func _ready() -> void:
 	_sport = _find_sport()
 	if _sport != null:
 		var ev: Dictionary = _sport.get("ev") if _sport.get("ev") is Dictionary else {}
+		_court = str(ev.get("script", "")) in ["team", "volley", "basket", "racket"]
 		_off = str(ev.get("kit", "")) in KIT_OFF or str(ev.get("script", "")) in SCRIPT_OFF
 	if indoor:
 		_rig.call_deferred()
@@ -313,6 +315,7 @@ func _process(_dt: float) -> void:
 	var list: Array = _sport.get("ath")
 	var seen := {}
 	var feet := Stage.quality >= 1
+	var lens := get_viewport().get_camera_3d()
 	for v: Variant in list:
 		if not is_instance_valid(v):
 			continue
@@ -325,7 +328,13 @@ func _process(_dt: float) -> void:
 			m = [_decal(Vector3(0.26, 0.22, 0.34)), _decal(Vector3(0.26, 0.22, 0.34)), _decal(Vector3(1.0, 0.5, 1.0))]
 			_marks[a] = m
 		var vis := a.is_visible_in_tree()
-		var g := a.global_position.y
+		# Numa bandeja ou bloqueio a origem do atleta sobe. A sombra
+		# permanece no piso. Preservar a cota do terreno em ladeiras e rampas.
+		var g := 0.0 if _court else a.global_position.y
+		if not vis or (lens != null and lens.is_position_behind(a.global_position) and lens.global_position.distance_squared_to(a.global_position) > 4.0):
+			for shadow: Decal in m:
+				shadow.visible = false
+			continue
 		var hp := a.sk.global_transform * a.sk.get_bone_global_pose(0).origin
 		var body := m[2] as Decal
 		body.visible = vis
@@ -346,8 +355,19 @@ func _process(_dt: float) -> void:
 			f.y = 0.0
 			if f.length() < 0.01:
 				f = Vector3.FORWARD
-			var up := clampf((p.y - g - 0.06) / 0.22, 0.0, 1.0)
-			dc.global_position = Vector3(p.x, g + 0.02, p.z) + f.normalized() * 0.05
+			# Durante o impulso o calcanhar sobe antes dos dedos. Mover o
+			# centro de pressão para a ponta e reduzir a área de contato.
+			var toe := a.bone_pos(Bn.DEDOS_PE_E if s == 0 else Bn.DEDOS_PE_D)
+			var heel_y := p.y - 0.068
+			var toe_y := toe.y - 0.025
+			var tilt := smoothstep(0.012, 0.135, heel_y - toe_y)
+			var up := smoothstep(0.006, 0.235, minf(heel_y, toe_y) - g)
+			dc.visible = up < 0.995
+			if not dc.visible:
+				continue
+			var contact := (p + f.normalized() * 0.052).lerp(toe, tilt)
+			dc.global_position = Vector3(contact.x, g + 0.02, contact.z)
+			dc.size = Vector3(0.235 + up * 0.16, 0.22, lerpf(0.365, 0.175, tilt) + up * 0.12)
 			dc.rotation = Vector3(0, atan2(f.x, f.z), 0)
 			dc.modulate = Color(1, 1, 1, (1.0 if indoor else 0.85) * (1.0 - up))
 	for a: Variant in _marks.keys():

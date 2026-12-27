@@ -487,9 +487,21 @@ func _quadro(s: Dictionary, u: float, dt: float) -> void:
 	else:
 		s["fa"] = (s["fa"] as Vector3).lerp(f, 1.0 - exp(-14.0 * dt))
 	f = s["fa"]
-	var az: float = float(s["az"]) + (0.0 if Hud.calm else lerpf(-0.07, 0.07, u) * signf(float(s["az"])))
+	# A lente olha um pouco à frente da corrida. O ganho se anula
+	# no impacto. Os pontos vêm do próprio replay, inclusive ao retroceder.
+	var calm := Hud.calm or TvCam.steady
+	var travel := smoothstep(0.0, 1.0, u)
+	if not calm and s["who"] != null and is_instance_valid(s["who"]):
+		var next := minf(float(s["t1"]), float(s["t"]) + 0.13)
+		var future: Variant = rep.hip(s["c"], (s["who"] as Athlete).sk, next)
+		if future is Vector3:
+			var lead := (future as Vector3) - f
+			lead.y = 0.0
+			var space := smoothstep(0.04, 0.35, absf(float(s["t"]) - float(s["tm"])))
+			f += lead.limit_length(float(s["h"]) * 0.11) * space
+	var az: float = float(s["az"]) + (0.0 if calm else lerpf(-0.07, 0.07, travel) * signf(float(s["az"])))
 	var el: float = s["el"]
-	var r: float = float(s["r"]) * lerpf(1.04, 0.95, smoothstep(0.0, 1.0, u))
+	var r: float = float(s["r"]) * (1.0 if calm else lerpf(1.04, 0.95, travel))
 	var c: Vector3 = (s["f"] as Vector3).lerp(f, float(s["track"]))
 	var p := c + (s["d"] as Vector3).rotated(Vector3.UP, az) * r * cos(el) + Vector3.UP * r * sin(el)
 	p.y = maxf(p.y, sport.cam.pos.y * 0.0 + _chao(s) + 0.45)
@@ -680,10 +692,18 @@ func _perto(a: Athlete, u: float, dt: float) -> void:
 	var fw := Vector3(x.basis.z.x, 0, x.basis.z.z).normalized()
 	var p := hp + fw.rotated(Vector3.UP, _a0 + lerpf(0.62, 0.22, smoothstep(0.0, 1.0, u))) * lerpf(4.6, 3.7, u) * _ad + Vector3(0, lerpf(0.05, 0.42, u) + float(cfg["alto"]) + _sobe, 0)
 	p.y = maxf(p.y, x.origin.y + 0.4)
-	rcam.foco = p.distance_to(hp)
-	rcam.abertura = 1.6
-	rcam.mao = 0.0 if Hud.calm else 2.0
-	rcam.place(p, hp + Vector3(0, 0.38, 0), 25.0 / _ad, dt)
+	# A altura do rosto muda com a estatura e a postura após a chegada.
+	# O plano termina com os olhos no terço de cima, sem perder o peito.
+	var eyes := (a.bone_pos(Athlete.Bn.OLHO_D) + a.bone_pos(Athlete.Bn.OLHO_E)) * 0.5
+	var height := clampf(a.height() / 1.75, 0.80, 1.26)
+	var close := smoothstep(0.18, 1.0, u) if not Hud.calm and not TvCam.steady else 0.0
+	var target := hp.lerp(eyes, lerpf(0.60, 0.76, close))
+	var span := lerpf(1.98, 1.32, close) * height + _sobe * 0.21
+	rcam.foco = p.distance_to(eyes)
+	rcam.abertura = 1.18
+	rcam.mao = 0.0 if Hud.calm else 0.66
+	var angle := rad_to_deg(2.0 * atan2(span * 0.5, maxf(0.45, p.distance_to(target))))
+	rcam.place(p, target, clampf(angle, 10.0, 54.0), dt)
 
 
 ## Usa o tempo do plano original. Não muda o relógio, os replays ou

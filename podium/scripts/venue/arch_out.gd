@@ -435,6 +435,8 @@ static func bowl(parent: Node3D, L: float, R: float, rows: int, o: Dictionary) -
 			so["tunel"] = [0.5, 2.3]
 			Arch._portal(parent, bd, ((p[0] as Vector3) + (qn[0] as Vector3)) * 0.5, p[1], 0.0, rise, depth, o.get("seat", Stage.VIOLET))
 		seats.append_array(Stage._stand_part(bd, qn[0], p[0], qn[1], p[1], rows, so))
+		if len > 30.0:
+			Arch.aisles(parent, bd, qn[0], p[0], p[1], rows, so)
 		if len < 30.0:
 			leds.append([(p[0] as Vector3) - (p[1] as Vector3) * 0.06 + Vector3.UP * 0.02, (qn[0] as Vector3) - (qn[1] as Vector3) * 0.06 + Vector3.UP * 0.02])
 	if bool(o.get("placas", base < 2.5)) and q >= 1:
@@ -524,6 +526,7 @@ static func stand_extra(parent: Node3D, bd: Build, a: Vector3, b: Vector3, back:
 	var rise := float(o.get("rise", 0.42))
 	var base := float(o.get("base", 1.1))
 	var L := a.distance_to(b)
+	Arch.aisles(parent, bd, a, b, back, rows, o)
 	var big := rows >= 15 and L >= 50.0 and bool(o.get("cobertura", true)) and absf(a.y) < 1.0
 	var teto := bool(o.get("teto", false)) and not big     # um anel só, com cobertura leve em balanço e fachada
 	var wall: Color = o.get("wall", Stage.NAVY)

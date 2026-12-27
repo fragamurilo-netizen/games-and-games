@@ -11,6 +11,7 @@ uniform sampler2D relevo : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float rel_m = 1.0;       // metros por repetição
 uniform float rel_k = 0.0;       // força
 uniform float rel_a = 0.0;       // quanto a altura escurece
+uniform bool photo = false;
 uniform float rel_r = 0.0;       // quanto o canal B mexe na aspereza (mapas mat_*)
 uniform float verniz = 0.0;      // madeira (3): assoalho de arena recém-encerado, reflete a cena quase como espelho (0 a 1)
 uniform float rastelo = 0.0;     // areia (4): sulcos de rastelo, 0 a 1
@@ -91,9 +92,17 @@ void fragment() {
 		float lx = (q.x + off) / 1.5;
 		float plank = floor(lx);
 		float tone = h(vec2(row, plank));
-		vec4 g = texture(relevo, vec2(q.x / 0.8 + tone * 7.3, q.y / 0.4 + h(vec2(plank, row + 9.0)) * 5.0));
+		// Amostragem contínua dentro de cada régua. O deslocamento
+		// aleatório não pode participar do cálculo do nível de mip.
+		vec2 tile = q * (photo ? vec2(0.48, 0.78) : vec2(1.25, 2.5));
+		vec2 coord = tile + vec2(tone * 7.3, h(vec2(plank, row + 9.0)) * 5.0);
+		if (photo) {
+			float source_row = floor(16.0 * h(vec2(plank + 1.0, row)));
+			coord.y = (source_row + 0.16 + 0.68 * fract(q.y / bw)) / 16.0;
+		}
+		vec4 g = textureGrad(relevo, coord, dFdx(tile), dFdy(tile));
 		c = mix(col, col2, clamp(tone * 0.62 + 0.3 * h(vec2(floor(row / 5.0), floor(lx * 0.5) + 2.0)), 0.0, 1.0) * mid);
-		c *= 1.0 + (g.a - 0.5) * 0.42 * mid;
+		c *= 1.0 + (g.a - 0.5) * (photo ? 0.66 : 0.42) * mid;
 		float wy = fwidth(q.y / bw);
 		float wx = fwidth(lx);
 		float sy = abs(fract(q.y / bw) - 0.5);
@@ -124,9 +133,12 @@ void fragment() {
 		c *= 1.0-0.048*wear*traffic;
 		CLEARCOAT = 0.12*(1.0-jn);
 		CLEARCOAT_ROUGHNESS = clamp(r*1.32,0.22,0.65);
-		r *= 1.0 - 0.55 * verniz;
-		sp = mix(sp, 1.0, verniz);
-		METALLIC = 0.30 * verniz * (1.0 - 0.7 * jn);
+		// Poliuretano sobre madeira é um dielétrico. A reflexão
+		// incolor pertence à película externa e não ao pigmento.
+		r = max(0.15, r * (1.0 - 0.30 * verniz));
+		sp = mix(sp, 0.54, verniz);
+		CLEARCOAT = (0.12 + 0.56 * verniz) * (1.0 - jn);
+		CLEARCOAT_ROUGHNESS = clamp(r + (g.b - 0.5) * 0.12 + 0.04 * traffic, 0.14, 0.56);
 	} else if (kind == 4) {
 		c = mix(col, col2, fb(p * 1.3) * 0.6);
 		// grãos de tipos diferentes (claros, rosados, escuros) e manchas mais úmidas
@@ -257,7 +269,13 @@ void fragment() {
 		vec4 t1 = texture(relevo, u1);
 		vec4 t2 = texture(relevo, u2);
 		float bl2 = smoothstep(0.35, 0.65, n(p / rel_m * 0.7 + 5.0));
+		// Girar também a normal da segunda amostra para o referencial da primeira.
+		t2.xy = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * (t2.xy - 0.5) + 0.5;
 		vec4 t = mix(t1, t2, bl2);
+		if (photo && kind == 5) {
+			c *= 1.0 + 0.42 * (t.a - 0.5);
+			r = mix(r, t.b, 0.46);
+		}
 		c *= mix(1.0, 0.55 + 0.9 * t.a, rel_a);
 		r = clamp(r + (t.b - 0.5) * 2.0 * rel_r, 0.05, 1.0);
 		vec2 q = (t.xy * 2.0 - 1.0) * rel_k;

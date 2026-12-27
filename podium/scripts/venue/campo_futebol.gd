@@ -10,7 +10,7 @@ const REDE := Vector2(0.80, 0.90)
 
 ## Cores do gramado: escura e clara, na luz do sol. Não passam por Stage.turf, que puxa todo capim para o verde-oliva.
 const VERDES := [
-	["#2b571e", "#447629"], ["#2a5522", "#43742e"], ["#2f5a1e", "#497728"],
+	["#28552b", "#426e34"], ["#255130", "#3c703a"], ["#305829", "#4a7031"],
 ]
 
 

@@ -43,6 +43,22 @@ func _init() -> void:
 
 
 ## Textura de relevo com níveis para longe (assets/texturas, feitas por tools/content/gerar_texturas.py).
+static func prepare_floor(event_id: String) -> void:
+	# Executado uma vez na transição entre arenas. Não manter os dois
+	# mapas de 1K e suas cadeias de mip em VRAM entre modalidades.
+	var next := ""
+	if Gfx.at(Gfx.ALTA):
+		if event_id.begins_with("skate_") or event_id.begins_with("bmx_free"):
+			next = "foto_concreto"
+		elif event_id.begins_with("basq_") or event_id.begins_with("volei_"):
+			next = "foto_taco"
+	for name: String in ["foto_taco", "foto_concreto"]:
+		if name != next:
+			_tex.erase(name)
+	if next != "":
+		relief(next)
+
+
 static func relief(n: String) -> Texture2D:
 	if not _tex.has(n):
 		_tex[n] = ImageTexture.create_from_image(_img(n))

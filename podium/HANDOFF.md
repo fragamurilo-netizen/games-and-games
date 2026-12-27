@@ -1,7 +1,14 @@
 # Podium: passagem de trabalho
 
-Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
-(`claude/project-thread-u9rf15`, commit `9a5b4680`). **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 26/12/2026. Versão **1.2.0**, sobre o conteúdo do PR #306 integrado à main em `3ad62e67`. **156 provas de 51 esportes**, masculino e feminino.
+
+### Podium 1.2
+
+- A [avaliação técnica e artística](docs/avaliacao-1.2.md) registra a base de comparação, as medições de contato, as licenças e as metas de desempenho. Ícone, fontes, paleta e composição dos menus foram preservados.
+- Conferir as transferências de peso a 30, 60 e 120 Hz com `weight_transfer_test`. O teste de skate desconta o deslocamento e a rotação do shape. Para rosto e cabelo, usar `face_shot`. Ao trocar de prova, verificar a liberação das malhas de tecido.
+- `broadcast_test` cobre enquadramento e resolução adaptativa. `venue_detail_test --completo` verifica os setores das arenas e a câmera sobre trilhos. `frame_profile` mede quadros do jogo com imagem. F3 mostra os tempos durante a partida.
+- `pad_test` verifica a navegação com as curvas do analógico. Conferir recordes e provas em 1024 × 576 com fonte a 130%. Na entrega de medalhas, a vinheta deve tocar uma única vez.
+- `bash tools/exportar.sh` gera o pacote do Windows com créditos e SHA-256. A validação nativa em PC com placa de vídeo e controle físico continua necessária.
 
 ### Tênis e skate no nível de um jogo próprio
 

@@ -1,12 +1,29 @@
 #!/usr/bin/env bash
-# Gera build/Podium-windows.zip. Precisa dos modelos de exportação do Godot 4.7.2 em
-# ~/.local/share/godot/export_templates/4.7.2.stable (arquivo Godot_v4.7.2-stable_export_templates.tpz do site do Godot).
-set -e
-cd "$(dirname "$0")/.."; export PATH="$HOME/.local/bin:$PATH"
+# Requer os modelos de exportação do Godot 4.7.2. A pasta de saída é opcional.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.local/bin:$PATH"
+out=${1:-build}
+mkdir -p "$out/windows"
+touch "$out/.gdignore"
+stage=$(mktemp -d "$out/.export-XXXXXXXX")
 bash tools/chk.sh | tail -1
-mkdir -p build/windows; touch build/.gdignore
-godot --headless --path . --export-release Windows build/windows/Podium.exe 2>&1 | grep -E "ERR|rror" || true
-cp tools/LEIA-ME-windows.txt build/windows/LEIA-ME.txt
-cp tools/UNIFORMES-WINDOWS.txt build/windows/UNIFORMES.txt
-(cd build/windows && zip -q -9 ../Podium-windows.zip Podium.exe LEIA-ME.txt UNIFORMES.txt)
-ls -la build/Podium-windows.zip
+# Uma exportação com erro nunca deve empacotar o executável de uma versão anterior.
+if ! godot --headless --path . --export-release Windows "$stage/Podium.exe" >"$stage/export.log" 2>&1 ||
+    grep -q 'ERROR:' "$stage/export.log" || [[ ! -s "$stage/Podium.exe" ]]; then
+    cat "$stage/export.log" >&2
+    exit 1
+fi
+cp tools/LEIA-ME-windows.txt "$stage/LEIA-ME.txt"
+cp tools/UNIFORMES-WINDOWS.txt "$stage/UNIFORMES.txt"
+cp CREDITOS.md "$stage/"
+(
+    cd "$stage"
+    sha256sum Podium.exe > SHA256.txt
+    zip -q -6 Podium-windows.zip Podium.exe LEIA-ME.txt UNIFORMES.txt CREDITOS.md SHA256.txt
+    unzip -tq Podium-windows.zip
+)
+mv "$stage"/{Podium.exe,LEIA-ME.txt,UNIFORMES.txt,CREDITOS.md,SHA256.txt} "$out/windows/"
+mv "$stage"/{Podium-windows.zip,export.log} "$out/"
+rmdir "$stage"
+ls -la "$out/Podium-windows.zip"

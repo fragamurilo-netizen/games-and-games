@@ -67,6 +67,99 @@ static func fr(p: Vector3, n: Vector3) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, atan2(-n.x, -n.z)), p)
 
 
+# Setores da arquibancada. O primeiro algarismo identifica o lado e os dois
+# seguintes o corredor. Placa presa por duas hastes ao guarda-corpo da frente.
+const SEGMENTS := [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
+static var _step_mesh: ArrayMesh
+
+
+static func _sector(b: Build, frame: Transform3D, code: int) -> void:
+	var old := b.xf
+	b.at(frame)
+	b.color("#69727d", 0.4).mat("galvanizado")
+	for x: float in [-0.25, 0.25]:
+		b.box(Vector3(x, -0.24, 0), Vector3(0.038, 0.37, 0.032), Basis.IDENTITY, 0)
+	b.color("#151e2a", 0.48).mat("metal_pintado")
+	b.box(Vector3.ZERO, Vector3(0.84, 0.39, 0.074))
+	b.color(Stage.GOLD, 0.5)
+	b.box(Vector3(-0.358, 0, 0.039), Vector3(0.034, 0.29, 0.008))
+	b.color("#e6eff3", 0.56).mat("pintura")
+	b.glow = 0.44
+	for place in 3:
+		var mask: int = SEGMENTS[int(code / [100, 10, 1][place]) % 10]
+		for k in 7:
+			if (mask & (1 << k)) == 0:
+				continue
+			var x := (place - 1) * 0.209 + 0.036 + float([0, 1, 1, 0, -1, -1, 0][k]) * 0.064
+			var y := float([2, 1, -1, -2, -1, 1, 0][k]) * 0.065
+			var a := 0.016 if k in [1, 2, 4, 5] else 0.061
+			var h := 0.016 if k in [0, 3, 6] else 0.056
+			b.quad(Vector3(x-a,y-h,0.039),Vector3(x-a,y+h,0.039),Vector3(x+a,y+h,0.039),Vector3(x+a,y-h,0.039))
+	b.glow = 0.0
+	b.at(old)
+
+
+## Balizadores embutidos nos espelhos dos degraus intermediários. O vão das
+## entradas fica livre. O lote inteiro usa uma malha e não participa das sombras.
+static func aisles(parent: Node3D, bd: Build, a: Vector3, b: Vector3, back: Vector3, rows: int, o: Dictionary) -> Array[Transform3D]:
+	if not Sport.draw_anim or Stage.quality == 0 or rows < 6:
+		return []
+	var span := a.distance_to(b)
+	var n := int(span / 0.56)
+	if n <= 24:
+		return []
+	var h := float(o.get("base", 1.1))
+	var depth := float(o.get("depth", 0.82))
+	var rise := float(o.get("rise", 0.42))
+	var tunnel: Array = o.get("tunel", [])
+	var turn := Mount.world(parent).basis * back
+	var side := (1 if turn.z < 0.0 else 3) if absf(turn.z) > absf(turn.x) else (2 if turn.x > 0.0 else 4)
+	var land := int(rows * 0.38)
+	var spots: Array[Transform3D] = []
+	var face := fr(Vector3.ZERO, back).basis
+	for i in range(0, n - 1, 22):
+		var along := (i + 1.0) / n
+		if not tunnel.is_empty() and absf(along - float(tunnel[0])) * span < float(tunnel[1]) + 0.65:
+			continue
+		var front := a.lerp(b, along)
+		_sector(bd, Transform3D(face, front + Vector3.UP * (h + 0.59)), side * 100 + int(i / 22) + 1)
+		if Stage.quality < 2:
+			continue
+		for r in rows:
+			if rows >= 12 and r >= land and r < land + 5 and int(i / 22) % 2 == 1 and i + 4 < n:
+				continue
+			var c := front + back * ((r + 0.5) * depth) + Vector3.UP * (h - 0.35 + (r + 0.25) * rise)
+			spots.append(Transform3D(face, c))
+	if spots.is_empty():
+		return []
+	if _step_mesh == null:
+		var fixture := Build.new()
+		fixture.sharp = true
+		for sign_x: float in [-1.0, 1.0]:
+			var x := sign_x * 0.37
+			fixture.color("#283140", 0.46).mat("metal_pintado")
+			fixture.box(Vector3(x,0,0.009), Vector3(0.212,0.085,0.018))
+			fixture.color("#ffd69a", 0.35).mat("led")
+			fixture.glow = 1.9
+			fixture.quad(Vector3(x-0.083,-0.02,0.02), Vector3(x-0.083,0.009,0.02), Vector3(x+0.083,0.009,0.02), Vector3(x+0.083,-0.02,0.02))
+			fixture.glow = 0.0
+		_step_mesh = fixture.mesh()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _step_mesh
+	mm.instance_count = spots.size()
+	for j in spots.size():
+		mm.set_instance_transform(j, spots[j])
+	var set_lights := MultiMeshInstance3D.new()
+	set_lights.multimesh = mm
+	set_lights.material_override = Build.material()
+	set_lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	set_lights.visibility_range_end = 90.0
+	set_lights.visibility_range_end_margin = 8.0
+	parent.add_child(set_lights)
+	return spots
+
+
 ## Barra de quatro faces, sem tampas (treliças vistas de longe).
 static func bar(b: Build, p: Vector3, q: Vector3, r: float) -> void:
 	var d := (q - p).normalized()
@@ -342,6 +435,8 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 			s1["tunel"] = [0.5, 2.3]
 			_portal(parent, bd, pa.lerp(pb, 0.5), na, y1, rise, depth, seat)
 		seats.append_array(Stage._stand_part(bd, pb, pa, nb, na, rows, s1))
+		if tag < 10:
+			aisles(parent, bd, pb, pa, na, rows, s1)
 		var prev := int(coarse[(i - 1 + N) % N][2])
 		var next := int(b[2])
 		if _skip(prev, nost):

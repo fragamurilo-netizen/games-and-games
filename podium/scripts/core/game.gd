@@ -31,6 +31,8 @@ var results: Array = []
 var mode := "livre"                # livre ou jogos
 var paused := false
 var grade: ColorRect
+var _grade_profile := -1
+var _grade_calm := false
 var filt: ColorRect
 var _said := ""
 var _pod_shot := -1
@@ -130,6 +132,7 @@ func _input(e: InputEvent) -> void:
 	Ctl.feed(e)
 	if e is InputEventKey and e.is_pressed() and not e.is_echo() and (e as InputEventKey).keycode == KEY_F3:
 		show_fps = not show_fps
+		Gfx.show_monitor(show_fps, get_viewport())
 	if e is InputEventMouseMotion:
 		_mouse = _to_hud((e as InputEventMouseMotion).position)
 	elif e is InputEventMouseButton and e.is_pressed():
@@ -493,6 +496,7 @@ func _ceremony() -> void:
 	add_child(w)
 	Stage.hype(0.75)
 	Sfx.crowd(0.6)
+	Sfx.vinheta("medalhas")
 	Sfx.music("cerimonia")
 	Sfx.I.locutor.podio(results)
 
@@ -647,8 +651,11 @@ func _exit_tree() -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	t += dt
-	if not grade.visible:
-		(grade.material as ShaderMaterial).set_shader_parameter("look",Gfx.profile)
+	if _grade_profile != Gfx.profile or _grade_calm != Hud.calm:
+		_grade_profile = Gfx.profile
+		_grade_calm = Hud.calm
+		(grade.material as ShaderMaterial).set_shader_parameter("look", _grade_profile)
+		(grade.material as ShaderMaterial).set_shader_parameter("grao", 0.0 if _grade_calm else 1.0)
 	grade.visible = Gfx.profile != 3 and Gfx.at(Gfx.ALTA) and state in ["prova","resultado","cerimonia","atletas"] and not get_viewport().disable_3d
 	notice_t = maxf(0.0, notice_t - dt)
 	var big := float(Save.opt("texto"))
@@ -667,7 +674,7 @@ func _process(dt: float) -> void:
 		fade = minf(0.0, fade + dt * 3.0)
 	Ctl.layout = str(ev.get("p", {}).get("tipo", "")) if state == "prova" and sport != null and not sport.no_ar() else ""
 	if state == "prova" and sport != null:
-		Ctl.poll(dt)
+		Ctl.poll(dt, paused)
 		if not paused and not sport.interval_active() and _guide():
 			_clicked = false
 			_wheel = 0
@@ -700,7 +707,7 @@ func _process(dt: float) -> void:
 				_grab_mouse()
 	else:
 		if state != "carrega":
-			Ctl.poll(dt)
+			Ctl.poll(dt, true)
 		_menus(dt)
 	_clicked = false
 	_wheel = 0
@@ -1213,6 +1220,8 @@ func _hud(h: Hud) -> void:
 		h.text(Vector2(h.W * 0.5 - nw * 0.5 + 66, y + 28), notice, 24, Hud.NAVY, "texto_forte", -1)
 	if show_fps:
 		h.text(Vector2(h.W - 24, 26), "%d quadros por segundo  ·  %s  ·  qualidade %s  ·  3D a %d%%" % [Engine.get_frames_per_second(), RenderingServer.get_video_adapter_name(), str(Gfx.NAMES[Gfx.level]).to_lower(), int(Gfx.scale * 100.0)], 20, Hud.WHITE, "texto_forte", 1, 5)
+		if Gfx.stats != "":
+			h.text(Vector2(h.W - 24, 52), Gfx.stats, 18, Hud.WHITE, "texto_forte", 1, 5)
 	if fade != 0.0:
 		Ui.wipe(h, fade)
 

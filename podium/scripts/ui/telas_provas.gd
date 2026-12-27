@@ -133,8 +133,11 @@ static func loading(g: Node, h: Hud) -> void:
 		h.para(Vector2(M, h.H - 148), rg[0], 20, w, Hud.DIM.lightened(0.2))
 	# as raias dão a volta no símbolo, uma atrás da outra
 	var p := Vector2(h.W - M - 92.0, h.H - 176.0)
-	h.art("simbolo_branco", p, 110, Color(1, 1, 1, 0.16))
-	for i in 3:
+	if Hud.calm:
+		h.art("simbolo", p, 110)
+	else:
+		h.art("simbolo_branco", p, 110, Color(1, 1, 1, 0.16))
+	for i in (0 if Hud.calm else 3):
 		var u := fposmod(g.t * 0.75 - 0.14 * i, 1.5)
 		var pts := Brand.cut(Brand.lane(i), u - 0.5, u)
 		if pts.size() > 1:
@@ -321,6 +324,11 @@ static func pause(g: Node, h: Hud) -> void:
 		var r := Rect2(M - 24, y0 + i * rh, w, rh - 8)
 		h.clickables.append([r, str(i)])
 		h.text(Vector2(M, r.get_center().y + 1), options[i][0], 36, INK if i == g.psel else Hud.WHITE, "destaque", -1)
+	if Hud.voice:
+		var say: String = "Pausa. " + ". ".join(options[g.psel])
+		if say != g._said:
+			g._said = say
+			Hud.speak(say)
 	if options[g.psel][1] != "":
 		h.text(Vector2(M, y0 + rh * options.size() + 18), options[g.psel][1], 21, Hud.DIM.lightened(0.2), "texto", -1)
 	if g.live_plan():
@@ -348,7 +356,8 @@ static func _selector(g: Node, h: Hud) -> void:
 	var kw := h.key(Vector2(x + 17, 71), "guide", 28)
 	var label := x + kw + 31
 	var room := r.end.x - label - 15
-	h.text(Vector2(label, 54), "Modo  ·  " + str(g.FORMATS[k]), 24, accent, "destaque", -1, 0, room - 54)
+	# Os indicadores de modo começam 76 pontos antes da borda.
+	h.text(Vector2(label, 54), "Modo  ·  " + str(g.FORMATS[k]), 24, accent, "destaque", -1, 0, room - 74)
 	var sub := "Vale sua melhor marca"
 	if k == g.Format.TRAINING:
 		sub = "Ritmo reduzido e guia passo a passo"

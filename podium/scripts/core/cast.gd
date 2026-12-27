@@ -15,7 +15,9 @@ static func spec_of(p: Dictionary, sp: Dictionary) -> Dictionary:
 
 
 static func _key(s: Dictionary) -> int:
-	return hash(JSON.stringify(s))
+	# A malha de mãos e pés muda a partir de Alta. Uma revanche
+	# depois de trocar a qualidade não pode usar a variante anterior.
+	return (hash(JSON.stringify(s)) << 1) | int(Gfx.at(Gfx.ALTA))
 
 
 ## Gera em paralelo as malhas de uma lista de specs. Pode ser esperado quadro a quadro.
@@ -61,6 +63,11 @@ static func make(p: Dictionary, kind: String, away := false, portrait_seed := -1
 		var h := _key(s)
 		_lock.lock()
 		built = _cache.get(h, {})
+		if not built.is_empty():
+			# A ordem do dicionário registra uso, independente da ordem
+			# em que os trabalhadores terminaram de gerar os atletas.
+			_cache.erase(h)
+			_cache[h] = built
 		_lock.unlock()
 		if built.is_empty():
 			built = AthleteBody.build(s)
@@ -77,6 +84,9 @@ static func make(p: Dictionary, kind: String, away := false, portrait_seed := -1
 ## Limpa corpos que não serão usados logo (chamado entre provas).
 static func trim() -> void:
 	_lock.lock()
-	if _cache.size() > 40:
-		_cache.clear()
+	var limit := int(Gfx.pick([12, 18, 28, 36, 40]))
+	if _cache.size() > limit:
+		var keys := _cache.keys()
+		for i in keys.size() - limit:
+			_cache.erase(keys[i])
 	_lock.unlock()
