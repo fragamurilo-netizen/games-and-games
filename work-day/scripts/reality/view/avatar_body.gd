@@ -1219,6 +1219,9 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 		var d := PackedFloat32Array()
 		d.resize(n)
 		var hem := crotch + float(top.get("barra", 1.25)) * unit
+		if bool(top.get("para_dentro", false)) and not bottom.is_empty() and not top.has("saia"):
+			# por dentro do cós só entra um dedo de pano: o resto ninguém vê e furava a calça ao mexer o quadril
+			hem = maxf(hem, crotch + float(bottom.get("cos", 1.85)) * unit - 0.008 * H)
 		var sleeve := float(top.get("manga", 2.6))
 		var arm_len := ((arm[1][1] as Vector3) - (arm[1][0] as Vector3)).length() + ((arm[1][2] as Vector3) - (arm[1][1] as Vector3)).length()
 		var gola := str(top.get("gola", "redonda"))
@@ -1226,13 +1229,14 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 		if strappy:
 			out["corte"] = {"gola": gola, "neck_y": neck_y, "neck_z": neck_z, "sh_y": (arm[1][0] as Vector3).y,
 				"hem": -INF if top.has("saia") else hem, "H": H}
+		var hip_too: bool = not top.has("saia") and not bool(top.get("para_dentro", false))
 		for i in n:
 			var p := P[i]
 			var r := region[i]
 			var v := -1.0
 			if strappy:
 				if r == 2:
-					v = minf(_strap(p, out["corte"]), p.y - crotch - 0.012 * H) if not top.has("saia") else -1.0
+					v = minf(_strap(p, out["corte"]), p.y - crotch - 0.012 * H) if hip_too else -1.0
 				elif r in [0, 1, 3] and not (r == 1 and p.y < (arm[1][0] as Vector3).y - 0.045 * H):
 					v = _strap(p, out["corte"])
 					if r == 1:
@@ -1251,7 +1255,7 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 					v = minf(v, maxf(-sx, (neck_y - 0.11 * H) - p.y))
 				if gola == "um_ombro" and p.x < 0.0:
 					v = minf(v, (neck_y - 0.075 * H) - p.y)
-			elif r == 2 and not top.has("saia"):
+			elif r == 2 and hip_too:
 				# a lateral do quadril já conta como perna: sem isto a barra subia ali, em degrau
 				v = p.y - maxf(hem, crotch + 0.012 * H)
 			elif r == 1:
