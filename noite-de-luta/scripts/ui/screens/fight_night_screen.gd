@@ -1,4 +1,5 @@
 extends BaseScreen
+const Page := preload("res://scripts/ui/components/front_page.gd")
 ## A mesma tela monta o card, acompanha a noite e abre resultados e reprises.
 const Night := preload("res://scripts/systems/fight_night.gd")
 const GOLD := Color("#FFCE75")
@@ -19,7 +20,7 @@ func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = I18n.t("Noite de lutas")
 	show_nav = false
-	max_content_width = 1580.0
+	max_content_width = 1480.0
 	_view = "octagon3d" if not AppSettings.no_rigs and AppSettings.fight_view == "octagon3d" else "2d"
 	_library = Night.archived()
 	_world = Night.restore()
@@ -160,7 +161,7 @@ func _row(b: Bout, n: int) -> Button:
 		refresh()
 		scroll().scroll_vertical = 0)
 	btn.accessibility_name = label + "  " + caption
-	btn.custom_minimum_size.y = 88
+	btn.custom_minimum_size.y = 66 if UILayout.is_landscape() else 74
 	var active := b == _pick
 	btn.draw.connect(func():
 		var h := btn.size.y
@@ -182,7 +183,7 @@ func _row(b: Bout, n: int) -> Button:
 func _comparison(b: Bout) -> Control:
 	var a := _world.fighter(b.a)
 	var z := _world.fighter(b.b)
-	var v := UIKit.vbox(UITokens.S1)
+	var v := UIKit.vbox(4)
 	var played := b.status == "feita"
 	var names := UIKit.hbox(UITokens.S2)
 	for i in 2:
@@ -243,7 +244,7 @@ func refresh() -> void:
 	var tally := Night.totals(_world)
 	var rules := Promotions.rules(_world, _event)
 	var card := UIKit.vbox(5)
-	var duel := UIKit.vbox(UITokens.S2)
+	var duel := UIKit.vbox(9)
 	var focus := _pick
 	if wide:
 		var row := UIKit.hbox(UITokens.S5)
@@ -251,16 +252,16 @@ func refresh() -> void:
 		for col: VBoxContainer in [duel, card]:
 			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(col)
-		duel.size_flags_stretch_ratio = 1.16
+		duel.size_flags_stretch_ratio = 1.04
 	else:
 		c.add_child(duel)
 		c.add_child(card)
 	var location := _event.city + "   /   " + I18n.t("Grade" if rules.cage else "Ringue")
 	if _in_archive:
-		duel.add_child(UIKit.section_header(location, I18n.t("Voltar à noite atual"), _switch.bind(Night.FILE)))
+		duel.add_child(Page.heading(location, I18n.t("Voltar à noite atual"), _switch.bind(Night.FILE)))
 	else:
-		duel.add_child(UIKit.section_header(location, I18n.t("Nova noite"), _new_card))
-	duel.add_child(FightKit.faceoff(_world, _world.fighter(focus.a), _world.fighter(focus.b), clampi(roundi(UILayout.viewport.y * 0.29), 168, 364) if wide else 172))
+		duel.add_child(Page.heading(location, I18n.t("Nova noite"), _new_card))
+	duel.add_child(FightKit.faceoff(_world, _world.fighter(focus.a), _world.fighter(focus.b), clampi(roundi(UILayout.viewport.y * 0.293), 158, 364) if wide else 172, true, false, false, true))
 	var done := focus.status == "feita"
 	if done:
 		var winner := int(focus.result.get("winner_id", -1))
@@ -275,7 +276,7 @@ func refresh() -> void:
 			actions.add_child(button)
 		duel.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), _select_corner))
 	duel.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))
-	card.add_child(UIKit.section_header(I18n.t("Card") + "     %d / %d" % [tally.done, _event.slots], I18n.t("Comparar"), _details))
+	card.add_child(Page.heading(I18n.t("Card") + "     %d / %d" % [tally.done, _event.slots], I18n.t("Comparar"), _details))
 	for i in _event.slots:
 		card.add_child(_row(_world.bout(_event.bouts[i]), i + 1))
 	if tally.done > 0:
@@ -289,7 +290,7 @@ func refresh() -> void:
 		card.add_child(totals)
 	if not _library.is_empty():
 		card.add_child(UIKit.button(I18n.t("Noites anteriores"), "GhostButton", _past))
-	if wide:
+	if wide and UILayout.viewport.y >= 805 and _event.slots <= 5 and tally.done == 0 and _library.is_empty():
 		card.add_child(UIKit.separator())
 		card.add_child(_comparison(focus))
 	footer().add_child(UIKit.button(I18n.t("Ver resultado" if done else ("Assistir à luta" if _side == -1 else "Entrar na luta")), "PrimaryButton", _open))

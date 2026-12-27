@@ -49,6 +49,7 @@ var _limb := {}
 var _world := {}
 var _hand := [[Vector3.ZERO, 0.1, 0.0], [Vector3.ZERO, 0.1, 0.0]]
 var _finger_rest: Array[Quaternion] = []
+var _fist: Array[Quaternion] = []
 var _inv: Array[Transform3D] = []
 var _curl := [-1.0, -1.0]
 
@@ -246,11 +247,37 @@ func _skeleton(parent: Node, d: HumanData) -> void:
 		else:
 			skel.set_bone_rest(i, rests[i])
 	skel.reset_bone_poses()
-	for i in 30:
-		_finger_rest.append(skel.get_bone_rest(B_FING + i).basis.get_rotation_quaternion())
+	for side in 2:
+		_fit_fist(side)
 	for i in names.size():
 		_world[i] = rests[i]
 	parent.add_child(skel)
+
+
+## No punho fechado a ponta dos dedos encontra a base da palma. O polegar
+## cruza por fora do indicador. Ajustar os eixos uma vez no espaço da mão,
+## pois as falanges do molde já vêm dobradas e abertas em leque.
+func _fit_fist(s: int) -> void:
+	var sign_z := 1.0 if s == 0 else -1.0
+	for f in 5:
+		var parent := Basis.IDENTITY
+		var fan := (2.35 - f)*0.041*sign_z
+		var aim := [Vector3(-1, 0.185 - 0.038*f, fan),
+				Vector3(-0.63, -1, fan), Vector3(0.51, -1, fan*0.47)]
+		if f == 0:
+			aim = [Vector3(-0.85, 0.22, sign_z*0.46),
+					Vector3(-0.77, 0.62, -sign_z*0.26), Vector3(-0.36, 0.33, -sign_z*0.90)]
+		for q in 3:
+			var id := B_FING + s*15 + f*3 + q
+			var native := skel.get_bone_rest(id).basis.orthonormalized()
+			var v: Vector3 = aim[q].normalized()
+			# Cada articulação dobra no seu eixo local. Manter o giro
+			# herdado da anterior evita torcer a pele e a unha da ponta.
+			var turn := Quaternion(native.y, parent.transposed()*v)
+			var fist := Basis(turn) * native
+			parent = parent * fist
+			_fist.append(fist.get_rotation_quaternion())
+			_finger_rest.append(native.get_rotation_quaternion())
 
 
 ## Só dedos e olhos têm pai: o resto recebe a posição no mundo a cada quadro.
@@ -747,15 +774,16 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	_world[B_HAND + s] = Transform3D(hb, wr)
 	_bone(B_HAND + s, wr, hb)
 	var open: float = info[1]
-	if absf(open - _curl[s]) > 0.004:
+	if absf(open - _curl[s]) > 0.000001:
 		_curl[s] = open
 		for f in 5:
+			# O mindinho recolhe primeiro. O polegar cobre o indicador
+			# por último e é o primeiro a liberar a pega.
+			var release := open*(1.0+0.37*(1.0-open)) if f==0 else pow(open, 1.13+0.086*f)
 			for q in 3:
-				var fist: float = [[0.35, 0.55, 0.75], [1.18, 1.52, 1.0], [1.25, 1.55, 1.0], [1.3, 1.55, 1.0], [1.35, 1.5, 1.0]][f][q]
-				var flat: float = [[0.05, 0.12, 0.1], [0.16, 0.3, 0.2], [0.2, 0.34, 0.22], [0.26, 0.38, 0.24], [0.32, 0.4, 0.25]][f][q]
-				var b := B_FING + s * 15 + f * 3 + q
-				var turn := Quaternion(Vector3.BACK, lerpf(fist, flat, open))
-				skel.set_bone_pose_rotation(b, _finger_rest[s * 15 + f * 3 + q] * turn)
+				var i := s*15 + f*3 + q
+				var turn := _fist[i].slerp(_finger_rest[i], release)
+				skel.set_bone_pose_rotation(B_FING + i, turn)
 
 
 func _settle_foot(s: int) -> void:
@@ -763,6 +791,17 @@ func _settle_foot(s: int) -> void:
 	var fb := side_bone(s, P_FOOT)
 	if not _limb.has(fb):
 		return
+	# O joelho pode rodar para fora sem que a borda oposta da sola
+	# atravesse a lona. Retirar o excesso de rotação conforme entra carga.
+	var base: Vector3 = _limb[fb][0]
+	var tip: Vector3 = _limb[fb][1]
+	var dir := (tip-base).normalized()
+	var support := 1.0-smoothstep(0.042,0.245,minf(base.y,tip.y)/H)
+	support *= 1.0-smoothstep(0.865,0.998,absf(dir.y))
+	var lateral := limb_basis(dir,_limb[fb][2]).x
+	var normal := lateral.lerp(Vector3.UP,support*0.935)
+	if support > 0.0:
+		pose_limb(fb,base,tip,normal)
 	# A articulação do tornozelo fica acima da sola, na vertical do próprio pé.
 	var ft: Transform3D = _world[fb]
 	var an: Vector3 = ft * (_inv[fb] * rest_pos[tb] + _inv[fb].basis * (rests[tb].basis.y * float(rest_len[tb])))
@@ -770,12 +809,21 @@ func _settle_foot(s: int) -> void:
 	pose_limb(tb, kn, an, _limb[tb][2], float(_limb[tb][3]))
 	var ball := B_BALL + s
 	var pos := at(fb, rest_pos[ball])
-	var dir := ft.basis.y.normalized()
-	# Com o calcanhar no ar e a ponta na lona, os dedos dobram e ficam planos.
-	var down := smoothstep(0.02, -0.35, dir.y) * (1.0 - smoothstep(0.10, 0.45, pos.y))
-	var flat := Vector3(dir.x, dir.y * 0.12, dir.z).normalized()
-	var toe := dir.lerp(flat, down * 0.85).normalized() if dir.dot(flat) > -0.9 else dir
-	_bone(ball, pos, limb_basis(toe, ft.basis.x if down < 0.5 else ft.basis.x.lerp(Vector3.UP, 0.5)))
+	# A base dos dedos recebe o peso na subida do calcanhar. A ponta
+	# permanece tangente à lona até o pé sair, inclusive no pivô do chute.
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
+	if flat.is_zero_approx():
+		# Pé na vertical na saída de uma queda. Usar o peito do pé
+		# para recuperar o rumo dos dedos e manter a base ortogonal.
+		flat = Vector3(ft.basis.x.x, 0.0, ft.basis.x.z).normalized()
+	var press := (1.0-smoothstep(0.028,0.22,pos.y/H))*smoothstep(0.02,0.18,-dir.y)
+	var toe := dir.lerp(flat,press).normalized()
+	if toe.y < 0.0 and flat.length_squared() > 0.99 and pos.y < float(rest_len[ball]):
+		var slope := clampf(-pos.y / float(rest_len[ball]), -1.0, 0.0)
+		if toe.y < slope:
+			toe = flat*sqrt(maxf(0.0,1.0-slope*slope)) + Vector3.UP*slope
+	var toe_up := ft.basis.x.normalized().lerp(Vector3.UP,press)
+	_bone(ball,pos,limb_basis(toe,toe_up))
 
 
 ## Pesos: olho fechado, boca aberta, dentes cerrados, testa franzida, olhos apertados, sorriso.

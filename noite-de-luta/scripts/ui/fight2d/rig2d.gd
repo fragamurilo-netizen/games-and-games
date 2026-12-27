@@ -3116,6 +3116,7 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 	if surface >= 0.0:
 		var first := floori(surface)
 		var carved := sculpt and outfit == "" and key in ["na","nl","tronco","fa","fl"]
+		var bare := sculpt and outfit == "" and key in ["nlp","flp"] and n == SOLE_X.size()
 		var spin := _turn_code() if carved else 0.0
 		var volume := outfit == "" and key in ["na","nl","tronco","fa","fl"]
 		var body_color := skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.106 * _damage_alpha)
@@ -3136,6 +3137,10 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 			if outfit == "walk" and _cl[i] == shirt:
 				continue
 			var v := _surface_row(first, t, warp.z)
+			if bare:
+				# O shader precisa da derivada longitudinal para orientar a
+				# luz. Com V constante surgiam riscos na curva do calcanhar.
+				v = 0.871 + 0.122 * (float(SOLE_X[i]) + 0.192)
 			var y := (24.5 + surface_row * 192.0 + clampf(v, 0, 1) * 191.0) / SHADE_H
 			var shift := 0.0 if not volume or first < 4 else _fibre_slide(first, t) * 191.0 / SHADE_H
 			# A luz cruza o membro. Uma guarda alta troca o lado iluminado,
@@ -4328,7 +4333,7 @@ static func _pad_point(section: int, lane: float, open: float, grip: float, impa
 func _mitt(wrist: Vector2, along: Vector2, across: Vector2, leather: Color, open: float, grip: float, impact: float) -> void:
 	var u := along.length()
 	var edge := _ol / maxf(0.01, u)
-	var bands := 1 if _ol > 0.0 else (6 if u > 52.0 else 3)
+	var bands := 1 if _ol > 0.0 else (8 if u > 52.0 else 4)
 	var pts := PackedVector2Array()
 	var colors := PackedColorArray()
 	var spec := clampf(0.58 - across.normalized().y * 0.37, 0.17, 0.97)
@@ -4341,16 +4346,20 @@ func _mitt(wrist: Vector2, along: Vector2, across: Vector2, leather: Color, open
 		var peak := smoothstep(0.081, 0.321, a.x) * (1.0 - shadow)
 		for j in bands + 1:
 			var q := float(j) / bands
-			var local := a.lerp(b,q)
+			# A borda junto às falanges descreve um arco ao abrir a mão.
+			# Amostrar só os extremos aqui achatava a frente da luva.
+			var local := _pad_point(i, q, open, grip, impact) if j > 0 and j < bands else a.lerp(b,q)
 			if edge > 0.0:
 				local.x += edge * shadow
 				local.y += (2.0 * q - 1.0) * edge
 			pts.append(transform * local)
 			if edge <= 0.0:
 				var lobe := maxf(0.0, 1.0 - absf(q - spec * 0.79) * 1.8)
-				var sheen_k := 0.145 * peak * lobe * lobe + 0.046 * q
-				var shade := 0.37 * shadow + 0.41 * pow(absf(2.0 * q - 1.0), 2.0)
-				colors.append(leather.lightened(sheen_k).darkened(shade))
+				var bevel := smoothstep(0.0, 0.24, q) * (1.0 - smoothstep(0.76, 1.0, q))
+				var sheen_k := 0.13 * peak * lobe * lobe + 0.042 * q + 0.052 * bevel
+				var shade := 0.49 * shadow + 0.34 * (1.0 - bevel)
+				var lit := leather.lerp(Color(0.66, 0.78, 0.95), sheen_k)
+				colors.append(lit.darkened(shade))
 	if edge > 0.0:
 		_push_flat(pts, OL_COL)
 	else:
@@ -4379,35 +4388,43 @@ func _hand_wrap(wr: Vector2, x: Vector2, y: Vector2, radius: float, leather: Col
 	var tape := PackedVector2Array()
 	var tape_color := PackedColorArray()
 	var seam := PackedVector2Array()
+	var hem := PackedVector2Array()
+	# A manga comprime a pele atrás da fita, no eixo do antebraço.
+	_glow(wr - x*0.192, x*0.107, y*radius, Color(0.07,0.027,0.025,0.78))
 	for i in 9:
 		var t := i / 8.0
 		var q := t * 2.0 - 1.0
 		var arch := 1.0 - q*q
-		var k := 0.11 + 0.52 * q*q
+		var k := 0.045 + 0.56 * q*q
 		var hit := maxf(0.0,1.0 - 1.69 * absf(q - 0.31))
 		var inner := wr - x * (0.203 - 0.014 * arch) + y * (radius * q)
 		var outer := wr + x * (0.045 + 0.016 * arch) + y * (0.183 * q)
 		_fiber_pair(rows,colors,inner,outer,leather.lightened(0.074 * hit).darkened(k),leather.darkened(0.21 + k * 0.69),false)
-		var a := inner.lerp(outer,0.116) + y * (q * 0.007)
-		var b := inner.lerp(outer,0.67 - 0.061*q) + y * (q * 0.008)
+		var a := inner.lerp(outer,0.114) + y * (q * 0.007)
+		var b := inner.lerp(outer,0.757 - 0.041*q) + y * (q * 0.008)
 		var dye := cuff.lightened(0.146 * hit).darkened(k)
 		_fiber_pair(tape,tape_color,a,b,dye,dye.darkened(0.088),false)
 		seam.append(b)
+		hem.append(a)
 	_push(rows,colors,_flat_uv(18))
 	_push(tape,tape_color,_flat_uv(18))
 	if u > 26.0:
 		_pl(seam,Color(leather.darkened(0.68),0.86),maxf(0.44,u*0.011))
-		var tab := wr - x * 0.123 + y * 0.023
-		_ln(tab - x * 0.055 + y * 0.004,tab + x * 0.064 - y * 0.008,Color(cuff.darkened(0.63),0.72),maxf(0.38,u*0.006))
-		if u > 74:
-			for i in range(0,8,2):
-				_ln(seam[i]-x*0.012,seam[i+1]-x*0.012,Color(cuff.lightened(0.34),0.5),u*0.0038)
+		_pl(hem, Color(cuff.lightened(0.39),0.45), maxf(0.48,u*0.007))
+		var tab := wr - x * 0.092 + y * 0.03
+		_soft(PackedVector2Array([hem[4],tab,seam[5]]),Color(cuff.darkened(0.76),0.74),maxf(0.83,u*0.014),wr)
+		if u > 56.0:
+			_glow(tab + y*0.024,x*0.082,y*0.046,Color(cuff.lightened(0.47),0.58))
+			_ln(hem[4]+y*0.007,tab+y*0.006,Color(cuff.lightened(0.31),0.75),u*0.005)
+			for i in 8:
+				var a := seam[i]-x*0.012
+				var b := seam[i+1]-x*0.012
+				_ln(a,a.lerp(b,0.63),Color(cuff.lightened(0.4),0.54),maxf(0.44,u*0.003))
 
 
 ## Falanges projetadas na câmera. Ao girar para a palma, os dedos
 ## abrem em leque. A pegada dobra primeiro as articulações distais.
 static func _finger_joints(i: int, open: float, grip: float, mma: bool) -> PackedVector2Array:
-	var half := smoothstep(0.071,0.814,open)
 	var fan := float(i) - 1.5
 	var reach := float(DIGIT_LENGTH[i])
 	# Cascata de flexão natural: o mínimo recolhe antes do indicador.
@@ -4417,14 +4434,30 @@ static func _finger_joints(i: int, open: float, grip: float, mma: bool) -> Packe
 	var spread := -fan * (0.063 + 0.045 * open) * (1.0 - 0.864 * grip)
 	var pip := base + Vector2.from_angle(spread - k * 0.54 + curl * 0.81) * (reach * 0.456)
 	var dip := pip + Vector2.from_angle(spread - k * 1.86 - curl * 1.84) * (reach * 0.309)
-	var tip := dip + Vector2.from_angle(spread - k * 3.26 - curl * 3.71) * (reach * 0.235)
+	var tip_angle := spread - k * 3.26 - curl * 3.71
+	var tip := dip + Vector2.from_angle(tip_angle) * (reach * 0.235)
 	if mma:
-		var x := 0.168 + 0.077 * i
-		var y := -0.139 - 0.027 * (1.0 - absf(fan) * 0.67)
-		base = Vector2(x + 0.044,-0.057).lerp(base,half)
-		pip = Vector2(x,y - 0.026).lerp(pip,half)
-		dip = Vector2(x - 0.041,y - 0.043).lerp(dip,half)
-		tip = Vector2(x - 0.082,y + 0.002).lerp(tip,half)
+		# O indicador guia a abertura. A primeira falange sai antes
+		# da ponta e as outras se desenrolam sem atravessar a palma.
+		var delay := (3 - i) * 0.023 * (1.0 - grip)
+		var unroll := smoothstep(0.067 + delay, 0.754 + delay, open)
+		var tucked := Vector2(0.195 + 0.072 * i, -0.133 - 0.023 * (1.0 - absf(fan) * 0.67))
+		var tuck := Vector2(0.048, 0.071)
+		var knuckle := tucked + Vector2(0.0, -0.021)
+		var middle := tucked + Vector2(-0.042, -0.039)
+		var pad := tucked + Vector2(-0.079, 0.012)
+		# Na projeção lateral, a ponta fechada aponta para o pulso.
+		# Girar os segmentos evita o encurtamento de vetores opostos.
+		var seg1 := pip - base
+		var seg2 := dip - pip
+		# O ângulo da última falange pode passar de meia volta.
+		# Fixar o sentido anatômico evita a inversão na meia-guarda.
+		var seg3 := Vector2.from_angle(lerpf((pad-middle).angle()-TAU,tip_angle,unroll))
+		seg3 *= lerpf(pad.distance_to(middle), reach*0.235, unroll)
+		base = (tucked + tuck).lerp(base,unroll)
+		pip = base + (knuckle - tucked - tuck).slerp(seg1,unroll)
+		dip = pip + (middle - knuckle).slerp(seg2,unroll)
+		tip = dip + seg3
 	else:
 		base *= Vector2(0.82,0.77)
 		pip *= Vector2(0.82,0.77)
@@ -4504,18 +4537,24 @@ func _finger_surface(path: PackedVector2Array, radius: float, pigment: Color, na
 	for j in [1,2]:
 		var normal := (path[j+1] - path[j-1]).normalized().orthogonal()
 		var crease := samples[j*2]
-		_pl(PackedVector2Array([crease-normal*radius*0.59,crease+normal.orthogonal()*radius*0.121,crease+normal*radius*0.43]), Color(shade,0.54), thickness)
+		var joint_line := PackedVector2Array([crease-normal*radius*0.61,crease+normal.orthogonal()*radius*0.16,crease+normal*radius*0.58])
+		_soft(joint_line, Color(shade,0.65), thickness*1.76, path[j+1])
+		_glow(crease-normal.orthogonal()*radius*0.32,normal*radius*0.76,normal.orthogonal()*radius*0.35,Color(lit,0.58))
 	if nails:
 		var center := d-axis*radius*0.117
 		var across := axis.orthogonal()
-		var bed := pigment.lerp(Color("#EAB4A3"),0.46)
+		var bed := pigment.lerp(Color("#EAB4A3"),0.306)
 		# A placa da unha acompanha a curvatura da falange distal.
 		_glow(center-axis*radius*0.079,axis*radius*0.92,across*radius*0.634,Color(shade,0.66),10)
-		var nail := Transform2D(axis*radius,across*radius,center)
+		var nail := Transform2D(axis*radius*0.926,across*radius*0.887,center)
 		var edges := PackedVector2Array([Vector2(-0.68,-0.226),Vector2(-0.68,0.226),Vector2(-0.448,-0.447),Vector2(-0.448,0.447),Vector2(0.257,-0.43),Vector2(0.257,0.43),Vector2(0.568,-0.284),Vector2(0.568,0.284)])
 		_push_flat(nail*edges,Color(bed,0.91))
 		_pl(nail*PackedVector2Array([Vector2(0.4,-0.335),Vector2(0.521,0),Vector2(0.4,0.335)]),Color(bed.lightened(0.51),0.69),thickness)
 		_glow(center + across*radius*0.18,axis*radius*0.5,across*radius*0.29,Color(bed.lightened(0.48),0.51),8)
+		if radius > 5.0:
+			var cuticle := nail * PackedVector2Array([Vector2(-0.39,-0.49),Vector2(-0.721,0),Vector2(-0.39,0.49)])
+			_soft(cuticle,Color(shade,0.51),radius*0.142,c)
+			_glow(center-axis*radius*0.45,axis*radius*0.161,across*radius*0.329,Color(bed.lightened(0.41),0.39),8)
 
 
 func _digits(wr: Vector2, x: Vector2, y: Vector2, flesh: Color, open: float, grip: float, mma: bool) -> void:
@@ -4532,11 +4571,13 @@ func _digits(wr: Vector2, x: Vector2, y: Vector2, flesh: Color, open: float, gri
 			var normal := axis.normalized().orthogonal()
 			var cuff := path[0] + axis * 0.408
 			var rim := normal * radius * 1.09
-			var socket := PackedVector2Array([cuff-rim,cuff+axis*0.043,cuff+rim])
-			_pl(socket,glove.darkened(0.54),maxf(0.55,0.392*radius))
-			if u > 63.0:
-				_pl(socket,glove.lightened(0.125),maxf(0.35,0.103*radius))
-				_glow(cuff + axis * 0.147,axis * 0.24,normal * radius,Color(flesh.darkened(0.73),0.54))
+			var socket := PackedVector2Array([cuff-rim,cuff+axis*0.049,cuff+rim])
+			_push_flat(PackedVector2Array([path[0]-rim,cuff-rim,path[0]+rim,cuff+rim]), glove.darkened(0.34))
+			_pl(socket,glove.darkened(0.68),maxf(0.67,0.359*radius))
+			if u > 48.0:
+				_glow(cuff + axis * 0.15,axis * 0.27,normal * radius,Color(flesh.darkened(0.71),0.65))
+				_glow(cuff - axis * 0.18,axis * 0.32,normal * radius*0.77,Color(glove.lightened(0.32),0.53))
+				_pl(socket,glove.lightened(0.168),maxf(0.37,0.089*radius))
 
 
 func _opposed_thumb(wr: Vector2, x: Vector2, y: Vector2, flesh: Color, leather: Color, open: float, grip: float, mma: bool) -> void:
@@ -4568,6 +4609,16 @@ func _opposed_thumb(wr: Vector2, x: Vector2, y: Vector2, flesh: Color, leather: 
 		var axis := (panel[3]-panel[2]).normalized()
 		var normal := axis.orthogonal()
 		_glow(panel[1]+normal*radius*0.12,axis*radius*1.78,normal*radius*0.79,Color(leather.lightened(0.29),0.54))
+		# Costura no encaixe do polegar. O fole acompanha a oposição.
+		if u > 34.0:
+			var side := y.normalized().dot(normal)
+			var ridge := normal*radius*side
+			_glow(panel[0],x*0.067,y*0.107,Color(leather,0.97))
+			_glow(panel[0]+ridge*0.15,x*0.069,y*0.052,Color(leather.lightened(0.15),0.62))
+			var line := PackedVector2Array([panel[0]+y*0.05,panel[1]+ridge*0.915,panel[2]+ridge*0.976,panel[3]+ridge*0.691])
+			_soft(line,Color(leather.darkened(0.92),0.91),radius*0.37,panel[1])
+			_glow(panel[1] + ridge*0.34,axis*radius*1.63,ridge*0.42,Color(leather.lightened(0.48),0.33))
+			_glow(panel[3]+axis*radius*0.63,axis*radius*0.76,normal*radius*0.96,Color(0.08,0.04,0.046,0.53))
 		var edge := panel[3]+axis*radius*0.032
 		_pl(PackedVector2Array([edge-normal*radius,edge+axis*radius*0.18,edge+normal*radius]),Color(leather.darkened(0.71),0.85),maxf(0.51,radius*0.16))
 
@@ -4737,11 +4788,16 @@ func _arm_planes(upper: Vector2, fore: Vector2, unit: float, sk: Color, tone: fl
 	if unit > 18.0:
 		# A porção lateral do deltoide acaba no V da inserção. As duas
 		# cabeças do braço mudam de comprimento em sentidos opostos.
-		var relief := 0.34 + 0.73 * tone
+		# A malha com textura já modela o volume em repouso. Sobre
+		# ela, só o relevo móvel da inserção recebe a luz de recorte.
+		var muted := _mute
+		_mute = muted and _skin_detail < SkinQuality.BALANCED
+		var relief := (0.34 + 0.73 * tone) * (0.68 if muted else 1.0)
 		_muscle_relief(_at(-0.052,0.013),crista,unit*0.169,sk,relief*(0.89+0.197*high))
 		_muscle_relief(_at(peak-0.222,0.468),_at(peak+0.298,0.247),unit*0.113,sk,relief*(0.69+0.32*curl_load))
 		_muscle_relief(_at(lateral-0.242,-0.517),_at(1.173,-0.422),unit*0.119,sk,relief*(0.68+0.42*extended))
 		_muscle_relief(_at(1.548,0.349),_at(2.183,-0.173),unit*0.083,sk,relief*0.762)
+		_mute = muted
 
 
 ## O vinco do dorso e a borda costurada seguem a mesma malha da espuma.
@@ -4784,15 +4840,18 @@ func _glove_detail(wr: Vector2, along: Vector2, across: Vector2, leather: Color,
 		var knuckle := t * _pad_point(6,lane,open,grip,impact)
 		knuckle -= along * (0.019*absf(1.0-i) + 0.024*impact)
 		knuckles.append(knuckle)
-		_glow(knuckle,along*0.106,across*0.065,Color(leather.lightened(0.18),0.64*dim),8)
+		var bulge := 0.107 - 0.028*impact + 0.015*grip
+		var pad := along*bulge - across*(0.009*(i-1.5))
+		_glow(knuckle,pad,across*(0.061+0.012*impact),Color(leather.lightened(0.291),0.73*dim),8)
 		if u > 28.0:
 			var grain := knuckle + along*0.049 + across*0.013
 			_glow(grain,along*0.033 - across*0.011,across*0.024,Color(gleam,0.59*shine),8)
 			if i > 0:
 				var seam := knuckle.lerp(knuckles[i-1],0.5)
 				var end := t * _pad_point(9,lane - 0.103,open,grip,impact)
-				_pl(PackedVector2Array([seam - along*0.047,seam,end]),Color(shadow,0.53),sw*0.74)
-				_glow(seam+across*0.006,along*0.096,across*0.017,Color(shadow,0.72),8)
+				_soft(PackedVector2Array([seam-along*0.057,seam,end]),Color(shadow,0.73),sw*1.56,seam+across)
+				_glow(seam+across*0.006,along*0.088,across*0.024,Color(shadow,0.63),8)
+				_glow(seam-across*0.012,along*0.089,across*0.011,Color(gleam,0.57*shine),8)
 	# Vira da almofada articulada. A linha não invade os dedos abertos.
 	var fold := PackedVector2Array()
 	for i in 9:
@@ -4805,10 +4864,14 @@ func _glove_detail(wr: Vector2, along: Vector2, across: Vector2, leather: Color,
 		var fold_color := Color(gleam,0.56)
 		for i in range(1,9,2):
 			_ln(crease[i],crease[i+1],fold_color,sw*0.492)
-	# Pele de couro fosco e aplique inclinado nas cores do córner.
-	var axis := middle - along*0.072
-	_ln(axis-along*0.054-across*0.054,axis+along*0.028+across*0.025,Color(cuff,0.89),sw*2.3)
-	_ln(axis-along*0.026-across*0.06,axis+along*0.047+across*0.015,Color(gleam,0.62),sw*0.96)
+	# Aplique em relevo no dorso, no mesmo sentido da fita do córner.
+	var badge := Transform2D(along*0.748, across*0.747, middle - along*0.069 + across*0.013)
+	var pulse := PackedVector2Array([Vector2(-0.065,0.039),Vector2(0.003,-0.033),Vector2(0.079,0.048)])
+	_pl(badge * pulse,Color(shadow,0.65),maxf(1.12,u*0.037))
+	_pl(badge * pulse,Color(cuff.lightened(0.073),0.93),maxf(0.86,u*0.024))
+	if u > 25.0:
+		badge.origin += across*0.033
+		_pl(badge * pulse,Color(0.942,0.921,0.876,0.86*dim),maxf(0.62,u*0.014))
 	if impact > 0.02:
 		var edge := t * _pad_point(9,0.55,open,grip,impact)
 		_glow(edge,along*0.041,across*0.145,Color(shadow,impact*0.59))
@@ -5238,7 +5301,9 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 				_muscle_plane(sk,2.773-0.052*calf_force,-0.164,0.357,0.328,0.18,df*(0.55+0.44*calf_force))
 				# A luz da coxa afina ao chegar ao tendão. O gêmeo se
 				# encurta sobre o tendão de Aquiles com o pé em ponta.
-				var relief := minf(1.24,0.23 + 0.91 * df)
+				var muted := _mute
+				_mute = muted and _skin_detail < SkinQuality.BALANCED
+				var relief := minf(1.24,0.23 + 0.91 * df) * (0.71 if muted else 1.0)
 				_muscle_relief(_at(0.795,0.441),_at(1.472 - 0.062 * drive,0.07),Uh*0.161,sk,relief*(0.63+0.19*drive))
 				_muscle_relief(_at(0.893,-0.608),_at(1.636,-0.345),Uh*0.142,sk,relief*(0.74+0.28*bend))
 				_muscle_relief(_at(2.107,-0.155),_at(2.809 - 0.107*calf_force - calf_shift,-0.398),Uh*0.119,sk,relief*(0.558+0.227*calf_force))
@@ -5247,6 +5312,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 				var path := PackedVector2Array([_at(0.923,-0.127),_at(1.277-0.071*drive,-0.201),under,_at(1.646,0.126)])
 				_soft(path,Color(mc,df*(0.197 + 0.117*drive)),Uh*0.119,_at(1.472,-0.745))
 				_glow(_at(2.029,-0.318),sa*0.115,sx*0.087,Color(sk.lightened(0.28),0.23*df),8)
+				_mute = muted
 		_soft(PackedVector2Array([_at(1.778,0.839), _at(1.964,0.433), _at(1.926,-0.072)]), Color(mc, mc.a * 0.76), Uh * 0.092, _at(2.4, 0.3))
 		_soft(PackedVector2Array([_at(2.12, -0.1), _at(2.6, -0.22), _at(3.05, -0.05)]), Color(mc, mc.a * 0.38), Uh * 0.11, _at(2.6, 1.0))
 		_glow(_at(0.85, 0.4), ta * 0.42, tx * 0.14, hl)
@@ -5435,6 +5501,14 @@ func _bare_foot(org: Vector2, ankle: Vector2, forward: Vector2, shin: Vector2, u
 	var collapse := heel * (0.32 + 0.43 * load_k)
 	var tendon := clampf(shin.dot(forward), -0.7, 0.7)
 	var drift := (gy - org.y) - rear.y * 0.54
+	# O hálux recolhe no balanço. Quando o pé aponta para um chute
+	# frontal a ponta sobe, expondo a bola sem mudar o alvo do golpe.
+	var clearance := (gy - org.y - rear.y * 0.74) / unit
+	var airborne := (1.0 - contact) * smoothstep(0.042, 0.215, clearance)
+	var braced := smoothstep(0.18, 0.81, shin.dot(forward) + 0.3) * effort
+	var toe_pitch := airborne * (0.405*braced - 0.19)
+	var toe_axis := distal.rotated(-dir*toe_pitch)
+	var toe_up := front_up.rotated(-dir*toe_pitch)
 	# Na extensão completa o calcâneo fica atrás da tíbia. Projetá-lo
 	# em continuidade com o Aquiles evita uma saliência sob a canela.
 	var pointed := smoothstep(0.58, 0.96, -shin.dot(forward))
@@ -5448,18 +5522,28 @@ func _bare_foot(org: Vector2, ankle: Vector2, forward: Vector2, shin: Vector2, u
 		var axis := org + rear * x + (distal - rear) * hinge
 		axis.y += drift * contact * smoothstep(0.0, 0.54, x)
 		axis.x -= pivot * dir * unit * (0.118 * x + 0.13 * hinge)
+		# A falange distal rola sobre a cabeça do metatarso. Ao
+		# receber peso, a polpa avança e ganha área contra a lona.
+		var roll := smoothstep(0.556, 0.718, x)
+		axis += (toe_axis - distal) * maxf(x - 0.603, 0.0)
+		axis += distal * (0.021 * load_k * roll - 0.015 * pivot * roll)
 		var heel_pad := 1.0 - smoothstep(-0.125, 0.058, x)
 		var ball_pad := smoothstep(0.32, 0.51, x) * (1.0 - smoothstep(0.56, 0.63, x))
 		var tip := smoothstep(0.58, 0.73, x)
 		var arch := _arch_k(x)
 		var roof := profile.y + arch * (0.013 * dorsiflex - 0.014 * collapse + 0.156 * (arch_h - 1.0))
 		roof += dorsiflex * smoothstep(0.17, 0.38, x) * (1.0 - smoothstep(0.41, 0.65, x)) * 0.036
-		roof -= 0.009 * ball_pad * load_k + profile.y * tip * load_k * 0.069
+		roof -= 0.012 * ball_pad * load_k + profile.y * tip * load_k * 0.103
+		# A dobra junto à primeira articulação sobressai na meia-ponta.
+		var ridge := smoothstep(0.603,0.689,x) * (1.0 - smoothstep(0.692,0.765,x))
+		roof += ridge * (0.014 * dorsiflex + 0.011 * airborne)
+		roof -= 0.011 * dorsiflex * smoothstep(0.462,0.548,x) * (1.0 - smoothstep(0.562,0.666,x))
 		var neck := 1.0 - smoothstep(0.013, 0.148, absf(x + 0.02))
 		roof += neck * 0.041 * (1.0 - kneel)
 		var sole := profile.x + arch * ((0.0 if near else 0.029) + 0.012 * dorsiflex - 0.026 * collapse + 0.091 * (arch_h - 1.0))
 		sole = maxf(0.0, sole - heel_pad * 0.012 * collapse - (ball_pad + tip) * 0.01 * load_k)
-		var axis_up := back_up.lerp(front_up, smoothstep(0.162, 0.751, x)).normalized()
+		var axis_up := back_up.lerp(front_up, smoothstep(0.214, 0.702, x)).normalized()
+		axis_up = axis_up.lerp(toe_up, roll).normalized()
 		var pad := axis + axis_up * (unit * sole)
 		var top := axis + axis_up * (unit * roof)
 		# A inserção do Aquiles segue a inclinação da tíbia.
@@ -5522,20 +5606,26 @@ func _foot_digits(data: Array, unit: float, skin_tone: Color, dim: float, near: 
 	var arc := _contour.toe_arc if _contour != null else 0.5
 	var flush := AthleteAnatomy.perfusion(skin_tone, 0.5 + 0.37 * weight)
 	var pigment := _tone(flush, dim)
-	var ends := [0.829, 0.748 + 0.041 * arc, 0.71 + 0.012 * arc, 0.671, 0.628]
+	# O primeiro dedo permanece como apoio. Vistos do lado externo
+	# os menores se abrem sob carga e recuam em cascata no balanço.
+	var ends := [0.83, 0.739 + 0.041 * arc, 0.698 + 0.012 * arc, 0.66, 0.617]
+	var fan := (0.008*pivot - 0.007*weight) if near else -0.012
+	var loaded := weight * (1.0 - pivot*0.36)
 	for i in count:
 		var index := i if near else 3 - i
-		var end := float(ends[index]) + index * (0.003 * pivot - 0.003 * weight + (0.0 if near else -0.014))
-		var length := 0.228 if index == 0 else 0.163 - index * 0.013
+		var end := float(ends[index]) + index * fan
+		var length := 0.214 if index == 0 else 0.176 - index * 0.011
 		var root := end - length
-		var height := (0.991 if index == 0 else 0.961 - 0.087 * index) + 0.009 * pivot
+		var height := 0.995 if index == 0 else 0.99 - (0.087 + 0.024*loaded - 0.021*pivot)*index
 		var upper := _foot_surface(data, end - 0.266 * length, height * 0.921)
 		var cap := _foot_surface(data, end, 0.416 * height)
 		var lower := _foot_surface(data, end - 0.14 * length, 0.12 * height)
 		var normal := (upper - _foot_surface(data, end - 0.29 * length, 0.0)).normalized()
 		var along := normal.orthogonal() * -dir
 		var joint := _foot_surface(data, root + 0.402 * length, height)
-		_soft(PackedVector2Array([joint, upper, cap, lower]), Color(shadow, dim * 0.68), maxf(1.48, unit * 0.026), cap + along)
+		var turn := joint.lerp(upper,0.6) + normal*unit*0.006
+		var separation := (0.41 - 0.071*loaded + 0.073*pivot) * dim
+		_soft(PackedVector2Array([joint, turn, upper, cap, lower]), Color(shadow, separation), maxf(0.88, unit * 0.022), cap + along)
 		if unit < 23.0:
 			continue
 		var bulb := _foot_surface(data, end - 0.298 * length, 0.46 * height)
@@ -5544,7 +5634,7 @@ func _foot_digits(data: Array, unit: float, skin_tone: Color, dim: float, near: 
 		# câmera aberta. A borda inferior desaparece no apoio.
 		if index > 0 or not near:
 			var cleft := _foot_surface(data, end - length * 0.036 if near else root + length * 0.302, 0.283 * height)
-			_glow(cleft, along * maxf(0.83, width * 0.315), normal * width * 0.86, Color(shadow, 0.64), 8)
+			_glow(cleft, along * maxf(0.73, width * 0.29), normal * width * 0.72, Color(shadow, 0.42), 8)
 		if unit > 47.0:
 			var points := PackedVector2Array()
 			var colors := PackedColorArray()
@@ -5553,8 +5643,8 @@ func _foot_digits(data: Array, unit: float, skin_tone: Color, dim: float, near: 
 				var x := root + q.x * length
 				points.append(_foot_surface(data, x, q.y * height))
 				points.append(_foot_surface(data, x, minf(1.0, q.z * height)))
-				colors.append(Color(pigment.darkened(0.48 - 0.09 * q.x), tint * 0.78))
-				colors.append(Color(pigment.lightened(0.064), tint * 0.81))
+				colors.append(Color(pigment.darkened(0.44 - 0.11 * q.x), tint * 0.74))
+				colors.append(Color(pigment.lightened(0.091), tint * 0.79))
 			_push(points, colors, _flat_uv(points.size()))
 		_glow(bulb, along * width, normal * width * 0.736, Color(pigment, 0.76))
 		_glow(joint - normal * width * 0.37, along * width * 0.61, normal * width * 0.41, high)
@@ -5564,14 +5654,20 @@ func _foot_digits(data: Array, unit: float, skin_tone: Color, dim: float, near: 
 		_soft(PackedVector2Array([joint, fold, fold - normal * width * 0.38 + along * width * 0.17]), Color(shadow, 0.24 * dim), width * 0.39, cap)
 		# Placa em perspectiva. O hálux visto pelo lado externo aparece
 		# atrás do segundo dedo, expondo pouco mais que a borda livre.
-		var scale_n := (0.799 if index == 0 else 0.723 + 0.023 * index) if near else 0.988
-		var size_x := width * 0.54 * scale_n
-		var size_y := maxf(0.56, width * (0.168 + 0.061 * pivot) * scale_n)
-		var axis := (along - normal * (0.282 + 0.031 * index)).normalized()
-		var center := upper - normal * size_y * 1.06
-		_glow(center, axis * size_x * 1.38, normal * size_y * 1.88, Color(shadow, 0.49), 10)
-		_ov(center, axis * size_x, normal * size_y, 10, Color(nail, 0.74))
-		_glow(center + axis * size_x * 0.51, axis * size_x * 0.44, normal * size_y * 0.91, Color(high, 0.61), 8)
+		var scale_n := (0.81 if index == 0 else 0.72 - 0.044*index) if near else 0.944
+		var size_x := width * 0.467 * scale_n
+		var size_y := maxf(0.42, width * (0.158 + 0.095 * pivot) * scale_n)
+		var axis := (along - normal * (0.099 + 0.084 * index + 0.035*pivot)).normalized()
+		var center := upper - normal * size_y * 1.43
+		_glow(center, axis * size_x * 1.42, normal * size_y * 1.78, Color(shadow, 0.39), 10)
+		if size_x > 2.1:
+			var plate := Transform2D(axis*size_x,normal*size_y,center)
+			var nail_strip := PackedVector2Array([Vector2(-1,-0.25),Vector2(-1,0.32),Vector2(-0.55,-0.79),Vector2(-0.55,0.86),Vector2(0.63,-0.71),Vector2(0.63,0.86),Vector2(1,-0.27),Vector2(1,0.44)])
+			_push_flat(plate*nail_strip,Color(nail,0.692-0.068*index))
+			_pl(plate*PackedVector2Array([Vector2(0.71,-0.52),Vector2(0.91,0.0),Vector2(0.79,0.56)]),Color(nail.lightened(0.49),0.56-0.066*index),maxf(0.42,size_x*0.115))
+			if index == 0:
+				_glow(bulb-normal*width*0.23,along*width*0.87,normal*width*0.36,Color(flush.lightened(0.21),0.35*dim))
+		_glow(center+normal*size_y*0.32,axis*size_x*0.84,normal*size_y*0.77,Color(high,0.69),8)
 
 
 func _foot_detail(data: Array, bone: Vector2, shin: Vector2, unit: float, sk: Color, dim: float, near: bool, pivot: float, weight: float, gy: float) -> void:
@@ -5590,8 +5686,10 @@ func _foot_detail(data: Array, bone: Vector2, shin: Vector2, unit: float, sk: Co
 	for p: Vector2 in [heel, ball, toe]:
 		var contact := 1.0 - smoothstep(0.009, 0.067, (gy - p.y) / unit)
 		if contact > 0.0:
-			var spread := 0.15 + 0.035 * weight
-			_glow(Vector2(p.x, gy + 0.003 * unit), Vector2.RIGHT * unit * spread, Vector2.DOWN * unit * 0.021, Color(0.064, 0.026, 0.022, contact * 0.56))
+			var spread := (0.133 if p == toe else 0.168) + 0.044 * weight
+			var patch := Vector2(p.x, gy + 0.003 * unit)
+			_glow(patch, Vector2.RIGHT * unit * spread, Vector2.DOWN * unit * 0.017, Color(0.064,0.026,0.022,contact*0.73))
+			_glow(patch, Vector2.RIGHT * unit * spread * 1.48, Vector2.DOWN * unit * 0.037, Color(0.089,0.037,0.045,contact*0.25))
 	var heel_center := _foot_surface(data, -0.107, 0.41)
 	var center := _foot_surface(data, 0.125, 0.56)
 	var head := _foot_surface(data, 0.455, 0.5)
@@ -5617,6 +5715,15 @@ func _foot_detail(data: Array, bone: Vector2, shin: Vector2, unit: float, sk: Co
 	_soft(PackedVector2Array([mb + shin * unit * 0.171 + tangent * unit * 0.07, hollow, tendon_base]), Color(shadow, 0.26 * dim * (1.0 - stretched)), unit * 0.065, mb)
 	_glow(mb + shin * unit * 0.024, tangent * unit * 0.085, shin * unit * 0.148, Color(_tone(sk,0.95 * dim),0.71))
 	_glow(bridge, tangent * unit * 0.136, shin * unit * 0.219, Color(_tone(sk, 0.91 * dim), 0.43))
+	# O tendão central liga a canela ao peito do pé durante o rolamento.
+	var extensor := PackedVector2Array([bone + shin*unit*0.41 - back*unit*0.046, mb - back*unit*0.068 + shin*unit*0.104, tendon_base, _foot_surface(data,0.366,0.768)])
+	_soft(extensor, Color(high,0.22*dim),unit*0.084,mb)
+	_glow(mb+shin*unit*0.011,tangent*unit*0.073,shin*unit*0.088,Color(sk.lightened(0.27),0.27*dim))
+	if unit > 26.0:
+		var edge := mb - normal*unit*0.046
+		_glow(edge, tangent*unit*0.096, normal*unit*0.044, Color(shadow,0.23*dim))
+		_glow(mb-tangent*unit*0.053, shin*unit*0.086, tangent*unit*0.046, Color(shadow,0.21*dim))
+		_glow(mb + shin*unit*0.032, tangent*unit*0.045, shin*unit*0.061, Color(high,0.46*dim))
 	_glow(mb + shin * unit * 0.052, tangent * unit * 0.056, shin * unit * 0.105, Color(high, 0.46 * dim))
 	_glow(mb - shin * unit * 0.011, tangent * unit * 0.064, normal * unit * 0.039, Color(high, 0.24 * dim))
 	_glow(mb + tangent * unit * 0.108, tangent * unit * 0.052, normal * unit * 0.075, Color(shadow, 0.20 * dim))
@@ -5638,7 +5745,19 @@ func _foot_detail(data: Array, bone: Vector2, shin: Vector2, unit: float, sk: Co
 			_soft(path, Color(shadow, (0.069 + 0.099 * tension) * dim), unit * 0.029, arch)
 			_soft(PackedVector2Array([a, b + offset, c]), Color(high, (0.059 + 0.065 * tension) * dim), unit * 0.022, b + normal)
 		var fold := _foot_surface(data, 0.174, 0.711)
-		_soft(PackedVector2Array([_foot_surface(data, 0.176, 0.918), fold, center]), Color(shadow, 0.141 * dim), unit * 0.029, mb)
+		_soft(PackedVector2Array([_foot_surface(data, 0.176, 0.918), fold, center]), Color(shadow, 0.218 * dim), unit * 0.034, mb)
+		# O dorso se fecha em duas pregas ao elevar o calcanhar.
+		var flex := smoothstep(0.21,0.79,tangent.y)*weight
+		if flex > 0.02:
+			for i in 2:
+				var v := 0.557 + 0.039*i
+				var crease := PackedVector2Array([_foot_surface(data,v,0.96),_foot_surface(data,v+0.01,0.71),_foot_surface(data,v-0.017,0.37)])
+				_soft(crease,Color(shadow,0.49*flex),unit*0.026,head)
+		# A base do quinto metatarso sobressai na borda lateral.
+		if near:
+			var styloid := _foot_surface(data,0.33,0.391)
+			_glow(styloid,tangent*unit*0.122,normal*unit*0.061,Color(high,0.32*dim))
+			_glow(styloid-normal*unit*0.037,tangent*unit*0.089,normal*unit*0.033,Color(shadow,0.29*dim))
 		_glow(head, tangent * unit * 0.069, normal * unit * 0.056, Color(high, 0.22 * dim))
 	_foot_digits(data, unit, sk, dim, near, pivot, weight)
 
@@ -10880,6 +10999,14 @@ func _profile_eye(e: Vector2, x: Vector2, y: Vector2, r: float, sk: Color, dk: C
 				_soft(PackedVector2Array([tip,corner_eye,lower_lid]),Color(dk,0.51 * strain),r*0.022,lifted)
 		_glow(lower_lid, x * 0.145 + y * 0.021, y * 0.061, Color(sk.lightened(0.18), 0.41))
 		if r >= 23.0:
+			# A bochecha sobe ao apertar os olhos. O brilho no osso
+			# zigomático acompanha a compressão e o suor da pele.
+			var cheek := e - x*0.115 - y*(0.208 - 0.047*close)
+			var temple := e - x*0.325 + y*0.095
+			_glow(temple,x*0.135,y*0.223,Color(dk,0.198 + 0.147*strain))
+			_glow(cheek-y*0.119-x*0.119,x*0.23+y*0.041,y*0.123,Color(dk,0.25 + 0.134*fatigue))
+			_glow(cheek,x*0.236+y*0.057,y*0.089,Color(sk.lightened(0.33),0.29+0.19*close))
+			_glow(cheek+x*0.044,x*0.107+y*0.026,y*0.033,Color(1.0,0.96,0.87,0.31*sheen))
 			# Margem úmida entre a pálpebra e a córnea.
 			_glow(e - x * 0.092 + y * 0.026, x * 0.089 + y * 0.039, y * 0.061, Color(dk, 0.46))
 			_glow(e + x * 0.041 + y * 0.011, x * 0.091 - y * 0.092, y * 0.073, Color(sk.lightened(0.23), 0.42))

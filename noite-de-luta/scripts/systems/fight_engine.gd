@@ -724,7 +724,7 @@ func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
 	return {"preparing": _pilot._preparing, "winds": _pilot._winds,
-		"entry": _pilot._preparing in ["queda", "clinch"], "brace": _pilot.brace_left,
+		"entry": _pilot._preparing in ["queda", "clinch", "finta_queda"], "brace": _pilot.brace_left,
 		"pressure": direct_control_edge(), "top": top, "tie_owner": tie_owner,
 		"side": control_side, "pos": pos, "gpos": gpos, "dist": dist, "space": space,
 		"lane": lane, "angle": angle_edge, "cage": cage, "mover": mover, "move": movement,
@@ -733,6 +733,10 @@ func direct_state() -> Dictionary:
 
 func direct_grip() -> float:
 	return _pilot.grip_progress(control_side) if _pilot != null else 1.0
+
+
+func direct_opening(kind: String) -> float:
+	return _pilot.opening(self, kind) if _pilot != null else 0.0
 
 
 func direct_actions(advanced: bool = false) -> Array[String]:
@@ -1689,22 +1693,26 @@ func _wanted_distance(i: int) -> int:
 	return wanted
 
 
-func _feint(att: int) -> bool:
+func _feint(att: int, low: bool = false) -> bool:
 	var d := 1 - att
+	low = low or int(plans[att]["alvo"]) == 2
 	_spend(att, 0.0012)
 	var read := 0.46 + (_at(att, "qi") - _at(d, "qi")) / 220.0 + 0.08 * _tr(att, "counter")
+	if _pilot != null and att == control_side:
+		read -= _pilot.feint_read(self)
 	var fooled := rng.randf() < clampf(read, 0.15, 0.75)
 	s[d]["opening"] = 0.075 if fooled else 0.0
-	if not weapons.is_empty() and fooled and int(plans[att].alvo) != 2:
+	if not weapons.is_empty() and fooled and not low:
 		weapons[att].high = 0.62
 	if narrate or reel != null:
-		_beat("finta", att, {"ok": fooled, "z": "body" if int(plans[att]["alvo"]) == 2 else "head"})
+		_beat("finta", att, {"ok": fooled, "z": "body" if low else "head"})
 	if narrate and t - _last_feint_comment >= 24.0 and commentary_rng.randf() < 0.5:
 		_last_feint_comment = t
 		var lines := ["{a} finta e abre a guarda de {b}.", "{a} ameaça em cima e muda o alvo.", "{b} reage cedo à finta."] if fooled else ["{b} lê a finta e mantém a base.", "{b} espera sem abrir a guarda.", "{a} ameaça, mas {b} não compra a finta."]
 		_log(att, "info", I18n.t(_say(lines, att)))
 	# Uma finta lida pode ser interceptada; não é um bônus gratuito de precisão.
-	if not fooled and d != control_side and int(plans[d]["contra"]) == 1 and rng.randf() < 0.25:
+	# No controle direto o rival precisa preparar a resposta à vista do jogador.
+	if not fooled and _pilot == null and int(plans[d]["contra"]) == 1 and rng.randf() < 0.25:
 		_strike(d, 0, true, "jab")
 		return false
 	return true

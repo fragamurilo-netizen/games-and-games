@@ -1,4 +1,5 @@
 extends BaseScreen
+const Page := preload("res://scripts/ui/components/front_page.gd")
 ## Uma dupla fora da carreira. A escolha fica nesta tela e a transmissão
 ## recebe uma cópia dos dois atletas a cada nova luta.
 const Exhibition := preload("res://scripts/systems/fight_night.gd")
@@ -117,13 +118,39 @@ func on_show() -> void:
 	refresh()
 
 
+## Um confronto de estilos usa atletas novos da categoria atual.
+## A ficha editada e o mundo da carreira permanecem fora desse sorteio.
+func _styles() -> void:
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(Page.heading(I18n.t("Duelo de estilos")))
+	v.add_child(UIKit.label(I18n.t("Sorteie dois novos atletas nesta categoria."), "Small", true))
+	for item in [
+		["boxe","wrestling","Use o jab para controlar a distância. Defenda a entrada antes de soltar o direto."],
+		["muay_thai","bjj","Use joelhos na curta. Se cair, recupere a guarda antes de levantar."],
+		["karate","kickboxing","Entre e saia do alcance. Teste uma finta antes de chutar a perna."],
+		["wrestling","bjj","Trabalhe a queda e a passagem. Cuidado com o braço ao bater por cima."],
+	]:
+		var label := Styles.short(item[0]) + "   ×   " + Styles.short(item[1])
+		v.add_child(UIKit.button(label, "GhostButton", _duel.bind(item[0],item[1])))
+		v.add_child(UIKit.label(I18n.t(item[2]), "Small", true))
+	v.add_child(UIKit.button(I18n.t("Voltar"), "InkButton", UIManager.close_modal))
+	UIManager.show_modal(v, true)
+
+
+func _duel(a: String, b: String) -> void:
+	UIManager.close_modal()
+	_pool.fighters.clear()
+	_pair = [_make(a), _make(b)]
+	refresh()
+
+
 func refresh() -> void:
 	var c := reset()
 	var wide := UILayout.is_landscape()
 	var compact := wide and UILayout.viewport.y < 680
 	c.add_theme_constant_override(&"separation", UITokens.S2)
-	var left := UIKit.vbox(UITokens.S1 if compact else UITokens.S2)
-	var right := UIKit.vbox(UITokens.S1 if compact else UITokens.S2)
+	var left := UIKit.vbox(UITokens.S1 if compact or not wide else UITokens.S2)
+	var right := UIKit.vbox(UITokens.S1 if compact or not wide else UITokens.S2)
 	if wide:
 		var row := UIKit.hbox(UITokens.S5)
 		c.add_child(row)
@@ -134,8 +161,13 @@ func refresh() -> void:
 	else:
 		c.add_child(left)
 		c.add_child(right)
-	var height := 150 if compact else clampi(roundi(UILayout.viewport.y * (0.35 if wide else 0.2)), 220, 430)
-	left.add_child(FightKit.faceoff(_pool, _pair[0], _pair[1], height))
+	var height := 150 if compact else clampi(roundi(UILayout.viewport.y * (0.386 if wide else 0.185)), 216, 470)
+	if not compact:
+		left.add_child(Page.heading(I18n.t("Confronto"), I18n.t("Duelo de estilos"), _styles))
+		right.add_child(Page.heading(I18n.t("Regulamento")))
+	else:
+		right.add_child(Page.heading(I18n.t("Regulamento"), I18n.t("Duelo de estilos"), _styles))
+	left.add_child(FightKit.faceoff(_pool, _pair[0], _pair[1], height, true, false, false, true))
 	var stats := UIKit.hbox(UITokens.S2)
 	var buttons := UIKit.hbox(UITokens.S2)
 	for i in 2:
@@ -162,7 +194,7 @@ func refresh() -> void:
 		refresh())))
 	right.add_child(UIKit.label(I18n.t("Tóquio  ·  Julgamento da luta inteira" if _ring else "São Paulo  ·  Pontos por round"), "Meta", true))
 	right.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))
-	right.add_child(UIKit.section_header(I18n.t("Controle")))
+	right.add_child(Page.heading(I18n.t("Controle")))
 	right.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), func(key: String): _side = int(key)))
 	footer().add_child(UIKit.button(I18n.t("Começar luta"), "PrimaryButton", _start))
 
@@ -185,4 +217,5 @@ func _match() -> GameWorld:
 
 func _start() -> void:
 	var w := _match()
-	UIManager.push("fight", {"exhibition": w, "bout": w.bouts.keys()[0], "control": _side, "view": _view, "spectator": true})
+	UIManager.push("fight", {"exhibition": w, "bout": w.bouts.keys()[0], "control": _side, "view": _view, "spectator": true,
+		"series": Vector2i.ZERO, "city": 1 if _ring else 0})

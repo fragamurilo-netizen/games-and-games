@@ -18,3 +18,5 @@ As pranchas `bastidores.png`, `../profile/octogono.png` e `../eventos/noites.png
 A prancha `estrelas.png` reúne três ilustrações estáticas de Charles Oliveira, Islam Makhachev e Valentina Shevchenko criadas por geração de imagens para o menu do CagePulse. São interpretações artísticas sem vínculo ou endosso dos atletas. O jogo usa uma região da prancha por capa.
 
 Em 3.59, `campeoes.png` substitui os quatro fundos fotográficos padrão por ilustrações estáticas de Alex Pereira, Kayla Harrison e Ilia Topuria, incluindo uma segunda composição de Pereira com cinturão. Prancha original criada por geração de imagens, sem endosso dos atletas. Os JPEG de acervo permanecem disponíveis para os testes de retratos.
+
+Na 4.0.3, `disputa.png` e `modalidades.png` são artes originais estáticas criadas por geração de imagens para a capa e os atalhos de modalidades. Retratam atletas fictícios adultos e uma arena. O cartaz interno de exibição e os quadros do combate vêm do próprio jogo.

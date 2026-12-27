@@ -1,16 +1,22 @@
-# CagePulse MMA 4.0.2 • Como lutar
+# CagePulse MMA 4.0.3 • Como lutar
 
 ## Primeira luta
 
-No menu, entre em **Luta rápida**. Comece com um round, na grade, em 2D. Toque no estilo abaixo do retrato para escolher a escola, sortear alguém ou abrir **Editar atleta**. Na tela de controle, escolha **Vermelho** ou **Azul** e toque em **Começar luta**. Para acompanhar o confronto inteiro, escolha **Assistir**.
+Sem carreira salva, use **Jogar agora**. Se já estiver jogando uma carreira, a capa oferece **Continuar** e a opção **Luta rápida** fica em **Modos de jogo**. Comece com um round, na grade. No PC, experimente **Opções → Gráficos → Qualidade** e depois **3D** no cartaz. Toque no estilo abaixo do retrato para escolher a escola, sortear alguém ou abrir **Editar atleta**. Na tela de controle, escolha **Vermelho** ou **Azul** e toque em **Começar luta**. Para acompanhar o confronto inteiro, escolha **Assistir**.
 
 O cartaz da exibição usa cópias dos dois atletas. Você pode mudar a categoria, escolher 1, 3 ou 5 rounds e trocar entre a grade de São Paulo, com pontos por round, e o ringue de Tóquio, com julgamento da luta inteira. Mudar a categoria gera outra dupla. Guarde um modelo se quiser manter um atleta para mais tarde.
+
+## Duelo de estilos e revanche
+
+**Duelo de estilos** sorteia dois novos atletas na categoria do cartaz. Guarde seu modelo antes de trocar a dupla. Experimente **Boxe × Wrestling** no canto vermelho. Use o jab em movimento, recolha a mão e veja se o oponente abaixa o quadril. Uma finta de entrada pode induzir você a defender cedo. No lado azul, tente conduzir o boxeador até a grade antes de entrar nas pernas.
+
+Ao final de uma **Luta rápida**, use **Revanche** para disputar a série até duas vitórias. O placar acompanha os atletas. Empate e luta sem vencedor valem zero. A nova luta começa com as mesmas fichas, regras, câmera e canto escolhido no cartaz. Cada luta tem seu próprio sorteio e começa sem danos. Veja a reprise antes de pedir revanche. **Continuar** volta ao cartaz e encerra a série. O placar dura só nessa sequência.
 
 ## Noite de lutas
 
 Abra **Noite de lutas** no menu. O primeiro card vem pronto. Em **Nova noite**, escolha São Paulo, Tóquio, Las Vegas, Paris ou Sydney e um card com três, cinco ou sete lutas. A cidade define o regulamento. Confira se a sede tem grade ou ringue antes de montar os confrontos.
 
-1. Selecione uma dupla no card. **Comparar** mostra cinco fundamentos dos dois atletas. Depois da luta, as barras passam a mostrar o que cada um produziu. No PC a comparação também fica ao lado do cartaz.
+1. Selecione uma dupla no card. **Comparar** mostra cinco fundamentos dos dois atletas. Depois da luta, as barras passam a mostrar o que cada um produziu. Em janelas largas, a comparação aparece ao lado do cartaz na abertura de um card de três ou cinco lutas quando há espaço.
 2. Em **Editar confronto**, escolha categoria, atletas e rounds. **Aplicar ao card** confirma a dupla. Voltar sem aplicar descarta o rascunho. Um resultado encerrado fica protegido contra edição.
 3. Escolha o canto e entre na luta, selecione **Assistir** ou use **Simular luta**. Você pode disputar só a principal. O jogo mantém o resultado, os números e os lances para a TV. Escolha um confronto já encerrado e use **Ver resultado → CagePulse TV**.
 4. O card é salvo no aparelho entre os confrontos. Se sair de uma luta antes do resultado, ela recomeça do início. A ordem em que você simula as preliminares não altera os sorteios da principal.
@@ -40,7 +46,15 @@ No canto vermelho, avance para a direita. No azul, avance para a esquerda. Circu
 - **Sprawl.** Ao perceber que o rival baixou a base, toque uma vez. A borda dourada ajuda a identificar a entrada. O quadril recua por 0,46 s. Uma finta pode induzir a defesa cedo demais e deixar a cabeça exposta. Observe a linha da defesa antes de repetir. Recuperar a base leva pelo menos dois segundos.
 - **Pressão.** No clinch e no chão, a faixa central ganha a cor do canto que exerce pressão. No solo, avance por cima para assentar o peso e circule por baixo para ganhar espaço. Por cima, use **Peso** quando o rival tentar levantar. Por baixo, use **Espaço** contra uma passagem. Os dois apoios duram 0,55 s, consomem fôlego e podem dar ao adversário a oportunidade de encaixar uma chave.
 
-### O que observar na 4.0.2
+### Como aproveitar a abertura
+
+- **Esquiva.** Saia da linha da mão que vem ao rosto. Se o golpe passar no vazio, procure a borda verde sobre as opções de mão. Depois de recuperar a base você tem 0,60 s para iniciar a resposta.
+- **Finta.** Ameace o rosto. Se o adversário subir a guarda, mire o corpo ou a perna. Uma ameaça por baixo pode abrir o caminho para a cabeça. O traço verde encolhe à medida que a oportunidade acaba. A vantagem de precisão vale para uma tentativa e depende do apoio.
+- **Leitura.** Repetir a mesma esquiva convida a fintas. Duas guardas altas podem incentivar o adversário a chutar baixo. Após errar, observe se o rival tem espaço para sair de lado ou se vai tentar amarrar.
+
+### O que observar na 4.0.3
+
+Na câmera 3D, observe o polegar quando a mão se fecha, o calcanhar que levanta no pivô e a posição da luva ao buscar uma perna. A sombra entre braço e tronco acompanha a distância no PC em qualidade alta ou ultra. Em 2D, repare nos dedos que abrem para pegar e na flexão do pé carregado. Os detalhes aparecem melhor em planos fechados.
 
 Ao acertar um direto, observe a cabeça, o ombro e a base. O movimento chega a cada parte em momentos diferentes. Se errar, a rotação continua até o atleta frear e voltar à guarda. Ficar sem fôlego atrasa a reação. Alterne a altura dos golpes e veja como as mãos do adversário se ajustam.
 

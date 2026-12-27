@@ -2011,6 +2011,28 @@ const PostReport := preload("res://scripts/systems/post_fight_report.gd")
 const PostKit := preload("res://scripts/ui/post_fight_kit.gd")
 
 
+## O placar de entrada é imutável. Rever o resultado depois da TV ou
+## remontar a tela só recalcula a soma, sem dar duas vitórias pela luta.
+func _series_score(winner: int) -> Vector2i:
+	var score: Vector2i = params.get("series", Vector2i.ZERO)
+	if winner == _b.a:
+		score.x += 1
+	elif winner == _b.b:
+		score.y += 1
+	return score
+
+
+func _rematch(score: Vector2i) -> void:
+	if UIManager.current() != self or _exhibition == null or not params.has("series") or maxi(score.x, score.y) >= 2:
+		return
+	var next := Exhibition.create(params.city, 1, hash([_exhibition.seed, "revanche"]))
+	var bout: Bout = next.bouts.values()[0]
+	var pair: Array[Fighter] = [_exhibition.fighter(_b.a), _exhibition.fighter(_b.b)]
+	if Exhibition.replace_pair(next, bout, pair, _b.rounds):
+		UIManager.replace("fight", {"exhibition": next, "bout": bout.id, "control": params.control,
+			"spectator": true, "series": score, "city": params.city, "view": _view_mode})
+
+
 func _show_result(fresh: bool = false) -> void:
 	set_process(false)
 	_tabs_holder.visible = false
@@ -2102,6 +2124,16 @@ func _show_result(fresh: bool = false) -> void:
 	hrow.add_child(hv)
 	card.add_child(hrow)
 	card.add_child(UIKit.separator())
+	var series := _exhibition != null and params.has("series")
+	var score := _series_score(wid)
+	var clinched := maxi(score.x, score.y) >= 2
+	if series:
+		var tag := I18n.t("Primeiro a duas vitórias")
+		if clinched:
+			tag = I18n.t("%s venceu a série") % (fa if score.x > score.y else fb).short_name()
+		card.add_child(UIKit.fit_font(UIKit.label(tag, "Section"), UITokens.F_CAPTION))
+		card.add_child(FightHud.legend("%s    %d" % [fa.short_name(), score.x], "%d    %s" % [score.y, fb.short_name()]))
+		card.add_child(UIKit.separator())
 	card.add_child(PostKit.build(w, _b))
 	card.add_child(FightKit.result_trio(_b))
 	card.add_child(UIKit.separator())
@@ -2208,7 +2240,15 @@ func _show_result(fresh: bool = false) -> void:
 			else:
 				UIManager.goto("hub"))
 		continua.custom_minimum_size.y = maxf(continua.custom_minimum_size.y, 84.0)
-		foot.add_child(continua)
+		if series and not clinched:
+			var actions := UIKit.hbox(UITokens.S2)
+			for b: Button in [UIKit.button(I18n.t("Revanche"), "GhostButton", _rematch.bind(score)), continua]:
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				UIKit.shrink_button(b)
+				actions.add_child(b)
+			foot.add_child(actions)
+		else:
+			foot.add_child(continua)
 		continua.grab_focus.call_deferred()
 	if fresh and not judge_rows.is_empty() and Anim.on():
 		_play_reveal(judge_rows, [result_panel] + rest, done)

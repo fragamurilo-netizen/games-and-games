@@ -1078,6 +1078,40 @@ const BUCKLE_MAX := 0.40
 var _capture := Capture.new()
 
 
+## Silhuetas que encobrem a luz difusa entre os dois corpos. Mesmos
+## pontos depois da física e depois da leitura da fita na reprise.
+func _blockers(t: Transform3D, points: PackedVector3Array, u: float) -> PackedVector4Array:
+	var p := t * points
+	var shapes := PackedVector4Array()
+	shapes.append(_occluder(p[LooseBody.HEAD], 0.46*u))
+	shapes.append(_occluder(p[LooseBody.NECK].lerp(p[LooseBody.HIP],0.33), 0.66*u))
+	for side in 2:
+		var e := p[LooseBody.EL + side]
+		var w := p[LooseBody.WR + side]
+		shapes.append(_occluder(e.lerp(w,0.39), 0.28*u))
+		shapes.append(_occluder(w + e.direction_to(w)*0.22*u, 0.27*u))
+		shapes.append(_occluder(p[LooseBody.HP + side].lerp(p[LooseBody.KN + side],0.63), 0.39*u))
+	return shapes
+
+
+func _occluder(p: Vector3, radius: float) -> Vector4:
+	return Vector4(p.x, p.y, p.z, radius)
+
+
+func _contact_light(paired: bool) -> void:
+	if _quality.mobile or _quality.level < FightQuality.HIGH:
+		return
+	var shapes := PackedVector4Array()
+	if paired:
+		for fig: Dictionary in _figs:
+			shapes.append_array(fig.get("occluders", PackedVector4Array()))
+	for fig: Dictionary in _figs:
+		var mat: ShaderMaterial = fig.surface
+		mat.set_shader_parameter("contact_light", shapes.size() == 16)
+		if shapes.size() == 16:
+			mat.set_shader_parameter("blockers", shapes)
+
+
 func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> void:
 	var r: Rig2D = f["rig"]
 	# A camisa e as mangas usam os ossos da própria malha na entrada.
@@ -1411,11 +1445,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var hang := smoothstep(0.2, -0.6, gd.y)
 			body.pose_hand(s, (side * zl).lerp(Vector3(fore[0]), 1.0 - hang), open)
 		else:
-			# Na guarda o dorso aponta para fora e para a frente; o direto gira o punho até a palma
-			# ficar para baixo.
-			var roll := reach * (1.0 - open)
-			var back: Vector3 = Vector3(fore[0]) * (0.75 * (1.0 - roll)) + side * zl * (0.85 - 0.6 * roll) + Vector3.UP * roll * 1.3
-			body.pose_hand(s, back, open, 0.10 * (1.0 - impact))
+			var pose := Contact.hand_pose(r, pair, sd, gd, side*zl, fore[0], open, impact)
+			body.pose_hand(s, pose[0], pose[1], pose[2])
 			f[sd + "_glove"] = wr + gd * 0.22 * Uh
 			if r.boxing:
 				_mitt(f, sd, wr, gd, near, Uh * clampf(r.hand_size,0.93,1.12) * 1.34, fore[0])
@@ -1448,13 +1479,17 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			kn.z = lerpf(kn.z,zz+outward*0.951,closed)
 			an.z = lerpf(an.z,zz+outward*0.687,closed)
 			toe.z = lerpf(toe.z,zz+outward*0.403,closed)
+		var toe_mark := toe
+		var tracking := 0.0
 		if held > 0.001 and float(cap.firm) > 0.001:
 			# Perna gravada: o pé onde ele pisou, o joelho para onde ele apontava.
 			var tread: PackedVector3Array = cap.feet
 			var n := 1 if ld.begins_with(r.lead()) else 0
 			var firm := float(cap.firm) * smoothstep(0.0, 0.5, held)
 			an = an.lerp(tread[1 + n * 3] + Vector3.BACK * zoff, firm)
-			toe = toe.lerp(tread[2 + n * 3] + Vector3.BACK * zoff, firm)
+			toe_mark = tread[2 + n * 3] + Vector3.BACK * zoff
+			tracking = firm
+			toe = toe.lerp(toe_mark, firm)
 			var bent := Motion.solve(h0, kn, an, tread[3 + n * 3], r.thigh_length * Uh, r.shin_length * Uh, 0.1, 1.0)
 			kn = kn.lerp(bent[0], firm)
 			toe += (bent[1] as Vector3) - an
@@ -1501,38 +1536,23 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var side_knee := root.affine_inverse() * _swing_point(swung, 5 + s, root * kn)
 			if side_knee.distance_squared_to(kn) > 0.000001:
 				kn = Motion.solve(h0, side_knee, an, side_knee - (h0 + an) * 0.5, r.thigh_length * Uh, r.shin_length * Uh, 0.1, 1.0)[0]
-		# Conservar o comprimento do pé mesmo durante um pivô.
+		# Resolver o pivô com o ponto do antepé antes de o IK limitar o
+		# alcance. Não transferir o ajuste de um golpe à passada seguinte.
 		var toe_dir := (toe-an).normalized()
-		# No impulso do jab o calcanhar de trás sobe, mas a bola do pé
-		# continua na lona. A captura às vezes leva o calcanhar além dos
-		# dedos. Repartir a correção entre os dois preserva o passo.
-		if (motion != null and motion.technique.begins_with("jab") and ld.begins_with(rear)
-				and r.plant and absf(whirl) < 0.001 and walk.is_empty() and kn.y > 0.85 * Uh
-				and hip.y > 1.95 * Uh and not pair.get("grapple", false) and not r.ko):
-			var support := (1.0 - smoothstep(0.15, 0.50, float(r._free_w[ld])))
-			support *= 1.0 - smoothstep(0.23, 0.42, toe.y / Uh)
-			support *= 1.0 - smoothstep(0.27, 0.73, toe_dir.x * r.dir)
-			if support > 0.001:
-				var anchor := an.lerp(an + toe_dir * 0.55 * Uh, 0.54)
-				var lift := clampf(-toe_dir.y, 0.0, 0.61)
-				var planted_dir := Vector3(r.dir * 0.78, -lift, 0.50 if near else -0.50).normalized()
-				toe_dir = toe_dir.lerp(planted_dir, support).normalized()
-				an = anchor - toe_dir * 0.297 * Uh
-				an.y = lerpf(an.y, -toe_dir.y * 0.55 * Uh, support)
-				kn = Motion.solve(h0, kn, an, kn - (h0 + an) * 0.5, r.thigh_length * Uh, r.shin_length * Uh, 0.1, support)[0]
-		# Ao misturar a passada com a reação, o calcanhar pode descer além da
-		# lona. Em pé, devolvemos a folga ao joelho sem deslizar o apoio.
-		if motion != null and an.y < 0.0 and kn.y > 0.76 * Uh and hip.y > 1.95 * Uh and not r.ko:
-			var flexion := smoothstep(0.0, 0.12 * Uh, -an.y)
-			an.y = 0.0
-			kn = Motion.solve(h0, kn, an, kn - (h0 + an) * 0.5, r.thigh_length * Uh, r.shin_length * Uh, 0.1, flexion)[0]
-			if absf(toe_dir.y) < 0.99:
-				toe_dir = Vector3(toe_dir.x, 0.0, toe_dir.z).normalized()
 		toe = an + toe_dir * 0.55 * Uh
-		if an.y < 0.175 * Uh and kn.y > 0.76*Uh:
-			# Na transferência de peso o antepé encosta antes do calcanhar.
-			var load := 1.0 - smoothstep(0.0,0.175*Uh,an.y)
-			toe.y = lerpf(toe.y,0.0,load)
+		if (motion != null and r.plant and absf(whirl) < 0.001 and walk.is_empty()
+				and not r.ko and not pair.get("guard", false)):
+			var fixed := Contact.plant(r, ld, motion, h0, kn, an, toe, toe_mark, tracking, Uh)
+			kn = fixed[0]
+			an = fixed[1]
+			toe = fixed[2]
+			toe_dir = (toe-an).normalized()
+			# Quando quem acabou de apoiar inicia um chute, a emenda das
+			# poses pode levar os dois pontos alguns milímetros sob a lona.
+			var depth := minf(an.y,toe.y)
+			if depth < 0.0 and kn.y > 0.34*Uh:
+				an.y -= depth
+				toe.y -= depth
 		# Um único decalque de custo fixo por pé. Encurta no pivô,
 		# acompanha a ponta do pé e gira com a mudança de base.
 		if not is_ref:
@@ -1577,6 +1597,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.frame_hip = hip
 	if not swung.is_empty() and loose.is_empty():
 		f.root.transform = swung.root
+	if not is_ref and _quality != null and not _quality.mobile and _quality.level >= FightQuality.HIGH:
+		f.occluders = _blockers(f.root.transform, loose.get("points", spots), Uh)
 	var depth := 0.92 * Uh * (0.88 + 0.12 * r.chest_k)
 	var chest_c := neck - up * Uh * 0.6
 	if is_ref:
@@ -2325,6 +2347,7 @@ func _stage_cast() -> void:
 		var fig: Dictionary = _figs[i]
 		fig.root.visible = not brain._loc_on()
 		_pose_fighter(fig,0.0,contacts[i] if paired else {})
+	_contact_light(paired)
 	if not live:
 		return
 	brain.capture_tape = [_capture.tape(0, _inertia), _capture.tape(1, _inertia)]

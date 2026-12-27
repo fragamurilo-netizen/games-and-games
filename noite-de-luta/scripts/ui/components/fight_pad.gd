@@ -38,6 +38,7 @@ const INK := Color("#0c0e12")
 const MUTED := Color("#c1c6d1")
 const PANEL := Color("#242931")
 const GOLD := Color("#ffd274")
+const OPEN := Color("#65e2bf")
 const PAD := 10.0
 const GAP := 5.0
 
@@ -50,6 +51,7 @@ var _gas := [1.0, 1.0]
 var _position := ""
 var _notice := ""
 var _threat := false
+var _openings := {}
 var _stance := 0
 var _page := 0
 var _school: Array[String] = []
@@ -151,6 +153,7 @@ func _blocking() -> bool:
 func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float, stopped: bool = false) -> void:
 	_clock = "R%d   %s" % [e.round_no, time]
 	_view3d = spatial
+	_openings.clear()
 	if waiting or stopped:
 		_waiting = true
 		_notice = I18n.t("Luta interrompida" if stopped else "Fim da troca")
@@ -197,6 +200,11 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 			_position = I18n.t(FightEngine.GPOS_NAME.get(e.gpos, "Chão")) + "  ·  " + I18n.t("Por cima" if e.top == _player else "Por baixo")
 	if e.cage:
 		_position += "  ·  " + I18n.t("Grade")
+	if _standing and _recovery <= FightEngine.Pilot.BUFFER:
+		for key: String in _actions:
+			var window := e.direct_opening(key)
+			if window > 0.0:
+				_openings[key] = window
 	_threat = not e.direct_threat.is_empty()
 	if e.direct_attacker >= 0:
 		_threat = true
@@ -511,7 +519,8 @@ func _draw() -> void:
 		area.size.y *= 0.5
 		_label(area, _position.to_upper(), 22, MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 		area.position.y += area.size.y
-	_label(area, _notice.to_upper(), 22, GOLD if _threat else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	var ink := OPEN if not _openings.is_empty() else Color.WHITE
+	_label(area, _notice.to_upper(), 22, GOLD if _threat else ink, HORIZONTAL_ALIGNMENT_LEFT)
 	for key: String in _cells:
 		var rect: Rect2 = _cells[key]
 		var brace := key in ["sprawl", "pesar", "enquadrar"]
@@ -553,6 +562,9 @@ func _draw() -> void:
 				draw_rect(rect.grow(-1.5), GOLD, false, 3)
 			else:
 				draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x, 4), GOLD)
+		elif move and _openings.has(key):
+			draw_rect(rect.grow(-1.5), OPEN, false, 3)
+			draw_rect(Rect2(rect.position.x, rect.end.y - 6, rect.size.x * _openings[key], 6), OPEN)
 		elif isolating:
 			draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x * _grip, 4), GOLD)
 		elif move and _longest > 0.0:

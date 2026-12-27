@@ -254,7 +254,7 @@ static func kneel(r: Rig2D, near: bool, u: float, stride: Array) -> void:
 		# joelho. O pé roda com a tíbia em vez de inverter na flexão.
 		var lateral := 1.0 if near else -1.0
 		var shin := Vector3(-r.dir, 0.0, 0.12*lateral).normalized()
-		var heel := 0.548*u
+		var heel := 0.486*u
 		var length := r.shin_length*u
 		var reach := sqrt(maxf(0.0, length*length - pow(heel - knee.y, 2.0)))
 		var target := knee + shin*reach
@@ -270,8 +270,95 @@ static func kneel(r: Rig2D, near: bool, u: float, stride: Array) -> void:
 		var axis := Vector3(0.69*r.dir, -0.685, 0.23 if near else -0.23).normalized()
 		var curl := 1.0-smoothstep(0.13, 0.41, direction.x*r.dir)
 		toe = ankle + direction.lerp(axis,curl).normalized()*0.55*u
-	var clearance := 0.09*u*smoothstep(0.36, 0.83, (ankle.y-toe.y)/(0.55*u))
+	var clearance := 0.023*u*smoothstep(0.36, 0.83, (ankle.y-toe.y)/(0.55*u))
 	var lift := maxf(0.0, maxf(clearance-toe.y, -ankle.y))
 	stride[0] = knee
 	stride[1] = ankle + Vector3.UP*lift
 	stride[2] = toe + Vector3.UP*lift
+
+
+## Rolar o rádio acompanha o tipo e a fase do golpe. A mão fecha antes
+## de tocar o alvo. Uma extensão de braço para aparar ou agarrar mantém
+## o polegar livre e aponta a palma ao adversário, inclusive no replay.
+static func hand_pose(r: Rig2D, pair: Dictionary, sd: String, axis: Vector3,
+		outside: Vector3, front: Vector3, spread: float, impact: float) -> Array:
+	var m: Motion = pair.get("motion")
+	var lead := sd.begins_with(r.lead())
+	var open := maxf(spread, 0.265 if lead else 0.16)
+	var back := (outside + front*0.69).normalized()
+	var curl := 0.115
+	var clench := impact
+	if m != null:
+		var grasp := r.hand_near.y if sd == "na" else r.hand_far.y
+		var grip := maxf(float(pair.get("brace", 0.0)), grasp)
+		if grip > 0.0:
+			# Na entrada nas pernas, encostar o lado côncavo da mão
+			# no flanco. O defensor apoia a palma sobre as costas.
+			var press := float(pair.get("frame", 0.0))
+			var side := Vector3.BACK if sd == "na" else Vector3.FORWARD
+			var support := side.lerp(Vector3.UP, press*0.87)
+			back = back.lerp(support, grip)
+			open = lerpf(open, 0.47 + 0.35*press, grip)
+			curl = lerpf(curl, 0.42 - 0.33*press, grip)
+		if lead and m.defense == "parry":
+			open = lerpf(open, 0.88, m.block)
+			clench *= 1.0-m.block
+			back = back.lerp(-Vector3.RIGHT*r.dir, m.block)
+		elif m.block > 0.0:
+			open = lerpf(open, 0.32, m.block)
+		if m.strike_side == sd.left(1) and m.part == "a":
+			var drive := maxf(m.contact, m.travel)
+			clench = maxf(clench, smoothstep(0.02, 0.41, drive + m.windup*0.47))
+			var roll := smoothstep(0.13, 0.95, drive)
+			var knuckles := Vector3.UP
+			if m.hook:
+				knuckles = (outside*0.87 + Vector3.UP*0.47).normalized()
+			elif m.rising:
+				knuckles = (outside*0.55 + Vector3.RIGHT*r.dir).normalized()
+			back = back.lerp(knuckles, roll)
+	# Projeção perpendicular ao antebraço antes da torção. Se o punho
+	# sobe vertical, continua havendo uma direção lateral para o dorso.
+	back -= axis*axis.dot(back)
+	if back.length_squared() < 0.04:
+		back += outside*0.25
+	return [back.normalized(), open*(1.0-clench), curl*(1.0-clench)]
+
+
+## A passada registrada guarda onde o metatarso toca a lona. Uma mistura
+## com a marcha e a correção de alcance podem deslocar a articulação.
+## Recuperar esse ponto girando o calcâneo e ceder quando o pé está no ar.
+static func plant(r: Rig2D, ld: String, m: Motion, hip: Vector3, knee: Vector3,
+		ankle: Vector3, toe: Vector3, mark: Vector3, tracking: float, u: float) -> Array:
+	if ld.begins_with(m.strike_side) and m.part in ["l", "k"]:
+		return [knee, ankle, toe]
+	var weight := 1.0-smoothstep(0.085,0.49,float(r._free_w[ld]))
+	var contact := weight * (1.0-smoothstep(0.17,0.57,minf(ankle.y,toe.y)/u))
+	if contact < 0.001 or knee.y < 0.51*u:
+		return [knee, ankle, toe]
+	var ray := (toe-ankle).normalized()
+	var lift := clampf(-ray.y, -0.20, 0.81)
+	var flat := Vector3(ray.x, 0.0, ray.z).normalized()
+	var active := contact*smoothstep(0.52,1.04,knee.y/u)
+	if m.kick < 0.01 and m.part not in ["l", "k"]:
+		# Durante a troca de trecho de captura, o calcanhar pode ultrapassar
+		# os dedos. O pé gira para o lado do lutador, sem trocar de ponta.
+		var invert := 1.0-smoothstep(0.04,0.54,flat.x*r.dir)
+		var yaw := Vector3(r.dir,0.0,0.66 if ld=="nl" else -0.66).normalized()
+		flat = flat.lerp(yaw,invert*active).normalized()
+	var leveled := flat*sqrt(maxf(0.0, 1.0-lift*lift)) - Vector3.UP*lift
+	var axis := ray.lerp(leveled,active).normalized()
+	var pin := toe.lerp(mark, tracking*weight)
+	# O calcanhar fica livre para subir. Absorver pequenas oscilações
+	# verticais do marcador enquanto o antepé está sob carga.
+	var sole := minf(pin.y, pin.y-axis.y*0.55*u)
+	var load := active*(1.0-smoothstep(0.045,0.17,sole/u))
+	pin.y -= minf(sole,0.0) + maxf(sole,0.0)*load
+	var heel := pin - axis*0.55*u
+	var delta := (heel-ankle).limit_length((0.42+0.58*tracking)*u)
+	if delta.length_squared() > 0.0000001:
+		var pole := knee - (hip+ankle)*0.5
+		var change := smoothstep(0.0,0.21,delta.length()/u)
+		ankle += delta
+		knee = Motion.solve(hip,knee,ankle,pole,r.thigh_length*u,r.shin_length*u,0.1,change)[0]
+	toe = ankle + axis*0.55*u
+	return [knee, ankle, toe]

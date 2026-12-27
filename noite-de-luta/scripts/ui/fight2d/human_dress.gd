@@ -476,7 +476,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 				var dist := (p - a - (b - a) * clampf(t, 0.0, 2.5)).length()
 				if dist < best:
 					best = dist
-					limit = t < (0.62 if f > 0 else 0.30)
+					limit = t < (0.59 if f > 0 else 0.71)
 			if not limit:
 				continue
 			inside[i] = 1
@@ -485,7 +485,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 			var reach := (p - wr).dot(axis) / wr.distance_to(mid)
 			var pad := smoothstep(-0.02, 0.10, side) * smoothstep(0.42, 0.78, reach) * (1.0 - smoothstep(1.42, 1.62, reach))
 			var wrist := smoothstep(0.02, -0.10, along)
-			push[i] = 0.045 + 0.19 * pad + 0.05 * wrist + 0.03 * smoothstep(0.0, 0.1, side) * smoothstep(0.1, 0.4, reach)
+			push[i] = 0.043 + 0.084 * pad + 0.05 * wrist
 			shade[i] = Color(pad, wrist, smoothstep(0.02, -0.06, side), 0.0)
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
@@ -521,6 +521,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 	out[Mesh.ARRAY_BONES] = bs
 	out[Mesh.ARRAY_WEIGHTS] = ws
 	out[Mesh.ARRAY_INDEX] = tri
+	_padding(out)
 	return out
 
 
@@ -543,3 +544,82 @@ static func ink_layer(rig: Rig2D) -> Texture2D:
 		_ink_cache.clear()
 	_ink_cache[key] = ImageTexture.create_from_image(image)
 	return _ink_cache[key]
+
+
+## Uma almofada corrida, sem fendas entre as articulações, com quatro
+## presilhas individuais e reforço na base do polegar. Anéis sucessivos
+## descrevem altura sobre a mão, espessura, meia largura e centro dorsal.
+const PAD := [
+	Vector4(0.032, 0.013, 0.086, 0.031), Vector4(0.057, 0.073, 0.139, 0.047),
+	Vector4(0.115, 0.095, 0.176, 0.042), Vector4(0.221, 0.108, 0.209, 0.046),
+	Vector4(0.297, 0.127, 0.224, 0.049), Vector4(0.359, 0.144, 0.234, 0.046),
+	Vector4(0.436, 0.157, 0.245, 0.036), Vector4(0.494, 0.142, 0.238, 0.019),
+	Vector4(0.541, 0.112, 0.218, 0.002), Vector4(0.571, 0.063, 0.188, -0.010),
+	Vector4(0.584, 0.019, 0.128, -0.021), Vector4(0.588, 0.001, 0.002, -0.022)]
+const LOOP := [Vector4(-0.22, 0.63, 0.67, 0), Vector4(0.08, 1.06, 1.03, 0),
+	Vector4(0.52, 1.0, 1.0, 0), Vector4(0.68, 1.034, 1.015, 0),
+	Vector4(0.76, 0.94, 0.94, 0), Vector4(0.77, 0.55, 0.55, 0)]
+
+
+func _padding(arr: Array) -> void:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var cc: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var tri: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	for s in 2:
+		var hand := Human3D.B_HAND+s
+		var scale := float(body.rest_len[hand])/0.444
+		var direction := 1.0 if s==0 else -1.0
+		for part in 6:
+			var panel := part==0
+			var rings := PAD if panel else LOOP
+			var count := 28 if panel else 12
+			var bone := hand if panel else Human3D.B_FING + s*15 + (part-1)*3
+			var frame := body.rests[bone]
+			var radius: float = [0.0, 0.086, 0.067, 0.066, 0.063, 0.057][part]
+			var start := v.size()
+			for row in rings.size():
+				var profile: Vector4 = rings[row]
+				for i in count:
+					var angle := TAU*i/count
+					var x := cos(angle)
+					var z := sin(angle)
+					var point: Vector3
+					if panel:
+						# Perfil achatado do couro. A linha dos nós desce
+						# em direção ao dedo mínimo.
+						x = signf(x)*pow(absf(x), 0.69)
+						z = signf(z)*pow(absf(z), 0.78)
+						var taper := smoothstep(0.2,0.5,profile.x)
+						var arc := taper * (0.041*z*direction - 0.043*z*z)*smoothstep(0.015,0.17,profile.z)
+						point = Vector3(profile.w + x*profile.y, profile.x + arc, z*profile.z-0.015*direction)*scale
+					else:
+						point = Vector3(x*profile.y*radius*scale, profile.x*float(body.rest_len[bone]), z*profile.z*radius*scale)
+					var spot := frame*point
+					v.append(spot)
+					n.append(Vector3.ZERO)
+					c.append(Color(1, 0.5+z*0.5, profile.x/0.60, 1.0) if panel else Color(0.5, 0.0, float(row)/5.0, 0.5))
+					cc.append_array(PackedFloat32Array([spot.x/body.unit, spot.y/body.unit, spot.z/body.unit, 0.12]))
+					bones.append_array(PackedInt32Array([bone, hand, 0, 0]))
+					var link := 1.0 if panel else smoothstep(-0.24,0.42,profile.x)
+					weights.append_array(PackedFloat32Array([link, 1.0-link, 0, 0]))
+			for row in rings.size():
+				for i in count:
+					var a := start+row*count+i
+					var b := start+row*count+(i+1)%count
+					var along := v[a+count if row+1<rings.size() else a]-v[a-count if row>0 else a]
+					var across := v[b]-v[start+row*count+(i+count-1)%count]
+					n[a] = along.cross(across).normalized()
+					if row+1<rings.size():
+						tri.append_array(PackedInt32Array([a,b,a+count,b,b+count,a+count]))
+	# PackedArrays partilham armazenamento até a primeira escrita.
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_CUSTOM0] = cc
+	arr[Mesh.ARRAY_BONES] = bones
+	arr[Mesh.ARRAY_WEIGHTS] = weights
+	arr[Mesh.ARRAY_INDEX] = tri

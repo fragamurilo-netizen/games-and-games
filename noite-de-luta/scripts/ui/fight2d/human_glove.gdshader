@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 // Luva de MMA: couro com almofada nos nós, tira de velcro no punho e costuras.
-// COLOR: r almofada, g punho, b palma, a sombra da borda.
+// COLOR.a identifica o forro (0), as presilhas (0,5) ou o couro dorsal (1).
+// No forro, G marca o punho. No couro, GB são as coordenadas da costura.
 uniform vec4 leather : source_color = vec4(.02, .02, .025, 1.);
 uniform vec4 strap_c : source_color = vec4(.6, .05, .08, 1.);
 uniform vec4 mark_c : source_color = vec4(.85, .85, .82, 1.);
@@ -24,7 +25,7 @@ float gn(vec3 p) {
 
 void fragment() {
 	vec3 col = leather.rgb;
-	float wrist = smoothstep(.45, .55, COLOR.g);
+	float wrist = smoothstep(.45, .55, COLOR.g) * (1. - step(.2, COLOR.a));
 	float pad = COLOR.r;
 	float px = length(fwidth(tp));
 	float near = 1. - smoothstep(.012, .05, px);
@@ -38,7 +39,26 @@ void fragment() {
 	col *= .86 + .28 * mix(.5, hide, near);
 	float stitch = (1. - smoothstep(.02, .05, abs(pad - .22))) * step(COLOR.g, .4);
 	col *= 1. - .5 * stitch;
-	col += mark_c.rgb * .8 * smoothstep(.86, .9, pad) * step(.0, sin(tp.z * 60.)) * 0.;
+	if (COLOR.a > .75) {
+		// O vivo contorna os nós da mão e as duas costuras seguem o couro.
+		vec2 uv = vec2(COLOR.g, COLOR.b);
+		float edge = abs(uv.x - .5) * 2.;
+		float line = min(.94 - edge, uv.y - .24 + .11 * edge);
+		float aa = max(.005, fwidth(line));
+		float cord = 1. - smoothstep(.014, .028 + aa, abs(line));
+		float thread = smoothstep(.25, .7, sin(uv.y * 169. + uv.x * 94.));
+		float loop = 1. - smoothstep(.005, .012 + aa, abs(line - .046));
+		col *= .90 + .18 * smoothstep(.37, .61, uv.y);
+		col *= 1. - .71 * cord;
+		col += leather.rgb * .8 * loop * thread * (1. - smoothstep(.045, .14, aa));
+		// Dois traços oblíquos formam a marca clara em baixo-relevo.
+		float slash = abs(uv.x - .50 + (uv.y - .49) * .61);
+		float ink = max(slash - .145, abs(abs(uv.y - .49) - .044) - .021);
+		float mask = 1. - smoothstep(-.002, max(.004, fwidth(ink)), ink);
+		col = mix(col, mark_c.rgb * (.72 + .10 * hide), .87 * mask);
+	} else if (COLOR.a > .25) {
+		col *= .62 + .71 * smoothstep(.48,.61,COLOR.b) - .72 * smoothstep(.61,.79,COLOR.b);
+	}
 	if (transfer > 0.) {
 		float s = smoothstep(.62 - .35 * transfer, .95, gn(tp * 9.) * .7 + pad * .45);
 		col = mix(col, vec3(.13, .006, .008), s * smoothstep(.0, .25, transfer) * .85);

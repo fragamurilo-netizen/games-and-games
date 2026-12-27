@@ -25,6 +25,10 @@ func _run() -> void:
 	_check(quick != null, "Menu abre a luta rápida")
 	await _shot("2-cartaz")
 	_check(quick.content().size.x <= quick.size.x, "Cartaz cabe na tela")
+	if await _tap("Duelo de estilos"):
+		if await _tap(Styles.short("boxe") + "   ×   " + Styles.short("wrestling")):
+			_check(quick._pair[0].base == "boxe" and quick._pair[1].base == "wrestling", "Confronto de estilos")
+			_check(quick._pool.fighters.size() == 2 and GameManager.world == before, "O sorteio local preserva a carreira")
 	var source := GameWorld.new()
 	source.rng.seed = 4733
 	var old := FighterGenerator.make(source, "M70", 76.0, 28, false, "BRA", "muay_thai")
@@ -87,6 +91,16 @@ func _run() -> void:
 		_check(AppSettings.fight_view == "octagon3d", "Reprise preserva a câmera da carreira")
 		await _tap("Voltar ao resultado")
 		_check(UIManager.current() == screen and GameManager.world == before, "Reprise volta ao resultado sem trocar de carreira")
+	_check(screen._series_score(-1) == Vector2i.ZERO, "Empate não dá ponto")
+	var score := screen._series_score(int(bout.result.winner_id))
+	if await _tap("Revanche"):
+		var repeat := UIManager.current() as FightScreen
+		_check(repeat.world() != w and repeat.world().seed != w.seed and repeat.params.series == score, "Revanche em mundo novo com o placar certo")
+		_check(repeat._e.ring and repeat._e.rounds == 1 and repeat._e.control_side == 1 and repeat._view3d == null, "Mantém arena, rounds, canto inicial e câmera")
+		_check(repeat._e.f[1].nickname == "Arco" and repeat._e.f[1] != e.f[1], "Revanche com cópia das fichas editadas")
+		_check(repeat._series_score(repeat._b.a) == score + Vector2i.RIGHT and repeat._series_score(repeat._b.b) == score + Vector2i.DOWN, "Cada vitória vale um ponto")
+		repeat._rematch(Vector2i(2,1))
+		_check(UIManager.current() == repeat and GameManager.save_summary() == summary, "Duas vitórias fecham a série sem gravar a carreira")
 	AppSettings.fight_view = view
 	UIManager.back()
 	await _frames(4)

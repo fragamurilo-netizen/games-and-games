@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 218 de 27/12/2026 — CagePulse MMA 4.0.3 (versionCode 250) — Guarda, apoio e revanche
+
+Consulte [Como lutar](CONTROLE.md) e [Verificações da 4.0.3](VALIDACAO_4_0_3.md). Versão de teste com Godot 4.7.2, renderizador de compatibilidade e os mesmos espaços de carreira.
+
+- **Menu.** O PC usa a mesma capa adaptável do toque em `menu_screen.gd`. A arte estática de `front_page.gd` e a origem das pranchas estão em `assets/ui/menu/FONTES.md`. O primeiro botão leva à exibição ou abre a última carreira. O cartaz usa `bout_portrait.gd` e o esqueleto de pesagem para as fichas fictícias elegíveis. Cada câmera gera uma imagem e libera seus recursos. A opção de desempenho do celular mantém o cartaz leve.
+- **Combate.** A IA de controle direto em `direct_rival.gd` lê as defesas já executadas e escolhe a resposta conforme a escola, a grade e o fôlego. `fight_pilot.gd` mede a oportunidade após uma esquiva ou finta e `fight_pad.gd` destaca os golpes elegíveis. A exibição em `quick_fight_screen.gd` ganhou quatro duelos de estilos. `fight_screen.gd` soma um ponto por vitória e recria o mundo avulso da revanche. O placar fica no parâmetro da tela, fora dos arquivos de noite e carreira.
+- **Mãos, pés e luz.** `human_3d.gd` calcula uma rotação para cada falange e orienta o antepé sob carga. A luva tem dorso, reforços, tira e costura. `close_contact_3d.gd` trata pegada e pivô. Nos níveis alto e ultra do PC, `fight_view_3d.gd` passa 16 volumes da pose final a `human_skin.gdshader` para sombrear a pele junto às outras superfícies. O desenho de `rig2d.gd` ganhou articulação, dedos, apoio, luvas e sombreamento local.
+- **Regressão.** A Action ganhou `hand_foot_2d_probe`, `hands_feet_3d_probe` e `direct_openings_probe`. O fluxo de Luta rápida cobre a troca de estilos, a TV, a revanche com ficha editada e o retorno ao cartaz. Acompanhar as pequenas interseções com a lona, o custo da criação do cartaz e os avisos ao fechar as sondas de interface.
+
 ## Rodada 217 de 26/12/2026 — CagePulse MMA 4.0.2 (versionCode 249) — Corpo, resposta e ferimentos
 
 A linha 4.0 segue em teste. Consulte [Como jogar](CONTROLE.md) e [Ensaios da 4.0.2](VALIDACAO_4_0_2.md).

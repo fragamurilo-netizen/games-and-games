@@ -46,6 +46,11 @@ uniform int welt_count = 0;
 uniform vec4 spill = vec4(0.); // sangue no pescoço, no peito, no calção e respingos
 uniform float spill_wet = 0.;
 
+// Oclusão aproximada por ângulo sólido, calculada por vértice nos
+// perfis altos do PC. A própria superfície não bloqueia o hemisfério externo.
+uniform vec4 blockers[16];
+uniform bool contact_light = false;
+varying float visibility;
 varying vec3 tp;
 varying float gore;
 
@@ -82,6 +87,22 @@ void vertex() {
 		s += .05 * face_marks.z * spot(q - vec2(.03, 7.04), vec2(.14, .14));
 		s += .07 * face_marks.w * spot(q - vec2(.10, 6.74), vec2(.18, .10));
 		VERTEX += NORMAL * s * dm;
+	}
+	visibility = 1.;
+	if (contact_light) {
+		vec3 pos = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+		vec3 n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+		float shade = 0.;
+		for (int i = 0; i < 16; i++) {
+			vec3 delta = blockers[i].xyz - pos;
+			float radius = blockers[i].w;
+			float inv_dist = inversesqrt(max(dot(delta,delta),.0001));
+			float extent = min(1., radius * inv_dist);
+			float facing = smoothstep(-.17, .79, dot(n,delta) * inv_dist);
+			shade += facing * extent * extent * smoothstep(.13, .64, extent);
+		}
+		float floor_shadow = (1. - smoothstep(.0,.47,pos.y)) * (.58 - .42 * n.y);
+		visibility = .51 + .49 * exp2(-1.87 * (shade + floor_shadow));
 	}
 }
 
@@ -476,7 +497,7 @@ void fragment() {
 	gore = 1. - max(max(hair, beard) * .85, stain * .76);
 	if (shoes) gore = 1.;
 	NORMAL = n;
-	ALBEDO = clamp(base * (1. - .105 * damp_k), vec3(.003), vec3(.92));
+	ALBEDO = clamp(base * visibility * (1. - .105 * damp_k), vec3(.003), vec3(.92));
 	ROUGHNESS = rough;
 	SPECULAR = .34 + .34 * damp_k;
 	AO = mix(1., ao, .85);
@@ -516,6 +537,6 @@ void light() {
 			float G = 1. / ((nv * (1. - k) + k) * (nl * (1. - k) + k) * 4.);
 			spec += D * G * (i == 0 ? .82 : .18 * gore);
 		}
-		SPECULAR_LIGHT += min(spec * f0, vec3(.46)) * nl * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
+		SPECULAR_LIGHT += visibility * min(spec * f0, vec3(.46)) * nl * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }
