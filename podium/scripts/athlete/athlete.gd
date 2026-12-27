@@ -33,6 +33,7 @@ var _tmp := Pose.new()
 var inertia := Inertia.new()       # troca de movimento sem emenda
 var flinch := Flinch.new()         # reação a pancadas
 var manner := Manner.new()         # jeito próprio e cansaço no corpo
+var condicao := Condicao.new()     # lesão que poupa uma parte e peso do momento
 var rag: Ragdoll = null            # corpo caindo com física
 var _rag_v := Vector3.ZERO
 var _fall_q: Array[Quaternion] = []
@@ -947,7 +948,7 @@ func _step(dt: float) -> void:
 		_fall_q.assign(pose.q)
 	match mode:
 		0:
-			clip_t += dt * speed
+			clip_t += dt * speed * (condicao.ritmo if LOCO.has(clip) else 1.0)
 			if not clip_loop and clip_t >= clip_end:
 				clip_t = clip_end
 				if not _done:
@@ -1029,6 +1030,7 @@ func _stride_speed() -> float:
 func _manner(dt: float) -> void:
 	var on := (mode == 3 or mode == 0 and (LOCO.has(clip) or STAND.has(clip)) and clip != "drible") and _rise.is_empty()
 	manner.step(self, dt, on, (1.0 - _guard_now) * (1.0 - overlay_w) * (0.0 if mode == 0 and STAND.has(clip) else 1.0) * (1.0 - emo_w), _stride_speed())
+	condicao.passo(self, dt, on and not flinch.on, _stride_speed() if mode == 3 or LOCO.has(clip) else 0.0)
 
 
 ## Passa de um movimento para outro levando o embalo do corpo. Além das trocas pedidas, pega as que ninguém pediu:
@@ -1125,7 +1127,8 @@ func _stand(arms: float) -> void:
 	# A perna de apoio não muda com o balanço. O quadril passa parte do
 	# peso à perna livre e os ombros compensam, sem arrastar os tênis.
 	var sem := int(info.get("visual", info.get("semente", 0)))
-	var wl := sem % 2 == 0
+	var boa := condicao.perna_boa()        # quem poupa uma perna espera sempre apoiado na outra
+	var wl := sem % 2 == 0 if boa < 0 else boa == 0
 	var cp := (0.58 + float((sem / 2) % 5) * 0.105) if not info.is_empty() else 0.0
 	var phase := clip_t * (0.85 + float(sem % 11) * 0.022) + float(sem % 37)
 	# Ninguém fica dez segundos na mesma perna. De tempos em tempos a perna solta volta para baixo do quadril, o peso passa
@@ -1133,7 +1136,7 @@ func _stand(arms: float) -> void:
 	var wsg := 1.0 if wl else -1.0
 	var solto := Vector2(0.0 if wl else 1.0, 1.0 if wl else 0.0)     # quanto cada perna está livre (esquerda, direita)
 	var alto := Vector2.ZERO
-	if cp > 0.0 and not _showing:
+	if cp > 0.0 and not _showing and boa < 0:
 		var dura := 7.5 + float((sem / 3) % 9) * 1.1
 		var vez := floorf(clip_t / dura)
 		if int(vez) % 2 == 1:

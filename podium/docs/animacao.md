@@ -83,3 +83,15 @@ tronco, ombro, cotovelo, mão.
 - Pé acompanhando terreno inclinado, e levantada depois de cair no skate e na escalada.
 - Poeira na batida do corpo no chão: `Ragdoll.hit_v` já dá a força.
 - Movimento de roupa e cabelo está com a frente de personagens.
+
+## Lesão, cansaço e pressão no corpo (`scripts/anim/condicao.gd`)
+
+`Condicao` lê `a.info["cond"]` (o mesmo dicionário de forma, confiança, experiência, fadiga e lesão) e mexe só na pose,
+nunca no resultado da prova.
+
+- **Lesão:** coxa, joelho, tornozelo e panturrilha dão a marcha de quem poupa a perna: o apoio nela dura menos, o tronco cai
+  para o lado bom e o balanço encurta. Parado, o peso fica na perna boa. Ombro, punho e costas seguram o braço ou o tronco.
+- **Pressão:** `Condicao.momento(peso, decisivo)` sobe na final e no ponto que decide. O mesmo momento encolhe um atleta e
+  abre o peito de outro, conforme confiança, experiência e temperamento.
+- **Foto:** `RES=700x330 bash tools/run.sh --foto condicao_shot --v=1.4 --quem=bem,coxa,joelho --n=10 --out=/tmp/c.jpg`
+  (também `tornozelo`, `ombro`, `nervoso`, `confiante` e `cansado`; `--v=0` mostra parado e `--frente` muda a câmera).
