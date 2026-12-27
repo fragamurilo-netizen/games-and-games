@@ -10,7 +10,7 @@ const AthleteShot = preload("res://scripts/cine/athlete_shot.gd")
 const ENTRADA := 0.98
 const REACAO := 2.06
 static var force := false          # testes: liga mesmo com o robô jogando
-const FECHO := 0.42                # tempo até a vinheta cobrir a tela (o corte é aí)
+const FECHO := 0.55                # tempo até a vinheta cobrir a tela (o corte é aí)
 
 ## Como cada esporte aparece no replay. O que falta vem de PADRAO.
 ##  ja: tensão mínima do lance para replay na hora (9 = só no fim)   esp: segundos de prova entre o lance e o replay
@@ -27,7 +27,7 @@ const CFG := {
 	"race_pace": {"antes": 3.0, "depois": 0.8, "h": 4.2, "foco": "vencedor", "gira": 0.2, "ang": [[172.0, 5.0, 0.9, 0.4], [14.0, 9.0, 0.85, 1.0]]},
 	"dirt": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[30.0, 6.0, 0.9, 0.4], [-25.0, 10.0, 0.9, 1.0]]},
 	"slalom": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[25.0, 10.0, 0.9, 0.5], [-25.0, 14.0, 0.9, 1.0]]},
-	"team": {"ja": 0.9, "esp": 4.7, "antes": 3.4, "depois": 0.9, "h": 5.0, "foco": "cena", "ang": [[34.0, 9.0, 0.75, 0.8], [-40.0, 5.0, 0.65, 0.9]]},
+	"team": {"ja": 0.9, "esp": 4.7, "antes": 4.6, "depois": 1.7, "h": 5.0, "foco": "cena", "ang": [[34.0, 9.0, 0.75, 0.8], [-40.0, 5.0, 0.65, 0.9]]},
 	"basket": {"antes": 2.6, "depois": 0.9, "h": 5.2, "foco": "cena", "ang": [[34.0, 7.0, 0.8, 0.7], [-36.0, 12.0, 0.75, 0.9]]},
 	"rugby": {"ja": 0.8, "esp": 1.6, "antes": 3.4, "depois": 1.0, "h": 5.0, "foco": "cena"},
 	"flag": {"ja": 1.0, "esp": 1.6, "antes": 3.4, "depois": 1.0, "h": 5.0, "foco": "cena"},
@@ -168,7 +168,9 @@ func record(dt: float) -> void:
 		if rep.clock >= float(m["tm"]) + float(cfg["depois"]):
 			_marks.remove_at(i)
 			_keep(m)
-	if not _cue.is_empty() and rep.clock >= float(_cue["t"]) and _wipe < 0.0:
+	if not _cue.is_empty() and rep.clock >= float(_cue["t"]) + 14.0:
+		_cue = {}                       # o jogo não parou: o lance fica para o intervalo
+	if not _cue.is_empty() and rep.clock >= float(_cue["t"]) and _wipe < 0.0 and sport.cabe_replay():
 		var m: Dictionary = _cue
 		_cue = {}
 		if sport.phase == "play" and m.has("c") and Replay.usable(m["c"]):
@@ -191,9 +193,14 @@ func moment(v: float, quem: Athlete = null, action := "") -> void:
 	if not _marks.is_empty() and float(_marks[-1]["tm"]) == float(m["tm"]):
 		return
 	_marks.append(m)
-	if nivel() == 0 and v >= float(cfg["ja"]) and _cue.is_empty() and _since > float(cfg["pausa"]):
+	if nivel() == 0 and v >= float(cfg["ja"]) and _cue.is_empty() and (_since > float(cfg["pausa"]) or v >= 0.97 and sport is TeamSport):
 		_cue = m
 		m["t"] = rep.clock + maxf(float(cfg["esp"]), float(cfg["depois"]) + 0.05)
+
+
+## Há um replay na fila esperando o jogo parar?
+func na_fila() -> bool:
+	return not _cue.is_empty() and on()
 
 
 ## Os corpos em cena mudaram (novo adversário): o que estava gravado não serve mais.
@@ -300,7 +307,7 @@ func hold(dt: float) -> bool:
 		"vencedor": _step_vencedor(dt)
 		"volta":
 			# a vinheta acaba de abrir antes de a prova andar
-			if _t > 0.38:
+			if _t > 0.5:
 				estado = ""
 				return false
 			sport.cam.step(dt)
@@ -369,9 +376,9 @@ func _planos(m: Dictionary, n: int) -> Array:
 		var g: Array = ang[i]
 		var s := {"c": c, "tm": tm, "who": who, "az": deg_to_rad(float(g[0])), "el": deg_to_rad(float(g[1])), "k": float(g[2]), "track": float(g[3]), "h": float(cfg["h"])}
 		if i == 0:
-			s.merge({"t0": t0, "t1": t1, "v": 0.7, "vs": 0.4, "w": 0.5})
+			s.merge({"t0": t0, "t1": t1, "v": 0.76, "vs": 0.36, "w": 0.6})
 		else:
-			s.merge({"t0": maxf(t0, tm - 1.1), "t1": minf(t1, tm + 0.55), "v": 0.38, "vs": 0.2, "w": 0.35, "h": float(cfg["h"]) * 0.72})
+			s.merge({"t0": maxf(t0, tm - 1.3), "t1": minf(t1, tm + 0.85), "v": 0.36, "vs": 0.2, "w": 0.45, "h": float(cfg["h"]) * 0.72})
 		if m.get("action","") == "save":
 			# Primeiro plano mostra o chute. O contraplano reduz a velocidade
 			# sobre as mãos sem perder o goleiro do enquadramento.
@@ -671,6 +678,8 @@ func _acaba() -> void:
 	if _fim:
 		_vencedor()
 		return
+	if not resumo:
+		sport.depois_do_replay()
 	resumo = false
 	estado = "volta"
 	_t = 0.0

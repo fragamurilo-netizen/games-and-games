@@ -4,7 +4,7 @@ extends RefCounted
 ## coração, dança, pose fria) e os companheiros chegam para o abraço. O jeito vem do traço de cada atleta. Só a imagem:
 ## o jogo recomeça do meio de qualquer forma, e quem joga pode pular.
 
-const DURA := 5.4                  # do gol à volta para o meio
+const DURA := 6.8                  # do gol à volta para o meio
 const CORRE := 10.5                # metros, no máximo, até o lugar da festa
 
 ## De joelhos na grama, tronco para trás e braços abertos.
