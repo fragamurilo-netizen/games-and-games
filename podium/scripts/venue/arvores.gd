@@ -4,7 +4,7 @@ extends RefCounted
 ## e repetidas em MultiMesh; tamanho, giro e tom mudam de pé em pé. O vento balança tronco e copa juntos
 ## (vento.gdshaderinc). Uso: `Arvores.planta(pai, pontos, "palmeira", semente)`; `Stage.trees` chama aqui.
 
-const FORMAS := {"arvore": 4, "palmeira": 3, "pinheiro": 3, "arbusto": 3, "capim": 2}
+const FORMAS := {"arvore": 4, "palmeira": 3, "pinheiro": 3, "arbusto": 3, "capim": 2, "pedra": 4, "tronco": 2}
 const TEXTURA := {"arvore": "folhas", "palmeira": "palma", "pinheiro": "agulhas", "arbusto": "folhas", "capim": "capim"}
 const OURO := 2.399963
 
@@ -35,7 +35,8 @@ static func _grupo(parent: Node3D, pts: Array, kind: String, sd: int, forma: int
 		var b := Basis(Vector3.UP, rg.randf() * TAU).scaled(Vector3(s, s * rg.randf_range(0.92, 1.15), s))
 		xs.append(Transform3D(b, p))
 	var m := malha(kind, forma, fino)
-	for q: Array in [[m[0], casca(kind)], [m[1], folha(str(TEXTURA[kind]))]]:
+	var mat_b: Material = null if not TEXTURA.has(kind) else folha(str(TEXTURA[kind]))
+	for q: Array in [[m[0], pedra() if kind == "pedra" else casca(kind)], [m[1], mat_b]]:
 		if q[0] == null:
 			continue
 		var mm := MultiMesh.new()
@@ -70,6 +71,17 @@ static func casca(kind: String) -> ShaderMaterial:
 	return _casca[k]
 
 
+static func pedra(molhada := 0.0) -> ShaderMaterial:
+	var k := "pedra%.1f" % molhada
+	if not _casca.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/pedra.gdshader")
+		m.set_shader_parameter("foto", Build.relief("foto_rocha"))
+		m.set_shader_parameter("molhada", molhada)
+		_casca[k] = m
+	return _casca[k]
+
+
 static func folha(tex: String) -> ShaderMaterial:
 	if not _folha.has(tex):
 		var m := ShaderMaterial.new()
@@ -83,6 +95,9 @@ static func folha(tex: String) -> ShaderMaterial:
 static func malha(kind: String, forma: int, fino := 2) -> Array:
 	var k := "%s%d%s" % [kind, forma, ["l", "g", "f"][fino]]
 	if not _malhas.has(k):
+		if kind == "pedra":
+			_malhas[k] = [_rocha(forma, fino), null]
+			return _malhas[k]
 		var rg := RandomNumberGenerator.new()
 		rg.seed = 40 + forma * 13
 		var b := Build.new()
@@ -99,9 +114,15 @@ static func malha(kind: String, forma: int, fino := 2) -> Array:
 			"capim":
 				_capim(st, rg)
 				b = null
+			"tronco":
+				# árvore caída, com tocos de galho
+				b.tube([Vector3(-1.9, 0.20, 0), Vector3(-0.6, 0.24, 0.06), Vector3(0.9, 0.22, -0.04), Vector3(2.2, 0.17, 0.05)], [0.27, 0.25, 0.22, 0.16], 12)
+				b.tube([Vector3(0.4, 0.3, 0), Vector3(0.7, 0.75, 0.22)], [0.07, 0.04], 7)
+				b.tube([Vector3(-0.9, 0.3, 0), Vector3(-1.1, 0.58, -0.35)], [0.08, 0.05], 7)
+				st = null
 			_:
 				_arvore(b, st, rg, forma, fino)
-		_malhas[k] = [b.mesh() if b != null else null, st.commit()]
+		_malhas[k] = [b.mesh() if b != null else null, st.commit() if st != null else null]
 	return _malhas[k]
 
 
@@ -295,3 +316,55 @@ static func _capim(st: SurfaceTool, rg: RandomNumberGenerator) -> void:
 		for ix: int in [0, 1, 2, 0, 2, 3]:
 			var e: Array = [[-1.0, 0.0], [1.0, 0.0], [1.0, 1.0], [-1.0, 1.0]][ix]
 			_vert(st, x * w * float(e[0]) + (Vector3.UP * h + f) * float(e[1]), (Vector3.UP + x * 0.2 * float(e[0])).normalized(), Vector2(0.5 + 0.5 * float(e[0]), 1.0 - float(e[1])), col, 0.45 + 0.55 * float(e[1]), float(e[1]) * 1.2)
+
+
+## Pedra de um metro: esfera cortada por planos (faces de fratura) e amassada por ruído, meio enterrada.
+static func _rocha(forma: int, fino: int) -> ArrayMesh:
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 90 + forma * 7
+	var no := FastNoiseLite.new()
+	no.seed = 5 + forma
+	no.frequency = 0.9
+	no.fractal_octaves = 4
+	var cortes: Array = []
+	for i in 9:
+		cortes.append([Vector3(rg.randfn(), rg.randfn() * 0.7, rg.randfn()).normalized(), rg.randf_range(0.62, 0.92)])
+	var esc := Vector3(rg.randf_range(0.75, 1.15), rg.randf_range(0.50, 0.80), rg.randf_range(0.70, 1.0)) * 0.62
+	var na: int = [14, 22, 34][fino]
+	var nb := na / 2
+	var P := PackedVector3Array()
+	for j in nb + 1:
+		for i in na + 1:
+			var a := TAU * (i % na) / na
+			var e := PI * j / nb
+			var d := Vector3(cos(a) * sin(e), cos(e), sin(a) * sin(e))
+			var r := 1.0
+			for c: Array in cortes:
+				var k := d.dot(c[0])
+				if k > 0.05:
+					r = minf(r, float(c[1]) / k)
+			r += 0.13 * no.get_noise_3dv(d * 1.6) + 0.05 * no.get_noise_3dv(d * 5.0)
+			P.append(d * r * esc + Vector3(0, esc.y * 0.42, 0))
+	var N := PackedVector3Array()
+	var I := PackedInt32Array()
+	var w := na + 1
+	for j in nb + 1:
+		for i in w:
+			var e1 := P[j * w + (i + 1) % na] - P[j * w + (i - 1 + na) % na]
+			var e2 := P[mini(j + 1, nb) * w + i] - P[maxi(j - 1, 0) * w + i]
+			var n := e1.cross(e2)
+			var fora := P[j * w + i] - Vector3(0, esc.y * 0.42, 0)
+			n = n.normalized() if n.length_squared() > 1e-10 else fora.normalized()
+			N.append(n if n.dot(fora) > 0.0 else -n)
+	for j in nb:
+		for i in na:
+			var q := j * w + i
+			I.append_array(PackedInt32Array([q, q + 1, q + w, q + 1, q + w + 1, q + w]))
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = P
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_INDEX] = I
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m

@@ -46,7 +46,7 @@ func _setup() -> void:
 	Stage.sky(self, "tarde", 20.0)
 	wall = ClimbWall.new([[15.6, 5.0]])
 	wall.build(self, -HW, HW, Color("#dfe2ea"), Color("#c9ced9"), 1.4, Color("#22262f"))
-	Stage.ground(self, "concreto", Vector2(220, 220), Vector3(0, -0.02, 40))
+	Stage.ground(self, "concreto", Vector2(72, 74), Vector3(0, -0.02, 10))
 	_route()
 	var b := Build.new()
 	PropsEscalada.mat(b, Vector3(0, 0, 2.4), 8.4, 4.6, 0.14)
@@ -102,7 +102,7 @@ func _setup() -> void:
 	Stage.stand(self, Vector3(-10.5, 0, 0), Vector3(-10.5, 0, 14), 14, {})
 	Stage.stand(self, Vector3(10.5, 0, 14), Vector3(10.5, 0, 0), 14, {})
 	PropsEscalada.plaza(self, 7.6, 14.0, [Vector3(-13.5, 0, 16.8), Vector3(13.5, 0, 16.8)])
-	Stage.skyline(self, Vector3(0, 0, -120), 320, 40, 3)
+	Entorno.cidade(self, Rect2(-36, -27, 72, 74), {"sd": 3, "y": -0.03})
 	for i in 2:
 		ropes.append(ClimbWall.rope(self, Color("#f4f4f0")))
 	_split()

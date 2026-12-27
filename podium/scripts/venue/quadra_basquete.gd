@@ -34,7 +34,7 @@ static func arena(w: Node3D, hw: float, hl: float) -> void:
 
 ## Meia quadra de rua do 3x3: símbolo atrás do arco e nome nas margens.
 static func rua(w: Node3D, hw: float, hl: float) -> void:
-	Stage.ground(w, "asfalto", Vector2(300, 300), Vector3(0, -0.05, 0))
+	Stage.ground(w, "asfalto", Vector2(68, 74), Vector3(0, -0.05, -7))
 	_piso(Stage.ground(w, "lona", Vector2(hw * 2 + 6, hl + 6), Vector3(0, 0, -hl / 2), {"col": Color("#e0603a"), "col2": Color("#d85a36")}))
 	_piso(Stage.ground(w, "lona", Vector2(hw * 2, hl), Vector3(0, 0.004, -hl / 2), {"col": Color("#2a4fa8"), "col2": Color("#274a9e")}))
 	_piso(Stage.patch(w, "lona", _garrafao(hl, -1.0), 0.008, {"col": Color("#d84a3a"), "col2": Color("#cf4637")}))

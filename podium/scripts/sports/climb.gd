@@ -112,7 +112,7 @@ func _setup() -> void:
 	wait_len = 3.2
 	hype_base = 0.3
 	Stage.sky(self, "noite" if lead else "dia", 30.0)
-	Stage.ground(self, "concreto", Vector2(240, 240), Vector3(0, -0.02, 30))
+	Stage.ground(self, "concreto", Vector2(76, 76), Vector3(0, -0.02, 10))
 	var rg := RandomNumberGenerator.new()
 	rg.seed = rng.randi() % 5000
 	if lead:
@@ -359,7 +359,7 @@ func _venue_lead() -> void:
 	Stage.stand(self, Vector3(-13.5, 0, 2), Vector3(-13.5, 0, 14), 12, {})
 	Stage.stand(self, Vector3(13.5, 0, 14), Vector3(13.5, 0, 2), 12, {})
 	PropsEscalada.plaza(self, 9.6, 14.0, [Vector3(-16.5, 0, 18.5), Vector3(16.5, 0, 18.5)])
-	Stage.skyline(self, Vector3(0, 0, -130), 320, 40, 7)
+	Entorno.cidade(self, Rect2(-38, -28, 76, 76), {"sd": 7, "y": -0.03})
 	# marcas da leitura da via (só aparecem na observação)
 	read_marks = Node3D.new()
 	add_child(read_marks)
@@ -416,7 +416,7 @@ func _venue_boulder() -> void:
 	Stage.stand(self, Vector3(-16.5, 0, 2), Vector3(-16.5, 0, 12), 12, {})
 	Stage.stand(self, Vector3(16.5, 0, 12), Vector3(16.5, 0, 2), 12, {})
 	PropsEscalada.plaza(self, 13.2, 12.0, [])
-	Stage.skyline(self, Vector3(0, 0, -130), 320, 40, 7)
+	Entorno.cidade(self, Rect2(-38, -28, 76, 76), {"sd": 7, "y": -0.03})
 
 
 # ------------------------------------------------------------------ começo de cada via

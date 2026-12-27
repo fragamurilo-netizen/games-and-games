@@ -141,7 +141,7 @@ func _sim(y0: float, v: float, ang: float, dc: float) -> Vector2:
 ## Campo de skeet com as medidas oficiais e o entorno.
 func _field() -> void:
 	Stage.sky(self, "dia", 200.0)
-	Stage.ground(self, "mato", Vector2(900, 900))
+	Stage.ground(self, "mato", Vector2(150, 158), Vector3(3, 0, -17))
 	# gramado aparado do campo de tiro
 	var lawn := PackedVector2Array()
 	for k in 48:
@@ -162,6 +162,7 @@ func _field() -> void:
 	Stage.patch(self, "concreto", PackedVector2Array([Vector2(-1.0, RAD + 0.7), Vector2(1.0, RAD + 0.7), Vector2(1.0, 25.0), Vector2(-1.0, 25.0)]), 0.021, walk)
 	Stage.patch(self, "concreto", PackedVector2Array([Vector2(-13.0, 25.0), Vector2(20.5, 25.0), Vector2(20.5, 29.4), Vector2(-13.0, 29.4)]), 0.02, walk)
 	Stage.hills(self, 330, 46)
+	Entorno.campo(self, Rect2(-72, -96, 150, 158), {"r": 330, "sd": 8, "especie": "pinheiro", "outra": "arvore", "vila": Vector3(52, 0, 74)})
 	var t: Array = []
 	for i in 110:
 		var a := lerpf(-1.6, 1.6, i / 110.0)

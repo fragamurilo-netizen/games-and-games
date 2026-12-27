@@ -170,7 +170,7 @@ func _cerca(chao: Color) -> void:
 	pista.monta(self, chao)
 	var fora := MeshInstance3D.new()
 	var pl := PlaneMesh.new()
-	pl.size = Vector2(170, 170)
+	pl.size = (half + Vector2(31, 33)) * 2.0
 	fora.mesh = pl
 	fora.material_override = Stage.floor_mat("concreto", {"col": Color("#a8a49b"), "col2": Color("#98948c"), "rel_k": 0.25})
 	fora.position.y = -0.12
@@ -178,7 +178,7 @@ func _cerca(chao: Color) -> void:
 	for sg: float in [-1.0, 1.0]:
 		Stage.stand(self, Vector3(sg * (half.x + 3.5), 0, sg * half.y), Vector3(sg * (half.x + 3.5), 0, -sg * half.y), 12, {})
 		Stage.stand(self, Vector3(-sg * half.x, 0, sg * (half.y + 4.0)), Vector3(sg * half.x, 0, sg * (half.y + 4.0)), 8, {})
-	Stage.skyline(self, Vector3(0, 0, -130), 300, 34, 4)
+	Entorno.cidade(self, Rect2(-half - Vector2(31, 33), (half + Vector2(31, 33)) * 2.0), {"sd": {"rua": 4, "park": 8, "bmx": 15}[tipo], "especie": "palmeira" if tipo == "park" else "arvore"})
 	var pal: Array = []
 	for i in 22:
 		var a := TAU * i / 22.0

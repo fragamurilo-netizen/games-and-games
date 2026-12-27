@@ -303,6 +303,8 @@ func _world() -> void:
 			continue
 		tr.append(q)
 	Stage.trees(self, tr, "arvore", 8)
+	if tipo == "mtb" and draw_anim:
+		_sub_bosque(rg, c)
 	# público na beira da pista
 	var seats: Array = []
 	for i in range(8, int(L) - 4, 1):
@@ -324,6 +326,29 @@ func _world() -> void:
 			var fd := t.basis.x * sg
 			seats.append(Transform3D(Basis(Vector3.UP, atan2(fd.x, fd.z)), pp))
 	Stage.crowd(self, seats, 0.95, 4, true)
+
+
+## O chão da mata ao lado da trilha: moitas, capim, pedras de vários tamanhos, troncos caídos e pinheiros entre as árvores.
+func _sub_bosque(rg: RandomNumberGenerator, curva: Curve3D) -> void:
+	var lotes := {"capim": [], "arbusto": [], "pedra": [], "tronco": [], "pinheiro": []}
+	for i in [320, 800, 1700][Stage.quality]:
+		var s := rg.randf_range(-3.0, L + 8.0)
+		var sg := 1.0 if rg.randf() < 0.5 else -1.0
+		var d := 1.3 + 22.0 * rg.randf() * rg.randf()
+		var x := sg * (W * 0.5 + d)
+		var p := _point(s, x, 0.0)
+		var np := curva.get_closest_point(p)
+		if Vector2(np.x - p.x, np.z - p.z).length() < W * 0.5 + 1.0:
+			continue
+		var u := clampf((d - 0.6) / 9.0, 0.0, 1.0)
+		p.y = lerpf(height(s, sg * W * 0.5), -0.25, smoothstep(0.0, 1.0, u)) - 0.05
+		var k := rg.randf()
+		var tipo_p := "capim" if k < 0.62 else ("arbusto" if k < 0.80 else ("pedra" if k < 0.95 else ("tronco" if k < 0.965 and d > 4.0 else "pinheiro")))
+		if tipo_p == "pinheiro" and d < 6.5 or tipo_p == "tronco" and d < 4.0:
+			continue
+		(lotes[tipo_p] as Array).append(p)
+	for k: String in lotes:
+		Stage.trees(self, lotes[k], k, 31)
 
 
 # ------------------------------------------------------------------ prova

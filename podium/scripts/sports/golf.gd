@@ -465,7 +465,44 @@ func _build_hole(r: RandomNumberGenerator) -> void:
 			tgrid[key] = []
 		(tgrid[key] as Array).append(p)
 	Stage.trees(root, tr, "arvore", hn + 2)
+	if Sport.draw_anim:
+		_mato(hn)
 	_furniture(r)
+
+
+## Vegetação que não para a bola: moitas de capim dourado na divisa da área jogável, arbustos e a mata densa do fundo.
+func _mato(hn: int) -> void:
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 700 + hn
+	var capim: Array = []
+	var moita: Array = []
+	var fundo: Array = []
+	var pinho: Array = []
+	var nc: int = [140, 420, 900][Stage.quality]
+	for i in nc:
+		var x := rg.randf_range(-40.0, L + 80.0)
+		var z := _mid(x) + (1.0 if i % 2 else -1.0) * (27.0 + 40.0 * rg.randf() * rg.randf())
+		if _surface(x, z) != "rough" and _surface(x, z) != "ob" or _lat(x, z) < 26.0 or Vector2(x, z).length() < 26.0 or Vector2(x - gc.x, z - gc.y).length() < 32.0:
+			continue
+		# em manchas, como cresce de verdade
+		if sin(x * 0.11 + hn) * cos(z * 0.13) < 0.12:
+			continue
+		if rg.randf() < 0.10:
+			moita.append(_g(x, z, -0.05))
+		else:
+			capim.append(_g(x, z, -0.06))
+	for i in [160, 320, 560][Stage.quality]:
+		var x := rg.randf_range(-70.0, L + 130.0)
+		var z := _mid(x) + (1.0 if i % 2 else -1.0) * rg.randf_range(92.0, 210.0)
+		var p := _g(x, z, -0.2)
+		if rg.randf() < 0.4:
+			pinho.append(p)
+		else:
+			fundo.append(p)
+	Stage.trees(root, capim, "capim", hn + 20)
+	Stage.trees(root, moita, "arbusto", hn + 21)
+	Stage.trees(root, fundo, "arvore", hn + 22)
+	Stage.trees(root, pinho, "pinheiro", hn + 23)
 
 
 ## Meio da linha de jogo em z, na altura x.

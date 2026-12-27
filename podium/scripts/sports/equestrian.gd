@@ -122,10 +122,11 @@ func _place(dt: float) -> void:
 
 func _arena_jumps() -> void:
 	Stage.sky(self, str(ev["p"].get("ceu", "dia")), 40.0)
-	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.15, 0))
+	Stage.ground(self, "grama", Vector2(150, 126), Vector3(0, -0.15, 0))
 	if Sport.draw_anim:
 		footing = Sand.make(self, Rect2(-48, -32, 96, 64), 0.0, 0.0, 240, {"res": 0.071, "ondula": 0.009, "rastelo": 0.62})
 	Stage.hills(self, 420, 60)
+	Entorno.campo(self, Rect2(-75, -63, 150, 126), {"sd": 4, "y": -0.13, "vila": Vector3(92, 0, 30)})
 	Stage.stand(self, Vector3(44, 0, -37), Vector3(-44, 0, -37), 14)
 	Stage.stand(self, Vector3(-44, 0, 37), Vector3(44, 0, 37), 14, {"seed": 5})
 	Stage.boards(self, Vector3(-46, 0, -33.2), Vector3(46, 0, -33.2), 1.0, 0)
@@ -163,8 +164,9 @@ func _arena_jumps() -> void:
 
 func _field() -> void:
 	Stage.sky(self, str(ev["p"].get("ceu", "manha")), 60.0)
-	Stage.ground(self, "mato", Vector2(900, 900), Vector3(0, -0.03, 0))
+	Stage.ground(self, "mato", Vector2(460, 330), Vector3(0, -0.03, 92))
 	Stage.hills(self, 460, 80)
+	Entorno.campo(self, Rect2(-230, -73, 460, 330), {"r": 460, "sd": 6, "cerca": false, "vila": Vector3(30, 0, -92)})
 	var pts: Array = []
 	var rg := RandomNumberGenerator.new()
 	rg.seed = 31
@@ -641,10 +643,11 @@ func _rivals() -> void:
 
 func _arena_dressage() -> void:
 	Stage.sky(self, str(ev["p"].get("ceu", "tarde")), 30.0)
-	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.15, 0))
+	Stage.ground(self, "grama", Vector2(110, 130), Vector3(0, -0.15, 0))
 	if Sport.draw_anim:
 		footing = Sand.make(self, Rect2(-17, -38, 34, 76), 0.0, 0.0, 240, {"res": 0.071, "ondula": 0.009, "rastelo": 0.62})
 	Stage.hills(self, 420, 60)
+	Entorno.campo(self, Rect2(-55, -65, 110, 130), {"sd": 7, "y": -0.13, "vila": Vector3(74, 0, -30)})
 	Stage.stand(self, Vector3(-21, 0, -36), Vector3(-21, 0, 36), 12)
 	Stage.stand(self, Vector3(21, 0, 36), Vector3(21, 0, -36), 12, {"seed": 4})
 	Stage.stand(self, Vector3(-16, 0, 42), Vector3(16, 0, 42), 8, {"seed": 9})

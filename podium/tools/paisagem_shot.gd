@@ -1,7 +1,7 @@
 extends Node
 ## Fotos do entorno sozinho, sem prova nem atletas (um minuto em vez de cinco):
 ## bash tools/run.sh --foto paisagem_shot --cena=praia --ceu=dia --cams="x,y,z,ax,ay,az,fov;..." --out=/tmp/pai
-## --cena=praia | estadio | ginasio. --espera=N quadros antes da primeira foto (a água precisa andar).
+## --cena=praia | campo | cidade | estadio | ginasio. --espera=N quadros antes da primeira foto (a água precisa andar).
 func _ready() -> void:
 	var a := {"out": "/tmp/pai", "ceu": "dia", "cena": "praia", "sol": "40", "espera": "6", "cams": "0,7,19,0,0.5,-3,42"}
 	for s in OS.get_cmdline_user_args():
@@ -18,6 +18,13 @@ func _ready() -> void:
 			Praia.make(w)
 		"estadio":
 			Venues.athletics(w, str(a["ceu"]))
+		"campo":
+			Stage.ground(w, "grama", Vector2(130, 78), Vector3(35, 0, 0))
+			Stage.hills(w, 420, 70)
+			Entorno.campo(w, Rect2(-30, -39, 130, 78), {"sd": 3, "vila": Vector3(-46, 0, -34)})
+		"cidade":
+			Stage.ground(w, "concreto", Vector2(100, 110), Vector3(0, -0.1, 0))
+			Entorno.cidade(w, Rect2(-50, -55, 100, 110), {"sd": 4})
 		"ginasio":
 			Stage.arena(w, 14, 18, 16)
 	var c := Camera3D.new()

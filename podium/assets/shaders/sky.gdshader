@@ -100,13 +100,16 @@ void sky() {
 	if (el > 0.0) {
 		// cirros: véu alto e penteado pelo vento
 		if (cirros > 0.0 && !AT_CUBEMAP_PASS) {
-			vec2 q = d.xz / (d.y + 0.06);
+			vec2 q = d.xz / (d.y + 0.10);
 			q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * q + TIME * 0.0006;
-			float w = fbm(q * vec2(0.55, 0.16) + fbm(q * 0.5) * 0.9);
-			float f = fbm(q * vec2(4.2, 0.75) + w * 2.4);
-			float k = smoothstep(0.50, 0.92, w * 0.62 + f * 0.48) * cirros * smoothstep(0.03, 0.22, d.y);
+			// fios finos que se abrem em leque: manchas largas decidem onde há gelo, o resto do céu fica limpo
+			vec2 dobra = vec2(fbm(q * 0.9 + 3.1), fbm(q * 0.9 + 9.7)) - 0.5;
+			float w = fbm(q * vec2(0.42, 0.30) + dobra * 0.6);
+			float f = fbm(q * vec2(9.0, 1.5) + dobra * vec2(5.0, 2.0));
+			float g = fbm(q * vec2(26.0, 4.4) + dobra * vec2(12.0, 4.0));
+			float k = smoothstep(0.50, 0.72, w) * smoothstep(0.30, 0.78, f * 0.66 + g * 0.34) * cirros * 1.25 * smoothstep(0.05, 0.30, d.y);
 			vec3 cc = noite > 0.5 ? vec3(0.035, 0.036, 0.05) : sol_cor * (0.85 + 0.9 * pow(ch, 6.0)) * ganho * 2.1;
-			c = mix(c, cc, k * 0.75);
+			c = mix(c, cc, k * 0.62);
 		}
 		vec4 t = texture(nuvens, vec2(az / TAU + TIME * 0.00004, 1.0 - clamp(pow(up, 0.625), 0.001, 0.999)));
 		float sun = t.r * t.r * 3.0;

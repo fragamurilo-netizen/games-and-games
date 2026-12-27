@@ -85,7 +85,7 @@ func _setup() -> void:
 ## relógios com semáforo, linha de espera, área dos técnicos, telão e câmeras.
 func _field() -> void:
 	Stage.sky(self, "dia", 70.0)
-	Stage.ground(self, "grama", Vector2(260, 200), Vector3(35, 0, 0), {"scale": 0.8})
+	Stage.ground(self, "grama", Vector2(130, 78), Vector3(35, 0, 0), {"scale": 0.8})
 	# corredor de tiro aparado mais claro
 	Stage.patch(self, "grama", PackedVector2Array([Vector2(-3, -6.5), Vector2(TD + 3, -6.5), Vector2(TD + 3, 6.5), Vector2(-3, 6.5)]), 0.006, {"col": Color("#62a850"), "col2": Color("#58a048"), "corte": 0, "scale": 1.2})
 	Stage.stand(self, Vector3(66, 0, -15), Vector3(-6, 0, -15), 12)
@@ -93,6 +93,7 @@ func _field() -> void:
 	Stage.boards(self, Vector3(-6, 0, -14.2), Vector3(70, 0, -14.2), 1.0, 0)
 	Stage.boards(self, Vector3(70, 0, 14.2), Vector3(-6, 0, 14.2), 1.0, 2)
 	Stage.hills(self, 420, 70)
+	Entorno.campo(self, Rect2(-30, -39, 130, 78), {"sd": 3, "vila": Vector3(-46, 0, -34)})
 	Stage.skyline(self, Vector3(330, 0, 0), 60, 24, 4)
 	var tr: Array = []
 	for k in 26:
