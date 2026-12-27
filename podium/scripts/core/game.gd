@@ -30,7 +30,10 @@ var job := -1
 var results: Array = []
 var mode := "livre"                # livre ou jogos
 var paused := false
+var show_group := false
 var grade: ColorRect
+var _grade_profile := -1
+var _grade_calm := false
 var filt: ColorRect
 var _said := ""
 var _pod_shot := -1
@@ -120,6 +123,7 @@ func _joy(d: int, on: bool) -> void:
 			Ctl.dev = l[0]
 		if Ctl.pad and state == "prova" and sport != null and not paused:
 			lesson = -1
+			show_group = false
 			paused = true
 			psel = 0
 
@@ -130,6 +134,7 @@ func _input(e: InputEvent) -> void:
 	Ctl.feed(e)
 	if e is InputEventKey and e.is_pressed() and not e.is_echo() and (e as InputEventKey).keycode == KEY_F3:
 		show_fps = not show_fps
+		Gfx.show_monitor(show_fps, get_viewport())
 	if e is InputEventMouseMotion:
 		_mouse = _to_hud((e as InputEventMouseMotion).position)
 	elif e is InputEventMouseButton and e.is_pressed():
@@ -362,7 +367,8 @@ func _guide() -> bool:
 
 
 func open_event(e: Dictionary, m: String) -> void:
-	ev = e
+	var groups := int(Save.opt("torneio")) == 1 and (m == "jogos" or format == Format.STANDARD)
+	ev = Tournament.configure(e) if groups else e
 	mode = m
 	var cod := str(games().get("pais", "BRA")) if m == "jogos" else str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
 	attempt = 1
@@ -373,7 +379,7 @@ func open_event(e: Dictionary, m: String) -> void:
 	_country = cod
 	_draw_seed = int(games()["sd"]) if m == "jogos" else randi() % 100000
 	_sport_seed = 0 if m == "jogos" else randi_range(1, 2147483647)
-	people = Roster.make(e, cod, _draw_seed)
+	people = Roster.make(ev, cod, _draw_seed)
 	PlayerLooks.apply_to(people[0])
 	if rivalry():
 		series.begin(people)
@@ -493,6 +499,7 @@ func _ceremony() -> void:
 	add_child(w)
 	Stage.hype(0.75)
 	Sfx.crowd(0.6)
+	Sfx.vinheta("medalhas")
 	Sfx.music("cerimonia")
 	Sfx.I.locutor.podio(results)
 
@@ -578,8 +585,6 @@ func _podium_scene(w: Node3D) -> void:
 
 const POD := Vector3(10, 0, 24)
 
-## Cerimônia em planos de transmissão: geral do palco, o ouro de perto, passeio pelos três, as bandeiras
-## subindo vistas de baixo e a geral final.
 ## A câmera segue o locutor: conjunto, bronze, prata, ouro, as bandeiras subindo e o plano final.
 func _pod_cam() -> void:
 	var o := POD
@@ -592,19 +597,22 @@ func _pod_cam() -> void:
 	var p := Vector3.ZERO
 	var l := Vector3.ZERO
 	var z := 34.0
+	# O corte da cerimônia independe da câmera escolhida para a partida.
+	# Mantenha rosto, mãos em movimento e medalha no mesmo campo nítido.
+	back_cam.locked = true
 	back_cam.abertura = 0.0
 	match shot:
 		0:
 			p = o + Vector3(lerpf(-5.4, -3.2, e), lerpf(2.6, 1.5, e), lerpf(11.0, 8.6, e))
 			l = o + Vector3(0, 1.5, 0)
 		1, 2, 3:
-			# rosto de quem está sendo chamado, com a câmera chegando; lente longa e fundo desfocado
+			# A altura real mantém a medalha acima do placar e dá espaço ao gesto.
 			var i := 3 - shot
 			if i < back_ath.size():
-				l = Podium.spot(o, i) + Vector3(0, 1.42 if i > 0 else 1.40, 0)
+				var height := clampf((back_ath[i] as Athlete).height(), 1.35, 2.35)
+				l = Podium.spot(o, i) + Vector3(0, 0.82 * height, 0.06)
 				p = l + Vector3(lerpf(1.5, 0.7, e) * (-1.0 if i == 2 else 1.0), lerpf(-0.25, 0.05, e), lerpf(5.4, 4.5, e))
-				z = 18.0
-				back_cam.abertura = 1.3
+				z = rad_to_deg(2.0 * atan(0.09 * height))
 			else:
 				p = o + Vector3(lerpf(-2.4, 2.4, u), 2.0, 6.4)
 				l = o + Vector3(0, 1.72, 0)
@@ -617,7 +625,7 @@ func _pod_cam() -> void:
 			l = o + Vector3(0, 1.7, 0)
 			z = 36.0
 	back_cam.foco = p.distance_to(l)
-	back_cam.mao = 1.2
+	back_cam.mao = 0.0 if TvCam.steady else 0.8
 	if shot != _pod_shot:
 		_pod_shot = shot
 		back_cam.cut(p, l, z)
@@ -647,8 +655,11 @@ func _exit_tree() -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	t += dt
-	if not grade.visible:
-		(grade.material as ShaderMaterial).set_shader_parameter("look",Gfx.profile)
+	if _grade_profile != Gfx.profile or _grade_calm != Hud.calm:
+		_grade_profile = Gfx.profile
+		_grade_calm = Hud.calm
+		(grade.material as ShaderMaterial).set_shader_parameter("look", _grade_profile)
+		(grade.material as ShaderMaterial).set_shader_parameter("grao", 0.0 if _grade_calm else 1.0)
 	grade.visible = Gfx.profile != 3 and Gfx.at(Gfx.ALTA) and state in ["prova","resultado","cerimonia","atletas"] and not get_viewport().disable_3d
 	notice_t = maxf(0.0, notice_t - dt)
 	var big := float(Save.opt("texto"))
@@ -667,13 +678,14 @@ func _process(dt: float) -> void:
 		fade = minf(0.0, fade + dt * 3.0)
 	Ctl.layout = str(ev.get("p", {}).get("tipo", "")) if state == "prova" and sport != null and not sport.no_ar() else ""
 	if state == "prova" and sport != null:
-		Ctl.poll(dt)
+		Ctl.poll(dt, paused)
 		if not paused and not sport.interval_active() and _guide():
 			_clicked = false
 			_wheel = 0
 			return
 		if Ctl.hit("start"):
 			paused = not paused
+			show_group = false
 			psel = 0
 			if not paused:
 				Ctl.release()
@@ -700,7 +712,7 @@ func _process(dt: float) -> void:
 				_grab_mouse()
 	else:
 		if state != "carrega":
-			Ctl.poll(dt)
+			Ctl.poll(dt, true)
 		_menus(dt)
 	_clicked = false
 	_wheel = 0
@@ -728,6 +740,11 @@ func _change_plan(prev: String, next: String) -> bool:
 
 
 func _pause_menu() -> void:
+	if sport is Duel and sport.cup != null and (Ctl.hit("guide") or (_clicked and _hover == "grupo")):
+		show_group = not show_group
+		Sfx.play("ui_move")
+		Hud.speak("Classificação do grupo" if show_group else "Como jogar")
+		return
 	if live_plan() and _change_plan("left", "right"):
 		return
 	psel = _nav(TelasProvas.PAUSE.size() + int(guide_available()), psel)
@@ -1084,7 +1101,8 @@ func filters() -> Array:
 ## [nome, chave, tipo, valores, seção, explicação]. Tipos: l lista de nomes, n lista de números, b sim ou não, v volume, m sensibilidade.
 const OPTS := [
 	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos. Vale a partir da próxima prova."],
-	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa"], "Jogo", "Tamanho dos tempos, sets e entradas nos esportes de confronto."],
+	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa", "Regulamentar"], "Jogo", "Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas raquetes. As outras provas mantêm a duração longa."],
+	["Torneios de equipes", "torneio", "l", ["Eliminatórias", "Grupos + eliminatórias"], "Jogo", "Fase de grupos nos Jogos e na prova livre padrão de futebol, vôlei, basquete, 3x3, rúgbi, handebol, hóquei e polo."],
 	["Clima em campo", "clima", "l", FieldWeather.OPTIONS, "Jogo", "Futebol, rúgbi, flag, hóquei e lacrosse. Na chuva, o campo muda a partir da próxima partida. No futebol, muda também a aderência e o quique."],
 	["Gramado", "gramado", "l", Grass.MOWING, "Jogo", "O corte entra na próxima partida. No futebol, gramado baixo acelera a bola. O natural amortece o quique."],
 	["Resposta do analógico", "curva", "l", Ctl.CURVES, "Jogo", "Progressiva dá precisão perto do centro. Rápida facilita arrancadas e gestos curtos."],
@@ -1213,6 +1231,8 @@ func _hud(h: Hud) -> void:
 		h.text(Vector2(h.W * 0.5 - nw * 0.5 + 66, y + 28), notice, 24, Hud.NAVY, "texto_forte", -1)
 	if show_fps:
 		h.text(Vector2(h.W - 24, 26), "%d quadros por segundo  ·  %s  ·  qualidade %s  ·  3D a %d%%" % [Engine.get_frames_per_second(), RenderingServer.get_video_adapter_name(), str(Gfx.NAMES[Gfx.level]).to_lower(), int(Gfx.scale * 100.0)], 20, Hud.WHITE, "texto_forte", 1, 5)
+		if Gfx.stats != "":
+			h.text(Vector2(h.W - 24, 52), Gfx.stats, 18, Hud.WHITE, "texto_forte", 1, 5)
 	if fade != 0.0:
 		Ui.wipe(h, fade)
 

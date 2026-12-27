@@ -146,8 +146,18 @@ func ouve(s: Sport) -> void:
 	if s is Duel:
 		var d := s as Duel
 		if d.live and str(_visto.get("fase", "")) != d.stage:
+			var last := str(_visto.get("fase",""))
 			_visto["fase"] = d.stage
-			fala(["fase_" + d.stage])
+			_visto["lider"] = 0
+			if d.cup != null and d.stage.begins_with("g"):
+				var day := d.cup.group_day
+				fala(["lance_opener" if day == 1 else ("lance_decider" if day == d.cup.rounds else "lance_group")])
+			elif d.stage in ["p","o"]:
+				fala(["lance_knockout"])
+			elif last.begins_with("g"):
+				fala(["lance_qualified","fase_"+d.stage])
+			else:
+				fala(["fase_" + d.stage])
 		if d.stage == "f" and d.live and s.t < 8.0:
 			_pa("finalistas")
 	match str(s.ev.get("script", "")):
@@ -163,7 +173,15 @@ func ouve(s: Sport) -> void:
 				_visto["st"] = st
 				if st == "gol":
 					var lado := int((s.get("shot") as Dictionary).get("s", 0))
-					fala(["gol", "de_" + str((s.P() if lado == 0 else (s as Duel).foe_p())["pais"])], true)
+					var lead := signi(int(s.pts[0])-int(s.pts[1]))
+					var phrases := ["gol","de_"+str((s.P() if lado == 0 else (s as Duel).foe_p())["pais"])]
+					if lead == 0:
+						phrases.append("lance_equalizer")
+					elif lead*int(_visto.get("lider",0))<0:
+						phrases.append("lance_comeback")
+					if lead != 0:
+						_visto["lider"] = lead
+					fala(phrases,true)
 	# O lance só entra quando há silêncio. Não fica esperando na fila
 	# depois da bola sair nem concorre com o anúncio da fase.
 	var clip := comments.choose(s, _hora, _p.playing or not _fila.is_empty() or _pausa>0 or volume<=0.01)

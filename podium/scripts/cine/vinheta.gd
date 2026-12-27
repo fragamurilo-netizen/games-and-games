@@ -253,6 +253,18 @@ func _entrada(t: float) -> void:
 	if not s is Duel:
 		return
 	var d := s as Duel
+	if e.rival_shot:
+		var other := e.rival.info
+		var height := float(other.spec.altura)
+		var y := H*0.938-132
+		var x := W*0.052
+		var w := minf(W*0.60,maxf(445,text_w(Person.full(other),38,"destaque")+148))
+		slab(Rect2(x,y,w,94),Color(NAVY,0.95),16)
+		flag(other.pais,Rect2(x+20,y+25,55,40))
+		text(Vector2(x+94,y+28),Person.full(other),38,WHITE,"destaque",-1,0,w-106)
+		var label := "%s    /    Nº %d    /    %d cm" % [d.name_of(d.foe_p()),int(other.get("num",1)),roundi(height*100.0)]
+		text(Vector2(x+94,y+68),label,21,GOLD,"texto_forte",-1,0,w-106)
+		return
 	if e.foco < 0:
 		# os dois times andando: o confronto no rodapé
 		var a := _in(t, 0.15)

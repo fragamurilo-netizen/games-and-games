@@ -51,8 +51,9 @@ float blade(vec2 q, float top, out float tone) {
 }
 void fragment() {
 	vec2 p = wp.xz;
-	if (p.x > furo.x && p.x < furo.z && p.y > furo.y && p.y < furo.w) { discard; }
 	float px = length(fwidth(p));
+	float st = turf_stripe(p);
+	if (p.x > furo.x && p.x < furo.z && p.y > furo.y && p.y < furo.w) { discard; }
 	float v1 = turf_vis(px, cel);
 	float v2 = turf_vis(px, cel * 4.0) * longe;
 	if (max(v1, v2) <= 0.0) { discard; }
@@ -63,29 +64,37 @@ void fragment() {
 	// vento: rajadas que atravessam o campo e um tremor fino; a ponta anda mais que a raiz
 	float gust = 0.5 + 0.5 * sin(dot(p, vec2(0.13, 0.09)) - TIME * 1.2);
 	vec2 wd = vec2(0.8, 0.6) * (0.2 + 0.8 * gust * gust) + 0.25 * vec2(sin(TIME * 2.3 + p.x * 1.7), cos(TIME * 1.9 + p.y * 1.3));
-	float st = turf_stripe(p);
 	vec2 bend = (wd * vento * 0.55 + dir * (st - 0.5) * 0.5) * alt * lay * lay;
 	float tone;
 	float tt = -1.0;
 	if (v1 > 0.0) { tt = blade((p - bend) / cel, top * v1, tone); }
-	if (tt < 0.0 && v2 > 0.0) { tt = blade((p - bend) / (cel * 4.0) + 31.0, top * v2 * (1.0 - 0.5 * v1), tone); }
+	float cell = cel;
+	if (tt < 0.0 && v2 > 0.0) {
+		cell *= 4.0;
+		tt = blade((p - bend) / cell + 31.0, top * v2 * (1.0 - 0.5 * v1), tone);
+	}
 	if (tt < 0.0) { discard; }
-	vec3 c = turf_col(p, st, wear, 0.0, 1.0) * turf_lean(p, st, CAMERA_POSITION_WORLD.xz);
-	c *= (0.50 + 0.85 * tt) * (0.80 + 0.40 * tone);
+	// A folha afina perto da ponta. Se ela projeta só uma fração de
+	// pixel, integra sua cor com a relva abaixo em vez de acender o
+	// pixel inteiro. A inclinação e a resposta à chuva seguem a cobertura.
+	float coverage = min(1.0, cell * mix(0.32, 0.085, tt) / max(px, 0.00001));
+	vec3 grass = turf_col(p, st, wear, 0.0, resolved_detail(px, 14.0)) * turf_lean(p, st, CAMERA_POSITION_WORLD.xz);
+	vec3 c = grass * (0.50 + 0.85 * tt) * (0.80 + 0.40 * tone);
 	// cor por lâmina: umas mais amareladas, outras azuladas; a ponta clareia; uma ou outra seca
 	c *= mix(vec3(1.10, 1.04, 0.80), vec3(0.88, 1.0, 1.06), fract(tone * 7.31));
 	c = mix(c, c * vec3(1.12, 1.06, 0.78), 0.3 * tt * tone);
-	c = mix(c, vec3(0.55, 0.50, 0.30) * (0.7 + 0.3 * tt), step(0.965, fract(tone * 13.7)) * 0.4);
+	c = mix(c, vec3(0.35, 0.33, 0.11) * (0.7 + 0.3 * tt), step(0.965, fract(tone * 13.7)) * 0.34);
 	if (kind == 9) { c *= 1.0 + 0.18 * gust * tt; }
-	if (tinta.a > 0.0) { c = mix(c, tinta.rgb * (0.72 + 0.28 * tt), tinta.a * 0.93); }
+	c = mix(grass, c, coverage);
+	if (tinta.a > 0.0) { c = mix(c, tinta.rgb * (0.86 + 0.28 * (tt - 0.5) * coverage), tinta.a * 0.93); }
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	// As lâminas inclinam a normal seguindo a direção de corte e a rajada.
 	vec2 lean = dir*(st-0.5)*0.27 + wd*0.055 + (vec2(fract(tone*39.8),fract(tone*14.6))-0.5)*0.27;
 	vec3 tip_normal = normalize(vec3(lean.x,1.0,lean.y));
-	NORMAL = normalize(mix(NORMAL,mat3(VIEW_MATRIX)*tip_normal,0.24+0.64*tt));
-	BACKLIGHT = c * (0.11+tt*0.24);
-	AO = mix(0.69,1.0,tt);
-	float sheen = stadium_rain * (0.56 + 0.44*tt);
+	NORMAL = normalize(mix(NORMAL,mat3(VIEW_MATRIX)*tip_normal,(0.24+0.64*tt)*coverage));
+	BACKLIGHT = c * (0.11+tt*0.24) * coverage;
+	AO = 1.0 - 0.31 * (1.0 - tt) * coverage;
+	float sheen = stadium_rain * (0.78 + 0.44 * (tt - 0.5) * coverage);
 	ALBEDO = c * (1.0 - 0.19 * sheen);
 	ROUGHNESS = 0.82 - 0.55 * sheen;
 	SPECULAR = 0.16 + 0.42 * sheen;

@@ -109,13 +109,13 @@ var server := 0
 var rally := 0
 var serve_u := -1.0
 var srv_n := 1                     # primeiro ou segundo saque (tênis)
-var corte := true                 # começo de partida: aparecem na marca, sem caminhada
 var srv_box := 1.0                 # lado (sinal de x) da área de saque que vale
 var pts2 := [0, 0]                 # pontos do game
 var games := [0, 0]                # games do set (tênis) ou games ganhos
 var sets := [0, 0]
 var hist: Array = []               # parciais fechadas
 var tiebreak := false
+var regulation := false
 var deuce_n := 0
 var game_first := 0                # quem sacou primeiro neste game
 var fmt_n := 3
@@ -187,6 +187,10 @@ func _setup() -> void:
 		dur = clampi(int(OS.get_environment("DUR")), 0, 2)       # teste: DUR=0|1|2 troca o formato
 	fmt_n = int(ev["p"].get("n", FMT[kind]["n"][dur]))
 	fmt_win = int(ev["p"].get("win", FMT[kind]["win"][dur]))
+	regulation = int(Save.opt("dur")) == 3
+	if regulation:
+		fmt_n = {"tenis":6,"mesa":11,"badminton":21,"squash":11}[kind]
+		fmt_win = {"tenis":2,"mesa":4,"badminton":2,"squash":3}[kind]
 	_split()
 	var title := "%s · %s" % [str(ev["esporte"]).to_upper(), str(ev["prova"]).to_upper()]
 	match kind:
@@ -402,7 +406,6 @@ func _match() -> void:
 		if live:
 			hud.say("RIVAL: " + style.to_upper(), "%s · ponto fraco: %s" % [STYLES[style], WEAK[weak]], Hud.WHITE, 2.6))
 	srv_n = 1
-	corte = true
 	_new_point()
 	_board()
 
@@ -441,12 +444,9 @@ func _new_point() -> void:
 		f["k"] = -1.0
 		if srv_n == 1:
 			f["posz"] = 0
-		# entre um ponto e outro os dois caminham até a marca; só no começo da partida já aparecem nela
+		# Inclusive no primeiro saque e após uma subida à rede, a marca é
+		# destino de caminhada, nunca uma mudança instantânea de posição.
 		f["lugar"] = lug[i]
-		if corte or (lug[i] as Vector3).distance_to(f["p"]) > 9.0:
-			f["p"] = lug[i]
-			f["v"] = Vector3.ZERO
-	corte = false
 	# a área de saque que vale: na diagonal de quem saca
 	var sp: Vector3 = lug[server]
 	srv_box = -signf(sp.x) if kind != "mesa" else 0.0
@@ -491,7 +491,7 @@ func _pts_txt(i: int) -> String:
 	if tiebreak:
 		return str(a)
 	if a >= 3 and b >= 3:
-		return "40"
+		return "AD" if regulation and a > b else "40"
 	return ["0", "15", "30", "40"][mini(a, 3)]
 
 
@@ -1053,7 +1053,7 @@ func _serve(_dt: float) -> void:
 	for kd: Dictionary in kids:
 		if int(kd["st"]) != 0 and st_t < 2.4:
 			serve_t0 = st_t + 0.2
-	if serve_u <= 0.0 and st_t < 4.0 and not _na_marca():
+	if serve_u <= 0.0 and not _na_marca() and (kind != "squash" or st_t < 4.0):
 		serve_t0 = maxf(serve_t0, st_t + 0.22)
 	if st_t < serve_t0:
 		serve_u = -1.0
@@ -1937,14 +1937,14 @@ func _after_point() -> void:
 		F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + {"tenis": 8.0, "mesa": 5.0, "badminton": 4.0, "squash": 5.0}[kind])
 	if kind == "tenis":
 		if tiebreak:
-			var to := 7 if fmt_n == 0 else 5
-			game_over = maxi(a, b) >= to and absi(a - b) >= 2 or maxi(a, b) >= to + 2
+			var to := 7 if regulation or fmt_n == 0 else 5
+			game_over = maxi(a, b) >= to and absi(a - b) >= 2 or (not regulation and maxi(a, b) >= to + 2)
 			if not game_over and (a + b) % 2 == 1:
 				server = 1 - server
 		else:
 			# sem vantagem: no 40 iguais o ponto seguinte decide o game
-			var golden := deuce_n >= 1
-			if a == b and a >= 3:
+			var golden := not regulation and deuce_n >= 1
+			if not regulation and a == b and a >= 3:
 				deuce_n += 1
 				hud.say("PONTO DECISIVO", "40 iguais: quem ganhar leva o game", Hud.GOLD, 1.4)
 			game_over = maxi(a, b) >= 4 and (absi(a - b) >= 2 or golden)
@@ -1957,7 +1957,7 @@ func _after_point() -> void:
 			server = game_first
 			for i in 2:
 				F[i]["sta"] = minf(100.0, float(F[i]["sta"]) + 18.0)
-			var set_over: bool = games[g] >= maxi(fmt_n, 1) or tiebreak
+			var set_over: bool = tiebreak or (games[g] >= maxi(fmt_n,1) and (not regulation or games[g]-games[1-g] >= 2))
 			if set_over:
 				sets[g] += 1
 				hist.append([a, b] if fmt_n == 0 else [games[0], games[1]])
@@ -1967,13 +1967,17 @@ func _after_point() -> void:
 					_end(g == 0)
 					return
 				games = [0, 0]
-			elif fmt_n > 0 and games[0] == fmt_n - 1 and games[1] == fmt_n - 1:
+			elif fmt_n > 0 and games[0] == games[1] and games[0] == (fmt_n if regulation else fmt_n-1):
 				tiebreak = true
-				hud.say("TIE-BREAK", "até 5 pontos, com 2 de diferença", Hud.GOLD, 1.8)
+				hud.say("TIE-BREAK", "até %d pontos, com 2 de diferença" % (7 if regulation else 5), Hud.GOLD, 1.8)
 			else:
 				hud.say("GAME", "%s  %d a %d" % [name_of(P() if g == 0 else foe_p()), games[0], games[1]], Hud.GOLD if g == 0 else Hud.CORAL, 1.5)
 	else:
-		game_over = maxi(a, b) >= fmt_n and absi(a - b) >= 2 or maxi(a, b) >= fmt_n + (1 if kind == "squash" else 2)
+		game_over = maxi(a,b) >= fmt_n and absi(a-b) >= 2
+		if regulation:
+			game_over = game_over or (kind == "badminton" and maxi(a,b) >= 30)
+		else:
+			game_over = game_over or maxi(a,b) >= fmt_n + (1 if kind == "squash" else 2)
 		if kind == "mesa":
 			var deuce := a >= fmt_n - 1 and b >= fmt_n - 1
 			if deuce or (a + b) % 2 == 0:
@@ -2204,7 +2208,8 @@ func _walk(i: int, dt: float) -> void:
 	f["v"] = (f["v"] as Vector3).move_toward(want, acc * dt * (1.0 + 0.19 * dash))
 	var step := (f["v"] as Vector3) * dt
 	p += step
-	f["sta"] = maxf(0.0, float(f["sta"]) - step.length() * (0.22 + 0.068 * dash) * float(c["drain"]) * (1.5 if i == 1 and weak == "folego" else 1.0))
+	if st != "saque":
+		f["sta"] = maxf(0.0, float(f["sta"]) - step.length() * (0.22 + 0.068 * dash) * float(c["drain"]) * (1.5 if i == 1 and weak == "folego" else 1.0))
 	var bx := 7.5 if kind == "tenis" else (3.0 if kind == "badminton" else (2.85 if kind == "squash" else 2.2))
 	p.x = clampf(p.x, -bx, bx)
 	if kind == "squash":
@@ -2229,7 +2234,10 @@ func _walk(i: int, dt: float) -> void:
 ## Velocidade de caminhada até um lugar, freando ao chegar.
 func _caminha(p: Vector3, l: Vector3, v: float) -> Vector3:
 	var d := Vector3(l.x - p.x, 0, l.z - p.z)
-	return d.limit_length(1.0) * minf(v, maxf(0.55, d.length() * 3.0)) if d.length() > 0.10 else Vector3.ZERO
+	# Começa a frear ainda no trote. A desaceleração disponível fora do
+	# rali é 5,5 m/s² (4,45 no plano defensivo), independente da distância.
+	var dist := d.length()
+	return d.normalized() * minf(v, minf(3.0 * dist, sqrt(8.5 * dist))) if dist > 0.07 else Vector3.ZERO
 
 
 ## Squash: para onde ir depois de bater sem ficar no caminho do rival até a bola.
@@ -2283,7 +2291,7 @@ func _pose(dt: float) -> void:
 				f["stroke"] = ""
 		a.rotation.y = base + float(f["yaw"])
 		if str(f["stroke"]) != "" and float(f["k"]) >= 0.0:
-			f["yaw"] = lerpf(float(f["yaw"]), 0.0, 1.0 - exp(-dt * 16.0))
+			f["yaw"] = lerp_angle(float(f["yaw"]), 0.0, 1.0 - exp(-dt * 16.0))
 			var keys: Array = {"fore": Strokes.FOREHAND, "back": Strokes.BACKHAND, "smash": Strokes.SMASH, "serve": Strokes.SERVE}[f["stroke"]]
 			var ct: Variant = null
 			if f["ct"] != null and st != "saque":
@@ -2336,6 +2344,8 @@ func _pose(dt: float) -> void:
 						r["hr"] = Vector3(-0.20, 0.92, 0.30)
 				_base(i, f, r, v, dt, a, 1.0)
 				a.set_rig(r, 0.18)
+		# Ao trocar de lado, volta pelo arco curto mesmo se a passada cruzou ±π.
+		f["yaw"] = wrapf(rotate_toward(a.rotation.y - base, float(f["yaw"]), 13.5 * dt), -PI, PI)
 		a.grip = [0.4, 1.0]
 		# os olhos acompanham a bola (ou a peteca) durante o jogo
 		a.look = ball.global_position if ball != null and ball.visible and ball.is_inside_tree() and a.global_position.distance_to(ball.global_position) > 0.7 else null

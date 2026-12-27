@@ -582,13 +582,9 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 			var theta := atan2(p.x, p.z - hc.z - 0.01)
 			var th := absf(theta)
 			var dy := (p.y - eye_y) / u
-			var line := 0.0625 + 0.006 * exp(-pow((th - 0.62) / 0.16, 2.0))
-			line += HairCards.line_shift(theta, line_profile)
+			var line := HairCards.hairline(theta, line_profile)
 			if rooted:
 				line -= 0.003
-			line = lerpf(line, -0.004, smoothstep(0.85, 1.2, th))
-			line = lerpf(line, 0.008, smoothstep(1.3, 1.55, th))
-			line = lerpf(line, -0.074, smoothstep(1.75, 2.4, th))
 			sc = smoothstep(line - 0.004, line + 0.010, dy) * (1.0 - smoothstep(0.1, 0.5, mear[r]))
 			if fade > 0.0:
 				# A máquina sobe pela têmpora e contorna a orelha até a nuca.
@@ -596,6 +592,12 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 				var rim := 0.009 + 0.043 * fade - 0.066 * smoothstep(1.5, 2.75, th)
 				sc *= 1.0 - temple * fade * (1.0 - smoothstep(rim - 0.037, rim + 0.023, dy)) * 0.94
 			if has_beard and th < 1.70:
+				# Costeleta contínua entre a barba e a máquina. No alto
+				# quem dá a textura é o pelo curto do couro cabeludo.
+				if bstyle in ["cheia", "longa", "sem_bigode", "costeleta"]:
+					var outer := smoothstep(0.95, 1.15, th) * (1.0 - smoothstep(1.29, 1.42, th))
+					var tail := smoothstep(-0.033, -0.005, dy) * (1.0 - smoothstep(0.019, 0.043, dy))
+					sc = maxf(sc, outer * tail * 0.93 * (1.0 - smoothstep(0.04, 0.33, mear[r])))
 				be = _beard_mask(bstyle, absf(p.x) / u, (p.y - lip_y) / u, th, jaw_h, whisker)
 				be *= (1.0 - smoothstep(0.02, 0.28, mlip[r])) * (1.0 - smoothstep(0.10, 0.36, mear[r]))
 		col[r] = Color(smoothstep(0.15, 0.7, mlip[r]), smoothstep(0.2, 0.7, mnail[r]), sc, be)
@@ -631,7 +633,15 @@ static func _beard_mask(style: String, x: float, y: float, th: float, jaw_h: flo
 	# O volume diminui junto ao pescoço. A costeleta transita
 	# para o desenho do maxilar sem um degrau horizontal.
 	var taper_neck := smoothstep(neck - 0.004, neck + 0.014, y)
+	# A costeleta é estreita junto à orelha e se abre antes de
+	# alcançar a mandíbula. Antes a barba acabava numa ponta solta.
+	var temple_line := 0.84 + 0.13 * smoothstep(0.018, 0.064, y)
+	var ear_line := 1.24 + 0.041 * smoothstep(0.014, 0.043, y)
+	var burns := smoothstep(temple_line, temple_line + 0.16, th)
+	burns *= (1.0 - smoothstep(ear_line, ear_line + 0.10, th))
+	burns *= smoothstep(-0.007, 0.018, y) * (1.0 - smoothstep(0.050, 0.078, y))
 	var jaw := maxf(cheek, maxf(chin, soul * 0.86)) * (0.63 + 0.37 * taper_neck)
+	jaw = maxf(jaw, 0.87 * burns)
 	match style:
 		"bigode": return moustache * outline
 		"costeleta": return side * smoothstep(-0.018 + jaw_h * 0.016, 0.004 + jaw_h * 0.016, y) * cheek * outline
@@ -1115,7 +1125,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
 					# sobrancelha mais cheia ou mais fina, de pessoa para pessoa
 					m = m.duplicate()
-					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(1.16, 2.05, float(spec["sobrancelha"])))
+					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(1.46, 2.24, float(spec["sobrancelha"])))
 		if m is ShaderMaterial and int(sf["fmt"]) >> Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT & 7 != 0:
 			FineHead.setup(m)
 		mesh.surface_set_material(k, m)
@@ -1176,7 +1186,7 @@ static func _hair_proc(tx: Texture2D) -> float:
 ## Mede no esqueleto final, depois da IK e também no replay. A velocidade
 ## angular distingue a flexão da extensão mesmo quando o ângulo é igual.
 ## Os últimos ângulos brutos não dependem do limiar de envio ao shader.
-static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0, air := 0.0) -> void:
+static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0, air := 0.0, detail := 1.0) -> void:
 	var sk: Skeleton3D = b["skeleton"]
 	var gp: Array = b["bones"]
 	var a := Vector4.ZERO
@@ -1203,12 +1213,20 @@ static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0, air := 0.
 		var bend := Quaternion.IDENTITY.angle_to(sk.get_bone_pose_rotation(middle))
 		tension[s] = smoothstep(0.28, 1.16, bend)
 		tension[s + 2] = smoothstep(0.10, 0.66, -sk.get_bone_pose_rotation(Bn.DEDOS_PE_E + s).get_euler().x)
-	var first := last.size() != 10
+	# A caixa torácica trabalha em relação à bacia. Girar o atleta
+	# inteiro não deve contrair o abdômen nem vincar a camisa.
+	var chest := sk.get_bone_pose_rotation(Bn.COLUNA) * sk.get_bone_pose_rotation(Bn.PEITO)
+	var up := chest * Vector3.UP
+	var front := chest * Vector3.BACK
+	var brace := clampf(0.38 * load.z + 0.24 * maxf(tension.x, tension.y) + 0.55 * absf(up.z) + 0.37 * absf(front.x), 0.0, 1.0)
+	var trunk := Vector4(1.85 * up.z, 2.85 * up.x, 1.65 * front.x, brace).clampf(-1.0, 1.0)
+	var first := last.size() != 12
 	var drive := Vector4.ZERO
 	if first:
-		last.assign([a, c, drive, load, angles, drive, tension, c, load, tension])      # enviados; depois o estado de cada ativação
+		last.assign([a, c, drive, load, angles, drive, tension, c, load, tension, trunk, trunk])      # enviados; depois o estado de cada ativação
 	elif dt > 0.0 and dt <= 0.16:
 		# o músculo liga em uns 40 ms e leva o triplo para soltar
+		trunk = _activate(last[11], trunk, dt)
 		tension = _activate(last[9], tension, dt)
 		c = _activate(last[7], c, dt)
 		load = _activate(last[8], load, dt)
@@ -1220,12 +1238,14 @@ static func flex(b: Dictionary, last: Array, dt := 0.0, effort := 0.0, air := 0.
 	last[8] = load
 	load.w = air                     # peito cheio ou vazio (Acabamento)
 	last[9] = tension
+	last[11] = trunk
 	var mi: MeshInstance3D = b["mesh"]
-	_flex_param(mi, last, 0, &"dobra", a, first)
-	_flex_param(mi, last, 1, &"forca", c, first)
-	_flex_param(mi, last, 2, &"impulso", drive, first)
-	_flex_param(mi, last, 3, &"carga", load, first)
-	_flex_param(mi, last, 6, &"pegada", tension, first)
+	_flex_param(mi, last, 0, &"dobra", a * detail, first)
+	_flex_param(mi, last, 1, &"forca", c * detail, first)
+	_flex_param(mi, last, 2, &"impulso", drive * detail, first)
+	_flex_param(mi, last, 3, &"carga", load * detail, first)
+	_flex_param(mi, last, 6, &"pegada", tension * detail, first)
+	_flex_param(mi, last, 10, &"torso_load", trunk * detail, first)
 
 
 static func _activate(from: Vector4, to: Vector4, dt: float) -> Vector4:

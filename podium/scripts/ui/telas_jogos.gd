@@ -183,7 +183,10 @@ static func table(g: Node, h: Hud) -> void:
 	for i in mini(m.size(), per * 2):
 		h.al = 1.0
 		var dx := Ui.enter(h, g.t, i % per)
-		_medal_row(h, M + (i / per) * (cw + 70.0) + dx, top + 38 + (i % per) * 40, cw, i + 1, m[i], m[i][0] == mine)
+		# Como no programa, reserve a última linha para o país do jogador
+		# se o aumento da interface deixou sua posição fora do quadro.
+		var row := pos - 1 if i == per * 2 - 1 and pos > per * 2 else i
+		_medal_row(h, M + (i / per) * (cw + 70.0) + dx, top + 38 + (i % per) * 40, cw, row + 1, m[row], m[row][0] == mine)
 	h.al = 1.0
 	Ui.foot(h, "{ok} continua")
 
@@ -431,20 +434,38 @@ static func _cabinet(g: Node, h: Hud, top: float) -> void:
 	h.draw_rect(Rect2(h.W - M - 340, top + 46, 340, 7), Color(1, 1, 1, 0.16))
 	h.draw_rect(Rect2(h.W - M - 340, top + 46, 340.0 * done / DB.sports.size(), 7), Hud.GOLD)
 	var y0 := top + 92.0
-	var cols := 10
+	# Com 51 esportes, dez colunas jogavam o futebol de areia no rodapé.
+	var rows := 5
+	var cols := ceili(float(by.size()) / rows)
 	var cw := (h.W - 2 * M) / cols
-	var ch := (h.H - y0 - 96.0) / 5.0
+	var ch := (h.H - y0 - 96.0) / rows
 	var i := 0
 	for s: String in by:
 		var c := Vector2(M + (i % cols + 0.5) * cw, y0 + (i / cols) * ch)
 		var b: Array = by[s]
 		var col: Color = Brand.LANES[int(b[2]) - 1] if int(b[2]) <= 3 else Color(1, 1, 1, 0.38)
 		var low := ch < 80.0
-		var ih := minf(52.0, ch - (28.0 if low else 50.0))
+		var ih := minf(52.0, ch - (38.0 if low else 57.0))
 		h.icon(s, c + Vector2(0, ih * 0.5 + 2), ih, col)
-		h.text(c + Vector2(0, ih + 18), s, 16, Hud.WHITE if int(b[2]) <= 3 else Hud.DIM, "texto_forte", 0, 0, cw - 12)
+		var ink := Hud.WHITE if int(b[2]) <= 3 else Hud.DIM
+		var mid := c + Vector2(0, ih + 20)
+		# Nomes compostos ganham duas linhas antes de reduzir o corpo da fonte.
+		if s.contains(" ") and h.text_w(s, 14, "texto_forte") > cw - 8:
+			var cut := s.find(" ")
+			var widest := INF
+			for j in s.length():
+				if s[j] != " ":
+					continue
+				var longest := maxf(h.text_w(s.left(j), 14, "texto_forte"), h.text_w(s.substr(j + 1), 14, "texto_forte"))
+				if longest < widest:
+					cut = j
+					widest = longest
+			h.text(mid - Vector2(0, 7), s.left(cut), 14, ink, "texto_forte", 0, 0, cw - 8)
+			h.text(mid + Vector2(0, 7), s.substr(cut + 1), 14, ink, "texto_forte", 0, 0, cw - 8)
+		else:
+			h.text(mid, s, 16, ink, "texto_forte", 0, 0, cw - 8)
 		if not low:
-			h.text(c + Vector2(0, ih + 37), "%d de %d" % [b[1], b[0]], 15, Hud.DIM, "texto")
+			h.text(c + Vector2(0, ih + 43), "%d de %d" % [b[1], b[0]], 15, Hud.DIM, "texto")
 		i += 1
 
 

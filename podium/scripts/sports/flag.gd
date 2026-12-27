@@ -127,14 +127,17 @@ func _lineup() -> void:
 	play_n = PLAYS[rng.randi() % PLAYS.size()]
 	wp = [0, 0, 0, 0, 0]
 	var g := dz(off)
-	bp = Vector3(0, 0.12, g * los)
+	var spot := Vector3(0, 0.12, g * los)
+	_return_ball(bp, spot)
 	for m: Mover in all:
 		m.release()
 		m.stance = "base"
 		m.data["stun"] = 0.0
 		if ribbons.has(m):
 			(ribbons[m] as Node3D).visible = true
-		m.go(_spot(m), float(C["run"]))
+		# Quem volta do fundo do campo acelera desde a mudança de descida.
+		var line := _spot(m)
+		m.go(line, clampf(m.dist(line) / 4.2, float(C["run"]), float(C["sprint"])))
 		m.face = bp
 	# na defesa começa com quem pressiona o lançador: assim nenhum recebedor fica sem marcação
 	ctl = M[0][0]
@@ -156,15 +159,13 @@ func _tick(dt: float) -> void:
 	match st:
 		"armar":
 			bv = Vector3.ZERO
-			bp = Vector3(0, 0.12, dz(off) * los)
+			var moving := _returning()
+			if not moving:
+				bp = Vector3(0, 0.12, dz(off) * los)
 			for m: Mover in all:
 				m.face = bp
-			if st_t > 6.0:
-				for m: Mover in all:
-					if not m.at_goal(1.0):
-						m.p = m.goal
 			var there := all.all(func(m: Mover) -> bool: return m.at_goal(0.8))
-			if there and st_t > 1.0 and ((off == 0 and (Ctl.hit("a") or st_t > 7.0)) or (off == 1 and st_t > 1.8)):
+			if there and not moving and st_t > 1.0 and ((off == 0 and (Ctl.hit("a") or st_t > 7.0)) or (off == 1 and st_t > 1.8)):
 				_snap()
 		"morta":
 			bv = Vector3.ZERO

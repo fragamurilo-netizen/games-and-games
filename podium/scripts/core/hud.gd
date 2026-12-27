@@ -177,6 +177,8 @@ func _draw_msg(m: Dictionary) -> void:
 	var w := maxf(text_w(tx, sz, "cartaz"), text_w(m["sub"], 26, "texto_forte")) + 120.0
 	var hh := 108.0 if m["sub"] == "" else 146.0
 	var y := H * 0.26
+	if sport is Duel and not sport.live and sport.t-sport.table_since<5.2 and Hud.board_mode!=2:
+		y = minf(H*0.16,H*0.407-hh-28)
 	# faixa que abre do meio e some nas pontas; as três raias passam por baixo dela
 	var col := Color(NAVY, 0.90 * e)
 	var x0 := W * 0.5 - w * 0.5 * e

@@ -221,9 +221,9 @@ static func _pad_on(b: int) -> bool:
 
 
 ## Alavanca com zona morta redonda e resposta suave.
-static func _stick(ax: JoyAxis, ay: JoyAxis) -> Vector2:
+static func _stick(ax: JoyAxis, ay: JoyAxis, linear: bool = false) -> Vector2:
 	var v := Vector2(Input.get_joy_axis(dev, ax), Input.get_joy_axis(dev, ay))
-	return stick_vector(v, curve, dead)
+	return stick_vector(v, 0 if linear else curve, dead)
 
 
 ## A curva altera a força sem desviar o ângulo nas diagonais. A borda
@@ -267,7 +267,7 @@ static func gesture(v: Vector2) -> void:
 			flick = Vector2(v.x, -v.y).normalized()
 
 
-static func poll(dt := 1.0 / 60.0) -> void:
+static func poll(dt := 1.0 / 60.0, menu := false) -> void:
 	if keys.is_empty():
 		defaults()
 	_prev = _now
@@ -289,7 +289,9 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			d.x = float(_pad_on(JOY_BUTTON_DPAD_RIGHT)) - float(_pad_on(JOY_BUTTON_DPAD_LEFT))
 			d.y = float(_pad_on(JOY_BUTTON_DPAD_UP)) - float(_pad_on(JOY_BUTTON_DPAD_DOWN))
 			if d == Vector2.ZERO:
-				var ls := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
+				# Menus têm o mesmo limiar nas três curvas. A zona morta
+				# ainda protege a navegação de alavancas gastas.
+				var ls := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, menu)
 				d = Vector2(ls.x, -ls.y)
 		dir = d.limit_length(1.0)
 		for k: String in ACTIONS:

@@ -1,7 +1,9 @@
 shader_type spatial;
+#include "surface_filter.gdshaderinc"
 // Pista de skate: concreto alisado com juntas serradas, pintura gasta, granito encerado de tanto raspar, laterais de forma e calçada.
 // UV.x material (0 concreto, 1 pintura, 2 granito, 3 lateral, 4 degrau, 5 calçada, 6 azulejo), UV.y gasto de borda, UV2 metros na superfície.
 uniform sampler2D relevo : filter_linear_mipmap_anisotropic, repeat_enable;   // R, G normal; B aspereza; A cor
+uniform bool photo = false;
 varying flat float mt;
 varying vec3 wp;
 
@@ -19,8 +21,7 @@ float fb(vec2 p) { return n(p) * 0.52 + n(p * 2.17 + 7.1) * 0.30 + n(p * 4.6 + 3
 
 // linha fina que se repete a cada `passo`, com a largura do pixel quando está longe
 float grade(float x, float passo, float larg, float w) {
-	float d = abs(fract(x / passo + 0.5) - 0.5) * passo;
-	return clamp((larg * 0.5 - d) / w + 0.5, 0.0, 1.0) * min(1.0, larg / max(w * 0.7, 0.0001));
+	return seam_coverage(x, passo, larg, w);
 }
 
 void fragment() {
@@ -28,7 +29,7 @@ void fragment() {
 	vec2 p = UV2;
 	vec2 w = max(fwidth(p), vec2(0.0003));
 	float px = max(w.x, w.y);
-	float perto = clamp(1.3 - px * 130.0, 0.0, 1.0);
+	float perto = resolved_detail(px, 210.0);
 	float medio = clamp(1.4 - px * 22.0, 0.0, 1.0);
 	float uso = UV.y;
 	vec3 c = COLOR.rgb;
@@ -38,13 +39,20 @@ void fragment() {
 	vec4 t = texture(relevo, p * 0.62);
 	vec4 t2 = texture(relevo, p * 0.137 + 0.31);
 	float nuvem = fb(p * 0.42);
-	float graos = (h(floor(p * 380.0)) - 0.5) * perto;
+	float graos = (h(floor(p * 380.0)) - 0.5) * resolved_detail(px, 380.0);
 
 	if (m == 0 || m == 1 || m == 4) {
 		// concreto alisado: nuvens claras do desempeno, manchas e poros
 		vec3 k = c * (0.86 + 0.26 * nuvem) * (0.94 + 0.12 * t2.a) * (0.93 + 0.14 * t.a);
 		float polido = smoothstep(0.35, 0.75, fb(p * 0.9 + 3.0));
 		r = 0.66 - 0.20 * polido;
+		if (photo) {
+			// Matriz de cimento escurecida pelo tráfego, borda polida.
+			float pores = mix(t.a, t2.a, 0.38);
+			k *= 1.0 + (pores - 0.5) * (0.61 - 0.28 * polido);
+			r = mix(r, t.b, 0.54) + 0.12 * (0.5 - pores) - 0.11 * uso;
+			rn = 0.98;
+		}
 		k *= 1.0 + graos * 0.10;
 		if (m == 1) {
 			// tinta de piso: fina, falha onde a roda passa
@@ -85,7 +93,7 @@ void fragment() {
 	} else if (m == 2) {
 		// granito polido: cristais em três tamanhos; a quina escurece de cera
 		float g1 = h(floor(p * 210.0));
-		float g2 = n(p * 95.0);
+		float g2 = 0.5 + (n(p * 95.0) - 0.5) * resolved_detail(px, 95.0);
 		vec3 g = c * (0.82 + 0.30 * g2);
 		g = mix(g, vec3(0.030), step(0.86, g1) * perto * 0.85);
 		g = mix(g, vec3(0.72, 0.70, 0.67), step(g1, 0.12) * perto * 0.7);

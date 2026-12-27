@@ -205,7 +205,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	var indoor := kind == "interno"
 	var dark := kind == "noite"
 	e.tonemap_agx_white = 10.0 if indoor or dark else 12.0
-	e.tonemap_agx_contrast = 1.36 if indoor else 1.34
+	e.tonemap_agx_contrast = 1.34 if indoor else 1.31
 	e.tonemap_exposure *= 1.06 if indoor else 1.04
 	if Gfx.at(Gfx.ALTA):
 		# Reservar resolução para dedos e sola, sem perder a lateral oposta.
@@ -220,7 +220,28 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.ssao_radius = 0.32 if indoor else 0.28
 		e.ssao_intensity = 2.15 if indoor else 1.9
 		e.ssao_sharpness = 0.72
-		e.ssao_detail = 0.93
+		e.ssao_detail = 0.88
+		# Rejeitar luz vazada atrás dos jogadores e preservar a luz do rebote.
+		e.ssil_normal_rejection = 1.42
+		e.ssao_light_affect = 0.16
+		e.ssao_power = 1.34
+		e.glow_bloom = 0.0
+		if dark:
+			# Dois bancos de projetores. A luz de recorte fria vem da
+			# arquibancada oposta, sem uma segunda sombra dura sobre o campo.
+			sun.light_angular_distance = 1.28
+			sun.light_energy *= 0.89
+			sun.light_color = Color(1.0, 0.965, 0.91)
+			var bank := DirectionalLight3D.new()
+			bank.rotation_degrees = Vector3(-31.0, sun_yaw + 148.0, 0.0)
+			bank.light_energy = 0.68
+			bank.light_specular = 0.75
+			bank.light_color = Color(0.78, 0.89, 1.0)
+			bank.shadow_enabled = false
+			parent.add_child(bank)
+			e.ambient_light_energy *= 0.77
+			e.volumetric_fog_length = maxf(104.0, e.volumetric_fog_length)
+			e.volumetric_fog_anisotropy = 0.36
 	we.compositor = Borrao.compositor()
 	parent.add_child(we)
 	parent.add_child(sun)
@@ -258,7 +279,12 @@ static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 	m.set_shader_parameter("col2", Color.html(d[2]))
 	if RELIEF.has(d[0]):
 		var rl: Array = RELIEF[d[0]]
-		m.set_shader_parameter("relevo", Build.relief(rl[0]))
+		var relief: String = rl[0]
+		# Os mapas fotográficos de 1K só entram no cache quando a cena os usa.
+		if Gfx.at(Gfx.ALTA) and d[0] in [3, 5]:
+			relief = "foto_taco" if d[0] == 3 else "foto_concreto"
+			m.set_shader_parameter("photo", true)
+		m.set_shader_parameter("relevo", Build.relief(relief))
 		m.set_shader_parameter("rel_m", rl[1])
 		m.set_shader_parameter("rel_k", rl[2])
 		m.set_shader_parameter("rel_a", rl[3])

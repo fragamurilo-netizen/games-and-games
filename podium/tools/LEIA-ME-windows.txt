@@ -1,12 +1,22 @@
-PODIUM - versão 1.1 para Windows
+PODIUM - versão 1.3.0 para Windows
 
-1. Extraia o arquivo zip e abra Podium.exe.
-2. O programa não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador".
-   Clique em "Mais informações" e depois em "Executar assim mesmo".
+1. Extraia o arquivo zip. O programa não tem assinatura digital.
+2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
+   Siga as orientações de segurança do Windows ao abrir Podium.exe.
 3. No menu, "Prova livre" abre qualquer uma das 156 provas direto. Na lista, Q mostra as regras de cada esporte.
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
+
+Torneios e duração
+- Em Opções > Jogo, escolha Torneios de equipes > Grupos + eliminatórias. Vale nos Jogos e
+  na Prova livre padrão de futebol, vôlei de quadra e praia, basquete, 3x3, handebol, hóquei,
+  rúgbi e polo aquático. A pausa permite consultar a classificação. Treino, Elite e Série
+  preservam seus formatos. Os outros confrontos da rodada são simulados.
+- A opção Duração das partidas é independente. Para jogar o calendário todo mais rápido,
+  use Curta. Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas
+  raquetes. Cada torneio deve ser jogado até o fim antes de sair da prova.
+- O torneio adapta os grupos e as vagas de 2024. Os sorteios e desempates são simplificados.
 
 Futebol e basquete
 - Aperte Espaço pouco antes de receber. Sem indicar direção, você devolve para quem passou.
@@ -141,5 +151,12 @@ No intervalo, use esquerda e direita para ajustar o plano ou Enter para retomar 
 No replay, V alterna entre os ângulos da direção e da transmissão original. Q muda o ritmo. Enter pula.
 A narração combina os anúncios da arena e os comentários dos lances. Ajuste o volume do locutor em Opções.
 
-F3 mostra os quadros por segundo. Se estiver lento, baixe a Qualidade gráfica em Opções.
+F3 alterna o painel de desempenho. Mostra quadros por segundo, resolução interna, tempo de GPU
+quando disponível, chamadas de desenho e memória de vídeo estimada pelo motor. P95 é o tempo
+que 95% dos últimos 120 quadros não ultrapassaram. Para 60 quadros/s, a meta é 16,7 ms.
+A resolução automática reage à carga prolongada e dá tempo para a imagem estabilizar.
+O perfil Natural conserva os contornos sem grão ou separação de cores. Cinema simula uma lente.
+Nos replays dirigidos, a câmera abre espaço na direção do atleta e centraliza o contato.
+O ajuste de câmera estável reduz esse movimento. Em todas as curvas do controle, a navegação
+pelos menus usa o deslocamento original do analógico depois da zona morta.
 Precisa de placa de vídeo com Vulkan.

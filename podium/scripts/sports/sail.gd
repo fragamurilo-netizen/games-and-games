@@ -49,6 +49,9 @@ func _setup() -> void:
 	_world()
 	for i in people.size():
 		run.append(_boat(i))
+		# A apresentação já respeita o bordo de largada de cada barco.
+		run[i]["hd"] = wind_from(run[i]["p"]) + deg_to_rad(float(Q["up"])) * float(run[i]["tk"])
+		run[i]["slack"] = 0.6
 		_place(i, 0.0)
 	intro_len = 6.0
 	hype_base = 0.2
@@ -521,9 +524,6 @@ func _intro_cam(u: float) -> void:
 func _play() -> void:
 	gun = -16.0
 	hud.say("LARGADA EM LINHA", "Cruze a linha laranja só depois do sinal", Hud.GOLD, 2.6)
-	for i in run.size():
-		run[i]["hd"] = wind_from(run[i]["p"]) + deg_to_rad(float(Q["up"])) * float(run[i]["tk"])
-		run[i]["slack"] = 0.6
 
 
 func _tick(dt: float) -> void:

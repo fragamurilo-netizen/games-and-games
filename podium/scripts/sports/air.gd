@@ -1281,6 +1281,9 @@ func _dive_fly(c: Act, f: Fly, dt: float) -> void:
 		return
 	var done_now := _fly_step(f, dt, _inp(c, f))
 	if not c.ghost:
+		# O salto troca o pivô dos pés pelo centro de massa sem deslocar a pose anterior.
+		if f.air_t <= dt + 0.000001:
+			f.a.muda_base(f.com, PI if f.back else 0.0)
 		_fly_pose(f, "salto")
 	if done_now:
 		f.t_in = c.clock

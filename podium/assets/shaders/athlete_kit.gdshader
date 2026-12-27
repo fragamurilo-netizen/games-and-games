@@ -721,9 +721,40 @@ void fragment() {
 	if (design == CUT_AQUATIC || design == CUT_POLO || design == CUT_NEOPRENE) {
 		amt *= 0.32;
 	}
+	// A simulação entrega o encurtamento dos fios e a elevação
+	// normal em cada vértice. Os vincos aparecem sobre as dobras
+	// do próprio uniforme. A tinta e as costuras ficam no molde.
+	float bunch = smoothstep(0.004, 0.12, cloth_response.x);
+	float tight = smoothstep(0.008, 0.15, -cloth_response.x);
+	float lift = cloth_response.y;
+	float response = (tie || skirt ? 0.0 : loose) * (1.0 - 0.48 * fabric_water);
+	float load = response * (0.38 * bunch - 0.46 * tight);
+	amt = clamp(amt * (1.0 + load), 0.0, 1.0);
+	if (response > 0.02 && !canvas && c0.z < 0.44) {
+		float side = smoothstep(-0.03, 0.03, x);
+		float thigh = mix(forca.w, forca.z, side);
+		float flank = (2.0 * side - 1.0) * torso_load.y;
+		float front = smoothstep(-0.050, 0.064, c0.y);
+		float turn = torso_load.z * (front * 2.0 - 1.0);
+		float gather = bottom ? thigh * front : max(0.0, flank + (2.0 * front - 1.0) * torso_load.x);
+		// A prega nasce na lateral da coxa que sobe ou na diagonal
+		// entre o cós e a axila quando o peito gira sobre o quadril.
+		float distance_m = bottom ? c1.y * limbs_m : (c1.z - bot_waist) * torso_m;
+		float panel = bottom ? gomo(distance_m, 0.16, 0.11) : gomo(distance_m, 0.066, 0.128);
+		float width = smoothstep(0.018, 0.110, abs(x));
+		float roll = response * panel * (0.30 + 0.70 * width) * (1.0 - tight);
+		roll *= min(1.0, 0.80 * bunch + 0.61 * gather + (bottom ? 0.0 : 0.45 * abs(turn)));
+		roll *= (1.0 - smoothstep(0.003, 0.012, span));
+		float slope = bottom ? -0.37 + 0.22 * thigh : 0.24 * turn;
+		float path = distance_m + slope * (bottom ? abs(x) : x) + 0.010 * lift;
+		float phase = path * 132.0 + seed * 5.1 + sin(27.0 * x + 13.0 * c0.y);
+		float fold = cos(phase) + 0.32 * sin(1.67 * phase + 2.7);
+		ridge += 0.00165 * roll * fold;
+		c *= 1.0 - 0.13 * roll * max(-fold, 0.0);
+	}
 	// Em malhas elásticas, a tração abre a trama e desfaz vincos.
 	// Nas peças de compressão o debrum envolve o quadríceps e o bíceps.
-	float stretch = (1.0 - loose) * clamp(tensa, 0.0, 1.0);
+	float stretch = (1.0 - loose) * clamp(tensa, 0.0, 1.0) + 0.24 * response * tight;
 	amt *= 1.0 - 0.47 * stretch - 0.28 * fabric_water;
 	if (!skirt && loose < 0.10 && (bottom || c0.z > 0.5) && d < 0.044) {
 		float spacing = stitch(d - trim_w - 0.012, 0.0024, span);
@@ -866,8 +897,9 @@ void fragment() {
 		grains = grit(c, ridge, m + vec2(seed, seed * 0.74), zone, fabric_water, px_m);
 	}
 	if (!FRONT_FACING) {
-		NORMAL = -NORMAL;
-		c *= 0.4;
+		// No Forward+ a normal já acompanha o verso da peça.
+		// A trama deixa passar mais luz na malha esportiva que no judogi.
+		c *= canvas ? 0.46 : (0.58 + 0.10 * buraco);
 	}
 	NORMAL = sewn_normal(NORMAL, VERTEX, ridge * (1.0 - smoothstep(0.003, 0.010, span)));
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, (canvas ? 1.02 : 0.94) * amt);
@@ -889,8 +921,21 @@ void fragment() {
 	finish = mix(finish, 0.88 - 0.28 * fabric_water, grains);
 	ROUGHNESS = mix(clamp(finish - 0.086 * welt - 0.05 * binding, 0.22, 0.97), 0.12, cris);
 	SPECULAR = mix(0.19 - 0.061 * nap + 0.042 * welt + 0.12 * coating + 0.043 * film + 0.31 * bead, 0.9, cris);
-	RIM = mix(0.035, 0.071, loose) * (1.0 - coating);
-	RIM_TINT = 0.86;
-	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);
+	// Fibras erguidas espalham luz rasante. A sombra no vale da
+	// dobra apaga esse brilho. Uma peça de cetim retém um reflexo
+	// estreito, que acompanha o sentido do fio.
+	float valley = amt * (1.0 - smoothstep(0.17, 0.61, fo.a));
+	float fuzz = nap * (1.0 - 0.81 * fabric_water) * (1.0 - 0.72 * valley);
+	fuzz *= 1.0 - 0.20 * response * tight;
+	RIM = (canvas ? 0.108 : mix(0.037, 0.081, loose)) * fuzz;
+	RIM_TINT = 0.79;
+	BACKLIGHT = ALBEDO * (canvas ? 0.014 : (0.042 + 0.065 * buraco)) * nap;
+	vec3 thread = dFdy(VERTEX) * dFdx(warp.x) - dFdx(VERTEX) * dFdy(warp.x);
+	vec2 flow = vec2(dot(thread, TANGENT), dot(thread, BINORMAL));
+	float span_sq = dot(flow, flow);
+	ANISOTROPY = (satin ? 0.29 : 0.056 * nap) * (1.0 - film) * step(1e-22, span_sq);
+	ANISOTROPY_FLOW = span_sq > 1e-22 ? flow * inversesqrt(span_sq) : vec2(0.0, 1.0);
+	AO = mix(1.0, clamp(0.50 + 0.7 * fo.a, 0.0, 1.0), amt);
+	AO *= 1.0 - 0.16 * response * bunch * (0.5 - 0.5 * lift);
 	AO_LIGHT_AFFECT = 0.3;
 }

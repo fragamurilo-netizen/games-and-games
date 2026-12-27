@@ -780,6 +780,11 @@ static func boxing_glove(c: Color, lado := 1.0) -> MeshInstance3D:
 ## O eixo entre indicador e mínimo orienta as placas do dorso. O látex
 ## acompanha os dedos pelas próprias falanges, preservando o gesto de pegar.
 static func keeper_gloves(a: Athlete, c := Color("#f4f4f4"), c2 := Color("#1c1c22")) -> void:
+	# O elenco da casa permanece entre partidas. A montagem da nova
+	# rodada não deve empilhar outra luva em cada falange.
+	if a.has_meta("keeper_gloves"):
+		return
+	a.set_meta("keeper_gloves",true)
 	for side: int in [1, -1]:
 		var hand := Bn.MAO_E if side == 1 else Bn.MAO_D
 		var wrist: Vector3 = a.gp[hand]

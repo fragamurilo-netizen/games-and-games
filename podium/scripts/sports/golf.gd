@@ -382,6 +382,8 @@ func _load_hole(n: int) -> void:
 	wind = Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized() * rng.randf_range(0.5, byd(2.5, 4.0, 5.5))
 	_build_hole(r)
 	bp = Vector3(0, _h(0, 0) + BR, 0)
+	ball.position = bp
+	_stance(A(), bp, atan2(flag.z, flag.x))
 	strokes = 0
 	holed_out = false
 	for k in riv.size():
@@ -1252,6 +1254,7 @@ func _rival_go(q: Dictionary) -> void:
 		fin = true
 		n = int(H["par"]) + 5
 	a.visible = true
+	_routes.erase(i)
 	_stance(a, p, float(pl["ang"]))
 	(q["ball"] as Node3D).visible = true
 	(q["ball"] as Node3D).position = p
@@ -1312,30 +1315,32 @@ func _rival_tick(dt: float) -> void:
 		after(0.5, _rival_next)
 
 
-## Rival parado ao lado da bola dele (ou atrás do tee, antes da saída).
+## O rival espera atrás do tee e dá espaço após bater.
 func _rival_idle(q: Dictionary, tee: bool) -> void:
 	var a := ath[int(q["i"])]
 	var p: Vector3 = q["p"]
 	var rb: Node3D = q["ball"]
 	if tee:
+		_routes.erase(int(q["i"]))
 		a.position = Vector3(p.x - 3.0, _h(p.x - 3.0, p.z * 1.6), p.z * 1.6)
 		a.rotation.y = PI * 0.5
 		rb.visible = false
 	else:
-		var d := Vector2(flag.x - p.x, flag.z - p.z).normalized()
-		var s := Vector2(-d.y, d.x) * 0.9 - d * 0.4
-		if _surface(p.x, p.z) == "green":
-			# no green, sai da linha de quem vai bater
-			s = Vector2(-d.y, d.x) * 2.6 - d * 3.2
-		a.position = Vector3(p.x + s.x, _h(p.x + s.x, p.z + s.y), p.z + s.y)
-		a.rotation.y = atan2(d.x, d.y)
+		# A câmera ainda acompanha a bola. Deixe o jogador sair da linha
+		# no lugar da batida e só avance pelo campo no corte da próxima tacada.
+		var d := Vector2(flag.x - a.position.x, flag.z - a.position.z).normalized()
+		var side := Vector2(d.y, -d.x) * 1.4 - d * 0.6
+		var target := a.position + Vector3(side.x, 0, side.y)
+		target.y = _h(target.x, target.z)
+		leave_mark(int(q["i"]), target, atan2(d.x, d.y))
 	a.visible = tee or not bool(q["done"])
 	if q["stick"] != null:
 		(q["stick"] as Node3D).queue_free()
 		q["stick"] = null
 		q["kind"] = -1
 	a.grip = [0.3, 0.3]
-	a.play("parado")
+	if tee:
+		a.play("parado")
 
 
 ## Fecha o buraco: cartões do grupo (o que jogaram) e dos outros grupos (sorteio pela força).

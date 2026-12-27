@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "surface_filter.gdshaderinc"
 // Piso inteiro da quadra de tênis num plano só: acrílico com areia fina, linhas desenhadas pela medida oficial (nunca serrilham nem
 // brigam com o piso), desgaste onde se joga, marcas de sola e as marcas que a bola vai deixando na partida.
 uniform vec3 quadra : source_color = vec3(0.12, 0.27, 0.52);
@@ -22,14 +23,13 @@ float fb(vec2 p) { return n(p) * 0.55 + n(p * 2.17 + 7.1) * 0.28 + n(p * 4.6 + 3
 
 // quanto do ponto a faixa [a, b] cobre, com a borda na largura do pixel
 float faixa(float x, float a, float b, float w) {
-	return clamp((x - a) / w + 0.5, 0.0, 1.0) * clamp((b - x) / w + 0.5, 0.0, 1.0);
+	return stroke_coverage(x - 0.5 * (a + b), b - a, w);
 }
 
 void fragment() {
 	vec2 p = wp.xz;
 	vec2 w = max(fwidth(p), vec2(0.0004));
 	float px = length(w);
-	float near = clamp(1.25 - px * 110.0, 0.0, 1.0);
 	float mid = clamp(1.4 - px * 26.0, 0.0, 1.0);
 	vec2 a = abs(p);
 
@@ -39,7 +39,7 @@ void fragment() {
 	float r = 0.72;
 	c *= 0.955 + 0.09 * fb(p * vec2(0.55, 0.11) + 4.0);           // passadas do rodo ao longo da quadra
 	c *= 0.97 + 0.06 * fb(p * 0.9);
-	c *= 1.0 + (h(floor(p * 420.0)) - 0.5) * 0.12 * near;
+	c *= 1.0 + (h(floor(p * 420.0)) - 0.5) * 0.12 * resolved_detail(px, 420.0);
 
 	// ---- onde mais se pisa: linha de fundo, centro e linha de saque, mais claro e mais liso
 	float fundo = exp(-pow((a.y - 12.35) / 0.85, 2.0)) * exp(-pow(p.x / 3.1, 2.0));
@@ -75,7 +75,8 @@ void fragment() {
 			float cs = cos(m.z); float sn = sin(m.z);
 			vec2 q = vec2(d.x * cs - d.y * sn, d.x * sn + d.y * cs);
 			float e = length(q * vec2(1.0, 0.42) / 0.033);
-			float cobre = (1.0 - smoothstep(0.62, 1.08 + px * 20.0, e)) * (0.55 + 0.45 * n(p * 260.0));
+			float felt = 0.775 + 0.45 * (n(p * 260.0) - 0.5) * resolved_detail(px, 260.0);
+			float cobre = (1.0 - smoothstep(0.62, 1.08 + px * 20.0, e)) * felt;
 			c = mix(c, vec3(0.70, 0.76, 0.52), cobre * m.w);
 			r += 0.12 * cobre * m.w;
 		}
@@ -88,15 +89,19 @@ void fragment() {
 	L = max(L, faixa(a.x, 4.065, 4.115, w.x) * ate_fundo);
 	L = max(L, faixa(a.y, 11.785, 11.885, w.y) * faixa(a.x, -1.0, 5.485, w.x));
 	L = max(L, faixa(a.y, 6.35, 6.40, w.y) * faixa(a.x, -1.0, 4.115, w.x));
-	L = max(L, faixa(a.x, -1.0, 0.025, w.x) * faixa(a.y, -1.0, 6.40, w.y));
-	L = max(L, faixa(a.x, -1.0, 0.025, w.x) * faixa(a.y, 11.685, 11.885, w.y));
-	float falha = 0.16 * smoothstep(0.5, 0.85, fb(p * 3.1 + 2.0)) + 0.22 * uso * n(p * 46.0) * mid;
-	c = mix(c, tinta * (0.95 + 0.05 * n(p * 90.0)), L * (1.0 - falha));
+	float center = faixa(p.x, -0.025, 0.025, w.x);
+	L = max(L, center * faixa(a.y, -1.0, 6.40, w.y));
+	L = max(L, center * faixa(a.y, 11.685, 11.885, w.y));
+	float rub = 0.5 + (n(p * 46.0) - 0.5) * resolved_detail(px, 46.0);
+	float falha = 0.16 * smoothstep(0.5, 0.85, fb(p * 3.1 + 2.0)) + 0.22 * uso * rub * mid;
+	float paint = 0.975 + 0.05 * (n(p * 90.0) - 0.5) * resolved_detail(px, 90.0);
+	c = mix(c, tinta * paint, L * (1.0 - falha));
 	r = mix(r, 0.62, L);
 
 	// ---- areia do acrílico no relevo
 	vec4 t1 = texture(relevo, p / 0.24);
 	vec4 t2 = texture(relevo, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 0.41 + 0.37);
+	t2.xy = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * (t2.xy - 0.5) + 0.5;
 	vec4 t = mix(t1, t2, 0.5);
 	c *= mix(1.0, 0.80 + 0.40 * t.a, 0.55 * mid);
 	vec2 g = (t.xy * 2.0 - 1.0) * 0.42 * (1.0 - 0.35 * L) * clamp(1.5 - px * 40.0, 0.0, 1.0);
@@ -104,6 +109,6 @@ void fragment() {
 	g += vec2(n(p * 0.7) - 0.5, n(p * 0.7 + 40.0) - 0.5) * 0.012;
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz);
 	ALBEDO = c;
-	ROUGHNESS = clamp(r + (t.b - 0.5) * 0.18 + 0.10 * (1.0 - near) * 0.0, 0.05, 1.0);
+	ROUGHNESS = clamp(r + (t.b - 0.5) * 0.18, 0.05, 1.0);
 	SPECULAR = 0.34;
 }

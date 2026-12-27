@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 uniform vec2 iris_shape = vec2(0.0); // diâmetro e contraste do contorno
 uniform float iris_seed = 0.0;
+instance uniform vec4 eye_axis : instance_index(7) = vec4(0.0);
 global uniform float stadium_rain;
 uniform vec3 iris_col : source_color = vec3(0.25, 0.14, 0.08);
 #include "athlete_light.gdshaderinc"
@@ -88,7 +89,15 @@ void fragment() {
 		// baixo recebem menos luz e aparecem atrás dos incisivos de cima.
 		float deep = smoothstep(0.06, 0.59, fundura);
 		float light_in = (1.0 - 0.95 * deep) * mix(0.23, 0.86, smoothstep(0.01, 0.57, expose));
-		light_in *= mix(0.19, 1.0, smoothstep(0.0, 0.23, expose));
+		light_in *= mix(0.16, 1.0, smoothstep(0.0, 0.22, expose));
+		// O lábio encobre a raiz. A borda da coroa recebe rebote
+		// do lábio de baixo na abertura discreta de um sorriso.
+		float opening = smoothstep(0.06, 0.30, expose);
+		float tooth_tip = 1.0 - smoothstep(0.06, 0.68, COLOR.r);
+		if (!lingua && !gengiva && UV2.y < 0.5) {
+			light_in += 0.19 * opening * tooth_tip * (1.0 - deep);
+			c += vec3(0.015, 0.009, 0.005) * tooth_tip * opening;
+		}
 		if (UV2.y > 0.5 && !lingua) {
 			light_in *= 0.75;
 		}
@@ -105,8 +114,12 @@ void fragment() {
 		float veins = 1.0 - smoothstep(0.006, 0.075, abs(fract(vessel) - 0.5));
 		veins *= 1.0 - smoothstep(0.03, 0.19, fwidth(UV2.x));
 		c = mix(c, vec3(0.56, 0.19, 0.13), veins * 0.36 * smoothstep(0.51, 1.12, r));
-		float corner = smoothstep(0.47, 1.12, -UV2.x * (UV.x - UV.y));
-		c *= mix(vec3(1.0),vec3(0.98,0.70,0.67),corner);
+		// O canto interno e a película lacrimal estão na órbita,
+		// enquanto a íris e os vasos giram com o globo.
+		vec2 spin = mix(eye_axis.zw, eye_axis.xy, UV.x);
+		vec2 orbit = UV2 + spin * sqrt(max(0.0, 1.0 - dot(UV2, UV2)));
+		float corner = smoothstep(0.46, 1.06, -orbit.x * (UV.x - UV.y));
+		c *= mix(vec3(0.89, 0.92, 0.95),vec3(0.89,0.53,0.48),corner);
 		// a íris ocupa um pouco mais do olho aberto: menos branco em volta, olhar menos arregalado
 		// A íris fica atrás da superfície da córnea. O deslocamento depende
 		// da incidência do olhar e some junto ao limbo.
@@ -153,12 +166,16 @@ void fragment() {
 		// sombra da pálpebra de cima
 		float blink = clamp(dot(UV, expr_a.xy), 0.0, 1.0);
 		float shift_lid = 0.33 * blink + 0.076 * expr_a.w - 0.085 * expr_a.z + 0.38 * expr_k.z;
-		float lid = smoothstep(-0.15, 0.44, UV2.y + shift_lid);
-		c *= 1.0 - 0.66 * lid;
-		c *= 1.0 - 0.45 * smoothstep(0.55, 1.25, abs(UV2.x));
-		c *= 1.0 - 0.22 * (1.0 - smoothstep(-0.9, -0.3, UV2.y));
+		float lid = smoothstep(-0.15, 0.44, orbit.y + shift_lid + 0.18 * orbit.x * orbit.x);
+		c *= 1.0 - 0.68 * lid;
+		c *= 1.0 - 0.51 * smoothstep(0.48, 1.17, abs(orbit.x));
+		c *= 1.0 - 0.29 * (1.0 - smoothstep(-0.67, -0.25, orbit.y));
 		ALBEDO = c;
-		ROUGHNESS = 0.12 + 0.16 * smoothstep(0.45, 0.80, r);
+		// A frente da córnea é mais convexa que a esclera. A normal
+		// muda sem projetar o globo para fora das pálpebras.
+		float cornea = 1.0 - smoothstep(0.36, 0.58, r);
+		NORMAL = normalize(NORMAL + (NORMAL - axis) * (0.31 * cornea));
+		ROUGHNESS = 0.115 + 0.19 * smoothstep(0.45, 0.80, r);
 		SPECULAR = 0.37 * (1.0 - 0.64 * lid);
 		AO = 1.0 - 0.55 * lid;
 		AO_LIGHT_AFFECT = 0.62;
@@ -172,13 +189,18 @@ void fragment() {
 		// O menisco lacrimal acompanha a borda da pálpebra inferior.
 		vec2 soft = (UV2 + shift - vec2(-0.05, 0.12)) * vec2(1.22, 3.6);
 		float panel = (1.0 - smoothstep(0.20, 0.43, length(soft))) * (1.0 - lid);
-		float rim_y = UV2.y + 0.395 - 0.28 * UV2.x * UV2.x - 0.11 * expr_a.w;
-		float tear = (1.0 - smoothstep(0.003, 0.032 + aa, abs(rim_y))) * smoothstep(0.10, 0.24, -UV2.y);
+		float rim_y = orbit.y + 0.343 - 0.27 * orbit.x * orbit.x - 0.10 * expr_a.w;
+		float tear = (1.0 - smoothstep(0.003, 0.026 + aa, abs(rim_y))) * smoothstep(0.08, 0.19, -orbit.y);
 		// A lágrima se acumula junto ao canto interno. A faixa é
 		// mais estreita que o reflexo da arquibancada na córnea.
 		float wet_edge = tear * (0.093 + 0.098 * stadium_rain + 0.062 * expr_b.x);
-		float reflectance = 0.62 * hl + 0.035 * panel + 0.6 * wet_edge;
+		// Reflexo amplo do hemisfério em cima e faixa d'água na
+		// pálpebra de baixo. O piso fica escuro na metade inferior.
+		vec3 reflected = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+		float sky = smoothstep(-0.05, 0.33, reflected.y) * (1.0 - lid);
+		float reflectance = (0.57 * hl + 0.031 * panel + 0.029 * sky) * cornea;
+		reflectance += wet_edge * (0.67 + 0.34 * reflected.x);
 		EMISSION = vec3(0.85, 0.91, 1.0) * reflectance * (1.0 - blink) *
-				(1.0 - smoothstep(0.030, 0.075, aa)) * (1.0 - smoothstep(0.50, 0.84, r));
+				(1.0 - smoothstep(0.031, 0.084, aa)) * (1.0 - smoothstep(0.53, 0.95, abs(orbit.x)));
 	}
 }

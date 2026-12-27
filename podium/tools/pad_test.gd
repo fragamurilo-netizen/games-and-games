@@ -26,7 +26,18 @@ func _ready() -> void:
 	ok("direcional anda no menu", g.sel == 1)
 	await stick(JOY_AXIS_LEFT_Y, 1.0)
 	ok("alavanca anda no menu", g.sel == 2)
+	await tap(JOY_BUTTON_A)
+	ok("abre Meus atletas", g.state == "atletas")
+	await tap(JOY_BUTTON_B)
+	ok("volta para Meus atletas no menu", g.state == "menu" and g.sel == 2)
 	await stick(JOY_AXIS_LEFT_Y, 1.0)
+	await tap(JOY_BUTTON_A)
+	ok("abre a carreira", g.state == "recordes")
+	await tap(JOY_BUTTON_DPAD_RIGHT)
+	ok("muda de aba na carreira", g.ctab == 1)
+	await tap(JOY_BUTTON_B)
+	ok("volta para Carreira no menu", g.state == "menu" and g.sel == 3)
+	await tap(JOY_BUTTON_DPAD_DOWN)
 	await tap(JOY_BUTTON_A)
 	ok("abre as opções", g.state == "opcoes")
 	await tap(JOY_BUTTON_DPAD_UP)   # Voltar
@@ -61,7 +72,8 @@ func _ready() -> void:
 	await tap(JOY_BUTTON_B)
 	ok("B volta", g.state == "opcoes")
 	await tap(JOY_BUTTON_B)
-	ok("B volta ao menu", g.state == "menu")
+	ok("B volta ao menu", g.state == "menu" and g.sel == 4)
+	await tap(JOY_BUTTON_DPAD_UP)
 	await tap(JOY_BUTTON_DPAD_UP)
 	await tap(JOY_BUTTON_DPAD_UP)
 	await tap(JOY_BUTTON_A)
@@ -71,13 +83,22 @@ func _ready() -> void:
 	ok("ombro pula uma tela da lista", g.sel == 8)
 	await tap(JOY_BUTTON_LEFT_SHOULDER)
 	ok("ombro volta uma tela da lista", g.sel == 0)
-	# alavanca tremendo em volta do meio do curso conta um toque só
-	for v: float in [0.62, 0.55, 0.62, 0.55, 0.62]:
-		axis(JOY_AXIS_LEFT_Y, v)
-		await _wait(2)
-	ok("tremor da alavanca não repete", g.sel == 1)
-	axis(JOY_AXIS_LEFT_Y, 0.0)
-	await _wait(3)
+	# Mesmo limiar em todas as curvas. O segundo valor fica abaixo do
+	# limiar de entrada e acima do de retorno, então não há outro toque.
+	var previous_curve := Ctl.curve
+	var previous_dead := Ctl.dead
+	Ctl.dead = 0.18
+	for curve in Ctl.CURVES.size():
+		Ctl.curve = curve
+		g.sel = 0
+		for v: float in [0.62, 0.55, 0.62, 0.55, 0.62]:
+			axis(JOY_AXIS_LEFT_Y, v)
+			await _wait(2)
+		ok("tremor da alavanca não repete na curva %s" % Ctl.CURVES[curve], g.sel == 1)
+		axis(JOY_AXIS_LEFT_Y, 0.0)
+		await _wait(3)
+	Ctl.curve = previous_curve
+	Ctl.dead = previous_dead
 	g.sel = 0
 	await tap(JOY_BUTTON_A)
 	await _until(func() -> bool: return g.state == "prova" and g.sport != null)

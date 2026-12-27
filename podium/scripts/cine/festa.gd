@@ -42,6 +42,15 @@ func _em_campo(l: Array[Athlete]) -> Array[Athlete]:
 
 
 func _times(d: Duel, w: Athlete) -> void:
+	if d.cup != null and d.stage not in ["f","b"]:
+		# Uma vitória na última rodada também pode eliminar a seleção.
+		# Mantém os atletas em campo para a reação ao resultado da chave.
+		dur = 3.6
+		for a: Athlete in _em_campo(d.home):
+			if a != w:
+				a.glance_at(w,1.5)
+				a.feel("frustrado",0.50,1.6)
+		return
 	var venceu: bool = bool(d.log_txt[-1][1]) if not d.log_txt.is_empty() else true
 	# a festa é do time do jogador quando ele ganhou o último jogo; se perdeu, é dele a tristeza e do rival a roda
 	var a := _em_campo(d.home if venceu else d.away)

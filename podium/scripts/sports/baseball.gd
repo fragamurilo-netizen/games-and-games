@@ -157,15 +157,12 @@ func _spots() -> Array:
 
 
 func _place_intro() -> void:
-	for s in 2:
-		for i in 9:
-			var a: Athlete = team(s)[i]
-			var d := Vector3(0.7071, 0, 0.7071) if s == 0 else Vector3(0.7071, 0, -0.7071)
-			a.position = d * (4.0 + i * 1.25) + Vector3(1.2, 0, 0.0)
-			a.rotation.y = -PI / 2 + (0.5 if s == 0 else -0.5)
+	for side in [home, away]:
+		for a: Athlete in side:
 			a.play("parado", {"from": rng.randf() * 2.0})
-			_wear(a, true)
-	club.position = Vector3(0.2, 0.04, -1.3)
+	top_side = 0 if stage == "s" else 1
+	_half()
+	_anim(0.0)
 
 
 func _intro_cam(u: float) -> void:
@@ -175,6 +172,9 @@ func _intro_cam(u: float) -> void:
 # ------------------------------------------------------------------ andamento do jogo
 
 func _match() -> void:
+	if log_txt.is_empty() and st == "pausa":
+		_announce_half()
+		return
 	inn = 1
 	half = 0
 	lines = [[], []]
@@ -215,10 +215,15 @@ func _half() -> void:
 		for k in n:
 			var who_i := posmod(int(order[bat_side]) - 1 - k, 9)
 			_add_runner(ot[who_i], 2 - k)
-	var nm := "%dª ENTRADA" % inn if inn <= maxinn else "ENTRADA EXTRA"
-	hud.say(nm, ("VOCÊS REBATEM" if ours() else "VOCÊS ARREMESSAM"), Hud.TEAL if ours() else Hud.GOLD, 1.5)
 	batter = null
 	_next_batter(1.4)
+	if live:
+		_announce_half()
+
+
+func _announce_half() -> void:
+	var nm := "%dª ENTRADA" % inn if inn <= maxinn else "ENTRADA EXTRA"
+	hud.say(nm, ("VOCÊS REBATEM" if ours() else "VOCÊS ARREMESSAM"), Hud.TEAL if ours() else Hud.GOLD, 1.5)
 
 
 func _bench(a: Athlete, i: int) -> void:
@@ -258,7 +263,8 @@ func _reset_play() -> void:
 		m.goal = q
 		m.y = 0.0
 		m.face = Vector3(0, 0, 0) if int(m.data["i"]) != 1 else Vector3(20, 0, 0)
-		m.yaw = -PI / 2 if int(m.data["i"]) != 1 else PI / 2
+		m.yaw = atan2(-q.x, -q.z)
+	_show_field()
 	batter.position = Vector3(-0.36, 0, 1.06 if lefty() else -1.06)
 	batter.rotation.y = PI if lefty() else 0.0
 	batter.visible = true
@@ -380,8 +386,8 @@ func _start_pitch(k: int, tgt: Vector2, scat: float) -> void:
 		wind_rel = 0.95
 		m.clip("lancamento_softbol", {"from": 0.10, "speed": 1.0, "blend": 0.15}, 1.9)
 	else:
-		m.face = null
-		m.yaw = PI
+		# O pé de apoio vira durante a preparação para o arremesso.
+		m.face = m.p + Vector3.FORWARD
 		wind_rel = 1.30
 		m.clip("lancamento_beisebol", {"from": 0.68, "speed": 1.2, "blend": 0.2}, 2.1)
 
@@ -979,14 +985,15 @@ func _anim(dt: float) -> void:
 		cp = pit["pt"]
 	for m: Mover in D:
 		var i := int(m.data["i"])
-		if i == 1 and st != "vivo" and draw_anim:
+		if i == 1 and st in ["pausa", "sinal", "gesto", "voo", "morta"] and m.at_goal() and m.p.x < 0.0 and draw_anim:
 			# receptor agachado leva a luva até a bola
 			var r := CROUCH.duplicate()
 			var tg := m.a.to_local(Vector3(-0.95, clampf(cp.y, 0.35, 1.15), clampf(cp.x, -0.4, 0.4)))
 			var w := smoothstep(0.0, 0.35, pt_t) if st == "voo" else (1.0 if st == "morta" and last_msg in ["bola", "k", "bb"] else 0.0)
 			r["hl"] = (r["hl"] as Vector3).lerp(tg, w)
 			m.a.position = m.p
-			m.a.rotation.y = PI / 2
+			m.yaw = rotate_toward(m.yaw, PI / 2, 7.0 * dt)
+			m.a.rotation.y = m.yaw
 			m.a.set_rig(r, 0.15)
 			continue
 		if st == "morta" and not hr and m.v.length() > 0.1:
@@ -997,7 +1004,7 @@ func _anim(dt: float) -> void:
 	for r: Dictionary in R:
 		if (st == "morta" and not r["out"]):
 			_run(r, dt)
-		_anim_runner(r)
+		_anim_runner(r, dt)
 
 
 func _anim_batter() -> void:
@@ -1022,7 +1029,7 @@ func _anim_batter() -> void:
 	_bat_pose(batter, club, Strokes.BAT, tk, 0.48, float(sw.get("y", 0.9)), 0.98, lefty())
 
 
-func _anim_runner(r: Dictionary) -> void:
+func _anim_runner(r: Dictionary, dt: float) -> void:
 	var a: Athlete = r["a"]
 	var s := float(r["s"])
 	if r["bat"] and s <= 0.004 and not r["out"]:
@@ -1043,7 +1050,10 @@ func _anim_runner(r: Dictionary) -> void:
 			# dois passos fora da base enquanto espera o arremesso
 			var n := base(int(r["goal"]) + 1) - base(int(r["goal"]))
 			p = base(int(r["goal"])) + n.normalized() * (1.0 if st == "sinal" else 2.0)
-	a.position = p
+	# Sai da caixa de rebatida e toma distância da base com passos.
+	# A posição oficial da corrida continua em r.s.
+	var before := a.position
+	a.position = before.move_toward(p, dt * (vrun + 1.1 if v > 0.0 else 2.8))
 	if not draw_anim:
 		return
 	if r["out"] and float(r["x"]) > 0.05:
@@ -1061,7 +1071,7 @@ func _anim_runner(r: Dictionary) -> void:
 			a.run_at(maxf(v, 1.0))
 	else:
 		a.rotation.y = lerp_angle(a.rotation.y, atan2(-p.x + 9.0, -p.z), 0.12)
-		a.run_at(0.0)
+		a.run_at(before.distance_to(a.position) / maxf(dt, 0.001))
 
 
 # ------------------------------------------------------------------ câmera e tela
@@ -1089,14 +1099,10 @@ func _camera(_dt: float) -> void:
 		return
 	if ours():
 		var c := Vector3(-3.05, 1.86, 0.42)
-		if cam.pos.distance_to(c) > 3.0:
-			cam.cut(c, Vector3(8.0, 0.72, 0.06), 44)
-		cam.to(c, Vector3(8.0, 0.72, 0.06), 44, 6.0)
+		_delivery_camera(c, Vector3(8.0, 0.72, 0.06), 44)
 	else:
 		var c := Vector3(RP + 7.2, 3.3, 1.75) if not soft else Vector3(RP + 6.2, 3.0, 1.75)
-		if cam.pos.distance_to(c) > 3.0:
-			cam.cut(c, Vector3(0.0, 1.05, -0.12), 21)
-		cam.to(c, Vector3(0.0, 1.05, -0.12), 21 if not soft else 25, 6.0)
+		_delivery_camera(c, Vector3(0.0, 1.05, -0.12), 25 if soft else 21)
 
 
 func _zone_box(h: Hud) -> void:

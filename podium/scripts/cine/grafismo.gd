@@ -124,6 +124,9 @@ func _numero(d: Duel, sc: String) -> void:
 # ------------------------------------------------------------------ desenho
 
 func draw(s: Sport, h: Hud) -> void:
+	if s is Duel and s.cup != null and s.phase == "play" and not s.live and not s.no_ar():
+		GroupBoard.draw(h,s)
+		return
 	if s.phase != "play" or s.interval_active() or s.no_ar() or s.cam.subjective:
 		return
 	if _c.is_empty():

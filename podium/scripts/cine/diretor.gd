@@ -177,12 +177,15 @@ func record(dt: float) -> void:
 
 
 ## Um lance de tensão v (0 a 1) acabou de acontecer. quem: atleta do lance, se a prova souber.
-func moment(v: float, quem: Athlete = null) -> void:
+func moment(v: float, quem: Athlete = null, action := "") -> void:
 	if not on() or nivel() == 2 or sport.phase == "intro" or v < 0.45 or estado != "":
 		return
 	if not _marks.is_empty() and rep.clock - float(_marks[-1]["tm"]) < 0.8:
 		return                          # o mesmo lance vibrou duas vezes
 	var m := {"v": v, "tm": _marco if _marco >= 0.0 and rep.clock - _marco < Replay.SECS - float(cfg["antes"]) - 1.5 else rep.clock, "who": quem if quem != null else _quem()}
+	if action != "":
+		m["action"] = action
+		m["tm"] = rep.clock
 	if not _marks.is_empty() and float(_marks[-1]["tm"]) == float(m["tm"]):
 		return
 	_marks.append(m)
@@ -199,6 +202,21 @@ func troca() -> void:
 	_marks.clear()
 	_cue = {}
 	rep.clear()
+
+
+## Esconde a troca dos elencos sob o mesmo corte usado pela transmissão.
+## O tempo de jogo fica parado até a tarja liberar a visão do campo.
+func next_match(start: Callable) -> void:
+	if not on() or Hud.calm or nivel()==2 or estado!="" or _wipe>=0.0:
+		start.call()
+		return
+	estado = "troca"
+	_t = 0.0
+	_cue.clear()
+	_cobre(func() -> void:
+		start.call()
+		estado = "volta"
+		_t = 0.0)
 
 
 ## A prova acabou; falta mostrar algo antes do resultado?
@@ -256,8 +274,13 @@ func hold(dt: float) -> bool:
 		_wipe += dt
 		if _wipe >= FECHO and _then.is_valid():
 			var f := _then
+			var swap := estado == "troca"
 			_then = Callable()
 			f.call()
+			if swap:
+				# Um primeiro passo sob a cobertura total leva os nós,
+				# a bola e a câmera da formação para a saída de jogo.
+				return false
 		if _wipe >= FECHO * 2.0 + 0.1:
 			_wipe = -1.0
 	if sport.phase == "intro" and not _abriu:
@@ -347,6 +370,19 @@ func _planos(m: Dictionary, n: int) -> Array:
 			s.merge({"t0": t0, "t1": t1, "v": 0.7, "vs": 0.4, "w": 0.5})
 		else:
 			s.merge({"t0": maxf(t0, tm - 1.1), "t1": minf(t1, tm + 0.55), "v": 0.38, "vs": 0.2, "w": 0.35, "h": float(cfg["h"]) * 0.72})
+		if m.get("action","") == "save":
+			# Primeiro plano mostra o chute. O contraplano reduz a velocidade
+			# sobre as mãos sem perder o goleiro do enquadramento.
+			s["call"] = "replay_save"
+			s["contact"] = true
+			s["h"] = 6.6 if i == 0 else 3.3
+			s["el"] = deg_to_rad(17.0 if i == 0 else 8.0)
+			s["track"] = 0.92
+			s["vs"] = 0.38 if i == 0 else 0.17
+		elif i == 0 and sport is TeamSport and f[0].has("ball"):
+			var travel := (f[0].ball as Vector3).distance_to(f[-1].ball)
+			if travel > 8.0:
+				s["call"] = "replay_pass"
 		out.append(s)
 	return out
 
@@ -360,7 +396,7 @@ func _rola(sh: Array) -> void:
 	_ocultos = ["spot", "mark", "ring"].map(func(n: String) -> Variant: return sport.get(n)).filter(func(n: Variant) -> bool: return n is Node3D and (n as Node3D).visible)
 	sport.hud.clear_msgs()
 	Sfx.cena("replay")
-	Locutor.bridge("replay", 42.0)
+	Locutor.bridge(str(sh[0].get("call","replay")), 42.0)
 	_proximo()
 
 
@@ -465,11 +501,22 @@ func _foco(s: Dictionary, t: float) -> Vector3:
 	var n := 0
 	for k in 5:
 		var q := clampf(t + (k - 2) * 0.07, float(s["t0"]), float(s["t1"]))
-		var p: Vector3 = Replay.look_at(s["c"], q)[0]
+		var sample := Replay.look_at(s["c"], q)
+		var p: Vector3 = sample[0]
 		if s["who"] != null and is_instance_valid(s["who"]):
 			var h: Variant = rep.hip(s["c"], (s["who"] as Athlete).sk, q)
 			if h != null:
 				p = (h as Vector3) + Vector3(0, 0.12, 0)
+		var frame: Dictionary = s.c.f[sample[3]]
+		if frame.has("ball"):
+			var delta := (frame.ball as Vector3) - p
+			if s.get("contact",false):
+				# Leitura da trajetória gravada, inclusive se o jogador retroceder.
+				var near := 1.0-smoothstep(0.05,0.45,absf(q-float(s.tm)))
+				var reach := float(s.h)*(0.30+0.45*(1.0-near))
+				p += delta.limit_length(reach)*(0.49+0.44*(1.0-near))
+			elif s["who"] == null:
+				p += delta.limit_length(float(s.h)*0.40)*0.64
 		sum += p
 		n += 1
 	return sum / n
@@ -487,9 +534,21 @@ func _quadro(s: Dictionary, u: float, dt: float) -> void:
 	else:
 		s["fa"] = (s["fa"] as Vector3).lerp(f, 1.0 - exp(-14.0 * dt))
 	f = s["fa"]
-	var az: float = float(s["az"]) + (0.0 if Hud.calm else lerpf(-0.07, 0.07, u) * signf(float(s["az"])))
+	# A lente olha um pouco à frente da corrida. O ganho se anula
+	# no impacto. Os pontos vêm do próprio replay, inclusive ao retroceder.
+	var calm := Hud.calm or TvCam.steady
+	var travel := smoothstep(0.0, 1.0, u)
+	if not calm and s["who"] != null and is_instance_valid(s["who"]):
+		var next := minf(float(s["t1"]), float(s["t"]) + 0.13)
+		var future: Variant = rep.hip(s["c"], (s["who"] as Athlete).sk, next)
+		if future is Vector3:
+			var lead := (future as Vector3) - f
+			lead.y = 0.0
+			var space := smoothstep(0.04, 0.35, absf(float(s["t"]) - float(s["tm"])))
+			f += lead.limit_length(float(s["h"]) * 0.11) * space
+	var az: float = float(s["az"]) + (0.0 if calm else lerpf(-0.07, 0.07, travel) * signf(float(s["az"])))
 	var el: float = s["el"]
-	var r: float = float(s["r"]) * lerpf(1.04, 0.95, smoothstep(0.0, 1.0, u))
+	var r: float = float(s["r"]) * (1.0 if calm else lerpf(1.04, 0.95, travel))
 	var c: Vector3 = (s["f"] as Vector3).lerp(f, float(s["track"]))
 	var p := c + (s["d"] as Vector3).rotated(Vector3.UP, az) * r * cos(el) + Vector3.UP * r * sin(el)
 	p.y = maxf(p.y, sport.cam.pos.y * 0.0 + _chao(s) + 0.45)
@@ -629,12 +688,10 @@ func _vencedor() -> void:
 
 ## Quem aparece no plano final: o vencedor, se estiver em cena; senão, o atleta do jogador.
 func campeao() -> Athlete:
+	if sport is Duel and sport.cup != null and sport.stage not in ["f","b"]:
+		return sport.athlete_of(sport.me)
 	for r: Dictionary in ([sport.results[0]] if not sport.results.is_empty() else []) + [{"p": sport.P()}]:
 		var a := sport.athlete_of(sport.index_of(r["p"]))
-		if sport is Duel:
-			var d := sport as Duel
-			var side := d.home if is_same(r["p"], sport.P()) else (d.away if is_same(r["p"], d.foe_p()) else ([] as Array[Athlete]))
-			a = side[0] if not side.is_empty() else null
 		if a != null and is_instance_valid(a) and a.is_visible_in_tree():
 			return a
 	return null
@@ -680,10 +737,18 @@ func _perto(a: Athlete, u: float, dt: float) -> void:
 	var fw := Vector3(x.basis.z.x, 0, x.basis.z.z).normalized()
 	var p := hp + fw.rotated(Vector3.UP, _a0 + lerpf(0.62, 0.22, smoothstep(0.0, 1.0, u))) * lerpf(4.6, 3.7, u) * _ad + Vector3(0, lerpf(0.05, 0.42, u) + float(cfg["alto"]) + _sobe, 0)
 	p.y = maxf(p.y, x.origin.y + 0.4)
-	rcam.foco = p.distance_to(hp)
-	rcam.abertura = 1.6
-	rcam.mao = 0.0 if Hud.calm else 2.0
-	rcam.place(p, hp + Vector3(0, 0.38, 0), 25.0 / _ad, dt)
+	# A altura do rosto muda com a estatura e a postura após a chegada.
+	# O plano termina com os olhos no terço de cima, sem perder o peito.
+	var eyes := (a.bone_pos(Athlete.Bn.OLHO_D) + a.bone_pos(Athlete.Bn.OLHO_E)) * 0.5
+	var height := clampf(a.height() / 1.75, 0.80, 1.26)
+	var close := smoothstep(0.18, 1.0, u) if not Hud.calm and not TvCam.steady else 0.0
+	var target := hp.lerp(eyes, lerpf(0.60, 0.76, close))
+	var span := lerpf(1.98, 1.32, close) * height + _sobe * 0.21
+	rcam.foco = p.distance_to(eyes)
+	rcam.abertura = 1.18
+	rcam.mao = 0.0 if Hud.calm else 0.66
+	var angle := rad_to_deg(2.0 * atan2(span * 0.5, maxf(0.45, p.distance_to(target))))
+	rcam.place(p, target, clampf(angle, 10.0, 54.0), dt)
 
 
 ## Usa o tempo do plano original. Não muda o relógio, os replays ou

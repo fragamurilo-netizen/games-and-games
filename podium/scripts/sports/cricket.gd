@@ -153,17 +153,12 @@ func _wear(a: Athlete, what: String) -> void:
 
 
 func _place_intro() -> void:
-	for s in 2:
-		for i in 11:
-			var a: Athlete = team(s)[i]
-			a.position = Vector3(4.5 + i * 1.15, 0, 4.2 if s == 0 else -4.2)
-			a.rotation.y = -PI / 2 + (0.45 if s == 0 else -0.45)
+	for side in [home, away]:
+		for a: Athlete in side:
 			a.play("parado", {"from": rng.randf() * 2.0})
-			_wear(a, "campo")
-	ath[-1].position = Vector3(PL + 1.6, 0, 0)
-	ath[-1].rotation.y = -PI / 2
-	for c in clubs:
-		c.position = Vector3(0, -3, 0)
+	first = 0 if rng.randf() < 0.5 else 1
+	_innings()
+	_anim(0.0)
 
 
 func _intro_cam(u: float) -> void:
@@ -173,6 +168,9 @@ func _intro_cam(u: float) -> void:
 # ------------------------------------------------------------------ andamento
 
 func _match() -> void:
+	if log_txt.is_empty() and st == "pausa":
+		_announce_innings()
+		return
 	inn = 0
 	super_ = 0
 	fours = [0, 0]
@@ -213,11 +211,16 @@ func _innings() -> void:
 		_wear(a, "bat")
 		_bench(a, i)
 	_field()
-	var nm := "SUPER OVER" if super_ > 0 else ("PRIMEIRO TURNO" if inn == 0 else "ALVO: %d" % target())
-	hud.say(nm, "VOCÊS REBATEM" if ours() else "VOCÊS BOLEIAM", Hud.TEAL if ours() else Hud.GOLD, 1.7)
 	_reset_ball()
 	st = "pausa"
 	st_t = 1.5
+	if live:
+		_announce_innings()
+
+
+func _announce_innings() -> void:
+	var nm := "SUPER OVER" if super_ > 0 else ("PRIMEIRO TURNO" if inn == 0 else "ALVO: %d" % target())
+	hud.say(nm, "VOCÊS REBATEM" if ours() else "VOCÊS BOLEIAM", Hud.TEAL if ours() else Hud.GOLD, 1.7)
 
 
 func spin() -> bool:
@@ -295,6 +298,7 @@ func _reset_ball() -> void:
 	b.goal = b.p
 	b.yaw = -PI / 2
 	b.face = Vector3(0, 0, 0.6)
+	_show_field()
 	ath[-1].position = Vector3(PL + 1.5, 0, -0.55)
 	ath[-1].rotation.y = -PI / 2
 	pz = -0.42
@@ -1064,7 +1068,8 @@ func _anim(dt: float) -> void:
 				r["hl"] = (r["hl"] as Vector3).lerp(c + Vector3(0.06, 0, 0), up)
 				r["hr"] = (r["hr"] as Vector3).lerp(c - Vector3(0.06, 0, 0), up)
 			m.a.position = m.p
-			m.a.rotation.y = PI / 2
+			m.yaw = rotate_toward(m.yaw, PI / 2, 7.0 * dt)
+			m.a.rotation.y = m.yaw
 			m.a.set_rig(r, 0.15)
 			continue
 		if st == "morta" and m.v.length() > 0.1 and not bound:
@@ -1087,18 +1092,20 @@ func _anim_umpire(dt: float) -> void:
 		u.run_at(0.0)
 
 
-func _anim_batters(_dt: float) -> void:
+func _anim_batters(dt: float) -> void:
 	var s := float(run["s"])
 	var going := float(run["n"]) > 0.0
 	if going and (sw.is_empty() or lt > 0.42):
 		for k in 2:
 			_hold_bat(k, false)
-			_anim_runner(k, s)
+			_anim_runner(k, s, dt)
 		return
 	# parceiro atento, sai um passo junto com a soltura
 	var b := batter(1)
-	b.position.x = PL - 1.35 - (1.1 * smoothstep(0.0, 0.8, pt_t) if st in ["voo", "vivo"] else 0.0)
-	b.run_at(0.0)
+	var ready := PL - 1.35 - (1.1 * smoothstep(0.0, 0.8, pt_t) if st in ["voo", "vivo"] else 0.0)
+	var x0 := b.position.x
+	b.position.x = move_toward(x0, ready, 2.6 * dt)
+	b.run_at(absf(b.position.x - x0) / maxf(dt, 0.001))
 	if st == "morta" and out_who == 0:
 		batter(0).run_at(0.0)
 		_hold_bat(0, false)
@@ -1116,7 +1123,8 @@ func _anim_batters(_dt: float) -> void:
 	var goal := float(sw.get("z", 0.0)) - (0.95 if pull else 0.42) if not sw.is_empty() else -0.42
 	if st in ["voo", "vivo"]:
 		pz = lerpf(pz, clampf(goal, -1.25, 0.45), 0.16)
-	batter(0).position = Vector3(BX - (0.30 if pull else 0.0), 0, pz)
+	var step := Vector3(BX - (0.30 if pull else 0.0), 0, pz)
+	batter(0).position = batter(0).position.move_toward(step, 3.6 * dt)
 	var yaw := deg_to_rad(clampf(-float(sw.get("az", 0.0)) * 0.30, -24.0, 24.0)) if not sw.is_empty() and not pull else 0.0
 	batter(0).rotation.y = lerp_angle(batter(0).rotation.y, yaw, 0.2)
 	if pull:
@@ -1125,7 +1133,7 @@ func _anim_batters(_dt: float) -> void:
 		_bat_pose(batter(0), clubs[0], Strokes.CRICKET, tk, 0.47, clampf(float(sw.get("y", 0.35)), 0.05, 0.8), 0.32)
 
 
-func _anim_runner(k: int, s: float) -> void:
+func _anim_runner(k: int, s: float, dt: float) -> void:
 	var a := batter(k)
 	var i := int(floorf(s))
 	var f := s - i
@@ -1135,9 +1143,11 @@ func _anim_runner(k: int, s: float) -> void:
 		f = 1.0
 	var x := lerpf(1.22, PL - 1.22, f if fwd else 1.0 - f)
 	var z := -1.35 if k == 0 else 1.25
-	a.position = Vector3(x, 0, lerpf(a.position.z, z, 0.12))
-	a.rotation.y = lerp_angle(a.rotation.y, PI / 2 if fwd else -PI / 2, 0.25)
-	a.run_at(float(run["v"]))
+	# Ao cruzar o parceiro, muda de faixa sem trocar de lugar num quadro.
+	var before := a.position
+	a.position = before.move_toward(Vector3(x, 0, z), (vrun + 1.5) * dt)
+	a.rotation.y = rotate_toward(a.rotation.y, PI / 2 if fwd else -PI / 2, 10.0 * dt)
+	a.run_at(before.distance_to(a.position) / maxf(dt, 0.001))
 
 
 # ------------------------------------------------------------------ câmera e tela
@@ -1164,15 +1174,11 @@ func _camera(_dt: float) -> void:
 	if ours():
 		var c := Vector3(-3.7, 2.05, 0.62)
 		var l := Vector3(9.0, 0.75, 0.10)
-		if cam.pos.distance_to(c) > 3.0:
-			cam.cut(c, l, 43)
-		cam.to(c, l, 43, 6.0)
+		_delivery_camera(c, l, 43)
 	else:
 		var c := Vector3(PL + 21.0, 7.0, 1.0)
 		var l := Vector3(4.0, 0.7, 0.05)
-		if cam.pos.distance_to(c) > 3.0:
-			cam.cut(c, l, 14)
-		cam.to(c, l, 14, 6.0)
+		_delivery_camera(c, l, 14)
 
 
 func _hud(h: Hud) -> void:

@@ -283,7 +283,8 @@ func monta(parent: Node3D, chao: Color, extra := 0.0) -> MeshInstance3D:
 static func material() -> ShaderMaterial:
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://assets/shaders/pista.gdshader")
-	sm.set_shader_parameter("relevo", Build.relief("mat_concreto"))
+	sm.set_shader_parameter("relevo", Build.relief("foto_concreto" if Gfx.at(Gfx.ALTA) else "mat_concreto"))
+	sm.set_shader_parameter("photo", Gfx.at(Gfx.ALTA))
 	return sm
 
 

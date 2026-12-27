@@ -103,6 +103,10 @@ func passo(d: Dictionary, dt: float) -> void:
 	if n != "" and bateu:
 		# no quadro da batida a bola está na raquete; o tempo do golpe só anda a partir do próximo
 		tc = tc + dt if not _agora else 0.0
+		if _agora and modo == "corre":
+			# O último passo ocorre entre bate() e a pose. Congela o alvo
+			# em relação à posição em que o atleta realmente bateu.
+			alvo = Basis(Vector3.UP, -base) * (bola - a.position)
 		_agora = false
 		var sai := 0.44 if n != "saque" else 0.55
 		if tc < Golpe.fim(n) and not (tc > sai and (sp > 1.3 or n == "saque")):
@@ -155,6 +159,13 @@ func _quadro(t: float) -> Dictionary:
 
 
 func _golpe(dt: float, v: Vector3, base: float, d: Dictionary) -> void:
+	# Na passada lateral o estabilizador da cabeça guarda o olhar
+	# no espaço do corredor. Ao plantar para golpear, a nova frente
+	# é a da rede. Transporta o olhar para esse referencial antes
+	# de amortecer, evitando a inversão do giro perto de meia volta.
+	if a.acabamento._cab_w > 0.0:
+		var change := Quaternion(Vector3.UP, angle_difference(base, a.rotation.y))
+		a.acabamento._cab = (change * a.acabamento._cab).normalized()
 	yaw = base
 	a.rotation.y = base
 	# o giro que o tronco trazia da corrida se desfaz dentro do golpe
@@ -201,7 +212,10 @@ func _corre(dt: float, v: Vector3, base: float) -> void:
 	var r := _quadro(t)
 	var giro_t := (r["rot"] as Vector3).y + (r["spine"] as Vector3).y
 	if tc > -0.4:
-		var q := a.position + v * minf(-minf(tc, 0.0), 0.30)
+		# Sem a confirmação da batida, o braço espera armado cerca de
+		# 70 ms antes do contato. Os pés não têm esse tempo extra.
+		var previsao := clampf(-tc - 0.07 * smoothstep(-0.31, -0.09, tc), 0.0, 0.30)
+		var q := a.position + v * previsao
 		if not bateu:
 			alvo = (Transform3D(Basis(Vector3.UP, base), q)).affine_inverse() * bola
 		Golpe.ajusta(r, n, tc, alvo, k())
@@ -219,10 +233,23 @@ func _corre(dt: float, v: Vector3, base: float) -> void:
 	_pende = Vector2(clampf(dif.z * 34.0 - dif.y * 34.0, -8.0, 48.0), clampf(-dif.x * 34.0, -26.0, 26.0)) * perto
 	_tronco()
 	# e o corpo todo chega um passo adiante quando nem assim a raquete alcança
+	var ombro := a.bone_pos_local(Bn.BRACO_D) - a.hip_offset
 	var lon := Vector3(dif.x, 0, dif.z)
 	a.hip_offset = lon.normalized() * clampf(lon.length() - 0.08, 0.0, 0.95) * perto if lon.length() > 0.01 else Vector3.ZERO
 	# bola rasteira: quem chega correndo afunda no passo, com o joelho de trás perto do chão
 	a.hip_offset.y = clampf(dif.y * 0.52, -0.40, 0.0) * perto
+	if perto > 0.0:
+		# Antecipa o alcance pela posição do ombro e pelo tamanho real
+		# do braço. A última passada cobre a sobra, sem esticar o osso
+		# nem alterar o arco da raquete ou a orientação da empunhadura.
+		var fim := Golpe.quadro(n, 0.0, k())
+		Golpe.ajusta(fim, n, 0.0, alvo, k())
+		var ate := Basis(Vector3.UP, -rel) * (fim["hr"] as Vector3) - ombro - a.hip_offset
+		var cotovelo: Vector3 = a.gp[Bn.ANTEBRACO_D]
+		var raio := cotovelo.distance_to(a.gp[Bn.BRACO_D]) + cotovelo.distance_to(a.gp[Bn.MAO_D])
+		var sobra := (ate - ate.limit_length(raio)).limit_length(0.17 * k())
+		sobra.y = clampf(sobra.y, -0.05, 0.04)
+		a.hip_offset += sobra * perto
 	_w_ik = smoothstep(-0.16, -0.03, tc) * (1.0 - smoothstep(0.05, 0.26, tc))
 	_maos_no_alvo(r, a.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, base), a.position), _w_ik, float(r["w2"]) > 0.9)
 	a.grip = [0.35, 1.0]

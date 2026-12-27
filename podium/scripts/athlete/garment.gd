@@ -280,6 +280,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var style := int(o.get("street_style", 0))
 	var keeper := part == 0 and bool(o.get("cotoveleiras", false))
 	var satin := bool(o.get("cetim", false))
+	var short_leg := leg < 0.60 and not satin and style == 0
+	var under_shirt := part == 1 and slack > 0.0 and not tucked and not belt and bool(o.get("tem_cima", true)) and float(o.get("folga_cima", 0.0)) > 0.0
 	var curve := float(o.get("recorte_perna", 0.0))
 	var canvas := gi and not bool(o.get("dobok", false))
 	var gi_pants := belt and part == 1 and sleeve > 0.0 and not bool(o.get("dobok", false))
@@ -362,6 +364,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				# Pequenas ondulações que continuam até a barra livre.
 				rad += 0.005 * u * slack * sin(th * 9.0 + k) * smoothstep(0.0, 0.75, k)
 				y -= (0.010 - 0.007 * sin(th)) * k * u
+				# A barra dianteira cobre o volume da segunda camada na passada.
+				rad += 0.006 * u * slack * k * maxf(0.0, sin(th))
 				# As costas são mais compridas, com fendas laterais mais curtas.
 				y += (0.008 * pow(absf(cos(th)), 8.0) - 0.010 * maxf(0.0, -sin(th))) * k * u
 			rad += extra
@@ -494,6 +498,13 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						want3 = lerpf(want3, lerpf(0.053, 0.080, wide) * u, smoothstep(0.55, 0.95, al2))
 					elif al2 > 0.45:
 						want3 = lerpf(want3, 0.076 * u * (0.82 + 0.16 * slack), smoothstep(0.45, 0.85, al2))
+					if short_leg:
+						# O maior raio da coxa não dita a boca do calção.
+						# Na regata por dentro a perna é um pouco mais larga.
+						# A peça acompanha a seção real sem colar no joelho.
+						var room := 0.008 + 0.013 * slack + 0.006 * fit + (0.007 if tucked else 0.0)
+						var lower := smoothstep(0.08, maxf(0.15, leg * 0.88), al2)
+						want3 = lerpf(want3, minf(want3, rr3 + room * u), lower)
 					if style > 0:
 						# Sarja de skate e de freestyle, mais reta sobre o
 						# tornozelo. Na pista o punho fecha longe da corrente.
@@ -537,6 +548,15 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				# A costura interna recebe menos vento e permanece junto da perna.
 				var edge := 1.0 - smoothstep(0.03, 0.16, absf(leg - al2))
 				var hem_flex := smoothstep(0.015, 0.104, absf(p.x) / u)
+				if short_leg:
+					# A costura lateral encurta. Duas pregas suaves quebram
+					# o aro rígido da bainha e se perdem ao subir pela coxa.
+					var side := smoothstep(0.12, 0.21, absf(p.x) / u)
+					var fold := sin(81.0 * p.x / u + 27.0 * al2) + 0.55 * sin(73.0 * p.z / u - 19.0 * al2)
+					var rolled := edge * u * slack * hem_flex
+					q += N[i] * (0.0034 * rolled * fold)
+					q.y += (0.011 * side + 0.002 * fold) * rolled
+					free *= 1.0 - edge * (0.14 if tucked else 0.24)
 				free *= 1.0 - (0.70 if leg >= 0.60 else 0.61 - 0.36 * hem_flex) * edge
 		if not front.is_empty() and arm[i] < 0.35 and p.z > 0.0:
 			var v := clampf(t * 24.0 + 6.0, 0.0, 30.9)
@@ -612,6 +632,12 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var crease := 0.69 * sin(phase) + 0.31 * sin(phase * 1.73 + 0.7)
 			var room := maxf((q - p).dot(N[i]) - 0.004 * u, 0.0)
 			q += N[i] * maxf(-room, amplitude * crease)
+		if under_shirt:
+			# O primeiro trecho do calção está sob a camisa. A costura
+			# não levanta a barra ao fechar o quadril na corrida.
+			var under := smoothstep(hem - 0.105, hem + 0.008, t) * smoothstep(0.006, 0.069, p.z / u)
+			q = q.lerp(p + N[i] * (0.005 * u), 0.76 * under)
+			free *= 1.0 - 0.88 * under
 		if gi_pants:
 			# A aba cobre o alto da calça. A perna volta à largura de
 			# competição antes do reforço do joelho, sem uma quina na lateral.

@@ -29,23 +29,35 @@ void fragment() {
 		// aberração lateral: vermelho e azul se separam menos de um pixel, só perto das bordas do quadro
 		vec2 q = uv - 0.5;
 		float r2 = dot(q, q);
-		vec2 ca = q * r2 * (look == 2 ? 0.0042 : 0.0024);
-		vec3 c = vec3(textureLod(frame, uv + ca, 0.).r, raw.g, textureLod(frame, uv - ca, 0.).b);
+		vec3 c = raw;
+		if (look == 2) {
+			vec2 ca = q * r2 * px * 2.6;
+			c = vec3(textureLod(frame, uv + ca, 0.).r, raw.g, textureLod(frame, uv - ca, 0.).b);
+		}
 		float mid = luma(c);
-		float north = luma(textureLod(frame, uv - dy, 0.).rgb);
-		float south = luma(textureLod(frame, uv + dy, 0.).rgb);
-		float west = luma(textureLod(frame, uv - dx, 0.).rgb);
-		float east = luma(textureLod(frame, uv + dx, 0.).rgb);
-		float hi = max(max(north, south), max(west, east));
-		float lo = min(min(north, south), min(west, east));
+		vec3 n = textureLod(frame, uv - dy, 0.).rgb;
+		vec3 s = textureLod(frame, uv + dy, 0.).rgb;
+		vec3 w = textureLod(frame, uv - dx, 0.).rgb;
+		vec3 e = textureLod(frame, uv + dx, 0.).rgb;
+		vec3 viz = (n + s + w + e) * 0.25;
+		// Inclui o centro no contraste local. Um brilho isolado não deve
+		// receber nitidez extra quando os quatro vizinhos têm o mesmo tom.
+		float north = luma(n);
+		float south = luma(s);
+		float west = luma(w);
+		float east = luma(e);
+		float hi = max(mid, max(max(north, south), max(west, east)));
+		float lo = min(mid, min(min(north, south), min(west, east)));
 		float weight = (1.0 - smoothstep(0.095, 0.32, hi - lo)) * smoothstep(0.03, 0.18, mid);
-		float signal = clamp(mid - (north + south + west + east) * 0.25, -0.04, 0.04);
+		float signal = clamp(mid - luma(viz), -min(0.04, mid - lo), min(0.04, hi - mid));
 		c += signal * weight * detail;
-		// nas bordas de contraste forte a lente é um pouco mais mole que o computador
-		vec3 viz = (textureLod(frame, uv - dy, 0.).rgb + textureLod(frame, uv + dy, 0.).rgb + textureLod(frame, uv - dx, 0.).rgb + textureLod(frame, uv + dx, 0.).rgb) * 0.25;
-		c = mix(c, viz, 0.20 * smoothstep(0.12, 0.45, hi - lo));
+		// Só a lente de cinema difunde as altas luzes; a tela de jogo já
+		// recebe o antisserrilhado antes deste passe, sem atingir o HUD.
+		if (look == 2) {
+			c = mix(c, viz, 0.12 * smoothstep(0.12, 0.45, hi - lo));
+		}
 		// halo: a luz forte atravessa o sensor, volta e deixa um contorno quente
-		vec3 halo = max(textureLod(frame, uv, 4.5).rgb - 0.72, vec3(0.));
+		vec3 halo = look == 2 ? max(textureLod(frame, uv, 4.5).rgb - 0.72, vec3(0.)) : vec3(0.);
 		c += halo * vec3(0.17, 0.075, 0.035) * (1.0 - mid);
 		float skin = smoothstep(0.005, 0.085, c.r - c.g) * smoothstep(-0.02, 0.04, c.g - c.b);
 		float shadow = smoothstep(0.015, 0.16, mid) * (1. - smoothstep(0.20, 0.54, mid));
@@ -63,12 +75,12 @@ void fragment() {
 		c += (mid - 0.43) * mid * (1. - mid) * (look == 1 ? 0.26 : 0.30);
 		c += shadow * (look == 2 ? 0.012 : 0.003);
 		float rim = smoothstep(0.18, 1.0, dot(q * vec2(1.5, 1.25), q * vec2(1.5, 1.25)));
-		c *= 1.0 - (look == 2 ? 0.15 : 0.085) * rim;
+		c *= 1.0 - (look == 2 ? 0.12 : 0.036) * rim;
 		// grão do sensor: mais nos meios-tons e na sombra, quase nada no branco; muda a cada quadro
 		vec2 gp = floor(uv / px / max(1.0, 1.0 / (px.y * 1080.0)));
 		float t = floor(mod(TIME * 30.0, 512.0));
 		float gr = h(gp + t * vec2(17.3, 9.1)) + h(gp + t * vec2(5.7, 23.9) + 71.0) - 1.0;
-		c += gr * grao * (look == 2 ? 0.030 : 0.017) * (0.35 + 0.65 * (1.0 - smoothstep(0.25, 0.95, mid))) * smoothstep(0.0, 0.05, mid);
+		c += gr * grao * (look == 2 ? 0.015 : (look == 1 ? 0.005 : 0.0)) * (0.35 + 0.65 * (1.0 - smoothstep(0.25, 0.95, mid))) * smoothstep(0.0, 0.05, mid);
 		COLOR = vec4(clamp(c, 0., 1.), 1.);
 	}
 }

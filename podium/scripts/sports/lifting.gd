@@ -231,17 +231,19 @@ func _park(i: int) -> void:
 		bars.erase(i)
 	a.layers = {}
 	a.grip = [0.3, 0.3]
-	a.position = Vector3(5.4 + (i % 4) * 2.6 + (0.9 if i >= 4 else 0.0), 0.05 if i < 4 else 0.0, -7.6 if i < 4 else -6.3)
-	a.rotation.y = -0.5 + (i % 3) * 0.2
+	var spot := Vector3(5.4 + (i % 4) * 2.6 + (0.9 if i >= 4 else 0.0), 0.05 if i < 4 else 0.0, -7.6 if i < 4 else -6.3)
+	var facing := -0.5 + (i % 3) * 0.2
+	if phase != "intro":
+		leave_mark(i, spot, facing, Vector3.INF, [Vector3(3.3, SH, -2.6), Vector3(6.0, SH, -3.0), Vector3(7.5, 0, -3.0)])
+		return
+	a.position = spot
+	a.rotation.y = facing
 	a.play("parado")
 	a.fidget()
 
 
 ## Põe o atleta na plataforma com a barra carregada.
 func _enter(i: int, w: int) -> void:
-	for k in ath.size():
-		if k != i and ath[k].position.y > 0.5:
-			_park(k)
 	var a := ath[i]
 	a.emote_stop()
 	a.position = Vector3(0, PY, 0)
@@ -376,12 +378,23 @@ func _next() -> void:
 	cur = int(q[0])
 	bar_w = maxi(bar_w, int(decl[cur]))
 	_board()
-	if cur == me:
-		_call_me()
-	elif not quick and _worth(cur, q):
-		_rival_scene(cur)
-	else:
+	if cur != me and (quick or not _worth(cur, q)):
 		_rival_quick(cur)
+		return
+	st = "entrada"
+	for k in ath.size():
+		if k != cur and bars.has(k):
+			_park(k)
+	# Mesma escada da passarela de carpete. Quem desce usa o outro lado.
+	var path: Array[Vector3] = []
+	var p := ath[cur].position
+	if p.y < SH - 0.04:
+		if p.z < -3.65:
+			path.append(Vector3(7.5, 0, -2.2))
+		path.append(Vector3(6.0, SH, -2.2))
+	if p.x > 3.4:
+		path.append(Vector3(3.3, SH, -2.0))
+	approach(cur, Vector3(0, PY, 0), 0.0, _call_me if cur == me else _rival_scene.bind(cur), Vector3.INF, path)
 
 
 ## Vale mostrar em cena? Quem levanta logo antes do jogador e, depois que ele termina, a última de quem briga pelo pódio.
@@ -947,6 +960,8 @@ func _hud(h: Hud) -> void:
 		return
 	h.board("ARRANCO" if ph == 0 else "TOTAL", standings())
 	h.clock("%d kg" % bar_w if bar_w > 0 else "—", ("ARREMESSO" if ph == 1 else "ARRANCO") + " · NA BARRA")
+	if st == "entrada":
+		h.hint("Segure {a} para acelerar a entrada", h.H - 50, 22)
 	# ordem da barra
 	var q := _pending()
 	var x := h.W - 48.0

@@ -26,6 +26,7 @@ var locutor: Locutor
 var _pool: Array[AudioStreamPlayer3D] = []
 var _tela: Array[AudioStreamPlayer] = []
 var _next := 0
+var _duck := 1.0
 var _next_t := 0
 var _loops := {}
 var _mus: Array[AudioStreamPlayer] = []
@@ -155,6 +156,16 @@ static func replay(n: String, vol: float, pitch: float, pos: Vector3) -> void:
 		I._voz(n, vol * 0.8, pitch, pos)
 
 
+## A captação acompanha o enquadramento. A teleobjetiva usa o microfone
+## da lateral, a câmera subjetiva ouve o som na cabeça do atleta.
+static func mic_distance(point: Vector3, lens: Vector3, action: Vector3, first: bool) -> float:
+	if first:
+		return point.distance_to(lens)
+	var field := point.distance_to(action)
+	var camera := point.distance_to(lens)
+	return minf(camera, field + minf(4.0, camera * 0.14))
+
+
 func _voz(n: String, vol: float, pitch: float, pos: Vector3) -> void:
 	var p := _pool[_next]
 	_next = (_next + 1) % _pool.size()
@@ -165,6 +176,23 @@ func _voz(n: String, vol: float, pitch: float, pos: Vector3) -> void:
 	p.pitch_scale = clampf(pitch * randf_range(0.97, 1.03), 0.1, 4.0)
 	p.volume_db = linear_to_db(clampf(vol * vol_fx, 0.001, 1.5)) - 4.0 + randf_range(-0.8, 0.6)
 	p.global_position = pos
+	var listener := get_viewport().get_camera_3d()
+	# Não mude chamadas do estádio nem a cama de torcida.
+	var far := 0.0
+	if listener != null and not n in ["gol","vibra","vibra_curta","palmas","lamento","uuh","coro"]:
+		var first := listener is TvCam and (listener as TvCam).subjective
+		var at := foco
+		if Mesa.cena == "replay" and listener is TvCam:
+			var lens := listener as TvCam
+			at = lens.global_position - lens.global_basis.z * maxf(0.0, lens.foco)
+		var dist := mic_distance(pos, listener.global_position, at, first)
+		far = smoothstep(1.5, 28.0, dist)
+		p.volume_db -= 10.5 * far
+	# Cada voz vem do conjunto reaproveitado. Redefina também os parâmetros
+	# de uma fonte próxima que ocupa o lugar de uma distante.
+	p.attenuation_filter_cutoff_hz = lerpf(20500.0, 5500.0, far)
+	p.attenuation_filter_db = -9.0 * far
+	p.panning_strength = lerpf(0.89, 0.58, far)
 	p.play()
 
 
@@ -254,7 +282,7 @@ static func aww(v := 0.7) -> void:
 	reage("lamento", v)
 
 
-## Vinhetas da transmissão: "abertura", "replay", "vencedor", "logo".
+## Vinhetas da transmissão: "abertura", "replay", "vencedor", "logo", "medalhas".
 static func vinheta(n: String) -> void:
 	if not _live():
 		return
@@ -317,6 +345,8 @@ func _process(dt: float) -> void:
 		_espera -= dt
 		if _espera <= 0.0 and _music_name != "":
 			_mus[_mus_i].play()
+	# Entrada rápida da vinheta, recuperação gradual do nível da música.
+	_duck = lerpf(_duck, 0.30 if _sting.playing else 1.0, 1.0 - exp(-dt * (29.0 if _sting.playing else 3.0)))
 	Mesa.passo(dt)
 	plateia.passo(dt)
 	if not parado:
@@ -329,5 +359,5 @@ func _process(dt: float) -> void:
 				_mus[i].stop()
 		else:
 			# a vinheta por cima pede espaço
-			var baixa := 0.35 if _sting.playing else 1.0
+			var baixa := _duck
 			_mus[i].volume_db = linear_to_db(clampf(_music_vol * vol_music * sqrt(float(_mus_k[i])) * baixa, 0.0005, 1.0)) - 5.0

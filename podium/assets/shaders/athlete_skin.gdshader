@@ -66,7 +66,7 @@ float vinco(vec2 p, float hx) {
 	float riso = clamp(max(expr_a.w, 0.8 * max(expr_c.x, expr_c.y)) + vincos * 0.30, 0.0, 1.0);
 	vec2 q = vec2(hx - 0.044, p.y + 0.001);
 	float an = atan(q.y, q.x);
-	float pe = pow(0.5 + 0.5 * cos(an * 13.0 + 0.6), 5.0) * smoothstep(0.006, 0.011, length(q)) * (1.0 - smoothstep(0.013, 0.021, length(q))) * smoothstep(1.0, 0.6, abs(an));
+	float pe = pow(0.5 + 0.5 * cos(an * 13.0 + 0.6), 5.0) * smoothstep(0.006, 0.011, length(q)) * (1.0 - smoothstep(0.013, 0.021, length(q))) * (1.0 - smoothstep(0.6, 1.0, abs(an)));
 	return testa * ergue + gl * bravo + 0.75 * pe * riso;
 }
 
@@ -345,6 +345,11 @@ void fragment() {
 		if (hw < 0.01 && px < 0.008 && abs(c1.w) < 0.2) {
 			irregular = relevo_corpo(c, px);
 		}
+		// A pele esticada sobre o ventre muscular tem o poro mais
+		// raso. Os sulcos adjacentes conservam a textura em repouso.
+		float tension = smoothstep(0.04, 0.88, tensa) * corpo_;
+		float plane = tension * smoothstep(0.26, 0.74, mus.a);
+		poro *= 1.0 - 0.23 * plane;
 		float veia = mus.b * veias * (0.40 + 0.60 * max(esforco, 0.7 * tensa)) * corpo_;
 		if (veia > 0.004 && px < 0.006) {
 			irregular += 0.0009 * veia * (1.0 - smoothstep(0.0025, 0.006, px));
@@ -352,7 +357,7 @@ void fragment() {
 		}
 		// A malha muda de silhueta. A normal acompanha a inclinação do volume.
 		NORMAL = sobe(NORMAL, VERTEX, irregular + tensa * massa * (0.63 + 0.25 * derme.w));
-		c *= 1.0 + vec3(0.046, -0.033, -0.060) * tensa * esforco;
+		c *= 1.0 + vec3(0.057, -0.034, -0.058) * tension * max(esforco, 0.5 * carga.z);
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(fi.rg, 1.0), mix(0.95, 1.45, hw) * poro * lado);
 		c *= 1.0 + (fi.b - 0.5) * 0.34 * poro;
 		// Melanina em pequenas ilhas e vasos mais difusos, em escalas
@@ -367,6 +372,7 @@ void fragment() {
 		c *= 1.0 + 0.16 * clamp(curva, 0.0, 1.0);
 		c *= mix(vec3(0.70, 0.52, 0.47), vec3(1.0), smoothstep(0.15, 0.85, rel.b));
 		rough = mix(0.62, 0.40, zona.a) + (fi.a - 0.5) * mix(0.22, 0.34, hw) + hw * 0.09 * (noise2(suv * 620.0) - 0.5);
+		rough -= 0.036 * plane;
 		if (body_hair > 0.01 && px < 0.0019 && hw < 0.01 && abs(c1.w) < 0.2) {
 			limb_hair(c, rough, px, water);
 		}
@@ -428,7 +434,22 @@ void fragment() {
 			float extent = smoothstep(0.034, 0.045, -dy) * (1.0 - smoothstep(0.057, 0.075, -dy));
 			float crease = extent * (0.05 + 0.28 * smile + 0.18 * vincos) *
 					(risco(hx - seam, 0.0017) - 0.45 * risco(hx - seam - 0.0027, 0.0025));
-			float vi = (vinco(vec2(c0.x * face_dims.x, dy), hx) + crease) * fr * hw;
+			// A dobra inferior separa a pálpebra da maçã. A elevação
+			// é maior no lado que inicia o sorriso. O esforço profundo
+			// torna o sulco mais perceptível ao estreitar a abertura.
+			float eye_dx = hx - face_dims.y;
+			float lid_curve = dy + 0.0115 - 16.3 * eye_dx * eye_dx;
+			float tension = clamp(0.54 * expr_a.w + 0.57 * smile + 0.31 * expr_d.w, 0.0, 1.0);
+			float bag = risco(eye_dx + 0.001, 0.015) * (0.14 + 0.41 * vincos + 0.44 * tension);
+			float trough = bag * (risco(lid_curve, 0.0012) - 0.52 * risco(lid_curve - 0.0026, 0.0022));
+			float dimples = risco(hx - 0.032, 0.005) * risco(dy + face_dims.z - 0.004, 0.006);
+			float clear = 1.0 - smoothstep(0.0008, 0.0026, px);
+			float vi = (vinco(vec2(c0.x * face_dims.x, dy), hx) + crease + trough + 0.48 * dimples * smile) * fr * hw * clear;
+			// A coloração mais fria junto à órbita faz a transição para
+			// as zonas de maior circulação nas maçãs e orelhas.
+			c *= 1.0 + vec3(-0.18, -0.20, -0.07) * bag * risco(lid_curve, 0.005) * fr * hw;
+			c *= 1.0 + vec3(0.045, -0.072, -0.083) * (0.4 + 0.60 * flush) * (ear + nose + malar);
+			c *= 1.0 - 0.058 * temple * fr * hw * (1.0 - smoothstep(0.010, 0.055, abs(dy)));
 			// Suor mais concentrado na testa, no dorso do nariz e nas
 			// têmporas. Sem gotas grandes atravessando pálpebras ou lábios.
 			float forehead = smoothstep(0.012, 0.033, dy);
@@ -582,7 +603,9 @@ void fragment() {
 	float variance = min(0.10, 0.18 * (dot(nx, nx) + dot(ny, ny)));
 	ROUGHNESS = sqrt(min(1.0, rough * rough + variance));
 	SPECULAR = mix(0.4, 0.42, skinny) * (1.0 - 0.8 * goela) * (1.0 - 0.9 * raiz);
-	SSS_STRENGTH = mix(0.095, 0.16, claro) * skinny;
+	// O espalhamento segue a derme. Não amoleça a boca, as
+	// tatuagens de raiz, os pelos ou a borda dos acessórios.
+	SSS_STRENGTH = mix(0.105, 0.16, claro) * viva * (1.0 + 0.23 * hw - 0.51 * lipm);
 	AO = mix(1.0, smoothstep(0.0, 0.9, rel.b), skinny) * (1.0 - 0.92 * goela);
 	float near = max(max(ct, cb), -1.0);
 	float edge = smoothstep(-0.016, 0.0, near) * skinny;
@@ -612,7 +635,7 @@ void light() {
 		float a = max(ROUGHNESS * ROUGHNESS, 0.032);
 		float k = a * 0.5;
 		float vis = 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
-		float d = mix(ggx(nh, a), ggx(nh, a * 0.42), 0.13 * viva + 0.25 * brilho);
+		float d = mix(ggx(nh, a), ggx(nh, max(0.031, a * 0.48)), 0.095 * viva + 0.23 * brilho);
 		SPECULAR_LIGHT += d * vis * f * nl * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

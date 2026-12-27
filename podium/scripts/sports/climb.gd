@@ -78,6 +78,11 @@ var g_top := false
 var g_state := "fora"
 var g_t := 0.0
 var g_wall := -1
+var _lower_time := 0.0
+var _retry: Approach
+var _rival_retry: Approach
+var _first_hold := Transform3D.IDENTITY
+var _mat_start := Transform3D.IDENTITY
 var g_rope: MeshInstance3D
 var _bt := 0.0
 var _bn := 0.0
@@ -461,7 +466,12 @@ func _nmax() -> int:
 
 
 func _begin(i: int) -> void:
+	_retry = null
+	_rival_retry = null
 	_load_prob(i)
+	if not lead and i > 0:
+		# Outro problema, outra parede. Abre o novo plano com a via inteira.
+		cam.cut(Vector3(wx[i] + 1.6, 2.1, 7.6), Vector3(wx[i], 2.25, 0.6), 46)
 	tries_n = 0
 	best_pts = 0.0
 	got = ""
@@ -901,7 +911,14 @@ func _ground(dt: float) -> void:
 		return
 	if mt < 0.9 and tries_n > 0:
 		return
-	if tries_n > 0 and mt < 1.4 and draw_anim and A().clip != "parado":
+	if tries_n > 0 and mt < 1.4 and not c.free.is_empty():
+		var start: Vector2 = route[0]["o"][0]["p"]
+		c.free = {}
+		_retry = Approach.new(A(), Vector3(wx[prob] + start.x + 0.2, MAT_H, 1.25), PI, Callable(), Vector3.INF, [])
+	if _retry != null:
+		if not _retry.advance(A(), dt, 1.0):
+			return
+		_retry = null
 		_stand()
 		mt = 1.4
 	if Ctl.held("b"):
@@ -1043,6 +1060,7 @@ func _ghost_boulder() -> void:
 
 func _ghost_try() -> void:
 	g.start(g_pts[0], g_pts[1])
+	_first_hold = ath[1].transform
 	g.free = {}
 	g_i = 1
 	var u := clampf((power(gi) - 0.35) / 0.65, 0.0, 1.0)
@@ -1062,6 +1080,7 @@ func _ghost_step(dt: float) -> void:
 			if g_t <= 0.0:
 				if g_i >= g_end:
 					g_state = "topo" if g_top else "cai"
+					_lower_time = 0.0
 					g_t = 1.6
 					if not g_top:
 						if lead:
@@ -1095,12 +1114,18 @@ func _ghost_step(dt: float) -> void:
 			if lead:
 				# baixado na corda pelo segurador dele
 				g_t += dt
-				g.body.y = maxf(1.0, g.body.y - dt * (6.0 if g_t < 1.85 and not g_top else 3.2))
+				_lower_time += dt
+				var payout := 3.2 * smoothstep(0.0, 0.24, _lower_time)
+				g.body.y = maxf(1.0, g.body.y - dt * payout)
 				var tw := walls[0].at(g.body.x, g.body.y)
-				a.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(tw.origin.x, tw.origin.y - a.hip_h + 0.1, maxf(tw.origin.z + 0.6, walls[0].at(0, minf(g.body.y + 3.0, walls[0].top)).origin.z + 0.2)))
-				if g.body.y <= 1.01:
+				var clearance := walls[0].at(0, minf(g.body.y + 3.0, walls[0].top)).origin.z + 0.2
+				var target := Vector3(tw.origin.x, maxf(0, tw.origin.y - a.hip_h + 0.1), maxf(tw.origin.z + 0.6, clearance))
+				# O cabo recebe o peso sem trocar o atleta de lugar na primeira folga.
+				a.position = a.position.move_toward(target, dt * (2.0 + payout))
+				a.basis = a.basis.slerp(Basis(Vector3.UP, PI), 1.0 - exp(-dt * 9.0))
+				if g.body.y <= 1.01 and a.position.distance_to(target) < 0.02:
 					g_state = "fora"
-					a.visible = false
+					a.play("parado", {"blend": 0.35})
 			else:
 				g.step(dt)
 				var p: Vector3 = g.free["p"]
@@ -1120,7 +1145,22 @@ func _ghost_step(dt: float) -> void:
 					if draw_anim:
 						a.play("parado", {"blend": 0.3})
 				else:
-					_ghost_try()
+					var mat := _first_hold.origin
+					mat.y = MAT_H
+					_rival_retry = Approach.new(a, mat, _first_hold.basis.get_euler().y, Callable(), Vector3.INF, [])
+					g_state = "retorna"
+		"retorna":
+			a.basis = a.basis.slerp(Basis(Vector3.UP, a.rotation.y), 1.0 - exp(-dt * 10.0))
+			if _rival_retry.advance(a, dt, 1.0):
+				_rival_retry = null
+				_mat_start = a.transform
+				g_t = 0.0
+				g_state = "apoia"
+		"apoia":
+			g_t += dt
+			a.transform = _mat_start.interpolate_with(_first_hold, smoothstep(0, 0.32, g_t))
+			if g_t >= 0.32:
+				_ghost_try()
 	if lead:
 		g_rope.visible = a.visible and g_state != "fora"
 		if g_rope.visible:

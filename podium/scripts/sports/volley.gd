@@ -24,7 +24,7 @@ var server := 0
 var srv := 5
 var fl := {"p0": Vector3.ZERO, "v": Vector3.ZERO, "g": 9.8, "T": 1.0}
 var tb := 0.0
-var bp := Vector3(0, 1, 0)
+var bp := Vector3(0, 0.11, 0)
 var nx := {}                       # próximo toque: kind, s, i, t, pos, hard
 var last := 0                      # lado que tocou por último
 var last_i := 0
@@ -37,11 +37,19 @@ var directed := false               # gesto no analógico direito guarda a mira 
 var blk := [[], []]                # bloqueadores: {m, tc}
 var my_blk: Mover
 var serve_u := 0.0
+var _return_from := Vector3.ZERO
+var _return_time := 0.0
+var _return_left := 0.0
+var _toss_offset := Vector3.ZERO
 var serve_w := 0.0                 # quanto o saque já esperou o sacador chegar
 var ring_u := -1.0
 var ring_lab := ""
 var rally := 0
 var win_pts := 7
+var sets_won := [0,0]
+var set_target := 1
+var first_server := 0
+var set_scores := PackedStringArray()
 var dust: GPUParticles3D
 const VolleyNet := preload("res://scripts/venue/volley_net.gd")
 var net: VolleyNet
@@ -164,6 +172,7 @@ func _setup() -> void:
 	PropsJogo.volley_posts(self, HW, HW + 0.9, NET, Hud.CORAL if beach else Color("#2a55c0"), {"praia": beach})
 	ball = Gear.ball("praia" if beach else "volei", 1.12)
 	add_child(ball)
+	ball.position = bp
 	trail = Trail.new(0.07, Color(1, 1, 0.85, 0.45), 16)
 	add_child(trail)
 	dust = Fx.burst(self, "poeira" if not beach else "terra", 26)
@@ -272,7 +281,7 @@ func _surround() -> void:
 
 
 func _score_boards() -> void:
-	PropsLutas.score(boards, faces, str(P()["pais"]), str(pts[0]), str(foe_p()["pais"]), str(pts[1]), "SET 1", "Saque: %s" % str((P() if server == 0 else foe_p())["pais"]))
+	PropsLutas.score(boards, faces, str(P()["pais"]), str(pts[0]), str(foe_p()["pais"]), str(pts[1]), "SET %d" % (1 + set_scores.size()), "Saque: %s" % str((P() if server == 0 else foe_p())["pais"]))
 
 
 func _movers() -> void:
@@ -300,11 +309,21 @@ func W(s: int, q: Vector2, y := 0.0) -> Vector3:
 	return Vector3(q.x, y, q.y) if s == 0 else Vector3(-q.x, y, -q.y)
 
 
+func _match_score() -> Array:
+	return sets_won
+
+
 func _match() -> void:
+	sets_won = [0,0]
+	set_scores.clear()
+	if int(Save.opt("dur")) == 3:
+		win_pts = 21 if beach else 25
+		set_target = 2 if beach else 3
 	tendencies.clear()
 	defense_read = Vector3.ZERO
 	rival_style = ["potência", "colocação", "equilibrado"][posmod(int(foe_p().get("semente", 0)), 3)]
 	server = rng.randi() % 2
+	first_server = server
 	pts = [0, 0]
 	rot = [rng.randi() % 2, rng.randi() % 2] if beach else [0, rng.randi() % 6]
 	wind = Vector3.ZERO
@@ -340,6 +359,10 @@ func _new_point() -> void:
 		if rng.randf() < 0.40 + 0.48 * lv():
 			bcall[1] = _beach_read(bcall[1])
 	_shape("saque")
+	var player: Mover = M[server][srv]
+	_return_from = bp
+	_return_time = maxf(0.42, player.dist(bp) / 12.0)
+	_return_left = _return_time
 
 
 ## Só aprende com ataques já executados. A combinação na praia fica
@@ -611,7 +634,7 @@ func _tick(dt: float) -> void:
 	_read_control()
 	match st:
 		"saque":
-			_serve()
+			_serve(dt)
 		"jogo":
 			tb += dt
 			_play_ball()
@@ -683,7 +706,7 @@ func _step_movers(dt: float) -> void:
 
 # ------------------------------------------------------------------ saque
 
-func _serve() -> void:
+func _serve(dt: float) -> void:
 	var m: Mover = M[server][srv]
 	m.stance = "base"
 	if beach:
@@ -691,18 +714,27 @@ func _serve() -> void:
 		var bk: Mover = M[server][1 - srv]
 		bk.goal = W(server, DEF2[0])
 		if st_t > 0.3 and bk.at_goal(0.4) and not (bk.k >= 0.0 and bk.keys == SIGNAL):
-			bk.yaw = PI if server == 0 else 0.0
 			bk.act(SIGNAL, 0.0, 9.0)
 		if server == 0 and Ctl.hit("l"):
 			bcall[0] = CALLS[(CALLS.find(bcall[0]) + 1) % 3]
 			hud.pop(CALL_TXT[bcall[0]], Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.24), 0.9)
-	if st_t >= 0.7 and st_t < 1.0 and serve_w < 2.4 and not (m.at_goal(0.35) and m.v.length() < 0.9):
+	_return_left = maxf(0.0, _return_left - dt)
+	if st_t >= 0.7 and st_t < 1.0 and (_return_left > 0.0 or (serve_w < 2.4 and not (m.at_goal(0.35) and m.v.length() < 0.9))):
 		# só lança a bola depois de chegar ao fundo e se virar para a quadra
 		serve_w += st_t - 0.7
 		st_t = 0.7
 	if st_t < 1.0:
 		press_t = -9.0
-		bp = m.a.palm(0) + Vector3(0, 0.12, 0)
+		var palm := m.a.palm(0) + Vector3(0, 0.12, 0)
+		if _return_left > 0.0:
+			# A devolução viaja por baixo da rede. A bola só sobe para
+			# a mão no fim, quando o sacador já recuou para o fundo.
+			var u := 1.0 - _return_left / _return_time
+			bp = _return_from.lerp(palm, u)
+			bp.y = lerpf(_return_from.y, palm.y, 1.0 - smoothstep(0.0, 0.36, _return_left))
+		else:
+			bp = palm
+		_toss_offset = bp - m.p
 		return
 	serve_u = (st_t - 1.0) / 0.95
 	var power := serve_u
@@ -715,7 +747,7 @@ func _serve() -> void:
 		m.leap(0.38, 0.52)
 		m.goal = m.p + W(server, Vector2(0, -0.8))
 	var hand: Vector3 = m.p + W(server, Vector2(0.10, -0.55)) + Vector3(0, HC - 0.45, 0)
-	var h0 := m.p + W(server, Vector2(-0.1, -0.35)) + Vector3(0, 1.1, 0)
+	var h0 := m.p + _toss_offset
 	var u := clampf(power, 0, 1.0)
 	bp = h0.lerp(hand, u) + Vector3(0, 5.2 * u * (1.0 - u), 0)
 	var go := false
@@ -1327,10 +1359,13 @@ func _approach(left: float) -> void:
 		m.hands = 1
 		m.ct_off = [Vector3.ZERO, Vector3(0, -0.10, -0.06)]
 		var need := maxf(0.35, pos.y - 2.08 * m.a.hip_h / 0.95 - 0.05)
-		m.leap(need, maxf(left, 0.2))
+		# Num levantamento tardio o contato acontece durante a subida.
+		# A parábola começa no piso e preserva a altura máxima do salto.
+		var tc := maxf(left, 0.2)
+		m.leap(need, maxf(tc, sqrt(need / 4.9)))
 		m.act(_spike_keys, 0.0, 0.9, pos, 0.35, 0.35 / maxf(left, 0.2))
 		var land := pos + back * 0.22 - W(s, Vector2(0.16, 0))
-		m.v = Vector3(land.x - m.p.x, 0, land.z - m.p.z) / maxf(left, 0.2)
+		m.v = (Vector3(land.x - m.p.x, 0, land.z - m.p.z) / tc).limit_length(6.5 * m.pace)
 		m.goal = land
 	# bloqueio
 	var o := 1 - s
@@ -1353,7 +1388,8 @@ func _approach(left: float) -> void:
 		if go:
 			b["on"] = true
 			bm.hands = 2
-			bm.leap(0.62 if ev["sexo"] == "m" else 0.52, tc)
+			var height := 0.62 if ev["sexo"] == "m" else 0.52
+			bm.leap(height, maxf(tc, sqrt(height / 4.9)))
 			bm.act(_block_keys, 0.0)
 			bm.freeze = true
 
@@ -1618,15 +1654,27 @@ func _after_point() -> void:
 	for s in 2:
 		for m: Mover in M[s]:
 			m.release()
-	if maxi(a, b) >= win_pts and absi(a - b) >= 2 or maxi(a, b) >= win_pts + 3:
-		st = "fim"
+	if (maxi(a,b) >= win_pts and absi(a-b) >= 2) or (set_target == 1 and maxi(a,b) >= win_pts+3):
 		var win := a > b
+		var winner := 0 if win else 1
+		sets_won[winner] += 1
+		set_scores.append("%d–%d" % [a,b])
+		if sets_won[winner] < set_target:
+			var deciding := set_scores.size() == set_target*2-2
+			if deciding:
+				win_pts = 15
+			pts = [0,0]
+			server = rng.randi()%2 if deciding else (first_server+set_scores.size())%2
+			hud.say("SET DECISIVO" if deciding else "FIM DO SET", "  /  ".join(set_scores), Hud.GOLD, 2.0)
+			_new_point()
+			return
+		st = "fim"
 		for m: Mover in M[0 if win else 1]:
 			m.goal = m.p
 			m.clip("comemorar_pulo", {"blend": 0.3, "from": 0.0}, 9.0)
-		over(win, "%d a %d" % [a, b])
+		over(win, "%d a %d" % sets_won if set_target > 1 else "%d a %d" % [a,b])
 	else:
-		if beach and (a + b) % 7 == 0:
+		if beach and (a+b) % (5 if win_pts == 15 else 7) == 0:
 			wind = -wind
 			hud.say("TROCA DE LADO", "O vento agora sopra do outro lado", Hud.WHITE, 1.6)
 		_new_point()
@@ -1710,7 +1758,7 @@ func _spt(w: Vector3) -> Vector2:
 func _hud(h: Hud) -> void:
 	if phase != "play":
 		return
-	h.score(P(), foe_p(), str(pts[0]), str(pts[1]), "PRAIA" if beach else "VÔLEI", NAMES[stage])
+	h.score(P(), foe_p(), str(pts[0]), str(pts[1]), "PRAIA" if beach else "VÔLEI", NAMES[stage], [["S %d" % sets_won[0],"S %d" % sets_won[1]]] if set_target > 1 else [])
 	if st in ["saque", "jogo"]:
 		h.text(Vector2(h.W - 48, h.H - 116), _defense_note(), 20, Hud.GOLD, "texto_forte", 1, 4)
 	var m := _who()

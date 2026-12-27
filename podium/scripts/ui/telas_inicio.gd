@@ -31,7 +31,8 @@ static func title(g: Node, h: Hud) -> void:
 		h.text(Vector2(h.W * 0.5, y + hh + 44), "Jogos Mundiais 2028", 30, Hud.WHITE, "titulo", 0, 5)
 		h.grad(Rect2(0, h.H - 220, h.W, 220), Color(INK, 0), Color(INK, 0.92), true)
 		var s := "{ok} para começar"
-		h.al *= 0.82 + 0.18 * cos(t * 3.0)
+		if not Hud.calm:
+			h.al *= 0.82 + 0.18 * cos(t * 3.0)
 		h.hint_at(Vector2(h.W * 0.5 - h.hint_w(s, 28.0) * 0.5, h.H - 84), s, 28.0)
 		h.al = 1.0
 
@@ -90,7 +91,7 @@ static func _campaign(g: Node, h: Hud) -> void:
 		if l[i][0] == cod:
 			m = [l[i][1], l[i][2], l[i][3]]
 			pos = i + 1
-	h.text(Vector2(x + 108, y + 66), "%dº no quadro" % pos if pos > 0 else "Ainda sem medalhas", 20, Hud.DIM, "texto_forte", -1)
+	h.text(Vector2(x + 108, y + 66), "%dº no quadro" % pos if pos > 0 else "Ainda sem medalhas", 20, Hud.DIM, "texto_forte", -1, 0, w - 310)
 	for k in 3:
 		h.medal(Vector2(x + w - 178 + k * 60, y + 62), k, 12)
 		h.text(Vector2(x + w - 160 + k * 60, y + 63), str(int(m[k])), 24, Hud.WHITE, "numero", -1)
@@ -209,6 +210,7 @@ static func pads(g: Node, h: Hud) -> void:
 	var gap := 12.0
 	var sel: int = g.sel
 	var e := na + np
+	var say := ""
 	# em tela baixa a lista anda junto com a escolha
 	var room := h.H - 108.0 - top - 26.0
 	var tall := e * rh + gap + 64.0
@@ -224,6 +226,12 @@ static func pads(g: Node, h: Hud) -> void:
 		var y := r.get_center().y + 1
 		if i < na:
 			var act: String = Ctl.ACTIONS[i]
+			if on and Hud.voice:
+				var keyboard: bool = g.pcol == 0
+				var value: String = Ctl.key_name(Ctl.keys[act][0]) if keyboard else Ctl.pad_glyph(int(Ctl.pads[act]))["t"]
+				if not Ctl.bind.is_empty():
+					value = "Aperte a tecla nova" if keyboard else "Aperte o botão novo"
+				say = "%s. %s. %s" % [g.ACT_NAMES[act], "Teclado" if keyboard else "Controle", value]
 			h.text(Vector2(M, y), g.ACT_NAMES[act], 23, c, "texto_forte", -1)
 			for k in 2:
 				var p := Vector2(cx[k], y)
@@ -244,11 +252,18 @@ static func pads(g: Node, h: Hud) -> void:
 				"i": s = ["Automático", "Xbox", "PlayStation", "Nintendo"][int(v)]
 				"v": s = "%d%%" % int(round(float(v) * 100)) if float(v) > 0.0 else "Desligada"
 				_: s = "%d%%" % int(round(float(v) * 100))
+			if on and Hud.voice:
+				say = "%s. %s" % [o[0], s]
 			h.text(Vector2(r.end.x - 22, y), s, 24, c, "destaque", 1)
 	var by := y0 + e * rh + gap + 14
 	if by + 50.0 < h.H - 70.0:
 		Ui.button(h, Rect2(M - 20, by, 300, 50), "Restaurar padrão", sel == e, str(e))
 		Ui.button(h, Rect2(M + 296, by, 190, 50), "Voltar", sel == e + 1, str(e + 1))
+	if sel >= e:
+		say = "Restaurar padrão" if sel == e else "Voltar"
+	if Hud.voice and say != "" and say != g._said:
+		g._said = say
+		Hud.speak(say)
 	Ui.foot(h, "{ok} troca o botão     {left}{right} muda     {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle" if g.pcol == 1 else ("Aperte a tecla nova no teclado, ou qualquer botão do controle para cancelar" if Ctl.pad else "Aperte a tecla nova. Esc cancela")))
 
 

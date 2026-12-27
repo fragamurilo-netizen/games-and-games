@@ -1,7 +1,26 @@
 # Podium: passagem de trabalho
 
-Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
-(`claude/project-thread-u9rf15`, commit `9a5b4680`). **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 26/12/2026. Versão **1.3.0**, sobre o conteúdo do PR #306 integrado à main em `3ad62e67`. **156 provas de 51 esportes**, masculino e feminino.
+
+### Podium 1.3.0
+
+O [guia de torneios e validação](docs/podium-1.3.md) cobre 18 provas com grupos opcionais, tempos regulamentares, sets, narração e testes. **Opções → Jogo** contém os dois seletores. A opção inicial mantém as partidas rápidas e a identidade visual atual.
+
+- Futebol, futsal e areia compartilham a leitura do passe, a saída do goleiro e o domínio orientado em `football_read.gd`, `football_restart.gd` e `football_touch.gd`.
+- O calendário fica em `scripts/core/tournament.gd`. Os outros placares usam um gerador independente. O painel de grupo reaparece na pausa com Tab.
+- Os testes de renderização em Vulkan são separados dos testes de simulação sem tela. Verifique o monitor de tempos de quadro em uma GPU de destino antes de oferecer uma meta como desempenho medido.
+
+### Podium 1.2.1
+
+A [avaliação de continuidade](docs/continuidade-1.2.1.md) cobre a medição do quadril em todas as provas e os alertas de giro que ainda precisam de revisão. Para verificar as mudanças de ação, use `tools/continuidade.py` e os testes de pose e replay. Leia o campo de corte antes de tratar uma mudança de área como deslocamento durante a jogada.
+
+### Podium 1.2
+
+- A [avaliação técnica e artística](docs/avaliacao-1.2.md) registra a base de comparação, as medições de contato, as licenças e as metas de desempenho. Ícone, fontes, paleta e composição dos menus foram preservados.
+- Conferir as transferências de peso a 30, 60 e 120 Hz com `weight_transfer_test`. O teste de skate desconta o deslocamento e a rotação do shape. Para rosto e cabelo, usar `face_shot`. Ao trocar de prova, verificar a liberação das malhas de tecido.
+- `broadcast_test` cobre enquadramento e resolução adaptativa. `venue_detail_test --completo` verifica os setores das arenas e a câmera sobre trilhos. `frame_profile` mede quadros do jogo com imagem. F3 mostra os tempos durante a partida.
+- `pad_test` verifica a navegação com as curvas do analógico. Conferir recordes e provas em 1024 × 576 com fonte a 130%. Na entrega de medalhas, a vinheta deve tocar uma única vez. Em `menu_shot --telas=cerimonia:6`, a câmera deve enquadrar rosto e medalha com nitidez independentemente da câmera da prova.
+- `bash tools/exportar.sh` gera o pacote do Windows com créditos e SHA-256. A validação nativa em PC com placa de vídeo e controle físico continua necessária.
 
 ### Tênis e skate no nível de um jogo próprio
 

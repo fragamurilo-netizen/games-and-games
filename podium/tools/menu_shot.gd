@@ -1,11 +1,12 @@
 extends Node
 ## Fotos dos menus: percorre as telas do jogo e grava /tmp/m_TELA.jpg. --telas=menu,pais,lista:arco,...
 ## --t=S segundos de tela antes da foto (3). --op=texto:1.3,contraste:true muda opções. --marca=1 a 3: botões de controle.
-## --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
+## --out=PASTA define o destino. --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
 ## Além dos nomes de tela: lista:PROVA, menu:ITEM, opcoes:ITEM, recordes:ABA, pais:SIGLA, pausa, regras, dia:N,
 ## perfil:PROVA:N (apresentação com a ficha do atleta N) e cerimonia:SEGUNDOS.
 var g: Node
 var secs := 3.0
+var out_dir := "/tmp"
 
 
 func _ready() -> void:
@@ -16,7 +17,13 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(g)
 	await _frames(3)
 	for s in OS.get_cmdline_user_args():
-		if s.begins_with("--telas="):
+		if s.begins_with("--out="):
+			out_dir = s.substr(6)
+			if DirAccess.make_dir_recursive_absolute(out_dir) != OK:
+				push_error("Falha ao preparar a pasta de fotos " + out_dir)
+				get_tree().quit(1)
+				return
+		elif s.begins_with("--telas="):
 			telas = s.substr(8)
 		elif s.begins_with("--t="):
 			secs = float(s.substr(4))
@@ -189,7 +196,9 @@ func _save(tl: String) -> void:
 		g.hud._process(0.05)
 		await get_tree().process_frame
 	RenderingServer.force_draw(false)
-	get_viewport().get_texture().get_image().save_jpg("/tmp/m_%s.jpg" % tl.replace(":", "_"), 0.9)
+	var path := out_dir.path_join("m_%s.jpg" % tl.replace(":", "_"))
+	if get_viewport().get_texture().get_image().save_jpg(path, 0.9) != OK:
+		push_error("Falha ao gravar a foto " + path)
 
 
 func _frames(n: int) -> void:

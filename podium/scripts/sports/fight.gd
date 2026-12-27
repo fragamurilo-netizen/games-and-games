@@ -258,7 +258,7 @@ func _reset() -> void:
 	F = []
 	for i in 2:
 		var a := home[0] if i == 0 else away[0]
-		F.append({"a": a, "pos": Vector3(-0.85 if i == 0 else 0.85, FY, 0), "st": "livre", "t": 0.0, "k": "", "hit": false, "hp": 100.0, "sta": 100.0, "kd": 0, "kdr": 0, "vel": Vector3.ZERO, "esq": 0.0, "contra": 0.0,
+		F.append({"a": a, "pos": _marca(i), "st": "livre", "t": 0.0, "k": "", "hit": false, "hp": 100.0, "sta": 100.0, "kd": 0, "kdr": 0, "vel": Vector3.ZERO, "esq": 0.0, "contra": 0.0,
 			"think": 0.4, "mv": Vector2.ZERO, "gd": false, "gl": false, "gdt": 0.0, "low": false, "up": false, "buf": "", "buf_low": false, "combo": 0, "dk": "recuo", "plan": "", "rope": 0, "landed": 0})
 		a.play("guarda", {"blend": 0.1, "from": i * 0.2})
 	_place()
@@ -270,7 +270,7 @@ func _place() -> void:
 		var o: Dictionary = F[1 - i]
 		var a: Athlete = f["a"]
 		a.position = f["pos"]
-		if f["st"] in ["queda", "canto", "festa", "caido"]:
+		if f["st"] in ["queda", "canto", "festa", "caido", "retorno"]:
 			continue
 		var d: Vector3 = (o["pos"] as Vector3) - (f["pos"] as Vector3)
 		a.rotation.y = lerp_angle(a.rotation.y, atan2(d.x, d.z), 0.35)
@@ -349,8 +349,9 @@ func _round() -> void:
 		n.visible = false
 	for i in 2:
 		var f: Dictionary = F[i]
-		f["pos"] = Vector3(-0.9 if i == 0 else 0.9, FY, 0)
 		f["st"] = "livre"
+		f["vel"] = Vector3.ZERO
+		f["rope"] = 0
 		f["kdr"] = 0
 		f["combo"] = 0
 		f["parry"] = 0.0
@@ -389,19 +390,28 @@ func _tick(dt: float) -> void:
 		"contagem":
 			_counting(dt)
 		"kalyeo":
-			# o árbitro parou a luta: voltam às marcas
-			for i in 2:
-				_step_f(i, dt)
-			if st_t > 1.3:
+			# Deixa o golpe ou a queda terminar antes da volta às marcas.
+			if st_t < 0.5:
 				for i in 2:
-					F[i]["pos"] = Vector3(-0.9 if i == 0 else 0.9, FY, 0)
-					F[i]["st"] = "livre"
-					F[i]["vel"] = Vector3.ZERO
-					(F[i]["a"] as Athlete).play("guarda", {"blend": 0.3})
+					_step_f(i, dt)
+			elif _retorno(dt, false) and st_t >= 1.3:
+				for f: Dictionary in F:
+					f["st"] = "livre"
+					f["rope"] = 0
+					(f["a"] as Athlete).play("guarda", {"blend": 0.3})
 				st = "luta"
 				Sfx.play("apito", 0.3)
 				if clock <= 0.0:
 					_end_round()
+		"pausa":
+			if st_t >= 0.26 and _retorno(dt, not tkd) and st_t >= (2.6 if tkd else 1.6):
+				if tkd:
+					_round()
+				else:
+					_go_corner()
+		"volta":
+			if st_t >= 0.42 and _retorno(dt, false):
+				_round()
 		"canto":
 			_interval()
 		_:
@@ -616,6 +626,15 @@ func _step_f(i: int, dt: float) -> void:
 	var u := d3.normalized()
 	var side := Vector3(-u.z, 0, u.x)
 	var pos: Vector3 = f["pos"]
+	if f.has("empurrao"):
+		# A reação começa no contato. O deslocamento do chute se distribui
+		# pelos passos seguintes, perdendo velocidade em vez de saltar 30 cm.
+		var recuo: Vector3 = f["empurrao"]
+		var passo := recuo * (1.0 - exp(-dt * 16.0))
+		pos += passo
+		f["empurrao"] = recuo - passo
+		if recuo.length_squared() < 1e-6:
+			f.erase("empurrao")
 	a.ik = {}
 	match f["st"]:
 		"livre":
@@ -883,7 +902,7 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 			note("tkd %d +%d%s" % [i, g, " contra" if counter else ""])
 		# o chute empurra: dá para levar o rival até a borda
 		var push := ((o["pos"] as Vector3) - (f["pos"] as Vector3)).normalized() * (0.30 if full else 0.16) * (1.0 if str(m["l"]).begins_with("pe") else 0.3)
-		o["pos"] = (o["pos"] as Vector3) + push
+		o["empurrao"] = (o.get("empurrao", Vector3.ZERO) as Vector3) + push
 	else:
 		# luta olímpica se decide nos pontos: a queda vem do golpe limpo em cima de quem já está balançado
 		var dm := float(m["dmg"]) * pw * 0.64
@@ -1094,7 +1113,6 @@ func _end_round(forced := -1) -> void:
 			return
 		hud.say("ROUND %d PARA %s" % [rnd, name_of(P() if w == 0 else foe_p()).to_upper()], txt, Hud.GOLD if w == 0 else Hud.CORAL, 2.0)
 		PropsLutas.ref_sign(ref_st, "alto_e" if w == 0 else "alto_d", 1.6)
-		after(2.6, _round)
 		return
 	# boxe: cinco juízes, cada um com o seu cartão
 	last_cards = []
@@ -1131,7 +1149,62 @@ func _end_round(forced := -1) -> void:
 		if c[rw_i] == 10 and c[1 - rw_i] == 8:
 			tens += 1
 	hud.say("FIM DO ROUND %d" % rnd, "%d dos 5 juízes para %s%s" % [fav[rw_i], name_of(P() if rw_i == 0 else foe_p()), " (10 a 8 em %d)" % tens if tens > 0 else ""], Hud.GOLD if rw_i == 0 else Hud.CORAL, 2.2)
-	after(1.6, _go_corner)
+
+
+func _marca(i: int) -> Vector3:
+	return Vector3(-0.9 if i == 0 else 0.9, FY, 0)
+
+
+## Percurso fora do tempo de luta, sem usar a IA de combate. A defesa
+## volta só quando ambos chegam e estão virados para a marca oposta.
+func _retorno(dt: float, canto: bool) -> bool:
+	var prontos := true
+	for i in 2:
+		var f: Dictionary = F[i]
+		var a: Athlete = f["a"]
+		var p: Vector3 = f["pos"]
+		if f["st"] == "caido":
+			a.ergue(1.0)
+			f["st"] = "levanta"
+			f["levanta_ate"] = st_t + 1.0
+		if f["st"] == "levanta" and st_t < float(f["levanta_ate"]):
+			prontos = false
+			continue
+		if f["st"] != "retorno":
+			f["st"] = "retorno"
+			f["vel"] = Vector3.ZERO
+			f.erase("empurrao")
+			a.layers = {}
+			a.ik = {}
+			a.hip_offset = Vector3.ZERO
+			if f.has("pernas"):
+				(f["pernas"] as Pernas).solta()
+				f["pw"] = 0.0
+		var alvo := _corner(i) if canto else _marca(i)
+		var d := alvo - p
+		var dist := d.length()
+		var want := d.normalized() * minf(2.55, minf(5.0 * dist, sqrt(10.0 * dist)))
+		# Quem mudou de lado no combate contorna o outro ao voltar.
+		var rival := (F[1 - i]["pos"] as Vector3) - p
+		if rival.length() < 1.3 and rival.dot(d) > 0.0 and dist > 0.32:
+			var lado := Vector3(-rival.z, 0, rival.x).normalized()
+			want = (want + lado * (1.3 - rival.length()) * 3.8).limit_length(2.55)
+		var v := (f["vel"] as Vector3).move_toward(want, 7.0 * dt)
+		var frente := -alvo if dist < 0.42 else d
+		var antes := a.rotation.y
+		a.rotation.y = rotate_toward(antes, atan2(frente.x, frente.z), 5.6 * dt)
+		var giro := wrapf(a.rotation.y - antes, -PI, PI)
+		if dist < 0.025 and v.length() < 0.15:
+			v = Vector3.ZERO
+		else:
+			prontos = false
+		if absf(giro) > 0.001:
+			prontos = false
+		f["vel"] = v
+		f["pos"] = p + v * dt
+		a.drive(v, want, giro / maxf(dt, 0.001))
+	_sep()
+	return prontos
 
 
 ## Intervalo do boxe: cada um senta no seu canto e o jogador escolhe a instrução do técnico.
@@ -1143,12 +1216,9 @@ func _go_corner() -> void:
 	for i in 2:
 		var f: Dictionary = F[i]
 		f["st"] = "canto"
-		f["pos"] = _corner(i)
 		f["plan"] = ""
 		var a: Athlete = f["a"]
-		a.position = f["pos"]
-		a.rotation.y = atan2(-a.position.x, -a.position.z)
-		a.play("sentado", {"blend": 0.3})
+		a.play("sentado", {"blend": 0.5})
 		(stools[i] as Node3D).visible = true
 	F[1]["plan"] = ["recuperar", "pressionar", "contra"][rng.randi() % 3]
 	if float(F[1]["hp"]) < 45.0 or float(F[1]["sta"]) < 35.0:
@@ -1171,9 +1241,10 @@ func _interval() -> void:
 	if st_t > 5.0:
 		if str(f["plan"]) == "":
 			f["plan"] = "recuperar"
-		for i in 2:
-			F[i]["st"] = "livre"
-		_round()
+		st = "volta"
+		st_t = 0.0
+		for f2: Dictionary in F:
+			(f2["a"] as Athlete).play("parado", {"blend": 0.52})
 
 
 # ------------------------------------------------------------------ árbitro, placar, câmera
@@ -1200,17 +1271,14 @@ func _ref(dt: float) -> void:
 		var g2 := c - ax * 2.1
 		goal = g1 if maxf(absf(g1.x), absf(g1.z)) < maxf(absf(g2.x), absf(g2.z)) else g2
 	goal = Vector3(clampf(goal.x, -m, m), FY, clampf(goal.z, -m, m))
+	# Na troca de câmera muda o destino do árbitro, nunca a posição.
+	# Passa pela lateral do par e mantém a luta no campo de visão.
+	var rp := ath[-1].position
+	if st == "luta" and (rp - c).dot(n * cam_side) > 0.0:
+		var lado := 1.0 if (rp - c).dot(ax) >= 0.0 else -1.0
+		var curva := c + ax * lado * (1.1 + a.distance_to(b) * 0.5) - n * cam_side * 0.6
+		goal = Vector3(clampf(curva.x, -m, m), FY, clampf(curva.z, -m, m))
 	PropsLutas.ref_step(ath[-1], ref_st, dt, goal, c, 2.2)
-	if st == "luta":
-		# nunca passa entre a câmera e os lutadores
-		var rp: Vector3 = ath[-1].position
-		var k := (rp - c).dot(n * cam_side)
-		if k > 0.0:
-			rp -= n * cam_side * k
-			var along := (rp - c).dot(ax)
-			if absf(along) < 1.5:
-				rp += ax * (1.5 - absf(along)) * (1.0 if along >= 0.0 else -1.0)
-			ath[-1].position = Vector3(clampf(rp.x, -m, m), FY, clampf(rp.z, -m, m))
 
 
 func _clock_txt() -> String:
@@ -1251,9 +1319,6 @@ func _cams() -> void:
 		var o2 := maxf(absf(p2.x), absf(p2.z))
 		if o1 > 3.6 and o2 < o1 - 1.2:
 			cam_side = -cam_side
-			# o árbitro troca de lado junto, para não ficar entre a câmera e a luta
-			var rg := c - n * cam_side * 2.0
-			ath[-1].position = Vector3(clampf(rg.x, -lim + 0.25, lim - 0.25), FY, clampf(rg.z, -lim + 0.25, lim - 0.25))
 	cam.to(c + n * R * cam_side + Vector3(0, 1.55, 0), c + Vector3(0, 1.0, 0), 36, 4.0)
 
 

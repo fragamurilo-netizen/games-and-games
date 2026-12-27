@@ -590,12 +590,7 @@ func _seed() -> void:
 			_ready_pose()
 			_open())
 		return
-	foe = who[stage]
-	var sp: Array = []
-	for c: Array in _side(foe_p(), true):
-		sp.append(Cast.spec_of(c[0], Kits.make(c[1], c[0], c[2])[0]))
-	_job = Cast.start(sp)
-	after(4.6, _swap)
+	_prepare_round(stage, 4.6)
 
 
 # ------------------------------------------------------------------ corda, placar, câmera

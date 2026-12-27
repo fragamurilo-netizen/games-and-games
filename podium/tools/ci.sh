@@ -56,11 +56,19 @@ fi
 echo "$out" | grep "Física da bola"
 for test in quadras_test cabelos_test interval_test interview_test equipment_test face_motion_test tactics_test court_read_test \
             net_detail_test athlete_shot_test effort_test portrait_test control_contact_test arena_audio_test \
-            play_options_test surface_test park_moves_test weather_test anatomy_test replay_control_test sand_rope_test joint_limit_test indoor_test volley_motion_test; do
+            play_options_test surface_test park_moves_test weather_test anatomy_test replay_control_test sand_rope_test joint_limit_test indoor_test volley_motion_test \
+            venue_detail_test weight_transfer_test pose_continuity_test broadcast_test \
+            tournament_test regulation_test calls_test lineup_test football_clock_test football_flow_test \
+            football_read_test surface_stability_test muscle_motion_test; do
   out="$(timeout 180 godot --headless --path . -- --tool="$test" 2>&1)" || { echo "$out"; exit 1; }
   if [[ "$out" == *"ERROR:"* || "$out" != *" 0 falhas"* ]]; then echo "$out"; exit 1; fi
   echo "$out" | grep " 0 falhas"
 done
+# A simulação geral dispensa os esqueletos. Aqui acompanhamos o quadril no
+# mundo com o rig ativo, incluindo largada, entrada da quadra e primeiro saque.
+out="$(timeout 180 godot --headless --path . -- --tool=continuity_test --ev=100costas,tenis_m,vara,volei_f --max=6 --strict 2>&1)" || { echo "$out"; exit 1; }
+if [[ "$out" == *"ERROR:"* || $(grep -c '^MOV ' <<< "$out") -ne 4 ]]; then echo "$out"; exit 1; fi
+echo "Continuidade verificada em quatro provas"
 ids="${1:-$(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('data/esportes.json'))['esportes']))")}"
 n=$(echo $ids | wc -w); s="${2:-1}"; ns=$(echo $s | wc -w)
 res="$(COL=110 bash tools/provas.sh "$ids" "$s" 2>&1)"; echo "$res" | grep -E "FALHOU|ERROR|registros" | head -40

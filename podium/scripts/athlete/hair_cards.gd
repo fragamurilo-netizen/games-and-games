@@ -106,6 +106,17 @@ static func line_shift(angle: float, shape: Vector4) -> float:
 	return shape.x + peak + corners + 0.0015 * sin(7.0 * angle + shape.w) + 0.0008 * sin(17.0 * angle - shape.w)
 
 
+## Mesma implantação na derme e nas mechas. A curva mede a altura
+## em relação aos olhos, no modelo de 1,75 m, e contorna as orelhas.
+static func hairline(theta: float, shape: Vector4) -> float:
+	var th := absf(theta)
+	var line := 0.0625 + 0.0047 * exp(-pow((th - 0.62) / 0.19, 2.0))
+	line += line_shift(theta, shape)
+	line = lerpf(line, -0.004, smoothstep(0.81, 1.23, th))
+	line = lerpf(line, 0.008, smoothstep(1.3, 1.55, th))
+	return lerpf(line, -0.074, smoothstep(1.75, 2.4, th))
+
+
 static func fade(spec: Dictionary) -> float:
 	var p: Dictionary = spec.get("retrato", {})
 	var k := float(p.get("degrade", 0.45))
@@ -413,8 +424,7 @@ static func _cornrows(pos: PackedVector3Array, P: PackedVector3Array, hd: Vector
 	for row in ROWS:
 		var s := 2.0 * row / (ROWS - 1) - 1.0
 		var az := s * 1.32
-		var edge := 0.063 + line_shift(az, profile)
-		edge = lerpf(edge, 0.003, smoothstep(0.84, 1.30, absf(az)))
+		var edge := lerpf(hairline(az, profile), 0.003, smoothstep(1.13, 1.30, absf(az)))
 		var front := Vector3(0.076 * sin(az), edge - 0.019, 0.087 * cos(az) + 0.010).normalized()
 		var top := Vector3(sin(s * 1.50), cos(s * 1.50), -0.12).normalized()
 		var back := Vector3(s * 1.22, -1.36 + 0.53 * s * s, -1.0).normalized()
@@ -465,6 +475,14 @@ static func _cornrows(pos: PackedVector3Array, P: PackedVector3Array, hd: Vector
 					var radius := (side * cos(phi) + n * sin(phi)) * 0.0017
 					var half := (n * cos(phi) - side * sin(phi)) * (0.0022 * u * size_k * sweep)
 					var c := mid + (weave + radius) * (u * size_k)
+					# A trança recolhe os fios de uma faixa do couro,
+					# em vez de nascer inteira num único ponto escuro.
+					if j < 3:
+						var fan := 1.0 - smoothstep(0.0, 2.8, float(j))
+						var group := (float(strand * 4 + r) - 5.5) / 5.5
+						var rise := sin(17.0 * group + float(row)) * 0.0013
+						c += (side * group * 0.0047 + forward * rise - n * 0.0012) * fan * u
+						half *= 1.0 - 0.54 * fan
 					var v := ((row * RIBBONS + strand * 4 + r) * STEPS + j) * 2
 					pos[v] = c - half
 					pos[v + 1] = c + half
@@ -687,7 +705,24 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 		_cornrows(pos, P, hd, (J["l-eye"] as Vector3).y, H / 1.75, spec)
 	else:
 		_comb(pos, fio, style, spec, hd, (J["l-eye"] as Vector3).y, H / 1.75)
-	if style == "afro" or style == "cacheado":
+	if style in ["rabo", "rabo_alto", "coque", "coque_baixo", "tranca"]:
+		# Quando os fios são presos para trás, a camada de base só
+		# ganha densidade depois da penugem. A máscara interpola ao
+		# longo das fitas e segue a pessoa mesmo durante o balanço.
+		var line := line_profile(spec)
+		var eye := (J["l-eye"] as Vector3).y
+		var u := 1.75 / H
+		for i in n:
+			var y := (pos[i].y - eye) * u
+			if y > 0.093 or pos[i].z < hd.z:
+				continue
+			var az := atan2(pos[i].x - hd.x, pos[i].z - hd.z - 0.010 / u)
+			var front := 1.0 - smoothstep(0.84, 1.42, absf(az))
+			var above := y - hairline(az, line)
+			var tint := color
+			tint.a = lerpf(1.0, smoothstep(-0.002, 0.014, above), front)
+			col[i] = tint
+	elif style == "afro" or style == "cacheado":
 		# A camada de base usa fitas largas. Dissolva só as que caem
 		# sobre a testa. A máscara fica em repouso e acompanha a pele.
 		var eye := (J["l-eye"] as Vector3).y
