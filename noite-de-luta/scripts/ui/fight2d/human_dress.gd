@@ -356,7 +356,7 @@ func fibers(head: Array, beard: bool) -> Array:
 ## Barra na coxa, folga, fenda e altura do cós do calção do atleta.
 func shorts_cut() -> Vector4:
 	if r.boxing:
-		return Vector4(0.86, 0.40, 0.0, -0.32)
+		return Vector4(0.90, 0.37 * clampf(r.kit_width, 0.90, 1.12), 0.0, -0.33)
 	var kit: Array = CUTS.get(r.kit_cut, CUTS.medio)
 	# A barra fica na mesma altura da coxa que no boneco 2D.
 	var hem := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem).x * 0.68
@@ -373,6 +373,16 @@ func cloth() -> ShaderMaterial:
 	var trim := r.trim
 	var stripe := 1.0 if r.kit_stripe else 0.0
 	var rough := 0.62
+	var shine := 0.32
+	if r.outfit == "":
+		var weave := Wardrobe.weave(r.kit_fabric)
+		rough = lerpf(0.70, 0.34, weave.y)
+		shine = lerpf(0.29, 0.51, weave.y)
+		m.set_shader_parameter("fight_kit", true)
+		m.set_shader_parameter("boxing_kit", r.boxing)
+		m.set_shader_parameter("panel", r.kit_panel)
+		m.set_shader_parameter("binding", r.kit_piping != 0)
+		m.set_shader_parameter("piping", r.piping_color())
 	if r.fem:
 		upper = Vector4(1.0, 0.0, 0.0, 0.0)
 	match r.outfit:
@@ -397,23 +407,21 @@ func cloth() -> ShaderMaterial:
 			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.24, 0.0)
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
-	m.set_shader_parameter("shoes", staff or r.boxing or r.outfit == "walk")
+	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))
 	m.set_shader_parameter("main_c", main)
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" else main.lightened(0.06))
 	m.set_shader_parameter("band_c", Color("#0C0C0E") if staff else (main if r.outfit == "walk" else trim if r.kit_band else main.lightened(0.05)))
 	m.set_shader_parameter("top_c", (r.shirt if staff or r.outfit == "walk" else r.shorts.darkened(0.1)))
-	if r.boxing:
-		m.set_shader_parameter("shoe_c", r.boxing_boot)
 	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff else null
 	if print != null:
 		m.set_shader_parameter("print_map", print)
 		m.set_shader_parameter("thread", r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
-	if r.outfit == "" and not r.boxing and r.kit_label != "":
+	if r.outfit == "" and r.kit_label != "":
 		m.set_shader_parameter("badge", KitLabel.texture(r.kit_label, r.kit_nation, KitLabel.ink(r.shorts)))
 	elif r.outfit == "walk" and r.kit_label != "":
 		m.set_shader_parameter("badge", KitLabel.texture(r.kit_label, r.kit_nation, KitLabel.ink(r.shirt)))
 		m.set_shader_parameter("lettered", true)
-	m.set_shader_parameter("fabric", Vector4(rough, 0.32, stripe, float(print != null)))
+	m.set_shader_parameter("fabric", Vector4(rough, shine, stripe, float(print != null)))
 	return m
 
 

@@ -1,4 +1,5 @@
 extends BaseScreen
+const Sculpt := preload("res://scripts/ui/components/sculpt_pad.gd")
 const Fit3D := preload("res://scripts/ui/components/fit_preview_3d.gd")
 const StudioPose := preload("res://scripts/ui/components/studio_pose.gd")
 ## Visual. No perfil, grava direto no atleta. Dentro do editor de carreira
@@ -218,6 +219,7 @@ func setup(p: Dictionary) -> void:
 	screen_title = I18n.t("Visual")
 	show_nav = false
 	_tab = String(p.get("tab", "rosto"))
+	_view = String(p.get("view","todos"))
 	# O menu do lutador abre direto numa parte do corpo (tatuagens: "tinta").
 	if p.has("area") and _tab == "corpo":
 		_body_area = String(p["area"])
@@ -342,6 +344,47 @@ func _show_3d(w: GameWorld, actor: Fighter) -> void:
 	_turntable.add_child(row)
 
 
+func _sculpt() -> void:
+	Sculpt.open(world(),_f,_tab not in ["corpo","calcao","roupa"],_apply_sculpt)
+
+
+func _apply_sculpt(changes: Dictionary, face: bool, yaw: float) -> void:
+	if changes.is_empty():
+		return
+	_remember()
+	_grouped = true
+	for key: String in changes:
+		_put(key,changes[key],false)
+	_grouped = false
+	_timer.stop()
+	_view = "3d"
+	_choose_mode()
+	refresh()
+	if _model != null:
+		_model.orbit(yaw-_model.azimuth,face)
+
+
+func _choose_mode() -> void:
+	var group := _modes.get_child(0)
+	var keys := ["todos","frente","perfil","corpo","guarda","3d"]
+	for i in mini(group.get_child_count(),keys.size()):
+		if group.get_child(i) is Button:
+			group.get_child(i).set_pressed_no_signal(keys[i] == _view)
+
+
+func _modeling(c: VBoxContainer, body: bool) -> void:
+	var row := UIKit.hbox(6)
+	if not RealPhotos.needs_silhouette(_f,world()):
+		var edit := UIKit.button(I18n.t("Modelar em 3D"),"PrimaryButton",_sculpt)
+		edit.name = "Modelar"
+		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(edit)
+	var photo := UIKit.button(I18n.t("Ajustar corpo por foto" if body else "Ajustar rosto por foto"),"GhostButton",_photo_ref.bind(body),"user")
+	photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(photo)
+	c.add_child(row)
+
+
 func _set_view(key: String) -> void:
 	_view = key
 	_size_preview()
@@ -362,7 +405,7 @@ func _size_preview() -> void:
 	var faces := all_views and (_tab in ["rosto", "cabelo", "barba", "maquiagem"] or (_tab == "estudio" and not _studio_body()))
 	var detail := all_views and _tab in ["calcao", "roupa"] and not _preview_walk
 	var target := 2.0 if faces or detail else (1.56 if all_views else 1.19)
-	var max_h := (panel_w - 38) / target
+	var max_h := (panel_w - 38) / (0.84 if wide and _view == "3d" else target)
 	var h := minf(max_h, maxf(112, size.y - 164)) if wide else minf(max_h, clampf(size.y * (0.30 if all_views else 0.36), 118, 417))
 	if not wide and size.y > 0:
 		h = minf(h, maxf(100.0, size.y - 430.0))
@@ -601,6 +644,8 @@ func _track_drag(control: HSlider) -> void:
 ## Grava um ajuste. Na primeira edição guarda o visual de antes (`look0`); a marca `ed` avisa a
 ## virada do ano (Development.yearly_look) para não trocar cabelo e barba de quem foi editado.
 func _put(key: String, value: Variant, rebuild: bool = true) -> void:
+	if params.get("measured",false) and key in ["height_cm","reach_cm","natural_kg"]:
+		return
 	if key == "bd" and _f.is_female():
 		return
 	if not _grouped and not (_dragging and _remembered_drag):
@@ -661,12 +706,13 @@ func _restore() -> void:
 	_f.look = _f.look0.duplicate(true)
 	_f.look.erase("o")
 	_f.look.erase("portrait_keys")
-	if _f.look.has("measurements"):
+	if _f.look.has("measurements") and not params.get("measured",false):
 		var measures: Array = _f.look["measurements"]
 		_f.height_cm = int(measures[0])
 		_f.reach_cm = int(measures[1])
 		_f.natural_kg = float(measures[2])
-		_f.look.erase("measurements")
+	_f.look.erase("measurements")
+	VisualIdentity.sync(_f)
 	_f.look0 = {}
 	_studio_keep.clear()
 	_changed()
@@ -899,7 +945,7 @@ func _photo_apply(changes: Dictionary, full: bool) -> void:
 
 func _tab_face(c: VBoxContainer) -> void:
 	if _face_area == "forma":
-		c.add_child(UIKit.button(I18n.t("Ajustar rosto por foto"), "GhostButton", _photo_ref.bind(false), "user"))
+		_modeling(c,false)
 		if Portraits.Studio.eligible(_f, _f.look, RealPhotos.eligible(_f, world())) and not RealPhotos.has_photo(_f, world()):
 			c.add_child(UIKit.label(I18n.t("As medidas ajustam o retrato de estúdio. Estilos do catálogo usam o desenho do editor."), "Small", true))
 	var groups := [["forma", I18n.t("Forma")], ["olhos", I18n.t("Olhos")], ["centro", I18n.t("Nariz e boca")], ["marcas", I18n.t("Marcas")]]
@@ -960,18 +1006,32 @@ func _tab_makeup(c: VBoxContainer) -> void:
 
 func _tab_body(c: VBoxContainer, fem: bool) -> void:
 	if _body_area == "porte":
-		c.add_child(UIKit.button(I18n.t("Ajustar corpo por foto"), "GhostButton", _photo_ref.bind(true), "user"))
+		_modeling(c,true)
 	var groups := [["porte", I18n.t("Porte")], ["medidas", I18n.t("Medidas")], ["tronco", I18n.t("Tronco")], ["membros", I18n.t("Membros")], ["tinta", I18n.t("Tatuagens")]]
-	c.add_child(UIKit.segment(groups, _body_area, func(k: String):
+	var parts := UIKit.segment(groups, _body_area, func(k: String):
 		_body_area = k
 		scroll().scroll_vertical = 0
-		refresh()))
+		refresh())
+	if not _wide():
+		for b: Button in parts.get_child(0).get_children():
+			b.add_theme_font_size_override(&"font_size",20)
+	c.add_child(parts)
 	if _body_area == "tinta":
 		_ink_tab(c, fem)
 		return
 	if _body_area == "medidas":
+		if params.get("measured",false):
+			c.add_child(_title("Altura",Fmt.height(_f.height_cm)))
+			c.add_child(_title("Envergadura","%d cm" % _f.reach_cm))
+			c.add_child(_title("Peso habitual",Fmt.kg(_f.natural_kg)))
+			c.add_child(UIKit.label(I18n.t("As medidas de competição foram registradas na estreia. Use Tronco e Membros para ajustar o físico."),"Small",true))
+			return
 		_measure(c, "Altura", "height_cm", _f.height_cm, 145, 215, "cm")
 		_measure(c, "Envergadura", "reach_cm", _f.reach_cm, _f.height_cm - 15, _f.height_cm + 25, "cm")
+		if params.has("weight_limit"):
+			var ceiling := float(params.weight_limit)
+			_measure(c,"Peso habitual","natural_kg",_f.natural_kg,ceiling if ceiling else 90.8,ceiling * 1.1 if ceiling else 160.0,"kg")
+			return
 		var limit := float(DataDB.division(_f.division).get("limit_kg", 77.0))
 		_measure(c, "Peso habitual", "natural_kg", _f.natural_kg, limit * (0.78 if _f.division == "M120" else 0.87), limit * 1.2, "kg")
 		return
@@ -1623,6 +1683,8 @@ func _apply_kit(data: Dictionary) -> void:
 	for key: String in Wardrobe.STORED:
 		if data.has(key) and key != "sh_title":
 			_put(key, data[key], false)
+		elif Wardrobe.DETAILS.has(key):
+			_put(key,Wardrobe.DETAILS[key],false)
 	if data.get("sh_c", -1) == -2:
 		_f.look.erase("sh_c")
 	if data.get("kit_color", 0) == -1:
@@ -1736,7 +1798,7 @@ func _kit_gallery(c: VBoxContainer, kit: Dictionary) -> void:
 				model.trim = Wardrobe.SHORTS_COLORS[spec.sh_t]
 				model.thread = model.trim
 				model.width = 1.0
-				model.cut = spec.kit_cut
+				model.cut = 3 if _f.look.has("bx_div") else spec.kit_cut
 				model.stripe = spec.sh_d in [1,3]
 				model.band = spec.sh_d in [2,3]
 				model.pattern = spec.sh_print
@@ -1775,12 +1837,24 @@ func _tab_shorts(c: VBoxContainer) -> void:
 	var w := world()
 	var design := Wardrobe.design_of(w, _f)
 	var kit := Wardrobe.fight_kit(w, _f)
-	c.add_child(UIKit.segment([["sets","Conjuntos"], ["cut","Corte"], ["pattern","Estampa"], ["colors","Cores"], ["mine","Meus kits"]], _kit_section, func(k: String):
+	var ring := _f.look.has("bx_div")
+	var sections := [["sets","Conjuntos" if _wide() else "Séries"],["cut","Tecido" if ring else "Corte"],["pattern","Estampa" if _wide() else "Arte"],["colors","Cores"],["gear","Detalhes"],["mine","Kits"]]
+	var strip := UIKit.segment(sections, _kit_section, func(k: String):
 		_kit_section = k
 		_preview_walk = false
 		scroll().scroll_vertical = 0
-		refresh()))
+		refresh())
+	if not _wide():
+		for b: Button in strip.get_child(0).get_children():
+			b.add_theme_font_size_override(&"font_size",19)
+	c.add_child(strip)
+	if _kit_section == "gear":
+		_equipment(c,ring)
+		return
 	if _kit_section == "mine":
+		if ring:
+			_locker(c)
+			return
 		c.add_child(UIKit.segment([["ring","Luta"], ["walk","Apresentação"]], "walk" if _preview_walk else "ring", func(k: String):
 			_preview_walk = k == "walk"
 			refresh()))
@@ -1792,8 +1866,11 @@ func _tab_shorts(c: VBoxContainer) -> void:
 		_kit_gallery(c,kit)
 		return
 	if _kit_section == "cut":
-		_kit_gallery(c,kit)
-		c.add_child(UIKit.label(I18n.t(Wardrobe.CUT_INFO[kit.cut]),"Small",true))
+		if not ring:
+			_kit_gallery(c,kit)
+			c.add_child(UIKit.label(I18n.t(Wardrobe.CUT_INFO[kit.cut]),"Small",true))
+		else:
+			c.add_child(_title(I18n.t("Bermuda de boxe"),I18n.t("Cós alto")))
 		var tailor := UIKit.card("Card",0)
 		_stepper(tailor,I18n.t("Tecido"),"sh_fabric",Wardrobe.FABRICS,kit.fabric)
 		_stepper(tailor,"Desenho","sh_d",Wardrobe.DESIGNS,design)
@@ -1827,6 +1904,21 @@ func _tab_shorts(c: VBoxContainer) -> void:
 	var own := "Da equipe" if w.team(_f.team_id) != null else "Padrão"
 	_kit_swatches(c, "Cor", "sh_c", own, auto.color)
 	_kit_swatches(c, "Detalhe", "sh_t", own, auto.trim)
+
+
+func _equipment(c: VBoxContainer, ring: bool) -> void:
+	var parts := [["Recorte","sh_panel",Wardrobe.PANELLING],["Vivo da barra","sh_edge",Wardrobe.PIPING],["Identificação","sh_patch",Wardrobe.PATCH]]
+	for part: Array in parts:
+		var key: String = part[1]
+		var entries := []
+		for i in part[2].size():
+			entries.append([str(i),I18n.t(part[2][i])])
+		c.add_child(_title(I18n.t(part[0])))
+		c.add_child(UIKit.segment(entries,str(_f.look.get(key,0)),func(v: String): _put(key,int(v))))
+	_kit_swatches(c,"Luvas","sh_glove","Do canto" if ring else "Padrão",Color("#E6293B") if ring else Color("#232327"))
+	if ring:
+		var tint := Color("#161D29") if (_f.face_seed & 1) == 0 else Color("#E5E2D7")
+		_kit_swatches(c,"Botas","sh_boot","Padrão",tint)
 
 
 func _kit_swatches(c: VBoxContainer, title: String, key: String, auto_name: String, auto_col: Color) -> void:

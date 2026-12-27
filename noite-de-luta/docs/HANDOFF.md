@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 221 de 27/12/2026 — CagePulse MMA 4.0.6 (versionCode 253) — Modelagem e uniforme dos atletas
+
+[Guia do editor e ensaios da 4.0.6](VISUAL_4_0_6.md) e [carreira de boxe](BOXE.md). Godot 4.7.2 em compatibilidade. Foram preservados os formatos dos arquivos de MMA e boxe e a referência de 26 semanas.
+
+- **Modelagem.** Em `look_screen.gd`, as abas Corpo e Rosto abrem `sculpt_pad.gd`. São 12 regiões com dois ajustes por gesto. O editor edita uma cópia e agrupa a confirmação no histórico. `athlete_studio_3d.gd` projeta guias da cabeça e do corpo. `fit_preview_3d.gd` cuida da órbita e das três luzes.
+- **Anatomia.** `human_shape.gd` distribui o volume no corpo, inclusive nos membros. `human_fit.gd` ajusta o relevo do rosto usado no estúdio e no combate. Os materiais de cabeça, pele, olhos, cabelo e tecido acompanham as mudanças.
+- **Roupa.** `wardrobe.gd` e `roster_look.gd` reconhecem recorte, vivo, identificação e cores de luvas e botas. Os três conjuntos do atleta aceitam kits antigos. `body_view.gd`, `rig2d.gd`, `fight_stage_2d.gd` e `fight_view_3d.gd` consomem essas escolhas. `boxing_kit_3d.gd` equipa o atleta de boxe no estúdio e no ringue.
+- **Boxe.** `boxing_screen.gd` passa ao editor uma cópia e o mundo do boxe. Depois da escolha do atleta, as medidas de competição ficam protegidas. Uma luta marcada bloqueia novas edições. O uniforme do histórico é o da data da luta.
+- **Verificação.** A Action ganhou `physique_3d_probe`, `face_identity_3d_probe`, `boxing_kit_3d_probe` e `identity_3d_runner`. A captura com vídeo habilitado espera a camada do rosto em 2D. No ambiente local passaram 34 verificações por resolução e 21 por pacote exportado. Conferir em aparelhos o tempo de montagem do retrato, os cruzamentos de peças em poses extremas e as sombras sob os peitorais. Algumas sondas ainda registram objetos retidos ao sair.
+
 ## Rodada 220 de 27/12/2026 — CagePulse MMA 4.0.5 (versionCode 252) — Boxe profissional
 
 [Guia do boxe](BOXE.md) e [ensaios da 4.0.5](VALIDACAO_4_0_5.md). Godot 4.7.2 em compatibilidade. O save de MMA e a referência de 26 semanas permanecem iguais.

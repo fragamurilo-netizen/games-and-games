@@ -1844,25 +1844,13 @@ func setup_boxing(w: GameWorld, fa: Fighter, fb: Fighter, stage: String = "ranke
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var f: Fighter = _fgt[i]
-		r.boxing = true
-		r.style_motion.set_boxing(String(f.look.get("bx_style", "equilibrado")))
+		# Também atende a exibições com fichas sem um ranking de boxe.
+		if not r.boxing:
+			r.equip_boxer(f,i == 1)
 		r.pose = r.stance()
 		r.reset_feet()
-		r.glove = Color("#E6293B") if i == 0 else Color("#2E63CD")
-		r.boxing_boot = Color("#161D29") if (f.face_seed & 1) == 0 else Color("#E5E2D7")
-		# Dois kits iguais ainda devem ser distinguíveis de costas.
-		if i == 1 and r.boxing_boot == rigs[0].boxing_boot:
+		if i == 1 and int(f.look.get("sh_boot",-1)) < 0 and r.boxing_boot == rigs[0].boxing_boot:
 			r.boxing_boot = Color("#202940") if r.boxing_boot.get_luminance() > 0.4 else Color("#E5E2D7")
-		# Mais enchimento na superfície de impacto. A correção de
-		# alcance usa esta mesma escala para posicionar o pulso.
-		r.hand_size *= 1.13
-		r.kit_cut = "board"
-		r.kit_fabric = 1
-		r.kit_band = true
-		r.kit_stripe = true
-		r.kit_width = 1.22
-		if r.shorts.get_luminance() < 0.23 and r.trim.get_luminance() < 0.23:
-			r.trim = Color("#E2C47A")
 		var label: String = preload("res://scripts/systems/boxing_world.gd").STYLES.get(f.look.get("bx_style", ""), "Boxe")
 		_info[i]["sub"] = "%s  ·  %s  ·  %s" % [f.record_text(), f.nation, I18n.t(label)]
 	ref.shirt = Color("#8EAEC6")

@@ -14,6 +14,17 @@ static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
 	_stand(body, rig, HumanLocks.make(rig, root))
 	var head: Vector3 = body.at(Body3D.B_HEAD, body.rest_pos[Body3D.B_HEAD])
 	var eye: Vector3 = body.at(Body3D.B_HEAD, body.rest_pos[Human3D.B_EYE])
+	# Guias do editor na pose final. O enquadramento, a altura e o giro
+	# podem mudar sem impor coordenadas fixas a atletas de outro porte.
+	root.set_meta("face_pins",_surface_pins(body))
+	var joints := []
+	for bone in 13:
+		joints.append(body.at(bone,body.rest_pos[bone]))
+	var hip: Vector3 = joints[Body3D.B_PELVIS]
+	var neck: Vector3 = joints[Body3D.B_CHEST]
+	root.set_meta("body_pins",[joints[3],neck.lerp(hip,0.26)+Vector3(0.39,0,-0.235),
+		joints[3].lerp(joints[4],0.66),neck.lerp(hip,0.74)+Vector3(0.27,0,-0.27),
+		joints[5].lerp(joints[6],0.59),joints[11].lerp(joints[12],0.4)])
 	# A altura normalizada permite manter uma só câmera para todas as divisões.
 	var top := head.y + 1.02
 	root.scale = Vector3.ONE * (7.65 / maxf(1.0, top))
@@ -29,6 +40,31 @@ static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
 			HairShape.BUN_PUFFS: crown = maxf(crown, 0.76)
 	root.set_meta("hair_height", root.position.y + (head.y + crown) * root.scale.y)
 	return root
+
+
+## Procurar cada guia uma vez no molde neutro, em decímetros. Na
+## comparação, usar o mesmo vértice já deformado pela ficha em edição.
+static var _vertices := PackedInt32Array()
+
+
+static func _surface_pins(b: Human3D) -> Array:
+	if _vertices.is_empty():
+		var d := HumanData.get_one()
+		for landmark: Vector3 in [Vector3(0.77,7.73,0.51),Vector3(1.29,7.27,-0.316),
+				Vector3(1.01,7.02,0.48), Vector3(1.58,6.94,0.0),
+				Vector3(1.28,6.605,0.055),Vector3(0.83,6.41,-0.40)]:
+			var nearest := 0
+			var dist := INF
+			for k in d.pos.size():
+				var delta := d.pos[k].distance_squared_to(landmark)
+				if delta < dist:
+					dist = delta
+					nearest = k
+			_vertices.append(nearest)
+	var pins := []
+	for id in _vertices:
+		pins.append(b.at(Body3D.B_HEAD,b.shape_pos[id]))
+	return pins
 
 
 ## Pesagem: pés afastados na largura do quadril, braços soltos e olhar na câmera.
@@ -61,7 +97,7 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> void:
 		var wrist := elbow + Vector3(0.26, -1.0, side * 0.04).normalized() * r.forearm
 		b.pose_limb(Body3D.side_bone(s, 0), shoulder, elbow, Vector3(1.0, 0.0, side * 0.35))
 		b.pose_limb(Body3D.side_bone(s, 1), elbow, wrist, Vector3(1.0, 0.0, side * 0.35))
-		b.pose_hand(s, Vector3(0.35, 0.0, side), 0.55)
+		b.pose_hand(s, Vector3(0.35, 0.0, side), 0.0 if r.boxing else 0.55)
 	b.settle(Vector3.INF, Vector3(40.0, hip.y + r.torso_length + 0.9, 0.0))
 	b.mood(0.0, 0.0, 0.0, 0.12, 0.0, 0.0)
 

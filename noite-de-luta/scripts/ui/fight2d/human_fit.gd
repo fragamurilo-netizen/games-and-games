@@ -12,10 +12,10 @@ const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck
 
 ## Formas que o ajuste pode mexer, com o limite de cada uma.
 const KNOBS := {
-	"shoulder-dist": 1.3, "torso-scale-horiz": 1.2, "torso-scale-depth": 1.2, "hip-waist": 0.8, "waist-circ": 1.2,
+	"shoulder-dist": 1.51, "torso-scale-horiz": 1.2, "torso-scale-depth": 1.2, "hip-waist": 0.8, "waist-circ": 1.2,
 	"hip-scale-horiz": 1.2, "hip-scale-depth": 1.0, "upperarm-scale-horiz": 1.3, "upperarm-scale-depth": 1.3,
 	"lowerarm-scale-depth": 1.0, "lowerarm-scale-horiz": 1.0, "upperleg-scale-horiz": 1.3, "upperleg-scale-depth": 1.3,
-	"lowerleg-scale-horiz": 1.2, "lowerleg-scale-depth": 1.2, "neck-circ": 1.0,
+	"lowerleg-scale-horiz": 1.2, "lowerleg-scale-depth": 1.2, "neck-circ": 1.33,
 }
 ## Peso de cada medida no ajuste. O quilo da balança manda mais.
 const PULL := [1.0, 1.0, 1.0, 0.7, 1.0, 1.0, 0.9, 0.5, 1.0, 4.5]
@@ -294,6 +294,21 @@ static func face_goal(f: Dictionary) -> Dictionary:
 	for i in got.size():
 		var z := (got[i] - float(cal.jogo.mean[i])) / maxf(0.0001, float(cal.jogo.spread[i]))
 		out[cal.ratios[i]] = float(cal.real.mean[i]) + clampf(z, -2.6, 2.6) * float(cal.real.std[i])
+	# Os pontos 160/158 e 144/153 ficam por fora do bordo das pálpebras.
+	# Na malha a parte visível do globo é menor que a medida entre eles.
+	# O volume dos lábios também encobre parte do vermelhão.
+	var open := clampf(float(f.get("eye_h", 0.108)) - 0.108, -0.045, 0.055)
+	out.abertura = clampf(0.31 + 0.62 * (float(out.abertura) - 0.25) + 0.94 * open, 0.21, 0.402)
+	out.labio_sup = clampf(float(out.labio_sup) + 0.011, 0.029, 0.058)
+	var jaw := clampf(float(f.get("jaw", 0.79)) - 0.79, -0.15, 0.15)
+	var chin := clampf(float(f.get("chin_width", 1.0)) - 1.0, -0.32, 0.32)
+	# O ajuste por foto usa uma população única. Reintroduz o contorno do
+	# queixo e da mandíbula do editor sem mexer na largura dos olhos.
+	var fem := float(bool(f.get("fem", false)))
+	out.mandibula += 0.14 * jaw - 0.031 * fem
+	out.mandibula_baixa += 0.16 * jaw - 0.046 * fem
+	out.queixo_largura += 0.09 * chin - 0.029 * fem
+	out.boca = clampf(float(out.boca) + 0.014, 0.282, 0.482)
 	return out
 
 
@@ -420,3 +435,64 @@ static func brow_drop(r: Rig2D, d: HumanData, p: PackedVector3Array) -> float:
 	var line := 0.238 + (float(goal.sobrancelha) - float(face_ratios(d, p).sobrancelha)) * 1.42
 	var style := HumanDress.brow_style(r)
 	return clampf(line * 0.5 - style.w * 0.6 - style.y - 0.108, -0.055, 0.03) * 0.55
+
+
+## Variações que a vista frontal não mede. As formas vêm do mesmo conjunto
+## da pele, antes das expressões e do encaixe da arcada. Unidade em dm.
+static func face_details(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	var f := r.face
+	var age := smoothstep(25.0, 50.0, float(f.get("age", 28)))
+	var swelling := clampf(float(f.get("cauli", 0.0)), 0.0, 1.0)
+	var angular := clampf((float(f.get("chin_sq", 1.8)) - 1.8) * 0.36, -0.28, 0.43)
+	d.morph(p, j, "head-oval", (0.38 if r.fem else 0.07) - angular)
+	d.morph(p, j, "chin-triangle", (0.23 if r.fem else 0.0) - angular * 0.5)
+	d.morph(p, j, "ear-lobe", clampf((float(f.get("lobe", 1.0)) - 1.0) * 0.55 + age * 0.10, -0.5, 0.4))
+	d.morph(p, j, "ear-rot", clampf(2.4 * float(f.get("ear_rotate", 0.0)), -0.36, 0.36))
+	d.morph(p, j, "ear-scale-depth", clampf((float(f.get("ear_width", 1.0)) - 1.0) * 1.8 + 0.22 * swelling, -0.42, 0.51))
+	d.morph(p, j, "ear-scale-vert", clampf((float(f.get("ear_height", 1.0)) - 1.0) * 1.7, -0.4, 0.4))
+	d.morph(p, j, "ear-shape-round", 0.34 * swelling)
+	d.morph(p, j, "mouth-cupidsbow", clampf(0.51 * (float(f.get("bow", 0.7)) - 0.7), -0.38, 0.48))
+	d.morph(p, j, "mouth-angles", clampf(0.22 - 0.65 * float(f.get("corner", 0.0)), -0.32, 0.62))
+	d.morph(p, j, "mouth-philtrum-volume", clampf(float(f.get("philtrum", 0.3)) - 0.3, -0.3, 0.6))
+	d.morph(p, j, "mouth-laugh-lines", 0.26 * age + 0.13 * float(f.get("corner_lines", 0.0)))
+	d.morph(p, j, "nose-nostrils-angle", clampf(float(f.get("nostril_angle", 0.0)), -0.32, 0.32))
+	d.morph(p, j, "nose-septumangle", clampf(-0.34 * float(f.get("nose_septum", 0.0)), -0.4, 0.3))
+	d.morph(p, j, "nose-curve", clampf(0.33 * float(f.get("nose_hook", 0.0)) - 0.38 * float(f.get("bridge_low", 0.0)), -0.38, 0.38))
+	d.morph(p, j, "eye-bag-height", 0.18 * age)
+	var skew := clampf(float(f.get("asym", 0.0)), -1.0, 1.0)
+	var bend := clampf(float(f.get("nose_dx", 0.0)) + float(f.get("nose_dx_t", 0.0)), -0.096, 0.096)
+	var corner := clampf(float(f.get("lip_asym", 0.0)), -1.0, 1.0)
+	var k := Vector3(-0.71 * bend - skew * 0.008, corner * 0.021 + skew * 0.013, swelling * 0.059)
+	for index: Vector4 in _face_fields(d):
+		var i := int(index.w)
+		p[i].z += index.x * k.x + index.z * k.z
+		p[i].y += index.y * k.y
+
+
+static var _detail_fields := PackedVector4Array()
+
+
+## Cada vértice aparece uma única vez, mesmo nas costuras UV. Referenciar o
+## molde, e não a posição deformada, mantém o detalhe no mesmo lugar.
+static func _face_fields(d: HumanData) -> PackedVector4Array:
+	_lock.lock()
+	if _detail_fields.is_empty():
+		var seen := {}
+		for id in d.tris["head"]:
+			var i := d.rpos[id]
+			if seen.has(i):
+				continue
+			seen[i] = true
+			var t := d.pos[i]
+			var z := absf(t.z)
+			var nose := smoothstep(1.40, 1.61, t.x) * (1.0 - smoothstep(0.065, 0.25, z))
+			nose *= smoothstep(6.75, 6.94, t.y) * (1.0 - smoothstep(6.99, 7.35, t.y))
+			var lip := smoothstep(1.22, 1.4, t.x) * smoothstep(0.0, 0.255, z) * (1.0 - smoothstep(0.29, 0.43, z))
+			lip *= 1.0 - smoothstep(0.05, 0.21, absf(t.y - 6.59))
+			var ring := Vector2((t.x - 0.46 + (t.y - 7.12) * 0.14) / 0.19, (t.y - 7.12) / 0.23).length()
+			var ear := (1.0 - smoothstep(0.60, 1.12, ring)) * smoothstep(0.65, 0.74, z)
+			ear *= 1.0 - 0.40 * smoothstep(0.75, 0.84, z)
+			if nose + lip + ear > 0.0:
+				_detail_fields.append(Vector4(nose, signf(t.z) * lip, signf(t.z) * ear, i))
+	_lock.unlock()
+	return _detail_fields

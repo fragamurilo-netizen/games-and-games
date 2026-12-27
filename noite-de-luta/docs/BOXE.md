@@ -4,6 +4,12 @@ Para experimentar o circuito completo, entre em **Boxe → Carreira** e toque em
 
 **Já tem uma carreira?** Conclua a luta marcada e use a engrenagem em **Boxe → Opções → Exportar boxe** para guardar uma cópia. **Ampliar circuito** acrescenta 13 categorias à carreira atual e mantém os oito rankings. A ampliação é permanente nesse arquivo. A carreira, os campeões, o sorteio e o caixa ficam em `user://boxe.cpb`.
 
+## Personalizar o atleta
+
+Use **Personalizar atleta** na escolha inicial para acertar as medidas, o rosto, o físico e a roupa. Durante a carreira, o botão volta a aparecer na ficha de atletas da academia entre compromissos. A altura, a envergadura e o peso habitual ficam fixos depois da escolha. A reprise mantém o uniforme daquela noite.
+
+O [guia de modelagem](VISUAL_4_0_6.md) mostra como girar o atleta, comparar os ajustes e guardar três conjuntos com cor de botas e luvas.
+
 ## Dirigir a academia
 
 Em **Academia → Recrutar**, abra uma ficha para ver as luvas e o compromisso semanal. Há quatro vagas no total, uma por categoria. Cada atleta além do primeiro custa US$ 8 por semana. Use **Assumir o canto** para escolher quem você vai dirigir na próxima noite. Se o prazo de uma defesa obrigatória venceu, essa luta tem prioridade. O campeão e seu desafiante obrigatório ficam fora do mercado.

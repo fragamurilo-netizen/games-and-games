@@ -34,6 +34,9 @@ void fragment() {
 	float rim = smoothstep(.0, .027, strap) * smoothstep(.53, .45, strap);
 	float seam = 1. - smoothstep(.006, .014 + .42 * px, min(abs(strap - .061), abs(strap - .397)));
 	vec3 tape = strap_c.rgb * (.57 + .43 * rim - .23 * seam * smoothstep(.18, .034, px));
+	// Debrum claro no fecho e duas linhas de pesponto sobre a fita do canto.
+	float binding = 1. - smoothstep(.008, .017 + .24 * px, min(abs(strap - .026), abs(strap - .441)));
+	tape = mix(tape, mark_c.rgb, binding * .72);
 	col = mix(col, tape, wrist);
 	float hide = gn(tp * 40.) * .6 + gn(tp * 80.) * .4;
 	col *= .86 + .28 * mix(.5, hide, near);
@@ -51,9 +54,9 @@ void fragment() {
 		col *= .90 + .18 * smoothstep(.37, .61, uv.y);
 		col *= 1. - .71 * cord;
 		col += leather.rgb * .8 * loop * thread * (1. - smoothstep(.045, .14, aa));
-		// Dois traços oblíquos formam a marca clara em baixo-relevo.
-		float slash = abs(uv.x - .50 + (uv.y - .49) * .61);
-		float ink = max(slash - .145, abs(abs(uv.y - .49) - .044) - .021);
+		// Dois ângulos formam a marca clara em baixo-relevo.
+		float slash = abs(uv.x - .50);
+		float ink = max(slash - .168, abs(abs(uv.y - .54 + slash * .58) - .050) - .023);
 		float mask = 1. - smoothstep(-.002, max(.004, fwidth(ink)), ink);
 		col = mix(col, mark_c.rgb * (.72 + .10 * hide), .87 * mask);
 	} else if (COLOR.a > .25) {
@@ -67,6 +70,6 @@ void fragment() {
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = n;
 	ALBEDO = col;
-	ROUGHNESS = mix(.42 + .16 * hide, .8, wrist);
+	ROUGHNESS = mix(.375 + .14 * hide, .8, wrist);
 	SPECULAR = .45;
 }

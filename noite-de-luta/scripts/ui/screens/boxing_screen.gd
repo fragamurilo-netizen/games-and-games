@@ -329,6 +329,44 @@ func refresh() -> void:
 		"tv": _tv(c)
 
 
+func _fitting(c: VBoxContainer, f: Fighter) -> void:
+	if league.player and (not league.pending.is_empty() or not league.gym.holds(f.id)):
+		return
+	c.add_child(UIKit.button(I18n.t("Personalizar atleta"),"InkButton",_tailor.bind(f),"user"))
+
+
+func _tailor(f: Fighter) -> void:
+	if not league.pending.is_empty() or (league.player and not league.gym.holds(f.id)):
+		return
+	UIManager.close_all_modals()
+	var copy := Fighter.from_dict(f.to_dict().duplicate(true))
+	# A cópia contém a aparência completa. O retorno usa a identidade do
+	# atleta, nunca a posição no ranking ou o mundo de MMA carregado.
+	var limit := float(League.DIVISIONS[league.div_of(f.id)][2])
+	UIManager.push("look",{"id":f.id,"desk":league.w,"sample":copy,"view":"3d","tab":"corpo",
+		"weight_limit":limit,"measured":league.player != 0,"accept":_apply_tailor.bind(f.id)})
+
+
+func _apply_tailor(sample: Fighter, id: int) -> void:
+	var f := league.w.fighter(id)
+	if f == null or sample.id != id or not league.pending.is_empty() or (league.player and not league.gym.holds(id)):
+		return
+	if not league.player:
+		f.height_cm = clampi(sample.height_cm,145,215)
+		f.reach_cm = clampi(sample.reach_cm,f.height_cm-15,f.height_cm+25)
+		var limit := float(League.DIVISIONS[league.div_of(id)][2])
+		f.natural_kg = clampf(sample.natural_kg,limit,limit * 1.1) if limit else clampf(sample.natural_kg,90.73,160.0)
+	var controls := sample.look.duplicate(true)
+	for key: String in ["bx_div","bx_style","bx_since"]:
+		if f.look.has(key):
+			controls[key] = f.look[key]
+	f.look = controls
+	f.look0 = sample.look0.duplicate(true)
+	VisualIdentity.sync(f)
+	if league.player:
+		_save()
+
+
 func _choose(c: VBoxContainer) -> void:
 	_format(c)
 	_division(c)
@@ -336,6 +374,7 @@ func _choose(c: VBoxContainer) -> void:
 	var selected := league.w.fighter(list[pick])
 	var cols := columns(c)
 	_hero(cols[0], selected)
+	_fitting(cols[0], selected)
 	if wide():
 		cols[0].add_child(UIKit.section_header("Perfil de carreira"))
 		_note(cols[0],Camp.TACTICS[selected.look.bx_style][2])
@@ -477,6 +516,7 @@ func _camp(c: VBoxContainer) -> void:
 	var profile: VBoxContainer = parts[0]
 	ribbon(profile, League.DIVISIONS[group][1], "Caixa   " + cash(league.balance))
 	_hero(profile, f)
+	_fitting(profile,f)
 	_race(profile,group)
 	profile.add_child(UIKit.section_header(I18n.t("Academia   %d / %d") % [league.gym.team().size(),Gym.CAP],"Gerenciar",_navigate.bind("gym")))
 	if wide() or not league.journal.is_empty() or not league.pending.is_empty():
@@ -1238,6 +1278,7 @@ func _book() -> void:
 func _bio(f: Fighter) -> void:
 	var box := UIKit.vbox(12)
 	_hero(box,f)
+	_fitting(box,f)
 	_film_study(box,f.id)
 	ribbon(box,DataDB.nation_name(f.nation), f.city)
 	ribbon(box,"%d títulos" % f.titles_won,"%d defesas na carreira" % f.title_defenses)

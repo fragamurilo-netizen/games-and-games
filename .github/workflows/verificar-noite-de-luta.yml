@@ -184,6 +184,9 @@ jobs:
           bash tools/ci_run.sh ferimentos res://tools/damage_probe.gd
           bash tools/ci_run.sh fluidos res://tools/liquid_probe.gd
           bash tools/ci_run.sh anatomia-3d res://tools/anatomy_3d_probe.gd
+          bash tools/ci_run.sh fisico-individual res://tools/physique_3d_probe.gd
+          bash tools/ci_run.sh identidade-facial res://tools/face_identity_3d_probe.gd
+          bash tools/ci_run.sh uniforme-boxe-3d res://tools/boxing_kit_3d_probe.gd
           bash tools/ci_run.sh pele-3d res://tools/skin_sheet.gd
       - name: Academia, notícias, redes e pesagem
         run: |
@@ -216,6 +219,7 @@ jobs:
           bash tools/ci_run.sh cabine res://tools/design_shots.gd -- --runner=live_commentary_runner
           bash tools/ci_run.sh criar-atleta res://tools/design_shots.gd -- --runner=scout_runner
           bash tools/ci_run.sh estudio res://tools/design_shots.gd -- --runner=look_studio_runner
+          bash tools/ci_run.sh modelagem-3d res://tools/design_shots.gd -- --runner=identity_3d_runner
           bash tools/ci_run.sh fluxo-caixa res://tools/cash_plan_probe.gd
           bash tools/ci_run.sh comissao res://tools/staff_week_probe.gd
           bash tools/ci_run.sh marcas res://tools/logo_studio_probe.gd

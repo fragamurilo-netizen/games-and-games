@@ -163,7 +163,7 @@ void fragment() {
 	float det_l = dot(det, vec3(.33));
 	float socket = face * spot(vec2(abs(tp.z) - .31, tp.y - 7.27), vec2(.34, .27));
 	det = mix(det, vec3(det_l) * vec3(1.03, .99, .97), face * .78);
-	det = mix(det, vec3(1.), clamp(socket * .62 + face * .22 + lash_k * .75 * smoothstep(7.05, 6.75, tp.y) * smoothstep(.45, .75, tp.x) * step(5.9, tp.y), 0., .92));
+	det = mix(det, vec3(1.), clamp(socket * .70 + face * .25 + lash_k * .75 * smoothstep(7.05, 6.75, tp.y) * smoothstep(.45, .75, tp.x) * step(5.9, tp.y), 0., .92));
 	// O tom medido na foto já é o da pele: a textura do corpo entra só com o relevo dela.
 	det = mix(det, vec3(dot(det, vec3(.3, .55, .15))) * vec3(1.03, .99, .97), scanned * .72 * (1. - ear));
 	vec3 base = tone.rgb * det;
@@ -177,7 +177,16 @@ void fragment() {
 	base *= mix(vec3(1.), vec3(1.07, .90, .88), rosy * light_skin);
 	// Poros e pequenas pintas
 	float pore = hn(tp * 46.) * .58 + hn(tp * 93.) * .42 - .5;
-	base *= 1. + .073 * pore * near;
+	// O mapa fino varia com a região e a semente do atleta. Um poro
+	// menor que o pixel perde contraste para não piscar na transmissão.
+	float fine_k = near * (1. - smoothstep(.004, .022, px));
+	float fibers = (pore * .64 + .36 * (hn(tp * vec3(61.,99.,77.) + skin_phase * 140.) - .5));
+	base *= 1. + .086 * fibers * fine_k;
+	float sun = face * (1. - socket) * (1. - .79 * smoothstep(7.36,7.88,tp.y));
+	float freckle = smoothstep(.68,.86,hn(tp*36. + skin_phase*130.)) * fine_k;
+	base *= 1. - vec3(.081,.14,.152) * sun * freckle * (.45 + .55 * light_skin);
+	// A pele das orelhas e das maçãs mantém um leve calor à contraluz.
+	base *= 1. + vec3(.038,-.023,-.029) * (rosy + ear) * (.6 + blot*.6);
 	float mole = hh(floor(tp * 5.) + skin_phase * 91.);
 	vec3 mc = (fract(tp * 5.) - .5 - .3 * vec3(fract(mole * 71.), fract(mole * 37.), 0.));
 	base *= 1. - .38 * step(.975, mole) * (1. - smoothstep(.03, .10, length(mc))) * light_skin;
@@ -235,7 +244,7 @@ void fragment() {
 	vec3 smooth_n = n;
 	if (fine_skin && near > .01) {
 		// A veia do antebraço e do bíceps tem volume: sobe da pele e pega a luz de lado.
-		float h = pore * .42 * mix(1., 1.32 - .65 * lash_k, face) + hn(tp * 24.) * .25 + vein * 2.6;
+		float h = fibers * fine_k * .44 * mix(1., 1.32 - .65 * lash_k, face) + hn(tp * 24.) * .25 + vein * 2.6;
 		vec3 g = (p2 * dFdx(h) + p1 * dFdy(h)) / max(abs(dot(dpx, p2)), 1e-9);
 		n = normalize(n - g * mix(.0065, .0036, face) * dm * near * sign(dot(dpx, p2)));
 	}
@@ -305,28 +314,18 @@ void fragment() {
 		base = mix(base, hair_tint.rgb, clamp(chest * f * .75, 0., .8));
 	}
 
-	// Sobrancelhas: fios inclinados sobre o arco, que desce com a contração.
+	// Pelos e detalhes da pele no mesmo referencial dos marcos de HumanFit.
 	vec3 q = (tp - vec3(.7, 7.283, 0.)) * .5;
-	if (q.x > .2 && abs(q.y - .11 - brow_drop) < .1 && abs(q.z) < .33) {
-		float u = (abs(q.z) - .154 - .012) / (brow_style.x * 1.12);
-		float rise = brow_style.y * (1. - .63 * u * u);
-		float d = q.y - (.108 + brow_drop + rise + brow_style.z * u - .020 * smoothstep(.3, 1., u));
-		float span = brow_style.w * .92 * (1. - .30 * u) * (1. - .8 * pow(abs(u), 5.));
-		// Fio que nasce embaixo e deita para fora; perto da borda só alguns fios passam da linha.
-		float slope = mix(.34, 1., smoothstep(-.92, .24, u));
-		float fib = hn(vec3(u * 34. - d * 455. * slope, d * 40., q.z > 0. ? 3. : 9.));
-		float cut = q.z > 0. ? brow_trim.y : brow_trim.z;
-		float gap = cut * (1. - smoothstep(.03, .08, abs(u - .45 - 2.7 * d)));
-		float across = abs(d) / max(span, .001);
-		float k = (1. - smoothstep(.25, 1.25, across)) * mix(.75, smoothstep(.12, .62, fib + .35 - .45 * across), near);
-		k *= (1. - smoothstep(.70, 1.08, abs(u))) * (1. - gap);
-		base = mix(base, brow_tint.rgb * (.8 + .4 * fib), clamp(k * 1.04 + .15 * (1. - smoothstep(.34, 1.36, across)) * (1. - smoothstep(.66, 1.09, abs(u))) * (1. - gap), 0., .91) * (1. - .85 * scan));
-	}
-
-	// Pálpebra e canto do olho: a linha dos cílios.
 	vec2 eye = vec2(abs(tp.z) - .31, tp.y - 7.283);
-	float lash = spot(eye - vec2(.01, .07 - .9 * eye.x * eye.x), vec2(.17, .018));
-	base *= 1. - mix(.45, .75, lash_k) * lash * step(1.2, tp.x) * (1. - scan);
+	if (q.x > .2 && abs(q.y - .11 - brow_drop) < .1 && abs(q.z) < .33) {
+		float cut = tp.z > 0. ? brow_trim.y : brow_trim.z;
+		vec3 arch = brow_strokes(base, tp, brow_style, brow_drop, brow_tint.rgb, cut, near, skin_phase);
+		base = mix(arch, base, .85 * scan);
+	}
+	if (tp.x > 1.13 && tp.y > 6.27 && tp.y < 7.48) {
+		vec3 accent = face_accents(tp, eye, lash_k, beard, near);
+		base *= mix(vec3(1.), accent, (1. - scan) * smoothstep(1.13, 1.26, tp.x));
+	}
 
 	// Dobras presas à expressão, à idade e ao lado que recebeu o impacto.
 	// Não há relógio do shader. A pausa congela as expressões no replay.
@@ -482,10 +481,13 @@ void fragment() {
 	vec3 fluid = mix(vec3(.150, .027, .034), vec3(.45, .026, .036), fresh);
 	base = mix(base, fluid, smoothstep(.22, .87, stain) * .95);
 
-	float rough = mix(.63, .55, face * smoothstep(1.2, 1.5, tp.x));
+	float rough = mix(.594, .54, face * smoothstep(1.2, 1.5, tp.x));
 	// Oleosidade aos pedaços: testa, nariz, ombro e peito brilham; antebraço, canela e a pele gasta ficam foscos.
 	float oil = .82 * spot(vec2(tp.z, tp.y - 7.62), vec2(.42, .26)) * face + .7 * smoothstep(4.4, 5.3, tp.y) * (1. - face) * (1. - COLOR.g);
 	rough += .09 * (hn(tp * 3.3 + 2.) - .5) + .05 * (hn(tp * 13.) - .5) - .06 * oil + .12 * worn;
+	float crest = face * (spot(vec2(tp.z, tp.y - 7.14),vec2(.139,.29))
+		+ .62*spot(vec2(abs(tp.z)-.52,tp.y-7.04),vec2(.202,.157)));
+	rough = clamp(rough + .069 * fibers * fine_k - .061 * crest - .09 * mouth, .37, .8);
 	rough = mix(rough, .36, film * .87);
 	rough = mix(rough, .25, max(bead, fresh * stain));
 	// Menisco do sangue fresco e brilho da gota. Derivadas fora dos ramos

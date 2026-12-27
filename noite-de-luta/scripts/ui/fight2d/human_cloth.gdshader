@@ -14,6 +14,11 @@ uniform vec4 cut = vec4(.72, .30, .0, -.27); // barra na perna, folga, fenda, al
 uniform vec4 upper = vec4(0.); // 0 nada, 1 top, 2 camisa; comprimento da manga; folga; abertura
 uniform vec4 fabric = vec4(.6, .3, 1., 0.); // aspereza, brilho, faixa lateral, estampa
 uniform bool shoes = false;
+uniform bool fight_kit = false;
+uniform bool boxing_kit = false;
+uniform bool binding = false;
+uniform int panel = 0;
+uniform vec4 piping : source_color;
 uniform bool lettered = false; // camisa da entrada: bandeira e sobrenome nas costas e no peito
 uniform float dm = .44;
 uniform vec4 cloth_a; // encurtamento, viés da barra, bolsa, ondulação
@@ -67,6 +72,23 @@ float drape(float t, vec2 dir) {
 	return (a * a * 1.1 + b * b * .55 * (.4 + .6 * fall) - .62) * smoothstep(-1.0, -.55, t);
 }
 
+// O molde é normalizado entre cós e barra, independentemente do corte.
+float braid(vec2 uv) {
+	float d = 1.;
+	if (panel == 1) {
+		d = abs(uv.y - .28 - (uv.x - .09) * .747);
+	} else if (panel == 2) {
+		d = abs(abs(uv.x - .23 + .071 * (uv.y - .18)) - .05);
+		d = max(d, abs(uv.y - .53) - .335);
+	} else if (panel == 3) {
+		float v = uv.y + .28 * abs(uv.x - .45) - .445;
+		d = min(abs(v), abs(abs(v - .264) - .088));
+	}
+	d = max(d, abs(uv.x - .47) - .41);
+	float aa = min(.05, fwidth(d));
+	return 1. - smoothstep(.009, .018 + aa * .55, d);
+}
+
 void vertex() {
 	cc = CUSTOM0;
 	arm = cc.x > 1.5 ? 1. : 0.;
@@ -93,6 +115,10 @@ void vertex() {
 	} else {
 		push += upper.z * (.35 + .5 * smoothstep(0., upper.y, cc.y)) + .035 * drape(cc.y * .8, around) * min(1., upper.z * 5.);
 	}
+	if (fight_kit && arm < .5 && cc.x < .5) {
+		// O cós elástico tem espessura própria, mesmo no corte justo.
+		push += .058 * smoothstep(cut.w - .12, cut.w, cc.y) * (1. - smoothstep(cut.w + .13, cut.w + .27, cc.y));
+	}
 	VERTEX += NORMAL * push * dm;
 }
 
@@ -118,9 +144,10 @@ void fragment() {
 			float hem = cut.x - cut.z * .35 * (1. - smoothstep(.0, .55, out_a)) + .012 * sin(ang_z * 2.);
 			if (t > hem) discard;
 			if (cut.z > .1 && cc.x > .996 && out_a < .10 * smoothstep(hem - cut.z * .5, hem, t)) discard;
-			float stripe = 1. - smoothstep(.16, .16 + fwidth(around.x) + fwidth(around.y), out_a);
+			float lateral = boxing_kit ? .29 + .042 * sin(5. * t) : .16;
+			float stripe = 1. - smoothstep(lateral, lateral + fwidth(around.x) + fwidth(around.y), out_a);
 			col = mix(col, trim_c.rgb, stripe * fabric.z);
-			seam = 1. - smoothstep(.0, .02, abs(out_a - .17));
+			seam = 1. - smoothstep(.0, .02, abs(out_a - lateral - .01));
 			if (cc.x < .996) seam = 0.;
 			if (fabric.w > .5) {
 				float ang = abs(ang_z) / 1.9;
@@ -130,7 +157,27 @@ void fragment() {
 			float edge = hem - t;
 			col = mix(col, trim_c.rgb, (1. - smoothstep(.028, .028 + aa, edge)) * step(.02, cut.y));
 			seam = max(seam, 1. - smoothstep(.0, .006, abs(edge - .036)));
+			if (fight_kit) {
+				float stripe_edge = abs(out_a - lateral - .075);
+				float apron = smoothstep(.04, .14, t) * smoothstep(.0, .065, edge);
+				float topstitch = 1. - smoothstep(.009, .015 + aa, abs(edge - .052));
+				if (panel != 0) {
+					vec2 uv = vec2(.5 + (ang_z - .67) / 2.06, (t + .04) / (hem + .04));
+					float ink = braid(uv) * apron;
+					col = mix(col, piping.rgb, ink);
+				}
+				if (binding || boxing_kit) {
+					float braid_side = (1. - smoothstep(.019, .034 + fwidth(around.x), stripe_edge)) * fabric.z;
+					col = mix(col, piping.rgb, max(topstitch, braid_side) * .91);
+				}
+				seam = max(seam, (1. - smoothstep(.002, .009 + aa, abs(edge - .068))) * .6);
+			}
 			h = folds(t, ang_z, cc.w) * smoothstep(.09, .26, t);
+			if (boxing_kit) {
+				float pleat = sin(ang_z * 11. + t * 3. + h * 1.3);
+				h += pleat * .39 * smoothstep(.02,.21,t);
+				col *= 1. + .082 * h;
+			}
 			// Pano justo (sunga, vale-tudo) quase não amassa; o calção largo amassa de verdade.
 			cr = creases(t, ang_z, cc.w) * min(1., cut.y * 4.) * smoothstep(.02, .12, t) * smoothstep(hem, hem - .10, t);
 			// Bandeira e sobrenome na frente da coxa.
@@ -155,6 +202,12 @@ void fragment() {
 				if (y < .475 || (y > neckline && strap < .5) || COLOR.b < .96) discard;
 				col = top_c.rgb;
 				if (y < .51) col = trim_c.rgb;
+				if (fight_kit) {
+					float bra = min(abs(y - .518), abs(y - neckline + .02) * (1. + 18. * strap));
+					float piping_edge = 1. - smoothstep(.004, .010 + aa, bra);
+					col = mix(col, binding ? piping.rgb : trim_c.rgb, .89 * piping_edge);
+					seam = 1. - smoothstep(.0, .006 + aa, abs(y - .535));
+				}
 				h = .25 * sin(ang_z * 9. + t * 30.);
 			} else {
 				float gola = .86;
@@ -183,14 +236,27 @@ void fragment() {
 				h = mix(.6, 1.5, smoothstep(-.9, .1, around.x)) * drape(t, vec2(rest_side * sign(around.y) * .6, around.x));
 			}
 		} else {
-			float band = join ? 0. : 1. - smoothstep(cut.w + .072, cut.w + .072 + aa, t);
+			float width = boxing_kit ? .16 : .072;
+			float band = join ? 0. : 1. - smoothstep(cut.w + width, cut.w + width + aa, t);
 			col = mix(col, band_c.rgb, band);
 			// A sombra da camisa caindo por cima do calção.
 			if (cut.w > -.1 && !join) col *= mix(.45, 1., smoothstep(cut.w, cut.w + .05, t));
-			seam = join ? 0. : 1. - smoothstep(.0, .005, abs(t - cut.w - .078));
+			seam = join ? 0. : 1. - smoothstep(.0, .005, abs(t - cut.w - width - .006));
 			rough = mix(rough, .75, band);
-			h = band * sin(ang_z * 90.) * .12 + (1. - band) * folds(t, ang_z, sign(rest.z)) * .7 * (1. - smoothstep(-.12, -.01, t)) * float(!join);
-			if (!join && abs(rest.z) < .02 * dm && t > cut.w + .08) seam = 1.;
+			float tension = fight_kit ? 1. - smoothstep(.009, .033, fwidth(ang_z)) : 1.;
+			h = band * sin(ang_z * 90.) * .12 * tension + (1. - band) * folds(t, ang_z, sign(rest.z)) * .7 * (1. - smoothstep(-.12, -.01, t)) * float(!join);
+			if (!join && abs(rest.z) < .02 * dm && t > cut.w + width + .008) seam = 1.;
+			if (fight_kit && !join) {
+				float q = (t - cut.w) / width;
+				float elastic = sin(q * 25.13);
+				float rib = sin(rest.z / dm * 79.) * (1. - smoothstep(.013, .031, fwidth(rest.z / dm)));
+				float edge = abs(abs(q - .5) - .39);
+				float stitch = 1. - smoothstep(.027, .045 + aa / width, edge);
+				col *= 1. + band * (.073 * elastic + .06 * rib - .09 * stitch);
+				if (boxing_kit || binding) col = mix(col, piping.rgb, stitch * band * .83);
+				col *= 1. - .25 * (1. - smoothstep(.0, .027, abs(t - cut.w - width - .008)));
+				rough = mix(rough, boxing_kit ? .42 : .65, band);
+			}
 		}
 	} else {
 		if (upper.x < 1.5 || cc.y > upper.y) discard;
@@ -203,7 +269,7 @@ void fragment() {
 	float weave = cn(rest.xy / dm * 40.) * .5 + cn(rest.zy / dm * 40.) * .5;
 	float px = length(fwidth(rest)) / dm;
 	weave = mix(weave, .5, smoothstep(.01, .05, px));
-	if (soak.x + soak.y > .03 && part <= 1 && !shoes) {
+	if (soak.x + soak.y > .03 && part <= 1 && !shoes && !boxing_kit) {
 		// O pano absorve: a mancha abre nas fibras, desce em línguas e seca marrom.
 		float along = part == 1 ? t : -.14 + (t - cut.w) * .5;
 		float ahead = smoothstep(-.1, .55, around.x);
@@ -229,7 +295,7 @@ void fragment() {
 	// Como relevo forte ele quebrava em blocos, porque a inclinação sai da derivada da tela.
 	col *= 1. + .12 * smoothstep(.0, .6, cr) - .26 * smoothstep(.10, .62, -cr);
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
-	float hh2 = h * .10 + cr * .03 + weave * .012;
+	float hh2 = h * (boxing_kit ? .065 : .10) + cr * .03 + weave * .012;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
 	vec3 r1 = cross(dpy, n);

@@ -173,7 +173,19 @@ const COLLECTION := {
 	"Gume":[21,16,7,1,16,4,1], "Corrente":[1,2,5,1,17,8,1],
 	"Fronteira":[7,9,4,3,18,7,3], "Carbono":[0,1,6,1,19,8,1]}
 const KIT_KEYS := ["sh_c","sh_t","kit_cut","sh_d","sh_print","sh_fabric","sh_walk"]
-const STORED := ["sh_c","sh_t","kit_cut","sh_d","sh_print","sh_fabric","sh_walk","outfit","kit_color","sh_title","sh_thread","sh_ink"]
+## Costuras em coordenadas da peça. Da cintura à barra, ambas as
+## representações 2D consultam o mesmo molde.
+const SEAMS := [[],
+	[Vector4(0.09,0.28,0.84,0.84)],
+	[Vector4(0.18,0.18,0.13,0.88),Vector4(0.28,0.18,0.23,0.88)],
+	[Vector4(0.06,0.33,0.45,0.445),Vector4(0.45,0.445,0.89,0.33),
+	 Vector4(0.06,0.506,0.45,0.621),Vector4(0.45,0.621,0.89,0.506),
+	 Vector4(0.06,0.682,0.45,0.797),Vector4(0.45,0.797,0.89,0.682)]]
+const PANELLING := ["Clássico","Diagonal","Duplo","Espinha"]
+const PIPING := ["Padrão","Detalhe","Marfim","Dourado"]
+const PATCH := ["Padrão","Nome e país","Sem etiqueta"]
+const DETAILS := {"sh_panel":0, "sh_edge":0, "sh_patch":0, "sh_boot":-1, "sh_glove":-1}
+const STORED := ["sh_c","sh_t","kit_cut","sh_d","sh_print","sh_fabric","sh_walk","outfit","kit_color","sh_title","sh_thread","sh_ink","sh_panel","sh_edge","sh_patch","sh_boot","sh_glove"]
 const WEIGHTS := ["Fino", "Regular", "Largo"]
 
 
@@ -187,6 +199,7 @@ static func collection_kit(label: String) -> Dictionary:
 static func snapshot(look: Dictionary, kit: Dictionary) -> Dictionary:
 	var d := {"sh_c": -1,"sh_t": -1, "kit_cut":int(kit.cut), "sh_d":int(kit.stripe)+2*int(kit.band),
 		"sh_print":int(kit.pattern),"sh_fabric":int(kit.fabric),"sh_walk":0,"outfit":0,"kit_color":-1,"sh_title":0,"sh_thread":1,"sh_ink":-1}
+	d.merge(DETAILS)
 	for key: String in STORED:
 		if look.has(key):
 			d[key] = look[key]
@@ -363,10 +376,24 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 		# nome do atleta usam a estampa forte.
 		if not official.has("colecao") and not lk.has("sh_print"):
 			thread = tonal(main)
+	var show_name: bool = not official.is_empty() or f.promo.get("org", "") == "ufc"
+	match int(f.look.get("sh_patch",0)):
+		1: show_name = true
+		2: show_name = false
+	# O molde do ringue é diferente do calção de MMA. O corte e o cetim
+	# passam a ser os mesmos no provador, na pesagem e nos dois palcos.
+	if f.look.has("bx_div"):
+		cut = 3
+		fabric = clampi(int(f.look.get("sh_fabric",1)),0,FABRICS.size()-1)
+		if not lk.has("sh_d"):
+			band = true
+			stripe = true
+		if not lk.has("sh_t") and main.get_luminance() < 0.23 and accent.get_luminance() < 0.23:
+			accent = Color("#E2C47A")
 	var stroke := clampi(int(lk.get("sh_thread",1)),0,2)
 	return {"color":main, "trim":accent, "cut":cut, "thread":thread, "width":[0.65,1.0,1.82][stroke],
 		"stripe":stripe, "band":band, "pattern":pattern, "fabric":fabric, "title":title,
-		"label":KitLabel.text_of(f) if not official.is_empty() or (f != null and f.promo.get("org", "") == "ufc") else ""}
+		"label":KitLabel.text_of(f) if show_name else ""}
 
 
 ## A cor da roupa de apresentação também acompanha a entrada. A versão de

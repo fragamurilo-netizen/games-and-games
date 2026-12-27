@@ -89,6 +89,7 @@ func _make(r: Rig2D, parent: Node) -> void:
 			d.apply(p, j, tag, solved[tag])
 		for k: String in own:
 			d.morph(p, j, k, own[k])
+		HumanFit.face_details(r, d, p, j)
 	var measured := HumanScan.offsets(String(r.face.get("real_key", "")))
 	if not measured.is_empty():
 		HumanScan.apply(d, p, j, measured)
@@ -573,6 +574,9 @@ func _instance(m: ArrayMesh, material: Material) -> MeshInstance3D:
 	return mi
 
 
+const BoxingKit := preload("res://scripts/ui/fight2d/boxing_kit_3d.gd")
+
+
 func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
 	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth"])
@@ -581,7 +585,10 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	surface = dress.skin()
 	surface.set_shader_parameter("brow_drop", HumanFit.brow_drop(r, d, p))
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "body", p, ns), [], {}, FMT)
+	var skin_arrays := _surface(d, "body", p, ns)
+	if r.boxing and not staff:
+		BoxingKit.lining(self, skin_arrays, r.outfit != "walk")
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, skin_arrays, [], {}, FMT)
 	mesh_i = _instance(m, surface)
 	var face := ArrayMesh.new()
 	face.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
@@ -605,6 +612,8 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"])), [], {}, FMT)
 	cloth_mat = dress.cloth()
 	cloth_mesh = _instance(coat, cloth_mat)
+	if r.boxing and not staff:
+		glove_mat = BoxingKit.new().fit(self, r)
 	for beard: bool in [false, true]:
 		var arr := dress.fibers(_surface(d, "head", p, ns), beard)
 		if arr.is_empty():

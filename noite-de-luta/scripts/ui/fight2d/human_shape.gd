@@ -65,7 +65,8 @@ static func morphs(r: Rig2D) -> Dictionary:
 	# Gordura alta vira barriga, cintura cheia e pescoço grosso, e não só um corpo maior.
 	var soft := smoothstep(0.24, 0.62, float(f.get("body_fat", 0.16)))
 	if soft > 0.0:
-		o["stomach-pregnant"] = 0.95 * soft
+		# A maior parte do volume passa para o abdome e os flancos da malha.
+		o["stomach-pregnant"] = 0.26 * soft
 		o["torso-scale-horiz"] = 0.4 * soft
 		o["hip-waist"] = 0.5 * soft
 		o["stomach-tone"] = lerpf(float(o["stomach-tone"]), -0.8, soft)
@@ -133,21 +134,45 @@ static func morphs(r: Rig2D) -> Dictionary:
 # campo que a pele. Só calculamos as curvas uma vez para todas as montagens.
 static var _fields := {}
 static var _shape_mutex := Mutex.new()
+static var _smooth_ids := PackedInt32Array()
+static var _adjacent := PackedInt32Array()
+static var _factors := PackedFloat32Array()
 
 
 static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	_shape_mutex.lock()
 	if _fields.is_empty():
 		_fields = _build_fields(d)
+		_build_rings(d)
 	_shape_mutex.unlock()
 	var f := r.face
 	var a: Dictionary = f.get("anatomy", {})
 	var tone := AthleteAnatomy.definition(f)
 	var mus := clampf(float(f.get("muscle", 0.5)), 0.0, 1.0)
-	var lean := 1.0 - smoothstep(0.15, 0.44, float(f.get("body_fat", 0.16)))
+	var fat := clampf(float(f.get("body_fat", 0.16)), 0.04, 0.70)
+	var lean := 1.0 - smoothstep(0.15, 0.44, fat)
+	var soft := smoothstep(0.14 if r.fem else 0.11, 0.48, fat)
+	var cut := tone * lean
+	# Variar a posição do volume sem deslocar juntas nem encurtar o membro.
+	# Em cada par de curvas, tirar da extremidade oposta o que se acrescenta.
+	var peak := clampf(float(a.get("bicep_peak", 0.0)) / 0.105, -1.0, 1.0)
+	var calf_height := clampf(float(a.get("calf_height", 0.0)) / 0.09, -1.0, 1.0)
+	var waist_height := clampf(float(a.get("waist_height", 0.0)) / 0.12, -1.0, 1.0)
+	var slope := clampf(float(a.get("slope", 0.0)) / 0.12, -1.0, 1.0)
 	var strength := (0.23 + 0.35 * mus + 0.52 * tone) * lean
 	var effect := {
-		"pecs": 0.0 if r.fem else strength,
+		"pecs": 0.0 if r.fem else (0.34 + 0.76 * strength) * float(a.get("pecs", 1.0)),
+		"frame": 0.80 + 0.14 * mus + 0.15 * soft,
+		"slope": slope,
+		"ribs": 0.55 + 0.31 * strength + 0.23 * float(a.get("ribs", 1.0)),
+		"waist": waist_height,
+		"core": cut * float(a.get("abdomen", 1.0)),
+		"flank": soft * float(a.get("abdomen", 1.0)),
+		"upper": peak * (0.45 + 0.74 * strength),
+		"lower": calf_height * (0.55 + 0.51 * lean),
+		"triceps": strength * float(a.get("triceps", 1.0)),
+		"hamstrings": strength * float(a.get("hamstrings", 1.0)),
+		"tendon": (0.36 + cut * 0.78),
 		"back": strength,
 		"neck": strength * (0.55 + float(f.get("trap", 0.3))),
 		"shoulder": (0.32 + strength * 0.81) * float(a.get("delts", 1.0)),
@@ -156,11 +181,65 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		"calf": 0.18 + strength * float(a.get("calves", 1.0)),
 	}
 	for field: String in _fields:
-		var k := clampf(float(effect[field]), 0.0, 1.45)
+		var k := clampf(float(effect[field]), -1.45, 1.45)
+		if is_zero_approx(k):
+			continue
 		var ids: PackedInt32Array = _fields[field][0]
 		var delta: PackedVector3Array = _fields[field][1]
 		for i in ids.size():
 			p[ids[i]] += delta[i] * k
+	_smooth(p, soft)
+
+
+## A soma de formas extremas pode criar uma quina na inserção do músculo.
+## Reunir os vizinhos físicos uma vez, unindo também as costuras do UV.
+## Cada vértice só acompanha a própria superfície (pele ou tecido).
+static func _build_rings(d: HumanData) -> void:
+	var rings := {}
+	for name: String in ["body", "cloth"]:
+		var faces: PackedInt32Array = d.tris[name]
+		for i in range(0, faces.size(), 3):
+			for k in 3:
+				var id := d.rpos[faces[i + k]]
+				var q := d.pos[id]
+				if q.y <= -6.84 or q.y >= 6.31 or absf(q.z) > 3.86:
+					continue
+				if not rings.has(id):
+					rings[id] = {}
+				rings[id][d.rpos[faces[i + (k + 1) % 3]]] = true
+				rings[id][d.rpos[faces[i + (k + 2) % 3]]] = true
+	for id: int in rings:
+		var q := d.pos[id]
+		var z := absf(q.z)
+		var front := smoothstep(0.57, 1.10, q.x)
+		var chest := _bell(z - 0.867, 0.729) * _bell(q.y - 3.85, 0.604) * front
+		var upper := _bell(z - 1.941, 1.04) * _bell(q.y - 4.77, 1.02)
+		var neck := _bell(z - 0.531, 0.38) * _bell(q.y - 5.92, 0.30)
+		var knee := _bell(z - 1.68, 0.85) * _bell(q.y + 3.69, 1.04)
+		var k := minf(0.65, 0.89 * chest + 0.27 * upper + 0.34 * neck + 0.24 * knee)
+		if k < 0.065 or rings[id].size() < 4:
+			continue
+		_smooth_ids.append(id)
+		_factors.append(k)
+		_adjacent.append(rings[id].size())
+		for near: int in rings[id]:
+			_adjacent.append(near)
+
+
+static func _smooth(p: PackedVector3Array, soft: float) -> void:
+	for pass_id in 2:
+		var before := p.duplicate()
+		var start := 0
+		for i in _smooth_ids.size():
+			var n := _adjacent[start]
+			start += 1
+			var id := _smooth_ids[i]
+			var centroid := Vector3.ZERO
+			for j in n:
+				centroid += before[_adjacent[start + j]]
+			start += n
+			var shift := (centroid / float(n) - before[id]).limit_length(0.086)
+			p[id] += shift * _factors[i] * (1.0 + 0.22 * soft)
 
 
 static func _bell(x: float, width: float) -> float:
@@ -176,7 +255,8 @@ static func _add(g: Dictionary, name: String, i: int, offset: Vector3) -> void:
 
 static func _build_fields(d: HumanData) -> Dictionary:
 	var fields := {}
-	for name: String in ["pecs", "back", "neck", "shoulder", "arm", "thigh", "calf"]:
+	for name: String in ["pecs", "back", "neck", "shoulder", "arm", "thigh", "calf",
+			"frame", "slope", "ribs", "waist", "core", "flank", "upper", "lower", "triceps", "hamstrings", "tendon"]:
 		fields[name] = [PackedInt32Array(), PackedVector3Array()]
 	var sh := d.joints[d.joint_id["l-shoulder"]]
 	var el := d.joints[d.joint_id["l-elbow"]]
@@ -195,34 +275,50 @@ static func _build_fields(d: HumanData) -> Dictionary:
 		var x := q.x
 		var y := q.y
 		var z := q.z
-		if y > 1.4 and z < 2.1:
-			# Pectoral até a inserção no úmero, clavícula e faixa oblíqua das costas.
-			var front := smoothstep(0.48, 0.96, x)
-			var chest := _bell(z - 0.78, 0.69) * (1.0 - _bell(z, 0.16))
-			var sternum := 4.49 + 0.19 * z
-			var pec := 0.11 * _bell(y - sternum, 0.49) - 0.034 * _bell(y - sternum + 0.60, 0.16)
-			_add(fields, "pecs", i, Vector3(front * chest * pec, 0, 0))
-			var ridge := 0.054 * _bell(y - 5.28 - z * 0.16, 0.16) * _bell(z - 0.85, 0.61)
-			var trap := _bell(z - 0.83, 0.73) * _bell(y - 5.77 + 0.26 * z, 0.35) * smoothstep(0.58, -0.22, x)
+		if y > 0.0 and y < 5.0 and z < 1.85:
+			_midsection(fields, i, x, y, z, side)
+		if y > 2.0 and z < 2.1:
+			# A faixa inferior do peitoral segue as costelas até a axila.
+			# Preservar a depressão do esterno e a inserção da clavícula.
+			var front := smoothstep(0.48, 0.98, x)
+			var chest := _bell(z - 0.74, 0.83) * (1.0 - _bell(z, 0.14))
+			var fold := 3.49 + 0.09 * z * z
+			var pec := 0.178 * _bell(y - 4.135 - 0.145 * z, 0.78)
+			pec += 0.046 * _bell(y - fold + 0.027, 0.40)
+			var lateral_pec := 0.115 * _bell(z - 1.12, 0.343) * _bell(y - fold + 0.244, 0.285)
+			var edge := _bell(z - 1.29 - 0.14 * (y - 4.6), 0.14) * _bell(y - 4.98, 0.40)
+			_add(fields, "pecs", i, Vector3(front * (chest * pec + lateral_pec - 0.055 * edge), 0.045 * chest * front * _bell(y - 3.87, 0.67), 0))
+			var ridge := 0.078 * _bell(y - 5.28 - z * 0.16, 0.16) * _bell(z - 0.85, 0.61)
+			var trap := _bell(z - 0.90, 0.62) * _bell(y - 5.84 + 0.30 * z, 0.41) * smoothstep(0.68, -0.31, x)
 			var tendon := _bell(z - 0.28 - 0.29 * (y - 5.62), 0.14) * _bell(y - 5.80, 0.37)
-			var nape := _bell(y - 5.85, 0.37) * _bell(z - 0.47, 0.26) * _bell(x, 0.55)
-			_add(fields, "neck", i, Vector3(front * (ridge + 0.049 * tendon) - 0.04 * trap, 0.12 * trap, 0.066 * side * nape))
-			var scap := _bell(z - 0.9, 0.49) * _bell(y - 4.35 - 0.37 * z, 0.62)
+			var nape := _bell(y - 5.91, 0.43) * _bell(z - 0.48, 0.27) * _bell(x, 0.55) * smoothstep(6.36, 6.0, y)
+			_add(fields, "frame", i, Vector3(front * ridge - 0.061 * nape, 0.0, 0.114 * side * nape))
+			_add(fields, "neck", i, Vector3(front * 0.063 * tendon - 0.061 * trap, 0.144 * trap, 0.036 * side * nape))
+			var tilt := _bell(z - 1.44, 0.66) * _bell(y - 5.46, 0.58)
+			_add(fields, "slope", i, Vector3(0, -0.134 * tilt, 0))
+			var scap := _bell(z - 0.85, 0.47) * _bell(y - 4.47 - 0.27 * z, 0.61)
 			var lat := _bell(z - 1.24, 0.56) * _bell(y - 2.34 - 1.04 * z, 0.84)
-			_add(fields, "back", i, Vector3(-0.081 * scap - 0.067 * lat, 0, 0.081 * lat * side) * smoothstep(0.20, -0.45, x))
+			var lumbar := _bell(z - 0.32, 0.25) * _bell(y - 2.89, 1.17)
+			_add(fields, "back", i, Vector3(-0.119 * scap - 0.117 * lat - 0.062 * lumbar, 0, 0.105 * lat * side) * smoothstep(0.20, -0.45, x))
 		if y > 2.0 and z > 1.25:
 			var t := (q - sh).dot(upper) / upper.length_squared()
 			var v := q - sh - upper * t
 			# Três porções do deltoide convergem no terço lateral do úmero.
 			var lateral := v.y * 0.64 + v.z * 0.77
-			var cap := (0.105 * _bell(t - 0.09, 0.25) - 0.013 * _bell(t - 0.39, 0.12))
+			var cap := 0.204 * _bell(t - 0.118, 0.251) - 0.029 * _bell(t - 0.392, 0.123)
 			cap *= smoothstep(-0.29, 0.15, lateral) * smoothstep(1.26, 1.83, z)
 			var outward := Vector3(v.x, v.y, side * v.z).normalized()
 			_add(fields, "shoulder", i, outward * cap)
 			# A curva do bíceps termina antes da dobra, com o tríceps mais alto atrás.
-			var arm := (0.083 * _bell(t - 0.55, 0.23) * smoothstep(-0.02, 0.32, v.x)
-				+ 0.062 * _bell(t - 0.48, 0.29) * smoothstep(0.02, -0.3, v.x)
+			var arm := (0.111 * _bell(t - 0.556, 0.24) * smoothstep(-0.02, 0.32, v.x)
+				+ 0.052 * _bell(t - 0.48, 0.31) * smoothstep(0.02, -0.3, v.x)
 				+ 0.062 * _bell(t - 0.52, 0.29) * _bell(v.x, 0.29))
+			var cuff := smoothstep(0.78, 0.55, v.length()) * smoothstep(1.7, 2.24, z)
+			var biceps := _bell(t - 0.43, 0.19) - _bell(t - 0.707, 0.181)
+			_add(fields, "upper", i, outward * biceps * 0.093 * cuff * smoothstep(-0.24, 0.27, v.x))
+			var triceps := _bell(t - 0.49 - 0.15 * lateral, 0.22) * smoothstep(0.14, -0.35, v.x)
+			var groove := _bell(v.x - 0.13, 0.116) * _bell(t - 0.546, 0.176) * smoothstep(0.05, 0.26, lateral)
+			_add(fields, "triceps", i, outward * (0.087 * triceps - 0.053 * groove) * cuff)
 			var u := (q - el).dot(fore) / fore.length_squared()
 			var w := q - el - fore * u
 			var flexor := Vector3(w.x, w.y, w.z * side).normalized() * 0.024 * _bell(u - 0.31, 0.28)
@@ -239,11 +335,56 @@ static func _build_fields(d: HumanData) -> Dictionary:
 			var patella := face * _bell(t - 0.98, 0.066) * _bell(off.z + 0.06, 0.24)
 			var ham := smoothstep(-0.15, -0.54, off.x) * _bell(t - 0.59, 0.222)
 			_add(fields, "thigh", i, Vector3(quad + 0.067 * patella - 0.061 * ham, 0, side * (0.063 * lat - 0.047 * med)))
+			# Os tendões laterais enquadram a patela. A superfície da tíbia
+			# avança pelo centro e estreita na direção do tornozelo.
+			var vastus := _bell(t - 0.682, 0.195) * _bell(off.z - 0.28, 0.315)
+			var medial := _bell(t - 0.84, 0.118) * _bell(off.z + 0.29, 0.245)
+			var crest := _bell(off.z + 0.033, 0.22) * _bell(t - 1.075, 0.14)
+			var hollow := _bell(t - 0.87, 0.125) * _bell(absf(off.z) - 0.48, 0.165)
+			var relief := 0.093 * vastus + 0.113 * medial + 0.051 * crest - 0.041 * hollow
+			_add(fields, "tendon", i, Vector3(face * relief, 0.0, side * (0.051 * lat - 0.035 * med)))
+			var tail := _bell(t - 0.66, 0.187) * _bell(absf(off.z) - 0.29, 0.24)
+			_add(fields, "hamstrings", i, Vector3(-0.108 * tail * smoothstep(-0.07, -0.53, off.x), 0.0, 0.0))
 			var u := (knee.y - y) / (knee.y - ankle.y)
 			var v := q - knee.lerp(ankle, u)
 			var inner := _bell(u - 0.37, 0.206) * _bell(v.z + 0.18, 0.26)
 			var outer := _bell(u - 0.285, 0.18) * _bell(v.z - 0.34, 0.26)
 			var shin := _bell(u - 0.45, 0.27) * _bell(v.z - 0.20, 0.21) * smoothstep(0.0, 0.24, v.x)
 			var calf := (0.089 * inner + 0.063 * outer) * smoothstep(0.02, -0.57, v.x)
-			_add(fields, "calf", i, Vector3(0.034 * shin - calf, 0, side * (outer - inner) * 0.069))
+			var achilles := _bell(v.z - 0.055, 0.142) * _bell(u - 0.683, 0.17) * smoothstep(-0.14, -0.43, v.x)
+			_add(fields, "calf", i, Vector3(0.058 * shin - calf - 0.046 * achilles, 0, side * (outer - inner) * 0.080))
+			var shift := _bell(u - 0.233, 0.206) - _bell(u - 0.537, 0.179)
+			var axis := Vector3(v.x + 0.15, 0, side * (v.z - 0.09)).normalized()
+			_add(fields, "lower", i, axis * 0.101 * shift * smoothstep(0.286, -0.144, v.x))
 	return fields
+
+
+## Em torno da caixa torácica, o oblíquo cruza os feixes do serrátil.
+## A prega da cintura pode subir ou descer sem trocar a altura do atleta.
+static func _midsection(fields: Dictionary, i: int, x: float, y: float, z: float, side: float) -> void:
+	var forward := smoothstep(0.68, 1.22, x)
+	var lateral := smoothstep(0.63, 1.19, z)
+	var edge := _bell(x - 0.13, 0.78) * lateral
+	var ribs := _bell(y - 3.61, 0.834) * edge
+	var crest := _bell(y - 1.55, 0.414) * lateral
+	_add(fields, "ribs", i, Vector3(-0.049 * ribs, 0.0, side * (0.126 * ribs + 0.032 * crest)))
+	var center := _bell(y - 1.76, 0.512) - _bell(y - 2.76, 0.534)
+	_add(fields, "waist", i, Vector3(0.046 * center * forward, 0.0, side * center * 0.107 * lateral))
+	# O volume do tecido mole é contínuo na frente e nas laterais do cós.
+	var roundness := _bell(y - 1.99, 1.06) * _bell(z, 1.36)
+	var belt := _bell(y - 1.89, 0.851) * lateral * _bell(x - 0.12, 0.998)
+	_add(fields, "flank", i, Vector3(0.316 * roundness * forward, -0.051 * roundness * forward, side * 0.119 * belt))
+	# Em baixo teor de gordura a linha abdominal recua sob o tórax,
+	# e parte da profundidade do tronco passa para as costas.
+	var tuck := _bell(y - 2.47, 1.065) * _bell(z, 1.17)
+	var lumbar := _bell(y - 2.83, 1.35) * _bell(z - 0.51, 0.67) * smoothstep(0.11, -0.60, x)
+	var line := 0.419 + 0.072 * (y - 2.0)
+	var belly := _bell(z - line, 0.335) * _bell(y - 2.676, 0.947)
+	var sulcus := _bell(z, 0.137) * _bell(y - 2.788, 0.847)
+	var split := _bell(y - 2.829 - 0.067 * z, 0.156) + _bell(y - 2.287 + 0.104 * z, 0.154)
+	var arc := _bell(z - line - 0.428, 0.191) * _bell(y - 2.77, 0.743)
+	var plane := _bell(z - 1.081, 0.301) * _bell(y - 2.446, 0.751)
+	var muscle := 0.088 * belly - 0.075 * sulcus - 0.097 * split * belly - 0.065 * arc + 0.056 * plane - 0.262 * tuck
+	var serratus := _bell(x - 0.9, 0.387) * lateral * _bell(y - 3.33, 0.539)
+	var seam := 0.035 * serratus * cos(14.23 * (y + 0.65 * x))
+	_add(fields, "core", i, Vector3(forward * muscle + seam - 0.105 * lumbar, 0, side * (0.036 * plane + seam)))

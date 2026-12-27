@@ -64,6 +64,8 @@ var kit_thread := Color.TRANSPARENT
 var kit_width := 1.0
 var kit_title := false
 var kit_band := true
+var kit_panel := 0
+var kit_piping := 0
 var shorts := Color("#1B1B1F")
 var trim := Color("#C8102E")
 var glove := Color("#232327")
@@ -432,8 +434,13 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.kit_thread = kit.thread
 	r.kit_width = kit.width
 	r.kit_title = kit.title
+	r.kit_panel = clampi(int(f.look.get("sh_panel",0)),0,3)
+	r.kit_piping = clampi(int(f.look.get("sh_edge",0)),0,3)
+	r.glove = r._gear_color(f,"sh_glove",r.glove)
 	r.guard = guard_of(f)
 	r.style_motion.setup(f.base, f.base2, _guard_for(f.base), _guard_for(f.base2), GUARDS)
+	if f.look.has("bx_div"):
+		r.equip_boxer(f, facing < 0.0)
 	r.manner = _manner_of(w, f)
 	# Assinatura da guarda. A diferença de técnica pesa mais que o nível geral.
 	r.manner["range"] = clampf((f.reach_cm - f.height_cm - 3.0) / 16.0
@@ -442,6 +449,35 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.manner["read"] = clampf((FightSkills.rating(f, "contra") - f.a("potencia")) / 32.0, -1.0, 1.0)
 	r.pose = r.stance()
 	return r
+
+
+func piping_color() -> Color:
+	match kit_piping:
+		1: return trim
+		2: return Color("#F6ECD6")
+		3: return Color("#DCAD49")
+	return kit_thread if kit_thread.a > 0.0 else trim
+
+
+static func _gear_color(f: Fighter, key: String, fallback: Color) -> Color:
+	var choice := int(f.look.get(key,-1))
+	return Wardrobe.SHORTS_COLORS[choice] if choice >= 0 and choice < Wardrobe.SHORTS_COLORS.size() else fallback
+
+
+func equip_boxer(f: Fighter, blue: bool) -> void:
+	if not boxing:
+		hand_size *= 1.13
+	boxing = true
+	style_motion.set_boxing(String(f.look.get("bx_style","equilibrado")))
+	glove = _gear_color(f,"sh_glove",Color("#2E63CD") if blue else Color("#E6293B"))
+	boxing_boot = _gear_color(f,"sh_boot",Color("#161D29") if (f.face_seed & 1) == 0 else Color("#E5E2D7"))
+	kit_cut = "board"
+	kit_fabric = clampi(int(f.look.get("sh_fabric",1)),0,Wardrobe.FABRICS.size()-1)
+	if not f.look.has("sh_d"):
+		kit_band = true
+		kit_stripe = true
+	if not f.look.has("sh_thread"):
+		kit_width = 1.22
 
 
 ## Família da guarda pela escola. Quem foi formado direto no MMA luta com a postura da segunda
@@ -6224,6 +6260,26 @@ func _garment_panels(hem: float, unit: float, dim: float, bend: float, shift: fl
 		_push(points,colors,uv)
 
 
+## Recortes e vivo são costurados na coordenada do tecido, antes de
+## aplicar as pregas. O aplique acompanha a malha ao dobrar a perna.
+func _tailoring(hem: float, unit: float, dim: float, bend: float, shift: float) -> void:
+	var col := _tone(piping_color(),dim)
+	var shade := Color(shorts.darkened(0.83),0.78)
+	var seam := maxf(0.58,unit*0.013)
+	for path: Vector4 in Wardrobe.SEAMS[kit_panel]:
+		_weave_line(hem,path,bend,shift*0.52,shade,seam*5.6)
+		_weave_line(hem,path,bend,shift*0.52,Color(col,0.96),seam*3.7)
+		_weave_line(hem,path,bend,shift*0.52,Color(col.lightened(0.57),0.51),seam)
+	if kit_piping:
+		# A linha da barra segue a altura efetiva nas pontas da fenda.
+		var hemline := PackedVector2Array()
+		for i in 17:
+			var u := (i-8)*0.12
+			hemline.append(_at(hem-0.062,u)+_hem_axis*_hem_drop(u))
+		_pl(hemline,shade,seam*3.6)
+		_pl(hemline,col,seam*2.2)
+
+
 ## Uma linha de estampa cruza várias fileiras. A curvatura aumenta
 ## quando a malha acumula junto da virilha ou a barra volta de um giro.
 func _weave_line(hem: float, line: Vector4, bend: float, shear: float, color: Color, width: float) -> void:
@@ -6484,6 +6540,8 @@ func _shorts_leg(j: Dictionary, side: String, off: Vector2, dim: float, Uh: floa
 		var bend := 0.027 + _hem_curl * 0.36 - 0.068 * tuck + 0.61 * _hem_shear
 		var thread_color := kit_thread if kit_thread.a > 0.0 else trim
 		_garment_panels(hem, Uh, dim, bend, shift, thread_color)
+		if kit_panel or kit_piping:
+			_tailoring(hem,Uh,dim,bend,shift)
 		for line: Vector4 in Wardrobe.PANELS[kit_pattern]:
 			_weave_line(hem, line, bend, shift * 0.48, Color(thread_color, dim * (0.84 if kit_title else 0.62)), thread * kit_width * (3.2 if kit_pattern == 2 else 1.55))
 		if kit_fabric == 2 and dim >= 1.0 and Uh > 32.0:

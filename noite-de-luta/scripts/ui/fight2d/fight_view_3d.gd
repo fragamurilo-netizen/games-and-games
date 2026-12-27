@@ -14,7 +14,6 @@ const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const Gait := preload("res://scripts/ui/fight2d/gait_3d.gd")
 const ArenaEffects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
-const KnuckleShader := preload("res://scripts/ui/fight2d/knuckles.gdshader")
 
 var brain: FightStage2D
 var _vp: SubViewport
@@ -855,7 +854,7 @@ func _contact(node: Sprite3D, pos: Vector3, scale_x: float, scale_z: float, dens
 
 
 ## Monta o boneco: o corpo é uma malha contínua com esqueleto (Body3D: tronco, braços, pernas,
-## pés, calção e cabeça); por cima vão as peças soltas: luvas com polegar e punho do corner,
+## pés, calção, luvas e cabeça). Por cima vão as peças soltas de
 ## orelhas, olhos, sobrancelhas, nariz, boca, cabelo, barba, corte e inchaço.
 func _build_fighter(r: Rig2D) -> Dictionary:
 	_building = Node3D.new()
@@ -864,29 +863,13 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
 	f["body"] = Human3D.make(r, _building)
 	f["walking"] = r.outfit == "walk"
-	var glove := _mat(r.glove, 0.4)
-	var band := _mat(r.corner, 0.6)
 	var dark := _mat(Color(0.06, 0.05, 0.05), 0.3)
 	var sph := _sphere()
 	var box := BoxMesh.new()
-	var tape := _mat(Color("#DDD9CD"),0.83)
 	f.shadow = _shadow()
 	f.nl_contact = _shadow()
 	f.fl_contact = _shadow()
-	if not is_ref:
-		if r.boxing:
-			var mitt_mat := ShaderMaterial.new()
-			mitt_mat.shader = KnuckleShader
-			mitt_mat.set_shader_parameter("boxing", true)
-			mitt_mat.set_shader_parameter("base", r.glove)
-			f["mitt_m"] = mitt_mat
-			for sd: String in ["na", "fa"]:
-				f[sd + "_g"] = _part(_padded(), mitt_mat)
-				f[sd + "_th"] = _part(sph, glove)
-				f[sd + "_cuff"] = _part(_taper(1.09), glove)
-				f[sd + "_logo"] = _part(box, tape)
-				f[sd + "_band"] = _part(_taper(1.0), band)
-	else:
+	if is_ref:
 		var patch := _mat(Color.WHITE,0.72)
 		patch.albedo_texture = _staff_insignia()
 		f["badge"] = _part(box, patch)
@@ -1451,10 +1434,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			body.pose_hand(s, (side * zl).lerp(Vector3(fore[0]), 1.0 - hang), open)
 		else:
 			var pose := Contact.hand_pose(r, pair, sd, gd, side*zl, fore[0], open, impact)
-			body.pose_hand(s, pose[0], pose[1], pose[2])
+			body.pose_hand(s, pose[0], 0.0 if r.boxing else pose[1], pose[2])
 			f[sd + "_glove"] = wr + gd * 0.22 * Uh
-			if r.boxing:
-				_mitt(f, sd, wr, gd, near, Uh * clampf(r.hand_size,0.93,1.12) * 1.34, fore[0])
 		# Perna: o quadril gira menos; a perna que sobe (chute, joelhada) fecha para o centro.
 		var ld := "nl" if near else "fl"
 		var lsg := 1.0 if ld.begins_with(rear) else -1.0
@@ -1713,9 +1694,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if not is_ref:
 		body.surface.set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
 		var mark := clampf(r.glove_blood,0.0,0.82) if AppSettings.injuries == 0 else 0.0
-		if r.boxing:
-			(f.mitt_m as ShaderMaterial).set_shader_parameter("transfer",mark)
-		elif body.glove_mat != null:
+		if body.glove_mat != null:
 			body.glove_mat.set_shader_parameter("transfer",mark)
 	if f.locks != null:
 		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
@@ -2020,20 +1999,7 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		var print_at: Sprite3D = f[ld + "_contact"]
 		_contact(print_at, an.lerp(toe, 0.5), (0.94 + 0.48 * (1.0 - grounded)) * u, 0.7 * u, 0.6 * grounded)
 		print_at.rotation = Vector3(-PI * 0.5, atan2(-toe_dir.z, toe_dir.x), 0.0)
-		if r.boxing:
-			_mitt(f, sd, wr, gd, near, clampf(r.hand_size, 0.93, 1.12) * u * 1.34, _frame(gd, r.dir)[0])
 	Rig2D.DrapeMotion.bind_panels(body.cloth_mat, r, u, axes[0], axes[1], chest.y)
-
-
-## A luva de boxe: mão, polegar, marca, punho e faixa.
-func _mitt(f: Dictionary, sd: String, wr: Vector3, gd: Vector3, near: bool, kit: float, knuckle: Vector3) -> void:
-	var side := Vector3.BACK
-	var crown := wr + gd * kit * 0.214 + knuckle * kit * 0.034
-	_ell(f[sd + "_g"], crown, knuckle, gd, side, Vector3(0.423,0.52,0.455) * kit)
-	_ell(f[sd + "_th"], wr + gd * kit * 0.131 - knuckle * kit * 0.145 + side * kit * (0.155 if near else -0.155),knuckle,gd,side, Vector3(0.182,0.285,0.202) * kit)
-	_ell(f[sd + "_logo"], crown + knuckle * kit * 0.212,knuckle,gd,side,Vector3(0.012,0.042,0.112)*kit)
-	_seg(f[sd + "_cuff"], wr - gd * kit * 0.26, wr + gd * kit * 0.047, kit * 0.347)
-	_seg(f[sd + "_band"], wr - gd * kit * 0.227, wr - gd * kit * 0.068, kit * 0.39)
 
 
 ## Monta cada participante só na primeira aparição. Os atores usam as mesmas

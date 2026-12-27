@@ -154,3 +154,56 @@ float beard_length(vec3 p) {
 	// Barba curta medida na foto já está pintada na pele: os fios só dão a borda e o volume.
 	return mix(.045, .06 + beard_b.w * 1.55, front * low) * mix(1., mix(.42, 1., smoothstep(.10, .30, beard_b.w)), furred) * smoothstep(.0, .5, beard_cover(p, 0.));
 }
+
+// As raízes junto ao nariz sobem quase na vertical. Depois do arco os fios
+// se deitam e convergem para a cauda. A direção varia também entre os lados.
+vec3 brow_strokes(vec3 skin, vec3 p, vec4 style, float drop, vec3 tint, float cut, float detail, float seed) {
+	float u = (abs(p.z) - .335) / max(.08, style.x * 2.17);
+	float side = sign(p.z);
+	float tail = smoothstep(.21, 1.07, u);
+	float growth = smoothstep(-1.17, -.66, u) * (1. - smoothstep(.58, 1.12, u));
+	float offset = .008 * side * sin(seed * 5. + u);
+	float rise = style.y * (1. - .67 * u * u) + style.z * u;
+	float d = p.y - 7.48 - 2. * (drop + rise) + .048 * tail - offset;
+	float group = hn(vec3(u * 8., d * 23., seed + side * 7.)) - .5;
+	float tilt = mix(42., 217., smoothstep(-.98, .23, u)) + group * 30.;
+	float fib = hn(vec3(31. * u - d * tilt, d * 57., seed + side * 4.));
+	float width = max(.014, style.w * 1.85) * (1. - .43 * tail - .11 * u);
+	float margin = abs(d + .010 * group) / width;
+	float gap = cut * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));
+	float density = 1. - smoothstep(.06, 1.53, margin + (fib - .5) * .59 * detail);
+	float k = density * growth * (1. - gap) * (.85 - .16 * group - .11 * (fib - .5) * detail);
+	return mix(skin, tint * (.83 + .44 * fib), clamp(k, 0., .94));
+}
+
+float feature(vec2 p, vec2 width) {
+	vec2 q = p / width;
+	return exp(-dot(q, q));
+}
+
+// Detalhes ancorados na topologia, inclusive quando a boca abre ou o
+// lutador pisca. A pele fotografada já traz essa variação de cor.
+vec3 face_accents(vec3 p, vec2 eye, float lashes, float beard, float detail) {
+	float z = abs(p.z);
+	vec3 color = vec3(1.);
+	if (p.y > 7.05) {
+		float upper = eye.y - .060 + 1.37 * eye.x * eye.x + .048 * eye.x;
+		float lower = eye.y + .054 - .90 * eye.x * eye.x;
+		float lash = feature(vec2(eye.x - .008, upper), vec2(.139, .022));
+		float wet = feature(vec2(eye.x, lower), vec2(.125, .011));
+		float tear = feature(eye - vec2(-.131, -.007), vec2(.032, .028));
+		float trough = feature(vec2(eye.x + .03, lower + .082 - .15 * eye.x), vec2(.154, .034));
+		color -= mix(.53, .78, lashes) * lash + vec3(.078, .132, .105) * trough;
+		color += detail * (vec3(.16, .095, .09) * wet - vec3(.035, .26, .20) * tear);
+	} else if (z < .35) {
+		float nostril = feature(vec2(z - .115, p.y - 6.856 - .25 * (z - .115)), vec2(.052, .032));
+		float tip = feature(vec2(z, p.y - 6.95), vec2(.13, .087));
+		float philtrum = feature(vec2(z, p.y - 6.762), vec2(.036, .068));
+		float bow = feature(vec2(z - .066, p.y - 6.705 + 1.32 * (z - .066) * (z - .066)), vec2(.091, .017));
+		float lip = feature(vec2(z, p.y - 6.541 - .35 * z * z), vec2(.158, .032));
+		float chin = feature(vec2(z, p.y - 6.441 - .31 * z * z), vec2(.171, .054));
+		color -= vec3(.28, .38, .36) * nostril + vec3(-.043, .047, .053) * tip;
+		color += (1. - beard) * (detail * (.13 * bow - .13 * philtrum) + vec3(.15, .19, .20) * lip - .15 * chin);
+	}
+	return color;
+}

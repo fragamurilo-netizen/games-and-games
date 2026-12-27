@@ -60,7 +60,10 @@ void fragment() {
 	if (tie.w > .0 && !beard) {
 		vec2 t = pulled(tp);
 		lock = mix(lock, hn(vec3(cos(t.x) * 9., sin(t.x) * 9., t.y * 1.2)), tie.w);
-		fine = mix(fine, hn(vec3(cos(t.x) * 34., sin(t.x) * 34., t.y * 2.5)), tie.w);
+		// Fibras menores acompanham a mecha sem formar faixas lisas.
+		float flow = t.x + .018 * sin(t.x * 13. + t.y * 5.) + .008 * layer;
+		float silk = hn(vec3(cos(flow) * 112., sin(flow) * 112., t.y * 6.));
+		fine = mix(fine, mix(lock, silk, .88), tie.w);
 	}
 	float height = mix(lock * .3 + .68, lock * .24 + fine * .58 + .24, close_k);
 	float k = height * (.35 + .75 * cover);
@@ -83,7 +86,7 @@ void fragment() {
 	// No degradê ou cavanhaque curto, cada fio ocupa uma fração do
 	// pixel. Misturar com a raiz evita pontos pretos isolados na pele.
 	float skin_k = (1. - smoothstep(.15, .92, cover)) * (1. - smoothstep(.06, .24, len));
-	c = mix(c, root_tone.rgb, (beard ? .57 : .36) * skin_k * (.88 + .22 * thin));
+	c = mix(c, root_tone.rgb, (beard ? .57 : .68) * skin_k * (.88 + .22 * thin));
 	ALBEDO = c * (1. - .35 * damp_k);
 	gloss = fine * close_k + .5 * (1. - close_k);
 	ROUGHNESS = mix(.62, .34, damp_k);

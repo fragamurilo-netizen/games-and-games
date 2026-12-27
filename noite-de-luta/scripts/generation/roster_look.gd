@@ -9,6 +9,8 @@ const SIGNED := ["fm", "deviation", "sc", "sl", "portrait_turn", "portrait_roll"
 const VICTORIES := ["Automática", "Subir na grade", "Ajoelhar", "Ao céu", "Salto", "Rugido", "No peito", "Ouvir a torcida"]
 const OPTIONS := {
 	"victory": VICTORIES,
+	"sh_panel":Wardrobe.PANELLING, "sh_edge":Wardrobe.PIPING, "sh_patch":Wardrobe.PATCH,
+	"sh_boot":Wardrobe.SHORTS_COLORS, "sh_glove":Wardrobe.SHORTS_COLORS,
 	"hair_taper": FaceGen.HAIR_TAPER, "hair_tint": FaceGen.HAIR_TINT,
 	"beard_edge": FaceGen.BEARD_EDGE, "beard_silver": FaceGen.BEARD_SILVER,
 	"hs": FaceGen.HAIR_STYLES, "hc": FaceGen.HAIR_COLORS, "bd": FaceGen.BEARDS,
@@ -37,9 +39,9 @@ static func _controls(source: Dictionary) -> Dictionary:
 						continue
 					var kit := {}
 					for name: String in Wardrobe.STORED:
-						var field: Variant = item.get(name)
+						var field: Variant = item.get(name,Wardrobe.DETAILS.get(name))
 						if typeof(field) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(field)):
-							kit[name] = clampi(int(field), -2 if name == "sh_c" else (-1 if name in ["sh_t", "sh_ink", "kit_color"] else 0), OPTIONS[name].size() - 1)
+							kit[name] = clampi(int(field), -2 if name == "sh_c" else (-1 if name in ["sh_t", "sh_ink", "kit_color","sh_glove","sh_boot"] else 0), OPTIONS[name].size() - 1)
 					if kit.size() == Wardrobe.STORED.size():
 						bank[slot] = kit
 				if not bank.is_empty():
@@ -75,7 +77,7 @@ static func _controls(source: Dictionary) -> Dictionary:
 		if typeof(v) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(v)):
 			continue
 		if k in OPTIONS:
-			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t", "sh_ink"] else 0, OPTIONS[k].size() - 1)
+			out[k] = clampi(int(v), -1 if k in ["sh_c", "sh_t", "sh_ink","sh_glove","sh_boot"] else 0, OPTIONS[k].size() - 1)
 		elif k in MAXIMUM:
 			out[k] = clampi(int(v), 0, MAXIMUM[k])
 		elif k in FRACTIONS:
