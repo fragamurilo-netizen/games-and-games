@@ -70,6 +70,9 @@ static func _img(n: String) -> Image:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
+	# os níveis mais baixos poupam memória de vídeo com a metade do lado
+	if Gfx.level < Gfx.ALTA and img.get_width() >= 1024 and not n.begins_with("foto_"):
+		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_LANCZOS)
 	img.generate_mipmaps()
 	return img
 
