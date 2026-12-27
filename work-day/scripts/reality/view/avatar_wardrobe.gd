@@ -169,7 +169,7 @@ static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: 
 	p["tatuagens"] = ink
 	if p["cabelo_cor"] == p["cabelo_cor_natural"] and str(p["sexo"]) == "f" and float(p["melanina"]) < 0.55 and str(p["textura"]) in ["liso", "ondulado"] and rng.randf() < 0.16:
 		# luzes: mechas dois tons acima do natural
-		p["mechas_cor"] = "#" + Color.html(p["cabelo_cor"]).lightened(0.3).lerp(Color("#b98d52"), 0.45).to_html(false)
+		p["mechas_cor"] = "#" + Color.html(p["cabelo_cor"]).lightened(0.16).lerp(Color("#a87c48"), 0.30).to_html(false)
 		p["cabelo_fx"] = {"tinta": ["luzes", "luzes", "pontas"][rng.randi() % 3]}
 
 

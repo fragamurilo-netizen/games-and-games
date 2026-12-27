@@ -47,7 +47,7 @@ const GROOMS := {
 	"repicado": [{"modo": "queda", "comp": 0.30, "corte": -0.085, "risca": 0.026, "sobe": 0.24, "n": 1900, "larg": 0.0050, "vol": 0.011, "camadas": 0.45, "vira": 0.020, "solto": 0.1}],
 	"longo": [{"modo": "queda", "comp": 0.43, "risca": 0.016, "sobe": 0.16, "n": 1800, "larg": 0.0055, "vol": 0.009, "camadas": 0.22}],
 	"ondulado": [{"modo": "queda", "comp": 0.42, "risca": 0.026, "sobe": 0.24, "n": 1800, "larg": 0.0055, "vol": 0.013, "camadas": 0.25, "onda": 0.013}],
-	"cacheado": [{"modo": "queda", "comp": 0.25, "risca": 0.018, "sobe": 0.42, "n": 640, "larg": 0.0085, "vol": 0.02, "camadas": 0.35, "cacho": 0.0085}],
+	"cacheado": [{"modo": "queda", "comp": 0.25, "risca": 0.030, "sobe": 0.42, "n": 640, "larg": 0.0085, "vol": 0.02, "camadas": 0.35, "cacho": 0.0085}],
 	"cacheado_curto": [{"modo": "queda", "comp": 0.105, "risca": 0.030, "sobe": 0.80, "n": 760, "larg": 0.007, "vol": 0.022, "camadas": 0.40, "cacho": 0.0070}],
 	"cachos_definidos": [{"modo": "queda", "comp": 0.17, "risca": 0.026, "sobe": 0.5, "n": 700, "larg": 0.0085, "vol": 0.02, "camadas": 0.35, "cacho": 0.0088}],
 	"cachos_longos": [{"modo": "queda", "comp": 0.34, "risca": 0.026, "sobe": 0.36, "n": 600, "larg": 0.0095, "vol": 0.02, "camadas": 0.30, "cacho": 0.0100}],

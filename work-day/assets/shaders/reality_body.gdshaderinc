@@ -1291,9 +1291,23 @@ void fragment() {
 		rough = 0.38;
 		spec = 0.42;
 	}
+	if ((m == 1 || m == 2 || m == 7 || m == 13) && fw < 0.012) {
+		// dobras longas do caimento: poucas, tortas, mais fundas longe da costura
+		vec2 dq = vec2(puv.x * 15.0 + 2.2 * vnoise(puv * 6.0 + 2.0), puv.y * 4.0 + 1.0 * vnoise(puv * 4.0));
+		float d1 = 1.0 - abs(vnoise(dq) * 2.0 - 1.0);
+		vec2 dq2 = vec2(puv.x * 8.0 - puv.y * 13.0, puv.x * 6.0 + puv.y * 4.0) + 1.6 * vnoise(puv * 7.0 + 8.0);
+		float d2 = 1.0 - abs(vnoise(dq2) * 2.0 - 1.0);
+		float drape = (d1 * d1 * 0.6 + d2 * d2 * d2 * 0.6) * smoothstep(0.004, 0.05, edge) * (m == 2 ? 0.7 : 1.0) * (1.0 - smoothstep(0.006, 0.012, fw));
+		h += drape * 4.2;
+		c *= 0.94 + 0.10 * drape;
+	}
 	if ((mid == 8 || shell) && (m == 1 || m == 2 || m == 7 || m == 13 || m == 14)) {
 		// barra: dobra do tecido um pouco mais escura e levantada, com a linha da costura
 		float hem = 1.0 - smoothstep(0.008, 0.0125, edge);
+		// a borda tem espessura: o tecido vira para dentro e a aresta fica na sombra
+		float lip_e = 1.0 - smoothstep(0.0004, 0.0026, edge);
+		c *= 1.0 - 0.42 * lip_e * fd(420.0, fw);
+		h -= 0.55 * lip_e * fd(420.0, fw);
 		float stitch = (1.0 - smoothstep(0.0006, 0.0014, abs(edge - 0.0115))) * fd(900.0, fw);
 		c *= 1.0 - 0.1 * hem - 0.22 * stitch;
 		h += hem * 0.6 - stitch * 0.5;
@@ -1334,7 +1348,24 @@ void fragment() {
 			}
 		}
 	}
+#ifdef VIGIADOS
+	if (m == 4 || m == 15 || m == 9) {
+		// trança, dread e chapéu: cabelo escuro absorve a luz, o brilho é menor
+		float hl = dot(c, vec3(0.3, 0.59, 0.11));
+		spec *= mix(0.22, 0.85, smoothstep(0.02, 0.30, hl));
+		rough = min(1.0, rough + 0.10);
+	}
+	// pano e cabelo pretos de verdade ainda devolvem luz: sem piso a dobra some e vira um buraco
+	c = max(c, vec3((m == 4 || m == 15) ? 0.011 : ((m == 1 || m == 2 || m == 7 || m == 13 || m == 14) ? 0.026 : 0.0)));
+#endif
 	float foam_k = floor(soak * 0.5 + 0.001) / 10.0;
+	if (foam_k > 0.05 && (m == 4 || m == 15)) {
+		// xampu: o cabelo some debaixo da espuma
+		float xb = vnoise(puv * 95.0) * 0.6 + vnoise(puv * 256.0) * 0.4;
+		float xm = smoothstep(1.0 - foam_k, 1.12 - foam_k, xb + 0.25);
+		c = mix(c, vec3(0.90, 0.93, 0.95), xm);
+		rough = mix(rough, 0.5, xm);
+	}
 	if (foam_k > 0.05 && m == 0) {
 		// espuma: ilhas de bolha que escorrem devagar, no peito, ombro e braço. Mesmo no auge a pele aparece entre elas
 		vec3 q = lb.xyz;

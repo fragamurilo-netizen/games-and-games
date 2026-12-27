@@ -815,7 +815,7 @@ static func _hidden_base(P: PackedVector3Array, j: Dictionary, plan: Array) -> P
 static func cloth_material(outfit: String) -> ShaderMaterial:
 	if not _cloth_mats.has(outfit):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/character_cloth.gdshader")
+		m.shader = load("res://assets/shaders/reality_wear_modelada.gdshader")
 		# Reutiliza o detalhe em mipmaps das cascas do corpo procedural.
 		for weave: String in ["malha", "tecido", "jeans", "couro"]:
 			if HumanBuilder._tex_cache.has(weave):
@@ -1320,7 +1320,12 @@ static func _strap(p: Vector3, c: Dictionary) -> float:
 	# decote em U
 	var scoop := top_y - lerpf(0.050 if thin else 0.030, 0.088 if thin else 0.066, front) * H
 	var bowl := scoop + 0.026 * H * pow(clampf(x / inner, 0.0, 1.0), 3.0)
-	var neck := maxf(bowl - p.y, x - inner)
+	# o decote encontra a alça em curva, não em quina
+	var na := bowl - p.y
+	var nb := x - inner
+	var round_k := 0.022 * H
+	var nh := maxf(round_k - absf(na - nb), 0.0) / round_k
+	var neck := maxf(na, nb) + nh * nh * round_k * 0.25
 	return minf(minf(cava, neck), p.y - float(c["hem"]))
 
 
