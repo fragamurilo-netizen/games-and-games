@@ -2277,7 +2277,10 @@ func _leva(a: int, dw: Vector3, de: Vector3, Q: Array[Quaternion], P: PackedVect
 	# extensão. Transporta a dobra original com o deslocamento do
 	# punho. O desvio da pele só precisa abrir um pouco o cotovelo,
 	# mesmo junto à cabeça no arremesso. O punho continua no alvo.
-	if a == Bn.BRACO_E or a == Bn.BRACO_D:
+	# No rolamento o antebraço se fecha contra a cabeça. Nessa
+	# posição o eixo local cruza a direção do punho. Conservar o
+	# plano de dobra capturado evita uma inversão durante a queda.
+	if (a == Bn.BRACO_E or a == Bn.BRACO_D) and not (mode == 0 and clip == "rolar"):
 		var bend := dir.cross(Q[a] * Vector3.LEFT)
 		if bend.length_squared() > 0.01:
 			bend = bend.normalized()

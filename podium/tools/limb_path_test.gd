@@ -16,6 +16,7 @@ func _ready() -> void:
 			{"top_sleeve": -1.0, "top_hem": -0.3, "bot_leg": 0.3})
 		add_child(a)
 		a.set_process(false)
+		_roll(a, hz)
 		_throw(a, hz)
 		_signal(a, hz)
 		_cut(a, hz)
@@ -134,4 +135,19 @@ func _swing(a: Athlete, hz: int) -> void:
 	var before := a.global_basis * a.hip_offset
 	player._golpe(dt, Vector3.ZERO, 0.0, {})
 	if before.distance_to(a.global_basis * a.hip_offset) > 0.001:
+		failures += 1
+
+
+## No rolamento, a mão se aproxima do ombro e o antebraço protege a cabeça.
+func _roll(a: Athlete, hz: int) -> void:
+	var dt := 1.0 / hz
+	a.play("rolar", {"blend": 0.0, "speed": 1.15})
+	var angle := 0.0
+	for i in int(0.75 * hz):
+		var before := a.sk.get_bone_pose_rotation(Bn.ANTEBRACO_E)
+		a.advance(dt)
+		if i > int(0.2 * hz):
+			angle = maxf(angle, before.angle_to(a.sk.get_bone_pose_rotation(Bn.ANTEBRACO_E)))
+	print("%d Hz · rolamento, maior giro do antebraço %.1f°" % [hz, rad_to_deg(angle)])
+	if not is_finite(angle) or angle > deg_to_rad(60.0):
 		failures += 1

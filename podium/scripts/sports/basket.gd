@@ -607,13 +607,20 @@ func _apara(o: Mover) -> void:
 	var inv := Transform3D(Basis(Vector3.UP, o.yaw), o.p + Vector3.UP * o.y).affine_inverse()
 	var q := inv * bp - peito
 	var d := q.length()
-	if d > 3.4 or (inv.basis * bv).dot(q) > 0.0:
+	if d > 4.65 or (inv.basis * bv).dot(q) > 0.0:
 		return
-	var w := smoothstep(3.4, 1.5, d)
+	var w := smoothstep(4.65, 1.5, d)
 	var c := peito + q.limit_length(0.50)
+	# A chegada rápida da bola não garante que os dois braços já
+	# saíram da guarda. Cada palma completa o gesto ao se aproximar
+	# do respectivo lado da bola, sem puxar a outra mão junto.
+	var world := o.a.global_transform if o.a.is_inside_tree() else Mount.world(o.a)
 	for k in 2:
 		var sg := 1.0 if k == 0 else -1.0
-		o.a.ik["mao_e" if k == 0 else "mao_d"] = {"pos": c + Vector3(sg * 0.115, 0, -0.02), "w": w, "alcance": true, "polo": Vector3(sg * 0.6, -0.8, -0.3),
+		var pos := c + Vector3(sg * 0.115, 0, -0.02)
+		var gap := o.a.palm(k).distance_to(world * pos)
+		var grasp := 1.0 - 0.10 * smoothstep(0.09, 0.20, gap)
+		o.a.ik["mao_e" if k == 0 else "mao_d"] = {"pos": pos, "w": minf(w, grasp), "alcance": true, "polo": Vector3(sg * 0.6, -0.8, -0.3),
 			"dedos": Vector3(sg * 0.1, 0.9, 0.45), "palma": Vector3(-sg * 0.55, -0.1, 0.8)}
 
 
