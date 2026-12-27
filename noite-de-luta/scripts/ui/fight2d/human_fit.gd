@@ -133,7 +133,10 @@ static func _floor(d: HumanData, p: PackedVector3Array) -> float:
 static func _read(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> PackedFloat32Array:
 	var k := _scale(r, d, p, j)
 	var out := widths(d, p, j, 1.0 / k)
-	var kg := volume(d, p) * pow(k * r.height_k * CM, 3) / 1000.0 * density(float(r.face.get("body_fat", 0.16)))
+	# A câmera normaliza a altura na pesagem. Usá-la aqui mudava o
+	# volume físico e contaminava a solução em cache para a luta.
+	var stature := r.stature_scale if r.stature_scale > 0.0 else r.height_k
+	var kg := volume(d, p) * pow(k * stature * CM, 3) / 1000.0 * density(float(r.face.get("body_fat", 0.16)))
 	out.append(kg / maxf(30.0, float(r.face.get("weight_kg", 77.0))))
 	return out
 
@@ -168,7 +171,8 @@ static func body(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3
 	var f := r.face
 	if f.is_empty() or not f.has("anatomy") or not f.has("weight_kg"):
 		return
-	var key := hash([f.anatomy, f.get("weight_kg"), f.get("stature_cm"), f.get("body_fat"), f.get("muscle"), f.get("build"), f.get("trap"), f.get("m3d"), r.fem, f.get("skin"), int(f.get("age", 28))])
+	var key := hash([f.anatomy, f.get("weight_kg"), f.get("stature_cm"), f.get("body_fat"), f.get("muscle"), f.get("build"), f.get("trap"), f.get("m3d"), r.fem, f.get("skin"), int(f.get("age", 28)),
+		r.division_id, r.body_edits, f.get("texture_seed",f.get("ink_seed",0)), r.stature_scale if r.stature_scale > 0.0 else r.height_k])
 	var saved: Dictionary = {}
 	_lock.lock()
 	saved = _solved.get(key, {})
@@ -238,8 +242,10 @@ static func targets(r: Rig2D) -> PackedFloat32Array:
 	# de peso até ultrapassar o braço. A maior espessura fica abaixo da dobra.
 	var anatomy: Dictionary = f.get("anatomy", {})
 	var fore := clampf(0.82 + 0.32 * (float(anatomy.get("forearms", 1.0)) - 1.0), 0.75, 0.90)
-	return PackedFloat32Array([float(m.socket_span) * 0.5, v.chest, v.waist, v.hips,
+	var values := PackedFloat32Array([float(m.socket_span) * 0.5, v.chest, v.waist, v.hips,
 		v.arm, v.thigh, v.calf, float(v.neck) * NECK, float(v.arm) * fore])
+	HumanShape.Build.targets(r, values)
+	return values
 
 
 # --- Rosto -------------------------------------------------------------------------------------

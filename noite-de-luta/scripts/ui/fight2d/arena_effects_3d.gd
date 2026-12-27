@@ -7,8 +7,8 @@ const BLOOD_LIMIT := 110
 const FLOOR_LIMIT := 96
 ## A gota e a marca são desenhadas maiores do que são: na distância da transmissão, e na tela do
 ## celular, o sangue no tamanho real some. A trajetória e o lugar do pouso continuam os da luta.
-const DROP_SIZE := 1.02
-const MARK_SIZE := 1.28
+const DROP_SIZE := .85
+const MARK_SIZE := 1.12
 const SWEAT_SIZE := 1.4
 var _water: MultiMesh
 var _water_limit := WATER_LIMIT
@@ -87,8 +87,8 @@ func setup(parent: Node) -> void:
 	_water = _batch(parent,bead,water,_water_limit)
 	var liquid := StandardMaterial3D.new()
 	liquid.vertex_color_use_as_albedo = true
-	liquid.roughness = 0.39
-	liquid.metallic_specular = 0.26
+	liquid.roughness = 0.23
+	liquid.metallic_specular = 0.37
 	_red = _batch(parent,bead,liquid,BLOOD_LIMIT)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
@@ -123,6 +123,8 @@ func _blood(e: Dictionary, index: int) -> int:
 	var count := 1 if drip else FightStage2D._drop_count(e)
 	var origin := Vector3(float(e.x),float(e.y),-float(e.get("depth",0.0)))
 	for i in count:
+		if int(e.get("caught",0)) & (1 << i):
+			continue
 		if index >= BLOOD_LIMIT:
 			break
 		var t := float(e.t) - FightStage2D._drop_delay(e,i)
@@ -134,7 +136,7 @@ func _blood(e: Dictionary, index: int) -> int:
 		if p.y >= origin.y:
 			continue
 		var mass := 0.85 if drip else clampf((1.9-drag)/1.12,0.0,1.0)
-		var exposure := 0.0 if AppSettings.reduce_motion else 0.0022 + 0.0012 * mass
+		var exposure := 0.0 if AppSettings.reduce_motion else 0.0036 + 0.0016 * mass
 		var before := maxf(0.0, t - exposure)
 		var tail := FightStage2D._flight(velocity,before,drag)
 		var head := origin + Vector3(p.x,-p.y,0)
@@ -145,7 +147,7 @@ func _blood(e: Dictionary, index: int) -> int:
 		var width := (0.015 + 0.027 * mass) * (0.76 + float(e.pw) * 0.44) * DROP_SIZE
 		# O centro ponderado segue a trajetória. O fio é curto quando a gota
 		# perde velocidade perto do ápice, e segue a tangente na descida.
-		var ink := Color("#A8141D").lerp(Color("#6A050D"), mass)
+		var ink := Color("#BC1420").lerp(Color("#760610"), mass)
 		_bead(_red,index,head,back,width,ink)
 		index += 1
 	return index
@@ -184,21 +186,48 @@ func _sweat(e: Dictionary, index: int) -> int:
 	return index
 
 
+## Pequena coroa no pouso. Cada gotícula volta ao ponto que o shader
+## marca na lona. O mesmo lote prioriza o voo original, sem novo emissor.
+func _rebound(index: int, spot: Transform3D, age: float, variation: float, force: float) -> int:
+	for j in 3:
+		if index >= BLOOD_LIMIT:
+			break
+		var u := age / (0.086 + 0.032 * force + 0.015 * j)
+		if u >= 1.0:
+			continue
+		var a := 5.8 * variation + 2.22 * j
+		var end := Vector3(cos(a),0,sin(a)) * (0.41 - 0.029 * j)
+		var arc := 0.114 * force * (1.0 - 0.19 * j)
+		var v := maxf(0.0,u - 0.057)
+		var head := spot * (end * (0.32 + 0.68*u) + Vector3.UP * (4.0*arc*u*(1.0-u)))
+		var back := spot * (end * (0.32 + 0.68*v) + Vector3.UP * (4.0*arc*v*(1.0-v)))
+		_bead(_red,index,head,back,(0.009 + 0.012 * force) * (1.0 - 0.12 * j),Color("#940A12"))
+		index += 1
+	return index
+
+
 func _marks(stains: Array) -> void:
 	var count := mini(stains.size(),FLOOR_LIMIT) if AppSettings.injuries == 0 else 0
 	_floor.visible_instance_count = count
+	var beads := _red.visible_instance_count
 	for i in count:
 		var m: Dictionary = stains[i]
 		var state := FightStage2D._stain_state(m)
 		var speed := Vector2(float(m.get("speed", 0.0)), float(m.get("cross", 0.0)))
-		var variation := FightStage2D._hash01(int(m.seed),69)
+		var variation := roundf(FightStage2D._hash01(int(m.seed),69) * 255.0) / 255.0
 		var direction := speed.angle() if speed.length_squared() > 0.001 else TAU * variation
 		var pool := bool(m.get("pool",false))
 		var width := float(m.w) * (4.12 if pool else 3.95) * MARK_SIZE * state.x
 		var center := Vector3(float(m.x),0.035,-float(m.get("depth",0.0)))
 		var basis := Basis(Vector3.UP,direction).scaled_local(Vector3(width * state.z,1,width / sqrt(state.z)))
-		_floor.set_instance_transform(i,Transform3D(basis,center))
-		_floor.set_instance_color(i,Color(state.y,variation,state.w,1.0 if pool else 0.0))
+		var spot := Transform3D(basis,center)
+		var force := smoothstep(4.0,17.0,float(m.get("fall",0.0))) * smoothstep(0.021,0.073,float(m.w))
+		var age := float(m.get("age",0.0))
+		if not pool and force > 0.14 and age < 0.15 and not AppSettings.reduce_motion:
+			beads = _rebound(beads,spot,maxf(age,0.0),variation,force)
+		_floor.set_instance_transform(i,spot)
+		_floor.set_instance_color(i,Color(state.y,variation,state.w,1.0 if pool else 0.75 * force))
+	_red.visible_instance_count = beads
 
 
 func frame(events: Array, stains: Array) -> void:

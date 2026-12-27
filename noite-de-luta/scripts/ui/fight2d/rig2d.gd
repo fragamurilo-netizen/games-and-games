@@ -95,6 +95,10 @@ var _skin_turn := 0.0
 var _mute := false
 var tattoo := 0
 var height_k := 1.0
+# Dados de montagem 3D. A escala da câmera da pesagem pode ser normalizada.
+var stature_scale := 0.0
+var division_id := ""
+var body_edits := PackedStringArray()
 var reach_k := 1.0
 var inertia := 1.0
 # Os graus de liberdade ficam no próprio ator. Só a pose resolvida
@@ -420,6 +424,11 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.tattoo = int(r.face.get("body_tat", 0))
 	r.body_hair = AthleteAnatomy.chest_hair(r.face)
 	r.height_k = f.height_cm / 178.0 * AthleteAnatomy.REFERENCE_HEADS / float(skeleton.heads)
+	r.stature_scale = r.height_k
+	r.division_id = f.division
+	for axis: String in ["shoulders","ribs","waist","hips","upper","lower","calves","neck_width","forearms"]:
+		if f.look.has("an_" + axis):
+			r.body_edits.append(axis)
 	r.veins = AthleteAnatomy.vascularity(r.face)
 	r._vein_ph = float(int(r.face.ink_seed) % 653) * TAU / 653.0
 	r.dir = facing
@@ -1111,6 +1120,14 @@ func secondary_impact(strength: float, zone: String) -> void:
 	_flex_v[16] += absf(upper) * crown_flex * (2.2 if zone == "head" else -1.18)
 	_fabric_motion.impact(force, zone)
 	_flex_v[8] += lower * (2.0 if zone == "mat" else 0.86)
+	# A borda leve sobe com o impacto e devolve o impulso à mola da
+	# própria perna. A malha de compressão fica presa à coxa.
+	if outfit == "" and not boxing and kit_cut not in ["sunga", "vale"]:
+		var cloth := Wardrobe.material(kit_fabric)
+		var kickback := absf(lower) * kit_fit / (cloth.y * (1.0 + 0.45 * sheen))
+		kickback *= 0.44 if zone == "mat" else 1.0
+		_flex_v[4] += minf(2.75, 1.94 * kickback)
+		_flex_v[5] += minf(1.82, 1.21 * kickback)
 	for i in 2:
 		_flex_v[2+i] += lower * (1.9 if i == 0 else 1.1)
 		_flex_v[11+i] += lower * (2.7 if i == 0 else -1.8)
@@ -1239,6 +1256,13 @@ func secondary(dt: float) -> void:
 	var seated := smoothstep(0.2, 0.84, float(pose.get("sit", 0.0))) * (1.0 - smoothstep(0.03, 0.24, lift))
 	var length := _hem_length()
 	var pattern := _garment_cut()
+	if outfit == "" and not boxing:
+		# Comprimento efetivo do pêndulo e reserva de pano escolhidos
+		# na ficha. Mantêm o mesmo integrador e os canais de replay.
+		length *= kit_length
+		pattern.x = length
+		pattern.z *= kit_fit
+		hem_response /= sqrt(maxf(0.82, kit_length))
 	# A aba avança mais que a costura quando a perna freia. O
 	# quadríceps da perna de apoio traciona o painel dianteiro.
 	var slack := smoothstep(0.038,0.313,pattern.z)
@@ -7499,7 +7523,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 			_skin_contusion(RIBS, body_dmg, 1.234, clampf(uc - 0.503, -0.54, 0.63), Uh, side_view)
 	if not pressure_2d.is_empty() and outfit == "" and _damage_alpha > 0.0:
 		_pressure_mark(RIBS, 1.0 - smoothstep(1.03, 1.47, uc))
-	if smear > 0.05 and _damage_alpha > 0.0 and AppSettings.injuries == 0 and uc < 1.05:
+	if wear.prints.is_empty() and smear > 0.05 and _damage_alpha > 0.0 and AppSettings.injuries == 0 and uc < 1.05:
 		# Sangue do outro: borrões que escorrem no peito e na barriga (mais escuros onde secou).
 		var sa := clampf(smear, 0.0, 1.0) * _damage_alpha
 		var su := clampf(uc - 0.15, -0.8, 0.8)
@@ -7525,6 +7549,23 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		_draw_welts(BodyWear.TRUNK, clampf(uc - 0.503, -0.5, 0.5), Uh, 1.0 - smoothstep(1.05, 1.62, uc))
 		if AppSettings.injuries == 0:
 			_trunk_blood(uc, Uh)
+			for i in wear.prints.size():
+				var mark := wear.prints[i]
+				var exposed := mark.x*cos(uc) + mark.z*sin(uc)
+				if exposed < .02:
+					continue
+				var level := clampf(1.315 + mark.y,.59,1.24 if fem else 2.32)
+				var side := clampf(mark.x*sin(uc) - mark.z*cos(uc),-.84,.84)
+				var age := wear.print_ages[i]
+				var size := sqrt(mark.w)
+				var color := Color("#96121a").lerp(Color("#500f12"),smoothstep(2.,12.+38.*size,age))
+				color.a = smoothstep(.001,.08,mark.w) * smoothstep(0.,.28,exposed)
+				var width := Uh * (.024 + .104*size)
+				var drop := .43 * smoothstep(.11,.62,mark.w) * smoothstep(0.,6.,age)
+				var center := _at(level,side)
+				_glow(center,tn*width,tdir*width*.86,color,8)
+				if drop > .025:
+					_soft(PackedVector2Array([center,_at(maxf(.46,level-drop),side+.018)]), color,width*.25,center)
 
 
 ## Cada marca nasce vermelha no lugar do golpe, escurece aos poucos e ganha

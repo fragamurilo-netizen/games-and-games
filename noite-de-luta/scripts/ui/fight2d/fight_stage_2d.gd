@@ -3203,6 +3203,8 @@ static func _drop_velocity(f: Dictionary, index: int) -> Vector2:
 ## é a base do voo e da marca. O operador pode girar antes de ela cair.
 func _liquid_origin(r: Rig2D, fx: Dictionary) -> void:
 	fx["depth"] = -float(r.pose.get("orbit", 0.0))
+	if fx.kind in ["blood","drip"]:
+		fx["source_side"] = rigs.find(r)
 	# O desenho do atleta tem ainda um deslocamento no chão no grappling.
 	fx["y"] = maxf(0.01, float(fx.y) - float(r.pose.get("zz", 0.0)) * 0.35 * (1.0 + float(fx.depth) / _lens_distance))
 	fx["yaw"] = 0.0 if AppSettings.reduce_motion or ring else _azimuth
@@ -3272,7 +3274,72 @@ static func _stain_state(m: Dictionary) -> Vector4:
 	return Vector4(spread * (1.0 + 0.13 * (1.0 - wet)), wet, stretch, burst)
 
 
-func _land(f: Dictionary, n: int, old: float) -> void:
+## Transformação do espaço da luta para o volume do tórax. A unidade é
+## o mesmo raio usado pela pele. Calculada uma vez por corpo e por passo
+## quando existe líquido no ar, sem consultar a malha ou a GPU.
+func _torso_volume(r: Rig2D) -> Transform3D:
+	var j := r.joints(0.,0.,1.)
+	var frame := _skin_frame(r,j,"body")
+	var depth := -float(r.pose.get("orbit",0.))
+	var lift := float(r.pose.get("zz",0.)) * .35 * (1. + depth / _lens_distance)
+	var height := maxf(.9,Vector2(j.neck).distance_to(j.hip) / (2. * float(j.U)))
+	var across := frame.x * (.51 + .20 * float(r.face.get("body_fat",.14)))
+	var along := frame.y * height
+	var side := (.76 if r.fem else .83) * float(j.U)
+	var axes := Basis(Vector3(across.x,across.y,0.),Vector3(along.x,along.y,0.),Vector3(0.,0.,side))
+	return Transform3D(axes,Vector3(frame.origin.x,frame.origin.y + lift,depth)).affine_inverse()
+
+
+## Voo contínuo entre duas amostras, subdividido ao avançar rápido.
+## Uma gota se deposita apenas na primeira superfície que encontra.
+func _intercept(f: Dictionary, n: int, velocity: Vector2, drag: float, start: float, end: float, bodies: Array[Transform3D]) -> bool:
+	if bodies.is_empty() or start >= end or int(f.get("source_side",-1)) < 0:
+		return false
+	var cross := _drop_cross(f,n)
+	var origin := Vector3(float(f.x),-float(f.y),float(f.depth))
+	var shift := _flight(velocity,start,drag)
+	var from := origin + Vector3(shift.x,shift.y,cross * (1. - exp(-drag*start)) / drag)
+	while start < end:
+		var stop := minf(end,start + .025)
+		shift = _flight(velocity,stop,drag)
+		var to := origin + Vector3(shift.x,shift.y,cross * (1. - exp(-drag*stop)) / drag)
+		var first := 2.
+		var target := -1
+		var hit := Vector3.ZERO
+		for i in bodies.size():
+			var a := bodies[i] * from
+			var b := bodies[i] * to
+			if minf(a.y,b.y) > 1. or maxf(a.y,b.y) < -1.:
+				continue
+			# Não capturar uma gota que sai de dentro do volume no clinch.
+			if a.length_squared() <= 1. or a.dot(b-a) >= 0.:
+				continue
+			var contact := Geometry3D.segment_intersects_sphere(a,b,Vector3.ZERO,1.)
+			if contact.is_empty():
+				continue
+			var fraction := a.distance_to(contact[0]) / maxf(.000001,a.distance_to(b))
+			if fraction < first:
+				first = fraction
+				target = i
+				hit = contact[0]
+		if target >= 0:
+			var r: Rig2D = rigs[target]
+			var mass := clampf((1.9 - drag)/1.12,.16,1.)
+			var amount := (.032 + .128 * float(f.pw)) * mass
+			var level := hit.y * 1.18
+			r.wear.deposit(Vector3(hit.x,level,hit.z),amount,float(f.t) - _drop_delay(f,n) - lerpf(start,stop,first))
+			if level < -.87:
+				r.wear.splash(amount)
+			f.caught = int(f.get("caught",0)) | (1 << n)
+			return true
+		start = stop
+		from = to
+	return false
+
+
+func _land(f: Dictionary, n: int, old: float, bodies: Array[Transform3D] = []) -> void:
+	if int(f.get("caught",0)) & (1 << n):
+		return
 	var drip: bool = f.kind == "drip"
 	var v := Vector2(float(f.vx), float(f.get("vy", 0.0))) if drip else _drop_velocity(f, n)
 	var drag := 0.83 if drip else _drop_drag(int(f.seed), n)
@@ -3280,7 +3347,12 @@ func _land(f: Dictionary, n: int, old: float) -> void:
 	var elapsed := float(f.t) - delay
 	if elapsed <= 0.0:
 		return
-	var t := _landing_time(v, float(f.y), maxf(0.0, old - delay), elapsed, drag)
+	var start := maxf(0.,old-delay)
+	if _flight(v,start,drag).y >= float(f.y):
+		return
+	var t := _landing_time(v, float(f.y), start, elapsed, drag)
+	if _intercept(f,n,v,drag,start,minf(elapsed,t),bodies):
+		return
 	if not is_finite(t):
 		return
 	var offset := _flight(v, t, drag).x
@@ -3332,17 +3404,28 @@ func _tick_fx(delta: float) -> void:
 
 ## Na interpolação da reprise uma gota pode tocar o chão entre dois
 ## quadros gravados. Só as cópias dos efeitos são avançadas.
-func _advance_fx_clock(delta: float) -> void:
+func _advance_fx_clock(delta: float, mirror := false, mc := 0.) -> void:
+	var bodies: Array[Transform3D] = []
 	for f: Dictionary in _fx:
 		var old := float(f["t"])
 		f["t"] = old + delta
 		if AppSettings.injuries != 0:
 			continue
+		if f.kind not in ["blood","drip"]:
+			continue
+		# Efeitos antigos e ensaios de voo livre não têm um atleta de origem.
+		if f.has("source_side") and bodies.is_empty():
+			for r: Rig2D in rigs:
+				var volume := _torso_volume(r)
+				if mirror:
+					# Os corpos já giraram, as gotas ainda estão na base gravada.
+					volume = volume * Transform3D(Basis.from_scale(Vector3(-1.,1.,-1.)),Vector3(2.*mc,0.,0.))
+				bodies.append(volume)
 		if f["kind"] == "blood":
 			for n in _drop_count(f):
-				_land(f, n, old)
+				_land(f,n,old,bodies)
 		elif f["kind"] == "drip":
-			_land(f, 0, old)
+			_land(f,0,old,bodies)
 
 
 ## Sangue que não vem do golpe: pinga do queixo de quem sangra em pé e empoça embaixo da cabeça
@@ -3396,6 +3479,7 @@ func _bleed_fx(delta: float) -> void:
 			if tp >= 0 and tp != i:
 				var top_r: Rig2D = rigs[tp]
 				top_r.smear = minf(1.0, top_r.smear + 0.06 * r.bleed)
+				top_r.wear.deposit(Vector3(1.,.42,-.29),.18 * r.bleed)
 				top_r.glove_blood = minf(0.85, top_r.glove_blood + 0.03 * r.bleed)
 		else:
 			var drift := clampf(float(_vel[i]) * 0.72 + float(_push_v[i]) * 0.32 + _rng.randf_range(-0.13, 0.13), -2.1, 2.1)
@@ -3406,6 +3490,7 @@ func _bleed_fx(delta: float) -> void:
 				# Testa com testa no clinch: o sangue passa para o ombro e o peito do outro.
 				var other: Rig2D = rigs[1 - i]
 				other.smear = minf(1.0, other.smear + 0.03 * r.bleed)
+				other.wear.deposit(Vector3(.7,.74,.69),.12 * r.bleed)
 
 
 ## Poça embaixo de quem sangra no chão: cresce no mesmo lugar em vez de virar um monte de pingos.
@@ -3804,7 +3889,7 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 		# Os efeitos andam junto: o estalo cresce, o sangue voa, sem pular de quadro em quadro.
 		var gap := maxf(0.0, float(nxt.get("at", 0.0)) - float(fr.get("at", 0.0)))
 		_age_floor(gap * f)
-		_advance_fx_clock(gap * f)
+		_advance_fx_clock(gap * f,mirror,mc)
 	if mirror:
 		for fxd: Dictionary in _fx:
 			fxd["x"] = 2.0 * mc - float(fxd["x"])
@@ -11433,6 +11518,7 @@ func _impact() -> void:
 			striker.glove_blood -= residue
 			if surface == "body":
 				rd.smear = minf(1.0, rd.smear + residue)
+				rd.wear.deposit(Vector3(maxf(.3,local.x),local.y,.34),residue * 4.2)
 			elif surface == "head" and rd.cut > 0.0:
 				rd.wear.splash(residue * 0.4)
 		rd.register_pressure(surface, local, transferred * (0.47 if glanced else 1.0))
@@ -11462,6 +11548,11 @@ func _impact() -> void:
 			var flow := clampf(load * (0.28 + 0.61 * transferred), 0.033, 1.0)
 			rd.wear.splash(0.035 + 0.16 * flow)
 			attacker.wear.splash(0.012 + (0.10 if String(st.pos) != "solto" else 0.05) * flow)
+			# A lateral da sobrancelha e da maçã fica fora do plano central.
+			# O impacto lança parte do leque para fora da linha do ombro.
+			var lesion := site if site >= 0 else maxi(0,FightDamage.SITES.find(wound))
+			var arc: float = [.425,.485,.068,.155][lesion]
+			var outward := sin(arc)
 			var angle := -0.18
 			if kind.contains("uppercut") or kind.contains("ascendente"):
 				angle = -0.75
@@ -11470,9 +11561,11 @@ func _impact() -> void:
 			angle = lerpf(angle, asin(clampf(motion.y, -0.93, 0.93)), 0.71 if glanced else 0.39)
 			var drift := clampf(float(_vel[d]) * 0.46, -1.6, 1.6)
 			var twist := float(Vector2(_act.get("head_axis", Vector2.ZERO)).y) * (0.54 if glanced else 0.34)
+			twist -= outward * (.76 if glanced else .53)
 			var spray := {"twist": twist, "speed_k": _ejection_speed(d, transferred), "angle": angle, "drift": drift, "t": 0.0,
 				"kind": "blood", "x": wound_origin.x, "y": -wound_origin.y, "pw": flow, "v": away, "seed": sd, "film": true}
 			_liquid_origin(rd, spray)
+			spray.depth -= outward * Rig2D.R_HEAD * float(j.U)
 			_fx.append(spray)
 	_hype = minf(1.0, _hype + 0.1 + dmg * 0.22)
 	_punch = maxf(_punch, clampf(dmg * 0.7, 0.0, 1.0))
@@ -14833,6 +14926,8 @@ func _blood_in_air(f: Dictionary, age: float, pw: float) -> void:
 	var origin_y := float(f.y)
 	var depth := float(f.get("depth", 0.0))
 	for i in (1 if drip else _drop_count(f)):
+		if int(f.get("caught",0)) & (1 << i):
+			continue
 		var t := age - _drop_delay(f, i)
 		if t <= 0.0:
 			continue

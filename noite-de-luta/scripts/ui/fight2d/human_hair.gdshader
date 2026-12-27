@@ -3,6 +3,7 @@ render_mode cull_disabled, depth_draw_opaque;
 #include "human_head.gdshaderinc"
 // Fios em camadas sobre o couro cabeludo e a barba. CUSTOM0.w é a altura da camada (0 raiz, 1 ponta).
 uniform bool beard = false;
+uniform bool detail_fibers = false;
 uniform vec4 root_tone : source_color = vec4(.5, .34, .24, 1.);
 uniform vec4 tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 tips : source_color = vec4(.1, .07, .05, 0.);
@@ -26,7 +27,13 @@ void vertex() {
 	vec3 dir = NORMAL;
 	float long_k = smoothstep(.12, .5, len);
 	if (beard) {
-		dir = normalize(NORMAL * .8 - up * mix(.5, 1.5, long_k) + fwd * .12);
+		// A barba afina sob o maxilar. Pente do bigode para as laterais.
+		float mustache = smoothstep(6.64, 6.78, tp.y) * smoothstep(1.10, 1.30, tp.x);
+		float sideburn = smoothstep(.23, .62, abs(tp.z));
+		float fall = (1. - mustache) * long_k;
+		len *= 1. - .21 * fall * sideburn;
+		dir = normalize(NORMAL * .79 - up * mix(.48, 1.62, fall) + fwd * .11
+			+ side * (.71 * mustache * sign(tp.z) - .41 * tp.z * fall));
 	} else {
 		float top = smoothstep(7.7, 8.2, tp.y);
 		vec3 lay = mix(-up * .9, -fwd * comb + side * .25 * sign(tp.z), top);
@@ -55,6 +62,14 @@ void fragment() {
 	float comb_k = beard ? .5 : smoothstep(.05, .14, len) * (1. - wave);
 	vec3 run = mix(vec3(52., 9., 52.), vec3(7., 14., 62.), crown);
 	p.z += .10 * comb_k * (hn(tp * 3.) - .5) * layer;
+	if (beard) {
+		// Os feixes descem do maxilar. A diferença de altura entre
+		// camadas não interrompe o desenho de uma mesma mecha.
+		float lower = 1. - smoothstep(6.46, 6.79, tp.y);
+		p.z += .048 * sin(19. * tp.z + tp.y * 6.) * lower * layer;
+		run = mix(vec3(12., 70., 29.), vec3(51., 8., 59.), lower);
+		comb_k = .77;
+	}
 	float lock = hn(p * mix(mix(vec3(17.), run * .30, comb_k), vec3(10.), wave));
 	float fine = hn(p * mix(mix(vec3(64.), run * 1.25, comb_k), vec3(38.), wave));
 	if (tie.w > .0 && !beard) {
@@ -65,7 +80,12 @@ void fragment() {
 		float silk = hn(vec3(cos(flow) * 112., sin(flow) * 112., t.y * 6.));
 		fine = mix(fine, mix(lock, silk, .88), tie.w);
 	}
-	float height = mix(lock * .3 + .68, lock * .24 + fine * .58 + .24, close_k);
+	if (detail_fibers && beard) {
+		float combed = hn(vec3(43. * p.x, 3.2 * p.y, 37. * p.z));
+		fine = mix(fine, combed, .46 * close_k);
+		lock = mix(lock, combed, .31);
+	}
+	float height = mix(lock * .37 + .648, lock * .32 + fine * .52 + .22, close_k);
 	float k = height * (.35 + .75 * cover);
 	float keep = smoothstep(-.08, .08, k - layer * .92);
 	float edge = mix(.5, .35, layer);
@@ -105,5 +125,5 @@ void light() {
 	DIFFUSE_LIGHT += (nl * .75 + .25 * sl * nl) * ATTENUATION * LIGHT_COLOR / PI;
 	float s1 = pow(max(0., sl * sv - tl * tv), mix(26., 60., damp_k));
 	// O brilho leva a cor do fio: neutro e forte, o contraluz deixava o cabelo preto grisalho.
-	SPECULAR_LIGHT += (vec3(.0045) + ALBEDO * .20) * (.18 + .92 * gloss) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
+	SPECULAR_LIGHT += (vec3(.009,.008,.007) + ALBEDO * .24) * (.18 + .92 * gloss) * (beard ? .76 : 1.) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
 }

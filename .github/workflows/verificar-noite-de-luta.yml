@@ -200,6 +200,9 @@ jobs:
           bash tools/ci_run.sh proporcoes-foto res://tools/photo_calibration_probe.gd
           bash tools/ci_run.sh medidas-automaticas res://tools/body_capture_probe.gd
           bash tools/ci_run.sh relevo-membros res://tools/limb_shape_probe.gd
+          bash tools/ci_run.sh contorno-membros res://tools/limb_contour_probe.gd
+          bash tools/ci_run.sh perfis-corpo res://tools/body_profiles_probe.gd
+          bash tools/ci_run.sh impacto-calcao res://tools/shorts_impact_3d_probe.gd
           bash tools/ci_run.sh ajuste-calcao res://tools/kit_fit_3d_probe.gd
           bash tools/ci_run.sh transferencia-peso res://tools/kinetic_chain_probe.gd
           bash tools/ci_run.sh transferencia-boxe res://tools/kinetic_chain_probe.gd -- --boxing --south

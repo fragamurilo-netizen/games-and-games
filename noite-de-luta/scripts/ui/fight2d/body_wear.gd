@@ -15,7 +15,61 @@ var ages := PackedFloat32Array()
 var blood := Vector4.ZERO
 
 
+## Resíduo no tronco. X e Z descrevem a direção na seção elíptica da pele,
+## Y é a altura relativa ao peito. O último componente guarda o volume.
+const PRINT_LIMIT := 6
+var prints := PackedVector4Array()
+var print_ages := PackedFloat32Array()
+
+
+func deposit(at: Vector3, amount: float, elapsed := 0.0) -> void:
+	if amount < 0.001:
+		return
+	var direction := Vector2(at.x, at.z).normalized()
+	if direction.is_zero_approx():
+		direction = Vector2.RIGHT
+	var p := Vector3(direction.x, clampf(at.y, -1.12, 1.03), direction.y)
+	var slot := -1
+	var least := INF
+	for i in prints.size():
+		var w := prints[i]
+		var old := Vector3(w.x,w.y,w.z)
+		if old.distance_squared_to(p) < .079:
+			# Um segundo toque reumedece a borda sem deslocar a mancha inteira.
+			p = old.lerp(p, .24 * amount / (amount + w.w))
+			prints[i] = Vector4(p.x,p.y,p.z,minf(1.,w.w + amount * (1. - .55*w.w)))
+			print_ages[i] = lerpf(print_ages[i],elapsed,minf(1.,amount*2./w.w))
+			return
+		var visible := w.w / (1. + print_ages[i] * .058)
+		if visible < least:
+			slot = i
+			least = visible
+	var mark := Vector4(p.x,p.y,p.z,minf(1.,amount))
+	if prints.size() < PRINT_LIMIT:
+		prints.append(mark)
+		print_ages.append(elapsed)
+	elif amount >= least:
+		prints[slot] = mark
+		print_ages[slot] = elapsed
+
+
+func _age_prints(dt: float, between: bool) -> void:
+	for i in range(prints.size()-1,-1,-1):
+		print_ages[i] = minf(120.,print_ages[i] + dt)
+		if between:
+			# A toalha alcança melhor a parte alta do tronco. O tecido fica marcado.
+			var w := prints[i]
+			w.w = maxf(0.,w.w - dt * (.027 + .06 * smoothstep(-.8,.8,w.y)))
+			if w.w < .001:
+				prints.remove_at(i)
+				print_ages.remove_at(i)
+			else:
+				prints[i] = w
+
+
 func clear() -> void:
+	prints.clear()
+	print_ages.clear()
 	welts.clear()
 	ages.clear()
 	blood = Vector4.ZERO
@@ -52,6 +106,7 @@ func splash(amount: float) -> void:
 
 
 func tick(dt: float, flow: float, between: bool) -> void:
+	_age_prints(dt,between)
 	for i in ages.size():
 		ages[i] += dt
 		if welts[i].w < 0.22:
@@ -84,7 +139,7 @@ func settled(i: int) -> float:
 
 
 func snapshot() -> Array:
-	return [welts.duplicate(), ages.duplicate(), blood]
+	return [welts.duplicate(), ages.duplicate(), blood, prints.duplicate(), print_ages.duplicate()]
 
 
 func restore(state: Array) -> void:
@@ -94,3 +149,5 @@ func restore(state: Array) -> void:
 	welts = state[0].duplicate()
 	ages = state[1].duplicate()
 	blood = state[2]
+	prints = state[3].duplicate() if state.size() >= 5 else PackedVector4Array()
+	print_ages = state[4].duplicate() if state.size() >= 5 else PackedFloat32Array()

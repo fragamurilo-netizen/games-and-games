@@ -160,6 +160,63 @@ func _runoff() -> void:
 	check(jump.blood.distance_to(live.blood) < 0.0003 and jump.blood.z == cloth, "Limpeza sem apagar o tecido")
 
 
+## A gota de quem está por cima atinge o oponente, ou a lona se
+## houver folga em profundidade. Inclui a reprodução espelhada.
+func _transfer(stage: FightStage2D) -> void:
+	var target: Rig2D = stage.rigs[1]
+	var a := stage._torso_volume(target).affine_inverse()
+	var point := a * Vector3(.36,0.,-.22)
+	var drop := {"kind":"drip","t":0.,"x":point.x,"y":-point.y + 2.6,"vx":0.,"vy":.2,
+		"depth":point.z,"source_side":0,"pw":.75,"seed":19}
+	var hit := Vector4.ZERO
+	for steps: int in [1,30,60,120]:
+		stage._fx = [drop.duplicate()]
+		target.wear.clear()
+		stage.stains.clear()
+		var start := stage._frame(0.)
+		for i in steps:
+			stage._tick_fx(1./steps)
+		check(int(stage._fx[0].get("caught",0)) == 1 and stage.stains.is_empty(), "Sem pouso duplicado")
+		check(target.wear.prints.size() == 1, "Uma marca no adversário a %d passos" % steps)
+		if target.wear.prints.size() != 1:
+			continue
+		var mark := target.wear.prints[0]
+		if steps == 1:
+			hit = mark
+		check(mark.distance_to(hit) < .01, "Ponto de contato estável")
+		check(target.wear.print_ages[0] > .5, "Secagem depois da queda")
+		var end := stage._frame(1.)
+		end.at = float(start.at) + 1.
+		for mirror: bool in [false,true]:
+			stage._apply_frame(start,end,.01,mirror,0.)
+			check(target.wear.prints.is_empty(), "Sem marca antecipada")
+			stage._apply_frame(start,end,.79,mirror,0.)
+			check(target.wear.prints.size() == 1 and stage.stains.is_empty(), "Reprise entre quadros")
+		stage._apply_frame(end)
+		target.wear.deposit(Vector3(mark.x,mark.y,mark.z),.31)
+		check(target.wear.prints.size() == 1 and target.wear.prints[0].w > mark.w, "Contato sobre o mesmo ponto")
+		stage._apply_frame(end)
+		check(target.wear.prints[0] == mark, "Gravação independente")
+		target.wear.tick(45.,0.,false)
+		check(target.wear.print_ages[0] > 45., "O depósito envelhece na pele")
+		target.wear.tick(20.,0.,true)
+		check(target.wear.prints.is_empty(), "Limpeza no canto")
+	stage._fx = [drop.duplicate()]
+	stage._fx[0].depth += 2.5
+	stage._tick_fx(.98)
+	check(stage.stains.size()==1 and target.wear.prints.is_empty(), "Passa ao lado em profundidade")
+	stage.stains.clear()
+	for mode in [1,2]:
+		AppSettings.injuries = mode
+		stage._fx = [drop.duplicate()]
+		stage._tick_fx(.98)
+		check(stage.stains.is_empty() and target.wear.prints.is_empty(), "Filtros sem depósito")
+	AppSettings.injuries = 0
+	target.wear.deposit(Vector3.RIGHT,.23)
+	target.wear.restore(target.wear.snapshot().slice(0,3))
+	check(target.wear.prints.is_empty(), "Quadro antigo sem depósito")
+
+
 func _initialize() -> void:
 	var setting := AppSettings.injuries
 	var reduce := AppSettings.reduce_motion
@@ -176,6 +233,7 @@ func _initialize() -> void:
 	_surface(stage)
 	_replay(stage)
 	_profiles(stage)
+	_transfer(stage)
 	stage._drip_t[0] = 0.9
 	stage._best = {"at": 1.3}
 	stage._reel.append(stage._best)

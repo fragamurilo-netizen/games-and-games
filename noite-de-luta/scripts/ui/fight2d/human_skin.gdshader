@@ -6,6 +6,10 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 // pose), então marca, suor, tatuagem e pelo ficam presos ao mesmo ponto do corpo.
 // COLOR: r braço, g perna, b orelha, a parte interna da boca e do olho.
 uniform sampler2D detail : hint_default_white, filter_linear_mipmap_anisotropic;
+// R, G, B guardam alturas independentes em torno de 128/255.
+uniform sampler2D profiles : filter_linear_mipmap, repeat_disable;
+uniform vec3 relief_weights = vec3(0.);
+uniform vec4 regional = vec4(1.); // abdome, costas, braços, pernas
 uniform sampler2D relief : hint_default_white, filter_linear_mipmap_anisotropic;
 uniform sampler2D ink_map : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D face_map : source_color, hint_default_transparent, filter_linear_mipmap, repeat_disable; // pele medida na foto, aberta em volta do rosto
@@ -42,11 +46,15 @@ uniform vec4 sites;
 uniform vec4 flow;
 uniform vec4 wet; // suor, fase, sangue de contato, inchaço
 uniform vec4 pose = vec4(1., 1., 0., 0.); // lado próximo, perna da frente, clarão e peso das lesões
+uniform vec4 tissue_wave; // compressão, inverso da largura², amplitude e raio da crista
 uniform vec4 pressure_at; // ponto no molde e compressão do golpe
 uniform vec4 trace[4];
 uniform vec4 welts[12]; // vergões: ponto no molde e força
 uniform float welt_age[12]; // 0 acabou de levar, 1 hematoma formado
 uniform int welt_count = 0;
+uniform int deposit_count = 0;
+uniform vec4 deposits[6];
+uniform float deposit_age[6];
 uniform vec4 spill = vec4(0.); // sangue no pescoço, no peito, no calção e respingos
 uniform float spill_wet = 0.;
 
@@ -71,7 +79,8 @@ void vertex() {
 	vec2 flex = tp.z > 0. ? contraction.xz : contraction.yw;
 	float reach = tp.z > 0. ? press.x : press.y;
 	float load = dot(COLOR.rg,flex) + max(0.,1. - COLOR.r - COLOR.g) * reach * (1. - lash_k);
-	displacement = CUSTOM0.w * load * (.41 + .59 * body_look.x) * (1. - .56 * padding);
+	float drive = dot(COLOR.rg, regional.zw) + max(0., 1. - COLOR.r - COLOR.g);
+	displacement = CUSTOM0.w * load * (.36 + .64 * body_look.x) * (1. - .72 * padding) * drive;
 	VERTEX += NORMAL * dm * displacement;
 	if (coat > 0. && COLOR.g < .5) {
 		float neck = length(vec2((tp.x - .12) * (tp.x > .12 ? 1. : 1.3), tp.z));
@@ -85,12 +94,21 @@ void vertex() {
 	if (trunks.x > trunks.y && COLOR.r < .5) {
 		float under = (1. - smoothstep(trunks.x - .12, trunks.x + .10, tp.y)) * smoothstep(trunks.y, trunks.y + .35, tp.y);
 		float band = 1. - smoothstep(.006, .242, abs(tp.y - trunks.x + .009));
-		VERTEX -= NORMAL * (under * .075 + band * .047) * dm;
+		// Reconduz o volume sob o cós quando o abdome comprime contra a coxa.
+		float waist_fit = 1. - smoothstep(.10,.45,abs(tp.y - trunks.x - .11));
+		VERTEX -= NORMAL * (under * .075 + band * .045 + (.072 + .092 * padding) * waist_fit) * dm;
 	}
-	if (abs(pressure_at.w) > .001) {
+	if (abs(pressure_at.w) + abs(tissue_wave.z) > .0001) {
 		vec3 d = tp - pressure_at.xyz;
-		float wave = exp2(-2.4 * dot(d, d)) * pressure_at.w;
-		VERTEX -= NORMAL * wave * .085 * dm;
+		float q = dot(d,d);
+		float center = exp2(-1.55 * q * tissue_wave.y);
+		float ring = sqrt(q) - tissue_wave.w;
+		float bulge = exp2(-5. * ring * ring * tissue_wave.y);
+		// O cós e a barra limitam o retorno para fora da pele coberta.
+		float cloth = trunks.x > trunks.y ? smoothstep(trunks.y-.12,trunks.y+.22,tp.y) *
+			(1. - smoothstep(trunks.x-.12,trunks.x+.22,tp.y)) : 0.;
+		float offset = bulge * tissue_wave.z - center * pressure_at.w;
+		VERTEX += NORMAL * dm * (offset - max(offset,0.) * cloth);
 	}
 	if (tp.x > .7 && tp.y > 6.4 && tp.y < 7.9 && (wet.w + face_marks.y + face_marks.z + face_marks.w) > .001) {
 		// Olho fechado pelo inchaço, maçã do rosto, nariz e lábio.
@@ -285,7 +303,7 @@ float trunk_height(vec3 p) {
 	float middle = spot(vec2(z - .389, y - 2.572 + .039 * z),vec2(.341,.282));
 	float bottom = spot(vec2(z - .369, y - 2.039 + .121 * z - shift),vec2(.33,.331));
 	float row = .044 * top + .046 * middle + .029 * bottom;
-	h += (.021 * belly + row - .031 * seam - .025 * oblique) * (1. - .93 * padding) * (1. - .46 * lash_k);
+	h += (.021 * belly + row - .031 * seam - .025 * oblique) * regional.x * (1. - .46 * lash_k);
 	float back = spot(vec2(z - .76,y - 4.54 - .24 * z),vec2(.51,.539));
 	float lat = spot(vec2(z - 1.047,y - 2.746 - .91 * z),vec2(.404,.816));
 	return front * h + .014 * ribs * sin(13.8 * (y + .603 * p.x))
@@ -375,7 +393,14 @@ void fragment() {
 	}
 
 	// Relevo: músculo e veia do molde, com a força da definição do atleta.
-	vec2 bump = (rel.rg - .502) * 2. * mix(.53, 1.43, body_look.x);
+	// A cabeça mantém a normal original. No corpo o recorte muscular
+	// desaparece sob a camada de gordura, sem piso de definição.
+	float body_mask = 1. - smoothstep(5.84,6.26,tp.y);
+	float trunk = mix(regional.y,mix(regional.x,1.,smoothstep(2.92,3.84,tp.y)),smoothstep(-.45,.55,tp.x));
+	float local_cut = dot(COLOR.rg,regional.zw) + max(0.,1.-COLOR.r-COLOR.g)*trunk;
+	float amount = clamp(local_cut * body_look.x,0.,1.);
+	float detail_gain = mix(.53 + .90*body_look.x,1.02 * amount,body_mask);
+	vec2 bump = (rel.rg - .502) * 2. * detail_gain;
 	// Os dois lados da textura se encontram sobre a linha alba. Atenua
 	// a normal tangente ali para não acender apenas metade do abdome.
 	float middle = (1. - smoothstep(.02, .22, abs(tp.z))) * (1. - smoothstep(4.62, 5.46, tp.y));
@@ -403,12 +428,15 @@ void fragment() {
 	}
 	// O relevo gira junto com a pele. A derivada em espaço da câmera
 	// preserva o lado iluminado ao trocar a guarda ou esticar o braço.
-	float height = .0;
+	// A altura em dm vem de três geometrias já filtradas em 3D antes
+	// da abertura das ilhas de UV. A flexão continua seguindo cada junta.
+	vec3 profiles_dm = (texture(profiles,UV).rgb * 255. - 128.) / 1400.;
+	float mask = smoothstep(-7.35,-6.78,tp.y) * body_mask;
+	float height = mask * dot(profiles_dm,relief_weights) * (.49 + .40 * amount) * (1. - core * padding);
 	if (fine_skin && !shoes && tp.y > -7.35 && tp.y < 6.28) {
-		float amplitude = 1.71 * body_look.x / (.353 + body_look.x);
-		float mask = smoothstep(-7.35,-6.78,tp.y) * (1. - smoothstep(5.81,6.28,tp.y));
+		float amplitude = 1.23 * amount / (.42 + amount);
 		// A inclinação desta superfície também muda quando o volume sobe.
-		height = (muscle_height(tp,COLOR.rg) * amplitude + displacement) * mask;
+		height += (muscle_height(tp,COLOR.rg) * amplitude + displacement * (1. - .45*padding)) * mask;
 	}
 	float det_pos = dot(dpx,p2);
 	vec3 grad = (p2 * dFdx(height) + p1 * dFdy(height)) * dm * sign(det_pos) / max(abs(det_pos),1e-9);
@@ -424,9 +452,9 @@ void fragment() {
 	float ao = rel.b;
 	ao = mix(ao, 1., .55 * socket + .25 * face);
 	// O sulco entre os músculos fecha mais em quem é definido: é ele que desenha o corpo visto de longe.
-	float groove = 1. - pow(ao, 1. + 1.7 * body_look.x);
+	float groove = (1. - pow(ao, 1. + 1.7 * body_look.x)) * mix(1.,amount,body_mask);
 	// A dobra do relevo virada para baixo recebe menos luz do teto: peitoral, costela e gomo do abdome.
-	groove = max(groove, body_look.x * .55 * smoothstep(.05, .5, bump.y) * step(UV.x, .999) * (1. - face));
+	groove = max(groove, amount * .55 * smoothstep(.05, .5, bump.y) * step(UV.x, .999) * (1. - face));
 	ao = 1. - groove * (1. - diffusion);
 	base *= mix(vec3(1.), mix(vec3(.82, .74, .71), vec3(1.), ao), .85);
 	base *= 1. - vein * vec3(.16, .07, .02) * mix(.45, 1., light_skin);
@@ -568,7 +596,7 @@ void fragment() {
 		} else {
 			float x = tp.z * pose.x;
 			bruise = body_marks.x * spot(vec2(x - .95, tp.y - 2.75 + .3 * x), vec2(.75, .62)) * smoothstep(-.4, .5, tp.x);
-			if (wet.z > .006) {
+			if (wet.z > .006 && deposit_count == 0) {
 				float drag = tp.y - 4.4 - .37 * x + .03 * sin(x * 14.);
 				float smear = spot(vec2(x + .6, drag), vec2(.7, .2)) + .6 * spot(vec2(x + .5, drag + .3), vec2(.45, .1))
 					+ .8 * spot(vec2(x - .9, tp.y - 4.6 + .49 * x), vec2(.4, .2));
@@ -617,16 +645,43 @@ void fragment() {
 			float drag = spot(vec2(tp.z - x, tp.y - 5.87), vec2(.20, .43));
 			thin = drag * level * smoothstep(.32, .73, hn(tp * vec3(13., 6., 17.) + seed_p)) * ahead;
 		}
-		float drops = smoothstep(.70, .87, hn(tp * vec3(24., 18., 32.) + seed_p));
+		float drops = smoothstep(.76, .93, hn(tp * vec3(24., 18., 32.) + seed_p));
 		film = max(film, drops * smoothstep(.02, .46, spill.w) * smoothstep(2.9, 4.7, tp.y));
 		stain = max(stain, film * ahead);
 		fresh = max(fresh, film * ahead * spill_wet * .61);
 	}
+	// Pontos no molde, presos ao giro do tronco. O núcleo continua úmido
+	// depois de secar a borda fina. O filete cresce apenas com volume suficiente.
+	if (deposit_count > 0 && COLOR.r < .5 && COLOR.g < .5 && tp.y > .18 && tp.y < 6.03) {
+		vec2 radial = normalize(vec2(tp.x - .12, tp.z * .79) + vec2(.00001));
+		for (int i = 0; i < deposit_count; i++) {
+			vec4 mark = deposits[i];
+			if (dot(radial, mark.xz) < .70) continue;
+			float h = tp.y - (3.4 + mark.y * 2.10);
+			if (h > .48 || h < -1.56) continue;
+			float age = deposit_age[i];
+			float mass = sqrt(mark.w);
+			float run = .95 * smoothstep(.11, .62, mark.w) * smoothstep(0., 6., age);
+			float x = 1.34 * dot(radial, vec2(-mark.z,mark.x));
+			float drop = clamp(-h,0.,run);
+			x += drop * .065 * sin(mark.y*41. + h*7.);
+			float fleck = hn(tp*vec3(15.,23.,15.) + 17.*mark.y);
+			float radius = (.019 + .151 * mass) * (.76 + .46*fleck);
+			float patch = length(vec2(x*.8 + h*.27,h*1.25)) / radius;
+			float trail = length(vec2(x,h+drop)) / (.023+.21*radius);
+			float edge = min(patch,trail);
+			float core = (1. - smoothstep(.57,1.31,edge)) * smoothstep(.001,.086,mark.w);
+			float wetness = 1. - smoothstep(1.,11.+38.*mass,age * (1. + .8*edge));
+			fresh = max(fresh,core * wetness);
+			stain = max(stain,core * (.79 + .21*wetness));
+			thin = max(thin, (1.-smoothstep(1.,1.76,patch))*mass*fleck);
+		}
+	}
 	float mottled = clamp(bruise * (.60 + .56 * hn(tp * 7.) + .32 * hn(tp * 18.)), 0., 1.);
 	vec3 flush = base * vec3(1.04, .50, .47) + vec3(.012, .001, .003);
-	vec3 plum = base * vec3(.44, .26, .44) + vec3(.026, .004, .035);
+	vec3 plum = base * vec3(.49, .31, .40) + vec3(.023, .006, .021);
 	float hurt = clamp(pose.w, 0., 1.);
-	float deep = smoothstep(.34, 1.04, mottled + .21 * swell_tint);
+	float deep = smoothstep(.37, 1.13, mottled + .13 * swell_tint);
 	base = mix(base, mix(flush, plum, deep), .81 * smoothstep(.0, .79, mottled));
 	base = mix(base, base * vec3(1.10, .60, .56) + vec3(.010, 0., 0.), fresh_red * .80 * hurt);
 	base = mix(base, tone.rgb * 1.12, pale * .35 * hurt);

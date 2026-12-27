@@ -89,12 +89,14 @@ func skin() -> ShaderMaterial:
 			m.set_shader_parameter("scanned", 1.0)
 			m.set_shader_parameter("scan_gain", GAIN)
 			_sharpen(m)
-	var cut := clampf(AthleteAnatomy.definition(f) if not staff else 0.1, 0.0, 1.0)
-	if not staff:
-		# Lutador profissional chega à balança seco: mesmo o menos definido da ficha mostra peitoral, ombro e costela.
-		cut = lerpf(0.34, 1.0, cut)
-	cut *= 1.0 - 0.85 * smoothstep(0.24, 0.62, float(f.get("body_fat", 0.16)))
-	m.set_shader_parameter("padding", HumanShape.padding(r))
+	# Três campos de altura em uma única leitura. O atlas de 512 já
+	# tem o tamanho do celular e é compartilhado por atletas do mesmo sexo.
+	var build := HumanShape.Build.profile(r)
+	var cut := .10 if staff else float(build.cut)
+	m.set_shader_parameter("profiles", preload("res://assets/corpo3d/perfis_female.png") if r.fem else preload("res://assets/corpo3d/perfis_male.png"))
+	m.set_shader_parameter("relief_weights", Vector3.ZERO if staff else build.relief)
+	m.set_shader_parameter("regional", Vector4(build.core,build.back,build.arms,build.legs))
+	m.set_shader_parameter("padding", build.pad)
 	m.set_shader_parameter("body_look", Vector4(cut, clampf(r.veins, 0.0, 1.0) * 0.8, clampf(r.body_hair, 0.0, 1.0), float(f.get("age", 28))))
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
 	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)
@@ -241,6 +243,7 @@ func hair(beard: bool) -> ShaderMaterial:
 	m.shader = HAIR
 	head_fields(m)
 	m.set_shader_parameter("beard", beard)
+	m.set_shader_parameter("detail_fibers", not OS.has_feature("mobile") and Quality.current() >= Quality.HIGH)
 	m.set_shader_parameter("root_tone", scan.get("tom", tone(r.skin)))
 	m.set_shader_parameter("dm", body.unit)
 	var fiber: Color = scan.get("barba", hair_tone(r.beard)) if beard else scan.get("cabelo", hair_tone(r.hair))
@@ -375,7 +378,7 @@ func shorts_cut() -> Vector4:
 func lining_limits(cut: Vector4) -> Vector2:
 	if r.outfit == "walk":
 		return Vector2(0.5 - cut.w * 5.35, 0.486 - 2.2 * (cut.x - cut.z * 0.35))
-	var seat := 0.486 - cut.w * 5.404 - 0.12
+	var seat := 0.486 - cut.w * 5.404 - 0.041
 	var tight := cut.y < 0.024
 	var rise := 0.015 if tight else 0.104
 	var slit := cut.z * (0.85 if cut.z > 0.1 else 0.35)
@@ -398,8 +401,10 @@ func cloth() -> ShaderMaterial:
 	var shine := 0.32
 	if r.outfit == "":
 		var weave := Wardrobe.weave(r.kit_fabric)
-		rough = lerpf(0.70, 0.34, weave.y)
-		shine = lerpf(0.29, 0.51, weave.y)
+		# Preservar a faixa especular do cetim de boxe. A trama técnica
+		# de MMA espalha a luz, inclusive nas áreas impressas.
+		rough = lerpf(0.70, 0.34, weave.y) if r.boxing else lerpf(0.84, 0.64, weave.y)
+		shine = lerpf(0.29, 0.51, weave.y) if r.boxing else lerpf(0.16, 0.29, weave.y)
 		m.set_shader_parameter("fight_kit", true)
 		m.set_shader_parameter("boxing_kit", r.boxing)
 		m.set_shader_parameter("band_width", 0.16 if r.boxing else (0.112 if r.kit_cut == "thai" else 0.072))

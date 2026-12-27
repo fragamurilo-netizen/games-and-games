@@ -4,6 +4,7 @@ extends Body3D
 ## (`HumanShape`), 58 ossos, seis juntas de apoio e expressão. Usa a mesma interface do `Body3D`: a vista posa os
 ## treze ossos principais e `settle` completa coluna, clavículas, torções, mãos e dedos.
 
+const Tissue := preload("res://scripts/ui/fight2d/tissue_response.gd")
 const EXTRA := 13
 const B_WAIST := 13
 const B_SPINE := 14
@@ -29,6 +30,8 @@ const EXPR := ["blink", "open", "grit", "frown", "slit", "smile"]
 ## Decímetros do modelo para unidades da luta, já com a altura do atleta.
 var unit := 1.0
 var rig: Rig2D
+var _padding := 0.0
+var _wave := Vector4.ZERO
 var head_mesh: MeshInstance3D
 var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
@@ -66,6 +69,7 @@ static func make(r: Rig2D, parent: Node) -> Human3D:
 
 func _make(r: Rig2D, parent: Node) -> void:
 	rig = r
+	_padding = HumanShape.padding(r)
 	H = r.height_k
 	var d := HumanData.get_one()
 	var p := d.pos.duplicate()
@@ -895,7 +899,9 @@ func damage(events: Array, index: int) -> void:
 	const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
 	Effects.skin(surface, rig)
 	eye_mat.set_shader_parameter("state", Vector4(rig.winded, Effects.edema(rig), rig.flash * AppSettings.damage_scale(), rig.dir))
-	surface.set_shader_parameter("pressure_at", _press_point(events, index))
+	var press_at := _press_point(events, index)
+	surface.set_shader_parameter("pressure_at", press_at)
+	surface.set_shader_parameter("tissue_wave", _wave)
 	_wear()
 
 
@@ -936,6 +942,15 @@ func _wear() -> void:
 	surface.set_shader_parameter("welts", spots)
 	surface.set_shader_parameter("welt_age", ages)
 	surface.set_shader_parameter("welt_count", count)
+	var total := rig.wear.prints.size() if gore else 0
+	surface.set_shader_parameter("deposit_count", total)
+	if total > 0:
+		var prints := rig.wear.prints.duplicate()
+		var seconds := rig.wear.print_ages.duplicate()
+		prints.resize(Rig2D.BodyWear.PRINT_LIMIT)
+		seconds.resize(Rig2D.BodyWear.PRINT_LIMIT)
+		surface.set_shader_parameter("deposits", prints)
+		surface.set_shader_parameter("deposit_age", seconds)
 	var run := rig.wear.blood if gore else Vector4.ZERO
 	surface.set_shader_parameter("spill", run)
 	surface.set_shader_parameter("spill_wet", clampf(rig.bleed * 1.8, 0.0, 1.0))
@@ -945,6 +960,7 @@ func _wear() -> void:
 
 ## O golpe chega medido no esqueleto da luta; aqui vira um ponto no molde.
 func _press_point(events: Array, index: int) -> Vector4:
+	_wave = Vector4.ZERO
 	if index < 0 or AppSettings.reduce_motion:
 		return Vector4.ZERO
 	var d := HumanData.get_one()
@@ -953,24 +969,29 @@ func _press_point(events: Array, index: int) -> Vector4:
 		if hit.kind != "hit" or int(hit.get("side", -1)) != index or not hit.has("local"):
 			continue
 		var pt: Vector2 = hit.local
+		var zone := String(hit.get("z", ""))
+		# A direção é local ao alvo. Limitar à superfície do molde
+		# mantém o centro junto à pele nos golpes tangenciais.
+		var direction := clampf(pt.x * 2.4,-1.,1.)
 		var lead := rig.dir if rig.lead() == "n" else -rig.dir
 		var leg := "l-" if lead > 0.0 else "r-"
 		var spot := Vector3.ZERO
 		match String(hit.get("z", "")):
 			"head":
-				spot = Vector3(0.7 + pt.x * 2.0, 7.25 + pt.y * 2.0, rig.dir * 0.4)
+				spot = Vector3(.53 + direction*.89, clampf(7.25 + pt.y * 2.0,6.48,7.91), rig.dir * .39)
 			"body":
-				spot = Vector3(0.2 + pt.x * 2.2, 3.4 + pt.y * 2.1, rig.dir * 0.5)
+				spot = Vector3(.18 + direction*1.07, clampf(3.4 + pt.y * 2.1,2.12,5.19), rig.dir * .55)
 			"leg", "calf":
 				var up := String(hit.z) == "leg"
 				var a := _j(d, d.joints, leg + ("upper-leg" if up else "knee"))
 				var b := _j(d, d.joints, leg + ("knee" if up else "ankle"))
-				spot = a.lerp(b, 0.62 if up else 0.45) + Vector3(pt.x * 2.2, pt.y * 2.0, lead * 0.5)
+				var along := clampf((.70 if up else .50) - pt.y*.55,.13,.92)
+				spot = a.lerp(b, along) + Vector3(direction*(.60 if up else .32),0.,lead*(.51 if up else .35))
 			_:
 				continue
-		var power := clampf(float(hit.pw), 0.0, 1.37)
-		var t := float(hit.t)
-		# Compressão curta seguida por uma recuperação menor em sentido oposto.
-		var response := (1.0 - smoothstep(0.007, 0.071, t)) - 0.21 * exp(-pow((t - 0.078) / 0.024, 2))
-		return Vector4(spot.x, spot.y, spot.z, power * response)
+		var pulse := Tissue.pulse(zone,float(hit.t),float(hit.pw),_padding,float(rig.face.get("muscle",.5)))
+		if pulse == Vector4.ZERO:
+			continue
+		_wave = pulse
+		return Vector4(spot.x,spot.y,spot.z,pulse.x)
 	return Vector4.ZERO
