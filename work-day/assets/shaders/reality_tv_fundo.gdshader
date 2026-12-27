@@ -16,7 +16,7 @@ void fragment() {
 	float f = smoothstep(0.42, 0.44, abs(fract(d * 1.6) - 0.5)) * 0.10 + smoothstep(0.482, 0.488, abs(fract(d * 1.6 + 0.21) - 0.5)) * 0.35;
 	vec3 c = noite.rgb + cor.rgb * f * mix(smoothstep(0.55, 1.0, u.y), 0.8, cheio);
 	vec3 t = textureLod(tela, SCREEN_UV, 0.0).rgb;
-	vec3 velha = vec3(dot(t, vec3(0.3, 0.59, 0.11))) * vec3(0.74, 0.84, 1.08);
+	vec3 velha = vec3(dot(t, vec3(0.3, 0.59, 0.11))) * vec3(1.02, 1.12, 1.36);
 	velha *= 1.0 - 0.45 * smoothstep(0.12, 0.62, dot(u - 0.5, u - 0.5) * 1.8);
 	t = mix(t, velha, arquivo * 0.85);
 	COLOR = vec4(mix(t, c, clamp(a, 0.0, 1.0)), COLOR.a);

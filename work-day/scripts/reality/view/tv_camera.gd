@@ -219,7 +219,7 @@ func _portrait(dt: float) -> void:
 	var dark := 0.0
 	if subject >= 0 and s != null and subject < s.cast.size():
 		dark = clampf((float(s.cast[subject].looks.get("melanina", 0.4)) - 0.35) / 0.55, 0.0, 1.0)
-	var e := lerpf(0.55, 0.85, night) * on * lerpf(1.0, 1.7, dark)
+	var e := lerpf(0.50, 0.70, night) * on * lerpf(1.0, 2.0, dark)
 	if _cut:
 		_side = _free_side()
 	_key.light_energy = e if _cut else lerpf(_key.light_energy, e, 1.0 - exp(-4.0 * dt))

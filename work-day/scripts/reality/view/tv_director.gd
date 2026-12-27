@@ -702,6 +702,20 @@ func _proof(x: Dictionary) -> float:
 	var rt := f.cross(Vector3.UP).normalized()
 	var up := rt.cross(f)
 	var hh := float(x["h"]) * 0.5
+	# corpo de outra pessoa entre a lente e o assunto: no fechado ele vira uma parede de camiseta
+	if not k in ["ombro", "espia"] and not fixa:
+		for i: int in c.avatars:
+			if i in x["on"] or not _onde(i) or not (c.avatars[i] as Node3D).visible:
+				continue
+			for low: float in [0.0, 0.42]:
+				var q: Vector3 = c._head(i) - Vector3(0, low, 0) - pos
+				var z := q.dot(f)
+				if z > 0.1 and z < d * 0.85:
+					var w := d / z                  # tamanho no plano do assunto
+					var dx := absf(q.dot(rt)) * w - 0.27 * w
+					if dx < hh * ASPECTO * 0.75 and absf(q.dot(up)) * w < hh + 0.25 * w:
+						v -= 0.45
+						break
 	for q: Vector2 in [Vector2(-0.8, 0.0), Vector2(0.8, 0.0), Vector2(-0.6, -0.8), Vector2(0.6, -0.8), Vector2(0.0, -0.85), Vector2(0.0, 0.8)]:
 		var to: Vector3 = pos + (f * d + rt * q.x * hh * ASPECTO + up * q.y * hh) * 0.72
 		if c.sight.open_to(pos, to) < 1.0:

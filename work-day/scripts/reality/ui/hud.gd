@@ -175,7 +175,7 @@ func party_opening(d: Dictionary) -> void:
 	_fest.add_child(v)
 	add_child(_fest)
 	if s.player < 0 and g.cam.mode == 0:
-		g.cam.show_people(s.inside.duplicate(), "sala")
+		g.cam.show_place("F")        # a pista acesa, enquanto o povo ainda se arruma
 	_fest.modulate.a = 0.0
 	var tw := _fest.create_tween()
 	tw.tween_property(_fest, "modulate:a", 1.0, 0.4)
@@ -338,6 +338,7 @@ func _toast_box() -> void:
 	_toasts.custom_minimum_size = Vector2(380, 0)
 	_toasts.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_toasts)
+	_extra.append(_toasts)
 	_skip_box = PanelContainer.new()
 	_skip_box.set_anchors_preset(PRESET_CENTER)
 	_skip_box.grow_horizontal = GROW_DIRECTION_BOTH
@@ -509,7 +510,7 @@ func _captions() -> void:
 	var solo := _solo() if g.skip_to < 0.0 and g.speed < 4 and not cer.visible else {}
 	if not solo.is_empty() and (l.is_empty() or float(solo["t"]) > float(l["t"])):
 		l = solo
-	if l.is_empty() or s.now - float(l["t"]) > 9.0:
+	if l.is_empty() or s.now - float(l["t"]) > 9.0 or _fest != null:
 		_sub_box.visible = false
 		_cur_line = {}
 		return

@@ -357,14 +357,16 @@ func _r_x() -> void:
 		await skip_to(s.now + 45.0)
 	elif cena == "confessionario":
 		view3d(false)
-		var n := 0
-		while n < 9000:
-			n += 1
-			var l: Array = s.inside.filter(func(o: int) -> bool: return str(s.cast[o].act.get("id", "")) == "confessionario" and s.cast[o].trip.is_empty())
-			if not l.is_empty():
+		for o: int in s.inside:
+			if s.social.available(s.cast[o]):
+				s.do_activity(s.cast[o], "confessionario")
+				var n := 0
+				while n < 3000 and not (str(s.cast[o].act.get("id", "")) == "confessionario" and s.cast[o].trip.is_empty()):
+					n += 1
+					await get_tree().process_frame
+				print("  no confessionário: ", s.cast[o].apelido, " em ", n, " quadros")
+				g.cam.subject = o
 				break
-			g.skip_to = s.now + 3.0
-			await get_tree().process_frame
 		g.stop_skip()
 		view3d(true)
 	elif cena in ["conversa", "briga"]:
