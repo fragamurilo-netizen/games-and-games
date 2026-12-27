@@ -871,7 +871,7 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	arr[Mesh.ARRAY_TANGENT] = tg
 	arr[Mesh.ARRAY_CUSTOM0] = cu
 	if top == "tri" and casco <= 0.0:
-		_wisps(arr, float(portrait.get("fase", 0.0)), style == "afro" or style == "cacheado", H / 1.75)
+		_wisps(arr, float(portrait.get("fase", 0.0)), style == "afro" or style == "cacheado", H / 1.75, style in ["rabo", "rabo_alto", "coque", "coque_baixo", "tranca"])
 	var lods := {}
 	for q: Array in [[0.004, "meio"], [0.011, "longe"]]:
 		if (idx[q[1]] as PackedInt32Array).size() < (idx[top] as PackedInt32Array).size():
@@ -883,7 +883,7 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 ## Fios que escapam do penteado em close. Acompanham o balanço da
 ## mecha de onde saem e se curvam em torno dela. Os demais níveis de
 ## detalhe continuam usando os índices originais, sem esta camada.
-static func _wisps(a: Array, phase: float, curl: bool, scale: float) -> void:
+static func _wisps(a: Array, phase: float, curl: bool, scale: float, tied := false) -> void:
 	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var normal: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	# UVs, ossos, pesos e índices vieram do molde compartilhado por todos.
@@ -921,6 +921,9 @@ static func _wisps(a: Array, phase: float, curl: bool, scale: float) -> void:
 			var bow := sin(PI * t) * (0.0018 + 0.0026 * sin(67.0 * k)) * scale
 			spread += (side * (0.83 + 0.47 * sin(arc)) + normal[i] * 0.52) * bow
 			spread += along * (0.0016 * cos(arc * 1.3) * t * scale)
+		if tied:
+			# Cabelo puxado: os fios soltos acompanham a escova e só se levantam 1 ou 2 mm, sem ficar em pé na cabeça.
+			spread = spread.slide(normal[i]) * 0.55 + normal[i] * (0.0004 + 0.0016 * sin(PI * t) * k / ratio) * scale
 		var width := (0.00072 if curl else 0.00038) * (1.0 - 0.82 * t * t) * scale
 		width *= 0.88 + 0.15 * sin(93.0 * k + phase)
 		var center := (pos[i + 1] + pos[i]) * 0.5 + spread
