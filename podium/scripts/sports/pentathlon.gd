@@ -61,6 +61,9 @@ func _make() -> void:
 	cur.dif = dif
 	add_child(cur)
 	cur.setup(e, people, hud, int(rng.randi() % 100000) + 1)
+	if e["script"] in ["swim", "laser_run"]:
+		# A mesma reserva de esforço na piscina e na corrida com tiro.
+		cur._preferences = _preferences.duplicate()
 	cur.finished.connect(_stage_done)
 	if cam != null and is_instance_valid(cam):
 		cam.queue_free()
@@ -94,6 +97,9 @@ func _stage_done(rows: Array) -> void:
 		_:
 			# a corrida fecha a prova: a ordem de chegada é a classificação final
 			mode = "fim"
+			for r: Dictionary in rows:
+				if r["p"].get("eu",false):
+					report.stage_totals.append([str(_stages()[stage]["nome"]),str(r["txt"])])
 			var out: Array = []
 			for r: Dictionary in rows:
 				out.append({"p": r["p"], "valor": r["valor"], "txt": r["txt"]})
@@ -101,6 +107,7 @@ func _stage_done(rows: Array) -> void:
 			return
 	for i in people.size():
 		pts[i] += int(gain[i])
+	report.stage_totals.append([str(_stages()[stage]["nome"]), "%d pontos" % int(gain[me])])
 	note("etapa %d: eu +%d (%s), pontos %s" % [stage + 1, int(gain[me]), str(rows[0]["txt"]), str(pts)])
 	mode = "placar"
 	mode_t = 0.0

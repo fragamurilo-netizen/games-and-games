@@ -1,0 +1,192 @@
+extends RefCounted
+## O que os dois fazem entre um golpe e outro na luta 3D: jab que não sai, mão da frente tateando, direto
+## ameaçado, troca de nível, cabeça fora da linha e ombro que puxa a guarda. O motor da luta não sabe de
+## nada disto: nenhum gesto pontua, cansa ou toca no outro.
+## A agenda sai só do relógio de cada atleta (`rhythm`) e de quem ele é: a mesma luta dá os mesmos gestos.
+## O que aparece vai para a pose de `capture_layer.gd`, que a reprise guarda quadro a quadro.
+
+enum { NADA, JAB, MAO, DIRETO, NIVEL, CABECA, OMBRO, REAGE }
+## Um gesto por janela destas, em segundos do relógio do atleta. A janela seguinte só abre depois dele.
+const WINDOW := 1.45
+## Duração de cada gesto, em segundos.
+const LASTS := [0.0, 0.50, 0.82, 0.46, 0.72, 0.86, 0.40, 0.46]
+## Quanto quem viu a ameaça demora a responder.
+const LAG := 0.17
+## Peso de cada gesto por escola: jab, mão, direto, nível, cabeça, ombro. O último número é a vontade geral.
+const TASTE := {
+	"mma": [3.0, 2.0, 1.4, 1.6, 1.6, 1.4, 0.70],
+	"boxe": [3.4, 1.2, 1.6, 0.5, 3.4, 2.0, 0.82],
+	"thai": [1.4, 3.2, 1.0, 0.3, 0.5, 1.4, 0.56],
+	"kick": [3.0, 1.8, 1.8, 0.4, 1.4, 2.0, 0.70],
+	"dutch": [2.8, 1.4, 2.0, 0.6, 1.8, 2.0, 0.70],
+	"kyokushin": [1.6, 2.4, 1.6, 0.2, 0.5, 1.6, 0.52],
+	"karate": [3.2, 1.8, 2.2, 0.8, 0.8, 2.0, 0.78],
+	"tkd": [2.4, 1.6, 1.4, 0.5, 1.0, 2.2, 0.72],
+	"capoeira": [1.4, 1.6, 1.0, 1.8, 2.4, 1.6, 0.72],
+	"wrestler": [1.6, 2.4, 1.0, 4.0, 0.9, 0.8, 0.78],
+	"greco": [1.0, 3.4, 0.8, 2.2, 0.8, 0.8, 0.60],
+	"judo": [1.0, 3.6, 0.8, 1.4, 0.6, 1.0, 0.56],
+	"sambo": [1.8, 2.0, 1.8, 3.0, 1.0, 1.0, 0.68],
+	"sumo": [0.8, 3.0, 0.6, 1.6, 0.4, 0.8, 0.46],
+	"bjj": [1.6, 2.6, 1.0, 2.4, 0.7, 1.0, 0.56],
+}
+
+## Quanto cada um está livre para brincar: sobe na guarda parada, some assim que sai um golpe.
+var _calm := [0.0, 0.0]
+## Quanto do gesto está no corpo agora, para as provas.
+var weight := [0.0, 0.0]
+
+
+func reset(i: int) -> void:
+	_calm[i] = 0.0
+	weight[i] = 0.0
+
+
+static func _roll(n: int, i: int, salt: int) -> float:
+	return fposmod(sin(float(n) * 12.9898 + float(i) * 78.233 + float(salt) * 37.719) * 43758.5453, 1.0)
+
+
+## O gesto deste atleta no instante `t` do relógio dele: [qual, fase de 0 a 1, sorteio].
+static func planned(i: int, family: String, phase: float, t: float) -> Array:
+	var taste: Array = TASTE.get(family, TASTE.mma)
+	var clock := t + phase * 1.7
+	var n := floori(clock / WINDOW)
+	var salt := i + roundi(phase * 100.0)
+	if _roll(n, salt, 1) > float(taste[6]):
+		return [NADA, 0.0, 0.0]
+	var total := 0.0
+	for k in 6:
+		total += float(taste[k])
+	var pick := _roll(n, salt, 2) * total
+	var kind := JAB
+	for k in 6:
+		pick -= float(taste[k])
+		if pick <= 0.0:
+			kind = k + 1
+			break
+	var lasts: float = LASTS[kind]
+	var start := _roll(n, salt, 3) * (WINDOW - lasts)
+	var p := (clock - float(n) * WINDOW - start) / lasts
+	return [kind, p, _roll(n, salt, 4)] if p > 0.0 and p < 1.0 else [NADA, 0.0, 0.0]
+
+
+## O gesto que manda neste quadro. A finta que o motor conta (`finta`) sempre aparece; fora dela vale a
+## agenda, e quem viu a ameaça do outro responde um instante depois.
+func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float) -> Array:
+	var kind := String(cue.get("type", ""))
+	var open: bool = kind in ["", "move", "pausa", "estudo"] and String(cue.get("pos", "")) == "solto"
+	_calm[i] = move_toward(float(_calm[i]), 1.0 if open else 0.0, dt * (1.5 if open else 9.0))
+	if kind == "finta":
+		var p := clampf(float(cue.p), 0.0, 1.0)
+		if int(cue.get("side", -1)) == i:
+			var shown := NIVEL if String(cue.get("zone", "head")) == "body" or r.family() in ["wrestler", "sambo", "greco"] else JAB
+			return [shown, p, 0.5, 1.0]
+		return [REAGE, clampf((p - 0.22) / 0.78, 0.0, 1.0), 0.5, 1.0 if bool(cue.get("ok", false)) else 0.35]
+	if boxing_or_done(r) or not cue.has("rhythm") or foe == null:
+		return [NADA, 0.0, 0.0, 0.0]
+	var time: Vector2 = cue.rhythm
+	var free := smoothstep(0.25, 0.9, float(_calm[i])) * (1.0 - hurt) * (1.0 - 0.45 * clampf(r.winded, 0.0, 1.0))
+	var mine := planned(i, r.family(), float(r.manner.phase), time[i])
+	if int(mine[0]) != NADA:
+		return [mine[0], mine[1], mine[2], free]
+	var o := 1 - i
+	var seen := planned(o, foe.family(), float(foe.manner.phase), time[o] - LAG)
+	if int(seen[0]) in [JAB, DIRETO, NIVEL] and float(seen[2]) < 0.72:
+		return [REAGE, seen[1], seen[2], free * 0.85]
+	return [NADA, 0.0, 0.0, 0.0]
+
+
+static func boxing_or_done(r: Rig2D) -> bool:
+	return r.boxing or r.ko or not r.plant
+
+
+## Quanto a bacia desce e vai para a frente com o gesto, em pernas (frente, cima, lado).
+static func seat(gesture: Array) -> Vector3:
+	var w := sin(PI * clampf(float(gesture[1]), 0.0, 1.0)) * float(gesture[3])
+	match int(gesture[0]):
+		JAB, DIRETO:
+			return Vector3(0.045, -0.018, 0.0) * w
+		NIVEL:
+			return Vector3(0.050, -0.105, 0.0) * w
+		CABECA:
+			return Vector3(0.0, -0.030, 0.020 * _swing(gesture)) * absf(_swing(gesture)) * float(gesture[3])
+		REAGE:
+			return Vector3(-0.040, -0.014, 0.0) * w
+	return Vector3.ZERO
+
+
+## Ida para um lado e volta pelo outro: a cabeça sai da linha duas vezes.
+static func _swing(gesture: Array) -> float:
+	var side := 1.0 if float(gesture[2]) < 0.5 else -1.0
+	return sin(TAU * clampf(float(gesture[1]), 0.0, 1.0)) * side
+
+
+## Soma o gesto à guarda gravada. `C` é a camada de captura, dona dos ossos e das gravações.
+func apply(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> PackedVector3Array:
+	var kind := int(gesture[0])
+	var amount := float(gesture[3])
+	weight[i] = 0.0
+	if kind == NADA or amount <= 0.01 or pose.size() < C.UPPER:
+		return pose
+	var p := clampf(float(gesture[1]), 0.0, 1.0)
+	# Sai depressa e volta mais devagar, como quem quer que o outro veja.
+	var w := smoothstep(0.0, 0.34, p) * (1.0 - smoothstep(0.42, 1.0, p)) * amount
+	weight[i] = w
+	match kind:
+		JAB, DIRETO:
+			var front := kind == JAB
+			var c: Dictionary = C.clip("jab" if front else "direto", int(float(gesture[2]) * 97.0))
+			if c.is_empty():
+				return pose
+			# A gravação do soco anda até pouco antes do alvo e recolhe dali.
+			var blow: PackedVector3Array = C.read(c, float(c.hit) - lerpf(15.0, 3.5, smoothstep(0.0, 0.40, p)), false)
+			var arm := w * (0.80 if front else 0.62)
+			var up: int = C.L_UP if front else C.R_UP
+			var fore: int = C.L_FORE if front else C.R_FORE
+			pose[up] = C._toward(pose[up], blow[up], arm)
+			pose[fore] = C._toward(pose[fore], blow[fore], arm)
+			for n: int in [C.CHEST_F, C.CHEST_U, C.NECK]:
+				pose[n] = C._toward(pose[n], blow[n], w * 0.42)
+		MAO:
+			# A mão da frente vai duas vezes medir a luva do outro.
+			var c: Dictionary = C.clip("jab", int(float(gesture[2]) * 97.0))
+			if c.is_empty():
+				return pose
+			var blow: PackedVector3Array = C.read(c, float(c.hit) - 2.0, false)
+			var tap := absf(sin(TAU * p)) * amount
+			weight[i] = tap
+			pose[C.L_UP] = C._toward(pose[C.L_UP], blow[C.L_UP], tap * 0.58)
+			pose[C.L_FORE] = C._toward(pose[C.L_FORE], (blow[C.L_FORE] + Vector3(0.0, 0.25, 0.10)).normalized(), tap * 0.62)
+		NIVEL:
+			# Joelho, quadril e mãos descem juntos para as pernas do outro; o rosto continua nele.
+			_bend(pose, C, 0.0, deg_to_rad(21.0) * w, 0.45)
+			for n: int in [C.R_FORE, C.L_FORE]:
+				pose[n] = C._toward(pose[n], Vector3(0.90, -0.30, -0.10 if n == C.R_FORE else 0.10).normalized(), w * 0.62)
+			for n: int in [C.R_UP, C.L_UP]:
+				pose[n] = C._toward(pose[n], Vector3(0.55, -0.82, 0.0).normalized(), w * 0.45)
+		CABECA:
+			var side := _swing(gesture) * amount
+			weight[i] = absf(side)
+			_bend(pose, C, deg_to_rad(12.0) * side, deg_to_rad(6.0) * absf(side), 0.8)
+		OMBRO:
+			# O ombro da frente dispara e o braço fica.
+			var spin := Basis(Vector3.UP, deg_to_rad(-13.0) * w)
+			for n: int in [C.CHEST_F, C.HEAD_F]:
+				pose[n] = (spin * pose[n]).normalized() if n == C.CHEST_F else pose[n]
+			_bend(pose, C, 0.0, deg_to_rad(5.0) * w, 0.6)
+		REAGE:
+			# Comprou a ameaça: o tronco recua e as luvas sobem para o rosto.
+			_bend(pose, C, 0.0, deg_to_rad(-7.0) * w, 0.5)
+			for n: int in [C.R_FORE, C.L_FORE]:
+				pose[n] = C._toward(pose[n], Vector3(0.34, 0.92, -0.16 if n == C.R_FORE else 0.16).normalized(), w * 0.45)
+	return pose
+
+
+## Inclina o tronco em torno do quadril: `roll` para o lado, `bow` para a frente. A cabeça acompanha só em parte.
+static func _bend(pose: PackedVector3Array, C: GDScript, roll: float, bow: float, head: float) -> void:
+	var trunk := Basis(Vector3(1, 0, 0), roll) * Basis(Vector3(0, 0, -1), bow)
+	for n: int in [C.CHEST_F, C.CHEST_U, C.NECK]:
+		pose[n] = (trunk * pose[n]).normalized()
+	var nod := Basis(Vector3(1, 0, 0), roll * head) * Basis(Vector3(0, 0, -1), bow * (head - 0.4))
+	for n: int in [C.HEAD_F, C.HEAD_U]:
+		pose[n] = (nod * pose[n]).normalized()

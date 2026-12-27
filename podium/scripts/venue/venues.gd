@@ -112,26 +112,37 @@ static func _scoreboard(w: Node3D, p: Vector3, yaw: float) -> void:
 	w.add_child(b.node())
 
 
+static func _tiles(o: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/azulejo.gdshader")
+	m.set_shader_parameter("ruido", AguaTexturas.mar("ruido"))
+	for k: String in o:
+		m.set_shader_parameter(k, o[k])
+	return m
+
+
 ## Parque aquático: piscina de comprimento L (eixo X) e largura W, borda em y = 0.
 ## Devolve o material da água. Superfície em y = -0.12.
 static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}) -> AguaPiscina:
 	var ceu := Stage.sky(w, "interno", 30.0)
-	var b := Build.new()
-	var tile := Color("#8fa3b0")
 	var hx := L * 0.5
 	var hz := W * 0.5
 	var ox := float(o.get("deck_x", 9.0))
 	var oz := float(o.get("deck_z", 8.0))
-	b.color(tile, 0.35)
+	var tank := Vector4(0, 0, hx, hz)
+	var b := Build.new()
 	for r: Array in [[-hx - ox, -hz - oz, hx + ox, -hz], [-hx - ox, hz, hx + ox, hz + oz], [-hx - ox, -hz, -hx, hz], [hx, -hz, hx + ox, hz]]:
 		b.quad(Vector3(r[0], 0, r[1]), Vector3(r[2], 0, r[1]), Vector3(r[2], 0, r[3]), Vector3(r[0], 0, r[3]))
-	b.color(Color("#3aa7d8"), 0.4)
+	w.add_child(b.node(_tiles({"deck": true, "peca": Vector2(0.30, 0.30), "junta": 0.005, "amarra": 0.0, "aspero": 0.55, "tanque": tank,
+		"cor": Color("#9fb0ba"), "cor2": Color("#8c9faa"), "rejunte": Color("#6d7c86")}), false))
+	b = Build.new()
 	for r: Array in [[Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz)], [Vector3(hx, 0, -hz), Vector3(hx, 0, hz)], [Vector3(hx, 0, hz), Vector3(-hx, 0, hz)], [Vector3(-hx, 0, hz), Vector3(-hx, 0, -hz)]]:
 		var a: Vector3 = r[0]
 		var c: Vector3 = r[1]
 		b.quad(a, c, c + Vector3.DOWN * depth, a + Vector3.DOWN * depth)
-	b.color(Color("#48b4e0"), 0.4)
 	b.quad(Vector3(-hx, -depth, -hz), Vector3(hx, -depth, -hz), Vector3(hx, -depth, hz), Vector3(-hx, -depth, hz))
+	w.add_child(b.node(_tiles({"cor": Color("#5fbbdf"), "cor2": Color("#3fa3d0"), "rejunte": Color("#bfe0ea")}), false))
+	b = Build.new()
 	# borda colorida
 	b.color(Stage.NAVY, 0.4)
 	for r: Array in [[Vector3(-hx, 0.005, -hz - 0.15), Vector3(L + 0.6, 0.03, 0.3)], [Vector3(-hx, 0.005, hz + 0.15), Vector3(L + 0.6, 0.03, 0.3)]]:
@@ -145,14 +156,17 @@ static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}
 
 ## Raia de remo e canoagem: água ao longo de X, com 8 raias de `lane` metros, largada em x = -L e chegada em x = 0.
 ## o: {k: metros de prova por metro de jogo, caiaque: bool, prova: título do telão}.
-## Devolve {agua, lancha, luz: {red, green}, botas: [suportes de proa da canoagem], placar}.
+## Devolve {agua: Sea, lancha, luz: {red, green}, botas: [suportes de proa da canoagem], placar}.
 static func regatta(w: Node3D, L: float, lane: float, sky := "manha", o: Dictionary = {}) -> Dictionary:
 	var K := float(o.get("k", 1.0))
 	var kay := bool(o.get("caiaque", false))
 	var half := 4.0 * lane
 	var bank := maxf(56.0, half + 20.0)
 	Stage.sky(w, sky, 150.0)
-	var wm := Stage.water(w, Vector2(L + 700, bank * 2.0 + 18.0), Vector3(-L * 0.5 + 60, 0, 0), {"deep": Color("#0d3f5c"), "shallow": Color("#2a7f94"), "clarity": 0.15, "wave_h": 0.03, "wave_s": 0.9}, 2.0)
+	# lago artificial: ondinha curta de vento lateral, sem carneiro, água verde que fecha em dois metros
+	var wm := Sea.make(w, {"alt": 0.045, "comp": 6.5, "dir": PI * 0.72, "vento": Vector2(-2.2, -1.6), "corrente": Vector2.ZERO, "carneiros": 0.0, "mexida": 0.50, "vida": 5.5,
+		"fundo": Color("#123c42"), "raso": Color("#3f8582"), "absorve": Vector3(0.95, 0.42, 0.50), "raio": 1500.0, "seed": 5,
+		"caixa": Vector4(-L * 1.0 - 290.0, -bank - 9.0, 410.0, bank + 9.0)})
 	for sg: float in [-1.0, 1.0]:
 		Stage.ground(w, "mato", Vector2(L + 900, 300), Vector3(-L * 0.5 + 60, 0.35, sg * (bank + 150)))
 		Stage.ground(w, "concreto", Vector2(L + 300, 5), Vector3(-L * 0.5 + 40, 0.4, sg * (bank + 2.5)))
@@ -175,8 +189,11 @@ static func regatta(w: Node3D, L: float, lane: float, sky := "manha", o: Diction
 			var big := x <= 0.0 and x > -L + 1.0 and absf(fposmod(real + mark * 0.5, mark) - mark * 0.5) < 5.0 * K
 			if big:
 				c = Color("#ff8a1e")
-			b.color(c, 0.5)
-			b.ball(Vector3(x, 0.05, z), 0.26 if big else 0.16, 7)
+			b.color(c, 0.5).mat("plastico")
+			b.ball(Vector3(x, 0.05, z), 0.26 if big else 0.16, 14)
+			if big:
+				b.color(Color("#f4f4f4"), 0.5).mat("plastico")
+				b.ring(Vector3(x, 0.05, z), 0.258, 0.012, Vector3.UP, 20, 6)
 			x -= 10.0
 	PropsRaias.finish_line(b, half, lane)
 	# largada: pontão, quem segura os barcos e torre do alinhador com semáforo

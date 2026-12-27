@@ -19,6 +19,7 @@ var opened := false
 var stage := ""
 var said := {}
 var next := 0.0
+var decision_time := 0.0
 
 
 func change(key: String, value: Variant, initial: Variant) -> bool:
@@ -32,7 +33,9 @@ func line(s: Node) -> String:
 		return ""
 	var sc: String = s.ev["script"]
 	if s is Duel:
-		if not s.live:
+		# A escalada já está valendo nas duas subidas classificatórias,
+		# antes do primeiro confronto da chave.
+		if not s.live and not (s is ClimbSpeed and s.qual):
 			return ""
 		if stage != s.stage:
 			seen.clear()
@@ -68,7 +71,26 @@ func line(s: Node) -> String:
 	elif sc == "air" and s.cur != null and s.ev["esporte"] != "Saltos ornamentais":
 		if change("ar",s.cur.st,"") and s.cur.st == "ar":
 			response = "air_land"
-	if not opened and s.t > 0.45:
+	if sc == "skate" and s is SkateRun:
+		var previous := str(seen.get("board", ""))
+		seen["board"] = s.mode
+		if previous == "ar" and s.mode == "trilho":
+			response = "park"
+		elif previous == "ar" and s.mode == "chao" and not s.moves.is_empty():
+			response = "catch"
+	if sc == "winter":
+		if s.state != "prova":
+			return ""
+		if not opened:
+			return "slalom"
+		if s.decisivo > 0.1 and not said.has("last"):
+			return "last"
+		if s.halfway() and not said.has("halfway"):
+			return "halfway"
+		if s.t > 8.0 and not said.has("route"):
+			return "route"
+		return ""
+	if not opened and response == "" and s.t > 0.45 and s.t < 12.0:
 		return sc
 	if response == "" and s.t > 14.0 and EXTRA.has(sc) and not said.has(EXTRA[sc]):
 		return EXTRA[sc]
@@ -101,8 +123,8 @@ func race(s: Node, sc: String) -> String:
 			return "pool_last" if lap == s.laps-1 else "pool_turn"
 		if not opened and s.gun < 1.5 and s.round == 0:
 			return "dive"
-	if sc == "race_track" and s.relay and int((distance+13.0)/100.0) > int((prior*total+13.0)/100.0) and distance < 300:
-		return "baton"
+	if sc == "race_track" and s.relay and change("leg",int(r.leg),0) and r.leg>0:
+		return "relay_last" if r.leg==3 else "baton"
 	if prior < 0.5 and u >= 0.5:
 		return "halfway"
 	if prior < 0.86 and u >= 0.86:
@@ -112,6 +134,8 @@ func race(s: Node, sc: String) -> String:
 		for i in s.run.size():
 			if i != s.me:
 				gap = minf(gap,distance-float(s.run[i]["s"]))
+		if u > 0.90 and absf(gap)<0.45 and change("photo_last",true,false):
+			return "photo_last"
 		if change("first",gap>0,gap>0) and gap>0:
 			return "in_front"
 		if u>0.57 and absf(gap)<0.45 and not said.has("pack"):
@@ -119,9 +143,56 @@ func race(s: Node, sc: String) -> String:
 	return ""
 
 
+## O placar pode mudar no mesmo quadro do impacto. Atualizar os
+## contadores mesmo com os microfones ocupados evita falas atrasadas.
+func _possession(s: TeamSport, phase: String) -> String:
+	var call := ""
+	var court := s is Basket
+	if not court and s.kind != "futebol":
+		return ""
+	var triggers := ["dribles","ofensivos"] if court else ["dribles","roladas_gk","lancamentos_gk","pressao_alta","carrinhos_limpos","encaixes"]
+	for key: String in triggers:
+		if not s.stats.has(key):
+			continue
+		var counts: Array = s.stats[key]
+		var total := int(counts[0]+counts[1])
+		if change(key,total,0) and total > 0:
+			call = {"dribles":"duel","ofensivos":"glass","roladas_gk":"launch","lancamentos_gk":"launch",
+				"pressao_alta":"press","carrinhos_limpos":"slide","encaixes":"glove"}[key]
+	if court:
+		var rim: bool = s._rim > 0.4 and not s.shot.is_empty() and s.shot.get("bateu",false)
+		if change("rim",rim,false) and rim:
+			call = "roll"
+		if call == "" and s.own != null and s.own_t>0.65 and s.t > 8.0:
+			var crowded: bool = s._pressure(s.own) > 0.68
+			if change("crowded",crowded,false) and crowded:
+				call = "qr"
+		else:
+			seen["crowded"] = false
+	else:
+		var owner := int(s.own.data.s) if s.own != null else -1
+		if (owner>=0 and owner != int(seen.get("passer",owner))) or phase != "jogo":
+			seen["chain"] = 0
+		if owner>=0:
+			seen["passer"] = owner
+		var passes: Array = s.stats.get("completos",[0,0])
+		if change("touches",int(passes[0]+passes[1]),0):
+			seen["chain"] = int(seen.get("chain",0))+1
+			if seen.chain == 4 and call == "":
+				call = "rondo"
+		if call == "" and s.rain > 0.7 and s.t>5.0 and s.own != null and s.own.v.length()>4.8 and not said.has("rain_steps"):
+			call = "rain_steps"
+	return call if phase == "jogo" else ""
+
+
 func game(s: Node, sc: String, phase: String) -> String:
 	var call := ""
 	if sc == "racket":
+		if s.kind == "tenis" and not s.tiebreak:
+			var receiver := 1-int(s.server)
+			var threat: bool = s.pts2[receiver]>=3 and s.pts2[receiver]>s.pts2[s.server]
+			if change("break",threat,false) and threat:
+				call = "tennis_break"
 		var aces: Array = s.stat.get("ace",[0,0])
 		if change("aces",aces[0]+aces[1],0):
 			call = "ace"
@@ -130,6 +201,26 @@ func game(s: Node, sc: String, phase: String) -> String:
 	if sc in ["racket","volley"] and change("long",s.rally>=8,false) and s.rally>=8:
 		call = "long_rally"
 	if sc in ["basket","team"]:
+		var play_call := _possession(s,phase)
+		if s.T_all > 0.0 and s.tm < s.T_all and s.T_all-s.tm < 11.0 and s.pts[0]==s.pts[1] and phase == "jogo":
+			if change("closing",true,false):
+				call = "late"
+		if sc == "team" and s.kind == "futebol":
+			var restart := str(s.kick.get("tipo","")) if phase == "parada" else ""
+			if change("deadball",restart,"") and restart != "":
+				if restart == "saida" and s.tm <= 0.1 and s.pts[0]+s.pts[1] == 0:
+					call = "center"
+				elif restart == "falta":
+					for player: Mover in s.kick.get("lug",{}):
+						if player.data.has("barr"):
+							call = "wall"
+							break
+				else:
+					call = {"escanteio":"corner_kick","tiro":"goal_kick","lateral":"touchline"}.get(restart,call)
+			for play: String in ["profundidade","cruzamentos"]:
+				var counts: Array = s.stats.get(play,[0,0])
+				if change(play,counts[0]+counts[1],0):
+					call = "cross" if play == "cruzamentos" else "through"
 		for key: String in COUNT:
 			var values: Variant = s.stats.get(key)
 			if values == null:
@@ -139,8 +230,19 @@ func game(s: Node, sc: String, phase: String) -> String:
 				if key == "defesas" and sc != "team" or key == "rebotes" and sc != "basket":
 					continue
 				call = COUNT[key]
+				if key == "defesas" and s.kind == "futebol":
+					var repeated := false
+					for i in 2:
+						if change("saves%d" % i,values[i],0) and values[i]>=2:
+							repeated = true
+					call = "save_two" if repeated else ("save_low" if s.bp.y<1.0 else "save")
+		if play_call != "" and (call in ["","board","save","save_low","turnover"] or play_call == "slide"):
+			call = play_call
+		elif sc == "basket" and call == "turnover" and said.has("duel") and s.own != null and decision_time - float(said.duel) < 3.0:
+			call = "wood"
 		if sc == "basket" and s.own != null:
-			var pressure: bool = s.poss[s.own.data["s"]] > (8.0 if s.half else 11.0)
+			var remaining := float(s._posse())
+			var pressure := remaining>0.0 and remaining<4.0
 			if change("pressure",pressure,false) and pressure:
 				call = "last_shot"
 	if sc in ["basket","team","fencing","volley"]:
@@ -149,16 +251,30 @@ func game(s: Node, sc: String, phase: String) -> String:
 		var old := int(seen.get("diff",0))
 		var lead := int(seen.get("lead",0))
 		var diff := a-b
+		if sc == "volley" and a+b==0:
+			seen.diff = 0
+			seen.lead = 0
+			return ""
 		seen["diff"] = diff
 		if diff != 0:
 			seen["lead"] = signi(diff)
 		if old != diff:
 			if sc == "team" and phase == "gol":
 				return "" # a chamada com o país já está na fila
-			if sc == "basket" and phase == "cesta":
-				call = "basket3" if absi(old-diff)==3 else "basket2"
-			elif sc == "volley" and maxi(a,b) >= s.win_pts-1 and absi(diff)==1:
-				call = "match"
+			if sc == "basket":
+				var side := signi(diff-old)
+				var streak := int(seen.get("run",0))
+				var active := streak if streak*side>0 else 0
+				seen.run = active+diff-old
+				if absi(active)<6 and absi(seen.run)>=6:
+					return "basket_run"
+				if phase == "cesta":
+					call = "basket3" if absi(old-diff)==3 else "basket2"
+			elif sc == "volley" and maxi(a,b)>=s.win_pts-1 and diff != 0:
+				var leader := 0 if diff>0 else 1
+				if s.sets_won[leader]+1 == s.set_target and (maxi(a,b)<s.win_pts or absi(diff)<2):
+					return "net_point"
+				call = "score"
 			elif sc == "volley" or sc == "fencing":
 				call = "score"
 			if a+b == 1:
@@ -175,10 +291,14 @@ func game(s: Node, sc: String, phase: String) -> String:
 
 
 func choose(s: Node, now: float, busy: bool) -> String:
+	decision_time = now
 	var key := line(s)
-	if key == "" or busy or now < next or now - float(said.get(key,-99.0)) < 16.0:
+	# Uma jogada nova pode entrar logo depois da anterior, mas não se
+	# guarda uma cobrança na fila depois que a bola voltou a rolar.
+	var urgent := key in ["press","glove","slide","roll","wood","park","through","cross","save_two","basket_run","net_point","photo_last","relay_last","tennis_break"]
+	if key == "" or busy or (not urgent and now < next) or now - float(said.get(key,-99.0)) < 16.0:
 		return ""
-	if key == s.ev["script"]:
+	if key == s.ev["script"] or key == "center" or (s.ev["script"] == "winter" and key == "slalom"):
 		opened = true
 	said[key] = now
 	next = now + (4.4 if key in ["dive","race_track","swim"] else 5.8)

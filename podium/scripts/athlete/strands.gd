@@ -4,8 +4,8 @@ extends RefCounted
 ## Na máquina e nos fios da testa basta uma lâmina reta. Cada ponto usa
 ## os mesmos ossos e a mesma expressão da pele em que nasceu.
 
-const BARBA := 6800                    # tufos possíveis em cada região; a máscara de cada pessoa escolhe os seus
-const COURO := 9000
+const BARBA := 9800                    # tufos possíveis em cada região; a máscara de cada pessoa escolhe os seus
+const COURO := 11500
 const OFF := [0, 1, 2, 1, 3, 2]        # raiz esquerda, raiz direita, ponta esquerda, ponta direita
 
 const BEARD_STEPS := 8

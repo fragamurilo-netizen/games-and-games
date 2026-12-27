@@ -50,7 +50,7 @@ const KEY := 1.02
 const RIM := 1.12
 const AMBIENT := 0.40
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
-const HOUSE := 0.64
+const HOUSE := 0.76
 var _dimmed := -1
 var _grade: ShaderMaterial
 var _walk_hidden: Array[Node3D] = []
@@ -2091,7 +2091,7 @@ func _pair_targets() -> Array:
 		else:
 			# Balançado pelo golpe (o motor avisa) ou ainda sentindo a pancada que acabou de levar.
 			var hurt := smoothstep(0.12, 0.6, float(brain.rock[i]))
-			cap = _capture.sample(i, rig, j, cue, _dt, _facing(rig, brain.rigs[1 - i]), hurt, smoothstep(0.5, 0.97, rig.wince))
+			cap = _capture.sample(i, rig, j, cue, _dt, _facing(rig, brain.rigs[1 - i]), hurt, smoothstep(0.5, 0.97, rig.wince), brain.rigs[1 - i])
 		var fade := Motion.bridge_weight(cue) if cue.has("previous") else 0.0
 		var carry := j.duplicate() if fade>0.0 else {}
 		_recorded(rig, j, cap, motion, i, cue)
@@ -2406,6 +2406,9 @@ const SHOTS := {
 	"lateral": {"yaw": -0.15, "pitch": 6.0, "pad": 1.24},
 	"fechado": {"yaw": 0.48, "pitch": 8.0, "pad": 1.0},
 	"cima": {"yaw": 0.1, "pitch": 64.0, "pad": 1.3},
+	"grua": {"yaw": 0.30, "pitch": 22.0, "pad": 1.4},
+	"ombro": {"yaw": 0.84, "pitch": 5.0, "pad": 1.2},
+	"pegada": {"yaw": 0.34, "pitch": 4.0, "pad": 1.0},
 	"aperto": {"yaw": 0.38, "pitch": 15.0, "pad": 1.02},
 	"replay1": {"yaw": -0.7, "pitch": 4.0, "pad": 1.25},
 	"replay2": {"yaw": 1.0, "pitch": 10.0, "pad": 1.05},
@@ -2434,11 +2437,92 @@ const DOWN_HOLD := 0.9
 var _struck := 1 ## quem recebeu o golpe do replay
 
 
+## As câmeras da luta em pé: abertura da lente, altura, quanto a dupla ocupa do quadro, o ângulo de lado em
+## relação à linha entre os dois, por quantos segundos fica no ar e quanto a mão do operador treme.
+## `aberto` é a câmera principal, no tripé atrás da grade; as outras trabalham na beira da jaula, no ombro
+## de um atleta ou na grua.
+const LIVE := {
+	"aberto": {"fov": 22.0, "pitch": 9.5, "fill": 0.82, "side": 0.10, "hold": 7.4, "hand": 0.0},
+	"lateral": {"fov": 27.0, "pitch": 4.2, "fill": 0.925, "side": 0.44, "hold": 5.0, "hand": 1.0},
+	"fechado": {"fov": 25.0, "pitch": 3.4, "fill": 0.945, "side": 0.60, "hold": 4.4, "hand": 1.0},
+	"ombro": {"fov": 33.0, "pitch": 4.6, "fill": 0.93, "side": 0.86, "hold": 3.2, "hand": 1.2},
+	"grua": {"fov": 29.0, "pitch": 24.0, "fill": 0.70, "side": 0.26, "hold": 4.6, "hand": 0.0},
+	"pegada": {"fov": 23.0, "pitch": 3.6, "fill": 0.90, "side": 0.28, "hold": 4.4, "hand": 0.9},
+}
+## Uma transmissão volta sempre para a câmera principal. O plano do ombro e a grua são tempero.
+const ROTATION := ["lateral", "aberto", "fechado", "aberto", "ombro", "aberto", "lateral", "grua", "aberto", "fechado"]
+## Dois planos seguidos precisam de ângulos bem diferentes; com menos que isto o corte parece um tranco.
+const CUT_ANGLE := 0.42
+## Rumo da câmera nesta tomada, em relação à linha entre os dois, e quanto a dupla gira sem ela acompanhar.
+var _live_side := 0.10
+var _pair_yaw := 0.0
+var _live_yaw := 9.0
+## Quanto o plano fecha da coxa para cima no clinch demorado.
+var _tight := 0.0
+## Quanto a grua já desceu. Quando a troca começa ela termina a descida depressa: golpe não se mostra de longe.
+var _crane := 0.0
+var _tied_for := 0.0
+
+
 func _pick_shot() -> String:
-	var ground := String(brain.st.get("pos", "solto")) == "chao"
+	var pos := String(brain.st.get("pos", "solto"))
 	_shot_n += 1
-	var seq: Array = ["cima", "fechado", "aberto", "cima", "lateral"] if ground else ["aberto", "lateral", "fechado", "aberto", "fechado", "lateral"]
-	return String(seq[_shot_n % seq.size()])
+	if pos == "chao":
+		return String(["cima", "fechado", "aberto", "cima", "lateral"][_shot_n % 5])
+	if pos == "clinch" and _tied_for > 1.5 and _shot != "pegada":
+		return "pegada"
+	var next := String(ROTATION[_shot_n % ROTATION.size()])
+	if next == _shot:
+		_shot_n += 1
+		next = String(ROTATION[_shot_n % ROTATION.size()])
+	# De trás do ombro, colados, um tapa o outro.
+	if next == "ombro" and (pos != "solto" or _apart() < 4.4):
+		next = "aberto" if _shot != "aberto" else "lateral"
+	return next
+
+
+func _apart() -> float:
+	if _figs.size() != 2 or not _figs[0].has("frame_hip"):
+		return 0.0
+	return Vector2(_figs[0].frame_hip.x - _figs[1].frame_hip.x, _figs[0].frame_hip.z - _figs[1].frame_hip.z).length()
+
+
+## O rumo de quem olha a dupla exatamente de lado.
+func _across() -> float:
+	var line: Vector3 = _figs[1].frame_hip - _figs[0].frame_hip
+	if line.x < 0.0:
+		line = -line
+	return clampf(atan2(-line.z, maxf(0.6, line.x)), -0.8, 0.8)
+
+
+## De que lado da dupla entra a câmera desta tomada: longe do ângulo anterior, com o árbitro fora de cima
+## dos dois e, no desempate, de frente para os rostos.
+func _pick_side(shot: String) -> float:
+	var want := float((LIVE[shot] as Dictionary).side)
+	var mid: Vector3 = (_figs[0].frame_hip + _figs[1].frame_hip) * 0.5
+	var best := want
+	var top := -INF
+	for sign_v: float in [1.0, -1.0]:
+		for nudge: float in [-0.12, 0.0, 0.12]:
+			var side := sign_v * (want + nudge)
+			var yaw := _across() + side
+			var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+			var axis := Vector3(sin(yaw), 0.0, cos(yaw))
+			var score := -0.5 * absf(nudge)
+			if absf(yaw - _live_yaw) < CUT_ANGLE:
+				score -= 1.6 * (1.0 - absf(yaw - _live_yaw) / CUT_ANGLE)
+			for f: Dictionary in _figs:
+				if f.has("frame_face"):
+					score += 0.22 * (f.frame_face as Vector3).dot(axis)
+				if not _ref_fig.is_empty() and _ref_fig.root.visible and _ref_fig.has("ground"):
+					var gap := absf(((_ref_fig.ground as Vector3) - (f.frame_hip as Vector3)).dot(right))
+					score -= 0.8 * (1.0 - smoothstep(0.7, 2.0, gap))
+			# Quem está encostado na grade é filmado pelo lado de dentro.
+			score -= 0.02 * absf(mid.x + axis.x * 6.0)
+			if score > top:
+				top = score
+				best = side
+	return best
 
 
 func _bbox() -> AABB:
@@ -2486,21 +2570,39 @@ func _above_crowd(at: Vector3) -> Vector3:
 	return at
 
 
-func _follow_pair(delta: float, cut: bool, yaw: float, aspect: float) -> void:
-	var wide := _shot == "aberto"
-	var close := _shot == "fechado"
+func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
+	var lens: Dictionary = LIVE.get(_shot, LIVE.aberto)
 	var still := AppSettings.reduce_motion
-	var travel := 0.0 if still else smoothstep(0.15, 3.7, _shot_age)
+	var travel := 0.0 if still else smoothstep(0.15, 4.6, _shot_age)
 	var safe: bool = brain._rt < brain._wide_until or brain.st.pos == "chao" or _last_kd
-	# Tripé alto no plano geral. A lateral acompanha a entrada na curta
-	# distância com uma panorâmica e uma aproximação lenta.
-	var pitch := deg_to_rad(10.0 if wide else (4.7 if close else 6.8))
+	_cam.fov = float(lens.fov)
+	if cut:
+		_live_side = _pick_side(_shot)
+		_pair_yaw = _across()
+		_tight = 1.0 if _shot == "pegada" else 0.0
+		_crane = 0.0
+	else:
+		# A dupla gira em volta dela mesma e o operador anda junto, devagar, para um não tapar o outro.
+		_pair_yaw = lerpf(_pair_yaw, _across(), 1.0 - exp(-0.85 * delta))
+	# No clinch parado a lente fecha nos troncos; assim que alguém solta ou derruba ela abre de novo.
+	var holding: bool = _shot == "pegada" and String(brain.st.get("pos", "")) == "clinch" and String(brain._act.get("type", "")) not in ["queda", "solta", "balanca", "kd", "mat_return"]
+	_tight = move_toward(_tight, 1.0 if holding else 0.0, delta * (0.8 if holding else 3.2))
+	if _shot == "grua" and not still:
+		var trading: bool = String(brain._act.get("type", "")) in ["golpe", "queda", "kd"]
+		_crane = move_toward(_crane, 1.0, delta * (1.5 if trading else 0.21))
+		travel = smoothstep(0.0, 1.0, _crane)
+	var yaw := _pair_yaw + _live_side
+	var pitch := deg_to_rad(float(lens.pitch))
 	if still:
 		pitch = deg_to_rad(7.0)
 		yaw = 0.0
 	else:
-		yaw += (0.102 if wide else -0.078) * travel
+		yaw += signf(_live_side) * 0.09 * travel + 0.05 * sin(_t * 0.21)
 		yaw += clampf(brain._pan_lead * 0.062, -0.06, 0.06)
+		if _shot == "grua":
+			# A grua entra do alto e desce até a altura da grade.
+			pitch = lerpf(pitch, deg_to_rad(8.0), travel)
+	_live_yaw = yaw
 	var axis := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	var up := axis.cross(right)
@@ -2510,7 +2612,7 @@ func _follow_pair(delta: float, cut: bool, yaw: float, aspect: float) -> void:
 	for f: Dictionary in _figs:
 		var h := float(f.rig.height_k)
 		crown = maxf(crown, float(f.frame_head.y) + 0.64*h)
-		floor_y = minf(floor_y, minf(f.nl_foot.y, f.fl_foot.y))
+		floor_y = minf(floor_y, lerpf(minf(f.nl_foot.y, f.fl_foot.y), float(f.frame_hip.y) - 1.5 * h, _tight))
 	aim.y = (crown + floor_y) * 0.5
 	if brain._score_visible() and not brain.theater:
 		aim.y -= (crown - floor_y) * 0.028
@@ -2518,16 +2620,21 @@ func _follow_pair(delta: float, cut: bool, yaw: float, aspect: float) -> void:
 		aim.x += brain._pan_lead * 0.69
 	var blend := 1.0 if cut else 1.0 - exp(-7.4 * delta)
 	_cam_look = _cam_look.lerp(aim, blend)
-	var fill := 0.82 if wide else (0.945 if close else 0.903)
+	var fill := float(lens.fill)
 	if still or safe:
-		fill = 0.84
-	elif not wide:
-		fill += 0.022 * travel
+		fill = minf(fill, 0.84)
+	elif _shot == "grua":
+		fill += 0.21 * travel
+	else:
+		fill = minf(0.965, fill + 0.022 * travel)
 	var tv := tan(deg_to_rad(_cam.fov * 0.5))
 	var distance := 0.0
 	for f: Dictionary in _figs:
 		for key: String in FRAME_RADII:
-			var p: Vector3 = f[key] - _cam_look
+			var spot: Vector3 = f[key]
+			if key.ends_with("_foot") and _tight > 0.0:
+				spot = spot.lerp(f.frame_hip as Vector3 + Vector3.DOWN * 1.3 * float(f.rig.height_k), _tight)
+			var p := spot - _cam_look
 			var radius := float(FRAME_RADII[key]) * float(f.rig.height_k)
 			var height := (absf(p.dot(up)) + radius) / fill
 			var width := (absf(p.dot(right)) + radius) / (aspect * 0.91)
@@ -2539,6 +2646,14 @@ func _follow_pair(delta: float, cut: bool, yaw: float, aspect: float) -> void:
 	else:
 		_live_distance = maxf(distance, lerpf(_live_distance, distance, 1.0 - exp(-2.45 * delta)))
 	_cam_pos = _above_crowd(_cam_look + axis * _live_distance)
+
+
+## O balanço da câmera no ombro do operador, na beira da grade. Três ondas lentas que não se repetem juntas.
+func _hand_sway() -> Vector3:
+	if AppSettings.reduce_motion or _scene != "luta" or brain.in_replay() or brain._ended or not LIVE.has(_shot) or _on_mat():
+		return Vector3.ZERO
+	var k := float((LIVE[_shot] as Dictionary).hand)
+	return Vector3(sin(_t * 1.7) + 0.6 * sin(_t * 2.9 + 1.0), 0.8 * sin(_t * 2.1 + 0.4) + 0.5 * sin(_t * 3.7), 0.0) * 0.032 * k
 
 
 ## Replay do golpe: a primeira tomada é baixa, na beira da grade, com a dupla inteira; a segunda
@@ -2643,6 +2758,10 @@ func _on_mat() -> bool:
 
 func _direct(delta: float) -> void:
 	var cut := _snap or _scene != _last_scene
+	if _scene == "luta" and _last_scene != "luta" and not brain._ended and not brain.in_replay():
+		# O round abre com a grua descendo sobre a jaula.
+		_shot = "grua"
+		_shot_left = float(LIVE.grua.hold)
 	_last_scene = _scene
 	_snap = false
 	if _scene == "entrada":
@@ -2674,6 +2793,11 @@ func _direct(delta: float) -> void:
 			_shot_left = 3.0
 		_last_kd = kd
 		_shot_left -= delta
+		_tied_for = _tied_for + delta if String(brain.st.get("pos", "")) == "clinch" else 0.0
+		# Entre um golpe e o próximo da mesma troca não se corta.
+		var lull: bool = brain._act.is_empty() or float(brain._act.get("p", 0)) > 0.94
+		if String(brain.st.get("pos", "solto")) != "chao" and _shot_left > -4.0:
+			lull = lull and brain._queue.is_empty()
 		# A queda inteira e a chegada na lona ficam no plano de lado. A câmera de cima entra depois.
 		var falling := String(brain._act.get("type", "")) in ["queda", "puxa_guarda", "mat_return"] and float(brain._act.get("p", 1.0)) < 0.98
 		_down_for = 0.0 if falling or String(brain.st.get("pos", "solto")) != "chao" else _down_for + delta
@@ -2681,9 +2805,11 @@ func _direct(delta: float) -> void:
 		if ground and not _last_ground and not kd and box.size.y < 7.0:
 			want = "cima"
 			_shot_left = 3.55
-		elif (_shot_left <= 0.0 and (brain._act.is_empty() or float(brain._act.get("p", 0)) > 0.94)) or (_shot == "cima" and not ground) or _shot.begins_with("replay"):
+		elif (_shot_left <= 0.0 and lull) or (_shot == "cima" and not ground) or _shot.begins_with("replay"):
 			want = _pick_shot()
 			_shot_left = 4.5 + float(_shot_n % 3) * 1.5
+			if LIVE.has(want) and String(brain.st.get("pos", "solto")) != "chao":
+				_shot_left = float((LIVE[want] as Dictionary).hold) * (0.86 + 0.14 * float(_shot_n % 3))
 		_last_ground = ground and box.size.y < 7.0
 		# Finalização encaixada: a lente desce para a beira da lona e fica no aperto.
 		var squeeze: bool = String(brain._act.get("type", "")) == "aperta" or String(brain._act.get("type", "")) == "fin" and bool(brain._sub.get("lock", false)) and float(brain._act.get("p", 0.0)) > 0.7
@@ -2710,7 +2836,7 @@ func _direct(delta: float) -> void:
 		yaw += minf(_shot_age,3.5) * 0.055
 	if _scene == "luta" and not rep and not brain._ended and _shot != "cima":
 		# O operador acompanha a roda da luta em volta da grade, então os dois rostos aparecem.
-		yaw += 0.42 * sin(_t * 0.19) + 0.22 * sin(_t * 0.083 + 1.3)
+		yaw += 0.26 * sin(_t * 0.19) + 0.14 * sin(_t * 0.083 + 1.3)
 	if cut:
 		_side = 0.0
 		if _scene == "luta" and _shot != "cima" and _on_mat():
@@ -2771,9 +2897,12 @@ func _direct(delta: float) -> void:
 	var aspect := maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y)))
 	var live := _scene == "luta" and not brain.boxing and not rep and not brain._ended
 	if live and _shot != "cima" and not _last_ground and box.size.y > 5.5:
-		_cam.fov = 25.0
-		_follow_pair(delta, cut or _live_distance <= 0.0, yaw, aspect)
+		_follow_pair(delta, cut or _live_distance <= 0.0, aspect)
 		return
+	# A dupla caiu: a câmera segue do ângulo em que já estava, sem girar em volta dela.
+	if _live_distance > 0.0 and live and _shot != "cima" and not cut:
+		_side += _live_yaw - yaw
+		yaw = _live_yaw
 	# No retorno à lente aberta, preserve a escala aparente antes de
 	# interpolar a posição. Assim o início da queda não salta de zoom.
 	if _live_distance > 0.0:
@@ -2814,7 +2943,9 @@ func _direct(delta: float) -> void:
 	var tgt := c + dirv * dist
 	tgt.y = maxf(tgt.y, 0.8)
 	tgt = _above_crowd(tgt)
-	var k := 1.0 if cut else 1.0 - exp(-6.2 * delta)
+	# Na queda o operador corre junto; com a mão pesada os dois saíam pelo lado do quadro.
+	var rush: bool = live and String(brain._act.get("type", "")) in ["queda", "mat_return", "puxa_guarda", "kd"]
+	var k := 1.0 if cut else 1.0 - exp(-(13.0 if rush else 6.2) * delta)
 	_cam_pos = _cam_pos.lerp(tgt, k)
 	_cam_look = _cam_look.lerp(c, k)
 
@@ -2829,11 +2960,14 @@ func _process(delta: float) -> void:
 	_t += delta
 	_dt = delta
 	_fans.set_shader_parameter(&"reaction", brain.audience_cue())
-	_bowl.tick(_t, brain.audience_cue())
+	# Lente longa e plano fechado tiram a torcida de foco; no plano aberto ela volta a ficar nítida.
+	var reach := _cam_pos.distance_to(_cam_look)
+	_bowl.tick(_t, brain.audience_cue(), 1.0 + 3.4 * smoothstep(34.0, 14.0, reach) if AppSettings.cinema else 1.0)
 	_stage_cast()
 	_direct(delta)
 	var shake := Vector3.ZERO if AppSettings.reduce_motion else Vector3(sin(_t * 70.0), cos(_t * 53.0), 0) * brain._shake * 0.34
-	_cam.look_at_from_position(_cam_pos + shake, _cam_look + shake * 0.5)
+	var sway := _hand_sway()
+	_cam.look_at_from_position(_cam_pos + shake + sway, _cam_look + shake * 0.5 + sway * 2.0)
 	var cflat := Vector3(_cam_pos.x, 0, _cam_pos.z)
 	var lflat := Vector3(_cam_look.x, 0, _cam_look.z)
 	var outside := cflat.length() > _oct * 0.8

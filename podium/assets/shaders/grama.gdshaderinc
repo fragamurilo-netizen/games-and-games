@@ -1,5 +1,6 @@
 // Gramado: cor, faixas de corte e desgaste, usados pelo piso (floor.gdshader) e pelas cascas da grama 3D
 // (grama3d.gdshader), para as duas camadas baterem na cor e emendarem ao longe.
+#include "surface_filter.gdshaderinc"
 uniform int kind = 0;
 uniform vec3 col : source_color = vec3(0.5);
 uniform vec3 col2 : source_color = vec3(0.4);
@@ -21,12 +22,13 @@ float fb(vec2 p) { return 0.55 * n(p) + 0.3 * n(p * 2.1 + 3.0) + 0.15 * n(p * 4.
 float turf_stripe(vec2 p) {
 	if (corte == 2) { return 0.5; }
 	float s = dot(p, dir) / (5.25 * scale);
-	float w = fwidth(s);
+	float w = max(0.00001, 0.5 * fwidth(s));
 	float a = smoothstep(0.25 - w, 0.25 + w, abs(fract(s * 0.5) - 0.5));
 	if (corte == 1) {
 		float s2 = dot(p, vec2(-dir.y, dir.x)) / (5.25 * scale);
-		float w2 = fwidth(s2);
-		a = abs(a - smoothstep(0.25 - w2, 0.25 + w2, abs(fract(s2 * 0.5) - 0.5)));
+		float w2 = max(0.00001, 0.5 * fwidth(s2));
+		float b = smoothstep(0.25 - w2, 0.25 + w2, abs(fract(s2 * 0.5) - 0.5));
+		a = a + b - 2.0 * a * b;
 	}
 	return a;
 }
@@ -43,11 +45,31 @@ float turf_wear(vec2 p) {
 vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
 	vec3 c;
 	if (kind == 9) {
+		// capim solto: manchas de dezenas de metros, mais secas nas partes altas, trevo escuro nas úmidas e tufos por cima.
+		// Sem elas o campo vira um tapete de uma cor só visto do alto.
+		float larga = fb(p * 0.021 + 5.0);
+		float media = fb(p * 0.087 + 1.7);
+		float miuda = fb(p * 0.43 + 9.1);
 		c = mix(col, col2, fb(p * 0.12));
-		c *= 0.85 + 0.3 * fb(p * 1.7);
+		float seco = smoothstep(0.50, 0.68, larga * 0.52 + media * 0.34 + miuda * 0.22);
+		float luz = dot(c, vec3(0.30, 0.59, 0.11));
+		c = mix(c, luz * vec3(1.62, 1.30, 0.58), seco * 0.58);
+		float trevo = smoothstep(0.54, 0.70, fb(p * 0.047 + 31.0) * 0.62 + miuda * 0.40) * (1.0 - seco);
+		c = mix(c, c * vec3(0.62, 0.84, 0.66), trevo * 0.72);
+		c *= 0.80 + 0.40 * fb(p * 1.7);
+		c *= 1.0 + (n(p * vec2(5.2, 5.6) + 3.0) - 0.5) * 0.30 * mid;
 		c *= 1.0 + (n(p * vec2(70.0, 70.0)) - 0.5) * 0.6 * near;
 	} else {
-		c = mix(col, col2, mix(0.5, st, 0.75));
+		// Faixas na direção de corte, com sobreposição dos rolos,
+		// falhas de irrigação e variação de vigor que persistem no plano geral.
+		float row = dot(p, dir);
+		float line = dot(p, vec2(-dir.y, dir.x));
+		float roller = n(vec2(row * 1.4, line * 0.048) + 17.0);
+		float vigor = n(p * 0.27 + 11.5) * 0.58 + n(p * 1.6 + 2.7) * 0.42;
+		float pitch = (corte == 2 ? 0.0 : 0.10) * (roller - 0.5);
+		c = mix(col, col2, mix(0.5, st, 0.63) + pitch);
+		c *= mix(vec3(1.10, 0.87, 0.78), vec3(0.85, 1.12, 1.18), vigor);
+		c *= 0.94 + 0.12 * roller;
 		c *= 0.93 + 0.14 * fb(p * 0.6);
 		// manchas largas de tom (adubo, sombra de nuvem passada, rega desigual) para não virar verde liso ao longe
 		c *= 0.92 + 0.16 * fb(p * 0.045 + 13.0);
@@ -76,8 +98,8 @@ float turf_lean(vec2 p, float st, vec2 cam) {
 	float a = dot(vd, dir);
 	if (corte == 1) { a = a * 0.6 + dot(vd, vec2(-dir.y, dir.x)) * 0.4; }
 	// de cima (perto da câmera, olhando para baixo) quase não muda; rasante, muda muito
-	float k = 0.20 * smoothstep(1.0, 14.0, l);
+	float k = 0.14 * smoothstep(1.0, 14.0, l);
 	return 1.0 - k * s * a;
 }
-// Visibilidade das lâminas pela distância: 1 de perto, 0 quando a touceira fica menor que um pixel e meio.
-float turf_vis(float px, float c) { return clamp((c * 1.5 - px) / c, 0.0, 1.0); }
+// Cada casca se recolhe antes de um pixel cobrir uma touceira inteira.
+float turf_vis(float px, float c) { return 1.0 - smoothstep(0.32 * c, 1.10 * c, px); }

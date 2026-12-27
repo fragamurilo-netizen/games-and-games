@@ -156,7 +156,7 @@ static func hoop_clock(h: Dictionary, sec: float) -> void:
 
 ## Acabamento de uma trave já montada: fitas que prendem a rede nos postes e no travessão, estacas no chão, suportes
 ## traseiros com cabo (futebol), luvas na base, flutuadores (polo). gw = meia largura, gh = altura, bk = fundo com sinal.
-static func goal_trim(parent: Node3D, kind: String, gw: float, gh: float, bk: float, y: float, z: float) -> void:
+static func goal_trim(parent: Node3D, kind: String, gw: float, gh: float, bk: float, y: float, z: float, pf := Vector2(0.45, 0.92)) -> void:
 	var b := Build.new()
 	var sg := signf(bk)
 	# fitas brancas a cada palmo, abraçando o poste por trás
@@ -216,8 +216,7 @@ static func goal_trim(parent: Node3D, kind: String, gw: float, gh: float, bk: fl
 			b.color(Color("#2a2d36"), 0.7).mat("borracha")
 			b.cyl(foot, foot + Vector3(0, 0.04, 0), 0.07, 10)
 			b.color(Color("#e8e8ec"), 0.7).mat("tecido")
-			b.cyl(top, Vector3(signf(x) * gw, y + gh * 0.92, z + bk * 0.45), 0.008, 4)
-			b.cyl(top, Vector3(signf(x) * gw, y + gh, z), 0.006, 4)
+			b.cyl(top, Vector3(signf(x) * gw, y + gh * pf.y, z + bk * pf.x), 0.008, 4)
 	elif kind == "handebol":
 		# sapatas que travam o gol no piso
 		b.color(Color("#3a3d46"), 0.5).mat("ferro")

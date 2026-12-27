@@ -21,6 +21,7 @@ const SCREENS := {
 	"market": "res://scripts/ui/screens/market_screen.gd",
 	"gym": "res://scripts/ui/screens/gym_screen.gd",
 	"fighter": "res://scripts/ui/screens/fighter_screen.gd",
+	"fighter_stats": "res://scripts/ui/screens/fighter_stats_screen.gd",
 	"real_catalog": "res://scripts/ui/screens/real_catalog_screen.gd",
 	"world_editor": "res://scripts/ui/screens/world_editor_screen.gd",
 	"records": "res://scripts/ui/screens/records_screen.gd",

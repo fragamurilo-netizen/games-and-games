@@ -15,12 +15,11 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(ev["id"]) + str(sd))
 	var n := int(ev.get("n", 8))
-	var forte := str(ev.get("forte", ""))
 	var pool: Array = []
 	for c: Dictionary in DB.countries:
 		if c["cod"] == mine:
 			continue
-		var w := float(c["nivel"]) + (6.0 if forte in c["fortes"] else 0.0) + rng.randf() * 3.0
+		var w := float(c["nivel"]) * 0.8 + 9.0 * DB.tradicao(ev, c["cod"]) + rng.randf() * 2.0
 		pool.append([w * rng.randf_range(0.55, 1.0), c["cod"]])
 	pool.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var out: Array = [person(ev, mine, sd)]
@@ -35,25 +34,58 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}) -> Array:
 	return out
 
 
-static func person(ev: Dictionary, cod: String, sd: int) -> Dictionary:
+## k: 0 é o titular do país; 1 e 2, as outras vagas nas provas que aceitam mais de um atleta por delegação.
+static func person(ev: Dictionary, cod: String, sd: int, k := 0) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s|%s|%d" % [ev["id"], cod, sd])
+	rng.seed = hash("%s|%s|%d" % [ev["id"], cod, sd] + ("" if k == 0 else "|%d" % k))
 	var sx := str(ev.get("sexo", "m"))
 	if sx == "x":
 		sx = "m" if rng.randf() < 0.5 else "f"
-	return Person.create(cod, sx, str(ev.get("corpo", "leve")), rng, str(ev.get("forte", "")), str(ev.get("id", "")))
+	var p := Person.create(cod, sx, str(ev.get("corpo", "leve")), rng, str(ev.get("forte", "")), str(ev.get("id", "")))
+	if k > 0:
+		p["forca"] = clampf(float(p["forca"]) - 0.025 * k, 0.3, 1.0)     # segundo e terceiro do país
+		p["vaga"] = k
+	p["mundo"] = sd                      # a edição a que ele pertence: é dela que sai o passado (Historico)
+	Atributos.prepara(p, ev, sd)
+	return p
 
 
-## Companheiros de equipe de p (mesmo país). sexos: lista opcional.
-static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = []) -> Array:
+# Ordem de _side, sem a vaga ocupada pelo titular da seleção. Nos
+# esportes sem posições fixas permanece o sorteio da modalidade.
+const ROLES := {
+	"futebol": ["goleiro", "lateral", "defensor", "defensor", "lateral", "meio", "meio", "meio", "atacante", "atacante"],
+	"futsal": ["goleiro", "defensor", "meio", "meio"],
+	"areia": ["goleiro", "defensor", "meio", "meio"],
+	"handebol": ["goleiro", "ala", "meio", "meio", "ala", "pivo"],
+	"polo": ["goleiro", "ala", "defensor", "defensor", "ala", "atacante"],
+	"lacrosse": ["goleiro", "defensor", "defensor", "atacante", "atacante"],
+	"basquete": ["armador", "ala", "ala", "pivo"],
+	"3x3": ["ala", "pivo"],
+	"volei": ["armador", "pivo", "ala", "libero", "ala"],
+}
+
+
+## Companheiros de equipe de p (mesmo país). sexos e funcoes (chaves de Atributos.FUNCOES): listas opcionais.
+static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoes: Array = []) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(p["semente"])
+	var ev := {"id": str(p.get("prova_id", ""))}
+	var mod := str(p.get("mod", Atributos.modalidade(ev)))
+	ev["mod"] = mod
+	if funcoes.is_empty():
+		var lineup := "3x3" if str(ev.id).begins_with("b3_") else ("futebol" if mod == "hoquei" else mod)
+		funcoes = ROLES.get(lineup, [])
 	var out: Array = []
 	for i in n:
 		var q := Person.create(p["pais"], sexos[i] if i < sexos.size() else p["sexo"], tipo, rng,
 			str(p.get("modalidade", "")), str(p.get("prova_id", "")))
 		q["eu"] = p["eu"]
-		q["forca"] = p["forca"]
+		q["mundo"] = int(p.get("mundo", 1))
+		q["forca"] = p.get("forca_base", p["forca"])
+		if i < funcoes.size():
+			q["funcao"] = funcoes[i]
+		Atributos.prepara(q, ev, int(p["semente"]))
+		q["forca"] = p["forca"]          # a força do time é uma só; quem difere são os atributos
 		q["num"] = 2 + i * 3 + rng.randi() % 3
 		out.append(q)
 	return out

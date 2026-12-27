@@ -8,7 +8,9 @@ extends RefCounted
 ## não muda resultado nenhum.
 
 const SECS := 9.0                  # quanto o gravador guarda
-const HAND_BYTES := 8
+const HAND_BYTES := 22
+
+static var _dedos := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 static var rec: Replay             # gravador da prova em curso, para os ganchos fx() e som()
 static var playing := false        # um replay está na tela: os ganchos não gravam
 
@@ -26,6 +28,8 @@ var _mesh: Array = []              # última malha vista (vara, corda do arco: a
 var _dyn: Array = []               # os que já se moveram; a posição na lista vale para todos os quadros
 var _dyn0: Array = []              # onde estavam antes do primeiro movimento
 var _mdyn: Array = []
+var _mdyn0: Array = []
+var _watch_mesh: PackedByteArray = []
 var _sks: Array = []
 var _nets: Array = []
 var _active_net := {}
@@ -33,6 +37,8 @@ var _surface_source := false
 var _dirty := true
 var _turn := 0
 var _live := {}
+var _bola: Node3D                  # bola da prova, para o caminho desenhado no replay
+var _bola_de := false
 var _i := 0
 var _ev := 0
 var _shown := -INF
@@ -41,6 +47,8 @@ var _shown := -INF
 func _init(p_root: Node3D) -> void:
 	root = p_root
 	_surface_source = root.has_method("replay_surface") and root.has_method("display_surface")
+	if root is Sport and str((root as Sport).ev.get("script", "")) in Rastro.USA:
+		_bola_de = true
 	rec = self
 
 
@@ -55,6 +63,8 @@ func clear() -> void:
 	_dyn.clear()
 	_dyn0.clear()
 	_mdyn.clear()
+	_mdyn0.clear()
+	_watch_mesh.clear()
 	_sks.clear()
 	_nets.clear()
 	_active_net.clear()
@@ -84,6 +94,7 @@ func _scan() -> void:
 		_cand.append(d)
 		_last.append(d.transform)
 		_is_dyn.append(0)
+		_watch_mesh.append(int(d is MeshInstance3D))
 		_mesh.append((d as MeshInstance3D).mesh if d is MeshInstance3D else null)
 		if d is Skeleton3D:
 			_sks.append(d)
@@ -100,6 +111,9 @@ func record(dt: float, cam: TvCam) -> void:
 	var us := Time.get_ticks_usec()
 	if _dirty:
 		_scan()
+		if _bola_de:
+			var b: Variant = root.get("ball")
+			_bola = b as Node3D if b is Node3D else null
 	# quem começou a se mover entra na lista dos gravados. Filhos diretos da prova (atletas, bolas) são vistos a cada
 	# quadro; o resto, um pedaço por vez
 	_turn = (_turn + 1) % 6
@@ -113,12 +127,19 @@ func record(dt: float, cam: TvCam) -> void:
 				_is_dyn[i] = 1
 				_dyn.append(n)
 				_dyn0.append(_last[i])
-		if _mesh[i] != null and (n as MeshInstance3D).mesh != _mesh[i]:
+		# Uma vara ainda guardada tem malha nula. Esse também é um estado do replay.
+		if _watch_mesh[i] and (n as MeshInstance3D).mesh != _mesh[i]:
+			_watch_mesh[i] = 0
+			_mdyn0.append(_mesh[i])
 			_mesh[i] = null
 			_mdyn.append(n)
 	var f := _grab()
 	f["t"] = clock
 	f["at"] = cam.at
+	if root is TeamSport or root is Volley:
+		f["ball"] = root.bp
+	elif _bola != null and is_instance_valid(_bola):
+		f["ball"] = _bola.global_position
 	f["eye"] = cam.pos
 	f["z"] = cam.zoom
 	# O pedido da prova pode ser diferente da imagem que o jogador viu na TV.
@@ -152,7 +173,7 @@ func _grab(with_faces := true) -> Dictionary:
 	var faces := PackedByteArray()
 	if with_faces:
 		faces.resize(_sks.size() * FaceRig.TOTAL)
-	# Muitos atletas usam oito bytes por par de mãos. No único quadro
+	# Muitos atletas usam 22 bytes por par de mãos. No único quadro
 	# salvo para restaurar a cena, preserva todas as rotações sem perda.
 	var many := with_faces and _sks.size() > 10
 	var hands := PackedByteArray()
@@ -193,27 +214,37 @@ func _grab(with_faces := true) -> Dictionary:
 	return frame
 
 
-## Os quatro controles por mão reconstroem as falanges com a anatomia
+## Os onze controles por mão reconstroem as falanges com a anatomia
 ## do próprio atleta. A abertura é o único canal com sinal.
 static func _capture_hands(a: Athlete, dst: PackedByteArray, offset: int) -> void:
 	for s in 2:
-		var j := offset + s * 4
+		var j := offset + s * 11
 		dst[j] = clampi(roundi(a._grip[s] * 255.0), 0, 255)
 		dst[j + 1] = clampi(roundi(a._spread[s] * 127.0) + 127, 0, 254)
 		dst[j + 2] = clampi(roundi(a._fist[s] * 255.0), 0, 255)
 		dst[j + 3] = clampi(roundi(a._point[s] * 255.0), 0, 255)
+		dst[j + 4] = maxi(0, Maos.NOMES.find(a.maos.forma[s]))
+		dst[j + 5] = clampi(roundi(a.maos.peso[s] * 255.0), 0, 255)
+		for f in 5:
+			dst[j + 6 + f] = clampi(roundi(a.maos.vivo[s * 5 + f] * 2.0) + 127, 0, 254)
 
 
 ## A câmera lenta interpola também a abertura e o fechamento. Não
 ## escreve nos controles da partida, que continuam no instante ao vivo.
 static func _display_hands(a: Athlete, first: PackedByteArray, next: PackedByteArray, offset: int, u: float) -> void:
 	for s in 2:
-		var j := offset + s * 4
+		var j := offset + s * 11
 		var grip := lerpf(first[j], next[j], u) / 255.0
 		var spread := (lerpf(first[j + 1], next[j + 1], u) - 127.0) / 127.0
 		var fist := lerpf(first[j + 2], next[j + 2], u) / 255.0
 		var point := lerpf(first[j + 3], next[j + 3], u) / 255.0
-		Athlete.HandPose.apply(a.sk, a.body["L"]["phalanges"], s, grip, spread, fist, point)
+		# na troca de formato, um dos dois quadros já está com peso perto de zero
+		var de := first if first[j + 5] >= next[j + 5] else next
+		var forma: String = Maos.NOMES[mini(de[j + 4], Maos.NOMES.size() - 1)]
+		var fw := (lerpf(first[j + 5], next[j + 5], u) if first[j + 4] == next[j + 4] else float(de[j + 5]) * absf(1.0 - 2.0 * u)) / 255.0
+		for f in 5:
+			_dedos[s * 5 + f] = (lerpf(first[j + 6 + f], next[j + 6 + f], u) - 127.0) * 0.5
+		Athlete.HandPose.apply(a.sk, a.body["L"]["phalanges"], s, grip, spread, fist, point, forma, fw, _dedos)
 
 
 # ------------------------------------------------------------------ ganchos
@@ -274,10 +305,13 @@ func seek(c: Dictionary, t: float, speed: float, sound := true) -> void:
 	_shown = t
 	if _i >= f.size() or float(f[_i]["t"]) > t:
 		_i = 0
-	while _i < f.size() - 2 and float(f[_i + 1]["t"]) <= t:
+	while _i < f.size() - 1 and float(f[_i + 1]["t"]) <= t:
 		_i += 1
 	var a: Dictionary = f[_i]
 	var b: Dictionary = f[mini(_i + 1, f.size() - 1)]
+	# A troca de plano tem de trocar corpo, esqueleto, adereços e rede juntos.
+	if a.get("cut") != b.get("cut"):
+		b = a
 	var span := float(b["t"]) - float(a["t"])
 	_put(a, b, clampf((t - float(a["t"])) / span, 0, 1) if span > 0.0001 else 0.0)
 	var ev: Array = c["e"]
@@ -345,15 +379,18 @@ func _put(a: Dictionary, b: Dictionary, u: float) -> void:
 		var x: Transform3D = ax[i]
 		if i < bx.size() and bx[i] != null:
 			var y: Transform3D = bx[i]
-			# salto grande entre dois quadros é troca de lugar, não movimento
-			if x.origin.distance_squared_to(y.origin) < 4.0:
+			# A 30 Hz uma bola rápida pode andar mais de dois metros.
+			# Separar o alcance de equipamentos do de um corpo em movimento.
+			var seconds := maxf(rate, float(b.get("t", clock)) - float(a.get("t", clock)))
+			var reach := maxf(2.0, seconds * (28.0 if n is Athlete else 115.0))
+			if x.origin.distance_squared_to(y.origin) <= reach * reach and a["v"][i] == b["v"][i]:
 				x = _mix(x, y, u)
 		(n as Node3D).transform = x
 		(n as Node3D).visible = a["v"][i] == 1
 	var am: Array = a["m"]
-	for i in mini(am.size(), _mdyn.size()):
+	for i in _mdyn.size():
 		if is_instance_valid(_mdyn[i]):
-			(_mdyn[i] as MeshInstance3D).mesh = am[i]
+			(_mdyn[i] as MeshInstance3D).mesh = am[i] if i < am.size() else _mdyn0[i]
 	var ap: Array = a["p"]
 	var bp: Array = b["p"]
 	var af: PackedByteArray = a["faces"]
@@ -434,6 +471,8 @@ static func look_at(c: Dictionary, t: float) -> Array:
 			lo = m
 		else:
 			hi = m
+	if t >= float(f[hi]["t"]):
+		lo = hi
 	return [f[lo]["at"], f[lo]["eye"], f[lo]["z"], lo]
 
 
@@ -445,7 +484,7 @@ static func original(c: Dictionary, t: float, camera: TvCam) -> void:
 	var a: Dictionary = frames[i]
 	var b: Dictionary = frames[mini(i + 1, frames.size()-1)]
 	var u := clampf((t - float(a["t"])) / maxf(0.0001, b["t"] - a["t"]), 0, 1)
-	if a["cut"] != b["cut"]:
+	if a.get("cut") != b.get("cut"):
 		u = floorf(u)
 	camera.global_transform = (a["live"] as Transform3D).interpolate_with(b["live"], u)
 	camera.fov = lerpf(a["lens"], b["lens"], u)

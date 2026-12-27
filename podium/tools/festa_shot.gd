@@ -1,12 +1,15 @@
 extends Node
 ## Fotografa só o fim de uma prova (roda, cumprimento, abraço), sem jogar até lá: rápido para conferir a cena.
-## bash tools/run.sh --foto festa_shot --ev=tenis_m,basq_m --t=1.4,5 [--perde] [--sd=1] --out=/tmp/f
+## bash tools/run.sh --foto festa_shot --ev=tenis_m,basq_m --t=1.4,5 [--pre=20 passos antes do fim] [--perde] [--sd=1] --out=/tmp/f
 func _ready() -> void:
 	var a := {}
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and not s.begins_with("--tool"):
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1) if "=" in s else "1"
 	Save.dry = true
+	Gfx.level = int(a.get("q", 1))
+	Stage.quality = mini(Gfx.level, 2)
+	RenderingServer.render_loop_enabled = false      # só o quadro da foto custa
 	TvCam.mode = 0
 	Diretor.force = true
 	Sport.draw_anim = true
@@ -31,7 +34,7 @@ func _ready() -> void:
 		s.phase = "intro"
 		s.cine._abriu = true
 		s.start_play()
-		for i in 90:
+		for i in int(a.get("pre", 90)):
 			Ctl.poll()
 			s.step(1.0 / 60.0)
 		if s is Duel:
@@ -54,9 +57,12 @@ func _ready() -> void:
 					Cloth.tick()
 			s.cine.tela.set_process(false)
 			s.cine.tela._process(1.0 / 60.0)
-			for i in 2:
+			RenderingServer.render_loop_enabled = true
+			for i in 3:
 				await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("%s_%s_%d.jpg" % [a.get("out", "/tmp/f"), id, roundi(w * 10.0)], 0.9)
+			RenderingServer.render_loop_enabled = false
+			print("foto %s %.1f s" % [id, w])
 		hud.queue_free()
 		s.queue_free()
 		await get_tree().process_frame

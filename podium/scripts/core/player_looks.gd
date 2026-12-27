@@ -2,8 +2,8 @@ class_name PlayerLooks
 extends RefCounted
 ## Um titular opcional por categoria. Só o atleta controlado pelo jogador recebe
 ## o visual. O elenco, a força, o país e a semente da competição vêm da prova.
-const SLOTS := ["f1", "m1", "f2", "m2", "f3", "m3"]
-const FIELDS := ["nome", "sobrenome", "traco", "spec", "visual"]
+const SLOTS := ["f1", "m1", "f2", "m2", "f3", "m3", "f4", "m4", "f5", "m5"]
+const FIELDS := ["nome", "sobrenome", "traco", "spec", "visual", "mao", "festa"]
 
 
 static func read(slot: String) -> Dictionary:
@@ -17,7 +17,8 @@ static func active(sex: String) -> String:
 static func store(slot: String, p: Dictionary) -> void:
 	var card := {}
 	for field: String in FIELDS:
-		card[field] = p[field]
+		if p.has(field):
+			card[field] = p[field]
 	Save.d["atletas"][slot] = card.duplicate(true)
 	select(slot)
 

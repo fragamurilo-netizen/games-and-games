@@ -231,17 +231,19 @@ func _park(i: int) -> void:
 		bars.erase(i)
 	a.layers = {}
 	a.grip = [0.3, 0.3]
-	a.position = Vector3(5.4 + (i % 4) * 2.6 + (0.9 if i >= 4 else 0.0), 0.05 if i < 4 else 0.0, -7.6 if i < 4 else -6.3)
-	a.rotation.y = -0.5 + (i % 3) * 0.2
+	var spot := Vector3(5.4 + (i % 4) * 2.6 + (0.9 if i >= 4 else 0.0), 0.05 if i < 4 else 0.0, -7.6 if i < 4 else -6.3)
+	var facing := -0.5 + (i % 3) * 0.2
+	if phase != "intro":
+		leave_mark(i, spot, facing, Vector3.INF, [Vector3(3.3, SH, -2.6), Vector3(6.0, SH, -3.0), Vector3(7.5, 0, -3.0)])
+		return
+	a.position = spot
+	a.rotation.y = facing
 	a.play("parado")
 	a.fidget()
 
 
 ## Põe o atleta na plataforma com a barra carregada.
 func _enter(i: int, w: int) -> void:
-	for k in ath.size():
-		if k != i and ath[k].position.y > 0.5:
-			_park(k)
 	var a := ath[i]
 	a.emote_stop()
 	a.position = Vector3(0, PY, 0)
@@ -376,12 +378,23 @@ func _next() -> void:
 	cur = int(q[0])
 	bar_w = maxi(bar_w, int(decl[cur]))
 	_board()
-	if cur == me:
-		_call_me()
-	elif not quick and _worth(cur, q):
-		_rival_scene(cur)
-	else:
+	if cur != me and (quick or not _worth(cur, q)):
 		_rival_quick(cur)
+		return
+	st = "entrada"
+	for k in ath.size():
+		if k != cur and bars.has(k):
+			_park(k)
+	# Mesma escada da passarela de carpete. Quem desce usa o outro lado.
+	var path: Array[Vector3] = []
+	var p := ath[cur].position
+	if p.y < SH - 0.04:
+		if p.z < -3.65:
+			path.append(Vector3(7.5, 0, -2.2))
+		path.append(Vector3(6.0, SH, -2.2))
+	if p.x > 3.4:
+		path.append(Vector3(3.3, SH, -2.0))
+	approach(cur, Vector3(0, PY, 0), 0.0, _call_me if cur == me else _rival_scene.bind(cur), Vector3.INF, path)
 
 
 ## Vale mostrar em cena? Quem levanta logo antes do jogador e, depois que ele termina, a última de quem briga pelo pódio.
@@ -399,7 +412,11 @@ func _worth(i: int, q: Array) -> bool:
 
 
 func _chance(i: int, w: int) -> float:
-	return clampf(0.97 - maxf(0.0, float(w) / _top(i) - 0.94) * 5.5, 0.12, 0.97)
+	# Puxada rápida ajuda a tirar a barra da plataforma, mas a
+	# oscilação na recepção pesa mais ao se aproximar do limite.
+	var load_k := float(w) / _top(i)
+	var balance := lerpf(0.025,-0.065,smoothstep(0.94,1.02,load_k)) * athlete_plan(i)
+	return clampf(0.97 + balance - maxf(0.0, load_k - 0.94) * 5.5, 0.12, 0.99)
 
 
 func _record(i: int, w: int, ok: bool) -> void:
@@ -422,7 +439,7 @@ func _plan(i: int, w: int, ok: bool) -> void:
 	var top := _top(i)
 	var d := w
 	if ok:
-		d = w + (rng.randi_range(2, 4) if n == 1 else rng.randi_range(1, 3))
+		d = w + (rng.randi_range(2, 4) if n == 1 else rng.randi_range(1, 3)) + int(athlete_plan(i))
 	elif rng.randf() < 0.25:
 		d = w + 1
 	if ph == 1 and n == 2 and _best(i, 0) > 0:
@@ -499,10 +516,12 @@ func _rival_tick() -> void:
 		if ok:
 			Sfx.play("buzina", 0.4)
 			cheer(0.45)
-			ath[i].play("comemorar_pulo", {"blend": 0.3})
+			ath[i].play("parado", {"blend": 0.3})
+			after(0.25, _reage.bind(i, int(rv["w"]), true))
 		else:
 			Sfx.aww(0.35)
 			_fall(ath[i])
+			after(1.35, _reage.bind(i, int(rv["w"]), false))
 		_record(i, int(rv["w"]), ok)
 		last_line = "%s  ·  %d kg  ·  %s" % [str(people[i]["sobrenome"]).to_upper(), int(rv["w"]), "VALEU" if ok else "NÃO VALEU"]
 		after(2.0, _next)
@@ -759,7 +778,8 @@ func _tick(dt: float) -> void:
 				_pose(me, _seq_pose())
 			if st_t > 0.9 and not drop:
 				_release()
-				A().play("comemorar_pulo", {"blend": 0.3})
+				A().play("parado", {"blend": 0.3})
+				after(0.25, _reage.bind(me, int(decl[me]), true))
 		"rival":
 			_rival_tick()
 	if drop and bars.has(cur):
@@ -785,6 +805,17 @@ func _tick(dt: float) -> void:
 func _mmss(s: float) -> String:
 	var v := maxi(0, int(ceilf(s)))
 	return "%d:%02d" % [v / 60, v % 60]
+
+
+## Barra largada: peso perto do limite ou que põe na frente é festa; a última tentativa perdida pesa mais que a primeira.
+func _reage(i: int, w: int, ok: bool) -> void:
+	if not Sport.draw_anim or phase != "play" and i != me:
+		return
+	var nota := -0.95 if _n(i) >= 3 else -0.55
+	if ok:
+		var lider := int((standings()[0] as Dictionary).get("i", -1)) == i
+		nota = 1.0 if lider and _n(i) >= 2 or i == me and float(w) >= _limit() * 0.98 else (0.6 if _n(i) >= 2 else 0.4)
+	Reage.lance(ath[i], nota)
 
 
 func _release() -> void:
@@ -835,6 +866,7 @@ func _fail(why: String, keep := false) -> void:
 		_fall(A())
 	else:
 		A().layers = {}
+	after(1.35, _reage.bind(me, int(decl[me]), false))
 	hud.say(why, "NÃO VALEU · %d kg" % int(decl[me]), Hud.CORAL, 2.2)
 	Sfx.aww(0.6)
 	_record(me, int(decl[me]), false)
@@ -947,6 +979,8 @@ func _hud(h: Hud) -> void:
 		return
 	h.board("ARRANCO" if ph == 0 else "TOTAL", standings())
 	h.clock("%d kg" % bar_w if bar_w > 0 else "—", ("ARREMESSO" if ph == 1 else "ARRANCO") + " · NA BARRA")
+	if st == "entrada":
+		h.hint("Segure {a} para acelerar a entrada", h.H - 50, 22)
 	# ordem da barra
 	var q := _pending()
 	var x := h.W - 48.0

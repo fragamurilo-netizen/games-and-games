@@ -57,7 +57,9 @@ func _setup() -> void:
 	for i in ath.size():
 		ath[i].visible = i == me
 	A().grip = [0.15, 0.15]
-	_advance_to(5.0)
+	x = 6.0 * s.mar.lado
+	col = 118.0
+	_advance_to(4.2)
 	_place(0.0)
 
 
@@ -163,7 +165,12 @@ func _begin(_n: int) -> void:
 	vx = 0.0
 	vc = 0.0
 	spin = 0.0
-	_advance_to(4.2)
+	if _n > 0:
+		# A próxima onda ocorre em outro instante da bateria.
+		_advance_to(4.2)
+		_place(0.0)
+		_tick_cam()
+		cam.cut(cam.pos, cam.at, cam.zoom)
 	A().visible = true
 	board.visible = true
 
@@ -255,7 +262,7 @@ func _ride(dt: float) -> void:
 			_score_move("Tubo", minf(4.2 + tube_now * 1.7, 9.6))
 		tube_now = 0.0
 		if gap < 1.0:
-			bal -= dt * (0.55 if Ctl.held("b") else 1.1) * byd(0.7, 1.0, 1.25) / ease_k()
+			bal -= dt * (1.0 - 0.30 * Ctl.aid(Ctl.Aid.BALANCE)) * (0.55 if Ctl.held("b") else 1.1) * byd(0.7, 1.0, 1.25) / ease_k()
 	if gap < -5.0:
 		bal -= dt * 2.0
 	bal = minf(1.0, bal + dt * 0.10)
@@ -352,10 +359,17 @@ func _finish_ride() -> void:
 	mode = "fim"
 	mt = 0.0
 	last_score = snappedf(wave_score(true), 0.01)
+	Reage.leve(A(), 0.9 if last_score >= 7.0 else (0.4 if last_score >= 4.5 else -0.4))
 	done(last_score, "Onda completa")
 
 
+var _fall_start := Transform3D.IDENTITY
+var _board_start := Transform3D.IDENTITY
+
+
 func _wipe(why: String) -> void:
+	_fall_start = A().transform
+	_board_start = board.transform
 	mode = "caiu"
 	mt = 0.0
 	trick = {}
@@ -369,7 +383,12 @@ func _wipe(why: String) -> void:
 
 func rival_mark(i: int) -> float:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
-	return clampf(lerpf(float(span[0]), float(span[1]), u) + rng.randfn(-1.2, 1.5), 0.5, 9.9)
+	# Prancha curta favorece a rasgada, prancha longa atravessa seções
+	# rápidas. Todos disputam a mesma série de ondas.
+	var passage := s.mar.quando(o, 22.0 * s.mar.lado, -0.45) - s.mar.quando(o, 6.0 * s.mar.lado, -0.45)
+	var section := 1.0 - 2.0 * smoothstep(1.6, 2.8, passage)
+	var fit := athlete_plan(i) * section
+	return clampf(lerpf(float(span[0]), float(span[1]), u) + rng.randfn(-1.2 + 0.58 * fit, 1.5 - 0.24 * fit), 0.5, 9.9)
 
 
 ## Só as duas melhores ondas contam.
@@ -417,12 +436,23 @@ func _place(dt: float) -> void:
 			c["head"] = Vector3(-50, 0, 0)
 			a.set_rig(c, 0.2)
 		return
+	if mode == "caiu" and mt > 1.5 and draw_anim:
+		# volta à tona ao lado da prancha, tira a água do rosto e fica boiando
+		var tona := mt - 1.5
+		var pz := p.z + 1.6
+		var y := s.mar.altura_em(x, pz)
+		a.transform = Transform3D(Basis(Vector3.UP, d * 0.7), Vector3(x, y - 0.75 * (1.0 - smoothstep(0.0, 0.4, tona)), pz))
+		a.set_rig(Moves.boia(tona, -0.6, a.hip_h / 0.95), 0.3 if tona < 0.3 else 0.1)
+		var by := s.mar.altura_em(x + d * 1.3, pz + 0.5)
+		board.transform = board.transform.interpolate_with(Transform3D(Basis(Vector3.UP, d * 1.2) * Basis(Vector3.BACK, 0.05 * sin(mt * 2.0)), Vector3(x + d * 1.3, by + 0.03, pz + 0.5)), 0.08)
+		return
 	if mode == "caiu":
 		var y := s.mar.altura_em(x, p.z + 1.0)
-		a.position = Vector3(x, y - 0.3 - 0.3 * minf(mt, 1.0), p.z + 1.0)
-		a.rotation = Vector3(mt * 2.0, a.rotation.y, 0)
-		board.position = a.position + Vector3(d * 1.2, 0.35, 0.8)
-		board.rotation = Vector3(0.6, mt, 1.2 + sin(mt * 3.0) * 0.3)
+		var depth := Vector3(x, y - 0.3 - 0.3 * minf(mt, 1.0), p.z + 1.0)
+		var fall := Transform3D(_fall_start.basis * Basis(Vector3.RIGHT, mt * 2.0), depth)
+		var loose := Transform3D(Basis.from_euler(Vector3(0.6, mt, 1.2 + sin(mt * 3.0) * 0.3)), depth + Vector3(d * 1.2, 0.35, 0.8))
+		a.transform = _fall_start.interpolate_with(fall, smoothstep(0.0, 0.46, mt))
+		board.transform = _board_start.interpolate_with(loose, smoothstep(0.0, 0.54, mt))
 		if draw_anim:
 			a.set_rig({"hip": Vector3(0, 0.6, 0), "spine": Vector3(30, 0, 0), "al": Vector3(120, 50, 0), "ar": Vector3(80, 70, 0), "el": 40.0, "er": 30.0, "tl": Vector3(50, 20, 0), "tr": Vector3(20, 20, 0), "kl": 60.0, "kr": 30.0}, 0.25)
 		return
@@ -471,6 +501,17 @@ func _stance(a: Athlete, _dt: float) -> void:
 	r["hr"] = Vector3(lerpf(-0.24, 0.30, low * 0.5) - lean * 0.18, lerpf(1.12, 0.80, low) - w, -0.52)
 	for n: String in ["hip", "hl", "hr"]:
 		r[n] = (r[n] as Vector3) * k
+	if mode == "fim":
+		# sai da onda em pé e agradece: os dois braços numa onda grande, um punho numa boa
+		if last_score >= 7.0:
+			Reage.punho_no_ar(a, r, 0, mt, 0.15, 2.2, true)
+			Reage.punho_no_ar(a, r, 1, mt, 0.15, 2.2, true)
+		elif last_score >= 4.5:
+			Reage.punho_no_ar(a, r, 1, mt, 0.2, 1.3)
+		else:
+			Reage.desanimo(r, mt)
+	else:
+		a.grip = [0.2, 0.2]
 	# onda para a direita: o surfista fica de frente para a parede do outro lado
 	if s.mar.lado < 0:
 		r["rot"] = Vector3(0, 102, 0)
@@ -481,7 +522,7 @@ func _stance(a: Athlete, _dt: float) -> void:
 
 func _intro_cam(u: float) -> void:
 	if s != null:
-		s.avancar(1.0 / 60.0)
+		# Esperar na ficha do atleta não pode consumir a primeira onda.
 		s.seguir(Vector3(10, 0, s.mar.z_pico))
 	var z := s.mar.z_pico if s != null else -150.0
 	cam.to(Vector3(lerpf(70, 34, u), lerpf(9, 3.4, u), z + lerpf(52, 30, u)), Vector3(4, 1.5, z), 42, 2.0)

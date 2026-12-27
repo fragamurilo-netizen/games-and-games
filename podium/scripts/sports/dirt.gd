@@ -25,6 +25,7 @@ var heat := 0                      # bateria (BMX: semifinal e final)
 var vmax := 13.0
 var clockK := 1.0
 var rocks: Array = []              # [s, x, raio] do mountain bike
+var _stones := {}                  # setores de 4 m que alcançam uma roda
 var laps := 1
 var dust: Array = []
 var last_place := 9
@@ -70,6 +71,8 @@ func _reset(i: int) -> void:
 	var pw := power(i) if i != me else float(P()["forca"]) * 0.5 + 0.42
 	r.merge({"s": -0.2, "x": (i - (people.size() - 1) * 0.5) * 1.02, "v": 0.0, "y": 0.0, "vy": 0.0, "ar": false, "at": 0.0, "E": 1.0, "ph": rng.randf(), "done": -1.0,
 		"k": (0.962 if tipo == "mtb" or i == me else 0.969) + 0.05 * clampf((pw - 0.35) / 0.65, 0.0, 1.05) + rng.randfn(0, 0.006), "wx": 0.0, "gx": 0.0, "pump": 0.0, "low": 0.0, "down": 0.0, "react": rng.randf_range(0.02, 0.22), "tilt": 0.0, "whip": 0.0, "place": 0, "roll": 0.0, "draft":0.0, "brake":0.0, "pitch":0.0}, true)
+	r.merge({"impact":0.0, "contact_t":1.0, "pitch_residual":0.0, "visual_whip":0.0,
+		"stand":1.0, "grip_load":0.0, "jump":false}, true)
 	if tipo == "mtb":
 		r["s"] = -0.3 - (i / 4) * 2.2
 		r["x"] = ((i % 4) - 1.5) * 1.15
@@ -85,7 +88,11 @@ func _profile() -> void:
 	var rg := RandomNumberGenerator.new()
 	rg.seed = 11
 	for i in m:
-		frames.append(Venues.road_xf(c, i * 0.5))
+		var ahead := float(i) * 0.5
+		var frame := Venues.road_xf(c,ahead)
+		if ahead > L:
+			frame.origin += frame.basis.z * (ahead-L)
+		frames.append(frame)
 	for i in m:
 		var s := i * 0.5
 		var h := 0.0
@@ -120,7 +127,10 @@ func _profile() -> void:
 			_bump(300.0 + k * 4.2, 2.1, 0.0, 0.42, 0.0)
 		var s := 44.0
 		while s < L - 60.0:
-			rocks.append([s, rg.randf_range(-W * 0.42, W * 0.42), rg.randf_range(0.22, 0.42)])
+			var stone := [s,rg.randf_range(-W * 0.42,W * 0.42),rg.randf_range(0.22,0.42)]
+			rocks.append(stone)
+			for sector in range(floori((s-0.85)*0.25),floori((s+0.85)*0.25)+1):
+				_stones[sector] = stone
 			s += rg.randf_range(9.0, 19.0)
 
 
@@ -146,6 +156,11 @@ func _sam(a: PackedFloat32Array, s: float) -> float:
 
 
 func _frame(s: float) -> Transform3D:
+	# A segunda fila do MTB ocupa a rampa antes do primeiro ponto da curva.
+	if s < 0.0:
+		var start := frames[0]
+		start.origin += start.basis.z * s
+		return start
 	var f := clampf(s * 2.0, 0.0, frames.size() - 1.001)
 	var i := int(f)
 	return frames[i].interpolate_with(frames[i + 1], f - i)
@@ -158,6 +173,49 @@ func height(s: float, x: float) -> float:
 	return _sam(prof, s) + e * (0.12 + (0.036 if tipo == "bmx" else 0.09) * maxf(0.0, x * signf(k) + W * 0.5))
 
 
+## Altura da superfície, incluindo a lombada da pedra que os pneus atravessam.
+## Os setores limitam a uma consulta por roda, mesmo nos percursos longos.
+func _ground(s: float, x: float) -> float:
+	var h := height(s,x)
+	var sector := floori(s*0.25)
+	if not _stones.has(sector):
+		return h
+	var rock: Array = _stones[sector]
+	var radius := float(rock[2])
+	var u := (s-float(rock[0]))/(radius*0.98 + 0.14)
+	var v := (x-float(rock[1]))/(radius*1.16 + 0.04)
+	return h + (radius*0.62-0.05)*(1.0-smoothstep(0.0,1.0,u*u+v*v))
+
+
+## Encontra a reta de apoio dos dois pneus no perfil real, inclusive no talude.
+## z e w são as alturas sob cada roda. O eixo dianteiro fica mais distante
+## do movimento central, então a altura do quadro não é a média aritmética.
+func _support(s: float, x: float, steer: float) -> Vector4:
+	var model: Dictionary = Gear.BIKES[bk]
+	var back := float(model.zr)
+	var front := float(model.zf)
+	var span := front - back
+	var dx := sin(steer)
+	var ds := cos(steer)
+	var rear_y := 0.0
+	var front_y := 0.0
+	var theta := 0.0
+	for pass_id in 2:
+		var reach := cos(theta)
+		rear_y = _ground(s+back*ds*reach,x+back*dx*reach)
+		front_y = _ground(s+front*ds*reach,x+front*dx*reach)
+		theta = atan2(front_y-rear_y,span*reach)
+	return Vector4(lerpf(rear_y,front_y,-back/span),theta,rear_y,front_y)
+
+
+## No voo a ponta mais baixa toca primeiro. A outra só desce à medida que
+## o piloto absorve a rotação. Nenhuma das duas deve cortar o piso.
+func _clearance(support: Vector4, theta: float) -> float:
+	var wheel: Dictionary = Gear.BIKES[bk]
+	var pitch := sin(theta)
+	return maxf(support.z-float(wheel.zr)*pitch,support.w-float(wheel.zf)*pitch)
+
+
 func _point(s: float, x: float, y: float) -> Vector3:
 	var t := _frame(s)
 	var q := t.origin - t.basis.x * x
@@ -168,8 +226,9 @@ func _strip(x0: float, x1: float, n: int, kind: String, fy: Callable, over: Dict
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)
-	var m := int(L * 2.0) + 20
-	for i in m + 1:
+	var behind := 10 if tipo == "mtb" else 2
+	var m := int(L * 2.0) + 20 + behind
+	for i in range(-behind,m-behind+1):
 		for k in n + 1:
 			var x := lerpf(x0, x1, k / float(n))
 			st.add_vertex(_point(i * 0.5, x, float(fy.call(i * 0.5, x))))
@@ -244,6 +303,8 @@ func _world() -> void:
 			continue
 		tr.append(q)
 	Stage.trees(self, tr, "arvore", 8)
+	if tipo == "mtb" and draw_anim:
+		_sub_bosque(rg, c)
 	# público na beira da pista
 	var seats: Array = []
 	for i in range(8, int(L) - 4, 1):
@@ -267,6 +328,29 @@ func _world() -> void:
 	Stage.crowd(self, seats, 0.95, 4, true)
 
 
+## O chão da mata ao lado da trilha: moitas, capim, pedras de vários tamanhos, troncos caídos e pinheiros entre as árvores.
+func _sub_bosque(rg: RandomNumberGenerator, curva: Curve3D) -> void:
+	var lotes := {"capim": [], "arbusto": [], "pedra": [], "tronco": [], "pinheiro": []}
+	for i in [320, 800, 1700][Stage.quality]:
+		var s := rg.randf_range(-3.0, L + 8.0)
+		var sg := 1.0 if rg.randf() < 0.5 else -1.0
+		var d := 1.3 + 22.0 * rg.randf() * rg.randf()
+		var x := sg * (W * 0.5 + d)
+		var p := _point(s, x, 0.0)
+		var np := curva.get_closest_point(p)
+		if Vector2(np.x - p.x, np.z - p.z).length() < W * 0.5 + 1.0:
+			continue
+		var u := clampf((d - 0.6) / 9.0, 0.0, 1.0)
+		p.y = lerpf(height(s, sg * W * 0.5), -0.25, smoothstep(0.0, 1.0, u)) - 0.05
+		var k := rg.randf()
+		var tipo_p := "capim" if k < 0.62 else ("arbusto" if k < 0.80 else ("pedra" if k < 0.95 else ("tronco" if k < 0.965 and d > 4.0 else "pinheiro")))
+		if tipo_p == "pinheiro" and d < 6.5 or tipo_p == "tronco" and d < 4.0:
+			continue
+		(lotes[tipo_p] as Array).append(p)
+	for k: String in lotes:
+		Stage.trees(self, lotes[k], k, 31)
+
+
 # ------------------------------------------------------------------ prova
 
 func _intro_cam(u: float) -> void:
@@ -285,7 +369,7 @@ func _arm() -> void:
 	gate_t = rng.randf_range(2.6, 3.9)
 	gate_q = 0.0
 	if tipo == "bmx":
-		hud.say("SEMIFINAL" if heat == 0 else "FINAL", "Aperte {a} quando o portão cair".replace("{a}", Ctl.label("a")), Hud.GOLD, 1.8)
+		hud.say(fase_txt("SEMIFINAL" if heat == 0 else "FINAL"), "Aperte {a} quando o portão cair".replace("{a}", Ctl.label("a")), Hud.GOLD, 1.8)
 		gate.rotation.z = 0.0
 	else:
 		hud.say("PREPARAR", "", Hud.WHITE, 1.4)
@@ -361,6 +445,8 @@ func _move(i: int, dt: float) -> void:
 	var s := float(r["s"])
 	var x := float(r["x"])
 	var v := float(r["v"])
+	var was_airborne := bool(r["ar"])
+	r["contact_t"] = minf(1.0,float(r["contact_t"])+dt)
 	if gun < float(r["react"]) and s < 1.0:
 		return
 	if float(r["down"]) > 0.0:
@@ -373,7 +459,9 @@ func _move(i: int, dt: float) -> void:
 		if float(r["down"]) <= 0.0:
 			r["v"] = 2.0
 		return
-	var fin := float(r["done"]) > 0.0
+	if r.get("rola", false) and s >= L - 14.0:
+		r["rola"] = false
+	var fin: bool = float(r["done"]) > 0.0 and not r.get("rola", false)
 	var pump := false
 	var sprint := false
 	if fin:
@@ -408,14 +496,12 @@ func _move(i: int, dt: float) -> void:
 	var top := vmax * (1.0 + 0.0022 * clampf(lead - s, 0.0, 25.0)) * float(r["k"]) * (byd(1.025, 1.0 if tipo == "mtb" else 0.990, 0.985 if tipo == "mtb" else 0.976) if i == me else 1.0)
 	if r["ar"]:
 		r["at"] = float(r["at"]) + dt
+		r["y"] = float(r["y"]) + (float(r["vy"]) - 0.5*G*dt) * dt
 		r["vy"] = float(r["vy"]) - G * dt
-		r["y"] = float(r["y"]) + float(r["vy"]) * dt
-		if float(r["y"]) <= h:
-			_touch(i, r, h, slope)
 	else:
 		# terra: gravidade, pedal e bombeio
 		var acc := -G * slope / sqrt(1.0 + slope * slope) * 0.62
-		var gear := game_plan if i == me else 0.0
+		var gear := athlete_plan(i)
 		var cad := clampf(1.0 - v / (top * 1.12 * (1.0 + 0.075 * gear)), 0.0, 1.0)
 		cad *= 1.0 - 0.14 * gear
 		acc += cad * (7.4 if tipo == "bmx" else 4.6) * (1.0 if not fin else 0.0)
@@ -451,7 +537,7 @@ func _move(i: int, dt: float) -> void:
 			r["ar"] = true
 			r["at"] = 0.0
 			r["vy"] = clampf(vy * 0.62, -2.0, 3.6) + ((1.6 + 0.8 * float(r["low"])) if jump else 0.0)
-			r["y"] = h + 0.02
+			r["y"] = float(r["y"]) + 0.02
 			r["jump"] = false
 			r["low"] = 0.0
 		else:
@@ -488,11 +574,23 @@ func _move(i: int, dt: float) -> void:
 						cam.shake = 0.3
 						Sfx.play("skate_bate", 0.9, 0.7)
 	r["s"] = s + float(r["v"]) * dt / (1.0 + absf(slope) * 0.12)
-	r["roll"] = float(r["roll"]) + float(r["v"]) * dt
+	# Testar o contato depois de avançar nas duas direções. Usar a altura
+	# anterior afundava o pneu nas subidas e o deixava suspenso nas descidas.
+	var steer := atan2(float(r["gx"]),maxf(float(r["v"]),3.0))*0.6
+	var contact := _support(float(r["s"]),x,steer)
+	r["contact"] = contact
+	if was_airborne and r["ar"] and float(r["y"]) <= _clearance(contact,float(r["tilt"])):
+		_touch(i,r,contact.x,tan(contact.y))
+	elif not r["ar"]:
+		r["y"] = contact.x
+	var advance_s := float(r["s"]) - s
+	var distance := float(r["v"])*dt if was_airborne else Vector2(advance_s,float(r["gx"])*dt).length()/cos(contact.y)
+	r["roll"] = float(r["roll"]) + distance
 	if not fin and float(r["s"]) >= L - 14.0:
 		r["done"] = maxf(gun, 0.01)
 		_placed += 1
 		r["place"] = _placed
+		note("chega %d" % _placed)
 		if _placed == 1:
 			cheer(1.0)
 		if i == me:
@@ -511,7 +609,11 @@ func _touch(i: int, r: Dictionary, h: float, slope: float) -> void:
 		_crash(i, "QUEDA NA RECEPÇÃO")
 		return
 	r["v"] = v * (1.0 if clean else clampf(1.0 - (hit - 2.6) * 0.055, 0.7, 1.0)) + (0.45 if clean and slope < -0.08 and float(r["at"]) > 0.35 else 0.0)
-	r["low"] = 1.0
+	# A velocidade normal determina a compressão. A rotação residual
+	# continua no primeiro pneu que encontrou a pista.
+	r["contact_t"] = 0.0
+	r["impact"] = clampf(hit*0.12,0.12,1.0)
+	r["pitch_residual"] = clampf(float(r["tilt"])-atan(slope),-0.72,0.72)
 	r["whip"] = 0.0
 	if draw_anim:
 		Fx.at(dust[i], _point(float(r["s"]) - 0.4, float(r["x"]), h))
@@ -527,6 +629,9 @@ func _touch(i: int, r: Dictionary, h: float, slope: float) -> void:
 func _crash(i: int, why: String) -> void:
 	var r: Dictionary = run[i]
 	r["down"] = 1.7
+	r["fall_tilt"] = (r["n"] as Node3D).basis
+	r["fall_bike"] = (r["bike"] as Node3D).transform
+	r["visual_whip"] = 0.0
 	r["ar"] = false
 	r["whip"] = 0.0
 	if draw_anim:
@@ -571,22 +676,30 @@ func _brain(i: int, r: Dictionary) -> Array:
 	return [slope < -0.05 and sin(gun * 3.0 + i * 4.0) < 0.15 + pw * 0.95, go]
 
 
+## Depois do resultado as bicicletas seguem rolando na reta de chegada.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if not draw_anim or run.is_empty() or state == "troca":
+		return
+	gun += dt
+	for i in people.size():
+		if float(run[i]["s"]) < L + 40.0:
+			_move(i, dt)
+			_place(i, dt)
+
+
 func _heat_over() -> void:
 	Sfx.stop_loops()
 	for i in people.size():
 		if float(run[i]["done"]) < 0.0:
+			run[i]["rola"] = true
 			run[i]["done"] = gun + (L - 14.0 - float(run[i]["s"])) / maxf(5.0, float(run[i]["v"]))
 	var o := _order_idx()
-	if tipo == "bmx" and heat == 0:
+	if tipo == "bmx" and heat == 0 and not ev.has("fase"):
 		var pl := o.find(me) + 1
 		if pl <= 4:
-			heat = 1
-			for i in people.size():
-				_reset(i)
-			last_place = 9
-			_arm()
-			for i in people.size():
-				_place(i, 0.0)
+			state = "troca"
+			cine.next_match(_final_bmx)
 			return
 		hud.say("FORA DA FINAL", "Passam os quatro primeiros", Hud.CORAL, 2.0)
 	var rows: Array = []
@@ -594,6 +707,18 @@ func _heat_over() -> void:
 		var tt := float(run[i]["done"]) * clockK
 		rows.append({"p": people[i], "valor": tt, "txt": Sport.fmt_time(tt, 3 if clockK < 2.0 else 0)})
 	finish(rows, 1.6)
+
+
+func _final_bmx() -> void:
+	cine.troca()
+	heat = 1
+	last_place = 9
+	_arm()
+	for i in people.size():
+		_reset(i)
+		_place(i, 0.0)
+	_cams()
+	cam.cut(cam.pos, cam.at, cam.zoom)
 
 
 # ------------------------------------------------------------------ corpo
@@ -604,15 +729,27 @@ func _place(i: int, dt: float) -> void:
 	var x := float(r["x"])
 	var y := float(r["y"])
 	var nd: Node3D = r["n"]
-	var o := _point(s, x, y)
 	var t := _frame(s)
-	var sl := (height(s + 0.45, x) - height(s - 0.45, x)) / 0.9
-	var tilt := atan(sl)
+	var f := t.basis.z
+	var steer := atan2(float(r["gx"]),maxf(float(r["v"]),3.0))*0.6
+	var yaw := atan2(f.x,f.z) - steer
+	var contact: Vector4
+	if dt <= 0 or float(r["down"]) > 0 or not r.has("contact"):
+		contact = _support(s,x,steer)
+		r["contact"] = contact
+	else:
+		contact = r["contact"]
+	var sl := tan(contact.y)
+	var elapsed := float(r["contact_t"])
+	var tilt := contact.y
 	if r["ar"]:
 		tilt = clampf(atan2(float(r["vy"]), maxf(float(r["v"]), 1.0)) * 0.8 + 0.08 - 0.38 * float(r["pitch"]), -0.79, 0.83)
-	r["tilt"] = lerpf(float(r["tilt"]), tilt, 1.0 - exp(-dt * (14.0 if not r["ar"] else 5.0))) if dt > 0.0 else tilt
-	var f := t.basis.z
-	var yaw := atan2(f.x, f.z) - atan2(float(r["gx"]), maxf(float(r["v"]), 3.0)) * 0.6
+		tilt = lerpf(float(r["tilt"]),tilt,1.0-exp(-dt*5.0))
+	elif elapsed < 0.16:
+		tilt += float(r["pitch_residual"])*(1.0-smoothstep(0.0,0.16,elapsed))
+	r["tilt"] = tilt
+	var floor_y := _clearance(contact,tilt)
+	var o := _point(s,x,maxf(y,floor_y) if r["ar"] else floor_y)
 	var kk := _sam(bermk, s)
 	var lean := kk * (0.9 if tipo == "bmx" else 1.4) * clampf(float(r["v"]) / vmax, 0, 1) - float(r["gx"]) * -0.05
 	var B := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -float(r["tilt"])) * Basis(Vector3.BACK, -lean)
@@ -622,10 +759,18 @@ func _place(i: int, dt: float) -> void:
 	var a := ath[i]
 	var bike: Node3D = r["bike"]
 	if float(r["down"]) > 0.0:
-		nd.transform = Transform3D(Basis(Vector3.UP, yaw), o)
-		bike.transform = Transform3D(Basis(Vector3.BACK, 1.45), Vector3(0.7, 0.15, 0.6))
+		var left := float(r["down"])
+		var start := 1.7 - left
+		var flat := Basis(Vector3.UP, yaw)
+		var fall := (r["fall_tilt"] as Basis).slerp(flat, smoothstep(0.0, 0.18, start))
+		nd.basis = B.slerp(fall, smoothstep(0.0, 0.48, left))
+		var side := Transform3D(Basis(Vector3.BACK, 1.45), Vector3(0.7, 0.15, 0.6))
+		var loose := (r["fall_bike"] as Transform3D).interpolate_with(side, smoothstep(0.0, 0.32, start))
+		bike.transform = Transform3D.IDENTITY.interpolate_with(loose, smoothstep(0.0, 0.68, left))
 		return
-	bike.transform = Transform3D(Basis(Vector3.UP, float(r["whip"]) * 0.9) * Basis(Vector3.BACK, float(r["whip"]) * 0.7), Vector3.ZERO)
+	var whip := lerpf(float(r["visual_whip"]),float(r["whip"]),1.0-exp(-dt*22.0))
+	r["visual_whip"] = whip
+	bike.transform = Transform3D(Basis(Vector3.UP,whip*0.9) * Basis(Vector3.BACK,whip*0.7),Vector3.ZERO)
 	var v := float(r["v"])
 	var pedal: bool = not r["ar"] and absf(sl) < 0.16 and float(r["done"]) < 0.0 and v > 0.4
 	r["ph"] = float(r["ph"]) + (v * dt / (4.6 if tipo == "bmx" else 4.0) if pedal else 0.0)
@@ -633,13 +778,22 @@ func _place(i: int, dt: float) -> void:
 	if not pedal:
 		ph = Rider.coast(ph, dt)
 		r["ph"] = ph
-	var rig := Rider.cycle(a, ph, bk, 1.0 if tipo == "bmx" or not pedal or sl > 0.1 else 0.25, 0.3, bike.basis)
-	var lo := float(r["low"])
+	# Ao levantar do selim e ao comprimir, as mãos e os pés continuam nas
+	# mesmas referências de guidão e pedais. A cabeça compensa o giro do quadro.
+	var lift := 1.0 if tipo == "bmx" or not pedal or sl > 0.1 else 0.25
+	r["stand"] = lerpf(float(r["stand"]),lift,1.0-exp(-dt*8.0))
+	var rig := Rider.cycle(a,ph,bk,float(r["stand"]),0.3,bike.basis)
+	var pulse := elapsed * (10.0 if tipo == "mtb" else 13.0)
+	var landing := 0.0 if r["ar"] else float(r["impact"])*pulse*exp(1.0-pulse)
+	var compress := 0.08 if r["ar"] else float(r["low"])
+	r["grip_load"] = lerpf(float(r["grip_load"]),compress,1.0-exp(-dt*16.0))
+	var lo := clampf(float(r["grip_load"])*0.84+landing*0.68,0,1)
+	rig["head"] += Vector3(rad_to_deg(tilt)*0.48-8.5*lo,0,0)
+	rig["sh"] += Vector2.ONE * (5.0 * landing)
 	rig["hip"] += Vector3(0,-0.02,0.115*float(r["pitch"])-0.10*float(r["brake"]))
 	var k := a.hip_h / 0.95
 	rig["hip"] = (rig["hip"] as Vector3) + Vector3(0, -0.24 * lo, -0.16 * lo - 0.10 * maxf(0.0, -float(r["tilt"]))) * k
 	rig["rot"] = (rig["rot"] as Vector3) + Vector3(14.0 * lo, 0, 0)
-	var whip := float(r["whip"])
 	# O quadro inclina em torno do movimento central, debaixo das
 	# pernas. O quadril acompanha parte da torção, o olhar fica na pista.
 	var pivot := Vector3.UP * float(Gear.BIKES[bk]["bb"])
@@ -649,6 +803,9 @@ func _place(i: int, dt: float) -> void:
 	rig.rot += Vector3(0, 18.0 * whip, 12.0 * whip)
 	rig.spine += Vector3(0, -8.0 * whip, -5.0 * whip)
 	rig.head += Vector3(0, -9.0 * whip, -6.0 * whip)
+	if float(r["done"]) > 0.0 and int(r["place"]) > 0 and not r["ar"]:
+		r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+		Rider.chegada(a, rig, float(r["fim_t"]), 1.0 if int(r["place"]) == 1 else (0.5 if int(r["place"]) <= 3 else -0.5))
 	a.set_rig(rig, 0.16)
 	Gear.spin(bike, bk, float(r["roll"]), ph)
 
@@ -697,7 +854,7 @@ func _hud(h: Hud) -> void:
 		return
 	var r: Dictionary = run[me]
 	var dn := float(r["done"])
-	h.board(("SEMIFINAL" if heat == 0 else "FINAL") if tipo == "bmx" else str(ev["prova"]), _rows())
+	h.board(fase_txt("SEMIFINAL" if heat == 0 else "FINAL") if tipo == "bmx" else str(ev["prova"]), _rows())
 	h.clock(Sport.fmt_time((gun if dn < 0.0 else dn) * clockK, 1 if clockK < 2.0 else 0), "%d%%" % int(100.0 * clampf(float(r["s"]) / (L - 14.0), 0, 1)))
 	if phase != "play":
 		return

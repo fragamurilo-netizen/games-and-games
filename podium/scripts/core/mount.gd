@@ -7,6 +7,7 @@ extends RefCounted
 ## use `Mount.world(no)` e `Basis.looking_at`. Um trabalho por vez, porque o cenário guarda listas estáticas.
 
 static var progress := 0.0         # 0 a 1, para a tela de carregamento
+static var tempos := {}            # ms de cada etapa da última prova montada: roteiro, elenco, cena (tools/desempenho.gd)
 static var _task := -1
 static var _busy := false
 
@@ -52,6 +53,8 @@ static func world(n: Node3D) -> Transform3D:
 static func event(ev: Dictionary, people: Array, hud: Hud, dif: int, sd := 0) -> Sport:
 	var tree := Engine.get_main_loop() as SceneTree
 	progress = 0.0
+	tempos = {}
+	var t0 := Time.get_ticks_msec()
 	var box: Array = [null, []]
 	await run(func() -> void:
 		var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
@@ -60,19 +63,27 @@ static func event(ev: Dictionary, people: Array, hud: Hud, dif: int, sd := 0) ->
 		box[0] = s
 		box[1] = s.specs())
 	progress = 0.1
+	tempos["roteiro"] = Time.get_ticks_msec() - t0
+	t0 = Time.get_ticks_msec()
 	var s: Sport = box[0]
 	var id := Cast.start(box[1])
+	# Decodifica o piso em paralelo com os corpos. A segunda etapa de
+	# montagem só consulta a textura depois que esse trabalho termina.
+	if DisplayServer.get_name() != "headless" and Sport.draw_anim:
+		await run(Build.prepare_floor.bind(str(ev["id"])))
 	var n := maxf(1.0, (box[1] as Array).size())
 	while not Cast.ready(id):
 		progress = 0.1 + 0.4 * minf(1.0, WorkerThreadPool.get_group_processed_element_count(id) / n)
 		await tree.process_frame
 	Cast.wait(id)
 	progress = 0.5
-	var t0 := Time.get_ticks_msec()
+	tempos["elenco"] = Time.get_ticks_msec() - t0
+	t0 = Time.get_ticks_msec()
 	var tick := func() -> void:
 		progress = 0.5 + 0.48 * (1.0 - exp(-(Time.get_ticks_msec() - t0) / 1500.0))
 	tree.process_frame.connect(tick)
 	await run(s.build)
 	tree.process_frame.disconnect(tick)
+	tempos["cena"] = Time.get_ticks_msec() - t0
 	progress = 1.0
 	return s

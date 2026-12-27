@@ -4,6 +4,8 @@ extends Node3D
 var back_wall: Node3D
 var clear_z := 0.0
 var rail: Node3D
+var pan: Node3D
+var head: Node3D
 var axis := 0
 var reach := 1.0
 var centre := Vector3.ZERO
@@ -74,7 +76,12 @@ static func court(w: Node3D, hw: float, hd: float) -> void:
 			Props.bottle(b,start+Vector3(-0.4,0,0.48+0.16*k),Stage.CORAL)
 	Props.people(site,desks,true,101)
 	site.add_child(b.node())
-	site._track(Vector3(0,0,hd-1.65),maxf(1.1,hw-6.6),0)
+	# O lastro da cesta ocupa o centro da linha de fundo até 3,10 m.
+	# Deixar a câmera na faixa livre entre a proteção e a mesa de imprensa.
+	var left := 1.35
+	var right := hw - 6.25
+	if right - left > 0.85:
+		site._track(Vector3((left + right)*0.5,0,hd-1.65), (right - left)*0.5, 0)
 
 
 static func park(w: Node3D, half: Vector2, kind: String) -> void:
@@ -169,17 +176,68 @@ func _track(p: Vector3, length_m: float, dim: int) -> void:
 	for s: float in [-1.0,1.0]:
 		var base := p+side*s*0.2+Vector3.UP*0.08
 		b.cyl(base-dir*length_m,base+dir*length_m,0.025,8)
+	# Os batentes e a guia dos cabos permanecem na pista.
+	for s: float in [-1.0, 1.0]:
+		var end := p + dir * (length_m * s)
+		b.color("#292e33", 0.72).mat("borracha")
+		b.box(end + Vector3.UP * 0.12, side * 0.52 + dir * 0.07 + Vector3.UP * 0.22)
+		b.color("#e9a03f", 0.58)
+		b.box(end + Vector3.UP * 0.232, side * 0.52 + dir * 0.07 + Vector3.UP * 0.015)
+	b.color("#252934", 0.68).mat("borracha")
+	b.cyl(p + side * 0.3 - dir * length_m + Vector3.UP * 0.02, p + side * 0.3 + dir * length_m + Vector3.UP * 0.02, 0.018, 8)
 	add_child(b.node())
+	# O eixo local X do chassi acompanha os trilhos. Só o garfo gira
+	# na horizontal. As rodas ficam apoiadas nos dois tubos de 50 mm.
 	b = Build.new()
-	b.color("#17212c",0.35).rbox(Vector3.ZERO,Vector3(0.52,0.16,0.5),0.05)
-	b.cyl(Vector3.ZERO,Vector3.UP*0.47,0.049,12)
-	b.box(Vector3.UP*0.51,Vector3(0.25,0.24,0.37))
-	b.cyl(Vector3(0,0.51,-0.18),Vector3(0,0.51,-0.41),0.088,16)
-	b.color("#4e7792",0.1).cyl(Vector3(0,0.51,-0.412),Vector3(0,0.51,-0.42),0.080,16)
-	b.color("#fd432e",0.3).ball(Vector3(0.09,0.63,-0.09),0.024,8)
+	b.color("#17212c", 0.35).mat("metal_pintado")
+	b.rbox(Vector3.ZERO, Vector3(0.52, 0.104, 0.49), 0.025)
+	for s: float in [-1.0, 1.0]:
+		b.color("#e2aa46", 0.55)
+		b.box(Vector3(0, 0.015, s * 0.246), Vector3(0.35, 0.019, 0.003))
+		for k: float in [-1.0, 1.0]:
+			var wheel := Vector3(0.165*k, -0.052, 0.20*s)
+			b.color("#292b2b", 0.73).mat("borracha")
+			b.cyl(wheel - Vector3.BACK*0.031, wheel + Vector3.BACK*0.031, 0.048, 12)
+			b.color("#99a1a6", 0.32).mat("metal_escovado")
+			b.cyl(wheel + Vector3.BACK*0.031*s, wheel + Vector3.BACK*0.042*s, 0.025, 10)
+	b.color("#2d343a", 0.4).mat("metal_pintado")
+	b.cyl(Vector3.UP*0.05, Vector3.UP*0.22, 0.087, 12)
+	b.color("#a0aab3", 0.32).mat("metal_escovado")
+	b.cyl(Vector3.UP*0.22, Vector3.UP*0.32, 0.059, 12)
 	rail = b.node()
 	add_child(rail)
-	rail.position = p+Vector3.UP*0.186
+	rail.position = p + Vector3.UP*0.205
+	rail.rotation.y = -PI*0.5 if dim == 2 else 0.0
+	b = Build.new()
+	b.color("#161d29", 0.38).mat("metal_pintado")
+	b.cyl(Vector3.DOWN*0.022, Vector3.UP*0.026, 0.118)
+	b.rbox(Vector3.UP*0.04, Vector3(0.37, 0.055, 0.12), 0.012)
+	for s: float in [-1.0, 1.0]:
+		b.box(Vector3(s*0.166, 0.164, 0), Vector3(0.038, 0.26, 0.105))
+		b.cyl(Vector3(s*0.122, 0.245, 0), Vector3(s*0.202, 0.245, 0), 0.056)
+	pan = b.node()
+	rail.add_child(pan)
+	pan.position.y = 0.32
+	b = Build.new()
+	b.color("#202832", 0.43).mat("metal_pintado")
+	b.rbox(Vector3.ZERO, Vector3(0.25, 0.217, 0.34), 0.026)
+	b.box(Vector3(0,0,0.182), Vector3(0.18,0.155,0.054))
+	b.color("#151a20", 0.65).mat("borracha")
+	b.cyl(Vector3.FORWARD*0.16, Vector3.FORWARD*0.36, 0.088, 16)
+	b.color("#3e4651", 0.33).mat("metal_escovado")
+	for k in 4:
+		b.cyl(Vector3.FORWARD*(0.205+0.025*k), Vector3.FORWARD*(0.213+0.025*k), 0.091)
+	b.color("#20323c", 0.09).mat("polido")
+	b.cyl(Vector3.FORWARD*0.36, Vector3.FORWARD*0.368, 0.08, 18)
+	b.color("#17222c", 0.68)
+	b.box(Vector3(0,0.097,-0.365), Vector3(0.218,0.015,0.113))
+	b.color("#fc4a38", 0.22).mat("led")
+	b.glow = 1.5
+	b.box(Vector3(0,0.118,0.03), Vector3(0.055,0.027,0.043))
+	head = b.node()
+	pan.add_child(head)
+	head.position.y = 0.245
+	_follow(Vector3(0, 0.7, 0), Vector3.ZERO, 0.0)
 
 
 func _process(dt: float) -> void:
@@ -190,12 +248,24 @@ func _process(dt: float) -> void:
 	if rail == null:
 		return
 	var sp := get_parent()
-	if not sp is TeamSport or sp.phase != "play":
-		return
-	var target: Vector3 = sp.bp
-	var gap := clampf(target[axis],-reach,reach)-rail.position[axis]
-	_speed = move_toward(_speed,clampf(gap*1.5,-5.6,5.6),dt*7.0)
-	rail.position[axis] = clampf(rail.position[axis]+_speed*dt,-reach,reach)
-	target.y = rail.position.y
-	if target.distance_squared_to(rail.position)>0.01:
-		rail.look_at(to_global(target),Vector3.UP)
+	if sp is TeamSport and sp.phase == "play":
+		_follow(sp.bp, sp.bv, minf(dt, 0.1))
+
+
+## Freia antes do batente. A cabeça acompanha passes altos e quique com
+## atraso mecânico, sem apontar o carrinho inteiro para dentro da quadra.
+func _follow(ball: Vector3, velocity: Vector3, dt: float) -> void:
+	var lead := ball + velocity.limit_length(20.0) * 0.075
+	var half := maxf(0.0, reach - 0.34)
+	var offset := rail.position[axis] - centre[axis]
+	var gap := clampf(lead[axis] - centre[axis], -half, half) - offset
+	var brake := sqrt(2.0 * 7.0 * maxf(0.0, half - signf(_speed)*offset))
+	_speed = move_toward(_speed, clampf(gap*1.5, -5.6, 5.6), dt*7.0)
+	_speed = clampf(_speed, -brake, brake)
+	rail.position[axis] = centre[axis] + clampf(offset + _speed*dt, -half, half)
+	var d := rail.basis.transposed() * (lead - rail.position - Vector3.UP * (pan.position.y + head.position.y))
+	var yaw := atan2(-d.x, -d.z)
+	var tilt := clampf(atan2(d.y, Vector2(d.x,d.z).length()), -0.26, 0.96)
+	var alpha := 1.0 - exp(-10.0 * dt) if dt > 0.0 else 1.0
+	pan.rotation.y = lerp_angle(pan.rotation.y, yaw, alpha)
+	head.rotation.x = lerpf(head.rotation.x, tilt, alpha)

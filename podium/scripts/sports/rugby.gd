@@ -144,9 +144,11 @@ func _tick(dt: float) -> void:
 		"conv": _kick_conv(dt)
 
 
-func _in_net() -> void:
+func _in_net(_dt := 1.0 / 60.0) -> void:
 	if st in ["ruck", "try"]:
 		bv = Vector3.ZERO
+	if st == "try":
+		bp = (conv.from as Vector3).lerp(conv.touch, smoothstep(0.0, 0.38, st_t))
 
 
 func _carry_limits() -> void:
@@ -187,6 +189,16 @@ func _after_score(s: int) -> void:
 		return
 	_kickoff(1 - s)
 	_volta_ao_lugar()
+	_sync_formation()
+
+
+## A conversão e o reinício podem vir depois do passo dos jogadores.
+## A nova formação precisa estar em cena já no quadro do corte.
+func _sync_formation() -> void:
+	for m: Mover in all:
+		m.a.position = m.p
+		m.a.rotation.y = m.yaw
+	ball.position = bp
 
 
 func _try(m: Mover) -> void:
@@ -203,7 +215,8 @@ func _try(m: Mover) -> void:
 	m.act(TRY, 0.0, -1.0)
 	m.v = Vector3(0, 0, dz(s) * 5.0)
 	m.go(m.p + Vector3(0, 0, dz(s) * 1.6), 5.0)
-	bp = m.p + Vector3(0, 0.12, dz(s) * 2.0)
+	conv["from"] = bp
+	conv["touch"] = m.p + Vector3(0, 0.12, dz(s) * 2.0)
 	note("try %d (%d a %d)" % [s, pts[0], pts[1]])
 	hud.say("TRY!", "%s · %s" % [str(m.a.info.get("sobrenome", "")), name_of(P() if s == 0 else foe_p())], Hud.GOLD if s == 0 else Hud.CORAL, 2.0)
 	if s == 0:
@@ -242,6 +255,10 @@ func _conversion() -> void:
 	ctl = tk if s == 0 else ctl
 	bp = spot + Vector3(0, 0.16, 0)
 	bv = Vector3.ZERO
+	_sync_formation()
+	if draw_anim:
+		_cams()
+		cam.cut(cam.pos, cam.at, cam.zoom)
 
 
 func _kick_conv(dt: float) -> void:
@@ -339,11 +356,11 @@ func _tackle(m: Mover, _slide := false) -> void:
 	st_t = 0.0
 	ruck = {"s": s, "k": byd(0.86, 0.82, 0.76) if s == 0 else byd(0.84, 0.90, 0.95), "dur": rng.randf_range(1.25, 2.35)}
 	bv = Vector3.ZERO
-	bp = Vector3(o.p.x, float(C["R"]), o.p.z - dz(s) * 0.5)
+	# A mão leva a bola ao solo durante a queda, antes da disputa.
+	ruck["from"] = bp
+	ruck["to"] = Vector3(clampf(o.p.x, -HW + 0.6, HW - 0.6), float(C["R"]), o.p.z - dz(s) * 0.5)
 	if m.data["s"] == 0:
 		hud.pop("TACKLE!", Hud.TEAL)
-	if absf(bp.x) > HW - 0.6:
-		bp.x = signf(bp.x) * (HW - 0.6)
 	if s == 0 or ctl == null or float(ctl.data["stun"]) > 0.0:
 		ctl = _nearest(0, bp)
 
@@ -354,7 +371,7 @@ func _ruck(dt: float) -> void:
 			m.data[k] = maxf(0.0, float(m.data[k]) - dt)
 	tm += dt
 	bv = Vector3.ZERO
-	bp.y = float(C["R"])
+	bp = (ruck.from as Vector3).lerp(ruck.to, smoothstep(0.0, 0.26, st_t))
 	_ai_shape(dt)
 	var s := int(ruck["s"])
 	# dois do ataque protegem a bola, um ou dois da defesa contestam; o resto já arma as linhas
@@ -431,7 +448,7 @@ func _option(m: Mover, dir := Vector3.ZERO) -> Array:
 	return [best, bs]
 
 
-func _shoot(m: Mover, aim: float, pw: float, _head := false) -> void:
+func _shoot(m: Mover, aim: float, pw: float, _head := false, _alto := "") -> void:
 	var s: int = m.data["s"]
 	var g := goal_of(s)
 	_release(m, m.p + Vector3(0, 0, dz(s) * 5.0), "chute", func() -> void:
@@ -534,7 +551,7 @@ func _ai_shape(_dt: float) -> void:
 			for i in n:
 				var m: Mover = free[i]
 				var k := (left - i) if i < left else (i - left + 1)
-				var width := 7.6 + (1.45 * game_plan if s == 0 else 0.0)
+				var width := 7.6 + 1.45 * side_plan(s)
 				var x := hold.x + (-width if i < left else width) * k
 				x = clampf(x, -HW + 1.5, HW - 1.5)
 				# parado no ruck a linha fica funda, para receber em velocidade; com a bola andando, acompanha

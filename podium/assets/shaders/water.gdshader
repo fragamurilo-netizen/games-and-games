@@ -18,7 +18,7 @@ varying vec3 wp;
 // Distância até a primeira superfície opaca na direção da câmera.
 float water_depth(vec2 uv, mat4 inv, float z) {
 	float raw = textureLod(depth_map,uv,0.).r;
-	vec4 point = inv*vec4(uv*2.-1.,raw,1.);
+	vec4 point = inv*vec4(uv*2.-1.,mix(CLIP_SPACE_FAR,1.,raw),1.);
 	return clamp(-point.z/max(0.0001,point.w)+z,0.,18.);
 }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }

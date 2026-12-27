@@ -32,7 +32,7 @@ var set_t := 0.0
 var state := "apresenta"           # apresenta, atencao, prova, fora
 var warned := false                # já levou advertência por queimar a largada
 var energy := 1.0
-var water: ShaderMaterial
+var water: Sea
 var fx: GPUParticles3D
 var fx2: GPUParticles3D
 var lim := 1.6                     # folga lateral até a boia
@@ -95,10 +95,13 @@ func _setup() -> void:
 		var c2 := Person.col(people[i]["pais"], 1)
 		var n := Node3D.new()
 		add_child(n)
-		n.add_child(Gear.kayak(c, c2) if kay else Gear.scull(c if c.get_luminance() < 0.85 else c2))
-		var d := {"node": n, "lane": [3, 4, 2, 5, 1, 6, 0, 7][(i - me + 8) % 8], "s": 0.0, "v": 0.0, "y": 0.0, "h": 0.0, "lean": 0.0, "lw": 0.0, "E": 1.0, "st": "rec", "ut": 9.0, "pf": 1.0, "pw": false,
+		var raia: int = [3, 4, 2, 5, 1, 6, 0, 7][(i - me + 8) % 8]
+		var barco := Barcos.caiaque(c, c2, people[i]["pais"], false, raia + 1) if kay else Barcos.skiff(c, c2, people[i]["pais"], raia + 1)
+		n.add_child(barco)
+		var d := {"node": n, "lane": raia, "assento": barco.get_node_or_null("assento"), "s": 0.0, "v": 0.0, "y": 0.0, "h": 0.0, "lean": 0.0, "lw": 0.0, "E": 1.0, "st": "rec", "ut": 9.0, "pf": 1.0, "pw": false,
 			"side": 1, "since": 9.0, "spm": 0.0, "q": 0.8, "cool": 0.0, "was": false, "done": -1.0, "k": 1.0, "ph": 0.0, "n": 0, "rel": 0.97, "next": 0.0, "resp": 0, "rcool": 0.0, "sim": false,
 			"react": rng.randf_range(0.16, 0.38), "swl": 0, "tm": 0.0, "due": 0.0, "go": false}
+		d["load_k"] = athlete_plan(i) if i != me else 0.0
 		d["plan"] = _plan(kinds[rng.randi() % 3] if i != me else "regular", clampf(0.45 + 0.5 * power(i), 0.4, 0.97) if i != me else 0.8)
 		if kay:
 			var p := Gear.paddle()
@@ -107,7 +110,7 @@ func _setup() -> void:
 		else:
 			d["oars"] = []
 			for s: float in [1.0, -1.0]:
-				var o := Gear.oar(c)
+				var o := Barcos.remo(c, c2, s)
 				n.add_child(o)
 				d["oars"].append(o)
 		ath[i].get_parent().remove_child(ath[i])
@@ -160,7 +163,7 @@ func _sim(r: Dictionary, k: float, sdt := 0.05) -> float:
 		"was": false, "k": k, "n": 0, "rel": 0.97, "next": 0.0, "resp": 0, "rcool": 0.0, "sim": true, "plan": r["plan"], "lane": 0, "tm": 0.0, "due": 0.0, "go": false}
 	var tt := 0.0
 	while float(b["s"]) < L and tt < 400.0:
-		_phys(b, sdt, _ai(b), 0.0)
+		_phys(b, sdt, _ai(b), 0.0, float(r["load_k"]))
 		tt += sdt
 	if OS.has_environment("DBGSIM"):
 		print("SIM dt %.3f k %.3f t %.2f E %.2f n %d" % [sdt, k, tt, b["E"], b["n"]])
@@ -376,12 +379,11 @@ func _place(i: int) -> void:
 		if r["st"] == "brace":
 			ph = 0.25
 		var rig := Moves.caiaque(a, ph, 1.0 if gun > 0.0 and float(r["since"]) < 2.0 else 0.35)
+		if r.has("fim_t"):
+			rig = Moves.fim_barco(a, float(r["fim_t"]), float(r["nota"]), true)
+			a.grip = [0.9, 0.9]
 		a.set_rig(rig, 0.2)
-		var x: Vector3 = rig["pad_x"]
-		var p: Node3D = r["pad"]
-		var z := Vector3(0, 0, 1)
-		var yv := z.cross(x).normalized()
-		p.transform = Transform3D(Basis(x, yv, x.cross(yv)), rig["pad_c"])
+		(r["pad"] as Node3D).transform = Moves.lugar_do_remo(a, rig)
 	else:
 		var u := 0.97
 		var inwater := false
@@ -395,18 +397,19 @@ func _place(i: int) -> void:
 			_:
 				var rec := maxf(RMIN_ROW + 0.2, 60.0 / maxf(26.0, float(r["spm"])) - TD_ROW) if float(r["spm"]) > 1.0 else 0.9
 				u = 0.4 + 0.57 * smoothstep(0.0, rec, float(r["ut"]))
-		var rig := Moves.remo(a, u)
+		# a pá entra e sai da água em dois ou três quadros, e só fica em pé de novo no fim da volta
+		r["pa"] = lerpf(float(r.get("pa", 0.2)), (-0.15 if r["st"] == "crab" else -0.02) if inwater else 0.20, 0.38)
+		r["vira"] = lerpf(float(r.get("vira", 1.0)), 0.0 if inwater or u > 0.90 else 1.0, 0.26)
+		var rig := Moves.remo(a, u, float(r["pa"]), float(r["vira"]))
+		if r.has("fim_t"):
+			rig = Moves.fim_barco(a, float(r["fim_t"]), float(r["nota"]), false)
 		a.set_rig(rig, 0.2)
-		var drive: float = rig["drive"]
-		var sweep := lerpf(-0.9, 0.62, drive)
+		a.grip = [1.0, 1.0] if not r.has("fim_t") else [0.35, 0.35]
+		a.held = [not r.has("fim_t"), not r.has("fim_t")]      # presa no cabo, a mão não desvia da coxa nem da outra mão
+		if r["assento"] != null:
+			(r["assento"] as Node3D).position.z = -(rig["hip"] as Vector3).z      # o banco corre no trilho com o quadril
 		for k in 2:
-			var s := 1.0 if k == 0 else -1.0
-			var o: Node3D = r["oars"][k]
-			o.position = Vector3(0.8 * s, 0.47, 0.05)
-			var dip := -0.17 if inwater else 0.02
-			if r["st"] == "crab":
-				dip = -0.3
-			o.rotation = Vector3(0 if inwater else 1.4, (0.0 if s > 0 else PI) + sweep * s, dip)
+			(r["oars"][k] as Node3D).transform = Moves.remo_no_pino(rig, 1.0 if k == 0 else -1.0)
 
 
 func _intro_cam(u: float) -> void:
@@ -417,7 +420,7 @@ func _intro_cam(u: float) -> void:
 func _play() -> void:
 	state = "apresenta"
 	set_t = 2.6
-	hud.say("FINAL", "Você larga na raia %d" % (int(run[me]["lane"]) + 1), Hud.WHITE, 2.0)
+	hud.say(fase_txt("FINAL"), "Você larga na raia %d" % (int(run[me]["lane"]) + 1), Hud.WHITE, 2.0)
 
 
 func _attention() -> void:
@@ -500,7 +503,7 @@ func _tick(dt: float) -> void:
 				energy = float(r["E"])
 				_feedback(r, evs)
 			elif gun >= float(r["react"]):
-				evs = _phys(r, dt, _ai(r), wind)
+				evs = _phys(r, dt, _ai(r), wind, athlete_plan(i))
 				_react(i, r, dt)
 			_splash(i, r, evs)
 			if float(r["s"]) >= L:
@@ -512,6 +515,7 @@ func _tick(dt: float) -> void:
 			r["st"] = "rec"
 			r["ut"] = 9.0
 			r["lean"] = float(r["lean"]) * 0.95
+			r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
 		lead = maxf(lead, float(r["s"]))
 		last = minf(last, float(r["s"]))
 		_place(i)
@@ -522,7 +526,7 @@ func _tick(dt: float) -> void:
 		launch.position.x = lerpf(launch.position.x, minf(last, L + 20.0) - L - 22.0, 1.0 - exp(-dt * 0.8))
 		launch.position.y = 0.02 * sin(gun * 1.1)
 	hype_base = 0.15 + 0.7 * smoothstep(L * 0.55, L, lead)
-	_wakes()
+	_wakes(dt)
 	_board(dt)
 	Sfx.loop("corredeira", 0.05 + 0.012 * float(run[me]["v"]), 0.7)
 	Sfx.loop("vento", clampf(absf(wind) * 0.5, 0.0, 0.4), 0.9)
@@ -530,10 +534,44 @@ func _tick(dt: float) -> void:
 	var rest := 0.0
 	for i in people.size():
 		rest = maxf(rest, 9e9 if float(run[i]["done"]) < 0.0 and i != me else float(run[i]["done"]) / K)
-	if (float(run[me]["done"]) > 0.0 and (gun > float(run[me]["done"]) / K + 3.5 or rest < 9e8)) or gun > rest + 12.0:
+	if (float(run[me]["done"]) > 0.0 and gun > float(run[me]["done"]) / K + 3.8) or gun > rest + 12.0:
 		Sfx.stop_loops()
 		finish(_order(true), 1.2)
 	_cams()
+
+
+## Depois do resultado os barcos ainda deslizam: quem falta chegar completa a prova e quem chegou reage a bordo.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if state != "prova" or not Sport.draw_anim:
+		return
+	gun += dt
+	for i in people.size():
+		var r: Dictionary = run[i]
+		if float(r["s"]) < L and i != me:
+			var evs := _phys(r, dt, _ai(r), 0.0, athlete_plan(i))
+			_splash(i, r, evs)
+			if float(r["s"]) >= L:
+				_nota_fim(i)
+		else:
+			r["v"] = maxf(0.6, float(r["v"]) - dt * 0.7)
+			r["s"] = float(r["s"]) + float(r["v"]) * dt
+			r["st"] = "rec"
+			r["ut"] = 9.0
+			if r.has("nota"):
+				r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+		_place(i)
+	_wakes(dt)
+
+
+func _nota_fim(i: int) -> void:
+	var pos := 0
+	for r: Dictionary in run:
+		if r.has("nota"):
+			pos += 1
+	run[i]["nota"] = 1.0 if pos == 0 else (0.5 if pos <= 2 else -0.5)
+	run[i]["fim_t"] = 0.0
+	note("chega %d" % (pos + 1))
 
 
 func _say(tx: String, c: Color) -> void:
@@ -580,9 +618,18 @@ func _splash(i: int, r: Dictionary, evs: int) -> void:
 		return
 	if i == me or absi(int(r["lane"]) - int(run[me]["lane"])) == 1:
 		Sfx.play("remada", 0.6 if i == me else 0.22, (1.0 if int(r["side"]) < 0 else 1.12) if kay else 1.0)
-	if i != me or not Sport.draw_anim:
+	if not Sport.draw_anim:
 		return
 	var nd: Node3D = r["node"]
+	# a pá empurra a água e larga um redemoinho branco, em todos os barcos perto do jogador
+	if absi(int(r["lane"]) - int(run[me]["lane"])) <= 2:
+		var hits: Array = [Vector3(-0.75 * int(r["side"]), 0, 0.4)] if kay else [Vector3(2.3, 0, 1.2), Vector3(-2.3, 0, 1.2)]
+		for q: Vector3 in hits:
+			var p := nd.global_transform * q
+			water.foam(p, 0.42, 0.85)
+			water.foam(p + Vector3(-0.35, 0, 0.1), 0.26, 0.6)
+	if i != me:
+		return
 	if kay:
 		Fx.at(fx, nd.global_transform * Vector3(-0.75 * int(r["side"]), 0.15, 0.4))
 	else:
@@ -632,6 +679,7 @@ func _swell() -> void:
 
 
 func _crossed(i: int) -> void:
+	_nota_fim(i)
 	var pos := 0
 	for r: Dictionary in run:
 		if float(r["done"]) > 0.0:
@@ -648,29 +696,32 @@ func _crossed(i: int) -> void:
 		hud.say("%dº LUGAR" % pos, Sport.fmt_time(run[me]["done"]), Hud.GOLD if pos <= 3 else Hud.WHITE, 2.6)
 
 
-func _wakes() -> void:
+## Esteira na água: a popa deixa um fio de espuma, a proa abre duas linhas e cada pá larga um redemoinho.
+func _wakes(dt: float) -> void:
 	if not Sport.draw_anim:
 		return
-	var w := PackedVector4Array()
 	for i in people.size():
 		var x := float(run[i]["s"]) - L
 		var z := _z(i) + float(run[i]["y"])
-		var v := clampf(float(run[i]["v"]) / 6.0, 0, 1)
-		w.append(Vector4(x - 2.8, z, 0.5 * v, 0.5))
-		if i == me:
-			w.append(Vector4(x - 5.5, z, 0.34 * v, 0.9))
-	# o shader aceita 16 marcas: 9 dos barcos, 1 da lancha e 5 da marola
+		var v := clampf(float(run[i]["v"]) / 6.0, 0.0, 1.0)
+		if v < 0.08:
+			continue
+		var stern := 2.5 if kay else 4.0
+		water.foam(Vector3(x - stern, 0, z), 0.26, 0.55 * v)
+		if absi(int(run[i]["lane"]) - int(run[me]["lane"])) <= 2:
+			var side := 0.24 + 0.05 * sin(gun * 5.0 + i)
+			water.foam(Vector3(x - stern * 0.2, 0, z + side), 0.20, 0.30 * v)
+			water.foam(Vector3(x - stern * 0.2, 0, z - side), 0.20, 0.30 * v)
 	if launch != null:
-		w.append(Vector4(launch.position.x - 3.5, launch.position.z, 0.8, 1.6))
+		water.foam(launch.position + Vector3(-3.5, 0, 0), 1.1, 0.8)
 	for sw: Array in swells:
 		var u := (gun - float(sw[0])) / 2.4
-		if u > -0.2 and u < 1.2 and w.size() <= 11:
+		if u > -0.2 and u < 1.2:
 			var z := lerpf(-4.0 * LANE, 4.0 * LANE, u) * float(sw[1])
 			var x0 := float(run[me]["s"]) - L
-			for k in 5:
-				w.append(Vector4(x0 + (k - 2) * 7.0, z, 0.6, 1.6))
-	water.set_shader_parameter("wakes", w)
-	water.set_shader_parameter("n_wakes", w.size())
+			for k in 9:
+				water.foam(Vector3(x0 + (k - 4) * 3.2 + sin(gun * 7.0 + k) * 1.2, 0, z), 0.55, 0.36)
+	water.step(dt, Vector3(float(run[me]["s"]) - L, 0, _z(me)))
 
 
 ## Telão da margem: os três primeiros e o relógio.

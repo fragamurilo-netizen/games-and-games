@@ -11,7 +11,8 @@ func _ready() -> void:
 	AthleteBody.warm_up()
 	var w := Node3D.new()
 	add_child(w)
-	for st: String in ["rabo_alto", "rabo", "tranca", "tranca2", "longo", "chanel", "chanel2", "bob_ondas", "ondulado", "pixie", "baguncado", "nago",
+	for st: String in ["crop", "pompa", "burst", "franja_cacheada", "lob", "bixie",
+			"rabo_alto", "rabo", "tranca", "tranca2", "longo", "chanel", "chanel2", "bob_ondas", "ondulado", "pixie", "baguncado", "nago",
 			"rabos_duplos", "trancas_duplas", "coques_duplos", "nago_longo", "mullet", "moicano", "cortina", "halo", "crespo_fade", "repicado", "surf",
 			"afro", "cacheado", "crespo_alto", "crespo_curto", "curto1", "curto2", "curto3", "curto4", "coque", "coque2", "degrade", "topete"]:
 		var pr: Dictionary = Roster.make(Roster.event("volei_f"), "BRA", 3)[0].duplicate(true)
@@ -85,6 +86,8 @@ func _ready() -> void:
 			if worst > 0.12 or deep > 0.015 or jump > 14.0:
 				print("FALHOU %s %s: estica %.3f, entra %.3f m, corre %.1f m/s" % [st, q[0], worst, deep, jump])
 				bad += 1
+		if not a.hair.compact:
+			_arms(a.hair, st)
 		if calm > 0.12:
 			print("FALHOU ", st, ": parado e ainda anda a ", calm, " m/s")
 			bad += 1
@@ -93,3 +96,22 @@ func _ready() -> void:
 		a.free()
 	print("lista ", HairSim._list.size(), " (tem de ser 0)")
 	get_tree().quit(1 if bad > 0 or not HairSim._list.is_empty() else 0)
+
+
+## Mechas longas acompanham os dois ombros. Verifica o interior e
+## o exterior da cápsula após a última corrida, com ambos os braços.
+func _arms(h: HairSim, style: String) -> void:
+	for i in [0, 2]:
+		var shoulder := h._sampled_arms[i]
+		var elbow := h._sampled_arms[i + 1]
+		if not shoulder.is_finite() or shoulder.distance_to(elbow) < 0.1:
+			print("FALHOU ", style, ", cápsula do braço")
+			bad += 1
+			continue
+		var normal := (elbow - shoulder).cross(Vector3.RIGHT).normalized()
+		var arm := shoulder.lerp(elbow, 0.18)
+		var inside := arm + normal * (h._deltoid * 0.55)
+		var outside := arm + normal * (h._deltoid * 1.55)
+		if h._arm_push(inside, 0.006).dot(normal) <= 0.0 or h._arm_push(outside, 0.006) != Vector3.ZERO:
+			print("FALHOU ", style, ", contato com o ombro ", i)
+			bad += 1

@@ -7,7 +7,9 @@ uniform vec3 mid : source_color = vec3(0.34, 0.36, 0.46);
 uniform vec3 low : source_color = vec3(0.42, 0.38, 0.34);
 uniform float lamps = 9.0;
 uniform float ginasio = 0.0;
-uniform float rows_x = 1.0;          // 1: treliças ao longo de x; 0: ao longo de z
+uniform vec2 row_axis = vec2(1.0, 0.0);
+uniform float row_length = 2.2;      // comprimento dividido pela altura
+uniform float row_count = 12.0;
 uniform float rows_off = 0.55;       // afastamento das fileiras (tangente do ângulo visto do centro)
 void sky() {
 	vec3 d = EYEDIR;
@@ -20,12 +22,17 @@ void sky() {
 		c += vec3(0.05, 0.035, 0.02) * smoothstep(0.25, 0.0, abs(d.y - 0.08));
 		if (d.y > 0.1) {
 			vec2 q = d.xz / d.y;
-			vec2 r = rows_x > 0.5 ? q : q.yx;
+			vec2 r = vec2(dot(q, row_axis), dot(q, vec2(-row_axis.y, row_axis.x)));
 			float fy = abs(abs(r.y) - rows_off);
-			float fx = abs(fract(r.x / 0.2) - 0.5) * 0.2;
-			float lamp = smoothstep(0.05, 0.022, length(vec2(fx, fy))) * smoothstep(1.7, 1.2, abs(r.x));
-			c += vec3(1.0, 0.97, 0.92) * lamp * lamps;
-			c += vec3(0.30, 0.29, 0.27) * smoothstep(0.2, 0.0, fy) * smoothstep(1.8, 1.0, abs(r.x)) * 0.3;
+			float pitch = max(0.04, row_length / row_count);
+			float fx = abs(fract((r.x + 0.5 * row_length) / pitch) - 0.5) * pitch;
+			float ends = 1.0 - smoothstep(-0.012, 0.012, abs(r.x) - 0.5 * row_length);
+			// Cada bateria deixa um reflexo retangular com cantos arredondados.
+			// A meia borda mantém o brilho mesmo se a lâmpada ocupa poucos texels.
+			float lamp = length(max(vec2(fx, fy) - vec2(0.15, 0.065) * pitch, vec2(0.0)));
+			vec3 tint = mix(vec3(1.0, 0.95, 0.88), vec3(0.84, 0.91, 1.0), smoothstep(-0.3, 0.3, r.y));
+			c += tint * lamps * (1.0 - smoothstep(0.003, 0.021, lamp)) * ends;
+			c += tint * (0.09 / (1.0 + 155.0 * fy * fy)) * ends;
 		}
 		COLOR = c;
 	} else {

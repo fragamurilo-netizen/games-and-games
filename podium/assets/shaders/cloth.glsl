@@ -25,7 +25,7 @@ layout(push_constant, std430) uniform Pc {
 	float ratio;
 	float time;
 	float rows;
-	uint coat;    // bit alto para o calção, demais bits para o tamanho da jaqueta
+	uint coat;    // bits 31 e 30 para calção e camisa solta, os outros para o tamanho da jaqueta
 	vec4 fabric;  // rigidez, arrasto, absorção, água externa
 	vec4 fit;     // suor, altura da virilha, comprimento do tronco, escala
 	vec4 lapel;   // deslocamento da pega e índice do fio + 1 + força/2
@@ -58,8 +58,10 @@ void capsule(inout vec3 x, vec4 a, vec4 b, float k, vec3 m) {
 	float r = mix(a.w, b.w, u) * k;
 	float l = length(v);
 	if (l < r) {
-		// sai sempre para fora da roupa: o pano que ficou do lado de dentro da coxa volta por cima dela
-		v -= m * min(dot(v, m) * 1.6, 0.0);
+		// Num contato rasante a correção começa em zero. Refletir a
+		// normal inteira no primeiro toque fazia a barra saltar vários cm.
+		float penetration = r - l;
+		v += m * min(penetration * 1.1, max(-1.6 * dot(v, m), 0.0));
 		x = a.xyz + d * u + v * (r / max(length(v), 1e-4));
 	}
 }
@@ -118,7 +120,7 @@ void main() {
 	} else {
 		damp = tg[i * 2u + 1u].w;
 	}
-	bool canvas = i < (pc.coat & 0x7fffffffu);
+	bool canvas = i < (pc.coat & 0x3fffffffu);
 	bool shorts = (pc.coat & 0x80000000u) != 0u;
 	float cuff = shorts ? smoothstep(0.006, 0.032, r0.w) : 0.0;
 	float stiffness = pc.fabric.x;
@@ -149,7 +151,21 @@ void main() {
 		float speed = length(s - old) / max(pc.dt, 1e-4);
 		float contact = smoothstep(1.8, 9.4, speed) * (1.0 - smoothstep(0.045, 0.095, maxd));
 		contact *= 1.0 - 0.45 * cuff;
-		tg[i * 2u] = vec4(s, held > 0.0 ? -held : contact);
+		float constraint = held > 0.0 ? -held : contact;
+		// A barra sem pele por baixo usa o canal de contato para a
+		// elevação da coxa. Sobe pelo quadril antes de bater no joelho.
+		if ((pc.coat & 0x40000000u) != 0u && fract(r1.w) > 0.985) {
+			uint c = pc.boff + CAPS;
+			vec3 front = normalize(xf(0u, vec3(0, 0, 1), 0.0));
+			vec3 leg_l = normalize(bones[c + 1u].xyz - bones[c].xyz);
+			vec3 leg_r = normalize(bones[c + 3u].xyz - bones[c + 2u].xyz);
+			vec2 lift = smoothstep(vec2(0.17), vec2(0.85), vec2(dot(leg_l, front), dot(leg_r, front)));
+			float side = smoothstep(-0.08, 0.08, r0.x / pc.fit.w);
+			float facing = smoothstep(0.0, 0.79, dot(m, front));
+			float rise = mix(lift.y, lift.x, side) + 0.43 * min(side, 1.0 - side) * abs(lift.y - lift.x);
+			constraint = 1.0 + rise * facing * (floor(r1.w) / 64.0);
+		}
+		tg[i * 2u] = vec4(s, constraint);
 		tg[i * 2u + 1u] = vec4(m, damp);
 		if (pc.fresh == 1u) {
 			pa[i] = vec4(s, 1.0);
@@ -167,7 +183,13 @@ void main() {
 		// Atrito por segundo e mola com passo implícito. A 60 Hz mantêm
 		// a resposta do molde, sem prender a barra em telas de 120 Hz.
 		float friction = 3.71 * stiffness + 8.8 * damp + 3.9 * water + 7.0 * contact;
-		v = mix(vs, v, exp(-friction * pc.dt));
+		// A manga ou barra acompanha o giro do membro. Só a velocidade
+		// residual em relação ao corpo alimenta o balanço livre. Limite
+		// suave em m/s evita cruzar a folga inteira no quadro de uma freada.
+		vec3 slip = (v - vs) * exp(-friction * pc.dt);
+		float travel = pc.dt * (0.35 + 25.0 * maxd) * (1.0 + 0.18 * cuff);
+		float carried = inversesqrt(1.0 + dot(slip, slip) / max(travel * travel, 1e-9));
+		v = vs + slip * carried;
 		vec3 vel = v / max(pc.dt, 1e-4);
 		// ar: vento, corrida e pequenas rajadas
 		float g = noise(x * 7.0 + vec3(0.0, pc.time * 3.0, pc.time * 5.0)) - 0.5;
@@ -184,6 +206,17 @@ void main() {
 			float flutter = g * min(45.0, rl * rl) * leeward;
 			acc += m * cuff * drag * (flutter * 0.55 - 0.22 * vn * abs(vn));
 			acc += cuff * drag * (rel - m * vn) * 0.52;
+		}
+		// Nas camisas soltas o ar escapa pelas laterais. A esteira
+		// perde força com a saturação. A gola e o cós permanecem presos.
+		if ((pc.coat & 0x40000000u) != 0u && maxd > 0.006) {
+			float free_edge = smoothstep(0.006,0.048,maxd);
+			float flow = smoothstep(0.45,5.5,rl) * (1.0-0.71*damp);
+			float wave = noise(r0.xyz*8.5 + vec3(0.0,pc.time*6.1,pc.time*2.4))-0.5;
+			vec3 tangent = rel - m*vn;
+			float trailing = smoothstep(-0.7,2.5,vn);
+			float pulse = trailing * (wave * 0.53 + g * 0.18) * min(52.0,rl*rl);
+			acc += free_edge * drag * flow * (m*(pulse-0.18*vn*abs(vn)) + 0.52*tangent);
 		}
 		// Atrito da sarja pesada. A margem para o corpo sustenta a
 		// parte de cima da manga e o peso puxa o avesso para baixo.
@@ -233,13 +266,18 @@ void main() {
 			n = normalize(mix(n, reference, 0.68 * flipped + 0.12 * damp));
 		}
 		ivec2 c = ivec2(int(i % 128u), int(i / 128u));
-		imageStore(img, c, vec4(xf(19u, x, 1.0), 1.0));
-		imageStore(img, c + ivec2(0, int(pc.rows)), vec4(normalize(xf(19u, n, 0.0)), 0.0));
+		// Os dois canais livres levam a compressão da trama e quanto
+		// o pano se levantou, medidos no próprio referencial da peça.
+		float lift = dot(x - tg[i * 2u].xyz, reference);
+		float height = maxd > 0.0005 ? clamp(lift / max(0.010, maxd), -1.0, 1.0) : 0.0;
+		imageStore(img, c, vec4(xf(19u, x, 1.0), pa[i].w));
+		imageStore(img, c + ivec2(0, int(pc.rows)), vec4(normalize(xf(19u, n, 0.0)), height));
 		return;
 	}
 	bool a2b = pc.step == 1u;
 	vec3 x = get(i, a2b);
 	vec3 s = tg[i * 2u].xyz;
+	vec2 lengths = vec2(0.0);
 	if (maxd >= 0.0005) {
 		vec3 corr = vec3(0.0), avg = vec3(0.0), avt = vec3(0.0);
 		float w = 0.0;
@@ -253,6 +291,7 @@ void main() {
 			float rest_len = length(fiber);
 			float warp = abs(fiber.y) / max(rest_len, 1e-5);
 			float L = rest_len * (1.0 + mix(0.017, 0.004, warp) / stiffness);
+			lengths += vec2(rest_len, l);
 			float e = l - L;
 			corr += d / max(l, 1e-5) * e * (e > 0.0 ? 1.0 : 0.33 * stiffness);
 			avg += d;
@@ -261,6 +300,12 @@ void main() {
 		}
 		w = max(w, 1.0);
 		x += corr / w * 0.85 + (avg - avt) / w * (0.10 * stiffness);
+		float gather = tg[i * 2u].w - 1.0;
+		if (gather > 0.0) {
+			vec3 up = normalize(xf(0u, vec3(0, 1, 0), 0.0));
+			float desired = 0.78 * gather * maxd;
+			x += up * max(0.0, desired - dot(x - s, up)) * (0.36 * gather);
+		}
 		vec3 o = x - s;
 		// Dentro da mão o ponto permanece preso mesmo após resolver
 		// as distâncias dos fios. Ao soltar, a inércia volta gradualmente.
@@ -322,6 +367,9 @@ void main() {
 	if (a2b) {
 		pb[i] = vec4(x, 1.0);
 	} else {
-		pa[i] = vec4(x, 1.0);
+		// Positivo quando as fibras encurtam. A média ponderada pelo
+		// comprimento evita amplificar a divisão em triângulos estreitos.
+		float strain = (lengths.x - lengths.y) / max(lengths.x, 1e-4);
+		pa[i] = vec4(x, 1.0 + clamp(strain, -0.25, 0.25));
 	}
 }

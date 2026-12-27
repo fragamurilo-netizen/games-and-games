@@ -7,6 +7,9 @@ extends Node3D
 ## (começo da disputa), _tick(dt), _hud(h), _bot(dt) (joga sozinho nos testes).
 
 signal finished(results: Array)
+## Contato ou esforço que se vê: chute, batida, largada, queda. Animação, som, areia e transmissão escutam aqui.
+## i = índice em people, nome = o que foi, forca = 0 a 1, ponto = onde no mundo. Emita com gesto_em().
+signal gesto(i: int, nome: String, forca: float, ponto: Vector3)
 
 # Parciais acumuladas nos pontos de controle. A revanche só lê a tentativa anterior.
 var attempt_splits := PackedFloat32Array()
@@ -15,14 +18,19 @@ var ev: Dictionary = {}            # prova (data/esportes.json)
 var people: Array = []             # atletas; people[me] é o do jogador
 var me := 0
 var game_plan := 0.0               # -1 e +1 são as duas escolhas de técnica da prova, 0 preserva a regulagem original
+var _preferences := PackedFloat32Array()
 var dif := 1                       # 0 fácil, 1 normal, 2 difícil
 var rng := RandomNumberGenerator.new()
 var cam: TvCam
+const PitchContact = preload("res://scripts/athlete/pitch_contact.gd")
+var pitch_contact: PitchContact
+var impacto: Impacto               # pedaços do piso, poeira e som de quem cai
 var rain := 0.0
 const Padding = preload("res://scripts/venue/mat_contact.gd")
 var cushion: Padding
 var _soaked := -1.0
 var crowd_event := Vector4(0, -1, 0, 0)
+var mascotes: Array[Mascote] = []
 var hud: Hud
 var ath: Array[Athlete] = []
 var phase := "intro"               # intro, play, fim
@@ -42,6 +50,16 @@ var _timers: Array = []
 var _shk := 0.0
 var _fid := false
 var _dq_manual := false
+var focus_rivals := false          # na comparação, pule o próprio atleta antes de mover a câmera
+var clima := {}                    # o dia da prova (Clima.hoje): temp, umid, vento, chuva, sol, alt, coberto
+## Nome da fase que está sendo disputada, em maiúsculas; sem caminho, o texto de sempre.
+func fase_txt(padrao: String) -> String:
+	return str(ev["fase"]["nome"]).to_upper() if ev.has("fase") else padrao
+
+
+var etapa := {}                    # fase do torneio em disputa, vazio no formato rápido
+var decisivo := 0.0                # 0 a 1, posto pelo esporte: match point, última tentativa, últimos metros
+var _fad := PackedFloat32Array()   # cansaço de cada um nesta prova
 const TELE := {"race_track": 3.0, "fight": 1.25, "swim": 1.5, "sail": 1.25, "surf": 1.35, "skate": 1.35, "dirt": 1.4, "shooting": 1.0, "golf": 1.4}
 const TRIPOD := ["race_track"]
 var destaque := 0                      # atleta em destaque na apresentação (índice em people): a ficha na tela é a dele
@@ -58,10 +76,28 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 		rng.randomize()
 	else:
 		rng.seed = sd
-	rain = FieldWeather.intensity(ev, rng.seed)
+	# a animação tem sorteio próprio: com a mesma semente, a mesma prova se mexe igual
+	Athlete.rv.seed = rng.seed ^ 77191
+	Athlete._cam_f = -1
+	clima = Clima.prova(ev, int(rng.seed))
+	rain = float(clima["chuva"])
+	if PitchContact.applies(ev):
+		pitch_contact = PitchContact.new()
+		pitch_contact.random.seed = rng.seed ^ 42643
+	if draw_anim and Impacto.piso_de(ev) != "":
+		impacto = Impacto.new()
+		add_child(impacto)
+		impacto.monta(Impacto.piso_de(ev))
+	_fad.resize(people.size())
+	_fad.fill(0.0)
 	if draw_anim:
 		RenderingServer.global_shader_parameter_set("stadium_rain", rain)
+	_preferences.resize(people.size())
 	for i in people.size():
+		# Também acolhe elencos vindos de uma edição anterior.
+		if not people[i].has("atr") and people[i].has("semente") and people[i].has("forca"):
+			Atributos.prepara(people[i], ev, int(rng.seed))
+		_preferences[i] = Person.preference(people[i], ev)
 		if people[i].get("eu", false):
 			me = i
 	cam = TvCam.new()
@@ -131,7 +167,17 @@ func _after_pose(_dt: float) -> void:
 
 ## Folga extra nas janelas de tempo (opção de acessibilidade).
 static func ease_k() -> float:
-	return [1.0, 1.35, 1.75][clampi(int(Save.opt("janela")), 0, 2)]
+	var base: float = [1.0, 1.35, 1.75][clampi(int(Save.opt("janela")), 0, 2)]
+	var help := Ctl.aid(Ctl.Aid.TIMING)
+	return base * (1.0 + help * (0.20 if help > 0.0 else 0.08))
+
+
+## A escolha de quem joga é livre, inclusive ao voltar de uma pausa.
+## Os adversários pagam o mesmo custo físico da sua opção.
+func athlete_plan(i: int) -> float:
+	if i == me:
+		return game_plan
+	return _preferences[i] if i >= 0 and i < _preferences.size() else 0.0
 
 
 func P(i := -1) -> Dictionary:
@@ -180,11 +226,17 @@ func help() -> Array:
 # ------------------------------------------------------------------ laço
 
 func _exit_tree() -> void:
+	if "vida" in self and get("vida") != null:
+		(get("vida") as Vida).dupla.encerra()
+	if draw_anim:
+		Cloth.wind = Vector3.ZERO
 	if rain > 0.0 and draw_anim:
 		RenderingServer.global_shader_parameter_set("stadium_rain", 0.0)
 
 
 func _weather() -> void:
+	if draw_anim:
+		Cloth.wind = Ar.vento(Vector3.UP*1.2,t+pt)
 	if rain <= 0.0:
 		return
 	Sfx.loop("chuva_campo", rain * 0.68, 0.93 + 0.1 * rain)
@@ -195,6 +247,70 @@ func _weather() -> void:
 	for a in ath:
 		if is_instance_valid(a) and not a.body.is_empty():
 			a.set_wetness(water)
+
+
+## A chamada só inicia a prova ao chegar à marca. As saídas correm em paralelo.
+const Approach = preload("res://scripts/core/approach.gd")
+var _routes := {}
+var _entering := -1
+
+
+func approach(i: int, target: Vector3, yaw: float, on_arrival: Callable, via := Vector3.INF, route: Array[Vector3] = []) -> void:
+	var a := ath[i]
+	_routes.erase(i)
+	if a.position.is_equal_approx(target) and absf(angle_difference(a.rotation.y, yaw)) < 0.001:
+		on_arrival.call()
+		return
+	_routes[i] = Approach.new(a, target, yaw, on_arrival, via, route)
+	_entering = i
+
+
+func leave_mark(i: int, target: Vector3, yaw: float, via := Vector3.INF, route: Array[Vector3] = []) -> void:
+	if _routes.has(i) or ath[i].position.is_equal_approx(target):
+		return
+	_routes[i] = Approach.new(ath[i], target, yaw, Callable(), via, route)
+
+
+func _walks(dt: float) -> void:
+	var rate := 2.4 if _entering >= 0 and Ctl.held("a") else 1.0
+	for i: int in _routes.keys():
+		var path: Approach = _routes[i]
+		var a := ath[i]
+		if _entering == i:
+			var at := a.global_position + Vector3.UP * a.hip_h
+			cam.to(at + Vector3(2.7, 1.65, 5.3), at, 43, 5.5)
+		if path.advance(a, dt, rate):
+			_routes.erase(i)
+			if i == _entering:
+				_entering = -1
+				path.arrival.call()
+			else:
+				a.fidget()
+
+
+## Um toque não pode virar três chutes a 20 Hz. Distribui a mira
+## (deslocamento, não velocidade) e o tempo entre os contatos, sem
+## arredondar o relógio da prova nem atrasar comandos em monitores rápidos.
+func advance(dt: float, poll_bot := false) -> void:
+	# Tolera a variação de apresentação perto de 60/30 Hz. Com um
+	# limite exato de 1/60, oscilar de 60 para 59,9 duplicaria o custo.
+	var count := maxi(1, ceili(dt * 55.0))
+	if count == 1:
+		if poll_bot:
+			Ctl.poll(dt)
+		step(dt)
+		return
+	var slice := dt / count
+	for i in count:
+		# O robô decide a cada passo. Ler sua saída na mesma frequência
+		# impede que uma decisão apague um toque antes de ser observado.
+		if poll_bot:
+			Ctl.poll(slice)
+		elif i > 0:
+			Ctl.continue_sample()
+		step(slice)
+		if _done_sent or is_queued_for_deletion():
+			break
 
 
 func step(dt: float) -> void:
@@ -218,6 +334,8 @@ func step(dt: float) -> void:
 		var dsp := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 		if dsp != 0 and people.size() > 1 and not Ctl.bot_on:
 			destaque = wrapi(destaque + dsp, 0, people.size())
+			if focus_rivals and destaque == me:
+				destaque = wrapi(destaque + dsp, 0, people.size())
 			destaque_cam = true
 			_dq_manual = true
 			Sfx.play("ui_move")
@@ -237,10 +355,11 @@ func step(dt: float) -> void:
 				cam.cut(cam.pos, cam.at, cam.zoom)
 		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
 			start_play()
-	elif phase == "play" and interval_active():
+	# A transmissão e o elenco seguem, o cronômetro e o robô esperam a entrada.
+	elif phase == "play" and _entering < 0 and interval_active():
 		# O relógio da transmissão continua. As jogadas agendadas esperam o retorno.
 		_tick(dt)
-	elif phase == "play":
+	elif phase == "play" and _entering < 0:
 		t += dt
 		if Ctl.bot_on:
 			_bot(dt)
@@ -250,13 +369,19 @@ func step(dt: float) -> void:
 				var f: Callable = _timers[i][1]
 				_timers.remove_at(i)
 				f.call()
-		_tick(dt)
+		if _entering < 0:
+			_tick(dt)
 		report.sample(self)
 		if draw_anim:
 			arte.step(self, dt)
 	elif phase == "fim":
 		_after(dt)
+	if not _routes.is_empty():
+		_walks(dt)
 	hype = move_toward(hype, hype_base, dt * 0.16)
+	if cam != null:
+		for m in mascotes:
+			m.alvo = cam.at
 	if draw_anim and crowd_event.y >= 0.0:
 		crowd_event.y += dt
 		if crowd_event.y > 3.0:
@@ -280,8 +405,12 @@ func step(dt: float) -> void:
 		if a.visible:
 			a.tick(dt)
 	_after_pose(dt)
+	if pitch_contact != null and phase == "play" and not interval_active():
+		pitch_contact.sample(self,dt)
 	if cushion != null:
 		cushion.step(ath,dt)
+	if impacto != null and (phase == "play" or phase == "fim"):
+		impacto.passo(self, dt)
 	if TvCam.mode == TvCam.FIRST:
 		cam.step(dt)
 	cine.record(dt)
@@ -311,7 +440,11 @@ func start_play() -> void:
 
 
 ## Anota o instante de um lance no teste (RASTRO=1), para escolher as fotos.
+var ultima := ""                   # último marco da prova: as ferramentas de foto esperam por ele
+
+
 func note(m: String) -> void:
+	ultima = m
 	if OS.has_environment("RASTRO"):
 		print("  t=%.2f %s" % [t, m])
 
@@ -326,7 +459,15 @@ func crowd_reaction(point: Vector3, strength: float) -> void:
 	crowd_event = Vector4(point.x, 0, point.z, clampf(strength, 0, 1))
 
 
+## Pê e Régis à beira da disputa, fora da área de jogo. Acompanham a jogada e respondem a cada lance.
+func mascotes_em(p: Vector3, olha := Vector3.ZERO, abre := 1.15) -> void:
+	if draw_anim:
+		mascotes = Mascote.dupla(self, p, olha, hash(str(ev.get("id", ""))), abre)
+
+
 func cheer(v := 0.8) -> void:
+	for m in mascotes:
+		m.vibra(v)
 	if v >= 0.50 and cam != null:
 		crowd_reaction(cam.at, v)
 	if v >= 1.0:
@@ -359,8 +500,15 @@ func finish(rows: Array, wait := 2.5) -> void:
 		for k in rows.size():
 			var i := index_of(rows[k]["p"])
 			# no caiaque cross quem é eliminado sai da cena junto com o barco: atleta que já não existe não reage
-			if i >= 0 and is_instance_valid(ath[i]) and not ath[i].reacting() and ath[i].can_react():
+			if i >= 0 and is_instance_valid(ath[i]):
+				_larga(i)
+			if i >= 0 and is_instance_valid(ath[i]) and not ath[i].festa and ath[i].can_react():
 				ath[i].celebrate(k + 1, rows.size(), effort())
+
+
+## Antes de reagir ao resultado: a prova em que o atleta termina na pose do gesto (arco erguido, arma apontada) o põe em pé aqui.
+func _larga(_i: int) -> void:
+	pass
 
 
 ## Atleta que representa people[i] na cena (o primeiro da equipe, nas provas de time e nos revezamentos).
@@ -414,3 +562,88 @@ func power(i: int) -> float:
 ## Valor pela dificuldade (fácil, normal, difícil).
 func byd(a: float, b: float, c: float) -> float:
 	return a if dif == 0 else (b if dif == 1 else c)
+
+
+# ------------------------------------------------------------------ atributos, cansaço e decisão
+
+## Domínio de um atributo da modalidade por people[i], 0 a 1, já com o dia, o cansaço desta prova e a dificuldade (só nos rivais).
+func dom(i: int, k: String) -> float:
+	var x := Atributos.v(people[i], k)
+	if i != me:
+		x += [-0.12, 0.0, 0.1][dif]
+	# A fadiga acumulada das outras fases já entrou em Atributos.v.
+	if i < _fad.size() and Atributos.grupo(k) in ["F", "T"]:
+		x -= 0.16 * _fad[i]
+	return clampf(x, 0.05, 1.1)
+
+
+## O mesmo em volta de 1: dom_k(i, "saque", 0.05) vai de 0,95 a 1,05. A média do elenco não muda.
+func dom_k(i: int, k: String, faixa := 0.06) -> float:
+	return Atributos.k(people[i], k, faixa)
+
+
+## Cansaço de people[i] nesta prova, somado ao que ele trouxe das fases anteriores (0 inteiro, 1 esgotado).
+func fadiga(i: int) -> float:
+	var c: Dictionary = people[i].get("cond", {})
+	return clampf((_fad[i] if i < _fad.size() else 0.0) + float(c.get("fadiga", 0.0)), 0.0, 1.0)
+
+
+## Gasta (ou devolve, com valor negativo) fôlego. dur 0 a 1: o quanto a prova é longa, para o calor pesar.
+func gasta(i: int, quanto: float, dur := 0.5) -> void:
+	if i >= _fad.size():
+		_fad.resize(i + 1)
+	if quanto > 0.0:
+		quanto *= Clima.cansa(dur, dom(i, "calor") if (people[i].get("atr", {}) as Dictionary).has("calor") else 0.6)
+	_fad[i] = clampf(_fad[i] + quanto, 0.0, 1.0)
+
+
+## Pressão sobre people[i], 0 a 1: fase e momento decisivo. A experiência e a frieza seguram.
+func pressao(i: int) -> float:
+	var c: Dictionary = people[i].get("cond", {})
+	var fase := float(etapa.get("peso", 0.6))
+	return clampf(fase * (0.35 + 0.65 * decisivo) * (1.15 - 0.45 * float(c.get("experiencia", 0.5))), 0.0, 1.0)
+
+
+## Multiplicador da execução sob pressão (0,88 a 1,03). Quem é frio perde pouco; quem gosta do palco até cresce.
+func nervo(i: int) -> float:
+	var f := dom(i, "frieza")
+	return clampf(1.0 - pressao(i) * lerpf(0.14, -0.03, clampf(f, 0.0, 1.0)), 0.86, 1.04)
+
+
+## Tudo que a IA de people[i] precisa pesar, num dicionário só. contexto: o que só o esporte sabe, por exemplo
+## {"placar": 1.0 ganhando .. -1.0 perdendo, "resta": 1.0 começo .. 0.0 fim, "aperto": 0..1, "piso": "saibro"}.
+func decide(i: int, contexto := {}) -> Dictionary:
+	var e := Atributos.estilo(people[i])
+	var c: Dictionary = people[i].get("cond", {})
+	var placar := clampf(float(contexto.get("placar", 0.0)), -1.0, 1.0)
+	var resta := clampf(float(contexto.get("resta", 1.0)), 0.0, 1.0)
+	var urgente := (1.0 - resta) * maxf(0.0, -placar)              # perdendo e com pouco tempo: arrisca
+	var segura := (1.0 - resta) * maxf(0.0, placar) * (0.4 + 0.6 * float(e["fecha"]))
+	var pr := pressao(i)
+	return {
+		"agr": clampf(float(e["agr"]) + 0.45 * urgente - 0.40 * segura - 0.25 * fadiga(i), 0.0, 1.0),
+		"risco": clampf(float(e["risco"]) + 0.50 * urgente - 0.45 * segura + 0.12 * (float(c.get("confianca", 0.55)) - 0.55), 0.0, 1.0),
+		"ritmo": clampf(float(e["ritmo"]) - 0.35 * fadiga(i) - 0.10 * (Clima.cansa(1.0) - 1.0), 0.0, 1.0),
+		"ler": clampf(0.45 * float(e["ler"]) + 0.55 * dom(i, "leitura") + 0.10 * (float(c.get("experiencia", 0.5)) - 0.5), 0.0, 1.0),
+		"var": clampf(float(e["var"]) * (1.0 + 0.5 * pr) * (1.0 + 0.4 * fadiga(i)), 0.0, 1.2),
+		"fecha": clampf(float(e["fecha"]) + 0.3 * segura - 0.3 * urgente, 0.0, 1.0),
+		"nervo": nervo(i), "pressao": pr, "fadiga": fadiga(i), "placar": placar, "resta": resta, "aperto": float(contexto.get("aperto", 0.0)),
+		"pega": Clima.pega(str(contexto["piso"])) if contexto.has("piso") else 1.0, "vento": float(clima.get("vento", 0.0)), "chuva": float(clima.get("chuva", 0.0)),
+	}
+
+
+## Vale a pena tentar? certo = chance de dar certo (0 a 1); ganho e custo na mesma moeda (pontos, metros). d = decide(i).
+## Devolve de -1 a 1; acima de 0, tenta. O risco do atleta decide quanto ele aceita apostar contra a conta.
+static func vale(d: Dictionary, certo: float, ganho: float, custo: float) -> float:
+	var conta := certo * ganho - (1.0 - certo) * custo
+	return clampf(conta / maxf(ganho + custo, 0.001) + 0.55 * (float(d["risco"]) - 0.48), -1.0, 1.0)
+
+
+## Avisa um contato ou esforço que se vê (animação, areia, som e transmissão escutam). Só com imagem.
+func gesto_em(i: int, nome: String, forca := 0.6, ponto := Vector3.INF) -> void:
+	if not draw_anim:
+		return
+	if ponto == Vector3.INF:
+		var a := athlete_of(i)
+		ponto = a.global_position if a != null and a.is_inside_tree() else Vector3.ZERO
+	gesto.emit(i, nome, clampf(forca, 0.0, 1.0), ponto)
