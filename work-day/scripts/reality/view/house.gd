@@ -1166,7 +1166,7 @@ func _process_dark(dt: float) -> void:
 func _gain(kind: String, room: String) -> float:
 	var k := 1.0
 	match kind:
-		"teto": k = lerpf(_noite_alta, 0.38 if room in "SJE" else 0.55, _day) if not _is_ext(room) else _night
+		"teto": k = lerpf(_noite_alta, 0.38 if room in "SJE" else (0.55 if room in "KM" else 0.88), _day) if not _is_ext(room) else _night
 		"abajur", "pendente": k = lerpf(1.0, 0.6, _day)
 		"neon": k = lerpf(1.0, 0.45, _day)
 		"jardim", "flood": k = _night * lerpf(1.0, _noite_alta * _noite_alta, 0.9)      # de madrugada sobram a lua e a piscina

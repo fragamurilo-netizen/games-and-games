@@ -4,8 +4,8 @@ extends RefCounted
 
 const PASTA := "res://data/reality/luz/"
 ## Branco de cada sala: a câmera se acerta com a tinta das paredes, então o rebote das luminárias volta corrigido.
-const BRANCO := {"A": Color(0.92, 1.02, 1.30), "S": Color(1.0, 1.02, 1.08), "J": Color(0.96, 1.02, 1.12), "K": Color(0.98, 1.0, 1.10),
-	"H": Color(1.0, 1.0, 1.04), "X": Color(0.94, 1.02, 1.08), "L": Color(1.0, 1.02, 1.0), "B": Color(1.05, 0.98, 1.03)}
+const BRANCO := {"A": Color(0.90, 1.02, 1.40), "S": Color(1.0, 1.02, 1.08), "J": Color(0.96, 1.02, 1.12), "K": Color(0.98, 1.0, 1.10),
+	"H": Color(1.0, 1.0, 1.04), "X": Color(1.20, 1.36, 1.46), "L": Color(1.0, 1.02, 1.0), "B": Color(1.05, 0.98, 1.03)}
 const REBOTE := 1.3           # a luz que rebate no forro e no alto das paredes, frente à luz direta
 
 var ok := false
