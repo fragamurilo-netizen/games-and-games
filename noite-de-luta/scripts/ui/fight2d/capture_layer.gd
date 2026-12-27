@@ -18,9 +18,10 @@ const UPPER := 12
 ## Do meio da bacia gravada até a altura da cabeça do fêmur, em pernas.
 const SOCKET := 0.10
 ## Inclinação comum da guarda em pé no MMA, em graus. `lean` de cada escola soma ou tira daqui.
-const PLUMB := 11.5
-## No boxe a inclinação é menor: a distância curta do gancho e do uppercut não deixa espaço para a cabeça ir à frente.
-const PLUMB_BOXING := 7.0
+const PLUMB := 7.0
+## Quanto o tronco ainda se curva à frente quando ninguém bate, em graus. Quem ataca e quem vai receber se
+## endireita (`_hunch`): curvado, o alvo ficaria perto demais e o soco reto chegaria com o braço dobrado.
+const HUNCH := 6.0
 ## Queixo guardado: quanto a cabeça avança (alturas de cabeça) e quanto o pescoço some entre os ombros.
 const TUCK := Vector2(0.08, 0.05)
 
@@ -149,6 +150,8 @@ const REEL_DRIFT := 0.055 ## pernas, para cada lado
 const REEL_HANDS := 0.55 ## quanto o antebraço da guarda desce
 ## Fintas, mão que mede e troca de nível entre os golpes, e o gesto deste quadro.
 var play := GuardPlay.new()
+## Quanto da curva da guarda (`HUNCH`) cada um tem agora. A pose já sai com ela, então a reprise a repete.
+var _hunch := [0.0, 0.0]
 var _gesture := [[0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0]]
 var _reel := [0.0, 0.0]
 var _reel_t := [0.0, 0.0]
@@ -719,6 +722,7 @@ func clear() -> void:
 		_reel[i] = 0.0
 		_reel_t[i] = 0.0
 		_dip[i] = 0.0
+		_hunch[i] = 0.0
 		_gesture[i] = [0, 0.0, 0.0, 0.0]
 		play.reset(i)
 
@@ -795,6 +799,11 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 			var second := clip(String(idle[1]))
 			pose = mix(pose, _level(second, read(second, beat + seed * 53.0, true)), turn)
 	pose = _quiet(i, pose, dt)
+	var curl := 0.0 if r.boxing or kind == "golpe" else 1.0
+	_hunch[i] = lerpf(float(_hunch[i]), curl, 1.0 - exp(-dt * (3.0 if curl > float(_hunch[i]) else 16.0)))
+	var bend := Basis(Vector3(0, 0, -1), deg_to_rad(HUNCH) * float(_hunch[i]))
+	for n: int in [NECK, CHEST_F, CHEST_U, HEAD_U]:
+		pose[n] = bend * pose[n]
 	_gesture[i] = play.pick(i, r, foe, cue, delta, maxf(float(_reel[i]), float(_dip[i])))
 	var strike := 0.0
 	var key := "guarda"
@@ -917,7 +926,7 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	var strike := float(cap.strike)
 	var stance := r.stance()
 	var extra := deg_to_rad(float(r.pose.get("torso", 0.0)) - float(stance.get("torso", 0.0))) * 0.75 * (1.0 - 0.8 * strike)
-	extra += deg_to_rad((PLUMB_BOXING if r.boxing else PLUMB) + float(style.lean) + 5.0 * r.winded) * (1.0 - (0.6 if r.boxing else 0.76) * strike)
+	extra += deg_to_rad(PLUMB + float(style.lean) + 5.0 * r.winded) * (1.0 - 0.6 * strike)
 	extra = clampf(extra, -0.9, 1.2)
 	var blade := deg_to_rad(float(style.blade)) * (1.0 - strike)
 	# Inclinar para a frente é girar em torno da direita do atleta.

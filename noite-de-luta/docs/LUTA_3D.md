@@ -176,4 +176,4 @@ tempo; a vista 3D lê as juntas dele, soma a captura de movimento e veste o corp
 - Estado novo que muda a pose do 3D entra em `Capture.tape`; sem isso a reprise diverge.
 - Na vista 3D a dupla guarda de 0,85 a 1,15 U a mais que no 2D quando ninguém bate
   (`FightStage2D._idle_gap`). O giro, a guarda e a leitura do lance são os mesmos.
-- `lean` em `STYLES` e `OWN` soma aos 11,5 graus de `PLUMB` (7 no boxe, `PLUMB_BOXING`): a inclinação de quem foi gravado é tirada antes.
+- `lean` em `STYLES` e `OWN` soma aos 7 graus de `PLUMB`, e `HUNCH` curva mais 6 graus só enquanto ninguém bate: a inclinação de quem foi gravado é tirada antes.
