@@ -147,7 +147,7 @@ static func _stuffed(c: Dictionary, xf: Transform3D, size: Vector3, cor: Color, 
 			d /= maxf(absf(d.x), absf(d.y))
 			pts.append(xf * Vector3(d.x * (1.0 - pinch * (1.0 - d.y * d.y)) * size.x * 0.5, d.y * (1.0 - pinch * (1.0 - d.x * d.x)) * size.y * 0.5, 0))
 			rr.append(vivo)
-		(c.mb as MeshBatch).tube(pts, rr, mat, _pc(cor.darkened(0.15), tecido, 0.95), 5)
+		(c.mb as MeshBatch).tube(pts, rr, mat, _pf(cor.darkened(0.15), tecido, 0.95), 5)
 
 
 ## Pano estendido sobre a cama: acompanha a quina arredondada, cai dos lados com pregas e, no pé, a ponta sobra.
@@ -255,7 +255,7 @@ static func _throw(c: Dictionary, x: float, w: float, path: Array, cor: Color) -
 	var xf: Transform3D = c.xf
 	for i in range(0, M * 2 - 1):
 		var a := p[fim + i / 2].lerp(p[fim + mini(i / 2 + 1, M - 1)], 0.5 * (i % 2))
-		(c.mb as MeshBatch).tube(PackedVector3Array([a, a + xf.basis * Vector3(n.get_noise_1d(i * 3.0) * 0.02, -0.055, 0.004)]), PackedFloat32Array([0.0035, 0.0022]), _pano(c), _pc(cor, LA, 0.85), 4)
+		(c.mb as MeshBatch).tube(PackedVector3Array([a, a + xf.basis * Vector3(n.get_noise_1d(i * 3.0) * 0.02, -0.055, 0.004)]), PackedFloat32Array([0.0035, 0.0022]), _pano(c), _pf(cor, LA, 0.85), 4)
 
 
 static func _tube(c: Dictionary, pts: Array, r: float, mat: Material, col := Color.WHITE, segs := 8) -> void:
@@ -672,11 +672,11 @@ static func _sofa_u(c: Dictionary) -> void:
 		_corpo(c, sx * 3.665, 0.38, -2.18, Vector3(0.83, 0.50, 0.15), 0.055, cor, LINHO, 0.95)
 		_fio(c, [Vector3(sx * 3.665 - 0.40, 0.16, -2.252), Vector3(sx * 3.665 - 0.40, 0.58, -2.252), Vector3(sx * 3.665 - 0.36, 0.622, -2.246), Vector3(sx * 3.665 + 0.36, 0.622, -2.246), Vector3(sx * 3.665 + 0.40, 0.58, -2.252), Vector3(sx * 3.665 + 0.40, 0.16, -2.252)], 0.005, cor.darkened(0.15), LINHO)
 		for k in 5:
-			_plush(c, sx * 3.99, 0.60, -1.72 + k * 0.905, Vector3(0.21, 0.54, 0.897), cor, LINHO, 0.0, 0.0, {"vira": sx > 0.0, "funda": 0.0, "estufo": 0.26})
-			_corpo(c, sx * 4.065, 0.42, -1.72 + k * 0.905, Vector3(0.05, 0.50, 0.896), 0.02, cor, LINHO, 0.9)
+			_plush(c, sx * 3.982, 0.60, -1.72 + k * 0.905, Vector3(0.21, 0.54, 0.897), cor, LINHO, 0.0, 0.0, {"vira": sx > 0.0, "funda": 0.0, "estufo": 0.26})
+			_corpo(c, sx * 4.072, 0.51, -1.72 + k * 0.905, Vector3(0.066, 0.68, 0.900), 0.03, cor, LINHO, 0.9)
 	for k in 9:
-		_plush(c, -3.6 + k * 0.9, 0.60, 2.19, Vector3(0.892, 0.54, 0.21), cor, LINHO, PI, 0.0, {"funda": 0.0, "estufo": 0.26})
-		_corpo(c, -3.6 + k * 0.9, 0.42, 2.272, Vector3(0.896, 0.50, 0.05), 0.02, cor, LINHO, 0.9)
+		_plush(c, -3.6 + k * 0.9, 0.60, 2.180, Vector3(0.892, 0.54, 0.21), cor, LINHO, PI, 0.0, {"funda": 0.0, "estufo": 0.26})
+		_corpo(c, -3.6 + k * 0.9, 0.51, 2.272, Vector3(0.898, 0.68, 0.066), 0.03, cor, LINHO, 0.9)
 	# almofadas em grupos
 	var rng: RandomNumberGenerator = c.rng
 	var tec := [VELUDO, LA, LINHO]
@@ -713,7 +713,7 @@ static func _sofa_reto(c: Dictionary, ext: bool) -> void:
 			for z: float in [-0.36, 0.30]:
 				_cyl(c, sx * (w * 0.5 - 0.12), 0, z, 0.013, 0.021, 0.10, _m(c, "pe", "metal_preto"), Color.WHITE, 12)
 			_plush(c, sx * (w * 0.5 - 0.075), 0.40, -0.03, Vector3(0.155, 0.42, 0.84), cor, LINHO, 0.0, 0.0, {"vira": sx > 0.0, "funda": 0.0, "estufo": 0.24, "rosca": 0.07})
-			_corpo(c, sx * (w * 0.5 - 0.04), 0.37, -0.03, Vector3(0.09, 0.42, 0.835), 0.04, cor, LINHO, 0.9)
+			_corpo(c, sx * (w * 0.5 - 0.034), 0.375, -0.03, Vector3(0.09, 0.42, 0.835), 0.04, cor, LINHO, 0.9)
 		_corpo(c, 0, 0.47, -0.425, Vector3(w - 0.02, 0.60, 0.05), 0.022, cor, LINHO, 0.9)
 	for k in 3:
 		_plush(c, -0.67 + k * 0.67, 0.355, 0.03, Vector3(0.664, 0.17, 0.72), cor, LINHO, 0.0, 0.0, {"funda": 0.018})

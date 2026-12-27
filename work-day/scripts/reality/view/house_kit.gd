@@ -36,6 +36,13 @@ static func _pc(cor: Color, tecido: int, ao := 1.0) -> Color:
 	return Color(cor.r * g, cor.g * g, cor.b * g, float(tecido) / 16.0)
 
 
+## Vivo, costura e franja: meio passo no alfa avisa o shader para recolher o fio quando ele fica mais fino que um pixel.
+static func _pf(cor: Color, tecido: int, ao := 1.0) -> Color:
+	var p := _pc(cor, tecido, ao)
+	p.a += 0.5 / 16.0
+	return p
+
+
 ## Cor principal do material `role` do móvel, em sRGB.
 static func _hexcor(c: Dictionary, role: String, senao := "#cccccc") -> Color:
 	var m: Dictionary = c.f.mat
@@ -225,7 +232,7 @@ static func _coxim(c: Dictionary, xf: Transform3D, size: Vector3, cor: Color, te
 			uvs.append(q)
 	_grade(mb, p, rings.size(), np, true, mat, cols, uvs, -1.0)
 	if vivo > 0.0:
-		var viv := _pc(o.get("cor_vivo", cor.darkened(0.12)), tecido, 0.95)
+		var viv := _pf(o.get("cor_vivo", cor.darkened(0.12)), tecido, 0.95)
 		for y: float in ([-ys, ys] if o.get("baixo", true) else [ys]):
 			var pl := _contorno(hx + 0.002, hz + 0.002, canto, mx, mz)
 			var pts := PackedVector3Array()
@@ -261,7 +268,7 @@ static func _fio(c: Dictionary, pts: Array, r: float, cor: Color, tecido: int, a
 	for p: Vector3 in pts:
 		pv.append((c.xf as Transform3D) * p)
 		rr.append(r)
-	(c.mb as MeshBatch).tube(pv, rr, _pano(c), _pc(cor, tecido, ao), 5)
+	(c.mb as MeshBatch).tube(pv, rr, _pano(c), _pf(cor, tecido, ao) if r < 0.008 else _pc(cor, tecido, ao), 5)
 
 
 # ------------------------------------------------------------------ marcenaria e ferragem

@@ -19,12 +19,20 @@ uniform int tap_tipo = 0;       // 0 berbere de losangos, 1 kilim de faixas
 varying vec3 lp;
 varying vec3 ln;
 varying float kind;
+varying float fio;
 
 void vertex() {
 	CORTE_VERTEX
 	lp = VERTEX;
 	ln = NORMAL;
 	kind = COLOR.a * 16.0;
+	fio = step(0.25, fract(kind + 0.02)) * step(fract(kind + 0.02), 0.75);
+	kind = floor(kind + 0.02 + 0.25 * (1.0 - fio));
+	if (fio > 0.5) {      // vivo e costura mais finos que um pixel viram tracejado: de longe somem dentro do pano
+		float d = distance(wpos, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+		float px = 0.011 / max(2.0 * d / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y), 1e-5);
+		VERTEX -= NORMAL * 0.011 * (1.0 - smoothstep(1.3, 2.6, px));
+	}
 }
 
 float dobra(vec2 p) {
@@ -123,7 +131,7 @@ void fragment() {
 	}
 	float fw = max(length(fwidth(uv)), 1e-5);
 	float rg = 0.96;
-	float rim = 0.28;
+	float felpa = 0.15;       // brilho da fibra na borda do olhar; só reforça a luz que já bate no pano
 	float ao = 1.0;
 	bool grossa = k == 2 || tapete.x > 0.0;
 	float larg = grossa ? 0.55 : (k == 3 ? 0.20 : 0.30);
@@ -143,10 +151,10 @@ void fragment() {
 		cor *= 1.0 + (f0 - 0.5) * (k == 1 ? 0.55 : 0.22);
 	}
 	if (k == 1) {
-		rim = 0.75;
+		felpa = 0.55;
 		rg = 0.72;
 	} else if (k == 3) {
-		rim = 0.12;
+		felpa = 0.06;
 		rg = 0.88;
 	}
 	if (tapete.x > 0.0) {
@@ -185,11 +193,10 @@ void fragment() {
 		}
 	}
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
-	ALBEDO = cor;
+	cor *= 1.0 + felpa * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	ALBEDO = min(cor, vec3(0.86));
 	ROUGHNESS = rg;
 	SPECULAR = 0.25;
-	RIM = rim;
-	RIM_TINT = 0.8;
 	AO = ao;
 	LUZ_DA_CASA
 }
