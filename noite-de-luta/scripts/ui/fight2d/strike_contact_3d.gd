@@ -26,14 +26,16 @@ static func prepare(pair: Array) -> int:
 ## Uma mão contra um rosto não termina no centro do rosto. A direção da
 ## normal vem da técnica. Um bloqueio interrompe o golpe na parte externa
 ## da guarda. A aparada recebe o punho antes de levá-lo para fora da linha.
-static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vector3, flank: Vector3, u: float) -> Vector3:
+static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vector3, flank: Vector3, u: float, mitt: bool) -> Vector3:
 	if m.blocked:
 		var wrist: Vector3 = surface.wrist
 		var elbow: Vector3 = surface.elbow
-		var palm := wrist + elbow.direction_to(wrist)*0.323*u
+		var palm := wrist + elbow.direction_to(wrist)*(0.393 if mitt else 0.323)*u
 		var shield := Geometry3D.get_closest_point_to_segment(tip,elbow,palm)
 		var normal := shield.direction_to(shoulder)
 		var pad := (0.256 if m.zone=="head" else 0.217)*u
+		if mitt:
+			pad += 0.045*u*smoothstep(0.0,0.51,0.51-shield.distance_to(palm)/u)
 		var spot := shield + normal*pad
 		# Golpe quase alinhado com o antebraço: a luva para na lateral dele, sem entrar na guarda.
 		var near := Geometry3D.get_closest_point_to_segment(spot,elbow,palm)
@@ -69,18 +71,28 @@ static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vecto
 ## transferência de peso de verdade. O soco que errou não ganha esse empurrão.
 static func lunge(r: Rig2D, pair: Dictionary, shoulder: Vector3) -> Vector3:
 	var m: Motion = pair.motion
-	if m.part != "a" or r.boxing or not (pair.get("aim", {}) as Dictionary).has("wrist"):
+	if m.part != "a" or not (pair.get("aim", {}) as Dictionary).has("wrist"):
 		return Vector3.ZERO
 	var u := m.u
 	var flank := Vector3.BACK if m.strike_side == "n" else Vector3.FORWARD
-	var target := _point(m, pair.aim, shoulder, pair.aim.wrist, flank, float(pair.foe_u))
-	var reach := (r.upper_arm + r.forearm) * u * r.reach_k + 0.44 * clampf(r.hand_size, 0.93, 1.12) * u
+	var target := _point(m, pair.aim, shoulder, pair.aim.wrist, flank, float(pair.foe_u),r.boxing)
+	var reach := (r.upper_arm + r.forearm) * u * r.reach_k + (0.629 if r.boxing else 0.44) * clampf(r.hand_size, 0.93, 1.12) * u
 	# O gancho e o uppercut chegam com o cotovelo dobrado.
 	reach *= 0.80 if m.hook or m.rising else 0.965
 	var line := target - shoulder
 	var flat := sqrt(maxf(0.0, reach * reach - line.y * line.y))
 	var lack := clampf(absf(line.x) - sqrt(maxf(0.0, flat * flat - line.z * line.z)), 0.0, 1.15 * u)
 	return Vector3(signf(line.x) * lack * m.travel, 0.0, 0.0)
+
+
+## O acolchoamento da luva fechada de boxe vai até 0,67 da altura
+## da cabeça. Só a parte macia cede no impacto.
+static func _padding(r: Rig2D, side: String, u: float) -> float:
+	var hand := r.hand_near if side == "n" else r.hand_far
+	var pressure := clampf(hand.z,0.0,1.0)
+	if r.boxing:
+		return (0.67 - 0.041*pressure)*clampf(r.hand_size,0.95,1.13)*u
+	return 0.463*(1.0-0.093*pressure)*clampf(r.hand_size,0.93,1.12)*u
 
 
 ## O soco que errou passa rente: a luva e o antebraço contornam a cabeça que saiu da linha.
@@ -90,10 +102,9 @@ static func pass_by(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> v
 	if m.part != "a" or side != m.strike_side or not surface.has("head"):
 		return
 	var u := m.u
-	var hand := r.hand_near if side == "n" else r.hand_far
-	var glove := 0.463 * (1.0-0.093*clampf(hand.z,0.0,1.0)) * clampf(r.hand_size,0.93,1.12)*u
+	var glove := _padding(r,side,u)
 	var head: Vector3 = surface.head
-	var room := 0.56 * float(pair.foe_u)
+	var room := (0.663 if r.boxing else 0.56) * float(pair.foe_u)
 	var elbow: Vector3 = chain[1]
 	var wrist: Vector3 = chain[2]
 	var line := elbow.direction_to(wrist)
@@ -117,20 +128,19 @@ static func pass_by(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> v
 ## comprimido. Depois da solução o punho recua exatamente essa parcela.
 static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> void:
 	var m: Motion = pair.motion
-	if m.part != "a" or side != m.strike_side or r.boxing:
+	if m.part != "a" or side != m.strike_side:
 		return
 	var surface: Dictionary = pair.aim
 	if not surface.has("wrist"):
 		return
 	var u := m.u
 	var flank := Vector3.BACK if side == "n" else Vector3.FORWARD
-	var hand := r.hand_near if side == "n" else r.hand_far
-	var glove := 0.463 * (1.0-0.093*clampf(hand.z,0.0,1.0)) * clampf(r.hand_size,0.93,1.12)*u
+	var glove := _padding(r,side,u)
 	var shoulder: Vector3 = chain[0]
 	var elbow: Vector3 = chain[1]
 	var wrist: Vector3 = chain[2]
 	var tip := wrist + elbow.direction_to(wrist)*glove
-	var target := _point(m,surface,shoulder,tip,flank,float(pair.foe_u))
+	var target := _point(m,surface,shoulder,tip,flank,float(pair.foe_u),r.boxing)
 	var force := smoothstep(0.0,0.91,m.contact)
 	# Depois da batida a cabeça recua por inércia. Soltar a mão desde o
 	# primeiro quadro da reação, para que ela não siga o queixo e depois
@@ -147,7 +157,12 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 		tip += (target-hit).limit_length(1.9*u)*m.travel*float(led[2])
 		if m.coming:
 			force = lerpf(force, pow(force, 7.0), float(led[2]))
-	var end := tip + (target-tip).limit_length(0.923*u)*force
+	# A ponta do acolchoamento percorre um arco maior que o punho,
+	# sobretudo quando o uppercut sobe por dentro da guarda.
+	var correction := 0.923*u
+	if r.boxing:
+		correction += maxf(0.0,glove-0.45*u)
+	var end := tip + (target-tip).limit_length(correction)*force
 	var a := r.upper_arm*u*r.reach_k
 	var b := r.forearm*u*r.reach_k
 	var pole := (elbow-shoulder.lerp(wrist,0.5))/u
@@ -163,6 +178,11 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	# A escápula permite uma pequena protração. Além desse limite,
 	# o alcance real do braço prevalece, inclusive em guarda oposta.
 	var extra := clampf(shoulder.distance_to(end)-(a+b+glove)*0.995,0.0,0.149*u)
+	# No uppercut muito curto, a luva fechada precisa de espaço entre
+	# queixo e ombro. Recolher a escápula em vez de atravessar o rosto.
+	if r.boxing:
+		var folded := maxf(absf(a-b-glove)+0.003,(a+b+glove)*0.245)
+		extra -= clampf(folded-shoulder.distance_to(end),0.0,0.181*u)
 	shoulder += shoulder.direction_to(end)*extra*force
 	var locked := Motion.solve(shoulder,elbow,end,pole,a,b+glove,0.244,1.0)
 	var hinge: Vector3 = locked[0]

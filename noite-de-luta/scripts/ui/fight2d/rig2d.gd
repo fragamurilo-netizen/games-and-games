@@ -71,6 +71,7 @@ var trim := Color("#C8102E")
 var glove := Color("#232327")
 ## O boxe usa uma luva fechada e bota de cano alto, independentemente
 ## do tipo de palco (também há lutas de MMA em ringue).
+var video_motion := false
 var boxing := false
 var boxing_boot := Color("#1B202C")
 var corner := Color("#C8102E")
@@ -316,6 +317,7 @@ var hold := {"nl": 0.0, "fl": 0.0}
 var swing := {"nl": 0.0, "fl": 0.0}
 var _free_w := {"nl": 0.0, "fl": 0.0}
 var _fstep := {"nl": {}, "fl": {}}
+var _gather_foot := ""
 ## Passos que pousaram desde a última leitura (o palco toca o arrasto do pé na lona).
 var steps_landed := 0
 ## O palco liga quando os dois só se movimentam (sem golpe nem pegada).
@@ -363,6 +365,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	# usava o estudo do atleta, e na luta ele entrava com o rosto sorteado da ficha. As fotos
 	# baixadas continuam fora do boneco: aqui entram só traços, proporções e tatuagens.
 	var model := RealPhotos.model_look(f, w)
+	r.video_motion = w.age_of(f) >= 18 and not (RealPhotos.eligible(f, w) or RealWorld.is_real_fighter(f) or f.vida.has("chave_ligas") or f.vida.has("espelho") or MirrorWorld.is_mirror(w))
 	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
 	if RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty():
 		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
@@ -1445,6 +1448,7 @@ func stance_z(sd: String) -> float:
 
 ## Põe os dois pés onde a pose manda, sem passo (entrada em cena, virada, replay).
 func reset_feet() -> void:
+	_gather_foot = ""
 	_frest = 0.0
 	tread = {}
 	_foot_speed = 0.0
@@ -1496,6 +1500,8 @@ func _swing_foot(sd: String, dt: float, home: float, must_land: bool) -> float:
 		var target := _foot_goal(home, dur * (1.0 - t), step.bounds)
 		step.to = move_toward(float(step.to), target, correction)
 		var depth := _base_depth + stance_z(sd) + _depth_speed * (dur * (1.0 - t) + 0.05)
+		if step.has("edge"):
+			depth = maxf(depth,step.edge) if sd == "nl" else minf(depth,step.edge)
 		step.z1 = move_toward(float(step.z1), depth, correction * 0.62)
 	step.t = t
 	var arc := sin(PI * t)
@@ -1520,6 +1526,8 @@ func _swing_foot(sd: String, dt: float, home: float, must_land: bool) -> float:
 func step_feet(dt: float) -> void:
 	if not plant or dt <= 0.0:
 		return
+	if not walk_ahead or not tread.is_empty() or free.nl or free.fl:
+		_gather_foot = ""
 	for sd: String in tread:
 		var spot: Vector2 = tread[sd]
 		feet[sd] = spot.x
@@ -1542,7 +1550,7 @@ func step_feet(dt: float) -> void:
 	for sd: String in ["nl", "fl"]:
 		_free_w[sd] = move_toward(float(_free_w[sd]), 1.0 if bool(free[sd]) else 0.0, dt * 14.0)
 	var on_ground := grounded()
-	var moving := absf(vel) > 0.6
+	var moving := absf(vel) > 0.6 or (walk_ahead and absf(lateral) > 0.45)
 	_frest = 0.0 if moving else _frest + dt
 	var busy := 0.0
 	var single := false
@@ -1577,13 +1585,14 @@ func step_feet(dt: float) -> void:
 	if not on_ground or single or (busy > 0.0 and not burst):
 		return
 	var friction := clampf(1.0 + 0.22 * (inertia - 1.0) - 0.11 * leg_dmg, 0.82, 1.08)
-	var pace := smoothstep(0.6, 5.4, absf(_foot_speed))
+	var travel_speed := Vector2(_foot_speed,_depth_speed).length() if walk_ahead else absf(_foot_speed)
+	var pace := smoothstep(0.6, 5.4, travel_speed)
 	var threshold := minf(0.42 * step_k, slide_max) if _frest < 0.22 else 0.16 * step_k
 	# 3.47: andando, o pé sai antes de o quadril passar por cima dele
 	# (antes a base escorregava sobre os dois pés parados até 0,42 U).
 	# Só na movimentação livre: no golpe o apoio segue o passo planejado.
 	if walk_ahead:
-		threshold = lerpf(threshold, minf(threshold, 0.2 * step_k), smoothstep(0.5, 1.6, absf(_foot_speed)))
+		threshold = lerpf(threshold, minf(threshold, 0.2 * step_k), smoothstep(0.5, 1.6, travel_speed))
 	var lead_foot := lead() + "l"
 	var rear_foot := "fl" if lead_foot == "nl" else "nl"
 	var width := (float(fk[lead_foot][0]) - float(fk[rear_foot][0])) * dir
@@ -1612,7 +1621,14 @@ func step_feet(dt: float) -> void:
 			var near_first := (side_gap > 0.0) == (sd == "nl")
 			var lateral_load := absf(side_gap) * 1.67 + (0.06 if near_first else 0.0)
 			priority = maxf(priority, lateral_load - 0.14 * pivot)
-		if shuffle and moving:
+		if shuffle and walk_ahead:
+			# A reposição segue o primeiro apoio com um arco menor.
+			# Na mudança de direção o pé que mais precisa abrir tem prioridade.
+			if sd == _gather_foot and Vector2(error,side_gap).length() > 0.15 * height_k:
+				priority += 0.26
+			if lateral_step and absf(_depth_speed) > absf(_foot_speed):
+				priority += 0.18 if (side_gap > 0.0) == (sd == "nl") else 0.0
+		if shuffle and moving and absf(vel) > absf(lateral):
 			# Na arrancada, abre com o pé da frente. No recuo abre
 			# com o de trás. Assim que a base alarga, o outro recolhe.
 			var opens := (vel * dir > 0.0) == (sd == lead_foot)
@@ -1638,6 +1654,9 @@ func step_feet(dt: float) -> void:
 	dur = maxf(0.127, dur / gait.x)
 	if full_step:
 		dur = clampf(dur * 1.42, 0.20, 0.27)
+	var collect := shuffle and walk_ahead and pick == _gather_foot
+	if collect:
+		dur *= 0.91
 	var bounds := Vector2(-INF, INF)
 	if shuffle:
 		var other := float(feet[rear_foot if pick == lead_foot else lead_foot])
@@ -1649,14 +1668,23 @@ func step_feet(dt: float) -> void:
 	var dest := _foot_goal(home, dur, bounds)
 	var z0 := float(feet_depth[pick])
 	var z1 := depth + stance_z(pick) + _depth_speed * (dur + 0.05)
+	var edge := 0.0
+	if shuffle and walk_ahead:
+		edge = float(feet_depth["fl" if pick == "nl" else "nl"]) + stance_z(pick)
+		z1 = maxf(z1,edge) if pick == "nl" else minf(z1,edge)
 	var distance := Vector2(dest - float(feet[pick]), z1 - z0).length()
 	if distance < 0.08 * height_k:
 		return
 	var height := clampf(0.048 + 0.14 * distance, 0.07, 0.32)
 	height = clampf(height * gait.z, 0.055, 0.34)
+	if collect:
+		height *= 0.67
 	_fstep[pick] = {"from": float(feet[pick]), "to": dest, "bounds": bounds,
 		"z0": z0, "z1": z1, "t": 0.0, "dur": dur,
 		"h": height * (1.0 if step_k <= 1.0 else 0.55)}
+	if shuffle and walk_ahead:
+		_fstep[pick].edge = edge
+		_gather_foot = "" if collect else ("fl" if pick == "nl" else "nl")
 
 
 ## A mesma solução vale na passada, no pouso e em guarda no chão.

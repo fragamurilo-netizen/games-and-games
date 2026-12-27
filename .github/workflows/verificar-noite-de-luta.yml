@@ -189,6 +189,15 @@ jobs:
           bash tools/ci_run.sh luz-da-luta res://tools/fight_light_probe.gd -- --ultra
           bash tools/ci_run.sh contato-3d res://tools/strike_contact_3d_probe.gd
           bash tools/ci_run.sh contato-3d-30 res://tools/strike_contact_3d_probe.gd -- --hz=30
+          bash tools/ci_run.sh contato-boxe-3d res://tools/strike_contact_3d_probe.gd -- --boxing
+          bash tools/ci_run.sh contato-boxe-3d-30 res://tools/strike_contact_3d_probe.gd -- --boxing --hz=30
+          bash tools/ci_run.sh resposta-impacto res://tools/contact_response_probe.gd
+          bash tools/ci_run.sh abertura-base res://tools/step_drag_probe.gd
+          bash tools/ci_run.sh captura-video res://tools/video_motion_probe.gd
+          bash tools/ci_run.sh pesagem-frontal res://tools/lineup_pose_probe.gd
+          bash tools/ci_run.sh encarada-3d res://tools/faceoff_pose_probe.gd
+          bash tools/ci_run.sh costas-3d res://tools/back_control_3d_probe.gd
+          bash tools/ci_run.sh proporcoes-foto res://tools/photo_calibration_probe.gd
           bash tools/ci_run.sh fisico-individual res://tools/physique_3d_probe.gd
           bash tools/ci_run.sh identidade-facial res://tools/face_identity_3d_probe.gd
           bash tools/ci_run.sh uniforme-boxe-3d res://tools/boxing_kit_3d_probe.gd

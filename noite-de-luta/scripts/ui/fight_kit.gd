@@ -534,8 +534,9 @@ static func physique_text(f: Fighter, age: int = 27) -> String:
 
 
 ## Encarada com a arte da disputa e retratos ancorados na base do cartaz.
-static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false, belt := false, studio := false) -> VBoxContainer:
-	var big := px >= 100
+static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false, belt := false, studio := false, pose := -1) -> VBoxContainer:
+	var condensed := pose >= 0 and (not UILayout.is_landscape() or UILayout.viewport.y < 800)
+	var big := px >= 100 and not condensed
 	# Cartaz grande só usa os bonecos quando os dois estão sem foto e a opção de boneco está ligada.
 	# Com retrato oficial, ou no modo sem bonecos, os dois saem no recorte (foto ou busto).
 	var portraits := studio and BoutPortrait.available(w, fa, fb)
@@ -549,7 +550,9 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	ArenaArt.mount(stage, ArenaArt.Scene.TITLE if belt else (ArenaArt.Scene.DUEL if corners else ArenaArt.Scene.ARENA))
 	if corners:
 		ArenaArt.rail(stage, UIColors.CORNER_RED, UIColors.CORNER_BLUE)
-	if portraits:
+	if portraits and pose in [0, 1]:
+		preload("res://scripts/ui/components/lineup_portrait.gd").mount(stage, w, [fa, fb], pose == 1)
+	elif portraits:
 		BoutPortrait.mount(stage, w, fa, 0)
 		BoutPortrait.mount(stage, w, fb, 1)
 	elif dolls:
@@ -623,6 +626,8 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 				first.add_theme_color_override(&"font_color", UIColors.GOLD)
 			v.add_child(first)
 		var n := UIKit.label(f.short_name(), "Title" if px >= 126 else "Section")
+		if condensed:
+			n.add_theme_font_size_override(&"font_size", 31)
 		# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
 		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		n.horizontal_alignment = al
@@ -640,7 +645,10 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 		else:
 			fl.add_child(rec)
 			fl.add_child(fg)
-		v.add_child(fl)
+		if condensed and UILayout.is_landscape():
+			fl.free()
+		else:
+			v.add_child(fl)
 		if links:
 			var link := UIKit.tap_row(v, UIManager.push.bind("fighter", {"id":f.id}))
 			link.find_child("Tap", true, false).accessibility_name = f.display_name()

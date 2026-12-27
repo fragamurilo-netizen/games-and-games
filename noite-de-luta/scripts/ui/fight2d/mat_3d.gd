@@ -515,6 +515,9 @@ static func _shove(t: float, period: float, seed_v: float) -> float:
 func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: float, dt: float) -> void:
 	var list: Array = Positions.V[_g]
 	var sheet: Dictionary = list[_pick % list.size()] if _key == "" else _tight(_fin[_stage])
+	var ride := _key == "" and _g == "costas" and _pick == 2
+	if ride:
+		sheet = Fins.V.mata_leao.lock
 	var nudge := _struggle(brain, t)
 	var blow := _blow(brain, act, type, p)
 	var cue := brain.motion_cue() if _key == "" and type == "" and (brain.direct_side() >= 0 or brain.in_replay()) else {}
@@ -541,6 +544,11 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		if action == "postura" and not b.get("ok", true):
 			action = "prender"
 	var aim := _place(sheet, nudge)
+	if _key == "mata_leao":
+		# As pernas do defensor se mexem antes da colocação dos ganchos.
+		_suffer(aim,t)
+	if ride or _key == "mata_leao":
+		_back_control(aim, ride, t)
 	var bodies: Array = [aim[0], aim[1]]
 	if _u < 1.0 and _from[0] != null:
 		for i in 2:
@@ -550,7 +558,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		if action != "":
 			_exchange(bodies, action, work)
 	_now = [bodies[0], bodies[1]]
-	if _key != "":
+	if _key != "" and _key != "mata_leao":
 		_suffer(bodies, t)
 	if not blow.is_empty():
 		bodies = _strike(blow, bodies)
@@ -591,6 +599,56 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		gaze[i] = Basis(b.head).x
 		spine[i] = [Basis(b.pel).y, Basis(b.che).y]
 		open[i] = Vector2(b.open[0], b.open[1])
+
+
+## Controle lateral das costas. A mão do defensor segue o antebraço
+## efetivamente posado, inclusive com braços de comprimentos diferentes.
+func _back_control(pair: Array, ride: bool, t: float) -> void:
+	var lower := 1 - _top
+	var top: Stance = pair[_top]
+	var bot: Stance = pair[lower]
+	var u := 0.5*(_build[lower].u+_build[_top].u)
+	var arm := 0 if _mirror() > 0.0 else 1
+	var front := Basis(bot.che).x
+	var up := Basis(bot.che).y
+	var across := Basis(bot.che).z*_mirror()
+	var pb := _trunk(lower,bot)
+	var pt := _trunk(_top,top)
+	var gap := pb[HIP].lerp(pb[NECK],0.70)-pt[HIP].lerp(pt[NECK],0.70)
+	var depth := (0.93 if ride else 0.879)-0.034*_taut
+	top.hip += front*clampf(gap.dot(front)-depth*u,-0.26*u,0.26*u)
+	# No controle prévio, o braço cruza o peito. Quando a tentativa
+	# começa, o cotovelo desliza para cima sem trocar o lado de apoio.
+	if ride:
+		top.hand[arm] -= up*0.38*u
+		top.hand[1-arm] = pb[NECK]+(front*0.39-up*0.71-across*0.18)*u
+	pt = _trunk(_top,top)
+	# O antebraço deve tocar a superfície, não o centro da nuca.
+	# Compensar a envergadura sem esticar o braço nem torcer o ombro.
+	var contact := pb[NECK]-up*(0.38 if ride else 0.0)*u
+	for n in 3:
+		pt = _arm(_top,arm,top,pt)
+		var near := Geometry3D.get_closest_point_to_segment(contact,pt[EL+arm],pt[WR+arm])
+		var margin := (0.54 if ride else 0.411)*u - front.dot(near-contact)
+		if absf(margin)<0.024*u or n==2:
+			break
+		top.hand[arm] += front*clampf(1.46*margin,-0.29*u,0.29*u)
+	for side in 2:
+		var high := side == arm
+		if _tap < 0.0 or high:
+			var slide := (0.216 if high else 0.675)+0.047*sin(t*4.1+side*2.6)
+			var grip := pt[EL+arm].lerp(pt[WR+arm],slide)
+			var resting := bot.hand[side]
+			var palm := grip+front*0.259*u
+			bot.hand[side] = palm-up*0.24*u
+			pb = _arm(lower,side,bot,pb)
+			# Encostar o centro da luva, descontando a distância ao punho.
+			var along := pb[EL+side].direction_to(pb[WR+side])
+			bot.hand[side] = (palm-along*0.24*u).lerp(resting,_limp)
+		# Cada tornozelo envolve a face interna da respectiva coxa.
+		pb = _leg(lower,side,bot,pb)
+		var thigh := pb[HP+side].lerp(pb[KN+side],0.72 if high else 0.82)
+		top.foot[side] = thigh+(across*(-0.34 if high else 0.30)+front*0.148)*u
 
 
 ## Um mesmo impulso liga os corpos. O quadril começa, o ombro

@@ -445,6 +445,8 @@ static func face_details(r: Rig2D, d: HumanData, p: PackedVector3Array, j: Packe
 	var swelling := clampf(float(f.get("cauli", 0.0)), 0.0, 1.0)
 	var angular := clampf((float(f.get("chin_sq", 1.8)) - 1.8) * 0.36, -0.28, 0.43)
 	d.morph(p, j, "head-oval", (0.38 if r.fem else 0.07) - angular)
+	# A projeção lateral lida pelo perfil 2D independe da altura frontal.
+	d.morph(p, j, "chin-prominent", clampf((float(f.get("chin_pad", 0.9)) - 0.9) * 0.83, -0.29, 0.32))
 	d.morph(p, j, "chin-triangle", (0.23 if r.fem else 0.0) - angular * 0.5)
 	d.morph(p, j, "ear-lobe", clampf((float(f.get("lobe", 1.0)) - 1.0) * 0.55 + age * 0.10, -0.5, 0.4))
 	d.morph(p, j, "ear-rot", clampf(2.4 * float(f.get("ear_rotate", 0.0)), -0.36, 0.36))

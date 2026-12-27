@@ -21,6 +21,7 @@ signal event_shown(beat: Dictionary)
 const MatMotion := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
 const MatGrade := preload("res://scripts/ui/fight2d/mat_grade_2d.gdshader")
 const CombatMotion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const VideoMotion := preload("res://scripts/ui/fight2d/video_motion.gd")
 const Capture3D := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const GuardCapture := preload("res://scripts/ui/fight2d/guard_capture.gd")
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
@@ -2893,10 +2894,13 @@ func _process(delta: float) -> void:
 		if not replay.is_empty():
 			_caption_t = 0.0
 			return
-	# Pausa de impacto: o quadro quase para no contato do golpe forte; os efeitos seguem.
-	if _hitstop > 0.0:
-		_hitstop -= delta
-		dt *= 0.06
+	# Frear só a fração de tempo que resta do contato. Um toque de
+	# 8 ms não pode travar 33 ms num celular a 30 Hz. O corpo já cede
+	# durante o impacto, sem congelar junto com a luva.
+	if _hitstop > 0.0 and delta > 0.0:
+		var held := minf(delta, _hitstop)
+		_hitstop -= held
+		dt *= 1.0 - 0.55 * held / delta
 	_time += dt
 	if _ended:
 		_end_t += dt
@@ -4337,7 +4341,7 @@ func _track_space(dt: float) -> float:
 ## compartilha o tempo da aproximação, sem consumir a semente da luta.
 ## x é a pressão de quem entra e y a resposta do outro, ambos com sinal do lado.
 func _measure_range() -> Vector2:
-	if not _live_cam() or st.pos != "solto" or int(st.dist) >= 2 or not _act.is_empty():
+	if not _live_cam() or st.pos != "solto" or int(st.dist) >= 2 or _act.get("type", "") not in ["", "pausa", "estudo", "move"]:
 		return Vector2.ZERO
 	var clock := 0.5 * (float(_rhythm_phase[0]) + float(_rhythm_phase[1]))
 	var beat := floori(clock / 2.25)
@@ -4358,7 +4362,9 @@ func _measure_range() -> Vector2:
 	# A segunda extensão não gera golpe, contato nem estatística.
 	if _hash01(beat, 807) < 0.32:
 		show = maxf(show * 0.64, 0.93 * smoothstep(0.45, 0.77, at) * (1.0 - smoothstep(0.84, 1.28, at)))
-	var read := at - (0.11 + 0.16 * float(_strain[other]) + 0.09 * _hash01(beat, 828))
+	# A ameaça de quem tem mais alcance chega antes do segundo apoio.
+	var delay := 0.155 - 0.09 * _duel.reading[other] - 0.058 * _duel.reach_edge[who]
+	var read := at - (maxf(0.10,delay) + 0.16 * float(_strain[other]) + 0.09 * _hash01(beat, 828))
 	var answer := smoothstep(0.0, 0.21, read) * (1.0 - smoothstep(release, release + 0.51, read))
 	return Vector2(show, answer) * free * (1.0 if who == 0 else -1.0)
 
@@ -5572,8 +5578,11 @@ func _yield_hit(d: int, b: Dictionary, z: String, type: String, load: float, sal
 	var rd: Rig2D = rigs[d]
 	var body: HitReaction = _yield[d]
 	var power := load / lerpf(1.0, rd.inertia, 0.5) * (1.0 + 0.24 * float(_strain[d]))
-	if b.get("impact_kind", "") == "glance":
-		power *= 0.62
+	match b.get("impact_kind", ""):
+		"glance":
+			power *= 0.49
+		"damped":
+			power *= 0.81
 	if type == "gnp" or String(st.pos) == "chao":
 		if z == "head":
 			body.ground_hit(power, 1.0 if b.get("gk") == "martelo" else -1.0, salt)
@@ -7067,7 +7076,8 @@ func _footwork_offset(i: int) -> float:
 	var face := 1.0 if i == 0 else -1.0
 	var forward := maxf(0.0, face * _range_beat.x)
 	var retreat := maxf(0.0, -face * _range_beat.y) if not bool(st.cage) else 0.0
-	var half_step := (0.58 * forward - 0.33 * retreat) * (1.0 if int(st.dist) == 0 else 0.59)
+	# A distância na diagonal considera a saída por fora, além do eixo X.
+	var half_step := _duel.measure_step(i, forward, retreat, footwork_line().length(), _idle_gap(1))
 	amp *= 1.0 - 0.4 * r.sting - 0.22 * r.winded
 	# 3.47: o passo de medir distância é um passo de verdade (antes mal
 	# tirava o pé do lugar e o quadril balançava sobre a base parada).
@@ -9614,6 +9624,12 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				_transfer_weight(pa, ra, k, p, at, float(dirs[a]), bool(b.get("hit", false)))
 				if not spatial_view and not AppSettings.reduce_motion:
 					_add(pa, GuardCapture.punch(ra, k, String(CONTACT[k][0]), String(b.get("z", "head")), p, at, float(_act.dur), 0.55), 1.0)
+					if ra.video_motion and VideoMotion.enabled() and not VideoMotion.library().is_empty():
+						var limb := String(CONTACT[k][0])
+						var technique := Capture3D.strike_of(k, limb, String(b.get("z", "head")))
+						if technique.is_empty() and not ra.boxing:
+							technique = Capture3D.kick_of(k, limb)
+						VideoMotion.planar(pa, technique, ra.lead() if limb.begins_with("L") else ra.rear(), p, at)
 				if k in ["joelhada_puxada", "direto_desvio"]:
 					# A mão que abre a guarda não é a que golpeia. Na puxada
 					# o antebraço acompanha a cabeça até o joelho recolher.
@@ -9862,6 +9878,14 @@ func _travel_load(p: Dictionary, r: Rig2D, i: int, tired: float) -> void:
 		_add(p, {support+"l_k":9.0, support+"l_h":4.1, support+"l_pivot":0.22,
 			"crouch":0.064 + 0.11 * load.y, "rib":-0.18}, force)
 		_add(p, {"torso":6.8, "head":-4.2, "x":0.115, "spine":-3.0}, load.x * (1.0 - _eng))
+	# O pé que fica recebe o peso, inclusive nas passadas diagonais.
+	# A cabeça compensa o giro para manter o adversário na mira.
+	var lift := float(r.feet_up[r.lead()+"l"]) - float(r.feet_up[r.rear()+"l"])
+	if r.walk_ahead and absf(lift) > 0.001:
+		var anchor := r.rear() if lift > 0.0 else r.lead()
+		var transfer := smoothstep(0.0, 0.19, absf(lift)) * (1.0 - _eng)
+		_add(p, {anchor+"l_k":5.6, anchor+"l_h":2.4, "crouch":0.068, "head":-2.9,
+			"torso":3.2, "x":-0.083 * signf(lift), "tw":-5.5 * signf(lift)}, transfer)
 	var speed := smoothstep(0.18, 2.8, absf(velocity)) * (1.0 - _eng)
 	if speed <= 0.001:
 		return
@@ -10298,14 +10322,23 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 		var step := smoothstep(0.12,0.95,pw)
 		absorb *= 0.52 + 0.48 * step
 		recover *= 0.38 + 0.62 * step
+		# A componente tangencial gira mais que empurra. A fita pode
+		# registrar o tipo do contato mesmo sem o valor de desequilíbrio.
+		var lateral := -1.0 if String(CONTACT.get(k, ["Ra"])[0]).begins_with("R") else 1.0
+		match b.get("impact_kind", ""):
+			"glance":
+				_add(pd, {"tw": 12.0 * lateral}, snap)
+				snap *= 0.38
+				absorb *= 0.41
+				recover *= 0.33
+			"damped":
+				snap *= 0.69
+				absorb *= 0.83
+				recover *= 0.74
 		if b.has("imbalance"):
 			var loss := clampf(float(b.imbalance), 0.0, 1.0)
 			absorb *= 0.72 + 0.9 * loss
 			recover *= 0.65 + 1.28 * loss
-			var lateral := -1.0 if k.ends_with("_tras") else 1.0
-			if b.get("impact_kind") == "glance":
-				snap *= 0.68
-				_add(pd, {"tw": 14.0 * lateral, "head": -6.0}, snap)
 			# A primeira correção é da bacia. O pé traseiro recebe o peso
 			# quando o tronco retorna e o ombro oposto compensa o giro.
 			_add(pd, _resolve(rd, dir, {"Rl_h": -13.0, "Rl_k": 18.0, "La_s": -16.0, "x": -0.22,
@@ -11176,6 +11209,14 @@ func _recoil(d: int, kind: String, zone: String, power: float, blocked: bool, mo
 		strength = lerpf(strength, (0.09 + transfer * 1.63) * (0.82 if blocked else 1.0), 0.62)
 		rebound = clampf(0.13 + float(event.get("recoil", 0.0)) * 1.9, 0.13, 0.91)
 		stagger = 0.74 + 1.16 * clampf(float(event.get("imbalance", 0.0)), 0.0, 1.0)
+	# Um raspão pode ter velocidade alta mas desliza sobre a superfície.
+	# O tranco que volta pelo braço também perde a componente tangencial.
+	if not blocked:
+		match event.get("impact_kind", ""):
+			"glance":
+				strength *= 0.47
+			"damped":
+				strength *= 0.82
 	rd.secondary_impact(strength * (1.08 - 0.12 * brace) / mass_d, zone)
 	ra.secondary_impact(strength * rebound / mass_a, "body")
 	if st.pos == "solto":
@@ -11304,7 +11345,7 @@ func _impact() -> void:
 				_emit_sweat(d, bp, z, heavy * stopped, motion.y, local_wet, block_seed, true)
 			if heavy > 0.9 and time_scale < 2.0 and _queue.size() < 3 and not AppSettings.reduce_motion:
 				# Canela na canela (ou no braço): o chute também "trava" um instante na defesa.
-				_hitstop = maxf(_hitstop, 0.04)
+				_hitstop = maxf(_hitstop, 0.016 + 0.012 * minf(stopped,1.0))
 				_shake = maxf(_shake, 0.12)
 		elif type == "golpe" and standing:
 			# Errou no vento: só o golpe grande faz barulho de ar.
@@ -11435,11 +11476,19 @@ func _impact() -> void:
 			_fx.append(spray)
 	_hype = minf(1.0, _hype + 0.1 + dmg * 0.22)
 	_punch = maxf(_punch, clampf(dmg * 0.7, 0.0, 1.0))
-	if quality > 0.54 and dmg > 0.55 and time_scale < 2.0 and _queue.size() < 4 and not AppSettings.reduce_motion:
-		_hitstop = clampf(0.007 + dmg * 0.030 * impulse, 0.021, 0.066)
-	elif quality > 0.25 and dmg > 0.12 and time_scale < 2.0 and _queue.size() < 3 and not AppSettings.reduce_motion:
-		# Até o golpe médio "trava" um instante no contato: o olho vê que entrou.
-		_hitstop = maxf(_hitstop, 0.007 + dmg * 0.015)
+	if not glanced and time_scale < 2.0 and not AppSettings.reduce_motion:
+		# O bloqueio parcial e uma combinação já engatada dissipam a
+		# parada. Mesmo o contato pleno custa no máximo 25 ms de ação.
+		var duration := 0.0
+		if quality > 0.54 and dmg > 0.55 and _queue.size() < 4:
+			duration = clampf(0.007 + dmg * 0.030 * impulse, 0.021, 0.045)
+		elif quality > 0.25 and dmg > 0.12 and _queue.size() < 3:
+			duration = minf(0.019,0.007 + dmg * 0.015)
+		if b.get("impact_kind", "") == "damped":
+			duration *= 0.51
+		if _act.get("linked", false):
+			duration *= 0.72
+		_hitstop = maxf(_hitstop, duration)
 	if dmg > 0.35 and not AppSettings.reduce_motion:
 		_kick_v += away * minf(1.6, dmg) * 2.6
 		_punch = maxf(_punch, clampf(dmg * 0.9, 0.0, 1.0))

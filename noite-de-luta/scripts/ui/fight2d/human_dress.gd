@@ -93,6 +93,7 @@ func skin() -> ShaderMaterial:
 		# Lutador profissional chega à balança seco: mesmo o menos definido da ficha mostra peitoral, ombro e costela.
 		cut = lerpf(0.34, 1.0, cut)
 	cut *= 1.0 - 0.85 * smoothstep(0.24, 0.62, float(f.get("body_fat", 0.16)))
+	m.set_shader_parameter("padding", HumanShape.padding(r))
 	m.set_shader_parameter("body_look", Vector4(cut, clampf(r.veins, 0.0, 1.0) * 0.8, clampf(r.body_hair, 0.0, 1.0), float(f.get("age", 28))))
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
 	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)

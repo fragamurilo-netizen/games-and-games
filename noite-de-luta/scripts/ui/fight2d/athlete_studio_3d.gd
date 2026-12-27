@@ -5,13 +5,21 @@ extends RefCounted
 ## carreira ou os modelos usados durante a luta.
 
 
-static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
+static func build(w: GameWorld, f: Fighter, parent: Node, side: int = -1) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Pesagem"
 	parent.add_child(root)
 	var rig := _studio_rig(w, f)
+	if side in [0, 1]:
+		rig.corner = UIColors.CORNER_RED if side == 0 else UIColors.CORNER_BLUE
+		if rig.boxing:
+			rig.equip_boxer(f, side == 1)
 	var body := Human3D.make(rig, root)
-	_stand(body, rig, HumanLocks.make(rig, root))
+	var locks := HumanLocks.make(rig, root)
+	if side in [0, 1]:
+		preload("res://scripts/ui/fight2d/faceoff_pose_3d.gd").pose(body, rig, locks, side)
+	else:
+		_stand(body, rig, locks)
 	var head: Vector3 = body.at(Body3D.B_HEAD, body.rest_pos[Body3D.B_HEAD])
 	var eye: Vector3 = body.at(Body3D.B_HEAD, body.rest_pos[Human3D.B_EYE])
 	# Guias do editor na pose final. O enquadramento, a altura e o giro

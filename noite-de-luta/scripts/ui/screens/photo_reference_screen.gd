@@ -1,5 +1,6 @@
 extends BaseScreen
 ## Referência local para o editor Visual. Apenas os valores aceitos deixam esta tela.
+const Source := preload("res://scripts/generation/photo_source.gd")
 const Study := preload("res://scripts/generation/photo_reference.gd")
 const Preview := preload("res://scripts/ui/components/fit_preview_3d.gd")
 const Guides := preload("res://scripts/ui/components/photo_guides.gd")
@@ -51,10 +52,20 @@ var _history: Array[Dictionary] = []
 var _styles := {}
 var _single := false
 var _original := false
+var _aligned := true
 var _quality: Label
 var _undo_button: Button
 var _include: Button
 var _add := false
+var _fine := true
+var _saved := {}
+var _static_only := false
+var _review := false
+
+
+func world() -> GameWorld:
+	var desk: Variant = params.get("desk") if params != null else null
+	return desk if desk is GameWorld else super.world()
 
 
 func setup(p: Dictionary) -> void:
@@ -66,16 +77,55 @@ func setup(p: Dictionary) -> void:
 	_actor = p.actor
 	screen_subtitle = _actor.display_name()
 	_body = p.get("body", false)
+	_saved = Source.saved(world(), _actor, p.get("draft", false))
+	_static_only = Source.static_only(world(), _actor) or _saved.get("static_only", false)
+	if _static_only:
+		screen_title = I18n.t("Retrato salvo")
 
 
 func refresh() -> void:
 	var c := reset()
-	if _study == null:
+	if _static_only or _review:
+		_review_saved(c)
+	elif _study == null:
 		_start(c)
 	elif _comparing:
 		_preview(c)
 	else:
 		_workspace(c)
+
+
+func _review_saved(c: VBoxContainer) -> void:
+	var img: Image
+	if not _saved.is_empty() and _saved == Source.saved(world(), _actor, params.get("draft", false)):
+		img = RealPhotos.gallery_image(_saved.path)
+	if img == null or img.is_empty():
+		c.add_child(UIKit.label(I18n.t("Nenhum retrato disponível neste aparelho para esta ficha."), "Meta", true))
+	else:
+		var photo := TextureRect.new()
+		photo.texture = ImageTexture.create_from_image(img)
+		photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		photo.custom_minimum_size.y = minf(content_width(), UILayout.viewport.y * 0.48)
+		c.add_child(photo)
+		c.add_child(UIKit.label(I18n.t("Origem") + "  •  " + String(_saved.credit), "Meta", true))
+	if _static_only:
+		c.add_child(UIKit.label(I18n.t("Esta ficha permite usar a foto apenas como retrato estático. O rosto e o corpo em combate ficam iguais."), "Meta", true))
+		footer().add_child(UIKit.button(I18n.t("Voltar ao editor"), "PrimaryButton", func(): UIManager.back()))
+	else:
+		c.add_child(UIKit.button(I18n.t("Voltar às fontes"), "GhostButton", func():
+			_review = false
+			refresh()))
+		if img != null and not img.is_empty():
+			c.add_child(UIKit.label(I18n.t("Confirme que é sua foto ou de um adulto que autorizou o uso. Confira as guias e compare antes de aplicar."), "Meta", true))
+			footer().add_child(UIKit.button(I18n.t("Tenho autorização • Revisar guias"), "PrimaryButton", _use_saved))
+
+
+func _use_saved() -> void:
+	if _static_only or _saved.is_empty() or _saved != Source.saved(world(), _actor, params.get("draft", false)):
+		return
+	_review = false
+	_open(_saved.path)
 
 
 func _start(c: VBoxContainer) -> void:
@@ -92,6 +142,11 @@ func _start(c: VBoxContainer) -> void:
 		c.add_child(UIKit.label(I18n.t("De frente, da cabeça aos pés" if _body else "De frente, da cabeça aos ombros"), "H3", true))
 		c.add_child(UIKit.label(I18n.t("Mantenha os braços afastados do tronco. Evite roupas largas." if _body else "Use luz uniforme, sem inclinar a cabeça. Deixe olhos e queixo visíveis."), "Meta", true))
 	c.add_child(UIKit.label(I18n.t("Compare até quatro fotos do mesmo atleta. Só os ajustes aceitos vão para o editor. As fotos ficam no aparelho."), "Meta", true))
+	if not _side and not _body and not _saved.is_empty():
+		c.add_child(UIKit.button(I18n.t("Revisar retrato salvo no aparelho"), "GhostButton", func():
+			_review = true
+			refresh()))
+	c.add_child(UIKit.label(I18n.t("Use apenas imagens próprias ou autorizadas de adultos."), "Small", true))
 	footer().add_child(UIKit.button(I18n.t("Escolher fotos"), "PrimaryButton", _pick.bind(true), "user"))
 
 
@@ -128,7 +183,7 @@ func _open_many(paths: PackedStringArray) -> void:
 
 
 func _open(path: String) -> void:
-	if not is_inside_tree() or UIManager.current() != self:
+	if _static_only or not is_inside_tree() or UIManager.current() != self:
 		return
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > 32 * 1024 * 1024:
@@ -419,7 +474,8 @@ func _compare() -> void:
 	if _study.problem() != "":
 		return
 	_comparing = true
-	_original = _studies.size() > 1 or _study.profile
+	_original = true
+	_aligned = true
 	_preview_angle = "side" if _study.profile else "flat"
 	refresh()
 	scroll().scroll_vertical = 0
@@ -448,7 +504,8 @@ func _view_control(changes: Dictionary, height: float) -> Control:
 		face.custom_minimum_size = Vector2(height, height)
 		face.cutout = not _comparing
 		face.framing = PortraitView.FRAME_FM
-		face.set_face_async(_actor.face_seed, _actor.eth, world().age_of(_actor), RealPhotos.portrait_look(_actor, world()).merged(changes, true))
+		var look := RealPhotos.portrait_look(_actor, world()).merged(changes, true)
+		face.set_face_async(int(look.get("semente", _actor.face_seed)), int(look.get("base_visual", _actor.eth)), world().age_of(_actor), look)
 		view = face
 	view.custom_minimum_size = Vector2(height * 0.48 if _body else height, height)
 	view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -456,19 +513,52 @@ func _view_control(changes: Dictionary, height: float) -> Control:
 	return view
 
 
+## O referencial da régua também orienta a imagem à esquerda. Só o controle
+## da prévia gira e muda de escala. A textura e as medidas ficam intactas.
+func _aligned_photo(h: float) -> Control:
+	var frame := Control.new()
+	frame.clip_contents = true
+	frame.custom_minimum_size = Vector2(h * 0.46 if _body else h, h)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var photo := TextureRect.new()
+	photo.texture = _texture
+	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	photo.size = _texture.get_size()
+	photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(photo)
+	var axis := _study.axis()
+	if axis.x < 0:
+		axis = -axis
+	var down := Vector2(-axis.y, axis.x)
+	var top := 6 if _body else (2 if _study.profile else 4)
+	var height := absf((_study.points[top + 1] - _study.points[top]).dot(down))
+	var center := _study.points[top].lerp(_study.points[top + 1], 0.5)
+	if _study.profile:
+		center += axis * (_study._mid(0) - center).dot(axis)
+	var flat := _preview_angle == "flat"
+	var cover := 0.94 if _body else (0.74 if flat else 0.56)
+	var y := 0.50 if _body else (0.48 if flat else 0.41)
+	photo.scale = Vector2.ONE * (cover * h / maxf(height, 1.0))
+	photo.rotation = -axis.angle()
+	photo.position = Vector2(frame.custom_minimum_size.x * 0.5, y * h) - (center * photo.scale).rotated(photo.rotation)
+	return frame
+
+
 func _preview(c: VBoxContainer) -> void:
 	var set_used := [_study] if _single else _studies
-	var result := Study.combine(set_used, _actor, float(_power) / 100.0, world(), _styles)
+	var result := Study.combine(set_used, _actor, float(_power) / 100.0, world(), _styles, _fine)
 	_proposal = result.changes
-	var options := [["current", "Atual"], ["source", "Foto"]]
-	c.add_child(UIKit.segment(options, "source" if _original else "current", func(k: String):
-		_original = k == "source"
+	var options := [["current", "Atual"], ["source", "Foto alinhada"], ["whole", "Inteira"]]
+	c.add_child(UIKit.segment(options, ("source" if _aligned else "whole") if _original else "current", func(k: String):
+		_original = k != "current"
+		_aligned = k == "source"
 		refresh()))
 	c.add_child(UIKit.segment([["flat","2D"],["front","3D"],["angle","¾"],["side","Perfil"]], _preview_angle, func(k: String):
 		_preview_angle = k
 		refresh()))
 	var width := (content_width() - 22.0) * 0.5
-	var h := minf(width * (1.94 if _body else 1.0), maxf(225, UILayout.viewport.y - 655))
+	var h := minf(width * (1.94 if _body and _preview_angle == "flat" else 1.0), maxf(225, UILayout.viewport.y - 655))
 	var pair := UIKit.hbox(12)
 	c.add_child(pair)
 	for changed in [false, true]:
@@ -479,7 +569,9 @@ func _preview(c: VBoxContainer) -> void:
 		var title := UIKit.colored(I18n.t("Com ajustes" if changed else source), UIColors.D_GOLD if changed else UIColors.D_MUTED, "Caps")
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(title)
-		if not changed and _original:
+		if not changed and _original and _aligned:
+			col.add_child(_aligned_photo(h))
+		elif not changed and _original:
 			var photo := TextureRect.new()
 			photo.texture = _texture
 			photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -496,6 +588,25 @@ func _preview(c: VBoxContainer) -> void:
 	if not result.disagree.is_empty():
 		note += "  •  %d a revisar" % result.disagree.size()
 	c.add_child(UIKit.colored(note, UIColors.D_GOLD, "Meta", true))
+	var report: Dictionary = result.calibration
+	var available := _body or set_used.any(func(model: Study) -> bool: return model.profile or not model.auto.is_empty())
+	if available:
+		c.add_child(UIKit.segment([["guides","Guias"],["fine","Ajuste fino"]], "fine" if _fine else "guides", func(k: String):
+			_fine = k == "fine"
+			refresh()))
+		if _fine:
+			var lines := PackedStringArray()
+			if report.get("body", 0) > 0:
+				lines.append("%d larguras • Diferença média para as guias %.1f%% → %.1f%%" % [report.body, 100.0 * report.before, 100.0 * report.after])
+			if report.get("front", 0) > 0:
+				lines.append("%d proporções faciais" % report.front)
+			if report.get("profile", 0) > 0:
+				lines.append("Projeções de perfil ajustadas • %d" % report.profile)
+			elif _study.profile:
+				lines.append("Marque o nariz e o queixo para ajustar a projeção de perfil.")
+			if lines.is_empty():
+				lines.append("As guias já dão o ajuste disponível para esta referência.")
+			c.add_child(UIKit.label("  •  ".join(lines), "Meta", true))
 	c.add_child(UIKit.segment([["25", "25%"], ["50", "50%"], ["75", "75%"], ["100", "100%"]], _power, func(p: String):
 		_power = p
 		refresh()))
@@ -536,7 +647,7 @@ func _toggle_style(key: String) -> void:
 ## escala do editor, sem inventar medidas em centímetros a partir da foto.
 func _changes(c: VBoxContainer, conflicts: Array) -> void:
 	var current := _actor.look if _body else RealPhotos.portrait_look(_actor, world())
-	var dna := VisualIdentity.resolve(_actor.face_seed, current)
+	var dna := VisualIdentity.resolve(int(current.get("semente", _actor.face_seed)), current)
 	var delta := {}
 	var captions := {
 		"width": "Largura do rosto", "length": "Altura do rosto", "jaw": "Mandíbula",
@@ -546,7 +657,7 @@ func _changes(c: VBoxContainer, conflicts: Array) -> void:
 		"torso": "Tronco", "waist_height": "Altura da cintura", "lats": "Dorsais",
 		"cheek": "Maçãs", "eyes": "Largura dos olhos", "slant": "Inclinação", "lid": "Pálpebras",
 		"lips": "Lábios", "volume": "Volume do cabelo", "ribs": "Tórax", "forearms": "Antebraços",
-		"quads": "Coxas", "calves": "Panturrilhas", "ankles": "Tornozelos",
+		"lower": "Pernas", "quads": "Coxas", "calves": "Panturrilhas", "ankles": "Tornozelos",
 	}
 	if not conflicts.is_empty():
 		var labels := PackedStringArray()
@@ -583,7 +694,7 @@ func _changes(c: VBoxContainer, conflicts: Array) -> void:
 
 
 func _accept() -> void:
-	if UIManager.current() != self or _proposal.is_empty():
+	if _static_only or UIManager.current() != self or _proposal.is_empty():
 		return
 	var cb: Callable = params.accept
 	if not _body and RealPhotos.show_photo(_actor, world()):

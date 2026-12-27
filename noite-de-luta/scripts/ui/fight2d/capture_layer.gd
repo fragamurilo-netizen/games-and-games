@@ -5,6 +5,7 @@ extends RefCounted
 ## Cada quadro guarda direções de osso no eixo do atleta (frente, cima, direita), sempre com a
 ## esquerda na frente: o canhoto recebe o espelho e cada corpo aplica o próprio comprimento.
 ## Pontos do corpo solto numa gravação (`loose_body_3d.gd`).
+const VideoMotion := preload("res://scripts/ui/fight2d/video_motion.gd")
 const BODY := 17
 const PATH := "res://data/corpo3d/captura.bin"
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
@@ -309,6 +310,8 @@ static func kick(i: int, r: Rig2D, cue: Dictionary, turn: float) -> Dictionary:
 		step *= maxf(1.0, 21.0 / maxf(4.0, at * seconds * 54.0))
 	var now := read(c, float(c.hit) + step, false, 20)
 	var end := read(c, float(c.hit), false, 20)
+	if r.video_motion and not AppSettings.reduce_motion and VideoMotion.enabled():
+		now = VideoMotion.spatial(now, kick_of(String(cue.k), String(cue.code)), p, at)
 	var lead := String(cue.code).begins_with("L")
 	var south := (r.lead() == "n") == (r.dir > 0.0)
 	var flip := south != lead
@@ -808,7 +811,10 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 		if p > 0.015:
 			blow = {"name": name, "pick": _seed(i, cue), "step": step * 0.5, "key": "%s%d-%d" % [cue.k, _seed(i, cue), _round[i]]}
 		_stand(i, r, j, pose, blow, goal if name != "" or kind != "golpe" or not mine else 0.0, dt, facing, style)
-		pose = mix(pose, read(c, float(c.hit) + step, false), strike)
+		var filmed := read(c, float(c.hit) + step, false)
+		if r.video_motion and not AppSettings.reduce_motion and VideoMotion.enabled():
+			filmed = VideoMotion.spatial(filmed, name, p, at)
+		pose = mix(pose, filmed, strike)
 		key = "%s%d" % [cue.k, i]
 	elif elbow != "":
 		if p > 0.015:

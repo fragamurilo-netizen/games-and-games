@@ -55,20 +55,45 @@ static func solve(r: Rig2D, u: float, entry: String, moved: float, x: float, z: 
 	var rest_hip := Vector3(x, sole + leg * 0.985, z + sin(clock * 0.9 + float(r.manner.phase)) * 0.05 * u)
 	var centre := root - Vector3(r.dir * pose[Capture.HIP].x * leg, 0, 0)
 	hip = hip.lerp(rest_hip, still)
+	# Últimos dois apoios. A distância percorrida pela equipe determina
+	# tanto a posição final quanto a fase em que o primeiro pé se solta.
+	# Reconstituir essa fase também permite avançar a entrada sem histórico.
+	const BRAKE := Walkout.STOP_AT - 0.66
+	var landing := clampf((clock - BRAKE) / (Walkout.STOP_AT - BRAKE), 0.0, 1.0)
+	var remaining := 0.0
+	var right_first := false
+	var feet := pose
+	if landing > 0.0 and landing < 1.0 and still > 0.0:
+		var speed := moved / Walkout.stride_time(clock)
+		var start := speed * Walkout.stride_time(BRAKE)
+		remaining = speed * Walkout.stride_time(Walkout.STOP_AT) - moved
+		var phase := fposmod(start / stride + float(r.manner.phase) * 0.61, 1.0)
+		var frame := phase * float(c.n)
+		feet = Capture.read(c, frame, true, 20)
+		right_first = feet[Capture.R_ANKLE].y > feet[Capture.L_ANKLE].y
+		centre.x = x + r.dir * (start - moved + Capture.advance(c, frame) * leg - stride * phase - feet[Capture.HIP].x * leg)
+		# O peso fica do lado oposto ao pé que termina o passo.
+		var load := sin(TAU * landing)
+		hip.z += (1.0 if right_first else -1.0) * -r.dir * load * 0.10 * u
+		hip.y -= absf(load) * 0.055 * u
 	for near: bool in [true, false]:
 		var right := near == (r.dir > 0.0)
-		var ank := pose[Capture.R_ANKLE if right else Capture.L_ANKLE]
-		var foot := pose[Capture.R_FOOT if right else Capture.L_FOOT]
-		var knee := pose[Capture.R_THIGH if right else Capture.L_THIGH]
+		var ank := feet[Capture.R_ANKLE if right else Capture.L_ANKLE]
+		var foot := feet[Capture.R_FOOT if right else Capture.L_FOOT]
+		var knee := feet[Capture.R_THIGH if right else Capture.L_THIGH]
+		var plant := smoothstep(0.0,0.48,landing) if right == right_first else smoothstep(0.50,1.0,landing)
+		if still <= 0.0 or still >= 1.0:
+			plant = still
 		var flank := 1.0 if near else -1.0
 		var at := centre + Vector3(r.dir * ank.x * leg, sole + maxf(0.0, ank.y - 0.052) * leg, r.dir * ank.z * leg + flank * 0.10 * u)
-		var stop := Vector3(x + r.dir * u * (0.26 if right else -0.22), sole, z + flank * 0.52 * u)
-		at = at.lerp(stop, still)
-		var point := swing(foot, r.dir).lerp(Vector3(r.dir * 0.94, -0.18, flank * 0.24), still).normalized()
+		var stop := Vector3(x + r.dir * (remaining + u * (0.26 if right else -0.22)), sole, z + flank * 0.52 * u)
+		at = at.lerp(stop, plant)
+		at.y += u * 0.16 * sin(PI * plant)
+		var point := swing(foot, r.dir).lerp(Vector3(r.dir * 0.94, -0.18, flank * 0.24), plant).normalized()
 		var toe := at + point * 0.55 * u
 		toe.y = maxf(toe.y, 0.02 * u)
 		var name := "nl" if near else "fl"
-		out[name] = [swing(knee, r.dir).lerp(Vector3(r.dir * 0.10, -1, 0), still), at, toe]
+		out[name] = [swing(knee, r.dir).lerp(Vector3(r.dir * 0.10, -1, 0), plant), at, toe]
 	# Tronco: o peso da gravação, mais ereto quando ele para na frente da escada.
 	var calm := 0.75 * still
 	var chest := Capture.frame(swing(pose[Capture.CHEST_F].lerp(Vector3.RIGHT, calm), r.dir), swing(pose[Capture.CHEST_U].lerp(Vector3.UP, calm), r.dir))

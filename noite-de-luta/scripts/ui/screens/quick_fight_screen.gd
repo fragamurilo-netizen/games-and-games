@@ -13,6 +13,7 @@ var _rounds := 3
 var _side := 0
 var _ring := false
 var _view := "2d"
+var _pose := 0
 
 
 func setup(p: Dictionary) -> void:
@@ -147,7 +148,7 @@ func _duel(a: String, b: String) -> void:
 func refresh() -> void:
 	var c := reset()
 	var wide := UILayout.is_landscape()
-	var compact := wide and UILayout.viewport.y < 680
+	var compact := wide and UILayout.viewport.y <= 900
 	c.add_theme_constant_override(&"separation", UITokens.S2)
 	var left := UIKit.vbox(UITokens.S1 if compact or not wide else UITokens.S2)
 	var right := UIKit.vbox(UITokens.S1 if compact or not wide else UITokens.S2)
@@ -167,12 +168,21 @@ func refresh() -> void:
 		right.add_child(Page.heading(I18n.t("Regulamento")))
 	else:
 		right.add_child(Page.heading(I18n.t("Regulamento"), I18n.t("Duelo de estilos"), _styles))
-	left.add_child(FightKit.faceoff(_pool, _pair[0], _pair[1], height, true, false, false, true))
+	var studio := FightKit.BoutPortrait.available(_pool, _pair[0], _pair[1])
+	if studio:
+		height = clampi(roundi(UILayout.viewport.y * (0.395 if wide else 0.208)), 180, 510)
+		if compact:
+			height = clampi(int(UILayout.viewport.y) - 415, 164, 314)
+		left.add_child(UIKit.segment([["0", "Pesagem"], ["1", "Guarda"], ["2", "Encarada"]], str(_pose), _switch_pose))
+	left.add_child(FightKit.faceoff(_pool, _pair[0], _pair[1], height, true, false, false, true, _pose if studio else -1))
 	var stats := UIKit.hbox(UITokens.S2)
 	var buttons := UIKit.hbox(UITokens.S2)
 	for i in 2:
 		var f := _pair[i]
-		var line := UIKit.fit_font(UIKit.label(I18n.t("Nível %d") % f.level() + "  ·  " + Fmt.height(f.height_cm), "Meta"), UITokens.F_CAPTION)
+		var measures := Fmt.height(f.height_cm) + "  ·  " + I18n.t("Alcance %s") % Fmt.height(f.reach_cm)
+		if not studio or _pose == 2:
+			measures = I18n.t("Nível %d") % f.level() + "  ·  " + Fmt.height(f.height_cm)
+		var line := UIKit.fit_font(UIKit.label(measures, "Meta"), UITokens.F_CAPTION)
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		stats.add_child(line)
@@ -194,9 +204,17 @@ func refresh() -> void:
 		refresh())))
 	right.add_child(UIKit.label(I18n.t("Tóquio  ·  Julgamento da luta inteira" if _ring else "São Paulo  ·  Pontos por round"), "Meta", true))
 	right.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))
-	right.add_child(Page.heading(I18n.t("Controle")))
+	if wide:
+		right.add_child(Page.heading(I18n.t("Controle")))
 	right.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), func(key: String): _side = int(key)))
 	footer().add_child(UIKit.button(I18n.t("Começar luta"), "PrimaryButton", _start))
+
+
+func _switch_pose(key: String) -> void:
+	var choice := clampi(int(key), 0, 2)
+	if choice != _pose:
+		_pose = choice
+		refresh()
 
 
 func _apply() -> void:

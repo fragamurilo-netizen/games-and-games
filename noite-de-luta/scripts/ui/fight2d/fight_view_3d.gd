@@ -1411,7 +1411,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var guard := _tucked(r,motion,sd,s0,el,wr,head,(1.0 if near else -1.0),Uh)
 			el = guard[0].lerp(el, taken)
 			wr = guard[1].lerp(wr, taken)
-			if motion != null and not r.boxing and motion.upright > 0.45:
+			if motion != null and motion.upright > 0.45:
 				var fitted := StrikeContact.fit_guard(r, motion, sd.left(1), s0, el, wr, head)
 				var standing := smoothstep(0.45, 0.91, motion.upright)
 				el = el.lerp(fitted[0], standing)

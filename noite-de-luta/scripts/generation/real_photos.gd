@@ -583,7 +583,9 @@ static func _available(path: String) -> bool:
 
 ## A foto disponível no aparelho entra na ficha, nas listas e nos cards.
 static func show_photo(f: Fighter, w: GameWorld = null) -> bool:
-	return has_photo(f, w)
+	# O retrato particular continua disponível depois de aplicar as guias.
+	# A preferência por desenho não substitui uma foto oficial.
+	return has_photo(f, w) and (real_identity(f, w) or int(f.look.get("drawn_portrait", 0)) != 1)
 
 
 static func count() -> int:

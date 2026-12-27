@@ -2,6 +2,7 @@ extends BaseScreen
 ## Opções do aparelho (som, vibração, luta ao vivo, movimento). Com uma carreira aberta, as
 ## dicas das telas; no menu, o que fazer com a carreira salva. No fim, a versão e os créditos.
 
+const VideoMotion := preload("res://scripts/ui/fight2d/video_motion.gd")
 const Profile := AppSettings.GraphicsProfile
 const VOLUMES := [[30, "Baixo"], [60, "Médio"], [100, "Alto"]]
 
@@ -118,6 +119,7 @@ func refresh() -> void:
 		AppSettings.injuries = int(k)
 		AppSettings.save_settings()))
 	c.add_child(UIKit.card_panel(fight))
+	_motion_settings(c)
 
 	c.add_child(UIKit.section_header("Tela"))
 	var screen := UIKit.card()
@@ -164,6 +166,84 @@ func refresh() -> void:
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("book", "Créditos e licenças", "CagePulse MMA, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
 	]))
+
+
+func _motion_settings(c: VBoxContainer) -> void:
+	c.add_child(UIKit.section_header(I18n.t("Captura de movimento")))
+	var card := UIKit.card()
+	card.add_child(UIKit.label(I18n.t("Use um vídeo de treino autorizado no Captura.html para criar um arquivo .cpm.json. Os movimentos valem para adultos fictícios em 2D e 3D."), "Meta", true))
+	if OS.has_feature("windows"):
+		var html := OS.get_executable_path().get_base_dir().path_join("Captura.html")
+		if FileAccess.file_exists(html):
+			card.add_child(UIKit.button(I18n.t("Abrir estúdio de captura"), "GhostButton", func():
+				if OS.shell_open(html) != OK:
+					UIManager.toast(I18n.t("Abra Captura.html no seu navegador."), UIColors.RED)))
+	card.add_child(UIKit.button(I18n.t("Importar captura"), "GhostButton", _import_motion))
+	var clips := VideoMotion.library()
+	if not clips.is_empty():
+		card.add_child(_toggle(I18n.t("Usar movimentos importados"), VideoMotion.enabled(), func(on: bool):
+			if not VideoMotion.toggle(on):
+				UIManager.toast(I18n.t("Não foi possível salvar a escolha."), UIColors.RED)
+				refresh.call_deferred()))
+		if AppSettings.reduce_motion:
+			card.add_child(UIKit.label(I18n.t("As capturas ficam pausadas com a redução de movimento."), "Meta", true))
+		for key: String in VideoMotion.NAMES:
+			if clips.has(key):
+				var d: Dictionary = clips[key]
+				card.add_child(UIKit.label("%s  ·  %.2f s  ·  %d/%d" % [I18n.t(VideoMotion.NAMES[key]), d.duration, d.measured, d.poses.size()], "Muted", true))
+				card.add_child(UIKit.button(I18n.t("Remover captura"), "GhostButton", _remove_motion.bind(key)))
+	c.add_child(UIKit.card_panel(card))
+
+
+func _remove_motion(key: String) -> void:
+	UIManager.confirm(I18n.t("Remover captura?"), I18n.t("O golpe %s voltará ao movimento original. O arquivo que você importou ficará intacto.") % I18n.t(VideoMotion.NAMES[key]), I18n.t("Remover"), func():
+		if not VideoMotion.remove(key):
+			UIManager.toast(I18n.t("Não foi possível remover a captura."), UIColors.RED)
+		refresh())
+
+
+func _import_motion() -> void:
+	var title := I18n.t("Importar captura")
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	if _native_dialog():
+		var err := DisplayServer.file_dialog_show(title, folder, "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+				if ok and not paths.is_empty() and is_inside_tree():
+					_check_motion.call_deferred(paths[0]))
+		if err == OK:
+			return
+	var dialog := FileDialog.new()
+	dialog.title = title
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	dialog.current_dir = folder
+	dialog.add_filter("*.json", "CagePulse")
+	dialog.file_selected.connect(_check_motion)
+	dialog.visibility_changed.connect(func():
+		if not dialog.visible:
+			dialog.queue_free())
+	add_child(dialog)
+	dialog.popup_centered_ratio(0.9)
+
+
+func _check_motion(path: String) -> void:
+	var d := VideoMotion.read(path)
+	if d.is_empty():
+		UIManager.toast(I18n.t("Captura inválida. Selecione o .cpm.json salvo pelo estúdio."), UIColors.RED)
+		return
+	var title := I18n.t("Substituir captura?") if VideoMotion.library().has(d.technique) else I18n.t("Usar esta captura?")
+	var body := "%s  ·  %.2f s\n" % [I18n.t(VideoMotion.NAMES[d.technique]), d.duration]
+	body += I18n.t("%d de %d poses medidas. Contato em %.2f s.") % [d.measured, d.frames.size(), d.duration * d.contact]
+	body += "\n" + I18n.t("Apenas os movimentos ficam no aparelho. A captura não altera o resultado das lutas.")
+	UIManager.confirm(title, body, I18n.t("Importar"), _save_motion.bind(d))
+
+
+func _save_motion(d: Dictionary) -> void:
+	if not VideoMotion.install(d):
+		UIManager.toast(I18n.t("Não foi possível gravar a captura."), UIColors.RED)
+		return
+	UIManager.toast(I18n.t("Captura importada."), UIColors.GREEN)
+	refresh()
 
 
 func _graphics(pc: Node, handheld: bool) -> Control:

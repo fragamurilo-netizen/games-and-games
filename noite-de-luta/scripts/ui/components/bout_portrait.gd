@@ -21,9 +21,11 @@ static func mount(stage: Control, w: GameWorld, athlete: Fighter, side: int) -> 
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stage.add_child(portrait)
+	var spacing := 0.492 if athlete.look.has("bx_div") else 0.452
 	var place := func():
 		var span := minf(stage.size.x * 0.64, stage.size.y * 1.34)
-		var x := stage.size.x * (0.235 if side == 0 else 0.765)
+		# A distância segue o tamanho dos punhos, inclusive em telas largas.
+		var x := stage.size.x * 0.5 + span * (-spacing if side == 0 else spacing)
 		portrait.size = Vector2.ONE * span
 		portrait.position = Vector2(x - span * 0.5, minf(0, stage.size.y - span) * 0.06)
 	stage.resized.connect(place)
@@ -42,7 +44,7 @@ func _render(w: GameWorld, f: Fighter, side: int) -> void:
 	vp.msaa_3d = Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
-	var actor := Studio.build(w, f, vp)
+	var actor := Studio.build(w, f, vp, side)
 	var cam := Camera3D.new()
 	vp.add_child(cam)
 	var env := ArenaLight.environment(2, Color("#8FB4E8"), Color("#C8CCD2"))
@@ -51,10 +53,10 @@ func _render(w: GameWorld, f: Fighter, side: int) -> void:
 	env.glow_enabled = false
 	cam.environment = env
 	var d := 1.0 if side == 0 else -1.0
-	Studio.frame(cam, actor, d * 0.71, false, true)
+	Studio.frame(cam, actor, d * 1.49, false, true)
 	# Enquadrar a cabeça e o peito mantendo a margem acima do cabelo.
-	cam.position.y += 0.8
-	cam.fov = 6.4
+	cam.position.y += 0.05
+	cam.fov = 9.3
 	_light(vp, Vector3(2.9,3.45,-0.8*d), Color("#FFF3E8"), 2.09)
 	_light(vp, Vector3(0.1,1.0,3*d), Color("#D1E7FF"), 0.32)
 	_light(vp, Vector3(-3,1.4,0.8*d), Color("#FF6C5E") if side == 0 else Color("#61A4FF"), 2.56)

@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . --script res://tools/strike_contact_3d_probe.gd -- [--hz=30]
+## godot --headless --path . --script res://tools/strike_contact_3d_probe.gd -- [--hz=30] [--boxing]
 ## Mede os pontos já usados para posar a malha, depois de gravação, guarda e IK.
 ## Distâncias em alturas de cabeça. Usa somente atletas fictícios adultos.
 const J := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
@@ -12,6 +12,7 @@ var length_error := 0.0
 var fit_error := 0.0
 var lowest_guard := 0.0
 var nearest_miss := INF
+var boxing := false
 
 
 func _initialize() -> void:
@@ -47,6 +48,8 @@ func _measure(view: FightView3D, cue: Dictionary, strike: bool) -> void:
 	measured += 1
 	var hand := r.hand_near if near else r.hand_far
 	var padding := 0.463 * (1.0-0.093*clampf(hand.z,0.0,1.0)) * clampf(r.hand_size,0.93,1.12)*u
+	if boxing:
+		padding = (0.67-0.041*clampf(hand.z,0.0,1.0))*clampf(r.hand_size,0.95,1.13)*u
 	var tip := p[J.WR+active] + p[J.EL+active].direction_to(p[J.WR+active])*padding
 	if cue.defense == "slip":
 		nearest_miss = minf(nearest_miss, tip.distance_to(q[J.HEAD])/v)
@@ -60,13 +63,15 @@ func _measure(view: FightView3D, cue: Dictionary, strike: bool) -> void:
 	if key == "chute_frontal_rosto":
 		var ball := p[J.AN+active].lerp(p[J.TO+active],0.72)
 		gap = (ball.distance_to(q[J.HEAD])-0.091*u)/v - 0.422
-	elif cue.defense == "block":
+	elif cue.defense in ["block","parry"]:
 		var leading := 0 if (foe.lead()=="n") == (foe.dir>0) else 1
 		var elbow := q[J.EL+leading]
 		var wrist := q[J.WR+leading]
-		var palm := wrist + elbow.direction_to(wrist)*0.323*v
+		var palm := wrist + elbow.direction_to(wrist)*(0.393 if boxing else 0.323)*v
 		var target := Geometry3D.get_closest_point_to_segment(tip,elbow,palm)
 		gap = target.distance_to(tip)/v - 0.256
+		if boxing:
+			gap -= 0.045*(1.0-smoothstep(0.0,0.51,target.distance_to(palm)/v))
 	elif cue.hit and cue.zone == "head":
 		gap = tip.distance_to(q[J.HEAD])/v - 0.422
 	elif cue.hit and cue.zone == "body":
@@ -77,6 +82,11 @@ func _measure(view: FightView3D, cue: Dictionary, strike: bool) -> void:
 
 func _run() -> void:
 	var dt := 1.0/30.0 if "--hz=30" in OS.get_cmdline_user_args() else 1.0/60.0
+	boxing = "--boxing" in OS.get_cmdline_user_args()
+	var trials := CASES.duplicate()
+	if boxing:
+		trials.erase("chute_frontal_rosto")
+		trials.append("jab:parry")
 	for category: String in ["M77","F57"]:
 		var w := GameWorld.new()
 		w.rng.seed = 11 if category == "M77" else 5
@@ -85,7 +95,10 @@ func _run() -> void:
 		a.base = "boxe"
 		b.base = "muay_thai"
 		var stage := FightStage2D.new()
-		stage.setup(w,a,b)
+		if boxing:
+			stage.setup_boxing(w,a,b)
+		else:
+			stage.setup(w,a,b)
 		stage.intro = false
 		stage.time_scale = AppSettings.FIGHT_MOTION[0]
 		stage.size = Vector2(480,320)
@@ -97,7 +110,7 @@ func _run() -> void:
 		view.set_process(false)
 		stage.set_process(false)
 		for side in 2:
-			for case: String in CASES:
+			for case: String in trials:
 				var key := case.get_slice(":",0)
 				var defense := case.get_slice(":",1) if case.contains(":") else ""
 				for n in 24:
@@ -121,6 +134,6 @@ func _run() -> void:
 		view.queue_free()
 		await process_frame
 	_check(nearest_miss > 0.50 and is_finite(nearest_miss),"Esquiva invadida")
-	print("MMA 3D | quadros %d | lances %d | variação dos braços %.5f%% | erro na superfície %.4f | guarda %.3f | esquiva %.3f | falhas %d" % [
-		measured,contacts,100.0*length_error,fit_error,lowest_guard,nearest_miss,failures])
+	print("%s 3D | quadros %d | lances %d | variação dos braços %.5f%% | erro na superfície %.4f | guarda %.3f | esquiva %.3f | falhas %d" % [
+		"Boxe" if boxing else "MMA",measured,contacts,100.0*length_error,fit_error,lowest_guard,nearest_miss,failures])
 	quit(int(failures>0))

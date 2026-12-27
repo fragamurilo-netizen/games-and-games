@@ -30,6 +30,7 @@ uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
 uniform vec2 trunks = vec2(0.); // cós e barra do calção no molde: a pele recua embaixo do pano
 uniform float dm = .44; // unidades da luta por decímetro do molde
 uniform float skin_phase = 0.;
+uniform float padding = 0.;
 uniform vec4 lip_look = vec4(1., 1., 1., 0.); // batom ou lábio da ficha e a força
 
 uniform vec4 contraction; // flexão dos cotovelos (xy) e joelhos (zw)
@@ -221,15 +222,28 @@ float trunk_height(vec3 p) {
 	float sternum = spot(vec2(z,y - 4.47),vec2(.14,.82));
 	float clavicle = spot(vec2(z - .869,y - 5.23 - .203 * z),vec2(.72,.125));
 	float axilla = spot(vec2(z - 1.413 - .21 * (y - 4.92),y - 4.89),vec2(.125,.427));
-	float h = .034 * clavicle - .024 * sternum - .037 * axilla;
+	float h = .032 * clavicle - .035 * sternum - .028 * axilla;
+	// O peitoral se abre em leque na direção do braço. A borda de
+	// baixo descreve um arco, com uma faixa de luz acima do sulco.
+	float pectoral = spot(vec2(z - .796, y - 4.31 - .18 * z),vec2(.69,.652));
+	float line = y - 3.59 - .332 * (z - .661) * (z - .661);
+	float ledge = .024 * spot(vec2(z - .752,line - .286),vec2(.64,.386))
+		- .009 * spot(vec2(z - .78,line + .041),vec2(.64,.154));
+	h += (.067 * pectoral + ledge) * (1. - lash_k) * (1. - .48 * padding);
 	float front = smoothstep(.33,1.,p.x);
 	// Linha alba, gomos, oblíquo e feixes oblíquos do serrátil.
 	float belly = spot(vec2(z - .381,y - 2.74),vec2(.35,.798));
 	float seam = spot(vec2(z,y - 2.8),vec2(.089,.79));
 	float oblique = spot(vec2(z - .762 - .165 * (y - 2.6),y - 2.585),vec2(.112,.743));
 	float ribs = spot(vec2(p.x - .78,y - 3.27),vec2(.46,.713)) * smoothstep(.831,1.20,z);
-	float abs_row = cos(11.4 * (y + .079 * z) + .33);
-	h += (.041 + .024 * abs_row) * belly - .019 * seam - .024 * oblique;
+	// As interseções tendíneas não formam fileiras idênticas. A
+	// variação entre os lados desaparece antes de cruzar a linha alba.
+	float shift = sin(57.1 * skin_phase) * .032 * clamp(tp.z * 5.,-1.,1.);
+	float top = spot(vec2(z - .382, y - 3.149 - .125 * z + shift),vec2(.359,.287));
+	float middle = spot(vec2(z - .389, y - 2.572 + .039 * z),vec2(.341,.282));
+	float bottom = spot(vec2(z - .369, y - 2.039 + .121 * z - shift),vec2(.33,.331));
+	float row = .044 * top + .046 * middle + .029 * bottom;
+	h += (.021 * belly + row - .031 * seam - .025 * oblique) * (1. - .93 * padding) * (1. - .46 * lash_k);
 	float back = spot(vec2(z - .76,y - 4.54 - .24 * z),vec2(.51,.539));
 	float lat = spot(vec2(z - 1.047,y - 2.746 - .91 * z),vec2(.404,.816));
 	return front * h + .016 * ribs * sin(13.8 * (y + .603 * p.x))
@@ -324,6 +338,13 @@ void fragment() {
 	// a normal tangente ali para não acender apenas metade do abdome.
 	float middle = (1. - smoothstep(.02, .22, abs(tp.z))) * (1. - smoothstep(4.62, 5.46, tp.y));
 	bump *= 1. - .76 * middle;
+	// Esterno, parte inferior do peito e abdome não têm a mesma
+	// espessura de tecido subcutâneo. A textura segue a ficha do atleta.
+	float torso = (1. - COLOR.r) * (1. - COLOR.g) * smoothstep(.31,.99,tp.x);
+	float core = torso * spot(vec2(tp.z,tp.y - 2.59), vec2(1.32,1.03));
+	float pec = torso * spot(vec2(abs(tp.z) - .88,tp.y - 3.84),vec2(.751,.601));
+	float diffusion = clamp(.61 * pec + padding * (1.22 * core + .30 * pec) + .18 * core * lash_k,0.,.941);
+	bump *= 1. - diffusion;
 	float vein = (1. - rel.a) * body_look.y;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
@@ -363,7 +384,7 @@ void fragment() {
 	float groove = 1. - pow(ao, 1. + 1.7 * body_look.x);
 	// A dobra do relevo virada para baixo recebe menos luz do teto: peitoral, costela e gomo do abdome.
 	groove = max(groove, body_look.x * .55 * smoothstep(.05, .5, bump.y) * step(UV.x, .999) * (1. - face));
-	ao = 1. - groove;
+	ao = 1. - groove * (1. - diffusion);
 	base *= mix(vec3(1.), mix(vec3(.82, .74, .71), vec3(1.), ao), .85);
 	base *= 1. - vein * vec3(.16, .07, .02) * mix(.45, 1., light_skin);
 	// Pele não tem uma cor só. Joelho, cotovelo e nó dos dedos são mais escuros e ásperos; palma e sola, mais claras.
@@ -605,7 +626,12 @@ void fragment() {
 	// O filme se rompe em áreas de maior atrito, sem variar com a câmera.
 	float film_edge_noise = (hn(tp * vec3(8.,5.,6.) + skin_phase * 35.) - .5)
 		* (1. - smoothstep(.12,.24,px));
-	rough -= .052 * film_edge_noise;
+	// Película irregular sobre os relevos expostos, sem molhar o
+	// tecido. As zonas brilhantes ficam fixas no atleta ao girar.
+	float shoulder = spot(vec2(abs(tp.z) - 1.931,tp.y - 5.046),vec2(.72,.6));
+	float gloss = clamp(.78 * shoulder + .54 * pec + .46 * core + .32 * COLOR.r,0.,1.);
+	rough -= .062 * film_edge_noise + gloss * (.064 + .04 * blot);
+	rough -= .08 * max(height,0.);
 	rough = clamp(rough + .069 * fibers * fine_k - .061 * crest - .09 * mouth, .37, .8);
 	rough = mix(rough, .389, film * .78);
 	rough -= .088 * film_edge_noise * damp_k;
@@ -658,7 +684,7 @@ void light() {
 		float vh = clamp(dot(VIEW, h), 0., 1.);
 		float nv = max(dot(NORMAL, VIEW), .06);
 		float fr = pow(1. - vh, 5.);
-		float f0 = .029 + .96 * fr * .52;
+		float f0 = .035 + .96 * fr * .56;
 		vec3 spec = vec3(0.);
 		// Dois lóbulos: o brilho largo da pele e o fino da oleosidade e do suor.
 		for (int i = 0; i < 2; i++) {
@@ -675,7 +701,7 @@ void light() {
 		// A oclusão entre os atletas também modula esse reflexo.
 		float edge = pow(1. - min(nv,1.), 2.28);
 		float away = 1. - smoothstep(-.58,.34,dot(VIEW,LIGHT));
-		float rim = edge * away * (.100 + .058 * wet.x) * gore;
+		float rim = edge * away * (.136 + .063 * wet.x) * gore;
 		SPECULAR_LIGHT += visibility * (min(spec * f0, vec3(.344)) * nl + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

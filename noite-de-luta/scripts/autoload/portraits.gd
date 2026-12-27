@@ -148,7 +148,7 @@ static func bucket_for(px: int) -> int:
 static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary:
 	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
 	var real := RealPhotos.real_identity(f, w)
-	var saved := RealPhotos.has_photo(f, w)
+	var saved := RealPhotos.show_photo(f, w)
 	# Atleta real sem foto no aparelho: o modo Realista mostra o retrato medido
 	# nas fotos dele (3.84). Sem medida, ou no modo 2D, continua a silhueta. O
 	# caminho fica no pedido para a tela acompanhar o primeiro download.

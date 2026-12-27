@@ -51,6 +51,14 @@ var _left := [Vector3.ZERO, Vector3.ZERO]
 var _want := [Vector3.ZERO, Vector3.ZERO]
 var _slack := [Vector3.ZERO, Vector3.ZERO]
 var _live := false
+## Passo puxado entre golpes. A base é a de cada atleta, em comprimentos
+## de perna. Cada pouso autoriza a transferência para o outro apoio.
+var _stance := PackedVector3Array()
+var _swing := -1
+var _gather := -1
+var _phase := 0.0
+var _duration := 0.0
+var _landing := Vector3.ZERO
 ## Sobra do quadril, do tronco, dos calcanhares e das coxas quando a base troca de trecho.
 var _rest := PackedVector3Array()
 var _shown := PackedVector3Array()
@@ -136,6 +144,9 @@ func reset() -> void:
 ## ar, na volta de um chute, já desce para a base.
 func adopt(rear: Vector3, front: Vector3, high: float) -> void:
 	toes = [rear, front]
+	_stance.clear()
+	_swing = -1
+	_gather = -1
 	_off = [Vector3.ZERO, Vector3.ZERO]
 	for i in 2:
 		var up: bool = (toes[i] as Vector3).y > high
@@ -224,11 +235,100 @@ func step(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, stri
 		var line := ankle - (body[0] + right * (0.13 if i == 0 else -0.13))
 		var foot := (Vector3(-body[6 + i].x, 0.0, -body[6 + i].z) / 0.15).limit_length(1.0)
 		knees.append(spin * (body[8 + i].slide(line.normalized()) + foot * 0.25 + body[1] * 0.35))
-	for i in 2:
-		_foot(i, a, b, k, root, spin, legs, dt, jumped)
-	_reach(root + spin * Vector3(body[0].x, 0.0, body[0].z) * legs, legs, body[0].y)
-	return {"hip": body[0], "pelvis_f": body[1], "pelvis_u": body[2], "chest_f": body[3], "chest_u": body[4], "neck": body[5],
+	var hip := body[0]
+	if _stance.is_empty():
+		for i in 2:
+			var rest := spin.transposed() * ((toes[i] as Vector3) - root) / legs
+			var side := 1.0 if i == 0 else -1.0
+			var reach := clampf(rest.x, -0.32, -0.15) if i == 0 else clampf(rest.x, 0.28, 0.45)
+			_stance.append(Vector3(reach, 0.0, side * clampf(side * rest.z, 0.15, 0.25)))
+	if punch.is_empty() and _own[0] < 0.0 and _own[1] < 0.0:
+		hip += _shuffle(root, spin, legs, dt, tempo, own)
+		# Se entrar um golpe, o ponto inicial é o apoio recém-assumido,
+		# mesmo quando a última gravação de um soco ficou muitos passos atrás.
+		for i in 2:
+			_want[i] = toes[i]
+			_held[i] = _swing != i and (toes[i] as Vector3).y < 0.001
+		# Ao abrir a base o joelho cede antes que o limite anatômico
+		# obrigue o ponto de apoio a escorregar para dentro.
+		var center := root + spin * Vector3(hip.x, 0.0, hip.z) * legs
+		var far := maxf(center.distance_to(toes[0]), center.distance_to(toes[1])) / legs
+		var span := maxf(0.0, far - 0.15)
+		hip.y = minf(hip.y, sqrt(maxf(0.52, 1.0 - span * span)))
+	else:
+		# O soco reassume a passada gravada a partir da posição atual.
+		_swing = -1
+		_gather = -1
+		for i in 2:
+			_foot(i, a, b, k, root, spin, legs, dt, jumped)
+	_reach(root + spin * Vector3(hip.x, 0.0, hip.z) * legs, legs, hip.y)
+	return {"hip": hip, "pelvis_f": body[1], "pelvis_u": body[2], "chest_f": body[3], "chest_u": body[4], "neck": body[5],
 		"toes": [toes[0], toes[1]], "heels": [spin * body[6] * legs, spin * body[7] * legs], "knees": knees}
+
+
+## Abre com o pé do lado do deslocamento, depois recompõe a largura.
+## A base gira com a linha de luta, mas o ponto de apoio fica no mundo.
+func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, velocity: Vector3) -> Vector3:
+	var inv := spin.transposed()
+	if _swing < 0:
+		var side := absf(velocity.z) > absf(velocity.x)
+		var lead := velocity.z < 0.0 if side else velocity.x > 0.0
+		var first := 1 if lead else 0
+		var speed := velocity.length()
+		var best := 0.063
+		for i in 2:
+			var toe: Vector3 = toes[i]
+			toe.y = move_toward(toe.y, 0.0, legs * dt * 1.65)
+			toes[i] = toe
+			var delta := _stance[i] - inv * (toe - root) / legs
+			var ahead := delta + velocity * 0.095
+			var score := ahead.length()
+			if i == _gather:
+				score *= 1.45
+			elif i == first and velocity.dot(delta) > 0.0:
+				score *= 1.26
+			if score > best:
+				_swing = i
+				best = score
+		if _swing < 0 or (toes[1 - _swing] as Vector3).y > 0.001:
+			_swing = -1
+			return Vector3.ZERO
+		var closing := _swing == _gather
+		_duration = lerpf(0.196, 0.128, smoothstep(0.12, 1.35, speed)) / clampf(tempo, 0.86, 1.16)
+		if closing:
+			_duration *= 0.88
+		_phase = 0.0
+		_held[_swing] = false
+		_left[_swing] = toes[_swing]
+		_gather = -1 if closing else 1 - _swing
+	var i := _swing
+	var other := 1 - i
+	var from: Vector3 = _left[i]
+	var pivot: Vector3 = toes[other]
+	# O último terço do voo já tem destino. O pé que recolhe nunca
+	# ultrapassa o de apoio, mesmo quando há uma freada ou um pivô.
+	if _phase < 0.64:
+		var advance := (velocity * (_duration * (1.0 - _phase) + 0.055)).limit_length(0.28)
+		var goal := root + spin * (_stance[i] + advance) * legs
+		var width := inv * (goal - pivot) / legs
+		var sign_x := 1.0 if i == 1 else -1.0
+		width.x = sign_x * clampf(sign_x * width.x, 0.22, 0.91)
+		width.z = -sign_x * clampf(-sign_x * width.z, 0.19, 0.68)
+		goal = pivot + spin * width * legs
+		_landing = goal if _phase == 0.0 else _landing.move_toward(goal, legs * dt * 1.7)
+	_phase = minf(1.0, _phase + dt / _duration)
+	var arc := sin(PI * _phase)
+	var rise := clampf(0.015 + 0.105 * from.distance_to(_landing) / legs, 0.022, 0.068)
+	var toe := from.lerp(_landing, smoothstep(0.0, 1.0, _phase))
+	toe.y += legs * rise * arc * arc * (0.64 if _gather < 0 else 1.0)
+	toes[i] = toe
+	if _phase >= 1.0:
+		_swing = -1
+		_held[i] = true
+	# O quadril baixa e fica sobre a perna carregada durante o voo.
+	var load := (inv * (pivot - root) / legs).limit_length(0.42)
+	load.y = -0.12
+	return load * (0.14 * arc * arc)
 
 
 ## Segundos até o pé i pousar na gravação.

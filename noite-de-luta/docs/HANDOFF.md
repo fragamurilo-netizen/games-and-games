@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 223 de 27/12/2026 — CagePulse MMA 4.0.8 (versionCode 255) — Captura, passada e contato
+
+[Guia de movimento, proporções e testes](CAPTURA_4_0_8.md). Godot 4.7.2 em compatibilidade. A biblioteca local de golpes fica fora da carreira. A referência de 26 semanas permanece igual.
+
+- **Vídeo.** O conversor em `tools/captura/video` gera CPM1 por estimativa local de pose. `video_motion.gd` valida a biblioteca e a aplica a atletas fictícios adultos em `fight_stage_2d.gd` e `capture_layer.gd`. Os arquivos externos de demonstração ficam fora do repositório.
+- **Distância e impacto.** `duel_space.gd`, `rig2d.gd`, `gait_3d.gd` e `footwork_3d.gd` coordenam o passo. A resposta ao impacto separa contato limpo, parcial, raspão e aparada. `strike_contact_3d.gd` resolve também a espessura das luvas no boxe.
+- **Prévia e chão.** `lineup_portrait.gd` e `faceoff_pose_3d.gd` usam o modelo de luta. `mat_3d.gd` e `mat_fins.gd` tratam o controle das costas e a saída da finalização.
+- **Fotos.** `photo_source.gd` verifica a ficha e o crédito local. `photo_calibration.gd` ajusta os parâmetros usados no corpo e no rosto. Retratos públicos continuam estáticos.
+- **Verificação.** A Action recebeu nove execuções. O guia registra a divergência do teste antigo de coordenadas do palco, separada dos testes de superfície. Conferir custo das prévias, uso de memória e seleção de arquivos nos aparelhos físicos.
+
 ## Rodada 222 de 27/12/2026 — CagePulse MMA 4.0.7 (versionCode 254) — Luta 3D e iluminação da arena
 
 [Guia de gráficos e verificação](ARENA_4_0_7.md). Godot 4.7.2 em compatibilidade. O formato de carreira e os resultados de referência de 26 semanas continuam iguais.

@@ -379,7 +379,10 @@ func _modeling(c: VBoxContainer, body: bool) -> void:
 		edit.name = "Modelar"
 		edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(edit)
-	var photo := UIKit.button(I18n.t("Ajustar corpo por foto" if body else "Ajustar rosto por foto"),"GhostButton",_photo_ref.bind(body),"user")
+	var caption := "Ajustar corpo por foto" if body else "Ajustar rosto por foto"
+	if RealPhotos.real_identity(_f, world()):
+		caption = "Ver retrato salvo"
+	var photo := UIKit.button(I18n.t(caption),"GhostButton",_photo_ref.bind(body),"user")
 	photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(photo)
 	c.add_child(row)
@@ -923,7 +926,7 @@ func _tab_beard(c: VBoxContainer) -> void:
 
 func _photo_ref(full: bool) -> void:
 	if _f != null and UIManager.current() == self:
-		UIManager.push("photo_ref", {"actor": _f, "body": full, "accept": _photo_apply})
+		UIManager.push("photo_ref", {"actor": _f, "body": full, "accept": _photo_apply, "desk": world(), "draft": params.has("sample")})
 
 
 func _photo_apply(changes: Dictionary, full: bool) -> void:

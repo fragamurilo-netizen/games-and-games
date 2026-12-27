@@ -52,6 +52,18 @@ static func _controls(source: Dictionary) -> Dictionary:
 			if not ink.is_empty():
 				out[k] = ink
 			continue
+		if k == "fxf":
+			# Só multiplicadores faciais previstos pelo ajuste de foto.
+			if v is Dictionary and PhotoModel.ready():
+				var clean := {}
+				var allowed := Array(PhotoModel._fx_keys) + ["nose_tip_projection", "chin_pad"]
+				for key: String in allowed:
+					var factor: Variant = v.get(key)
+					if typeof(factor) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(factor)):
+						clean[key] = clampf(float(factor), 0.8, 1.25)
+				if not clean.is_empty():
+					out[k] = clean
+			continue
 		if k == "mc":
 			# Medidas do corpo na foto (AthleteAnatomy.MEASURED), em milésimos.
 			if v is Array and (v as Array).size() == AthleteAnatomy.MEASURED.size() and (v as Array).all(func(n: Variant) -> bool: return typeof(n) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(n))):
@@ -103,6 +115,7 @@ static func write(row: Dictionary, f: Fighter) -> void:
 	var visual: Dictionary = row.get("visual", {}).duplicate(true)
 	for key: String in _controls(visual):
 		visual.erase(key)
+	visual.erase("fxf")
 	visual.merge(look, true)
 	row["visual"] = visual
 	# Só transporte medidas físicas que o jogador mudou.
