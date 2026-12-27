@@ -876,6 +876,10 @@ func _award() -> void:
 			hud.say("WAZA-ARI", nm, col, 1.6)
 			cheer(0.7)
 		else:
+			if not bool(Regulamento.r("judo", "yuko", true)):
+				hud.say("SEM PONTO", "Queda de lado: nesta edição não vale yuko", Hud.DIM, 1.4)
+				_board(true)
+				return
 			yuko[i] += 1
 			PropsLutas.ref_sign(ref_st, "yuko_e" if i == 0 else "yuko_d", 1.6)
 			hud.say("YUKO", nm, col, 1.4)

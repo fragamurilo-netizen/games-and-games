@@ -70,7 +70,7 @@ static func _springs(style: String, cut: String, pos: PackedVector3Array, cu: Pa
 
 
 static var _st: Dictionary = {}
-static var _blob: Array[PackedByteArray] = []        # um por arquivo
+static var _blob: PackedStringArray = []             # um caminho por arquivo: cada penteado é lido do disco quando alguém o usa
 static var _ref_h := 1.0
 static var _mutex := Mutex.new()
 
@@ -552,14 +552,16 @@ static func _open() -> void:
 			for k: String in d["penteados"]:
 				all[k] = d["penteados"][k]
 				all[k]["arquivo"] = _blob.size()
-			_blob.append(FileAccess.get_file_as_bytes(MhBase.DIR + f + ".bin"))
+			_blob.append(MhBase.DIR + f + ".bin")
 		_st = all
 	_mutex.unlock()
 
 
 static func _cut(e: Dictionary, k: String) -> PackedByteArray:
 	var s: Array = e[k]
-	return _blob[int(e["arquivo"])].slice(int(s[0]), int(s[0]) + int(s[1]))
+	var f := FileAccess.open(_blob[int(e["arquivo"])], FileAccess.READ)
+	f.seek(int(s[0]))
+	return f.get_buffer(int(s[1]))
 
 
 static func _vec2(f: PackedFloat32Array) -> PackedVector2Array:

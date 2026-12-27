@@ -587,7 +587,14 @@ func _false_start(i: int) -> void:
 	after(0.25, func() -> void: Sfx.play("tiro", 0.9))
 	Sfx.aww(0.5)
 	var who := "VOCÊ" if i == me else str(people[i]["sobrenome"]).to_upper()
-	var red := int(r["card"]) >= 2
+	# "coletiva" (2008): a primeira queima adverte todos. "direta" (2012 em diante): quem queima está fora, valendo na
+	# duração regulamentar; nas curtas a primeira segue sendo só um aviso.
+	var regra := str(Regulamento.r("velocidade", "queima", "direta"))
+	if regra == "coletiva":
+		for k in run.size():
+			if k != i:
+				run[k]["card"] = maxi(1, int(run[k]["card"]))
+	var red := int(r["card"]) >= 2 or (regra == "direta" and int(Save.opt("dur")) == 3)
 	hud.say("LARGADA QUEIMADA", "%s · %s" % [who, "cartão vermelho: desclassificado" if red else "cartão amarelo: a próxima desclassifica"], Hud.CORAL, 2.4)
 	note("queima %s cartão %d" % [people[i]["pais"], int(r["card"])])
 	PropsLutas.ref_sign(starter_st, "cruz", 1.6)
@@ -1492,3 +1499,7 @@ func _bot_hurdles(r: Dictionary) -> void:
 		Ctl.bot_btn["a"] = true
 	elif bool(r["arm"]) and bot_kind == 1:
 		Ctl.bot_btn["a"] = true
+
+
+func vale_recorde(_i: int) -> bool:
+	return wind <= 2.0 or dist > 200.0 or relay
