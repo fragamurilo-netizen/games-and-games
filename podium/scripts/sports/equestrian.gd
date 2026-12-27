@@ -287,7 +287,7 @@ func _fence(d: float, tipo: String, h: float, idx: int) -> void:
 			"agua":
 				b.color(Color("#7a5232"), 0.9)
 				b.cyl(Vector3(-w * 0.5, h * 0.5, -deep * 0.5), Vector3(w * 0.5, h * 0.5, -deep * 0.5), h * 0.34, 12)
-				Stage.water(self, Vector2(w + 1.5, deep + 3.0), t * Vector3(0, 0.03, 1.4), {}, 0.6)
+				Lago.make(self, Vector2(w + 1.5, deep + 3.0), t * Vector3(0, 0.03, 1.4), {"div": 0.4, "alt": 0.008, "comp": 1.6, "mexida": 0.22}).basis = t.basis
 		b.color(Stage.CORAL, 0.6)
 		b.box(Vector3(-w * 0.5 - 0.3, 0.9, 0), Vector3(0.1, 1.8, 0.1))
 		b.color(Color("#f4f4f0"), 0.6)
@@ -314,7 +314,7 @@ func _fence(d: float, tipo: String, h: float, idx: int) -> void:
 				for q in 6:
 					b.box(Vector3(-w * 0.34 + q * w * 0.136 + (0.1 if r % 2 else 0.0), 0.14 + r * (h - 0.3) / 4.0, 0.215), Vector3(w * 0.12, 0.012, 0.01))
 		if tipo == "ria":
-			Stage.water(self, Vector2(w, deep), t * Vector3(0, 0.025, 0.25), {}, 0.5)
+			Lago.make(self, Vector2(w, deep), t * Vector3(0, 0.025, 0.25), {"div": 0.4, "alt": 0.004, "comp": 1.2, "mexida": 0.16, "fundo": Color("#1c5f86"), "raso": Color("#3f9cc4")}).basis = t.basis
 			b.color(Color("#2f7a34"), 0.95)
 			b.box(Vector3(0, 0.22, -deep * 0.5 - 0.05), Vector3(w, 0.44, 0.32))
 		var zs := {}

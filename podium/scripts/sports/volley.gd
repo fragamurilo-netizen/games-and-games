@@ -240,8 +240,7 @@ func _court_beach() -> void:
 	Stage.sky(self, "tarde" if ev["sexo"] == "f" else "dia", 40.0)
 	sand = Sand.make(self, Rect2(-8, -12, 16, 24), 0.0, 60.0, 420)
 	# praia que desce até a água e mar até o horizonte
-	Stage.ground(self, "areia", Vector2(1600, 130), Vector3(0, -0.10, 27), {"col": Color("#c9b088"), "col2": Color("#b89c74")})
-	Stage.water(self, Vector2(3600, 2600), Vector3(0, -0.45, -1337), {}, 12.0)
+	Praia.make(self, {"livre": Vector2(18, 22), "cor": Color("#c9b088"), "cor2": Color("#b89c74")})
 	Stage.lines(self, [["r", -4, -8, 4, 8]], 0.06, Color("#2457c8"), 0.035)
 	preload("res://scripts/venue/perimeter.gd").back(self,8.5,15.5,8)
 	Stage.stand(self, Vector3(-9.5, 0, -14), Vector3(-9.5, 0, 14), 12, {"seed": 4})
@@ -250,11 +249,6 @@ func _court_beach() -> void:
 	Stage.boards(self, Vector3(-8.4, 0, -15.4), Vector3(8.4, 0, -15.4), 0.9, 0)
 	Stage.boards(self, Vector3(-9.4, 0, 14), Vector3(-9.4, 0, -14), 0.9, 1)
 	Stage.boards(self, Vector3(9.4, 0, -14), Vector3(9.4, 0, 14), 0.9, 2)
-	var pts: Array = []
-	for i in 12:
-		pts.append(Vector3(-30 + i * 5.6 + rng.randf() * 2.0, 0, -27.0 - rng.randf() * 4.0))
-	Stage.trees(self, pts, "palmeira", 3)
-	Stage.skyline(self, Vector3(-220, 0, -260), 200, 20)
 
 
 ## Entorno: segundo árbitro em pé no poste oposto à cadeira, juízes de linha com bandeira, mesa, bancos, placares;

@@ -25,6 +25,9 @@ uniform float carneiros = 0.4;
 uniform float mexida = 1.0;
 uniform float vida = 7.0;
 uniform float costa_z = -1e9;      // a água some para z menor que isto (praia em linha reta)
+uniform float costa_lado = 1.0;    // para que lado fica o mar: +1 em z crescente, -1 em z decrescente
+uniform float arrebenta = 0.0;     // altura das ondas que quebram na praia (0 desliga)
+uniform float avanco = 0.0;        // quantos metros a água sobe na areia antes da linha da costa
 uniform vec4 caixa = vec4(-1e9, -1e9, 1e9, 1e9);   // lago ou raia: x0, z0, x1, z1
 varying vec3 wp;
 varying float alt;
@@ -56,6 +59,34 @@ float altura(vec2 p, float cel, out vec2 g) {
 		g += o.xy * (o.z * f * 2.0 * e * cos(a));
 	}
 	return h;
+}
+
+/// Ondas que crescem, quebram e viram espuma até a areia. A frente fica voltada para a praia e cada uma
+/// tem força própria ao longo da costa. Devolve a altura; `esp` é a espuma e `lab` o lábio que está caindo.
+float praia_em(vec2 p, out float esp, out float lab) {
+	esp = 0.0;
+	lab = 0.0;
+	float d = (p.y - costa_z) * costa_lado;
+	if (arrebenta <= 0.0 || d > 125.0) {
+		return 0.0;
+	}
+	float curva = 4.5 * sin(p.x * 0.0131 + 1.0) + 2.2 * sin(p.x * 0.0413 + hora * 0.05) + 0.7 * sin(p.x * 0.131 - hora * 0.11);
+	float fase = (max(d, -8.0) + curva) / 19.0 + hora / 6.2;
+	float id = floor(fase);
+	float u = fase - id;
+	float a = clamp(0.62 + 0.30 * sin(p.x * 0.021 + id * 2.4) + 0.24 * sin(p.x * 0.057 + id * 5.1), 0.10, 1.15);
+	float frente = smoothstep(0.0, 0.085, u);
+	float cresce = smoothstep(105.0, 40.0, d) * (0.34 + 0.66 * smoothstep(2.0, 24.0, d));
+	float y = arrebenta * a * cresce * frente * exp(-u * 4.6) * 1.35;
+	float onde = 31.0 + 15.0 * (a - 0.6) + 5.0 * sin(p.x * 0.047 + id * 3.7);
+	float caiu = smoothstep(onde + 3.5, onde - 5.0, d);
+	esp = caiu * smoothstep(0.0, 0.03, u) * (exp(-u * 3.1) * 1.15 + 0.16 * exp(-abs(u - 0.6) * 4.0)) * (0.55 + 0.55 * a);
+	lab = (1.0 - caiu) * smoothstep(onde + 14.0, onde + 2.0, d) * a * smoothstep(0.05, 0.085, u) * smoothstep(0.19, 0.10, u);
+	esp = max(esp, lab * 0.55);
+	// a língua de água sobe e escorre: cada onda empurra a sua
+	float vai = sin(hora / 6.2 * 6.2832 + curva * 0.33) * 0.5 + 0.5;
+	y += arrebenta * (0.17 * vai * vai + 0.05 * sin(p.x * 0.21 + hora * 0.5)) * exp(-max(d, 0.0) / 9.0);
+	return y;
 }
 
 // Filtrar a hora de nascimento mistura espuma nova com texels vazios.
@@ -98,6 +129,13 @@ void vertex() {
 	if (perto > 0.0) {
 		alt += (marola_em((w.xz - corrente * hora) / 7.3, hora).b - 0.5) * 0.16 * mexida * perto;
 	}
+	if (arrebenta > 0.0) {
+		// perto da areia a ondulação do largo morre e quem manda é a arrebentação
+		float esp;
+		float lab;
+		alt *= 0.30 + 0.70 * smoothstep(6.0, 60.0, (w.z - costa_z) * costa_lado);
+		alt += praia_em(w.xz, esp, lab);
+	}
 	VERTEX.y += alt;
 	wp = vec3(w.x, w.y + alt, w.z);
 }
@@ -127,13 +165,25 @@ float linear_z(vec2 uv, mat4 inv) {
 
 void fragment() {
 	vec2 p = base;
-	if (p.y < costa_z || p.x < caixa.x || p.y < caixa.y || p.x > caixa.z || p.y > caixa.w) {
+	float largo = (p.y - costa_z) * costa_lado;      // metros mar adentro
+	if (largo < -avanco || p.x < caixa.x || p.y < caixa.y || p.x > caixa.z || p.y > caixa.w) {
 		discard;
 	}
 	float dist = length(VERTEX);
 	float px = max(length(dFdx(p)), length(dFdy(p)));
 	vec2 g;
 	float h = altura(p, max(celula * 0.35, px), g);
+	float quebrada = 0.0;
+	float labio = 0.0;
+	if (arrebenta > 0.0) {
+		float raso_k = 0.30 + 0.70 * smoothstep(6.0, 60.0, largo);
+		float e1;
+		float l1;
+		float ee = max(0.22, px);
+		float h0 = praia_em(p, quebrada, labio);
+		g = g * raso_k + vec2(praia_em(p + vec2(ee, 0.0), e1, l1) - h0, praia_em(p + vec2(0.0, ee), e1, l1) - h0) / ee;
+		h = h * raso_k + h0;
+	}
 	float raj = 0.0;
 	for (int i = 0; i < 8; i++) {
 		vec2 d = (p - rajadas[i].xy) / max(rajadas[i].z, 0.1);
@@ -185,9 +235,18 @@ void fragment() {
 	float miolo = 0.0;
 	float total = clamp(max(cob, esp * (0.62 + 0.42 * smoothstep(0.35, 0.70, texture(ruido, q * 0.23).r))), 0.0, 1.0);
 	// praia: língua de água que sobe e desce e deixa um rendado
-	float edge = clamp((wp.z - costa_z) * 0.24, 0.0, 1.0);
-	float lingua = abs(edge - 0.24 - 0.086 * sin(0.72 * wp.x - hora * 0.9) - 0.10 * h);
-	total = max(total, (1.0 - smoothstep(0.07, 0.95, edge)) * 0.46 + (1.0 - smoothstep(0.012, 0.16, lingua)) * 0.55);
+	float edge = clamp((wp.z - costa_z) * costa_lado * 0.24, 0.0, 1.0);
+	if (arrebenta > 0.0) {
+		// a areia sobe de verdade: a borda da água é onde a coluna fica rasa
+		float coluna = max((linear_z(SCREEN_UV, INV_PROJECTION_MATRIX) + VERTEX.z) * abs(V.y) * dist / max(-VERTEX.z, 0.01), 0.0);
+		float beira = 1.0 - smoothstep(0.015, 0.11, coluna);
+		total = max(total, quebrada);
+		total = max(total, beira * (0.30 + 0.30 * texture(ruido, p * 0.13).g) * smoothstep(0.0, 0.012, coluna));
+		edge = 1.0;
+	} else {
+		float lingua = abs(edge - 0.24 - 0.086 * sin(0.72 * wp.x - hora * 0.9) - 0.10 * h);
+		total = max(total, (1.0 - smoothstep(0.07, 0.95, edge)) * 0.46 + (1.0 - smoothstep(0.012, 0.16, lingua)) * 0.55);
+	}
 	if (total > 0.004) {
 		vec2 torce = (texture(ruido, q / 6.0 + hora * 0.02).rg - 0.5) * 0.25;
 		t1 = ferve(q + torce, 1.9, 0.8);
@@ -224,6 +283,11 @@ void fragment() {
 	c = mix(c, raso * 1.25, clamp(esp * 0.62 * (0.55 + 0.9 * t1.r), 0.0, 0.72));      // bolha abaixo da superfície
 	c *= 1.0 - 0.34 * clamp(raj, 0.0, 1.0) + 0.20 * clamp(-raj, 0.0, 1.0);
 	c = mix(c, raso * 1.30, 0.45 * (1.0 - edge));
+	if (arrebenta > 0.0) {
+		// banco de areia: a água clareia até a arrebentação, e a parede da onda acende contra a luz
+		c = mix(c, raso * 1.18, 0.62 * smoothstep(95.0, 12.0, largo));
+		fino = max(fino, labio * 0.9);
+	}
 	float refletida = 0.0204 + 0.9796 * pow(1.0 - nv, 5.0);
 	float cheio = 1.0 - dot(passa, vec3(0.2, 0.5, 0.3));
 	vec2 ir = (t1.ba - 0.5) * 1.1 + (t2.ba - 0.5) * 1.2;

@@ -435,7 +435,7 @@ func _build_hole(r: RandomNumberGenerator) -> void:
 		var s: Array = waters[k]
 		_overlay(bankp[k], 1.5, 0.03, Stage.floor_mat("areia", {"col": Color("#b9a878"), "col2": Color("#8f8660")}))
 		var wl := float(flats[3 + k][3]) - 0.32
-		Stage.water(root, Vector2(float(s[2]) * 2.5, float(s[3]) * 2.5), Vector3(s[0], wl, s[1]), {}, 1.6)
+		Lago.make(root, Vector2(float(s[2]) * 2.5, float(s[3]) * 2.5), Vector3(s[0], wl, s[1]), {"seed": hn + k})
 		mp.append(["agua", waterp[k]])
 	# bancas fundas, com areia riscada de rastelo
 	for k in sands.size():

@@ -24,6 +24,8 @@ static func studio(parent: Node3D) -> void:
 
 ## Céu, sol e ambiente. kind: dia, tarde, noite, manha, interno, estudio
 static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
+	if not _persons.is_empty():
+		verao(false)
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	we.environment = e
@@ -630,6 +632,12 @@ static func _dress(codes: Array) -> void:
 		(q[1] as ShaderMaterial).set_shader_parameter("times", n)
 
 
+## Roupa de praia na torcida e em volta: bermuda, regata, biquíni e pé no chão. O céu de cada prova desliga.
+static func verao(liga: bool) -> void:
+	for q: Array in _people():
+		(q[1] as ShaderMaterial).set_shader_parameter("verao", 1.0 if liga else 0.0)
+
+
 ## Bandeira de mão: haste e pano com subdivisões para tremular (bandeirinha.gdshader).
 static func _hand_flag() -> ArrayMesh:
 	if _hflag == null:
@@ -1146,168 +1154,7 @@ static func flags(parent: Node3D, a: Vector3, step: Vector3, codes: Array, h := 
 
 
 static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void:
-	if pts.is_empty():
-		return
-	# duas ou três formas por espécie, para o bosque não parecer carimbado
-	var nv := 1 if pts.size() < 6 else (3 if kind == "arvore" else 2)
-	for q in nv:
-		var part: Array = []
-		for i in range(q, pts.size(), nv):
-			part.append(pts[i])
-		_tree_set(parent, part, kind, sd * 7 + q, q)
-
-
-static var _bark_mat: ShaderMaterial
-
-
-static func _bark() -> ShaderMaterial:
-	if _bark_mat == null:
-		_bark_mat = ShaderMaterial.new()
-		_bark_mat.shader = load("res://assets/shaders/casca.gdshader")
-		for k: Array in [["foto", "foto_casca.jpg"], ["foto_n", "foto_casca_n.png"]]:
-			var img := (load("res://assets/texturas/" + str(k[1])) as Texture2D).get_image()
-			if img.is_compressed():
-				img.decompress()
-			img.generate_mipmaps()
-			_bark_mat.set_shader_parameter(k[0], ImageTexture.create_from_image(img))
-	return _bark_mat
-
-
-static func _leaf_mat(tex: String) -> ShaderMaterial:
-	if not _leaf.has(tex):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/folha.gdshader")
-		m.set_shader_parameter("tex", Build.relief(tex))
-		_leaf[tex] = m
-	return _leaf[tex]
-
-
-## Cartão de folhas: centro c, eixos x e y, normal de sombra n, claridade l e balanço w.
-static func _card(st: SurfaceTool, c: Vector3, x: Vector3, y: Vector3, n: Vector3, col: Color, l: float, w: float) -> void:
-	var q := [[-1.0, -1.0, 0.0, 1.0], [1.0, -1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 0.0], [-1.0, 1.0, 0.0, 0.0]]
-	for i: int in [0, 1, 2, 0, 2, 3]:
-		var e: Array = q[i]
-		st.set_color(Color(col.r, col.g, col.b, w))
-		st.set_uv(Vector2(e[2], e[3]))
-		st.set_uv2(Vector2(l, 0))
-		st.set_normal(n)
-		st.add_vertex(c + x * float(e[0]) + y * float(e[1]))
-
-
-static func _tree_set(parent: Node3D, pts: Array, kind: String, sd: int, form: int) -> void:
-	var b := Build.new()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rg := RandomNumberGenerator.new()
-	rg.seed = 40 + form * 13
-	var tex := "folhas"
-	if kind == "palmeira":
-		tex = "palma"
-		b.color("#8a6f52", 0.95)
-		var tr: Array = []
-		var rr: Array = []
-		var bend := 0.32 + 0.3 * form
-		for i in 15:
-			tr.append(Vector3(bend * sin(i * 0.17), i * 0.52, bend * 0.3 * sin(i * 0.1)))
-			rr.append(lerpf(0.21, 0.115, i / 14.0) * (1.10 if i % 2 else 0.97) * (1.35 if i == 0 else 1.0))
-		b.tube(tr, rr, 9)
-		var top: Vector3 = tr[-1]
-		b.color("#6e5a34", 0.9)
-		for i in 5:
-			var a := TAU * i / 5.0
-			b.ball(top + Vector3(cos(a) * 0.17, -0.18, sin(a) * 0.17), 0.11, 7)
-		for i in 17:
-			var a := TAU * i / 17.0 * 2.0 + rg.randf_range(-0.15, 0.15)
-			var rise := lerpf(1.0, -0.35, i / 16.0)
-			var dv := Vector3(cos(a), 0, sin(a))
-			var sdv := Vector3(-dv.z, 0, dv.x)
-			var col := Color("#4f8a38").lerp(Color("#8fa044"), rg.randf() * 0.5) if i < 14 else Color("#9a8a4e")
-			var L := rg.randf_range(2.5, 3.1)
-			var prev := top
-			for k in 5:
-				var u := (k + 1) / 5.0
-				var nx := top + dv * L * u * (1.0 - 0.18 * u) + Vector3.UP * (rise * 1.5 * u - 2.3 * u * u)
-				var up := (nx - prev).cross(sdv).normalized()
-				if up.y < 0.0:
-					up = -up
-				var hw := 0.52
-				for tq: Array in [[prev, -1.0, 0.0], [nx, -1.0, 1.0], [nx, 1.0, 1.0], [prev, -1.0, 0.0], [nx, 1.0, 1.0], [prev, 1.0, 0.0]]:
-					var v0 := 1.0 - (k + float(tq[2])) / 5.0
-					st.set_color(Color(col.r, col.g, col.b, 0.6 * u))
-					st.set_uv(Vector2(0.5 + 0.5 * float(tq[1]), v0))
-					st.set_uv2(Vector2(0.75 + 0.25 * u, 0))
-					st.set_normal(up)
-					# as laterais caem, como na folha de verdade
-					st.add_vertex((tq[0] as Vector3) + sdv * hw * float(tq[1]) - Vector3.UP * 0.16 * u)
-				prev = nx
-	elif kind == "pinheiro":
-		tex = "agulhas"
-		b.color("#64503c", 0.95)
-		var H := 7.2 + form * 1.2
-		b.tube([Vector3.ZERO, Vector3(0, H * 0.5, 0), Vector3(0, H, 0)], [0.17, 0.10, 0.02], 8)
-		var rows := 15
-		for j in rows:
-			var u := j / float(rows - 1)
-			var y := lerpf(0.9, H - 0.25, u)
-			var R := lerpf(1.95, 0.30, pow(u, 0.85))
-			var m := int(lerpf(9.0, 4.0, u))
-			for i in m:
-				var a := TAU * (i + rg.randf() * 0.5) / m + j * 0.7
-				var dv := Vector3(cos(a), lerpf(-0.30, 0.55, u), sin(a)).normalized()
-				var sv := Vector3(-sin(a), 0, cos(a))
-				var c := Vector3(0, y, 0) + dv * R * 0.5
-				var col := Color("#3d6b45").lerp(Color("#5d8a50"), rg.randf() * 0.7)
-				_card(st, c, sv * R * 0.46, dv * R * 0.52, (Vector3(dv.x, 0.75, dv.z)).normalized(), col, lerpf(0.55, 1.0, u), 0.35)
-	else:
-		# árvore adulta: tronco que engrossa na raiz, galhos mestres e uma copa de muitos tufos, larga e irregular
-		b.color("#6d543c", 0.95)
-		var hh := 3.0 + 0.5 * form
-		b.tube([Vector3.ZERO, Vector3(0.03, 0.22, 0), Vector3(0.07, hh * 0.45, 0.02), Vector3(-0.05, hh, 0.10), Vector3(0.08, hh + 2.6, 0)], [0.46, 0.30, 0.235, 0.18, 0.05], 11)
-		var blobs: Array = [[Vector3(0, hh + 3.1, 0), 1.75], [Vector3(0.3, hh + 1.8, -0.2), 1.7]]
-		var m := 6 + form
-		for i in m:
-			var a := TAU * i / m + rg.randf_range(-0.3, 0.3)
-			var rr := rg.randf_range(1.5, 2.35)
-			var p := Vector3(cos(a) * rr, hh + rg.randf_range(0.45, 2.1), sin(a) * rr)
-			blobs.append([p, rg.randf_range(1.15, 1.6)])
-			b.tube([Vector3(0, hh * rg.randf_range(0.62, 0.95), 0), p * 0.5 + Vector3(0, hh * 0.45, 0), p], [0.13, 0.08, 0.03], 7)
-		var mid := Vector3(0, hh + 1.5, 0)
-		var base := Color("#48692f") if form != 1 else Color("#5f7a3a")
-		var nc := 30 if quality >= 2 else 18
-		for q: Array in blobs:
-			var c0: Vector3 = q[0]
-			var R := float(q[1])
-			for i in nc:
-				var dv := Vector3(rg.randfn(), rg.randfn() * 0.85 + 0.10, rg.randfn()).normalized()
-				var c := c0 + dv * R * rg.randf_range(0.50, 1.0)
-				var nn := ((c - mid).normalized() * 0.7 + dv * 0.5 + Vector3.UP * 0.35).normalized()
-				# cartão perto da superfície, virado para fora com folga
-				var f := (dv + Vector3(rg.randfn(), rg.randfn(), rg.randfn()) * 0.5).normalized()
-				var x := f.cross(Vector3.UP if absf(f.y) < 0.9 else Vector3.RIGHT).normalized().rotated(f, rg.randf() * TAU)
-				var y := f.cross(x)
-				var sz := rg.randf_range(0.52, 0.86) * (1.0 if quality >= 2 else 1.25)
-				var l := clampf(0.22 + 0.40 * (c.y - hh) / 3.2 + 0.34 * (c - mid).length() / 3.2, 0.16, 1.0)
-				_card(st, c, x * sz, y * sz, nn, base.lerp(Color("#7d9148"), rg.randf() * 0.5), l, 0.8)
-	var r2 := RandomNumberGenerator.new()
-	r2.seed = sd
-	var xs: Array[Transform3D] = []
-	for i in pts.size():
-		var s := r2.randf_range(0.8, 1.35)
-		xs.append(Transform3D(Basis(Vector3.UP, r2.randf() * TAU).scaled(Vector3(s, s * r2.randf_range(0.9, 1.15), s)), pts[i]))
-	for q: Array in [[b.mesh(), Build.material() if kind == "palmeira" else _bark()], [st.commit(), _leaf_mat(tex)]]:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = q[0]
-		mm.instance_count = xs.size()
-		for i in xs.size():
-			mm.set_instance_transform(i, xs[i])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = q[1]
-		parent.add_child(mi)
-
-
-static var _leaf := {}
+	Arvores.planta(parent, pts, kind, sd)
 
 
 ## Morros ao longe: relevo de verdade em anel, com mata, capim seco e pedra nas encostas.
@@ -1363,19 +1210,24 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 	ms.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var mi := MeshInstance3D.new()
 	mi.mesh = ms
+	mi.material_override = mata_mat(c1, maxf(r * 5.0, 2400.0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+static var _haze := Color("#a8c4e4")
+
+
+## Mata, capim e pedra dos morros de fundo, com a névoa da hora do dia.
+static func mata_mat(c1: Color, dist: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/morro.gdshader")
 	m.set_shader_parameter("mata", c1.lerp(Color("#3c6e34"), 0.5).darkened(0.25))
 	m.set_shader_parameter("capim", c1.lerp(Color("#93a355"), 0.4))
 	m.set_shader_parameter("rocha", Build.relief("foto_rocha"))
 	m.set_shader_parameter("longe", _haze)
-	m.set_shader_parameter("dist", maxf(r * 5.0, 2400.0))
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
-
-
-static var _haze := Color("#a8c4e4")
+	m.set_shader_parameter("dist", dist)
+	return m
 
 
 ## Prédios ao longe, de formas variadas: torres com recuos, cilíndricas, lâminas com coroamento inclinado, gêmeas

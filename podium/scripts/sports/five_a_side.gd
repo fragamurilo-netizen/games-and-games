@@ -23,8 +23,7 @@ static func arena(w: Node3D, x: float, z: float, beach: bool) -> Sand:
 	if beach:
 		Stage.sky(w,"tarde",39.0)
 		sand = Sand.make(w,Rect2(-x-2.0,-z-2.0,x*2.0+4.0,z*2.0+4.0),0.0,76.0,645,{"res":0.047})
-		Stage.ground(w,"areia",Vector2(1000,148),Vector3(0,-0.12,31))
-		Stage.water(w,Vector2(2600,2600),Vector3(0,-0.43,-1342),{},12.0)
+		Praia.make(w,{"livre":Vector2(x+10.0,z+9.0),"sd":11})
 		for d: float in [-1.0,1.0]:
 			Stage.stand(w,Vector3(d*(x+5.4),0,d*(z+4.0)),Vector3(d*(x+5.4),0,-d*(z+4.0)),10,{"seed":5 if d>0 else 7})
 			for end: float in [-1.0,1.0]:
