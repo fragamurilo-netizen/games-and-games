@@ -440,6 +440,17 @@ static func _key(list: Array) -> bool:
 	return false
 
 
+## O intervalo de leitura já foi consumido. Mantém eixos e botões
+## sustentados sem repetir toque, soltura, toque duplo ou gesto da alavanca.
+static func continue_sample() -> void:
+	# O deslocamento acumulado pertence ao mesmo instante do disparo.
+	# A mira precisa estar inteira no primeiro passo, inclusive na soltura.
+	aim = Vector2.ZERO
+	_prev = _now
+	_retaps.clear()
+	flick = Vector2.ZERO
+
+
 static func held(b: String) -> bool:
 	return bool(_now.get(b, false))
 

@@ -119,6 +119,7 @@ func _new_round(lanes: Array) -> void:
 			"gear": 0, "L": 0.0, "B": 1.0, "kp": 0.85, "dive": 0.8, "tq": 0.55 + 0.4 * sk * rng.randf_range(0.7, 1.0), "bt": 0.0, "sub_at": 0.0, "skill": sk, "plan": kinds[rng.randi() % 3] if laps > 1 else "tiro",
 			"dsq": "", "fault": -1, "q1": 0.7, "q2": 0.7, "pull": -1.0, "sim": false, "era": "bloco", "br": -1,
 			"cad": 1.0, "scan": 0.0, "push": -1.0, "wake": 0.0}
+		r["stroke_load"] = athlete_plan(i) if i != me else 0.0
 		r["turn_skill"] = r["tq"]
 		r["sub_at"] = _sub_plan(0, sk)
 		if i == me:
@@ -348,8 +349,8 @@ func _cadence(r: Dictionary, st: String, dt: float) -> float:
 	var target := 1.0 + 0.09 * int(r["gear"]) - 0.05 * smoothstep(0.64, 1.0, float(r["L"]))
 	# Deslize reduz mais a cadência que a velocidade. Cada braçada
 	# cobre mais metros. Tração conserva o ritmo e aumenta a força.
-	if r.has("mine") and game_plan < 0.0:
-		target *= 1.0 + 0.05 * game_plan
+	var load_k := game_plan if r.has("mine") else float(r.get("stroke_load",0.0))
+	target *= 1.0 + 0.05 * minf(load_k,0.0)
 	r["cad"] = lerpf(float(r["cad"]), target, 1.0 - exp(-dt * 4.5))
 	return float(FREQ[st]) * float(r["cad"])
 
@@ -461,8 +462,9 @@ func _ai_step(r: Dictionary, dt: float) -> void:
 			if not bool(r["sim"]) and float(r["push"]) > gun:
 				r["gear"] = 1
 			_air(r, st, dt, left, false)
-			_burn(r, dt)
-			r["v"] = lerpf(float(r["v"]), _top(r, lap), 1.0 - exp(-dt * 1.6))
+			var load_k := float(r["stroke_load"])
+			_burn(r, dt, 1.0 + 0.21 * load_k)
+			r["v"] = lerpf(float(r["v"]), _top(r, lap) * (1.0 + 0.018 * load_k), 1.0 - exp(-dt * 1.6))
 			r["ph"] = float(r["ph"]) + dt * _cadence(r, st, dt) * 0.5
 			_propel(r, st, dt)
 			_wall(r, lap)

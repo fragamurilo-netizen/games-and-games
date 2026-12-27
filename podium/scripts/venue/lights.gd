@@ -5,7 +5,8 @@ extends Node3D
 ## teto escuro com as fileiras de refletores, ambiente baixo; em toda cena, sombra de contato nos pés e sob o corpo
 ## de cada atleta (decalques). Stage.sky cria um nó destes em toda cena; o ginásio avisa onde ficam as treliças (Lights.mark).
 ## Qualidade (Stage.quality): 0 uma luz a pino com sombra e mancha de contato sob o corpo; 1 e 2 duas luzes cruzadas
-## com sombra, refletores sem sombra (2 ou 4 por treliça) e mancha de contato também em cada pé.
+## com sombra, refletores sem sombra (2 ou 4 por treliça) e contato também em cada pé. A partir de Alto,
+## mãos, joelhos e cotovelos acompanham o apoio no chão durante mergulhos, quedas e acrobacias.
 
 const KIT_OFF := ["natacao", "sunga", "polo", "neoprene", "remo", "vela"]
 const SCRIPT_OFF := ["boat_race", "sail", "slalom", "surf", "climb", "climb_speed", "equestrian", "dirt"]
@@ -14,9 +15,12 @@ static var _blob: Texture2D
 static var _blob_orm: Texture2D
 var indoor := false
 var sun: DirectionalLight3D
+var bounce: DirectionalLight3D
+var _ground_level := -INF
+var _ground_tint := Color.WHITE
 var env: Environment
 var _sport: Node = null
-var _marks: Dictionary = {}          # atleta -> [decal pé e, decal pé d, decal corpo]
+var _marks: Dictionary = {}          # atleta -> decalques reutilizados pelos apoios visíveis
 var _off := false
 var _court := false
 var _built := false
@@ -52,6 +56,8 @@ static func make(parent: Node3D, s: DirectionalLight3D, e: Environment, inside: 
 
 
 func _ready() -> void:
+	# Ler os ossos depois do avanço da animação, inclusive na câmera lenta.
+	process_priority = 10
 	_sport = _find_sport()
 	if _sport != null:
 		var ev: Dictionary = _sport.get("ev") if _sport.get("ev") is Dictionary else {}
@@ -68,6 +74,30 @@ func _find_sport() -> Node:
 	while p != null and not (p is Sport):
 		p = p.get_parent()
 	return p
+
+
+## Usar a refletância da tinta ou da madeira que ficou por cima. Trabalhar
+## em luz linear evita emprestar à grama escura o mesmo brilho da areia.
+func surface(mat: ShaderMaterial, height: float) -> void:
+	if height < _ground_level or (not indoor and bounce == null):
+		return
+	_ground_level = height
+	var col: Color = mat.get_shader_parameter("col")
+	var col2: Color = mat.get_shader_parameter("col2")
+	var reflectance := col.srgb_to_linear().lerp(col2.srgb_to_linear(), 0.32)
+	var value := reflectance.get_luminance()
+	# As paredes, o entorno e o céu ainda contribuem com luz neutra.
+	var mean := Color(value, value, value).lerp(reflectance, 0.38)
+	_ground_tint = (mean / maxf(0.04, maxf(mean.r, maxf(mean.g, mean.b)))).linear_to_srgb()
+	if bounce == null:
+		return
+	var sky := env.sky.sky_material as ShaderMaterial
+	var day := str(env.get_meta("hora", "dia")) == "dia"
+	var white := Color(0.94, 0.97, 1.0) if day else Color(1.0, 0.88, 0.79)
+	bounce.light_color = white.lerp(_ground_tint, 0.40)
+	bounce.light_energy = lerpf(0.36, 0.68, smoothstep(0.035, 0.60, value))
+	bounce.light_energy *= lerpf(1.0, 0.55, float(sky.get_shader_parameter("storm")))
+	sky.set_shader_parameter("chao", (mean * 0.55 + Color(0.034, 0.037, 0.044)).linear_to_srgb())
 
 
 # ------------------------------------------------------------------ refletores do ginásio
@@ -94,12 +124,13 @@ func _rig() -> void:
 	var hw: float = d["hw"]
 	var hd: float = d["hd"]
 	var rows: Array = d["rows"]
-	var kk := 1.0
+	if rows.is_empty():
+		return
 	var c := xf * Vector3.ZERO
 	# Sombras: uma luz quase a pino vinda de cada treliça (direcional, que é a sombra barata e estável aqui): duas
 	# sombras curtas e macias que se cruzam debaixo do atleta, como sob uma bateria de refletores. Na qualidade
 	# baixa fica só uma.
-	var ax := xf.basis * (Vector3.RIGHT if hw >= hd else Vector3.BACK)        # eixo das treliças
+	var ax := (xf.basis * ((rows[0][1] as Vector3) - (rows[0][0] as Vector3))).normalized()
 	var keys: Array = [sun]
 	if q >= 1:
 		var k2 := DirectionalLight3D.new()
@@ -107,16 +138,22 @@ func _rig() -> void:
 		keys.append(k2)
 	for i in keys.size():
 		var kl := keys[i] as DirectionalLight3D
-		var side := 1.0 if i == 0 else -1.0
-		var aim := Vector3.DOWN * 2.5 + ax.cross(Vector3.UP).normalized() * side + ax * 0.35 * side
-		kl.basis = Basis.looking_at(aim.normalized(), ax)
-		kl.light_energy = kk * ((1.08 if i == 0 else 0.7) if keys.size() == 2 else 1.5)
+		# Cada sombra sai do lado da treliça real, mesmo se o salão
+		# estiver girado. A altura do teto determina a abertura do par.
+		var row: Array = rows[i % rows.size()]
+		var src := xf * (row[0] as Vector3).lerp(row[1], 0.39 if i == 0 else 0.61)
+		var ray := c - src
+		var lateral := Vector3(ray.x, 0, ray.z) / maxf(1.0, absf(ray.y))
+		var aim := Vector3.DOWN + lateral.limit_length(0.74)
+		kl.global_basis = Basis.looking_at(aim.normalized(), ax)
+		kl.light_energy = (1.08 if i == 0 else 0.7) if keys.size() == 2 else 1.5
+		kl.light_volumetric_fog_energy = 0.0
 		# A fileira de luz direta é mais quente que o recorte do lado oposto.
 		kl.light_color = Color(1.0,0.968,0.925) if i == 0 else Color(0.866,0.932,1.0)
 		# cada direcional faz as vezes de uma fileira inteira: o reflexo dela no piso é largo e fraco, não um sol
 		kl.light_specular = 0.46 if i == 0 else 0.34
 		if q >= 2:
-			kl.light_angular_distance = 0.68 if i == 0 else 1.20
+			kl.light_angular_distance = clampf(rad_to_deg(atan2(0.19 if i == 0 else 0.27, ray.length())), 0.42, 1.22)
 		kl.shadow_enabled = true
 		kl.shadow_blur = 1.85 if q >= 2 else 2.6
 		if q >= 2:
@@ -131,19 +168,23 @@ func _rig() -> void:
 		kl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 and i == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if env.sky != null and env.sky.sky_material is ShaderMaterial:
 		var sm := env.sky.sky_material as ShaderMaterial
-		var r0 := xf.affine_inverse() * (xf * (rows[0][0] as Vector3))
+		var first := rows[0][0] as Vector3
+		var last := rows[0][1] as Vector3
+		var row_height := maxf(first.y - 0.28, 1.0)
+		var count := clampi(int(first.distance_to(last) / (2.1 if q >= 2 else 3.4)), 4, 26)
 		sm.set_shader_parameter("ginasio", 1.0)
-		sm.set_shader_parameter("rows_x", 1.0 if absf(ax.x) > absf(ax.z) else 0.0)
-		sm.set_shader_parameter("rows_off", absf(r0.z if hw >= hd else r0.x) / maxf(yc, 1.0))
-		sm.set_shader_parameter("lamps", 14.0)
+		sm.set_shader_parameter("row_axis", Vector2(ax.x, ax.z).normalized())
+		sm.set_shader_parameter("row_length", first.distance_to(last) / row_height)
+		sm.set_shader_parameter("row_count", float(count))
+		sm.set_shader_parameter("rows_off", Vector2(first.x + last.x, first.z + last.z).length() / (2.0 * row_height))
+		sm.set_shader_parameter("lamps", 17.0)
 	for n: Node in get_parent().get_children():
 		if n is DirectionalLight3D and not (n in keys):
 			(n as DirectionalLight3D).light_energy *= 0.3
-	# o céu do ginásio (teto com fileiras de lâmpadas) iluminava tudo por igual e apagava as sombras: agora ele só
-	# serve de reflexo, e o ambiente é uma luz baixa e fria que sobe do piso e da arquibancada
+	# A cor do piso entra na luz difusa. Reservar a imagem do teto para o reflexo.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55,0.60,0.68)
-	env.ambient_light_energy = 0.45
+	env.ambient_light_color = Color(0.55,0.60,0.68).lerp(_ground_tint,0.19)
+	env.ambient_light_energy = 0.43
 	env.tonemap_exposure = 1.08
 	# o clarão do refletor no verniz não vira névoa por cima dos atletas
 	env.glow_hdr_threshold = 1.9
@@ -157,31 +198,31 @@ func _rig() -> void:
 	# refletores sem sombra nas treliças: poça de luz no centro (a borda da quadra fica mais escura), brilho dos
 	# refletores no verniz e a arquibancada mais apagada que o jogo
 	var n := 4 if q >= 2 else 2
-	var reach := maxf(hw, hd)
+	var reach := minf(hw, hd)
 	for r: Array in rows:
 		var a := xf * (r[0] as Vector3)
 		var b := xf * (r[1] as Vector3)
 		for k in n:
-			var p := a.lerp(b, lerpf(0.12, 0.88, (k + 0.5) / n)) + Vector3.DOWN * 1.2
-			var tgt := Vector3(lerpf(p.x, c.x, 0.6), c.y, lerpf(p.z, c.z, 0.6))
+			var p := a.lerp(b, (k + 0.5) / n) + Vector3.DOWN * 0.32
+			var tgt := c + ax * (p - c).dot(ax) * 0.55
 			var sp := SpotLight3D.new()
 			add_child(sp)
 			sp.global_position = p
 			sp.look_at(tgt, Vector3.UP if absf((tgt - p).normalized().y) < 0.99 else Vector3.FORWARD)
 			var dist := p.distance_to(tgt)
 			sp.spot_range = dist * 2.4
-			sp.spot_angle = clampf(rad_to_deg(atan2(reach * 0.75, dist)), 30.0, 58.0)
-			sp.spot_angle_attenuation = 1.6
+			sp.spot_angle = clampf(rad_to_deg(atan2(reach * 1.34, dist)), 29.0, 57.0)
+			sp.spot_angle_attenuation = 1.9
 			sp.spot_attenuation = 0.9
-			sp.light_energy = kk * pow(dist, 0.9) * 0.13 * 8.0 / float(rows.size() * n)
-			sp.light_color = Color(1.0,0.976,0.948).lerp(Color(0.88,0.94,1),float(k)/n)
+			sp.light_energy = pow(dist, 0.9) * 0.143 * 8.0 / float(rows.size() * n)
+			sp.light_color = Color(1.0,0.976,0.948).lerp(Color(0.88,0.94,1),float(k)/(n-1))
 			sp.light_size = clampf(dist*0.021,0.15,0.61) if q >= 2 else 0.0
 			sp.light_specular = 0.55
 			sp.shadow_enabled = false
 			sp.light_volumetric_fog_energy = 1.6
 
 
-## Ar do ginásio: do nível Ultra para cima, os refletores e as placas de LED acendem uma névoa bem fina.
+## Ar do ginásio: do nível Alto para cima, os refletores e as placas de LED acendem uma névoa bem fina.
 func _haze(yc: float) -> void:
 	if not Gfx.at(Gfx.ALTA):
 		return
@@ -193,7 +234,6 @@ func _haze(yc: float) -> void:
 	env.volumetric_fog_detail_spread = 1.5
 	env.volumetric_fog_ambient_inject = 0.0
 	env.volumetric_fog_sky_affect = 0.0
-	sun.light_volumetric_fog_energy = 0.0          # as duas direcionais fazem as sombras, não o facho
 
 
 ## Reflexo do lugar: uma foto do próprio ginásio, tirada uma vez, vira o reflexo do piso, das placas e da água, e também
@@ -260,9 +300,19 @@ func _new_probe() -> ReflectionProbe:
 func _hide_athletes() -> void:
 	if _sport != null:
 		for a: Variant in _sport.get("ath"):
-			if is_instance_valid(a):
-				for v: Node in (a as Node).find_children("*", "VisualInstance3D", true, false):
-					(v as VisualInstance3D).layers = 2
+			if is_instance_valid(a) and not _marks.has(a):
+				_separate(a)
+				if not _off:
+					_marks[a] = []
+
+
+## Nenhum apoio pode pintar a própria roupa. Essa separação também
+## vale em cenas sem sonda de reflexão, como quadras de treino.
+func _separate(a: Node) -> void:
+	for v: Node in a.find_children("*", "VisualInstance3D", true, false):
+		var visual := v as VisualInstance3D
+		if visual.layers & 1:
+			visual.layers = (visual.layers & ~1) | 2
 
 
 # ------------------------------------------------------------------ sombra de contato
@@ -296,17 +346,45 @@ static func _radial(c0: Color, c1: Color) -> Texture2D:
 	return t
 
 
-func _decal(size: Vector3) -> Decal:
-	var d := Decal.new()
-	d.texture_albedo = blob()
-	d.texture_orm = blob_orm()
+func _stamp(pool: Array, index: int, center: Vector3, axis: Vector3, size: Vector3, opacity: float) -> int:
+	if opacity < 0.003:
+		return index
+	var d: Decal
+	if index >= pool.size():
+		d = Decal.new()
+		d.texture_albedo = blob()
+		d.texture_orm = blob_orm()
+		d.upper_fade = 0.5
+		d.lower_fade = 0.5
+		d.normal_fade = 0.4
+		d.cull_mask = 1
+		add_child(d)
+		pool.append(d)
+	else:
+		d = pool[index]
+	d.visible = true
 	d.size = size
-	d.upper_fade = 0.5
-	d.lower_fade = 0.5
-	d.normal_fade = 0.4
-	d.cull_mask = 1
-	add_child(d)
-	return d
+	var angle := atan2(axis.x, axis.z) if axis.x * axis.x + axis.z * axis.z > 0.00001 else 0.0
+	d.global_transform = Transform3D(Basis(Vector3.UP, angle), center)
+	d.modulate = Color(1, 1, 1, opacity)
+	return index + 1
+
+
+## O apoio de um segmento vai da articulação até onde a extremidade
+## continua próxima do piso. A sombra encurta ao levantar a mão ou a perna.
+func _support(pool: Array, index: int, g: float, start: Vector3, end: Vector3, radius: float, limit: float, weight: float) -> int:
+	var gap := start.y - g - radius
+	if gap > 0.17:
+		return index
+	var lift := smoothstep(0.0, 0.17, gap)
+	var axis := (end - start) * (1.0 - smoothstep(0.03, 0.24, end.y - g - radius))
+	axis.y = 0.0
+	axis = axis.limit_length(limit)
+	var center := start + axis * 0.5
+	center.y = g + 0.015
+	var width := radius * 4.3 + lift * 0.13
+	var span := width + axis.length() * 1.25
+	return _stamp(pool, index, center, axis, Vector3(width, 0.22, span), weight * (1.0 - lift))
 
 
 func _process(_dt: float) -> void:
@@ -316,6 +394,7 @@ func _process(_dt: float) -> void:
 	var seen := {}
 	var feet := Stage.quality >= 1
 	var lens := get_viewport().get_camera_3d()
+	var padding := (_sport as Sport).cushion
 	for v: Variant in list:
 		if not is_instance_valid(v):
 			continue
@@ -323,53 +402,68 @@ func _process(_dt: float) -> void:
 		if a == null or a.sk == null:
 			continue
 		seen[a] = true
-		var m: Array = _marks.get(a, [])
-		if m.is_empty():
-			m = [_decal(Vector3(0.26, 0.22, 0.34)), _decal(Vector3(0.26, 0.22, 0.34)), _decal(Vector3(1.0, 0.5, 1.0))]
-			_marks[a] = m
-		var vis := a.is_visible_in_tree()
+		if not _marks.has(a):
+			_marks[a] = []
+			_separate(a)
+		var m: Array = _marks[a]
 		# Numa bandeja ou bloqueio a origem do atleta sobe. A sombra
 		# permanece no piso. Preservar a cota do terreno em ladeiras e rampas.
 		var g := 0.0 if _court else a.global_position.y
-		if not vis or (lens != null and lens.is_position_behind(a.global_position) and lens.global_position.distance_squared_to(a.global_position) > 4.0):
+		if padding != null:
+			g = (_sport as Sport).global_position.y + padding.height
+		var distance := lens.global_position.distance_to(a.global_position) if lens != null else 0.0
+		if not a.is_visible_in_tree() or (distance > 2.0 and lens.is_position_behind(a.global_position)):
 			for shadow: Decal in m:
 				shadow.visible = false
 			continue
-		var hp := a.sk.global_transform * a.sk.get_bone_global_pose(0).origin
-		var body := m[2] as Decal
-		body.visible = vis
-		if vis:
-			var lift := clampf((hp.y - g - a.hip_h * 0.5) / 1.6, 0.0, 1.0)
-			body.global_position = Vector3(hp.x, g + 0.05, hp.z)
-			body.size = Vector3(0.95, 0.5, 0.95) * (1.0 + lift * 0.6)
-			body.modulate = Color(1, 1, 1, (0.62 if indoor else 0.45) * (1.0 - lift))
+		var xf := a.sk.global_transform
+		var hp := xf * a.sk.get_bone_global_pose(Bn.RAIZ).origin
+		var chest := xf * a.sk.get_bone_global_pose(Bn.PEITO).origin
+		var low := 1.0 - smoothstep(0.24, 0.72, minf(hp.y, chest.y) - g)
+		var lift := clampf((hp.y - g - a.hip_h * 0.5) / 1.6, 0.0, 1.0)
+		var spine := chest - hp
+		spine.y = 0.0
+		var center := hp + spine * 0.50 * low
+		center.y = g + 0.025
+		var width := lerpf(0.95 + lift * 0.57, 0.67, low)
+		var span := width + spine.length() * 1.55 * low
+		var opacity := lerpf((0.62 if indoor else 0.45) * (1.0 - lift), 0.72, low)
+		var used := _stamp(m, 0, center, spine, Vector3(width, 0.42, span), opacity)
+		var detail := 1.0 - smoothstep(19.0, 29.0, distance)
 		for s in 2:
-			var dc := m[s] as Decal
-			dc.visible = vis and feet
-			if not dc.visible:
-				continue
+			if not feet or distance >= 58.0:
+				break
 			var b := Bn.PE_E if s == 0 else Bn.PE_D
-			var bx := a.sk.global_transform * a.sk.get_bone_global_pose(b)
-			var p := bx.origin
-			var f := bx.basis * Vector3(0, 0, 1)
-			f.y = 0.0
-			if f.length() < 0.01:
-				f = Vector3.FORWARD
-			# Durante o impulso o calcanhar sobe antes dos dedos. Mover o
-			# centro de pressão para a ponta e reduzir a área de contato.
-			var toe := a.bone_pos(Bn.DEDOS_PE_E if s == 0 else Bn.DEDOS_PE_D)
+			var p := xf * a.sk.get_bone_global_pose(b).origin
+			var toe := xf * a.sk.get_bone_global_pose(Bn.DEDOS_PE_E if s == 0 else Bn.DEDOS_PE_D).origin
+			var axis := toe - p
+			axis.y = 0.0
+			# Centro de pressão entre o calcanhar e os dedos. No impulso
+			# ou na aterrissagem, só uma das extremidades toca o chão.
 			var heel_y := p.y - 0.068
 			var toe_y := toe.y - 0.025
 			var tilt := smoothstep(0.012, 0.135, heel_y - toe_y)
+			var heel := smoothstep(0.022, 0.125, toe_y - heel_y)
 			var up := smoothstep(0.006, 0.235, minf(heel_y, toe_y) - g)
-			dc.visible = up < 0.995
-			if not dc.visible:
+			var sole := p + axis * lerpf(0.37, 1.0, tilt) * (1.0 - heel)
+			sole.y = g + 0.016
+			var area := Vector3(0.235 + up * 0.16, 0.22, lerpf(0.365, 0.175, maxf(tilt, heel)) + up * 0.12)
+			var contact := (1.0 if indoor else 0.85) * (1.0 - up) * (1.0 - smoothstep(42.0, 58.0, distance))
+			used = _stamp(m, used, sole, axis, area, contact)
+			if detail <= 0.0 or Stage.quality < 2:
 				continue
-			var contact := (p + f.normalized() * 0.052).lerp(toe, tilt)
-			dc.global_position = Vector3(contact.x, g + 0.02, contact.z)
-			dc.size = Vector3(0.235 + up * 0.16, 0.22, lerpf(0.365, 0.175, tilt) + up * 0.12)
-			dc.rotation = Vector3(0, atan2(f.x, f.z), 0)
-			dc.modulate = Color(1, 1, 1, (1.0 if indoor else 0.85) * (1.0 - up))
+			var knee := xf * a.sk.get_bone_global_pose(Bn.CANELA_E if s == 0 else Bn.CANELA_D).origin
+			used = _support(m, used, g, knee, p, 0.072, 0.30, 0.61 * detail)
+			if chest.y - g > 1.05:
+				continue
+			var hand := xf * a.sk.get_bone_global_pose(Bn.MAO_E if s == 0 else Bn.MAO_D).origin
+			var elbow := xf * a.sk.get_bone_global_pose(Bn.ANTEBRACO_E if s == 0 else Bn.ANTEBRACO_D).origin
+			used = _support(m, used, g, elbow, hand, 0.052, 0.23, 0.59 * detail)
+			if hand.y - g <= 0.22:
+				var finger := xf * a.sk.get_bone_global_pose(Bn.finger(1 if s == 0 else -1, 2, 1)).origin
+				used = _support(m, used, g, hand, finger, 0.044, 0.12, 0.73 * detail)
+		for i in range(used, m.size()):
+			(m[i] as Decal).visible = false
 	for a: Variant in _marks.keys():
 		if not seen.has(a):
 			for d: Decal in _marks[a]:

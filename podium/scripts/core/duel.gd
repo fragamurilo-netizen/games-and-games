@@ -102,6 +102,11 @@ func athlete_of(i: int) -> Athlete:
 	return null if side.is_empty() else side[0]
 
 
+## O índice do lado na quadra é diferente do índice na chave.
+func side_plan(side: int) -> float:
+	return game_plan if side == 0 else athlete_plan(foe)
+
+
 func foe_p() -> Dictionary:
 	return people[foe]
 

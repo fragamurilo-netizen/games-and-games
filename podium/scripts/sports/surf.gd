@@ -382,7 +382,12 @@ func _wipe(why: String) -> void:
 
 func rival_mark(i: int) -> float:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
-	return clampf(lerpf(float(span[0]), float(span[1]), u) + rng.randfn(-1.2, 1.5), 0.5, 9.9)
+	# Prancha curta favorece a rasgada, prancha longa atravessa seções
+	# rápidas. Todos disputam a mesma série de ondas.
+	var passage := s.mar.quando(o, 22.0 * s.mar.lado, -0.45) - s.mar.quando(o, 6.0 * s.mar.lado, -0.45)
+	var section := 1.0 - 2.0 * smoothstep(1.6, 2.8, passage)
+	var fit := athlete_plan(i) * section
+	return clampf(lerpf(float(span[0]), float(span[1]), u) + rng.randfn(-1.2 + 0.58 * fit, 1.5 - 0.24 * fit), 0.5, 9.9)
 
 
 ## Só as duas melhores ondas contam.

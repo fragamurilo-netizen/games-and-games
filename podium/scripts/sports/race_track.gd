@@ -112,7 +112,7 @@ func _setup() -> void:
 		wind = snappedf(clampf(rng.randfn(0.6, 1.0), -1.8, 2.8), 0.1)
 	for i in people.size():
 		var rm := rng.randf_range(0.128, 0.172)
-		run.append({"lane": lane_of(i), "s": 0.0, "v": 0.0, "done": -1.0, "react": rm, "rm": rm, "prof": rng.randi() % 3, "leg": 0, "h": 0,
+		run.append({"lane": lane_of(i), "s": 0.0, "v": 0.0, "done": -1.0, "react": rm, "rm": rm, "leg": 0, "h": 0,
 			"jump": -1.0, "pow": 0.0, "stumble": 0.0, "pen": 0.0, "card": 0, "dq": false, "mark": MARK_M[rng.randi() % 3],
 			"rise": -1.0, "pn": 0.6, "pc": 0, "arm": false, "e": 0.0, "hard": false, "fall": 0.0, "top_k": 1.0,
 			"rs": 0.0, "rv": 0.0, "rgo": false, "rt": 0.0, "drop": -1.0, "cool": 0.0, "off": 0.0})
@@ -349,7 +349,7 @@ func _plan_rivals() -> void:
 			tt -= wind * 0.05 * dist / 100.0
 		var r: Dictionary = run[i]
 		r["alvo"] = tt - float(r["rm"])
-		var prof := int(r["prof"])
+		var prof := 1 - int(athlete_plan(i))
 		r["tau"] = [rng.randf_range(1.0, 1.15), rng.randf_range(1.15, 1.35), rng.randf_range(1.35, 1.55)][prof]
 		r["fade"] = [rng.randf_range(0.004, 0.008), rng.randf_range(0.002, 0.005), rng.randf_range(0.0, 0.002)][prof]
 		# acha o pico por busca

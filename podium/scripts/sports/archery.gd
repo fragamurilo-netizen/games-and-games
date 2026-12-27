@@ -434,12 +434,14 @@ func _sweet() -> float:
 func _rival(dt: float) -> void:
 	r_t += dt
 	var d: Dictionary = bows[opp]
-	d["draw"] = clampf((r_t - 0.3) / 0.9, 0.0, 1.0)
+	var technique := athlete_plan(opp)
+	var pull := 0.9 / (1.0 + 0.28 * technique)
+	d["draw"] = clampf((r_t - 0.3) / pull, 0.0, 1.0)
 	_rig(opp, float(d["draw"]))
-	if r_t > 1.2 + r_hold:
+	if r_t > 0.3 + pull + r_hold:
 		# o rival joga o mesmo jogo: dispersão pela força dele e o quanto compensa do vento
 		var u := clampf((power(opp) - 0.35) / 0.65, 0.0, 1.05)
-		var sg := lerpf(1.32, 0.70, u) * (1.12 if tiebreak or sp[0] >= need - 2 else 1.0)
+		var sg := lerpf(1.32, 0.70, u) * (1.0 + 0.1 * technique) * (1.12 if tiebreak or sp[0] >= need - 2 else 1.0)
 		var comp := clampf(rng.randfn(0.86, 0.16), 0.3, 1.2)
 		last_hit = Vector2(rng.randfn(0, sg), rng.randfn(0, sg)) + _drift(wind) * (1.0 - comp)
 		_release(1)

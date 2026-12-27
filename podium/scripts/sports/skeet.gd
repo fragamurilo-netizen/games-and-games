@@ -585,8 +585,13 @@ func _end_call() -> void:
 func _chance(i: int, second: bool) -> float:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
 	var m := lerpf(0.72, 0.96, u)
+	# A varredura longa cobre o prato cruzado nas estações centrais,
+	# mas demora a inverter a espingarda no segundo prato da dupla.
+	var sweep := athlete_plan(i)
 	if second:
-		m -= 0.07
+		m -= 0.07 + 0.055 * sweep
+	elif station in [3, 4, 5]:
+		m += 0.034 * sweep
 	if station in [3, 4, 5]:
 		m -= 0.03
 	if final_on:

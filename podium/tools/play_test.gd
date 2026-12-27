@@ -1,5 +1,7 @@
 extends Node
 ## Joga uma prova sozinho. --ev=ID  --fotos=1.5,4,9 (com --foto no run.sh)  --out=/tmp/x  --max=240
+## --numeros=1 grava as páginas de estatísticas após o jogo completo.
+## --hz=20..240 simula a frequência de leitura do controle e desenho do jogo.
 ## --plano=-1 ou 1 para exercitar as duas alternativas de estratégia.
 ## --intro=4.5 fotografa a apresentação no instante escolhido.
 ## --sem3d fotografa só o placar (com --stub, várias provas por minuto).
@@ -40,7 +42,7 @@ func _ready() -> void:
 	for id in ids:
 		if not await _run(id, a):
 			bad += 1
-	if a.has("fotos") or a.has("intro"):
+	if a.has("fotos") or a.has("intro") or a.has("numeros"):
 		OS.kill(OS.get_process_id())   # sair da placa de vídeo por software às vezes trava
 	get_tree().quit(1 if bad > 0 else 0)
 
@@ -93,6 +95,7 @@ func _run(id: String, a: Dictionary) -> bool:
 	var spoken := {}
 	var framed := 0
 	var frames := 0
+	var frame := 1.0 / clampf(float(a.get("hz", 60)), 20.0, 240.0)
 	var tt := 0.0
 	var mx := float(a.get("max", 400))
 	var k := 0
@@ -117,8 +120,7 @@ func _run(id: String, a: Dictionary) -> bool:
 			Sport.draw_anim = true
 		elif photo and not a.has("anim"):
 			Sport.draw_anim = k < shots.size() and s.t + (s.pt if s.phase == "fim" else 0.0) > float(shots[k]) - 1.5
-		Ctl.poll()
-		s.step(1.0 / 60.0)
+		s.advance(frame, true)
 		if a.has("gesto") and s is TeamSport:
 			if alvo == null:
 				for m: Mover in (s as TeamSport).all:
@@ -144,8 +146,8 @@ func _run(id: String, a: Dictionary) -> bool:
 				frames += 1
 				if s.cam.is_position_in_frustum(s.bp):
 					framed += 1
-		hud._process(1.0 / 60.0)
-		tt += 1.0 / 60.0
+		hud._process(frame)
+		tt += frame
 		if photo and k < shots.size() and s.t + (s.pt if s.phase == "fim" else 0.0) > shots[k] - 0.5:
 			Cloth.tick()     # o tecido já chega balançando na foto
 		if a.has("tabela") and s is Duel and s.cup != null and s.table_since > 0 and s.t >= s.table_since+1.0:
@@ -193,6 +195,21 @@ func _run(id: String, a: Dictionary) -> bool:
 			if res[0][i]["p"]["eu"]:
 				line += "EU %dº %s" % [i + 1, res[0][i]["txt"]]
 	print(line)
+	if a.has("numeros") and ok and res[0] != null:
+		var g := preload("res://scripts/core/game.gd").new()
+		g.state = "resultado"
+		g.sport = s
+		g.results = res[0]
+		g.report_page = maxi(0,s.report.games.size()-1)
+		g.ev = ev
+		hud.sport = g
+		hud.clear_msgs()
+		_agora = null
+		for page in TelasJogos.sheet_count(TelasJogos.report_rows(g).size(),hud.size.y):
+			g.report_sheet = page
+			await _snap("%s_%s_dados_%d.jpg" % [a.get("out","/tmp/s"),id,page])
+		hud.sport = null
+		g.free()
 	Ctl.bot_on = false
 	hud.queue_free()
 	s.queue_free()

@@ -22,6 +22,7 @@ var frente := 0.0                    # giro de quem olha a rede
 var avanco := 0.0                    # metros para a frente que o golpe andou e a prova precisa somar à posição
 var _arm := Vector2.ZERO
 var _w_ik := 0.0
+var _plant_in := 1.0
 var _agora := false
 var _pende := Vector2.ZERO           # quanto o tronco pende para a bola durante a corrida (graus: para a frente, para o lado)
 
@@ -34,6 +35,17 @@ func _init(p_a: Athlete, p_i: int) -> void:
 
 func k() -> float:
 	return a.hip_h / 0.95
+
+
+## Sem confirmação ainda existe tempo para pedir a batida. Desacelera
+## junto à bola com a mesma tangente nas duas pontas. Os pés continuam
+## no tempo da trajetória e a janela dos comandos é a da simulação.
+static func swing_time(eta: float, ready: bool) -> float:
+	const RESERVE := 0.012
+	if ready or eta >= 2.0 * RESERVE:
+		return maxf(eta, 0.0)
+	var lead := maxf(eta, 0.0)
+	return RESERVE + lead * lead / (4.0 * RESERVE)
 
 
 ## Qual golpe serve para a bola que chega.
@@ -68,10 +80,13 @@ func passo(d: Dictionary, dt: float) -> void:
 	frente = base
 	if mix < 1.0:
 		mix = minf(1.0, mix + dt / 0.16)
+	# A passada e o golpe usam pesos diferentes para a empunhadura.
+	# Começa o apoio com a contribuição que a mão já tinha na corrida.
+	_plant_in = _w_ik if modo == "corre" else minf(1.0, _plant_in + dt / 0.10)
 	_w_ik = 0.0
 	a.ik.erase("mao_d")
 	a.ik.erase("mao_e")
-	var antes := a.hip_offset
+	var before := a.hip_offset.rotated(Vector3.UP, a.rotation.y)
 	a.hip_offset *= exp(-dt * 8.0)
 	match est:
 		"saque":
@@ -94,8 +109,8 @@ func passo(d: Dictionary, dt: float) -> void:
 				_golpe(dt, v, base, d)
 			elif sp > 0.5:
 				modo = "corre"
-				_corre(dt, v, base)
-				a.hip_offset = antes.move_toward(a.hip_offset, dt * 7.5)
+				_corre(dt, v, base, float(d.get("chega", -tc)))
+				a.hip_offset = before.rotated(Vector3.UP, -yaw).move_toward(a.hip_offset, dt * 7.5)
 			else:
 				modo = "espera"
 				_espera(dt, v, base, d)
@@ -112,7 +127,7 @@ func passo(d: Dictionary, dt: float) -> void:
 		if tc < Golpe.fim(n) and not (tc > sai and (sp > 1.3 or n == "saque")):
 			if modo == "corre" and tc < 0.34:
 				_corre(dt, v, base)
-				a.hip_offset = antes.move_toward(a.hip_offset, dt * 7.5)
+				a.hip_offset = before.rotated(Vector3.UP, -yaw).move_toward(a.hip_offset, dt * 7.5)
 			else:
 				modo = "golpe"
 				_golpe(dt, v, base, d)
@@ -163,8 +178,11 @@ func _golpe(dt: float, v: Vector3, base: float, d: Dictionary) -> void:
 	# no espaço do corredor. Ao plantar para golpear, a nova frente
 	# é a da rede. Transporta o olhar para esse referencial antes
 	# de amortecer, evitando a inversão do giro perto de meia volta.
+	var change := Quaternion(Vector3.UP, angle_difference(base, a.rotation.y))
+	# A passada adicional da corrida também muda de referencial. Sem
+	# isso, plantar depois de correr de costas invertia o avanço da bacia.
+	a.hip_offset = change * a.hip_offset
 	if a.acabamento._cab_w > 0.0:
-		var change := Quaternion(Vector3.UP, angle_difference(base, a.rotation.y))
 		a.acabamento._cab = (change * a.acabamento._cab).normalized()
 	yaw = base
 	a.rotation.y = base
@@ -190,13 +208,15 @@ func _golpe(dt: float, v: Vector3, base: float, d: Dictionary) -> void:
 	a.set_rig(r, 0.14 if modo != "saque" else 0.2)
 	# a marionete amacia giros muito rápidos, e a chicotada do braço é um deles: perto da batida a mão vai direto ao alvo
 	var w := smoothstep(-0.34, -0.17, tc) * (1.0 - smoothstep(0.34, 0.46, tc))
+	if modo != "saque" and tc < 0.0:
+		w = minf(w, maxf(_plant_in, smoothstep(-0.19, -0.055, tc)))
 	_maos_no_alvo(r, Transform3D.IDENTITY, w, float(r["w2"]) > 0.9)
 	a.grip = [0.35 if float(r["w2"]) < 0.4 else (0.86 if (r["two"] as Vector2).x < 0.18 else 0.5), 1.0]
 	_olha(d)
 
 
 ## Corre com a raquete armada. As pernas vêm da captura; o tronco gira para o golpe e o braço leva a raquete.
-func _corre(dt: float, v: Vector3, base: float) -> void:
+func _corre(dt: float, v: Vector3, base: float, eta := 0.0) -> void:
 	pernas.solta()
 	var sp := v.length()
 	# de lado para a rede, virado para onde corre; perto da batida o peito abre
@@ -204,7 +224,12 @@ func _corre(dt: float, v: Vector3, base: float) -> void:
 	var lim := 1.15 if tc < -0.3 else 0.85
 	var quer := clampf(para, -lim, lim) * smoothstep(1.0, 2.6, sp)
 	if absf(para) > 2.3:
-		quer = signf(para) * 1.9          # bola por cima da cabeça: vira e corre para o fundo
+		# Na corrida de costas a velocidade oscila entre +π e −π.
+		# Conserva o lado da passada e abre o peito antes da batida.
+		var current := angle_difference(base, yaw)
+		quer = signf(current if absf(para) > 2.65 and absf(current) > 0.18 else para) * 1.9
+		var open := smoothstep(-0.35, -0.06, tc) * (1.0 - smoothstep(0.08, 0.31, tc))
+		quer *= 1.0 - 0.87 * open
 	yaw = lerp_angle(yaw, base + quer, 1.0 - exp(-dt * 11.0))
 	a.rotation.y = yaw
 	var rel := wrapf(yaw - base, -PI, PI)
@@ -212,9 +237,7 @@ func _corre(dt: float, v: Vector3, base: float) -> void:
 	var r := _quadro(t)
 	var giro_t := (r["rot"] as Vector3).y + (r["spine"] as Vector3).y
 	if tc > -0.4:
-		# Sem a confirmação da batida, o braço espera armado cerca de
-		# 70 ms antes do contato. Os pés não têm esse tempo extra.
-		var previsao := clampf(-tc - 0.07 * smoothstep(-0.31, -0.09, tc), 0.0, 0.30)
+		var previsao := clampf(eta, 0.0, 0.30)
 		var q := a.position + v * previsao
 		if not bateu:
 			alvo = (Transform3D(Basis(Vector3.UP, base), q)).affine_inverse() * bola

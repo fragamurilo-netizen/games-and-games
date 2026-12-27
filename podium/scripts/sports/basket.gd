@@ -1503,7 +1503,7 @@ func _box_out() -> void:
 		if m != ctl and not m.busy() and float(m.data["stun"]) <= 0.0 and chase[s] != m:
 			ready.append(m)
 	var normal := 1 if half else 2
-	var count := clampi(normal + (int(game_plan) if s == 0 else 0), 0, ready.size())
+	var count := clampi(normal + roundi(side_plan(s)), 0, ready.size())
 	for m: Mover in all:
 		if m == ctl or m.busy() or float(m.data["stun"]) > 0.0 or chase[int(m.data["s"])] == m:
 			continue

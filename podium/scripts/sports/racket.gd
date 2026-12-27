@@ -150,6 +150,7 @@ var let_ask := -1
 var timeout_left := [1, 1]
 var streak := [0, 0]
 var style := "completo"
+var _scout_until := -1.0
 var weak := "esquerda"
 var kids: Array = []
 var kid_p: Array = []
@@ -402,9 +403,11 @@ func _match() -> void:
 	var h := hash(str(foe_p().get("sobrenome", "")) + str(foe_p().get("pais", "")))
 	style = ["sacador", "agressivo", "defensivo", "completo"][absi(h) % 4]
 	weak = ["esquerda", "curta", "alta", "folego"][absi(h / 7) % 4]
+	_scout_until = -1.0
 	after(1.9, func() -> void:
 		if live:
-			hud.say("RIVAL: " + style.to_upper(), "%s · ponto fraco: %s" % [STYLES[style], WEAK[weak]], Hud.WHITE, 2.6))
+			_scout_until = t + 3.6
+			Hud.speak("Rival %s. %s. Ponto fraco, %s." % [style, STYLES[style], WEAK[weak]]))
 	srv_n = 1
 	_new_point()
 	_board()
@@ -2132,7 +2135,7 @@ func _walk(i: int, dt: float) -> void:
 	var p: Vector3 = f["p"]
 	var want := Vector3.ZERO
 	var run := float(c["run"]) * _run_k(f)
-	var dash := game_plan if i == 0 else 0.0
+	var dash := side_plan(i)
 	run *= 1.0 + 0.07 * dash
 	var o: Vector3 = F[1 - i]["p"]
 	if st == "rali" and hitter != i and ih >= 0 and not missed:
@@ -2374,8 +2377,10 @@ func _pose_tenis(dt: float) -> void:
 		elif st == "rali" and hitter != i and ih >= 0 and not missed and fate == "":
 			d["estado"] = "bola"
 			var tau := ih * DT - tb
-			# sem o golpe pedido, a raquete espera atrás da bola
-			d["falta"] = tau if tau > 0.09 else 0.05 + maxf(0.0, tau + 0.10) * 0.21
+			# O braço acompanha a previsão até a bola. Antes, até quem já
+			# tinha soltado o botão saltava 71 ms do arco no quadro do impacto.
+			d["falta"] = Tenista.swing_time(tau, i != 0 or (press_t > 0.0 and solta_t >= press_t))
+			d["chega"] = tau
 			d["ponto"] = tr[ih]
 			var q := Vector3(_want_x(i), 0, _want_z(i)) - (f["p"] as Vector3)
 			d["preciso"] = q.length() / maxf(tau, 0.10)
@@ -2506,6 +2511,14 @@ func _lanca(mao: Vector3, hp: Vector3) -> void:
 	ball.rotate_x(0.05)
 
 
+func step(dt: float) -> void:
+	super.step(dt)
+	# A câmera só chega à posição final depois de _cams(). Um corte ou
+	# vários passos entre desenhos não podem deixar a arquibancada na frente.
+	if kind == "tenis" and venue.has("quadra") and is_inside_tree():
+		(venue["quadra"] as QuadraCentral).sync_camera(cam)
+
+
 func _intro_cam(u: float) -> void:
 	match kind:
 		"mesa": cam.to(Vector3(2.6 - u, 1.7, 3.4), Vector3(0, 0.9, 0), 42, 3.0)
@@ -2591,9 +2604,27 @@ func _legend() -> String:
 	return "{a} drive  {x} kill  {b} drop  {y} lob  {r} boast  ·  {left}{right} lado  ·  {l} pede let"
 
 
+## O primeiro saque pode sair durante a apresentação do adversário.
+## A faixa acompanha o placar sem cobrir o centro da quadra nem a bola.
+func _scout(h: Hud) -> void:
+	if not live or t >= _scout_until or st not in ["saque", "rali", "falta"]:
+		return
+	var width := minf(408.0, h.W * 0.30)
+	var pos := Vector2(h.W - 48.0 - width, 40.0 if kind == "tenis" else 108.0)
+	var saved := h.al
+	if not Hud.calm:
+		h.al *= smoothstep(0.0, 0.22, _scout_until - t) * smoothstep(0.0, 0.15, 3.6 - (_scout_until - t))
+	h.slab(Rect2(pos, Vector2(width, 96.0)), Color(Hud.NAVY, 0.92), 16)
+	h.text(pos + Vector2(16, 19), "RIVAL  ·  " + style.to_upper(), 22, Hud.GOLD, "titulo", -1, 0, width - 32)
+	h.text(pos + Vector2(16, 48), STYLES[style], 21, Hud.WHITE, "texto_forte", -1, 0, width - 32)
+	h.text(pos + Vector2(16, 76), "Ponto fraco  ·  " + WEAK[weak], 21, Hud.WHITE, "texto_forte", -1, 0, width - 32)
+	h.al = saved
+
+
 func _hud(h: Hud) -> void:
 	if phase != "play":
 		return
+	_scout(h)
 	if kind == "tenis":
 		PlacarTenis.desenha(h, self)
 		if (st == "ponto" or st == "falta") and not chal.is_empty() and int(chal["by"]) == 0 and chal_left[0] > 0 and absf(float(chal["m"])) < 0.30:

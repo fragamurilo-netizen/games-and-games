@@ -43,6 +43,7 @@ var psel := 0
 var flash_rec := false
 var attempt := 1
 var report_page := -1
+var report_sheet := 0
 var interview := preload("res://scripts/ui/athlete_interview.gd").new()
 var previous := ""
 var _reference := PackedFloat32Array()
@@ -705,7 +706,7 @@ func _process(dt: float) -> void:
 					_wheel = 0
 					return
 			var plan_before := sport.game_plan
-			sport.step(dt * (pace() if sport.phase == "play" else float(Save.opt("ritmo"))))
+			sport.advance(dt * (pace() if sport.phase == "play" else float(Save.opt("ritmo"))))
 			if sport.game_plan != plan_before:
 				_mixed_plan = true
 			if before and sport.phase == "play":
@@ -1024,6 +1025,7 @@ func _menus(dt: float) -> void:
 					Sfx.play("ui_ok")
 				return
 			if sport != null and (Ctl.hit("guide") or (_clicked and _hover == "numeros")):
+				report_sheet = 0
 				report_page = maxi(0,sport.report.games.size()-1) if report_page < 0 else -1
 				if report_page >= 0 and not sport.report.games.is_empty():
 					Locutor.bridge("analysis")
@@ -1032,9 +1034,18 @@ func _menus(dt: float) -> void:
 				var step := int(Ctl.hit("right") or (_clicked and _hover == "mais")) - int(Ctl.hit("left") or (_clicked and _hover == "menos"))
 				if _back() or Ctl.hit("ok"):
 					report_page = -1
-				elif step != 0:
-					report_page = posmod(report_page + step, maxi(1,sport.report.games.size()))
+				elif step != 0 and sport.report.games.size() > 1:
+					report_page = posmod(report_page + step, sport.report.games.size())
+					report_sheet = 0
 					Sfx.play("ui_move")
+				else:
+					var scroll := signi(_wheel) + int(Ctl.hit("down") or (_clicked and _hover == "stat_next")) - int(Ctl.hit("up") or (_clicked and _hover == "stat_prev"))
+					if scroll != 0:
+						var pages := TelasJogos.sheet_count(TelasJogos.report_rows(self).size(), hud.H)
+						if pages > 1:
+							report_sheet = posmod(report_sheet + signi(scroll), pages)
+							Hud.speak("Estatísticas. Página %d de %d." % [report_sheet+1,pages])
+							Sfx.play("ui_move")
 			elif mode == "livre" and (Ctl.hit("retry") or (_clicked and _hover == "revanche")):
 				_rematch()
 			elif _ok() or _clicked:

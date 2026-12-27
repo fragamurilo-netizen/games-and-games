@@ -15,6 +15,7 @@ var ev: Dictionary = {}            # prova (data/esportes.json)
 var people: Array = []             # atletas; people[me] é o do jogador
 var me := 0
 var game_plan := 0.0               # -1 e +1 são as duas escolhas de técnica da prova, 0 preserva a regulagem original
+var _preferences := PackedFloat32Array()
 var dif := 1                       # 0 fácil, 1 normal, 2 difícil
 var rng := RandomNumberGenerator.new()
 var cam: TvCam
@@ -61,7 +62,9 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 	rain = FieldWeather.intensity(ev, rng.seed)
 	if draw_anim:
 		RenderingServer.global_shader_parameter_set("stadium_rain", rain)
+	_preferences.resize(people.size())
 	for i in people.size():
+		_preferences[i] = Person.preference(people[i], ev)
 		if people[i].get("eu", false):
 			me = i
 	cam = TvCam.new()
@@ -132,6 +135,14 @@ func _after_pose(_dt: float) -> void:
 ## Folga extra nas janelas de tempo (opção de acessibilidade).
 static func ease_k() -> float:
 	return [1.0, 1.35, 1.75][clampi(int(Save.opt("janela")), 0, 2)]
+
+
+## A escolha de quem joga é livre, inclusive ao voltar de uma pausa.
+## Os adversários pagam o mesmo custo físico da sua opção.
+func athlete_plan(i: int) -> float:
+	if i == me:
+		return game_plan
+	return _preferences[i] if i >= 0 and i < _preferences.size() else 0.0
 
 
 func P(i := -1) -> Dictionary:
@@ -234,6 +245,31 @@ func _walks(dt: float) -> void:
 				path.arrival.call()
 			else:
 				a.fidget()
+
+
+## Um toque não pode virar três chutes a 20 Hz. Distribui a mira
+## (deslocamento, não velocidade) e o tempo entre os contatos, sem
+## arredondar o relógio da prova nem atrasar comandos em monitores rápidos.
+func advance(dt: float, poll_bot := false) -> void:
+	# Tolera a variação de apresentação perto de 60/30 Hz. Com um
+	# limite exato de 1/60, oscilar de 60 para 59,9 duplicaria o custo.
+	var count := maxi(1, ceili(dt * 55.0))
+	if count == 1:
+		if poll_bot:
+			Ctl.poll(dt)
+		step(dt)
+		return
+	var slice := dt / count
+	for i in count:
+		# O robô decide a cada passo. Ler sua saída na mesma frequência
+		# impede que uma decisão apague um toque antes de ser observado.
+		if poll_bot:
+			Ctl.poll(slice)
+		elif i > 0:
+			Ctl.continue_sample()
+		step(slice)
+		if _done_sent or is_queued_for_deletion():
+			break
 
 
 func step(dt: float) -> void:

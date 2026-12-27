@@ -98,10 +98,20 @@ func _rivals_try() -> void:
 
 
 func rival_mark(i: int) -> float:
-	if rng.randf() < foul_chance:
+	# Saltos horizontais e lançamentos. Sem marca válida vale
+	# assegurar uma tentativa. Depois do corte dá para arriscar.
+	var risk := athlete_plan(i)
+	if not marks[i].is_empty():
+		if best(i) < 0.0:
+			risk = -1.0
+		elif marks[i].size() >= tries - 1:
+			risk = 1.0
+	if rng.randf() < foul_chance * (1.0 + 0.43 * risk):
 		return -1.0
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
-	return lerpf(float(span[0]), float(span[1]), clampf(u + rng.randfn(-0.12, 0.14), -0.2, 1.08))
+	var speed := 0.042 if ev["script"] == "field_throw" else 0.034
+	var q := u + rng.randfn(-0.12 + speed * risk, 0.14 + 0.025 * risk)
+	return lerpf(float(span[0]), float(span[1]), clampf(q, -0.2, 1.08))
 
 
 func _advance() -> void:

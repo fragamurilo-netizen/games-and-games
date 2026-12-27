@@ -442,6 +442,18 @@ static func profile(p: Dictionary, ev: Dictionary = {}) -> Dictionary:
 	return out
 
 
+## Preferência tática persistente. Um mesmo atleta pode arriscar na
+## piscina e poupar na pista. O temperamento só inclina essa decisão.
+## Não usa força, aparência nem o gerador aleatório da competição.
+static func preference(p: Dictionary, ev: Dictionary) -> float:
+	var key := Story.discipline(p, ev)
+	var draw := hash("plano/%d/%s" % [Story.identity(p), key]) % 10
+	match str(p.get("traco","")):
+		"explosivo", "showman": draw += 1
+		"calmo", "frio": draw -= 1
+	return -1.0 if draw < 3 else (1.0 if draw >= 7 else 0.0)
+
+
 static func full(p: Dictionary) -> String:
 	return "%s %s" % [p["nome"], p["sobrenome"]]
 

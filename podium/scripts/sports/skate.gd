@@ -1068,9 +1068,15 @@ func best(i: int, upto := 99) -> float:
 
 func rival_mark(i: int) -> float:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
-	if rng.randf() < 0.24:
+	# Quem já guardou uma volta limpa arrisca mais amplitude na
+	# próxima. No street a primeira manobra isolada recomeça a série.
+	var first := 2 if tipo == "rua" and attempt >= 2 else 0
+	var prior: Array = marks[i].slice(first)
+	var insured := not prior.is_empty() and float(prior.max()) >= 58.0
+	var risk := 0.6 * athlete_plan(i) + (0.4 if insured else -0.4)
+	if rng.randf() < 0.24 + 0.10 * risk:
 		return rng.randf_range(0.0, 30.0) if tipo == "rua" and attempt >= 2 else rng.randf_range(32.0, 55.0)
-	return clampf(lerpf(float(span[0]), float(span[1]), u) + rng.randfn(-3.0, 4.5), 20.0, 98.0)
+	return clampf(lerpf(float(span[0]), float(span[1]), u) + rng.randfn(-3.0 + 2.4 * risk, 4.5 + 1.1 * risk), 20.0, 98.0)
 
 
 # ------------------------------------------------------------------ corpo

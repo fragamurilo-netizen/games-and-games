@@ -1214,7 +1214,8 @@ func _rival_go(q: Dictionary) -> void:
 	if li in ["agua", "ob"]:
 		li = "rough"
 	var sk := _skill(i)
-	var pl := _plan(p, li, 0.55 + 0.4 * sk)
+	var swing := 1.0 + 0.052 * athlete_plan(i)
+	var pl := _plan(p, li, 0.55 + 0.4 * sk, swing)
 	var bl: Dictionary
 	var kind := 1
 	if bool(pl["putt"]):
@@ -1222,8 +1223,8 @@ func _rival_go(q: Dictionary) -> void:
 		bl = _launch_putt(p, float(pl["ang"]) + rng.randfn(0.0, lerpf(0.026, 0.008, sk)), float(pl["dist"]) * (1.0 + rng.randfn(0.0, lerpf(0.10, 0.035, sk))), 0.0)
 	else:
 		kind = 0 if int(pl["club"]) < 2 else 1
-		var sg := lerpf(0.060, 0.018, sk) * (1.5 if li in ["rough", "areia"] else 1.0)
-		bl = _launch(p, float(pl["ang"]) + rng.randfn(0.0, sg), clampf(float(pl["pw"]) * (1.0 + rng.randfn(0.0, lerpf(0.07, 0.022, sk))), 0.05, 1.0), rng.randfn(0.0, lerpf(0.05, 0.015, sk)), int(pl["club"]), int(pl["typ"]), 0, li, 0.0)
+		var sg := lerpf(0.060, 0.018, sk) * (1.0 + 0.28 * athlete_plan(i)) * (1.5 if li in ["rough", "areia"] else 1.0)
+		bl = _launch(p, float(pl["ang"]) + rng.randfn(0.0, sg), clampf(float(pl["pw"]) * (1.0 + rng.randfn(0.0, lerpf(0.07, 0.022, sk))), 0.05, 1.0) * swing, rng.randfn(0.0, lerpf(0.05, 0.015, sk)), int(pl["club"]), int(pl["typ"]), 0, li, 0.0)
 	if kind != int(q["kind"]) or q["stick"] == null:
 		if q["stick"] != null:
 			(q["stick"] as Node3D).queue_free()

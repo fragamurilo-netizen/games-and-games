@@ -260,12 +260,32 @@ static func result(g: Node, h: Hud) -> void:
 
 ## A classificação fica à distância de um toque. Em chaves eliminatórias
 ## cada página guarda os números da partida, mesmo quando muda o adversário.
+static func report_rows(g: Node) -> Array:
+	var data: EventReport = g.sport.report
+	if data.games.is_empty():
+		return data.individual(g.sport,g.results)
+	return data.games[g.report_page]["rows"]
+
+
+static func rows_per_sheet(height: float) -> int:
+	return maxi(1,floori((height - 294.0) / 37.0))
+
+
+static func sheet_count(count: int, height: float) -> int:
+	return maxi(1,ceili(float(count) / rows_per_sheet(height)))
+
+
 static func report(g: Node, h: Hud) -> void:
 	var data: EventReport = g.sport.report
 	var duels := not data.games.is_empty()
 	var game: Dictionary = data.games[g.report_page] if duels else {}
 	var player: Dictionary = g.sport.P()
-	var rows: Array = game["rows"] if duels else data.individual(g.sport,g.results)
+	var rows := report_rows(g)
+	var sheets := sheet_count(rows.size(),h.H)
+	g.report_sheet = clampi(g.report_sheet,0,sheets-1)
+	var per_sheet := ceili(float(rows.size()) / sheets)
+	var start: int = g.report_sheet * per_sheet
+	rows = rows.slice(start,start + per_sheet)
 	Ui.shade(h,0.91)
 	var size := minf(h.W - 2*M, 1070.0)
 	var x := (h.W - size)*0.5
@@ -308,6 +328,13 @@ static func report(g: Node, h: Hud) -> void:
 			h.text(Vector2(x+size-18,y),line[1],minf(26,rh*0.60),Hud.WHITE,"destaque",1,0,size*0.46)
 	Ui.foot(h,"{back} Resultado")
 	h.clickables.append([Rect2(M,h.H-80,215,65),"voltar"])
+	if sheets > 1:
+		var nav := Vector2(x+size-112,66)
+		h.text(nav,"Página %d de %d" % [g.report_sheet+1,sheets],21,Hud.WHITE,"texto_forte")
+		for j in [-1,1]:
+			var button := nav + Vector2(j*93,0)
+			h.key(button,"up" if j<0 else "down",28)
+			h.clickables.append([Rect2(button-Vector2(24,26),Vector2(48,52)),"stat_prev" if j<0 else "stat_next"])
 	if data.games.size()>1:
 		var center := Vector2(h.W*0.5,h.H-46)
 		h.text(center,"Partida %d de %d" % [g.report_page+1,data.games.size()],22,Hud.WHITE,"texto_forte")

@@ -61,16 +61,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.adjustment_saturation = 1.025
 	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
+	var bounce: DirectionalLight3D
 	sun.shadow_enabled = true
-	# Viés em texels menor no primeiro plano. Mantém o contato no nariz,
-	# nas mãos e sob as solas sem eliminar as cascatas para planos gerais.
-	if quality >= 2:
-		sun.shadow_normal_bias = 0.82
-		sun.shadow_bias = 0.032 if Gfx.at(Gfx.ULTRA) else 0.042
-		sun.directional_shadow_split_1 = 0.067
-		sun.directional_shadow_split_2 = 0.195
-		sun.directional_shadow_split_3 = 0.46
-		sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.6
@@ -108,12 +100,14 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.light_energy = 2.0
 		sun.light_color = Color(1, 0.965, 0.90)
 		var fill := DirectionalLight3D.new()
+		fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 		fill.rotation_degrees = Vector3(-35, sun_yaw + 160.0, 0)
 		fill.light_energy = 0.5
 		fill.light_color = Color(0.72, 0.83, 1.0)
 		parent.add_child(fill)
 		# contraluz dos refletores do outro lado: recorta os atletas do fundo escuro
 		var rim := DirectionalLight3D.new()
+		rim.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 		rim.rotation_degrees = Vector3(-18, sun_yaw - 115.0, 0)
 		rim.light_energy = 0.55
 		rim.light_color = Color(1.0, 0.93, 0.82)
@@ -123,7 +117,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		var d: Array = P[kind]
 		var nt := kind == "noite"
 		sun.shadow_blur = 0.9
-		# do nível Ultra para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância
+		# Do nível Alto para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância.
 		sun.light_angular_distance = 0.53 if Gfx.at(Gfx.ALTA) and not nt else 0.0
 		sun.shadow_opacity = 0.91 if not nt else 0.76
 		sun.light_specular = 0.96 if not nt else 0.60
@@ -140,11 +134,15 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		# Luz refletida pelo chão, larga e sem reflexo especular. Conserva
 		# os traços do rosto e o volume da roupa no lado oposto ao sol.
 		if not nt and Gfx.at(Gfx.MEDIA):
-			var bounce := DirectionalLight3D.new()
-			bounce.rotation_degrees = Vector3(12, sun_yaw + 155.0, 0)
+			bounce = DirectionalLight3D.new()
+			# O céu lê LIGHT0. Excluir o rebote impede que a atmosfera
+			# use uma luz vinda de baixo como se fosse a posição do sol.
+			bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+			bounce.rotation_degrees = Vector3(24, sun_yaw + 155.0, 0)
 			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
 			bounce.light_energy = 0.46 if kind == "dia" else 0.50
 			bounce.light_specular = 0.0
+			bounce.light_volumetric_fog_energy = 0.0
 			parent.add_child(bounce)
 		e.glow_hdr_threshold = 2.6      # só o sol, metal e LED brilham: o céu claro não vira véu
 		e.glow_intensity = 0.28
@@ -233,6 +231,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			sun.light_energy *= 0.89
 			sun.light_color = Color(1.0, 0.965, 0.91)
 			var bank := DirectionalLight3D.new()
+			bank.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 			bank.rotation_degrees = Vector3(-31.0, sun_yaw + 148.0, 0.0)
 			bank.light_energy = 0.68
 			bank.light_specular = 0.75
@@ -245,7 +244,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	we.compositor = Borrao.compositor()
 	parent.add_child(we)
 	parent.add_child(sun)
-	Lights.make(parent, sun, e, kind == "interno")
+	Lights.make(parent, sun, e, indoor).bounce = bounce
 	return {"env": e, "sun": sun}
 
 
@@ -329,6 +328,12 @@ static func ground(parent: Node3D, kind: String, size: Vector2, pos := Vector3.Z
 		over = Grass.cut_options(parent.rng.seed,over)
 	mi.material_override = floor_mat(kind, Grass.prep(kind, pos.y, over))
 	mi.position = pos
+	# Somente pisos que contêm o centro da prova influenciam o rebote.
+	# Um canteiro lateral ou a área atrás da arquibancada não altera a cor.
+	if absf(pos.x) <= size.x * 0.5 and absf(pos.z) <= size.y * 0.5 and (absf(pos.y) <= 0.15 or kind == "tatame"):
+		var lights := parent.get_node_or_null("Luzes") as Lights
+		if lights != null:
+			lights.surface(mi.material_override as ShaderMaterial, pos.y)
 	if parent is Sport and Sport.draw_anim and is_zero_approx(pos.x) and is_zero_approx(pos.z):
 		var gym := kind=="lona" and str(parent.ev.get("p",{}).get("tipo","")) in ["solo","fita"]
 		if kind=="tatame" or gym:

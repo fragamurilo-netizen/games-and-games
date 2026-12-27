@@ -1,4 +1,4 @@
-PODIUM - versão 1.3.0 para Windows
+PODIUM - versão 1.4.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
@@ -129,6 +129,9 @@ Na lista de Prova livre, clique no modo ou use Tab, View (Xbox), Create (PlaySta
 Na apresentação, use cima e baixo ou clique nas setas para mudar de plano. Esquerda e direita mostram os atletas.
 Nos jogos de equipe, lutas, raquetes e algumas provas de resistência, também dá para mudar a tática
 na pausa com esquerda e direita. Cada escolha traz uma vantagem e um custo.
+O título Técnica da ficha do adversário mostra seu plano preferido. Ele pode mudar com o placar.
+No resultado, Tab abre as estatísticas. Use cima e baixo ou a roda do mouse para mudar de página.
+Em torneios, esquerda e direita percorrem as partidas. Esc volta ao resultado.
 
 Na Prova livre, escolha Revanche no resultado para repetir o sorteio com os mesmos adversários.
 Use R no teclado, X no Xbox, quadrado no PlayStation ou Y no Nintendo. Enter avança para a premiação ou volta à lista.

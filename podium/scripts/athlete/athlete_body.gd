@@ -381,7 +381,7 @@ static func build(spec: Dictionary) -> Dictionary:
 	# Mesmo quando a pessoa descolore o cabelo, os pelos da sobrancelha
 	# conservam a pigmentação natural, também usada nas raízes e na barba.
 	var natural := _c(spec.get("barba_cor", hc))
-	var bc := natural.darkened(0.12).lerp(_c(spec.get("pele", "#c98")), 0.06)
+	var bc := natural.darkened(0.19).lerp(_c(spec.get("pele", "#c98")), 0.06)
 	var brow := "sobrancelha_fina" if float(spec.get("sobrancelha", 0.5)) < (0.66 if fem > 0.5 else 0.15) else "sobrancelha"
 	surf.append(_proxy(P, J, MhBase._cards[brow], bc, [], true, "cartao_" + brow))
 	surf.append(_proxy(P, J, MhBase._cards["cilios"], Color(0.05, 0.04, 0.035), [], true, "cartao_cilios"))
@@ -1057,7 +1057,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var hairn := str(spec.get("cabelo", ""))
 	var bcomp := float(spec.get("barba_comp", 0.004))
 	# por baixo dos fios a pele fica sombreada; em cabelo claro quase não se nota
-	var shade := 1.0 - 0.45 * smoothstep(0.12, 0.45, beard_col.get_luminance())
+	var shade := 1.0 - 0.19 * smoothstep(0.12, 0.45, beard_col.get_luminance())
 	skin.set_shader_parameter("scalp", float(spec.get("raiz", 0.12 if hairn == "careca" else (0.85 * shade if hairn == "raspado" else (1.0 if SIDES.has(hairn) or CUTS.has(hairn) else 0.9)))))
 	skin.set_shader_parameter("beard", float(spec.get("barba", 0.0)) * (0.25 if close_cut else clampf(0.55 + bcomp * 75.0, 0.60, 0.98)) * shade)
 	var fur := ShaderMaterial.new()

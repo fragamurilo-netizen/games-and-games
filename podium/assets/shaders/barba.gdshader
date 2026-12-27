@@ -54,7 +54,7 @@ void vertex() {
 	float curl = mix(0.25,0.82,crespo) + 0.13 * field;
 	float jaw = barba ? smoothstep(0.018,0.055,abs(UV.x)) : 0.0;
 	float collar = barba ? smoothstep(0.011,0.061, -UV.y) : 0.0;
-	float cheio = barba ? dens * (0.98 + 0.14 * field) : mix(1.0, 0.83, rim);
+	float cheio = barba ? sqrt(dens) * (1.04 + 0.12 * field) : mix(1.0, 0.83, rim);
 	// A penugem acompanha os fios presos e vira gradualmente em
 	// direção à orelha. O perfil fino evita uma linha de tinta.
 	float front = rim * (1.0 - smoothstep(0.89, 1.32, UV.x));
@@ -79,7 +79,7 @@ void vertex() {
 		vec3 fan = mix(comb,vec3(sign(UV.x) * 0.28,-0.82,0.03), smoothstep(0.009,0.027,abs(UV.x)));
 		desce = giro * normalize(mix(jaw_dir,fan,lip));
 	}
-	float cai = barba ? mix(1.1, 1.6, smoothstep(0.002, 0.012, comp)) : mix(1.5, 0.65, smoothstep(0.002, 0.008, comp));
+	float cai = barba ? mix(1.46, 1.91, smoothstep(0.002, 0.012, comp)) : mix(1.5, 0.65, smoothstep(0.002, 0.008, comp));
 	cai += lip * 0.58;
 	// A água alinha tufos adjacentes e pesa nas pontas compridas.
 	cai *= 1.0 + saturation * (barba ? 0.42 : 0.23);
@@ -93,7 +93,7 @@ void vertex() {
 		d = normalize(d - NORMAL * (dot(d, NORMAL) - 0.17));
 		raiz += NORMAL * 0.0005;
 	}
-	float fio_m = farto * (barba ? 0.000258 : 0.000247) * mix(0.8, 1.25, r4) * mix(1.0, 1.35, crespo);
+	float fio_m = farto * (barba ? 0.000185 : 0.000208) * mix(0.8, 1.25, r4) * mix(1.0, 1.35, crespo);
 	float larg = (barba ? 0.00254 : 0.00335) * farto;
 	fio_m *= 1.0 - 0.38 * front;
 	larg *= 1.0 - 0.18 * front;
@@ -138,7 +138,7 @@ void fragment() {
 		float ate = mix(0.54, 1.0, h1(k + 3.1));
 		// A largura mínima era de quase um pixel por fio. Num rosto menor
 		// isso fechava o tufo todo, inclusive na barba de poucos dias.
-		float g = max(fino.x * mix(0.98, 0.26, y / ate), min(px * 0.49, 0.15)) * 0.5;
+		float g = max(fino.x * mix(0.98, 0.26, y / ate), min(px * 0.39, 0.12)) * 0.5;
 		float e = (abs(fio.x - c) - g) / g + (y > ate ? 9.0 : 0.0);
 		if (y <= ate) {
 			float larg = max(px, 1e-5);
@@ -170,7 +170,9 @@ void fragment() {
 	col *= (0.77 + 0.39 * smoothstep(0.03,0.96,y)) * (1.0 - 0.18 * edge);
 	col += vec3(0.031,0.023,0.017) * strand * smoothstep(0.92,1.0,r);
 	// fio a fio o tom muda, e alguns são mais claros e quentes
-	col *= mix(0.62, 1.22, r);
+	// Aproxime o tom de cada fio do conjunto que o cerca.
+	// Na barba clara as pontas ao sol conservam o pigmento.
+	col *= mix(0.73, 1.30, r) * (1.0 + 0.24 * strand * smoothstep(0.045, 0.25, cl));
 	// Os fios curtos junto à testa conservam o cobre mais escuro
 	// da raiz, inclusive quando as pontas estão iluminadas.
 	float copper = smoothstep(0.062, 0.214, hair_col.r - hair_col.g) * (1.0 - smoothstep(0.15,0.36,hair_col.b));

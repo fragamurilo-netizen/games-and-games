@@ -1,6 +1,15 @@
 # Podium: passagem de trabalho
 
-Atualizado em 26/12/2026. Versão **1.3.0**, sobre o conteúdo do PR #306 integrado à main em `3ad62e67`. **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **1.4.0**, sobre a 1.3.0 em `c4f32b56`. **156 provas de 51 esportes**, masculino e feminino.
+
+### Podium 1.4.0
+
+O [guia de planos, imagem e movimento](docs/podium-1.4.md) explica como comparar duas versões com a mesma câmera e interpretar os limites das medições.
+
+- Durante a apresentação, passe pelas fichas com esquerda e direita. A preferência tática do adversário aparece junto de **Técnica**. As 33 famílias usam a identidade do rival na disputa ou na simulação das outras marcas.
+- O jogo chama `Sport.advance` uma vez por quadro. A prova recebe `step` com o tempo subdividido. As etapas do pentatlo herdam o passo do evento principal.
+- No resultado, Tab abre as estatísticas. Cima e baixo mudam de página e esquerda e direita percorrem os confrontos. A página de cada rodada conserva a escolha inicial e os dados daquela partida.
+- Para reproduzir o novo diagnóstico de entrada e de postura, rode `frame_step_test`, `limb_path_test` e `rival_plan_test`. Imagem, anatomia e desempenho precisam de verificações separadas.
 
 ### Podium 1.3.0
 

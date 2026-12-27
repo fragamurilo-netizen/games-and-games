@@ -48,7 +48,25 @@ void fragment() {
 		float east = luma(e);
 		float hi = max(mid, max(max(north, south), max(west, east)));
 		float lo = min(mid, min(min(north, south), min(west, east)));
-		float weight = (1.0 - smoothstep(0.095, 0.32, hi - lo)) * smoothstep(0.03, 0.18, mid);
+		float contrast = hi - lo;
+		float edge = smoothstep(0.055, 0.17, contrast);
+		// MSAA cobre as arestas da malha. Em recortes de cabelo, tramas e
+		// reflexos o degrau nasce dentro do triângulo. Integrar ao longo
+		// da tangente local conserva a largura da linha e a cor dos lados.
+		if (edge > 0.0) {
+			vec2 gradient = vec2(east - west, south - north);
+			float strength = max(abs(gradient.x), abs(gradient.y));
+			vec2 along = vec2(-gradient.y, gradient.x) / max(strength, 0.001);
+			vec2 step_uv = along * px * 0.62;
+			vec3 pair = 0.5 * (textureLod(frame, uv - step_uv, 0.).rgb + textureLod(frame, uv + step_uv, 0.).rgb);
+			float direction = smoothstep(0.18, 0.70, strength / contrast);
+			// A troca entre lados de um fio fino pode inverter o gradiente.
+			// Limitar a correção onde não existe uma direção dominante.
+			pair = clamp(pair, min(c, viz), max(c, viz));
+			vec3 filtered = mix(mix(c, viz, 0.13), mix(c, pair, 0.68), direction);
+			c = mix(c, filtered, edge);
+		}
+		float weight = (1.0 - edge) * smoothstep(0.03, 0.18, mid);
 		float signal = clamp(mid - luma(viz), -min(0.04, mid - lo), min(0.04, hi - mid));
 		c += signal * weight * detail;
 		// Só a lente de cinema difunde as altas luzes; a tela de jogo já

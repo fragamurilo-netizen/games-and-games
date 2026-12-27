@@ -287,7 +287,7 @@ func _begin(n: int) -> void:
 	for i in people.size():
 		r_fire[i] = -1.0
 		if i != me and alive[i] and (tie.is_empty() or i in tie):
-			r_fire[i] = rng.randf_range(3.2, 9.5)
+			r_fire[i] = rng.randf_range(3.2, 9.5) - 0.72 * athlete_plan(i)
 			r_hit[i] = _rival_hit(i)
 	if not tie.is_empty():
 		hud.say("DESEMPATE", "Um tiro: o menor sai", Hud.CORAL, 2.0)
@@ -301,10 +301,13 @@ func _rival_hit(i: int) -> Vector2:
 	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
 	var m := lerpf(float(span[0]), float(span[1]), u)
 	var sg := (10.9 - m) / (0.98 * 1.2533)
+	# A mira solta facilita a correção de deriva, com mais oscilação
+	# vertical na hora de apertar o gatilho.
+	var style := athlete_plan(i)
 	# quem está na zona de corte sente o tiro
 	if attempt >= series and _place(i) >= _alive_n() - 1:
 		sg *= rng.randf_range(0.9, 1.3)
-	return Vector2(rng.randfn(0, sg), rng.randfn(0, sg))
+	return Vector2(rng.randfn(0, sg * (1.0 - 0.16 * style)), rng.randfn(0, sg * (1.0 + 0.16 * style)))
 
 
 static func score_of(hit: Vector2) -> float:
@@ -465,7 +468,7 @@ func _rivals(dt: float) -> void:
 		var tf := float(r_fire[i])
 		var want := 1.0 if alive[i] and tf >= 0.0 and rel > tf - 2.6 else 0.0
 		var d0 := float(r_draw[i])
-		r_draw[i] = move_toward(d0, want, dt * 1.3)
+		r_draw[i] = move_toward(d0, want, dt * (1.3 + 0.22 * athlete_plan(i)))
 		if tf >= 0.0 and rel >= tf and float(r_draw[i]) > 0.97:
 			r_fire[i] = -1.0
 			r_rec[i] = 1.0

@@ -620,20 +620,21 @@ func _dress_field() -> void:
 func _rivals() -> void:
 	for i in people.size():
 		var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
+		var gallop := athlete_plan(i)
 		if kind == "adestramento":
-			rival.append([snappedf(clampf(69.0 + 19.5 * u + rng.randfn(0.0, 1.8), 60.0, 93.5), 0.001)])
+			rival.append([snappedf(clampf(69.0 + 19.5 * u + rng.randfn(0.0, 1.8 + 0.55 * gallop), 60.0, 93.5), 0.001)])
 		elif kind == "cce":
 			var pen := 0.0
-			if rng.randf() < 0.42 - 0.32 * u:
+			if rng.randf() < 0.42 - 0.32 * u + 0.06 * gallop:
 				pen += 20.0
-			var over := maxf(0.0, rng.randfn(6.0 - 9.0 * u, 5.0))
+			var over := maxf(0.0, rng.randfn(6.0 - 9.0 * u - 2.0 * gallop, 5.0))
 			rival.append([snappedf(pen + over * 0.4, 0.1), snappedf(allowed + over - (rng.randf_range(0.0, 5.0) if over <= 0.0 else 0.0), 0.1)])
 		else:
 			var f := 0.0
 			for k in 13:
-				if rng.randf() < 0.17 - 0.14 * u:
+				if rng.randf() < 0.17 - 0.14 * u + 0.018 * gallop:
 					f += 4.0
-			rival.append([f, snappedf(allowed - rng.randf_range(0.4, 5.5) - 2.0 * u, 0.01)])
+			rival.append([f, snappedf(allowed - rng.randf_range(0.4, 5.5) - 2.0 * u - 1.25 * gallop, 0.01)])
 
 
 # ------------------------------------------------------------------ adestramento

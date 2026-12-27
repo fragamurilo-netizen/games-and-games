@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode cull_disabled, shadows_disabled;
+render_mode cull_disabled;
+#include "salao.gdshaderinc"
 #include "surface_filter.gdshaderinc"
 // Linhas pintadas no chão: empurradas um tico para a câmera para não brigar com o piso.
 // UV.x = distância ao eixo da faixa, UV.y = meia largura (Stage.lines): a borda da tinta sai um pouco irregular,
@@ -44,7 +45,7 @@ void fragment() {
 		float roller = 0.75 + 0.5 * (n(p * 140.0) - 0.5) * resolved_detail(px, 140.0);
 		gasto += wear * 1.4 * smoothstep(0.55, 0.85, n(p * 2.3) * 0.6 + n(p * 9.0) * 0.4) * roller * clamp(1.4 - px * 30.0, 0.0, 1.0);
 	}
-	ALBEDO = col * (1.0 - gasto);
+	ALBEDO = col * (1.0 - gasto) * salao(wp);
 	NORMAL = nn;
 	ROUGHNESS = 0.78 + 0.5 * gasto;
 	SPECULAR = 0.3;

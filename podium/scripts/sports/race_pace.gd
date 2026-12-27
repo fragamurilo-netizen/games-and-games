@@ -350,7 +350,7 @@ func _move(i: int, dt: float) -> void:
 		r["wx"] = clampf((float(r["lane"]) - here.y) * 2.0, -float(M["side"]), float(M["side"]))
 		sprint = float(r["sp"])
 	r["sprint"] = move_toward(float(r.get("sprint", 0.0)), sprint, dt * 1.4)
-	var effort := game_plan if i == me else 0.0
+	var effort := athlete_plan(i)
 	var want := Vc * (0.90 + 0.14 * float(r["eff"]) + (0.095 + 0.035 * effort) * float(r["sprint"]))
 	if float(r["E"]) <= 0.02:
 		want = minf(want, Vc * 0.9)

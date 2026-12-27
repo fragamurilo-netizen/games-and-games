@@ -446,16 +446,16 @@ func _start(i: int, k: String, low := false, up := false, combo := 0) -> bool:
 	f["buf"] = ""
 	f["combo"] = combo
 	var cost := float(m["sta"]) * (1.05 if not tkd else 1.5) * (0.7 if combo > 0 else 1.0) * (1.12 if str(f["plan"]) == "pressionar" else 1.0)
-	if i == 0:
-		cost *= 1.0 + 0.22 * game_plan
+	var pressure := side_plan(i)
+	cost *= 1.0 + 0.22 * pressure
 	# taekwondo: girar sem fôlego derruba (gam-jeom)
 	if tkd and k == "x" and float(f["sta"]) < cost * 0.6:
 		f["cai"] = true
 	f["sta"] = maxf(0.0, float(f["sta"]) - cost)
 	var a: Athlete = f["a"]
 	var sp := float(m["sp"]) * lerpf(0.8, 1.0, float(f["sta"]) / 100.0) * (1.15 if combo > 0 else 1.0) * (1.2 if tkd and float(f["contra"]) > 0.0 else 1.0)
-	if i == 0:
-		sp *= 1.0 + 0.10 * game_plan
+	sp *= 1.0 + 0.10 * pressure
+	report.tally("Golpes tentados", i)
 	f["sp"] = sp
 	a.play(m["c"], {"blend": 0.07, "loop": false, "speed": sp})
 	a.clip_loop = false
@@ -888,6 +888,12 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		full = false
 		if i == 0:
 			hud.pop("SEM FORÇA: NÃO MARCOU", Hud.CORAL)
+	if full:
+		report.tally("Golpes efetivos", i)
+		if counter:
+			report.tally("Contragolpes efetivos", i)
+	elif blocked:
+		report.tally("Golpes defendidos", 1 - i)
 	Sfx.play("soco", 0.9 if full else 0.4, rng.randf_range(0.9, 1.15) * (0.85 if float(m["dmg"]) > 8 else 1.0))
 	Fx.at(fx, hp if tkd else _target(oa, high, m["kind"], blocked))
 	if tkd:

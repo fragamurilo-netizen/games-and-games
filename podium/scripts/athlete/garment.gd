@@ -409,6 +409,14 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				# Punho duplo. Nas mangas longas a costura fecha o corte.
 				var cuff := 1.0 - smoothstep(0.0, 0.044, absf(sleeve - al))
 				q += N[i] * cuff * 0.0032 * u
+				if not broad and sleeve <= 0.48:
+					# O punho assenta no lado externo do braço. As duas
+					# dobras junto à costura cedem no sentido da cava.
+					var support := smoothstep(-0.013, 0.039, signf(p.x) * dv.x / u)
+					var edge := 1.0 - smoothstep(0.0, 0.15, absf(al - sleeve))
+					var seam := sin(atan2(dv.z, dv.x) * 4.0 + 6.0 * al)
+					q += N[i] * u * edge * (0.0018 * seam - 0.0021 - 0.0051 * support)
+					free *= 1.0 - 0.17 * edge * support
 				if broad:
 					q.y -= opening * (0.009 if gi else 0.014) * u
 					q += N[i] * u * 0.004 * sin(47.0 * al + p.z * 12.0) * opening * (1.0 - cuff)
@@ -502,7 +510,12 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						# O maior raio da coxa não dita a boca do calção.
 						# Na regata por dentro a perna é um pouco mais larga.
 						# A peça acompanha a seção real sem colar no joelho.
-						var room := 0.008 + 0.013 * slack + 0.006 * fit + (0.007 if tucked else 0.0)
+						# Distribui a folga pelo contorno da perna. A frente
+						# repousa no quadríceps e a traseira fica mais livre.
+						var front_panel := smoothstep(-0.040, 0.077, dv2.z / u)
+						var room := 0.007 + 0.011 * slack + 0.006 * fit + (0.007 if tucked else 0.0)
+						room *= 1.0 - 0.29 * front_panel
+						ease *= 1.0 - 0.26 * front_panel
 						var lower := smoothstep(0.08, maxf(0.15, leg * 0.88), al2)
 						want3 = lerpf(want3, minf(want3, rr3 + room * u), lower)
 					if style > 0:
@@ -533,7 +546,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var pinch := smoothstep(0.059, 0.091, wd) * (1.0 - smoothstep(0.15, 0.35, wd))
 					q += N[i] * u * (0.004 * band + (0.004 * pleat + 0.005) * pinch)
 				var cuff := 1.0 - smoothstep(0.0, 0.035, absf(leg - al2))
-				q += N[i] * (0.004 * u) * cuff
+				q += N[i] * ((0.002 if short_leg else 0.004) * u) * cuff
 				# Leve rebaixo da entreperna, sem esticar o cós para baixo.
 				var rise := (1.0 - smoothstep(0.0, 0.106, absf(p.x) / u)) * (1.0 - smoothstep(0.0, 0.18, absf(t)))
 				q.y -= rise * u * 0.026 * slack
@@ -554,7 +567,12 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var side := smoothstep(0.12, 0.21, absf(p.x) / u)
 					var fold := sin(81.0 * p.x / u + 27.0 * al2) + 0.55 * sin(73.0 * p.z / u - 19.0 * al2)
 					var rolled := edge * u * slack * hem_flex
-					q += N[i] * (0.0034 * rolled * fold)
+					# A prega da frente começa na lateral do quadríceps
+					# e se perde junto à costura interna, antes da virilha.
+					var lateral := absf(p.x) / u - 0.144 - 0.078 * (al2 - leg)
+					var press := exp(-pow(lateral / 0.021, 2.0)) - 0.54 * exp(-pow((lateral + 0.026) / 0.013, 2.0))
+					var flap := smoothstep(0.024, 0.071, p.z / u) * press
+					q += N[i] * rolled * (0.0034 * fold + 0.0044 * flap)
 					q.y += (0.011 * side + 0.002 * fold) * rolled
 					free *= 1.0 - edge * (0.14 if tucked else 0.24)
 				free *= 1.0 - (0.70 if leg >= 0.60 else 0.61 - 0.36 * hem_flex) * edge

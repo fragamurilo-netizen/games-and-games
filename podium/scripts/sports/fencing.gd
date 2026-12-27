@@ -331,6 +331,7 @@ func _act(i: int, k: String, line := 0) -> void:
 	else:
 		f["line"] = line
 		Sfx.play("passo", 0.5)
+	report.tally({"afundo":"Afundos","flecha":"Flechas","parada":"Paradas tentadas","finta":"Fintas"}[k], i)
 	f["st"] = k
 	f["t"] = 0.0
 	f["hit"] = false
@@ -349,6 +350,8 @@ func _player() -> void:
 	elif f["st"] == "afundo" and float(f["t"]) < 0.12 and not Ctl.held("a"):
 		# toque curto no botão: só a finta (mostra o ataque e recolhe)
 		f["st"] = "finta"
+		report.tally("Afundos",0,-1)
+		report.tally("Fintas",0)
 	if Ctl.hit("b"):
 		_act(0, "parada", ln)
 	if Ctl.hit("x"):
@@ -447,8 +450,7 @@ func _move(i: int, dt: float) -> void:
 		"livre":
 			var mv: float = f["mv"]
 			var sp := 1.55 if mv * s > 0.0 else 1.35
-			if i == 0:
-				sp *= 1.0 + 0.15 * game_plan * signf(mv)
+			sp *= 1.0 + 0.15 * side_plan(i) * signf(mv * s)
 			f["v"] = lerpf(float(f["v"]), mv * sp, 1.0 - exp(-dt * 10.0))
 			f["k"] = move_toward(float(f["k"]), 0.0, dt * 6.0)
 			f["ph"] = float(f["ph"]) + float(f["v"]) * s * dt * 1.9

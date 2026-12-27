@@ -551,7 +551,7 @@ func _ai_shape(_dt: float) -> void:
 			for i in n:
 				var m: Mover = free[i]
 				var k := (left - i) if i < left else (i - left + 1)
-				var width := 7.6 + (1.45 * game_plan if s == 0 else 0.0)
+				var width := 7.6 + 1.45 * side_plan(s)
 				var x := hold.x + (-width if i < left else width) * k
 				x = clampf(x, -HW + 1.5, HW - 1.5)
 				# parado no ruck a linha fica funda, para receber em velocidade; com a bola andando, acompanha

@@ -3146,8 +3146,8 @@ func _ai_shape(dt: float) -> void:
 					q.y = b.y * (0.42 + 0.62 * pb)
 					q.x = b.x * 0.72 + hold.x / HW * (1.0 if s == 0 else -1.0) * 0.30
 			# Mantém a linha de impedimento e as áreas proibidas intactas.
-			if s == 0 and att and ev["script"] == "team":
-				q.x *= 1.0 + 0.27 * game_plan
+			if att and ev["script"] == "team":
+				q.x *= 1.0 + 0.27 * side_plan(s)
 			var to := W(s, q)
 			if aberto and att and own != null and float(m.data["run"]) <= 0.0:
 				to = _desmarque(m, s, to, dt)
@@ -4261,6 +4261,17 @@ func _cams() -> void:
 
 func _spt(w: Vector3) -> Vector2:
 	return cam.unproject_position(w) * Vector2(hud.W, hud.H) / Vector2(cam.get_viewport().get_visible_rect().size)
+
+
+## A reta final muda o custo de se expor. O time em vantagem fecha
+## linhas de passe e volta para defender. Quem perde busca largura ou
+## mais gente no rebote. As corridas em curso mantêm seu destino.
+func side_plan(side: int) -> float:
+	var base := super.side_plan(side)
+	if side == 0 or pts[0] == pts[1] or T_all <= 0.0:
+		return base
+	var urgency := smoothstep(0.76, 0.93, tm / T_all)
+	return lerpf(base, 1.0 if pts[0] > pts[1] else -1.0, urgency)
 
 
 func _clock() -> String:

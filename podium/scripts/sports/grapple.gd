@@ -442,7 +442,8 @@ func _grip(dt: float) -> void:
 		inp *= 0.25
 	pf = pf.lerp(inp, 1.0 - exp(-dt * (12.0 - 4.5 * game_plan)))
 	var pw0 := lerpf(0.55, 1.0, sta[0] / 100.0) * (1.0 + 0.13 * game_plan)
-	var pw1 := lerpf(0.55, 1.0, sta[1] / 100.0)
+	var grip := side_plan(1)
+	var pw1 := lerpf(0.55, 1.0, sta[1] / 100.0) * (1.0 + 0.13 * grip)
 	# insistir na mesma direção: o rival passa a usar essa força
 	if inp.length() > 0.5 and hold_d.dot(inp.normalized()) > 0.7:
 		hold_t += dt
@@ -452,7 +453,7 @@ func _grip(dt: float) -> void:
 			hold_d = inp.normalized()
 	# reação do rival: persegue o oposto da força com atraso (ação e reação)
 	var res := lerpf(0.66, 0.92, L) * lerpf(0.5, 1.0, sta[1] / 100.0)
-	var tau := lerpf(0.56, 0.30, L) * byd(1.25, 1.0, 0.85)
+	var tau := lerpf(0.56, 0.30, L) * byd(1.25, 1.0, 0.85) * (1.0 + 0.23 * grip)
 	var k := _dirkey(inp)
 	if k != "":
 		tau *= maxf(0.45, pow(0.80, float(wise.get(k, 0))))
@@ -461,7 +462,7 @@ func _grip(dt: float) -> void:
 	bal = bal.limit_length(1.0)
 	_ai_push(dt, L)
 	sta[0] = clampf(sta[0] + dt * (6.5 - (10.5 + 1.8 * game_plan) * pf.length()), 0.0, 100.0)
-	sta[1] = clampf(sta[1] + dt * (6.5 - 4.5 * pf.length() * res - 2.5 * rp.length()), 0.0, 100.0)
+	sta[1] = clampf(sta[1] + dt * (6.5 - (4.5 * pf.length() * res + 2.5 * rp.length()) * (1.0 + 0.17 * grip)), 0.0, 100.0)
 	# o par anda pelo tapete com a soma das forças
 	var net := pf * pw0 + rf * 0.55 * pw1 + rp * pw1
 	ctr += _ax() * net.x * 1.15 * dt
@@ -701,6 +702,7 @@ func _quality(k: String, L: float) -> float:
 
 
 func _begin_move(i: int, k: String) -> void:
+	report.tally("Ataques iniciados", i)
 	atk = i
 	mv = TH[k]
 	mv_k = k

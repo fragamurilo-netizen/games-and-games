@@ -500,8 +500,8 @@ func _swing(tc: float, c: Vector2, pw: bool) -> void:
 	var F: float = pit["F"]
 	var e := tc - F
 	var w := (0.085 * ease_k() * byd(1.3, 1.0 if soft else 1.12, 0.88)) if ours() else 0.080
-	if ours():
-		w *= 1.0 - 0.16 * game_plan
+	var swing := side_plan(0 if ours() else 1)
+	w *= 1.0 - 0.16 * swing
 	var RR := (0.27 if not pw else 0.19) * (byd(1.2, 1.0, 0.9) if ours() else 1.0)
 	var b := Vector2(ball_at(F).z, ball_at(F).y)
 	var d := c - b
@@ -509,7 +509,7 @@ func _swing(tc: float, c: Vector2, pw: bool) -> void:
 	var ql := 1.0 - pow(d.length() / RR, 2.0)
 	sw = {"tc": tc, "err": e / w, "pw": pw, "made": qt > 0.0 and ql > 0.0, "q": maxf(qt, 0) * (0.35 + 0.65 * maxf(ql, 0)), "d": d, "y": b.y if qt > 0.0 else c.y}
 	# Uma troca na pausa só entra em vigor na próxima rebatida.
-	sw["plan"] = game_plan if ours() else 0.0
+	sw["plan"] = swing
 	sw["anim"] = F if sw["made"] else tc
 	Sfx.play("vento_passa", 0.5, 1.2)
 

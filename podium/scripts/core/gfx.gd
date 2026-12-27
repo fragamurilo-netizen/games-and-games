@@ -21,6 +21,7 @@ const FPS := [0, 30, 60, 120]      # metas de quadros da opção "Resolução au
 const SCALE := [0.6, 0.77, 1.0, 1.0, 1.0]
 const MSAA := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X]
 const SHADOW := [2048, 4096, 4096, 8192, 8192]
+const ANISO := [Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X]
 const LOWEST := 0.5                # menor escala que a resolução automática usa
 
 static var level := ALTA
@@ -79,6 +80,7 @@ static func apply(n: int, fps := 0, method := 0) -> void:
 	# Distância projetada em pixels. O nível mais caro guarda mais
 	# detalhe nas malhas progressivas do público e dos equipamentos.
 	vp.mesh_lod_threshold = LOD_PIXELS[level]
+	vp.anisotropic_filtering_level = pick(ANISO)
 	# Não some outro filtro a MSAA ou à reconstrução temporal. O SMAA
 	# oscila nas linhas de um pixel na panorâmica da câmera de campo.
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if reconstruction == 0 and level == BAIXA else Viewport.SCREEN_SPACE_AA_DISABLED
@@ -88,6 +90,14 @@ static func apply(n: int, fps := 0, method := 0) -> void:
 		RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA])
 	RenderingServer.directional_soft_shadow_filter_set_quality(quality)
 	RenderingServer.positional_soft_shadow_filter_set_quality(quality)
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		# O raio de contato e o de luz indireta têm escalas diferentes.
+		# Priorizar a oclusão em resolução plena. A luz difusa tolera
+		# meia resolução até a qualidade Ultra, poupando banda de memória.
+		var ao := level as RenderingServer.EnvironmentSSAOQuality
+		var gi := level as RenderingServer.EnvironmentSSILQuality
+		RenderingServer.environment_set_ssao_quality(ao, level < ALTA, 0.72, 2, 38.0, 92.0)
+		RenderingServer.environment_set_ssil_quality(gi, level < CINEMA, 0.63, 3, 31.0, 78.0)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), target > 0 or monitor)
 	_rescale(vp)
 
@@ -101,7 +111,8 @@ static func _rescale(vp: Viewport) -> void:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 		vp.fsr_sharpness = 0.42
 	else:
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		var fsr := scale < 0.99 and RenderingServer.get_current_rendering_method() == "forward_plus"
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
 		vp.fsr_sharpness = 0.2
 	vp.scaling_3d_scale = scale
 

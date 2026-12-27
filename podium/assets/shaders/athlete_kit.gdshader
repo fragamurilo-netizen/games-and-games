@@ -709,15 +709,6 @@ void fragment() {
 	// vincos nasce do cós e se desfaz no peito, com o miolo livre para o número.
 	float joint = bottom ? exp(-pow((c1.y - 0.03) * 8.0, 2.0)) : max(exp(-pow((c1.z - 0.26) * 5.0, 2.0)), c0.z > 0.5 ? exp(-pow((c1.x - 0.5) * 6.0, 2.0)) : 0.0);
 	float amt = mix(0.11 + 0.37 * joint, 0.67, loose);
-	if (loose > 0.04 && c0.z < 0.5 && !skirt) {
-		float v = bottom ? (bot_waist - c1.z) * torso_m : (c1.z - (tucked ? bot_waist : top_hem)) * torso_m;
-		float drape = smoothstep(0.005, 0.045, v) * (1.0 - smoothstep(0.12, 0.27, v)) * loose;
-		float pull = max(0.0, 0.15 - abs(x)) * (0.33 + 0.21 * sin(seed * 17.0));
-		float wave = 115.0 * (v + pull) + 1.8 * sin(x * 19.0 + seed * 8.0);
-		float shadows = 0.68 * cos(wave) + 0.32 * cos(1.66 * wave + 0.33);
-		ridge += 0.0013 * drape * shadows;
-		c *= 1.0 + (0.07 * shadows - 0.025) * drape;
-	}
 	if (design == CUT_AQUATIC || design == CUT_POLO || design == CUT_NEOPRENE) {
 		amt *= 0.32;
 	}
@@ -730,27 +721,48 @@ void fragment() {
 	float response = (tie || skirt ? 0.0 : loose) * (1.0 - 0.48 * fabric_water);
 	float load = response * (0.38 * bunch - 0.46 * tight);
 	amt = clamp(amt * (1.0 + load), 0.0, 1.0);
-	if (response > 0.02 && !canvas && c0.z < 0.44) {
-		float side = smoothstep(-0.03, 0.03, x);
+	// O tecido converge para os apoios. A projeção segue a largura
+	// dos ombros em vez de usar uma ondulação horizontal no peito.
+	// As pregas se acumulam no lado comprimido e somem sob tração.
+	if (response > 0.02 && span < 0.013) {
+		float side = smoothstep(-0.046, 0.046, x);
 		float thigh = mix(forca.w, forca.z, side);
 		float flank = (2.0 * side - 1.0) * torso_load.y;
 		float front = smoothstep(-0.050, 0.064, c0.y);
 		float turn = torso_load.z * (front * 2.0 - 1.0);
 		float gather = bottom ? thigh * front : max(0.0, flank + (2.0 * front - 1.0) * torso_load.x);
-		// A prega nasce na lateral da coxa que sobe ou na diagonal
-		// entre o cós e a axila quando o peito gira sobre o quadril.
-		float distance_m = bottom ? c1.y * limbs_m : (c1.z - bot_waist) * torso_m;
-		float panel = bottom ? gomo(distance_m, 0.16, 0.11) : gomo(distance_m, 0.066, 0.128);
-		float width = smoothstep(0.018, 0.110, abs(x));
-		float roll = response * panel * (0.30 + 0.70 * width) * (1.0 - tight);
-		roll *= min(1.0, 0.80 * bunch + 0.61 * gather + (bottom ? 0.0 : 0.45 * abs(turn)));
-		roll *= (1.0 - smoothstep(0.003, 0.012, span));
-		float slope = bottom ? -0.37 + 0.22 * thigh : 0.24 * turn;
-		float path = distance_m + slope * (bottom ? abs(x) : x) + 0.010 * lift;
-		float phase = path * 132.0 + seed * 5.1 + sin(27.0 * x + 13.0 * c0.y);
-		float fold = cos(phase) + 0.32 * sin(1.67 * phase + 2.7);
-		ridge += 0.00165 * roll * fold;
-		c *= 1.0 - 0.13 * roll * max(-fold, 0.0);
+		float fold_height = bottom ? c1.y * limbs_m : (c1.z - bot_waist) * torso_m;
+		float width = abs(c0.x) * ombro_m;
+		float fold_size = 1.0 - smoothstep(0.004, 0.013, span);
+		float panel = bottom ? gomo(fold_height, 0.155, 0.139) : gomo(fold_height, 0.071, 0.160);
+		float weight = panel * (0.24 + 0.76 * smoothstep(0.025, 0.108, width));
+		float tension = min(1.0, 0.71 * bunch + 0.56 * gather + (bottom ? 0.0 : 0.45 * abs(turn)));
+		// A diagonal liga o cós à axila. Na perna, a dobra gira
+		// na direção da coxa que sobe e nasce abaixo do quadril.
+		float slope = bottom ? -0.43 + 0.24 * thigh : 0.26 * turn;
+		float path = fold_height + slope * (bottom ? width : x) + 0.008 * lift;
+		float drape = 0.146 - width;
+		float bias = bottom ? 0.14 * drape : drape * (0.42 + 0.14 * sin(17.0 * seed));
+		// A sarja do quimono cede em pregas mais largas. A faixa
+		// comprime o tecido e a pegada assume o relevo junto à lapela.
+		float phase = (path + bias) * (canvas ? 76.0 : 111.0) + seed * 5.1 + sin(28.0 * x + 15.0 * c0.y);
+		// No braço a direção se alinha com a curva da manga. A
+		// transição contínua também serve para camisas sem manga.
+		float sleeve = bottom ? 0.0 : smoothstep(0.22, 0.68, c0.z);
+		float sleeve_bend = mix(dobra.y, dobra.x, side);
+		float placket = (c1.x * arm_m + 0.34 * c0.y - 0.011 * sleeve_bend) * 142.0;
+		float panel_fold = cos(phase) + 0.47 * sin(1.79 * phase + 2.7);
+		float arm_fold = cos(placket) + 0.38 * cos(1.55 * placket + seed);
+		float pulse_fold = mix(panel_fold, arm_fold, sleeve);
+		float roll = mix(weight * (0.49 + 0.81 * tension), gomo(c1.x, 0.31, 0.171) * (0.31 + 0.46 * sleeve_bend), sleeve);
+		roll *= response * fold_size * (1.0 - 0.85 * tight);
+		if (canvas) {
+			float wrap = bottom ? 1.0 : smoothstep(0.038, 0.128, abs(c1.z - 0.24));
+			float grip = bottom ? 0.0 : mix(gi_pull.x, gi_pull.y, sleeve);
+			roll *= (0.79 - 0.28 * min(1.0, grip)) * mix(wrap, 1.0, sleeve);
+		}
+		ridge += 0.00235 * roll * pulse_fold;
+		c *= 1.0 - 0.18 * roll * max(-pulse_fold, 0.0);
 	}
 	// Em malhas elásticas, a tração abre a trama e desfaz vincos.
 	// Nas peças de compressão o debrum envolve o quadríceps e o bíceps.
