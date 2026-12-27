@@ -41,9 +41,10 @@ func _ready() -> void:
 	await tap(JOY_BUTTON_A)
 	ok("abre as opções", g.state == "opcoes")
 	await tap(JOY_BUTTON_DPAD_UP)   # Voltar
+	await tap(JOY_BUTTON_DPAD_UP)   # Restaurar padrão
 	await tap(JOY_BUTTON_DPAD_UP)   # Créditos
 	await tap(JOY_BUTTON_DPAD_UP)   # Acessibilidade
-	await tap(JOY_BUTTON_DPAD_UP)
+	await tap(JOY_BUTTON_DPAD_UP)   # Controles
 	await tap(JOY_BUTTON_A)
 	ok("abre os controles", g.state == "controles")
 	# quem abre a troca de tecla do teclado com o controle consegue sair sem teclado

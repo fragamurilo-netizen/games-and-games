@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_disabled;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, alpha_to_coverage;
 #define CLOTH
 #include "athlete.gdshaderinc"
 #include "athlete_light.gdshaderinc"
@@ -419,9 +419,15 @@ void fragment() {
 		float lift = 0.025 * squat * middle * smoothstep(0.0, 0.063, c0.y);
 		d = min(d, (c1.z - top_hem) * torso_m - lift);
 	}
-	if (d < 0.0) {
+	float borda = max(fwidth(d), 0.00005);
+	if (d < -borda) {
 		discard;
 	}
+	// Gola, cava e barra: a borda do pano vira cobertura das amostras do MSAA, em vez de um degrau por pixel.
+	ALPHA = clamp(0.5 + d * 20.0, 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = clamp(0.5 - borda * 20.0, 0.004, 0.5);
+	ALPHA_ANTIALIASING_EDGE = 0.5;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	// Na peça por dentro da calça o cós é a camada externa.
 	if (!bottom && tucked && c1.z < bot_waist - 0.004 && c0.z < 0.5) {
 		discard;

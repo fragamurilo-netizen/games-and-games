@@ -33,6 +33,12 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 ### Esgrima
 - A ponta para no corpo do rival e a **lâmina arqueia**, depois chicoteia. De perto o afundo é curto, e os dois não se atravessam. Depois do toque a guarda se desfaz.
 
+### Hipismo
+- Bota de montaria com cano de couro medido na perna, estribo de aço preso pelo loro e assento de salto: joelho dobrado, quadril atrás do estribo e tronco sobre o pescoço na hora do obstáculo.
+
+### Árbitros
+- Dezoito sinais: no vôlei, saque autorizado, quem vai sacar e o motivo do ponto (fora, dentro ou desvio no bloqueio) e o T do pedido de tempo; no judô, ippon, waza-ari, yuko, imobilização, escapou e falta de combatividade; no boxe, contagem número a número; no basquete, cesta de dois e de três. Um sinal emenda no outro sem salto.
+
 ### Skate e BMX
 - As manobras saem da alavanca direita, com base trocada, grinds novos, revert e queda com física.
 
@@ -58,6 +64,7 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 ## Imagem
 - Corpos com perímetros por prova; uniformes com caimento solto; barba e cabelo fio a fio.
 - Mar aberto, piscina, corredeira e lagos com a mesma água. A praia tem ondas que quebram, areia molhada, morros, calçadão e avenida.
+- Morros com mata, clareiras, grotas e bruma própria, que azula com a distância. A corredeira tem talude de capim natural com moitas e pedras. O muro das arquibancadas veste a identidade do evento.
 - Campo com relevo, bosque e vila do evento; cidade com ruas e prédios nos quatro lados; trilha dentro da mata.
 - Nuvens em 8192×2048 para dia, manhã e tarde (`tools/content/gerar_ceu.py`).
 - Os 23 mapas de piso, metal, couro, tecido, borracha, asfalto e grama foram refeitos em 1024×1024 (`tools/content/gerar_texturas.py`). Nas qualidades Baixa e Média entram com metade do lado.
@@ -74,6 +81,9 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 | Reação ao lance | `scripts/anim/reage.gd`, `_larga` e `_after` de cada esporte |
 | Barcos, remos e raia de vela | `scripts/venue/barcos.gd`, `veleiros.gd`, `assets/shaders/barco.gdshader` |
 | Remada e caiaque | `scripts/athlete/moves.gd` (`remo`, `remo_no_pino`, `lugar_do_remo`) |
+| Bota, estribo e assento do cavaleiro | `scripts/venue/gear.gd` (`botas`), `scripts/athlete/horse.gd` (`ride`, `estribos`) |
+| Sinais dos árbitros | `scripts/venue/gesto_juiz.gd`, `props_lutas.gd` (`ref_sign`, `ref_frase`) |
+| Morros ao longe | `assets/shaders/morro.gdshader`, `Stage.hills` |
 | Lâmina de esgrima | `scripts/sports/fencing.gd` (`_verga`), `assets/shaders/lamina.gdshader` |
 | Sebes, vasos e flores | `scripts/venue/jardim.gd` (`Build.verde`) |
 | Comemoração, vantagem, impedimento | `scripts/sports/comemora.gd`, `vantagem.gd`, `impedimento.gd` |
@@ -88,4 +98,4 @@ Até a 1.7 a animação usava o sorteio global do motor. Como o corpo decide par
 
 ## Conferência
 
-`bash tools/chk.sh`, depois `bash tools/provas.sh "fut_m basq_m volei_m areia_m hand_m" "1 2 3"`. Fotos: `paisagem_shot --cena=praia|campo|cidade`, `cena_shot --ev=ID`, `cine_shot --so=replay`, `gesto_shot --g=festa_joelhos`, `barco_shot [--vela]`, `cena_rapida --nota=MARCO` (conta o tempo a partir de um marco da prova; use `--anim` quando o gesto nasce no próprio marco). As fotos rodam em Vulkan por software; desempenho em placa de vídeo precisa ser medido na máquina de destino.
+`bash tools/chk.sh`, depois `bash tools/provas.sh "fut_m basq_m volei_m areia_m hand_m" "1 2 3"`. Fotos: `paisagem_shot --cena=praia|campo|cidade`, `cena_shot --ev=ID`, `cine_shot --so=replay`, `gesto_shot --g=festa_joelhos`, `barco_shot [--vela]`, `juiz_shot --g=lado_e,varre_d`, `cena_rapida --nota=MARCO` (conta o tempo a partir de um marco da prova; use `--anim` quando o gesto nasce no próprio marco). As fotos rodam em Vulkan por software; desempenho em placa de vídeo precisa ser medido na máquina de destino.

@@ -905,6 +905,42 @@ static func _mute(c: Color) -> Color:
 	return c.lerp(Color(g, g, g), 0.48).darkened(0.22)
 
 
+## Vestimenta do muro da frente da arquibancada: painéis de tecido com a identidade do evento, juntas, rodapé e capa de alumínio.
+static func _muro(bd: Build, a: Vector3, b: Vector3, h: float, fundo: Vector3) -> void:
+	var comp := a.distance_to(b)
+	if comp < 6.0 or h < 0.7:
+		return
+	var d := (b - a) / comp
+	var f := -Vector3(fundo.x, 0, fundo.z).normalized()
+	var face := Basis(d, Vector3.UP, d.cross(Vector3.UP))
+	var n := maxi(2, roundi(comp / 3.2))
+	var w := comp / n
+	var tons := [Color("#1c3f78"), Color("#1f5f74"), Color("#27366f"), Color("#1c3f78"), Color("#7c3d44")]
+	var claros := [Color("#2f8f94"), Color("#3a63b8"), Color("#c8574c"), Color("#c99a3a"), Color("#e0dccf")]
+	for i in n:
+		var p := a + d * (w * i) + f * 0.012
+		var k := (i * 7) % 5
+		var y0 := 0.13
+		var y1 := h - 0.05
+		bd.color(tons[k], 0.85).mat("lona")
+		bd.quad(p + d * 0.02 + Vector3.UP * y0, p + d * 0.02 + Vector3.UP * y1, p + d * (w - 0.02) + Vector3.UP * y1, p + d * (w - 0.02) + Vector3.UP * y0)
+		# faixas diagonais que atravessam a junta, em dois tons
+		for q: Array in [[0.10, 0.34, claros[k]], [0.40, 0.47, claros[(k + 2) % 5]]]:
+			var x0 := w * float(q[0])
+			var x1 := w * float(q[1])
+			var inc := (y1 - y0) * (0.75 if i % 2 == 0 else -0.75)
+			var des := maxf(0.0, -inc) + 0.05
+			bd.color(q[2], 0.85).mat("lona")
+			bd.quad(p + d * (x0 + des) + f * 0.004 + Vector3.UP * y0, p + d * (x0 + des + inc) + f * 0.004 + Vector3.UP * y1, p + d * (x1 + des + inc) + f * 0.004 + Vector3.UP * y1, p + d * (x1 + des) + f * 0.004 + Vector3.UP * y0)
+		bd.color(Color("#8d939c"), 0.45).mat("metal_pintado")
+		bd.box(p + Vector3.UP * h * 0.5, Vector3(0.03, h, 0.02), face)
+	var meio := (a + b) * 0.5
+	bd.color(Color("#777b80"), 0.9).mat("concreto")
+	bd.box(meio + f * 0.03 + Vector3.UP * 0.06, Vector3(comp, 0.12, 0.08), face)
+	bd.color(Color("#c3c7cd"), 0.4).mat("metal_escovado")
+	bd.box(meio + f * 0.01 + Vector3.UP * (h + 0.015), Vector3(comp, 0.05, 0.12), face)
+
+
 static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vector3, rows: int, o: Dictionary) -> Array:
 	var depth := float(o.get("depth", 0.82))
 	var rise := float(o.get("rise", 0.42))
@@ -919,6 +955,8 @@ static func _stand_part(bd: Build, a: Vector3, b: Vector3, na: Vector3, nb: Vect
 	var fa := Vector3(a.x, fy, a.z)
 	var fb := Vector3(b.x, fy, b.z)
 	bd.quad(fa, Vector3(a.x, a.y + h0, a.z), Vector3(b.x, b.y + h0, b.z), fb)
+	if fy <= 0.01 and a.y < 0.5 and not o.has("wall") and quality >= 1 and Sport.draw_anim:
+		_muro(bd, fa, fb, a.y + h0, (na + nb).normalized())
 	var tun: Array = o.get("tunel", [])          # [posição 0..1 ao longo do trecho, meia largura]: túnel dos atletas
 	for r in rows:
 		var y := a.y + h0 - 0.35 + r * rise

@@ -564,7 +564,7 @@ func _passive(i: int) -> void:
 func _shido(i: int, why: String) -> void:
 	shido[i] += 1
 	var nm := name_of(P() if i == 0 else foe_p())
-	PropsLutas.ref_sign(ref_st, "baixo_e" if i == 0 else "baixo_d", 1.4)
+	PropsLutas.ref_frase(ref_st, [["roda", 0.95], ["baixo_e" if i == 0 else "baixo_d", 1.0]])
 	Sfx.play("apito", 0.4)
 	note("shido %d %s" % [i, why])
 	_board(true)
@@ -811,7 +811,7 @@ func _award() -> void:
 			cheer(0.7)
 		else:
 			yuko[i] += 1
-			PropsLutas.ref_sign(ref_st, "baixo_e" if i == 0 else "baixo_d", 1.6)
+			PropsLutas.ref_sign(ref_st, "yuko_e" if i == 0 else "yuko_d", 1.6)
 			hud.say("YUKO", nm, col, 1.4)
 			cheer(0.5)
 		_board(true)
@@ -1018,7 +1018,7 @@ func _volta(dt: float) -> void:
 		l.play("parado", {"blend": 0.5})
 		l.celebrate(2, 2, 0.8)
 		l.feel("frustrado", 1.0, 6.0)
-		PropsLutas.ref_sign(ref_st, "lado_d" if win else "lado_e", 2.2)
+		PropsLutas.ref_sign(ref_st, "vence_d" if win else "vence_e", 2.2)
 	elif st == "volta" and (prontos == 2 and st_t > float(vt["espera"]) or st_t > 6.0):
 		ctr = alvo
 		_hajime()
@@ -1053,7 +1053,7 @@ func _solo_begin() -> void:
 	s_off = Vector3(0, 0, ue.z - (0.78 if judo else 0.95))
 	if judo:
 		hud.say("OSAEKOMI!", "Imobilização", Hud.GOLD if top == 0 else Hud.CORAL, 1.2)
-		PropsLutas.ref_sign(ref_st, "frente", 1.4)
+		PropsLutas.ref_sign(ref_st, "osae", 1.6)
 	else:
 		hud.pop("LUTA NO SOLO", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.3), 1.2)
 	note("solo top=%d" % top)
@@ -1140,7 +1140,7 @@ func _solo_judo(dt: float) -> void:
 		esc = maxf(0.0, esc - dt * 0.08)
 	if esc >= 1.0:
 		hud.say("TOKETA!", "Escapou da imobilização", Hud.TEAL if top == 1 else Hud.CORAL, 1.3)
-		PropsLutas.ref_sign(ref_st, "lado_e", 1.0)
+		PropsLutas.ref_sign(ref_st, "abana", 1.2)
 		note("toketa")
 		can_solo = false
 		st = "chao"

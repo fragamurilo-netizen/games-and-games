@@ -1099,7 +1099,7 @@ func _counting(dt: float) -> void:
 		count += dt * 1.25
 		if int(count) != c0:
 			Sfx.play("bipe", 0.3)
-			PropsLutas.ref_sign(ref_st, "alto_d", 0.5)
+			PropsLutas.ref_sign(ref_st, "conta", 0.95)
 		if i == 0:
 			rise = maxf(0.0, rise - dt * 0.12)
 			if Ctl.hit("a"):

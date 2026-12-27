@@ -9,6 +9,12 @@ O [guia da versão](docs/podium-1.8.md) lista o que mudou em corpos, uniformes, 
 - `Rastro` lê a bola gravada no replay e mede o lance. `Corte` escolhe os planos fechados nas paradas. Nenhum dos dois altera a partida.
 - `Vantagem.parou` é chamado em toda reposição do futebol: é ali que a vantagem pendente vira falta e o cartão adiado aparece.
 - `Entorno.campo` e `Entorno.cidade` recebem o retângulo livre da prova e montam o resto em volta.
+- `Reage` guarda os gestos de resposta ao lance. Cada esporte escolhe quando chamar; quem segura equipamento marca `a.held` para o gesto não soltar a peça.
+- `Barcos` e `Veleiros` montam os cascos. A mão do remador é calculada a partir do arco do remo (`Moves.remo`), e a pá do caiaque segue as palmas (`lugar_do_remo`). Mudou medida de barco ou de remo: rode `pega_test`.
+- `GestoJuiz` tem a pose de cada sinal. `PropsLutas.ref_frase` encadeia vários; o futebol usa os mesmos em `arbitragem.gd`.
+- `morro.gdshader` não recebe a névoa da prova (`fog_disabled`) e calcula a própria bruma.
+- `Jardim` prende folhas e flores ao mesmo `Build` da peça, pela superfície `Build.verde`.
+- A gola, a cava e a barra da roupa e a borda das folhas usam `alpha_to_coverage`: só ficam lisas com MSAA ligado (qualidade Média para cima) ou com TAA.
 
 ### Podium 1.7.0
 

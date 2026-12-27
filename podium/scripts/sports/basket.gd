@@ -1290,7 +1290,7 @@ func _basket(s: int) -> void:
 	pend = {}
 	rcv = null
 	bv = Vector3(bv.x * 0.37, clampf(bv.y * 0.78, -5.6, -1.8), bv.z * 0.37)
-	_ref_sign("cruz" if n == (2 if half else 3) else ("alto_d" if shot.has("falta") else "lado_e" if s == 0 else "lado_d"), 1.3)
+	_ref_sign("tres" if n == (2 if half else 3) else ("alto_d" if shot.has("falta") else "cesta_d"), 1.3)
 	if shot.has("falta"):
 		hud.pop("CESTA E FALTA!", Hud.GOLD if s == 0 else Hud.CORAL)
 	note("cesta %d de %d (%d a %d)" % [s, n, pts[0], pts[1]])

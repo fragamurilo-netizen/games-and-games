@@ -8,6 +8,7 @@ var lados: Array[Mover] = []
 var _gesto := ["", "", ""]         # assistente 0, assistente 1, árbitro
 var _dura := [0.0, 0.0, 0.0]
 var _resta := [0.0, 0.0, 0.0]
+var _maos := [{}, {}, {}]
 var _vaga := Vector3.ZERO
 
 
@@ -140,23 +141,6 @@ func _anda_centro(dt: float) -> void:
 
 
 func _braco(i: int, m: Mover, dt: float) -> void:
-	if _resta[i] <= 0.0:
-		if not m.a.ik.is_empty():
-			m.a.ik = {}
-		return
-	_resta[i] = float(_resta[i]) - dt
-	var w := smoothstep(0.0, 0.20, float(_dura[i]) - float(_resta[i])) * smoothstep(0.0, 0.25, float(_resta[i]))
-	var g: String = _gesto[i]
-	var k := m.a.hip_h / 0.95
-	var sg := 1.0 if g.ends_with("_e") else -1.0
-	var mao := "mao_e" if sg > 0.0 else "mao_d"
-	var pos := Vector3(-0.16, 1.42, 0.72)
-	if g.begins_with("alto"):
-		pos = Vector3(sg * 0.24, 2.10, 0.10)
-	elif g.begins_with("lado"):
-		pos = Vector3(sg * 0.80, 1.62, 0.16)
-	elif g.begins_with("baixo"):
-		pos = Vector3(sg * 0.46, 0.96, 0.46)
-	else:
-		mao = "mao_d"
-	m.a.ik = {mao: {"pos": pos * k, "w": w, "alcance": true}}
+	_resta[i] = maxf(0.0, float(_resta[i]) - dt)
+	# quem corre a lateral tem a bandeira na mão: o punho fica com ela
+	GestoJuiz.aplica(m.a, _maos[i], str(_gesto[i]) if float(_resta[i]) > 0.0 else "", float(_dura[i]) - float(_resta[i]), 1.0 if float(_resta[i]) > 0.18 else 0.0, dt, i < 2)

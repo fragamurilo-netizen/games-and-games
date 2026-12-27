@@ -45,6 +45,7 @@ var serve_w := 0.0                 # quanto o saque já esperou o sacador chegar
 var ring_u := -1.0
 var ring_lab := ""
 var rally := 0
+var desviou := false                # a última bola saiu depois de tocar no bloqueio
 var extra_contacts := 0             # levantamentos e desvios que não avançam a jogada da IA
 var win_pts := 7
 var sets_won := [0,0]
@@ -398,6 +399,8 @@ func _timeout(s: int) -> void:
 	Sfx.play("apito", 0.6)
 	hud.say("TEMPO", "Pedido por %s" % str((P() if s == 0 else foe_p()).get("time", (P() if s == 0 else foe_p())["pais"])), Hud.GOLD if s == 0 else Hud.CORAL, 1.6)
 	note("tempo %d embalo %.2f" % [s, mom])
+	if not ref2_st.is_empty():
+		PropsLutas.ref_sign(ref2_st, "tempo", 1.8)
 	tip_txt = _coach()
 	for q in 2:
 		for i in N:
@@ -500,6 +503,10 @@ func _new_point() -> void:
 		_score_boards()
 	st = "saque"
 	st_t = 0.0
+	desviou = false
+	if not ref2_st.is_empty():
+		# braço do lado de quem saca, dobrado até o peito: saque autorizado
+		PropsLutas.ref_frase(ref2_st, [["varre_e" if server == 0 else "varre_d", 1.15]])
 	serve_u = 0.0
 	serve_w = 0.0
 	rally = 0
@@ -1817,6 +1824,7 @@ func _blocked(o: int, m: Mover, xc: float, tim: float) -> void:
 		var side := signf(xc) if absf(xc) > 0.3 else 1.0
 		last = o
 		out = true
+		desviou = true
 		_launch(bp, Vector3(side * (HW + rng.randf_range(1.0, 2.6)), 0.11, sg * rng.randf_range(0.5, 5.0)), 0.8)
 		nx = {}
 
@@ -1871,7 +1879,8 @@ func _floor() -> void:
 	note("ponto %d (%s) rali %d placar %s" % [w, txt, rally, pts])
 	cheer(clampf(0.45 + rally * 0.05, 0.4, 1.0) if w == 0 else 0.4)
 	if not ref2_st.is_empty():
-		PropsLutas.ref_sign(ref2_st, "lado_e" if w == 0 else "lado_d", 1.4)
+		# primeiro o lado de quem vai sacar, depois o motivo: bola fora, desvio no bloqueio ou bola dentro
+		PropsLutas.ref_frase(ref2_st, [["lado_e" if w == 0 else "lado_d", 0.95], ["desvio" if desviou else ("fora" if out else ("baixo_d" if w == 0 else "baixo_e")), 1.3]])
 	if server != w:
 		rot[w] += 1
 	server = w

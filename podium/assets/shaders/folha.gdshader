@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, depth_prepass_alpha;
+render_mode cull_disabled, depth_prepass_alpha, alpha_to_coverage;
 // Folhagem em cartões: recorte pela textura, sombra macia da copa, luz que atravessa e vento.
 #include "vento.gdshaderinc"
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -26,7 +26,10 @@ void fragment() {
 	vec2 dy = dFdy(UV) * lado;
 	float nivel = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
 	ALPHA = clamp(t.a * (1.0 + nivel * 0.30), 0.0, 1.0);
-	ALPHA_SCISSOR_THRESHOLD = 0.40;
+	// a borda da folha vira cobertura de amostras do MSAA: a copa não serrilha nem cintila
+	ALPHA_SCISSOR_THRESHOLD = 0.16;
+	ALPHA_ANTIALIASING_EDGE = 0.40;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	vec3 c = pow(COLOR.rgb, vec3(2.2)) * t.rgb * 2.9;
 	c *= mix(vec3(0.80, 0.92, 0.82), vec3(1.18, 1.06, 0.88), tom);
 	float g = dot(c, vec3(0.25, 0.65, 0.10));
