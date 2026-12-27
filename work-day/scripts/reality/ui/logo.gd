@@ -66,7 +66,7 @@ static func eye(ci: CanvasItem, c: Vector2, r: float, look := Vector2.ZERO, shut
 	ci.draw_circle(p, r * 0.52, K.PINK, true, -1.0, true)
 	ci.draw_circle(p, r * 0.43, Color("7d0b3e"), true, -1.0, true)
 	for i in 7:
-		var a := i * TAU / 7.0 + look.x * 0.6
+		var a: float = i * TAU / 7.0 + look.x * 0.6
 		ci.draw_line(p + Vector2.from_angle(a) * r * 0.43, p + Vector2.from_angle(a + 1.0) * r * 0.2, Color(K.PINK, 0.8), r * 0.03, true)
 	ci.draw_circle(p, r * 0.2, K.DEEP, true, -1.0, true)
 	ci.draw_circle(p + Vector2(-0.17, -0.2) * r, r * 0.09, K.WHITE, true, -1.0, true)

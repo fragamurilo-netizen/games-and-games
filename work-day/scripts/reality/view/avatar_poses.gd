@@ -3,6 +3,7 @@ extends RefCounted
 ## usa a pose antiga). As mãos são colocadas por alvo (IK), então valem para qualquer altura.
 
 const B = preload("res://scripts/actors/human_builder.gd")
+const Actions := preload("res://scripts/reality/view/prop_actions.gd")
 const Dance = preload("res://scripts/reality/view/dance.gd")
 const Acts = preload("res://scripts/reality/view/avatar_acts.gd")
 const Use = preload("res://scripts/reality/view/avatar_use.gd")
@@ -28,15 +29,27 @@ const G := {
 }
 
 
+const IDLES := [["ombro_opp", "ombro_opp", 0], ["quadril", "solta", 1], ["junta", "junta", 2], ["quadril", "quadril", 3], ["costas", "costas", 4], ["solta", "solta", 5], ["solta", "solta", 5], ["solta", "solta", 5], ["solta", "solta", 5]]
+
+
 static func compute(a: Object, p: String) -> Array:
 	var r: Array = a._base()
 	match p:
+		"fornada", "servir_bolo", "cafe_passado", "repor", "sinuca", "arrumar_mala", "secar_roupa", "recolher_roupa", "regar":
+			_reset(a)
+			var base := _planted(a, r)
+			Actions.home(a, r, base, p)
+			return [r, base]
 		"dancar":
 			_reset(a)
 			return [r, Dance.apply(a, r, a.dance_style, a.beat)]
 		"em_pe":
 			_reset(a)
-			return [r, _idle(a, r)]
+			var root := _idle(a, r)
+			if a.drink == "beliscar":
+				Actions.snack(a, r, root, int(a.style.get("mao", -1)))
+			elif a.drink in ["testa", "abano"]: Actions.cool_off(a, r, root)
+			return [r, root]
 		"conversar":
 			if not a.talking:
 				_reset(a)
@@ -49,24 +62,31 @@ static func compute(a: Object, p: String) -> Array:
 			return [r, _effort(a, r, p)]
 		"sentado", "sentado_falando", "sentado_triste", "sentado_borda", "jogar_cartas", "relaxar", "sentado_rindo":
 			_reset(a)
-			return [r, _seat(a, r, p)]
+			var origin := _seat(a, r, p)
+			if a.drink in ["sessao", "roda_fogo", "descanso_rede"]:
+				Actions.home(a, r, origin, a.drink)
+			elif a.drink == "protetor": Actions.sunscreen(a, r, origin)
+			elif a.drink == "toalha": Actions.towel(a, r, origin)
+			elif a.drink in ["testa", "abano"]: Actions.cool_off(a, r, origin)
+			return [r, origin]
 		"dormir", "deitado", "sol", "deitado_junto", "abdominal", "supino":
 			_reset(a)
-			return [r, _lie(a, r, p)]
+			var on_bed := _lie(a, r, p)
+			if p == "sol" and a._var < 0.65 and a.drink in ["testa", "abano"]:
+				Actions.cool_off(a, r, on_bed, true)
+			return [r, on_bed]
 		"nadar", "boiar":
 			_reset(a)
 			return [r, _water(a, r, p)]
 		"comer", "beber":
+			if p == "comer":
+				a.meal.table_height = 0.775
 			var base: Array = a.super_pose(p)
+			_table(a, base, p)
 			if p == "beber":
-				a.items.append([a.drink, a.meal.cup])
+				Actions.drink(a, base[0], base[1])
 			else:
-				a.items.append(["garfo", Transform3D(a.meal.fork, a.meal.palm)])
-				# o prato na frente, que vai esvaziando
-				var left := lerpf(1.0, 0.35, float(a.meal.progress))
-				a.items.append(["pf%d" % posmod(int(a.style.get("var", 0)), 4), Transform3D(Basis.IDENTITY.scaled(Vector3(lerpf(1.0, 0.75, a.meal.progress), left, lerpf(1.0, 0.75, a.meal.progress))), Vector3(0, float(a.meal.table_height) + 0.012, float(a.meal.table_distance)))])
-				if a.meal.bite > 0.2:
-					a.items.append(["comida", Transform3D(a.meal.fork, a.meal.tip)])
+				Actions.meal(a, base[0], base[1])
 			return base
 	if p in Acts.POSES:
 		_reset(a)
@@ -75,6 +95,27 @@ static func compute(a: Object, p: String) -> Array:
 		_reset(a)
 		return [r, Use.compute(a, r, p)]
 	return []
+
+
+## Quem come e bebe não é só braço direito: a mão livre, as pernas e o peso do corpo são de cada um.
+static func _table(a: Object, base: Array, p: String) -> void:
+	var r: Array = base[0]
+	var sv := int(a.style.get("var", 0))
+	if p == "beber":
+		if a.pair.is_empty():
+			var i := int(floor(a.t / (11.0 * float(a.style.get("troca", 1.0))) + a._var * 5.0))
+			var g: String = taste(a, [["quadril", "solta"], ["solta", "solta"], ["barriga", "solta"], ["costas", "solta"]], i)[0]
+			put(a, r, base[1], 1, G[g])
+		return
+	match sv % 4:                    # sob a mesa: pés para trás, tornozelos cruzados, um pé à frente, plantados
+		0:
+			for s: int in [1, -1]:
+				a._leg(r, s, 84, 104, 26, 4)
+		1:
+			a._leg(r, 1, 84, 74, 8, -4)
+			a._leg(r, -1, 85, 82, 14, -5)
+		2:
+			a._leg(r, 1 if sv % 8 < 4 else -1, 82, 62, 0, 5)
 
 
 static func _reset(a: Object) -> void:
@@ -94,6 +135,10 @@ static func put(a: Object, r: Array, root: Vector3, side: int, g: Array, w := 1.
 	var H: float = a.H
 	var fat := maxf(0.0, float(a.j.get("wt", 0.4)) - 0.4)
 	var at := Vector3(g[0], g[1], g[2]) * H
+	if g[2] > 0.17:
+		# gesto solto no ar: quem é expansivo abre e sobe, quem é contido fica perto do corpo
+		var big := clampf(float(a.style.get("gesto", 1.0)), 0.5, 1.5) - 1.0
+		at = Vector3(at.x * (1.0 + 0.32 * big), at.y + 0.030 * H * big, at.z * (1.0 + 0.16 * big))
 	# corpo mais largo ou mais fundo empurra a mão para fora
 	var vg: Dictionary = a.j.get("vg", {})
 	if g[2] > 0.0 and g[2] < 0.16 and g[1] > 0.5 and g[1] < 0.78:
@@ -109,14 +154,22 @@ static func put(a: Object, r: Array, root: Vector3, side: int, g: Array, w := 1.
 		a.curl.y = c
 
 
+## Dois sorteios e fica o que combina mais com a pessoa: tímido cruza os braços e junta as mãos, expansivo abre.
+static func taste(a: Object, bank: Array, i: int) -> Array:
+	var sv := int(a.style.get("var", 0))
+	var x: Array = bank[posmod(hash(i * 7919 + sv), bank.size())]
+	var y: Array = bank[posmod(hash(i * 6151 + sv * 3 + 17), bank.size())]
+	var g: Dictionary = a.style.get("gosto", {})
+	return x if float(g.get(x[0], 0.0)) + float(g.get(x[1], 0.0)) >= float(g.get(y[0], 0.0)) + float(g.get(y[1], 0.0)) else y
+
+
 ## Vai de um par de gestos a outro no ritmo da pessoa. bank: [[esquerda, direita], ...].
 static func cycle(a: Object, r: Array, root: Vector3, bank: Array, period: float, amp := 1.0, live := Vector3.ZERO) -> void:
-	var clock: float = a.t / period + a._var * 31.0
+	var clock: float = a.t / (period * float(a.style.get("troca", 1.0))) + a._var * 31.0
 	var i := int(floor(clock))
 	var k := smoothstep(0.0, 0.32, clock - i)
-	var seed_v := int(a.style.get("var", 0))
-	var now: Array = bank[posmod(hash(i * 7919 + seed_v), bank.size())]
-	var old: Array = bank[posmod(hash((i - 1) * 7919 + seed_v), bank.size())]
+	var now: Array = taste(a, bank, i)
+	var old: Array = taste(a, bank, i - 1)
 	if now[0] == "ombro_opp" and now[1] == "ombro_opp" or old[0] == "ombro_opp" and old[1] == "ombro_opp":
 		# braços cruzados têm montagem própria: entra e sai por cima do outro gesto
 		var free: Array = old if now[0] == "ombro_opp" and now[1] == "ombro_opp" else now
@@ -153,12 +206,23 @@ static func _idle(a: Object, r: Array) -> Vector3:
 	var root: Vector3 = a._stand_off
 	a._stand_off = Vector3.ZERO
 	a._body_language(r, "em_pe")
-	var span: float = 7.5 + 3.0 * a._var
+	var width: float = a.j.get("vg", {}).get("largura", 0.105 * a.H)
+	var apart := clampf((width / a.H - 0.103) * 92.0, -1.5, 4.0)
+	for side: int in [1, -1]:
+		var b: int = B.BRACO_E if side == 1 else B.BRACO_D
+		var phase: float = a._recovery_phase + side * a._var * 3.4
+		var drop: float = 1.0 - a.energy
+		var upper: Quaternion = a.qz(side * (0.6 + apart + 0.9 * sin(phase))) * a.qx(5.8 + 1.5 * side + 1.8 * drop) * a.qy(6.0 * side)
+		r[b] = (r[b] as Quaternion).slerp(upper, 0.83)
+		r[b + 1] = (r[b + 1] as Quaternion).slerp(a.qx(-12.0 - 2.5 * side - 1.8 * sin(phase - 0.45)), 0.86)
+		r[b + 2] = (r[b + 2] as Quaternion).slerp(a.qz(-side * 2.4) * a.qx(-1.0), 0.87)
+	a.curl = Vector2(0.315, 0.33)
+	var span: float = (6.8 + 3.8 * a._var) * float(a.style.get("troca", 1.0))
 	var clock: float = a.t / span + a._var * 17.0
 	var i := int(floor(clock))
 	var u := clock - floorf(clock)
 	var w := smoothstep(0.0, 0.10, u) * (1.0 - smoothstep(0.88, 1.0, u))
-	var pick := posmod(hash(i * 911 + int(a.style.get("var", 0))), 9)
+	var pick: int = taste(a, IDLES, i)[2]
 	var hand := int(a.style.get("mao", -1))
 	match pick:
 		0:
@@ -245,14 +309,7 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 		"lavar_louca":
 			r[B.COLUNA] *= a.qx(9)
 			a._head(r, 24)
-			var c := t * 5.2
-			var at := Vector3(0.045 * other, 1.0 * clampf(H / 1.7, 0.95, 1.08), 0.33)
-			a.items.append(["prato", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(58)), at)])
-			a.reach(r, root, other, at + Vector3(0.10 * other, -0.03, 0.02), Vector3(-0.35 * other, 0.35, 0.8), Vector3(-other, 0.2, -0.2), Vector3(other, -0.9, -0.3))
-			var rub := at + Vector3(0.045 * cos(c), 0.02 + 0.04 * sin(c), -0.035)
-			a.reach(r, root, hand, rub, Vector3(-0.75 * hand, 0.3, 0.45), Vector3(0, -0.45, 0.9), Vector3(hand, -0.7, -0.4))
-			a.items.append(["esponja", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(58)), rub + Vector3(0, 0, 0.004))])
-			_curls(a, other, 0.55, 0.35)
+			Actions.wash(a, r, root, hand)
 		"escovar":
 			r[B.COLUNA] *= a.qx(5)
 			a._head(r, 4 + 2 * sin(t * 1.3))
@@ -262,11 +319,15 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 			var tip := m + Vector3(rub, 0.0, 0.004)
 			var grip := tip + dir * 0.135
 			a.reach(r, root, hand, grip, Vector3(-0.35 * hand, 0.75, -0.35), Vector3(-0.8 * hand, 0, -0.6), Vector3(hand, -0.6, 0.35))
-			a.items.append(["escova", _stick(grip, tip)])
+			Actions.held(a, r, root, hand, "escova", _stick(grip, tip), 0.29)
 			put(a, r, root, other, G["quadril"])
 			_curls(a, hand, 0.8, 0.22)
 			a.jaw_open = 3.5
 		"espelho":
+			if a.drink in ["figurino", "cabelo"]:
+				r[B.CABECA] *= a.qy(8.0 * hand + sin(t) * 4.0) * a.qx(-5.0)
+				Actions.beauty(a, r, root, hand)
+				return root
 			var mode := posmod(int(floor(t / 5.0 + a._var * 7.0)), 3)
 			r[B.CABECA] *= a.qy(14.0 * sin(t * 0.9)) * a.qx(-4.0) * a.qz(5.0 * sin(t * 0.55))
 			r[B.PEITO] *= a.qy(7.0 * sin(t * 0.45))
@@ -284,16 +345,15 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 				_:
 					put(a, r, root, hand, G["quadril"], w)
 		"banho":
-			# molha o rosto, lava o cabelo, ensaboa braço, ensaboa tronco, enxágua
-			var cyc: float = fposmod(t / 34.0 + a._var * 0.9, 1.0)
+			var cyc: float = a.wash if a.wash >= 0.0 else fposmod(t / 34.0 + a._var * 0.9, 1.0)
 			var hd: Transform3D = a.fk(r, root, B.CABECA)
 			var win := func(from: float, to: float) -> float: return smoothstep(from, from + 0.03, cyc) * (1.0 - smoothstep(to - 0.03, to, cyc))
 			var face: float = win.call(0.0, 0.16)
 			var hair: float = win.call(0.14, 0.42)
-			var arm: float = win.call(0.40, 0.60)
+			var arm: float = maxf(win.call(0.4, 0.5), win.call(0.5, 0.6))
 			var body: float = win.call(0.58, 0.80)
 			var rinse: float = win.call(0.78, 1.0)
-			a.foam = clampf(smoothstep(0.18, 0.32, cyc) * (1.0 - smoothstep(0.82, 0.95, cyc)), 0.0, 1.0)
+			a.foam = 0.0 if a.quick else clampf(smoothstep(0.18, 0.32, cyc) * (1.0 - smoothstep(0.82, 0.95, cyc)), 0.0, 1.0)
 			r[B.CABECA] *= a.qx(-20.0 * face + 12.0 * hair + 6.0 * body - 22.0 * rinse)
 			r[B.PEITO] *= a.qx(-5.0 * face - 6.0 * rinse) * a.qy(8.0 * sin(t * 0.9) * body)
 			r[B.COLUNA] *= a.qz(2.5 * sin(t * 0.8)) * a.qx(7.0 * body)
@@ -308,13 +368,13 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 			if arm > 0.01:
 				# um braço estendido, a outra mão desliza do pulso ao ombro
 				var sd := 1 if cyc < 0.50 else -1
-				a._arm(r, sd, lerpf(0.0, 62.0, arm), 14, 22)
+				a._arm(r, sd, 62.0 * arm, 14.0 * arm, 22.0 * arm)
 				var up: Transform3D = a.fk(r, root, B.BRACO_E if sd == 1 else B.BRACO_D)
 				var wr: Transform3D = a.fk(r, root, B.MAO_E if sd == 1 else B.MAO_D)
 				var on := up.origin.lerp(wr.origin, 0.52 + 0.40 * sin(t * 2.7)) + Vector3(-0.030 * sd, 0.022, 0.030)
 				a.reach(r, root, -sd, on, (wr.origin - up.origin).normalized().lerp(Vector3(sd, 0, 0), 0.6), Vector3(sd * 0.4, -0.7, -0.4), Vector3(-sd, -0.7, 0.2), arm)
 			put(a, r, root, hand, G["ombro_opp"], body, Vector3(0, 0.06 * sin(t * 2.6), 0.0))
-			put(a, r, root, other, G["barriga"], body, Vector3(0.04 * sin(t * 2.2), 0.05 * sin(t * 1.7), 0))
+			put(a, r, root, other, G["ombro_opp"], rinse * 0.24, Vector3(0, 0.03 * sin(t * 2.2), 0))
 			_curls(a, 1, 0.28, 0.28)
 		"dj":
 			var b: float = a.beat
@@ -337,6 +397,16 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 				a.reach(r, root, other, Vector3(0.2 * other, 1.0, 0.42 + 0.02 * sin(TAU * b * 2.0)), Vector3(-0.1 * other, -0.15, 1), Vector3(0, -1, 0), Vector3(other, -0.8, -0.5))
 			a.items.append(["fone", hd])
 		"limpar":
+			if a.drink == "arrumar_cama":
+				var reach := 0.5 + 0.5 * sin(a.pose_t * 1.8)
+				r[B.COLUNA] *= a.qx(22 + reach * 14)
+				r[B.PEITO] *= a.qx(11)
+				var cloth := Vector3(0, 0.79 + 0.1 * reach, 0.32 + 0.16 * reach)
+				for side in [-1, 1]:
+					a.reach(r, root, side, cloth + Vector3.RIGHT * side * 0.11, Vector3(-side, -0.3, 0.4), Vector3.DOWN, Vector3(side, -0.7, -0.3))
+				a.items.append(["roupa", Transform3D(Basis(Vector3.RIGHT, -0.23 * reach), cloth)])
+				_curls(a, 1, 0.53, 0.53)
+				return root
 			var s := sin(t * 2.4)
 			r[B.COLUNA] *= a.qx(13) * a.qy(9.0 * s * hand)
 			a._head(r, 17)
@@ -361,9 +431,12 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 			for q: int in [1, -1]:
 				a.foot(r, root, q, 0.085 * q, 0.0)
 			var at := Vector3(0.10 * hand * (1.0 - down), lerpf(1.02, 0.84, down), lerpf(0.27, 0.46, down))
+			if a.drink == "guardar_roupa":
+				at.y += 0.16 + 0.13 * down
+			var fold := Transform3D(Basis(Vector3.UP, 0.22 * sin(t)) * Basis(Vector3.RIGHT, 0.11 * cos(t)), at)
 			for q: int in [1, -1]:
-				a.reach(r, root, q, at + Vector3(0.10 * q, -0.01, 0), Vector3(-0.35 * q, -0.3, 0.9), Vector3(-q, 0.3, 0), Vector3(q, -0.8, -0.4))
-			a.items.append(["roupa", Transform3D(Basis(Vector3.UP, 0.4 * sin(t)), at)])
+				a.reach(r, root, q, fold * Vector3(0.1 * q, -0.01, 0), Vector3(-0.35 * q, -0.3, 0.9), Vector3(-q, 0.3, 0), Vector3(q, -0.8, -0.4))
+			a.items.append(["roupa", fold])
 			_curls(a, 1, 0.5, 0.5)
 		"fumar":
 			# leva à boca, puxa, segura, solta a fumaça para o lado e descansa a mão
@@ -394,6 +467,9 @@ static func _standing(a: Object, r: Array, p: String) -> Vector3:
 			put(a, r, root, -side, G["quadril"])
 			_curls(a, side, -0.9, 0.22)
 		"treinar":
+			if a.drink == "alongar":
+				Actions.stretch(a, r, root)
+				return root
 			root = _train(a, r, root)
 	return root
 
@@ -425,8 +501,10 @@ static func _stick(from: Vector3, to: Vector3) -> Transform3D:
 
 static func _train(a: Object, r: Array, root: Vector3) -> Vector3:
 	var H: float = a.H
-	var kind := posmod(int(a.style.get("var", 0)) + int(a.pose_t / 24.0), 4)
-	var u: float = 0.5 - 0.5 * cos(a.t * 2.2)
+	var kind := posmod(int(a.style.get("var", 0)) + int(a.pose_t / 24.0), 6)
+	# quem está cansado encurta o movimento; no fim da série a repetição pesa
+	var deep := float(a.style.get("fundo", 1.0)) * lerpf(0.68, 1.0, clampf(float(a.energy) * 1.4, 0.0, 1.0)) * (1.0 - 0.16 * smoothstep(14.0, 24.0, fposmod(a.pose_t, 24.0)))
+	var u: float = (0.5 - 0.5 * cos(a.t * (1.62 + 0.48 * float(a.energy) + 0.28 * float(a._var)))) * deep
 	a.jaw_open = 2.0 + 2.0 * u
 	match kind:
 		0:      # rosca alternada com halteres
@@ -454,6 +532,21 @@ static func _train(a: Object, r: Array, root: Vector3) -> Vector3:
 			for s: int in [1, -1]:
 				a.foot(r, root, s, lerpf(0.05, 0.17, k) * H * s, 0.0, hop, 14.0)
 				a._arm(r, s, 0, lerpf(12.0, 158.0, k), lerpf(12.0, 26.0, k))
+		4:      # elevação lateral
+			for s: int in [1, -1]:
+				a._arm(r, s, 6, lerpf(9.0, 84.0, u), lerpf(16.0, 9.0, u))
+				a.items.append(["halter", s])
+			r[B.CABECA] *= a.qx(-3.0 * u)
+		5:      # remada curvada
+			root += Vector3(0, -0.03 * H, -0.06 * H)
+			r[B.COLUNA] *= a.qx(38.0)
+			r[B.PEITO] *= a.qx(8.0)
+			r[B.CABECA] *= a.qx(-24.0)
+			for s: int in [1, -1]:
+				a.foot(r, root, s, 0.085 * H * s, 0.0, 0.0, 0.0, 10.0)
+			for s: int in [1, -1]:
+				a.reach(r, root, s, Vector3(0.12 * s, lerpf(0.40, 0.575, u), lerpf(0.20, 0.13, u)) * H, Vector3(0, -1, 0.1), Vector3(-s, 0, 0), Vector3(0.5 * s, 0.6, -1.0))
+				a.items.append(["halter", s])
 		_:      # desenvolvimento acima da cabeça
 			for s: int in [1, -1]:
 				var at := Vector3(lerpf(0.175, 0.09, u) * s, lerpf(0.86, 1.15, u), 0.035) * H
@@ -541,10 +634,16 @@ static func _effort(a: Object, r: Array, p: String) -> Vector3:
 			r[B.CABECA] = a.qx(-10.0)
 			for s: int in [1, -1]:
 				a.foot(r, root, s, 0.085 * H * s, -0.05 * hop, hop * 0.95, 30.0 * smoothstep(0.0, 0.05, hop))
-			var up := Vector3(0.012 * sin(t * 9.0), hop / H + 0.035 * sin(t * 9.7), 0) * H
-			var who := posmod(int(a.style.get("var", 0)), 3)
+			var first := -1 if a._var < 0.5 else 1
 			for s: int in [1, -1]:
-				put(a, r, root, s, G["punho"] if who < 2 else G["cima"], 1.0, up)
+				var rhythm := t * 8.1 + (0.65 if s != first else 0.0)
+				var lift := 0.5 + 0.5 * sin(rhythm)
+				var hand := Vector3(s * (0.213 + 0.048 * lift), 1.018 + 0.053 * lift, 0.088 + 0.019 * cos(rhythm)) * H
+				hand.y += hop
+				var tip := Vector3(s * (0.19 + 0.25 * lift), 1.0, -0.04)
+				var palm := Vector3(-0.36 * s, 0.02, 1.0)
+				a.reach(r, root, s, hand, tip, palm, Vector3(0.94 * s, -0.46, -0.27), 1.0, false)
+			_curls(a, first, 0.067, 0.1)
 			a.jaw_open = 9.0
 		"prova_equilibrio":
 			var s: int = 1 if a._var < 0.5 else -1
@@ -577,6 +676,32 @@ static func _effort(a: Object, r: Array, p: String) -> Vector3:
 
 # ------------------------------------------------------------------ sentado
 
+## 0 mãos nas coxas, 1 e 3 perna cruzada, 2 braço no encosto, 4 debruçado, 5 tornozelos cruzados à frente, 6 queixo na mão,
+## 7 pernas abertas. O corpo e o temperamento escolhem.
+static func _sit_kind(a: Object) -> int:
+	var sv := int(a.style.get("var", 0))
+	var turn := int(a.t / (21.0 * float(a.style.get("troca", 1.0))))
+	var per: Dictionary = a.persona
+	var conf := float(per.get("conf", 0.5))
+	var ext := float(per.get("ext", 0.5))
+	var fem := float(a.j.get("fem", 0.0))
+	var best := 0
+	var top := -9.0
+	var want := posmod(hash(sv + turn * 131), 3)
+	var like := [0.1, 0.25 + 0.3 * fem, 0.9 * (conf - 0.4) + 0.4 * ext, 0.25 + 0.3 * fem, 0.35 - 0.4 * fem, 0.2 + 0.2 * (1.0 - conf), 0.55 * (1.0 - ext), 0.75 * conf - 0.8 * fem]
+	for n in like.size():
+		like[n] = float(like[n]) + 0.9 * (posmod(hash(sv * 7 + n * 1009), 1000) / 1000.0)
+	for n in want + 1:
+		top = -9.0
+		for q in like.size():
+			if like[q] > top:
+				top = like[q]
+				best = q
+		if n < want:
+			like[best] = -10.0
+	return best
+
+
 static func _seat(a: Object, r: Array, p: String) -> Vector3:
 	var H: float = a.H
 	var t: float = a.t
@@ -597,7 +722,8 @@ static func _seat(a: Object, r: Array, p: String) -> Vector3:
 	var root: Vector3 = a._sit(r, "sentado", hip)
 	var lap: float = a.seat_h + 0.105 * H
 	var thigh: float = hip - float(a.j.get("knee", 0.5))
-	var kind := posmod(int(a.style.get("var", 0)) + int(a.t / 21.0), 5)
+	# cada um tem três jeitos de sentar e vai de um a outro no seu tempo
+	var kind := _sit_kind(a)
 	match p:
 		"sentado", "sentado_falando":
 			# perna cruzada, mãos no colo, braço no encosto... cada um senta de um jeito
@@ -605,12 +731,28 @@ static func _seat(a: Object, r: Array, p: String) -> Vector3:
 				var s: int = 1 if a._var < 0.5 else -1
 				a._leg(r, s, 101, 74, 26, -13)
 				root.x -= 0.008 * s
-			r[B.COLUNA] = a.qx(-5 if kind != 4 else 9)
+			elif kind == 5:      # pernas esticadas, tornozelo sobre tornozelo
+				var top := 1 if a._var < 0.5 else -1
+				a.foot(r, root, top, -0.020 * top, thigh * 1.42, 0.045, -14.0, 6.0)
+				a.foot(r, root, -top, -0.012 * top, thigh * 1.36, 0.0, -10.0, 8.0)
+			elif kind == 7:      # pernas abertas, dono do lugar
+				for s: int in [1, -1]:
+					a.foot(r, root, s, 0.20 * s, thigh * 0.98, 0.0, 0.0, 22.0)
+			r[B.COLUNA] = a.qx({4: 9.0, 5: -9.0, 6: 11.0, 7: -7.0}.get(kind, -5.0) + 0.6 * float(a.style["coluna"]))
 			a._head(r, 2)
 			for s: int in [1, -1]:
 				match kind:
 					4:      # debruçado, antebraços nas coxas
 						a.reach(r, root, s, Vector3(0.05 * s, lap + 0.045, thigh * 0.93), Vector3(-0.6 * s, -0.35, 0.7), Vector3(-0.5 * s, -0.8, 0), Vector3(s, -0.35, -0.3), 1.0, false)
+					6:      # queixo na mão, cotovelo na coxa; a outra atravessa o colo
+						if s == hand and not a.talking:
+							var hd: Transform3D = a.fk(r, root, B.CABECA)
+							a.reach(r, root, s, hd * Vector3(0.018 * s, -0.050, 0.070), Vector3(-0.45 * s, 0.75, -0.1), Vector3(-0.2 * s, 0.4, -0.9), Vector3(0.35 * s, -1.0, 0.45), 1.0, false)
+							_curls(a, s, 0.60, 0.3)
+						else:
+							a.reach(r, root, s, Vector3(0.0, lap + 0.04, thigh * 0.60), Vector3(-0.9 * s, -0.1, 0.35), Vector3(0, -1, -0.1), Vector3(s, -0.3, -0.6), 1.0, false)
+					7:
+						a.reach(r, root, s, Vector3(0.155 * s, lap + 0.02, thigh * 0.74), Vector3(-0.25 * s, -0.2, 0.9), Vector3(0, -1, 0), Vector3(s, -0.1, -0.6), 1.0, false)
 					2:      # um braço aberto no encosto
 						if s == hand:
 							a._arm(r, s, 4, 66, 42, 0, 0)
@@ -690,12 +832,11 @@ static func _seat_talk(a: Object, r: Array, root: Vector3, bank: Array, live: fl
 		"conta": [0.075, y0 / H + 0.29, 0.20, -0.45, 0.45, 0.75, -0.7, 0.55, 0, 0.22],
 		"abre": [0.17, y0 / H + 0.255, 0.18, 0.4, 0.15, 0.9, -0.2, 1, 0, 0.12],
 	}
-	var clock: float = a.t / 1.9 + a._var * 31.0
+	var clock: float = a.t / (1.9 * float(a.style.get("troca", 1.0))) + a._var * 31.0
 	var i := int(floor(clock))
 	var k := smoothstep(0.0, 0.4, clock - i)
-	var sv := int(a.style.get("var", 0))
-	var now: Array = bank[posmod(hash(i * 7919 + sv), bank.size())]
-	var old: Array = bank[posmod(hash((i - 1) * 7919 + sv), bank.size())]
+	var now: Array = taste(a, bank, i)
+	var old: Array = taste(a, bank, i - 1)
 	for side: int in [1, -1]:
 		var q := 0 if side == 1 else 1
 		var bob := Vector3(0, 0.018 * sin(a.t * 4.7 + side), 0.012 * sin(a.t * 3.9))
@@ -758,8 +899,10 @@ static func _lie(a: Object, r: Array, p: String) -> Vector3:
 			r[B.COLUNA] = a.qx(9)
 			r[B.PEITO] = a.qx(8 + 1.4 * br)
 			r[B.CABECA] = a.qx(9) * a.qz(-9.0 * s)
-			a._leg(r, -s, 46, 70, 20, 0)              # a de cima fica na frente
-			a._leg(r, s, 24, 46, 20, 0)
+			var snug := lerpf(0.45, 1.45, fposmod(a._var * 7.3, 1.0))      # uns dormem em novelo, outros quase retos
+			a._leg(r, -s, 46.0 * snug, 70.0 * snug, 20, 0)              # a de cima fica na frente
+			a._leg(r, s, 24.0 * snug, 46.0 * snug, 20, 0)
+			r[B.COLUNA] = a.qx(4.0 + 8.0 * (snug - 0.45))
 			a._arm(r, -s, 50, -4, 58, 0, 12)
 			a._arm(r, s, 82, 4, 112, 0, 0)
 			a.eyes_shut = 1.0
@@ -843,14 +986,14 @@ static func _water(a: Object, r: Array, p: String) -> Vector3:
 	var hip := float(a.j.get("hip", 0.9))
 	var bob := sin(t * 1.3 + a._var * 5.0)
 	if p == "boiar":
-		r[B.RAIZ] = a.qx(-86 + 2 * bob)
+		r[B.RAIZ] = a.qx(-86 + 2 * bob) * a.qy(4.0 * sin(t * 0.75 + a._var * TAU))
 		r[B.CABECA] = a.qx(-6)
 		r[B.PEITO] = a.qx(-5)
 		for s: int in [1, -1]:
 			a._arm(r, s, 2, 74 + 9 * sin(t * 0.8 + s), 14)
 			a._leg(r, s, 6 + 5 * sin(t * 1.1 + s), 14, 34, 13)
 		a.eyes_shut = 0.5
-		return Vector3(0, -hip - 0.02 * H + 0.012 * bob, 0)
+		return Vector3(0.048 * sin(t * 0.71), -hip - 0.02 * H + 0.012 * bob, 0.063 * sin(t * 0.53))
 	var c: float = t * 0.62 + a._var
 	var roll := sin(c * TAU)
 	r[B.RAIZ] = a.qx(86) * a.qy(24.0 * roll)
@@ -865,9 +1008,12 @@ static func _water(a: Object, r: Array, p: String) -> Vector3:
 			a._arm(r, s, lerpf(-8.0, 172.0, smoothstep(0.35, 1.0, k)), 8.0 + 84.0 * sin(PI * minf(k * 1.05, 1.0)), 70.0 * sin(PI * k))
 		var kick := sin(t * 13.0 + (0.0 if s == 1 else PI))
 		a._leg(r, s, 7 * kick, 9 + 9 * maxf(-kick, 0.0), 48)
-	var breathe := smoothstep(0.55, 0.95, roll)
-	r[B.PESCOCO] = a.qx(-14) * a.qy(18.0 * breathe)
-	r[B.CABECA] = a.qx(-12) * a.qy(46.0 * breathe)
+	var stroke := floori(c * 2.0)
+	var side := 1.0 if roll > 0.0 else -1.0
+	var breathe := smoothstep(0.36, 0.94, absf(roll)) if posmod(stroke + int(a._var * 3), 3) == 0 else 0.0
+	r[B.PESCOCO] = a.qx(-13 - 4 * breathe) * a.qy(side * 18.0 * breathe)
+	r[B.CABECA] = a.qx(-10 - 3 * breathe) * a.qy(side * 46.0 * breathe)
+	r[B.PEITO] *= a.qy(4.8 * roll)
 	a.jaw_open = 8.0 * breathe
 	_curls(a, 1, 0.06, 0.06)
 	return Vector3(0, -hip - 0.035 * H, 0)

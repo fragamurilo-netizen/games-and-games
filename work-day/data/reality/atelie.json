@@ -1,0 +1,24 @@
+{
+ "linhas": {
+  "Orla": ["camiseta","calca_jeans","tenis","#173350","#7992a7","#ede7da","#e8e6d6",1,6,1,2,0.65,0.57,0.52],
+  "Concreto": ["moletom","calca_moletom","tenis","#363338","#26252c","#b6af9d","#cbc5b8",2,5,13,13,0.78,0.69,0.16],
+  "Pitanga": ["camiseta","calca_social","tenis","#a8273c","#e4dbcd","#a12530","#f1c390",3,7,7,7,0.31,0.65,0.75],
+  "Maré": ["camiseta","calca_moletom","tenis","#e0d9cf","#263535","#efeee9","#155249",4,5,1,1,0.79,0.58,0.38],
+  "Vértice": ["moletom","calca_jeans","bota","#30313b","#333538","#201f24","#b1d946",2,6,3,2,0.34,0.43,0.29],
+  "Leblon": ["camisa_curta","calca_social","sapatenis","#b0c3ba","#e6d5b9","#68492f","#345f58",0,7,7,7,0.42,0.59,0.86],
+  "Órbita": ["camiseta","calca_jeans","tenis","#cdcec9","#444a68","#232431","#683f98",1,5,1,2,0.55,0.89,0.77],
+  "Garoa": ["camisa_polo","calca_social","sapato","#282737","#1b1c24","#292327","#dfcbac",4,7,13,7,0.29,0.33,0.31],
+  "Açaí": ["camiseta","calca_jeans","tenis","#552f50","#22212c","#e8e2d9","#d39dca",3,6,1,2,0.62,0.37,0.93],
+  "Duna": ["camiseta","calca_social","bota","#c1a17f","#534539","#342521","#f2e6c1",4,7,13,7,0.45,0.6,0.58],
+  "Neon": ["moletom","calca_moletom","tenis","#192531","#131b25","#71d0bd","#62dfc0",2,5,7,1,0.65,0.53,0.5],
+  "Ipê": ["camisa","calca_social","sapato","#e4c175","#433f3b","#492b1e","#693d2c",0,7,7,7,0.05,0.29,0.42]
+ },
+ "estilos": {
+  "basico":["Maré","Duna","Orla"],"praiano":["Maré","Leblon","Orla"],"urbano":["Concreto","Órbita","Vértice"],
+  "sertanejo":["Vértice","Ipê","Duna"],"fashion":["Pitanga","Órbita","Açaí"],"social":["Leblon","Garoa","Ipê"],
+  "esportivo":["Orla","Maré","Neon"],"alternativo":["Neon","Açaí","Vértice"],"romantico":["Ipê","Açaí","Leblon"]
+ },
+ "cima":{"0":"Sem recorte","1":"Raglan","2":"Zíper","3":"Horizonte","4":"Canelado"},
+ "baixo":{"0":"Sem recorte","5":"Galão duplo","6":"Lavagem","7":"Vinco"},
+ "tecidos":{"0":"Original","1":"Malha","2":"Jeans","3":"Couro","7":"Sarja","13":"Moletom"}
+}

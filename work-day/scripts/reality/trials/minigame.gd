@@ -9,6 +9,8 @@ signal sfx(id: String)
 
 const Base := preload("res://scripts/reality/trials/mg_base.gd")
 const GAMES := {
+	"slalom": preload("res://scripts/reality/trials/mg_slalom.gd"),
+	"rede": preload("res://scripts/reality/trials/mg_rede.gd"),
 	"equilibrio": preload("res://scripts/reality/trials/mg_equilibrio.gd"),
 	"barra": preload("res://scripts/reality/trials/mg_barra.gd"),
 	"sequencia": preload("res://scripts/reality/trials/mg_sequencia.gd"),

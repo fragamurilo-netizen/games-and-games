@@ -2,3 +2,9 @@
 *.import
 build/
 __pycache__/
+# estes vão com o jogo: dizem ao Godot para guardar as imagens da cena 3D comprimidas (BC7) e com versões menores prontas
+!assets/pbr/*.import
+!assets/humanos/makehuman/*.png.import
+!assets/textures/gente/*.import
+!assets/reality/fios/*.import
+!assets/reality/objetos/*.import

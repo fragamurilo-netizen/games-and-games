@@ -26,6 +26,8 @@ uniform sampler2D map_diff : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D map_nor_gl : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D map_arm : filter_linear_mipmap_anisotropic, repeat_enable;
 // Largura em metros, média linear do albedo, participação da cor e força da normal.
+instance uniform float reality_finish = 0.0;
+uniform bool studio_surface = false;
 uniform vec4 map_params = vec4(0.0);
 uniform sampler2D floor_contact : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform vec2 floor_span = vec2(0.0);
@@ -538,11 +540,22 @@ void fragment() {
 		float value = dot(dye, vec3(0.25, 0.60, 0.15));
 		vec3 grain = mix(vec3(value), dye, 0.28) / map_params.y;
 		albedo *= mix(vec3(1.0), clamp(grain, vec3(0.18), vec3(2.2)), map_params.z);
+		if (studio_surface) {
+			// Cor medida do revestimento com parte da direção de arte do cômodo.
+			albedo = mix(albedo, dye, 0.73);
+			metal_finish = arm.b;
+			r0 = arm.g;
+		}
 		ao *= arm.r;
 		if (pattern == 11 && metal > 0.35) {
 			metal_finish = mix(metal, arm.b, 0.25);
 		}
-		r0 = clamp(mix(r0, arm.g, 0.48), 0.11, 0.99);
+		if (cv_luz_liga > 0.5) {
+			// na casa cada acabamento guarda o próprio brilho; o mapa só diz onde ele muda
+			r0 = clamp(r0 + (arm.g - textureLod(map_arm, tex_uv, 12.0).g) * 1.15, 0.09, 1.0);
+		} else {
+			r0 = clamp(mix(r0, arm.g, 0.48), 0.11, 0.99);
+		}
 		if (rotate_pile) {
 			detail.xy = vec2(-detail.y, detail.x);
 		}
@@ -571,6 +584,26 @@ void fragment() {
 			albedo *= 1.0 - 0.14 * near * smoothstep(0.55, 0.15, tuft);
 		}
 	}
+	float brilho = 0.5;
+	if (cv_luz_liga > 0.5) {
+		if (pattern == 3 || pattern == 16 || pattern == 6) {
+			// nenhuma peça assenta no mesmo plano: cada uma devolve a janela num lugar um pouco diferente
+			vec2 peca = floor(uv / scale);
+			vec2 torto = (hash22(peca + 0.7) - 0.5) * (pattern == 6 ? 0.007 : 0.014);
+			n = normalize(n + T * torto.x + B * torto.y);
+			r0 = clamp(r0 + (hash12(peca + 1.9) - 0.5) * 0.07, 0.06, 1.0);
+			brilho = 0.56;
+		} else if (pattern == 1 || pattern == 13) {
+			brilho = 0.30;                         // tinta fosca e lã quase não espelham
+		} else if (pattern == 10) {
+			brilho = 0.36;
+		}
+		if (r0 < 0.7 && fw < 0.03 && pattern != 10 && pattern != 13) {
+			// mão, pano e poeira: o polido nunca é igual na peça inteira
+			float uso = fbm(uv * 2.7 + 11.0) - 0.47;
+			r0 = clamp(r0 + uso * 0.20 * (1.0 - r0), 0.06, 1.0);
+		}
+	}
 	// A rotação da peça transporta também o relevo e a escovação.
 	n = normalize(MODEL_NORMAL_MATRIX * n);
 	albedo *= COLOR.rgb * tint.rgb;
@@ -588,7 +621,12 @@ void fragment() {
 	albedo *= 1.0 - 0.35 * wet;
 	ALBEDO = albedo;
 	if (floor_span.x > 0.0) {
-		ao *= texture(floor_contact, grain_pos.xz / floor_span).r;
+		float contact = texture(floor_contact, grain_pos.xz / floor_span).r;
+		ao *= contact;
+		if (OUTPUT_IS_SRGB && reality_finish > 0.5) {
+			// A oclusão do modo de compatibilidade não afeta toda a luz direta.
+			ALBEDO *= mix(1.0,contact,0.62);
+		}
 	}
 	AO = ao;
 	AO_LIGHT_AFFECT = floor_span.x > 0.0 ? 0.80 : 0.5;
@@ -597,6 +635,7 @@ void fragment() {
 	}
 	ROUGHNESS = mix(r0, 0.12, wet);
 	METALLIC = metal_finish;
+	SPECULAR = mix(brilho, 0.5, wet);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	// Verniz conserva a fibra sob o reflexo. Aço segue a direção da escovação.
 	if (pattern == 24 || pattern == 4) {

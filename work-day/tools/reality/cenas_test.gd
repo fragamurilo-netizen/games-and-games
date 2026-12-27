@@ -51,7 +51,7 @@ func _ready() -> void:
 	s.acts.spoke.connect(func(l: Dictionary) -> void: said.append("%s: %s" % [s.cast[l["id"]].apelido, l["txt"]]))
 	var heads: Array = []
 	s.happened.connect(func(e: Dictionary) -> void:
-		if e["d"].has("cena"): heads.append([e["d"]["cena"], e["d"]["manchete"]]))
+		if e["d"].has("cena") and e["d"].has("manchete"): heads.append([e["d"]["cena"], e["d"]["manchete"]]))
 	s.run_until(3.0 * 1440.0 + 600.0)
 	var ended := 0
 	for d: Dictionary in Situations.cat["cenas"]:

@@ -51,9 +51,12 @@ func _ready() -> void:
 	var a: Node3D = g.avatars[0]
 	for w: Array in WHERE:
 		var runs: Array = []
+		var sl := -1
 		for key: Key in KEYS:
 			g.s.acts.drop(p)
-			var sl: int = g.s.space.free_slot(w[0], g.s.pos_at(p), g.s.rng)
+			# as quatro teclas saem da mesma vaga: entre duas camas, a tecla que aponta para a parede não anda mesmo
+			if sl < 0:
+				sl = g.s.space.free_slot(w[0], g.s.pos_at(p), g.s.rng)
 			if sl < 0:
 				print("sem vaga de ", w[0])
 				break
@@ -95,7 +98,7 @@ func _ready() -> void:
 			if r[1] > 6:
 				fails += 1
 				print("FALHA passou por dentro de móvel saindo de ", w[0])
-		if free < 2 and not runs.is_empty():
+		if free < 1 and not runs.is_empty():
 			fails += 1
 			print("FALHA preso em ", w[0])
 	print("OK" if fails == 0 else "%d falhas" % fails)

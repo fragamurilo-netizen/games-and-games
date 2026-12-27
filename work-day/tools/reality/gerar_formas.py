@@ -157,6 +157,37 @@ G("braco_gros", "Grossura do braço", "Braços", limb("shoulder", "elbow", ([6],
 G("antebraco", "Antebraços", "Braços", limb("elbow", "hand", ([7], [11]), .18, mid(.28, .32)))
 G("punho", "Punhos", "Braços", limb("elbow", "hand", ([7, 8], [11, 12]), .13, mid(.95, .14)))
 
+# ---- escultura de base: entra sempre (avatar_body.target_weights), não aparece no criador
+def sculpt(jaw, chin_w, chin_y, temple, thin):
+    """Tira a cabeça quadrada da malha base: testa que arredonda para a têmpora, mandíbula que afina até o queixo e
+    lábio com arco do cupido que afina até o canto."""
+    hd = np.clip(HEAD * 1.5, 0, 1); d = np.zeros((N, 3))
+    # testa: a quina vira curva (recua e entra), some antes do olho e atrás da orelha
+    up = S(.738, .782, Y) * (1 - S(.835, .875, Y)); front = S(.035, .085, Z)
+    out = np.clip(AX - .030, 0, None)
+    d[:, 0] -= SX * out * temple * up * S(.0, .06, Z) * hd
+    d[:, 2] -= np.minimum(out * out * 4.2, .009) * up * front * hd
+    # mandíbula: mais estreita quanto mais baixo, sem apertar o pescoço
+    low = 1 - S(.622, .700, Y); ahead = S(-.012, .055, Z) * S(.565, .612, Y)
+    d[:, 0] -= X * jaw * low * ahead * hd
+    c = np.exp(-((Y - .624) / .020) ** 2 - ((Z - .125) / .04) ** 2) * hd
+    d[:, 0] -= X * chin_w * c
+    k = np.exp(-(X / .024) ** 2 - ((Y - .621) / .015) ** 2 - ((Z - .13) / .035) ** 2) * hd
+    d[:, 1] -= chin_y * k; d[:, 2] += .0022 * k
+    # lábios: altura cheia no meio, metade perto do canto; dois picos e o vale do cupido
+    u = AX / .0245; dy = Y - .6613; near = np.exp(-(np.clip(np.abs(dy) - .011, 0, None) / .006) ** 2) * S(.125, .140, Z) * hd * (1 - S(1.05, 1.7, u))
+    keep = np.where(dy > 0, 1 - (1 - .56) * S(.30, .98, u), 1 - (1 - .52) * S(.22, .98, u)) * thin
+    d[:, 1] += dy * (keep - 1) * near
+    edge = np.exp(-((Y - .6700) / .0034) ** 2) * S(.148, .154, Z) * hd
+    d[:, 1] += (.0013 * np.exp(-((AX - .0058) / .0030) ** 2) - .0013 * np.exp(-(X / .0026) ** 2)) * edge
+    d[:, 2] += .0006 * np.exp(-((AX - .0050) / .0030) ** 2) * edge
+    # canto da boca entra de leve: acaba a boca de sapo
+    d += np.stack([-SX * .0012, 0 * X, 0 * X - .0008], 1) * (np.exp(-((AX - .0245) / .006) ** 2 - (dy / .006) ** 2) * S(.120, .135, Z) * hd)[:, None]
+    for sd, ix in EYE.items(): d[ix] = 0
+    return d
+BASE = {"base_f": sculpt(.115, .09, .0032, .105, .94), "base_m": sculpt(.070, .045, .0030, .095, .97)}
+F.update({k: (k, "", d, -d) for k, d in BASE.items()})
+
 tri = np.array(m["partes"]["pele"]["tri"]).reshape(-1, 3); pv = np.array(m["partes"]["pele"]["v"]); T = pv[tri]
 def nor(Q): a = Q[T]; n = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); return n, np.linalg.norm(n, axis=1)
 n0, l0 = nor(P); ok = l0 > 1e-9
@@ -164,12 +195,12 @@ index, blob, off = {}, bytearray(), 0; conf = {"_doc": "Formas extras do criador
 rt = np.dtype([("i", "<u2"), ("d", "<i2", 3)])
 for k, (nome, grupo, dp, dn) in F.items():
     worst = 1.0
-    for pole, d in (("menos", dn), ("mais", dp)):
+    for pole, d in ((("mais", dp),) if k in BASE else (("menos", dn), ("mais", dp))):
         n1, l1 = nor(P + d); c = (n0 * n1).sum(1)[ok] / (l0[ok] * np.maximum(l1[ok], 1e-12)); worst = min(worst, float(c.min())); flips = int((c < 0).sum()); bad += flips
         if flips: print("VIRA", k, pole, flips)
         ix = np.nonzero(np.abs(d).max(1) > 2.6e-5)[0]; r = np.zeros(len(ix), rt); r["i"] = ix; r["d"] = np.round(d[ix] / 5e-5)
         index["vig/%s-%s" % (k, pole)] = [off, len(ix)]; blob += r.tobytes(); off += len(ix)
-    conf["formas"][k] = {"nome": nome, "grupo": grupo}
+    if k not in BASE: conf["formas"][k] = {"nome": nome, "grupo": grupo}
     print("%-15s %-12s vértices %5d desloc. máx %.1f mm giro mín %.2f" % (k, grupo, len(ix), np.linalg.norm(dp, axis=1).max() * 1000, worst))
 os.makedirs(R + "assets/reality/corpos", exist_ok=True)
 open(R + "assets/reality/corpos/formas.bin", "wb").write(bytes(blob))

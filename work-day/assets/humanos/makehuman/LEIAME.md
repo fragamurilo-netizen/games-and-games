@@ -34,3 +34,18 @@ MakeHuman (hm08-mh_system_CC0, https://github.com/Makehuman-2/MH2_Asset_Reposito
 - Cabelos extras do pacote da comunidade (legacy-community_hair_pack1_CC0, mesmo repositório, CC0):
   blunt_bob, bob com franja, bob curvo, bob invertido, coque solto, trança francesa, hair_05, curto
   bagunçado. Gerar: `python3 tools/content/gerar_makehuman_texturas.py <assets do sistema> <pacote de cabelos>`.
+
+## Cabeça fina, expressões, boca e cabelos em fitas
+
+Vieram do jogo Podium, deste mesmo repositório (mesma malha base): `alvos.*` (com `realista/*` e `musculos/*`, esculpidos a
+partir do Human Base Meshes da Blender Studio, CC0), `rosto_fino.*`, `expressoes.*`, `boca.*`, `cabelos.*`, `cabelos_afro.*` e
+`cartao_fios.png`. Todos são gerados por scripts de lá (`tools/content/`), sobre ativos CC0 do MakeHuman.
+
+`pele_relevo_*.png`, `pele_zonas.png`, `musculos.png` e `pele_fina.png` também vêm do Podium: são mapas calculados pelos scripts
+de lá (`gerar_pele.py`, `gerar_musculos.py`) sobre a mesma malha CC0, sem nenhuma foto.
+
+## Relevo do elenco de Vigiados
+
+Os seis mapas `relevo_*.png` usam os difusos de pele por faixa etária do pacote [hm08-mh_system_CC0.zip](https://github.com/Makehuman-2/MH2_Asset_Repository_CCO/releases/download/CC0/hm08-mh_system_CC0.zip) do MakeHuman, com licença CC0. SHA-256 do pacote `344e7caee49f3b39d4c5474f32157ea819ff10a40edebd65c259e7d7e8cc3986`.
+
+Para reproduzir, extraia o pacote e rode `godot --headless --script tools/content/relevo_pele.gd -- /caminho/assets/skins` na raiz do jogo. O gerador retira a luminância de baixa frequência e limita descontinuidades. O material usa um canal de 8 bits por texel, na resolução nativa de 2048 × 2048, com mipmaps. As seis camadas ocupam cerca de 32 MiB juntas na GPU. Os mapas de pigmento e o editor de cor permanecem independentes.

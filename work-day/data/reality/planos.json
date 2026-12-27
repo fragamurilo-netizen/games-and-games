@@ -1,0 +1,13 @@
+[
+ {"id":"perguntar_vida","pre":[],"efeito":"vinculo","custo":1.05,"risco":0.06,"traco":"empatia"},
+ {"id":"piada","pre":[],"efeito":"vinculo","custo":1.08,"risco":0.22,"traco":"humor"},
+ {"id":"pedir_desculpa","pre":["atrito"],"efeito":"paz","custo":0.68,"risco":0.28,"traco":"reconhece_erro"},
+ {"id":"reconciliar","pre":["atrito"],"efeito":"paz","custo":0.75,"risco":0.15,"traco":"perdao"},
+ {"id":"ajudar_tarefa","pre":["paz"],"efeito":"confianca","custo":1.35,"risco":0.02,"traco":"trabalho_grupo"},
+ {"id":"desabafar","pre":["vinculo","paz"],"efeito":"confianca","custo":0.98,"risco":0.5,"traco":"vulnerabilidade"},
+ {"id":"sondar","pre":["paz"],"efeito":"leitura","custo":1.12,"risco":0.13,"traco":"leitura_social"},
+ {"id":"falar_estrategia","pre":["vinculo","paz"],"efeito":"leitura","custo":0.8,"risco":0.45,"traco":"int_estrategica"},
+ {"id":"propor_alianca","pre":["leitura","confianca","paz"],"efeito":"alianca","custo":1.0,"risco":0.48,"traco":"lideranca"},
+ {"id":"combinar_voto","pre":["leitura","paz","eleicao"],"efeito":"voto","custo":1.0,"risco":0.62,"traco":"persuasao"},
+ {"id":"questionar_voto","pre":["suspeita"],"efeito":"esclarecer","custo":0.9,"risco":0.55,"traco":"autoconfianca"}
+]

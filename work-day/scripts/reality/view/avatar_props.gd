@@ -1,7 +1,11 @@
 extends Node3D
+
+
 ## Objetos que aparecem nas mãos conforme a pose (anim.items): copo, garfo, espátula, frigideira,
 ## prato, esponja, escova, halter, vassoura, roupa, cartas, fone, caixa da prova. Malhas feitas por
 ## código e divididas por todos. Fica dentro do esqueleto, então usa as coordenadas dele.
+
+const Models := preload("res://scripts/reality/view/prop_models.gd")
 
 static var _meshes: Dictionary = {}
 var _nodes: Dictionary = {}
@@ -18,6 +22,13 @@ func sync(a: Object) -> void:
 		else:
 			key = "%s%d" % [id, it[1]]
 			xf = a.palm_at(a._cur_rot, a._cur_root, int(it[1]))
+		var opts: Dictionary = it[2] if it.size() > 2 else {}
+		if opts.has("index"):
+			key += str(opts.index)
+		if opts.has("side"):
+			var palm: Vector3 = a.palm_at(a._cur_rot, a._cur_root, opts.side).origin
+			var weight := lerpf(1.0, float(opts.weight), smoothstep(0.0, 1.0, a._blend))
+			xf.origin += (palm - (opts.grip as Vector3)) * weight
 		if not xf.is_finite():
 			continue
 		used[key] = true
@@ -44,7 +55,6 @@ func sync(a: Object) -> void:
 				n = j
 			else:
 				var mi := MeshInstance3D.new()
-				mi.mesh = mesh(id)
 				mi.layers = HumanBuilder.BODY_LAYER
 				n = mi
 				if id.begins_with("cigarro"):
@@ -57,6 +67,19 @@ func sync(a: Object) -> void:
 			for f: Node in n.get_children():
 				if f is CPUParticles3D and is_inside_tree():
 					(f as CPUParticles3D).emitting = true
+		if _nodes[key] is MeshInstance3D:
+			var held := _nodes[key] as MeshInstance3D
+			var asset := mesh(id, a.lod > 0)
+			if held.mesh != asset:
+				held.mesh = asset
+			if id.begins_with("pf"):
+				held.set_instance_shader_parameter("porcao", 1.0 - clampf(a.meal.progress, 0.0, 1.0))
+			elif id in ["taca", "caipirinha", "copo"]:
+				var cycle: float = a.pose_t / (3.9 + 0.7 * a._var)
+				var amount := floorf(cycle) + smoothstep(0.24, 0.45, fposmod(cycle, 1.0))
+				held.set_instance_shader_parameter("bebido", 0.94 * (1.0 - exp(-amount * 0.21)))
+			elif opts.has("spoon"):
+				held.set_instance_shader_parameter("colher", opts.spoon)
 		(_nodes[key] as Node3D).transform = xf
 		if _nodes[key] is CPUParticles3D:
 			(_nodes[key] as CPUParticles3D).emitting = true
@@ -132,17 +155,6 @@ static func _mat(hex: String, rough := 0.6, metal := 0.0) -> StandardMaterial3D:
 	return m
 
 
-## Junta primitivas numa malha só: [[mesh, transform, material], ...].
-static func _join(parts: Array) -> ArrayMesh:
-	var out := ArrayMesh.new()
-	for q: Array in parts:
-		var st := SurfaceTool.new()
-		st.append_from(q[0], 0, q[1])
-		st.set_material(q[2])
-		st.commit(out)
-	return out
-
-
 ## Muitas cópias da mesma peça numa superfície só.
 static func _many(m: Mesh, xs: Array, mat: Material) -> Array:
 	var st := SurfaceTool.new()
@@ -160,14 +172,13 @@ static func _grain(sx: float, sy: float) -> SphereMesh:
 	return s
 
 
-## Prato feito de verdade: monte de grãos, molho, carne tostada, folha e rodela.
-static func _plate(kind: int) -> Array:
+static func _plate(kind: int, distant: bool) -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = 90 + kind
-	var P: Array = [[_cyl(0.075, 0.122, 0.014, 40), Transform3D(Basis(), Vector3(0, -0.004, 0)), _mat("#f5f2ea", 0.12)], [_cyl(0.078, 0.078, 0.003, 40), Transform3D(Basis(), Vector3(0, 0.003, 0)), _mat("#ece7db", 0.18)]]
+	var P: Array = []
 	var heap := func(at: Vector2, rad: float, hgt: float, n: int, sz: float) -> Array:
 		var xs: Array = []
-		for i in n:
+		for i in (maxi(6, n / 8) if distant else n):
 			var d := sqrt(r.randf()) * rad
 			var a := r.randf() * TAU
 			var y := hgt * sqrt(maxf(0.0, 1.0 - pow(d / rad, 2.0))) * r.randf_range(0.72, 1.0)
@@ -240,6 +251,16 @@ static func _plate(kind: int) -> Array:
 	return P
 
 
+static func _join(parts: Array) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for q: Array in parts:
+		var st := SurfaceTool.new()
+		st.append_from(q[0], 0, q[1])
+		st.set_material(q[2])
+		st.commit(out)
+	return out
+
+
 static func _cyl(r0: float, r1: float, h: float, sides := 20) -> CylinderMesh:
 	var c := CylinderMesh.new()
 	c.top_radius = r1
@@ -265,9 +286,30 @@ static func _ball(r: float) -> SphereMesh:
 	return s
 
 
-static func mesh(id: String) -> Mesh:
-	if _meshes.has(id):
-		return _meshes[id]
+static func mesh(id: String, distant := false) -> Mesh:
+	var key := id + "@longe" if distant else id
+	if _meshes.has(key):
+		return _meshes[key]
+	var model := Models.new().build(id, distant)
+	if model == null:
+		_meshes[key] = _simple(id)
+		return _meshes[key]
+	if id in ["pf0", "pf1", "pf2", "pf3"]:
+		for part: Array in _plate(int(id.right(1)), distant):
+			var st := SurfaceTool.new()
+			st.append_from(part[0], 0, part[1])
+			var material := ShaderMaterial.new()
+			material.shader = preload("res://assets/shaders/reality_porcao.gdshader")
+			material.set_shader_parameter("albedo", part[2].albedo_color)
+			material.set_shader_parameter("rugosidade", part[2].roughness)
+			st.set_material(material)
+			st.commit(model)
+	_meshes[key] = model
+	return model
+
+
+static func _simple(id: String) -> Mesh:
+	## Objetos que prop_models.gd não tem.
 	var P: Array = []
 	var I := Transform3D.IDENTITY
 	var along := Basis(Vector3.RIGHT, PI * 0.5)        # cilindro deitado no eixo Z
@@ -278,7 +320,7 @@ static func mesh(id: String) -> Mesh:
 			glass.albedo_color.a = 0.34
 			P = [[_cyl(0.026, 0.034, 0.1), I, glass], [_cyl(0.024, 0.029, 0.062), Transform3D(Basis(), Vector3(0, -0.014, 0)), _mat("#d9660f", 0.25)]]
 		"pf0", "pf1", "pf2", "pf3":
-			P = _plate(int(id.right(1)))
+			P = _plate(int(id.right(1)), false)
 		"cigarro", "cigarro_d":
 			var dir := 1.0 if id == "cigarro" else -1.0
 			var deit := Basis(Vector3.BACK, PI * 0.5)
@@ -436,5 +478,4 @@ static func mesh(id: String) -> Mesh:
 				P.append([_ball(0.006), Transform3D(Basis(), Vector3(0.69 + 0.035 * (k % 3), 0.040 if k < 3 else -0.040, 0.030)), _mat("#d9d9d9", 0.2, 0.9)])
 		_:
 			P = [[_ball(0.02), I, _mat("#ffffff")]]
-	_meshes[id] = _join(P)
-	return _meshes[id]
+	return _join(P)

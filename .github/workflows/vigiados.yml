@@ -66,6 +66,17 @@ jobs:
           {"nome": "som-voz", "cmd": "cego 600 audio_test -- --parte=voz"},
           {"nome": "planta", "cmd": "cego 600 house_test"},
           {"nome": "corpos", "cmd": "cego 900 avatar_test"},
+          {"nome": "pes", "cmd": "cego 900 pes_test"},
+          {"nome": "camera", "cmd": "cego 900 camera_test --fixed-fps 30"},
+          {"nome": "apresentacao", "cmd": "cego 900 apresentacao_test --fixed-fps 30"},
+          {"nome": "apresentacao-participante", "cmd": "cego 900 apresentacao_test --fixed-fps 30 -- --modo=participante"},
+          {"nome": "acoes", "cmd": "cego 600 acts_test"},
+          {"nome": "cenas", "cmd": "cego 900 cenas_test"},
+          {"nome": "controle", "cmd": "cego 600 controle_test --fixed-fps 30"},
+          {"nome": "movel", "cmd": "cego 600 movel_test --fixed-fps 20"},
+          {"nome": "passo", "cmd": "cego 600 passo_test --fixed-fps 30"},
+          {"nome": "sair", "cmd": "cego 60 sair_test"},
+          {"nome": "medidor", "cmd": "cego 300 desempenho_test"},
           {"nome": "temporadas-1", "massa": 1000},
           {"nome": "temporadas-2", "massa": 21000},
           {"nome": "temporadas-3", "massa": 41000}
@@ -174,6 +185,7 @@ jobs:
         run: |
           mkdir -p build/windows
           timeout 900 godot --headless --path . --export-release Windows "build/windows/Vigiados.exe" 2>&1 | tail -20
+          cp LEIA-ME.txt build/windows/
           ls -la build/windows; test -s build/windows/Vigiados.exe && test -s build/windows/Vigiados.pck
       - name: O pacote abre e começa uma temporada
         run: |

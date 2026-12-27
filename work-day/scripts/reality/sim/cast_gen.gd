@@ -7,21 +7,28 @@ const WARDROBE := "res://scripts/reality/view/avatar_wardrobe.gd"
 
 var rng: RandomNumberGenerator
 var used: Dictionary = {}
+var ages: Array = []
+const Routine = preload("res://scripts/reality/sim/routine.gd")
 static var _wd: Script = null
 
 
 func make(n: int, tema: String, r: RandomNumberGenerator, fixed: Array = []) -> Array:
 	rng = r
+	used.clear()
+	ages = _distribution(n, tema)
 	var out: Array = []
 	for i in n:
 		var p: RefCounted
 		if i < fixed.size():
 			p = from_card(fixed[i])
 			used[p.apelido] = true
+			used["prof_" + p.profissao] = true
+			used[p.sexo + "_" + str(p.looks.get("biotipo", ""))] = true
 		else:
 			p = _person("f" if i % 2 == 0 else "m", tema, i)
 		p.id = i
 		out.append(p)
+	if _wd != null: preload("res://scripts/reality/view/cast_style.gd").cast(out, fixed.size())
 	# ordem dos ids embaralhada dá quartos e lugares variados
 	for p: RefCounted in out:
 		p.init_state(n)
@@ -32,7 +39,7 @@ func make(n: int, tema: String, r: RandomNumberGenerator, fixed: Array = []) -> 
 static func card(p: RefCounted) -> Dictionary:
 	## Ficha exportável (elencos, favoritos, mods).
 	return {"nome": p.nome, "apelido": p.apelido, "sexo": p.sexo, "idade": p.idade, "cidade": p.cidade, "uf": p.uf, "regiao": p.regiao, "profissao": p.profissao,
-		"orientacao": p.orientacao, "taken": p.taken, "bio": p.bio.duplicate(true), "traits": p.traits.duplicate(), "skills": p.skills.duplicate(), "voz": p.voz.duplicate(), "looks": HM._enc(p.looks)}
+		"orientacao": p.orientacao, "smoker": p.smoker, "toler": p.toler, "taken": p.taken, "bio": p.bio.duplicate(true), "traits": p.traits.duplicate(), "skills": p.skills.duplicate(), "voz": p.voz.duplicate(), "looks": HM._enc(p.looks)}
 
 
 func from_card(c: Dictionary) -> RefCounted:
@@ -40,7 +47,7 @@ func from_card(c: Dictionary) -> RefCounted:
 	for k: String in c:
 		if k in p:
 			p.set(k, HM.dec(c[k]) if c[k] is Dictionary else c[k])
-	p.idade = maxi(21, int(p.idade))
+	p.idade = maxi(22, int(p.idade))
 	return p
 
 
@@ -54,6 +61,31 @@ func g(s: String, sexo: String) -> String:
 	return s.replace("{o}", "a" if sexo == "f" else "o").replace("{ele}", "ela" if sexo == "f" else "ele").replace("{del}", "dela" if sexo == "f" else "dele")
 
 
+func _distribution(n: int, theme: String) -> Array:
+	var bands := [[22, 27], [22, 29], [26, 35], [27, 39], [31, 41], [35, 44], [42, 51], [46, 58], [60, 69], [70, 82]]
+	match theme:
+		"veteranos": bands = [[46, 54], [50, 59], [58, 67], [66, 76], [71, 82]]
+		"sessenta": bands = [[60, 65], [62, 69], [66, 71], [69, 77], [74, 82]]
+		"geracoes": bands = [[22, 33], [34, 46], [47, 59], [60, 69], [70, 82]]
+	var shuffled := []
+	for i in n:
+		shuffled.insert(rng.randi_range(0, i), bands[i % bands.size()])
+	return shuffled
+
+
+func _profession(catalog: Array, age: Array) -> Dictionary:
+	var candidates := []
+	var available := []
+	for pr: Dictionary in catalog:
+		if pr.idade[1] < age[0] or pr.idade[0] > age[1]: continue
+		candidates.append(pr)
+		if not used.has("prof_" + pr.f) and not used.has("prof_" + pr.m):
+			available.append(pr)
+	var choice: Dictionary = pick(candidates if available.is_empty() else available)
+	used["prof_" + choice.f] = true
+	return choice
+
+
 func _person(sexo: String, tema: String, i: int) -> RefCounted:
 	var db: RefCounted = Defs.db()
 	var el: Dictionary = db.elenco
@@ -65,18 +97,10 @@ func _person(sexo: String, tema: String, i: int) -> RefCounted:
 			break
 	used[p.apelido] = true
 	p.nome = p.apelido + " " + str(pick(el["sobrenomes"]))
-	var pr: Dictionary = pick(el["profissoes"])
-	for k in 20:
-		if not used.has("prof_" + str(pr["f"])):
-			break
-		pr = pick(el["profissoes"])
-	used["prof_" + str(pr["f"])] = true
+	var range_age: Array = ages[i] if i < ages.size() else pick(_distribution(10, tema))
+	var pr := _profession(el.profissoes, range_age)
 	p.profissao = pr[sexo]
-	var lo := int(pr["idade"][0])
-	var hi := int(pr["idade"][1])
-	p.idade = clampi(roundi(lo + absf(rng.randfn(0.0, 0.42)) * (hi - lo)), maxi(lo, 21), hi)
-	if tema == "veteranos":
-		p.idade = rng.randi_range(45, 68)
+	p.idade = rng.randi_range(maxi(int(pr.idade[0]), range_age[0]), mini(int(pr.idade[1]), range_age[1]))
 	var cd: Array = pick(el["cidades"])
 	p.cidade = cd[0]
 	p.uf = cd[1]
@@ -114,13 +138,6 @@ func _person(sexo: String, tema: String, i: int) -> RefCounted:
 				p.traits[k] = clampf(p.traits[k] + float(src[k]), 0.03, 0.97)
 	for k: String in pr["sk"]:
 		p.skills[k] = clampf(p.skills[k] + float(pr["sk"][k]), 0.05, 0.98)
-	if sexo == "m":
-		p.skills["forca"] = clampf(p.skills["forca"] + 0.1, 0.0, 0.98)
-	else:
-		p.skills["equilibrio"] = clampf(p.skills["equilibrio"] + 0.07, 0.0, 0.98)
-	var old := maxf(0.0, p.idade - 38) * 0.008
-	for k: String in ["forca", "resistencia", "agilidade"]:
-		p.skills[k] = clampf(p.skills[k] - old, 0.05, 0.98)
 	var hob: Array = []
 	while hob.size() < 3:
 		var h: Variant = pick(el["hobbies"])
@@ -144,6 +161,12 @@ func _person(sexo: String, tema: String, i: int) -> RefCounted:
 		"giria": clampf(0.75 - (p.idade - 21) * 0.015 + rng.randfn(0, 0.15), 0.0, 1.0), "verboso": clampf(p.t("extroversao") + rng.randfn(0, 0.12), 0.0, 1.0),
 		"humor": p.t("humor"), "palavrao": clampf(0.2 + p.t("agressividade") * 0.5 - p.t("autocontrole") * 0.3 + rng.randfn(0, 0.1), 0.0, 0.8),
 		"bordao": pick(el["bordoes"]), "vicio": pick(el["vicios"]), "tom": clampf(rng.randfn(0.66 if sexo == "f" else 0.32, 0.1), 0.05, 0.95), "ritmo": clampf(0.5 + (p.t("extroversao") - 0.5) * 0.5 + rng.randfn(0, 0.1), 0.1, 0.95)}
+	var stories: Dictionary = preload("res://scripts/reality/sim/production.gd").config()
+	p.bio["financeiro"] = stories["destino"].get(motivo["id"], p.bio["sonho"])
+	for dimension: String in stories["trajetorias"]:
+		var choice: Array = pick(stories["trajetorias"][dimension])
+		p.bio[dimension] = choice[0]
+		p.traits[choice[1]] = clampf(float(p.traits[choice[1]]) + float(choice[2]), 0.03, 0.97)
 	p.bio["bordao"] = p.voz["bordao"]
 	p.looks = _looks(p, str(pr["f"]), str(pr["classe"]))
 	# o sobrenome acompanha a origem que o corpo mostra
@@ -151,6 +174,7 @@ func _person(sexo: String, tema: String, i: int) -> RefCounted:
 		var sn := str(_wd.Persona.surname(p.looks["ancestralidade"], p.uf, p.nome.trim_prefix(p.apelido + " "), rng))
 		if sn != "":
 			p.nome = p.apelido + " " + sn
+	Routine.identity(p, rng)
 	return p
 
 
@@ -158,8 +182,17 @@ func _looks(p: RefCounted, prof := "", classe := "") -> Dictionary:
 	if _wd == null and ResourceLoader.exists(WARDROBE):
 		_wd = load(WARDROBE)
 	if _wd != null:
-		var d: Dictionary = _wd.random_looks(p.sexo, p.idade, rng, {"uf": p.uf, "regiao": p.regiao, "profissao": prof, "classe": classe, "traits": p.traits})
+		var build := ""
+		if not ages.is_empty():
+			var pool := []
+			for option: Array in _wd.data().aparencia.corpos[p.sexo]:
+				if not used.has(p.sexo + "_" + option[0]): pool.append(option[0])
+			if not pool.is_empty():
+				build = pick(pool)
+				used[p.sexo + "_" + build] = true
+		var d: Dictionary = _wd.random_looks(p.sexo, p.idade, rng, {"uf": p.uf, "regiao": p.regiao, "profissao": prof, "classe": classe, "traits": p.traits, "corpo": build})
 		d["musculo"] = clampf(lerpf(float(d.get("musculo", 0.3)), p.skills["forca"], 0.45), 0.05, 0.9)
+		if d.get("corpo") is Dictionary: d["corpo"]["musculo"] = d["musculo"]
 		return d
 	return {"altura": 1.7, "peso": 0.45, "musculo": 0.3, "pele": "#c68a63", "cabelo": "curto", "cabelo_cor": "#1b1410", "blusa": "camiseta", "cor_blusa": "#2c3e50", "calca": "calca_jeans", "cor_calca": "#1c2833", "calcado": "tenis"}
 
@@ -175,6 +208,8 @@ func compat(a: RefCounted, b: RefCounted) -> float:
 	for h: String in a.bio.get("hobbies", []):
 		if h in b.bio.get("hobbies", []):
 			x += 0.1
+	if a.bio.has("treino") and a.bio.treino == b.bio.get("treino"): x += 0.065
+	if a.bio.get("comida", "") != "" and a.bio.comida == b.bio.get("comida"): x += 0.045
 	if a.regiao == b.regiao:
 		x += 0.05
 	if a.bio.get("musica") == b.bio.get("musica"):
@@ -208,7 +243,7 @@ func _relations(cast: Array, tema: String) -> void:
 			r[Defs.RECI] = 0.35
 			r[Defs.INTI] = 0.02
 			if can_attract(a, b):
-				var ag := maxf(0.0, absf(a.idade - b.idade) - 6.0) * 0.03
+				var ag := minf(0.23, maxf(0.0, absf(a.idade - b.idade) - 6.0) * (0.018 - 0.012 * a.t("flexibilidade")))
 				r[Defs.ATRA] = clampf(rng.randfn(0.07, 0.165) + (b.t("carisma") - 0.5) * 0.3 + (c - 0.5) * 0.3 - ag, 0.0, 0.75)
 			a.rel[b.id] = r
 	# temas com laços anteriores ao programa

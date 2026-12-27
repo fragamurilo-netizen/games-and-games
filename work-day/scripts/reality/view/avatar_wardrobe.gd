@@ -1,4 +1,7 @@
 extends RefCounted
+
+
+const Atelier = preload("res://scripts/reality/view/atelier.gd")
 ## Aparência e guarda-roupa do elenco. `random_looks` inventa uma pessoa (rosto, pele, cabelo, corpo,
 ## barba, óculos, brincos, estilo) e `outfit` veste essa pessoa para uma ocasião. Tudo sai de
 ## data/reality/roupas.json e do gerador de anatomia que já existe (Anatomy.generate).
@@ -6,6 +9,45 @@ extends RefCounted
 const OCCASIONS := ["casual", "festa", "pijama", "banho", "treino", "prova"]
 const PATH := "res://data/reality/roupas.json"
 const Persona = preload("res://scripts/reality/view/avatar_persona.gd")
+
+## Cortes da moda por fio e por sexo. Entram só em parte do elenco, e nunca em quem a profissão ou a idade pedem outro.
+const CUTS := {
+	"liso": {"f": ["liso_repartido", "chanel_lateral", "clavicut", "pixie_lateral", "bob_frances", "escova_longa"], "m": ["topete_lateral", "corte_italiano", "curto_irregular", "slick_back", "crop_reto"]},
+	"ondulado": {"f": ["camadas", "ondas_praia", "bob_onda", "wolf_cut", "butterfly", "franja_cortina"], "m": ["curto_irregular", "corte_italiano", "topete_lateral", "bro_flow"]},
+	"cacheado": {"f": ["shag_cacheado", "anelado", "cachos_degrade"], "m": ["taper_cacheado", "cachos_degrade", "burst_fade"]},
+	"crespo": {"f": ["black_redondo", "crespo_medio", "anelado"], "m": ["high_top", "burst_fade", "crespo_medio"]}
+}
+const PLAIN := ["careca", "raspado", "militar"]
+const BUILD_NAMES := {"velocista": "Velocista", "remadora": "Remo", "longilinea": "Longilíneo", "compacta": "Compacto", "nadador": "Natação", "potente": "Potência", "corredor": "Fundo", "robusto": "Robusto"}
+const SILHOUETTES := {
+	"velocista": {"quadril": 0.3, "perna": 0.43, "cintura": -0.27},
+	"remadora": {"ombros": 0.49, "m_bracos": 0.54, "m_peito": 0.26},
+	"longilinea": {"quadril": -0.18, "cintura": -0.25, "perna": 0.09},
+	"compacta": {"ombros": 0.31, "cintura": 0.37, "quadril": 0.31},
+	"nadador": {"ombros": 0.66, "m_peito": 0.6, "cintura": -0.36},
+	"potente": {"ombros": 0.67, "m_bracos": 0.74, "m_peito": 0.68, "cintura": 0.28},
+	"corredor": {"perna": 0.27, "braco": -0.2, "cintura": -0.33},
+	"robusto": {"cintura": 0.44, "barriga": 0.38, "ombros": 0.35, "m_bracos": 0.34}}
+const SHAPES := {
+	"velocista": {"panturrilha": 0.51, "coxa": 0.64, "flanco": -0.28, "deltoide": 0.21},
+	"remadora": {"costas": 0.54, "deltoide": 0.59, "trapezio": 0.25, "antebraco": 0.44},
+	"longilinea": {"pernas_comp": 0.63, "bracos_comp": 0.31, "flanco": -0.28, "antebraco": -0.21},
+	"compacta": {"pernas_comp": -0.37, "trapezio": 0.21, "coxa": 0.44, "flanco": 0.33},
+	"nadador": {"costas": 0.66, "deltoide": 0.54, "peitoral": 0.41, "bracos_comp": 0.3},
+	"potente": {"coxa": 0.56, "deltoide": 0.58, "trapezio": 0.62, "braco_gros": 0.53, "barriga_alta": 0.29},
+	"corredor": {"pernas_comp": 0.52, "panturrilha": 0.36, "deltoide": -0.15, "braco_gros": -0.27},
+	"robusto": {"barriga_baixa": 0.4, "peitoral": 0.38, "braco_gros": 0.39, "panturrilha": 0.45},
+	"magra": {"deltoide": -0.18, "antebraco": -0.2, "coxa": -0.24, "peitoral": -0.22},
+	"esbelta": {"pernas_comp": 0.36, "barriga_alta": -0.22, "flanco": -0.14},
+	"atletica": {"deltoide": 0.39, "panturrilha": 0.38, "coxa": 0.42, "costas": 0.24, "antebraco": 0.28},
+	"curvilinea": {"culote": 0.43, "barriga_baixa": 0.24, "coxa": 0.38, "busto_sep": 0.28},
+	"gorda": {"flanco": 0.4, "braco_gros": 0.3, "barriga_baixa": 0.46, "culote": 0.27},
+	"magro": {"pescoco_gros": -0.2, "braco_gros": -0.24, "deltoide": -0.21, "coxa": -0.18},
+	"definido": {"peitoral": 0.33, "trapezio": 0.31, "panturrilha": 0.38, "deltoide": 0.36},
+	"fortao": {"deltoide": 0.48, "trapezio": 0.52, "antebraco": 0.45, "pescoco_gros": 0.37, "coxa": 0.37},
+	"barriga": {"flanco": 0.33, "barriga_baixa": 0.45, "barriga_alta": 0.49, "ombro_caido": 0.3},
+	"gordo": {"flanco": 0.45, "barriga_baixa": 0.55, "pescoco_gros": 0.25, "braco_gros": 0.31}
+}
 
 static var _data: Dictionary = {}
 
@@ -31,6 +73,7 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 	var p := Anatomy.generate(rng, sexo, idade)
 	p["sexo"] = sexo
 	p["idade"] = idade
+	p["colecao"] = true
 	p["nome"] = "vg_%d" % rng.randi()
 	# origem: perfis com mais contraste que a média, para o elenco mostrar o Brasil inteiro
 	var anc := _ancestry(Persona.origins(ctx), rng)
@@ -67,25 +110,40 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 		v += 0.62 * type_k * float(type.get(k, 0.0))
 		if k in ["olhos_dist", "orelhas", "orelhas_abertas", "olhos_incl", "sobrancelha_osso"]:
 			v *= 0.7       # nesses, o extremo vira caricatura
+		elif k in ["boca_larg", "queixo", "mandibula"]:
+			v = v * 0.6 - (0.12 if sexo == "f" and k != "boca_larg" else 0.0)      # boca e queixo largos demais endurecem o rosto
 		# passa de leve do comum e quase nunca chega à ponta do controle, que é coisa do editor
-		face[k] = 0.78 * tanh(v * 1.05)
+		face[k] = 1.02 * tanh(v * 1.15)
 	face["olhos_cor"] = Anatomy._pick_eye_color(rng, anc, {}, {})
 	if Color.html(hue).v > 0.52 and rng.randf() < 0.55:
 		face["olhos_cor"] = ["#5d84a8", "#5b7a46", "#80602e", "#7d8a92"][rng.randi_range(0, 3)]
 	face["sobrancelha_grossa"] = clampf(rng.randfn(0.25 if sexo == "m" else -0.1, 0.4), -0.9, 1.0)
 	p["rosto"] = face
+	var fine := {}
+	for k: String in type.get("formas", {}):
+		fine[k] = type_k * float(type["formas"][k])
 	p["olhos_cor"] = face["olhos_cor"]
 	p["estilo"] = Persona.style(sexo, idade, ctx, rng)
 	# corpo: magro, forte, médio, gordo... e o trabalho que exige do corpo aparece nele
-	var build: Array = _weighted((A["corpos"] as Dictionary)[sexo], rng, 1)
+	var builds: Array = A["corpos"][sexo]
+	var build: Array = _weighted(builds, rng, 1)
 	if str(ctx.get("profissao", "")) in Persona.data()["forte"]:
 		for i in 6:
 			if float(build[3]) >= 0.4 or float(build[2]) < 0.3 and sexo == "f":
 				break
 			build = _weighted((A["corpos"] as Dictionary)[sexo], rng, 1)
+	for choice: Array in builds:
+		if choice[0] == str(ctx.get("corpo", "")):
+			build = choice
+			break
 	var fat := clampf(float(build[2]) + rng.randfn(0.0, 0.05) + maxf(0.0, idade - 40) * 0.003, 0.05, 1.0)
 	var mus := clampf(float(build[3]) + rng.randfn(0.0, 0.06) - maxf(0.0, idade - 50) * 0.006, 0.1, 1.0)
 	var body: Dictionary = p["corpo"]
+	var z := float(body.get("altura_z", 0.0))
+	var stature := clampf(z * 1.18, -3.15, 3.15)
+	body.altura_z = stature
+	p.altura = clampf(Anatomy.height_for(sexo, idade, stature), 1.4, 2.1)
+	fat = clampf(0.45 + 1.09 * (fat - 0.45), 0.05, 1.0)
 	body["gordura"] = fat
 	body["musculo"] = mus
 	body["barriga"] = clampf(float(body.get("barriga", 0.0)) * 0.6 + (fat - 0.45) * 1.2, -0.8, 1.0)
@@ -100,6 +158,7 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 		body["ombros"] = 0.6
 		body["m_peito"] = 0.8
 		body["m_bracos"] = 0.9
+	body.merge(SILHOUETTES.get(build[0], {}), true)
 	p["corpo"] = body
 	p["peso"] = fat
 	p["musculo"] = mus
@@ -119,18 +178,20 @@ static func random_looks(sexo: String, idade: int, rng: RandomNumberGenerator, c
 	p["barba_cor"] = p["cabelo_cor_natural"] if p["cabelo_cor"] not in ["#6d6a66", "#8f8b85", "#b8b4ad"] else p["cabelo_cor"]
 	Persona.extras(p, ctx, rng)
 	p["semente"] = rng.randi() % 1000000
-	_details(p, sexo, idade, mel, rng, ctx)
+	_details(p, sexo, idade, mel, rng, ctx, fine)
+	var uniform: bool = str(ctx.get("profissao", "")) in Persona.data()["farda"]
+	_individual(p, idade < 58 and not uniform and p["cabelo"] not in PLAIN)
 	return outfit(p, int(p["semente"]), "casual")
 
 
 ## O que faz cada um ser um: formas finas do rosto, assimetria, proporções, pele, tatuagem e penteado.
-static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: RandomNumberGenerator, ctx: Dictionary) -> void:
+static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: RandomNumberGenerator, ctx: Dictionary, fine := {}) -> void:
 	var shapes: Dictionary = shapes_data()
 	var f := {}
 	var pull: Dictionary = Persona.data()["formas_origem"]
 	for id: String in shapes:
 		var g := str(shapes[id]["grupo"])
-		var sd: float = {"Assimetria": 0.17, "Proporção": 0.24, "Tronco": 0.22, "Pernas": 0.28, "Braços": 0.26}.get(g, 0.32)
+		var sd: float = {"Assimetria": 0.22, "Olhos": 0.38, "Nariz": 0.38, "Formato": 0.36, "Proporção": 0.24, "Tronco": 0.22, "Pernas": 0.28, "Braços": 0.26}.get(g, 0.32)
 		var v := rng.randfn(0.0, sd)
 		for o: String in pull:
 			if pull[o] is Dictionary:
@@ -139,6 +200,7 @@ static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: 
 			v = maxf(0.0, v - 0.12) if id != "orelha_ponta" else v * 0.4
 		if id in ["papada", "bolsa", "bochecha_baixa"]:
 			v += maxf(0.0, idade - 42) * 0.012 + (maxf(0.0, float(p["peso"]) - 0.6) * 0.9 if id == "papada" else 0.0)
+		v += float(fine.get(id, 0.0))
 		if absf(v) > 0.05:
 			f[id] = snappedf(clampf(v, -1.0, 1.0), 0.01)
 	p["formas"] = f
@@ -149,6 +211,12 @@ static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: 
 		"olheiras": snappedf(clampf(rng.randfn(0.18, 0.2), 0.0, 1.0), 0.01), "rugas": snappedf(clampf(rng.randfn((idade - 38) * 0.014, 0.08), 0.0, 1.0), 0.01), "vermelhidao": snappedf(clampf(rng.randfn(0.08, 0.16), 0.0, 1.0), 0.01),
 		"oleosidade": snappedf(clampf(rng.randfn(0.34, 0.2), 0.0, 1.0), 0.01), "manchas": snappedf(clampf(rng.randfn((idade - 45) * 0.014, 0.08), 0.0, 1.0), 0.01), "vitiligo": 0.0 if rng.randf() > 0.006 else snappedf(rng.randf_range(0.3, 0.8), 0.01),
 		"cicatriz": "" if rng.randf() > 0.10 else ["sobrancelha", "bochecha", "queixo", "labio", "testa", "nariz"][rng.randi() % 6]}
+	var painter := RandomNumberGenerator.new()
+	painter.seed = hash([p.nome, "iris"])
+	p.rosto.iris_raio = snappedf(clampf(painter.randfn(0.5, 0.16), 0.1, 0.9), 0.01)
+	p.rosto.iris_anel = snappedf(clampf(painter.randfn(0.64 - 0.006 * (idade - 30), 0.2), 0.04, 1.0), 0.01)
+	p.rosto.iris_dourado = snappedf(painter.randf_range(0.0, 0.85), 0.01)
+	p.pele_det.poros = snappedf(clampf(painter.randfn(0.42 + 0.004 * (idade - 25), 0.21), 0.05, 1.0), 0.01)
 	var ink := []
 	if rng.randf() < Persona.ink_chance(p, ctx):
 		var des := ["estrela", "coracao", "ancora", "rosa", "tribal", "onda", "sol", "lua", "borboleta", "seta", "triangulos", "mandala", "escrita", "folha", "raio", "olho", "faixa", "cobra"]
@@ -163,8 +231,74 @@ static func _details(p: Dictionary, _sexo: String, idade: int, mel: float, rng: 
 	p["tatuagens"] = ink
 	if p["cabelo_cor"] == p["cabelo_cor_natural"] and str(p["sexo"]) == "f" and float(p["melanina"]) < 0.55 and str(p["textura"]) in ["liso", "ondulado"] and rng.randf() < 0.16:
 		# luzes: mechas dois tons acima do natural
-		p["mechas_cor"] = "#" + Color.html(p["cabelo_cor"]).lightened(0.3).lerp(Color("#b98d52"), 0.45).to_html(false)
+		p["mechas_cor"] = "#" + Color.html(p["cabelo_cor"]).lightened(0.16).lerp(Color("#a87c48"), 0.30).to_html(false)
 		p["cabelo_fx"] = {"tinta": ["luzes", "luzes", "pontas"][rng.randi() % 3]}
+
+
+static func _individual(p: Dictionary, modern := true) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([p.nome, "identidade"])
+	var hair: Dictionary = p.get("cabelo_fx", {})
+	if rng.randf() < 0.42 and modern:
+		var list: Array = (CUTS.get(p.textura, CUTS.liso) as Dictionary)[str(p.sexo)]
+		p.cabelo = list[rng.randi() % list.size()]
+		if p.sexo == "f" and rng.randf() < 0.35:
+			hair.tinta = "balayage" if rng.randf() < 0.5 else "contorno"
+	var age := smoothstep(42.0, 83.0, float(p.idade))
+	hair["soltura"] = snappedf(rng.randf_range(0.13, 0.84), 0.01)
+	hair["densidade"] = snappedf(clampf(rng.randfn(0.71 - age * 0.16, 0.2), 0.04, 1.0), 0.01)
+	hair["grisalho"] = snappedf(age * rng.randf_range(0.32, 1.0), 0.01)
+	hair["lado"] = snappedf(rng.randf_range(-0.41, 0.41), 0.01)
+	hair["volume"] = snappedf(rng.randf_range(-0.15, 0.18), 0.01)
+	p.cabelo_fx = hair
+	p.barba_densidade = snappedf(rng.randf_range(0.26, 0.95), 0.01)
+	p.rosto.relevo_maca = snappedf(rng.randf_range(-0.66, 0.85), 0.01)
+	p.rosto.arco_mandibula = snappedf(rng.randf_range(-0.78, 0.74), 0.01)
+	p.rosto.sulco = snappedf(clampf(rng.randfn(age * 0.54, 0.24), -0.52, 0.95), 0.01)
+	p.rosto.fenda_queixo = snappedf(rng.randf_range(-0.53, 0.8), 0.01)
+	p.rosto.arco_sobrancelha = snappedf(rng.randf_range(-0.76, 0.73), 0.01)
+	p.rosto.inclinacao_sobrancelha = snappedf(rng.randf_range(-0.61, 0.72), 0.01)
+	var local := RandomNumberGenerator.new()
+	local.seed = hash([p.nome, p.semente, "planos"])
+	var aspect := local.randf_range(-1.0, 1.0)
+	var width := local.randf_range(-1.0, 1.0)
+	var orbit := local.randf_range(-1.0, 1.0)
+	var dorsum := local.randf_range(-1.0, 1.0)
+	var face: Dictionary = p.rosto
+	face.rosto_comp = clampf(face.rosto_comp * 0.85 + aspect * 0.42, -0.92, 0.92)
+	face.cabeca_larg = clampf(face.cabeca_larg * 0.82 - 0.25 * aspect + 0.32 * width, -0.92, 0.45)
+	face.queixo = clampf(face.queixo * 0.69 + width * 0.38, -0.92, 0.55)
+	face.mandibula = clampf(face.mandibula * 0.65 + width * 0.36, -0.88, 0.42)
+	face.nariz_ponte = clampf(face.nariz_ponte + dorsum * 0.32, -0.86, 0.86)
+	face.olhos_incl = clampf(face.olhos_incl + orbit * 0.31, -0.72, 0.72)
+	var offsets := {"nariz_proj": dorsum * 0.45, "nariz_raiz": dorsum * 0.22, "queixo_comp": aspect * 0.29,
+		"olho_abert": orbit * 0.28, "maxilar_alt": width * 0.24, "olho_interno": -orbit * 0.27}
+	for key: String in offsets:
+		p.formas[key] = snappedf(clampf(float(p.formas.get(key, 0.0)) + float(offsets[key]), -0.92, 0.92), 0.01)
+	var body: Dictionary = SHAPES.get(p.biotipo, {})
+	for key: String in body:
+		p.formas[key] = clampf(float(p.formas.get(key, 0.0)) * 0.6 + float(body[key]), -1.0, 1.0)
+	for key: String in ["corcunda", "ombro_caido", "papada", "palpebra_caida"]:
+		p.formas[key] = clampf(float(p.formas.get(key, 0.0)) + rng.randf_range(0.1, 0.39) * age, -1.0, 1.0)
+	p.rosto.pupila = snappedf(rng.randf_range(0.3, 0.59), 0.01)
+	p.rosto.reflexo_ocular = snappedf(rng.randf_range(0.34, 0.86), 0.01)
+	p.rosto.esclera = snappedf(rng.randf_range(0.39, 0.76) - age * 0.19, 0.01)
+	p.pele_det.translucidez = snappedf(rng.randf_range(0.24, 0.8), 0.01)
+	p.pele_det.subtom = snappedf(rng.randf_range(0.27, 0.73), 0.01)
+	for key: String in ["brilho", "espessura", "balanco"]:
+		hair[key] = snappedf(rng.randf_range(0.21, 0.87), 0.01)
+	for key: String in ["celulite", "estrias", "sardas_corpo", "foliculos"]:
+		p.pele_det[key] = snappedf(pow(rng.randf(), 1.65), 0.01)
+	for gene: String in p.rosto:
+		if p.rosto[gene] is float: p.rosto[gene] = clampf(p.rosto[gene], -1.0, 1.0)
+
+
+static func seaside(id: String) -> Dictionary:
+	var row: Array = data().banho.linhas[id]
+	var trim := {"tipo": "liso", "cor2": row[4]}
+	return {"blusa": row[0], "calca": row[1], "cor_blusa": row[2], "cor_calca": row[3],
+		"estampa_blusa": trim, "estampa_calca": trim.duplicate(), "calcado": "descalco",
+		"acessorios": [], "cinto": false, "cor_calcado": "#523520"}
 
 
 static var _shapes: Dictionary = {}
@@ -183,7 +317,7 @@ static func _closet(p: Dictionary, occasion: String, variant: int) -> bool:
 	if sets.is_empty():
 		return false
 	var c: Dictionary = sets[posmod(variant, sets.size())]
-	for k: String in ["blusa", "cor_blusa", "estampa_blusa", "calca", "cor_calca", "estampa_calca", "calcado", "cor_calcado", "cabeca", "cor_cabeca", "cor_cabeca2", "acessorios", "cinto"]:
+	for k: String in ["atelie", "cava", "blusa", "cor_blusa", "estampa_blusa", "calca", "cor_calca", "estampa_calca", "calcado", "cor_calcado", "cabeca", "cor_cabeca", "cor_cabeca2", "acessorios", "cinto"]:
 		if c.has(k):
 			p[k] = c[k].duplicate() if c[k] is Array or c[k] is Dictionary else c[k]
 	return true
@@ -237,6 +371,9 @@ static func outfit(looks: Dictionary, seed_v: int, id: String) -> Dictionary:
 	if occasion not in OCCASIONS:
 		occasion = "casual"
 	var p := looks.duplicate(true)
+	p.erase("atelie")
+	p.erase("cava")
+	p.erase("estampa_calca")
 	var sexo := str(p.get("sexo", "f"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d|%s|%d" % [seed_v, occasion, variant])
@@ -324,6 +461,7 @@ static func outfit(looks: Dictionary, seed_v: int, id: String) -> Dictionary:
 			mk["sombra"] = [["#5b3a4a", "#7a4b2f", "#3b4a63", "#8a3f5a", "#b98a3a"][rng.randi() % 5], 0.62]
 		mk["delineado"] = "gatinho" if str(mk.get("delineado", "")) in ["", "fino"] else mk["delineado"]
 		p["make"] = mk
+	Atelier.dress(p, occasion, seed_v, variant)
 	p["ocasiao"] = occasion
 	return p
 

@@ -1,7 +1,36 @@
 # VIGIADOS: passagem para quem continua
 
 Escrito em 26/12/2026. O Work Day virou um simulador de reality show de confinamento. Dono do pedido: Eduardo.
-Branch `claude/work-day-reality`, que sai de `codex/work-day-visuais` (PR #246, ainda aberto para a `main`).
+Este texto nasceu na branch `claude/work-day-reality`. O trabalho mais novo é a seção "Reconstrução gráfica" logo abaixo.
+
+
+## 0.15.0 (27/12): versão única
+
+Junta três linhas: os gráficos da 0.4.0 (abaixo), a **Compacta 0.14.0** (feita fora do GitHub; o código foi recuperado do pacote
+entregue ao Eduardo e está no commit `64a0f4b`) e a **Estúdio 0.4.1**, a de 10 GB, que é o mesmo jogo com arquivos extras.
+
+- **Vence o visual da 0.4.0:** corpo, rosto, cabelo, roupa, luz, câmeras. **Vieram da 0.14.0:** cozinha e objetos usáveis, piscina e
+  rotina, climas, ateliê, reprises, carreira, cenários, trilha, 26 cortes de cabelo e o conversador local.
+- **Ateliê:** `atelier.gd` `cut()` muda o molde antes da costura; o recorte vira `tipo` em `reality_pano_detalhe.gdshaderinc`.
+- **Cabelo sorteado:** `Persona.hair` escolhe por idade, fio e profissão; `Wardrobe.CUTS` entra em parte do elenco, por sexo.
+- **Saíram:** nudez artística e escultura sem roupa (o banho é sempre com traje), e controles do editor que a malha nova não lê.
+- **Extras:** `scripts/reality/pack.gd` procura `Estudio/` ao lado do executável. Para testar no editor, `VIGIADOS_ESTUDIO=PASTA`.
+  `tools/reality/estudio/` guarda o baixador, a lista com SHA-256 e as origens. `offline_test` só passa com o modelo de 8 GB na pasta.
+- **Não medido:** Windows e placa de vídeo reais.
+
+## 0.4.0 (27/12): personagens novos
+
+- **Cabeça, cabelo e barba:** malha fina com 16 expressões, dentes, penteados em fitas (`avatar_fitas.gd`) e pelos fio a fio.
+- **Roupa:** molde próprio (`avatar_tecido.gd`) com superfícies `pano:cima` e `pano:baixo`; bolsos, costuras e estampas em
+  `reality_pano_detalhe.gdshaderinc`; física na placa de vídeo em `avatar_pano.gd`, limitada por `Pano.quality()` em cada nível
+  (no Baixo fica desligada). `camadas_test` mede se a calça aparece por cima da blusa. Roupa não tem malha simplificada.
+- **Tênis** em `avatar_tenis.gd`; **pele** com mapas de relevo, zonas, músculo e poros (origem em `assets/humanos/makehuman/LEIAME.md`).
+- **Reações** (`avatar_react.gd`, `reactions.gd`): cinco novas, uma segunda onda depois da primeira e riso que contagia.
+- `game_shot --mem=1` mostra a memória a cada 5 s. O jogo inteiro usa cerca de 7 GB na nuvem no Baixo e 13 GB no Alto, porque
+  lá o processador faz o papel da placa; os números da tela dentro do jogo ficam perto de 660 MB. Não rode testes junto.
+- **Não medido:** quadros por segundo da física e da pele numa placa de vídeo real.
+- **Falta melhorar:** raiz e ponta do cabelo de perto, estampa um pouco baixa em alguns corpos, sentado a barra da blusa pode
+  encostar na calça (até 2,7% dos pontos em `camadas_test`).
 
 ## Antes de tocar em qualquer coisa
 
@@ -13,6 +42,42 @@ Branch `claude/work-day-reality`, que sai de `codex/work-day-visuais` (PR #246, 
    parados e a coberta se mexendo) e a resposta foi que a coberta se mexendo não entra. O que existe: deitam abraçados
    debaixo do edredom, parados, a luz apaga, a câmera corta e a casa comenta de manhã.
 4. Nada de marca, vinheta, bordão ou pessoa do BBB.
+
+## Reconstrução gráfica, 26 e 27/12 (branch `claude/project-thread-1meqmn`), versão 0.3.0
+
+Seis frentes na mesma cópia. Onde está cada coisa nova:
+
+| Frente | Onde |
+|---|---|
+| Personagens | rosto e boca em `view/avatar_body.gd`, fios em `view/avatar_groom.gd` e `reality_fios.gdshader`, roupa em `reality_wear*.gdshader` |
+| Animação | pés em `view/avatar_feet.gd`, jeito de cada um em `view/avatar_persona.gd`, emoção em `view/avatar_emotion.gd`, pares em `view/pair_motion.gd` |
+| Casa | `view/house_props.gd`, `view/house_kit.gd`, espelhos em `view/house_mirrors.gd`, marcas de uso em `view/house_marks.gd` |
+| Luz | `data/reality/luz/`, lida por `view/house_light.gd` e `reality_luz.gdshaderinc` |
+| Câmeras e cerimônias | `view/tv_director.gd`, `view/tv_camera.gd`, `view/sight.gd`, `ui/ceremony_view.gd` |
+| Desempenho | `ui/desempenho.gd` (F3 e F9), níveis em `data/graficos.json`, medidas em `tools/reality/medir_test.gd` |
+
+**Recalcular a luz** quando mudar parede, móvel grande, cor de superfície ou luminária:
+`godot --headless --path . -- --tool=reality/luz_exportar --out=/tmp/luz` e depois `python3 tools/reality/luz_assar.py /tmp/luz`
+(numpy, numba e embreex). Prova curta, sem tocar no jogo: `--raios=24 --voltas=2 --saida=/tmp/luz_prova`.
+
+**Regras de desempenho que a casa segue agora:**
+- As imagens da cena entram comprimidas (BC7, com mipmaps) pelos `.import` versionados. Imagem 3D nova precisa do seu
+  `.import` igual e de uma linha no `.gitignore`. O código usa a imagem direto se `Mats.pronta()` disser que sim.
+- Parede e móvel não fazem sombra pela malha visível: `house.gd` monta `SombraMoveis_X` e `SombraParedes_X`, uma malha só
+  por cômodo. Material novo que fura ou balança tem de cair no tipo 3 de `_tipo_de_sombra`.
+- Cômodo sem vidro para fora está em `SEM_SOL`: o móvel dele não entra na sombra do sol. Abriu janela, tire a letra dali.
+- A grama vem em canteiros, com folha simples depois de 13 m.
+- `sight.gd` testa a visão contra `house.vista`, uma versão com até 5 cm de erro.
+
+**Sem placa de vídeo, a memória engana.** Cada programa de desenho ocupa uns 20 MB no processador, e 20 pessoas pedem de
+300 a 500. O jogo em si ocupa menos de 1 GB de memória de vídeo. Para contar chamadas sem estourar:
+`medir_test --parte=cameras --part=20 --niveis=alta --efeitos=0`. Não existe FPS que valha na nuvem.
+
+**Falta:** medir no PC do Eduardo (F9), abrir o `.exe` num Windows de verdade (o wine 9 da nuvem quebra até com o modelo
+vazio do Godot) e ver em foto os níveis Ultra e Cinematográfico com a casa cheia. Um teste ainda falha: `pes_test`
+na cena de sentar (junta salta 7,1 vezes por minuto; o limite é 6). O "preso em dormir" do `controle_test` era do teste: cada tecla
+saía de uma cama diferente e a que apontava para a parede contava como preso. Agora as quatro teclas saem da mesma vaga e basta
+que uma direção solte o personagem.
 
 ## O que o Eduardo pediu, nas palavras dele
 
@@ -30,7 +95,7 @@ Branch `claude/work-day-reality`, que sai de `codex/work-day-visuais` (PR #246, 
 
 ## Como testar
 
-Cada push nesta branch que mexa em `work-day/**` ou nos arquivos `vigiados*.yml` dispara
+Cada push na branch `claude/work-day-reality` (só nela; nas outras, dispare à mão) que mexa em `work-day/**` ou nos arquivos `vigiados*.yml` dispara
 `.github/workflows/vigiados.yml`. **Um push novo cancela a rodada anterior.** Os resultados voltam em branches sem código,
 sempre reescritos:
 

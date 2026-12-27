@@ -51,6 +51,13 @@
   "curto_cheio": {"fio": "lo", "m": 1.2, "idade": [21, 60], "ous": 0.1}, "curto_solto": {"fio": "lo", "m": 0.8, "idade": [21, 42], "ous": 0.3}, "social": {"fio": "lo", "m": 1.4, "idade": [30, 70], "ous": 0.0}, "risca_lateral": {"fio": "lo", "m": 0.8, "idade": [28, 70], "ous": 0.05},
   "topete": {"fio": "lo", "m": 1.2, "idade": [21, 42], "ous": 0.28}, "topete_alto": {"fio": "lo", "m": 0.35, "idade": [21, 33], "ous": 0.55}, "onda_moderna": {"fio": "lo", "m": 0.7, "idade": [21, 36], "ous": 0.45}, "baguncado": {"fio": "lo", "m": 0.5, "idade": [21, 38], "ous": 0.4},
   "pixie": {"fio": "lo", "f": 0.35, "idade": [26, 70], "ous": 0.45}, "undercut": {"fio": "lo", "m": 0.45, "idade": [21, 38], "ous": 0.6}, "moicano": {"fio": "lo", "m": 0.05, "idade": [21, 34], "ous": 0.95}, "moicano_crespo": {"fio": "k", "m": 0.12, "idade": [21, 36], "ous": 0.85},
+  "crop": {"fio": "lo", "m": 2.0, "idade": [21, 38], "ous": 0.3},
+  "cortina": {"fio": "lo", "m": 1.0, "idade": [21, 32], "ous": 0.4},
+  "burst": {"fio": "ck", "m": 1.8, "idade": [21, 34], "ous": 0.45},
+  "crespo_fade": {"fio": "kc", "m": 1.9, "idade": [21, 48], "ous": 0.2},
+  "halo": {"fio": "k", "f": 1.0, "idade": [21, 50], "ous": 0.35},
+  "bixie": {"fio": "lo", "f": 0.7, "idade": [21, 48], "ous": 0.4},
+  "surfista": {"fio": "ol", "m": 0.35, "idade": [21, 42], "ous": 0.6},
   "mullet": {"fio": "lo", "m": 0.22, "idade": [21, 34], "ous": 0.8}, "chanel": {"fio": "lo", "f": 0.45, "idade": [30, 70], "ous": 0.3}, "franja": {"fio": "l", "f": 0.45, "idade": [21, 42], "ous": 0.38}, "medio": {"fio": "lo", "f": 1.5, "idade": [21, 70], "ous": 0.0},
   "medio_curvo": {"fio": "lo", "f": 1.1, "idade": [24, 70], "ous": 0.0}, "medio_bico": {"fio": "l", "f": 0.5, "idade": [24, 60], "ous": 0.3}, "medio_reto": {"fio": "l", "f": 0.8, "idade": [21, 60], "ous": 0.1}, "repicado": {"fio": "lo", "f": 0.8, "idade": [26, 65], "ous": 0.2},
   "long_bob": {"fio": "lo", "f": 1.4, "idade": [23, 62], "ous": 0.1, "m": 0.05}, "lateral_raspada": {"fio": "lo", "f": 0.12, "idade": [21, 38], "ous": 0.95}, "longo_medio": {"fio": "lo", "f": 1.8, "idade": [21, 56], "ous": 0.0}, "longo": {"fio": "lo", "f": 2.1, "idade": [21, 48], "ous": 0.05, "m": 0.04},
@@ -73,7 +80,7 @@
   "media": [["#8f6238", 3, 0.0], ["#7d5130", 3, 0.0], ["#b98d52", 0.8, 0.35], ["#5e1a28", 1.1, 0.35], ["#6f2f1b", 1.0, 0.3], ["#17151a", 0.8, 0.1]],
   "escura": [["#6b4026", 2.4, 0.15], ["#84552f", 1.1, 0.35], ["#4f1724", 1.6, 0.3], ["#5f2616", 1.1, 0.35], ["#a8743f", 0.22, 0.8]],
   "fantasia": [["#a8406a", 1.2], ["#35508f", 1.0], ["#4d3172", 1.0], ["#2f6b5c", 0.6]],
-  "nevou": ["degrade", "raspado", "militar", "black_baixo"]
+  "nevou": ["degrade", "raspado", "militar", "black_baixo", "crop", "crespo_fade"]
  },
  "batom": {"chance": {"basico": 0.14, "praiano": 0.1, "urbano": 0.26, "sertanejo": 0.3, "fashion": 0.6, "social": 0.42, "esportivo": 0.05, "alternativo": 0.32, "romantico": 0.38}, "clara": ["#b8606a", "#c47a72", "#b04a5a", "#a93f38"], "media": ["#a5505a", "#9a463f", "#8d3f4d", "#a8323a"], "escura": ["#7a2f3f", "#8a3540", "#6a2434", "#93393a"]},
  "blush": {"clara": ["#e08a7a", "#d9707a"], "media": ["#c4574f", "#c9655a"], "escura": ["#8f352f", "#9a3c34"]},

@@ -21,7 +21,10 @@ static func compute(a: Object, r: Array, p: String) -> Vector3:
 	var root := Acts.stand(a, r)
 	match p:
 		"cozinhar":
-			_cook(a, r, root, hand, t, v, P)
+			if a.drink == "lanche":
+				P.Actions.slice(a, r, root, hand)
+			else:
+				_cook(a, r, root, hand, t, v, P)
 		"petiscar":
 			var find := Acts.hold(clampf(pt / 4.2, 0.0, 1.0), 0.16, 0.78) if pt < 4.2 else 0.0
 			var u := fposmod((pt - 4.2) / (3.0 + v), 1.0) if pt > 4.2 else 0.0
@@ -125,15 +128,21 @@ static func compute(a: Object, r: Array, p: String) -> Vector3:
 	return root
 
 
-static func _cook(a: Object, r: Array, root: Vector3, hand: int, t: float, v: float, P: Script) -> void:
+## Etapa do preparo neste instante e quanto dela já passou (0..1).
+static func cook_step(t: float, v: float) -> Array:
 	var clock := t / ETAPA_S + v * ETAPAS.size()
-	var k: String = ETAPAS[posmod(int(floor(clock)), ETAPAS.size())]
-	var u := fposmod(clock, 1.0)
+	return [ETAPAS[posmod(int(floor(clock)), ETAPAS.size())], fposmod(clock, 1.0)]
+
+
+static func _cook(a: Object, r: Array, root: Vector3, hand: int, t: float, v: float, P: Script) -> void:
+	var now := cook_step(t, v)
+	var k: String = now[0]
+	var u: float = now[1]
 	var e := Acts.hold(u, 0.09, 0.91)
 	var chop := e if k == "picar" else 0.0
 	var pan := Vector3(-0.07 * hand, 0.955, 0.43)
 	var board := Vector3(0.20 * hand, 0.945, 0.39)
-	a.items.append(["frigideira", Transform3D(Basis(Vector3.UP, deg_to_rad(-65.0 * hand)), pan)])
+	a.items.append(["frigideira", Transform3D(Basis(Vector3.UP, deg_to_rad(62.0 * hand)), pan)])
 	a.items.append(["tabua", Transform3D(Basis(Vector3.UP, 0.12 * hand), board)])
 	r[B.COLUNA] *= a.qx(6.0 + 3.0 * chop) * a.qy((7.0 * chop - 3.0 * (e if chop == 0.0 else 0.0)) * hand)
 	# mãos descansam na beira da bancada entre uma etapa e outra

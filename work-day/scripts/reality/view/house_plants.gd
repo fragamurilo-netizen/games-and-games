@@ -20,7 +20,7 @@ static func cloth() -> ShaderMaterial:
 	return leaf(false, 0.6)
 
 
-static func blade(mb: MeshBatch, base: Transform3D, length: float, width: float, bend: float, col: Color, segs := 6, sway := 0.5, fold := 0.25) -> void:
+static func blade(mb: MeshBatch, base: Transform3D, length: float, width: float, bend: float, col: Color, segs := 6, sway := 0.5, fold := 0.25, pontas := false) -> void:
 	## Folha única saindo da origem de `base`, subindo por +y e caindo para +z, dobrada na nervura.
 	var mat := leaf()
 	var prev: Array = []
@@ -33,7 +33,7 @@ static func blade(mb: MeshBatch, base: Transform3D, length: float, width: float,
 		var nor := Vector3(0, sin(ang), -cos(ang))
 		var lift := nor * (-w * fold)
 		var row := [base * (p + Vector3(-w, 0, 0) - lift), base * p, base * (p + Vector3(w, 0, 0) - lift)]
-		if s > 0:
+		if s > 0 and not (pontas and s < segs):      # `pontas`: só do pé à ponta, para ver de longe
 			var c0 := Color(col.darkened(0.18 * (1.0 - t)), sway * t)
 			var n0 := (base.basis * (nor + Vector3(-fold, 0, 0))).normalized()
 			var n1 := (base.basis * (nor + Vector3(fold, 0, 0))).normalized()
@@ -42,7 +42,8 @@ static func blade(mb: MeshBatch, base: Transform3D, length: float, width: float,
 				n1 = -n1
 			mb.quad(prev[0], prev[1], row[1], row[0], n0, mat, c0)
 			mb.quad(prev[1], prev[2], row[2], row[1], n1, mat, c0)
-		prev = row
+		if s == 0 or not pontas:
+			prev = row
 		p += up * (length / segs)
 		ang += bend / segs
 
@@ -178,7 +179,7 @@ static func tree(leafs: MeshBatch, mb: MeshBatch, xf: Transform3D, rng: RandomNu
 	var top := xf * Vector3(rng.randf_range(-0.25, 0.25), h, rng.randf_range(-0.25, 0.25))
 	mb.tube(PackedVector3Array([xf.origin, xf.origin.lerp(top, 0.5) + Vector3(0.08, 0, 0.05), top]), PackedFloat32Array([0.2 * big, 0.14 * big, 0.10 * big]), tronco, Color.WHITE, 10)
 	var flor := rng.randf() < 0.35
-	var base := Color("#c0449a") if flor else Color("#4e8c38").lerp(Color("#7fa53e"), rng.randf() * 0.6)
+	var base := (Color("#d2a43c") if rng.seed % 3 else Color("#c98f9c")) if flor else Color("#4e8c38").lerp(Color("#7fa53e"), rng.randf() * 0.6)
 	for k in 6:
 		var a := k * TAU / 6.0 + rng.randf() * 0.5
 		var e := top + Vector3(cos(a) * 1.05, rng.randf_range(0.35, 1.1), sin(a) * 1.05) * big * (0.35 if k == 5 else 1.0) + (Vector3(0, 0.9 * big, 0) if k == 5 else Vector3.ZERO)
@@ -217,27 +218,67 @@ static func ivy(leafs: MeshBatch, a: Vector3, b: Vector3, inward: Vector3, top: 
 		card(leafs, a + d * u + Vector3.UP * y + inward * rng.randf_range(0.03, 0.13), inward + Vector3.UP * 0.4, 0.15, Color("#3a7a34").lerp(Color("#7fa846"), rng.randf()), rng, 0.25)
 
 
-static func grass(area: Array[Rect2], density: float) -> MultiMeshInstance3D:
-	## Tufos de grama rente, só perto da câmera.
+static func grass(area: Array[Rect2], density: float, lado := 4.5) -> Array[MultiMeshInstance3D]:
+	## Tufos de grama rente, só perto da câmera, em canteiros de `lado` metros. Cada canteiro vem duas vezes:
+	## folhas dobradas para perto e folhas de um lance só (metade dos triângulos) para longe (meta "longe").
 	var mb := MeshBatch.new()
+	var longe := MeshBatch.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
 	for k in 7:
 		var b := Basis(Vector3.UP, k * 0.9 + rng.randf()) * Basis(Vector3.RIGHT, rng.randf_range(0.1, 0.55))
-		blade(mb, Transform3D(b, Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.05, 0.05))), rng.randf_range(0.05, 0.085), 0.009, rng.randf_range(0.4, 1.1), Color(1, 1, 1), 2, 0.12, 0.1)
+		var pe := Transform3D(b, Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.05, 0.05)))
+		var alto := rng.randf_range(0.05, 0.085)
+		var cai := rng.randf_range(0.4, 1.1)
+		blade(mb, pe, alto, 0.009, cai, Color(1, 1, 1), 2, 0.12, 0.1)
+		blade(longe, pe, alto, 0.014, cai, Color(1, 1, 1), 2, 0.12, 0.1, true)
 	var pts: Array = []
 	for r: Rect2 in area:
 		for k in int(r.get_area() * density):
 			pts.append(Vector3(rng.randf_range(r.position.x, r.end.x), 0.0, rng.randf_range(r.position.y, r.end.y)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = mb.commit()
-	mm.instance_count = pts.size()
-	for i in pts.size():
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.25)), pts[i]))
-		mm.set_instance_color(i, Color(Color("#54822f").lerp(Color("#8fae48"), rng.randf()), 1.0))
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
+	var malhas := [mb.commit(), longe.commit()]
+	var por_canto := {}
+	for p: Vector3 in pts:
+		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.25)), p)
+		var c := Color(Color("#54822f").lerp(Color("#8fae48"), rng.randf()), 1.0)
+		var canto := Vector2i(floori(p.x / lado), floori(p.z / lado))
+		if not por_canto.has(canto):
+			por_canto[canto] = []
+		por_canto[canto].append([t, c, hash(p)])
+	var out: Array[MultiMeshInstance3D] = []
+	for canto: Vector2i in por_canto:
+		var l: Array = por_canto[canto]
+		l.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])      # embaralha: com menos tufos, ralo por igual
+		for k in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = malhas[k]
+			mm.instance_count = l.size()
+			for i in l.size():
+				mm.set_instance_transform(i, l[i][0])
+				mm.set_instance_color(i, l[i][1])
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.set_meta("longe", k == 1)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			out.append(mi)
+	return out
+
+
+## Jiboia: ramos que caem da prateleira com folhas em coração alternadas.
+static func trail(mb: MeshBatch, xf: Transform3D, rng: RandomNumberGenerator) -> void:
+	for k in 6:
+		var a := rng.randf_range(-1.2, 1.2)
+		var l := rng.randf_range(0.30, 0.75)
+		var pts := PackedVector3Array()
+		var rr := PackedFloat32Array()
+		for i in 9:
+			var t := i / 8.0
+			pts.append(xf * Vector3(sin(a) * (0.06 + 0.07 * minf(t * 3.0, 1.0)) + 0.02 * sin(t * 7.0 + k), 0.05 * sin(minf(t * 3.0, 1.0) * PI) - l * t * t, cos(a) * 0.09 * minf(t * 3.0, 1.0)))
+			rr.append(0.0025)
+		mb.tube(pts, rr, leaf(), Color(0.36, 0.48, 0.20, 0.0), 4)
+		for i in range(1, 9):
+			var b := Basis(Vector3.UP, a + (1.1 if i % 2 else -1.1) + rng.randf_range(-0.4, 0.4)) * Basis(Vector3.RIGHT, rng.randf_range(1.5, 2.2))
+			blade(mb, Transform3D(xf.basis * b, pts[i]), rng.randf_range(0.055, 0.085), 0.062, 0.6, Color("#3f7f3a").lerp(Color("#9db85a"), rng.randf() * 0.7), 4, 0.1, 0.2)
+	tuft(mb, xf, rng, 8, 0.13, Color("#4d8a3c"))

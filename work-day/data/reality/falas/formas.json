@@ -102,7 +102,9 @@
  ],
  "provocacao@apelido": [
   "Olha aí, chegou {b:o rei/a rainha} do cochicho.",
-  "Bom dia, {b:seu/dona} Planta. Já regaram você hoje?",
+  "[manha] Bom dia, {b:seu/dona} Planta. Já regaram você hoje?",
+  "[tarde] E aí, {b:seu/dona} Planta, já tomou um sol?",
+  "[noite] Boa noite, {b:seu/dona} Planta. Já regaram você hoje?",
   "E aí, {b:Senhor/Senhora} Eu Avisei?",
   "Licença, que {b:o herói/a heroína} da casa quer passar."
  ],

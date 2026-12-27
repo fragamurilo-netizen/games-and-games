@@ -1,0 +1,46 @@
+{
+ "acoes": {
+  "protetor": ["Passar protetor", "Reduz a exposição. Água e suor diminuem a proteção."],
+  "sol": ["Tomar sol", "Descansar na espreguiçadeira. O sol mais forte aumenta o desconforto."],
+  "nadar": ["Entrar na piscina", "Boiar poupa energia. As séries trabalham natação e fôlego."],
+  "piscina_borda": ["Sentar na borda", "Molhar os pés e ficar perto de quem está na água."],
+  "toalha": ["Usar a toalha", "Tirar a água do rosto e do cabelo ao sair da piscina."],
+  "ducha": ["Ducha do jardim", "Lavar o suor e aliviar o calor."],
+  "treinar": ["Treinar na academia", "Escolher a intensidade do treino nos aparelhos."],
+  "esteira": ["Correr na esteira", "Aumentar o ritmo exige mais energia e dá sede."],
+  "beber_agua": ["Beber água", "Repor líquidos depois do esforço."],
+  "sofa": ["Descansar na sala", "Ficar à sombra e recuperar o fôlego."]
+ },
+ "ritmos": {
+  "nadar": [["Boiar e relaxar", 0.12], ["Nadar de leve", 0.60], ["Nadar em séries", 1.00]],
+  "treinar": [["Técnica e mobilidade", 0.55], ["Treino regular", 1.0], ["Circuito intenso", 1.25]],
+  "esteira": [["Trote leve", 0.55], ["Corrida contínua", 1.0], ["Ritmo forte", 1.25]]
+ },
+ "lembretes": {
+  "sede": "Você está com sede. Beba água antes de continuar.",
+  "sol": "Sua pele está sensível ao sol. Descanse à sombra.",
+  "calor": "O calor está incomodando. Uma ducha ajuda a refrescar.",
+  "suor": "O treino deixou você suando. Que tal uma ducha?",
+  "toalha": "A toalha na borda da piscina ajuda a secar o cabelo.",
+  "protecao": "Sol forte. Passe protetor antes de ficar na piscina.",
+  "protetor": "Protetor aplicado. Água e suor diminuem a proteção.",
+  "recuperar": "Seu corpo ainda está recuperando o fôlego.",
+  "fresco": "O calor deu uma trégua. Você está mais à vontade.",
+  "seco": "A toalha tirou o excesso de água."
+ },
+ "perfis": {
+  "agua": "Prefere se refrescar na piscina",
+  "sombra": "Procura sombra quando esquenta",
+  "ducha": "Gosta de uma ducha depois do treino",
+  "leve": "Costuma diminuir o ritmo no calor"
+ },
+ "condicoes": {
+  "chuva": "Espere a chuva passar",
+  "horario": "Das %02d:%02d às %02d:%02d",
+  "lotado": "Todos os lugares estão em uso",
+  "agua": "Espere o efeito da bebida passar",
+  "seco": "A pele e o cabelo já estão secos",
+  "protegido": "O protetor ainda está ativo",
+  "livre": "Sem restrições"
+ }
+}

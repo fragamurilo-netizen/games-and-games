@@ -32,7 +32,21 @@ func _ready() -> void:
 		if a.begins_with("--") and "=" in a:
 			args[a.substr(2).get_slice("=", 0)] = a.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(args["out"])
+	if args.get("pano", "1") == "0":        # --pano=0: roupa só presa ao corpo, sem física
+		preload("res://scripts/reality/view/avatar_pano.gd").on = false
 	Wardrobe.data()
+	# --folha=close,elenco,corpos tira várias numa abertura só (as de palco ficam por último)
+	for kind: String in str(args["folha"]).split(","):
+		args["folha"] = kind
+		await _one()
+	print("pronto em ", Time.get_ticks_msec(), " ms")
+	Leave.close(get_tree())
+
+
+func _one() -> void:
+	for old in get_children():
+		old.queue_free()
+	world = null
 	match str(args["folha"]):
 		"rostos", "elenco":
 			await _faces()
@@ -50,8 +64,6 @@ func _ready() -> void:
 			await _bedside(str(args["folha"]))
 		_:
 			await _stage()
-	print("pronto em ", Time.get_ticks_msec(), " ms")
-	Leave.close(get_tree())
 
 
 func _cast(n: int) -> Array:
@@ -65,6 +77,14 @@ func _people(n: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(args["semente"])
 	var out: Array = []
+	if args.has("elenco"):
+		var people: Array = preload("res://scripts/reality/sim/cast_gen.gd").new().make(clampi(n, 12, 30), str(args.elenco), rng)
+		for style: String in ["passarela", "autoral", "cotidiano", ""]:
+			for person: RefCounted in people:
+				if person.looks.get("proposta", "") == style:
+					print(style, " ", person.apelido, " ", person.idade, " ", person.looks.biotipo)
+					out.append(person.looks)
+		return out.slice(0, n)
 	for i in n:
 		out.append(Wardrobe.random_looks("f" if i % 2 == 0 else "m", int(clampf(absf(rng.randfn(0.0, 11.0)) + 21.0, 21.0, 68.0)), rng))
 	return out
@@ -133,11 +153,18 @@ func _shots(list: Array, cell: Vector2i, cols: int, name_: String, zoom := 1.0) 
 
 func _close() -> void:
 	## Só o rosto, grande: é aqui que se vê se a pele, o olho e o cabelo convencem.
-	var ps := _people(12)
+	## --de=6 começa em outra pessoa; --quem=0,4 só essas; --humor=neutro põe todo mundo na mesma expressão.
+	var from := int(args.get("de", "0"))
+	var ps := _people(from + 6)
+	var only: PackedStringArray = str(args.get("quem", "")).split(",", false)
 	var list: Array = []
 	for i in 6:
+		if not only.is_empty() and str(i) not in only:
+			continue
 		var m: Array = [["neutro", 0.0], ["felicidade", 0.9], ["tristeza", 1.0], ["raiva", 1.0], ["medo", 0.9], ["euforia", 1.0]][i]
-		list.append([ps[i], str(i), m[0], m[1]])
+		if args.has("humor"):
+			m = [args["humor"], 0.9]
+		list.append([ps[from + i], str(i), m[0], m[1]])
 	await _shots(list, Vector2i(640, 720), 3, "close", 0.62)
 
 
@@ -344,6 +371,7 @@ func _stage() -> void:
 		"livre2": list = Avatar.Anim.Acts.POSES.slice(12, 24)
 		"livre3": list = Avatar.Anim.Acts.POSES.slice(24)
 		"pares": list = PAIRS
+		"reacoes": list = ["gargalhada", "cobre_rosto", "esfrega_braco", "chega_perto", "mao_queixo", "susto"]
 		"dancas": list = DANCES
 		"pele": list = SKIN + SKIN
 		"roupas": list = range(24)
@@ -389,6 +417,8 @@ func _stage() -> void:
 					tag = "%s %s" % [occ, p["estilo"]]
 				"corpos":
 					tag = "%s %.2f" % [p["biotipo"], p["altura"]]
+				"reacoes":
+					tag = list[i]
 				"pele":
 					a.set_outfit("banho")
 					tag = list[i]
@@ -442,6 +472,12 @@ func _stage() -> void:
 	var dist := maxf(Hh * 0.5 / tan(deg_to_rad(15.0)), W * 0.5 / tan(deg_to_rad(15.0)) / 1.778) * 1.0 + 0.6
 	cam.position = Vector3(0, Hh * 0.5 + 0.05, dist)
 	cam.look_at(Vector3(0, Hh * 0.5 - 0.1, 0))
+	if float(args["zoom"]) < 1.0:
+		# --zoom=0.5 chega mais perto, na altura de --alto (metros)
+		cam.position = Vector3(0, float(args.get("alto", "1.15")) + 0.1, dist * float(args["zoom"]))
+		cam.look_at(Vector3(0, float(args.get("alto", "1.15")), 0))
+	# sem placa de vídeo, desenhar quadro que ninguém vê é quase todo o tempo. A física do pano continua rodando
+	get_viewport().disable_3d = true
 	while true:
 		var ok := true
 		for q: Array in avs:
@@ -458,8 +494,11 @@ func _stage() -> void:
 		var dt := 0.033 if k < n else 0.0
 		for q: Array in avs:
 			_step(q, k, n, dt)
-		if k >= n - 4 or k % 30 == 0:
-			await get_tree().process_frame
+			if kind == "reacoes" and k == 0:
+				q[0].react(str(list[avs.find(q)]), 1.0, 0.0)
+		if k == n - 1:
+			get_viewport().disable_3d = false
+		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var nm := "%s%s" % [kind, args["nome"]]
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [args["out"], nm])
@@ -543,6 +582,7 @@ func _step(q: Array, k: int, n: int, dt: float) -> void:
 	var sb: Dictionary = (q[4] as Dictionary).duplicate()
 	sb["warp"] = k == 0
 	var t := minf(0.5, 0.05 + 0.45 * k / maxf(n - 25, 1.0))
+	if args.get("video", "0") == "1": t = clampf(float(k) / maxi(n, 1), 0.0, 1.0)
 	if q[2] == "high_five":
 		t = 0.47
 	st["pair"] = {"kind": q[2], "role": "a", "partner": b, "t": t}

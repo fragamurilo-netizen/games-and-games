@@ -160,6 +160,7 @@
   "[fiz] Eu chorei {quando}, chorei feio.",
   "[so] Eu chorei {quando} e nem sei direito por quê."
  ],
+ "conf.f.mutirao": ["[!fiz] Eu vi {o1} no mutirão {quando}. Tem gente que faz a parte dela sem fazer cena.", "[fiz] Aquele café do mutirão {quando} foi a melhor parte do dia."],
  "conf.f.cozinhou": [
   "[!fiz] {o1} cozinhou {quando} e por uma hora ninguém brigou.",
   "[fiz] Eu cozinhei pra casa toda {quando}.",

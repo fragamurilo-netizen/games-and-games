@@ -82,6 +82,9 @@ static func _textures(m: ShaderMaterial) -> void:
 			if not ResourceLoader.exists(path):
 				continue
 			var t: Texture2D = load(path)
+			if Mats.pronta(t):
+				_tex_cache[n] = t
+				continue
 			var img: Image = t.get_image() if t != null else null
 			if img == null or img.is_empty():
 				continue
@@ -224,14 +227,15 @@ static func build(p: Dictionary) -> Dictionary:
 	return finish(build_arrays(p))
 
 
-## Malha e esqueleto a partir dos vetores (thread principal).
-static func finish(r: Dictionary) -> Dictionary:
+static func finish(r: Dictionary, card_provider := Callable()) -> Dictionary:
 	var mesh := ArrayMesh.new()
 	var k := 0
 	for sf: Dictionary in r["surfaces"]:
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf["arrays"], [], sf["lods"], MO.FORMAT)
-		if sf.has("card"):
-			mesh.surface_set_material(k, MhBody.card_material(str(sf["card"])))
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf["arrays"], [], sf["lods"], int(sf.get("fmt", MO.FORMAT)))
+		if str(sf.get("card", "")).begins_with("fitas") or str(sf.get("card", "")).begins_with("pano:") or str(sf.get("card", "")) == "tenis" or str(sf.get("card", "")) == "pelos":
+			mesh.surface_set_name(k, str(sf["card"]))       # o material é do reality (avatar_skin.gd)
+		elif sf.has("card"):
+			mesh.surface_set_material(k, card_provider.call(str(sf["card"])) if card_provider.is_valid() else MhBody.card_material(str(sf["card"])))
 		else:
 			mesh.surface_set_material(k, material_wear() if sf["wear"] else material())
 		k += 1
@@ -937,12 +941,18 @@ static func accessories_on(o: MO, j: Dictionary, lk: Dictionary, g: Array, V: Pa
 		var pts: Array = []
 		var zc := neck.z - 0.005 * H
 		var rz := front_neck.z - zc + 0.004 * H
-		for k in 17:
-			var t := lerpf(-PI * 0.75, PI * 0.75, float(k) / 16.0)
+		var rx := clampf(minf(half * 0.78, rz * 0.97), 0.034 * H, 0.052 * H)
+		for k in 25:
+			var t := lerpf(-PI * 0.75, PI * 0.75, float(k) / 24.0)
 			var drop := 0.03 * H * pow(cos(t * 0.5), 6.0)
-			pts.append(Vector3(sin(t) * (half * 0.78), y_neck + 0.006 * H - drop, zc + cos(t) * rz + (0.003 * H if absf(t) < 0.6 else 0.0)))
+			var pt := Vector3(sin(t) * rx, y_neck + 0.013 * H - drop, zc + cos(t) * rz)
+			if absf(t) < 1.36:
+				var surface := _front_at(V, torso, pt.y, pt.x, H)
+				if surface.is_finite():
+					pt.z = lerpf(surface.z + 0.0015 * H, pt.z, smoothstep(0.54, 1.36, absf(t)))
+			pts.append(pt)
 		_chain(o, pts, 0.0016 * H, metal, M_METAL, [[PEITO, 0.6], [PESCOCO, 0.4]])
-		var tip: Vector3 = pts[8]
+		var tip: Vector3 = pts[12]
 		_blob(o, tip - Vector3(0, 0.006 * H, -0.002 * H), Vector3(0.0045, 0.006, 0.0022) * H, metal.lightened(0.15), M_METAL, [[PEITO, 1.0]], 3, 8)
 	# gravata: nó na gola e a lâmina descendo colada no peito
 	if "gravata_borboleta" in acc:

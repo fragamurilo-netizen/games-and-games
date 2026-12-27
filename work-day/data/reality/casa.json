@@ -57,7 +57,13 @@
   "FFFFFFFFFFFFFFGGPPPPPPPPPPPPPPPRRRRRRRRRRRRR",
   "FFFFFFFFFFFFFFGGPPPPPPPPPPPPPPPRRRRRRRRRRRRR",
   "FFFFFFFFFFFFFFGGGGGGGGGGGGGGGGGRRRRRRRRRRRRR",
-  "FFFFFFFFFFFFFFGGGGGGGGGGGGGGGGGRRRRRRRRRRRRR"
+  "FFFFFFFFFFFFFFGGGGGGGGGGGGGGGGGRRRRRRRRRRRRR",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"
  ],
  "salas": {
   "S": {
@@ -587,9 +593,9 @@
  ],
  "moveis": [
   {
-   "m": "r_cama_casal",
+   "m": "r_cama_dupla",
    "p": [
-    1.44,
+    1,
     1.2
    ],
    "r": 0,
@@ -632,9 +638,9 @@
    }
   },
   {
-   "m": "r_cama_solteiro",
+   "m": "r_cama_dupla",
    "p": [
-    3.38,
+    3,
     1.2
    ],
    "r": 0,
@@ -677,9 +683,9 @@
    }
   },
   {
-   "m": "r_cama_solteiro",
+   "m": "r_cama_dupla",
    "p": [
-    4.99,
+    5,
     1.2
    ],
    "r": 0,
@@ -722,9 +728,9 @@
    }
   },
   {
-   "m": "r_cama_solteiro",
+   "m": "r_cama_dupla",
    "p": [
-    6.6,
+    7,
     1.2
    ],
    "r": 0,
@@ -767,9 +773,9 @@
    }
   },
   {
-   "m": "r_cama_casal",
+   "m": "r_cama_dupla",
    "p": [
-    8.54,
+    9,
     1.2
    ],
    "r": 0,
@@ -994,7 +1000,7 @@
   {
    "m": "r_criado",
    "p": [
-    2.575,
+    2,
     0.35
    ],
    "r": 0
@@ -1002,7 +1008,7 @@
   {
    "m": "r_criado",
    "p": [
-    4.185,
+    4,
     0.35
    ],
    "r": 0
@@ -1010,7 +1016,7 @@
   {
    "m": "r_criado",
    "p": [
-    5.795,
+    6,
     0.35
    ],
    "r": 0
@@ -1018,7 +1024,7 @@
   {
    "m": "r_criado",
    "p": [
-    7.4,
+    8,
     0.35
    ],
    "r": 0
@@ -1118,9 +1124,9 @@
    "id": "roda_A1"
   },
   {
-   "m": "r_cama_casal",
+   "m": "r_cama_dupla",
    "p": [
-    18.56,
+    19,
     1.2
    ],
    "r": 0,
@@ -1163,9 +1169,9 @@
    }
   },
   {
-   "m": "r_cama_solteiro",
+   "m": "r_cama_dupla",
    "p": [
-    16.62,
+    17,
     1.2
    ],
    "r": 0,
@@ -1208,9 +1214,9 @@
    }
   },
   {
-   "m": "r_cama_solteiro",
+   "m": "r_cama_dupla",
    "p": [
-    15.01,
+    15,
     1.2
    ],
    "r": 0,
@@ -1253,9 +1259,9 @@
    }
   },
   {
-   "m": "r_cama_solteiro",
+   "m": "r_cama_dupla",
    "p": [
-    13.4,
+    13,
     1.2
    ],
    "r": 0,
@@ -1298,9 +1304,9 @@
    }
   },
   {
-   "m": "r_cama_casal",
+   "m": "r_cama_dupla",
    "p": [
-    11.46,
+    11,
     1.2
    ],
    "r": 0,
@@ -1525,7 +1531,7 @@
   {
    "m": "r_criado",
    "p": [
-    17.425,
+    18,
     0.35
    ],
    "r": 0
@@ -1533,7 +1539,7 @@
   {
    "m": "r_criado",
    "p": [
-    15.815,
+    16,
     0.35
    ],
    "r": 0
@@ -1541,7 +1547,7 @@
   {
    "m": "r_criado",
    "p": [
-    14.205,
+    14,
     0.35
    ],
    "r": 0
@@ -1549,7 +1555,7 @@
   {
    "m": "r_criado",
    "p": [
-    12.6,
+    12,
     0.35
    ],
    "r": 0
@@ -4084,7 +4090,526 @@
    "m": "r_ducha",
    "p": [
     22.2,
-    35.3
+    35.16
+   ],
+   "r": 180
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    1.6,
+    36.8
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    1.6,
+    41.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    9.2,
+    36.8
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    9.2,
+    41.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_planta",
+   "p": [
+    2.14,
+    41.16
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_planta",
+   "p": [
+    8.66,
+    41.16
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poste_jardim",
+   "p": [
+    0.58,
+    40.76
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poste_jardim",
+   "p": [
+    10.22,
+    40.76
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    18.1,
+    36.8
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    18.1,
+    41.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    25.7,
+    36.8
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    25.7,
+    41.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_planta",
+   "p": [
+    18.64,
+    41.16
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_planta",
+   "p": [
+    25.16,
+    41.16
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poste_jardim",
+   "p": [
+    17.08,
+    40.76
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poste_jardim",
+   "p": [
+    26.72,
+    40.76
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    34.6,
+    36.8
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    34.6,
+    41.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    42.2,
+    36.8
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_apoio_pergola",
+   "p": [
+    42.2,
+    41.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_planta",
+   "p": [
+    35.14,
+    41.16
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_planta",
+   "p": [
+    41.66,
+    41.16
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poste_jardim",
+   "p": [
+    33.58,
+    40.76
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poste_jardim",
+   "p": [
+    43.22,
+    40.76
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_sofa_ext",
+   "p": [
+    5.4,
+    41.0
+   ],
+   "r": 180,
+   "mat": {
+    "estofado": {
+     "p": "tecido",
+     "a": "#186059",
+     "b": "#133936",
+     "s": 0.4,
+     "bump": 0.3,
+     "v": 0.6
+    },
+    "almofada1": {
+     "p": "tecido",
+     "a": "#efd991",
+     "b": "#dcad65",
+     "s": 0.4,
+     "bump": 0.3,
+     "v": 0.6
+    }
+   }
+  },
+  {
+   "m": "r_mesa_centro",
+   "p": [
+    5.4,
+    39.32
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poltrona",
+   "p": [
+    3.24,
+    39.2
+   ],
+   "r": 90,
+   "mat": {
+    "estofado": {
+     "p": "tecido",
+     "a": "#f6ebce",
+     "b": "#dcac87",
+     "s": 0.4,
+     "bump": 0.3,
+     "v": 0.6
+    }
+   }
+  },
+  {
+   "m": "r_mesa_canto",
+   "p": [
+    3.45,
+    40.97
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poltrona",
+   "p": [
+    7.56,
+    39.2
+   ],
+   "r": 270,
+   "mat": {
+    "estofado": {
+     "p": "tecido",
+     "a": "#f6ebce",
+     "b": "#dcac87",
+     "s": 0.4,
+     "bump": 0.3,
+     "v": 0.6
+    }
+   }
+  },
+  {
+   "m": "r_mesa_canto",
+   "p": [
+    7.35,
+    40.97
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_sofa_ext",
+   "p": [
+    38.4,
+    41.0
+   ],
+   "r": 180,
+   "mat": {
+    "estofado": {
+     "p": "tecido",
+     "a": "#b94d2c",
+     "b": "#8a3026",
+     "s": 0.4,
+     "bump": 0.3,
+     "v": 0.6
+    },
+    "almofada1": {
+     "p": "tecido",
+     "a": "#efd991",
+     "b": "#dcad65",
+     "s": 0.4,
+     "bump": 0.3,
+     "v": 0.6
+    }
+   }
+  },
+  {
+   "m": "r_mesa_centro",
+   "p": [
+    38.4,
+    39.32
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poltrona",
+   "p": [
+    36.24,
+    39.2
+   ],
+   "r": 90,
+   "mat": {
+    "estofado": {
+     "p": "tecido",
+     "a": "#f6ebce",
+     "b": "#dcac87",
+     "s": 0.4,
+     "bump": 0.3,
+     "v": 0.6
+    }
+   }
+  },
+  {
+   "m": "r_mesa_canto",
+   "p": [
+    36.45,
+    40.97
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_poltrona",
+   "p": [
+    40.56,
+    39.2
+   ],
+   "r": 270,
+   "mat": {
+    "estofado": {
+     "p": "tecido",
+     "a": "#f6ebce",
+     "b": "#dcac87",
+     "s": 0.4,
+     "bump": 0.3,
+     "v": 0.6
+    }
+   }
+  },
+  {
+   "m": "r_mesa_canto",
+   "p": [
+    40.35,
+    40.97
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_mesa_jogo",
+   "p": [
+    21.9,
+    39.05
+   ],
+   "r": 0,
+   "id": "cartas_patio"
+  },
+  {
+   "m": "r_banco",
+   "p": [
+    19.42,
+    40.1
+   ],
+   "r": 90
+  },
+  {
+   "m": "r_banco",
+   "p": [
+    24.38,
+    40.1
+   ],
+   "r": 270
+  },
+  {
+   "m": "r_rede",
+   "p": [
+    13.6,
+    40.68
+   ],
+   "r": 180
+  },
+  {
+   "m": "r_palmeira",
+   "p": [
+    11.16,
+    41.2
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_arbusto",
+   "p": [
+    11.16,
+    39.96
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_palmeira",
+   "p": [
+    16.04,
+    41.2
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_arbusto",
+   "p": [
+    16.04,
+    39.96
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_roda3",
+   "p": [
+    13.6,
+    38.1
+   ],
+   "r": 0,
+   "id": "roda_G4"
+  },
+  {
+   "m": "r_rede",
+   "p": [
+    30.15,
+    40.68
+   ],
+   "r": 180
+  },
+  {
+   "m": "r_palmeira",
+   "p": [
+    27.71,
+    41.2
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_arbusto",
+   "p": [
+    27.71,
+    39.96
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_palmeira",
+   "p": [
+    32.59,
+    41.2
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_arbusto",
+   "p": [
+    32.59,
+    39.96
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_roda3",
+   "p": [
+    30.15,
+    38.1
+   ],
+   "r": 0,
+   "id": "roda_G5"
+  },
+  {
+   "m": "r_arvore",
+   "p": [
+    0.68,
+    38.35
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_arvore",
+   "p": [
+    43.32,
+    38.35
+   ],
+   "r": 0
+  },
+  {
+   "m": "r_espreguicadeira",
+   "p": [
+    16.8,
+    38.43
+   ],
+   "r": 180
+  },
+  {
+   "m": "r_espreguicadeira",
+   "p": [
+    27.08,
+    38.43
    ],
    "r": 180
   }
@@ -4809,6 +5334,70 @@
     24.0
    ],
    "fov": 50
+  },
+  {
+   "id": "patio_oeste",
+   "nome": "Pátio, varanda verde",
+   "sala": "G",
+   "pos": [
+    8.94,
+    1.77,
+    36.22
+   ],
+   "look": [
+    4.8,
+    1.33,
+    40.18
+   ],
+   "fov": 61
+  },
+  {
+   "id": "patio_jogos",
+   "nome": "Pátio, mesa de cartas",
+   "sala": "G",
+   "pos": [
+    18.24,
+    1.9,
+    36.51
+   ],
+   "look": [
+    22.18,
+    1.05,
+    39.58
+   ],
+   "fov": 58
+  },
+  {
+   "id": "patio_leste",
+   "nome": "Pátio, varanda coral",
+   "sala": "G",
+   "pos": [
+    34.66,
+    1.7,
+    36.15
+   ],
+   "look": [
+    38.86,
+    1.21,
+    40.43
+   ],
+   "fov": 57
+  },
+  {
+   "id": "patio_rede",
+   "nome": "Pátio, redário",
+   "sala": "G",
+   "pos": [
+    27.82,
+    1.76,
+    37.07
+   ],
+   "look": [
+    30.46,
+    1.2,
+    40.53
+   ],
+   "fov": 54
   }
  ]
 }

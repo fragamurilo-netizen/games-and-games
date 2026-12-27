@@ -64,6 +64,22 @@ var _duck := 0.0
 var _party := false
 var _all := false
 var _vols := {}
+var field := preload("res://scripts/reality/audio/field.gd").new()
+const THEME := {
+	"entrada": preload("res://assets/audio/reality/entrada.ogg"),
+	"final": preload("res://assets/audio/reality/abertura.ogg"),
+	"lider": preload("res://assets/audio/reality/lider.ogg"),
+	"saida": preload("res://assets/audio/reality/saida.ogg")}
+var _intro: AudioStreamPlayer
+var _cut: AudioStreamPlayer
+var _crowd: AudioStreamPlayer
+var _profile := "tv"
+var _cinema := false
+var _rv_to := Vector3(0.45, 0.6, 0.12)
+var _fade := [0.0, 0.0]
+var _bed := 0.0
+var _hush := 0.0
+var _last_variant := {}
 
 
 func _ready() -> void:
@@ -71,6 +87,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_max_jobs = clampi(OS.get_processor_count() / 3, 1, 5)
 	_buses()
+	_intro = _mk("RMusica")
+	_cut = _mk("REfeitos")
+	_cut.stream = preload("res://assets/audio/reality/corte.ogg")
+	_crowd = _mk("RAmbiente")
+	_crowd.stream = preload("res://assets/audio/reality/publico.ogg")
+	set_profile("tv")
 	for i in 8: _ui.append(_mk("RInterface"))
 	for i in 10: _fx.append(_mk("REfeitos"))
 	for i in 2: _mus.append(_mk("RMusica"))
@@ -99,16 +121,16 @@ func _mk(bus: String) -> AudioStreamPlayer:
 
 
 func _buses() -> void:
-	for q: Array in [["RMusica", "Master"], ["RFesta", "RMusica"], ["RAmbiente", "Master"], ["RSala", "Master"], ["REfeitos", "RSala"], ["RVozes", "RSala"], ["RInterface", "Master"]]:
+	for q: Array in [["RMusica", "Master"], ["RFesta", "RMusica"], ["RAmbiente", "Master"], ["RSala", "Master"], ["REfeitos", "RSala"], ["RVozes", "RSala"], ["RInterface", "Master"], ["RFora", "REfeitos"], ["RVozFora", "RVozes"]]:
 		if AudioServer.get_bus_index(q[0]) >= 0:
 			continue
 		AudioServer.add_bus()
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, q[0])
 		AudioServer.set_bus_send(i, q[1])
-		if q[0] == "RFesta":
+		if q[0] in ["RFesta", "RFora", "RVozFora"]:
 			var lp := AudioEffectLowPassFilter.new()
-			lp.cutoff_hz = 20000.0
+			lp.cutoff_hz = {"RFesta": 20000.0, "RFora": 1400.0, "RVozFora": 1850.0}[q[0]]
 			lp.db = AudioEffectFilter.FILTER_12DB
 			AudioServer.add_bus_effect(i, lp)
 		elif q[0] == "RSala":
@@ -118,12 +140,50 @@ func _buses() -> void:
 			rv.hipass = 0.15
 			AudioServer.add_bus_effect(i, rv)
 	if AudioServer.get_bus_effect_count(0) == 0:
+		var comp := AudioEffectCompressor.new()
+		comp.resource_name = "Vigiados"
+		comp.attack_us = 800.0
+		comp.release_ms = 170.0
+		AudioServer.add_bus_effect(0, comp)
 		var lim := AudioEffectHardLimiter.new()
-		lim.ceiling_db = -0.6
+		lim.ceiling_db = -1.2
 		AudioServer.add_bus_effect(0, lim)
 	for k: String in {"musica": 0.65, "ambiente": 0.7, "efeitos": 0.85, "vozes": 0.9, "interface": 0.7}:
 		if not _vols.has(k):
 			set_volume(k, {"musica": 0.65, "ambiente": 0.7, "efeitos": 0.85, "vozes": 0.9, "interface": 0.7}[k])
+
+
+func set_profile(id: String) -> void:
+	_profile = id if id in ["cinema", "noite"] else "tv"
+	if AudioServer.get_bus_effect_count(0) < 1: return
+	var c := AudioServer.get_bus_effect(0, 0) as AudioEffectCompressor
+	if not c or c.resource_name != "Vigiados": return
+	var night := _profile == "noite"
+	c.threshold = -25.0 if night else -14.0
+	c.ratio = 5.0 if night else 2.0
+	c.gain = 4.0 if night else 1.5
+	AudioServer.set_bus_effect_enabled(0, 0, _profile != "cinema")
+
+
+func broadcast(kind: String) -> void:
+	stop_voices()
+	_cinema = true
+	music("", 0.26)
+	_intro.stream = THEME[kind]
+	_intro.volume_db = {"final": 1.0, "saida": 1.0, "lider": 3.0}.get(kind, 2.0)
+	_intro.play()
+	_cut.volume_db = -5.0 if kind == "saida" else -1.5
+	_cut.play()
+	_crowd.volume_db = {"final": 1.0, "saida": -8.0, "lider": -2.0}.get(kind, -4.0)
+	_crowd.play()
+
+
+func end_broadcast(track: String) -> void:
+	_cinema = false
+	_intro.stop()
+	_cut.stop()
+	_crowd.stop()
+	music(track, 0.7)
 
 
 func set_volume(bus: String, v: float) -> void:
@@ -245,7 +305,10 @@ func _exit_tree() -> void:
 func play(id: String, pos := Vector3.INF, vol_db := 0.0, tom := 1.0) -> bool:
 	if VARIANTS.has(id):
 		var l: Array = VARIANTS[id]
-		id = l[randi() % l.size()]
+		var pick := randi() % l.size()
+		if _last_variant.get(id, -1) == pick: pick = (pick + 1) % l.size()
+		_last_variant[id] = pick
+		id = l[pick]
 		tom *= randf_range(0.94, 1.07)
 	var w: AudioStreamWAV = _lib.get(id)
 	if w == null:
@@ -256,7 +319,7 @@ func play(id: String, pos := Vector3.INF, vol_db := 0.0, tom := 1.0) -> bool:
 		var p := _free3()
 		p.stream = w
 		p.position = pos
-		p.volume_db = vol_db
+		field.route(p, false, vol_db)
 		p.pitch_scale = tom
 		p.play()
 		return true
@@ -324,6 +387,7 @@ func _start_music() -> void:
 	_mus_on = 1 - _mus_on
 	var p := _mus[_mus_on]
 	p.stream = _lib[_mus_id]
+	_fade[_mus_on] = 0.0
 	p.bus = "RFesta" if _party else "RMusica"
 	p.volume_db = -60.0
 	p.play()
@@ -358,12 +422,7 @@ func ambience(sala: String, hora: float) -> void:
 	for id: String in _amb:
 		_amb[id].to = want.get(id, 0.0)
 	_wall_to = r[4]
-	var i := AudioServer.get_bus_index("RSala")
-	var rv := AudioServer.get_bus_effect(i, 0) as AudioEffectReverb
-	if rv:
-		rv.room_size = r[1]
-		rv.damping = r[2]
-		rv.wet = r[3]
+	_rv_to = Vector3(r[1], r[2], r[3])
 
 
 ## Liga um ambiente extra por cima da sala, como o chuveiro ("amb_chuveiro", 0..1). ambience() zera de novo.
@@ -377,18 +436,29 @@ func layer(id: String, ganho: float) -> void:
 
 func _mix(dt: float) -> void:
 	_duck = maxf(0.0, _duck - dt)
-	var talk := false
+	var talk := _tts_key >= 0 and DisplayServer.tts_is_speaking()
 	for v: Dictionary in _voices.values():
-		if v.p.playing: talk = true
-	var target := db_to_linear(-11.0 if _duck > 0.0 else (-4.0 if talk and not _party else 0.0))
+		if v.p.playing and (v.p == v.p2 or v.p.volume_db >= -12.0):
+			talk = true
+	talk = talk and get_volume("vozes") > 0.001
+	var attenuation := {"tv": 6.5, "cinema": 4.0, "noite": 10.0}
+	var target := -11.0 if _duck > 0.0 else (-float(attenuation[_profile]) if talk else 0.0)
+	_bed = lerpf(_bed, target, 1.0 - exp(-dt * (23.0 if target < _bed else 3.4)))
+	_hush = lerpf(_hush, -45.0 if _cinema else _bed * 0.45, 1.0 - exp(-dt * 6.0))
+	var rv := AudioServer.get_bus_effect(AudioServer.get_bus_index("RSala"), 0) as AudioEffectReverb
+	if rv:
+		var blend := 1.0 - exp(-dt * 4.0)
+		rv.room_size = lerpf(rv.room_size, _rv_to.x, blend)
+		rv.damping = lerpf(rv.damping, _rv_to.y, blend)
+		rv.wet = lerpf(rv.wet, 0.03 if _cinema else _rv_to.z, blend)
 	for i in 2:
 		var p := _mus[i]
 		if not p.playing:
 			continue
-		var g := db_to_linear(p.volume_db)
-		var to := target if i == _mus_on and _mus_id != "" else 0.0
-		g = move_toward(g, to, dt / _mus_fade)
-		p.volume_db = linear_to_db(maxf(g, 0.0005))
+		var to := 1.0 if i == _mus_on and _mus_id != "" else 0.0
+		var g := move_toward(_fade[i], to, dt / _mus_fade)
+		_fade[i] = g
+		p.volume_db = linear_to_db(maxf(g, 0.0005)) + _bed
 		if to == 0.0 and g <= 0.001:
 			p.stop()
 	for id: String in _amb:
@@ -398,7 +468,7 @@ func _mix(dt: float) -> void:
 			p.stream = _lib[id]
 			p.play(randf() * p.stream.get_length() * 0.9)
 		a.g = move_toward(a.g, a.to, dt / 0.9)
-		p.volume_db = linear_to_db(maxf(a.g, 0.0005))
+		p.volume_db = linear_to_db(maxf(a.g, 0.0005)) + _hush
 		if a.g <= 0.001 and a.to == 0.0 and p.playing:
 			p.stop()
 	if absf(_wall - _wall_to) > 0.001:
@@ -465,7 +535,8 @@ func _voice_ready(q: Array) -> void:
 		if _voices.size() > 12:      # recicla quem está calado
 			for k: int in _voices.keys():
 				if not _voices[k].p.playing:
-					_voices[k].p.queue_free()
+					_voices[k].p3.queue_free()
+					_voices[k].p2.queue_free()
 					_voices.erase(k)
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "RVozes"
@@ -483,13 +554,17 @@ func _voice_ready(q: Array) -> void:
 	v.env = r.env
 	if q[1].is_finite():
 		v.p3.position = q[1]
+		field.route(v.p3, true, 0.0)
 	v.p.play()
 
 
 ## Leva a voz junto com quem anda falando.
 func move_voice(quem: int, pos: Vector3) -> void:
 	if _voices.has(quem):
-		_voices[quem].p3.position = pos
+		var p: AudioStreamPlayer3D = _voices[quem].p3
+		if p.playing:
+			p.position = pos
+			field.route(p, true, 0.0)
 
 
 func is_speaking(quem: int) -> bool:

@@ -3,8 +3,11 @@ extends RefCounted
 
 const Defs = preload("res://scripts/reality/sim/defs.gd")
 
-var s: RefCounted
+var _season: WeakRef
+var s: RefCounted:
+	get: return _season.get_ref()
 var rng: RandomNumberGenerator
+const Studio = preload("res://scripts/reality/sim/production.gd")
 var segs: Array = []
 var op: Array = []              # op[seg][pessoa] -1..1
 var fan := PackedFloat32Array() # tamanho da torcida organizada (0..1)
@@ -20,7 +23,7 @@ const PROFILES := [["fa", "@time{X}oficial"], ["fa", "@surtopela{X}"], ["hater",
 
 
 func setup(season: RefCounted) -> void:
-	s = season
+	_season = weakref(season)
 	rng = s.rng
 	segs = Defs.db().publico["segmentos"]
 	types = Defs.db().publico["tipos"]
@@ -40,6 +43,7 @@ func start() -> void:
 func airtime(ev: Dictionary) -> float:
 	## Quanto um acontecimento rende na TV: força, novidade e gente conhecida.
 	var v := float(ev["forca"])
+	if ev.d.has("marco"): return v * (1.08 if ev.privado else 1.21)
 	if ev["privado"]:
 		v *= 0.9
 	for q: int in ev["quem"].slice(0, 2):
@@ -51,6 +55,18 @@ func airtime(ev: Dictionary) -> float:
 
 func react(ev: Dictionary, reach: float) -> void:
 	var tp: Array = types.get(ev["tipo"], [])
+	match ev.d.get("marco", ""):
+		"palco":
+			tp = [{"carisma": 0.72, "humor": 0.34}, {"carisma": 0.48}]
+			if ev.tipo == "rotina_publica" and ev.d.cena != "dancar":
+				tp = [{"autenticidade": 0.17, "carisma": 0.07}]
+		"versao":
+			var open: bool = ev.d.resposta in ["confirma", "recua", "relato"]
+			tp = [{"estrategia": 0.58}, {"autenticidade": 0.56 if open else -0.1, "estrategia": 0.12 if open else 0.43}]
+		"reparo", "troca":
+			tp = [{"autenticidade": 0.88, "carisma": 0.38}, {"autenticidade": 0.35}]
+		"recaida":
+			tp = [{"autenticidade": -0.74, "conflito": 0.65}, {"autenticidade": 0.21}]
 	if tp.is_empty():
 		return
 	var who: Array = ev["quem"]
@@ -86,24 +102,12 @@ func react(ev: Dictionary, reach: float) -> void:
 
 
 func episode(evs: Array) -> Array:
-	## Edição do dia: escolhe o que vai ao ar e mede a repercussão. Devolve os acontecimentos exibidos.
-	var l := evs.duplicate()
+	var l := evs.filter(func(e: Dictionary) -> bool: return not e.d.get("reservado", false))
 	for e: Dictionary in l:
 		e["exib"] = airtime(e) * (0.85 + rng.randf() * 0.3)
 	l.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["exib"] > y["exib"])
-	var out: Array = []
-	var per := {}
-	for e: Dictionary in l:
-		if out.size() >= 14:
-			break
-		var k := "%s%s" % [e["tipo"], e["quem"].slice(0, 2)]
-		var rep := int(per.get(k, 0))
-		var kt := int(per.get(e["tipo"], 0))
-		if rep >= 1 or kt >= 4:
-			continue
-		per[k] = 1
-		per[e["tipo"]] = kt + 1
-		out.append(e)
+	var out := Studio.select_episode(s, l)
+	Studio.settle(s, out)
 	var tot := 0.0
 	for i in out.size():
 		var e: Dictionary = out[i]
@@ -113,9 +117,26 @@ func episode(evs: Array) -> Array:
 		tot += float(e["exib"]) * rc
 	ratings.append(snappedf(clampf(13.0 + tot * 1.15 + rng.randfn(0, 0.7), 8.0, 45.0), 0.1))
 	_drift()
+	_poll(out)
 	if s.text_on:
 		_social(out)
 	return out
+
+
+func _poll(aired: Array) -> void:
+	var attention := {}
+	for e: Dictionary in aired:
+		for id: int in e["quem"].slice(0, 2):
+			if id in s.inside: attention[id] = float(attention.get(id, 0.0)) + float(e["exib"])
+	var ids := attention.keys()
+	ids.sort_custom(func(a: int, b: int) -> bool: return attention[a] > attention[b])
+	ids = ids.slice(0, 4)
+	if ids.size() < 2: return
+	var score := {}
+	for id: int in ids:
+		score[id] = exp(popularity(id) * 2.2) * (1.0 + fan[id] + float(attention[id]) * 0.23)
+	polls.push_front({"dia": s.day(), "pct": _pct(score), "ev": aired[0]["id"]})
+	if polls.size() > 14: polls.pop_back()
 
 
 func _drift() -> void:
@@ -217,6 +238,7 @@ func _social(aired: Array) -> void:
 	var names: Array = s.cast.map(func(p: RefCounted) -> String: return p.apelido)
 	var heat := {}
 	for e: Dictionary in aired:
+		if e["quem"].is_empty(): continue
 		var controversy := 0.0
 		for q: int in e["quem"].slice(0, 2):
 			controversy += polarization(q)
@@ -229,12 +251,22 @@ func _social(aired: Array) -> void:
 			if pf[0] == "hater" and popularity(star) > 0.15: pf = PROFILES[0]
 			var handle := str(pf[1]).replace("{X}", _slug(names[star]))
 			var txt := ""
-			if s.talk != null:
+			if e.tipo == "rotina_publica":
+				txt = s.PublicMoments.opinion(e, pf[0], names[star], i)
+			elif s.talk != null:
 				txt = s.talk.post(e, {"tipo": pf[0], "nome": handle, "quem": star, "pop": popularity(star)}, names, tr)
 			if txt == "":
 				continue
-			var likes := int(pow(10.0, 1.6 + viral * 1.3 + tr.randf() * 0.9))
-			feed.append({"abs": s.now - tr.randf() * 300.0, "dia": s.day(), "tipo": pf[0], "nome": handle, "txt": txt, "ev": e["id"], "quem": star, "curtidas": likes, "coments": int(likes * tr.randf_range(0.02, 0.2)), "viral": viral})
+			var likes := int(pow(10.0, minf(7.1, 1.6 + viral * 1.3 + tr.randf() * 0.9)))
+			var responses := []
+			if viral > 0.65:
+				for j in mini(3, int(viral * 2.0)):
+					var reply: Array = PROFILES[tr.randi() % PROFILES.size()]
+					var handle2 := str(reply[1]).replace("{X}", _slug(names[star]))
+					if handle2 == handle: continue
+					var words: String = s.PublicMoments.opinion(e, reply[0], names[star], j + 1) if e.tipo == "rotina_publica" else s.talk.post(e, {"tipo": reply[0], "nome": handle2, "quem": star, "pop": popularity(star)}, names, tr)
+					if words != "" and words != txt: responses.append({"nome": handle2, "txt": words})
+			feed.append({"respostas": responses, "abs": maxf(float(e["abs"]), s.now - tr.randf() * 300.0), "dia": s.day(), "tipo": pf[0], "nome": handle, "txt": txt, "ev": e["id"], "quem": star, "curtidas": likes, "coments": int(likes * tr.randf_range(0.02, 0.2)), "viral": viral})
 		for q: int in e["quem"].slice(0, 2):
 			heat[q] = float(heat.get(q, 0.0)) + viral
 	feed.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["abs"] > y["abs"])

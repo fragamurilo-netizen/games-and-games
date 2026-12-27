@@ -3,7 +3,8 @@
 
 Uso, na pasta work-day (depois de luz_exportar.gd):
     pip install numpy numba embreex
-    python3 tools/reality/luz_assar.py PASTA_DO_EXPORTAR [--raios=256]
+    python3 tools/reality/luz_assar.py PASTA_DO_EXPORTAR [--raios=256] [--voltas=5] [--nucleos=4] [--saida=DIR]
+Prova curta, sem tocar nos dados do jogo (uns 2 min): --raios=24 --voltas=2 --saida=/tmp/luz_prova
 
 O que sai (lido por scripts/reality/view/house_light.gd, amostrado por reality_luz.gdshaderinc):
 - volume.bin: grade de 25 cm sobre a casa e o quintal. Para cada camada (céu, luminárias e nove posições
@@ -18,6 +19,7 @@ bastam para a luz ir da varanda ao fundo do corredor.
 """
 import json
 import multiprocessing as mp
+import resource
 import sys
 import time
 import zlib
@@ -173,12 +175,25 @@ def atenua(l, rel, dist):
     return at
 
 
+def suave(l, p, rng):
+    """Fita da sanca ou difusor do embutido vistos de p: direção, distância e força por unidade de cor."""
+    n = len(p)
+    alvo = np.array(l["p"], np.float32) + (rng.uniform(-0.5, 0.5, (n, 1)) * np.array(l["fio"])).astype(np.float32)
+    rel = alvo - p
+    dist = np.linalg.norm(rel, axis=1) + 1e-5
+    at = np.clip(1 - (dist / l["alcance"]) ** 4, 0, None) ** 2 * np.maximum(dist, l["perto"]) ** -l["at"]
+    if l["lobulo"] > 0:
+        at = at * np.clip(rel[:, 1] / dist, 0, 1) ** 0.6       # disco leitoso: quase igual para todo lado, nada para cima
+    return rel / dist[:, None], dist, at
+
+
 def prepara(pasta):
     d = np.fromfile(Path(pasta) / "casa.bin", np.float32, offset=4).reshape(-1, 15)
     G["V"] = d[:, :9].reshape(-1, 3, 3).copy()
     G["albedo"] = np.minimum(d[:, 9:12], 0.86).copy()
     G["brilho"] = d[:, 12:15].copy()
     G["info"] = json.loads((Path(pasta) / "casa.json").read_text())
+    G["suaves"] = G["info"].get("suaves", [])
     G["luzes"] = [l for l in G["info"]["luzes"] if not l["preenche"]]
 
 
@@ -242,6 +257,27 @@ def lote(args):
             q, at = q[v], at[v]
             ndl = np.einsum("ij,ij->i", rel[q], n[q]) / dist[q]
             soma_direta(1, nr, dirs, ok[q], (alb[q] * (ndl * at)[:, None] * np.array(l["cor"], np.float32)).astype(np.float32), acc)
+        pp = p.astype(np.float32)
+        for l in G["suaves"]:
+            q = np.nonzero(((pp - np.array(l["p"], np.float32)) ** 2).sum(1) < l["alcance"] ** 2)[0]
+            if len(q) == 0:
+                continue
+            d, dist, at = suave(l, pp[q], rng)
+            ndl = np.einsum("ij,ij->i", d, n[q])
+            m = (ndl > 0) & (at > 0.004)
+            q, d, dist, at, ndl = q[m], d[m], dist[m], at[m], ndl[m]
+            v = livre(pp[q], d, np.maximum(dist - 0.03, 0.005))
+            q, at, ndl = q[v], at[v], ndl[v]
+            soma_direta(1, nr, dirs, ok[q], (alb[q] * (ndl * at)[:, None] * np.array(l["cor"], np.float32)).astype(np.float32), acc)
+            # a chegada direta no ponto da grade: não há luminária ao vivo para isto
+            k = np.nonzero(((pos - np.array(l["p"], np.float32)) ** 2).sum(1) < l["alcance"] ** 2)[0]
+            for _ in range(12):
+                o = pos[k] + rng.uniform(-0.10, 0.10, (len(k), 3)).astype(np.float32)
+                d, dist, at = suave(l, o, rng)
+                f = at * livre(o, d, np.maximum(dist - 0.03, 0.005)) / 48.0       # /12 amostras, /4 da média na esfera
+                e = f[:, None] * np.array(l["cor"], np.float32)
+                acc[k, 1, :, 0] += e
+                acc[k, 1, :, 1:] += e[:, :, None] * d[:, None, :]
         # quanto da luz direta das luminárias chega aqui, para quem olha para cima
         tot = np.zeros(len(ids))
         vis = np.zeros(len(ids))
@@ -369,9 +405,14 @@ def suaviza(vol, sala, forca=0.5):
         v[:] = s / w[..., None]
 
 
+def opcao(nome, padrao):
+    return next((type(padrao)(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--%s=" % nome)), padrao)
+
+
 def main():
     pasta = sys.argv[1]
-    nr = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--raios=")), 256)
+    nr = opcao("raios", 256)
+    voltas = opcao("voltas", VOLTAS)
     t0 = time.time()
     prepara(pasta)
     info = G["info"]
@@ -396,8 +437,8 @@ def main():
     total = np.zeros_like(vol)
     ids = np.arange(n, dtype=np.int64)
     np.random.default_rng(1).shuffle(ids)
-    with mp.get_context("fork").Pool(4) as pool:
-        for volta in range(VOLTAS):
+    with mp.get_context("fork").Pool(opcao("nucleos", 4)) as pool:
+        for volta in range(voltas):
             r = nr if volta < 2 else max(64, nr // 3)
             feitos = 0
             novo[:] = 0
@@ -409,15 +450,13 @@ def main():
             vol[:] = novo
             total += novo
             print("volta %d: %.0f s, céu %.3f, lâmpadas %.3f, sol do meio-dia %.3f" % (volta, time.time() - t0, *[novo.reshape(n, CAMADAS, 3, 4)[:, c, 1, 0].mean() for c in (0, 1, 6)]), flush=True)
-        np.save("/tmp/luz_total.npy", total)
-        np.save("/tmp/luz_vis.npy", vis)
         piso = np.stack(pool.map(linha_piso, range(D * PISO), chunksize=8))
         for ax in (0, 1):                               # meia-luz lisa: o chuvisco dos raios vira degradê
             piso = piso * 0.5 + (np.roll(piso, 1, ax) + np.roll(piso, -1, ax)) * 0.25
-        np.save("/tmp/luz_piso.npy", piso)
         print("piso: %.0f s" % (time.time() - t0), flush=True)
     grava(total, vis, piso, sala, W, D)
-    print("pronto: %.0f s" % (time.time() - t0))
+    mb = lambda q: resource.getrusage(q).ru_maxrss / 1024
+    print("pronto: %.0f s; memória: processo principal %.0f MB, maior ajudante %.0f MB" % (time.time() - t0, mb(resource.RUSAGE_SELF), mb(resource.RUSAGE_CHILDREN)))
 
 
 def grava(total, vis, piso, sala, W, D):
@@ -426,7 +465,7 @@ def grava(total, vis, piso, sala, W, D):
     total = total.copy()
     suaviza(total, sala, 0.35)
     v = total.reshape(n, CAMADAS, 3, 4)
-    dest = RAIZ / "data/reality/luz"
+    dest = Path(opcao("saida", str(RAIZ / "data/reality/luz")))
     dest.mkdir(parents=True, exist_ok=True)
     partes = []
     peso = np.array([0.2126, 0.7152, 0.0722], np.float32)

@@ -157,14 +157,15 @@ func _ready() -> void:
 	s.run_until(s.now + 3.0)
 	s.acts.drop(p)
 	check(p.act.is_empty() and p.trip.is_empty(), "não largou a ação")
-	# 5. romance livre para tentar, com resposta coerente: sem atração ninguém aceita
+	# 5. a noite do casal só aparece para quem já combinou limites: no primeiro dia ninguém tem a opção
 	var yes := 0
 	var tries := 0
 	for o: int in s.inside:
 		if o == 0:
 			continue
 		var opts: Array = s.player_options(o, true)
-		check(opts.any(func(x: Dictionary) -> bool: return x["id"] == "noite_juntos"), "sem opção livre com %s" % names[o])
+		check(opts.size() > 5, "poucas opções livres com %s" % names[o])
+		check(not opts.any(func(x: Dictionary) -> bool: return x["id"] == "noite_juntos"), "convite cedo demais com %s" % names[o])
 	for sd in 6:
 		var z := _new(100 + sd, 10)
 		z.run_until(z.now + 60.0)
@@ -183,7 +184,7 @@ func _ready() -> void:
 						yes += 1
 					z.run_until(float(c["t1"]) + 0.2)
 	print("convite para a noite no primeiro dia: %d de %d aceitos" % [yes, tries])
-	check(tries > 2 and yes == 0, "aceitaram passar a noite com quem mal conhecem")
+	check(yes == 0, "aceitaram passar a noite com quem mal conhecem")
 	# 6. o que não tem volta
 	var e := _new(31)
 	e.run_until(e.now + 30.0)

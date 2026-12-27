@@ -50,6 +50,19 @@ static func _bedsides(l: OfficeLayout) -> void:
 				s["out"] = float(f["yaw"]) + (0.0 if ride else PI * 0.5 * k)
 		if not found:
 			# encostada dos dois lados: entra pelos pés; na bicicleta, por trás
-			s["gate"] = xf * Vector3(at.x, 0.0, box.position.y - 0.32 if ride else box.end.y + 0.32)
+			for x: float in [at.x, at.x * 0.5, 0.0]:
+				s["gate"] = xf * Vector3(x, 0.0, box.position.y - 0.32 if ride else box.end.y + 0.32)
+				if _clear(l, s["gate"]):
+					break
 			s["out"] = float(f["yaw"])
 		s["approach"] = s["gate"]
+
+
+## Ponto do chão que não cai dentro de móvel nenhum.
+static func _clear(l: OfficeLayout, at: Vector3) -> bool:
+	for f: Dictionary in l.furniture:
+		var p: Vector3 = (f["xf"] as Transform3D).affine_inverse() * at
+		for r: Array in (f["def"] as Dictionary).get("bloqueia", []):
+			if p.x > float(r[0]) and p.x < float(r[2]) and p.z > float(r[1]) and p.z < float(r[3]):
+				return false
+	return true

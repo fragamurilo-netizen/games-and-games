@@ -1,0 +1,302 @@
+{
+  "salas": [
+    "SJH",
+    "K",
+    "AB",
+    "LXC",
+    "WDV",
+    "PE",
+    "MRF",
+    "SJKH",
+    "ABP",
+    "LXC",
+    "WDV",
+    "MRFE"
+  ],
+  "estilos": {
+    "Orla": [
+      "herringbone_parquet",
+      "terrazzo_tiles",
+      "oak_wood_planks",
+      "marble_tiles",
+      "blue_floor_tiles_01",
+      "wood_floor_deck",
+      "rubber_tiles",
+      "white_plaster_02",
+      "bamboo_wall_02",
+      "blue_plaster_wall",
+      "long_white_tiles",
+      "whitewashed_brick"
+    ],
+    "Mata": [
+      "plank_flooring_03",
+      "terracotta_floor_tiles",
+      "laminate_floor_02",
+      "dark_paneled_wood",
+      "interior_tiles",
+      "stone_tiles_03",
+      "anti_slip_concrete",
+      "clay_plaster",
+      "japanese_wooden_wall",
+      "black_walnut_veneer_02",
+      "rounded_square_tiled_wall",
+      "sandstone_brick_wall_01"
+    ],
+    "Noite": [
+      "diagonal_parquet",
+      "slate_floor_02",
+      "laminate_floor_03",
+      "slate_floor_03",
+      "granite_tile_02",
+      "patterned_slate_tiles",
+      "concrete_floor_03",
+      "concrete_wall_004",
+      "grey_plaster_02",
+      "flamed_black_veneer",
+      "grey_tiles",
+      "concrete_panels"
+    ],
+    "Solar": [
+      "rectangular_parquet",
+      "floor_pattern_02",
+      "wood_floor",
+      "marble_mosaic_tiles",
+      "square_tiles_03",
+      "patio_tiles",
+      "brushed_concrete",
+      "yellow_plaster_02",
+      "patterned_clay_plaster",
+      "oak_veneer_01",
+      "plastered_wall_05",
+      "herringbone_brick_02"
+    ]
+  },
+  "mapas": {
+    "herringbone_parquet": [
+      3.4,
+      0.1864
+    ],
+    "terrazzo_tiles": [
+      2.0,
+      0.1712
+    ],
+    "oak_wood_planks": [
+      1.5,
+      0.2158
+    ],
+    "marble_tiles": [
+      2.0,
+      0.2359
+    ],
+    "blue_floor_tiles_01": [
+      2.0,
+      0.2772
+    ],
+    "wood_floor_deck": [
+      1.8,
+      0.0578
+    ],
+    "rubber_tiles": [
+      2.0,
+      0.0112
+    ],
+    "white_plaster_02": [
+      1.5,
+      0.2516
+    ],
+    "bamboo_wall_02": [
+      1.7,
+      0.2134
+    ],
+    "blue_plaster_wall": [
+      2.0,
+      0.2925
+    ],
+    "long_white_tiles": [
+      1.5,
+      0.5834
+    ],
+    "whitewashed_brick": [
+      2.0,
+      0.3378
+    ],
+    "plank_flooring_03": [
+      2.25,
+      0.1691
+    ],
+    "terracotta_floor_tiles": [
+      2.08,
+      0.0274
+    ],
+    "laminate_floor_02": [
+      1.7,
+      0.2392
+    ],
+    "dark_paneled_wood": [
+      1.5,
+      0.0075
+    ],
+    "interior_tiles": [
+      1.9,
+      0.3375
+    ],
+    "stone_tiles_03": [
+      1.92,
+      0.1969
+    ],
+    "anti_slip_concrete": [
+      2.5,
+      0.133
+    ],
+    "clay_plaster": [
+      2.0,
+      0.1118
+    ],
+    "japanese_wooden_wall": [
+      1.82,
+      0.0047
+    ],
+    "black_walnut_veneer_02": [
+      1.5,
+      0.2281
+    ],
+    "rounded_square_tiled_wall": [
+      2.0,
+      0.1973
+    ],
+    "sandstone_brick_wall_01": [
+      2.0,
+      0.0405
+    ],
+    "diagonal_parquet": [
+      2.36,
+      0.1808
+    ],
+    "slate_floor_02": [
+      2.0,
+      0.0933
+    ],
+    "laminate_floor_03": [
+      2.08,
+      0.197
+    ],
+    "slate_floor_03": [
+      2.0,
+      0.0744
+    ],
+    "granite_tile_02": [
+      1.88,
+      0.0858
+    ],
+    "patterned_slate_tiles": [
+      2.2,
+      0.0374
+    ],
+    "concrete_floor_03": [
+      2.5,
+      0.2106
+    ],
+    "concrete_wall_004": [
+      2.0,
+      0.1719
+    ],
+    "grey_plaster_02": [
+      1.5,
+      0.2316
+    ],
+    "flamed_black_veneer": [
+      1.5,
+      0.0809
+    ],
+    "grey_tiles": [
+      2.2,
+      0.1222
+    ],
+    "concrete_panels": [
+      5,
+      0.2489
+    ],
+    "rectangular_parquet": [
+      2.25,
+      0.1186
+    ],
+    "floor_pattern_02": [
+      1.5,
+      0.1934
+    ],
+    "wood_floor": [
+      1.7,
+      0.1338
+    ],
+    "marble_mosaic_tiles": [
+      2.0,
+      0.1729
+    ],
+    "square_tiles_03": [
+      2.0,
+      0.1261
+    ],
+    "patio_tiles": [
+      2.15,
+      0.2641
+    ],
+    "brushed_concrete": [
+      2.5,
+      0.1277
+    ],
+    "yellow_plaster_02": [
+      2.0,
+      0.102
+    ],
+    "patterned_clay_plaster": [
+      2.0,
+      0.304
+    ],
+    "oak_veneer_01": [
+      1.83,
+      0.2373
+    ],
+    "plastered_wall_05": [
+      2.0,
+      0.0626
+    ],
+    "herringbone_brick_02": [
+      1.84,
+      0.1784
+    ]
+  },
+  "cores": {
+    "Orla": {
+      "sofa": "#146582",
+      "manta": "#d87642",
+      "tapete": "#e4c390",
+      "forro": "#e2d0ab",
+      "ripado": "#98744d",
+      "colcha": "#527e96"
+    },
+    "Mata": {
+      "sofa": "#41563c",
+      "manta": "#d9954f",
+      "tapete": "#b99d78",
+      "forro": "#8d7854",
+      "ripado": "#4f3526",
+      "colcha": "#6a7642"
+    },
+    "Noite": {
+      "sofa": "#493765",
+      "manta": "#ca6092",
+      "tapete": "#6c6594",
+      "forro": "#353044",
+      "ripado": "#181823",
+      "colcha": "#803c6c"
+    },
+    "Solar": {
+      "sofa": "#af4e31",
+      "manta": "#167e80",
+      "tapete": "#ddb365",
+      "forro": "#eee1c6",
+      "ripado": "#b45f2e",
+      "colcha": "#db884a"
+    }
+  }
+}

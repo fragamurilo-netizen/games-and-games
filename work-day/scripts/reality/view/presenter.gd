@@ -16,6 +16,8 @@ var _av: Node3D
 var _cam: Camera3D
 var _bars: Array = []
 var _t := 0.0
+var _text := ""
+var _duration := 1.0
 var _talk := 0.0                 # segundos de fala que faltam
 var _tone := "felicidade"
 var _next := 0.0
@@ -67,6 +69,8 @@ func speak(txt: String, tone := "felicidade") -> void:
 	if audio != null:
 		_talk = maxf(1.5, float(audio.say_time(txt, VOICE, tone)))
 		audio.say(txt, VOICE, tone, Vector3.INF, VOICE_ID)
+	_duration = _talk
+	_text = txt
 	_next = 0.6
 
 
@@ -149,4 +153,5 @@ func _process(dt: float) -> void:
 	_glance = maxf(0.0, _glance - dt)
 	var at := _cam.position + (Vector3(-0.7, -0.55, 0.0) if _glance > 0.0 else Vector3(0.0, 0.0, 0.0))
 	_av.tick({"pos": Vector3.ZERO, "yaw": 0.04 * sin(_t * 0.35), "pose": "conversar" if on else "em_pe", "talking": on, "emotion": _tone, "emo_w": 0.55, "energy": 0.9, "stress": 0.1, "look_at": at,
-		"mouth": audio.mouth_level(VOICE_ID) if audio != null and on else -1.0}, dt, dt)
+		"words": _text, "phrase_t": 1.0 - _talk / _duration,
+		"mouth": audio.mouth_level(VOICE_ID) if audio != null and on and audio.is_speaking(VOICE_ID) else -1.0}, dt, dt)

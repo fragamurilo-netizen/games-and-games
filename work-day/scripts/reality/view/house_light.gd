@@ -3,6 +3,11 @@ extends RefCounted
 ## shaders, por parâmetros globais, a luz do céu, do sol na hora certa e das luminárias acesas.
 
 const PASTA := "res://data/reality/luz/"
+## Branco de cada sala: a câmera se acerta com a tinta das paredes, então o rebote das luminárias volta corrigido.
+const BRANCO := {"A": Color(0.90, 1.02, 1.40), "S": Color(1.0, 1.02, 1.08), "J": Color(0.96, 1.02, 1.12), "K": Color(0.98, 1.0, 1.10),
+	"H": Color(1.0, 1.0, 1.04), "X": Color(1.20, 1.36, 1.46), "L": Color(1.0, 1.02, 1.0), "B": Color(1.05, 0.98, 1.03)}
+const REBOTE := 1.3           # a luz que rebate no forro e no alto das paredes, frente à luz direta
+
 var ok := false
 var _tex: Array[ImageTexture3D] = []      # duas por camada: cor e direção
 var _piso: ImageTexture
@@ -80,6 +85,12 @@ func daylight(f: float, sol: Color, ceu: Color) -> void:
 	_global("cv_luz_hora", clampf(inverse_lerp(_sol[k], _sol[k + 1], f), 0.0, 1.0))
 	_global("cv_luz_sol", Vector3(sol.r, sol.g, sol.b))
 	_global("cv_luz_ceu", Vector3(ceu.r, ceu.g, ceu.b))
+
+
+static func balance(sala: String, forca: float, manda: float, tom := Color.WHITE) -> Color:
+	var c: Color = BRANCO.get(sala, Color.WHITE) * tom.srgb_to_linear() * (forca * REBOTE)
+	c.a = manda
+	return c
 
 
 ## cor: letra da sala -> Color linear que multiplica a luz das luminárias; a = quanto elas mandam na luz direta.

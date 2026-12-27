@@ -9,6 +9,7 @@ const L = preload("res://scripts/reality/ui/logo.gd")
 const CastView = preload("res://scripts/reality/ui/cast_view.gd")
 const Season = preload("res://scripts/reality/sim/season.gd")
 const Defs = preload("res://scripts/reality/sim/defs.gd")
+const Pack = preload("res://scripts/reality/pack.gd")
 const STEPS := [["modo", "Seu papel"], ["regras", "O programa"], ["elenco", "O elenco"]]
 const MODES := [
 	["participante", "Participante", "Entre na casa. Converse, faça alianças, dispute provas e tente chegar à final.", "Uma vida, uma vaga"],
@@ -18,6 +19,7 @@ const MODES := [
 ]
 const THEMES := {
 	"anonimos": "Gente comum, de todo canto do país.", "celebridades": "Todos já chegam com fama e com reputação a perder.",
+	"geracoes": "Cinco gerações, dos 22 aos 82 anos.", "sessenta": "Toda a casa tem 60 anos ou mais.",
 	"veteranos": "Só gente com mais de 45 anos.", "duplas": "Cada pessoa entra com alguém de confiança.",
 	"rivais": "Cada pessoa reencontra um desafeto lá de fora.", "allstars": "Personalidades fortes voltando para a casa.",
 	"misto": "Famosos e desconhecidos dividindo o quarto."}
@@ -31,7 +33,8 @@ const TOGGLES := [
 	["roda_verdade", "Roda da Verdade", "Toda semana, conta-se tudo na cara."],
 	["banquete", "Divisão da comida", "Parte da casa come bem, parte não."],
 	["alcool", "Bebida nas festas", "Solta a língua e cobra no dia seguinte."],
-	["adulto", "Conteúdo adulto", "Palavrão, briga pesada com expulsão e noites de casal, sempre com corte de câmera."],
+	["adulto", "Conteúdo adulto", "Palavrão, brigas, dança solo e noites de casal com corte de câmera."],
+	["mutirao", "Mutirão", "Em dias alternados a casa trabalha em equipe e pode ganhar um café."],
 	["desistencia", "Desistências", "Quem não aguenta pode pedir para sair."],
 ]
 
@@ -51,6 +54,7 @@ var _made := ""                 # tema e semente com que o elenco foi sorteado
 func _init() -> void:
 	cfg = {"modo": "participante", "regras": Season.defaults(), "seed": randi() % 1000000, "programa": str(Defs.db().regras["programa"])}
 	cfg["regras"]["tema"] = "anonimos"
+	cfg["regras"]["decor"] = Pack.default_style()
 
 
 func _ready() -> void:
@@ -112,7 +116,7 @@ func show_step(i: int) -> void:
 	var c: Control
 	match i:
 		0: c = _modes()
-		1: c = _rules()
+		1: c = K.scroll(_rules())
 		_: c = cast_view
 	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_body.add_child(c)
@@ -290,6 +294,8 @@ func _rules() -> Control:
 	l.add_child(L.gap(0, 8))
 	l.add_child(K.label("Quem entra na casa", 24, K.SOFT, K.HEAD))
 	var rows: Array = []
+	var lineup := K.vbox(8)
+	l.add_child(K.scroll(lineup))
 	var temas: Dictionary = Defs.db().elenco["temas"]
 	for id: String in temas:
 		var b := L.btn("", func() -> void: pass, 24)
@@ -301,7 +307,7 @@ func _rules() -> Control:
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = MOUSE_FILTER_IGNORE
 		v.add_child(K.label(str(temas[id]), 28, K.WHITE, K.HEAD))
-		v.add_child(K.label(THEMES.get(id, ""), 20, Color("d3daf5")))
+		v.add_child(K.label(THEMES.get(id, ""), 19, Color("d3daf5")))
 		b.add_child(v)
 		L.dressed(b, r["tema"] == id)
 		rows.append(b)
@@ -309,8 +315,7 @@ func _rules() -> Control:
 			r["tema"] = id
 			for x: Button in rows:
 				L.dressed(x, x == b))
-		l.add_child(b)
-	l.add_child(L.spring())
+		lineup.add_child(b)
 	var sd := K.hbox(12)
 	sd.add_child(K.label("Semente", 24, K.SOFT, K.HEAD))
 	var se := L.edit(str(cfg["seed"]), func(t: String) -> void: cfg["seed"] = absi(t.to_int()) if t.is_valid_int() else absi(hash(t)), 24)
@@ -332,6 +337,13 @@ func _rules() -> Control:
 	big.add_child(_number("premio", "Prêmio", 500000, 10000000, 500000, "Pesa na ambição de cada um."))
 	var lv := K.hbox(18)
 	d.add_child(lv)
+	if Pack.has_art():
+		var style := K.hbox(14)
+		style.add_child(K.label("Casa", 24, K.CYAN, K.HEAD))
+		var choices := []
+		for id: String in Pack.STYLES: choices.append([id, id])
+		style.add_child(L.seg(choices, r.get("decor", "Orla"), func(id: String) -> void: r["decor"] = id, 21))
+		d.add_child(style)
 	lv.add_child(_level("festas", "Festas por semana", [[0, "Nenhuma"], [1, "Uma"], [2, "Duas"]], "Aproximam, soltam e geram assunto."))
 	lv.add_child(_level("dinamicas", "Surpresas", [[0.0, "Nunca"], [0.3, "Raras"], [0.6, "Normais"], [1.0, "Sempre"]], "Telefone, veto, voto em dobro."))
 	lv.add_child(_level("dificuldade", "Dificuldade", [[0.25, "Leve"], [0.5, "Justa"], [0.8, "Dura"]], "Exigência das provas que você joga."))
