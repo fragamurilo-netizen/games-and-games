@@ -430,6 +430,11 @@ void vertex() {
 	VERTEX += NORMAL * spare;
 	// a barra da camisa e a saia ficam por fora do calção: um tiquinho mais perto da câmera
 	float over = UV2.y * (UV2.x > 1.5 ? 1.0 : (UV2.x < 0.5 ? smoothstep(0.30, 0.10, CUSTOM1.z) * step(CUSTOM0.z, 0.5) : 0.0));
+	// A malha simulada só guarda posição e normal. Construa
+	// uma base ortogonal para orientar o reflexo da trama.
+	vec3 ref_axis = abs(NORMAL.y) > 0.91 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+	TANGENT = normalize(cross(ref_axis, NORMAL));
+	BINORMAL = cross(NORMAL, TANGENT);
 	// Pontas e nó da faixa do quimono acompanham o relevo da aba.
 	if (UV2.x < -0.5) { over = 1.12; }
 	if (over > 0.0) {

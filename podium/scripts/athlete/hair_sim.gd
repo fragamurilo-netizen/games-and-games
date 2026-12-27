@@ -32,6 +32,11 @@ var _wet := 0.0
 var _air_phase := 0.0
 var _tuft_radius := 0.0
 var _chest := Transform3D.IDENTITY     # cabeça no último quadro, em relação às costas
+# Cápsulas do ombro até o cotovelo, na referência do tórax.
+var _arms := PackedVector3Array()
+var _previous_arms := PackedVector3Array()
+var _sampled_arms := PackedVector3Array()
+var _deltoid := 0.055
 var _mean := PackedVector3Array()     # desvios das três mechas soltas em relação ao penteado
 var nc := 1                            # correntes
 var nn := 6                            # pontos em cada uma
@@ -150,6 +155,11 @@ func _setup(d: Dictionary) -> void:
 	var bd: Dictionary = d["corpo"]
 	grid = bd["g"]
 	gx = bd["x"]
+	if not compact:
+		_arms.resize(4)
+		_previous_arms.resize(4)
+		_sampled_arms.resize(4)
+		_deltoid = clampf(gx * 0.281, 0.044, 0.076)
 	gy0 = bd["y0"]
 	gy1 = bd["y1"]
 	hc = bd["c"]
@@ -272,6 +282,17 @@ func _advance(want: float) -> void:
 	var water := maxf(float(who.kit.get("wet", 0.0)), float(who.body.get("cloth_water", 0.0)))
 	_wet = clampf(maxf(water, who.suor * 0.66), 0.0, 1.0)
 	var ci := Transform3D(C.basis.inverse(), C.affine_inverse() * H.origin)
+	if not compact:
+		# Usar o mesmo instante para ombro, cotovelo e nuca evita
+		# que um braço erguido atravesse a mecha num quadro demorado.
+		for side in 2:
+			var shoulder := AthleteBody.Bn.OMBRO_E if side == 0 else AthleteBody.Bn.OMBRO_D
+			var arm := sk.get_bone_pose(shoulder) * sk.get_bone_pose(shoulder + 1)
+			_arms[side * 2] = arm.origin
+			_arms[side * 2 + 1] = (arm * sk.get_bone_pose(shoulder + 2)).origin
+		if _fresh == 2:
+			for j in 4:
+				_sampled_arms[j] = _arms[j]
 	if _fresh == 2:
 		var B := Basis(q)
 		_q = q
@@ -304,6 +325,8 @@ func _advance(want: float) -> void:
 			else:
 				# Cabeça e ombros chegam juntos a cada subpasso. Usar as costas do
 				# fim do quadro empurrava o cabelo antes de a cabeça virar.
+				for j in 4:
+					_sampled_arms[j] = _previous_arms[j].lerp(_arms[j], f)
 				_step(t / m, basis, _chest.interpolate_with(ci, f), 1.5 + 2.5 * _wet)
 		w = move_toward(w, want, t * 3.0)
 		for i in n:
@@ -311,6 +334,11 @@ func _advance(want: float) -> void:
 				_fresh = 2
 				mat.set_shader_parameter("mechas", 0)
 				return
+	if not compact:
+		# Troca as referências sem alocar outro vetor a cada quadro.
+		var tmp := _previous_arms
+		_previous_arms = _arms
+		_arms = tmp
 	_chest = ci
 	_o = H.origin
 	_q = q
@@ -419,6 +447,12 @@ func _step(h: float, B: Basis, ci: Transform3D, damp: float) -> void:
 			if not tail:
 				var g := B * rest[j]
 				x = g + (x - g).limit_length(cap[j])
+			var local := ci * x
+			var contact := Vector3.ZERO
+			if absf(local.x) > gx * 0.33:
+				contact = _arm_push(local, minf(0.018, maxf(0.0, rad[j])))
+				if contact != Vector3.ZERO:
+					x += ci.basis.transposed() * contact.limit_length(2.40 * h)
 			var s := hb * x
 			if tail:
 				# numa freada o rabo bate na cabeça, mas não passa por cima dela até o rosto
@@ -455,7 +489,28 @@ func _step(h: float, B: Basis, ci: Transform3D, damp: float) -> void:
 				var speed_in := vel.dot(normal)
 				vel -= normal * maxf(0.0, speed_in)
 				vel *= exp(-h * (3.4 + 5.2 * _wet))
+			if contact != Vector3.ZERO:
+				var away := ci.basis.transposed() * contact.normalized()
+				vel -= away * minf(0.0, vel.dot(away))
+				vel *= exp(-h * (3.0 + 5.7 * _wet))
 			v[j] = _vh + vel
+
+
+## Devolve o deslocamento mínimo para fora do braço mais próximo.
+## O volume se estreita depois do deltoide até alcançar o cotovelo.
+func _arm_push(point: Vector3, extra: float) -> Vector3:
+	var side := 0 if point.x > 0.0 else 2
+	var start := _sampled_arms[side]
+	var axis := _sampled_arms[side + 1] - start
+	var u := clampf(axis.dot(point - start) / maxf(axis.length_squared(), 1e-6), 0.0, 1.0)
+	var diff := point - (start + axis * u)
+	var radius := _deltoid * (1.0 - 0.32 * smoothstep(0.1, 1.0, u)) + extra
+	var d2 := diff.length_squared()
+	if d2 >= radius * radius:
+		return Vector3.ZERO
+	if d2 < 1e-9:
+		return Vector3.FORWARD * radius
+	return diff * (radius / sqrt(d2) - 1.0)
 
 
 func _depth(x: float, y: float) -> float:

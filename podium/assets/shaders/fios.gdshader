@@ -95,10 +95,13 @@ void fragment() {
 		vec3 base = max(c, vec3(0.005, 0.004, 0.003));
 		c = exp2(mix(log2(base), log2(max(accent.rgb, vec3(0.006))), dye));
 	}
+	// A faixa escura junto à raiz varia por feixe. Os reflexos
+	// estreitos acompanham o penteado quando a cabeça se move.
+	float bundle = sin(31.0 * fio.x + 3.25 * fio.y + 1.3 * tuft);
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
 	// cor de cabelo de verdade: menos saturada, nunca preta de todo nem creme estourado
 	c = mix(vec3(l), c, 0.74) * min(1.0, 0.205 / max(l, 0.001));
-	c = max(c * 0.76, vec3(0.006, 0.0046, 0.0038));
+	c = max(c * 0.76, vec3(0.007, 0.0052, 0.0042)) * (1.0 + 0.19 * bundle);
 	float along = uv.x * 700.0 + 0.45 * sin(fio.x * 91.0 + fio.y * 10.0);
 	float perto = clamp(1.4 - fwidth(along), 0.0, 1.0);
 	float risco = h1(floor(along) + floor(fio.x * 60.0));
@@ -154,18 +157,18 @@ void fragment() {
 	// Sob a camada de anéis, os fios fecham as frestas da raiz.
 	ALPHA *= 1.0 + curl * (0.10 + 0.17 * (1.0 - smoothstep(0.19, 0.53, fio.z)));
 	// COLOR.a acompanha a implantação calculada para a pessoa.
-	ALPHA *= smoothstep(0.02, 0.84, COLOR.a + 0.15 * grain + 0.09 * (fio.x - 0.5));
+	float start = COLOR.a + 0.056 * grain + 0.125 * (fio.x - 0.5);
+	ALPHA *= smoothstep(0.10, 0.88, start) * (1.0 - (1.0 - COLOR.a) * (1.0 - tuft) * 0.74);
 	// A borda do fio cobre parte do pixel (MSAA), em vez de terminar em quadradinhos. O meio da transição fica em alpha_cut.
 	ALPHA_SCISSOR_THRESHOLD = max(alpha_cut - 0.25, 0.02);
 	ALPHA_ANTIALIASING_EDGE = 0.25;
 	ALPHA_TEXTURE_COORDINATE = uv * vec2(textureSize(tex, 0));
-	if (!FRONT_FACING) {
+	// O Forward+ já vira a normal do verso. A normal do cabelo é
+	// radial, independente da ordem dos triângulos da fita.
+	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
 	}
-	if (dot(NORMAL, VIEW) < 0.0) {
-		NORMAL = normalize(NORMAL - 1.1 * dot(NORMAL, VIEW) * VIEW);
-	}
-	NORMAL = normalize(NORMAL + BINORMAL * (curvature * 0.21 + grain * 0.078 + 0.19 * shade + 0.10 * (tuft - 0.5)));
+	NORMAL = normalize(NORMAL + BINORMAL * (curvature * 0.21 + grain * 0.078 + 0.19 * shade + 0.10 * (tuft - 0.5) + 0.053 * bundle));
 	dir = normalize(TANGENT + 0.27 * curl * BINORMAL * sin(lock_turn) + NORMAL * ((risco - 0.5) * 0.22 * perto + (fio.x - 0.5) * 0.10 + 0.045 * grain + 0.16 * shade + 0.12 * (tuft - 0.5)));
 	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha);
 	SPECULAR = 0.05;
@@ -188,7 +191,7 @@ void light() {
 	// fio escuro reflete a mesma faixa de luz, só que estreita: um brilho largo o deixava grisalho
 	float claro = smoothstep(0.015, 0.16, dot(tinta, vec3(0.3, 0.59, 0.11)));
 	float k = mix(mix(210.0, 96.0, claro) - 18.0 * crespo, 230.0, sheen);
-	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (mix(0.024, 0.052, claro) + 0.018 * sheen) * (1.0 - 0.49 * crespo);
+	float s1 = pow(sqrt(max(1.0 - a * a, 0.0)), k) * (mix(0.030, 0.049, claro) + 0.018 * sheen) * (1.0 - 0.49 * crespo);
 	float s2 = pow(sqrt(max(1.0 - b * b, 0.0)), 24.0);
 	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.62 + 0.0015) * s2 * 0.48) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás

@@ -866,8 +866,9 @@ void fragment() {
 		grains = grit(c, ridge, m + vec2(seed, seed * 0.74), zone, fabric_water, px_m);
 	}
 	if (!FRONT_FACING) {
-		NORMAL = -NORMAL;
-		c *= 0.4;
+		// No Forward+ a normal já acompanha o verso da peça.
+		// A trama deixa passar mais luz na malha esportiva que no judogi.
+		c *= canvas ? 0.46 : (0.58 + 0.10 * buraco);
 	}
 	NORMAL = sewn_normal(NORMAL, VERTEX, ridge * (1.0 - smoothstep(0.003, 0.010, span)));
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, (canvas ? 1.02 : 0.94) * amt);
@@ -889,8 +890,19 @@ void fragment() {
 	finish = mix(finish, 0.88 - 0.28 * fabric_water, grains);
 	ROUGHNESS = mix(clamp(finish - 0.086 * welt - 0.05 * binding, 0.22, 0.97), 0.12, cris);
 	SPECULAR = mix(0.19 - 0.061 * nap + 0.042 * welt + 0.12 * coating + 0.043 * film + 0.31 * bead, 0.9, cris);
-	RIM = mix(0.035, 0.071, loose) * (1.0 - coating);
-	RIM_TINT = 0.86;
-	AO = mix(1.0, 0.5 + 0.7 * fo.a, amt);
+	// Fibras erguidas espalham luz rasante. A sombra no vale da
+	// dobra apaga esse brilho. Uma peça de cetim retém um reflexo
+	// estreito, que acompanha o sentido do fio.
+	float valley = amt * (1.0 - smoothstep(0.17, 0.61, fo.a));
+	float fuzz = nap * (1.0 - 0.81 * fabric_water) * (1.0 - 0.72 * valley);
+	RIM = (canvas ? 0.108 : mix(0.037, 0.081, loose)) * fuzz;
+	RIM_TINT = 0.79;
+	BACKLIGHT = ALBEDO * (canvas ? 0.014 : (0.042 + 0.065 * buraco)) * nap;
+	vec3 thread = dFdy(VERTEX) * dFdx(warp.x) - dFdx(VERTEX) * dFdy(warp.x);
+	vec2 flow = vec2(dot(thread, TANGENT), dot(thread, BINORMAL));
+	float span_sq = dot(flow, flow);
+	ANISOTROPY = (satin ? 0.29 : 0.056 * nap) * (1.0 - film) * step(1e-22, span_sq);
+	ANISOTROPY_FLOW = span_sq > 1e-22 ? flow * inversesqrt(span_sq) : vec2(0.0, 1.0);
+	AO = mix(1.0, clamp(0.50 + 0.7 * fo.a, 0.0, 1.0), amt);
 	AO_LIGHT_AFFECT = 0.3;
 }

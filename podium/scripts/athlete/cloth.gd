@@ -212,6 +212,37 @@ static func release(a: Athlete) -> void:
 	a.cloth = {}
 
 
+## O simulador vive na raiz até o fim da sessão. A ordem de saída dos
+## atletas não é garantida. Retire as referências particulares antes de
+## devolver os pesos compartilhados e a tubulação de computação à GPU.
+func _exit_tree() -> void:
+	if _me != self:
+		return
+	for actor in _list.duplicate():
+		if is_instance_valid(actor):
+			release(actor)
+	_list.clear()
+	_lock.lock()
+	_late.clear()
+	_lock.unlock()
+	if is_instance_valid(_rd):
+		for pair: Array in _adj.values():
+			for id: RID in pair:
+				if id.is_valid():
+					_rd.free_rid(id)
+		for id: RID in [_set1, _bones, _pipe, _shader]:
+			if id.is_valid():
+				_rd.free_rid(id)
+	_adj.clear()
+	_set1 = RID()
+	_bones = RID()
+	_pipe = RID()
+	_shader = RID()
+	_rd = null
+	_me = null
+	_time = 0.0
+
+
 func _process(_dt: float) -> void:
 	tick()
 

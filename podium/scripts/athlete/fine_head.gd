@@ -209,6 +209,8 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 	var cupid := float(portrait.get("cupido", 0.0))
 	var corners := float(portrait.get("cantos", 0.0))
 	var dimple := float(portrait.get("covinha", 0.0))
+	var age := smoothstep(20.0, 41.0, float(spec.get("idade", 25)))
+	var leanness := clampf(float(spec.get("musculo", 0.5)) - float(spec.get("gordura", 0.3)), -0.5, 0.85)
 	for i in _face_points:
 		var p := (P[i] - center) / scale
 		if p.z < -0.068 or p.y > 0.065 or p.y < -0.137:
@@ -281,6 +283,18 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		var dip := Vector2((x - 0.032) / 0.006, (low - 0.004) / 0.007)
 		d.y += (1.55 * corners * mouth_arc + 1.25 * cupid * exp(-bow.length_squared()) * plane)
 		d.z -= 1.25 * dimple * exp(-dip.length_squared()) * plane
+		# O arco zigomático chega à têmpora. A borda inferior fica
+		# definida com pouca gordura subcutânea. A massa do queixo
+		# desce em direção ao ângulo da mandíbula, sem alargar a boca.
+		var ridge_y := p.y + 0.023 - 0.31 * (x - 0.039)
+		var arc := exp(-pow((x - 0.049) / 0.020, 2.0) - pow(ridge_y / 0.010, 2.0)) * front
+		var cheek_pad := cheek * (1.0 - smoothstep(-0.044, -0.013, p.y))
+		var mandibular := exp(-pow((x - 0.048) / 0.021, 2.0) - pow((low + 0.020 - 0.27 * (x - 0.046)) / 0.014, 2.0)) * front
+		d.x += side * (0.72 + 0.69 * curve) * arc
+		d.x += side * (0.58 + 0.81 * jaw_angle) * mandibular
+		d.y -= 1.52 * age * cheek_pad
+		d.z += (0.69 + 0.91 * leanness) * arc - (0.34 + 0.92 * leanness + 0.56 * age) * muscle
+		d.z += mandibular * (0.82 + 0.40 * jaw_angle)
 		# As maçãs já têm volume na base. Limita só a soma dos ajustes
 		# extremos, deixando espaço para o movimento do sorriso.
 		var peak := smoothstep(0.0, 1.0, cheek)

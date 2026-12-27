@@ -54,7 +54,10 @@ void vertex() {
 	float curl = mix(0.25,0.82,crespo) + 0.13 * field;
 	float jaw = barba ? smoothstep(0.018,0.055,abs(UV.x)) : 0.0;
 	float collar = barba ? smoothstep(0.011,0.061, -UV.y) : 0.0;
-	float cheio = barba ? dens * (0.985 + 0.094 * field) : mix(1.0, 0.62, rim);
+	float cheio = barba ? dens * (0.98 + 0.14 * field) : mix(1.0, 0.83, rim);
+	// A penugem acompanha os fios presos e vira gradualmente em
+	// direção à orelha. O perfil fino evita uma linha de tinta.
+	float front = rim * (1.0 - smoothstep(0.89, 1.32, UV.x));
 	float comp = barba ? comp_barba * mix(lados, 1.0, clamp(CUSTOM0.w - 1.0, 0.0, 1.0)) : comp_couro;
 	// na borda os fios ficam mais curtos e mais raros
 	comp *= mix(0.67, 1.15, r2) * mix(0.40, 1.0, smoothstep(0.08, 0.83, mask));
@@ -64,8 +67,8 @@ void vertex() {
 	comp *= 1.0 - 0.30 * jaw * smoothstep(0.008,0.041,UV.y);
 	comp *= 1.0 - 0.24 * lip * (1.0 - smoothstep(0.001,0.006,abs(UV.x)));
 	comp = mix(comp, min(comp, 0.0063 + 0.0017 * groom.y), lip);
-	comp *= mix(1.0, 0.60, rim);
-	bool some = r3 > cheio * smoothstep(0.16, 0.72, mask) || comp < 0.0004 || (!barba && (cap > 0.5 || (headband > 0.5 && UV.y > 0.042 && UV.y < 0.085)));
+	comp *= mix(1.0, 0.69, rim);
+	bool some = r3 > cheio * smoothstep(mix(0.16, 0.052, front), 0.72, mask) || comp < 0.0004 || (!barba && (cap > 0.5 || (headband > 0.5 && UV.y > 0.042 && UV.y < 0.085)));
 	// a barba cai com o peso, o cabelo curto fica mais em pé; o crespo enrola
 	// Bigode segue o arco até o canto da boca. Na testa os fios nascem para cima.
 	vec3 comb = vec3(sign(UV.x) * (0.57 + 0.23 * groom.y), -0.37, 0.06);
@@ -91,7 +94,9 @@ void vertex() {
 		raiz += NORMAL * 0.0005;
 	}
 	float fio_m = farto * (barba ? 0.000258 : 0.000247) * mix(0.8, 1.25, r4) * mix(1.0, 1.35, crespo);
-	float larg = (barba ? 0.00262 : 0.00335) * farto;
+	float larg = (barba ? 0.00254 : 0.00335) * farto;
+	fio_m *= 1.0 - 0.38 * front;
+	larg *= 1.0 - 0.18 * front;
 	// a lâmina fica de frente para quem olha
 	vec3 olho = normalize((inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz - raiz);
 	vec3 w = normalize(cross(d, olho) + lado * 0.05) * larg;
