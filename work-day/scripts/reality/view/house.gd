@@ -163,7 +163,7 @@ func _commit() -> void:
 			_furn_nodes.append(mi)
 		if not (_fino_mb[letter] as MeshBatch).is_empty():      # louça, frutas e frascos: só perto do cômodo
 			var mi := _add(_fino_mb[letter].commit(), "Miudezas_" + letter, _lay(letter), false, false)
-			mi.visibility_range_end = mi.get_aabb().size.length() * 0.5 + 8.0
+			mi.visibility_range_end = maxf(mi.get_aabb().size.length() * 0.5 + 8.0, 26.0 if _is_ext(letter) else 0.0)
 	if not _over_mb.is_empty():
 		_low_only.append(_add(_over_mb.commit(), "Pendentes", ALL & ~Mirrors.LAYER, false, false))
 	_add(_leaf_mb.commit(), "Folhagem", EXT_MASK)
