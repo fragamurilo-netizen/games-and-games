@@ -1,11 +1,25 @@
 class_name Cast
 extends RefCounted
 ## Monta os atletas das provas, com os corpos gerados em paralelo.
+##
+## Um corpo pronto pesa uns 18 MB em vetores na memória do computador, além da malha que vai para a placa de vídeo. Por isso
+## ele sai do cache assim que o atleta é montado (`make`): sobram só os últimos, para a revanche e para ir e voltar no menu,
+## até `guarda()` corpos conforme a memória da máquina. Quem faltar é gerado de novo.
 
 static var stub := false            # testes sem tela: um corpo só para todos
 static var _stub_built: Dictionary = {}
 static var _lock := Mutex.new()
-static var _cache: Dictionary = {}  # semente -> malha pronta
+static var _cache: Dictionary = {}  # semente -> malha pronta, à espera de `make`
+static var _usados: Dictionary = {} # os últimos já montados, do mais antigo ao mais novo
+static var teto := -1               # quantos usados ficam guardados; -1 = pela memória da máquina
+
+
+## Corpos já usados que ficam na memória: nenhum abaixo de 12 GB, os 8 de uma prova individual até 24 GB, um time acima disso.
+static func guarda() -> int:
+	if teto < 0:
+		var gb := float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
+		teto = 0 if gb < 11.0 else (8 if gb < 23.0 else 24)
+	return teto
 
 
 static func spec_of(p: Dictionary, sp: Dictionary) -> Dictionary:
@@ -33,8 +47,16 @@ static func start(specs: Array) -> int:
 	var seen := {}
 	for s: Dictionary in specs:
 		var k := _key(s)
-		if not _cache.has(k) and not seen.has(k):
-			seen[k] = true
+		if seen.has(k):
+			continue
+		seen[k] = true
+		_lock.lock()
+		if _usados.has(k):              # volta a ser esperado: ninguém o descarta antes de `make`
+			_cache[k] = _usados[k]
+			_usados.erase(k)
+		var tem := _cache.has(k)
+		_lock.unlock()
+		if not tem:
 			todo.append([k, s])
 	if todo.is_empty():
 		return -1
@@ -65,18 +87,18 @@ static func make(p: Dictionary, kind: String, away := false, portrait_seed := -1
 	else:
 		var h := _key(s)
 		_lock.lock()
-		built = _cache.get(h, {})
-		if not built.is_empty():
-			# A ordem do dicionário registra uso, independente da ordem
-			# em que os trabalhadores terminaram de gerar os atletas.
-			_cache.erase(h)
-			_cache[h] = built
+		built = _cache.get(h, _usados.get(h, {}))
 		_lock.unlock()
 		if built.is_empty():
 			built = AthleteBody.build(s)
-			_lock.lock()
-			_cache[h] = built
-			_lock.unlock()
+		_lock.lock()
+		_cache.erase(h)
+		_usados.erase(h)
+		if guarda() > 0:
+			_usados[h] = built
+			while _usados.size() > teto:
+				_usados.erase(_usados.keys()[0])
+		_lock.unlock()
 	var a := Athlete.create(s, k[1], built, portrait_seed)
 	a.info = p
 	# Os suplentes que entram entre as fases passam pela mesma preparação.
@@ -87,12 +109,16 @@ static func make(p: Dictionary, kind: String, away := false, portrait_seed := -1
 	return a
 
 
-## Limpa corpos que não serão usados logo (chamado entre provas).
+## Entre provas: o que foi gerado e ninguém usou (quem saiu no meio de uma troca de adversário) não fica para a próxima.
 static func trim() -> void:
 	_lock.lock()
-	var limit := int(Gfx.pick([12, 18, 28, 36, 40]))
-	if _cache.size() > limit:
-		var keys := _cache.keys()
-		for i in keys.size() - limit:
-			_cache.erase(keys[i])
+	_cache.clear()
+	_lock.unlock()
+
+
+## Solta também os guardados (memória apertada, ou qualidade trocada: a malha muda com ela).
+static func esvazia() -> void:
+	_lock.lock()
+	_cache.clear()
+	_usados.clear()
 	_lock.unlock()
