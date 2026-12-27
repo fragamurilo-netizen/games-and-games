@@ -60,7 +60,8 @@ static func _wheel(b: Dictionary, disc: bool) -> MeshInstance3D:
 	return w.node()
 
 
-## Bicicleta em pé na origem (chão), frente para +Z. Filhos: "Tras", "Frente", "Pedal".
+## Bicicleta em pé na origem (chão), frente para +Z. Filhos: "Quadro", "Garfo" (garfo, mesa e guidão, que esterçam),
+## "Tras", "Frente", "Pedal".
 static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 	var b: Dictionary = BIKES[kind]
 	var n := Node3D.new()
@@ -84,9 +85,18 @@ static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 	for s: float in [-1.0, 1.0]:
 		f.tube([Vector3(0.045 * s, R, zr), Vector3(0.02 * s, seat.y - 0.17, seat.z * 0.8)], 0.008, 6)
 		f.tube([Vector3(0.05 * s, R, zr), Vector3(0.03 * s, bb.y, bb.z - 0.03)], 0.01, 6)
-	f.color(Color("#1a1c22"), 0.4)
+	var g := Build.new()
+	g.color(Color("#1a1c22"), 0.4)
 	for s: float in [-1.0, 1.0]:
-		f.tube([Vector3(0.05 * s, R, zf), Vector3(0.05 * s, R * 2.0 + 0.04, zf - 0.06), hd2 + Vector3(0, -0.02, 0)], 0.011 if not low else 0.017, 6)
+		g.tube([Vector3(0.05 * s, R, zf), Vector3(0.05 * s, R * 2.0 + 0.04, zf - 0.06), hd2 + Vector3(0, -0.02, 0)], 0.011 if not low else 0.017, 6)
+	if kind == "bmx":
+		# pedaleiras nos quatro eixos, para deslizar no ferro
+		for s: float in [-1.0, 1.0]:
+			for q: Array in [[f, zr], [g, zf]]:
+				var pega: Build = q[0]
+				pega.color("#8d949c", 0.36).mat("metal_escovado")
+				pega.cyl(Vector3(0.055 * s, R, q[1]), Vector3(0.158 * s, R, q[1]), 0.019, 16)
+				pega.color("#2a2c31", 0.6).cyl(Vector3(0.158 * s, R, q[1]), Vector3(0.161 * s, R, q[1]), 0.013, 12)
 	f.color("#1c1e24",0.52).mat("couro")
 	f.at(Transform3D(Basis.from_scale(Vector3(1.0,0.34,1.0)), Vector3.UP*(seat.y + 0.029)*0.66))
 	f.tube([seat+Vector3(0,0.04,-0.077),seat+Vector3(0,0.034,-0.023),seat+Vector3(0,0.027,0.055),seat+Vector3(0,0.026,0.18),seat+Vector3(0,0.024,0.193)],[0.028,0.068,0.036,0.023,0.008],16)
@@ -102,29 +112,32 @@ static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 		if low:
 			for side: float in [-1,1]:
 				var palm := Vector3(side*bar.x,bar.y,bar.z)
-				f.color("#242528",0.85).mat("borracha")
-				f.cyl(palm-Vector3.RIGHT*0.108*side,palm+Vector3.RIGHT*0.015*side,0.017,14)
-				f.color(c,0.35)
-				f.cyl(palm-Vector3.RIGHT*0.108*side,palm-Vector3.RIGHT*0.098*side,0.019,14)
+				g.color("#242528",0.85).mat("borracha")
+				g.cyl(palm-Vector3.RIGHT*0.108*side,palm+Vector3.RIGHT*0.015*side,0.017,14)
+				g.color(c,0.35)
+				g.cyl(palm-Vector3.RIGHT*0.108*side,palm-Vector3.RIGHT*0.098*side,0.019,14)
 			if kind == "bmx":
-				f.cyl(Vector3(-0.14,bar.y-0.04,bar.z),Vector3(0.14,bar.y-0.04,bar.z),0.009,10)
+				g.cyl(Vector3(-0.14,bar.y-0.04,bar.z),Vector3(0.14,bar.y-0.04,bar.z),0.009,10)
 	if kind == "mtb" or kind == "bmx":
-		f.tube([head + Vector3(0, 0.03, 0), Vector3(0, bar.y - (0.16 if kind == "bmx" else 0.02), bar.z)], 0.014, 6)
+		g.tube([head + Vector3(0, 0.03, 0), Vector3(0, bar.y - (0.16 if kind == "bmx" else 0.02), bar.z)], 0.014, 6)
 		if kind == "bmx":
-			f.tube([Vector3(-bar.x, bar.y, bar.z), Vector3(-0.16, bar.y - 0.01, bar.z), Vector3(-0.07, bar.y - 0.17, bar.z + 0.02), Vector3(0.07, bar.y - 0.17, bar.z + 0.02), Vector3(0.16, bar.y - 0.01, bar.z), Vector3(bar.x, bar.y, bar.z)], 0.011, 7)
+			g.tube([Vector3(-bar.x, bar.y, bar.z), Vector3(-0.16, bar.y - 0.01, bar.z), Vector3(-0.07, bar.y - 0.17, bar.z + 0.02), Vector3(0.07, bar.y - 0.17, bar.z + 0.02), Vector3(0.16, bar.y - 0.01, bar.z), Vector3(bar.x, bar.y, bar.z)], 0.011, 7)
 		else:
-			f.tube([Vector3(-bar.x - 0.03, bar.y, bar.z), Vector3(bar.x + 0.03, bar.y, bar.z)], 0.013, 7)
+			g.tube([Vector3(-bar.x - 0.03, bar.y, bar.z), Vector3(bar.x + 0.03, bar.y, bar.z)], 0.013, 7)
 	else:
-		f.tube([head + Vector3(0, 0.03, 0), Vector3(0, bar.y + 0.05, bar.z - 0.06)], 0.014, 6)
+		g.tube([head + Vector3(0, 0.03, 0), Vector3(0, bar.y + 0.05, bar.z - 0.06)], 0.014, 6)
 		var pts: Array = []
 		var dy := 0.05
-		f.tube([Vector3(-bar.x, bar.y + dy, bar.z - 0.06), Vector3(bar.x, bar.y + dy, bar.z - 0.06)], 0.012, 7)
+		g.tube([Vector3(-bar.x, bar.y + dy, bar.z - 0.06), Vector3(bar.x, bar.y + dy, bar.z - 0.06)], 0.012, 7)
 		for s: float in [-1.0, 1.0]:
-			f.tube([Vector3(bar.x * s, bar.y + dy, bar.z - 0.06), Vector3(bar.x * s, bar.y + dy, bar.z + 0.04), Vector3(bar.x * s, bar.y - 0.02, bar.z + 0.07), Vector3(bar.x * s, bar.y - 0.1, bar.z + 0.02), Vector3(bar.x * s, bar.y - 0.11, bar.z - 0.07)], 0.013, 7)
+			g.tube([Vector3(bar.x * s, bar.y + dy, bar.z - 0.06), Vector3(bar.x * s, bar.y + dy, bar.z + 0.04), Vector3(bar.x * s, bar.y - 0.02, bar.z + 0.07), Vector3(bar.x * s, bar.y - 0.1, bar.z + 0.02), Vector3(bar.x * s, bar.y - 0.11, bar.z - 0.07)], 0.013, 7)
 			pts.append(s)
 	var fn := f.node()
 	fn.name = "Quadro"
 	n.add_child(fn)
+	var gn := g.node()
+	gn.name = "Garfo"
+	n.add_child(gn)
 	for w: Array in [["Tras", zr], ["Frente", zf]]:
 		var m := _wheel(b, kind == "pista" and w[0] == "Tras")
 		m.name = w[0]
@@ -177,10 +190,29 @@ static func pedal(kind: String, phase: float, side: int) -> Transform3D:
 static func spin(n: Node3D, kind: String, meters: float, ph: float) -> void:
 	var R: float = BIKES[kind]["wr"]
 	n.get_node("Tras").rotation.x = meters / R
-	n.get_node("Frente").rotation.x = meters / R
+	(n.get_node("Frente") as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, fposmod(meters / R, TAU)), Vector3(0, R, float(BIKES[kind]["zf"])))
 	n.get_node("Pedal").rotation.x = TAU * ph
 	n.get_node("ApoioE").transform = pedal(kind, ph, 0)
 	n.get_node("ApoioD").transform = pedal(kind, ph, 1)
+
+
+## Eixo da direção: um ponto do tubo da frente e o sentido dele, no espaço da bicicleta.
+static func eixo_direcao(kind: String) -> Array:
+	var b: Dictionary = BIKES[kind]
+	var low := kind in ["bmx", "mtb"]
+	var head := Vector3(0, (b["bar"] as Vector3).y - 0.08 if not low else float(b["wr"]) * 2 + 0.12, float(b["zf"]) - 0.16)
+	return [head, Vector3(0, 0.13, -0.035).normalized()]
+
+
+## Vira o guidão, o garfo e a roda da frente em torno do tubo da direção. Chamar depois de `spin`.
+static func steer(n: Node3D, kind: String, angle: float) -> void:
+	var e := eixo_direcao(kind)
+	var o: Vector3 = e[0]
+	var giro := Basis(e[1] as Vector3, angle)
+	var t := Transform3D(giro, o - giro * o)
+	(n.get_node("Garfo") as Node3D).transform = t
+	var w := n.get_node("Frente") as Node3D
+	w.transform = t * w.transform
 
 
 ## Capacete preso à cabeça do atleta. kind: bike, aero, boxe, hipismo, beisebol, skate, esgrima, cricket, flag, bone
