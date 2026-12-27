@@ -77,9 +77,17 @@ tronco, ombro, cotovelo, mão.
 
 `--cru=FID:ini:fim` desenha a tomada em bonecos em meio segundo, para escolher o trecho sem abrir o jogo.
 
+## Peso, disco e martelo (`scripts/athlete/arremessos.gd`)
+
+Não há captação livre destes gestos, então eles são escritos pela biomecânica. `Arremessos.giro(...)` dá o corpo em cada
+instante do deslize ou do giro, com o pé de apoio preso ao chão, e acaba na posição de força, que é o primeiro quadro de
+`Arremessos.keys("peso" | "disco" | "martelo")`: bacia, tronco e braço nessa ordem, perna esquerda travada, troca de pés depois da
+soltura. A marca não muda: o ponto de saída continua vindo do ritmo. Foto: `gesto_shot --g=peso,disco,martelo --q=0`.
+
 ## O que falta
 
-- Gestos ainda de marionete: judô e luta agarrada, bloqueio e manchete do vôlei, peso, disco e martelo.
+- Gestos ainda de marionete: judô e luta agarrada, bloqueio e manchete do vôlei.
+- Os rivais do peso, disco e martelo entram já na soltura, sem o giro.
 - Pé acompanhando terreno inclinado, e levantada depois de cair no skate e na escalada.
 - Poeira na batida do corpo no chão: `Ragdoll.hit_v` já dá a força.
 - Movimento de roupa e cabelo está com a frente de personagens.
