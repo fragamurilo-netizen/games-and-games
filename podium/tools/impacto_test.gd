@@ -112,8 +112,13 @@ func _joga(id: String, a: Dictionary) -> void:
 				cam.look_at(alvo + Vector3.UP * 0.4)
 				cam.current = true
 				hud.visible = false
+				if OS.has_environment("SEM_TORCIDA"):
+					for mi in s.find_children("*", "MultiMeshInstance3D", true, false):
+						var cm := (mi as MultiMeshInstance3D).material_override as ShaderMaterial
+						if cm != null and cm.shader != null and "crowd" in cm.shader.resource_path:
+							(mi as Node3D).visible = false
 				RenderingServer.render_loop_enabled = true
-				for i in 6:
+				for i in 3:
 					await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_jpg(str(a["out"]), 0.92)
 				print("OK foto da pancada de ", maior)

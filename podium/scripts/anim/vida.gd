@@ -29,7 +29,8 @@ func step(times: Array, bola: Vector3, dono: Mover, st: String, vivo: bool, pert
 
 func _um(m: Mover, lado: int, bola: Vector3, dono: Mover, vivo: bool, perto: float, cansa: float, dt: float, mudou: bool) -> void:
 	var a := m.a
-	if a == null or not a.is_visible_in_tree() or m.data.get("gk", false) and vivo and m.dist(bola) < perto * 1.9:
+	# o goleiro se arma bem antes: o chute pode vir de longe
+	if a == null or not a.is_visible_in_tree() or m.data.get("gk", false) and vivo and m.dist(bola) < perto * 3.4:
 		m.solto = false
 		return
 	var d := m.dist(bola)

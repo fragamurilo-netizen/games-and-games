@@ -988,7 +988,7 @@ void fragment() {
 	if (!FRONT_FACING) {
 		// No Forward+ a normal já acompanha o verso da peça.
 		// A trama deixa passar mais luz na malha esportiva que no judogi.
-		c *= canvas ? 0.46 : (0.58 + 0.10 * buraco);
+		c *= canvas ? 0.58 : (0.80 + 0.10 * buraco);
 	}
 	NORMAL = sewn_normal(NORMAL, VERTEX, ridge * (1.0 - smoothstep(0.003, 0.010, span)));
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, (canvas ? 1.02 : 0.94) * amt);

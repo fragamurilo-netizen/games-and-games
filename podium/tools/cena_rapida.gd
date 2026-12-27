@@ -162,7 +162,8 @@ func _tira() -> Image:
 	return im
 
 
-## Um golpe do tênis parado, quadro a quadro: --golpe=direita --t=-0.66,-0.42,0,0.15 [--bola=x,y,z a mais que o ideal] [--vem=3 chega correndo]
+## Golpes de raquete parados, quadro a quadro, uma linha por golpe (vírgula separa; a prova dá a raquete):
+## --ev=badminton_m --golpe=b_smash,b_baixa_d --cols=6 --t=-0.66,-0.42,0,0.15 [--bola=x,y,z a mais que o ideal] [--vem=3 chega correndo]
 func _golpe(s: Sport, cam: Camera3D, fotos: Array[Image]) -> void:
 	Sport.draw_anim = true
 	s.hud.visible = false
@@ -170,16 +171,16 @@ func _golpe(s: Sport, cam: Camera3D, fotos: Array[Image]) -> void:
 		Ctl.poll()
 		s.step(1.0 / 60.0)
 	var at: Athlete = s.ath[int(a["quem"])]
-	var n := str(a["golpe"])
 	var ts := str(a["t"]).split_floats(",")
 	var mais := str(a.get("bola", "0,0,0")).split_floats(",")
 	var vem := float(a.get("vem", 0.0))
-	var b := Tenista.new(at, 0)
+	var tipo := str(s.get("kind"))
 	var ball: Node3D = s.get("ball")
-	var lado := -1.0 if Golpe.contato(n).x < 0.0 else 1.0
-	for passagem in 1:
+	for n: String in str(a["golpe"]).split(","):
+		var b := Tenista.new(at, 0, tipo)
+		var lado := -1.0 if Golpe.contato(n).x < 0.0 else 1.0
 		var tc := -1.6
-		var fim := Vector3(0, 0, 11.0)
+		var fim := Vector3(0, 0, {"tenis": 11.0, "mesa": 2.0, "badminton": 3.4, "squash": -4.0}[tipo])
 		var alvo := fim - (Golpe.contato(n, b.k()) + Vector3(mais[0], mais[1], mais[2])) * Vector3(1, -1, 1)
 		var j := 0
 		while j < ts.size():
@@ -192,7 +193,7 @@ func _golpe(s: Sport, cam: Camera3D, fotos: Array[Image]) -> void:
 				x = vem * (falta - fr * 0.5) if falta > fr else vem * falta * falta / (2.0 * fr)
 				v = Vector3(-lado * vem * minf(1.0, falta / fr), 0, 0)
 			var d := {"p": fim + Vector3(lado * x, 0, 0), "v": v, "base": PI, "estado": "bola", "falta": -tc, "ponto": alvo, "preciso": 0.0, "olho": ball.global_position, "vivo": true}
-			if n == "saque":
+			if n == b.nome_saque():
 				d["estado"] = "saque"
 				d["tc"] = tc
 				b.n = n

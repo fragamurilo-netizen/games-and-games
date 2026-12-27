@@ -318,6 +318,21 @@ const TODOS := {"direita": DIREITA, "esquerda": ESQUERDA, "cortada": CORTADA, "d
 static var _q := {}                 # nome -> giros da raquete em cada quadro-chave
 
 
+## Quadros-chave do golpe n: os de tênis moram aqui, os de mesa, badminton e squash em `GolpeLeve`.
+static func lista(n: String) -> Array:
+	return TODOS[n] if TODOS.has(n) else GolpeLeve.todos()[n]
+
+
+## Da palma ao centro da raquete com que se bate o golpe n.
+static func haste(n: String) -> float:
+	return L if TODOS.has(n) else float(GolpeLeve.HASTE[n.left(1)])
+
+
+## Golpes por cima da cabeça: o corpo não se agacha nem inclina a raquete para achar a bola.
+static func por_cima(n: String) -> bool:
+	return n in ["saque", "smash", "b_alto", "b_smash", "s_alto"]
+
+
 ## Giro da raquete: X = dedos sem a diagonal, Y = do cabo à ponta, Z = para fora da palma.
 static func giro(rk: Vector3, rn: Vector3) -> Quaternion:
 	var y := rk.normalized()
@@ -328,7 +343,7 @@ static func giro(rk: Vector3, rn: Vector3) -> Quaternion:
 static func _giros(n: String) -> Array:
 	if not _q.has(n):
 		var o: Array[Quaternion] = []
-		for k: Array in TODOS[n]:
+		for k: Array in lista(n):
 			var g := giro(k[1]["rk"], k[1]["rn"])
 			if not o.is_empty() and o[-1].dot(g) < 0.0:
 				g = -g
@@ -338,16 +353,16 @@ static func _giros(n: String) -> Array:
 
 
 static func inicio(n: String) -> float:
-	return float(TODOS[n][0][0])
+	return float(lista(n)[0][0])
 
 
 static func fim(n: String) -> float:
-	return float(TODOS[n][-1][0])
+	return float(lista(n)[-1][0])
 
 
 ## Marionete do golpe n no instante t, na escala de um atleta com o quadril em k * 0,95 m. "q" é o giro da raquete.
 static func quadro(n: String, t: float, k := 1.0) -> Dictionary:
-	var keys: Array = TODOS[n]
+	var keys: Array = lista(n)
 	t = clampf(t, float(keys[0][0]), float(keys[-1][0]))
 	var r := Athlete.sample_keys(keys, t)
 	var i := 0
@@ -396,7 +411,7 @@ static func maos(r: Dictionary) -> void:
 ## Centro das cordas em relação ao atleta no instante t.
 static func cordas(n: String, t: float, k := 1.0) -> Vector3:
 	var r := quadro(n, t, k)
-	return (r["hr"] as Vector3) + Basis(r["q"] as Quaternion).y * L
+	return (r["hr"] as Vector3) + Basis(r["q"] as Quaternion).y * haste(n)
 
 
 static var _ct := {}
@@ -406,12 +421,12 @@ static func contato(n: String, k := 1.0) -> Vector3:
 	if not _ct.has(n):
 		_ct[n] = cordas(n, 0.0)
 	var c: Vector3 = _ct[n]
-	return c * k + Basis(giro_batida(n)).y * L * (1.0 - k)
+	return c * k + Basis(giro_batida(n)).y * haste(n) * (1.0 - k)
 
 
 static func giro_batida(n: String) -> Quaternion:
-	for i in (TODOS[n] as Array).size():
-		if absf(float(TODOS[n][i][0])) < 1e-4:
+	for i in lista(n).size():
+		if absf(float(lista(n)[i][0])) < 1e-4:
 			return _giros(n)[i]
 	return Quaternion.IDENTITY
 
@@ -419,7 +434,7 @@ static func giro_batida(n: String) -> Quaternion:
 ## Leva a batida até a bola. alvo: onde a bola estará no instante da batida (espaço do atleta). O joelho e o quadril pagam a
 ## diferença de altura, o tronco inclina para a bola longe, a ponta da raquete sobe ou desce e o braço cobre o resto.
 static func ajusta(r: Dictionary, n: String, t: float, alvo: Vector3, k := 1.0) -> void:
-	var alto := n == "saque" or n == "smash"
+	var alto := por_cima(n)
 	var w := smoothstep(-0.46, -0.05, t) * (1.0 - smoothstep(0.03, 0.27, t))
 	if w <= 0.0:
 		return
@@ -434,7 +449,7 @@ static func ajusta(r: Dictionary, n: String, t: float, alvo: Vector3, k := 1.0) 
 		if eixo.length() > 0.1:
 			var gi := Quaternion(eixo.normalized(), incl)
 			r["q"] = Quaternion.IDENTITY.slerp(gi, w) * (r["q"] as Quaternion)
-			d -= (Basis(gi) * c0 - c0) * L
+			d -= (Basis(gi) * c0 - c0) * haste(n)
 	var h := Vector3(clampf(d.x * 0.42, -0.40, 0.40), clampf(d.y * 0.62, -0.34 if not alto else -0.10, 0.045 if not alto else 0.12), clampf(d.z * 0.45, -0.14, 0.34))
 	if not alto:
 		# Na devolução baixa e aberta o peso passa ao joelho do lado

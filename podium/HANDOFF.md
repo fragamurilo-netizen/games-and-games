@@ -77,7 +77,8 @@ Branch `claude/project-thread-p3bgws`, a partir de `f910283`. O pedido foi anima
 
 `tools/cena_rapida.gd` tira fotos em sequência de qualquer prova e pode ficar aberto relendo os scripts (`--fica=/tmp/pedido`).
 O `ritmo_test` conta um "teleporte" por saque do tênis: é a raiz do atleta indo para onde o corpo já estava; a bacia não salta
-(o `raquete_test` mede). Falta: tênis de mesa, badminton e squash ainda usam os golpes antigos; no skate, `switch` não tem remada.
+(o `raquete_test` mede). Desde a 1.8 a mesa, o badminton e o squash usam o mesmo corpo do tênis, com golpes próprios em `anim/golpe_leve.gd`
+(`raquete_test --ev=mesa_m|badminton_m|squash`: bola a menos de 10 cm do centro da raquete). Falta: no skate, `switch` não tem remada.
 
 ### Futebol e basquete no nível de um jogo de cada um
 

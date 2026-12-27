@@ -1,5 +1,5 @@
 extends Node
-## Mede a batida do tênis no corpo de verdade: distância do centro das cordas até a bola, direção da face, velocidade da cabeça da
+## Mede a batida do tênis, da mesa, do badminton e do squash no corpo de verdade: distância do centro das cordas até a bola, direção da face, velocidade da cabeça da
 ## raquete e quanto os pés escorregam. bash tools/run.sh raquete_test [--ev=tenis_m] [--sd=1,2] [--max=120]
 const Bn := preload("res://scripts/athlete/bones.gd")
 var _antes := [Vector3.ZERO, Vector3.ZERO]
@@ -82,12 +82,12 @@ func _joga(id: String, sd: int, ate: float, tudo: Dictionary, pe: PackedFloat32A
 		var F: Array = s.get("F")
 		for i in 2:
 			var at: Athlete = F[i]["a"]
-			var c := cordas(at, 0.40)
+			var c := cordas(at, float({"tenis": 0.40, "mesa": 0.12, "badminton": 0.52, "squash": 0.50}[s.get("kind")]))
 			var h: int = s.get("hitter")
 			rali = s.get("rally")
 			if rali != r0 and rali > 0 and h == i:
 				var hp: Vector3 = s.get("tr")[0]
-				var nome: String = (F[i]["corpo"] as Tenista).n if F[i].has("corpo") else str(F[i]["stroke"])
+				var nome: String = (F[i]["corpo"] as Tenista).n
 				if not tudo.has(nome):
 					tudo[nome] = []
 				var vai: Vector3 = (s.get("tr")[4] - hp).normalized()

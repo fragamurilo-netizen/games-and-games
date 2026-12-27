@@ -1,12 +1,16 @@
 class_name Tenista
 extends RefCounted
-## O corpo de quem joga tênis: arma o golpe assim que a bola sai da raquete do outro, corre com a raquete pronta, planta os pés,
+## O corpo de quem joga com raquete (tênis, mesa, badminton e squash): arma o golpe assim que a bola sai da raquete do outro, corre com a raquete pronta, planta os pés,
 ## bate no instante exato e volta para o meio. Quem chama é `RacketSport._pose`; aqui não há regra de jogo, só movimento.
 
 const Bn := preload("res://scripts/athlete/bones.gd")
+const SAQUES := {"tenis": "saque", "mesa": "m_saque", "badminton": "b_saque", "squash": "s_saque"}
+const ESPERAS := {"tenis": "direita", "mesa": "m_direita", "badminton": "b_alto", "squash": "s_direita"}      # o primeiro quadro é a posição de pronto
+const SAIDA := {"tenis": 0.44, "mesa": 0.20, "badminton": 0.30, "squash": 0.34}      # depois disto o golpe cede lugar à corrida
 
 var a: Athlete
 var i := 0
+var kind := "tenis"
 var modo := ""                       # anda, espera, corre, golpe, saque
 var n := ""                          # golpe em curso
 var de := ""                         # golpe anterior, enquanto um vira o outro
@@ -27,9 +31,10 @@ var _agora := false
 var _pende := Vector2.ZERO           # quanto o tronco pende para a bola durante a corrida (graus: para a frente, para o lado)
 
 
-func _init(p_a: Athlete, p_i: int) -> void:
+func _init(p_a: Athlete, p_i: int, p_kind := "tenis") -> void:
 	a = p_a
 	i = p_i
+	kind = p_kind
 	pernas = Pernas.new(11 + i * 17)
 
 
@@ -48,7 +53,40 @@ static func swing_time(eta: float, ready: bool) -> float:
 	return RESERVE + lead * lead / (4.0 * RESERVE)
 
 
-## Qual golpe serve para a bola que chega.
+func nome_saque() -> String:
+	return SAQUES[kind]
+
+
+## Posição de pronto do esporte.
+func _pronto() -> Dictionary:
+	var e: String = ESPERAS[kind]
+	return Golpe.quadro(e, Golpe.inicio(e), k())
+
+
+## Qual golpe serve para a bola que chega, no esporte deste corpo. btn: o botão já escolhido, se houver.
+func qual(hp: Vector3, lado: float, voleio: bool, btn: String, longe := 0.0) -> String:
+	var d := lado > 0.0
+	match kind:
+		"mesa":
+			if btn == "b":
+				return "m_corte_d" if d else "m_corte_e"
+			return "m_direita" if d else "m_esquerda"
+		"badminton":
+			if hp.y > 1.85:
+				return "b_smash" if btn == "x" else "b_alto"
+			if hp.y > 1.15:
+				return "b_meia_d" if d else "b_meia_e"
+			return "b_baixa_d" if d else "b_baixa_e"
+		"squash":
+			if hp.y > 1.90:
+				return "s_alto"
+			if hp.y > 1.22:
+				return "s_voleio_d" if d else "s_voleio_e"
+			return "s_direita" if d else "s_esquerda"
+	return escolhe(hp, lado, voleio, btn == "b", longe)
+
+
+## Os golpes do tênis.
 static func escolhe(hp: Vector3, lado: float, voleio: bool, corte: bool, longe := 0.0) -> String:
 	if hp.y > (2.0 if voleio else 2.1):
 		return "smash"
@@ -111,6 +149,8 @@ func passo(d: Dictionary, dt: float) -> void:
 				planta = true
 			if modo == "corre" and tc > -0.17 and sp > 2.0:
 				planta = false
+			if kind == "mesa":
+				planta = true      # em volta da mesa são só passos curtos, nunca uma corrida
 			if planta and tc > Golpe.inicio(n) - 0.05:
 				modo = "golpe"
 				_golpe(dt, v, base, d)
@@ -130,8 +170,8 @@ func passo(d: Dictionary, dt: float) -> void:
 			# em relação à posição em que o atleta realmente bateu.
 			alvo = Basis(Vector3.UP, -base) * (bola - a.position)
 		_agora = false
-		var sai := 0.44 if n != "saque" else 0.55
-		if tc < Golpe.fim(n) and not (tc > sai and (sp > 1.3 or n == "saque")):
+		var sai: float = SAIDA[kind] if n != "saque" else 0.55
+		if tc < Golpe.fim(n) and not (tc > sai and (sp > (1.3 if kind != "mesa" else 9.0) or n == "saque")):
 			if modo == "corre" and tc < 0.34:
 				_corre(dt, v, base)
 				a.hip_offset = before.rotated(Vector3.UP, -yaw).move_toward(a.hip_offset, dt * 7.5)
@@ -311,7 +351,7 @@ func _desloca(dt: float, v: Vector3, base: float) -> void:
 		quer = clampf(para, -1.0, 1.0) * 0.8
 	yaw = lerp_angle(yaw, base + quer, 1.0 - exp(-dt * 9.0))
 	a.rotation.y = yaw
-	var r := Golpe.quadro("direita", -0.95, k())
+	var r := _pronto()
 	Golpe.maos(r)
 	a.guard = r
 	a.guard_w = 1.0
@@ -360,7 +400,7 @@ func _espera(dt: float, v: Vector3, base: float, d: Dictionary) -> void:
 	if d.has("rig"):
 		r = d["rig"]
 	else:
-		r = Golpe.quadro("direita", -0.95, k())
+		r = _pronto()
 	if d.has("sai") and float(d["sai"]) >= 0.0:
 		# saltinho no instante em que o outro bate; cai com a base aberta para sair a qualquer lado
 		var u := float(d["sai"])

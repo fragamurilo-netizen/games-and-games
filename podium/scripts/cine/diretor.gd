@@ -533,6 +533,9 @@ func _foco(s: Dictionary, t: float) -> Vector3:
 				p += delta.limit_length(reach)*(0.49+0.44*(1.0-near)) * (1.0-jogada) + delta * jogada
 			elif s["who"] == null:
 				p += delta.limit_length(float(s.h)*0.40)*0.64
+			elif sport is TeamSport:
+				# quem decide o lance ainda está longe da bola: o plano vem com a jogada e chega nele a tempo
+				p += delta * smoothstep(0.35, 1.0, float(s.tm)-q) * smoothstep(4.0, 9.0, delta.length())
 		sum += p
 		n += 1
 	return sum / n

@@ -16,6 +16,11 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 ### Vôlei e praia
 - A bola voa com arrasto, giro e flutuação. Embalo, tempo técnico com conselho do treinador, desafio de vídeo e radar de saque.
 
+### Tênis de mesa, badminton e squash
+- Dezesseis golpes de corpo inteiro. Na mesa: direita e esquerda com efeito, cortadas e saque em pêndulo com lançamento alto. No badminton: clear, smash com salto, levantadas em passo fundo, meia altura e saque curto. No squash: direita, esquerda, voleios, bola alta e saque.
+- A raquete encontra a bola. Na 1.7 a bola passava a 63 cm da raquete na direita da mesa, a 37 cm no squash e a 36 cm no badminton; agora fica a menos de 10 cm do centro. O saque da mesa sai da raquete e quica onde a física manda.
+- O botão escolhido muda o gesto antes da batida: cortada na mesa, smash no badminton.
+
 ### Skate e BMX
 - As manobras saem da alavanca direita, com base trocada, grinds novos, revert e queda com física.
 
@@ -52,6 +57,7 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 | --- | --- |
 | Caminho da bola e medidas | `scripts/cine/rastro.gd`, `assets/shaders/rastro.gdshader` |
 | Planos fechados | `scripts/cine/corte.gd` |
+| Golpes de mesa, badminton e squash | `scripts/anim/golpe_leve.gd`, `scripts/sports/tenista.gd` |
 | Comemoração, vantagem, impedimento | `scripts/sports/comemora.gd`, `vantagem.gd`, `impedimento.gd` |
 | Pancadas e pedaços do piso | `scripts/athlete/impacto.gd`, `assets/shaders/nuvem_chao.gdshader`, `poeira.gdshader` |
 | Editor de atletas e acessórios | `scripts/ui/athlete_editor.gd`, `scripts/core/extras.gd` |
@@ -60,7 +66,7 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 
 ## Mesma semente, mesma prova
 
-Até a 1.7 a animação usava o sorteio global do motor. Como o corpo decide parte dos lances, duas rodadas com a mesma semente davam partidas diferentes (basquete e futebol separavam antes dos 5 s). Agora o sorteio da animação parte da semente da prova. `repete_test` joga duas vezes e compara corpo por corpo.
+Até a 1.7 a animação usava o sorteio global do motor. Como o corpo decide parte dos lances, duas rodadas com a mesma semente davam partidas diferentes (basquete e futebol separavam antes dos 5 s). Agora o sorteio da animação parte da semente da prova. `repete_test` joga duas vezes e compara corpo por corpo. Vale para a mesma configuração: corpos longe da câmera são animados em menos quadros, então ligar ou desligar os cortes da transmissão ainda pode mudar o basquete.
 
 ## Conferência
 
