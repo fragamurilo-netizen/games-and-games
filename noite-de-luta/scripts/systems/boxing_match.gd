@@ -3,6 +3,12 @@ extends RefCounted
 ## relevantes. O jogo pode simular a liga sem produzir imagens e refazer uma luta
 ## com a mesma semente e os dois planos usados em cada round.
 
+const CALLS := {"sair":"Jab e saída", "cortar":"Feche as saídas", "pare":"Quebre o ritmo", "baixo":"Mude para o corpo", "agora":"Hora de acelerar"}
+const Ring := preload("res://scripts/systems/boxing_ring.gd")
+const LEADS := ["livre", "duplo", "isca", "tronco"]
+const EXITS := ["livre", "pivo", "cerco", "amarrar"]
+const TRIGGERS := ["livre", "salvar", "ferir", "roubar"]
+const FORCES := ["livre", "toque", "peso"]
 const PLANS := ["equilibrado", "pressao", "distancia", "contra", "corpo", "clinch"]
 const GUARDS := ["movel", "alta", "fechada"]
 const PACES := ["regular", "medido", "forte"]
@@ -11,28 +17,62 @@ const CARE := ["folego", "gelo", "corte"]
 
 ## O arquivo continua guardando um par de strings por round. Planos sem
 ## ajustes permanecem válidos, inclusive os gravados antes do novo canto.
+static func call_info(order: String) -> Dictionary:
+	var suffix := order.split("@")
+	if suffix.size() != 2:
+		return {}
+	var parts := suffix[1].split(".")
+	if parts.size() != 2 or not CALLS.has(parts[1]) or not parts[0].is_valid_int():
+		return {}
+	var at := int(parts[0])
+	if at < 1 or at >= 180 or str(at) != parts[0]:
+		return {}
+	return {"at":at,"key":parts[1],"label":CALLS[parts[1]]}
+
+
 static func valid_plan(value: Variant, modern: bool) -> bool:
 	if not value is String:
 		return false
 	if value in PLANS:
 		return true
-	if not modern or value.length() > 48:
+	if not modern or value.length() > 86:
 		return false
-	var fields := String(value).split("|")
-	return fields.size() == 4 and fields[0] in PLANS and fields[1] in GUARDS and fields[2] in PACES and fields[3] in CARE
+	if "@" in value:
+		if call_info(value).is_empty():
+			return false
+		value = String(value).get_slice("@",0)
+		if value in PLANS:
+			return true
+	var f := String(value).split("|")
+	if not f.size() in [4,8] or not (f[0] in PLANS and f[1] in GUARDS and f[2] in PACES and f[3] in CARE):
+		return false
+	return f.size() == 4 or (f[4] in LEADS and f[5] in EXITS and f[6] in TRIGGERS and f[7] in FORCES)
 
 
 static func instructions(value: String) -> Array:
 	if not valid_plan(value, true):
 		return ["equilibrado", "movel", "regular", "folego"]
+	value = value.get_slice("@",0)
 	if value in PLANS:
 		return [value, "movel", "regular", "folego"]
-	return Array(value.split("|"))
+	return Array(value.split("|")).slice(0, 4)
 
 
-static func command(plan: String, guard: String, pace: String, care: String) -> String:
-	var key := "|".join([plan, guard, pace, care])
+static func orders(value: String) -> Array:
+	var fields := Array(value.get_slice("@",0).split("|"))
+	if fields.size() == 8 and valid_plan(value, true):
+		return fields
+	return instructions(value) + ["livre", "livre", "livre", "livre"]
+
+
+static func command(plan: String, guard: String, pace: String, care: String, lead := "livre",
+		exit_move := "livre", trigger := "livre", force := "livre") -> String:
+	var parts := [plan, guard, pace, care]
+	if lead != "livre" or exit_move != "livre" or trigger != "livre" or force != "livre":
+		parts.append_array([lead, exit_move, trigger, force])
+	var key := "|".join(parts)
 	return key if valid_plan(key, true) else "equilibrado"
+
 
 # Iniciativa, volume extra na combinação, preferência pelo tronco, pressão nas cordas.
 const TACTIC := {
@@ -239,6 +279,8 @@ var _move := "circular"
 var _mass := 1.0
 var _stop := {}
 var modern := false
+var pro := false
+var _ring := Ring.new()
 var _trend := 0
 
 
@@ -252,6 +294,10 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, seed_value: int, opts: Dicti
 	cards = [[0, 0], [0, 0], [0, 0]]
 	_record = bool(opts.get("record", true))
 	modern = bool(opts.get("corner", false))
+	pro = modern and bool(opts.get("pro", false))
+	_ring = Ring.new()
+	if pro:
+		_ring.setup(seed_value, _pair)
 	_trend = 0
 	result = {}
 	_stop = {}
@@ -353,15 +399,32 @@ func read_corner(side: int) -> Dictionary:
 		"warning":a.warning, "swell":a.swell, "cut":a.cut, "bleed":a.bleed}
 
 
+func judge_names() -> Array[String]:
+	return _ring.judges if pro else ["Volume e potência", "Volume", "Potência"] as Array[String]
+
+
+func referee_name() -> String:
+	return _ring.referee if pro else "Regular"
+
+
+func suggest(side: int) -> Dictionary:
+	var reading := read_corner(side)
+	if not pro:
+		return {"order":reading.order, "note":""}
+	var f := instructions(reading.order)
+	var tip := _ring.read(side, _pair, round_no, rounds, int(reading.trend))
+	return {"order":command(f[0],f[1],f[2],f[3],tip[0],tip[1],tip[2],tip[3]), "note":tip[4]}
+
+
 func run_round(plan_a: String = "", plan_b: String = "") -> Dictionary:
 	if not result.is_empty():
 		return {}
 	if modern:
 		# Decidem ao mesmo tempo. Nenhum canto conhece a ordem nova do outro.
 		if not valid_plan(plan_a, true):
-			plan_a = read_corner(0).order
+			plan_a = suggest(0).order if pro else read_corner(0).order
 		if not valid_plan(plan_b, true):
-			plan_b = read_corner(1).order
+			plan_b = suggest(1).order if pro else read_corner(1).order
 	round_no += 1
 	_time = 0.0
 	_beats = []
@@ -377,6 +440,9 @@ func run_round(plan_a: String = "", plan_b: String = "") -> Dictionary:
 	if modern:
 		a.corner(instructions(plan_a), round_no, limit)
 		b.corner(instructions(plan_b), round_no, limit)
+		if pro:
+			_ring.start(_pair, orders(plan_a), orders(plan_b))
+			_ring.voices = [call_info(plan_a),call_info(plan_b)]
 	else:
 		a.start(plan_a, round_no, limit)
 		b.start(plan_b, round_no, limit)
@@ -440,12 +506,17 @@ func _event(kind: String, side: int, data: Dictionary = {}) -> void:
 		"source":[a.source,b.source], "bleed":[a.active,b.active],
 		"swell":[a.swell,b.swell], "cut":[a.cut,b.cut],
 		"damage":[a.damage(),b.damage()], "stats":[a.stats.duplicate(),b.stats.duplicate()]}
+	if pro and not _ring.heard.is_empty():
+		ev["calls"] = _ring.heard.duplicate()
+		_ring.heard.clear()
 	ev.merge(data)
 	_beats.append(ev)
 
 
 func _advance(seconds: float) -> bool:
 	var dt := minf(seconds, limit - _time)
+	if pro:
+		_ring.track(dt, _space, _pair)
 	_time = minf(limit, _time + dt)
 	_pair[0].advance(dt)
 	_pair[1].advance(dt)
@@ -459,9 +530,17 @@ func _initiative(boxer: Boxer) -> float:
 func _exchange() -> void:
 	var pace := 1.04 - 0.45 * (_pair[0].tactic.y + _pair[1].tactic.y)
 	pace += 0.17 * (2.0 - _pair[0].stamina - _pair[1].stamina)
+	if pro:
+		pace *= _ring.tempo()
 	if not _advance(_rng.randf_range(1.18, 4.68) * pace):
 		return
-	var i := 0 if _rng.randf() < 0.5 + _initiative(_pair[0]) - _initiative(_pair[1]) else 1
+	var chance := 0.5 + _initiative(_pair[0]) - _initiative(_pair[1])
+	if pro:
+		_ring.listen(_time)
+		_ring.situation(_pair,limit - _time)
+		chance += _ring.initiative(0) - _ring.initiative(1)
+		chance = clampf(chance,0.10,0.90)
+	var i := 0 if _rng.randf() < chance else 1
 	var a := _pair[i]
 	var d := _pair[1-i]
 	var dir := 1.0 if i == 0 else -1.0
@@ -473,49 +552,86 @@ func _exchange() -> void:
 	var open := a.southpaw != d.southpaw
 	if open:
 		edge += 0.117 if (_pivot * dir > 0.0) == a.southpaw else -0.117
-	var pivot_out := trapped and _rng.randf() < 0.42 - 0.29 * edge
+	var turn := 0.42
+	if pro:
+		edge += _ring.shift(i, _pair, trapped)
+		turn += 0.17 * _ring.legs(d,1-i) if _ring.pivot(1-i) else 0.0
+	var pivot_out := trapped and _rng.randf() < turn - 0.29 * edge
 	_angle = lerpf(_angle, dir * clampf(edge + (0.09 if open else 0.0), -0.72, 0.72), 0.44)
 	_space = clampf(_space + dir * (-0.51 if pivot_out else 0.11 + edge * 0.13), -1.0, 1.0)
+	if pro:
+		_ring.corner_work(_pair,i,pivot_out,_space * dir,edge)
 	_mover = 1-i if pivot_out else i
 	_move = "circular" if pivot_out else ("cortar" if edge > -0.1 else "recuar")
 	if edge > 0.06 and not pivot_out:
 		a.stats.pressure += 1
 	var close := 0.33 + 0.19 * edge + (0.34 if trapped and not pivot_out else 0.0)
+	if pro:
+		close += (0.11 if _ring.cut_off(i) else 0.0) - (0.14 if _ring.pivot(1-i) else 0.0)
+		close -= 0.11 if _ring.pivot(i) else 0.0
+		close = clampf(close,0.06,0.89)
 	_dist = 2 if _rng.randf() < close else (0 if _rng.randf() < 0.28 else 1)
 	var tie := 0.049 + 0.28 * maxf(a.shock, d.shock)
 	if a.favors("clinch") or d.favors("clinch"):
 		tie += 0.25
+	if pro and (_ring.smother(i) or _ring.smother(1-i)):
+		tie += 0.29
 	if _dist == 2 and _rng.randf() < tie and _time < limit - 3.5:
 		var take := a.clinch + a.shock + float(a.favors("clinch"))
 		var avoid := d.clinch + d.shock + float(d.favors("clinch"))
+		if pro:
+			take += 0.90 if _ring.smother(i) else 0.0
+			avoid += 0.90 if _ring.smother(1-i) else 0.0
 		_hold(i if take + _rng.randf_range(-0.29,0.29) > avoid else 1 - i)
 		return
 	var fooled := false
 	var action := _rng.randf()
-	if action < 0.15:
-		fooled = _rng.randf() < 0.28 + 0.005 * (a.attack - d.defense)
+	var feint := _ring.feint_chance(i) if pro else 0.15
+	if action < feint:
+		var believable := 0.28 + 0.005 * (a.attack - d.defense)
+		if pro:
+			believable += _ring.feint_edge(i,a,d)
+		fooled = _rng.randf() < believable
+		if pro:
+			_ring.feint(a,i,fooled)
 		_event("finta", i, {"ok":fooled, "z":"body" if a.favors("corpo") else "head"})
 		if not _advance(0.44):
 			return
-	elif action < 0.25:
+	elif action < feint + 0.10:
 		_event("estudo", i)
 		if not _advance(0.64):
 			return
 	var reply := _sequence(i, false, fooled)
 	if not reply.is_empty() and _stop.is_empty() and _advance(_rng.randf_range(0.29, 0.61)):
 		_sequence(1 - i, true, false, reply)
+	if pro and _stop.is_empty() and _time < limit and _ring.pivot(i) and a.shock < 0.28:
+		# A saída lateral exige espaço e tira a base por um instante.
+		var freedom := 0.38 * _ring.legs(a,i) - (0.14 if _ring.cut_off(1-i) else 0.0)
+		if _rng.randf() < freedom:
+			a.stats.pivots += 1
+			_ring.spend(a,0.0014)
+			_mover = i
+			_move = "circular"
+			_space *= 0.70
+			_lane = clampf(_lane + _pivot * 0.22,-0.90,0.90)
+			_dist = maxi(0, _dist - 1)
+			if _advance(0.32):
+				_event("estudo",i,{"pivot":true})
 
 
 func _hold(i: int) -> void:
 	var a := _pair[i]
 	a.stats.clinches += 1
 	_event("clinch", i, {"control":i, "grip":"bracos", "tie":0.21})
-	_advance(_rng.randf_range(1.41, 3.11))
+	var hold_time := _rng.randf_range(1.41, 3.11)
+	if pro:
+		hold_time *= 0.73 + 0.26 * _ring.strict
+	_advance(hold_time)
 	_dist = 1
 	_space *= 0.81
 	var release := {"exit":"giro" if _rng.randf() < 0.39 else "quadro"}
 	if modern:
-		var action := _referee(a)
+		var action := _ring.referee_action(a,i) if pro else _referee(a)
 		if action != "":
 			release["sanction"] = action
 			release["offender"] = i
@@ -544,6 +660,9 @@ func _sequence(i: int, counter: bool, fooled: bool, reply: String = "") -> Strin
 	var menu := RIBS if _rng.randf() < ribs else (RETURN if counter else POCKET if _dist == 2 else OUTSIDE)
 	var seq: Array = menu[_rng.randi_range(0, menu.size()-1)]
 	var volume := 0.62 + a.tactic.y - a.effort * 0.24 - a.shock * 0.31
+	if pro:
+		seq = _ring.sequence(i,_dist,counter,fooled,_rng.randf(),seq)
+		volume += _ring.volume(i) if not counter else _ring.volume(i) * 0.4
 	if modern:
 		if d.stats.counters >= 3:
 			volume -= 0.095 * a.craft
@@ -554,9 +673,18 @@ func _sequence(i: int, counter: bool, fooled: bool, reply: String = "") -> Strin
 	var answer := ""
 	for j in seq.size():
 		if j > 0:
-			if _rng.randf() > volume - (j - 1) * 0.116 - (0.18 if counter else 0.0):
+			var link := volume - (j - 1) * 0.116 - (0.18 if counter else 0.0)
+			if pro:
+				if j == 1 and seq[0].begins_with("jab") and seq[1].begins_with("jab"):
+					link += 0.30
+				if answer in ["parry","slip","roll","back"]:
+					link -= 0.11
+			if _rng.randf() > link:
 				break
-			if not _advance(_rng.randf_range(0.25,0.4)):
+			var interval := _rng.randf_range(0.25,0.4)
+			if pro:
+				interval *= _ring.rhythm(i,a)
+			if not _advance(interval):
 				break
 			_dist = maxi(1, _dist)
 		answer = _punch(i, seq[j], j, counter, fooled and j == 0, reply if j == 0 else "")
@@ -565,6 +693,11 @@ func _sequence(i: int, counter: bool, fooled: bool, reply: String = "") -> Strin
 		if not answer.is_empty() and not counter:
 			var opening := 0.37 + 0.26 * float(d.favors("contra")) + (d.speed - a.speed) * 0.0029
 			opening += 0.087 if answer in ["slip", "roll", "parry"] else -0.041
+			if pro:
+				opening += _ring.opening(i)
+				# Entre dois jabs curtos sobra menos tempo para interceptar.
+				if j == 0 and seq.size() > 1 and seq[1].begins_with("jab") and seq[0].begins_with("jab"):
+					opening -= 0.13
 			if _rng.randf() < opening - 0.27 * d.shock - 0.18 * d.effort:
 				return answer
 	return ""
@@ -626,6 +759,8 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 			chance += 0.025
 		elif a.pace == "forte" and step > 0:
 			chance -= 0.018
+	if pro:
+		chance += _ring.precision(i,a,d,kind,body,step,_dist,counter)
 	chance = clampf(chance, 0.07, 0.72)
 	# Fadiga duradoura e débito transitório de uma sequência são separados.
 	var spend := (0.00113 + 0.00291 * power) * (1.0 - a.cardio * 0.26)
@@ -633,8 +768,13 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 		spend *= 1.09
 	if modern:
 		spend *= 1.16 if a.pace == "forte" else (0.82 if a.pace == "medido" else 1.0)
-	a.stamina = maxf(0.065, a.stamina - spend)
-	a.effort = minf(1.0, a.effort + 0.037 + power * 0.044)
+	if pro:
+		var cost := _ring.expense(i)
+		_ring.spend(a,spend * cost)
+		a.effort = minf(1.0, a.effort + (0.037 + power * 0.044) * cost)
+	else:
+		a.stamina = maxf(0.065, a.stamina - spend)
+		a.effort = minf(1.0, a.effort + 0.037 + power * 0.044)
 	a.stats.thrown += 1
 	a.stats.jabs += int(jab)
 	a.stats.body_thrown += int(body)
@@ -644,6 +784,8 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 	var guard := defense in ["block", "parry", "cover"]
 	var quality := clampf(1.13 - roll / chance, 0.0, 1.0) if landed else 0.0
 	var impulse := power * (0.52 + 0.47 * quality) * (1.0 + 0.16 * a.power) * (0.75 + 0.25 * a.stamina)
+	if pro:
+		impulse *= _ring.strength(i,a,jab,_dist)
 	if counter and step == 0:
 		impulse *= 1.1
 	if guard:
@@ -660,7 +802,7 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 		a.stats.power += impulse
 		d.chain = 0
 		if body:
-			if _record:
+			if _record or pro:
 				d.winded = minf(1.0, d.winded + FightDamage.breath_loss(kind, impulse, quality))
 			d.body = minf(1.0, d.body + 0.021 * impulse)
 			d.stamina = maxf(0.065, d.stamina - 0.0078 * impulse)
@@ -677,6 +819,8 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 			if _record:
 				d.face_hit(site, impulse, quality, d.cut - before)
 		d.shock = minf(1.0, d.shock + impulse * (0.13 if body else 0.22))
+	if pro:
+		_ring.count(a,d,step,counter,landed,defense)
 	if _record:
 		# Um desvio redireciona parte do movimento sem o mesmo tranco
 		# do bloqueio. A esquiva completa deixa o defensor sem recuo.
@@ -693,6 +837,8 @@ func _punch(i: int, kind: String, step: int, counter: bool, fooled: bool, reacte
 			"imbalance":minf(1.0,transfer * (0.74 + d.shock * 0.34) * (0.53 if guard else 1.0)),
 			"recoil":transfer * (0.5 if guard else 0.23),
 			"cadence":clampi(roundi(100.0 + (67.0 - a.speed) * 0.28 + a.effort * 18.0 + 9.0 * (1.0-a.stamina)),88,137)}
+		if pro:
+			beat["cadence"] = clampi(roundi(beat.cadence * _ring.rhythm(i,a)),82,148)
 		if not reacted.is_empty():
 			beat["intercept"] = reacted
 		if not landed:
@@ -715,7 +861,10 @@ func _check_stop(i: int, kind: String, body: bool, impulse: float) -> bool:
 	# corte ou inchaço que impeça a visão, sem acrescentar knockdown.
 	var medical := (d.cut > 0.67 and d.bleed > 0.44) or d.swell > 1.30
 	var unanswered := a.chain >= 4 and d.shock > 0.52 and d.damage() > 0.28
-	if medical or (unanswered and _rng.randf() < d.shock * 0.39):
+	var threshold := 0.39
+	if pro:
+		threshold += 0.068 * (1 - _ring.strict)
+	if medical or (unanswered and _rng.randf() < d.shock * threshold):
 		_stop = {"winner":i,"method":"TKO","medical":medical,"ko":"em_pe"}
 		if medical:
 			_event("medico", 1-i, {"stop":true, "eye":d.swell > 1.30})
@@ -756,7 +905,10 @@ func _score() -> Array:
 	var control := float(a.pressure - b.pressure) * 0.24 + float(a.counters - b.counters) * 0.43
 	var kd := int(a.kd - b.kd)
 	for j in 3:
-		var margin := Vector3(volume, power, control).dot(JUDGES[j]) + _rng.randf_range(-2.06, 2.06)
+		var margin := Vector3(volume, power, control).dot(JUDGES[j])
+		if pro:
+			margin = _ring.margin(j, a, b, margin)
+		margin += _rng.randf_range(-2.06, 2.06)
 		# Uma queda em um round muito desfavorável ainda pode valer 10–9.
 		# Duas derrubadas na mesma parcial geralmente rendem 10–7.
 		var winner := 0 if kd > 0 or (kd == 0 and margin > 0.0) else 1

@@ -771,9 +771,8 @@ func dialog(title: String, body: String, buttons: Array) -> void:
 		v.add_child(bl)
 	# Dois botões lado a lado (confirmar e cancelar), com o principal à direita, como nos
 	# diálogos de console; mais de dois, empilhados.
-	var row: BoxContainer = UIKit.vbox(10)
+	var row: BoxContainer = UIKit.hbox(12) if buttons.size() == 2 else UIKit.vbox(10)
 	if buttons.size() == 2:
-		row = UIKit.hbox(12)
 		buttons = [buttons[1], buttons[0]]
 	for b in buttons:
 		var cb: Callable = b.get("cb", Callable())

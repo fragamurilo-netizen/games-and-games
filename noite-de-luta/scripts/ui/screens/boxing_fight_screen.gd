@@ -7,9 +7,29 @@ const BoxUI = preload("res://scripts/ui/screens/boxing_screen.gd")
 const League = preload("res://scripts/systems/boxing_world.gd")
 const Camp := preload("res://scripts/systems/boxing_camp.gd")
 const Match = preload("res://scripts/systems/boxing_match.gd")
+const Report := preload("res://scripts/ui/components/boxing_report.gd")
 const DEFENSE := [["movel","Móvel"],["alta","Alta"],["fechada","Costelas"]]
 const PACE := [["medido","Poupar"],["regular","Normal"],["forte","Acelerar"]]
 const CARE := [["folego","Fôlego"],["gelo","Gelo"],["corte","Corte"]]
+const ADJUST := [
+	["Entrada",[["livre","Livre"],["duplo","Jab duplo"],["isca","Finta"],["tronco","Peito"]]],
+	["Saída",[["livre","Livre"],["pivo","Pivô"],["cerco","Cerco"],["amarrar","Amarrar"]]],
+	["Reação",[["livre","Livre"],["salvar","Proteger"],["ferir","Atacar"],["roubar","30 s"]]],
+	["Força",[["livre","Livre"],["toque","Toque"],["peso","Potência"]]]]
+const EFFECT := {
+	"duplo":"Dobre o jab para ocupar a guarda e ganhar terreno.",
+	"isca":"Finja a entrada e responda quando o rival se abrir.",
+	"tronco":"Entre com o jab no peito para frear o avanço.",
+	"pivo":"Gire para o lado e saia da linha de resposta.",
+	"cerco":"Corte a saída lateral e leve o rival às cordas.",
+	"amarrar":"Abafe a troca na curta. Insistir pode custar um ponto.",
+	"salvar":"Se sentir um golpe, interrompa a troca e se proteja.",
+	"ferir":"Se o rival sentir um golpe, acelere para buscar o nocaute.",
+	"roubar":"Acelere nos 30 segundos finais se ainda tiver fôlego e equilíbrio.",
+	"toque":"Use golpes mais rápidos e leves para pontuar.",
+	"peso":"Firme os pés para bater forte. Gasta mais gás e expõe a guarda."}
+const FREE := ["O atleta escolhe como abrir a combinação.","O atleta escolhe a saída após golpear.",
+	"Sem mudança de ritmo programada.","O atleta dosa a força dos golpes."]
 const NOTES := {
 	"equilibrado":"Alterne o jab e as combinações.",
 	"pressao":"Feche as saídas e aumente o volume.",
@@ -34,7 +54,14 @@ var _plan := "equilibrado"
 var _guard := "movel"
 var _pace := "regular"
 var _care := "folego"
+var _extra := ["livre","livre","livre","livre"]
+var _manual := false
+var _call_button: Button
+var _choosing_call := false
+var _resume_call := false
 var _panel := "plan"
+var _metric := "attack"
+var _report := "evolution"
 var _history := []
 var _inspect := 0
 var _clock := 0.0
@@ -83,6 +110,9 @@ func _rebuild() -> void:
 	_use_order("equilibrado")
 	_history.clear()
 	_inspect = 0
+	_manual = false
+	_metric = "attack"
+	_report = "evolution"
 	_panel = "read" if _mode == "replay" else "plan"
 	_state = "corner"
 	_index = 0
@@ -93,11 +123,12 @@ func _rebuild() -> void:
 			_use_order(Camp.next_order(_row.prep,_engine))
 		# Apenas rounds já vistos entram no arquivo de retomada.
 		for pair: Array in _row.plans:
+			_manual = _changed(pair[0])
 			_round = _engine.run_round(pair[0],pair[1])
 			_store_damage()
 			_plans.append(pair)
 			_use_order(pair[0])
-		if _row.has("prep") and not _round.is_empty() and _engine.result.is_empty():
+		if _row.has("prep") and not _manual and not _round.is_empty() and _engine.result.is_empty():
 			_use_order(Camp.next_order(_row.prep,_engine))
 	set_process(false)
 
@@ -133,7 +164,7 @@ func refresh() -> void:
 			_display.custom_minimum_size.y = _ring_height()
 		return
 	var c := reset()
-	c.add_theme_constant_override(&"separation",9 if _round.is_empty() else 14)
+	c.add_theme_constant_override(&"separation",14 if _state == "live" else 9)
 	var label := "EXIBIÇÃO" if _mode == "friendly" else ("CAGEPULSE TV" if _mode == "replay" else BoxUI.stage_name(_row).to_upper())
 	BoxUI.heading(c,_leave,label)
 	BoxUI.ribbon(c,League.DIVISIONS[_row.div][1], "%s   •   %d × %d min" % [_row.venue,_row.rounds,int(_engine.limit / 60)])
@@ -148,16 +179,27 @@ func refresh() -> void:
 
 
 func _use_order(order: String) -> void:
-	var fields := Match.instructions(order)
+	var fields := Match.orders(order)
 	_plan = fields[0]
 	_guard = fields[1]
 	_pace = fields[2]
 	_care = fields[3]
+	_extra = fields.slice(4)
+
+
+func _order() -> String:
+	return Match.command(_plan,_guard,_pace,_care,_extra[0],_extra[1],_extra[2],_extra[3])
+
+
+## O par já salvo permite reconstruir a decisão do jogador sem adicionar
+## campos à carreira. Repete-se a intervenção até a volta ao plano do camp.
+func _changed(order: String) -> bool:
+	return _engine.pro and _mode == "career" and _row.has("prep") and order.get_slice("@",0) != Camp.next_order(_row.prep,_engine)
 
 
 func _options(c: VBoxContainer, heading: String, choices: Array, current: String, select: Callable) -> void:
 	var row := UIKit.hbox(8)
-	var name_label := UIKit.colored(heading.to_upper(), BoxUI.MUTED, "Meta")
+	var name_label := UIKit.colored(I18n.t(heading).to_upper(), BoxUI.MUTED, "Meta")
 	name_label.custom_minimum_size.x = 101
 	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(name_label)
@@ -189,24 +231,51 @@ func _advice(read: Dictionary) -> String:
 	return NOTES[_f[0].look.bx_style]
 
 
+static func _caption(options: Array, value: String) -> String:
+	for option in options:
+		if option[0] == value:
+			return I18n.t(option[1])
+	return "—"
+
+
+func _order_text(order: String, basic: bool) -> String:
+	var parts := PackedStringArray()
+	var fields := Match.orders(order)
+	if basic:
+		parts.append(I18n.t(League.PLANS[fields[0]]))
+		parts.append(_caption(DEFENSE,fields[1]))
+		parts.append(_caption(PACE,fields[2]))
+		if not _round.is_empty():
+			parts.append(_caption(CARE,fields[3]))
+	for i in ADJUST.size():
+		if fields[i+4] != "livre":
+			parts.append(_caption(ADJUST[i][1],fields[i+4]))
+	return "  ·  ".join(parts)
+
+
+func _names() -> Array:
+	return [_f[0].last,_f[1].last]
+
+
 func _corner_card(c: VBoxContainer) -> void:
 	var read: Dictionary = _engine.read_corner(0)
-	var choices := Match.instructions(read.order)
+	var tip: Dictionary = _engine.suggest(0)
+	var active: bool = tip.order == _order()
 	c.add_child(UIKit.ink_card(func(box: VBoxContainer):
-		var heading := "R%d   /   %s" % [_engine.round_no + 1, League.PLANS[choices[0]]]
-		BoxUI.ribbon(box, "Seu canto", heading.to_upper())
+		BoxUI.ribbon(box,I18n.t("Técnico   /   R%d") % (_engine.round_no+1),_f[0].last)
 		var row := UIKit.hbox(12)
-		var note := UIKit.colored(_advice(read), Color.WHITE, "Small", true)
+		var note := UIKit.colored(I18n.t(tip.note if tip.note else _advice(read)),Color.WHITE,"Small",true)
 		note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(note)
-		var active: bool = read.order == Match.command(_plan, _guard, _pace, _care)
-		var apply := UIKit.button("Em uso" if active else "Aplicar","ChipButton",func():
-			_use_order(read.order)
+		var apply := UIKit.button(I18n.t("Em uso" if active else "Aplicar"),"ChipButton",func():
+			_use_order(tip.order)
 			refresh())
+		apply.accessibility_name = I18n.t("Aplicar a recomendação completa do técnico")
 		apply.disabled = active
 		apply.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(apply)
 		box.add_child(row)
+		box.add_child(UIKit.colored(_order_text(tip.order,true),BoxUI.GOLD,"Meta",true))
 		if read.warning:
 			box.add_child(UIKit.colored("Advertência por amarrar. Reincidir pode custar um ponto.", BoxUI.GOLD, "Small", true))
 		if not _round.is_empty():
@@ -214,126 +283,165 @@ func _corner_card(c: VBoxContainer) -> void:
 			for spec in [["Fôlego",_round.stamina[0],Color("#53D9B9")],["Inchaço",read.swell,BoxUI.GOLD],["Corte",read.cut,BoxUI.RED]]:
 				var tile := UIKit.vbox(4)
 				tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				tile.add_child(BoxUI._text(spec[0],"Meta",BoxUI.MUTED))
-				tile.add_child(UIKit.bar(clampf(spec[1],0.0,1.0),1.0,spec[2],7))
+				var value := clampf(spec[1],0.0,1.0)
+				tile.add_child(BoxUI._text("%s  %d%%" % [I18n.t(spec[0]),roundi(value*100)],"Meta",BoxUI.MUTED))
+				tile.add_child(UIKit.bar(value,1.0,spec[2],7))
 				metrics.add_child(tile)
 			box.add_child(metrics)
-	, 9))
+	, 8))
 
 
 func _round_review(c: VBoxContainer, final: bool) -> void:
 	if _history.is_empty():
 		return
-	var round_data: Dictionary = _history[_inspect]
+	var data: Dictionary = _history[_inspect]
 	var options := []
 	for i in _history.size():
-		options.append([str(i), "R%d" % (i + 1)])
+		options.append([str(i),"R%d" % (i+1)])
 	c.add_child(UIKit.scroll_tabs(options,str(_inspect),func(key: String):
 		_inspect = int(key)
 		refresh()))
-	_line(c,_f[0].last,"R%d" % round_data.round,_f[1].last)
-	var a: Dictionary = round_data.stats[0]
-	var b: Dictionary = round_data.stats[1]
-	for spec in [["landed","Acertos","thrown"],["jab_landed","Jabs","jabs"],["body","Tronco","body_thrown"],
-			["clean","Golpes limpos"],["counters","Contragolpes"],["blocked","Na guarda"],["kd","Knockdowns"]]:
-		var key: String = spec[0]
-		var left := str(a[key])
-		var right := str(b[key])
-		if spec.size() > 2:
-			left += " / " + str(a[spec[2]])
-			right += " / " + str(b[spec[2]])
-		_line(c,left,spec[1],right)
-		var bars := UIKit.hbox(6)
-		var top := maxf(1, maxf(a[key], b[key]))
-		for side in 2:
-			var meter := UIKit.bar(round_data.stats[side][key],top,TINT[side],5)
-			meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			if side == 0:
-				meter.fill_mode = ProgressBar.FILL_END_TO_BEGIN
-			bars.add_child(meter)
-		c.add_child(bars)
-	_line(c,"%.0f%%" % (round_data.stamina[0]*100),"Fôlego","%.0f%%" % (round_data.stamina[1]*100))
-	_line(c,"%.0f%%" % (round_data.damage[0]*100),"Desgaste","%.0f%%" % (round_data.damage[1]*100))
-	for field in ["warnings","deductions"]:
-		if a.get(field,0) or b.get(field,0):
-			_line(c,str(a[field]),"Advertências" if field == "warnings" else "Pontos perdidos",str(b[field]))
+	Report.line(c,_f[0].last,"R%d" % data.round,_f[1].last)
+	for side in 2:
+		if side == 1 and not (final or _mode == "replay"):
+			continue
+		if not data.calls[side].is_empty():
+			BoxUI.ribbon(c,I18n.t("Voz do canto"),_f[side].last,TINT[side])
+			BoxUI._note(c,data.calls[side],Color.WHITE)
+	Report.detail(c,data,_metric,func(key: String):
+		_metric = key
+		refresh())
 	if final or _mode == "replay":
-		var red := Match.instructions(round_data.plans[0])
-		var blue := Match.instructions(round_data.plans[1])
-		_line(c,League.PLANS[red[0]],"Plano",League.PLANS[blue[0]])
+		var red := Match.orders(data.plans[0])
+		var blue := Match.orders(data.plans[1])
+		c.add_child(UIKit.separator())
+		Report.line(c,League.PLANS[red[0]],"Plano",League.PLANS[blue[0]])
 		if _engine.modern:
-			for spec in [[1,"Guarda",DEFENSE],[2,"Ritmo",PACE],[3,"Cuidado",CARE]]:
-				if spec[0] == 3 and round_data.round == 1:
+			var controls := [["Guarda",DEFENSE],["Ritmo",PACE],["Cuidado",CARE]]
+			if _engine.pro:
+				controls.append_array(ADJUST)
+			for i in controls.size():
+				if i == 2 and data.round == 1:
 					continue
-				var titles := {}
-				for option in spec[2]:
-					titles[option[0]] = option[1]
-				_line(c,titles[red[spec[0]]],spec[1],titles[blue[spec[0]]])
-	if final and round_data.cards[0] != [0,0]:
+				var choices: Array = controls[i][1]
+				Report.line(c,_caption(choices,red[i+1]),controls[i][0],_caption(choices,blue[i+1]))
+	if final and data.cards[0] != [0,0]:
+		c.add_child(UIKit.separator())
 		for i in 3:
-			var pts: Array = round_data.cards[i]
-			_line(c,str(pts[0]),"Jurado %d" % (i + 1),str(pts[1]))
+			var pts: Array = data.cards[i]
+			Report.line(c,str(pts[0]),I18n.t("Jurado %d") % (i+1),str(pts[1]))
+
+
+func _plan_controls(c: VBoxContainer) -> void:
+	var title := _f[0].last
+	if _engine.pro and _row.has("prep"):
+		title = I18n.t("Manual") if _changed(_order()) else I18n.t("Plano do camp")
+	BoxUI.ribbon(c,I18n.t("Plano de luta"),title)
+	for pair in [["equilibrado","pressao","distancia"],["contra","corpo","clinch"]]:
+		var row := UIKit.hbox(7)
+		for key in pair:
+			var b := UIKit.button(I18n.t(League.PLANS[key]),"ChipButton",func():
+				_plan = key
+				refresh())
+			b.add_theme_font_size_override(&"font_size",21)
+			b.clip_text = true
+			b.toggle_mode = true
+			b.button_pressed = key == _plan
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(b)
+		c.add_child(row)
+	BoxUI._note(c,I18n.t(Camp.TACTICS[_plan][2]))
+	if not _engine.modern:
+		return
+	_options(c,"Guarda",DEFENSE,_guard,func(key: String): _guard = key)
+	_options(c,"Ritmo",PACE,_pace,func(key: String): _pace = key)
+	if not _round.is_empty():
+		_options(c,"Cuidado",CARE,_care,func(key: String): _care = key)
+		var care_text := {"corte":"O cuidado reduz o sangramento.", "gelo":"O gelo reduz o inchaço em 28%.", "folego":"Recupere gás extra. O dano no tronco reduz o ganho."}
+		BoxUI._note(c,I18n.t(care_text[_care]),BoxUI.GOLD)
+	if _engine.pro:
+		var text := _order_text(_order(),false)
+		BoxUI.ribbon(c,I18n.t("Ajustes em uso"),I18n.t("Livre") if text.is_empty() else text)
+
+
+func _advanced(c: VBoxContainer) -> void:
+	BoxUI.ribbon(c,I18n.t("R%d   /   %s") % [_engine.round_no+1,I18n.t(League.PLANS[_plan])],_f[0].last)
+	for i in ADJUST.size():
+		_options(c,ADJUST[i][0],ADJUST[i][1],_extra[i],func(key: String): _extra[i] = key)
+		BoxUI._note(c,I18n.t(EFFECT.get(_extra[i],FREE[i])),BoxUI.GOLD if _extra[i] != "livre" else BoxUI.MUTED)
+	BoxUI.ribbon(c,I18n.t("Árbitro"),I18n.t(_engine.referee_name()))
+	var reset_extra := UIKit.button(I18n.t("Deixar os quatro ajustes livres"),"GhostButton",func():
+		_extra.fill("livre")
+		refresh())
+	reset_extra.disabled = _extra.count("livre") == 4
+	c.add_child(reset_extra)
+
+
+func _automation(c: VBoxContainer) -> void:
+	if _row.has("prep"):
+		var camp_order := Camp.next_order(_row.prep,_engine)
+		var policy: String = _row.prep.get("policy","coach")
+		var active := camp_order == _order()
+		var title := I18n.t("Camp em uso") if active else I18n.t("Voltar ao camp")
+		var shortcut := UIKit.button("%s   /   %s" % [title,I18n.t(League.PLANS[Match.instructions(camp_order)[0]])],"GhostButton",func():
+			_use_order(camp_order)
+			refresh())
+		shortcut.disabled = active
+		c.add_child(shortcut)
+		if _engine.round_no + 1 == _engine.rounds:
+			return
+		if _engine.pro and not active:
+			BoxUI._note(c,I18n.t("Ao lutar este round, você mantém a ordem para o próximo intervalo, inclusive ao recarregar."),BoxUI.GOLD)
+		BoxUI.ribbon(c,I18n.t("Ao simular"),I18n.t(Camp.POLICIES[policy]))
+		BoxUI._note(c,I18n.t(Camp.POLICY_INFO[policy]))
+	if _engine.pro and _engine.round_no + 1 < _engine.rounds:
+		BoxUI._note(c,I18n.t("“Até o fim” usa a ordem atual neste round. Nos seguintes, o camp assume.") if _row.has("prep") else I18n.t("“Até o fim” usa a ordem atual neste round. Nos seguintes, o técnico assume."))
 
 
 func _corner(c: VBoxContainer) -> void:
-	var split := BoxUI.wide() and _mode != "replay" and _panel == "plan"
-	var sections := BoxUI.columns(c) if split else [c,c]
-	c = sections[0]
-	if _round.is_empty():
-		c.add_child(UIKit.ink_card(func(box: VBoxContainer): BoxUI.faceoff(box,_world,_f[0],_f[1],content_width()-40)))
-		_line(c,"%d / %d" % [_f[0].height_cm,_f[0].reach_cm],"Altura / alcance (cm)","%d / %d" % [_f[1].height_cm,_f[1].reach_cm])
-	else:
-		if _mode != "replay":
-			c.add_child(UIKit.segment([["plan","Seu canto"],["read","Análise"]],_panel,func(tab: String):
+	var split := BoxUI.wide()
+	var sections := BoxUI.columns(c)
+	var overview: VBoxContainer = sections[0]
+	var controls: VBoxContainer = sections[1]
+	var first := _round.is_empty()
+	if _mode != "replay":
+		var tabs := [["plan","Plano"]]
+		if _engine.pro:
+			tabs.append(["advanced","Ajustes"])
+		if not first:
+			tabs.append(["read","Análise"])
+		if tabs.size() > 1:
+			controls.add_child(UIKit.segment(tabs,_panel,func(tab: String):
 				_panel = tab
-				refresh()))
-		if _panel == "read":
-			_round_review(c,false)
-			c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
-	if _mode != "replay" and _panel == "plan" and _engine.modern:
-		_corner_card(c)
-	if _mode != "replay" and _panel == "plan":
-		if split and not _round.is_empty():
-			_line(c,_f[0].last,"Round %d" % _round.round,_f[1].last)
-			_stats(c,_round)
-			_line(c,"%d%%" % roundi(_round.stamina[0]*100),"Fôlego","%d%%" % roundi(_round.stamina[1]*100))
-			c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
-		c = sections[1]
-		BoxUI.ribbon(c, "Plano de luta", _f[0].last)
-		for pair in [["equilibrado","pressao","distancia"],["contra","corpo","clinch"]]:
-			var row := UIKit.hbox(7)
-			for key in pair:
-				var b := UIKit.button(League.PLANS[key],"ChipButton",func():
-					_plan = key
-					refresh())
-				b.add_theme_font_size_override(&"font_size",21)
-				b.clip_text = true
-				b.toggle_mode = true
-				b.button_pressed = key == _plan
-				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				row.add_child(b)
-			c.add_child(row)
-		if _engine.modern:
-			_options(c, "Guarda", DEFENSE, _guard, func(key: String): _guard = key)
-			_options(c, "Ritmo", PACE, _pace, func(key: String): _pace = key)
-			if not _round.is_empty():
-				_options(c, "Cuidado", CARE, _care, func(key: String): _care = key)
-		c.add_child(UIKit.colored(Camp.TACTICS[_plan][2],BoxUI.MUTED,"Small",true))
-		if _row.has("prep"):
-			var camp_order := Camp.next_order(_row.prep,_engine)
-			var policy: String = _row.prep.get("policy","coach")
-			BoxUI.ribbon(c,"Ao simular",Camp.POLICIES[policy])
-			var shortcut := UIKit.button("Plano do camp   /   " + League.PLANS[Match.instructions(camp_order)[0]],"GhostButton",func():
-				_use_order(camp_order)
-				refresh())
-			shortcut.disabled = camp_order == Match.command(_plan,_guard,_pace,_care)
-			c.add_child(shortcut)
-			c.add_child(UIKit.colored(Camp.POLICY_INFO[policy],BoxUI.MUTED,"Small",true))
-		if _engine.modern and not _round.is_empty():
-			var care_text := {"corte":"O corte segue aberto. O cuidado reduz o sangramento.", "gelo":"O gelo reduz o inchaço em 28%.", "folego":"Recupere gás extra. O dano no tronco reduz o ganho."}
-			c.add_child(UIKit.colored(care_text[_care],BoxUI.GOLD,"Small",true))
-	elif _mode == "replay" and _round.is_empty():
-		c.add_child(UIKit.label("Reprise com as instruções originais dos dois cantos.", "Small",true))
+				refresh()
+				scroll().scroll_vertical = 0))
+	if first and (split or _panel != "advanced"):
+		overview.add_child(UIKit.ink_card(func(box: VBoxContainer): BoxUI.faceoff(box,_world,_f[0],_f[1],content_width()-40)))
+		Report.line(overview,"%d / %d" % [_f[0].height_cm,_f[0].reach_cm],"Altura / alcance (cm)","%d / %d" % [_f[1].height_cm,_f[1].reach_cm])
+	if not first and (split or _panel != "advanced"):
+		Report.reading(overview,_history,_names())
+		if split or _panel == "read":
+			BoxUI._note(overview,I18n.t("Estimativa por acertos, golpes limpos, quedas e descontos. Os jurados só revelam as notas no fim."))
+	if _mode != "replay" and _engine.modern and (split or _panel == "plan"):
+		_corner_card(overview)
+	if split and not first:
+		Report.line(overview,_f[0].last,I18n.t("Round %d") % _round.round,_f[1].last)
+		Report.overview(overview,_round)
+		Report.line(overview,"%d%%" % roundi(_round.stamina[0]*100),"Fôlego","%d%%" % roundi(_round.stamina[1]*100))
+		overview.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
+	if _panel == "read":
+		if first:
+			controls.add_child(UIKit.label("Reprise com as instruções originais dos dois cantos.","Small",true))
+		else:
+			_round_review(controls,false)
+			if not split:
+				controls.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
+	else:
+		if _panel == "advanced":
+			_advanced(controls)
+		else:
+			_plan_controls(controls)
+		_automation(controls)
 	var actions := UIKit.hbox(10)
 	var next := UIKit.button("Round %d" % (_engine.round_no+1),"PrimaryButton",_start_round,"play")
 	next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -353,9 +461,10 @@ func _next(auto := false) -> void:
 	if _mode == "replay":
 		pair = plans[_engine.round_no] if _engine.round_no < plans.size() else ["",""]
 	elif _engine.modern:
-		var order := Match.command(_plan, _guard, _pace, _care)
+		var order := _order()
 		if auto:
 			order = Camp.next_order(_row.prep,_engine) if _row.has("prep") else ""
+		_manual = _changed(order)
 		pair = [order, ""]
 	elif _engine.round_no > 0:
 		# O outro canto administra o gás, reage à desvantagem e
@@ -380,6 +489,7 @@ func _start_round() -> void:
 		return
 	_next()
 	_index = 0
+	_choosing_call = false
 	_clock = 0
 	_paused = false
 	_shown = 0
@@ -410,6 +520,11 @@ func _input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_SPACE: _pause()
 		KEY_T: _choose_full()
+		KEY_C:
+			if _can_call():
+				_call_menu()
+			else:
+				return
 		_: return
 	get_viewport().set_input_as_handled()
 
@@ -477,7 +592,15 @@ func _show_ring(c: VBoxContainer) -> void:
 		_stage.time_scale = SPEED[_speed]))
 	_map_button = UIKit.button("Mapa de danos","GhostButton",_open_damage)
 	_map_button.disabled = true
-	c.add_child(_map_button)
+	var tools := UIKit.hbox(8)
+	_map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tools.add_child(_map_button)
+	if _engine.pro and _mode != "replay":
+		_call_button = UIKit.button(I18n.t("Córner") + ("   [C]" if PC.enabled() else ""), "InkButton", _call_menu)
+		_call_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_call_button.accessibility_name = I18n.t("Instrução ao vivo")
+		tools.add_child(_call_button)
+	c.add_child(tools)
 	var actions := UIKit.hbox(9)
 	_pause_button = UIKit.button("Pausar","GhostButton",_pause)
 	_pause_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -489,6 +612,8 @@ func _show_ring(c: VBoxContainer) -> void:
 
 ## Escolha de quem assiste: vale para os próximos rounds e lutas, como no MMA.
 func _choose_full() -> void:
+	if _choosing_call:
+		_finish_call()
 	_expand()
 	AppSettings.fight_theater = _full
 	AppSettings.save_settings()
@@ -540,15 +665,37 @@ func _upright() -> bool:
 func _theater_buttons() -> void:
 	if _theater == null:
 		return
-	_theater.set_buttons([["pause", "", "Continuar" if _paused else "Pausar"],
-		["speed", "", ["1×", "2×", "6×"][_speed]],
-		["score", "", "Placar"],
-		["skip", "", "Pular"], ["exit", "", "Painéis"]], true)
+	if _choosing_call:
+		# O jogo já está girado no celular. A escolha acompanha a orientação
+		# da imagem e ocupa a mesma barra, inclusive em aparelhos estreitos.
+		_theater.set_buttons([["sair","","Jab + giro"],["cortar","","Cerco"],
+			["pare","","Amarrar"],["baixo","","Corpo"],["agora","","Ritmo +"],["cancel","","Voltar"]],true)
+	else:
+		var items := [["pause", "", "Continuar" if _paused else "Pausar"],
+			["speed", "", ["1×", "2×", "6×"][_speed]], ["score", "", "Placar"]]
+		if _can_call():
+			items.append(["call","","Córner"])
+		items.append_array([["skip", "", "Pular"], ["exit", "", "Painéis"]])
+		_theater.set_buttons(items,true)
 	_theater.pin(_paused)
 
 
+func _finish_call() -> void:
+	_choosing_call = false
+	if _resume_call and _paused:
+		_pause()
+	else:
+		_theater_buttons()
+
+
 func _theater_action(command: String) -> void:
+	if _choosing_call:
+		if command != "cancel" and not _call(command):
+			UIManager.toast(I18n.t("Não foi possível transmitir a instrução."))
+		_finish_call()
+		return
 	match command:
+		"call": _call_menu()
 		"pause": _pause()
 		"speed":
 			_speed = (_speed + 1) % SPEED.size()
@@ -581,12 +728,84 @@ func _layout_wide() -> void:
 
 
 func _pause() -> void:
+	_choosing_call = false
 	_paused = not _paused
 	_pause_button.text = "Continuar" if _paused else "Pausar"
 	_stage.set_process(not _paused)
 	if _display != _stage:
 		_display.set_process(not _paused)
 	_theater_buttons()
+
+
+func _can_call() -> bool:
+	return _state == "live" and _mode != "replay" and _engine.pro and not _plans.is_empty() and "@" not in _plans.back()[0] and _clock < _engine.limit - 3.0
+
+
+func _call_menu() -> void:
+	if not _can_call() or UIManager.has_modal():
+		return
+	if _full:
+		if _choosing_call:
+			_finish_call()
+			return
+		_resume_call = not _paused
+		if _resume_call:
+			_pause()
+		_choosing_call = true
+		_theater_buttons()
+		return
+	var resume := not _paused
+	if resume:
+		_pause()
+	var box := UIKit.vbox(10)
+	box.add_child(UIKit.section_header(I18n.t("Instrução ao vivo")))
+	box.add_child(UIKit.label(I18n.t("Uma chamada por round. O atleta precisa ouvir e terminar a troca antes de reagir."),"Small",true))
+	var actions := {
+		"sair":"Dobre o jab, gire e proteja a cabeça.",
+		"cortar":"Finte e feche a rota de fuga. Pressione se o rival sentir.",
+		"pare":"Amarre na curta. O árbitro pode descontar pontos.",
+		"baixo":"Comece no peito e tire o espaço do rival.",
+		"agora":"Plante os pés e acelere nos 30 segundos finais."}
+	for key: String in Match.CALLS:
+		box.add_child(UIKit.menu_row("glove",I18n.t(Match.CALLS[key]),I18n.t(actions[key]),func():
+			var ok := _call(key)
+			UIManager.close_modal()
+			if not ok:
+				UIManager.toast(I18n.t("Não foi possível transmitir a instrução."))))
+	var dialog := UIManager.show_modal(box,true)
+	dialog.tree_exited.connect(func():
+		if is_inside_tree() and _state == "live" and resume and _paused:
+			_pause(), CONNECT_ONE_SHOT)
+
+
+## A transmissão tem uma fila de poses. Refazer só o futuro mantém inclusive
+## as referências dos lances já entregues ao palco e o relógio em andamento.
+func _call(key: String) -> bool:
+	if not _can_call() or not Match.CALLS.has(key):
+		return false
+	var updated: Array = _plans.back().duplicate()
+	updated[0] = "%s@%d.%s" % [updated[0],ceili(_clock + 1.0),key]
+	if not Match.valid_plan(updated[0],true):
+		return false
+	var engine = _league.open_match(_row)
+	for n in _plans.size()-1:
+		engine.run_round(_plans[n][0],_plans[n][1])
+	var rd: Dictionary = engine.run_round(updated[0],updated[1])
+	if rd.is_empty() or rd.beats.size() < _index:
+		return false
+	for n in _index:
+		var known: Dictionary = _round.beats[n]
+		var fresh: Dictionary = rd.beats[n]
+		if known.type != fresh.type or known.t != fresh.t or known.side != fresh.side or known.get("k","") != fresh.get("k",""):
+			return false
+		rd.beats[n] = known
+	_engine = engine
+	_round = rd
+	_plans[-1] = updated
+	_call_button.disabled = true
+	_call_button.text = I18n.t("Enviada")
+	_label.text = I18n.t(Match.CALLS[key])
+	return true
 
 
 func _feed() -> void:
@@ -601,6 +820,11 @@ func _on_event_shown(beat: Dictionary) -> void:
 	if _state != "live" or _shown >= _round.beats.size() or not is_same(beat,_round.beats[_shown]):
 		return
 	_shown += 1
+	for voice: Dictionary in beat.get("calls",[]):
+		if voice.side == 0:
+			if is_instance_valid(_call_button):
+				_call_button.text = I18n.t("Recebida")
+			UIManager.toast(I18n.t("Córner") + "   •   " + I18n.t(Match.CALLS[voice.key]))
 	_map_button.disabled = false
 	if beat.type == "golpe":
 		var action := String(FightEngine.STRIKE_NAMES.get(beat.k,"um soco")).trim_prefix("um ").trim_prefix("uma ")
@@ -623,7 +847,7 @@ func _on_event_shown(beat: Dictionary) -> void:
 func _store_damage() -> void:
 	_reports.append(DamageMap.boxing_round(_round.beats,_round.beats.size(),int(_engine.limit)))
 	_history.append({"stats":_round.stats,"round":_round.round,"plans":_round.plans,
-		"cards":_round.cards,"stamina":_round.stamina,"damage":_round.damage})
+		"cards":_round.cards,"stamina":_round.stamina,"damage":_round.damage,"calls":Report.instructions(_round)})
 	_inspect = _history.size() - 1
 
 
@@ -648,6 +872,10 @@ func _open_damage() -> void:
 
 func _show_clock() -> void:
 	var remaining := Fmt.clock(maxf(0, _engine.limit - _clock))
+	if _clock >= _engine.limit - 3.0 and is_instance_valid(_call_button):
+		_call_button.disabled = true
+		if _full and _theater.button("call") != null:
+			_theater_buttons()
 	_time.text = "R%d   %s" % [_engine.round_no,remaining]
 	_stage.set_clock(_engine.round_no,remaining)
 
@@ -695,7 +923,7 @@ func _simulate_one() -> void:
 func _after_round() -> void:
 	if _engine.result.is_empty():
 		_state = "corner"
-		if _row.has("prep") and _mode == "career":
+		if _row.has("prep") and _mode == "career" and not _manual:
 			_use_order(Camp.next_order(_row.prep,_engine))
 		_panel = "read" if _mode == "replay" else "plan"
 		if _mode == "career":
@@ -727,66 +955,83 @@ func _commit() -> void:
 	refresh()
 
 
-static func _line(c: VBoxContainer, left: String, middle: String, right: String) -> void:
-	var row := UIKit.hbox(10)
-	row.add_child(BoxUI._text(left,"Small",BoxUI.RED))
-	row.add_child(UIKit.colored(middle,BoxUI.MUTED,"Meta"))
-	row.add_child(BoxUI._text(right,"Small",BoxUI.BLUE,HORIZONTAL_ALIGNMENT_RIGHT))
-	c.add_child(row)
-
-
-static func _stats(c: VBoxContainer, data: Dictionary) -> void:
-	var a: Dictionary = data.stats[0]
-	var b: Dictionary = data.stats[1]
-	_line(c,"%d / %d" % [a.landed,a.thrown],"Socos certos","%d / %d" % [b.landed,b.thrown])
-	_line(c,"%d / %d" % [a.jab_landed,a.jabs],"Jabs","%d / %d" % [b.jab_landed,b.jabs])
-	_line(c,str(a.body),"Tronco",str(b.body))
-	_line(c,str(a.kd),"Knockdowns",str(b.kd))
+func _payment(c: VBoxContainer) -> void:
+	var f := _league.w.fighter(_league.player)
+	c.add_child(UIKit.section_header("Acerto da luta"))
+	BoxUI.ribbon(c,"Garantia " + BoxUI.cash(_row.gross), "Equipe e camp  −" + BoxUI.cash(_row.cost))
+	if _row.get("win_bonus", 0) > 0:
+		BoxUI.ribbon(c,"Bônus de vitória",BoxUI.cash(_row.get("bonus",0)))
+	BoxUI.ribbon(c,"Líquido",BoxUI.cash(_row.net))
+	if _row.has("prep"):
+		BoxUI.ribbon(c,Camp.STAFF[_row.prep.staff],"Entrada já incluída   " + BoxUI.cash(_row.advance))
+		BoxUI.ribbon(c,"Caixa atual",BoxUI.cash(_league.balance))
+		BoxUI.ribbon(c,"Próxima luta","Carga   %d / 7" % _row.fatigue)
+		var pause := maxi(0,f.rest_until - _league.w.week)
+		BoxUI._note(c,"%d semanas de repouso obrigatório antes do próximo camp. Depois, prolongue o treino ou contrate fisioterapia para reduzir o desgaste." % pause)
 
 
 func _verdict(c: VBoxContainer) -> void:
 	var result: Dictionary = _engine.result
 	var cols := BoxUI.columns(c)
 	c = cols[0]
-	var name_win := _f[result.winner].display_name() if result.winner >= 0 else "Empate"
-	var label := String(BoxUI.METHOD[result.method])
+	var name_win := _f[result.winner].display_name() if result.winner >= 0 else I18n.t("Empate")
+	var label := I18n.t(BoxUI.METHOD[result.method])
 	c.add_child(UIKit.ink_card(func(box: VBoxContainer):
+		var row := UIKit.hbox(14)
 		if result.winner >= 0:
-			box.add_child(BoxUI._face(_world,_f[result.winner],148))
-		box.add_child(BoxUI._text(name_win,"Screen",Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER))
-		box.add_child(BoxUI._text("%s   •   R%d   %s" % [label,result.round,Fmt.clock(result.time)],"Small",BoxUI.GOLD,HORIZONTAL_ALIGNMENT_CENTER))))
-	if not result.method in ["KO","TKO"]:
-		var scores := PackedStringArray()
-		for pair in result.cards:
-			scores.append("%d–%d" % [pair[0],pair[1]])
-		c.add_child(BoxUI._text("    /    ".join(scores),"Section",Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER))
-	_line(c,_f[0].last,"",_f[1].last)
-	_stats(c,result)
+			row.add_child(BoxUI._face(_world,_f[result.winner],128 if BoxUI.wide() else 102))
+		var info := UIKit.vbox(5)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		info.add_child(BoxUI._text(name_win,"Screen",Color.WHITE))
+		info.add_child(BoxUI._text("%s   •   R%d   %s" % [label,result.round,Fmt.clock(result.time)],"Small",BoxUI.GOLD))
+		if not result.method in ["KO","TKO"]:
+			var scores := PackedStringArray()
+			for pair in result.cards:
+				scores.append("%d–%d" % pair)
+			info.add_child(BoxUI._text("    /    ".join(scores),"Section",Color.WHITE))
+		row.add_child(info)
+		box.add_child(row)
+		BoxUI._note(box,Report.outcome(result,_round.beats,_names()),Color.WHITE)))
 	if _mode == "career":
 		var f := _league.w.fighter(_league.player)
 		BoxUI.ribbon(c,"Cartel " + f.record_text(), ("Campeã" if f.is_female() else "Campeão") if _league.rank_of(f.id) == 0 else "#%d no mundo" % _league.rank_of(f.id))
-		c = cols[1]
-		c.add_child(UIKit.section_header("Acerto da luta"))
-		BoxUI.ribbon(c,"Garantia " + BoxUI.cash(_row.gross), "Equipe e camp  −" + BoxUI.cash(_row.cost))
-		if _row.get("win_bonus", 0) > 0:
-			BoxUI.ribbon(c,"Bônus de vitória",BoxUI.cash(_row.get("bonus",0)))
-		BoxUI.ribbon(c,"Líquido",BoxUI.cash(_row.net))
-		if _row.has("prep"):
-			BoxUI.ribbon(c,Camp.STAFF[_row.prep.staff],"Entrada já incluída   " + BoxUI.cash(_row.advance))
-			BoxUI.ribbon(c,"Caixa atual",BoxUI.cash(_league.balance))
-			BoxUI.ribbon(c,"Próxima luta","Carga   %d / 7" % _row.fatigue)
-			var pause := maxi(0,f.rest_until - _league.w.week)
-			BoxUI._note(c,"%d semanas de repouso obrigatório antes do próximo camp. Depois, prolongue o treino ou contrate fisioterapia para reduzir o desgaste." % pause)
+	if BoxUI.wide():
+		Report.line(c,_f[0].last,"Total",_f[1].last)
+		Report.overview(c,result)
+		c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
 	c = cols[1]
-	c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
-	_round_review(c, true)
+	var tabs := [["evolution","Evolução"],["judges","Súmulas"],["round","Rounds"]]
+	if _mode == "career":
+		tabs.append(["payment","Bolsa"])
+	c.add_child(UIKit.segment(tabs,_report,func(key: String):
+		_report = key
+		refresh()
+		scroll().scroll_vertical = 0))
+	match _report:
+		"evolution":
+			Report.evolution(c,_history,_names())
+			if _mode == "career":
+				Report.training(c,result)
+			if not BoxUI.wide():
+				c.add_child(UIKit.separator())
+				Report.line(c,_f[0].last,"Total",_f[1].last)
+				Report.overview(c,result)
+		"judges":
+			Report.line(c,_f[0].last,"Notas",_f[1].last)
+			Report.scorecards(c,_history,result,_engine.judge_names(),_engine.referee_name())
+		"round": _round_review(c,true)
+		"payment": _payment(c)
+	if not BoxUI.wide():
+		c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
 	var buttons := UIKit.hbox(10)
 	var again := UIKit.button("Reprise","GhostButton",func():
 		_mode = "replay"
 		_row = _row.duplicate(true)
 		_row.plans = _plans.duplicate(true)
 		_rebuild()
-		refresh())
+		refresh()
+		scroll().scroll_vertical = 0)
 	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(again)
 	var close := UIKit.button("Voltar","PrimaryButton",_leave)

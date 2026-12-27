@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 220 de 27/12/2026 — CagePulse MMA 4.0.5 (versionCode 252) — Boxe profissional
+
+[Guia do boxe](BOXE.md) e [ensaios da 4.0.5](VALIDACAO_4_0_5.md). Godot 4.7.2 em compatibilidade. O save de MMA e a referência de 26 semanas permanecem iguais.
+
+- **Circuito.** `boxing_world.gd` mantém os oito índices originais e amplia o elenco por opção para 21 divisões, 294 atletas. `boxing_record.gd` calcula o peso por peso, registra os reinados encerrados e lê os totais das últimas lutas. O rating usa a precisão do arquivo também em memória.
+- **Academia.** `boxing_gym.gd` administra as quatro vagas, as luvas, a delegação, a carga, os compromissos e o caixa. `boxing_camp.gd`, `boxing_weeks.gd` e `boxing_weight_graph.gd` ligam a agenda semanal à projeção de pesagem e à ficha do ringue. A tela de gestão fica em `boxing_screen.gd`.
+- **Ringue.** `boxing_match.gd` preserva as lutas sem a marca `pro`. `boxing_ring.gd` trata as entradas, o cerco, as saídas, o reconhecimento de padrões, a potência, as reações, a arbitragem e os perfis de julgamento. `boxing_fight_screen.gd` refaz apenas o que ainda pode mudar, preservando a fila exibida. A hora da chamada viaja no plano. `boxing_report.gd` separa a análise do intervalo da súmula oficial.
+- **Testes.** A Action cobre camp, agenda, academia, motor e telas novas. A opção local `--temporada` do `boxing_ring_probe` acompanha a persistência por 30 noites. Em `ui_manager.gd`, o diálogo com dois botões cria diretamente a caixa horizontal. Ainda há avisos de encerramento de interface. Repetir os testes de desempenho e toque em aparelhos físicos.
+
 ## Rodada 219 de 27/12/2026 — CagePulse MMA 4.0.4 (versionCode 251) — Da trocação à luta no chão
 
 [Como lutar](CONTROLE.md) e [Ensaios da 4.0.4](VALIDACAO_4_0_4.md). Godot 4.7.2 em compatibilidade. A carreira mantém o formato e a referência das 26 semanas.
