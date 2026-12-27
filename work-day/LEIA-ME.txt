@@ -1,4 +1,4 @@
-VIGIADOS 0.3.0
+VIGIADOS 0.4.0
 Simulador de reality show de confinamento. Jogo para maiores de 18 anos.
 
 

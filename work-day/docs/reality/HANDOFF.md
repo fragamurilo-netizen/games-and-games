@@ -3,6 +3,21 @@
 Escrito em 26/12/2026. O Work Day virou um simulador de reality show de confinamento. Dono do pedido: Eduardo.
 Este texto nasceu na branch `claude/work-day-reality`. O trabalho mais novo é a seção "Reconstrução gráfica" logo abaixo.
 
+
+## 0.4.0 (27/12): personagens novos
+
+- **Cabeça, cabelo e barba:** malha fina com 16 expressões, dentes, penteados em fitas (`avatar_fitas.gd`) e pelos fio a fio.
+- **Roupa:** molde próprio (`avatar_tecido.gd`) com superfícies `pano:cima` e `pano:baixo`; bolsos, costuras e estampas em
+  `reality_pano_detalhe.gdshaderinc`; física na placa de vídeo em `avatar_pano.gd`, limitada por `Pano.quality()` em cada nível
+  (no Baixo fica desligada). `camadas_test` mede se a calça aparece por cima da blusa. Roupa não tem malha simplificada.
+- **Tênis** em `avatar_tenis.gd`; **pele** com mapas de relevo, zonas, músculo e poros (origem em `assets/humanos/makehuman/LEIAME.md`).
+- **Reações** (`avatar_react.gd`, `reactions.gd`): cinco novas, uma segunda onda depois da primeira e riso que contagia.
+- `game_shot --mem=1` mostra a memória a cada 5 s. O jogo inteiro usa cerca de 7 GB na nuvem no Baixo e 13 GB no Alto, porque
+  lá o processador faz o papel da placa; os números da tela dentro do jogo ficam perto de 660 MB. Não rode testes junto.
+- **Não medido:** quadros por segundo da física e da pele numa placa de vídeo real.
+- **Falta melhorar:** raiz e ponta do cabelo de perto, estampa um pouco baixa em alguns corpos, sentado a barra da blusa pode
+  encostar na calça (até 2,7% dos pontos em `camadas_test`).
+
 ## Antes de tocar em qualquer coisa
 
 1. **Não abra o jogo, o Godot nem as ferramentas no PC do Eduardo**, nem escondido, nem sem janela. Janelas de teste

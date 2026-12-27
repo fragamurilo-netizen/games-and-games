@@ -10,7 +10,7 @@ const Poses = preload("res://scripts/reality/view/avatar_poses.gd")
 
 ## id: [duração, ataque, volta, mãos livres exigidas, rosto {chave: valor}]
 const KIND := {
-	"susto": [1.5, 0.07, 0.7, false, {"sobrancelha": 0.75, "palpebra": -9.0, "boca_abre": 3.2, "sorriso": -0.1, "tremor": 0.5, "franze": -0.2}],
+	"susto": [1.5, 0.13, 0.7, false, {"sobrancelha": 0.75, "palpebra": -9.0, "boca_abre": 3.2, "sorriso": -0.1, "tremor": 0.5, "franze": -0.2}],
 	"boca_aberta": [2.6, 0.16, 0.8, true, {"sobrancelha": 0.7, "palpebra": -7.0, "boca_abre": 4.2, "inclina_sob": 3.0}],
 	"espanto": [1.9, 0.14, 0.7, false, {"sobrancelha": 0.6, "palpebra": -5.0, "boca_abre": 2.0}],
 	"riso": [2.3, 0.18, 0.8, false, {"sorriso": 0.85, "palpebra": 6.0, "boca_abre": 2.2, "boca_larga": 0.35, "sobrancelha": 0.15}],
