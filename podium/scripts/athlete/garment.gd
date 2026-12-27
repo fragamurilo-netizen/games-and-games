@@ -469,7 +469,10 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					if belt:
 						want2 = lerpf(rr2 + 0.006, want2, smoothstep(0.02, 0.22, absf(t - 0.24)))
 					q = q.lerp(Vector3(d.x / rr2 * want2, p.y, cz + d.y / rr2 * want2), smoothstep(0.68, 0.50, t) * clampf(slack, 0.0, 1.0) * 0.9)
+				# A barra solta balança de 4 a 6 cm na corrida. No peito e nas costas o pano só desliza.
 				free = smoothstep(0.80, 0.25, t) * (0.010 + 0.022 * slack) + 0.004 * smoothstep(0.95, 0.8, t)
+				if not broad and winter == 0:
+					free += 0.024 * slack * smoothstep(0.46, 0.10, t)
 				if not belt:
 					# O recorte das costas cai desde as escápulas.
 					# Pequenas pregas verticais encontram a costura da
@@ -533,8 +536,10 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						# Distribui a folga pelo contorno da perna. A frente
 						# repousa no quadríceps e a traseira fica mais livre.
 						var front_panel := smoothstep(-0.040, 0.077, dv2.z / u)
-						var room := 0.007 + 0.011 * slack + 0.006 * fit + (0.007 if tucked else 0.0)
-						room *= 1.0 - 0.29 * front_panel
+						# Boca medida em calções de jogo: 5 a 8 cm a mais que a coxa no futebol,
+						# 14 a 18 cm no basquete. A sobra cai para trás e para o lado de fora.
+						var room := 0.006 + 0.010 * slack + 0.021 * slack * slack + 0.006 * fit + (0.004 if tucked else 0.0)
+						room *= 1.0 - 0.34 * front_panel
 						ease *= 1.0 - 0.26 * front_panel
 						var lower := smoothstep(0.08, maxf(0.15, leg * 0.88), al2)
 						want3 = lerpf(want3, minf(want3, rr3 + room * u), lower)
@@ -580,7 +585,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 				q += N[i] * ((0.002 if short_leg else 0.004) * u) * cuff
 				# Leve rebaixo da entreperna, sem esticar o cós para baixo.
 				var rise := (1.0 - smoothstep(0.0, 0.106, absf(p.x) / u)) * (1.0 - smoothstep(0.0, 0.18, absf(t)))
-				q.y -= rise * u * 0.026 * slack
+				# O gancho do calção de jogo fica 4 a 6 cm abaixo da virilha.
+				q.y -= rise * u * (0.026 + 0.030 * smoothstep(0.45, 1.0, slack) * float(short_leg)) * slack
 				if leg < 0.60:
 					# Vincos sob o cós acompanham o quadríceps e
 					# desaparecem antes da bainha reforçada.
@@ -620,11 +626,17 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			var weight := smoothstep(0.010, 0.070, p.z / u) * (1.0 - smoothstep(0.065, 0.147, absf(p.x) / u))
 			if part == 1:
 				# A frente do calção solto cobre o vão entre as coxas.
-				weight *= smoothstep(-0.18, -0.015, t) * (1.0 - smoothstep(0.06, 0.23, t))
+				if short_leg:
+					# Pano solto não desenha o corpo: do cós ao gancho a frente é uma superfície só.
+					weight = smoothstep(-0.004, 0.034, p.z / u) * (1.0 - smoothstep(0.085, 0.172, absf(p.x) / u))
+					weight *= smoothstep(-0.26, -0.09, t) * (1.0 - smoothstep(0.16, 0.30, t))
+					depth += 0.004 * u * smoothstep(0.4, 1.0, slack)
+				else:
+					weight *= smoothstep(-0.18, -0.015, t) * (1.0 - smoothstep(0.06, 0.23, t))
 			else:
 				weight *= smoothstep(0.30, 0.54, t) * (1.0 - smoothstep(0.76, 0.93, t))
 				depth -= (0.012 if broad else 0.022) * u * pow(p.x / (0.142 * u), 2.0)
-			q.z += weight * smoothstep(0.0, 0.46, slack) * clampf(depth + 0.012 * u - q.z, 0.0, 0.055 * u)
+			q.z += weight * smoothstep(0.0, 0.46, slack) * clampf(depth + 0.012 * u - q.z, 0.0, (0.085 if part == 1 and short_leg else 0.055) * u)
 		# Gola, debrum da alça e punho ganham espessura mesmo com a
 		# física desligada. As mesmas medidas orientam o corte no shader.
 		if part == 0 and arm[i] < 0.5 and t > 0.46:
@@ -797,6 +809,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 		if part == 0 and q0.z < 0.5:
 			push = maxf(push, 0.92 * smoothstep(0.14, 0.03, (p.y - float(L["hip"])) / u))   # a barriga da camisa sobe com a coxa erguida
 		sim[i * 2 + 1] = Vector4(0, 0, 0, floorf(push * 64.0) + (minf(e.y * 4.0, 0.98) if e.y < 1.0 else 0.99))
+	if part == 1 and short_leg and slack > 0.3:
+		_smooth_rise(pos, sim, idx, crotch, torso, u)
 	var uv := PackedVector2Array()
 	uv.resize(n)
 	if gi:
@@ -823,6 +837,39 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	a[Mesh.ARRAY_CUSTOM1] = a1.to_byte_array().to_float32_array()
 	return {"arrays": a, "lods": AthleteBody._lod(kind, a), "mat": "kit%d" % part, "fmt": AthleteBody.FMT,
 		"sim": sim.to_byte_array() if slack > 0.0 or part == 2 else PackedByteArray(), "topo": kind}
+
+
+## O encontro das duas pernas do calção junta dobras do molde que o pano de verdade não tem. Alisa só o gancho,
+## com passagem gradual, e leva o mesmo deslocamento para o repouso da simulação.
+static func _smooth_rise(pos: PackedVector3Array, sim: PackedVector4Array, idx: PackedInt32Array, crotch: float, torso: float, u: float) -> void:
+	var weight := PackedFloat32Array()
+	weight.resize(pos.size())
+	for i in pos.size():
+		var p := pos[i]
+		var t := (p.y - crotch) / torso
+		weight[i] = (1.0 - smoothstep(0.075, 0.150, absf(p.x) / u)) * smoothstep(-0.36, -0.20, t) * (1.0 - smoothstep(0.08, 0.22, t))
+		weight[i] *= smoothstep(0.03, 0.0, -p.z / u)
+	var tris := PackedInt32Array()
+	for t in range(0, idx.size(), 3):
+		if weight[idx[t]] > 0.0 or weight[idx[t + 1]] > 0.0 or weight[idx[t + 2]] > 0.0:
+			tris.append_array([idx[t], idx[t + 1], idx[t + 2]])
+	# A bainha é uma borda aberta: sem os vizinhos do outro lado, a média a puxaria para dentro.
+	for pass_i in 14:
+		var sum := {}
+		var count := {}
+		for t in range(0, tris.size(), 3):
+			for k in 3:
+				var a := tris[t + k]
+				var b := tris[t + (k + 1) % 3]
+				var c := tris[t + (k + 2) % 3]
+				sum[a] = (sum.get(a, Vector3.ZERO) as Vector3) + pos[b] + pos[c]
+				count[a] = int(count.get(a, 0)) + 2
+		for a: int in sum:
+			if weight[a] > 0.0:
+				pos[a] = pos[a].lerp((sum[a] as Vector3) / float(count[a]), 0.55 * weight[a])
+	for i in pos.size():
+		if weight[i] > 0.0:
+			sim[i * 2] = Vector4(pos[i].x, pos[i].y, pos[i].z, sim[i * 2].w)
 
 
 ## Pontos de pega do próprio casaco. O índice serve tanto para o
