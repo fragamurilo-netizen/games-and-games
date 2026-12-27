@@ -1643,7 +1643,7 @@ static func _mouth_parts(o: MO, P: PackedVector3Array, J: Dictionary) -> void:
 					bwv.append([_bones[i * 4 + k], _weights[i * 4 + k]])
 			# a boca faz sombra: os dentes do canto e do fundo escurecem
 			var inner := smoothstep(0.35, 0.95, absf(P[i].x) / float(J.mouth_width)) * 0.66 + smoothstep(0.012, 0.032, (J.mouth_c as Vector3).z - P[i].z) * 0.45
-			o.add(P[i], N[r], (spec[1] as Color).lerp(Color(0.24, 0.07, 0.06), clampf(inner, 0.0, 0.88)), spec[2], Vector2.ZERO, bwv)
+			o.add(P[i], N[r], (spec[1] as Color).lerp(Color(0.24, 0.07, 0.06), clampf(inner, 0.0, 0.88)), spec[2], Vector2(9, 9) if spec[0] == "dentes" else Vector2.ZERO, bwv)
 		for t in range(0, tri.size(), 3):
 			var tt := PackedInt32Array([base + tri[t], base + tri[t + 2], base + tri[t + 1]])
 			o.add_tris(tt, PackedInt32Array(), PackedInt32Array())

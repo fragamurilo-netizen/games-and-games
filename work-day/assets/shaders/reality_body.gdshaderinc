@@ -254,6 +254,12 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float cuticle = 1.0 - smoothstep(0.002, 0.011, uv.y);
 		rough = mix(0.38, 0.52, cuticle);
 		spec = 0.38;
+		if (uv.x > 8.5) {
+			// Dente: marfim translúcido. Dentro da boca só chega luz de preenchimento, fria, e o reflexo dela virava metal.
+			c *= vec3(1.22, 1.04, 0.80);
+			rough = 0.55;
+			spec = 0.10;
+		}
 	} else if (m == 13) {
 		// moletom / lã: felpudo, sem brilho
 		vec4 tx = dtx(tex_moletom, uv, vec2(0.05), dx, dy);
