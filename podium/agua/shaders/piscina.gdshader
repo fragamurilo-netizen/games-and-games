@@ -73,7 +73,8 @@ float rede(vec2 p, float fundura) {
 	vec2 s = (textureLod(ondinhas, uv_de(p), 0.0).rr - vec2(textureLod(ondinhas, uv_de(p + vec2(0.12, 0.0)), 0.0).r, textureLod(ondinhas, uv_de(p + vec2(0.0, 0.12)), 0.0).r)) / 0.12;
 	p += s * fundura * 0.30 + (texture(ruido, p / 7.0 + t * 0.013).rg - 0.5) * 0.7;
 	float a = texture(espuma, p * 0.23 + t * vec2(0.021, 0.013)).r, b = texture(espuma, p.yx * 0.29 - t * vec2(0.017, 0.020) + 0.4).r;
-	return pow(min(a, b), 3.0) * 4.2;
+	float fino = min(a, b), largo = texture(ruido, p * 0.21 + t * vec2(0.011, -0.016)).b;
+	return (fino * fino * 1.05 + fino * fino * fino * 1.1) * (0.55 + 0.9 * largo);
 }
 
 void fragment() {
@@ -125,7 +126,7 @@ void fragment() {
 	vec3 inf = espalha / (absorve + espalha * 1.4) * luz;
 	vec3 fc = textureLod(tela, suv2, clamp(caminho * 0.12, 0.0, 2.0)).rgb;
 	float cz = rede(fundo_p.xz + L.xz / max(L.y, 0.3) * fundura * 0.75, fundura) * smoothstep(0.05, 0.5, fundura) * exp(-fundura * 0.10);
-	fc *= 0.86 + causticas * cz * (1.0 - 0.6 * smoothstep(20.0, 70.0, dist));
+	fc *= 0.90 + causticas * 0.85 * cz * (1.0 - 0.6 * smoothstep(20.0, 70.0, dist));
 	vec3 agua = fc * trans + inf * (1.0 - trans) * (1.0 + (a.b - 0.5) * 0.4);
 	// ar batido logo abaixo da superfície: turquesa leitoso
 	float leite = clamp(S.a * 0.75, 0.0, 0.85) * (0.55 + 0.45 * t1.r);
@@ -139,7 +140,7 @@ void fragment() {
 	// Índice de refração da água em ar = 1,333. A parcela refletida
 	// aumenta em ângulo rasante e deixa de atravessar a lâmina.
 	float refletida = 0.0204 + 0.9796 * pow(1.0 - clamp(dot(n,V),0.0,1.0), 5.0);
-	SPECULAR = mix(0.50, 0.15, F);
+	SPECULAR = mix(0.30, 0.15, F);
 	METALLIC = 0.0;
 	EMISSION = agua * (1.0 - refletida) * (1.0 - F) + F * luz * 0.16;
 	BACKLIGHT = vec3(0.2) * F;

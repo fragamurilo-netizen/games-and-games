@@ -4392,7 +4392,7 @@ func _swimmer(m: Mover, dt: float) -> void:
 	# O relógio de jogo para no intervalo, mas os jogadores seguem flutuando.
 	var stroke_time := t + (st_t if interval_active() else 0.0)
 	var e := sin(stroke_time * 6.0 + float(m.data["ph"]))
-	var r2 := {"hip": Vector3(0, -0.42 + 0.03 * e, 0), "spine": Vector3(10, 0, 0), "head": Vector3(-8, 0, 0), "tl": Vector3(62, 26 + 10 * e, 0), "tr": Vector3(62, 26 - 10 * e, 0), "kl": 88.0 + 24 * e, "kr": 88.0 - 24 * e,
+	var r2 := {"hip": Vector3(0, -0.94 + 0.035 * e, 0), "spine": Vector3(10, 0, 0), "head": Vector3(-8, 0, 0), "tl": Vector3(62, 26 + 10 * e, 0), "tr": Vector3(62, 26 - 10 * e, 0), "kl": 88.0 + 24 * e, "kr": 88.0 - 24 * e,
 		"al": Vector3(46, 44 + 12 * e, 0), "ar": Vector3(46, 44 - 12 * e, 0), "el": 24.0, "er": 24.0}
 	if m == own and sw < 0.0:
 		r2["ar"] = Vector3(-30, 78, 0)
@@ -4400,7 +4400,7 @@ func _swimmer(m: Mover, dt: float) -> void:
 		up = 0.12
 	if sw >= 0.0:
 		var u := smoothstep(0.0, 1.0, sw)
-		up = 0.42 * sin(PI * clampf(sw * 1.1, 0, 1))
+		up = 0.56 * sin(PI * clampf(sw * 1.1, 0, 1))
 		r2["spine"] = Vector3(lerpf(-14, 26, u), lerpf(-26, 22, u), 0)
 		r2["ar"] = Vector3(lerpf(-40, 128, u), lerpf(84, 12, u), 0)
 		r2["er"] = lerpf(92.0, 8.0, u)
@@ -4409,8 +4409,8 @@ func _swimmer(m: Mover, dt: float) -> void:
 		var u := clampf(float(jump[0]) / float(jump[3]), 0, 1)
 		var w := sin(minf(u, 1.0) * PI * 0.5) * (1.0 - smoothstep(float(jump[3]) + 0.15, float(jump[3]) + 0.7, float(jump[0])))
 		var lx := float(jump[1])
-		up = 0.55 * w
-		r2["hip"] = Vector3(lx * 0.55 * w, -0.42, 0)
+		up = 0.72 * w
+		r2["hip"] = Vector3(lx * 0.55 * w, -0.94, 0)
 		r2["rot"] = Vector3(0, 0, clampf(lx, -1, 1) * 34.0 * w)
 		r2["al"] = Vector3(lerpf(46, 150, w), 40 + maxf(lx, 0) * 25, 0)
 		r2["ar"] = Vector3(lerpf(46, 150, w), 40 + maxf(-lx, 0) * 25, 0)

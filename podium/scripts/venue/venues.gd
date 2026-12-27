@@ -112,26 +112,37 @@ static func _scoreboard(w: Node3D, p: Vector3, yaw: float) -> void:
 	w.add_child(b.node())
 
 
+static func _tiles(o: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/azulejo.gdshader")
+	m.set_shader_parameter("ruido", AguaTexturas.mar("ruido"))
+	for k: String in o:
+		m.set_shader_parameter(k, o[k])
+	return m
+
+
 ## Parque aquático: piscina de comprimento L (eixo X) e largura W, borda em y = 0.
 ## Devolve o material da água. Superfície em y = -0.12.
 static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}) -> AguaPiscina:
 	var ceu := Stage.sky(w, "interno", 30.0)
-	var b := Build.new()
-	var tile := Color("#8fa3b0")
 	var hx := L * 0.5
 	var hz := W * 0.5
 	var ox := float(o.get("deck_x", 9.0))
 	var oz := float(o.get("deck_z", 8.0))
-	b.color(tile, 0.35)
+	var tank := Vector4(0, 0, hx, hz)
+	var b := Build.new()
 	for r: Array in [[-hx - ox, -hz - oz, hx + ox, -hz], [-hx - ox, hz, hx + ox, hz + oz], [-hx - ox, -hz, -hx, hz], [hx, -hz, hx + ox, hz]]:
 		b.quad(Vector3(r[0], 0, r[1]), Vector3(r[2], 0, r[1]), Vector3(r[2], 0, r[3]), Vector3(r[0], 0, r[3]))
-	b.color(Color("#3aa7d8"), 0.4)
+	w.add_child(b.node(_tiles({"deck": true, "peca": Vector2(0.30, 0.30), "junta": 0.005, "amarra": 0.0, "aspero": 0.55, "tanque": tank,
+		"cor": Color("#9fb0ba"), "cor2": Color("#8c9faa"), "rejunte": Color("#6d7c86")}), false))
+	b = Build.new()
 	for r: Array in [[Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz)], [Vector3(hx, 0, -hz), Vector3(hx, 0, hz)], [Vector3(hx, 0, hz), Vector3(-hx, 0, hz)], [Vector3(-hx, 0, hz), Vector3(-hx, 0, -hz)]]:
 		var a: Vector3 = r[0]
 		var c: Vector3 = r[1]
 		b.quad(a, c, c + Vector3.DOWN * depth, a + Vector3.DOWN * depth)
-	b.color(Color("#48b4e0"), 0.4)
 	b.quad(Vector3(-hx, -depth, -hz), Vector3(hx, -depth, -hz), Vector3(hx, -depth, hz), Vector3(-hx, -depth, hz))
+	w.add_child(b.node(_tiles({"cor": Color("#5fbbdf"), "cor2": Color("#3fa3d0"), "rejunte": Color("#bfe0ea")}), false))
+	b = Build.new()
 	# borda colorida
 	b.color(Stage.NAVY, 0.4)
 	for r: Array in [[Vector3(-hx, 0.005, -hz - 0.15), Vector3(L + 0.6, 0.03, 0.3)], [Vector3(-hx, 0.005, hz + 0.15), Vector3(L + 0.6, 0.03, 0.3)]]:
