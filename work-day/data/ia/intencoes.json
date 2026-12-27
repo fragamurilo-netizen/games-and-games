@@ -2,6 +2,19 @@
  "_doc": "Modelo de intenção para a conversa livre (IntentParser). O texto do jogador é normalizado (minúsculas, sem acento, sem pontuação) e cada termo soma o peso na intenção. Termo com * no fim casa com qualquer palavra que comece assim ('demit*' pega demito, demitido). Termo com espaço é frase. 'acao' liga a intenção a uma ação do chefe (acoes_chefe.json), que dá os efeitos, as testemunhas e a fama; a resposta e a consequência vêm de respostas.json. 'publico' diz se todo mundo em volta escuta. 'contexto' limita a intenção a um tema de conversa (entrevista, demissao...). Os léxicos mudam o tom de qualquer frase: 'Cadê o relatório, seu idiota?' é cobrança com grosseria.",
  "intencoes": [
   {
+   "id": "work_style",
+   "termos": {
+    "como voce prefere trabalhar": 4.0,
+    "como prefere trabalhar": 4.0,
+    "como voce gosta de trabalhar": 4.0,
+    "seu jeito de trabalhar": 3.5,
+    "o que te motiva": 3.5,
+    "qual sua rotina": 3.5,
+    "como voce trabalha": 3.5,
+    "seu estilo de trabalho": 3.5
+   }
+  },
+  {
    "id": "cumprimentar",
    "termos": {
     "bom dia": 2.2,

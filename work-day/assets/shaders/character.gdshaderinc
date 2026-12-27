@@ -113,8 +113,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		vec4 tx = dtx(tex_pele, uv, vec2(0.06), dx, dy);
 		c *= 0.965 + 0.05 * tone;
 		// Poros são micro-relevo, não manchas escuras ou escamas. Preserva o tom escolhido.
-		apply_tx(tx, 0.28, 0.14, 0.06, c, dn);
-		rough = 0.57 - 0.05 * tone + 0.12 * (1.0 - tx.b);
+		apply_tx(tx, 0.155, 0.105, 0.042, c, dn);
+		rough = 0.56 - 0.055 * tone + 0.09 * (1.0 - tx.b);
 		spec = 0.32 * mix(0.8, 1.0, tx.b);
 		rim = 0.06;
 	} else if (m == 1) {
@@ -153,8 +153,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		c *= 0.92 + 0.16 * s3;
 		apply_tx(tx, 0.7, 0.34, 0.22, c, dn);
 		// Mechas com brilho largo; cavidades não esmagam cabelos castanhos em preto.
-		rough = 0.44 + 0.12 * (1.0 - tx.b);
-		spec = 0.38;
+		rough = 0.62 + 0.12 * (1.0 - tx.b);
+		spec = 0.24;
 		h = s3 * 0.3;
 	} else if (m == 15) {
 		// cabelo cacheado ou crespo: cachos miúdos em vez de fios corridos
@@ -176,25 +176,35 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 	} else if (m == 5) {
 		// olho: UV2 = direção no olho (x, y); íris e pupila desenhadas aqui, a cor da íris vem do vértice
 		float r = length(uv);
-		float aa = max(fw * 1.5, 0.01);
+		// Um filtro de meio pixel preserva a pupila quando o rosto encolhe.
+		float aa = clamp(fw * 0.48, 0.01, 0.29);
+		// Estrias radiais, colarete quente e anel limbar. O filtro usa o
+		// raio em pixels e preserva a cor da íris mesmo à distância.
+		float ring = 1.0 - smoothstep(0.46 - aa, 0.46 + aa, r);
+		float pupil = 1.0 - smoothstep(0.20 - aa, 0.20 + aa, r);
+		float close = 1.0 - smoothstep(0.055, 0.26, fw);
 		vec3 iris = c;
-		float ang = atan(uv.y, uv.x);
-		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
-		iris *= 0.75 + 0.5 * fib;
-		iris = mix(iris * 1.25, iris * 0.6, smoothstep(0.15, 0.48, r));
-		// esclera não é branca pura: creme, mais escura e rosada nos cantos
-		vec3 sclera = mix(vec3(0.6, 0.56, 0.51), vec3(0.5, 0.38, 0.34), smoothstep(0.55, 1.05, r)) * (0.95 + 0.08 * vnoise(uv * 40.0));
-		float ir = 1.0 - smoothstep(0.47 - aa, 0.47 + aa, r);
-		float pu = 1.0 - smoothstep(0.17 - aa, 0.17 + aa, r);
-		vec3 col = mix(sclera, iris, ir);
-		col = mix(col, iris * 0.35, (1.0 - smoothstep(0.38, 0.47, r)) * smoothstep(0.42, 0.47, r) * 0.6);
-		col = mix(col, vec3(0.015), pu);
-		// sombra da pálpebra de cima sobre o globo
-		col *= 1.0 - 0.3 * smoothstep(0.1, 0.6, uv.y);
+		if (close > 0.0 && ring > 0.0) {
+			float angle = atan(uv.y, uv.x + 1e-6);
+			float strand = vnoise(vec2(angle * 24.0, r * 6.0));
+			float curl = vnoise(vec2(angle * 9.0, r * 17.0 + strand));
+			float detail = (strand - 0.5) * 1.25 + (curl - 0.5) * 0.82;
+			float collar = 1.0 - smoothstep(0.014,0.068,abs(r - 0.26 - 0.044 * curl));
+			iris *= 1.0 + close * detail;
+			iris += vec3(0.035,0.014,0.003) * close * collar;
+		}
+		// A íris é mais clara embaixo. A pálpebra faz sombra em cima.
+		iris *= 1.04 - 0.62 * smoothstep(0.31 - aa, 0.46 + aa, r);
+		iris *= 1.18 - 0.66 * smoothstep(-0.30,0.20,uv.y);
+		float corner = smoothstep(0.45,1.0,abs(uv.x));
+		vec3 sclera = mix(vec3(0.42,0.392,0.35),vec3(0.24,0.14,0.11),corner);
+		sclera *= 1.0 - 0.39 * smoothstep(0.06,0.53,abs(uv.y));
+		vec3 col = mix(sclera,iris,ring);
+		col = mix(col,vec3(0.003,0.002,0.003),pupil);
+		col *= 1.0 - 0.61 * smoothstep(-0.045,0.44,uv.y);
 		c = col;
-		// Córnea mais lisa que a esclera; evita um globo inteiro com brilho de vidro.
-		rough = mix(0.26, 0.12, ir);
-		spec = 0.5;
+		rough = mix(0.36,0.115,ring);
+		spec = 0.52;
 	} else if (m == 6) {
 		rough = 0.3;
 		spec = 0.5;
@@ -464,50 +474,80 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 }
 
 // Estampa das peças: 1 listras, 2 listras finas, 3 risca de giz, 4 xadrez, 5 poá, 6 floral.
-vec3 pattern(int id, vec2 uv, float scale, vec3 a, vec3 b, float fw) {
-	if (id == 0) {
-		return a;
+#include "res://assets/shaders/character_print.gdshaderinc"
+
+// Coordenadas em metros, na malha de repouso em torno do ponto entre
+// os olhos. As marcas acompanham a expressão e o movimento da mandíbula.
+// Para o corpo MakeHuman, face_a guarda distância do olho, altura e meia
+// largura da boca e idade, face_g guarda cor do cabelo e semente individual.
+void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough, inout float spec, inout float h) {
+	vec2 p = vec2(abs(local.x), local.y);
+	float face = clamp(mask.b, 0.0, 1.0);
+	float age = face_a.w;
+	float seed = face_g.a;
+	vec2 eye = p - vec2(face_a.x, -0.002);
+	float lid = clamp(mask.a, 0.0, 1.0);
+	float socket = (1.0 - smoothstep(0.008, 0.025, length(eye * vec2(0.78, 1.1)))) * face;
+	float bag = (1.0 - smoothstep(0.002, 0.009, abs(eye.y + 0.011 - eye.x * eye.x * 13.0))) * socket;
+	float blush = (1.0 - smoothstep(0.008, 0.033, length(p - vec2(face_a.x + 0.01, -0.029)))) * face;
+	float nose = (1.0 - smoothstep(0.003, 0.016, p.x)) * smoothstep(-0.056, -0.038, p.y) * (1.0 - smoothstep(0.017, 0.038, p.y)) * face;
+	float brow = clamp(local.w, 0.0, 1.0);
+	float lip = smoothstep(0.12, 0.92, mask.g);
+	float lower_lip = 1.0 - smoothstep(face_a.y - 0.004, face_a.y + 0.003, p.y);
+	// Distribuição de sangue e oleosidade, com sombra suave na órbita.
+	c *= vec3(1.0) - vec3(0.14, 0.2, 0.18) * socket - vec3(0.09, 0.12, 0.08) * bag * (0.45 + age);
+	c *= 1.0 - 0.29 * lid - 0.08 * brow;
+	// Sombra de contato da asa do nariz e do queixo. Usa a largura
+	// real da boca para não deslocar os contornos com genes diferentes.
+	float width = max(face_a.z, 0.016);
+	vec2 mp = vec2(p.x/width,(p.y-face_a.y)/width);
+	float chin = 1.0 - smoothstep(0.0, 0.52, length(vec2(mp.x * 0.46,mp.y + 0.68)));
+	float corner = 1.0 - smoothstep(0.08, 0.41, length(mp - vec2(0.95,0.02)));
+	float crease = abs(mp.x + mp.y*0.55 - 0.98);
+	float fold = (1.0 - smoothstep(0.015,0.235,crease)) * smoothstep(0.02,0.39,mp.y) * (1.0-smoothstep(0.69,1.17,mp.y));
+	float wing = 1.0 - smoothstep(0.0,0.39,length((mp - vec2(0.41,0.87))*vec2(0.78,1.3)));
+	c *= 1.0 - face * (0.25*chin + 0.21*corner + fold*(0.041 + 0.137*age) + 0.135*wing);
+	c *= vec3(1.0) + vec3(0.069, -0.087, -0.062) * (blush * (0.68 + 0.62 * seed) + nose * 0.48);
+	c *= 1.0 - 0.14 * lip * (1.0 - lower_lip);
+	rough = clamp(rough + 0.08 * blush + 0.045 * age - 0.115 * nose, 0.37, 0.79);
+	rough = mix(rough, 0.57 - 0.107 * lower_lip, lip);
+	spec = mix(spec, 0.31, lip);
+	// Pinta e sardas variam por pessoa. Some antes de ficar subpixel.
+	float fine = 1.0 - smoothstep(0.0007, 0.0032, px);
+	if (face * fine > 0.001) {
+		vec2 cell = local.xy * 195.0 + seed * 14.0;
+		vec2 tile = floor(cell);
+		vec2 center = vec2(hash12(tile), hash12(tile + 1.33)) * 0.66 + 0.17;
+		float spot = 1.0 - smoothstep(0.045, 0.16, length(fract(cell) - center));
+		float freckles = step(0.72, hash12(tile + seed)) * spot * fine * (blush + 0.45 * nose);
+		c *= vec3(1.0) - vec3(0.32, 0.45, 0.52) * freckles * smoothstep(0.22, 0.69, seed);
+		// Pequenas rugas de expressão laterais nos rostos maduros.
+		float outer = smoothstep(0.01, 0.017, eye.x) * (1.0 - smoothstep(0.018, 0.033, eye.x));
+		float crease = abs(eye.y + (0.34 + seed * 0.1) * eye.x - 0.003);
+		float line = (1.0 - smoothstep(0.00025, 0.001, crease)) * outer * age * fine;
+		c *= 1.0 - line * 0.23;
+		h -= line * 0.029;
 	}
-	float aa = max(fw, 1e-4);
-	if (id == 1 || id == 2) {
-		float w = (id == 1 ? 0.045 : 0.014) * scale;
-		float f = abs(fract(uv.y / w) - 0.5) * w;
-		return mix(a, b, smoothstep(w * 0.25 - aa, w * 0.25 + aa, f) * fd(6.28 / w, fw));
+	float beard = clamp(mask.r, 0.0, 1.0);
+	if (beard > 0.001) {
+		float direction = (local.y - face_a.y) / max(face_a.z, 0.012);
+		vec2 tangent_uv = vec2(local.x * (1.0 + 0.17 * clamp(direction, -1.0, 1.0)), local.y);
+		float lock = vnoise(tangent_uv * vec2(490.0, 165.0) + seed);
+		float grain = mix(0.5, lock, fine);
+		float depth = smoothstep(0.07, 1.055, beard + (grain - 0.5) * 0.69);
+		vec3 color = pow(face_g.rgb * 0.92, vec3(2.2)) + vec3(0.009, 0.006, 0.004);
+		// Mechas acompanham a curvatura do queixo. Evita blocos de cor no maxilar.
+		float strand = 0.5;
+		if (fine > 0.0) {
+			vec2 dir = tangent_uv * vec2(1170.0, 204.0);
+			strand = mix(0.5, vnoise(dir + vec2(lock * 1.8,seed)), fine);
+		}
+		color *= 0.33 + 0.96 * grain + 0.59 * strand;
+		c = mix(c, color, 0.94 * depth);
+		h += ((grain - 0.5) * 0.05 + (strand - 0.5)*0.021) * beard;
+		rough = mix(rough, 0.76, beard);
+		spec = mix(spec, 0.23, beard);
 	}
-	if (id == 7) {
-		// Faixa de peito do catálogo, não o fallback floral. UV.y é a altura em repouso.
-		float center = body_height * 0.74;
-		float half_width = body_height * 0.04 * scale;
-		float band = 1.0 - smoothstep(half_width - aa, half_width + aa, abs(-uv.y - center));
-		return mix(a, b, band);
-	}
-	if (id == 3) {
-		float w = 0.016 * scale;
-		float f = abs(fract(uv.x / w) - 0.5) * w;
-		return mix(a, b, (1.0 - smoothstep(0.0009 - aa * 0.5, 0.0009 + aa, f)) * 0.75 * fd(6.28 / w, fw));
-	}
-	if (id == 4) {
-		float w = 0.05 * scale;
-		float fx = step(0.5, fract(uv.x / w));
-		float fy = step(0.5, fract(uv.y / w));
-		float k = (fx + fy) * 0.5;
-		float lines = 1.0 - smoothstep(0.0, 0.003, min(abs(fract(uv.x / w + 0.25) - 0.5), abs(fract(uv.y / w + 0.25) - 0.5)) * w);
-		return mix(mix(a, b, k * 0.6 * fd(6.28 / w, fw)), b, lines * 0.5 * fd(12.0 / w, fw));
-	}
-	if (id == 5) {
-		float w = 0.03 * scale;
-		vec2 g = fract(uv / w + vec2(0.5 * floor(uv.y / w), 0.0)) - 0.5;
-		return mix(a, b, (1.0 - smoothstep(0.2 - aa / w, 0.2 + aa / w, length(g))) * fd(6.28 / w, fw));
-	}
-	// floral: manchas miúdas espalhadas
-	vec2 q = uv / (0.035 * scale);
-	vec2 cell = floor(q);
-	vec2 f = fract(q) - 0.5;
-	vec2 off = vec2(hash12(cell), hash12(cell + 7.3)) - 0.5;
-	float r = length(f - off * 0.5);
-	float pet = 0.5 + 0.5 * cos(atan(f.y - off.y * 0.5, f.x - off.x * 0.5) * 5.0);
-	float k = (1.0 - smoothstep(0.1, 0.16 + 0.1 * pet, r)) * step(0.35, hash12(cell + 3.1));
-	return mix(a, mix(b, a * 0.6, step(r, 0.05)), k * fd(180.0 / scale, fw));
 }
 
 void fragment() {
@@ -521,6 +561,7 @@ void fragment() {
 	vec3 vdy = dFdy(VERTEX);
 	int m = mid == 10 ? 0 : mid;
 	float hpx = length(fwidth(lt.xyz));
+	float face_px = length(fwidth(lb.xyz));
 	float edge = 1.0;
 	bool shell = (lay & 512) != 0;
 	if (shell) {
@@ -529,12 +570,31 @@ void fragment() {
 			discard;
 		}
 		edge = lt.a;
-		c = pattern(lay & 31, puv, lb.r, c, pow(max(lt.rgb, vec3(0.0)), vec3(2.2)), fw);
+		c = pattern(lay & 31, puv, max(0.1, lb.r), c, pow(max(lt.rgb, vec3(0.0)), vec3(2.2)), fw, body_height);
+	}
+	if ((lay & 8192) != 0 && edge < 0.022 * body_height) {
+		// Cinto de couro justo no cós. A calça não pode atravessar o cinto ao dobrar o quadril.
+		m = 3;
+		c = vec3(0.038, 0.021, 0.013);
+		float stitch = abs(abs(edge / body_height - 0.011) - 0.008);
+		c *= 1.0 + 0.55 * (1.0 - smoothstep(0.0004, 0.001, stitch)) * fd(850.0, fw);
 	}
 	if (mid == 16) {
 		// calçado: sola (e salto) até a altura de repouso em CUSTOM1.a, cabedal acima; costura na emenda
 		float yr = -puv.y;
 		float aa = max(fwidth(yr), 1e-4);
+		// Tiras em coordenadas de repouso, da linha do tornozelo até os dedos.
+		// O recorte acompanha a passada mesmo com poucos triângulos no cabedal.
+		if (lt.b > 0.5 && yr > lb.a) {
+			float band = 0.14 - abs(lt.g - 0.87);
+			if (lt.b > 1.5) {
+				band = max(band, 0.10 - abs(lt.g - 0.49 - yr));
+				band = max(band, -0.10 - lt.g);
+			}
+			if (band < 0.0) {
+				discard;
+			}
+		}
 		float so = 1.0 - smoothstep(lb.a - aa, lb.a + aa, yr);
 		m = so > 0.5 ? 11 : int(lt.r + 0.5);
 		c = mix(c, pow(max(lb.rgb, vec3(0.0)), vec3(2.2)), so);
@@ -592,16 +652,31 @@ void fragment() {
 		vec2 suv = puv / 1.9;
 		vec4 sd = texture(skin_detail, vec3(suv.x, 1.0 - suv.y, skin_layer));
 		vec3 ratio = pow(max(sd.rgb * 2.0, vec3(0.0)), vec3(2.2));
-		c *= mix(vec3(1.0), ratio, skin_detail_k);
-		h += (sd.a - 0.5) * 0.55 * fade;
-		rough += (0.5 - sd.a) * 0.25;
+		// As camadas de pele têm exposição diferente. Limite o ganho
+		// nos destaques para reter pigmento nas testas e nas bochechas.
+		vec3 tone = mix(vec3(1.0), clamp(ratio,vec3(0.26),vec3(1.58)), skin_detail_k);
+		c *= tone * vec3(0.946,0.921,0.9);
+		h += (sd.a - 0.5) * 0.16 * fade;
+		rough += (0.5 - sd.a) * 0.15 * fade;
+		if (lt.b + lt.r > 0.001 && face_px < 0.02) {
+			skin_zones(lb, lt, face_px, c, rough, spec, h);
+			if (lt.r > 0.001) {
+				vec4 hair = dtx(tex_cabelo, puv, vec2(0.02, 0.035), pdx, pdy);
+				apply_tx(hair, 0.32 * lt.r, 0.39 * lt.r, 0.17 * lt.r, c, dn);
+			}
+		}
 	}
 	if ((lay & 2048) != 0 && m == 7) {
 		// CUSTOM1.g = acabamento; b = x em repouso e a = direção frontal.
 		// Sarja fosca da calça e popeline da camisa reagem diferente sob a luz.
 		float woven = smoothstep(0.5, 1.0, lb.g);
 		float poplin = smoothstep(1.5, 2.0, lb.g);
-		rough = mix(rough, 0.91, woven);
+		rough = mix(rough, 0.89, woven);
+		// Vinco frontal da calça. O eixo da perna está em CUSTOM1.b em repouso.
+		float crease = (1.0 - smoothstep(0.001, 0.009, abs(lb.b))) * smoothstep(0.6, 0.95, lb.a);
+		crease *= (woven - poplin) * fd(270.0, fw);
+		h += 0.22 * crease;
+		rough -= 0.09 * crease;
 		rough = mix(rough, 0.73, poplin);
 		spec = mix(spec, 0.34, poplin);
 		if (poplin > 0.0) {
@@ -619,8 +694,46 @@ void fragment() {
 	if (mid == 10) {
 		face_paint(lt.xyz, hpx, c, rough, spec, h);
 	}
+	if (m == 5) {
+		// Reflexo da janela na superfície da córnea. A posição depende
+		// da curvatura e da visão, enquanto a íris acompanha o olhar.
+		vec2 reflection = reflect(-VIEW, NORMAL).xy;
+		vec2 light = abs(reflection - vec2(-0.32, 0.26));
+		float filter_width = clamp(fw * 0.8, 0.028, 0.25);
+		float window = 1.0 - smoothstep(-filter_width,filter_width,max(light.x-0.127,light.y-0.094));
+		float secondary = 1.0 - smoothstep(0.055-filter_width,0.055+filter_width,length(reflection-vec2(0.46,0.13)));
+		float sheen = 1.0 - smoothstep(0.0,0.42,length(light));
+		EMISSION = vec3(0.82,0.925,1.0)*(window*1.25 + secondary*0.35 + sheen*0.056)
+			*(1.0 - smoothstep(0.13,0.45,fw));
+	}
 	if (m == 6) {
 		METALLIC = 0.8;
+	}
+	if (m == 17) {
+		// Cartão do crachá. Face e cabelo repetem a paleta do personagem.
+		vec3 ink = vec3(0.025, 0.043, 0.064);
+		vec3 paper = vec3(0.86, 0.89, 0.93);
+		float aa = clamp(fw * 0.45, 0.002, 0.1);
+		float x = abs(puv.x - 0.5);
+		float y = puv.y;
+		vec3 print_color = mix(c, paper, smoothstep(0.25 - aa, 0.25 + aa, y));
+		vec2 photo = vec2((puv.x - 0.5) * 0.69, y - 0.31);
+		float frame = 1.0 - smoothstep(0.19 - aa, 0.19 + aa, length(photo));
+		vec3 portrait = vec3(0.59, 0.68, 0.76);
+		vec3 skin = pow(max(lt.rgb, vec3(0.0)), vec3(2.2));
+		vec3 hair = pow(max(lb.rgb, vec3(0.0)), vec3(2.2));
+		float head = length(photo * vec2(1.24, 1.0));
+		portrait = mix(portrait, mix(hair, skin, smoothstep(-0.07 - aa, -0.07 + aa, photo.y)), 1.0 - smoothstep(0.12 - aa, 0.12 + aa, head));
+		portrait = mix(portrait, ink, 1.0 - smoothstep(0.16 - aa, 0.16 + aa, length(photo - vec2(0.0, 0.26))));
+		print_color = mix(print_color, portrait, frame);
+		float line = (1.0 - smoothstep(0.28 - aa, 0.28 + aa, x)) * (1.0 - smoothstep(0.022 - aa, 0.022 + aa, abs(y - 0.61)));
+		line += (1.0 - smoothstep(0.19 - aa, 0.19 + aa, x)) * (1.0 - smoothstep(0.012 - aa, 0.012 + aa, abs(y - 0.69)));
+		float bars = step(0.48, hash12(vec2(floor(puv.x * 32.0), lt.a)));
+		float code = mix(bars, 0.5, smoothstep(0.02, 0.055, fw));
+		code *= step(x, 0.36) * (1.0 - smoothstep(0.055 - aa, 0.055 + aa, abs(y - 0.86)));
+		c = mix(print_color, ink, clamp(line + code, 0.0, 1.0));
+		rough = 0.38;
+		spec = 0.42;
 	}
 	if ((mid == 8 || shell) && (m == 1 || m == 2 || m == 7 || m == 13 || m == 14)) {
 		// barra: dobra do tecido um pouco mais escura e levantada, com a linha da costura
@@ -687,11 +800,11 @@ void fragment() {
 			// UV degenerada não pode produzir normalize(0) e faíscas na silhueta.
 			TANGENT = normalize(tt);
 			BINORMAL = normalize(bb);
-			ANISOTROPY = 0.55;
+			ANISOTROPY = 0.28;
 		}
 	}
 	if (m == 0) {
-		SSS_STRENGTH = 0.22;
+		SSS_STRENGTH = 0.31 * (1.0 - clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0));
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);

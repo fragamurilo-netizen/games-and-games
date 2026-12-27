@@ -1,0 +1,39 @@
+{
+  "_doc": "Cada linha de conversa guarda impressão para quem iniciou, impressão para quem respondeu, mudança potencial na atração e lembrança. Escalas internas em pontos de 0 a 100, impressão pode ser negativa.",
+  "history": 4,
+  "interest": 0.30,
+  "hate": -0.68,
+  "dislike": -0.18,
+  "like": 0.18,
+  "peers": {
+    "break": [1.0, 0.6, 2.5, "Fizeram uma pausa juntos."],
+    "project": [1.0, 1.0, 1.0, "Trocaram ideias sobre uma entrega."],
+    "resume": [2.0, 3.0, 5.0, "Retomaram uma conversa de outro dia."],
+    "common_interest": [3.5, 2.5, 7.0, "Descobriram um gosto em comum."],
+    "welcome": [6.0, 2.0, 0.0, "Conversaram na chegada à empresa."],
+    "support": [1.0, 7.0, 0.0, "Houve apoio num momento difícil."],
+    "review": [5.0, 1.5, 1.0, "Fizeram uma revisão em conjunto."],
+    "peer_friend": [5.0, 3.0, 6.0, "Combinaram uma pausa com a turma."],
+    "peer_support": [2.0, 8.0, 0.0, "Conversaram sobre um dia difícil."],
+    "peer_conflict": [-13.0, -9.0, -11.0, "Uma entrega virou motivo de discussão."],
+    "peer_repair": [6.0, 11.0, 0.0, "Combinaram como evitar outro atrito."],
+    "peer_flirt": [4.0, 4.0, 8.0, "Os dois demonstraram interesse."],
+    "peer_date": [5.0, 4.0, 8.0, "Marcaram um encontro fora do escritório."],
+    "peer_couple": [7.0, 7.0, 9.0, "Decidiram namorar."],
+    "peer_breakup": [0.0, 0.0, -15.0, "Encerraram a relação."],
+    "peer_harassment": [0.0, -55.0, -100.0, "Uma insistência gerou queixa no RH."],
+    "not_interested": [0.0, 0.0, 0.0, "O convite foi recusado."],
+    "withdrawn": [0.0, 0.0, 0.0, "Um dos dois mudou de ideia."],
+    "declined": [0.0, 0.0, 0.0, "A conversa ficou para outra hora."],
+    "cooperation": [2.0, 2.0, 0.0, "Uma decisão aproximou a dupla."],
+    "dispute": [-4.0, -4.0, -5.0, "Uma decisão criou atrito entre os dois."]
+  },
+  "boss": {
+    "conversar": [1.5, 2], "vida": [2.0, 3], "elogiar": [0.0, 4], "elogiar_publico": [0.0, 3],
+    "xingar": [-8.0, -16], "humilhar": [-17.0, -25], "ameacar": [-8.0, -12], "cortar_salario": [-6.0, -10],
+    "talk": [2.5, 4], "friend": [4.0, 5], "lunch": [2.5, 3], "thanks": [1.5, 5],
+    "listen": [0.0, 5], "protected": [0.0, 6], "friend_accept": [1.5, 4],
+    "yes": [3.0, 4], "date": [4.0, 5], "couple": [5.0, 7], "stay": [3.0, 4],
+    "harass": [-100.0, -20], "end": [-6.0, 0]
+  }
+}

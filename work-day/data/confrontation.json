@@ -1,0 +1,46 @@
+{
+  "actions": [
+    {
+      "id":"punch", "name":"Dar um soco", "description":"Você se aproxima e parte para a briga. A pessoa pode se defender e revidar.",
+      "risk":"Pode causar ferimentos, revide e denúncia.", "duration":1.6, "impact":0.56, "counter_at":1.72, "counter_end":2.8,
+      "min_range":0.61, "reach":0.94, "distances":[0.78,0.9,0.65], "miss":"0.06 + dodge * 0.25", "critical":0.08, "fatal":0.0
+    },
+    {
+      "id":"shoot", "name":"Disparar", "description":"Você procura um ponto com visão livre para disparar a arma fictícia.",
+      "risk":"Pode matar. A polícia será acionada.", "duration":2.3, "impact":0.80,
+      "min_range":1.0, "reach":6.0, "distances":[4.1,2.6,1.5,1.05], "miss":"0.08 + dodge * 0.13 + distance * 0.012", "critical":0.46, "fatal":0.36
+    },
+    {
+      "id":"prank", "name":"Urinar na pessoa", "description":"Uma provocação censurada na frente de quem estiver por perto.",
+      "risk":"Humilhação, queixa e denúncia.", "duration":3.6, "impact":1.05,
+      "min_range":0.9, "reach":1.5, "distances":[1.2,1.45,0.96], "miss":"0.04 + dodge * 0.28"
+    }
+  ],
+  "formulas":{
+    "dodge":"0.14 + energy * 0.34 + fear * 0.21 + moving * 0.23 - seated * 0.15 + repeat * 0.1",
+    "counter":"0.04 + temper * 0.53 + pride * 0.22 + repeat * 0.20 - fear * 0.32 - seated * 0.1",
+    "wound":"0.23 + energy * 0.39 + temper * 0.18 - hurt * 0.12"
+  },
+  "travel_limit":35.0, "retry_after":0.8, "wound_minutes":22, "wound_speed":0.65,
+  "reasons":{
+    "unknown":"Ação indisponível.",
+    "busy":"Termine a ação atual primeiro.",
+    "closed":"O escritório está indisponível agora.",
+    "suspended":"A supervisão externa suspendeu confrontos após a detenção.",
+    "police":"A polícia está atendendo uma ocorrência.",
+    "coffee":"Aguarde a entrega do café ou cancele o pedido.",
+    "target":"Selecione uma pessoa disponível no escritório.",
+    "route":"Não há uma posição livre ao alcance dessa pessoa.",
+    "timeout":"Não foi possível alcançar a pessoa a tempo.",
+    "moved":"A pessoa saiu do alcance. A ação foi interrompida.",
+    "late":"Não há tempo antes do fechamento."
+  },
+  "replies":{
+    "dodge":["Sai de perto de mim!","Eu vi o que você tentou fazer!"],
+    "recoil":["Para! Você me machucou!","Alguém chama ajuda!"],
+    "protest":["Que absurdo! Eu vou denunciar isso!","Você passou de todos os limites!"],
+    "counter":["Não encosta mais em mim!","Fica longe de mim!"]
+  },
+  "counter_miss":"{nome} revidou, mas você conseguiu se afastar.",
+  "counter_wound":"{nome} revidou. Você se feriu e vai andar mais devagar por {minutes} min."
+}

@@ -1,5 +1,86 @@
 {
  "_doc": "Paletas de aparência. Pele, cabelo e roupas são sorteados daqui; uniformes vêm do emprego.",
+ "editor": {
+  "cabelo": {
+   "curto": "Curto",
+   "degrade": "Degradê",
+   "risca_lateral": "Risca lateral",
+   "militar": "Militar",
+   "topete": "Topete",
+   "social": "Social",
+   "raspado": "Raspado",
+   "careca": "Careca",
+   "pixie": "Pixie",
+   "franja": "Franja reta",
+   "chanel": "Chanel",
+   "medio": "Médio",
+   "repicado": "Repicado",
+   "longo": "Longo",
+   "ondulado": "Ondulado",
+   "rabo": "Rabo de cavalo",
+   "coque": "Coque",
+   "trancas": "Trança francesa",
+   "tranca_lateral": "Trança lateral",
+   "cacheado": "Cacheado",
+   "cacheado_curto": "Cacheado curto",
+   "black": "Black power"
+  },
+  "barba": {
+   "nenhuma": "Sem barba",
+   "rala": "Por fazer",
+   "cheia": "Cheia",
+   "lenhador": "Lenhador",
+   "bigode": "Bigode",
+   "cavanhaque": "Cavanhaque",
+   "ancora": "Âncora",
+   "costeletas": "Costeletas"
+  },
+  "blusa": {
+   "blazer": "Blazer com camisa",
+   "camisa": "Camisa social",
+   "blusa_social": "Blusa social",
+   "camisa_curta": "Camisa de manga curta",
+   "camisa_polo": "Polo",
+   "camiseta": "Camiseta",
+   "camiseta_longa": "Camiseta de manga longa",
+   "moletom": "Moletom",
+   "baby_look": "Baby look",
+   "cropped": "Cropped",
+   "regata": "Regata",
+   "blusa_alca": "Blusa de alça",
+   "farda": "Uniforme",
+   "vestido": "Vestido",
+   "vestido_longo": "Vestido longo",
+   "vestido_alca": "Vestido de alça"
+  },
+  "estampa_blusa": {
+   "liso": "Liso",
+   "listras": "Listras",
+   "listras_finas": "Listras finas",
+   "risca": "Risca de giz",
+   "xadrez": "Xadrez",
+   "poa": "Poá"
+  },
+  "oculos": {
+   "": "Sem óculos",
+   "grau": "De grau",
+   "redondo": "Redondo",
+   "quadrado": "Quadrado",
+   "sol": "Escuros"
+  },
+  "acessorios": {
+   "relogio": "Relógio",
+   "brincos": "Brincos",
+   "colar": "Colar",
+   "pulseira": "Pulseira",
+   "anel": "Aliança",
+   "cracha": "Crachá",
+   "gravata": "Gravata",
+   "headset": "Headset",
+   "batom": "Batom",
+   "gravata_borboleta": "Gravata borboleta"
+  }
+ },
  "pele": [
   "#f3d3be",
   "#e8bfa0",

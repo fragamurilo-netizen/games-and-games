@@ -1,0 +1,26 @@
+# escolhas=3
+# memorias
+wdx_v3_team_keys|abre|n >= 2|t_disciplina - 0.35|t_sociabilidade - 0.35|weigh:a:b:idea|A chave que só abre por fora|A porta da sala de reunião emperrou de novo. {a} testou a maçaneta por dentro com a porta aberta. {b} já avisou a recepção para suspender o uso da sala.
+Chamar um chaveiro de emergência|O chaveiro trocou a fechadura. A dupla testou os dois lados antes de liberar a sala.|G.dinheiro=-420 a.estresse=-5 b.satisfacao=4
+Esperar a manutenção e passar as reuniões para vídeo|A sala ficou fechada. As chamadas nas mesas deixaram o andar barulhento.|todos.estresse=3 a.respeito=4
+Adiar os encontros até o conserto do prédio|A manhã rendeu nas mesas. A recepção precisou remarcar duas visitas de clientes.|todos.energia=3 G.reputacao=-1 b.estresse=4
+wdx_v3_team_family|tarde|n >= 2|t_lealdade - 0.36|t_empatia + amizade_ab - 0.28|hesitate:a:b:atento|A escola fecha às quatro|Um aviso da escola no bairro mudou o horário de saída das crianças. {a} precisa buscar uma sobrinha e {b} ofereceu ajuda, mas já cobriu dois turnos nesta semana.
+Pagar uma cobertura e liberar {a}|A cobertura chegou a tempo. {a} saiu para a escola e {b} manteve o próprio horário.|G.dinheiro=-340 a.consequencia=sai_cedo a.simpatia=8 b.estresse=-5
+Aceitar a oferta de {b} e registrar a troca|{a} chegou a tempo de buscar a sobrinha. {b} terminou o turno sem energia para sair.|a.consequencia=sai_cedo ab.amizade=6 b.energia=-9 a.satisfacao=6
+Liberar {a} e dividir a pendência com o grupo|A equipe fez uma divisão rápida e {a} pôde sair. {b} agradeceu ter com quem contar.|a.consequencia=sai_cedo todos.estresse=2 b.respeito=6 a.simpatia=6
+wdx_v3_team_fridge|almoco|n >= 2|t_disciplina - 0.3|t_sociabilidade - 0.33|stop:a:b:surpreso|As marmitas estão mornas|{a} descobriu que a geladeira da copa passou a manhã desligada. {b} já tinha colocado o almoço no prato quando o aviso chegou.
+Cobrir o almoço do grupo e acionar a manutenção|O grupo almoçou no restaurante da esquina. A geladeira ficou vazia para o conserto.|G.dinheiro=-890 todos.fome=-12 todos.humor=4 G.estilo=2
+Conseguir um intervalo maior para comer fora|A equipe pôde procurar almoço sem correr. {b} teve uma despesa que não estava nos planos.|todos.fome=-7 todos.estresse=-2 b.satisfacao=-4
+Organizar um lanche com o estoque seco da copa|{a} e {b} dividiram frutas e biscoitos. O lanche ajudou pouco quem tinha um turno longo.|todos.fome=-3 ab.amizade=5 a.energia=-3
+wdx_v3_team_lights|dia|projetos > 0|t_empatia - 0.36|t_disciplina - 0.34|idea:b:a:hesitate|A lâmpada que pisca|{a} está com dor de cabeça. A luz acima da mesa pisca tão rápido que só {b} notou. A manutenção do prédio está em outro andar e ainda vai demorar.
+Pagar a troca imediata da luminária|O técnico trocou a peça. {a} conseguiu voltar à mesa com a luz estável.|G.dinheiro=-270 a.estresse=-8 b.respeito=4
+Desligar a fileira e trocar o grupo de lugar|A equipe levou os materiais para a sala livre e perdeu tempo na mudança.|G.progresso=-2 a.humor=6 todos.energia=-2
+Oferecer a {a} uma pausa e realocar a entrega|A luz ficou desligada enquanto aguardavam o reparo. {b} assumiu a tarefa da dupla.|a.energia=8 b.estresse=5 ab.amizade=4
+wdx_v3_team_access|manha|n >= 2|t_disciplina - 0.3|t_etica - 0.36|stop:b:a:atento|O crachá no chão do elevador|{a} encontrou um crachá sem foto entre os elevadores. {b} reconheceu o nome de uma pessoa que deixou o prédio há meses. A portaria quer saber quantas cópias ainda circulam.
+Contratar inventário dos crachás do andar|A administração recolheu os cartões antigos e entregou uma lista de acessos conferida.|G.dinheiro=-850 a.satisfacao=5 b.respeito=7
+Devolver o cartão e exigir bloqueio pela portaria|A portaria confirmou o bloqueio. {b} ficou de conferir a lista de devoluções.|a.estresse=-4 b.energia=-4
+Reservar um horário para conferência com a equipe|Cada pessoa conferiu seu cartão com a administração. O grupo teve de interromper o trabalho.|todos.energia=-2 todos.respeito=2 ab.amizade=4
+wdx_v3_team_bus|fecha|n >= 2|t_lealdade - 0.31|t_sociabilidade - 0.35|weigh:a:b:idea|O último ônibus mudou de ponto|A avenida fechou para obras. {a} descobriu que a última linha do bairro vai sair cinco quadras antes. {b} já viu gente fazendo as contas para correr até lá.
+Pagar transporte compartilhado na saída|Os carros saíram em grupos até o novo ponto e ninguém precisou correr.|G.dinheiro=-540 todos.estresse=-4 a.humor=5 G.estilo=1
+Liberar {a} agora e ajustar o fechamento|{a} saiu com tempo para pegar o ônibus. {b} assumiu o último fechamento.|a.consequencia=sai_cedo a.simpatia=7 b.energia=-5
+Reunir caronas voluntárias na recepção|{b} juntou quem tinha lugar no carro e quem precisava chegar ao ponto. {a} ajudou com os trajetos.|ab.amizade=7 b.energia=-4 todos.humor=2

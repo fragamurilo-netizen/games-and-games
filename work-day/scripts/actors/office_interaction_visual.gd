@@ -6,7 +6,7 @@ extends RefCounted
 const SAMPLE := 0.17
 const DISTANCE := 4.0
 const MUG_LAYER := 20
-const EVENT_CUES := ["atento", "apreensivo", "aliviado", "discorda", "surpreso", "explica"]
+const EVENT_CUES := ["atento", "apreensivo", "aliviado", "discorda", "surpreso", "explica", "idea", "weigh", "stop", "hesitate"]
 static var _shell: CylinderMesh
 static var _liquid: CylinderMesh
 static var _loop: TorusMesh
@@ -24,6 +24,7 @@ var _listen_mix := 0.0
 var _attention := 0.0
 var _mood_mix := 0.0
 var _cue_kind := ""
+var _cue_source := ""
 var _cue_mix := 0.0
 var _observed: Dictionary = {}
 var _observation_poll := 0.0
@@ -34,7 +35,14 @@ func update(w: Worker, state: Dictionary, real_dt: float) -> void:
 	var a := w.anim
 	if sim == null or a == null:
 		return
-	var to := _look_target(w, real_dt)
+	var meeting := w.chat_performance
+	if meeting.is_empty() and state.talking:
+		meeting = sim.encounter("boss" if w.is_boss else w.emp.id)
+	if state.moving or not sim.pending_event.is_empty():
+		meeting = {}
+	if not meeting.is_empty() or a.encounter.weight > 0.0:
+		a.encounter.sample(w, meeting, real_dt)
+	var to: Vector3 = meeting.position if not meeting.is_empty() else _look_target(w, real_dt)
 	var cue := _active_cue(w) if not bool(state.get("moving", false)) else {}
 	if cue.is_empty() and not bool(state.get("moving", false)) and sim.pending_event.is_empty() and not to.is_finite():
 		cue = _observed_cue(w, real_dt)
@@ -48,7 +56,7 @@ func update(w: Worker, state: Dictionary, real_dt: float) -> void:
 			attending = false
 		else:
 			angle = clampf(angle_difference(w._yaw, atan2(vec.x, vec.z)), -0.72, 0.72)
-	var speak := _line_active(w, str(state.get("fala", "")))
+	var speak: bool = meeting.speaking if not meeting.is_empty() else _line_active(w, str(state.get("fala", "")))
 	var f := 1.0 - exp(-11.0 * maxf(real_dt, 0.0))
 	_attention = lerpf(_attention, angle if attending else 0.0, f)
 	_speak_mix = lerpf(_speak_mix, 1.0 if attending and speak else 0.0, f)
@@ -58,13 +66,7 @@ func update(w: Worker, state: Dictionary, real_dt: float) -> void:
 	a.social_speak = _speak_mix
 	a.social_listen = _listen_mix
 	a.social_mood = _mood_mix
-	if not cue.is_empty():
-		_cue_kind = str(cue["kind"])
-	_cue_mix = lerpf(_cue_mix, 0.0 if cue.is_empty() else 1.0, f)
-	if _cue_mix < 0.003:
-		_cue_kind = ""
-	a.social_cue = _cue_kind
-	a.social_cue_weight = _cue_mix
+	_update_reaction(w, cue, real_dt, f)
 	a.talking = speak and w.sim.pending_event.is_empty()
 	var sipping := 0.0
 	if w.is_boss:
@@ -73,6 +75,50 @@ func update(w: Worker, state: Dictionary, real_dt: float) -> void:
 			sipping = sin(clampf(1.0 - time_left, 0.01, 0.99) * PI)
 	a.office_cup_sip = sipping
 	a.office_cup = owns_cup(w) or sipping > 0.0
+	if a.encounter.weight > 0.0 and a.face_on:
+		a.encounter.expression(a)
+
+
+# O relógio da simulação para durante a escolha. Só o gesto usa tempo de tela.
+func _update_reaction(w: Worker, cue: Dictionary, dt: float, blend: float) -> void:
+	var a := w.anim
+	if not cue.is_empty():
+		var source := str(w.sim.pending_event.get("id", ""))
+		if _cue_kind != cue.kind or _cue_source != source:
+			_cue_kind = cue.kind
+			_cue_source = source
+			a.social_cue_time = -0.38 if cue.get("reply", false) else 0.0
+			_cue_mix = 0.0
+	var active := not cue.is_empty()
+	if active or _cue_mix > 0.0:
+		a.social_cue_time += maxf(0.0, dt)
+	_cue_mix = lerpf(_cue_mix, 1.0 if active and a.social_cue_time >= 0.0 else 0.0, blend)
+	if not active and _cue_mix < 0.003:
+		_cue_kind = ""
+		_cue_mix = 0.0
+	a.social_cue = _cue_kind if _cue_mix > 0.003 else ""
+	a.social_cue_weight = _cue_mix
+	if _cue_mix <= 0.003 or not a.face_on or _cue_source.is_empty():
+		return
+	# A camada de expressão de cada pessoa fornece sua própria base a cada quadro.
+	# A reação temporária nunca altera o estado emocional da simulação.
+	var accent := _cue_mix * (1.0 - smoothstep(0.45, 2.0, a.social_cue_time) * 0.7)
+	a.emo = w.expr.params.duplicate()
+	match _cue_kind:
+		"idea", "aliviado":
+			a.emo["sorriso"] = lerpf(a._e("sorriso"), 0.60, accent)
+			a.emo["sobrancelha"] = lerpf(a._e("sobrancelha"), 0.40, accent)
+		"weigh":
+			a.emo["sobrancelha"] = lerpf(a._e("sobrancelha"), 0.32, accent)
+			a.emo["franze"] = lerpf(a._e("franze"), 0.40, accent)
+		"stop", "discorda":
+			a.emo["franze"] = lerpf(a._e("franze"), 0.72, accent)
+		"hesitate", "apreensivo":
+			a.emo["inclina_sob"] = lerpf(a._e("inclina_sob"), 0.85, accent)
+			a.emo["sorriso"] = lerpf(a._e("sorriso"), -0.52, accent)
+		"surpreso":
+			a.emo["boca_abre"] = lerpf(a._e("boca_abre"), 6.0, accent)
+			a.emo["sobrancelha"] = lerpf(a._e("sobrancelha"), 0.85, accent)
 
 
 func _observed_cue(w: Worker, dt: float) -> Dictionary:
@@ -107,13 +153,22 @@ func _active_cue(w: Worker) -> Dictionary:
 	if kind not in EVENT_CUES or actor not in ["a", "b", "chefe"]:
 		return {}
 	var roles: Dictionary = pending.get("roles", {})
+	var toward := str(cue.get("toward", ""))
+	var reply := false
+	if cue.has("reply") and ((toward == "chefe" and w.is_boss) or (toward in ["a", "b"] and roles.get(toward) == w.emp)):
+		kind = str(cue.reply)
+		if kind not in EVENT_CUES:
+			return {}
+		reply = true
+		var speaker := actor
+		actor = toward
+		toward = speaker
 	if actor == "chefe":
 		if not w.is_boss:
 			return {}
 	elif not is_instance_valid(w.emp) or roles.get(actor) != w.emp or not w.emp.present():
 		return {}
-	var result := {"kind": kind}
-	var toward := str(cue.get("toward", ""))
+	var result := {"kind": kind, "reply": reply}
 	if toward == "chefe" and not w.is_boss:
 		result["look"] = w.sim.boss["pos"]
 	elif toward in ["a", "b"] and toward != actor:

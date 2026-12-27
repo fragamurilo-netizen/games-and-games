@@ -2,6 +2,7 @@
   "_doc": "Roupas dos moradores (GDD cap. 27). Cada peça é uma casca própria por cima do corpo nu: onde cobre (fileiras do corpo: tronco 0 gancho, 1 quadril, 3 cintura, 6 peito, 7 axila, 10 base do pescoço; braço 0 ombro, 5 cotovelo, 8 pulso; perna 0 virilha, 4 joelho, 8 tornozelo), a folga sobre a pele (fração da altura), o caimento (0 colado, 1 cai reto do peito) e o tecido. As peças justas (roupa de baixo, banho, meia) ficam coladas na pele. Menores de 18 anos sempre têm a roupa de baixo de 'menor' e ela não sai.",
   "tecidos": ["malha", "jeans", "couro", "tecido", "moletom", "elastano"],
   "pecas": {
+    "blazer": {"camada": "cima", "tecido": "tecido", "gola": "lapela", "manga": 7.8, "barra": 1.0, "folga": 0.013, "folga_manga": 0.009, "caimento": 0.6, "punho": true},
     "camiseta": {"camada": "cima", "tecido": "malha", "gola": "redonda", "manga": 2.6, "barra": 1.25, "folga": 0.007, "folga_manga": 0.0075, "caimento": 0.55},
     "camiseta_longa": {"camada": "cima", "tecido": "malha", "gola": "redonda", "manga": 7.6, "barra": 1.2, "folga": 0.007, "folga_manga": 0.006, "caimento": 0.5},
     "baby_look": {"camada": "cima", "tecido": "malha", "gola": "canoa", "manga": 1.9, "barra": 1.9, "folga": 0.003, "folga_manga": 0.003, "caimento": 0.15},

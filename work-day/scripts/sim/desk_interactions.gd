@@ -5,39 +5,60 @@ extends RefCounted
 
 const REACH := 2.25
 const OWN_DESK := "mesa_chefe"
-const ITEM_LABELS := {
-	"foto_pet": "Foto do pet", "desenho_filho": "Desenho no biombo", "flamula_time": "Flâmula de time",
-	"caneca_time": "Caneca de time", "caneca": "Caneca", "caneca_cha": "Caneca de chá",
-	"caneca_engracada": "Caneca estampada", "garrafa_esporte": "Garrafa esportiva",
-	"garrafa_agua": "Garrafa de água", "shaker": "Coqueteleira", "boneco": "Boneco",
-	"fone_grande": "Fone de ouvido", "palheta": "Palheta", "fotos_mural": "Mural de fotos",
-	"cartao_postal": "Cartão-postal", "versiculo": "Cartão com versículo",
-	"tenis_chao": "Tênis", "post_its": "Lembretes",
-}
 const TOPICS := {"foto_pet": "pet", "desenho_filho": "estado_civil", "flamula_time": "time", "caneca_time": "time"}
+
+static var ITEM_LABELS: Dictionary:
+	get:
+		return DB.details["itens_mesa"]
 
 var _sim: OfficeSim
 var pc := ComputerSystem.new()
 var _positions: Dictionary = {}     # mesa -> posição no piso
 var _approaches: Dictionary = {}    # mesa -> célula livre em frente
+var _visible_items: Dictionary = {} # mesa -> objetos com malha e alvo de clique
 var _grants: Dictionary = {}        # mesa -> {id, dia}
 var _reminders: Dictionary = {}     # mesa -> {id, dia, minuto, avisado}
 
 
 func setup(s: OfficeSim, anchors: Array, persist := false) -> void:
 	_sim = s
+	_positions.clear()
+	_approaches.clear()
+	_visible_items.clear()
+	_grants.clear()
+	_reminders.clear()
 	pc.setup(s, self, persist)
+	var counts := {}
 	for a: Dictionary in anchors:
-		if a.get("item", "") != "":
-			continue
 		var desk := str(a["desk"])
+		var item := str(a.get("item", ""))
+		if item != "":
+			if not _visible_items.has(desk):
+				_visible_items[desk] = []
+			_visible_items[desk].append(item)
+			continue
+		# Na estação com dois monitores o centro fica entre as telas.
 		var p: Vector3 = a["position"]
-		_positions[desk] = Vector3(p.x, 0, p.z)
+		counts[desk] = counts.get(desk, 0) + 1
+		_positions[desk] = _positions.get(desk, Vector3.ZERO) + Vector3(p.x, 0, p.z)
+	for desk: String in _positions:
+		_positions[desk] /= float(counts[desk])
 		var slot := s.workstation_slot(desk, "chefe" if desk == OWN_DESK else "trabalhar")
 		if not slot.is_empty():
 			var approach: Vector3 = slot.get("approach", slot["pos"])
 			var cell := s.layout.free_cell_near(s.layout.to_cell(approach))
 			_approaches[desk] = s.layout.cell_pos(cell)
+
+
+## Mantém o estado dos demais computadores e a agenda do chefe.
+func refresh_items(desk: String, anchors: Array, changed_owner: bool) -> void:
+	if changed_owner:
+		_grants.erase(desk)
+		_reminders.erase(desk)
+	_visible_items[desk] = []
+	for a: Dictionary in anchors:
+		if a.desk == desk and a.item != "":
+			_visible_items[desk].append(a.item)
 
 
 func has_desk(desk: String) -> bool:
@@ -59,7 +80,23 @@ func near(desk: String) -> bool:
 	return p.distance_squared_to(desk_p) <= REACH * REACH and _sim.layout.room_at(p) == _sim.layout.room_at(desk_p)
 
 
+func _busy_reason() -> String:
+	if _sim.boss.get("offsite", false):
+		return "Volte ao escritório para usar a mesa."
+	if _sim.day_over:
+		return "O expediente de hoje terminou."
+	if not _sim.pending_event.is_empty():
+		return "Conclua o evento atual antes de usar a mesa."
+	var task: Dictionary = _sim.boss.task
+	if task.has("service") or task.has("acao") or task.has("ate"):
+		return "Conclua a ação em andamento antes de usar a mesa."
+	return ""
+
+
 func approach(desk: String) -> String:
+	var busy := _busy_reason()
+	if busy != "":
+		return busy
 	if not has_desk(desk) or not _approaches.has(desk):
 		return "Não há um posto de trabalho disponível nesta mesa."
 	var target: Vector3 = _approaches[desk]
@@ -73,8 +110,9 @@ func approach(desk: String) -> String:
 
 
 func available(desk: String) -> String:
-	if _sim.day_over or not _sim.pending_event.is_empty():
-		return "Conclua o evento atual antes de usar a mesa."
+	var busy := _busy_reason()
+	if busy != "":
+		return busy
 	if not has_desk(desk):
 		return "Esse computador não está atribuído a ninguém."
 	if not near(desk):
@@ -192,7 +230,7 @@ func ask_item(desk: String, item: String) -> String:
 	if why != "":
 		return why
 	var e := owner(desk)
-	if not item in e.desk_items() or not ITEM_LABELS.has(item):
+	if not ITEM_LABELS.has(item) or not item in _visible_items.get(desk, []) or not item in e.desk_items():
 		return "Este objeto não corresponde aos itens atuais da mesa."
 	var key := "mesa_item_" + item
 	if e.vezes(key, _sim.abs_min, 60.0) > 0:
@@ -201,15 +239,24 @@ func ask_item(desk: String, item: String) -> String:
 	if e.v("simpatia") < 0.33:
 		_sim._feed("%s preferiu não conversar sobre o objeto." % e.apelido, "info", e.id)
 		return "%s preferiu manter o assunto pessoal." % e.apelido
-	var reply := "%s comentou sobre o objeto." % e.apelido
-	var fact: String = TOPICS.get(item, "")
-	if fact != "":
-		for row: Array in e.life_facts(true):
-			if row[0] == fact:
-				if not fact in e.conhecidos:
-					e.conhecidos.append(fact)
-				reply = "%s: %s" % [e.apelido, row[1]]
-				break
+	var reply := "%s comentou sobre %s." % [e.apelido, str(ITEM_LABELS[item]).to_lower()]
+	# O mesmo fone pode indicar música, jogo ou uma mania. Use o que a pessoa tem na ficha.
+	var topics: Array = [TOPICS.get(item, "")]
+	for g: Dictionary in e.gostos():
+		if item in g.get("itens", []):
+			topics.append("gosto_" + str(g.id))
+	for m: Dictionary in e.manias():
+		if item in m.get("itens", []) or (item == "copinhos" and m.id == "cafe_toda_hora") or (item == "garrafa_agua" and m.id == "hidratado"):
+			topics.append("mania_" + str(m.id))
+	var facts := {}
+	for row: Array in e.life_facts(true):
+		facts[row[0]] = row[1]
+	for fact: String in topics:
+		if facts.has(fact):
+			if not fact in e.conhecidos:
+				e.conhecidos.append(fact)
+			reply = "%s · %s" % [e.apelido, facts[fact]]
+			break
 	e.add("simpatia", 1.0)
 	e.lembrar(_sim.day, "Conversaram sobre " + str(ITEM_LABELS[item]).to_lower() + ".")
 	_sim._feed(reply, "info", e.id)
@@ -228,5 +275,20 @@ func note(desk: String) -> String:
 func save_note(desk: String, value: String) -> bool:
 	if not access(desk):
 		return false
-	pc.store.data["notes"][_note_key(desk)] = value.strip_edges().substr(0, 600)
-	return pc.store.save(pc.day_index())
+	var notes: Dictionary = pc.store.data["notes"]
+	var key := _note_key(desk)
+	var previous: Variant = notes.get(key)
+	var text := value.strip_edges().substr(0, 600)
+	if text == "":
+		notes.erase(key)
+	elif previous == null and notes.size() >= ComputerStore.LIMIT:
+		return false
+	else:
+		notes[key] = text
+	if pc.store.save(pc.day_index()):
+		return true
+	if previous == null:
+		notes.erase(key)
+	else:
+		notes[key] = previous
+	return false

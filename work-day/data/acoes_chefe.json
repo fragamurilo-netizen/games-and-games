@@ -189,7 +189,7 @@
 
   {"id": "demitir", "nome": "Demitir", "grupo": "demissao", "minutos": 6, "cooldown": 0, "publico": true, "demite": true,
    "alvo": {}, "estilo": -0.8, "testemunhas": {"medo": 8, "estresse": 6, "humor": -5, "simpatia": -3}, "fala_chefe": "chefe.demitir",
-   "desc": "Paga dois salários de rescisão (menos se houver justa causa confessada). Quem era amigo de quem saiu fica sentido.",
+   "desc": "Revise a rescisão no RH antes de confirmar. Quem era amigo de quem saiu fica sentido.",
    "reacoes": [
      {"id": "sai_calado", "peso": "0.6 + t_disciplina * 0.4", "consequencia": "demitido", "fala": "demitido", "texto": "{nome} recolheu as coisas e saiu."},
      {"id": "barraco", "peso": "t_temperamento * 1.2 + t_orgulho * 0.4", "consequencia": "demitido", "fala": "barraco", "texto": "{nome} saiu gritando que vai te processar."},

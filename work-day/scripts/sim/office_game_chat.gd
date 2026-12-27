@@ -7,14 +7,21 @@ extends RefCounted
 var _pc: ComputerSystem
 var _target := ""
 var _project := ""
-var _clock: RegEx
+var _requests := preload("res://scripts/sim/chat_requests.gd").new()
+var _typed := ""
+var _next: Array = []
+var _work := preload("res://scripts/computer/chat_work.gd").new()
+var _closed := false
 
 
 func setup(pc: ComputerSystem, id: String) -> void:
 	_pc = pc
 	_target = id
-	_clock = RegEx.new()
-	_clock.compile(r"\b([0-9]{1,2}):([0-9]{2})\b")
+	_closed = false
+	_project = ""
+	_requests.pending = ""
+	_next.clear()
+	_work.setup(pc, id)
 	var history := pc.sim.social.player_chat_records(id)
 	for i in range(history.size() - 1, -1, -1):
 		if history[i].get("project", "") != "":
@@ -28,57 +35,79 @@ func history() -> Array:
 
 func respond(typed: String) -> Dictionary:
 	var s := _pc.sim
-	if not _pc.talkable(_target):
-		return _result("indisponivel", "Não dá para conversar daqui agora.", false)
+	_next = []
+	_typed = typed.strip_edges().left(220)
 	var target: Employee = s.by_id.get(_target)
-	var text := _clean(typed.substr(0, 220))
+	if _closed or not _pc.talkable(_target) or target == null or target.mente.has("casualty") or s.response.serving():
+		_cancel()
+		return _result("indisponivel", "Não dá para conversar daqui agora.", _closed)
+	var text := IntentParser.normalize(_typed)
 	if text == "":
 		return _result("vazio", "Escreva uma frase curta.", false)
+	if text in ["encerrar", "finalizar", "encerrar conversa", "finalizar conversa"]:
+		_cancel()
+		return _remember("encerrado", "Até mais. Vou retomar o expediente.", true)
 	var wants_coffee := _word(text, "cafe") and _has(text, ["traz", "busc", "busqu", "peg", "cafe pra", "cafe para", "quero cafe", "pedir cafe"])
-	var wants_agenda := _has(text, ["agend", "lembrete", "me lembre", "me lembrar", "compromisso", "marcar", "marca", "calendario"])
 	var wants_update := _has(text, ["atualiz", "devolutiva", "status do projeto"])
 	var wants_work := _has(text, ["volta ao trabalho", "voltar ao trabalho", "va trabalhar", "manda trabalhar"])
-	if int(wants_coffee) + int(wants_agenda) + int(wants_update) + int(wants_work) > 1:
-		return _result("ambiguo", "Entendi mais de um pedido. Qual você quer fazer agora? Café, agenda, projeto ou supervisão, um por vez.", false)
-	if (wants_coffee or wants_agenda or wants_update or wants_work) and (_word(text,"nao") or _word(text,"sem") or _has(text,["cancele","cancelar"])):
-		return _result("negado", "Não executei ação. Use o botão de cancelamento do pedido em andamento, se for o caso.", false)
+	var others := int(wants_coffee) + int(wants_update) + int(wants_work)
+	var delivery := _has(text, ["delegar", "aprovar entrega", "cancelar entrega", "pedir ajustes", "revisar entrega"])
+	if _requests.pending != "" and delivery:
+		_requests.pending = ""
+	var separate: bool = others > 0 or _requests.matches(text, _requests.data.agenda) or _requests.matches(text, _requests.data.visit) or _requests.matches(text, _requests.data.early)
+	var local := _requests.respond(_pc, target, text, others + int(delivery and separate))
+	if not local.is_empty():
+		_work.cancel()
+		if local.intent in ["ambiguo", "negado", "indisponivel", "horario_invalido", "desistir"]:
+			return local
+		return _record_command(local)
+	var interval := s.breaks.answer(target,text)
+	if not interval.is_empty():
+		_work.cancel()
+		return _record_command(interval)
+	var evening := s.bonds.dates.answer(target, text)
+	if not evening.is_empty():
+		_work.cancel()
+		return _record_command(evening)
+	var order: Dictionary = _work.respond(_typed, _project)
+	if not order.is_empty():
+		if order.get("project","") != "":
+			_project = order.project
+		if order.get("intent") in ["negado", "ambiguo"]:
+			return order
+		return _record_command(order)
 	if wants_coffee:
 		var why := s.boss_act(_target, "mandar_cafe")
-		return _remember("cafe", "Pedido registrado. Feche o chat para continuar o expediente." if why == "" else "Café não solicitado: " + why)
+		return _remember("cafe", "Pedido registrado. Feche o chat para continuar o expediente." if why == "" else "Café não solicitado. " + why, false, "Pedido de café" if why == "" else "")
 	if wants_work:
 		var why := s.boss_act(_target, "mandar_trabalhar")
-		return _remember("supervisao", "Orientação encaminhada. A reação ocorre no expediente." if why == "" else "Não deu para orientar: " + why)
-	if wants_agenda:
-		var found := _clock.search(text)
-		if found == null:
-			return _remember("agenda", "Jornada prevista: %s–%s. Para criar lembrete, diga por exemplo ‘me lembre às 14:30’." %
-				[DeskInteractions._fmt_hour(target.chegada_h), DeskInteractions._fmt_hour(target.saida_h)])
-		var h := int(found.get_string(1))
-		var m := int(found.get_string(2))
-		if h >= 24 or m >= 60:
-			return _result("horario_invalido", "Use horário de 00:00 a 23:59.", false)
-		var label := "Retomar conversa de trabalho com " + target.apelido
-		var row := _pc.chat_agenda_put(_target, label, h * 60 + m)
-		return _remember("agenda", "Lembrete agendado às %02d:%02d no computador." % [h, m] if not row.is_empty() else "Não deu para agendar. Escolha um horário futuro ainda hoje.")
+		return _remember("supervisao", "Orientação encaminhada. A reação ocorre no expediente." if why == "" else "Não deu para orientar. " + why, false, "Ordem de trabalho" if why == "" else "")
+	var number := _work.project_number(_typed) if _word(text, "projeto") else -1
+	if number != -1:
+		var rows := ProjectsModule.rows(s)
+		if number < 1 or number > rows.size():
+			return _result("falta_projeto", "Escolha um único número da lista de projetos.", false)
+		_project = rows[number - 1].id
 	if wants_update:
 		if _project == "":
 			return _result("falta_projeto", "Qual projeto? Digite ‘projetos’ e depois ‘projeto 1’ ou outro número da lista.", false)
 		return _remember("projeto", _pc.chat_project_update(_target, _project))
-	if _has(text, ["projet", "prazo", "andamento", "quanto falta"]):
-		return _projects(text)
-	if _has(text, ["retomar","continuar","lembra de mim","papo anterior","ultimo assunto"]):
+	# "Prazo" também pode ser uma negociação de tarefa. Só selecionar projetos
+	# se houver um pedido de lista, um número ou uma pergunta sobre a seleção.
+	var project_query := text in ["projeto", "projetos"] or _has(text, ["quais projetos", "quais os projetos", "listar projetos", "lista de projetos", "meus projetos"])
+	if project_query or number > 0 or (_project != "" and text in ["qual o prazo", "prazo", "andamento", "quanto falta", "como esta o andamento", "prazo do projeto"]):
+		return _projects(text, number > 0)
+	if text in ["retomar", "continuar", "lembra de mim", "papo anterior", "ultimo assunto"] and target.mente.get("dialogo", {}).get("topic", "") == "":
 		return _resume()
-	if _word(text,"cafe"):
+	if text == "cafe":
 		return _result("ajuda_cafe", "Para fazer um pedido, diga por exemplo ‘pode buscar café?’", false)
-	if _has(text, ["seu pet", "seu cachorro", "seu gato", "seu time", "seu filho", "sua familia"]):
+	if text in ["seu pet", "seu cachorro", "seu gato", "seu time", "seu filho", "sua familia"]:
 		var key := "time" if text.contains("time") else ("estado_civil" if _has(text,["filho","familia"]) else "pet")
 		if key in target.conhecidos:
 			for fact: Array in target.life_facts():
 				if fact[0] == key:
-					return _remember("conhecido", str(fact[1]))
+					return _remember("conhecido", s._life_line(target, key))
 		return _result("pessoal", "Prefiro não falar disso aqui.", false)
-	if _has(text, ["encerrar", "finalizar"]):
-		return _remember("encerrado", "Até mais. Vou retomar o expediente.", true)
 	# conversa livre: a pessoa responde do jeito dela
 	var turn := s.ai.chat(_target, typed.substr(0, 220))
 	var line := str(turn.get("fala", ""))
@@ -86,9 +115,55 @@ func respond(typed: String) -> Dictionary:
 		return _result("nao_entendi", "Não entendi.", false)
 	if turn.get("intencao", "") == "nada":
 		return _result("nao_entendi", line, bool(turn.get("fim", false)))
-	if target.gone():
-		return _remember(str(turn["intencao"]), line, true)
-	return _remember(str(turn["intencao"]), line, bool(turn.get("fim", false)))
+	return _remember(str(turn["intencao"]), line, target.gone() or bool(turn.get("fim", false)), str(turn.get("feedback", "")))
+
+
+func suggestions() -> Array:
+	var s := _pc.sim
+	var e: Employee = s.by_id.get(_target)
+	if e == null or e.gone():
+		return []
+	if not _next.is_empty():
+		return _next.duplicate()
+	if _work.pending():
+		return _work.suggestions()
+	var options := Dialogue.Continuity.suggestions(s, e).duplicate()
+	if s.breaks.recent(e) and not e.mente.break_memory.resolved:
+		options.push_front(s.breaks.data.chat.ask_prompt)
+		options = options.slice(0,4)
+	if e == s.bonds.dates.host() and s.bonds.dates.available():
+		options.push_front(s.bonds.dates.data.check)
+		return options.slice(0, 4)
+	return options
+
+
+func personal_suggestions(base: Array) -> Array:
+	var s := _pc.sim
+	var e: Employee = s.by_id.get(_target)
+	if e == null or e.gone():
+		return []
+	var b := s.bonds.state(e)
+	var dates := s.bonds.dates
+	var lines: Dictionary = dates.data.personal
+	var choices: Array = base.slice(0, 2)
+	if e.recusou or b.stage in ["boundary","ended","report"]:
+		choices.append(lines.respect if not b.has("respected") else base[-1])
+	elif e == dates.host() and dates.available():
+		choices.append_array([dates.data.check, dates.data.dismiss])
+	elif b.offer != "" or e.mente.get("conversa",{}).get("tema","") != "":
+		choices.append_array(base.slice(2))
+	elif b.stage == "dated":
+		choices.append_array([dates.data.check,lines.dated])
+	elif b.stage == "together":
+		choices.append_array([lines.couple,lines.ask])
+	elif b.stage == "ambiguous":
+		choices.append(lines.clarify)
+	elif b.stage == "interest":
+		choices.append(lines.ask)
+	else:
+		choices.append(base[2])
+		choices.append(lines.friend if s.bonds.committed(e) else lines.intro)
+	return choices
 
 
 func opening() -> String:
@@ -97,28 +172,36 @@ func opening() -> String:
 	return str(ab.get("texto", "")) if ab.get("dito", false) else ""
 
 
+func _cancel() -> void:
+	_requests.pending = ""
+	_next = []
+	_work.cancel()
+
+
 func close() -> void:
+	if _closed:
+		return
+	_closed = true
+	_cancel()
 	_pc.sim.ai.end_chat(_target)
 
 
-func _projects(text: String) -> Dictionary:
+func _record_command(command: Dictionary) -> Dictionary:
+	_next = command.get("choices", []).duplicate()
+	return _remember(command.intent, command.reply, command.get("end", false), command.get("effect", ""), command.get("project",""))
+
+
+func _projects(text: String, selected: bool) -> Dictionary:
 	var rows := ProjectsModule.rows(_pc.sim)
-	var words := text.split(" ", false)
-	var n := -1
-	for i in words.size() - 1:
-		if words[i] == "projeto" and words[i+1].is_valid_int():
-			n = int(words[i+1]) - 1
-			break
-	if n >= 0:
-		if n >= rows.size():
-			return _result("falta_projeto", "Esse número não está na lista de projetos.", false)
-		_project = rows[n]["id"]
-		return _remember("projeto", _project_status())
+	if selected:
+		_next = ["Atualize o projeto", "Delegar entrega", "Como vai a entrega?"]
+		return _remember("projeto", _project_status(), false, "Projeto selecionado")
 	if _has(text, ["prazo", "andamento", "quanto falta"]) and _project != "":
 		return _remember("projeto", _project_status())
 	var labels := PackedStringArray()
 	for i in rows.size():
 		labels.append("%d. %s" % [i + 1, rows[i]["title"]])
+		_next.append("Projeto %d" % (i+1))
 	return _result("lista_projetos", "\n".join(labels) if not labels.is_empty() else "Não há projetos em andamento.", false)
 
 
@@ -147,24 +230,18 @@ func _resume() -> Dictionary:
 	return _result("retomar", "Ainda não temos um assunto de trabalho registrado para retomar.", false)
 
 
-func _remember(intent: String, reply: String, close := false) -> Dictionary:
+func _remember(intent: String, reply: String, close := false, effect := "", project := "") -> Dictionary:
 	var s := _pc.sim
-	s.social.remember_player_chat(_target, s.day, intent, reply, _project if intent == "projeto" else "")
+	s.social.remember_player_chat(_target, s.day, intent, reply, _project if intent == "projeto" else project, _typed, s.clock_text(), effect)
 	s.save_social()
-	return _result(intent, reply, close)
+	var result := _result(intent, reply, close)
+	result.effect = effect
+	result.choices = _next.duplicate()
+	return result
 
 
 static func _result(intent: String, reply: String, close: bool) -> Dictionary:
-	return {"intent": intent, "reply": reply, "end": close}
-
-
-static func _clean(text: String) -> String:
-	var cooked := text.to_lower()
-	for pair: Array in [["á","a"],["â","a"],["ã","a"],["à","a"],["é","e"],["ê","e"],["í","i"],["ó","o"],["ô","o"],["õ","o"],["ú","u"],["ç","c"]]:
-		cooked = cooked.replace(pair[0],pair[1])
-	for punctuation: String in [",",".","?","!",";", "\n","\t"]:
-		cooked = cooked.replace(punctuation," ")
-	return " ".join(cooked.split(" ",false))
+	return {"intent": intent, "reply": reply, "end": close, "effect":"", "choices":[]}
 
 
 static func _has(text: String, phrases: Array) -> bool:

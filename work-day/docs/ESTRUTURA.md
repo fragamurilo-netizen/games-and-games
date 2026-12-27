@@ -40,19 +40,32 @@ em quem viu (`testemunha`).
   só com corte de cena (`SceneCut`), fora de quadro. O banho tem corte de câmera. Nada de nudez ou
   sexo mostrado ou descrito. A opção "Censura com mosaico" (aba Opções) cobre a tela antes do corte.
 
-## RH: contratar, entrevistar, demitir
+## Contratar, entrevistar e demitir
 
-`HrSystem` (`scripts/sim/hr_system.gd`) com regras em `data/rh.json`.
+Abra **Gestão → RH** na barra de ações ou use o balcão do RH. O relógio do escritório
+continua rodando durante a seleção. Para ler as respostas com calma, pause o jogo.
 
-- Folha: pessoas, total do mês e por dia de expediente.
-- Vaga: escolhe o cargo, paga o anúncio, reserva uma mesa livre. Candidatos (gerados pelo mesmo
-  StaffGen do elenco, sempre adultos) chegam em 0 a 2 dias e esperam na recepção.
-- Entrevista: até três perguntas e um tom. Pergunta inadequada e cantada podem virar queixa e
-  baixar a reputação. A entrevista revela habilidade, pretensão e traços.
-- Proposta: chance de aceitar pela pretensão, reputação, fama do chefe e impressão. Aceitou, começa
-  no dia seguinte numa mesa livre e ganha corpo no escritório.
-- Demissão: mostra a estimativa de rescisão (saldo, aviso, férias, 13º, multa do FGTS) e cobra o
-  valor do OfficeSim.
+1. Em **Contratar**, escolha um cargo e confira a faixa salarial. Cada anúncio custa R$ 400
+   e reserva uma mesa. Se o andar estiver cheio, aguarde uma saída ou encerre uma vaga.
+2. O primeiro candidato aparece na hora e os demais em até dois dias. A entrevista permite
+   três perguntas por rodada. Você pode voltar e comparar as transcrições. A experiência é
+   uma estimativa, o candidato pode exagerar e perguntas pessoais podem gerar queixa.
+3. Em **Fazer proposta**, ajuste o valor e confira a chance de aceitação e a projeção da folha.
+   O valor anunciado e a pretensão, quando conhecida, têm atalhos. **Enviar proposta** conclui
+   a negociação. Em caso de aceite, a vaga fecha e a pessoa começa no expediente seguinte.
+   Se todos recusarem ou forem dispensados, a mesa volta a ficar livre.
+4. Em **Equipe**, clique em **Demitir** para revisar a rescisão. O mesmo painel abre na ficha
+   individual. Ele mostra o impacto no caixa e os amigos afetados. A conta simplificada do
+   jogo inclui saldo, férias, aviso, 13º e multa. A opção de justa causa exige confissão.
+   Escolha como comunicar e confirme ou cancele. Fechar a conversa de demissão sem concluir
+   também preserva o contrato.
+5. A saída tira a pessoa da folha e libera a estação. Quem está no escritório caminha até
+   a saída. Os colegas reagem e a pessoa pode abrir um processo.
+
+As regras ficam em `data/rh.json`. O `OfficeSim` mantém um único `HrSystem` para a ficha, eventos,
+conversas e o painel de gestão. A ponte chama `on_next_day()` depois de `sim.next_day()`. Rode
+`--tool=hr_flow_test` para testar as decisões e a folha, e `--tool=staff_transition_test` para
+verificar os corpos, objetos pessoais e permissões no PC das três empresas.
 
 ## Ganchos para a IA dos NPCs (frente 2)
 
@@ -81,8 +94,9 @@ somar reação e fala por cima.
 ## Salvamento
 
 `Campanha.save_game()` junta RH, objetos e casa (cada sistema se registra com `Campanha.register`).
-Falta o OfficeSim (elenco, relações, projetos, dinheiro) entrar no save para dar para continuar
-uma partida inteira; por isso o painel ainda não tem botão de carregar.
+O RH guarda a folha, saídas, admissões, vagas, transcrições, propostas, dia e caixa. O estado
+completo da simulação, incluindo horários, relações e projetos, ainda precisa entrar no
+salvamento. Por isso o painel ainda não permite retomar uma partida inteira.
 
 ## Próximos passos
 

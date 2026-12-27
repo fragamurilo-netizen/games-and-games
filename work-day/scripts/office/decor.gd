@@ -38,7 +38,7 @@ static func build(b: OfficeBuilder) -> void:
 			continue
 		# ar-condicionado no alto da parede mais comprida (mais de um no salão)
 		var n_ac := clampi(int(_longest(list[0]) / 9.0) + 1, 1, 3) if room == "O" else 1
-		_ac(mb, list[0], n_ac, h)
+		_ac(b, mb, list[0], n_ac, h)
 		# relógio, mural (copa) e quadros
 		var is_copa := name.contains("Copa") or name.contains("Refeit")
 		var clock_done := false
@@ -67,6 +67,7 @@ static func build(b: OfficeBuilder) -> void:
 			if n_art <= 0 and clock_done:
 				break
 	_doors(b, mb, l)
+	preload("res://scripts/office/office_identity.gd").new().build(l, mb, b.ctx.identity)
 	_entrance(b, mb, l, by_room, rng)
 	b._mi(mb.commit(), "Detalhes", true)
 
@@ -231,7 +232,7 @@ static func _clock(mb: MeshBatch, f: Dictionary, along: float, y: float) -> void
 	mb.cyl(rot * Transform3D(Basis.IDENTITY, Vector3(0, 0.042, 0)), 0.012, 0.012, 0.01, dark, Color.WHITE, 10)
 
 
-static func _ac(mb: MeshBatch, f: Dictionary, n: int, h: float) -> void:
+static func _ac(b: OfficeBuilder, mb: MeshBatch, f: Dictionary, n: int, h: float) -> void:
 	## Split de parede: corpo branco, aleta embaixo e o dreno descendo pela parede.
 	var length := _longest(f)
 	if length < 1.2:
@@ -245,8 +246,17 @@ static func _ac(mb: MeshBatch, f: Dictionary, n: int, h: float) -> void:
 		var at := iv.x + (iv.y - iv.x) * (k + 1.0) / (n + 1.0)
 		var xf := Transform3D(basis(f), point(f, at, h - 0.42, 0.11))
 		mb.rbox(xf, Vector3(0.95, 0.3, 0.22), 0.05, white)
-		mb.box(xf * Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0, -0.12, 0.1)), Vector3(0.82, 0.01, 0.06), _m({"p": "liso", "a": "#dfe2e2", "r": 0.4}))
-		mb.box(xf * Transform3D(Basis.IDENTITY, Vector3(0.3, 0.06, 0.111)), Vector3(0.05, 0.012, 0.002), _m({"p": "liso", "a": "#2ecc71", "e": 1.0, "ec": "#2ecc71"}))
+		mb.box(xf.translated_local(Vector3(0, -0.108, 0.104)), Vector3(0.81, 0.056, 0.012), _m({"p":"liso", "a":"#273339"}))
+		# A aleta fecha a saída e o LED apaga quando a sala perde refrigeração.
+		var vane := MeshBatch.new()
+		vane.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.033, 0)), Vector3(0.83, 0.066, 0.011), white)
+		var flap := b._mi(vane.commit(), "Aleta", true)
+		flap.transform = xf.translated_local(Vector3(0, -0.14, 0.118))
+		var led := MeshBatch.new()
+		led.box(Transform3D(Basis.IDENTITY, Vector3(0.3, 0.06, 0.112)), Vector3(0.055, 0.014, 0.004), _m({"p":"liso", "a":"#2ecc71", "e":1.0, "ec":"#2ecc71"}))
+		var lamp := b._mi(led.commit(), "IndicadorAr", true)
+		lamp.transform = xf
+		b.objects.register_ac(xf, f.room, flap, lamp)
 		mb.box(xf * Transform3D(Basis.IDENTITY, Vector3(0.32, -0.5, -0.07)), Vector3(0.05, 0.75, 0.04), white)
 
 
@@ -314,7 +324,8 @@ static func _doors(b: OfficeBuilder, mb: MeshBatch, l: OfficeLayout) -> void:
 				var lbl := Label3D.new()
 				lbl.text = name
 				lbl.font_size = 44
-				lbl.pixel_size = 0.0022 if name.length() < 18 else 0.0016
+				var width := ThemeDB.fallback_font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, lbl.font_size).x
+				lbl.pixel_size = minf(0.0018, (0.46 if glass else 0.32) / maxf(1.0, width))
 				lbl.outline_size = 0
 				lbl.modulate = Color(0.93, 0.93, 0.9)
 				lbl.shaded = false

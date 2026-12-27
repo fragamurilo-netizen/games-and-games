@@ -301,14 +301,54 @@
   "Sexta tem happy hour?",
   "Viu o que o chefe fez?"
  ],
+ "chegada.agencia":["Bom dia, criação. Hoje eu vim com uma ideia.", "Bom dia. Alguém já abriu a pasta de referências?"],
+ "chegada.advocacia":["Bom dia. Como tá a pauta de hoje?", "Bom dia a todos. Tem reunião cedo?"],
+ "chegada.atendimento":["Bom dia. Como tá a fila?", "Cheguei, gente. Vou só acertar o fone."],
+ "saida.agencia":["Vou nessa. Hoje eu não quero ver mais nenhuma tela.", "Até amanhã. Se eu tiver uma ideia no caminho, anoto."],
+ "saida.advocacia":["Boa noite. Amanhã eu confiro a agenda cedo.", "Vou indo. Bom descanso a todos."],
+ "saida.atendimento":["Até amanhã, pessoal. Boa sorte pro próximo turno.", "Hoje eu vou pra casa ouvindo só o silêncio."],
+ "cafe.agencia":["Esse café tem a cor exata que eu tava procurando.", "Vou pensar no título depois do primeiro gole."],
+ "cafe.advocacia":["Esse café aqui dispensa defesa.", "Vou deixar a xícara bem longe dos papéis."],
+ "cafe.atendimento":["Um café sem ninguém falar no meu ouvido. Que luxo.", "Vou aproveitar enquanto a voz aguenta."],
+ "almoco.atendimento":["Primeira garfada sem o fone. Melhor hora do turno.", "Agora só atendo se for pra oferecer sobremesa."],
+ "almoco.advocacia":["Trouxe almoço e deixei as pastas bem longe.", "Intervalo. Sem discutir prazo, por favor."],
+ "almoco.agencia":["Essa marmita merecia uma foto.", "A melhor combinação de cores do dia tá no prato."],
+ "chegada.sleepy":["Bom dia. Dormi mal, mas cheguei.", "Café primeiro. Bom dia depois.", "Tem alguém mais com esse sono todo?"],
+ "chegada.independence":["Dia. Vou pôr o fone um pouco."],
+ "chegada.influence":["Bom dia! Quem precisa falar comigo primeiro?"],
+ "chegada.listen":["Oi, gente. Como vocês estão hoje?"],
+ "chegada.clarity":["Bom dia! Antes de tudo, deixa eu abrir minha lista."],
+ "saida.late":["Agora sim. Achei que ia dormir aqui.", "Até que enfim. Vou direto pra cama."],
+ "saida.pace":["Por hoje chega. Até amanhã."],
+ "saida.respect":["Boa noite. Amanhã a gente conversa com calma."],
+ "almoco.pay":["Hoje a marmita salvou meu bolso."],
+ "almoco.listen":["Ainda tem lugar nessa mesa?"],
+ "cafe.study":["O segredo desse café é a medida ou a coragem?"],
+ "cafe.credit":["Modéstia à parte, meu café também fica bom."],
  "cafe": [
   "Café é a única coisa que me mantém vivo(a).",
   "Quem fez esse café?",
-  "Mais um."
+  "Mais um.",
+  "Tá quente. Hoje eu acertei a hora.",
+  "Sem açúcar… ou só um pouquinho.",
+  "Eu vim pelo cheiro.",
+  "Só meia xícara dessa vez.",
+  "Tinha esquecido como é bom tomar café quente.",
+  "Vou esperar esfriar. Da última vez eu me queimei.",
+  "Alguém viu a colher?",
+  "O primeiro gole é sempre o melhor."
  ],
  "almoco": [
   "Hoje o bandejão está melhor.",
-  "Quem vai querer sobremesa?"
+  "Quem vai querer sobremesa?",
+  "Guarda um lugarzinho pra mim?",
+  "Deixa eu abrir isso antes que esfrie.",
+  "Era o que eu queria comer hoje.",
+  "Alguém tem um guardanapo sobrando?",
+  "Quem trouxe essa coisa cheirosa?",
+  "Opa, quase esqueci o garfo.",
+  "Vou comer devagar hoje.",
+  "Dez minutos sem olhar o celular. Vou tentar."
  ],
  "trabalho": [
   "Quem mexeu no meu arquivo?",
@@ -324,11 +364,27 @@
  "chegada": [
   "Bom dia!",
   "Bom dia, gente.",
-  "Que trânsito..."
+  "Cheguei. O elevador parou em todos os andares.",
+  "Oi, pessoal. Tudo certo?",
+  "Dia! Tem café passado?",
+  "Bom dia pra quem já acordou.",
+  "Opa, licença. Bom dia.",
+  "Tudo bem por aqui?",
+  "Quase entrei no andar errado.",
+  "Gente, que vento lá fora.",
+  "Bom dia. Vou só deixar minhas coisas."
  ],
  "saida": [
   "Até amanhã!",
   "Fui!",
-  "Tchau, gente."
+  "Tchau, gente.",
+  "Até mais, pessoal. Bom descanso.",
+  "Vou nessa. Se cuidem, viu?",
+  "Tô de saída. Até amanhã.",
+  "Partiu casa.",
+  "Opa, minha hora. Até mais!",
+  "Peguei tudo? Chave, celular… fui.",
+  "Vou correr que eu ainda tenho chão.",
+  "Indo embora. Boa noite pra quem fica."
  ]
 }

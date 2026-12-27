@@ -1,0 +1,109 @@
+{
+  "settings": {
+    "window_min": 80,
+    "delay_min": 95,
+    "first_day_min": 170,
+    "request_gap_min": 120,
+    "request_weight": "0.24 + t_ambicao * 0.30 + t_sociabilidade * 0.24 + p_confia * 0.3 - p_medo * 0.4",
+    "priority": "1.1 + t_disciplina * 0.25 + motivacao * 0.18 + sinal_verde * 1.1",
+    "welcome": "t_empatia * 1.4 + t_sociabilidade * 0.7 + habilidade * 0.5 + colega_area * 0.45 - estresse * 0.5 - distancia * 0.025",
+    "welcome_bonus": 2.45
+  },
+  "styles": {
+    "independence": {
+      "title":"Autonomia", "goal":"Ter margem para decidir como executar as entregas.",
+      "approach":"Prefere uma meta clara e espaço para resolver. Reage mal à supervisão constante.",
+      "likes":"elogiar", "dislikes":"mandar_trabalhar", "bias":{"trabalhar":0.19,"reuniao_rapida":-0.31},
+      "voice":"Prefiro receber a meta e organizar a execução do meu jeito.", "proposal":"Posso ficar um tempo sem interrupções na minha mesa?",
+      "activity":"trabalhar", "time":"14:15", "welcome":"Me mostra onde começo e depois deixa que eu tento."
+    },
+    "influence": {
+      "title":"Liderança", "goal":"Assumir mais responsabilidade nas decisões da equipe.",
+      "approach":"Quer participar das decisões. Valoriza promoção e se incomoda com ordens fora da função.",
+      "likes":"promover", "dislikes":"mandar_cafe", "bias":{"reuniao_rapida":0.41,"trabalhar":0.05},
+      "voice":"Gosto de definir os próximos passos com a equipe na sala.", "proposal":"Posso puxar a próxima discussão da equipe?",
+      "activity":"reuniao_rapida", "time":"10:25", "welcome":"Quem costuma decidir a ordem das entregas aqui?"
+    },
+    "credit": {
+      "title":"Reconhecimento", "goal":"Ter a própria contribuição reconhecida pela equipe.",
+      "approach":"Ganha motivação com elogios em público. Uma humilhação pública pesa mais.",
+      "likes":"elogiar_publico", "dislikes":"humilhar", "bias":{"reuniao_rapida":0.23,"conversar":0.12},
+      "voice":"Quando mostro o que fiz e ouço a equipe, sei o que vale repetir.", "proposal":"Posso apresentar uma entrega minha na sala?",
+      "activity":"reuniao_rapida", "time":"15:10", "welcome":"Como o pessoal apresenta o resultado do trabalho aqui?"
+    },
+    "listen": {
+      "title":"Escuta ativa", "goal":"Criar espaço para os colegas trocarem experiências.",
+      "approach":"Valoriza conversas honestas e prefere preservar a privacidade de colegas.",
+      "likes":"conversar", "dislikes":"fofoca", "bias":{"conversar":0.24,"enrolar":-0.13},
+      "voice":"Eu entendo melhor o problema quando escuto quem está na linha de frente.", "proposal":"Posso conversar uns minutos com o pessoal?",
+      "activity":"conversar", "time":"11:20", "welcome":"Pode me apresentar a quem trabalha comigo?"
+    },
+    "clarity": {
+      "title":"Organização", "goal":"Saber o que vem primeiro e evitar retrabalho.",
+      "approach":"Prefere alinhamentos curtos. Ameaças prejudicam sua concentração.",
+      "likes":"conversar", "dislikes":"ameacar", "bias":{"imprimir":0.26,"enrolar":-0.12},
+      "voice":"Com uma lista de prioridades eu consigo seguir sem ficar perguntando.", "proposal":"Posso imprimir a lista de prioridades do turno?",
+      "activity":"imprimir", "time":"09:40", "welcome":"Qual é a primeira coisa que eu preciso conferir ao chegar?"
+    },
+    "pace": {
+      "title":"Ritmo previsível", "goal":"Concluir as pendências dentro do turno.",
+      "approach":"Valoriza o respeito aos horários. Pedidos de hora extra aumentam a tensão.",
+      "likes":"folga", "dislikes":"hora_extra", "bias":{"almocar":0.21,"almocar_fora":-0.12},
+      "voice":"Prefiro planejar o fim do dia de manhã. Assim consigo entregar e sair no horário.", "proposal":"Posso manter meu intervalo na copa?",
+      "activity":"almocar", "time":"12:10", "welcome":"Você sabe me dizer como funcionam os horários de pausa?"
+    },
+    "respect": {
+      "title":"Respeito no trabalho", "goal":"Manter o equilíbrio mesmo com prazos apertados.",
+      "approach":"Prefere retornos em particular. Gritos e insultos agravam o estresse.",
+      "likes":"elogiar", "dislikes":"xingar", "bias":{"agua":0.24,"descansar":0.18},
+      "voice":"Se houver algo pra corrigir, fala comigo em particular. Assim eu consigo ouvir.", "proposal":"Posso fazer uma pausa curta pra beber água?",
+      "activity":"agua", "time":"15:05", "welcome":"Com quem posso falar em particular se eu travar?"
+    },
+    "study": {
+      "title":"Aprendizagem", "goal":"Desenvolver repertório com os colegas mais experientes.",
+      "approach":"Quer retorno sobre o que fez. Cobranças sem orientação geram insegurança.",
+      "likes":"elogiar", "dislikes":"cobrar", "bias":{"conversar":0.16,"imprimir":0.17},
+      "voice":"Com um exemplo concreto eu pego o jeito e consigo fazer a próxima entrega.", "proposal":"Posso conferir uma dúvida com alguém da equipe?",
+      "activity":"conversar", "time":"14:40", "welcome":"Você me mostra um exemplo de uma entrega boa daqui?"
+    },
+    "pay": {
+      "title":"Retorno financeiro", "goal":"Ganhar previsibilidade financeira com bons resultados.",
+      "approach":"Valoriza bônus concretos e reage com intensidade a cortes salariais.",
+      "likes":"bonus", "dislikes":"cortar_salario", "bias":{"trabalhar":0.13,"imprimir":0.10},
+      "voice":"Eu gosto de saber o que conta no resultado antes de começar.", "proposal":"Posso separar um tempo pra conferir o que já entreguei?",
+      "activity":"trabalhar", "time":"16:00", "welcome":"Como é que a equipe acompanha as metas do mês?"
+    }
+  },
+  "history": {
+    "ser promov":"influence", "estabilidade":"clarity", "próprio negócio":"independence",
+    "que não grite":"respect", "sair no horário":"pace", "pelo salário":"pay",
+    "quer aprender":"study", "ser reconhecid":"credit", "intercâmbio":"pay", "mudar de área":"study"
+  },
+  "traits": {"empatia":"listen","disciplina":"clarity","sociabilidade":"listen","ambicao":"influence","orgulho":"independence","etica":"respect","lealdade":"pace"},
+  "preferences": {
+    "cafe":"Pausa para café", "agua":"Pausa para água", "almocar":"Almoço na copa",
+    "almocar_fora":"Almoço fora", "reuniao_rapida":"Reunião curta", "trabalhar":"Bloco de concentração",
+    "descansar":"Descanso sem interrupções", "conversar":"Troca com colegas", "imprimir":"Conferência em papel"
+  },
+  "reasons": {
+    "away":"Fora do escritório.", "leaving":"Fim do expediente.", "busy":"Conversando com a chefia.",
+    "approach":"Quer propor um ajuste à própria rotina.", "welcome":"Quer conhecer a equipe e aprender como o trabalho funciona.",
+    "review":"Procura ajuda de alguém com mais experiência.", "support":"Quer oferecer apoio a um colega.",
+    "agreed":"A chefia deu espaço para a rotina de hoje.", "habit":"É o horário que prefere para esta atividade.",
+    "task":"Tem uma entrega combinada com a chefia.", "schedule":"Reservou este horário na agenda.",
+    "work":"Está acompanhando o ritmo das entregas.", "need":"Está atendendo a uma necessidade pessoal.",
+    "social":"Quer trocar ideias com os colegas.", "recharge":"Faz uma pausa para recuperar energia.",
+    "visitor":"Conversa marcada com a chefia.", "available":"Aguardando a próxima atividade."
+  },
+  "reactions": {
+    "positive":{"motivacao":3,"simpatia":2},
+    "negative":{"estresse":3,"simpatia":-2},
+    "routine":{"estresse":-1.5,"humor":1},
+    "approved":{"motivacao":3,"simpatia":2},
+    "declined":{"satisfacao":-2},
+    "positive_note":"A chefia respeitou seu jeito de trabalhar.",
+    "negative_note":"A forma de cobrança contrariou suas preferências.",
+    "approved_note":"A chefia aprovou seu pedido de hoje.",
+    "declined_note":"A chefia recusou o ajuste de hoje."
+  }
+}

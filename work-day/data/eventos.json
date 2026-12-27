@@ -8475,5 +8475,3606 @@
    "kind": "atento",
    "toward": "a"
   }
+ },
+ {
+  "id": "wdx_v3_ag_rain",
+  "titulo": "Chuva no dia da diária",
+  "texto": "O caminhão da produção já está na rua. A praça alagou. {a} achou um estúdio livre até meio-dia e {b} quer filmar da janela da padaria, com a chuva no fundo.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   8.5,
+   10.75
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina + habilidade - 0.8",
+   "b": "t_ambicao - 0.33"
+  },
+  "escolhas": [
+   {
+    "texto": "Alugar o estúdio até o almoço (R$ 1.800)",
+    "resultado": "A equipe secou os equipamentos e entregou a diária num cenário coberto.",
+    "efeitos": [
+     {
+      "dinheiro": -1800
+     },
+     {
+      "progresso": 4
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A equipe secou os equipamentos e entregou a diária num cenário coberto."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A equipe secou os equipamentos e entregou a diária num cenário coberto."
+     }
+    ],
+    "requer": "dinheiro >= 1.8"
+   },
+   {
+    "texto": "Pedir autorização à padaria e mudar o roteiro",
+    "resultado": "O reflexo na vitrine virou a abertura. {a} e {b} passaram a manhã adaptando o resto.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "motivacao": 9.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 5.0
+     },
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O reflexo na vitrine virou a abertura. {a} e {b} passaram a manhã adaptando o resto."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O reflexo na vitrine virou a abertura. {a} e {b} passaram a manhã adaptando o resto."
+     }
+    ]
+   },
+   {
+    "texto": "Negociar outra data para a praça",
+    "resultado": "A marca manteve a ideia da praça e cedeu um dia. Perdeu a reserva de lançamento.",
+    "efeitos": [
+     {
+      "prazo": 1
+     },
+     {
+      "reputacao": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A marca manteve a ideia da praça e cedeu um dia. Perdeu a reserva de lançamento."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A marca manteve a ideia da praça e cedeu um dia. Perdeu a reserva de lançamento."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "weigh",
+   "reply": "idea",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_ag_voice",
+  "titulo": "A voz que ficou na guia",
+  "texto": "A cliente adorou a voz do comercial. {a} lembra que era só um teste de {b}, gravado no celular. A proposta que chegou não prevê cachê de voz.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_etica - 0.35",
+   "b": "t_orgulho - 0.4"
+  },
+  "escolhas": [
+   {
+    "texto": "Oferecer a {b} cachê e contrato de uso (R$ 950)",
+    "resultado": "{b} aceitou a nova gravação e recebeu pelo uso da voz. {a} levou o contrato para a produção.",
+    "efeitos": [
+     {
+      "dinheiro": -950
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 6.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": 10.0
+      }
+     },
+     {
+      "estilo": 1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{b} aceitou a nova gravação e recebeu pelo uso da voz. {a} levou o contrato para a produção."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{b} aceitou a nova gravação e recebeu pelo uso da voz. {a} levou o contrato para a produção."
+     }
+    ],
+    "requer": "dinheiro >= 0.95"
+   },
+   {
+    "texto": "Gravar com o elenco que já foi contratado",
+    "resultado": "O elenco retomou o texto. O segundo teste tirou o comercial da fila de hoje.",
+    "efeitos": [
+     {
+      "progresso": -3
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O elenco retomou o texto. O segundo teste tirou o comercial da fila de hoje."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O elenco retomou o texto. O segundo teste tirou o comercial da fila de hoje."
+     }
+    ]
+   },
+   {
+    "texto": "Testar uma versão sem locução",
+    "resultado": "{b} tirou a voz da guia e propôs uma cartela final. O cliente quer ver outra montagem.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "motivacao": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{b} tirou a voz da guia e propôs uma cartela final. O cliente quer ver outra montagem."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{b} tirou a voz da guia e propôs uma cartela final. O cliente quer ver outra montagem."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "stop",
+   "reply": "hesitate",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_ag_colour",
+  "titulo": "O verde saiu marrom",
+  "texto": "{a} abriu a primeira caixa de cartazes. A cor da marca sumiu na impressão. {b} ainda consegue segurar a saída das outras caixas, mas a equipe de rua está esperando.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   18.5
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.38",
+   "b": "t_disciplina - 0.3"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar a tiragem expressa com prova de cor (R$ 1.320)",
+    "resultado": "A prova foi aprovada na gráfica e a equipe distribuiu os cartazes novos a tempo.",
+    "efeitos": [
+     {
+      "dinheiro": -1320
+     },
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A prova foi aprovada na gráfica e a equipe distribuiu os cartazes novos a tempo."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A prova foi aprovada na gráfica e a equipe distribuiu os cartazes novos a tempo."
+     }
+    ],
+    "requer": "dinheiro >= 1.32"
+   },
+   {
+    "texto": "Ficar só com as peças digitais nesta etapa",
+    "resultado": "O cliente aceitou estrear sem cartaz. A marca perdeu espaço nos pontos de venda.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "reputacao": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O cliente aceitou estrear sem cartaz. A marca perdeu espaço nos pontos de venda."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O cliente aceitou estrear sem cartaz. A marca perdeu espaço nos pontos de venda."
+     }
+    ]
+   },
+   {
+    "texto": "Montar uma peça em preto e branco com a gráfica",
+    "resultado": "{a} e {b} viraram a tarde ajustando contraste e fecharam uma peça que a marca aprovou.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -6.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 6.0
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} e {b} viraram a tarde ajustando contraste e fecharam uma peça que a marca aprovou."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} e {b} viraram a tarde ajustando contraste e fecharam uma peça que a marca aprovou."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "stop",
+   "reply": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_ag_alttxt",
+  "titulo": "O leitor só diz “imagem”",
+  "texto": "{a} testou a promoção com um leitor de tela. O cupom e a validade só aparecem na arte. {b} já separou todas as peças com o mesmo problema.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_empatia - 0.3",
+   "b": "habilidade + t_disciplina - 0.75"
+  },
+  "escolhas": [
+   {
+    "texto": "Contratar revisão de acessibilidade do lote (R$ 780)",
+    "resultado": "O lote voltou com descrições e cupons em texto. {a} incluiu o teste na entrega.",
+    "efeitos": [
+     {
+      "dinheiro": -780
+     },
+     {
+      "reputacao": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O lote voltou com descrições e cupons em texto. {a} incluiu o teste na entrega."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O lote voltou com descrições e cupons em texto. {a} incluiu o teste na entrega."
+     }
+    ],
+    "requer": "dinheiro >= 0.78"
+   },
+   {
+    "texto": "Colocar os dados na legenda de cada publicação",
+    "resultado": "{b} revisou as legendas uma a uma e manteve o lançamento da promoção.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -7.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{b} revisou as legendas uma a uma e manteve o lançamento da promoção."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{b} revisou as legendas uma a uma e manteve o lançamento da promoção."
+     }
+    ]
+   },
+   {
+    "texto": "Pedir mais um dia para testar a navegação completa",
+    "resultado": "O cliente adiou o disparo. {a} e {b} conseguiram usar o cupom até o fim da compra.",
+    "efeitos": [
+     {
+      "prazo": 1
+     },
+     {
+      "progresso": -3
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 5.0
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O cliente adiou o disparo. {a} e {b} conseguiram usar o cupom até o fim da compra."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O cliente adiou o disparo. {a} e {b} conseguiram usar o cupom até o fim da compra."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "idea",
+   "reply": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_ag_gig",
+  "titulo": "O freela que apareceu na reunião",
+  "texto": "O cliente mostrou uma referência. {a} reconheceu uma arte que fez por fora, meses antes de entrar na agência. {b} quer levar a ideia adiante, mas os direitos ficaram com o primeiro contratante.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_ambicao - 0.3",
+   "b": "t_lealdade - 0.3"
+  },
+  "escolhas": [
+   {
+    "texto": "Comprar licença com o titular da arte (R$ 1.450)",
+    "resultado": "A agência negociou a licença e registrou o crédito de {a} no projeto.",
+    "efeitos": [
+     {
+      "dinheiro": -1450
+     },
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A agência negociou a licença e registrou o crédito de {a} no projeto."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A agência negociou a licença e registrou o crédito de {a} no projeto."
+     }
+    ],
+    "requer": "dinheiro >= 1.45"
+   },
+   {
+    "texto": "Dar a {a} a direção de uma ideia inédita",
+    "resultado": "{a} voltou à prancheta e {b} teve de refazer o cronograma da campanha.",
+    "efeitos": [
+     {
+      "progresso": -3
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 10.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} voltou à prancheta e {b} teve de refazer o cronograma da campanha."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} voltou à prancheta e {b} teve de refazer o cronograma da campanha."
+     }
+    ]
+   },
+   {
+    "texto": "Seguir com a segunda proposta de {b}",
+    "resultado": "A peça antiga ficou fora da entrega. {a} queria ter participado da decisão.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": -4.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": -2.0
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A peça antiga ficou fora da entrega. {a} queria ter participado da decisão."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A peça antiga ficou fora da entrega. {a} queria ter participado da decisão."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "hesitate",
+   "reply": "weigh",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_ag_billboard",
+  "titulo": "De dentro do ônibus",
+  "texto": "{b} mandou uma foto do painel recém-instalado. O abrigo do ponto esconde a data do show. {a} diz que o único espaço livre fica do outro lado do bairro.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   18.5
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina - 0.38",
+   "b": "t_sociabilidade - 0.35"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar a troca por um painel mais alto (R$ 1.200)",
+    "resultado": "A data ficou à vista de quem espera o ônibus. A produtora aprovou a nova foto.",
+    "efeitos": [
+     {
+      "dinheiro": -1200
+     },
+     {
+      "reputacao": 2
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "humor": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A data ficou à vista de quem espera o ônibus. A produtora aprovou a nova foto."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A data ficou à vista de quem espera o ônibus. A produtora aprovou a nova foto."
+     }
+    ],
+    "requer": "dinheiro >= 1.2"
+   },
+   {
+    "texto": "Usar o espaço livre do pacote",
+    "resultado": "A data ficou legível. {a} teve de explicar por que o painel saiu da rua do show.",
+    "efeitos": [
+     {
+      "progresso": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 5.0
+      }
+     },
+     {
+      "reputacao": -1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A data ficou legível. {a} teve de explicar por que o painel saiu da rua do show."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A data ficou legível. {a} teve de explicar por que o painel saiu da rua do show."
+     }
+    ]
+   },
+   {
+    "texto": "Pedir ao veículo uma faixa de correção",
+    "resultado": "O veículo cobriu a impressão da faixa. {a} e {b} refizeram a montagem para caber no alto.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 5.0
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O veículo cobriu a impressão da faixa. {a} e {b} refizeram a montagem para caber no alto."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O veículo cobriu a impressão da faixa. {a} e {b} refizeram a montagem para caber no alto."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "weigh",
+   "reply": "discorda",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v3_ag_live",
+  "titulo": "O ensaio saiu ao vivo",
+  "texto": "{a} achou que a transmissão era privada. Quarenta pessoas viram o ensaio antes de {b} cortar o sinal. Uma delas perguntou se o preço no quadro já está valendo.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.4",
+   "b": "t_sociabilidade - 0.4"
+  },
+  "escolhas": [
+   {
+    "texto": "Abrir um plantão para explicar a oferta (R$ 640)",
+    "resultado": "O plantão esclareceu a data de abertura e avisou a marca sobre o ensaio público.",
+    "efeitos": [
+     {
+      "dinheiro": -640
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O plantão esclareceu a data de abertura e avisou a marca sobre o ensaio público."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O plantão esclareceu a data de abertura e avisou a marca sobre o ensaio público."
+     }
+    ],
+    "requer": "dinheiro >= 0.64"
+   },
+   {
+    "texto": "Pedir que a marca responda agora em seu perfil",
+    "resultado": "A marca publicou a data correta, mas cobrou a agência pela confusão.",
+    "efeitos": [
+     {
+      "reputacao": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 6.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A marca publicou a data correta, mas cobrou a agência pela confusão."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A marca publicou a data correta, mas cobrou a agência pela confusão."
+     }
+    ]
+   },
+   {
+    "texto": "Antecipar a apresentação com a aprovação da marca",
+    "resultado": "A marca topou. {a} e {b} tiveram menos tempo para ensaiar e fechar o material.",
+    "efeitos": [
+     {
+      "prazo": -1
+     },
+     {
+      "reputacao": 2
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "medo": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A marca topou. {a} e {b} tiveram menos tempo para ensaiar e fechar o material."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A marca topou. {a} e {b} tiveram menos tempo para ensaiar e fechar o material."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "stop",
+   "reply": "surpreso",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v3_ag_pitch",
+  "titulo": "O desenho no verso da conta",
+  "texto": "A ideia que ganhou a concorrência nasceu no almoço. {a} desenhou o conceito no verso de uma conta. {b} montou a apresentação e recebeu o convite para contar a história num festival.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "t_orgulho - 0.3",
+   "b": "t_ambicao - 0.3"
+  },
+  "escolhas": [
+   {
+    "texto": "Mandar a dupla ao festival (R$ 2.100)",
+    "resultado": "Os dois nomes entraram na programação. {a} levou a conta original para o palco.",
+    "efeitos": [
+     {
+      "dinheiro": -2100
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 8.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": 6.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 7.0
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "Os dois nomes entraram na programação. {a} levou a conta original para o palco."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "Os dois nomes entraram na programação. {a} levou a conta original para o palco."
+     }
+    ],
+    "requer": "dinheiro >= 2.1"
+   },
+   {
+    "texto": "Manter {b} e incluir o desenho nos créditos",
+    "resultado": "O desenho abriu a apresentação de {b}. {a} ainda queria contar a própria parte.",
+    "efeitos": [
+     {
+      "alvo": "b",
+      "estado": {
+       "motivacao": 7.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": -3.0
+      }
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O desenho abriu a apresentação de {b}. {a} ainda queria contar a própria parte."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O desenho abriu a apresentação de {b}. {a} ainda queria contar a própria parte."
+     }
+    ]
+   },
+   {
+    "texto": "Recusar o palco e gravar uma conversa interna",
+    "resultado": "A agência ouviu a dupla no almoço. {b} sentiu falta da chance de falar no festival.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "motivacao": 3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "simpatia": -7.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A agência ouviu a dupla no almoço. {b} sentiu falta da chance de falar no festival."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A agência ouviu a dupla no almoço. {b} sentiu falta da chance de falar no festival."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "idea",
+   "reply": "hesitate",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v3_cc_echo",
+  "titulo": "Uma voz na linha vizinha",
+  "texto": "Duas pessoas reclamaram de ouvir outra conversa no fundo. {a} repetiu o teste com {b} e o vazamento só apareceu nas baias junto à janela.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   8.5,
+   10.75
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "t_disciplina - 0.34",
+   "b": "habilidade - 0.4"
+  },
+  "escolhas": [
+   {
+    "texto": "Alugar um conjunto de headsets de reserva (R$ 820)",
+    "resultado": "O áudio voltou limpo no teste. As baias foram liberadas após a conferência.",
+    "efeitos": [
+     {
+      "dinheiro": -820
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -6.0
+      }
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O áudio voltou limpo no teste. As baias foram liberadas após a conferência."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O áudio voltou limpo no teste. As baias foram liberadas após a conferência."
+     }
+    ],
+    "requer": "dinheiro >= 0.82"
+   },
+   {
+    "texto": "Isolar as baias e transferir chamadas à equipe livre",
+    "resultado": "As conversas ficaram protegidas. Quem assumiu a fila ficou com menos tempo entre ligações.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "estresse": 4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "As conversas ficaram protegidas. Quem assumiu a fila ficou com menos tempo entre ligações."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "As conversas ficaram protegidas. Quem assumiu a fila ficou com menos tempo entre ligações."
+     }
+    ]
+   },
+   {
+    "texto": "Passar esse grupo para o atendimento por texto",
+    "resultado": "A equipe atendeu por escrito até o reparo. {a} ajudou {b} a organizar as primeiras conversas.",
+    "efeitos": [
+     {
+      "reputacao": -1
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 6.0
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "motivacao": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A equipe atendeu por escrito até o reparo. {a} ajudou {b} a organizar as primeiras conversas."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A equipe atendeu por escrito até o reparo. {a} ajudou {b} a organizar as primeiras conversas."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "stop",
+   "reply": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_cc_silence",
+  "titulo": "Sessenta segundos de silêncio",
+  "texto": "{a} ficou na linha enquanto uma senhora procurava os óculos. A auditoria descontou pontos por um minuto de silêncio. {b} encontrou outras chamadas com a mesma justificativa.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_empatia - 0.35",
+   "b": "t_disciplina - 0.3"
+  },
+  "escolhas": [
+   {
+    "texto": "Financiar uma segunda escuta independente (R$ 560)",
+    "resultado": "A revisão devolveu os pontos nas chamadas em que o cliente pediu tempo.",
+    "efeitos": [
+     {
+      "dinheiro": -560
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 8.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "respeito": 2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A revisão devolveu os pontos nas chamadas em que o cliente pediu tempo."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A revisão devolveu os pontos nas chamadas em que o cliente pediu tempo."
+     }
+    ],
+    "requer": "dinheiro >= 0.56"
+   },
+   {
+    "texto": "Pedir revisão de toda a amostra à dupla",
+    "resultado": "{a} e {b} documentaram as pausas justificadas. A fila de auditoria cresceu.",
+    "efeitos": [
+     {
+      "progresso": -3
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 6.0
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} e {b} documentaram as pausas justificadas. A fila de auditoria cresceu."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} e {b} documentaram as pausas justificadas. A fila de auditoria cresceu."
+     }
+    ]
+   },
+   {
+    "texto": "Contestar só a chamada que já tem protocolo",
+    "resultado": "A nota de {a} voltou ao normal. {b} recebeu perguntas sobre as outras avaliações.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 5.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "satisfacao": -1.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A nota de {a} voltou ao normal. {b} recebeu perguntas sobre as outras avaliações."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A nota de {a} voltou ao normal. {b} recebeu perguntas sobre as outras avaliações."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "hesitate",
+   "reply": "weigh",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_cc_letter",
+  "titulo": "Uma carta com o número do protocolo",
+  "texto": "A recepção entregou uma carta de agradecimento a {a}. O cliente lembrou até da música de espera. {b} quer compartilhar o elogio sem expor os dados da carta.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "t_empatia - 0.4",
+   "b": "t_sociabilidade - 0.34"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar um bônus pelo atendimento (R$ 350)",
+    "resultado": "{a} recebeu a carta e o bônus em particular. {b} guardou o original em envelope fechado.",
+    "efeitos": [
+     {
+      "dinheiro": -350
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "humor": 10.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 7.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} recebeu a carta e o bônus em particular. {b} guardou o original em envelope fechado."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} recebeu a carta e o bônus em particular. {b} guardou o original em envelope fechado."
+     }
+    ],
+    "requer": "dinheiro >= 0.35"
+   },
+   {
+    "texto": "Ler um trecho anônimo com autorização das partes",
+    "resultado": "A equipe reconheceu o jeito de atender de {a}. A leitura virou assunto no intervalo.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "humor": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 6.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "social": -5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A equipe reconheceu o jeito de atender de {a}. A leitura virou assunto no intervalo."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A equipe reconheceu o jeito de atender de {a}. A leitura virou assunto no intervalo."
+     }
+    ]
+   },
+   {
+    "texto": "Entregar a carta a {a} em particular",
+    "resultado": "{a} guardou a carta na bolsa e agradeceu a discrição. {b} esperava comemorar junto.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": 7.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "humor": -2.0
+      }
+     },
+     {
+      "estilo": 1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} guardou a carta na bolsa e agradeceu a discrição. {b} esperava comemorar junto."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} guardou a carta na bolsa e agradeceu a discrição. {b} esperava comemorar junto."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "idea",
+   "reply": "aliviado",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v3_cc_rain",
+  "titulo": "Um bairro inteiro sem serviço",
+  "texto": "A central recebeu dezenas de chamadas da mesma rua depois do temporal. {a} confirmou a falha regional. {b} pede uma forma de poupar o cliente de repetir o endereço em cada etapa.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.43",
+   "b": "t_lealdade - 0.34"
+  },
+  "escolhas": [
+   {
+    "texto": "Ativar o serviço de aviso regional (R$ 1.450)",
+    "resultado": "O aviso chegou aos clientes cadastrados. A fila voltou a andar e a equipe respirou.",
+    "efeitos": [
+     {
+      "dinheiro": -1450
+     },
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O aviso chegou aos clientes cadastrados. A fila voltou a andar e a equipe respirou."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O aviso chegou aos clientes cadastrados. A fila voltou a andar e a equipe respirou."
+     }
+    ],
+    "requer": "dinheiro >= 1.45"
+   },
+   {
+    "texto": "Pedir que a dupla organize um protocolo coletivo",
+    "resultado": "A dupla agrupou as chamadas e anotou as exceções. O fechamento dos outros casos atrasou.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 5.0
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A dupla agrupou as chamadas e anotou as exceções. O fechamento dos outros casos atrasou."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A dupla agrupou as chamadas e anotou as exceções. O fechamento dos outros casos atrasou."
+     }
+    ]
+   },
+   {
+    "texto": "Manter um protocolo por residência",
+    "resultado": "Cada casa recebeu seu comprovante. {a} perdeu a conta de quantas vezes repetiu a previsão.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 8.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "energia": -2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "Cada casa recebeu seu comprovante. {a} perdeu a conta de quantas vezes repetiu a previsão."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "Cada casa recebeu seu comprovante. {a} perdeu a conta de quantas vezes repetiu a previsão."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "weigh",
+   "reply": "idea",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v3_cc_break",
+  "titulo": "A voz falhou no meio da frase",
+  "texto": "{a} só consegue falar baixo depois de uma sequência de ligações. {b} assumiu a última chamada e pede uma troca de função para o resto do dia.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   12,
+   13.45
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "estresse + t_disciplina - 0.5",
+   "b": "t_empatia - 0.35"
+  },
+  "escolhas": [
+   {
+    "texto": "Chamar reforço e liberar {a} mais cedo (R$ 490)",
+    "resultado": "O reforço cobriu a escala. {a} saiu para descansar a voz.",
+    "efeitos": [
+     {
+      "dinheiro": -490
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 9.0
+      }
+     },
+     {
+      "alvo": "a",
+      "consequencia": "sai_cedo"
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O reforço cobriu a escala. {a} saiu para descansar a voz."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O reforço cobriu a escala. {a} saiu para descansar a voz."
+     }
+    ],
+    "requer": "dinheiro >= 0.49"
+   },
+   {
+    "texto": "Passar {a} para o chat e dividir as chamadas",
+    "resultado": "{a} terminou o turno por escrito. A equipe de voz sentiu o peso da redistribuição.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -9.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} terminou o turno por escrito. A equipe de voz sentiu o peso da redistribuição."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} terminou o turno por escrito. A equipe de voz sentiu o peso da redistribuição."
+     }
+    ]
+   },
+   {
+    "texto": "Liberar {a} e aceitar uma fila maior",
+    "resultado": "{a} foi para casa. {b} recebeu as próximas ligações com o painel de espera já no vermelho.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": 8.0
+      }
+     },
+     {
+      "alvo": "a",
+      "consequencia": "sai_cedo"
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 7.0
+      }
+     },
+     {
+      "reputacao": -1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} foi para casa. {b} recebeu as próximas ligações com o painel de espera já no vermelho."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} foi para casa. {b} recebeu as próximas ligações com o painel de espera já no vermelho."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "hesitate",
+   "reply": "stop",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_cc_language",
+  "titulo": "Atendimento em duas línguas",
+  "texto": "Uma loja abriu na fronteira e os pedidos em espanhol começaram a chegar. {a} fala o idioma e está atendendo por duas filas. {b} propôs montar um guia com as perguntas mais comuns.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   18.5
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.42",
+   "b": "t_sociabilidade - 0.36"
+  },
+  "escolhas": [
+   {
+    "texto": "Contratar apoio bilíngue para o turno (R$ 760)",
+    "resultado": "O apoio assumiu a segunda fila. {a} conseguiu terminar os retornos de hoje.",
+    "efeitos": [
+     {
+      "dinheiro": -760
+     },
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -8.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O apoio assumiu a segunda fila. {a} conseguiu terminar os retornos de hoje."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O apoio assumiu a segunda fila. {a} conseguiu terminar os retornos de hoje."
+     }
+    ],
+    "requer": "dinheiro >= 0.76"
+   },
+   {
+    "texto": "Separar a dupla para escrever e testar o guia",
+    "resultado": "{a} e {b} treinaram a equipe com exemplos reais sem dados de clientes. A fila andou devagar.",
+    "efeitos": [
+     {
+      "progresso": -3
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 7.0
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "motivacao": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} e {b} treinaram a equipe com exemplos reais sem dados de clientes. A fila andou devagar."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} e {b} treinaram a equipe com exemplos reais sem dados de clientes. A fila andou devagar."
+     }
+    ]
+   },
+   {
+    "texto": "Oferecer a {a} a função com aumento de 4%",
+    "resultado": "{a} aceitou o reajuste e a responsabilidade pela segunda fila. A demanda continua alta.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "salario": 0.04
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 10.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "motivacao": -2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} aceitou o reajuste e a responsabilidade pela segunda fila. A demanda continua alta."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} aceitou o reajuste e a responsabilidade pela segunda fila. A demanda continua alta."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "idea",
+   "reply": "weigh",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_cc_abuse",
+  "titulo": "O cliente voltou a ligar",
+  "texto": "{a} encerrou uma ligação depois de uma série de insultos. O mesmo cliente caiu na baia de {b} e quer saber o horário de saída de {a}. A equipe já recusou o pedido.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   18.5
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "estresse + t_empatia - 0.55",
+   "b": "t_lealdade - 0.3"
+  },
+  "escolhas": [
+   {
+    "texto": "Acionar apoio de segurança para a saída (R$ 610)",
+    "resultado": "A segurança registrou a ameaça e acompanhou a saída da equipe. {a} agradeceu o cuidado.",
+    "efeitos": [
+     {
+      "dinheiro": -610
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "medo": -10.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A segurança registrou a ameaça e acompanhou a saída da equipe. {a} agradeceu o cuidado."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A segurança registrou a ameaça e acompanhou a saída da equipe. {a} agradeceu o cuidado."
+     }
+    ],
+    "requer": "dinheiro >= 0.61"
+   },
+   {
+    "texto": "Assumir o caso e liberar {a} pelo acesso reservado",
+    "resultado": "A chefia registrou o incidente. {a} saiu mais cedo com apoio da portaria.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "consequencia": "sai_cedo"
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "medo": -7.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 5.0
+      }
+     },
+     {
+      "estilo": 2
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A chefia registrou o incidente. {a} saiu mais cedo com apoio da portaria."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A chefia registrou o incidente. {a} saiu mais cedo com apoio da portaria."
+     }
+    ]
+   },
+   {
+    "texto": "Suspender o contato e levar o registro ao contratante",
+    "resultado": "O contratante assumiu o caso sem receber dados da equipe. {a} ainda teme outra ligação.",
+    "efeitos": [
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O contratante assumiu o caso sem receber dados da equipe. {a} ainda teme outra ligação."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O contratante assumiu o caso sem receber dados da equipe. {a} ainda teme outra ligação."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "stop",
+   "reply": "hesitate",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v3_cc_wrap",
+  "titulo": "A fila zerou e o painel não",
+  "texto": "A última ligação terminou. O painel continua vermelho porque {a} e {b} ainda estão registrando os acordos. O relatório automático sai em dez minutos.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina - 0.38",
+   "b": "t_ambicao - 0.39"
+  },
+  "escolhas": [
+   {
+    "texto": "Remunerar um plantão curto para concluir os registros (R$ 380)",
+    "resultado": "O plantão fechou os registros. Os acordos saíram no relatório com os valores corretos.",
+    "efeitos": [
+     {
+      "dinheiro": -380
+     },
+     {
+      "progresso": 4
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O plantão fechou os registros. Os acordos saíram no relatório com os valores corretos."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O plantão fechou os registros. Os acordos saíram no relatório com os valores corretos."
+     }
+    ],
+    "requer": "dinheiro >= 0.38"
+   },
+   {
+    "texto": "Mandar uma prévia com os registros em aberto",
+    "resultado": "O cliente recebeu a contagem parcial e pediu a atualização logo cedo.",
+    "efeitos": [
+     {
+      "prazo": 1
+     },
+     {
+      "reputacao": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O cliente recebeu a contagem parcial e pediu a atualização logo cedo."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O cliente recebeu a contagem parcial e pediu a atualização logo cedo."
+     }
+    ]
+   },
+   {
+    "texto": "Dividir a conferência com quem já terminou",
+    "resultado": "A equipe conferiu os acordos em duplas. {a} e {b} fecharam o painel no limite.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 4.0
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A equipe conferiu os acordos em duplas. {a} e {b} fecharam o painel no limite."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A equipe conferiu os acordos em duplas. {a} e {b} fecharam o painel no limite."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "weigh",
+   "reply": "discorda",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_law_interpreter",
+  "titulo": "A primeira consulta em Libras",
+  "texto": "A intérprete avisou que perdeu o ônibus. {a} conta que o cliente já chegou e prefere conversar em Libras. {b} conseguiu contato com uma equipe de interpretação remota.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   8.5,
+   10.75
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_empatia - 0.3",
+   "b": "t_disciplina - 0.42"
+  },
+  "escolhas": [
+   {
+    "texto": "Contratar a intérprete remota com sigilo (R$ 460)",
+    "resultado": "O cliente concordou com o vídeo, tirou as dúvidas e conferiu os próximos passos.",
+    "efeitos": [
+     {
+      "dinheiro": -460
+     },
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O cliente concordou com o vídeo, tirou as dúvidas e conferiu os próximos passos."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O cliente concordou com o vídeo, tirou as dúvidas e conferiu os próximos passos."
+     }
+    ],
+    "requer": "dinheiro >= 0.46"
+   },
+   {
+    "texto": "Esperar a intérprete e reorganizar a manhã",
+    "resultado": "O cliente preferiu esperar. {b} encaixou as outras consultas no fim da manhã.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O cliente preferiu esperar. {b} encaixou as outras consultas no fim da manhã."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O cliente preferiu esperar. {b} encaixou as outras consultas no fim da manhã."
+     }
+    ]
+   },
+   {
+    "texto": "Oferecer atendimento prioritário à tarde",
+    "resultado": "A consulta ficou para a tarde por acordo com o cliente. O retorno extra pesou na avaliação.",
+    "efeitos": [
+     {
+      "reputacao": -1
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": -3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A consulta ficou para a tarde por acordo com o cliente. O retorno extra pesou na avaliação."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A consulta ficou para a tarde por acordo com o cliente. O retorno extra pesou na avaliação."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "stop",
+   "reply": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_law_train",
+  "titulo": "Audiência na outra comarca",
+  "texto": "A ponte na divisa está interditada. {a} não vai chegar a tempo pela estrada. {b} encontrou uma colega da região que conhece o assunto e aceita substituir a equipe.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina - 0.32",
+   "b": "habilidade - 0.41"
+  },
+  "escolhas": [
+   {
+    "texto": "Formalizar a substituição local (R$ 1.150)",
+    "resultado": "A colega recebeu os documentos autorizados e confirmou presença a tempo.",
+    "efeitos": [
+     {
+      "dinheiro": -1150
+     },
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A colega recebeu os documentos autorizados e confirmou presença a tempo."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A colega recebeu os documentos autorizados e confirmou presença a tempo."
+     }
+    ],
+    "requer": "dinheiro >= 1.15"
+   },
+   {
+    "texto": "Pedir participação por vídeo e aguardar resposta",
+    "resultado": "O juízo autorizou o vídeo. {a} ensaiou a conexão e refez o material na correria.",
+    "efeitos": [
+     {
+      "progresso": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -8.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O juízo autorizou o vídeo. {a} ensaiou a conexão e refez o material na correria."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O juízo autorizou o vídeo. {a} ensaiou a conexão e refez o material na correria."
+     }
+    ]
+   },
+   {
+    "texto": "Solicitar nova data e explicar ao cliente",
+    "resultado": "A audiência mudou de data. O cliente teve de trocar a folga que já tinha marcado.",
+    "efeitos": [
+     {
+      "prazo": 1
+     },
+     {
+      "reputacao": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "humor": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A audiência mudou de data. O cliente teve de trocar a folga que já tinha marcado."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A audiência mudou de data. O cliente teve de trocar a folga que já tinha marcado."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "weigh",
+   "reply": "idea",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_law_coaching",
+  "titulo": "As respostas a lápis",
+  "texto": "Na sala de espera, {a} viu uma lista de perguntas com respostas já preenchidas pelo cliente. {b} tinha pedido só uma cronologia. A testemunha pergunta se precisa decorar aquilo.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_etica - 0.38",
+   "b": "t_ambicao - 0.4"
+  },
+  "escolhas": [
+   {
+    "texto": "Trazer uma revisão ética externa (R$ 980)",
+    "resultado": "A revisão separou os fatos das sugestões. A testemunha pôde relatar o que lembrava.",
+    "efeitos": [
+     {
+      "dinheiro": -980
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 8.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "estilo": 2
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A revisão separou os fatos das sugestões. A testemunha pôde relatar o que lembrava."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A revisão separou os fatos das sugestões. A testemunha pôde relatar o que lembrava."
+     }
+    ],
+    "requer": "dinheiro >= 0.98"
+   },
+   {
+    "texto": "Suspender a preparação e ouvir a testemunha em separado",
+    "resultado": "{a} e {b} descartaram o roteiro e registraram o relato espontâneo.",
+    "efeitos": [
+     {
+      "progresso": -3
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 5.0
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} e {b} descartaram o roteiro e registraram o relato espontâneo."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} e {b} descartaram o roteiro e registraram o relato espontâneo."
+     }
+    ]
+   },
+   {
+    "texto": "Conversar com o cliente e devolver o roteiro",
+    "resultado": "O cliente ouviu os limites da preparação. {b} ficou com a tarefa de documentar a conversa.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O cliente ouviu os limites da preparação. {b} ficou com a tarefa de documentar a conversa."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O cliente ouviu os limites da preparação. {b} ficou com a tarefa de documentar a conversa."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "stop",
+   "reply": "hesitate",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_law_cost",
+  "titulo": "A perícia custa mais que o pedido",
+  "texto": "O orçamento do perito chegou. {a} fez a conta duas vezes. {b} conta que o cliente já vendeu a moto para pagar as despesas iniciais e pede uma alternativa.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   18.5
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.4",
+   "b": "t_empatia - 0.39"
+  },
+  "escolhas": [
+   {
+    "texto": "Custear uma avaliação técnica preliminar (R$ 1.680)",
+    "resultado": "A avaliação delimitou os pontos de dúvida e o cliente conseguiu comparar os custos.",
+    "efeitos": [
+     {
+      "dinheiro": -1680
+     },
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A avaliação delimitou os pontos de dúvida e o cliente conseguiu comparar os custos."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A avaliação delimitou os pontos de dúvida e o cliente conseguiu comparar os custos."
+     }
+    ],
+    "requer": "dinheiro >= 1.68"
+   },
+   {
+    "texto": "Levar uma proposta de acordo para autorização",
+    "resultado": "O cliente aceitou abrir a conversa. {a} preparou uma nova simulação de valores.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O cliente aceitou abrir a conversa. {a} preparou uma nova simulação de valores."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O cliente aceitou abrir a conversa. {a} preparou uma nova simulação de valores."
+     }
+    ]
+   },
+   {
+    "texto": "Rever o escopo da perícia com o cliente",
+    "resultado": "O orçamento diminuiu. {b} explicou quais perguntas ficaram de fora e registrou a escolha.",
+    "efeitos": [
+     {
+      "progresso": 1
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O orçamento diminuiu. {b} explicou quais perguntas ficaram de fora e registrou a escolha."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O orçamento diminuiu. {b} explicou quais perguntas ficaram de fora e registrou a escolha."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "hesitate",
+   "reply": "weigh",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v3_law_lunch",
+  "titulo": "A mesa ao lado",
+  "texto": "No almoço, {a} reconheceu a pessoa da mesa ao lado como representante da outra parte. {b} estava prestes a explicar a estratégia de negociação do escritório.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   12,
+   13.45
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "t_etica - 0.4",
+   "b": "t_sociabilidade - 0.3"
+  },
+  "escolhas": [
+   {
+    "texto": "Reservar uma sala privativa e levar o almoço (R$ 310)",
+    "resultado": "A equipe terminou de comer e discutiu a estratégia com a porta fechada.",
+    "efeitos": [
+     {
+      "dinheiro": -310
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "fome": -9.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A equipe terminou de comer e discutiu a estratégia com a porta fechada."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A equipe terminou de comer e discutiu a estratégia com a porta fechada."
+     }
+    ],
+    "requer": "dinheiro >= 0.31"
+   },
+   {
+    "texto": "Pedir que guardem o assunto para a volta",
+    "resultado": "{a} agradeceu a discrição. A conversa ficou para depois do café.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "humor": 3.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "estresse": -1.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} agradeceu a discrição. A conversa ficou para depois do café."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} agradeceu a discrição. A conversa ficou para depois do café."
+     }
+    ]
+   },
+   {
+    "texto": "Encerrar o almoço e voltar ao escritório",
+    "resultado": "A equipe voltou em silêncio. {b} deixou o prato pela metade.",
+    "efeitos": [
+     {
+      "alvo": "b",
+      "estado": {
+       "fome": 8.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "humor": -6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "estilo": -1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A equipe voltou em silêncio. {b} deixou o prato pela metade."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A equipe voltou em silêncio. {b} deixou o prato pela metade."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "stop",
+   "reply": "surpreso",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_law_archive",
+  "titulo": "Uma caixa de fitas cassete",
+  "texto": "A família trouxe uma caixa de depoimentos antigos. {a} achou um aparelho que ainda funciona. {b} quer preservar as fitas antes que uma delas arrebente.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina - 0.3",
+   "b": "habilidade - 0.45"
+  },
+  "escolhas": [
+   {
+    "texto": "Contratar digitalização com registro de custódia (R$ 2.300)",
+    "resultado": "O laboratório devolveu as fitas catalogadas e uma cópia de trabalho por gravação.",
+    "efeitos": [
+     {
+      "dinheiro": -2300
+     },
+     {
+      "progresso": 5
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O laboratório devolveu as fitas catalogadas e uma cópia de trabalho por gravação."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O laboratório devolveu as fitas catalogadas e uma cópia de trabalho por gravação."
+     }
+    ],
+    "requer": "dinheiro >= 2.3"
+   },
+   {
+    "texto": "Inventariar o material com a família primeiro",
+    "resultado": "A família identificou as vozes pelas etiquetas. A dupla separou as fitas mais relevantes.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 5.0
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A família identificou as vozes pelas etiquetas. A dupla separou as fitas mais relevantes."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A família identificou as vozes pelas etiquetas. A dupla separou as fitas mais relevantes."
+     }
+    ]
+   },
+   {
+    "texto": "Trabalhar com as transcrições já disponíveis",
+    "resultado": "O resumo ficou pronto mais cedo. {b} pediu que constasse a falta de conferência do áudio.",
+    "efeitos": [
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": -3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O resumo ficou pronto mais cedo. {b} pediu que constasse a falta de conferência do áudio."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O resumo ficou pronto mais cedo. {b} pediu que constasse a falta de conferência do áudio."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "idea",
+   "reply": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_law_press",
+  "titulo": "Um pedido da rádio local",
+  "texto": "A rádio quer que {a} comente um caso conhecido antes do jornal das seis. {b} reconheceu detalhes de uma consulta reservada nas perguntas da produção.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "reputacao > 0.25",
+  "papeis": {
+   "a": "t_sociabilidade - 0.31",
+   "b": "t_etica - 0.33"
+  },
+  "escolhas": [
+   {
+    "texto": "Acionar assessoria para preparar uma nota geral (R$ 680)",
+    "resultado": "A nota explicou o procedimento em termos gerais e preservou a consulta.",
+    "efeitos": [
+     {
+      "dinheiro": -680
+     },
+     {
+      "reputacao": 2
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A nota explicou o procedimento em termos gerais e preservou a consulta."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A nota explicou o procedimento em termos gerais e preservou a consulta."
+     }
+    ],
+    "requer": "dinheiro >= 0.68"
+   },
+   {
+    "texto": "Recusar a entrevista e avisar o cliente",
+    "resultado": "O cliente agradeceu o aviso. {a} perdeu a participação que vinha tentando há meses.",
+    "efeitos": [
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": 7.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": -4.0
+      }
+     },
+     {
+      "estilo": 1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O cliente agradeceu o aviso. {a} perdeu a participação que vinha tentando há meses."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O cliente agradeceu o aviso. {a} perdeu a participação que vinha tentando há meses."
+     }
+    ]
+   },
+   {
+    "texto": "Oferecer outra pauta para a próxima semana",
+    "resultado": "A rádio aceitou outro tema. {a} e {b} saíram mais tarde para fechar a proposta.",
+    "efeitos": [
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 3.0
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A rádio aceitou outro tema. {a} e {b} saíram mais tarde para fechar a proposta."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A rádio aceitou outro tema. {a} e {b} saíram mais tarde para fechar a proposta."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "weigh",
+   "reply": "stop",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_law_steps",
+  "titulo": "A primeira sustentação",
+  "texto": "Depois de semanas de pesquisa, {a} quer apresentar o argumento no tribunal simulado do escritório. {b} sempre conduz o treino e já reservou a manhã para revisar o caso.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   18.5
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_ambicao - 0.37",
+   "b": "habilidade - 0.4"
+  },
+  "escolhas": [
+   {
+    "texto": "Convidar uma banca independente para os dois (R$ 1.350)",
+    "resultado": "A banca ouviu versões diferentes e apontou uma lacuna que a dupla conseguiu corrigir.",
+    "efeitos": [
+     {
+      "dinheiro": -1350
+     },
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 7.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A banca ouviu versões diferentes e apontou uma lacuna que a dupla conseguiu corrigir."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A banca ouviu versões diferentes e apontou uma lacuna que a dupla conseguiu corrigir."
+     }
+    ],
+    "requer": "dinheiro >= 1.35"
+   },
+   {
+    "texto": "Passar a palavra a {a} e deixar as perguntas com {b}",
+    "resultado": "O ensaio foi longo. {b} ajudou {a} a encontrar uma resposta melhor no fim.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 8.0
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 6.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O ensaio foi longo. {b} ajudou {a} a encontrar uma resposta melhor no fim."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O ensaio foi longo. {b} ajudou {a} a encontrar uma resposta melhor no fim."
+     }
+    ]
+   },
+   {
+    "texto": "Manter {b} na apresentação desta vez",
+    "resultado": "A revisão terminou no horário. {a} guardou o discurso de volta na gaveta.",
+    "efeitos": [
+     {
+      "progresso": 4
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": -7.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A revisão terminou no horário. {a} guardou o discurso de volta na gaveta."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A revisão terminou no horário. {a} guardou o discurso de volta na gaveta."
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "idea",
+   "reply": "hesitate",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_team_keys",
+  "titulo": "A chave que só abre por fora",
+  "texto": "A porta da sala de reunião emperrou de novo. {a} testou a maçaneta por dentro com a porta aberta. {b} já avisou a recepção para suspender o uso da sala.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   8.5,
+   10.75
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "t_disciplina - 0.35",
+   "b": "t_sociabilidade - 0.35"
+  },
+  "escolhas": [
+   {
+    "texto": "Chamar um chaveiro de emergência (R$ 420)",
+    "resultado": "O chaveiro trocou a fechadura. A dupla testou os dois lados antes de liberar a sala.",
+    "efeitos": [
+     {
+      "dinheiro": -420
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O chaveiro trocou a fechadura. A dupla testou os dois lados antes de liberar a sala."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O chaveiro trocou a fechadura. A dupla testou os dois lados antes de liberar a sala."
+     }
+    ],
+    "requer": "dinheiro >= 0.42"
+   },
+   {
+    "texto": "Esperar a manutenção e passar as reuniões para vídeo",
+    "resultado": "A sala ficou fechada. As chamadas nas mesas deixaram o andar barulhento.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "estresse": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A sala ficou fechada. As chamadas nas mesas deixaram o andar barulhento."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A sala ficou fechada. As chamadas nas mesas deixaram o andar barulhento."
+     }
+    ]
+   },
+   {
+    "texto": "Adiar os encontros até o conserto do prédio",
+    "resultado": "A manhã rendeu nas mesas. A recepção precisou remarcar duas visitas de clientes.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "energia": 3.0
+      }
+     },
+     {
+      "reputacao": -1
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A manhã rendeu nas mesas. A recepção precisou remarcar duas visitas de clientes."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A manhã rendeu nas mesas. A recepção precisou remarcar duas visitas de clientes."
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "weigh",
+   "reply": "idea",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_team_family",
+  "titulo": "A escola fecha às quatro",
+  "texto": "Um aviso da escola no bairro mudou o horário de saída das crianças. {a} precisa buscar uma sobrinha e {b} ofereceu ajuda, mas já cobriu dois turnos nesta semana.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "t_lealdade - 0.36",
+   "b": "t_empatia + amizade_ab - 0.28"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar uma cobertura e liberar {a} (R$ 340)",
+    "resultado": "A cobertura chegou a tempo. {a} saiu para a escola e {b} manteve o próprio horário.",
+    "efeitos": [
+     {
+      "dinheiro": -340
+     },
+     {
+      "alvo": "a",
+      "consequencia": "sai_cedo"
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": 8.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A cobertura chegou a tempo. {a} saiu para a escola e {b} manteve o próprio horário."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A cobertura chegou a tempo. {a} saiu para a escola e {b} manteve o próprio horário."
+     }
+    ],
+    "requer": "dinheiro >= 0.34"
+   },
+   {
+    "texto": "Aceitar a oferta de {b} e registrar a troca",
+    "resultado": "{a} chegou a tempo de buscar a sobrinha. {b} terminou o turno sem energia para sair.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "consequencia": "sai_cedo"
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 6.0
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -9.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} chegou a tempo de buscar a sobrinha. {b} terminou o turno sem energia para sair."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} chegou a tempo de buscar a sobrinha. {b} terminou o turno sem energia para sair."
+     }
+    ]
+   },
+   {
+    "texto": "Liberar {a} e dividir a pendência com o grupo",
+    "resultado": "A equipe fez uma divisão rápida e {a} pôde sair. {b} agradeceu ter com quem contar.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "consequencia": "sai_cedo"
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "estresse": 2.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A equipe fez uma divisão rápida e {a} pôde sair. {b} agradeceu ter com quem contar."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A equipe fez uma divisão rápida e {a} pôde sair. {b} agradeceu ter com quem contar."
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "hesitate",
+   "reply": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_team_fridge",
+  "titulo": "As marmitas estão mornas",
+  "texto": "{a} descobriu que a geladeira da copa passou a manhã desligada. {b} já tinha colocado o almoço no prato quando o aviso chegou.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   12,
+   13.45
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "t_disciplina - 0.3",
+   "b": "t_sociabilidade - 0.33"
+  },
+  "escolhas": [
+   {
+    "texto": "Cobrir o almoço do grupo e acionar a manutenção (R$ 890)",
+    "resultado": "O grupo almoçou no restaurante da esquina. A geladeira ficou vazia para o conserto.",
+    "efeitos": [
+     {
+      "dinheiro": -890
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "fome": -12.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "humor": 4.0
+      }
+     },
+     {
+      "estilo": 2
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O grupo almoçou no restaurante da esquina. A geladeira ficou vazia para o conserto."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O grupo almoçou no restaurante da esquina. A geladeira ficou vazia para o conserto."
+     }
+    ],
+    "requer": "dinheiro >= 0.89"
+   },
+   {
+    "texto": "Conseguir um intervalo maior para comer fora",
+    "resultado": "A equipe pôde procurar almoço sem correr. {b} teve uma despesa que não estava nos planos.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "fome": -7.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "estresse": -2.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A equipe pôde procurar almoço sem correr. {b} teve uma despesa que não estava nos planos."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A equipe pôde procurar almoço sem correr. {b} teve uma despesa que não estava nos planos."
+     }
+    ]
+   },
+   {
+    "texto": "Organizar um lanche com o estoque seco da copa",
+    "resultado": "{a} e {b} dividiram frutas e biscoitos. O lanche ajudou pouco quem tinha um turno longo.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "fome": -3.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 5.0
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} e {b} dividiram frutas e biscoitos. O lanche ajudou pouco quem tinha um turno longo."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} e {b} dividiram frutas e biscoitos. O lanche ajudou pouco quem tinha um turno longo."
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "stop",
+   "reply": "surpreso",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v3_team_lights",
+  "titulo": "A lâmpada que pisca",
+  "texto": "{a} está com dor de cabeça. A luz acima da mesa pisca tão rápido que só {b} notou. A manutenção do prédio está em outro andar e ainda vai demorar.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   18.5
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_empatia - 0.36",
+   "b": "t_disciplina - 0.34"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar a troca imediata da luminária (R$ 270)",
+    "resultado": "O técnico trocou a peça. {a} conseguiu voltar à mesa com a luz estável.",
+    "efeitos": [
+     {
+      "dinheiro": -270
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -8.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "O técnico trocou a peça. {a} conseguiu voltar à mesa com a luz estável."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "O técnico trocou a peça. {a} conseguiu voltar à mesa com a luz estável."
+     }
+    ],
+    "requer": "dinheiro >= 0.27"
+   },
+   {
+    "texto": "Desligar a fileira e trocar o grupo de lugar",
+    "resultado": "A equipe levou os materiais para a sala livre e perdeu tempo na mudança.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "humor": 6.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "energia": -2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A equipe levou os materiais para a sala livre e perdeu tempo na mudança."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A equipe levou os materiais para a sala livre e perdeu tempo na mudança."
+     }
+    ]
+   },
+   {
+    "texto": "Oferecer a {a} uma pausa e realocar a entrega",
+    "resultado": "A luz ficou desligada enquanto aguardavam o reparo. {b} assumiu a tarefa da dupla.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": 8.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 5.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 4.0
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A luz ficou desligada enquanto aguardavam o reparo. {b} assumiu a tarefa da dupla."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A luz ficou desligada enquanto aguardavam o reparo. {b} assumiu a tarefa da dupla."
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "idea",
+   "reply": "hesitate",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v3_team_access",
+  "titulo": "O crachá no chão do elevador",
+  "texto": "{a} encontrou um crachá sem foto entre os elevadores. {b} reconheceu o nome de uma pessoa que deixou o prédio há meses. A portaria quer saber quantas cópias ainda circulam.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "t_disciplina - 0.3",
+   "b": "t_etica - 0.36"
+  },
+  "escolhas": [
+   {
+    "texto": "Contratar inventário dos crachás do andar (R$ 850)",
+    "resultado": "A administração recolheu os cartões antigos e entregou uma lista de acessos conferida.",
+    "efeitos": [
+     {
+      "dinheiro": -850
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 7.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A administração recolheu os cartões antigos e entregou uma lista de acessos conferida."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A administração recolheu os cartões antigos e entregou uma lista de acessos conferida."
+     }
+    ],
+    "requer": "dinheiro >= 0.85"
+   },
+   {
+    "texto": "Devolver o cartão e exigir bloqueio pela portaria",
+    "resultado": "A portaria confirmou o bloqueio. {b} ficou de conferir a lista de devoluções.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "A portaria confirmou o bloqueio. {b} ficou de conferir a lista de devoluções."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "A portaria confirmou o bloqueio. {b} ficou de conferir a lista de devoluções."
+     }
+    ]
+   },
+   {
+    "texto": "Reservar um horário para conferência com a equipe",
+    "resultado": "Cada pessoa conferiu seu cartão com a administração. O grupo teve de interromper o trabalho.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "energia": -2.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "respeito": 2.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 4.0
+     },
+     {
+      "alvo": "a",
+      "lembrar": "Cada pessoa conferiu seu cartão com a administração. O grupo teve de interromper o trabalho."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "Cada pessoa conferiu seu cartão com a administração. O grupo teve de interromper o trabalho."
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "stop",
+   "reply": "atento",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v3_team_bus",
+  "titulo": "O último ônibus mudou de ponto",
+  "texto": "A avenida fechou para obras. {a} descobriu que a última linha do bairro vai sair cinco quadras antes. {b} já viu gente fazendo as contas para correr até lá.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "n >= 2",
+  "papeis": {
+   "a": "t_lealdade - 0.31",
+   "b": "t_sociabilidade - 0.35"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar transporte compartilhado na saída (R$ 540)",
+    "resultado": "Os carros saíram em grupos até o novo ponto e ninguém precisou correr.",
+    "efeitos": [
+     {
+      "dinheiro": -540
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "humor": 5.0
+      }
+     },
+     {
+      "estilo": 1
+     },
+     {
+      "alvo": "a",
+      "lembrar": "Os carros saíram em grupos até o novo ponto e ninguém precisou correr."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "Os carros saíram em grupos até o novo ponto e ninguém precisou correr."
+     }
+    ],
+    "requer": "dinheiro >= 0.54"
+   },
+   {
+    "texto": "Liberar {a} agora e ajustar o fechamento",
+    "resultado": "{a} saiu com tempo para pegar o ônibus. {b} assumiu o último fechamento.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "consequencia": "sai_cedo"
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": 7.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{a} saiu com tempo para pegar o ônibus. {b} assumiu o último fechamento."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{a} saiu com tempo para pegar o ônibus. {b} assumiu o último fechamento."
+     }
+    ]
+   },
+   {
+    "texto": "Reunir caronas voluntárias na recepção",
+    "resultado": "{b} juntou quem tinha lugar no carro e quem precisava chegar ao ponto. {a} ajudou com os trajetos.",
+    "efeitos": [
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 7.0
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "humor": 2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "lembrar": "{b} juntou quem tinha lugar no carro e quem precisava chegar ao ponto. {a} ajudou com os trajetos."
+     },
+     {
+      "alvo": "b",
+      "lembrar": "{b} juntou quem tinha lugar no carro e quem precisava chegar ao ponto. {a} ajudou com os trajetos."
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "weigh",
+   "reply": "idea",
+   "toward": "b"
+  }
  }
 ]

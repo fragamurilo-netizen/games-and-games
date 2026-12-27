@@ -1,7 +1,7 @@
 shader_type spatial;
 // Vidro de janela e vitrine: reflete o céu de leve (fresnel), deixa ver o interior de dia e
 // acende em tom quente à noite quando o cômodo tem gente (instance uniform "lit").
-render_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
 global uniform float cv_night;
 global uniform vec3 cv_focus;
@@ -37,13 +37,16 @@ void fragment() {
 			discard;
 		}
 	}
-	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
-	float band = smoothstep(0.45, 0.55, fract((wpos.x + wpos.z) * 0.35 + wpos.y * 0.6));
-	ALBEDO = tint.rgb * (0.7 + 0.2 * band);
-	ROUGHNESS = 0.05;
-	METALLIC = 0.2;
-	SPECULAR = 0.8;
+	// Os painéis são caixas fechadas. Uma só interface visível por raio evita
+	// acumular opacidade duas vezes e mantém as mesas legíveis entre salas.
+	float grazing = 1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
+	float fres = grazing * grazing * grazing * grazing;
+	float frosted = smoothstep(0.32, 0.55, opacity);
+	ALBEDO = tint.rgb * mix(0.52, 0.92, frosted);
+	ROUGHNESS = mix(0.10, 0.62, frosted);
+	METALLIC = 0.0;
+	SPECULAR = 0.52;
 	float night_glow = cv_night * lit;
 	EMISSION = glow.rgb * night_glow * 1.6;
-	ALPHA = clamp(opacity + fres * 0.45 + night_glow * 0.45, 0.0, 0.97);
+	ALPHA = clamp(opacity + fres * 0.53 + night_glow * 0.45, 0.0, 0.97);
 }

@@ -1,0 +1,28 @@
+{
+ "_doc": "Cenografia por planta. Partitions = [peça, centro x, linha z, largura] nas faces de vidro do salão, já descontado o curso das portas. Islands = [x,z] no centro das ilhas de trabalho. Display = aplicativo principal do monitor em Mats.SCREENS.",
+ "agencia": {
+  "display": 0,
+  "wood": "mesa_carvalho",
+  "colors": ["#18383e", "#ec765a", "#f0c773", "#138384", "#fbe6c0"],
+  "partitions": [["prints", 7.94, 7, 3.26], ["garden", 12.23, 7, 3.50], ["garden", 2.02, 7, 1.83], ["garden", 18.2, 7, 2.6], ["prints", 13.60, 18, 2.76], ["garden", 20.46, 18, 2.32]],
+  "rug": {"size": [3.45, 3.18], "field": "#38525a", "woven": "#729194", "edge": "#c3a66c", "style": "offset"},
+  "islands": [[4.6,10], [10.6,10], [16.6,10], [4.6,14.6], [10.6,14.6], [16.6,14.6]]
+ },
+ "advocacia": {
+  "display": 1,
+  "wood": "nogueira_movel",
+  "colors": ["#163e3e", "#964d3e", "#d6ac66", "#345165", "#e8d6b8"],
+  "partitions": [["library", 1.54, 7, 0.96], ["seal", 7.02, 7, 1.96], ["library", 13.02, 7, 1.96], ["library", 11.59, 17, 2.88], ["seal", 18.05, 17, 3.16]],
+  "rug": {"size": [2.48, 3.04], "field": "#403032", "woven": "#834946", "edge": "#c5a26c", "style": "classic"},
+  "islands": [[4.5,9.8], [10.5,9.8], [16.5,9.8], [22.5,9.8], [4.5,14], [10.5,14], [16.5,14], [22.5,14], [28,14.6]]
+ },
+ "atendimento": {
+  "display": 2,
+  "wood": "mesa_carvalho",
+  "colors": ["#1d3c56", "#168580", "#e9be54", "#4996b9", "#c8e6dc"],
+  "partitions": [["garden", 6.52, 7, 2.46], ["voice", 10.04, 7, 3.86], ["garden", 16.46, 7, 2.5]],
+  "rug": {"size": [7.74, 2.94], "field": "#44586d", "woven": "#567688", "edge": "#78afaf", "style": "zone"},
+  "islands": [[9.5,9.6], [9.5,13], [9.5,16.4]],
+  "rows": ["#209e9c", "#dcab42", "#588fb9"]
+ }
+}

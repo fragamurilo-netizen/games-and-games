@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="64" viewBox="0 0 800 40" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <g id="team">
+    <circle cx="15" cy="13" r="6"/><path d="M4 32v-3a11 8 0 0 1 22 0v3H4zm22-23a5 5 0 1 1 0 10m3 4q7 1 7 8h-5"/>
+  </g>
+  <g id="briefcase" transform="translate(40)">
+    <rect x="4" y="11" width="32" height="23" rx="4"/><path d="M14 11V6h12v5M4 19l13 4m6 0 13-4"/><rect x="17" y="20" width="6" height="6" rx="1" fill="#fff"/>
+  </g>
+  <g id="desk" transform="translate(80)">
+    <path d="M3 19h34M6 19v15m28 0V19M21 19v14h13m-13-7h13M9 19v-7l6-6 5 5M6 12h6m4 3 8-8 1 9z"/>
+  </g>
+  <g id="computer" transform="translate(120)">
+    <rect x="4" y="6" width="32" height="22" rx="3"/><path d="M11 34h18m-12-6v6m6 0v-6M5 22h30M10 12h10m-10 5h4"/>
+  </g>
+  <g id="pin" transform="translate(160)">
+    <path d="M20 32S9 21 9 15a11 11 0 1 1 22 0c0 6-11 17-11 17Zm-11-6L4 35h32l-5-9"/><circle cx="20" cy="15" r="4"/>
+  </g>
+  <g id="plan" transform="translate(200)">
+    <path d="M20 4 37 13 20 22 3 13ZM4 21l16 9 16-9M4 28l16 9 16-9M12 9l16 9m-16 0 8-5"/>
+  </g>
+  <g id="follow" transform="translate(240)">
+    <circle cx="20" cy="13" r="6"/><path d="M10 30v-2a10 6 0 0 1 20 0v2M4 11V5h6m20 0h6v6M4 29v6h6m20 0h6v-6"/>
+  </g>
+  <g id="eye" transform="translate(280)">
+    <path d="M3 20Q20-4 37 20 20 44 3 20Z"/><circle cx="20" cy="20" r="6"/><circle cx="18" cy="18" r="1" fill="#fff"/>
+  </g>
+  <g id="camera" transform="translate(320)">
+    <rect x="4" y="10" width="21" height="20" rx="4"/><path d="M25 16l11-6v20l-11-6zM9 16h6m-4 15v3h8"/>
+  </g>
+  <g id="focus" transform="translate(360)">
+    <path d="M20 3v9m0 16v9M3 20h9m16 0h9"/><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="2"/>
+  </g>
+  <g id="walls" transform="translate(400)">
+    <path d="M4 10h32v21H4zM4 17h32M4 24h32M15 10v7m10 0v7m-10 0v7"/>
+  </g>
+  <g id="clipboard" transform="translate(440)">
+    <path d="M13 8H7v28h26V8h-6M13 4h14v8H13ZM13 23l5 5 9-10"/>
+  </g>
+  <g id="news" transform="translate(480)">
+    <path d="M4 6h32v22H17L8 35v-7H4zM11 14h17M11 21h11"/>
+  </g>
+  <g stroke="none" fill="#fff">
+    <path id="pause" transform="translate(520)" d="M9 6h8v28H9zM23 6h8v28h-8z"/>
+    <path id="play" transform="translate(560)" d="M10 5v30l24-15z"/>
+    <path id="fast" transform="translate(600)" d="M3 6v28l18-14zm17 0v28l18-14z"/>
+    <path id="faster" transform="translate(640)" d="M1 7v26l13-13zm12 0v26l13-13zm12 0v26l13-13z"/>
+    <path id="skip" transform="translate(680)" d="M3 6v28l15-14zm13 0v28l15-14zM32 6h6v28h-6z"/>
+  </g>
+  <g id="wallet" transform="translate(720)">
+    <path d="M4 12h30v21H7a3 3 0 0 1-3-3V12q0-6 5-6h19v6m8 7H25v7h11z"/>
+  </g>
+  <g id="badge" transform="translate(760)">
+    <path d="m20 4 5 9 10 2-7 8 2 11-10-5-10 5 2-11-7-8 10-2z" fill="#fff"/>
+  </g>
+</svg>

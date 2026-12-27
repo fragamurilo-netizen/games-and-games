@@ -1,0 +1,38 @@
+{
+ "studio": {
+  "file": "Coleção orla  /  cartazes    •    estudo 03",
+  "tools": ["Arquivo", "Editar", "Objeto", "Texto", "Cor", "Exibir"],
+  "title": "ORLA",
+  "caption": "Festival de verão    •    Edição 14",
+  "layers": ["Assinatura", "Onda", "Horizonte", "Sol", "Papel"],
+  "panel": ["Pranchetas", "Camadas", "Cores do projeto"]
+ },
+ "contract": {
+  "file": "Acordo de cooperação   /   Revisão",
+  "tools": ["Arquivo", "Início", "Inserir", "Referências", "Revisão", "Exibir"],
+  "title": "Acordo de cooperação",
+  "preamble": "Minuta para conferência das partes",
+  "sections": [
+   ["1.   Do objeto", "As partes estabelecem, em comum acordo, as condições para a prestação dos serviços descritos no plano de trabalho anexo."],
+   ["2.   Das obrigações", "A execução seguirá o cronograma proposto. Qualquer alteração deverá ser comunicada por escrito à outra parte."],
+   ["3.   Da vigência", "Este instrumento entra em vigor na data de sua assinatura."]
+  ],
+  "notes": ["Comentários", "Confirmar o anexo", "Revisar prazos"],
+  "foot": "Página 1 de 3      |      Português (Brasil)     •     Revisão de texto"
+ },
+ "service": {
+  "file": "Atendimentos    /    Minha fila",
+  "tools": ["Todos", "Pendentes", "Resolvidos"],
+  "contacts": [["Lia", "Alteração de endereço"], ["Caio", "Segunda via"], ["Eva", "Status do pedido"], ["Luís", "Dados de acesso"], ["Iara", "Cancelamento"], ["Raul", "Prazo da entrega"]],
+  "status": "Em atendimento",
+  "chat": ["Olá! Quero mudar o local de entrega.", "Claro, vou conferir seu pedido.", "O pedido ainda está em separação.", "Posso alterar pelo aplicativo?"],
+  "prompt": "Escrever uma resposta..."
+ },
+ "analytics": {
+  "file": "Relatórios    /    Desempenho",
+  "tools": ["Visão geral", "Atividade", "Equipe", "Histórico", "Exportar"],
+  "metrics": [["Entregas", "182"], ["No prazo", "94%"], ["Média diária", "26"]],
+  "titles": ["Evolução semanal", "Por equipe", "Atividade recente"],
+  "teams": ["Norte", "Sul", "Leste", "Oeste"]
+ }
+}

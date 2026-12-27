@@ -229,10 +229,18 @@ func g(text: String) -> String:
 	return OfficeSim.gtext(text, sexo == "f")
 
 
+func relationship_status() -> String:
+	# A ficha de origem continua intacta para o criador e para um eventual término.
+	var peer: String = mente.get("peer_partner", "")
+	if caso or (peer != "" and relacoes.get(peer, {}).get("stage") == "couple"):
+		return "namorando"
+	return str(vida.get("estado_civil", ""))
+
+
 func life_facts(all := false) -> Array:
 	## [chave, frase] do que se sabe da vida dela. Sem `all`, só o que o chefe já descobriu.
 	var out: Array = []
-	var ec: String = str(vida.get("estado_civil", ""))
+	var ec := relationship_status()
 	if ec != "":
 		var txt := g(str((DB.details.get("estado_civil", {}) as Dictionary).get(ec, ec)))
 		var nf := int(vida.get("filhos", 0))
@@ -304,7 +312,7 @@ func present() -> bool:
 
 
 func gone() -> bool:
-	return status == "demitido" or status == "demissionario"
+	return status in ["demitido", "demissionario", "morto"]
 
 
 func lembrar(dia: int, texto: String) -> void:

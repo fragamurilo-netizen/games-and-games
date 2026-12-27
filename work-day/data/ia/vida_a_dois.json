@@ -1,0 +1,60 @@
+{
+  "cast": {
+    "agencia": [
+      ["lucas", "luana_8", 65, 71, "O namoro com {nome} começou no trajeto até a estação."],
+      ["joana_0", "paula_6", 74, 68, "Conheceu {nome} num clube de leitura. Já namoravam antes de trabalharem juntas."]
+    ],
+    "advocacia": [
+      ["rodrigo_5", "wesley_14", 73, 66, "Já namora com {nome}. O primeiro encontro foi num café depois do treino."],
+      ["michele_2", "helena_8", 61, 72, "O namoro com {nome} começou num passeio pelo centro histórico."]
+    ],
+    "atendimento": [
+      ["joana_0", "felipe_7", 78, 68, "Já namora com {nome}. A primeira conversa foi sobre um caderno de desenhos."],
+      ["fernanda_2", "rodrigo_14", 67, 64, "Conheceu {nome} num show de garagem. Estão namorando há seis meses."]
+    ]
+  },
+  "postponed":"Precisou adiar os planos com {nome}.",
+  "returned":"Passou a noite com {nome}.",
+  "first":"Encontro após o expediente com {nome}",
+  "feelings": {
+    "peer_evening":[2, 3, 1, "Marcaram um programa a dois."],
+    "peer_family":[3, 2, 0, "Combinaram uma noite em família."],
+    "peer_care":[1, 5, 0, "Fizeram uma pausa para conversar sem pressão."],
+    "peer_news":[2, 2, 0, "Conversaram sobre as novidades de casa."]
+  },
+  "actions": {
+    "peer_evening": {
+      "activity":"combinando a noite a dois", "mood":"warm",
+      "open":["{nome}, topa uma pizza depois daqui? Prometo deixar o celular na mochila.", "Hoje tem música na praça. Quer ir comigo depois do trabalho?"],
+      "answer":["Topo. Dessa vez eu escolho a borda.", "Quero! A gente se encontra na frente da banca?"],
+      "close":["Combinado. Sem discutir relatório na mesa.", "Lá mesmo. Vou levar uma blusa porque esfria."],
+      "agenda":["Pizza depois do expediente com {nome}", "Música na praça com {nome}"],
+      "night":["Dividi uma pizza com {peer}. O celular ficou na mochila a noite toda.", "Eu e {peer} fomos ouvir música na praça. Voltamos cantando."],
+      "memory":"Marcou um programa a dois com {nome}."
+    },
+    "peer_family": {
+      "activity":"combinando um compromisso em família", "mood":"friendly",
+      "open":["{nome}, vou jantar com a minha família hoje. Quer vir? Vai ter gente demais e cadeira de menos.", "Vou separar umas fotos antigas com a família hoje. Topa passar lá comigo?"],
+      "answer":["Quero. Posso levar um bolo? Sei fazer um ótimo de laranja.", "Topo. Mas quero ver aquela foto do corte de cabelo que você me contou."],
+      "close":["Leva sim! Vou pedir pra guardarem dois lugares.", "Só se você prometer que não vai mostrar aqui no trabalho."],
+      "agenda":["Jantar em família com {nome}", "Organizar fotos da família com {nome}"],
+      "night":["Eu e {peer} jantamos em família. Não sobrou uma fatia do bolo de laranja.", "Eu e {peer} passamos a noite vendo fotos de família. Haja coragem pra rever os cortes de cabelo."],
+      "memory":"Combinou uma noite em família com {nome}."
+    },
+    "peer_care": {
+      "activity":"acolhendo a pessoa com quem namora", "mood":"support",
+      "open":["{nome}, você ficou em silêncio de repente. Quer companhia ou um tempo pra respirar?", "Posso parar aqui um pouco? Você parece com a cabeça longe."],
+      "answer":["Fica aqui comigo um pouco. Só não quero falar disso agora.", "Pode. Estou tentando entender por onde começar."],
+      "close":["Tudo bem. Não precisa explicar.", "Vamos por partes. Eu te escuto."],
+      "memory":"Fez uma pausa com {nome} para respirar e conversar."
+    },
+    "peer_news": {
+      "activity":"contando novidades de casa", "mood":"friendly",
+      "open":["{nome}, ontem passei a noite em família. A gente perdeu até a hora.", "Ontem consegui parar e ligar pra família, {nome}. Tinha tanta coisa pra contar.", "Ontem deu tempo de cuidar de {pet}. Fazia dias que eu chegava correndo.", "Consegui desligar do trabalho ontem. A gente tirou uma noite só pra nós."],
+      "answer":["Que bom! Você estava precisando dessa pausa.", "Eu ia te perguntar se tinha dado certo. Que bom que ligou.", "Ah, então hoje eu quero ver foto!", "Que bom que deu certo. E vocês conseguiram esquecer o trabalho?"],
+      "close":["Estava mesmo. Hoje já cheguei com outra cabeça.", "Foi bom demais ouvir aquela voz.", "Mais tarde te mostro. Tem várias no celular.", "Por umas horas, sim. Valeu cada minuto."],
+      "news":["Contou que passou a noite em família.", "Contou que conseguiu ligar para a família.", "Contou que teve tempo para cuidar de {pet}.", "Contou que reservou uma noite a dois."],
+      "memory":"Conversou com {nome} sobre as novidades de casa."
+    }
+  }
+}

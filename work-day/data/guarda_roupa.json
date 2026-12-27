@@ -1,0 +1,7 @@
+{
+  "roupa": ["#ecf0f1","#c5dded","#7ba2bd","#205477","#1f2a36","#151719","#837569","#d6aa74","#b74d2f","#80233f","#644567","#1f6256"],
+  "fios": ["#151310","#2a1e17","#432813","#87592d","#af804c","#d8b166","#f0d590","#b44d27","#76212a","#766f69","#b8b4ad","#e1dfd9"],
+  "calca": {"calca_social":"Calça social","calca_jeans":"Jeans","calca_moletom":"Moletom","legging":"Legging","bermuda":"Bermuda","bermuda_jeans":"Bermuda jeans","short":"Short","short_jeans":"Short jeans","saia_social":"Saia social","saia_curta":"Saia curta","saia_rodada":"Saia rodada","saia_longa":"Saia longa"},
+  "calcado": {"sapato":"Sapato social","tenis":"Tênis","sapatenis":"Sapatênis","bota":"Bota","coturno":"Coturno","sandalia":"Sandália","sapatilha":"Sapatilha","salto":"Salto"},
+  "metal": {"prata":"Prata","ouro":"Ouro"}
+}

@@ -372,6 +372,22 @@ static func _area(p: PackedVector2Array) -> float:
 	return a * 0.5
 
 
+## Junta lotes que já estão em coordenadas do escritório, sem ler malhas da GPU.
+func append_batch(batch: MeshBatch) -> void:
+	for mat: Material in batch._surfs:
+		var from: Dictionary = batch._surfs[mat]
+		var dest := _s(mat)
+		var base: int = dest.v.size()
+		dest.v.append_array(from.v)
+		dest.n.append_array(from.n)
+		dest.c.append_array(from.c)
+		dest.uv.append_array(from.uv)
+		var indices: PackedInt32Array = from.i.duplicate()
+		for i in indices.size():
+			indices[i] += base
+		dest.i.append_array(indices)
+
+
 func append_mesh(xf: Transform3D, mesh: ArrayMesh) -> void:
 	## Copia uma malha pronta (de outra MeshBatch) com transformação.
 	for si in mesh.get_surface_count():

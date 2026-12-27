@@ -1,6 +1,21 @@
 {
   "_doc": "Decisões próprias dos NPCs (NpcAI). A cada meia hora de jogo cada pessoa presente olha a lista; 'peso' (fórmula, mesmas variáveis das atividades mais p_* da postura) acima de zero vira chance por checagem (peso * chance). 'abre' é a fala de abertura em falas_ia.json, 'tema' o assunto que fica aberto na conversa. 'vai_ate' true: a pessoa levanta e vai até você; false: fala de onde está, se você estiver perto. 'cooldown_h' em horas de jogo. 'como' define outro caminho: 'rh' (vai ao RH registrar queixa acumulada).",
   "chance": 0.07,
+  "cooperation": {
+    "_doc": "A testemunha que viu uma agressão e mais se dispõe a ajudar tenta procurar o colega na próxima pausa. Em tarefas difíceis, quem tem menos experiência pode pedir revisão a alguém da equipe. Os bônus entram na escolha normal de atividade.",
+    "incidents": ["humilhar", "xingar"],
+    "willingness": "t_empatia * 0.95 + amizade * 0.6 + reciprocidade * 0.45 - medo * 0.25 - estresse * 0.2",
+    "threshold": 0.50,
+    "window_min": 135,
+    "support_bonus": "2.2 + t_empatia * 0.9 - medo * 0.4",
+    "review_need": "(1.0 - habilidade) * 1.25 + estresse * 0.7 + prazo * 0.5 + pedido * 0.55 - t_orgulho * 0.4",
+    "review_threshold": 1.04,
+    "review_bonus": "0.95 + necessidade * 0.9 + pedido * 0.6",
+    "mentor": "vantagem * 1.3 + respeito * 0.7 + confianca * 0.6 + amizade * 0.4 + empatia * 0.4 - distancia * 0.02",
+    "skill_gap": 0.13,
+    "focus_min": 65,
+    "efficiency": 0.12
+  },
   "iniciativas": [
     {"id": "pedir_aumento", "abre": "abre_pedir_aumento", "tema": "abordagem.pedir_aumento", "vai_ate": true, "cooldown_h": 60,
       "peso": "-1.4 + t_ambicao * 1.2 + (1.0 - satisfacao) * 1.0 + habilidade * 0.5 + (1.0 - p_medo) * 0.3 + dia * 0.04", "quando": "expediente > 0.5"},

@@ -1,0 +1,91 @@
+{
+  "topics": {"reuniao": 1, "decisao": 1, "escolha": 1, "decidimos": 1, "decidi": 1},
+  "ask": {"achou": 1, "acha": 1, "gostou": 1, "pensou": 1, "pensa": 1, "concorda": 1, "concordou": 1, "faria": 1, "teria feito": 1, "opiniao": 1, "valeu a pena": 1, "foi uma boa": 1, "foi boa": 1, "foi ruim": 1, "fiz bem": 1, "arrepend*": 1, "como foi": 1, "como ficou": 1, "o que rolou": 1, "como se sentiu": 1, "acertamos": 1, "acertou": 1, "errei": 1, "sobre aquela": 1},
+  "short": ["e a reuniao", "e a decisao", "e aquela decisao", "e aquela reuniao", "e a nossa decisao", "sobre a reuniao", "e nossa escolha"],
+  "more": ["porque", "por que", "mas por que", "mas porque", "por qual motivo", "como assim", "e ai", "e depois", "e entao", "me conta", "me fala mais", "conta mais", "me conta mais", "o que mais", "fala mais", "diz mais", "explica", "explica melhor", "serio", "mesmo", "de verdade"],
+  "ask_witness": "Eu não estava na sala. Pergunta pra %s, que acompanhou a conversa de perto.",
+  "end": "É isso. Se eu lembrar de mais alguma coisa, te chamo.",
+  "second_opinion": "Essa foi a minha impressão. Você já ouviu o que %s achou?",
+  "no_witness": "Eu não estava na sala. Posso te contar o que ouvi por aí, mas não sei se é verdade.",
+  "agencia": {
+    "topics": {"ester": 1, "aurora": 1, "costureiras": 1, "sete segundos": 1, "a fita": 1},
+    "00": [
+      ["Eu estava com o dedo no botão de apagar. Ainda bem que a gente deixou a dona Ester ouvir primeiro.", "Na primeira vez ela só perguntou se era assim mesmo que ela ria. Na terceira pediu pra aumentar o volume."],
+      ["Novecentos por sete segundos. Eu sei como isso vai soar pro financeiro. Eu pagaria de novo.", "O cliente queria poder usar o áudio pra sempre. Agora tem uma data pra tirar do ar. Isso me dá bem mais sossego."]
+    ],
+    "01": [
+      ["Acho que ela já tinha respondido quando desligou a máquina. Fico feliz que a gente ouviu.", "Deixei a pausa na trilha. Toda vez que ouço, ainda espero a risada."],
+      ["Eu queria a risada, vou admitir. Mas consegui vender pro cliente o ritmo da máquina.", "Bati o compasso na mesa enquanto ele ouvia. No fim da ligação era ele que estava batendo."]
+    ],
+    "10": [
+      ["Trocar a nossa assinatura pelos nomes delas foi a melhor parte do filme pra mim.", "Tive que redesenhar tudo pra caber sem abreviar sobrenome. Faria de novo."],
+      ["Já estou ensaiando o que eu vou dizer quando alguém perguntar quem fez o filme.", "Vou dizer que a lista passa no final. Se perguntarem duas vezes, aí eu mando o nosso contato."]
+    ],
+    "11": [
+      ["Eu queria os nomes na tela. Mas no catálogo a gente consegue parar em cada página, né?", "Fiquei um tempão escolhendo a letra. Tem nome que ocupa uma linha inteira só de acento."],
+      ["Acho que o catálogo resolveu as duas pontas. A marca ficou no filme e cada peça ganhou uma assinatura.", "Por mim, a etiqueta vira padrão na próxima coleção. Vou guardar uma amostra."]
+    ],
+    "20": [
+      ["Gostei que a fita voltou pra oficina. Eu não ia saber em que gaveta guardar aquilo aqui.", "Pra gente era o original de uma campanha. Pra Ester era uma terça-feira com todo mundo junto."],
+      ["Entregar a fita era o certo. Só achei engraçado fechar esse trabalho sem uma cópia na estante.", "Escrevi o recibo de entrega à mão. Fazia uns bons anos que eu só mandava um ‘segue anexo’."]
+    ],
+    "21": [
+      ["Adorei imaginar alguém daqui a trinta anos botando o fone pra ouvir a oficina.", "Quero que a pessoa escute até o fim. Tem um pedal que range um pouquinho antes do silêncio."],
+      ["O acervo deu uma trabalheira. Valeu a pena ouvir cada uma dizer sim por conta própria.", "O importante pra mim era que elas pudessem recusar. Ainda lembro como a Ester desligou a máquina."]
+    ]
+  },
+  "advocacia": {
+    "topics": {"piano": 1, "agenor": 1, "bilheteria": 1, "baile": 1},
+    "00": [
+      ["Ainda bem que a gente parou a mudança. Eu estava imaginando o piano lá no fundo do caminhão e os recibos aqui na minha mão.", "Quando ele entrou, riscaram o batente de cima a baixo. Toda vez que eu passava por ali, lembrava de quem tinha pago as prestações."],
+      ["Pagar uma segunda viagem me incomodou. Entregar o piano à pessoa errada ia me incomodar bem mais.", "Eu queria conferir o resto da lista também. Se erraram justo o maior objeto da sala, imagina os pequenos."]
+    ],
+    "01": [
+      ["Confesso que queria ter segurado o caminhão. Ficou um aperto aqui até eu ver a ressalva no papel.", "Quarenta e três recibos e eu ainda estava com medo de alguém dizer que faltava um."],
+      ["Achei uma boa saída. A família tinha data pra entregar o salão. Não dava pra deixar a mudança toda por conta de um item.", "Fiz questão de identificar o piano pelo número de série. Escrever só ‘instrumento’ ia dar margem pra outra briga."]
+    ],
+    "10": [
+      ["Fiquei mais à vontade com alguém de fora lendo a papelada. Eu já tinha passado três vezes pela assinatura sem reparar nela.", "Conheço aquele papel desde o meu primeiro dia aqui. Acho que foi por isso mesmo que deixei passar."],
+      ["A revisão foi uma boa escolha. Eu tinha a minha conclusão pronta antes de terminar a primeira página.", "Conheci a pessoa que assinou. Se viesse com outro timbre, talvez eu lesse com olhos bem diferentes."]
+    ],
+    "11": [
+      ["Senti um pouco passar o caso adiante. Eu queria muito dar a notícia pro pessoal do clube.", "Pelo menos consegui devolver os originais em ordem. Até o recibo que veio rasgado no meio."],
+      ["Eu também teria passado o caso. Se eu sentasse com a família hoje, amanhã teria que explicar essa conversa pro clube.", "Agora cada lado pode contar a própria história em particular. Acho importante."]
+    ],
+    "20": [
+      ["Gostei. Eu já estava fazendo conta de quantos ingressos eles iam ter que vender só pra pagar o frete.", "O pessoal do baile vai querer saber se pode pedir música. Ninguém vai perguntar quem pagou o caminhão. Acho ótimo."],
+      ["Acho que a doação faz sentido. Vou pedir que levem uma capa pro piano, mesmo se der sol.", "No último transporte ficou uma lasca no verniz. Ainda dá pra ver onde tentaram disfarçar."]
+    ],
+    "21": [
+      ["Eu queria ver a sua cara quando te oferecerem uma nota de cem no primeiro ingresso.", "Leva troco. E fica de olho no pessoal do clube, que entra todo mundo abraçado de uma vez."],
+      ["Fiquei contente de ver a diretoria assumir a bilheteria. Achei que essa ia sobrar pra mim.", "Passei tantos bailes recolhendo canhoto que até hoje não aprendi o passo de abertura."]
+    ]
+  },
+  "atendimento": {
+    "topics": {"seu dito": 1, "plataforma": 1, "vistoria": 1, "estacao": 1, "apito": 1},
+    "00": [
+      ["Foi bom mandar alguém lá. Eu estava quase pegando o trem depois do expediente pra ir atrás daquele apito.", "Onze segundos, todo dia. Ele nem gastava tempo dando boa tarde de tanto que queria terminar a frase."],
+      ["Quando você liberou a visita eu respirei. A próxima ligação de onze segundos já ia cair como repetida no relatório.", "Repetida a ponto de sumir da minha lista, sabe? Ia sobrar só o número no fim do mês."]
+    ],
+    "01": [
+      ["Foi um alívio escutar o seu Dito sem a fila piscando no meu canto de tela.", "Eu ficava tentando adivinhar a próxima palavra. Dessa vez consegui prestar atenção até no barulho ao fundo."],
+      ["Gostei de ver você assumir um ramal. Achei que ia me pedir uma planilha com os horários.", "É fácil pedir agilidade até você ter que achar o botão de transferir enquanto alguém te conta um problema."]
+    ],
+    "10": [
+      ["Eu queria muito refazer aquela gravação. Toda vez que ouvia a minha voz mandando seguir a placa me dava um negócio ruim.", "Na nova eu deixei uma pausa antes da curva. Dá tempo de olhar em volta e achar o elevador."],
+      ["Com a rota conferida, eu também escolheria gravar. Agora a pessoa ouve a orientação mesmo se todos os ramais estiverem ocupados.", "Só quero combinar uma data pra conferir de novo. A estação muda e a gravação fica lá, mandando em todo mundo."]
+    ],
+    "11": [
+      ["Gostei de poder perguntar pra pessoa o que ela está vendo. Nem todo mundo entra na estação pela mesma porta.", "Se ela diz que está de frente pra banca, eu já sei qual lado indicar. Na gravação não tinha como fazer isso."],
+      ["Pra mim valeu por uma coisa. Ninguém aqui precisa olhar pro relógio enquanto espera o passageiro sair do elevador.", "Já vi gente encerrar a chamada na porta e ficar com o fone no ouvido, torcendo pra ter dado certo."]
+    ],
+    "20": [
+      ["Foi bom chamar os passageiros pra vistoria. Se o seu Dito não insiste, eu nem ia saber da escada.", "Dá pra conferir se o elevador funciona. Saber se alguém consegue achar o elevador já é outra história."],
+      ["Dezenove estações. Quando você aprovou a vistoria eu comecei a separar os prazos por semana.", "Vou pedir uma foto de cada placa nova. Só a palavra ‘resolvido’ na tela já me enganou uma vez."]
+    ],
+    "21": [
+      ["Gostei da escala. Tem gente no meu caderno que eu só conheço pelo barulho que faz a estação.", "Quero ouvir pelo menos uma vez como a pessoa se chama sem ter que pedir pra repetir."],
+      ["Achei justo pôr a diretoria na escala. Agora vou cobrar de você o mesmo que eu cobro do pessoal aqui.", "Se combinar de ligar às cinco e dezessete, liga às cinco e dezessete. O trem não espera a gente terminar reunião."]
+    ]
+  }
+}

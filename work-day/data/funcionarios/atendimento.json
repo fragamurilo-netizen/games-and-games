@@ -1,6 +1,7 @@
 [
  {"id": "rosana", "nome": "Rosana Batista", "apelido": "Rosana", "idade": 44, "sexo": "f", "cargo": "Supervisora de operação", "salario": 6800, "habilidade": 0.78, "mesa": "mesa_supervisor",
   "tracos": {"ambicao": 0.7, "disciplina": 0.85, "sociabilidade": 0.6, "empatia": 0.35, "temperamento": 0.8, "orgulho": 0.7, "etica": 0.55, "lealdade": 0.7, "romantismo": 0.2, "excessos": 0.3},
+  "vida_fixa": {"filhos": 3},
   "historia": "Começou de operadora há dezoito anos, no turno da madrugada. Conhece cada script de cor e cada desculpa também. Cobra pausa cronometrada e chama todo mundo de \"meu bem\" no mesmo tom de bronca.",
   "capitulos": [{"simpatia": 35, "texto": "Conta que criou três filhos sozinha com salário de operadora e hora extra."},
    {"simpatia": 55, "texto": "Admite que está com pressão alta e que o médico mandou diminuir o estresse. Ela riu na cara dele."},
@@ -10,6 +11,7 @@
   "aparencia": {"altura": 1.62, "peso": 0.6, "musculo": 0.25, "pele": "#7a4b30", "cabelo": "rabo", "cabelo_cor": "#1b1410", "blusa": "blusa_social", "cor_blusa": "#1c2833", "calca": "calca_social", "cor_calca": "#1c2833", "calcado": "sapatilha", "cor_calcado": "#1c1c1c"}},
  {"id": "dona_lurdes", "nome": "Lurdes Pereira", "apelido": "Dona Lurdes", "idade": 58, "sexo": "f", "cargo": "Operadora sênior", "salario": 2900, "habilidade": 0.72, "mesa": "baia_1",
   "tracos": {"ambicao": 0.15, "disciplina": 0.8, "sociabilidade": 0.85, "empatia": 0.9, "temperamento": 0.2, "orgulho": 0.4, "etica": 0.85, "lealdade": 0.85, "romantismo": 0.3, "excessos": 0.1},
+  "vida_fixa": {"estado_civil": "casado"},
   "historia": "A operadora mais antiga do andar. Cliente bravo com ela desliga agradecendo. Traz marmita para quem está sem dinheiro e não deixa ninguém comer sozinho.",
   "capitulos": [{"simpatia": 30, "texto": "Te oferece um pedaço de bolo e pergunta se você está comendo direito."},
    {"simpatia": 50, "texto": "Conta que paga o tratamento do marido com o salário daqui e a pensão dele."},

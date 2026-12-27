@@ -1,8 +1,7 @@
 class_name StructureBridge
 extends RefCounted
 ## Liga os sistemas da estrutura ao OfficeSim: objetos da sala do chefe (InteractionSystem) com
-## quem está perto e quem vê, o RH (HrSystem) e o papel do jogador. Fica fora do OfficeSim para a
-## IA dos NPCs poder mexer lá dentro sem conflito: tudo passa por consultas e sinais.
+## quem está perto e quem vê, o mesmo RH da simulação (HrSystem) e o papel do jogador.
 ##
 ## Para a IA dos NPCs: cada ação do chefe com objeto chega em `boss_object_action(result)`
 ## (sinal) com result.seen_by = {id: "seen"|"heard"}, result.visto_como e result.flagrado_por.
@@ -13,7 +12,7 @@ signal boss_object_action(result: Dictionary)
 
 var sim: OfficeSim
 var objects := InteractionSystem.new()
-var hr := HrSystem.new()
+var hr: HrSystem
 var boss_room := ""
 
 
@@ -27,7 +26,7 @@ func setup(s: OfficeSim) -> void:
 	objects.witnesses = _witnesses
 	objects.partner = _partner
 	objects.state_changed.connect(_on_state)
-	hr.setup(s)
+	hr = s.hr
 	Campanha.company_id = str(s.company.get("id", ""))
 	Campanha.boss_sex = str(s.boss.get("sexo", "m"))
 	Campanha.day = s.day

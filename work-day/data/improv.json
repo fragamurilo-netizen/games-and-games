@@ -1,0 +1,128 @@
+{
+  "_doc": "O resultado combina traços, prazo, gostos, repetição, intimidade e efeito da opção. Ações locais acontecem ao lado da pessoa escolhida ou perto do grupo mais próximo. O custo por pessoa considera a folha inteira.",
+  "formula": "base + 0.56 * (social - 0.5) + 0.4 * (warmth - 0.5) + 0.24 * (mood - 0.5) - 0.35 * stress - 0.31 * pressure * discipline + hobby + spotlight + result - 0.32 * repeats - 0.085 * fatigue",
+  "effects": {
+    "laugh": {"humor": 7, "estresse": -4, "simpatia": 3, "social": -12},
+    "neutral": {"social": -3},
+    "annoyed": {"humor": -5, "estresse": 4, "simpatia": -3, "respeito": -3}
+  },
+  "results": {
+    "winner": "%s ganhou! ",
+    "memory": "Venceu o torneio de hoje.",
+    "empty": "Ninguém quis competir. ",
+    "score": "%d de %d na cesta. ",
+    "tied": "Empate, a pauta ficou para a próxima. ",
+    "vote": "%s venceu por %d a %d. ",
+    "payment": "Recebeu R$ %d da chefia.",
+    "printer_busy": "A impressora está ocupada ou sem acesso. Tente de novo em instantes.",
+    "printer_praise": "A circular saiu da impressora. ",
+    "printer_jam": "A bandeja dois recebeu seus elogios. ",
+    "on_air": "No ar com %s. ",
+    "dedication": "Curtiu a dedicatória para %s na rádio da firma.",
+    "wish": "%s ganhou um pedaço de bolo. ",
+    "memory_card": "Recebeu um cartão e um bolo da equipe.",
+    "memory_surprise": "Foi o centro das atenções no parabéns da firma.",
+    "quiet": "Preferia receber um cartão sem tanta gente olhando.",
+    "no_solo": "Prefiro ouvir. Da próxima vez, me pergunta antes de anunciar um solo.",
+    "summary": "%s%s · Curtiram %d  /  Irritados %d"
+  },
+  "replies": {
+    "laugh": ["Quem filmou? Eu quero o vídeo.", "Agora quero ver o financeiro explicar isso.", "Cinco minutos sem pensar no prazo. Eu precisava disso."],
+    "neutral": ["Posso voltar pro que estava fazendo?", "Tá. Vou fingir que entendi.", "Era essa a pauta toda?"],
+    "annoyed": ["Eu tava no meio de uma entrega.", "O prazo também vai tirar folga?", "Podia ter sido um e-mail. Ou nem isso."],
+    "insult": ["Não gostei. Não me coloca no meio disso de novo.", "Eu vim trabalhar. Vira o microfone pra lá.", "Não tem graça pra mim. Pode parar."]
+  },
+  "actions": [
+    {
+      "id": "party", "name": "Festa surpresa", "description": "Leve uma festa até a mesa de alguém. Quem está por perto entra na pausa.", "target": true, "local": true, "duration": 8, "cost": 110, "hobbies": ["culinaria", "balada"],
+      "choices": [
+        {"name": "Bolo do mês", "description": "Divida um bolo com a turma. Alivia a fome e o estresse.", "duration": 8, "cost": 110, "base": 0.41, "line": "{nome}, hoje faz um mês que o café não entope. Quer cortar o bolo?", "reply": "Se o café entupir amanhã, ainda tem bolo?", "risk": "Baixo"},
+        {"name": "Trio elétrico de mesa", "description": "Puxe o coro com uma caixa de som. Pode constranger quem prefere silêncio.", "duration": 11, "cost": 220, "base": 0.25, "line": "Alô, {nome}! Essa fila atrás de você é o bloco do crachá virado!", "reply": "Sai da frente que a bateria vai passar!", "risk": "Médio"}
+      ]
+    },
+    {
+      "id": "mimic", "name": "Show de imitações", "description": "Chame alguém para assistir a uma cena de escritório.", "target": true, "local": true, "duration": 4, "cost": 0, "hobbies": ["series"],
+      "choices": [
+        {"name": "Imitar a chefia", "description": "Ria dos seus próprios bordões. Os colegas ganham confiança.", "duration": 4, "cost": 0, "base": 0.36, "line": "Eu, ontem: é só um ajustezinho! Eu, hoje: refaz tudo, inclusive ontem.", "reply": "Faltou o famoso “pra quando mesmo?”", "risk": "Baixo"},
+        {"name": "Imitar um colega", "description": "Exponha um colega na frente da turma. Pode causar uma queixa no RH.", "duration": 5, "cost": 0, "base": 0.28, "insult": true, "line": "Adivinhem quem é! “Só mais uma pausa e eu começo.” Acertei, {nome}?", "reply": "A voz tava igual. Agora imita o cliente.", "risk": "Alto"}
+      ]
+    },
+    {
+      "id": "trophy", "name": "Prêmio inventado", "description": "Entregue um troféu na frente dos colegas.", "target": true, "local": true, "duration": 5, "cost": 45, "hobbies": ["artesanato"],
+      "choices": [
+        {"name": "Salvou o expediente", "description": "Reconheça alguém em público. Um favorito pode despertar ciúmes.", "duration": 5, "cost": 45, "base": 0.33, "line": "O prêmio de salvar o arquivo antes de travar vai para… {nome}!", "reply": "Dedico esse momento às teclas Ctrl e S.", "risk": "Médio"},
+        {"name": "Troféu da enrolação", "description": "Faça de alguém o alvo da piada. Há risco de denúncia.", "duration": 5, "cost": 45, "base": 0.19, "insult": true, "line": "{nome}, parabéns por bater o recorde de tempo com a geladeira aberta.", "reply": "Vou guardar esse troféu no congelador.", "risk": "Alto"}
+      ]
+    },
+    {
+      "id": "meeting", "name": "Reunião urgente", "description": "Interrompa o andar inteiro para votar um assunto de importância duvidosa.", "target": false, "local": false, "duration": 6, "cost": 0, "hobbies": ["politica", "culinaria"],
+      "choices": [
+        {"name": "Biscoito ou bolacha?", "description": "Faça uma votação relâmpago. A maioria decide o nome oficial.", "duration": 6, "cost": 0, "base": 0.28, "line": "Preciso de quórum. Na lista de compras vai biscoito ou bolacha?", "reply": "Com recheio eu voto nas duas.", "options": ["Biscoito", "Bolacha"], "risk": "Médio"},
+        {"name": "Caso do micro-ondas", "description": "A equipe vai decidir se peixe pode ser requentado na copa.", "duration": 10, "cost": 0, "base": 0.12, "line": "Em votação o direito de esquentar sardinha às nove da manhã!", "reply": "Como parte interessada, trago um limão.", "options": ["Sardinha liberada", "Sardinha proibida"], "risk": "Alto"}
+      ]
+    },
+    {
+      "id": "announcement", "name": "Anúncio absurdo", "description": "Use o alto-falante do escritório. Escreva uma frase ou use a sugestão.", "target": false, "local": false, "duration": 4, "cost": 0, "hobbies": ["plantas", "politica"],
+      "choices": [
+        {"name": "Boletim do dia", "description": "Dê uma notícia de última hora no meio do expediente.", "duration": 4, "cost": 0, "base": 0.32, "line": "Plantão da diretoria! A samambaia da recepção acaba de virar sócia.", "reply": "Já tô esperando o próximo boletim.", "risk": "Baixo"},
+        {"name": "Decreto da diretoria", "description": "Leve a piada a sério demais. Pode custar o respeito da equipe.", "duration": 5, "cost": 0, "base": 0.13, "line": "Por decreto, toda sexta-feira será chamada de véspera de descanso estratégico.", "reply": "Carimba duas vias pra eu guardar de lembrança.", "risk": "Médio"}
+      ]
+    },
+    {
+      "id": "sport", "name": "Cesta de papel", "description": "Amasse rascunhos e tente acertar o cesto diante da turma.", "target": false, "local": true, "duration": 5, "cost": 0, "hobbies": ["corrida", "academia", "futebol"],
+      "choices": [
+        {"name": "Lance livre", "description": "Um arremesso, um cesto. O placar muda o humor da torcida.", "duration": 5, "cost": 0, "base": 0.25, "line": "Faltam dois segundos. A planilha vai decidir o campeonato!", "reply": "Já temos um time. Falta o uniforme.", "risk": "Médio"},
+        {"name": "Melhor de três", "description": "Faça três arremessos. Dois acertos garantem a vitória.", "duration": 8, "cost": 0, "base": 0.26, "line": "Valendo a taça do papel timbrado! Quem vai narrar?", "reply": "Quero revisão no vídeo!", "risk": "Médio"}
+      ]
+    },
+    {
+      "id": "game", "name": "Hora do videogame", "description": "Traga o console para perto da equipe e tire o pessoal do trabalho.", "target": false, "local": true, "duration": 12, "cost": 75, "hobbies": ["games"],
+      "choices": [
+        {"name": "Partida cooperativa", "description": "Passe o controle entre colegas. Quem curte jogos ganha fôlego.", "duration": 12, "cost": 75, "base": 0.32, "line": "Dois controles e um carrinho de entrega sem freio. Quem pilota?", "reply": "Eu cuido dos freios. Ah, espera.", "risk": "Médio"},
+        {"name": "Torneio relâmpago", "description": "O vencedor ganha um vale de R$ 100. A produção fica parada por mais tempo.", "duration": 18, "cost": 175, "prize": 100, "base": 0.21, "line": "Abri as inscrições pra Copa da Copa. Vale cem reais e o último pão de queijo!", "reply": "Tô treinando desde o ensino médio.", "risk": "Alto"}
+      ]
+    },
+    {
+      "id": "dance", "name": "Pista de dança", "description": "Transforme um canto do andar em pista por alguns minutos.", "target": false, "local": true, "duration": 6, "cost": 0, "hobbies": ["musica", "balada", "academia"],
+      "choices": [
+        {"name": "Dança coletiva", "description": "Puxe uma coreografia e deixe os colegas entrarem no ritmo.", "duration": 6, "cost": 0, "base": 0.28, "line": "Dois passos pro lado, gira o crachá, desvia da cadeira!", "reply": "Minha cadeira tem mais molejo que eu.", "risk": "Médio"},
+        {"name": "Batalha de dança", "description": "O melhor passo do grupo vale o título de rei da pista.", "duration": 8, "cost": 0, "base": 0.22, "line": "Abre a roda! Quero ver o famoso passinho da impressora sem papel!", "reply": "Esse aqui é o passinho do boleto pago!", "risk": "Médio"}
+      ]
+    },
+    {
+      "id": "release", "name": "Liberar a equipe", "description": "Encurte a jornada sem cortar os salários. Os prazos continuam os mesmos.", "target": false, "local": false, "duration": 4, "cost": 0, "hobbies": [],
+      "choices": [
+        {"name": "Uma hora a menos", "description": "Todo mundo sai uma hora mais cedo hoje. Cancele as horas extras.", "duration": 4, "cost": 0, "base": 0.68, "line": "Boa notícia! Hoje todo mundo sai uma hora antes. Podem avisar em casa.", "reply": "Hoje eu ainda pego o pôr do sol!", "risk": "Médio"},
+        {"name": "Liberar geral agora", "description": "Encerre o trabalho da equipe hoje. A produção para até amanhã.", "duration": 5, "cost": 0, "base": 0.76, "line": "Pode fechar o arquivo. Eu assumo o prazo. Todo mundo pra casa!", "reply": "Alguém segura o elevador pra mim!", "risk": "Alto"}
+      ]
+    },
+    {
+      "id": "bonus", "name": "Premiar todo mundo", "description": "Pague uma gratificação igual a cada pessoa na folha, incluindo quem está fora.", "target": false, "local": false, "duration": 4, "cost": 0, "hobbies": ["investimentos"],
+      "choices": [
+        {"name": "Vale-lanche", "description": "R$ 25 por pessoa para o lanche. Dá um alívio no estresse.", "duration": 4, "cost": 0, "each": 25, "base": 0.61, "line": "Todo mundo ganhou vinte e cinco reais. Quem sabe onde tem coxinha boa?", "reply": "Vou montar o mapa dos salgados da região.", "risk": "Baixo"},
+        {"name": "Bônus coletivo", "description": "R$ 200 por pessoa. O reconhecimento aumenta a motivação.", "duration": 5, "cost": 0, "each": 200, "base": 0.89, "line": "Tem duzentos reais a mais pra cada um. Inclusive pra quem está de folga!", "reply": "Já conferi o saldo duas vezes. É sério!", "risk": "Baixo"}
+      ]
+    },
+    {
+      "id": "printer", "name": "Central de cópias", "description": "Vá até a impressora e mostre a circular para a turma que está por perto. A máquina fica ocupada durante a cena.", "target": false, "local": true, "duration": 4, "cost": 4, "hobbies": ["artesanato", "series"],
+      "choices": [
+        {"name": "Classificados da firma", "description": "Imprima uma oferta impossível. A equipe vai reconhecer o endereço.", "duration": 4, "cost": 4, "base": 0.38, "line": "Classificados da firma!", "local_lines": {"agencia":"Vende-se arquivo FINAL_agora_sim. Único dono, sessenta e três versões!", "advocacia":"Procura-se testemunha que tenha visto o último clipe desta repartição.", "atendimento":"Troco três minutos de música de espera por um cliente que lembra a senha."}, "reply":"Aceita vale-refeição e um pacote de grampos?", "risk":"Baixo"},
+        {"name": "Manual da máquina", "description": "Espalhe uma instrução falsa. Quem depende da impressora pode perder a paciência.", "duration": 7, "cost": 18, "base": 0.21, "line":"Nova regra de impressão! Antes de apertar o botão verde, elogie a bandeja dois.", "reply":"Linda bandeja. Agora pode devolver meu papel?", "risk":"Alto"}
+      ]
+    },
+    {
+      "id":"radio", "name":"Rádio da firma", "description":"Leve um rádio portátil até alguém da equipe. A preferência musical da pessoa e as amizades em volta mudam o clima.", "target":true, "local":true, "duration":6, "cost":0, "hobbies":["musica","balada"],
+      "choices":[
+        {"name":"Dedicatória no ar", "description":"Toque uma vinheta para a pessoa escolhida. Colegas que compartilham o gosto dela podem se aproximar.", "duration":6, "cost":0, "base":0.32, "line":"Alô, {nome}! Hora de ouvir {musica}. Essa vai pra você!", "reply":"Posso escolher a próxima?", "risk":"Baixo"},
+        {"name":"Plantão cantado", "description":"Puxe o coro e faça a pessoa improvisar o refrão. Os mais reservados podem detestar a exposição.", "duration":8, "cost":0, "base":0.16, "line":"É com você, {nome}!", "local_lines":{"agencia":"Essa é a Rádio Briefing! {nome}, canta comigo. Se o logo não cabe, a gente faz o quê?", "advocacia":"Rádio Habeas Som no ar! {nome}, qual é o prazo pra recorrer desse refrão?", "atendimento":"Aperte um pra ouvir o refrão. Aperte dois pro solo de {nome}!"}, "reply":"Aumenta o volume que eu sei essa!", "risk":"Alto"}
+      ]
+    },
+    {
+      "id":"birthday", "name":"Parabéns de surpresa", "description":"Invente um aniversário de crachá para alguém. A chefia traz o bolo, mas a pessoa pode preferir uma comemoração discreta.", "target":true, "local":true, "duration":6, "cost":68, "hobbies":["culinaria"],
+      "choices":[
+        {"name":"Bolinho e cartão", "description":"Ofereça o primeiro pedaço e um bilhete de agradecimento. Uma pausa curta para quem gosta de sossego.", "duration":6,"cost":68,"base":0.39,"line":"{nome}, todo mundo assinou o cartão. O primeiro pedaço é seu.", "reply":"Até quem vive de dieta merece esse pedaço!", "risk":"Baixo"},
+        {"name":"Coro e velinhas", "description":"Acenda três velas e peça uma salva de palmas. Amigos entram na festa, mas nem todos gostam de uma plateia.", "duration":9, "cost":148,"base":0.28,"line":"Parabéns pro crachá de {nome}! Faz um pedido antes que o ar-condicionado apague as velas.", "reply":"Pedi uma sexta-feira sem reunião!", "risk":"Médio"}
+      ]
+    }
+  ]
+}

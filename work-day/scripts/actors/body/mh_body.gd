@@ -21,6 +21,7 @@ const Bn = preload("res://scripts/actors/body/bones.gd")
 const Rig = preload("res://scripts/actors/body/rig.gd")
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
 const Wear = preload("res://scripts/actors/body/wear.gd")
+const Tailoring = preload("res://scripts/actors/body/tailoring.gd")
 const DIR := "res://assets/humanos/makehuman/"
 
 const M_SKIN := 0
@@ -38,10 +39,12 @@ static var _ok := -1
 static var _base := PackedVector3Array()
 static var _bones := PackedInt32Array()
 static var _weights := PackedFloat32Array()
+static var _regions := PackedByteArray()
 static var _parts: Dictionary = {}
 static var _joints: Dictionary = {}
 static var _vref: Dictionary = {}
 static var _masks: Dictionary = {}
+static var _lip_indices := PackedInt32Array()
 static var _tindex: Dictionary = {}
 static var _tbuf := PackedByteArray()
 static var _tcache: Dictionary = {}
@@ -52,6 +55,7 @@ static var _clothes: Dictionary = {}
 static var _cloth_mats: Dictionary = {}
 ## Peça do jogo -> roupa modelada do MakeHuman [mulher, homem]; o resto continua casca feita aqui
 const TOPS := {
+	"blazer": ["male_elegantsuit01", "male_elegantsuit01"],
 	"camiseta": ["female_casualsuit01", "male_casualsuit06"], "camiseta_longa": ["female_casualsuit01", "male_casualsuit02"],
 	"baby_look": ["female_casualsuit02", "male_casualsuit04"], "cropped": ["female_casualsuit02", "male_casualsuit04"],
 	"camisa_polo": ["female_casualsuit01", "male_casualsuit04"], "camisa": ["female_elegantsuit01", "male_casualsuit03"],
@@ -72,6 +76,8 @@ static var _card_mats: Dictionary = {}
 const SKIN_LAYERS := ["jovem_f", "jovem_m", "meia_f", "meia_m", "velho_f", "velho_m"]
 ## Penteado do jogo -> cartão de cabelo do MakeHuman (lista: escolhe pelo nome da pessoa)
 const HAIR_CARDS := {
+	"degrade": ["short02"], "risca_lateral": ["short04"], "ondulado": ["long01"],
+	"franja": ["blunt_bob_franja"], "pixie": ["short03"], "tranca_lateral": ["braid01"],
 	"curto": ["short02", "short01", "curto_baguncado"], "social": ["short02"], "militar": ["short02"], "rente": ["short02"],
 	"topete": ["short04", "hair_05"], "chanel": ["blunt_bob_franja", "bob02"], "medio": ["bob_curvo", "bob_invertido", "blunt_bob"],
 	"repicado": ["bob01"], "longo": ["long01"], "solto": ["long01"], "liso_longo": ["long01"], "comprido": ["long01"],
@@ -108,6 +114,11 @@ static func _load() -> bool:
 		for k in 4:
 			_bones[i * 4 + k] = wb.decode_s32(o + k * 4)
 			_weights[i * 4 + k] = wb.decode_float(o + 16 + k * 4)
+	# A região anatômica depende dos pesos da malha base, iguais em todo o
+	# elenco. Publica uma tabela somente para leitura antes dos trabalhos 3D.
+	_regions.resize(n)
+	for i in n:
+		_regions[i] = _bone_region(i)
 	for k: String in mesh["partes"]:
 		var pd: Dictionary = mesh["partes"][k]
 		var uvf := PackedFloat32Array(pd["uv"])
@@ -121,6 +132,10 @@ static func _load() -> bool:
 	_vref = mesh.get("vertices_ref", {})
 	for k: String in mesh.get("mascaras", {}):
 		_masks[k] = PackedFloat32Array(mesh["mascaras"][k])
+	var lips: PackedFloat32Array = _masks.get("labios", PackedFloat32Array())
+	for i in lips.size():
+		if lips[i] > 0.4:
+			_lip_indices.append(_parts.pele.v[i])
 	_cards = _read_json(DIR + "cartoes.json")
 	_clothes = _read_json(DIR + "roupas.json")
 	_tindex = _read_json(DIR + "alvos.json")
@@ -413,10 +428,20 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	for name: String in _joints:
 		J[name] = _joint(P, name)
 	_repose(P, J)
-	# "joint-mouth" do MakeHuman é o pivô da mandíbula; a boca de verdade fica entre os cantos
-	var cl: int = _vref.get("risorius03.L.tail", -1)
-	var cr: int = _vref.get("risorius03.R.tail", -1)
-	J["mouth_c"] = (P[cl] + P[cr]) * 0.5 if cl >= 0 and cr >= 0 else (J["mouth"] as Vector3) - Vector3(0, 0.035, 0)
+	# O risório marca a bochecha. Mede a boca no contorno real dos lábios
+	# deformados pelos genes, preservando o pivô da mandíbula e os 60 ossos.
+	var lip_bounds := AABB()
+	if not _lip_indices.is_empty():
+		lip_bounds.position = P[_lip_indices[0]]
+		for i in _lip_indices:
+			lip_bounds = lip_bounds.expand(P[i])
+	J["mouth_c"] = lip_bounds.get_center() if lip_bounds.has_volume() else (J.mouth as Vector3) - Vector3.UP * 0.035
+	J["mouth_width"] = maxf(0.018, lip_bounds.size.x * 0.5)
+	J["eye_center"] = ((J["l-eye"] as Vector3) + (J["r-eye"] as Vector3)) * 0.5
+	J["brow_width"] = float(j.f.get("sobrancelha_grossa", 0.0))
+	J["hair_style"] = lk.hair_style
+	J["streaks"] = lk.streaks
+	J["part_side"] = 1.0 if int(lk.badge_code) % 2 else -1.0
 	var g := _skeleton(J, P)
 	_fill_j(j, J, g, P)
 	# normais por vértice do MakeHuman (as costuras de UV não quebram a normal)
@@ -427,35 +452,63 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var pj := p.duplicate()
 	pj["_j"] = j
 	var plan := _garment_plan(pj, fit, lk)
+	lk["blazer"] = p.get("blusa", "") == "blazer" and not plan.is_empty() and plan[0].slot == "top"
 	var fit_shell := fit.duplicate()
 	for g2: Dictionary in plan:
 		fit_shell[g2["slot"]] = {} if g2["slot"] != "shoe" else {"forma": ""}
-	var hide_base := _hidden_base(P, j, plan)
 	var cover := _coverage(P, J, j, fit_shell, lk)
 	cover["lining"] = (fit_shell["bottom"] as Dictionary).has("saia") or (fit_shell["top"] as Dictionary).has("saia")
-	cover["hide_base"] = hide_base
-	_skin(ob, P, N, j, lk, cover)
+	cover["hide_base"] = _hidden_base(P, j, plan)
+	var beard_detail := _skin(ob, P, N, j, lk, cover, J)
 	_eyes(ob, P, J, lk)
 	_mouth_parts(ob, P)
 	var NT := _normals(P, ["justa"])
 	_garments(ow, P, NT, J, j, lk, fit_shell, cover)
+	if fit_shell.shoe.get("forma", "") == "salto":
+		_raise_heels(ob, ow, g, j, fit_shell.shoe, lk.shoe_col)
 	_skirt(ow, P, j, lk, fit_shell)
-	_hair(ow, P, N, J, j, lk)
+	_hair(ow, ob, P, N, J, j, lk)
 	_glasses(ow, J, j, lk)
 	_accessories(ow, P, NT, J, j, lk, fit, g, not plan.is_empty() and (plan[0] as Dictionary)["slot"] == "top")
+	# A borda da calça já vestida define onde a camisa vai entrar.
+	var garments := {}
+	var waist := -INF
+	for entry: Dictionary in plan:
+		if entry.slot == "bottom":
+			var trousers := _modeled_piece(P, J, entry, fit)
+			garments.bottom = trousers
+			Tailoring.finish_bottom(trousers, j, lk.bottom_style)
+			if fit.top.get("para_dentro", false):
+				waist = Tailoring.waist_height(trousers, j)
+				Tailoring.waistband(ow, trousers, waist, H, lk)
+	for entry: Dictionary in plan:
+		if entry.slot == "bottom":
+			continue
+		if entry.has("tuck") and is_finite(waist):
+			entry.tuck = waist
+		var garment := _modeled_piece(P, J, entry, fit)
+		garments[entry.slot] = garment
+		if entry.slot == "top":
+			Tailoring.finish_top(ow, garment, j, J.neck, fit.top, lk, g)
 	ob.normals_from_tris()
 	ow.normals_from_tris()
 	var arr := ob.to_arrays()
-	var surfaces: Array = [{"arrays": arr, "lods": _lods(arr), "wear": false}]
+	var skin_lods := _lods(arr)
+	# Na visão do escritório basta o material da barba. Fios só na
+	# malha cheia evita preservar centenas de ilhas no simplificador.
+	if not beard_detail.is_empty():
+		arr.clear()
+		preload("res://scripts/actors/body/facial_hair.gd").grow(ob, beard_detail.triangles, J.mouth_c, lk.beard_col, beard_detail.growth, int(lk.badge_code))
+		arr = ob.to_arrays()
+	var surfaces: Array = [{"arrays": arr, "lods": skin_lods, "wear": false}]
 	if ow.verts.size() > 0:
 		var arr2 := ow.to_arrays()
 		surfaces.append({"arrays": arr2, "lods": _lods(arr2), "wear": true})
 	for g3: Dictionary in plan:
-		var og := MO.new()
-		_proxy(og, P, J, _clothes[g3["outfit"]], g3["col"], g3["parts"], float(g3["mode"]), false,
-			float(g3.get("clip", -INF)), g3.get("pull", []))
+		var og: MO = garments[g3.slot]
 		if og.verts.size() > 0:
-			surfaces.append({"arrays": og.to_arrays(), "lods": _lods(og.to_arrays()), "wear": true, "card": "roupa:" + str(g3["outfit"])})
+			var cloth_arrays := og.to_arrays()
+			surfaces.append({"arrays": cloth_arrays, "lods": _lods(cloth_arrays), "wear": true, "card": "roupa:" + str(g3["outfit"])})
 	for cd: Array in _card_list(p, lk):
 		var oc := MO.new()
 		_card(oc, P, J, str(cd[0]), cd[1])
@@ -466,6 +519,14 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		var age := float(p.get("idade", 30))
 		var band := 0 if age < 36.0 else (1 if age < 56.0 else 2)
 		face["skin_layer"] = float(band * 2 + (1 if str(p.get("sexo", "f")) == "m" else 0))
+		# Os mesmos parâmetros de instância do corpo procedural. A íris e a
+		# barba acompanham a cor e o formato que a pessoa tem no editor.
+		var hair: Color = lk.beard_col
+		if lk.beard == "bigode":
+			hair = hair.darkened(0.25)
+		var seed_v := float(lk.badge_code) / 2048.0
+		face["face_a"] = Vector4(absf(J["l-eye"].x), J.mouth_c.y - J.eye_center.y, J.mouth_width, smoothstep(24.0, 68.0, age))
+		face["face_g"] = Vector4(hair.r, hair.g, hair.b, seed_v)
 	return {"surfaces": surfaces, "j": j, "face": face, "bones": g}
 
 
@@ -512,16 +573,23 @@ static func card_material(name: String) -> ShaderMaterial:
 			m.set_shader_parameter("alpha_cut", 0.3)
 			m.set_shader_parameter("aniso", 0.0)
 		elif name.begins_with("sobrancelha"):
-			m.set_shader_parameter("alpha_cut", 0.35)
+			m.set_shader_parameter("alpha_cut", 0.165)
 			m.set_shader_parameter("aniso", 0.2)
 			m.set_shader_parameter("base_spec", 0.2)
 		else:
 			# cabelo: corte mais alto (mechas mais finas) e as pontas numa segunda passada macia
-			m.set_shader_parameter("alpha_cut", 0.5)
+			m.set_shader_parameter("alpha_cut", 0.45)
 			var soft := ShaderMaterial.new()
 			soft.shader = load("res://assets/shaders/character_cards_soft.gdshader")
 			soft.set_shader_parameter("tex", m.get_shader_parameter("tex"))
-			soft.set_shader_parameter("alpha_cut", 0.5)
+			soft.set_shader_parameter("alpha_cut", 0.45)
+			var curly := name == "afro01"
+			for material: ShaderMaterial in [m, soft]:
+				material.set_shader_parameter("is_hair", true)
+				material.set_shader_parameter("base_rough", 0.79 if curly else 0.645)
+				material.set_shader_parameter("aniso", 0.18 if curly else 0.41)
+				material.set_shader_parameter("base_spec", 0.135 if curly else 0.205)
+				material.set_shader_parameter("strand_map", HumanBuilder._tex_cache.get("cachos" if curly else "cabelo"))
 			m.next_pass = soft
 		_card_mats[name] = m
 	return _card_mats[name]
@@ -557,28 +625,27 @@ static func _garment_plan(p: Dictionary, fit: Dictionary, lk: Dictionary) -> Arr
 	for g: Dictionary in out:
 		if not _clothes.has(g["outfit"]):
 			return []
-	# camisa para dentro: a barra some abaixo da cintura (fica dentro da calça ou da saia).
-	# Camiseta por fora: a calça encosta no corpo onde a barra passa por cima.
-	var j: Dictionary = p.get("_j", {})
-	var crotch := float(j.get("crotch", 0.8))
-	var waist := crotch + 1.9 * (float(j.get("waist", 1.0)) - crotch) / 2.35
-	var tucked := bool((fit["top"] as Dictionary).get("para_dentro", false))
-	var has_bottom := not (fit["bottom"] as Dictionary).is_empty()
+	var j: Dictionary = p["_j"]
+	var crotch := float(j.crotch)
+	var waist := lerpf(crotch, float(j.waist), 1.9 / 2.35)
+	var tucked := bool(fit.top.get("para_dentro", false))
 	for g: Dictionary in out:
-		var bottom_modeled := false
-		for g5: Dictionary in out:
-			bottom_modeled = bottom_modeled or g5["slot"] == "bottom"
-		# por cima de casca (legging, saia feita aqui) a barra também vai para dentro: a casca é
-		# colada no corpo e a camiseta atravessaria
-		if g["slot"] == "top" and has_bottom and (tucked or (fit["bottom"] as Dictionary).has("saia") or not bottom_modeled):
-			# some um pouco abaixo do cós da peça de baixo
-			var cos := crotch + float((fit["bottom"] as Dictionary).get("cos", 1.9)) * (float(j.get("waist", 1.0)) - crotch) / 2.35
-			var modeled_bottom := false
-			for g4: Dictionary in out:
-				modeled_bottom = modeled_bottom or g4["slot"] == "bottom"
-			g["clip"] = (waist if modeled_bottom else maxf(waist, cos)) - 0.03
-		if g["slot"] == "bottom" and not tucked and not (fit["top"] as Dictionary).is_empty():
-			g["pull"] = [waist - 0.12, waist + 0.15, 0.7]
+		if g.slot == "top":
+			if not fit.bottom.is_empty() and (tucked or fit.bottom.has("saia") or not BOTTOMS.has(bot_id)):
+				g.tuck = lerpf(crotch, float(j.waist), float(fit.bottom.get("cos", 1.9)) / 2.35)
+			# A camisa curta compartilha a malha comprida. O corte entre ombro e
+			# cotovelo acompanha a altura e a proporção dos braços de cada pessoa.
+			if top_id in ["camisa_curta", "farda"]:
+				g.sleeve = lerpf(float(j.shoulder), float(j.elbow), float(fit.top.manga) / 4.0)
+		if g.slot == "bottom" and not tucked and not fit.top.is_empty():
+			g.pull = [waist - 0.12, waist + 0.15, 0.7]
+	return out
+
+
+static func _modeled_piece(P: PackedVector3Array, J: Dictionary, piece: Dictionary, fit: Dictionary) -> MO:
+	var out := MO.new()
+	_proxy(out, P, J, _clothes[piece.outfit], piece.col, piece.parts, float(piece.mode), false,
+		piece, Wear.fabric(fit[piece.slot]))
 	return out
 
 
@@ -600,9 +667,14 @@ static func _hidden_base(P: PackedVector3Array, j: Dictionary, plan: Array) -> P
 			var ok := true
 			match str(g["slot"]):
 				"top":
-					ok = y > waist - 0.05
+					if _regions[vi] == 1:
+						ok = y > float(g.get("sleeve", -INF)) + 0.03
+					else:
+						ok = y > waist - 0.05
 				"bottom":
-					ok = y < waist + 0.05 and y > ank - 0.02
+					# "apaga" inclui a camisa do conjunto original. No repouso os
+					# antebraços estão à altura do cós e precisam ficar de fora.
+					ok = _regions[vi] != 1 and y < waist + 0.05 and y > ank - 0.02
 				"shoe":
 					ok = y < ank + 0.12
 			if ok:
@@ -615,6 +687,10 @@ static func cloth_material(outfit: String) -> ShaderMaterial:
 	if not _cloth_mats.has(outfit):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/character_cloth.gdshader")
+		# Reutiliza o detalhe em mipmaps das cascas do corpo procedural.
+		for weave: String in ["malha", "tecido", "jeans", "couro"]:
+			if HumanBuilder._tex_cache.has(weave):
+				m.set_shader_parameter("tex_" + weave, HumanBuilder._tex_cache[weave])
 		var img := _image(DIR + "roupa_%s.png" % outfit)
 		if img != null:
 			m.set_shader_parameter("tex", ImageTexture.create_from_image(img))
@@ -622,9 +698,6 @@ static func cloth_material(outfit: String) -> ShaderMaterial:
 		if nimg != null:
 			m.set_shader_parameter("tex_n", ImageTexture.create_from_image(nimg))
 			m.set_shader_parameter("use_n", true)
-		var leather := outfit.begins_with("shoes")
-		m.set_shader_parameter("base_rough", 0.45 if leather else 0.85)
-		m.set_shader_parameter("base_spec", 0.45 if leather else 0.25)
 		_cloth_mats[outfit] = m
 	return _cloth_mats[outfit]
 
@@ -644,7 +717,7 @@ static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
 		if _cards.has(pick):
 			out.append([pick, hair])
 	var thin := str(p.get("sexo", "")) == "f"
-	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.2).lerp(lk["skin"], 0.1)])
+	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.19).lerp(lk["skin"], 0.12)])
 	out.append(["cilios", Color(0.05, 0.04, 0.035)])
 	return out
 
@@ -652,14 +725,21 @@ static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
 ## Monta um cartão do MakeHuman preso à malha deste corpo: cada vértice é a soma de três vértices
 ## da malha base com pesos, mais um deslocamento na escala da cabeça (o formato .mhclo).
 static func _card(o: MO, P: PackedVector3Array, J: Dictionary, name: String, col: Color) -> void:
-	_proxy(o, P, J, _cards[name], col, [], 1.0, true)
+	_proxy(o, P, J, _cards[name], col, [], 1.0, true, {"card": name})
 
 
 ## Peça presa à malha base (cartão de cabelo ou roupa modelada). parts: só essas partes da malha
 ## (0 cima, 1 baixo, 2 meia, 3 sapato; vazio = tudo); mode vai no alfa da cor do vértice.
 ## round_n: normal puxada para fora do centro da cabeça (cabelo).
 static func _proxy(o: MO, P: PackedVector3Array, J: Dictionary, cd: Dictionary, col: Color, parts: Array, mode: float, round_n: bool,
-		clip_y := -INF, pull: Array = []) -> void:
+		piece: Dictionary = {}, fabric := 0) -> void:
+	var pull: Array = piece.get("pull", [])
+	var tuck := float(piece.get("tuck", -INF))
+	var sleeve := float(piece.get("sleeve", -INF))
+	var card := str(piece.get("card", ""))
+	var brow := card.begins_with("sobrancelha")
+	var hair := round_n and not brow and card != "cilios"
+	var eye: Vector3 = J.eye_center
 	var refs: Array = cd["refs"]
 	var part_of: Array = cd.get("parte", [])
 	var sc: Dictionary = cd["escala"]
@@ -675,6 +755,10 @@ static func _proxy(o: MO, P: PackedVector3Array, J: Dictionary, cd: Dictionary, 
 	var bw: Array = []
 	bw.resize(nv)
 	for i in nv:
+		# Um arquivo do MakeHuman pode reunir blusa, calça e calçados.
+		# Não interpola os ossos das peças que ficarão de fora deste lote.
+		if not parts.is_empty() and not int(part_of[i]) in parts:
+			continue
 		var k := i * 9
 		var a := int(refs[k])
 		var b := int(refs[k + 1])
@@ -685,6 +769,31 @@ static func _proxy(o: MO, P: PackedVector3Array, J: Dictionary, cd: Dictionary, 
 		var off := Vector3(float(refs[k + 6]), float(refs[k + 7]), float(refs[k + 8]))
 		var skin_p := P[a] * w0 + P[b] * w1 + P[c] * w2
 		pos[i] = skin_p + off * s
+		if brow:
+			# A camada segue a expressão da pele. Afasta os fios do osso
+			# frontal e deixa o gene de espessura atuar também na geometria.
+			var point := pos[i]
+			point.z += 0.00115
+			var thickness := float(J.brow_width) * 0.22 + (0.04 if card == "sobrancelha" else 0.12)
+			var progress := smoothstep(0.012, 0.054, absf(point.x))
+			point.y += (point.y - eye.y - 0.018) * thickness + 0.0018 * sin(progress*PI)
+			pos[i] = point
+		elif hair:
+			# Evita que a testa e a base opaca atravessem a raiz da mecha.
+			var radial := (pos[i] - (J.head as Vector3)).normalized()
+			var lift := smoothstep(0.008, 0.05, pos[i].y - eye.y)
+			var volume := _hair_volume(pos[i], J)
+			# As mechas acompanham o limite da raiz também no topo.
+			var raised := 0.0035 - minf(0.0, volume.dot(radial))
+			pos[i] += volume + radial * raised * lift
+		if skin_p.y < tuck + 0.115 and _region_of(a) != 1:
+			# Mantém todas as faces da bainha. A compressão gradual põe o
+			# tecido dentro do cós sem cortar punhos nem abrir o tronco.
+			var compression := 1.0 - smoothstep(tuck - 0.016, tuck + 0.115, skin_p.y)
+			var v := pos[i]
+			v.x *= 1.0 - 0.20 * compression
+			v.z *= 1.0 - 0.20 * compression
+			pos[i] = v
 		if not pull.is_empty() and skin_p.y > float(pull[0]) and skin_p.y < float(pull[1]):
 			# por baixo de outra peça: encosta no corpo para não atravessar a de cima
 			pos[i] = skin_p + off * s * (1.0 - float(pull[2]))
@@ -711,29 +820,40 @@ static func _proxy(o: MO, P: PackedVector3Array, J: Dictionary, cd: Dictionary, 
 	var fn := PackedVector3Array()
 	fn.resize(pv.size())
 	for t in range(0, tri.size(), 3):
-		var p0 := pos[int(pv[int(tri[t])])]
-		var n := (pos[int(pv[int(tri[t + 1])])] - p0).cross(pos[int(pv[int(tri[t + 2])])] - p0)
+		var a := int(pv[int(tri[t])])
+		var b := int(pv[int(tri[t + 1])])
+		var c := int(pv[int(tri[t + 2])])
+		if bw[a] == null or bw[b] == null or bw[c] == null:
+			continue
+		var n := (pos[b] - pos[a]).cross(pos[c] - pos[a])
 		for q in 3:
 			fn[int(tri[t + q])] += n
-	var base := o.verts.size()
 	var c2 := Color(col.r, col.g, col.b, mode)
 	var keep_r := PackedInt32Array()
 	keep_r.resize(pv.size())
 	keep_r.fill(-1)
 	for r in pv.size():
 		var vi := int(pv[r])
-		if not parts.is_empty() and not int(part_of[vi]) in parts:
+		if bw[vi] == null:
 			continue
 		var p := pos[vi]
-		if p.y < clip_y:
-			continue
 		var n := fn[r].normalized()
 		if round_n:
 			var out := (p - center).normalized()
 			if n.dot(out) < 0.0:
 				n = -n
 			n = (n + out * 1.5).normalized()
-		keep_r[r] = o.add(p, n, c2, 0, Vector2(float(uvf[r * 2]), float(uvf[r * 2 + 1])), bw[vi])
+		var vertex := o.add(p, n, c2, fabric, Vector2(float(uvf[r * 2]), float(uvf[r * 2 + 1])), bw[vi])
+		keep_r[r] = vertex
+		if hair:
+			var d := p - (J.head as Vector3)
+			o.uvs[vertex] = Vector2(atan2(d.x, d.z) * 0.1, p.y - eye.y)
+			var highlight: Color = J.streaks
+			highlight.a = 0.0 if highlight == col else 1.0
+			o.set_custom(vertex, highlight, Color(float(J.hair_style == "degrade"), J.part_side, 0, 0))
+		if is_finite(sleeve) and _region_of(int(refs[vi * 9])) == 1:
+			# Zero é o padrão para as peças sem corte (distância 1 m).
+			o.uvs[vertex].y = p.y - sleeve - 1.0
 	for t in range(0, tri.size(), 3):
 		var a0 := keep_r[int(tri[t])]
 		var b0 := keep_r[int(tri[t + 1])]
@@ -809,6 +929,7 @@ static func _fill_j(j: Dictionary, J: Dictionary, g: Array, P: PackedVector3Arra
 	j["crotch"] = j["hip"] - 0.045 * H
 	var chin := (J["mouth_c"] as Vector3).y - 0.042 * H / 1.7
 	j["chin"] = chin
+	j["mouth_anchor"] = (J["mouth_c"] as Vector3) - (J["head"] as Vector3)
 	j["head_h"] = H - chin
 	j["sh_x"] = absf((J["l-shoulder"] as Vector3).x)
 	j["hip_x"] = absf((J["l-upper-leg"] as Vector3).x)
@@ -866,19 +987,19 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 	var neck_y := (J["neck"] as Vector3).y
 	var neck_z := (J["neck"] as Vector3).z
 	var out := {"top": PackedFloat32Array(), "bottom": PackedFloat32Array(), "shoe": PackedFloat32Array()}
+	if top.is_empty() and bottom.is_empty() and str(shoe.get("forma", "")) in ["", "descalco"]:
+		return out
 	var arm := {}
 	var leg := {}
 	for s: int in [1, -1]:
 		var sd := "l" if s == 1 else "r"
 		arm[s] = [J[sd + "-shoulder"], J[sd + "-elbow"], J[sd + "-hand"]]
 		leg[s] = [J[sd + "-upper-leg"], J[sd + "-knee"], J[sd + "-ankle"]]
-	var region := PackedByteArray()      # 0 tronco, 1 braço, 2 perna, 3 cabeça/pescoço, 4 pé
+	var region := _regions      # 0 tronco, 1 braço, 2 perna, 3 cabeça/pescoço, 4 pé
 	var along := PackedFloat32Array()    # metros do ombro (braço) ou do quadril (perna)
-	region.resize(n)
 	along.resize(n)
 	for i in n:
-		var r := _region_of(i)
-		region[i] = r
+		var r := region[i]
 		if r == 1 or r == 2 or r == 4:
 			var s := 1 if P[i].x > 0.0 else -1
 			var ch: Array = arm[s] if r == 1 else leg[s]
@@ -939,22 +1060,36 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 		d.resize(n)
 		var ank := float(j["ankle"])
 		var cano := float(shoe.get("cano", 0.0))
-		var open := str(shoe.get("forma", "")) in ["chinelo", "sandalia"]
+		var shape := str(shoe.forma)
+		var origin := (J["l-ankle"] as Vector3).z
+		var span := maxf(0.08, (J["l-toe-2-1"] as Vector3).z - origin)
+		d.fill(-1.0)
 		for i in n:
 			var p := P[i]
-			var top_y := ank + 0.01 + cano
-			if str(shoe.get("forma", "")) in ["salto", "sapatilha"]:
-				# sapato baixo: o peito do pé aparece
-				top_y = ank - 0.025 + (p.z - (J["l-ankle"] as Vector3).z) * -0.15
-			var v := top_y - p.y
-			if open:
-				v = 0.012 - p.y
-			d[i] = v if region[i] == 4 or (region[i] == 2 and p.y < ank + 0.25) else -1.0
+			if region[i] != 4 and (region[i] != 2 or p.y >= ank + 0.25):
+				continue
+			# O eixo segue a medida do próprio pé. O cabedal volta a subir
+			# antes dos dedos, deixando o peito do pé à mostra.
+			var u := (p.z - origin) / span
+			var v := ank + 0.01 + cano - p.y
+			if shape in ["salto", "sapatilha"]:
+				var rim := 0.79 - 0.48 * smoothstep(-0.14, 0.44, u)
+				rim += 0.65 * smoothstep(0.55 if shape == "salto" else 0.63, 0.92, u)
+				v = ank * rim - p.y
+			elif shape in ["chinelo", "sandalia"]:
+				# A tira é mais estreita que a grade da malha. Conserve a
+				# pele visível e recorte o couro no shader do personagem.
+				v = minf(0.01, ank * 1.18 - p.y)
+			d[i] = v
 		out["shoe"] = d
 	return out
 
 
 static func _region_of(i: int) -> int:
+	return _regions[i]
+
+
+static func _bone_region(i: int) -> int:
 	var best := -1
 	var bw := 0.0
 	var acc := {}
@@ -992,7 +1127,10 @@ static func _along(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> float:
 
 static func _neckline(p: Vector3, neck_y: float, neck_z: float, gola: String, H: float) -> float:
 	var front := smoothstep(neck_z - 0.02, neck_z + 0.06, p.z)
-	var base := neck_y - 0.012 * H
+	# A curva se fecha antes dos ombros, mesmo quando a manga e o tronco
+	# têm pesos diferentes na base do braço.
+	var shoulder := smoothstep(0.036 * H, 0.073 * H, absf(p.x))
+	var base := neck_y - 0.012 * H + shoulder * 0.053 * H
 	match gola:
 		"v":
 			base -= front * (0.07 * H / 1.7) * (1.0 - smoothstep(0.0, 0.06, absf(p.x)))
@@ -1011,7 +1149,9 @@ static func _neckline(p: Vector3, neck_y: float, neck_z: float, gola: String, H:
 
 # ------------------------------------------------------------------ partes
 
-static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictionary, lk: Dictionary, cover: Dictionary) -> void:
+static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictionary, lk: Dictionary, cover: Dictionary, J: Dictionary) -> Dictionary:
+	var mouth: Vector3 = J.mouth_c
+	var eye: Vector3 = J.eye_center
 	var pd: Dictionary = _parts["pele"]
 	var v: PackedInt32Array = pd["v"]
 	var uv: PackedVector2Array = pd["uv"]
@@ -1033,7 +1173,16 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 	const HIDE := 0.02
 	var hb: PackedByteArray = cover.get("hide_base", PackedByteArray())
 	var brows := _brow_lines(P)
+	var face_mask: PackedFloat32Array = _masks.get("rosto", PackedFloat32Array())
 	var beard := str(lk.get("beard", "nenhuma"))
+	var growth := float({"lenhador": 0.017, "cheia": 0.008, "cavanhaque": 0.005,
+		"ancora": 0.004, "costeletas": 0.0035, "bigode": 0.0026}.get(beard, 0.001))
+	var tint: Color = lk.beard_col
+	var beard_scale := 0.024 / float(J.mouth_width)
+	var fringe := PackedInt32Array()
+	var has_beard := beard not in ["nenhuma", ""]
+	var has_brows := _cards.has("sobrancelha")
+	var brow_scale := clampf(1.0 + float(J.brow_width) * 0.44, 0.65, 1.45)
 	for r in v.size():
 		var i := v[r]
 		var c := skin
@@ -1043,17 +1192,41 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 			c = c.lerp(nails, smoothstep(0.2, 0.7, mnail[r]))
 		if mlid.size() > r:
 			c = c.darkened(0.06 * smoothstep(0.2, 0.8, mlid[r]))
-		var bw := _brow_weight(P[i], brows)
-		if bw > 0.0:
-			c = c.lerp(brow_col, bw * (0.45 if _cards.has("sobrancelha") else 0.85))
-		if beard != "nenhuma" and beard != "":
-			c = c.lerp(hair.darkened(0.1), _beard_weight(P[i], P, beard) * 0.8)
+		var delta := P[i] - eye
+		var face_k := face_mask[r] if r < face_mask.size() else 0.0
+		var brow := 0.0
+		if face_k > 0.0 and delta.y > -0.002 and delta.y < 0.045:
+			brow = _brow_weight(P[i], brows, brow_scale)
+			c = c.lerp(brow_col, brow * (0.09 if has_brows else 0.78))
+		var beard_k := 0.0
+		var lip := mlip[r] if r < mlip.size() else 0.0
+		if has_beard and absf(P[i].y - mouth.y) < 0.09:
+			var relative := P[i] - mouth
+			relative.x *= beard_scale
+			beard_k = _beard_weight(relative, beard) * (1.0 - smoothstep(0.0, 0.35, lip))
+			# Densidade da barba, sem tingir a pele nas pontas. A camada de
+			# pelos no material usa a coordenada do rosto em repouso.
+			c = c.lerp(tint, beard_k * 0.38)
 		var bwv := []
 		for k in 4:
 			var w := _weights[i * 4 + k]
 			if w > 0.0:
 				bwv.append([_bones[i * 4 + k], w])
-		var sv := o.add(P[i], N[i], c, M_SKIN, uv[r] * 1.9, bwv)
+		var pos := P[i]
+		var n := N[i]
+		if beard_k > 0.0:
+			# A massa acompanha o maxilar. O queixo ganha comprimento
+			# gradual, o bigode permanece curto e a boca pode abrir.
+			var down := smoothstep(0.011, 0.038, mouth.y - pos.y)
+			var chin := down * (1.0 - smoothstep(0.008, 0.055, absf(pos.x)))
+			var tufts := sin(pos.x * 433.0 + pos.y * 91.0) * 0.055
+			var depth := (0.32 + 0.44 * down + 0.24 * chin + tufts) if growth > 0.004 else 1.0
+			pos += n * depth * beard_k * growth
+			pos.y -= beard_k * chin * growth * 0.84
+			n = n.lerp(Vector3.DOWN, beard_k * chin * 0.24).normalized()
+		var sv := o.add(pos, n, c, M_SKIN, uv[r] * 1.9, bwv)
+		var lid := mlid[r] if r < mlid.size() else 0.0
+		o.set_custom(sv, Color(beard_k, lip, face_k, lid), Color(delta.x, delta.y, delta.z, brow))
 		if _skin_arr != null:
 			o.uvs[sv] = Vector2(M_SKIN, 4096.0)
 		var cov := -1.0
@@ -1070,6 +1243,9 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 		# MakeHuman é anti-horário; o Godot desenha a frente horária
 		var tt := PackedInt32Array([base + tri[t], base + tri[t + 2], base + tri[t + 1]])
 		o.add_tris(tt, tt, tt)
+		if has_beard and growth > 0.001 and o.lay_top[tt[0]*4] > 0.14:
+			fringe.append_array(tt)
+	return {} if fringe.is_empty() else {"triangles": fringe, "growth": growth}
 
 
 static func _brow_lines(P: PackedVector3Array) -> Array:
@@ -1088,7 +1264,7 @@ static func _brow_lines(P: PackedVector3Array) -> Array:
 
 
 ## Sobrancelha pintada na pele: faixa de ~8 mm ao longo da linha do osso da sobrancelha.
-static func _brow_weight(p: Vector3, lines: Array) -> float:
+static func _brow_weight(p: Vector3, lines: Array, thickness: float) -> float:
 	var best := 0.0
 	for pts: Array in lines:
 		for k in pts.size() - 1:
@@ -1100,14 +1276,41 @@ static func _brow_weight(p: Vector3, lines: Array) -> float:
 			var d := p - q
 			if d.z < -0.012 or absf(d.x) > 0.03:
 				continue
-			var dy := d.y - 0.002
+			var dy := (d.y + 0.001) / thickness
 			var w := (1.0 - smoothstep(0.003, 0.0055, absf(dy))) * (1.0 - smoothstep(0.85, 1.1, t))
 			best = maxf(best, w)
 	return best
 
 
-static func _beard_weight(p: Vector3, P: PackedVector3Array, kind: String) -> float:
-	return 0.0
+## Máscara relativa ao centro real da boca. Deixa lábios, base do nariz e pescoço livres.
+static func _beard_weight(p: Vector3, kind: String) -> float:
+	var x := absf(p.x)
+	var front := smoothstep(-0.062, -0.035, p.z) * (1.0 - smoothstep(0.056, 0.072, x))
+	var upper := smoothstep(0.002, 0.008, p.y + x * 0.18) * (1.0 - smoothstep(0.015, 0.022, p.y + x * 0.29))
+	var moustache := upper * (1.0 - smoothstep(0.022, 0.031, x)) * (0.68 + 0.32 * smoothstep(0.0, 0.005, x))
+	if kind == "bigode":
+		return front * moustache
+	if kind == "costeletas":
+		var sideburn := smoothstep(0.042, 0.057, x) * smoothstep(-0.09, -0.064, p.z)
+		var taper := smoothstep(-0.015, 0.024, p.y) * (1.0 - smoothstep(0.054, 0.067, p.y))
+		return sideburn * taper * (1.0 - smoothstep(-0.041, -0.016, p.z))
+	var chin := (1.0 - smoothstep(-0.025, -0.009, p.y + x * 0.12)) * (1.0 - smoothstep(0.018, 0.034, x))
+	var center := (1.0 - smoothstep(0.002, 0.008, x)) * (1.0 - smoothstep(-0.015, -0.009, p.y))
+	chin = maxf(chin, center * 0.84)
+	var sides := smoothstep(0.018, 0.029, x) * (1.0 - smoothstep(-0.013, 0.007, p.y - (x - 0.026) * 1.24))
+	if kind == "cavanhaque":
+		var band := absf(x - (0.021 + minf(0.003, -p.y * 0.23)))
+		sides = (1.0 - smoothstep(0.002, 0.01, band)) * (1.0 - smoothstep(0.0, 0.01, p.y))
+		chin *= 1.0 - smoothstep(0.018, 0.03, x)
+	elif kind == "ancora":
+		var sweep := absf(p.y + 0.034 - 0.5 * x)
+		var arc := (1.0 - smoothstep(0.004, 0.009, sweep)) * (1.0 - smoothstep(0.026, 0.036, x))
+		chin = maxf(arc, chin * (1.0 - smoothstep(0.003, 0.012, x)))
+		sides = 0.0
+	elif kind == "lenhador":
+		sides = maxf(sides, smoothstep(0.022, 0.031, x) * (1.0 - smoothstep(0.002, 0.021, p.y - (x - 0.03))))
+	var edge := smoothstep(-0.055, -0.037, p.y + minf(p.z, 0.0) * 0.54)
+	return front * edge * maxf(moustache, maxf(chin, sides)) * (0.52 if kind == "rala" else 1.0)
 
 
 static func _eyes(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary) -> void:
@@ -1123,8 +1326,12 @@ static func _eyes(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary) -
 			var p := P[v[r]]
 			var d := p - c
 			var nrm := d.normalized()
-			# UV2 = direção no olho; a íris (5,9 mm) fica no raio 0,47
-			var e2 := Vector2(d.x, d.y) * (0.47 / 0.0059) if d.z > 0.0 else Vector2(3, 3)
+			# UV2 = direção no olho; a íris (5,75 mm) fica no raio 0,47
+			var e2 := Vector2(d.x, d.y + 0.00065) * (0.47 / 0.00575) if d.z > 0.0 else Vector2(3, 3)
+			# Pequena calota da córnea. O reflexo se move com o osso ocular.
+			var bulge := 1.0 - smoothstep(0.07, 0.53, e2.length())
+			p.z += bulge * 0.00048
+			nrm = nrm.lerp(Vector3.BACK, bulge * 0.14).normalized()
 			o.add(p, nrm, iris, M_EYE, e2, [[bone, 1.0]])
 		for t in range(0, tri.size(), 3):
 			var tt := PackedInt32Array([base + tri[t], base + tri[t + 2], base + tri[t + 1]])
@@ -1176,7 +1383,10 @@ static func _shell(o: MO, P: PackedVector3Array, NT: PackedVector3Array, dist: P
 			need[tri[t]] = 1
 			need[tri[t + 1]] = 1
 			need[tri[t + 2]] = 1
-	var code := float(CUT + pattern)
+	var finish := float(extra.get("finish", 0.0))
+	var code := float(CUT + pattern + (Wear.FINISH if finish > 0.0 else 0))
+	if extra.get("belt", false):
+		code += 8192.0
 	if extra.has("lay"):
 		code = float(extra["lay"])
 	for r in v.size():
@@ -1188,13 +1398,19 @@ static func _shell(o: MO, P: PackedVector3Array, NT: PackedVector3Array, dist: P
 		for k in 4:
 			if _weights[i * 4 + k] > 0.0:
 				bwv.append([_bones[i * 4 + k], _weights[i * 4 + k]])
+		var crease_x := p.x
+		var front := NT[i].z
+		if finish == 1.0:
+			crease_x -= signf(p.x) * float(extra["hip_x"])
+			front *= 1.0 - smoothstep(0.42, 0.51, p.y / H)
 		var vi := o.add(p, NT[i], col, mat, uv[r] * 1.9, bwv)
 		o.uvs[vi] = Vector2(mat, code)
 		if mat == M_SHOE:
 			o.uv2s[vi] = Vector2(uv[r].x * 1.9, -p.y)
-			o.set_custom(vi, Color(float(extra.get("upper", 3)), 0, 0, dist[i]), Color(col2.r, col2.g, col2.b, float(extra.get("sole", 0.01))))
+			var u := (p.z - float(extra.origin)) / float(extra.span)
+			o.set_custom(vi, Color(float(extra.upper), u, float(extra.straps), dist[i]), Color(col2.r, col2.g, col2.b, float(extra.sole)))
 		else:
-			o.set_custom(vi, Color(col2.r, col2.g, col2.b, dist[i]), Color(scale, 0, p.x, NT[i].z))
+			o.set_custom(vi, Color(col2.r, col2.g, col2.b, dist[i]), Color(scale, finish, crease_x, front))
 		map[r] = vi
 	for t in range(0, tri.size(), 3):
 		if keep[tri[t]] + keep[tri[t + 1]] + keep[tri[t + 2]] == 0:
@@ -1257,22 +1473,66 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 		var st: Dictionary = lk["bottom_style"]
 		if (fit["top"] as Dictionary).has("saia"):
 			st = lk["top_style"]
+		var first := o.verts.size()
+		var belted: bool = lk.get("cinto", false) and not cover["lining"] and fit["top"].get("para_dentro", false)
 		var reto := float((fit["bottom"] as Dictionary).get("reto", 0.3)) if not bool(cover.get("lining", false)) else 0.0
-		_shell(o, _loosen(P, J, j, 2, reto), NT, bot, 0.0035 + float((fit["bottom"] as Dictionary).get("folga", 0.004)) * 0.6, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H)
+		_shell(o, _loosen(P, J, j, 2, reto), NT, bot, 0.0035 + float((fit["bottom"] as Dictionary).get("folga", 0.004)) * 0.6, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H, {"belt": belted, "hip_x": j["hip_x"], "finish": 1.0 if fit["bottom"].get("vinco", false) else 0.0})
+		if belted:
+			var waist := lerpf(j["crotch"], j["waist"], float(fit["bottom"].get("cos", 1.85)) / 2.35)
+			Tailoring.buckle_on(o, first, waist - 0.011 * H, H, lk["metal_col"])
 	if top.size() > 0:
 		var st: Dictionary = lk["top_style"]
 		var tucked: bool = (fit["top"] as Dictionary).get("para_dentro", false)
 		# a peça de cima passa por cima da de baixo (por dentro dela, se está para dentro)
 		var off := 0.004 + float((fit["top"] as Dictionary).get("folga", 0.007)) * 0.6
 		if bot.size() > 0 and tucked:
-			off -= 0.0015
+			off = minf(off, 0.0055)
+		var first := o.verts.size()
 		var cai := float((fit["top"] as Dictionary).get("caimento", 0.4))
-		_shell(o, _loosen(P, J, j, 1, cai), NT, top, off, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H)
+		_shell(o, _loosen(P, J, j, 1, cai), NT, top, off, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H, {"finish": 2.0 if int(fit["top"].get("botoes", 0)) > 0 else 0.0})
+		Tailoring.shirt(o, first, j, J["neck"], fit["top"], st, "gravata" in lk["acc"])
 	if shoe.size() > 0:
 		var sh: Dictionary = fit["shoe"]
 		var upper := 3 if str(sh.get("tecido", "couro")) == "couro" else (11 if str(sh.get("tecido", "")) == "borracha" else 7)
 		var sole_col := Color(0.92, 0.91, 0.88) if str(sh.get("forma", "")) == "tenis" else Color(0.08, 0.07, 0.06)
-		_shell(o, P, NT, shoe, 0.006, lk["shoe_col"], sole_col, M_SHOE, 0, 1.0, H, {"upper": upper, "sole": float(sh.get("sola", 0.01)) + 0.004, "lay": CUT})
+		var straps := 2 if sh.forma == "sandalia" else (1 if sh.forma == "chinelo" else 0)
+		var origin := (J["l-ankle"] as Vector3).z
+		var span := maxf(0.08, (J["l-toe-2-1"] as Vector3).z - origin)
+		_shell(o, P, NT, shoe, 0.005, lk["shoe_col"], sole_col, M_SHOE, 0, 1.0, H,
+			{"upper": upper, "sole": float(sh.get("sola", 0.01)) + 0.004, "lay": CUT,
+			"straps": straps, "origin": origin, "span": span})
+
+
+## Eleva o calcanhar e o pivô do tornozelo juntos. Mantém a base dos
+## dedos no piso e a altura do joelho usada pela cinemática das pernas.
+static func _raise_heels(body: MO, clothes: MO, bones: Array, j: Dictionary, shoe: Dictionary, col: Color) -> void:
+	var rise := float(shoe.salto)
+	var ankle: Vector3 = bones[Bn.PE_E]
+	var span := (bones[Bn.DEDOS_PE_E] as Vector3).z - ankle.z
+	for part: MO in [body, clothes]:
+		for i in part.verts.size():
+			var p := part.verts[i]
+			if p.y < j.knee:
+				var instep := 1.0 - smoothstep(ankle.z + span * 0.04, ankle.z + span, p.z)
+				p.y += rise * instep * (1.0 - smoothstep(ankle.y * 1.4, j.knee, p.y))
+				part.verts[i] = p
+	j.ankle += rise
+	for bone: int in [Bn.PE_E, Bn.PE_D]:
+		bones[bone].y += rise
+		var a: Vector3 = bones[bone]
+		var rows := []
+		# Base de borracha, haste e encaixe que se alarga sob a palmilha.
+		for spec: Vector3 in [Vector3(0, 0.08, 0.02), Vector3(0.09, 0.08, 0.02),
+				Vector3(0.44, 0.087, 0.0), Vector3(0.78, 0.16, -0.045), Vector3(1.08, 0.23, -0.06)]:
+			var row := PackedInt32Array()
+			for k in 12:
+				var axis := Vector3(cos(k * TAU / 12), 0.0, sin(k * TAU / 12))
+				var point := Vector3(a.x, spec.x * rise, a.z + span * spec.z) + axis * span * spec.y
+				row.append(clothes.add(point, axis, col.darkened(0.25), 3, Vector2(k / 12.0, spec.x), [[bone, 1.0]]))
+			rows.append(row)
+		clothes.grid(rows, true, false)
+		for k in range(1, 11):
+			clothes.tri_n(rows[0][0], rows[0][k], rows[0][k + 1], Vector3.DOWN)
 
 
 static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, fit: Dictionary) -> void:
@@ -1346,9 +1606,60 @@ static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, 
 		o.add_tris(tt, tt, tt)
 
 
+## Deforma a base e as mechas pelo mesmo campo contínuo. Os pontos junto
+## às têmporas permanecem presos ao couro cabeludo enquanto a parte de cima
+## acompanha o penteado escolhido, com a risca estável para cada pessoa.
+static func _hair_volume(p: Vector3, J: Dictionary) -> Vector3:
+	var delta := p - (J.eye_center as Vector3)
+	var side: float = J.part_side
+	if J.hair_style == "ondulado":
+		var fall := 1.0 - smoothstep(-0.18, 0.073, delta.y)
+		var wave := sin(delta.y * 48.0 + delta.x * 27.0 + side)
+		return Vector3(signf(delta.x) * (0.011 + wave * 0.013), wave * 0.002, 0.008 * wave) * fall
+	if J.hair_style == "tranca_lateral":
+		var fall := smoothstep(0.038, 0.232, -delta.y)
+		return Vector3(side * (0.158 + sin(delta.y * 24.0) * 0.016), 0.019, 0.038) * fall
+	if delta.y <= 0.016:
+		return Vector3.ZERO
+	var lift := smoothstep(0.016, 0.103, delta.y)
+	match str(J.hair_style):
+		"risca_lateral":
+			var part := delta.x * side + 0.034 + 0.14 * delta.z
+			var groove := 1.0 - smoothstep(0.0015, 0.011, absf(part))
+			var volume := smoothstep(-0.002, 0.042, part) * (1.0 - smoothstep(0.056, 0.115, part))
+			return Vector3(side * 0.021 * volume, volume * 0.017 - groove * 0.009, volume * 0.006) * lift
+		"pixie":
+			var sweep := smoothstep(-0.1, -0.016, delta.z)
+			return Vector3(0.012 * side, 0.008 + 0.004 * sin(delta.x * 121.0), 0.009 * sweep) * lift
+		"degrade":
+			return Vector3(0, 0.014, 0.005) * lift
+		"franja":
+			return Vector3(0, -0.006, 0.004) * smoothstep(-0.02, 0.025, delta.z) * lift
+		"topete":
+			var sweep := smoothstep(-0.105, -0.02, delta.z) * lift
+			var arch := 1.0 - smoothstep(0.004, 0.076, absf(delta.x + 0.018 * side))
+			return Vector3(side * 0.014, 0.013 + 0.023 * arch, 0.007) * sweep
+		"cacheado", "cacheado_curto", "black", "afro":
+			var wave := sin(p.x * 186.0 + side) * cos(delta.z * 182.0 + delta.y * 112.0)
+			var depth := 0.011 if J.hair_style == "cacheado_curto" else 0.018
+			var dir := (p - (J.head as Vector3)).normalized()
+			return dir * lift * (depth + 0.006 * wave + 0.0035 * sin(p.x*67.0 + delta.y*42.0))
+		"social", "curto":
+			# A linha da testa permanece estável sob as mechas da frente.
+			var height := smoothstep(0.078, 0.136, delta.y)
+			var part := sin(delta.x*54.0 + side + delta.z*19.0)
+			return Vector3(side*0.009, -0.012*height + part*0.0037, part*0.003) * lift
+		"longo", "liso_longo", "solto", "comprido":
+			var crown := smoothstep(0.032,0.101,delta.y)
+			return Vector3(0.008*side,0.004 + 0.002*sin(delta.x*75.0),0.001) * crown
+		"militar":
+			return Vector3(0, -0.006, 0) * lift
+	return Vector3.ZERO
+
+
 ## Cabelo: o molde do MakeHuman (vai do couro cabeludo até o meio das costas) cortado na altura do
 ## penteado, com volume pelo tipo de fio. Careca não tem.
-static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary) -> void:
+static func _hair(o: MO, skin: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary) -> void:
 	var style := str(lk.get("hair_style", "curto"))
 	if style in ["careca", "nenhum", ""]:
 		return
@@ -1367,13 +1678,13 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 			cut = eye_y + 0.035
 			vol = 0.0015
 			mat = M_SHORT_HAIR
-		"curto", "social", "topete", "militar", "rente":
+		"curto", "social", "topete", "militar", "rente", "pixie", "risca_lateral", "degrade":
 			cut = eye_y - 0.005
 			vol = 0.006
-		"chanel", "medio", "repicado":
+		"chanel", "medio", "repicado", "franja":
 			cut = mouth_y - 0.015
 			vol = 0.009
-		"longo", "solto", "liso_longo", "comprido":
+		"longo", "solto", "liso_longo", "comprido", "ondulado":
 			cut = chest_y + 0.02
 			vol = 0.01
 		"rabo", "coque":
@@ -1387,29 +1698,37 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 			cut = mouth_y if style == "cacheado" else eye_y - 0.01
 			vol = 0.022
 			mat = M_CURLS
-		"trancas":
+		"trancas", "tranca_lateral":
 			cut = neck_y - 0.04
 			vol = 0.008
 			mat = M_CURLS
 		_:
 			cut = eye_y
+	var carded := not _cards.is_empty() and HAIR_CARDS.has(style)
+	if carded:
+		vol *= 0.18
 	# Linha do cabelo em volta da cabeça: testa na frente, acima da orelha dos lados, nuca atrás.
 	# Penteado curto para na nuca; comprido segue até "cut".
-	var hairline := eye_y + (0.03 if fringe else 0.066)
+	var hairline := eye_y + (0.033 if fringe else 0.058) * H / 1.7
 	var side_y := eye_y + 0.014
 	var nape := mouth_y - 0.005
 	if style == "raspado":
 		side_y = eye_y + 0.02
 		nape = mouth_y + 0.01
 	var long := cut < nape
-	if long:
+	if long and not carded:
 		side_y = minf(side_y, cut)
 		nape = cut
 	var col: Color = lk["hair"]
+	if carded:
+		col = col.darkened(0.08)
 	var cz := head.z + 0.01
 	var line_at := func(p: Vector3) -> float:
 		var az := absf(atan2(p.x - head.x, p.z - cz))
-		var l := lerpf(hairline, side_y, smoothstep(0.55, 1.25, az))
+		var temple := 0.006 * sin(minf(az, 0.8) * 3.8)
+		if carded and not fringe:
+			temple -= 0.008 * (1.0 - smoothstep(0.6,1.1,az))
+		var l := lerpf(hairline + temple, side_y, smoothstep(0.55, 1.25, az))
 		return lerpf(l, nape, smoothstep(1.85, 2.6, az))
 	# 1) couro cabeludo: a casca sai da própria pele da cabeça, rente ao crânio (com volume pelo tipo de fio)
 	var pd: Dictionary = _parts["pele"]
@@ -1437,10 +1756,25 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 		var i := sv[r]
 		var p := P[i]
 		var n := NS[i]
-		var off := 0.0022 + vol * smoothstep(-0.01, 0.07, p.y - eye_y)
+		# Na linha da testa o cabelo encontra o couro cabeludo. A camada
+		# volumosa só começa mais acima, evitando uma borda flutuante.
+		var off := 0.0008 + (0.0014 + vol * smoothstep(-0.01, 0.07, p.y - eye_y)) * smoothstep(-0.005, 0.022, dist[r])
 		var around := atan2(p.x - head.x, p.z - head.z) * 0.09
-		var vi := o.add(p + n * off, n, col, mat, Vector2(around, -p.y), [[Bn.CABECA, 1.0]])
-		o.uvs[vi] = Vector2(mat, float(CUT + HAIR_EDGE))
+		var root_col := col
+		if style == "degrade":
+			var fade := smoothstep(0.0, 0.039, dist[r])
+			root_col = (lk.skin as Color).lerp(col, 0.51 + 0.49 * fade)
+		# A coroa nunca pode entrar no crânio ao comprimir ou repartir o
+		# cabelo. A base acompanha a pele sob as mechas mesmo em LODs
+		# distintos. A ordem dos vértices da pele é a mesma de sv.
+		var volume := _hair_volume(p, J)
+		var root := volume * smoothstep(-0.001, 0.018, dist[r])
+		root -= n * minf(0.0, n.dot(root))
+		if dist[r] > 0.002:
+			var strength := smoothstep(0.002, 0.012, dist[r])
+			skin.cols[r] = skin.cols[r].lerp(root_col, strength)
+		var vi := o.add(p + n * off + root, n, root_col, mat, Vector2(around, -p.y), [[Bn.CABECA, 1.0]])
+		o.uvs[vi] = Vector2(mat, float(HAIR_EDGE))
 		o.set_custom(vi, Color(col.r, col.g, col.b, dist[r]), Color(0.01, 0, 0, 0))
 		map[r] = vi
 	for t in range(0, stri.size(), 3):
@@ -1454,7 +1788,6 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 		var tt := PackedInt32Array([a0, c0, b0])
 		o.add_tris(tt, tt, tt)
 	# 2) comprido: o molde de cabelo do MakeHuman dá o que cai abaixo da cabeça (atrás e dos lados)
-	var carded := not _cards.is_empty() and HAIR_CARDS.has(style)
 	if not long or carded:
 		if not (carded and style in ["rabo", "coque"]):
 			_hair_extras(o, head, style, col, mat)
@@ -1487,7 +1820,7 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 		if az < 1.0:
 			d = minf(d, (az - 1.0) * 0.2)
 		var vi := o.add(p + n * vol * 0.5, n, col, mat, Vector2(atan2(p.x - head.x, p.z - head.z) * 0.09, -p.y), [[Bn.CABECA, 1.0]])
-		o.uvs[vi] = Vector2(mat, float(CUT + HAIR_EDGE))
+		o.uvs[vi] = Vector2(mat, float(HAIR_EDGE))
 		o.set_custom(vi, Color(col.r, col.g, col.b, d), Color(0.012, 0, 0, 0))
 		hmap[r] = vi
 	for t in range(0, tri.size(), 3):
@@ -1598,48 +1931,52 @@ static func _blob(o: MO, c: Vector3, r: Vector3, col: Color, mat: int) -> void:
 			o.tri(i1, i2, i3)
 
 
-## Óculos simples sobre os olhos do MakeHuman: dois aros, ponte e hastes até a orelha.
+## Aro fechado com volume próprio. Mede a distância entre pupilas para
+## acertar a ponte e apoia a haste atrás de cada orelha.
 static func _glasses(o: MO, J: Dictionary, j: Dictionary, lk: Dictionary) -> void:
 	var kind := str(lk.get("glasses", ""))
-	if kind == "" or kind == "nenhum":
+	if kind in ["", "nenhum"]:
 		return
-	var col := Color(0.05, 0.05, 0.06) if kind != "sol" else Color(0.08, 0.06, 0.05)
+	var sun := kind == "sol"
+	var col := Color("352821") if sun else Color("242936")
+	if kind == "redondo":
+		col = (lk.metal_col as Color).darkened(0.27)
+	var metal: Color = lk.metal_col
+	var hb := [[Bn.CABECA, 1.0]]
 	var el: Vector3 = J["l-eye"]
 	var er: Vector3 = J["r-eye"]
-	var front := maxf(el.z, er.z) + 0.016
-	for e: Vector3 in [el, er]:
-		var c := Vector3(e.x, e.y - 0.002, front)
-		var prev := -1
-		var first := -1
-		for k in 21:
-			var a := TAU * k / 20.0
-			var p := c + Vector3(cos(a) * 0.024, sin(a) * 0.016, 0)
-			var vi := o.add(p, Vector3(cos(a), sin(a), 0), col, M_METAL, Vector2.ZERO, [[Bn.CABECA, 1.0]])
-			var vi2 := o.add(p + Vector3(0, 0, -0.003), Vector3(cos(a), sin(a), 0), col, M_METAL, Vector2.ZERO, [[Bn.CABECA, 1.0]])
-			if prev >= 0:
-				o.tri(prev, vi, prev + 1)
-				o.tri(prev + 1, vi, vi2)
-			prev = vi
-	# ponte e hastes como cilindros finos
-	_bar(o, Vector3(el.x - 0.024, el.y, front), Vector3(er.x + 0.024, er.y, front), 0.0018, col)
-	for s: int in [1, -1]:
-		var e: Vector3 = el if s == 1 else er
-		_bar(o, Vector3(e.x + s * 0.024, e.y, front), Vector3(e.x + s * 0.034, e.y + 0.004, e.z - 0.085), 0.0016, col)
-
-
-static func _bar(o: MO, a: Vector3, b: Vector3, r: float, col: Color) -> void:
-	var ax := (b - a).normalized()
-	var u := ax.cross(Vector3.UP).normalized()
-	if u.length() < 0.1:
-		u = ax.cross(Vector3.RIGHT).normalized()
-	var w := ax.cross(u)
-	var base := o.verts.size()
-	for k in 7:
-		var ang := TAU * k / 6.0
-		var n := u * cos(ang) + w * sin(ang)
-		o.add(a + n * r, n, col, M_METAL, Vector2.ZERO, [[Bn.CABECA, 1.0]])
-		o.add(b + n * r, n, col, M_METAL, Vector2.ZERO, [[Bn.CABECA, 1.0]])
-	for k in 6:
-		var i0 := base + k * 2
-		o.tri(i0, i0 + 1, i0 + 2)
-		o.tri(i0 + 1, i0 + 3, i0 + 2)
+	var front := maxf(el.z, er.z) + 0.03
+	var width := clampf(el.distance_to(er) * 0.395, 0.021, 0.027)
+	var height := width * (0.8 if sun else 0.67)
+	var radius := 0.0021 if sun else 0.0015
+	var exponent := 0.76
+	if kind == "quadrado":
+		exponent = 0.45
+		radius = 0.0022
+		height = width * 0.73
+	elif kind == "redondo":
+		exponent = 1.0
+		width *= 0.87
+		height = width
+		radius = 0.0012
+	var bridge: Array = []
+	for side: int in [1, -1]:
+		var eye := el if side == 1 else er
+		var center := Vector3(eye.x, eye.y - 0.003, front)
+		var rim := []
+		for k in 25:
+			var a := TAU * float(k) / 24.0
+			var x := signf(cos(a)) * pow(absf(cos(a)), exponent)
+			var y := signf(sin(a)) * pow(absf(sin(a)), exponent)
+			rim.append(center + Vector3(x * width, y * height, -0.002 * x * x))
+		HumanBuilder._tube(o, rim, radius, col, M_METAL, hb, 1.0, 6)
+		if sun:
+			HumanBuilder._blob(o, center, Vector3(width, height, 0.002), Color("1e2736"), M_METAL, hb, 5, 16)
+		bridge.append(center + Vector3(-side * width, 0.004, -0.002))
+		var hinge := center + Vector3(side * width, 0.005, -0.002)
+		var temple := eye + Vector3(side * 0.043, 0.007, -0.056) * float(j.H) / 1.7
+		HumanBuilder._tube(o, [hinge, hinge + Vector3(side * 0.007, 0, -0.003), temple,
+			temple + Vector3(0, -0.011, -0.018)], radius, col, M_METAL, hb, 1.25, 6)
+		HumanBuilder._box(o, hinge, Vector3(0.0023, 0.0013, 0.002), metal, M_METAL, hb)
+	var peak := (bridge[0] as Vector3).lerp(bridge[1], 0.5) + Vector3(0, 0.003, 0.003)
+	HumanBuilder._tube(o, [bridge[0], peak, bridge[1]], radius, col, M_METAL, hb)

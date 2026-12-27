@@ -112,6 +112,21 @@ func _run() -> void:
 	game.rig.set_mode(CameraRig.Mode.GERENCIAL)
 	game._process(0.02)
 	_check(w._bubble.no_depth_test, "gerencial restaura as falas no recorte")
+	# O foco da conversa deve ser legível até se três âncoras coincidirem.
+	var neighbor: Worker = game.workers[sim.staff[1].id]
+	var cam: Camera3D = game.rig.cam
+	Worker.view_cam = cam
+	var center := cam.global_position - cam.global_basis.z * 5.0
+	for speaker: Worker in [w, boss, neighbor]:
+		speaker.visible = true
+		speaker._bubble.visible = true
+		speaker._bubble.text = "O que você achou da reunião de hoje?"
+		speaker._bubble.global_position = center
+	w.set_selected(true)
+	boss._bubble.offset = Vector2.ZERO
+	Worker.arrange_speech({neighbor.name: neighbor, w.name: w}, boss)
+	_check(w._bubble.visible and boss._bubble.visible and boss._bubble.offset.y > 0.0, "resposta e fala do chefe em linhas separadas")
+	_check(not neighbor._bubble.visible, "conversa de fundo não cobre a resposta")
 	_finish()
 
 
