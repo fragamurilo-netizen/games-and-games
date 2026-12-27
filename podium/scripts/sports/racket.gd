@@ -2367,7 +2367,9 @@ func _pose_tenis(dt: float) -> void:
 		var d := {"p": f["p"], "v": v, "base": PI if i == 0 else 0.0, "estado": "espera", "vivo": st == "rali" or st == "saque" and serve_u > -0.5}
 		if ball != null and ball.visible and ball.is_inside_tree():
 			d["olho"] = ball.global_position
-		if st == "saque" and i == server and serve_u >= 0.0:
+		# Na falta, o segundo saque começa com o atleta ainda voltando
+		# à marca. Espera o fim dessa volta antes de armar o braço.
+		if st == "saque" and i == server and serve_u >= 0.0 and (srv_n == 1 or st_t >= serve_t0):
 			b.n = "saque"
 			d["estado"] = "saque"
 			d["tc"] = (minf(serve_u, 1.0) - 1.0) * SAQUE_T - 0.03 * smoothstep(1.0, 1.1, serve_u)

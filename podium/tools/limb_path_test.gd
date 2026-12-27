@@ -136,6 +136,20 @@ func _swing(a: Athlete, hz: int) -> void:
 	player._golpe(dt, Vector3.ZERO, 0.0, {})
 	if before.distance_to(a.global_basis * a.hip_offset) > 0.001:
 		failures += 1
+	# A corrida já liberou a mão 344 ms após a rebatida. Ao parar,
+	# a pose plantada não pode voltar a prender a palma ao alvo.
+	player.bateu = true
+	player.tc = 0.344
+	player._maos_no_alvo({}, Transform3D.IDENTITY, 0.0, false)
+	a.ik.clear()
+	player._golpe(dt, Vector3.ZERO, 0.0, {})
+	if a.ik.has("mao_d"):
+		failures += 1
+	player.bateu = false
+	player.tc = -0.03
+	player._golpe(dt, Vector3.ZERO, 0.0, {})
+	if not a.ik.has("mao_d") or not is_equal_approx(a.ik["mao_d"]["w"], 1.0):
+		failures += 1
 
 
 ## No rolamento, a mão se aproxima do ombro e o antebraço protege a cabeça.

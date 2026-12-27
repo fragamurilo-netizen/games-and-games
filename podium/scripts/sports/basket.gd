@@ -260,9 +260,13 @@ func _kickoff(s: int) -> void:
 		var tk: Mover = M[s][0]
 		tk.p = Vector3(0, 0, -1.4)
 		tk.go(tk.p)
-		bp = Vector3(0, 1.0, -1.6)
 		kick = {"s": s, "pos": tk.p, "m": tk, "tipo": "saida"}
 		clear_need = false
+	# Na saída o armador já espera com as duas mãos na bola. O apito
+	# libera o relógio e os comandos, sem tirar a bola do chão de uma vez.
+	var starter: Mover = kick.m
+	starter.posa = "segura"
+	bp = _held_center(starter, "")
 
 
 func possession_limit() -> float:
@@ -499,6 +503,15 @@ func _corpos(dt: float) -> void:
 				o.a.baixo = clampf(_pressure(o) * 1.3, 0.0, 1.0)
 		else:
 			o.posa = ""
+			# Entre lances livres e nas reposições o cobrador já libera
+			# os braços. Um gesto de espera ainda ativo sumiria de uma vez
+			# ao entrar a captura com a bola.
+			var tirador: bool = st == "ll" and o == ft.get("m")
+			var repoe: bool = st == "parada" and o == kick.get("m")
+			if (tirador or repoe) and o.a.reacting():
+				o.a.emote("")
+			if repoe and kick.tipo == "saida":
+				o.posa = "segura"
 			if o.a.bola_mundo != Vector3.INF:
 				o.a.bola_mundo = Vector3.INF
 			if o.slide and own != null and o.stance == "marca" and o.dist(bp) < 9.0:
@@ -574,9 +587,11 @@ func _braco_na_bola(o: Mover) -> void:
 func _after_pose(dt: float) -> void:
 	_anel(dt)
 	_no_aro(dt)
-	if own == null or not is_instance_valid(ball) or own.a.bola == Vector3.INF:
-		return
 	var m := own
+	if st == "parada" and kick.get("tipo") == "saida":
+		m = kick.m
+	if m == null or not is_instance_valid(ball) or m.a.bola == Vector3.INF:
+		return
 	var q := _gather_ball(ball.position, m.a.global_transform * m.a.bola, m, dt)
 	if dt > 0.0:
 		var vy := (q.y - ball.position.y) / dt
@@ -1061,6 +1076,7 @@ func _ft_next() -> void:
 	m.data.erase("gather")
 	m.data.erase("quica")
 	m.go(spot, 5.0)
+	m.posa = "segura"
 	own = m
 	own_t = 1.0
 	last = m

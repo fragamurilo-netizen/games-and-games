@@ -83,7 +83,6 @@ func passo(d: Dictionary, dt: float) -> void:
 	# A passada e o golpe usam pesos diferentes para a empunhadura.
 	# Começa o apoio com a contribuição que a mão já tinha na corrida.
 	_plant_in = _w_ik if modo == "corre" else minf(1.0, _plant_in + dt / 0.10)
-	_w_ik = 0.0
 	a.ik.erase("mao_d")
 	a.ik.erase("mao_e")
 	var before := a.hip_offset.rotated(Vector3.UP, a.rotation.y)
@@ -273,13 +272,18 @@ func _corre(dt: float, v: Vector3, base: float, eta := 0.0) -> void:
 		var sobra := (ate - ate.limit_length(raio)).limit_length(0.17 * k())
 		sobra.y = clampf(sobra.y, -0.05, 0.04)
 		a.hip_offset += sobra * perto
-	_w_ik = smoothstep(-0.16, -0.03, tc) * (1.0 - smoothstep(0.05, 0.26, tc))
-	_maos_no_alvo(r, a.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, base), a.position), _w_ik, float(r["w2"]) > 0.9)
+	var w := smoothstep(-0.16, -0.03, tc) * (1.0 - smoothstep(0.05, 0.26, tc))
+	_maos_no_alvo(r, a.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, base), a.position), w, float(r["w2"]) > 0.9)
 	a.grip = [0.35, 1.0]
 	a.look = bola if tc < 0.1 else null
 
 
 func _maos_no_alvo(r: Dictionary, x: Transform3D, w: float, duas: bool) -> void:
+	# Depois do contato, a raquete já está saindo da trajetória da bola.
+	# Plantar os pés ao fim da corrida não deve puxar o braço de volta.
+	if bateu and tc > 0.0:
+		w = minf(w, _w_ik)
+	_w_ik = w
 	if w <= 0.0:
 		return
 	a.ik["mao_d"] = {"pos": x * (r["hr"] as Vector3), "w": w, "polo": x.basis * (r["hrp"] as Vector3), "dedos": x.basis * (r["hrf"] as Vector3), "palma": x.basis * (r["hrn"] as Vector3)}
