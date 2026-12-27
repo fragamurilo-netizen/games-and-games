@@ -139,6 +139,13 @@ func step(a: Node3D, st: Dictionary, tag: String) -> void:
 			m["jumps"] += 1
 			var key := "%s: %s em %s" % [tag, NAMES[hit], an.pose]
 			m["who"][key] = int(m["who"].get(key, 0)) + 1
+			if args["detalhe"] == "2" and hit > 12:
+				var ft: Object = an.feet
+				var q := 0 if hit < 16 else 1
+				var fx := func(rot: Array, b: int) -> float: return rad_to_deg(2.0 * atan2((rot[b] as Quaternion).x, (rot[b] as Quaternion).w))
+				var kb: int = 14 if q == 0 else 17
+				print("  %s %s v %.0f->%.0f est %d->%d bola %s ph %.2f walk %.2f joelho %.0f->%.0f coxa %.0f->%.0f pe %.0f->%.0f push %.2f drop %.3f off %.3f esp %s bl %.2f" % [key, a.get_index(), (_last["vel"] as PackedFloat32Array)[hit], vel[hit], int(_last.get("st", [9, 9])[q]), ft.state[q], ft._ball[q], an._phase, an._walk_k, fx.call(_last["rot"], kb), fx.call(now["rot"], kb), fx.call(_last["rot"], kb - 1), fx.call(now["rot"], kb - 1), fx.call(_last["rot"], kb + 1), fx.call(now["rot"], kb + 1), ft._push[q], ft._drop, (ft._off[q] as Vector3).length(), an._spring, an._blend])
+	now["st"] = an.feet.state.duplicate() if an.get("feet") != null else [0, 0]
 	_last = now
 
 

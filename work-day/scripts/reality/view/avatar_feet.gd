@@ -47,6 +47,11 @@ var _r_thigh := [Vector3.ZERO, Vector3.ZERO]
 var _r_shin := [Vector3.ZERO, Vector3.ZERO]
 var _r_ank := [Vector3.ZERO, Vector3.ZERO]
 var _r_toe := [Vector3.ZERO, Vector3.ZERO]
+var _fx := [-1.0, -1.0]            # dobra do joelho entregue, velocidade dela e a dobra pedida
+var _fv := [0.0, 0.0]
+var _ft := [0.0, 0.0]
+var _loc := [Quaternion.IDENTITY, Quaternion.IDENTITY]
+var _had := [false, false]
 var _ankle := 0.07
 var _toe_h := 0.02
 var _H := 1.7
@@ -66,11 +71,13 @@ func setup(sk: Skeleton3D, j: Dictionary) -> void:
 func reset() -> void:
 	_on = false
 	_drop = 0.0
+	_fx = [-1.0, -1.0]
+	_had = [false, false]
 
 
 ## Trocou de roupa: o corpo é outro, mas os pés continuam onde estavam.
 func take(o: RefCounted) -> void:
-	for k: String in ["state", "world", "vel", "spin", "step_len", "along", "_on", "_pt", "_ball", "_yaw", "_off", "_offy", "_from", "_from_yaw", "_t", "_dur", "_lift", "_sink", "_push", "_loose", "_still", "_drop", "_last", "_last_yaw"]:
+	for k: String in ["state", "world", "vel", "spin", "step_len", "along", "_on", "_pt", "_ball", "_yaw", "_off", "_offy", "_from", "_from_yaw", "_t", "_dur", "_lift", "_sink", "_push", "_loose", "_still", "_drop", "_last", "_last_yaw", "_fx", "_fv", "_ft", "_loc", "_had"]:
 		set(k, o.get(k))
 
 
@@ -127,7 +134,9 @@ func apply(r: Array, root: Vector3, base: Vector3, pose: String, walk: float, dt
 		if walk > 0.01 and high[i] > 0.03:
 			# o clipe levanta o pé feito marcha; passo curto levanta menos ainda
 			want[i].y = w.y - (high[i] - 0.03) * (1.0 - lerpf(0.45, 0.72, clampf(step_len, 0.0, 1.25) / 1.25)) * walk
+		# com a ponta quase a prumo quem diz o rumo é o peito do pé: só a ponta giraria feito bússola solta
 		var f := (q3[i] as Quaternion) * Vector3(0, 0, 1)
+		f += (q3[i] as Quaternion) * Vector3(0, maxf(0.0, -f.y), 0)
 		fy[i] = wyaw + atan2(f.x, f.z)
 	if not _on:
 		_on = true
@@ -241,7 +250,7 @@ func apply(r: Array, root: Vector3, base: Vector3, pose: String, walk: float, dt
 						break
 					p = clampf(p + more / (toe.length() * 0.85), 0.0, 0.70)
 				if walking and (want[i] as Vector3).dot(along) < -0.12:
-					p = maxf(p, clampf((gone[i] - 0.015) * 6.5, 0.0, 0.40))      # o corpo já passou: o calcanhar descola e o joelho solta
+					p = maxf(p, minf(clampf((gone[i] - 0.015) * 6.5, 0.0, 0.40), float(_push[i]) + 4.5 * dt))      # o corpo já passou: o calcanhar descola e o joelho solta
 				p = maxf(p, _push[i] * exp(-16.0 * dt))
 			else:
 				p = _push[i] * exp(-7.0 * dt)
@@ -256,7 +265,7 @@ func apply(r: Array, root: Vector3, base: Vector3, pose: String, walk: float, dt
 	need = minf(need, 0.06)
 	_drop = need if need > _drop else lerpf(_drop, need, 1.0 - exp(-7.0 * dt))
 	for i in 2:
-		_leg(r, i, hip[i] - Vector3(0, _drop, 0), knee[i] - Vector3(0, _drop, 0), ank[i] - Vector3(0, _drop, 0), out[i], foot[i], qr, q1[i], q2[i])
+		_leg(r, i, hip[i] - Vector3(0, _drop, 0), knee[i] - Vector3(0, _drop, 0), ank[i] - Vector3(0, _drop, 0), out[i], foot[i], qr, q1[i], q2[i], dt)
 		_last[i] = world * (out[i] as Vector3)
 		_last_yaw[i] = fy[i] + angle_difference(fy[i], _yaw[i]) if state[i] == DOWN else fy[i] + _offy[i]
 		lifted[i] = (out[i] as Vector3).y - _ankle
@@ -309,12 +318,36 @@ func _free(i: int, ww: Vector3, fy: float, q: Quaternion) -> void:
 	_off[i] = _last[i] - world.basis * roll - ww
 
 
+const KNEE_A := 400.0              # rad/s²: o mais depressa que um joelho muda de velocidade
+
+## Joelho tem inércia: perto de esticar, um centímetro no pé vale vinte graus de joelho. Aqui a dobra acelera e freia
+## em poucos quadros em vez de estalar num só. Devolve a distância quadril-tornozelo que o joelho permite agora.
+func _hinge(i: int, d: float, a: float, b: float, dt: float) -> float:
+	var want := PI - acos(clampf((a * a + b * b - d * d) / (2.0 * a * b), -1.0, 1.0))
+	if _fx[i] < 0.0 or dt <= 0.0 or dt > 0.05:
+		_fx[i] = want
+		_fv[i] = 0.0
+		_ft[i] = want
+		return d
+	var tv: float = (want - _ft[i]) / dt
+	var e: float = _ft[i] - _fx[i]
+	var v: float = tv + signf(e) * minf(absf(e) / dt, sqrt(1.2 * KNEE_A * absf(e)))
+	_ft[i] = want
+	_fv[i] = move_toward(_fv[i], v, KNEE_A * dt)
+	_fx[i] = clampf(_fx[i] + _fv[i] * dt, 0.0, 2.75)
+	return sqrt(maxf(0.0, a * a + b * b + 2.0 * a * b * cos(_fx[i])))
+
+
 ## Leva o tornozelo ao alvo mexendo o mínimo: o joelho continua dobrando no plano em que a pose o deixou.
-func _leg(r: Array, i: int, hip: Vector3, knee: Vector3, ank: Vector3, to: Vector3, foot: Quaternion, qr: Quaternion, q1: Quaternion, q2: Quaternion) -> void:
+func _leg(r: Array, i: int, hip: Vector3, knee: Vector3, ank: Vector3, to: Vector3, foot: Quaternion, qr: Quaternion, q1: Quaternion, q2: Quaternion, dt: float) -> void:
 	var a := (_r_shin[i] as Vector3).length()
 	var b := (_r_ank[i] as Vector3).length()
 	var ax := hip.direction_to(ank)
-	var bend := (knee - hip).slide(ax) + (qr * Vector3(0, 0, 1)).slide(ax) * 0.02
+	# para onde o joelho dobra: o da pose; com a perna quase reta, a frente da coxa decide
+	var front := (q1 * Vector3(0, 0, 1)).slide(ax)
+	var bend := (knee - hip).slide(ax) + front * 0.05
+	if bend.dot(front) < 0.0:
+		bend = bend.slide(front.normalized()) + front * 0.05
 	var nx := hip.direction_to(to)
 	# perto de esticar, o joelho resiste: sem isto ele estala nos últimos milímetros
 	var d := maxf(hip.distance_to(to), absf(a - b) + 0.05)
@@ -322,6 +355,12 @@ func _leg(r: Array, i: int, hip: Vector3, knee: Vector3, ank: Vector3, to: Vecto
 	var near := a + b - 0.0015 - soft
 	if d > near:
 		d = near + soft * (1.0 - exp(-(d - near) / soft))
+	d = _hinge(i, d, a, b, dt)
+	# a inércia do joelho não enterra o pé no piso
+	var sole := maxf(_ankle, _toe_h - (foot * (_r_toe[i] as Vector3)).y) - 0.004
+	if nx.y < -0.3 and hip.y + nx.y * d < minf(sole, to.y):
+		d = clampf((hip.y - minf(sole, to.y)) / -nx.y, absf(a - b) + 0.05, d)
+		_fx[i] = PI - acos(clampf((a * a + b * b - d * d) / (2.0 * a * b), -1.0, 1.0))
 	bend = (Quaternion(ax, nx) * bend).slide(nx)
 	bend = bend.normalized() if bend.length() > 0.0001 else Vector3(0, 0, 1).slide(nx).normalized()
 	var x := (a * a - b * b + d * d) / (2.0 * d)
@@ -335,4 +374,12 @@ func _leg(r: Array, i: int, hip: Vector3, knee: Vector3, ank: Vector3, to: Vecto
 	var n2 := Quaternion((low * (_r_ank[i] as Vector3)).normalized(), (nx * d - kn).normalized()) * low
 	r[HIP[i]] = (qr.inverse() * n1).normalized()
 	r[HIP[i] + 1] = (n1.inverse() * n2).normalized()
-	r[HIP[i] + 2] = (n2.inverse() * foot).normalized()
+	# tornozelo: nada além de uns 600 graus por segundo
+	var q := (n2.inverse() * foot).normalized()
+	if dt > 0.0 and dt < 0.05 and _on and _had[i]:
+		var turn := (_loc[i] as Quaternion).angle_to(q)
+		if turn > 10.5 * dt:
+			q = (_loc[i] as Quaternion).slerp(q, maxf(10.5 * dt / turn, 0.25)).normalized()
+	_loc[i] = q
+	_had[i] = true
+	r[HIP[i] + 2] = q

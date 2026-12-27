@@ -128,7 +128,8 @@ static func apply(an: Object, r: Array, root: Vector3, p: String) -> Vector3:
 	var d: Dictionary = an.pair
 	var o: Object = d.get("other")
 	var w := float(d.get("w", 0.0))
-	if o == null or w <= 0.001:
+	# o par trocou de roupa ou saiu de cena: o esqueleto que o animador dele guardava já não existe
+	if o == null or w <= 0.001 or not is_instance_valid(o.sk) or not (o.sk as Node).is_inside_tree():
 		return root
 	var xf: Transform3D = d["xf"]
 	var me_a: bool = str(d.get("role", "a")) == "a"
