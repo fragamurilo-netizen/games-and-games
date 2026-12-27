@@ -214,8 +214,8 @@ func _shot(tl: String) -> void:
 			if str(DB.sports[k]["id"]) == (arg if arg != "" else "100mb_f"):
 				g.sel = k
 	elif st == "pais":
-		for k in DB.countries.size():
-			if DB.countries[k]["cod"] == (arg if arg != "" else "JPN"):
+		for k in DB.ordem.size():
+			if DB.ordem[k]["cod"] == (arg if arg != "" else "JPN"):
 				g.sel = k
 	elif arg != "" and st in ["menu", "opcoes", "acesso", "controles"]:
 		g.sel = int(arg)

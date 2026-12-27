@@ -170,10 +170,7 @@ static func _build(sem: int, kind: String, sport: String, key: String, female: b
 
 
 static func country(cod: String) -> Dictionary:
-	for c: Dictionary in DB.countries:
-		if c["cod"] == cod:
-			return c
-	return DB.countries[0]
+	return DB.country(cod)
 
 
 static func col(cod: String, i := 0) -> Color:
@@ -287,7 +284,8 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 			rng.randf()
 	elif g in ["af", "et"]:
 		rng.randi()
-	var forca := 0.42 + float(c["nivel"]) * 0.075 + (0.12 if forte != "" and forte in c["fortes"] else 0.0) + rng.randfn(0.0, 0.07)
+	# a base vem da estrutura do país; a tradição na prova aproxima do nível de medalha até quem tem delegação pequena
+	var forca := lerpf(0.41 + float(c["nivel"]) * 0.06, 0.92, 0.88 * DB.tradicao({"id": event_id, "forte": forte}, cod)) + rng.randfn(0.0, 0.055)
 	var hc: Array = lk[2]
 	var num := rng.randi_range(2, 99)
 	var sem := rng.randi()

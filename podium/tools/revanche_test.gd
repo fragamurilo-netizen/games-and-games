@@ -211,6 +211,7 @@ func rematch() -> void:
 	for i in 5:
 		await get_tree().process_frame
 	editor()
+	Save.d["opcoes"]["percurso"] = 1      # aqui a prova abre direto na final; o caminho tem teste próprio
 	g.open_event(Roster.event("100m"), "livre")
 	var base := Roster.make(g.ev, g._country, g._draw_seed)
 	check(g.people[0]["nome"] == "Óscar" and g.people[0]["forca"] == base[0]["forca"], "titular na prova")

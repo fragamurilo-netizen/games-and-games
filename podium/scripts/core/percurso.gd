@@ -87,16 +87,16 @@ static func inscritos(e: Dictionary, cod: String, sd: int, total: int) -> Array:
 	var tem := {}
 	for p: Dictionary in out:
 		tem[str(p["pais"])] = 1
-	var forte := str(e.get("forte", ""))
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("inscritos|%s|%d" % [e["id"], sd])
 	var fila := []
 	for c: Dictionary in DB.countries:
-		var bom: bool = forte in c["fortes"]
+		var trad := DB.tradicao(e, c["cod"])
+		var bom := trad > 0.62
 		for k in (1 if e.get("time", false) or str(e["id"]).begins_with("4x") else (3 if bom else (2 if int(c["nivel"]) >= 3 else 1))):
 			if k < int(tem.get(c["cod"], 0)):
 				continue
-			fila.append([float(c["nivel"]) + (6.0 if bom else 0.0) - 2.2 * k + r.randf() * 4.0, c["cod"], k])
+			fila.append([float(c["nivel"]) * 0.7 + 9.0 * trad - 2.4 * k + r.randf() * 4.5, c["cod"], k])
 	fila.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var nomes := {}
 	for p: Dictionary in out:

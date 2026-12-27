@@ -15,12 +15,11 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(ev["id"]) + str(sd))
 	var n := int(ev.get("n", 8))
-	var forte := str(ev.get("forte", ""))
 	var pool: Array = []
 	for c: Dictionary in DB.countries:
 		if c["cod"] == mine:
 			continue
-		var w := float(c["nivel"]) + (6.0 if forte in c["fortes"] else 0.0) + rng.randf() * 3.0
+		var w := float(c["nivel"]) * 0.8 + 9.0 * DB.tradicao(ev, c["cod"]) + rng.randf() * 2.0
 		pool.append([w * rng.randf_range(0.55, 1.0), c["cod"]])
 	pool.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var out: Array = [person(ev, mine, sd)]

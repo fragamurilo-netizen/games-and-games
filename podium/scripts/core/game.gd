@@ -20,6 +20,7 @@ var hud: Hud
 var sport: Sport
 var ev: Dictionary = {}
 var base_ev: Dictionary = {}       # a prova como está no programa, sem a fase do momento
+var _rola := 0                     # primeira linha visível nas grades longas
 var route: Percurso                # o caminho até a final; nulo na final direta e nos confrontos
 var people: Array = []
 var state := "titulo"
@@ -278,14 +279,10 @@ func _studio(st: Studio, dt: float) -> void:
 				_hero_for(st, es[sel], str(games()["pais"]), int(games()["sd"]))
 			view = hero
 		"pais", "pais_livre":
-			if sel < DB.countries.size():
-				var cod := str(DB.countries[sel]["cod"])
-				var fs := TelasJogos.forts(DB.countries[sel])
-				var e := Roster.event("100m")
-				for q: Dictionary in DB.sports:
-					if not fs.is_empty() and q["esporte"] == fs[0]:
-						e = q
-						break
+			if sel < DB.ordem.size():
+				var cod := str(DB.ordem[sel]["cod"])
+				var melhores := DB.provas_fortes(cod, 0.0)
+				var e: Dictionary = melhores[0][1] if not melhores.is_empty() and float(melhores[0][0]) > 0.0 else Roster.event("100m")
 				_hero_for(st, e, cod, 7)
 			view = [Vector3(-0.9, 1.25, 4.9) + o, Vector3(-1.34 * wide, 1.02, 0), 29.0]
 		"menu":
@@ -1058,11 +1055,18 @@ func _menus(dt: float) -> void:
 				_open("menu")
 				sel = 2
 		"pais", "pais_livre":
-			sel = _nav(DB.countries.size(), sel, 11)
+			sel = _nav(DB.ordem.size(), sel, TelasJogos.COLS)
+			# ombros: pula para a próxima letra
+			var salto := int(Ctl.hit("r")) - int(Ctl.hit("l"))
+			if salto != 0:
+				var letra := DB._chave(DB.ordem[sel]["nome"])[0]
+				while sel + salto >= 0 and sel + salto < DB.ordem.size() and DB._chave(DB.ordem[sel]["nome"])[0] == letra:
+					sel += salto
+				Sfx.play("ui_move")
 			if _back():
 				_open("menu" if state == "pais" else "lista")
 			elif _ok():
-				var cod := str(DB.countries[sel]["cod"])
+				var cod := str(DB.ordem[sel]["cod"])
 				if state == "pais":
 					new_games(cod)
 					_open("programa")
@@ -1299,7 +1303,10 @@ func _open(s: String) -> void:
 	t = 0.0
 	_hover = ""
 	if s == "lista" and not ev.is_empty():
-		sel = maxi(0, list().find(ev))
+		sel = maxi(0, list().find(base_ev if ev.has("fase") or ev.has("pools") or ev.has("chave") else ev))
+	elif s in ["pais", "pais_livre"]:
+		var atual := str(Save.d["opcoes"].get("pais_livre", games().get("pais", "BRA")))
+		sel = maxi(0, DB.ordem.find(DB.country(atual)))
 
 
 ## Guarda o resultado da campanha que terminou, para a tela de carreira.

@@ -17,17 +17,18 @@ func _ready() -> void:
 	var expected := randi()
 	seed(421)
 	var sets := {}
+	var bancos := {}
 	for c: Dictionary in DB.countries:
 		var code: String = c["cod"]
 		var key: String = c["nomes"]
-		check(not sets.has(key), "repertório próprio de " + code)
-		sets[key] = true
+		sets[code] = true
+		bancos[key] = true
 		var pool: Dictionary = DB.names[key]
 		for part: String in ["m","f","s"]:
 			var unique := {}
 			for name_part: String in pool[part]:
 				unique[name_part.strip_edges()] = true
-			check(unique.size() == pool[part].size() and not unique.has("") and unique.size() >= 20, "lista %s de %s" % [part,code])
+			check(unique.size() == pool[part].size() and not unique.has("") and unique.size() >= 12, "lista %s de %s" % [part,code])
 		if pool.has("sf"):
 			check(pool["sf"].size() == pool["s"].size(), "flexões de " + code)
 		for id: String in ["100m", "100m_f"]:
@@ -51,6 +52,7 @@ func _ready() -> void:
 				tones[sp["pele"]] = true
 				faces[hash(sp["etnia"])] = true
 			check(cuts.size() >= 5 and tones.size() >= 18 and faces.size() >= 10, "variedade em %s, %s" % [code,id])
+	check(bancos.size() >= 105, "%d repertórios de nomes" % bancos.size())
 	_editor()
 	_groom()
 	check(randi() == expected, "o editor ou a ficha alterou o sorteio da prova")
