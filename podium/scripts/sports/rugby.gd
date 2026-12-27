@@ -416,7 +416,7 @@ func _ruck(dt: float) -> void:
 
 # ------------------------------------------------------------------ passe e inteligência
 
-func _option(m: Mover, dir := Vector3.ZERO) -> Array:
+func _option(m: Mover, dir := Vector3.ZERO, _quer := -1.0) -> Array:
 	var s: int = m.data["s"]
 	var best: Mover = null
 	var bs := -1e9

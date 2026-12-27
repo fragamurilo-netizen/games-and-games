@@ -12,6 +12,11 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(g)
 	Cast.stub = true
 	await _wait(10)
+	# controle ligado com o jogo já aberto: as telas passam a mostrar os botões dele antes de qualquer toque
+	Ctl.pad = false
+	Input.joy_connection_changed.emit(DEV, true)
+	await _wait(2)
+	ok("controle reconhecido ao ligar", Ctl.pad and Ctl.dev == DEV)
 	Save.d["controles"] = {}
 	Ctl.defaults()
 	g.t = 3.0
@@ -26,18 +31,19 @@ func _ready() -> void:
 	ok("direcional anda no menu", g.sel == 1)
 	await stick(JOY_AXIS_LEFT_Y, 1.0)
 	ok("alavanca anda no menu", g.sel == 2)
+	await ate("atletas")
 	await tap(JOY_BUTTON_A)
 	ok("abre Meus atletas", g.state == "atletas")
 	await tap(JOY_BUTTON_B)
-	ok("volta para Meus atletas no menu", g.state == "menu" and g.sel == 2)
-	await stick(JOY_AXIS_LEFT_Y, 1.0)
+	ok("volta para Meus atletas no menu", g.state == "menu" and g.sel == TelasInicio.lugar(g, "atletas"))
+	await ate("recordes")
 	await tap(JOY_BUTTON_A)
 	ok("abre a carreira", g.state == "recordes")
 	await tap(JOY_BUTTON_DPAD_RIGHT)
 	ok("muda de aba na carreira", g.ctab == 1)
 	await tap(JOY_BUTTON_B)
-	ok("volta para Carreira no menu", g.state == "menu" and g.sel == 3)
-	await tap(JOY_BUTTON_DPAD_DOWN)
+	ok("volta para Carreira no menu", g.state == "menu" and g.sel == TelasInicio.lugar(g, "recordes"))
+	await ate("opcoes")
 	await tap(JOY_BUTTON_A)
 	ok("abre as opções", g.state == "opcoes")
 	await tap(JOY_BUTTON_DPAD_UP)   # Voltar
@@ -73,10 +79,8 @@ func _ready() -> void:
 	await tap(JOY_BUTTON_B)
 	ok("B volta", g.state == "opcoes")
 	await tap(JOY_BUTTON_B)
-	ok("B volta ao menu", g.state == "menu" and g.sel == 4)
-	await tap(JOY_BUTTON_DPAD_UP)
-	await tap(JOY_BUTTON_DPAD_UP)
-	await tap(JOY_BUTTON_DPAD_UP)
+	ok("B volta ao menu", g.state == "menu" and g.sel == TelasInicio.lugar(g, "opcoes"))
+	await ate("livre")
 	await tap(JOY_BUTTON_A)
 	ok("abre a prova livre", g.state == "lista")
 	g.sel = 0
@@ -102,6 +106,9 @@ func _ready() -> void:
 	Ctl.dead = previous_dead
 	g.sel = 0
 	await tap(JOY_BUTTON_A)
+	await _until(func() -> bool: return g.state == "caminho" and g.t > 0.4 and g.fade <= 0.0 or g.state == "prova" and g.sport != null)
+	if g.state == "caminho":
+		await tap(JOY_BUTTON_A)
 	await _until(func() -> bool: return g.state == "prova" and g.sport != null)
 	ok("a prova começa", g.state == "prova")
 	await tap(JOY_BUTTON_START)
@@ -139,8 +146,16 @@ func _ready() -> void:
 	g.queue_free()
 	await get_tree().process_frame
 	await get_tree().create_timer(0.25).timeout
-	print("controles: %s" % ("tudo certo" if bad == 0 else "%d FALHOU" % bad))
+	print("Menus e provas só com o controle: %d falhas" % bad)
 	get_tree().quit(1 if bad > 0 else 0)
+
+
+## Anda com o direcional até o item do menu, sem depender da ordem dele.
+func ate(chave: String) -> void:
+	for i in 12:
+		if g.sel == TelasInicio.lugar(g, chave):
+			return
+		await tap(JOY_BUTTON_DPAD_DOWN if g.sel < TelasInicio.lugar(g, chave) else JOY_BUTTON_DPAD_UP)
 
 
 func ok(what: String, v: bool) -> void:

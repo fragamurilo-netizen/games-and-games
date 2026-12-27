@@ -376,7 +376,7 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 		BasqueteLances.ponte(self, m, r)
 		return
 	var low := not lob and fixo <= 0.0 and m.dist(r.p) > 2.1 and (
-		Ctl.held("r") if m == ctl else (_lane(m,r.p) < 1.24 and _pressure(r) < 0.47 and m.dist(r.p) < 7.6))
+		_picado() if m == ctl else (_lane(m,r.p) < 1.24 and _pressure(r) < 0.47 and m.dist(r.p) < 7.6))
 	super._pass(m, r, lob)
 	if pend.get("m") == m:
 		# correndo, só o tronco passa: as pernas seguem na passada

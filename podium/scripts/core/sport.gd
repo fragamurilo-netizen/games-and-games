@@ -420,6 +420,11 @@ func step(dt: float) -> void:
 	cine.record(dt)
 
 
+## Perfil de botões do controle neste instante (ver Ctl.SPORT_PAD).
+func comando() -> String:
+	return Ctl.perfil_de(str(ev.get("p", {}).get("tipo", "")))
+
+
 ## A transmissão está cobrindo o placar?
 func no_ar() -> bool:
 	return cine.no_ar()

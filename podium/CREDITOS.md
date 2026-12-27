@@ -13,6 +13,7 @@ os nomes e os uniformes são inventados, e o jogo não tem ligação com nenhuma
 | Movimentos captados | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu) | Uso livre, inclusive comercial |
 | Movimentos de apoio | Universal Animation Library, de Quaternius | CC0 1.0 |
 | Bandeiras | [flag-icons](https://github.com/lipis/flag-icons), de Panayiotis Lipiridis | MIT |
+| Mapas de controles (`data/controles.txt`, só as linhas de Windows e Linux, sem outra mudança) | [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB), copyright 1997-2025 Sam Lantinga | zlib |
 | Letras | [Archivo](https://github.com/Omnibus-Type/Archivo), de Omnibus-Type, recortada em seis cortes por `tools/content/gerar_fontes.py` | SIL Open Font License 1.1 |
 | Marca e ícones | Desenhados para o jogo por `tools/content/gerar_marca.py` | Própria |
 | Texturas de foto de terra, rocha e casca (`foto_terra`, `foto_rocha`, `foto_casca`) | [Poly Haven](https://polyhaven.com), pelo pacote npm aframe-enviropacks 0.10.0 | CC0 1.0 |

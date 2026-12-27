@@ -106,11 +106,11 @@ func _ready() -> void:
 	fl.add_child(filt)
 	_access()
 	_menu_sound()
+	Ctl.carrega_mapas()
 	Input.joy_connection_changed.connect(_joy)
 	if not Input.get_connected_joypads().is_empty():
 		# controle já ligado ao abrir: os textos saem com os botões dele até alguém tocar no teclado ou no mouse
-		Ctl.dev = Input.get_connected_joypads()[0]
-		Ctl.pad = true
+		Ctl.ligou(Input.get_connected_joypads()[0])
 
 
 ## Filtro de cores e tamanho da interface, conforme as opções de acessibilidade.
@@ -125,7 +125,7 @@ func _joy(d: int, on: bool) -> void:
 	notice_t = 3.5
 	if on:
 		if not Ctl.pad or not Ctl.dev in Input.get_connected_joypads():
-			Ctl.dev = d
+			Ctl.ligou(d)
 	elif d == Ctl.dev:
 		Ctl.release()
 		var l := Input.get_connected_joypads()
@@ -872,7 +872,7 @@ func _process(dt: float) -> void:
 			_next.call()
 	elif fade < 0.0:
 		fade = minf(0.0, fade + dt * 3.0)
-	Ctl.layout = str(ev.get("p", {}).get("tipo", "")) if state == "prova" and sport != null and not sport.no_ar() else ""
+	Ctl.set_layout(sport.comando() if state == "prova" and sport != null and not sport.no_ar() else "")
 	if state == "prova" and sport != null:
 		Ctl.poll(dt, paused)
 		if not paused and not sport.interval_active() and _guide():
@@ -1030,7 +1030,7 @@ func _leave_opts() -> void:
 		psel = 2
 	else:
 		_open("menu")
-		sel = 4
+		sel = TelasInicio.lugar(self, "opcoes")
 
 
 var _rep := 0.0
@@ -1753,7 +1753,7 @@ var _fit := {}
 func _help_box(h: Hud, p: Vector2, lines: Array, w: float, room: float, event := {}) -> void:
 	var previous_layout := Ctl.layout
 	if not event.is_empty():
-		Ctl.layout = str(event.get("p",{}).get("tipo",""))
+		Ctl.layout = Ctl.perfil_de(str(event.get("p",{}).get("tipo","")))
 	var buttons := str(Ctl.pads) + str(Ctl.icons) + Ctl.layout if Ctl.pad else str(Ctl.keys)
 	var id := "%d %d %.1f %s %s" % [w, room, h.text_w("M", 22.0, "texto"), "|".join(lines), buttons]
 	if not _fit.has(id):
@@ -1763,13 +1763,22 @@ func _help_box(h: Hud, p: Vector2, lines: Array, w: float, room: float, event :=
 			sz -= 1.0
 			tall = -sz * 0.55
 			for q: String in lines:
+				_ajuda_perfil(q, event)
 				tall += _help_line(h, Vector2.ZERO, q, w, sz, false) + sz * 0.55
 		_fit[id] = sz
 	var k: float = _fit[id]
 	var y := 0.0
 	for q: String in lines:
+		_ajuda_perfil(q, event)
 		y += _help_line(h, p + Vector2(0, y), q, w, k) + k * 0.55
 	Ctl.layout = previous_layout
+
+
+## A linha que fala da defesa mostra os botões de quem está sem a bola.
+func _ajuda_perfil(linha: String, event: Dictionary) -> void:
+	var e := event if not event.is_empty() else ev
+	var tipo := Ctl.perfil_de(str(e.get("p", {}).get("tipo", "")))
+	Ctl.layout = tipo + "_def" if (linha.begins_with("Sem a bola") or linha.begins_with("Defesa:")) and Ctl.SPORT_PAD.has(tipo + "_def") else tipo
 
 
 ## Linha de ajuda com teclas no meio do texto e quebra de linha. Devolve a altura.
@@ -1805,6 +1814,7 @@ const CREDITS := [
 	["Corpos, cabelos e roupas de base", "MakeHuman e MPFB 2, ativos em CC0 1.0."],
 	["Movimentos", "CMU Graphics Lab Motion Capture Database, de uso livre, e Universal Animation Library, de Quaternius, em CC0 1.0."],
 	["Bandeiras", "flag-icons, de Panayiotis Lipiridis, licença MIT."],
+	["Controles", "Mapas de botões do SDL_GameControllerDB, licença zlib."],
 	["Letras", "Archivo, de Omnibus-Type, em cortes próprios do jogo, licença SIL Open Font 1.1."],
 	["Marca, ícones, sons, texturas, placas, cavalos e arenas", "Gerados pelos programas do próprio jogo."],
 	["Sem vínculo oficial", "Atletas, nomes e marcas são inventados. O jogo não tem ligação com nenhuma entidade esportiva."],
