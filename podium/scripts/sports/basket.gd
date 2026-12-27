@@ -796,7 +796,7 @@ func _carry_limits() -> void:
 	own.p.z = clampf(own.p.z, -HL + 0.15, -0.2 if half else HL - 0.15)
 
 
-func _in_net() -> void:
+func _in_net(_dt := 1.0 / 60.0) -> void:
 	pass
 
 

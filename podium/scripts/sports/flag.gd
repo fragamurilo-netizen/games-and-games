@@ -182,7 +182,7 @@ func _tick(dt: float) -> void:
 					_lineup()
 
 
-func _in_net() -> void:
+func _in_net(_dt := 1.0 / 60.0) -> void:
 	pass
 
 

@@ -59,6 +59,9 @@ const THROW := [
 const FOUL := {"futebol": [0.13, 0.40], "handebol": [0.16, 0.0], "hoquei": [0.08, 0.0], "polo": [0.12, 0.0]}
 const Y_POOL := -0.12
 ## Arrasto do ar por metro (0,5 · densidade · Cd · área / massa).
+var flutua := {}                    # balanço da bola sem giro (ver _sem_giro)
+var _aero: Array = []
+var fora: BolaFora = null           # a bola que saiu e ainda voa
 const DRAG := {"futebol": 0.0125, "handebol": 0.0115, "hoquei": 0.007, "lacrosse": 0.0095, "polo": 0.014, "basquete": 0.018, "3x3": 0.018}
 ## Regulamento: tempos de jogo, nome do tempo e o que decide o empate no mata-mata.
 ## "extra" = prorrogação (segundos de jogo aqui); "pen" = disputa de pênaltis depois dela; "ouro" = o primeiro a marcar vence.
@@ -447,24 +450,35 @@ func _goal(s: float) -> void:
 			b.box(Vector3(gw * sx, 0.23, z + bk * 0.5), Vector3(0.05, 0.46, gd))
 	add_child(b.node())
 	PropsJogo.goal_trim(self, kind, gw, gh, bk, y, z, pf)
-	# rede solta: teto, fundo e lados, presa na trave e no chão
-	var o := {"cell": 0.12 if kind != "futebol" else 0.14, "folga": 1.0, "barriga": 0.10, "malha": 0.42 if kind == "futebol" else 0.26, "presa": "cbed"}
+	# rede solta: teto, fundo e lados costurados, presa na trave, no chão e nos cantos dos mastros
+	var step := 0.24 if kind == "futebol" else (0.21 if kind == "handebol" else 0.18)
+	var o := {"cell": 0.12 if kind != "futebol" else 0.115, "folga": 1.0}
+	if kind == "polo":
+		o["cell"] = 0.09
+	elif kind in ["hoquei", "lacrosse"]:
+		o["cell"] = 0.045
 	var A := Vector3(-gw, y + gh, z)
 	var B := Vector3(gw, y + gh, z)
+	var a0 := Vector3(-gw, y, z)
+	var b0 := Vector3(gw, y, z)
+	var rede := GoalNet.new()
+	add_child(rede)
+	var ny := maxi(5, ceili(gh / step) + 1)
 	if apex:
+		# as duas quedas e o fundo se encontram na estaca de trás
 		var q := Vector3(0, y + 0.03, z + bk)
-		NetCloth.make(self, A, B, q + Vector3(0.05, 0, 0), q - Vector3(0.05, 0, 0), o)
-		NetCloth.make(self, A, A + Vector3(0.02, 0, 0), q, Vector3(-gw, y, z), o)
-		NetCloth.make(self, B, B - Vector3(0.02, 0, 0), q, Vector3(gw, y, z), o)
+		var nx := maxi(6, ceili(gw * 2.0 / step) + 1)
+		var tip := Vector3(0.05, 0, 0)
+		rede.build([[A, B, q + tip, q - tip, "cb", nx, ny + 2], [A, A.lerp(q, 0.02), q - tip, a0, "eb", 7, ny], [B.lerp(q, 0.02), B, b0, q + tip, "db", 7, ny]], o)
 		return
 	var A2 := Vector3(-gw, y + gh * pf.y, z + bk * pf.x)
 	var B2 := Vector3(gw, y + gh * pf.y, z + bk * pf.x)
 	var D2 := Vector3(-gw, y + 0.03, z + bk)
 	var C2 := Vector3(gw, y + 0.03, z + bk)
-	NetCloth.make(self, A2, B2, C2, D2, o)
-	NetCloth.make(self, A, B, B2, A2, o)
-	NetCloth.make(self, A, A2, D2, Vector3(-gw, y, z), o)
-	NetCloth.make(self, B, B2, C2, Vector3(gw, y, z), o)
+	var nx := maxi(8, ceili(gw * 2.0 / step) + 1)
+	var nz := maxi(4, ceili(A.distance_to(A2) / step) + 1)
+	rede.build([[A2, B2, C2, D2, "bk", nx, ny], [A, B, B2, A2, "c", nx, nz],
+		[A2, A, a0, D2, "db", nz, ny], [B, B2, C2, b0, "eb", nz, ny]], o)
 
 
 ## Onde o teto da rede acaba: fração da profundidade e da altura do gol. O desenho e a colisão usam a mesma conta.
@@ -704,6 +718,8 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 			pos.x = -HW if bv.x < 0.0 else HW
 	if OS.has_environment("DBG"):
 		stats[tipo] = int(stats.get(tipo, 0)) + 1
+	var saiu := bv if st == "jogo" and own == null and tipo in ["tiro", "escanteio", "lateral"] and has_gk else Vector3.ZERO
+	var veloz := saiu.length() > 7.5
 	st = "parada"
 	st_t = 0.0
 	tat.zera()
@@ -711,6 +727,7 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 	rcv = null
 	shot = {}
 	pend = {}
+	flutua = {}
 	bv = Vector3.ZERO
 	pos.x = clampf(pos.x, -HW, HW)
 	pos.z = clampf(pos.z, -HL, HL)
@@ -746,6 +763,14 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 		kick["lug"] = Restart.outlets(self)
 	else:
 		kick["lug"] = _set_piece(s, pos, tipo, tk)
+	if veloz:
+		# A bola que saiu forte segue o caminho dela. O gandula põe outra em jogo, e a câmera espera para ver onde caiu.
+		kick["espera"] = 1.05
+		if draw_anim:
+			if is_instance_valid(fora):
+				fora.queue_free()
+			fora = BolaFora.solta(self, origin, saiu, bspin)
+		return
 	# A bola volta à marca durante o deslocamento do cobrador. Não teleporta
 	# para o outro lado da quadra no mesmo quadro em que cruzou a linha.
 	_return_ball(origin, bp)
@@ -851,6 +876,7 @@ func _nearest(s: int, p: Vector3, skip: Mover = null) -> Mover:
 
 func gain(m: Mover) -> void:
 	var before := own
+	flutua = {}
 	_burst_tap = -1.0
 	var receiving: bool = rcv == m and own == null and last != null and last != m and last.data["s"] == m.data["s"]
 	if not receiving or first_order.get("from") != last or first_order.get("to") != m:
@@ -1044,6 +1070,7 @@ func _dead_ball(dt: float) -> void:
 		tk.face = (kick.support as Mover).p
 	var parada := field or tipo in ["penalti", "escanteio", "falta"]
 	var delay := float({"saida": 1.4, "penalti": 2.6, "escanteio": 2.0, "falta": 1.8 if not (kick.get("lug", {}) as Dictionary).is_empty() else 1.0}.get(tipo, 0.8))
+	delay += float(kick.get("espera", 0.0))
 	var ready := st_t > delay and not in_transit
 	if tipo != "saida":
 		# Quem vem de longe termina o percurso. A tolerância extra serve
@@ -1490,7 +1517,7 @@ func _pen_ball(from: Vector3, dt: float) -> void:
 			Sfx.play("rede")
 		_pen_mark(ok)
 	elif absf(bp.z) > HL and pen["dado"]:
-		_in_net()
+		_in_net(dt)
 
 
 func _pen_mark(ok: bool) -> void:
@@ -1587,9 +1614,8 @@ func _advance_ball(q: Array, dt: float) -> void:
 	if kind == "futebol" and q.size() > 2:
 		spin = q[2]
 		q[2] = spin * exp(-dt * 0.5)
-	var kd := float(DRAG.get(kind, 0.0))
-	if kd > 0.0 and pos.y > float(C["R"]) + 0.02:
-		vel += (spin.cross(vel) - vel * vel.length() * kd) * dt
+	if DRAG.has(kind) and pos.y > float(C["R"]) + 0.02:
+		vel += _air(pos, vel, spin) * dt
 	var R := float(C["R"])
 	var gy := R + (Y_POOL - 0.06 if kind == "polo" else 0.0)
 	if kind == "futebol" and pos.y <= gy+0.0001 and absf(vel.y) < 0.10:
@@ -1637,13 +1663,40 @@ func _advance_ball(q: Array, dt: float) -> void:
 	q[1] = vel
 
 
+## Arrasto, efeito e balanço da bola no ar. No futebol, no handebol e no polo a bola rápida corta o ar com metade do
+## arrasto da lenta: o chute forte chega forte e só "morre" no fim. A bola sem giro balança (ver _flutua).
+func _air(pos: Vector3, vel: Vector3, spin: Vector3) -> Vector3:
+	var s := vel.length()
+	var kd := float(DRAG[kind])
+	if kind in ["futebol", "handebol", "polo"]:
+		if _aero.is_empty():
+			var b: Dictionary = Bola.K["futsal" if pitch == "futsal" else kind]
+			_aero = [Bola.fator(b) * 1.2 * float(b["cd0"]), Bola.fator(b) * 1.2 * float(b["cd1"]), float(b["vc"]), float(b["vw"]) * 1.6]
+		var u := smoothstep(float(_aero[2]) - float(_aero[3]), float(_aero[2]) + float(_aero[3]), s)
+		kd = lerpf(_aero[0], _aero[1], u)
+	var a := spin.cross(vel) - vel * (s * kd)
+	if not flutua.is_empty():
+		var x := (pos - (flutua["o"] as Vector3)).dot(flutua["d"])
+		if x > 0.0 and x < 60.0:
+			a += (flutua["n"] as Vector3) * (sin(x * float(flutua["k"]) + float(flutua["f"])) * float(flutua["a"]) * smoothstep(0.0, 5.0, x) * smoothstep(9.0, 20.0, s))
+	return a
+
+
+## O chute de peito de pé, batido no meio da bola, sai quase sem giro. A costura solta o ar ora de um lado, ora do outro,
+## e a bola serpenteia uns palmos no caminho. O balanço depende só de onde a bola está, então o goleiro lê a bola certa.
+func _sem_giro(from: Vector3, to: Vector3, power: float) -> Dictionary:
+	var d := Vector3(to.x - from.x, 0, to.z - from.z).normalized()
+	var ang := rng.randf_range(-0.6, 0.6)
+	return {"o": from, "d": d, "n": d.cross(Vector3.UP) * cos(ang) + Vector3.UP * sin(ang), "a": lerpf(5.0, 10.5, power),
+		"k": TAU / rng.randf_range(17.0, 25.0), "f": rng.randf() * TAU}
+
+
 ## Velocidade para a bola sair de `from` e chegar em `to` daqui a T segundos, já com arrasto e efeito.
 func _launch_v(from: Vector3, to: Vector3, T: float, spin := Vector3.ZERO) -> Vector3:
 	bspin = spin
 	T = maxf(T, 0.01)
 	var v := (to - from) / T + Vector3.UP * 4.9 * T
-	var kd := float(DRAG.get(kind, 0.0))
-	if kd <= 0.0:
+	if not DRAG.has(kind):
 		return v
 	var n := maxi(4, int(T * 60.0))
 	var h := T / n
@@ -1655,7 +1708,7 @@ func _launch_v(from: Vector3, to: Vector3, T: float, spin := Vector3.ZERO) -> Ve
 		var curve := spin
 		for i in n:
 			if p.y > air:
-				u += (curve.cross(u) - u * u.length() * kd) * h
+				u += _air(p, u, curve) * h
 			u.y -= 9.8 * h
 			curve *= decay
 			p += u * h
@@ -1737,7 +1790,7 @@ func _free_ball(dt: float) -> void:
 		_pen_ball(from, dt)
 		return
 	if st != "jogo":
-		_in_net()
+		_in_net(dt)
 		return
 	if not shot.is_empty():
 		shot["t"] = float(shot["t"]) + dt
@@ -1860,6 +1913,7 @@ func _posts(from: Vector3) -> bool:
 		bp = c[1] + n * (R + 0.005)
 		bv = (bv - n * bv.dot(n) * 1.62) * 0.9
 		bspin = Vector3.ZERO
+		flutua = {}
 		shot = {}
 		Sfx.play("trave")
 		cam.shake = maxf(cam.shake, 0.25)
@@ -1974,10 +2028,9 @@ func _header(m: Mover) -> bool:
 	return true
 
 
-## O mesmo perfil de teto, laterais e fundo usado em _goal. A tensão
-## limita a penetração, dissipa a maior parte da energia e deixa a bola
-## escorregar pela rede inclinada. A malha visual acompanha a trajetória.
-func _in_net() -> void:
+## O mesmo perfil de teto, laterais e fundo usado em _goal. A bola entra no pano, os fios cedem e seguram: quanto mais
+## fundo, mais força. A volta é lenta, porque a malha gasta a energia, e a bola escorrega pela rede até o chão.
+func _in_net(dt := 1.0 / 60.0) -> void:
 	if absf(bp.z) < HL:
 		return
 	var z := signf(bp.z)
@@ -1988,31 +2041,41 @@ func _in_net() -> void:
 	var end := foot + Vector3(0, 0.03, z * gd)
 	var sx := signf(bp.x)
 	if kind == "lacrosse":
-		_net_plane(end, Vector3(-sx, 0, -z * gw / gd))
-		_net_plane(end, Vector3(0, -1, -z * (gh - 0.03) / gd))
+		_net_plane(end, Vector3(-sx, 0, -z * gw / gd), dt)
+		_net_plane(end, Vector3(0, -1, -z * (gh - 0.03) / gd), dt)
 	else:
-		_net_plane(foot + Vector3.RIGHT * sx * gw, Vector3.LEFT * sx)
+		_net_plane(foot + Vector3.RIGHT * sx * gw, Vector3.LEFT * sx, dt)
 		var pf := _rede_perfil()
-		_net_plane(foot + Vector3.UP * gh, Vector3(0, -1, -z * (1.0 - pf.y) * gh / (pf.x * gd)))
-		_net_plane(end, Vector3(0, -(1.0 - pf.x) * gd / (pf.y * gh - 0.03), -z))
+		_net_plane(foot + Vector3.UP * gh, Vector3(0, -1, -z * (1.0 - pf.y) * gh / (pf.x * gd)), dt)
+		_net_plane(end, Vector3(0, -(1.0 - pf.x) * gd / (pf.y * gh - 0.03), -z), dt)
 	bp.y = maxf(bp.y, foot.y + float(C["R"]) - (0.06 if kind == "polo" else 0.0))
 
 
-func _net_plane(point: Vector3, inward: Vector3) -> void:
+func _net_plane(point: Vector3, inward: Vector3, dt: float) -> void:
 	if inward.is_zero_approx():
 		return
 	var n := inward.normalized()
 	var depth := float(C["R"]) - (bp - point).dot(n)
 	if depth <= 0.0:
 		return
-	var speed := -bv.dot(n)
-	if speed <= 0.0:
-		return
-	var stretch := minf(speed * 0.018, float(C["gd"]) * 0.21)
-	bp += n * maxf(0.0, depth - stretch)
-	var slide := bv + n * speed
-	bv = slide * 0.47 + n * (speed * 0.14)
-	bspin *= 0.34
+	var limit := float(C["gd"]) * 0.21
+	var vn := bv.dot(n)                 # negativo: ainda empurra a rede para fora
+	var stiff := 420.0 * (1.0 + pow(depth / limit, 2.0) * 3.0)
+	var a := stiff * depth
+	if vn < 0.0:
+		a -= 20.0 * vn
+	else:
+		a = a * 0.22 - 9.0 * vn         # quase toda a energia fica nos nós
+	vn += maxf(a, -vn / dt) * dt
+	vn = minf(vn, 2.6)
+	if depth > limit:
+		bp += n * (depth - limit)
+		vn = maxf(vn, 0.0)
+	# a bola fica no bolso que ela mesma fez: atrito dos fios no que sobra da velocidade
+	var slide := bv - n * bv.dot(n)
+	slide = slide.move_toward(Vector3.ZERO, 0.55 * absf(a) * dt) * exp(-dt * 5.0)
+	bv = slide + n * vn
+	bspin *= exp(-dt * 14.0)
 
 
 func _goal_in(s: int) -> void:
@@ -2296,6 +2359,11 @@ func _shoot(m: Mover, aim: float, pw: float, head := false) -> void:
 		# indefinidamente para chegar ao gol do outro lado do estádio.
 		if kind == "futebol":
 			T = clampf(T, 0.08, 3.05)
+		flutua = {}
+		if kind == "futebol" and not (head or chip or placed or low) and pw > 0.60 and d > 14.0 and absf(aim) < 0.75 and rng.randf() < 0.25 + 0.55 * sk:
+			flutua = _sem_giro(from, to, pw)
+			bend *= 0.12
+			_stat("sem_giro", s)
 		bv = _launch_v(from, to, T, Vector3(0, bend, 0))
 		if kind == "futebol":
 			bv = bv.limit_length(34.0)
@@ -2454,6 +2522,7 @@ func _save() -> void:
 		hold = rng.randf() < (0.35 if kind != "hoquei" else 0.1)
 	last = gk
 	lock = 0.6
+	flutua = {}
 	var to: Vector3 = shot["to"]
 	shot = {}
 	if hold:
@@ -3985,6 +4054,9 @@ func _place_ball(dt: float) -> void:
 			_carried_line(m, from)
 	if not draw_anim:
 		return
+	if is_instance_valid(fora):
+		fora.step(dt)
+	ball.visible = not (st == "parada" and st_t < float(kick.get("espera", 0.0)))
 	if has_gk:
 		NetCloth.ball(bp, (bp - ball.position) / maxf(dt, 0.0001), float(C["R"]), dt)
 	if C["modo"] in ["pe", "mao"]:
@@ -4458,6 +4530,8 @@ func _chase() -> Array:
 func _cams() -> void:
 	var c: Array = C["cam"]
 	var f := own.p if own != null else bp
+	if st == "parada" and kick.has("espera") and is_instance_valid(fora) and st_t < 1.75:
+		f = fora.p.lerp(f, smoothstep(1.35, 1.75, st_t))
 	if st == "gol" and st_t > 0.25:
 		var w := scorer_pos()
 		if last != null and not last.busy():

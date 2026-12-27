@@ -144,7 +144,7 @@ func _tick(dt: float) -> void:
 		"conv": _kick_conv(dt)
 
 
-func _in_net() -> void:
+func _in_net(_dt := 1.0 / 60.0) -> void:
 	if st in ["ruck", "try"]:
 		bv = Vector3.ZERO
 	if st == "try":
