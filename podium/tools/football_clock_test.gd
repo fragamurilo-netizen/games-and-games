@@ -112,6 +112,9 @@ func _run(id: String) -> void:
 	s.st = "jogo"
 	s.tm = s.T_reg - DT * 0.5
 	s.pts = [1, 1]
+	if s.pitch != "campo":
+		# o futsal também começa em grupos, onde o empate vale; aqui interessa a prorrogação do mata-mata
+		s.cup = null
 	_frame(s)
 	if s.pitch == "campo":
 		_check(not s.live and s.extra == 0 and s.stage == "g1" and s.cup.stage == "g2", id + " · empate nos grupos")
