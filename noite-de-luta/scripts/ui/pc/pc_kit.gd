@@ -240,6 +240,9 @@ static func controls() -> void:
 		["1 – 3", I18n.t("Velocidade da luta")],
 		[I18n.t("ESQ.  /  DIR."), I18n.t("Navegar no replay")]]))
 	body.add_child(grid)
+	body.add_child(line(I18n.t("CONTROLE DIRETO"), 24, UIColors.TEXT))
+	body.add_child(line(I18n.t("WASD   Mover     Q   Guarda     E   Esquiva     T   Sprawl     R   Base"), 20, UIColors.TEXT, false))
+	body.add_child(line(I18n.t("Y U I O   /   H J K L   Ações     F   Mais e escola     V   Câmera"), 20, UIColors.TEXT, false))
 	body.add_child(button(I18n.t("Fechar"), UIManager.close_modal, "", true))
 	UIManager.show_modal(body)
 

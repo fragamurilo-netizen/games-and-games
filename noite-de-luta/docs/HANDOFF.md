@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 216 de 26/12/2026 — CagePulse MMA 4.0.1 (versionCode 248) — Noite de lutas, grappling e escala de elenco
+
+A linha 4.0 segue em teste. Consulte [Como jogar](CONTROLE.md), [Coleções de atletas](MODS.md) e [Ensaios e limites da 4.0.1](VALIDACAO_4_0_1.md).
+
+- **Noite de lutas.** O menu do PC e do celular abre um card de 3, 5 ou 7 lutas. `fight_night.gd` compartilha motor e apuração com Luta rápida. O jogador pode comparar, editar, lutar, assistir, simular e ver a reprise. A semente pertence ao confronto. O arquivo local `user://noite_de_lutas.sav` guarda só os dados da exibição. Uma noite concluída fica em `user://noites` quando outra é criada. A leitura evita a migração de ligas da carreira, que completava o card com 124 atletas extras.
+- **Combate.** As páginas de ações alternam com F, LT ou Mais. A Escola seleciona até oito golpes adicionais do atleta. T ou R3 aciona o sprawl. Por cima, o Peso impede a saída no instante certo. Por baixo, Espaço ajuda a resistir à passagem. Os ajustes custam fôlego e expõem a cabeça ou as chaves. A IA lê repetição. Os dois palcos mostram os apoios, o quadril e a pressão. `live_commentary.gd` acompanha os eventos já exibidos e reage com comentários escritos e torcida.
+- **Carreira e gestão.** O Treino do atleta permite estudar a abertura. A escolha usa o histórico disponível e acompanha o camp até o primeiro round. Mudar o rival invalida a abertura. A aba Divisões em Buscar talentos compara períodos de 13 semanas e estima os compromissos financeiros.
+- **Editor e escala.** O Estúdio 3D gera PNGs de rosto, perfil e card. Coleções de modelos têm versão, licença declarada e dependências. A busca de rostos usa vetores para descartar distâncias sem mudar o mínimo. O estúdio reaproveita os custos das peças ao sortear a mesma pessoa. O ensaio gerou 50 mil fichas no mesmo mundo, sem avançar semanas. O estudo de temporadas usa a população normal.
+- **Plataformas e testes.** Opções tem perfis gráficos separados. O preset iOS gera o projeto Xcode com a variável de compilação `CAGE_TEAM_ID`. O Godot compilou 945 scripts. As amostras incluíram 2.400 confrontos automáticos, 192 de controle e 13 saves antigos. Os dois papéis completaram dez anos. O primeiro ensaio excedeu a razão de tempo permitida com outras tarefas em execução. A repetição passou nos mesmos limites. Em 26 semanas o mundo manteve a impressão de referência em série e paralelo.
+- **Limites.** Testes locais no Linux, sem aparelho físico, Windows nativo, Xcode no Mac ou controle físico. Há avisos de objetos ao fechar algumas sondas. Falta validação de desempenho, realismo e licenças para publicação comercial. A versão não atingiu todos os critérios de lançamento.
+
 ## Rodada 215 de 26/12/2026 — CagePulse MMA 4.0.0 (versionCode 247) — Luta rápida, controle direto e modelos de atleta
 
 O menu abre uma exibição sem carreira. No plano de luta, **Lutar** permite entrar com o atleta da equipe. A transmissão também oferece a escolha do canto. Consulte o [guia de comandos](CONTROLE.md) e os [ensaios de equilíbrio](VALIDACAO_4_0.md).

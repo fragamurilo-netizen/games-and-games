@@ -89,12 +89,36 @@ func _run() -> void:
 			_button(face, false)
 			_check(_pad.take_action() == actions[i] and _pad.take_action() == "", "Ação " + actions[i])
 		_button(JOY_BUTTON_LEFT_SHOULDER, false)
+	_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	var school := e.direct_school_actions()
+	if not school.is_empty():
+		_check(_pad._actions == school and _pad._captions.size() == school.size(), "Página da escola")
+		_button(JOY_BUTTON_X)
+		_check(_pad.take_action() == school[0], "Primeiro golpe da escola")
+		_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+		_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	_check(_pad._actions == e.direct_actions(), "Volta às ações básicas")
 	_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	_check(_pad.take_action() == "esquiva", "Esquiva")
 	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.7)
 	_check(_pad.take_action() == "", "Gatilho segurado não repete")
 	_button(JOY_BUTTON_LEFT_STICK)
 	_check(_pad.take_action() == "trocar_base", "Base")
+	_button(JOY_BUTTON_RIGHT_STICK)
+	_check(_pad.take_action() == "sprawl", "Defesa de queda no analógico")
+	_key(KEY_T, true)
+	_check(_pad.take_action() == "sprawl", "Defesa de queda pelo teclado")
+	_key(KEY_T, false)
+	for dims: Vector2 in [Vector2(390,844), Vector2(844,390), Vector2(1280,720)]:
+		_pad.size = dims
+		_pad._layout()
+		var hit: Rect2 = _pad._cells.sprawl
+		_pad._pointer(5, hit.get_center(), true, true)
+		_check(_pad.take_action() == "sprawl", "Defesa de queda por toque")
+		for key: String in _pad._cells:
+			var r: Rect2 = _pad._cells[key]
+			_check(Rect2(Vector2.ZERO,dims).encloses(r) and (key == "sprawl" or not r.intersects(hit)), "Área livre para " + key)
 	_button(JOY_BUTTON_BACK)
 	_button(JOY_BUTTON_START)
 	_check(_commands == ["view", "pause"], "Câmera e pausa")

@@ -7,14 +7,14 @@ signal command(key: String)
 enum Device { TOUCH, KEYBOARD, GAMEPAD }
 
 const KEYS := [KEY_Y, KEY_U, KEY_I, KEY_O, KEY_H, KEY_J, KEY_K, KEY_L]
-const SHORTCUTS := {"guarda": KEY_Q, "esquiva": KEY_E, "trocar_base": KEY_R, "more": KEY_F, "view": KEY_V, "pause": KEY_SPACE}
+const SHORTCUTS := {"sprawl": KEY_T, "guarda": KEY_Q, "esquiva": KEY_E, "trocar_base": KEY_R, "more": KEY_F, "view": KEY_V, "pause": KEY_SPACE}
 const FACES := [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_A, JOY_BUTTON_B]
 const BUTTONS := {
 	JOY_BUTTON_RIGHT_SHOULDER: "guarda", JOY_BUTTON_LEFT_STICK: "trocar_base",
-	JOY_BUTTON_START: "pause", JOY_BUTTON_BACK: "view"
+	JOY_BUTTON_RIGHT_STICK: "sprawl", JOY_BUTTON_START: "pause", JOY_BUTTON_BACK: "view"
 }
 const JOY_HINT := {
-	"guarda":"RB", "esquiva":"RT", "trocar_base":"L3", "more":"LT", "view":"Back", "pause":"Start"
+	"sprawl":"R3", "guarda":"RB", "esquiva":"RT", "trocar_base":"L3", "more":"LT", "view":"Back", "pause":"Start"
 }
 const DEAD_ZONE := 0.2
 const TEXT := {
@@ -29,6 +29,7 @@ const TEXT := {
 	"bater":"Bater", "passar":"Passar", "finalizar":"Finalizar", "levantar":"Levantar",
 	"raspar":"Raspar", "repor":"Repor", "ponte":"Ponte", "soco":"Soco",
 	"apertar":"Apertar", "escapar":"Escapar", "martelo":"Martelo", "pegar_costas":"Costas", "guarda":"Defender", "esquiva":"Esquiva",
+	"sprawl":"Sprawl", "pesar":"Peso", "enquadrar":"Espaço",
 	"trocar_base":"Base", "more":"Mais", "view":"3D", "pause":"Pausar"
 }
 const RED := Color("#ef3648")
@@ -50,11 +51,19 @@ var _position := ""
 var _notice := ""
 var _threat := false
 var _stance := 0
-var _advanced := false
+var _page := 0
+var _school: Array[String] = []
+var _captions := {}
+var _signature := ""
 var _extra: Array[String] = []
 var _primary: Array[String] = []
 var _actions: Array[String] = []
 var _standing := false
+var _can_sprawl := false
+var _defense_wait := 0.0
+var _pressure := 0.0
+var _active_guard := ""
+var _entry := false
 var _view3d := false
 var _recovery := 0.0
 var _grip := 1.0
@@ -93,7 +102,7 @@ func setup(e: FightEngine, spatial: bool) -> void:
 	if not uses_gamepad():
 		_device = Device.TOUCH if DisplayServer.is_touchscreen_available() else Device.KEYBOARD
 	_last_context = ""
-	_advanced = false
+	_page = 0
 	clear_input()
 	sync(e, Fmt.clock(FightEngine.ROUND_S - e.t), spatial, false, 0.0)
 
@@ -154,6 +163,10 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	_light = maxf(0.0, _light - dt)
 	_recovery = e.direct_ready()
 	_grip = e.direct_grip()
+	_defense_wait = e.direct_defense_ready()
+	_pressure = e.direct_control_edge()
+	_active_guard = e.direct_guard
+	_entry = not e.direct_threat.is_empty() and bool(e.direct_state().get("entry", false))
 	if _recovery <= 0.0:
 		_longest = 0.0
 	else:
@@ -163,10 +176,16 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 	if context != _last_context:
 		_last_context = context
 		_standing = e.pos == "solto"
+		_can_sprawl = e.pos in ["solto", "clinch"]
 		_locking = e.direct_attacker == _player
 		_primary = e.direct_actions()
 		_extra = e.direct_actions(true)
-		_advanced = false
+		_school = e.direct_school_actions()
+		_captions.clear()
+		for kind: String in _school:
+			_captions[kind] = e.direct_school_label(kind)
+		_signature = e.sigs[_player]
+		_page = 0
 		_queued = ""
 		_layout()
 	match e.pos:
@@ -207,7 +226,7 @@ func _layout() -> void:
 	if size.x < 1.0:
 		return
 	_cells.clear()
-	_actions = _extra if _advanced else _primary
+	_actions = _school if _page == 2 else (_extra if _page == 1 else _primary)
 	var wide := size.x > size.y
 	var y := size.y - tray_height()
 	var bar := 46.0 if wide else 62.0
@@ -244,13 +263,16 @@ func _layout() -> void:
 		return
 	if _standing:
 		utility.append_array(["esquiva", "trocar_base"])
+	if _can_sprawl:
+		utility.append("sprawl")
 	if not _extra.is_empty():
 		utility.append("more")
-	var cols := mini(2, utility.size()) if wide else utility.size()
-	var unit := (size.x - PAD - tool_x + GAP) / cols
+	var cols := mini(3 if utility.size() > 4 else 2, utility.size()) if wide else utility.size()
 	var high := h * 2.0 + GAP if wide and utility.size() <= 2 else h
 	for i in utility.size():
 		var line := i / cols if wide else 2
+		var count := mini(cols, utility.size() - line * cols) if wide else cols
+		var unit := (size.x - PAD - tool_x + GAP) / count
 		_cells[utility[i]] = Rect2(tool_x + (i % cols) * unit, y + line * (h + GAP), unit - GAP, high)
 	queue_redraw()
 
@@ -262,7 +284,7 @@ func _press(key: String, finger: int) -> void:
 	if _waiting or not _cells.has(key):
 		return
 	if key == "more":
-		_advanced = not _advanced
+		_page = (_page + 1) % (2 if _school.is_empty() else 3)
 		_layout()
 		return
 	if key == "guarda":
@@ -415,6 +437,25 @@ func _label(rect: Rect2, value: String, px: int, color: Color = Color.WHITE, ali
 	draw_string(font, at.round(), value, align, rect.size.x, px, color)
 
 
+## Golpes da escola às vezes têm três palavras. Preservar o nome
+## e o atalho no celular em pé sem reduzir tudo ao tamanho de legenda.
+func _button_text(box: Rect2, caption: String, px: int, color: Color) -> void:
+	if box.size.y >= 36 and caption.length() > 7 and _bold.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > box.size.x:
+		var cut := -1
+		var center := caption.length() / 2
+		for i in caption.length():
+			if caption[i] == " " and (cut < 0 or absi(i - center) < absi(cut - center)):
+				cut = i
+		if cut > 0:
+			var height := minf(box.size.y * 0.5, 24.0)
+			var line := Rect2(box.position.x, box.get_center().y - height, box.size.x, height)
+			_label(line, caption.left(cut).strip_edges(), mini(px, int(height)), color)
+			line.position.y += height
+			_label(line, caption.substr(cut + 1).strip_edges(), mini(px, int(height)), color)
+			return
+	_label(box, caption, px, color)
+
+
 func _draw() -> void:
 	if _player < 0 or _cells.is_empty():
 		return
@@ -446,7 +487,18 @@ func _draw() -> void:
 	var middle := Rect2(wing, 0, center, top)
 	draw_rect(middle, Color("#191c22"))
 	_label(Rect2(wing, 0, center, top * 0.64), _clock, 31)
-	_label(Rect2(wing, top * 0.54, center, top * 0.36), I18n.t("AO VIVO"), 16, MUTED, HORIZONTAL_ALIGNMENT_CENTER, _small)
+	var title := Rect2(wing, top * 0.54, center, top * 0.36)
+	if _standing or _waiting:
+		_label(title, I18n.t("AO VIVO"), 16, MUTED, HORIZONTAL_ALIGNMENT_CENTER, _small)
+	else:
+		_label(title, I18n.t("Pressão").to_upper(), 16, MUTED, HORIZONTAL_ALIGNMENT_CENTER, _small)
+		# A barra avança para o canto de quem está cedendo posição.
+		var half := center * 0.5 - 5
+		var delta := _pressure * half * (1 if _player == 0 else -1)
+		var mid := width * 0.5
+		draw_rect(Rect2(mid - half, top - 6, 2 * half, 4), INK)
+		draw_rect(Rect2(mid + minf(delta, 0), top - 6, absf(delta), 4), RED if delta > 0 else BLUE)
+		draw_rect(Rect2(mid - 1, top - 8, 2, 8), Color.WHITE)
 	var y := size.y - tray_height()
 	draw_rect(Rect2(0, y, width, tray_height()), INK)
 	var area := Rect2(PAD, y, _cells.view.position.x - PAD * 2, _cells.view.size.y)
@@ -462,32 +514,46 @@ func _draw() -> void:
 	_label(area, _notice.to_upper(), 22, GOLD if _threat else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 	for key: String in _cells:
 		var rect: Rect2 = _cells[key]
-		var hot := (_light > 0.0 and key == _flash) or (key == "guarda" and _blocking()) or (key == "more" and _advanced)
+		var brace := key in ["sprawl", "pesar", "enquadrar"]
+		var hot := (brace and _active_guard == key) or (_light > 0.0 and key == _flash) or (key == "guarda" and _blocking()) or (key == "more" and _page > 0)
 		var move := key in _actions
 		var base := PANEL if move else Color("#181c23")
 		draw_rect(rect, (RED if _player == 0 else BLUE).darkened(0.24) if hot else base)
 		var caption := I18n.t(TEXT.get(key, key))
 		if key == "view":
 			caption = "2D" if _view3d else "3D"
-		elif key == "more" and _advanced:
-			caption = I18n.t("Voltar")
+		elif key == "more" and _page > 0:
+			caption = I18n.t("Escola" if _page == 1 and not _school.is_empty() else "Voltar")
+		elif _page == 2 and move:
+			caption = _captions[key]
+		if move and key == _signature:
+			draw_colored_polygon(PackedVector2Array([rect.position, rect.position + Vector2(15, 0), rect.position + Vector2(0, 15)]), GOLD)
 		var isolating := key == "finalizar" and _grip < 1.0
-		var faded := _waiting or isolating or (move and _recovery > 0.22 and not hot)
+		var faded := _waiting or isolating or (brace and _defense_wait > 0.0 and not hot) or (move and _recovery > 0.22 and not hot)
 		var label := rect.grow(-3)
 		if uses_gamepad():
 			var i := _actions.find(key)
 			var hint: String = JOY_HINT.get(key, "")
 			if move:
 				hint = ("LB+" if i >= 4 else "") + ["X", "Y", "A", "B"][i % 4]
-			var mid := label.get_center().y
-			_label(Rect2(label.position.x, mid - 18, label.size.x, 16), hint.to_upper(), 16, MUTED if faded else GOLD)
-			label.position.y = mid - 2
-			label.size.y = 20
+			var lines := 40 if label.size.y >= 56 and caption.length() > 10 else 20
+			var y_hint := label.get_center().y - (lines + 16) * 0.5
+			_label(Rect2(label.position.x, y_hint, label.size.x, 16), hint.to_upper(), 16, MUTED if faded else GOLD)
+			label.position.y = y_hint + 16
+			label.size.y = lines
 		elif _device == Device.KEYBOARD and key not in ["pause", "view"]:
 			var k: int = KEYS[_actions.find(key)] if move else SHORTCUTS[key]
 			caption = OS.get_keycode_string(k) + "  " + caption
-		_label(label, caption.to_upper(), 22 if wide else 21, MUTED if faded else Color.WHITE)
-		if isolating:
+		_button_text(label, caption.to_upper(), 22 if wide else 21, MUTED if faded else Color.WHITE)
+		if brace and not _waiting:
+			if _defense_wait > 0.0:
+				# Relógio separado dos golpes. Ainda pode haver tempo de recuperação da base.
+				draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x * clampf(1.0 - _defense_wait / 2.72, 0, 1), 4), MUTED)
+			elif key == "sprawl" and _entry:
+				draw_rect(rect.grow(-1.5), GOLD, false, 3)
+			else:
+				draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x, 4), GOLD)
+		elif isolating:
 			draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x * _grip, 4), GOLD)
 		elif move and _longest > 0.0:
 			draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x * (1.0 - _recovery / _longest), 4), GOLD)

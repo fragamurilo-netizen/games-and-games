@@ -1,9 +1,12 @@
 extends BaseScreen
 ## Semana de luta: pesagem, ficha dos dois, leitura do técnico e o plano para o primeiro round.
 
-static var plans: Dictionary = {} # id da luta -> plano escolhido
+const Corner := preload("res://scripts/systems/athlete_corner.gd")
+
+static var plans: Dictionary = {} # luta e adversário dentro da carreira aberta
 
 var _plan: Dictionary = {}
+var _plan_key := ""
 var _side := 0
 var _open := false
 ## [id da tendência, ícone, texto] da leitura do adversário (repintados quando o plano muda).
@@ -31,7 +34,8 @@ func refresh() -> void:
 	var me := w.fighter(b.a if _side == 0 else b.b)
 	var opp := w.fighter(b.b if _side == 0 else b.a)
 	if _plan.is_empty():
-		_plan = plans.get(b.id, FightTells.coach_plan(w, me, opp, b)).duplicate()
+		_plan_key = "%d/%d/%d/%d" % [w.get_instance_id(), b.id, me.id, opp.id]
+		_plan = plans.get(_plan_key, Corner.opening(w, me, opp, b)).duplicate()
 	var ev := w.event(b.event_id)
 	screen_subtitle = "%s · %s" % [RealOrgs.title_of(w, ev), ev.city]
 	UIManager.refresh_chrome()
@@ -107,13 +111,13 @@ func refresh() -> void:
 	ph.add_child(pt)
 	var reset_btn := UIKit.button("Plano do técnico", "TextButton", func():
 		_plan = FightTells.coach_plan(w, me, opp, b)
-		plans[b.id] = _plan.duplicate()
+		plans[_plan_key] = _plan.duplicate()
 		refresh())
 	reset_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ph.add_child(reset_btn)
 	pc.add_child(ph)
 	pc.add_child(PlanEditor.build(_plan, func():
-		plans[b.id] = _plan.duplicate()
+		plans[_plan_key] = _plan.duplicate()
 		_paint_tells(), false))
 	c.add_child(UIKit.card_panel(pc))
 	# Como chegam: a pesagem e o camp de cada um, num cartão só.
@@ -185,7 +189,7 @@ func _foot(w: GameWorld, b: Bout) -> void:
 	UIKit.clear(foot)
 	var row := UIKit.hbox(UITokens.S2)
 	var sim := UIKit.button("Simular", "GhostButton", func():
-		plans[b.id] = _plan.duplicate()
+		plans[_plan_key] = _plan.duplicate()
 		var e := Career.engine_for(w, b, true)
 		e.set_plan(_side, _plan)
 		var res := e.run_all()
@@ -198,13 +202,13 @@ func _foot(w: GameWorld, b: Bout) -> void:
 	row.add_child(sim)
 	if not AppSettings.no_rigs:
 		var play := UIKit.button(I18n.t("Lutar"), "InkButton", func():
-			plans[b.id] = _plan.duplicate()
+			plans[_plan_key] = _plan.duplicate()
 			UIManager.replace("fight", {"bout": b.id, "control": _side, "plan": _plan.duplicate(), "return_to_card": bool(params.get("return_to_card", false))}))
 		play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		play.size_flags_stretch_ratio = 0.53
 		row.add_child(play)
 	var go := UIKit.button("Entrar no octógono", "PrimaryButton", func():
-		plans[b.id] = _plan.duplicate()
+		plans[_plan_key] = _plan.duplicate()
 		UIManager.replace("fight", {"bout": b.id, "plan": _plan.duplicate(), "return_to_card":bool(params.get("return_to_card",false))}))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(go)

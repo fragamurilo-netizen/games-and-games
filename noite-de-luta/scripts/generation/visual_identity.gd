@@ -279,8 +279,12 @@ static func _bucket(s: PackedFloat32Array) -> Vector2i:
 static func _add(index: Dictionary, s: PackedFloat32Array) -> void:
 	var key := _bucket(s)
 	if not index.has(key):
-		index[key] = []
-	index[key].append(s)
+		index[key] = {"all":[], "a":PackedVector4Array(), "b":PackedVector4Array(), "c":PackedVector4Array()}
+	var group: Dictionary = index[key]
+	group.all.append(s)
+	group.a.append(Vector4(s[4], s[5], s[6], s[8]))
+	group.b.append(Vector4(s[1], s[2], s[3], s[7]))
+	group.c.append(Vector4(s[0], s[9], s[10], 0.0))
 
 ## Índice pertence ao mundo, nunca global. Saves antigos o reconstroem uma vez.
 static func assign(w: GameWorld, f: Fighter) -> void:
@@ -289,6 +293,7 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 		w.set_meta(&"visual_index", _build_index(w))
 	var index: Dictionary = w.get_meta(&"visual_index")
 	var best := -1.0
+	var best_sq := -1.0
 	var chosen := {}
 	var chosen_sig := PackedFloat32Array()
 	var age := w.age_of(f)
@@ -299,9 +304,13 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 		var feat := base.duplicate()
 		FaceGen.features_finish(feat, f.face_seed, age, f.look)
 		var s := signature(feat)
-		var nearest := sqrt(_nearest_sq(index, s) / s.size())
+		# Acima de 0,075 a primeira tentativa já serve. Uma distância que
+		# não supera a melhor descartaria a tentativa mesmo na busca completa.
+		var sq := _nearest_sq(index, s, best_sq, 0.075 * 0.075 * s.size() + 1e-12)
+		var nearest := sqrt(sq / s.size())
 		if nearest > best:
 			best = nearest
+			best_sq = sq
 			chosen = f.look.dna
 			chosen_sig = s
 		if nearest >= 0.075:
@@ -338,26 +347,41 @@ static func _build_index(w: GameWorld) -> Dictionary:
 	return index
 
 
-## Menor soma de quadrados até um rosto já guardado nos baldes vizinhos. A conta de cada vizinho
-## para assim que passa do menor já achado: o mínimo sai igual ao da conta inteira, bem mais rápido.
-static func _nearest_sq(index: Dictionary, s: PackedFloat32Array) -> float:
+## Os vetores servem só para descartar quem já está longe. A folga cobre
+## o arredondamento de float32. Para todo rosto que pode decidir a escolha,
+## preserva a soma em precisão dupla, na ordem dos 11 traços originais.
+static func _nearest_sq(index: Dictionary, s: PackedFloat32Array, reject_sq := -1.0, limit := INF) -> float:
 	var bucket := _bucket(s)
-	var n := s.size()
-	var low := INF
-	for dx in range(-1, 2):
-		for dy in range(-1, 2):
-			var near: Variant = index.get(bucket + Vector2i(dx, dy))
-			if near == null:
+	var low := limit
+	var bound := low * 1.00001 + 1e-12
+	var a := Vector4(s[4], s[5], s[6], s[8])
+	var b := Vector4(s[1], s[2], s[3], s[7])
+	var c := Vector4(s[0], s[9], s[10], 0.0)
+	for dx in [0, -1, 1]:
+		for dy in [0, -1, 1]:
+			var group: Variant = index.get(bucket + Vector2i(dx, dy))
+			if group == null:
 				continue
-			for old: PackedFloat32Array in near:
+			var va: PackedVector4Array = group.a
+			var vb: PackedVector4Array = group.b
+			var vc: PackedVector4Array = group.c
+			for i in va.size():
+				var partial := a.distance_squared_to(va[i])
+				if partial > bound:
+					continue
+				partial += b.distance_squared_to(vb[i])
+				if partial > bound or partial + c.distance_squared_to(vc[i]) > bound:
+					continue
+				var old: PackedFloat32Array = group.all[i]
 				var d := 0.0
-				for j in n:
+				for j in s.size():
 					var e := s[j] - old[j]
 					d += e * e
-					if d >= low:
-						break
+				if d <= reject_sq:
+					return d
 				if d < low:
 					low = d
+					bound = low * 1.00001 + 1e-12
 	return low
 
 

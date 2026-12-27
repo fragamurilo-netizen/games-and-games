@@ -10,11 +10,13 @@ extends BaseScreen
 ## Com o aparelho deitado, o placar e o palco ficam à esquerda e as abas, o conteúdo e o rodapé
 ## vão para uma coluna à direita.
 
+const Exhibition := preload("res://scripts/systems/fight_night.gd")
 const FightPad := preload("res://scripts/ui/components/fight_pad.gd")
 const PC := preload("res://scripts/ui/pc_controls.gd")
 const Desk := preload("res://scripts/ui/components/fight_desk.gd")
 const Minute := preload("res://scripts/ui/components/corner_minute.gd")
 const Corner := preload("res://scripts/systems/fight_corner.gd")
+const Commentary := preload("res://scripts/ui/fight2d/live_commentary.gd")
 const RoundTV := preload("res://scripts/ui/fight2d/round_broadcast.gd")
 const Theater := preload("res://scripts/ui/components/fight_theater.gd")
 ## Quem só assiste em tela cheia não precisa tocar a cada intervalo: o round seguinte vem sozinho.
@@ -71,6 +73,8 @@ var _speed := 0
 var _clap_done := false
 var _plan: Dictionary = {}
 var _feed: VBoxContainer
+var _booth := Commentary.new()
+var _caption: Label
 var _board: PanelContainer
 var _board_holder: MarginContainer
 var _board_matchup: Control
@@ -193,15 +197,13 @@ func _ready() -> void:
 		return
 	_champ_before = _holder(w, _b)
 	# A torcida da casa: ginásio pequeno, arena ou noite grande (1.56.0).
-	Sfx.crowd_start([0.55, 0.9, 1.12][clampi(FightStage2D.production_for(w, ev), 0, 2)])
+	_booth.setup(w, _b)
+	Sfx.crowd_start(_booth.audience([0.55, 0.9, 1.12][clampi(FightStage2D.production_for(w, ev), 0, 2)]))
 	_plan = (params.get("plan", {}) as Dictionary).duplicate()
 	if _exhibition == null:
 		_e = Career.engine_for(w, _b, true)
 	else:
-		_e = FightEngine.new()
-		_e.setup(w.fighter(_b.a), w.fighter(_b.b), _b.rounds, false, w.rng, {
-			"ko": DataDB.division(_b.division).get("ko", 1.0), "rules": Promotions.rules(w, ev),
-			"narrate": true, "timeline": true, "capture": true, "adjustments": true})
+		_e = Exhibition.engine(w, _b)
 	if _side >= 0:
 		# A toalha do seu córner é sua: o motor não joga sozinho.
 		_e.own_towel[_side] = true
@@ -1207,10 +1209,10 @@ func _control_menu() -> void:
 		v.add_child(UIKit.button(I18n.t("Voltar"), "GhostButton", UIManager.close_modal))
 	if _pad != null and _pad.uses_gamepad():
 		v.add_child(UIKit.label(I18n.t("X Y A B  Ações     LB + botão  Segunda fileira"), "Small", true))
-		v.add_child(UIKit.label(I18n.t("RB  Defender     RT  Esquiva     L3  Base     LT  Mais"), "Small", true))
+		v.add_child(UIKit.label(I18n.t("RB  Defender     RT  Esquiva     R3  Sprawl     L3  Base     LT  Mais"), "Small", true))
 		v.add_child(UIKit.label(I18n.t("Back  Câmera     Start  Pausa"), "Small", true))
 	elif not DisplayServer.is_touchscreen_available():
-		v.add_child(UIKit.label(I18n.t("WASD  Mover     Q  Defender     E  Esquivar     R  Base"), "Small", true))
+		v.add_child(UIKit.label(I18n.t("WASD  Mover     Q  Defender     E  Esquivar     T  Sprawl     R  Base"), "Small", true))
 		v.add_child(UIKit.label(I18n.t("Y U I O  e  H J K L  Ações da posição atual"), "Small", true))
 		v.add_child(UIKit.label(I18n.t("F  Mais golpes     V  Câmera     Espaço  Pausa"), "Small", true))
 	var dialog := UIManager.show_modal(v, true)
@@ -1560,14 +1562,54 @@ func _process(delta: float) -> void:
 	if not _clap_done and previous < FightEngine.ROUND_S - 10.0 and closing and shown_clock < FightEngine.ROUND_S and not _e.finished:
 		_clap_done = true
 		Sfx.play("batida_10s", -5.0)
+	_sync_caption(held)
 	if not _stage_audible():
-		Sfx.crowd(0.2)
+		Sfx.crowd(_booth.crowd(shown_clock))
 	if _stage != null:
 		_stage.set_clock(_e.round_no, _clock_lbl.text)
 	var stage_busy := _stage != null and _stage_holder.visible and not _stage.idle()
 	if not _e.round_live and _shown >= _events.size() and (_clock >= FightEngine.ROUND_S or _e.finished) and not stage_busy:
 		set_process(false)
 		_end_round()
+
+
+## Com o painel de lances recolhido, a cabine usa uma única linha na área
+## segura abaixo do placar. A legenda não participa da entrada por toque.
+func _sync_caption(held: bool) -> void:
+	var show_it := _cinema and not held and (_pad != null or AppSettings.theater_score)
+	var line := _booth.current(_clock) if show_it else ""
+	if line.is_empty() or _stage == null or _stage.direct_stopped():
+		if _caption != null:
+			_caption.hide()
+		return
+	if _caption == null:
+		_caption = UIKit.colored("", Color.WHITE, "Small")
+		_caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_caption.clip_text = true
+		_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_caption.add_theme_font_override(&"font", Fonts.ui(650, 82))
+		var strip := StyleBoxFlat.new()
+		strip.bg_color = Color("#090C11DD")
+		strip.border_width_left = 4
+		strip.border_color = UIColors.GOLD
+		strip.set_content_margin_all(5)
+		strip.content_margin_left = 12
+		_caption.add_theme_stylebox_override(&"normal", strip)
+		add_child(_caption)
+	var y := _pad.header_height() if _pad != null else 0.0
+	if line != _caption.text or _caption.get_meta(&"screen", Vector2.ZERO) != size:
+		_caption.text = line
+		_caption.set_meta(&"screen", size)
+		var w := size.x * 0.82
+		var font := _caption.get_theme_font(&"font")
+		var px := 22
+		while px > 16 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 23 > w:
+			px -= 1
+		_caption.add_theme_font_size_override(&"font_size", px)
+		_caption.size = Vector2(minf(w, ceilf(font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 23)), 0)
+	_caption.position = Vector2(10, y + 6)
+	_caption.show()
 
 
 func _add_line(ev: Dictionary) -> void:
@@ -1594,6 +1636,15 @@ func _add_line(ev: Dictionary) -> void:
 	var ls: Array = ev.get("ls", [])
 	if ls.size() == 2:
 		_live = ls
+	if not _skip and _clock <= FightEngine.ROUND_S:
+		var line := _booth.receive(ev, _base)
+		if not line.is_empty():
+			var comment := UIKit.colored(line, UIColors.GOLD, "Small", true)
+			comment.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			comment.max_lines_visible = 2
+			_push_line(comment)
+			if not _booth.reaction.is_empty():
+				Sfx.react(_booth.reaction, -6.0)
 	if kind == "fim" and not _stage_audible():
 		Sfx.react("explode", -4.0)
 	if kind == "kd":
@@ -1605,6 +1656,8 @@ func _add_line(ev: Dictionary) -> void:
 
 
 func _end_round() -> void:
+	if _caption != null:
+		_caption.hide()
 	if _pad != null:
 		# A escolha sobrevive ao intervalo. A reprise recebe somente a fita.
 		_drop_pad()
@@ -1920,15 +1973,13 @@ func _finish() -> void:
 		Career.resolve(w, _b, res, _e)
 		GameManager.save_now()
 	else:
-		_b.result = res.duplicate(true)
-		_b.status = "feita"
-		var winner := int(res.get("winner", -1))
-		_b.result["winner_id"] = _e.f[winner].id if winner >= 0 else -1
-		_b.reel = _e.reel.pack()
+		Exhibition.settle(w, _b, _e, res)
 	if _stage != null and String(res.get("method", "")) in ["DEC", "EMP"]:
 		var dw := int(_b.result.get("winner_id", -1))
 		_stage.decision(-1 if dw < 0 else (0 if dw == _b.a else 1))
 	keep_log(_b, _e)
+	if _exhibition != null and params.get("night", false) and not Exhibition.save(w):
+		UIManager.toast(I18n.t("Não foi possível salvar a noite de lutas."))
 	_pips.set_round(_e.round_no, _e.rounds, true)
 	_mini.visible = true
 	_size_stage(true)

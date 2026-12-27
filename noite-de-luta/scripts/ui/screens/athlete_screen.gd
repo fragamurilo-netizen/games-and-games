@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Cinco áreas da carreira individual. A navegação, a simulação, a pesagem e
 ## o motor de luta são os mesmos usados nas demais carreiras.
+const Corner := preload("res://scripts/systems/athlete_corner.gd")
 const Program := preload("res://scripts/systems/athlete_program.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Profile := preload("res://scripts/ui/components/athlete_panel.gd")
@@ -294,6 +295,11 @@ func _training(left: VBoxContainer, right: VBoxContainer) -> void:
 func _camp(host: VBoxContainer,c: Dictionary) -> void:
 	var opp := _w.fighter(_bout.other(_f.id))
 	var box := Profile.card(host,"Camp contra " + opp.short_name())
+	var response := Corner.selected(_f,_bout)
+	var action := I18n.t("Estudar a abertura") if response.is_empty() else I18n.t("Abertura") + "  ·  " + I18n.t(Corner.RESPONSES[response].name)
+	var study := UIKit.button(action, "InkButton", _study.bind(_bout,opp))
+	UIKit.shrink_button(study)
+	box.add_child(study)
 	var left := Camp.weeks_left(_w,_f)
 	var forecast := Camp.week_gain(_w,_f,_w.user_team())
 	var video: Dictionary = _w.athlete.get("video",{})
@@ -320,6 +326,40 @@ func _camp(host: VBoxContainer,c: Dictionary) -> void:
 	box.add_child(UIKit.kv("Fundo de treino",Fmt.money(_w.user_team().balance)))
 	if Camp.remaining_cost(_w,_f) > _w.user_team().balance:
 		box.add_child(UIKit.label("Sem saldo para uma semana, o camp volta para casa, sem sparring pago.","Small",true))
+
+
+func _study(b: Bout, opp: Fighter) -> void:
+	var v := UIKit.vbox(UITokens.S2)
+	var report := Corner.report(_w,_f,opp)
+	v.add_child(UIKit.section_header(I18n.t("Abertura contra %s") % opp.short_name()))
+	if report.n > 0:
+		v.add_child(UIKit.label(FightStudy.summary(report), "Small", true))
+		v.add_child(UIKit.kv(I18n.t("Golpes significativos"), "%d / %d" % [report.landed, report.attempts]))
+		v.add_child(UIKit.kv(I18n.t("Quedas"), "%d / %d" % [report.td, report.shots]))
+		v.add_child(UIKit.kv(I18n.t("Tentativas de finalização"), str(report.sub)))
+	else:
+		v.add_child(UIKit.label(I18n.t("Sem súmula recente. O córner considera o perfil do rival e as revanches."), "Small", true))
+	if not report.loss.is_empty():
+		v.add_child(UIKit.label(report.loss,"Small",true))
+	v.add_child(UIKit.label(I18n.t("Escolha o foco do treino semanal e o plano do primeiro round. Você pode ajustar os dois depois."),"Body",true))
+	var keys := Corner.RESPONSES.keys()
+	keys.erase(report.focus)
+	keys.push_front(report.focus)
+	for key: String in keys:
+		var option: Dictionary = Corner.RESPONSES[key]
+		var title := I18n.t(option.name)
+		if key == report.focus:
+			title += "   ·   " + I18n.t("Sugestão")
+		var button := UIKit.button(title, "InkButton" if key == report.focus else "GhostButton", func():
+			UIManager.close_modal()
+			if Corner.rehearse(_w,b,opp,key):
+				_save())
+		UIKit.shrink_button(button)
+		button.disabled = Corner.selected(_f,b) == key and _f.training.focus == key
+		v.add_child(button)
+		v.add_child(UIKit.label(I18n.t(option.hint), "Small", true))
+	v.add_child(UIKit.button(I18n.t("Voltar"), "GhostButton", UIManager.close_modal))
+	UIManager.show_modal(v,true)
 
 
 func _choose_place(c: Dictionary) -> void:

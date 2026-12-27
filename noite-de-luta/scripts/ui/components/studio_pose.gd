@@ -549,13 +549,17 @@ func _save(label: String, button: Button) -> void:
 	if image == null:
 		UIManager.toast(I18n.t("Não foi possível preparar o retrato."), UIColors.RED)
 		return
+	choose_png(self, image, label, suffix)
+
+
+static func choose_png(host: Node, image: Image, label: String, suffix: String) -> void:
 	var picker := FileDialog.new()
 	picker.title = I18n.t("Salvar retrato")
 	picker.file_mode = FileDialog.FILE_MODE_SAVE_FILE
 	picker.access = FileDialog.ACCESS_FILESYSTEM
 	picker.use_native_dialog = DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE)
 	picker.add_filter("*.png", "PNG")
-	add_child(picker)
+	host.add_child(picker)
 	var pictures := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 	if DirAccess.dir_exists_absolute(pictures):
 		picker.current_dir = pictures

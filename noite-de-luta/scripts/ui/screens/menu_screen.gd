@@ -306,7 +306,16 @@ func _actions() -> VBoxContainer:
 		mma.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		mma.add_theme_constant_override(&"icon_max_width", 25)
 		box.add_child(mma)
-	box.add_child(UIKit.button(I18n.t("Luta rápida"), "InkButton", UIManager.push.bind("quick_fight")))
+	var fights := UIKit.hbox(UITokens.S2)
+	for entry: Array in [["Luta rápida", "quick_fight"], ["Noite de lutas", "fight_night"]]:
+		var btn := UIKit.button(I18n.t(entry[0]), "InkButton", UIManager.push.bind(entry[1]))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.add_theme_font_size_override(&"font_size", 26)
+		UIKit.shrink_button(btn)
+		var tint := FightHud.corner_color(fights.get_child_count())
+		btn.draw.connect(func(): btn.draw_rect(Rect2(0, btn.size.y - 4, btn.size.x, 4), tint))
+		fights.add_child(btn)
+	box.add_child(fights)
 	var boxing := UIKit.button("Boxe", "GhostButton", func(): UIManager.push("boxing"), "glove")
 	boxing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sports.add_child(boxing)

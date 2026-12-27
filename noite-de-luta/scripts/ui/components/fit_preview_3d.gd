@@ -30,21 +30,31 @@ func setup(w: GameWorld, actor: Fighter, changes: Dictionary, height: float, ang
 	_cam = Camera3D.new()
 	_cam.environment = env
 	_viewport.add_child(_cam)
-	for side in [1, -1]:
-		var light := DirectionalLight3D.new()
-		_viewport.add_child(light)
-		light.light_energy = 1.22 if side == 1 else 0.75
-		light.light_color = Color("#FFF2E8") if side == 1 else Color("#BCCFF3")
-		light.look_at_from_position(Vector3(2, 2, 1) if side == 1 else Vector3(-2, 1, -1), Vector3.ZERO)
+	_lighting()
 	azimuth = angle
 	close_up = close
 	resized.connect(_frame, CONNECT_DEFERRED)
 	show_actor(w, actor, changes)
 
 
+func _lighting() -> void:
+	for side in [1, -1]:
+		var light := DirectionalLight3D.new()
+		_viewport.add_child(light)
+		light.light_energy = 1.22 if side == 1 else 0.75
+		light.light_color = Color("#FFF2E8") if side == 1 else Color("#BCCFF3")
+		light.look_at_from_position(Vector3(2, 2, 1) if side == 1 else Vector3(-2, 1, -1), Vector3.ZERO)
+
+
 func show_actor(w: GameWorld, actor: Fighter, changes: Dictionary = {}) -> void:
-	var stamp := hash([actor.id, actor.look, actor.look0, actor.height_cm, actor.reach_cm,
-		actor.natural_kg, actor.division, actor.birth_year, actor.birth_month, changes])
+	# A mesma ficha pode envelhecer, mudar de equipe ou receber outro visual.
+	# Inclui a roupa resolvida e os traços efetivos que Rig2D usa na luta.
+	var draft := Fighter.from_dict(actor.to_dict())
+	draft.look = actor.look.merged(changes, true)
+	var world := w if w != null else GameWorld.new()
+	var stamp := hash([draft.id, draft.face_seed, draft.eth, draft.sex, world.age_of(draft),
+		draft.look0, draft.height_cm, draft.reach_cm, draft.natural_kg, draft.division, draft.nation,
+		RealPhotos.model_look(draft, world), Wardrobe.fight_kit(world, draft)])
 	if is_instance_valid(_model):
 		if stamp == _stamp:
 			_frame.call_deferred()
@@ -52,9 +62,7 @@ func show_actor(w: GameWorld, actor: Fighter, changes: Dictionary = {}) -> void:
 		_viewport.remove_child(_model)
 		_model.queue_free()
 	_stamp = stamp
-	var draft := Fighter.from_dict(actor.to_dict())
-	draft.look = actor.look.merged(changes, true)
-	_model = Studio.build(w, draft, _viewport)
+	_model = Studio.build(world, draft, _viewport)
 	_frame.call_deferred()
 
 

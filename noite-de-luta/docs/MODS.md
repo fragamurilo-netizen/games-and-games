@@ -10,6 +10,42 @@ Para instalar sem internet, escolha **Instalar pacote .cpmod** e abra o arquivo 
 
 **Opções → Elenco e fotos → Importar elenco** aceita também o arquivo JSON editável do elenco. A importação local tem prioridade para a próxima carreira. Fotos escolhidas e alterações do Editor são armazenadas separadamente. O pacote não transfere saves, fotos do jogador ou código executável.
 
+## Coleções de atletas
+
+No menu inicial, abra **Opções → Mods → Ver coleção de exemplo**. Confira a autoria, a licença e os nomes antes de tocar em **Instalar coleção**. A Dupla do litoral reúne Lia Duarte e Breno Nobre, dois atletas fictícios. Outras coleções entram por **Importar coleção JSON**.
+
+* Para lutar, entre em **Luta rápida** ou em **Noite de lutas → Editar confronto**. Toque no estilo de um canto, abra a coleção e escolha o atleta. A lista filtra pelo tipo de corpo. A ficha passa pela validação da categoria antes de mudar o cartaz.
+* Para aproveitar parte de uma ficha, abra **Meus modelos** no editor. Escolha a coleção e marque os grupos desejados. O botão **Levar ao rascunho** permite revisar tudo antes de aplicar. **Salvar no aparelho** cria uma cópia pessoal.
+* Para desativar, reativar ou remover uma coleção, toque no nome dela em **Opções → Mods**. Desative primeiro as coleções que dependem dela. A mudança vale na próxima abertura da lista de modelos. As fichas já aplicadas, os cards e os modelos pessoais conservam seus dados.
+
+### Montar uma coleção
+
+Use o [exemplo incluído no jogo](../data/mods/dupla-litoral.json) como base. Exporte os modelos no editor e coloque cada objeto JSON inteiro em `modelos`. Use apenas material próprio ou autorizado. A autoria e a licença são declarações de quem criou o pacote. O jogo exibe essas informações e não certifica a procedência.
+
+| Campo | Regra |
+|---|---|
+| `formato` | `CagePulse/colecao/1` |
+| `id` | Até 40 letras minúsculas de a a z, algarismos, hífen e sublinhado. Mantenha o identificador nas atualizações. |
+| `nome`, `autor`, `licenca` | Textos obrigatórios de até 84 caracteres cada. |
+| `revisao` | Inteiro de 1 a 999999. Para atualizar, use o mesmo identificador e uma revisão maior. A atualização ativa a nova revisão. |
+| `jogo_min`, `jogo_max` | Intervalo inclusivo em três números de 0 a 999 separados por ponto. Um exemplo é `4.0.1` a `4.99.99`. |
+| `requer` | Objeto de identificadores e revisões mínimas. Use `{}` para uma coleção independente. `{"dupla-litoral": 1}` exige a coleção de exemplo ativa na revisão 1 ou superior. |
+| `modelos` | De 1 a 32 objetos `CagePulse/atleta/1`, com nomes distintos. |
+
+O pacote UTF-8 aceita até 1 MiB. A biblioteca guarda até 24 coleções e 4 MiB de dados normalizados. Um modelo fora das regras, um campo extra no manifesto, uma dependência ausente ou um ciclo impede a instalação inteira. A tela mostra a revisão que será substituída antes da confirmação.
+
+A biblioteca fica em `user://mods/colecoes.json`. A gravação usa arquivo temporário e renomeação. Uma biblioteca ilegível bloqueia novas gravações e mantém os modelos pessoais acessíveis em outra pasta. Para recuperar o conteúdo, preserve uma cópia do arquivo danificado e restaure o último backup íntegro com o jogo fechado.
+
+O modelo transporta controles do retrato, uniforme e ficha esportiva. O importador não executa scripts, baixa dependências ou lê caminhos do manifesto. Organizações, arenas, cinturões, regras externas e imagens em arquivo ficam fora desse formato. O catálogo Mundo Real mantém sua validação própria.
+
+### Verificar as coleções
+
+```sh
+export XDG_DATA_HOME="$(mktemp -d)"
+godot --headless --script res://tools/athlete_collections_test.gd
+godot --headless --script res://tools/design_shots.gd -- --runner=athlete_collections_runner
+```
+
 ## Manutenção
 
 A lista de arquivos, a revisão do repositório e os SHA-256 ficam em `data/mods/mundo_real.json`. Para nova distribuição, publique a revisão dos dados e execute na pasta do jogo com o mesmo conteúdo no disco e no Git.

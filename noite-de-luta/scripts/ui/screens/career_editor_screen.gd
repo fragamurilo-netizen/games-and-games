@@ -269,6 +269,9 @@ func _hub(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		["Estilo de luta", Styles.describe(f), go.call("estilo")],
 		["Atributos", I18n.t("Nível %d") % f.level(), go.call("atributos")],
 	]
+	if not RealPhotos.needs_silhouette(f, w):
+		const Photo := preload("res://scripts/ui/components/photo_studio_3d.gd")
+		rows.insert(2, ["Estúdio 3D", I18n.t("Retrato em PNG"), Photo.open.bind(w, f)])
 	if _has_values():
 		rows.append(["Contrato e valores", "", go.call("valor")])
 	var list := UIKit.vbox(6)

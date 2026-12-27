@@ -124,41 +124,63 @@ static func photo_skin(c: Color) -> Vector3:
 	return hue * (goal / _luma(hue))
 
 
-## Uma pessoa de referência para uma região. Tom, origem e idade contam como
-## preferência, nunca como regra fechada: o sorteio ainda mistura traços.
-static func _pick(ids: Array, f: Dictionary, goal: float, kin: Dictionary, rng: RandomNumberGenerator, luck: float, avoid := -1) -> int:
-	var first := int(ids[0])
-	var best := INF
-	for i: int in ids:
+## A lista é local ao atleta. Tom, origem e idade têm o mesmo custo
+## nos quatro sorteios de cada tentativa. As três parcelas ficam separadas
+## em precisão dupla para manter a ordem das somas dos saves antigos.
+class Casting:
+	var goal: float
+	var ids: PackedInt32Array
+	var tones := PackedFloat64Array()
+	var origins := PackedFloat64Array()
+	var ages := PackedFloat64Array()
+
+
+	func _pick(rng: RandomNumberGenerator, luck: float, avoid := -1) -> int:
+		var first := ids[0]
+		var best := INF
+		for k in ids.size():
+			var score := rng.randf() * luck
+			score += tones[k]
+			score += origins[k]
+			score += ages[k]
+			if ids[k] == avoid:
+				score += 2.0
+			if score < best:
+				best = score
+				first = ids[k]
+		return first
+
+
+	func draw(person: int) -> Vector4i:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([person, "estudio"])
+		var base := _pick(rng, 5.0)
+		var eye := _pick(rng, 5.5, base)
+		var nose := _pick(rng, 5.5, base)
+		var lips := _pick(rng, 5.5, base)
+		return Vector4i(base, eye, nose, lips)
+
+
+static func casting(f: Dictionary, expanded := true) -> Casting:
+	var out := Casting.new()
+	out.ids = Bank.ids(bool(f.fem)) if expanded else PackedInt32Array(sources(bool(f.fem), false))
+	out.goal = _luma(photo_skin(f.skin))
+	var kin: Dictionary = KIN[clampi(int(f.get("eth", 1)), 0, KIN.size() - 1)]
+	for i: int in out.ids:
 		var who: Dictionary = Bank.people[i]
-		var score := rng.randf() * luck
-		score += absf(_luma(tone_of(i)) - goal) * 15.0
 		var near := 0.0
 		for g: String in kin:
 			near = maxf(near, float(kin[g]) * float(who.origem.get(g, 0.0)))
-		score += 4.6 * (1.0 - near)
-		score += maxf(0.0, float(who.idade) - 41.0) * 0.16
-		if i == avoid:
-			score += 2.0
-		if score < best:
-			best = score
-			first = i
-	return first
+		out.tones.append(absf(_luma(tone_of(i)) - out.goal) * 15.0)
+		out.origins.append(4.6 * (1.0 - near))
+		out.ages.append(maxf(0.0, float(who.idade) - 41.0) * 0.16)
+	return out
 
 
 ## Cada região tem um sorteio independente. Cabelo e barba são camadas à parte
 ## e não limitam mais o rosto: olhos e nariz não mudam ao trocar o corte.
 static func _parts(person: int, f: Dictionary, expanded := false) -> Vector4i:
-	var ids := sources(bool(f.fem), expanded)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([person, "estudio"])
-	var goal := _luma(photo_skin(f.skin))
-	var kin: Dictionary = KIN[clampi(int(f.get("eth", 1)), 0, KIN.size() - 1)]
-	var base := _pick(ids, f, goal, kin, rng, 5.0)
-	var eye := _pick(ids, f, goal, kin, rng, 5.5, base)
-	var nose := _pick(ids, f, goal, kin, rng, 5.5, base)
-	var lips := _pick(ids, f, goal, kin, rng, 5.5, base)
-	return Vector4i(base, eye, nose, lips)
+	return casting(f, expanded).draw(person)
 
 
 ## Os nove bits de cada região cabem num inteiro de 64 e nos 53 bits do JSON.

@@ -75,17 +75,18 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 		person = candidate
 		f.look["semente"] = person
 	var face := FaceGen.features(f.face_seed, f.eth, w.age_of(f), f.look)
-	var first := Studio._parts(person,face,true)
+	var casting := Studio.casting(face)
+	var first := casting.draw(person)
 	var div: Dictionary = index.div.get(f.division,{})
 	var area: Dictionary = index.local.get(f.division + "/" + f.nation,{})
 	var result := first
 	var best := INF
-	var goal := Studio._luma(Studio.photo_skin(face.skin))
+	var goal := casting.goal
 	# Reduzir repetições do mesmo contorno entre rivais, sobretudo dentro de
 	# um mesmo país. Cabelo e barba são camadas e não pesam mais na escolha.
 	# Nenhuma chamada usa w.rng.
 	for i in 14:
-		var p := first if i == 0 else Studio._parts(hash([person,"foto",i]),face,true)
+		var p := first if i == 0 else casting.draw(hash([person,"foto",i]))
 		if index.used.has(p):
 			continue
 		var score := float(div.get(p.x,0))*.45 + float(area.get(p.x,0))*1.1

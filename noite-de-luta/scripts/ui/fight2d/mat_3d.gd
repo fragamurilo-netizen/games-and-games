@@ -505,6 +505,19 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	var sheet: Dictionary = list[_pick % list.size()] if _key == "" else _tight(_fin[_stage])
 	var nudge := _struggle(brain, t)
 	var blow := _blow(brain, act, type, p)
+	var cue := brain.motion_cue() if _key == "" and type == "" and (brain.direct_side() >= 0 or brain.in_replay()) else {}
+	var support: Vector2 = cue.get("ground_brace", Vector2.ZERO)
+	if not support.is_zero_approx():
+		# Transferir o peso antes de calcular os pontos de apoio. Assim
+		# mãos, joelhos e pés ainda encontram o outro corpo no novo eixo.
+		var bot := 1 - _top
+		var u := _build[bot].u
+		var give := smoothstep(0.2, 1.0, support.y)
+		nudge[_top][0] += Vector3(0.045, -0.08, 0.0) * u * support.x + Vector3.UP * u * 0.12 * give
+		nudge[_top][1] += Vector3(0.0, 0.0, -0.14 * support.x + 0.11 * give)
+		nudge[bot][1] += Vector3(0.12, 0.0, 0.045) * support.y
+		nudge[bot][3] *= 1.0 - support.y
+		nudge[_top][3] *= 1.0 - support.x
 	var aim := _place(sheet, nudge)
 	var bodies: Array = [aim[0], aim[1]]
 	if _u < 1.0 and _from[0] != null:
@@ -515,8 +528,21 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		_suffer(bodies, t)
 	if not blow.is_empty():
 		bodies = _strike(blow, bodies)
-	elif _key == "" and type == "" and (brain.direct_side() >= 0 or brain.in_replay()):
-		var cover := float(brain.motion_cue().get("ground_cover", 0.0))
+	elif not cue.is_empty():
+		var cover := float(cue.get("ground_cover", 0.0))
+		if support.y > 0.0 and _g != "costas":
+			var bot := 1 - _top
+			var bottom := (bodies[bot] as Stance).mixed(bodies[bot], 1.0)
+			var above: Stance = bodies[_top]
+			var shoulders := _trunk(bot, bottom)
+			var chest := _trunk(_top, above)[NECK]
+			for s in 2:
+				var target := (chest if s == 0 else above.hip)
+				target += target.direction_to(shoulders[SH + s]) * 0.48 * _build[_top].u
+				bottom.hand[s] = _around(shoulders[SH + s], bottom.hand[s], target, support.y)
+				bottom.elbow[s] = bottom.elbow[s].lerp(-Basis(bottom.che).y + Vector3.UP * 0.25, support.y)
+				bottom.open[s] = lerpf(bottom.open[s], 0.83, support.y)
+			bodies[bot] = bottom
 		if cover > 0.0:
 			var i := 1 - _top
 			var defender := (bodies[i] as Stance).mixed(bodies[i], 1.0)

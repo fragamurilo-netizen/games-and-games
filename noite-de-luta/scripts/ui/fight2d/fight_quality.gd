@@ -1,7 +1,8 @@
 extends RefCounted
-## Perfil local da transmissão. O placar, as telas do jogo e a simulação
-## ficam na resolução e na cadência originais em todos os perfis.
+## A resolução adaptativa só altera o palco 3D. O placar mantém a resolução
+## da interface e o motor de luta mantém o passo da simulação.
 
+const Profile := AppSettings.GraphicsProfile
 const AUTO := -1
 const PERFORMANCE := 0
 const BALANCED := 1
@@ -15,7 +16,7 @@ const CROWD_ROWS := [4, 6, 7, 8]
 const PHONES := [104, 260, 420, 580]
 const BANKS := [16, 32, 48, 56]
 
-static var _detected := AUTO
+static var _detected: Dictionary[bool, int] = {}
 
 var level: int
 var mobile: bool
@@ -41,23 +42,40 @@ static func recommend(handheld: bool, memory_mb: int, threads: int, adapter: Str
 	return HIGH
 
 
-static func resolve(requested: int = AUTO) -> int:
+static func resolve(requested: int = AUTO, handheld: bool = OS.has_feature("mobile")) -> int:
 	if requested != AUTO:
 		return clampi(requested, PERFORMANCE, ULTRA)
-	if _detected == AUTO:
+	if not _detected.has(handheld):
 		var ram := int(OS.get_memory_info().get("physical", 0)) / 1048576
-		_detected = recommend(OS.has_feature("mobile"), ram, OS.get_processor_count(), RenderingServer.get_video_adapter_name())
-	return _detected
+		_detected[handheld] = recommend(handheld, ram, OS.get_processor_count(), RenderingServer.get_video_adapter_name())
+	return _detected[handheld]
+
+
+static func _level(requested: int, handheld: bool, profile: int) -> int:
+	match profile:
+		Profile.DETAIL:
+			return BALANCED if handheld else ULTRA
+		Profile.SPEED:
+			return PERFORMANCE if handheld else HIGH
+	return resolve(requested, handheld)
 
 
 static func current() -> int:
-	return resolve(AppSettings.fight_quality)
+	return _level(AppSettings.fight_quality, OS.has_feature("mobile"), AppSettings.graphics_profile())
 
 
-func _init(requested: int = AUTO, handheld: bool = OS.has_feature("mobile")) -> void:
-	level = resolve(requested)
+func _init(requested: int = AUTO, handheld: bool = OS.has_feature("mobile"), profile: int = Profile.AUTO) -> void:
+	level = _level(requested, handheld, profile)
 	mobile = handheld
-	adaptive = requested == AUTO
+	adaptive = requested == AUTO or profile != Profile.AUTO
+
+
+## O sincronismo vertical pode limitar um PC de 120 FPS a um monitor de 60 Hz.
+## Em modo Livre, uma frequência desconhecida não deve impor teto ao motor.
+static func sample_target(limit: int, refresh: float) -> float:
+	if limit <= 0:
+		return refresh if refresh > 0.0 else 60.0
+	return minf(limit, refresh) if refresh > 0.0 else float(limit)
 
 
 ## Escala pela área efetivamente visível (inclusive DPI e zoom da janela).
@@ -73,7 +91,7 @@ func resolution(logical: Vector2, scale: Vector2) -> Vector2i:
 	return Vector2i((physical * ratio).round()).maxi(2)
 
 
-## Só o automático reage à cadência sustentada. Uma pausa, a criação
+## A qualidade manual mantém a escala fixa. Uma pausa, a criação
 ## de um material ou um único quadro lento não mudam a resolução.
 func sample(dt: float, target_fps: float = 60.0) -> bool:
 	if not adaptive or dt <= 0.0 or dt > 0.15:

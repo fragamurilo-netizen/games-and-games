@@ -170,6 +170,9 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		zone = "head"
 		slip = turn * u * 0.37 * protect.y * upright
 		pelvis_turn = -0.15 * protect.y * upright
+		sprawl = upright * float(cue.get("sprawl", 0.0))
+		slip -= turn * u * 0.09 * sprawl
+		pelvis_turn -= 0.13 * sprawl
 	if kind == "golpe" and cue.code != "" and cue.pos != "chao":
 		var code := String(cue.code)
 		var at := float(cue.at)
@@ -498,7 +501,7 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) 
 	var travel := sin(beat)*style.w
 	front_guard = Vector3(range_hand,-lift+travel-0.185*lower,0.421+loose*0.139)
 	back_guard = Vector3(0.403+0.099*loose,-0.191-0.179*tire-0.286*lower-0.33*travel,0.522)
-	alignment = upright * (1.0-block) * (1.0-0.8*reaction)
+	alignment = upright * (1.0-block) * (1.0-0.8*reaction) * (1.0-sprawl)
 	var idle := alignment * (1.0-maxf(cover,drive)) * (1.0-tire*0.63)
 	var turn := 1.0 if r.rear()=="n" else -1.0
 	slip += turn*u*idle*(read.y*0.69 + travel*0.57)

@@ -71,6 +71,7 @@ func refresh() -> void:
 	var cover := Kit.ALEX if DesktopPhoto.custom(Kit.ALEX) or not AppSettings.world_real else DesktopPhoto.ART[0]
 	_item(column, I18n.t("Nova carreira") if saved else I18n.t("Carreira MMA"), I18n.t("Jogue como atleta, empresário ou presidente."), _new, cover)
 	_item(column, I18n.t("Luta rápida"), I18n.t("Monte uma exibição e controle um dos atletas."), UIManager.push.bind("quick_fight"), cover)
+	_item(column, I18n.t("Noite de lutas"), I18n.t("Monte um card, dispute as lutas e reveja as decisões."), UIManager.push.bind("fight_night"), Kit.BELTS)
 	_item(column, I18n.t("Boxe"), I18n.t("Assuma o córner de um boxeador."), UIManager.push.bind("boxing"), Kit.BOXING)
 	if Promotions.licensed():
 		_item(column, I18n.t("Editor"), I18n.t("Edite atletas, equipes e organizações."), UIManager.push.bind("world_editor"), Kit.KAYLA)
@@ -79,7 +80,7 @@ func refresh() -> void:
 	_item(column, I18n.t("Opções"), I18n.t("Mundo, imagem, áudio e controles."), UIManager.push.bind("settings"), Kit.ILIA)
 	_item(column, I18n.t("Créditos"), I18n.t("Equipe e licenças."), UIManager.push.bind("credits"), Kit.BELTS)
 	_item(column, I18n.t("Sair"), I18n.t("Fechar o jogo e voltar à área de trabalho."), _exit_game, DesktopPhoto.ART[1] if AppSettings.world_real else Kit.ALEX)
-	if saved:
+	if saved or small:
 		# Com Continuar e Carreiras salvas, reserve espaço para a marca, a dica e os atalhos.
 		var available := UILayout.viewport.y - (275 if UILayout.viewport.y < 830 else 306)
 		for item in _entries:

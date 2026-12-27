@@ -1,6 +1,7 @@
 extends VBoxContainer
 ## Biblioteca do aparelho, independente dos espaços de carreira.
 const Preset := preload("res://scripts/systems/athlete_preset.gd")
+const Collections := preload("res://scripts/systems/athlete_collections.gd")
 const GROUP_LABELS := {
 	"visual": "Aparência e roupa",
 	"medidas": "Altura, alcance e peso",
@@ -57,6 +58,7 @@ func _library() -> void:
 	write.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(write)
 	add_child(actions)
+	add_collections(self, _select)
 	var files := Preset.files()
 	if files.is_empty():
 		return
@@ -84,6 +86,28 @@ func _library() -> void:
 			b.disabled = (_page + dir) * PAGE >= files.size() or _page + dir < 0
 			buttons.add_child(b)
 		add_child(buttons)
+
+
+## A coleção só oferece cópias. Alterar ou excluir o modelo pessoal não
+## muda a coleção e desativar a coleção não altera o que já foi aplicado.
+static func add_collections(parent: VBoxContainer, cb: Callable, sex := "") -> void:
+	for pack: Dictionary in Collections.available():
+		var matches: Array = pack.modelos.filter(func(p: Dictionary): return sex == "" or p.sexo == sex)
+		if matches.is_empty():
+			continue
+		var hint := I18n.t("Coleção  ·  1 modelo") if matches.size() == 1 else I18n.t("Coleção  ·  %d modelos") % matches.size()
+		parent.add_child(UIKit.menu_row("users", pack.nome, hint, _open_collection.bind(pack.nome, matches, cb)))
+
+
+static func _open_collection(title: String, models: Array, cb: Callable) -> void:
+	var sheet := UIKit.vbox(8)
+	sheet.add_child(UIKit.section_header(title, I18n.t("Voltar"), UIManager.close_modal))
+	for p: Dictionary in models:
+		var detail := Styles.name(p.ficha.base) + "   ·   " + ("F" if p.sexo == "f" else "M")
+		sheet.add_child(UIKit.menu_row("", p.nome, detail, func():
+			UIManager.close_modal()
+			cb.call(p)))
+	UIManager.show_modal(sheet, true)
 
 
 func _turn(dir: int) -> void:

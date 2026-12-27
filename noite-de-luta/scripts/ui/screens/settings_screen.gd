@@ -2,6 +2,7 @@ extends BaseScreen
 ## Opções do aparelho (som, vibração, luta ao vivo, movimento). Com uma carreira aberta, as
 ## dicas das telas; no menu, o que fazer com a carreira salva. No fim, a versão e os créditos.
 
+const Profile := AppSettings.GraphicsProfile
 const VOLUMES := [[30, "Baixo"], [60, "Médio"], [100, "Alto"]]
 
 
@@ -93,6 +94,8 @@ func refresh() -> void:
 				Sfx.vibrate(30)))
 	c.add_child(UIKit.card_panel(sound))
 
+	c.add_child(UIKit.section_header(I18n.t("Gráficos")))
+	c.add_child(_graphics(pc, OS.has_feature("mobile")))
 	c.add_child(UIKit.section_header("Luta ao vivo"))
 	var fight := UIKit.card()
 	fight.add_child(UIKit.label("Velocidade", "Muted"))
@@ -110,17 +113,6 @@ func refresh() -> void:
 		AppSettings.fight_view = k
 		AppSettings.save_settings()))
 	fight.add_child(UIKit.label("Você também pode trocar de vista durante a luta.", "Meta", true))
-	fight.add_child(UIKit.label("Qualidade da luta em 2D e 3D", "H3"))
-	var quality := OptionButton.new()
-	quality.custom_minimum_size.y = 68
-	for value: String in ["Automática", "Desempenho", "Equilibrado", "Alto", "Ultra"]:
-		quality.add_item(I18n.t(value))
-	quality.select(AppSettings.fight_quality + 1)
-	quality.item_selected.connect(func(index: int):
-		AppSettings.fight_quality = index - 1
-		AppSettings.save_settings())
-	fight.add_child(quality)
-	fight.add_child(UIKit.label("Vale a partir da próxima luta. Em caso de travamentos ou aquecimento, escolha Desempenho.", "Meta", true))
 	fight.add_child(UIKit.label(I18n.t("Ferimentos na transmissão"), "Muted"))
 	fight.add_child(UIKit.segment([["0", I18n.t("Normal")], ["1", I18n.t("Reduzido")], ["2", I18n.t("Desligado")]], str(AppSettings.injuries), func(k: String):
 		AppSettings.injuries = int(k)
@@ -172,6 +164,52 @@ func refresh() -> void:
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("book", "Créditos e licenças", "CagePulse MMA, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
 	]))
+
+
+func _graphics(pc: Node, handheld: bool) -> Control:
+	var card := UIKit.card()
+	var manual := UIKit.vbox(12)
+	var summary := UIKit.label("", "Meta", true)
+	var options := [[str(Profile.AUTO), I18n.t("Automático")],
+		[str(Profile.DETAIL), I18n.t("Equilibrado") if handheld else I18n.t("Qualidade")],
+		[str(Profile.SPEED), I18n.t("Fluido") if handheld else I18n.t("Desempenho")]]
+	var sync := func():
+		manual.visible = AppSettings.graphics_profile(handheld) == Profile.AUTO
+		summary.visible = not manual.visible
+		if AppSettings.graphics_profile(handheld) == Profile.DETAIL:
+			summary.text = I18n.t("Meta de 30 FPS para poupar bateria. Sombras e detalhes equilibrados.") if handheld else I18n.t("Meta de 60 FPS com nível de detalhe Ultra.")
+		else:
+			summary.text = I18n.t("Meta de 60 FPS com efeitos reduzidos e sem sombras em tempo real.") if handheld else I18n.t("Meta de 120 FPS com nível de detalhe Alto. Requer uma tela compatível.")
+	card.add_child(UIKit.label(I18n.t("Perfil do celular") if handheld else I18n.t("Perfil do PC"), "H3"))
+	card.add_child(UIKit.segment(options, str(AppSettings.graphics_profile(handheld)), func(key: String):
+		if handheld:
+			AppSettings.mobile_profile = int(key) as AppSettings.GraphicsProfile
+		else:
+			AppSettings.pc_profile = int(key) as AppSettings.GraphicsProfile
+		if pc != null:
+			pc.apply_frame_limit()
+		else:
+			Engine.max_fps = AppSettings.frame_limit(handheld)
+		AppSettings.save_settings()
+		sync.call()))
+	card.add_child(summary)
+	card.add_child(manual)
+	if pc != null:
+		pc.add_frame_options(manual)
+	manual.add_child(UIKit.label("Qualidade da luta em 2D e 3D", "H3"))
+	var quality := OptionButton.new()
+	quality.custom_minimum_size.y = 68
+	for value: String in ["Automática", "Desempenho", "Equilibrado", "Alto", "Ultra"]:
+		quality.add_item(I18n.t(value))
+	quality.select(AppSettings.fight_quality + 1)
+	quality.item_selected.connect(func(index: int):
+		AppSettings.fight_quality = index - 1
+		AppSettings.save_settings())
+	manual.add_child(quality)
+	manual.add_child(UIKit.label("Vale a partir da próxima luta. Em caso de travamentos ou aquecimento, escolha Desempenho.", "Meta", true))
+	card.add_child(UIKit.label(I18n.t("A resolução 3D varia durante a luta, salvo se você fixar a qualidade manualmente. A taxa de quadros depende do aparelho."), "Meta", true))
+	sync.call()
+	return UIKit.card_panel(card)
 
 
 func _world_cover() -> Control:

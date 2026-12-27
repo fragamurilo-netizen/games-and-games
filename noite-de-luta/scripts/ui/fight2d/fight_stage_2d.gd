@@ -1384,6 +1384,8 @@ var _act: Dictionary = {}
 var _direct: Dictionary = {}
 var _direct_guard := Vector2.ZERO
 var _direct_tell := Vector3.ZERO
+# Intensidade no corpo, por ordem de apoio: sprawl, pressão e enquadramento.
+var _direct_brace := Vector3.ZERO
 const GROUND_COVER := {"na_s": 118.0, "na_e": 124.0, "fa_s": 108.0, "fa_e": 132.0}
 var _cx := 0.0
 var _cam := 0.0
@@ -1708,6 +1710,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_archive_stances = []
 	_direct_guard = Vector2.ZERO
 	_direct_tell = Vector3.ZERO
+	_direct_brace = Vector3.ZERO
 	if boxing:
 		ring = false
 		boxing = false
@@ -2054,6 +2057,7 @@ func set_direct_state(state: Dictionary) -> void:
 	if side != direct_side():
 		_direct_guard = Vector2.ZERO
 		_direct_tell = Vector3.ZERO
+		_direct_brace = Vector3.ZERO
 		_roam = 0.0
 		_roam_v = 0.0
 		_roam_left = 0.0
@@ -2076,6 +2080,24 @@ func _southpaw(i: int) -> bool:
 
 
 func _follow_direct(dt: float, measuring: bool) -> void:
+	# Ao entrar um lance, suas pegadas e seus contatos passam a comandar
+	# o par. A defesa manual só ocupa o intervalo livre na mesma posição.
+	var paired: bool = _act.is_empty() and _sub.is_empty() and _live_cam() and st.pos in ["chao", "clinch"]
+	var available: bool = (paired or measuring) and _queue.is_empty() and st.pos == _direct.pos
+	var support := Vector3.ZERO
+	if available:
+		var force := smoothstep(0.0, 0.15, float(_direct.get("brace", 0.0)))
+		var pressure := clampf(float(_direct.get("pressure", 0.0)), -1.0, 1.0)
+		if st.pos == "chao" and int(_direct.get("top", st.top)) == st.top:
+			var above: bool = direct_side() == st.top
+			force *= 0.89 + pressure * 0.11
+			if above and _direct.guard == "pesar":
+				support.y = force
+			elif not above and _direct.guard == "enquadrar":
+				support.z = force
+		elif st.pos != "chao" and _direct.guard == "sprawl":
+			support.x = force
+	_direct_brace = _direct_brace.move_toward(support, dt * 9.0) if available else Vector3.ZERO
 	var cover: bool = (st.pos == "chao" and _direct.pos == "chao" and direct_side() != st.top
 			and _act.is_empty() and _queue.is_empty() and _live_cam())
 	var guard := String(_direct.guard) if measuring or cover else ""
@@ -2087,7 +2109,7 @@ func _follow_direct(dt: float, measuring: bool) -> void:
 	var prep := String(_direct.get("preparing", ""))
 	if measuring and not prep.is_empty() and _direct.pos == "solto":
 		var left := float(_direct.winds)
-		if prep in ["queda", "clinch"]:
+		if bool(_direct.get("entry", prep in ["queda", "clinch"])):
 			_direct_tell.z = 1.0 - smoothstep(0.03, 0.54, left)
 		elif prep in KICKS or prep in SPIN_KICKS:
 			_direct_tell.y = 1.0 - smoothstep(0.03, 0.46, left)
@@ -2108,6 +2130,18 @@ func _follow_direct(dt: float, measuring: bool) -> void:
 ## A guarda protege as duas têmporas. Na esquiva o peso passa para
 ## a perna de trás e a cabeça sai da linha, mas os pés seguem na lona.
 func _direct_pose(r: Rig2D, p: Dictionary) -> void:
+	if _direct_brace.x > 0.0:
+		# Primeiro a bacia sai da linha. A perna de trás se estende
+		# no passo seguinte, sem soltar os dois apoios ao mesmo tempo.
+		var fence: bool = st.cage and signf(_cage_side) == -r.dir
+		var weight := _direct_brace.x
+		# A passada pode ter deixado a bacia adiantada. Buscar um ponto
+		# atrás do eixo da base evita cancelar o recuo nesse caso.
+		_mix(p, {"x": -0.22 if fence else -0.73}, weight)
+		_add(p, {"crouch": 0.46, "torso": 23.0, "head": -12.0}, weight)
+		_mix(p, _resolve(r, r.dir, {"La_s": 59.0, "La_e": 46.0, "Ra_s": 41.0, "Ra_e": 58.0,
+			"Ll_h": 6.0 if fence else -6.0, "Ll_k": 34.0, "Rl_h": -23.0 if fence else -37.0,
+			"Rl_k": 19.0, "Rl_pivot": 0.54}), smoothstep(0.13, 1.0, weight))
 	if _direct_guard.x > 0.0:
 		var cover := {"La_s": 76.0, "La_e": 137.0, "Ra_s": 68.0, "Ra_e": 137.0}
 		_mix(p, _resolve(r, r.dir, cover), _direct_guard.x)
@@ -3414,9 +3448,11 @@ func motion_cue() -> Dictionary:
 		if direct_side() >= 0:
 			cue.player = direct_side()
 			cue.protect = _direct_guard
+			cue.sprawl = _direct_brace.x
 			cue.tell = _direct_tell
 	elif st.pos == "chao" and direct_side() >= 0 and cue.type == "":
 		cue.ground_cover = _direct_guard.x
+		cue.ground_brace = Vector2(_direct_brace.y, _direct_brace.z)
 	if _act.has("previous") and float(cue.p)<float(cue.at)*0.82:
 		cue.previous = _act.previous
 	return cue
@@ -6372,7 +6408,14 @@ func _holds(s: Dictionary, out: Array) -> void:
 			var contact := loose
 			if i == bt and i == direct_side() and type == "" and limb.ends_with("a"):
 				contact *= 1.0 - _direct_guard.x
+				if _direct_brace.z > 0.0 and s.g != "costas":
+					# Os cotovelos ficam por dentro. Uma mão no quadril e
+					# outra no ombro substituem as pegadas de repouso.
+					contact *= 1.0 - _direct_brace.z
 			_ik.append({"who": who, "gr": gr, "e": e, "w": contact, "direct": false})
+		if type == "" and _direct_brace.z > 0.0 and s.g != "costas":
+			for aim: Array in [["B", "na", "T", "chest", -0.14, 0.13, -1.0], ["B", "fa", "T", "hip", -0.21, 0.22, -1.0]]:
+				_ik.append({"who": who, "gr": aim, "e": e, "w": _direct_brace.z, "direct": false})
 		for stp: Array in sc["draw"]:
 			_hold_draw.append([tp if String(stp[0]) == "T" else bt, int(stp[1])])
 		_sup = {"who": who, "on": sc.get("on", []), "lean": sc.get("lean", [])}
@@ -6686,6 +6729,13 @@ func _base(s: Dictionary) -> Array:
 				_add(p, {rear_arm + "_s": -26.0, rear_arm + "_e": 14.0, "tw": -9.0}, pummel)
 			# A pressão alterna de lado. O outro corpo cede com atraso e o cotovelo
 			# perde altura com a fadiga, antes de prender as mãos nos alvos do clinch.
+			if i == direct_side() and _direct_brace.x > 0.0:
+				# No clinch bastam quadril para trás e ombros pesados,
+				# preservando a distância para a pegada que o motor escolheu.
+				var owner := int(_direct.get("tie_owner", _tie_owner))
+				var load := 0.72 if owner == i or bool(s.get("cage", false)) else 1.0
+				_add(p, {"x": -0.24, "crouch": 0.28, "torso": 6.0, "head": -6.0,
+					"nl_k": 9.0, "fl_k": 9.0}, load * _direct_brace.x)
 			var grip_fatigue := float(_forearms[i])
 			var pulls := _tie_owner == i
 			var pace := 4.8 if _grip == "nuca" else (2.65 if _grip == "grade" else 3.6)
@@ -6876,6 +6926,11 @@ func _carry_root(dt: float, standing: bool) -> void:
 		if not spatial_view or boxing or not standing or dt <= 0.0 or AppSettings.reduce_motion or r.ko or r.pose.has("fall_mix"):
 			_root[i] = Vector2(want, 0.0)
 			continue
+		if i == direct_side() and _direct_brace.x > 0.0:
+			# A mola de pose já freou o recuo. Alimentar a mola da raiz
+			# com o alvo evita amortecer o mesmo gesto duas vezes.
+			var fence: bool = st.cage and signf(_cage_side) == -r.dir
+			want = lerpf(want, (-0.22 if fence else -0.73) * r.dir, _direct_brace.x)
 		var now: Vector2 = _root[i]
 		var next := _damped(now.x - want, now.y, 17.0, 1.0, dt)
 		var speed := clampf(now.y + clampf(next.y - now.y, -46.0 * dt, 46.0 * dt), -4.0, 4.0)
@@ -7253,6 +7308,12 @@ func _ground_base(s: Dictionary) -> Array:
 		_add(bot_pose, {"head": 5.0 * sin(t * 1.1 + 2.0), "y": 0.03 * maxf(0.0, sin(t * 0.7)), "nl_k": 7.0 * sin(t * 1.5), "fl_k": 6.0 * sin(t * 1.2 + 1.7)}, 1.0)
 		if _act.is_empty():
 			_ground_work(top_pose, bot_pose, String(s["g"]), t, tp)
+			if _direct_brace.y > 0.0:
+				_add(top_pose, {"torso": 12.0, "head": 5.0, "y": -0.08, "nl_h": 10.0, "fl_k": 8.0}, _direct_brace.y)
+				_add(bot_pose, {"head": 7.0, "tw": -6.0}, _direct_brace.y)
+			if _direct_brace.z > 0.0:
+				_add(bot_pose, {"na_s": 19.0, "na_e": -31.0, "fa_s": 15.0, "fa_e": -27.0, "tw": 12.0, "nl_k": 17.0}, _direct_brace.z)
+				_add(top_pose, {"torso": -8.0, "y": 0.11, "tw": -6.0}, smoothstep(0.2, 1.0, _direct_brace.z))
 			if bt == direct_side() and _direct_guard.x > 0.0:
 				_mix(bot_pose, GROUND_COVER, _direct_guard.x)
 		poses[tp] = top_pose

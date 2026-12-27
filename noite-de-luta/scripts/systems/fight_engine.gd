@@ -704,10 +704,28 @@ func direct_ready() -> float:
 	return _pilot.ready_in() if _pilot != null else 0.0
 
 
+func direct_defense_ready() -> float:
+	return maxf(direct_ready(), float(_pilot.rebase[control_side])) if _pilot != null else 0.0
+
+
+## Pressão sobre a pegada ou o quadril, do ponto de vista do jogador.
+func direct_control_edge() -> float:
+	if _pilot == null:
+		return 0.0
+	if pos == "clinch":
+		return tie_edge if tie_owner == control_side else -tie_edge
+	if pos == "chao":
+		var edge := clampf(pin_edge - 0.60 * _hip_space, -1.0, 1.0)
+		return edge if top == control_side else -edge
+	return 0.0
+
+
 func direct_state() -> Dictionary:
 	if _pilot == null:
 		return {}
 	return {"preparing": _pilot._preparing, "winds": _pilot._winds,
+		"entry": _pilot._preparing in ["queda", "clinch"], "brace": _pilot.brace_left,
+		"pressure": direct_control_edge(), "top": top, "tie_owner": tie_owner,
 		"side": control_side, "pos": pos, "gpos": gpos, "dist": dist, "space": space,
 		"lane": lane, "angle": angle_edge, "cage": cage, "mover": mover, "move": movement,
 		"guard": direct_guard, "range": direct_range, "stance": direct_stance(), "stances": [_stance(0), _stance(1)]}
@@ -721,6 +739,16 @@ func direct_actions(advanced: bool = false) -> Array[String]:
 	if _pilot == null:
 		return []
 	return _pilot.actions(self, advanced)
+
+
+func direct_school_actions() -> Array[String]:
+	if _pilot == null:
+		return []
+	return _pilot.school_actions(self)
+
+
+func direct_school_label(kind: String) -> String:
+	return _pilot.school_label(self, kind) if _pilot != null else ""
 
 
 ## Segundos de luta. X positivo avança em relação ao adversário, Y circula.
@@ -3102,7 +3130,14 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false, force
 	p += _edge(i, 0.037 * _mass_edge - (0.006 if from_clinch else 0.018) * _height_edge)
 	p += 0.061 * (float(_unstable[o]) - float(_unstable[i]))
 	if o == control_side:
-		p += -0.11 * _support(o) if direct_guard == "guarda" else (0.10 if direct_guard == "esquiva" else 0.0)
+		match direct_guard:
+			"guarda": p -= 0.11 * _support(o)
+			"esquiva": p += 0.10
+			"sprawl":
+				var room := 0.74 if cage and _edge(o, space) < 0.0 else 1.0
+				p -= 0.32 * _support(o) * room * (1.0 if depth == 0 else 0.38)
+	if _pilot != null and depth == 0:
+		p -= 0.19 * _pilot.shot_read(self, i, linked)
 	if from_clinch:
 		p += tie_edge * (0.075 if i == tie_owner else -0.075)
 		p += (0.11 if i == tie_owner else 0.015) + (_at(i, "clinch") - _at(o, "clinch")) / 300.0 + 0.05 * _tr(i, "throws")
@@ -3662,6 +3697,8 @@ func _gnp(tp: int, forced := "") -> void:
 	var gk := forced if gw.has(forced) else String(RngUtil.weighted_key(rng, gw))
 	if bt == control_side and direct_guard == "guarda":
 		acc = maxf(0.08, acc - 0.24 * (1.0 - 0.65 * float(s[bt].guard_load)))
+	elif bt == control_side and direct_guard == "enquadrar":
+		acc = minf(0.95, acc + 0.12)
 	incidents.on_ground_strike(self, tp, gpos, gk)
 	var roll := rng.randf()
 	if roll >= acc:
@@ -3933,6 +3970,8 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 		bonus += _hip_space * (-0.046 if i == top else 0.038)
 	if o == control_side and direct_guard == "guarda":
 		bonus -= 0.10 * _support(o)
+	elif o == control_side and direct_guard in ["pesar", "enquadrar"]:
+		bonus += 0.07
 	var p_lock := clampf((LOCK - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * lerpf(1.0, _round_danger(), 0.5) * lerpf(1.0, sub_factor, 0.7), 0.03, 0.78)
 	_spend(i, 0.018)
 	if rng.randf() >= p_lock:

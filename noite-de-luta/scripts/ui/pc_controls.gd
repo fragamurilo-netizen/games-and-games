@@ -30,9 +30,9 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PREFS)
 	frame_index = clampi(int(cfg.get_value("tela", "fps", 1)), 0, FRAME_LIMITS.size() - 1)
-	_frame_limit()
-	_window.focus_entered.connect(func(): _focused = true; _frame_limit())
-	_window.focus_exited.connect(func(): _focused = false; _frame_limit())
+	apply_frame_limit()
+	_window.focus_entered.connect(func(): _focused = true; apply_frame_limit())
+	_window.focus_exited.connect(func(): _focused = false; apply_frame_limit())
 	header = load("res://scripts/ui/pc/header.gd").new()
 	var layout: Node = UIManager.main.top_bar.get_parent()
 	layout.add_child(header)
@@ -88,8 +88,8 @@ func base_size() -> Vector2i:
 	return SIZES[scale_index]
 
 
-func _frame_limit() -> void:
-	Engine.max_fps = FRAME_LIMITS[frame_index] if _focused else 20
+func apply_frame_limit() -> void:
+	Engine.max_fps = AppSettings.frame_limit(false, FRAME_LIMITS[frame_index]) if _focused else 20
 
 
 func screen_path(real: String) -> String:
@@ -152,12 +152,15 @@ func add_options(card: VBoxContainer) -> void:
 		scale_index = int(k)
 		_save()
 		UIManager.main._update_layout()))
+	card.add_child(UIKit.button(I18n.t("Controles do PC  ·  F1"), "GhostButton", help))
+
+
+func add_frame_options(card: VBoxContainer) -> void:
 	card.add_child(UIKit.label(I18n.t("Limite de quadros por segundo"), "Muted"))
 	card.add_child(UIKit.segment([["0", "30"], ["1", "60"], ["2", "120"], ["3", I18n.t("Livre")]], str(frame_index), func(k: String):
 		frame_index = int(k)
-		_frame_limit()
+		apply_frame_limit()
 		_save()))
-	card.add_child(UIKit.button(I18n.t("Controles do PC  ·  F1"), "GhostButton", help))
 
 
 func _input(event: InputEvent) -> void:

@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Uma dupla fora da carreira. A escolha fica nesta tela e a transmissão
 ## recebe uma cópia dos dois atletas a cada nova luta.
+const Exhibition := preload("res://scripts/systems/fight_night.gd")
 const Model := preload("res://scripts/systems/athlete_preset.gd")
 const Edit := preload("res://scripts/systems/career_edit.gd")
 
@@ -20,7 +21,20 @@ func setup(p: Dictionary) -> void:
 	show_nav = false
 	_view = "octagon3d" if not AppSettings.no_rigs and AppSettings.fight_view == "octagon3d" else "2d"
 	_pool.rng.randomize()
-	_pair = [_make("muay_thai"), _make("wrestling")]
+	if p.has("night"):
+		var night: GameWorld = p.night
+		var b := night.bout(p.bout)
+		screen_title = I18n.t("Editar confronto")
+		screen_subtitle = night.event(b.event_id).city
+		_rounds = b.rounds
+		_division = b.division
+		for id: int in [b.a, b.b]:
+			var f := Fighter.from_dict(night.fighter(id).to_dict().duplicate(true))
+			_pool.fighters[id] = f
+			_pair.append(f)
+		_pool.next_id = night.next_id
+	else:
+		_pair = [_make("muay_thai"), _make("wrestling")]
 
 
 func _make(school: String) -> Fighter:
@@ -54,6 +68,8 @@ func _select(i: int) -> void:
 	v.add_child(UIKit.button(I18n.t("Sortear atleta"), "InkButton", func():
 		UIManager.close_modal()
 		_choose(i, "")))
+	preload("res://scripts/ui/components/athlete_preset_sheet.gd").add_collections(v,
+		func(p: Dictionary): _use_model(i, p), _pair[i].sex)
 	var files := Model.files()
 	if not files.is_empty():
 		v.add_child(UIKit.section_header(I18n.t("Meus modelos")))
@@ -138,6 +154,9 @@ func refresh() -> void:
 	right.add_child(UIKit.setting(I18n.t("Categoria"), PickSheet.button(div, func():
 		PickSheet.divisions("", _division, _change_division))))
 	right.add_child(UIKit.setting(I18n.t("Rounds"), UIKit.segment([["1","1"],["3","3"],["5","5"]], str(_rounds), func(key: String): _rounds = int(key))))
+	if params.has("night"):
+		footer().add_child(UIKit.button(I18n.t("Aplicar ao card"), "PrimaryButton", _apply))
+		return
 	right.add_child(UIKit.setting(I18n.t("Arena"), UIKit.segment([["cage","Grade"],["ring","Ringue"]], "ring" if _ring else "cage", func(key: String):
 		_ring = key == "ring"
 		refresh())))
@@ -148,33 +167,19 @@ func refresh() -> void:
 	footer().add_child(UIKit.button(I18n.t("Começar luta"), "PrimaryButton", _start))
 
 
+func _apply() -> void:
+	var w: GameWorld = params.night
+	if not Exhibition.replace_pair(w, w.bout(params.bout), _pair, _rounds):
+		UIManager.toast(I18n.t("Confira a categoria dos dois atletas."))
+		return
+	if not Exhibition.save(w):
+		UIManager.toast(I18n.t("Não foi possível salvar a noite de lutas."))
+	UIManager.back()
+
+
 func _match() -> GameWorld:
-	var w := GameWorld.new()
-	w.seed = _pool.rng.randi()
-	w.rng.seed = w.seed
-	for f: Fighter in _pair:
-		var guest := Fighter.from_dict(f.to_dict().duplicate(true))
-		guest.team_id = -1
-		w.fighters[guest.id] = guest
-	w.next_id = _pool.next_id
-	var ev := FightEvent.new()
-	ev.id = w.new_id()
-	ev.tier = 1
-	ev.name = I18n.t("CagePulse  ·  Exibição")
-	ev.city = "Tóquio" if _ring else "São Paulo"
-	ev.nation = "JPN" if _ring else "BRA"
-	ev.slots = 1
-	w.events[ev.id] = ev
-	var b := Bout.new()
-	b.id = w.new_id()
-	b.a = _pair[0].id
-	b.b = _pair[1].id
-	b.event_id = ev.id
-	b.rounds = _rounds
-	b.division = _division
-	b.main_event = true
-	ev.bouts.append(b.id)
-	w.bouts[b.id] = b
+	var w := Exhibition.create(1 if _ring else 0, 1, _pool.rng.randi())
+	Exhibition.replace_pair(w, w.bouts.values()[0], _pair, _rounds)
 	return w
 
 

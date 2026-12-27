@@ -1,4 +1,5 @@
 extends BaseScreen
+const DivisionMarket := preload("res://scripts/ui/components/division_market_kit.gd")
 const Board := preload("res://scripts/systems/ufc_market.gd")
 const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const LegendReturn := preload("res://scripts/systems/legend_return.gd")
@@ -56,7 +57,11 @@ func refresh() -> void:
 	if expanded:
 		tabs.push_front(["ufc","Mercado UFC"])
 		tabs.insert(1,["moves","Movimentações"])
+	tabs.insert(1, ["divisions", I18n.t("Divisões")])
 	c.add_child(UIKit.scroll_tabs(tabs, view, _section))
+	if view == "divisions":
+		DivisionMarket.build(c, w, weight, _division, _open, UILayout.is_landscape() and content_width() >= 1040)
+		return
 	if view == "events":
 		_visits(w,c)
 		return
@@ -537,7 +542,7 @@ func _open(id: int) -> void:
 	if view == "ufc" and (focus == "legends" or world().fighter(id).retired):
 		_open_fighter(id)
 		return
-	UIManager.push("talentos",{"id":id, "from_market":_market_board()})
+	UIManager.push("talentos",{"id":id, "from_market":view == "divisions" or _market_board()})
 
 
 func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:

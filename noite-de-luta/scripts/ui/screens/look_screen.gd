@@ -331,6 +331,14 @@ func _show_3d(w: GameWorld, actor: Fighter) -> void:
 		if direction > 0:
 			row.add_child(zoom)
 		row.add_child(b)
+	if not RealPhotos.needs_silhouette(actor, w):
+		var photo := UIKit.button(I18n.t("Estúdio"), "GhostButton", func():
+			preload("res://scripts/ui/components/photo_studio_3d.gd").open(world(), _preview_actor()))
+		photo.name = "PhotoStudio"
+		photo.custom_minimum_size.y = UIKit.segment_height()
+		photo.add_theme_font_size_override(&"font_size", 20)
+		photo.add_theme_color_override(&"font_color", UIColors.ON_INK)
+		row.add_child(photo)
 	_turntable.add_child(row)
 
 

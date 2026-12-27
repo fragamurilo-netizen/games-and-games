@@ -80,12 +80,15 @@ func _ready() -> void:
 	# o tamanho lógico do controle, mas muda o número de pixels.
 	resized.connect(_resize_surface, CONNECT_DEFERRED)
 	get_viewport().size_changed.connect(_resize_surface, CONNECT_DEFERRED)
+	get_window().focus_entered.connect(_resize_surface, CONNECT_DEFERRED)
 	_resize_surface()
 
 
 func _resize_surface() -> void:
 	if _vp == null or not is_inside_tree() or size.x < 2.0 or size.y < 2.0:
 		return
+	var screen := get_window().current_screen
+	_target_fps = FightQuality.sample_target(Engine.max_fps, DisplayServer.screen_get_refresh_rate(screen))
 	var scale_on_screen := get_screen_transform().get_scale()
 	var next := _quality.resolution(size, scale_on_screen)
 	if _vp.size != next:
@@ -113,9 +116,7 @@ func setup(brain_: FightStage2D, org_color: Color = Color("#C8102E"), logo: Stri
 	brain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# A pose deve chegar ao esqueleto antes do desenho deste mesmo quadro.
 	process_priority = brain.process_priority + 1
-	_quality = FightQuality.new(AppSettings.fight_quality)
-	if Engine.max_fps > 0:
-		_target_fps = minf(_target_fps, Engine.max_fps)
+	_quality = FightQuality.new(AppSettings.fight_quality, OS.has_feature("mobile"), AppSettings.graphics_profile())
 	# O contêiner com stretch fixava a resolução aos pontos da interface.
 	# Uma textura independente permite usar os pixels físicos da tela
 	# sem redimensionar o placar, as legendas e a área de toque.
@@ -2972,7 +2973,7 @@ func _direct(delta: float) -> void:
 func _process(delta: float) -> void:
 	if brain == null or _figs.is_empty() or not is_visible_in_tree():
 		return
-	if _quality.sample(delta, _target_fps):
+	if (_quality.mobile or get_window().has_focus()) and _quality.sample(delta, _target_fps):
 		_resize_surface()
 	_t += delta
 	_dt = delta

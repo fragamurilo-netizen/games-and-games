@@ -20,7 +20,14 @@ static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
 	root.position.y = -3.79
 	root.set_meta("eye_height", root.position.y + eye.y * root.scale.y)
 	var hair := 0.0 if rig.bald or rig.hair_shape.is_empty() else float(rig.hair_shape.get("top", 0.1))
-	root.set_meta("hair_height", root.position.y + (top + 0.4 * hair) * root.scale.y)
+	# A junta da cabeça fica na linha dos olhos. O coque ocupa mais
+	# espaço acima dela que o corte normal, inclusive de perfil.
+	var crown := 0.53 + 0.45 * hair
+	if not rig.bald:
+		match int(rig.hair_shape.get("bun", HairShape.BUN_NONE)):
+			HairShape.BUN_TOP: crown = maxf(crown, 0.92 if rig.hair_shape.curly else 0.78)
+			HairShape.BUN_PUFFS: crown = maxf(crown, 0.76)
+	root.set_meta("hair_height", root.position.y + (head.y + crown) * root.scale.y)
 	return root
 
 
@@ -68,14 +75,17 @@ static func _studio_rig(w: GameWorld, f: Fighter) -> Rig2D:
 	return r
 
 
-static func frame(cam: Camera3D, model: Node3D, angle: float = 0.0, close: bool = false) -> void:
+static func frame(cam: Camera3D, model: Node3D, angle: float = 0.0, close: bool = false, card := false) -> void:
 	var view := cam.get_viewport().get_visible_rect().size
 	var aspect := view.x/maxf(view.y,1.0)
-	var target := Vector3.UP*(float(model.get_meta("eye_height"))-0.14) if close else Vector3.UP*0.139
-	var height := maxf(1.816,1.56/aspect) if close else maxf(8.245,3.02/aspect)
+	var target := Vector3.UP*(float(model.get_meta("eye_height"))-0.22) if close else Vector3.UP*0.139
+	var height := maxf(1.72,1.56/aspect) if close else maxf(8.245,3.02/aspect)
+	if card:
+		height = maxf(4.76, 3.15 / aspect)
+		target.y = float(model.get_meta("hair_height")) + 0.22 - height * 0.5
 	# Abre o plano somente quando o coque ou os cachos alcançam o limite
 	# superior. Mantém o enquadramento inferior das clavículas ou pés.
-	var margin := .058 if close else .093
+	var margin := .115 if close else .093
 	var extra := maxf(0.,float(model.get_meta("hair_height",0.))+margin-target.y-height*.5)
 	target.y += extra*.5
 	height += extra
