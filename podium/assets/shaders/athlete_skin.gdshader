@@ -194,7 +194,7 @@ void fragment() {
 	float cb = cover_bot();
 	// a pele some por baixo da roupa; na boca da manga e da perna largas ela continua um bom pedaço para dentro,
 	// senão quem olha por ali vê o avesso da camisa no lugar da coxa
-	if (ct > mix(0.018, 0.07, folgas.x * step(0.5, c0.z)) || (cb > 0.018 && (bot_leg - c1.y) * limbs_m > mix(0.018, 0.11, folgas.y * step(bot_cut, 0.0)))) {
+	if (ct > mix(0.018, 0.07, folgas.x * max(step(0.5, c0.z), 0.65 * smoothstep(0.60, 0.80, c1.z))) || (cb > 0.018 && (bot_leg - c1.y) * limbs_m > mix(0.018, 0.11, folgas.y * step(bot_cut, 0.0)))) {
 		discard;
 	}
 	if (shod > 0.5 && c1.w < -0.55) {
@@ -248,6 +248,16 @@ void fragment() {
 	vec3 root_tint = min(c * vec3(0.70, 0.64, 0.60), beard_col * (0.54 + 0.51 * hs));
 	c = mix(c, root_tint, density);
 	accessories(c, rough, skinny, COLOR.b);
+	if (sock > 0.0 && c0.z < 0.5 && c0.w < 0.5) {
+		float altura = 0.0;
+		vec4 trama = vec4(0.5, 0.5, 1.0, 0.0);
+		vec2 volta = vec2(0.0);
+		meia(c, rough, skinny, VERTEX, altura, trama, volta);
+		if (trama.a > 0.0) {
+			NORMAL = sewn_normal(NORMAL, VERTEX, altura);
+			NORMAL = relief(NORMAL, VERTEX, volta, trama.rgb, trama.a);
+		}
+	}
 	// A tinta está sob o tecido, as fitas e os acessórios.
 	bool lft = c0.x > 0.0;
 	float ink_aa = clamp(fwidth(c0.y) * 0.55, 0.00062, 0.005);
@@ -362,9 +372,9 @@ void fragment() {
 		// peito, abdômen e costas vêm do corpo esculpido; quem é mais seco mostra mais
 		float corpo_ = 1.0 - hw;
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa + 0.10 * definicao * corpo_) * lado);
-		// ventres e sulcos: relaxado o corpo é quase liso; o desenho aparece onde o músculo contrai
+		// ventres e sulcos: em repouso já se lê a divisão dos músculos de um atleta; contraído, ela fecha
 		vec4 mus = texture(musculos, puv);
-		float marca = definicao * (0.18 + 0.68 * tensa + 0.10 * esforco) * corpo_;
+		float marca = definicao * (0.42 + 0.50 * tensa + 0.12 * esforco) * corpo_;
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(mus.rg, 1.0), 2.0 * marca * lado);
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
@@ -381,7 +391,7 @@ void fragment() {
 		// A microestrutura some antes de virar ruído nos planos gerais.
 		float unresolved = smoothstep(0.00075, 0.004, px);
 		poro *= (1.0 - 0.23 * plane) * (1.0 - 0.86 * unresolved);
-		float veia = mus.b * veias * (0.40 + 0.60 * max(esforco, 0.7 * tensa)) * corpo_;
+		float veia = mus.b * veias * (0.56 + 0.44 * max(esforco, 0.7 * tensa)) * corpo_;
 		if (veia > 0.004 && px < 0.006) {
 			irregular += 0.0009 * veia * (1.0 - smoothstep(0.0025, 0.006, px));
 			c *= mix(vec3(1.0), mix(vec3(0.84, 0.93, 0.97), vec3(0.87, 0.90, 0.92), claro), 0.62 * veia);

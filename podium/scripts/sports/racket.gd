@@ -79,6 +79,13 @@ const STYLES := {
 	"defensivo": "devolve tudo e quase não ataca",
 	"completo": "sem estilo marcado",
 }
+## Pisos do tênis. e, h: altura e avanço do quique em relação à quadra dura; giro: quanto o efeito pega no chão; kick: desvio lateral;
+## torto: sorteio do quique (tufo de grama); run, vai, freia: corrida, arrancada e freada; estica: alcance da última passada.
+const PISOS := {
+	"dura": {"n": "QUADRA DURA", "txt": "quique regular, jogo de tudo", "e": 1.0, "h": 1.0, "giro": 1.0, "kick": 1.0, "torto": 0.0, "run": 1.0, "vai": 17.0, "freia": 21.0, "estica": 1.28},
+	"saibro": {"n": "SAIBRO", "txt": "bola lenta e alta, topspin pega mais e dá para deslizar", "e": 1.07, "h": 0.90, "giro": 1.6, "kick": 1.35, "torto": 0.010, "run": 0.98, "vai": 14.0, "freia": 9.5, "estica": 1.42},
+	"grama": {"n": "GRAMA", "txt": "bola rápida e baixa, slice e saque valem mais", "e": 0.86, "h": 1.07, "giro": 0.75, "kick": 0.85, "torto": 0.026, "run": 0.98, "vai": 14.5, "freia": 15.0, "estica": 1.24},
+}
 const WEAK := {"esquerda": "backhand", "curta": "bola curta", "alta": "bola alta", "folego": "fôlego"}
 const DT := 1.0 / 120.0
 const SAQUE_T := {"tenis": 1.15, "mesa": 0.80, "badminton": 0.80, "squash": 0.80}      # do começo do movimento de saque até a batida
@@ -91,6 +98,9 @@ const FATE_TXT := {"rede": "NA REDE", "lata": "NA LATA", "fora": "FORA", "chao":
 const Reader := preload("res://scripts/sports/rival.gd")
 var reader := Reader.new()
 var kind := "tenis"
+var piso := "dura"                   # PISOS: só o tênis troca
+var pis: Dictionary = PISOS["dura"]
+var poeira: GPUParticles3D
 var c: Dictionary
 var ball: Node3D
 var trail: Trail
@@ -269,10 +279,25 @@ func _swapped() -> void:
 
 # ------------------------------------------------------------------ quadras
 
+## O piso da partida: a opção do menu manda; sem ela, o masculino joga na dura e o feminino no saibro.
+func _escolhe_piso() -> void:
+	var o := clampi(int(Save.opt("piso_tenis")), 0, 4)
+	if OS.has_environment("PISO"):
+		o = clampi(int(OS.get_environment("PISO")), 0, 4)       # teste: PISO=1 dura, 2 saibro, 3 grama
+	match o:
+		0: piso = "saibro" if ev["sexo"] == "f" else "dura"
+		4: piso = str(PISOS.keys()[posmod(hash("piso:%s:%d" % [ev["id"], int(rng.seed)]), 3)])
+		_: piso = str(PISOS.keys()[o - 1])
+	pis = PISOS[piso]
+
+
 func _court_tenis(title: String) -> void:
+	_escolhe_piso()
 	# o sol vem de trás da câmera, pela direita: a sombra da arquibancada não chega à quadra e ninguém joga contra a luz
 	Stage.sky(self, "tarde" if ev["sexo"] == "f" else "dia", 62.0)
-	venue = QuadraCentral.monta(self, title, ev["sexo"] == "f")
+	venue = QuadraCentral.monta(self, title, ev["sexo"] == "f", piso)
+	if piso != "dura":
+		poeira = Fx.burst(self, "saibro" if piso == "saibro" else "grama", 22)
 	Stage.net(self, Vector3(-6.4, 0, 0), Vector3(6.4, 0, 0), 1.07, 0.05, 0.06, Color(0.95, 0.95, 0.95), 0.156)
 
 
@@ -418,6 +443,11 @@ func _match() -> void:
 		if live:
 			_scout_until = t + 3.6
 			Hud.speak("Rival %s. %s. Ponto fraco, %s." % [style, STYLES[style], WEAK[weak]]))
+	if kind == "tenis":
+		note("piso: " + piso)
+		after(5.7, func() -> void:
+			if live and st != "rali":
+				hud.say(str(pis["n"]), str(pis["txt"]), Hud.WHITE, 2.2))
 	srv_n = 1
 	_new_point()
 	_board()
@@ -596,7 +626,16 @@ func _ballistic(p0: Vector3, L: Vector3, sp: Dictionary, q: float, bias := 0.0, 
 		var tn := un * T
 		v.y = (top + maxf(m, -0.42) - p0.y + 0.5 * g * tn * tn) / tn
 	speed_kmh = v.length() * 3.6
-	_fly(p0, v, g, ax, float(sp["e"]), float(sp["h"]), side * (1.6 if kind == "tenis" else 0.9))
+	var e := float(sp["e"])
+	var h := float(sp["h"])
+	var kick := side * (1.6 if kind == "tenis" else 0.9)
+	if kind == "tenis" and piso != "dura":
+		# no saibro a bola com efeito sobe e a chapada perde a velocidade; na grama tudo escorrega baixo
+		e = clampf(e * float(pis["e"]) + 0.035 * (float(pis["giro"]) - 1.0) * maxf(0.0, spin), 0.30, 0.98)
+		h = clampf(h * float(pis["h"]), 0.30, 0.96)
+		kick = kick * float(pis["kick"]) + rng.randfn(0.0, 1.0) * float(pis["torto"]) * v.length()
+		e *= 1.0 + rng.randfn(0.0, 1.0) * float(pis["torto"]) * 1.4
+	_fly(p0, v, g, ax, e, h, kick)
 
 
 ## Mesma parábola da fita visual. Nas laterais a rede está mais alta.
@@ -676,7 +715,8 @@ func _fly(p0: Vector3, v: Vector3, g: float, ax: float, e: float, h: float, kick
 			# o corte freia mais quando a bola chega inclinada.
 			var impact := absf(v.y) / maxf(0.01, v.length())
 			var spin := clampf((g - 9.8) / maxf(0.1, float(c["ks"])), -1.0, 1.0)
-			var friction := clampf(h + spin * (0.02 + 0.047 * impact), 0.30, 0.98) if first else 0.80
+			var pega := float(pis["giro"]) if kind == "tenis" else 1.0
+			var friction := clampf(h + spin * (0.02 + 0.047 * impact) * pega, 0.30, 0.98) if first else 0.80
 			v.y *= -(e if first else 0.72) if on_top else -0.6
 			v.x = v.x * friction + (kick if first and on_top else 0.0)
 			v.z *= friction
@@ -1346,6 +1386,8 @@ func _bounce1() -> void:
 			if draw_anim and venue.has("quadra"):
 				var kq := clampi(int(bn[0]), 1, tr.size() - 1)
 				(venue["quadra"] as QuadraCentral).quique(p, (tr[kq] - tr[kq - 1]) / DT)
+				if poeira != null:
+					Fx.at(poeira, p + Vector3.UP * 0.02, Vector3(0, 1, -0.5 * s).normalized())
 			mark.position = Vector3(p.x, 0.016, p.z)
 			mark.scale = Vector3(0.05, 0.04, 0.07)
 			mark.visible = true
@@ -1933,7 +1975,7 @@ func _review(who: int) -> void:
 	st_t = 0.0
 	stat["desafio"] += 1
 	hud.clear_msgs()
-	hud.say("DESAFIO ELETRÔNICO", name_of(P() if who == 0 else foe_p()), Hud.WHITE, 1.3)
+	hud.say("DESAFIO ELETRÔNICO" if piso != "saibro" else "O JUIZ CONFERE A MARCA", name_of(P() if who == 0 else foe_p()), Hud.WHITE, 1.3)
 	note("desafio de %d (bola %s por %.0f mm)" % [who, "boa" if bool(review["in"]) else "fora", absf(float(review["m"])) * 1000.0])
 
 
@@ -2071,7 +2113,7 @@ func _end(win: bool) -> void:
 		txt = "%d a %d (%s)" % [x[0], x[1], txt]
 	if OS.has_environment("DBG"):
 		var n := maxi(1, int(stat["pts"]))
-		print("PLACAR %s %s %s: %s | %d pontos, rali médio %.1f (maior %d), erros %s, bolas vencedoras %s, aces %s, faltas %s, let %d, desafios %d, fôlego %d/%d, rival %s/%s | %s" % [ev["id"], stage, "V" if win else "D", txt, n, float(stat["ral"]) / n, max_rally, stat["erro"], stat["win"], stat["ace"], stat["falta"], stat["let"], stat["desafio"], int(F[0]["sta"]), int(F[1]["sta"]), style, weak, stat["golpes"]])
+		print("PLACAR %s %s %s: %s | %d pontos, rali médio %.1f (maior %d), erros %s, bolas vencedoras %s, aces %s, faltas %s, let %d, desafios %d, deslizadas %d, fôlego %d/%d, rival %s/%s | %s" % [ev["id"], stage, "V" if win else "D", txt, n, float(stat["ral"]) / n, max_rally, stat["erro"], stat["win"], stat["ace"], stat["falta"], stat["let"], stat["desafio"], int(stat.get("desliza", 0)), int(F[0]["sta"]), int(F[1]["sta"]), style, weak, stat["golpes"]])
 	max_rally = 0
 	over(win, txt.replace("-", " a ") if hist.size() == 1 else txt)
 
@@ -2180,6 +2222,8 @@ func _walk(i: int, dt: float) -> void:
 	var run := float(c["run"]) * _run_k(f)
 	var dash := side_plan(i)
 	run *= 1.0 + 0.07 * dash
+	if kind == "tenis":
+		run *= float(pis["run"])
 	var o: Vector3 = F[1 - i]["p"]
 	if st == "rali" and hitter != i and ih >= 0 and not missed:
 		var tx := _want_x(i)
@@ -2188,7 +2232,7 @@ func _walk(i: int, dt: float) -> void:
 		var estica := kind == "tenis" and left < 0.30
 		if estica:
 			# última passada esticada: o corpo se joga o que falta para a raquete chegar
-			run = clampf(Vector2(tx - p.x, tz - p.z).length() / left, run, minf(run * 1.28, 6.6))
+			run = clampf(Vector2(tx - p.x, tz - p.z).length() / left, run, minf(run * float(pis["estica"]), 7.0))
 		if i == 0:
 			var help := byd(0.92, 0.66, 0.36)
 			var assist := Ctl.aid(Ctl.Aid.POSITION)
@@ -2247,10 +2291,15 @@ func _walk(i: int, dt: float) -> void:
 		want = _caminha(p, f["lugar"], clampf(falta.length() / maxf(0.35, 1.35 - st_t), 1.7, 4.4))
 	# ninguém sai do lugar nem para de uma vez: a perna empurra, e a freada pede mais que a arrancada
 	var acc := (17.0 if kind != "badminton" else 19.0) if kind != "mesa" else 14.0
+	var freia := acc * 1.25
+	if kind == "tenis":
+		acc = float(pis["vai"])
+		freia = float(pis["freia"])
 	if kind == "tenis" and st == "rali" and hitter != i and ih >= 0 and ih * DT - tb < 0.30:
 		acc = 26.0
+		freia = 32.0
 	if want.dot(f["v"]) < 0.0 or want.length() < (f["v"] as Vector3).length():
-		acc *= 1.25
+		acc = freia
 	if st != "rali":
 		acc = 5.5
 	f["v"] = (f["v"] as Vector3).move_toward(want, acc * dt * (1.0 + 0.19 * dash))
@@ -2277,6 +2326,35 @@ func _walk(i: int, dt: float) -> void:
 		var s := _sgn(i)
 		p.z = s * clampf(p.z * s, 0.7 if kind != "mesa" else 1.55, 17.0 if kind == "tenis" else (6.9 if kind == "badminton" else 3.6))
 	f["p"] = p
+	if kind == "tenis" and piso != "dura":
+		_desliza(i, dt)
+
+
+## Chega deslizando: no saibro o pé da frente trava no chão, risca a quadra e levanta pó; na grama é só um escorregão curto.
+func _desliza(i: int, dt: float) -> void:
+	var f: Dictionary = F[i]
+	var v: Vector3 = f["v"]
+	var sp := v.length()
+	var u := float(f.get("desliza", 0.0))
+	var perto := st == "rali" and (hitter != i and ih >= 0 and not missed and ih * DT - tb < 0.26 or hitter == i and tb < 0.40)
+	var minimo := 3.4 if piso == "saibro" else 5.6
+	if u <= 0.0 and perto and sp > minimo and hitter != i:
+		u = 1.0
+		f["risco"] = f["p"]
+		stat["desliza"] = int(stat.get("desliza", 0)) + 1
+		note("desliza %d a %.1f m/s" % [i, sp])
+		if draw_anim:
+			Sfx.em("passo_areia", (f["p"] as Vector3) + Vector3.UP * 0.1, 0.55 + 0.06 * sp, 0.62)
+	elif u > 0.0 and (sp < 0.9 or not perto):
+		u = 0.0
+		if draw_anim and venue.has("quadra"):
+			(venue["quadra"] as QuadraCentral).risco(f["risco"], f["p"])
+	if u > 0.0:
+		f["po"] = float(f.get("po", 0.0)) - dt
+		if draw_anim and poeira != null and float(f["po"]) <= 0.0:
+			f["po"] = 0.16
+			Fx.at(poeira, (f["p"] as Vector3) + v * 0.05 + Vector3.UP * 0.04, (v.normalized() + Vector3.UP * 0.9).normalized())
+	f["desliza"] = u
 
 
 ## Velocidade de caminhada até um lugar, freando ao chegar.
@@ -2326,7 +2404,7 @@ func _pose(dt: float) -> void:
 			continue
 		var b: Tenista = f["corpo"]
 		var v: Vector3 = f["v"]
-		var d := {"p": f["p"], "v": v, "base": PI if i == 0 or kind == "squash" else 0.0, "estado": "espera", "vivo": st == "rali" or st == "saque" and serve_u > -0.5}
+		var d := {"p": f["p"], "v": v, "desliza": float(f.get("desliza", 0.0)), "base": PI if i == 0 or kind == "squash" else 0.0, "estado": "espera", "vivo": st == "rali" or st == "saque" and serve_u > -0.5}
 		if ball != null and ball.visible and ball.is_inside_tree():
 			d["olho"] = ball.global_position
 		# Na falta, o segundo saque começa com o atleta ainda voltando

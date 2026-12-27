@@ -10,6 +10,8 @@ static func burst(parent: Node3D, kind: String, amount := 40) -> GPUParticles3D:
 		"poeira": [Color("#b9a27a", 0.15), 0.52, 0.3, 1.5, 75.0, 0.25, 1.1],
 		"areia": [Color("#dcc28e", 0.95), 0.016, 0.9, 3.6, 42.0, 9.8, 0.75],
 		"terra": [Color("#8a6238"), 0.045, 1.0, 3.4, 45.0, 9.8, 0.7],
+		"saibro": [Color("#c06a44", 0.20), 0.34, 0.3, 1.3, 60.0, 0.9, 0.9],
+		"grama": [Color("#6d8a3c", 0.95), 0.012, 0.7, 2.4, 55.0, 9.8, 0.55],
 		"magnesio": [Color(0.93, 0.94, 0.95, 0.13), 0.34, 0.15, 0.8, 90.0, 0.25, 1.5],
 		"faisca": [Color("#ffd870"), 0.02, 1.0, 3.5, 90.0, 6.0, 0.35],
 		"prato": [Color("#ff7a2a"), 0.05, 1.5, 6.0, 180.0, 9.8, 1.0],
@@ -50,7 +52,7 @@ static func burst(parent: Node3D, kind: String, amount := 40) -> GPUParticles3D:
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind == "agua":
 			p.amount = int(amount * 2.2)
-	elif kind in ["poeira", "magnesio"]:
+	elif kind in ["poeira", "magnesio", "saibro"]:
 		p.draw_pass_1 = _nuvem(float(d[1]))
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.damping_min = 0.8

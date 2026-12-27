@@ -133,3 +133,84 @@ static func _na_frente(s: TeamSport, m: Mover, dir: Vector3, alcance: float) -> 
 			bd = d
 			melhor = o
 	return melhor
+
+
+# ------------------------------------------------------------------ salão: pisada e calcanhar
+
+## Bola presa na sola: o pé rola a bola para o lado e o corpo acompanha com um passo curto, quase parado.
+static func pisada(s: TeamSport, m: Mover, side: float) -> void:
+	var f := Vector3(sin(m.yaw), 0, cos(m.yaw))
+	var r := Vector3(-f.z, 0, f.x)
+	var len := 0.50 / float(m.a.fitness().agility)
+	m.data["cut"] = {"axis": (r * side + f * 0.10).normalized(), "side": side, "f": f, "back": false, "fake": false, "t": 0.0, "len": len, "pisada": true}
+	m.data["cool"] = len + 0.10
+	m.data.erase("pe_toque")
+	m.data["toque"] = 0.0
+	s._stat("pisadas", int(m.data["s"]))
+	if m == s.ctl:
+		s.stam = maxf(0.0, s.stam - 0.03)
+		s.hud.pop("PISADA", Hud.TEAL)
+		Ctl.rumble(0.12, 0.05, 0.05)
+
+
+static func anda_pisada(s: TeamSport, m: Mover, move: Dictionary) -> void:
+	var u := clampf(float(move["t"]) / float(move["len"]), 0.0, 1.0)
+	m.go(s._keep_out(m, m.p + (move["axis"] as Vector3) * 2.0), 0.5 + 3.1 * sin(PI * smoothstep(0.08, 1.0, u)))
+	m.face = m.p + (move["f"] as Vector3) * 4.0
+	m.data["gap"] = 0.32
+	m.data["gv"] = m.v.length() + 0.3
+	if u > 0.10 and not move.has("som"):
+		move["som"] = true
+		Sfx.em("quique", m.p, 0.09, 1.7)
+
+
+static func bola_pisada(m: Mover, move: Dictionary, R: float) -> Vector3:
+	var u := clampf(float(move["t"]) / float(move["len"]), 0.0, 1.0)
+	var f: Vector3 = move["f"]
+	var r := Vector3(-f.z, 0, f.x)
+	var side := float(move["side"])
+	# sai de baixo de um pé, cruza a frente do corpo e para na parte de fora do outro
+	return m.p + f * (0.30 - 0.04 * sin(PI * u)) + r * side * lerpf(-0.17, 0.27, smoothstep(0.05, 0.86, u)) + Vector3.UP * R
+
+
+static func pes_pisada(m: Mover, c: Vector3, move: Dictionary, R: float) -> void:
+	var u := clampf(float(move["t"]) / float(move["len"]), 0.0, 1.0)
+	var side := float(move["side"])
+	var a := m.a
+	a.layers[Athlete.Bn.PEITO] = Vector3(4.0 * sin(PI * u), -side * 7.0 * sin(PI * u), side * 4.0 * sin(PI * u))
+	a.layers[Athlete.Bn.BRACO_E] = Vector3(0, 0, 15.0 * sin(PI * u))
+	a.layers[Athlete.Bn.BRACO_D] = Vector3(0, 0, -15.0 * sin(PI * u))
+	m.data["cut_layer"] = true
+	var w := smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.80, 0.98, u))
+	if w <= 0.01:
+		return
+	# quem pisa é o pé do lado de onde a bola sai; a sola fica por cima e a acompanha
+	var esq := side > 0.0
+	var lado := 1.0 if esq else -1.0
+	a.ik["pe_e" if esq else "pe_d"] = {"pos": c + Vector3(0, R + 0.066, -0.075), "polo": Vector3(0.14 * lado, 0.2, 1.0), "dedos": Vector3(0.10 * lado, -0.16, 1), "w": w * 0.95, "bounded": true}
+
+
+## O companheiro está às costas: em vez de girar, o pé passa por cima da bola e o calcanhar a devolve.
+static func de_costas(m: Mover, to: Vector3) -> bool:
+	var v := (to - m.p).slide(Vector3.UP)
+	return v.length() < 11.0 and v.normalized().dot(Vector3(sin(m.yaw), 0, cos(m.yaw))) < -0.42
+
+
+static func calcanhar(s: TeamSport, m: Mover, f: Callable) -> void:
+	s._stat("calcanhar", int(m.data["s"]))
+	m.data.erase("cut")
+	m.data["toque"] = 0.0
+	s.pend = {"t": 0.22, "f": f, "m": m, "tipo": "calcanhar", "tt": 0.22}
+	if m == s.ctl:
+		s.hud.pop("DE CALCANHAR", Hud.TEAL)
+
+
+static func pe_calcanhar(m: Mover, c: Vector3, pend: Dictionary) -> void:
+	var u := clampf(1.0 - float(pend["t"]) / float(pend["tt"]), 0.0, 1.0)
+	var esq := c.x > 0.0
+	# passa à frente da bola, desce e puxa: no fim o calcanhar encosta nela
+	var frente := lerpf(0.10, 0.20, smoothstep(0.0, 0.55, u)) - 0.12 * smoothstep(0.62, 1.0, u)
+	var alto := 0.10 + 0.13 * sin(PI * smoothstep(0.0, 0.75, u))
+	m.a.layers[Athlete.Bn.PEITO] = Vector3(8.0 * u, (-9.0 if esq else 9.0) * u, 0)
+	m.data["cut_layer"] = true
+	m.a.ik["pe_e" if esq else "pe_d"] = {"pos": Vector3(c.x, alto, c.z + frente), "polo": Vector3(0.12 if esq else -0.12, 0.2, 1.0), "dedos": Vector3(0, -0.30 * u, 1), "w": smoothstep(0.0, 0.25, u) * 0.94, "bounded": true}

@@ -83,6 +83,7 @@ var tat := Tatica.new(self)
 var _pico := 0.0
 const Five := preload("res://scripts/sports/five_a_side.gd")
 var pitch := "campo"
+var ginga: Ginga                    # só no salão e na areia
 var beach_sand: Sand
 var referee: Dictionary = {}
 var kind := "futebol"
@@ -254,6 +255,9 @@ func _setup() -> void:
 	_venue()
 	ball = Gear.oval(kind == "flag") if C["modo"] == "braco" else Gear.ball(str(C["bola"]), 1.0 if kind != "hoquei" else 1.25)
 	if pitch in Five.RULES:
+		ginga = Ginga.new(self)
+		drib = 0.62
+		hint_on = "{a} passe  {x} chute  {b} drible (parado: pisada)  {r}+{b} elástico  {b}{b} croqueta  {r}{r} caneta"
 		ball.scale *= float(C.R)/0.11
 	add_child(ball)
 	trail = Trail.new(0.06, Color(1, 1, 0.9, 0.35), 14)
@@ -310,6 +314,7 @@ func _venue() -> void:
 			Stage.skyline(self, Vector3(-120, 0, -330), 420)
 			ArchOut.field_lights(self, sx, sz, 46.0, rows)
 			preload("res://scripts/venue/perimeter.gd").field(self,sx,sz,rows)
+			mascotes_em(Vector3(HW + 3.4, 0, -HL * 0.42), Vector3(0, 0, -HL * 0.3), 1.4)
 			if draw_anim:
 				for side in 2:
 					var xf := Props.xf(Vector3(-HW-4.4,0,(-1.0 if side == 0 else 1.0)*9.0),90)
@@ -323,6 +328,7 @@ func _venue() -> void:
 			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0), {"col": Color("#4d9ac8"), "col2": Color("#4892bf"), "brilho": 0.7}))
 			QuadraBasquete.letreiro(self, HW, HL, 1.75, 1.0)
 			QuadraBasquete.luz_depois(self)
+			mascotes_em(Vector3(HW + 1.9, 0, -HL - 1.9), Vector3(0, 0, -4))
 			for s: float in [-1.0, 1.0]:
 				Stage.patch(self, "lona", _half_disc(s, 6.0), 0.008, {"col": Color("#d8893a"), "col2": Color("#cf8236"), "brilho": 0.7})
 		"polo":
@@ -926,11 +932,15 @@ func gain(m: Mover) -> void:
 	m.data["toque"] = 0.0
 	if receiving:
 		_stat("completos", int(m.data["s"]))
+		if ginga != null and m.data.get("deu_a") == last and t - float(m.data.get("deu_t", -9.0)) < 2.8:
+			_stat("tabelas", int(m.data["s"]))
 	var previous := control_side if kind == "futebol" else (int(last.data.s) if last != null else -1)
 	var side := int(m.data.s)
 	if st == "jogo" and previous >= 0 and previous != side:
 		var rebound := missed or not shot.is_empty()
 		_stat("rebotes" if rebound else "roubos", side)
+		if ginga != null:
+			ginga.perdeu(previous)
 		if kind == "futebol" and not rebound and bp.z * dz(side) > HL / 3.0:
 			_stat("pressao_alta", side)
 	control_side = side
@@ -1002,6 +1012,8 @@ func _tick(dt: float) -> void:
 		if vida == null:
 			vida = Vida.new(int(rng.seed) & 0xffff)
 		vida.step(M, bp, own, st, st == "jogo", float(PERTO.get(pitch if pitch in ["futsal", "areia"] else kind, 14.0)), clampf(tm / maxf(T_reg, 1.0), 0.0, 1.0) * 0.8, dt)
+	if ginga != null:
+		ginga.passo(dt)
 	for m: Mover in all:
 		_step_one(m, dt)
 	_apart(dt)
@@ -1626,6 +1638,8 @@ func _stat(k: String, s: int) -> void:
 	if not stats.has(k):
 		stats[k] = [0, 0]
 	stats[k][s] += 1
+	if ginga != null:
+		ginga.lance(k, s)
 
 
 func _end() -> void:
@@ -2147,6 +2161,8 @@ func _net_plane(point: Vector3, inward: Vector3, dt: float) -> void:
 
 func _goal_in(s: int) -> void:
 	pts[s] += 1
+	if ginga != null:
+		ginga.gol(s)
 	st = "gol"
 	st_t = 0.0
 	shot["s"] = s
@@ -2196,12 +2212,18 @@ func action_skill(m: Mover, action: String) -> float:
 		if action == "goleiro" and p.get("funcao", "") == "goleiro":
 			center = minf(1.0, center + float(Atributos.FUNCOES.goleiro.goleiro))
 		base += clampf((Atributos.v(p, action) - center) * 0.85, -0.18, 0.18)
-	return clampf(base, 0.1, 1.1)
+	if ginga != null:
+		base += ginga.bonus(int(m.data["s"]), action)
+	return clampf(base, 0.1, 1.1 if ginga == null else 1.22)
 
 
 ## Solta a bola no tempo certo do movimento.
 func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 	if not pend.is_empty():
+		return
+	if ginga != null and tipo == "passe" and not _throwing() and not m.data["gk"] and fixo <= 0.0 and DribleCampo.de_costas(m, to) \
+			and (m == ctl and not Ctl.bot_on or rng.randf() < 0.30):
+		DribleCampo.calcanhar(self, m, f)
 		return
 	# O Mover gira pelo arco curto durante a preparação. A captura de
 	# corpo inteiro usa a orientação de entrada para ajustar o apoio.
@@ -2288,6 +2310,8 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 	var delivery := ("lancamento" if lob else "rolada") if keeper_ball else "passe"
 	_release(m, r.p, delivery, func() -> void:
 		_stat("passes", m.data["s"])
+		m.data["deu_a"] = r
+		m.data["deu_t"] = t
 		var d := m.dist(r.p)
 		var spd := float(C["passe"]) * (0.80 + 0.25 * clampf(d / 25.0, 0.0, 1.0))
 		if lob:
@@ -3261,6 +3285,9 @@ func _cut(m: Mover, stick: Vector3, fake := false) -> void:
 	var special := not retreat and not fake and (Ctl.held("r") and m==ctl and not Ctl.bot_on or m!=ctl and skill(m)>0.71 and _pressure(m)>0.65)
 	if side == 0.0:
 		side = -signf(float(m.data.get("lado", 1.0))) if hoop else (1.0 if m.p.dot(r) < 0 else -1.0)
+	if ginga != null and not fake and not retreat and not special and m.v.length() < 1.9 and absf(stick.dot(r)) > 0.62 * stick.length():
+		DribleCampo.pisada(self, m, side)
+		return
 	var pedal := not hoop and not special and not fake and stick.dot(f) > 0.82 and m == ctl
 	var duration := (0.52 if retreat else (0.46 if fake else 0.40)) / float(m.a.fitness().agility)
 	var axis := -f if retreat else (f * (0.32 if fake else 0.58) + r * side).normalized()
@@ -3359,6 +3386,9 @@ func _step_cut(dt: float) -> void:
 		return
 	if move.has("roleta"):
 		DribleCampo.gira(self, m, move)
+		return
+	if move.has("pisada"):
+		DribleCampo.anda_pisada(self, m, move)
 		return
 	var dir: Vector3 = move["axis"]
 	var weight := smoothstep(0.12,0.47,u)
@@ -4198,6 +4228,8 @@ func _place_ball(dt: float) -> void:
 						var side := float(cut["side"]) * sin(PI*u)
 						if cut.has("roleta"):
 							to = DribleCampo.bola_roleta(m, cut, float(C.R))
+						elif cut.has("pisada"):
+							to = DribleCampo.bola_pisada(m, cut, float(C.R))
 						elif cut.get("pedal",false):
 							var release := smoothstep(0.53,0.92,u)
 							var start := m.p + f*0.345 + Vector3.UP*float(C.R)
@@ -4215,7 +4247,7 @@ func _place_ball(dt: float) -> void:
 							to += r * side * lerpf(-0.56,0.68,smoothstep(0.32,0.55,u))
 						else:
 							to += r * side * lerpf(-0.31,0.43,sweep)
-						if not cut.get("ritmo",false) and not cut.has("troca") and not cut.get("pedal",false) and not cut.has("roleta"):
+						if not cut.get("ritmo",false) and not cut.has("troca") and not cut.get("pedal",false) and not cut.has("roleta") and not cut.has("pisada"):
 							to -= f * sin(PI*u) * (0.61 if cut["back"] else 0.17)
 			"mao":
 				if m.busy() or (sp < 0.8 and (own_t < 0.6 or charge >= 0.0 or kind == "handebol")) or not draw_anim:
@@ -4431,8 +4463,14 @@ func _ball_limbs(dt: float) -> void:
 		if pend.get("m") == m and pend.get("tipo") == "alto":
 			LanceAlto.perna(self, m, dt)
 			return
+		if pend.get("m") == m and pend.get("tipo") == "calcanhar":
+			DribleCampo.pe_calcanhar(m, inv * bp, pend)
+			return
 		if m.data.has("cut") and m.data.cut.has("roleta"):
 			DribleCampo.pes_roleta(m, inv * bp, m.data.cut, float(C.R))
+			return
+		if m.data.has("cut") and m.data.cut.has("pisada"):
+			DribleCampo.pes_pisada(m, inv * bp, m.data.cut, float(C.R))
 			return
 		if m.data.has("cut") and not m.busy():
 			Footwork.cut_pose(m,inv*bp,m.data.cut,float(C.R))
@@ -4844,6 +4882,8 @@ func _hud(h: Hud) -> void:
 		_hud_alvo(h)
 	_hud_ficha(h)
 	_radar(h)
+	if ginga != null and draw_anim and st != "gol":
+		ginga.desenha(h)
 	if (t < 50.0 or kind == "futebol" and fixo > 0.0) and st != "gol":
 		if kind=="futebol" and own!=null and own==ctl and own.data.get("caught",false):
 			h.hint("{dir} mira  {a} rola com a mão  {y} lança por cima",_hint_y(h),22)

@@ -483,6 +483,15 @@ void vertex() {
 #endif
 	c0 = CUSTOM0;
 	c1 = CUSTOM1;
+#ifdef ROSTO
+	if (CUSTOM0.w < 0.2 && abs(CUSTOM1.w) < 0.3) {
+		// Debaixo do pano a pele recua alguns milímetros: a roupa pode encostar no ombro e no peito sem ser furada.
+		float coberta = smoothstep(0.010, 0.040, max(cover_top(), cover_bot()));
+		// a meia tem espessura própria
+		float ds = sock > 0.0 && CUSTOM0.z < 0.5 ? smoothstep(-0.002, 0.004, (CUSTOM1.y - (1.0 - sock)) * limbs_m) : 0.0;
+		VERTEX += NORMAL * (0.0020 * ds - 0.0034 * coberta);
+	}
+#endif
 	suv = UV;
 	cav = UV2.x;
 }

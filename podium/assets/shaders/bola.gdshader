@@ -71,10 +71,16 @@ void fragment() {
 		rough = 0.39 + 0.18*grain*closeup;
 	} else if (tipo == 1) {
 		float w = 0.022 + aa;
-		float l = min(min(abs(n.x), abs(n.y)), abs(abs(n.z) - 0.55 - 0.25 * n.y * n.y));
+		// Doze gomos: dois círculos máximos e, de cada lado, duas curvas que abraçam a bola. A faixa entre elas é creme.
+		float dentro = abs(n.z) - 0.60 - 0.22 * n.y * n.y;
+		float fora = abs(n.z) - 0.27 - 0.36 * n.y * n.y;
+		float l = min(min(abs(n.x), abs(n.y)), min(abs(dentro), abs(fora)));
 		// longe, o canal mais fino que um pixel clareia em vez de engrossar e escurecer a bola inteira
 		seam = (1.0 - smoothstep(w * 0.6, w, l)) * 0.022 / w;
-		col = mix(c1 * (0.86 + 0.28 * n3(n * 70.0)), c2, seam);
+		float creme = smoothstep(-0.004 - aa, 0.004 + aa, fora) * smoothstep(-0.004 - aa, 0.004 + aa, -dentro);
+		// couro composto: a cor varia um pouco e escurece onde as mãos pegam
+		vec3 couro = mix(c1, c3, creme) * (0.88 + 0.22 * n3(n * 70.0)) * (0.95 + 0.09 * n3(n * 3.1));
+		col = mix(couro, c2, seam);
 		// Grânulos arredondados em fileiras alternadas, interrompidos pelo sulco.
 		float row = asin(clamp(n.y,-1.0,1.0))*51.0;
 		float count = max(6.0,round(318.0*length(n.xz)));

@@ -109,6 +109,7 @@ var _pin: Array = [null, null]
 var _pin_w := [0.0, 0.0]
 var _pin_off := [Vector3.ZERO, Vector3.ZERO]
 var _pin_k := -1.0
+var apoios := Apoios.new()         # pés plantados na espera e no passo curto
 
 
 func _init(p_a: Athlete, pos: Vector3, p_yaw := 0.0) -> void:
@@ -389,7 +390,9 @@ func step(dt: float, anim := true) -> void:
 		if w != null and dist(w as Vector3) < 0.6:
 			w = null
 		a.look = w
+	var plantado := false
 	if not anim:
+		apoios.vivo = false
 		_fall_t = -1.0
 		_impact_t = -1.0
 		_load = Vector3.ZERO
@@ -443,8 +446,10 @@ func step(dt: float, anim := true) -> void:
 			_flight_pose(r)
 		else:
 			_shuffle(r, dt)
+			plantado = true
 		_sink(r)
 		a.set_rig(r, 0.16)
+	apoios.vivo = apoios.vivo and plantado
 
 
 ## Na troca entre defesa e bloqueio, dobra o joelho e abre os braços
@@ -471,11 +476,17 @@ func _prepare(dt: float) -> Dictionary:
 
 ## Está se deslocando ou virando no lugar? Depois de parar, a freada gravada ainda termina antes da postura de espera.
 func _moving(sp: float, dt: float) -> bool:
-	if sp > 0.45 or absf(_yv) > 1.3 and sp > 0.05 or absf(_yv) > 2.2:
+	# Na guarda, o passo curto é dos pés plantados: a corrida gravada só entra quando há velocidade para ela
+	# e devolve o corpo à base assim que freia. Solto em campo, quem anda devagar segue no movimento gravado.
+	var livre := solto or a.acervo != null
+	var corre := a.mode == 3
+	var limite := 0.45 if livre else (0.85 if corre else 1.25)
+	var vira := absf(_yv)
+	if sp > limite or livre and (vira > 1.3 and sp > 0.05 or vira > 2.2):
 		_still = 0.0
 		return true
 	_still += dt
-	return a.mode == 3 and _still < 0.32
+	return corre and _still < (0.32 if livre else 0.07)
 
 
 ## Salto livre entre gestos técnicos. Os pés saem juntos, o pé de
@@ -571,23 +582,40 @@ func _shuffle(r: Dictionary, dt: float, steps := true) -> void:
 	var fr := 1.2 + sp * (1.1 if not inert else 0.7)
 	_ph += dt * fr
 	var ph := _ph * TAU
+	if steps:
+		var t := a.hip_h / 0.95
+		var x := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.z))
+		if not apoios.vivo:
+			apoios.assume(x * a.bone_pos_local(Athlete.Bn.PE_E), x * a.bone_pos_local(Athlete.Bn.PE_D), yaw)
+		var pes: Array[Vector3] = [r["fl"], r["fr"]]
+		apoios.passo(x, yaw, pes, v, t, dt)
+		var volta := x.affine_inverse()
+		for i in 2:
+			var key := "fl" if i == 0 else "fr"
+			var w := volta * apoios.at[i]
+			r[key] = Vector3(w.x, pes[i].y + float(apoios.alto[i]), w.z)
+			var gira := Basis(Vector3.UP, clampf(wrapf(float(apoios.rumo[i]) - yaw, -PI, PI), -0.9, 0.9))
+			var ponta: Vector3 = gira * (FT[key + "f"] as Vector3)
+			var k_ := float(apoios.u[i])
+			if k_ >= 0.0:
+				# sai pela ponta, chega pelo calcanhar
+				ponta.y = -0.55 * sin(PI * clampf(k_ * 1.6, 0.0, 1.0)) + 0.20 * smoothstep(0.62, 0.95, k_)
+			r[key + "f"] = ponta
+			r[key + "p"] = gira * (FT[key + "p"] as Vector3)
 	var am := clampf(sp / 1.8, 0.0, 1.0)
-	# O pé avança no ar e recua em relação ao quadril enquanto está apoiado.
-	var amp := minf(sp / (TAU * fr) * 1.15, 0.26)
-	var d := Vector3(l.x, 0, l.z).normalized() * amp if sp > 0.1 else Vector3.ZERO
-	r["fl"] = (r["fl"] as Vector3) - d * cos(ph) + Vector3(0, maxf(0, sin(ph)) * 0.09 * am, 0)
-	r["fr"] = (r["fr"] as Vector3) + d * cos(ph) + Vector3(0, maxf(0, -sin(ph)) * 0.09 * am, 0)
+	var d := Vector3(l.x, 0, l.z).normalized() * minf(sp / (TAU * fr) * 1.15, 0.26) if sp > 0.1 else Vector3.ZERO
 	# parado não é estátua: respira, passa o peso de uma perna à outra e, na espera, quica de leve na ponta dos pés
 	_life += dt
 	var still := (1.0 - am) * (0.2 if k >= 0.0 else 1.0)
 	var br := sin(_life * TAU * (0.28 + 0.06 * _who) + _who * 9.0)
 	var sway := sin(_life * TAU * (0.11 + 0.03 * _who) + _who * 4.0)
-	if steps and am > 0.001:
-		# Deslocamento curto em oposição, com o peso sobre o pé de apoio.
-		var transfer := sin(ph) * am
-		r["hip"] = (r["hip"] as Vector3) + Vector3(-0.026 * transfer, -0.018 * absf(transfer), 0.0)
+	var transfer := apoios.peso() if steps else 0.0
+	if steps and absf(transfer) > 0.001:
+		# O peso vai para o pé que ficou no chão e os braços andam em oposição.
+		r["hip"] = (r["hip"] as Vector3) + Vector3(0.030 * transfer, -0.012 * absf(transfer), 0.0)
+		transfer *= 0.35 + 0.65 * am
 		r["spine"] = (r.get("spine", Vector3.ZERO) as Vector3) + Vector3(0, 4.1 * transfer, 2.0 * transfer)
-		var travel := clampf(l.z * 0.048, -0.065, 0.065) * cos(ph)
+		var travel := clampf(l.z * 0.060, -0.075, 0.075) * -transfer
 		for side in 2:
 			var key := "hl" if side == 0 else "hr"
 			if r.has(key) and not a.held[side]:

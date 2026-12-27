@@ -11,6 +11,8 @@ const SAIDA := {"tenis": 0.44, "mesa": 0.20, "badminton": 0.30, "squash": 0.34} 
 var a: Athlete
 var i := 0
 var kind := "tenis"
+var _dz := 0.0                      # 0 a 1: quanto o corpo está na pose de quem desliza (saibro)
+var _dz_alvo := 0.0
 var modo := ""                       # anda, espera, corre, golpe, saque
 var n := ""                          # golpe em curso
 var de := ""                         # golpe anterior, enquanto um vira o outro
@@ -116,6 +118,7 @@ func passo(d: Dictionary, dt: float) -> void:
 	var sp := v.length()
 	a.position = p
 	frente = base
+	_dz_alvo = float(d.get("desliza", 0.0))
 	if mix < 1.0:
 		mix = minf(1.0, mix + dt / 0.16)
 	# A passada e o golpe usam pesos diferentes para a empunhadura.
@@ -149,6 +152,8 @@ func passo(d: Dictionary, dt: float) -> void:
 				planta = true
 			if modo == "corre" and tc > -0.17 and sp > 2.0:
 				planta = false
+			if _dz_alvo > 0.0 and tc > -0.30:
+				planta = true      # chega deslizando: o golpe sai com os dois pés no chão
 			if kind == "mesa":
 				planta = true      # em volta da mesa são só passos curtos, nunca uma corrida
 			if planta and tc > Golpe.inicio(n) - 0.05:
@@ -171,7 +176,7 @@ func passo(d: Dictionary, dt: float) -> void:
 			alvo = Basis(Vector3.UP, -base) * (bola - a.position)
 		_agora = false
 		var sai: float = SAIDA[kind] if n != "saque" else 0.55
-		if tc < Golpe.fim(n) and not (tc > sai and (sp > (1.3 if kind != "mesa" else 9.0) or n == "saque")):
+		if tc < Golpe.fim(n) and not (tc > sai and (sp > (1.3 if kind != "mesa" else 9.0) and _dz_alvo <= 0.0 or n == "saque")):
 			if modo == "corre" and tc < 0.34:
 				_corre(dt, v, base)
 				a.hip_offset = before.rotated(Vector3.UP, -yaw).move_toward(a.hip_offset, dt * 7.5)
@@ -429,6 +434,21 @@ func _pes(dt: float, r: Dictionary, v: Vector3, vivo: float, pivo: float) -> voi
 	pernas.hz = 1.8 * lerpf(0.72, 1.0, vivo)
 	var df: Vector3 = r["flf"]
 	var dg: Vector3 = r["frf"]
+	_dz = move_toward(_dz, _dz_alvo, dt / (0.10 if _dz_alvo > _dz else 0.22))
+	pernas.desliza = _dz_alvo
+	if _dz > 0.001 and v.length() > 0.3:
+		# deslizada: o pé do lado para onde vai abre e risca o chão, o outro arrasta a ponta, e a bacia desce entre os dois
+		var rumo := Basis(Vector3.UP, -a.rotation.y) * v.normalized()
+		var esq := ((r["fl"] as Vector3) - (r["fr"] as Vector3)).dot(rumo) > 0.0
+		var abre := smoothstep(0.0, 1.0, _dz)
+		var fr := "fl" if esq else "fr"
+		var tr := "fr" if esq else "fl"
+		r[fr] = (r[fr] as Vector3) + rumo * 0.26 * abre
+		r[tr] = (r[tr] as Vector3) - rumo * 0.12 * abre + Vector3.UP * 0.035 * abre
+		r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.085, 0) * abre - rumo * 0.03 * abre
+		r[fr + "f"] = Pernas._vira(r[fr + "f"], rumo, 0.45 * abre)
+		df = r["flf"]
+		dg = r["frf"]
 	# A prévia da partida monta a pose antes de entrar na árvore.
 	var frame := a.global_transform if a.is_inside_tree() else a.transform
 	pernas.passo(dt, frame, v, r["fl"], r["fr"], df, dg)

@@ -30,6 +30,7 @@ const Padding = preload("res://scripts/venue/mat_contact.gd")
 var cushion: Padding
 var _soaked := -1.0
 var crowd_event := Vector4(0, -1, 0, 0)
+var mascotes: Array[Mascote] = []
 var hud: Hud
 var ath: Array[Athlete] = []
 var phase := "intro"               # intro, play, fim
@@ -371,6 +372,9 @@ func step(dt: float) -> void:
 	if not _routes.is_empty():
 		_walks(dt)
 	hype = move_toward(hype, hype_base, dt * 0.16)
+	if cam != null:
+		for m in mascotes:
+			m.alvo = cam.at
 	if draw_anim and crowd_event.y >= 0.0:
 		crowd_event.y += dt
 		if crowd_event.y > 3.0:
@@ -448,7 +452,15 @@ func crowd_reaction(point: Vector3, strength: float) -> void:
 	crowd_event = Vector4(point.x, 0, point.z, clampf(strength, 0, 1))
 
 
+## Pê e Régis à beira da disputa, fora da área de jogo. Acompanham a jogada e respondem a cada lance.
+func mascotes_em(p: Vector3, olha := Vector3.ZERO, abre := 1.15) -> void:
+	if draw_anim:
+		mascotes = Mascote.dupla(self, p, olha, hash(str(ev.get("id", ""))), abre)
+
+
 func cheer(v := 0.8) -> void:
+	for m in mascotes:
+		m.vibra(v)
 	if v >= 0.50 and cam != null:
 		crowd_reaction(cam.at, v)
 	if v >= 1.0:

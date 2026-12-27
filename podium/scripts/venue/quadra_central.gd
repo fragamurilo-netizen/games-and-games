@@ -11,13 +11,16 @@ const FILAS := 14
 
 var perto: Node3D                    # cabeceira atrás da câmera: some quando a câmera entra nela
 var piso: ShaderMaterial
+var tipo := "dura"                   # dura, saibro ou grama
 var _marcas := PackedVector4Array()
+var _riscos := PackedVector4Array()
 
 
-static func monta(parent: Node3D, title: String, tarde: bool) -> Dictionary:
+static func monta(parent: Node3D, title: String, tarde: bool, tipo := "dura") -> Dictionary:
 	var q := new()
 	q.name = "QuadraCentral"
 	parent.add_child(q)
+	q.tipo = tipo
 	q._piso(tarde)
 	# as placas vêm antes do anel: são elas que carregam os anúncios no material que a faixa de LED do anel também usa
 	Stage.boards(q, Vector3(-HX + 0.05, 0, HZ - CANTO), Vector3(-HX + 0.05, 0, -HZ + CANTO), 0.95, 1)
@@ -38,10 +41,19 @@ func _piso(tarde: bool) -> void:
 	piso.set_shader_parameter("quadra", Color("#234a86") if not tarde else Color("#43387c"))
 	piso.set_shader_parameter("fora", Color("#23584d") if not tarde else Color("#27573f"))
 	piso.set_shader_parameter("tinta", Color("#e9ebe8"))
-	piso.set_shader_parameter("relevo", Build.relief("mat_sintetico"))
+	piso.set_shader_parameter("relevo", Build.relief({"saibro": "mat_saibro", "grama": "grama"}.get(tipo, "mat_sintetico")))
+	piso.set_shader_parameter("superficie", ["dura", "saibro", "grama"].find(tipo))
+	if tipo == "saibro":
+		piso.set_shader_parameter("quadra", Color("#b0603a"))
+		piso.set_shader_parameter("fora", Color("#a4572f"))
+	elif tipo == "grama":
+		piso.set_shader_parameter("quadra", Color("#4c7a2c"))
+		piso.set_shader_parameter("fora", Color("#3c6a28"))
 	mi.material_override = piso
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	if tipo == "grama":
+		return      # grama não se pinta
 	# letreiros pintados atrás das linhas de fundo e nas laterais
 	for s: float in [-1.0, 1.0]:
 		_letra("JOGOS MUNDIAIS 2028", Vector3(0, 0.003, 17.9 if s > 0.0 else -16.4), 0.0, 1.05, Color(1, 1, 1, 0.80))
@@ -78,6 +90,17 @@ func quique(p: Vector3, v: Vector3) -> void:
 		_marcas = _marcas.slice(1)
 	piso.set_shader_parameter("marcas", _marcas)
 	piso.set_shader_parameter("n_marcas", _marcas.size())
+
+
+## O pé deslizou de a até b: no saibro fica o risco varrido, com o pó amontoado no fim.
+func risco(a: Vector3, b: Vector3) -> void:
+	if a.distance_to(b) < 0.25:
+		return
+	_riscos.append(Vector4(a.x, a.z, b.x, b.z))
+	if _riscos.size() > 20:
+		_riscos = _riscos.slice(1)
+	piso.set_shader_parameter("riscos", _riscos)
+	piso.set_shader_parameter("n_riscos", _riscos.size())
 
 
 # ------------------------------------------------------------------ arquibancada

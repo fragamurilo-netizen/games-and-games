@@ -32,7 +32,7 @@ static func warm_up(tq: PackedFloat32Array, arm: PackedFloat32Array, head: Packe
 					_: keep = keep and not limb and tq[i] < 0.66 and foot[i] < 0.6
 			if keep:
 				tris.append_array([v[idx[t]], v[idx[t + 1]], v[idx[t + 2]]])
-		_topo[kind] = _make(tris, tq, arm, xs, kind == "cima_s" or kind == "saia")
+		_topo[kind] = _make(tris, tq, arm, xs, kind == "cima_s" or kind == "saia", kind == "saia")
 		if kind.begins_with("cima"):
 			_topo[kind + REGATA] = _solta_axila(_topo[kind], tq)
 	_topo[GiBelt.TAG] = GiBelt.topology(_topo["cima_s"], RINGS)
@@ -87,7 +87,7 @@ static func _solta_axila(tp: Dictionary, tq: PackedFloat32Array) -> Dictionary:
 	return out
 
 
-static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFloat32Array, xs: PackedFloat32Array, extrude: bool) -> Dictionary:
+static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFloat32Array, xs: PackedFloat32Array, extrude: bool, saia := false) -> Dictionary:
 	# gaiola: vértices do molde usados e, se for o caso, anéis abaixo da borda
 	var id := {}
 	var cage := PackedInt32Array()       # índice no molde
@@ -188,6 +188,8 @@ static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFlo
 			var b := T[t + (k + 1) % 3]
 			m.append(eid[Vector2i(mini(a, b), maxi(a, b))])
 		F.append_array([T[t], m[0], m[2], m[0], T[t + 1], m[1], m[2], m[1], T[t + 2], m[0], m[1], m[2]])
+	# A saia acompanha metade do giro da coxa. A barra da camisa só um pouco: presa à perna, ela subia de lado como uma aba.
+	var coxa := 0.50 if saia else 0.24
 	# ossos e pesos, vizinhos em bytes para a placa de vídeo
 	var bo := PackedInt32Array()
 	var we := PackedFloat32Array()
@@ -200,7 +202,7 @@ static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFlo
 			# a barra puxada acompanha um pouco a coxa do seu lado
 			var side := 0.0
 			if ring[ri[r]] > 0:
-				side = 0.50 * smoothstep(0.0, 1.0, float(ring[ri[r]]) / RINGS) * smoothstep(0.02, 0.12, absf(xs[c]))
+				side = coxa * smoothstep(0.0, 1.0, float(ring[ri[r]]) / RINGS) * smoothstep(0.02, 0.12, absf(xs[c]))
 				var th := AthleteBody.Bn.COXA_E if xs[c] > 0.0 else AthleteBody.Bn.COXA_D
 				acc[th] = float(acc.get(th, 0.0)) + side * rw[r]
 			for k in 4:
@@ -341,6 +343,7 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 	var canvas := gi and not bool(o.get("dobok", false))
 	var gi_pants := belt and part == 1 and sleeve > 0.0 and not bool(o.get("dobok", false))
 	var broad := gi or style in [1, 2, 3]
+	var cz_cintura := float((L["hp_l"] as Vector3).z)
 	var size := _girth(P, arm, cage, L, part == 0, u) if slack > 0.0 and part != 2 else 0.0
 	var C := PackedVector3Array()
 	var c0 := PackedVector4Array()
@@ -627,9 +630,15 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 						if signf(pq.x) != signf(p.x) or absf(pq.x) < 0.004:
 							pq.x = signf(p.x) * 0.004
 						q = q.lerp(pq, smoothstep(0.06, -0.02, t))
-				# O cós tem volume e passa por fora da regata presa.
-				if tucked:
-					q += N[i] * (0.012 * u) * (1.0 - smoothstep(0.025, 0.10, absf(t - waist)))
+				# O elástico fecha na cintura: o cós encosta na regata presa, ou na pele, e o pano franzido abre dali para baixo
+				# até reencontrar o volume do quadril. Sem isso o calção virava um aro rígido em volta do tronco.
+				if slack > 0.0 and not satin and not gi_pants and winter == 0:
+					var abaixo := (waist - t) * torso / u
+					var cos_ := 1.0 - smoothstep(0.034, 0.115, abaixo)
+					var franze := smoothstep(0.030, 0.055, abaixo) * (1.0 - smoothstep(0.070, 0.150, abaixo))
+					var roda := atan2(p.z - cz_cintura, p.x)
+					q = q.lerp(p + N[i] * ((0.0088 if tucked else 0.0056) * u), cos_)
+					q += N[i] * u * slack * franze * (0.0024 + 0.0030 * sin(roda * 17.0) + 0.0016 * sin(roda * 29.0 + 1.3))
 				if satin:
 					# O elástico largo prende a cintura. O cetim abre em
 					# pregas sob o cós e forma uma bainha arredondada.
@@ -651,6 +660,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					var ribs := sin(20.0 * al2 + 89.0 * absf(p.x) / u + 12.0 * p.z / u)
 					q += N[i] * 0.0047 * u * slack * tube * ribs
 				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) * (1.0 if leg < 0.6 else 0.55) + 0.006 * smoothstep(0.16, 0.0, t)
+				if slack > 0.0 and not satin and not gi_pants and winter == 0:
+					free *= smoothstep(0.034, 0.120, (waist - t) * torso / u)
 				# No calção, a bainha é dupla mas acompanha a passada.
 				# A costura interna recebe menos vento e permanece junto da perna.
 				var edge := 1.0 - smoothstep(0.03, 0.16, absf(leg - al2))
@@ -687,7 +698,8 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 					# Pano solto não desenha o corpo: do cós ao gancho a frente é uma superfície só.
 					weight = smoothstep(-0.004, 0.034, p.z / u) * (1.0 - smoothstep(0.085, 0.172, absf(p.x) / u))
 					weight *= smoothstep(-0.26, -0.09, t) * (1.0 - smoothstep(0.16, 0.30, t))
-					depth += 0.004 * u * smoothstep(0.4, 1.0, slack)
+					# entre as coxas a frente recua: esticado de uma perna à outra, o pano não guarda volume no meio
+					depth += 0.004 * u * smoothstep(0.4, 1.0, slack) - 0.017 * u * exp(-pow(p.x / (0.052 * u), 2.0)) * smoothstep(0.14, 0.02, t)
 				else:
 					weight *= smoothstep(-0.18, -0.015, t) * (1.0 - smoothstep(0.06, 0.23, t))
 			else:
@@ -805,6 +817,18 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			# Transição contínua para preservar as pregas menores.
 			if gap > limit * 0.7:
 				q -= N[i] * u * (gap - limit * 0.7) * smoothstep(0.7 * limit, 1.6 * limit, gap) * 0.81
+		# O peso do pano fica nos ombros. Camisa e regata encostam no trapézio, na clavícula, no alto do peito e nas
+		# escápulas, e só se afastam do corpo daí para baixo, onde ele deixa de sustentá-las.
+		var pousa := 0.0
+		if part == 0 and slack > 0.0 and not canvas and winter == 0:
+			if arm[i] > 0.5:
+				pousa = (1.0 - smoothstep(0.10, 0.42, c1[r].x)) * smoothstep(-0.25, 0.35, N[i].y)
+			else:
+				pousa = maxf(smoothstep(0.66, 0.82, t), smoothstep(0.50, 0.62, t) * smoothstep(0.10, 0.50, N[i].y))
+			var gap := (q - p).dot(N[i])
+			var resta := (0.0030 + 0.0022 * slack * (1.0 - smoothstep(0.80, 0.93, t))) * u
+			q -= N[i] * maxf(gap - resta, 0.0) * pousa
+			free *= 1.0 - 0.90 * pousa
 		# Margem de contato calculada na normal do corpo, inclusive
 		# quando a curva da peça aponta em outra direção. A bainha
 		# justa continua apoiada e o tecido solto mantém seu volume.
@@ -813,10 +837,11 @@ static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L:
 			safety += 0.0017 + 0.0023 * (1.0 - smoothstep(0.0, 0.12, absf(c1[r].x - sleeve)))
 		elif part == 0 and sleeve < 0.0:
 			var armhole := smoothstep(0.46, 0.75, absf(c0[r].x)) * smoothstep(0.59, 0.77, t)
-			safety += 0.0043 * armhole
+			safety += 0.0043 * armhole * (1.0 - pousa)
 			free *= 1.0 - 0.67 * armhole
 		elif part == 1:
 			safety += 0.0021 * (1.0 - smoothstep(0.0, 0.16, absf(c1[r].y - 0.495)))
+		safety = lerpf(safety, 0.0030, pousa)
 		var base := (q - p).dot(N[i])
 		q += N[i] * (maxf(0.0, safety * u - base) + extra)
 		C[r] = q

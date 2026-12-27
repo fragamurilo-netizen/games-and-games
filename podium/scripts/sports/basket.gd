@@ -138,6 +138,7 @@ func _venue() -> void:
 		Stage.sky(self, "interno", 40.0)
 		Stage.arena(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
 		QuadraBasquete.arena(self, HW, HL)
+		mascotes_em(Vector3(HW + 2.6, 0, -HL - 1.8), Vector3(0, 0, -4))
 		_luz_da_quadra.call_deferred()
 		preload("res://scripts/venue/perimeter.gd").court(self, HW+4.0, HL+4.0)
 	var it: Array = [["r", -HW, -HL, HW, 0.0 if half else HL]]

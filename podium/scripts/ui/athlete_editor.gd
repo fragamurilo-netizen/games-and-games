@@ -114,6 +114,7 @@ var picking := false               # grade com todas as opções do campo
 var pick_i := 0
 var _pick_keep := {}
 var _pick_kind := ""
+var _photos := {}                  # retratos dos cortes e das barbas já abertos
 var erasing := false               # pergunta antes de apagar uma ficha
 var zoom_free := 0.0               # aproximação fina, em torno do plano escolhido
 var country := ""
@@ -789,7 +790,21 @@ func _orbit(g: Node, dt: float) -> void:
 
 
 func _pick_cols() -> int:
-	return 8 if _is_color(str(rows()[row][1])) else 3
+	var path := str(rows()[row][1])
+	return 8 if _is_color(path) else (5 if _is_photo(path) else 3)
+
+
+## Cabelo e barba se escolhem pela foto (tools/fotos_cabelo.gd).
+func _is_photo(path: String) -> bool:
+	return path.get_slice(".", path.count(".")) in ["cabelo", "barba_tipo"]
+
+
+func _photo(path: String, id: String) -> Texture2D:
+	var name_ := ("barba_" + (id if id != "" else "sem")) if path.ends_with("barba_tipo") else "%s_%s" % [draft["sexo"], id]
+	if not _photos.has(name_):
+		var file := "res://assets/ui/cortes/%s.jpg" % name_
+		_photos[name_] = load(file) if ResourceLoader.exists(file) else null
+	return _photos[name_]
 
 
 func _is_color(path: String) -> bool:
@@ -965,6 +980,9 @@ func _draw_picker(h: Hud, r: Rect2, s: float) -> void:
 	var top := r.position.y + 40*s
 	var cw := r.size.x / cols
 	var color := _is_color(str(field[1]))
+	if _is_photo(str(field[1])):
+		_draw_photos(h, Rect2(r.position.x, top, r.size.x, r.size.y - 40*s), field, cfg, s)
+		return
 	var ch := minf(78.0*s if color else 50.0*s, (r.size.y - 46*s) / lines)
 	for i in keys.size():
 		var cell := Rect2(r.position.x + cw*(i%cols), top + ch*(i/cols), cw, ch).grow(-2.5*s)
@@ -983,6 +1001,35 @@ func _draw_picker(h: Hud, r: Rect2, s: float) -> void:
 			continue
 		h.slab(cell, WHITE if on else Color(Brand.INK2, 0.85), 8*s)
 		h.text(cell.get_center(), str(cfg[keys[i]]), minf(21*s, ch*0.62), INK if on else WHITE, "texto_forte", 0, 0, cell.size.x - 12*s)
+
+
+## Retratos em cinco colunas. A grade rola com a escolha, sempre com linhas inteiras.
+func _draw_photos(h: Hud, r: Rect2, field: Array, cfg: Dictionary, s: float) -> void:
+	var keys := cfg.keys()
+	var cols := _pick_cols()
+	var lines := ceili(keys.size() / float(cols))
+	var trilho := 12*s
+	var cw := (r.size.x - trilho) / cols
+	var foto := cw - 10*s
+	var ch := foto + 32*s
+	var cabem := maxi(1, int(r.size.y / ch))
+	var primeira := clampi(pick_i / cols - cabem / 2, 0, maxi(0, lines - cabem))
+	for i in range(primeira * cols, mini(keys.size(), (primeira + cabem) * cols)):
+		var cell := Rect2(r.position + Vector2(cw * (i % cols), ch * (i / cols - primeira)), Vector2(cw, ch)).grow(-2.5*s)
+		var on := i == pick_i
+		h.clickables.append([cell, "op%d" % i])
+		h.slab(cell, GOLD if on else Color(Brand.INK2, 0.85), 8*s)
+		var quadro := Rect2(cell.position + Vector2(2.5, 2.5)*s, Vector2.ONE * foto)
+		var tex := _photo(str(field[1]), str(keys[i]))
+		if tex != null:
+			h.draw_texture_rect(tex, quadro, false, Color.WHITE if on else Color(0.93, 0.93, 0.93))
+		else:
+			h.draw_rect(quadro, INK)
+		h.text(Vector2(cell.get_center().x, quadro.end.y + 13*s), str(cfg[keys[i]]), 18*s, INK if on else WHITE, "texto_forte", 0, 0, cell.size.x - 8*s)
+	if lines > cabem:
+		var barra := Rect2(r.end.x - 5*s, r.position.y + 3*s, 4*s, cabem * ch - 6*s)
+		h.draw_rect(barra, Color(WHITE, 0.14))
+		h.draw_rect(Rect2(barra.position + Vector2(0, barra.size.y * primeira / lines), Vector2(barra.size.x, barra.size.y * cabem / lines)), GOLD)
 
 
 func _fitness(h: Hud, spec: Dictionary, x: float, width: float, s: float) -> void:

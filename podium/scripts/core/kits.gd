@@ -180,7 +180,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			# ao levantar o joelho na bandeja e na arrancada.
 			sp.merge({"folga_cima": 1.02 if not fem else 0.80, "folga_baixo": 1.30 if not fem else 1.12}, true)
 			k.merge({"top_sleeve": -1.0, "top_hem": 0.285, "tela": 1.0, "elastico": 1.0, "top_neck": Vector4(0.135, 0.46, 0.41, 0.78),
-				"top_pattern": 0, "design": Cut.BASKETBALL, "trim_w": 0.014, "tucked": true, "bot_leg": 0.405 if not fem else 0.35, "bot_waist": 0.3, "bot_pattern": 20,
+				"top_pattern": 0, "design": Cut.BASKETBALL, "trim_w": 0.014, "tucked": true, "bot_leg": 0.432 if not fem else 0.375, "bot_waist": 0.325, "bot_pattern": 20,
 				"number": number(p["num"], 3), "sock": [0.17, 0.23, 0.27][posmod(int(p["num"]), 3)], "code": code(cod, 1)}, true)
 		"volei":
 			sp.merge({"folga_cima": 0.66 if not fem else 0.25, "folga_baixo": 0.92 if not fem else 0.0}, true)
@@ -353,6 +353,17 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		k["team_primary"] = Person.col(cod, 0)
 		k["team_secondary"] = Person.col(cod, 1)
 		k["team_style"] = {"BRA": 0, "USA": 1, "ITA": 2, "JPN": 3, "FRA": 4, "GER": 5}.get(cod, posmod(hash("escudo:" + cod), 6))
+	if kind in ["basquete", "volei", "futebol", "goleiro", "rugby", "hoquei", "beisebol"] and not beach_soccer:
+		# sobrenome acima do número nas costas; na regata do basquete, o país por extenso no peito
+		var costas := Letreiro.tira(str(p.get("sobrenome", "")))
+		var peito := Letreiro.tira(Letreiro.pais(cod)) if kind == "basquete" else [null, 0.0]
+		k["nome_prop"] = Vector2(float(peito[1]), float(costas[1]))
+		if costas[0] != null:
+			k["nome_costas"] = costas[0]
+		if peito[0] != null:
+			k["nome_peito"] = peito[0]
+	else:
+		k["nome_prop"] = Vector2.ZERO
 	Extras.headwear(sp, kind, p)
 	sp["stud_allowed"] = kind in ["atletismo", "fundo", "arremesso", "tenis", "golfe", "tecnico"]
 	k.merge(Extras.pick(kind, p), false)

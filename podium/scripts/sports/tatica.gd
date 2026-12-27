@@ -170,6 +170,9 @@ func pensa(m: Mover) -> Dictionary:
 		var risco := 1.0 if modo == "arma" else 0.62
 		if rng.randf() < quer and (float(o[2]) > risco or pr > 0.72):
 			return {"acao": "passa", "alvo": alvo, "alto": float(o[2]) < 1.0 and rng.randf() < 0.45}
+	# salão e areia: no mano a mano vale partir para cima antes de ser apertado
+	if g.ginga != null and modo != "arma" and pr > 0.22 and float(m.data["cool"]) <= 0.0 and rng.randf() < 0.30 * g.action_skill(m, "conducao"):
+		return {"acao": "finta"}
 	if pr > 0.6 and rng.randf() < g.drib * g.skill(m) * (0.30 if modo == "arma" else 0.9):
 		return {"acao": "finta"}
 	# infiltração: vai para cima com espaço, no corta-luz ou quando o tempo aperta

@@ -288,7 +288,7 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		# O arco entre os cantos da boca se abre suavemente nas laterais.
 		# A linha inteira acompanha a largura, inclusive o lábio inferior.
 		d.x += side * 1.55 * mouth_arc
-		d.y += 0.55 * mouth_arc
+		d.y += 1.05 * mouth_arc
 		# Desenha os dois picos do arco do cupido acima da linha da boca.
 		# Os cantos sobem juntos para que os lábios continuem selados.
 		var bow := Vector2((x - 0.005) / 0.004, (low - 0.006) / 0.005)

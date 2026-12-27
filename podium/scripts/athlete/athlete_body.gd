@@ -1016,12 +1016,14 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var nz := float(L["neck_z"])
 	var ab := Vector3((L["sh_l"] as Vector3).z - nz, (L["el_l"] as Vector3).z - nz, (L["wr_l"] as Vector3).z - nz)
 	var ap := Vector3((L["hp_l"] as Vector3).z - nz, (L["kn_l"] as Vector3).z - nz, (L["an_l"] as Vector3).z - nz)
-	skin.set_shader_parameter("eixo_braco", ab)
-	skin.set_shader_parameter("eixo_perna", ap)
 	var ax := Vector3((L["sh_l"] as Vector3).x, (L["el_l"] as Vector3).x, (L["wr_l"] as Vector3).x)
 	var lx := Vector3((L["hp_l"] as Vector3).x, (L["kn_l"] as Vector3).x, (L["an_l"] as Vector3).x)
-	skin.set_shader_parameter("arm_axis_x", ax)
-	skin.set_shader_parameter("leg_axis_x", lx)
+	for m: ShaderMaterial in [skin] + kits:
+		m.set_shader_parameter("eixo_braco", ab)
+		m.set_shader_parameter("eixo_perna", ap)
+		m.set_shader_parameter("arm_axis_x", ax)
+		m.set_shader_parameter("leg_axis_x", lx)
+		m.set_shader_parameter("ombro_m", L["sh_x"])
 	var frame: Dictionary = spec.get("porte", {})
 	var traits: Dictionary = spec.get("genes", {})
 	var phase := float(spec.get("retrato", {}).get("fase", 0.0))
@@ -1037,9 +1039,6 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 			1.0 + 1.8 * float(frame.get("quadriceps", 0.0)),
 			1.0 + 1.6 * float(frame.get("extensores", 0.0)),
 			1.0 + 1.45 * float(frame.get("panturrilha", 0.0)))
-		for m: ShaderMaterial in kits:
-			m.set_shader_parameter("eixo_braco", ab)
-			m.set_shader_parameter("eixo_perna", ap)
 		# Peças de compressão diminuem o movimento secundário. Pele e tecido
 		# usam exatamente a mesma resposta, inclusive na borda de cada peça.
 		var ease := Vector2(float(spec.get("folga_cima", 0.0)), float(spec.get("folga_baixo", 0.0))).clampf(0.0, 1.0)
@@ -1049,12 +1048,13 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 			m.set_shader_parameter("massa", mass)
 			m.set_shader_parameter("arm_axis_x", ax)
 			m.set_shader_parameter("leg_axis_x", lx)
-			m.set_shader_parameter("ombro_m", L["sh_x"])
 			m.set_shader_parameter("volume", shape.clampf(0.75, 1.25))
 	for kit in kits:
 		kit.set_shader_parameter("dobras", Build.relief("dobras"))
 		kit.set_shader_parameter("malha", Build.relief("malha"))
 		kit.set_shader_parameter("seed", fmod(float(spec.get("altura", 1.75)) * 37.7, 1.0))
+	skin.set_shader_parameter("meia_perna", Build.relief("tecido_jersey"))
+	skin.set_shader_parameter("meia_punho", Build.relief("tecido_canelado"))
 	skin.set_shader_parameter("folgas", Vector2(clampf(float(spec.get("folga_cima", 0.0)) * 1.5, 0.0, 1.0), clampf(float(spec.get("folga_baixo", 0.0)) * 1.5, 0.0, 1.0)))
 	skin.set_shader_parameter("pele_fina", Build.relief("pele_fina"))
 	skin.set_shader_parameter("pele_zonas", texture("pele_zonas"))
@@ -1167,7 +1167,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
 					# sobrancelha mais cheia ou mais fina, de pessoa para pessoa
 					m = m.duplicate()
-					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(1.46, 2.24, float(spec["sobrancelha"])))
+					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(0.72, 1.35, float(spec["sobrancelha"])) * (1.55 if "fina" in str(sf["mat"]) else 1.0))
 		if m is ShaderMaterial and int(sf["fmt"]) >> Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT & 7 != 0:
 			FineHead.setup(m)
 		mesh.surface_set_material(k, m)
@@ -1341,6 +1341,14 @@ static func banhista(b: Dictionary, on: bool, kit: Dictionary) -> void:
 
 ## Aplica um uniforme (parâmetros dos shaders athlete_*).
 static func dress(b: Dictionary, kit: Dictionary) -> void:
+	if kit.has("design"):
+		# camisa e regata de jogo em malha com furinhos, calção em sarja de microfibra, compressão em jersey
+		var jogo := float(kit.get("tela", 0.0)) > 0.0
+		var solto := float(kit.get("elastico", 0.0)) > 0.0
+		var basquete := int(kit["design"]) == Kits.Cut.BASKETBALL
+		var panos := ["furos" if jogo else "jersey", "jersey" if not solto else ("furos" if basquete else "sarja"), "jersey"]
+		for i in 3:
+			(b["kits"][i] as ShaderMaterial).set_shader_parameter("tecido", Build.relief("tecido_" + str(panos[i])))
 	for key: String in kit:
 		if key.begins_with("shoe_"):
 			(b["shoe"] as ShaderMaterial).set_shader_parameter(key.substr(5), kit[key])

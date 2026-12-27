@@ -985,7 +985,7 @@ static func oar(c: Color) -> Node3D:
 # ------------------------------------------------------------------ bolas e raquetes
 
 const BALLS := {
-	"futebol": [0.11, "#f6f6f8", "#1b1f33"], "handebol": [0.092, "#f0c030", "#2457c8"], "basquete": [0.121, "#d9772e", "#2a1a12"], "volei": [0.105, "#ffd23d", "#2457c8"], "praia": [0.105, "#ffd23d", "#f6f6f8"],
+	"futebol": [0.11, "#f6f6f8", "#1b1f33"], "handebol": [0.092, "#f0c030", "#2457c8"], "basquete": [0.121, "#c4602a", "#1d1410"], "volei": [0.105, "#ffd23d", "#2457c8"], "praia": [0.105, "#ffd23d", "#f6f6f8"],
 	"polo": [0.11, "#ffd23d", "#e8a820"], "tenis": [0.034, "#d8f23a", "#f4f8d0"], "mesa": [0.02, "#ffffff", "#f4f4f4"], "squash": [0.021, "#14161c", "#ffe23d"], "beisebol": [0.037, "#f8f6f0", "#c8202c"],
 	"softbol": [0.049, "#dff03a", "#c8202c"], "cricket": [0.036, "#f4f2ee", "#c8202c"], "golfe": [0.0215, "#ffffff", "#e8e8ec"], "hoquei": [0.037, "#ffe23d", "#ffe23d"], "lacrosse": [0.032, "#ffffff", "#e8e8ec"],
 }
@@ -1047,7 +1047,9 @@ static func ball(kind: String, k := 1.0) -> MeshInstance3D:
 	var c2 := Color(str(d[2]))
 	if kind == "polo":
 		c2 = Color("#1c1c22")
-	return _ball_node(kind, int(BALL_TIPO.get(kind, 7)), Color(str(d[1])), c2, Color("#f6f6f2"), float(d[0]) * k, Vector3.ONE,
+	# o basquete tem gomos creme; a de polo é toda da mesma cor
+	var c3 := Color({"basquete": "#dfbf8a", "polo": str(d[1])}.get(kind, "#f6f6f2"))
+	return _ball_node(kind, int(BALL_TIPO.get(kind, 7)), Color(str(d[1])), c2, c3, float(d[0]) * k, Vector3.ONE,
 		float({"mesa": 0.35, "lacrosse": 0.6, "futebol": 0.4, "volei": 0.5, "praia": 0.55}.get(kind, 0.45)))
 
 

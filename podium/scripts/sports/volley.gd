@@ -236,6 +236,7 @@ func _court_hall() -> void:
 	QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(9, 18), Vector3(0, 0.006, 0), {"col": Color("#e2703a"), "col2": Color("#da6a35"), "brilho": 0.72}))
 	QuadraBasquete.letreiro(self, 4.5, 9.0, 2.1, 0.85)
 	QuadraBasquete.luz_depois(self)
+	mascotes_em(Vector3(-8.6, 0, -11.6), Vector3(0, 0, -1))
 	Stage.lines(self, [["r", -4.5, -9, 4.5, 9], ["l", -4.5, 0, 4.5, 0], ["l", -4.5, -3, 4.5, -3], ["l", -4.5, 3, 4.5, 3]], 0.05, Color.WHITE, 0.012)
 
 
@@ -1166,7 +1167,7 @@ func _play_ball() -> void:
 					bp = _bpos(tn)
 					_dig()
 			"set":
-				_prep(tn - tb, _set_keys)
+				_prep(tn - tb, _set_keys if not nx.has("salva") else _dig_keys)
 				if tb >= tn:
 					bp = _bpos(tn)
 					_lift()
@@ -1329,9 +1330,9 @@ func _dig() -> void:
 	if q < 0.10:
 		# espirrou para fora
 		var a := rng.randf_range(-1, 1)
-		_launch(bp, Vector3(signf(a) * (HW + 2.0 + absf(a)), 0.11, bp.z * 0.8), 1.2)
+		_launch(bp, Vector3(signf(a) * (HW + 1.6 + 1.6 * absf(a)), 0.11, bp.z * 0.8 + W(s, Vector2(0, rng.randf_range(0.0, 3.0))).z), rng.randf_range(1.25, 1.75))
 		out = true
-		nx = {}
+		_salva(s, last_i)
 		return
 	if q < 0.24 and rng.randf() < 0.45:
 		# passe estourado: a bola volta de graça para o outro lado
@@ -1355,6 +1356,37 @@ func _dig() -> void:
 	_shape("ataque%d" % s)
 
 
+## Bola espirrada para fora ainda vive: o companheiro que chega a tempo corre além da linha e a devolve para o alto.
+## Sem ninguém no alcance, ela cai e o ponto acaba.
+func _salva(s: int, quem: int) -> void:
+	nx = {}
+	var tc := _descending(0.55)
+	var onde := _bpos(tc)
+	if absf(onde.x) > HW + 4.2 or absf(onde.z) > HL + 4.5 or signf(onde.z) != (1.0 if s == 0 else -1.0):
+		return
+	var melhor := 0.34
+	var i_ := -1
+	for i in N:
+		if i == quem:
+			continue
+		var folga := _arrival(M[s][i], onde) - (tc - tb)
+		if folga < melhor:
+			melhor = folga
+			i_ = i
+	if i_ < 0 or s == 1 and rng.randf() > 0.42 + 0.42 * lv():
+		return
+	var m: Mover = M[s][i_]
+	m.release()
+	m.top = 7.4
+	nx = {"kind": "set", "s": s, "i": i_, "t": tc, "pos": onde, "hard": 0.0, "pq": 0.10, "salva": true, "folga": melhor}
+	last = s
+	press_t = -9.0
+	note("buscando a bola %d d=%.1f" % [s, m.dist(onde)])
+	if s == 0:
+		hud.pop("AINDA DÁ! CORRE!", Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.25), 0.9)
+	slow = 0.86
+
+
 ## A componente dominante separa meio, ponta, saída e ataque do fundo.
 static func _set_choice(aim: Vector2) -> int:
 	if aim.length_squared() < 0.0625:
@@ -1373,6 +1405,20 @@ func _lift() -> void:
 	var ch := 1
 	var tip := false
 	var alta := false
+	var salva: bool = nx.get("salva", false)
+	if salva:
+		slow = 1.0
+		var tempo := _timing(0.52) if s == 0 else 1.0
+		if d > 1.75 or tempo < 0.0 and dif > 0:
+			nx = {}          # não chegou: a bola cai
+			return
+		out = false
+		desviou = false
+		cheer(0.95)
+		rally += 1
+		hud.pop("QUE BUSCA!", Hud.GOLD if s == 0 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.27), 1.0)
+		note("salvou %d" % s)
+		report.tally("Bolas salvas fora da quadra", s)
 	# o passe decide o cardápio: A tudo, B sem bola rápida, C só bola alta na ponta ou na saída
 	grade = "A" if pq >= 0.68 else ("B" if pq >= 0.40 else "C")
 	var L := lv()
@@ -1408,7 +1454,7 @@ func _lift() -> void:
 		elif grade == "C":
 			if ch in [2, 4, 6]:
 				ch = 1
-			if s == 0 and not alta:
+			if s == 0 and not alta and not salva:
 				hud.pop("PASSE C: SÓ BOLA ALTA", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.24), 0.9)
 			alta = true
 		# ataque de segunda só para quem está na rede
@@ -1470,6 +1516,10 @@ func _lift() -> void:
 	if alta:
 		T = 1.65
 		q = minf(q + 0.08, 1.0)
+	if salva:
+		# de longe só dá para mandar alto: o ataque sai de trás da linha de três metros
+		T = 2.0
+		hy = 3.3 if not beach else 2.2
 	var tp := W(s, Vector2(hx + rng.randfn(0, 0.5) * (1.0 - q), hy + (1.0 - q) * rng.randf_range(0.1, 1.5)))
 	tp.y = HC * lerpf(0.93, 1.0, q)
 	if beach and wind != Vector3.ZERO:
@@ -1617,9 +1667,17 @@ func _approach(left: float) -> void:
 			b["on"] = true
 			bm.hands = 2
 			var height := 0.62 if ev["sexo"] == "m" else 0.52
+			# quem salta escolhe o lado: o corpo viaja no ar e as mãos fecham a paralela ou a diagonal
+			var lado := Ctl.dir.x if o == 0 and b["k"] == 0 else 0.0
+			if o == 1:
+				lado = clampf((pos.x - bm.p.x) * 1.6 + defense_read.x * signf(pos.x) * 0.5, -1.0, 1.0) * lv()
+			b["lado"] = lado
+			b["invade"] = o == 0 and b["k"] == 0 and Ctl.dir.y > 0.55
 			bm.leap(height, maxf(tc, sqrt(height / 4.9)))
 			bm.act(_block_keys, 0.0)
 			bm.freeze = true
+			if absf(lado) > 0.2:
+				bm.v.x = clampf(bm.v.x * 0.4 + lado * 1.25, -2.2, 2.2)
 
 
 func _attack_depth(kd: String, aim: float) -> float:
@@ -1727,6 +1785,7 @@ func _attack() -> void:
 	if not lift and _tape(s, q, 0.43 if kd == "x" else 0.32):
 		return
 	_lift_over()
+	fl["kd"] = kd
 	if not lift:
 		_radar("Ataque")
 	var landing := _bpos(float(fl["T"]))
@@ -1746,6 +1805,8 @@ func _attack() -> void:
 				continue
 			var blocker: Mover = b["m"]
 			var reach := blocker.a.height() * 1.27 + (0.62 if ev["sexo"] == "m" else 0.52) - 4.9 * delta * delta
+			if b.get("invade", false):
+				reach -= 0.07        # mãos do outro lado da rede: fecha mais e alcança menos
 			if at_net.y > reach + 0.11:
 				continue
 			var dd := absf(blocker.p.x - xc)
@@ -1761,8 +1822,13 @@ func _attack() -> void:
 				if b["on"] and b != hitb and absf((b["m"] as Mover).p.x - xc) < 1.3:
 					more += 1
 			pb *= 1.0 + 0.16 * more
+			if hitb.get("invade", false):
+				pb *= 1.14
 			if rng.randf() < pb:
-				nx = {"kind": "bloqueio", "s": o, "m": hitb["m"], "t": cross_time, "tim": tim}
+				# mirar por fora da mão de quem bloqueia é o jeito de usar o bloqueio
+				var fora := signf(ax) == signf(xc) and absf(ax) > 0.66 and absf(xc) > 1.6
+				nx = {"kind": "bloqueio", "s": o, "m": hitb["m"], "t": cross_time, "tim": tim + (0.18 if hitb.get("invade", false) else 0.0),
+					"usa": clampf((q - 0.42) * 0.9, 0.0, 0.46) if fora else 0.0}
 				return
 	if lift and o == 0:
 		hud.pop("LARGADA!" if kd == "b" else "POR CIMA!", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.26), 0.7)
@@ -1799,10 +1865,11 @@ func _blocked(o: int, m: Mover, xc: float, tim: float) -> void:
 	var edge := clampf((xc - m.p.x) / 0.62, -1.0, 1.0)
 	var incoming := _velocity(float(nx["t"]))
 	var sg := 1.0 if o == 0 else -1.0
+	var usa := float(nx.get("usa", 0.0))
 	Sfx.play("soco", 1.0, 0.75)
 	bp.z = 0.02 * sg
 	last_i = m.data["i"]
-	if r < 0.57 + 0.2 * tim - 0.17 * absf(edge):
+	if r < 0.57 + 0.2 * tim - 0.17 * absf(edge) - usa:
 		# ponto de bloqueio, com chance de cobertura
 		last = o
 		var T := _rebound(_wall(incoming, edge, tim))
@@ -1812,7 +1879,7 @@ func _blocked(o: int, m: Mover, xc: float, tim: float) -> void:
 		cheer(0.8)
 		_receive(1 - o, 1.0)
 		note("bloqueio %d" % o)
-	elif r < 0.86:
+	elif r < 0.86 - usa:
 		# amortecida: sobe do lado de quem bloqueou
 		var L := Vector3(xc + rng.randf_range(-1.5, 1.5), 0.11, sg * rng.randf_range(3.0, 6.5))
 		last = 1 - o
@@ -1825,8 +1892,10 @@ func _blocked(o: int, m: Mover, xc: float, tim: float) -> void:
 		last = o
 		out = true
 		desviou = true
-		_launch(bp, Vector3(side * (HW + rng.randf_range(1.0, 2.6)), 0.11, sg * rng.randf_range(0.5, 5.0)), 0.8)
-		nx = {}
+		_launch(bp, Vector3(side * (HW + rng.randf_range(1.4, 3.4)), 0.11, sg * rng.randf_range(0.5, 6.0)), rng.randf_range(0.85, 1.35))
+		hud.pop("EXPLOROU O BLOQUEIO!", Hud.GOLD if o == 1 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.27), 0.9)
+		note("explorou o bloqueio %d" % o)
+		_salva(o, -1)
 
 
 func _floor() -> void:
@@ -1874,7 +1943,11 @@ func _floor() -> void:
 		report.tally("Erros de saque", server)
 	if rally + extra_contacts >= 6:
 		report.tally("Ralis vencidos com 6 ou mais toques", w)
-	var txt := "ACE!" if ace else ("FORA" if out else ("PONTO!" if w == 0 else "PONTO DELES" if ev["sexo"] == "m" else "PONTO DELAS"))
+	var cravou: bool = not out and last == w and str(fl.get("kd", "")) in ["a", "x"] and absf(bp.z) < 3.4
+	if cravou:
+		cam.shake = maxf(cam.shake, 0.30)
+		report.tally("Bolas cravadas", w)
+	var txt := "CRAVOU!" if cravou else "ACE!" if ace else ("FORA" if out else ("PONTO!" if w == 0 else "PONTO DELES" if ev["sexo"] == "m" else "PONTO DELAS"))
 	hud.pop(txt, Hud.GOLD if w == 0 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.36), 1.4)
 	note("ponto %d (%s) rali %d placar %s" % [w, txt, rally, pts])
 	cheer(clampf(0.45 + rally * 0.05, 0.4, 1.0) if w == 0 else 0.4)
@@ -2001,6 +2074,9 @@ func _guide(_dt: float) -> void:
 			m.go(g, sp)
 		if s == 0:
 			ring_u = 1.0 - left / 0.75
+			if nx.has("salva"):
+				ring_lab = "SALVA!"
+				return
 			ring_lab = "PASSE" if kd == "dig" and float(nx["hard"]) < 0.3 else ("DEFESA" if kd == "dig" else "LEVANTE")
 			if nx.get("dive", false):
 				ring_lab = "PEIXINHO"

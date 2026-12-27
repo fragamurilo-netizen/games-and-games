@@ -1,3 +1,59 @@
+uniform sampler2D meia_perna : filter_linear_mipmap_anisotropic, repeat_enable;   // jersey, fio modelado
+uniform sampler2D meia_punho : filter_linear_mipmap_anisotropic, repeat_enable;   // canelado 2 x 2
+const float VOLTAS = 25.0;       // repetições da trama em volta da canela: as colunas da máquina não mudam, só esticam
+
+// Tricô de verdade em volta da perna. Punho canelado de elastano, perna em malha lisa, listras com o degrau das
+// fileiras e pano que escorrega e junta dobras no tornozelo. altura: relevo em metros. trama: normal do fio e força.
+void meia(inout vec3 c, inout float rough, inout float skin, vec3 pos, inout float altura, inout vec4 trama, inout vec2 uv) {
+	float ds = c1.w < -0.5 ? 1.0 : (c1.y - (1.0 - sock)) * limbs_m;
+	if (ds <= 0.0) {
+		// a pele ao lado do punho: aperto do elástico e a sombra da borda
+		c *= 1.0 - 0.34 * exp(ds / 0.0028) * step(-0.02, ds);
+		return;
+	}
+	float v = c1.y;
+	vec2 osso = v < 0.5 ? mix(vec2(eixo_perna.x, leg_axis_x.x), vec2(eixo_perna.y, leg_axis_x.y), v * 2.0)
+		: mix(vec2(eixo_perna.y, leg_axis_x.y), vec2(eixo_perna.z, leg_axis_x.z), min(v * 2.0 - 1.0, 1.0));
+	vec2 lado = vec2(c0.y - osso.x, abs(c0.x) * ombro_m - osso.y);
+	float volta = atan(-lado.y, -lado.x) / 6.28318;       // a emenda fica na face de dentro, atrás
+	uv = vec2(volta * VOLTAS, ds * 70.0);
+	vec2 gx = dFdx(uv), gy = dFdy(uv);
+	gx.x -= VOLTAS * round(gx.x / VOLTAS);
+	gy.x -= VOLTAS * round(gy.x / VOLTAS);
+	float px = max(length(dFdx(pos)), length(dFdy(pos)));
+	float alto_punho = mix(0.032, 0.046, smoothstep(0.2, 0.4, sock));
+	float punho = 1.0 - smoothstep(alto_punho - 0.0008, alto_punho + 0.0008, ds);
+	vec4 liso = textureGrad(meia_perna, uv, gx, gy);
+	vec4 cane = textureGrad(meia_punho, uv, gx, gy);
+	vec4 fio = mix(liso, cane, punho);
+	// listras de jacquard: a cor só muda no fim de uma fileira de laçadas
+	float fileira = floor(ds * 70.0 * 26.0) / (70.0 * 26.0);
+	float dl = mix(fileira, ds, smoothstep(0.0003, 0.0010, px));
+	float aa = max(px * 0.7, 0.00012);
+	float pin = abs(dl - alto_punho - 0.016);
+	float faixa = (1.0 - smoothstep(0.0045 - aa, 0.0045 + aa, pin)) + (1.0 - smoothstep(0.0016 - aa, 0.0016 + aa, abs(pin - 0.0095)));
+	c = mix(sock_col, trim_col, faixa * smoothstep(0.14, 0.2, sock));
+	// entre as laçadas aparece o avesso, mais escuro; na panturrilha o fio estica e clareia
+	float perto = 1.0 - smoothstep(0.0008, 0.0034, px);
+	c *= mix(0.92, 0.30 + 0.78 * fio.a, 0.35 + 0.65 * perto);
+	float estica = gomo(v, 0.655, 0.10);
+	c = mix(c, c * 0.90 + 0.05, 0.5 * estica * (1.0 - punho));
+	// dobras: o pano sobra acima do calçado e atrás do tornozelo
+	float sobra = smoothstep(0.76, 0.90, v) * (1.0 - punho) * (1.0 - smoothstep(0.975, 1.0, v));
+	float ang = volta * 6.28318;
+	float onda = ds * 205.0 + 0.9 * sin(ang + 0.7) + 0.55 * sin(2.0 * ang + ds * 31.0);
+	float dobra_ = pow(0.5 + 0.5 * cos(onda), 1.7) * (0.55 + 0.45 * sin(ang * 1.5 + ds * 60.0));
+	c *= 1.0 - 0.20 * sobra * (1.0 - dobra_) * (0.5 + 0.5 * sin(ang + 2.0));
+	// borda dobrada do punho, com o elástico marcado
+	float borda = 1.0 - smoothstep(0.0016, 0.0044, ds);
+	float emenda = exp(-pow((ds - alto_punho) / 0.0011, 2.0));
+	c *= 1.0 - 0.16 * emenda;
+	altura = 0.0014 * sobra * dobra_ + 0.0011 * punho + 0.0009 * borda - 0.0006 * emenda;
+	trama = vec4(fio.rgb, 0.85 * perto);
+	rough = 0.93;
+	skin = 0.0;
+}
+
 // Acabamento das peças coladas à pele. Posições do molde em metros,
 // antes de dobrar a mão e girar a cabeça.
 void accessories(inout vec3 c, inout float rough, inout float skin, float scalp_mask) {
@@ -10,25 +66,6 @@ void accessories(inout vec3 c, inout float rough, inout float skin, float scalp_
 			c = mix(cap_col, trim_col, 0.92 * lip);
 			c *= 1.0 - 0.18 * seam;
 			rough = 0.34 + 0.08 * lip;
-			skin = 0.0;
-		}
-	}
-	if (sock > 0.0 && c0.z < 0.5) {
-		float ds = c1.w < -0.5 ? 1.0 : (c1.y - (1.0 - sock)) * limbs_m;
-		if (ds > 0.0) {
-			float edge = 1.0 - smoothstep(0.033, 0.036, ds);
-			float weave = (c0.x * 0.19 + c0.y + 0.0011 * sin(ds * 113.0)) * 1580.0;
-			float focus = 1.0 - smoothstep(1.1, 3.1, fwidth(weave));
-			float ribs = (0.72 * sin(weave) + 0.28 * sin(weave * 2.0 + 0.8)) * focus;
-			float pin = abs(ds - 0.019);
-			float trim = 1.0 - smoothstep(0.0030, 0.0040, pin);
-			trim += 1.0 - smoothstep(0.00095, 0.0018, abs(pin - 0.009));
-			float fold = 1.0 - smoothstep(0.0009, 0.0036, abs(ds - 0.036));
-			float crosswise = cos(ds * 2070.0 + sin(weave)) * focus;
-			float tension = 0.077 * cos(ds * 233.0 + 0.89 * sin(c0.x * 10.0)) * smoothstep(0.76,0.96,c1.y);
-			c = mix(sock_col, trim_col, trim) * (0.95 - edge * 0.08 + (0.093 + 0.075 * edge) * ribs);
-			c *= 1.0 - 0.22 * fold + tension + 0.063 * crosswise;
-			rough = 0.89 + ribs * 0.048;
 			skin = 0.0;
 		}
 	}

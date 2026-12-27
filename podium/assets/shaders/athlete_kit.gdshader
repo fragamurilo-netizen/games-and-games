@@ -12,6 +12,8 @@ global uniform float stadium_rain;
 uniform float absorption = 0.68;
 uniform sampler2D dobras : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D malha : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tecido : filter_linear_mipmap_anisotropic, repeat_enable;     // fio modelado: tools/content/gerar_tecidos.py
+uniform float tecido_escala = 66.0;                                             // repetições por metro
 // Desenho e encaixe do cós escolhidos em Kits.make.
 const int CUT_BASE = 0;
 const int CUT_SPRINT = 1;
@@ -68,15 +70,6 @@ float stitch(float offset, float radius, float pixel) {
 #include "kit_sand.gdshaderinc"
 #include "kit_tailoring.gdshaderinc"
 
-// Converte a altura de uma costura na inclinação do tecido em espaço de câmera.
-vec3 sewn_normal(vec3 n, vec3 pos, float height) {
-	vec3 tx = cross(dFdy(pos), n);
-	vec3 ty = cross(n, dFdx(pos));
-	float det = dot(dFdx(pos), tx);
-	vec3 grad = dFdx(height) * tx + dFdy(height) * ty;
-	return normalize(n - sign(det) * grad / max(abs(det), 1e-9));
-}
-
 // O número é uma película de cor única. Quatro amostras da mesma fonte
 // formam uma borda fina mesmo quando o algarismo cruza uma listra da camisa.
 vec3 transfer(vec3 c, bool back, vec2 center, vec2 size, ivec3 glyph_ids, int count, float pixel) {
@@ -96,13 +89,57 @@ vec3 transfer(vec3 c, bool back, vec2 center, vec2 size, ivec3 glyph_ids, int co
 	return mix(c, text_col, fill);
 }
 
+// Nome em tira própria: país no peito, em arco suave, ou sobrenome nas costas. A mesma película e a mesma borda do número.
+uniform sampler2D nome_peito : filter_linear_mipmap, repeat_disable;
+uniform sampler2D nome_costas : filter_linear_mipmap, repeat_disable;
+uniform vec2 nome_prop = vec2(0.0);  // largura sobre altura de cada tira; 0 = sem nome
+
+float nome_tinta(bool back, vec2 p, vec2 h) {
+	vec2 uv = p / h * 0.5 + 0.5;
+	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+		return 0.0;
+	}
+	uv.y = 1.0 - uv.y;
+	return back ? textureLod(nome_costas, uv, 0.0).r : textureLod(nome_peito, uv, 0.0).r;
+}
+
+vec3 nome(vec3 c, bool back, float cy, float alto, float largo, float arco, float pixel) {
+	float prop = back ? nome_prop.y : nome_prop.x;
+	// nome comprido estreita a letra um pouco antes de encolher
+	vec2 h = vec2(alto * prop, alto);
+	float sobra = max(1.0, h.x / largo);
+	h /= vec2(sobra, pow(sobra, 0.55));
+	float x = c0.x * 0.19 * (back ? -1.0 : 1.0);
+	vec2 p = vec2(x, (c1.z - cy) * torso_m + arco * x * x);
+	float traco = clamp(pixel * 0.76, 0.06 * h.y, 0.18 * h.y);
+	if (abs(p.x) > h.x + traco || abs(p.y) > h.y + traco) {
+		return c;
+	}
+	float tinta = nome_tinta(back, p, h);
+	float borda = 0.0;
+	if (pixel < traco * 2.5) {
+		borda = max(max(nome_tinta(back, p + vec2(traco, 0.0), h), nome_tinta(back, p - vec2(traco, 0.0), h)),
+			max(nome_tinta(back, p + vec2(0.0, traco), h), nome_tinta(back, p - vec2(0.0, traco), h)));
+		vec3 outline = dot(text_col, vec3(0.30, 0.59, 0.11)) > 0.40 ? vec3(0.012, 0.019, 0.042) : vec3(0.92);
+		c = mix(c, outline, 0.87 * borda * (1.0 - smoothstep(1.5 * traco, 2.5 * traco, pixel)));
+	}
+	return mix(c, text_col, tinta);
+}
+
 vec3 lettering(vec3 c, float d, float pixel) {
 	if (bib > 0.5 || c0.z > 0.5) {
 		return kit_text(c, d);
 	}
 	bool back = c0.y < 0.0;
 	int side = back ? 2 : 1;
-	if ((code.w & side) != 0) {
+	if ((back ? nome_prop.y : nome_prop.x) > 0.0) {
+		if (back) {
+			c = nome(c, true, 0.845, 0.0215, 0.128, 0.55, pixel);
+		} else {
+			float cima = 0.985 - top_neck.x - (trim_w + 0.030) / torso_m;
+			c = nome(c, false, min(0.725, cima), 0.0235, 0.104, 0.85, pixel);
+		}
+	} else if ((code.w & side) != 0) {
 		float cy = (back && (number.w & 2) != 0) ? 0.88 : 0.74;
 		// O país fica abaixo do debrum inclusive no macacão de luta.
 		if (!back) {
@@ -113,8 +150,8 @@ vec3 lettering(vec3 c, float d, float pixel) {
 	if ((number.w & side) != 0) {
 		int n = number.y < 0 ? 1 : 2;
 		bool large = design == CUT_BASKETBALL;
-		vec2 h = back ? vec2(0.06 * float(n), 0.10) : (large ? vec2(0.041 * float(n), 0.070) : vec2(0.026 * float(n), 0.042));
-		float cy = back ? 0.62 : (large ? 0.53 : max(0.58, top_hem + 0.12));
+		vec2 h = back ? vec2(0.06 * float(n), 0.10) : (large ? vec2(0.047 * float(n), 0.081) : vec2(0.026 * float(n), 0.042));
+		float cy = back ? 0.62 : (large ? 0.515 : max(0.58, top_hem + 0.12));
 		if (design == CUT_BEACH && top_hem > 0.36) {
 			// Uma regata curta precisa de uma caixa menor, centrada
 			// entre a barra e a cava, inclusive vista de costas.
@@ -429,7 +466,7 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = 0.5;
 	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	// Na peça por dentro da calça o cós é a camada externa.
-	if (!bottom && tucked && c1.z < bot_waist - 0.004 && c0.z < 0.5) {
+	if (!bottom && tucked && c1.z < bot_waist - 0.030 && c0.z < 0.5) {
 		discard;
 	}
 	// Embaixo de uma barra solta fica só a pequena dobra que impede
@@ -626,10 +663,26 @@ void fragment() {
 	if (elastico > 0.0 && bottom && !skirt) {
 		float wd = (bot_waist - c1.z) * torso_m;
 		// cós largo de outra cor (boxe) quando elastico = 2
-		float ew = elastico > 1.5 ? 0.072 : 0.030;
+		float ew = elastico > 1.5 ? 0.072 : 0.038;
 		float el = 1.0 - smoothstep(ew, ew + 0.002, wd);
-		c = mix(c, elastico > 1.5 ? trim_col : bot_col * 0.82, el);
-		c *= 1.0 - 0.22 * el * (0.5 + 0.5 * sin(c0.x * 0.19 * 900.0)) * fc0;
+		c = mix(c, elastico > 1.5 ? trim_col : bot_col * 0.90, el);
+		if (satin) {
+			c *= 1.0 - 0.22 * el * (0.5 + 0.5 * sin(c0.x * 0.19 * 900.0)) * fc0;
+		} else {
+			// Elástico de quatro carreiras: o pano junta em gomos miúdos e irregulares, presos pelas costuras,
+			// e as pregas descem abertas pelo quadril.
+			float volta_cos = c0.x * 0.19 + c0.y * 0.9;
+			float nitido = 1.0 - smoothstep(0.0009, 0.0034, span);
+			float gomos = sin(volta_cos * 1150.0 + 1.7 * sin(volta_cos * 310.0) + 0.8 * sin(wd * 520.0));
+			float carreira = 0.0;
+			for (int r = 0; r < 4; r++) {
+				carreira = max(carreira, stitch(wd - 0.0065 - 0.0083 * float(r), 0.0010, span));
+			}
+			float cai = smoothstep(ew - 0.002, ew + 0.004, wd) * (1.0 - smoothstep(ew + 0.012, ew + 0.085, wd));
+			float prega = sin(volta_cos * 390.0 + 2.1 * sin(volta_cos * 120.0) + 6.0 * wd);
+			c *= 1.0 - el * nitido * (0.13 * (0.5 - 0.5 * gomos) + 0.20 * carreira) - 0.10 * cai * nitido * (0.5 - 0.5 * prega);
+			ridge += nitido * (el * (0.00075 * gomos - 0.0009 * carreira) + cai * 0.0011 * prega);
+		}
 		float cord = step(0.0, c0.y) * (1.0 - smoothstep(0.0022, 0.0034, abs(abs(c0.x * 0.19) - 0.012 - 0.05 * max(wd - 0.02, 0.0)))) * step(0.018, wd) * step(wd, 0.085);
 		if (satin) {
 			c = boxing_weave(c,wd,x,span,ridge);
@@ -666,7 +719,7 @@ void fragment() {
 		float zone = max(smoothstep(0.70, 0.84, abs(c0.x)) * step(c0.z, 0.5), smoothstep(0.02, 0.05, -c0.y - 0.03) * smoothstep(0.78, 0.84, c1.z) * step(c0.z, 0.5));
 		vec2 h = vec2(c0.x * 0.19 + c0.y, c1.z * torso_m) * 260.0;
 		h.x += step(1.0, mod(h.y, 2.0)) * 0.5;
-		buraco = zone * (1.0 - smoothstep(0.22, 0.32, length(fract(h) - 0.5))) * clamp(1.4 - fwidth(h.x) * 2.0, 0.0, 1.0);
+		buraco = zone * (1.0 - smoothstep(0.22, 0.32, length(fract(h) - 0.5))) * clamp(1.3 - fwidth(h.x) * 4.0, 0.0, 1.0);
 		c *= 1.0 - 0.45 * buraco * tela - 0.06 * zone * tela;
 	}
 	float cris = 0.0;
@@ -845,13 +898,13 @@ void fragment() {
 		amt *= 0.51;
 	}
 	vec4 fo = texture(dobras, fv);
-	// Pernas, corpo e mangas têm eixos distintos. Somar o comprimento
-	// do braço ao do tronco achatava a trama em listras no peito.
-	vec2 warp = vec2(x + c0.y * 0.24, y);
+	// O pano dá a volta no tronco, em cada perna e em cada manga: a trama
+	// tem a mesma largura na frente, na lateral e nas costas.
+	vec2 warp = vec2(volta_do_pano(bottom && !skirt), y);
 	if (bottom && !skirt) {
 		warp.y = mix(y, -c1.y * limbs_m, smoothstep(0.0, 0.16, c1.y));
 	} else if (c0.z > 0.5) {
-		warp = vec2(c0.y + x * 0.27, c1.x * arm_m);
+		warp.y = c1.x * arm_m;
 	}
 	vec2 wu = warp * 13.5;
 	wu *= canvas ? vec2(0.54, 0.72) : (satin ? vec2(1.35, 0.72) : vec2(1.05, 1.02));
@@ -861,7 +914,7 @@ void fragment() {
 	// A frequência cai antes que o canal fique menor que um pixel.
 	if (!bottom && !canvas && tela > 0.0 && span < 0.005) {
 		float channels = (1.0 - smoothstep(0.0013, 0.0047, span)) * (1.0 - max(patch, print_mask)) * tela;
-		float pitch = (abs(x) + 0.37 * c0.y) * 2.0 + y + 0.021 * sin(18.0 * y);
+		float pitch = warp.x * 1.5 + warp.y + 0.021 * sin(18.0 * warp.y);
 		float wave = 0.5 + 0.5 * cos(pitch * 321.0);
 		float arcs = smoothstep(0.73, 0.98, wave);
 		float zone = smoothstep(0.044, 0.11, abs(x)) + 0.38 * (1.0 - smoothstep(0.02, 0.15, abs(x)));
@@ -874,32 +927,17 @@ void fragment() {
 	// fio a fio a cor nunca é igual: mescla fina e um desbotado leve onde o tecido estica
 	float px_m = length(fwidth(m));
 	float yarn = 0.0;
-	// Piquê de jogo, trama aberta nas laterais e cetim de boxe
-	// refletem a luz em direções diferentes. Um único passo por ponto.
-	if (!canvas && !tie && !winter && !sealed && px_m < 0.0045) {
-		float focus = 1.0 - smoothstep(0.00068, 0.0025, px_m);
-		float free_thread = focus * (1.0 - max(patch, print_mask));
-		vec2 pitch = vec2(warp.x - 0.16 * warp.y, warp.y) * vec2(418.0, 337.0);
-		pitch.x += mod(floor(pitch.y), 2.0) * 0.50;
-		vec2 gap = (fract(pitch) - 0.5) * vec2(1.0, 1.35);
-		float knit = 1.0 - smoothstep(0.018, 0.122, dot(gap, gap));
-		float side_panel = smoothstep(0.071, 0.138, abs(x));
-		float open_mesh = mix(0.29, 1.0, side_panel) * tela;
-		float fiber_depth = knit * free_thread * (0.22 + 0.72 * open_mesh);
-		// As colunas da malharia formam pequenos V intercalados,
-		// largos no piquê e estreitos no tecido de compressão.
-		float ply = 1.0 - smoothstep(0.00036, 0.00135, px_m);
-		vec2 wale = warp * mix(vec2(680.0, 730.0), vec2(425.0, 460.0), clamp(loose,0.0,1.0));
-		float twist = cos(6.2832 * (wale.y + abs(fract(wale.x) - 0.5)));
-		yarn = (0.57 * twist + 0.43 * cos(wale.x * 6.2832)) * ply * free_thread * (1.0 - 0.67 * coating);
-		c *= 1.0 + 0.115 * yarn;
-		ridge += 0.00012 * yarn;
+	// O fio vem da textura modelada laçada por laçada. Perto, a luz entra entre as laçadas; longe, os níveis menores da
+	// própria textura entregam a média, sem pontilhado que treme.
+	vec2 fio_uv = warp * tecido_escala;
+	float fio_visivel = (canvas || tie || winter || sealed) ? 0.0 : (1.0 - smoothstep(0.00030, 0.00090, px_m)) * (1.0 - 0.82 * max(patch, print_mask));
+	vec4 fio = texture(tecido, fio_uv);
+	if (fio_visivel > 0.0) {
 		if (satin && bottom) {
-			float diagonal = cos(2100.0 * (warp.y - 0.47 * warp.x));
-			fiber_depth = 0.19 * diagonal * free_thread;
+			fio.a = 0.92 + 0.08 * cos(2100.0 * (warp.y - 0.47 * warp.x));
 		}
-		c *= 1.0 - fiber_depth * (0.39 + 0.16 * fabric_water);
-		ridge -= 0.00046 * fiber_depth;
+		yarn = (fio.a - 0.86) * 1.6 * fio_visivel;
+		c *= mix(1.0, 0.36 + 0.72 * fio.a, fio_visivel * (1.0 - 0.45 * coating));
 	}
 	// A trama aberta é uma alteração de cor e relevo das zonas
 	// ventiladas, preservando a cobertura opaca do uniforme.
@@ -1000,7 +1038,8 @@ void fragment() {
 	NORMAL = relief(NORMAL, VERTEX, fv, fo.rgb, (canvas ? 1.02 : 0.94) * amt);
 	// a trama só existe de perto: de longe ela viraria faixas que tremem
 	float trama = (1.0 - smoothstep(0.00078, 0.0026, weave_px)) * (1.0 - 0.72 * max(print_mask, patch));
-	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, (canvas ? 0.68 : 0.31) * trama * (1.0 - 0.39 * film));
+	NORMAL = relief(NORMAL, VERTEX, wu, we.rgb, (canvas ? 0.68 : 0.12) * trama * (1.0 - 0.39 * film));
+	NORMAL = relief(NORMAL, VERTEX, fio_uv, fio.rgb, 0.62 * fio_visivel * (1.0 - 0.45 * coating) * (1.0 - 0.39 * film));
 	ALBEDO = c;
 	float fiber = (we.a - 0.5) * trama;
 	// A água escurece o fio absorvente. Só os pingos e as

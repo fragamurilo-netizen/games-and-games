@@ -612,6 +612,9 @@ func _podium_scene(w: Node3D) -> void:
 		back_ath[0].glance_at(back_ath[1], 1.25)
 		back_ath[1].glance_at(back_ath[0], 1.55)
 		back_ath[2].glance_at(back_ath[0], 1.90)
+	# Pê e Régis fazem a festa nas pontas do palco
+	for m in Mascote.dupla(back, o + Vector3(0.1, Podium.FLOOR, 1.5), o + Vector3(0.1, Podium.FLOOR, 12.0), 28, 9.4):
+		m.faz("festa", 5.0)
 	Fx.confetti(back, o + Vector3(0, 6.5, 0.5))
 	back_cam.cut(o + Vector3(-4.6, 1.5, 9.5), o + Vector3(0, 1.5, 0), 34)
 
@@ -1232,6 +1235,7 @@ const OPTS := [
 	["Clima em campo", "clima", "l", FieldWeather.OPTIONS, "Jogo", "Futebol, rúgbi, flag, hóquei e lacrosse. Na chuva, o campo muda a partir da próxima partida. No futebol, muda também a aderência e o quique."],
 	["Gramado", "gramado", "l", Grass.MOWING, "Jogo", "O corte entra na próxima partida. No futebol, gramado baixo acelera a bola. O natural amortece o quique."],
 	["Horário do futebol", "hora", "l", ["Da partida", "Sorteado", "Dia", "Tarde", "Noite"], "Jogo", "Luz do estádio. Da partida segue a tabela da competição."],
+	["Piso do tênis", "piso_tenis", "l", ["Da prova", "Quadra dura", "Saibro", "Grama", "Sorteado"], "Jogo", "Muda o quique, a velocidade da bola e a corrida. No saibro o atleta desliza; na grama a bola fica baixa. Da prova: masculino na dura, feminino no saibro."],
 	["Impedimento", "imped", "b", [], "Jogo", "Futebol de campo. O lance ajustado vai para o vídeo se sair gol."],
 	["Lei da vantagem", "vantagem", "b", [], "Jogo", "Futebol de campo. O jogo segue depois da falta quando a bola sobra para o time que sofreu."],
 	["Cartões", "cartoes", "l", ["Juiz rigoroso", "Normal", "Só falta dura", "Sem cartões"], "Jogo", "Com que frequência a falta vira cartão amarelo no futebol. O segundo expulsa."],

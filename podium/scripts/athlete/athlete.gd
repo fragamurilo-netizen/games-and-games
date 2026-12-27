@@ -215,6 +215,8 @@ var _knee_speed := Vector2.ZERO
 var _knee_dt := Vector2.ZERO
 var _heel_roll := Vector2.ZERO    # extensão pelo antepé, sem arrastar os dedos do lugar
 var _lk_on := [false, false]       # pé travado agora
+var _acerta := -1                  # pé que está dando um passinho para acertar a base de quem parou
+var _acerta_t := 0.0
 var _lk := [Vector3.ZERO, Vector3.ZERO]        # ponto travado no mundo
 var _lk_off := [Vector3.ZERO, Vector3.ZERO]    # desvio aplicado ao pé (espaço do atleta)
 var _lk_prev := [Vector3.ZERO, Vector3.ZERO]   # posição natural do pé no quadro anterior (espaço do atleta)
@@ -1140,7 +1142,7 @@ func _stand(arms: float) -> void:
 		var a: int = Bn.COXA_E if left else Bn.COXA_D
 		var sg := 1.0 if left else -1.0
 		var len := ((gp[a + 1] as Vector3) - (gp[a] as Vector3)).length() + ((gp[a + 2] as Vector3) - (gp[a + 1] as Vector3)).length()
-		var width := absf((gp[a] as Vector3).x) + 0.026 * u
+		var width := absf((gp[a] as Vector3).x) + 0.042 * u
 		var t := Vector3(sg * width, (gp[a + 2] as Vector3).y, -0.047 * cp * u)
 		var free := left != wl
 		if free:
@@ -2449,6 +2451,9 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 		_brace = 0.0
 		return hip
 	var u := hip_h / 0.95
+	if not other:
+		_acerta = -1
+		_acerta_t = 0.0
 	var sink := clampf(_fl, -0.03, 0.09) * _fl_w
 	hip.y -= sink
 	# Ao sair de um passo lateral, o joelho ainda está cedendo. A altura do
@@ -2527,6 +2532,13 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 					on = not leaving and (contact or planted or (low < 0.036 * u and vl < nsp + 1.0)) and off.length() < 0.245 * u
 				else:
 					on = not (c > 0.05 * u or (loco and vz > 0.4) or (other and vl > 2.5) or off.length() > (0.24 if loco else 0.3) * u or not (loco or other or settling))
+					# parou de pés juntos, cruzados ou longe da base: acerta um pé de cada vez, com um passinho
+					if on and not loco and nsp < 0.35 and off.length() > 0.060 * u and _acerta < 0 and bool(_lk_on[1 - s]):
+						_acerta_t += dt
+						if _acerta_t > 0.16:
+							_acerta = s
+							_acerta_t = 0.0
+							on = false
 				if off.length() > 0.45:
 					# o atleta foi levado para outro lugar: nada de esticar a perna atrás dele
 					o = Vector3.ZERO
@@ -2542,10 +2554,12 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 				else:
 					_lk_rt[s] = 0.0
 			else:
+				if _acerta == s and o.length() < 0.016 * u:
+					_acerta = -1
 				if steps:
 					on = ((contact and low < 0.058 * u) or planted) and o.length() < 0.15 * u
 				else:
-					on = (loco and c < 0.03 * u and vz < -0.2) or (other and c < 0.03 * u and vl < 1.0)
+					on = (loco and c < 0.03 * u and vz < -0.2) or (other and c < 0.03 * u and vl < 1.0 and _acerta != s)
 				if on:
 					# trava onde o pé está sendo desenhado, não onde o movimento o queria
 					o.y = maxf(floor_y - 0.002, lerpf(o.y, floor_y, 1.0 - exp(-dt * 51.0)))

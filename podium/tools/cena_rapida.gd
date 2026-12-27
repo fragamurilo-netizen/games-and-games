@@ -8,6 +8,7 @@ extends Node
 ##   --alvo=x,y,z fixa o centro da imagem no mundo para comparar deslocamentos com --fixo
 ##   --pasta=/tmp/v grava os quadros soltos (para vídeo) em vez da grade
 ##   --nota=toque conta os instantes a partir de um marco da prova (Sport.note) que comece assim; --vez=2 espera o segundo
+##   --mexe=/tmp/m.gd roda um experimento antes de cada foto · --fino usa a malha inteira
 ##   --st=rali --vez=2 conta os instantes da entrada nessa fase (variável `st` ou `mode` da prova) · --cheio deixa o cenário
 ## O primeiro quadro leva mais de um minuto para montar os materiais. Com --fica=/tmp/pedido o programa continua aberto:
 ## escreva os argumentos nesse arquivo e ele relê os scripts mudados e responde em segundos ("fim" fecha).
@@ -124,6 +125,12 @@ func _foto() -> void:
 		if str(a["cam"]) != "jogo":
 			_mira(cam, s)
 		hud.visible = str(a["cam"]) == "jogo" and not a.has("semhud")
+		if a.has("mexe"):
+			# experimento sem tocar no jogo: um script com `static func mexe(s: Sport, n: int)` roda antes de cada foto
+			var gd := GDScript.new()
+			gd.source_code = FileAccess.get_file_as_string(str(a["mexe"]))
+			gd.reload()
+			gd.call("mexe", s, fotos.size())
 		hud.queue_redraw()
 		var foto: Image = await _tira()
 		if a.has("pasta"):
