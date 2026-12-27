@@ -27,6 +27,9 @@ func _ready() -> void:
 		var first := failures
 		_case(id)
 		print("REGULAMENTO %s · %d falhas" % [id, failures - first])
+		# Um quadro entre as partidas esvazia a fila de mensagens do motor. Sair com a fila
+		# das treze partidas pendente gera um erro do próprio Godot no encerramento.
+		await get_tree().process_frame
 	Save.d.opcoes.dur = old_duration
 	print("Regulamento de raquetes, vôlei e basquete · %d verificações · %d falhas" % [checks, failures])
 	get_tree().quit(int(failures > 0))

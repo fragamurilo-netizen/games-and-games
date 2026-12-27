@@ -59,6 +59,14 @@ static func _piso(mi: MeshInstance3D, mais := 0) -> void:
 	mi.layers |= PISO | mais
 
 
+## A luz espera o cenário ficar pronto. A prova pode fechar antes desse quadro.
+static func luz_depois(w: Node3D) -> void:
+	var id := w.get_instance_id()
+	(func() -> void:
+		if is_instance_id_valid(id):
+			luz(instance_from_id(id) as Node3D)).call_deferred()
+
+
 ## Luz de arena: quadra forte, plateia na penumbra. Os refletores do ginásio (Lights) já estão montados quando isto roda.
 static func luz(w: Node3D) -> void:
 	if not is_instance_valid(w) or not Sport.draw_anim:

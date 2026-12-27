@@ -39,7 +39,7 @@ static func arena(w: Node3D, x: float, z: float, beach: bool) -> Sand:
 		QuadraBasquete._piso(Stage.ground(w,"madeira",Vector2(2*x+10.6,2*z+9.6),Vector3(0,-0.01,0),{"col":Color("#143a5e"),"col2":Color("#10304f"),"verniz":0.85}))
 		QuadraBasquete._piso(Stage.ground(w,"madeira",Vector2(2*x,2*z),Vector3.ZERO,{"col":Color("#d9ab76"),"col2":Color("#b98851"),"verniz":0.85}))
 		QuadraBasquete.letreiro(w,x,z,1.7,1.0)
-		(func() -> void: QuadraBasquete.luz(w)).call_deferred()
+		QuadraBasquete.luz_depois(w)
 		var lines: Array = [["r",-x,-z,x,z],["l",-x,0,x,0],["c",0,0,3.0,0,360]]
 		for d: float in [-1.0,1.0]:
 			var arc: PackedVector2Array = w._half_disc(d,6.0)

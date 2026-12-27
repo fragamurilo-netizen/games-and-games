@@ -235,7 +235,7 @@ func _court_hall() -> void:
 	QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(24, 32), Vector3.ZERO, {"col": Color("#157a72"), "col2": Color("#13716a"), "brilho": 0.72}))
 	QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(9, 18), Vector3(0, 0.006, 0), {"col": Color("#e2703a"), "col2": Color("#da6a35"), "brilho": 0.72}))
 	QuadraBasquete.letreiro(self, 4.5, 9.0, 2.1, 0.85)
-	(func() -> void: QuadraBasquete.luz(self)).call_deferred()
+	QuadraBasquete.luz_depois(self)
 	Stage.lines(self, [["r", -4.5, -9, 4.5, 9], ["l", -4.5, 0, 4.5, 0], ["l", -4.5, -3, 4.5, -3], ["l", -4.5, 3, 4.5, 3]], 0.05, Color.WHITE, 0.012)
 
 

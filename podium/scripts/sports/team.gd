@@ -322,7 +322,7 @@ func _venue() -> void:
 			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2 + 7, HL * 2 + 8), Vector3.ZERO, {"col": Color("#1d4a94"), "col2": Color("#1a4488"), "brilho": 0.7}))
 			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0), {"col": Color("#4d9ac8"), "col2": Color("#4892bf"), "brilho": 0.7}))
 			QuadraBasquete.letreiro(self, HW, HL, 1.75, 1.0)
-			(func() -> void: QuadraBasquete.luz(self)).call_deferred()
+			QuadraBasquete.luz_depois(self)
 			for s: float in [-1.0, 1.0]:
 				Stage.patch(self, "lona", _half_disc(s, 6.0), 0.008, {"col": Color("#d8893a"), "col2": Color("#cf8236"), "brilho": 0.7})
 		"polo":
