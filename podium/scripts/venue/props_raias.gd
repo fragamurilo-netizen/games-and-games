@@ -229,10 +229,10 @@ static func boathouse(parent: Node3D, p: Vector3) -> void:
 					b.cyl(Vector3(cx + x, y, z), Vector3(cx + x + (1.6 if x < 0 else -1.6), y, z), 0.035, 5)
 		for side: float in [-1.0, 1.0]:
 			for y: float in [1.0, 2.2, 3.4]:
-				b.at(Transform3D(Basis.IDENTITY, p + Vector3(cx + side * 1.8, y + 0.05, -6.0)))
-				b.color(cols[ci % cols.size()], 0.3).mat("polido")
+				var no_rack := Barcos.seco("skiff", cols[ci % cols.size()], Color("#f2f3f5"))
+				no_rack.position = p + Vector3(cx + side * 1.8, y + 0.05, -6.0)
+				parent.add_child(no_rack)
 				ci += 1
-				Gear.hull(b, 8.0, 0.36, 0.24, true, 1.7)
 	# pátio: cavaletes baixos com barcos virados e um pontão de embarque
 	for k in 5:
 		b.at(Transform3D(Basis(Vector3.UP, 0.12 * (k - 2)), p + Vector3(-14.0 + k * 7.0, 0.0, 5.5)))
@@ -241,9 +241,9 @@ static func boathouse(parent: Node3D, p: Vector3) -> void:
 			b.box(Vector3(0, 0.45, z), Vector3(1.1, 0.06, 0.08))
 			b.cyl(Vector3(-0.45, 0, z), Vector3(-0.3, 0.45, z), 0.03, 5)
 			b.cyl(Vector3(0.45, 0, z), Vector3(0.3, 0.45, z), 0.03, 5)
-		b.color(cols[(k + 2) % cols.size()], 0.3).mat("polido")
-		b.at(Transform3D(Basis(Vector3.UP, 0.12 * (k - 2)) * Basis(Vector3.FORWARD, PI), p + Vector3(-14.0 + k * 7.0, 0.74, 5.5)))
-		Gear.hull(b, 8.0 if k % 2 == 0 else 5.2, 0.38, 0.24, true, 1.7)
+		var virado := Barcos.seco("skiff" if k % 2 == 0 else "k1", cols[(k + 2) % cols.size()], Color("#f2f3f5"))
+		virado.transform = Transform3D(Basis(Vector3.UP, 0.12 * (k - 2)) * Basis(Vector3.FORWARD, PI), p + Vector3(-14.0 + k * 7.0, 0.74 if k % 2 == 0 else 0.80, 5.5))
+		parent.add_child(virado)
 	parent.add_child(b.node())
 	Stage.label(parent, "GARAGEM DE BARCOS", p + Vector3(0, 5.4, 0.27), 0.8, Color("#1b1f33"))
 	Props.people(parent, [Props.xf(p + Vector3(-9, 0, 3.4), 20.0), Props.xf(p + Vector3(-8.2, 0, 3.8), -150.0), Props.xf(p + Vector3(6.0, 0, 8.0), 180.0), Props.xf(p + Vector3(13.5, 0, 3.0), 60.0)], false, 17)

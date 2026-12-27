@@ -184,7 +184,7 @@ static func _dress(a: Athlete, pieces: Array) -> void:
 			else:
 				fabric.z *= 0.32
 		var shorts := kind == "baixo_s" and float(a.spec.get("perna", 0.3)) < 0.6
-		var shirt := kind == "cima_s" and not bool(a.spec.get("por_dentro", false))
+		var shirt := kind.begins_with("cima_s") and not bool(a.spec.get("por_dentro", false))
 		ps.append({"shorts": shorts, "shirt": shirt, "judogi": kind == Garment.GiBelt.TAG and a.body["L"].has("gi_lapel"), "fabric": fabric, "n": n, "rows": rows, "set": st, "own": own, "tex": tex, "t2": t2, "mat": m})
 	a.cloth = {"p": ps, "fresh": true, "live": false, "dt": 0.0, "last": 1.0 / 60.0, "o": Vector3.ZERO, "b": Basis.IDENTITY}
 	if LaceMotion.applies(a.spec):
@@ -310,7 +310,7 @@ static func tick() -> void:
 	var cl := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(cl, _pipe)
 	_rd.compute_list_bind_uniform_set(cl, _set1, 1)
-	# Só a etapa muda nas dez passagens. Monta o bloco uma vez por peça.
+	# Só a etapa muda nas passagens. Monta o bloco uma vez por peça.
 	var jobs := []
 	for r: Array in run:
 		var a: Athlete = r[0]
@@ -358,7 +358,12 @@ static func tick() -> void:
 					p["pull"] = pull
 					(p["mat"] as ShaderMaterial).set_shader_parameter("gi_pull", pull)
 			jobs.append([p["set"], pc, ceili(int(p["n"]) / 64.0)])
-	for s: int in [0, 1, 2, 1, 2, 1, 2, 1, 2, 3]:
+	# Mais voltas de ajuste dos fios: a barra e as pregas param de esticar como elástico numa freada.
+	var steps := PackedInt32Array([0])
+	for k in Gfx.pick([3, 4, 5, 7, 9]):
+		steps.append_array([1, 2])
+	steps.append(3)
+	for s: int in steps:
 		for job: Array in jobs:
 			job[1].encode_u32(8, s)
 			_rd.compute_list_bind_uniform_set(cl, job[0], 0)

@@ -24,11 +24,13 @@ var rng := RandomNumberGenerator.new()
 var cam: TvCam
 const PitchContact = preload("res://scripts/athlete/pitch_contact.gd")
 var pitch_contact: PitchContact
+var impacto: Impacto               # pedaços do piso, poeira e som de quem cai
 var rain := 0.0
 const Padding = preload("res://scripts/venue/mat_contact.gd")
 var cushion: Padding
 var _soaked := -1.0
 var crowd_event := Vector4(0, -1, 0, 0)
+var mascotes: Array[Mascote] = []
 var hud: Hud
 var ath: Array[Athlete] = []
 var phase := "intro"               # intro, play, fim
@@ -42,6 +44,7 @@ var slow := 1.0                    # câmera lenta
 var portrait := Portrait.new()
 var report := EventReport.new()
 var arte := Grafismo.new()         # cartões da transmissão durante a disputa
+var placas: PlacasVivas            # o recado ao vivo das placas de LED (null sem desenho)
 var cine: Diretor                  # abertura, replays e plano do vencedor (scripts/cine/diretor.gd)
 var _done_sent := false
 var _timers: Array = []
@@ -50,6 +53,11 @@ var _fid := false
 var _dq_manual := false
 var focus_rivals := false          # na comparação, pule o próprio atleta antes de mover a câmera
 var clima := {}                    # o dia da prova (Clima.hoje): temp, umid, vento, chuva, sol, alt, coberto
+## Nome da fase que está sendo disputada, em maiúsculas; sem caminho, o texto de sempre.
+func fase_txt(padrao: String) -> String:
+	return str(ev["fase"]["nome"]).to_upper() if ev.has("fase") else padrao
+
+
 var etapa := {}                    # fase do torneio em disputa, vazio no formato rápido
 var decisivo := 0.0                # 0 a 1, posto pelo esporte: match point, última tentativa, últimos metros
 var _fad := PackedFloat32Array()   # cansaço de cada um nesta prova
@@ -69,11 +77,18 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 		rng.randomize()
 	else:
 		rng.seed = sd
+	# a animação tem sorteio próprio: com a mesma semente, a mesma prova se mexe igual
+	Athlete.rv.seed = rng.seed ^ 77191
+	Athlete._cam_f = -1
 	clima = Clima.prova(ev, int(rng.seed))
 	rain = float(clima["chuva"])
 	if PitchContact.applies(ev):
 		pitch_contact = PitchContact.new()
 		pitch_contact.random.seed = rng.seed ^ 42643
+	if draw_anim and Impacto.piso_de(ev) != "":
+		impacto = Impacto.new()
+		add_child(impacto)
+		impacto.monta(Impacto.piso_de(ev))
 	_fad.resize(people.size())
 	_fad.fill(0.0)
 	if draw_anim:
@@ -117,6 +132,9 @@ func build() -> void:
 		add_child(a)
 		ath.append(a)
 	_setup()
+	if draw_anim:
+		placas = PlacasVivas.nova(self)
+		placas.chamada(self)
 	# câmeras de transmissão: mais longe e com lente longa; nas corridas de pista, de pontos fixos com corte
 	var sc := str(ev.get("script", ""))
 	cam.tele = float(TELE.get(sc, 1.5))
@@ -212,6 +230,8 @@ func help() -> Array:
 # ------------------------------------------------------------------ laço
 
 func _exit_tree() -> void:
+	if "vida" in self and get("vida") != null:
+		(get("vida") as Vida).dupla.encerra()
 	if draw_anim:
 		Cloth.wind = Vector3.ZERO
 	if rain > 0.0 and draw_anim:
@@ -363,6 +383,9 @@ func step(dt: float) -> void:
 	if not _routes.is_empty():
 		_walks(dt)
 	hype = move_toward(hype, hype_base, dt * 0.16)
+	if cam != null:
+		for m in mascotes:
+			m.alvo = cam.at
 	if draw_anim and crowd_event.y >= 0.0:
 		crowd_event.y += dt
 		if crowd_event.y > 3.0:
@@ -390,6 +413,8 @@ func step(dt: float) -> void:
 		pitch_contact.sample(self,dt)
 	if cushion != null:
 		cushion.step(ath,dt)
+	if impacto != null and (phase == "play" or phase == "fim"):
+		impacto.passo(self, dt)
 	if TvCam.mode == TvCam.FIRST:
 		cam.step(dt)
 	cine.record(dt)
@@ -419,7 +444,11 @@ func start_play() -> void:
 
 
 ## Anota o instante de um lance no teste (RASTRO=1), para escolher as fotos.
+var ultima := ""                   # último marco da prova: as ferramentas de foto esperam por ele
+
+
 func note(m: String) -> void:
+	ultima = m
 	if OS.has_environment("RASTRO"):
 		print("  t=%.2f %s" % [t, m])
 
@@ -434,7 +463,15 @@ func crowd_reaction(point: Vector3, strength: float) -> void:
 	crowd_event = Vector4(point.x, 0, point.z, clampf(strength, 0, 1))
 
 
+## Pê e Régis à beira da disputa, fora da área de jogo. Acompanham a jogada e respondem a cada lance.
+func mascotes_em(p: Vector3, olha := Vector3.ZERO, abre := 1.15) -> void:
+	if draw_anim:
+		mascotes = Mascote.dupla(self, p, olha, hash(str(ev.get("id", ""))), abre)
+
+
 func cheer(v := 0.8) -> void:
+	for m in mascotes:
+		m.vibra(v)
 	if v >= 0.50 and cam != null:
 		crowd_reaction(cam.at, v)
 	if v >= 1.0:
@@ -462,13 +499,22 @@ func finish(rows: Array, wait := 2.5) -> void:
 	pt = 0.0
 	slow = 1.0
 	set_meta("espera", wait)
+	if placas != null:
+		placas.podio(rows)
 	# nas provas individuais, quem está em pé ou andando reage ao próprio resultado
 	if ath.size() == people.size():
 		for k in rows.size():
 			var i := index_of(rows[k]["p"])
 			# no caiaque cross quem é eliminado sai da cena junto com o barco: atleta que já não existe não reage
-			if i >= 0 and is_instance_valid(ath[i]) and not ath[i].reacting() and ath[i].can_react():
+			if i >= 0 and is_instance_valid(ath[i]):
+				_larga(i)
+			if i >= 0 and is_instance_valid(ath[i]) and not ath[i].festa and ath[i].can_react():
 				ath[i].celebrate(k + 1, rows.size(), effort())
+
+
+## Antes de reagir ao resultado: a prova em que o atleta termina na pose do gesto (arco erguido, arma apontada) o põe em pé aqui.
+func _larga(_i: int) -> void:
+	pass
 
 
 ## Atleta que representa people[i] na cena (o primeiro da equipe, nas provas de time e nos revezamentos).

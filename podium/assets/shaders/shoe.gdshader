@@ -20,6 +20,7 @@ const int ROAD = 5;
 const int SKATE = 6;
 const int DISTANCE = 7;
 const int HOOPS = 8;
+const int RIDING = 9;
 // Partes do uniforme de campo em footwear.gd.
 const int STUD = 1;
 const int TONGUE = 2;
@@ -85,6 +86,64 @@ vec3 rubber(vec3 base, vec3 accent, float u, float x, float pixel, inout float g
 		groove = 0.0;
 	}
 	return mix(base, dark, 0.66 * groove);
+}
+
+// Calçado de basquete esculpido: ondas moldadas correm do calcanhar ao antepé por cima de uma malha técnica, a entressola
+// de espuma tem sulcos fundos que acompanham a pisada, e uma placa de carbono aparece no arco.
+void basquete(inout vec3 c, inout float height, inout float rough, float h, float z, float u, float x, float side, float lombada,
+		float upper, float sock, float cord, vec3 corpo, vec3 onda, vec3 vivo, vec3 claro, vec3 escuro, float pixel) {
+	float lado = side > 0.0 ? 1.0 : 0.0;
+	float flanco = smoothstep(0.014, 0.030, x);
+	// linhas de corrente: sobem atrás do calcanhar, descem no arco e abrem na lateral dos dedos
+	float psi = h + 0.034 * sin(z * 17.5 + 0.5 + 0.35 * lado) - 0.060 * exp(-pow((z - 0.010) / 0.050, 2.0)) + 0.030 * smoothstep(0.15, 0.26, z);
+	float passo = mix(0.0105, 0.0068, smoothstep(0.03, 0.20, z));
+	float fase = psi / passo;
+	float aa = clamp(pixel / passo, 0.0, 1.0);
+	float some = 1.0 - smoothstep(0.28, 0.62, aa);
+	float crista = pow(0.5 + 0.5 * cos(6.2831853 * fase), 0.62);
+	float zona = flanco * (1.0 - smoothstep(0.066, 0.096, h)) * (0.35 + 0.65 * (1.0 - smoothstep(0.14, 0.25, z)));
+	zona *= 1.0 - smoothstep(0.62, 0.97, u) * 0.55;
+	float cheio = mix(0.55, crista, some);
+	// a malha entre as ondas: pontos em losango que somem antes de virar moiré
+	vec2 q = vec2(z - 0.62 * h, h + 0.40 * z + x * 0.8) * 420.0;
+	float malha = (0.5 + 0.5 * cos(q.x * 3.1415927) * cos(q.y * 3.1415927)) * (1.0 - smoothstep(0.0006, 0.0018, pixel));
+	vec3 pano = corpo * (0.80 + 0.26 * malha);
+	// a cor das ondas passa de uma para a outra ao longo do pé
+	vec3 tinta = mix(onda, vivo, smoothstep(0.02, 0.24, z + 0.4 * h - 0.02));
+	vec3 cab = mix(pano, tinta * (0.72 + 0.34 * cheio), zona * smoothstep(0.30, 0.62, cheio));
+	cab *= 1.0 - 0.34 * zona * (1.0 - cheio) * some;
+	// biqueira lisa com friso, e o colarinho acolchoado mais escuro
+	float bico = smoothstep(0.236, 0.242, z + 0.5 * h);
+	cab = mix(cab, mix(corpo, onda, 0.35), bico * 0.85);
+	cab *= 1.0 - 0.40 * seam(z + 0.5 * h - 0.238, 0.0010, pixel);
+	float gola = smoothstep(0.086, 0.094, h) * (1.0 - smoothstep(0.30, 0.42, u));
+	cab = mix(cab, mix(corpo, escuro, 0.55), gola);
+	float peito = (1.0 - flanco) * smoothstep(0.030, 0.050, h);
+	c = mix(c, cab, upper * (1.0 - sock) * (1.0 - 0.75 * peito) * (1.0 - cord));
+	float alto = zona * crista * some * 0.0016 + 0.00022 * malha * (1.0 - zona);
+
+	// entressola: três sulcos que acompanham a borda, gomos no calcanhar e placa no arco
+	float baixo = lombada - h;
+	float ondas = baixo + 0.0030 * sin(z * 38.0 + 1.4 * lado);
+	float sulco = 0.0;
+	for (int i = 1; i <= 3; i++) {
+		sulco = max(sulco, seam(ondas - 0.0062 * float(i), 0.0011, pixel) * (1.0 - 0.18 * float(i)));
+	}
+	float calcanhar = 1.0 - smoothstep(0.052, 0.070, z);
+	float gomo = pow(0.5 + 0.5 * cos((z + 0.35 * h) * 560.0), 0.5) * calcanhar * smoothstep(0.004, 0.008, baixo) * (1.0 - smoothstep(0.022, 0.027, baixo));
+	gomo *= 1.0 - smoothstep(0.0022, 0.0045, pixel);
+	vec3 espuma = mix(claro, onda, 0.10 + 0.55 * smoothstep(0.018, 0.030, baixo) * (1.0 - calcanhar));
+	espuma = mix(espuma, vivo, calcanhar * 0.55 * smoothstep(0.004, 0.008, baixo));
+	espuma *= 1.0 - 0.50 * sulco - 0.24 * calcanhar * (1.0 - gomo) * smoothstep(0.004, 0.008, baixo) * (1.0 - smoothstep(0.022, 0.027, baixo));
+	float placa = smoothstep(0.094, 0.100, z) * (1.0 - smoothstep(0.136, 0.142, z)) * smoothstep(0.010, 0.013, baixo) * (1.0 - smoothstep(0.021, 0.024, baixo));
+	float trama = step(0.5, fract((z + h) * 420.0)) * (1.0 - smoothstep(0.0010, 0.0024, pixel));
+	espuma = mix(espuma, vec3(0.012, 0.013, 0.016) * (1.0 + 1.6 * trama), placa);
+	float sola = 1.0 - smoothstep(0.0045 - pixel, 0.0070 + pixel, h);
+	c = mix(c, espuma, (1.0 - upper) * (1.0 - sola));
+	c = mix(c, mix(vivo, claro, 0.25) * 0.82, (1.0 - upper) * sola * 0.7);
+	alto += (1.0 - upper) * (0.0010 * gomo - 0.0016 * sulco);
+	height = mix(alto, height, max(max(sock, cord), peito));
+	rough = mix(mix(0.58, 0.40, placa), mix(mix(0.82, 0.44, zona * smoothstep(0.4, 0.8, cheio)), rough, max(sock, cord)), upper);
 }
 
 void fragment() {
@@ -380,7 +439,25 @@ void fragment() {
 	float height = seam_line + 0.0019 * cord + 0.0007 * ring + 0.0008 * rim - 0.0008 * edge - 0.0006 * welt - 0.0009 * tread * plate;
 	float rough = mix(field ? 0.39 : 0.72, mix(0.65 - 0.09 * panel, 0.89, max(sock, cord)), upper);
 	float metal = 0.0;
+	if (model == RIDING) {
+		// Bota de montaria: couro liso com vincos no peito do pé, biqueira costurada e solado baixo de couro.
+		float dobra = smoothstep(0.050, 0.078, h) * (1.0 - smoothstep(0.112, 0.130, h)) * smoothstep(0.045, 0.085, z);
+		float vinco = sin((h * 1.15 + z * 0.55) * 430.0 + 2.2 * sin(side * 2.6)) * dobra;
+		float bico = seam(z - 0.206 + 1.5 * x * x, 0.0010, pixel) * smoothstep(0.012, 0.016, h);
+		float vira = 1.0 - smoothstep(0.0105 - pixel, 0.0125 + pixel, h);
+		c = col * (1.0 - 0.34 * bico - 0.10 * max(vinco, 0.0));
+		c = mix(c, vec3(0.060, 0.040, 0.028), vira);
+		height = 0.00055 * vinco - 0.0006 * bico;
+		rough = mix(0.27 + 0.06 * t.b, 0.62, vira);
+		sock = 0.0;
+		cord = 0.0;
+	}
 	int part = int(foot.w + 0.5);
+	if (model == HOOPS && part == 0) {
+		vec3 corpo = edition == 1 ? col * vec3(1.0, 0.985, 0.95) : col;
+		vec3 vivo = mix(flash, accent, 0.35);
+		basquete(c, height, rough, h, z, u, x, side, bumper, upper, sock, cord, corpo, accent, vivo, ivory, graphite, pixel);
+	}
 	if (part == STUD) {
 		float tip = 1.0 - smoothstep(0.002, 0.005, h);
 		c = track ? vec3(0.45, 0.46, 0.49) : mix(accent * 0.63, graphite, tip);

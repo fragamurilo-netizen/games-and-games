@@ -106,6 +106,25 @@ vec3 snow_panels(vec3 c, bool bottom, float px, inout float h) {
 	return c;
 }
 
+// Metros percorridos em volta da peça a partir do meio da frente. A projeção plana esticava a malha nas laterais e desenhava
+// curvas de nível nos ombros. A emenda das mangas e das pernas fica na face de dentro, onde a roupa de verdade tem costura.
+float volta_do_pano(bool pernas) {
+	if (c0.z > 0.5 && !pernas) {
+		float u = c1.x;
+		vec2 osso = u < 0.5 ? mix(vec2(eixo_braco.x, arm_axis_x.x), vec2(eixo_braco.y, arm_axis_x.y), u * 2.0) : mix(vec2(eixo_braco.y, arm_axis_x.y), vec2(eixo_braco.z, arm_axis_x.z), u * 2.0 - 1.0);
+		return 0.066 * atan(c0.y - osso.x, abs(c0.x) * ombro_m - osso.y + 1e-5);
+	}
+	float meio = mix(eixo_perna.x, eixo_braco.x, clamp(c1.z, 0.0, 1.0));
+	float tronco = 0.145 * atan(abs(c0.x) * ombro_m / 0.17, (c0.y - meio) / 0.115 + 1e-5);
+	if (!pernas) {
+		return tronco;
+	}
+	float v = c1.y;
+	vec2 eixo = v < 0.5 ? mix(vec2(eixo_perna.x, leg_axis_x.x), vec2(eixo_perna.y, leg_axis_x.y), v * 2.0) : mix(vec2(eixo_perna.y, leg_axis_x.y), vec2(eixo_perna.z, leg_axis_x.z), v * 2.0 - 1.0);
+	float coxa = leg_axis_x.x + 0.085 * (1.5708 - atan(c0.y - eixo.x, abs(c0.x) * ombro_m - eixo.y + 1e-5));
+	return mix(tronco, coxa, smoothstep(0.0, 0.16, v));
+}
+
 // Os painéis ventilados são tricotados. O limite depende
 // da projeção dos dois eixos do molde, inclusive de lado na cava.
 float ventilation(vec2 warp, float px, bool bottom, float edge, float stretch, float mask) {
@@ -117,7 +136,7 @@ float ventilation(vec2 warp, float px, bool bottom, float edge, float stretch, f
 	float panel = 0.0;
 	float pitch = 0.0055;
 	if (design == CUT_BASKETBALL) {
-		panel = mix(0.61,1.0,side);
+		panel = mix(0.0,1.0,side);
 		pitch = 0.0061;
 	} else if (bottom) {
 		return 0.0;
@@ -137,5 +156,5 @@ float ventilation(vec2 warp, float px, bool bottom, float edge, float stretch, f
 	float radius = 0.19 + 0.083*stretch;
 	float blur = min(0.24,0.55*px/pitch);
 	float hole = 1.0 - smoothstep(max(0.0,radius-blur),radius+blur+0.01,length(cell));
-	return mask*panel*hole*(1.0-smoothstep(0.0017,0.0042,px));
+	return mask*panel*hole*(1.0-smoothstep(0.0007,0.0020,px));
 }

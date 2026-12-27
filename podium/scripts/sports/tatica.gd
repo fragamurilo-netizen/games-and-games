@@ -170,6 +170,9 @@ func pensa(m: Mover) -> Dictionary:
 		var risco := 1.0 if modo == "arma" else 0.62
 		if rng.randf() < quer and (float(o[2]) > risco or pr > 0.72):
 			return {"acao": "passa", "alvo": alvo, "alto": float(o[2]) < 1.0 and rng.randf() < 0.45}
+	# salão e areia: no mano a mano vale partir para cima antes de ser apertado
+	if g.ginga != null and modo != "arma" and pr > 0.22 and float(m.data["cool"]) <= 0.0 and rng.randf() < 0.30 * g.action_skill(m, "conducao"):
+		return {"acao": "finta"}
 	if pr > 0.6 and rng.randf() < g.drib * g.skill(m) * (0.30 if modo == "arma" else 0.9):
 		return {"acao": "finta"}
 	# infiltração: vai para cima com espaço, no corta-luz ou quando o tempo aperta
@@ -198,8 +201,11 @@ func _no_ataque(m: Mover, s: int, pr: float) -> Dictionary:
 			return {"acao": "passa", "alvo": na_area, "alto": not atras}
 	var melhor: Mover = null
 	var nota := 0.0
+	var L := Impedimento.linha(g, s)
 	for o: Mover in g.M[s]:
 		if o == m or o.data["gk"] or o.data.has("fora") or o.busy() or float(o.data["run"]) < 0.3:
+			continue
+		if _impedido(m, o, L):
 			continue
 		var d := m.dist(o.p)
 		if d < 7.0 or d > 30.0 or g.prog(s, o.p) < pm + 0.02 or g.prog(s, o.p) > 0.90:
@@ -218,9 +224,24 @@ func _no_ataque(m: Mover, s: int, pr: float) -> Dictionary:
 	return {}
 
 
+## O que o passador enxerga da linha de impedimento quando a bola sair do pé dele. A visão erra a conta, então de vez em
+## quando o passe sai tarde e o companheiro já passou do ponto.
+func _impedido(m: Mover, o: Mover, L: Array) -> bool:
+	var g := jogo
+	var x := Impedimento.margem(g, o, L)
+	if x < -4.0:
+		return false
+	var zaga: Mover = L[1]
+	var d := g.dz(int(m.data["s"]))
+	x += (o.v.z - (zaga.v.z if zaga != null else 0.0)) * d * 0.20
+	return x + g.rng.randfn(0.0, lerpf(1.25, 0.40, clampf(g.action_skill(m, "visao"), 0.0, 1.0))) > 0.50
+
+
 ## Melhor companheiro para esta fase: [quem, nota, caminho livre em metros].
 func opcao(m: Mover) -> Array:
 	var g := jogo
+	var campo := Impedimento.vale(g) and g.fixo <= 0.0
+	var L: Array = Impedimento.linha(g, int(m.data["s"])) if campo else []
 	var s := int(m.data["s"])
 	var best: Mover = null
 	var bs := -1e9
@@ -234,7 +255,7 @@ func opcao(m: Mover) -> Array:
 		if o.data["gk"] and not (g.kind in ["futebol", "hoquei"] and modo == "arma" and pr > 0.4 and pm < 0.36):
 			continue
 		var d := m.dist(o.p)
-		if d < 1.8:
+		if d < 1.8 or campo and _impedido(m, o, L):
 			continue
 		var fim := o.p + o.v * minf(0.68, d / float(g.C["passe"])) * 0.75
 		var lane := g._lane(m, fim)

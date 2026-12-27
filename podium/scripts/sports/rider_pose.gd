@@ -19,6 +19,42 @@ static func contact(a: Athlete, side: int) -> Vector3:
 	return Vector3(toe.x - ankle.x, -ankle.y, (toe.z - ankle.z) * 0.91)
 
 
+## Depois da linha, com a bicicleta no embalo. Quem vence solta o guidão, ergue o tronco e abre os braços; no pódio, um punho no ar;
+## os outros deixam a cabeça cair e respiram. t: segundos desde a chegada; nota: de -1 a 1. Mexe no rig de `cycle` já pronto.
+static func chegada(a: Athlete, r: Dictionary, t: float, nota: float) -> void:
+	var k := a.hip_h / 0.95
+	var hip: Vector3 = r["hip"]
+	if nota >= 0.7:
+		var w := smoothstep(0.25, 0.75, t) * (1.0 - smoothstep(3.6, 4.6, t))
+		var abre := smoothstep(0.9, 1.6, t)
+		var soco := maxf(0.0, sin((t - 0.6) * 5.6)) * (1.0 - smoothstep(1.4, 2.0, t))
+		r["rot"] = (r["rot"] as Vector3).lerp(Vector3(6, 0, 0), w)
+		r["spine"] = (r["spine"] as Vector3).lerp(Vector3(-5, 0, 0), w)
+		r["head"] = (r["head"] as Vector3).lerp(Vector3(-13, 0, 0), w)
+		r["hip"] = hip.lerp(hip + Vector3(0, 0, -0.05), w)
+		for i in 2:
+			var sg := 1.0 if i == 0 else -1.0
+			var l := "hl" if i == 0 else "hr"
+			r[l] = (r[l] as Vector3).lerp(hip + Vector3(sg * lerpf(0.34, 0.52, abre), 0.92 + 0.10 * soco - 0.06 * abre, 0.06) * k, w)
+			r[l + "p"] = (r[l + "p"] as Vector3).lerp(Vector3(sg, -0.5, 0.1), w)
+			r[l + "f"] = (r[l + "f"] as Vector3).lerp(Vector3(sg * 0.35, 1, 0), w)
+			r[l + "n"] = (r[l + "n"] as Vector3).lerp(Vector3(0, 0, 1), w)
+			a.grip[i] = lerpf(a.grip[i], 0.95 if abre < 0.5 else 0.15, w)
+	elif nota >= 0.4:
+		var w := smoothstep(0.5, 0.85, t) * (1.0 - smoothstep(1.6, 2.2, t))
+		var soco := maxf(0.0, sin((t - 0.6) * 6.4))
+		r["rot"] = (r["rot"] as Vector3).lerp((r["rot"] as Vector3) * 0.6, w)
+		r["hr"] = (r["hr"] as Vector3).lerp(hip + Vector3(-0.32, 0.66 + 0.14 * soco, 0.24) * k, w)
+		r["hrp"] = (r["hrp"] as Vector3).lerp(Vector3(-0.8, -0.8, -0.2), w)
+		r["hrf"] = (r["hrf"] as Vector3).lerp(Vector3(0.1, 1, 0.1), w)
+		r["hrn"] = (r["hrn"] as Vector3).lerp(Vector3(0.6, 0, -1), w)
+		a.grip[1] = lerpf(a.grip[1], 1.0, w)
+	else:
+		var w := smoothstep(0.5, 1.4, t)
+		r["head"] = (r["head"] as Vector3) + Vector3(34.0 + 3.0 * sin(t * 3.6), 0, 0) * w
+		r["spine"] = (r["spine"] as Vector3) + Vector3(7.0 + 3.0 * sin(t * 3.6), 0, 0) * w
+
+
 static func cycle(a: Athlete, phase: float, kind: String, stand: float, aero: float, frame := Basis.IDENTITY) -> Dictionary:
 	var model: Dictionary = Gear.BIKES[kind]
 	var r := Moves.bike(a, phase, model, stand, aero)

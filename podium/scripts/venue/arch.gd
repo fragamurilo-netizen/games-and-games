@@ -277,12 +277,6 @@ static func curtain(b: Build, a: Vector3, c: Vector3, y0: float, y1: float, col:
 static func ribbon(parent: Node3D, segs: Array, h: float, row := 0) -> void:
 	if segs.is_empty():
 		return
-	if Stage._boards == null:
-		Stage._boards = ImageTexture.create_from_image(MhBase._image("res://assets/ui/placas.png"))
-		Stage._board_mat = ShaderMaterial.new()
-		Stage._board_mat.shader = load("res://assets/shaders/placa_led.gdshader")
-		Stage._board_mat.set_shader_parameter("tex", Stage._boards)
-		Stage._board_mat.set_shader_parameter("ads", load("res://assets/marcas/arena.svg"))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var unit := h * 16.0
@@ -294,7 +288,7 @@ static func ribbon(parent: Node3D, segs: Array, h: float, row := 0) -> void:
 		if L < 0.05:
 			continue
 		var d := (c - a) / L
-		var nrm := d.cross(Vector3.UP) * -1.0
+		var nrm := d.cross(Vector3.UP)
 		var x := 0.0
 		while x < L - 0.001:
 			var cell := int(floorf((run + x) / unit + 0.0005))
@@ -303,9 +297,9 @@ static func ribbon(parent: Node3D, segs: Array, h: float, row := 0) -> void:
 				x1 = minf(L, x + unit)
 			var u0 := clampf((run + x) / unit - cell, 0.0, 1.0)
 			var u1 := u0 + (x1 - x) / unit
-			var rw := (row + cell) % 4
+			var rw := float((row + cell) % 12)
 			var p := [a + d * x, a + d * x1, a + d * x1 + Vector3.UP * h, a + d * x + Vector3.UP * h]
-			var uv := [Vector2(u0, (rw + 0.98) / 4.0), Vector2(u1, (rw + 0.98) / 4.0), Vector2(u1, (rw + 0.02) / 4.0), Vector2(u0, (rw + 0.02) / 4.0)]
+			var uv := [Vector2(u0, rw + 0.999), Vector2(u1, rw + 0.999), Vector2(u1, rw + 0.001), Vector2(u0, rw + 0.001)]
 			var mt := [Vector2(run + x, 0), Vector2(run + x1, 0), Vector2(run + x1, h), Vector2(run + x, h)]
 			for k: int in [0, 2, 1, 0, 3, 2]:
 				st.set_color(Color.WHITE)
@@ -317,7 +311,7 @@ static func ribbon(parent: Node3D, segs: Array, h: float, row := 0) -> void:
 		run += L
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = Stage._board_mat
+	mi.material_override = Stage.board_mat()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 

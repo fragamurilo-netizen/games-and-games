@@ -89,7 +89,7 @@ func duel() -> void:
 		await get_tree().process_frame
 	g.set_process(false)
 	g._open("menu")
-	g.sel = 5
+	g.sel = TelasInicio.lugar(g, "local")
 	tap(KEY_ENTER)
 	check(g.state == "lista" and g.format == g.Format.LOCAL,"acesso pelo menu")
 	g.sel = g.list().find(Roster.event("100m"))
@@ -145,5 +145,10 @@ func _ready() -> void:
 	scoring()
 	options()
 	await duel()
+	# fecha como o jogo fecha: tira a tela, cala o som e deixa o servidor de áudio largar os arquivos
+	g.queue_free()
+	Sfx.cala()
+	for i in 12:
+		await get_tree().process_frame
 	print("Duelo local e assistência · %d verificações, %d falhas" % [total,bad])
 	get_tree().quit(int(bad != 0))

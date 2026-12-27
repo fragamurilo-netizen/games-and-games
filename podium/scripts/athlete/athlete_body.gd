@@ -36,8 +36,9 @@ const SIDES := {"crop":0.003, "pompa":0.005, "burst":0.0028, "moicano":0.003, "c
 static var _topo: Dictionary = {}
 static var _lods: Dictionary = {}
 static var _tex: Dictionary = {}
-static var _glyphs: Texture2D
+static var _glyphs := {}
 static var _mutex := Mutex.new()
+static var _oculta: ShaderMaterial
 
 
 ## Prepara o que é igual para todos (chamar na thread principal).
@@ -123,7 +124,7 @@ static func warm_up() -> void:
 	for q in (sh[0] as PackedVector3Array):
 		xs.append(q.x)
 	_prepare_digits(sh[0], sv, hand, foot)
-	Garment.warm_up(tq, arm, head, foot, xs)
+	Garment.warm_up(tq, arm, head, foot, xs, sh[0])
 	HairSim.warm_up(sh[0], sh[3], arm, head)
 	HairCards.warm_up(sh[0], sh[1])
 	Strands.warm_up(sh[0], sh[1], 1.75)
@@ -131,6 +132,7 @@ static func warm_up() -> void:
 	texture("pele_zonas")
 	texture("musculos")
 	glyphs()
+	glyphs(true)
 
 
 ## As duas faces de cada aresta compartilham o ponto novo. As máscaras
@@ -288,17 +290,19 @@ static func texture(n: String) -> Texture2D:
 
 
 ## Atlas de letras do uniforme (A-Z e 0-9, 8 colunas por 5 linhas).
-static func glyphs() -> Texture2D:
-	if _glyphs == null:
-		var img: Image = (load("res://assets/ui/letras.png") as Texture2D).get_image() if ResourceLoader.exists("res://assets/ui/letras.png") else null
+## Alfabeto dos números e nomes: o do jogo ou o de bloco, das camisas de basquete.
+static func glyphs(bloco := false) -> Texture2D:
+	if not _glyphs.has(bloco):
+		var arq := "res://assets/ui/letras_bloco.png" if bloco else "res://assets/ui/letras.png"
+		var img: Image = (load(arq) as Texture2D).get_image() if ResourceLoader.exists(arq) else null
 		if img == null:
 			img = Image.create(8, 5, false, Image.FORMAT_R8)
 		if img.is_compressed():
 			img.decompress()
 		img.convert(Image.FORMAT_R8)
 		img.generate_mipmaps()
-		_glyphs = ImageTexture.create_from_image(img)
-	return _glyphs
+		_glyphs[bloco] = ImageTexture.create_from_image(img)
+	return _glyphs[bloco]
 
 
 static func _normals(P: PackedVector3Array, part: String) -> PackedVector3Array:
@@ -352,15 +356,17 @@ static func build(spec: Dictionary) -> Dictionary:
 	var fc := float(spec.get("folga_cima", 0.0))
 	var fb := float(spec.get("folga_baixo", 0.0))
 	var NJ := _normals(P, "justa")
+	var molde := Garment.encosta(P, N, NJ)
+	NJ = _normals(molde, "justa")
 	var o := spec.duplicate()   # o molde usa também as medidas do cós, da gola e o caimento escolhido
 	for q: Array in [["cima", fc], ["baixo", fb]]:
 		if bool(spec.get("tem_" + str(q[0]), true)):
 			o["folga"] = q[1]
-			surf.append(Garment.build(str(q[0]) + ("_s" if float(q[1]) > 0.0 else "_j"), P, NJ, L, o))
+			surf.append(Garment.build(str(q[0]) + ("_s" if float(q[1]) > 0.0 else "_j"), molde, NJ, L, o))
 	if spec.has("saia"):
 		o["folga"] = 1.0
 		o["barra"] = spec["saia"]
-		surf.append(Garment.build("saia", P, NJ, L, o))
+		surf.append(Garment.build("saia", molde, NJ, L, o))
 	surf.append(_eyes(P, float(spec.get("altura", 1.75))))
 	if int(spec.get("piercing", 0)) > 0 and bool(spec.get("stud_allowed", false)) and not spec.get("casco", false):
 		surf.append(_studs(P, N))
@@ -398,7 +404,7 @@ static func _shape(spec: Dictionary) -> Array:
 	var H := float(spec.get("altura", 1.75))
 	var q := {"fem": fem, "idade": float(spec.get("idade", 25)), "altura": H, "musculo": float(spec.get("musculo", 0.7)),
 		"gordura": float(spec.get("gordura", 0.35)), "etnia": spec.get("etnia", {"caucasian": 1.0}), "genes": spec.get("genes", {}),
-		"busto": spec.get("busto", -0.35)}
+		"busto": spec.get("busto", -0.35), "definicao": spec.get("definicao", 0.0)}
 	# A malha da bochecha também participa do sorriso e do esforço.
 	# Reserva espaço para a contração sem achatar maçãs salientes.
 	var face_genes: Dictionary = q["genes"].duplicate()
@@ -1015,12 +1021,14 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var nz := float(L["neck_z"])
 	var ab := Vector3((L["sh_l"] as Vector3).z - nz, (L["el_l"] as Vector3).z - nz, (L["wr_l"] as Vector3).z - nz)
 	var ap := Vector3((L["hp_l"] as Vector3).z - nz, (L["kn_l"] as Vector3).z - nz, (L["an_l"] as Vector3).z - nz)
-	skin.set_shader_parameter("eixo_braco", ab)
-	skin.set_shader_parameter("eixo_perna", ap)
 	var ax := Vector3((L["sh_l"] as Vector3).x, (L["el_l"] as Vector3).x, (L["wr_l"] as Vector3).x)
 	var lx := Vector3((L["hp_l"] as Vector3).x, (L["kn_l"] as Vector3).x, (L["an_l"] as Vector3).x)
-	skin.set_shader_parameter("arm_axis_x", ax)
-	skin.set_shader_parameter("leg_axis_x", lx)
+	for m: ShaderMaterial in [skin] + kits:
+		m.set_shader_parameter("eixo_braco", ab)
+		m.set_shader_parameter("eixo_perna", ap)
+		m.set_shader_parameter("arm_axis_x", ax)
+		m.set_shader_parameter("leg_axis_x", lx)
+		m.set_shader_parameter("ombro_m", L["sh_x"])
 	var frame: Dictionary = spec.get("porte", {})
 	var traits: Dictionary = spec.get("genes", {})
 	var phase := float(spec.get("retrato", {}).get("fase", 0.0))
@@ -1036,9 +1044,6 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 			1.0 + 1.8 * float(frame.get("quadriceps", 0.0)),
 			1.0 + 1.6 * float(frame.get("extensores", 0.0)),
 			1.0 + 1.45 * float(frame.get("panturrilha", 0.0)))
-		for m: ShaderMaterial in kits:
-			m.set_shader_parameter("eixo_braco", ab)
-			m.set_shader_parameter("eixo_perna", ap)
 		# Peças de compressão diminuem o movimento secundário. Pele e tecido
 		# usam exatamente a mesma resposta, inclusive na borda de cada peça.
 		var ease := Vector2(float(spec.get("folga_cima", 0.0)), float(spec.get("folga_baixo", 0.0))).clampf(0.0, 1.0)
@@ -1048,21 +1053,23 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 			m.set_shader_parameter("massa", mass)
 			m.set_shader_parameter("arm_axis_x", ax)
 			m.set_shader_parameter("leg_axis_x", lx)
-			m.set_shader_parameter("ombro_m", L["sh_x"])
 			m.set_shader_parameter("volume", shape.clampf(0.75, 1.25))
 	for kit in kits:
 		kit.set_shader_parameter("dobras", Build.relief("dobras"))
 		kit.set_shader_parameter("malha", Build.relief("malha"))
 		kit.set_shader_parameter("seed", fmod(float(spec.get("altura", 1.75)) * 37.7, 1.0))
+	skin.set_shader_parameter("meia_perna", Build.relief("tecido_jersey"))
+	skin.set_shader_parameter("meia_punho", Build.relief("tecido_canelado"))
 	skin.set_shader_parameter("folgas", Vector2(clampf(float(spec.get("folga_cima", 0.0)) * 1.5, 0.0, 1.0), clampf(float(spec.get("folga_baixo", 0.0)) * 1.5, 0.0, 1.0)))
 	skin.set_shader_parameter("pele_fina", Build.relief("pele_fina"))
 	skin.set_shader_parameter("pele_zonas", texture("pele_zonas"))
 	skin.set_shader_parameter("pele_relevo", texture("pele_relevo_f" if fem else "pele_relevo_m"))
 	skin.set_shader_parameter("musculos", texture("musculos"))
-	var cut := MhBase.definition(tone, soft, fem)
+	var seco := float(spec.get("definicao", 0.0))
+	var cut := MhBase.definition(tone, soft, fem, seco)
 	skin.set_shader_parameter("definicao", cut)
 	# veia aparece em quem é seco e forte; varia de pessoa para pessoa
-	skin.set_shader_parameter("veias", clampf(1.25 * tone - 1.5 * soft + 0.22 * sin(phase * 5.0) - (0.45 if fem else 0.0), 0.0, 1.0))
+	skin.set_shader_parameter("veias", clampf(1.25 * tone - 1.5 * soft + 0.22 * sin(phase * 5.0) - (0.45 if fem else 0.0) + 0.42 * seco, 0.0, 1.0))
 	skin.set_shader_parameter("vincos", clampf((float(spec.get("idade", 25)) - 24.0) / 16.0, 0.0, 1.0))
 	skin.set_shader_parameter("cicatriz", float(spec.get("cicatriz", 0.0)))
 	skin.set_shader_parameter("eye_t", (float(L["eye_y"]) - float(L["crotch"])) / float(L["torso"]))
@@ -1128,6 +1135,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fios.set_shader_parameter("curl", 1.0 if FIOS.get(hairn, "") in ["afro","cacheado"] else 0.0)
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
+	var tira: Array[int] = []          # tênis e cabelo solto: somem na natação do triatlo
 	var k := 0
 	for sf: Dictionary in r["surfaces"]:
 		var a: Array = sf["arrays"]
@@ -1165,10 +1173,13 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				if "sobrancelha" in str(sf["mat"]) and spec.has("sobrancelha"):
 					# sobrancelha mais cheia ou mais fina, de pessoa para pessoa
 					m = m.duplicate()
-					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(1.46, 2.24, float(spec["sobrancelha"])))
+					(m as ShaderMaterial).set_shader_parameter("cheia", lerpf(0.72, 1.35, float(spec["sobrancelha"])) * (1.55 if "fina" in str(sf["mat"]) else 1.0))
 		if m is ShaderMaterial and int(sf["fmt"]) >> Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT & 7 != 0:
 			FineHead.setup(m)
 		mesh.surface_set_material(k, m)
+		var nome := str(sf["mat"])
+		if nome in ["tenis", "fios"] or nome.begins_with("cartao_") and not ("sobrancelha" in nome or "cilios" in nome):
+			tira.append(k)
 		k += 1
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
@@ -1179,7 +1190,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	if r.has("balanco"):
 		mi.extra_cull_margin = 0.35       # o cabelo que balança passa da caixa da malha
 	mi.set_instance_shader_parameter("expr_k", r.get("olho", Vector4(1, 1, 0, 0)))
-	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp, "balanco": r.get("balanco", {})}
+	return {"skeleton": sk, "mesh": mi, "skin": skin, "fur": fur, "fios": fios, "kits": kits, "pieces": pieces, "shoe": shoe, "tira": tira, "L": L, "bones": gp, "balanco": r.get("balanco", {})}
 
 
 static func _hair_mat(n: String) -> ShaderMaterial:
@@ -1323,9 +1334,33 @@ static func face(sk: Skeleton3D, e: Dictionary) -> void:
 		"franzir": maxf(-br, 0.0), "nariz": maxf(-br, 0.0) * 0.35, "olhos_abertos": maxf(br, 0.0) * 0.4 * (1.0 - ly)})
 
 
+## Pronto para nadar: descalço e de touca, com o cabelo preso dentro dela. A roupa continua a mesma.
+static func banhista(b: Dictionary, on: bool, kit: Dictionary) -> void:
+	if _oculta == null:
+		_oculta = ShaderMaterial.new()
+		_oculta.shader = load("res://assets/shaders/oculta.gdshader")
+	for k: int in b["tira"]:
+		(b["mesh"] as MeshInstance3D).set_surface_override_material(k, _oculta if on else null)
+	(b["skin"] as ShaderMaterial).set_shader_parameter("shod", 0.0 if on else 1.0)
+	dress(b, {"cap": 1.0 if on else 0.0, "cap_col": kit.get("top_col", Color.WHITE), "sock": 0.0 if on else float(kit.get("sock", 0.0))})
+
+
 ## Aplica um uniforme (parâmetros dos shaders athlete_*).
 static func dress(b: Dictionary, kit: Dictionary) -> void:
+	if kit.has("design"):
+		# camisa e regata de jogo em malha com furinhos, calção em sarja de microfibra, compressão em jersey
+		var jogo := float(kit.get("tela", 0.0)) > 0.0
+		var solto := float(kit.get("elastico", 0.0)) > 0.0
+		var basquete := int(kit["design"]) == Kits.Cut.BASKETBALL
+		var panos := ["furos" if jogo else "jersey", "jersey" if not solto else ("furos" if basquete else "sarja"), "jersey"]
+		var pano := str(kit.get("pano", ""))
+		if pano != "":
+			panos = [pano, pano if pano in ["cetim", "canelado"] else panos[1], pano]
+		for i in 3:
+			(b["kits"][i] as ShaderMaterial).set_shader_parameter("tecido", Build.relief("tecido_" + str(panos[i])))
 	for key: String in kit:
+		if key == "pano":
+			continue
 		if key.begins_with("shoe_"):
 			(b["shoe"] as ShaderMaterial).set_shader_parameter(key.substr(5), kit[key])
 			continue

@@ -3,7 +3,7 @@ extends RefCounted
 ## O polegar tem um plano próprio de oposição. O dedo mínimo começa a
 ## fechar antes dos demais e recolhe mais que o indicador em repouso.
 const Bn := preload("res://scripts/athlete/bones.gd")
-const REST := [Vector3.ZERO, Vector3(17, 31, 39), Vector3(20, 39, 50), Vector3(24, 46, 58), Vector3(30, 54, 66)]
+const REST := [Vector3.ZERO, Vector3(21, 45, 57), Vector3(25, 54, 69), Vector3(30, 62, 78), Vector3(36, 68, 84)]
 const CLOSED := [Vector3.ZERO, Vector3(75, 154, 205), Vector3(78, 162, 212), Vector3(80, 160, 205), Vector3(82, 156, 193)]
 const HANDLE := [Vector3.ZERO, Vector3(53, 121, 171), Vector3(57, 126, 174), Vector3(61, 130, 178), Vector3(66, 135, 182)]
 const FAN := [0.0, 13.0, 0.3, -10.0, -21.0]
@@ -28,7 +28,8 @@ static func directions(gp: Array, joints: Dictionary) -> PackedVector3Array:
 	return axes
 
 
-static func apply(sk: Skeleton3D, axes: PackedVector3Array, side: int, grip: float, spread: float, fist: float, point: float) -> void:
+## forma: um dos formatos de Maos.FORMAS, com o peso fw; vivo: graus somados a cada dedo (dez valores, cinco por mão).
+static func apply(sk: Skeleton3D, axes: PackedVector3Array, side: int, grip: float, spread: float, fist: float, point: float, forma := "", fw := 0.0, vivo := PackedFloat32Array()) -> void:
 	if axes.size() != 30:
 		return
 	var sign_x := -1.0 if side == 0 else 1.0
@@ -36,6 +37,7 @@ static func apply(sk: Skeleton3D, axes: PackedVector3Array, side: int, grip: flo
 	var loose := maxf(0.0, -spread)
 	var closed := clampf(grip, 0.0, 1.0)
 	var reach := smoothstep(0.0, 0.94, closed)
+	var fm: Array = Maos.FORMAS.get(forma, []) if fw > 0.001 else []
 	for f in 5:
 		var fold := clampf(closed + 0.24 * (f - 2) * closed * (1.0 - closed), 0.0, 1.0)
 		var angles: Vector3 = REST[f] * (1.0 - 0.15 * loose)
@@ -45,6 +47,15 @@ static func apply(sk: Skeleton3D, axes: PackedVector3Array, side: int, grip: flo
 		if f == 1:
 			angles = angles.lerp(Vector3(1, 2, 5), point)
 			yaw = lerpf(yaw, 0.0, point)
+		var mais := vivo[side * 5 + f] * (1.0 - maxf(fist, maxf(point, fold))) if vivo.size() == 10 else 0.0
+		if not fm.is_empty() and f > 0:
+			var d: Vector4 = fm[f - 1]
+			angles = angles.lerp(Vector3(d.x, d.y, d.z), fw)
+			yaw = lerpf(yaw, d.w, fw)
+		if f > 0 and mais != 0.0:
+			# a ponta acompanha a raiz do dedo; esticar para no limite da junta
+			angles += Vector3(0.45, 1.0, 1.35) * mais
+			angles = angles.clamp(Vector3(-9, -6, -5), CLOSED[f])
 		var parent := Quaternion.IDENTITY
 		for k in 3:
 			var aim: Vector3
@@ -53,7 +64,9 @@ static func apply(sk: Skeleton3D, axes: PackedVector3Array, side: int, grip: flo
 				# pousa sobre as falanges. Uma pega deixa espaço para o cabo.
 				aim = THUMB_RELAX[k].lerp(THUMB_OPEN[k], fan).lerp(THUMB_GRIP[k], reach)
 				aim = aim.lerp(THUMB_FIST[k], smoothstep(0.12, 1.0, fist))
-				aim.x *= sign_x
+				if not fm.is_empty():
+					aim = aim.lerp(fm[4 + k], fw)
+				aim.x = (aim.x + mais * 0.32) * sign_x
 			else:
 				var bend := deg_to_rad(angles[k])
 				var sweep := deg_to_rad(yaw * lerpf(1.0, 0.18, k * maxf(fold, fist) * 0.5))

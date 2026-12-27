@@ -5,10 +5,14 @@ extends RefCounted
 const PATH := "user://podium.json"
 static var dry := false            # testes não gravam o progresso
 static var d := {"opcoes": {"dif": 1, "quality": 2, "fps": 0, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "curva": 1, "invert": false, "icons": 0,
-	"dur": 1, "torneio": 0, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "ajuda": 1, "aux_pos": 0, "aux_dir": 0, "aux_exec": 0, "aux_tempo": 0, "aux_eq": 0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false,
+	"dur": 1, "percurso": 0, "cam": 0, "tremor": 1.0, "ritmo": 1.0, "ajuda": 1, "aux_pos": 0, "aux_dir": 0, "aux_exec": 0, "aux_tempo": 0, "aux_eq": 0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false,
 	"reconstrucao": 0, "perfil_cor": 0, "clima": 0, "gramado": 0, "estavel": false, "fov_pov": 1, "bola_visivel": false, "dicas": 1, "quadro": 0, "placas": 0.92, "calmo": false,
-	"replay": 0, "arena": true, "locutor": 0.8,
-	"borrao": 1}, "controles": {}, "recordes": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}}
+	"sombra": 0, "luz": 0, "reflexo": 0, "ar": 0, "vsync": true, "limite": 0, "imped": true, "vantagem": true, "cartoes": 1, "hora": 0, "piso_tenis": 0, "publico": 1, "alvo_passe": true, "radar": true, "tv_dist": 1, "tv_alt": 1,
+	"replay": 0, "rastro": true, "cortes": true, "festa": 0, "arena": true, "locutor": 0.8,
+	"borrao": 1}, "controles": {}, "recordes": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}, "vida": {}, "uniformes": {}}
+
+
+static var padrao: Dictionary = (d["opcoes"] as Dictionary).duplicate(true)      # para "Restaurar padrão"
 
 
 ## O jogo já se chamou Pódio e gravava em outra pasta: traz o progresso de lá na primeira vez.
@@ -45,6 +49,9 @@ static func opt(k: String) -> Variant:
 
 static func apply() -> void:
 	Gfx.apply(int(opt("quality")), Gfx.FPS[clampi(int(opt("fps")), 0, Gfx.FPS.size() - 1)],int(opt("reconstrucao")))
+	TvCam.perto_k = [0.84, 1.0, 1.22][clampi(int(opt("tv_dist")), 0, 2)]
+	TvCam.alto_k = [0.76, 1.0, 1.30][clampi(int(opt("tv_alt")), 0, 2)]
+	Stage.publico = [1.14, 1.0, 0.5, 0.0][clampi(int(opt("publico")), 0, 3)]
 	Sfx.vol_fx = float(opt("fx"))
 	Sfx.vol_music = float(opt("music"))
 	Sfx.vol_crowd = float(opt("crowd"))
@@ -60,6 +67,10 @@ static func apply() -> void:
 	Ctl.toggle = bool(opt("alterna"))
 	Ctl.auto_run = bool(opt("corre"))
 	TvCam.mode = clampi(int(opt("cam")), 0, TvCam.MODES.size() - 1)
+	Gfx.shadows = clampi(int(opt("sombra")), 0, Gfx.SHADOWS.size() - 1)
+	Gfx.bounce = clampi(int(opt("luz")), 0, Gfx.LIGHTS.size() - 1)
+	Gfx.mirror = clampi(int(opt("reflexo")), 0, Gfx.MIRRORS.size() - 1)
+	Gfx.air = clampi(int(opt("ar")), 0, Gfx.AIRS.size() - 1)
 	Gfx.profile = clampi(int(opt("perfil_cor")),0,Gfx.GRADES.size()-1)
 	Borrao.nivel = clampi(int(opt("borrao")), 0, Borrao.NAMES.size() - 1)
 	FieldWeather.mode = int(opt("clima"))
@@ -78,6 +89,8 @@ static func apply() -> void:
 	Locutor.announcements = bool(opt("arena"))
 	Ctl.load_map(d["controles"])
 	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(opt("vsync")) else DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = Gfx.LIMITS[clampi(int(opt("limite")), 0, Gfx.LIMITS.size() - 1)]
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(opt("full")) else DisplayServer.WINDOW_MODE_WINDOWED
 		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != bool(opt("full")):
 			DisplayServer.window_set_mode(want)

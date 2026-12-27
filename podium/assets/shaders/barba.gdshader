@@ -61,7 +61,7 @@ void vertex() {
 	float front = rim * (1.0 - smoothstep(0.89, 1.32, UV.x));
 	float comp = barba ? comp_barba * mix(lados, 1.0, clamp(CUSTOM0.w - 1.0, 0.0, 1.0)) : comp_couro;
 	// na borda os fios ficam mais curtos e mais raros
-	comp *= mix(0.67, 1.15, r2) * mix(0.40, 1.0, smoothstep(0.08, 0.83, mask));
+	comp *= mix(0.67, 1.15, r2) * mix(barba ? 0.26 : 0.40, 1.0, smoothstep(0.08, 0.88, mask));
 	comp *= 1.0 + (barba ? 0.12 : 0.074) * field;
 	// Abaixo da costeleta o corte perde comprimento e reencontra
 	// a mandíbula. O bigode se divide nos dois lados do filtro.
@@ -74,7 +74,9 @@ void vertex() {
 	float guide = clamp(UV.y - 0.0026 + 0.005 * smoothstep(0.012, 0.024, abs(UV.x)), 0.0017, 0.011);
 	comp = mix(comp, min(comp, mix(lip_length, guide, chevron)), lip);
 	comp *= mix(1.0, 0.69, rim);
-	bool some = r3 > cheio * smoothstep(mix(0.16, 0.052, front), 0.72, mask) || comp < 0.0004 || (!barba && (cap > 0.5 || (headband > 0.5 && UV.y > 0.042 && UV.y < 0.085)));
+	// A barba rareia na bochecha e no pescoço em dois ou três centímetros, sem contorno de pincel.
+	float patchy = barba ? 0.13 * field + 0.10 * sin(61.0 * UV.x - 47.0 * UV.y + 2.0 * groom.x) : 0.0;
+	bool some = r3 > cheio * smoothstep(barba ? 0.05 : mix(0.16, 0.052, front), barba ? 0.92 : 0.72, mask + patchy * smoothstep(0.04, 0.30, mask) * (1.0 - mask)) || comp < 0.0004 || (!barba && (cap > 0.5 || (headband > 0.5 && UV.y > 0.042 && UV.y < 0.085)));
 	// a barba cai com o peso, o cabelo curto fica mais em pé; o crespo enrola
 	// Bigode segue o arco até o canto da boca. Na testa os fios nascem para cima.
 	vec3 comb = vec3(sign(UV.x) * (0.57 + 0.23 * groom.y), -0.37, 0.06);
@@ -101,7 +103,7 @@ void vertex() {
 		raiz += NORMAL * 0.0005;
 	}
 	float fio_m = farto * (barba ? 0.000185 : 0.000208) * mix(0.8, 1.25, r4) * mix(1.0, 1.35, crespo);
-	float larg = (barba ? 0.00254 : 0.00335) * farto;
+	float larg = (barba ? 0.00205 : 0.00305) * farto;
 	fio_m *= 1.0 - 0.38 * front;
 	larg *= 1.0 - 0.18 * front;
 	// a lâmina fica de frente para quem olha
@@ -185,7 +187,7 @@ void fragment() {
 	float copper = smoothstep(0.062, 0.214, hair_col.r - hair_col.g) * (1.0 - smoothstep(0.15,0.36,hair_col.b));
 	col *= mix(vec3(1.0), vec3(0.67,0.47,0.39), barba ? 0.0 : copper);
 	col = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.015, 0.009, 0.003), step(0.84, h1(sorte + 0.77)) * 0.6 * perto_);
-	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(0.86, 1.22, y) * mix(1.0, 0.54, saturation);
+	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(barba ? 0.42 : 0.66, 1.26, smoothstep(0.0, 0.85, y)) * mix(1.0, 0.54, saturation);
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;
 	}
@@ -193,7 +195,7 @@ void fragment() {
 	// o tom mesmo de frente para um refletor.
 	ROUGHNESS = mix(0.65, 0.53, saturation);
 	SPECULAR = 0.11;
-	AO = mix(0.65, 1.0, y);
+	AO = mix(barba ? 0.38 : 0.56, 1.0, y);
 	AO_LIGHT_AFFECT = 0.55;
 }
 

@@ -163,13 +163,41 @@ func _humidity(a: Athlete) -> void:
 	check(a.body.skin.get_shader_parameter("suor") == a.body.kits[0].get_shader_parameter("suor"), "suor na roupa e na pele")
 
 
+func _fila(a: Athlete) -> Array:
+	return a._emo_seq.map(func(e: Array) -> String: return e[0])
+
+
+## Cada traço comemora do seu jeito, o costume do país aparece e a mesma fila quase nunca se repete.
+func _festas(a: Athlete) -> void:
+	var antes := a.info.duplicate()
+	var filas := {}
+	var costume := 0
+	for tr: String in ["calmo", "explosivo", "showman", "timido", "focado", "brincalhao", "frio", "emotivo"]:
+		for sd in 12:
+			a.info["traco"] = tr
+			a.info["visual"] = sd * 131
+			a.info["pais"] = ["JPN", "BRA", "IND", "USA", "ITA", "JAM"][sd % 6]
+			a.celebrate(1, 8)
+			var f := _fila(a)
+			filas[str(f)] = true
+			check(f.size() >= 3, tr + " fila curta")
+			for i in f.size() - 1:
+				check(f[i] != f[i + 1], tr + " gesto repetido em seguida")
+			if a.info["pais"] == "JPN" and f.has("reverencia") or a.info["pais"] == "IND" and f.has("namaste"):
+				costume += 1
+	check(filas.size() >= 50, "festas parecidas demais: %d" % filas.size())
+	check(costume >= 8, "costume do país: %d" % costume)
+	a.info.merge(antes, true)
+
+
 func _reaction(a: Athlete) -> void:
 	a.play("parado", {"blend": 0.0})
 	a.info["traco"] = "timido"
 	a.celebrate(1, 8)
-	check(a._emo_seq[1][0] == "torcida", "gesto do vencedor")
+	check(_fila(a).has("torcida"), "gesto do vencedor")
 	a.celebrate(4, 8, 0.97)
-	check(a._emo_seq[0][0] == "lamento" and a._emo_seq[1][0] == "joelhos", "quase pódio")
+	check(_fila(a).slice(0, 3) == ["placar", "lamento", "joelhos"], "quase pódio")
+	_festas(a)
 	for left in [false, true]:
 		a.info["mao"] = "E" if left else "D"
 		a.emote_stop()

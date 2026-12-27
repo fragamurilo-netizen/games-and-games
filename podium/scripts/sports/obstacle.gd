@@ -43,9 +43,10 @@ func _setup() -> void:
 	intro_len = 5.5
 	hype_base = 0.3
 	Stage.sky(self, str(ev["p"].get("ceu", "dia")), 50.0)
-	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.02, 0))
+	Stage.ground(self, "grama", Vector2(76, 116), Vector3(0, -0.02, 30))
 	Stage.ground(self, "tartan_azul", Vector2(8.0, 70.0), Vector3(0, 0.0, 30.0))
 	Stage.hills(self, 420, 60)
+	Entorno.campo(self, Rect2(-38, -28, 76, 116), {"sd": 9, "vila": Vector3(-54, 0, 40)})
 	Stage.stand(self, Vector3(-9, 0, -2), Vector3(-9, 0, 62), 12)
 	Stage.stand(self, Vector3(9, 0, 62), Vector3(9, 0, -2), 12, {"seed": 6})
 	Stage.boards(self, Vector3(-6.2, 0, 60), Vector3(-6.2, 0, 0), 0.9, 0)

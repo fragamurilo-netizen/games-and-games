@@ -8,7 +8,9 @@ extends RefCounted
 ## não muda resultado nenhum.
 
 const SECS := 9.0                  # quanto o gravador guarda
-const HAND_BYTES := 8
+const HAND_BYTES := 22
+
+static var _dedos := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 static var rec: Replay             # gravador da prova em curso, para os ganchos fx() e som()
 static var playing := false        # um replay está na tela: os ganchos não gravam
 
@@ -35,6 +37,8 @@ var _surface_source := false
 var _dirty := true
 var _turn := 0
 var _live := {}
+var _bola: Node3D                  # bola da prova, para o caminho desenhado no replay
+var _bola_de := false
 var _i := 0
 var _ev := 0
 var _shown := -INF
@@ -43,6 +47,8 @@ var _shown := -INF
 func _init(p_root: Node3D) -> void:
 	root = p_root
 	_surface_source = root.has_method("replay_surface") and root.has_method("display_surface")
+	if root is Sport and str((root as Sport).ev.get("script", "")) in Rastro.USA:
+		_bola_de = true
 	rec = self
 
 
@@ -105,6 +111,9 @@ func record(dt: float, cam: TvCam) -> void:
 	var us := Time.get_ticks_usec()
 	if _dirty:
 		_scan()
+		if _bola_de:
+			var b: Variant = root.get("ball")
+			_bola = b as Node3D if b is Node3D else null
 	# quem começou a se mover entra na lista dos gravados. Filhos diretos da prova (atletas, bolas) são vistos a cada
 	# quadro; o resto, um pedaço por vez
 	_turn = (_turn + 1) % 6
@@ -129,6 +138,8 @@ func record(dt: float, cam: TvCam) -> void:
 	f["at"] = cam.at
 	if root is TeamSport or root is Volley:
 		f["ball"] = root.bp
+	elif _bola != null and is_instance_valid(_bola):
+		f["ball"] = _bola.global_position
 	f["eye"] = cam.pos
 	f["z"] = cam.zoom
 	# O pedido da prova pode ser diferente da imagem que o jogador viu na TV.
@@ -162,7 +173,7 @@ func _grab(with_faces := true) -> Dictionary:
 	var faces := PackedByteArray()
 	if with_faces:
 		faces.resize(_sks.size() * FaceRig.TOTAL)
-	# Muitos atletas usam oito bytes por par de mãos. No único quadro
+	# Muitos atletas usam 22 bytes por par de mãos. No único quadro
 	# salvo para restaurar a cena, preserva todas as rotações sem perda.
 	var many := with_faces and _sks.size() > 10
 	var hands := PackedByteArray()
@@ -203,27 +214,37 @@ func _grab(with_faces := true) -> Dictionary:
 	return frame
 
 
-## Os quatro controles por mão reconstroem as falanges com a anatomia
+## Os onze controles por mão reconstroem as falanges com a anatomia
 ## do próprio atleta. A abertura é o único canal com sinal.
 static func _capture_hands(a: Athlete, dst: PackedByteArray, offset: int) -> void:
 	for s in 2:
-		var j := offset + s * 4
+		var j := offset + s * 11
 		dst[j] = clampi(roundi(a._grip[s] * 255.0), 0, 255)
 		dst[j + 1] = clampi(roundi(a._spread[s] * 127.0) + 127, 0, 254)
 		dst[j + 2] = clampi(roundi(a._fist[s] * 255.0), 0, 255)
 		dst[j + 3] = clampi(roundi(a._point[s] * 255.0), 0, 255)
+		dst[j + 4] = maxi(0, Maos.NOMES.find(a.maos.forma[s]))
+		dst[j + 5] = clampi(roundi(a.maos.peso[s] * 255.0), 0, 255)
+		for f in 5:
+			dst[j + 6 + f] = clampi(roundi(a.maos.vivo[s * 5 + f] * 2.0) + 127, 0, 254)
 
 
 ## A câmera lenta interpola também a abertura e o fechamento. Não
 ## escreve nos controles da partida, que continuam no instante ao vivo.
 static func _display_hands(a: Athlete, first: PackedByteArray, next: PackedByteArray, offset: int, u: float) -> void:
 	for s in 2:
-		var j := offset + s * 4
+		var j := offset + s * 11
 		var grip := lerpf(first[j], next[j], u) / 255.0
 		var spread := (lerpf(first[j + 1], next[j + 1], u) - 127.0) / 127.0
 		var fist := lerpf(first[j + 2], next[j + 2], u) / 255.0
 		var point := lerpf(first[j + 3], next[j + 3], u) / 255.0
-		Athlete.HandPose.apply(a.sk, a.body["L"]["phalanges"], s, grip, spread, fist, point)
+		# na troca de formato, um dos dois quadros já está com peso perto de zero
+		var de := first if first[j + 5] >= next[j + 5] else next
+		var forma: String = Maos.NOMES[mini(de[j + 4], Maos.NOMES.size() - 1)]
+		var fw := (lerpf(first[j + 5], next[j + 5], u) if first[j + 4] == next[j + 4] else float(de[j + 5]) * absf(1.0 - 2.0 * u)) / 255.0
+		for f in 5:
+			_dedos[s * 5 + f] = (lerpf(first[j + 6 + f], next[j + 6 + f], u) - 127.0) * 0.5
+		Athlete.HandPose.apply(a.sk, a.body["L"]["phalanges"], s, grip, spread, fist, point, forma, fw, _dedos)
 
 
 # ------------------------------------------------------------------ ganchos

@@ -77,7 +77,7 @@ static func _mistura(r: Dictionary, q: Dictionary, w: float) -> void:
 ## Onde a tábua está: p é o apoio das rodas e B a base do corpo.
 func tabua(s: SkateRun, B: Basis) -> Transform3D:
 	var bb := B
-	var bp := s.p
+	var bp := s.p + s.desvio
 	var up := B.y
 	match s.mode:
 		"ar":
@@ -86,12 +86,14 @@ func tabua(s: SkateRun, B: Basis) -> Transform3D:
 			if s.estalo:
 				# estala o tail no chão, o pé da frente sobe raspando e nivela
 				ang = -0.58 * smoothstep(0.0, 0.045, t) * (1.0 - smoothstep(0.075, 0.27, t)) + 0.11 * sin(PI * clampf((t - 0.25) / 0.24, 0.0, 1.0))
+			if s.nollie:
+				ang = -ang                 # bate o bico no chão em vez do tail
 			bb = bb * Basis(Vector3.RIGHT, ang)
-			bp += up * EIXO * sin(maxf(-ang, 0.0))
+			bp += up * EIXO * sin(absf(ang) if s.nollie == (ang > 0.0) else 0.0)
 			if not s.flip.is_empty():
 				var u := clampf(float(s.flip["t"]) / float(s.flip["dur"]), 0.0, 1.0)
 				var e := smoothstep(0.07, 0.86, u)
-				var g := giro(str(s.flip["k"]))
+				var g: Vector2 = s.flip["g"]
 				# A madeira gira em torno do próprio centro de massa.
 				# O ponto de referência dos eixos fica abaixo do shape.
 				var center := bb.y * 0.098
@@ -104,18 +106,19 @@ func tabua(s: SkateRun, B: Basis) -> Transform3D:
 				bb = bb * Basis(Vector3.BACK, tilt * alc)
 				bp += up * (0.10 + 0.14 * absf(tilt)) * alc
 		"trilho":
-			var inc := float(s.rail["inc"])
+			# o ferro encosta num ponto do shape: no meio, num eixo, no bico ou no tail. A tábua inclina em volta dele
+			var ent := smoothstep(0.0, 0.12, s.mt)
 			var nome := str(s.rail["nome"])
-			var ent := smoothstep(0.0, 0.10, s.mt)
-			bb = bb * Basis(Vector3.RIGHT, inc * ent) * Basis(Vector3.BACK, -s.bal * 0.12)
-			if nome == "Boardslide":
-				bp -= up * 0.086 * ent                     # a madeira escorrega no cano, entre as rodas
-			else:
-				bp -= up * 0.035 * ent                     # o eixo morde o trilho
-				if absf(inc) > 0.2:
-					bp += up * EIXO * sin(absf(inc)) * ent  # só um eixo encosta
-				elif absf(inc) > 0.0:
-					bb = bb * Basis(Vector3.UP, signf(inc) * 0.24 * ent)
+			var dz := float(s.rail["dz"])
+			var inc := float(s.rail["inc"]) * ent
+			bb = bb * Basis(Vector3.UP, float(s.rail["yaw"]) * ent) * Basis(Vector3.RIGHT, inc) * Basis(Vector3.BACK, float(s.rail["tomba"]) * ent - s.bal * 0.12)
+			var madeira := nome in ["Boardslide", "Lipslide", "Noseslide", "Tailslide", "Disaster"]
+			if absf(dz) < 0.01 and absf(inc) > 0.2:
+				bp += up * EIXO * sin(absf(inc))        # só um eixo encosta
+			bp -= up * (0.086 if madeira else 0.035) * ent
+			bp += (B.z - bb.z) * dz * ent
+			if nome == "Bluntslide":
+				bp += up * 0.05 * ent
 		"chao", "fim":
 			if not s.man.is_empty():
 				var inc := (0.25 + 0.14 * float(s.man["bal"])) * smoothstep(0.0, 0.14, float(s.man["t"]))
@@ -123,14 +126,6 @@ func tabua(s: SkateRun, B: Basis) -> Transform3D:
 				bb = bb * Basis(Vector3.RIGHT, inc if nose else -inc)
 				bp += up * sin(inc) * EIXO
 	return Transform3D(bb, bp)
-
-
-## Voltas da tábua em cada manobra: em torno do eixo em pé e do eixo comprido.
-static func giro(k: String) -> Vector2:
-	if k.ends_with("+"):
-		var t: Array = SkateRun.TECH[k.trim_suffix("+")]
-		return Vector2(float(t[3]), float(t[4]))
-	return {"r": Vector2(0.5, 0), "d": Vector2(1, 1), "u": Vector2(0.5, 1), "l": Vector2(0, -1)}.get(k, Vector2(0, 1))
 
 
 func pose(s: SkateRun, a: Athlete, dt: float) -> void:
@@ -199,8 +194,13 @@ func pose(s: SkateRun, a: Athlete, dt: float) -> void:
 		r["hl"] = (r["hl"] as Vector3) + Vector3(0.04, -0.26 * s.bal, 0)
 		r["hr"] = (r["hr"] as Vector3) + Vector3(0.04, 0.26 * s.bal, 0)
 		(r["rot"]) = (r["rot"] as Vector3) + Vector3(0, 0, -7.0 * s.bal)
-		if str(s.rail["nome"]) == "Boardslide":
-			(r["spine"]) = (r["spine"] as Vector3) + Vector3(0, -20.0 if s.spin >= 0.0 else 20.0, 0)
+		if absf(s.spin) > 45.0 and not s.rail.has("para"):
+			# tábua atravessada: o quadril vai com ela e os ombros ficam no rumo do ferro
+			(r["spine"]) = (r["spine"] as Vector3) + Vector3(0, -22.0 if s.spin >= 0.0 else 22.0, 0)
+		if s.rail.has("para"):
+			# parado na borda: agacha sobre o apoio e abre os braços antes de voltar
+			var sobe := sin(PI * clampf(s.rail_t / 1.1, 0.0, 1.0))
+			r["hip"] = (r["hip"] as Vector3) + Vector3(0, 0.12 * sobe, 0.10 * signf(float(s.rail["dz"])))
 	elif not s.man.is_empty():
 		var mb := float(s.man["bal"])
 		var ent := smoothstep(0.0, 0.16, float(s.man["t"]))
@@ -291,13 +291,14 @@ func pose(s: SkateRun, a: Athlete, dt: float) -> void:
 
 	# ---- pés
 	_pes(s, a, r, rel, k, rw, q)
+	s.reage_volta(a, r)
 	a.set_rig(r, 0.075 if ar else 0.12)
 
 
 func _pes(s: SkateRun, a: Athlete, r: Dictionary, rel: Transform3D, k: float, rw: float, q: Array) -> void:
 	var ar := s.mode == "ar"
 	var u := clampf(float(s.flip["t"]) / float(s.flip["dur"]), 0.0, 1.0) if not s.flip.is_empty() else 0.0
-	var g := giro(str(s.flip["k"])) if not s.flip.is_empty() else Vector2.ZERO
+	var g: Vector2 = s.flip["g"] if not s.flip.is_empty() else Vector2.ZERO
 	# Com uma volta completa no eixo vertical, o pé traseiro precisa
 	# soltar o tail cedo para liberar a varredura lateral do shape.
 	var rear_release := maxf(u, float(s.flip.get("t", 0.0)) / 0.48) if absf(g.x) >= 1.0 else u

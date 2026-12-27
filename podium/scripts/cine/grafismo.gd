@@ -44,6 +44,16 @@ func gol(lado: int, quem: Dictionary, minuto: String, v: float, contra := false)
 	_mostra({"tipo": "gol", "dur": 6.2, "s": lado, "p": quem, "min": minuto, "v": v * 3.6, "n": 0 if contra else meus, "contra": contra}, true)
 
 
+## O vídeo anulou o último gol deste lado.
+func tira_gol(lado: int) -> void:
+	for i in range(_gols.size() - 1, -1, -1):
+		if int(_gols[i]["s"]) == lado:
+			_gols.remove_at(i)
+			break
+	if str(_c.get("tipo", "")) == "gol":
+		_c = {}
+
+
 func _mostra(c: Dictionary, ja := false) -> void:
 	c["t"] = 0.0
 	if _c.is_empty() or ja:

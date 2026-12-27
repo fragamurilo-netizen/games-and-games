@@ -11,6 +11,8 @@ const FIRST := 4
 static var steady := false
 static var eye_angle := 76.0
 static var track_ball := false
+static var perto_k := 1.0            # opção: abertura da câmera de TV nos esportes de time
+static var alto_k := 1.0             # opção: altura dela
 var eyes: Callable
 var subjective := false
 var _subject := 0
@@ -29,6 +31,7 @@ var _focal_span := 0.0
 var _ball := Vector3.ZERO
 var _aspect := 16.0 / 9.0
 var locked := false                # provas de mira mandam na câmera
+var fechado := false               # plano fechado numa parada: vale o enquadramento pedido, sem tripé nem lateral
 var follow: Callable               # devolve [posição, giro, distância, altura] do atleta, ou [] se não houver
 var _yaw := 0.0
 var tele := 1.0                    # quantas vezes mais longe que o pedido (a lente fecha na mesma medida)
@@ -218,7 +221,7 @@ func field_dir(dir: Vector2) -> Vector3:
 ## As cobranças e comemorações usam os planos dedicados da modalidade.
 func broadcast(s: Node, dt: float) -> void:
 	var before := sideline
-	sideline = mode == 0 and live and not locked and s.phase == "play" and s.live and s.st in ["jogo", "parada"]
+	sideline = mode == 0 and live and not locked and not fechado and s.phase == "play" and s.live and s.st in ["jogo", "parada"]
 	if before != sideline:
 		_snap = true
 	if not sideline:
@@ -249,21 +252,30 @@ func broadcast(s: Node, dt: float) -> void:
 	var x := clampf(interest.x * (0.69 + 0.17 * near_touch), -width * 0.65, width * 0.86)
 	var target := Vector3(x, 1.32 if basket else 0.65, z)
 	# Num campo de 68 m a conta pela largura punha a câmera dentro da arquibancada: ela para na plataforma, à frente do anel
-	var mount := Vector3(minf(width * 1.51 + 5.0, width + 18.4), minf(width * 0.64 + (2.7 if basket else 4.9), 22.0), home + (z-home) * (0.46 if campo else 0.21))
+	var mount := Vector3(minf(width * 1.51 + 5.0, width + 18.4), minf(width * 0.64 + (2.7 if basket else 4.9), 17.6), home + (z-home) * (0.46 if campo else 0.21))
 	# Limites da lente em metros de jogo. Uma tela 4:3 também precisa
 	# enquadrar o recebedor, sem obrigar o jogador a passar às cegas.
 	var aspect := get_viewport().get_visible_rect().size.aspect() if is_inside_tree() else 16.0 / 9.0
 	_aspect = maxf(aspect, 0.1)
 	var span := clampf(length * 0.54, 7.8, 23.0) + width * 0.26
 	if campo:
-		# futebol de 11 na distância de um jogo de futebol: cerca de 40 m de lado a lado, com quem recebe sempre dentro
-		span = 22.5
+		# futebol de 11: cerca de 34 m de lado a lado, com quem recebe sempre dentro. Mais baixa e mais perto, a câmera mostra
+		# o atleta com um oitavo da altura da tela e deixa a arquibancada aparecer atrás do lance
+		span = 19.2
+	var curta: bool = not basket and "pitch" in s and str(s.pitch) in ["futsal", "areia"]
+	if curta:
+		# salão e areia: câmera de beira de quadra, mais baixa e mais perto, para ler o drible e o pé na bola
+		mount.x = width * 1.36 + 3.6
+		mount.y = width * 0.50 + 2.9
+		span = 9.8 if s.pitch == "futsal" else 10.8
 	span += _pace.length() * (0.11 if basket else 0.18)
 	if s.ctl != null:
 		span = maxf(span, absf(s.ctl.p.z - z) * 2.55 / maxf(1.2, aspect))
 	if basket:
 		# meia quadra de ponta a ponta no quadro, com os atletas em torno de um quinto da altura da tela
 		span = maxf(span, 9.8 if half else 10.3)
+	span *= perto_k
+	mount.y = maxf(3.2, mount.y * alto_k)
 	if discontinuity:
 		_focal_span = span
 		_snap = true
@@ -318,7 +330,7 @@ func _tv(dt: float) -> Array:
 
 ## Enquadramento pedido pela prova, visto do jeito que o jogador escolheu.
 func _view() -> Array:
-	if locked:
+	if locked or fechado:
 		return [pos, at, zoom]
 	if mode == 0:
 		return _tv(get_process_delta_time() if _dt < 0.0 else _dt)

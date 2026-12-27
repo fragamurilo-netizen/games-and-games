@@ -182,7 +182,7 @@ func _tick(dt: float) -> void:
 					_lineup()
 
 
-func _in_net() -> void:
+func _in_net(_dt := 1.0 / 60.0) -> void:
 	pass
 
 
@@ -591,7 +591,7 @@ func _pass(_m: Mover, _r: Mover, _lob := false) -> void:
 	pass
 
 
-func _shoot(_m: Mover, _aim: float, _pw: float, _head := false) -> void:
+func _shoot(_m: Mover, _aim: float, _pw: float, _head := false, _alto := "") -> void:
 	pass
 
 

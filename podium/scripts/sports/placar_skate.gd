@@ -139,8 +139,8 @@ static func _dica(h: Hud, s: SkateRun, dt: float) -> void:
 		return
 	var txt := ""
 	match m:
-		"trilho": txt = "{left}{right} equilibra  ·  {a} salta para sair"
+		"trilho": txt = "{left}{right} equilibra  ·  {a} salta para sair" if not bool(s.rail.get("para", false)) else "{left}{right} equilibra  ·  {a} volta para a pista"
 		"manual": txt = "{up}{down} equilibra  ·  segure {b}  ·  {a} salta e continua a sequência"
-		"ar": txt = "{left}{right} gira  ·  {x} manobra  ·  segure {y} agarra%s  ·  {r} firma o pouso" % ("" if s.bmx else "  ·  {l} técnica  {b} trilho")
-		_: txt = "{left}{right} vira  ·  segure e solte {a} para saltar" + ("" if s.bmx else "  ·  {b} empina  ·  {l}{b} nose manual")
+		"ar": txt = "{left}{right} gira  ·  {x} manobra  ·  segure {y} agarra%s  ·  {r} firma o pouso" % ("" if s.bmx and s.rails.is_empty() else "  ·  {l} difícil  ·  {b} trilho")
+		_: txt = "{left}{right} vira  ·  segure e solte {a} para saltar" + ("  ·  {b} empina" if s.bmx else "  ·  {b} empina  ·  {l}{b} nose manual  ·  {y} vira")
 	h.hint(txt, h.H - 48, 23)

@@ -12,7 +12,6 @@ const KIT_OFF := ["natacao", "sunga", "polo", "neoprene", "remo", "vela"]
 const SCRIPT_OFF := ["boat_race", "sail", "slalom", "surf", "climb", "climb_speed", "equestrian", "dirt"]
 
 static var _blob: Texture2D
-static var _blob_orm: Texture2D
 var indoor := false
 var sun: DirectionalLight3D
 var bounce: DirectionalLight3D
@@ -155,7 +154,8 @@ func _rig() -> void:
 		# O piso recebe menos luz direta e a face vertical, mais.
 		var aim := Vector3.DOWN + lateral.limit_length(0.88 if i == 0 else 1.08)
 		kl.global_basis = Basis.looking_at(aim.normalized(), ax)
-		kl.light_energy = (1.04 if i == 0 else 0.77) if keys.size() == 2 else 1.5
+		# O banco principal manda na cena: rosto com lado claro e lado escuro, e uma sombra que prende o corpo ao piso.
+		kl.light_energy = (1.55 if i == 0 else 0.50) if keys.size() == 2 else 1.75
 		kl.light_volumetric_fog_energy = 0.0
 		# A fileira de luz direta é mais quente que o recorte do lado oposto.
 		kl.light_color = Color(1.0,0.968,0.925) if i == 0 else Color(0.866,0.932,1.0)
@@ -172,7 +172,7 @@ func _rig() -> void:
 			kl.directional_shadow_split_1 = 0.09 if i == 0 else 0.24
 			kl.directional_shadow_split_2 = 0.24
 			kl.directional_shadow_split_3 = 0.51
-		kl.shadow_opacity = 0.84 if i == 0 else 0.68
+		kl.shadow_opacity = 0.96 if i == 0 else 0.84
 		kl.directional_shadow_max_distance = maxf(hw, hd) * 2.6 + 20.0
 		kl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 and i == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if env.sky != null and env.sky.sky_material is ShaderMaterial:
@@ -197,20 +197,21 @@ func _rig() -> void:
 			var across := Vector3(ax.x,0,ax.z).normalized()
 			if not across.is_zero_approx():
 				fill.global_basis = Basis.looking_at((side*across + Vector3.DOWN*0.37).normalized(),Vector3.UP)
-			fill.light_energy = 0.36 if right else 0.31
+			fill.light_energy = 0.46 if right else 0.40
 			fill.light_specular = 0.18
 			fill.light_volumetric_fog_energy = 0.0
 	# A cor do piso entra na luz difusa. Reservar a imagem do teto para o reflexo.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55,0.60,0.68).lerp(_ground_tint,0.19)
-	env.ambient_light_energy = 0.54
-	env.tonemap_exposure = 1.065
+	env.ambient_light_energy = 0.38
+	env.tonemap_exposure = 1.13
 	# o clarão do refletor no verniz não vira névoa por cima dos atletas
 	env.glow_hdr_threshold = 1.9
 	env.glow_intensity = 0.24
 	var lado := (xf.basis * Vector3(hw, 0, hd)).abs()
 	RenderingServer.global_shader_parameter_set("quadra_luz", Vector4(c.x, c.z, lado.x, lado.z))
 	_haze(yc)
+	Gfx.tune(env, false)
 	if q < 1:
 		return
 	_probe(xf, d)
@@ -233,7 +234,7 @@ func _rig() -> void:
 			sp.spot_angle = clampf(rad_to_deg(atan2(reach * 1.34, dist)), 29.0, 57.0)
 			sp.spot_angle_attenuation = 1.9
 			sp.spot_attenuation = 0.9
-			sp.light_energy = pow(dist, 0.9) * 0.143 * 8.0 / float(rows.size() * n)
+			sp.light_energy = pow(dist, 0.9) * 0.066 * 8.0 / float(rows.size() * n)
 			sp.light_color = Color(1.0,0.976,0.948).lerp(Color(0.88,0.94,1),float(k)/(n-1))
 			sp.light_size = clampf(dist*0.021,0.15,0.61) if q >= 2 else 0.0
 			sp.light_specular = 0.55
@@ -336,17 +337,11 @@ func _separate(a: Node) -> void:
 
 # ------------------------------------------------------------------ sombra de contato
 
+## Só a cor. Com uma segunda textura (oclusão e aspereza) no mesmo decalque, o Godot deixava de desenhar a mancha.
 static func blob() -> Texture2D:
 	if _blob == null:
 		_blob = _radial(Color(0, 0, 0), Color(0, 0, 0))
 	return _blob
-
-
-## Mesma mancha no canal de oclusão (R) e aspereza (G): debaixo do pé o verniz também perde o reflexo.
-static func blob_orm() -> Texture2D:
-	if _blob_orm == null:
-		_blob_orm = _radial(Color(0.05, 1.0, 0.0), Color(1.0, 0.6, 0.0))
-	return _blob_orm
 
 
 static func _radial(c0: Color, c1: Color) -> Texture2D:
@@ -410,7 +405,6 @@ func _stamp(pool: Array, index: int, center: Vector3, axis: Vector3, size: Vecto
 	if index >= pool.size():
 		d = Decal.new()
 		d.texture_albedo = blob()
-		d.texture_orm = blob_orm()
 		d.upper_fade = 0.5
 		d.lower_fade = 0.5
 		d.normal_fade = 0.4

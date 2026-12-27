@@ -4,7 +4,11 @@ extends RefCounted
 ## outros jogos não altera a semente que governa a bola e os adversários.
 const POOLS := {"fut_m":[4,4], "fut_f":[3,4], "basq":[3,4], "volei":[3,4],
 	"hand":[2,6], "hoq":[2,6], "polo_m":[2,6], "polo_f":[2,5],
-	"b3":[1,8], "rug":[3,4], "praia":[6,4]}
+	"b3":[1,8], "rug":[3,4], "praia":[6,4], "futsal":[4,4], "areia":[4,4],
+	"lax":[2,3], "flag":[2,3], "beisebol":[2,3], "softbol":[2,3], "cricket":[2,3], "badminton":[16,3]}
+## Chaves de eliminação direta, com o tamanho de cada esporte. Os cabeças de chave só se cruzam nas últimas fases.
+const CHAVES := {"tenis":64, "mesa":64, "squash":32, "boxe":32, "tkd":16, "judo":32, "luta":16, "espada":32}
+const VOLTAS := {64:"r1", 32:"r2", 16:"o", 8:"q", 4:"s"}
 
 var sport: String
 var teams: Array
@@ -29,6 +33,12 @@ var _bronze := []
 static func configure(ev: Dictionary) -> Dictionary:
 	var id := str(ev.id)
 	var shape: Array = POOLS.get(id, POOLS.get(id.get_slice("_",0), []))
+	var chave := int(CHAVES.get(id.get_slice("_",0), 0)) if str(ev.get("script", "")) != "air" else 0
+	if chave > 0:
+		var direto := ev.duplicate(true)
+		direto.n = mini(chave, 1 << int(log(DB.countries.size()) / log(2.0)))
+		direto.chave = direto.n
+		return direto
 	if shape.is_empty():
 		return ev
 	var event := ev.duplicate(true)
@@ -43,6 +53,10 @@ func start(event: Dictionary, people: Array, player: int) -> void:
 	duration = clampi(int(Save.opt("dur")),0,3)
 	teams = people
 	rng.seed = hash("%s:%s" % [event.id, teams[me].semente])
+	if event.has("chave"):
+		_monta_chave()
+		_find_game()
+		return
 	var draw := range(teams.size())
 	for i in range(draw.size()-1,0,-1):
 		var j := rng.randi_range(0,i)
@@ -76,6 +90,38 @@ func start(event: Dictionary, people: Array, player: int) -> void:
 	_find_game()
 
 
+## Sorteio dirigido: 1 e 2 em pontas opostas, 3 e 4 nas outras metades, o resto por sorteio dentro da faixa.
+func _monta_chave() -> void:
+	var n := teams.size()
+	var forca := []
+	for i in n:
+		forca.append([float(teams[i].forca) + rng.randfn(0.0, 0.05), i])
+		table.append({"group":i,"played":0,"points":0,"wins":0,"scored":0,"against":0,"seed":0})
+	forca.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var ordem := forca.map(func(x: Array) -> int: return x[1])
+	var cabecas := n >> 2
+	var resto := ordem.slice(cabecas)
+	for i in range(resto.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: int = resto[i]
+		resto[i] = resto[j]
+		resto[j] = tmp
+	ordem = ordem.slice(0, cabecas) + resto
+	for i in n:
+		table[ordem[i]].seed = i
+	var vagas := [0]
+	while vagas.size() < n:
+		var nova := []
+		for v: int in vagas:
+			nova.append(v)
+			nova.append(vagas.size() * 2 - 1 - v)
+		vagas = nova
+	fixtures = []
+	for i in range(0, n, 2):
+		fixtures.append([ordem[vagas[i]], ordem[vagas[i + 1]]])
+	stage = "r1" if n > 16 else VOLTAS[n]
+
+
 func _next_group_day() -> void:
 	fixtures = calendar[group_day]
 	group_day += 1
@@ -83,7 +129,7 @@ func _next_group_day() -> void:
 
 
 func can_draw() -> bool:
-	return stage.begins_with("g") and sport in ["fut","hand","hoq","rug"]
+	return stage.begins_with("g") and sport in ["fut","hand","hoq","rug","futsal"]
 
 
 func _find_game() -> void:
@@ -104,16 +150,18 @@ func submit(a: int, b: int, won: bool) -> void:
 
 func _simulate(a: int,b: int) -> Array:
 	var edge := clampf(float(teams[a].forca)-float(teams[b].forca),-0.5,0.5)
-	var target := int({"volei":3, "praia":2}.get(sport,0))
+	if sport in ["judo", "boxe", "luta"]:
+		return [1, 0] if rng.randf() < 0.50 + edge * 0.8 else [0, 1]
+	var target := int({"volei":3, "praia":2, "tenis":2, "mesa":4, "badminton":2, "squash":3, "tkd":2}.get(sport,0))
 	if target:
 		if duration<3:
 			target = 1
 		var losing := rng.randi_range(0,target-1)
 		return [target,losing] if rng.randf() < 0.50+edge*0.7 else [losing,target]
-	var base := float({"basq":81, "b3":17, "hand":29, "hoq":2, "polo":10, "rug":18}.get(sport,1.4))
+	var base := float({"basq":81, "b3":17, "hand":29, "hoq":2, "polo":10, "rug":18, "futsal":3.2, "areia":4.5, "lax":13, "flag":26, "beisebol":4.6, "softbol":3.8, "cricket":148, "espada":13}.get(sport,1.4))
 	# Os jogos paralelos usam a mesma escala de tempo da partida em campo.
 	if duration<3:
-		var compressed := float({"basq":11, "b3":5, "hand":6, "hoq":1.4, "polo":4, "rug":8}.get(sport,1.1))
+		var compressed := float({"basq":11, "b3":5, "hand":6, "hoq":1.4, "polo":4, "rug":8, "futsal":2.4, "areia":3.2, "lax":6, "flag":14, "beisebol":3.4, "softbol":3.0, "cricket":38, "espada":13}.get(sport,1.1))
 		base = compressed*float([0.7,1.0,1.8][duration])
 	var spread := sqrt(base)
 	var x := maxi(0,roundi(rng.randfn(base+edge*spread,spread)))
@@ -210,6 +258,11 @@ func _play_day(a: int,b: int,won: bool) -> void:
 		_bronze = losers
 		fixtures = [winners]
 		stage = "f"
+	elif stage == "f" and sport == "boxe":
+		# no boxe quem perde a semifinal já é bronze, os dois
+		ranked = winners+losers+_bronze+_out
+		stage = ""
+		fixtures = []
 	elif stage == "f":
 		ranked = winners+losers
 		fixtures = [_bronze]
@@ -224,7 +277,7 @@ func _play_day(a: int,b: int,won: bool) -> void:
 		if stage == "p":
 			_seed(_bye + winners)
 		else:
-			stage = "s" if stage == "q" else "q"
+			stage = VOLTAS[winners.size()]
 			fixtures = []
 			for i in range(0,winners.size(),2):
 				fixtures.append([winners[i],winners[i+1]])
@@ -244,6 +297,15 @@ func _qualify() -> void:
 		_out = seeds.slice(direct+4)
 		stage = "p"
 		fixtures = [[seeds[direct],seeds[direct+3]], [seeds[direct+1],seeds[direct+2]]]
+		return
+	if groups.size() == 16:
+		_out = seeds.slice(16)
+		_seed(seeds.slice(0, 16))
+		return
+	if groups.size() == 2 and groups[0].size() == 3:
+		_out = seeds.slice(4)
+		stage = "s"
+		fixtures = [[groups[0][0], groups[1][1]], [groups[1][0], groups[0][1]]]
 		return
 	_out = seeds.slice(8)
 	if groups.size() == 2:

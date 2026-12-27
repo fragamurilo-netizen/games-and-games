@@ -3,7 +3,7 @@ extends RefCounted
 ## articulações do pé, inclusive quando os dedos dobram na saída de pista.
 
 # Mesmos índices do material shoe.gdshader.
-enum Style { TRAINER, FIELD, TRACK, COURT, COMBAT, ROAD, SKATE, DISTANCE, HOOPS }
+enum Style { TRAINER, FIELD, TRACK, COURT, COMBAT, ROAD, SKATE, DISTANCE, HOOPS, RIDING }
 enum Part { UPPER, STUD, TONGUE, EYELET, CORD, STRAP, DIAL, BOW, TIP, EYESTAY, COUNTER, PULL }
 const AROUND := 8
 const ROWS := 6
@@ -43,6 +43,7 @@ static func model(kind: String) -> int:
 		"ciclismo": return Style.ROAD
 		"skate": return Style.SKATE
 		"fundo": return Style.DISTANCE
+		"hipismo": return Style.RIDING
 	return Style.TRAINER
 
 
@@ -181,6 +182,9 @@ func _last(count: int, side: int, style: int) -> void:
 	_heel = lo.z
 	_lace_width = 0.0031 if padded else (0.0016 if track else 0.0021)
 	_index_upper()
+	if style == Style.RIDING:
+		# bota de montaria: couro liso, sem cadarço. O cano é peça à parte (Gear.botas).
+		return
 	_counter(style)
 	if style == Style.ROAD:
 		_straps()

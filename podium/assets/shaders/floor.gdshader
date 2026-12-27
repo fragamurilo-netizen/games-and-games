@@ -14,7 +14,10 @@ uniform float rel_a = 0.0;       // quanto a altura escurece
 uniform bool photo = false;
 uniform float rel_r = 0.0;       // quanto o canal B mexe na aspereza (mapas mat_*)
 uniform float verniz = 0.0;      // madeira (3): assoalho de arena recém-encerado, reflete a cena quase como espelho (0 a 1)
+uniform float brilho = 0.0;      // lona (8): manta esportiva nova sob refletor, reflexo largo e baixo (0 a 1)
 uniform float rastelo = 0.0;     // areia (4): sulcos de rastelo, 0 a 1
+uniform float pisada = 0.0;      // areia (4): faixa pública pisoteada, com covas de pé (0 a 1)
+uniform float nivel_mar = -1e9;   // areia (4): altura da água; logo acima dela a areia fica molhada e espelha
 uniform int park = 0;
 varying vec3 wp;
 uniform int num_supports = 0;
@@ -164,6 +167,35 @@ void fragment() {
 			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(dir.y, 0.0, dir.x, 0.0)).xyz * cos(u * 6.283) * 0.35 * rake);
 		}
 		r = 1.0;
+		float fofa = 1.0;
+		if (nivel_mar > -1e8) {
+			// faixa molhada pela última onda, com a borda recortada, e a areia socada logo acima
+			float seco = wp.y - nivel_mar + 0.055 * (fb(vec2(p.x * 0.11, p.y * 0.30)) - 0.5) + 0.02 * sin(p.x * 0.37);
+			float molha = 1.0 - smoothstep(0.10, 0.20, seco);
+			float soca = 1.0 - smoothstep(0.18, 0.42, seco);
+			fofa = 1.0 - soca;
+			c *= mix(vec3(1.0), vec3(0.86, 0.83, 0.80), soca);
+			c *= mix(vec3(1.0), vec3(0.56, 0.52, 0.50), molha);
+			r = mix(1.0, 0.16, molha * molha);
+			sp = mix(sp, 0.45, molha);
+			// alga e concha deixadas na linha da maré
+			float linha = 1.0 - smoothstep(0.008, 0.030, abs(seco - 0.215));
+			c *= 1.0 - 0.45 * linha * smoothstep(0.50, 0.72, fb(p * 1.9 + 5.0));
+		}
+		if (pisada > 0.0) {
+			// covas de um palmo que se sobrepõem: relevo pela diferença do ruído em dois tamanhos
+			float kp = pisada * fofa * (1.0 - smoothstep(0.10, 0.45, px));
+			if (kp > 0.01) {
+				vec2 e = vec2(0.05, 0.0);
+				float a0 = n(p * 2.7) + 0.55 * n(p * 5.9 + 3.0);
+				float ax = n((p + e.xy) * 2.7) + 0.55 * n((p + e.xy) * 5.9 + 3.0);
+				float az = n((p + e.yx) * 2.7) + 0.55 * n((p + e.yx) * 5.9 + 3.0);
+				vec2 inc = vec2(a0 - ax, a0 - az) / 0.05 * 0.16 * kp;
+				NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(inc.x, 0.0, inc.y, 0.0)).xyz);
+				c *= 1.0 - 0.16 * kp * smoothstep(0.85, 0.35, a0);
+			}
+			c *= 0.93 + 0.14 * fb(p * 0.045 + 2.0);
+		}
 	} else if (kind == 5) {
 		c = mix(col, col2, fb(p * 0.8) * 0.6);
 		vec2 g = abs(fract(p / (3.0 * scale)) - 0.5);
@@ -229,8 +261,8 @@ void fragment() {
 		c = mix(col, col2, fb(p * 0.9) * 0.35);
 		c *= 0.95 + 0.07 * (0.5 + (n(p * 220.0) - 0.5) * resolved_detail(px, 220.0)) * near;
 		c *= 0.93 + 0.10 * fb(p * vec2(2.2, 0.7) + 2.0);
-		r = 0.44 + 0.16 * fb(p * 0.8);
-		sp = 0.4;
+		r = mix(0.44 + 0.16 * fb(p * 0.8), 0.20 + 0.10 * fb(p * 0.8), brilho);
+		sp = mix(0.4, 0.55, brilho);
 		// emendas soldadas das mantas, a cada 1,5 m
 		float mq = dot(p, vec2(-dir.y, dir.x)) / 1.5;
 		float mw = fwidth(mq);

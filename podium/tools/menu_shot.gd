@@ -3,7 +3,7 @@ extends Node
 ## --t=S segundos de tela antes da foto (3). --op=texto:1.3,contraste:true muda opções. --marca=1 a 3: botões de controle.
 ## --out=PASTA define o destino. --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
 ## Além dos nomes de tela: lista:PROVA, menu:ITEM, opcoes:ITEM, recordes:ABA, pais:SIGLA, pausa, regras, dia:N,
-## comparar:PROVA:N, perfil:PROVA:N (apresentação com a ficha do atleta N) e cerimonia:SEGUNDOS.
+## comparar:PROVA:N, perfil:PROVA:N e carreira:PROVA:N (apresentação com a ficha ou a carreira do atleta N) e cerimonia:SEGUNDOS.
 var g: Node
 var secs := 3.0
 var out_dir := "/tmp"
@@ -93,6 +93,22 @@ func _shot(tl: String) -> void:
 		g.flash_rec = true
 		for k in g.results.size():
 			g.results[k]["txt"] = Sport.fmt_time(9.8 + k * 0.04)
+	if st in ["caminho", "fase"]:
+		# caminho:PROVA:FASE:SEMENTE, com o quadro das séries; fase:… mostra o resultado daquela fase
+		var alvo := int(tl.get_slice(":", 2)) if tl.count(":") > 1 else 0
+		g.mode = "livre"
+		g.base_ev = Roster.event(arg if arg != "" else "100m")
+		g.ev = g.base_ev
+		g.route = Percurso.new()
+		g.route.comeca(g.base_ev, "BRA", int(tl.get_slice(":", 3)) if tl.count(":") > 2 else 1)
+		for k in alvo:
+			g.route.registra([])
+		g._open_route()
+		if st == "fase":
+			g.route.registra([])
+			g.state = "fase"
+		await _save(tl)
+		return
 	if st == "recordes":
 		# carreira de exemplo: algumas provas disputadas
 		var rg := RandomNumberGenerator.new()
@@ -124,7 +140,7 @@ func _shot(tl: String) -> void:
 		g._clear_scene()
 		g.state = "menu"
 		return
-	if st in ["perfil", "pausa", "comparar"]:
+	if st in ["perfil", "pausa", "comparar", "carreira"]:
 		g.ev = Roster.event(arg if arg != "" else "100m")
 		g.people = Roster.make(g.ev, "BRA", 5)
 		g._clear_scene()
@@ -141,6 +157,7 @@ func _shot(tl: String) -> void:
 			g._matchup_input()
 			g._clicked = false
 			n = g.sport.destaque
+		g.show_career = st == "carreira"
 		g.sport.destaque = n
 		g.sport.destaque_cam = n > 0
 		for i in 80:
@@ -152,6 +169,7 @@ func _shot(tl: String) -> void:
 		return
 	if st == "cerimonia":
 		await g._ceremony()
+		g.t = maxf(0.0, float(arg) - 3.0)          # só os últimos três segundos são andados
 		while g.t < (float(arg) if arg != "" else 6.0):
 			g.t += 1.0 / 30.0
 			g._menus(1.0 / 30.0)
@@ -160,6 +178,27 @@ func _shot(tl: String) -> void:
 		await _save(tl)
 		g._backdrop()
 		return
+	if st.begins_with("vida"):
+		# vida, vida_treino, vida_evento, vida_tempo:PROVA:PAÍS:ETAPAS já vividas
+		var o := tl.split(":")
+		seed(11)
+		g._backdrop()
+		if st != "vida_nova":
+			var q := Roster.event(o[1] if o.size() > 1 else "100m_f")
+			var v := VidaAtleta.nova(q, o[2] if o.size() > 2 else "BRA", 18)
+			for k in (int(o[3]) if o.size() > 3 else 3):
+				if not v.evento().is_empty():
+					v.responde(0)
+				v.treina(k % 4)
+				v.treina(4)
+				var rows := Sport.rank(v.elenco(q, int(q["n"])).map(func(p: Dictionary) -> Dictionary: return {"p": p, "valor": float(p["forca"]) + randfn(0.0, 0.09), "txt": ""}))
+				if v.vaga()[0]:
+					v.registra(rows)
+				else:
+					v.pula()
+			if st == "vida_evento":
+				v.d["evento"] = {"k": "rival"}
+			TelasVida.aviso = ""
 	g._regras = st == "regras"
 	g.state = {"regras": "lista"}.get(st, st)
 	if st == "duelo":
@@ -187,6 +226,10 @@ func _shot(tl: String) -> void:
 			if tl.get_slice(":", 3) == "tatuagem":
 				for i in 7:
 					g.editor.adjust(1)
+			if tl.get_slice(":", 3) == "grade":        # editor:ABA:FICHA:grade:LINHA:OPÇÃO
+				g.editor.row = int(tl.get_slice(":", 4))
+				g.editor.open_picker()
+				g.editor.pick(int(tl.get_slice(":", 5)))
 			if tl.get_slice(":", 3) == "nome":
 				g.editor.adjust(1)
 	elif st in ["lista", "regras"]:
@@ -194,8 +237,8 @@ func _shot(tl: String) -> void:
 			if str(DB.sports[k]["id"]) == (arg if arg != "" else "100mb_f"):
 				g.sel = k
 	elif st == "pais":
-		for k in DB.countries.size():
-			if DB.countries[k]["cod"] == (arg if arg != "" else "JPN"):
+		for k in DB.ordem.size():
+			if DB.ordem[k]["cod"] == (arg if arg != "" else "JPN"):
 				g.sel = k
 	elif arg != "" and st in ["menu", "opcoes", "acesso", "controles"]:
 		g.sel = int(arg)

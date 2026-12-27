@@ -3,9 +3,14 @@ extends Node
 ## torcida, arquibancada e prédios, e simplifica a malha distante. Junta tudo numa grade.
 ## bash tools/run.sh --foto cena_rapida --ev=tenis_m --t=9,9.2,9.4 --out=/tmp/x.jpg
 ##   --t=9,9.5 instantes de prova, ou --de=9 --n=12 --dt=0.08 · --cols=4 · --w=480 · --q=1 · --sd=1
+##   --quem=2, --quem=primeiro ou --quem=bola (quem está com a bola) escolhe o atleta fotografado
 ##   --cam=jogo (a do jogo), perto (acompanha o atleta do jogador), rival ou solta · --ang=90 --dist=4 --alt=1.0 (perto)
 ##   --alvo=x,y,z fixa o centro da imagem no mundo para comparar deslocamentos com --fixo
 ##   --pasta=/tmp/v grava os quadros soltos (para vídeo) em vez da grade
+##   --nota=toque conta os instantes a partir de um marco da prova (Sport.note) que comece assim; --vez=2 espera o segundo
+##   --par=conversa --quem=par (toca, ombro, ajuda) espera um gesto a dois; use com --anim
+##   --opt=piso_tenis:2 troca uma opção do jogo na foto (número)
+##   --mexe=/tmp/m.gd roda um experimento antes de cada foto · --fino usa a malha inteira
 ##   --st=rali --vez=2 conta os instantes da entrada nessa fase (variável `st` ou `mode` da prova) · --cheio deixa o cenário
 ## O primeiro quadro leva mais de um minuto para montar os materiais. Com --fica=/tmp/pedido o programa continua aberto:
 ## escreva os argumentos nesse arquivo e ele relê os scripts mudados e responde em segundos ("fim" fecha).
@@ -64,10 +69,14 @@ func _rele(dir: String) -> void:
 
 func _foto() -> void:
 	var t0 := Time.get_ticks_msec()
+	Sport.draw_anim = true             # a foto anterior pode ter parado com a animação desligada, e o cenário nasce por ela
 	Gfx.apply(int(a["q"]))
 	Borrao.nivel = 0
 	if not a.has("fino"):
 		get_viewport().mesh_lod_threshold = 5.0
+	for o in str(a.get("opt", "")).split(",", false):          # --opt=piso_tenis:2 muda uma opção do jogo só nesta foto
+		Save.d["opcoes"][o.get_slice(":", 0)] = int(o.get_slice(":", 1))
+	Save.dry = true
 	var ev: Dictionary = Roster.event(str(a["ev"]))
 	var hud := Hud.new()
 	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
@@ -80,7 +89,7 @@ func _foto() -> void:
 	s.build()
 	if int(a["q"]) >= 2:
 		s.add_child(Gfx.broadcast_grade())
-	if not a.has("cheio"):
+	if not a.has("cheio") and str(ev["script"]) != "winter":     # na neve, a encosta é o próprio chão
 		_limpa(s)
 	Ctl.clear()
 	Ctl.bot_on = true
@@ -90,7 +99,7 @@ func _foto() -> void:
 	if ts.is_empty():
 		for i in int(a["n"]):
 			ts.append(float(a.get("de", 8.0)) + i * float(a["dt"]))
-	var zero := 0.0 if not a.has("st") else -1.0
+	var zero := 0.0 if not a.has("st") and not a.has("nota") and not a.has("par") else -1.0
 	var vez := int(a.get("vez", 1))
 	var ant := ""
 	var cam := Camera3D.new()
@@ -106,7 +115,18 @@ func _foto() -> void:
 		hud._process(1.0 / 60.0)
 		tt += 1.0 / 60.0
 		var f := str(s.get("st")) if "st" in s else str(s.get("mode"))
-		if zero < 0.0 and f == str(a.get("st")) and ant != f:
+		if zero < 0.0 and a.has("nota") and s.ultima.begins_with(str(a["nota"])):
+			s.ultima = ""
+			vez -= 1
+			if vez == 0:
+				zero = tt
+		elif zero < 0.0 and a.has("par"):
+			var novo := _par(s)
+			if not novo.is_empty() and float(novo["t"]) < 0.02:
+				vez -= 1
+				if vez == 0:
+					zero = tt
+		elif zero < 0.0 and a.has("st") and f == str(a.get("st")) and ant != f:
 			vez -= 1
 			if vez == 0:
 				zero = tt
@@ -116,6 +136,12 @@ func _foto() -> void:
 		if str(a["cam"]) != "jogo":
 			_mira(cam, s)
 		hud.visible = str(a["cam"]) == "jogo" and not a.has("semhud")
+		if a.has("mexe"):
+			# experimento sem tocar no jogo: um script com `static func mexe(s: Sport, n: int)` roda antes de cada foto
+			var gd := GDScript.new()
+			gd.source_code = FileAccess.get_file_as_string(str(a["mexe"]))
+			gd.reload()
+			gd.call("mexe", s, fotos.size())
 		hud.queue_redraw()
 		var foto: Image = await _tira()
 		if a.has("pasta"):
@@ -162,7 +188,8 @@ func _tira() -> Image:
 	return im
 
 
-## Um golpe do tênis parado, quadro a quadro: --golpe=direita --t=-0.66,-0.42,0,0.15 [--bola=x,y,z a mais que o ideal] [--vem=3 chega correndo]
+## Golpes de raquete parados, quadro a quadro, uma linha por golpe (vírgula separa; a prova dá a raquete):
+## --ev=badminton_m --golpe=b_smash,b_baixa_d --cols=6 --t=-0.66,-0.42,0,0.15 [--bola=x,y,z a mais que o ideal] [--vem=3 chega correndo]
 func _golpe(s: Sport, cam: Camera3D, fotos: Array[Image]) -> void:
 	Sport.draw_anim = true
 	s.hud.visible = false
@@ -170,16 +197,16 @@ func _golpe(s: Sport, cam: Camera3D, fotos: Array[Image]) -> void:
 		Ctl.poll()
 		s.step(1.0 / 60.0)
 	var at: Athlete = s.ath[int(a["quem"])]
-	var n := str(a["golpe"])
 	var ts := str(a["t"]).split_floats(",")
 	var mais := str(a.get("bola", "0,0,0")).split_floats(",")
 	var vem := float(a.get("vem", 0.0))
-	var b := Tenista.new(at, 0)
+	var tipo := str(s.get("kind"))
 	var ball: Node3D = s.get("ball")
-	var lado := -1.0 if Golpe.contato(n).x < 0.0 else 1.0
-	for passagem in 1:
+	for n: String in str(a["golpe"]).split(","):
+		var b := Tenista.new(at, 0, tipo)
+		var lado := -1.0 if Golpe.contato(n).x < 0.0 else 1.0
 		var tc := -1.6
-		var fim := Vector3(0, 0, 11.0)
+		var fim := Vector3(0, 0, {"tenis": 11.0, "mesa": 2.0, "badminton": 3.4, "squash": -4.0}[tipo])
 		var alvo := fim - (Golpe.contato(n, b.k()) + Vector3(mais[0], mais[1], mais[2])) * Vector3(1, -1, 1)
 		var j := 0
 		while j < ts.size():
@@ -192,7 +219,7 @@ func _golpe(s: Sport, cam: Camera3D, fotos: Array[Image]) -> void:
 				x = vem * (falta - fr * 0.5) if falta > fr else vem * falta * falta / (2.0 * fr)
 				v = Vector3(-lado * vem * minf(1.0, falta / fr), 0, 0)
 			var d := {"p": fim + Vector3(lado * x, 0, 0), "v": v, "base": PI, "estado": "bola", "falta": -tc, "ponto": alvo, "preciso": 0.0, "olho": ball.global_position, "vivo": true}
-			if n == "saque":
+			if n == b.nome_saque():
 				d["estado"] = "saque"
 				d["tc"] = tc
 				b.n = n
@@ -221,8 +248,42 @@ func _golpe(s: Sport, cam: Camera3D, fotos: Array[Image]) -> void:
 			tc += 1.0 / 60.0
 
 
+## --quem=2 é o atleta 2; --quem=primeiro procura quem cruzou a linha na frente (provas com `run`).
+func _quem(s: Sport) -> int:
+	if str(a["quem"]) == "primeiro" and "run" in s:
+		var run: Array = s.get("run")
+		for i in run.size():
+			if int(run[i].get("place", 0)) == 1 or not run[i].has("place") and float(run[i].get("nota", 0.0)) >= 1.0:
+				return int(run[i].get("i", i))
+		return 0
+	if str(a["quem"]) == "bola":
+		for nome in ["own", "ctl", "last"]:
+			var m: Variant = s.get(nome) if nome in s else null
+			if m is Mover and s.ath.has(m.a):
+				return s.ath.find(m.a)
+		return 0
+	var par := _par(s)
+	if str(a["quem"]) == "par":
+		if not par.is_empty():
+			_ultimo_par = s.ath.find((par["a"] as Mover).a)
+		return maxi(0, _ultimo_par)
+	return int(a["quem"])
+
+
+var _ultimo_par := 0
+
+
+## Gesto a dois em andamento (Interacao): --par=conversa conta os instantes a partir dele e --quem=par mira em quem começou.
+func _par(s: Sport) -> Dictionary:
+	if "vida" in s and s.get("vida") != null:
+		for p: Dictionary in (s.get("vida") as Vida).dupla.pares:
+			if str(p["tipo"]) == str(a.get("par", "conversa")):
+				return p
+	return {}
+
+
 func _mira(cam: Camera3D, s: Sport) -> void:
-	var at: Athlete = s.ath[int(a["quem"])]
+	var at: Athlete = s.ath[_quem(s)]
 	var y := deg_to_rad(float(a["ang"]))
 	if not a.has("fixo"):
 		y += at.global_rotation.y

@@ -1,12 +1,18 @@
 class_name Tenista
 extends RefCounted
-## O corpo de quem joga tênis: arma o golpe assim que a bola sai da raquete do outro, corre com a raquete pronta, planta os pés,
+## O corpo de quem joga com raquete (tênis, mesa, badminton e squash): arma o golpe assim que a bola sai da raquete do outro, corre com a raquete pronta, planta os pés,
 ## bate no instante exato e volta para o meio. Quem chama é `RacketSport._pose`; aqui não há regra de jogo, só movimento.
 
 const Bn := preload("res://scripts/athlete/bones.gd")
+const SAQUES := {"tenis": "saque", "mesa": "m_saque", "badminton": "b_saque", "squash": "s_saque"}
+const ESPERAS := {"tenis": "direita", "mesa": "m_direita", "badminton": "b_alto", "squash": "s_direita"}      # o primeiro quadro é a posição de pronto
+const SAIDA := {"tenis": 0.44, "mesa": 0.20, "badminton": 0.30, "squash": 0.34}      # depois disto o golpe cede lugar à corrida
 
 var a: Athlete
 var i := 0
+var kind := "tenis"
+var _dz := 0.0                      # 0 a 1: quanto o corpo está na pose de quem desliza (saibro)
+var _dz_alvo := 0.0
 var modo := ""                       # anda, espera, corre, golpe, saque
 var n := ""                          # golpe em curso
 var de := ""                         # golpe anterior, enquanto um vira o outro
@@ -27,9 +33,10 @@ var _agora := false
 var _pende := Vector2.ZERO           # quanto o tronco pende para a bola durante a corrida (graus: para a frente, para o lado)
 
 
-func _init(p_a: Athlete, p_i: int) -> void:
+func _init(p_a: Athlete, p_i: int, p_kind := "tenis") -> void:
 	a = p_a
 	i = p_i
+	kind = p_kind
 	pernas = Pernas.new(11 + i * 17)
 
 
@@ -48,7 +55,40 @@ static func swing_time(eta: float, ready: bool) -> float:
 	return RESERVE + lead * lead / (4.0 * RESERVE)
 
 
-## Qual golpe serve para a bola que chega.
+func nome_saque() -> String:
+	return SAQUES[kind]
+
+
+## Posição de pronto do esporte.
+func _pronto() -> Dictionary:
+	var e: String = ESPERAS[kind]
+	return Golpe.quadro(e, Golpe.inicio(e), k())
+
+
+## Qual golpe serve para a bola que chega, no esporte deste corpo. btn: o botão já escolhido, se houver.
+func qual(hp: Vector3, lado: float, voleio: bool, btn: String, longe := 0.0) -> String:
+	var d := lado > 0.0
+	match kind:
+		"mesa":
+			if btn == "b":
+				return "m_corte_d" if d else "m_corte_e"
+			return "m_direita" if d else "m_esquerda"
+		"badminton":
+			if hp.y > 1.85:
+				return "b_smash" if btn == "x" else "b_alto"
+			if hp.y > 1.15:
+				return "b_meia_d" if d else "b_meia_e"
+			return "b_baixa_d" if d else "b_baixa_e"
+		"squash":
+			if hp.y > 1.90:
+				return "s_alto"
+			if hp.y > 1.22:
+				return "s_voleio_d" if d else "s_voleio_e"
+			return "s_direita" if d else "s_esquerda"
+	return escolhe(hp, lado, voleio, btn == "b", longe)
+
+
+## Os golpes do tênis.
 static func escolhe(hp: Vector3, lado: float, voleio: bool, corte: bool, longe := 0.0) -> String:
 	if hp.y > (2.0 if voleio else 2.1):
 		return "smash"
@@ -78,6 +118,7 @@ func passo(d: Dictionary, dt: float) -> void:
 	var sp := v.length()
 	a.position = p
 	frente = base
+	_dz_alvo = float(d.get("desliza", 0.0))
 	if mix < 1.0:
 		mix = minf(1.0, mix + dt / 0.16)
 	# A passada e o golpe usam pesos diferentes para a empunhadura.
@@ -111,6 +152,10 @@ func passo(d: Dictionary, dt: float) -> void:
 				planta = true
 			if modo == "corre" and tc > -0.17 and sp > 2.0:
 				planta = false
+			if _dz_alvo > 0.0 and tc > -0.30:
+				planta = true      # chega deslizando: o golpe sai com os dois pés no chão
+			if kind == "mesa":
+				planta = true      # em volta da mesa são só passos curtos, nunca uma corrida
 			if planta and tc > Golpe.inicio(n) - 0.05:
 				modo = "golpe"
 				_golpe(dt, v, base, d)
@@ -130,8 +175,8 @@ func passo(d: Dictionary, dt: float) -> void:
 			# em relação à posição em que o atleta realmente bateu.
 			alvo = Basis(Vector3.UP, -base) * (bola - a.position)
 		_agora = false
-		var sai := 0.44 if n != "saque" else 0.55
-		if tc < Golpe.fim(n) and not (tc > sai and (sp > 1.3 or n == "saque")):
+		var sai: float = SAIDA[kind] if n != "saque" else 0.55
+		if tc < Golpe.fim(n) and not (tc > sai and (sp > (1.3 if kind != "mesa" else 9.0) and _dz_alvo <= 0.0 or n == "saque")):
 			if modo == "corre" and tc < 0.34:
 				_corre(dt, v, base)
 				a.hip_offset = before.rotated(Vector3.UP, -yaw).move_toward(a.hip_offset, dt * 7.5)
@@ -311,7 +356,7 @@ func _desloca(dt: float, v: Vector3, base: float) -> void:
 		quer = clampf(para, -1.0, 1.0) * 0.8
 	yaw = lerp_angle(yaw, base + quer, 1.0 - exp(-dt * 9.0))
 	a.rotation.y = yaw
-	var r := Golpe.quadro("direita", -0.95, k())
+	var r := _pronto()
 	Golpe.maos(r)
 	a.guard = r
 	a.guard_w = 1.0
@@ -360,7 +405,7 @@ func _espera(dt: float, v: Vector3, base: float, d: Dictionary) -> void:
 	if d.has("rig"):
 		r = d["rig"]
 	else:
-		r = Golpe.quadro("direita", -0.95, k())
+		r = _pronto()
 	if d.has("sai") and float(d["sai"]) >= 0.0:
 		# saltinho no instante em que o outro bate; cai com a base aberta para sair a qualquer lado
 		var u := float(d["sai"])
@@ -389,6 +434,26 @@ func _pes(dt: float, r: Dictionary, v: Vector3, vivo: float, pivo: float) -> voi
 	pernas.hz = 1.8 * lerpf(0.72, 1.0, vivo)
 	var df: Vector3 = r["flf"]
 	var dg: Vector3 = r["frf"]
+	_dz = move_toward(_dz, _dz_alvo, dt / (0.10 if _dz_alvo > _dz else 0.22))
+	pernas.desliza = _dz_alvo
+	if _dz > 0.001 and v.length() > 0.3:
+		# deslizada: o pé do lado para onde vai abre e risca o chão, o outro arrasta a ponta, e a bacia desce entre os dois
+		var rumo := Basis(Vector3.UP, -a.rotation.y) * v.normalized()
+		var esq := ((r["fl"] as Vector3) - (r["fr"] as Vector3)).dot(rumo) > 0.0
+		var abre := smoothstep(0.0, 1.0, _dz)
+		var fr := "fl" if esq else "fr"
+		var tr := "fr" if esq else "fl"
+		r[fr] = (r[fr] as Vector3) + rumo * 0.26 * abre
+		# o pé de trás vem arrastando a ponta: calcanhar alto, bico no chão
+		var atras := (r[tr] as Vector3) - rumo * 0.12 * abre
+		atras.y = lerpf(atras.y, 0.115, abre)
+		r[tr] = atras
+		r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.085, 0) * abre - rumo * 0.03 * abre
+		r[fr + "f"] = Pernas._vira(r[fr + "f"], Vector3(rumo.x, -0.05, rumo.z), 0.45 * abre)
+		var bico: Vector3 = r[tr + "f"]
+		r[tr + "f"] = Pernas._vira(bico, Vector3(bico.x, -0.62 * Vector2(bico.x, bico.z).length(), bico.z), abre)
+		df = r["flf"]
+		dg = r["frf"]
 	# A prévia da partida monta a pose antes de entrar na árvore.
 	var frame := a.global_transform if a.is_inside_tree() else a.transform
 	pernas.passo(dt, frame, v, r["fl"], r["fr"], df, dg)

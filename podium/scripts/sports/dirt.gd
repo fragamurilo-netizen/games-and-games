@@ -303,6 +303,8 @@ func _world() -> void:
 			continue
 		tr.append(q)
 	Stage.trees(self, tr, "arvore", 8)
+	if tipo == "mtb" and draw_anim:
+		_sub_bosque(rg, c)
 	# público na beira da pista
 	var seats: Array = []
 	for i in range(8, int(L) - 4, 1):
@@ -326,6 +328,29 @@ func _world() -> void:
 	Stage.crowd(self, seats, 0.95, 4, true)
 
 
+## O chão da mata ao lado da trilha: moitas, capim, pedras de vários tamanhos, troncos caídos e pinheiros entre as árvores.
+func _sub_bosque(rg: RandomNumberGenerator, curva: Curve3D) -> void:
+	var lotes := {"capim": [], "arbusto": [], "pedra": [], "tronco": [], "pinheiro": []}
+	for i in [320, 800, 1700][Stage.quality]:
+		var s := rg.randf_range(-3.0, L + 8.0)
+		var sg := 1.0 if rg.randf() < 0.5 else -1.0
+		var d := 1.3 + 22.0 * rg.randf() * rg.randf()
+		var x := sg * (W * 0.5 + d)
+		var p := _point(s, x, 0.0)
+		var np := curva.get_closest_point(p)
+		if Vector2(np.x - p.x, np.z - p.z).length() < W * 0.5 + 1.0:
+			continue
+		var u := clampf((d - 0.6) / 9.0, 0.0, 1.0)
+		p.y = lerpf(height(s, sg * W * 0.5), -0.25, smoothstep(0.0, 1.0, u)) - 0.05
+		var k := rg.randf()
+		var tipo_p := "capim" if k < 0.62 else ("arbusto" if k < 0.80 else ("pedra" if k < 0.95 else ("tronco" if k < 0.965 and d > 4.0 else "pinheiro")))
+		if tipo_p == "pinheiro" and d < 6.5 or tipo_p == "tronco" and d < 4.0:
+			continue
+		(lotes[tipo_p] as Array).append(p)
+	for k: String in lotes:
+		Stage.trees(self, lotes[k], k, 31)
+
+
 # ------------------------------------------------------------------ prova
 
 func _intro_cam(u: float) -> void:
@@ -344,7 +369,7 @@ func _arm() -> void:
 	gate_t = rng.randf_range(2.6, 3.9)
 	gate_q = 0.0
 	if tipo == "bmx":
-		hud.say("SEMIFINAL" if heat == 0 else "FINAL", "Aperte {a} quando o portão cair".replace("{a}", Ctl.label("a")), Hud.GOLD, 1.8)
+		hud.say(fase_txt("SEMIFINAL" if heat == 0 else "FINAL"), "Aperte {a} quando o portão cair".replace("{a}", Ctl.label("a")), Hud.GOLD, 1.8)
 		gate.rotation.z = 0.0
 	else:
 		hud.say("PREPARAR", "", Hud.WHITE, 1.4)
@@ -434,7 +459,9 @@ func _move(i: int, dt: float) -> void:
 		if float(r["down"]) <= 0.0:
 			r["v"] = 2.0
 		return
-	var fin := float(r["done"]) > 0.0
+	if r.get("rola", false) and s >= L - 14.0:
+		r["rola"] = false
+	var fin: bool = float(r["done"]) > 0.0 and not r.get("rola", false)
 	var pump := false
 	var sprint := false
 	if fin:
@@ -563,6 +590,7 @@ func _move(i: int, dt: float) -> void:
 		r["done"] = maxf(gun, 0.01)
 		_placed += 1
 		r["place"] = _placed
+		note("chega %d" % _placed)
 		if _placed == 1:
 			cheer(1.0)
 		if i == me:
@@ -648,13 +676,26 @@ func _brain(i: int, r: Dictionary) -> Array:
 	return [slope < -0.05 and sin(gun * 3.0 + i * 4.0) < 0.15 + pw * 0.95, go]
 
 
+## Depois do resultado as bicicletas seguem rolando na reta de chegada.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if not draw_anim or run.is_empty() or state == "troca":
+		return
+	gun += dt
+	for i in people.size():
+		if float(run[i]["s"]) < L + 40.0:
+			_move(i, dt)
+			_place(i, dt)
+
+
 func _heat_over() -> void:
 	Sfx.stop_loops()
 	for i in people.size():
 		if float(run[i]["done"]) < 0.0:
+			run[i]["rola"] = true
 			run[i]["done"] = gun + (L - 14.0 - float(run[i]["s"])) / maxf(5.0, float(run[i]["v"]))
 	var o := _order_idx()
-	if tipo == "bmx" and heat == 0:
+	if tipo == "bmx" and heat == 0 and not ev.has("fase"):
 		var pl := o.find(me) + 1
 		if pl <= 4:
 			state = "troca"
@@ -762,6 +803,9 @@ func _place(i: int, dt: float) -> void:
 	rig.rot += Vector3(0, 18.0 * whip, 12.0 * whip)
 	rig.spine += Vector3(0, -8.0 * whip, -5.0 * whip)
 	rig.head += Vector3(0, -9.0 * whip, -6.0 * whip)
+	if float(r["done"]) > 0.0 and int(r["place"]) > 0 and not r["ar"]:
+		r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+		Rider.chegada(a, rig, float(r["fim_t"]), 1.0 if int(r["place"]) == 1 else (0.5 if int(r["place"]) <= 3 else -0.5))
 	a.set_rig(rig, 0.16)
 	Gear.spin(bike, bk, float(r["roll"]), ph)
 
@@ -810,7 +854,7 @@ func _hud(h: Hud) -> void:
 		return
 	var r: Dictionary = run[me]
 	var dn := float(r["done"])
-	h.board(("SEMIFINAL" if heat == 0 else "FINAL") if tipo == "bmx" else str(ev["prova"]), _rows())
+	h.board(fase_txt("SEMIFINAL" if heat == 0 else "FINAL") if tipo == "bmx" else str(ev["prova"]), _rows())
 	h.clock(Sport.fmt_time((gun if dn < 0.0 else dn) * clockK, 1 if clockK < 2.0 else 0), "%d%%" % int(100.0 * clampf(float(r["s"]) / (L - 14.0), 0, 1)))
 	if phase != "play":
 		return

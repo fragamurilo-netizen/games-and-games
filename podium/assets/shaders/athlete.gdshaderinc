@@ -36,6 +36,7 @@ uniform float skirt_hem = -0.25;  // barra da saia, na altura do tronco
 uniform vec3 trim_col : source_color = vec3(1.0);
 uniform float trim_w = 0.012;
 uniform float belt = 0.0;        // faixa de luta
+uniform float joelheira = 0.0;   // joelheira acolchoada (vôlei, handebol): espessura, 1 = de quadra
 uniform vec3 belt_col : source_color = vec3(0.05);
 // meia, luva, touca
 uniform float sock = 0.0;        // altura da meia (0..1 do tornozelo para cima)
@@ -87,11 +88,17 @@ float cover_top() {
 	float k = clamp(ax / w, 0.0, 1.0);
 	float shape = mix(1.0 - k * k, 1.0 - k, top_neck.y);
 	float depth = mix(0.25 * min(top_neck.x, 0.08), top_neck.x, front);
-	float edge = 0.985 - depth * shape;
+	// A gola sobe da frente até encostar no lado do pescoço. No quimono a lapela tem o traçado próprio (kit_combat).
+	bool lapela = top_neck.y > 0.999;
+	float topo = lapela ? 0.985 : 1.040;
+	float edge = topo - (depth + topo - 0.985) * shape;
 	float d = (edge - t) * torso_m;
-	d += smoothstep(w * 0.92, w * 1.12, ax) * 0.2;
+	// Da gola para o ombro a borda é uma curva só, medida em metros: o debrum mantém a largura até a lateral do pescoço.
+	float ombro = (ax - w) * 0.19;
+	float junta = max(0.022 - abs(d - ombro), 0.0) / 0.022;
+	d = max(d, ombro) + junta * junta * 0.0055;
 	// do lado do pescoço a gola termina na altura do ombro, sem subir em ponta
-	d = min(d, (0.988 + 0.16 * smoothstep(w, w * 1.75, ax) - t) * torso_m);
+	d = min(d, ((lapela ? 0.988 : 1.030) + 0.16 * smoothstep(w, w * 1.75, ax) - t) * torso_m);
 	float hem = (t - top_hem) * torso_m;
 	float arm = c0.z;
 	if (top_sleeve < 0.0) {
@@ -128,10 +135,11 @@ float cover_bot() {
 	return min(d, leg);
 }
 
-vec3 kit_pattern(int id, vec3 a, vec3 b, vec3 c) {
-	float ax = abs(c0.x);
-	float t = c1.z;
-	float aa = max(fwidth(c0.x), 0.002) * 1.2;
+// Ajuste do desenho no ateliê: x escala, y altura no tronco, z contraste com a cor de base.
+uniform vec4 estampa_aj = vec4(1.0, 0.0, 1.0, 0.0);
+
+vec3 estampa_fixa(int id, vec3 a, vec3 b, vec3 c, float cx, float t, float aa) {
+	float ax = abs(cx);
 	float at = max(fwidth(t), 0.002) * 1.2;
 	bool arm = c0.z > 0.5;
 	if (id == 1) { // laterais: faixa reta na costura do lado, da cava até a barra, com a mesma largura em qualquer corpo
@@ -148,7 +156,7 @@ vec3 kit_pattern(int id, vec3 a, vec3 b, vec3 c) {
 	}
 	if (id == 3) { // faixa diagonal
 		if (arm) { return a; }
-		float q = t - 0.55 - c0.x * 0.33 * sign(c0.y + 0.0001);
+		float q = t - 0.55 - cx * 0.33 * sign(c0.y + 0.0001);
 		float s = smoothstep(-0.09 - at, -0.09 + at, q) * (1.0 - smoothstep(0.09 - at, 0.09 + at, q));
 		return mix(a, b, s);
 	}
@@ -157,7 +165,7 @@ vec3 kit_pattern(int id, vec3 a, vec3 b, vec3 c) {
 	}
 	if (id == 5) { // listras verticais
 		if (arm) { return a; }
-		float f = abs(fract(c0.x * 2.5 + 0.25) - 0.5);
+		float f = abs(fract(cx * 2.5 + 0.25) - 0.5);
 		return mix(a, b, smoothstep(0.25 - aa * 2.5, 0.25 + aa * 2.5, f));
 	}
 	if (id == 6) { // listras horizontais
@@ -178,11 +186,159 @@ vec3 kit_pattern(int id, vec3 a, vec3 b, vec3 c) {
 		return mix(mix(a, c, s2), b, s);
 	}
 	if (id == 9) { // metade e metade
-		return mix(a, b, smoothstep(-aa, aa, c0.x));
+		return mix(a, b, smoothstep(-aa, aa, cx));
 	}
 	return a;
 }
 
+// Desenhos que se repetem ou se deslocam. x em larguras de ombro, t na altura do tronco; as larguras saem em metros.
+vec3 estampa_livre(int id, vec3 a, vec3 b, vec3 c, float x, float t, bool arm, float aa, float at) {
+	float ax = abs(x);
+	float mx = x * 0.19;
+	float my = t * torso_m;
+	float frente = c0.y >= 0.0 ? 1.0 : -1.0;
+	if (id == 10) { // chevron
+		if (arm) { return a; }
+		float q = t - 0.565 - ax * 0.20;
+		float s = smoothstep(-0.055 - at, -0.055 + at, q) * (1.0 - smoothstep(0.055 - at, 0.055 + at, q));
+		float l = smoothstep(-0.088 - at, -0.088 + at, q) * (1.0 - smoothstep(-0.072 - at, -0.072 + at, q));
+		return mix(mix(a, b, s), c, l);
+	}
+	if (id == 11) { // faixa central
+		if (arm) { return a; }
+		float s = 1.0 - smoothstep(0.30 - aa, 0.30 + aa, ax);
+		float l = smoothstep(0.325 - aa, 0.325 + aa, ax) * (1.0 - smoothstep(0.375 - aa, 0.375 + aa, ax));
+		return mix(mix(a, b, s), c, l);
+	}
+	if (id == 12) { // listras finas
+		float u = arm ? (c0.y * 5.3) : x;
+		float f = abs(fract(u * 5.0 + 0.5) - 0.5) / 5.0;
+		float w = max(fwidth(u), 0.002);
+		return mix(a, b, (1.0 - smoothstep(0.014 - w, 0.014 + w, f)) * min(1.0, 0.028 / w));
+	}
+	if (id == 13) { // listras que somem na barra
+		if (arm) { return a; }
+		float f = abs(fract(x * 3.0 + 0.25) - 0.5);
+		float s = smoothstep(0.25 - aa * 3.0, 0.25 + aa * 3.0, f);
+		return mix(a, b, s * smoothstep(0.10, 0.86, t));
+	}
+	if (id == 14) { // ondas
+		float v = arm ? c1.x * arm_m : my;
+		float q = v * 13.0 + 0.55 * sin(mx * 26.0 + v * 9.0);
+		float w = max(fwidth(q), 0.002);
+		float f = abs(fract(q) - 0.5);
+		return mix(mix(a, b, smoothstep(0.27 - w, 0.27 + w, f)), c, (1.0 - smoothstep(0.03, 0.03 + w, abs(f - 0.22))) * min(1.0, 0.06 / w));
+	}
+	if (id == 15) { // raios que saem da barra
+		if (arm) { return a; }
+		float ang = atan(mx, my + 0.16);
+		float r = length(vec2(mx, my + 0.16));
+		float f = abs(fract(ang * 5.6 + 0.25) - 0.5);
+		float w = max(fwidth(ang * 5.6), 0.002);
+		return mix(a, b, smoothstep(0.25 - w, 0.25 + w, f) * smoothstep(0.12, 0.40, r));
+	}
+	if (id == 16) { // triângulos
+		vec2 p = vec2(arm ? c0.y * 1.4 : mx, arm ? c1.x * arm_m : my) * 15.0;
+		p.x += 0.5 * p.y;
+		vec2 i = floor(p);
+		vec2 f = fract(p);
+		float h = hash2(i * 2.0 + step(f.x, f.y) * vec2(1.0, 7.0) + 0.5);
+		float corpo = arm ? 0.45 : 1.0 - smoothstep(0.05, 0.95, t);
+		vec3 q = mix(a, b, smoothstep(0.10, 0.90, h * 0.62 + corpo * 0.52));
+		return mix(q, c, step(0.90, h) * 0.85);
+	}
+	if (id == 17) { // manchas
+		vec2 p = vec2(mx + c0.y * 0.8, arm ? c1.x * arm_m + 0.7 : my) * 11.0;
+		float n = noise2(p) * 0.62 + noise2(p * 2.3 + 11.0) * 0.38;
+		float w = max(fwidth(n), 0.004);
+		vec3 q = mix(a, b, smoothstep(0.52 - w, 0.52 + w, n));
+		float n2 = noise2(p * 1.3 + 37.0) * 0.6 + noise2(p * 3.1 + 5.0) * 0.4;
+		return mix(q, c, smoothstep(0.64 - w, 0.64 + w, n2));
+	}
+	if (id == 18) { // pinceladas
+		vec2 p = vec2(mx * 0.82 + my * 0.57, my * 0.82 - mx * 0.57) + vec2(0.0, arm ? c1.x * 0.4 : 0.0);
+		float cerda = noise2(vec2(p.x * 7.0, p.y * 210.0)) * 0.55 + noise2(vec2(p.x * 21.0, p.y * 90.0)) * 0.45;
+		float larga = noise2(vec2(p.x * 2.2 + 4.0, p.y * 9.0));
+		float s = smoothstep(0.50, 0.60, larga * 0.72 + cerda * 0.34);
+		return mix(mix(a, b, s), c, smoothstep(0.72, 0.78, larga * 0.70 + cerda * 0.36) * 0.9);
+	}
+	if (id == 19) { // pontos que crescem até a barra
+		vec2 p = vec2(arm ? c0.y * 1.2 : mx, arm ? c1.x * arm_m : my) * 62.0;
+		p.x += 0.5 * mod(floor(p.y), 2.0);
+		float d = length(fract(p) - 0.5);
+		float raio = 0.60 * (1.0 - smoothstep(0.02, 0.86, arm ? 0.42 + 0.5 * c1.x : t));
+		float w = max(fwidth(p.x) + fwidth(p.y), 0.01) * 0.7;
+		return mix(a, b, mix(1.0 - smoothstep(raio - w, raio + w, d), raio * raio * 2.7, smoothstep(0.35, 1.0, w)));
+	}
+	if (id == 21) { // xadrez
+		vec2 p = vec2(arm ? c0.y : mx, arm ? c1.x * arm_m : my) * 19.0;
+		vec2 w = max(fwidth(p), vec2(0.002)) * 1.2;
+		vec2 f = abs(fract(p * 0.5) - 0.5) * 2.0;
+		vec2 q = smoothstep(vec2(0.5) - w, vec2(0.5) + w, f);
+		return mix(a, b, abs(q.x - q.y));
+	}
+	if (id == 22) { // corte diagonal, uma cor para cada lado
+		if (arm) { return x > 0.0 ? a : b; }
+		float q = (t - 0.52) - x * 0.42 * frente;
+		return mix(mix(b, a, smoothstep(-at, at, q)), c, smoothstep(-0.020 - at, -0.020 + at, q) * (1.0 - smoothstep(0.004 - at, 0.004 + at, q)));
+	}
+	if (id == 23) { // raglã: ombro e manga da segunda cor, com filete
+		float q = (ax - 0.42 - (1.0 - t) * 1.55) * 0.19;
+		float w = max(fwidth(q), 0.0004);
+		float s = arm ? 1.0 : smoothstep(-w, w, q) * smoothstep(0.52, 0.60, t);
+		float l = arm ? 0.0 : (1.0 - smoothstep(0.0032 - w, 0.0032 + w, abs(q + 0.003))) * smoothstep(0.54, 0.62, t);
+		return mix(mix(a, b, s), c, l);
+	}
+	if (id == 24) { // mangas
+		return arm ? b : a;
+	}
+	if (id == 25) { // faixa dupla no peito
+		if (arm) { return a; }
+		float s = smoothstep(0.64 - at, 0.64 + at, t) * (1.0 - smoothstep(0.71 - at, 0.71 + at, t));
+		float l = smoothstep(0.575 - at, 0.575 + at, t) * (1.0 - smoothstep(0.615 - at, 0.615 + at, t));
+		return mix(mix(a, b, s), c, l);
+	}
+	if (id == 26) { // escamas
+		vec2 p = vec2(arm ? c0.y : mx, arm ? c1.x * arm_m : my) * vec2(24.0, 40.0);
+		float w = max(fwidth(p.x) + fwidth(p.y), 0.01) * 0.6;
+		float s = 0.0;
+		for (int i = 0; i < 2; i++) {
+			vec2 q = p + vec2(0.5, 1.0) * float(i);
+			vec2 f = vec2(fract(q.x) - 0.5, mod(q.y, 2.0));
+			float r = length(vec2(f.x, f.y * 0.5));
+			if (r < 0.5) {
+				s = max(s, (1.0 - smoothstep(0.045, 0.045 + w, abs(r - 0.44))) + 0.7 * (1.0 - smoothstep(0.035, 0.035 + w, abs(r - 0.28))));
+			}
+		}
+		return mix(a, b, min(1.0, s) * clamp(1.4 - w, 0.25, 1.0));
+	}
+	if (id == 27) { // ziguezague
+		float v = arm ? c1.x * arm_m : my;
+		float q = v * 16.0 + 0.55 * abs(fract((arm ? c0.y : mx) * 15.0) - 0.5) * 2.0;
+		float w = max(fwidth(v * 16.0), 0.002) * 1.6;
+		float f = fract(q);
+		float faixa = floor(q);
+		float s = smoothstep(0.5 - w, 0.5 + w, abs(f - 0.5) * 2.0);
+		return mix(a, mod(faixa, 3.0) < 0.5 ? c : b, s * (arm ? 0.85 : 1.0));
+	}
+	return a;
+}
+
+vec3 kit_pattern(int id, vec3 a, vec3 b, vec3 c) {
+	if (id == 0) {
+		return a;
+	}
+	float t = (c1.z - 0.56 - estampa_aj.y) / estampa_aj.x + 0.56;
+	float cx = c0.x / (id == 9 || id == 1 || id == 7 || id == 22 || id == 23 ? 1.0 : estampa_aj.x);
+	float ax = abs(cx);
+	float aa = max(fwidth(cx), 0.002) * 1.2;
+	if (id >= 10) {
+		vec3 livre = estampa_livre(id, a, b, c, cx, id == 23 ? c1.z : t, c0.z > 0.5, aa, max(fwidth(t), 0.002) * 1.2);
+		return mix(a, livre, estampa_aj.z);
+	}
+	vec3 fixa = estampa_fixa(id, a, b, c, cx, t, aa);
+	return mix(a, fixa, estampa_aj.z);
+}
 float text_mask(bool back, vec2 box_c, vec2 box_h, ivec3 g, int n) {
 	// caixa em (x em metros virado para quem lê, altura t no tronco)
 	float x = c0.x * 0.19 * (back ? -1.0 : 1.0);
@@ -435,6 +591,15 @@ void vertex() {
 		lower *= side_weight * (1.0 - 0.18 * brace_leg);
 		VERTEX.xy += fade * (inercia_corpo.xy * upper + inercia_corpo.zw * lower);
 	}
+#ifndef CLOTH
+	// joelheira: malha justa em volta da perna e almofada saliente na frente, que cede quando o joelho dobra
+	if (joelheira > 0.0 && CUSTOM0.z < 0.5 && CUSTOM0.w < 0.5 && CUSTOM1.w > -0.5) {
+		float faixa_j = smoothstep(0.392, 0.408, CUSTOM1.y) * (1.0 - smoothstep(0.572, 0.588, CUSTOM1.y));
+		float frente_j = smoothstep(-0.012, 0.030, CUSTOM0.y - eixo_perna.y);
+		float almofada = gomo(CUSTOM1.y, 0.487, 0.088);
+		VERTEX += NORMAL * joelheira * faixa_j * (0.0042 + 0.0135 * frente_j * almofada);
+	}
+#endif
 #ifdef CLOTH
 	// A curva dos cotovelos e joelhos ocupa espaço na face externa.
 	// O reforço faz parte da roupa mesmo com a simulação distante.
@@ -473,6 +638,15 @@ void vertex() {
 #endif
 	c0 = CUSTOM0;
 	c1 = CUSTOM1;
+#ifdef ROSTO
+	if (CUSTOM0.w < 0.2 && abs(CUSTOM1.w) < 0.3) {
+		// Debaixo do pano a pele recua alguns milímetros: a roupa pode encostar no ombro e no peito sem ser furada.
+		float coberta = smoothstep(0.001, 0.014, max(cover_top(), cover_bot()));
+		// a meia tem espessura própria
+		float ds = sock > 0.0 && CUSTOM0.z < 0.5 ? smoothstep(-0.002, 0.004, (CUSTOM1.y - (1.0 - sock)) * limbs_m) : 0.0;
+		VERTEX += NORMAL * (0.0020 * ds - 0.0034 * coberta);
+	}
+#endif
 	suv = UV;
 	cav = UV2.x;
 }

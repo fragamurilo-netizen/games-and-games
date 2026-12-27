@@ -67,7 +67,6 @@ var land_q := -2.0                 # -2 sem toque, -1 cedo demais, 0..1 qualidad
 var phases: Array = []             # comprimento de cada fase do triplo
 var ph_x := 0.0
 var cursor: Node3D
-var fboard: Dictionary = {}
 var ump: Athlete
 var ump_t := 0.0
 var ump_side := 0
@@ -210,8 +209,6 @@ func _reset_bar() -> void:
 	pegs.position = Vector3(_bar_x(), bar_h, Z)
 	if posts_n != null:
 		posts_n.position = Vector3(_bar_x(), 0, Z)
-	if not fboard.is_empty():
-		Props.board_text(fboard, "alt", Sport.num(bar_h), Vector2(0, -0.12), 0.34, Props.GOLD)
 
 
 ## Mobília: juízes com bandeiras, placar de campo, banco dos atletas, medidores, câmeras e equipamento da prova.
@@ -266,11 +263,8 @@ func _furniture() -> void:
 		Props.people(self, [Props.cam_tower(b, Props.facing(Vector3(BOARD + 8.5, 0, Z - 7.5), Vector3(BOARD + 1.0, 4.0, Z)), 2.6)], false, 5)
 		PropsCampo.windsock(self, Vector3(BOARD - 2.0, 0, Z - 8.0), 4.2)
 	add_child(b.node())
-	var pb := Build.new()
-	pb.color(Color("#30364f"), 0.5)
-	pb.lathe(sbp, [[0.55, 0.0], [0.55, 0.08], [0.12, 0.12], [0.12, 0.5]], 14)
-	add_child(pb.node())
-	fboard = Props.scoreboard(self, Props.facing(sbp + Vector3(0, 0.45, 0), Vector3(BOARD - 3.0, 0, Z + 8.0)), 2.3, 1.25, 0.25, str(ev["prova"]).to_upper())
+	telas = PainelLed.placar_campo(self, Props.facing(sbp, Vector3(BOARD - 3.0, 0, Z + 8.0)))
+	_field_board(-1, "")
 	var rr := RandomNumberGenerator.new()
 	rr.seed = 92
 	ump = Cast.make(Person.create("USA", "f" if fem else "m", "tecnico", rr), "arbitro")
@@ -299,16 +293,21 @@ func _ump_pose(side: int) -> void:
 
 
 func _field_board(i: int, mark: String, good := true) -> void:
-	if fboard.is_empty():
-		return
-	var nm := "" if i < 0 else "%s  %s" % [people[i]["pais"], str(people[i]["sobrenome"]).to_upper()]
 	if hz:
-		Props.board_text(fboard, "nome", nm, Vector2(0, 0.14), 0.17, Color.WHITE)
-		Props.board_text(fboard, "marca", mark, Vector2(0, -0.14), 0.3, Props.GOLD if good else Props.CORAL)
-		Props.board_text(fboard, "tent", "TENTATIVA %d" % (round_n + 1), Vector2(0, -0.4), 0.11, Props.TEAL)
-	else:
-		Props.board_text(fboard, "nome", nm, Vector2(0, 0.17), 0.15, Color.WHITE)
-		Props.board_text(fboard, "tent", mark, Vector2(0, -0.39), 0.14, Props.TEAL if good else Props.CORAL)
+		mostra_campo(i, mark, good, {"vento": "VENTO %s" % _wind_txt(wind_v)} if mark != "" and i >= 0 else {})
+		return
+	if i < 0 or i >= hs.size():
+		mostra_campo(-1, "")
+		return
+	# salto com barra: a altura no lugar da marca e as três tentativas nela
+	var ja := str(hs[i]["now"])
+	var casas: Array = []
+	var boas: Array = []
+	for c in ja:
+		casas.append({"x": "X", "o": "O"}.get(c, "–"))
+		boas.append(c != "x")
+	mostra_campo(i, "", true, {"marca": Sport.num(bar_h), "boa": good, "pos": 0, "total": 3, "marcas": casas, "boas": boas, "tent": mini(ja.count("x"), 2),
+		"recorde": false, "vento": "MELHOR %s" % Sport.num(float(hs[i]["best"])) if float(hs[i]["best"]) > 0.0 else "BARRA A %s M" % Sport.num(bar_h)})
 
 
 func _intro_cam(u: float) -> void:
@@ -788,13 +787,15 @@ func _jump(dt: float) -> void:
 		if fault != "":
 			_ump_pose(-1)
 			_field_board(me, "X", false)
-			after(0.6, func() -> void: done(-1.0, fault))
+			after(0.6, func() -> void:
+				done(-1.0, fault)
+				reacao(me, -1.0))
 		else:
 			_ump_pose(1)
 			_field_board(me, Sport.num(d))
 			after(0.6, func() -> void:
 				done(d, info)
-				A().play("comemorar_pulo" if d > float(span[0]) else "parado", {"blend": 0.4}))
+				reacao(me, d))
 	elif fly > fly_len * 0.35 and last:
 		slow = 0.55
 
@@ -896,7 +897,9 @@ func _rival_h_step(dt: float) -> void:
 		hud.pop("%s  %s" % [nm, "X  pé na plasticina" if foul else Sport.num(m)], Hud.CORAL if foul else Hud.WHITE)
 	var fast := Ctl.held("a")
 	rival_done(i, -1.0 if foul else m, 0.25 if fast else 0.6)
-	after(0.2 if fast else 0.55, func() -> void: _send_home(i))
+	after(0.2 if fast else 0.55, func() -> void:
+		_send_home(i)
+		reacao(i, -1.0 if foul else m))
 
 
 func _rival_phase(a: Athlete, n: int, x: float) -> void:
@@ -1204,7 +1207,25 @@ func _height_result(okk: bool) -> void:
 			hud.say("TOCOU E CAIU" if touched else "DERRUBOU", "%dª falha seguida%s" % [int(hs[me]["fh"]), " · fim da prova para você" if bool(hs[me]["out"]) else ""], Hud.CORAL, 2.0)
 		Sfx.aww(0.7)
 		_field_board(me, "FALHOU", false)
-	after(2.2, _v_next)
+	_deixa_colchao(me, okk)
+	after(3.1, _v_next)
+
+
+## Quem caiu no colchão se levanta em cima dele e só então reage: ao sarrafo que ficou ou ao que caiu junto.
+func _deixa_colchao(i: int, okk: bool) -> void:
+	var nota := -0.7
+	if okk:
+		var alto := clampf(inverse_lerp(float(span[0]), float(span[1]), bar_h), 0.0, 1.0)
+		nota = 1.0 if _alive().size() <= 2 else lerpf(0.35, 0.95, alto)
+	elif bool(hs[i]["out"]):
+		nota = -1.0
+	after(0.42, func() -> void:
+		var a := ath[i]
+		a.ik = {}
+		a.layers = {}
+		a.muda_base(Vector3(a.position.x, 0.66 if kind == "altura" else 0.75, a.position.z), a.rotation.y)
+		a.ergue(1.15))
+	after(1.62, func() -> void: Reage.lance(ath[i], nota))
 
 
 ## Começa uma altura: quem ainda não chegou na sua altura de entrada passa.
@@ -1394,8 +1415,16 @@ func _rival_v_step(dt: float) -> void:
 	var nm := "%s %s" % [people[i]["pais"], people[i]["sobrenome"]]
 	hud.pop("%s  %s  %s" % [nm, Sport.num(bar_h), "O" if okk else ("X · ELIMINADO" if bool(hs[i]["out"]) else "X")], Hud.WHITE if okk else Hud.CORAL)
 	var fast := Ctl.held("a")
-	after(0.15 if fast else 0.32, func() -> void:
+	if fast:
+		after(0.15, func() -> void:
+			_send_home(i)
+			_v_next())
+		return
+	_deixa_colchao(i, okk)
+	after(2.5, func() -> void:
+		var pose := ath[i]
 		_send_home(i)
+		Reage.lance(pose, 0.8 if okk else -0.6)
 		_v_next())
 
 

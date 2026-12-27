@@ -98,7 +98,7 @@ func _volley() -> void:
 	for s: float in [-1, 1]:
 		for z: float in [-0.98, 0, 0.98]:
 			v.wind = Vector3(0.75, 0, z)
-			v.fl = {"p0": Vector3(3, 2.75, -s * 6.0), "v": Vector3(-1, 2, 11.0 * s), "g": 9.8, "wk": 1.6, "T": 1.2}
+			v._loose(Vector3(3, 2.75, -s * 6.0), Vector3(-1, 2, 11.0 * s), 1.2, 9.8, 0.0, 1.6)
 			var t := v._cross_time()
 			check(t > 0.0 and t < 1.2 and absf(v._bpos(t).z) < 0.00001, "cruzamento da rede sob vento")
 			check(v._bpos(t).x > 3.0 - t, "deriva lateral")

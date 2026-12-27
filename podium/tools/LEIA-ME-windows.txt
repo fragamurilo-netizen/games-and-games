@@ -1,12 +1,21 @@
-PODIUM - versão 1.7.0 para Windows
+PODIUM - versão 1.8.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
    Siga as orientações de segurança do Windows ao abrir Podium.exe.
+   A primeira abertura demora mais, enquanto a placa de vídeo prepara os materiais.
 3. No menu, "Prova livre" abre qualquer uma das 160 provas direto. Na lista, Q mostra as regras de cada esporte.
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
+
+O que experimentar na 1.8
+- Vida de atleta, no menu: uma carreira de 2025 a 2036, com treino, Mundiais e Jogos.
+- Meus atletas: dez vagas. A aba Corpo tem dez modelos com foto, e o uniforme se edita em cinco abas
+  (molde, gola, estampa, cores e acabamento), para um atleta ou para a delegação inteira.
+- Basquete com a camisa de cada seleção, e as placas do estádio que mostram a prova ao vivo.
+- Tênis em quadra dura, saibro e grama. Em Opções > Jogo, Piso do tênis fixa um deles.
+- Se a imagem ficar lenta, baixe a qualidade em Opções > Imagem. F3 mostra o tempo de cada quadro.
 
 Para jogar em dupla
 - Duelo local coloca duas pessoas na mesma prova, por turnos. Usem o mesmo teclado ou controle.
@@ -140,7 +149,7 @@ Para controlar os avisos de alto-falante entre as falas da narração, use Chama
 No editor, procure Corte esportivo e Na cabeça entre as opções de corpo e equipamento.
 Os modelos variam por modalidade. A faixa instrumental original toca durante o solo feminino.
 
-Em Meus atletas, escolha uma das seis vagas e use Enter para criar ou editar. Z e C mudam de aba.
+Em Meus atletas, escolha uma das dez vagas e use Enter para criar ou editar. Z e C mudam de aba.
 Use as setas para escolher e ajustar, Tab ou o mouse para girar, V para o enquadramento e N para a expressão.
 Q desfaz uma alteração. E salva e ativa o atleta. Na lista, Q abre sua história e E alterna entre seu atleta
 e a escalação automática. Na aba Detalhes, ajuste os pelos corporais e escolha entre 15 desenhos de tatuagem.

@@ -8,7 +8,7 @@ const NAMES := {"o":"OITAVAS DE FINAL", "p":"REPESCAGEM",
 	"g1":"GRUPOS · 1ª RODADA", "g2":"GRUPOS · 2ª RODADA", "g3":"GRUPOS · 3ª RODADA",
 	"g4":"GRUPOS · 4ª RODADA", "g5":"GRUPOS · 5ª RODADA", "g6":"GRUPOS · 6ª RODADA",
 	"g7":"GRUPOS · 7ª RODADA",
-	"q": "QUARTAS DE FINAL", "s": "SEMIFINAL", "f": "FINAL", "b": "DISPUTA DO BRONZE"}
+	"r1": "PRIMEIRA RODADA", "r2": "SEGUNDA RODADA", "q": "QUARTAS DE FINAL", "s": "SEMIFINAL", "f": "FINAL", "b": "DISPUTA DO BRONZE"}
 
 var cup: Tournament
 var table_since := -100.0
@@ -30,7 +30,7 @@ var _talk_number := 0
 
 
 func _bracket() -> void:
-	if ev.has("pools"):
+	if ev.has("pools") or ev.has("chave"):
 		cup = Tournament.new()
 		cup.start(ev,people,me)
 		stage = cup.stage
@@ -56,6 +56,16 @@ func _side(p: Dictionary, fora: bool) -> Array:
 	return [[p, k + "_azul" if fora and k in ["boxe", "judogi"] else k, fora and not k in ["boxe", "judogi"] and swap_kit(p)]]
 
 
+## O adversário em cena. A segunda cor dele também não pode repetir a nossa camisa: o desenho do futebol e do vôlei dá a
+## ela a manga, a lateral e o calção, e Brasil e Espanha ficavam os dois de amarelo.
+func _visita(p: Dictionary) -> Array:
+	var out := _side(p, true)
+	for c: Array in out:
+		if (c[0] as Dictionary).has("spec"):
+			c[0]["spec"]["evita"] = Person.col(P()["pais"], 0).to_html(false)
+	return out
+
+
 ## O adversário usa a cor que mais se afasta da nossa camisa: titular (false) ou reserva (true).
 func swap_kit(p: Dictionary) -> bool:
 	var m := Person.col(P()["pais"], 0)
@@ -66,7 +76,7 @@ func swap_kit(p: Dictionary) -> bool:
 func _casting() -> Array:
 	if who.is_empty():
 		_bracket()
-	return _side(P(), false) + _side(people[foe], true) + _extra()
+	return _side(P(), false) + _visita(people[foe]) + _extra()
 
 
 ## Árbitro e afins, sempre no fim da lista.
@@ -177,7 +187,7 @@ func over(win: bool, txt := "") -> void:
 func _prepare_round(nx: String, pause: float) -> void:
 	_next_round = nx
 	var sp: Array = []
-	for c: Array in _side(people[who[nx]], true):
+	for c: Array in _visita(people[who[nx]]):
 		sp.append(Cast.spec_of(c[0], Kits.make(c[1], c[0], c[2])[0]))
 	_job = Cast.start(sp)
 	after(pause, func() -> void: cine.next_match(_swap))
@@ -265,7 +275,7 @@ func _swap() -> void:
 		ath.erase(a)
 		a.queue_free()
 	var i := n
-	for c: Array in _side(foe_p(), true):
+	for c: Array in _visita(foe_p()):
 		var a := Cast.make(c[0], c[1], c[2])
 		add_child(a)
 		ath.insert(i, a)
@@ -312,10 +322,10 @@ func _close() -> void:
 func _places(order: Array) -> void:
 	var rows: Array = []
 	for k in order.size():
-		rows.append({"p": people[order[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else "%dº" % (k + 1)})
+		rows.append({"p": people[order[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else ("Bronze" if k == 3 and cup != null and cup.sport == "boxe" else "%dº" % (k + 1))})
 	finish(rows, 0.6)
 
 
 ## Nível do adversário (0..1) já com a dificuldade.
 func lv() -> float:
-	return clampf(power(foe) + {"q": -0.10, "s": -0.03, "f": 0.05, "b": 0.0}.get(stage,-0.08), 0.1, 1.1)
+	return clampf(power(foe) + {"r1": -0.16, "r2": -0.13, "q": -0.10, "s": -0.03, "f": 0.05, "b": 0.0}.get(stage,-0.08), 0.1, 1.1)

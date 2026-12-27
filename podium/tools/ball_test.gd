@@ -279,7 +279,7 @@ func _volley() -> void:
 		var full := v._after_net(speed, -0.15)
 		_check(cord.z * s > 0.0 and cord.length() < speed.length(), "vôlei na fita")
 		_check(full.z * s < 0.0 and full.length() < cord.length(), "vôlei na rede")
-		v.fl = {"p0": Vector3(0, v.NET + 0.46, -s * 1.6), "v": speed, "T": 0.6, "g": 9.8}
+		v._loose(Vector3(0, v.NET + 0.46, -s * 1.6), speed, 0.6, 9.8, 0.0, 1.0)
 		_check(v._tape(0, 0.30, 0.32) and v.nx.gap > 0.0 and v.nx.gap < 0.11, "ataque na fita")
 	v.free()
 

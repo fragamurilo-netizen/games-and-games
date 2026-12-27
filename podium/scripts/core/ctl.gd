@@ -35,6 +35,8 @@ const SPORT_PAD := {
 }
 static var layout := ""
 static var flick := Vector2.ZERO
+static var pes := Vector2.ZERO     # alavanca direita inteira (y para cima), ou o teclado numérico; o skate lê os pés nela
+static var bot_pes := Vector2.ZERO
 static var _centered := true
 static var dir := Vector2.ZERO     # x para a direita, y para cima
 static var aim := Vector2.ZERO     # movimento de mira deste passo (mouse ou alavanca)
@@ -307,6 +309,7 @@ static func poll(dt := 1.0 / 60.0, menu := false) -> void:
 	_now = {}
 	_retaps.clear()
 	flick = Vector2.ZERO
+	pes = bot_pes if bot_on else _numerico()
 	if bot_on and bot_pad:
 		_as_pad(dt)
 	if bot_on and not bot_pad:
@@ -344,6 +347,9 @@ static func poll(dt := 1.0 / 60.0, menu := false) -> void:
 			_now["a"] = true
 		var rs := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
 		gesture(rs)
+		if not bot_on and pes == Vector2.ZERO:
+			var cru := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, true)
+			pes = Vector2(cru.x, -cru.y)
 		rs = rs * (0.35 + 0.65 * rs.length()) * stick_sens
 		var st := (rs + Vector2(dir.x, -dir.y) * (stick_sens if pad else 1.0)) * dt * 0.9
 		aim = _mouse * 0.0022 * mouse_sens + (Vector2(st.x, -st.y) if invert and pad else st)
@@ -439,6 +445,15 @@ static func _tapped(codes: Array, button: int) -> bool:
 	return button < LT and _button_down.has(button)
 
 
+## O teclado numérico faz a volta da alavanca direita: 8 para a frente, 2 para trás, 1 e 3 nas diagonais.
+static func _numerico() -> Vector2:
+	var v := Vector2.ZERO
+	for q: Array in [[KEY_KP_8, 0, 1], [KEY_KP_2, 0, -1], [KEY_KP_4, -1, 0], [KEY_KP_6, 1, 0], [KEY_KP_7, -1, 1], [KEY_KP_9, 1, 1], [KEY_KP_1, -1, -1], [KEY_KP_3, 1, -1]]:
+		if Input.is_physical_key_pressed(q[0]):
+			v += Vector2(q[1], q[2])
+	return v.limit_length(1.0)
+
+
 static func _flush_taps() -> void:
 	_key_down.clear()
 	_button_down.clear()
@@ -463,6 +478,8 @@ static func clear() -> void:
 	bot_btn = {}
 	bot_dir = Vector2.ZERO
 	bot_aim = Vector2.ZERO
+	bot_pes = Vector2.ZERO
+	pes = Vector2.ZERO
 	_click = false
 
 

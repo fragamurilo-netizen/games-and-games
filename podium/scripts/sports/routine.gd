@@ -469,7 +469,17 @@ func _tick(dt: float) -> void:
 		"serie":
 			_serie(dt)
 		"nota":
-			_draw(me_v, dt)
+			if kind == "nado" or mt < 1.25:
+				_draw(me_v, dt)
+			elif not me_v.d.has("reagiu"):
+				me_v.d["reagiu"] = 1
+				var a := me_v.a
+				a.ik = {}
+				a.play("parado", {"blend": 0.45})
+				var atras := 0
+				for i: int in rivals:
+					atras += int(i != me and float(rivals[i]["tot"]) < my_tot)
+				Reage.lance(a, 1.0 if atras >= people.size() - 1 else (0.6 if atras >= people.size() - 3 else (0.0 if atras >= people.size() / 2 else -0.6)))
 			if mt > 1.0 and not me_v.d.has("placar"):
 				me_v.d["placar"] = 1
 				_board()

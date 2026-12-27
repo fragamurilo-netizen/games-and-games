@@ -51,6 +51,7 @@ func _setup() -> void:
 
 
 func _reset() -> void:
+	fim_t.clear()
 	ready_time = 2.55
 	release = -1
 	split = -1
@@ -272,8 +273,44 @@ func _pose(i: int) -> void:
 		r["hr"] = Vector3(-reach,hand-0.15*edge,front - 0.125*edge)*k
 		a.grip = [0.92,0.92]
 	r["hip"] = hip*k
+	if u.done >= 0.0:
+		_festeja(i, a, r)
 	equipment[i].stance(r,u)
 	a.set_rig(r,0.0)
+
+
+var fim_t: Dictionary = {}          # atleta -> [segundos desde a chegada, nota]
+
+
+## Freou depois da linha: quem lidera ergue os bastões, quem ficou para trás apoia o peso e respira.
+func _festeja(i: int, a: Athlete, r: Dictionary) -> void:
+	if not fim_t.has(i):
+		var frente := 0
+		for j in riders.size():
+			frente += int(j != i and riders[j].done >= 0.0 and past[j] + riders[j].done < past[i] + riders[i].done)
+		fim_t[i] = [0.0, 1.0 if frente == 0 else (0.5 if frente <= 1 else -0.5)]
+	var f: Array = fim_t[i]
+	f[0] = float(f[0]) + 1.0 / 60.0
+	if float(f[1]) >= 0.7:
+		Reage.punho_no_ar(a, r, 0, float(f[0]), 0.9, 2.6, course.board)
+		Reage.punho_no_ar(a, r, 1, float(f[0]), 0.8, 2.7, course.board)
+	elif float(f[1]) >= 0.3:
+		Reage.punho_no_ar(a, r, 1, float(f[0]), 0.9, 1.2)
+	else:
+		Reage.desanimo(r, float(f[0]), 0.7)
+
+
+## O resultado saiu: quem ainda desce completa a pista e todos seguem em cena.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if not Sport.draw_anim or state != "fim":
+		return
+	for i in shown:
+		if i == me or riders[i].done >= 0.0:
+			riders[i].advance(dt, 0.0, false, true)
+		else:
+			_cpu(riders[i], dt)
+		_pose(i)
 
 
 func _after_pose(dt: float) -> void:

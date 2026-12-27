@@ -40,7 +40,7 @@ func _ready() -> void:
 		for i in 11:
 			var is_grab := i >= 5 and i < 10
 			var key: String = STICK.keys()[i % 5]
-			var label := str(SkateRun.EXT_GRABS[key] if is_grab else SkateRun.TECH[key][0])
+			var label := str(SkateRun.EXT_GRABS[key]) if is_grab else str(Manobras.flip(SkateRun.TECLAS[key + "+"][0], SkateRun.TECLAS[key + "+"][1])[0])
 			s._begin(0)
 			s.p = Vector3(2, 0, 4 if i < 10 else 9)
 			s.v = Vector3(0, 0, 5)
@@ -71,7 +71,7 @@ func _ready() -> void:
 						get_viewport().get_texture().get_image().save_jpg(prefix+"_%02d.jpg"%i,0.95)
 			count += 1
 			var landed := s.mode == "chao" and s.board.transform.is_finite() and s.p.is_finite() and s.rebound > 0.0
-			var correct := s.used.has(label) if i<10 else (s.switch and s.used.has("180") and s.n.y < 1.0)
+			var correct := s.used.has(label) if i<10 else (s.switch and (s.used.has("180") or s.used.has("FS 180") or s.used.has("BS 180")) and s.n.y < 1.0)
 			if not landed or not correct:
 				print("FALHOU ",fps," Hz ",i," ",s.moves," ",s.mode," ",s.p," ",s.n)
 				bad += 1

@@ -1444,6 +1444,2544 @@
 "fortes": [
 "rugby"
 ]
+},
+{
+"cod": "ANG",
+"iso": "ao",
+"nome": "Angola",
+"nomes": "ao",
+"cores": [
+"#cc092f",
+"#111111",
+"#ffcb00"
+],
+"gente": {
+"af": 1
+},
+"nivel": 1,
+"fortes": [
+"handebol",
+"basquete"
+]
+},
+{
+"cod": "BEN",
+"iso": "bj",
+"nome": "Benin",
+"nomes": "wf",
+"cores": [
+"#fcd116",
+"#008751",
+"#e8112d"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "BUR",
+"iso": "bf",
+"nome": "Burkina Faso",
+"nomes": "wf",
+"cores": [
+"#ef2b2d",
+"#009e49",
+"#fcd116"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "BDI",
+"iso": "bi",
+"nome": "Burundi",
+"nomes": "rw",
+"cores": [
+"#ce1126",
+"#1eb53a",
+"#ffffff"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "CMR",
+"iso": "cm",
+"nome": "Camarões",
+"nomes": "wf",
+"cores": [
+"#007a5e",
+"#ce1126",
+"#fcd116"
+],
+"gente": {
+"af": 1
+},
+"nivel": 1,
+"fortes": [
+"futebol",
+"luta"
+]
+},
+{
+"cod": "CPV",
+"iso": "cv",
+"nome": "Cabo Verde",
+"nomes": "ao",
+"cores": [
+"#003893",
+"#ffffff",
+"#cf2027"
+],
+"gente": {
+"af": 7,
+"la": 3
+},
+"nivel": 0,
+"fortes": [
+"boxe"
+]
+},
+{
+"cod": "CAF",
+"iso": "cf",
+"nome": "Rep. Centro-Africana",
+"nomes": "wf",
+"cores": [
+"#003082",
+"#ffffff",
+"#ffce00"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "CHA",
+"iso": "td",
+"nome": "Chade",
+"nomes": "sn",
+"cores": [
+"#002664",
+"#fecb00",
+"#c60c30"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "COM",
+"iso": "km",
+"nome": "Comores",
+"nomes": "sn",
+"cores": [
+"#3a75c4",
+"#ffffff",
+"#3d8e33"
+],
+"gente": {
+"af": 7,
+"me": 3
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "CGO",
+"iso": "cg",
+"nome": "Congo",
+"nomes": "wf",
+"cores": [
+"#009543",
+"#fbde4a",
+"#dc241f"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "COD",
+"iso": "cd",
+"nome": "RD Congo",
+"nomes": "wf",
+"cores": [
+"#007fff",
+"#f7d618",
+"#ce1021"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "CIV",
+"iso": "ci",
+"nome": "Costa do Marfim",
+"nomes": "wf",
+"cores": [
+"#f77f00",
+"#ffffff",
+"#009e60"
+],
+"gente": {
+"af": 1
+},
+"nivel": 1,
+"fortes": [
+"atletismo",
+"taekwondo"
+]
+},
+{
+"cod": "DJI",
+"iso": "dj",
+"nome": "Djibuti",
+"nomes": "so",
+"cores": [
+"#6ab2e7",
+"#12ad2b",
+"#ffffff"
+],
+"gente": {
+"et": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "GEQ",
+"iso": "gq",
+"nome": "Guiné Equatorial",
+"nomes": "ao",
+"cores": [
+"#3e9a00",
+"#ffffff",
+"#e32118"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "ERI",
+"iso": "er",
+"nome": "Eritreia",
+"nomes": "et",
+"cores": [
+"#4189dd",
+"#ea0437",
+"#12ad2b"
+],
+"gente": {
+"et": 1
+},
+"nivel": 1,
+"fortes": [
+"ciclismo"
+]
+},
+{
+"cod": "SWZ",
+"iso": "sz",
+"nome": "Essuatíni",
+"nomes": "za2",
+"cores": [
+"#3e5eb9",
+"#ffd900",
+"#b10c0c"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "GAB",
+"iso": "ga",
+"nome": "Gabão",
+"nomes": "wf",
+"cores": [
+"#3a75c4",
+"#009e60",
+"#fcd116"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "GAM",
+"iso": "gm",
+"nome": "Gâmbia",
+"nomes": "sn",
+"cores": [
+"#ce1126",
+"#0c1c8c",
+"#3a7728"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "GHA",
+"iso": "gh",
+"nome": "Gana",
+"nomes": "gh",
+"cores": [
+"#ffffff",
+"#ce1126",
+"#fcd116"
+],
+"gente": {
+"af": 1
+},
+"nivel": 1,
+"fortes": [
+"boxe",
+"futebol"
+]
+},
+{
+"cod": "GUI",
+"iso": "gn",
+"nome": "Guiné",
+"nomes": "sn",
+"cores": [
+"#ce1126",
+"#fcd116",
+"#009460"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "GBS",
+"iso": "gw",
+"nome": "Guiné-Bissau",
+"nomes": "ao",
+"cores": [
+"#ce1126",
+"#fcd116",
+"#009e49"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"luta"
+]
+},
+{
+"cod": "LES",
+"iso": "ls",
+"nome": "Lesoto",
+"nomes": "za2",
+"cores": [
+"#00209f",
+"#ffffff",
+"#009543"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "LBR",
+"iso": "lr",
+"nome": "Libéria",
+"nomes": "gh",
+"cores": [
+"#002868",
+"#ffffff",
+"#bf0a30"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"atletismo"
+]
+},
+{
+"cod": "LBA",
+"iso": "ly",
+"nome": "Líbia",
+"nomes": "ar1",
+"cores": [
+"#239e46",
+"#e70013",
+"#111111"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "MAD",
+"iso": "mg",
+"nome": "Madagascar",
+"nomes": "mg",
+"cores": [
+"#fc3d32",
+"#007e3a",
+"#ffffff"
+],
+"gente": {
+"se": 5,
+"af": 5
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "MAW",
+"iso": "mw",
+"nome": "Malaui",
+"nomes": "za2",
+"cores": [
+"#ce1126",
+"#111111",
+"#339e35"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "MLI",
+"iso": "ml",
+"nome": "Mali",
+"nomes": "sn",
+"cores": [
+"#14b53a",
+"#fcd116",
+"#ce1126"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"basquete"
+]
+},
+{
+"cod": "MTN",
+"iso": "mr",
+"nome": "Mauritânia",
+"nomes": "sn",
+"cores": [
+"#006233",
+"#ffc400",
+"#d01c1f"
+],
+"gente": {
+"af": 6,
+"me": 4
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "MRI",
+"iso": "mu",
+"nome": "Ilhas Maurício",
+"nomes": "mu",
+"cores": [
+"#ea2839",
+"#1a206d",
+"#ffd500"
+],
+"gente": {
+"sa": 7,
+"af": 3
+},
+"nivel": 0,
+"fortes": [
+"badminton"
+]
+},
+{
+"cod": "MOZ",
+"iso": "mz",
+"nome": "Moçambique",
+"nomes": "ao",
+"cores": [
+"#009639",
+"#fcd116",
+"#d21034"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "NAM",
+"iso": "na",
+"nome": "Namíbia",
+"nomes": "za",
+"cores": [
+"#003580",
+"#d21034",
+"#009543"
+],
+"gente": {
+"af": 9,
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"cricket"
+]
+},
+{
+"cod": "NIG",
+"iso": "ne",
+"nome": "Níger",
+"nomes": "sn",
+"cores": [
+"#e05206",
+"#ffffff",
+"#0db02b"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"taekwondo"
+]
+},
+{
+"cod": "RWA",
+"iso": "rw",
+"nome": "Ruanda",
+"nomes": "rw",
+"cores": [
+"#00a1de",
+"#fad201",
+"#20603d"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"ciclismo"
+]
+},
+{
+"cod": "STP",
+"iso": "st",
+"nome": "São Tomé e Príncipe",
+"nomes": "ao",
+"cores": [
+"#12ad2b",
+"#ffce00",
+"#d21034"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"canoagem"
+]
+},
+{
+"cod": "SEN",
+"iso": "sn",
+"nome": "Senegal",
+"nomes": "sn",
+"cores": [
+"#ffffff",
+"#00853f",
+"#fdef42"
+],
+"gente": {
+"af": 1
+},
+"nivel": 1,
+"fortes": [
+"futebol",
+"luta",
+"basquete"
+]
+},
+{
+"cod": "SEY",
+"iso": "sc",
+"nome": "Seicheles",
+"nomes": "mu",
+"cores": [
+"#003f87",
+"#d62828",
+"#fcd856"
+],
+"gente": {
+"af": 7,
+"sa": 3
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "SLE",
+"iso": "sl",
+"nome": "Serra Leoa",
+"nomes": "gh",
+"cores": [
+"#1eb53a",
+"#ffffff",
+"#0072c6"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "SOM",
+"iso": "so",
+"nome": "Somália",
+"nomes": "so",
+"cores": [
+"#4189dd",
+"#ffffff",
+"#1b4f91"
+],
+"gente": {
+"et": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "SSD",
+"iso": "ss",
+"nome": "Sudão do Sul",
+"nomes": "ss",
+"cores": [
+"#111111",
+"#da121a",
+"#078930"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"basquete"
+]
+},
+{
+"cod": "SUD",
+"iso": "sd",
+"nome": "Sudão",
+"nomes": "ar1",
+"cores": [
+"#d21034",
+"#ffffff",
+"#007229"
+],
+"gente": {
+"af": 7,
+"me": 3
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "TAN",
+"iso": "tz",
+"nome": "Tanzânia",
+"nomes": "tz",
+"cores": [
+"#1eb53a",
+"#00a3dd",
+"#fcd116"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "TOG",
+"iso": "tg",
+"nome": "Togo",
+"nomes": "wf",
+"cores": [
+"#006a4e",
+"#ffce00",
+"#d21034"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "ZAM",
+"iso": "zm",
+"nome": "Zâmbia",
+"nomes": "za2",
+"cores": [
+"#198a00",
+"#ef7d00",
+"#111111"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"futebol"
+]
+},
+{
+"cod": "ZIM",
+"iso": "zw",
+"nome": "Zimbábue",
+"nomes": "za2",
+"cores": [
+"#ffd200",
+"#006400",
+"#d40000"
+],
+"gente": {
+"af": 9,
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"cricket"
+]
+},
+{
+"cod": "ANT",
+"iso": "ag",
+"nome": "Antígua e Barbuda",
+"nomes": "jm",
+"cores": [
+"#111111",
+"#0072c6",
+"#fcd116"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"cricket"
+]
+},
+{
+"cod": "ARU",
+"iso": "aw",
+"nome": "Aruba",
+"nomes": "nl2",
+"cores": [
+"#418fde",
+"#ffd100",
+"#da291c"
+],
+"gente": {
+"la": 6,
+"af": 4
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "BAH",
+"iso": "bs",
+"nome": "Bahamas",
+"nomes": "jm",
+"cores": [
+"#00abc9",
+"#fae042",
+"#111111"
+],
+"gente": {
+"af": 9,
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"atletismo"
+]
+},
+{
+"cod": "BAR",
+"iso": "bb",
+"nome": "Barbados",
+"nomes": "jm",
+"cores": [
+"#00267f",
+"#ffc726",
+"#111111"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"atletismo",
+"cricket"
+]
+},
+{
+"cod": "BIZ",
+"iso": "bz",
+"nome": "Belize",
+"nomes": "jm",
+"cores": [
+"#003f87",
+"#ce1126",
+"#ffffff"
+],
+"gente": {
+"af": 5,
+"la": 5
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "BER",
+"iso": "bm",
+"nome": "Bermudas",
+"nomes": "gb",
+"cores": [
+"#cf142b",
+"#ffffff",
+"#00247d"
+],
+"gente": {
+"af": 6,
+"eu": 4
+},
+"nivel": 0,
+"fortes": [
+"triatlo"
+]
+},
+{
+"cod": "BOL",
+"iso": "bo",
+"nome": "Bolívia",
+"nomes": "pe",
+"cores": [
+"#007934",
+"#ffe000",
+"#d52b1e"
+],
+"gente": {
+"la": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "IVB",
+"iso": "vg",
+"nome": "Ilhas Virgens Britânicas",
+"nomes": "jm",
+"cores": [
+"#006129",
+"#ffcc00",
+"#00247d"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"atletismo"
+]
+},
+{
+"cod": "CAY",
+"iso": "ky",
+"nome": "Ilhas Cayman",
+"nomes": "jm",
+"cores": [
+"#00247d",
+"#cf142b",
+"#ffffff"
+],
+"gente": {
+"af": 6,
+"eu": 4
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "CRC",
+"iso": "cr",
+"nome": "Costa Rica",
+"nomes": "ce",
+"cores": [
+"#002b7f",
+"#ffffff",
+"#ce1126"
+],
+"gente": {
+"la": 7,
+"eu": 3
+},
+"nivel": 0,
+"fortes": [
+"bmx",
+"surfe"
+]
+},
+{
+"cod": "DMA",
+"iso": "dm",
+"nome": "Dominica",
+"nomes": "jm",
+"cores": [
+"#006b3f",
+"#fcd116",
+"#111111"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"atletismo"
+]
+},
+{
+"cod": "ESA",
+"iso": "sv",
+"nome": "El Salvador",
+"nomes": "ce",
+"cores": [
+"#0f47af",
+"#ffffff",
+"#6a8fd8"
+],
+"gente": {
+"la": 1
+},
+"nivel": 0,
+"fortes": [
+"surfe"
+]
+},
+{
+"cod": "GRN",
+"iso": "gd",
+"nome": "Granada",
+"nomes": "jm",
+"cores": [
+"#ce1126",
+"#fcd116",
+"#007a5e"
+],
+"gente": {
+"af": 1
+},
+"nivel": 1,
+"fortes": [
+"atletismo"
+]
+},
+{
+"cod": "GUA",
+"iso": "gt",
+"nome": "Guatemala",
+"nomes": "ce",
+"cores": [
+"#4997d0",
+"#ffffff",
+"#23527c"
+],
+"gente": {
+"la": 1
+},
+"nivel": 0,
+"fortes": [
+"tiro"
+]
+},
+{
+"cod": "GUY",
+"iso": "gy",
+"nome": "Guiana",
+"nomes": "jm",
+"cores": [
+"#009e49",
+"#fcd116",
+"#ce1126"
+],
+"gente": {
+"sa": 5,
+"af": 5
+},
+"nivel": 0,
+"fortes": [
+"cricket"
+]
+},
+{
+"cod": "HAI",
+"iso": "ht",
+"nome": "Haiti",
+"nomes": "ht",
+"cores": [
+"#00209f",
+"#d21034",
+"#ffffff"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"futebol"
+]
+},
+{
+"cod": "HON",
+"iso": "hn",
+"nome": "Honduras",
+"nomes": "ce",
+"cores": [
+"#00bce4",
+"#ffffff",
+"#0073cf"
+],
+"gente": {
+"la": 1
+},
+"nivel": 0,
+"fortes": [
+"futebol"
+]
+},
+{
+"cod": "NCA",
+"iso": "ni",
+"nome": "Nicarágua",
+"nomes": "ce",
+"cores": [
+"#0067c6",
+"#ffffff",
+"#3a8fd8"
+],
+"gente": {
+"la": 1
+},
+"nivel": 0,
+"fortes": [
+"beisebol"
+]
+},
+{
+"cod": "PAN",
+"iso": "pa",
+"nome": "Panamá",
+"nomes": "ce",
+"cores": [
+"#da121a",
+"#072357",
+"#ffffff"
+],
+"gente": {
+"la": 6,
+"af": 4
+},
+"nivel": 0,
+"fortes": [
+"atletismo",
+"beisebol"
+]
+},
+{
+"cod": "PAR",
+"iso": "py",
+"nome": "Paraguai",
+"nomes": "py",
+"cores": [
+"#d52b1e",
+"#ffffff",
+"#0038a8"
+],
+"gente": {
+"la": 1
+},
+"nivel": 0,
+"fortes": [
+"remo"
+]
+},
+{
+"cod": "PER",
+"iso": "pe",
+"nome": "Peru",
+"nomes": "pe",
+"cores": [
+"#ffffff",
+"#d91023",
+"#8a0f1a"
+],
+"gente": {
+"la": 1
+},
+"nivel": 1,
+"fortes": [
+"surfe",
+"skate",
+"tiro"
+]
+},
+{
+"cod": "PUR",
+"iso": "pr",
+"nome": "Porto Rico",
+"nomes": "cu2",
+"cores": [
+"#ed0000",
+"#ffffff",
+"#0050f0"
+],
+"gente": {
+"la": 7,
+"af": 3
+},
+"nivel": 1,
+"fortes": [
+"atletismo",
+"luta",
+"beisebol",
+"basquete"
+]
+},
+{
+"cod": "SKN",
+"iso": "kn",
+"nome": "São Cristóvão e Névis",
+"nomes": "jm",
+"cores": [
+"#009e49",
+"#ce1126",
+"#fcd116"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": [
+"atletismo"
+]
+},
+{
+"cod": "LCA",
+"iso": "lc",
+"nome": "Santa Lúcia",
+"nomes": "jm",
+"cores": [
+"#66ccff",
+"#fcd116",
+"#111111"
+],
+"gente": {
+"af": 1
+},
+"nivel": 1,
+"fortes": [
+"atletismo"
+]
+},
+{
+"cod": "VIN",
+"iso": "vc",
+"nome": "São Vicente e Granadinas",
+"nomes": "jm",
+"cores": [
+"#0072c6",
+"#fcd116",
+"#009e60"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "SUR",
+"iso": "sr",
+"nome": "Suriname",
+"nomes": "nl2",
+"cores": [
+"#377e3f",
+"#ffffff",
+"#b40a2d"
+],
+"gente": {
+"af": 6,
+"sa": 4
+},
+"nivel": 0,
+"fortes": [
+"natacao"
+]
+},
+{
+"cod": "TTO",
+"iso": "tt",
+"nome": "Trinidad e Tobago",
+"nomes": "jm",
+"cores": [
+"#ce1126",
+"#111111",
+"#ffffff"
+],
+"gente": {
+"af": 6,
+"sa": 4
+},
+"nivel": 1,
+"fortes": [
+"atletismo",
+"ciclismo",
+"cricket"
+]
+},
+{
+"cod": "URU",
+"iso": "uy",
+"nome": "Uruguai",
+"nomes": "ar",
+"cores": [
+"#5cb5e8",
+"#ffffff",
+"#0f2d6b"
+],
+"gente": {
+"eu": 8,
+"la": 2
+},
+"nivel": 1,
+"fortes": [
+"futebol",
+"remo",
+"rugby"
+]
+},
+{
+"cod": "ISV",
+"iso": "vi",
+"nome": "Ilhas Virgens Americanas",
+"nomes": "us",
+"cores": [
+"#ffffff",
+"#0050a4",
+"#f9d616"
+],
+"gente": {
+"af": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "AFG",
+"iso": "af",
+"nome": "Afeganistão",
+"nomes": "af",
+"cores": [
+"#d32011",
+"#111111",
+"#007a36"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": [
+"cricket",
+"taekwondo"
+]
+},
+{
+"cod": "BRN",
+"iso": "bh",
+"nome": "Bahrein",
+"nomes": "sa",
+"cores": [
+"#ce1126",
+"#ffffff",
+"#8a0c1a"
+],
+"gente": {
+"me": 6,
+"et": 4
+},
+"nivel": 1,
+"fortes": [
+"atletismo",
+"luta"
+]
+},
+{
+"cod": "BAN",
+"iso": "bd",
+"nome": "Bangladesh",
+"nomes": "bd",
+"cores": [
+"#006a4e",
+"#f42a41",
+"#ffffff"
+],
+"gente": {
+"sa": 1
+},
+"nivel": 0,
+"fortes": [
+"cricket",
+"arco"
+]
+},
+{
+"cod": "BHU",
+"iso": "bt",
+"nome": "Butão",
+"nomes": "np",
+"cores": [
+"#ff8000",
+"#ffd520",
+"#ffffff"
+],
+"gente": {
+"sa": 1
+},
+"nivel": 0,
+"fortes": [
+"arco"
+]
+},
+{
+"cod": "BRU",
+"iso": "bn",
+"nome": "Brunei",
+"nomes": "my",
+"cores": [
+"#f7e017",
+"#111111",
+"#cf1126"
+],
+"gente": {
+"se": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "CAM",
+"iso": "kh",
+"nome": "Camboja",
+"nomes": "kh",
+"cores": [
+"#032ea1",
+"#e00025",
+"#ffffff"
+],
+"gente": {
+"se": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "HKG",
+"iso": "hk",
+"nome": "Hong Kong",
+"nomes": "hk",
+"cores": [
+"#de2910",
+"#ffffff",
+"#8a180a"
+],
+"gente": {
+"as": 1
+},
+"nivel": 2,
+"fortes": [
+"esgrima",
+"natacao",
+"ciclismo",
+"badminton"
+]
+},
+{
+"cod": "IRQ",
+"iso": "iq",
+"nome": "Iraque",
+"nomes": "ar1",
+"cores": [
+"#007a3d",
+"#ffffff",
+"#ce1126"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": [
+"peso",
+"futebol"
+]
+},
+{
+"cod": "JOR",
+"iso": "jo",
+"nome": "Jordânia",
+"nomes": "ar1",
+"cores": [
+"#ffffff",
+"#ce1126",
+"#007a3d"
+],
+"gente": {
+"me": 1
+},
+"nivel": 1,
+"fortes": [
+"taekwondo"
+]
+},
+{
+"cod": "KUW",
+"iso": "kw",
+"nome": "Kuwait",
+"nomes": "sa",
+"cores": [
+"#007a3d",
+"#ffffff",
+"#ce1126"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": [
+"tiro"
+]
+},
+{
+"cod": "KGZ",
+"iso": "kg",
+"nome": "Quirguistão",
+"nomes": "kz",
+"cores": [
+"#e8112d",
+"#ffef00",
+"#8a0b1c"
+],
+"gente": {
+"ca": 1
+},
+"nivel": 2,
+"fortes": [
+"luta",
+"boxe",
+"judo"
+]
+},
+{
+"cod": "LAO",
+"iso": "la",
+"nome": "Laos",
+"nomes": "th",
+"cores": [
+"#ce1126",
+"#002868",
+"#ffffff"
+],
+"gente": {
+"se": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "LBN",
+"iso": "lb",
+"nome": "Líbano",
+"nomes": "ar1",
+"cores": [
+"#ed1c24",
+"#ffffff",
+"#00a651"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": [
+"tiro"
+]
+},
+{
+"cod": "MDV",
+"iso": "mv",
+"nome": "Maldivas",
+"nomes": "bd",
+"cores": [
+"#d21034",
+"#007e3a",
+"#ffffff"
+],
+"gente": {
+"sa": 1
+},
+"nivel": 0,
+"fortes": [
+"badminton"
+]
+},
+{
+"cod": "MGL",
+"iso": "mn",
+"nome": "Mongólia",
+"nomes": "mn",
+"cores": [
+"#c4272f",
+"#015197",
+"#f9cf02"
+],
+"gente": {
+"ca": 1,
+"as": 1
+},
+"nivel": 2,
+"fortes": [
+"judo",
+"luta",
+"boxe"
+]
+},
+{
+"cod": "MYA",
+"iso": "mm",
+"nome": "Mianmar",
+"nomes": "mm",
+"cores": [
+"#fecb00",
+"#34b233",
+"#ea2839"
+],
+"gente": {
+"se": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "NEP",
+"iso": "np",
+"nome": "Nepal",
+"nomes": "np",
+"cores": [
+"#dc143c",
+"#003893",
+"#ffffff"
+],
+"gente": {
+"sa": 1
+},
+"nivel": 0,
+"fortes": [
+"taekwondo",
+"cricket"
+]
+},
+{
+"cod": "PRK",
+"iso": "kp",
+"nome": "Coreia do Norte",
+"nomes": "kr",
+"cores": [
+"#ed1c27",
+"#ffffff",
+"#024fa2"
+],
+"gente": {
+"as": 1
+},
+"nivel": 2,
+"fortes": [
+"peso",
+"luta",
+"tenis_mesa",
+"ginastica",
+"saltos"
+]
+},
+{
+"cod": "OMA",
+"iso": "om",
+"nome": "Omã",
+"nomes": "sa",
+"cores": [
+"#db161b",
+"#ffffff",
+"#008000"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": [
+"cricket"
+]
+},
+{
+"cod": "PLE",
+"iso": "ps",
+"nome": "Palestina",
+"nomes": "ar1",
+"cores": [
+"#ffffff",
+"#007a3d",
+"#ce1126"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "QAT",
+"iso": "qa",
+"nome": "Catar",
+"nomes": "sa",
+"cores": [
+"#8a1538",
+"#ffffff",
+"#5c0f27"
+],
+"gente": {
+"me": 6,
+"af": 4
+},
+"nivel": 1,
+"fortes": [
+"atletismo",
+"handebol",
+"volei_praia",
+"tiro"
+]
+},
+{
+"cod": "KSA",
+"iso": "sa",
+"nome": "Arábia Saudita",
+"nomes": "sa",
+"cores": [
+"#006c35",
+"#ffffff",
+"#0a4a28"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": [
+"taekwondo"
+]
+},
+{
+"cod": "SGP",
+"iso": "sg",
+"nome": "Singapura",
+"nomes": "sg",
+"cores": [
+"#ef3340",
+"#ffffff",
+"#a81c28"
+],
+"gente": {
+"as": 7,
+"se": 2,
+"sa": 1
+},
+"nivel": 1,
+"fortes": [
+"tenis_mesa",
+"vela",
+"natacao",
+"badminton"
+]
+},
+{
+"cod": "SRI",
+"iso": "lk",
+"nome": "Sri Lanka",
+"nomes": "lk",
+"cores": [
+"#8d153a",
+"#ffb700",
+"#00534e"
+],
+"gente": {
+"sa": 1
+},
+"nivel": 0,
+"fortes": [
+"cricket",
+"atletismo"
+]
+},
+{
+"cod": "SYR",
+"iso": "sy",
+"nome": "Síria",
+"nomes": "ar1",
+"cores": [
+"#007a3d",
+"#ffffff",
+"#ce1126"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": [
+"peso"
+]
+},
+{
+"cod": "TJK",
+"iso": "tj",
+"nome": "Tajiquistão",
+"nomes": "uz",
+"cores": [
+"#cc0000",
+"#ffffff",
+"#006600"
+],
+"gente": {
+"ca": 5,
+"me": 5
+},
+"nivel": 1,
+"fortes": [
+"judo",
+"boxe",
+"luta"
+]
+},
+{
+"cod": "TLS",
+"iso": "tl",
+"nome": "Timor-Leste",
+"nomes": "ao",
+"cores": [
+"#dc241f",
+"#ffc726",
+"#111111"
+],
+"gente": {
+"se": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "TKM",
+"iso": "tm",
+"nome": "Turcomenistão",
+"nomes": "uz",
+"cores": [
+"#00843d",
+"#d22630",
+"#ffffff"
+],
+"gente": {
+"ca": 1
+},
+"nivel": 0,
+"fortes": [
+"peso",
+"judo"
+]
+},
+{
+"cod": "UAE",
+"iso": "ae",
+"nome": "Emirados Árabes Unidos",
+"nomes": "sa",
+"cores": [
+"#ffffff",
+"#00732f",
+"#ff0000"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": [
+"judo",
+"tiro"
+]
+},
+{
+"cod": "VIE",
+"iso": "vn",
+"nome": "Vietnã",
+"nomes": "vn",
+"cores": [
+"#da251d",
+"#ffff00",
+"#8f1510"
+],
+"gente": {
+"se": 6,
+"as": 4
+},
+"nivel": 1,
+"fortes": [
+"tiro",
+"peso",
+"taekwondo"
+]
+},
+{
+"cod": "YEM",
+"iso": "ye",
+"nome": "Iêmen",
+"nomes": "ar1",
+"cores": [
+"#ce1126",
+"#ffffff",
+"#111111"
+],
+"gente": {
+"me": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "ALB",
+"iso": "al",
+"nome": "Albânia",
+"nomes": "al",
+"cores": [
+"#e41e20",
+"#111111",
+"#ffffff"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"luta",
+"peso"
+]
+},
+{
+"cod": "AND",
+"iso": "ad",
+"nome": "Andorra",
+"nomes": "es",
+"cores": [
+"#10069f",
+"#fedd00",
+"#d50032"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 0,
+"fortes": [
+"canoagem"
+]
+},
+{
+"cod": "ARM",
+"iso": "am",
+"nome": "Armênia",
+"nomes": "am",
+"cores": [
+"#d90012",
+"#f2a800",
+"#0033a0"
+],
+"gente": {
+"eu": 5,
+"me": 5
+},
+"nivel": 2,
+"fortes": [
+"peso",
+"luta",
+"ginastica",
+"boxe"
+]
+},
+{
+"cod": "BLR",
+"iso": "by",
+"nome": "Belarus",
+"nomes": "ru",
+"cores": [
+"#ce1720",
+"#007c30",
+"#ffffff"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 2,
+"fortes": [
+"atletismo",
+"trampolim",
+"luta",
+"remo"
+]
+},
+{
+"cod": "BIH",
+"iso": "ba",
+"nome": "Bósnia e Herzegovina",
+"nomes": "rs",
+"cores": [
+"#002f6c",
+"#fecb00",
+"#ffffff"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"judo",
+"handebol"
+]
+},
+{
+"cod": "BUL",
+"iso": "bg",
+"nome": "Bulgária",
+"nomes": "bg",
+"cores": [
+"#ffffff",
+"#00966e",
+"#d62612"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 2,
+"fortes": [
+"luta",
+"peso",
+"ginastica",
+"boxe"
+]
+},
+{
+"cod": "CYP",
+"iso": "cy",
+"nome": "Chipre",
+"nomes": "gr",
+"cores": [
+"#ffffff",
+"#d57800",
+"#4e5b31"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"vela",
+"tiro"
+]
+},
+{
+"cod": "EST",
+"iso": "ee",
+"nome": "Estônia",
+"nomes": "ee",
+"cores": [
+"#0072ce",
+"#111111",
+"#ffffff"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"esgrima",
+"remo",
+"atletismo"
+]
+},
+{
+"cod": "ISL",
+"iso": "is",
+"nome": "Islândia",
+"nomes": "is",
+"cores": [
+"#02529c",
+"#ffffff",
+"#dc1e35"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"handebol"
+]
+},
+{
+"cod": "KOS",
+"iso": "xk",
+"nome": "Kosovo",
+"nomes": "al",
+"cores": [
+"#244aa5",
+"#d0a650",
+"#ffffff"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 2,
+"fortes": [
+"judo"
+]
+},
+{
+"cod": "LAT",
+"iso": "lv",
+"nome": "Letônia",
+"nomes": "lv",
+"cores": [
+"#9e3039",
+"#ffffff",
+"#6a1f26"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"bmx",
+"basquete",
+"volei_praia"
+]
+},
+{
+"cod": "LIE",
+"iso": "li",
+"nome": "Liechtenstein",
+"nomes": "at",
+"cores": [
+"#002b7f",
+"#ce1126",
+"#ffd83d"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "LTU",
+"iso": "lt",
+"nome": "Lituânia",
+"nomes": "lt",
+"cores": [
+"#fdb913",
+"#006a44",
+"#c1272d"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 2,
+"fortes": [
+"basquete",
+"remo",
+"atletismo",
+"pentatlo"
+]
+},
+{
+"cod": "LUX",
+"iso": "lu",
+"nome": "Luxemburgo",
+"nomes": "lu",
+"cores": [
+"#00a1de",
+"#ffffff",
+"#ed2939"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"tenis_mesa",
+"ciclismo"
+]
+},
+{
+"cod": "MLT",
+"iso": "mt",
+"nome": "Malta",
+"nomes": "mt",
+"cores": [
+"#cf142b",
+"#ffffff",
+"#8a0d1d"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 0,
+"fortes": [
+"tiro"
+]
+},
+{
+"cod": "MDA",
+"iso": "md",
+"nome": "Moldávia",
+"nomes": "ro",
+"cores": [
+"#0046ae",
+"#ffd200",
+"#cc092f"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"canoagem",
+"luta",
+"judo"
+]
+},
+{
+"cod": "MON",
+"iso": "mc",
+"nome": "Mônaco",
+"nomes": "fr",
+"cores": [
+"#ce1126",
+"#ffffff",
+"#8a0b1a"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "MNE",
+"iso": "me",
+"nome": "Montenegro",
+"nomes": "rs",
+"cores": [
+"#c40308",
+"#d3ae3b",
+"#ffffff"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"handebol",
+"polo"
+]
+},
+{
+"cod": "MKD",
+"iso": "mk",
+"nome": "Macedônia do Norte",
+"nomes": "mk",
+"cores": [
+"#d20000",
+"#ffe600",
+"#8a0000"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 1,
+"fortes": [
+"luta",
+"taekwondo",
+"handebol"
+]
+},
+{
+"cod": "RUS",
+"iso": "ru",
+"nome": "Rússia",
+"nomes": "ru",
+"cores": [
+"#ffffff",
+"#0039a6",
+"#d52b1e"
+],
+"gente": {
+"eu": 8,
+"ca": 2
+},
+"nivel": 4,
+"fortes": [
+"luta",
+"ginastica",
+"esgrima",
+"ritmica",
+"artistico",
+"natacao",
+"volei"
+]
+},
+{
+"cod": "SMR",
+"iso": "sm",
+"nome": "San Marino",
+"nomes": "it",
+"cores": [
+"#5eb6e4",
+"#ffffff",
+"#1c5f8c"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 0,
+"fortes": [
+"tiro"
+]
+},
+{
+"cod": "SVK",
+"iso": "sk",
+"nome": "Eslováquia",
+"nomes": "sk",
+"cores": [
+"#0b4ea2",
+"#ffffff",
+"#ee1c25"
+],
+"gente": {
+"eu": 1
+},
+"nivel": 2,
+"fortes": [
+"canoagem",
+"tiro"
+]
+},
+{
+"cod": "ASA",
+"iso": "as",
+"nome": "Samoa Americana",
+"nomes": "pa2",
+"cores": [
+"#000066",
+"#ffffff",
+"#bd1021"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "COK",
+"iso": "ck",
+"nome": "Ilhas Cook",
+"nomes": "pa2",
+"cores": [
+"#00247d",
+"#ffffff",
+"#009a44"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "FSM",
+"iso": "fm",
+"nome": "Micronésia",
+"nomes": "pa2",
+"cores": [
+"#75b2dd",
+"#ffffff",
+"#1b4f7a"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "GUM",
+"iso": "gu",
+"nome": "Guam",
+"nomes": "ph",
+"cores": [
+"#00297b",
+"#c62139",
+"#ffffff"
+],
+"gente": {
+"pa": 5,
+"se": 5
+},
+"nivel": 0,
+"fortes": [
+"luta"
+]
+},
+{
+"cod": "KIR",
+"iso": "ki",
+"nome": "Kiribati",
+"nomes": "pa2",
+"cores": [
+"#ce1126",
+"#fcd116",
+"#003f87"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": [
+"peso"
+]
+},
+{
+"cod": "MHL",
+"iso": "mh",
+"nome": "Ilhas Marshall",
+"nomes": "pa2",
+"cores": [
+"#003893",
+"#dd7500",
+"#ffffff"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "NRU",
+"iso": "nr",
+"nome": "Nauru",
+"nomes": "pa2",
+"cores": [
+"#002b7f",
+"#ffc61e",
+"#ffffff"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": [
+"peso"
+]
+},
+{
+"cod": "PLW",
+"iso": "pw",
+"nome": "Palau",
+"nomes": "pa2",
+"cores": [
+"#0099ff",
+"#ffff00",
+"#ffffff"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "PNG",
+"iso": "pg",
+"nome": "Papua-Nova Guiné",
+"nomes": "pg",
+"cores": [
+"#ce1126",
+"#fcd116",
+"#111111"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": [
+"rugby",
+"peso"
+]
+},
+{
+"cod": "SAM",
+"iso": "ws",
+"nome": "Samoa",
+"nomes": "pa2",
+"cores": [
+"#002b7f",
+"#ce1126",
+"#ffffff"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": [
+"rugby",
+"peso"
+]
+},
+{
+"cod": "SOL",
+"iso": "sb",
+"nome": "Ilhas Salomão",
+"nomes": "pg",
+"cores": [
+"#0051ba",
+"#fcd116",
+"#215b33"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": [
+"futebol"
+]
+},
+{
+"cod": "TGA",
+"iso": "to",
+"nome": "Tonga",
+"nomes": "pa2",
+"cores": [
+"#c10000",
+"#ffffff",
+"#8a0000"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": [
+"rugby"
+]
+},
+{
+"cod": "TUV",
+"iso": "tv",
+"nome": "Tuvalu",
+"nomes": "pa2",
+"cores": [
+"#009cde",
+"#fedd00",
+"#ffffff"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": []
+},
+{
+"cod": "VAN",
+"iso": "vu",
+"nome": "Vanuatu",
+"nomes": "pg",
+"cores": [
+"#d21034",
+"#009543",
+"#fdce12"
+],
+"gente": {
+"pa": 1
+},
+"nivel": 0,
+"fortes": [
+"volei_praia"
+]
 }
 ]
 }

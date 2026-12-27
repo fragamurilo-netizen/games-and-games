@@ -22,6 +22,7 @@ const STY := [
 const RIG_FALL := {"rot": Vector3(-14, 0, 0), "spine": Vector3(16, 0, 0), "al": Vector3(110, 35, 0), "ar": Vector3(95, 40, 0), "el": 35.0, "er": 40.0, "tl": Vector3(55, 14, 0), "tr": Vector3(35, 12, 0), "kl": 60.0, "kr": 45.0}
 const RIG_HANG := {"rot": Vector3(-10, 0, 0), "spine": Vector3(12, 0, 0), "al": Vector3(60, 28, 0), "ar": Vector3(55, 30, 0), "el": 70.0, "er": 75.0, "tl": Vector3(62, 12, 0), "tr": Vector3(48, 10, 0), "kl": 75.0, "kr": 60.0}
 const MAT_H := 0.4
+const MAT_VIA := 0.3
 
 var lead := true
 var walls: Array[ClimbWall] = []
@@ -112,7 +113,7 @@ func _setup() -> void:
 	wait_len = 3.2
 	hype_base = 0.3
 	Stage.sky(self, "noite" if lead else "dia", 30.0)
-	Stage.ground(self, "concreto", Vector2(240, 240), Vector3(0, -0.02, 30))
+	Stage.ground(self, "concreto", Vector2(76, 76), Vector3(0, -0.02, 10))
 	var rg := RandomNumberGenerator.new()
 	rg.seed = rng.randi() % 5000
 	if lead:
@@ -314,7 +315,7 @@ func _wall(rg: RandomNumberGenerator, prof: Array, x: float, hw: float, c1: Colo
 func _venue_lead() -> void:
 	var w := walls[0]
 	var b := Build.new()
-	PropsEscalada.mat(b, Vector3(0, 0, 3.4), 10.4, 7.2, 0.3)
+	PropsEscalada.mat(b, Vector3(0, 0, 3.4), 10.4, 7.2, MAT_VIA)
 	# rolo de corda e lona no pé da via
 	b.color(Color("#30364f"), 0.9).mat("lona")
 	b.box(Vector3(2.4, 0.31, 4.6), Vector3(1.3, 0.02, 1.3))
@@ -359,7 +360,7 @@ func _venue_lead() -> void:
 	Stage.stand(self, Vector3(-13.5, 0, 2), Vector3(-13.5, 0, 14), 12, {})
 	Stage.stand(self, Vector3(13.5, 0, 14), Vector3(13.5, 0, 2), 12, {})
 	PropsEscalada.plaza(self, 9.6, 14.0, [Vector3(-16.5, 0, 18.5), Vector3(16.5, 0, 18.5)])
-	Stage.skyline(self, Vector3(0, 0, -130), 320, 40, 7)
+	Entorno.cidade(self, Rect2(-38, -28, 76, 76), {"sd": 7, "y": -0.03})
 	# marcas da leitura da via (só aparecem na observação)
 	read_marks = Node3D.new()
 	add_child(read_marks)
@@ -416,7 +417,7 @@ func _venue_boulder() -> void:
 	Stage.stand(self, Vector3(-16.5, 0, 2), Vector3(-16.5, 0, 12), 12, {})
 	Stage.stand(self, Vector3(16.5, 0, 12), Vector3(16.5, 0, 2), 12, {})
 	PropsEscalada.plaza(self, 13.2, 12.0, [])
-	Stage.skyline(self, Vector3(0, 0, -130), 320, 40, 7)
+	Entorno.cidade(self, Rect2(-38, -28, 76, 76), {"sd": 7, "y": -0.03})
 
 
 # ------------------------------------------------------------------ começo de cada via
@@ -427,6 +428,7 @@ func _load_prob(i: int) -> void:
 	route = routes[i]
 	clips = clipsets[i]
 	c = Climber.new(A(), func(x: float, s: float) -> Transform3D: return wall.at(x, s))
+	c.chao = MAT_VIA if lead else MAT_H
 	for st: Dictionary in route:
 		for o: Dictionary in st["o"]:
 			c.holds.append(o["p"])
@@ -562,8 +564,11 @@ func _tick(dt: float) -> void:
 				clock -= dt
 			_falling(dt)
 		"topo":
-			c.step(dt)
-			c.place()
+			if mt > 0.55 and lead and draw_anim:
+				_festeja_topo(c.a, wall, mt - 0.55, dt)
+			else:
+				c.step(dt)
+				c.place()
 	if acting and clock <= 0.0 and mode in ["sobe", "chao"]:
 		hud.pop("TEMPO!", Hud.CORAL)
 		if mode == "sobe":
@@ -575,6 +580,17 @@ func _tick(dt: float) -> void:
 	_cams()
 	if int(t * 4.0) != int((t - dt) * 4.0):
 		_board3d()
+
+
+## Topo costurado: senta na corda, afasta-se da parede e soca o ar para a torcida.
+func _festeja_topo(a: Athlete, w: ClimbWall, t0: float, dt: float) -> void:
+	var n := w.at(0, w.top - 0.6).basis.z
+	if t0 < 0.62:
+		a.position += n * 0.75 * dt
+	a.basis = a.basis.slerp(Basis(Vector3.UP, PI * 0.72), 1.0 - exp(-dt * 3.2))
+	var soco := maxf(0.0, sin(t0 * 6.4)) * (1.0 - smoothstep(1.4, 1.9, t0))
+	a.set_rig(RIG_HANG.merged({"hip": Vector3(0, a.hip_h, 0), "ar": Vector3(lerpf(118.0, 172.0, soco), 16, 0), "er": lerpf(70.0, 8.0, soco), "head": Vector3(-10, 14, 0), "spine": Vector3(2, 0, 0)}, true), 0.35 if t0 < 0.05 else 0.08)
+	a.grip = [0.9, 1.0]
 
 
 func _anchor() -> Vector3:
@@ -830,7 +846,7 @@ func _top() -> void:
 	c.grab(hand, to + Vector2(0.16 if hand == 1 else -0.16, 0.0), 0.35)
 	cheer(1.0)
 	note("topo")
-	after(1.0, _close)
+	after(1.9 if lead else 1.0, _close)
 
 
 func _fall(why: String) -> void:
@@ -915,6 +931,7 @@ func _ground(dt: float) -> void:
 		var start: Vector2 = route[0]["o"][0]["p"]
 		c.free = {}
 		_retry = Approach.new(A(), Vector3(wx[prob] + start.x + 0.2, MAT_H, 1.25), PI, Callable(), Vector3.INF, [])
+		Reage.lance(A(), -0.45)
 	if _retry != null:
 		if not _retry.advance(A(), dt, 1.0):
 			return
@@ -1031,6 +1048,7 @@ func _ghost_make(wi: int) -> void:
 	g_wall = wi
 	var w := walls[wi]
 	g = Climber.new(ath[1], func(x: float, s: float) -> Transform3D: return w.at(x, s))
+	g.chao = MAT_VIA if lead else MAT_H
 	g_pts = []
 	for st: Dictionary in routes[wi]:
 		g_pts.append(st["o"][int(st["def"])]["p"])
@@ -1130,6 +1148,7 @@ func _ghost_step(dt: float) -> void:
 				if g.body.y <= 1.01 and a.position.distance_to(target) < 0.02:
 					g_state = "fora"
 					a.play("parado", {"blend": 0.35})
+					Reage.lance(a, 0.9 if g_top else -0.4)
 			else:
 				g.step(dt)
 				var p: Vector3 = g.free["p"]
@@ -1148,10 +1167,12 @@ func _ghost_step(dt: float) -> void:
 					g_state = "fora"
 					if draw_anim:
 						a.play("parado", {"blend": 0.3})
+						Reage.lance(a, 0.9)
 				else:
 					var mat := _first_hold.origin
 					mat.y = MAT_H
 					_rival_retry = Approach.new(a, mat, _first_hold.basis.get_euler().y, Callable(), Vector3.INF, [])
+					Reage.lance(a, -0.45)
 					g_state = "retorna"
 		"retorna":
 			a.basis = a.basis.slerp(Basis(Vector3.UP, a.rotation.y), 1.0 - exp(-dt * 10.0))

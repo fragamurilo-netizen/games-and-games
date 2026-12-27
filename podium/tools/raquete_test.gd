@@ -1,10 +1,11 @@
 extends Node
-## Mede a batida do tênis no corpo de verdade: distância do centro das cordas até a bola, direção da face, velocidade da cabeça da
+## Mede a batida do tênis, da mesa, do badminton e do squash no corpo de verdade: distância do centro das cordas até a bola, direção da face, velocidade da cabeça da
 ## raquete e quanto os pés escorregam. bash tools/run.sh raquete_test [--ev=tenis_m] [--sd=1,2] [--max=120]
 const Bn := preload("res://scripts/athlete/bones.gd")
 var _antes := [Vector3.ZERO, Vector3.ZERO]
 var _bacia := [Vector3.ZERO, Vector3.ZERO]
 var _saltos := 0                   # quadros em que a bacia anda mais de 25 cm durante o ponto
+var _por := {}                   # escorregão do pé de apoio por situação
 var _pior := 0.0
 
 
@@ -41,6 +42,10 @@ func _ready() -> void:
 		print("%-16s %3d batidas · bola a %.3f m (pior %.2f) · face %2.0f° (pior %2.0f°) · cabeça %.0f m/s" % [n, d.size(), d[q], d[-1], f[q], f[-1], v[q]])
 	pe.sort()
 	print("pé de apoio: %.2f m/s no meio, %.2f m/s no pior 5%%" % [pe[pe.size() / 2], pe[int(pe.size() * 0.95)]])
+	for chave: String in _por:
+		var l: PackedFloat32Array = _por[chave]
+		l.sort()
+		print("  %-22s %5d quadros · %.2f no meio · %.2f no pior 5%%" % [chave, l.size(), l[l.size() / 2], l[int(l.size() * 0.95)]])
 	print("bacia: %d saltos no ponto, maior passo de um quadro %.2f m" % [_saltos, _pior])
 	print("RAQUETE: %d batidas, %d longe da bola %s" % [tot, ruim, "OK" if tot > 10 and ruim <= tot * 0.10 and _saltos == 0 else "FALHOU"])
 	get_tree().quit()
@@ -71,7 +76,7 @@ func _joga(id: String, sd: int, ate: float, tudo: Dictionary, pe: PackedFloat32A
 	s.finished.connect(func(_r: Array) -> void: fim[0] = true)
 	var tt := 0.0
 	var rali := 0
-	var pes := [[Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO]]
+	var pes := [[Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]]
 	while tt < ate and not fim[0]:
 		Ctl.poll()
 		var r0: int = s.get("rally")
@@ -82,12 +87,12 @@ func _joga(id: String, sd: int, ate: float, tudo: Dictionary, pe: PackedFloat32A
 		var F: Array = s.get("F")
 		for i in 2:
 			var at: Athlete = F[i]["a"]
-			var c := cordas(at, 0.40)
+			var c := cordas(at, float({"tenis": 0.40, "mesa": 0.12, "badminton": 0.52, "squash": 0.50}[s.get("kind")]))
 			var h: int = s.get("hitter")
 			rali = s.get("rally")
 			if rali != r0 and rali > 0 and h == i:
 				var hp: Vector3 = s.get("tr")[0]
-				var nome: String = (F[i]["corpo"] as Tenista).n if F[i].has("corpo") else str(F[i]["stroke"])
+				var nome: String = (F[i]["corpo"] as Tenista).n
 				if not tudo.has(nome):
 					tudo[nome] = []
 				var vai: Vector3 = (s.get("tr")[4] - hp).normalized()
@@ -109,12 +114,18 @@ func _joga(id: String, sd: int, ate: float, tudo: Dictionary, pe: PackedFloat32A
 						var bb: Tenista = F[i].get("corpo")
 						print("  salto %.2f de %d modo %s golpe %s t=%.2f tb=%.3f" % [anda, i, bb.modo if bb else "", bb.n if bb else "", tt, float(s.get("tb"))])
 			if str(s.get("st")) == "rali":
-				var ps := [at.bone_pos(Bn.PE_E), at.bone_pos(Bn.PE_D)]
+				# O pé rola do calcanhar à ponta: o tornozelo anda e a planta não. Escorrega só quando os dois andam.
+				var ps := [at.bone_pos(Bn.PE_E), at.bone_pos(Bn.PE_D), at.bone_pos(Bn.DEDOS_PE_E), at.bone_pos(Bn.DEDOS_PE_D)]
 				var m := 9.0
-				for k in 2:
+				for k in 4:
 					m = minf(m, Vector2(ps[k].x - pes[i][k].x, ps[k].z - pes[i][k].z).length() * 60.0)
 				pes[i] = ps
 				if m < 8.0:
 					pe.append(m)
+					var corpo: Tenista = F[i].get("corpo")
+					var chave := "%s %s" % [corpo.modo if corpo else "?", "parado" if (F[i]["v"] as Vector3).length() < 0.4 else ("anda" if (F[i]["v"] as Vector3).length() < 2.2 else "corre")]
+					if not _por.has(chave):
+						_por[chave] = PackedFloat32Array()
+					_por[chave].append(m)
 	s.queue_free()
 	hud.queue_free()

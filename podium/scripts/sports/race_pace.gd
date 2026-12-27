@@ -132,6 +132,8 @@ func _setup() -> void:
 			var hel := Gear.helmet(ath[i], "bike", Person.col(people[i]["pais"], 0) if i % 2 else Color.WHITE)
 			hel.name = "Capacete"
 			r["hel"] = hel
+			if kind == "triatlo":
+				_enxoval(r, ath[i])
 		run.append(r)
 		if stages.any(func(q: Dictionary) -> bool: return q["modo"] == "swim"):
 			var f := Fx.burst(self, "agua", 22)
@@ -143,6 +145,27 @@ func _setup() -> void:
 	last_place = people.size()
 	intro_len = 6.0
 	hype_base = 0.3
+
+
+## O triatleta nada descalço, de touca e óculos de natação. O que ele usa na cabeça nas outras etapas espera na transição.
+func _enxoval(r: Dictionary, a: Athlete) -> void:
+	var seco: Array[Node3D] = []
+	for at: Node in a.sk.get_children():
+		if at is BoneAttachment3D and (at as BoneAttachment3D).bone_idx == Athlete.Bn.CABECA and at != (r["hel"] as Node).get_parent():
+			seco.append(at)
+	r["seco"] = seco
+	r["mergulho"] = Gear.goggles(a)
+	r["na_agua"] = false
+
+
+func _troca(r: Dictionary, a: Athlete, agua: bool) -> void:
+	if not r.has("na_agua") or r["na_agua"] == agua:
+		return
+	r["na_agua"] = agua
+	AthleteBody.banhista(a.body, agua, a.kit)
+	(r["mergulho"] as Node3D).visible = agua
+	for n: Node3D in r["seco"]:
+		n.visible = not agua
 
 
 func _has_bike() -> bool:
@@ -178,27 +201,36 @@ func _sea() -> void:
 
 
 func _buoys(c: Curve3D) -> void:
-	var b := Build.new()
 	var L := c.get_baked_length()
 	var i := 0
 	var s := 30.0
 	while s < L - 10:
 		var t := Venues.road_xf(c, s)
-		b.color(Hud.CORAL if i % 2 else Hud.GOLD, 0.5)
 		for sg: float in ([-1.0] if i % 3 else [-1.0, 1.0]):
-			var p := t * Vector3(sg * 6.2, -0.1, 0)
-			b.lathe(p, [[0.0, -0.1], [0.75, 0.0], [0.8, 0.5], [0.3, 1.8], [0.0, 1.9]], 14)
+			var n := Veleiros.boia(Hud.CORAL if i % 2 else Hud.GOLD, 0.72, 1.75)
+			add_child(n)
+			n.position = t * Vector3(sg * 6.2, -0.28, 0)
+			n.rotation = Vector3(0.05 * sin(s), s, 0.05 * cos(s * 1.7))
 		s += 24.0
 		i += 1
-	add_child(b.node())
 	if kind == "aguas":
 		var e := Venues.road_xf(c, L - 22.0)
 		var g := Build.new()
 		g.color(Hud.CORAL, 0.6)
 		for sg: float in [-1.0, 1.0]:
-			g.box(Vector3(sg * 5.0, 1.4, 0), Vector3(1.0, 3.2, 1.0))
-			g.box(Vector3(sg * 9.0, 0.1, 0), Vector3(8.0, 0.4, 3.0))
-		g.box(Vector3(0, 3.2, 0), Vector3(11, 1.2, 1.0))
+			# colunas infladas em pé nos flutuadores, com as cintas que seguram o pórtico
+			g.color(Hud.CORAL, 0.55).mat("vinil")
+			g.rbox(Vector3(sg * 5.0, 1.35, 0), Vector3(1.05, 3.4, 1.05), 0.34, Basis.IDENTITY, 6)
+			g.color(Color("#e9ecf0"), 0.6).mat("plastico")
+			g.rbox(Vector3(sg * 9.0, 0.08, 0), Vector3(8.0, 0.46, 3.0), 0.10, Basis.IDENTITY, 3)
+			g.color(Color("#1b2244"), 0.8).mat("borracha")
+			for k in 9:
+				g.box(Vector3(sg * (5.4 + k * 0.9), 0.315, 0), Vector3(0.03, 0.012, 2.8))
+			g.color(Color("#1b1d23"), 0.8).mat("tecido")
+			for z: float in [-1.35, 1.35]:
+				g.cyl(Vector3(sg * 5.0, 2.7, 0.45 * signf(z)), Vector3(sg * 7.2, 0.31, z), 0.012, 5)
+		g.color(Hud.CORAL, 0.55).mat("vinil")
+		g.rbox(Vector3(0, 3.2, 0), Vector3(11.05, 1.25, 1.05), 0.34, Basis.IDENTITY, 6)
 		var n := g.node()
 		n.transform = e
 		add_child(n)
@@ -317,10 +349,27 @@ func _tick(dt: float) -> void:
 	_cams()
 
 
+## O resultado saiu, o pelotão não some: quem vinha atrás completa e quem chegou perde velocidade e reage.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if state != "prova" or not Sport.draw_anim:
+		return
+	gun += dt
+	for i in people.size():
+		var r: Dictionary = run[i]
+		if r.has("place"):
+			_move(i, dt)
+		else:
+			r["s"] = minf(float(r["s"]) + float(r["v"]) * dt, float(stages[int(r["st"])]["L"]) + 60.0)
+		_place(i, dt)
+	_sea_dt = dt
+	_water()
+
+
 func _move(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	if float(r["done"]) > 0.0:
-		r["v"] = maxf(1.0, float(r["v"]) - dt * (1.6 if kind != "keirin" else 0.8))
+		r["v"] = maxf(1.0 if not r.has("fim_t") or stages[int(r["st"])]["modo"] == "bike" else 0.0, float(r["v"]) - dt * (1.6 if kind != "keirin" else 0.8))
 		r["s"] += float(r["v"]) * dt
 		return
 	if float(r["wait"]) > 0.0:
@@ -590,6 +639,7 @@ func _crossed(i: int) -> void:
 		if float(r["done"]) > 0.0:
 			pos += 1
 	run[i]["place"] = pos
+	note("chega %d" % pos)
 	if pos == 1:
 		cheer(1.0)
 	if i == me:
@@ -614,6 +664,7 @@ func _place(i: int, dt: float) -> void:
 		r["water"] = wet
 		if absf(wet-float(a.body.get("cloth_water",0.0))) > 0.02:
 			a.set_wetness(wet)
+	_troca(r, a, str(S["modo"]) == "swim")
 	match S["modo"]:
 		"run":
 			if S.has("c"):
@@ -633,7 +684,12 @@ func _place(i: int, dt: float) -> void:
 			var grade := t.basis.z.y
 			r["ph"] += v * dt / (7.2 if kind != "keirin" else 7.9) / clampf(1.0 - grade * 3.0, 0.5, 1.3)
 			var stand := clampf(sp + clampf(grade * 8.0 - 0.3, 0, 0.8), 0, 1)
-			a.set_rig(Rider.cycle(a, float(r["ph"]), r["bk"], stand * (0.8 if kind != "keirin" else 0.45), 0.5 + 0.5 * float(r["eff"])), 0.3)
+			var pedala := Rider.cycle(a, float(r["ph"]), r["bk"], stand * (0.8 if kind != "keirin" else 0.45), 0.5 + 0.5 * float(r["eff"]))
+			if float(r["done"]) > 0.0 and r.has("place"):
+				r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+				var pl := int(r["place"])
+				Rider.chegada(a, pedala, float(r["fim_t"]), 1.0 if pl == 1 else (0.5 if pl <= 3 else -0.5))
+			a.set_rig(pedala, 0.3)
 			Gear.spin(r["bike"], r["bk"], float(r["s"]), float(r["ph"]))
 			var lean := 0.0
 			if not S.has("velo"):
@@ -648,7 +704,14 @@ func _place(i: int, dt: float) -> void:
 			if sea != null and v > 0.8 and (i == me or i % 2 == 0):
 				sea.foam(t * Vector3(0, 0, -0.9), 0.8, 0.5)
 			var ph := float(r["ph"])
-			a.set_rig(Moves.crawl(ph, 0.8, maxf(0.0, sin(TAU * ph / 2.0)) if fposmod(ph, 2.0) > 1.0 else 0.0), 0.3)
+			if float(r["done"]) > 0.0 and v < 1.4 and r.has("place"):
+				# depois do pórtico o nadador para, fica em pé na água e olha em volta
+				r["fim_t"] = float(r.get("fim_t", 0.0)) + dt
+				r["v"] = maxf(0.0, v - dt)
+				var pl := int(r["place"])
+				a.set_rig(Moves.boia(float(r["fim_t"]), 1.0 if pl == 1 else (0.6 if pl <= 3 else -0.4), a.hip_h / 0.95, i * 0.37), 0.45 if float(r["fim_t"]) < 0.3 else 0.1)
+			else:
+				a.set_rig(Moves.crawl(ph, 0.8, maxf(0.0, sin(TAU * ph / 2.0)) if fposmod(ph, 2.0) > 1.0 else 0.0), 0.3)
 			var f: GPUParticles3D = fx[i]
 			f.emitting = v > 0.8
 			f.position = t * Vector3(0, 0.05, -0.75)

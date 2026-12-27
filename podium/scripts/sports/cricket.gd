@@ -602,6 +602,9 @@ func _wicket(k: int, txt: String, sub := "") -> void:
 	ball_txt = "W"
 	note("wicket: " + txt)
 	_sig("fora")
+	_reage_defesa(1.0, 0.85)
+	var fora := batter(k)
+	after(0.35, func() -> void: Reage.lance(fora, -0.9))
 	hud.say(txt, sub, Hud.CORAL if ours() else Hud.TEAL, 1.7)
 	if ours():
 		Sfx.aww(0.8)
@@ -894,6 +897,9 @@ func _boundary() -> void:
 	fours[bat_side] += 1
 	note("limite %d" % ev_runs)
 	_sig("seis" if six else "larga")
+	_reage_defesa(-0.6 if six else -0.4, 0.5)
+	Reage.leve(batter(0), 0.9 if six else 0.5)
+	Reage.lance(batter(1), 0.8 if six else 0.4)
 	hud.say("SEIS!" if six else "QUATRO!", str(batter(0).info.get("sobrenome", "")), Hud.GOLD if ours() else Hud.CORAL, 1.7)
 	if ours():
 		cheer(1.0 if six else 0.85)

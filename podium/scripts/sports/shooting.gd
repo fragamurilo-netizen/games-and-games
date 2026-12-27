@@ -76,6 +76,7 @@ func _setup() -> void:
 		var g := Gear.gun(kind, Person.col(str(people[i]["pais"]), 0))
 		ath[i].add_child(g)
 		guns.append(g)
+		Protecao.tiro(ath[i], false, Person.col(str(people[i]["pais"]), 0))
 		alive.append(true)
 		r_fire.append(-1.0)
 		r_hit.append(Vector2.ZERO)
@@ -166,7 +167,7 @@ func _range() -> void:
 	Props.camera_crew(self, Props.xf(Vector3(X0 - 7.4, 0, -6.0), 75.0), 1.8)
 	# telões da final sobre os alvos
 	for s: float in [-1.0, 1.0]:
-		tela.append(Props.scoreboard(self, Props.xf(Vector3(X0 + 10.5, 3.15, s * 3.3), -90.0), 5.6, 2.5, 0.0, "FINAL · " + str(ev["prova"]).to_upper()))
+		tela.append(Props.scoreboard(self, Props.xf(Vector3(X0 + 10.5, 3.15, s * 3.3), -90.0), 5.6, 2.5, 0.0, fase_txt("FINAL") + " · " + str(ev["prova"]).to_upper()))
 	Stage.label(self, "JOGOS MUNDIAIS 2028", Vector3(X0 + 10.52, 2.42, 0), 0.13, Color.WHITE, Vector3(0, -90, 0))
 	# cada um no seu posto: o jogador no meio
 	var ks: Array = []
@@ -239,7 +240,7 @@ func _play() -> void:
 	cam.tele = 1.0
 	super._play()
 	_screens()
-	hud.say("FINAL", "%d tiros, depois o último sai a cada dois tiros" % series, Hud.GOLD, 2.6)
+	hud.say(fase_txt("FINAL"), "%d tiros, depois o último sai a cada dois tiros" % series, Hud.GOLD, 2.6)
 
 
 func _alive_n() -> int:
@@ -442,6 +443,12 @@ func _land() -> void:
 		cheer(0.4)
 		Sfx.play("ok", 0.5)
 	note("meu tiro %s" % Sport.num(s, 1))
+	# o atirador segura a mira depois do disparo e só então olha o monitor
+	after(0.7, func() -> void: Reage.leve(ath[me], _nota(s)))
+
+
+func _nota(s: float) -> float:
+	return 0.9 if s >= 10.7 else (0.4 if s >= 10.3 else (0.0 if s >= 9.4 else -0.7))
 
 
 ## Marca no alvo e no monitor de um posto.
@@ -474,6 +481,7 @@ func _rivals(dt: float) -> void:
 			r_rec[i] = 1.0
 			Sfx.play("pistola", 0.22, rng.randf_range(0.9, 1.1))
 			_dot(i, r_hit[i], score_of(r_hit[i]))
+			Reage.leve(ath[i], _nota(score_of(r_hit[i])))
 		if alive[i] and (d0 != float(r_draw[i]) or float(r_rec[i]) > 0.0):
 			_rig(i, float(r_draw[i]), float(r_rec[i]))
 
@@ -558,6 +566,8 @@ func _drop(i: int) -> void:
 		ath[i].position.x = X0 - 1.25
 		ath[i].rotation.y = PI / 2
 		ath[i].play("parado", {"blend": 0.4, "from": i * 0.7})
+		var pose := ath[i]
+		after(0.5, func() -> void: Reage.lance(pose, 0.8 if pl <= 3 else -0.6))
 		hud.say("%s ELIMINADO" % str(people[i]["sobrenome"]).to_upper(), "%dº lugar · %s" % [pl, _cut_txt()], Hud.WHITE, 2.0)
 		if pl <= 3:
 			cheer(0.6)
@@ -567,6 +577,14 @@ func _drop(i: int) -> void:
 		_sim_rest()
 		_end(2.4)
 	_screens()
+
+
+## Fim da final: a arma fica na bancada e quem ainda estava no posto reage ao resultado em pé.
+func _larga(i: int) -> void:
+	if not guns[i].visible:
+		return
+	guns[i].visible = false
+	ath[i].play("parado", {"blend": 0.4, "from": i * 0.7})
 
 
 func _cut_txt() -> String:

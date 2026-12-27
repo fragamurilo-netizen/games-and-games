@@ -7,53 +7,80 @@ const INK := Brand.INK
 const SEX := {"m": "masculino", "f": "feminino", "x": "misto"}
 
 
+const COLS := 13
+
+
 static func countries(g: Node, h: Hud) -> void:
 	Ui.veil(h, h.W * 0.92, 0.94)
-	var top := Ui.head(h, "Escolha seu país", "A força de cada país muda de esporte para esporte")
-	var cols := 11
-	var gw := h.W * 0.66 - M
-	var cw := gw / cols
-	var rows := ceili(DB.countries.size() / float(cols))
-	var low := h.H < 760.0            # interface aumentada: sobra menos altura, os nomes dos pontos fortes saem
-	var ch := minf(cw * 1.02, (h.H - top - (196.0 if low else 250.0)) / rows)
-	var fh := minf(ch - 32.0, (cw - 16.0) * 0.72)
-	for i in DB.countries.size():
-		var c: Dictionary = DB.countries[i]
-		var r := Rect2(M - 8 + (i % cols) * cw, top + (i / cols) * ch, cw - 4, ch - 4)
+	var top := Ui.head(h, "Escolha seu país", "%d delegações. A força de cada uma muda de prova para prova, como na vida real" % DB.ordem.size())
+	var gw := h.W * 0.70 - M
+	var cw := gw / COLS
+	var rows := ceili(DB.ordem.size() / float(COLS))
+	var ch := cw * 0.92
+	var baixo := 206.0
+	var per := maxi(3, int((h.H - top - baixo) / ch))
+	ch = (h.H - top - baixo) / per
+	var fh := minf(ch - 32.0, (cw - 14.0) * 0.72)
+	# a janela acompanha a escolha, com uma linha de folga em cima e embaixo
+	var linha: int = g.sel / COLS
+	g._rola = clampi(g._rola, maxi(0, linha - per + (2 if linha < rows - 1 else 1)), maxi(0, linha - (1 if linha > 0 else 0)))
+	g._rola = clampi(g._rola, 0, maxi(0, rows - per))
+	for i in range(g._rola * COLS, mini(DB.ordem.size(), (g._rola + per) * COLS)):
+		var c: Dictionary = DB.ordem[i]
+		var r := Rect2(M - 8 + (i % COLS) * cw, top + (i / COLS - g._rola) * ch, cw - 4, ch - 4)
 		h.clickables.append([r, str(i)])
 		var on: bool = i == g.sel
 		if on:
 			h._box(r, Hud.CHALK, 0, 16, 0, 0)
 		h.flag(c["cod"], Rect2(r.get_center().x - fh * 0.667, r.position.y + 6, fh * 1.333, fh))
 		h.text(Vector2(r.get_center().x, r.end.y - 12), c["cod"], 17, INK if on else Hud.DIM, "texto_forte")
-	var c: Dictionary = DB.countries[g.sel]
-	var y := top + rows * ch + (28.0 if low else 40.0)
-	h.text(Vector2(M, y), c["nome"], 46, Hud.WHITE, "cartaz", -1, 0, gw - 130)
+	Ui.scroll(h, M + gw + 4, top, per * ch - 6, g._rola, per, rows)
+	var c: Dictionary = DB.ordem[g.sel]
+	var y := h.H - baixo + 32.0
+	h.text(Vector2(M, y), c["nome"], 44, Hud.WHITE, "cartaz", -1, 0, gw - 130)
 	h.level(Vector2(M + gw - 100, y + 18), int(c["nivel"]), Hud.GOLD)
 	var fs: Array = forts(c)
 	var x := M
-	h.text(Vector2(M, y + 52), "Pontos fortes" if fs.size() > 0 else "Equilibrado em todos os esportes", 20, Hud.DIM, "texto", -1)
-	x += h.text_w("Pontos fortes", 20, "texto") + 24.0
-	for s: String in fs:
-		h.icon(s, Vector2(x + 16, y + 52), 32, Brand.place(s).lightened(0.3))
-		x += 44.0
-	if fs.size() > 0 and not low:
-		h.text(Vector2(M, y + 88), ", ".join(fs), 18, Hud.DIM, "texto", -1, 0, gw)
-	Ui.foot(h, "{ok} escolhe     {back} volta")
+	h.text(Vector2(M, y + 46), "Pontos fortes" if fs.size() > 0 else "Delegação pequena: aqui toda medalha é história", 20, Hud.DIM, "texto", -1)
+	if fs.size() > 0:
+		x += h.text_w("Pontos fortes", 20, "texto") + 24.0
+		for s: String in fs:
+			h.icon(s, Vector2(x + 16, y + 46), 30, Brand.place(s).lightened(0.3))
+			x += 40.0
+	quadro_real(h, c["cod"], Vector2(M, y + 84), gw)
+	Ui.foot(h, "{ok} escolhe     {l} {r} Outra letra     {back} volta")
 	if g._said != c["nome"]:
 		g._said = c["nome"]
 		Hud.speak(c["nome"])
 
 
+## Medalhas que o país tem na vida real, somando todas as edições de verão e de inverno.
+static func quadro_real(h: Hud, cod: String, p: Vector2, w: float) -> void:
+	var q: Dictionary = DB.quadro.get(cod, {})
+	if q.is_empty():
+		h.text(p, "Na vida real: ainda sem medalha", 20, Hud.DIM, "texto", -1, 0, w)
+		return
+	var x := p.x
+	for par: Array in [["verao", "Verão"], ["inverno", "Inverno"]]:
+		if not q.has(par[0]):
+			continue
+		var m: Array = q[par[0]]
+		h.text(Vector2(x, p.y), par[1], 20, Hud.DIM, "texto", -1)
+		x += h.text_w(par[1], 20, "texto") + 18.0
+		for k in 3:
+			h.draw_circle(Vector2(x + 7, p.y), 7.0, Color([Hud.GOLD, Hud.SILVER, Hud.BRONZE][k], h.al), true, -1, true)
+			h.text(Vector2(x + 20, p.y), str(int(m[k])), 22, Hud.WHITE, "numero", -1)
+			x += 32.0 + h.text_w(str(int(m[k])), 22, "numero")
+		x += 26.0
+
+
 ## Esportes em que o país é forte.
 static func forts(c: Dictionary) -> Array:
 	var out: Array = []
-	for f: String in c["fortes"]:
-		for e: Dictionary in DB.sports:
-			if e["forte"] == f and not (e["esporte"] in out):
-				out.append(e["esporte"])
-				break
-	return out
+	for f: Array in DB.provas_fortes(c["cod"]):
+		if not (f[1]["esporte"] in out):
+			out.append(f[1]["esporte"])
+	return out.slice(0, 9)
 
 
 static func program(g: Node, h: Hud) -> void:
@@ -101,7 +128,7 @@ static func program(g: Node, h: Hud) -> void:
 				h.medal(Vector2(r.end.x - 156, y), ps - 1, 12)
 			elif ps > 0:
 				h.text(Vector2(r.end.x - 144, y), "%dº" % ps, 21, tx, "numero", 1)
-		elif c["fortes"].has(e["forte"]):
+		elif DB.tradicao(e, c["cod"]) > 0.6:
 			h.text(Vector2(r.end.x - 18, y), "ponto forte", 18, Color("#9a6a00") if on else Hud.GOLD, "texto_forte", 1)
 	var y := h.H - 158.0
 	Ui.button(h, Rect2(M - 20, y, lw * 0.5, 52), "Encerrar o dia", g.sel == es.size(), str(es.size()))
@@ -212,15 +239,17 @@ static func result(g: Node, h: Hud) -> void:
 	for i in rs.size():
 		if rs[i]["p"]["eu"]:
 			mine = i + 1
-	for i in n:
-		var u := Hud.ease_out(clampf(t * 3.0 - (n - i) * 0.2, 0, 1)) if not Hud.calm else 1.0
+	for vaga in n:
+		# lista longa: a última linha mostra o seu lugar quando ele fica abaixo do corte
+		var i: int = mine - 1 if vaga == n - 1 and mine > n else vaga
+		var u := Hud.ease_out(clampf(t * 3.0 - (n - vaga) * 0.2, 0, 1)) if not Hud.calm else 1.0
 		if u <= 0.0:
 			continue
 		h.al = u
 		var r: Dictionary = rs[i]
 		var p: Dictionary = r["p"]
 		var x := M - 60.0 * (1.0 - u)
-		var y := top + i * rh
+		var y := top + vaga * rh
 		var c := INK if p["eu"] else Hud.WHITE
 		if p["eu"]:
 			h._box(Rect2(x - 20, y, w + 20, rh - 4), Hud.CHALK, 0, 24, 0, 0)

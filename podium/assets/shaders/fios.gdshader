@@ -24,6 +24,7 @@ varying float beira;               // de um lado ao outro da fita, -1 a 1 (os v�
 varying vec3 dir;
 varying vec3 tinta;
 varying float fiber_variance;
+varying float gloss;                // cada fio devolve uma quantidade diferente de luz
 
 float h1(float x) {
 	return fract(sin(x * 12.9898) * 43758.5453);
@@ -82,7 +83,7 @@ void fragment() {
 	float tuft = mix(h1(floor(bundle_f)), h1(floor(bundle_f) + 1.0), tx);
 	tuft = mix(0.5, tuft, 1.0 - smoothstep(0.28,0.95,fwidth(bundle_f)));
 	float shade = sharp * (0.5 - abs(fract(strand) - 0.5) * 2.0);
-	c *= mix(0.64,1.31,tuft) * (1.0 + shade * 0.61);
+	c *= mix(0.74,1.21,tuft) * (1.0 + shade * 0.50);
 	if (accent.a > 0.0) {
 		// O mesmo grupo mantém a cor desde a raiz até a ponta. A tintura
 		// varia em altura e densidade, sem cintilar durante a animação.
@@ -135,7 +136,7 @@ void fragment() {
 	// que um pixel sem eliminar o volume do cartão inteiro.
 	float fan = arc * 2.22 + sweep + fio.x;
 	float channel = sin(TAU * fan) * (1.0 - smoothstep(0.29, 0.81, fwidth(fan)));
-	c *= 1.0 + (0.25 + 0.09 * flaxen) * channel;
+	c *= 1.0 + (0.20 - 0.07 * flaxen) * channel;
 	c *= mix(0.85, 1.18, ribbon) * mix(1.0, 0.43 + 0.09 * ribbon, molha);
 	// cabelo crespo prende a luz entre os cachos: escuro por dentro, sem o tom de poeira nas pontas
 	c *= mix(1.0, mix(0.52, 0.85, smoothstep(0.03, 0.14, l)), crespo);
@@ -187,6 +188,11 @@ void fragment() {
 	vec3 du = dFdx(dir);
 	vec3 dv = dFdy(dir);
 	fiber_variance = min(0.032, (dot(du, du) + dot(dv, dv)) / 12.0);
+	// O reflexo se parte fio a fio. Sem isso cada fita acendia inteira, como uma placa de plástico.
+	float fine = uv.x * 1500.0 + 0.9 * sin(fio.x * 57.0 + fio.y * 13.0);
+	float seen = clamp(1.5 - fwidth(fine), 0.0, 1.0);
+	gloss = mix(1.0, mix(0.10, 1.95, h1(floor(along) * 1.7 + floor(fio.x * 90.0))), perto) * mix(1.0, mix(0.45, 1.55, h1(floor(fine) + 5.0)), seen);
+	gloss *= mix(0.55, 1.0, shell) * (1.0 - 0.45 * max(0.0, -channel));
 	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha) + 0.9 * fiber_variance;
 	SPECULAR = 0.05;
 	AO = fundo;
@@ -212,6 +218,7 @@ void light() {
 	float energy = inversesqrt(1.0 + k * fiber_variance);
 	float s1 = pow(max(1.0 - a * a, 0.0), 0.5 * k * energy * energy) * energy * (mix(0.036, 0.043, claro) + 0.018 * sheen) * (1.0 - 0.49 * crespo);
 	float s2 = pow(max(1.0 - b * b, 0.0), 12.0);
+	s1 *= gloss;
 	SPECULAR_LIGHT += (vec3(s1) + (tinta * 0.62 + 0.0015) * s2 * 0.48) * vis * LIGHT_COLOR / PI;
 	// contraluz: as pontas acendem com o sol por trás
 	// O pigmento absorve mais azul do que vermelho. Na contraluz

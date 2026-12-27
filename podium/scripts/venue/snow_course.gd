@@ -219,7 +219,7 @@ func _arena(w: Node3D) -> void:
 		var a := course.point(end + 21.0 - 18*side,off*side)
 		var d := course.point(end + 21.0 + 18*side,off*side)
 		Stage.stand(w,a,d,8,{"base":0.45,"seed":7})
-		Stage.boards(w,a,d)
+		Stage.boards(w,d,a)
 		var x := (off-1.2)*side
 		b.color(Hud.NAVY).cyl(Vector3(x,0,-end+1.5),Vector3(x,7.9,-end+1.5),0.073)
 		b.color(Hud.TEAL).rbox(Vector3(x,6.42,-end+1.5),Vector3(1.1,3.2,0.08),0.035)

@@ -34,7 +34,7 @@ static func arena(w: Node3D, hw: float, hl: float) -> void:
 
 ## Meia quadra de rua do 3x3: símbolo atrás do arco e nome nas margens.
 static func rua(w: Node3D, hw: float, hl: float) -> void:
-	Stage.ground(w, "asfalto", Vector2(300, 300), Vector3(0, -0.05, 0))
+	Stage.ground(w, "asfalto", Vector2(68, 74), Vector3(0, -0.05, -7))
 	_piso(Stage.ground(w, "lona", Vector2(hw * 2 + 6, hl + 6), Vector3(0, 0, -hl / 2), {"col": Color("#e0603a"), "col2": Color("#d85a36")}))
 	_piso(Stage.ground(w, "lona", Vector2(hw * 2, hl), Vector3(0, 0.004, -hl / 2), {"col": Color("#2a4fa8"), "col2": Color("#274a9e")}))
 	_piso(Stage.patch(w, "lona", _garrafao(hl, -1.0), 0.008, {"col": Color("#d84a3a"), "col2": Color("#cf4637")}))
@@ -45,8 +45,26 @@ static func rua(w: Node3D, hw: float, hl: float) -> void:
 		_marca(w, "marca_branca", Vector3(s * (hw + 1.2), 0, -hl * 0.5), 1.0, 90.0, Color(1.0, 0.96, 0.92))
 
 
+## Nome do Podium pintado na sobra em volta das linhas (vôlei, handebol, futsal). folga: metros da linha ao meio do nome.
+static func letreiro(w: Node3D, hw: float, hl: float, folga: float, alt := 0.9) -> void:
+	if not Sport.draw_anim:
+		return
+	for s: float in [-1.0, 1.0]:
+		_marca(w, "marca_branca", Vector3(0, 0, s * (hl + folga)), alt, 0.0 if s < 0 else 180.0, Color(0.96, 0.98, 1.0, 0.92))
+		for z: float in [-0.55, 0.55]:
+			_marca(w, "marca_branca", Vector3(s * (hw + folga), 0, z * hl), alt, 90.0, Color(0.96, 0.98, 1.0, 0.92))
+
+
 static func _piso(mi: MeshInstance3D, mais := 0) -> void:
 	mi.layers |= PISO | mais
+
+
+## A luz espera o cenário ficar pronto. A prova pode fechar antes desse quadro.
+static func luz_depois(w: Node3D) -> void:
+	var id := w.get_instance_id()
+	(func() -> void:
+		if is_instance_id_valid(id):
+			luz(instance_from_id(id) as Node3D)).call_deferred()
 
 
 ## Luz de arena: quadra forte, plateia na penumbra. Os refletores do ginásio (Lights) já estão montados quando isto roda.

@@ -3,11 +3,12 @@
 
     pip install numpy numba scipy pillow OpenEXR
     python3 tools/content/gerar_ceu.py [manha tarde dia]      # sem nome, faz os três
+    LARGURA=2048 SAIDA=/tmp python3 tools/content/gerar_ceu.py dia      # ensaio rápido em outra pasta
 
 Para cada hora do dia sai em assets/ceu/:
 - atm_<hora>.exr: cor do céu limpo (espalhamento de Rayleigh, Mie e ozônio, com segundo espalhamento aproximado),
   256 x 128. u = azimute a partir do sol (0 a 180 graus, espelhado), v = raiz da altura sobre o horizonte.
-- nuvens_<hora>.webp: cúmulos em volume, 4096 x 1024. R = luz do sol, G = luz do céu, B = distância, A = opacidade.
+- nuvens_<hora>.webp: cúmulos em volume, 8192 x 2048. R = luz do sol, G = luz do céu, B = distância, A = opacidade.
   u = azimute a partir do sol (volta inteira), v = altura com mais pontos perto do horizonte (altura = 90 * v ^ 1,6).
 O shader sky.gdshader junta as duas, gira tudo para o lado do sol da cena e põe as cores.
 """
@@ -19,11 +20,12 @@ from numba import njit, prange
 from PIL import Image
 from scipy.spatial import cKDTree
 
-OUT = os.path.join(os.path.dirname(__file__), "../../assets/ceu")
+OUT = os.environ.get("SAIDA") or os.path.join(os.path.dirname(__file__), "../../assets/ceu")
 ALT = {"dia": 50.0, "manha": 28.0, "tarde": 17.0}      # altura do sol, igual à de Stage.sky
-COB = {"dia": 0.50, "manha": 0.46, "tarde": 0.52}      # cobertura
+COB = {"dia": 0.49, "manha": 0.47, "tarde": 0.52}      # cobertura
 SEED = {"dia": 3, "manha": 11, "tarde": 23}
-W, H = 4096, 1024
+W = int(os.environ.get("LARGURA", 8192))
+H = W // 4
 CURVA = 1.6
 # ------------------------------------------------------------------ atmosfera
 
@@ -134,8 +136,7 @@ def volumes(seed):
     pe = np.clip(pe * 0.75 + 0.5, 0, 1)
     w = worley(n, 6, rng) * 0.6 + worley(n, 12, rng) * 0.27 + worley(n, 24, rng) * 0.13
     base = np.clip((pe - (1.0 - w) * 0.9 + 0.55) / 1.15, 0, 1)
-    m = 64
-    det = worley(m, 4, rng) * 0.55 + worley(m, 8, rng) * 0.3 + worley(m, 16, rng) * 0.15
+    det = worley(n, 4, rng) * 0.48 + worley(n, 8, rng) * 0.27 + worley(n, 16, rng) * 0.15 + worley(n, 32, rng) * 0.10
     we = perlin(n, 5, rng)[:, :, 0] + 0.5 * perlin(n, 11, rng)[:, :, 5] + 0.25 * perlin(n, 21, rng)[:, :, 9]
     we = (we - we.min()) / (we.max() - we.min())
     return base.astype(np.float32), det.astype(np.float32), we.astype(np.float32)
@@ -200,12 +201,17 @@ def cloud(base, det, wea, x, h, z, cover, fine):
     if d <= 0.0:
         return 0.0
     if fine:
-        e = tri(det, x / 900.0, h * 1500.0 / 900.0, z / 900.0) * 0.52 + tri(det, x / 310.0 + 0.3, h * 1500.0 / 310.0, z / 310.0) * 0.30 + tri(det, x / 96.0 + 0.7, h * 1500.0 / 96.0, z / 96.0) * 0.18
+        # quatro tamanhos de recorte; a base sai esfiapada e o topo em gomos de couve-flor
+        w = tri(det, x / 1300.0 + 0.2, h * 1500.0 / 1300.0, z / 1300.0) - 0.5
+        xx = x + w * 210.0
+        zz = z - w * 170.0
+        yy = h * 1500.0 + w * 90.0
+        e = tri(det, xx / 900.0, yy / 900.0, zz / 900.0) * 0.36 + tri(det, xx / 310.0 + 0.3, yy / 310.0, zz / 310.0) * 0.30 + tri(det, xx / 104.0 + 0.7, yy / 104.0, zz / 104.0) * 0.20 + tri(det, xx / 37.0 + 0.1, yy / 37.0, zz / 37.0) * 0.14
         k = q * 4.0
         if k > 1.0:
             k = 1.0
         e = e * (1.0 - k) + (1.0 - e) * k
-        d -= e * 0.34 * (1.0 - min(d * 1.3, 1.0))
+        d -= e * 0.66 * (1.0 - min(d * 0.95, 1.0))
         if d <= 0.0:
             return 0.0
     return min(d * 3.2, 1.0)
@@ -226,10 +232,12 @@ def march(base, det, wea, cover, sel, w, h, curva):
         ce = np.cos(el)
         t0 = -R * se + np.sqrt(R * R * se * se + 2 * R * B0 + B0 * B0)
         t1 = -R * se + np.sqrt(R * R * se * se + 2 * R * (B0 + TH) + (B0 + TH) ** 2)
-        if t0 > 60000.0:
+        if t0 > 70000.0:
             continue
-        ns = 190
-        ds = min(t1 - t0, 9000.0) / ns
+        # passo largo no ar limpo e curto dentro da nuvem; perto do horizonte o raio cruza dezenas de quilômetros
+        fim = min(t1, t0 + 42000.0)
+        largo = 55.0 + 60.0 * (1.0 - se) ** 6
+        curto = 15.0 + t0 * 0.0011
         for i in range(w):
             az = 2 * np.pi * (i + 0.5) / w
             dx = ce * np.cos(az)
@@ -241,23 +249,38 @@ def march(base, det, wea, cover, sel, w, h, curva):
             A = 0.0
             Dw = 0.0
             Dd = 0.0
-            for s in range(ns):
-                t = t0 + (s + jit) * ds
+            t = t0 + jit * curto
+            vazio = 9
+            while t < fim:
                 x = dx * t
                 z = dz * t
                 y = np.sqrt(R * R + t * t + 2 * R * t * se) - R
                 hh = (y - B0) / TH
+                if vazio > 5:
+                    if cloud(base, det, wea, x, hh, z, cover, False) <= 0.0:
+                        t += largo
+                        continue
+                    # entrou: volta meio passo e segue fino
+                    t = max(t0, t - largo * 0.75) + jit * curto
+                    vazio = 0
+                    continue
+                ds = curto
                 d = cloud(base, det, wea, x, hh, z, cover, True)
                 if d <= 0.0:
+                    vazio += 1
+                    t += ds * 1.6
+                    if vazio > 5:
+                        t += largo * 0.5
                     continue
+                vazio = 0
                 tau = 0.0
-                step = 26.0
+                step = 22.0
                 pos = 0.0
-                for k in range(7):
+                for k in range(8):
                     pos += step * 0.5
-                    tau += cloud(base, det, wea, x + sx * pos, hh + sy * pos / TH, z, cover, k < 3) * step
+                    tau += cloud(base, det, wea, x + sx * pos, hh + sy * pos / TH, z, cover, k < 4) * step
                     pos += step * 0.5
-                    step *= 1.75
+                    step *= 1.70
                 tau *= sig
                 # três ordens de espalhamento: a luz que entra fundo perde força e direção
                 sun = 0.0
@@ -279,6 +302,7 @@ def march(base, det, wea, cover, sel, w, h, curva):
                 Dw += k
                 Dd += k * t
                 T *= e
+                t += ds
                 if T < 0.01:
                     T = 0.0
                     break

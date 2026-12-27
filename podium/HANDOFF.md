@@ -1,6 +1,25 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **1.7.0**, sobre a 1.6.0 em `ff606fdc`. **160 provas de 53 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **1.8.0**, sobre a 1.7.0 em `f9213053`. **160 provas de 53 esportes**, masculino e feminino.
+
+> **Vai continuar o jogo?** Comece por [o que vem agora](docs/proximos-passos.md): gramados e sombras, pele e tatuagens, luz, esportes de inverno e transmissão, com o que já existe e o que falta em cada um.
+
+### Podium 1.8.0
+
+O [guia da versão](docs/podium-1.8.md) lista o que mudou em corpos, uniformes, água, bolas, redes, esportes, cenários e transmissão, com os arquivos de cada parte e os comandos de conferência.
+
+- `Rastro` lê a bola gravada no replay e mede o lance. `Corte` escolhe os planos fechados nas paradas. Nenhum dos dois altera a partida.
+- `Vantagem.parou` é chamado em toda reposição do futebol: é ali que a vantagem pendente vira falta e o cartão adiado aparece.
+- `Entorno.campo` e `Entorno.cidade` recebem o retângulo livre da prova e montam o resto em volta.
+- `Reage` guarda os gestos de resposta ao lance. Cada esporte escolhe quando chamar; quem segura equipamento marca `a.held` para o gesto não soltar a peça.
+- `Barcos` e `Veleiros` montam os cascos. A mão do remador é calculada a partir do arco do remo (`Moves.remo`), e a pá do caiaque segue as palmas (`lugar_do_remo`). Mudou medida de barco ou de remo: rode `pega_test`.
+- `GestoJuiz` tem a pose de cada sinal. `PropsLutas.ref_frase` encadeia vários; o futebol usa os mesmos em `arbitragem.gd`.
+- `morro.gdshader` não recebe a névoa da prova (`fog_disabled`) e calcula a própria bruma.
+- `Jardim` prende folhas e flores ao mesmo `Build` da peça, pela superfície `Build.verde`.
+- Placa de LED: quem anda de `a` para `b` em `Stage.boards` tem a disputa à direita; na ordem contrária, ela acende para a arquibancada e fica preta na transmissão. Tela com texto ao vivo é `PainelLed`; recado nas placas é `placas.mostra`.
+- `Molde` guarda as escolhas de uniforme e `Kits.make` chama `forma` antes das medidas e `acaba` depois. `Garment.encosta` traz a peça até a pele de cada corpo: molde novo precisa passar por ele.
+- `Percurso` monta as fases de uma prova, `Historico` decide as edições passadas e `VidaAtleta` guarda a carreira. A ficha só lê o que eles dizem.
+- A gola, a cava e a barra da roupa e a borda das folhas usam `alpha_to_coverage`: só ficam lisas com MSAA ligado (qualidade Média para cima) ou com TAA.
 
 ### Podium 1.7.0
 
@@ -69,7 +88,8 @@ Branch `claude/project-thread-p3bgws`, a partir de `f910283`. O pedido foi anima
 
 `tools/cena_rapida.gd` tira fotos em sequência de qualquer prova e pode ficar aberto relendo os scripts (`--fica=/tmp/pedido`).
 O `ritmo_test` conta um "teleporte" por saque do tênis: é a raiz do atleta indo para onde o corpo já estava; a bacia não salta
-(o `raquete_test` mede). Falta: tênis de mesa, badminton e squash ainda usam os golpes antigos; no skate, `switch` não tem remada.
+(o `raquete_test` mede). Desde a 1.8 a mesa, o badminton e o squash usam o mesmo corpo do tênis, com golpes próprios em `anim/golpe_leve.gd`
+(`raquete_test --ev=mesa_m|badminton_m|squash`: bola a menos de 10 cm do centro da raquete). Falta: no skate, `switch` não tem remada.
 
 ### Futebol e basquete no nível de um jogo de cada um
 

@@ -60,7 +60,8 @@ static func _wheel(b: Dictionary, disc: bool) -> MeshInstance3D:
 	return w.node()
 
 
-## Bicicleta em pé na origem (chão), frente para +Z. Filhos: "Tras", "Frente", "Pedal".
+## Bicicleta em pé na origem (chão), frente para +Z. Filhos: "Quadro", "Garfo" (garfo, mesa e guidão, que esterçam),
+## "Tras", "Frente", "Pedal".
 static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 	var b: Dictionary = BIKES[kind]
 	var n := Node3D.new()
@@ -84,9 +85,18 @@ static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 	for s: float in [-1.0, 1.0]:
 		f.tube([Vector3(0.045 * s, R, zr), Vector3(0.02 * s, seat.y - 0.17, seat.z * 0.8)], 0.008, 6)
 		f.tube([Vector3(0.05 * s, R, zr), Vector3(0.03 * s, bb.y, bb.z - 0.03)], 0.01, 6)
-	f.color(Color("#1a1c22"), 0.4)
+	var g := Build.new()
+	g.color(Color("#1a1c22"), 0.4)
 	for s: float in [-1.0, 1.0]:
-		f.tube([Vector3(0.05 * s, R, zf), Vector3(0.05 * s, R * 2.0 + 0.04, zf - 0.06), hd2 + Vector3(0, -0.02, 0)], 0.011 if not low else 0.017, 6)
+		g.tube([Vector3(0.05 * s, R, zf), Vector3(0.05 * s, R * 2.0 + 0.04, zf - 0.06), hd2 + Vector3(0, -0.02, 0)], 0.011 if not low else 0.017, 6)
+	if kind == "bmx":
+		# pedaleiras nos quatro eixos, para deslizar no ferro
+		for s: float in [-1.0, 1.0]:
+			for q: Array in [[f, zr], [g, zf]]:
+				var pega: Build = q[0]
+				pega.color("#8d949c", 0.36).mat("metal_escovado")
+				pega.cyl(Vector3(0.055 * s, R, q[1]), Vector3(0.158 * s, R, q[1]), 0.019, 16)
+				pega.color("#2a2c31", 0.6).cyl(Vector3(0.158 * s, R, q[1]), Vector3(0.161 * s, R, q[1]), 0.013, 12)
 	f.color("#1c1e24",0.52).mat("couro")
 	f.at(Transform3D(Basis.from_scale(Vector3(1.0,0.34,1.0)), Vector3.UP*(seat.y + 0.029)*0.66))
 	f.tube([seat+Vector3(0,0.04,-0.077),seat+Vector3(0,0.034,-0.023),seat+Vector3(0,0.027,0.055),seat+Vector3(0,0.026,0.18),seat+Vector3(0,0.024,0.193)],[0.028,0.068,0.036,0.023,0.008],16)
@@ -102,29 +112,32 @@ static func bike(kind: String, color := Color(0, 0, 0, 0)) -> Node3D:
 		if low:
 			for side: float in [-1,1]:
 				var palm := Vector3(side*bar.x,bar.y,bar.z)
-				f.color("#242528",0.85).mat("borracha")
-				f.cyl(palm-Vector3.RIGHT*0.108*side,palm+Vector3.RIGHT*0.015*side,0.017,14)
-				f.color(c,0.35)
-				f.cyl(palm-Vector3.RIGHT*0.108*side,palm-Vector3.RIGHT*0.098*side,0.019,14)
+				g.color("#242528",0.85).mat("borracha")
+				g.cyl(palm-Vector3.RIGHT*0.108*side,palm+Vector3.RIGHT*0.015*side,0.017,14)
+				g.color(c,0.35)
+				g.cyl(palm-Vector3.RIGHT*0.108*side,palm-Vector3.RIGHT*0.098*side,0.019,14)
 			if kind == "bmx":
-				f.cyl(Vector3(-0.14,bar.y-0.04,bar.z),Vector3(0.14,bar.y-0.04,bar.z),0.009,10)
+				g.cyl(Vector3(-0.14,bar.y-0.04,bar.z),Vector3(0.14,bar.y-0.04,bar.z),0.009,10)
 	if kind == "mtb" or kind == "bmx":
-		f.tube([head + Vector3(0, 0.03, 0), Vector3(0, bar.y - (0.16 if kind == "bmx" else 0.02), bar.z)], 0.014, 6)
+		g.tube([head + Vector3(0, 0.03, 0), Vector3(0, bar.y - (0.16 if kind == "bmx" else 0.02), bar.z)], 0.014, 6)
 		if kind == "bmx":
-			f.tube([Vector3(-bar.x, bar.y, bar.z), Vector3(-0.16, bar.y - 0.01, bar.z), Vector3(-0.07, bar.y - 0.17, bar.z + 0.02), Vector3(0.07, bar.y - 0.17, bar.z + 0.02), Vector3(0.16, bar.y - 0.01, bar.z), Vector3(bar.x, bar.y, bar.z)], 0.011, 7)
+			g.tube([Vector3(-bar.x, bar.y, bar.z), Vector3(-0.16, bar.y - 0.01, bar.z), Vector3(-0.07, bar.y - 0.17, bar.z + 0.02), Vector3(0.07, bar.y - 0.17, bar.z + 0.02), Vector3(0.16, bar.y - 0.01, bar.z), Vector3(bar.x, bar.y, bar.z)], 0.011, 7)
 		else:
-			f.tube([Vector3(-bar.x - 0.03, bar.y, bar.z), Vector3(bar.x + 0.03, bar.y, bar.z)], 0.013, 7)
+			g.tube([Vector3(-bar.x - 0.03, bar.y, bar.z), Vector3(bar.x + 0.03, bar.y, bar.z)], 0.013, 7)
 	else:
-		f.tube([head + Vector3(0, 0.03, 0), Vector3(0, bar.y + 0.05, bar.z - 0.06)], 0.014, 6)
+		g.tube([head + Vector3(0, 0.03, 0), Vector3(0, bar.y + 0.05, bar.z - 0.06)], 0.014, 6)
 		var pts: Array = []
 		var dy := 0.05
-		f.tube([Vector3(-bar.x, bar.y + dy, bar.z - 0.06), Vector3(bar.x, bar.y + dy, bar.z - 0.06)], 0.012, 7)
+		g.tube([Vector3(-bar.x, bar.y + dy, bar.z - 0.06), Vector3(bar.x, bar.y + dy, bar.z - 0.06)], 0.012, 7)
 		for s: float in [-1.0, 1.0]:
-			f.tube([Vector3(bar.x * s, bar.y + dy, bar.z - 0.06), Vector3(bar.x * s, bar.y + dy, bar.z + 0.04), Vector3(bar.x * s, bar.y - 0.02, bar.z + 0.07), Vector3(bar.x * s, bar.y - 0.1, bar.z + 0.02), Vector3(bar.x * s, bar.y - 0.11, bar.z - 0.07)], 0.013, 7)
+			g.tube([Vector3(bar.x * s, bar.y + dy, bar.z - 0.06), Vector3(bar.x * s, bar.y + dy, bar.z + 0.04), Vector3(bar.x * s, bar.y - 0.02, bar.z + 0.07), Vector3(bar.x * s, bar.y - 0.1, bar.z + 0.02), Vector3(bar.x * s, bar.y - 0.11, bar.z - 0.07)], 0.013, 7)
 			pts.append(s)
 	var fn := f.node()
 	fn.name = "Quadro"
 	n.add_child(fn)
+	var gn := g.node()
+	gn.name = "Garfo"
+	n.add_child(gn)
 	for w: Array in [["Tras", zr], ["Frente", zf]]:
 		var m := _wheel(b, kind == "pista" and w[0] == "Tras")
 		m.name = w[0]
@@ -177,10 +190,29 @@ static func pedal(kind: String, phase: float, side: int) -> Transform3D:
 static func spin(n: Node3D, kind: String, meters: float, ph: float) -> void:
 	var R: float = BIKES[kind]["wr"]
 	n.get_node("Tras").rotation.x = meters / R
-	n.get_node("Frente").rotation.x = meters / R
+	(n.get_node("Frente") as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, fposmod(meters / R, TAU)), Vector3(0, R, float(BIKES[kind]["zf"])))
 	n.get_node("Pedal").rotation.x = TAU * ph
 	n.get_node("ApoioE").transform = pedal(kind, ph, 0)
 	n.get_node("ApoioD").transform = pedal(kind, ph, 1)
+
+
+## Eixo da direção: um ponto do tubo da frente e o sentido dele, no espaço da bicicleta.
+static func eixo_direcao(kind: String) -> Array:
+	var b: Dictionary = BIKES[kind]
+	var low := kind in ["bmx", "mtb"]
+	var head := Vector3(0, (b["bar"] as Vector3).y - 0.08 if not low else float(b["wr"]) * 2 + 0.12, float(b["zf"]) - 0.16)
+	return [head, Vector3(0, 0.13, -0.035).normalized()]
+
+
+## Vira o guidão, o garfo e a roda da frente em torno do tubo da direção. Chamar depois de `spin`.
+static func steer(n: Node3D, kind: String, angle: float) -> void:
+	var e := eixo_direcao(kind)
+	var o: Vector3 = e[0]
+	var giro := Basis(e[1] as Vector3, angle)
+	var t := Transform3D(giro, o - giro * o)
+	(n.get_node("Garfo") as Node3D).transform = t
+	var w := n.get_node("Frente") as Node3D
+	w.transform = t * w.transform
 
 
 ## Capacete preso à cabeça do atleta. kind: bike, aero, boxe, hipismo, beisebol, skate, esgrima, cricket, flag, bone
@@ -267,7 +299,9 @@ static func preview_kit(a: Athlete, kind: String) -> void:
 		"beisebol", "cricket", "arbitro":
 			helmet(a, "bone", c.darkened(0.16))
 		"ciclismo": helmet(a, "integral" if a.kit.get("street_style", 0) == 4 else "bike", c)
-		"hipismo": helmet(a, "hipismo", Color("#15151c"))
+		"hipismo":
+			helmet(a, "hipismo", Color("#15151c"))
+			botas(a)
 		"skate": helmet(a, "skate", c)
 		"esgrima": helmet(a, "esgrima")
 		"colete":
@@ -275,8 +309,7 @@ static func preview_kit(a: Athlete, kind: String) -> void:
 			vest(a, c)
 		"vela": vest(a, Hud.CORAL)
 		"dobok":
-			helmet(a, "boxe", Color("#bc2030"))
-			vest(a, Color("#bc2030"))
+			Protecao.taekwondo(a, Color("#bc2030"))
 		"natacao": goggles(a)
 		"goleiro": keeper_gloves(a)
 		"boxe", "boxe_azul":
@@ -428,26 +461,13 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	return n
 
 
-## Colete rígido do taekwondo.
-static func vest(a: Athlete, c: Color) -> Node3D:
-	var b := Build.new()
-	var hip: Vector3 = a.gp[0]
-	var ch: Vector3 = a.gp[2]
-	var w := absf((a.gp[6] as Vector3).x) * 1.02
-	var top := (a.gp[6] as Vector3).y - 0.05
-	var o := Vector3(0, hip.y - 0.02 - ch.y, 0.01)
-	var h := top - hip.y
-	b.color(c, 0.5)
-	b.lathe(o, [[w * 0.80, 0.0], [w * 0.95, 0.03], [w * 0.98, h * 0.45], [w * 1.04, h * 0.72], [w * 0.92, h * 0.95], [w * 0.80, h * 1.0]], 22, Vector3(1, 1, 0.80))
-	b.color(Color("#f4f4f4"), 0.5)
-	b.lathe(o + Vector3(0, h * 0.40, 0), [[w * 0.985, 0.0], [w * 1.0, 0.0], [w * 1.02, h * 0.10], [w * 0.99, h * 0.10]], 22, Vector3(1, 1, 0.81))
-	var n := b.node()
-	a.attach(2, n)
-	return n
+## Colete medido no tronco (Protecao.colete): flutua, hogu ou receptor.
+static func vest(a: Athlete, c: Color, tipo := "flutua") -> Node3D:
+	return Protecao.colete(a, c, tipo)
 
 
 ## Óculos de natação ou de sol.
-static func goggles(a: Athlete, c := Color("#1a2a4a"), big := false) -> void:
+static func goggles(a: Athlete, c := Color("#1a2a4a"), big := false) -> Node3D:
 	var hd: Vector3 = a.gp[4]
 	var top := a.height() - hd.y
 	var b := Build.new()
@@ -460,7 +480,7 @@ static func goggles(a: Athlete, c := Color("#1a2a4a"), big := false) -> void:
 	b.tube([Vector3(-0.012, y, z + 0.006), Vector3(0.012, y, z + 0.006)], 0.003, 5)
 	for s: float in [-1.0, 1.0]:
 		b.tube([Vector3(s * 0.052, y, z - 0.008), Vector3(s * 0.076, y + 0.01, z - 0.07), Vector3(s * 0.06, y + 0.02, -0.05)], 0.0035, 5)
-	a.attach(4, b.node())
+	return a.attach(4, b.node())
 
 
 # ------------------------------------------------------------------ armas, tacos e luvas (detalhe)
@@ -965,7 +985,7 @@ static func oar(c: Color) -> Node3D:
 # ------------------------------------------------------------------ bolas e raquetes
 
 const BALLS := {
-	"futebol": [0.11, "#f6f6f8", "#1b1f33"], "handebol": [0.092, "#f0c030", "#2457c8"], "basquete": [0.121, "#d9772e", "#2a1a12"], "volei": [0.105, "#ffd23d", "#2457c8"], "praia": [0.105, "#ffd23d", "#f6f6f8"],
+	"futebol": [0.11, "#f6f6f8", "#1b1f33"], "handebol": [0.092, "#f0c030", "#2457c8"], "basquete": [0.121, "#c4602a", "#1d1410"], "volei": [0.105, "#ffd23d", "#2457c8"], "praia": [0.105, "#ffd23d", "#f6f6f8"],
 	"polo": [0.11, "#ffd23d", "#e8a820"], "tenis": [0.034, "#d8f23a", "#f4f8d0"], "mesa": [0.02, "#ffffff", "#f4f4f4"], "squash": [0.021, "#14161c", "#ffe23d"], "beisebol": [0.037, "#f8f6f0", "#c8202c"],
 	"softbol": [0.049, "#dff03a", "#c8202c"], "cricket": [0.036, "#f4f2ee", "#c8202c"], "golfe": [0.0215, "#ffffff", "#e8e8ec"], "hoquei": [0.037, "#ffe23d", "#ffe23d"], "lacrosse": [0.032, "#ffffff", "#e8e8ec"],
 }
@@ -1027,7 +1047,9 @@ static func ball(kind: String, k := 1.0) -> MeshInstance3D:
 	var c2 := Color(str(d[2]))
 	if kind == "polo":
 		c2 = Color("#1c1c22")
-	return _ball_node(kind, int(BALL_TIPO.get(kind, 7)), Color(str(d[1])), c2, Color("#f6f6f2"), float(d[0]) * k, Vector3.ONE,
+	# o basquete tem gomos creme; a de polo é toda da mesma cor
+	var c3 := Color({"basquete": "#dfbf8a", "polo": str(d[1])}.get(kind, "#f6f6f2"))
+	return _ball_node(kind, int(BALL_TIPO.get(kind, 7)), Color(str(d[1])), c2, c3, float(d[0]) * k, Vector3.ONE,
 		float({"mesa": 0.35, "lacrosse": 0.6, "futebol": 0.4, "volei": 0.5, "praia": 0.55}.get(kind, 0.45)))
 
 
@@ -1304,47 +1326,98 @@ static func mitt(a: Athlete, s := 0, kind := "campo") -> Node3D:
 	return n
 
 
-## Caneleiras altas: críquete (acolchoadas) e receptor do beisebol.
-static func leg_pads(a: Athlete, c := Color("#f2f2ee"), big := true) -> Array:
-	var out: Array = []
+## Caneleiras do rebatedor de críquete.
+static func leg_pads(a: Athlete, c := Color("#f2f2ee")) -> Array:
+	return Protecao.perneiras_criquete(a, c)
+
+
+## Bota de montaria: cano de couro até abaixo do joelho, medido na própria perna (pele e culote), com a borda mais alta por fora,
+## vincos no tornozelo, zíper atrás e vivo no topo. O pé é o modelo RIDING de footwear.gd.
+static func botas(a: Athlete, c := Color("#17120f"), vivo := Color("#4a3224")) -> void:
+	const VOLTA := 28
+	const ALTO := 22
+	var malha: Mesh = (a.body["mesh"] as MeshInstance3D).mesh
 	for s in 2:
 		var kn: Vector3 = a.gp[Bn.CANELA_E if s == 0 else Bn.CANELA_D]
 		var an: Vector3 = a.gp[Bn.PE_E if s == 0 else Bn.PE_D]
-		var d := an - kn
+		var fora := 1.0 if s == 0 else -1.0
+		var y0 := 0.106 * a.height() / 1.75
+		var y1 := kn.y - 0.045
+		# raio da perna por altura e ângulo, em volta da linha joelho-tornozelo
+		var raio := PackedFloat32Array()
+		raio.resize(VOLTA * (ALTO + 1))
+		for k in malha.get_surface_count():
+			for p: Vector3 in malha.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+				if p.x * fora < 0.0 or p.y < y0 - 0.02 or p.y > y1 + 0.03:
+					continue
+				var eixo := an.lerp(kn, (p.y - an.y) / (kn.y - an.y))
+				var q := Vector2(p.x - eixo.x, p.z - eixo.z)
+				if q.length() > 0.14:
+					continue
+				var i := posmod(roundi(q.angle() / TAU * VOLTA), VOLTA)
+				var j := clampi(roundi((p.y - y0) / (y1 - y0) * ALTO), 0, ALTO)
+				raio[j * VOLTA + i] = maxf(raio[j * VOLTA + i], q.length())
+		# o que faltou vem do vizinho de cima e de baixo; depois o couro alisa o músculo
+		for passo in ALTO:
+			for j in ALTO + 1:
+				for i in VOLTA:
+					if raio[j * VOLTA + i] <= 0.0:
+						raio[j * VOLTA + i] = maxf(raio[mini(j + 1, ALTO) * VOLTA + i], maxf(raio[maxi(j - 1, 0) * VOLTA + i], maxf(raio[j * VOLTA + (i + 1) % VOLTA], raio[j * VOLTA + (i + VOLTA - 1) % VOLTA]) * 0.99))
+		for passo in 3:
+			var liso := raio.duplicate()
+			for j in ALTO + 1:
+				for i in VOLTA:
+					var viz := (raio[j * VOLTA + (i + 1) % VOLTA] + raio[j * VOLTA + (i + VOLTA - 1) % VOLTA] + raio[mini(j + 1, ALTO) * VOLTA + i] + raio[maxi(j - 1, 0) * VOLTA + i]) * 0.25
+					liso[j * VOLTA + i] = maxf(raio[j * VOLTA + i], viz)
+			raio = liso
+		var P := PackedVector3Array()
+		for j in ALTO + 1:
+			var u := j / float(ALTO)
+			for i in VOLTA:
+				var g := TAU * i / VOLTA
+				var d := Vector3(cos(g), 0, sin(g))
+				# borda espanhola: sobe por fora e na frente, desce na dobra do joelho
+				var topo := y1 + 0.020 * maxf(d.x * fora, 0.0) + 0.012 * maxf(d.z, 0.0) - 0.016 * maxf(-d.z, 0.0)
+				var y := lerpf(y0, topo, u)
+				var eixo := an.lerp(kn, (y - an.y) / (kn.y - an.y))
+				var r := raio[j * VOLTA + i] + 0.0045 + 0.004 * smoothstep(0.75, 1.0, u)
+				# couro acumulado sobre o tornozelo
+				r += (0.0030 * sin(u * 62.0 + sin(g * 2.0) * 1.3) + 0.0035) * (1.0 - smoothstep(0.05, 0.30, u))
+				P.append(Vector3(eixo.x, y, eixo.z) + d * r - kn)
+		var N := PackedVector3Array()
+		for j in ALTO + 1:
+			for i in VOLTA:
+				var du := P[j * VOLTA + (i + 1) % VOLTA] - P[j * VOLTA + (i + VOLTA - 1) % VOLTA]
+				var dv := P[mini(j + 1, ALTO) * VOLTA + i] - P[maxi(j - 1, 0) * VOLTA + i]
+				N.append(dv.cross(du).normalized())
 		var b := Build.new()
-		b.color(c, 0.6)
-		var w := 0.105 if big else 0.085
-		for i in 5:
-			var x := (i - 2) * w * 0.40
-			var z := 0.062 - absf(i - 2) * 0.012
-			b.tube([Vector3(x, 0.16 if big else 0.06, z + 0.022), Vector3(x, 0.02, z + 0.026), d * 0.5 + Vector3(x, 0, z + 0.012), d * 0.94 + Vector3(x * 0.9, 0, z + 0.022)], w * 0.235, 7)
-		b.color(c.darkened(0.35), 0.7)
-		for h: float in [0.22, 0.6]:
-			b.ring(d * h + Vector3(0, 0, 0.0), 0.066, 0.008, Vector3.UP, 16, 5)
-		var n := b.node()
-		a.attach(Bn.CANELA_E if s == 0 else Bn.CANELA_D, n)
-		out.append(n)
-	return out
+		b.color(c, 0.26).mat("couro")
+		for j in ALTO:
+			for i in VOLTA:
+				var i1 := (i + 1) % VOLTA
+				var q: Array = [j * VOLTA + i, j * VOLTA + i1, (j + 1) * VOLTA + i1, (j + 1) * VOLTA + i]
+				b._trin(P[q[0]], N[q[0]], P[q[1]], N[q[1]], P[q[2]], N[q[2]])
+				b._trin(P[q[0]], N[q[0]], P[q[2]], N[q[2]], P[q[3]], N[q[3]])
+		var borda: Array = []
+		for i in VOLTA:
+			borda.append(P[ALTO * VOLTA + i] - Vector3(0, 0.002, 0))
+		b.color(vivo, 0.45).mat("couro")
+		b.tube(borda, 0.0036, 6, true)
+		# zíper na costura de trás e alça de calçar
+		var tras := VOLTA * 3 / 4
+		var trilho: Array = []
+		for j in range(1, ALTO + 1):
+			trilho.append(P[j * VOLTA + tras] + N[j * VOLTA + tras] * 0.0008)
+		b.color(Color("#0c0a09"), 0.5).mat("couro")
+		b.tube(trilho, 0.0030, 5)
+		b.color(Color("#a8abb2"), 0.3).mat("metal")
+		b.box(P[ALTO * VOLTA + tras] + Vector3(0, -0.016, -0.004), Vector3(0.005, 0.018, 0.003))
+		a.attach(Bn.CANELA_E if s == 0 else Bn.CANELA_D, b.node())
 
 
 ## Máscara, peitoral e caneleiras do receptor. Devolve as peças.
 static func catcher(a: Athlete, c: Color) -> Array:
-	var out: Array = [helmet(a, "beisebol", c)]
-	var hd: Vector3 = a.gp[4]
-	var r := (a.height() - hd.y) * 0.48
-	var o := Vector3(0, r / 0.48 * 0.62, 0.012)
-	var b := Build.new()
-	b.color(Color("#22252e"), 0.35)
-	for k in 5:
-		var y := r * (0.35 - k * 0.32)
-		b.tube([o + Vector3(-r * 0.92, y, r * 0.5), o + Vector3(-r * 0.5, y, r * 1.35), o + Vector3(r * 0.5, y, r * 1.35), o + Vector3(r * 0.92, y, r * 0.5)], 0.006, 5)
-	b.tube([o + Vector3(0, r * 0.4, r * 1.38), o + Vector3(0, -r * 0.95, r * 1.38)], 0.006, 5)
-	var mk := b.node()
-	a.attach(4, mk)
-	out.append(mk)
-	out.append(vest(a, c))
-	out.append_array(leg_pads(a, c, false))
-	return out
+	return Protecao.receptor(a, c)
 
 
 ## Três estacas de 71 cm com as travessas soltas. Devolve [nó, estacas, travessas].
