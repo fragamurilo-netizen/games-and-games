@@ -669,9 +669,7 @@ static func clubhouse(parent: Node3D, t: Transform3D, L := 18.0, title := "CLUBE
 			b.cyl(Vector3(bx + s2, 0.34, 0.38), Vector3(bx + s2, 0.76, 0.4), 0.018, 6)
 		b.color(Color("#a8553a"), 0.85).mat("concreto")
 		b.lathe(Vector3(sx * 2.3, 0.34, 2.9), [[0.0, 0.0], [0.2, 0.0], [0.28, 0.45], [0.31, 0.47], [0.31, 0.5], [0.25, 0.5]], 14)
-		b.color(Color("#3f7a3a"), 0.9).mat("tecido")
-		for k in 5:
-			b.ball(Vector3(sx * 2.3 + cos(k * 1.3) * 0.12, 0.98 + (k % 2) * 0.12, 2.9 + sin(k * 1.3) * 0.12), 0.2, 8, Vector3(1, 0.85, 1))
+		Jardim.bola(b, Vector3(sx * 2.3, 1.02, 2.9), 0.30, Vector3(1.0, 0.9, 1.0))
 	b.color(NAVY, 0.6).mat("metal_pintado")
 	b.box(Vector3(0, 3.55, 3.42), Vector3(5.6, 0.62, 0.06), Basis.IDENTITY, 0.01)
 	b.color(GOLD, 0.5).mat("metal_pintado")

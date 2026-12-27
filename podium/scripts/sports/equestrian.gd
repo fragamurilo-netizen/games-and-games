@@ -61,6 +61,8 @@ func _setup() -> void:
 	a.get_parent().remove_child(a)
 	horse.add_child(a)
 	Gear.helmet(a, "hipismo", Color("#15151c"))
+	Gear.botas(a)
+	Horse.estribos(a)
 	if kind == "adestramento":
 		_plan_test()
 	else:

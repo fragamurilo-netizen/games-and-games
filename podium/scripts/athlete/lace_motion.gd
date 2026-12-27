@@ -13,7 +13,7 @@ var _frames := 0
 
 
 static func applies(spec: Dictionary) -> bool:
-	return bool(spec.get("tenis", true)) and int(spec.get("solado", 0)) != Footwear.Style.ROAD
+	return bool(spec.get("tenis", true)) and not int(spec.get("solado", 0)) in [Footwear.Style.ROAD, Footwear.Style.RIDING]
 
 
 func _init() -> void:

@@ -99,7 +99,7 @@ func _setup() -> void:
 
 
 func _world(rg: RandomNumberGenerator) -> void:
-	Stage.ground(self, "grama", Vector2(1400, 1400), Vector3(60, -4.6, 35))
+	Stage.ground(self, "mato", Vector2(1400, 1400), Vector3(60, -4.6, 35), {"col": Color("#4f6b34"), "col2": Color("#7d8748")})
 	var hh := Node3D.new()
 	add_child(hh)
 	hh.position = Vector3(60, -9, 35)

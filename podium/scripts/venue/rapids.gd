@@ -271,7 +271,15 @@ func _strip(x0: float, x1: float, n: int, mat: Material, fy: Callable) -> void:
 func scenery(rg: RandomNumberGenerator, out_y := 0.9) -> void:
 	var wall := Stage.floor_mat("concreto", {"col": Color("#c9c6bd"), "col2": Color("#b0ada4")})
 	(wall as ShaderMaterial).set_shader_parameter("furo", Vector4.ZERO)
-	var gr := Stage.floor_mat("grama")
+	# talude de capim natural: ondula, mistura tons e recebe moitas, capim alto e pedras
+	var gr := Stage.floor_mat("mato", {"col": Color("#4f6b34"), "col2": Color("#7d8748")})
+	var no := FastNoiseLite.new()
+	no.seed = 12
+	no.frequency = 0.16
+	no.fractal_octaves = 3
+	var talude := func(s: float, v: float, x: float) -> float:
+		var q := point(s, x, 0.0)
+		return lerpf(level(s) + out_y, -4.6, smoothstep(0.12, 1.0, v)) + 0.42 * no.get_noise_2d(q.x, q.z) * smoothstep(0.06, 0.30, v) * (1.0 - 0.8 * smoothstep(0.85, 1.0, v))
 	var top := func(s: float) -> float: return level(s) + out_y
 	for sg: float in [-1.0, 1.0]:
 		var x0 := sg * HW
@@ -285,9 +293,9 @@ func scenery(rg: RandomNumberGenerator, out_y := 0.9) -> void:
 		_strip(minf(x0, x1), maxf(x0, x1), 1, wall, func(s: float, _u: float) -> float: return float(top.call(s)))
 		x0 = x1
 		x1 = sg * (HW + 13.0)
-		_strip(minf(x0, x1), maxf(x0, x1), 6, gr, func(s: float, u: float) -> float:
+		_strip(minf(x0, x1), maxf(x0, x1), 18, gr, func(s: float, u: float) -> float:
 			var v := u if sg > 0.0 else 1.0 - u
-			return lerpf(float(top.call(s)), -4.6, smoothstep(0.35, 1.0, v)))
+			return float(talude.call(s, v, sg * (HW + 1.5 + 11.5 * v))))
 	_strip(-HW, HW, 1, Stage.floor_mat("concreto", {"col": Color("#7d8078"), "col2": Color("#5f665f")}), func(s: float, _u: float) -> float: return level(s) - 1.15)
 	var b := Build.new()
 	var cl := [Hud.CORAL, Hud.TEAL, Hud.GOLD, Color("#3a62d8")]
@@ -322,6 +330,22 @@ func scenery(rg: RandomNumberGenerator, out_y := 0.9) -> void:
 				var fd := t.basis.x * sg
 				seats.append(Transform3D(Basis(Vector3.UP, atan2(fd.x, fd.z)), p))
 	Stage.crowd(self, seats, 0.95, 4, true)
+	var plantas := {"arbusto": [], "capim": [], "pedra": []}
+	for i in int(L * 7.0):
+		var s := rg.randf_range(1.0, L - 1.0)
+		var sg := 1.0 if rg.randf() < 0.5 else -1.0
+		var v := rg.randf_range(0.22, 1.0)
+		var x := sg * (HW + 1.5 + 11.5 * v)
+		var p := point(s, x, 0.0)
+		p.y = float(talude.call(s, v, x)) - 0.05
+		# na dobra do canal o talude de um lado passa perto do outro braço: ali não nasce nada
+		var perto := c.get_closest_point(Vector3(p.x, 0, p.z))
+		if Vector2(perto.x - p.x, perto.z - p.z).length() < absf(x) - 0.6 or no.get_noise_2d(p.x * 0.7 + 60.0, p.z * 0.7) < lerpf(0.10, -0.12, v):
+			continue
+		var tipo := "capim" if rg.randf() < 0.74 else ("arbusto" if rg.randf() < 0.72 else "pedra")
+		(plantas[tipo] as Array).append(p)
+	for tipo: String in plantas:
+		Arvores.planta(self, plantas[tipo], tipo, 40 + tipo.length())
 	var rail := Build.new()
 	rail.color(Color("#e8ebf0"), 0.4)
 	for sg: float in [-1.0, 1.0]:

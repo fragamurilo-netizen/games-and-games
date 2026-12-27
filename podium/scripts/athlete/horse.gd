@@ -448,8 +448,9 @@ func ride(a: Athlete, mode := 0.0, fold := 0.0, give := 0.0, post := 0.0) -> voi
 	var pit := s.basis.get_euler().x
 	var up := Basis(Vector3.UP, s.basis.get_euler().y) * Basis(Vector3.RIGHT, pit * 0.35)
 	var k := a.hip_h / 0.95
-	var seat_h := lerpf(0.085, 0.24, mode) + post
-	var hip := Vector3(0, seat_h, lerpf(-0.06, -0.10 - fold * 0.16, mode))
+	# No salto o loro é curto: joelho dobrado perto de 115°, quadril atrás do estribo e pouco acima da sela.
+	var seat_h := lerpf(0.085, 0.185 + 0.05 * fold, mode) + post
+	var hip := Vector3(0, seat_h, lerpf(-0.06, -0.15 - fold * 0.13, mode))
 	var o := s.origin
 	a.transform = Transform3D(up, o + up * (hip - Vector3(0, 0.95 * k, 0)))
 	var inv := a.transform.affine_inverse()
@@ -459,11 +460,11 @@ func ride(a: Athlete, mode := 0.0, fold := 0.0, give := 0.0, post := 0.0) -> voi
 		var x := 1.0 if i == 0 else -1.0
 		var n := "l" if i == 0 else "r"
 		# estribo: tornozelo junto da cilha, calcanhar baixo
-		var ft := inv * at_chest(Vector3(0.345 * x, lerpf(0.98, 1.06, mode), 0.10))
+		var ft := inv * at_chest(Vector3(0.345 * x, lerpf(0.98, 1.17, mode), lerpf(0.10, 0.13, mode)))
 		r["f" + n] = ft
 		r["f" + n + "p"] = Vector3(x * 0.75, 0.25, 1.0)
 		r["f" + n + "f"] = (Vector3(x * 0.22, 0.12, 1.0)).normalized()
-		var hd := inv * (at_chest(Vector3(0.09 * x, lerpf(1.83, 1.80, mode), lerpf(0.36, 0.52, mode))).lerp(P[PESCOCO1] + Q[PESCOCO1] * (Vector3(0.10 * x, 1.76, 0.86) - gp[PESCOCO1]), maxf(give, fold)))
+		var hd := inv * (at_chest(Vector3(0.09 * x, lerpf(1.83, 1.80, mode), lerpf(0.36, 0.43, mode))).lerp(P[PESCOCO1] + Q[PESCOCO1] * (Vector3(0.10 * x, 1.76, 0.86) - gp[PESCOCO1]), maxf(give, fold)))
 		r["h" + n] = hd
 		r["h" + n + "p"] = Vector3(x * 0.55, -0.7, -0.6)
 		r["h" + n + "f"] = Vector3(-x * 0.25, -0.1, 1.0)
@@ -492,4 +493,41 @@ func _reins(a: Athlete, solta := false) -> void:
 				_im.surface_set_normal(Vector3(x, 0.3, 0).normalized())
 				_im.surface_add_vertex(q)
 			prev = p
+		# loro: da barra da sela, por baixo da coxa, até o olhal do estribo
+		var alto := at_chest(Vector3(0.262 * x, 1.555, 0.055))
+		var olho := a.transform * (a.sk.get_bone_global_pose(Bn.PE_E if s == 0 else Bn.PE_D) * _olhal(a, s))
+		var larg := P[PEITO].direction_to(P[PEITO] + Q[PEITO] * Vector3.BACK) * 0.0135
+		var ant := alto
+		for i in range(1, 7):
+			var u := i / 6.0
+			var p := alto.lerp(olho, u) + Q[PEITO] * Vector3(x * 0.030 * sin(PI * u), 0, 0)
+			for q: Vector3 in [ant - larg, ant + larg, p + larg, ant - larg, p + larg, p - larg]:
+				_im.surface_set_normal(Vector3(x, 0.15, 0).normalized())
+				_im.surface_add_vertex(q)
+			ant = p
 	_im.surface_end()
+
+
+## Olhal do estribo no espaço do osso do pé.
+static func _olhal(a: Athlete, s: int) -> Vector3:
+	var pe: Vector3 = a.gp[Bn.PE_E if s == 0 else Bn.PE_D]
+	return Vector3(0, 0.150 - pe.y, 0.083)
+
+
+## Estribo de aço no pé: arco sobre a gáspea, piso de borracha sob o metatarso e olhal do loro.
+static func estribos(a: Athlete) -> void:
+	for s in 2:
+		var pe: Vector3 = a.gp[Bn.PE_E if s == 0 else Bn.PE_D]
+		var b := Build.new()
+		b.color(Color("#c4c8ce"), 0.22).mat("polido")
+		var o := Vector3(0, -pe.y - 0.004, 0.083)
+		var arco: Array = []
+		for i in 13:
+			var g := lerpf(-0.42, PI + 0.42, i / 12.0)
+			arco.append(o + Vector3(cos(g) * 0.063, 0.063 + sin(g) * (0.072 if sin(g) > 0.0 else 0.13), 0))
+		b.tube(arco, 0.0062, 8)
+		b.box(o + Vector3(0, 0.150, 0), Vector3(0.038, 0.022, 0.012))
+		b.box(o + Vector3(0, 0.003, 0), Vector3(0.126, 0.007, 0.046))
+		b.color(Color("#17181a"), 0.85).mat("borracha")
+		b.box(o + Vector3(0, 0.0085, 0), Vector3(0.104, 0.005, 0.036))
+		a.attach(Bn.PE_E if s == 0 else Bn.PE_D, b.node())

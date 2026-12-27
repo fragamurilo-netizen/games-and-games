@@ -299,7 +299,9 @@ static func preview_kit(a: Athlete, kind: String) -> void:
 		"beisebol", "cricket", "arbitro":
 			helmet(a, "bone", c.darkened(0.16))
 		"ciclismo": helmet(a, "integral" if a.kit.get("street_style", 0) == 4 else "bike", c)
-		"hipismo": helmet(a, "hipismo", Color("#15151c"))
+		"hipismo":
+			helmet(a, "hipismo", Color("#15151c"))
+			botas(a)
 		"skate": helmet(a, "skate", c)
 		"esgrima": helmet(a, "esgrima")
 		"colete":
@@ -1357,6 +1359,90 @@ static func leg_pads(a: Athlete, c := Color("#f2f2ee"), big := true) -> Array:
 		a.attach(Bn.CANELA_E if s == 0 else Bn.CANELA_D, n)
 		out.append(n)
 	return out
+
+
+## Bota de montaria: cano de couro até abaixo do joelho, medido na própria perna (pele e culote), com a borda mais alta por fora,
+## vincos no tornozelo, zíper atrás e vivo no topo. O pé é o modelo RIDING de footwear.gd.
+static func botas(a: Athlete, c := Color("#17120f"), vivo := Color("#4a3224")) -> void:
+	const VOLTA := 28
+	const ALTO := 22
+	var malha: Mesh = (a.body["mesh"] as MeshInstance3D).mesh
+	for s in 2:
+		var kn: Vector3 = a.gp[Bn.CANELA_E if s == 0 else Bn.CANELA_D]
+		var an: Vector3 = a.gp[Bn.PE_E if s == 0 else Bn.PE_D]
+		var fora := 1.0 if s == 0 else -1.0
+		var y0 := 0.106 * a.height() / 1.75
+		var y1 := kn.y - 0.045
+		# raio da perna por altura e ângulo, em volta da linha joelho-tornozelo
+		var raio := PackedFloat32Array()
+		raio.resize(VOLTA * (ALTO + 1))
+		for k in malha.get_surface_count():
+			for p: Vector3 in malha.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+				if p.x * fora < 0.0 or p.y < y0 - 0.02 or p.y > y1 + 0.03:
+					continue
+				var eixo := an.lerp(kn, (p.y - an.y) / (kn.y - an.y))
+				var q := Vector2(p.x - eixo.x, p.z - eixo.z)
+				if q.length() > 0.14:
+					continue
+				var i := posmod(roundi(q.angle() / TAU * VOLTA), VOLTA)
+				var j := clampi(roundi((p.y - y0) / (y1 - y0) * ALTO), 0, ALTO)
+				raio[j * VOLTA + i] = maxf(raio[j * VOLTA + i], q.length())
+		# o que faltou vem do vizinho de cima e de baixo; depois o couro alisa o músculo
+		for passo in ALTO:
+			for j in ALTO + 1:
+				for i in VOLTA:
+					if raio[j * VOLTA + i] <= 0.0:
+						raio[j * VOLTA + i] = maxf(raio[mini(j + 1, ALTO) * VOLTA + i], maxf(raio[maxi(j - 1, 0) * VOLTA + i], maxf(raio[j * VOLTA + (i + 1) % VOLTA], raio[j * VOLTA + (i + VOLTA - 1) % VOLTA]) * 0.99))
+		for passo in 3:
+			var liso := raio.duplicate()
+			for j in ALTO + 1:
+				for i in VOLTA:
+					var viz := (raio[j * VOLTA + (i + 1) % VOLTA] + raio[j * VOLTA + (i + VOLTA - 1) % VOLTA] + raio[mini(j + 1, ALTO) * VOLTA + i] + raio[maxi(j - 1, 0) * VOLTA + i]) * 0.25
+					liso[j * VOLTA + i] = maxf(raio[j * VOLTA + i], viz)
+			raio = liso
+		var P := PackedVector3Array()
+		for j in ALTO + 1:
+			var u := j / float(ALTO)
+			for i in VOLTA:
+				var g := TAU * i / VOLTA
+				var d := Vector3(cos(g), 0, sin(g))
+				# borda espanhola: sobe por fora e na frente, desce na dobra do joelho
+				var topo := y1 + 0.020 * maxf(d.x * fora, 0.0) + 0.012 * maxf(d.z, 0.0) - 0.016 * maxf(-d.z, 0.0)
+				var y := lerpf(y0, topo, u)
+				var eixo := an.lerp(kn, (y - an.y) / (kn.y - an.y))
+				var r := raio[j * VOLTA + i] + 0.0045 + 0.004 * smoothstep(0.75, 1.0, u)
+				# couro acumulado sobre o tornozelo
+				r += (0.0030 * sin(u * 62.0 + sin(g * 2.0) * 1.3) + 0.0035) * (1.0 - smoothstep(0.05, 0.30, u))
+				P.append(Vector3(eixo.x, y, eixo.z) + d * r - kn)
+		var N := PackedVector3Array()
+		for j in ALTO + 1:
+			for i in VOLTA:
+				var du := P[j * VOLTA + (i + 1) % VOLTA] - P[j * VOLTA + (i + VOLTA - 1) % VOLTA]
+				var dv := P[mini(j + 1, ALTO) * VOLTA + i] - P[maxi(j - 1, 0) * VOLTA + i]
+				N.append(dv.cross(du).normalized())
+		var b := Build.new()
+		b.color(c, 0.26).mat("couro")
+		for j in ALTO:
+			for i in VOLTA:
+				var i1 := (i + 1) % VOLTA
+				var q: Array = [j * VOLTA + i, j * VOLTA + i1, (j + 1) * VOLTA + i1, (j + 1) * VOLTA + i]
+				b._trin(P[q[0]], N[q[0]], P[q[1]], N[q[1]], P[q[2]], N[q[2]])
+				b._trin(P[q[0]], N[q[0]], P[q[2]], N[q[2]], P[q[3]], N[q[3]])
+		var borda: Array = []
+		for i in VOLTA:
+			borda.append(P[ALTO * VOLTA + i] - Vector3(0, 0.002, 0))
+		b.color(vivo, 0.45).mat("couro")
+		b.tube(borda, 0.0036, 6, true)
+		# zíper na costura de trás e alça de calçar
+		var tras := VOLTA * 3 / 4
+		var trilho: Array = []
+		for j in range(1, ALTO + 1):
+			trilho.append(P[j * VOLTA + tras] + N[j * VOLTA + tras] * 0.0008)
+		b.color(Color("#0c0a09"), 0.5).mat("couro")
+		b.tube(trilho, 0.0030, 5)
+		b.color(Color("#a8abb2"), 0.3).mat("metal")
+		b.box(P[ALTO * VOLTA + tras] + Vector3(0, -0.016, -0.004), Vector3(0.005, 0.018, 0.003))
+		a.attach(Bn.CANELA_E if s == 0 else Bn.CANELA_D, b.node())
 
 
 ## Máscara, peitoral e caneleiras do receptor. Devolve as peças.

@@ -230,8 +230,8 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 			k.merge({"top_sleeve": 0.95, "top_hem": -0.12,
 				"top_col": a if a.get_luminance() < 0.5 else (c if c.get_luminance() < 0.5 else Color("#1c2850")), "top_pattern": 0,
 				"design": Cut.RIDING, "trim_w": 0.005, "trim_col": navy, "code": code(cod, 2), "top_neck": Vector4(0.2, 1.0, 0.4, 0.6),
-				"bot_leg": 0.95, "bot_col": Color("#f2efe6"),
-				"sock": 0.48, "sock_col": Color("#17120f"), "shoe_col": Color("#17120f"), "shoe_col2": Color("#17120f"), "glove": 1.0, "glove_col": Color("#f2f2f2")}, true)
+				"bot_leg": 0.62, "bot_col": Color("#f2efe6"),
+				"sock": 0.40, "sock_col": Color("#17120f"), "shoe_col": Color("#17120f"), "shoe_col2": Color("#17120f"), "glove": 1.0, "glove_col": Color("#f2f2f2")}, true)
 			k["text_col"] = ink(k["top_col"])
 		"inverno":
 			var board := event.begins_with("snow_")

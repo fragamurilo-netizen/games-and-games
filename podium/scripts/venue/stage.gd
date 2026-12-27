@@ -1177,9 +1177,16 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 	rid.frequency = 0.0021 * 420.0 / r
 	rid.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	rid.fractal_octaves = 4
-	rid.fractal_gain = 0.36
-	var na := 300
-	var nr := 34
+	rid.fractal_gain = 0.40
+	# grotas: sulcos que descem a encosta e separam as cristas
+	var gro := FastNoiseLite.new()
+	gro.seed = sd + 9
+	gro.frequency = 0.0068 * 420.0 / r
+	gro.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	gro.fractal_octaves = 3
+	gro.fractal_gain = 0.45
+	var na := 420
+	var nr := 54
 	var P := PackedVector3Array()
 	for j in nr + 1:
 		var u := j / float(nr)
@@ -1190,7 +1197,8 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 			var z := sin(a) * R
 			var ramp := smoothstep(0.0, 0.34, u) * lerpf(0.8, 3.0, u)
 			var k := clampf(no.get_noise_2d(x, z) * 0.5 + 0.55, 0.0, 1.0)
-			var y := h * ramp * (0.10 + 0.95 * k * k + 0.28 * k * (rid.get_noise_2d(x, z) * 0.5 + 0.5)) - 6.0
+			var y := h * ramp * (0.10 + 0.95 * k * k + 0.34 * k * (rid.get_noise_2d(x, z) * 0.5 + 0.5)) - 6.0
+			y -= h * 0.17 * minf(ramp, 1.4) * k * (gro.get_noise_2d(x, z) * 0.5 + 0.5)
 			P.append(Vector3(x, y, z))
 	var N := PackedVector3Array()
 	var I := PackedInt32Array()

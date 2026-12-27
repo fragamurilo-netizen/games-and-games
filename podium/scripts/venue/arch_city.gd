@@ -70,12 +70,8 @@ static func window(b: Build, F: Transform3D, c: Vector3, w: float, h: float, kin
 						b.box(Vector3(e * (bw * 0.5 - 0.03), -h * 0.5 + 0.5, 0.2 + k * 0.3), Vector3(0.025, 1.0, 0.025))
 				b.color(Color("#8a5a3a"), 0.8)
 				b.box(Vector3(bw * 0.2, -h * 0.5 + 0.2, 0.86), Vector3(bw * 0.45, 0.24, 0.26))
-				b.color(Color("#3f7a3a"), 0.9)
-				for k in 4:
-					b.ball(Vector3(bw * 0.2 + (k - 1.5) * bw * 0.1, -h * 0.5 + 0.42, 0.86), 0.17, 6, Vector3(1, 0.8, 1))
-				b.color(Color("#d85a6a") if int(c.y) % 2 == 0 else Color("#f0c84a"), 0.8)
-				for k in 3:
-					b.ball(Vector3(bw * 0.2 + (k - 1.0) * bw * 0.12, -h * 0.5 + 0.56, 0.9), 0.07, 5)
+				var cor := Color("#d85a6a") if int(c.y) % 2 == 0 else Color("#f0c84a")
+				Jardim.canteiro(b, Vector3(bw * 0.2, -h * 0.5 + 0.42, 0.86), Vector3(bw * 0.43, 0.22, 0.30), [cor, cor.lerp(Color.WHITE, 0.5)], 70.0, 0.05)
 		3:
 			# ar-condicionado de janela com suporte
 			b.color(Color("#d8dadc"), 0.5)
@@ -504,9 +500,8 @@ static func furniture(b: Build, t: Transform3D, kind: int, accent: Color) -> voi
 			b.box(Vector3(0, 0.3, 0), Vector3(0.9, 0.6, 1.6))
 			b.color(Color("#5a4636"), 0.95)
 			b.box(Vector3(0, 0.6, 0), Vector3(0.74, 0.04, 1.44))
-			b.color(Color("#3f7a3a"), 0.95)
 			for k in 3:
-				b.ball(Vector3(0, 0.9, (k - 1) * 0.45), 0.42, 8, Vector3(0.9, 0.85, 1.0))
+				Jardim.bola(b, Vector3(0, 0.88, (k - 1) * 0.46), 0.36, Vector3(0.9, 0.85, 1.0), Color("#4c7a35").lerp(Color("#6f8a3a"), k * 0.18), 0.095)
 		6:
 			# bicicletário: três arcos e uma bicicleta encostada
 			b.color(Color("#9aa0a8"), 0.35)

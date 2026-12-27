@@ -20,6 +20,7 @@ const int ROAD = 5;
 const int SKATE = 6;
 const int DISTANCE = 7;
 const int HOOPS = 8;
+const int RIDING = 9;
 // Partes do uniforme de campo em footwear.gd.
 const int STUD = 1;
 const int TONGUE = 2;
@@ -380,6 +381,19 @@ void fragment() {
 	float height = seam_line + 0.0019 * cord + 0.0007 * ring + 0.0008 * rim - 0.0008 * edge - 0.0006 * welt - 0.0009 * tread * plate;
 	float rough = mix(field ? 0.39 : 0.72, mix(0.65 - 0.09 * panel, 0.89, max(sock, cord)), upper);
 	float metal = 0.0;
+	if (model == RIDING) {
+		// Bota de montaria: couro liso com vincos no peito do pé, biqueira costurada e solado baixo de couro.
+		float dobra = smoothstep(0.050, 0.078, h) * (1.0 - smoothstep(0.112, 0.130, h)) * smoothstep(0.045, 0.085, z);
+		float vinco = sin((h * 1.15 + z * 0.55) * 430.0 + 2.2 * sin(side * 2.6)) * dobra;
+		float bico = seam(z - 0.206 + 1.5 * x * x, 0.0010, pixel) * smoothstep(0.012, 0.016, h);
+		float vira = 1.0 - smoothstep(0.0105 - pixel, 0.0125 + pixel, h);
+		c = col * (1.0 - 0.34 * bico - 0.10 * max(vinco, 0.0));
+		c = mix(c, vec3(0.060, 0.040, 0.028), vira);
+		height = 0.00055 * vinco - 0.0006 * bico;
+		rough = mix(0.27 + 0.06 * t.b, 0.62, vira);
+		sock = 0.0;
+		cord = 0.0;
+	}
 	int part = int(foot.w + 0.5);
 	if (part == STUD) {
 		float tip = 1.0 - smoothstep(0.002, 0.005, h);
