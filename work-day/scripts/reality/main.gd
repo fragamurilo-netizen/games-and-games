@@ -4,6 +4,7 @@ extends "res://scripts/reality/game.gd"
 
 func _ready() -> void:
 	super()
+	get_window().title = "Vigiados"      # o nome do projeto fica como está: dele sai a pasta onde moram os salvamentos
 	var a := {}
 	for x in OS.get_cmdline_user_args():
 		if x.begins_with("--") and "=" in x:

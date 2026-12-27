@@ -1,0 +1,63 @@
+VIGIADOS 0.3.0
+Simulador de reality show de confinamento. Jogo para maiores de 18 anos.
+
+
+COMO ABRIR
+1. Extraia o ZIP inteiro numa pasta. Vigiados.exe e Vigiados.pck precisam ficar juntos.
+2. Abra o Vigiados.exe.
+3. O arquivo não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador".
+   Se você recebeu o jogo de quem confia, clique em "Mais informações" e depois em "Executar assim mesmo".
+4. A primeira abertura demora mais: o jogo prepara os sons e a placa de vídeo prepara a imagem.
+
+Precisa de Windows de 64 bits e placa de vídeo com Vulkan e driver atualizado.
+
+
+CONTROLES GERAIS
+Espaço          pausa e continua
+1, 2, 3, 4      velocidade do tempo
+F               vai para o próximo acontecimento
+C               alterna entre o diretor de TV e a vista de cima
+Tab             painel da casa
+H               mostra a interface de novo, se estiver escondida
+Esc             fecha o painel, para o avanço ou abre o menu
+F3              abre e fecha o medidor de desempenho
+F9              testa os cinco níveis gráficos (cerca de 1 minuto)
+Espaço ou Enter passa as falas das cerimônias
+
+CÂMERA
+Botão direito arrastando    gira
+Roda do mouse               aproxima e afasta
+Vista de cima               WASD ou setas movem, Q e E giram, botão do meio arrasta
+Câmera livre                WASD voa, E sobe, Q desce, Shift vai mais rápido
+
+NO MODO PARTICIPANTE
+WASD    anda (Shift corre)
+E       conversa com quem está perto
+R       usa o que está perto
+G       lista de ações
+T       escreve o que você quer fazer ou dizer
+X       encerra a conversa ou para o que está fazendo
+
+Nas provas, a tela de cada uma mostra as teclas.
+
+
+QUALIDADE GRÁFICA (menu Opções, Imagem)
+Baixo             placa integrada e notebook simples
+Médio             placa de entrada
+Alto              recomendado
+Ultra             placa dedicada forte
+Cinematográfico   fotos e placas de ponta
+A troca vale na hora. Se ficar pesado, ligue também "Resolução automática".
+
+
+COMO MANDAR O DESEMPENHO DO SEU PC
+1. Comece uma temporada e espere todos aparecerem.
+2. Aperte F3. O quadro mostra quadros por segundo, tempo da placa, memória, nível e o nome da placa.
+3. Aperte Windows + Shift + S, selecione a tela e cole a foto na conversa.
+4. Melhor ainda: aperte F9, não mexa por 1 minuto e mande a foto do resultado.
+   O mesmo texto fica na pasta do jogo em %APPDATA%, no arquivo vigiados\desempenho.txt.
+
+
+SEUS ARQUIVOS
+Temporadas salvas e opções:
+%APPDATA%\Godot\app_userdata\Work Day Vigiados\vigiados

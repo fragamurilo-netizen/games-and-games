@@ -1,7 +1,7 @@
 # VIGIADOS: passagem para quem continua
 
 Escrito em 26/12/2026. O Work Day virou um simulador de reality show de confinamento. Dono do pedido: Eduardo.
-Branch `claude/work-day-reality`, que sai de `codex/work-day-visuais` (PR #246, ainda aberto para a `main`).
+Este texto nasceu na branch `claude/work-day-reality`. O trabalho mais novo é a seção "Reconstrução gráfica" logo abaixo.
 
 ## Antes de tocar em qualquer coisa
 
@@ -13,6 +13,39 @@ Branch `claude/work-day-reality`, que sai de `codex/work-day-visuais` (PR #246, 
    parados e a coberta se mexendo) e a resposta foi que a coberta se mexendo não entra. O que existe: deitam abraçados
    debaixo do edredom, parados, a luz apaga, a câmera corta e a casa comenta de manhã.
 4. Nada de marca, vinheta, bordão ou pessoa do BBB.
+
+## Reconstrução gráfica, 26 e 27/12 (branch `claude/project-thread-1meqmn`), versão 0.3.0
+
+Seis frentes na mesma cópia. Onde está cada coisa nova:
+
+| Frente | Onde |
+|---|---|
+| Personagens | rosto e boca em `view/avatar_body.gd`, fios em `view/avatar_groom.gd` e `reality_fios.gdshader`, roupa em `reality_wear*.gdshader` |
+| Animação | pés em `view/avatar_feet.gd`, jeito de cada um em `view/avatar_persona.gd`, emoção em `view/avatar_emotion.gd`, pares em `view/pair_motion.gd` |
+| Casa | `view/house_props.gd`, `view/house_kit.gd`, espelhos em `view/house_mirrors.gd`, marcas de uso em `view/house_marks.gd` |
+| Luz | `data/reality/luz/`, lida por `view/house_light.gd` e `reality_luz.gdshaderinc` |
+| Câmeras e cerimônias | `view/tv_director.gd`, `view/tv_camera.gd`, `view/sight.gd`, `ui/ceremony_view.gd` |
+| Desempenho | `ui/desempenho.gd` (F3 e F9), níveis em `data/graficos.json`, medidas em `tools/reality/medir_test.gd` |
+
+**Recalcular a luz** quando mudar parede, móvel grande, cor de superfície ou luminária:
+`godot --headless --path . -- --tool=reality/luz_exportar --out=/tmp/luz` e depois `python3 tools/reality/luz_assar.py /tmp/luz`
+(numpy, numba e embreex). Prova curta, sem tocar no jogo: `--raios=24 --voltas=2 --saida=/tmp/luz_prova`.
+
+**Regras de desempenho que a casa segue agora:**
+- As imagens da cena entram comprimidas (BC7, com mipmaps) pelos `.import` versionados. Imagem 3D nova precisa do seu
+  `.import` igual e de uma linha no `.gitignore`. O código usa a imagem direto se `Mats.pronta()` disser que sim.
+- Parede e móvel não fazem sombra pela malha visível: `house.gd` monta `SombraMoveis_X` e `SombraParedes_X`, uma malha só
+  por cômodo. Material novo que fura ou balança tem de cair no tipo 3 de `_tipo_de_sombra`.
+- Cômodo sem vidro para fora está em `SEM_SOL`: o móvel dele não entra na sombra do sol. Abriu janela, tire a letra dali.
+- A grama vem em canteiros, com folha simples depois de 13 m.
+- `sight.gd` testa a visão contra `house.vista`, uma versão com até 5 cm de erro.
+
+**Sem placa de vídeo, a memória engana.** Cada programa de desenho ocupa uns 20 MB no processador, e 20 pessoas pedem de
+300 a 500. O jogo em si ocupa menos de 1 GB de memória de vídeo. Para contar chamadas sem estourar:
+`medir_test --parte=cameras --part=20 --niveis=alta --efeitos=0`. Não existe FPS que valha na nuvem.
+
+**Falta:** medir no PC do Eduardo (F9), abrir o `.exe` num Windows de verdade (o wine 9 da nuvem quebra até com o modelo
+vazio do Godot) e ver em foto os níveis Ultra e Cinematográfico com a casa cheia.
 
 ## O que o Eduardo pediu, nas palavras dele
 
@@ -30,7 +63,7 @@ Branch `claude/work-day-reality`, que sai de `codex/work-day-visuais` (PR #246, 
 
 ## Como testar
 
-Cada push nesta branch que mexa em `work-day/**` ou nos arquivos `vigiados*.yml` dispara
+Cada push na branch `claude/work-day-reality` (só nela; nas outras, dispare à mão) que mexa em `work-day/**` ou nos arquivos `vigiados*.yml` dispara
 `.github/workflows/vigiados.yml`. **Um push novo cancela a rodada anterior.** Os resultados voltam em branches sem código,
 sempre reescritos:
 
