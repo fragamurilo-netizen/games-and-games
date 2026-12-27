@@ -31,7 +31,7 @@ o foco pode ficar num ponto e a abertura é dosada por plano. "Tremor da câmera
 As provas continuam pedindo sons pelo nome geral (`Sfx.play("soco")`). `som/identidade.gd` troca o pedido pelo material, pela força
 e pelo lugar daquele esporte, em camadas com atraso próprio; `som/continuo.gd` cuida do que não para (pneu por piso, corrente, catraca,
 vento no rosto, roda e trilho do skate, pano da vela, tubo da onda, deslizada no saibro) a partir da velocidade de verdade. Câmera debaixo
-d'água abafa o mundo de cima e abre bolhas e ronco (`Mesa.submersa`). São 144 sons novos em cerca de 420 gravações.
+d'água abafa o mundo de cima e abre bolhas e ronco (`Mesa.submersa`). São 184 sons novos em 495 gravações.
 
 - Som novo: uma função em `tools/content/sons/materiais.py` e uma linha no esporte, em `identidade.gd`.
 - `bash tools/run.sh identidade_test` joga 30 s de 68 provas e lista o que tocou em cada uma; falha se faltar gravação.
