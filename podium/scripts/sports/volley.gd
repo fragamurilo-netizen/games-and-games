@@ -17,7 +17,6 @@ var NET := 2.43
 var HC := 3.15                     # altura do ataque
 var M: Array = [[], []]
 var ball: MeshInstance3D
-var trail: Trail
 var st := "saque"
 var st_t := 0.0
 var server := 0
@@ -189,8 +188,6 @@ func _setup() -> void:
 	ball = Gear.ball("praia" if beach else "volei", 1.12)
 	add_child(ball)
 	ball.position = bp
-	trail = Trail.new(0.07, Color(1, 1, 0.85, 0.45), 16)
-	add_child(trail)
 	dust = Fx.burst(self, "poeira" if not beach else "terra", 26)
 	mark = _floor_mark(1.5, Hud.GOLD, 1.0)
 	drop = _floor_mark(1.7, Hud.TEAL, 0.0)
@@ -520,8 +517,6 @@ func _new_point() -> void:
 	press_t = -9.0
 	ring_u = -1.0
 	slow = 1.0
-	if trail:
-		trail.clear()
 	srv = rot[server] % 2 if beach else int(SEQ[rot[server] % 6])
 	last = server
 	grade = ""
@@ -650,8 +645,6 @@ func _launch(p0: Vector3, p1: Vector3, T: float, g := 9.8, w := 0.0) -> void:
 	var f := Voo.para(_ball_type(), p0, p1, T, top, w * 12.0)
 	fl = {"p0": p0, "v": f.V[0], "g": g, "T": T, "w": w, "wk": 1.0, "voo": f}
 	tb = 0.0
-	if trail:
-		trail.clear()
 
 
 ## Voo que já tem a velocidade de saída: rebote no bloqueio, resvalo na fita.
@@ -852,8 +845,6 @@ func _tick(dt: float) -> void:
 	var spin := _spin() if not st in ["tempo", "desafio"] else Vector3.ZERO
 	if spin.length_squared() > 0.0001:
 		ball.rotate(spin.normalized(), dt * spin.length())
-	if not st in ["saque", "tempo", "desafio"]:
-		trail.push(bp, cam.position)
 	_cams()
 
 
@@ -1853,8 +1844,6 @@ func _rebound(v: Vector3) -> float:
 	_loose(bp, v, maxf(T, 0.01))
 	T = float(fl["T"])
 	tb = 0.0
-	if trail:
-		trail.clear()
 	return T
 
 

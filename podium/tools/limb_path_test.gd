@@ -31,7 +31,6 @@ func _ready() -> void:
 func _throw(a: Athlete, hz: int) -> void:
 	var sport := Throws.new()
 	a.play_keys(sport._release_keys(a), {"blend": 0.0})
-	sport.trail.free()
 	sport.free()
 	var dt := 1.0 / hz
 	a.advance(dt)

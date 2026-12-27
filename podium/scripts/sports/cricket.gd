@@ -329,7 +329,6 @@ func _reset_ball() -> void:
 	bowled_end = false
 	lt = 0.0
 	menu_dir = Vector2.ZERO
-	trail.clear()
 
 
 # ------------------------------------------------------------------ laço
@@ -476,7 +475,6 @@ func _release() -> void:
 	pit.merge({"T1": T1, "v": v, "a": ac, "P": P1, "v2": v2, "tk": tk, "kmh": spd * 3.6, "F": (T1 + (P1.x - HX) / absf(v2.x)) * tk}, true)
 	pt_t = 0.0
 	st = "voo"
-	trail.clear()
 	Sfx.play("vento_passa", 0.25, 1.4)
 	if noball:
 		hud.say("BOLA IRREGULAR", "Pisou além da linha: +1 e a próxima é livre", Hud.TEAL if ours() else Hud.CORAL, 1.3)
@@ -525,7 +523,6 @@ func _flight(dt: float) -> void:
 	pt_t += dt
 	var F: float = pit["F"]
 	_put_ball(ball_at(pt_t), 14.0)
-	trail.push(bp, cam.global_position)
 	var tq := float(pit["T1"]) * float(pit["tk"])
 	if a0 < tq and pt_t >= tq:
 		Sfx.play("quique", 0.6, 1.1)
@@ -735,7 +732,6 @@ func _contact() -> void:
 	st = "vivo"
 	run["s"] = 0.0 if b == "x" else 0.10         # o parceiro já saiu da linha e o batedor vem no embalo do golpe
 	holder = null
-	trail.clear()
 	Sfx.play("taco", lerpf(0.4, 1.0, q), 0.85)
 	cam.shake = maxf(cam.shake, 0.08 + q * 0.2)
 	note("rebatida %s v=%.0f el=%.0f az=%.0f q=%.2f e=%.2f" % [b, sp, el, az, q, e])
@@ -946,7 +942,6 @@ func _dead_step(dt: float) -> void:
 	elif bound:
 		lt += dt
 		_put_ball(at(lt), 9.0)
-		trail.push(bp, cam.global_position)
 	elif not pit.is_empty() and bowled_end == false and sw.is_empty():
 		pass
 	if out_who < 0 and not bound:

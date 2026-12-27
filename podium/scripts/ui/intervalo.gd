@@ -44,7 +44,6 @@ func begin(s: Node, k: int, rules: Dictionary) -> void:
 	_visible = s.ball.visible
 	s.cam.locked = true
 	s.ball.visible = false
-	s.trail.clear()
 	s.hud.clear_msgs()
 	s.st = "intervalo"
 	s.st_t = 0.0

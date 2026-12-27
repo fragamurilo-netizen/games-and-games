@@ -78,7 +78,8 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoe
 	var out: Array = []
 	for i in n:
 		var q := Person.create(p["pais"], sexos[i] if i < sexos.size() else p["sexo"], tipo, rng,
-			str(p.get("modalidade", "")), str(p.get("prova_id", "")))
+			str(p.get("modalidade", "")), str(p.get("prova_id", "")),
+			Person.Physique.posto(mod, str(funcoes[i]) if i < funcoes.size() else "", str(sexos[i] if i < sexos.size() else p["sexo"]) == "f"))
 		q["eu"] = p["eu"]
 		q["mundo"] = int(p.get("mundo", 1))
 		q["forca"] = p.get("forca_base", p["forca"])

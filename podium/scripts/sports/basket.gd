@@ -670,7 +670,6 @@ func _after_pose(dt: float) -> void:
 	var anda := (q - ball.position) * Vector3(1, 0, 1)
 	bp = q
 	ball.position = q
-	trail.clear()
 	if m.a.bola_maos.x + m.a.bola_maos.y < 0.2:
 		ball.rotate(Vector3.UP.cross(Vector3(sin(m.yaw), 0, cos(m.yaw))), dt * 6.0 + anda.length() * 2.0)
 
@@ -1154,7 +1153,6 @@ func _ft_next() -> void:
 	shot = {}
 	pend = {}
 	charge = -1.0
-	trail.clear()
 	m.release()
 	m.data.erase("gather")
 	m.data.erase("quica")

@@ -115,6 +115,7 @@ static func _comeca(s: TeamSport, m: Mover, tipo: String, c: Vector3, rumo: Vect
 	s._stat({"voleio": "voleios", "tesoura": "voleios", "bicicleta": "bicicletas"}[tipo], int(m.data["s"]))
 	s.gain(m)
 	m.data.erase("first_touch")
+	m.data.erase("mata")
 	m.data["alto_lance"] = {"tipo": tipo, "voo": voo, "t": 0.0, "tt": tt, "de": m.p, "ate": Vector3(alvo.x, 0, alvo.z), "yaw0": m.yaw, "yaw": yaw,
 		"sg": sg, "local": local * k, "rumo": rumo, "c": c}
 	m.act(keys)

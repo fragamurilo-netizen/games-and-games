@@ -256,7 +256,7 @@ static func _palette(base: String, rng: RandomNumberGenerator) -> Dictionary:
 
 
 ## Um atleta novo. tipo é a chave de BODIES; forte, a chave do esporte nos "fortes" do país.
-static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGenerator, forte := "", event_id := "") -> Dictionary:
+static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGenerator, forte := "", event_id := "", posto := 0.0) -> Dictionary:
 	var c := country(cod)
 	var total := 0.0
 	for k: String in c["gente"]:
@@ -304,7 +304,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	for gn: String in GENES_BODY:
 		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.28), -0.7, 0.7), 0.01)
 	var key := Physique.discipline(forte, event_id)
-	altura = Physique.stature(key, sexo == "f", altura + ra.randfn(0.0, 0.05), bt)
+	altura = clampf(Physique.stature(key, sexo == "f", altura + ra.randfn(0.0, 0.05), bt) + posto, 1.50, 2.18)
 	idade = clampi(idade + int(round(ra.randfn(0.0, 2.6))), 18, 39)
 	var style_rng := RandomNumberGenerator.new()
 	style_rng.seed = sem + 81071

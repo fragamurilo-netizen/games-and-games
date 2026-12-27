@@ -277,7 +277,6 @@ func _reset_play() -> void:
 	pend = {}
 	take = {}
 	barred = {}
-	trail.clear()
 	for r: Dictionary in R:
 		r["start"] = r["goal"]
 		r["s"] = float(r["goal"])
@@ -433,7 +432,6 @@ func _release() -> void:
 	pit["kmh"] = spd * 3.6
 	pt_t = 0.0
 	st = "voo"
-	trail.clear()
 	Sfx.play("vento_passa", 0.25, 1.4)
 	if not ours():
 		_ai_swing()
@@ -451,7 +449,6 @@ func _flight(dt: float) -> void:
 	pt_t += dt
 	var F: float = pit["F"]
 	_put_ball(ball_at(pt_t), 14.0)
-	trail.push(bp, cam.global_position)
 	if ours():
 		cur = (cur + Ctl.dir * dt * 1.15).clamp(Vector2(-0.45, 0.35), Vector2(0.45, 1.25))
 		if sw.is_empty() and pt_t > 0.05 and (Ctl.hit("a") or Ctl.hit("b")):
@@ -543,7 +540,6 @@ func _contact() -> void:
 	play_done = 0.0
 	st = "vivo"
 	holder = null
-	trail.clear()
 	Sfx.play("taco", lerpf(0.5, 1.0, q), 1.0 if not soft else 1.25)
 	cam.shake = maxf(cam.shake, 0.12 + q * 0.25)
 	note("rebatida v=%.0f ang=%.0f lado=%.0f q=%.2f %s" % [ev_, la, sp, q, "falta" if foul else ""])
