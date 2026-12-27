@@ -4,7 +4,7 @@ extends Node
 ## Cada gesto é disparado do mesmo jeito que o esporte dispara (mesmo clipe ou trilha, mesma velocidade e tempo do
 ## contato). Os instantes vão de "t0" a "t1" do gesto; a bola (quando há) fica no ponto do contato.
 ## A linha amarela do quadro é o instante do contato.
-## --q=0 usa céu liso e qualidade baixa: 56 quadros em meio minuto sem placa de vídeo, em vez de quatro minutos.
+## --q=0 usa céu liso e qualidade baixa: 54 quadros em 40 s sem placa de vídeo, em vez de quatro minutos.
 
 const SPEC := {"sexo": "m", "altura": 1.84, "musculo": 0.8, "gordura": 0.25, "cabelo": "curto2", "pele": "#b87a50"}
 const KIT := {"top_sleeve": -1.0, "top_hem": -0.3, "top_col": Color("#0a8f3c"), "bot_leg": 0.3, "bot_col": Color("#1540a0"), "sock": 0.15}
@@ -37,9 +37,7 @@ func _ready() -> void:
 	fm.albedo_color = Color("#4f7a3a")
 	fl.material_override = fm
 	w.add_child(fl)
-	var quem := SPEC.duplicate()
-	quem["cabelo"] = str(args.get("cabelo", SPEC["cabelo"]))
-	built = AthleteBody.build(quem)
+	built = AthleteBody.build(SPEC)
 	ball = MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.11
@@ -147,11 +145,8 @@ func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -
 		var side := Vector3(0.25, 0.25, 1.0).normalized() if d.has("frente") else (Vector3(lado, 0.0, 0.12) if d.has("perfil") else Vector3(0.92 * lado, 0.0, 0.42))
 		cam.global_position = hp + side * dist + Vector3(0, 0.25, 0)
 		cam.look_at(hp)
-		var tq := Time.get_ticks_msec()
 		for i in 2:
 			await get_tree().process_frame
-		if OS.has_environment("TEMPO"):
-			print(k, " desenho ", Time.get_ticks_msec() - tq)
 		if OS.has_environment("DBG"):
 			print("foto ", want, " clip ", a.clip, " ", snappedf(a.clip_t, 0.01), " mao ", a.bone_pos(8), " esq ", a.sk.get_bone_global_pose(8).origin)
 		var img := get_viewport().get_texture().get_image()
@@ -171,7 +166,7 @@ func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -
 		(st["u"] as Node3D).visible = false
 		(st["g"] as Node).free()
 	await get_tree().process_frame
-	print(g, ": ", frames, " quadros, ", Time.get_ticks_msec(), " ms")
+	print(g, ": ", frames, " quadros")
 	return shots
 
 
