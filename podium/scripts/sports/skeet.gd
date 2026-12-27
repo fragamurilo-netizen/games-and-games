@@ -77,6 +77,7 @@ func _setup() -> void:
 		var g := Gear.gun("skeet")
 		ath[i].add_child(g)
 		guns.append(g)
+		Protecao.tiro(ath[i], true, Person.col(str(people[i]["pais"]), 0))
 	fx = Fx.burst(self, "prato", 40)
 	ump = Cast.make(PropsLutas.ref_person(int(rng.seed % 97)), "arbitro")
 	add_child(ump)

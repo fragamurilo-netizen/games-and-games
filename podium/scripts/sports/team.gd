@@ -1359,6 +1359,16 @@ func _apart(dt: float) -> void:
 			var b: Mover = all[j]
 			var dx := a.p.x - b.p.x
 			var z := a.p.z - b.p.z
+			if kind == "polo" and a != own and b != own and dx * dx + z * z < 4.0 and (a.v.length() > 0.8 or b.v.length() > 0.8):
+				# quem nada está deitado: conta o corpo inteiro, da cabeça aos joelhos, e não só o quadril
+				var fa := a.v.normalized() if a.v.length() > 0.8 else Vector3.ZERO
+				var fb := b.v.normalized() if b.v.length() > 0.8 else Vector3.ZERO
+				var perto := Geometry3D.get_closest_points_between_segments(a.p + fa * 0.40, a.p - fa * 0.70 + Vector3(0.001, 0, 0), b.p + fb * 0.40, b.p - fb * 0.70 + Vector3(0.001, 0, 0))
+				var sep := perto[0] - perto[1]
+				if sep.length_squared() > 1e-4:
+					var folga := sep.length() + R - 0.62
+					dx = sep.x / sep.length() * folga
+					z = sep.z / sep.length() * folga
 			var q := dx * dx + z * z
 			if q >= R * R or b.air() or b.freeze:
 				continue

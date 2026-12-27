@@ -78,6 +78,7 @@ func _setup() -> void:
 	_field()
 	for i in ath.size():
 		_give_bow(i)
+		Protecao.arqueiro(ath[i], Person.col(str(people[i]["pais"]), 0))
 	_seat_all()
 
 

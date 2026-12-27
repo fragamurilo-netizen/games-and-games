@@ -33,6 +33,7 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 ### Equipamento de proteção e polo aquático
 - O **goleiro de hóquei** entra com capacete de grade, colar, caneleiras largas de espuma, bota de espuma e placas nas mãos, e leva o taco numa mão só. No **lacrosse**, os homens usam capacete, luvas acolchoadas e cotoveleiras; as mulheres, óculos de grade; quem fica no gol ganha colar e caneleira. No mergulho, taco e bastão vão junto com a mão. O **goleiro do handebol** joga de calça comprida e sem luvas.
 - **Taekwondo** com protetor de cabeça de espuma, colete amarrado nas costas por cima do dobok, luvas e meias com sensor. **Colete salva-vidas** de espuma na canoagem e na vela. No **beisebol**, o receptor usa máscara inteiriça, peitoral e caneleiras de três conchas; no **críquete**, o rebatedor usa caneleiras de gomos com rolos no joelho. O colete é medido no tronco de cada atleta e dobra com a coluna.
+- **Tiro com arco** com protetor de peito em tela, braçadeira, dedeira e aljava. **Tiro esportivo** com abafador, armação de íris e tapa-olho; no skeet, óculos de lente larga e boné.
 - No **polo aquático** quem boia fica com o queixo na linha d'água. Antes a cabeça ficava submersa.
 
 ### Atletismo

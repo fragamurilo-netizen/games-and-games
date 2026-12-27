@@ -76,6 +76,7 @@ func _setup() -> void:
 		var g := Gear.gun(kind, Person.col(str(people[i]["pais"]), 0))
 		ath[i].add_child(g)
 		guns.append(g)
+		Protecao.tiro(ath[i], false, Person.col(str(people[i]["pais"]), 0))
 		alive.append(true)
 		r_fire.append(-1.0)
 		r_hit.append(Vector2.ZERO)

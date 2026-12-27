@@ -34,6 +34,10 @@ func _ready() -> void:
 		elif kit == "cricket":
 			Gear.helmet(r, "cricket", r.kit["top_col"])
 			Gear.leg_pads(r)
+		elif tipo in ["pistola", "carabina", "skeet"]:
+			Protecao.tiro(r, tipo == "skeet", r.kit["top_col"])
+		elif str(ev.get("script", "")) == "archery":
+			Protecao.arqueiro(r, r.kit["top_col2"])
 		elif tipo not in ["hoquei", "lacrosse", "handebol"]:
 			Gear.preview_kit(r, kit)
 		var m := Mover.new(r, Vector3.ZERO, 0.0)

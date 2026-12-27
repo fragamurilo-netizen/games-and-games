@@ -7,6 +7,8 @@ extends RefCounted
 ## O goleiro do handebol joga de calça comprida e mão nua: isso é só uniforme (Kits).
 
 const Bn := preload("res://scripts/athlete/bones.gd")
+const VOLTA := 44                          # medida do tronco: ângulos por volta e linhas de altura
+const ALTO := 26
 const GRAFITE := Color("#1b1e26")
 const ACO := Color("#c9ced8")
 
@@ -425,6 +427,56 @@ static func perneiras_criquete(a: Athlete, c: Color) -> Array:
 	return out
 
 
+## Tiro esportivo: abafador nos dois ouvidos e, na mira de pistola e carabina, a armação com íris no olho direito, tapa-olho no
+## esquerdo e abas laterais. No prato, óculos de lente larga e boné.
+static func tiro(a: Athlete, prato: bool, c: Color) -> void:
+	if a.has_meta("protecao"):
+		return
+	a.set_meta("protecao", true)
+	var hd: Vector3 = a.gp[Bn.CABECA]
+	var top := a.height() - hd.y
+	var copa: Vector3 = a.body["L"].get("copa", Vector3(0.50 * top, top * 0.52, -0.02))
+	var r := maxf(copa.x, 0.074 * a.height() / 1.78)
+	var ol: Vector3 = (a.gp[Bn.OLHO_E] as Vector3) - hd
+	var k := absf(ol.x) / 0.032
+	var orelha := Vector3(r * 1.03, ol.y - 0.012 * k, ol.z - 0.088 * k)
+	var b := Build.new()
+	b.color(GRAFITE, 0.55)
+	var arco: Array = []
+	for i in 15:
+		var g := PI * i / 14.0
+		var sobe := (0.030 if prato else 0.012) * sin(g)          # com boné, a haste passa por cima da copa
+		arco.append(Vector3(cos(g) * (orelha.x + 0.010 + sobe * 0.7 * sin(g)), orelha.y + 0.020 + sin(g) * (top - orelha.y - 0.020) + sobe, orelha.z + 0.004 * sin(g)))
+	b.tube(arco, 0.0055, 7)
+	for s: float in [-1.0, 1.0]:
+		b.color(c, 0.40)
+		b.ball(Vector3(s * (orelha.x + 0.014), orelha.y, orelha.z), 0.034 * k, 18, Vector3(0.58, 1.12, 0.92))
+		b.color(GRAFITE, 0.80).mat("espuma")
+		b.ring(Vector3(s * (orelha.x + 0.002), orelha.y, orelha.z), 0.027 * k, 0.0095, Vector3(1, 0, 0), 20, 8)
+	if prato:
+		a.attach(Bn.CABECA, b.node())
+		Gear.glasses(a, GRAFITE, Color("#b85a14"))
+		Gear.helmet(a, "bone", c)
+		return
+	var z := ol.z + 0.021 * k
+	b.color(ACO, 0.3).mat("metal")
+	var alto := ol.y + 0.024 * k
+	b.tube([Vector3(-0.060 * k, alto, z - 0.012 * k), Vector3(-0.034 * k, alto + 0.001, z), Vector3(0, alto - 0.002, z + 0.005 * k), Vector3(0.034 * k, alto + 0.001, z), Vector3(0.060 * k, alto, z - 0.012 * k)], 0.0016, 5)
+	for s: float in [-1.0, 1.0]:
+		b.tube([Vector3(s * 0.060 * k, alto, z - 0.012 * k), Vector3(s * maxf(0.076 * k, r * 0.98), alto - 0.006 * k, ol.z - 0.040 * k), Vector3(s * r * 1.02, alto - 0.014 * k, ol.z - 0.080 * k)], 0.0014, 5)
+		b.tube([Vector3(s * 0.007 * k, alto - 0.001, z + 0.004 * k), Vector3(s * 0.0085 * k, ol.y + 0.002, z - 0.002)], 0.0012, 4)
+	# olho direito (lado -x): anel da íris e haste
+	var d := Vector3(-ol.x, ol.y, z + 0.004)
+	b.tube([d + Vector3(0, 0.021 * k, 0), Vector3(d.x, alto, z)], 0.0016, 5)
+	b.color(GRAFITE, 0.45)
+	b.ring(d, 0.0165 * k, 0.0030, Vector3(0, 0, 1), 22, 6)
+	b.ring(d + Vector3(0, 0, 0.003), 0.0095 * k, 0.0062, Vector3(0, 0, 1), 20, 5)
+	b.box(Vector3(-0.057 * k, ol.y + 0.002, z - 0.016 * k), Vector3(0.0016, 0.034, 0.040) * k, Basis(Vector3.UP, 0.22))
+	b.color(Color("#e8eaee"), 0.6)
+	b.box(Vector3(ol.x, ol.y, z + 0.002), Vector3(0.036, 0.040, 0.0016) * k)
+	a.attach(Bn.CABECA, b.node())
+
+
 ## Colar de espuma do goleiro, apoiado na base do pescoço.
 static func colar(a: Athlete) -> void:
 	var pe: Vector3 = a.gp[Bn.PESCOCO]
@@ -600,21 +652,10 @@ static func caneleira(a: Athlete, s: int, c: Color) -> void:
 	a.attach(osso, b.node())
 
 
-## Colete vestido por cima do uniforme: medido no tronco já com o pano, convexo como espuma e preso à coluna e ao peito, para dobrar
-## junto com o corpo. tipo: "hogu" (taekwondo), "flutua" (canoagem e vela) ou "receptor" (só a frente, com tiras cruzadas atrás).
-static func colete(a: Athlete, c: Color, tipo := "flutua") -> MeshInstance3D:
-	const VOLTA := 44
-	const ALTO := 26
-	var L: Dictionary = a.body["L"]
+## Mede o tronco já com o uniforme, entre as alturas y0 e y1: raio convexo por ângulo, peso de raiz, coluna e peito por linha e o
+## lombo dos ombros por onde passam as alças.
+static func _mede(a: Athlete, y0: float, y1: float, cz: float) -> Dictionary:
 	var k := a.height() / 1.78
-	var base := float(L["crotch"])
-	var tronco := float(L["torso"])
-	var t0: float = {"hogu": 0.275, "receptor": 0.10}.get(tipo, 0.20)
-	var t1: float = {"hogu": 0.80, "receptor": 0.88}.get(tipo, 0.82)
-	var lado: float = {"hogu": 0.60, "receptor": 0.58}.get(tipo, 0.56)      # altura da cava
-	var y0 := base + t0 * tronco
-	var y1 := base + t1 * tronco
-	var cz := ((a.gp[Bn.RAIZ] as Vector3).z + (a.gp[Bn.PEITO] as Vector3).z) * 0.5
 	var raio := PackedFloat32Array()
 	raio.resize(VOLTA * (ALTO + 1))
 	var peso := PackedVector3Array()           # raiz, coluna e peito, por linha
@@ -682,6 +723,27 @@ static func colete(a: Athlete, c: Color, tipo := "flutua") -> MeshInstance3D:
 		for j in range(1, ALTO):
 			liso[j] = (peso[j - 1] + peso[j] * 2.0 + peso[j + 1]) * 0.25
 		peso = liso
+	return {"raio": raio, "peso": peso, "ombro": ombro, "yc": yc}
+
+
+## Colete vestido por cima do uniforme: medido no tronco já com o pano, convexo como espuma e preso à coluna e ao peito, para dobrar
+## junto com o corpo. tipo: "hogu" (taekwondo), "flutua" (canoagem e vela) ou "receptor" (só a frente, com tiras cruzadas atrás).
+static func colete(a: Athlete, c: Color, tipo := "flutua") -> MeshInstance3D:
+	var L: Dictionary = a.body["L"]
+	var k := a.height() / 1.78
+	var base := float(L["crotch"])
+	var tronco := float(L["torso"])
+	var t0: float = {"hogu": 0.275, "receptor": 0.10}.get(tipo, 0.20)
+	var t1: float = {"hogu": 0.80, "receptor": 0.88}.get(tipo, 0.82)
+	var lado: float = {"hogu": 0.60, "receptor": 0.58}.get(tipo, 0.56)      # altura da cava
+	var y0 := base + t0 * tronco
+	var y1 := base + t1 * tronco
+	var cz := ((a.gp[Bn.RAIZ] as Vector3).z + (a.gp[Bn.PEITO] as Vector3).z) * 0.5
+	var med := _mede(a, y0, y1, cz)
+	var raio: PackedFloat32Array = med["raio"]
+	var peso: PackedVector3Array = med["peso"]
+	var ombro: Array = med["ombro"]
+	var yc: float = med["yc"]
 	var b := Build.new()
 	var escuro := c.darkened(0.45)
 	var claro := Color("#f2f3f6")
@@ -825,10 +887,132 @@ static func colete(a: Athlete, c: Color, tipo := "flutua") -> MeshInstance3D:
 				var r := raio[clampi(roundi(u * ALTO), 0, ALTO) * VOLTA + i] + 0.008
 				meia.append(Vector3(cos(g) * r, lerpf(y0, y1, u), cz + sin(g) * r))
 			b.tube(meia, 0.0085, 6)
-	return _pele(a, b, func(p: Vector3) -> Vector3:
+	return _pele(a, b, _pesos(peso, y0, y1))
+
+
+static func _pesos(peso: PackedVector3Array, y0: float, y1: float) -> Callable:
+	return func(p: Vector3) -> Vector3:
 		var f := clampf((p.y - y0) / (y1 - y0), 0.0, 1.0) * ALTO
 		var j0 := mini(int(f), ALTO - 1)
-		return peso[j0].lerp(peso[j0 + 1], f - j0))
+		return peso[j0].lerp(peso[j0 + 1], f - j0)
+
+
+## Arqueiro destro: protetor de peito em tela do lado do arco, braçadeira no antebraço esquerdo, dedeira de couro na mão da corda e
+## aljava com flechas no quadril.
+static func arqueiro(a: Athlete, c: Color) -> void:
+	if a.has_meta("protecao"):
+		return
+	a.set_meta("protecao", true)
+	var L: Dictionary = a.body["L"]
+	var k := a.height() / 1.78
+	var y0 := float(L["crotch"]) + 0.20 * float(L["torso"])
+	var y1 := float(L["crotch"]) + 0.88 * float(L["torso"])
+	var cz := ((a.gp[Bn.RAIZ] as Vector3).z + (a.gp[Bn.PEITO] as Vector3).z) * 0.5
+	var med := _mede(a, y0, y1, cz)
+	var raio: PackedFloat32Array = med["raio"]
+	var ponto := func(g: float, u: float, fora: float) -> Vector3:
+		var fj := clampf(u, 0.0, 1.0) * ALTO
+		var j0 := mini(int(fj), ALTO - 1)
+		var fi := fposmod(g / TAU * VOLTA, VOLTA)
+		var i0 := int(fi) % VOLTA
+		var i1 := (i0 + 1) % VOLTA
+		var r := lerpf(lerpf(raio[j0 * VOLTA + i0], raio[j0 * VOLTA + i1], fi - floorf(fi)), lerpf(raio[(j0 + 1) * VOLTA + i0], raio[(j0 + 1) * VOLTA + i1], fi - floorf(fi)), fj - j0) + fora
+		return Vector3(cos(g) * r, lerpf(y0, y1, u), cz + sin(g) * r)
+	var b := Build.new()
+	# painel triangular: do meio do peito até debaixo do braço do arco
+	b.color(c, 0.75).mat("tela")
+	const NU := 12
+	const NG := 12
+	var P: Array = []
+	for j in NU + 1:
+		var u := lerpf(0.50, 0.94, j / float(NU))
+		var f := j / float(NU)
+		var g0 := lerpf(0.62, 0.30, smoothstep(0.0, 0.5, f)) if f < 0.5 else lerpf(0.30, 0.92, smoothstep(0.5, 1.0, f))
+		var g1 := lerpf(1.10, 1.84, smoothstep(0.0, 0.55, f)) if f < 0.55 else lerpf(1.84, 1.20, smoothstep(0.55, 1.0, f))
+		var fila: Array = []
+		for i in NG + 1:
+			fila.append(ponto.call(lerpf(g0, g1, i / float(NG)), u, 0.0065))
+		P.append(fila)
+	for j in NU:
+		for i in NG:
+			var q: Array = [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]]
+			var n := ((q[0] as Vector3) + (q[2] as Vector3)) * 0.5 - Vector3(0, ((q[0] as Vector3).y + (q[2] as Vector3).y) * 0.5, cz)
+			n = n.normalized()
+			b._trin(q[0], n, q[1], n, q[2], n)
+			b._trin(q[0], n, q[2], n, q[3], n)
+	var borda: Array = []
+	for i in NG + 1:
+		borda.append(P[0][i])
+	for j in range(1, NU + 1):
+		borda.append(P[j][NG])
+	for i in range(NG - 1, -1, -1):
+		borda.append(P[NU][i])
+	for j in range(NU - 1, 0, -1):
+		borda.append(P[j][0])
+	b.color(GRAFITE, 0.7).mat("tecido")
+	b.tube(borda, 0.0030, 6, true)
+	# tira: do canto de cima passa pelo ombro direito, e de baixo do braço dá a volta nas costas
+	var volta: Array = []
+	for i in 19:
+		volta.append(ponto.call(lerpf(0.45, 0.45 - PI - 0.95, i / 18.0), lerpf(0.66, 0.72, i / 18.0), 0.0055))
+	b.tube(volta, 0.0052, 6)
+	var ombro: PackedFloat32Array = med["ombro"][1]
+	var alca: Array = [ponto.call(1.35, 0.90, 0.0065)]
+	for h in range(2, 11):
+		var r := maxf(ombro[h], maxf(ombro[h - 1], ombro[h + 1]))
+		if r > 0.0:
+			var f := PI * h / 12.0
+			alca.append(Vector3(-0.088 * k, float(med["yc"]) + sin(f) * (r - 0.012 * k), cz + cos(f) * (r - 0.004)))
+	alca.append(ponto.call(-PI * 0.62, 0.70, 0.0055))
+	b.tube(alca, 0.0052, 6)
+	# cinto e aljava no quadril direito
+	var cinto: Array = []
+	for i in VOLTA:
+		cinto.append(ponto.call(TAU * i / VOLTA, 0.05, 0.004))
+	for dy: float in [-0.010, 0.0, 0.010]:
+		b.tube(cinto.map(func(q: Vector3) -> Vector3: return q + Vector3(0, dy, 0)), 0.0060, 6, true)
+	_pele(a, b, _pesos(med["peso"], y0, y1))
+	b = Build.new()
+	var boca: Vector3 = (ponto.call(PI - 0.18, 0.05, 0.046) as Vector3) - (a.gp[Bn.RAIZ] as Vector3)
+	var eixo := Vector3(-0.10, -1.0, -0.30).normalized()
+	b.color(c.darkened(0.25), 0.55).mat("couro")
+	b.tube([boca, boca + eixo * 0.20 * k, boca + eixo * 0.42 * k], [0.044, 0.041, 0.034], 16)
+	b.color(GRAFITE, 0.6).mat("couro")
+	b.ring(boca, 0.0445, 0.0045, eixo, 20, 6)
+	b.ring(boca + eixo * 0.30 * k, 0.0400, 0.0040, eixo, 20, 6)
+	var lado := eixo.cross(Vector3.FORWARD).normalized()
+	var fr := eixo.cross(lado).normalized()
+	for i in 5:
+		var p := boca + (lado * cos(i * 1.26) + fr * sin(i * 1.26)) * 0.022
+		b.color(Color("#20242c"), 0.4)
+		b.cyl(p, p - eixo * 0.30 * k, 0.0026, 7)
+		b.color([Color("#ffd23d"), Color("#ff5a4e"), Color("#17c3b2")][i % 3], 0.6)
+		for w in 3:
+			var d := (lado * cos(w * 2.094 + i) + fr * sin(w * 2.094 + i)) * 0.0085
+			b.box(p - eixo * 0.262 * k + d, Vector3(0.0012, 0.045, 0.011), Basis(Quaternion(Vector3.UP, -eixo)) * Basis(Vector3.UP, -(w * 2.094 + i)))
+		b.color(Color("#f2f3f6"), 0.4)
+		b.cyl(p - eixo * 0.30 * k, p - eixo * 0.312 * k, 0.0034, 7)
+	a.attach(Bn.RAIZ, b.node())
+	# braçadeira por dentro do antebraço do arco
+	var an: Vector3 = (a.gp[Bn.MAO_E] as Vector3) - (a.gp[Bn.ANTEBRACO_E] as Vector3)
+	var dir := an.normalized()
+	b = Build.new()
+	var dentro := Vector3(0, 0, 1).slide(dir).normalized()
+	b.at(Transform3D(Basis(dir.cross(dentro), -dir, dentro), Vector3.ZERO))
+	b.color(c, 0.42).mat("vinil")
+	_almofada(b, Vector3(0, -0.055 * k, 0.040 * k), Vector3(0, -0.200 * k, 0.031 * k), 0.026 * k, 0.021 * k, 0.0060, 0.0055, 0.6)
+	b.color(GRAFITE, 0.8).mat("tecido")
+	for h: float in [0.075, 0.175]:
+		b.ring(Vector3(0, -h * k, 0), (0.0430 - 0.065 * h) * k, 0.0040, Vector3.UP, 18, 5)
+	a.attach(Bn.ANTEBRACO_E, b.node())
+	# dedeira na mão da corda
+	b = Build.new()
+	b.at(_mao(a, 1))
+	b.color(Color("#7a4a26"), 0.7).mat("couro")
+	_almofada(b, Vector3(0.012, 0.070, -0.015) * k, Vector3(0.010, 0.138, -0.013) * k, 0.030 * k, 0.026 * k, 0.0045, 0.0040, 0.5)
+	b.color(ACO, 0.3).mat("metal")
+	b.box(Vector3(0.012, 0.062, -0.021) * k, Vector3(0.050, 0.014, 0.004) * k)
+	a.attach(Bn.MAO_D, b.node())
 
 
 ## Peça de vestir: a malha do Build ganha os pesos de raiz, coluna e peito e dobra com o esqueleto.

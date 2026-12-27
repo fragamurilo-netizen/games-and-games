@@ -161,7 +161,12 @@ static func tune(e: Environment, open_air: bool) -> void:
 
 
 static func msaa_mode() -> int:
-	return MSAA[level] if reconstruction == 0 else Viewport.MSAA_DISABLED
+	if reconstruction != 0:
+		return Viewport.MSAA_DISABLED
+	# O Vulkan por software só tem 1 e 4 amostras: com 2 a profundidade chega zerada aos shaders e a água sai opaca.
+	if MSAA[level] == Viewport.MSAA_2X and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU:
+		return Viewport.MSAA_4X
+	return MSAA[level]
 
 
 static func _rescale(vp: Viewport) -> void:
