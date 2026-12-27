@@ -527,6 +527,8 @@ func _touch(i: int, r: Dictionary, h: float, slope: float) -> void:
 func _crash(i: int, why: String) -> void:
 	var r: Dictionary = run[i]
 	r["down"] = 1.7
+	r["fall_tilt"] = (r["n"] as Node3D).basis
+	r["fall_bike"] = (r["bike"] as Node3D).transform
 	r["ar"] = false
 	r["whip"] = 0.0
 	if draw_anim:
@@ -587,6 +589,9 @@ func _heat_over() -> void:
 			_arm()
 			for i in people.size():
 				_place(i, 0.0)
+			# Da chegada da semifinal ao portão da final, sem viajar pela pista.
+			_cams()
+			cam.cut(cam.pos, cam.at, cam.zoom)
 			return
 		hud.say("FORA DA FINAL", "Passam os quatro primeiros", Hud.CORAL, 2.0)
 	var rows: Array = []
@@ -622,8 +627,14 @@ func _place(i: int, dt: float) -> void:
 	var a := ath[i]
 	var bike: Node3D = r["bike"]
 	if float(r["down"]) > 0.0:
-		nd.transform = Transform3D(Basis(Vector3.UP, yaw), o)
-		bike.transform = Transform3D(Basis(Vector3.BACK, 1.45), Vector3(0.7, 0.15, 0.6))
+		var left := float(r["down"])
+		var start := 1.7 - left
+		var flat := Basis(Vector3.UP, yaw)
+		var fall := (r["fall_tilt"] as Basis).slerp(flat, smoothstep(0.0, 0.18, start))
+		nd.basis = B.slerp(fall, smoothstep(0.0, 0.48, left))
+		var side := Transform3D(Basis(Vector3.BACK, 1.45), Vector3(0.7, 0.15, 0.6))
+		var loose := (r["fall_bike"] as Transform3D).interpolate_with(side, smoothstep(0.0, 0.32, start))
+		bike.transform = Transform3D.IDENTITY.interpolate_with(loose, smoothstep(0.0, 0.68, left))
 		return
 	bike.transform = Transform3D(Basis(Vector3.UP, float(r["whip"]) * 0.9) * Basis(Vector3.BACK, float(r["whip"]) * 0.7), Vector3.ZERO)
 	var v := float(r["v"])

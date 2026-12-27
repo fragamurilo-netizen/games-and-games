@@ -49,6 +49,30 @@ var press := -9.0                   # último toque do jogador na defesa
 var barred := {}                    # defensor que errou -> até quando não tenta
 var pend := {}                      # arremesso saindo da mão
 var last_msg := ""
+var _new_delivery := false
+var _camera_side := 1.0
+
+
+## A defesa muda de formação com a bola morta. Troca de câmera no
+## mesmo quadro da reposição, até quando o lado que rebate não muda.
+func _delivery_camera(eye: Vector3, look: Vector3, lens: float) -> void:
+	if _new_delivery:
+		_camera_side *= -1.0
+		var side := (look - eye).cross(Vector3.UP).normalized()
+		cam.cut(eye + side * _camera_side * 1.30 + Vector3.UP * 0.60, look, lens + 4.0)
+		_new_delivery = false
+	elif cam.pos.distance_to(eye) > 3.0:
+		cam.cut(eye, look, lens)
+	cam.to(eye, look, lens, 6.0)
+
+
+## A apresentação já mostra cada defensor no posto da partida.
+func _show_field() -> void:
+	for m: Mover in D:
+		m.a.position = m.p
+		m.a.rotation.y = m.yaw
+	_put_ball(hand(D[0]))
+	_new_delivery = live
 
 
 func ours() -> bool:

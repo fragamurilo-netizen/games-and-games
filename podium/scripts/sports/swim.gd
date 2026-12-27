@@ -539,7 +539,10 @@ func _block(i: int, ready: bool) -> void:
 	var a := ath[i]
 	var h := a.hip_h / 0.95
 	if strokes[0] == "costas":
-		# dentro da água, mãos na barra
+		# Dentro da água, mãos na barra. A preparação mantém a mesma
+		# marionete, então a mudança de postura precisa de impulso próprio.
+		if ready and Sport.draw_anim:
+			a._snap(0.24)
 		a.position = Vector3(-24.65, Y, _lane_z(i))
 		a.rotation.y = -PI / 2
 		a.set_rig({"hip": Vector3(0, -0.12 if not ready else 0.12, -0.32), "rot": Vector3(-8 if not ready else 6, 0, 0), "spine": Vector3(12, 0, 0), "hl": Vector3(0.22, 0.5, 0.18), "hr": Vector3(-0.22, 0.5, 0.18), "hlp": Vector3(0.6, -1, 0), "hrp": Vector3(-0.6, -1, 0), "hlf": Vector3(0, 0.4, 1), "hrf": Vector3(0, 0.4, 1), "hln": Vector3(0, -1, 0.2), "hrn": Vector3(0, -1, 0.2),
@@ -686,7 +689,7 @@ func _swim(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	var mine := i == me
 	if r["mode"] == "fim":
-		_place(i)
+		_place(i, dt)
 		return
 	if r["mode"] == "bloco":
 		r["mt"] = float(r["mt"]) + dt
@@ -730,7 +733,10 @@ func _swim(i: int, dt: float) -> void:
 		if mine:
 			r["done"] = float(r["done"]) - float(r.get("toque", 0.0))
 		_touch(i)
-	_place(i)
+	if Sport.draw_anim and before != r["mode"] and r["mode"] in ["vira", "sub", "nado", "fim"]:
+		# Amortece a troca das braçadas sem atrasar o relógio da prova.
+		ath[i]._snap(0.42 if r["mode"] == "fim" else 0.20)
+	_place(i, dt)
 
 
 ## Parcial de 50 m.
@@ -919,7 +925,7 @@ func _touch(i: int) -> void:
 ## superfície antes do quadril, seguida pelo tronco e pelos pés.
 const FLIGHT_TIME := 0.62
 static func entry_height(u: float, hips: float, back: bool) -> float:
-	var start := 0.15 if back else 0.76+hips*0.69
+	var start := Y + 0.12 if back else 0.76 + hips * 0.69
 	var end := Y-0.22
 	return lerpf(start,end,u)+0.5*9.81*FLIGHT_TIME*FLIGHT_TIME*u*(1.0-u)
 
@@ -929,10 +935,12 @@ func _dive_anim(i: int) -> void:
 		return
 	var a := ath[i]
 	if strokes[0] == "costas":
-		a.play_keys([[0.0, {"rot": Vector3(-30, 180, 0), "al": Vector3(60, 30, 0), "ar": Vector3(60, 30, 0), "tl": Vector3(60, 5, 0), "kl": 60.0, "tr": Vector3(60, 5, 0), "kr": 60.0}],
-			[0.3, {"rot": Vector3(-80, 180, 0), "spine": Vector3(-28, 0, 0), "head": Vector3(-20, 0, 0), "al": Vector3(178, 10, 0), "ar": Vector3(178, 10, 0), "tl": Vector3(-6, 3, 0), "kl": 20.0, "tr": Vector3(-6, 3, 0), "kr": 20.0}],
-			[0.62, {"rot": Vector3(-108, 180, 0), "spine": Vector3(-10, 0, 0), "al": Vector3(178, -6, 0), "ar": Vector3(178, -6, 0), "tl": Vector3(4, 2, 0), "kl": 6.0, "tr": Vector3(4, 2, 0), "kr": 6.0}]], {"blend": 0.08})
-		a.rotation.y = PI / 2
+		# As costas já estão voltadas para a raia. A pelve começa
+		# no apoio da barra e se alinha ao corpo ao estender os joelhos.
+		var support := Vector3(0, 0.12, -0.32)
+		a.play_keys([[0.0, {"hip": support, "rot": Vector3(-30, 0, 0), "al": Vector3(60, 30, 0), "ar": Vector3(60, 30, 0), "tl": Vector3(60, 5, 0), "kl": 60.0, "tr": Vector3(60, 5, 0), "kr": 60.0}],
+			[0.3, {"hip": support * (1.0 - 0.3 / FLIGHT_TIME), "rot": Vector3(-80, 0, 0), "spine": Vector3(-28, 0, 0), "head": Vector3(-20, 0, 0), "al": Vector3(178, 10, 0), "ar": Vector3(178, 10, 0), "tl": Vector3(-6, 3, 0), "kl": 20.0, "tr": Vector3(-6, 3, 0), "kr": 20.0}],
+			[0.62, {"hip": Vector3.ZERO, "rot": Vector3(-108, 0, 0), "spine": Vector3(-10, 0, 0), "al": Vector3(178, -6, 0), "ar": Vector3(178, -6, 0), "tl": Vector3(4, 2, 0), "kl": 6.0, "tr": Vector3(4, 2, 0), "kr": 6.0}]], {"blend": 0.08})
 	else:
 		a.play_keys([[0.0, {"rot": Vector3(72, 0, 0), "spine": Vector3(5, 0, 0), "al": Vector3(110, 10, 0), "ar": Vector3(110, 10, 0), "tl": Vector3(50, 3, 0), "kl": 60.0, "tr": Vector3(10, 3, 0), "kr": 40.0}],
 			[0.13, {"rot":Vector3(69,0,0),"spine":Vector3(-7,0,0),"head":Vector3(7,0,0),"al":Vector3(161,7,0),"ar":Vector3(161,7,0),"tl":Vector3(23,3,0),"kl":25.0,"tr":Vector3(-7,3,0),"kr":13.0}],
@@ -943,7 +951,7 @@ func _dive_anim(i: int) -> void:
 
 # ------------------------------------------------------------------ desenho
 
-func _place(i: int) -> void:
+func _place(i: int, dt: float) -> void:
 	if not Sport.draw_anim:
 		return
 	var r: Dictionary = run[i]
@@ -952,12 +960,18 @@ func _place(i: int) -> void:
 	var x := _x(float(r["s"]))
 	var z := _lane_z(i)
 	var st: String = strokes[lap]
-	var fwd := PI / 2 * _dir(lap)
+	# No nado dorsal a base continua olhando para a parede de saída.
+	# O giro longitudinal fica na pose em vez de inverter o nó de uma vez.
+	var dorsal := st == "costas"
+	var fwd := PI / 2 * _dir(lap) * (-1.0 if dorsal else 1.0)
 	match r["mode"]:
 		"voo":
 			var u := clampf(float(r["mt"]) / 0.62, 0, 1)
-			var y := entry_height(u,a.hip_h,strokes[0]=="costas")
-			a.position = Vector3(x-0.30*(1.0-smoothstep(0.0,0.78,u)),y-a.hip_h,z)
+			var y := entry_height(u, a.hip_h, dorsal)
+			if dorsal:
+				a.position = Vector3(x + 0.35 * (1.0 - u), y - 0.12 * (1.0 - u), z)
+			else:
+				a.position = Vector3(x-0.30*(1.0-smoothstep(0.0,0.78,u)),y-a.hip_h,z)
 		"sub":
 			var mt := float(r["mt"])
 			var d := float(r["s"]) - lap * 50.0
@@ -965,6 +979,8 @@ func _place(i: int) -> void:
 			var dep := 0.75 * smoothstep(0.0, 0.5, mt) * (1.0 - smoothstep(up - 4.0, up, d))
 			if st == "peito":
 				dep = 0.7 * smoothstep(0.0, 0.5, mt) * (1.0 - smoothstep(0.3, 1.0, mt - float(r["pull"])) if float(r["pull"]) > 0.0 else 1.0)
+			if lap > 0:
+				x += _dir(lap) * 0.56 * (1.0 - smoothstep(0.0, 0.85, mt))
 			a.position = Vector3(x, Y - 0.22 - dep, z)
 			a.rotation.y = fwd
 			if st == "peito":
@@ -976,10 +992,18 @@ func _place(i: int) -> void:
 					rig["ar"] = rig["al"]
 				a.set_rig(rig, 0.2)
 			else:
-				a.set_rig(Moves.golfinho(mt * 2.3, st == "costas"), 0.2)
+				var kick := Moves.golfinho(mt * 2.3, dorsal)
+				if dorsal:
+					kick.rot.y = 0.0
+				a.set_rig(kick, 0.2)
 			(fx[i] as GPUParticles3D).emitting = false
 		"nado":
-			a.position = Vector3(x, Y - 0.07, z)      # o corpo flutua um pouco abaixo da linha da água
+			# A distância oficial mede o toque. O quadril permanece atrás
+			# das mãos e se aproxima da parede ao recolher as pernas.
+			var left := float(lap + 1) * 50.0 - float(r["s"])
+			var reach := 1.0 - smoothstep(0.25, 1.85, left)
+			x -= _dir(lap) * reach * (0.52 if lap + 1 < laps else 0.45)
+			a.position = Vector3(x, move_toward(a.position.y, Y - 0.07, 2.3 * dt), z)
 			a.rotation.y = fwd
 			var ph := float(r["ph"])
 			var rig: Dictionary
@@ -987,7 +1011,12 @@ func _place(i: int) -> void:
 				"livre":
 					var br := sin(PI * clampf(1.0 - float(r["bt"]) / 0.45, 0, 1))
 					rig = Moves.crawl(ph + 0.3, 1.0, br)
-				"costas": rig = Moves.costas(ph + 0.4)
+				"costas":
+					rig = Moves.costas(ph + 0.4)
+					rig.rot.y = 0.0
+					# Antes da cambalhota o nadador já rola de bruços.
+					if lap + 1 < laps and not _open_turn(lap):
+						rig.roll = lerpf(float(rig.roll), 180.0, reach)
 				"peito": rig = Moves.peito(fposmod(ph + 0.1, 1.0))
 				_: rig = Moves.borboleta(fposmod(ph + 0.2, 1.0))
 			a.set_rig(rig, 0.3)
@@ -997,23 +1026,33 @@ func _place(i: int) -> void:
 		"vira":
 			var open := _open_turn(lap - 1)
 			var u := clampf(float(r["mt"]) / _turn_time(r, lap - 1), 0, 1)
-			var wall := 25.0 * _dir(lap - 1)
+			var incoming := _dir(lap - 1)
+			var wall := 25.0 * incoming
+			var was_back: bool = strokes[lap - 1] == "costas"
+			var start_yaw := PI / 2 * incoming * (-1.0 if was_back else 1.0)
+			var tuck := sin(PI * u)
+			var depth := lerpf(0.07, 0.22, u) + 0.28 * tuck
+			var clearance := lerpf(0.77, 0.86, u) - 0.24 * tuck
+			a.position = Vector3(wall - incoming * clearance, Y - depth, z)
+			var turn := smoothstep(0.18, 0.94, u)
+			a.rotation.y = lerp_angle(start_yaw, fwd, turn)
 			if open:
 				# virada aberta: as duas mãos na parede, joelhos ao peito, gira de lado e empurra
-				a.position = Vector3(wall - _dir(lap - 1) * (0.5 + 0.2 * sin(PI * u)), Y - 0.18 - 0.3 * u, z)
-				a.rotation.y = PI / 2 * _dir(lap - 1) + PI * smoothstep(0.25, 0.85, u)
 				var tk := sin(PI * smoothstep(0.0, 1.0, u))
-				var back: bool = strokes[lap] == "costas"
-				a.set_rig({"hip": Vector3.ZERO, "rot": Vector3(lerpf(60, -80 if back else 90, smoothstep(0.5, 1.0, u)) - 30 * tk, 180 if back and u > 0.6 else 0, 0), "spine": Vector3(30 * tk, 0, 0), "al": Vector3(lerpf(150, 176, u), 12, 0), "ar": Vector3(lerpf(150, 176, u), 12, 0), "el": 50.0 * tk, "er": 50.0 * tk,
+				var incline := lerpf(-86.0 if was_back else 86.0, -90.0 if dorsal else 90.0, turn) - 36.0 * tk
+				a.set_rig({"hip": Vector3.ZERO, "rot": Vector3(incline, 0, 0), "spine": Vector3(30 * tk, 0, 0), "al": Vector3(lerpf(150, 176, u), 12, 0), "ar": Vector3(lerpf(150, 176, u), 12, 0), "el": 50.0 * tk, "er": 50.0 * tk,
 					"tl": Vector3(100 * tk, 6, 0), "kl": 115.0 * tk, "tr": Vector3(100 * tk, 6, 0), "kr": 115.0 * tk}, 0.12)
 			else:
-				a.position = Vector3(wall - _dir(lap - 1) * (0.55 + 0.25 * sin(PI * u)), Y - 0.35, z)
-				a.rotation.y = PI / 2 * _dir(lap - 1)
-				var k := smoothstep(0.0, 0.75, u)
-				a.set_rig({"hip": Vector3.ZERO, "rot": Vector3(90 + 180 * k, 0, 0), "spine": Vector3(60 * sin(PI * k), 0, 0), "al": Vector3(lerpf(20, 175, k), 10, 0), "ar": Vector3(lerpf(20, 175, k), 10, 0), "tl": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kl": 100.0 * sin(PI * minf(k, 0.9)), "tr": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kr": 100.0 * sin(PI * minf(k, 0.9))}, 0.1)
+				# A cambalhota gira em torno do eixo dos ombros. Compensa
+				# o giro da base para manter o corpo alinhado com a raia.
+				var k := smoothstep(0.0, 0.85, u)
+				var pitch := (-1.0 if was_back else 1.0) * (90.0 + 180.0 * k)
+				var yaw := -rad_to_deg(angle_difference(start_yaw, fwd)) * turn
+				var roll := 180.0 if was_back else 180.0 * smoothstep(0.55, 1.0, u)
+				a.set_rig({"hip": Vector3.ZERO, "rot": Vector3(pitch, yaw, 0), "roll": roll, "spine": Vector3(60 * sin(PI * k), 0, 0), "al": Vector3(lerpf(20, 175, k), 10, 0), "ar": Vector3(lerpf(20, 175, k), 10, 0), "tl": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kl": 100.0 * sin(PI * minf(k, 0.9)), "tr": Vector3(110 * sin(PI * minf(k * 1.15, 1)) + 70 * k * (1 - smoothstep(0.75, 1.0, u)), 5, 0), "kr": 100.0 * sin(PI * minf(k, 0.9))}, 0.1)
 			(fx[i] as GPUParticles3D).emitting = u < 0.4
 		"fim":
-			a.position = Vector3(x - _dir(lap) * 0.45, Y, z)
+			a.position = a.position.move_toward(Vector3(x - _dir(lap) * 0.45, Y, z), 1.5 * dt)
 			a.rotation.y = fwd
 			(fx[i] as GPUParticles3D).emitting = false
 

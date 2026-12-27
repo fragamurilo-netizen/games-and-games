@@ -43,6 +43,7 @@ var _balance_hand := Vector2.ZERO
 var _push_height := 0.0
 var _raiz := Transform3D.IDENTITY  # onde o atleta estava no quadro anterior
 var _raiz_ok := false
+var _rebase_pending := false       # troca deliberada do referencial, inclusive se for pequena
 var _rise := {}                    # levantada em curso
 var _snap_len := -1.0              # troca pedida, a fazer no próximo quadro (0 = corte seco, -1 = nenhuma)
 
@@ -995,7 +996,7 @@ func _manner(dt: float) -> void:
 func _carry(dt: float) -> void:
 	if dt <= 0.0:
 		return
-	var moved := is_inside_tree() and (global_position - _carry_p).length() > 1.2
+	var moved := not _rebase_pending and is_inside_tree() and (global_position - _carry_p).length() > 1.2
 	if is_inside_tree():
 		_carry_p = global_position
 	# Quem troca o referencial de repente (a dupla que passa a girar em volta de outro ponto, quem ataca vira o dono
@@ -1004,8 +1005,9 @@ func _carry(dt: float) -> void:
 	if not moved and _raiz_ok:
 		var d := raiz.affine_inverse() * _raiz
 		var giro := d.basis.get_rotation_quaternion()
-		if 2.0 * acos(clampf(absf(giro.w), 0.0, 1.0)) > 0.6 or d.origin.length() > maxf(0.30, 16.0 * dt):
+		if _rebase_pending or 2.0 * acos(clampf(absf(giro.w), 0.0, 1.0)) > 0.6 or d.origin.length() > maxf(0.30, 16.0 * dt):
 			inertia.rebase(giro, d.origin / hip_h)
+	_rebase_pending = false
 	_raiz = raiz
 	_raiz_ok = true
 	if moved or _snap_len == 0.0:
@@ -1038,8 +1040,11 @@ func _carry(dt: float) -> void:
 	_snap_len = -1.0
 	if inertia.on:
 		inertia.apply(pose, dt)
-	if mode == 3 or mode == 1 or (mode == 0 and LOCO.has(clip) and not root_motion):
-		inertia.ease_limbs(pose, dt, mode == 0 or (mode == 3 and _straight), mode == 3 or (mode == 1 and rig.has("open_hands")))
+	if not _floor_motion and mode != 4 and _rise.is_empty():
+		var running := mode == 0 and LOCO.has(clip) and not root_motion
+		var action := mode == 2 or mode == 5 or mode == 0 and not running
+		var guarding := mode == 3 or mode == 1 and rig.has("open_hands")
+		inertia.ease_limbs(pose, dt, running or (mode == 3 and _straight), guarding, action)
 	if (mode == 4 or not _rise.is_empty()) and not _fall_q.is_empty():
 		_settle_fall(dt)
 	inertia.store(pose, dt)
@@ -1921,6 +1926,9 @@ func rise(dur: float) -> void:
 
 ## Leva o atleta para outro ponto e outra frente sem mexer no corpo que se vê.
 func muda_base(p: Vector3, y: float) -> void:
+	# _carry transportará também as duas amostras de velocidade para
+	# o novo referencial, mesmo se a bacia só mudou alguns centímetros.
+	_rebase_pending = true
 	var antes := transform
 	position = p
 	rotation = Vector3(0, y, 0)
@@ -2521,6 +2529,12 @@ func _plant(hip: Vector3, q0: Quaternion) -> Vector3:
 			# o que ainda falta acertar vira um passinho, não um deslize
 			var h := Vector2(o.x, o.z).length()
 			lift = minf(h, 0.14) * 0.5 * smoothstep(0.0, 0.07, float(_lk_rt[s]))
+			# No passo lateral, a sola já pode estar subindo por
+			# causa da transferência de peso. Evita somar duas vezes
+			# essa altura e soltá-la de uma vez ao travar a pisada.
+			if steps and mode == 3:
+				lift = maxf(0.0, lift - maxf(0.0, o.y - floor_y))
+				lift *= smoothstep(0.04 * u, 0.21 * u, h)
 			# nenhum pé entra no chão
 			if steps or loco:
 				lift += maxf(0.0, floor_y - 0.002 - (o.y + lift))
@@ -2692,6 +2706,10 @@ func _solve_ik(hip: Vector3, q0: Quaternion) -> void:
 		var g: Dictionary = ik[key]
 		var w := float(g.get("w", 1.0))
 		if w <= 0.001 or (g.has("toque") and mode == 3 and foot_lock):
+			if g.has("alcance"):
+				var side := 0 if key == "mao_e" else 1
+				if _reach[side] > 0.0:
+					_blend_reach(side, false)
 			continue
 		var arm := key.begins_with("mao")
 		var left := key.ends_with("_e")
@@ -2703,7 +2721,7 @@ func _solve_ik(hip: Vector3, q0: Quaternion) -> void:
 			_reach_pose[side] = [pose.q[a], pose.q[a + 1], pose.q[a + 2]]
 			for i in 3:
 				pose.q[a + i] = start[i]
-			_blend_reach(side, true)
+			_blend_reach(side, true, w)
 		else:
 			if arm:
 				_reach[0 if left else 1] = 0.0
@@ -2749,12 +2767,22 @@ func _mao_continua(s: int, g: Dictionary) -> Dictionary:
 
 
 ## Aproximação e soltura da bola. Só afeta a condução, nunca uma pegada rígida.
-func _blend_reach(s: int, active: bool) -> void:
+func _blend_reach(s: int, active: bool, weight := 0.0) -> void:
 	_reach[s] = move_toward(_reach[s], 1.0 if active else 0.0, _adt / (0.085 if active else 0.115))
 	var u := smoothstep(0.0, 1.0, _reach[s])
 	var a := Bn.BRACO_E if s == 0 else Bn.BRACO_D
 	for i in 3:
-		pose.q[a + i] = pose.q[a + i].slerp(_reach_pose[s][i], u)
+		var desired := pose.q[a + i].slerp(_reach_pose[s][i], u)
+		# Trocar de marcação para recepção pode levar a direção
+		# do ombro de um lado para o outro. O alcance parcial
+		# desacelera a troca, sem atrasar o fechamento na bola.
+		if i < 2 and active and weight < 0.95 and _adt > 0.0001 and _adt < 0.055 and inertia._n > 1:
+			var last := sk.get_bone_pose_rotation(a + i)
+			var angle := last.angle_to(desired)
+			var speed := lerpf(17.0, 40.0, smoothstep(0.58, 0.95, weight))
+			if angle > speed * _adt:
+				desired = last.slerp(desired, speed * _adt / angle)
+		pose.q[a + i] = desired.normalized()
 
 
 ## No fim da impulsão o calcanhar sobe antes da ponta. Se a perna
@@ -2821,12 +2849,20 @@ func _nudge(a: int, goal: Vector3, Q: Array[Quaternion], P: PackedVector3Array) 
 				var limit := 520.0 * 0.5 * (_adt + last_dt)
 				var excess := change - clampf(change, -limit, limit)
 				if absf(excess) > 0.0001:
-					var adjust := clampf(-excess * _adt * 0.64, -0.23, 0.23)
+					# A velocidade do último quadro pode ter o sentido
+					# contrário ao da flexão atual. Extrapolá-la até o
+					# próximo passo faria a canela ultrapassar o gesto
+					# e voltar de uma só vez, inclusive na extensão.
+					var sprint := (mode == 0 and LOCO.has(clip)) or (mode == 3 and _straight)
+					var decay := exp(-_adt * (36.0 if sprint else 25.0))
+					var adjust := clampf(-excess * _adt * decay, -0.23, 0.23)
+					if sprint and adjust * v >= 0.0:
+						adjust = clampf(adjust, -0.024, 0.024)
 					if _lk_on[side]:
 						var edge := dist - signf(adjust) * 0.004
 						var angle := acos(clampf((edge * edge - l1 * l1 - l2 * l2) / (2.0 * l1 * l2), -1.0, 1.0))
 						adjust = signf(adjust) * minf(absf(adjust), absf(angle - want))
-					want = clampf(want + adjust, 0.0, PI)
+					want = clampf(want + adjust, 0.032, PI)
 			speed = (want - _knee[side]) / _adt
 		_knee[side] = want
 		_knee_speed[side] = speed
@@ -2986,7 +3022,29 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 		if has_hand:
 			T -= hand_q * palm_local(0 if left else 1)
 	if w < 1.0:
-		T = P[c].lerp(T, w)
+		var path := P[c].lerp(T, w)
+		# Ao erguer a mão acima da cabeça, a reta entre o repouso
+		# e o sinal atravessa o ombro e inverte a dobra do cotovelo.
+		# O punho passa à frente do peito. O arco zera nas pontas
+		# e não interfere em pegadas, alvos de bola ou equipamentos.
+		if dynamic and arm and not has_hand and not g.has("polo") and not g.has("alcance") and not held[0 if left else 1]:
+			var alignment := (P[c] - S).normalized().dot((T - S).normalized())
+			var arc := 1.0 - smoothstep(-0.95, -0.25, alignment)
+			path += Q[Bn.PEITO] * Vector3.BACK * (l2 * arc * 4.0 * w * (1.0 - w))
+		elif dynamic and arm and g.has("alcance"):
+			# O cotovelo controla o alcance ao acompanhar uma bola.
+			# Interpolar a palma pela reta encurtava o braço no meio
+			# do gesto, até dobrar o cotovelo sobre o próprio ombro.
+			var initial := P[c] - S
+			var goal := T - S
+			var alignment := initial.normalized().dot(goal.normalized())
+			var arc := 1.0 - smoothstep(-0.96, -0.48, alignment)
+			var ray := initial.lerp(goal.limit_length(l1 + l2), w)
+			ray += Q[Bn.PEITO] * Vector3.BACK * (l2 * arc * 4.0 * w * (1.0 - w))
+			var radius := lerpf(initial.length(), minf(goal.length(), l1 + l2), w)
+			if ray.length_squared() > 0.0001:
+				path = S + ray.normalized() * radius
+		T = path
 	var to := T - S
 	var dist := clampf(to.length(), absf(l1 - l2) + 0.01, (l1 + l2) * 0.9995)
 	# Perto da extensão, o último centímetro é gradual para os dois membros.
@@ -3021,10 +3079,12 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 	# sem alterar o alcance nem o quadro de contato. Mesmo com a perna
 	# estendida o eixo anatômico define o lado certo do joelho.
 	var moving := dynamic and _adt > 0.0001 and _adt < 0.075 and inertia._n > 1
-	if moving and g.has("polo") and not g.has("polo_w"):
+	if moving and (arm or g.has("polo")):
 		var axis := Vector3.LEFT if arm else Vector3.RIGHT
 		var natural := dir.cross(Q[a] * axis)
-		if w < 1.0 and natural.length_squared() > 0.0001:
+		# Um polo já misturado pela base de luta só precisa
+		# do limite axial, sem aplicar o peso uma segunda vez.
+		if g.has("polo") and not g.has("polo_w") and w < 1.0 and natural.length_squared() > 0.0001:
 			natural = natural.normalized()
 			pole = natural.rotated(dir, natural.signed_angle_to(pole, dir) * w)
 		# Perto da singularidade o polo pode trocar de lado. Transporta

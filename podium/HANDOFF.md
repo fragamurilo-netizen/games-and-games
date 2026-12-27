@@ -1,6 +1,10 @@
 # Podium: passagem de trabalho
 
-Atualizado em 26/12/2026. Versão **1.2.0**, sobre o conteúdo do PR #306 integrado à main em `3ad62e67`. **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 26/12/2026. Versão **1.2.1**, sobre o conteúdo do PR #306 integrado à main em `3ad62e67`. **156 provas de 51 esportes**, masculino e feminino.
+
+### Podium 1.2.1
+
+A [avaliação de continuidade](docs/continuidade-1.2.1.md) cobre a medição do quadril em todas as provas e os alertas de giro que ainda precisam de revisão. Para verificar as mudanças de ação, use `tools/continuidade.py` e os testes de pose e replay. Leia o campo de corte antes de tratar uma mudança de área como deslocamento durante a jogada.
 
 ### Podium 1.2
 

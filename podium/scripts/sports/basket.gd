@@ -266,6 +266,7 @@ func _kickoff(s: int) -> void:
 
 
 func gain(m: Mover) -> void:
+	var arrival := bv
 	var other: bool = last == null or last.data["s"] != m.data["s"]
 	var miss := missed or not shot.is_empty()
 	var s: int = m.data["s"]
@@ -294,7 +295,7 @@ func gain(m: Mover) -> void:
 	m.data.erase("gather")
 	m.data.erase("receive")
 	if draw_anim and m.a.is_inside_tree():
-		m.a.pega_bola(bp, bv)
+		m.a.pega_bola(bp, arrival)
 	if half and other and st == "jogo":
 		clear_need = arc(m.p, 0) < 6.9
 
@@ -464,11 +465,16 @@ func _place_ball(dt: float) -> void:
 				bp = _held_center(m, motion)
 		return
 	var f := Vector3(sin(m.yaw),0,cos(m.yaw))
-	if dribbling:
-		bp = _bounce(m, f, Vector3(-f.z,0,f.x), m.v.length(), dt)
-	else:
-		var target := _held_center(m,motion)
-		bp = bp.lerp(target,1.0-exp(-dt*29.0)) if own_t < 0.13 and motion.is_empty() else target
+	var target := _bounce(m, f, Vector3(-f.z,0,f.x), m.v.length(), dt) if dribbling else _held_center(m,motion)
+	bp = _gather_ball(bp, target, m, dt)
+
+
+## Mesma velocidade de domínio com ou sem o esqueleto desenhado.
+## A troca entre recepção, quique e passe pode trazer o centro da
+## gravação seguinte longe da mão do quadro anterior.
+func _gather_ball(origin: Vector3, target: Vector3, m: Mover, dt: float) -> Vector3:
+	target.y = maxf(target.y, float(C.R))
+	return origin.move_toward(target, dt * (16.0 + m.v.length()))
 
 
 ## Quem dribla e quem marca de perto têm acervo próprio de movimento.
@@ -565,16 +571,16 @@ func _after_pose(dt: float) -> void:
 	if own == null or not is_instance_valid(ball) or own.a.bola == Vector3.INF:
 		return
 	var m := own
-	var q := m.a.global_transform * m.a.bola
+	var q := _gather_ball(ball.position, m.a.global_transform * m.a.bola, m, dt)
 	if dt > 0.0:
-		var vy := (q.y - bp.y) / dt
+		var vy := (q.y - ball.position.y) / dt
 		var era := float(m.data.get("qv", 0.0))
 		if vy > 0.3 and era < -0.3 and q.y < float(C.R) + 0.16 and m.data.get("quica", false):
 			Sfx.play("quique", 0.24 + 0.02 * minf(-era, 8.0))
 		m.data["qv"] = vy
 		if m.a.mode == 3:
 			m.data["lado"] = clampf(-m.a.bola.x / 0.3, -1.0, 1.0)
-	var anda := (q - bp) * Vector3(1, 0, 1)
+	var anda := (q - ball.position) * Vector3(1, 0, 1)
 	bp = q
 	ball.position = q
 	trail.clear()
@@ -695,11 +701,10 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 	var check := half and tipo == "lateral"
 	if check:
 		pos = Vector3(0, 0, goal_of(s).z + 7.6)
+	if half:
+		pos.z = minf(pos.z, -0.6)
 	super._restart(s, pos, tipo)
 	if half:
-		bp.z = minf(bp.z, -0.6)
-		(kick["pos"] as Vector3).z = bp.z
-		kick["pos"] = Vector3(bp.x, 0, bp.z)
 		clear_need = not check
 		if check:
 			hud.pop("CHECK", Hud.GOLD if s == 0 else Hud.WHITE)
@@ -1068,7 +1073,6 @@ func _ft_tick(dt: float) -> void:
 			if charge < 0.0 and pend.is_empty():
 				if (Ctl.hit("x") or Ctl.hit("a") or u > 7.0) if s == 0 else u > 1.6:
 					charge = 0.0
-					m.yaw = atan2(g.x - m.p.x, g.z - m.p.z)
 					var L := _gesto(m, "livre", "livre", {"em": 0.72 * 0.92 + 0.02, "de": 0.55, "mira": g})
 					L.espera = true
 					ft["alvo"] = 0.72 + rng.randfn(0, 0.05 * (1.4 - skill(m)))

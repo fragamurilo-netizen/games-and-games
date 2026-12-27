@@ -90,6 +90,7 @@ func cut(p: Vector3, look: Vector3, z := 40.0) -> void:
 	_p = v[0]
 	_a = v[1]
 	_z = v[2]
+	_snap = true  # também sinaliza cortes explícitos ao gravador
 	step(0.0)
 
 

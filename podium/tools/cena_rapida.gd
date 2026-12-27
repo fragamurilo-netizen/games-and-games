@@ -4,6 +4,7 @@ extends Node
 ## bash tools/run.sh --foto cena_rapida --ev=tenis_m --t=9,9.2,9.4 --out=/tmp/x.jpg
 ##   --t=9,9.5 instantes de prova, ou --de=9 --n=12 --dt=0.08 · --cols=4 · --w=480 · --q=1 · --sd=1
 ##   --cam=jogo (a do jogo), perto (acompanha o atleta do jogador), rival ou solta · --ang=90 --dist=4 --alt=1.0 (perto)
+##   --alvo=x,y,z fixa o centro da imagem no mundo para comparar deslocamentos com --fixo
 ##   --pasta=/tmp/v grava os quadros soltos (para vídeo) em vez da grade
 ##   --st=rali --vez=2 conta os instantes da entrada nessa fase (variável `st` ou `mode` da prova) · --cheio deixa o cenário
 ## O primeiro quadro leva mais de um minuto para montar os materiais. Com --fica=/tmp/pedido o programa continua aberto:
@@ -226,6 +227,9 @@ func _mira(cam: Camera3D, s: Sport) -> void:
 	if not a.has("fixo"):
 		y += at.global_rotation.y
 	var hp := at.global_position + Vector3(0, float(a["alt"]), 0)
+	var target := str(a.get("alvo", "")).split_floats(",")
+	if target.size() == 3:
+		hp = Vector3(target[0], target[1], target[2])
 	cam.fov = float(a.get("fov", 36))
 	cam.look_at_from_position(hp + Vector3(sin(y), float(a.get("sobe", 0.12)), cos(y)) * float(a["dist"]), hp)
 	cam.make_current()

@@ -57,7 +57,9 @@ func _setup() -> void:
 	for i in ath.size():
 		ath[i].visible = i == me
 	A().grip = [0.15, 0.15]
-	_advance_to(5.0)
+	x = 6.0 * s.mar.lado
+	col = 118.0
+	_advance_to(4.2)
 	_place(0.0)
 
 
@@ -163,7 +165,12 @@ func _begin(_n: int) -> void:
 	vx = 0.0
 	vc = 0.0
 	spin = 0.0
-	_advance_to(4.2)
+	if _n > 0:
+		# A próxima onda ocorre em outro instante da bateria.
+		_advance_to(4.2)
+		_place(0.0)
+		_tick_cam()
+		cam.cut(cam.pos, cam.at, cam.zoom)
 	A().visible = true
 	board.visible = true
 
@@ -355,7 +362,13 @@ func _finish_ride() -> void:
 	done(last_score, "Onda completa")
 
 
+var _fall_start := Transform3D.IDENTITY
+var _board_start := Transform3D.IDENTITY
+
+
 func _wipe(why: String) -> void:
+	_fall_start = A().transform
+	_board_start = board.transform
 	mode = "caiu"
 	mt = 0.0
 	trick = {}
@@ -419,10 +432,11 @@ func _place(dt: float) -> void:
 		return
 	if mode == "caiu":
 		var y := s.mar.altura_em(x, p.z + 1.0)
-		a.position = Vector3(x, y - 0.3 - 0.3 * minf(mt, 1.0), p.z + 1.0)
-		a.rotation = Vector3(mt * 2.0, a.rotation.y, 0)
-		board.position = a.position + Vector3(d * 1.2, 0.35, 0.8)
-		board.rotation = Vector3(0.6, mt, 1.2 + sin(mt * 3.0) * 0.3)
+		var depth := Vector3(x, y - 0.3 - 0.3 * minf(mt, 1.0), p.z + 1.0)
+		var fall := Transform3D(_fall_start.basis * Basis(Vector3.RIGHT, mt * 2.0), depth)
+		var loose := Transform3D(Basis.from_euler(Vector3(0.6, mt, 1.2 + sin(mt * 3.0) * 0.3)), depth + Vector3(d * 1.2, 0.35, 0.8))
+		a.transform = _fall_start.interpolate_with(fall, smoothstep(0.0, 0.46, mt))
+		board.transform = _board_start.interpolate_with(loose, smoothstep(0.0, 0.54, mt))
 		if draw_anim:
 			a.set_rig({"hip": Vector3(0, 0.6, 0), "spine": Vector3(30, 0, 0), "al": Vector3(120, 50, 0), "ar": Vector3(80, 70, 0), "el": 40.0, "er": 30.0, "tl": Vector3(50, 20, 0), "tr": Vector3(20, 20, 0), "kl": 60.0, "kr": 30.0}, 0.25)
 		return
@@ -481,7 +495,7 @@ func _stance(a: Athlete, _dt: float) -> void:
 
 func _intro_cam(u: float) -> void:
 	if s != null:
-		s.avancar(1.0 / 60.0)
+		# Esperar na ficha do atleta não pode consumir a primeira onda.
 		s.seguir(Vector3(10, 0, s.mar.z_pico))
 	var z := s.mar.z_pico if s != null else -150.0
 	cam.to(Vector3(lerpf(70, 34, u), lerpf(9, 3.4, u), z + lerpf(52, 30, u)), Vector3(4, 1.5, z), 42, 2.0)

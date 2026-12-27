@@ -79,6 +79,8 @@ var rolls := 0
 var roll_t := -1.0
 var s_ring := -1.0
 var s_off := Vector3.ZERO
+var apos_solo := false
+var reagarra := 0.0
 var perfect := 0
 # cenário
 var ref_st := {}
@@ -293,12 +295,15 @@ func _stance(bl := 0.12) -> void:
 
 ## A manga acompanha o braço que segura a lapela. Primeiro posicionamos
 ## as duas mãos direitas e só então medimos a manga de cada braço.
-func _after_pose(_dt: float) -> void:
+func _after_pose(dt: float) -> void:
 	if not judo or home.is_empty() or away.is_empty():
 		return
 	var weight := 1.0 if st == "pega" or st == "espera" and phase == "intro" else 0.0
 	if st == "golpe":
 		weight = 1.0 - smoothstep(0.055, 0.29, mv_t)
+	if reagarra > 0.0:
+		reagarra = maxf(0.0, reagarra - dt)
+		weight *= 1.0 - smoothstep(0.0, 0.16, reagarra)
 	var force := clampf(0.25 + 0.52 * (pf - rf).length() + 0.3 * bal.length(), 0.25, 1.0)
 	var actors := [home[0], away[0]]
 	for side: int in [1, 0]:
@@ -393,8 +398,9 @@ func _tick(dt: float) -> void:
 				_separa(Vector3(0, H, 0), 2.4)
 		"volta", "chega":
 			_volta(dt)
-		_:
-			pass
+		"fim":
+			if vt.has("vencedor"):
+				_volta(dt)
 	_ref(dt)
 	_cams()
 	board_t -= dt
@@ -758,6 +764,7 @@ func _move(dt: float) -> void:
 
 
 func _award() -> void:
+	apos_solo = false
 	st = "chao"
 	st_t = 0.0
 	var i := atk
@@ -874,7 +881,12 @@ func _no_chao() -> void:
 func _floor(dt: float) -> void:
 	_run_clock(dt)
 	if draw_anim:
-		_no_chao()
+		# Ao escapar, o par permanece onde terminou a imobilização.
+		# Repetir o fim da projeção aqui arrastava o atacante de volta.
+		if apos_solo:
+			_solo_pose()
+		else:
+			_no_chao()
 	if can_solo:
 		if judo:
 			if atk == 0:
@@ -909,13 +921,15 @@ func _stand() -> void:
 
 
 ## O árbitro parou: cada um se levanta como caiu, solta a pegada e anda até a sua marca.
-func _separa(alvo: Vector3, espera: float) -> void:
-	st = "volta"
+func _separa(alvo: Vector3, espera: float, vencedor := -1) -> void:
+	st = "volta" if vencedor < 0 else "fim"
 	st_t = 0.0
 	pf = Vector2.ZERO
 	rp = Vector2.ZERO
 	bal = Vector2.ZERO
 	vt = {"alvo": alvo, "espera": espera, "l": []}
+	if vencedor >= 0:
+		vt["vencedor"] = vencedor
 	for i in 2:
 		var a := home[0] if i == 0 else away[0]
 		var h := a.bone_pos(0)
@@ -927,6 +941,10 @@ func _separa(alvo: Vector3, espera: float) -> void:
 		a.muda_base(Vector3(h.x, H, h.z), atan2(outro.x - h.x, outro.z - h.z))
 		if no_chao:
 			a.ergue(1.15 + 0.15 * (1.0 - float(sta[i]) / 100.0))
+		else:
+			# O rig anterior ainda contém deslocamentos no referencial
+			# compartilhado. Solta-o no mesmo quadro da troca de base.
+			a.play("parado", {"blend": 0.32})
 		vt["l"].append({"v": Vector3.ZERO, "chao": 1.05 if no_chao else 0.12, "ok": false})
 
 
@@ -935,7 +953,7 @@ func _volta(dt: float) -> void:
 	ctr = ctr.move_toward(alvo, dt * 2.0)
 	var ax := _ax()
 	var n := Vector3(-ax.z, 0, ax.x)
-	var longe := 1.05 if st == "volta" else 0.42
+	var longe := 0.42 if st == "chega" else 1.05
 	var prontos := 0
 	for i in 2:
 		var a := home[0] if i == 0 else away[0]
@@ -953,7 +971,7 @@ func _volta(dt: float) -> void:
 			# dá a volta por fora do outro, cada um pelo seu lado
 			var e := a.position - o.position
 			e.y = 0.0
-			if st == "volta" and d.length() > 0.8 and e.length() < 1.15 and e.dot(d) < 0.0:
+			if st != "chega" and d.length() > 0.8 and e.length() < 1.15 and e.dot(d) < 0.0:
 				want = (want + n * (1.4 if i == 0 else -1.4) * (1.15 - e.length() * 0.6)).limit_length(2.4)
 		else:
 			prontos += 1
@@ -961,12 +979,23 @@ func _volta(dt: float) -> void:
 		var v: Vector3 = L["v"]
 		a.position += v * dt
 		var f := (o.position - a.position) if d.length() < 0.9 or v.length() < 0.5 else v
+		if st == "fim" and d.length() < 0.55:
+			f = Vector3(0.6, 0.0, 3.8) + ctr - a.position
 		var y := lerp_angle(a.rotation.y, atan2(f.x, f.z), 1.0 - exp(-dt * 6.0))
 		var turn := wrapf(y - a.rotation.y, -PI, PI) / maxf(dt, 0.001)
 		a.rotation.y = y
 		a.guard_w = 0.0
 		a.drive(v, want, turn)
-	if st == "volta" and (prontos == 2 and st_t > float(vt["espera"]) or st_t > 6.0):
+	if st == "fim" and (prontos == 2 or st_t > 1.95):
+		var win := int(vt["vencedor"]) == 0
+		vt.clear()
+		var w := home[0] if win else away[0]
+		var l := away[0] if win else home[0]
+		w.play("comemorar_pulo", {"blend": 0.4})
+		l.play("parado", {"blend": 0.5})
+		l.feel("frustrado", 1.0, 6.0)
+		PropsLutas.ref_sign(ref_st, "lado_d" if win else "lado_e", 2.2)
+	elif st == "volta" and (prontos == 2 and st_t > float(vt["espera"]) or st_t > 6.0):
 		ctr = alvo
 		_hajime()
 		if period == 2 and float(vt["espera"]) > 0.0:
@@ -975,11 +1004,13 @@ func _volta(dt: float) -> void:
 	elif st == "chega" and (prontos == 2 or st_t > 1.0):
 		st = "pega"
 		st_t = 0.0
+		reagarra = 0.16
 		_stance(0.3)
 
 
 func _solo_begin() -> void:
 	st = "solo"
+	apos_solo = true
 	st_t = 0.0
 	top = atk
 	osae = 0.0
@@ -1002,6 +1033,11 @@ func _solo_begin() -> void:
 	else:
 		hud.pop("LUTA NO SOLO", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.3), 1.2)
 	note("solo top=%d" % top)
+	# As duas poses usam o mesmo modo de rig. Marcar a troca explicitamente
+	# dá tempo de passar o peso do quadril aos joelhos e aos braços.
+	_solo_pose()
+	home[0]._snap(0.46)
+	away[0]._snap(0.46)
 
 
 func _solo_pose(roll := 0.0) -> void:
@@ -1192,16 +1228,9 @@ func _finish_m(win: bool, txt: String) -> void:
 	slow = 1.0
 	ring = -1.0
 	_board(true)
-	after(1.2, func() -> void:
-		var w := home[0] if win else away[0]
-		var l := away[0] if win else home[0]
-		var s := 1.0 if win else -1.0
-		w.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(20.0 * s)), ctr + Vector3(-0.8 * s, 0, 0))
-		w.play("comemorar_pulo", {"blend": 0.4})
-		l.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-10.0 * s)), ctr + Vector3(1.1 * s, 0, 0))
-		l.play("parado", {"blend": 0.5})
-		l.feel("frustrado", 1.0, 6.0)
-		PropsLutas.ref_sign(ref_st, "lado_d" if win else "lado_e", 2.2))
+	# Inclusive após ippon, o anúncio parte da posição real da queda.
+	# Dá tempo de apoiar e levantar antes de saudar o público.
+	after(0.22, func() -> void: _separa(ctr, 0.0, 0 if win else 1))
 	over(win, txt)
 
 

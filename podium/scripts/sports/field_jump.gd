@@ -39,6 +39,12 @@ var bar_vel := Vector3.ZERO
 var bar_fall := false
 var bar_shake := 0.0
 var pole: MeshInstance3D
+var _holder: Athlete
+var _pole_path: Array = []
+var _pole_weight := 0.0
+var _plant := 0.0
+var _plant_input := INF
+var _push_time := 0.0
 var run_len := 32.0
 var phase_q := 0.0
 var step2 := false
@@ -128,13 +134,9 @@ func _setup() -> void:
 	else:
 		_build_bar()
 	_furniture()
-	var a := A()
 	for i in people.size():
 		home.append(_bench_base() + Vector3(-1.5 + (i % 4) * 0.9, 0, 1.4 + (i / 4) * 0.9))
-		if i != me:
-			_send_home(i)
-	a.position = Vector3(BOARD - 30, 0, Z)
-	a.rotation.y = PI / 2
+		_send_home(i)
 	if hz:
 		base_off = _calib_run()
 	intro_len = 6.0
@@ -148,12 +150,18 @@ func _bench_base() -> Vector3:
 
 func _send_home(i: int) -> void:
 	var a := ath[i]
+	var yaw := 0.5 - 0.3 * (i % 3)
+	if phase != "intro":
+		# Sai pela lateral da caixa, fora da corrida do próximo saltador.
+		var side := Vector3(a.position.x, 0, Z - 3.8) if a.position.x > BOARD - 1.0 else Vector3.INF
+		leave_mark(i, home[i], yaw, side)
+		return
 	a.ik = {}
 	a.layers = {}
 	a.hip_offset = Vector3.ZERO
 	a.hip_turn = Quaternion.IDENTITY
 	a.position = home[i]
-	a.rotation.y = 0.5 - 0.3 * (i % 3)
+	a.rotation.y = yaw
 	a.play(["parado", "parado", "falando"][i % 3], {"blend": 0.0})
 
 
@@ -249,9 +257,10 @@ func _furniture() -> void:
 		up = Vector3(BOARD - 0.6, 0, Z - 4.2)
 		sbp = Vector3(BOARD + 3.2, 0, Z - 6.6)
 		Props.people(self, [PropsCampo.judge_seat(b, Props.facing(Vector3(BOARD + 0.4, 0, Z - 4.0), Vector3(BOARD + 0.6, 0, Z)))], true, 14)
-		PropsCampo.rack(b, Props.xf(Vector3(BOARD - 9.0, 0, Z - 4.6)), "vara")
-		PropsCampo.rack(b, Props.xf(Vector3(BOARD - 15.5, 0, Z - 4.6)), "vara")
-		PropsCampo.chalk(b, Props.xf(Vector3(BOARD - 12.2, 0, Z - 3.4)))
+		# Dois cavaletes ao lado do banco, atrás da passagem nos dois sentidos.
+		for lane: float in [-7.35, -8.85]:
+			PropsCampo.rack(b, Props.xf(Vector3(BOARD - 11.25, 0, Z + lane)), "vara")
+		PropsCampo.chalk(b, Props.xf(Vector3(BOARD - 14.3, 0, Z - 6.3)))
 		PropsCampo.wind_gauge(b, Props.xf(Vector3(BOARD - 6.0, 0, Z - 1.9)))
 		Props.people(self, Props.table(b, Props.facing(Vector3(BOARD - 3.5, 0, Z - 6.2), Vector3(BOARD - 3.5, 0, Z)), 2.6, {"mon": 1}), true, 18)
 		Props.people(self, [Props.cam_tower(b, Props.facing(Vector3(BOARD + 8.5, 0, Z - 7.5), Vector3(BOARD + 1.0, 4.0, Z)), 2.6)], false, 5)
@@ -351,9 +360,17 @@ func _next_h(h: float) -> float:
 # ------------------------------------------------------------------ tentativa do jogador
 
 func _begin(_n: int) -> void:
+	st = "entrada"
+	run_len = 34.0 if kind != "altura" else 16.0
+	var start := -run_len + (base_off + mark_off if hz else 0.0)
+	var mark := _curve_pos(start)
+	var heading := _curve_pos(start + 0.2) - mark
+	approach(me, mark, atan2(heading.x, heading.z), _ready_run)
+
+
+func _ready_run() -> void:
 	if pit != null:
 		pit.rake()
-	run_len = 34.0 if kind != "altura" else 16.0
 	s = -run_len
 	v = 0.0
 	q = 0.7
@@ -362,6 +379,7 @@ func _begin(_n: int) -> void:
 	hopping = 0
 	step2 = false
 	armed = false
+	_plant_input = INF
 	fault = ""
 	land_q = -2.0
 	phases = []
@@ -377,7 +395,7 @@ func _begin(_n: int) -> void:
 	a.hip_turn = Quaternion.IDENTITY
 	a.layers = {}
 	a.ik = {}
-	a.play("parado", {"blend": 0.0})
+	a.play("parado", {"blend": 0.18})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 2.6)
 	_reset_bar()
 	_ump_pose(0)
@@ -404,7 +422,15 @@ func _judge(_n: Dictionary, qq: float, g: String) -> void:
 	Sfx.play("passo", 0.5)
 
 
+## No salto com vara a referência de tempo é o último apoio, antes da caixa.
+## O comprimento da empunhadura determina a distância horizontal que falta.
+func _plant_mark() -> float:
+	return box.x - (3.55 if fem else 3.99)
+
+
 func _curve_pos(x: float) -> Vector3:
+	if kind == "vara":
+		return Vector3(_plant_mark() + x + 0.3, 0, Z)
 	# corrida em curva do salto em altura
 	if kind != "altura" or x > 0.0:
 		return Vector3(BOARD + x, 0, Z)
@@ -557,15 +583,23 @@ func _run(dt: float) -> void:
 			if _next_strike() > -1.3:
 				armed = true
 				Sfx.play("bipe_fino", 0.4, 1.4)
-		elif s > (-9.0 if kind == "altura" else -2.6):
+		elif kind == "vara" and s > -2.6 and not is_finite(_plant_input):
+			# O instante do botão decide a nota. O salto só sai quando a ponta chega à caixa.
+			_plant_input = s
+		elif kind == "altura" and s > -9.0:
 			_takeoff()
 			return
+	if kind == "vara" and is_finite(_plant_input) and s >= -0.30:
+		_takeoff()
+		return
 	var was := floorf(rh.pos)
 	if armed:
 		rh.pos += rh.freq * dt
 	else:
 		rh.step(dt)
 	s += v * dt
+	if kind == "vara" and is_finite(_plant_input):
+		s = minf(s, -0.30)
 	if hz and floorf(rh.pos) > was:
 		var at := s - (rh.pos - floorf(rh.pos)) / rh.freq * v
 		if armed and at < 0.3:
@@ -579,7 +613,7 @@ func _run(dt: float) -> void:
 		a.speed = 0.0
 		a.clip_t = fposmod(rh.pos * 0.5 + 0.18, 1.0) * Clips.length("corrida")
 	if kind == "vara":
-		_carry()
+		_carry(a, s)
 	if kind == "altura":
 		a.layers[0] = Vector3(0, 0, 0)
 		a.hip_turn = Quaternion(Vector3.FORWARD, -0.22 * smoothstep(-9.0, -2.0, s))
@@ -622,12 +656,12 @@ func _takeoff() -> void:
 		a.play_keys(FLOP, {"blend": 0.12})
 	else:
 		a.ik = {}
-		phase_q = clampf(1.0 - absf(s + 0.3) / (1.9 - 0.21 * game_plan), 0.0, 1.0)
+		phase_q = clampf(1.0 - absf(_plant_input + 0.3) / (1.9 - 0.21 * game_plan), 0.0, 1.0)
 		hud.pop("ENCAIXE PERFEITO" if phase_q > 0.75 else ("BOM ENCAIXE" if phase_q > 0.4 else "ENCAIXE RUIM"), Hud.TEAL if phase_q > 0.75 else Hud.GOLD)
 		Sfx.play("barra", 0.7)
 		var pl: Dictionary = POLES[pole_i]
 		last_e = clampf(0.6 * clampf(q, 0, 1) + 0.4 * phase_q + 0.45 * _extra_energy(), 0.0, 1.0)
-		depth = clampf(0.6 + 0.45 * (s + 0.3) + float(pl["deep"]) + (q - 0.8) * 0.5, 0.15, 1.1)
+		depth = clampf(0.6 + 0.45 * (_plant_input + 0.3) + float(pl["deep"]) + (q - 0.8) * 0.5, 0.15, 1.1)
 
 
 # ------------------------------------------------------------------ distância e triplo
@@ -783,10 +817,15 @@ static func _v_for(d: float, deg: float, drop: float) -> float:
 
 
 func _rival_turn(i: int) -> void:
+	st = "entrada"
+	_send_home(me)
+	approach(i, Vector3(BOARD - 8.0, 0, Z), PI / 2, _ready_horizontal.bind(i))
+
+
+func _ready_horizontal(i: int) -> void:
 	if pit != null:
 		pit.rake()
 	st = "rival"
-	_send_home(me)
 	var m := rival_mark(i)
 	var foul := m < 0.0
 	if foul:
@@ -814,19 +853,21 @@ func _rival_turn(i: int) -> void:
 func _rival_h_step(dt: float) -> void:
 	if rj.is_empty():
 		return
-	var k := 2.3 * (2.5 if Ctl.held("a") else 1.0)
+	var k := 2.5 if Ctl.held("a") else 1.0
 	var a := ath[int(rj["i"])]
 	var ph := int(rj["ph"])
 	if ph < 0:
 		rj["x"] = float(rj["x"]) + float(rj["vx"]) * dt * k
 		a.position.x = float(rj["x"])
-		a.speed = k * 1.2
+		a.run_at(float(rj["vx"]))
+		a.speed *= k
 		if a.position.x >= BOARD + float(rj["toe"]):
 			_rival_phase(a, 0, BOARD + float(rj["toe"]))
 		return
 	rj["t"] = float(rj["t"]) + dt * k
 	var tt := float(rj["t"])
 	var T := float(rj["T"])
+	a.key_speed = 0.86 * k / maxf(T, 0.2)
 	a.position = Vector3(float(rj["x0"]) + float(rj["vx"]) * minf(tt, T), maxf(0.0, float(rj["vy"]) * tt - 4.905 * tt * tt), Z)
 	if tt < T:
 		return
@@ -868,8 +909,8 @@ func _rival_phase(a: Athlete, n: int, x: float) -> void:
 	rj["vx"] = vv * cos(r)
 	rj["vy"] = vv * sin(r)
 	rj["T"] = (vv * sin(r) + sqrt(pow(vv * sin(r), 2.0) + 19.62 * float(p[2]))) / 9.81
-	a.play_keys(_jump_keys(), {"blend": 0.05})
-	a.key_speed = 0.86 / maxf(float(rj["T"]), 0.2) * 2.3
+	a.play_keys(_jump_keys(), {"blend": 0.105})
+	a.key_speed = 0.86 / maxf(float(rj["T"]), 0.2) * (2.5 if Ctl.held("a") else 1.0)
 
 
 # ------------------------------------------------------------------ altura
@@ -942,17 +983,58 @@ func _flop(dt: float) -> void:
 
 # ------------------------------------------------------------------ vara
 
-func _carry() -> void:
-	var a := A()
-	var u := smoothstep(-7.0, -0.5, s)
-	var hr := Vector3(-0.28, lerpf(0.95, 1.75, u), lerpf(-0.25, 0.1, u))
-	var hl := Vector3(0.12, lerpf(1.15, 1.75, u), lerpf(0.42, 0.62, u))
-	a.ik = {"mao_d": {"pos": hr}, "mao_e": {"pos": hl}}
+func _carry(a: Athlete, remaining: float) -> void:
+	var u := smoothstep(-7.0, -0.3, remaining)
+	var hr := Vector3(lerpf(-0.28, -0.02, u), lerpf(0.95, a.hip_h + 1.02, u), lerpf(-0.25, 0.26, u))
+	var start := a.transform * hr
+	var forward := (a.basis * Vector3(0.20, 0.34, 1)).normalized()
+	var dir := forward.slerp(start.direction_to(box), u).normalized()
+	var span_m := lerpf(4.05 if fem else 4.30, start.distance_to(box), smoothstep(-1.6, -0.3, remaining))
+	var hl := hr + a.basis.inverse() * dir * 0.52
+	var w := smoothstep(0.0, 0.26, st_t) if a == A() else smoothstep(-1.0, -0.74, float(rj["t"]))
+	a.ik = {"mao_d": {"pos": hr, "w": w}, "mao_e": {"pos": hl, "w": w}}
 	a.grip = [1.0, 1.0]
-	var g0 := a.transform * hr
-	var g1 := a.transform * hl
-	var d := (g1 - g0).normalized()
-	_draw_pole([g0 - d * 0.35, g0 + d * 4.4])
+	if draw_anim:
+		_holder = a
+		_pole_weight = w
+		_plant = smoothstep(-1.6, -0.3, remaining)
+		_pole_path = [start, start + dir * span_m]
+
+
+## A mão resolve o último centímetro depois da inércia do tronco. A ponta
+## continua presa à caixa na inversão e o apoio de baixo orienta a empunhadura.
+func _after_pose(_dt: float) -> void:
+	if _holder == null:
+		return
+	var palm_r := _holder.palm(1)
+	var palm_l := _holder.palm(0)
+	_holder = null
+	if _pole_path.size() == 2:
+		var from: Vector3 = _pole_path[0]
+		var tip: Vector3 = _pole_path[1]
+		var original := from.direction_to(tip)
+		var axis := palm_r.direction_to(palm_l)
+		var base := from.lerp(palm_r, _pole_weight)
+		# Limita o braço de alavanca de pequenos desvios no início da passada.
+		var follow := _pole_weight * minf(1.0, 0.21 / maxf(0.001, original.angle_to(axis)))
+		var dir := original.lerp(axis, follow).normalized()
+		tip = (base + dir * from.distance_to(tip)).lerp(tip, _plant)
+		_draw_pole([base + tip.direction_to(base) * 0.30, tip])
+		return
+	var end := _pole_path.size() - 1
+	# Ajusta a tangente de todo o terço superior, em vez de fazer um
+	# cotovelo na fibra. A deformação se anula junto à caixa e na soltura.
+	var top: Vector3 = _pole_path[end]
+	var axis := palm_r.direction_to(palm_l)
+	var arc := 0.0
+	for j in range(end, 0, -1):
+		var pt: Vector3 = _pole_path[j]
+		var blend := _pole_weight * (1.0 - smoothstep(0.60, 1.95, arc))
+		_pole_path[j] = pt.lerp(palm_r + axis * arc, blend)
+		arc += pt.distance_to(_pole_path[j - 1])
+	top = _pole_path[end]
+	_pole_path.append(top + (top - _pole_path[end - 1]).normalized() * 0.30)
+	_draw_pole(_pole_path)
 
 
 func _draw_pole(pts: Array) -> void:
@@ -971,17 +1053,24 @@ func _vault_body(a: Athlete, tt_all: float, reach: float, dp: float) -> float:
 	var hipw: Vector3
 	var rig := {}
 	var grip_pt := Vector3.ZERO
+	var lower := Vector3.ZERO
 	if u < 0.82:
 		var k := u / 0.82
 		var th := lerpf(deg_to_rad(38), deg_to_rad(91), smoothstep(0.0, 1.0, k))
 		var bend := sin(PI * clampf(k * 1.05, 0, 1)) * 0.3
 		var len := L * (1.0 - bend)
-		grip_pt = box + Vector3(-cos(th) * len, sin(th) * len, 0)
+		# O encaixe começa onde terminou a corrida. A vara arqueia à frente
+		# do atleta em vez de puxar o quadril vários metros para trás.
+		var plant := smoothstep(0.0, 0.50, k)
+		var arm_x := p0.x + 0.26 - box.x
+		var arm_y := a.hip_h + 1.02
+		var carry_x := lerpf(arm_x, -0.12, 1.0 - pow(1.0 - k, 1.65))
+		grip_pt = box + Vector3(lerpf(carry_x, maxf(arm_x, -cos(th) * len), plant), lerpf(arm_y + 0.72 * k, sin(th) * len, plant), 0)
 		var inv := smoothstep(0.35, 0.95, k)
 		var rot := lerpf(5.0, -168.0, inv)
 		# quadril pendurado das mãos: vai de baixo para cima
-		var ha := lerpf(-1.15, 0.72, smoothstep(0.3, 1.0, k))
-		hipw = grip_pt + Vector3(lerpf(-0.45, 0.12, k) - 0.25 * sin(PI * inv), ha, 0)
+		var ha := lerpf(-1.02, 0.72, smoothstep(0.3, 1.0, k))
+		hipw = grip_pt + Vector3(lerpf(-0.26, 0.12, k) - 0.25 * sin(PI * inv), ha, 0)
 		var tuck := sin(PI * inv)
 		rig = {"rot": Vector3(rot, 0, 0), "spine": Vector3(28 * tuck, 0, 0), "tl": Vector3(lerpf(-10, 30, k) + 85 * tuck, 3, 0), "kl": lerpf(8, 4, k) + 35 * tuck, "tr": Vector3(lerpf(70, 20, k) + 60 * tuck, 3, 0), "kr": lerpf(80, 4, k)}
 		var mid := box.lerp(grip_pt, 0.5) + Vector3(-sin(th) * 0.4, -0.2, 0).normalized() * bend * L * 1.15
@@ -989,8 +1078,20 @@ func _vault_body(a: Athlete, tt_all: float, reach: float, dp: float) -> float:
 		for i in 13:
 			var w := i / 12.0
 			pts.append(box * (1 - w) * (1 - w) + mid * 2 * w * (1 - w) + grip_pt * w * w)
-		pts.append(grip_pt + (grip_pt - (pts[-2] as Vector3)).normalized() * 0.3)
-		_draw_pole(pts)
+		# Segunda mão a 52 cm pelo arco, sem usar a corda reta da vara dobrada.
+		var left := 0.52
+		lower = grip_pt
+		for j in range(11, -1, -1):
+			var step := lower.distance_to(pts[j])
+			if step >= left:
+				lower = lower.move_toward(pts[j], left)
+				break
+			lower = pts[j]
+			left -= step
+		if draw_anim:
+			_holder = a
+			_pole_weight = 1.0 - smoothstep(0.71, 0.82, u)
+			_pole_path = pts
 	else:
 		var tt := (u - 0.82) * T
 		var top := reach + 0.12
@@ -1012,8 +1113,13 @@ func _vault_body(a: Athlete, tt_all: float, reach: float, dp: float) -> float:
 	a.rotation.y = PI / 2
 	if u < 0.82:
 		var inv2 := a.transform.affine_inverse()
-		rig["hr"] = inv2 * (grip_pt + Vector3(0, 0.0, -0.02))
-		rig["hl"] = inv2 * (grip_pt + Vector3(0.1, -0.42, 0.02))
+		var weight := 1.0 - smoothstep(0.70, 0.82, u)
+		rig["hr"] = inv2 * grip_pt
+		rig["hl"] = inv2 * lower
+		a.ik = {"mao_d": {"pos": rig["hr"], "w": weight}, "mao_e": {"pos": rig["hl"], "w": weight}}
+	else:
+		a.ik = {}
+		a.grip = [0.1, 0.1]
 	a.set_rig(rig, 0.12)
 	return hipw.y
 
@@ -1026,6 +1132,7 @@ func _vault(dt: float) -> void:
 	var ring_t := 0.72
 	if not step2 and u > 0.3 and Ctl.hit("a"):
 		step2 = true
+		_push_time = fly
 		hop_q = clampf(1.0 - absf(u - ring_t) / (0.2 * Sport.ease_k()), 0.0, 1.0)
 		hud.pop("IMPULSÃO PERFEITA" if hop_q > 0.75 else ("BOA IMPULSÃO" if hop_q > 0.35 else "FORA DE HORA"), Hud.TEAL if hop_q > 0.75 else Hud.GOLD)
 	var hq := hop_q if step2 else 0.0
@@ -1036,7 +1143,9 @@ func _vault(dt: float) -> void:
 	var reach := (4.42 if not fem else 3.34) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6
 	reach += 0.85 * _extra_energy()
 	var eff := reach - 1.6 * dx * dx
-	var hy := _vault_body(a, fly, reach, depth)
+	# A nota fica definida ao apertar. O empurrão se distribui pela extensão dos braços.
+	var lift := 0.42 * hq * (1.0 - smoothstep(0.0, 0.16, fly - _push_time))
+	var hy := _vault_body(a, fly, reach - lift, depth)
 	slow = 0.5 if u > 0.7 and u < 1.15 else 1.0
 	if (u - 0.82) * T > 0.3 and not judged:
 		judged = true
@@ -1197,9 +1306,9 @@ func _v_chosen(sel: Array) -> void:
 			_begin(attempt)
 
 
-## Rival salta em cena, acelerado.
+## A entrada leva à aproximação. Os últimos passos ganham velocidade antes da impulsão.
 func _v_rival(i: int) -> void:
-	st = "rival"
+	st = "entrada"
 	_send_home(me)
 	if pole != null:
 		pole.mesh = null
@@ -1211,15 +1320,21 @@ func _v_rival(i: int) -> void:
 	var a := ath[i]
 	a.ik = {}
 	a.layers = {}
-	rj = {"i": i, "t": -0.12, "reach": reach, "ok": okk, "judged": false}
+	rj = {"i": i, "t": -1.0, "reach": reach, "ok": okk, "judged": false}
 	if kind == "altura":
 		rj["from"] = Vector3(BOARD - 0.3, 0, Z + rng.randf_range(-0.5, 0.5))
-		a.position = rj["from"]
-		a.rotation.y = PI * 0.25
-		a.play_keys(FLOP, {"blend": 0.0, "speed": 2.4})
+		rj["lead"] = Vector3(2.75, 0, 2.75)
+		approach(i, rj["from"] - rj["lead"], PI * 0.25, _ready_vertical.bind(i))
 	else:
 		rj["dp"] = float(POSTS[post_i]) + rng.randf_range(-0.1, 0.1)
-		_vault_body(a, 0.0, reach, float(rj["dp"]))
+		rj["from"] = Vector3(_plant_mark(), 0, Z)
+		rj["lead"] = Vector3(4.6, 0, 0)
+		approach(i, rj["from"] - rj["lead"], PI / 2, _ready_vertical.bind(i))
+
+
+func _ready_vertical(i: int) -> void:
+	st = "rival"
+	var okk := bool(rj["ok"])
 	_field_board(i, "%dª TENTATIVA" % (str(hs[i]["now"]).count("x") + 1))
 	note("rival %s %.2f %s" % [people[i]["pais"], bar_h, "o" if okk else "x"])
 
@@ -1227,13 +1342,25 @@ func _v_rival(i: int) -> void:
 func _rival_v_step(dt: float) -> void:
 	if rj.is_empty():
 		return
-	var k := (2.8 if kind == "altura" else 3.4) * (2.5 if Ctl.held("a") else 1.0)
+	var k := 2.5 if Ctl.held("a") else 1.0
 	var i := int(rj["i"])
 	var a := ath[i]
 	rj["t"] = float(rj["t"]) + dt * k
 	var tt := float(rj["t"])
 	if tt < 0.0:
+		var u := 1.0 + tt
+		var lead: Vector3 = rj["lead"]
+		a.position = rj["from"] - lead * (1.0 - u * u)
+		a.run_at(2.0 * u * lead.length())
+		a.speed *= k
+		if kind == "vara":
+			_carry(a, -0.3 - lead.x * (1.0 - u * u))
 		return
+	if tt - dt * k < 0.0:
+		a.ik = {}
+		p0 = rj["from"]
+		if kind == "altura":
+			a.play_keys(FLOP, {"blend": 0.13})
 	var down := false
 	var top := false
 	if kind == "altura":
@@ -1333,6 +1460,8 @@ func _cams() -> void:
 		if hz:
 			var x := maxf(rp.x, BOARD - 2.0)
 			cam.to(Vector3(x + 2.6, 2.4, Z + 8.5), Vector3(x + 1.2, 0.9, Z), 46, 5.0)
+		elif float(rj["t"]) < -0.15:
+			cam.to(rp + Vector3(1.8, 2.1, 6.4), rp + Vector3(1.5, 1.1, 0), 48, 5.0)
 		elif kind == "altura":
 			cam.to(Vector3(BOARD - 3.6, 2.6, Z + 7.0), Vector3(BOARD + 1.0, 1.5, Z), 44, 3.0)
 		else:
@@ -1406,7 +1535,9 @@ func _hud(h: Hud) -> void:
 		h.clock(Sport.num(bar_h) + " m", "Falhas seguidas: %d de 3" % (int(hs[me]["fh"]) if me < hs.size() else 0))
 	else:
 		draw_board(h)
-	if st == "escolhe":
+	if st == "entrada":
+		h.hint("Segure {a} para acelerar a entrada", h.H - 50, 22)
+	elif st == "escolhe":
 		menu_draw(h)
 		if kind == "vara" and reach_now > 0.0:
 			var where := "em cima" if absf(last_dx) < 0.1 else ("%d cm depois" % int(last_dx * 100) if last_dx > 0 else "%d cm antes" % int(-last_dx * 100))

@@ -26,6 +26,8 @@ var _mesh: Array = []              # última malha vista (vara, corda do arco: a
 var _dyn: Array = []               # os que já se moveram; a posição na lista vale para todos os quadros
 var _dyn0: Array = []              # onde estavam antes do primeiro movimento
 var _mdyn: Array = []
+var _mdyn0: Array = []
+var _watch_mesh: PackedByteArray = []
 var _sks: Array = []
 var _nets: Array = []
 var _active_net := {}
@@ -55,6 +57,8 @@ func clear() -> void:
 	_dyn.clear()
 	_dyn0.clear()
 	_mdyn.clear()
+	_mdyn0.clear()
+	_watch_mesh.clear()
 	_sks.clear()
 	_nets.clear()
 	_active_net.clear()
@@ -84,6 +88,7 @@ func _scan() -> void:
 		_cand.append(d)
 		_last.append(d.transform)
 		_is_dyn.append(0)
+		_watch_mesh.append(int(d is MeshInstance3D))
 		_mesh.append((d as MeshInstance3D).mesh if d is MeshInstance3D else null)
 		if d is Skeleton3D:
 			_sks.append(d)
@@ -113,7 +118,10 @@ func record(dt: float, cam: TvCam) -> void:
 				_is_dyn[i] = 1
 				_dyn.append(n)
 				_dyn0.append(_last[i])
-		if _mesh[i] != null and (n as MeshInstance3D).mesh != _mesh[i]:
+		# Uma vara ainda guardada tem malha nula. Esse também é um estado do replay.
+		if _watch_mesh[i] and (n as MeshInstance3D).mesh != _mesh[i]:
+			_watch_mesh[i] = 0
+			_mdyn0.append(_mesh[i])
 			_mesh[i] = null
 			_mdyn.append(n)
 	var f := _grab()
@@ -274,10 +282,13 @@ func seek(c: Dictionary, t: float, speed: float, sound := true) -> void:
 	_shown = t
 	if _i >= f.size() or float(f[_i]["t"]) > t:
 		_i = 0
-	while _i < f.size() - 2 and float(f[_i + 1]["t"]) <= t:
+	while _i < f.size() - 1 and float(f[_i + 1]["t"]) <= t:
 		_i += 1
 	var a: Dictionary = f[_i]
 	var b: Dictionary = f[mini(_i + 1, f.size() - 1)]
+	# A troca de plano tem de trocar corpo, esqueleto, adereços e rede juntos.
+	if a["cut"] != b["cut"]:
+		b = a
 	var span := float(b["t"]) - float(a["t"])
 	_put(a, b, clampf((t - float(a["t"])) / span, 0, 1) if span > 0.0001 else 0.0)
 	var ev: Array = c["e"]
@@ -345,15 +356,18 @@ func _put(a: Dictionary, b: Dictionary, u: float) -> void:
 		var x: Transform3D = ax[i]
 		if i < bx.size() and bx[i] != null:
 			var y: Transform3D = bx[i]
-			# salto grande entre dois quadros é troca de lugar, não movimento
-			if x.origin.distance_squared_to(y.origin) < 4.0:
+			# A 30 Hz uma bola rápida pode andar mais de dois metros.
+			# Separar o alcance de equipamentos do de um corpo em movimento.
+			var seconds := maxf(rate, float(b.get("t", clock)) - float(a.get("t", clock)))
+			var reach := maxf(2.0, seconds * (28.0 if n is Athlete else 115.0))
+			if x.origin.distance_squared_to(y.origin) <= reach * reach and a["v"][i] == b["v"][i]:
 				x = _mix(x, y, u)
 		(n as Node3D).transform = x
 		(n as Node3D).visible = a["v"][i] == 1
 	var am: Array = a["m"]
-	for i in mini(am.size(), _mdyn.size()):
+	for i in _mdyn.size():
 		if is_instance_valid(_mdyn[i]):
-			(_mdyn[i] as MeshInstance3D).mesh = am[i]
+			(_mdyn[i] as MeshInstance3D).mesh = am[i] if i < am.size() else _mdyn0[i]
 	var ap: Array = a["p"]
 	var bp: Array = b["p"]
 	var af: PackedByteArray = a["faces"]
@@ -434,6 +448,8 @@ static func look_at(c: Dictionary, t: float) -> Array:
 			lo = m
 		else:
 			hi = m
+	if t >= float(f[hi]["t"]):
+		lo = hi
 	return [f[lo]["at"], f[lo]["eye"], f[lo]["z"], lo]
 
 

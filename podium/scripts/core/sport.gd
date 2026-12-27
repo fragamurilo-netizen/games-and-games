@@ -197,6 +197,45 @@ func _weather() -> void:
 			a.set_wetness(water)
 
 
+## A chamada só inicia a prova ao chegar à marca. As saídas correm em paralelo.
+const Approach = preload("res://scripts/core/approach.gd")
+var _routes := {}
+var _entering := -1
+
+
+func approach(i: int, target: Vector3, yaw: float, on_arrival: Callable, via := Vector3.INF, route: Array[Vector3] = []) -> void:
+	var a := ath[i]
+	_routes.erase(i)
+	if a.position.is_equal_approx(target) and absf(angle_difference(a.rotation.y, yaw)) < 0.001:
+		on_arrival.call()
+		return
+	_routes[i] = Approach.new(a, target, yaw, on_arrival, via, route)
+	_entering = i
+
+
+func leave_mark(i: int, target: Vector3, yaw: float, via := Vector3.INF, route: Array[Vector3] = []) -> void:
+	if _routes.has(i) or ath[i].position.is_equal_approx(target):
+		return
+	_routes[i] = Approach.new(ath[i], target, yaw, Callable(), via, route)
+
+
+func _walks(dt: float) -> void:
+	var rate := 2.4 if _entering >= 0 and Ctl.held("a") else 1.0
+	for i: int in _routes.keys():
+		var path: Approach = _routes[i]
+		var a := ath[i]
+		if _entering == i:
+			var at := a.global_position + Vector3.UP * a.hip_h
+			cam.to(at + Vector3(2.7, 1.65, 5.3), at, 43, 5.5)
+		if path.advance(a, dt, rate):
+			_routes.erase(i)
+			if i == _entering:
+				_entering = -1
+				path.arrival.call()
+			else:
+				a.fidget()
+
+
 func step(dt: float) -> void:
 	_weather()
 	if cine.hold(dt):
@@ -237,10 +276,11 @@ func step(dt: float) -> void:
 				cam.cut(cam.pos, cam.at, cam.zoom)
 		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
 			start_play()
-	elif phase == "play" and interval_active():
+	# A transmissão e o elenco seguem, o cronômetro e o robô esperam a entrada.
+	elif phase == "play" and _entering < 0 and interval_active():
 		# O relógio da transmissão continua. As jogadas agendadas esperam o retorno.
 		_tick(dt)
-	elif phase == "play":
+	elif phase == "play" and _entering < 0:
 		t += dt
 		if Ctl.bot_on:
 			_bot(dt)
@@ -250,12 +290,15 @@ func step(dt: float) -> void:
 				var f: Callable = _timers[i][1]
 				_timers.remove_at(i)
 				f.call()
-		_tick(dt)
+		if _entering < 0:
+			_tick(dt)
 		report.sample(self)
 		if draw_anim:
 			arte.step(self, dt)
 	elif phase == "fim":
 		_after(dt)
+	if not _routes.is_empty():
+		_walks(dt)
 	hype = move_toward(hype, hype_base, dt * 0.16)
 	if draw_anim and crowd_event.y >= 0.0:
 		crowd_event.y += dt

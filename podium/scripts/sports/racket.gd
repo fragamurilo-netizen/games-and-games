@@ -109,7 +109,6 @@ var server := 0
 var rally := 0
 var serve_u := -1.0
 var srv_n := 1                     # primeiro ou segundo saque (tênis)
-var corte := true                 # começo de partida: aparecem na marca, sem caminhada
 var srv_box := 1.0                 # lado (sinal de x) da área de saque que vale
 var pts2 := [0, 0]                 # pontos do game
 var games := [0, 0]                # games do set (tênis) ou games ganhos
@@ -402,7 +401,6 @@ func _match() -> void:
 		if live:
 			hud.say("RIVAL: " + style.to_upper(), "%s · ponto fraco: %s" % [STYLES[style], WEAK[weak]], Hud.WHITE, 2.6))
 	srv_n = 1
-	corte = true
 	_new_point()
 	_board()
 
@@ -441,12 +439,9 @@ func _new_point() -> void:
 		f["k"] = -1.0
 		if srv_n == 1:
 			f["posz"] = 0
-		# entre um ponto e outro os dois caminham até a marca; só no começo da partida já aparecem nela
+		# Inclusive no primeiro saque e após uma subida à rede, a marca é
+		# destino de caminhada, nunca uma mudança instantânea de posição.
 		f["lugar"] = lug[i]
-		if corte or (lug[i] as Vector3).distance_to(f["p"]) > 9.0:
-			f["p"] = lug[i]
-			f["v"] = Vector3.ZERO
-	corte = false
 	# a área de saque que vale: na diagonal de quem saca
 	var sp: Vector3 = lug[server]
 	srv_box = -signf(sp.x) if kind != "mesa" else 0.0
@@ -1053,7 +1048,7 @@ func _serve(_dt: float) -> void:
 	for kd: Dictionary in kids:
 		if int(kd["st"]) != 0 and st_t < 2.4:
 			serve_t0 = st_t + 0.2
-	if serve_u <= 0.0 and st_t < 4.0 and not _na_marca():
+	if serve_u <= 0.0 and not _na_marca() and (kind != "squash" or st_t < 4.0):
 		serve_t0 = maxf(serve_t0, st_t + 0.22)
 	if st_t < serve_t0:
 		serve_u = -1.0
@@ -2204,7 +2199,8 @@ func _walk(i: int, dt: float) -> void:
 	f["v"] = (f["v"] as Vector3).move_toward(want, acc * dt * (1.0 + 0.19 * dash))
 	var step := (f["v"] as Vector3) * dt
 	p += step
-	f["sta"] = maxf(0.0, float(f["sta"]) - step.length() * (0.22 + 0.068 * dash) * float(c["drain"]) * (1.5 if i == 1 and weak == "folego" else 1.0))
+	if st != "saque":
+		f["sta"] = maxf(0.0, float(f["sta"]) - step.length() * (0.22 + 0.068 * dash) * float(c["drain"]) * (1.5 if i == 1 and weak == "folego" else 1.0))
 	var bx := 7.5 if kind == "tenis" else (3.0 if kind == "badminton" else (2.85 if kind == "squash" else 2.2))
 	p.x = clampf(p.x, -bx, bx)
 	if kind == "squash":
@@ -2229,7 +2225,10 @@ func _walk(i: int, dt: float) -> void:
 ## Velocidade de caminhada até um lugar, freando ao chegar.
 func _caminha(p: Vector3, l: Vector3, v: float) -> Vector3:
 	var d := Vector3(l.x - p.x, 0, l.z - p.z)
-	return d.limit_length(1.0) * minf(v, maxf(0.55, d.length() * 3.0)) if d.length() > 0.10 else Vector3.ZERO
+	# Começa a frear ainda no trote. A desaceleração disponível fora do
+	# rali é 5,5 m/s² (4,45 no plano defensivo), independente da distância.
+	var dist := d.length()
+	return d.normalized() * minf(v, minf(3.0 * dist, sqrt(8.5 * dist))) if dist > 0.07 else Vector3.ZERO
 
 
 ## Squash: para onde ir depois de bater sem ficar no caminho do rival até a bola.
@@ -2283,7 +2282,7 @@ func _pose(dt: float) -> void:
 				f["stroke"] = ""
 		a.rotation.y = base + float(f["yaw"])
 		if str(f["stroke"]) != "" and float(f["k"]) >= 0.0:
-			f["yaw"] = lerpf(float(f["yaw"]), 0.0, 1.0 - exp(-dt * 16.0))
+			f["yaw"] = lerp_angle(float(f["yaw"]), 0.0, 1.0 - exp(-dt * 16.0))
 			var keys: Array = {"fore": Strokes.FOREHAND, "back": Strokes.BACKHAND, "smash": Strokes.SMASH, "serve": Strokes.SERVE}[f["stroke"]]
 			var ct: Variant = null
 			if f["ct"] != null and st != "saque":
@@ -2336,6 +2335,8 @@ func _pose(dt: float) -> void:
 						r["hr"] = Vector3(-0.20, 0.92, 0.30)
 				_base(i, f, r, v, dt, a, 1.0)
 				a.set_rig(r, 0.18)
+		# Ao trocar de lado, volta pelo arco curto mesmo se a passada cruzou ±π.
+		f["yaw"] = wrapf(rotate_toward(a.rotation.y - base, float(f["yaw"]), 13.5 * dt), -PI, PI)
 		a.grip = [0.4, 1.0]
 		# os olhos acompanham a bola (ou a peteca) durante o jogo
 		a.look = ball.global_position if ball != null and ball.visible and ball.is_inside_tree() and a.global_position.distance_to(ball.global_position) > 0.7 else null

@@ -96,6 +96,10 @@ var _leg := 0
 var _bt := 0.0
 var pista: Pista
 var corpo := Skatista.new()
+var _fall_board := Basis.IDENTITY
+var _fall_body := Basis.IDENTITY
+var _recover := 0.0
+var _stance_frame := Quaternion.IDENTITY
 var fechada := {}                  # última sequência que valeu nota: {nome, pts, t}
 var lidas := {}                    # segundos em que cada legenda já apareceu
 var _hud_t := 0.0
@@ -446,6 +450,17 @@ func _begin(i: int) -> void:
 	best_trick = tipo == "rua" and i >= 2
 	clock = run_len if not best_trick else 13.0
 	_spawn()
+	_recover = 0.0
+	spin = 0.0
+	spin_v = 0.0
+	if i > 0:
+		# Nova volta, após a nota. A lente já abre sobre a largada e o
+		# shape não herda a inclinação nem o impulso do último obstáculo.
+		corpo = Skatista.new()
+		lean = 0.0
+		cam_gira = 0.0
+		_place(0.0)
+		cam.cut(p + Vector3(2.4, 2.0, -3.5), p + Vector3(0, 0.8, 0.8), 56.0)
 	if best_trick:
 		hud.say("MELHOR MANOBRA %d/3" % (i - 1), "Uma manobra só. Valem as duas melhores.", Hud.GOLD, 1.4)
 	else:
@@ -475,12 +490,15 @@ func _tick(dt: float) -> void:
 			p.y = move_toward(p.y, H(p.x, p.z), dt * 6.0)
 			board_v = board_v.move_toward(Vector3.ZERO, dt * 2.6)
 			board_p += board_v * dt
-			board_p.y = H(board_p.x, board_p.z) + 0.05
+			board_p.y = move_toward(board_p.y, H(board_p.x, board_p.z) + 0.05, 7.0 * dt)
 			board_roll += board_v.length() * dt * 3.4
 			if fall_stage == 0 and mt > (0.90 if fall_fast else 1.15):
 				fall_stage = 1
 				if draw_anim:
-					A().play("agachado", {"blend": 0.35})
+					if A().fallen():
+						A().rise(0.58)
+					else:
+						A().play("agachado", {"blend": 0.35})
 			if mt > (0.95 if fall_fast else 1.30):
 				# o skate volta rolando para os pés de quem se levanta
 				board_v = Vector3.ZERO
@@ -498,6 +516,8 @@ func _tick(dt: float) -> void:
 
 ## De pé onde caiu, embalando no rumo em que vinha; perto do fim da pista, de volta para o meio.
 func _levanta() -> void:
+	_recover = 0.30
+	_fall_body = A().basis
 	var rumo := Vector3(sin(yaw), 0, cos(yaw))
 	if absf(p.z) > bound.y - 5.5 or absf(p.x) > bound.x - 1.0:
 		rumo = Vector3(-p.x * 0.5, 0, -signf(p.z) * 6.0).normalized()
@@ -777,10 +797,15 @@ func _snap_rail() -> bool:
 		if absf(spin) > 60.0:
 			air_parts.append(["%d" % (int(round(absf(spin) / 90.0)) * 90), absf(spin) / 45.0])
 		var gk: Array = GRINDS[_key()] if not turned else ["Boardslide", 7.5, 0.0]
-		rail = {"r": r, "u": u, "s": s, "nome": gk[0], "pts": gk[1], "inc": gk[2]}
+		# Converge para o apoio a partir da posição real do ollie. A margem
+		# de assistência continua a mesma, inclusive na janela ampliada.
+		var offset := p - q
+		var capture := clampf(0.07 + offset.length() / 7.0, 0.09, 0.24)
+		rail = {"r": r, "u": u, "s": s, "nome": gk[0], "pts": gk[1], "inc": gk[2],
+			"offset": offset, "capture": capture}
 		bal = rng.randf_range(-0.2, 0.2)
 		bal_d = 0.0
-		spin = 90.0 if turned else 0.0
+		spin = snappedf(spin, 90.0)
 		mode = "trilho"
 		mt = 0.0
 		rail_t = 0.0
@@ -803,6 +828,8 @@ func _grind(dt: float) -> void:
 	rail["s"] = s
 	rail["u"] = float(rail["u"]) + s * dt / L
 	p = a.lerp(b, clampf(float(rail["u"]), 0, 1))
+	if rail_t < float(rail.get("capture", 0.0)):
+		p += (rail["offset"] as Vector3) * (1.0 - smoothstep(0.0, float(rail["capture"]), rail_t))
 	v = d * s
 	yaw = atan2(v.x, v.z)
 	n = Vector3.UP
@@ -983,6 +1010,9 @@ func _close() -> void:
 
 
 func _wipe(why: String) -> void:
+	_fall_body = A().basis
+	_fall_board = board.basis
+	_recover = 0.0
 	line_size = 0
 	link_time = 0.0
 	mode = "caiu"
@@ -1002,7 +1032,7 @@ func _wipe(why: String) -> void:
 	fall_stage = 0
 	# o skate sai para o lado e continua rolando; o corpo vai na direção em que vinha
 	var side := hv.normalized().cross(Vector3.UP) * (1.0 if rng.randf() < 0.5 else -1.0)
-	board_p = p + Vector3(0, 0.05, 0)
+	board_p = board.position
 	board_v = hv * 0.85 + side * (1.2 + hv.length() * 0.15)
 	board_roll = 0.0
 	v = hv * (0.72 if fall_fast else 0.5)
@@ -1087,12 +1117,32 @@ func _place(dt: float) -> void:
 	if spin != 0.0:
 		B = B * Basis(Vector3.UP, deg_to_rad(spin))
 	if mode == "caiu":
-		a.transform = Transform3D(Basis(Vector3.UP, yaw), p)
-		board.position = board_p
-		# rola e gira enquanto tem embalo e assenta de lado (a bicicleta) ou virado (o skate)
-		var bk := clampf(board_v.length() / 2.0, 0.0, 1.0)
-		board.rotation = Vector3(0, yaw + board_roll * 0.6, lerpf(1.4 if bmx else PI, (1.4 if bmx else PI) + sin(board_roll * 2.0) * 1.2, bk))
+		# O corpo conserva o giro da manobra no início da queda. O
+		# equipamento tomba, perde o embalo e apoia de novo nas rodas.
+		var roll := (1.4 if bmx else PI) + sin(board_roll * 2.0) * 1.2 * clampf(board_v.length() / 2.0, 0.0, 1.0)
+		var end := 1.35 if fall_fast else 1.80
+		var righting := smoothstep(end - 0.40, end, mt)
+		var flat := Basis(Vector3.UP, yaw)
+		var tip := smoothstep(0.0, 0.27, mt)
+		var twist := wrapf(board_roll * 0.6, -PI, PI)
+		var loose := _fall_board.slerp(flat, tip) * Basis(Vector3.UP, twist * tip * (1.0 - righting)) * Basis(Vector3.BACK, roll * tip * (1.0 - righting))
+		a.transform = Transform3D(_fall_body.slerp(flat, smoothstep(0.0, 0.21, mt)), p)
+		board.transform = Transform3D(loose, board_p)
+		_stance_frame = a.basis.get_rotation_quaternion()
 		return
+	if _recover > 0.0:
+		_recover = maxf(0.0, _recover - dt)
+		B = _fall_body.slerp(B, 1.0 - smoothstep(0.0, 0.30, _recover))
+	# O sentido do deslocamento pode inverter ao descer de costas ou
+	# ao sair do trilho. Os pés e o equipamento viram como um conjunto.
+	# Flips, barspins e tailwhips têm o próprio giro depois desta base.
+	var target := B.get_rotation_quaternion()
+	var angle := _stance_frame.angle_to(target)
+	var limit := dt * (19.0 if mode == "ar" else 13.5)
+	if dt > 0.0 and angle > limit:
+		target = _stance_frame.slerp(target, limit / angle).normalized()
+		B = Basis(target)
+	_stance_frame = target
 	if not bmx:
 		board.transform = corpo.tabua(self, B)
 		# o corpo cai para dentro da curva; as rodas ficam no chão e é o eixo que esterça

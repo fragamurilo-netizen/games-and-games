@@ -1,4 +1,4 @@
-PODIUM - versão 1.2 para Windows
+PODIUM - versão 1.2.1 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
