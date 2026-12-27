@@ -175,12 +175,25 @@ def atenua(l, rel, dist):
     return at
 
 
+def suave(l, p, rng):
+    """Fita da sanca ou difusor do embutido vistos de p: direção, distância e força por unidade de cor."""
+    n = len(p)
+    alvo = np.array(l["p"], np.float32) + (rng.uniform(-0.5, 0.5, (n, 1)) * np.array(l["fio"])).astype(np.float32)
+    rel = alvo - p
+    dist = np.linalg.norm(rel, axis=1) + 1e-5
+    at = np.clip(1 - (dist / l["alcance"]) ** 4, 0, None) ** 2 * np.maximum(dist, l["perto"]) ** -l["at"]
+    if l["lobulo"] > 0:
+        at = at * np.clip(rel[:, 1] / dist, 0, 1) ** 0.6       # disco leitoso: quase igual para todo lado, nada para cima
+    return rel / dist[:, None], dist, at
+
+
 def prepara(pasta):
     d = np.fromfile(Path(pasta) / "casa.bin", np.float32, offset=4).reshape(-1, 15)
     G["V"] = d[:, :9].reshape(-1, 3, 3).copy()
     G["albedo"] = np.minimum(d[:, 9:12], 0.86).copy()
     G["brilho"] = d[:, 12:15].copy()
     G["info"] = json.loads((Path(pasta) / "casa.json").read_text())
+    G["suaves"] = G["info"].get("suaves", [])
     G["luzes"] = [l for l in G["info"]["luzes"] if not l["preenche"]]
 
 
@@ -244,6 +257,27 @@ def lote(args):
             q, at = q[v], at[v]
             ndl = np.einsum("ij,ij->i", rel[q], n[q]) / dist[q]
             soma_direta(1, nr, dirs, ok[q], (alb[q] * (ndl * at)[:, None] * np.array(l["cor"], np.float32)).astype(np.float32), acc)
+        pp = p.astype(np.float32)
+        for l in G["suaves"]:
+            q = np.nonzero(((pp - np.array(l["p"], np.float32)) ** 2).sum(1) < l["alcance"] ** 2)[0]
+            if len(q) == 0:
+                continue
+            d, dist, at = suave(l, pp[q], rng)
+            ndl = np.einsum("ij,ij->i", d, n[q])
+            m = (ndl > 0) & (at > 0.004)
+            q, d, dist, at, ndl = q[m], d[m], dist[m], at[m], ndl[m]
+            v = livre(pp[q], d, np.maximum(dist - 0.03, 0.005))
+            q, at, ndl = q[v], at[v], ndl[v]
+            soma_direta(1, nr, dirs, ok[q], (alb[q] * (ndl * at)[:, None] * np.array(l["cor"], np.float32)).astype(np.float32), acc)
+            # a chegada direta no ponto da grade: não há luminária ao vivo para isto
+            k = np.nonzero(((pos - np.array(l["p"], np.float32)) ** 2).sum(1) < l["alcance"] ** 2)[0]
+            for _ in range(12):
+                o = pos[k] + rng.uniform(-0.10, 0.10, (len(k), 3)).astype(np.float32)
+                d, dist, at = suave(l, o, rng)
+                f = at * livre(o, d, np.maximum(dist - 0.03, 0.005)) / 48.0       # /12 amostras, /4 da média na esfera
+                e = f[:, None] * np.array(l["cor"], np.float32)
+                acc[k, 1, :, 0] += e
+                acc[k, 1, :, 1:] += e[:, :, None] * d[:, None, :]
         # quanto da luz direta das luminárias chega aqui, para quem olha para cima
         tot = np.zeros(len(ids))
         vis = np.zeros(len(ids))

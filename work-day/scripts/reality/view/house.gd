@@ -23,6 +23,7 @@ const OUT_Z := 18.0            # daqui para fora é varanda, jardim, piscina, fe
 const MURO := 4.0
 const LAJE := 3.36
 const SATURA := 0.96
+const DIRETA := 0.84          # foco dos embutidos; o resto da luz deles sai espalhado e já vem na luz calculada
 const EMBUTIDO := 7.0          # brilho do disco das luminárias de teto
 ## murais na parede norte da sala: tipo do shader e quatro cores
 const MURAL := {
@@ -36,6 +37,9 @@ const MURAL := {
 const TETO := {"S": [3.7, 3.0, 66.0], "K": [3.6, 2.1, 72.0], "J": [4.2, 2.4, 66.0], "H": [4.4, 2.2, 66.0], "M": [4.0, 3.0, 72.0], "D": [4.0, 2.4, 72.0],
 	"V": [4.0, 2.6, 72.0], "A": [3.6, 1.9, 74.0], "B": [3.6, 2.2, 74.0], "W": [3.4, 1.8, 72.0], "L": [3.6, 2.2, 70.0], "X": [3.6, 2.0, 68.0], "C": [5.0, 1.1, 62.0],
 	"E": [4.4, 2.3, 68.0]}
+
+## Fita de LED escondida atrás da moldura do forro; tools/reality/luz_exportar.gd leva cada uma para a luz calculada.
+const SANCA := {"A": "#ffc890", "B": "#a8ffba", "L": "#ffd98a", "X": "#ff3040", "H": "#ffc890", "M": "#ffa070", "S": "#ffcb92", "C": "#ff3b63"}
 
 var mirrors: Node
 var luz := HouseLight.new()             # luz que rebate, calculada antes
@@ -538,7 +542,7 @@ func spot(p: Vector3, col: Color, e: float, range_: float, ang: float, kind: Str
 
 ## A câmera de TV compensa a lâmpada quente: o branco da casa sai quase branco, só um pouco dourado.
 static func balanced(c: Color) -> Color:
-	return c.lerp(Color("#fff3e4"), 0.76)
+	return c.lerp(Color("#fff4e8"), 0.86)
 
 
 func _register(l: Light3D, col: Color, e: float, kind: String) -> void:
@@ -733,6 +737,7 @@ func pool(xf: Transform3D, size: Vector2) -> void:
 	var deep := -1.45
 	var tile := ShaderMaterial.new()
 	tile.shader = preload("res://assets/shaders/reality_fundo.gdshader")
+	tile.set_shader_parameter("bacia", Vector4(o.x, o.z, h.x, h.y))
 	var mb := MeshBatch.new()
 	var p := func(x: float, y: float, z: float) -> Vector3: return o + Vector3(x, y, z)
 	mb.quad(p.call(-h.x, deep, -h.y), p.call(h.x, deep, -h.y), p.call(h.x, deep, h.y), p.call(-h.x, deep, h.y), Vector3.UP, tile)
@@ -802,13 +807,13 @@ func _room_lights() -> void:
 		for i in nx:
 			for j in nz:
 				var p := Vector3(b.position.x + b.size.x * (i + 0.5) / nx, layout.height - 0.12, b.position.y + b.size.y * (j + 0.5) / nz)
-				var l := spot(p, col, float(cfg[1]), 5.6, float(cfg[2]), "teto")
+				var l := spot(p, col, float(cfg[1]) * DIRETA, 5.6, float(cfg[2]), "teto")
 				l.spot_attenuation = 0.75
 				l.spot_angle_attenuation = 0.5
 				l.shadow_blur = 1.6
-				l.shadow_bias = 0.045
-				l.shadow_normal_bias = 0.8
-				l.shadow_opacity = 0.8
+				l.shadow_bias = 0.03
+				l.shadow_normal_bias = 0.6
+				l.shadow_opacity = 0.9
 				_panels.append(l)
 				for q: float in [-0.16, 0.16]:   # par de embutidos por ponto de luz
 					var em := Transform3D(Basis(Vector3.RIGHT, PI), Vector3(p.x + q, layout.height, p.z))
@@ -832,7 +837,7 @@ func _room_lights() -> void:
 	# fitas de LED coloridas junto ao forro, com luz que lava a parede
 	for q: Array in [["A", Vector3(5, 2.6, 3.5), "#ff8a4d", 0.8], ["B", Vector3(15, 2.6, 3.5), "#7dffa0", 0.6], ["L", Vector3(31.5, 2.6, 1.0), "#ffd15a", 0.6],
 		["X", Vector3(37.5, 2.5, 5.6), "#ff3040", 1.3], ["M", Vector3(43, 2.4, 11.5), "#ff7a3c", 0.9], ["K", Vector3(5.8, 2.2, 15.5), "#ffb060", 0.7],
-		["S", Vector3(22, 2.4, 16.8), "#ff8a5a", 0.8], ["S", Vector3(35.2, 2.4, 12.0), "#ff5a8a", 0.7], ["J", Vector3(19.8, 2.2, 9.9), "#ffb060", 0.8]]:
+		["S", Vector3(22, 2.4, 16.8), "#ff8a5a", 0.8], ["S", Vector3(35.2, 2.4, 12.0), "#ffb070", 0.7], ["J", Vector3(19.8, 2.2, 9.9), "#ffb060", 0.8]]:
 		_cur_room = q[0]
 		lamp(q[1], Color(str(q[2])).lerp(Color("#ffe6cc"), 0.25), float(q[3]) * 0.55, 5.0, "neon")
 
@@ -856,11 +861,10 @@ func _ceiling() -> void:
 		var mat := Mats.surface({"p": "madeira", "a": "#b3a48e", "b": "#8f8069", "s": 1.4, "r": 0.82}) if letter in "SJL" else Mats.surface({"p": "liso", "a": "#efe4d2", "r": 0.94, "bump": 0, "v": 0.1})
 		under.quad(Vector3(b.position.x, y, b.position.y), Vector3(b.end.x, y, b.position.y), Vector3(b.end.x, y, b.end.y), Vector3(b.position.x, y, b.end.y), Vector3.DOWN, mat)
 		slab.box_at(Vector3(b.get_center().x, y + 0.08, b.get_center().y), Vector3(b.size.x, 0.12, b.size.y), StandardMaterial3D.new())
-		var cor := {"A": "#ff9a4d", "B": "#7dff9a", "L": "#ffd15a", "X": "#ff3040", "H": "#ffb466", "M": "#ff7a3c", "S": "#ffb466", "C": "#ff3b63"}
-		if cor.has(letter):   # sanca iluminada
+		if SANCA.has(letter):   # sanca iluminada
 			for s: Array in [[b.get_center().x, b.position.y + 0.12, b.size.x - 0.3, 0.03], [b.get_center().x, b.end.y - 0.12, b.size.x - 0.3, 0.03],
 				[b.position.x + 0.12, b.get_center().y, 0.03, b.size.y - 0.3], [b.end.x - 0.12, b.get_center().y, 0.03, b.size.y - 0.3]]:
-				under.box(Transform3D(Basis.IDENTITY, Vector3(s[0], y - 0.05, s[1])), Vector3(s[2], 0.02, s[3]), Props._glow("#" + Color(str(cor[letter])).lerp(Color("#ffe6cc"), 0.45).to_html(false), 1.7))
+				under.box(Transform3D(Basis.IDENTITY, Vector3(s[0], y - 0.05, s[1])), Vector3(s[2], 0.02, s[3]), Props._glow("#" + Color(str(SANCA[letter])).lerp(Color("#ffe6cc"), 0.45).to_html(false), 1.7))
 	_ceiling_detail(under)
 	_low_only.append(_add(under.commit(), "Forro", ALL & ~Mirrors.LAYER, false, false))
 	var sm := _add(slab.commit(), "Laje", 1)
@@ -1095,10 +1099,10 @@ func _environment() -> void:
 	sky_mat = null
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.30
-	env.tonemap_exposure = 1.3
-	env.tonemap_agx_contrast = 1.4
+	env.tonemap_exposure = 1.24
+	env.tonemap_agx_contrast = 1.46
 	# oclusão curta e só na luz indireta: firma o encosto do móvel sem sujar parede e forro
-	env.ssao_radius = 0.42
+	env.ssao_radius = 0.5
 	env.ssao_intensity = 2.0
 	env.ssao_power = 1.5
 	env.ssao_light_affect = 0.3
@@ -1162,7 +1166,7 @@ func _process_dark(dt: float) -> void:
 func _gain(kind: String, room: String) -> float:
 	var k := 1.0
 	match kind:
-		"teto": k = lerpf(1.0, 0.74, _day) if not _is_ext(room) else _night
+		"teto": k = lerpf(_noite_alta, 0.52, _day) if not _is_ext(room) else _night
 		"abajur", "pendente": k = lerpf(1.0, 0.6, _day)
 		"neon": k = lerpf(1.0, 0.45, _day)
 		"jardim", "flood", "piscina": k = _night
@@ -1186,6 +1190,10 @@ func _gain(kind: String, room: String) -> float:
 	return k
 
 
+var _tom := Color.WHITE         # cor das luminárias de teto nesta hora: neutra de dia, dourada à noite
+var _noite_alta := 1.0          # de madrugada a casa baixa a luz
+
+
 func _refresh_lamps() -> void:
 	for d in _lamps:
 		var g := _gain(d.kind, d.room) * (1.0 - float(_dark.get(d.room, 0.0)))
@@ -1193,13 +1201,15 @@ func _refresh_lamps() -> void:
 		if luz.ok and l.has_meta("preenche"):
 			g = 0.0
 		l.light_energy = float(d.e) * g
+		if d.kind == "teto":
+			l.light_color = (d.c as Color) * _tom
 		l.visible = _lights_on and g > 0.015
 	if luz.ok:
 		var salas := {}
 		for r: String in layout.rooms:
 			var ext := _is_ext(r)
 			var g := _gain("flood" if ext else "teto", r) * (1.0 - float(_dark.get(r, 0.0))) if _lights_on else 0.0
-			salas[r] = HouseLight.balance(r, g, _night if ext else 1.0)
+			salas[r] = HouseLight.balance(r, g, _night if ext else 1.0, _tom if not ext else Color.WHITE)
 		luz.rooms(salas)
 
 
@@ -1437,6 +1447,8 @@ func set_daylight(t: float) -> void:
 		_water.set_shader_parameter("ceu", (d.ceu_horizonte as Color).lerp(d.ceu_topo, 0.45) * lerpf(0.35, 1.0, _day))
 	for m in _night_mats:
 		(m[0] as ShaderMaterial).set_shader_parameter("emission_strength", float(m[1]) * maxf(0.03, _night))
+	_tom = (d.luminaria_cor as Color).lerp(Color.WHITE, 0.35)
+	_noite_alta = 1.0 - 0.38 * smoothstep(23.0, 24.5, hora if hora > 12.0 else hora + 24.0) * (1.0 - smoothstep(5.2, 6.4, hora if hora < 12.0 else 0.0))
 	_refresh_lamps()
 	RenderingServer.global_shader_parameter_set("cv_night", _night)
 	if absf(_probe_hour - hora) > 2.0:   # recaptura as sondas quando a luz mudou de verdade

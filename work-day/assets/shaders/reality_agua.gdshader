@@ -123,8 +123,8 @@ void fragment() {
 	vec3 trans = exp(-caminho * vec3(0.42, 0.052, 0.030));
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float fr = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
-	vec3 corpo = baixo * trans + raso * (1.0 - trans.r) * mix(0.10, 0.012, cv_night) * clamp(dot(ceu, vec3(0.45)), 0.1, 1.0);
-	corpo += luz_noite * cv_night * (1.0 - exp(-altura * 0.9)) * 0.30;
+	vec3 corpo = baixo * trans + raso * (1.0 - trans.r) * mix(0.20, 0.012, cv_night) * clamp(dot(ceu, vec3(0.45)), 0.1, 1.0);
+	corpo += luz_noite * cv_night * (1.0 - exp(-altura * 0.9)) * 0.13;
 	ALBEDO = vec3(0.0);
 	METALLIC = 0.0;
 	SPECULAR = 0.36;

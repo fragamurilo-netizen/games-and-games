@@ -6,7 +6,7 @@ extends Node
 const Leave = preload("res://scripts/reality/leave.gd")
 const Plan := preload("res://scripts/reality/sim/plan.gd")
 const House := preload("res://scripts/reality/view/house.gd")
-const SEM_BRILHO := ["Embutidos", "Festao"]       # pontinhos: a luz deles já entra como luminária
+const SEM_BRILHO := ["Embutidos", "Festao", "Forro"]       # pontinhos: a luz deles já entra como luminária
 const FORA := ["Telhado", "ArvoresFora", "TroncosFora", "Morros", "Grama"]
 
 func _cor(m: Material, d: String, padrao := Color(0.5, 0.5, 0.5)) -> Color:
@@ -44,6 +44,8 @@ func _material(m: Material) -> Array:
 			if f != null and float(f) > 0.0:
 				e = _cor(m, "emission_color") * float(f)
 			return [a.lerp(b, mix_), e, false]
+		"reality_pano":
+			return [Color(1, 1, 1), preto, false]       # a cor do pano vem nos vértices
 		"reality_mural":
 			return [(_cor(m, "a") * 0.5 + _cor(m, "b") * 0.25 + _cor(m, "c") * 0.15 + _cor(m, "d") * 0.1), preto, false]
 		"reality_grama":
@@ -125,6 +127,30 @@ func _ready() -> void:
 		luzes.append({"sala": d.room, "tipo": d.kind, "p": [p.x, p.y, p.z], "d": [dir.x, dir.y, dir.z], "cor": [c.r * d.e, c.g * d.e, c.b * d.e],
 			"foco": lt is SpotLight3D, "alcance": lt.spot_range if lt is SpotLight3D else lt.omni_range, "angulo": lt.spot_angle if lt is SpotLight3D else 180.0,
 			"at": lt.spot_attenuation if lt is SpotLight3D else lt.omni_attenuation, "at_ang": lt.spot_angle_attenuation if lt is SpotLight3D else 1.0, "mascara": lt.light_cull_mask, "preenche": lt.has_meta("preenche")})
+	# Fita da sanca e a parte espalhada dos embutidos: só existem na luz calculada, sem luminária ao vivo.
+	var suaves: Array = []
+	for r: String in House.SANCA:
+		if not h._room_bounds.has(r):
+			continue
+		var b := Rect2(h._room_bounds[r])
+		var c := Color(str(House.SANCA[r])).lerp(Color("#ffe6cc"), 0.45).srgb_to_linear() * 0.42
+		for lado in 4:
+			var deitada := lado < 2
+			var comp := (b.size.x if deitada else b.size.y) - 0.3
+			var partes := maxi(1, roundi(comp / 1.4))
+			for k in partes:
+				var u := (k + 0.5) / partes * comp - comp * 0.5
+				var beira := [b.position.y + 0.12, b.end.y - 0.12, b.position.x + 0.12, b.end.x - 0.12][lado] as float
+				var p := Vector3(b.get_center().x + u, l.height - 0.06, beira) if deitada else Vector3(beira, l.height - 0.06, b.get_center().y + u)
+				var fio := Vector3(comp / partes, 0, 0) if deitada else Vector3(0, 0, comp / n)
+				suaves.append({"sala": r, "p": [p.x, p.y, p.z], "fio": [fio.x, fio.y, fio.z], "cor": [c.r, c.g, c.b], "alcance": 3.2, "at": 1.0, "perto": 0.22, "lobulo": 0.0})
+	for lt: SpotLight3D in h._panels:
+		var c := lt.light_color.srgb_to_linear()
+		for d: Dictionary in h._lamps:
+			if d.l == lt:
+				c *= float(d.e) * 0.42
+		var p := lt.global_position
+		suaves.append({"sala": "", "p": [p.x, l.height - 0.03, p.z], "fio": [0.34, 0, 0], "cor": [c.r, c.g, c.b], "alcance": 9.0, "at": 1.0, "perto": 0.3, "lobulo": 1.0})
 	var ext: Array = []
 	for r: String in l.rooms:
 		if h._is_ext(r):
@@ -133,7 +159,7 @@ func _ready() -> void:
 	var zonas := {}
 	for r: String in l.rooms:
 		zonas[r] = h._lay(r)
-	f.store_string(JSON.stringify({"zonas": zonas, "W": l.W, "D": l.D, "altura": l.height, "planta": Array(l.rows), "ext": ext, "luzes": luzes}))
+	f.store_string(JSON.stringify({"zonas": zonas, "W": l.W, "D": l.D, "altura": l.height, "planta": Array(l.rows), "ext": ext, "luzes": luzes, "suaves": suaves}))
 	f.close()
 	print("triângulos: ", n, "; luminárias: ", luzes.size())
 	print(resumo)

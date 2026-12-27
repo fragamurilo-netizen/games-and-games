@@ -2,9 +2,10 @@ shader_type spatial;
 // Pastilha do fundo da piscina com cáustica animada e faixa mais escura na linha d'água.
 render_mode cull_disabled;
 global uniform float cv_night;
-uniform vec3 a : source_color = vec3(0.10, 0.52, 0.62);
-uniform vec3 b : source_color = vec3(0.32, 0.78, 0.80);
+uniform vec3 a : source_color = vec3(0.36, 0.76, 0.84);
+uniform vec3 b : source_color = vec3(0.66, 0.92, 0.94);
 uniform vec3 luz : source_color = vec3(0.10, 0.70, 1.0);
+uniform vec4 bacia = vec4(0.0, 0.0, 4.0, 2.0);     // centro x, z e meias medidas: onde ficam os refletores submersos
 varying vec3 w;
 varying vec3 nn;
 varying float rede;       // luz do sol dobrada pelas ondas: 1 = média
@@ -48,14 +49,28 @@ void fragment() {
 	vec3 col = mix(a, b, r * 0.75 + 0.12);
 	col = mix(col, vec3(0.75, 0.86, 0.86), junta * 0.6);
 	if (abs(nn.y) < 0.5 && w.y > -0.22) {
-		col = mix(col, vec3(0.03, 0.22, 0.34), 0.75);
+		col = mix(col, vec3(0.05, 0.30, 0.46), 0.75);
 	}
 	ALBEDO = col;
 	ROUGHNESS = 0.35;
 	SPECULAR = 0.1;                 // debaixo d'água o azulejo quase não espelha
 	float cs = min(caustica(uv * 0.55 + 3.0), 1.2);
 	rede = 0.62 + cs * 1.5;
-	EMISSION = luz * col * (0.55 + cs * 1.1) * cv_night;
+	// de noite: três refletores em cada parede comprida, 60 cm abaixo da borda; perto deles o azulejo estoura de claro
+	float acesa = 0.0;
+	float disco = 0.0;
+	if (cv_night > 0.01) {
+		for (int k = 0; k < 6; k++) {
+			float lado = k < 3 ? -1.0 : 1.0;
+			vec3 f = vec3(bacia.x + (float(k % 3) - 1.0) * bacia.z * 0.62, -0.62, bacia.y + lado * bacia.w);
+			vec3 d = f + vec3(0.0, 0.0, -lado * 0.10) - w;
+			float r2 = dot(d, d);
+			float frente = clamp(dot(normalize(d), vec3(0.0, 0.0, lado)), 0.0, 1.0);
+			acesa += (0.15 + 0.85 * frente) / (0.35 + r2) + 0.10 * exp(-r2 * 6.0);
+			disco += smoothstep(0.105, 0.085, length(w - f)) * step(0.5, abs(nn.z));
+		}
+	}
+	EMISSION = (luz * col * (0.10 + acesa * 0.36) * (0.62 + cs * 0.75) + vec3(0.75, 0.95, 1.0) * disco * 3.0) * cv_night;
 	LUZ_DA_CASA
 }
 

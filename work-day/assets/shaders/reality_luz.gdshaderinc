@@ -65,7 +65,7 @@ float luz_casa(vec3 l_p, vec3 l_n, vec3 l_r, float l_aspero, out vec3 l_difusa, 
 		l_difusa += luz_lado(l_c, l_d, l_n);
 		l_brilho += luz_lado(l_c, l_d * l_fecha, l_r);
 	}
-	l_c = luz_neutra(texture(cv_luz_lamp_c, l_uvw).rgb, 0.68) * l_sala.rgb;
+	l_c = luz_neutra(texture(cv_luz_lamp_c, l_uvw).rgb, 0.56) * l_sala.rgb;
 	vec4 l_dl = texture(cv_luz_lamp_d, l_uvw);
 	l_d = l_dl.xyz * 2.0 - 1.0;
 	l_difusa += luz_lado(l_c, l_d, l_n);

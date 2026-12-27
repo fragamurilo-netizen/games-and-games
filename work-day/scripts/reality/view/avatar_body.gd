@@ -1624,7 +1624,7 @@ static func _eyes(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary) -
 
 
 static func _mouth_parts(o: MO, P: PackedVector3Array, J: Dictionary) -> void:
-	for spec: Array in [["dentes", Color(0.86, 0.82, 0.73), M_NAIL], ["lingua", Color(0.62, 0.3, 0.32), M_SKIN]]:
+	for spec: Array in [["dentes", Color(0.95, 0.89, 0.77), M_NAIL], ["lingua", Color(0.80, 0.36, 0.35), M_SKIN]]:
 		var pd: Dictionary = _parts[spec[0]]
 		var v: PackedInt32Array = pd["v"]
 		var tri: PackedInt32Array = pd["tri"]
@@ -1642,8 +1642,8 @@ static func _mouth_parts(o: MO, P: PackedVector3Array, J: Dictionary) -> void:
 				if _weights[i * 4 + k] > 0.0:
 					bwv.append([_bones[i * 4 + k], _weights[i * 4 + k]])
 			# a boca faz sombra: os dentes do canto e do fundo escurecem
-			var inner := smoothstep(0.35, 0.95, absf(P[i].x) / float(J.mouth_width)) * 0.72 + smoothstep(0.010, 0.030, (J.mouth_c as Vector3).z - P[i].z) * 0.45
-			o.add(P[i], N[r], (spec[1] as Color).darkened(clampf(inner, 0.0, 0.85)), spec[2], Vector2.ZERO, bwv)
+			var inner := smoothstep(0.35, 0.95, absf(P[i].x) / float(J.mouth_width)) * 0.66 + smoothstep(0.012, 0.032, (J.mouth_c as Vector3).z - P[i].z) * 0.45
+			o.add(P[i], N[r], (spec[1] as Color).lerp(Color(0.24, 0.07, 0.06), clampf(inner, 0.0, 0.88)), spec[2], Vector2.ZERO, bwv)
 		for t in range(0, tri.size(), 3):
 			var tt := PackedInt32Array([base + tri[t], base + tri[t + 2], base + tri[t + 1]])
 			o.add_tris(tt, PackedInt32Array(), PackedInt32Array())

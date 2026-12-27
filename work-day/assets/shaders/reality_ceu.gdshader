@@ -55,10 +55,10 @@ void sky() {
 		float fade = smoothstep(0.015, 0.22, d.y);
 		col = mix(col, nuv, c * fade * mix(0.85, 0.45, noite));
 		if (noite > 0.01 && !AT_CUBEMAP_PASS) {
-			vec2 s = d.xz / (1.0 + d.y) * 210.0;
+			vec2 s = d.xz / (1.0 + d.y) * 430.0;
 			float k = h(floor(s));
-			float pt = smoothstep(0.42, 0.0, length(fract(s) - 0.5));
-			col += vec3(0.9, 0.95, 1.0) * step(0.985, k) * pt * noite * (1.0 - c) * 5.0 * fract(k * 91.7) * fade;
+			float pt = smoothstep(0.46, 0.10, length(fract(s) - 0.5));
+			col += vec3(0.9, 0.95, 1.0) * step(0.985, k) * pt * noite * (1.0 - c) * 3.2 * pow(fract(k * 91.7), 2.5) * fade;
 			vec3 ld = normalize(vec3(-0.45, 0.55, -0.6));
 			float m = dot(d, ld);
 			col += vec3(1.0, 0.97, 0.88) * smoothstep(0.99935, 0.9995, m) * noite * 6.0;
@@ -68,7 +68,7 @@ void sky() {
 	if (!AT_CUBEMAP_PASS) {
 		col += clar * smoothstep(0.99955, 0.9998, sd) * 14.0 * (1.0 - noite);
 	}
-	col += vec3(0.55, 0.26, 0.10) * noite * exp(-abs(d.y) * 9.0) * 0.55;
+	col += vec3(0.55, 0.26, 0.10) * noite * exp(-abs(d.y) * 9.0) * 0.26;
 	if (d.y < 0.0) {
 		col = mix(horizonte * 0.6, vec3(0.10, 0.12, 0.09), clamp(-d.y * 4.0, 0.0, 1.0));
 	}

@@ -4,7 +4,7 @@ extends RefCounted
 
 const PASTA := "res://data/reality/luz/"
 ## Branco de cada sala: a câmera se acerta com a tinta das paredes, então o rebote das luminárias volta corrigido.
-const BRANCO := {"A": Color(0.94, 1.02, 1.20), "S": Color(1.0, 1.02, 1.08), "J": Color(0.96, 1.02, 1.12), "K": Color(0.98, 1.0, 1.10),
+const BRANCO := {"A": Color(0.92, 1.02, 1.30), "S": Color(1.0, 1.02, 1.08), "J": Color(0.96, 1.02, 1.12), "K": Color(0.98, 1.0, 1.10),
 	"H": Color(1.0, 1.0, 1.04), "X": Color(0.94, 1.02, 1.08), "L": Color(1.0, 1.02, 1.0), "B": Color(1.05, 0.98, 1.03)}
 const REBOTE := 1.3           # a luz que rebate no forro e no alto das paredes, frente à luz direta
 
@@ -87,8 +87,8 @@ func daylight(f: float, sol: Color, ceu: Color) -> void:
 	_global("cv_luz_ceu", Vector3(ceu.r, ceu.g, ceu.b))
 
 
-static func balance(sala: String, forca: float, manda: float) -> Color:
-	var c: Color = BRANCO.get(sala, Color.WHITE) * (forca * REBOTE)
+static func balance(sala: String, forca: float, manda: float, tom := Color.WHITE) -> Color:
+	var c: Color = BRANCO.get(sala, Color.WHITE) * tom.srgb_to_linear() * (forca * REBOTE)
 	c.a = manda
 	return c
 
