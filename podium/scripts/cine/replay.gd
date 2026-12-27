@@ -287,7 +287,7 @@ func seek(c: Dictionary, t: float, speed: float, sound := true) -> void:
 	var a: Dictionary = f[_i]
 	var b: Dictionary = f[mini(_i + 1, f.size() - 1)]
 	# A troca de plano tem de trocar corpo, esqueleto, adereços e rede juntos.
-	if a["cut"] != b["cut"]:
+	if a.get("cut") != b.get("cut"):
 		b = a
 	var span := float(b["t"]) - float(a["t"])
 	_put(a, b, clampf((t - float(a["t"])) / span, 0, 1) if span > 0.0001 else 0.0)
@@ -461,7 +461,7 @@ static func original(c: Dictionary, t: float, camera: TvCam) -> void:
 	var a: Dictionary = frames[i]
 	var b: Dictionary = frames[mini(i + 1, frames.size()-1)]
 	var u := clampf((t - float(a["t"])) / maxf(0.0001, b["t"] - a["t"]), 0, 1)
-	if a["cut"] != b["cut"]:
+	if a.get("cut") != b.get("cut"):
 		u = floorf(u)
 	camera.global_transform = (a["live"] as Transform3D).interpolate_with(b["live"], u)
 	camera.fov = lerpf(a["lens"], b["lens"], u)
