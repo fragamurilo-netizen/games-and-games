@@ -12,7 +12,7 @@ const ARROW_T := 20.0
 
 var opp := -1                      # rival do confronto atual
 var others: Array = []             # rivais do mais forte para o mais fraco
-var stage := 0                     # 0 semifinal, 1 final ou bronze
+var stage := 0                     # -2 rodada única do caminho, -1 quartas, 0 semifinal, 1 final ou bronze
 var for_gold := false
 var need := 6
 var sp := [0, 0]                   # pontos de set (eu, rival)
@@ -72,12 +72,16 @@ func _setup() -> void:
 	var a: int = others[0]
 	var b: int = others[mini(1, others.size() - 1)]
 	semi2 = [a, b] if rng.randf() < 0.5 + (power(a) - power(b)) * 2.0 else [b, a]
+	if ev.has("fase"):
+		stage = -1 if ev["fase"]["final"] else -2
+		opp = others[mini(5, others.size() - 1)]
 	wbase = Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * byd(1.6, 2.4, 3.2)
 	for k in 6:
 		wph.append(rng.randf() * TAU)
 	_field()
 	for i in ath.size():
 		_give_bow(i)
+		Protecao.arqueiro(ath[i], Person.col(str(people[i]["pais"]), 0))
 	_seat_all()
 
 
@@ -85,7 +89,7 @@ func _setup() -> void:
 ## relógios com semáforo, linha de espera, área dos técnicos, telão e câmeras.
 func _field() -> void:
 	Stage.sky(self, "dia", 70.0)
-	Stage.ground(self, "grama", Vector2(260, 200), Vector3(35, 0, 0), {"scale": 0.8})
+	Stage.ground(self, "grama", Vector2(130, 78), Vector3(35, 0, 0), {"scale": 0.8})
 	# corredor de tiro aparado mais claro
 	Stage.patch(self, "grama", PackedVector2Array([Vector2(-3, -6.5), Vector2(TD + 3, -6.5), Vector2(TD + 3, 6.5), Vector2(-3, 6.5)]), 0.006, {"col": Color("#62a850"), "col2": Color("#58a048"), "corte": 0, "scale": 1.2})
 	Stage.stand(self, Vector3(66, 0, -15), Vector3(-6, 0, -15), 12)
@@ -93,6 +97,7 @@ func _field() -> void:
 	Stage.boards(self, Vector3(-6, 0, -14.2), Vector3(70, 0, -14.2), 1.0, 0)
 	Stage.boards(self, Vector3(70, 0, 14.2), Vector3(-6, 0, 14.2), 1.0, 2)
 	Stage.hills(self, 420, 70)
+	Entorno.campo(self, Rect2(-30, -39, 130, 78), {"sd": 3, "vila": Vector3(-46, 0, -34)})
 	Stage.skyline(self, Vector3(330, 0, 0), 60, 24, 4)
 	var tr: Array = []
 	for k in 26:
@@ -177,7 +182,7 @@ func _give_bow(i: int) -> void:
 	a.add_child(sn)
 	var ar := _arrow_mesh()
 	a.add_child(ar)
-	bows[i] = {"bow": bow, "str": sn, "arrow": ar, "draw": 0.0}
+	bows[i] = {"bow": bow, "str": sn, "arrow": ar, "draw": 0.0, "baixa": 1.0, "nota": 0.0, "nt": 9.0}
 
 
 func _arrow_mesh() -> MeshInstance3D:
@@ -228,8 +233,10 @@ func _seat_all() -> void:
 			a.position = Vector3(0, 0, DZ if i == me else -DZ)
 			a.rotation.y = 0.0
 			(d["bow"] as Node3D).visible = true
-			(d["arrow"] as Node3D).visible = true
+			d["flecha"] = false
 			d["draw"] = 0.0
+			d["baixa"] = 1.0
+			d["nt"] = 9.0
 			_rig(i, 0.0)
 		else:
 			a.position = Vector3(-8.6 - (k % 2) * 0.9, 0, -5.0 + k * 1.9)
@@ -242,6 +249,52 @@ func _seat_all() -> void:
 			k += 1
 
 
+## Entre uma flecha e outra o arqueiro segura a pose da soltura por um instante e então desce o arco até apoiar a lâmina no pé.
+## A mão livre responde ao valor da flecha.
+func _descansa(dt: float) -> void:
+	for i: int in [me, opp]:
+		var d: Dictionary = bows[i]
+		var vez := st == "mira" and i == me or st == "rival" and i == opp
+		var solto := st == "voo" and fly_who == (0 if i == me else 1) and st_t < 0.62
+		var era := float(d["baixa"])
+		d["baixa"] = move_toward(era, 0.0 if vez or solto else 1.0, dt * (2.3 if vez else 1.25))
+		var nt := float(d["nt"])
+		d["nt"] = nt + dt
+		if not vez and (era != float(d["baixa"]) or nt < 2.3):
+			_rig(i, float(d["draw"]))
+
+
+func _reage(who: int, nota: float) -> void:
+	var i := me if who == 0 else opp
+	bows[i]["nota"] = nota
+	bows[i]["nt"] = 0.0
+	Reage.leve(ath[i], nota)
+
+
+## O arco fica na mão esquerda, deitado ao lado da perna, e o atleta volta a ficar em pé para reagir ao resultado.
+func _larga(i: int) -> void:
+	if not bows.has(i) or i != me and i != opp:
+		return
+	var a := ath[i]
+	var d: Dictionary = bows[i]
+	(d["arrow"] as Node3D).visible = false
+	a.play("parado", {"blend": 0.4})
+	a.grip = [0.9, 0.24]
+	var bow: Node3D = d["bow"]
+	var sn: Node3D = d["str"]
+	if bow.get_parent() != a:
+		return
+	a.remove_child(bow)
+	a.remove_child(sn)
+	var b := Build.new()
+	b.color(Color("#f4f4e8"), 0.6)
+	b.tube([Vector3(0, 0.84, -0.10), Vector3(0, -0.84, -0.10)], 0.0022, 4)
+	(sn as MeshInstance3D).mesh = b.mesh()
+	bow.add_child(sn)
+	sn.transform = Transform3D.IDENTITY
+	a.hold(0, bow, Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(38.0)) * Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0))))
+
+
 ## Pose de puxada de um arqueiro: lado esquerdo para o alvo (+X). dr 0..1 puxa; 2 = flecha solta.
 func _rig(i: int, dr: float) -> void:
 	var a := ath[i]
@@ -251,16 +304,29 @@ func _rig(i: int, dr: float) -> void:
 	var y := 1.47 * h
 	var hl := Vector3(0.74 * h, y - 0.02, 0.06)
 	var nock := Vector3(lerpf(0.52, -0.02, dv) * h, y + lerpf(0.0, 0.01, dv), 0.09)
-	a.set_rig({"hip": Vector3(0, a.hip_h * 0.985, 0), "rot": Vector3(0, 0, 0), "spine": Vector3(0, 18, -3), "head": Vector3(2, 58, 0), "fl": Vector3(0.2, 0.085, 0.02), "fr": Vector3(-0.2, 0.085, -0.02), "flf": Vector3(0.4, 0, 1), "frf": Vector3(-0.1, 0, 1),
-		"hl": hl, "hlp": Vector3(0, -0.4, -1), "hlf": Vector3(0.9, 0.35, 0), "hln": Vector3(0.3, -0.8, 0), "hr": nock + Vector3(-0.035, 0.0, -0.02), "hrp": Vector3(-1, 0.15, -0.6), "hrf": Vector3(1, 0, 0.1), "hrn": Vector3(0, 0, -1)}, 0.25)
-	a.grip = [0.55, 0.75 if dr < 1.5 else 0.1]
+	var bx := smoothstep(0.0, 1.0, float(d["baixa"]))
+	hl = hl.lerp(Vector3(0.37 * h, 0.96 * h, 0.25), bx) + Vector3(0.0, 0.0, 0.10) * sin(bx * PI)
+	# a mão da corda solta para trás, desce para a cintura e fecha o punho quando a flecha é boa
+	var livre := Vector3(-0.27, 0.93, 0.10) * h
+	var nt := float(d["nt"])
+	var nota := float(d["nota"])
+	var g := smoothstep(0.1, 0.35, nt) * (1.0 - smoothstep(1.3, 2.1, nt))
+	if nota >= 0.3:
+		livre = livre.lerp(Vector3(-0.24, 1.22 + 0.10 * sin(minf(nt, 0.8) * 9.0), 0.27) * h, g)
+	elif nota <= -0.3:
+		livre = livre.lerp(Vector3(-0.19, 1.03, 0.13) * h, g)
+	a.set_rig({"hip": Vector3(0, a.hip_h * 0.985, 0), "rot": Vector3(0, 0, 0), "spine": Vector3(lerpf(0.0, 3.0, bx), lerpf(18.0, 8.0, bx), lerpf(-3.0, 0.0, bx)), "head": Vector3(lerpf(2.0, 5.0, bx), lerpf(58.0, 50.0, bx), 0), "fl": Vector3(0.2, 0.085, 0.02), "fr": Vector3(-0.2, 0.085, -0.02), "flf": Vector3(0.4, 0, 1), "frf": Vector3(-0.1, 0, 1),
+		"hl": hl, "hlp": Vector3(0.6 * bx, -0.4, -1), "hlf": Vector3(0.9, 0.35, 0), "hln": Vector3(0.3, -0.8, 0), "hr": (nock + Vector3(-0.035, 0.0, -0.02)).lerp(livre, bx),
+		"hrp": Vector3(-1, -0.1 - 0.35 * bx, -0.6), "hrf": Vector3(1, 0, 0.1).lerp(Vector3(0.25, -0.75 + 1.3 * g * float(nota >= 0.3), 0.6), bx), "hrn": Vector3(0, 0, -1).lerp(Vector3(0.9, 0.1, -0.35), bx)}, 0.25)
+	a.grip = [0.55, lerpf(0.75 if dr < 1.5 else 0.1, 1.0 if nota >= 0.3 and g > 0.2 else 0.3, bx)]
 	var fw := Vector3(1, 0, 0)
 	var bow: Node3D = d["bow"]
 	bow.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3.UP, fw), hl + Vector3(0.02, 0, 0.0))
 	var arrow: Node3D = d["arrow"]
 	var b := Build.new()
 	b.color(Color("#f4f4e8"), 0.6)
-	var n2 := nock if arrow.visible else Vector3(hl.x - 0.16, y, 0.06)
+	arrow.visible = bool(d.get("flecha", false)) and bx < 0.6
+	var n2 := nock if arrow.visible and dr <= 1.0 else Vector3(hl.x - 0.08, hl.y, hl.z)
 	for s: float in [-1.0, 1.0]:
 		b.tube([bow.transform * Vector3(0, 0.84 * s, -0.10), n2], 0.0022, 4)
 	(d["str"] as MeshInstance3D).mesh = b.mesh()
@@ -277,13 +343,23 @@ func _play() -> void:
 	_start_match()
 
 
+func _rodada() -> String:
+	match stage:
+		-2: return fase_txt("RODADA")
+		-1: return "QUARTAS DE FINAL"
+		0: return "SEMIFINAL"
+	return "OURO" if for_gold else "BRONZE"
+
+
 func _start_match() -> void:
 	sp = [0, 0]
 	set_n = 0
 	tiebreak = false
 	first = 0 if power(opp) > float(P()["forca"]) else 1
 	_seat_all()
-	var nm := "SEMIFINAL" if stage == 0 else ("DISPUTA DO OURO" if for_gold else "DISPUTA DO BRONZE")
+	var nm := _rodada()
+	if stage == 1:
+		nm = "DISPUTA DO " + nm
 	hud.say(nm, "%s × %s · primeiro a %d pontos de set" % [P()["sobrenome"], people[opp]["sobrenome"], need], Hud.GOLD, 2.8)
 	note("confronto %d" % stage)
 	_screen()
@@ -324,13 +400,13 @@ func _next_arrow() -> void:
 		loose = false
 		arm = minf(1.0, arm + 0.22)
 		aimp = Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5))
-		(bows[me]["arrow"] as Node3D).visible = true
+		bows[me]["flecha"] = true
 		note("minha flecha")
 	else:
 		st = "rival"
 		r_t = 0.0
 		r_hold = rng.randf_range(0.4, 1.2)
-		(bows[opp]["arrow"] as Node3D).visible = true
+		bows[opp]["flecha"] = true
 		bows[opp]["draw"] = 0.0
 		note("flecha do rival")
 
@@ -368,6 +444,7 @@ func _tick(dt: float) -> void:
 			_rival(dt)
 		"voo":
 			_flight()
+	_descansa(dt)
 	_cams()
 
 
@@ -434,12 +511,14 @@ func _sweet() -> float:
 func _rival(dt: float) -> void:
 	r_t += dt
 	var d: Dictionary = bows[opp]
-	d["draw"] = clampf((r_t - 0.3) / 0.9, 0.0, 1.0)
+	var technique := athlete_plan(opp)
+	var pull := 0.9 / (1.0 + 0.28 * technique)
+	d["draw"] = clampf((r_t - 0.3) / pull, 0.0, 1.0)
 	_rig(opp, float(d["draw"]))
-	if r_t > 1.2 + r_hold:
+	if r_t > 0.3 + pull + r_hold:
 		# o rival joga o mesmo jogo: dispersão pela força dele e o quanto compensa do vento
 		var u := clampf((power(opp) - 0.35) / 0.65, 0.0, 1.05)
-		var sg := lerpf(1.32, 0.70, u) * (1.12 if tiebreak or sp[0] >= need - 2 else 1.0)
+		var sg := lerpf(1.32, 0.70, u) * (1.0 + 0.1 * technique) * (1.12 if tiebreak or sp[0] >= need - 2 else 1.0)
 		var comp := clampf(rng.randfn(0.86, 0.16), 0.3, 1.2)
 		last_hit = Vector2(rng.randfn(0, sg), rng.randfn(0, sg)) + _drift(wind) * (1.0 - comp)
 		_release(1)
@@ -451,7 +530,7 @@ func _release(who: int) -> void:
 	fly_who = who
 	var i := me if who == 0 else opp
 	var a := ath[i]
-	(bows[i]["arrow"] as Node3D).visible = false
+	bows[i]["flecha"] = false
 	bows[i]["draw"] = 2.0
 	_rig(i, 2.0)
 	Sfx.play("arco", 0.9 if who == 0 else 0.6)
@@ -510,6 +589,7 @@ func _score(who: int, hit: Vector2) -> void:
 			cheer(0.4)
 	note("valor %d: %s (%.1f, %.1f) vento %.1f %.1f" % [who, txt, hit.x, hit.y, wind.x, wind.y])
 	_screen()
+	_reage(who, 0.8 if v == 10 else (0.35 if v == 9 else (0.0 if v >= 7 else -0.7)))
 	after(1.3 if who == 0 else 0.9, _next_arrow)
 
 
@@ -545,6 +625,9 @@ func _end_set() -> void:
 	hud.say("SET %d: %d × %d" % [set_n, a, b], "Pontos de set: %d × %d" % [sp[0], sp[1]], Hud.GOLD if a > b else (Hud.WHITE if a == b else Hud.CORAL), 2.4)
 	if a > b:
 		cheer(0.6)
+	if a != b:
+		_reage(0, 0.9 if a > b else -0.6)
+		_reage(1, 0.9 if b > a else -0.6)
 	_screen()
 	# no set seguinte começa quem está atrás
 	first = 0 if sp[0] < sp[1] else (1 if sp[1] < sp[0] else 1 - first)
@@ -561,6 +644,30 @@ func _end_set() -> void:
 func _end_match() -> void:
 	var won: bool = sp[0] > sp[1]
 	var txt := "%d–%d" % [sp[0], sp[1]]
+	if stage == -2 or (stage == -1 and not won):
+		var pair := [me, opp] if won else [opp, me]
+		var lista: Array = pair
+		if stage == -1:
+			lista = others.filter(func(i: int) -> bool: return i != opp).slice(0, 3) + pair
+			for i: int in others:
+				if not i in lista:
+					lista.append(i)
+		var saida: Array = []
+		for k in lista.size():
+			var i: int = lista[k]
+			var t: String = txt if i == me else ("%d–%d" % [sp[1], sp[0]] if i == opp else (["ouro", "prata", "bronze"][k] if k < 3 else "quartas"))
+			saida.append({"p": people[i], "valor": 8 - k, "txt": t})
+		if won:
+			cheer(0.8)
+		finish(saida, 1.4)
+		return
+	if stage == -1:
+		hud.say("VAI À SEMIFINAL", "Quartas de final: %s" % txt, Hud.GOLD, 2.6)
+		cheer(0.8)
+		stage = 0
+		opp = others[mini(2, others.size() - 1)]
+		after(2.8, _start_match)
+		return
 	if stage == 0:
 		res_txt[opp] = "%d–%d" % [sp[1], sp[0]]
 		set_meta("semi", txt)
@@ -612,7 +719,7 @@ func _end_match() -> void:
 func _screen() -> void:
 	if tela.is_empty() or opp < 0:
 		return
-	var nm := "SEMIFINAL" if stage == 0 else ("OURO" if for_gold else "BRONZE")
+	var nm := _rodada()
 	Props.board_text(tela, "fase", nm + ("" if tiebreak else " · SET %d" % (set_n + 1)), Vector2(0, 0.20), 0.11, Color.WHITE)
 	for s in 2:
 		var i := me if s == 0 else opp
@@ -667,7 +774,7 @@ func _hud(h: Hud) -> void:
 	var extra: Array = []
 	for k in (1 if tiebreak else 3):
 		extra.append([_txt(shots[0][k]) if k < (shots[0] as Array).size() else "·", _txt(shots[1][k]) if k < (shots[1] as Array).size() else "·"])
-	var nm := "SEMIFINAL" if stage == 0 else ("OURO" if for_gold else "BRONZE")
+	var nm := _rodada()
 	h.score(P(), people[opp], str(sp[0]), str(sp[1]), "DESEMPATE" if tiebreak else "SET %d" % (set_n + 1), "%s · primeiro a %d · soma do set %d × %d" % [nm, need, _sum(0), _sum(1)], extra)
 	# vento: seta no plano do alvo (de lado e de frente) com a força
 	var wc := Vector2(150, 250)

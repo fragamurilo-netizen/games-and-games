@@ -13,7 +13,7 @@ var _frames := 0
 
 
 static func applies(spec: Dictionary) -> bool:
-	return bool(spec.get("tenis", true)) and int(spec.get("solado", 0)) != Footwear.Style.ROAD
+	return bool(spec.get("tenis", true)) and not int(spec.get("solado", 0)) in [Footwear.Style.ROAD, Footwear.Style.RIDING]
 
 
 func _init() -> void:
@@ -51,6 +51,10 @@ func tick(a: Athlete, dt: float, x: Transform3D, reset: bool) -> void:
 			elif _frames >= 2:
 				var accel := (velocity - _speed[i]) / dt
 				var force := Vector3.DOWN * 9.81 - accel.limit_length(82.0)
+				# O ar relativo acompanha o giro da chuteira. O nó abriga
+				# as alças e o cordão encharcado oferece menos área ao vento.
+				var air := (Cloth.wind - velocity - _drift[i]).limit_length(22.0)
+				force += air * air.length() * (0.044 if end else 0.014) * (1.0 - wet * 0.64)
 				_step(i, end, frame, u, rest, force, wet, dt / steps, steps)
 			_pos[i] = goal
 			_speed[i] = velocity

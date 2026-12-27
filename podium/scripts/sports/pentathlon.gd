@@ -19,7 +19,7 @@ var _rows: Array = []
 func _stages() -> Array:
 	var fem := str(ev.get("sexo", "m")) == "f"
 	return [
-		{"nome": "Esgrima", "script": "fencing", "kit": "esgrima", "p": {"fases": 2},
+		{"nome": "Esgrima", "script": "fencing", "kit": "esgrima", "p": {"fases": 2, "toques": 10},
 			"ajuda": ["{left}{right} controlam a distância: ela decide tudo.", "{a} afundo, {x} flecha para longe.", "{b} para a lâmina na hora do ataque. Depois da parada, responda logo com {a}."]},
 		{"nome": "Natação, 200 m livre", "script": "swim", "kit": "natacao", "p": {"nados": ["livre", "livre", "livre", "livre"], "vel": 1.54 if fem else 1.70, "faixa": [138.0, 128.0] if fem else [125.0, 116.0]},
 			"ajuda": ["{a} salta no sinal e sobe na hora certa.", "Alterne {left} {right} nas braçadas e use {up} para respirar.", "{a} na virada e no toque."]},
@@ -61,6 +61,9 @@ func _make() -> void:
 	cur.dif = dif
 	add_child(cur)
 	cur.setup(e, people, hud, int(rng.randi() % 100000) + 1)
+	if e["script"] in ["swim", "laser_run"]:
+		# A mesma reserva de esforço na piscina e na corrida com tiro.
+		cur._preferences = _preferences.duplicate()
 	cur.finished.connect(_stage_done)
 	if cam != null and is_instance_valid(cam):
 		cam.queue_free()
@@ -94,6 +97,9 @@ func _stage_done(rows: Array) -> void:
 		_:
 			# a corrida fecha a prova: a ordem de chegada é a classificação final
 			mode = "fim"
+			for r: Dictionary in rows:
+				if r["p"].get("eu",false):
+					report.stage_totals.append([str(_stages()[stage]["nome"]),str(r["txt"])])
 			var out: Array = []
 			for r: Dictionary in rows:
 				out.append({"p": r["p"], "valor": r["valor"], "txt": r["txt"]})
@@ -101,6 +107,7 @@ func _stage_done(rows: Array) -> void:
 			return
 	for i in people.size():
 		pts[i] += int(gain[i])
+	report.stage_totals.append([str(_stages()[stage]["nome"]), "%d pontos" % int(gain[me])])
 	note("etapa %d: eu +%d (%s), pontos %s" % [stage + 1, int(gain[me]), str(rows[0]["txt"]), str(pts)])
 	mode = "placar"
 	mode_t = 0.0

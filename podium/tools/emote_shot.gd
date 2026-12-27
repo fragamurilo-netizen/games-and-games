@@ -1,5 +1,5 @@
 extends Node
-## Folha das reações: cada coluna é uma reação num instante. --emos=quadril,joelhos --t=1.2 --yaw=25 --out=/tmp/emo.jpg
+## Folha das reações: cada coluna é uma reação num instante. --emos=quadril,joelhos --t=1.2 (ou quadril@0.5 para um instante só dela) --yaw=25 --out=/tmp/emo.jpg
 func _ready() -> void:
 	var args := {"emos": "quadril,joelhos,cabeca,bracos,punho,aceno,aplauso,soltar", "t": "1.3", "out": "/tmp/emo.jpg", "yaw": "25", "arfar": "0"}
 	for a in OS.get_cmdline_user_args():
@@ -23,10 +23,10 @@ func _ready() -> void:
 		a.set_process(false)
 		w.add_child(a)
 		a.play("parado", {"blend": 0.0})
-		a.emote(emos[k])
+		a.emote(emos[k].get_slice("@", 0))
 		a.arfar = float(args["arfar"])
 		a.expr = {"sorriso": 1.0, "boca": 0.4} if emos[k] in ["bracos", "aceno", "punho", "dedo", "ceu"] else {}
-		var steps := int(tt * 30.0)
+		var steps := int((float(emos[k].get_slice("@", 1)) if "@" in emos[k] else tt) * 30.0)
 		for i in steps:
 			a.advance(1.0 / 30.0)
 		a.position = Vector3((k - (n - 1) * 0.5) * 1.3, 0, 0)

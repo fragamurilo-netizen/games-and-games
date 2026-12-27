@@ -24,46 +24,86 @@ static func position(goal: Vector3, ball: Vector3, width: float, rush: bool) -> 
 
 ## Tempo de reação, alcance dos braços e impulso lateral. Um pênalti
 ## permite antecipar o salto para o lado escolhido, inclusive o lado errado.
-static func aim(side: float, height: float, eta: float, ability: float, move: float, error: Vector2, guess: int) -> Vector3:
+static func aim(side: float, height: float, eta: float, ability: float, move: float, error: Vector2, guess: int, reach := 1.0) -> Vector3:
 	var penalty := guess != 2
 	var reaction := 0.035 if penalty else lerpf(0.235, 0.135, ability)
 	var time := maxf(eta - reaction, 0.0)
 	var ready := smoothstep(0.0, 0.17, time)
-	var edge := 0.28 + 0.46 * ready + time * lerpf(4.0, 5.7, ability)
-	var limit := minf(3.30, edge) * (1.0 - 0.22 * smoothstep(1.6, 2.55, height))
+	var edge := (0.28 + 0.46 * ready) * reach + time * lerpf(4.0, 5.7, ability)
+	var limit := minf(3.30 * reach, edge) * (1.0 - 0.22 * smoothstep(1.6, 2.55, height))
 	var x := side + error.x
 	if penalty:
 		if guess == 0:
 			x = clampf(x, -0.48, 0.48)
 		else:
 			x = float(guess) * maxf(1.05, absf(x))
-	var y := clampf(height + error.y, 0.95 - 0.78 * ready, 1.42 + 0.98 * ready)
+	var y := clampf(height + error.y, 0.95 - 0.78 * ready, (1.42 + 0.98 * ready) * reach)
 	var drift := clampf(move, -4, 4) * reaction * 0.48
 	return Vector3(clampf(x, drift - limit, drift + limit), y, reaction)
 
 
 ## Varredura entre quadros: o centro pode atravessar a luva por inteiro
 ## em 1/60 s. A terceira componente da mira guarda o atraso de reação.
-static func contact(from: Vector3, to: Vector3, plan: Dictionary, now: float) -> Vector3:
-	var origin: Vector3 = plan["origin"]
-	var along: Vector3 = plan["look"]
+static func contact(from: Vector3, to: Vector3, plan: Dictionary, now: float, dt := 0.0) -> Vector3:
+	var origin: Vector3 = plan.origin
+	var along: Vector3 = plan.look
 	var a := (from - origin).dot(along)
 	var b := (to - origin).dot(along)
 	if a < 0.0 or b > 0.0 or a <= b:
 		return Vector3.INF
-	var p := from.lerp(to, a / (a - b))
+	var fraction := a / (a - b)
+	var p := from.lerp(to, fraction)
 	var side := (p - origin).dot(Vector3.UP.cross(along))
-	var aim_at: Vector3 = plan["aim"]
-	var travel := smoothstep(0.0, 0.24, now - aim_at.z)
-	var center := Vector2(aim_at.x * travel * 0.58, 0.92)
-	var chest := Vector2(aim_at.x * travel * 0.82, lerpf(1.39, aim_at.y, travel * 0.58))
-	var point := Vector2(side, p.y)
-	var torso := Geometry2D.get_closest_point_to_segment(point, center, chest)
-	if point.distance_to(torso) <= 0.325 or (absf(side - center.x) < 0.30 and p.y < center.y):
+	var aim_at: Vector3 = plan.aim
+	var scale := float(plan.get("scale", 1.0))
+	var impact := now - dt * (1.0 - fraction)
+	# Usa a mesma curva e o mesmo relógio do mergulho visível. Mesmo
+	# uma leitura perfeita não alcança o canto antes da impulsão.
+	var keys: Array = plan.get("pose", [])
+	var frame := 0.0
+	if keys.is_empty():
+		keys = Plays.dive(aim_at.x / scale, aim_at.y / scale, 0.30 / scale)
+		frame = 0.35 * smoothstep(0.0, 0.24, impact - aim_at.z)
+	elif plan.moving:
+		frame = maxf(0.0, impact - float(plan.started)) * float(plan.rate)
+	var pose := Athlete.sample_keys(keys, frame)
+	var point := Vector2(side, p.y) / scale
+	var hip := Vector2(pose.hip.x, pose.hip.y)
+	var gloves := Vector2.ZERO
+	var glove_dist := INF
+	for key: String in ["hl", "hr"]:
+		var hand := Vector2(pose[key].x, pose[key].y)
+		gloves += hand * 0.5
+		glove_dist = minf(glove_dist, point.distance_to(hand))
+	var glove_radius := 0.104 + 0.11 / scale
+	plan["glove"] = glove_dist <= glove_radius
+	plan["edge"] = smoothstep(0.08, glove_radius, glove_dist)
+	if plan.glove:
 		return p
-	var reach := smoothstep(0.0, 0.125, now - aim_at.z)
-	var glove := Vector2(aim_at.x * reach, lerpf(0.95, aim_at.y, reach))
-	return p if point.distance_to(glove) <= 0.225 else Vector3.INF
+	# Pernas abertas não fecham o espaço entre as chuteiras. Quando
+	# o goleiro se estica, o tronco acompanha a inclinação dos braços.
+	var lean := smoothstep(0.40, 0.93, absf(gloves.x - hip.x))
+	var spine := Vector2(0, 1).lerp(hip.direction_to(gloves), lean).normalized()
+	var chest := hip + spine * 0.49
+	if point.distance_to(Geometry2D.get_closest_point_to_segment(point, hip, chest)) <= 0.22 + 0.11 / scale:
+		return p
+	if point.distance_to(chest + spine * 0.21) <= 0.105 + 0.11 / scale:
+		return p
+	# O antebraço pode desviar um chute entre o peito e a luva,
+	# mas esse contato sozinho não permite encaixar a bola.
+	var across := Vector2(spine.y, -spine.x)
+	for key: String in ["hl", "hr"]:
+		var shoulder := chest + across * (0.17 if key == "hl" else -0.17)
+		var palm := Vector2(pose[key].x, pose[key].y)
+		var arm := Geometry2D.get_closest_point_to_segment(point, shoulder, palm)
+		if point.distance_to(arm) <= 0.065 + 0.11 / scale:
+			return p
+	for key: String in ["fl", "fr"]:
+		var shoe := Vector2(pose[key].x, pose[key].y)
+		var leg := Geometry2D.get_closest_point_to_segment(point, hip, shoe)
+		if point.distance_to(leg) <= 0.089 + 0.11 / scale:
+			return p
+	return Vector3.INF
 
 
 ## Se não conseguir encaixar, a luva desvia para longe do centro.

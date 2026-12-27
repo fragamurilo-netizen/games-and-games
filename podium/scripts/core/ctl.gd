@@ -35,6 +35,8 @@ const SPORT_PAD := {
 }
 static var layout := ""
 static var flick := Vector2.ZERO
+static var pes := Vector2.ZERO     # alavanca direita inteira (y para cima), ou o teclado numérico; o skate lê os pés nela
+static var bot_pes := Vector2.ZERO
 static var _centered := true
 static var dir := Vector2.ZERO     # x para a direita, y para cima
 static var aim := Vector2.ZERO     # movimento de mira deste passo (mouse ou alavanca)
@@ -46,6 +48,39 @@ static var bot_aim := Vector2.ZERO
 static var bot_pad := false        # testes: o robô joga mandando eventos de um controle, e o jogo lê como leria os de uma pessoa
 static var bot_gain := 9.0         # escala que a prova em teste dá à alavanca de mira
 static var mouse_sens := 1.0
+## Cada eixo mede intervenção acima ou abaixo da calibragem competitiva.
+## Os perfis são processados ao mudar as opções, fora do passo de física.
+const GUIDES := ["Acessível", "Competitivo", "Simulação"]
+const LEVELS := ["Do perfil", "Mínimo", "Baixo", "Padrão", "Alto", "Máximo"]
+const AXES := ["aux_pos", "aux_dir", "aux_exec", "aux_tempo", "aux_eq"]
+enum Aid { POSITION, DIRECTION, ACTION, TIMING, BALANCE }
+static var _guidance := PackedFloat32Array([0.0,0.0,0.0,0.0,0.0])
+
+
+static func configure_aids(options: Dictionary) -> void:
+	var preset := clampi(int(options.get("ajuda",1)),0,2)
+	options["ajuda"] = preset
+	for i in AXES.size():
+		var key: String = AXES[i]
+		var choice := clampi(int(options.get(key,0)),0,LEVELS.size()-1)
+		options[key] = choice
+		_guidance[i] = float(1-preset) if choice == 0 else (choice-3)*0.5
+
+
+static func aid(axis: Aid) -> float:
+	return 0.0 if bot_on else _guidance[axis]
+
+
+static func flick_threshold() -> float:
+	return 0.68 - 0.16 * aid(Aid.ACTION)
+
+
+## Peso da direção intencional e do corredor livre, sem alterar a velocidade da bola.
+static func pass_score(angle: float, distance_k: float, gap: float, controlled: bool) -> float:
+	var guide := aid(Aid.DIRECTION) if controlled else 0.0
+	return -angle * (3.2 - 0.85 * guide) - distance_k * 1.2 + minf(gap,2.5) * (0.25 + 0.20 * guide)
+
+
 static var stick_sens := 1.0
 const CURVES := ["Linear", "Progressiva", "Rápida"]
 static var curve := 1
@@ -221,9 +256,9 @@ static func _pad_on(b: int) -> bool:
 
 
 ## Alavanca com zona morta redonda e resposta suave.
-static func _stick(ax: JoyAxis, ay: JoyAxis) -> Vector2:
+static func _stick(ax: JoyAxis, ay: JoyAxis, linear: bool = false) -> Vector2:
 	var v := Vector2(Input.get_joy_axis(dev, ax), Input.get_joy_axis(dev, ay))
-	return stick_vector(v, curve, dead)
+	return stick_vector(v, 0 if linear else curve, dead)
 
 
 ## A curva altera a força sem desviar o ângulo nas diagonais. A borda
@@ -261,19 +296,20 @@ static func gesture(v: Vector2) -> void:
 	flick = Vector2.ZERO
 	if v.length() < 0.35:
 		_centered = true
-	elif v.length() >= 0.68 and _centered:
+	elif v.length() >= flick_threshold() and _centered:
 		_centered = false
 		if not _hold:
 			flick = Vector2(v.x, -v.y).normalized()
 
 
-static func poll(dt := 1.0 / 60.0) -> void:
+static func poll(dt := 1.0 / 60.0, menu := false) -> void:
 	if keys.is_empty():
 		defaults()
 	_prev = _now
 	_now = {}
 	_retaps.clear()
 	flick = Vector2.ZERO
+	pes = bot_pes if bot_on else _numerico()
 	if bot_on and bot_pad:
 		_as_pad(dt)
 	if bot_on and not bot_pad:
@@ -289,7 +325,9 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			d.x = float(_pad_on(JOY_BUTTON_DPAD_RIGHT)) - float(_pad_on(JOY_BUTTON_DPAD_LEFT))
 			d.y = float(_pad_on(JOY_BUTTON_DPAD_UP)) - float(_pad_on(JOY_BUTTON_DPAD_DOWN))
 			if d == Vector2.ZERO:
-				var ls := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
+				# Menus têm o mesmo limiar nas três curvas. A zona morta
+				# ainda protege a navegação de alavancas gastas.
+				var ls := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, menu)
 				d = Vector2(ls.x, -ls.y)
 		dir = d.limit_length(1.0)
 		for k: String in ACTIONS:
@@ -309,6 +347,9 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			_now["a"] = true
 		var rs := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
 		gesture(rs)
+		if not bot_on and pes == Vector2.ZERO:
+			var cru := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, true)
+			pes = Vector2(cru.x, -cru.y)
 		rs = rs * (0.35 + 0.65 * rs.length()) * stick_sens
 		var st := (rs + Vector2(dir.x, -dir.y) * (stick_sens if pad else 1.0)) * dt * 0.9
 		aim = _mouse * 0.0022 * mouse_sens + (Vector2(st.x, -st.y) if invert and pad else st)
@@ -404,6 +445,15 @@ static func _tapped(codes: Array, button: int) -> bool:
 	return button < LT and _button_down.has(button)
 
 
+## O teclado numérico faz a volta da alavanca direita: 8 para a frente, 2 para trás, 1 e 3 nas diagonais.
+static func _numerico() -> Vector2:
+	var v := Vector2.ZERO
+	for q: Array in [[KEY_KP_8, 0, 1], [KEY_KP_2, 0, -1], [KEY_KP_4, -1, 0], [KEY_KP_6, 1, 0], [KEY_KP_7, -1, 1], [KEY_KP_9, 1, 1], [KEY_KP_1, -1, -1], [KEY_KP_3, 1, -1]]:
+		if Input.is_physical_key_pressed(q[0]):
+			v += Vector2(q[1], q[2])
+	return v.limit_length(1.0)
+
+
 static func _flush_taps() -> void:
 	_key_down.clear()
 	_button_down.clear()
@@ -428,6 +478,8 @@ static func clear() -> void:
 	bot_btn = {}
 	bot_dir = Vector2.ZERO
 	bot_aim = Vector2.ZERO
+	bot_pes = Vector2.ZERO
+	pes = Vector2.ZERO
 	_click = false
 
 
@@ -436,6 +488,17 @@ static func _key(list: Array) -> bool:
 		if _key_down.has(k) or Input.is_physical_key_pressed(k):
 			return true
 	return false
+
+
+## O intervalo de leitura já foi consumido. Mantém eixos e botões
+## sustentados sem repetir toque, soltura, toque duplo ou gesto da alavanca.
+static func continue_sample() -> void:
+	# O deslocamento acumulado pertence ao mesmo instante do disparo.
+	# A mira precisa estar inteira no primeiro passo, inclusive na soltura.
+	aim = Vector2.ZERO
+	_prev = _now
+	_retaps.clear()
+	flick = Vector2.ZERO
 
 
 static func held(b: String) -> bool:

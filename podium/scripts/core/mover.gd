@@ -67,6 +67,9 @@ var ct_t := 0.35
 var ct_off := [Vector3.ZERO, Vector3.ZERO]
 var hands := 2                     # 1 só a direita, 2 as duas
 var clip_t := 0.0                  # tempo que resta de um movimento capturado
+var lance: Lance = null            # gesto gravado em curso: ele leva o corpo (scripts/anim/lance.gd)
+var _gesto_y := false                 # a altura de agora veio de um gesto gravado
+var posa := ""                     # gesto gravado que serve de espera, no lugar da postura (bola segura nas mãos)
 var freeze := false                # não anda durante a ação
 var turn := 12.0
 var data := {}
@@ -79,7 +82,7 @@ var _ln := Vector2.ZERO
 var _j0 := -1.0
 var _jt := 0.0
 var _jh := 0.0
-var _ph := randf()
+var _ph := Athlete.rv.randf()
 var _yv := 0.0                     # giro do corpo (rad/s)
 var _fall_t := -1.0                # queda em curso (body_fall)
 var _fall_len := 1.8
@@ -92,8 +95,10 @@ var _fall_push := Vector3.ZERO
 var _still := 1.0                  # tempo parado
 ## Para onde os olhos vão (Vector3 no mundo). Sem isso, a cabeça segue o contato da ação ou o ponto de `face`.
 var watch: Variant = null
-var _life := randf() * 20.0
-var _who := randf()                # jeito de cada um respirar e balançar
+var _life := Athlete.rv.randf() * 20.0
+var _who := Athlete.rv.randf()                # jeito de cada um respirar e balançar
+var par: Mover = null             # com quem está num gesto a dois (Interacao): olha para ele
+var solto := false                 # longe da bola: em pé e à vontade em vez da guarda (scripts/anim/vida.gd)
 var gaze := true                   # falso: a cabeça fica como o movimento manda
 var _dip := 0.0                    # quadril que desce ao aterrissar e se prepara antes do salto (m)
 var _land_t := -1.0
@@ -104,6 +109,7 @@ var _pin: Array = [null, null]
 var _pin_w := [0.0, 0.0]
 var _pin_off := [Vector3.ZERO, Vector3.ZERO]
 var _pin_k := -1.0
+var apoios := Apoios.new()         # pés plantados na espera e no passo curto
 
 
 func _init(p_a: Athlete, pos: Vector3, p_yaw := 0.0) -> void:
@@ -128,6 +134,7 @@ func at_goal(r := 0.25) -> bool:
 ## Ação por quadros-chave. contact no mundo; ct_time = tempo do contato na trilha.
 func act(kk: Array, from := 0.0, end := -1.0, contact: Variant = null, ct_time := 0.35, spd := 1.0) -> void:
 	keys = kk
+	lance = null
 	_pin = [null, null]
 	_pin_w = [0.0, 0.0]
 	_pin_k = from
@@ -195,8 +202,55 @@ func _falling(dt: float) -> bool:
 
 func clip(c: String, o: Dictionary, dur: float) -> void:
 	k = -1.0
+	lance = null
 	clip_t = dur
 	a.play(c, o)
+
+
+## Gesto gravado de corpo inteiro. o: ver Lance.novo.
+func gesto(n: String, o := {}) -> Lance:
+	k = 0.0
+	keys = []
+	clip_t = 0.0
+	ct = null
+	k_spd = 1.0
+	lance = Lance.novo(n, p, yaw, v, a.hip_h, o)
+	# Só a captura de corpo inteiro assume a trajetória dos pés.
+	if not lance.tronco:
+		_j0 = -1.0
+	return lance
+
+
+## Um passo do gesto gravado: o caminho, o giro e o salto são os da captura.
+func _gesticula(dt: float, anim: bool) -> void:
+	var L := lance
+	var segue := L.anda(dt)
+	k += dt
+	var q := L.passo()
+	if dt > 0.0:
+		v = Vector3(q.x, 0, q.z) / dt
+	p += Vector3(q.x, 0, q.z)
+	goal = p
+	yaw = L.giro(L.t)
+	y = L.altura(L.t)
+	_gesto_y = y > 0.02
+	_yv = 0.0
+	_dip = 0.0
+	_land_t = -1.0
+	_air_y = 0.0
+	_ln = _ln.lerp(Vector2.ZERO, 1.0 - exp(-dt * 9.0))
+	a.position = Vector3(p.x, p.y + y, p.z)
+	a.rotation = Vector3(_ln.x, yaw, -_ln.y)
+	if gaze:
+		a.look = watch
+	if anim:
+		a.mostra(L)
+	if not segue:
+		lance = null
+		k = -1.0
+		y = 0.0
+		freeze = false
+		v = v.limit_length(4.5)
 
 
 func busy() -> bool:
@@ -205,6 +259,7 @@ func busy() -> bool:
 
 func release() -> void:
 	k = -1.0
+	lance = null
 	clip_t = 0.0
 	freeze = false
 
@@ -225,6 +280,31 @@ func dist(q: Vector3) -> float:
 
 
 func step(dt: float, anim := true) -> void:
+	if par != null:
+		face = par.p
+		watch = par.p + Vector3.UP * par.a.height() * 0.92
+	if anim and (lance == null or not lance.tronco):
+		a.sobrepoe(null)
+	if lance != null and lance.tronco:
+		# o gesto é só dos braços e do tronco: as pernas continuam na corrida
+		k += dt
+		var vive := lance.anda(dt)
+		if anim:
+			a.sobrepoe(lance if vive else null)
+		if not vive:
+			lance = null
+			k = -1.0
+	elif lance != null:
+		if _fall_t < 0.0 or not anim:
+			_gesticula(dt, anim)
+			return
+		# derrubado no meio do gesto: a queda assume
+		lance = null
+		k = -1.0
+	# gesto gravado interrompido no ar (outra ação entrou por cima): cai dali em vez de ficar suspenso
+	if _j0 < 0.0 and y > 0.02 and _gesto_y:
+		leap(y, 0.0)
+	_gesto_y = false
 	# salto
 	if _j0 >= 0.0:
 		_j0 += dt
@@ -272,7 +352,8 @@ func step(dt: float, anim := true) -> void:
 		var rate := start if want.length_squared() > v.length_squared() else brake
 		v = v.move_toward(want, rate * dt)
 	p += v * dt
-	if k >= 0.0:
+	var agindo := k >= 0.0 and lance == null
+	if agindo:
 		k += dt * k_spd
 		if k >= k_end:
 			k = -1.0
@@ -283,7 +364,7 @@ func step(dt: float, anim := true) -> void:
 			freeze = false
 	var sp := v.length()
 	var want_yaw := yaw
-	var running := sp > (3.7 if slide and face != null else 2.2) and k < 0.0 and clip_t <= 0.0 and y <= 0.02
+	var running := sp > (3.7 if slide and face != null else 2.2) and not agindo and clip_t <= 0.0 and y <= 0.02
 	if running:
 		want_yaw = atan2(v.x, v.z)
 	elif face != null:
@@ -309,7 +390,9 @@ func step(dt: float, anim := true) -> void:
 		if w != null and dist(w as Vector3) < 0.6:
 			w = null
 		a.look = w
+	var plantado := false
 	if not anim:
+		apoios.vivo = false
 		_fall_t = -1.0
 		_impact_t = -1.0
 		_load = Vector3.ZERO
@@ -323,23 +406,36 @@ func step(dt: float, anim := true) -> void:
 			_load = Vector3.ZERO
 	if _falling(dt):
 		pass
-	elif k >= 0.0:
+	elif agindo and k >= 0.0:
 		var rk := _pose_keys(dt)
 		_sink(rk)
 		a.set_rig(rk, 0.08)
 	elif clip_t > 0.0:
 		pass
-	elif y <= 0.02 and _moving(sp, dt):
+	elif posa != "" and y <= 0.02 and sp < 0.7:
+		_still = 0.0
+		a.espera(posa, dt)
+	elif y <= 0.02 and (_moving(sp, dt) or a.acervo != null):
 		# corrida, freada, curva e passo de lado saem do movimento gravado; quem anda devagar mantém os braços da espera
 		a.guard = _prepare(dt)
-		a.guard_w = (0.85 if stance in ["marca", "goleiro", "rede"] else 0.5) * (1.0 - smoothstep(1.2, 4.2, sp)) if not running else 0.0
-		a.crouch = {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip + _load.y, 0.0)
+		a.guard_w = 0.0 if solto else (0.85 if stance in ["marca", "goleiro", "rede"] else 0.5) * (1.0 - smoothstep(1.2, 4.2, sp)) if not running else 0.0
+		a.crouch = -minf(_dip + _load.y, 0.0) if solto else {"baixa": 0.08, "marca": 0.05, "goleiro": 0.05}.get(stance, 0.0) * (1.0 - smoothstep(1.5, 4.5, sp)) - minf(_dip + _load.y, 0.0)
 		# Em velocidade de caminhada o braço ganha liberdade conforme cresce a passada.
 		# A guarda esportiva continua mais alta que a dos atletas em trânsito.
-		if not running and stance in ["base","baixa"] and sp<2.8:
+		if a.acervo != null:
+			# o acervo próprio (drible, marcação) já traz os braços e a base baixa
+			a.guard_w = 0.0 if a.acervo.bola > 0 else 0.28
+			a.crouch = -minf(_dip + _load.y, 0.0)
+		elif not running and stance in ["base","baixa"] and sp<2.8:
 			var swing := smoothstep(0.32,1.6,sp)*(1.0-smoothstep(1.9,2.8,sp))
 			a.guard_w *= 1.0-(0.39+_who*0.32)*swing
 		a.drive(v, want, _yv)
+	elif solto and y <= 0.02 and _impact_t < 0.0 and absf(_dip) < 0.004:
+		# em pé de verdade: peso numa perna, braços caídos, e as reações por cima
+		if a.mode != 0 or a.clip != "parado":
+			a.guard_w = 0.0
+			a.crouch = 0.0
+			a.play("parado", {"blend": 0.34, "from": fposmod(_life, 3.0)})
 	else:
 		var r := _prepare(dt)
 		r.merge(FT)
@@ -350,8 +446,10 @@ func step(dt: float, anim := true) -> void:
 			_flight_pose(r)
 		else:
 			_shuffle(r, dt)
+			plantado = true
 		_sink(r)
 		a.set_rig(r, 0.16)
+	apoios.vivo = apoios.vivo and plantado
 
 
 ## Na troca entre defesa e bloqueio, dobra o joelho e abre os braços
@@ -378,11 +476,17 @@ func _prepare(dt: float) -> Dictionary:
 
 ## Está se deslocando ou virando no lugar? Depois de parar, a freada gravada ainda termina antes da postura de espera.
 func _moving(sp: float, dt: float) -> bool:
-	if sp > 0.45 or absf(_yv) > 1.3 and sp > 0.05 or absf(_yv) > 2.2:
+	# Na guarda, o passo curto é dos pés plantados: a corrida gravada só entra quando há velocidade para ela
+	# e devolve o corpo à base assim que freia. Solto em campo, quem anda devagar segue no movimento gravado.
+	var livre := solto or a.acervo != null
+	var corre := a.mode == 3
+	var limite := 0.45 if livre else (0.85 if corre else 1.25)
+	var vira := absf(_yv)
+	if sp > limite or livre and (vira > 1.3 and sp > 0.05 or vira > 2.2):
 		_still = 0.0
 		return true
 	_still += dt
-	return a.mode == 3 and _still < 0.32
+	return corre and _still < (0.32 if livre else 0.07)
 
 
 ## Salto livre entre gestos técnicos. Os pés saem juntos, o pé de
@@ -478,23 +582,40 @@ func _shuffle(r: Dictionary, dt: float, steps := true) -> void:
 	var fr := 1.2 + sp * (1.1 if not inert else 0.7)
 	_ph += dt * fr
 	var ph := _ph * TAU
+	if steps:
+		var t := a.hip_h / 0.95
+		var x := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.z))
+		if not apoios.vivo:
+			apoios.assume(x * a.bone_pos_local(Athlete.Bn.PE_E), x * a.bone_pos_local(Athlete.Bn.PE_D), yaw)
+		var pes: Array[Vector3] = [r["fl"], r["fr"]]
+		apoios.passo(x, yaw, pes, v, t, dt)
+		var volta := x.affine_inverse()
+		for i in 2:
+			var key := "fl" if i == 0 else "fr"
+			var w := volta * apoios.at[i]
+			r[key] = Vector3(w.x, pes[i].y + float(apoios.alto[i]), w.z)
+			var gira := Basis(Vector3.UP, clampf(wrapf(float(apoios.rumo[i]) - yaw, -PI, PI), -0.9, 0.9))
+			var ponta: Vector3 = gira * (FT[key + "f"] as Vector3)
+			var k_ := float(apoios.u[i])
+			if k_ >= 0.0:
+				# sai pela ponta, chega pelo calcanhar
+				ponta.y = -0.55 * sin(PI * clampf(k_ * 1.6, 0.0, 1.0)) + 0.20 * smoothstep(0.62, 0.95, k_)
+			r[key + "f"] = ponta
+			r[key + "p"] = gira * (FT[key + "p"] as Vector3)
 	var am := clampf(sp / 1.8, 0.0, 1.0)
-	# O pé avança no ar e recua em relação ao quadril enquanto está apoiado.
-	var amp := minf(sp / (TAU * fr) * 1.15, 0.26)
-	var d := Vector3(l.x, 0, l.z).normalized() * amp if sp > 0.1 else Vector3.ZERO
-	r["fl"] = (r["fl"] as Vector3) - d * cos(ph) + Vector3(0, maxf(0, sin(ph)) * 0.09 * am, 0)
-	r["fr"] = (r["fr"] as Vector3) + d * cos(ph) + Vector3(0, maxf(0, -sin(ph)) * 0.09 * am, 0)
+	var d := Vector3(l.x, 0, l.z).normalized() * minf(sp / (TAU * fr) * 1.15, 0.26) if sp > 0.1 else Vector3.ZERO
 	# parado não é estátua: respira, passa o peso de uma perna à outra e, na espera, quica de leve na ponta dos pés
 	_life += dt
 	var still := (1.0 - am) * (0.2 if k >= 0.0 else 1.0)
 	var br := sin(_life * TAU * (0.28 + 0.06 * _who) + _who * 9.0)
 	var sway := sin(_life * TAU * (0.11 + 0.03 * _who) + _who * 4.0)
-	if steps and am > 0.001:
-		# Deslocamento curto em oposição, com o peso sobre o pé de apoio.
-		var transfer := sin(ph) * am
-		r["hip"] = (r["hip"] as Vector3) + Vector3(-0.026 * transfer, -0.018 * absf(transfer), 0.0)
+	var transfer := apoios.peso() if steps else 0.0
+	if steps and absf(transfer) > 0.001:
+		# O peso vai para o pé que ficou no chão e os braços andam em oposição.
+		r["hip"] = (r["hip"] as Vector3) + Vector3(0.030 * transfer, -0.012 * absf(transfer), 0.0)
+		transfer *= 0.35 + 0.65 * am
 		r["spine"] = (r.get("spine", Vector3.ZERO) as Vector3) + Vector3(0, 4.1 * transfer, 2.0 * transfer)
-		var travel := clampf(l.z * 0.048, -0.065, 0.065) * cos(ph)
+		var travel := clampf(l.z * 0.060, -0.075, 0.075) * -transfer
 		for side in 2:
 			var key := "hl" if side == 0 else "hr"
 			if r.has(key) and not a.held[side]:

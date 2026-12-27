@@ -129,9 +129,10 @@ func _setup() -> void:
 	for i in people.size():
 		var p := _bench_base() + Vector3(-1.2 + (i % 4) * 0.85, 0, 1.3 + (i / 4) * 0.8)
 		home.append(p)
-		if i != me:
-			_send_home(i)
-	_stance(0.0)
+		_send_home(i)
+	item.visible = false
+	if chain != null:
+		chain.visible = false
 	intro_len = 6.0
 
 
@@ -146,10 +147,14 @@ func _bench_base() -> Vector3:
 
 func _send_home(i: int) -> void:
 	var a := ath[i]
+	var yaw := PI * 0.5 + 0.5 - 0.25 * (i % 3)
+	if phase != "intro":
+		leave_mark(i, home[i], yaw, _door(0.4))
+		return
 	a.ik = {}
 	a.layers = {}
 	a.position = home[i]
-	a.rotation.y = PI * 0.5 + 0.5 - 0.25 * (i % 3)
+	a.rotation.y = yaw
 	a.play(["parado", "falando", "parado"][i % 3], {"blend": 0.0})
 
 
@@ -264,7 +269,17 @@ func _intro_cam(u: float) -> void:
 
 # ------------------------------------------------------------------ tentativa do jogador
 
+func _door(side: float) -> Vector3:
+	return O + Vector3(-5.0, 0, side) if kind in ["martelo", "disco"] else Vector3.INF
+
+
 func _begin(_n: int) -> void:
+	st = "entrada"
+	var x := -23.0 if kind == "dardo" else (-0.72 if kind == "disco" else -0.62)
+	approach(me, O + Vector3(x, 0, 0), PI / 2 if kind == "dardo" else PI * 1.5, _ready_throw, _door(-0.4))
+
+
+func _ready_throw() -> void:
 	st = "escolhe"
 	st_t = 0.0
 	trail.clear()
@@ -364,6 +379,8 @@ func _stance(p: float) -> void:
 		a.rotation.y = PI / 2
 		var back := smoothstep(0.45, 0.8, clampf((rx + 23.0) / 16.0, 0.0, 1.0))
 		a.ik = {"mao_d": {"pos": Vector3(lerpf(-0.24, -0.42, back), lerpf(1.62, 1.55, back), lerpf(0.12, -0.52, back)), "polo": Vector3(-0.6, -0.5, 0)}}
+		if st == "escolhe":
+			a.ik["mao_d"]["w"] = smoothstep(0.0, 0.24, st_t)
 		a.grip[1] = 0.9
 		if back > 0.01:
 			a.layers[2] = Vector3(-6, -38, 0) * back
@@ -409,6 +426,8 @@ func _tick(dt: float) -> void:
 		ump.advance(dt)
 	match st:
 		"escolhe":
+			if kind == "dardo" and st_t <= 0.30:
+				_stance(0.0)
 			menu_step(dt)
 		"gira":
 			var p := prog()
@@ -426,7 +445,6 @@ func _tick(dt: float) -> void:
 					_line_foul()
 					return
 			_stance(p)
-			_hold_item()
 			if kind != "dardo" and beat >= int(md["beats"]):
 				st_t = 0.0
 				if kind == "martelo":
@@ -466,7 +484,6 @@ func _angle(dt: float) -> void:
 			return
 	else:
 		turn += dt * 7.0 * (1.0 if kind != "peso" else 0.4)
-	_hold_item()
 	if kind in ["disco", "dardo"]:
 		tilt = int(Ctl.held("up")) - int(Ctl.held("down"))
 	if not charging and Ctl.held("a"):
@@ -483,7 +500,6 @@ func _angle(dt: float) -> void:
 func _orbit(dt: float) -> void:
 	turn += dt * float(md["om"])
 	_stance(1.0)
-	_hold_item()
 	var th := wrapf(turn, -PI, PI)
 	if Ctl.hit("a") and st_t > 0.12:
 		dir_err = -th / Sport.ease_k()
@@ -524,8 +540,9 @@ func _release() -> void:
 	st_t = 0.0
 	slow = 0.5
 	Sfx.play("vento_passa", 0.9)
-	a.ik = {}
-	a.layers.erase(2)
+	if kind != "dardo":
+		a.ik = {}
+		a.layers.erase(2)
 	a.rotation.y = PI / 2
 	a.play_keys(_release_keys(a), {"blend": 0.08})
 	from = a.position + Vector3(0.7, float(c["h"]) + (0.1 if kind == "dardo" else 0.0), 0)
@@ -561,9 +578,20 @@ func _release_keys(a: Athlete) -> Array:
 		[0.75, {"hip": Vector3(0, h * 0.92, 0.12), "rot": Vector3(6, 130, 0), "spine": Vector3(8, 30, 0), "tl": Vector3(5, 10, 0), "kl": 20.0, "tr": Vector3(-10, 10, 0), "kr": 30.0, "ar": Vector3(80, 10, 0), "er": 40.0, "al": Vector3(30, 60, 0), "el": 30.0}]]
 
 
+func _after_pose(_dt: float) -> void:
+	if rv_i >= 0 and rv_t < 0.0:
+		_rival_hand(ath[rv_i])
+	if st in ["escolhe", "gira", "angulo", "orbita"] or (st == "solta" and fly < 0.0):
+		_place_item()
+
+
 func _hold_item() -> void:
+	A().repose()
+	_place_item()
+
+
+func _place_item() -> void:
 	var a := A()
-	a.repose()
 	var p := a.palm(1)
 	match kind:
 		"peso":
@@ -631,6 +659,14 @@ func _follow(dt: float) -> void:
 	var held := fly < 0.0
 	fly += dt
 	if held:
+		if kind == "dardo" and A().ik.has("mao_d"):
+			# Passa da empunhadura ao arco do braço antes de abrir os dedos.
+			var weight := 1.0 - smoothstep(0.0, 0.115, st_t)
+			A().ik["mao_d"]["w"] = weight
+			A().layers[2] = Vector3(-6, -38, 0) * weight
+			if weight < 0.001:
+				A().ik.erase("mao_d")
+				A().layers.erase(2)
 		if draw_anim:
 			_hold_item()
 		if fly < 0.0:
@@ -724,7 +760,7 @@ func _land() -> void:
 		after(0.5, func() -> void:
 			done(m, last_info)
 			_arcs()
-			A().play("comemorar_pulo" if m > float(span[0]) else "parado", {"blend": 0.3}))
+			reacao(me, m))
 
 
 func _peg(p: Vector3, col: Color) -> void:
@@ -759,11 +795,22 @@ func _foul(n: String) -> void:
 		A().play("parado", {"blend": 0.4})
 	_field_board(me, "X", false)
 	done(-1.0, n)
+	after(0.35, func() -> void: reacao(me, -1.0))
 
 
 # ------------------------------------------------------------------ rivais em cena
 
 func _rival_turn(i: int) -> void:
+	st = "entrada"
+	_send_home(me)
+	item.visible = false
+	if chain != null:
+		chain.visible = false
+	var x := 0.4 if kind != "dardo" else _lead() - float(c["r"]) - 0.70
+	approach(i, O + Vector3(x, 0, 0), PI / 2, _ready_rival.bind(i), _door(-0.4))
+
+
+func _ready_rival(i: int) -> void:
 	st = "rival"
 	rv_i = i
 	rv_t = -_hand_time()
@@ -783,15 +830,8 @@ func _rival_turn(i: int) -> void:
 	var a_deg := float(c["ang"]) + rng.randfn(0.0, 2.5)
 	var h := float(c["h"])
 	var v := FieldFly.speed_for(kind, fem, m + float(c["r"]) - _lead(), a_deg, h, a_deg)
-	# o jogador espera a vez com os outros
-	_send_home(me)
-	item.visible = false
-	if chain != null:
-		chain.visible = false
 	var a := ath[i]
-	a.position = O + (Vector3(0.4, 0, 0) if kind != "dardo" else Vector3(_lead() - float(c["r"]) - 0.70, 0, 0))
-	a.rotation.y = PI / 2
-	a.play_keys(_release_keys(a), {"blend": 0.0})
+	a.play_keys(_release_keys(a), {"blend": 0.15})
 	var p0 := Cn + Vector3(_lead(), h, 0)
 	rv_s = FieldFly.start(p0, v, a_deg, az, a_deg)
 	rv_s["az"] = az
@@ -809,7 +849,6 @@ func _rival_turn(i: int) -> void:
 
 
 func _rival_hand(a: Athlete) -> void:
-	a.repose()
 	var palm := a.palm(1)
 	if kind == "martelo":
 		var grip := 0.5 * (palm + a.palm(0))
@@ -823,15 +862,16 @@ func _rival_fly(dt: float) -> void:
 	if rv_i < 0:
 		return
 	var fast := Ctl.held("a")
-	var k := (3.4 if kind == "peso" else 4.4) * (2.5 if fast else 1.0)
+	var k := 4.0 if fast else 1.0
 	if rv_t < 0.0:
 		var thrower := ath[rv_i]
 		thrower.key_speed = 3.0 if fast else 1.0
 		rv_t += dt * thrower.key_speed
-		if draw_anim:
-			_rival_hand(thrower)
 		if rv_t < 0.0:
 			return
+		if draw_anim:
+			thrower.repose()
+			_rival_hand(thrower)
 		dt = rv_t / thrower.key_speed
 		thrower.key_speed = 1.0
 		_opening(thrower, item_r, rv_s)
@@ -875,8 +915,10 @@ func _rival_fly(dt: float) -> void:
 	if kind == "dardo":
 		item_r.global_position = lp + Vector3(0, 0.3, 0)
 	rival_done(i, rv_mark, 0.15 if fast else 0.4)
+	var marca := rv_mark
 	after(0.12 if fast else 0.36, func() -> void:
 		_send_home(i)
+		reacao(i, marca)
 		_arcs())
 
 
@@ -945,7 +987,9 @@ func _hud(h: Hud) -> void:
 	draw_board(h)
 	if kind in ["disco", "dardo"] or st in ["escolhe", "rival"]:
 		_wind_hud(h)
-	if st == "escolhe":
+	if st == "entrada":
+		h.hint("Segure {a} para acelerar a entrada", h.H - 50, 22)
+	elif st == "escolhe":
 		menu_draw(h)
 		if kind in ["disco", "dardo"] and wind.length() > 1.0:
 			var tip := ""

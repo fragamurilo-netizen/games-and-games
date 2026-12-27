@@ -4,6 +4,7 @@ extends MeshInstance3D
 ## Só gasta tempo enquanto se mexe. As provas chamam NetCloth.ball() a cada passo com a posição da bola.
 
 static var nets: Array = []
+static var grupos: Array = []         # redes de vários panos costurados (GoalNet)
 
 const Rope := preload("res://scripts/venue/net_rope.gd")
 var ropes: Rope
@@ -26,7 +27,7 @@ var give := 1.0                    # 1 solta (gol), 0.3 esticada (vôlei, tênis
 var box := AABB()
 
 
-## Quatro cantos: a, b em cima; c, d embaixo (c abaixo de b). pins: letras "c" cima, "b" baixo, "e" esquerda, "d" direita.
+## Quatro cantos: a, b em cima; c, d embaixo (c abaixo de b). pins: letras "c" cima, "b" baixo, "e" esquerda, "d" direita, "k" só os cantos de cima.
 static func make(parent: Node3D, a: Vector3, b: Vector3, c: Vector3, d: Vector3, o := {}) -> NetCloth:
 	var n := NetCloth.new()
 	n._build(a, b, c, d, o)
@@ -39,8 +40,8 @@ func _build(a: Vector3, b: Vector3, c: Vector3, d: Vector3, o: Dictionary) -> vo
 	var h := (a.distance_to(d) + b.distance_to(c)) * 0.5
 	give = float(o.get("folga", 1.0))
 	var pins := str(o.get("presa", "cbed"))
-	NU = clampi(int(w / float(o.get("malha", 0.4))) + 1, 6, 26)
-	NV = clampi(int(h / float(o.get("malha", 0.4))) + 1, 4, 10)
+	NU = int(o.get("nu", clampi(int(w / float(o.get("malha", 0.4))) + 1, 6, 26)))
+	NV = int(o.get("nv", clampi(int(h / float(o.get("malha", 0.4))) + 1, 4, 10)))
 	_spacing = maxf(w / (NU - 1), h / (NV - 1))
 	var down := float(o.get("barriga", 0.05))
 	var cord := give < 0.6 and o.has("barriga")
@@ -50,6 +51,7 @@ func _build(a: Vector3, b: Vector3, c: Vector3, d: Vector3, o: Dictionary) -> vo
 			var v := float(j) / (NV - 1)
 			var p := a.lerp(b, u).lerp(d.lerp(c, u), v)
 			var pinned := (j == 0 and "c" in pins) or (j == NV - 1 and "b" in pins) or (i == 0 and "e" in pins) or (i == NU - 1 and "d" in pins)
+			pinned = pinned or ("k" in pins and j == 0 and (i == 0 or i == NU - 1))
 			if cord:
 				p.y -= down * 4.0 * u * (1.0 - u) * (1.0 - v)
 			elif not pinned:
@@ -127,6 +129,9 @@ static func ball(p: Vector3, v: Vector3, r: float, dt: float) -> void:
 	for n: NetCloth in nets:
 		if n.is_inside_tree():
 			n.step_ball(p, v, r, dt)
+	for g: Node3D in grupos:
+		if g.is_inside_tree():
+			g.call("step_ball", p, v, r, dt)
 
 
 ## O centro da bola cruza o plano do painel. Testa também o limite da fita

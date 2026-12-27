@@ -98,7 +98,7 @@ func _volley() -> void:
 	for s: float in [-1, 1]:
 		for z: float in [-0.98, 0, 0.98]:
 			v.wind = Vector3(0.75, 0, z)
-			v.fl = {"p0": Vector3(3, 2.75, -s * 6.0), "v": Vector3(-1, 2, 11.0 * s), "g": 9.8, "wk": 1.6, "T": 1.2}
+			v._loose(Vector3(3, 2.75, -s * 6.0), Vector3(-1, 2, 11.0 * s), 1.2, 9.8, 0.0, 1.6)
 			var t := v._cross_time()
 			check(t > 0.0 and t < 1.2 and absf(v._bpos(t).z) < 0.00001, "cruzamento da rede sob vento")
 			check(v._bpos(t).x > 3.0 - t, "deriva lateral")
@@ -149,14 +149,49 @@ func _block() -> void:
 
 
 func _basket_motion() -> void:
-	for source: Array in [Basket.JUMPER, Basket.FREE_THROW, Basket.LAY, Basket.DUNK1, Basket.DUNK]:
-		var left := Basket._shooting_keys(source, true)
-		check(Basket._shooting_keys(left,true)==source,"espelhar duas vezes conserva a postura")
-		for step in 12:
-			var now := step*0.05
-			var a := Athlete.sample_keys(source,now)
-			var b := Athlete.sample_keys(left,now)
-			check(((a.hr as Vector3)*Vector3(-1,1,1)).is_equal_approx(b.hl),"troca de mão acompanha o apoio")
+	Lance.load_all()
+	for nome: String in Lance.meta:
+		var fim := Lance.duracao(nome)
+		var x := 0.0
+		var pior := 0.0
+		var era := Lance.ponto(nome, 0.0, 7)
+		var p := Pose.new()
+		var q := Pose.new()
+		while x < fim:
+			Lance.sample(nome, x, p)
+			Lance.sample(nome, x, q, true)
+			check(p.hip.is_equal_approx(q.hip * Vector3(-1, 1, 1)), nome + " canhoto acompanha o quadril")
+			var b := Lance.ponto(nome, x, 7)
+			check(b.is_equal_approx(Lance.ponto(nome, x, 7, true) * Vector3(-1, 1, 1)), nome + " canhoto acompanha a bola")
+			pior = maxf(pior, b.distance_to(era) * 60.0)
+			era = b
+			x += 1.0 / 60.0
+		check(pior < 14.0, "%s sem salto da bola (%.1f)" % [nome, pior])
+	for nome: String in ["arremesso", "arremesso_b", "suspensao", "livre", "bandeja"]:
+		for rate: float in [30.0, 60.0, 120.0]:
+			for esq: bool in [false, true]:
+				var m := Mover.new(Athlete.new(), Vector3(0.4, 0, -3.0), 0.9)
+				m.a.hip_h = 0.95
+				m.v = Vector3(0.6, 0, 1.4)
+				var g := Vector3(0, 0, 3.0)
+				var para := Vector3(0.1, 0, 2.2) if nome == "bandeja" else Vector3.INF
+				var o := {"em": 0.62, "mira": g, "mirror": esq}
+				if nome == "bandeja":
+					o["em"] = 0.85
+					o["para"] = para
+				var L := m.gesto(nome, o)
+				var passos := 0
+				while m.lance != null and L.t < L.marco and passos < 400:
+					m.step(1.0 / rate, false)
+					passos += 1
+				check(absf(passos / rate - float(o["em"])) < 1.5 / rate + 0.001, "%s solta na hora a %d Hz (%.3f)" % [nome, int(rate), passos / rate])
+				var frente := Vector3(sin(m.yaw), 0, cos(m.yaw))
+				var rumo := (g - (para if nome == "bandeja" else m.p)) * Vector3(1, 0, 1)
+				check(frente.dot(rumo.normalized()) > 0.9, "%s de frente para a cesta ao soltar (%.2f)" % [nome, frente.dot(rumo.normalized())])
+				check(L.bola(L.marco).y + m.y > 1.75, "%s solta acima da cabeça (%.2f)" % [nome, L.bola(L.marco).y + m.y])
+				if nome == "bandeja":
+					check(Vector2(m.p.x - para.x, m.p.z - para.z).length() < 0.25, "bandeja chega à cesta (%.2f)" % Vector2(m.p.x - para.x, m.p.z - para.z).length())
+				m.a.free()
 	var court := Basket.new()
 	var runner := Mover.new(Athlete.new(), Vector3.ZERO)
 	runner.a.hip_h = 0.95
@@ -177,11 +212,12 @@ func _basket_motion() -> void:
 				prev = q
 			check(hits in [5,6] and worst < 9.0,"quique sem atravessar a quadra a %d Hz" % int(rate))
 		var prior := 0.0
-		for h: float in [1.02,1.30,1.84]:
-			runner.act(Basket._delivery(h))
-			runner.k = 0.17
-			var center := court._held_center(runner,"passe")
-			check(center.y>prior and absf(center.x)<0.01 and center.z>0.56,"passe picado, reto e alto")
+		for nome: String in ["passe_peito", "passe_alto"]:
+			runner.gesto(nome, {"em": 0.2})
+			runner.lance.t = runner.lance.marco
+			runner.k = 0.3
+			var center := court._held_center(runner, "passe")
+			check(center.y > prior + 0.2 and absf(center.x) < 0.25 and center.z > 0.35, "%s sai pela frente do corpo (%.2v)" % [nome, center])
 			prior = center.y
 	court.free()
 	runner.a.free()

@@ -1,0 +1,115 @@
+{
+ "fps": 30,
+ "quadros": 1564,
+ "tomadas": [
+  {
+   "fonte": "CMU 102_16",
+   "inicio": 0,
+   "quadros": 51
+  },
+  {
+   "fonte": "CMU 102_16",
+   "inicio": 51,
+   "quadros": 61
+  },
+  {
+   "fonte": "CMU 102_17",
+   "inicio": 112,
+   "quadros": 42
+  },
+  {
+   "fonte": "CMU 102_17",
+   "inicio": 154,
+   "quadros": 50
+  },
+  {
+   "fonte": "CMU 102_22",
+   "inicio": 204,
+   "quadros": 60
+  },
+  {
+   "fonte": "CMU 102_22",
+   "inicio": 264,
+   "quadros": 71
+  },
+  {
+   "fonte": "CMU 102_23",
+   "inicio": 335,
+   "quadros": 87
+  },
+  {
+   "fonte": "CMU 102_23",
+   "inicio": 422,
+   "quadros": 103
+  },
+  {
+   "fonte": "CMU 102_24",
+   "inicio": 525,
+   "quadros": 80
+  },
+  {
+   "fonte": "CMU 102_24",
+   "inicio": 605,
+   "quadros": 94
+  },
+  {
+   "fonte": "CMU 102_25",
+   "inicio": 699,
+   "quadros": 72
+  },
+  {
+   "fonte": "CMU 102_25",
+   "inicio": 771,
+   "quadros": 85
+  },
+  {
+   "fonte": "CMU 102_26",
+   "inicio": 856,
+   "quadros": 110
+  },
+  {
+   "fonte": "CMU 102_26",
+   "inicio": 966,
+   "quadros": 130
+  },
+  {
+   "fonte": "CMU 102_27",
+   "inicio": 1096,
+   "quadros": 41
+  },
+  {
+   "fonte": "CMU 102_27",
+   "inicio": 1137,
+   "quadros": 48
+  },
+  {
+   "fonte": "CMU 102_28",
+   "inicio": 1185,
+   "quadros": 174
+  },
+  {
+   "fonte": "CMU 102_28",
+   "inicio": 1359,
+   "quadros": 205
+  }
+ ],
+ "desvio": [
+  0.2414,
+  0.2017,
+  0.4898,
+  0.4071,
+  0.7399,
+  0.6169,
+  0.2021,
+  0.0447,
+  0.2055,
+  0.2188,
+  0.1978,
+  0.2321,
+  1.5675,
+  1.5297,
+  1.5185,
+  1.6687
+ ],
+ "curto": true
+}

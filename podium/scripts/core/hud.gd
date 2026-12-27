@@ -44,6 +44,7 @@ var _mem := {}                     # valores que deslizam: chave -> [valor, quad
 var _frame := 0
 var _dt := 0.016
 var _tip := ["", 0.0]
+var pop_y := 0.62                  # altura dos avisos curtos sem lugar marcado; quem joga no meio da tela sobe isto
 static var _sb := StyleBoxFlat.new()
 var clickables: Array = []         # [Rect2, id] do quadro atual (menus com mouse)
 
@@ -89,6 +90,8 @@ func _draw() -> void:
 	caption_y = H - 151.0
 	if sport != null and is_instance_valid(sport):
 		sport._hud(self)
+		if sport is Sport:
+			(sport as Sport).arte.draw(sport, self)
 	for m: Dictionary in _pops:
 		var u := float(m["t"]) / 1.1
 		var c: Color = m["color"]
@@ -153,7 +156,7 @@ func pop(t: String, color := WHITE, pos := Vector2(-1, -1), k := 1.0) -> void:
 	elif color == CORAL:
 		Ctl.rumble(0.0, 0.35, 0.14)
 	if pos.x < 0:
-		pos = Vector2(W * 0.5, H * 0.62)
+		pos = Vector2(W * 0.5, H * pop_y)
 	_pops.append({"t": 0.0, "text": t, "color": color, "pos": pos, "k": k})
 
 
@@ -174,6 +177,8 @@ func _draw_msg(m: Dictionary) -> void:
 	var w := maxf(text_w(tx, sz, "cartaz"), text_w(m["sub"], 26, "texto_forte")) + 120.0
 	var hh := 108.0 if m["sub"] == "" else 146.0
 	var y := H * 0.26
+	if sport is Duel and not sport.live and sport.t-sport.table_since<5.2 and Hud.board_mode!=2:
+		y = minf(H*0.16,H*0.407-hh-28)
 	# faixa que abre do meio e some nas pontas; as três raias passam por baixo dela
 	var col := Color(NAVY, 0.90 * e)
 	var x0 := W * 0.5 - w * 0.5 * e
@@ -557,10 +562,14 @@ static func _profile_height(rows: Array, speech: String, width: float, font_size
 
 func profile(p: Dictionary, x: float, y: float, w := 470.0, tag := "", ev: Dictionary = {}) -> float:
 	var pr := Person.profile(p, ev)
+	var technique := "Técnica"
+	if not p.get("eu",false) and ev.has("id") and TelasProvas.PLANS.has(ev.get("script","")):
+		var plan := Person.preference(p,ev)
+		technique += "  ·  " + str(TelasProvas.choice(ev,plan)[0])
 	var rows := [
 		["História", pr["bio"]],
 		["Motivação", pr["motivacao"]],
-		["Técnica", pr["tecnica"]],
+		[technique, pr["tecnica"]],
 		["Jeito de competir  ·  %s" % pr["jeito"], "%s %s" % [pr["ritual"], pr["comemora"]]],
 	]
 	# Com a interface a 130%, a linha de personalidade acompanha a
@@ -584,7 +593,9 @@ func profile(p: Dictionary, x: float, y: float, w := 470.0, tag := "", ev: Dicti
 	text(Vector2(x + 100, y + 66), "%s · %s%s" % [p["nome"], pr["pais"], tag], 18, Color(NAVY, 0.75) if mine else DIM, "texto_forte", -1, 0, w - 214)
 	level(Vector2(x + w - 108, y + 48), int(pr["estrelas"]), NAVY if mine else GOLD)
 	rect(Rect2(x, y + 90, w, heights.x - 90), Color(NAVY, 0.93), 0)
-	var games := "Estreia nos Jogos" if int(pr["jogos"]) == 1 else "%dª participação nos Jogos" % pr["jogos"]
+	var games := Historico.manchete(p, ev)
+	if games == "":
+		games = "Estreia nos Jogos" if int(pr["jogos"]) == 1 else "%dª participação nos Jogos" % pr["jogos"]
 	text(Vector2(x + 22, y + 111), "%s  ·  %d anos  ·  %s" % [pr["cidade"], pr["idade"], pr["nascimento"]], 18, WHITE, "texto_forte", -1, 0, w - 44)
 	# Nas provas por categoria, exibe o limite oficial no lugar da estimativa.
 	var weight := str(ev["prova"]) if str(ev.get("prova", "")).begins_with("Até ") else "%d kg" % pr["peso"]
@@ -600,6 +611,67 @@ func profile(p: Dictionary, x: float, y: float, w := 470.0, tag := "", ev: Dicti
 	rect(Rect2(box.position, Vector2(4, heights.y)), TEAL, 0)
 	para(box.position + Vector2(20, 12), speech, sz + 4, w - 40, WHITE, "destaque")
 	return heights.x + heights.y
+
+
+## A carreira do atleta nesta prova: medalhas, marca, ranking, quem treina e o que aconteceu em cada ano.
+func career(p: Dictionary, x: float, y: float, w := 470.0, ev: Dictionary = {}) -> float:
+	var f := Historico.de(p, ev)
+	if f.is_empty():
+		return 0.0
+	var mine: bool = p.get("eu", false)
+	var fim := H - 144.0
+	_box(Rect2(x, y, w, 74), CHALK if mine else _plate_col(Color(NAVY2, 0.96)), 0, 36, 0, 0)
+	flag(p["pais"], Rect2(x + 21, y + 17, 55, 40))
+	text(Vector2(x + 92, y + 27), str(p["sobrenome"]).to_upper(), 33, NAVY if mine else WHITE, "destaque", -1, 0, w - 116)
+	text(Vector2(x + 92, y + 55), Historico.manchete(p, ev), 17, Color(NAVY, 0.75) if mine else DIM, "texto_forte", -1, 0, w - 116)
+	# a linha do tempo mostra os anos mais importantes que cabem, em ordem; o cartão termina onde ela termina
+	var rh := 27.0
+	var topo := y + 74.0 + 166.0 + (27.0 if str(f["marca"]) != "" else 0.0)
+	var linhas := Historico.resumo(f["linha"], maxi(3, int((fim - topo - 8.0) / rh)))
+	fim = minf(fim, topo + linhas.size() * rh + 10.0)
+	rect(Rect2(x, y + 74, w, fim - y - 74), Color(NAVY, 0.94), 0)
+	# medalhas em Jogos e em Mundiais
+	var yy := y + 96.0
+	for linha: Array in [["Jogos", ""], ["Mundiais", "m_"]]:
+		text(Vector2(x + 22, yy + 8), linha[0], 19, GOLD if linha[1] == "" else WHITE, "texto_forte", -1)
+		for k in 3:
+			var n: int = f[str(linha[1]) + str(Historico.METAL[k])]
+			var a0 := al
+			al = a0 * (1.0 if n > 0 else 0.32)
+			medal(Vector2(x + 150 + k * 78, yy + 8), k, 13)
+			text(Vector2(x + 172 + k * 78, yy + 9), str(n), 24, WHITE, "numero", -1)
+			al = a0
+		if linha[1] == "":
+			text(Vector2(x + w - 22, yy + 8), "%dº do mundo" % f["ranking"] if int(f["ranking"]) <= 60 else "Fora do top 60", 17, DIM, "texto_forte", 1)
+		elif int(f["nacionais"]) > 0:
+			text(Vector2(x + w - 22, yy + 8), "%d× no país" % f["nacionais"], 17, DIM, "texto_forte", 1)
+		yy += 34.0
+	yy += 4.0
+	if str(f["marca"]) != "":
+		text(Vector2(x + 22, yy + 8), "Melhor marca", 17, DIM, "texto_forte", -1)
+		text(Vector2(x + 150, yy + 8), "%s  ·  %d%s" % [f["marca"], f["marca_ano"], "  ·  recorde nacional" if f.get("nacional", false) else ""], 19, WHITE, "texto_forte", -1, 0, w - 172)
+		yy += 27.0
+	text(Vector2(x + 22, yy + 8), "Clube", 17, DIM, "texto_forte", -1)
+	text(Vector2(x + 150, yy + 8), f["clube"], 18, WHITE, "texto", -1, 0, w - 172)
+	yy += 26.0
+	text(Vector2(x + 22, yy + 8), "Treinadora" if f["tecnico_f"] else "Treinador", 17, DIM, "texto_forte", -1)
+	text(Vector2(x + 150, yy + 8), f["tecnico"], 18, WHITE, "texto", -1, 0, w - 172)
+	yy += 32.0
+	rect(Rect2(x + 22, yy, w - 44, 1), Color(DIM, 0.32), 0)
+	yy += 12.0
+	var ano := 0
+	rect(Rect2(x + 86, yy + 8, 2, rh * (linhas.size() - 1)), Color(DIM, 0.35), 0)
+	for l: Array in linhas:
+		if int(l[0]) != ano:
+			ano = int(l[0])
+			text(Vector2(x + 22, yy + 8), str(ano), 19, WHITE if int(l[3]) == 2 else DIM, "numero", -1)
+		if int(l[2]) > 0:
+			medal(Vector2(x + 87, yy + 8), int(l[2]) - 1, 10)
+		else:
+			draw_circle(Vector2(x + 87, yy + 8), 5.0, Color(GOLD if int(l[3]) == 2 else DIM, al))
+		text(Vector2(x + 108, yy + 8), l[1], 18, WHITE if int(l[3]) > 0 or int(l[2]) > 0 else CHALK.darkened(0.12), "texto_forte" if int(l[3]) == 2 else "texto", -1, 0, w - 130)
+		yy += rh
+	return fim - y
 
 
 ## Nível de 1 a 5 em degraus que sobem.

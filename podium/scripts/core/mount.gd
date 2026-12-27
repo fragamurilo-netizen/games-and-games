@@ -62,6 +62,10 @@ static func event(ev: Dictionary, people: Array, hud: Hud, dif: int, sd := 0) ->
 	progress = 0.1
 	var s: Sport = box[0]
 	var id := Cast.start(box[1])
+	# Decodifica o piso em paralelo com os corpos. A segunda etapa de
+	# montagem só consulta a textura depois que esse trabalho termina.
+	if DisplayServer.get_name() != "headless" and Sport.draw_anim:
+		await run(Build.prepare_floor.bind(str(ev["id"])))
 	var n := maxf(1.0, (box[1] as Array).size())
 	while not Cast.ready(id):
 		progress = 0.1 + 0.4 * minf(1.0, WorkerThreadPool.get_group_processed_element_count(id) / n)

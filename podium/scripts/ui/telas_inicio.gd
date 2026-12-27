@@ -30,8 +30,10 @@ static func title(g: Node, h: Hud) -> void:
 		h.al = clampf((t - 1.3) * 2.0, 0, 1) if not Hud.calm else 1.0
 		h.text(Vector2(h.W * 0.5, y + hh + 44), "Jogos Mundiais 2028", 30, Hud.WHITE, "titulo", 0, 5)
 		h.grad(Rect2(0, h.H - 220, h.W, 220), Color(INK, 0), Color(INK, 0.92), true)
+		h.text(Vector2(h.W - M, h.H - 42), "Podium  " + str(ProjectSettings.get_setting("application/config/version")), 18, Hud.DIM, "numero", 1, 3)
 		var s := "{ok} para começar"
-		h.al *= 0.82 + 0.18 * cos(t * 3.0)
+		if not Hud.calm:
+			h.al *= 0.82 + 0.18 * cos(t * 3.0)
 		h.hint_at(Vector2(h.W * 0.5 - h.hint_w(s, 28.0) * 0.5, h.H - 84), s, 28.0)
 		h.al = 1.0
 
@@ -67,11 +69,29 @@ static func menu(g: Node, h: Hud) -> void:
 
 static func items(g: Node) -> Array:
 	var on: bool = not g.games().is_empty()
-	return [["Os Jogos", "Continue a campanha: dia %d de %d" % [mini(int(g.games()["dia"]) + 1, g.DAYS), g.DAYS] if on else "Escolha um país e dispute o quadro de medalhas em %d dias" % g.DAYS, "jogos"],
-		["Prova livre", "Qualquer uma das %d provas, de %d esportes" % [DB.sports.size(), g.filters().size() - 1], "livre"],
-		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo"],
-		["Carreira", "Suas medalhas, seus recordes e as campanhas que você já terminou", "carreira"],
-		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair"]]
+	return [["Os Jogos", "Continue a campanha: dia %d de %d" % [mini(int(g.games()["dia"]) + 1, g.DAYS), g.DAYS] if on else "Escolha um país e dispute o quadro de medalhas em %d dias" % g.DAYS, "jogos", "jogos"],
+		["Vida de atleta", _vida_txt(), "carreira", "vida"],
+		["Prova livre", "Qualquer uma das %d provas, de %d esportes" % [DB.sports.size(), g.filters().size() - 1], "livre", "livre"],
+		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo", "atletas"],
+		["Medalhas e recordes", "Suas medalhas, suas marcas e as campanhas que você já terminou", "recordes", "recordes"],
+		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes", "opcoes"],
+		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre", "local"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair", "sair"]]
+
+
+static func _vida_txt() -> String:
+	var v: Dictionary = Save.d.get("vida", {})
+	if v.is_empty():
+		return "Uma pessoa, uma prova, doze anos: seletivas, circuito, Mundiais e três edições dos Jogos"
+	return "%s, temporada %d" % [Person.full(v["p"]), v["ano"]] if not v["fim"] else "%s encerrou a carreira. Reveja ou comece outra" % Person.full(v["p"])
+
+
+## Posição de um item do menu pelo nome interno.
+static func lugar(g: Node, chave: String) -> int:
+	var l := items(g)
+	for i in l.size():
+		if l[i][3] == chave:
+			return i
+	return 0
 
 
 ## Campanha em andamento, no canto de baixo à direita.
@@ -90,7 +110,7 @@ static func _campaign(g: Node, h: Hud) -> void:
 		if l[i][0] == cod:
 			m = [l[i][1], l[i][2], l[i][3]]
 			pos = i + 1
-	h.text(Vector2(x + 108, y + 66), "%dº no quadro" % pos if pos > 0 else "Ainda sem medalhas", 20, Hud.DIM, "texto_forte", -1)
+	h.text(Vector2(x + 108, y + 66), "%dº no quadro" % pos if pos > 0 else "Ainda sem medalhas", 20, Hud.DIM, "texto_forte", -1, 0, w - 310)
 	for k in 3:
 		h.medal(Vector2(x + w - 178 + k * 60, y + 62), k, 12)
 		h.text(Vector2(x + w - 160 + k * 60, y + 63), str(int(m[k])), 24, Hud.WHITE, "numero", -1)
@@ -106,12 +126,13 @@ static func days(h: Hud, r: Rect2, day: int, n: int) -> void:
 
 # ------------------------------------------------------------------ opções
 
-const SECT := {"Jogo": "jogo", "Placar": "recordes", "Imagem": "video", "Som": "som", "Mais": "opcoes", "Ajuda para jogar": "acesso", "Ver e ouvir": "som"}
+const SECT := {"Jogo": "jogo", "Transmissão": "video", "Placar": "recordes", "Imagem": "video", "Som": "som", "Mais": "opcoes", "Ajuda para jogar": "acesso", "Ver e ouvir": "som"}
 
 
 static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Array) -> void:
 	Ui.shade(h, 0.90)
 	var top := Ui.head(h, title, "", ic)
+	top += _sections(g, h, L, top)
 	var w := minf(820.0, h.W * 0.55)
 	var bottom := h.H - 100.0
 	var rh := 48.0
@@ -158,15 +179,51 @@ static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Ar
 	var sec: String = L[g.sel][4] if on_opt else "Mais"
 	h.icon(SECT.get(sec, "opcoes"), Vector2(x + 40, top + 50), 80, Hud.GOLD)
 	h.text(Vector2(x, top + 128), L[g.sel][0] if on_opt else bt[g.sel - L.size()], 32, Hud.WHITE, "destaque", -1, 0, pw)
-	h.para(Vector2(x, top + 156), L[g.sel][5] if on_opt else BT_TXT.get(bt[g.sel - L.size()], ""), 22, pw, Hud.DIM.lightened(0.2))
-	Ui.foot(h, "{left}{right} muda     {back} volta")
+	var text: String = L[g.sel][5] if on_opt else BT_TXT.get(bt[g.sel - L.size()], "")
+	var used := h.para(Vector2(x, top + 156), text, 22, pw, Hud.DIM.lightened(0.2))
+	if on_opt:
+		_choices(h, L[g.sel], Rect2(x, top + 180 + used, pw, 0), bottom)
+	Ui.foot(h, "{l}{r} seção     {left}{right} muda     {back} volta")
 	var say: String = "%s, %s" % [L[g.sel][0], g.opt_text(L[g.sel])] if on_opt else str(bt[g.sel - L.size()])
 	if say != g._said:
 		g._said = say
 		Hud.speak(say)
 
 
-const BT_TXT := {"Controles e botões": "Troque teclas e botões, a vibração e a resposta das alavancas.", "Acessibilidade": "Ajudas de ritmo e de leitura: velocidade, tempo para apertar, contraste, cores, legendas e voz.",
+## Todos os valores da opção escolhida, com o atual marcado. Dá para clicar direto no que se quer.
+static func _choices(h: Hud, o: Array, at: Rect2, bottom: float) -> void:
+	if not o[2] in ["l", "b"]:
+		return
+	var names: Array = o[3] if o[2] == "l" else ["Não", "Sim"]
+	var now := int(Save.opt(o[1]))
+	var rh := minf(46.0, (bottom - at.position.y) / names.size())
+	for i in names.size():
+		var r := Rect2(at.position.x, at.position.y + rh * i, minf(at.size.x, 430.0), rh - 5.0)
+		var on := i == now
+		h.slab(r, Color(Brand.INK2, 0.90 if on else 0.55), 8)
+		h.draw_circle(Vector2(r.position.x + 22, r.get_center().y), 7.0, Hud.GOLD if on else Color(Hud.WHITE, 0.25), true, -1, true)
+		h.text(Vector2(r.position.x + 44, r.get_center().y), names[i], minf(22.0, rh * 0.55), Hud.WHITE if on else Hud.DIM.lightened(0.2), "texto_forte", -1, 0, r.size.x - 56)
+		h.clickables.append([r, "val%d" % i])
+
+
+## Faixa com as seções da lista: pula direto para o assunto. Devolve a altura que ocupou.
+static func _sections(g: Node, h: Hud, L: Array, top: float) -> float:
+	var names: Array = g.opt_sections(L)
+	if names.size() < 3:
+		return 0.0
+	var now: String = L[g.sel][4] if g.sel < L.size() else ""
+	var x := M - 20.0
+	var cw := minf(186.0, (h.W - 2.0 * M + 40.0) / names.size())
+	for i in names.size():
+		var r := Rect2(x + cw * i, top - 8.0, cw - 6.0, 40.0)
+		var on: bool = names[i] == now
+		h.slab(r, Hud.GOLD if on else Color(Brand.INK2, 0.80), 8)
+		h.text(r.get_center(), names[i], 20, Brand.INK if on else Hud.WHITE, "texto_forte", 0, 0, cw - 20.0)
+		h.clickables.append([r, "sec%d" % i])
+	return 52.0
+
+
+const BT_TXT := {"Restaurar padrão": "Volta todas as opções desta tela ao que vem com o jogo. Recordes, atletas e botões ficam como estão.", "Controles e botões": "Troque teclas e botões, a vibração e a resposta das alavancas.", "Acessibilidade": "Ajudas de ritmo e de leitura: velocidade, tempo para apertar, contraste, cores, legendas e voz.",
 	"Créditos": "Quem fez o que o jogo usa, e com qual licença.", "Voltar": "As mudanças já estão salvas."}
 
 
@@ -209,6 +266,7 @@ static func pads(g: Node, h: Hud) -> void:
 	var gap := 12.0
 	var sel: int = g.sel
 	var e := na + np
+	var say := ""
 	# em tela baixa a lista anda junto com a escolha
 	var room := h.H - 108.0 - top - 26.0
 	var tall := e * rh + gap + 64.0
@@ -224,6 +282,12 @@ static func pads(g: Node, h: Hud) -> void:
 		var y := r.get_center().y + 1
 		if i < na:
 			var act: String = Ctl.ACTIONS[i]
+			if on and Hud.voice:
+				var keyboard: bool = g.pcol == 0
+				var value: String = Ctl.key_name(Ctl.keys[act][0]) if keyboard else Ctl.pad_glyph(int(Ctl.pads[act]))["t"]
+				if not Ctl.bind.is_empty():
+					value = "Aperte a tecla nova" if keyboard else "Aperte o botão novo"
+				say = "%s. %s. %s" % [g.ACT_NAMES[act], "Teclado" if keyboard else "Controle", value]
 			h.text(Vector2(M, y), g.ACT_NAMES[act], 23, c, "texto_forte", -1)
 			for k in 2:
 				var p := Vector2(cx[k], y)
@@ -244,11 +308,18 @@ static func pads(g: Node, h: Hud) -> void:
 				"i": s = ["Automático", "Xbox", "PlayStation", "Nintendo"][int(v)]
 				"v": s = "%d%%" % int(round(float(v) * 100)) if float(v) > 0.0 else "Desligada"
 				_: s = "%d%%" % int(round(float(v) * 100))
+			if on and Hud.voice:
+				say = "%s. %s" % [o[0], s]
 			h.text(Vector2(r.end.x - 22, y), s, 24, c, "destaque", 1)
 	var by := y0 + e * rh + gap + 14
 	if by + 50.0 < h.H - 70.0:
 		Ui.button(h, Rect2(M - 20, by, 300, 50), "Restaurar padrão", sel == e, str(e))
 		Ui.button(h, Rect2(M + 296, by, 190, 50), "Voltar", sel == e + 1, str(e + 1))
+	if sel >= e:
+		say = "Restaurar padrão" if sel == e else "Voltar"
+	if Hud.voice and say != "" and say != g._said:
+		g._said = say
+		Hud.speak(say)
 	Ui.foot(h, "{ok} troca o botão     {left}{right} muda     {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle" if g.pcol == 1 else ("Aperte a tecla nova no teclado, ou qualquer botão do controle para cancelar" if Ctl.pad else "Aperte a tecla nova. Esc cancela")))
 
 

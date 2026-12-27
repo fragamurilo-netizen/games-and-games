@@ -39,7 +39,8 @@ var rp_t := 0.0
 var bal := Vector2.ZERO            # postura do rival: para onde ele está desequilibrado
 var hold_d := Vector2.ZERO
 var hold_t := 0.0                  # há quanto tempo o jogador força na mesma direção
-var wise := {}                     # quantas vezes cada golpe já foi tentado: o rival aprende
+const Reader := preload("res://scripts/sports/rival.gd")
+var reader := Reader.new()
 var atk := 0                       # quem ataca
 var mv: Array = []                 # golpe em curso
 var mv_k := ""
@@ -55,6 +56,7 @@ var sta := [100.0, 100.0]
 var pas := [0.0, 0.0]              # medidor de passividade
 var shido := [0, 0]                # judô: shidos; luta: avisos
 var golden := false
+var vt := {}                       # volta às marcas depois da parada
 var waza := [0, 0]
 var yuko := [0, 0]
 var period := 1
@@ -78,6 +80,8 @@ var rolls := 0
 var roll_t := -1.0
 var s_ring := -1.0
 var s_off := Vector3.ZERO
+var apos_solo := false
+var reagarra := 0.0
 var perfect := 0
 # cenário
 var ref_st := {}
@@ -292,12 +296,15 @@ func _stance(bl := 0.12) -> void:
 
 ## A manga acompanha o braço que segura a lapela. Primeiro posicionamos
 ## as duas mãos direitas e só então medimos a manga de cada braço.
-func _after_pose(_dt: float) -> void:
+func _after_pose(dt: float) -> void:
 	if not judo or home.is_empty() or away.is_empty():
 		return
 	var weight := 1.0 if st == "pega" or st == "espera" and phase == "intro" else 0.0
 	if st == "golpe":
 		weight = 1.0 - smoothstep(0.055, 0.29, mv_t)
+	if reagarra > 0.0:
+		reagarra = maxf(0.0, reagarra - dt)
+		weight *= 1.0 - smoothstep(0.0, 0.16, reagarra)
 	var force := clampf(0.25 + 0.52 * (pf - rf).length() + 0.3 * bal.length(), 0.25, 1.0)
 	var actors := [home[0], away[0]]
 	for side: int in [1, 0]:
@@ -334,7 +341,8 @@ func _match() -> void:
 	last_pt = -1
 	act = -1
 	period = 1
-	wise = {}
+	reader = Reader.new(foe_p(), lv(), rng.seed)
+	rp_t = 0.0
 	_center()
 	_hajime()
 	_board(true)
@@ -382,19 +390,19 @@ func _tick(dt: float) -> void:
 				_solo_luta(dt)
 		"fora":
 			_stance(0.3)
-			if st_t > 1.5:
-				_center()
-				_hajime()
+			if st_t > 0.55:
+				_separa(Vector3(0, H, 0), 0.0)
 		"pausa":
 			_stance(0.3)
-			if st_t > 2.8:
+			if st_t > 0.5:
 				period = 2
 				clock = 45.0
-				_center()
-				_hajime()
-				hud.pop("2º PERÍODO", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.26), 1.4)
-		_:
-			pass
+				_separa(Vector3(0, H, 0), 2.4)
+		"volta", "chega":
+			_volta(dt)
+		"fim":
+			if vt.has("vencedor"):
+				_volta(dt)
 	_ref(dt)
 	_cams()
 	board_t -= dt
@@ -436,7 +444,8 @@ func _grip(dt: float) -> void:
 		inp *= 0.25
 	pf = pf.lerp(inp, 1.0 - exp(-dt * (12.0 - 4.5 * game_plan)))
 	var pw0 := lerpf(0.55, 1.0, sta[0] / 100.0) * (1.0 + 0.13 * game_plan)
-	var pw1 := lerpf(0.55, 1.0, sta[1] / 100.0)
+	var grip := side_plan(1)
+	var pw1 := lerpf(0.55, 1.0, sta[1] / 100.0) * (1.0 + 0.13 * grip)
 	# insistir na mesma direção: o rival passa a usar essa força
 	if inp.length() > 0.5 and hold_d.dot(inp.normalized()) > 0.7:
 		hold_t += dt
@@ -446,16 +455,16 @@ func _grip(dt: float) -> void:
 			hold_d = inp.normalized()
 	# reação do rival: persegue o oposto da força com atraso (ação e reação)
 	var res := lerpf(0.66, 0.92, L) * lerpf(0.5, 1.0, sta[1] / 100.0)
-	var tau := lerpf(0.56, 0.30, L) * byd(1.25, 1.0, 0.85)
-	var k := _dirkey(inp)
-	if k != "":
-		tau *= maxf(0.45, pow(0.80, float(wise.get(k, 0))))
+	var tau := lerpf(0.56, 0.30, L) * byd(1.25, 1.0, 0.85) * (1.0 + 0.23 * grip)
+	# Sente a força que já chegou à pegada. Trocar o lado depois de
+	# preparar a mesma entrada deixa o rival reagindo à força anterior.
+	tau *= _grip_delay(_dirkey(pf))
 	rf = rf.lerp(-pf * res, 1.0 - exp(-dt / tau))
 	bal += ((pf + rf) * 0.95 * pw0 - bal) * minf(1.0, 3.5 * dt)
 	bal = bal.limit_length(1.0)
 	_ai_push(dt, L)
 	sta[0] = clampf(sta[0] + dt * (6.5 - (10.5 + 1.8 * game_plan) * pf.length()), 0.0, 100.0)
-	sta[1] = clampf(sta[1] + dt * (6.5 - 4.5 * pf.length() * res - 2.5 * rp.length()), 0.0, 100.0)
+	sta[1] = clampf(sta[1] + dt * (6.5 - (4.5 * pf.length() * res + 2.5 * rp.length()) * (1.0 + 0.17 * grip)), 0.0, 100.0)
 	# o par anda pelo tapete com a soma das forças
 	var net := pf * pw0 + rf * 0.55 * pw1 + rp * pw1
 	ctr += _ax() * net.x * 1.15 * dt
@@ -488,11 +497,26 @@ func _grip(dt: float) -> void:
 		_time_up()
 
 
+func _grip_delay(direction: String) -> float:
+	if direction.is_empty():
+		return 1.0
+	var known := reader.expects(direction)
+	return 1.0 - 0.53 * known * (1.0 - 0.4 * reader.nerves())
+
+
+func _read_mat() -> void:
+	var margin := float(pts[1] - pts[0]) / 2.0
+	if judo:
+		margin = float(waza[1] - waza[0]) + 0.5 * float(yuko[1] - yuko[0])
+	reader.situation(margin, 0.0 if golden else clock / (60.0 if judo else 45.0), golden or act >= 0)
+
+
 ## O rival também força: empurra o jogador para a borda, gira para sair dela, ou só disputa a pegada.
 func _ai_push(dt: float, L: float) -> void:
 	rp_t -= dt
 	if rp_t > 0.0:
 		return
+	_read_mat()
 	rp_t = rng.randf_range(0.7, 1.5)
 	var er := _edge(_body(1))
 	var ep := _edge(_body(0))
@@ -505,13 +529,14 @@ func _ai_push(dt: float, L: float) -> void:
 	elif ep < 2.2 and rng.randf() < 0.45 + 0.4 * L:
 		want = Vector2(-1.0, 0.0)
 	else:
-		var r := rng.randf()
+		var r := rng.randf() + 0.10 * reader.urgency + 0.10 * (reader.trait_of("agressivo") - 0.5)
 		if r < 0.40:
 			want = Vector2.ZERO
 		elif r < 0.62:
 			want = Vector2(-0.6, 0.0)
 		elif r < 0.84:
-			want = Vector2(0.0, 0.7 if rng.randf() < 0.5 else -0.7)
+			var side := reader.bias("up", "down")
+			want = Vector2(0.0, 0.7 if rng.randf() < 0.5 - 0.36 * side else -0.7)
 		else:
 			want = Vector2(0.45, 0.0)
 	rp = want * lerpf(0.6, 1.0, L)
@@ -539,7 +564,7 @@ func _passive(i: int) -> void:
 func _shido(i: int, why: String) -> void:
 	shido[i] += 1
 	var nm := name_of(P() if i == 0 else foe_p())
-	PropsLutas.ref_sign(ref_st, "baixo_e" if i == 0 else "baixo_d", 1.4)
+	PropsLutas.ref_frase(ref_st, [["roda", 0.95], ["baixo_e" if i == 0 else "baixo_d", 1.0]])
 	Sfx.play("apito", 0.4)
 	note("shido %d %s" % [i, why])
 	_board(true)
@@ -621,7 +646,6 @@ func _try(dt: float, L: float) -> void:
 				hud.pop("ATAQUE FALSO", Hud.CORAL, Vector2(hud.W * 0.5, hud.H - 330), 1.0)
 			else:
 				pas[0] = maxf(0.0, pas[0] - 0.8)
-			wise[k] = int(wise.get(k, 0)) + 1
 			_begin_move(0, k)
 			return
 	# ataque do adversário
@@ -670,7 +694,8 @@ func _try(dt: float, L: float) -> void:
 		var ks: Array = TH.keys()
 		r_k = ks[rng.randi() % ks.size()]
 		if not judo:
-			r_k = "left" if r_ql > 0.66 and rng.randf() < 0.3 else "right"
+			var throw_chance := 0.30 + 0.18 * reader.urgency + 0.14 * (reader.trait_of("risco") - 0.5)
+			r_k = "left" if r_ql > 0.66 and rng.randf() < throw_chance else "right"
 		elif commit > 0.3:
 			# usa a força do jogador: se ele empurra, entra girando; se puxa, varre para trás
 			r_k = "left" if hold_d.x > 0.3 else ("right" if hold_d.x < -0.3 else r_k)
@@ -695,6 +720,9 @@ func _quality(k: String, L: float) -> float:
 
 
 func _begin_move(i: int, k: String) -> void:
+	if i == 0:
+		reader.saw(k)
+	report.tally("Ataques iniciados", i)
 	atk = i
 	mv = TH[k]
 	mv_k = k
@@ -758,6 +786,7 @@ func _move(dt: float) -> void:
 
 
 func _award() -> void:
+	apos_solo = false
 	st = "chao"
 	st_t = 0.0
 	var i := atk
@@ -782,7 +811,7 @@ func _award() -> void:
 			cheer(0.7)
 		else:
 			yuko[i] += 1
-			PropsLutas.ref_sign(ref_st, "baixo_e" if i == 0 else "baixo_d", 1.6)
+			PropsLutas.ref_sign(ref_st, "yuko_e" if i == 0 else "yuko_d", 1.6)
 			hud.say("YUKO", nm, col, 1.4)
 			cheer(0.5)
 		_board(true)
@@ -835,9 +864,51 @@ func _score(i: int, g: int, why: String) -> void:
 
 # ------------------------------------------------------------------ solo
 
+## O instante depois da queda não é parado: quem caiu perde o ar, encolhe as pernas e protege o pescoço; quem derrubou
+## respira, ajeita a pegada e joga o peso por cima.
+func _no_chao() -> void:
+	if mv.is_empty() or st_t <= 0.0:
+		return
+	var k: Array = (mv[1] as Array)[-1]
+	var T := home[0] if atk == 0 else away[0]
+	var U := away[0] if atk == 0 else home[0]
+	var a := (k[1] as Dictionary).duplicate()
+	var b := (k[2] as Dictionary).duplicate()
+	var e := smoothstep(0.05, 0.5, st_t)
+	var f := sin(t * 5.2)                       # respiração curta de quem acabou de fazer força
+	a["spine"] = (a.get("spine", Vector3.ZERO) as Vector3) + Vector3(3.5 * f + 5.0 * e, 3.0 * sin(t * 2.3) * e, 0)
+	a["hip"] = (a["hip"] as Vector3) + Vector3(0.018 * sin(t * 2.9) * e, -0.012 * e + 0.008 * f, 0.03 * e)
+	for h: String in ["hl", "hr"]:
+		if a.has(h):
+			a[h] = (a[h] as Vector3) + Vector3(0.02 * sin(t * 3.7 + (0.0 if h == "hl" else 2.0)), 0.015 * f, 0.02 * e) * e
+	b["spine"] = (b.get("spine", Vector3.ZERO) as Vector3) + Vector3(7.0 * e + 3.0 * f, 5.0 * sin(t * 3.1) * e, 0)
+	b["head"] = (b.get("head", Vector3.ZERO) as Vector3) + Vector3(12.0 * e, 10.0 * sin(t * 2.1) * e, 0)
+	for l: Array in [["tl", "kl", 0.0], ["tr", "kr", 2.2]]:
+		if b.has(l[0]):
+			var w := sin(t * 4.1 + float(l[2]))
+			b[l[0]] = (b[l[0]] as Vector3) + Vector3((13.0 + 9.0 * w) * e, 3.0 * w * e, 0)
+			b[l[1]] = float(b.get(l[1], 20.0)) + (20.0 + 13.0 * w) * e
+	for m: Array in [["al", "el", 0.7], ["ar", "er", 2.6]]:
+		if b.has(m[0]):
+			var w := sin(t * 3.3 + float(m[2]))
+			b[m[0]] = (b[m[0]] as Vector3) + Vector3((22.0 + 10.0 * w) * e, (-14.0 + 5.0 * w) * e, 0)
+			b[m[1]] = float(b.get(m[1], 20.0)) + (32.0 + 12.0 * w) * e
+	_put(T, atk == 1)
+	_put(U, atk == 1)
+	T.set_rig(_hs(T, a), 0.1)
+	U.set_rig(_hs(U, b), 0.1)
+
+
 ## Depois da queda: segue para o solo ou o árbitro manda levantar.
 func _floor(dt: float) -> void:
 	_run_clock(dt)
+	if draw_anim:
+		# Ao escapar, o par permanece onde terminou a imobilização.
+		# Repetir o fim da projeção aqui arrastava o atacante de volta.
+		if apos_solo:
+			_solo_pose()
+		else:
+			_no_chao()
 	if can_solo:
 		if judo:
 			if atk == 0:
@@ -859,21 +930,111 @@ func _floor(dt: float) -> void:
 
 
 func _stand() -> void:
-	# volta para a pegada no lugar onde estão
-	ctr = Vector3(clampf(ctr.x, -AREA + 1.2, AREA - 1.2), H, clampf(ctr.z, -AREA + 1.2, AREA - 1.2))
+	# levantam, voltam para as marcas perto de onde estão e recomeçam
+	var alvo := Vector3(clampf(ctr.x, -AREA + 1.2, AREA - 1.2), H, clampf(ctr.z, -AREA + 1.2, AREA - 1.2))
 	if not judo:
 		var p2 := Vector2(ctr.x, ctr.z).limit_length(AREA - 1.4)
-		ctr = Vector3(p2.x, H, p2.y)
+		alvo = Vector3(p2.x, H, p2.y)
+	if clock <= 0.0 and not golden:
+		_time_up()
+		if st != "chao":
+			return
+	_separa(alvo * Vector3(0.55, 1, 0.55), 0.0)
+
+
+## O árbitro parou: cada um se levanta como caiu, solta a pegada e anda até a sua marca.
+func _separa(alvo: Vector3, espera: float, vencedor := -1) -> void:
+	st = "volta" if vencedor < 0 else "fim"
+	st_t = 0.0
 	pf = Vector2.ZERO
 	rp = Vector2.ZERO
-	_hajime()
-	_stance(0.6)
-	if st == "pega" and clock <= 0.0 and not golden:
-		_time_up()
+	bal = Vector2.ZERO
+	vt = {"alvo": alvo, "espera": espera, "l": []}
+	if vencedor >= 0:
+		vt["vencedor"] = vencedor
+	for i in 2:
+		var a := home[0] if i == 0 else away[0]
+		var h := a.bone_pos(0)
+		var outro := (away[0] if i == 0 else home[0]).bone_pos(0)
+		var no_chao := h.y - H < 0.62 * a.hip_h
+		a.ik = {}
+		a.strain = 0.1
+		a.grip = [0.25, 0.25]
+		a.muda_base(Vector3(h.x, H, h.z), atan2(outro.x - h.x, outro.z - h.z))
+		if no_chao:
+			a.ergue(1.15 + 0.15 * (1.0 - float(sta[i]) / 100.0))
+		else:
+			# O rig anterior ainda contém deslocamentos no referencial
+			# compartilhado. Solta-o no mesmo quadro da troca de base.
+			a.play("parado", {"blend": 0.32})
+		vt["l"].append({"v": Vector3.ZERO, "chao": 1.05 if no_chao else 0.12, "ok": false})
+
+
+func _volta(dt: float) -> void:
+	var alvo: Vector3 = vt["alvo"]
+	ctr = ctr.move_toward(alvo, dt * 2.0)
+	var ax := _ax()
+	var n := Vector3(-ax.z, 0, ax.x)
+	var longe := 0.42 if st == "chega" else 1.05
+	var prontos := 0
+	for i in 2:
+		var a := home[0] if i == 0 else away[0]
+		var o := away[0] if i == 0 else home[0]
+		var L: Dictionary = vt["l"][i]
+		L["chao"] = float(L["chao"]) - dt
+		var marca := alvo + ax * (longe * (-1.0 if i == 0 else 1.0))
+		var d := marca - a.position
+		d.y = 0.0
+		if float(L["chao"]) > 0.0:
+			continue
+		var want := Vector3.ZERO
+		if d.length() > 0.07:
+			want = d.normalized() * minf(clampf(d.length() / maxf(0.4, 1.7 - st_t), 1.35, 2.7), 0.3 + d.length() * 3.2)
+			# dá a volta por fora do outro, cada um pelo seu lado
+			var e := a.position - o.position
+			e.y = 0.0
+			if st != "chega" and d.length() > 0.8 and e.length() < 1.15 and e.dot(d) < 0.0:
+				want = (want + n * (1.4 if i == 0 else -1.4) * (1.15 - e.length() * 0.6)).limit_length(2.4)
+		else:
+			prontos += 1
+		L["v"] = (L["v"] as Vector3).move_toward(want, dt * 7.0)
+		var v: Vector3 = L["v"]
+		a.position += v * dt
+		var f := (o.position - a.position) if d.length() < 0.9 or v.length() < 0.5 else v
+		if st == "fim" and d.length() < 0.55:
+			f = Vector3(0.6, 0.0, 3.8) + ctr - a.position
+		var y := lerp_angle(a.rotation.y, atan2(f.x, f.z), 1.0 - exp(-dt * 6.0))
+		var turn := wrapf(y - a.rotation.y, -PI, PI) / maxf(dt, 0.001)
+		a.rotation.y = y
+		a.guard_w = 0.0
+		a.drive(v, want, turn)
+	if st == "fim" and (prontos == 2 or st_t > 1.95):
+		var win := int(vt["vencedor"]) == 0
+		vt.clear()
+		var w := home[0] if win else away[0]
+		var l := away[0] if win else home[0]
+		w.play("parado", {"blend": 0.4})
+		w.celebrate(1, 2, 0.8)
+		l.play("parado", {"blend": 0.5})
+		l.celebrate(2, 2, 0.8)
+		l.feel("frustrado", 1.0, 6.0)
+		PropsLutas.ref_sign(ref_st, "vence_d" if win else "vence_e", 2.2)
+	elif st == "volta" and (prontos == 2 and st_t > float(vt["espera"]) or st_t > 6.0):
+		ctr = alvo
+		_hajime()
+		if period == 2 and float(vt["espera"]) > 0.0:
+			hud.pop("2º PERÍODO", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.26), 1.4)
+		st = "chega"
+	elif st == "chega" and (prontos == 2 or st_t > 1.0):
+		st = "pega"
+		st_t = 0.0
+		reagarra = 0.16
+		_stance(0.3)
 
 
 func _solo_begin() -> void:
 	st = "solo"
+	apos_solo = true
 	st_t = 0.0
 	top = atk
 	osae = 0.0
@@ -892,10 +1053,15 @@ func _solo_begin() -> void:
 	s_off = Vector3(0, 0, ue.z - (0.78 if judo else 0.95))
 	if judo:
 		hud.say("OSAEKOMI!", "Imobilização", Hud.GOLD if top == 0 else Hud.CORAL, 1.2)
-		PropsLutas.ref_sign(ref_st, "frente", 1.4)
+		PropsLutas.ref_sign(ref_st, "osae", 1.6)
 	else:
 		hud.pop("LUTA NO SOLO", Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.3), 1.2)
 	note("solo top=%d" % top)
+	# As duas poses usam o mesmo modo de rig. Marcar a troca explicitamente
+	# dá tempo de passar o peso do quadril aos joelhos e aos braços.
+	_solo_pose()
+	home[0]._snap(0.46)
+	away[0]._snap(0.46)
 
 
 func _solo_pose(roll := 0.0) -> void:
@@ -974,7 +1140,7 @@ func _solo_judo(dt: float) -> void:
 		esc = maxf(0.0, esc - dt * 0.08)
 	if esc >= 1.0:
 		hud.say("TOKETA!", "Escapou da imobilização", Hud.TEAL if top == 1 else Hud.CORAL, 1.3)
-		PropsLutas.ref_sign(ref_st, "lado_e", 1.0)
+		PropsLutas.ref_sign(ref_st, "abana", 1.2)
 		note("toketa")
 		can_solo = false
 		st = "chao"
@@ -1086,16 +1252,9 @@ func _finish_m(win: bool, txt: String) -> void:
 	slow = 1.0
 	ring = -1.0
 	_board(true)
-	after(1.2, func() -> void:
-		var w := home[0] if win else away[0]
-		var l := away[0] if win else home[0]
-		var s := 1.0 if win else -1.0
-		w.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(20.0 * s)), ctr + Vector3(-0.8 * s, 0, 0))
-		w.play("comemorar_pulo", {"blend": 0.4})
-		l.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-10.0 * s)), ctr + Vector3(1.1 * s, 0, 0))
-		l.play("parado", {"blend": 0.5})
-		l.feel("frustrado", 1.0, 6.0)
-		PropsLutas.ref_sign(ref_st, "lado_d" if win else "lado_e", 2.2))
+	# Inclusive após ippon, o anúncio parte da posição real da queda.
+	# Dá tempo de apoiar e levantar antes de saudar o público.
+	after(0.22, func() -> void: _separa(ctr, 0.0, 0 if win else 1))
 	over(win, txt)
 
 
@@ -1104,7 +1263,7 @@ func _finish_m(win: bool, txt: String) -> void:
 func _ref(dt: float) -> void:
 	var ax := _ax()
 	var n := Vector3(-ax.z, 0, ax.x)
-	var goal := ctr - n * (2.1 if st in ["pega", "fora", "pausa"] else 1.7) + ax * (0.5 * sin(t * 0.23))
+	var goal := ctr - n * (2.1 if st in ["pega", "fora", "pausa", "volta", "chega"] else 1.7) + ax * (0.5 * sin(t * 0.23))
 	if st == "fim":
 		goal = ctr + Vector3(0, 0, -1.6)
 	goal.y = H
@@ -1148,6 +1307,8 @@ func _cams() -> void:
 		cam.to(c + n * 3.0 + Vector3(0, 1.25, 0), c + Vector3(0, 0.35, 0), 40, 3.5)
 	elif st in ["golpe", "chao"]:
 		cam.to(ctr + n * 3.3 + Vector3(0, 1.15, 0), ctr + Vector3(0, 0.72, 0), 42, 4.0)
+	elif st == "volta":
+		cam.to(ctr + n * 4.1 + Vector3(0, 1.6, 0), ctr + Vector3(0, 0.85, 0), 42, 2.4)
 	else:
 		cam.to(ctr + n * 3.2 + Vector3(0, 1.45, 0), ctr + Vector3(0, 0.95, 0), 40, 3.0)
 

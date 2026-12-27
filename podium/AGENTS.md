@@ -6,7 +6,8 @@ e como continuar, leia o [HANDOFF.md](HANDOFF.md).
 - Português do Brasil em tudo que o jogador lê, nos comentários, commits e PRs. Nomes no código em inglês.
 - Marca fictícia "Jogos Mundiais 2028". O repositório é público: nada de anéis, logotipos, mascotes, patrocinadores ou
   fotos de atletas reais. Nomes são realistas, sorteados por país.
-- Estilo: gráfico estilizado com proporções reais de corpo, animação de captura de movimento, TV esportiva na interface.
+- Estilo: rumo ao fotorrealismo (pedido do dono em 26/12/2026). A referência é uma transmissão de TV: luz, lente, cor e
+  movimento de câmera de verdade, corpos e quadras nas medidas oficiais (`tools/quadras_test.gd`, `tools/antropo.gd`).
 - Não vão para o git: `.godot/`, `*.import`, `*.uid`, `build/`, executáveis, chaves e senhas.
 - Não mexa nos outros jogos do repositório.
 - Todo esporte precisa funcionar com teclado, controle e robô de teste (`_bot`), e terminar sozinho.

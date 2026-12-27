@@ -119,7 +119,7 @@ func editor_key(code: Key) -> void:
 func editor() -> void:
 	Save.d["atletas"] = {}
 	g._open("menu")
-	g.sel = 2
+	g.sel = TelasInicio.lugar(g, "atletas")
 	editor_key(KEY_ENTER)
 	check(g.state == "atletas", "acesso ao editor")
 	editor_key(KEY_Q)
@@ -146,16 +146,27 @@ func editor() -> void:
 	g._process(0.016)
 	check(ed.draft["nome"] == "Óscar" and ed.typing == "", "texto com acento")
 	editor_key(KEY_C)
+	check(ed.tab == 10, "abas na ordem dos assuntos")
+	editor_key(KEY_C)
+	# modelo de corpo e porte vêm antes: a altura é a terceira linha
+	var modelo: Dictionary = ed.draft["spec"].duplicate(true)
+	editor_key(KEY_RIGHT)
+	check(ed.draft["spec"] != modelo, "modelo de corpo no editor")
+	editor_key(KEY_Q)
+	check(ed.draft["spec"] == modelo, "desfazer o modelo de corpo")
+	editor_key(KEY_DOWN)
+	editor_key(KEY_DOWN)
 	var height := float(ed.draft["spec"]["altura"])
 	editor_key(KEY_RIGHT)
 	check(ed.tab == 1 and ed.draft["spec"]["altura"] > height, "altura no editor")
 	editor_key(KEY_Q)
 	check(ed.draft["spec"]["altura"] == height, "desfazer")
-	ed.step_tab(6)
+	ed.step_tab(AthleteEditor.PANELS.keys().find("Tatuagens"))
 	editor_key(KEY_RIGHT)
 	editor_key(KEY_RIGHT)
 	var ink: Vector4i = Extras.pick(ed.kind, ed.draft)["tattoo"]
 	check(ed.draft["spec"]["tatuagem"] == 1 and ed.zoom == 1 and is_equal_approx(ed.yaw, -1.26 if ink.x > 0 else 1.26), "tatuagem e orientação do braço")
+	ed.step_tab(6)
 	for i in ed.rows().size():
 		var field: String = ed.rows()[i][1]
 		if field not in ["esmalte", "piercing"]:
@@ -198,7 +209,7 @@ func editor() -> void:
 	PlayerLooks.apply_to(other)
 	check(other == original, "titular de outra categoria")
 	editor_key(KEY_ESCAPE)
-	check(g.state == "menu" and g.sel == 2, "voltar ao menu")
+	check(g.state == "menu" and g.sel == TelasInicio.lugar(g, "atletas"), "voltar ao menu")
 	Ctl.clear()
 
 
@@ -208,6 +219,7 @@ func rematch() -> void:
 	for i in 5:
 		await get_tree().process_frame
 	editor()
+	Save.d["opcoes"]["percurso"] = 1      # aqui a prova abre direto na final; o caminho tem teste próprio
 	g.open_event(Roster.event("100m"), "livre")
 	var base := Roster.make(g.ev, g._country, g._draw_seed)
 	check(g.people[0]["nome"] == "Óscar" and g.people[0]["forca"] == base[0]["forca"], "titular na prova")
@@ -251,6 +263,18 @@ func rematch() -> void:
 	g.fade = 0.0
 	editor_key(KEY_TAB)
 	check(g.report_page == 0 and not g.sport.report.individual(g.sport, g.results).is_empty(), "estatísticas do resultado")
+	# A lista precisa caber também no tamanho de texto ampliado.
+	var rows := []
+	for i in 42:
+		rows.append(["Indicador",str(i),str(i+1)])
+	g.sport.report.games = [{"rows":rows},{"rows":rows.slice(0,3)}]
+	editor_key(KEY_DOWN)
+	check(g.report_sheet == 1 and g.report_page == 0, "avança na mesma partida")
+	editor_key(KEY_RIGHT)
+	check(g.report_sheet == 0 and g.report_page == 1, "trocar de partida volta ao início")
+	editor_key(KEY_UP)
+	check(g.report_sheet == 0, "lista curta tem uma página")
+	g.sport.report.games.clear()
 	editor_key(KEY_ESCAPE)
 	check(g.report_page == -1, "voltar das estatísticas")
 	editor_key(KEY_Q)

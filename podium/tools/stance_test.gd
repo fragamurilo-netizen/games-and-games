@@ -37,7 +37,8 @@ func _measure(a: Athlete) -> void:
 	var start := a.bone_pos(Bn.RAIZ)
 	for pose: String in ["editor", "soltar", "pulinhos", "base", "baixa", "marca", "rede", "goleiro"]:
 		var sport := Mover.STANCE.has(pose)
-		var settle := 30 if pose in ["base", "soltar", "pulinhos"] else 0
+		# a guarda abre com um pé de cada vez (Apoios): o segundo pisa até 0,65 s depois e dali em diante nenhum sai do lugar
+		var settle := {"base": 40, "soltar": 30, "pulinhos": 30}.get(pose, 0) as int
 		if pose == "soltar":
 			a.play("parado", {"blend": 0.0})
 		if sport:
@@ -92,7 +93,7 @@ func _point(a: Athlete, side: int) -> void:
 	var index := a.bone_pos(Bn.finger(side, 1, 2)) - a.bone_pos(Bn.finger(side, 1, 0))
 	var ring := a.bone_pos(Bn.finger(side, 3, 2)) - a.bone_pos(Bn.finger(side, 3, 0))
 	if index.normalized().y < 0.8 or ring.normalized().y > 0.4 or not grip.is_equal_approx(a.sk.get_bone_pose_rotation(b)):
-		print("FALHOU indicador ou pegada ", side)
+		print("FALHOU indicador ou pegada ", side, "  ", index.normalized().y, " ", ring.normalized().y, " ", grip.angle_to(a.sk.get_bone_pose_rotation(b)))
 		bad += 1
 
 

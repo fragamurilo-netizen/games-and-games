@@ -1,4 +1,12 @@
 {
+ "Esqui alpino": [
+  "No slalom, as duas pontas dos esquis e os pés devem passar entre as balizas. Duas descidas em traçados diferentes decidem o menor tempo total. Perder uma porta desclassifica o atleta.",
+  "Uma descida por tempo, ou duas em percurso espelhado na duração regulamentar. Para manter a disputa, cada porta perdida acrescenta 2,5 s ao cronômetro."
+ ],
+ "Snowboard": [
+  "No slalom gigante paralelo, dois atletas descem ao mesmo tempo por pistas equivalentes com bandeiras azuis e vermelhas. A qualificação por tempo define os duelos eliminatórios.",
+  "Disputa de classificação por tempo em duas pistas paralelas. A duração regulamentar soma duas descidas com troca de pista. Cada porta perdida custa 2,5 s."
+ ],
  "Atletismo": [
   "Corridas com eliminatórias, semifinais e final; saltos e lançamentos com classificação e seis tentativas na final.",
   "Final direta com oito atletas. Saltos e lançamentos têm menos tentativas, e na altura e na vara três falhas seguidas encerram a prova."
@@ -121,7 +129,7 @@
  ],
  "Futebol": [
   "Dois tempos de 45 minutos, com prorrogação e pênaltis no mata-mata.",
-  "Partidas de poucos minutos, com faltas, impedimento, cartões e pênaltis. Semifinal, final e bronze."
+  "Campo oficial de 105 por 68 metros e partidas de poucos minutos, com faltas, impedimento, cartões e pênaltis. Semifinal, final e bronze."
  ],
  "Handebol": [
   "Dois tempos de 30 minutos, sete jogadores de cada lado.",

@@ -49,6 +49,9 @@ func _setup() -> void:
 	_world()
 	for i in people.size():
 		run.append(_boat(i))
+		# A apresentação já respeita o bordo de largada de cada barco.
+		run[i]["hd"] = wind_from(run[i]["p"]) + deg_to_rad(float(Q["up"])) * float(run[i]["tk"])
+		run[i]["slack"] = 0.6
 		_place(i, 0.0)
 	intro_len = 6.0
 	hype_base = 0.2
@@ -75,47 +78,27 @@ func _world() -> void:
 	b.box(Vector3(63, 0.0, -6), Vector3(24, 2.4, 62))
 	b.color(Hud.NAVY, 0.6)
 	b.box(Vector3(50.8, 0.85, -6), Vector3(0.3, 0.8, 62))
-	# lancha da comissão numa ponta da linha, mastro com a bandeira laranja
-	b.color(Color("#f2f4f7"), 0.35)
-	b.at(Transform3D(Basis.IDENTITY, Vector3(LINE + 4.0, -0.25, 0)))
-	Gear.hull(b, 11.0, 3.6, 1.35, true, 1.5)
-	b.box(Vector3(0, 2.0, -0.8), Vector3(2.2, 1.3, 3.4))
-	b.color(Color("#1c2c40"), 0.12)
-	b.box(Vector3(0, 2.25, 0.92), Vector3(2.0, 0.65, 0.06), Basis(Vector3.RIGHT, -0.3))
-	b.color(Color("#d8dce6"), 0.4)
-	b.cyl(Vector3(0, 2.6, -1.4), Vector3(0, 6.6, -1.4), 0.04, 8)
-	b.color(Color("#ff7a1f"), 0.6)
-	b.box(Vector3(0.0, 6.1, -1.95), Vector3(0.03, 0.8, 1.05))
-	b.at(Transform3D.IDENTITY)
 	add_child(b.node())
+	# lancha da comissão numa ponta da linha, mastro com a bandeira laranja
+	var lancha := Veleiros.comissao()
+	add_child(lancha)
+	buoys.append([lancha, LINE + 4.0, 0.0, 0.55, 0.35])
 	Stage.stand(self, Vector3(55, 1.2, 22), Vector3(55, 1.2, -34), 11, {"base": 0.8})
 	var cd := ["BRA", "USA", "AUS", "GBR", "NED", "FRA", "ITA", "NZL", "ESP", "GER"]
 	Stage.flags(self, Vector3(52.0, 1.2, -36), Vector3(0, 0, 6.2), cd, 8.0)
 	for q: Array in [[-LINE, 0.0, Color("#ff7a1f")], [-GATE, D, Color("#ffd21f")], [GATE, D, Color("#ffd21f")]]:
-		var bb := Build.new()
-		bb.color(q[2], 0.5)
-		bb.lathe(Vector3(0, -0.35, 0), [[0.0, 0.0], [0.95, 0.05], [1.0, 0.5], [0.96, 1.3], [0.82, 2.1], [0.0, 2.3]], 18)
-		bb.color(Color.WHITE, 0.5)
-		bb.lathe(Vector3(0, 0.55, 0), [[1.005, 0.0], [1.015, 0.0], [1.0, 0.45], [0.985, 0.45]], 18)
-		var n := bb.node()
+		var n := Veleiros.boia(q[2])
 		add_child(n)
-		buoys.append([n, float(q[0]), float(q[1])])
+		buoys.append([n, float(q[0]), float(q[1]), 0.35, 1.0])
 	# barcos de apoio assistindo
 	var rg := RandomNumberGenerator.new()
 	rg.seed = 9
 	for i in 12:
-		var c := Build.new()
-		c.color(Color("#f4f6f8"), 0.4)
-		Gear.hull(c, 6.5, 2.4, 0.9, true, 1.5)
-		c.color(Color("#2a3446"), 0.5)
-		c.box(Vector3(0, 1.3, -0.6), Vector3(1.3, 0.8, 1.6))
-		c.color([Hud.CORAL, Hud.TEAL, Hud.GOLD][i % 3], 0.5)
-		c.box(Vector3(0, 0.98, 2.0), Vector3(1.2, 0.12, 1.4))
-		var n := c.node()
+		var n := Veleiros.inflavel([Hud.CORAL, Hud.TEAL, Hud.GOLD][i % 3], 1 + i % 2)
 		add_child(n)
 		n.rotation.y = rg.randf() * TAU
 		var side := -1.0 if i % 2 else 1.0
-		buoys.append([n, side * (rg.randf_range(80, 105) + (0.0 if tipo == "bote" else 75.0)), rg.randf_range(30.0, D)])
+		buoys.append([n, side * (rg.randf_range(80, 105) + (0.0 if tipo == "bote" else 75.0)), rg.randf_range(30.0, D), 0.20, 0.8])
 
 
 ## Pano da vela: frente (testa) no mastro, UV x para trás e y para cima.
@@ -142,11 +125,11 @@ static func _cloth(H: float, foot: float, rake: float, head: float) -> ArrayMesh
 
 func _boat(i: int) -> Dictionary:
 	var cod := str(people[i]["pais"])
+	var cabos: Array = []
 	var c := Person.col(cod, 0)
 	var c2 := Person.col(cod, 1)
 	var n := Node3D.new()
 	add_child(n)
-	var b := Build.new()
 	var rig := Node3D.new()
 	n.add_child(rig)
 	var s := MeshInstance3D.new()
@@ -157,36 +140,37 @@ func _boat(i: int) -> Dictionary:
 	rig.add_child(s)
 	var r := Build.new()
 	if tipo == "bote":
-		b.color(Color("#f4f5f7"), 0.28)
-		Gear.hull(b, 4.2, 1.42, 0.40, false, 1.35)
-		# convés e cockpit
-		_deck(b, c)
-		b.color(Color("#d9dee6"), 0.4)
-		b.box(Vector3(0, 0.08, -2.02), Vector3(0.24, 0.55, 0.05))
-		b.box(Vector3(0, -0.45, -2.08), Vector3(0.03, 0.8, 0.22))
-		b.box(Vector3(0, -0.5, 0.0), Vector3(0.03, 0.95, 0.34))
+		n.add_child(Veleiros.dinghy(c, c2, cod))
+		# extensão da cana e a escota: mão, cabine, retranca, popa e a sobra no fundo
+		for q: Array in [[Color("#17191f"), 0.011], [Color("#f0c030"), 0.0055], [Color("#f0c030"), 0.0055], [Color("#f0c030"), 0.0055], [Color("#f0c030"), 0.0055]]:
+			var cb := Veleiros.cabo(q[0], q[1])
+			n.add_child(cb)
+			cabos.append(cb)
 		rig.position = Vector3(0, 0.42, 0.95)
-		r.color(Color("#c9ced8"), 0.3)
-		r.cyl(Vector3.ZERO, Vector3(0, 5.9, -0.25), 0.03, 8)
-		r.cyl(Vector3(0, 0.62, -0.03), Vector3(0, 0.58, -2.62), 0.026, 8)
+		# mastro em duas peças que afina, retranca, burro, esteira e roldanas da escota
+		r.color(Color("#c9ced8"), 0.3).mat("metal_escovado")
+		r.tube([Vector3.ZERO, Vector3(0, 2.9, -0.10), Vector3(0, 5.9, -0.25)], [0.032, 0.030, 0.020], 14, false, -1.0)
+		r.tube([Vector3(0, 0.62, -0.03), Vector3(0, 0.58, -2.66)], 0.0255, 14)
+		r.color(Color("#1b1d23"), 0.5).mat("plastico")
+		r.tube([Vector3(0, 2.86, -0.10), Vector3(0, 2.98, -0.103)], 0.034, 14)
+		r.rbox(Vector3(0, 0.62, -0.055), Vector3(0.05, 0.07, 0.09), 0.012)
+		r.tube([Vector3(0, 0.57, -2.64), Vector3(0, 0.57, -2.70)], 0.029, 12)
+		for z: float in [-1.02, -2.10]:
+			r.cyl(Vector3(-0.013, 0.535, z), Vector3(0.013, 0.535, z), 0.028, 14)
+		r.color(Color("#e6e9ee"), 0.8).mat("tecido")
+		r.tube([Vector3(0, 0.12, -0.035), Vector3(0, 0.595, -0.62)], 0.006, 6)
+		r.tube([Vector3(0.012, 0.12, -0.035), Vector3(0.012, 0.595, -0.62)], 0.006, 6)
+		r.tube([Vector3(0, 0.51, -2.10), Vector3(0, 0.50, -1.02)], 0.0055, 6)
 		s.mesh = _cloth(5.05, 2.45, 0.042, 0.12)
 		s.position = Vector3(0, 0.78, -0.03)
 		m.set_shader_parameter("cor", Color("#f5f6f8"))
 		m.set_shader_parameter("cor2", c)
 		m.set_shader_parameter("quadro", Vector4(0.14, 0.50, 0.62, 0.60))
 	else:
-		b.color(c, 0.3)
-		Gear.hull(b, 2.25, 0.92, 0.15, true, 1.0)
-		b.color(c2, 0.4)
-		b.box(Vector3(0, 0.185, -0.35), Vector3(0.4, 0.02, 0.9))
-		b.color(Color("#1b1f27"), 0.3)
-		b.box(Vector3(0, -0.45, -0.72), Vector3(0.022, 0.95, 0.13))
-		b.box(Vector3(0, -0.92, -0.45), Vector3(0.05, 0.05, 1.0))
-		b.box(Vector3(0, -0.92, -0.08), Vector3(0.90, 0.016, 0.13))
-		b.box(Vector3(0, -0.92, -0.92), Vector3(0.44, 0.014, 0.09))
+		n.add_child(Veleiros.prancha(c, c2))
 		rig.position = Vector3(0, 0.18, 0.18)
-		r.color(Color("#20242c"), 0.3)
-		r.cyl(Vector3.ZERO, Vector3(0, 4.95, -0.62), 0.024, 8)
+		r.color(Color("#20242c"), 0.3).mat("polido")
+		r.tube([Vector3(0, 0.08, -0.01), Vector3(0, 2.4, -0.30), Vector3(0, 4.95, -0.62)], [0.024, 0.022, 0.012], 12, false, -1.0)
 		for sg: float in [-1.0, 1.0]:
 			r.tube([Vector3(0, 1.42, -0.12), Vector3(0.24 * sg, 1.42, -0.55), Vector3(0.25 * sg, 1.40, -1.2), Vector3(0, 1.36, -2.12)], 0.016, 7)
 		s.mesh = _cloth(4.7, 1.95, 0.125, 0.55)
@@ -195,7 +179,6 @@ func _boat(i: int) -> Dictionary:
 		m.set_shader_parameter("cor2", c2)
 		m.set_shader_parameter("filme", 1.0)
 		m.set_shader_parameter("quadro", Vector4(0.16, 0.44, 0.56, 0.54))
-	n.add_child(b.node())
 	rig.add_child(r.node())
 	var a := ath[i]
 	a.get_parent().remove_child(a)
@@ -205,42 +188,9 @@ func _boat(i: int) -> Dictionary:
 		Gear.helmet(a, "skate", c2)
 	var slot := i - (people.size() - 1) * 0.5
 	var k := 0.945 + 0.065 * clampf((power(i) - 0.35) / 0.65, 0.0, 1.05) if i != me else 0.968 + 0.024 * float(P()["forca"]) + byd(0.03, 0.0, -0.012)
-	return {"n": n, "rig": rig, "mat": m, "p": Vector2(-slot * 6.2, -30.0 if tipo == "bote" else -62.0), "hd": -0.7, "v": 1.2, "heel": 0.0, "hike": 0.4, "side": 1.0, "E": 1.0, "leg": 0, "done": -1.0, "k": k,
+	return {"n": n, "rig": rig, "cabos": cabos, "mat": m, "p": Vector2(-slot * 6.2, -30.0 if tipo == "bote" else -62.0), "hd": -0.7, "v": 1.2, "heel": 0.0, "hike": 0.4, "side": 1.0, "E": 1.0, "leg": 0, "done": -1.0, "k": k,
 		"pen": 0.0, "auto": 0.0, "to": 0.0, "roll": 0.0, "perf": 0.0, "tk": -1.0 if rng.randf() < 0.65 else 1.0, "tt": rng.randf_range(0, 8), "aim": rng.randf_range(-7.0, 7.0), "over": 0.0, "down": 0.0, "pump": 0.0, "W": 7.0, "a": 0.0,
 		"late": rng.randf_range(0.0, 1.6) * (1.4 - power(i)), "dirty": 0.0, "wet": 0.0, "wob": rng.randf() * TAU, "turn": 0.0, "slack": 0.0, "bp": false}
-
-
-func _deck(b: Build, c: Color) -> void:
-	var L := 4.2
-	var w := func(z: float) -> float:
-		var u := z / L + 0.5
-		return 0.71 * pow(maxf(0.0, 1.0 - pow(absf(u * 2.0 - 1.0), 1.35 * 1.6)), 0.75)
-	var y := 0.43
-	var n := 18
-	for i in n:
-		var z0 := (i / float(n) - 0.5) * L
-		var z1 := ((i + 1) / float(n) - 0.5) * L
-		var w0: float = w.call(z0)
-		var w1: float = w.call(z1)
-		b.color(Color("#fafbfc") if z0 < 1.2 else c, 0.35)
-		var open := z0 > -1.55 and z1 < 0.62
-		if not open:
-			b.quad(Vector3(w0, y, z0), Vector3(w1, y, z1), Vector3(-w1, y, z1), Vector3(-w0, y, z0))
-			continue
-		for sg: float in [-1.0, 1.0]:
-			var a0 := Vector3(w0 * sg, y, z0)
-			var a1 := Vector3(w1 * sg, y, z1)
-			var c0 := Vector3(0.36 * sg, y - 0.02, z0)
-			var c1 := Vector3(0.36 * sg, y - 0.02, z1)
-			var d0 := Vector3(0.30 * sg, 0.14, z0)
-			var d1 := Vector3(0.30 * sg, 0.14, z1)
-			if sg > 0:
-				b.quad(a0, a1, c1, c0)
-				b.quad(c0, c1, d1, d0)
-			else:
-				b.quad(a1, a0, c0, c1)
-				b.quad(c1, c0, d0, d1)
-		b.quad(Vector3(0.30, 0.14, z0), Vector3(0.30, 0.14, z1), Vector3(-0.30, 0.14, z1), Vector3(-0.30, 0.14, z0))
 
 
 # ------------------------------------------------------------------ vento e física
@@ -314,7 +264,7 @@ func _move(i: int, dt: float) -> void:
 	elif deg < 20.0 and float(r["v"]) < 0.9:
 		st = signf(a) * 0.6 if a != 0.0 else 0.6      # parado contra o vento: a proa cai
 	r["turn"] = lerpf(float(r["turn"]), st, 1.0 - exp(-dt * 6.0))
-	var trim := game_plan if i == me else 0.0
+	var trim := athlete_plan(i)
 	var grip := clampf(0.45 + float(r["v"]) / 3.0, 0.45, 1.0) * (1.0 - 0.17 * trim)
 	r["hd"] = wrapf(float(r["hd"]) + float(r["turn"]) * rate * grip * dt, -PI, PI)
 	r["hike"] = want_hike
@@ -521,9 +471,6 @@ func _intro_cam(u: float) -> void:
 func _play() -> void:
 	gun = -16.0
 	hud.say("LARGADA EM LINHA", "Cruze a linha laranja só depois do sinal", Hud.GOLD, 2.6)
-	for i in run.size():
-		run[i]["hd"] = wind_from(run[i]["p"]) + deg_to_rad(float(Q["up"])) * float(run[i]["tk"])
-		run[i]["slack"] = 0.6
 
 
 func _tick(dt: float) -> void:
@@ -561,10 +508,11 @@ func _tick(dt: float) -> void:
 	for i in run.size():
 		_place(i, dt)
 	for q: Array in buoys:
-		(q[0] as Node3D).position = Vector3(float(q[1]), sea.h(float(q[1]), float(q[2])) - 0.1, float(q[2]))
-		var nn := sea.normal(float(q[1]), float(q[2]), 1.2)
-		(q[0] as Node3D).rotation.x = nn.z
-		(q[0] as Node3D).rotation.z = -nn.x
+		# [nó, x, z, quanto afunda, quanto acompanha a inclinação da onda]
+		(q[0] as Node3D).position = Vector3(float(q[1]), sea.h(float(q[1]), float(q[2])) - float(q[3]), float(q[2]))
+		var nn := sea.normal(float(q[1]), float(q[2]), 1.2 if float(q[4]) > 0.5 else 3.5)
+		(q[0] as Node3D).rotation.x = nn.z * float(q[4])
+		(q[0] as Node3D).rotation.z = -nn.x * float(q[4])
 	var m: Dictionary = run[me]
 	var pl := _order_idx().find(me) + 1
 	if gun > 12.0 and pl < last_place and pl <= 3 and float(m["done"]) < 0.0:
@@ -604,6 +552,9 @@ func _legs(i: int, r: Dictionary, p0: Vector2) -> void:
 			for q: Dictionary in run:
 				if float(q["done"]) > 0.0:
 					pos += 1
+			r["fim_t"] = 0.0
+			r["nota"] = 1.0 if pos == 1 else (0.5 if pos <= 3 else -0.4)
+			note("chega %d" % pos)
 			if pos == 1:
 				cheer(1.0)
 				Sfx.play("buzina", 0.6)
@@ -611,6 +562,21 @@ func _legs(i: int, r: Dictionary, p0: Vector2) -> void:
 				hud.say("%dº LUGAR" % pos, Sport.fmt_time(gun * float(Q["K"]), 0), Hud.GOLD if pos <= 3 else Hud.WHITE, 2.6)
 		elif i == me:
 			hud.pop("A chegada fica entre a boia laranja e a lancha", Hud.CORAL)
+
+
+## Com o resultado no ar os barcos continuam velejando e o mar continua vivo.
+func _after(dt: float) -> void:
+	super._after(dt)
+	if not draw_anim:
+		return
+	gun += dt
+	for i in run.size():
+		_move(i, dt)
+	var me_p: Vector2 = run[me]["p"]
+	sea.step(dt, Vector3(me_p.x, 0, me_p.y))
+	for i in run.size():
+		_place(i, dt)
+	_cams(dt)
 
 
 func _prog(r: Dictionary) -> float:
@@ -713,7 +679,9 @@ func _body(i: int, r: Dictionary, rig: Node3D, side: float) -> void:
 		if float(r["down"]) > 0.0:
 			g["hip"] = Vector3(0, 0.55, -0.1)
 			g["rot"] = Vector3(10, 0, 0)
+		_festeja(a, r, g, 0 if s > 0.0 else 1)
 		a.set_rig(g, 0.18)
+		_cabos(a, r, rig, 0 if s > 0.0 else 1)
 		return
 	# windsurf: em pé na borda, pendurado na retranca
 	var s := signf(side) if side != 0.0 else 1.0
@@ -736,7 +704,35 @@ func _body(i: int, r: Dictionary, rig: Node3D, side: float) -> void:
 	if float(r["down"]) > 0.0:
 		g["hip"] = Vector3(0, 0.3, -0.7)
 		g["rot"] = Vector3(-60, 0, 0)
+	_festeja(a, r, g, 1 if s > 0.0 else 0)
 	a.set_rig(g, 0.2)
+
+
+## Escota e extensão da cana seguem as mãos de verdade. mao = lado que segura a escota.
+func _cabos(a: Athlete, r: Dictionary, rig: Node3D, mao: int) -> void:
+	var cb: Array = r["cabos"]
+	var inv := (r["n"] as Node3D).global_transform.affine_inverse()
+	var leme := inv * a.palm(1 - mao)
+	var vela := inv * a.palm(mao)
+	var cana := Vector3(0, 0.485, -0.99)
+	Veleiros.estica(cb[0], cana, leme + (leme - cana).normalized() * 0.22)
+	var solta: bool = r.has("fim_t") and float(r["nota"]) >= 0.4 or float(r["down"]) > 0.0
+	Veleiros.estica(cb[1], Vector3(0, 0.40, 0.03), vela if not solta else Vector3(0.12, 0.17, -0.55))
+	Veleiros.estica(cb[2], Vector3(0, 0.42, 0.03), rig.transform * Vector3(0, 0.52, -1.02))
+	Veleiros.estica(cb[3], rig.transform * Vector3(0, 0.52, -2.10), Vector3(0, 0.49, -2.0))
+	Veleiros.estica(cb[4], vela if not solta else Vector3(0.12, 0.17, -0.55), Vector3(-0.10, 0.16, -0.75))
+
+
+## Cruzada a linha, uma mão continua no barco e a outra fica livre para a reação.
+func _festeja(a: Athlete, r: Dictionary, g: Dictionary, mao: int) -> void:
+	a.grip = [0.9, 0.9]
+	if not r.has("fim_t"):
+		return
+	r["fim_t"] = float(r["fim_t"]) + get_process_delta_time()
+	if float(r["nota"]) >= 0.4:
+		Reage.punho_no_ar(a, g, mao, float(r["fim_t"]), 0.3, 3.0 if float(r["nota"]) >= 0.7 else 1.4)
+	else:
+		Reage.desanimo(g, float(r["fim_t"]))
 
 
 # ------------------------------------------------------------------ câmera, placar e robô

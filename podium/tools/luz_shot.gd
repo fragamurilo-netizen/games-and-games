@@ -52,7 +52,6 @@ func _ready() -> void:
 	if a.has("decal"):
 		var dc := Decal.new()
 		dc.texture_albedo = Lights.blob()
-		dc.texture_orm = Lights.blob_orm()
 		dc.size = Vector3(1.2, 0.4, 1.2)
 		w.add_child(dc)
 		dc.position = Vector3(0.6, 0.02, 0.6)

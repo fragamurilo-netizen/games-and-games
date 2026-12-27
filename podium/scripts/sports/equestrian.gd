@@ -61,6 +61,8 @@ func _setup() -> void:
 	a.get_parent().remove_child(a)
 	horse.add_child(a)
 	Gear.helmet(a, "hipismo", Color("#15151c"))
+	Gear.botas(a)
+	Horse.estribos(a)
 	if kind == "adestramento":
 		_plan_test()
 	else:
@@ -122,10 +124,11 @@ func _place(dt: float) -> void:
 
 func _arena_jumps() -> void:
 	Stage.sky(self, str(ev["p"].get("ceu", "dia")), 40.0)
-	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.15, 0))
+	Stage.ground(self, "grama", Vector2(150, 126), Vector3(0, -0.15, 0))
 	if Sport.draw_anim:
 		footing = Sand.make(self, Rect2(-48, -32, 96, 64), 0.0, 0.0, 240, {"res": 0.071, "ondula": 0.009, "rastelo": 0.62})
 	Stage.hills(self, 420, 60)
+	Entorno.campo(self, Rect2(-75, -63, 150, 126), {"sd": 4, "y": -0.13, "vila": Vector3(92, 0, 30)})
 	Stage.stand(self, Vector3(44, 0, -37), Vector3(-44, 0, -37), 14)
 	Stage.stand(self, Vector3(-44, 0, 37), Vector3(44, 0, 37), 14, {"seed": 5})
 	Stage.boards(self, Vector3(-46, 0, -33.2), Vector3(46, 0, -33.2), 1.0, 0)
@@ -163,8 +166,9 @@ func _arena_jumps() -> void:
 
 func _field() -> void:
 	Stage.sky(self, str(ev["p"].get("ceu", "manha")), 60.0)
-	Stage.ground(self, "mato", Vector2(900, 900), Vector3(0, -0.03, 0))
+	Stage.ground(self, "mato", Vector2(460, 330), Vector3(0, -0.03, 92))
 	Stage.hills(self, 460, 80)
+	Entorno.campo(self, Rect2(-230, -73, 460, 330), {"r": 460, "sd": 6, "cerca": false, "vila": Vector3(30, 0, -92)})
 	var pts: Array = []
 	var rg := RandomNumberGenerator.new()
 	rg.seed = 31
@@ -266,11 +270,9 @@ func _fence(d: float, tipo: String, h: float, idx: int) -> void:
 			"sebe":
 				b.color(Color("#7a5232"), 0.9)
 				b.box(Vector3(0, h * 0.35, 0), Vector3(w, h * 0.7, 0.5))
-				b.color(Color("#2f7a34"), 0.95)
-				b.box(Vector3(0, h * 0.86, 0), Vector3(w * 0.98, h * 0.5, 0.62))
-				b.color(Color("#3c8f3e"), 0.95)
-				for i in 9:
-					b.ball(Vector3(-w * 0.44 + i * w * 0.11, h * 1.12, 0.05 * sin(i * 2.3)), 0.22, 8, Vector3(1.3, 0.8, 1.2))
+				# corpo podado e, em cima, os ramos soltos que o cavalo escova ao passar
+				Jardim.sebe(b, Vector3(0, h * 0.86, 0), Vector3(w * 0.98, h * 0.5, 0.62), Color("#466f34"), 0.085)
+				Jardim.sebe(b, Vector3(0, h * 1.12, 0), Vector3(w * 0.95, h * 0.18, 0.44), Color("#5d8440"), 0.13)
 			"mesa":
 				b.color(Color("#8a6238"), 0.85)
 				b.box(Vector3(0, h * 0.94, 0), Vector3(w, 0.12, deep))
@@ -287,7 +289,7 @@ func _fence(d: float, tipo: String, h: float, idx: int) -> void:
 			"agua":
 				b.color(Color("#7a5232"), 0.9)
 				b.cyl(Vector3(-w * 0.5, h * 0.5, -deep * 0.5), Vector3(w * 0.5, h * 0.5, -deep * 0.5), h * 0.34, 12)
-				Stage.water(self, Vector2(w + 1.5, deep + 3.0), t * Vector3(0, 0.03, 1.4), {}, 0.6)
+				Lago.make(self, Vector2(w + 1.5, deep + 3.0), t * Vector3(0, 0.03, 1.4), {"div": 0.4, "alt": 0.008, "comp": 1.6, "mexida": 0.22}).basis = t.basis
 		b.color(Stage.CORAL, 0.6)
 		b.box(Vector3(-w * 0.5 - 0.3, 0.9, 0), Vector3(0.1, 1.8, 0.1))
 		b.color(Color("#f4f4f0"), 0.6)
@@ -314,9 +316,8 @@ func _fence(d: float, tipo: String, h: float, idx: int) -> void:
 				for q in 6:
 					b.box(Vector3(-w * 0.34 + q * w * 0.136 + (0.1 if r % 2 else 0.0), 0.14 + r * (h - 0.3) / 4.0, 0.215), Vector3(w * 0.12, 0.012, 0.01))
 		if tipo == "ria":
-			Stage.water(self, Vector2(w, deep), t * Vector3(0, 0.025, 0.25), {}, 0.5)
-			b.color(Color("#2f7a34"), 0.95)
-			b.box(Vector3(0, 0.22, -deep * 0.5 - 0.05), Vector3(w, 0.44, 0.32))
+			Lago.make(self, Vector2(w, deep), t * Vector3(0, 0.025, 0.25), {"div": 0.4, "alt": 0.004, "comp": 1.2, "mexida": 0.16, "fundo": Color("#1c5f86"), "raso": Color("#3f9cc4")}).basis = t.basis
+			Jardim.sebe(b, Vector3(0, 0.22, -deep * 0.5 - 0.05), Vector3(w, 0.44, 0.32))
 		var zs := {}
 		for r: Array in rows:
 			zs[float(r[0])] = maxf(float(zs.get(float(r[0]), 0.0)), float(r[1]))
@@ -410,26 +411,17 @@ func _wing(b: Build, sx: float, w: float, h: float, z: float, c: Color, idx: int
 
 ## Pinheirinho de vaso.
 func _conifer(b: Build, p: Vector3, h: float) -> void:
-	b.color(Color("#8a5a3a"), 0.8)
-	b.lathe(p, [[0.15, 0.0], [0.20, 0.34], [0.17, 0.34], [0.0, 0.33]], 12)
-	b.color(Color("#24602c"), 0.95)
-	b.lathe(p, [[0.05, 0.36], [0.30, 0.44], [0.24, 0.44 + (h - 0.44) * 0.35], [0.15, 0.44 + (h - 0.44) * 0.7], [0.0, h]], 12)
+	Jardim.vaso(b, p, h)
 
 
 ## Canteiro baixo com flores, na frente do obstáculo.
 func _flowers(b: Build, w: float, z: float, c: Color, idx: int) -> void:
 	b.color(Color("#f4f4f0"), 0.6)
 	b.box(Vector3(0, 0.11, z), Vector3(w, 0.22, 0.28))
-	b.color(Color("#2f7a34"), 0.95)
-	b.box(Vector3(0, 0.25, z), Vector3(w * 0.97, 0.10, 0.24))
 	var cols := [c, Color("#ffd23a"), Color("#f4f4f0"), Color("#ff6fa8")]
-	var n := int(w / 0.16)
-	for i in n:
-		var x := -w * 0.47 + i * w * 0.94 / maxf(1.0, n - 1.0)
-		b.color(cols[(i + idx) % cols.size()], 0.7)
-		b.ball(Vector3(x, 0.34 + 0.03 * sin(i * 2.7), z + 0.05 * sin(i * 1.9)), 0.055, 6)
-		b.color(Color("#3c8f3e"), 0.95)
-		b.ball(Vector3(x + 0.05, 0.31, z - 0.04), 0.06, 5, Vector3(1.2, 0.7, 1.0))
+	for i in idx % 4:
+		cols.append(cols.pop_front())
+	Jardim.canteiro(b, Vector3(0, 0.25, z), Vector3(w * 0.97, 0.13, 0.25), cols)
 
 
 ## Tenda branca de evento: quatro postes, saia e teto em pirâmide.
@@ -490,11 +482,7 @@ func _dress_jumps() -> void:
 		for sz: float in [-1.0, 1.0]:
 			b.color(Color("#f4f4f0"), 0.6)
 			b.box(Vector3(x, 0.2, sz * 32.6), Vector3(1.4, 0.4, 0.45))
-			b.color(Color("#2f7a34"), 0.95)
-			b.ball(Vector3(x, 0.52, sz * 32.6), 0.36, 10, Vector3(1.7, 0.7, 0.6))
-			b.color([Stage.CORAL, Color("#ffd23a"), Color("#f4f4f0")][int(absf(x)) % 3], 0.7)
-			for k in 5:
-				b.ball(Vector3(x - 0.5 + k * 0.25, 0.74 + 0.04 * sin(k * 2.1 + x), sz * 32.6 + 0.08 * sin(k * 1.3)), 0.07, 6)
+			Jardim.canteiro(b, Vector3(x, 0.47, sz * 32.6), Vector3(1.32, 0.20, 0.38), [[Stage.CORAL, Color("#ffd23a"), Color("#f4f4f0")][int(absf(x)) % 3], Color("#f4f4f0")], 45.0, 0.05)
 		x += 8.0
 	# torre do júri, placar e tendas nas cabeceiras
 	_hut(b, Vector3(-51.5, 0, 0), -PI * 0.5, 4.2, 1.6)
@@ -541,11 +529,11 @@ func _dress_dressage() -> void:
 		for sz: float in [-1.0, 1.0]:
 			b.color(Color("#f4f4f0"), 0.6)
 			b.box(Vector3(sx * 11.4, 0.25, sz * 31.4), Vector3(1.2, 0.5, 1.2))
-			b.color(Color("#2f7a34"), 0.95)
-			b.ball(Vector3(sx * 11.4, 0.78, sz * 31.4), 0.6, 12, Vector3(1.0, 0.8, 1.0))
-			b.color([Stage.CORAL, Color("#ffd23a")][int(sx + sz + 2.0) % 2], 0.7)
-			for k in 9:
-				b.ball(Vector3(sx * 11.4 + 0.45 * cos(k * 0.7), 1.0 + 0.12 * sin(k * 1.9), sz * 31.4 + 0.45 * sin(k * 0.7)), 0.08, 6)
+			Jardim.bola(b, Vector3(sx * 11.4, 0.80, sz * 31.4), 0.52)
+			for k in 4:
+				# flores nos quatro cantos do cachepô, em volta da bola podada
+				var ang := PI * 0.25 + k * PI * 0.5
+				Jardim.canteiro(b, Vector3(sx * 11.4 + 0.62 * cos(ang), 0.55, sz * 31.4 + 0.62 * sin(ang)), Vector3(0.30, 0.12, 0.30), [[Stage.CORAL, Color("#ffd23a")][int(sx + sz + 2.0) % 2]], 110.0, 0.05)
 		_conifer(b, Vector3(sx * 12.2, 0, -12.0), 1.5)
 		_conifer(b, Vector3(sx * 12.2, 0, 12.0), 1.5)
 	for k in 3:
@@ -620,30 +608,32 @@ func _dress_field() -> void:
 func _rivals() -> void:
 	for i in people.size():
 		var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
+		var gallop := athlete_plan(i)
 		if kind == "adestramento":
-			rival.append([snappedf(clampf(69.0 + 19.5 * u + rng.randfn(0.0, 1.8), 60.0, 93.5), 0.001)])
+			rival.append([snappedf(clampf(69.0 + 19.5 * u + rng.randfn(0.0, 1.8 + 0.55 * gallop), 60.0, 93.5), 0.001)])
 		elif kind == "cce":
 			var pen := 0.0
-			if rng.randf() < 0.42 - 0.32 * u:
+			if rng.randf() < 0.42 - 0.32 * u + 0.06 * gallop:
 				pen += 20.0
-			var over := maxf(0.0, rng.randfn(6.0 - 9.0 * u, 5.0))
+			var over := maxf(0.0, rng.randfn(6.0 - 9.0 * u - 2.0 * gallop, 5.0))
 			rival.append([snappedf(pen + over * 0.4, 0.1), snappedf(allowed + over - (rng.randf_range(0.0, 5.0) if over <= 0.0 else 0.0), 0.1)])
 		else:
 			var f := 0.0
 			for k in 13:
-				if rng.randf() < 0.17 - 0.14 * u:
+				if rng.randf() < 0.17 - 0.14 * u + 0.018 * gallop:
 					f += 4.0
-			rival.append([f, snappedf(allowed - rng.randf_range(0.4, 5.5) - 2.0 * u, 0.01)])
+			rival.append([f, snappedf(allowed - rng.randf_range(0.4, 5.5) - 2.0 * u - 1.25 * gallop, 0.01)])
 
 
 # ------------------------------------------------------------------ adestramento
 
 func _arena_dressage() -> void:
 	Stage.sky(self, str(ev["p"].get("ceu", "tarde")), 30.0)
-	Stage.ground(self, "grama", Vector2(420, 420), Vector3(0, -0.15, 0))
+	Stage.ground(self, "grama", Vector2(110, 130), Vector3(0, -0.15, 0))
 	if Sport.draw_anim:
 		footing = Sand.make(self, Rect2(-17, -38, 34, 76), 0.0, 0.0, 240, {"res": 0.071, "ondula": 0.009, "rastelo": 0.62})
 	Stage.hills(self, 420, 60)
+	Entorno.campo(self, Rect2(-55, -65, 110, 130), {"sd": 7, "y": -0.13, "vila": Vector3(74, 0, -30)})
 	Stage.stand(self, Vector3(-21, 0, -36), Vector3(-21, 0, 36), 12)
 	Stage.stand(self, Vector3(21, 0, 36), Vector3(21, 0, -36), 12, {"seed": 4})
 	Stage.stand(self, Vector3(-16, 0, 42), Vector3(16, 0, 42), 8, {"seed": 9})
@@ -662,8 +652,7 @@ func _arena_dressage() -> void:
 		b.box(p + Vector3(0, 0.3, 0), Vector3(0.5, 0.6, 0.5))
 		Stage.label(self, k, p + Vector3(0.26 if p.x < 0 else (-0.26 if p.x > 0 else 0.0), 0.32, 0.26 if p.z < -30 else (-0.26 if p.z > 30 else 0.0)), 0.42, Color("#15151c"),
 			Vector3(0, 90 if p.x < 0 else (-90 if p.x > 0 else (0 if p.z < 0 else 180)), 0))
-		b.color(Color("#2f7a34"), 0.95)
-		b.ball(p + Vector3(0, 0.72, 0), 0.24, 8, Vector3(1.2, 0.8, 1.2))
+		Jardim.bola(b, p + Vector3(0, 0.74, 0), 0.24, Vector3(1.1, 0.85, 1.1), Jardim.VERDE, 0.055)
 	add_child(b.node())
 	var pts := [Vector3(0, 0, -36), Vector3(0, 0, -20), Vector3(0, 0, 0), Vector3(0, 0, 18), Vector3(-5, 0, 27.5), Vector3(-9, 0, 20), Vector3(-9, 0, 4), Vector3(-9, 0, -14),
 		Vector3(-6, 0, -26), Vector3(0, 0, -28.4), Vector3(6, 0, -26), Vector3(9, 0, -14), Vector3(0, 0, 0), Vector3(-9, 0, 14), Vector3(-8.4, 0, 24), Vector3(-3, 0, 28.3),
@@ -756,6 +745,7 @@ func _finish_dressage() -> void:
 	hud.say(Sport.num(pct, 3) + " %", "Nota final", Hud.GOLD, 2.6)
 	cheer(clampf((pct - 60.0) / 25.0, 0.2, 1.0))
 	horse.gait_to("parado", 0.4)
+	horse.gesto = {"t": 0.0, "nota": 1.0 if pct >= 78.0 else (0.3 if pct >= 68.0 else -0.4)}
 	finish(_order(), 3.0)
 
 
@@ -914,6 +904,7 @@ func _end() -> void:
 	faults += tf
 	rival[me] = [faults, clock]
 	horse.gait_to("trote", 0.5)
+	horse.gesto = {"t": 0.0, "nota": 1.0 if faults <= 0.0 else (0.2 if faults <= 4.0 else -0.6)}
 	if faults <= 0.0:
 		hud.say("PERCURSO LIMPO", Sport.fmt_time(clock) + " s", Hud.GOLD, 2.6)
 		cheer(1.0)
@@ -977,6 +968,8 @@ func _after(dt: float) -> void:
 		horse.ju = -1.0
 		horse.jh = 0.0
 	_place(dt)
+	if not horse.gesto.is_empty():
+		horse.gesto["t"] = float(horse.gesto["t"]) + dt
 	horse.ride(A(), 0.0)
 	_cams()
 	super._after(dt)

@@ -149,6 +149,14 @@ static func _tsport() -> TeamSport:
 	return TeamSport.new()
 
 var G := {
+	"festa_joelhos": {"t1": 3.0, "cy": -0.1, "frente": true, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.DESLIZE)},
+	"festa_soco": {"t1": 2.6, "cy": 0.1, "dist": 4.0, "frente": true, "go": func(s: Dictionary) -> void:
+		(s["m"] as Mover).act(Comemora.SOCO)
+		(s["m"] as Mover).leap(0.34, 0.52)},
+	"festa_ceu": {"t1": 3.0, "frente": true, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.CEU)},
+	"festa_coracao": {"t1": 3.0, "frente": true, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.CORACAO)},
+	"festa_frio": {"t1": 3.0, "frente": true, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.FRIO)},
+	"festa_abraco": {"t1": 2.2, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Comemora.ABRACO)},
 	"chute": {"bola": Vector3(-0.05, 0.11, 0.55), "t0": -0.05, "t1": 0.55, "tc": 0.163,
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Plays.KICK, 0.35 - 0.163, 0.35 - 0.163 + 0.6, null, 0.35, 1.0)},
 	"passe": {"bola": Vector3(-0.05, 0.11, 0.45), "t0": -0.05, "t1": 0.42, "tc": 0.129,
@@ -167,24 +175,9 @@ var G := {
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Plays.HAND_PASS, 0.35 - 0.15 * 1.25, 0.35 - 0.15 * 1.25 + 0.44, null, 0.35, 1.25)},
 	"lateral": {"t0": 0.0, "t1": 0.55, "tc": 0.17,
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(TeamSport.THROW, 0.0, -1.0, null, 0.35, 1.0)},
-	"basq_arremesso": {"t0": 0.0, "t1": 1.2, "tc": 0.62,
-		"go": func(s: Dictionary) -> void:
-			(s["m"] as Mover).act(Basket.JUMPER, 0.0, 1.25)
-			(s["m"] as Mover).leap(0.26, 0.62)},
-	"lance_livre": {"t0": 0.0, "t1": 1.1, "tc": 0.55,
-		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Basket.FREE_THROW, 0.0, 1.1)},
-	"bandeja": {"t0": 0.0, "t1": 0.85, "tc": 0.38,
-		"go": func(s: Dictionary) -> void:
-			(s["m"] as Mover).act(Basket.LAY, 0.0, -1.0)
-			(s["m"] as Mover).leap(0.50, 0.38)},
-	"enterrada": {"t0": 0.0, "t1": 1.0, "tc": 0.40,
-		"go": func(s: Dictionary) -> void:
-			(s["m"] as Mover).act(Basket.DUNK, 0.0, -1.0)
-			(s["m"] as Mover).leap(0.92, 0.40)},
-	"enterrada1": {"t0": 0.0, "t1": 1.0, "tc": 0.40,
-		"go": func(s: Dictionary) -> void:
-			(s["m"] as Mover).act(Basket.DUNK1, 0.0, -1.0)
-			(s["m"] as Mover).leap(0.92, 0.40)},
+	"basq_arremesso": {"t0": 0.0, "t1": 1.2, "tc": 0.62, "go": _lance.bind("arremesso", 0.62, 2.0)},
+	"lance_livre": {"t0": 0.0, "t1": 1.1, "tc": 0.66, "go": _lance.bind("livre", 0.66, 1.0)},
+	"bandeja": {"t0": 0.0, "t1": 1.2, "tc": 0.8, "dist": 5.0, "go": _lance.bind("bandeja", 0.8, 1.0)},
 	"toco": {"t0": 0.0, "t1": 0.75, "tc": 0.24,
 		"go": func(s: Dictionary) -> void:
 			(s["m"] as Mover).leap(0.48, 0.24)
@@ -193,8 +186,7 @@ var G := {
 		"go": func(s: Dictionary) -> void:
 			(s["m"] as Mover).leap(0.5, 0.30)
 			(s["m"] as Mover).act(Plays.REBOUND, 0.0, 0.6, Vector3(0, 3.05, 0.3), 0.30, 1.05)},
-	"passe_peito": {"t0": 0.0, "t1": 0.42, "tc": 0.15,
-		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Basket.CHEST, 0.0, -1.0, null, 0.35, 1.15)},
+	"passe_peito": {"t0": 0.0, "t1": 0.42, "tc": 0.2, "go": _lance.bind("passe_peito", 0.2, 1.0)},
 	"volei_saque": {"t0": 0.0, "t1": 1.3, "tc": 0.52, "cy": 0.3,
 		"go": func(s: Dictionary) -> void:
 			(s["m"] as Mover).hands = 1
@@ -240,6 +232,10 @@ var G := {
 	"judo_tai": {"t0": 0.0, "t1": 1.2, "tc": 0.96, "dist": 4.4, "cy": -0.2, "go": _judo_go.bind("down"), "tick": _judo},
 	"golpe_corpo": {"perfil": true, "t0": 0.0, "t1": 0.8, "go": _fight.bind("guarda", 1.0), "tick": _dor.bind(false)},
 }
+
+
+static func _lance(s: Dictionary, nome: String, em: float, salto: float) -> void:
+	(s["m"] as Mover).gesto(nome, {"em": em, "salto": salto})
 
 
 static func _k0(s: Dictionary) -> void:

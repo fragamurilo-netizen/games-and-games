@@ -111,8 +111,9 @@ def raizes(n, rng, testa=0.062, nuca=-0.070, borda=0):
     return p, q
 
 
-def penteia(p, n, comp, rumo, rng, seg, folga, sobe=0.3, peso=0.0, onda=0.0, freq=2.2, mecha=0.35):
-    """Anda da raiz até a ponta. rumo(p, n, t) dá a direção; folga(t) a distância mínima da pele."""
+def penteia(p, n, comp, rumo, rng, seg, folga, sobe=0.3, peso=0.0, onda=0.0, freq=2.2, mecha=0.35, cola=0.0):
+    """Anda da raiz até a ponta. rumo(p, n, t) dá a direção; folga(t) a distância mínima da pele; cola puxa de volta o fio
+    que escapou da curva da cabeça (cabelo esticado)."""
     global SOLTA
     N = len(p)
     SOLTA = rng.normal(0, 0.006, N)
@@ -136,12 +137,20 @@ def penteia(p, n, comp, rumo, rng, seg, folga, sobe=0.3, peso=0.0, onda=0.0, fre
         nn = uni(nn * 0.35 + SN[i])
         fora = ((q - SP[i]) * SN[i]).sum(1)
         falta = np.maximum(folga(t) - fora, 0)
-        falta = np.where(dist < 0.05, falta, 0)
+        falta = np.where(dist < 0.05, falta - cola * np.maximum(fora - folga(t) * 1.4, 0), 0)
         q = q + SN[i] * falta[:, None]
         cam.append(q.copy())
     cam = np.stack(cam, 1)
     for _ in range(2):                     # alisa o caminho
         cam[:, 1:-1] = cam[:, 1:-1] * 0.5 + (cam[:, :-2] + cam[:, 2:]) * 0.25
+    if cola > 0:
+        # alisar encolhe o arco: devolve a altura, com a flecha do trecho somada
+        for s in range(1, seg):
+            q = cam[:, s]
+            dist, i = KD.query(q)
+            fora = ((q - SP[i]) * SN[i]).sum(1)
+            falta = np.maximum(folga((s + 0.5) / seg) + 0.0008 - fora, 0)
+            cam[:, s] = q + SN[i] * np.where(dist < 0.05, falta, 0)[:, None]
     return cam
 
 
@@ -161,8 +170,11 @@ def fitas(cam, larg, col, rng, rola=0.35, ponta=0.45):
     a = cam - lado * w[..., None] / 2
     b = cam + lado * w[..., None] / 2
     P = np.stack([a, b], 2).reshape(-1, 3)
-    u0 = (col + 0.03) / COL
-    u1 = (col + 0.97) / COL
+    # a fita estreita usa só uma parte da coluna: o fio tem a mesma grossura em todas
+    parte = np.clip(larg / 0.0085, 0.30, 1.0) * 0.94
+    ini = 0.03 + rng.random(N) * (0.94 - parte)
+    u0 = (col + ini) / COL
+    u1 = (col + ini + parte) / COL
     vira = rng.random(N) < 0.5
     ua, ub = np.where(vira, u1, u0), np.where(vira, u0, u1)
     U = np.zeros((N, S, 2, 2))
@@ -222,7 +234,7 @@ def curto(rng):
         cima = V3(0.42, 0.05, 1) * passo(2.6, 1.9, a) + V3(0.1, -0.6, -0.9) * passo(1.9, 2.6, a)
         baixo = V3(0, -1, 0) + V3(0, 0, -0.45) * passo(2.4, 1.2, a)
         return cima * alto + baixo * (1 - alto)
-    return camadas(rng, [(1300, 0.0018, 0.0085, 1, 6), (1100, 0.0045, 0.0075, 2, 8), (700, 0.0072, 0.0065, 3, 8)], rumo,
+    return camadas(rng, [(1300, 0.0018, 0.0085, 0, 5), (1700, 0.0044, 0.0044, 0, 6), (1500, 0.0072, 0.0032, 0, 7)], rumo,
                    lambda p, r: (0.013 + 0.030 * altura(p, 0.045, 0.12)) * (0.75 + 0.5 * r.random(len(p))),
                    filtro=lambda p, c, r: altura(p, 0.045, 0.12) > [0.06 + 0.12 * r.random(len(p)), 0.25, 0.6][c], sobe=lambda p: 0.2 + 0.6 * altura(p, 0.045, 0.12),
                    seg=5, onda=0.25, freq=0.8, mecha=0.8, rola=0.4) + penugem(rng, 0.062, 0.016, lambda q, n, t: V3(0.3, 0.3, 0.4))
@@ -233,12 +245,13 @@ def social(rng):
     def rumo(q, n, t):
         a = volta(q)[:, None]
         s = np.where(q[:, 0] > 0.034 + 0.0015 * np.sin(q[:, 2] * 300), 1.0, -1.0)[:, None]
-        alto = altura(q, 0.055, 0.095)[:, None]
+        alto = np.maximum(altura(q, 0.055, 0.095), passo(0.85, 0.45, volta(q)))[:, None]
         cima = s * V3(1, 0, 0) + V3(0, 0.05, 0.10) + V3(0, 0, -0.75) * passo(0.0, 1.9, a)
+        cima = cima + V3(0, 0.75, -0.55) * passo(0.80, 0.35, a) * passo(0.05, 0.6, n[:, 2:])      # a frente sobe antes de deitar
         baixo = V3(0, -1, -0.5 * 1.0)
         return cima * alto + baixo * (1 - alto)
-    return camadas(rng, [(1200, 0.0020, 0.010, 0, 5), (800, 0.0050, 0.0095, 1, 7), (450, 0.0080, 0.008, 3, 8)], rumo,
-                   lambda p, r: (0.014 + 0.052 * altura(p, 0.045, 0.10)) * (0.8 + 0.35 * r.random(len(p))),
+    return camadas(rng, [(1200, 0.0020, 0.010, 0, 5), (1500, 0.0048, 0.0050, 0, 6), (1150, 0.0078, 0.0036, 0, 7)], rumo,
+                   lambda p, r: (0.014 + 0.052 * np.maximum(altura(p, 0.045, 0.10), 0.66 * passo(0.90, 0.45, volta(p)))) * (0.8 + 0.35 * r.random(len(p))),
                    filtro=lambda p, c, r: altura(p, 0.045, 0.10) > [0.04 + 0.12 * r.random(len(p)), 0.3, 0.6][c], sobe=lambda p: 0.15 + 0.35 * altura(p, 0.045, 0.12) * passo(0.02, -0.02, p[:, 0]),
                    seg=6, onda=0.06, freq=0.7, mecha=0.18, rola=0.2) + penugem(rng, 0.062, 0.018, lambda q, n, t: V3(-0.6, 0.5, 0.1))
 
@@ -246,13 +259,13 @@ def social(rng):
 def escovado(rng):
     """Topo comprido levantado na frente e jogado para trás, lados na máquina."""
     def rumo(q, n, t):
-        alto = altura(q, 0.060, 0.100)[:, None]
-        cima = V3(0.10, 0.10, -1)
+        alto = np.maximum(altura(q, 0.060, 0.100), passo(0.95, 0.5, volta(q)))[:, None]
+        cima = V3(0.10, 0.10, -1) + V3(0, 1.1, 0) * passo(0.9, 0.4, volta(q))[:, None]
         return cima * alto + V3(0, -0.9, -0.55) * (1 - alto)
     def sb(p):
         return 0.15 + 1.5 * altura(p, 0.050, 0.075) * passo(1.0, 0.4, volta(p))
-    return camadas(rng, [(1200, 0.0020, 0.010, 0, 5), (900, 0.0060, 0.0095, 1, 7), (620, 0.0105, 0.0085, 2, 8)], rumo,
-                   lambda p, r: (0.012 + 0.062 * altura(p, 0.052, 0.10)) * (0.8 + 0.35 * r.random(len(p))),
+    return camadas(rng, [(1200, 0.0020, 0.010, 0, 5), (1500, 0.0058, 0.0052, 0, 6), (1250, 0.0102, 0.0038, 0, 7)], rumo,
+                   lambda p, r: (0.012 + 0.062 * np.maximum(altura(p, 0.052, 0.10), 0.72 * passo(0.95, 0.45, volta(p)))) * (0.8 + 0.35 * r.random(len(p))),
                    filtro=lambda p, c, r: altura(p, 0.045, 0.10) > [0.04 + 0.12 * r.random(len(p)), 0.3, 0.55][c], sobe=sb,
                    seg=7, onda=0.12, freq=0.8, mecha=0.3, rola=0.25) + penugem(rng, 0.062, 0.020, lambda q, n, t: V3(0, 0.9, -0.3))
 
@@ -267,7 +280,7 @@ def franjinha(rng):
         k = passo(1.9, 1.0, a) * np.maximum(altura(q, 0.045, 0.09)[:, None], passo(0.9, 0.5, a))
         tras = V3(0, -1, -0.35)
         return (frente * k + lado * (1 - k)) * passo(2.7, 2.0, a) + tras * passo(2.0, 2.7, a) + V3(0, -0.8, 0) * passo(0.09, 0.06, (q[:, 1] - OLHO[1]))[:, None] * k
-    return camadas(rng, [(1150, 0.0024, 0.0105, 1, 5), (850, 0.0055, 0.0095, 2, 7), (480, 0.0085, 0.008, 3, 8)], rumo,
+    return camadas(rng, [(1150, 0.0024, 0.0105, 0, 5), (1450, 0.0052, 0.0052, 0, 6), (1100, 0.0082, 0.0036, 0, 7)], rumo,
                    lambda p, r: (0.022 + 0.034 * altura(p, 0.02, 0.10)) * (0.75 + 0.45 * r.random(len(p))),
                    testa=0.066, filtro=lambda p, c, r: altura(p, 0.0, 0.08) > [0.05 + 0.15 * r.random(len(p)), 0.25, 0.6][c], sobe=0.25, seg=6, onda=0.15, freq=0.7, mecha=0.4, peso=0.25)
 
@@ -315,22 +328,30 @@ BAIXO = V3(0, OLHO[1] + 0.028, B[cab, 2].min() - 0.010)
 ALTO = V3(0, OLHO[1] + 0.112, B[cab, 2].min() + 0.012)
 
 
-def preso(rng, no, testa=0.060):
+# Fio esticado e colado na cabeça precisa de trechos curtos: com 3,5 cm cada, a reta entre dois pontos passa por dentro do crânio.
+PASSOS = 13
+
+
+def preso(rng, no, testa=0.051):
     """Cabelo puxado até o nó, esticado e rente à cabeça."""
-    rumo = lambda q, n, t: uni(no - q) + V3(0, 0.05, 0) * (1 - t)
+    def rumo(q, n, t):
+        # na testa a linha reta até o nó atravessa a cabeça: sem subir primeiro, os fios se abriam e deixavam uma falha no meio
+        frente = passo(1.25, 0.35, volta(q)) * passo(0.38, 0.86, n[:, 2])
+        d = uni(no - q) + V3(0, 0.05, 0) * (1 - t)
+        return d + frente[:, None] * (V3(0, 1.5, 0) - d * V3(0.6, 0, 0))
     out = []
     ORELHA[:] = [-0.012, 0.004]
-    for c, (n, folg, lw, c0, c1) in enumerate([(1050, 0.0016, 0.012, 0, 4), (320, 0.0036, 0.010, 0, 5)]):
-        p, nn = raizes(n, rng, testa=testa, borda=700 - 520 * c)
+    for c, (n, folg, lw, c0, c1) in enumerate([(900, 0.0026, 0.012, 0, 4), (360, 0.0044, 0.009, 0, 5)]):
+        p, nn = raizes(n, rng, testa=testa, borda=480 - 300 * c)
         arco = np.linalg.norm(no - p, axis=1)
         comp = np.minimum(arco * (1 + 0.385 * (arco / 0.2) ** 2), 0.28) * (0.97 + 0.05 * rng.random(len(p)))
-        cam = penteia(p, nn, comp, rumo, rng, 8, lambda t, f=folg: f * min(1, 0.2 + t * 3), sobe=0.05, onda=0.03, mecha=0.06)
-        fim = passo(0.55, 1.0, np.linspace(0, 1, 9))[None, :, None]
+        cam = penteia(p, nn, comp, rumo, rng, PASSOS, lambda t, f=folg: f * min(1, 0.45 + t * 6), sobe=0.05, onda=0.03, mecha=0.06, cola=0.92)
+        fim = passo(0.55, 1.0, np.linspace(0, 1, PASSOS + 1))[None, :, None]
         perto = passo(0.10, 0.03, np.linalg.norm(cam[:, -1] - no, axis=1))[:, None, None]
         cam = cam + (no + (cam - no) * 0.25 - cam) * fim * perto
         # na testa a fita nasce estreita e rente: não aparece como tira
-        out.append((c, *fitas(cam, lw * (0.8 + 0.4 * rng.random(len(p))) * (0.6 + 0.4 * passo(0.3, 1.2, volta(p))), rng.integers(c0, c1, len(p)), rng, rola=0.04, ponta=0.8), 9))
-    return out + penugem(rng, testa, 0.030, lambda q, n, t: uni(no - q) + 0.5 * n + np.sign(q[:, :1]) * V3(0.2, -0.3, 0))
+        out.append((c, *fitas(cam, lw * (0.8 + 0.4 * rng.random(len(p))) * (0.6 + 0.4 * passo(0.3, 1.2, volta(p))), rng.integers(c0, c1, len(p)), rng, rola=0.04, ponta=0.8), PASSOS + 1))
+    return out + penugem(rng, testa + 0.005, 0.022, lambda q, n, t: rumo(q, n, t) + 0.35 * n, n=300)
 
 
 def elastico(rng, no, r=0.0135):
@@ -404,7 +425,11 @@ def coque(rng, no=None):
     a = np.linspace(0, 5.2, S)[None] + rng.random((N, 1)) * 6.28
     la = (rng.random((N, 1)) * 2 - 1) * 1.15 + 0.25 * np.sin(a * 1.0 + 2)
     r = R * (0.93 + 0.12 * rng.random((N, 1)))
-    cam = o + np.stack([np.cos(a) * np.cos(la) * r, np.sin(a) * np.cos(la) * r, np.sin(la) * r * 0.78], 2)
+    x, y, z = np.cos(a) * np.cos(la) * r, np.sin(a) * np.cos(la) * r, np.sin(la) * r * 0.78
+    # um terço das voltas atravessa o miolo: todas no mesmo eixo deixavam um furo visto de frente
+    vira = np.where(rng.random((N, 1)) < 0.36, 1.25, 0.12) * np.where(rng.random((N, 1)) < 0.5, -1, 1)
+    y, z = y * np.cos(vira) - z * np.sin(vira), (y * np.sin(vira) + z * np.cos(vira)) * 0.92
+    cam = o + np.stack([x, y, z], 2)
     return preso(rng, no) + [(0, *fitas(cam, 0.012 * (0.8 + 0.4 * rng.random(N)), rng.integers(0, 4, N), rng, rola=0.15, ponta=0.8), S)]
 
 

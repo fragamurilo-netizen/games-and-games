@@ -69,6 +69,8 @@
 24,
 24
 ],
+"i:Esqui alpino": ["<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 15.5L18.6 21.1Q20.7 21.8 22 20M3.5 12.5L19.7 18Q21.5 18.5 22 17M8.5 13.9L14 11.2 9 8.2 14 4 17 9 21 10.3M10.7 5.8L6 7 2 10M16 8L5 10\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"18\" cy=\"3.5\" r=\"2.1\" fill=\"#fff\"/></svg>", 24, 24],
+"i:Snowboard": ["<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 15.5Q1 17.7 4 18.3L17 21.5Q21 22.3 22 19.4M7 18L12 13.8 16 20M12 13.8L15 8 20 11.4M15 8L9.4 9.7 5 7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.75\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"16\" cy=\"3.5\" r=\"2.1\" fill=\"#fff\"/></svg>", 24, 24],
 "i:Skate": [
 "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 8.5q1.5 4 5 4h10q3.500 0 5 -4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"7.500\" cy=\"17\" r=\"2.3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/><circle cx=\"16.500\" cy=\"17\" r=\"2.3\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\"/></svg>",
 24,

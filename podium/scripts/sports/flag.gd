@@ -127,14 +127,17 @@ func _lineup() -> void:
 	play_n = PLAYS[rng.randi() % PLAYS.size()]
 	wp = [0, 0, 0, 0, 0]
 	var g := dz(off)
-	bp = Vector3(0, 0.12, g * los)
+	var spot := Vector3(0, 0.12, g * los)
+	_return_ball(bp, spot)
 	for m: Mover in all:
 		m.release()
 		m.stance = "base"
 		m.data["stun"] = 0.0
 		if ribbons.has(m):
 			(ribbons[m] as Node3D).visible = true
-		m.go(_spot(m), float(C["run"]))
+		# Quem volta do fundo do campo acelera desde a mudança de descida.
+		var line := _spot(m)
+		m.go(line, clampf(m.dist(line) / 4.2, float(C["run"]), float(C["sprint"])))
 		m.face = bp
 	# na defesa começa com quem pressiona o lançador: assim nenhum recebedor fica sem marcação
 	ctl = M[0][0]
@@ -156,15 +159,13 @@ func _tick(dt: float) -> void:
 	match st:
 		"armar":
 			bv = Vector3.ZERO
-			bp = Vector3(0, 0.12, dz(off) * los)
+			var moving := _returning()
+			if not moving:
+				bp = Vector3(0, 0.12, dz(off) * los)
 			for m: Mover in all:
 				m.face = bp
-			if st_t > 6.0:
-				for m: Mover in all:
-					if not m.at_goal(1.0):
-						m.p = m.goal
 			var there := all.all(func(m: Mover) -> bool: return m.at_goal(0.8))
-			if there and st_t > 1.0 and ((off == 0 and (Ctl.hit("a") or st_t > 7.0)) or (off == 1 and st_t > 1.8)):
+			if there and not moving and st_t > 1.0 and ((off == 0 and (Ctl.hit("a") or st_t > 7.0)) or (off == 1 and st_t > 1.8)):
 				_snap()
 		"morta":
 			bv = Vector3.ZERO
@@ -181,7 +182,7 @@ func _tick(dt: float) -> void:
 					_lineup()
 
 
-func _in_net() -> void:
+func _in_net(_dt := 1.0 / 60.0) -> void:
 	pass
 
 
@@ -349,8 +350,7 @@ func _way(r: Mover, w: int) -> Vector3:
 	var i: int = r.data["i"]
 	var s0 := _spot(r)
 	var q: Vector2 = _route(i)[w]
-	if off == 0:
-		q.y *= 1.0 + 0.23 * game_plan
+	q.y *= 1.0 + 0.23 * side_plan(off)
 	var out := signf(s0.x) if absf(s0.x) > 0.5 else 1.0
 	return Vector3(clampf(s0.x + q.x * out, -HW + 0.8, HW - 0.8), 0, dz(off) * clampf(los + q.y, -HL, HL + EZ - 1.2))
 
@@ -536,8 +536,11 @@ func _ai_owner(dt: float) -> void:
 		m.data["dec"] = float(m.data["dec"]) - dt
 		var ru: Mover = M[1 - off][0]
 		var away_v := m.p - ru.p
-		m.go(m.p + (Vector3(signf(away_v.x + 0.01), 0, -dz(off) * 0.4) * 2.0 if away_v.length() < 3.6 else Vector3.ZERO), 4.4)
-		m.face = m.p + Vector3(0, 0, dz(off) * 5.0)
+		if away_v.length() < 3.6:
+			m.go(m.p + Vector3(signf(away_v.x + 0.01), 0, -dz(off) * 0.4) * 2.0, 4.4)
+			m.face = m.p + Vector3(0, 0, dz(off) * 5.0)
+		else:
+			_bolso(m)
 		if float(m.data["dec"]) <= 0.0:
 			m.data["dec"] = 0.25
 			var b := _best()
@@ -550,12 +553,32 @@ func _ai_owner(dt: float) -> void:
 		m.data["cool"] = 2.0
 
 
+## Lançador com a bola na mão: dá dois passos para trás depois do centro, arma a base e fica vivo nos pés, varrendo o campo com
+## os olhos de um recebedor para o outro. Parado de verdade, ninguém fica.
+func _bolso(m: Mover) -> void:
+	var g := dz(off)
+	var v := Vector3.ZERO
+	if snap_t < 0.8:
+		v = Vector3(0, 0, -g * 1.0 * (1.0 - smoothstep(0.45, 0.8, snap_t)))
+	else:
+		var u := snap_t - 0.8
+		# mexe os pés no lugar: sair da base de verdade é com o direcional (ou quando o marcador chega)
+		v = Vector3(0.62 * sin(u * 3.5), 0, g * 0.28 * sin(u * 2.4))
+	m.go(m.p + v * 0.6, maxf(0.4, v.length()))
+	var alvo: Mover = M[off][1 + int(snap_t / 0.65) % (M[off].size() - 1)]
+	m.face = m.p + (alvo.p - m.p).normalized() * 3.0 + Vector3(0, 0, g * 3.0)
+	m.watch = alvo.p + Vector3(0, 1.5, 0)
+
+
 func _user(dt: float) -> void:
 	if own != null and own == ctl and own == M[off][0] and not thrown:
 		var d := _wdir()
-		if pend.is_empty():
-			own.go(own.p + d * 3.0 if d.length() > 0.2 else own.p, 4.6)
-		own.face = own.p + Vector3(d.x * 1.5, 0, dz(0) * 5.0)
+		if pend.is_empty() and d.length() <= 0.2:
+			_bolso(own)
+		else:
+			if pend.is_empty():
+				own.go(own.p + d * 3.0, 4.6)
+			own.face = own.p + Vector3(d.x * 1.5, 0, dz(0) * 5.0)
 		for i in range(1, 5):
 			if Ctl.hit(BTN[i]):
 				_pass_to(own, M[0][i])
@@ -568,7 +591,7 @@ func _pass(_m: Mover, _r: Mover, _lob := false) -> void:
 	pass
 
 
-func _shoot(_m: Mover, _aim: float, _pw: float, _head := false) -> void:
+func _shoot(_m: Mover, _aim: float, _pw: float, _head := false, _alto := "") -> void:
 	pass
 
 

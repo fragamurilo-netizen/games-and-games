@@ -115,7 +115,11 @@ static func cage(parent: Node3D, O: Vector3, hammer: bool) -> float:
 	parent.add_child(b.node())
 	var col := Color(0.82, 0.86, 0.92, 0.5)
 	for i in 7:
-		Stage.net(parent, pts[i], pts[i + 1], H, 0.2, 0.0, col)
+		if i == 3:
+			# Acesso dos lançadores sob a rede, no painel de trás.
+			Stage.net(parent, pts[i] + Vector3.UP * 2.35, pts[i + 1] + Vector3.UP * 2.35, H - 2.35, 0.2, 0.0, col)
+		else:
+			Stage.net(parent, pts[i], pts[i + 1], H, 0.2, 0.0, col)
 	for g: Array in gates:
 		Stage.net(parent, g[0], g[1], H, 0.2, 0.0, col)
 	# boca livre: do centro do círculo até as pontas dos portões

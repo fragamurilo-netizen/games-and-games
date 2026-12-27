@@ -6,12 +6,18 @@ render_mode cull_disabled;
 // 6 terra, 7 tatame, 8 piso sintético (lona), 9 grama alta, 10 quadra dura (acrílico com areia), 11 asfalto.
 // "relevo": R, G normal; A altura ou cor fina; B variação de aspereza (só nos mapas novos mat_*, com rel_r > 0).
 #include "grama.gdshaderinc"
+#include "salao.gdshaderinc"
 uniform sampler2D relevo : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float rel_m = 1.0;       // metros por repetição
 uniform float rel_k = 0.0;       // força
 uniform float rel_a = 0.0;       // quanto a altura escurece
+uniform bool photo = false;
 uniform float rel_r = 0.0;       // quanto o canal B mexe na aspereza (mapas mat_*)
+uniform float verniz = 0.0;      // madeira (3): assoalho de arena recém-encerado, reflete a cena quase como espelho (0 a 1)
+uniform float brilho = 0.0;      // lona (8): manta esportiva nova sob refletor, reflexo largo e baixo (0 a 1)
 uniform float rastelo = 0.0;     // areia (4): sulcos de rastelo, 0 a 1
+uniform float pisada = 0.0;      // areia (4): faixa pública pisoteada, com covas de pé (0 a 1)
+uniform float nivel_mar = -1e9;   // areia (4): altura da água; logo acima dela a areia fica molhada e espelha
 uniform int park = 0;
 varying vec3 wp;
 uniform int num_supports = 0;
@@ -55,13 +61,14 @@ void fragment() {
 	float sp = 0.25;
 	if (kind == 1) {
 		c = mix(col, col2, 0.25 * fb(p * 0.35));
-		float gr = n(p * 110.0) * 0.6 + n(p * 230.0) * 0.4;
-		c *= 1.0 + (gr - 0.5) * 0.45 * near;
+		float gr = (n(p * 110.0) - 0.5) * 0.6 * resolved_detail(px, 110.0);
+		gr += (n(p * 230.0) - 0.5) * 0.4 * resolved_detail(px, 230.0);
+		c *= 1.0 + gr * 0.45;
 		c *= 0.90 + 0.20 * fb(p * vec2(0.9, 0.25));
 		// remendos e manchas de umidade, largos e de borda mole
 		c *= 1.0 - 0.10 * smoothstep(0.52, 0.72, fb(p * 0.22 + 17.0)) * mid;
 		// grânulos de cores um pouco diferentes e faixas gastas (mais claras e lisas) no sentido da corrida
-		c *= 1.0 + (h(floor(p * 420.0)) - 0.5) * 0.22 * near;
+		c *= 1.0 + (h(floor(p * 420.0)) - 0.5) * 0.22 * resolved_detail(px, 420.0);
 		vec2 qd = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x)));
 		float wr = smoothstep(0.5, 0.85, fb(qd * vec2(0.05, 1.3) + 3.0));
 		c = mix(c, c * 1.14 + 0.02, 0.5 * wr * mid);
@@ -71,46 +78,60 @@ void fragment() {
 		// gramado: de perto as lâminas 3D (cascas) cobrem o piso, que escurece como a terra entre os tufos
 		// Parallaxe curta na base dos tufos. A marcação do campo não se desloca.
 		vec3 sight = normalize(CAMERA_POSITION_WORLD-wp);
-		float root = n(p*97.0)*0.47 + n(p*41.0)*0.53;
-		p -= sight.xz*(root-0.5)*min(0.016,alt)*mid / max(0.4,sight.y);
-		float wear = turf_wear(p);
+		float root = (n(p * 97.0) - 0.5) * 0.47 * resolved_detail(px, 97.0);
+		root += (n(p * 41.0) - 0.5) * 0.53 * resolved_detail(px, 41.0);
+		// A paralaxe desloca só os tufos, não o eixo da faixa de corte.
 		float stp = turf_stripe(p);
-		c = turf_col(p, stp, wear, near, mid) * turf_lean(p, stp, CAMERA_POSITION_WORLD.xz);
+		p -= sight.xz * root * min(0.016, alt) / max(0.4, sight.y);
+		float wear = turf_wear(p);
+		float blade = resolved_detail(px, kind == 2 ? 140.0 : 70.0);
+		c = turf_col(p, stp, wear, blade, resolved_detail(px, 14.0)) * turf_lean(p, stp, CAMERA_POSITION_WORLD.xz);
 		if (alt > 0.0) { c *= mix(1.0, 0.6, turf_vis(px, cel) * (1.0 - 0.7 * wear)); }
-		c *= 1.0+0.19*(root-0.5)*near;
+		c *= 1.0 + 0.19 * root;
 		r = kind == 2 ? 0.86 : 0.9;
 		sp = kind == 2 ? 0.18 : 0.25;
 	} else if (kind == 3) {
 		// taco de ginásio: réguas de 57 mm emendadas de topo, veio por régua, verniz
 		vec2 q = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x)));
 		float bw = 0.057;
+		// A régua pode ocupar uma fração de pixel na TV. O desnível
+		// que não se resolve individualmente alarga o reflexo no verniz.
+		vec2 footprint = max(fwidth(q), vec2(0.00001));
+		float boards = resolved_detail(footprint.y, 1.0 / bw);
+		float grain = mid * boards;
 		float row = floor(q.y / bw);
 		float off = h(vec2(row, 3.0)) * 2.0;
 		float lx = (q.x + off) / 1.5;
 		float plank = floor(lx);
 		float tone = h(vec2(row, plank));
-		vec4 g = texture(relevo, vec2(q.x / 0.8 + tone * 7.3, q.y / 0.4 + h(vec2(plank, row + 9.0)) * 5.0));
-		c = mix(col, col2, clamp(tone * 0.62 + 0.3 * h(vec2(floor(row / 5.0), floor(lx * 0.5) + 2.0)), 0.0, 1.0) * mid);
-		c *= 1.0 + (g.a - 0.5) * 0.42 * mid;
-		float wy = fwidth(q.y / bw);
-		float wx = fwidth(lx);
-		float sy = abs(fract(q.y / bw) - 0.5);
-		float sx = abs(fract(lx) - 0.5);
-		float seam = smoothstep(0.47 - wy, 0.47 + wy, sy) * clamp(0.035 / max(wy, 0.0001), 0.0, 1.0);
-		float seamx = smoothstep(0.4992 - wx, 0.4992 + wx, sx) * clamp(0.0012 / max(wx, 0.00001), 0.0, 1.0);
+		// Amostragem contínua dentro de cada régua. O deslocamento
+		// aleatório não pode participar do cálculo do nível de mip.
+		vec2 tile = q * (photo ? vec2(0.48, 0.78) : vec2(1.25, 2.5));
+		vec2 coord = tile + vec2(tone * 7.3, h(vec2(plank, row + 9.0)) * 5.0);
+		if (photo) {
+			float source_row = floor(16.0 * h(vec2(plank + 1.0, row)));
+			coord.y = (source_row + 0.16 + 0.68 * fract(q.y / bw)) / 16.0;
+		}
+		vec4 g = textureGrad(relevo, coord, dFdx(tile), dFdy(tile));
+		float bundle = h(vec2(floor(row / 5.0), floor(q.x / 3.0) + 2.0));
+		float color_mix = 0.46 + 0.62 * (tone - 0.5) * boards + 0.30 * (bundle - 0.5) * mid;
+		c = mix(col, col2, color_mix);
+		c *= 1.0 + (g.a - 0.5) * (photo ? 0.66 : 0.42) * grain;
+		float seam = seam_coverage(q.y, bw, 0.0020, footprint.y);
+		float seamx = seam_coverage(q.x + off, 1.5, 0.0024, footprint.x) * boards;
 		float jn = max(seam, seamx);
 		c *= 1.0 - 0.42 * jn;
-		r = 0.10 + 0.07 * fb(p * 1.1) + 0.04 * tone + (g.b - 0.5) * 0.07 * mid + 0.25 * jn;
+		r = 0.19 + 0.09 * fb(p * 1.1) + 0.04 * (tone - 0.5) * boards + (g.b - 0.5) * 0.07 * grain + 0.25 * jn;
 		sp = 0.62;
 		// veio no relevo e cada régua um nada torta: o reflexo das luzes quebra de régua em régua
-		vec2 gn = (g.xy * 2.0 - 1.0) * 0.10 * near + (vec2(h(vec2(row, plank + 5.0)), h(vec2(row + 7.0, plank))) - 0.5) * 0.016 * mid;
+		vec2 gn = (g.xy * 2.0 - 1.0) * 0.10 * near + (vec2(h(vec2(row, plank + 5.0)), h(vec2(row + 7.0, plank))) - 0.5) * 0.016 * grain;
 		vec3 wn = gn.x * vec3(dir.x, 0.0, dir.y) + gn.y * vec3(-dir.y, 0.0, dir.x);
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 		// marcas de uso: riscos escuros de sola, curtos e em qualquer direção, e manchas onde o verniz ficou fosco
 		vec2 cl = floor(p / 0.9);
 		float ang = h(cl) * 6.283;
 		vec2 lp = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * (fract(p / 0.9) - 0.5 - (vec2(h(cl + 3.7), h(cl + 8.1)) - 0.5) * 0.5);
-		float risco = (1.0 - smoothstep(0.004, 0.012, abs(lp.y + lp.x * lp.x * 0.8))) * (1.0 - smoothstep(0.10, 0.22, abs(lp.x))) * step(0.45, h(cl + 21.0));
+		float risco = stroke_coverage(lp.y + lp.x * lp.x * 0.8, 0.016, max(px / 0.9, 0.008)) * (1.0 - smoothstep(0.10, 0.22, abs(lp.x))) * step(0.45, h(cl + 21.0));
 		c *= 1.0 - 0.30 * risco * mid;
 		float fosco = smoothstep(0.52, 0.75, fb(p * 0.45 + 17.0));
 		r += 0.10 * fosco + 0.2 * risco;
@@ -120,14 +141,19 @@ void fragment() {
 		float wear = smoothstep(0.28,0.74,fb(p*vec2(0.71,0.34)+2.75));
 		r += (0.026+traffic*0.090)*wear;
 		c *= 1.0-0.048*wear*traffic;
-		CLEARCOAT = 0.23*(1.0-jn);
-		CLEARCOAT_ROUGHNESS = clamp(r*1.32,0.15,0.65);
+		// Poliuretano sobre madeira é um dielétrico. A reflexão
+		// incolor pertence à película externa e não ao pigmento.
+		r = max(0.15, r * (1.0 - 0.30 * verniz)) + 0.028 * (1.0 - boards);
+		sp = mix(sp, 0.54, verniz);
+		CLEARCOAT = (0.12 + 0.56 * verniz) * (1.0 - jn);
+		CLEARCOAT_ROUGHNESS = clamp(r + (g.b - 0.5) * 0.12 * grain + 0.04 * traffic, 0.14, 0.56);
 	} else if (kind == 4) {
 		c = mix(col, col2, fb(p * 1.3) * 0.6);
 		// grãos de tipos diferentes (claros, rosados, escuros) e manchas mais úmidas
 		float gt = h(floor(p * 260.0) + 17.0);
-		c *= mix(vec3(1.0), gt < 0.08 ? vec3(0.45, 0.38, 0.30) : gt < 0.18 ? vec3(1.04, 0.88, 0.78) : vec3(1.0), near);
-		c *= 1.0 + (h(floor(p * 260.0)) - 0.5) * 0.25 * near;
+		float grains = resolved_detail(px, 260.0);
+		c *= mix(vec3(1.0), gt < 0.08 ? vec3(0.45, 0.38, 0.30) : gt < 0.18 ? vec3(1.04, 0.88, 0.78) : vec3(1.0), grains);
+		c *= 1.0 + (h(floor(p * 260.0)) - 0.5) * 0.25 * grains;
 		c *= 1.0 - 0.14 * smoothstep(0.55, 0.8, fb(p * 0.5 + 23.0));
 		float rp = n(p * 5.0) - n(p * 5.0 + vec2(0.12, 0.1));
 		c *= 1.0 + rp * 0.5 * mid;
@@ -135,11 +161,41 @@ void fragment() {
 			// areia penteada com rastelo: sulcos paralelos que ondulam um pouco, com sombra de um lado
 			float u = dot(p, vec2(dir.y, dir.x)) / 0.055 + 1.6 * n(p * 0.9) + 0.4 * n(p * 4.0);
 			float sulco = sin(u * 6.283);
-			c *= 1.0 + 0.16 * sulco * rastelo * mid;
-			c *= 1.0 - 0.08 * (1.0 - smoothstep(-0.8, 0.3, sulco)) * rastelo * mid;     // fundo do sulco mais úmido
-			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(dir.y, 0.0, dir.x, 0.0)).xyz * cos(u * 6.283) * 0.35 * rastelo * mid);
+			float rake = rastelo * (1.0 - smoothstep(0.20, 0.65, fwidth(u)));
+			c *= 1.0 + 0.16 * sulco * rake;
+			c *= 1.0 - 0.08 * (1.0 - smoothstep(-0.8, 0.3, sulco)) * rake;
+			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(dir.y, 0.0, dir.x, 0.0)).xyz * cos(u * 6.283) * 0.35 * rake);
 		}
 		r = 1.0;
+		float fofa = 1.0;
+		if (nivel_mar > -1e8) {
+			// faixa molhada pela última onda, com a borda recortada, e a areia socada logo acima
+			float seco = wp.y - nivel_mar + 0.055 * (fb(vec2(p.x * 0.11, p.y * 0.30)) - 0.5) + 0.02 * sin(p.x * 0.37);
+			float molha = 1.0 - smoothstep(0.10, 0.20, seco);
+			float soca = 1.0 - smoothstep(0.18, 0.42, seco);
+			fofa = 1.0 - soca;
+			c *= mix(vec3(1.0), vec3(0.86, 0.83, 0.80), soca);
+			c *= mix(vec3(1.0), vec3(0.56, 0.52, 0.50), molha);
+			r = mix(1.0, 0.16, molha * molha);
+			sp = mix(sp, 0.45, molha);
+			// alga e concha deixadas na linha da maré
+			float linha = 1.0 - smoothstep(0.008, 0.030, abs(seco - 0.215));
+			c *= 1.0 - 0.45 * linha * smoothstep(0.50, 0.72, fb(p * 1.9 + 5.0));
+		}
+		if (pisada > 0.0) {
+			// covas de um palmo que se sobrepõem: relevo pela diferença do ruído em dois tamanhos
+			float kp = pisada * fofa * (1.0 - smoothstep(0.10, 0.45, px));
+			if (kp > 0.01) {
+				vec2 e = vec2(0.05, 0.0);
+				float a0 = n(p * 2.7) + 0.55 * n(p * 5.9 + 3.0);
+				float ax = n((p + e.xy) * 2.7) + 0.55 * n((p + e.xy) * 5.9 + 3.0);
+				float az = n((p + e.yx) * 2.7) + 0.55 * n((p + e.yx) * 5.9 + 3.0);
+				vec2 inc = vec2(a0 - ax, a0 - az) / 0.05 * 0.16 * kp;
+				NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(inc.x, 0.0, inc.y, 0.0)).xyz);
+				c *= 1.0 - 0.16 * kp * smoothstep(0.85, 0.35, a0);
+			}
+			c *= 0.93 + 0.14 * fb(p * 0.045 + 2.0);
+		}
 	} else if (kind == 5) {
 		c = mix(col, col2, fb(p * 0.8) * 0.6);
 		vec2 g = abs(fract(p / (3.0 * scale)) - 0.5);
@@ -178,8 +234,8 @@ void fragment() {
 		}
 	} else if (kind == 6) {
 		c = mix(col, col2, fb(p * 0.7));
-		c *= 1.0 + (n(p * 30.0) - 0.5) * 0.35 * mid;
-		c *= 1.0 + (h(floor(p * 300.0)) - 0.5) * 0.18 * near;
+		c *= 1.0 + (n(p * 30.0) - 0.5) * 0.35 * resolved_detail(px, 30.0);
+		c *= 1.0 + (h(floor(p * 300.0)) - 0.5) * 0.18 * resolved_detail(px, 300.0);
 		// riscos da vassoura e marcas de pisada mais escuras (terra úmida)
 		vec2 qd = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x)));
 		c *= 0.95 + 0.10 * fb(qd * vec2(0.4, 6.0));
@@ -193,7 +249,7 @@ void fragment() {
 		float jn = max(smoothstep(0.5 - w3, 0.5, f.x), smoothstep(0.5 - w3, 0.5, f.y));
 		c = mix(col, col2, h(floor(g) + 3.0) * 0.6) * (0.97 + 0.06 * h(floor(g)));
 		c *= 1.0 - 0.28 * jn;
-		c *= 1.0 + (n(p * vec2(300.0, 90.0)) - 0.5) * 0.10 * near;
+		c *= 1.0 + (n(p * vec2(300.0, 90.0)) - 0.5) * 0.10 * resolved_detail(px, 300.0);
 		float esf = smoothstep(0.5, 0.8, fb(p * 0.7 + 13.0));
 		c = mix(c, c * 1.07 + 0.012, 0.5 * esf * mid);
 		r = 0.72 - 0.12 * esf + 0.15 * jn;
@@ -203,14 +259,14 @@ void fragment() {
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(e.x * 0.5, 0.0, e.y * 0.5, 0.0)).xyz);
 	} else if (kind == 8) {
 		c = mix(col, col2, fb(p * 0.9) * 0.35);
-		c *= 0.95 + 0.07 * n(p * 220.0) * near;
+		c *= 0.95 + 0.07 * (0.5 + (n(p * 220.0) - 0.5) * resolved_detail(px, 220.0)) * near;
 		c *= 0.93 + 0.10 * fb(p * vec2(2.2, 0.7) + 2.0);
-		r = 0.44 + 0.16 * fb(p * 0.8);
-		sp = 0.4;
+		r = mix(0.44 + 0.16 * fb(p * 0.8), 0.20 + 0.10 * fb(p * 0.8), brilho);
+		sp = mix(0.4, 0.55, brilho);
 		// emendas soldadas das mantas, a cada 1,5 m
 		float mq = dot(p, vec2(-dir.y, dir.x)) / 1.5;
 		float mw = fwidth(mq);
-		float em = smoothstep(0.4985 - mw, 0.4985 + mw, abs(fract(mq) - 0.5)) * clamp(0.003 / max(mw, 0.00001), 0.0, 1.0);
+		float em = seam_coverage(mq, 1.0, 0.003, mw);
 		c *= 1.0 - 0.16 * em;
 		r += 0.2 * em;
 		// piso sintético: riscos claros de tênis e pó (magnésio, areia fina) nas áreas mais pisadas
@@ -224,7 +280,7 @@ void fragment() {
 		// quadra dura: acrílico com areia fina; marcas do rodo, de bola e de sola
 		c = mix(col, col2, 0.3 * fb(p * 0.35));
 		c *= 0.95 + 0.10 * fb(p * vec2(1.9, 0.28));
-		c *= 1.0 + (h(floor(p * 500.0)) - 0.5) * 0.10 * near;
+		c *= 1.0 + (h(floor(p * 500.0)) - 0.5) * 0.10 * resolved_detail(px, 500.0);
 		vec2 cl = floor(p / 1.3);
 		vec2 lp = fract(p / 1.3) - 0.5 - (vec2(h(cl + 3.7), h(cl + 8.1)) - 0.5) * 0.6;
 		float bola = (1.0 - smoothstep(0.02, 0.05, length(lp * vec2(1.0, 2.2)))) * step(0.55, h(cl + 21.0));
@@ -237,7 +293,7 @@ void fragment() {
 		// asfalto: betume com brita, remendos, trincas e manchas de óleo
 		c = mix(col, col2, fb(p * 0.5) * 0.7);
 		c *= 0.90 + 0.2 * fb(p * vec2(0.15, 1.1) + 5.0);
-		c *= 1.0 + (h(floor(p * 180.0)) - 0.5) * 0.30 * near;
+		c *= 1.0 + (h(floor(p * 180.0)) - 0.5) * 0.30 * resolved_detail(px, 180.0);
 		float tr = abs(n(p * 0.45 + 3.0) - 0.5 + 0.08 * n(p * 3.0));
 		float trinca = (1.0 - smoothstep(0.0, 0.006 + px * 0.4, tr)) * smoothstep(0.45, 0.7, fb(p * 0.12 + 9.0));
 		c *= 1.0 - 0.55 * trinca * mid;
@@ -252,7 +308,13 @@ void fragment() {
 		vec4 t1 = texture(relevo, u1);
 		vec4 t2 = texture(relevo, u2);
 		float bl2 = smoothstep(0.35, 0.65, n(p / rel_m * 0.7 + 5.0));
+		// Girar também a normal da segunda amostra para o referencial da primeira.
+		t2.xy = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * (t2.xy - 0.5) + 0.5;
 		vec4 t = mix(t1, t2, bl2);
+		if (photo && kind == 5) {
+			c *= 1.0 + 0.42 * (t.a - 0.5);
+			r = mix(r, t.b, 0.46);
+		}
 		c *= mix(1.0, 0.55 + 0.9 * t.a, rel_a);
 		r = clamp(r + (t.b - 0.5) * 2.0 * rel_r, 0.05, 1.0);
 		vec2 q = (t.xy * 2.0 - 1.0) * rel_k;
@@ -272,13 +334,14 @@ void fragment() {
 		skid *= mid * tread * smoothstep(0.38,0.83,h(tile));
 		c *= 1.0 - skid * 0.21;
 		float roughness = n(p*vec2(217.0,179.0))-0.5;
-		float pits = smoothstep(0.30,0.46,roughness)*near;
+		float micro = resolved_detail(px, 217.0);
+		float pits = smoothstep(0.30,0.46,roughness)*micro;
 		if (kind == 1) {
 			c *= 1.0 - pits * 0.40;
 			r += 0.18*pits;
 		}
-		r += 0.16*skid + 0.10*roughness*near;
-		vec2 relief = vec2(roughness,n(p.yx*127.0)-0.5) * near * (kind==3 ? 0.036 : 0.22);
+		r += 0.16*skid + 0.10*roughness*micro;
+		vec2 relief = vec2(roughness*micro,(n(p.yx*127.0)-0.5)*resolved_detail(px,127.0)) * (kind==3 ? 0.036 : 0.22);
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX*vec4(relief.x,0.0,relief.y,0.0)).xyz);
 	}
 	if (stadium_rain > 0.0 && (kind==2 || kind==8 || kind==9)) {
@@ -298,7 +361,7 @@ void fragment() {
 		}
 	}
 	r = clamp(r,0.05,1.0);
-	ALBEDO = c * (1.0-min(compression*18.0,0.21));
+	ALBEDO = c * (1.0-min(compression*18.0,0.21)) * salao(wp);
 	ROUGHNESS = r;
 	SPECULAR = sp;
 }

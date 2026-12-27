@@ -1,7 +1,176 @@
 # Podium: passagem de trabalho
 
-Atualizado em 26/12/2026. Versão **1.1.0**. A revisão em `codex/podium-jogabilidade` parte do PR #300
-(`claude/project-thread-u9rf15`, commit `9a5b4680`). **156 provas de 51 esportes**, masculino e feminino.
+Atualizado em 27/12/2026. Versão **1.8.0**, sobre a 1.7.0 em `f9213053`. **160 provas de 53 esportes**, masculino e feminino.
+
+### Podium 1.8.0
+
+O [guia da versão](docs/podium-1.8.md) lista o que mudou em corpos, uniformes, água, bolas, redes, esportes, cenários e transmissão, com os arquivos de cada parte e os comandos de conferência.
+
+- `Rastro` lê a bola gravada no replay e mede o lance. `Corte` escolhe os planos fechados nas paradas. Nenhum dos dois altera a partida.
+- `Vantagem.parou` é chamado em toda reposição do futebol: é ali que a vantagem pendente vira falta e o cartão adiado aparece.
+- `Entorno.campo` e `Entorno.cidade` recebem o retângulo livre da prova e montam o resto em volta.
+- `Reage` guarda os gestos de resposta ao lance. Cada esporte escolhe quando chamar; quem segura equipamento marca `a.held` para o gesto não soltar a peça.
+- `Barcos` e `Veleiros` montam os cascos. A mão do remador é calculada a partir do arco do remo (`Moves.remo`), e a pá do caiaque segue as palmas (`lugar_do_remo`). Mudou medida de barco ou de remo: rode `pega_test`.
+- `GestoJuiz` tem a pose de cada sinal. `PropsLutas.ref_frase` encadeia vários; o futebol usa os mesmos em `arbitragem.gd`.
+- `morro.gdshader` não recebe a névoa da prova (`fog_disabled`) e calcula a própria bruma.
+- `Jardim` prende folhas e flores ao mesmo `Build` da peça, pela superfície `Build.verde`.
+- A gola, a cava e a barra da roupa e a borda das folhas usam `alpha_to_coverage`: só ficam lisas com MSAA ligado (qualidade Média para cima) ou com TAA.
+
+### Podium 1.7.0
+
+Consulte o [guia da versão](docs/podium-1.7.md) para reproduzir os duelos e as descidas, conferir os perfis de assistência e validar as medidas. A campanha atual conserva os 156 eventos de verão. Os quatro eventos de inverno ficam em Prova livre e Duelo local.
+
+### Podium 1.6.0
+
+O [guia de contato, gramado e transmissão](docs/podium-1.6.md) mostra como reproduzir os testes de bola, skate, uniformes e cabine.
+
+- O toque dá impulso à bola. O goleiro usa a pose de mergulho no instante em que a bola passa pelo plano da defesa. O basquete integra o quique fora da mão.
+- A grama de perto usa blocos de instâncias e lê os apoios. Camisa e calção acumulam terra separadamente até a próxima partida.
+- O canal Cabine recebe duas vozes. A seleção de comentários depende das estatísticas e do tempo restante na transmissão. A abertura do 3×3 usa o centro da meia quadra.
+- O teste de contato do skate mede as rodas e o solo. Para conferir a postura do atleta, rode também o teste de trancos e assista aos saltos.
+
+### Podium 1.5.0
+
+O [guia da versão](docs/podium-1.5.md) registra a relação com a main e as três integrações de trabalho experimental do Claude. A versão aparece na abertura e no F3.
+
+- Tab depois da vinheta compara os fundamentos da prova entre o atleta e o adversário em foco. O cartão é alimentado pelos atributos da própria disputa.
+- Nas provas de raquete e luta, confira a leitura de padrões com `reading_test`. Os testes `atributos_test`, `scouting_test`, `fisica_test` e `golfe_voo_test` também fazem parte da verificação automática.
+- A superamostragem é opcional e requer Forward+. Para comparar os pisos, rode `surface_stability_test` com e sem `--super`.
+
+### Podium 1.4.0
+
+O [guia de planos, imagem e movimento](docs/podium-1.4.md) explica como comparar duas versões com a mesma câmera e interpretar os limites das medições.
+
+- Durante a apresentação, passe pelas fichas com esquerda e direita. A preferência tática do adversário aparece junto de **Técnica**. As 33 famílias usam a identidade do rival na disputa ou na simulação das outras marcas.
+- O jogo chama `Sport.advance` uma vez por quadro. A prova recebe `step` com o tempo subdividido. As etapas do pentatlo herdam o passo do evento principal.
+- No resultado, Tab abre as estatísticas. Cima e baixo mudam de página e esquerda e direita percorrem os confrontos. A página de cada rodada conserva a escolha inicial e os dados daquela partida.
+- Para reproduzir o novo diagnóstico de entrada e de postura, rode `frame_step_test`, `limb_path_test` e `rival_plan_test`. Imagem, anatomia e desempenho precisam de verificações separadas.
+
+### Podium 1.3.0
+
+O [guia de torneios e validação](docs/podium-1.3.md) cobre 18 provas com grupos opcionais, tempos regulamentares, sets, narração e testes. **Opções → Jogo** contém os dois seletores. A opção inicial mantém as partidas rápidas e a identidade visual atual.
+
+- Futebol, futsal e areia compartilham a leitura do passe, a saída do goleiro e o domínio orientado em `football_read.gd`, `football_restart.gd` e `football_touch.gd`.
+- O calendário fica em `scripts/core/tournament.gd`. Os outros placares usam um gerador independente. O painel de grupo reaparece na pausa com Tab.
+- Os testes de renderização em Vulkan são separados dos testes de simulação sem tela. Verifique o monitor de tempos de quadro em uma GPU de destino antes de oferecer uma meta como desempenho medido.
+
+### Podium 1.2.1
+
+A [avaliação de continuidade](docs/continuidade-1.2.1.md) cobre a medição do quadril em todas as provas e os alertas de giro que ainda precisam de revisão. Para verificar as mudanças de ação, use `tools/continuidade.py` e os testes de pose e replay. Leia o campo de corte antes de tratar uma mudança de área como deslocamento durante a jogada.
+
+### Podium 1.2
+
+- A [avaliação técnica e artística](docs/avaliacao-1.2.md) registra a base de comparação, as medições de contato, as licenças e as metas de desempenho. Ícone, fontes, paleta e composição dos menus foram preservados.
+- Conferir as transferências de peso a 30, 60 e 120 Hz com `weight_transfer_test`. O teste de skate desconta o deslocamento e a rotação do shape. Para rosto e cabelo, usar `face_shot`. Ao trocar de prova, verificar a liberação das malhas de tecido.
+- `broadcast_test` cobre enquadramento e resolução adaptativa. `venue_detail_test --completo` verifica os setores das arenas e a câmera sobre trilhos. `frame_profile` mede quadros do jogo com imagem. F3 mostra os tempos durante a partida.
+- `pad_test` verifica a navegação com as curvas do analógico. Conferir recordes e provas em 1024 × 576 com fonte a 130%. Na entrega de medalhas, a vinheta deve tocar uma única vez. Em `menu_shot --telas=cerimonia:6`, a câmera deve enquadrar rosto e medalha com nitidez independentemente da câmera da prova.
+- `bash tools/exportar.sh` gera o pacote do Windows com créditos e SHA-256. A validação nativa em PC com placa de vídeo e controle físico continua necessária.
+
+### Tênis e skate no nível de um jogo próprio
+
+Branch `claude/project-thread-p3bgws`, a partir de `f910283`. O pedido foi animação, gráfico e fluxo muito melhores nos dois.
+
+| O que | Onde | Como conferir |
+| --- | --- | --- |
+| **Raquete presa certo na mão** nos quatro esportes. `Gear.to_hand` apagava a pega e a raquete saía pelo antebraço: a bola passava a 70 cm das cordas. Agora é `a.hold(...)`; não use `to_hand` em raquete | `racket.gd` (`_arm`) | `raquete_test` |
+| Golpes do tênis de corpo inteiro, com o tempo contado a partir da batida: direita, esquerda de duas mãos, cortadas, voleios, saque e smash. `Golpe.ajusta` leva o corpo e a mão até o ponto da bola | `anim/golpe.gd`, `sports/tenista.gd` | `raquete_test` (bola a 6 a 8 cm do centro das cordas, cabeça a 36 a 50 m/s); `cena_rapida --golpe=direita --t=-0.4,0,0.2` |
+| Segurar o botão arma o golpe e soltar na hora bate; a nota (PERFEITO, BOM, CEDO, TARDE), a velocidade e o anel do tempo ficam em cima do jogador | `racket.gd` (`_rally_tenis`, `_serve_tenis`, `_nota`), `sports/placar_tenis.gd` | jogar |
+| Estádio fechado, piso num plano só (linhas, desgaste e marcas da bola no shader) e câmera baixa atrás do jogador | `venue/quadra_central.gd`, `quadra_tenis.gdshader`, `letra_piso.gdshader` | foto |
+| **Pista de skate por peças exatas**: caixa, rampa, escada, quarter, pirâmide e contorno. A mesma peça dá a altura, a normal e a malha, então o que se vê é o que se pisa. Peças se sobrepõem, vale a mais alta | `venue/pista.gd`, `pista.gdshader`, `skate.gd` (`_street`, `_park`, `_bmx`) | `park_moves_test` |
+| Corpo do skate no referencial da tábua, com tempos e medidas das capturas 134_02, 05, 08 e 15 da CMU: remada, pop, giro com o pé chutando a borda, pega, trilho, empinada e pouso. Os pés ficam presos à madeira | `sports/skatista.gd` (`pose`, `tabua`) | `cena_rapida --ev=skate_rua_m --cam=perto --st=ar --anim` |
+| Câmera de perseguição baixa, placar que mostra a sequência viva e equilíbrio em volta do corpo | `skate.gd` (`step`), `sports/placar_skate.gd` | foto |
+| Soltar o direcional no ar assenta o giro na meia volta mais próxima; quem cai se levanta onde caiu | `skate.gd` (`_air`, `_levanta`) | `QUEDA=1.2` força uma queda |
+
+`tools/cena_rapida.gd` tira fotos em sequência de qualquer prova e pode ficar aberto relendo os scripts (`--fica=/tmp/pedido`).
+O `ritmo_test` conta um "teleporte" por saque do tênis: é a raiz do atleta indo para onde o corpo já estava; a bacia não salta
+(o `raquete_test` mede). Desde a 1.8 a mesa, o badminton e o squash usam o mesmo corpo do tênis, com golpes próprios em `anim/golpe_leve.gd`
+(`raquete_test --ev=mesa_m|badminton_m|squash`: bola a menos de 10 cm do centro da raquete). Falta: no skate, `switch` não tem remada.
+
+### Futebol e basquete no nível de um jogo de cada um
+
+Pedido da dona: melhorar muito os dois, com animação, gráfico e fluxo de jogo dedicado. Branch `claude/project-thread-dtbxpg`,
+que parte da `main` em `f9102837`. Os outros esportes não mudam: o que era comum e foi mexido entrou desligado para eles.
+
+| O que | Onde | Como conferir |
+| --- | --- | --- |
+| Gestos gravados da CMU no lugar da marionete: drible (44 trechos), guarda (18), arremesso, suspensão, lance livre, bandeja, giro e passes de basquete, passe e chute de futebol. A enterrada usa a passada e o salto da bandeja, com os braços desenhados | `tools/content/gerar_jogo.py` grava `quique`, `guarda`, `lances` e `lances_futebol` em `assets/animacoes`; tocam em `scripts/anim/lance.gd` e `steps.gd` | `lance_shot`, `gesto_shot` |
+| A bola fica na palma e acompanha a mão no quique | `basket.gd` (`_place_ball`), `Mover` | `jogada_shot`, `drible_dbg` |
+| O pé encontra a bola: o trajeto do corpo é ajustado para o contato, a cobrança tem corrida, a condução adianta a bola no tempo da passada e o domínio estica a perna e amortece | `scripts/sports/pe_na_bola.gd` | `bola_shot --j=passe,chute,falta,conducao,dominio` |
+| Basquete: ataque armado com corta-luz, cantos ocupados e corte | `tatica_basquete.gd` | `fluxo_test --ev=basq_m`, `court_read_test` |
+| Futebol: lateral que passa, área que se enche, enfiada, cruzamento e bola que gira. Posse média de 7 para 9 s, de 2 para 2,6 passes | `tatica.gd` (`_no_ataque`, `_conduz_ataque`), `team.gd` (`_sobe_ataque`) | `fluxo_test --ev=fut_m` |
+| Quadra com verniz que reflete, símbolo no centro, plateia na penumbra | `scripts/venue/quadra_basquete.gd`, `floor.gdshader` (`verniz`) | `play_test --ev=basq_m --fotos=8` |
+| Estádio: gramado, linhas calculadas por pixel, placas de LED, rede em caixa, e o horário sorteado por torneio (`"hora": "sorteio"`) | `scripts/venue/campo_futebol.gd`, `linha_campo.gdshader` | `play_test --ev=fut_m --fotos=14 --hora=noite` |
+| Placares de transmissão, fichas, radar, medidor do arremesso e força do chute | `scripts/ui/placar_tv.gd` | as mesmas fotos |
+
+Medidas (semente 1, 40 s): trancos do basquete de 41 para 21 por minuto e deslize do pé de 0,21 para 0,16 m/s; no futebol o pior
+tranco caiu de 106 para 75 rad/s e o deslize de 0,15 para 0,10 m/s, mas a contagem de trancos subiu de 16 para 20 por minuto. Braço dentro do corpo no futebol: de 0,69% para 0,33%.
+
+No 3x3 a jogada armada só valia depois da linha do arco, então o time quase não rodava a bola: agora vale desde a saída do arco e
+o ataque armado passou de 37% para cerca de 70% do tempo.
+
+**Falta.** Cabeceio e defesa do goleiro continuam como estavam. Quadros por segundo com placa de
+vídeo não foram medidos: aqui só há vídeo por software.
+
+### Rumo ao fotorrealismo: imagem, corpos, aparência, entradas e finais
+
+A décima segunda etapa parte de `9c72df25` (o PR #302 já na `main`), na branch `claude/magical-carson-pkay43`. O dono pediu
+para trocar o estilizado pelo **mais perto possível do real** e listou: animação e naturalidade, jogabilidade, gráfico do
+jogo e dos atletas, entrada, intervalo e final, transmissão, proporções, aparência por etnia, corpos sem membro atravessado,
+mais interações e tempos de jogo equilibrados.
+
+| O que | Onde | Como conferir |
+| --- | --- | --- |
+| Desfoque de movimento com exposição fixa em segundos (o replay lento sai nítido). Opção em Imagem, da qualidade Alta para cima | `cine/borrao.gd`, `assets/shaders/borrao.glsl`, ligado em `Stage.sky` | `play_test --borrao=0..2` |
+| Lente de TV na passagem final: grão, halo quente, aberração leve, verde menos vivo | `broadcast.gdshader` | qualquer foto de `play_test` |
+| Refletor do ginásio mira a quadra e a arquibancada fica na penumbra | `salao.gdshaderinc`, global `quadra_luz` (`Lights._rig`) | `play_test --ev=basq_m --fotos=8` |
+| Campos, gols, áreas e raias nas medidas oficiais. O futebol estava a 80% com o gol em tamanho real | `TeamSport.CFG`, `Rugby.RULES`, `esportes.json` | `quadras_test` |
+| Mão masculina no tamanho real | `MhBase.fit_limbs` | `antropo` |
+| Ombros no lugar: a captura vinha com a clavícula 18° a 32° acima do natural com o braço solto, com picos de 55°. Era o que mais deixava o corpo esquisito | `Athlete._ombros` | `ombro_test` |
+| O pé em balanço passa acima do chão em vez de patinar: o deslize médio do apoio caiu de 0,6 a 1,6 m/s para 0,15 a 0,4 | `Athlete._plant` (`_passa`) | `corpo_test` |
+| Musculatura: 16 ventres do braço, 15 da perna e 12 do tronco desenhados pela anatomia, mais veias. **Em repouso é quase liso** (o dono achou o relevo excessivo): a malha leva 40% do alvo `musculos/*` e o mapa de relevo 18%; o resto só aparece onde `tensa` sobe | `tools/content/gerar_musculos.py`, `musculos.png`, `athlete_skin.gdshader` (`marca`), `MhBase.definition` | `musculo_shot` (foto) |
+| Contração por músculo: lugar no osso e lado próprios, encurta, engrossa e anda para a origem; liga em 40 ms e solta em 120. Coxa e panturrilha balançam no impacto (mola de 10 Hz, até 7 mm) | `athlete.gdshaderinc` (`musculo`, `balanca`), `AthleteBody.flex`, `Athlete._limb_motion` | `contracao_shot` (tira em movimento) |
+| Camada de acabamento em toda animação: pulso e dedos com peso, cabeça estável na corrida (90 para 34 graus/s no tiro), respiração no peito, braço livre sem salto. 40 µs por atleta | `scripts/anim/acabamento.gd` | `acabamento_test`, `tranco_test` |
+| Mão que troca de alvo na jogada parte de onde estava (o alvo pulava 0,5 a 1,1 m em um quadro no basquete): trancos de 74 para 48 por minuto | `Athlete._mao_continua` | `tranco_test --quem=1` lista cada tranco |
+| Reações com o corpo todo: peso numa perna, quadril, torção, ponta do pé. Antes só os braços mudavam | `Athlete._emote` | `emote_shot` (foto) |
+| Suor como água: gota transparente de 0,3 a 1 mm em bandos, primeiro na testa, têmpora e buço, brilho picotado; rubor leve no rosto todo; poros; olho claro menos saturado | `athlete_skin.gdshader`, `eye.gdshader` | `face_shot --suor=0.95 --esforco=0.8` |
+| Braço acima da cabeça: o deltoide se junta e o dorsal abre da costela ao braço. `carga.x/y` vai até 2 (de 1 a 2 é acima do ombro) | `athlete.gdshaderinc` (`alto`), `AthleteBody.flex` | `musculo_shot --emo=bracos` |
+| Cabelo fio a fio: cada fio nasce e termina no seu ponto e cobre só parte do pixel (`alpha_to_coverage`, precisa de MSAA: com TAA ou FSR 2 a borda fica dura). Cortes curtos com fitas de 3 a 5 mm | `fios.gdshader`, `barba.gdshader`, `gerar_cabelo.py` | `face_shot` (foto) |
+| Cabelo preso sem falha no meio da testa: os fios se abriam para os lados e deixavam 12% (rabo) e 17% (trança) do couro da frente à mostra; agora sobem antes de ir ao elástico (menos de 2%). Coque sem furo | `gerar_cabelo.py` (`preso`, `coque`) | `cabelos_test` |
+| Torcida com roupa de rua e olho que vira sombra de longe; cadeira azul no lugar da roxa | `crowd.gdshader` (`roupa`), `Stage._mute` | `play_test --perto=2.6` |
+| Braço e mão não atravessam tronco nem coxa. Entra e sai aos poucos, sem tranco | `anim/volume.gd`, `Athlete._desvia` | `corpo_test` (`--sem` compara) |
+| Pele, cabelo, corte, barba, olhos e sardas saem juntos, da mesma origem | `core/looks.gd` | `face_shot --paises=...` |
+| **Cabeça tática** dos coletivos (futebol, futsal, areia, hóquei, handebol, polo, lacrosse, basquete, 3x3): contra-ataque, armação e ataque; quem tem a bola pesa chute, passe, drible e segurar; a defesa contém antes do bote. O robô usa a mesma cabeça pelos botões. Perfil de cada esporte em `PERFIL` | `scripts/sports/tatica.gd`, `team.gd`, `basket.gd` (`_espaco`) | `fluxo_test` |
+| Rúgbi com chute de saída, linhas fundas, ruck de duração variável com dois protegendo e passe antes do contato (antes: 3 passes em 150 s) | `rugby.gd` (`_joga`, `_ruck`) | `fluxo_test --ev=rug_m` |
+| Lutas em ondas: estuda, troca, sai. Queda no boxe voltou a ser rara. Esgrima mede distância antes de atacar | `fight.gd` (`_fase`), `fencing.gd` (`prep`, `_volta`) | `ritmo_test` |
+| Raquetes: entre pontos o atleta freia, caminha e se posiciona (antes congelava e reaparecia); arrancada 30 para 17 m/s² | `racket.gd` (`_lugares`, `_caminha`) | `ritmo_test` |
+| Judô e luta: depois do matte quem caiu se levanta, os dois voltam às marcas e fazem nova pegada | `grapple.gd` (`_separa`, `_volta`), `Athlete.muda_base`, `Athlete.ergue` | `ossos_test --ev=judo_m` |
+| **Jogo de pernas**: pé preso ao chão, passo que começa pelo pé do lado para onde se vai, troca de peso e saltito. Corrige a guarda do boxe, que vinha com a mão esquerda e o pé direito à frente | `scripts/anim/pernas.gd`, em lutas, esgrima e raquetes | `tranco_test --quem=pernas` |
+| Vôlei: o sacador chega ao fundo, se vira, lança e corre três passos antes de saltar | `volley.gd` (`_serve`, `serve_w`) | `ossos_test --ev=volei_m --fase=saque` |
+| Dificuldade medida com dois robôs: o que pensa com a `Tatica` e o ingênuo (`--novato`), que corre para o gol e passa quando aperta. No handebol, lacrosse e esgrima os rivais foram ajustados por essa medida | `team.gd` (`novato`), `tatica.gd` (`fome`) | `play_test --novato`, `fluxo_test` (perdas por lado) |
+| Ver movimento sem placa de vídeo: grava os ossos sem tela e desenha bonecos. 6 s por sequência | `tools/ossos_test.gd`, `tools/content/ossos.py` | o cabeçalho dos dois |
+| Longe da bola o atleta fica em pé, pede passe, orienta, reclama, enxuga o suor. Gestos a dois: toque de mãos, mão no ombro, ajuda a levantar | `anim/vida.gd`, `anim/interacao.gd`, `Mover.solto` e `Mover.par` | `tranco_test` |
+| Entrada: times caminham, formam a fila e a escalação aparece; nas raias, um nome por vez. Duelos têm ficha comparada | `cine/entrada.gd`, `Vinheta._entrada`, `_ficha` | `cine_shot --so=abre --t=3.6,8` |
+| Fim: roda abraçada, aperto de mão na rede, reverência no judô, abraço no ringue, rivais que cumprimentam | `cine/festa.gd` | `festa_shot --ev=tenis_m,basq_m --t=1.4,5` |
+| Intervalo começa pelos dois melhores lances | `Diretor.melhores` | `interval_test` |
+| Cartões ao vivo: autor do gol e velocidade do chute, sequência de pontos, números, saque mais rápido, km/h na pista | `cine/grafismo.gd` (`Sport.arte`) | jogar com a transmissão ligada |
+| Futebol e hóquei: desmarque para onde o passe chega, cobertura atrás do bote, ritmo dosado | `TeamSport._desmarque`, `_ritmo` | `DBG=1 provas.sh` |
+
+Gestos novos em `Athlete._emote`: `pede`, `aponta`, `reclama`, `enxuga`. `run.sh --foto` agora usa `--fixed-fps 60`: sem isso o
+relógio dos shaders anda um segundo por quadro e o desfoque sai errado.
+
+Medidas de `corpo_test` (corpos com braço ou mão mais de 1,8 cm dentro da pele, 14 s, semente 1): 100 m de 6,5% para 0;
+solo de 75% para 0; basquete de 1,55% para 0,24%; futebol de 0,88% para 0,11%. Trancos por minuto iguais aos de antes.
+
+**Tempos.** Partida de 2 a 3 minutos e torneio de até uns 6, na duração Normal. Futebol 155 s, hóquei 138 e rúgbi 122 de bola
+rolando, porque o campo cresceu; flag 70; menos espera entre pontos no vôlei; barra e paralelas com seis elementos em vez de
+quatro. Mais longas de propósito: pentatlo (9 min) e beisebol (7). A abertura dura de 9 a 13 s e o final de 5 a 7, e os dois podem ser pulados.
+
+`pad_test` já falhava em 10 verificações de menu antes desta etapa (não faz parte do `ci.sh`): o roteiro dele não acompanhou
+os menus novos.
+
+**Falta desta etapa:** medir em placa de vídeo real (o desfoque pede vetores de movimento, o que redesenha a torcida);
+as pernas ainda se cruzam em até 1,2% dos quadros (antes, até 4%); iluminação global em tempo real continua fora; rosto muito de perto ainda
+denuncia o modelo.
 
 ### Movimento com bola e equipamentos
 
@@ -302,7 +471,7 @@ A terceira etapa parte de `09370959`. A escalação continua fictícia. O visual
 ### Atletas, uniformes e planos de prova
 
 Esta segunda etapa de `codex/podium-jogabilidade` parte da primeira revisão (`1d5a51e0`).
-Os modelos continuam estilizados. Todos os atletas são fictícios.
+Todos os atletas são fictícios.
 
 - O elenco novo tem entre 18 e 39 anos. `Person._build` usa um sorteio independente para o porte.
   `AthleteBody._shape` aplica as proporções ao corpo, às juntas e ao molde do uniforme. Os colegas
@@ -957,6 +1126,8 @@ A frente "Aprofundar todos os esportes do Pódio" cuida dos itens 1 a 4 (regras,
 
 ## Não verificado
 
+- As faixas "real" do `fluxo_test` são estimativas de quem escreveu a ferramenta, não dados oficiais. As partidas são curtas, então
+  algumas (posse no handebol, por exemplo) nunca vão bater com as de um jogo inteiro.
 - Da 0.5: tudo foi visto só em foto, com vídeo por software. A queda nova do skate foi vista numa sequência forçada;
   a cerimônia, em cinco instantes; hipismo e pentatlo, em tiras de fotos e com o robô. Ninguém jogou essas provas à mão.
 - Pessoa jogando, controle de verdade, desempenho em placa de vídeo real (até aqui só por software).
