@@ -7,7 +7,8 @@
 - A foto baixada do atleta real, ou o retrato realista do gerado, dá ao boneco 3D a pele, a barba, o cabelo, a cor dos olhos, a expressão de repouso e a largura do pescoço. `human_portrait.gd` lê em segundo plano e guarda em `user://escaneados`.
 - Cabelo comprido refeito em `HumanLocks._curtain`: risca, franja, queda, volume e cor da foto. Mullet sai só da nuca, e a foto não troca o corte dele.
 - Ficha 3D, editor, pesagem e encarada se refazem quando a leitura termina. A luta usa a que estiver pronta. Atleta editado pelo jogador não muda.
-- Sem teste em aparelho Android físico.
+- Proporções do corpo corrigidas na régua comum (`AthleteAnatomy.BARE`, `HumanFit._tall`): menos volume, membros e quadril mais finos nos reais, antebraço mais curto.
+- Sem teste em aparelho Android físico. O estado para continuar está em [HANDOFF_ROSTO_CORPO_3D.md](HANDOFF_ROSTO_CORPO_3D.md).
 
 ## Rodada 241 de 28/12/2026 — CagePulse MMA 4.15.0 (versionCode 274) — Retratos de estúdio e cartéis de circuito
 

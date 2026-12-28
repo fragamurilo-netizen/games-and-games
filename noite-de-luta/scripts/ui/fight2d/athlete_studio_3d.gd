@@ -126,9 +126,9 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 		# A luva precisa passar pelo quadril, inclusive do lado em que o
 		# peso deslocou a bacia. Resolver o ângulo sem esticar os ossos.
 		var room := .096 * r.hips if r.fem else .0
-		var clearance := clampf(.186 + .088 * r.belly + .096 * ease + .09 * (r.leg_k - 1.) + room,.18,.38)
+		var clearance := clampf(.125 + .088 * r.belly + .070 * ease + .09 * (r.leg_k - 1.) + room,.12,.34)
 		var elbow := shoulder + Vector3(-.065 - .103*ease,-1.,side*clearance).normalized() * r.upper_arm
-		var edge := b.hw + .42 * r.leg_k + .317 + room + .066 * r.belly + side * hip.z
+		var edge := b.hw + .42 * r.leg_k + .235 + room + .066 * r.belly + side * hip.z
 		var outward := clampf((edge - side * elbow.z) / r.forearm, .036 - .025 * ease, .33)
 		var arm := Vector3(.207 + .24 * ease, -1., 0.).normalized() * sqrt(1. - outward * outward)
 		arm.z = side * outward

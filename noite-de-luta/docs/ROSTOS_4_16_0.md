@@ -13,6 +13,22 @@ Abra a ficha 3D, a pesagem ou a encarada de um atleta com foto baixada (**Fotos 
 - **Olhos e expressão.** A cor da íris vem da foto. Em repouso, o olho, a testa e o canto da boca guardam um pouco do jeito da foto e cedem quando a luta pede outra expressão.
 - **Pescoço.** Vai na direção da largura medida na foto, com limite.
 
+## Proporções do corpo
+
+A pessoa que pediu a versão apontou pernas, braços e corpos desproporcionais. Medido na malha, contra ANSUR II (circunferências), Drillis e Winter (comprimentos) e Dempster (peso por segmento):
+
+| Defeito | Causa | Correção |
+| --- | --- | --- |
+| 10% de volume a mais, peito fundo demais | `HumanFit` convertia centímetros com o boneco 3% mais baixo que a ficha | A escala sai da sola ao alto da cabeça (`HumanFit._tall`) |
+| Braço e coxa 13% a 16% grossos e quadril 5 cm largo nos atletas reais | As fotos mediram calção, luva e fita junto | `AthleteAnatomy.BARE` desconta isso |
+| Antebraço 3 cm comprido | Só 0,44 cabeça reservada para a mão | 0,55 em `AthleteAnatomy.measure` |
+| Coxa longa e canela curta em alguns | Divisão da perna com faixa larga | Faixa mais estreita |
+| Braços abertos na ficha e na pesagem | Folga calculada para o quadril antigo | `athlete_studio_3d._stand` |
+
+A régua é a mesma para ficha, pesagem, luta 3D e boneco 2D. Os testes que pesam a malha passaram a usar a altura do atleta, com a mesma tolerância de antes.
+
+Ainda dá para melhorar: o ombro fica cerca de 1,5% da altura mais baixo que o de uma pessoa, a base em pé é aberta e o pescoço mede menos que a tabela na malha.
+
 ## Como funciona no jogo
 
 `HumanPortrait.ensure(f, w, then)` devolve `true` se a leitura está na memória ou em `user://escaneados/<chave>~retrato<VERSION>.bin`. Senão entra numa fila, uma leitura por vez em segundo plano, e chama `then` no fim. Só o desenho do retrato realista usa a linha principal. `Rig2D.from_fighter` usa a leitura quando ela existe e segue o caminho antigo quando não.
@@ -32,7 +48,7 @@ Os dois precisam de janela ou Xvfb. A variável `MUNDO=arquivo` guarda o mundo s
 
 ## Limites
 
-- As fotos são de busto. Braços, pernas e proporções seguem as medidas que o jogo já tinha.
+- As fotos baixadas são de busto. Braços e pernas vêm das medidas de corpo inteiro que o jogo já tinha, corrigidas como descrito acima.
 - A tinta do busto pela foto foi tentada e saiu: a foto some em degradê logo abaixo do pescoço e só chegavam retalhos. As tatuagens seguem as da ficha.
 - Contraluz forte ainda deixa um risco claro ao lado da boca (Adesanya) e mancha na bochecha (Kevin Holland). Entradas no cabelo ficam com borda reta em alguns atletas (Jon Jones).
 - A leitura pode demorar mais no celular. Não houve teste em aparelho Android físico.

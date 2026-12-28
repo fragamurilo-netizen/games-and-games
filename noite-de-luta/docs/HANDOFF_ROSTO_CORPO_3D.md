@@ -1,9 +1,9 @@
 # Handoff: rosto, cabelo e corpo 3D a partir dos retratos
 
-Atualizado em 28/12/2026, 10:20 (Brasília). Base: CagePulse 4.15.0, branch `claude/project-thread-2ipbhk` (PR #313).
+Atualizado em 28/12/2026, 10:34 (Brasília). Base: CagePulse 4.15.0, branch `claude/project-thread-2ipbhk` (PR #313).
 
 - Pasta: `C:\Users\fraga\Projetos\trabalho\cagepulse-rostos-3d-por-foto-0416\noite-de-luta`
-- Branch: `claude/cagepulse-rostos-3d-por-foto-0416`. O PR, quando houver, aponta para `claude/project-thread-2ipbhk`.
+- Branch: `claude/cagepulse-rostos-3d-por-foto-0416`. PR #335, aberto contra `claude/project-thread-2ipbhk` (PR #313).
 
 ## O que o Calitos pediu
 
@@ -23,7 +23,7 @@ Entregue na 4.16.0. O detalhe está em [ROSTOS_4_16_0.md](ROSTOS_4_16_0.md).
 | Pele, barba, cabelo, olhos e expressão pelo retrato | Prontos e vistos em imagem |
 | Cabelo comprido (Pimblett) | Pronto e visto em imagem |
 | Ligação dentro do jogo | Pronta, com prova em `tools/retrato_jogo_test.gd` |
-| Corpo | Pescoço pela foto. Braços e pernas seguem as medidas anteriores, porque as fotos são de busto |
+| Corpo | Volume, antebraço, coxa, quadril, peito e pose corrigidos. Pescoço pela foto. Faltam ombro 1,5% mais alto e base em pé mais fechada |
 | Tatuagens pela foto | Tentadas e retiradas: só chegavam retalhos |
 
 ## Como funciona
@@ -48,9 +48,21 @@ Sem `--nomes` usa dez atletas gerados com o retrato realista. `--antes` mostra o
 - A primeira importação pode parar no meio com código 0. Repita até existirem `relevo_male` e `pele` em `.godot/imported`.
 - A importação altera centenas de `.import`. Não os inclua no commit.
 
+## Testes
+
+- Passam: compilação, rosto, retrato, medidas, anatomia, proporções, contato 3D a 30 e 60 Hz, passada, quedas e a prova da leitura no jogo.
+- Reprovam e já reprovavam antes desta versão: `contorno-membros` (projeção da patela, números idênticos com a régua antiga) e `arcos` (subida do uppercut 2D).
+- Segundo o GitHub, a 4.15.0 já reprovava também em: contato dos golpes da transmissão (3 de 480), Reality (2), 31 estilos e posturas (1) e dez anos (2 papéis). Não foram investigados.
+- O resultado da bateria completa no commit final fica no PR #335.
+
+## APK
+
+Não gere neste computador: a chave fixa só existe nos segredos do GitHub, e um APK com outra chave não instala por cima do 4.15.0. Use a Action **APK do Noite de Luta** no branch.
+
 ## Próximos passos
 
-1. Contraluz forte: risco claro ao lado da boca (Adesanya) e mancha na bochecha (Kevin Holland).
-2. Entradas do cabelo com borda reta (Jon Jones, McGregor).
-3. Tatuagens de verdade: precisam de foto de corpo inteiro (`InkScan`), não da foto de busto.
-4. Medir a leitura e a memória num celular Android.
+1. Ombro cerca de 1,5% mais alto e base em pé mais fechada na ficha e na pesagem.
+2. Contraluz forte: risco claro ao lado da boca (Adesanya) e mancha na bochecha (Kevin Holland).
+3. Entradas do cabelo com borda reta (Jon Jones, McGregor). Bo Nickal sai careca, mas tem cabelo raspado.
+4. Tatuagens de verdade precisam de foto de corpo inteiro (`InkScan`). Da foto de busto só chegavam retalhos.
+5. Medir a leitura e a memória num celular Android.
