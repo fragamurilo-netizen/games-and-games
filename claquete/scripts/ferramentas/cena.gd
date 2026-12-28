@@ -34,7 +34,9 @@ static func partida(args: Dictionary) -> Mundo:
 	var vaga: String = args.get("vaga", "")
 	if vaga != "" and Mundo.existe(vaga):
 		var s := Mundo.abrir(vaga)
-		if s: return s
+		if s:
+			if args.has("series"): _series(s, args)
+			return s
 	var m := Mundo.novo("Estúdio Alvorada", args.get("porte", "medio"), int(args.get("ano0", 2027)), args.get("pais", "BR"), int(args.get("semente", 42)))
 	var robo = load("res://scripts/ferramentas/robo.gd")
 	for i in int(args.get("semanas", 0)):
@@ -49,6 +51,21 @@ static func partida(args: Dictionary) -> Mundo:
 		if not m.avancar(): break
 	if vaga != "": m.salvar(vaga)
 	return m
+
+
+## --series=semanal:drama,curta:suspense --mais=60: cria séries na partida e deixa o tempo correr.
+static func _series(m: Mundo, args: Dictionary) -> void:
+	var robo = load("res://scripts/ferramentas/robo.gd")
+	for x in String(args.series).split(","):
+		var s := Series.criar(m, {"formato": x.get_slice(":", 0), "genero": x.get_slice(":", 1)})
+		Series.escalar(m, s)
+		m.estudio.caixa = maxf(m.estudio.caixa, s.custo_ep * 40.0)
+		print("piloto de ", s.titulo, ": ", Series.gravar_piloto(m, s))
+	for i in int(args.get("mais", 60)):
+		robo._decide(m, 1.0)
+		if not m.avancar(): break
+	for s in m.series.values(): print(s.titulo, " | ", s.fase, " | ", s.canal, " | nota ", s.temporadas.map(func(t): return int(t.critica)), " | média ", s.temporadas.map(func(t): return snappedf(t.media, 0.1)), " | ", m.dinheiro(s.receita - s.gasto))
+	if args.has("vaga"): m.salvar(args.vaga)
 
 
 func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, seg: float) -> void:

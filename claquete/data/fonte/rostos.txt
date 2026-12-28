@@ -1,0 +1,32 @@
+# Traços de gente real para o boneco ilustrado ficar parecido. Uma pessoa por linha:
+#   nome | pele 0-99 | cabelo | cor | olhos | barba | grisalho (idade,ritmo) | calvície (idade,ritmo) | ajustes
+# cor do cabelo: pr preto, ce ca cc castanho escuro/médio/claro, le lo lc loiro escuro/médio/claro, pl platinado, re ru rc ruivo, gr grisalho, br branco
+# olhos: pr ce ca me(l) ve(rde) az(ul) ac(azul-claro) ci(nza). Os penteados são os de scripts/arte/cabelo.gd e as barbas os de pelos.gd.
+# ajustes: duas letras e um valor de -9 a 9. cl cabeça larga, tl testa larga, ta testa alta, zi maçãs, bo bochechas, ma mandíbula, ql queixo largo, qa queixo
+#   alto, or orelha, ab abano, ot olho grande, oa olho aberto, og olho puxado para cima, od olhos afastados, of olho fundo, pa dobra da pálpebra, sa se sr sg
+#   sobrancelha alta/espessa/arqueada/caída, nc nl np nt na nariz comprido/largo/ponte/ponta/arrebitado, bl ba boca larga/baixa, ls li lábio de cima/de baixo,
+#   lr arco do lábio, st subtom, sd sardas, mu músculo, bt batom, pi pinta (número), oc óculos (1 redondo, 2 quadrado, 3 fino, 4 escuro)
+Scarlett Johansson|10|longo_ondas|le|ve||55||ls8 li8 bo4 na4 ot3 zi3 nl2 bt4
+Leonardo DiCaprio|12|tras|cc|az|rala|48,.7||cl3 tl4 bo4 ot-3 of3 se2 ql3 nl1 ls-2 od2
+Brad Pitt|14|tras|le|az|rala|50,.6||ma7 ql6 zi5 li5 ls2 of2 bl3 se2
+Zendaya|44|longo_ondas|ca|ca||60||zi5 qa3 li4 ls3 ot2 nl-1 cl-3 sr3
+Morgan Freeman|72|crespo_curto|pr|ce|cavanhaque|46,1.6|55,.4|nl5 li4 sd9 of3 or4 cl-1 nc3 pi1
+Samuel L. Jackson|76|raspado|pr|ce|cavanhaque|52,1.3|38,2|nl5 ls3 li5 of4 ql3 bl3 se-2
+Denzel Washington|70|crespo_curto|pr|ce||54,.9|66,.3|nl4 li4 ls2 bo2 ql3 ma3 bl4
+Will Smith|68|crespo_curto|pr|ce|cavanhaque|50,.7||or8 ab9 nl4 li5 cl-2 qa3 ot2 se2
+Johnny Depp|24|medio_m|ce|ce|cavanhaque|56,.4||zi8 ma-2 bo-4 cl-3 nl-1 ls3 se1
+Robert De Niro|22|tras|ce|ce||46,1.2|58,.4|pi2 nc2 nl3 ot-4 se1 bo3 ls-4 li-2 sg-2
+Al Pacino|28|medio_m|pr|ce|rala|56,.8||of7 nc5 nl3 se4 cl-3 zi3 qa-2 ot2
+Jack Nicholson|18|tras|ca|ca||44,1|34,.9|sr9 sg5 ta5 bo4 ot-4 bl6 nc1 tl4
+Meryl Streep|6|medio|lo|ac||62,1||nc8 np-4 zi8 cl-3 nl-3 ls-3 bl2 of2 qa3
+Anthony Hopkins|10|tras|cc|ac||44,1.6|56,.5|cl5 bo5 ot-4 nc2 ls-5 li-2 ql3
+Dwayne Johnson|52|raspado|pr|ce|rala|60,.3|28,2.5|mu9 cl4 ma6 ql6 se3 nl4 bl5 li2 or1
+Jackie Chan|28|cortina_k|pr|ce||64,.7||nl9 nt8 nc3 bo4 pa-6 bl5 li3 se3 cl2
+Shah Rukh Khan|44|tras|pr|ce||62,.3||nc6 nt4 se5 of3 cl-3 nl2 li4 bl4
+Audrey Hepburn|8|coque|ce|ca||60||ot6 oa3 se8 zi5 ma5 cl2 qa-3 nl-2 ls2 li2 bt4
+Marilyn Monroe|6|cachos_curtos|pl|az||||pi1 ls4 li6 bt9 bo3 ot1 pa4 og2 sr6 na2
+Charlie Chaplin|6|cacheado_curto|pr|ac|bigodinho|40,1.6||ot3 se3 cl-1 bl2 nl-1
+Fernanda Montenegro|16|pixie|ce|ce||52,1.2||nc4 nl1 ls-4 li-3 of4 zi3 cl-1 sr3
+Wagner Moura|30|lado|ce|ca|rala|46,.8||se4 of2 nc3 nl2 cl1 li2 qa2
+Gong Yoo|18|franja_k|pr|ce||58,.6||pa-5 zi4 qa3 cl-3 nc3 ls1 li3 ot-1
+Christopher Lee|10|lambido|pr|ce||50,1.1|58,.5|cl-6 qa7 nc6 nl-2 of5 se3 sr4 ls-4

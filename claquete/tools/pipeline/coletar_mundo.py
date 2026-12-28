@@ -6,9 +6,9 @@ build/coleta. O montar.py junta tudo em data/mundo.
 
   python3 tools/pipeline/coletar_mundo.py [etapa ...]     etapas: gente filmes series mais_gente premios notas extras titulos guardar (padrão: todas)
 """
-import json, sys, time
+import json, re, sys, time
 from collections import defaultdict
-from rede import RAIZ, Recusado, em_lotes, sparql
+from rede import RAIZ, Recusado, api, em_lotes, sparql
 
 SAIDA = RAIZ / "build" / "coleta"
 # Quantos atores por país (cidadania). O que não está aqui usa PADRAO. A soma global ainda pega todo nome muito conhecido.
@@ -276,8 +276,30 @@ def etapa_titulos():
     fora = {}
     for l in em_lotes([f["id"] for n in ("filmes", "series") for f in ler(n)], """SELECT ?f ?br ?w WHERE { VALUES ?f { $IDS } OPTIONAL { ?f rdfs:label ?br FILTER(LANG(?br)="pt-br") }
       OPTIONAL { ?a schema:about ?f; schema:isPartOf <https://pt.wikipedia.org/>; schema:name ?w } FILTER(BOUND(?br) || BOUND(?w)) }""", 350, "títulos"):
-        fora[l["f"]] = [l.get("br", ""), l.get("w", "")]
+        fora[l["f"]] = [l.get("br", ""), l.get("w", ""), ""]
+    # A ficha do artigo guarda o nome com que o filme passou no Brasil.
+    por = {v[1]: q for q, v in fora.items() if v[1]}
+    nomes = sorted(por)
+    for i in range(0, len(nomes), 50):
+        r = api("https://pt.wikipedia.org/w/api.php", action="query", prop="revisions", rvprop="content", rvslots="main", rvsection="0", titles="|".join(nomes[i:i + 50]))
+        for pg in r.get("query", {}).get("pages", []):
+            if pg.get("title") not in por or "revisions" not in pg:
+                continue
+            m = re.search(r"\|\s*t[íi]tulo[ _-]*(?:br|brasil)\s*=[ \t]*([^\n]+)", pg["revisions"][0]["slots"]["main"]["content"], re.I)
+            if m:
+                fora[por[pg["title"]]][2] = limpo(m.group(1))
+        if i % 2000 == 0:
+            print(f"  fichas: {i}/{len(nomes)}", flush=True)
     gravar("titulos", fora)
+
+
+def limpo(t):
+    """Tira a marcação da Wikipédia e fica com o primeiro nome."""
+    t = re.sub(r"<ref.*", "", t)
+    t = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", t)
+    t = re.split(r"<br|\{\{|\|", re.sub(r"\{\{(?:lang|langx|lang-\w+|nowrap|nobr|small)\|(?:\w\w\|)?([^}|]*)\}\}", r"\1", t))[0]
+    t = re.sub(r"</?\w+[^>]*>|'{2,}|&nbsp;", " ", t)
+    return re.sub(r"\s+", " ", re.sub(r"\((?:Brasil|BR|TV|DVD|cinemas?|Netflix)[^)]*\)", "", t, flags=re.I)).strip(" .;,\"“”")
 
 
 def etapa_guardar():

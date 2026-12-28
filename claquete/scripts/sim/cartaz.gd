@@ -37,7 +37,7 @@ static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 	d.ficha.append(["produção", m.estudio.nome])
 	d.ficha = d.ficha.filter(func(x): return x[1] != "")
 	for p in f.premios:
-		if d.selos.size() < 3: d.selos.append("%s|%s|%d" % [p.get("nome", "Melhor filme"), p.get("cer", ""), int(p.get("ano", d.ano))])
+		if d.selos.size() < 3: d.selos.append("%s|%s|%d" % [Banco.categorias.get(p[1], "Melhor filme"), p[0], int(p[2])])
 	d.estreia = "%s nos cinemas" % String(m.data_txt(f.data)).left(-8) if f.data >= 0 and f.lancado < 0 else ("Em cartaz" if f.fase == "cartaz" else "Em breve")
 	return d
 

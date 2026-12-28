@@ -18,6 +18,7 @@ var novatos := {}      ## pessoas fictícias que renovam o mercado
 var filmes := {}       ## filmes do jogador
 var series := {}
 var gerados := {}      ## ano -> filmes concorrentes inventados (2027 em diante)
+var tv := {}           ## ano -> séries inventadas da safra (2027 em diante)
 var alterados := {}    ## filme real -> o que a partida mudou nele
 var roteiros := []
 var titulos := {}
@@ -42,7 +43,7 @@ var _obras := {}       ## cache de obras no formato comum
 
 
 func _campos() -> Array:
-	return ["ano0", "semana", "contador", "estudio", "vivos", "novatos", "filmes", "series", "gerados", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
+	return ["ano0", "semana", "contador", "estudio", "vivos", "novatos", "filmes", "series", "gerados", "tv", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
 		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "fim"]
 
 
@@ -62,6 +63,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	for g in Banco.generos: m.demanda[g] = Banco.entre(Banco.generos[g].moda, m.ano0) * m.rng.randf_range(0.92, 1.08)
 	Rivais.gerar_ano(m, m.ano0)
 	Rivais.gerar_ano(m, m.ano0 + 1)
+	Series.gerar_ano(m, m.ano0)
 	m._renovar_roteiros()
 	m._novas_metas()
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
@@ -283,6 +285,9 @@ func obra(id: String) -> Dictionary:
 		return {}
 	for a in gerados:
 		for g in gerados[a]:
+			if g.id == id: return g
+	for a in tv:
+		for g in tv[a]:
 			if g.id == id: return g
 	return {}
 
@@ -807,7 +812,9 @@ func _virada_de_ano() -> void:
 	estudio.prestigio -= maxf(0.0, estudio.prestigio - 25.0) * 0.045   # a memória do público é curta
 	_fechar_anuario(a - 1)
 	Rivais.gerar_ano(self, a + 1)
+	Series.gerar_ano(self, a)
 	gerados.erase(a - 12)
+	tv.erase(a - 16)
 	for id in vivos:
 		var e: Dictionary = vivos[id]
 		e.df *= 0.94
