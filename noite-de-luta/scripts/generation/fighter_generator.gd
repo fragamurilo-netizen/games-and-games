@@ -216,6 +216,7 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	Persona.make(f, rng, String(origin["c"]))
 	# Moral de partida: perto do meio, fixa pelo rosto (não gasta o sorteio do mundo).
 	f.morale = 50.0 + float(absi(hash([f.face_seed, "moral"])) % 19)
+	f.look["ink_age"] = age
 	VisualIdentity.assign(w, f)
 	if not w.has_meta(&"assembling_roster") and (generated or w.has_meta(&"origin")):
 		preload("res://scripts/generation/portrait_cast.gd").assign(w,f)

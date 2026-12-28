@@ -359,6 +359,10 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	for fd: Dictionary in d.get("fighters", []):
 		var f := Fighter.from_dict(fd)
 		w.fighters[f.id] = f
+		# Antes da 4.2, a idade atual decidia a tatuagem. Fixar exatamente
+		# a que o save antigo exibiria hoje, antes de avançar o calendário.
+		if not f.look.has("ink_age"):
+			f.look["ink_age"] = w.age_of(f)
 		if not f.look.has("ms"):
 			# Save de antes do físico: sorteia o físico uma vez, fixo pelo id.
 			var pr := RandomNumberGenerator.new()

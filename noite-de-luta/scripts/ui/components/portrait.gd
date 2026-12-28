@@ -112,6 +112,7 @@ static func for_slug(key: String, px: int, scale_k: float, full := false) -> Por
 const PHOTO_SHADER := "
 uniform bool photograph = false;
 uniform bool studio = false;
+uniform float list_focus = 0.0;
 // Trabalha com alfa pré-multiplicado. O contraste adicional se limita à
 // luminância e ao interior opaco, sem acender as bordas do cabelo.
 vec3 develop(vec2 uv, vec4 pixel, vec4 avg) {
@@ -150,16 +151,22 @@ void vertex() {
 ## o aceita como argumento de sampler2D, então ambos os recortes leem aqui.
 const PHOTO_PIXEL := "
 	vec2 pixel_size = fwidth(UV);
+	// Só no quadro pequeno de lista. Preservar a folga sobre o cabelo
+	// e deixar a moldura no UV original, inclusive nas laterais.
+	float inset = list_focus * smoothstep(0.007, 0.018, pixel_size.y);
+	vec2 anchor = vec2(0.5, 0.017);
+	vec2 sample_uv = anchor + (UV - anchor) * (1.0 - 0.202 * inset);
+	pixel_size *= 1.0 - 0.202 * inset;
 	vec2 scale = pixel_size / TEXTURE_PIXEL_SIZE;
 	vec4 t;
 	// Quatro amostras bilineares ao reduzir o busto para ícones pequenos.
 	if (max(scale.x, scale.y) < 1.17) {
-		t = texture(TEXTURE, UV);
+		t = texture(TEXTURE, sample_uv);
 	} else {
 		vec2 offset = TEXTURE_PIXEL_SIZE * 0.253 * sqrt(max(scale * scale - 1.0, vec2(0.0)));
 		vec2 cross_axis = vec2(offset.x, -offset.y);
-		t = 0.25 * (texture(TEXTURE, UV + offset) + texture(TEXTURE, UV - offset)
-			+ texture(TEXTURE, UV + cross_axis) + texture(TEXTURE, UV - cross_axis));
+		t = 0.25 * (texture(TEXTURE, sample_uv + offset) + texture(TEXTURE, sample_uv - offset)
+			+ texture(TEXTURE, sample_uv + cross_axis) + texture(TEXTURE, sample_uv - cross_axis));
 	}
 	t.rgb = min(t.rgb, vec3(t.a));
 	if (t.a > 0.004) {
@@ -167,11 +174,11 @@ const PHOTO_PIXEL := "
 			vec2 kernel = max(TEXTURE_PIXEL_SIZE, pixel_size * 0.92);
 			vec2 dx = vec2(kernel.x, 0.0);
 			vec2 dy = vec2(0.0, kernel.y);
-			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx)
-				+ texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
-			t.rgb = develop(UV, t, avg);
+			vec4 avg = 0.25 * (texture(TEXTURE, sample_uv + dx) + texture(TEXTURE, sample_uv - dx)
+				+ texture(TEXTURE, sample_uv + dy) + texture(TEXTURE, sample_uv - dy));
+			t.rgb = develop(sample_uv, t, avg);
 		} else {
-			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
+			t.rgb = grade(t.rgb / t.a * falloff(sample_uv)) * t.a;
 		}
 	}
 "
@@ -240,6 +247,7 @@ static var _mat_pose: ShaderMaterial
 static var _mat_cut: ShaderMaterial
 static var _studio_cut: ShaderMaterial
 static var _studio_tile: ShaderMaterial
+static var _list_tile: ShaderMaterial
 static var _blank: Texture2D
 
 ## Cor do fundo. Transparente = o tom neutro do tema.
@@ -249,13 +257,21 @@ var tone := Color(0, 0, 0, 0):
 		queue_redraw()
 var cutout := false:
 	set(v):
+		if cutout == v:
+			return
 		cutout = v
+		if _asked and _fiction():
+			_ask()
 		_pick_material()
 		queue_redraw()
 ## Espelha o retrato (o lutador do corner azul olha para a esquerda).
 var flip := false:
 	set(v):
+		if flip == v:
+			return
 		flip = v
+		if _asked and cutout and _fiction():
+			_ask()
 		if _belt != null:
 			_belt.mirror = v != belt_right
 		queue_redraw()
@@ -280,6 +296,7 @@ var belt := false:
 		elif not v and _belt != null:
 			_belt.queue_free()
 			_belt = null
+		_pick_material()
 var _belt: ChampBelt = null
 
 
@@ -340,6 +357,8 @@ static func _prepare() -> void:
 	_studio_tile = _mat_tile.duplicate()
 	_studio_cut.set_shader_parameter(&"studio", true)
 	_studio_tile.set_shader_parameter(&"studio", true)
+	_list_tile = _studio_tile.duplicate()
+	_list_tile.set_shader_parameter(&"list_focus", 1.0)
 	_mat_photo = ShaderMaterial.new()
 	_mat_photo.shader = a
 	_mat_photo.set_shader_parameter(&"photograph", true)
@@ -365,7 +384,7 @@ func _pick_material() -> void:
 	if photo:
 		material = _mat_pose if cutout else _mat_photo
 	elif _tex != null and _spec.get("studio", false):
-		material = _studio_cut if cutout else _studio_tile
+		material = _studio_cut if cutout else (_list_tile if _fiction() and not belt else _studio_tile)
 	else:
 		material = _mat_cut if cutout else (_mat_tile if _tex != null else _mat_empty)
 
@@ -411,6 +430,10 @@ func _exit_tree() -> void:
 	_asked = false
 
 
+func _fiction() -> bool:
+	return _spec.get("procedural", false) and not _spec.get("roster", false) and not _spec.has("photo") and not _spec.has("scan")
+
+
 func _ask() -> void:
 	if _asked and not _real:
 		Portraits.release(_key, self)
@@ -418,6 +441,9 @@ func _ask() -> void:
 	# Com o corte fechado, pede o retrato guardado maior (senão o rosto ampliado fica borrado).
 	var px := int(_px * zoom) if cutout and not _spec.get("studio", false) else _px
 	var spec := _spec
+	if cutout and _fiction() and _px >= 96:
+		spec = _spec.duplicate()
+		spec["press_side"] = -1 if flip else 1
 	if bust and cutout and _spec.has("photo"):
 		spec = _spec.duplicate()
 		spec.photo = String(spec.photo) + ("#pose" if ranking_pose else "#bust")
@@ -492,7 +518,9 @@ func _draw() -> void:
 	if s <= 2.0:
 		return
 	var r := Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s))
-	if flip:
+	# O elenco fictício vira a cabeça na malha. A tatuagem, o lado da
+	# cicatriz e a inscrição do uniforme permanecem na posição original.
+	if flip and not _fiction():
 		r = Rect2(r.position, Vector2(-s, s))
 	if cutout:
 		if _tex != null:

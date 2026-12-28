@@ -26,6 +26,18 @@ const CONTRACT := 4
 ## A partir daqui há revisão mesmo com lutas restantes.
 const CUT_STREAK := 3
 
+## Recortes das regras em data/world/competicoes_reais.json, campos
+## regras.extra e fontes de pfl e roadfc. A proibição antiga da PFL
+## refere-se à temporada regular, não a todos os eventos de 2024.
+## Cada opção altera só as cotoveladas, sem atribuir uma data de adoção
+## universal às mudanças da ABC nem inferir um perfil pelo ano do save.
+const ELBOW_PROFILES := {
+	"pfl_regular_2024": {"name": "PFL 2024 · Regular", "elbows": false},
+	"pfl_2025": {"name": "PFL 2025", "elbows": true},
+	"roadfc_071": {"name": "ROAD FC 071", "elbows": false},
+	"roadfc_072": {"name": "ROAD FC 072", "elbows": true},
+}
+
 const RULES := {
 	"unificadas": {"name": "Regras unificadas", "cage": true, "elbows": true, "ground_knees": false, "judging": "round", "weigh": "vespera"},
 	"asiaticas": {"name": "Regras asiáticas", "cage": false, "elbows": true, "ground_knees": true, "judging": "luta", "weigh": "hidratacao"},
@@ -490,6 +502,10 @@ static func rules(w: GameWorld, ev: FightEvent) -> Dictionary:
 				r["cage"] = not ring_one
 				r["circle"] = not ring_one
 				r["stage"] = "ringue" if ring_one else "circular"
+	if ev != null and not ev.elbow_profile.is_empty() and ELBOW_PROFILES.has(ev.elbow_profile):
+		var profile: Dictionary = ELBOW_PROFILES[ev.elbow_profile]
+		r["elbows"] = profile.elbows
+		r["elbow_profile"] = ev.elbow_profile
 	return r
 
 
@@ -529,7 +545,10 @@ static func fit_rounds(w: GameWorld, b: Bout) -> void:
 static func rules_lines(r: Dictionary) -> Array:
 	var out: Array = []
 	out.append(RealOrgs.stage_name(r))
-	out.append("Cotoveladas liberadas" if bool(r.get("elbows", true)) else "Sem cotoveladas")
+	var elbows := "Cotoveladas liberadas" if bool(r.get("elbows", true)) else "Sem cotoveladas"
+	if ELBOW_PROFILES.has(r.get("elbow_profile", "")):
+		elbows += " · " + String(ELBOW_PROFILES[r.elbow_profile].name)
+	out.append(elbows)
 	if bool(r.get("ground_knees", false)):
 		out.append("Joelhada na cabeça permitida no chão")
 	else:

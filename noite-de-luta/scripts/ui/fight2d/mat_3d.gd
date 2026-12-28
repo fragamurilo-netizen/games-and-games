@@ -598,6 +598,21 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	if _ease[0] != null and _ease_age < EASE_S:
 		for i in 2:
 			bodies[i] = (_ease[i] as Stance).mixed(bodies[i], smoothstep(0.0, 1.0, _ease_age / EASE_S))
+	if _key == "" and type in SHIFTS:
+		# A cabeça acompanha primeiro a rotação do peito. No meio da
+		# raspagem, quem troca de lado ainda não está inteiramente por cima.
+		var upper: Stance = bodies[_top]
+		var high := _trunk(_top,upper)
+		var low := _trunk(1 - _top,bodies[1 - _top])
+		var apart := high[HEAD] - low[HEAD]
+		var need := 0.45 * (_build[0].u + _build[1].u) - apart.length()
+		if need > 0.0 and not apart.is_zero_approx():
+			var trunk := high[NECK] - high[HIP]
+			var target := trunk + apart.normalized() * minf(need,0.23 * _build[_top].u)
+			var tilt := Quaternion(trunk.normalized(),target.normalized())
+			upper.che = tilt * upper.che
+			upper.pel = tilt * upper.pel
+			upper.head = tilt * upper.head
 	_last = [bodies[0], bodies[1]]
 	for i in 2:
 		var pts := _bones(i, bodies[i], blow if int(blow.get("side", -1)) == i else {})
@@ -606,6 +621,37 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		gaze[i] = Basis(b.head).x
 		spine[i] = [Basis(b.pel).y, Basis(b.che).y]
 		open[i] = Vector2(b.open[0], b.open[1])
+	if _key == "" and type in SHIFTS:
+		_clear_heads()
+
+
+## Na troca de controle, os dois podem passar pela mesma altura
+## mesmo com o ombro apoiado fora do rosto. Dividir a correção no
+## plano tangente de cada pescoço, preservando comprimento e apoios.
+func _clear_heads() -> void:
+	var first: PackedVector3Array = shown[0]
+	var second: PackedVector3Array = shown[1]
+	var delta := first[HEAD] - second[HEAD]
+	var gap := LooseBody.RADIUS[HEAD] * (_build[0].u + _build[1].u) - delta.length()
+	if gap <= 0.0 or delta.is_zero_approx():
+		return
+	var normal := delta.normalized()
+	var a := first[HEAD] - first[NECK]
+	var b := second[HEAD] - second[NECK]
+	if a.is_zero_approx() or b.is_zero_approx():
+		return
+	var slide_a := normal.slide(a.normalized())
+	var slide_b := -normal.slide(b.normalized())
+	var amount := gap / maxf(0.25, slide_a.length_squared() + slide_b.length_squared())
+	for i in 2:
+		var joints: PackedVector3Array = shown[i]
+		var neck := a if i == 0 else b
+		var move := (slide_a if i == 0 else slide_b) * amount
+		var new_dir := (neck + move.limit_length(0.31 * neck.length())).normalized()
+		var next := joints[NECK] + new_dir * neck.length()
+		if next.y >= LooseBody.RADIUS[HEAD] * _build[i].u:
+			joints[HEAD] = next
+			gaze[i] = Quaternion(neck.normalized(), new_dir) * gaze[i]
 
 
 ## Controle lateral das costas. A mão do defensor segue o antebraço
@@ -841,16 +887,28 @@ func _struggle(brain: FightStage2D, t: float) -> Array:
 		var regrip := Vector2(_shove(t, 1.9, s), _shove(t, 2.6, s + 0.41)) * fresh
 		out[i] = [hip, chest, head, regrip]
 	# Por baixo ele empurra o quadril; por cima o outro acompanha e devolve o peso.
-	var push := _shove(t, 2.3, 0.37 + 0.11 * float(_salt % 7)) * (1.0 - 0.5 * _tired(brain, bot)) * (1.0 - 0.4 * maxf(0.0, edge))
+	# Manter o mesmo lado até o fim da ponte. A fase é a da própria
+	# impulsão, inclusive no primeiro movimento depois da queda.
+	var offset := 0.37 + 0.11 * float(_salt % 7)
+	var push := _shove(t, 2.3, offset) * (1.0 - 0.5 * _tired(brain, bot)) * (1.0 - 0.4 * maxf(0.0, edge))
 	var press := _shove(t, 2.9, 0.81) * (1.0 - 0.5 * _tired(brain, _top)) * (1.0 + 0.4 * maxf(0.0, edge))
-	var side := 1.0 if fposmod(floorf(t / 2.3), 2.0) < 1.0 else -1.0
+	var side := 1.0 if fposmod(floorf(t / 2.3 + offset), 2.0) < 1.0 else -1.0
 	var u := _build[bot].u
 	out[bot][0] += Vector3(-0.05, 0.16, 0.12 * side) * push * u
 	out[bot][1] += Vector3(0.14 * side, 0.0, 0.06) * push
 	out[_top][0] += Vector3(0.02, 0.13, 0.07 * side) * push * u + Vector3(0.07, -0.05, 0.0) * press * u
 	out[_top][1] += Vector3(0.05 * side, 0.03 * side, -0.05) * push + Vector3(0.0, 0.0, -0.07) * press
 	out[_top][2] += Vector3(0.0, 0.0, -0.10) * press
-	if _g == "guarda" and _key == "":
+	if _key == "" and _g in ["guarda","meia","montada","lateral"]:
+		# Quem precisa postar para resistir à ponte conserva a pegada
+		# do lado carregado. Junto à grade a fuga usa mais ponte e menos
+		# deslocamento lateral, sem deslocar o par para fora da lona.
+		var brace := push * (1.0 - 0.33 * _tired(brain, _top))
+		var support := 0 if side > 0.0 else 1
+		out[_top][3][support] *= 1.0 - brace
+		if brain.st.cage:
+			out[bot][0] += Vector3(0.0, 0.036, -0.079 * side) * u * push
+			out[_top][0] += Vector3(0.0, 0.027, -0.051 * side) * u * push
 		# Descarregar uma mão de cada vez. A bacia passa para o outro
 		# joelho antes da troca. O ombro acompanha e a mão livre procura
 		# uma nova pegada. A perna oposta resiste à ponte.
@@ -860,7 +918,8 @@ func _struggle(brain: FightStage2D, t: float) -> Array:
 		var lead := 2.1 * float(_top) + 0.7
 		var first := _shove(t+0.105, 1.9, lead)
 		var other := _shove(t+0.105, 2.6, lead+0.41) * (1.0 - smoothstep(0., .34, first))
-		var change := (other-first) * (1.0 - 0.45 * _tired(brain, _top))
+		var shift := 1.0 if _g == "guarda" else (0.65 if _g == "meia" else 0.46)
+		var change := (other-first) * shift * (1.0 - 0.45 * _tired(brain, _top))
 		out[_top][0] += Vector3(0.054*press, -0.065*absf(change), 0.15*change) * _build[_top].u
 		out[_top][1] += Vector3(0.106*change, 0.108*(grip.y-grip.x), -0.041*press)
 		out[bot][0] += Vector3(-0.086*push,0.,-0.11*change)*u

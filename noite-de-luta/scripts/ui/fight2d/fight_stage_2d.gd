@@ -4992,7 +4992,7 @@ func _withdraw_hand(rig: Rig2D, limb: String, shoulder: Vector2, unit: float, k:
 	var rebound := clampf(float(_act.b.get("recoil", 0.12)), 0.0, 0.56)
 	var fatigue := float(_strain[_act.side])
 	var elapsed := q * (1.0 + rebound * 0.32 + (0.16 if stopped else 0.0) - fatigue * 0.14)
-	var release := smoothstep(0.012, 0.48 if jab else (0.655 if sweep or overhead else 0.58), elapsed)
+	var release := smoothstep(0.012, 0.55 if jab else (0.655 if sweep or overhead else 0.58), elapsed)
 	var start: Vector2 = _act.punch_start
 	# A mão de trás volta protegendo a bochecha. A da frente fica
 	# mais longe do rosto, em posição de medir outra vez a distância.
@@ -5274,7 +5274,14 @@ func _fit_strike(it: Dictionary) -> void:
 		var pivot := minf(-shift.y * (0.92 if jumping else 0.52), (0.58 if jumping else 0.18) * w)
 		r.pose["y"] = float(r.pose.get("y", 0.0)) + pivot
 	if part == "l" and it.get("k") in KICKS and it.k != "chute_frontal_salto":
-		r.pose["step_lift"] = 0.0
+		# Para alcançar a têmpora de um adversário mais alto, o apoio
+		# gira sobre o antepé. Aliviar só parte da carga do calcanhar
+		# evita que a solução da base arraste a bacia para baixo.
+		var pivot := 0.0
+		if gr[3] in ["head", "belly"] and bool(_act.b.get("hit", false)) and not teep:
+			var lift := smoothstep(0.025, 0.105, float(jd.U) / float(j.U) - 1.0)
+			pivot = (0.093 if gr[3] == "head" else 0.042) * lift * w * w
+		r.pose["step_lift"] = pivot
 		r.pose["y"] = minf(float(r.pose.get("y", 0)), 0.11)
 	if part == "k" and not ground and it.get("k") != "joelhada_voadora":
 		r.pose["step_lift"] = 0.0
@@ -6562,6 +6569,15 @@ func _floor_motion(out: Array) -> void:
 func _rise_motion(out: Array) -> void:
 	var p := clampf(float(_act.p), 0.0, 1.0)
 	var top := clampi(int(_prev.get("top", 0)), 0, 1)
+	# A saída não pode transportar a dupla do centro à grade.
+	# Abrir a distância em torno da posição real da queda. Só após a
+	# subida os passos livres levam os dois ao próximo alvo de arena.
+	var origin := 0.5 * (float(_act.from_rise[0][1]) + float(_act.from_rise[1][1]))
+	var gap := 0.5 * (float(out[1][1]) - float(out[1][0]))
+	var edge := maxf(0.0, bounds - 1.58 - absf(gap))
+	var center := clampf(0.5 * (float(out[1][0]) + float(out[1][1])), origin - 0.84, origin + 0.84)
+	center = clampf(center, -edge, edge)
+	out[1] = [center - gap, center + gap]
 	_act.rise_to = [(out[1] as Array).duplicate(), (out[2] as Array).duplicate()]
 	for i in 2:
 		var source: Array = _act.from_rise[i]
@@ -7199,7 +7215,7 @@ func _idle_gap(dist: int) -> float:
 	var step := clampi(dist, 0, 2)
 	var gap: float = GAP[step]
 	if spatial_view and not boxing:
-		gap += [1.15, 1.05, 0.85][step]
+		gap += [1.02, 0.89, 0.74][step]
 	return gap
 
 
@@ -7259,9 +7275,9 @@ func _advance_burst(i: int, r: Rig2D, target: float, dt: float) -> float:
 	var power := clampf((1.0 - 0.22 * float(_strain[i]) - 0.20 * r.leg_dmg) / r.inertia, 0.55, 1.12)
 	var velocity := float(_stride_speed[i])
 	var gap := target - r.px
-	var brake := 46.0 * power
+	var brake := 52.0 * power
 	var cap := (7.6 if gap * r.dir > 0.0 else 6.6) * sqrt(power)
-	var limit := minf(cap, sqrt(2.0 * brake * 0.7 * absf(gap)))
+	var limit := minf(cap, sqrt(2.0 * brake * 0.55 * absf(gap)))
 	var goal := clampf(gap * 9.0, -limit, limit)
 	var accel := brake if absf(goal) < absf(velocity) or goal * velocity < 0.0 else 42.0 * power
 	var next := move_toward(velocity, goal, dt * accel)
@@ -10013,6 +10029,11 @@ func _clinch_pressure(p: Dictionary, r: Rig2D, i: int, owner: int, wall: bool, t
 	var lead := r.lead() + "l"
 	var rotation := 1.0 if (rigs[owner] as Rig2D).lead() == "n" else -1.0
 	var amplitude := 0.83 + 0.17 * absf(_tie_edge)
+	# O mais alto dobra os joelhos para manter o ombro na mesma
+	# linha da pegada. Na nuca quer a alavanca e desce menos.
+	var height_gap := r.height_k - (rigs[1 - i] as Rig2D).height_k
+	var level := smoothstep(0.018, 0.14, height_gap) * (0.48 if high and acting else 1.0)
+	_add(p, {"crouch":0.21, lead+"_k":7.0, back+"_k":6.0, "torso":3.5, "head":-3.0}, level * (0.68 + 0.32*w.x))
 	if acting:
 		_add(p, {"crouch":0.12, back+"_k":8.0, lead+"_h":4.0, "torso":3.6, "head":-5.0}, w.x)
 		# Na dupla pegada da nuca, abre a distância do quadril para

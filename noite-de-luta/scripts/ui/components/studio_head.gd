@@ -58,6 +58,7 @@ func build(px: int) -> void:
 	m.set_shader_parameter(&"tint_lips", Bank.tone_of(p.w))
 	for key: String in ["pigment", "iris", "hair", "hair_mean", "beard", "brow_tone", "lip_color", "fuzz", "marks", "scar_track", "optics", "key_light", "lids", "healing"]:
 		m.set_shader_parameter(key, params[key])
+	m.set_shader_parameter(&"eye_focus", params.get("eye_focus", Vector2.ZERO))
 	material = m
 	_points.resize(shape.size())
 	_uv.resize(shape.size())

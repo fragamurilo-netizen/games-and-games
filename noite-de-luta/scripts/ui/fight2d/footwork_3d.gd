@@ -275,13 +275,15 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		var lead := velocity.z < 0.0 if side else velocity.x > 0.0
 		var first := 1 if lead else 0
 		var speed := velocity.length()
-		var best := 0.063
+		# A mudança de peso cabe entre os apoios. Só abrir nova passada
+		# quando a base não comporta a projeção do próximo deslocamento.
+		var best := lerpf(0.135, 0.094, smoothstep(0.2, 1.2, speed))
 		for i in 2:
 			var toe: Vector3 = toes[i]
 			toe.y = move_toward(toe.y, 0.0, legs * dt * 1.65)
 			toes[i] = toe
 			var delta := _stance[i] - inv * (toe - root) / legs
-			var ahead := delta + velocity * 0.095
+			var ahead := delta + velocity * 0.075
 			var score := ahead.length()
 			if i == _gather:
 				score *= 1.45
@@ -294,7 +296,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 			_swing = -1
 			return Vector3.ZERO
 		var closing := _swing == _gather
-		_duration = lerpf(0.196, 0.128, smoothstep(0.12, 1.35, speed)) / clampf(tempo, 0.86, 1.16)
+		_duration = lerpf(0.253, 0.146, smoothstep(0.12, 1.35, speed)) / clampf(tempo, 0.86, 1.16)
 		if closing:
 			_duration *= 0.88
 		_phase = 0.0
@@ -328,7 +330,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 	# O quadril baixa e fica sobre a perna carregada durante o voo.
 	var load := (inv * (pivot - root) / legs).limit_length(0.42)
 	load.y = -0.12
-	return load * (0.14 * arc * arc)
+	return load * (0.105 * arc * arc)
 
 
 ## Segundos até o pé i pousar na gravação.

@@ -528,6 +528,20 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		"garment": _rgb(spec.get("gear", Color("16161a"))), "trim": _rgb(spec.get("trim", Color("b52735"))),
 		"landmarks": morphology.landmarks, "physique": Vector4(mass, muscle, dna.cuts, fat),
 	}
+	# Apenas na composição de fictícios. A leve rotação usa a profundidade
+	# da malha. A íris acompanha o olhar em direção ao outro canto do cartaz.
+	if not roster and scan.is_empty():
+		var side := clampi(int(spec.get("press_side", 0)), -1, 1)
+		var gaze := -0.023 * float(params.pose.x)
+		if side != 0:
+			params.pose = Vector2(0.143 * side + params.pose.x * 0.34, params.pose.y * 0.75)
+			params.key_light.x += side * 0.16
+			gaze = side * 0.0062
+		params["eye_focus"] = Vector2(gaze, 1.0)
+		# Máquina baixa tem uma faixa de pigmento contínua. A opção
+		# raspada rente continua mostrando a pele entre os fios.
+		if cap < 0 and cut.get("tx", "") == "dots" and not cut.has("stubble"):
+			params.fuzz.x = lerpf(0.82, 0.96, smoothstep(0.53, 0.93, float(cut.get("op", 0.6))))
 	params["body"] = Bodies.recipe(person, f, look, params, age)
 	# O pescoço da cabeça vai ao encontro do pescoço do corpo escolhido.
 	if not params.body.is_empty():

@@ -1,5 +1,7 @@
 class_name InboxKit
 extends RefCounted
+const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
+
 ## Peças da caixa de entrada: a linha de uma mensagem, o cartão de uma pendência com os botões
 ## de ação, a folha com a mensagem inteira e quem executa cada ação. As regras estão em Inbox.
 
@@ -378,6 +380,8 @@ static func card(w: GameWorld, m: Dictionary, on_change: Callable) -> PanelConta
 		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.add_child(done)
 	else:
+		if m.act == "offer":
+			OfferPreview.append_to(c, w, _offer(w, _arg_id(m)), true)
 		for b: Dictionary in buttons(w, m, on_change):
 			var cb: Callable = b["cb"]
 			var main := String(b["style"]) == "PrimaryButton"
@@ -454,6 +458,8 @@ static func decide_card(w: GameWorld, m: Dictionary, on_change: Callable) -> Pan
 	var go: Callable = (func(): run(w, m, on_change)) if String(m["act"]) != "none" else Callable()
 	c.add_child(UIKit.tap_row(h, go, "RowPanel") if go.is_valid() else h)
 	if not btns.is_empty():
+		if m.act == "offer":
+			OfferPreview.append_to(c, w, _offer(w, _arg_id(m)), true)
 		var bar := UIKit.hbox(UITokens.S1)
 		for b: Dictionary in btns:
 			var cb: Callable = b["cb"]

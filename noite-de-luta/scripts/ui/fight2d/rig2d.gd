@@ -370,7 +370,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	# 3.64: a luta usa o mesmo rosto e o mesmo corpo do retrato. Da 3.49 à 3.63 só a pose parada
 	# usava o estudo do atleta, e na luta ele entrava com o rosto sorteado da ficha. As fotos
 	# baixadas continuam fora do boneco: aqui entram só traços, proporções e tatuagens.
-	var model := RealPhotos.model_look(f, w)
+	var model := f.replay_look if not f.replay_look.is_empty() else RealPhotos.model_look(f, w)
 	r.video_motion = w.age_of(f) >= 18 and not (RealPhotos.eligible(f, w) or RealWorld.is_real_fighter(f) or f.vida.has("chave_ligas") or f.vida.has("espelho") or MirrorWorld.is_mirror(w))
 	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
 	if RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty():
@@ -435,7 +435,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.southpaw = f.southpaw
 	# O calção é dele: cores da equipe para quem tem equipe, cores próprias para os outros; o corte
 	# vem da escola (o tailandês curto e de barra larga, a sunga de quem veio da luta agarrada).
-	var kit := Wardrobe.fight_kit(w,f)
+	var kit := f.replay_kit if not f.replay_kit.is_empty() else Wardrobe.fight_kit(w,f)
 	r.shorts = kit.color
 	r.trim = kit.trim
 	r.kit_cut = Wardrobe.CUT_IDS[kit.cut]
@@ -2555,7 +2555,11 @@ func _prep() -> void:
 				var lower := lerpf(upper, 0.94 * frame, 0.49)
 				var volume := lerpf(upper, lower, smoothstep(1.25, 1.62, t))
 				volume *= 1.0 - 0.072 * cuff + 0.029 * bulge
-				volume *= 1.0 + arm_mass * (0.526 + 0.474 * maxf(bulge, cuff))
+				# O volume total do braço já está em arm_scale. Distribuir o
+				# restante pelo ventre sem engrossar a junta uma segunda vez.
+				var arm_bias := 0.043 + 0.044 * smoothstep(-0.34,0.67,build) + 0.027 * span
+				volume *= 1.0 + arm_mass * (0.37 + 0.34 * maxf(bulge, cuff))
+				volume *= 1.0 - arm_bias * (bulge + 0.53 * fore + 0.49 * cuff)
 				k *= lerpf(volume, frame, maxf(0.86 * tendon, wrist))
 				# Acrômio mais achatado e sulco na inserção distal do deltoide.
 				var insertion := smoothstep(0.29, 0.46, t) * (1.0 - smoothstep(0.46, 0.63, t))
@@ -2599,7 +2603,12 @@ func _prep() -> void:
 				# prolonga mais em pernas de inserção baixa.
 				var distal := smoothstep(0.88, 1.27, t) * (1.0 - smoothstep(1.32, 1.64, t))
 				var soleus := smoothstep(2.28, 2.68, t) * (1.0 - smoothstep(2.68, 3.26, t))
-				leg *= 1.0 + leg_mass * (quad + 0.79 * distal + 0.74 * calf)
+				# A junção de vasto e quadríceps somava duas vezes a massa
+				# ao dobrar a perna. Conservar o fêmur, a patela e a barra.
+				var belly_mask := maxf(quad, 0.79 * distal)
+				var bias := 0.037 + 0.032 * smoothstep(-0.34,0.67,build) + 0.015 * span
+				leg *= 1.0 + leg_mass * (belly_mask + 0.62 * calf)
+				leg *= 1.0 - bias * (belly_mask + 0.46 * calf)
 				_leg_p[1][i] *= 1.0 + 0.081 * definition * distal
 				_leg_p[2][i] *= 1.0 + (0.068 + 0.053 * build) * quad - 0.047 * definition * distal
 				_leg_p[2][i] *= 1.0 + (0.07 - 0.046 * span) * soleus - 0.038 * calf
@@ -4053,6 +4062,22 @@ func _joint_fold(t: float, upper: Vector2, lower: Vector2, unit: float) -> void:
 		_cs[i] = (inner if front else outer) - span * ratio
 
 
+## Sombra de contato só sobre o membro distante. Duas cápsulas seguem o
+## cotovelo ou joelho próximo. A penumbra se desfaz ao abrir a guarda ou
+## descruzar as pernas. Reusa as cores da tira, sem desenhar outra malha.
+func _cross_shadow(a: Vector2, joint: Vector2, b: Vector2, radius: float) -> void:
+	var scale := 1.0 / maxf(0.01, radius * radius)
+	for i in _cs.size():
+		var p := _cs[i]
+		var upper := Geometry2D.get_closest_point_to_segment(p, a, joint)
+		var lower := Geometry2D.get_closest_point_to_segment(p, joint, b)
+		var separation := minf(p.distance_squared_to(upper), p.distance_squared_to(lower))
+		var cover := 1.0 - smoothstep(0.048, 1.0, separation * scale)
+		if cover > 0.001:
+			var c := _cl[i]
+			_cl[i] = Color(c.r * (1.0 - 0.26 * cover), c.g * (1.0 - 0.25 * cover), c.b * (1.0 - 0.16 * cover), c.a)
+
+
 func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void:
 	var sh: Vector2 = j[side + "_sh"]
 	var el: Vector2 = j[side + "_el"]
@@ -4117,7 +4142,11 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 				# O feixe posterior acompanha a omoplata. Quando o braço
 				# avança, o deltoide sustenta a curva até a inserção lateral.
 				var rear_cap := smoothstep(-0.211,0.054,t)*(1.0-smoothstep(0.225,0.69,t))
-				var shoulder := Uh*rear_cap*(0.021 + 0.032*definition + 0.009*load_arm)
+				# Ombro recolhido no bloqueio. Ao estender o braço a escápula
+				# acompanha a guarda, sem alterar a posição de contato do punho.
+				var glide := clampf(humerus.x * dir, 0.0, 1.0) * (1.0 - 0.44 * tucked)
+				var shoulder := Uh * rear_cap * (0.012 + 0.022 * definition + 0.008 * load_arm)
+				_cs[i] += rear_cap * Uh * Vector2(dir * 0.044 * glide, -0.029 * (guard_load + glide))
 				_fr[i] += shoulder*0.79
 				_bk[i] += shoulder*(0.94 + 0.21*extended)
 				_cs[i] -= humerus * (0.45*shoulder)
@@ -4190,6 +4219,8 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		if outfit == "":
 			_soften_flesh(0.04,2.36,0.63)
 			_joint_fold(L_UARM,humerus,(wr-el).normalized(),Uh)
+			if not near:
+				_cross_shadow(j.na_sh, j.na_el, j.na_wr, Uh * 0.59 * arm_k)
 	# De cá aparece o lado de fora do braço, de lá o de dentro. O soco gira o antebraço junto.
 	var reach := (el - sh).normalized().dot((wr - el).normalized())
 	_skin_turn = (0.25 + 0.05 * reach) if near else (0.75 - 0.05 * reach)
@@ -5341,6 +5372,8 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 			if not ring:
 				_soften_flesh(1.04,3.02,0.69)
 				_joint_fold(L_THIGH,(kn-hip).normalized(),-kw,Uh)
+				if not near and outfit == "":
+					_cross_shadow(j.hip - off, j.nl_kn, j.nl_an, Uh * 0.74 * leg_k)
 	_skin_turn = 0.22 if near else 0.78
 	_emit(side, dim, 0.32 if near else 0.0, maxf(0.6, Uh * 0.009), 0 if is_ref else 13, -1.0 if is_ref else 5.0)
 	if not is_ref and _ol <= 0.0:

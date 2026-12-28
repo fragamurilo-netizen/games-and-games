@@ -132,11 +132,14 @@ static func review(e: FightEngine, i: int) -> Dictionary:
 	var clincher := maxf(game.get("throws", 0.0), game.get("plum", 0.0)) >= 0.65
 	var grappler := maxf(game.get("ride", 0.0), game.get("chain", 0.0)) > 0.55
 	var response := ""
+	var evidence := ""
 	if st < 0.39 and not chase:
+		evidence = "stamina"
 		response = I18n.t("O ritmo cobrou. Encurte as séries e recupere o fôlego.")
 		p.ritmo = 0
 		p.combinacoes = 0
 	elif b.ctrl >= 54 or b.td >= 2:
+		evidence = "floor"
 		if float(game.get("guard", 0.0)) >= 0.65 and me.a("finalizacao") >= 60 and b.sub_lock == 0:
 			response = I18n.t("Ele passa tempo por cima. Trabalhe as finalizações da guarda.")
 			p.por_baixo = 2
@@ -146,6 +149,7 @@ static func review(e: FightEngine, i: int) -> Dictionary:
 			p.combinacoes = 1
 			p.distancia = 1 if clincher or grappler else 0
 	elif a.td_att >= 3 and a.td == 0:
+		evidence = "stuffed"
 		if grappler or clincher:
 			response = I18n.t("As entradas de longe travaram. Mude para o clinch.")
 			p.distancia = 2
@@ -156,22 +160,27 @@ static func review(e: FightEngine, i: int) -> Dictionary:
 			p.distancia = 1
 			p.alvo = 0
 	elif b.counters >= 3 or (a.sig_att >= 15 and a.sig_land * 4 < a.sig_att):
+		evidence = "counter" if b.counters >= 3 else "miss"
 		response = I18n.t("Ele lê as sequências. Encurte a combinação e espere a resposta.")
 		p.combinacoes = 1
 		p.contra = 1
 		p.postura = 1
 	elif b.legs >= 4 and b.legs > a.legs:
+		evidence = "legs"
 		response = I18n.t("Os chutes baixos estão entrando. Diminua a distância.")
 		p.distancia = 2 if clincher or grappler else 1
 		p.combinacoes = 1
 	elif a.ctrl > 65 and a.sub_lock == 0 and a.dmg <= b.dmg:
+		evidence = "control"
 		response = I18n.t("Só segurar não está rendendo. Produza mais por cima.")
 		p.por_cima = 1 if me.a("finalizacao") > me.a("maos") else 0
 	elif b.sig_land >= a.sig_land + 5 and (grappler or clincher):
+		evidence = "trade"
 		response = I18n.t("A troca favorece o rival. Leve a luta para perto.")
 		p.distancia = 2
 		p.jogo = 2 if grappler else 1
 	elif a.body >= 4 and e.s[1 - i].st < 0.65:
+		evidence = "body"
 		response = I18n.t("Ele perdeu ritmo depois dos golpes no corpo. Insista nesse alvo.")
 		p.alvo = 2
 	elif chase:
@@ -188,4 +197,39 @@ static func review(e: FightEngine, i: int) -> Dictionary:
 		call = I18n.t("O corner vê desvantagem")
 	elif balance < 0:
 		call = I18n.t("O corner vê vantagem")
-	return {"plan":p, "read":call, "tip":response}
+	return {"plan":p, "read":call, "tip":response, "evidence":evidence}
+
+
+## O trecho vem do mesmo sinal que disparou a recomendação. Uma estimativa
+## de placar, por exemplo, não vira um golpe inventado para explicar o plano.
+static func examples(e: FightEngine, side: int, signal_key: String) -> Array[int]:
+	var out: Array[int] = []
+	if signal_key.is_empty():
+		return out
+	for j in range(e.beats.size()-1, -1, -1):
+		var d: Dictionary = e.beats[j]
+		if int(d.r) != e.round_no:
+			break
+		if d.side < 0:
+			continue
+		var mine := int(d.side) == side
+		var strike: bool = d.type in ["golpe", "gnp"]
+		var hit := bool(d.get("hit", false))
+		var found := false
+		match signal_key:
+			"floor": found = d.pos == "chao" and int(d.top) != side
+			"stuffed": found = mine and d.type == "queda" and not d.get("ok", false)
+			"counter": found = not mine and strike and hit and d.get("ctr", false)
+			"miss": found = mine and strike and not hit
+			"legs": found = not mine and hit and d.get("z") == "legs"
+			"body": found = mine and hit and d.get("z") == "body"
+			"control": found = d.pos == "chao" and int(d.top) == side
+			"trade": found = not mine and hit and strike
+			"stamina": found = mine and float(d.stamina[side]) < 0.4
+		if found:
+			if not out.is_empty() and absf(float(e.beats[out.back()].t)-float(d.t)) < 3.0:
+				continue
+			out.append(j)
+			if out.size() == 3:
+				break
+	return out

@@ -1,4 +1,6 @@
 extends BaseScreen
+const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
+
 ## Cinco áreas da carreira individual. A navegação, a simulação, a pesagem e
 ## o motor de luta são os mesmos usados nas demais carreiras.
 const Corner := preload("res://scripts/systems/athlete_corner.gd")
@@ -408,6 +410,7 @@ func _offers(left: VBoxContainer, right: VBoxContainer) -> void:
 				box.add_child(UIKit.kv(row[0],row[1],UIColors.ink(row[2])))
 		box.add_child(UIKit.label("Prazo até %s" % GameWorld.week_short(int(o.expires)),"Small"))
 		if why.is_empty():
+			OfferPreview.append_to(box, _w, o)
 			box.add_child(UIKit.button("Negociar bolsa e data","GhostButton",_terms.bind(o)))
 		var buttons := UIKit.hbox(12)
 		buttons.add_child(UIKit.button("Recusar","GhostButton",func():

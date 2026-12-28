@@ -1,4 +1,6 @@
 extends BaseScreen
+const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
+
 ## Proposta de luta (empresário): quem, onde, quando, quanto, em que lugar do card e quanto a
 ## luta interessa ao público. Dá para aceitar, recusar ou negociar antes: a folha "Negociar"
 ## mostra a força do lutador na mesa, a paciência da organização e a chance de cada pedido
@@ -71,9 +73,8 @@ func refresh() -> void:
 	for r: Array in OfferRead.rows(w, o):
 		if String(r[0]) in ["Chance pelas apostas", "Se vencer", "Se perder", "Plano de carreira"]:
 			stake.add_child(UIKit.kv(String(r[0]), String(r[1]), r[2]))
-	var lot := OfferRead.siblings(w, o)
-	if lot.size() >= 2:
-		stake.add_child(UIKit.colored("Um de %d caminhos: aceitar este recusa os outros." % lot.size(), UIColors.MUTED, "Small", true))
+	if why.is_empty():
+		OfferPreview.append_to(stake, w, o)
 	c.add_child(UIKit.card_panel(stake))
 	var money := UIKit.card("Card", UITokens.S1)
 	money.add_child(UIKit.label("Bolsa", "Section"))
@@ -87,8 +88,6 @@ func refresh() -> void:
 	# Quanto de camp dá para fazer até lá (o camp completo são oito semanas).
 	var camp_w := clampi(int(o["week"]) - w.week, 0, Camp.WEEKS)
 	money.add_child(UIKit.kv("Tempo de camp", "%s de %d" % [Fmt.plural(camp_w, "semana", "semanas"), Camp.WEEKS], UIColors.ORANGE if camp_w <= 3 else UIColors.TEXT))
-	if camp_w <= 3:
-		money.add_child(UIKit.label("Luta em cima da hora: %s chega com pouco camp." % f.short_name(), "Small", true))
 	var asked: Array = o.get("asked", [])
 	if not asked.is_empty():
 		var names := {"bolsa": "o valor", "formato": "o formato da bolsa", "data": "a data", "card": "o lugar no card"}

@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 105
+const VERSION := 106
 const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
 const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -234,6 +234,8 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 		String(spec.get("photo", ""))])
 	if ver >= 79 and spec.get("procedural", false):
 		base = hash([base, "estudio"])
+		if ver >= 106 and spec.has("press_side"):
+			base = hash([base, "cartaz", int(spec.press_side)])
 		if ver >= 90 and spec.get("roster", false):
 			base = hash([base, "elenco"])
 		if ver >= 100 and spec.has("scan"):

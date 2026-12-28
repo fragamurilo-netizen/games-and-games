@@ -61,6 +61,9 @@ var face_seed: int = 0
 var look: Dictionary = {}
 ## Visual de antes da primeira edição no editor (tela "look"), para o botão Original. Vazio = nunca editado.
 var look0: Dictionary = {}
+## Só cópias temporárias da reprise. Nunca entram na ficha nem no save do atleta.
+var replay_look: Dictionary = {}
+var replay_kit: Dictionary = {}
 var birth_year: int = 2000
 var birth_month: int = 1
 var height_cm: int = 178

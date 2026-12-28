@@ -2569,14 +2569,14 @@ const LIVE := {
 	"pegada": {"fov": 23.0, "pitch": 3.6, "fill": 0.90, "side": 0.28, "hold": 4.4, "hand": 0.9},
 }
 ## Uma transmissão volta sempre para a câmera principal. O plano do ombro e a grua são tempero.
-const ROTATION := ["lateral", "aberto", "fechado", "aberto", "ombro", "aberto", "lateral", "grua", "aberto", "fechado"]
+const ROTATION := ["lateral", "aberto", "fechado", "aberto", "lateral", "aberto", "grua", "aberto"]
 ## Dois planos seguidos precisam de ângulos bem diferentes; com menos que isto o corte parece um tranco.
 const CUT_ANGLE := 0.42
 ## Rumo da câmera nesta tomada, em relação à linha entre os dois, e quanto a dupla gira sem ela acompanhar.
 var _live_side := 0.10
 var _pair_yaw := 0.0
 var _live_yaw := 9.0
-## Quanto o plano fecha da coxa para cima no clinch demorado.
+## Aproxima a câmera da perpendicular durante a disputa de pegadas.
 var _tight := 0.0
 ## Quanto a grua já desceu. Quando a troca começa ela termina a descida depressa: golpe não se mostra de longe.
 var _crane := 0.0
@@ -2703,9 +2703,10 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	else:
 		# A dupla gira em volta dela mesma e o operador anda junto, devagar, para um não tapar o outro.
 		_pair_yaw = lerpf(_pair_yaw, _across(), 1.0 - exp(-0.85 * delta))
-	# No clinch parado a lente fecha nos troncos; assim que alguém solta ou derruba ela abre de novo.
-	var holding: bool = _shot == "pegada" and String(brain.st.get("pos", "")) == "clinch" and String(brain._act.get("type", "")) not in ["queda", "solta", "balanca", "kd", "mat_return"]
-	_tight = move_toward(_tight, 1.0 if holding else 0.0, delta * (0.8 if holding else 3.2))
+	# A disputa de pegadas precisa deixar visíveis também as bases.
+	# Abrir o ângulo desde a entrada, antes da mudança de nível.
+	var holding: bool = brain.st.pos == "clinch" or brain._act.get("type", "") in ["clinch", "queda", "mat_return"]
+	_tight = move_toward(_tight, 1.0 if holding else 0.0, delta * (2.8 if holding else 1.5))
 	if _shot == "grua" and not still:
 		var trading: bool = String(brain._act.get("type", "")) in ["golpe", "queda", "kd"]
 		_crane = move_toward(_crane, 1.0, delta * (1.5 if trading else 0.21))
@@ -2728,6 +2729,12 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		if _shot == "grua":
 			# A grua entra do alto e desce até a altura da grade.
 			pitch = lerpf(pitch, deg_to_rad(8.0), travel)
+	if not still and brain.direct_side() < 0:
+		# Evitar sobreposição no eixo de ataque. Ângulos por trás da
+		# guarda ficam na reprise, quando o contato já foi mostrado.
+		var angle := lerpf(0.47, 0.23, _tight)
+		yaw = _pair_yaw + clampf(yaw - _pair_yaw, -angle, angle)
+		pitch = lerpf(pitch, deg_to_rad(12.0), _tight)
 	_live_yaw = yaw
 	var axis := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
@@ -2738,7 +2745,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	for f: Dictionary in _figs:
 		var h := float(f.rig.height_k)
 		crown = maxf(crown, float(f.frame_head.y) + 0.64*h)
-		floor_y = minf(floor_y, lerpf(minf(f.nl_foot.y, f.fl_foot.y), float(f.frame_hip.y) - 1.5 * h, _tight))
+		floor_y = minf(floor_y, minf(f.nl_foot.y, f.fl_foot.y))
 	aim.y = (crown + floor_y) * 0.5
 	if brain._score_visible() and not brain.theater:
 		aim.y -= (crown - floor_y) * 0.028
@@ -2769,8 +2776,6 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	for f: Dictionary in _figs:
 		for key: String in FRAME_RADII:
 			var spot: Vector3 = f[key]
-			if key.ends_with("_foot") and _tight > 0.0:
-				spot = spot.lerp(f.frame_hip as Vector3 + Vector3.DOWN * 1.3 * float(f.rig.height_k), _tight)
 			var p := spot - _cam_look
 			var radius := float(FRAME_RADII[key]) * float(f.rig.height_k)
 			var height := (absf(p.dot(up)) + radius) / fill

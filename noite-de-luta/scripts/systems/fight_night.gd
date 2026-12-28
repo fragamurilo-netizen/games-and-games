@@ -1,6 +1,7 @@
 extends RefCounted
 ## Uma noite independente dos espaços de carreira. O card e a luta avulsa
 ## entregam ao palco os mesmos atletas e as mesmas regras da simulação rápida.
+const Archive := preload("res://scripts/systems/bout_recording.gd")
 const ARCHIVE := "user://noites"
 const FILE := "user://noite_de_lutas.sav"
 const CITIES := [["São Paulo", "BRA"], ["Tóquio", "JPN"], ["Las Vegas", "USA"], ["Paris", "FRA"], ["Sydney", "AUS"]]
@@ -56,14 +57,14 @@ static func replace_pair(w: GameWorld, b: Bout, pair: Array[Fighter], rounds: in
 	return true
 
 
-static func engine(w: GameWorld, b: Bout) -> FightEngine:
+static func engine(w: GameWorld, b: Bout, broadcast := true) -> FightEngine:
 	var e := FightEngine.new()
 	# A ordem em que o jogador assiste ou simula as lutas não muda as demais.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.seed, b.id])
 	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, false, rng, {
 		"ko": DataDB.division(b.division).get("ko", 1.0), "rules": Promotions.rules(w, w.event(b.event_id)),
-		"narrate": true, "timeline": true, "capture": true, "adjustments": true})
+		"narrate": broadcast, "diagnostics": broadcast, "timeline": true, "capture": true, "adjustments": true})
 	return e
 
 
@@ -75,6 +76,7 @@ static func settle(w: GameWorld, b: Bout, e: FightEngine, res: Dictionary) -> vo
 	var winner := int(res.get("winner", -1))
 	b.result["winner_id"] = e.f[winner].id if winner >= 0 else -1
 	b.reel = e.reel.pack()
+	Archive.capture(w, b, e)
 	w.event(b.event_id).done = w.bouts.values().all(func(matchup: Bout): return matchup.status == "feita")
 
 

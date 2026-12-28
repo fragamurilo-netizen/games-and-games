@@ -1,6 +1,7 @@
 extends BaseScreen
 const Page := preload("res://scripts/ui/components/front_page.gd")
 ## A mesma tela monta o card, acompanha a noite e abre resultados e reprises.
+const Duel := preload("res://scripts/systems/distance_duel.gd")
 const Night := preload("res://scripts/systems/fight_night.gd")
 const GOLD := Color("#FFCE75")
 
@@ -130,6 +131,14 @@ func _open() -> void:
 	_was_live = _pick.status != "feita"
 	UIManager.push("fight", {"exhibition": _world, "night": true, "bout": _pick.id,
 		"spectator": true, "control": _side if _was_live else -1, "view": _view})
+
+
+## Um mundo temporário. Voltar deixa intacta a noite em andamento.
+func _demo() -> void:
+	var w := Duel.create()
+	var bout: Bout = w.bouts.values()[0]
+	UIManager.push("fight", {"exhibition": w, "bout": bout.id, "spectator": true,
+		"control": -1, "view": _view, "distance_duel": true})
 
 
 func _simulate() -> void:
@@ -276,6 +285,7 @@ func refresh() -> void:
 			actions.add_child(button)
 		duel.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), _select_corner))
 	duel.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))
+	duel.add_child(UIKit.button(I18n.t("Demonstração") + "  ·  Lessa × Brook", "GhostButton", _demo, "play"))
 	card.add_child(Page.heading(I18n.t("Card") + "     %d / %d" % [tally.done, _event.slots], I18n.t("Comparar"), _details))
 	for i in _event.slots:
 		card.add_child(_row(_world.bout(_event.bouts[i]), i + 1))

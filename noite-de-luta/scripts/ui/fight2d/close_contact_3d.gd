@@ -242,13 +242,15 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 		bend = bend.lerp(Vector3.DOWN - flank*0.184,inside.x)
 		bend = bend.lerp(Vector3.DOWN*0.37 + flank*0.95,inside.y*0.55 + inside.z*0.60)
 	var reach := (1.0-clampf(state.z,0.0,1.0))*amount
-	wrist += (target-wrist).limit_length(1.87*u)*reach
-	pole = pole.lerp(bend,reach)
+	# Misturar alvo e polo antes da IK. Interpolar as juntas já
+	# resolvidas encurtava o antebraço na entrada e saída da pegada.
+	wrist += (target-wrist).limit_length(1.87*u)*reach*amount
+	pole = pole.lerp(bend,reach*amount)
 	var upper := r.upper_arm*u*r.reach_k
 	var fore := r.forearm*u*r.reach_k
 	var lock := Motion.solve(shoulder,elbow,wrist,pole,upper,fore,0.257,1.0)
-	chain[1] = elbow.lerp(lock[0],amount)
-	chain[2] = wrist.lerp(lock[1],amount)
+	chain[1] = lock[0]
+	chain[2] = lock[1]
 
 
 ## A lombar do adversário dá o alvo para os calcanhares. O joelho abre

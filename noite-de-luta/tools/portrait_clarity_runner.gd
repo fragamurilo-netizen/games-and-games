@@ -70,6 +70,12 @@ func _ready() -> void:
 			for i in range(p,p+4):
 				var k := i * SIZES.size()
 				var ref := img.get_region(Rect2i(positions[k], Vector2i.ONE * SIZES[0]))
+				# Uma miniatura do estúdio usa um quadro mais fechado. A
+				# referência é o mesmo pedaço do rosto em alta resolução.
+				if p == 0:
+					var inset := smoothstep(0.007, 0.018, 1.0/n)
+					var crop := roundi(SIZES[0] * 0.202 * inset)
+					ref = ref.get_region(Rect2i(crop/2, roundi(crop * 0.017), SIZES[0]-crop, SIZES[0]-crop))
 				ref.resize(n, n, Image.INTERPOLATE_LANCZOS)
 				var sample := img.get_region(Rect2i(positions[k+j], Vector2i.ONE * n))
 				var low := 1.0

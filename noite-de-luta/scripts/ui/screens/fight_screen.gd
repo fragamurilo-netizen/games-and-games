@@ -10,6 +10,9 @@ extends BaseScreen
 ## Com o aparelho deitado, o placar e o palco ficam à esquerda e as abas, o conteúdo e o rodapé
 ## vão para uma coluna à direita.
 
+const Recording := preload("res://scripts/systems/bout_recording.gd")
+const Review := preload("res://scripts/ui/components/tape_review.gd")
+const Duel := preload("res://scripts/systems/distance_duel.gd")
 const Exhibition := preload("res://scripts/systems/fight_night.gd")
 const FightPad := preload("res://scripts/ui/components/fight_pad.gd")
 const PC := preload("res://scripts/ui/pc_controls.gd")
@@ -204,6 +207,8 @@ func _ready() -> void:
 		_e = Career.engine_for(w, _b, true)
 	else:
 		_e = Exhibition.engine(w, _b)
+		if params.get("distance_duel", false):
+			Duel.prepare(_e)
 	if _side >= 0:
 		# A toalha do seu córner é sua: o motor não joga sozinho.
 		_e.own_towel[_side] = true
@@ -216,7 +221,24 @@ func _ready() -> void:
 	_start_round()
 
 
+var _suspended := false
+var _resume_motion := false
+
+
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and not _suspended:
+		_suspended = true
+		_resume_motion = is_instance_valid(_stage) and _stage.is_processing()
+		if _resume_motion:
+			_stage.set_process(false)
+			if is_instance_valid(_view3d):
+				_view3d.set_process(false)
+	elif what == NOTIFICATION_APPLICATION_RESUMED and _suspended:
+		_suspended = false
+		if _resume_motion and is_instance_valid(_stage) and not _desk_paused and not _paused:
+			_stage.set_process(true)
+			if is_instance_valid(_view3d):
+				_view3d.set_process(true)
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		if _pad != null and is_inside_tree() and is_visible_in_tree():
 			_pad.clear_input()
@@ -1513,6 +1535,8 @@ func _push_line(h: Control) -> void:
 
 
 func _process(delta: float) -> void:
+	if _suspended:
+		return
 	if _state == "recap":
 		_update_recap()
 		return
@@ -1837,6 +1861,43 @@ func _interval_details(c: Container) -> void:
 		c.add_child(UIKit.card_panel(pace))
 
 
+func _corner_evidence(card: Container, side: int, advice: Dictionary) -> void:
+	var ids := FightStudy.examples(_e, side, advice.get("evidence", ""))
+	if ids.is_empty():
+		return
+	var row := UIKit.hbox(UITokens.S1)
+	card.add_child(row)
+	for j: int in ids:
+		var d: Dictionary = _e.beats[j]
+		var button := UIKit.button(Fmt.clock(FightEngine.ROUND_S - d.t), "GhostButton", _corner_clip.bind(j), "play")
+		button.tooltip_text = Review.action(d)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(button)
+
+
+func _corner_clip(index: int) -> void:
+	var v := UIKit.vbox(UITokens.S2)
+	var d: Dictionary = _e.beats[index]
+	v.add_child(UIKit.label(Review.clock(d) + "   /   " + _e.f[d.side].short_name(), "Caps"))
+	v.add_child(UIKit.label(Review.action(d), "H3", true))
+	var clip := FightStage2D.new()
+	clip.setup(world(), _e.f[0], _e.f[1])
+	clip.set_weigh(_b.weigh)
+	clip.archive_clip = true
+	clip.walkout = false
+	clip.intro = false
+	clip.time_scale = 0.7
+	clip.custom_minimum_size = Vector2(0, 260)
+	v.add_child(clip)
+	var play := func():
+		if clip.idle():
+			for beat: Dictionary in Recording.clip(_e.beats, index):
+				clip.add_beat(beat)
+	v.add_child(UIKit.button(I18n.t("Rever lance"), "GhostButton", play))
+	UIManager.show_modal(v, true)
+	play.call()
+
+
 func _corner() -> void:
 	_state = "corner"
 	_tabs_holder.visible = false
@@ -1857,6 +1918,7 @@ func _corner() -> void:
 	card.add_child(UIKit.label("Intervalo · fim do %dº round" % _e.round_no, "Section"))
 	var advice := FightStudy.review(_e, _side)
 	card.add_child(UIKit.label(advice.tip if advice.tip != "" else _read_for(rs, _side), "H3", true))
+	_corner_evidence(card, _side, advice)
 	var marks := Minute.marks(_e, _side)
 	if marks != null:
 		card.add_child(marks)
@@ -1885,6 +1947,12 @@ func _corner() -> void:
 	_interval_details(c)
 	var foot := footer()
 	UIKit.clear(foot)
+	var delegate := UIKit.button(I18n.t("Delegar ao técnico"), "GhostButton", func():
+		_e.apply_corner(_side)
+		_plan = _e.plans[_side].duplicate()
+		_e.apply_corner(1 - _side)
+		_start_round())
+	c.add_child(delegate)
 	foot.add_child(UIKit.button("Começar o %dº round" % (_e.round_no + 1), "PrimaryButton", func():
 		if not pc_panel.visible:
 			_plan = (advice.plan as Dictionary).duplicate() if "tatica" in minute.picks else before
@@ -1917,6 +1985,7 @@ func _corner_both() -> void:
 		cc.add_child(head)
 		cc.add_child(UIKit.label(advice.read, "Caps", true))
 		cc.add_child(UIKit.label(advice.tip if advice.tip != "" else _read_for(rs, i), "", true))
+		_corner_evidence(cc, i, advice)
 		cc.add_child(UIKit.label("Plano: " + FightPlan.summary(_e.plans[i]) + ".", "Small", true))
 		var stam := float(_e.s[i]["st"])
 		cc.add_child(UIKit.kv("Fôlego após o descanso", "%d%%" % roundi(stam * 100.0), UIColors.GREEN if stam > 0.6 else (UIColors.ORANGE if stam > 0.35 else UIColors.RED)))
@@ -2028,6 +2097,7 @@ func _rematch(score: Vector2i) -> void:
 		return
 	var next := Exhibition.create(params.city, 1, hash([_exhibition.seed, "revanche"]))
 	var bout: Bout = next.bouts.values()[0]
+	next.event(bout.event_id).elbow_profile = _exhibition.event(_b.event_id).elbow_profile
 	var pair: Array[Fighter] = [_exhibition.fighter(_b.a), _exhibition.fighter(_b.b)]
 	if Exhibition.replace_pair(next, bout, pair, _b.rounds):
 		UIManager.replace("fight", {"exhibition": next, "bout": bout.id, "control": params.control,

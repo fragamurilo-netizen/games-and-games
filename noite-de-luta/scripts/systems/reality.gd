@@ -130,7 +130,7 @@ static func options(w: GameWorld) -> Array:
 			top.append(champ)
 		for id: int in (w.rankings.get(div, []) as Array).slice(0, 4):
 			top.append(w.fighter(id))
-		top = top.filter(func(f: Fighter) -> bool: return _coach_free(f, div))
+		top = top.filter(func(f: Fighter) -> bool: return _coach_free(w, f, div))
 		if top.size() < 2:
 			continue
 		var a: Fighter = top[0]
@@ -156,7 +156,7 @@ static func prospects(w: GameWorld, div: String) -> Array:
 			continue
 		if Promotions.expanded(w) and not Promotions._outside(w, f):
 			continue
-		if not _free(w, f) or not f.injury.is_empty() or w.age_of(f) > MAX_AGE or int(f.record["l"]) > MAX_LOSSES:
+		if not _free(w, f) or not _admissible(w,f) or w.age_of(f) > MAX_AGE or int(f.record["l"]) > MAX_LOSSES:
 			continue
 		out.append(f)
 	out.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.potential > b.potential)
@@ -175,13 +175,19 @@ static func _free(w: GameWorld, f: Fighter) -> bool:
 	return ev != null and ev.tier < 2 and ev.kind == "" and ev.week > w.week + 1
 
 
-static func _coach_free(f: Fighter, div: String) -> bool:
-	return f != null and f.division == div and not f.retired and f.bout_id < 0 and f.injury.is_empty() and not busy(f) and not Rival.signed(f) and not Leagues.signed(f)
+## Pode entrar na produção agora. Para os prospectos que vieram de outro
+## card, a liberação da vaga antiga continua sob responsabilidade de choose.
+static func _admissible(w: GameWorld, f: Fighter) -> bool:
+	return f.injury.is_empty() and f.suspension <= 0 and not Doping.suspended(f) and Matchmaker.free_from(w,f) <= w.week + 1 and not Vida.blocked(f,w.week + 1)
+
+
+static func _coach_free(w: GameWorld, f: Fighter, div: String) -> bool:
+	return f != null and f.division == div and not f.retired and f.bout_id < 0 and _admissible(w,f) and not busy(f) and not Rival.signed(f) and not Leagues.signed(f)
 
 
 static func _viable(w: GameWorld, pair: Array) -> bool:
 	var div := String(pair[2])
-	return _coach_free(w.fighter(int(pair[0])), div) and _coach_free(w.fighter(int(pair[1])), div) and prospects(w, div).size() >= 8
+	return _coach_free(w, w.fighter(int(pair[0])), div) and _coach_free(w, w.fighter(int(pair[1])), div) and prospects(w, div).size() >= 8
 
 
 ## As três semanas de prazo podem mudar o elenco. Mantém a ordem das
@@ -208,7 +214,7 @@ static func choose(w: GameWorld, i: int, offered: Array = []) -> void:
 	var size := 16
 	while size > pool.size() and size > 8:
 		size /= 2
-	if not _coach_free(ca, div) or not _coach_free(cb, div) or pool.size() < 8:
+	if not _coach_free(w, ca, div) or not _coach_free(w, cb, div) or pool.size() < 8:
 		# Nunca substituir uma escolha manual nem cobrar uma produção sem elenco.
 		return
 	pool = pool.slice(0, size)
@@ -251,6 +257,7 @@ static func _house(w: GameWorld) -> void:
 	var res: Array = s["res"]
 	for key: String in bouts.keys():
 		var b := w.bout(int(key))
+		_verify(w,b)
 		var k := int(bouts[key])
 		if b != null and b.status == "marcada":
 			continue
@@ -294,18 +301,87 @@ static func _house(w: GameWorld) -> void:
 	_schedule(w)
 
 
-## Marca o próximo episódio (semana que vem) com as próximas lutas da rodada.
+## O vínculo com a própria casa impede o agendamento externo, mas não
+## dispensa o descanso médico ou a suspensão entre duas lutas da chave.
+static func _ready(w: GameWorld, f: Fighter, at: int, booked := -1) -> bool:
+	return f != null and not f.retired and f.bout_id == booked and Matchmaker.free_from(w,f) <= at and not Vida.blocked(f,at)
+
+
+## Se a situação mudou após marcar (inclusive em um save antigo), a
+## produção não põe um suspenso na arena. O fluxo de luta caída resolve.
+static func _verify(w: GameWorld, b: Bout) -> void:
+	if b == null or b.status != "marcada":
+		return
+	for id: int in [b.a,b.b]:
+		if not _ready(w,w.fighter(id),b.week,b.id):
+			Career.cancel_bout(w,b,"indisponibilidade no reality")
+			return
+
+
+## Sem afastamento longo, conserva quem se classificou e adia a data.
+## Quem perdeu a vaga por afastamento prolongado é substituído por um
+## prospecto ainda fora da chave e sem compromisso em outro evento.
+static func _prepare_pair(w: GameWorld, pair: Array) -> bool:
+	var s := season(w)
+	for side in 2:
+		var old := int(pair[side])
+		var f := w.fighter(old)
+		if f != null and not f.retired and f.bout_id < 0 and f.division == s.div and Matchmaker.free_from(w,f) <= w.week + Matchmaker.BOOK_AHEAD:
+			continue
+		var reserve: Fighter
+		for candidate: Fighter in prospects(w,s.div):
+			if candidate.bout_id < 0 and not s.team.has(str(candidate.id)):
+				reserve = candidate
+				break
+		if reserve == null:
+			if f != null and not f.retired and f.division == s.div and f.bout_id < 0 and Matchmaker.free_from(w,f) < (1 << 30):
+				continue
+			# A temporada não pode prender todo o elenco se alguém se
+			# aposentar e não restar ninguém habilitado na divisão.
+			_release(w,s)
+			s.st = "fim"
+			w.add_news("organizacao","%s encerra a temporada sem campeão por falta de atletas aptos." % SHOW)
+			return false
+		if f != null:
+			f.promo.erase("rs")
+		reserve.promo.rs = int(s.n)
+		s.team[str(reserve.id)] = int(s.team.get(str(old),side))
+		pair[side] = reserve.id
+		w.add_news("organizacao","%s entra como reserva em %s." % [reserve.display_name(),SHOW],[reserve.id])
+	return true
+
+
+static func _release(w: GameWorld, s: Dictionary) -> void:
+	for f: Fighter in w.fighters.values():
+		if int(f.promo.get("rs", -1)) == int(s["n"]) or int(f.promo.get("rc", -1)) == int(s["n"]):
+			f.promo.erase("rs")
+			f.promo.erase("rc")
+
+
+## As duas lutas do mesmo episódio aguardam uma semana permitida para todos.
 static func _schedule(w: GameWorld) -> void:
 	var s := season(w)
 	var pairs: Array = s["pairs"]
 	var nxt := int(s["next"])
 	if nxt >= pairs.size() or pairs.size() < 2 and int(s["round"]) <= 2:
 		return
-	for e: FightEvent in w.events.values():
-		if e.kind == "reality" and e.week == w.week + 1:
+	var when := w.week + 1
+	for ep: FightEvent in w.events.values():
+		if ep.kind == "reality" and not ep.done:
+			when = maxi(when,ep.week + 1)
+	var lineup: Array[Fighter] = []
+	for k in range(nxt, mini(nxt + FIGHTS_PER_EP,pairs.size())):
+		if not _prepare_pair(w,pairs[k]):
 			return
+		for id: int in pairs[k]:
+			var f := w.fighter(id)
+			lineup.append(f)
+			when = maxi(when,Matchmaker.free_from(w,f))
+	# Um período religioso de um atleta pode coincidir com a volta do outro.
+	while lineup.any(func(f: Fighter) -> bool: return Vida.blocked(f,when)):
+		when += 1
 	s["ep"] = int(s["ep"]) + 1
-	var e := Calendar._new_event(w, w.week + 1, 1, "Casa da Luta · ep. %d" % int(s["ep"]), "Las Vegas", "USA", FIGHTS_PER_EP)
+	var e := Calendar._new_event(w, when, 1, "Casa da Luta · ep. %d" % int(s["ep"]), "Las Vegas", "USA", FIGHTS_PER_EP)
 	e.kind = "reality"
 	for k in range(nxt, mini(nxt + FIGHTS_PER_EP, pairs.size())):
 		var fa := w.fighter(int(pairs[k][0]))
@@ -323,15 +399,17 @@ static func _schedule(w: GameWorld) -> void:
 static func _book_finale(w: GameWorld) -> void:
 	var s := season(w)
 	var res: Array = s["res"]
+	if not _prepare_pair(w,res):
+		return
+	var f1 := w.fighter(int(res[0]))
+	var f2 := w.fighter(int(res[1]))
 	var ev: FightEvent = null
 	for e: FightEvent in Org.upcoming_events(w):
-		if e.week >= w.week + FINALE_GAP:
+		if e.week >= w.week + FINALE_GAP and _ready(w,f1,e.week) and _ready(w,f2,e.week):
 			ev = e
 			break
 	if ev == null:
 		return
-	var f1 := w.fighter(int(res[0]))
-	var f2 := w.fighter(int(res[1]))
 	for f: Fighter in w.fighters.values():
 		if int(f.promo.get("rs", -1)) == int(s["n"]) and not res.has(f.id):
 			f.promo.erase("rs")
@@ -342,7 +420,7 @@ static func _book_finale(w: GameWorld) -> void:
 	s["fb"] = fb.id
 	var ca := w.fighter(int(s["c"][0]))
 	var cb := w.fighter(int(s["c"][1]))
-	var coaches_ok := ca != null and cb != null and not ca.retired and not cb.retired and ca.bout_id < 0 and cb.bout_id < 0 \
+	var coaches_ok := _ready(w,ca,ev.week) and _ready(w,cb,ev.week) and ca.promo.has("rc") and cb.promo.has("rc") \
 		and ca.injury.is_empty() and cb.injury.is_empty() and not Rival.signed(ca) and not Rival.signed(cb) and not Leagues.signed(ca) and not Leagues.signed(cb) and ca.division == cb.division
 	if coaches_ok:
 		var champ := int(w.champions.get(ca.division, -1))
@@ -364,12 +442,23 @@ static func _finale(w: GameWorld) -> void:
 	var s := season(w)
 	var ev := w.event(int(s.get("fin", -1)))
 	if ev != null and not ev.closed and not ev.done and ev.week >= w.week:
+		_verify(w,w.bout(int(s.get("fb",-1))))
+		_verify(w,w.bout(int(s.get("cb",-1))))
 		return
 	var b := w.bout(int(s.get("fb", -1)))
 	var res: Array = s["res"]
 	var wid := -1
-	if b != null and b.status == "feita":
-		wid = int(b.result.get("winner_id", -1))
+	if b == null or b.status != "feita" or b.result.get("overturned",false):
+		# Reagendar a disputa, não entregar o título sem uma final válida.
+		s.st = "casa"
+		s.erase("cb")
+		s.erase("fb")
+		s.erase("fin")
+		for id: int in s.c:
+			w.fighter(id).promo.erase("rc")
+		_book_finale(w)
+		return
+	wid = int(b.result.get("winner_id", -1))
 	if wid < 0:
 		var f1 := w.fighter(int(res[0]))
 		var f2 := w.fighter(int(res[1]))
@@ -386,10 +475,7 @@ static func _finale(w: GameWorld) -> void:
 		var ref := w.fighter(int(lst[at]))
 		if ref != null and ref.rating > champ.rating:
 			champ.rating = ref.rating + 1.0
-	for f: Fighter in w.fighters.values():
-		if int(f.promo.get("rs", -1)) == int(s["n"]) or int(f.promo.get("rc", -1)) == int(s["n"]):
-			f.promo.erase("rs")
-			f.promo.erase("rc")
+	_release(w,s)
 	Rankings.rebuild(w)
 	var t := w.user_team()
 	t.reputation = minf(100.0, t.reputation + 1.5)

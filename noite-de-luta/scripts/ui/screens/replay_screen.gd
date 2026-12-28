@@ -1,6 +1,8 @@
 extends BaseScreen
 static var _studio_runtime: GDScript
 ## A transmissão roda as ações arquivadas sem voltar a simular a luta.
+const Recording := preload("res://scripts/systems/bout_recording.gd")
+const Review := preload("res://scripts/ui/components/tape_review.gd")
 const Reel := preload("res://scripts/systems/fight_reel.gd")
 const TV := preload("res://scripts/ui/cagepulse_tv.gd")
 const Special := preload("res://scripts/systems/tv_specials.gd")
@@ -8,8 +10,8 @@ const Theater := preload("res://scripts/ui/components/fight_theater.gd")
 const BREAK_S := 3.0
 ## Velocidades do botão, em ordem de toque. 1× é o ritmo real da luta (antes 0,82×, o mais
 ## lento da tela de luta, e o replay parecia arrastado).
-const SPEEDS: Array[float] = [1.0, 2.0, 0.5]
-const SPEED_LABELS := ["1×", "2×", "0,5×"]
+const SPEEDS: Array[float] = [1.0, 2.0, 0.5, 0.25]
+const SPEED_LABELS := ["1×", "2×", "0,5×", "0,25×"]
 ## O lance que fecha o recorte, quando é grande (knockdown, nocaute, finalização encaixada,
 ## golpe que balança), passa em câmera lenta, como na reprise da TV. O resto corre no ritmo.
 const CLIMAX_MIN := 3.4
@@ -35,6 +37,7 @@ var _pause := false
 var _speed := 0
 var _climax := false
 var _armed := false
+var _seeking := false
 var _done := false
 var _gap := 0.0
 var _clock_action := -1
@@ -185,6 +188,8 @@ func refresh() -> void:
 	_summary.visible = false
 	details.add_child(_summary)
 	details.add_child(_controls())
+	if _b.result.has("tape"):
+		details.add_child(UIKit.button(I18n.t("Leitura da luta"), "GhostButton", _review, "tactics"))
 	if not params.has("tv_world"):
 		_connections(details, w, ev)
 	else:
@@ -360,6 +365,9 @@ func _stats() -> void:
 	var totals: Array = _b.result.get("stats", [])
 	if totals.size() != 2 or not (totals[0] is Dictionary and totals[1] is Dictionary):
 		return
+	var cards: Array = _b.result.get("rcards", [])
+	if cards.size() == 3 and not cards[0].is_empty():
+		_numbers.add_child(FightHud.cards_table(FightHud.judge_names(_b), cards, _b.rounds))
 	_numbers.add_child(UIKit.section_header("A luta em números"))
 	for line: Array in [["sig_land", "Significativos"], ["kd", "Knockdowns"], ["td", "Quedas"], ["sub_att", "Finalizações tentadas"]]:
 		var a := int(totals[0].get(line[0], 0))
@@ -446,7 +454,26 @@ func _update_controls() -> void:
 	_round_label.text = "R%d" % int(_b.reel[_index][0])
 
 
-func _play(index: int) -> void:
+func _review() -> void:
+	var viewer := Review.new()
+	if not viewer.setup(Recording.unpack(_b.result.get("tape")), Recording.fighters(world(), _b), _seek_recording):
+		viewer.free()
+		UIManager.toast(I18n.t("Luta sem gravação"))
+		return
+	if not _done and not _pause:
+		_toggle_play()
+	UIManager.show_modal(viewer, true)
+
+
+func _seek_recording(r: int, sequence: Array) -> void:
+	for j in _b.reel.size():
+		if int(_b.reel[j][0]) == r:
+			_play(j, sequence)
+			return
+
+
+func _play(index: int, sequence: Array = []) -> void:
+	_seeking = not sequence.is_empty()
 	_index = index
 	_clock_action = -1
 	scroll().scroll_vertical = 0
@@ -460,8 +487,9 @@ func _play(index: int) -> void:
 	var w := world()
 	if not params.has("tv_world"):
 		TV.remember(w, _b, index, _lineup)
-	var fa := w.fighter(_b.a)
-	var fb := w.fighter(_b.b)
+	var pair := Recording.fighters(w, _b)
+	var fa := pair[0]
+	var fb := pair[1]
 	UIKit.clear(_slot)
 	if _cinema:
 		UIKit.clear(_sheet)
@@ -485,9 +513,9 @@ func _play(index: int) -> void:
 	_stage.set_scorebug({"a": fa.short_name().to_upper(), "b": fb.short_name().to_upper(),
 		"ta": "", "tb": "", "title": TV.NAME.to_upper(), "rounds": _b.rounds})
 	_mount()
-	_pending = Reel.unpack(_b.reel[index])
+	_pending = Reel.unpack(_b.reel[index]) if sequence.is_empty() else sequence
 	# Lances muito antes do principal ficam de fora: o recorte começa perto da jogada.
-	while _pending.size() > 2 and float(_pending.back().t) - float(_pending.front().t) > LEAD_S:
+	while sequence.is_empty() and _pending.size() > 2 and float(_pending.back().t) - float(_pending.front().t) > LEAD_S:
 		_pending.pop_front()
 	var first: Dictionary = _pending.front()
 	_stage.bug.r = int(first.r)
@@ -499,7 +527,7 @@ func _play(index: int) -> void:
 func _feed() -> void:
 	_stage.add_beat(_pending.pop_front())
 	# A câmera lenta espera o lance anterior terminar: só vale quando o último entra em cena.
-	_armed = _pending.is_empty() and Reel.climax(_b.reel[_index]) >= CLIMAX_MIN
+	_armed = not _seeking and _pending.is_empty() and Reel.climax(_b.reel[_index]) >= CLIMAX_MIN
 
 
 func _process(delta: float) -> void:
@@ -534,6 +562,12 @@ func _process(delta: float) -> void:
 		_stage.time_scale = _rate()
 	_gap += delta
 	if _gap < GAP_S:
+		return
+	if _seeking:
+		# O lance escolhido termina na recuperação, sem saltar ao próximo
+		# destaque nem revelar o resultado final automaticamente.
+		_seeking = false
+		_toggle_play()
 		return
 	var next := _next_clip()
 	if next >= 0:

@@ -122,6 +122,7 @@ var _firm := [0.0, 0.0]
 var _feet: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _turn := [0.0, 0.0]
 var _side := [0.0, 0.0]
+var _lead := ["", ""]
 var _sway := [Vector3.ZERO, Vector3.ZERO]
 ## Bacia assentada: onde ela mora na guarda (devagar), onde a gravação a põe agora (depressa) e quanto do
 ## corpo está num golpe. Frente, cima e lugar sobre os pés.
@@ -131,7 +132,7 @@ var _busy := [0.0, 0.0]
 ## Quanto do balanço gravado da bacia fica na guarda: giro e tombo, lugar sobre os pés e sobe-e-desce. Quem foi
 ## gravado treinava boxe sozinho, quicando; quem luta MMA guarda a bacia e só a solta no golpe.
 const SETTLE_TURN := 0.30
-const SETTLE_SLIDE := 0.42
+const SETTLE_SLIDE := 0.32
 const SETTLE_BOB := 0.40
 ## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
 const SETTLE_CHEST := 0.34
@@ -473,7 +474,10 @@ func join(i: int, part: int, to: Vector3, u: float) -> Vector3:
 		var off := _shown[i][part] - to
 		if _pace[i].size() == 5:
 			# Continua com a velocidade que tinha, em vez de parar um quadro e sair correndo.
-			off += _pace[i][part].limit_length((0.22 if part > 2 else 0.10) * u)
+			# Na troca de golpe há também a correção de cotovelo e guarda.
+			# Aplicar o limite por segundo de luta, inclusive em câmera lenta.
+			var dt := minf(0.025, float(_step[i]))
+			off += _pace[i][part].limit_length((2.9 if part > 2 else 4.3) * dt * u)
 		_gap[i][part] = off if off.length() < 1.6 * u else Vector3.ZERO
 	return to + _gap[i][part] if _gap[i].size() == 5 else to
 
@@ -525,6 +529,11 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		_side[i] = r.dir
 		walk.reset()
 		_firm[i] = 0.0
+	# Na troca de base a perna que era da frente passa a ser a de
+	# trás, mas o pé de apoio mantém a posição até o passo seguinte.
+	if walk.live() and _lead[i] != r.lead():
+		walk.adopt(walk.toes[1], walk.toes[0], 0.45 * float(j.U))
+	_lead[i] = r.lead()
 	var free := maxf(float(r._free_w.nl), float(r._free_w.fl))
 	if back < 0.0:
 		goal *= 1.0 - smoothstep(0.02, 0.5, free)
@@ -612,7 +621,7 @@ func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, strik
 		_near[i][n] = _near[i][n].lerp(raw[n], fast)
 		var off := _near[i][n] - _home[i][n]
 		if n == 0:
-			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.62, loose), 1.0, busy)
+			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.45, loose), 1.0, busy)
 			var bob := lerpf(lerpf(SETTLE_BOB, 0.70, loose), 1.0, busy)
 			var at := _home[i][n] + Vector3(off.x * keep, off.y * bob, off.z * keep)
 			# Quem afunda de propósito (wrestler, entrada de queda) chega pelo `crouch` do lance, não por aqui.

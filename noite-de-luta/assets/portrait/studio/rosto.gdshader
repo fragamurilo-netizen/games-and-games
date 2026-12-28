@@ -38,6 +38,7 @@ uniform vec4 scar_track = vec4(0.0);
 uniform vec4 optics = vec4(1.0, 0.72, 0.51, 0.81); // brilho, rubor, aspereza, transmissão
 uniform vec4 key_light = vec4(0.0, 1.0, 0.0, 0.0); // direção, intensidade, contraste
 uniform vec3 healing = vec3(0.0);
+uniform vec2 eye_focus = vec2(0.0); // desvio do olhar no atlas, luz do estúdio fictício
 uniform vec4 lids = vec4(0.0);      // olheira, órbita, orelha de luta, fundo do olho
 
 float luma(vec3 c) {
@@ -134,7 +135,9 @@ void fragment() {
 	vec3 field = low;
 	c = blend_part(c, low, nose_map, uv, tint_nose, parts.g, field);
 	c = blend_part(c, low, mouth_map, uv, tint_lips, parts.b, field);
-	c = blend_part(c, low, eyes_map, uv, tint_eyes, parts.r, field);
+	// Deslocar a íris no branco do olho, preservando a pálpebra e a sobrancelha.
+	vec2 eye_uv = uv - vec2(eye_focus.x * smoothstep(0.12, 0.72, detail.r), 0.0);
+	c = blend_part(c, low, eyes_map, eye_uv, tint_eyes, parts.r, field);
 	float dx = uv.x - 0.501;
 	float side = dx < 0.0 ? -1.0 : 1.0;
 	float globe = detail.r;
@@ -176,7 +179,7 @@ void fragment() {
 	}
 	// ---- íris ----
 	if (globe > 0.02) {
-		vec2 at = uv - (dx < 0.0 ? iris_spot.xy : iris_spot.zw);
+		vec2 at = eye_uv - (dx < 0.0 ? iris_spot.xy : iris_spot.zw);
 		float ring = 1.0 - smoothstep(0.0175, 0.0225, length(at));
 		float y = luma(c);
 		float pupil = 1.0 - smoothstep(0.0062, 0.0088, length(at));
@@ -186,6 +189,12 @@ void fragment() {
 		c = mix(c, vec3(luma(c)) * vec3(1.0, 0.975, 0.95), smoothstep(0.1, 0.6, globe) * (1.0 - ring) * 0.72);
 		// O olho fica na sombra da pálpebra: branco puro dá cara de boneco.
 		c *= 1.0 - 0.13 * globe * (1.0 - ring);
+		// Um reflexo da luz principal na direção comum aos dois olhos.
+		// Atenuar onde a própria imagem já contém o brilho.
+		vec2 lamp = at + vec2(0.005 - key_light.x * 0.012, 0.006);
+		float flash = spot(lamp, vec2(0.0037, 0.0028)) * (1.0 - smoothstep(0.34, 0.77, y));
+		c *= 1.0 - 0.18 * pupil * globe * eye_focus.y;
+		c += (1.0 - c) * 0.59 * flash * globe * eye_focus.y;
 	}
 	// ---- lábio ----
 	if (lip_color.a > 0.0) {
@@ -197,7 +206,7 @@ void fragment() {
 	c = mix(c, mix(vec3(luma(bare)), bare, 0.72) * 0.90, lip * 0.78 * (1.0 - 0.25 * lip_color.a));
 	float open_skin = (1.0 - globe) * (1.0 - lip) * (1.0 - fiber);
 	// Poro e linha fina: o detalhe pequeno da foto ganha força só na pele aberta.
-	float pore = luma(texture(base_map, uv).rgb) / max(0.02, luma(textureLod(base_map, uv, 2.6).rgb));
+	float pore = luma(skin_px.rgb) / max(0.02, luma(textureLod(base_map, uv, 2.6).rgb));
 	c *= mix(1.0, clamp(pore, 0.80, 1.22), 0.55 * open_skin * (1.0 - detail.a) * (1.0 - relief.b * 0.5) * skin_px.a);
 	// ---- rubor, olheiras e sardas ----
 	float cheek = spot(vec2(abs(dx) - 0.135, uv.y - 0.50), vec2(0.085, 0.060));
@@ -300,8 +309,13 @@ void fragment() {
 	float lit = dot(n, l) - l.z;
 	float shape = 1.0 + (0.30 + key_light.z) * lit * (1.0 - 0.6 * globe);
 	// A luz principal vem de um lado: a outra metade do rosto cai na penumbra. O corpo usa a mesma queda.
-	shape *= 1.0 - 0.15 * smoothstep(-0.10, 0.20, dx) + 0.03 * smoothstep(0.02, -0.18, dx);
+	shape *= 1.0 - 0.15 * smoothstep(-0.10, 0.20, dx) + 0.03 * (1.0 - smoothstep(-0.18, 0.02, dx));
 	c *= shape * key_light.y;
+	// Luz fria do lado oposto à principal. A normal do atlas separa a
+	// têmpora e o maxilar do fundo sem criar uma linha na borda do recorte.
+	float rim = smoothstep(0.51, 0.97, n.x - 0.32 * n.y) * smoothstep(0.126, 0.208, dx);
+	c += vec3(0.079, 0.098, 0.124) * rim * eye_focus.y * open_skin;
+	c *= 1.0 + eye_focus.y * 0.115 * open_skin * (1.0 - smoothstep(0.085, 0.39, luma(c)));
 	vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
 	float gloss = pow(max(0.0, dot(n, h)), 26.0) * (0.105 + 0.12 * (optics.x - 0.8)) * (1.25 - 0.5 * optics.z);
 	c += (1.0 - c) * vec3(1.0, 0.96, 0.92) * max(0.0, gloss) * open_skin * (0.5 + luma(field));
@@ -335,6 +349,8 @@ void fragment() {
 			strand = mix(strand, s.rgb * luma(tint) / max(0.02, luma(hair_mean)), 0.18);
 			float gray = fuzz.z * smoothstep(0.30, 0.80, noise(floor(uv * vec2(520.0, 130.0))) + 0.35 * smoothstep(0.13, 0.21, abs(dx)));
 			strand = mix(strand, vec3(0.30 + 0.30 * y), gray);
+			float sweep = smoothstep(0.15, 0.29, dx - 0.33 * (uv.y - 0.22));
+			strand += vec3(0.061, 0.079, 0.120) * sweep * eye_focus.y * clamp(y, 0.0, 1.3);
 			float total = s.a + alpha * (1.0 - s.a);
 			c = (strand * s.a + c * alpha * (1.0 - s.a)) / max(0.002, total);
 			alpha = total;

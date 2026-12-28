@@ -641,7 +641,10 @@ func _punch(cue: Dictionary, phase: float, settle: float, direction: float, fati
 	var p := float(cue.p)
 	var finish := upright*(1.0-smoothstep(0.69,1.0,p))
 	var stop := 0.017 if resisted else 0.089
-	var snap := 0.188 if quick or short_arc else (0.248 if resisted else 0.346)
+	# Soltar a luva, dobrar o cotovelo e então fechar a guarda.
+	# O cansaço atrasa a recomposição, sem deslocar o contato.
+	var snap := 0.239 if quick or short_arc else (0.248 if resisted else 0.346)
+	snap += 0.048 * fatigue
 	if not short_arc:
 		# No gancho o retorno recolhe o cotovelo após o arco lateral.
 		# O uppercut volta por dentro, pelo caminho mais curto.

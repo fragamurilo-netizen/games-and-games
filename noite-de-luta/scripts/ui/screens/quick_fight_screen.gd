@@ -14,6 +14,7 @@ var _side := 0
 var _ring := false
 var _view := "2d"
 var _pose := 0
+var _elbow_profile := ""
 
 
 func setup(p: Dictionary) -> void:
@@ -203,11 +204,29 @@ func refresh() -> void:
 		_ring = key == "ring"
 		refresh())))
 	right.add_child(UIKit.label(I18n.t("Tóquio  ·  Julgamento da luta inteira" if _ring else "São Paulo  ·  Pontos por round"), "Meta", true))
+	var profile: Dictionary = Promotions.ELBOW_PROFILES.get(_elbow_profile, {})
+	var caption := String(profile.get("name", "Regra da arena"))
+	right.add_child(UIKit.setting(I18n.t("Cotoveladas"), PickSheet.button(caption, _choose_elbows, not profile.is_empty(), "Cotoveladas")))
 	right.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))
 	if wide:
 		right.add_child(Page.heading(I18n.t("Controle")))
 	right.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), func(key: String): _side = int(key)))
 	footer().add_child(UIKit.button(I18n.t("Começar luta"), "PrimaryButton", _start))
+
+
+func _choose_elbows() -> void:
+	var v := UIKit.vbox(UITokens.S2)
+	v.add_child(UIKit.section_header(I18n.t("Cotoveladas por edição")))
+	v.add_child(UIKit.label(I18n.t("A escolha vale só para as cotoveladas. A arena mantém as demais regras desta exibição."), "Small", true))
+	var items := [["", "Regra da arena"]]
+	for key: String in Promotions.ELBOW_PROFILES:
+		var profile: Dictionary = Promotions.ELBOW_PROFILES[key]
+		items.append([key, profile.name, I18n.t("Sim" if profile.elbows else "Não")])
+	v.add_child(PickSheet.grid(items, _elbow_profile, func(key: String):
+		_elbow_profile = key
+		UIManager.close_modal()
+		refresh(), 1))
+	UIManager.show_modal(v, true)
 
 
 func _switch_pose(key: String) -> void:
@@ -229,6 +248,8 @@ func _apply() -> void:
 
 func _match() -> GameWorld:
 	var w := Exhibition.create(1 if _ring else 0, 1, _pool.rng.randi())
+	var event: FightEvent = w.events.values()[0]
+	event.elbow_profile = _elbow_profile
 	Exhibition.replace_pair(w, w.bouts.values()[0], _pair, _rounds)
 	return w
 

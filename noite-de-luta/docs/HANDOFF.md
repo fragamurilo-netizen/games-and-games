@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 228 de 27/12/2026 — CagePulse MMA 4.2.0 (versionCode 261) — Da proposta à reprise
+
+[Guia de simulação, demonstração, comandos e limites](SIMULACAO_4_2_0.md). Base 4.1.1 com o trabalho das versões 4.0.11 e 4.1.0. Abra **Noite de lutas → Demonstração · Lessa × Brook** para repetir a semente 412.
+
+- **Motor e tática.** Alcance projetado, apoio, defesa, memória de reações, leitura das opções e evidências do intervalo em `FightEngine`, `fight_trace.gd` e `FightStudy`. Os 300 pares de `tools/corner_pairs.gd` mudam uma instrução por vez.
+- **Apresentação.** Ajustes do esqueleto 2D, movimento pareado, clinch, apoios e câmera 3D. A sonda `tools/broadcast_contact_probe.gd` verifica os dois ritmos. `athlete_identity_sheet` fotografa 24 fichas em retrato, 2D, 3D e pesagem.
+- **Carreira.** Prévia de propostas, reserva e adiamento no reality, perfis de cotoveladas no evento. `bout_recording.gd` registra aparência histórica, kit e decisões. A limpeza limita as fitas longas, sem descartar os cartões do histórico restante. Saves antigos usam a reprise curta.
+- **Referência esportiva.** O novo cálculo de alcance, as decisões e a liberação de atletas mudaram os lances. Em 26 semanas, 615 lutas e impressão `b48e8742b4a324af` nos modos sequencial e paralelo.
+
 ## Rodada 227 de 27/12/2026 — CagePulse MMA 4.1.1 (versionCode 260) — Realismo da luta 3D e dos retratos
 
 [Guia do que mudou, como conferir e limites](REALISMO_4_1_0.md). Godot 4.7.2 em GL Compatibility. Só imagem e pose: saves e referência de 26 semanas iguais.

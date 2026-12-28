@@ -1,5 +1,6 @@
 class_name Career
 extends RefCounted
+const Archive := preload("res://scripts/systems/bout_recording.gd")
 const Journal := preload("res://scripts/systems/card_journal.gd")
 const Commitments := preload("res://scripts/systems/rival_commitments.gd")
 const Impact := preload("res://scripts/systems/career_impact.gd")
@@ -185,7 +186,7 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 	var e := FightEngine.new()
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, "luta"])
-	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "capture": true,
+	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "capture": true, "diagnostics": narrate,
 		"timeline": narrate or b.title or b.interim or b.main_event or w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b)), "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
 		# A marca vem do calendário salvo. Trocar nomes ou o modo de
 		# exibição não muda o motor de uma carreira em andamento.
@@ -267,6 +268,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	# Preserva também a luta pulada. Não guardar décadas de laudos de toda a base regional.
 	var my_card := w.is_president() and ev != null and ev.tier == 2
 	b.home_reel = my_card or w.is_user_fighter(fa) or w.is_user_fighter(fb)
+	if e != null and (e.narrate or b.home_reel or b.title or b.lg == "vfl:f"):
+		Archive.capture(w, b, e)
 	var before_rank := Impact.capture(w,b) if Impact.applies(w,ev,b) else []
 	var before_report := Report.start(w, b, ev, not before_rank.is_empty())
 	var defense_before := Impact.next_defense(w,b.division) if my_card and not b.title and not b.interim else {}
@@ -1083,6 +1086,16 @@ static func _vacate_idle_champions(w: GameWorld) -> void:
 static func _trim(w: GameWorld) -> void:
 	if w.week % 8 != 0:
 		return
+	# Orçamento para diagnóstico completo. Reconstrução visual, destaques
+	# por round, números e cartões sobrevivem à saída da fita detalhada.
+	var tapes := []
+	for bout: Bout in w.bouts.values():
+		if bout.result.has("tape"):
+			tapes.append(bout)
+	if tapes.size() > 12:
+		tapes.sort_custom(func(a: Bout, b: Bout): return a.week < b.week if a.week != b.week else a.id < b.id)
+		for j in tapes.size() - 12:
+			tapes[j].drop_diagnostics()
 	for e: FightEvent in w.events.values():
 		if e.week >= w.week - 30:
 			continue
@@ -1097,7 +1110,9 @@ static func _trim(w: GameWorld) -> void:
 			var b := w.bout(bid)
 			if b == null:
 				continue
-			var retained := b.title or (b.lg == "vfl:f" and b.status == "feita")
+			var retained: bool = b.title or (b.lg == "vfl:f" and b.status == "feita") or b.result.get("watched", false)
+			if not w.is_president() and b.home_reel:
+				retained = true
 			if w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b)) or (retained and e.week >= w.week - 260):
 				stay.append(bid)
 			else:

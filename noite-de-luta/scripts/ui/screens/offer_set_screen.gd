@@ -1,4 +1,6 @@
 extends BaseScreen
+const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
+
 ## Caminhos de luta (empresário): as propostas de um lote lado a lado (OfferRead), cada uma com a
 ## chance pelas apostas, onde o lutador fica no ranking se vencer e se perder, a bolsa e o tempo
 ## de camp. Aceitar uma recusa as outras; "Negociar" abre a proposta inteira (Negotiation).
@@ -65,6 +67,7 @@ func _path_card(w: GameWorld, o: Dictionary) -> PanelContainer:
 	for r: Array in OfferRead.rows(w, o):
 		card.add_child(UIKit.kv(String(r[0]), String(r[1]), r[2]))
 	var row := UIKit.hbox(UITokens.S1)
+	OfferPreview.append_to(card, w, o)
 	var neg := UIKit.button("Negociar", "GhostButton", func(): UIManager.push("offer", {"id": int(o["id"])}))
 	neg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(neg)

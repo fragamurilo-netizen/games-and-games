@@ -1,5 +1,7 @@
 class_name DecisionSheet
 extends RefCounted
+const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
+
 ## Folha de decisão: o que aconteceu, as opções (cada uma com o que acontece se escolhida) e o
 ## prazo, com a opção que vale se ninguém responder. A escolha sai na hora (ver Decisions).
 
@@ -79,6 +81,7 @@ static func _dates(w: GameWorld,id: int,done: Callable) -> void:
 		text.add_child(UIKit.label(ev.name,"H3",true))
 		text.add_child(UIKit.label(details,"Small",true))
 		text.add_child(UIKit.label(Manager.option_note(w, item), "Meta", true))
+		OfferPreview.append_to(text, w, item)
 		var row := UIKit.tap_row(text,_confirm.bind(w,id,item.duplicate(),done))
 		row.custom_minimum_size.y = UITokens.H_ROW
 		var touch := row.find_child("Tap",true,false) as Button
