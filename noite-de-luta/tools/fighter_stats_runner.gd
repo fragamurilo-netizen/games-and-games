@@ -4,6 +4,7 @@ extends "res://tools/menus_navegacao_runner.gd"
 ## bash tools/ci_run.sh fighter-stats res://tools/design_shots.gd -- --runner=fighter_stats_runner
 ## Com tela (xvfb) também grava as capturas em --out. `--escuro` usa a aparência escura.
 
+const Splits := preload("res://scripts/systems/fight_splits.gd")
 const Stats := preload("res://scripts/systems/fighter_stats.gd")
 
 
@@ -42,12 +43,28 @@ func _numbers(w: GameWorld, div: String) -> void:
 		for id: int in rows:
 			var v := float(rows[id][key])
 			var at := Stats.standing(rows, id, key)
-			if not is_finite(v) or v < 0.0 or (String(Stats.METRICS[key][1]) == "pct" and v > 1.0):
+			if not is_finite(v) or (v < 0.0 and key != "dif") or (String(Stats.METRICS[key][1]) == "pct" and v > 1.0):
 				_check(false, "Valor fora da faixa: %s de %d" % [key, id])
 			if int(at.pos) < 1 or int(at.pos) > rows.size() or float(at.share) < 0.0 or float(at.share) > 1.0:
 				_check(false, "Posição fora da faixa: %s de %d" % [key, id])
 	_check(Stats.winner("sapm", 2.0, 4.0) == 0 and Stats.winner("slpm", 2.0, 4.0) == 1, "Sofrer menos golpes é vantagem")
 	_check(Stats.winner("avg_t", 100.0, 400.0) == -1, "Tempo médio não tem vencedor")
+	# Recortes: as contas fecham com o cartel e a projeção é a mesma dos dois lados.
+	var top := int((w.rankings[div] as Array)[0])
+	var f := w.fighter(top)
+	var log := Splits.log_of(w, f)
+	var ends := 0
+	for it: Array in Splits.endings(w, f):
+		ends += int(it[1]) + int(it[2])
+	_check(ends == log.filter(func(h: Dictionary) -> bool: return h.res != "E").size(), "Os rounds somam o cartel")
+	var near := Splits.similar(rows, top)
+	_check(near.size() == 3 and int(near[0][0]) != top and float(near[0][1]) >= float(near[2][1]), "Parecidos em ordem e sem ele mesmo")
+	var foe := int((w.rankings[div] as Array)[1])
+	var one := Splits.project(rows[top], rows[foe], rows)
+	var two := Splits.project(rows[foe], rows[top], rows)
+	_check(is_equal_approx(one[0].strikes, two[1].strikes) and is_equal_approx(one[1].td, two[0].td), "A projeção não depende da ordem")
+	for side: Dictionary in one:
+		_check(is_finite(side.strikes) and side.strikes >= 0.0 and side.strikes < 250.0 and side.td < 20.0 and side.ctrl <= 600.0, "Projeção plausível")
 	_check(w.rng.state == before, "Abrir os números não sorteia nada no mundo")
 
 
@@ -85,11 +102,16 @@ func _screens(w: GameWorld, div: String) -> void:
 	await _shot("2_medidas")
 	await _tap("Defesa de quedas")
 	_check(_labels("Defesa de quedas"), "A folha troca a medida")
+	await _tap("Mapa")
+	_check(UIManager.current().find_child("StatMap", true, false) != null, "A categoria tem o mapa")
+	_fits("Mapa")
+	await _shot("2_mapa")
+	await _tap("Lista")
 	var f := w.fighter(int(w.rankings[div][0]))
 	UIManager.push("fighter_stats", {"id": f.id})
 	await _frames(12)
 	_check(UIManager.current().has_swipe(), "A página do lutador tem seções")
-	for tab: Array in [["Geral", "3_geral"], ["Em pé", "4_em_pe"], ["Chão", "5_chao"], ["Lutas", "6_lutas"]]:
+	for tab: Array in [["Geral", "3_geral"], ["Em pé", "4_em_pe"], ["Chão", "5_chao"], ["Recortes", "6_recortes"], ["Lutas", "6_lutas"]]:
 		await _tap(String(tab[0]))
 		_fits(String(tab[0]))
 		await _shot(String(tab[1]))

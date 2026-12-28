@@ -1,5 +1,6 @@
 class_name NightHero
 extends RefCounted
+const NightArt := preload("res://scripts/ui/night_art/night_art.gd")
 const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
 ## 3.36 (fase 1 do redesenho): o cartaz da noite como abertura de transmissão. Os dois da luta
 ## principal recortados, um de cada lado, virados um para o outro sobre a arena vermelha e azul;
@@ -85,7 +86,9 @@ static func body(w: GameWorld, ev: FightEvent, kicker: String, badge: String, ca
 ## formato 13.12.26 com a cidade. `header` vai no topo (selo,
 ## logo); `show_name` põe o nome do evento acima dos sobrenomes.
 static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Control, show_name: bool) -> Control:
-	var px := int(h * 0.98)
+	var full := int(h * 0.98)
+	var px := full
+	var plan := NightArt.of(w, ev, main)
 	var st := Control.new()
 	st.custom_minimum_size = Vector2(0, h)
 	st.clip_contents = true
@@ -99,11 +102,12 @@ static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 	if fa != null and fb != null:
 		for i in 2:
 			var f := fa if i == 0 else fb
+			px = int(full * NightArt.frame(plan, i == 1).x)
 			var bust := FightKit.cutout(w, f, px, i == 1, 0.96)
 			bust.anchor_top = 1.0
 			bust.anchor_bottom = 1.0
-			bust.offset_top = -px
-			bust.offset_bottom = 0
+			bust.offset_top = -px - h * 0.09
+			bust.offset_bottom = -h * 0.09
 			if i == 0:
 				bust.offset_left = -px * 0.30
 				bust.offset_right = px * 0.70
@@ -112,18 +116,19 @@ static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 				bust.anchor_right = 1.0
 				bust.offset_left = -px * 0.70
 				bust.offset_right = px * 0.30
-			BrandBackdrop.corner_light(bust, i == 1)
+			NightArt.light(bust, plan, i == 1)
 			st.add_child(bust)
 		# Sombra: o meio e o pé do cartaz escurecem para os nomes lerem bem por cima dos corpos.
 		st.add_child(_shade(h))
 	var mid := UIKit.vbox(-8)
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	# Os nomes moram no pé do cartaz: os olhos dos dois e a arte da noite ficam livres.
+	mid.alignment = BoxContainer.ALIGNMENT_END if fa != null and fb != null else BoxContainer.ALIGNMENT_CENTER
 	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
 	mid.offset_top = h * 0.16
 	mid.offset_bottom = -UITokens.S3
-	mid.offset_left = px * 0.22
-	mid.offset_right = -px * 0.22
+	mid.offset_left = full * 0.10
+	mid.offset_right = -full * 0.10
 	if show_name:
 		var evl := _poster_label(RealOrgs.title_of(w, ev, false), "H3", 8)
 		UIKit.fit_font(evl, 18)

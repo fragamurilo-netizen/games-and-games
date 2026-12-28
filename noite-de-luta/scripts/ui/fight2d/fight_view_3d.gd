@@ -1353,7 +1353,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if float(cap.firm)>0.001:
 			front = lerpf(front,cap.feet[5].x,float(cap.firm)*smoothstep(0.0,0.5,held))
 		var room := maxf(0.0,(front-hip.x)*r.dir)
-		var press := clampf(extra,0.0,minf(room,0.72*Uh))
+		var press := clampf(extra,-0.30*Uh,minf(room,0.72*Uh))
 		var shift := r.dir*press*smoothstep(0.24,0.95,motion.travel)
 		hip.x += shift
 		neck.x += shift

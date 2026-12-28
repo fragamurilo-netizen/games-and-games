@@ -78,14 +78,14 @@ static func lunge(r: Rig2D, pair: Dictionary, shoulder: Vector3) -> Vector3:
 	var target := _point(m, pair.aim, shoulder, pair.aim.wrist, flank, float(pair.foe_u),r.boxing)
 	var reach := (r.upper_arm + r.forearm) * u * r.reach_k + (0.629 if r.boxing else 0.44) * clampf(r.hand_size, 0.93, 1.12) * u
 	# O gancho e o uppercut chegam com o cotovelo dobrado.
-	reach *= 0.80 if m.hook or m.rising else 0.965
+	var straight := m.landed and not m.blocked and m.technique in ["jab", "direto"]
+	reach *= 0.80 if m.hook or m.rising else (1.0 if straight else 0.965)
 	var line := target - shoulder
 	var flat := sqrt(maxf(0.0, reach * reach - line.y * line.y))
 	# Na curta distância o direto pode sair com o cotovelo quase
 	# fechado. Frear a passada antes do contato preserva espaço para
 	# projetar o antebraço. As solas continuam nos apoios da gravação.
-	var straight := m.landed and not m.blocked and m.technique in ["jab", "direto"]
-	var brake := .42 * u if straight else .0
+	var brake := .62 * u if straight else (.50 * u if m.landed and not m.blocked and m.hook else .0)
 	var lack := clampf(absf(line.x) - sqrt(maxf(0.0, flat * flat - line.z * line.z)), -brake, 1.15 * u)
 	return Vector3(signf(line.x) * lack * m.travel, 0.0, 0.0)
 

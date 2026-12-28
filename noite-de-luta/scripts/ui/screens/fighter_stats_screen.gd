@@ -3,14 +3,26 @@ extends BaseScreen
 ## qualquer lutador. Com {id}: a página de números dele. Com {id, vs}: os dois frente a frente.
 
 const Stats := preload("res://scripts/systems/fighter_stats.gd")
+const Splits := preload("res://scripts/systems/fight_splits.gd")
+const StatMap := preload("res://scripts/ui/components/stat_map.gd")
 const Kit := preload("res://scripts/ui/components/stat_kit.gd")
 const Wheel := preload("res://scripts/ui/components/stat_wheel.gd")
 const ProgressiveRoster := preload("res://scripts/ui/components/progressive_roster.gd")
-const TABS := [["geral", "Geral"], ["pe", "Em pé"], ["chao", "Chão"], ["lutas", "Lutas"]]
+const TABS := [["geral", "Geral"], ["pe", "Em pé"], ["chao", "Chão"], ["recortes", "Recortes"], ["lutas", "Lutas"]]
 var _tab := "geral"
 var _div := ""
 var _metric := "slpm"
 var _scope := "liga"
+var _view := "lista"
+var _chart := "troca"
+const CHAMP := Color("#E0AE4A")
+## Mapas da categoria: chave -> [nome, medida na horizontal, medida na vertical, cantos].
+const CHARTS := {
+	"troca": ["Acerta e leva", "slpm", "sapm", ["Pouco volume, pouco dano", "Acerta e não leva", "Acerta pouco e leva", "Troca franca"]],
+	"mira": ["Precisão e defesa", "acc", "def", ["Difícil de achar", "Técnico completo", "Sem mira nem guarda", "Atirador exposto"]],
+	"queda": ["Quedas dos dois lados", "td15", "tddef", ["Fica em pé", "Dono da queda", "Cai fácil", "Derruba e cai"]],
+	"fim": ["Como resolve", "kd", "sub15", ["Caçador de finalização", "Perigo em tudo", "Vai para a decisão", "Mão pesada"]],
+}
 
 
 func setup(p: Dictionary) -> void:
@@ -65,7 +77,13 @@ func _division(c: VBoxContainer, w: GameWorld) -> void:
 	c.add_child(UIKit.segment([["liga", w.league_short()], ["mundo", "Mundo"]], _scope, func(k: String):
 		_scope = k
 		_top()))
+	c.add_child(UIKit.segment([["lista", "Lista"], ["mapa", "Mapa"]], _view, func(k: String):
+		_view = k
+		_top()))
 	var rows := Stats.table(w, _div, [], _scope == "liga")
+	if _view == "mapa" and not rows.is_empty():
+		_map(c, w, rows)
+		return
 	var ids := Stats.order(rows, _metric)
 	if ids.is_empty():
 		c.add_child(UIKit.state_block("empty", "Ninguém com três lutas nesta categoria"))
@@ -76,6 +94,56 @@ func _division(c: VBoxContainer, w: GameWorld) -> void:
 	var list := UIKit.vbox(2)
 	page.start(scroll(), list, ids.size(), func(box: Container, i: int):
 		box.add_child(_leader(w, w.fighter(int(ids[i])), i + 1, float(rows[ids[i]][_metric]))), int(get_meta(&"scroll_y", 0)))
+
+
+## A categoria inteira em um quadro: quem está no alto do ranking e quem é seu ganham cor.
+func _map(c: VBoxContainer, w: GameWorld, rows: Dictionary) -> void:
+	var info: Array = CHARTS[_chart]
+	c.add_child(PickSheet.button(String(info[0]), func():
+		PickSheet.open("Mapa", CHARTS.keys().map(func(k: String) -> Array: return [k, String(CHARTS[k][0])]), _chart, func(k: String):
+			_chart = k
+			_top()), false, "Mapa"))
+	var top15 := (w.rankings.get(_div, []) as Array).slice(0, 15)
+	var champ := int(w.champions.get(_div, -1))
+	var list: Array = []
+	for id: int in rows:
+		var f := w.fighter(id)
+		var mine := w.is_user_fighter(f)
+		var tint := UIColors.L_RED if mine else (CHAMP if id == champ else (UIColors.L_BLUE if id in top15 else UIColors.DIM))
+		list.append({"id": id, "x": float(rows[id][info[1]]), "y": float(rows[id][info[2]]), "tint": tint, "name": f.short_name(), "strong": mine or id == champ or id in top15})
+	var chart := StatMap.new()
+	chart.name = "StatMap"
+	var less := int((Stats.METRICS[info[2]] as Array)[2]) < 0
+	chart.setup(list, [(Stats.METRICS[info[1]] as Array)[3], (Stats.METRICS[info[2]] as Array)[3]], info[3], less)
+	var card := _card("", [chart, _legend([["Campeão", CHAMP], ["Ranking", UIColors.L_BLUE], ["Sua equipe", UIColors.L_RED]])])
+	c.add_child(card)
+	var detail := UIKit.vbox(2)
+	c.add_child(detail)
+	var show := func(id: int):
+		for old in detail.get_children():
+			old.queue_free()
+		var f := w.fighter(id)
+		detail.add_child(UIKit.menu_row("user", f.display_name(), "%s %s  ·  %s %s" % [Stats.text(info[1], rows[id][info[1]]), I18n.t(String((Stats.METRICS[info[1]] as Array)[3])).to_lower(),
+			Stats.text(info[2], rows[id][info[2]]), I18n.t(String((Stats.METRICS[info[2]] as Array)[3])).to_lower()], UIManager.push.bind("fighter_stats", {"id": id})))
+	chart.picked.connect(show)
+	var first := champ if rows.has(champ) else int(Stats.order(rows, String(info[1]))[0])
+	chart.chosen = first
+	show.call(first)
+
+
+func _legend(items: Array) -> Control:
+	var h := HFlowContainer.new()
+	h.add_theme_constant_override(&"h_separation", 18)
+	for it: Array in items:
+		var one := UIKit.hbox(6)
+		var dot := ColorRect.new()
+		dot.color = it[1]
+		dot.custom_minimum_size = Vector2(12, 12)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		one.add_child(dot)
+		one.add_child(UIKit.label(String(it[0]), "Small"))
+		h.add_child(one)
+	return h
 
 
 func _top() -> void:
@@ -143,6 +211,8 @@ func _page(c: VBoxContainer, w: GameWorld, f: Fighter) -> void:
 			_striking(c, f, rows)
 		"chao":
 			_grappling(c, f, rows)
+		"recortes":
+			_splits(c, w, f, rows)
 		"lutas":
 			_bouts(c, w, f)
 	if _tab != "lutas":
@@ -243,6 +313,42 @@ func _grappling(c: VBoxContainer, f: Fighter, rows: Dictionary) -> void:
 	c.add_child(_metrics("", Stats.GRAPPLING.filter(func(k: String) -> bool: return k != "tdacc"), f, rows))
 
 
+## O que o total da carreira esconde.
+func _splits(c: VBoxContainer, w: GameWorld, f: Fighter, rows: Dictionary) -> void:
+	var now := Splits.recent(f)
+	if not now.is_empty():
+		var lines: Array = []
+		for key: String in ["slpm", "acc", "sapm", "dif", "td15", "ctrl15"]:
+			lines.append(Kit.shift(key, float(rows[f.id][key]), float(now[key])))
+		c.add_child(_card(I18n.t("Últimas %d lutas contra a carreira") % int(now.n), lines))
+	var ends := Splits.endings(w, f)
+	var most := 1
+	for it: Array in ends:
+		most = maxi(most, maxi(int(it[1]), int(it[2])))
+	c.add_child(_card("Quando a luta acaba", ends.map(func(it: Array) -> Control: return Kit.mirror(String(it[0]), int(it[1]), int(it[2]), most))))
+	var fam := Splits.by_family(w, f)
+	var level := Splits.by_level(w, f)
+	var stage := Splits.by_stage(w, f)
+	var recs: Array = []
+	for k: String in Splits.FAMILIES:
+		if fam.has(k):
+			recs.append(Kit.record(String(Splits.FAMILIES[k]), fam[k]))
+	for it: Array in [["acima", "Contra nível maior"], ["parelho", "Contra nível igual"], ["abaixo", "Contra nível menor"]]:
+		if level.has(it[0]):
+			recs.append(Kit.record(String(it[1]), level[it[0]]))
+	for it: Array in [["ranking", "Contra ranqueados"], ["cinturao", "Com cinturão em jogo"]]:
+		if stage.has(it[0]):
+			recs.append(Kit.record(String(it[1]), stage[it[0]]))
+	if not recs.is_empty():
+		c.add_child(_card("Cartel por adversário", recs))
+	var near: Array = []
+	for it: Array in Splits.similar(rows, f.id):
+		var o := w.fighter(int(it[0]))
+		near.append(UIKit.menu_row("user", o.display_name(), I18n.t("%s parecido  ·  %s") % [Fmt.percent(float(it[1])), o.record_text()], UIManager.push.bind("fighter_stats", {"id": f.id, "vs": o.id})))
+	if not near.is_empty():
+		c.add_child(_card("Quem luta parecido", near))
+
+
 ## Luta a luta, da mais nova para a mais velha. Onde há súmula, os golpes dos dois numa barra.
 func _bouts(c: VBoxContainer, w: GameWorld, f: Fighter) -> void:
 	var list: Array = PastFights.of(w, f) + f.history
@@ -321,7 +427,26 @@ func _versus(c: VBoxContainer, w: GameWorld, a: Fighter, b: Fighter) -> void:
 	var wheel: Control = Wheel.make(rows, [a.id], [UIColors.CORNER_RED, UIColors.CORNER_BLUE])
 	wheel.shares.append(Stats.WHEEL.map(func(it: Array) -> float: return float(Stats.standing(away, b.id, String(it[0])).share)))
 	c.add_child(_card("", [wheel]))
+	c.add_child(_projection(a, b, rows, away))
 	for part: Array in [["Em pé", Stats.STRIKING], ["Chão", Stats.GRAPPLING], ["Carreira", Stats.CAREER]]:
 		c.add_child(_card(String(part[0]), (part[1] as Array).map(func(k: String) -> Control:
 			return Kit.duel(k, float(rows[a.id][k]), float(away[b.id][k])))))
 	columnize(c, 2, 2)
+
+
+## O encontro em números: o ritmo que a carreira dos dois aponta e onde está a maior diferença.
+func _projection(a: Fighter, b: Fighter, rows: Dictionary, away: Dictionary) -> Control:
+	var flow := Splits.project(rows[a.id], away[b.id], rows)
+	var items: Array = []
+	for it: Array in [["Golpes certos", "strikes"], ["Quedas", "td"], ["Controle", "ctrl"]]:
+		var x := float(flow[0][it[1]])
+		var y := float(flow[1][it[1]])
+		var show := func(v: float) -> String: return str(roundi(v)) if it[1] == "strikes" else (Fmt.elapsed(v) if it[1] == "ctrl" else Fmt.dec(v, 1))
+		items.append(UIKit.versus_row(String(it[0]), show.call(x), show.call(y), x, y))
+	for it: Array in Splits.edges(rows, a.id, away, b.id):
+		var who := a if int(it[1]) == 0 else b
+		if String(it[0]) == "sapm":
+			items.append(UIKit.label(I18n.t("%s apanha menos") % who.short_name(), "Body", true))
+			continue
+		items.append(UIKit.label(I18n.t("%s leva vantagem em %s") % [who.short_name(), I18n.t(String((Stats.METRICS[it[0]] as Array)[3])).to_lower()], "Body", true))
+	return _card("O encontro em 15 minutos", items)

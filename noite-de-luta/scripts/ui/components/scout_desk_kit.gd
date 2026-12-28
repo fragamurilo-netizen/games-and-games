@@ -3,6 +3,9 @@ extends RefCounted
 ## avaliação e o quadrado da nota nas listas. Só monta tela: as regras ficam em Scouting,
 ## ScoutNetwork e ScoutReport. Tela escura (paleta D_*), cantos retos e títulos de cartaz.
 
+const Dossier := preload("res://scripts/systems/scout_dossier.gd")
+const Charts := preload("res://scripts/ui/components/scout_charts.gd")
+const StatMap := preload("res://scripts/ui/components/stat_map.gd")
 const GOLD := Color("#E6BC72")
 const INK := Color("#141414")
 const NEUTRAL := Color("#B9B9B9")
@@ -88,10 +91,75 @@ static func report(c: VBoxContainer, w: GameWorld, f: Fighter, open: Callable) -
 			v.add_child(UIKit.colored(" ".join(lines), UIColors.D_MUTED, "Small", true))
 		if not r.is_empty():
 			_facts(v, w, f, r), 8))
+	_dossier(c, w, f, open)
 	if r.has("debut"):
 		var d := w.fighter(int(r.debut))
 		if d != null:
 			c.add_child(UIKit.menu_row("", I18n.t("Estreia sugerida: contra %s") % d.display_name(), FightKit.record_detail(d).split(" · ")[0] + "   ·   " + I18n.t("nível parecido no elenco"), open.bind(d.id)))
+
+
+## O dossiê (4.21.0): raio X por área, os próximos anos e a leitura de luta.
+static func _dossier(c: VBoxContainer, w: GameWorld, f: Fighter, open: Callable) -> void:
+	var d := Dossier.build(w, f)
+	if d.is_empty() or f.retired:
+		return
+	c.add_child(UIKit.ink_card(func(v: VBoxContainer):
+		v.add_child(text(I18n.t("Raio X"), 27, UIColors.D_TEXT, true))
+		for row: Dictionary in d.areas:
+			v.add_child(Charts.band(row))
+		v.add_child(UIKit.colored("O risco branco é a média do top 15 da categoria.", UIColors.D_MUTED, "Small", true)), 8))
+	c.add_child(UIKit.ink_card(func(v: VBoxContainer):
+		v.add_child(text(I18n.t("Próximos anos"), 27, UIColors.D_TEXT, true))
+		v.add_child(Charts.path(d.path))
+		if String(d.ladder) != "":
+			v.add_child(UIKit.colored(String(d.ladder), UIColors.D_TEXT, "Body", true)), 8))
+	c.add_child(UIKit.ink_card(func(v: VBoxContainer):
+		v.add_child(text(I18n.t("Leitura de luta"), 27, UIColors.D_TEXT, true))
+		if f.is_pro():
+			v.add_child(_fact(I18n.t("Ganha"), String(d.wins), UIColors.D_GREEN))
+		if String(d.beat) != "":
+			v.add_child(_fact(I18n.t("Perde"), String(d.beat), UIColors.D_ORANGE))
+		if d.like != null:
+			v.add_child(_fact(I18n.t("Lembra"), (d.like as Fighter).display_name(), UIColors.D_TEXT))
+		if not (d.unknown as Array).is_empty():
+			v.add_child(_fact(I18n.t("Falta ver"), ", ".join(d.unknown), UIColors.D_MUTED)), 8))
+	if d.like != null:
+		c.add_child(UIKit.menu_row("swap", I18n.t("Comparar com %s") % (d.like as Fighter).short_name(), I18n.t("Números frente a frente"),
+			UIManager.push.bind("fighter_stats", {"id": f.id, "vs": (d.like as Fighter).id})))
+
+
+## Idade contra teto de quem a casa segue ou recebeu como indicação: onde está a aposta e onde está
+## o atleta pronto.
+static func _target_map(c: VBoxContainer, w: GameWorld, open: Callable) -> void:
+	var seen := {}
+	var list: Array = []
+	var finds: Array = live_finds(w).map(func(it: Dictionary) -> Fighter: return w.fighter(int(it.id)))
+	for f: Fighter in _targets(w) + finds:
+		if f == null or seen.has(f.id):
+			continue
+		seen[f.id] = true
+		var est := Scouting.estimate(w, f)
+		if bool(est.get("none", false)):
+			continue
+		var g := row_grade(w, f)
+		list.append({"id": f.id, "x": float(w.age_of(f)), "y": float(est.mid), "tint": grade_color(g) if g != "" else NEUTRAL, "name": "%s  %s" % [f.short_name(), g], "strong": g in ["A", "B"]})
+	if list.size() < 3:
+		return
+	var chart := StatMap.new()
+	chart.name = "TargetMap"
+	chart.dark = true
+	chart.setup(list, ["Idade", "Teto"], ["Aposta para o futuro", "Pronto para já", "Projeto longo", "Sem margem"])
+	c.add_child(UIKit.ink_card(func(v: VBoxContainer):
+		v.add_child(text(I18n.t("Mapa de alvos"), 27, UIColors.D_TEXT, true))
+		v.add_child(chart)
+		var go := UIKit.button("Toque em um ponto", "InkButton", func():
+			if chart.chosen >= 0:
+				open.call(chart.chosen))
+		go.disabled = true
+		v.add_child(go)
+		chart.picked.connect(func(id: int):
+			go.disabled = false
+			go.text = I18n.t("Abrir %s") % w.fighter(id).short_name()), 8))
 
 
 ## As linhas do relatório: elenco, forte, fraco, cabeça, riscos e região.
@@ -218,6 +286,7 @@ static func _rest(c: VBoxContainer, w: GameWorld, q: float, open: Callable, goto
 	# Alvos que a casa segue.
 	var targets := _targets(w)
 	c.add_child(UIKit.section_header(I18n.t("Alvos"), I18n.t("Ver todos") if targets.size() > 4 else "", goto.bind("reports", "follow")))
+	_target_map(c, w, open)
 	if targets.is_empty():
 		c.add_child(UIKit.colored(I18n.t("Siga um atleta para ele aparecer aqui."), UIColors.D_MUTED, "Small", true))
 	for f: Fighter in targets.slice(0, 4):

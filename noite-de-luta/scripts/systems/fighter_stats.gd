@@ -9,20 +9,23 @@ const METRICS := {
 	"acc": ["Precisão dos golpes", "pct", 1, "Precisão"],
 	"sapm": ["Golpes sofridos por minuto", "dec", -1, "Golpes sofridos"],
 	"def": ["Defesa de golpes", "pct", 1, "Defesa"],
+	"dif": ["Saldo de golpes por minuto", "sig", 1, "Saldo de golpes"],
 	"kd": ["Knockdowns por luta", "dec", 1, "Knockdowns"],
 	"kdt": ["Knockdowns sofridos por luta", "dec", -1, "Knockdowns sofridos"],
 	"td15": ["Quedas a cada 15 min", "dec", 1, "Quedas"],
 	"tdacc": ["Precisão das quedas", "pct", 1, "Precisão das quedas"],
 	"tddef": ["Defesa de quedas", "pct", 1, "Defesa de quedas"],
+	"tds15": ["Quedas sofridas a cada 15 min", "dec", -1, "Quedas sofridas"],
 	"sub15": ["Finalizações tentadas a cada 15 min", "dec", 1, "Finalizações tentadas"],
 	"ctrl15": ["Controle a cada 15 min", "time", 1, "Controle"],
 	"win": ["Aproveitamento", "pct", 1, "Aproveitamento"],
 	"fin": ["Vitórias por nocaute ou finalização", "pct", 1, "Vitórias sem decisão"],
+	"dur": ["Derrotas só por decisão", "pct", 1, "Resistência"],
 	"avg_t": ["Tempo médio de luta", "time", 0, "Tempo médio"],
 }
-const STRIKING := ["slpm", "acc", "sapm", "def", "kd", "kdt"]
-const GRAPPLING := ["td15", "tdacc", "tddef", "sub15", "ctrl15"]
-const CAREER := ["win", "fin", "avg_t"]
+const STRIKING := ["slpm", "acc", "sapm", "dif", "def", "kd", "kdt"]
+const GRAPPLING := ["td15", "tdacc", "tddef", "tds15", "sub15", "ctrl15"]
+const CAREER := ["win", "fin", "dur", "avg_t"]
 ## As pontas do hexágono: volume, precisão e defesa em pé; queda, finalização e defesa no chão.
 const WHEEL := [["slpm", "Volume"], ["acc", "Precisão"], ["def", "Defesa"], ["td15", "Quedas"], ["sub15", "Finalização"], ["tddef", "Def. de quedas"]]
 ## Com menos lutas que isto um lutador não entra na lista da categoria: uma luta só dá 100% de tudo.
@@ -35,6 +38,11 @@ static func values(f: Fighter) -> Dictionary:
 	var rec := f.record
 	var wins := int(rec["w"])
 	r["kdt"] = float(st["kdt"]) / float(maxi(1, int(st["n"])))
+	r["dif"] = float(r["slpm"]) - float(r["sapm"])
+	r["tds15"] = float(st["otd"]) / maxf(1.0, float(st["t"])) * 900.0
+	# Quem nunca perdeu não foi parado: conta como resistência inteira.
+	var losses := int(rec["l"])
+	r["dur"] = float(int(rec["dec_l"])) / float(losses) if losses > 0 else 1.0
 	r["win"] = float(wins) / float(maxi(1, f.fights()))
 	r["fin"] = float(int(rec["ko_w"]) + int(rec["sub_w"])) / float(maxi(1, wins))
 	return r
@@ -46,6 +54,8 @@ static func text(key: String, v: float) -> String:
 			return Fmt.percent(v)
 		"time":
 			return Fmt.elapsed(v)
+		"sig":
+			return ("+" if v > 0.004 else "") + Fmt.dec(v, 2)
 	return Fmt.dec(v, 2)
 
 

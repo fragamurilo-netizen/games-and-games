@@ -1,6 +1,15 @@
 # CagePulse MMA — nota de passagem
 
-**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.20, pendências e próximo passo.
+**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.21, pendências e próximo passo.
+
+## Rodada 247 de 28/12/2026 — CagePulse MMA 4.21.0 (versionCode 281) — Cartazes 3D, encarada filmada, estatísticas e scouting
+
+[O que mudou](CARTAZES_ENCARADA_4_21_0.md). Base `bc9ee4c8` da 4.20.0. **Em andamento: veja o que falta na [PASSAGEM.md](PASSAGEM.md).**
+
+- Cartaz próprio de cada noite com os bonecos 3D posados (`scripts/ui/night_art/`), em nove composições.
+- Encarada filmada em 3D (`scripts/ui/faceoff/`).
+- Estatísticas com recortes, mapa e projeção. Scouting com dossiê e mapa de alvos.
+- Fechados: gancho a 30 quadros, alcance do reto, quadril da guarda e o portão de dez anos do empresário.
 
 ## Rodada 246 de 28/12/2026 — CagePulse MMA 4.20.0 (versionCode 280) — Elencos das ligas, aviso do assistente e arte de lenda
 

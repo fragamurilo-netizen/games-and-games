@@ -245,6 +245,7 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 	var rooted := 1.0 - smoothstep(0.01, 0.16, elevation)
 	rooted *= 1.0 - smoothstep(0.0, 0.15, float(r.pose.get("fall_mix",0.0)))
 	var style := GuardRead.stance(r)
+	var home := GuardRead.home(r)
 	var phase := GuardRead.phase(r,i,cue,clock)
 	var read := GuardRead.read(r,opponent,cue,i,phase)
 	var rhythm := 0.5 + 0.5 * sin(phase)
@@ -401,6 +402,9 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 				var limit := 0.727 if family in ["thai","kick","karate","tkd"] else 0.654
 				var reserve := smoothstep(limit-0.055,limit+0.219,origin.distance_to(wrist)/reach)
 				wrist = wrist.lerp(guard,reserve*0.45*freedom)
+			# A mão só mora baixa ou longe enquanto ninguém ataca.
+			var rest := freedom*(1.0-minf(1.0,cover))*(1.0-near)
+			wrist += (Vector2(home.x*r.dir,home.y) if front else Vector2(0.0,home.z))*u*rest
 		if survey_hand.x>0.0:
 			var goal := guard
 			if front:

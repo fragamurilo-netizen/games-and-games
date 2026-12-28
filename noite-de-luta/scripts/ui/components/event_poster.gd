@@ -2,6 +2,7 @@ class_name EventPoster
 extends PanelContainer
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
+const NightPoster := preload("res://scripts/ui/night_art/night_poster.gd")
 const Editorial := preload("res://scripts/ui/event_type_kit.gd")
 ## Cartaz da noite no topo do evento (1.24.0), como a arte oficial de uma organização grande:
 ## fundo preto com a cor da casa vindo de baixo e faixas inclinadas, o logo (oficial no UFC
@@ -82,9 +83,10 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	var tall := UILayout.viewport.y >= 1200
 	var hero := NightHero.stage(w, ev, main, 400 if tall else 330, top, not lockup)
 	Editorial.refine_stage(hero, ident)
-	FeaturedArt.opening_background(hero, ev, main)
+	FeaturedArt.opening_background(hero, w, ev, main)
 	v.add_child(hero)
 	v.add_child(Editorial.details(w, ev, ident))
+	v.add_child(_full(w, ev))
 	add_child(v)
 
 ## O torneio tem a fase acima do duelo. Na liga asiática, o cinturão
@@ -133,17 +135,18 @@ func _house_bill(w: GameWorld, ev: FightEvent) -> void:
 		if fa != null and fb != null:
 			var stage := NightHero.stage(w, ev, b, 280, null, false)
 			Editorial.refine_stage(stage, ident)
-			# Uma base sólida por organização; sem converter artes em rótulos.
-			for connection: Dictionary in stage.get_signal_connection_list("draw"):
-				stage.disconnect("draw", connection.callable)
-			var surface: Color = Editorial.palette(ident).stage
-			stage.draw.connect(func(): stage.draw_rect(Rect2(Vector2.ZERO, stage.size), surface))
-			# PFL/ONE têm fundos próprios; esta arena abre as outras noites sem a textura de Fight Night.
-			if not season and not east:
-				FeaturedArt.opening_background(stage, ev, b)
+			FeaturedArt.opening_background(stage, w, ev, b)
 			grid.add_child(stage)
 	grid.add_child(Editorial.details(w, ev, ident))
+	grid.add_child(_full(w, ev))
 	add_child(grid)
+
+
+## O cartaz em pé, inteiro, a um toque da página do evento.
+func _full(w: GameWorld, ev: FightEvent) -> Button:
+	var b := UIKit.button("Ver cartaz", "GhostButton", NightPoster.open.bind(w, ev), "star")
+	b.custom_minimum_size.y = UIKit.segment_height()
+	return b
 
 
 func _type(value: String, px: int, ink: Color, center: bool = true) -> Label:

@@ -25,6 +25,8 @@ const ROSTER_V := 1
 const CONTRACT := 4
 ## A partir daqui há revisão mesmo com lutas restantes.
 const CUT_STREAK := 3
+## Lugares além da lotação que a chamada da elite pode ocupar por um tempo.
+const ELITE_ROOM := 3
 
 ## Recortes das regras em data/world/competicoes_reais.json, campos
 ## regras.extra e fontes de pfl e roadfc. A proibição antiga da PFL
@@ -887,6 +889,8 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 static func month(w: GameWorld) -> void:
 	if not ready(w):
 		return
+	if not w.is_president():
+		_call_elite(w)
 	if expanded(w):
 		_scout_month(w)
 		return
@@ -1467,6 +1471,30 @@ static func dismiss(w: GameWorld, f: Fighter) -> String:
 	release(w, f, "dispensa pela presidência")
 	Rankings.rebuild(w)
 	return "%s deixou o elenco." % f.short_name()
+
+
+## Quem já luta no nível dos dez melhores da categoria não espera vaga abrir (4.21.0). Antes, com o
+## elenco cheio, talentos de nível 80 passavam anos nos circuitos e a elite envelhecia sem reposição.
+## Um por categoria por mês, com folga de três lugares; as dispensas normais devolvem o tamanho.
+static func _call_elite(w: GameWorld) -> void:
+	for d: Dictionary in divisions(w):
+		var div := String(d.id)
+		var levels: Array = roster(w, div).map(func(x: Fighter) -> int: return x.level())
+		if levels.size() < 12 or levels.size() >= int(w.event_counters.get("_ufc_slots_" + div, target(div))) + ELITE_ROOM:
+			continue
+		levels.sort()
+		var bar := int(levels[levels.size() - 10])
+		var best: Fighter = null
+		for f: Fighter in w.in_division(div):
+			if f.level() < bar or (best != null and (f.level() < best.level() or (f.level() == best.level() and f.id > best.id))):
+				continue
+			if w.age_of(f) > 33 or f.streak < 1 or int(f.record.w) < 6 or w.week - f.last_fight_week > 52:
+				continue
+			if f.bout_id >= 0 or f.suspension > 12 or int(f.injury.get("weeks", 0)) > 12 or not _outside(w, f) or _waiting(w, f):
+				continue
+			best = f
+		if best != null:
+			_offer(w, best, "cinturao" if _holds_cont_belt(w, best) else "olheiro")
 
 
 ## A presidência administra as vagas. A reposição de emergência só atua em divisões
