@@ -306,6 +306,16 @@ static func weigh_in(spec: Dictionary, event_id: String, seed_id: int) -> void:
 	var cm := roundf(100.0 * sqrt(target / index))
 	var top := floorf(100.0 * sqrt((cap+0.49) / index))
 	spec.altura = clampf(cm,150.0,minf(top,210.0)) * 0.01
+	# nas categorias mais leves quem já está na menor estatura chega ao peso pela massa: menos volume e tronco mais estreito
+	var porte: Dictionary = spec.get("porte", {})
+	for k in 24:
+		if weight_kg(spec,female) <= cap:
+			break
+		spec.musculo = maxf(float(spec.musculo) - 0.02, 0.22)
+		spec.gordura = maxf(float(spec.gordura) - 0.01, 0.04)
+		for parte: String in ["torax", "abdome", "coxa", "extensores"]:
+			if porte.get(parte) is float and float(porte[parte]) > 0.0:
+				porte[parte] = float(porte[parte]) * 0.88
 
 
 ## Estimativa para a ficha, recalculada também depois de editar o atleta.
