@@ -46,15 +46,17 @@ var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a jaula acesa pela treliça e a plateia na penumbra, como na transmissão. O refletor
 ## principal modela o corpo; os de preenchimento só abrem o rosto de quem olha para longe dele.
-const FILL := 0.328
-const KEY := 1.49
-const RIM := 1.31
-const AMBIENT := 0.263
+const FILL := 0.394
+const KEY := 1.39
+const RIM := 1.39
+const AMBIENT := 0.29
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
 const HOUSE := 0.51
 var _dimmed := -1
 var _grade: ShaderMaterial
 var _lens: ShaderMaterial
+var _shutter := preload("res://scripts/ui/fight2d/fight_shutter.gd").new()
+var _exposed := false
 var _walk_hidden: Array[Node3D] = []
 var _walk_last := -1
 var _ref_back := 0.0
@@ -247,8 +249,12 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 				geom.set_color(layer[1])
 				geom.set_normal(Vector3.UP)
 				geom.set_uv(Vector2(point.x, point.z) * 0.4)
+				# Distância ao rodapé e posição na lateral, em unidades da luta.
+				geom.set_uv2(Vector2(ap - float(layer[0]), (1. if id%2 else -1.) * float(layer[0])*tan(half)))
 				geom.add_vertex(point)
 	var canvas := ArenaSet.canvas_material(_quality.level)
+	canvas.set_shader_parameter("edge_span",ap*tan(half))
+	canvas.set_shader_parameter("padded_edge",not brain.ring)
 	_add(geom.commit(), canvas, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mark := brain._brand_mat
 	var tint := brain._brand_mat_tint
@@ -517,7 +523,7 @@ func _build_world() -> void:
 		_fill.append(fill)
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, 37, 0)
+	sun.rotation_degrees = CanvasShadows.KEY_ANGLES
 	sun.light_energy = KEY
 	sun.light_color = Color("#FFF0E2")
 	sun.light_angular_distance = 2.6
@@ -532,7 +538,9 @@ func _build_world() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = _quality.level == FightQuality.ULTRA
 	sun.directional_shadow_max_distance = 46.0
-	sun.shadow_opacity = 0.74 if _quality.level >= FightQuality.HIGH else 0.53
+	# A silhueta recortada representa só o núcleo do painel. As duas
+	# faixas de luz largas entram nas projeções da pose final.
+	sun.shadow_opacity = 0.39 if not _quality.mobile and _quality.level >= FightQuality.HIGH else 0.50
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
@@ -658,7 +666,7 @@ func _build_world() -> void:
 	_light_rig(rng)
 	for k in 2:
 		var sp := SpotLight3D.new()
-		sp.position = Vector3(-14.0 + 28.0 * float(k), 26.0, 4.5)
+		sp.position = CanvasShadows.SIDE_LAMP * Vector3(1.0-2.0*k,1.0,1.0)
 		sp.spot_range = 58.0
 		sp.spot_angle = 35.5
 		sp.spot_angle_attenuation = 0.81
@@ -1750,12 +1758,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.root.transform = swung.root
 	if not is_ref and _quality != null and _quality.level >= FightQuality.BALANCED:
 		f.occluders = _blockers(f.root.transform, loose.get("points", spots), Uh)
+		if _lens != null:
+			f.shutter_pose = loose.get("points",spots)
 	if f.has("pool"):
 		var pool: CanvasShadows = f.pool
 		pool.visible = not f.walking and _scene != "entrada"
 		if pool.visible:
-			pool.project_pose(loose.get("points", spots), Uh, f.root.transform.basis)
-			f.shadow.modulate.a *= .44
+			pool.project_pose(loose.get("points", spots), Uh, f.root.transform.basis, f.root.transform.origin)
+			f.shadow.modulate.a *= .17
 	var depth := 0.92 * Uh * (0.88 + 0.12 * r.chest_k)
 	var chest_c := neck - up * Uh * 0.6
 	if is_ref:
@@ -3260,11 +3270,50 @@ func _process(delta: float) -> void:
 	_hud.queue_redraw()
 
 
+func play_motion(on: bool) -> void:
+	set_process(on)
+	if not on:
+		_clear_exposure()
+
+
+func _clear_exposure() -> void:
+	_shutter.clear()
+	if _exposed:
+		_lens.set_shader_parameter(&"exposure",Vector3.ZERO)
+		_exposed = false
+
+
+func _expose(delta: float) -> void:
+	var act := brain._act
+	var side := int(act.get("side",-1))
+	if _scene != "luta" or _shot_age <= 0. or brain.in_replay() or AppSettings.reduce_motion or side not in [0,1] or act.get("type","") != "golpe":
+		_clear_exposure()
+		return
+	var fig: Dictionary = _figs[side]
+	var strike := String(act.get("b",{}).get("k",""))
+	_shutter.sample(side,float(act.p),FightStage2D._contact_time(strike),
+		fig.get("shutter_pose",PackedVector3Array()),fig.root.transform,fig.rig.height_k,delta)
+	var moving := _shutter.displacement.length_squared() > .00008
+	if moving or _exposed:
+		_lens.set_shader_parameter(&"exposure",_shutter.displacement if moving else Vector3.ZERO)
+	if moving:
+		_lens.set_shader_parameter(&"tip", _shutter.tip)
+		_lens.set_shader_parameter(&"hinge", _shutter.hinge)
+	_exposed = moving
+
+
 func _aim(delta: float) -> void:
 	_direct(delta)
 	if _lens != null:
 		_lens.set_shader_parameter(&"focus_point",_cam_look)
-	var shake := Vector3.ZERO if AppSettings.reduce_motion else Vector3(sin(_t * 70.0), cos(_t * 53.0), 0) * brain._shake * 0.34
+		_expose(delta)
+	# A mola de impacto do palco já traz o sentido do golpe. Um operador
+	# absorve o primeiro recuo e estabiliza a câmera na volta à guarda.
+	var shake := Vector3.ZERO
+	if not AppSettings.reduce_motion and not brain.in_replay():
+		var kick := brain._kick
+		shake = Vector3(kick*.43, -.091*brain._punch, .037*absf(kick))
+		shake += Vector3(sin(_t*33.),cos(_t*27.),0.) * brain._shake * .072
 	var sway := _hand_sway()
 	_cam.look_at_from_position(_cam_pos + shake + sway, _cam_look + shake * 0.5 + sway * 2.0)
 	var cflat := Vector3(_cam_pos.x, 0, _cam_pos.z)

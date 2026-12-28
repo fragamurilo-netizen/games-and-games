@@ -375,6 +375,20 @@ func fibers(head: Array, beard: bool) -> Array:
 				var c := tri[i + 2]
 				ai.append_array([a + root, b + root, b + tip, a + root, b + tip, a + tip,
 						a + root, c + root, c + tip, a + root, c + tip, a + tip])
+	# Fitas entre as camadas do topo. Perto do contorno a câmera vê
+	# os intervalos entre as cascas. Usar os mesmos vértices orientados
+	# ao longo da mecha para preencher esses vãos sem duplicar ossos.
+	if not beard and not staff and not bool(r.hair_shape.get("buzz", false)):
+		var tip := (layers - 1) * keep.size()
+		var root := (layers / 5) * keep.size()
+		for i in range(0,tri.size(),6):
+			var a := tri[i]
+			if cc[a*4+1] < 7.73:
+				continue
+			var b := tri[i+1]
+			var c := tri[i+2]
+			ai.append_array([a+root,b+root,b+tip, a+root,b+tip,a+tip,
+					a+root,c+root,c+tip, a+root,c+tip,a+tip])
 	arr[Mesh.ARRAY_VERTEX] = av
 	arr[Mesh.ARRAY_NORMAL] = an
 	arr[Mesh.ARRAY_COLOR] = ac

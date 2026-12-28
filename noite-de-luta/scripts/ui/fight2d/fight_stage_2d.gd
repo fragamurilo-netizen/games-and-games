@@ -12602,6 +12602,7 @@ func _presentation_light(ox: float) -> void:
 ## Uma textura pequena para a penumbra e o brilho difuso. O palco envia
 ## os segmentos de uma vez, sem ler a tela nem criar um material por pé.
 static var _soft_spot: Texture2D
+var _mat_shadows := preload("res://scripts/ui/fight2d/mat_shadows_2d.gd").new()
 var _spot_points := PackedVector2Array()
 var _spot_colors := PackedColorArray()
 var _spot_uv := PackedVector2Array()
@@ -12637,6 +12638,7 @@ func _emit_spots() -> void:
 				img.set_pixel(i,j,Color(1,1,1,a*a*a))
 		img.generate_mipmaps()
 		_soft_spot = ImageTexture.create_from_image(img)
+	_mat_shadows.flush(_ci, _soft_spot)
 	var n := _spot_points.size()
 	var full := n == _spot_uv.size()
 	var idx := _spot_idx if full else _spot_idx.slice(0, (n >> 2) * 6)
@@ -12647,82 +12649,66 @@ func _emit_spots() -> void:
 	_spot_colors.clear()
 
 
-## Sombra de contato sobre a pintura da lona. A mesma projeção das pernas
-## distingue o pé mais próximo do mais distante e conserva a ponta no
-## piso quando o calcanhar sobe. A abertura acompanha a altura da luz.
-func _floor_contact(rig: Rig2D, lens: Vector3, project: bool, visual: Dictionary = {}) -> void:
-	var j := rig.joints(lens.x, lens.y, lens.z) if visual.is_empty() else visual.duplicate()
+## A mesma pose projetada alimenta a malha, as faixas dos refletores
+## e os pontos de contato. No solo os braços passam em várias camadas,
+## mas só lançam sombra uma vez e sempre por baixo de ambos os corpos.
+func _floor_contact(rig: Rig2D, lens: Vector3, project: bool, visual: Dictionary = {}) -> Dictionary:
+	var j := rig.joints(lens.x, lens.y, lens.z) if visual.is_empty() else visual
 	if project and not j.has("projected"):
-		rig.project_feet(j, lens.x, lens.z, Vector3(_cam, _lens_height, _lens_distance))
+		rig.project_lateral(j, lens, Vector3(_cam, _lens_height, _lens_distance))
 	var u := float(j.U)
-	var angle := clampf(_lens_height / _lens_distance, 0.21, 0.62)
-	# A sombra acompanha a mesma fileira de refletores que ilumina
-	# os ombros. Na periferia da jaula o facho chega mais inclinado.
-	var lane := clampf(rig.px / 13., -1., 1.)
-	var key := Vector2(.42 + .34 * lane, .58).rotated(_azimuth)
-	key.y *= -angle
+	var pitch := clampf(_lens_height / _lens_distance, 0.21, 0.62)
 	var ink := Color("#101D2B")
-	var hip: Vector2 = j.hip
-	var low := 1.0 - smoothstep(0.48, 1.95, (lens.y - hip.y) / u)
 	for side: String in ["nl", "fl"]:
 		var ground := float(j.get(side + "_gy", lens.y))
 		var ankle: Vector2 = j[side + "_an"]
 		var toe: Vector2 = j[side + "_toe"]
-		var knee: Vector2 = j[side + "_kn"]
 		var heel := 1.0 - smoothstep(0.01, 0.3, (ground - ankle.y) / u)
 		var ball := 1.0 - smoothstep(0.01, 0.24, (ground - toe.y) / u)
 		var touch := Vector2(lerpf(ankle.x, toe.x, 0.5 + 0.41 * (ball - heel)), ground)
 		_light_spot(touch, Vector2.RIGHT * u * (0.84 + 0.31 * minf(heel,ball)),
-			Vector2.DOWN * u * angle * 0.84, Color(ink, 0.43 * maxf(heel,ball)))
+			Vector2.DOWN * u * pitch * 0.84, Color(ink, 0.43 * maxf(heel,ball)))
 		if not AppSettings.cinema:
 			continue
-		var contact := minf(heel,ball)
 		var sole := Vector2(ankle.x + 0.19 * (ankle.x - toe.x), ground)
-		var front := Vector2(toe.x + rig.dir * 0.084 * u, ground)
-		var narrow := Vector2.DOWN * maxf(1.2, u * angle * 0.251)
-		_light_spot(sole, Vector2.RIGHT * 0.37 * u, narrow, Color(ink, 0.74 * heel))
-		_light_spot(front, Vector2.RIGHT * 0.44 * u, narrow, Color(ink, 0.76 * ball))
-		_light_spot(touch, Vector2.RIGHT * 0.68 * u, narrow, Color(ink, 0.42 * contact))
-		# Duas pernas ligam a área de apoio à sombra da bacia.
-		var kneel := 1.0 - smoothstep(0.23, 0.7, (ground - knee.y) / u)
-		var p := Vector2(ankle.x, ground) + key * maxf(0.0, ground - ankle.y)
-		var q := Vector2(knee.x, lerpf(ground, lens.y, 0.4)) + key * maxf(0.0, ground - knee.y)
-		var delta := q - p
-		var axis := delta.normalized() if delta.length_squared() > 0.1 else Vector2.RIGHT
-		var altitude := clampf((ground - ankle.y) / u, 0., 3.)
-		_light_spot(p.lerp(q, .55), delta * .96 + axis * u * .41,
-			axis.orthogonal() * u * (.36 + .19 * altitude),
-			Color(ink, .32 / (1. + altitude)))
-		# A planta que levanta deixa a sombra de contato no piso e
-		# passa a projetar uma penumbra deslocada na direção do facho.
-		var tip := Vector2(toe.x, ground) + key * maxf(0., ground - toe.y)
-		var heel_toe := tip - p
-		var reach := u * (.43 + .21*altitude)
-		_light_spot(p.lerp(tip, .53), heel_toe * .84 + Vector2.RIGHT * reach * rig.dir,
-			Vector2.DOWN * reach * angle * 1.31, Color(ink, .39 / (1. + 1.7 * altitude)))
-		var seat_cast := Vector2(hip.x, lens.y) + key * maxf(0., lens.y - hip.y)
-		var thigh := seat_cast - q
-		var tangent := thigh.normalized() if thigh.length_squared() > .1 else Vector2.RIGHT
-		_light_spot(q.lerp(seat_cast, .42), thigh * .98 + tangent * u * .66,
-			tangent.orthogonal() * u * .55, Color(ink, .21))
-		_light_spot(Vector2(knee.x,lens.y), Vector2.RIGHT * u * 0.72, narrow * 2.6, Color(ink, 0.49 * kneel))
+		var front := Vector2(toe.x + 0.15 * (toe.x - ankle.x), ground)
+		var narrow := Vector2.DOWN * maxf(1.4, u * pitch * 0.325)
+		_light_spot(sole, Vector2.RIGHT * 0.37 * u, narrow, Color(ink, 0.80 * heel))
+		_light_spot(front, Vector2.RIGHT * 0.44 * u, narrow, Color(ink, 0.82 * ball))
+		_light_spot(touch, Vector2.RIGHT * 0.68 * u, narrow, Color(ink, 0.42 * minf(heel,ball)))
+		var knee: Vector2 = j[side + "_kn"]
+		var plane := lerpf(lens.y, ground, 0.54)
+		_contact_patch(knee, plane, u, pitch, 0.27, 0.68)
 	if not AppSettings.cinema:
-		return
+		return j
+	_mat_shadows.cast(j, clampf(rig.px / 13., -1., 1.), _azimuth, pitch, _quality_level >= FightQuality.BALANCED)
+	# A oclusão do rebote da lona é curta e acompanha cada articulação.
+	# Na raspagem a sombra do quadril abre antes da sombra da nuca.
+	var hip: Vector2 = j.hip
 	var neck: Vector2 = j.neck
 	var seat := Vector2(hip.x, lens.y)
 	var point := Vector2(neck.x, lens.y)
-	var a := seat + key * maxf(0.0, lens.y - hip.y)
-	var b := point + key * maxf(0.0, lens.y - neck.y)
-	var across := Vector2.RIGHT * u * (1.68 + 0.41 * low)
-	var back := Vector2.DOWN * u * angle * 2.3
-	_light_spot(a.lerp(b, .51), across + (b-a) * .37 * signf(b.x-a.x), back, Color(ink, .32 + .10 * low))
-	# Luz difusa bloqueada pela massa do corpo, mesmo fora da projeção
-	# direta. No chão a sombra abre da nuca ao quadril.
-	var center := seat.lerp(point, .46)
-	var horizontal := Vector2.RIGHT * (2.4 * u + .48 * absf(point.x - seat.x))
-	_light_spot(center, horizontal, back * 1.67, Color(ink, .174 + .12 * low))
-	_light_spot(seat.lerp(point, 0.58), across, back * 0.64, Color(ink, 0.27 * low))
-	_light_spot(point, across * 0.77, back * 0.33, Color(ink, 0.54 * low))
+	var low := 1.0 - smoothstep(0.48, 1.95, (lens.y - hip.y) / u)
+	var horizontal := Vector2.RIGHT * (2.9 * u + 0.54 * absf(point.x - seat.x))
+	_light_spot(seat.lerp(point, 0.42), horizontal, Vector2.DOWN * u * pitch * 3.2,
+		Color(ink, 0.195 + 0.13 * low))
+	_contact_patch(hip, lens.y, u, pitch, 0.56, 0.67)
+	_contact_patch(neck, lens.y, u, pitch, 0.53, 0.52)
+	_contact_patch(j.head, lens.y, u, pitch, 0.46, 0.69)
+	for side: String in ["na", "fa"]:
+		_contact_patch(j[side + "_el"], lens.y, u, pitch, 0.19, 0.5)
+		_contact_patch(j[side + "_wr"], lens.y, u, pitch, 0.23, 0.59)
+	return j
+
+
+func _contact_patch(joint: Vector2, plane: float, u: float, pitch: float, radius: float, strength: float) -> void:
+	var gap := maxf(0.0, (plane - joint.y) / u - radius)
+	if gap >= 0.78:
+		return
+	var weight := 1.0 - smoothstep(0.0, 0.78, gap)
+	var width := u * (2.36 * radius + 0.66 * gap)
+	_light_spot(Vector2(joint.x, plane), Vector2.RIGHT * width,
+		Vector2.DOWN * maxf(1.2, width * pitch * (0.61 + 0.77 * gap)), Color("#0B1220", strength * weight))
 
 
 ## Quem está no octógono (e o que fica na frente dele): sangue na lona, árbitro, cantos, médico,
@@ -12906,7 +12892,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 	if lateral:
 		MatMotion.contact(rigs, drawings, action)
 	for index in 2:
-		_floor_contact(rigs[index], lenses[index], not layered_floor, drawings[index])
+		drawings[index] = _floor_contact(rigs[index], lenses[index], not layered_floor, drawings[index])
 	if promoter != null and _ann >= 0.0 and _ann <= 7.2 and replay.is_empty():
 		_emit_spots()
 		_draw_presentation(ox)
@@ -12918,10 +12904,10 @@ func _paint_actors(ci: CanvasItem) -> void:
 		var ur := _U * _lens_distance / (_lens_distance + ref_depth)
 		ref.view = Transform2D(0.0, Vector2(_vzd, _vzd), 0.0, _vo)
 		ref.rim_light = Color(0.72, 0.81, 0.94, 0.20)
-		if AppSettings.cinema:
-			_floor_contact(ref, Vector3(ox + _cam * (_U - ur), _ground + _lens_height * (ur - _U), ur), false)
+		var lens := Vector3(ox + _cam * (_U - ur), _ground + _lens_height * (ur - _U), ur)
+		var ref_pose := _floor_contact(ref, lens, false) if AppSettings.cinema else {}
 		_emit_spots()
-		ref.draw(_ci, ox + _cam * (_U - ur), _ground + _lens_height * (ur - _U), ur)
+		ref.draw(_ci, lens.x, lens.y, ur, 0, Vector3.ZERO, ref_pose, not AppSettings.cinema)
 	else:
 		_emit_spots()
 	# As gotas que saíram para o fundo passam atrás das silhuetas.
@@ -13005,12 +12991,12 @@ func _paint_actors(ci: CanvasItem) -> void:
 		# Chão: a cena diz quem passa por cima de quem, membro a membro.
 		for stp: Array in plan:
 			var rs: Rig2D = rigs[int(stp[0])]
-			rs.draw(_ci, ox, _ground + float(rs.pose.get("zz", 0.0)) * _U * 0.35, _U, int(stp[1]), Vector3.ZERO, drawings[int(stp[0])])
+			rs.draw(_ci, ox, _ground + float(rs.pose.get("zz", 0.0)) * _U * 0.35, _U, int(stp[1]), Vector3.ZERO, drawings[int(stp[0])], not AppSettings.cinema)
 	else:
 		for i: int in order:
 			var rg: Rig2D = rigs[i]
 			var lens := _project_athlete(rg, ox)
-			rg.draw(_ci, lens.x, lens.y, lens.z, 1 if i == layered else 0, Vector3(_cam, _lens_height, _lens_distance), drawings[i])
+			rg.draw(_ci, lens.x, lens.y, lens.z, 1 if i == layered else 0, Vector3(_cam, _lens_height, _lens_distance), drawings[i], not AppSettings.cinema)
 		if layered >= 0:
 			(rigs[layered] as Rig2D).draw(_ci, ox, _ground, _U, 2)
 	_draw_girl(ox, xf)
@@ -13019,7 +13005,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 	_draw_fx(ox)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_ci = self
-	_fx_params(ox)
+	_fx_params(ox, drawings)
 
 
 func _paint_rail(ci: CanvasItem) -> void:
@@ -13051,9 +13037,18 @@ func _walk_fx() -> void:
 		g.set_shader_parameter("bloom", 0.55)
 
 
+## As oito cargas vêm da pose já interpolada, inclusive na reprise.
+## Não executar a dinâmica muscular novamente durante o desenho.
+static func _light_load(pose: Dictionary, near: bool) -> Vector4:
+	return Vector4(pose.get("flex_na" if near else "flex_fa", 0.),
+		pose.get("push_na" if near else "push_fa", 0.),
+		pose.get("quad_nl" if near else "quad_fl", 0.),
+		pose.get("ham_nl" if near else "ham_fl", 0.))
+
+
 ## Luz e cor deste quadro: suor dos dois, luz de cima (menos com eles no chão) e o centro da
 ## vinheta em cima da dupla.
-func _fx_params(ox: float) -> void:
+func _fx_params(ox: float, drawings: Array) -> void:
 	var w := size.x
 	var h := size.y
 	if _lay_actors != null:
@@ -13065,6 +13060,17 @@ func _fx_params(ox: float) -> void:
 		m.set_shader_parameter("forearm_b", right.guard_axis)
 		m.set_shader_parameter("crown_a", left.crown_axis)
 		m.set_shader_parameter("crown_b", right.crown_axis)
+		if AppSettings.cinema:
+			for index in 2:
+				var j: Dictionary = drawings[index]
+				m.set_shader_parameter("base_a" if index == 0 else "base_b", Vector4(j.hip.x, j.hip.y, j.nl_kn.x, j.nl_kn.y))
+			m.set_shader_parameter("mat_level", Vector2(drawings[0].gy, drawings[1].gy))
+			m.set_shader_parameter("cast_detail", _quality_level >= FightQuality.BALANCED)
+			if _quality_level >= FightQuality.BALANCED:
+				m.set_shader_parameter("near_a", _light_load(left.pose, true))
+				m.set_shader_parameter("near_b", _light_load(right.pose, true))
+				m.set_shader_parameter("far_a", _light_load(left.pose, false))
+				m.set_shader_parameter("far_b", _light_load(right.pose, false))
 		m.set_shader_parameter("profile_a", left.skin_profile)
 		m.set_shader_parameter("profile_b", right.skin_profile)
 		_contact_material(m, ox)

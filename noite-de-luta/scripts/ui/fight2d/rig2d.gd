@@ -3738,7 +3738,7 @@ func project_lateral(j: Dictionary, lens: Vector3, camera: Vector3) -> void:
 	j["projected"] = true
 
 
-func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0, floor_lens: Vector3 = Vector3.ZERO, visual: Dictionary = {}) -> void:
+func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0, floor_lens: Vector3 = Vector3.ZERO, visual: Dictionary = {}, cast_shadow: bool = true) -> void:
 	_damage_alpha = AppSettings.damage_scale()
 	_skin_detail = SkinQuality.current()
 	_hair_floor = ground_y
@@ -3777,7 +3777,7 @@ func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int
 	_mp = PackedVector2Array()
 	_mc = PackedColorArray()
 	_mu = PackedVector2Array()
-	if layer in [0, 1, 5]:
+	if cast_shadow and layer in [0, 1, 5]:
 		_shadow(j, ground_y, Uh, floor_lens)
 	# Contorno escuro primeiro (separa os dois corpos quando se embolam), depois o desenho.
 	_ol = maxf(0.26, Uh * 0.0065) if layer == 0 else maxf(0.4, Uh * 0.009)

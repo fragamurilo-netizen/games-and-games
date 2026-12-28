@@ -530,8 +530,14 @@ static func _resolve(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	# Um erro ou esquiva já saiu antes desta passagem. Um acerto
 	# tardio não arrasta o rosto nem fecha a distância depois da batida.
 	if straight and t>0.0:
-		var pulse := smoothstep(0.0,release*0.69,t)
-		target += target.direction_to(shoulder)*pulse*unit*(0.27 if defended else 0.169)
+		# A luva perde pressão logo que o cotovelo dobra. Afastar antes
+		# da cabeça acelerar evita arrastá-la até o fim da extensão.
+		var pull := clampf(t/release,0.0,1.0)
+		# A defesa carrega o antebraço até a espuma da luva ceder.
+		# O acerto limpo já perdeu parte da pressão nesse instante.
+		weight = 1.0-smoothstep(0.24,1.0,pull) if defended else lerpf(weight,(1.0-pull)*(1.0-pull),0.84)
+		var pulse := smoothstep(0.0,0.92 if defended else 0.62,pull)
+		target += target.direction_to(shoulder)*pulse*unit*0.22
 	var correction := (target-point).limit_length(1.9*unit)
 	_arm(j, r, arm, point + correction * weight, glove)
 	if String(cue.k).begins_with("gancho") or String(cue.k).begins_with("overhand"):

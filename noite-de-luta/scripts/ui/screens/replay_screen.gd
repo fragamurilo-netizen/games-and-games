@@ -112,7 +112,9 @@ func _input(event: InputEvent) -> void:
 
 func _motion(on: bool) -> void:
 	_stage.set_process(on)
-	if _display != _stage:
+	if _display is FightView3D:
+		(_display as FightView3D).play_motion(on)
+	elif _display != _stage:
 		_display.set_process(on)
 
 

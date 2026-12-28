@@ -248,6 +248,8 @@ func _faster() -> void:
 
 func _toggle() -> void:
 	_paused = not _paused
+	if _display is FightView3D:
+		(_display as FightView3D).play_motion(not _paused)
 	_display.process_mode = Node.PROCESS_MODE_DISABLED if _paused else Node.PROCESS_MODE_INHERIT
 	_labels()
 

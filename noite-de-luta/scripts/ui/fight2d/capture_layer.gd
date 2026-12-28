@@ -967,7 +967,20 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 	extra = clampf(extra, -0.9, 1.2)
 	var blade := deg_to_rad(float(style.blade)) * (1.0 - strike)
 	# Inclinar para a frente é girar em torno da direita do atleta.
-	var bow := Basis(Vector3(0, 0, -1), extra) * Basis(Vector3.UP, -blade)
+	var blade_turn := Basis(Vector3.UP, -blade)
+	# Uma gravação já baixa, somada à inclinação da escola e ao mergulho
+	# de estudo, deixava o pescoço além do pé da frente. Amortecer só
+	# a parte excedente da guarda. O golpe e a esquiva ainda usam o arco
+	# próprio. A rotação mantém o comprimento e acompanha o peitoral.
+	var axis := blade_turn * pose[NECK]
+	var limit := deg_to_rad(16.0 + clampf(float(style.lean),0.0,5.0))
+	var excess := atan2(axis.x,axis.y) + extra - limit
+	if excess > 0.0 and not r.boxing:
+		var squat := float(r.pose.get("crouch",0.0))-float(stance.get("crouch",0.0))
+		var free := (1.0-smoothstep(.05,.36,squat))*(1.0-smoothstep(.04,.61,strike))
+		var range_rad := deg_to_rad(4.0)
+		extra -= free * (excess-range_rad*tanh(excess/range_rad))
+	var bow := Basis(Vector3.FORWARD, extra) * blade_turn
 	var legs := (r.thigh_length + r.shin_length) * u
 	var shift: Vector3 = (pose[HIP] - (cap.mean as Vector3)) * legs * 0.8 * w
 	shift.y = clampf(shift.y, -0.5 * u, 0.12 * u)

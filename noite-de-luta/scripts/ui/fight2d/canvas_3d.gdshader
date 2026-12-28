@@ -3,6 +3,8 @@ render_mode cull_disabled, diffuse_burley;
 // Lona de luta: trama do tecido, vincos da montagem, marcas de pé e manchas antigas já lavadas.
 uniform float detail = 1.;
 uniform float wear = .5;
+uniform float edge_span = 0.;
+uniform bool padded_edge = false;
 varying vec3 wp;
 
 float ch(vec2 p) {
@@ -30,7 +32,7 @@ void fragment() {
 	float facing = clamp(dot(NORMAL,VIEW),0.,1.);
 	float mid = cn(p * 1.7) * .6 + cn(p * 4.1 + 3.) * .4;
 	// O miolo é mais pisado e fica mais fosco e encardido.
-	float worn = wear * smoothstep(11., 2., length(p));
+	float worn = wear * (1. - smoothstep(2., 11., length(p)));
 	col = min(col * 1.75, vec3(.62)) * (.916 + .168 * wide);
 	// A luz do teto se espalha nas fibras quando a câmera olha rente à lona.
 	float sheen = (1. - facing) * (1. - facing);
@@ -39,10 +41,18 @@ void fragment() {
 	// Riscos curtos de pé e de joelho.
 	vec2 warp = p + .5 * vec2(cn(p * .9), cn(p * .9 + 5.));
 	float scuff = max(cn(vec2(warp.x * 1.1 + warp.y * .5, warp.y * 9. - warp.x * 3.)), cn(vec2(warp.x * 8. + warp.y * 5., warp.y * 1.2 - warp.x * .8)));
-	col *= 1. - .19 * worn * smoothstep(.74, .95, scuff) * smoothstep(.35, .6, cn(p * .9 + 4.));
+	col *= 1. - .135 * worn * smoothstep(.74, .95, scuff) * smoothstep(.35, .6, cn(p * .9 + 4.));
 	// Apenas o efeito localizado da luta pode tingir o tecido de vermelho.
 	float grip = smoothstep(.79, .90, cn(p * 1.05 + 31.)) * smoothstep(.35, .8, cn(p * 6.));
 	col *= 1. - grip * wear * .12;
+	// Distâncias físicas até o encontro entre os módulos e a espuma.
+	float rail = abs(UV2.x);
+	float post = length(vec2(rail,max(0.,edge_span-abs(UV2.y))));
+	if (padded_edge) {
+		float foot = 1. - smoothstep(.0,.59,rail);
+		float pillar = 1. - smoothstep(.29,1.16,post);
+		col *= (1. - .41*foot) * (1. - .39*pillar);
+	}
 	float h = 0.;
 	if (detail > .5) {
 		// Urdidura e trama com filtragem por eixo para não formar moiré em plano baixo.
@@ -62,6 +72,26 @@ void fragment() {
 		float pull = smoothstep(.62,.90,crease) * edge * smoothstep(.29,.79,wide);
 		col *= 1. - .047 * pull;
 		h += .021 * pull;
+		// Bainha dupla a uma distância constante do rodapé, inclusive
+		// nos ringues e nas jaulas pequenas. Desaparece abaixo de um pixel.
+		float seam = abs(rail - .94);
+		float line = 1. - smoothstep(.007,.019+px,abs(seam-.041));
+		float visible = 1. - smoothstep(.034,.126,px);
+		float thread = smoothstep(-.3,.4,sin(67.*UV2.y)) * (1. - smoothstep(.017,.061,px));
+		float welt = 1. - smoothstep(.0,.092,seam);
+		col *= 1. + visible*(.076*welt - line*(.26-.13*thread));
+		h += visible*(.012*welt-.003*line);
+		// Meias-luas de pivô. Um arco interrompido por bloco de lona
+		// onde a trama já está mais gasta. Sem ruído dependente do tempo.
+		vec2 tile = p*.72 + vec2(1.71,5.42);
+		vec2 uv = fract(tile)-.5;
+		float mark = ch(floor(tile));
+		vec2 tangent = vec2(cos(mark*52.),sin(mark*52.));
+		float dist = abs(length(uv) - .192 - .054*mark + .018*(mid-.5));
+		float arc = (1. - smoothstep(.002,.054+px,dist)) * smoothstep(.062,.173,dot(uv,tangent));
+		arc *= smoothstep(.43,.77,mark)*worn*visible*(.25+.75*wide);
+		col *= 1. - .22*arc;
+		h -= .004*arc;
 	}
 	// Vincos largos do pano esticado.
 	float fold = cn(vec2(p.x * .35 + p.y * .12, p.y * 1.6)) + .6 * cn(vec2(p.y * .3 - 7., p.x * 1.3));
@@ -78,7 +108,7 @@ void fragment() {
 	// O conjunto principal de refletores cobre o centro do combate.
 	// A lona perde luz e esfria ao se aproximar da grade.
 	float pool = smoothstep(3.5,19.,length(p));
-	ALBEDO = col * mix(vec3(.98,.99,1.01), vec3(.55,.64,.75),pool);
+	ALBEDO = col * mix(vec3(1.02,1.025,1.03), vec3(.49,.56,.69),pool);
 	ROUGHNESS = .814 - .11 * wide + .063 * worn - .065 * grip;
 	SPECULAR = .31 + .09 * (1. - worn);
 }

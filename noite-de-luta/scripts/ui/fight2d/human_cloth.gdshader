@@ -446,6 +446,14 @@ void fragment() {
 					float side_panel = smoothstep(.065,.25,abs(around.y))*smoothstep(.50,.57,y);
 					stitch = max(stitch,lockstitch(dart, y*127., .011) * side_panel);
 					crease_light -= .14 * smoothstep(.0,.042,dart) * side_panel;
+					// A tração sob a cava cria dobras curtas que somem antes
+					// do centro do top e se deslocam com o movimento do braço.
+					float lift = .134 * (cc.w > 0. ? panel_shape.w : top_pull.w) * smoothstep(.58,1.50,z);
+					float path = y - .541 - .044*z - .017*sin(3.*z) - lift;
+					float side_pull = smoothstep(.38,1.11,z) * (1.-smoothstep(.07,.16,abs(path)));
+					float ridges = sin(126.*path + .91*cos(z*7.)) * (.045 + .019*sin(234.*path));
+					tension_h = ridges * side_pull;
+					crease_light += 1.64 * tension_h;
 					yarn = vec2(z, y*5.4);
 				} else if (y < .475 || (y > neckline && strap < .5) || COLOR.b < .758) discard;
 				float binding_width = (1. - smoothstep(.011,.040,abs(border))) * smoothstep(.734,.813,y);
@@ -556,7 +564,16 @@ void fragment() {
 					float draw = sin(gather_phase) * (.67+.33*cos(ang_z*33.));
 					float gather_h = (draw*.033 + .038*gather) * band * smoothstep(.0,.20,rest_side);
 					tension_h += gather_h * (1. - smoothstep(.017,.049,fwidth(rest_side)));
-					crease_light += .102 * draw * tension * band;
+					// O viés da frente sai sob o elástico e se abre em
+					// direção à costura da coxa. A malha justa estica mais.
+					float d = t - cut.w - width + .047*lag;
+					float flare = d - .084 - .021*cos(ang_z*3.) - .017*gather;
+					float taper = smoothstep(.006,.05,d) * (1.-smoothstep(.115,.227,d));
+					float fan = sin(126.*flare+sin(36.*ang_z)) * taper * smoothstep(.02,.35,rest_side);
+					float slack = .28 + .72*smoothstep(.014,.201,cut.y);
+					float bias = sin(16.*ang_z + 9.*t + 2.7*sin(3.*ang_z));
+					tension_h += .088*fan*slack + .067*release*bias;
+					crease_light += .116 * draw * tension * band + .136*fan*slack + .113*release*bias;
 					h *= 1. - .82 * band;
 				}
 				col *= 1. - .25 * (1. - smoothstep(.0, .027, abs(t - cut.w - width - .008)));

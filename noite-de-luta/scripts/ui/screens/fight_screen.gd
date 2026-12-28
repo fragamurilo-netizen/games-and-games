@@ -233,14 +233,14 @@ func _notification(what: int) -> void:
 			_stage.set_process(false)
 			_stage.ring_voice.pause(true)
 			if is_instance_valid(_view3d):
-				_view3d.set_process(false)
+				_view3d.play_motion(false)
 	elif what == NOTIFICATION_APPLICATION_RESUMED and _suspended:
 		_suspended = false
 		if _resume_motion and is_instance_valid(_stage) and not _desk_paused and not _paused:
 			_stage.set_process(true)
 			_stage.ring_voice.pause(false)
 			if is_instance_valid(_view3d):
-				_view3d.set_process(true)
+				_view3d.play_motion(true)
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		if _pad != null and is_inside_tree() and is_visible_in_tree():
 			_pad.clear_input()
@@ -532,7 +532,7 @@ func _hold(on: bool) -> void:
 		_stage.set_process(not on)
 		_stage.ring_voice.pause(on)
 	if _view3d != null:
-		_view3d.set_process(not on)
+		_view3d.play_motion(not on)
 	if _desk != null:
 		_sync_desk()
 
@@ -926,7 +926,7 @@ func _open_damage() -> void:
 		return
 	_paused = true
 	if _view3d != null:
-		_view3d.set_process(false)
+		_view3d.play_motion(false)
 	var playing := _stage != null and _stage.is_processing()
 	if _stage != null:
 		_stage.set_process(false)
@@ -935,7 +935,7 @@ func _open_damage() -> void:
 	modal.tree_exited.connect(func():
 		_paused = false
 		if is_instance_valid(_view3d):
-			_view3d.set_process(playing)
+			_view3d.play_motion(playing)
 		if is_instance_valid(_stage):
 			_stage.set_process(playing)
 			_stage.ring_voice.pause(not playing), CONNECT_ONE_SHOT)
@@ -1400,7 +1400,7 @@ func _sync_desk() -> void:
 		_stage.set_process(not _desk_paused)
 		_stage.ring_voice.pause(_desk_paused)
 	if _view3d != null:
-		_view3d.set_process(not _desk_paused)
+		_view3d.play_motion(not _desk_paused)
 	_theater_buttons()
 
 
@@ -1821,7 +1821,7 @@ func _pause_recap() -> void:
 	_recap_pause = not _recap_pause
 	_stage.set_process(not _recap_pause)
 	if _view3d != null:
-		_view3d.set_process(not _recap_pause)
+		_view3d.play_motion(not _recap_pause)
 	# Altera o mesmo botão para preservar foco de teclado/controle e área de toque.
 	_recap_pause_button.text = I18n.t("Continuar") if _recap_pause else I18n.t("Pausar")
 
@@ -1864,7 +1864,7 @@ func _leave_recap() -> void:
 		_stage.leave_round()
 		_stage.set_process(true)
 		if _view3d != null:
-			_view3d.set_process(true)
+			_view3d.play_motion(true)
 	_recap_marks.clear()
 	_recap_pause = false
 	_recap_pause_button = null

@@ -169,11 +169,17 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 				_late.append([lag+.068,1-a,Vector3.ZERO,-turn*.51*effort,from*side*.153*STEP*effort])
 		"body":
 			# O tronco fecha sobre o lado atingido e a cabeça vem junto, atrasada.
+			# O golpe no centro comprime e recua. A costela gira. A pose
+			# já flexiona a coluna, e ROCK também inclina o eixo inteiro.
+			# Somar os três ângulos completos lançava o rosto no adversário.
+			var arc := 1.0 if round_path else (0.48 if rising else 0.0)
 			var fold := clampf(.25 - .087*lever + .061*rise,.09,.38)
-			var bend := Vector3(from*r.dir*.26,-from*(.24 if round_path else .06),fold)*power*TRUNK*1.4*brace
+			var pitch := fold * lerpf(0.31,0.48,arc) if free else fold
+			var yaw := lerpf(0.147,0.327,arc) if free else 0.26
+			var bend := Vector3(from*r.dir*yaw,-from*(.24 if round_path else .06),pitch)*power*TRUNK*1.4*brace
 			_tv[1-a] += bend*.62
 			_late.append([.016*propagation,1-a,Vector3.ZERO,bend*.38,0.])
-			var nod := Vector3(0.0, -from*.14, fold+.04) * power * HEAD * 1.2
+			var nod := Vector3(0.0, -from*.14, pitch+.04) * power * HEAD * 1.2
 			var step := -from * power * (0.30 if kick else 0.16) * STEP * drift_gain
 			_late.append([0.026*propagation, 1-a, nod, Vector3.ZERO, step])
 			if effort > 0.0:

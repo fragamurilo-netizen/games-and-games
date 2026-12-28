@@ -732,8 +732,8 @@ func _pause() -> void:
 	_paused = not _paused
 	_pause_button.text = "Continuar" if _paused else "Pausar"
 	_stage.set_process(not _paused)
-	if _display != _stage:
-		_display.set_process(not _paused)
+	if _display is FightView3D:
+		(_display as FightView3D).play_motion(not _paused)
 	_theater_buttons()
 
 

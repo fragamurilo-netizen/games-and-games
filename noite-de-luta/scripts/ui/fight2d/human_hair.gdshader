@@ -18,6 +18,7 @@ varying vec3 tp;
 varying float layer;
 varying float len;
 varying vec3 strand;
+varying vec3 fiber_position;
 varying float gloss;
 
 void vertex() {
@@ -53,6 +54,9 @@ void vertex() {
 	vec3 bend = dir * layer + sway * layer * layer * long_k;
 	VERTEX += bend * len * dm;
 	strand = normalize(dir + sway * layer * .5);
+	// A coordenada acompanha a curva do fio até a ponta. As fitas e
+	// as cascas coincidem mesmo quando vistas de perfil ou de cima.
+	fiber_position = tp + len*layer*vec3(dot(dir,fwd),dot(dir,up),dot(dir,side));
 	NORMAL = normalize(mix(NORMAL, dir, .25));
 }
 
@@ -126,6 +130,24 @@ void fragment() {
 		lock = mix(lock,fold,plait);
 		fine = mix(fine,fold+.11*cos(phase_k*3.14),.63*plait);
 	}
+	// A raiz de cada fibra se prende à pele. Ao subir da raiz à ponta,
+	// separar gradualmente os fios vizinhos em vez de prolongar o mesmo
+	// bloco de cor através de todas as camadas. O ruído é contínuo em 3D.
+	float width = length(fwidth(fiber_position));
+	float fibers = 1. - smoothstep(.003,.018,width);
+	float silk = .5;
+	if (fibers > .0) {
+		vec3 f = fiber_position;
+		float brow = smoothstep(.15,.90,f.x) * (1. - smoothstep(.42,.79,abs(f.z)));
+		float curve = f.z + .028*sin(7.8*f.x+3.9*f.y+f.z*3.) + .016*sin(f.x*13.+7.4*f.z);
+		float strand_u = mix(f.x+.069*sin(f.y*5.1),curve,brow);
+		float strand_v = mix(f.y, f.x, crown);
+		float root = hn(vec3(strand_u*41.,strand_v*5.,f.z*4.));
+		silk = hn(vec3(strand_u*148.+.68*root,strand_v*9.,f.z*12.));
+		float smooth_k = fibers * ((beard || hair_c.y > .5) ? .22 : .69);
+		fine = mix(fine,silk,smooth_k);
+		lock = mix(lock,root,smooth_k*.81);
+	}
 	float height = mix(lock * .37 + .648, lock * .32 + fine * .52 + .22, close_k);
 	float k = height * (.35 + .75 * cover);
 	float keep = smoothstep(-.08, .08, k - layer * .92);
@@ -140,20 +162,29 @@ void fragment() {
 	float body = mix(.30, 1., smoothstep(.05, .22, len));
 	// Na borda há menos fio em cima da raiz: menos sombra, e a pele aparece entre eles.
 	float rare = 1. - smoothstep(.25, .85, cover);
-	vec3 c = tint.rgb * (.80 + mix(.45, .96, body) * (mix(fine, lock, .51) - .5)) * mix(mix(.95, mix(.42, .85, rare), smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
+	vec3 c = tint.rgb * (.80 + mix(.37, .77, body) * (mix(fine, lock, .51) - .5)) * mix(mix(.95, mix(.42, .85, rare), smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
 	// Fio escuro não é massa preta: alguns fios pegam a luz e aparecem um a um, mais na ponta.
 	float glint = smoothstep(.54,.88,fine) * close_k * mix(.31,1.,layer);
 	c += (vec3(.030,.027,.024) + tint.rgb * .31) * glint;
 	// O corte da mecha sombreia a raiz, especialmente na barba longa.
 	c *= .84 + .18*smoothstep(.12,.88,layer) + .13*(lock-.5);
 	if (beard) c = mix(c, tint.rgb * (.61+.29*lock), .27);
+	float luminous = smoothstep(.58,.89,silk) * fibers * (beard ? .46 : 1.);
+	c *= 1. + .59*(silk-.5)*fibers - .175*(1.-layer);
+	c += (vec3(.021,.018,.013) + tint.rgb*.27) * luminous * (.43+.57*layer);
 	c = mix(c, tips.rgb, tips.a * smoothstep(.3, .8, layer));
 	// No degradê ou cavanhaque curto, cada fio ocupa uma fração do
 	// pixel. Misturar com a raiz evita pontos pretos isolados na pele.
 	float skin_k = (1. - smoothstep(.15, .92, cover)) * (1. - smoothstep(.06, .24, len));
-	c = mix(c, root_tone.rgb, (beard ? .49 : .56) * skin_k * (.88 + .22 * thin));
+	float fuzz = 1. - smoothstep(.079,.181,len);
+	vec3 root = mix(tint.rgb,root_tone.rgb,beard ? .019 : .05);
+	c = mix(c,root,fuzz * (.17 + .24*skin_k));
+	c = mix(c, root_tone.rgb, (beard ? .44 : .49) * skin_k * (.88 + .22 * thin));
+	// As costas da fita e a casca que a sustenta compartilham
+	// a normal da raiz, inclusive em ângulo quase tangente.
+	if (!FRONT_FACING) NORMAL = -NORMAL;
 	ALBEDO = c * (1. - .35 * damp_k);
-	gloss = mix(.45,.63*fine + .37*lock,close_k) * mix(.64,1.,layer);
+	gloss = mix(.45,.63*fine + .37*lock,close_k) * mix(.64,1.,layer) * (1.+.91*luminous);
 	ROUGHNESS = mix(.62, .34, damp_k);
 	SPECULAR = .3;
 	AO = mix(mix(1., mix(.45, .9, rare), smoothstep(.03, .12, len)), 1., layer);

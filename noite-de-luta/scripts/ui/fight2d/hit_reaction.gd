@@ -163,12 +163,15 @@ func body_hit(power: float, turn: float, front: String, salt: int) -> void:
 	var back := "f" if front == "n" else "n"
 	var a := _vary(salt, 0)
 	var heavy := smoothstep(0.6, 1.4, power)
-	push("spine", 14.0 * power)
+	# O recuo local das costelas chega antes da bacia e da cabeça.
+	# O ângulo de tronco do lance já leva o rosto à frente. Dissipar
+	# a carga na coluna e no giro evita duplicar a flexão do quadril.
+	push("spine", 9.0 * power)
 	push("rib", -0.72 * power)
-	push("torso", 12.0 * power * a, 0.020)
-	push("tw", 11.0 * power * turn, 0.010)
-	push("head", 21.0 * power, 0.036)
-	push("x", -0.24 * power, 0.012)
+	push("tw", 14.0 * power * turn, 0.010)
+	push("head", 8.0 * power, 0.036)
+	push("x", -0.30 * power, 0.012)
+	push("torso", 3.0 * power * a, 0.029)
 	push("crouch", (0.05 + 0.08 * heavy) * power, 0.046)
 	push(front + "a_s", -21.0 * power * a, 0.040)
 	push(front + "a_e", 13.0 * power, 0.040)

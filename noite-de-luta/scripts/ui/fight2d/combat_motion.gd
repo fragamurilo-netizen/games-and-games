@@ -197,6 +197,31 @@ func _shield(front: bool) -> Vector3:
 	return Vector3(0.636 if front else 0.384, height, weight*(0.87 if front else 0.72))
 
 
+## Fração do recuo que cabe na base atual. Se a bacia já passou da
+## sola traseira ou o pé está em voo, o joelho cede no lugar de deslizar.
+func _rear_room(r: Rig2D, j: Dictionary) -> float:
+	var rear := r.rear() + "l"
+	var gap := (float(j.hip.x) - float(j[rear+"_an"].x)) * r.dir / u
+	var sole := 1.0 - smoothstep(0.018, 0.225, float(r.feet_up[rear]))
+	return smoothstep(0.08, 0.89, gap) * sole * (1.0 - float(r._free_w[rear]))
+
+
+## Articular a resposta da cintura com os apoios que o atleta já tem.
+## A inclinação vem da pose, da captura e do impulso. Quando a direção
+## do pescoço já consome a margem de flexão, redistribuir o excesso em
+## rotação em torno da bacia, sem alongar a coluna nem mudar os apoios.
+func _limit_fold(r: Rig2D, j: Dictionary, weight: float) -> void:
+	var axis: Vector2 = j.neck - j.hip
+	var angle := atan2(axis.x * r.dir, -axis.y)
+	var excess := maxf(0.0, angle - 0.22)
+	if excess <= 0.0:
+		return
+	var correction := (0.21 * tanh(excess / 0.21) - excess) * r.dir * weight
+	for key: String in TORSO:
+		if key != "hip":
+			j[key] = j.hip + (Vector2(j[key]) - Vector2(j.hip)).rotated(correction)
+
+
 ## Desloca o centro de massa antes do membro distal. O pé de apoio não
 ## recebe a translação da pelve. A flexão do joelho absorve a diferença.
 func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
@@ -212,6 +237,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 	var hip := Vector2.ZERO
 	var chest := Vector2.ZERO
 	var chin := Vector2.ZERO
+	var protect_ribs := 0.0
 	var turn := 1.0 if r.rear() == "n" else -1.0
 	var k := String(cue.k)
 	if i == int(cue.get("player", -1)):
@@ -570,7 +596,9 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 						catch_front = Vector4(0.91,0.286,0.52,0.78*right)
 						catch_rear = Vector4(0.34,0.134,0.455,0.89*sink)
 					elif head_hit:
-						hip += Vector2(-0.152,0.104)*recoil_side
+						var room := _rear_room(r, j)
+						var take := recoil_side * room
+						hip += Vector2(-0.253*take,0.121*recoil_side-0.061*take)
 						chest += Vector2(0.168,0.087)*free_side
 						chin += Vector2(-0.028,0.136)*free_side
 						transfer_side = -sweep*recoil_side
@@ -585,13 +613,29 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					else:
 						# Fechar o cotovelo sobre as costelas, em vez de
 						# erguer as duas luvas como após um direto.
-						chest += Vector2(0.124,0.223)*sink
-						chin.y -= 0.125*right
-						slip += sweep*u*(0.237*sink-0.071*right)
+						var pocket := _pulse(age,0.0,0.069*inertia,0.265)*force
+						var foot := _rear_room(r, j)
+						var retreat := (0.186+0.239*foot)*sink
+						var roll := k.begins_with("gancho") or (k.begins_with("chute") and not FightStage2D._straight_kick(k))
+						# O abdome cede ao golpe. A bacia segue a pressão até o
+						# apoio traseiro. Uma base curta desce mais sobre o joelho.
+						hip += Vector2(-retreat,(0.134-0.108*foot)*sink)
+						chest += Vector2(-retreat-0.198*pocket,0.142*sink)
+						chin += Vector2(-0.099*pocket,-0.104*right)
+						protect_ribs = smoothstep(0.0,0.058*inertia,age)*softness*on_feet*smoothstep(0.0,0.29,impulse)
+						slip += sweep*u*((0.361 if roll else 0.135)*sink-0.071*right)
 						hip_turn -= sweep*turn*0.133*sink
-						shoulder_turn += sweep*turn*0.237*sink
-						catch_front = Vector4(0.63,0.956,0.463,sink if sweep==turn else right*0.66)
-						catch_rear = Vector4(0.287,0.714,0.53,sink if sweep!=turn else right*0.66)
+						shoulder_turn += sweep*turn*(0.279 if roll else 0.141)*sink
+						transfer_side = turn*sink*(0.37+0.48*foot)
+						# O cotovelo cobre a costela, a outra mão fica junto
+						# à têmpora. Recolher o cotovelo antes de soltar o olhar.
+						var close := minf(1.0,maxf(pocket*0.81,sink))
+						var guard := minf(1.0,maxf(sink,right))
+						catch_front = Vector4(0.46,0.82,0.444,close)
+						catch_rear = Vector4(0.368,0.099,0.462,guard)
+						if roll and sweep!=turn:
+							catch_front = Vector4(0.495,0.091,0.462,guard)
+							catch_rear = Vector4(0.33,0.758,0.471,close)
 					cover = maxf(cover,maxf(catch_front.w,catch_rear.w))
 			elif blocked:
 				block = evade
@@ -624,6 +668,13 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					catch_front = Vector4(0.93 if palm else 0.607,h,0.321 if head_line else 0.456,shell*0.816)
 					catch_rear = Vector4(0.391,h+0.064,0.439,shell*0.945)
 					shrug += (0.132 if head_line else 0.044)*shell
+					# Bloqueio sólido descarrega o peso na sola de trás.
+					# Aparar devolve a luva para o lado sem sentar na base.
+					var load_back := _pulse(dt*seconds,0.022,0.112,0.289)*load_in
+					var room := _rear_room(r,j)
+					hip += Vector2(-0.183*room,0.104-0.072*room)*load_back
+					chest.x -= 0.148*load_back
+					transfer_side = turn*0.74*load_back
 					hip_turn += 0.164*give
 					shoulder_turn -= 0.206*give
 					slip += turn*u*(0.181*redirect-0.097*give)
@@ -792,6 +843,8 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			j[arm + "_sh"] += Vector2(0.346*shrug,-shrug)*scale
 		j[arm + "_el"] += chest * scale * (1.0 - 0.57 * anchored)
 		j[arm + "_wr"] += chest * scale * (1.0 - anchored)
+	if protect_ribs > 0.0:
+		_limit_fold(r,j,protect_ribs)
 
 
 ## Fase 1 é o contato já marcado pelo lance. O tronco sai primeiro,
@@ -818,7 +871,15 @@ func _punch(cue: Dictionary, phase: float, settle: float, direction: float, fati
 		# o queixo enquanto o antepé de trás recompõe a distância.
 		stop = 0.009
 		snap *= 0.87
-	to_guard = smoothstep(stop,snap,settle)*finish*(0.95 if resisted else 0.74)
+	var retract := smoothstep(stop,snap,settle)
+	if resisted and not boxing and not hook and not rising:
+		# O cotovelo já recolhe a força enquanto o ombro permanece alto.
+		# A fração balística distribui a volta por mais quadros.
+		# Se a mão parou no antebraço, a defesa amortece a saída.
+		var pushback := 0.24 if blocked else 0.47
+		var early := clampf(settle/snap,0.0,1.0)
+		retract = lerpf(retract,early*(2.0-early),pushback)
+	to_guard = retract*finish*(0.95 if resisted else 0.74)
 	setup_arc = _pulse(phase,0.018,0.38 if quick else 0.47,0.94)*preparation
 	var push_at := 0.535 if quick else (0.666 if rising else 0.62)
 	var turn_at := 0.785 if quick else (0.882 if hook else 0.845)
@@ -1071,6 +1132,10 @@ func hand_task(r: Rig2D, side: String) -> float:
 		weight = maxf(weight,brace)
 	elif part == "l":
 		weight = maxf(weight,counterweight)
+	if _blend > 0.0:
+		# A captura neutra não pode derrubar a luva no primeiro
+		# quadro de uma combinação. A outra mão ainda cobre a face.
+		weight = lerpf(weight, _prior.hand_task(r,side), _blend)
 	return clampf(weight,0.0,1.0)
 
 

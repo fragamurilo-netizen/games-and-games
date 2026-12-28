@@ -321,7 +321,33 @@ func _normals_of(d: HumanData, p: PackedVector3Array, keys: Array) -> PackedVect
 	return ns
 
 
-## Marca de cada vértice de desenho: braço, perna, orelha e parte de dentro da boca.
+## Fração do horizonte coberta pelas dobras da própria pele. Medir na
+## superfície esculpida do atleta antes de separar as costuras da textura.
+## A componente tangencial da aresta (plano ou convexo) não fecha o céu.
+## As linhas UV de uma mesma dobra recebem sempre a mesma profundidade.
+static func _folds(d: HumanData, p: PackedVector3Array, ns: PackedVector3Array, key: String) -> PackedFloat32Array:
+	var corners: PackedInt32Array = d.tris[key]
+	var index := d.rpos
+	var shade := PackedFloat32Array()
+	var count := PackedByteArray()
+	shade.resize(p.size())
+	count.resize(p.size())
+	for i in range(0, corners.size(), 3):
+		var a := index[corners[i+2]]
+		for j in 3:
+			var b := index[corners[i+j]]
+			var slope := (ns[a] - ns[b]).dot(p[a].direction_to(p[b]))
+			shade[a] += maxf(0.,slope - .025)
+			count[a] += 1
+			a = b
+	for i in shade.size():
+		if count[i] > 0:
+			shade[i] = minf(1., shade[i] * 2.7 / count[i])
+	return shade
+
+
+## Marca de cada vértice de desenho: braço, perna e orelha. O quarto
+## canal da pele depende do atleta e só é preenchido na montagem.
 func _tags(d: HumanData) -> PackedColorArray:
 	if not _tag_cache.is_empty():
 		return _tag_cache
@@ -368,11 +394,16 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 	var active := key == "body" and rig.outfit == ""
 	var relief := HumanShape.flexion() if active else PackedFloat32Array()
 	var tags := _tags(d)
+	var shade := PackedFloat32Array()
+	if (active or key == "head" and rig.outfit in ["", "walk"]) and HumanDress.Quality.current() >= HumanDress.Quality.BALANCED:
+		shade = _folds(d, p, ns, key)
 	for i in n:
 		var q := d.rpos[a + i]
 		v[i] = p[q]
 		nn[i] = ns[q]
 		cs[i] = tags[q]
+		if not shade.is_empty():
+			cs[i].a = shade[q]
 		var t := i * 4
 		var q4 := q * 4
 		if coat:
@@ -607,7 +638,7 @@ const BoxingKit := preload("res://scripts/ui/fight2d/boxing_kit_3d.gd")
 
 func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
-	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth"])
+	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth", "lash"])
 	if r.outfit in ["", "walk"]:
 		HumanShape.skin_normals(ns)
 	var dress := HumanDress.new(self, r)
@@ -634,11 +665,22 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	for name: String in EXPR:
 		face.add_blend_shape(name)
 	var mouth := _bite(d, p)
-	for key: String in ["head", "teeth", "tongue"]:
+	var scalp := _surface(d, "head", mouth, ns)
+	face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, scalp, _shapes(d, "head", ns), {}, FMT)
+	for key: String in ["teeth", "tongue"]:
 		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, key, mouth, ns), _shapes(d, key, ns), {}, FMT)
 	face.surface_set_material(0, surface)
 	face.surface_set_material(1, dress.teeth())
 	face.surface_set_material(2, dress.tongue())
+	if not staff and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+		# A faixa usa os mesmos pesos e expressões do olho. Manter os
+		# índices da pele, da arcada e da língua nas superfícies anteriores.
+		var lashes := ShaderMaterial.new()
+		lashes.shader = preload("res://scripts/ui/fight2d/human_lash.gdshader")
+		lashes.set_shader_parameter("tint", r.hair.lerp(Color("#241716"), .75))
+		lashes.set_shader_parameter("fullness", float(r.fem))
+		face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "lash", p, ns), _shapes(d, "lash", ns), {}, FMT)
+		face.surface_set_material(3, lashes)
 	head_mesh = _instance(face, null)
 	var globes := ArrayMesh.new()
 	globes.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "eyes", p, ns), [], {}, FMT)
@@ -654,7 +696,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	if r.boxing and not staff:
 		glove_mat = BoxingKit.new().fit(self, r)
 	for beard: bool in [false, true]:
-		var arr := dress.fibers(_surface(d, "head", p, ns), beard)
+		var arr := dress.fibers(scalp, beard)
 		if arr.is_empty():
 			continue
 		var hm := ArrayMesh.new()

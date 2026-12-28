@@ -236,10 +236,15 @@ static func fit_guard(r: Rig2D, m: Motion, side: String, root: Vector3, elbow: V
 		wrist = wrist.lerp(target,amount)
 		var tuck := Vector3.DOWN+flank*0.26 if front else Vector3.DOWN*1.19+flank*0.133-Vector3.RIGHT*r.dir*0.331
 		pole = pole.lerp(tuck,amount)
-	if side != m.strike_side and m.brace > 0.001 and m.block <= 0.0:
+	var gate := m.brace if side != m.strike_side and m.block <= 0.0 else 0.0
+	if m._blend > 0.0:
+		var prior: Motion = m._prior
+		var hold := prior.brace if side != prior.strike_side and prior.block <= 0.0 else 0.0
+		gate = lerpf(gate,hold,m._blend)
+	if gate > 0.001:
 		var flank := Vector3.BACK if side == "n" else Vector3.FORWARD
 		var front := Vector3.RIGHT * r.dir
-		var gate := clampf(m.brace * (1.0 - m._blend), 0.0, 1.0)
+		gate = minf(gate,1.0)
 		var cheek := head + u * (front * (0.57 if side == r.lead() else 0.36) + flank * 0.51 - Vector3.UP * (0.34 + 0.11 * r.winded))
 		wrist += (cheek - wrist).limit_length(0.49 * u) * gate
 		pole = pole.lerp(Vector3.DOWN + flank * 0.23 - front * 0.21, 0.42 * gate)

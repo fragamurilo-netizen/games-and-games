@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 237 de 28/12/2026 — CagePulse MMA 4.11.0 (versionCode 270) — Luz, guarda e reação
+
+[Comparações, referências e testes](LUZ_4_11_0.md). Base `bdc09ac1` da 4.10.0. Em **CagePulse TV → Técnicas**, compare os dois palcos e a volta da guarda após um direto no corpo. O resultado simulado e a carreira não mudaram.
+
+- Sombras articuladas na lona acompanham os apoios, com luz lateral e penumbra por altura. No PC em Alto ou Ultra com Cinema, a exposição curta acompanha a mão ou o pé e sai ao pausar. A lente também usa a profundidade no entorno dos atletas.
+- A pele recebe oclusão das dobras do modelo individual. Foram revistos olhos, cílios, suor, cabelo, tecido e lona. Houve ajustes na inclinação da guarda, na mão que protege a mandíbula e na distribuição da reação ao golpe no corpo.
+- O catálogo percorreu 188 sequências por palco. A varredura cobriu 36.524 quadros sem pés invertidos. Os três testes novos exercitam ótica da arena, sombras laterais e reação no tronco. Permanecem limites de realismo em pegadas, pelos e contatos no solo.
+
 ## Rodada 236 de 28/12/2026 — CagePulse MMA 4.10.0 (versionCode 269) — Técnicas, trote e contato
 
 [Uso, cobertura e testes](TECNICAS_4_10_0.md). Base `076b8193` da 4.9.0. No menu principal, abra **CagePulse TV**, escolha a dupla e entre em **Técnicas**. O treino usa um mundo separado e as mesmas rotinas visuais da luta. Não houve migração do save nem alteração do resultado do motor.

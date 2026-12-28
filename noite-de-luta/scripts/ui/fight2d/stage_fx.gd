@@ -118,6 +118,9 @@ void fragment() {
 		float above = 1.0 - smoothstep(y_top - 0.14, y_base, UV.y);
 		// A plateia fica na penumbra, sem disputar com os corpos iluminados.
 		vec3 gloom = mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.74) * vec3(0.66, 0.72, 0.84);
+		// A luz do tablado vaza para as primeiras filas e perde energia
+		// até o alto da arquibancada. A grade escura recua atrás da guarda.
+		gloom *= mix(vec3(1.),vec3(.67,.73,.85),above);
 		c = mix(c, gloom, above * house);
 		if (UV.y > y_base - 0.04) {
 			c = canvas_light(c, UV * viewport_size);
@@ -148,6 +151,16 @@ uniform vec4 forearm_b = vec4(0.);
 // Cabeça e ombro próximo, definição e gordura, deslocamento da textura na pele.
 uniform vec4 crown_a = vec4(0.);
 uniform vec4 crown_b = vec4(0.);
+// Quadril e joelho mais próximos da lente. Cada atleta pisa no seu plano.
+uniform vec4 base_a = vec4(0.);
+uniform vec4 base_b = vec4(0.);
+uniform vec2 mat_level = vec2(0.);
+uniform bool cast_detail = false;
+// Flexor e extensor do braço, quadríceps e posterior da coxa.
+uniform vec4 near_a = vec4(0.);
+uniform vec4 near_b = vec4(0.);
+uniform vec4 far_a = vec4(0.);
+uniform vec4 far_b = vec4(0.);
 uniform vec4 profile_a = vec4(0.);
 uniform vec4 profile_b = vec4(0.);
 // Centro em pixels do palco, raio e carga remanescente do golpe na pele.
@@ -202,6 +215,14 @@ float arm_shadow(vec4 ends, vec2 p, float scale) {
 	vec2 v = ap - ab * t;
 	return 1. - smoothstep(0.018, 0.145 + 0.105 * t * t, dot(v, v));
 }
+// Distância ao eixo do volume, no espaço do palco, em unidades do rig.
+float axis_distance_sq(vec2 p, vec2 a, vec2 b) {
+	vec2 span = b - a;
+	vec2 delta = p - a;
+	float t = clamp(dot(delta,span) / max(0.001,dot(span,span)), 0., 1.);
+	vec2 d = (delta - t * span) / max(unit, 0.01);
+	return dot(d,d);
+}
 vec2 plane_slope(vec2 offset, vec2 radius) {
 	vec2 v = offset / radius;
 	float weight = max(0., 1. - dot(v, v));
@@ -238,6 +259,26 @@ vec2 anatomy_normal(float panel, float arc, float y) {
 	vec2 calf = plane_slope(p - vec2(-0.37, 0.66), vec2(1.02, 0.186));
 	vec2 knee = plane_slope(p - vec2(0.59, 0.508), vec2(0.7, 0.078));
 	return (quad + calf + 0.72*knee) * vec2(0.18, 0.74);
+}
+// A contração altera a inclinação iluminada sem engrossar a silhueta.
+// A inserção, a dobra e o tendão ficam fora do volume que se contrai.
+vec2 active_slope(float panel, float arc, float y, vec4 tension) {
+	vec2 p = vec2(arc,y);
+	if (panel < .5) {
+		// Dorsal ao puxar no clinch, serrátil e peitoral no alcance do soco.
+		vec2 back = plane_slope(p - vec2(-.39, .392), vec2(.71, .29));
+		vec2 chest = plane_slope(p - vec2(.47, .299), vec2(.67, .197));
+		return (back * tension.x + chest * tension.y) * vec2(.46,.84);
+	}
+	if (panel < 1.5) {
+		vec2 curl = plane_slope(p - vec2(.39, .32), vec2(.85,.148));
+		vec2 push = plane_slope(p - vec2(-.42, .292), vec2(.83,.18));
+		return (curl * tension.x + push * tension.y) * vec2(.57,1.19);
+	}
+	vec2 quad = plane_slope(p - vec2(.32, .28),vec2(.92,.19));
+	vec2 ham = plane_slope(p - vec2(-.44, .30),vec2(.87,.15));
+	vec2 calf = plane_slope(p - vec2(-.29, .655),vec2(1.09,.125));
+	return ((quad + .61*calf)*tension.z + ham*tension.w)*vec2(.42,1.06);
 }
 float ggx(float nh, float rough) {
 	float a2 = rough * rough;
@@ -358,8 +399,16 @@ void fragment() {
 					vec2 slope = (map.rg * 2. - 1.) * 1.2 * vec2(way, 1.);
 					// Secos mostram cada feixe; nos pesados e nas mulheres a pele cobre o relevo fino.
 					float contour = mix(.82, 1.15, bulk) * (1. - .38*soft);
+					float definition = cast_detail ? ring_light * (1. - .82 * soft) : 0.;
+					contour *= 1. + .36 * definition;
 					surface.xy += anatomy_normal(panel, arc, local.y) * contour;
+					if (cast_detail && ring_light > 0. && athlete >= 0.) {
+						vec4 load = way > 0. && !trunk ?
+							mix(far_a,far_b,athlete) : mix(near_a,near_b,athlete);
+						surface.xy += active_slope(panel,arc,local.y,load) * contour;
+					}
 					float cut = (.48 + .61 * bulk) * (1. - .21*female) * relief_k;
+					cut *= 1. + .32 * definition;
 					cut *= (1. - .60*soft) * (1. - flanks * (.38 + .24*soft)) * (1. - .71*spine);
 					if (!trunk) {
 						joint = 1. - smoothstep(0.008, 0.097, abs(local.y - (panel < 1.5 ? 0.52 : 0.50)));
@@ -410,10 +459,38 @@ void fragment() {
 			vec3 back_a = normalize(vec3(-0.80 - 0.2 * lane, -0.52, -0.30));
 			vec3 back_b = normalize(vec3(0.82 - 0.2 * lane, -0.50, -0.30));
 			// Oclusão junto à lona e entre os dois troncos no clinch.
-			float grounded = smoothstep(-0.02, 0.10, h);
+			float floor_y = mix(ground_y, mix(mat_level.x,mat_level.y,blend_side), ring_light);
+			float clearance = (floor_y - wpos.y) / max(unit, 0.01);
+			float grounded = smoothstep(-0.14, 0.70, clearance);
 			float span_x = abs(hips_x.x - hips_x.y);
 			float seam = abs(wx - 0.5 * (hips_x.x + hips_x.y));
 			float shade = (1.0 - smoothstep(2.1, 4.3, span_x)) * (1.0 - smoothstep(0.05, 0.78, seam)) * ring_light;
+			// Quando os corpos se cruzam, a sombra precisa girar com a coluna,
+			// inclusive quando o adversário está deitado ou com o joelho alto.
+			// Na face, a base mais próxima pode ser a do outro lutador no clinch.
+			float reflected = 1.;
+			if (cast_detail && ring_light > 0.) {
+				shade = 0.;
+				if (span_x < 7.5) {
+					vec2 side_a = wpos - crown_a.xy;
+					vec2 side_b = wpos - crown_b.xy;
+					float owner = head || nape ?
+						smoothstep(-.23,.23,(dot(side_a,side_a) - dot(side_b,side_b))/max(unit*unit,.01)) : blend_side;
+					vec4 upper = mix(crown_b, crown_a, owner);
+					vec4 lower = mix(base_b, base_a, owner);
+					vec2 p = wpos + key_l.xy * (0.44 * unit);
+					float trunk = axis_distance_sq(p,upper.zw,lower.xy);
+					float thigh = axis_distance_sq(p,lower.xy,lower.zw);
+					vec2 diff = (p - upper.xy) / max(unit,0.01);
+					float mask = max(1. - smoothstep(.17,1.58,trunk), 1. - smoothstep(.095,.90,dot(diff,diff)));
+					mask = max(mask, .78 * (1. - smoothstep(.068,.61,thigh)));
+					// A contraluz passa pelas bordas livres. O rebote esfria
+					// no contato e desaparece no vão entre os troncos.
+					shade = mask * (1. - smoothstep(6.2,7.5,span_x));
+					reflected -= shade * .24;
+				}
+				reflected *= .52 + .48 * smoothstep(-.02,.47,clearance);
+			}
 			// A guarda corta a luz do teto, mas deixa passar a que volta do piso.
 			float screen_k = 0.;
 			if (ring_light > 0. && (px < 512. || head || nape)) {
@@ -467,6 +544,11 @@ void fragment() {
 			light += vec3(0.082, 0.045, 0.029) * scatter;
 			vec3 amb = mix(vec3(.071, .087, .117), vec3(.177, .193, .238) * mix(1.13, .72, lit), .5 + .5 * n.y);
 			amb += (head ? vec3(0.17, 0.155, 0.14) : vec3(0.075, 0.07, 0.066)) * n.z;
+			// A lona devolve um preenchimento frio nas faces voltadas ao piso,
+			// mais forte perto dele. A aproximação final corta essa contribuição.
+			float bounce = max(n.y,0.) * ring_light * (1. - smoothstep(.55, 6.7,clearance));
+			amb += vec3(.071,.088,.117) * bounce;
+			amb *= reflected;
 			light += amb * 0.86 * cavity * (1. - 0.35 * shade) * mix(0.45, 1., grounded) * (1. - 0.28 * screen_k);
 			// O recorte superior recebe o feixe da passarela. Conservar
 			// a cor do tecido nos meios-tons entre a luz e a oclusão.
@@ -494,6 +576,17 @@ void fragment() {
 			spec += vec3(.84, .92, 1.) * beads * wet * wet * max(k_l, 0.) * .37 * open_k;
 			if (head) { spec *= 0.62; }
 			if (nape) { spec *= 0.5; c *= 0.86; }
+			// Fileira de luz alta na passarela oposta. O corte alcança a crista
+			// do deltoide e o maxilar, mas desaparece nas dobras e sob a guarda.
+			if (cast_detail && ring_light > 0.) {
+				float ridge = smoothstep(.18,.83,-n.y) * smoothstep(.11,.66,1. - nv);
+				float softness = mix(.56,1.,wet);
+				spec += vec3(.37,.51,.64) * ridge * softness * cavity * open_k;
+				c *= 1. - .24 * (1. - smoothstep(-.42,.56,k_l)) * (1. - .58 * scatter);
+				c += alb * vec3(.16,.135,.088) * open_k * max(0.,k_l);
+			}
+			// O brilho rasante não continua pela pele encostada no adversário.
+			spec *= (1. - .48 * shade) * mix(1., .57 + .43 * grounded, ring_light);
 			c += spec / (1. + spec*1.58) * (1. - 0.75 * compression) * mix(0.4, 1., ring_light);
 			// Ombro de filme: segura a cor da pele no ponto mais claro.
 			c *= lift;
@@ -539,7 +632,7 @@ void fragment() {
 			// Contraluz rasante na borda, mais forte no cetim que no tecido fosco.
 			float edge = pow(1. - max(n.z, 0.), 3.) * 0.42 * step(0.4, abs(u));
 			float thread = dot(yarn, vec2(0.10, 0.20));
-			float value = (lamp - 0.94) * 0.92 + edge + thread;
+			float value = (lamp - 0.94) * 0.92 + edge * mix(1., .64, ring_light) + thread;
 			value = value > 0. ? value * .31 : value * 1.23;
 			// A trama original tem fios de um texel. Na distância de
 			// transmissão prevalecem apenas as pregas maiores.
