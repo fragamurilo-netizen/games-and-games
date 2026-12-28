@@ -587,7 +587,8 @@ void fragment() {
 		// A película de água cobre o corpo. O suor se concentra nas
 		// zonas oleosas e em áreas mais quentes, inclusive nas têmporas.
 		float oil = clamp(0.28 + 0.67 * zona.a + 0.08 * hw + 0.23 * heat, 0.0, 1.0);
-		float film = max(water * 0.97, suor * oil);
+		// Mesmo descansada, a pele tem um pouco de óleo: sem ele o rosto parece de gesso sob os refletores.
+		float film = max(max(water * 0.97, suor * oil), 0.17 * oil);
 		c *= 1.0 - water * 0.038;
 		brilho = clamp(film * (0.97 + 0.21 * (pigment.b - 0.5)), 0.0, 1.0);
 		// a película escorre dos pontos altos e junta nos poros: o brilho fica picotado, não de plástico
@@ -668,7 +669,9 @@ void fragment() {
 	viva = skinny * (1.0 - goela) * (1.0 - max(raiz, density));
 	// Pele de verdade, medida com espectrômetro, é bem menos saturada que a tinta: o vermelho vem do espalhamento, não da cor.
 	float lm = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	c = mix(c, mix(vec3(lm), c, 0.80) * vec3(0.985, 1.0, 1.03), viva);
+	c = mix(c, mix(vec3(lm), c, 0.90) * vec3(1.0, 0.995, 0.99), viva);
+	// A pele mais clara medida devolve uns 55% da luz: acima disso o rosto estoura e perde o relevo.
+	c *= 1.0 - 0.17 * viva * smoothstep(0.34, 0.62, lm);
 	ALBEDO = c;
 	// Alarga os reflexos menores que um pixel em vez de deixar pontos
 	// brancos piscando quando a câmera se afasta.

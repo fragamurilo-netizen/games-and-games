@@ -55,7 +55,7 @@ static func list(g: Node, h: Hud) -> void:
 	h.text(Vector2(x, 72), e["esporte"], 21, col.lightened(0.3), "texto_forte", -1)
 	h.text(Vector2(x, 106), e["prova"], 38, Hud.WHITE, "destaque", -1, 0, pw)
 	h.draw_rect(Rect2(x, 134, pw, 3), col)
-	var foot_y := h.H - (262.0 if e.has("rm") else 226.0)
+	var foot_y := h.H - (326.0 if e.has("rm") else 226.0)
 	var room := foot_y - 158.0
 	if g._regras:
 		# regulamento: como é na competição de verdade e o que esta versão encurta
@@ -63,7 +63,10 @@ static func list(g: Node, h: Hud) -> void:
 		var y := 164.0
 		for k in rg.size():
 			h.text(Vector2(x, y), ["Na competição oficial", "Neste jogo"][k], 19, Hud.GOLD, "texto_forte", -1)
-			y += 26.0 + g._help_line(h, Vector2(x, y + 18), str(rg[k]), pw, 19.0) + 16.0
+			y += 26.0 + g._help_line(h, Vector2(x, y + 18), str(rg[k]), pw, 18.0) + 14.0
+		Regulamento.pela_opcao(int(Save.opt("edicao")))
+		h.text(Vector2(x, y), "Formato  ·  " + str(Regulamento.edicao()["nome"]), 19, Hud.GOLD, "texto_forte", -1)
+		g._help_line(h, Vector2(x, y + 28), Regulamento.resumo(e), pw, 18.0)
 	else:
 		g._help_box(h, Vector2(x, 160), e["ajuda"], pw, room, e)
 	var y := foot_y + 14.0
@@ -71,13 +74,18 @@ static func list(g: Node, h: Hud) -> void:
 	var ls: Array = []
 	if e.has("rm"):
 		var rr: Dictionary = Save.d["recordes"].get(e["id"], {})
-		ls = [["Recorde mundial", g.mark(e, float(e["rm"]))], ["Sua melhor marca", str(rr["txt"]) if not rr.is_empty() else "nenhuma"]]
+		var pais := str(Save.d["opcoes"].get("pais_livre", g.games().get("pais", "BRA")))
+		var rj := Recordes.dos_jogos(e)
+		ls = [["Recorde mundial", g.mark(e, float(Recordes.mundial(e)["v"]))]]
+		if not rj.is_empty():
+			ls.append(["Recorde dos Jogos", g.mark(e, float(rj["v"])) + ("  (%d)" % int(rj["ano"]) if rj.has("ano") else "")])
+		ls += [["Recorde nacional", Recordes.nacional_txt(g, e, pais)], ["Sua melhor marca", str(rr["txt"]) if not rr.is_empty() else "nenhuma"]]
 	else:
 		ls = [["Melhor colocação", "%dº" % int(Save.d["total"][e["id"]]) if Save.d["total"].has(e["id"]) else "ainda não disputou"]]
 	for q: Array in ls:
 		h.text(Vector2(x, y + 10), q[0], 20, Hud.DIM, "texto", -1)
 		h.text(Vector2(x + pw, y + 10), q[1], 26, Hud.WHITE, "numero", 1)
-		y += 36.0
+		y += 36.0 if ls.size() < 3 else 29.0
 	var cod := str(Save.d["opcoes"].get("pais_livre", g.games().get("pais", "BRA")))
 	var pr := Rect2(x, h.H - 162.0, pw, 54)
 	h.clickables.append([pr, "pais"])
@@ -307,6 +315,9 @@ static func intro(g: Node, h: Hud) -> void:
 			h.text(Vector2(px + pw, 62 + ph + 26), "%d de %d" % [i + 1, ps.size()], 20, Hud.WHITE, "numero", 1, 5)
 	_strategy(g, h, x, minf(555.0, h.W * 0.43))
 	h.al = 1.0
+	if g.mode == "online":
+		h.hint("Duelo online   •   Início automático em %d s" % maxi(1,ceili(5.0-g.sport.pt)))
+		return
 	if g.sport.pt > 0.4:
 		if ps.size() < 2:
 			h.hint("{ok} começar")
@@ -327,6 +338,8 @@ static func intro(g: Node, h: Hud) -> void:
 ## Opções da pausa: [nome, explicação, chave].
 static func pausa_opcoes(g: Node) -> Array:
 	var out := [["Continuar", "", "segue"]]
+	if g.mode == "online":
+		return out + [["Sair do duelo", "Encerra a conexão para os dois jogadores", "sair_rede"]]
 	if g.sport is TeamSport and Escalacao.chave(g.ev) != "" and not g.local_duel():
 		out.append(["Escalação", "Substituições, posições e formação", "escala"])
 	out.append(["Recomeçar", "A prova volta ao começo", "recomeca"])

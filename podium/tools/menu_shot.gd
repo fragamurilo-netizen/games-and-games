@@ -141,9 +141,11 @@ func _shot(tl: String) -> void:
 		g.state = "menu"
 		return
 	if st in ["partida", "escalacao"]:
-		# partida:PROVA:LINHA e escalacao:PROVA:ATLETA:MARCADO
+		# partida:PROVA:LINHA:PÁGINA (0 partida, 1 lugar, 2 regras) e escalacao:PROVA:ATLETA:MARCADO
 		g.format = g.Format.STANDARD
 		g.partida.abre(g, Roster.event(arg if arg != "" else "fut_m"))
+		if st == "partida" and tl.count(":") > 2:
+			g.partida.pagina = int(tl.get_slice(":", 3))
 		if st == "escalacao":
 			g.partida.abre_escala(g, 0)
 			if tl.count(":") > 2:
@@ -243,11 +245,19 @@ func _shot(tl: String) -> void:
 				g.editor.pick(int(tl.get_slice(":", 5)))
 			if tl.get_slice(":", 3) == "nome":
 				g.editor.adjust(1)
+	elif st == "atlas":
+		g.book.open(g, arg if arg != "" else "fut_m")
+		g.book.page = clampi(int(tl.get_slice(":",2)),0,3)
+		g.sel = 4
+	elif st == "rede":
+		g.online.open(g)
+		if arg != "":
+			g.online.page = arg
 	elif st in ["lista", "regras"]:
 		for k in DB.sports.size():
 			if str(DB.sports[k]["id"]) == (arg if arg != "" else "100mb_f"):
 				g.sel = k
-	elif st == "pais":
+	elif st.begins_with("pais"):
 		for k in DB.ordem.size():
 			if DB.ordem[k]["cod"] == (arg if arg != "" else "JPN"):
 				g.sel = k

@@ -7,6 +7,7 @@ var _dir := PackedVector2Array()
 var _gauge := PackedVector2Array()
 var _index := PackedInt32Array()
 var _texture: ImageTexture
+var _pixels := Image.new()
 var _cols: int
 var _rows: int
 const SIDES := 6
@@ -54,7 +55,11 @@ func setup(panel: MeshInstance3D, w: float, h: float, o: Dictionary) -> void:
 
 
 func _image(p: PackedVector3Array) -> Image:
-	return Image.create_from_data(_cols,_rows,false,Image.FORMAT_RGBF,p.to_byte_array())
+	# Os nós são vetores XYZ. Na GPU de quatro canais, entregar o formato
+	# final evita a cópia de compatibilidade e o aviso a cada atualização.
+	_pixels.set_data(_cols,_rows,false,Image.FORMAT_RGBF,p.to_byte_array())
+	_pixels.convert(Image.FORMAT_RGBAF)
+	return _pixels
 
 
 func sync(p: PackedVector3Array) -> void:

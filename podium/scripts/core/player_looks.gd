@@ -3,7 +3,7 @@ extends RefCounted
 ## Um titular opcional por categoria. Só o atleta controlado pelo jogador recebe
 ## o visual. O elenco, a força, o país e a semente da competição vêm da prova.
 const SLOTS := ["f1", "m1", "f2", "m2", "f3", "m3", "f4", "m4", "f5", "m5"]
-const FIELDS := ["nome", "sobrenome", "traco", "spec", "visual", "mao", "festa"]
+const FIELDS := ["nome", "sobrenome", "traco", "spec", "visual", "mao", "pe", "festa"]
 
 
 static func read(slot: String) -> Dictionary:

@@ -128,7 +128,7 @@ static func banco(ev: Dictionary, p: Dictionary, corpo: String, usados: Array) -
 	q["semente"] = int(p["semente"]) + 7919
 	q["forca_base"] = float(p.get("forca_base", p["forca"])) - 0.055     # o banco fica um degrau abaixo
 	q["forca"] = float(p["forca"]) - 0.055
-	var out := Roster.mates(q, fs.size(), corpo, [], fs)
+	var out := Roster.mates(q, fs.size(), corpo, [], fs, usados)
 	var num := {}
 	for t: Dictionary in usados:
 		num[int(t.get("num", 0))] = true

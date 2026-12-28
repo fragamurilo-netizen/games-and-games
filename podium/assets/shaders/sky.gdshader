@@ -55,8 +55,12 @@ vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze, vec2 observer) {
 		float y = (float(i)+0.5)/steps;
 		vec3 p = vec3(d.xz*path*(1.4+y*0.79)+wind+observer*0.00079,y*1.4).xzy;
 		float base = cloud3(p);
+		// As duas oitavas menores somam no máximo 0,32. Em céu
+		// aberto, poupar as leituras de volume e o cálculo da sombra.
+		if (0.68 * base + 0.32 + 0.4 * storm <= 0.52) { continue; }
 		float billow = 0.68*base + 0.22*cloud3(p*3.21) + 0.10*cloud3(p*7.13);
 		float density = smoothstep(0.52,0.81,billow+0.4*storm) * (1.0-smoothstep(0.65,1.0,y));
+		if (density <= 0.0) { continue; }
 		float opacity = 1.0-exp(-min(path,3.8)*density*(1.6+storm*2.4)/steps);
 		// Estimar a espessura até o sol com a amostra adiante. A borda
 		// fina deixa passar luz rasante e o núcleo ganha sombra própria.
@@ -65,7 +69,11 @@ vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze, vec2 observer) {
 		float direct = exp(-2.1 * thickness * solar_path);
 		float rim = forward_scatter * (1.0 - density);
 		vec3 diffuse = mix(under, over, y) * mix(ganho, 1.0, noite);
-		vec3 lit = diffuse + sol_cor * (direct * (0.79 + rim) + 0.14 * y)
+		// A luz quente rasante atravessa primeiro as bordas. Dentro da
+		// massa de nuvens, a abóbada azul preenche as áreas sombreadas.
+		diffuse *= mix(vec3(0.80, 0.88, 0.99), vec3(1.0), direct + noite * (1.0 - direct));
+		float edge = (1.0 - density) * (1.0 - direct) * forward_scatter;
+		vec3 lit = diffuse + sol_cor * (direct * (0.79 + rim) + 0.14 * y + 0.17 * edge)
 			* (1.0 - storm * 0.74) * (1.0 - noite);
 		volume += lit*opacity*transmit;
 		transmit *= 1.0-opacity;

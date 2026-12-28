@@ -23,6 +23,9 @@ const SWING := {
 ## Cortes curtos, cachos e coques. O miolo fica preso ao couro e a
 ## superfície responde com três molas. Valores em N/kg/m, mm e arrasto.
 const SPRINGS := {
+	"topo_plano":Vector3(1950, 10, 0.13), "afro_lateral":Vector3(1050, 16, 0.19),
+	"cachos_laterais":Vector3(1150, 16, 0.15), "coque_leque":Vector3(1650, 12, 0.12),
+	"ivy":Vector3(3400, 6, 0.10), "frances":Vector3(3150, 6, 0.11), "quiff":Vector3(1860, 11, 0.15),
 	"crop": Vector3(3500, 5, 0.10), "pompa": Vector3(2170, 9, 0.14),
 	"burst": Vector3(1490, 13, 0.15), "franja_cacheada": Vector3(1140, 16, 0.18),
 	"coques_duplos": Vector3(1450, 12, 0.12), "cortina": Vector3(1670, 11, 0.15),
@@ -70,7 +73,7 @@ static func _springs(style: String, cut: String, pos: PackedVector3Array, cu: Pa
 
 
 static var _st: Dictionary = {}
-static var _blob: Array[PackedByteArray] = []        # um por arquivo
+static var _blob: PackedStringArray = []             # um caminho por arquivo: cada penteado é lido do disco quando alguém o usa
 static var _ref_h := 1.0
 static var _mutex := Mutex.new()
 
@@ -124,7 +127,8 @@ static func fade(spec: Dictionary) -> float:
 	var k := float(p.get("degrade", 0.45))
 	match str(spec.get("cabelo", "")):
 		"degrade", "moicano", "crespo_fade", "crop", "burst": return 1.0
-		"curto4", "topete", "maquina", "pompa": return 0.52 + 0.42 * k
+		"curto4", "topete", "maquina", "pompa", "ivy", "quiff": return 0.52 + 0.42 * k
+		"topo_plano", "frances": return 0.64 + 0.32 * k
 		"curto1", "curto2", "curto3", "raspado", "cortina": return 0.16 + 0.58 * k
 	return 0.0
 
@@ -246,6 +250,65 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 		# As silhuetas partem da mesma implantação. Só as pontas livres
 		# se afastam do couro; a nuca e a testa têm caimentos distintos.
 		match cut:
+			"ivy":
+				var crest := free * crown * smoothstep(-0.086, 0.07, v.z)
+				var side := -1.0 if part < 0.0 else 1.0
+				delta.x += crest * side * (0.029 - 0.019 * absf(lateral))
+				delta.y += crest * (0.013 - 0.016 * side * lateral)
+				delta.z -= free * crown * (0.011 + 0.006 * cos(t * PI))
+			"topo_plano":
+				# Comprime as pontas ao plano do corte, sem mover as raízes.
+				var plane := 0.150 + 0.010 * size + 0.002 * sin(lock) + 0.025 * v.z
+				delta.y += (plane - v.y - delta.y) * free * smoothstep(0.09, 0.14, v.y) * 0.87
+				# Só estreita as pontas que já ultrapassaram o alto da testa.
+				# Comprimir a base também enterrava os cachos nas têmporas.
+				var edge := free * smoothstep(0.109, 0.144, v.y)
+				delta.x -= edge * lateral * (0.022 - 0.011 * crown)
+				delta.z -= edge * 0.010 * smoothstep(0.023, 0.08, v.z)
+			"afro_lateral":
+				var side := -1.0 if part < 0.0 else 1.0
+				var swept := smoothstep(-0.081, 0.081, v.x * side)
+				delta.x += side * free * (0.020 + 0.006 * crown)
+				delta.y += free * (0.010 * crown + 0.024 * (1.0 - swept) - 0.026 * swept)
+			"frances":
+				var fringe := free * smoothstep(0.018, 0.077, v.z)
+				var line := 0.046 - 0.008 * absf(lateral) + 0.004 * sin(150.0 * v.x)
+				delta.y += fringe * (line - v.y - delta.y) * (1.0 - smoothstep(0.044, 0.094, v.y))
+				delta.x -= fringe * 0.009 * lateral
+				delta.z += fringe * 0.007
+			"quiff":
+				var tuft := free * smoothstep(-0.015, 0.077, v.z) * (1.0 - 0.70 * absf(lateral))
+				delta.y += tuft * (0.037 + 0.004 * sin(lock)) - 0.008 * free * crown
+				delta.z += tuft * (0.023 * sin(PI * t) - 0.008 * t)
+				delta.x += tuft * (0.014 * part - 0.012 * lateral)
+			"cachos_laterais":
+				var curl := free * absf(lateral) * smoothstep(-0.014, 0.060, v.z)
+				delta.y -= curl * (0.042 + 0.008 * sin(lock + 8.0 * t))
+				delta.x += lateral * curl * (0.008 + 0.004 * cos(lock + 8.0 * t))
+				delta.z += curl * 0.018
+			"chanel_a":
+				var tips := free * (1.0 - smoothstep(-0.10, 0.004, v.y))
+				var front := smoothstep(-0.112, 0.030, v.z)
+				delta.y += tips * (0.073 - 0.132 * front)
+				delta.x += tips * lateral * 0.007
+				delta.z += tips * (0.006 + 0.022 * front)
+			"shag":
+				var ends := free * (1.0 - crown)
+				var neck := 1.0 - smoothstep(-0.096, 0.024, v.z)
+				delta.x += lateral * ends * (0.012 + 0.006 * sin(lock + 8.0 * t))
+				delta.y -= ends * (0.043 * neck + 0.013 * sin(lock))
+				delta.z -= ends * 0.013 * neck
+			"camadas":
+				var ends := smoothstep(0.23, 0.97, t) * (1.0 - smoothstep(-0.13, 0.0, v.y))
+				var front := smoothstep(-0.117, 0.020, v.z)
+				delta.y += ends * (0.016 + 0.108 * front + 0.034 * k)
+				delta.x += ends * lateral * (0.012 + 0.006 * sin(27.0 * v.y + phase))
+				delta.z -= ends * (0.019 - 0.032 * front)
+			"coque_leque":
+				var knot := smoothstep(0.097, 0.158, -v.z) * smoothstep(0.016, 0.102, v.y)
+				delta.x += knot * (0.64 * v.x + 0.005 * sin(lock))
+				delta.y += knot * (0.019 + 0.26 * absf(v.x))
+				delta.z += knot * 0.012
 			"crop":
 				# Franja curta recortada em pequenos grupos acima das têmporas.
 				var edge := free * smoothstep(0.025, 0.084, v.z)
@@ -552,14 +615,16 @@ static func _open() -> void:
 			for k: String in d["penteados"]:
 				all[k] = d["penteados"][k]
 				all[k]["arquivo"] = _blob.size()
-			_blob.append(FileAccess.get_file_as_bytes(MhBase.DIR + f + ".bin"))
+			_blob.append(MhBase.DIR + f + ".bin")
 		_st = all
 	_mutex.unlock()
 
 
 static func _cut(e: Dictionary, k: String) -> PackedByteArray:
 	var s: Array = e[k]
-	return _blob[int(e["arquivo"])].slice(int(s[0]), int(s[0]) + int(s[1]))
+	var f := FileAccess.open(_blob[int(e["arquivo"])], FileAccess.READ)
+	f.seek(int(s[0]))
+	return f.get_buffer(int(s[1]))
 
 
 static func _vec2(f: PackedFloat32Array) -> PackedVector2Array:
@@ -594,8 +659,10 @@ static func _load(style: String) -> Dictionary:
 			idx[k] = t
 		e["pronto"] = {"n": n, "ref": _cut(e, "ref").to_int32_array(), "peso": _cut(e, "peso").to_float32_array(), "desl": _cut(e, "desl").to_float32_array(),
 			"uv": _vec2(_cut(e, "uv").to_float32_array()), "fio": _cut(e, "fio").to_float32_array(), "bones": bo, "weights": we, "idx": idx}
+	# Outra tarefa pode ampliar o registro com a corrente deste penteado.
+	var source: Dictionary = e["pronto"]
 	_mutex.unlock()
-	return e["pronto"]
+	return source
 
 
 ## Onde a corrente do penteado passa e quanto cada ponto das fitas a segue, medido uma vez por penteado.
@@ -896,6 +963,12 @@ static func build(style: String, P: PackedVector3Array, J: Dictionary, H: float,
 	# mesmo quando a topologia de partida é a mesma.
 	if not out.is_empty():
 		match cut:
+			"chanel_a":
+				out.merge({"rigidez":PackedFloat32Array([0,575,310,158]), "limite":0.50, "ar":0.12},true)
+			"shag":
+				out.merge({"rigidez":PackedFloat32Array([0,370,197]), "limite":0.48, "ar":0.11},true)
+			"camadas":
+				out.merge({"rigidez":PackedFloat32Array([0,525,265,145,67]), "limite":0.73, "ar":0.13},true)
 			"lob":
 				out.merge({"rigidez":PackedFloat32Array([0,540,274,124]), "limite":0.61, "ar":0.127},true)
 			"bixie":

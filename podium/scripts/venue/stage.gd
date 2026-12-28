@@ -143,7 +143,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 			bounce.rotation_degrees = Vector3(24, sun_yaw + 155.0, 0)
 			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
-			bounce.light_energy = 0.46 if kind == "dia" else 0.50
+			bounce.light_energy = 0.68 if kind == "dia" else 0.66
 			bounce.light_specular = 0.0
 			bounce.light_volumetric_fog_energy = 0.0
 			parent.add_child(bounce)
@@ -205,9 +205,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	# Preserva o detalhe das áreas claras no sol e nos holofotes do salão.
 	var indoor := kind == "interno"
 	var dark := kind == "noite"
-	e.tonemap_agx_white = 10.0 if indoor or dark else 12.0
-	e.tonemap_agx_contrast = 1.24 if indoor or dark else 1.265
-	e.tonemap_exposure *= 1.07 if indoor or dark else 1.04
+	e.tonemap_agx_white = 8.0 if indoor or dark else 7.0
+	e.tonemap_agx_contrast = 1.32 if indoor or dark else 1.42
+	e.tonemap_exposure *= 1.10 if indoor or dark else 1.16
 	# Iluminação vertical para o plano de jogo. O refletor secundário
 	# já existente ilumina os rostos de perfil sob o banco principal.
 	if not indoor and not dark and kind != "estudio":
@@ -234,7 +234,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		if dark:
 			# Dois bancos de projetores. A luz de recorte fria vem da
 			# arquibancada oposta, com uma sombra mais difusa no campo.
-			sun.light_angular_distance = 1.28
+			# Na qualidade Alta há poucas amostras de sombra: um refletor largo sairia pontilhado.
+			sun.light_angular_distance = 1.28 if Gfx.at(Gfx.ULTRA) else 0.42
 			sun.light_energy *= 0.89
 			sun.light_color = Color(1.0, 0.965, 0.91)
 			var bank := DirectionalLight3D.new()
@@ -565,7 +566,23 @@ static func _chair_mesh() -> ArrayMesh:
 			b.quad(Vector3(0.22, p.y - 0.02, p.x - 0.01), Vector3(0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, p.y - 0.02, p.x - 0.01))
 		b.color(Color(0.35, 0.36, 0.40), 0.5)
 		b.box(Vector3(0, -0.14, -0.05), Vector3(0.05, 0.32, 0.06))
-		_chair = b.mesh()
+		# de longe: assento e encosto lisos com o pé; mais longe ainda, só as duas chapas
+		var longe := []
+		for k in 2:
+			var c := Build.new()
+			c.sharp = true
+			c.color(Color.WHITE, 0.45)
+			for i: Array in ([[0, 2], [2, 3], [3, 5]] if k == 0 else [[0, 3], [3, 5]]):
+				var p: Vector2 = pr[i[0]]
+				var q: Vector2 = pr[i[1]]
+				c.quad(Vector3(-0.22, p.y, p.x), Vector3(-0.22, q.y, q.x), Vector3(0.22, q.y, q.x), Vector3(0.22, p.y, p.x))
+				if k == 0:
+					c.quad(Vector3(0.22, p.y - 0.02, p.x - 0.01), Vector3(0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, p.y - 0.02, p.x - 0.01))
+			if k == 0:
+				c.color(Color(0.35, 0.36, 0.40), 0.5)
+				c.box(Vector3(0, -0.14, -0.05), Vector3(0.05, 0.32, 0.06))
+			longe.append([c.mesh(), 0.012 if k == 0 else 0.06])
+		_chair = Build.com_longe(b.mesh(), longe)
 	return _chair
 
 
@@ -599,6 +616,8 @@ static func _flush_chairs(parent: Node3D) -> void:
 		mi.multimesh = mm
 		mi.material_override = Build.material()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# A ferragem sob o assento sai antes do encosto e da pessoa.
+		mi.lod_bias = float(Gfx.pick([0.45, 0.56, 0.67, 0.84, 1.0]))
 		parent.add_child(mi)
 
 
@@ -606,6 +625,9 @@ static func _flush_chairs(parent: Node3D) -> void:
 static func nations(parent: Node) -> Array:
 	var out: Array = []
 	var sp := Grass._scene(parent)
+	# Em campo há só dois países, mesmo se a chave inteira está em people.
+	if sp is TeamSport and sp.kind == "futebol" and sp.pitch == "campo" and sp.me >= 0 and sp.foe >= 0 and sp.people.size() > maxi(sp.me, sp.foe):
+		return [str(sp.P().pais), str(sp.foe_p().pais)]
 	if sp is Sport:
 		for turn in 2:
 			for p: Variant in (sp as Sport).people:
@@ -631,6 +653,39 @@ static func _dress(codes: Array) -> void:
 	for q: Array in _people():
 		(q[1] as ShaderMaterial).set_shader_parameter("time_cor", cols)
 		(q[1] as ShaderMaterial).set_shader_parameter("times", n)
+		(q[1] as ShaderMaterial).set_shader_parameter("support", 0.0)
+
+
+## Muda o uniforme e as bandeiras de mão e guarda-corpo na troca de
+## adversário. Os materiais das bandeiras duram apenas a cena atual.
+static func football_stands(g: TeamSport) -> void:
+	if _persons.is_empty() or publico <= 0.0:
+		return
+	var codes := nations(g)
+	if codes.size() != 2:
+		return
+	_dress(codes)
+	var visitor := flag_tex(codes[1])
+	for material: Material in g.get_meta("visitor_flags", []):
+		if material is StandardMaterial3D:
+			material.albedo_texture = visitor
+		elif material is ShaderMaterial:
+			material.set_shader_parameter("tex", visitor)
+
+
+static func _visitor_flag(parent: Node, material: Material) -> void:
+	var scene := Grass._scene(parent)
+	if scene is TeamSport and scene.kind == "futebol" and scene.pitch == "campo":
+		if not scene.has_meta("visitor_flags"):
+			scene.set_meta("visitor_flags", [])
+		var flags_: Array = scene.get_meta("visitor_flags")
+		flags_.append(material)
+
+
+## Atualiza os oito materiais somente na mudança de lance.
+static func crowd_support(value: float) -> void:
+	for q: Array in _persons:
+		(q[1] as ShaderMaterial).set_shader_parameter("support", value)
 
 
 ## Roupa de praia na torcida e em volta: bermuda, regata, biquíni e pé no chão. O céu de cada prova desliga.
@@ -672,18 +727,37 @@ static func _flush_drapes(parent: Node3D, codes: Array) -> void:
 		return
 	if codes.is_empty():
 		codes = DB.countries.slice(0, 6).map(func(c: Dictionary) -> String: return c["cod"])
+	# O desenho não precisa de um nó e um material para cada pano. O
+	# tecido é único e cada delegação partilha uma textura substituível.
+	var groups := {}
 	for i in list.size():
-		var mi := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(list[i][1], float(list[i][1]) * 0.6)
-		mi.mesh = q
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = flag_tex(codes[(i * 5 + int(absf((list[i][0] as Transform3D).origin.x))) % mini(codes.size(), 4)])
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = 0.95
-		m.albedo_color = Color(0.8, 0.8, 0.8)
+		var t: Transform3D = list[i][0]
+		var index := (i * 5 + int(absf(t.origin.x))) % mini(codes.size(), 4)
+		if not groups.has(index):
+			groups[index] = []
+		groups[index].append(t.scaled_local(Vector3.ONE * float(list[i][1])))
+	var cloth := QuadMesh.new()
+	cloth.size = Vector2(1.0, 0.6)
+	cloth.subdivide_width = [3, 7, 15][quality]
+	cloth.subdivide_depth = [1, 2, 3][quality]
+	for index: int in groups:
+		var batch: Array = groups[index]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = cloth
+		mm.instance_count = batch.size()
+		for i in batch.size():
+			mm.set_instance_transform(i, batch[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.extra_cull_margin = 0.35
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/guard_rail.gdshader")
+		m.set_shader_parameter("tex", flag_tex(codes[index]))
+		m.set_shader_parameter("wind", 0.0 if Hud.calm else 1.0)
+		if index == 1:
+			_visitor_flag(parent, m)
 		mi.material_override = m
-		mi.transform = list[i][0]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
 
@@ -746,7 +820,9 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		mi.multimesh = mm
 		mi.material_override = ppl[key.z][1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if foot else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.lod_bias = [0.5, 0.8, 1.2][quality]
+		# Os setores do fundo simplificam a silhueta antes dos atletas.
+		# A equipe em pé junto à pista ainda aparece nos planos fechados.
+		mi.lod_bias = float(Gfx.pick([0.50, 0.80, 1.20])) if foot else float(Gfx.pick([0.46, 0.67, 0.89, 1.06, 1.20]))
 		parent.add_child(mi)
 	# celulares acesos e flashes (só aparecem em ginásio escuro) e bandeiras de mão dos países da prova
 	if not lights.is_empty():
@@ -766,7 +842,9 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		m.shader = load("res://assets/shaders/torcida_luz.gdshader")
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = AABB(Vector3(-400, -20, -400), Vector3(800, 120, 800))
+		# Os celulares medem no máximo 34 cm. O quad de 1 m já cobre
+		# o giro de frente para a lente com essa folga na profundidade.
+		mi.extra_cull_margin = 0.20
 		parent.add_child(mi)
 	if not hands.is_empty() and not codes.is_empty():
 		var nc := mini(codes.size(), 3)
@@ -793,6 +871,8 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 			var m := ShaderMaterial.new()
 			m.shader = load("res://assets/shaders/bandeirinha.gdshader")
 			m.set_shader_parameter("tex", flag_tex(codes[c]))
+			if c == 1:
+				_visitor_flag(parent, m)
 			mi.material_override = m
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(mi)

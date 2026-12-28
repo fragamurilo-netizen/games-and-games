@@ -156,5 +156,6 @@ float ventilation(vec2 warp, float px, bool bottom, float edge, float stretch, f
 	float radius = 0.19 + 0.083*stretch;
 	float blur = min(0.24,0.55*px/pitch);
 	float hole = 1.0 - smoothstep(max(0.0,radius-blur),radius+blur+0.01,length(cell));
-	return mask*panel*hole*(1.0-smoothstep(0.0007,0.0020,px));
+	// Furo de 5 mm: some antes de ficar menor que quatro pixels, senão vira ondas no peito.
+	return mask*panel*hole*(1.0-smoothstep(0.0006,0.0015,px));
 }

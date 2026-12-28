@@ -78,8 +78,11 @@ void fragment() {
 		// gramado: de perto as lâminas 3D (cascas) cobrem o piso, que escurece como a terra entre os tufos
 		// Parallaxe curta na base dos tufos. A marcação do campo não se desloca.
 		vec3 sight = normalize(CAMERA_POSITION_WORLD-wp);
-		float root = (n(p * 97.0) - 0.5) * 0.47 * resolved_detail(px, 97.0);
-		root += (n(p * 41.0) - 0.5) * 0.53 * resolved_detail(px, 41.0);
+		float root = 0.0;
+		if (px < 1.25 / 41.0) {
+			root = (n(p * 97.0) - 0.5) * 0.47 * resolved_detail(px, 97.0);
+			root += (n(p * 41.0) - 0.5) * 0.53 * resolved_detail(px, 41.0);
+		}
 		// A paralaxe desloca só os tufos, não o eixo da faixa de corte.
 		float stp = turf_stripe(p);
 		p -= sight.xz * root * min(0.016, alt) / max(0.4, sight.y);
@@ -90,6 +93,20 @@ void fragment() {
 		c *= 1.0 + 0.19 * root;
 		r = kind == 2 ? 0.86 : 0.9;
 		sp = kind == 2 ? 0.18 : 0.25;
+		// O rolo inclina a relva também onde só se vê o piso. Marcas
+		// paralelas das rodas de borracha seguem a direção do corte.
+		if (kind == 2 && corte != 2) {
+			float across = dot(wp.xz, dir);
+			float stride = 5.25 * scale / 3.0;
+			float footprint = max(0.0001, fwidth(across));
+			float wheel = seam_coverage(across, stride, 0.075, footprint);
+			float track = (wheel - 0.075 / stride) * (1.0 - wear);
+			float lean = (stp - 0.5) * (0.13 - 0.05 * wear + 0.09 * track);
+			NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(dir.x, 0.0, dir.y) * lean);
+			c *= 1.0 - 0.065 * track;
+			r -= 0.11 * track;
+			sp += 0.08 * track;
+		}
 	} else if (kind == 3) {
 		// taco de ginásio: réguas de 57 mm emendadas de topo, veio por régua, verniz
 		vec2 q = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x)));

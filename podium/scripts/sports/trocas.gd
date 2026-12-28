@@ -194,6 +194,9 @@ func _faz(q: Dictionary) -> void:
 	velho.emote("aplauso", 1.0)
 	m.release()
 	m.troca_corpo(novo, Vector3(-s.HW - 0.5, 0, fora.z * 0.4))
+	# A advertência é do jogador, não do lugar dele em campo.
+	m.data.erase("amarelo")
+	m.data.erase("infractions")
 	m.data["gas"] = float(q["p"].get("gas", 1.0))
 	m.a.grip = velho.grip
 	if bool(m.data["gk"]) and s.C["modo"] == "pe":

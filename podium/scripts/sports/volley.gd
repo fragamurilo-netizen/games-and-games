@@ -71,18 +71,6 @@ const SEQ := [0, 1, 2, 3, 5, 2]
 ## Praia: sinal de bloqueio nas costas antes do saque do parceiro.
 const CALLS := ["linha", "diag", "recua"]
 const CALL_TXT := {"linha": "FECHA A PARALELA", "diag": "FECHA A DIAGONAL", "recua": "FINTA E RECUA"}
-## Ataque e saque em suspensão (contato em 0,35): pés plantam com os braços jogados para trás, os dois braços sobem
-## no impulso, arco e flecha no alto (braço esquerdo aponta a bola, cotovelo direito alto e atrás, tronco girado),
-## o braço bate esticado na frente do ombro, o tronco fecha e a mão cruza para o quadril; cai nos dois pés.
-const SPIKE := [
-	[0.0, {"hip": Vector3(0, 0.74, -0.02), "spine": Vector3(26, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.30, 0.86, -0.32), "hr": Vector3(-0.34, 0.86, -0.34), "hlf": Vector3(0, -1, -0.3), "hrf": Vector3(0, -1, -0.3), "fl": Vector3(0.16, 0.085, 0.14), "fr": Vector3(-0.16, 0.085, -0.06), "flf": Vector3(0.0, 0, 1), "frf": Vector3(-0.3, 0, 1)}],
-	[0.12, {"hip": Vector3(0, 0.98, 0), "spine": Vector3(2, -6, 0), "head": Vector3(-26, 10, 0), "hl": Vector3(0.20, 1.90, 0.30), "hr": Vector3(-0.30, 1.80, 0.12), "fl": Vector3(0.14, 0.10, -0.04), "fr": Vector3(-0.16, 0.12, -0.10), "flf": Vector3(0, -1, 0.3), "frf": Vector3(0, -1, 0.3)}],
-	[0.24, {"hip": Vector3(0, 0.98, 0), "rot": Vector3(-8, -30, 0), "spine": Vector3(-18, -24, 0), "head": Vector3(-14, 44, 0), "hl": Vector3(0.14, 2.02, 0.36), "hr": Vector3(-0.42, 1.80, -0.20), "hrp": Vector3(-1, 0.4, -0.5), "hrf": Vector3(0.1, 0.6, -0.8), "hrn": Vector3(0.3, 0.8, 0.5), "fl": Vector3(0.12, 0.26, -0.20), "fr": Vector3(-0.16, 0.42, -0.36), "flf": Vector3(0, -1, 0.1), "frf": Vector3(0, -1, -0.5)}],
-	[0.35, {"hip": Vector3(0, 0.98, 0), "rot": Vector3(4, 6, 0), "spine": Vector3(8, 10, 4), "head": Vector3(-12, 0, 0), "hl": Vector3(0.26, 1.12, 0.20), "hr": Vector3(-0.12, 2.12, 0.30), "hrp": Vector3(-1, 0.2, 0.2), "hrf": Vector3(0, 1, 0.3), "hrn": Vector3(0, -0.3, 1), "fl": Vector3(0.12, 0.20, -0.02), "fr": Vector3(-0.16, 0.26, -0.12), "flf": Vector3(0, -1, 0.4), "frf": Vector3(0, -1, 0.2)}],
-	[0.52, {"hip": Vector3(0, 0.95, 0.02), "rot": Vector3(8, 22, 0), "spine": Vector3(22, 14, 0), "head": Vector3(-20, -18, 0), "hl": Vector3(0.30, 1.02, 0.10), "hr": Vector3(0.14, 0.94, 0.48), "hrf": Vector3(0.2, -0.8, 0.5), "hrn": Vector3(0.3, -0.4, -0.8), "fl": Vector3(0.14, 0.14, 0.14), "fr": Vector3(-0.16, 0.14, 0.10), "flf": Vector3(0, -0.6, 1), "frf": Vector3(0, -0.6, 1)}],
-	[0.72, {"hip": Vector3(0, 0.84, 0.02), "spine": Vector3(18, 6, 0), "head": Vector3(-16, 0, 0), "hl": Vector3(0.32, 1.00, 0.28), "hr": Vector3(-0.06, 0.96, 0.42), "fl": Vector3(0.18, 0.10, 0.10), "fr": Vector3(-0.18, 0.10, 0.04), "flf": Vector3(0.1, -0.3, 1), "frf": Vector3(-0.1, -0.3, 1)}],
-	[0.90, {"hip": Vector3(0, 0.74, 0), "spine": Vector3(22, 0, 0), "head": Vector3(-14, 0, 0), "hl": Vector3(0.30, 0.94, 0.32), "hr": Vector3(-0.28, 0.92, 0.34), "hrf": Vector3(0, 0, 1), "hrn": Vector3(1, 0, 0), "fl": Vector3(0.20, 0.085, 0.10), "fr": Vector3(-0.20, 0.085, 0.0), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
-]
 ## Bloqueio (topo do salto em 0,30): pernas dobradas com as mãos na altura dos ombros, as mãos sobem juntas e passam
 ## por cima da rede, ombros encolhidos e dedos abertos; na descida as mãos voltam na vertical para não tocar a rede.
 const BLOCK := [
@@ -133,7 +121,8 @@ var mark: MeshInstance3D           # onde a pessoa mira
 var drop: MeshInstance3D           # onde a bola vai chegar
 
 
-var _spike_keys := _bounded(SPIKE)
+## Ataque e saque em suspensão: captação de um arremessador, com as pernas do salto. Contato em 0,35.
+var _spike_keys := _bounded(Gestos.keys("cortada"))
 var _block_keys := _bounded(BLOCK)
 var _dig_keys := _bounded(DIG)
 var _set_keys := _bounded(Plays.SET)
@@ -230,21 +219,23 @@ func display_surface(samples: PackedVector3Array) -> void:
 
 
 func _court_hall() -> void:
-	Stage.sky(self, "interno", 60)
-	Stage.arena(self, 12, 16, 16, {"seat": Color("#ff5a4e"), "seat2": Color("#6c3bd1")})
-	QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(24, 32), Vector3.ZERO, {"col": Color("#157a72"), "col2": Color("#13716a"), "brilho": 0.72}))
-	QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(9, 18), Vector3(0, 0.006, 0), {"col": Color("#e2703a"), "col2": Color("#da6a35"), "brilho": 0.72}))
+	var ar_livre := Lugares.monta(self, 12, 16, 16, {"seat": Color("#ff5a4e"), "seat2": Color("#6c3bd1")}, 60)
+	var k := "madeira" if Lugares.madeira(ev, false) else "lona"
+	var brilho := {"verniz": 0.85} if k == "madeira" else {"brilho": 0.2 if ar_livre else 0.72}
+	QuadraBasquete._piso(Stage.ground(self, k, Vector2(24, 32), Vector3.ZERO, Lugares.tons(ev, "f", Color("#157a72"), Color("#13716a")).merged(brilho)))
+	QuadraBasquete._piso(Stage.ground(self, k, Vector2(9, 18), Vector3(0, 0.006, 0), Lugares.tons(ev, "d", Color("#e2703a"), Color("#da6a35")).merged(brilho)))
 	QuadraBasquete.letreiro(self, 4.5, 9.0, 2.1, 0.85)
-	QuadraBasquete.luz_depois(self)
+	if not ar_livre:
+		QuadraBasquete.luz_depois(self)
 	mascotes_em(Vector3(-8.6, 0, -11.6), Vector3(0, 0, -1))
 	Stage.lines(self, [["r", -4.5, -9, 4.5, 9], ["l", -4.5, 0, 4.5, 0], ["l", -4.5, -3, 4.5, -3], ["l", -4.5, 3, 4.5, 3]], 0.05, Color.WHITE, 0.012)
 
 
 func _court_beach() -> void:
-	Stage.sky(self, "tarde" if ev["sexo"] == "f" else "dia", 40.0)
-	sand = Sand.make(self, Rect2(-8, -12, 16, 24), 0.0, 60.0, 420)
+	Stage.sky(self, Lugares.ceu(ev, "tarde" if ev["sexo"] == "f" else "dia"), 40.0)
+	sand = Sand.make(self, Rect2(-8, -12, 16, 24), 0.0, 60.0, 420, Lugares.areia(ev))
 	# praia que desce até a água e mar até o horizonte
-	Praia.make(self, {"livre": Vector2(18, 22), "cor": Color("#c9b088"), "cor2": Color("#b89c74")})
+	Praia.make(self, {"livre": Vector2(18, 22), "cor": Lugares.cor(ev, "f", Color("#c9b088")), "cor2": Lugares.cor(ev, "f", Color("#b89c74") / 0.93) * 0.93})
 	Stage.lines(self, [["r", -4, -8, 4, 8]], 0.06, Color("#2457c8"), 0.035)
 	preload("res://scripts/venue/perimeter.gd").back(self,8.5,15.5,8)
 	Stage.stand(self, Vector3(-9.5, 0, -14), Vector3(-9.5, 0, 14), 12, {"seed": 4})
@@ -289,7 +280,7 @@ func _surround() -> void:
 	else:
 		# zona de ataque mais escura e a linha de 3 m tracejada para fora da quadra
 		for sz: float in [-1.0, 1.0]:
-			Stage.patch(self, "lona", PackedVector2Array([Vector2(-4.5, 0.0), Vector2(4.5, 0.0), Vector2(4.5, sz * 3.0), Vector2(-4.5, sz * 3.0)]) if sz > 0 else PackedVector2Array([Vector2(-4.5, -3.0), Vector2(4.5, -3.0), Vector2(4.5, 0.0), Vector2(-4.5, 0.0)]), 0.008, {"col": Color("#cf5a2a"), "col2": Color("#c85628"), "brilho": 0.72})
+			Stage.patch(self, "madeira" if Lugares.madeira(ev, false) else "lona", PackedVector2Array([Vector2(-4.5, 0.0), Vector2(4.5, 0.0), Vector2(4.5, sz * 3.0), Vector2(-4.5, sz * 3.0)]) if sz > 0 else PackedVector2Array([Vector2(-4.5, -3.0), Vector2(4.5, -3.0), Vector2(4.5, 0.0), Vector2(-4.5, 0.0)]), 0.008, Lugares.tons(ev, "p", Color("#cf5a2a"), Color("#c85628")).merged({"verniz": 0.85} if Lugares.madeira(ev, false) else {"brilho": 0.2 if Lugares.aberta(ev) else 0.72}))
 			var it: Array = []
 			for sx: float in [-1.0, 1.0]:
 				for k in 5:

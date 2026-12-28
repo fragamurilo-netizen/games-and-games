@@ -160,6 +160,8 @@ static func muscle_load(key: String) -> Vector4:
 		"volei_praia": return Vector4(0.019, 0.018, 0.030, 0.002)
 		"volei", "basquete", "basquete3": return Vector4(0.006, 0.011, 0.022, 0.003)
 		"futebol", "hoquei", "skate": return Vector4(0.011, 0.017, 0.022, -0.009)
+		"esqui": return Vector4(0.012, 0.026, 0.010, 0.004)
+		"snowboard": return Vector4(0.011, 0.017, 0.008, 0.0)
 		"taekwondo", "esgrima": return Vector4(0.005, 0.017, 0.016, 0.006)
 		"judo", "luta", "rugby": return Vector4(0.013, 0.012, 0.008, 0.034)
 		"boxe", "handebol", "beisebol", "softbol", "cricket": return Vector4(0.002, 0.001, 0.010, 0.025)
@@ -229,6 +231,14 @@ static func contours(key: String, power: float, balance: float, taper: float, ou
 ## Corpos de partida do editor. Valem para os dois sexos: o molde de cada sexo já traz as proporções. Só mudam o corpo;
 ## altura, rosto e roupa ficam. Ordem: músculo, gordura, definição, balanço; depois os genes e o porte.
 const CORPOS := {
+	"remador": ["Tronco de remador", 0.86, 0.21, 0.33, 0.10, {"ombros":0.54, "pescoco":0.15, "m_bracos":0.42, "m_peito":0.24}, {"torax":0.074, "antebraco":0.11, "coxa":0.05}, {"dorso":0.073, "braco":0.059, "deltoide":0.063}],
+	"escalada": ["Leve de escalada", 0.56, 0.10, 0.49, -0.42, {"cintura":-0.43, "quadril":-0.23, "m_bracos":0.23}, {"abdome":-0.03, "torax":0.018, "antebraco":0.137, "coxa":-0.043}, {"deltoide":0.035, "dorso":0.052, "soleo":-0.026}],
+	"pista": ["Ciclista de pista", 0.87, 0.17, 0.33, -0.08, {"ombros":-0.12, "cintura":-0.25, "gluteo":0.42, "m_bracos":-0.18}, {"coxa":0.12, "quadriceps":0.102, "panturrilha":0.11}, {"posterior_coxa":0.068, "soleo":0.056, "pico_panturrilha":0.29}],
+	"marcha": ["Marcha atlética", 0.45, 0.16, 0.16, -0.25, {"cintura":-0.18, "m_peito":-0.21, "m_bracos":-0.32, "quadril":0.11}, {"torax":-0.027, "coxa":0.011, "extensores":0.027, "panturrilha":0.079}, {"braco":-0.031, "soleo":0.065, "pico_panturrilha":0.4}],
+	"arremesso": ["Arremessador", 0.98, 0.64, -0.28, 0.41, {"ombros":0.76, "cintura":0.52, "quadril":0.19, "m_peito":0.48, "m_bracos":0.79, "pescoco":-0.34}, {"torax":0.085, "abdome":0.058, "antebraco":0.108, "coxa":0.084}, {"deltoide":0.073, "dorso":0.066, "braco":0.072}],
+	"esqui": ["Esqui alpino", 0.84, 0.32, 0.19, 0.14, {"quadril":0.36, "gluteo":0.54, "m_peito":0.20, "cintura":0.06}, {"coxa":0.116, "quadriceps":0.092, "extensores":0.098, "torax":0.023}, {"posterior_coxa":0.080, "pico_panturrilha":0.27}],
+	"saltador": ["Salto vertical", 0.63, 0.11, 0.37, -0.36, {"ombros":-0.16, "cintura":-0.24, "gluteo":0.21, "pescoco":0.4}, {"torax":-0.03, "quadriceps":0.046, "panturrilha":0.047}, {"deltoide":-0.03, "posterior_coxa":0.04, "pico_panturrilha":0.247}],
+	"combate": ["Tronco de luta", 0.92, 0.26, 0.28, 0.12, {"ombros":0.45, "cintura":0.19, "pescoco":-0.45, "m_bracos":0.57, "m_peito":0.42}, {"torax":0.074, "abdome":0.039, "antebraco":0.089, "coxa":0.039}, {"braco":0.062, "dorso":0.072, "deltoide":0.079}],
 	"equilibrado": ["Equilibrado", 0.66, 0.22, 0.10, 0.0, {}, {}],
 	"seco": ["Leve e definido", 0.62, 0.09, 0.45, -0.4, {"cintura": -0.30, "m_bracos": 0.05, "ombros": 0.05}, {}],
 	"fundo": ["Fundista", 0.40, 0.08, 0.30, -0.5, {"ombros": -0.30, "cintura": -0.25, "quadril": -0.30, "gluteo": -0.08, "m_bracos": -0.25}, {"coxa": -0.03, "panturrilha": -0.01}],
@@ -253,10 +263,11 @@ static func corpo_modelo(spec: Dictionary, id: String) -> void:
 		spec["genes"][g] = float((c[5] as Dictionary).get(g, 0.0))
 	for g: String in ["torax", "abdome", "coxa", "quadriceps", "extensores", "panturrilha", "antebraco"]:
 		spec["porte"][g] = float((c[6] as Dictionary).get(g, 0.0))
-	# o contorno por prova volta ao centro: quem manda agora é o modelo
-	for g: String in ["braco", "deltoide", "dorso", "posterior_coxa", "soleo"]:
-		if (spec["porte"] as Dictionary).has("contornos"):
-			spec["porte"]["contornos"][g] = 0.0
+	# O contorno do modelo substitui a escolha anterior por inteiro.
+	var sections := {"braco":0.0, "deltoide":0.0, "dorso":0.0, "posterior_coxa":0.0, "soleo":0.0, "pico_panturrilha":0.32}
+	if c.size() > 7:
+		sections.merge(c[7], true)
+	spec["porte"]["contornos"] = sections
 	spec["corpo_modelo"] = id
 
 
@@ -364,9 +375,28 @@ static func calibrate(spec: Dictionary, key: String, event_id: String) -> void:
 	var volume := tanh(delta / maxf(1.5, width))
 	# Ajuste contínuo na superfície. A massa, os pivôs e o alcance foram
 	# decididos antes, inclusive nas categorias que exigem pesagem.
-	var c: Dictionary = spec.porte.contornos
-	c.braco = clampf(c.braco + 0.022 * volume,-0.083,0.093)
-	c.deltoide = clampf(c.deltoide + 0.014 * volume,-0.062,0.089)
-	c.dorso = clampf(c.dorso + 0.012 * volume,-0.051,0.080)
-	c.posterior_coxa = clampf(c.posterior_coxa + 0.019 * volume,-0.077,0.088)
-	c.soleo = clampf(c.soleo + 0.013 * volume,-0.071,0.072)
+	_adjust(spec.porte.contornos, Vector4(0.022, 0.012, 0.019, 0.013) * volume, 0.014 * volume)
+
+
+## Contorno extra do braço, dorso, posterior de coxa e sóleo. Só para
+## a criação dos colegas. A mudança tática de posição não troca o corpo.
+static func role_contours(spec: Dictionary, sport: String, role: String) -> void:
+	if sport not in ["futebol", "futsal", "areia"] or spec.has("corpo_modelo"):
+		return
+	var profile := Vector4.ZERO
+	match role:
+		"goleiro": profile = Vector4(0.032, 0.027, 0.012, 0.004)
+		"defensor": profile = Vector4(0.016, 0.018, 0.008, 0.003)
+		"atacante": profile = Vector4(0.005, 0.003, 0.016, 0.006)
+		"lateral": profile = Vector4(-0.010, -0.011, 0.003, 0.008)
+		"meio": profile = Vector4(-0.008, -0.009, -0.007, -0.004)
+		_: return
+	_adjust(spec.porte.contornos, profile, 0.46 * (profile.x + profile.y))
+
+
+static func _adjust(c: Dictionary, delta: Vector4, shoulder: float) -> void:
+	c.braco = clampf(c.braco + delta.x, -0.083, 0.093)
+	c.deltoide = clampf(c.deltoide + shoulder, -0.062, 0.089)
+	c.dorso = clampf(c.dorso + delta.y, -0.051, 0.080)
+	c.posterior_coxa = clampf(c.posterior_coxa + delta.z, -0.077, 0.088)
+	c.soleo = clampf(c.soleo + delta.w, -0.071, 0.072)

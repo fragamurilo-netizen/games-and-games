@@ -164,6 +164,9 @@ const SKILLS := {
 	"vela_bote": ["Procura as manchas escuras na água para antecipar as rajadas.", "Usa o peso do corpo para manter o barco plano na subida contra o vento.", "Prepara a mudança de bordo antes de chegar à boia.", "Tem vento novo chegando naquela faixa escura."],
 	"vela_wind": ["Ajusta a inclinação da vela antes de a rajada alcançar a prancha.", "Transfere o peso para o pé da frente ao sair da curva.", "Mantém o olhar na próxima boia durante a troca de lado da vela.", "Se eu esperar a rajada bater, ela me leva junto."],
 	"ski": ["Faz a troca de pressão dos pés antes da próxima baliza.", "Encosta a caneleira no bastão interno para encurtar a curva.", "Lê a sequência de portas verticais e evita uma virada desnecessária.", "Eu conto duas portas à frente. Se olho só a primeira, já perdi a segunda."],
+	"ski_gigante": ["Começa o arco da curva acima da bandeira para ganhar velocidade na saída.", "Passa o peso ao esqui de fora antes de cruzar a linha da porta.", "Liga duas curvas longas sem deixar a cauda dos esquis derrapar.", "Eu olho a saída da curva. A bandeira já ficou pra trás."],
+	"ski_super_g": ["Memoriza as mudanças de inclinação na inspeção da pista.", "Sustenta um arco longo e fecha a posição nas retas.", "Adianta a troca de borda antes de uma porta escondida pela lombada.", "Tenho uma descida só. Na inspeção eu já escolho onde vou abrir a curva."],
+	"ski_descida": ["Abaixa o tronco e aproxima os punhos para cortar o vento nas retas.", "Absorve as ondulações com os joelhos para manter os esquis na neve.", "Abre a postura antes das curvas de alta velocidade para controlar a entrada.", "Onde a pista fica plana, qualquer correção custa velocidade."],
 	"snow": ["Conserva a velocidade ao trocar a borda do calcanhar pela da ponta dos pés.", "Usa a flexão dos joelhos para passar sobre as ondulações da neve.", "Toma a linha por dentro da bandeira sem derrapar no final da curva.", "Mesmo com a outra prancha ao lado, minha referência é a próxima bandeira."],
 	"slalom_k1": ["Entra de lado na corrente para sair da porta já em aceleração.", "Usa a remada de apoio para girar junto à baliza.", "Traça a saída da porta de subida antes de entrar no remanso.", "Antes de entrar na porta eu já quero ver a saída."],
 	"slalom_x": ["Busca água livre logo depois da rampa de largada.", "Inicia o giro na zona obrigatória com a pá já pronta para a saída.", "Escolhe a porta de subida com menos barcos na aproximação.", "Na primeira onda eu quero um espaço só meu."],
@@ -178,6 +181,7 @@ const SKILLS := {
 
 # Sem evento, o editor mostra a especialidade de origem do personagem.
 const SPECIALTY := {
+	"esqui": "ski", "snowboard": "snow",
 	"atletismo": "100m", "natacao": "50livre", "tiro": "pistola", "saltos": "plataforma",
 	"trampolim": "cama", "ginastica": "mesa", "ritmica": "fita", "artistico": "nado_art",
 	"taekwondo": "tkd", "esgrima": "espada", "volei_praia": "praia", "futebol": "fut",
@@ -248,6 +252,13 @@ static func story(p: Dictionary, ev: Dictionary, base: Array) -> Dictionary:
 	var skill: Array = SKILLS.get(key, ["Estuda os vídeos da equipe para decidir quando acelerar.",
 		"Repete a parte mais difícil no fim do treino.", "Conserva energia para a parte decisiva.", "Tenho um detalhe novo pra testar."])
 	var pick := _index(seed_id, key, 3)
+	if p.get("funcao","") == "goleiro":
+		skill = [
+			"Fecha o primeiro poste e se adianta para reduzir o ângulo da finalização.",
+			"Acompanha a troca de passes em passos curtos e firma o apoio antes da defesa.",
+			"Orienta a cobertura e procura o lado livre para iniciar o contra-ataque.",
+			"Vou avisar quem estiver livre nas costas da defesa."
+		]
 	var arrival := str(past[2])
 	if pick == 0 and _index(seed_id, "lembrete", 2) == 0:
 		arrival = str(skill[3])
