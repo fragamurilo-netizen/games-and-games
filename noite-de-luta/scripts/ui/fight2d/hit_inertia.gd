@@ -134,6 +134,12 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 	var rising := k.begins_with("uppercut") or k == "jab_ascendente" or k.begins_with("joelhada")
 	var propagation := clampf(r.inertia, 0.86, 1.18)
 	var drift_gain := brace * (.63 if glance else 1.)
+	# O reflexo de estabilização do olhar chega depois da pancada.
+	# Na perda de base a cabeça gira primeiro e o ombro carrega o
+	# peso por mais tempo. No clinch essa rotação livre não existe.
+	var free: bool = cue.get("pos","solto") == "solto" and not r.boxing
+	var effort := smoothstep(.24,1.11,power)*(1.-.46*r.winded) if free else 0.0
+	var lag := (.108+.052*r.winded+.029*unstable)*propagation
 	match String(cue.zone):
 		"head":
 			var side := 1.0 if round_path else (0.75 if over else 0.30)
@@ -157,6 +163,10 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 			var turn := Vector3(from * r.dir * side * 0.34, from * side * 0.13, chin * 0.24) * power * TRUNK * 1.4
 			_late.append([0.022*propagation, 1-a, Vector3.ZERO, turn*brace, 0.0])
 			_late.append([0.049*propagation, 1-a, Vector3.ZERO, Vector3.ZERO, -from*side*power*0.30*STEP*drift_gain])
+			if effort > 0.0:
+				var look := Vector3(-from*r.dir*side*.28,-from*side*.16,-chin*.24)*HEAD*1.42*effort
+				_late.append([lag,1-a,look,Vector3.ZERO,0.0])
+				_late.append([lag+.068,1-a,Vector3.ZERO,-turn*.51*effort,from*side*.153*STEP*effort])
 		"body":
 			# O tronco fecha sobre o lado atingido e a cabeça vem junto, atrasada.
 			var fold := clampf(.25 - .087*lever + .061*rise,.09,.38)
@@ -166,6 +176,9 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 			var nod := Vector3(0.0, -from*.14, fold+.04) * power * HEAD * 1.2
 			var step := -from * power * (0.30 if kick else 0.16) * STEP * drift_gain
 			_late.append([0.026*propagation, 1-a, nod, Vector3.ZERO, step])
+			if effort > 0.0:
+				_late.append([lag,1-a,-nod*.72*effort,bend*.33*effort,0.0])
+				_late.append([lag+.122,1-a,Vector3.ZERO,-bend*.49*effort,-step*.47*effort])
 		_:
 			# O pé cede primeiro. A perda de apoio na panturrilha demora
 			# mais para chegar ao tórax do que a pancada na coxa.
@@ -173,9 +186,16 @@ func strike(rigs: Array, cue: Dictionary) -> void:
 			var lean := Vector3(-from*r.dir*0.12, from*0.13, 0.10)*power*TRUNK*1.3
 			_late.append([(0.053 if calf else 0.031)*propagation, 1-a, Vector3.ZERO, lean, 0.0])
 			_dv[1 - a] -= from*power*0.22*STEP*(1.0 + 0.34*r.sting)*drift_gain
+			if effort > 0.0:
+				var check := Vector3(from*r.dir*.096,-from*.163,-.13)*HEAD*effort
+				_late.append([lag,1-a,check,lean*.64*unstable,0.0])
+				_late.append([lag+.077,1-a,Vector3.ZERO,-lean*.81*effort,from*.116*STEP*effort])
 	# Quem bate também sente a parada: o ombro segura o tranco.
 	var recoil := clampf(.55 + 3.*float(cue.get("recoil",.15)),.55,2.)
 	_tv[a] += Vector3(from * foe.dir * 0.05, 0.0, 0.03) * power * TRUNK * recoil
+	if free and blocked:
+		var rebound := Vector3(-from*foe.dir*.18,from*.062,-.116)*TRUNK*recoil*power
+		_late.append([.036*propagation,a,Vector3.ZERO,rebound,0.0])
 
 
 func _relax(i: int, r: Rig2D, dt: float) -> void:

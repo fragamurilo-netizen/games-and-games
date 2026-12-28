@@ -19,17 +19,19 @@ float film_edge(float distance_to_axis, float radius, float aa) {
 float runoff(vec2 p, vec2 delta, float bend, float width, float seed, float aa) {
 	float d2 = dot(delta, delta);
 	if (d2 < .00004) return 0.;
-	float travel = clamp(dot(p, delta) / d2, 0., 1.);
-	vec2 offset = p - delta * travel;
-	float wobble = .010 * sin(20. * p.y + seed) + .004 * sin(58. * p.y + seed * 5.);
-	offset.x -= wobble * smoothstep(.0, .08, travel) + bend;
+	// Retifica a curva ANTES de projetar. Medir a distância à reta
+	// errada interrompia o filete ao contornar a órbita ou girar a cabeça.
+	float wobble = .009 * sin(20. * p.y + seed) + .004 * sin(58. * p.y + seed * 5.);
+	vec2 q = p - vec2(bend + wobble * smoothstep(.0,.064,abs(p.y)),0.);
+	float travel = clamp(dot(q, delta) / d2, 0., 1.);
+	vec2 offset = q - delta * travel;
 	float tip = smoothstep(.91, 1., travel);
 	float rad = width * (.92 - .46 * travel + .14 * sin(42. * p.y + seed) + .86 * tip);
 	return film_edge(length(offset), rad, aa) * smoothstep(.0, .013, d2);
 }
 
 void wound_film(vec3 rest, float px, float skin_id, float side, vec4 lesions, vec4 rate,
-		float neck, inout float bruise, inout float stain, inout float fresh) {
+		float neck, inout float bruise, inout float stain, inout float fresh, inout vec2 lips) {
 	vec2 face_p = vec2(atan(rest.z * side, max(.01, rest.x - .36)), rest.y);
 	float aa = clamp(.38 * px, .002, .05);
 	float noise_k = hn(rest * vec3(22., 10., 23.) + skin_id * 9.);
@@ -39,12 +41,26 @@ void wound_film(vec3 rest, float px, float skin_id, float side, vec4 lesions, ve
 		float size = smoothstep(.0, .52, lesions[i]);
 		float live = smoothstep(.0, .45, rate[i]);
 		float seed = skin_id * 35. + float(i) * 3.61;
-		float slope = i == 0 ? -.19 : (i == 3 ? 1.8 : .31);
-		vec2 split = vec2(d.x, d.y - slope * d.x - .004 * sin(120. * d.x + seed));
-		float radius = (.006 + .010 * size) * (.62 + .69 * noise_k);
-		float seam = film_edge(length(split * vec2(i == 3 ? .49 : .159, 1.)), radius, aa);
-		float swollen = spot(split, vec2(.142, .045)) * size;
-		bruise += .51 * swollen;
+		// As bordas acompanham a direção da pele em cada região.
+		float slope = i == 0 ? -.24 : (i == 3 ? 1.38 : .31);
+		slope += .13 * sin(seed * 1.81);
+		vec2 along = normalize(vec2(1.,slope));
+		vec2 split = vec2(dot(d,along),dot(d,vec2(-along.y,along.x)));
+		split.y -= .005 * sin(95. * split.x + seed) + .004 * sin(39. * split.x - seed);
+		float extent = (.037 + .119 * size) * (i == 2 ? .44 : (i == 3 ? .60 : 1.));
+		float tension = 1. + .20 * expression.x + .16 * expression.y;
+		float radius = (.008 + .014 * size) * (.66 + .66 * noise_k) * tension;
+		float s = split.x / extent;
+		float band = 1. - smoothstep(.53,1.14,abs(s));
+		float cut = length(vec2(radius * s,split.y));
+		float seam = film_edge(cut, radius, aa);
+		float swollen = spot(split, vec2(extent * 1.43, .067)) * size;
+		bruise += .76 * swollen;
+		// A margem elevada é pálida junto ao centro escuro. Com a
+		// coagulação a película perde o brilho e a fenda continua.
+		float margin = film_edge(abs(abs(split.y) - radius * 1.53), radius * .58, aa);
+		lips.x = max(lips.x, band * margin * size);
+		lips.y = max(lips.y, band * seam * (.51 + .49 * size));
 		float drop = -d.y;
 		float skirt = smoothstep(.01, .24, drop);
 		float chin = 1. - smoothstep(6.28, 6.85, rest.y);
@@ -53,17 +69,26 @@ void wound_film(vec3 rest, float px, float skin_id, float side, vec4 lesions, ve
 		vec2 scale_track = vec2(-.62, .96);
 		vec2 head = trace[i].xy * scale_track;
 		vec2 old = trace[i].zw * scale_track;
-		float width = (.005 + .011 * live + .004 * size) * (.70 + .64 * noise_k);
+		float width = (.006 + .017 * live + .006 * size) * (.79 + .51 * noise_k);
 		float mobile = runoff(d, head, bend, width, seed, aa);
 		float dry = runoff(d, old, bend, width * 1.42, seed, aa);
 		// Só a frente mais carregada bifurca, e o ramo secundário perde vazão.
-		float fork = smoothstep(.48, .92, rate[i]) * smoothstep(.26, .73, neck);
+		float fork = smoothstep(.19, .62, rate[i]) * smoothstep(.25, .68, length(head) + .18 * neck);
 		if (fork > .0) {
-			mobile = max(mobile, fork * runoff(d, head * .76, bend - .12 * skirt, width * .48, seed + 2., aa));
+			float branch = smoothstep(.065,.38,drop);
+			mobile = max(mobile, fork * runoff(d, head * .78, bend - .126 * branch, width * .49, seed + 2., aa));
 		}
 		float smear = spot(vec2(d.x - bend, d.y + .08), vec2(.082, .19))
 			* smoothstep(.28, .7, noise_k) * (.14 + .42 * live) * size;
-		float rim = max(mobile * (.49 + .49 * live), dry * (.18 + .24 * noise_k));
+		float rim = max(mobile * (.54 + .46 * live), dry * (.23 + .29 * noise_k));
+		if (fine_skin && live > .01 && abs(d.x) < .38 && abs(d.y) < .33) {
+			// O líquido se acumula nos poros sob a margem e é diluído pelo suor.
+			vec2 speck = d * vec2(26.,30.);
+			float chance = hh(vec3(floor(speck),seed));
+			float halo = spot(d + vec2(0.,.051),vec2(.165,.193));
+			float bead = film_edge(length(fract(speck) - .50), .18 * live, aa * 26.);
+			smear = max(smear, bead * smoothstep(.74,.91,chance) * halo * size);
+		}
 		float stain_k = max(seam * (.66 + .34 * size), rim + smear * (1. - rim));
 		stain = max(stain, stain_k);
 		fresh = max(fresh, live * max(.85 * seam, mobile));

@@ -204,6 +204,47 @@ func guard_hit(power: float, front: String, high: bool) -> void:
 	push("crouch", 0.05 * power, 0.052)
 
 
+## Depois da onda de choque vem a correção voluntária. O apoio recebe
+## a carga, a mão próxima fecha a linha ferida e a cabeça volta sobre
+## os quadris. O cansaço e a falta de base atrasam essa sequência.
+func regain(zone: String, front: String, energy: float, balance: float, tired: float, axis: Vector2) -> void:
+	var rear := "f" if front == "n" else "n"
+	var loss := 1.0 - clampf(balance,0.0,1.0)
+	var load := smoothstep(0.31,1.29,energy)
+	var brace := load*(0.51+0.69*loss)
+	var effort := load*(1.0-0.52*tired)
+	var lag := 0.104+0.072*tired+0.039*loss
+	if load <= 0.001:
+		return
+	match zone:
+		"head":
+			push(rear+"l_h",-11.0*brace,0.083)
+			push("head",19.0*effort*axis.x,lag)
+			push("spine",6.0*effort,lag+0.014)
+			push("tw",-12.5*effort*axis.y,lag+0.049)
+			push(front+"a_s",10.5*effort,lag)
+			push(front+"a_e",16.0*effort,lag+0.019)
+			push(rear+"a_e",13.0*effort,lag+0.052)
+			push("torso",6.0*effort,lag+0.071)
+		"body":
+			# A cabeça volta a enxergar o rival antes de abrir o abdome.
+			push("head",-13.0*effort,lag)
+			push("rib",-0.37*brace,lag)
+			push("spine",5.0*brace,lag+0.036)
+			push(rear+"a_e",16.0*effort,lag)
+			push(front+"a_s",-12.0*brace,lag+0.041)
+			push("crouch",0.081*brace,lag+0.027)
+		_:
+			# Recolher o joelho sem simular uma checagem bem-sucedida.
+			push("x",-0.141*brace,0.065)
+			push(front+"l_k",11.0*brace,0.076)
+			push(rear+"l_h",-10.0*brace,0.099)
+			push("tw",8.0*effort,lag)
+			push("head",-11.0*effort,lag+0.025)
+			push(front+"a_e",14.0*effort,lag+0.064)
+	push("x",0.109*effort,lag+0.121)
+
+
 ## No chão a lona segura a nuca: sobra o giro do pescoço e dos ombros.
 func ground_hit(power: float, turn: float, salt: int) -> void:
 	push("tw", 9.0 * power * turn)

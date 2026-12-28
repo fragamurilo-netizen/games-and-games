@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 231 de 28/12/2026 — CagePulse MMA 4.5.0 (versionCode 264) — A noite da luta
+
+[Guia, ensaios e desempenho](NOITE_4_5_0.md). Base `a8bf52b4`. Em **Noite de lutas → 3D → Demonstração · Lessa × Brook**, usar transmissão em 1× com efeitos sonoros. A demonstração mantém os personagens e a semente 412 da 4.4.0.
+
+- **Entrada e locução.** Portal com faíscas instanciadas, piso iluminado, bandeira segura na palma, cartela comum ao 2D e 3D. Os apresentadores fictícios do jogo usam dez chamadas originais em inglês, com movimento da mandíbula, microfone e papeleta. Os nomes aparecem por escrito. `Pular` durante a apresentação e LB na transmissão levam ao primeiro lance, preservando a fila.
+- **Leitura e plano.** `defense_read.gd` reage a padrões recentes de bloqueio, esquiva e defesa de canela nos modos com ajustes. `tape_patterns.gd` permite saltar até a defesa de origem na reprise. Antes da luta, `target_study.gd` mostra onde o adversário recebeu golpes e deixa aplicar um alvo ao primeiro round. A impressão do mundo tradicional ficou em `b98d3530451348ba` nos dois modos de processamento.
+- **Movimento.** Bacia, ombro e apoio trabalham em fases diferentes. Retorno da guarda por região e fadiga, alcance em profundidade, braços e joelhos na queda, reação de quem está por baixo. O teste de transmissão passou a 1× e 0,25×, com seis contatos e 887 apoios.
+- **Dano.** Edema, cortes, impressão da luva, trajetórias de sangue, transferência e secagem na lona usam o estado de dano da luta. No ensaio fixo a reprise coincidiu com o acúmulo nas duas vistas. O controle de lesões continua disponível.
+- **Pacotes.** A mesma luta de 312 eventos terminou por decisão nos dados extraídos do Android e no PCK do Windows, com reprise 3D e leitura. Verificação em Linux por software. Ainda faltam aparelhos físicos e medição com GPU. Os saves 4.1.1 e 4.3.0 avançaram quatro semanas. A compilação de 1.056 scripts passou.
+- **Pendências.** O teste de dez anos passou no presidente e repetiu a falha da 4.4.0 no empresário, somente no nível médio do top 5. Caiu de 82,87 para 79,30, acima da tolerância de três pontos. Os limites permanecem iguais. Os registros de encerramento de algumas cenas ainda apontam objetos residuais.
+
 ## Rodada 230 de 28/12/2026 — CagePulse MMA 4.4.0 (versionCode 263) — Octógono e controle
 
 [Guia de controle, ensaios e medições](OCTOGONO_4_4_0.md). Base `e5866019`, com a 4.3.0 e a correção da alta antes da pesagem. Na tela inicial do PC, **Lessa × Brook** abre o confronto da semente 412. No celular fica em **Noite de lutas → Demonstração**.

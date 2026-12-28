@@ -1297,7 +1297,7 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 		knock *= 0.12
 	if blow.body:
 		# Costela: o corpo encolhe para o lado do golpe.
-		foe.che = (Basis((line.cross(Vector3.UP)).normalized(), 0.0) * Basis(Basis(foe.che).z, -0.30 * knock) * Basis(foe.che)).get_rotation_quaternion()
+		foe.che = (Basis(Basis(foe.che).z, -0.30 * knock) * Basis(foe.che)).get_rotation_quaternion()
 		cover *= 0.4
 	else:
 		var axis := skull.y.cross(line)
@@ -1310,6 +1310,18 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 	var twist := (0.21*knock - 0.27*guard*cover)*zl
 	foe.che = (Basis(Basis(foe.che).y,twist)*Basis(foe.che)).get_rotation_quaternion()
 	foe.knee[s] += (Vector3.UP*0.45 - che.z*zl*0.27)*recoil
+	var brace_down := Vector3.ZERO
+	if a==_top and not blow.leg and _g in ["guarda","meia","montada","lateral"]:
+		brace_down = FightStage2D._floor_response(p,at,blow.hit,blow.pin,blow.frame)
+		# O defensor cria espaço com a palma na clavícula distante.
+		# O quadril sobe a seguir e a carga vai ao joelho contrário.
+		var side_axis := Basis(foe.pel).z.slide(Vector3.UP).normalized()*zl
+		foe.hip += (Vector3.UP*0.231-side_axis*0.171)*md.u*brace_down.y
+		foe.che = (Basis(Basis(foe.che).y,zl*0.236*brace_down.y)*Basis(foe.che)).get_rotation_quaternion()
+		me.hip += (Vector3.UP*0.158-side_axis*0.122)*ma.u*brace_down.y
+		me.knee[1-s] -= side_axis*0.32*ma.u*brace_down.y
+		me.che = (Basis(che.z,0.158*brace_down.x)*Basis(me.che)).get_rotation_quaternion()
+		mine = _trunk(a,me)
 	theirs = _trunk(d,foe)
 	_cover(foe, theirs, md.u, cover)
 	if guard > 0.0 and not blow.leg:
@@ -1318,6 +1330,13 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 		if blow.body:
 			block = theirs[NECK].lerp(theirs[HIP],0.36)+Vector3.UP*0.54*md.u
 		_reach(d,foe,theirs,arm,block,minf(1.0,guard*cover),0.42)
+	if not brace_down.is_zero_approx():
+		var post := mine[SH+s].lerp(mine[NECK],0.24)-line*0.166*ma.u
+		_reach(d,foe,theirs,1-s,post,brace_down.x,0.86)
+		var guard_goal := theirs[HEAD]+skull*Vector3(0.45,0.12,zl*0.463)*md.u
+		if blow.body:
+			guard_goal = theirs[NECK].lerp(theirs[HIP],0.29)+Vector3.UP*0.63*md.u
+		_reach(d,foe,theirs,s,guard_goal,brace_down.z,0.21)
 	var out: Array = [null, null]
 	out[a] = me
 	out[d] = foe

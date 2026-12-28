@@ -1009,6 +1009,9 @@ func begin_round() -> Array:
 	_contact = Vector3.ZERO
 	_impact_kind = "miss"
 	round_no += 1
+	# O córner ainda precisa da amostra durante between_rounds.
+	for observer in weapons:
+		observer.habits.reset()
 	_hand_fight = HandFight.new()
 	_last_strike = ""
 	_combo_i = -1
@@ -1809,6 +1812,11 @@ func _exchange() -> void:
 		# A finta custa energia e pode provocar a resposta de quem
 		# antecipou a mudança de nível. Usa a mesma rolagem do lance.
 		feint_chance += 0.21 * adjustments[att].caution + 0.16 * adjustments[att].prepare
+		if not weapons.is_empty() and att != control_side:
+			var observation := weapons[att].habits
+			var confidence := observation.confidence(t, _savvy(att), weapons[att].strain)
+			if observation.key in ["slip", "check"]:
+				feint_chance += 0.23 * confidence
 		if _signals[att].x != 0.0:
 			feint_chance *= 1.0 + 0.60 * _expect(att, 0)
 	var probe := clampf(feint_chance * float(s[att]["st"]), 0.0, 1.0)
@@ -1996,6 +2004,15 @@ func _react_grapple(i: int) -> bool:
 	return true
 
 
+## O atleta segue o alvo fixado pelo jogador. Com liberdade para escolher,
+## pode explorar a defesa que já observou, conforme o próprio desgaste.
+func _response_weights(i: int) -> Vector3:
+	if weapons.is_empty() or i == control_side or pos != "solto" or int(plans[i].alvo) != 0:
+		return Vector3.ONE
+	var book := weapons[i]
+	return book.habits.weights(t, _savvy(i), book.strain)
+
+
 ## A combinação de academia que `att` solta agora, ou {} para golpes soltos. Quem pensa e treina
 ## combinações usa mais as da escola; a distância e a regra (cotovelos) filtram o que cabe.
 func _school_combo(att: int, combo: int) -> Dictionary:
@@ -2013,6 +2030,7 @@ func _school_combo(att: int, combo: int) -> Dictionary:
 	var support := clampf(float(s[att].legs) * 0.36 + float(s[att].effort) * 0.45, 0.0, 0.8)
 	var opts: Array = []
 	var ws: Array = []
+	var reaction := _response_weights(att)
 	for c: Dictionary in list:
 		if not (int(c.range_mask) & (1 << dist)) or (no_elbows and c.elbows):
 			continue
@@ -2052,7 +2070,7 @@ func _school_combo(att: int, combo: int) -> Dictionary:
 			if int(plans[att].jogo) > 0 and first[0].begins_with("chute") and spec.skill == "maos":
 				w *= 1.0 + 0.49 * _tr(att, "chain") + 0.65 * adjustments[att].prepare
 			if target == 0:
-				w *= adjustments[att].target[Adjustment.line(aim)]
+				w *= adjustments[att].target[Adjustment.line(aim)] * reaction[Adjustment.line(aim)]
 				if steps.size() > 1 and aim != zone:
 					w *= 1.0 + 0.59 * _denied[att][Adjustment.line(zone)] * awareness
 			elif target == Adjustment.line(aim) + 1:
@@ -2071,6 +2089,8 @@ func _school_combo(att: int, combo: int) -> Dictionary:
 		for option: Dictionary in opts:
 			names.append(option.name)
 		_trace.select_action(self,att,names,ws,names[i],"Sequência treinada para esta distância")
+		if reaction != Vector3.ONE:
+			_trace.pending[att]["reaction"] = weapons[att].habits.snapshot()
 		_trace.sequence[att] = _trace.pending[att]
 		_trace.pending[att] = {}
 	return opts[i] if i >= 0 else {}
@@ -2148,6 +2168,11 @@ func _switch_level(i: int, trained: bool) -> bool:
 		chance = drive * gap * _shot_scale
 	chance *= (0.60 if game == 1 else 1.0) * _shot_window(i, true) * LINK_VOLUME
 	chance *= 1.0 - 0.40 * read.strain
+	# Só procurar a perna se a guarda realmente ficou presa nesta troca.
+	if gap > 0.0 and i != control_side:
+		var confidence := read.habits.confidence(t, _savvy(i), read.strain)
+		if read.habits.key == "shell":
+			chance *= 1.0 + 0.55 * gap * confidence
 	if rng.randf() >= minf(0.87, chance):
 		return false
 	var other := 1 - i
@@ -2237,13 +2262,14 @@ func _pick_strike(i: int, zone_dist: int, counter: bool = false) -> String:
 	var clinch_k := clampf(_at(i, "clinch") / 60.0, 0.3, 1.8)
 	var fatigue75 := (1.0 - float(s[i]["st"]) + 0.32 * float(s[i]["effort"])) * 75.0
 	var zone_k := {}
+	var reaction := Vector3.ONE if counter else _response_weights(i)
 	if alvo == 0:
 		var qi := _at(i, "qi")
 		var opp: Dictionary = s[1 - i]
 		for z: String in ["head", "body", "legs"]:
 			zone_k[z] = (1.0 + minf(0.4, float(opp.get(z, 0.0)) * qi / 200.0)) * _line_weight(i, z, qi / 72.0)
 		if not adjustments.is_empty() and pos == "solto":
-			var focus := adjustments[i].target
+			var focus := adjustments[i].target * reaction
 			zone_k.head *= focus.x
 			zone_k.body *= focus.y
 			zone_k.legs *= focus.z
@@ -2322,6 +2348,8 @@ func _pick_strike(i: int, zone_dist: int, counter: bool = false) -> String:
 		elif hunt > 0.1:
 			reason = "Pressionar pela interrupção"
 		_trace.select_action(self,i,keys,weights,keys[pick],reason)
+		if reaction != Vector3.ONE:
+			_trace.pending[i]["reaction"] = weapons[i].habits.snapshot()
 	return String(keys[pick]) if pick >= 0 else ""
 
 
@@ -2881,6 +2909,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		adjustments[att].strike(zone, roll < acc, counter)
 		if not weapons.is_empty() and roll < acc:
 			weapons[att].observe(Weapons.family(kind, sp), zone, true, "", counter)
+			if not counter:
+				weapons[att].habits.observe(zone, "", t)
 			if counter:
 				weapons[d].punish()
 	if roll >= acc:
@@ -2894,6 +2924,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			adjustments[d].defend(defense)
 			if not weapons.is_empty():
 				weapons[att].observe(Weapons.family(kind, sp), zone, false, defense, counter)
+				if not counter:
+					weapons[att].habits.observe(zone, defense, t)
 		if pos == "solto" and defense in ["check", "cover", "parry", "block"]:
 			var line := 0 if zone == "head" else (1 if zone == "body" else 2)
 			_denied[att][line] = minf(1.0, _denied[att][line] + 0.67)

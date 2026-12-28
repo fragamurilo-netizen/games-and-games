@@ -467,10 +467,31 @@ void fragment() {
 				if (upper.w > .5 && around.x > 0.) {
 					// Paletó aberto no peito: camisa branca, gravata e a dobra da lapela.
 					float side = abs(rest_side);
-					float open = .62 * smoothstep(.30, .92, y);
-					col = side < open ? vec3(.62, .63, .65) : col;
-					if (side < min(open, .10 + .07 * smoothstep(.9, .35, y))) col = trim_c.rgb * .8 + vec3(.012);
-					seam = max(1. - smoothstep(.0, .025, abs(side - open)), 1. - smoothstep(.0, .02, abs(side - open - .24 * smoothstep(.3, .6, y))));
+					float open = .49 * smoothstep(.35, .94, y);
+					float lapel_margin = side - open;
+					float flap = smoothstep(.28,.54,y) * (.22 + .092*smoothstep(.63,.72,y) - .135*smoothstep(.728,.76,y));
+					if (side < open) {
+						col = vec3(.69,.72,.77) * (.80+.20*smoothstep(.0,.09,-lapel_margin));
+						float bow = abs(y-.819) - min(.044,.018+side*.096);
+						if (bow < .0 && side < .266) col = trim_c.rgb * .75 + vec3(.012);
+						if (side < .027 && abs(fract(y*16.)-.5)<.14) col *= .24;
+					} else if (lapel_margin < flap) {
+						col = top_c.rgb*.53+vec3(.013,.017,.024);
+						rough = .38;
+					}
+					float square = rest_side*sign(around.y)-.73;
+					if (abs(square)<.15 && y>.609 && y<.63+.044*(1.-abs(square)*6.)) col = vec3(.68,.48,.24);
+					seam = 1.-smoothstep(.0,.027,min(abs(lapel_margin),abs(lapel_margin-flap)));
+				}
+				if (upper.z > .175 && upper.w < .5) {
+					// Recorte raglã e malha de duas densidades do uniforme da equipe.
+					float sleeve = abs(rest_side) - (.90 - .39*smoothstep(.54,.97,y));
+					float raglan = smoothstep(.52,.74,y);
+					float raglan_fill = smoothstep(-.015,.015,sleeve)*raglan;
+					col *= 1. - .32*raglan_fill;
+					col = mix(col, trim_c.rgb, (1.-smoothstep(.009,.026,abs(sleeve)))*raglan*.68);
+					seam = max(seam, raglan*(1.-smoothstep(.0,.036,abs(sleeve))));
+					rough = .88;
 				}
 				if (lettered) {
 					float across = rest.z / dm;
@@ -624,7 +645,7 @@ void fragment() {
 	g *= dm * .55 / max(abs(det), 1e-9);
 	// Limite de inclinação na junção dos painéis. A derivada pode
 	// atravessar a costura ou uma fenda da perna em ângulos rasantes.
-	n = normalize(n - g * (fight_kit ? inversesqrt(1. + 1.47 * dot(g,g)) : 1.));
+	n = normalize(n - g * inversesqrt(1. + (fight_kit ? 1.47 : 3.2) * dot(g,g)));
 	NORMAL = n;
 	// A tangente vem da direção do fio na malha já posada e acompanha
 	// a rotação da perna. Enfraquece nas emendas e na faixa do cós.
@@ -643,7 +664,7 @@ void fragment() {
 // A malha justa e o pano fosco mantêm um reflexo largo e discreto.
 void light() {
 	float nl = max(dot(NORMAL,LIGHT),0.);
-	if (fight_kit && !boxing_kit) {
+	if ((fight_kit && !boxing_kit) || (upper.x > 1.5 && upper.w < .5)) {
 		// A fibra curta espalha parte da luz para as faces oblíquas.
 		// A penugem reflete mais no contorno, inclusive nos tecidos escuros.
 		float wrap = max(.0,(dot(NORMAL,LIGHT) + .135)/1.135);

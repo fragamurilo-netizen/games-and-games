@@ -71,6 +71,23 @@ void fragment() {
 	// Pouca espessura no menisco, sem fazer a mancha parecer elevada.
 	vec2 slope = core * (.22 * fresh * smoothstep(.09,.40,d));
 	NORMAL = normalize(NORMAL + slope.x * TANGENT + slope.y * BINORMAL);
+	if (state.a > .79 && state.a < .87) {
+		// No arrasto a sola ou o ombro distribui o filme em faixas.
+		// As fibras em relevo absorvem primeiro e a ponta se fragmenta.
+		float t = clamp(.5 + .64 * p.x,0.,1.);
+		float lateral = p.y + .061 * sin(phase + p.x * 4.) + .053 * grain * fine;
+		float ribs = .5 + .5 * cos(36. * lateral + phase);
+		float striation = mix(.58, ribs, 1. - smoothstep(.045,.24,px));
+		float finish = .49 + .29 * striation + .19 * sin(11. * lateral + phase);
+		float fibre = hash21(floor(vec2(p.x * 14., lateral * 91.) + phase));
+		float reach = finish + .22 * (fibre - .5) * fine - .31 * lateral*lateral;
+		float coverage = smoothstep(-1.,-.68,p.x) * (1. - smoothstep(reach-.23-aa,reach+.08+aa,p.x));
+		coverage *= 1. - smoothstep(.43-.29*t,.74-.19*t+aa,abs(lateral));
+		float ink = .26 + .59 * striation + (.32 * (fibre-.5) + .18 * threads) * fine;
+		opacity = coverage * ink * (.56 + .44 * state.b) * (1. - .56 * t);
+		glaze = wet * wet * opacity * .46;
+		color = mix(vec3(.102,.016,.011),vec3(.298,.008,.013),wet) * (.89 + .16 * grain);
+	}
 	ALBEDO = color;
 	ALPHA = opacity * (.81 + .16 * wet);
 	ROUGHNESS = mix(.94, .23, glaze);

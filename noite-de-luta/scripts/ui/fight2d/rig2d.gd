@@ -7623,11 +7623,32 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 				var color := Color("#96121a").lerp(Color("#500f12"),smoothstep(2.,12.+38.*size,age))
 				color.a = smoothstep(.001,.08,mark.w) * smoothstep(0.,.28,exposed)
 				var width := Uh * (.024 + .104*size)
-				var drop := .43 * smoothstep(.11,.62,mark.w) * smoothstep(0.,6.,age)
 				var center := _at(level,side)
-				_glow(center,tn*width,tdir*width*.86,color,8)
-				if drop > .025:
-					_soft(PackedVector2Array([center,_at(maxf(.46,level-drop),side+.018)]), color,width*.25,center)
+				var wet := 1. - smoothstep(1., 10. + 38. * size, age)
+				var angle := mark.y * 41. + mark.z
+				var diagonal := tn + tdir * (.26 + .21 * sin(angle))
+				_glow(center, diagonal * width * 1.51, tdir * width, Color(color, .51 * color.a), 10)
+				_glow(center, diagonal * width, tdir * width * .81, color, 8)
+				# O líquido deslocado pelo contato deixa bordas em estrias.
+				if width > 1.6 and _skin_detail >= SkinQuality.BALANCED:
+					for liquid_side in [-1., 1.]:
+						var rim := center + tdir * width * (.65 * float(liquid_side))
+						_glow(rim, diagonal * width * (1.1 + .44 * cos(angle + liquid_side)), tdir * width * .21, Color(color, .58 * color.a), 6)
+					_glow(center + tdir * width * .21, tn * width * .33, tdir * width * .12, Color(1.,.76,.63,.48 * color.a * wet), 6)
+				var run := wear.print_runs[i]
+				if run != Vector4.ZERO:
+					var curve := PackedVector2Array([center])
+					for offset in [Vector2(run.x, run.y), Vector2(run.z, run.w)]:
+						var turn := float(offset.x) / 1.34
+						var curve_side := side * cos(turn) - exposed * sin(turn)
+						var point := _at(clampf(level + offset.y / 2.10, .46, 1.24 if fem else 2.32),clampf(curve_side,-.93,.93))
+						if curve[-1].distance_squared_to(point) > .01:
+							curve.append(point)
+					if curve.size() >= 2:
+						var radius := maxf(.57, width * .21)
+						_soft(curve, color, radius, center + tn)
+						_glow(curve[-1], tn * radius * 1.36, tdir * radius * 1.74, color, 8)
+						_glow(curve[-1] + tn * radius * .35,tn * radius * .49,tdir * radius * .56,Color(1.,.75,.69,.73 * color.a * wet),6)
 
 
 ## Cada marca nasce vermelha no lugar do golpe, escurece aos poucos e ganha
@@ -11967,6 +11988,8 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 		_glow(c + X * (0.56 + gs) + Y * (0.52 - gs), X * 0.13, Y * 0.09, Color(0.6, 0.14, 0.2, 0.4 * gk), 8)
 		_glow(c + X * (0.6 + gs) + Y * (0.56 - gs), X * 0.07, Y * 0.03, Color(_tone(sk, 1.3), 0.25 * gk), 6)
 		_glow(c + X * 0.3 - Y * 0.2, X * 0.14, Y * 0.12, Color(0.5, 0.12, 0.22, 0.3 * gk), 8)
+	if wear.swipe.w > .001 and AppSettings.injuries == 0:
+		_draw_glove_print(T)
 	if cut > 0.0 and _damage_alpha > 0.0:
 		if sites.is_empty():
 			_cut_mark(T, wound, cut, bleed, tracks[0], traces[0])
@@ -12216,6 +12239,7 @@ func _local_bruises(t: Transform2D, skin: Color, eye: Vector2) -> void:
 	var wine := _bruise_color(skin, 0.591)
 	var flush := _bruise_color(skin, 0.057)
 	var reflected := skin.lightened(0.34)
+	var settled := wear.mature.min(face_marks) * _damage_alpha
 	if orbital > 0.025:
 		var rim := eye - Y * (0.088 + 0.027 * puff - 0.029 * tension)
 		if X.length() > 8.0:
@@ -12231,6 +12255,20 @@ func _local_bruises(t: Transform2D, skin: Color, eye: Vector2) -> void:
 		var shadow := rim - X * 0.09 - Y * 0.05
 		_glow(shadow, X * 0.153 - Y * 0.028, Y * 0.051, Color(rim_color, 0.68 * orbital))
 		_glow(shadow + Y * 0.036, X * 0.105, Y * 0.018, Color(reflected, 0.42 * orbital), 8)
+		if X.length() > 12. and _skin_detail >= SkinQuality.BALANCED:
+			# A pálpebra inferior ganha volume entre os dois vincos.
+			var fold := rim - X * .122 - Y * (.062 + .047 * puff)
+			var depth := (.53 * orbital + .26 * puff) * _damage_alpha
+			var contour := PackedVector2Array([fold - X * .157 + Y * .038, fold - X * .052 - Y * .022, fold + X * .081 - Y * .017, fold + X * .154 + Y * .021])
+			_soft(contour, Color(rim_color, depth), X.length() * (.013 + .014 * puff), eye)
+			_glow(fold + Y * .054, X * .149 - Y * .021, Y * .036, Color(reflected, depth * (.36 + .22 * sheen)), 9)
+			_glow(fold - Y * .026, X * .233 + Y * .014, Y * .133, Color(rim_color, settled.x * .73))
+			_glow(eye + Y * .118 - X * .111, X * .198 + Y * .051, Y * .070, Color(wine, settled.x * .69))
+			# Pontos de hemorragia sob a pele, fixos no atleta.
+			var phase := float(int(face.get("texture_seed", 0)) % 53)
+			for k in 12:
+				var p := fold + X * (.17 * cos(k * 2.41 + phase)) + Y * (.096 * sin(k * 5.7 - phase))
+				_glow(p, X * .013, Y * .009, Color(wine, .63 * depth), 6)
 	if m.y > 0.025:
 		var malar := eye - X * 0.173 - Y * (0.06 + float(face.get("malar_height", 0.16)) - 0.051 * tension)
 		if X.length() > 8.0:
@@ -12243,12 +12281,14 @@ func _local_bruises(t: Transform2D, skin: Color, eye: Vector2) -> void:
 		_mottling(malar - Y * 0.049, X, Y, m.y, 13.8)
 		_mottling(malar + Y * 0.023 + X * 0.068, X, Y, m.y, 29.4)
 		_glow(malar, X * 0.365 + Y * 0.103, Y * 0.19, Color(flush, m.y * 0.231))
+		_glow(malar - X * .067 - Y * .11, X * .214 - Y * .035, Y * .124, Color(rim_color, .59 * settled.y))
 		_glow(malar - X * 0.052, X * 0.218, Y * 0.126, Color(wine, m.y * 0.38))
 		_glow(malar - X * 0.091 - Y * 0.068, X * 0.145 + Y * 0.06, Y * 0.072, Color(wine, m.y * 0.59))
 		_glow(malar + Y * 0.059, X * 0.108, Y * 0.036, Color(reflected, m.y * 0.41), 8)
 	if m.z > 0.025:
 		var nose := t * (_hp[8] + Vector2(-0.073, 0.101))
 		var wing := t * (_hp[8] + Vector2(-0.109 - 0.014 * gasp, 0.041 + 0.013 * gasp))
+		_glow(wing + Y * .051, X * .131, Y * .18, Color(wine, .52 * settled.z))
 		var bridge := t * _hp[6] - X * 0.069
 		var arch := (nose - bridge) * 0.679
 		_glow(wing, X * 0.089, Y * 0.067, Color(rim_color, m.z * 0.85), 9)
@@ -12260,6 +12300,7 @@ func _local_bruises(t: Transform2D, skin: Color, eye: Vector2) -> void:
 	if m.w > 0.025:
 		var lip := t * (wound_anchor(FightDamage.SITES[3]) / _skull_scale)
 		var fold := t * _lip_corner(_jaw_pose())
+		_glow(lip - Y * .05, X * .157, Y * .085, Color(wine, .59 * settled.w))
 		_glow(fold, X * 0.074 - Y * 0.036, Y * 0.047, Color(rim_color, m.w * 0.81), 8)
 		_glow(lip - Y * (0.058 + 0.029 * m.w), X * 0.129, Y * 0.032, Color(rim_color, m.w * 0.72), 8)
 		_glow(lip, X * 0.205, Y * 0.129, Color(wine, m.w * 0.72))
@@ -12455,8 +12496,8 @@ func _blood_wash(frame: Transform2D, local: PackedVector2Array, width: float, fr
 	if n < 4 or fresh <= 0.026:
 		return
 	var mass := fresh * (0.72 + 0.28 * sheen)
-	var wash := Color("#99231B", 0.23 * mass)
-	var dark := Color("#690D0D", 0.42 * mass)
+	var wash := Color("#99231B", 0.39 * mass)
+	var dark := Color("#690D0D", 0.73 * mass)
 	var side := 1.0 if brow else -1.0
 	var distance := 0.0
 	var seep := PackedVector2Array()
@@ -12484,8 +12525,12 @@ func _blood_wash(frame: Transform2D, local: PackedVector2Array, width: float, fr
 			if _inside_face(fleck):
 				_ov(frame * fleck, axis * width * 0.154, axis.orthogonal() * width * 0.092, 6, dark)
 	if seep.size() > 1:
-		_pl(seep, dark, width * 0.17)
+		_pl(seep, dark, width * 0.244)
 		_glow(seep[-1], frame.x * 0.041, frame.y * 0.048, wash)
+		if width > 2.:
+			var last := (seep[-1] - seep[-2]).normalized()
+			_ov(seep[-1], last * width * .31, last.orthogonal() * width * .17, 8, dark)
+			_dot(seep[-1] - last * width * .13, width * .064, Color(1.,.73,.69,.59 * mass))
 
 
 ## Uma fita de largura variável conserva o miolo úmido e a borda mais
@@ -12550,6 +12595,22 @@ func _blood_film(path: PackedVector2Array, width: float, fresh: float, seed_x: f
 	_push(outer, tint, _flat_uv(n * 2))
 	for i in range(0, highlights.size(), 2):
 		_ln(highlights[i], highlights[i + 1], Color(0.997, 0.631, 0.487, 0.462 * fresh), width * 0.081)
+
+
+## Imprime as costuras no ponto de contato. O arrasto pode atingir
+## uma pele íntegra e escurece sem afetar a contusão nem o sangramento.
+func _draw_glove_print(t: Transform2D) -> void:
+	var mark := wear.swipe
+	var mass := smoothstep(.002,.26,mark.w)
+	var ink := Color("#950e15").lerp(Color("#470e10"),smoothstep(1.,16.,wear.swipe_age))
+	var along := (t.x - t.y * mark.z) * (.58 + .42 * mass)
+	for k in 6:
+		var offset := .038 * k - .095
+		var p := Vector2(mark.x,mark.y + offset)
+		if not _inside_face(p * _skull_scale):
+			continue
+		var span := .144 + .075 * sin(k * 3.74 + mark.y * 31.)
+		_glow(t * p, along * span, t.y * .057, Color(ink, .57 * mass), 8)
 
 
 ## A cor da marca seca não depende do fluxo do instante. A passagem pelo
@@ -12622,9 +12683,27 @@ func _cut_mark(t: Transform2D, local: Vector2, severity: float, flow: float, tra
 				var wide := r * (0.029 + 0.036 * scale + 0.016 * sin(i * 2.16 + phase))
 				_glow(old[i] - delta * 0.5, delta * 1.21, delta.orthogonal().normalized() * wide, Color(stain, 0.26 * fade))
 	if fresh > 0.019:
+		# Pequenas estrias de pigmento junto à lesão. A pressão da
+		# órbita deixa uma zona rubra larga e uma fenda mais escura.
+		if r > 14. and _skin_detail >= SkinQuality.BALANCED:
+			var reach := .18 * scale + .04
+			for k in 26:
+				var v := float(k) * 2.39996 + phase
+				var span := sqrt(float(k + 1) / 26.) * reach
+				var loc := wound_anchor(local) + Vector2(cos(v),sin(v) * .69 - .26) * span
+				if not _inside_face(loc):
+					continue
+				var size := (.008 + .018 * absf(sin(v * 13.))) * (.64 + .36 * fresh)
+				var p := frame * loc
+				_glow(p, t.x * size, t.y * size, Color(wet, .81 * fresh), 6)
+				if k % 5 == 0:
+					_dot(p, r * size * .36, Color(dry,.97 * fresh))
 		_glow(start, edge * 1.59, (t.x if lip else t.y) * (0.032 + 0.064 * fresh), Color(wet, fresh * 0.89), 8)
 		_glow(start - edge * 0.357, edge * 0.69, (t.x if lip else t.y) * 0.049, Color(Color("#730910"), 0.91 * fresh))
-		_ln(slit[1], slit[3], Color(0.169, 0.034, 0.051, dry.a), maxf(0.37, r * 0.011))
+		_ln(slit[1], slit[3], Color(0.131, 0.018, 0.032, dry.a), maxf(0.43, r * 0.016))
+		if r > 16. and not nose:
+			_pl(slit, Color(dry.darkened(.54), .88 * scale), maxf(.75, r * .017))
+			_ln(slit[2] + t.y * .015, slit[4] + t.y * .013, Color(1.,.75,.67,.61 * fresh), maxf(.36, r * .007))
 	if track.length_squared() < 0.0004:
 		return
 	var trail := _blood_path(local, track)
@@ -12632,7 +12711,7 @@ func _cut_mark(t: Transform2D, local: Vector2, severity: float, flow: float, tra
 		return
 	var path := frame * trail
 	var supply := smoothstep(0.07, 0.82, flow)
-	var radius := 0.008 + 0.008 * scale + 0.017 * fresh + 0.022 * supply
+	var radius := 0.008 + 0.009 * scale + 0.021 * fresh + 0.023 * supply
 	var factor := 0.731 if lip else (0.813 if nose else (1.0 if brow else 0.892))
 	var width := maxf(0.559 + 0.494 * fresh, r * radius * factor)
 	if r >= 17.0 and path.size() >= 4:

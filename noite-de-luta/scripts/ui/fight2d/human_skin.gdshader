@@ -41,6 +41,9 @@ uniform vec2 press; // avanço do úmero, por lado
 uniform vec4 contraction; // flexão dos cotovelos (xy) e joelhos (zw)
 uniform vec4 expression; // contração, impacto, boca aberta, cansaço
 uniform vec4 face_marks;
+uniform vec4 mature;
+uniform vec4 swipe;
+uniform float swipe_age;
 uniform vec4 body_marks; // costela, coxa, panturrilha e antebraço
 uniform vec4 sites;
 uniform vec4 flow;
@@ -56,6 +59,7 @@ uniform int welt_count = 0;
 uniform int deposit_count = 0;
 uniform vec4 deposits[6];
 uniform float deposit_age[6];
+uniform vec4 deposit_run[6];
 uniform vec4 spill = vec4(0.); // sangue no pescoço, no peito, no calção e respingos
 uniform float spill_wet = 0.;
 
@@ -126,7 +130,10 @@ void vertex() {
 		// Olho fechado pelo inchaço, maçã do rosto, nariz e lábio.
 		vec2 q = vec2(tp.z * pose.x, tp.y);
 		float s = wet.w * (.069 * spot(q - vec2(.34, 7.16), vec2(.21, .10)) + .052 * spot(q - vec2(.35, 7.43), vec2(.22, .09)));
-		s += .058 * face_marks.y * spot(q - vec2(.52, 7.0), vec2(.24, .16));
+		float orbital = q.y - 7.083 - 1.42 * (q.x-.36) * (q.x-.36);
+		s += wet.w * (.069 * spot(vec2(q.x-.36, orbital), vec2(.24,.084))
+			- .019 * spot(vec2(q.x-.36, orbital+.10), vec2(.24,.039)));
+		s += .083 * face_marks.y * spot(q - vec2(.52, 7.0), vec2(.24, .16));
 		s += .05 * face_marks.z * spot(q - vec2(.03, 7.04), vec2(.14, .14));
 		s += .07 * face_marks.w * spot(q - vec2(.10, 6.74), vec2(.18, .10));
 		VERTEX += NORMAL * s * dm;
@@ -671,6 +678,9 @@ void fragment() {
 	float swell_tint = 0.;
 	float stain = 0.;
 	float fresh = 0.;
+	float congestion = 0.;
+	float lid_ridge = 0.;
+	vec2 incision = vec2(0.);
 
 	if (pose.w > .001 || dot(sites, vec4(1.)) > 0. || wet.z > .001) {
 		if (tp.y > 6.05) {
@@ -686,9 +696,34 @@ void fragment() {
 			float lip = spot(f2 - vec2(.073, -.27), vec2(.126, .069));
 			bruise = front * ((.73 * orbital + .64 * brow + .4 * fold) * face_marks.x + (.45 * orbital + .3 * fold) * wet.w
 				+ cheek * face_marks.y + nose * face_marks.z + lip * face_marks.w);
+			// Fenda sob o edema, faixa distendida e pequenas petéquias.
+			// O escurecimento por região continua depois do impacto.
+			float lid = f2.y + .099 - 2.84 * (f2.x-.18) * (f2.x-.18);
+			float puff = wet.w * front;
+			float trough = spot(vec2(f2.x-.18,lid+.042),vec2(.106,.014));
+			lid_ridge = puff * spot(vec2(f2.x-.18,lid),vec2(.092,.021));
+			bruise += puff * (.49 * trough + .28 * orbital + .11 * cheek);
 			swell_tint = front * orbital * max(face_marks.x, wet.w);
+			congestion = front * dot(mature, vec4(orbital + .81 * brow + .52 * trough, cheek, nose, lip));
+			if (fine_skin && bruise > .001 && grain > .01) {
+				float dots = smoothstep(.69, .875, hn(tp * vec3(36.,53.,42.) + skin_phase));
+				bruise *= 1. + grain * (.60 * dots + .31 * pigment);
+			}
+			// As costuras da luva deixam arcos na pele, sem abrir um
+			// segundo corte. O resíduo perde umidade depois do toque.
+			if (swipe.w > .001 && tp.x > .76) {
+				vec2 offset = vec2(f2.x * 2. - (.87 - .82 * swipe.x), tp.y - (7.208 + swipe.y));
+				offset.y -= swipe.z * offset.x + .53 * offset.x * offset.x;
+				float mass = smoothstep(.002,.26,swipe.w);
+				vec2 uv = offset / (.58 + .42 * mass);
+				float drag = spot(uv,vec2(.21,.102)) + .53 * spot(uv + vec2(.039,.103),vec2(.16,.034));
+				float gap = .43 + .57 * smoothstep(.27,.73,hn(tp * vec3(21.,46.,19.)));
+				float tint = drag * gap * mass * .72;
+				stain = max(stain,tint);
+				fresh = max(fresh,tint * (1. - smoothstep(1.,16.,swipe_age)));
+			}
 			if (tp.x > .76 && dot(sites, vec4(1.)) > .0) {
-				wound_film(tp, px, skin_phase, pose.x, sites, flow, spill.x, bruise, stain, fresh);
+				wound_film(tp, px, skin_phase, pose.x, sites, flow, spill.x, bruise, stain, fresh, incision);
 			}
 		} else if (COLOR.g > .5) {
 			float lead = step(0., tp.z * pose.y);
@@ -766,18 +801,30 @@ void fragment() {
 			vec4 mark = deposits[i];
 			if (dot(radial, mark.xz) < .70) continue;
 			float h = tp.y - (3.4 + mark.y * 2.10);
-			if (h > .48 || h < -1.56) continue;
+			if (abs(h) > 1.55) continue;
 			float age = deposit_age[i];
 			float mass = sqrt(mark.w);
-			float run = .95 * smoothstep(.11, .62, mark.w) * smoothstep(0., 6., age);
-			float x = 1.34 * dot(radial, vec2(-mark.z,mark.x));
-			float drop = clamp(-h,0.,run);
-			x += drop * .065 * sin(mark.y*41. + h*7.);
+			// Duas seções da trajetória na pele. A parte seca fica
+			// onde estava quando o atleta muda a inclinação do tronco.
+			vec4 run = deposit_run[i];
+			float x = 1.34 * asin(clamp(dot(radial, vec2(-mark.z,mark.x)), -.999,.999));
+			float phase = mark.y * 41. + mark.z;
+			vec2 pos = vec2(x + .023 * sin(h * 12. + phase) * min(1.,abs(h)*8.), h);
+			vec2 tail = run.zw - run.xy;
+			vec2 a = pos - run.xy * clamp(dot(pos,run.xy)/max(.00001,dot(run.xy,run.xy)),0.,1.);
+			vec2 b = pos - run.xy - tail * clamp(dot(pos-run.xy,tail)/max(.00001,dot(tail,tail)),0.,1.);
 			float fleck = hn(tp*vec3(15.,23.,15.) + 17.*mark.y);
-			float radius = (.019 + .151 * mass) * (.76 + .46*fleck);
-			float patch = length(vec2(x*.8 + h*.27,h*1.25)) / radius;
-			float trail = length(vec2(x,h+drop)) / (.023+.21*radius);
-			float edge = min(patch,trail);
+			float radius = (.026 + .163 * mass) * (.73 + .53*fleck);
+			vec2 smudge_uv = vec2(x,h + x * (.26 + .21 * sin(phase))) / radius;
+			float patch = length(smudge_uv * vec2(.75,1.17));
+			// O contato arrasta o sangue transversalmente. Na borda a
+			// película rompe em sulcos, sem criar uma segunda lesão.
+			float striae = abs(smudge_uv.y + .07 * sin(smudge_uv.x * 4. + phase));
+			float fringe = length(vec2(smudge_uv.x * .46, (striae-.73) * 3.4));
+			patch = min(patch,fringe + .39 + .12 * sin(phase));
+			float trail = min(length(a),length(b)) / ((.012+.17*radius) * (.72 + .58*fleck));
+			float bulb = length(pos-run.zw) / (.015+.29*radius);
+			float edge = min(patch,min(trail,bulb));
 			float core = (1. - smoothstep(.57,1.31,edge)) * smoothstep(.001,.086,mark.w);
 			float wetness = 1. - smoothstep(1.,11.+38.*mass,age * (1. + .8*edge));
 			fresh = max(fresh,core * wetness);
@@ -785,7 +832,7 @@ void fragment() {
 			thin = max(thin, (1.-smoothstep(1.,1.76,patch))*mass*fleck);
 		}
 	}
-	float mottled = clamp(bruise * (.60 + .56 * hn(tp * 7.) + .32 * hn(tp * 18.)), 0., 1.);
+	float mottled = clamp((bruise + .27 * congestion) * (.57 + .60 * hn(tp * 7.) + .33 * hn(tp * 18.)), 0., 1.);
 	vec3 flush = base * vec3(1.04, .50, .47) + vec3(.012, .001, .003);
 	vec3 plum = base * vec3(.49, .31, .40) + vec3(.023, .006, .021);
 	float hurt = clamp(pose.w, 0., 1.);
@@ -794,7 +841,10 @@ void fragment() {
 	float halo = smoothstep(.028,.35,mottled) * (1.-smoothstep(.22,.68,mottled));
 	base *= vec3(1.) + halo * vec3(.035,-.13,-.12);
 	float deep = smoothstep(.30, 1.04, mottled + .27 * swell_tint);
-	base = mix(base, mix(flush, plum, deep), .81 * smoothstep(.0, .79, mottled));
+	vec3 cyanosis = base * vec3(.29, .20, .37) + vec3(.013,.005,.019);
+	plum = mix(plum,cyanosis,smoothstep(.1,.87,congestion));
+	base = mix(base, mix(flush, plum, deep), .88 * smoothstep(.0, .79, mottled));
+	base = mix(base, tone.rgb * vec3(1.08,.83,.84), .31 * lid_ridge + .34 * incision.x);
 	base = mix(base, base * vec3(1.10, .60, .56) + vec3(.010, 0., 0.), fresh_red * .80 * hurt);
 	base = mix(base, tone.rgb * 1.12, pale * .35 * hurt);
 	base *= mix(vec3(1.), vec3(1.08, .80, .76), pose.z * .7);
@@ -819,7 +869,12 @@ void fragment() {
 		// o filme nas extremidades, sem saltar quando a fase dá a volta.
 		float lateral = abs(fract(lane)-.5);
 		float head = length(vec2(lateral*1.7,(run-.592)*8.));
-		bead = max(bead,smoothstep(.5,.83,r2) * damp_k * near * (1. - smoothstep(.008,.178,head)));
+		// As gotas se unem nas cristas sobre o olho e a clavícula.
+		// O contorno arredondado produz uma borda estreita à contraluz.
+		float crest_bead = spot(vec2(abs(tp.z)-.433,tp.y-7.55), vec2(.46,.153))
+			+ spot(vec2(abs(tp.z)-.772,tp.y-5.167),vec2(.71,.249));
+		float size = .174 + .118 * crest_bead;
+		bead = max(bead,smoothstep(.38,.79,r2) * damp_k * near * (1. - smoothstep(.008,size,head)));
 		bead = max(bead, step(.62, r2) * damp_k * (1. - smoothstep(.012,.085,lateral)) * smoothstep(.58,.64,run) * (1.-smoothstep(.64,.91,run)) * near);
 	}
 	n = normalize(mix(n, smooth_n, film * .5));
@@ -829,8 +884,10 @@ void fragment() {
 	}
 	// Sangue fino é transparente e escurece a pele; só o filete grosso cobre.
 	base *= exp(-(stain * 1.16 + thin * .66) * vec3(.45, 1.95, 1.65));
-	vec3 fluid = mix(vec3(.150, .027, .034), vec3(.45, .026, .036), fresh);
+	vec3 fluid = mix(vec3(.107, .014, .011), vec3(.39, .009, .015), fresh);
+	fluid *= .77 + .21 * pigment + .31 * (1. - stain);
 	base = mix(base, fluid, smoothstep(.22, .87, stain) * .95);
+	base *= 1. - incision.y * .52;
 
 	float rough = mix(.603, .536, face * smoothstep(1.2, 1.5, tp.x));
 	// Oleosidade aos pedaços: testa, nariz, ombro e peito brilham; antebraço, canela e a pele gasta ficam foscos.
@@ -860,12 +917,12 @@ void fragment() {
 	float sheen = clamp(film * (.79 + .28*gloss + .23*oil) * (1. - .61*worn),0.,1.);
 	rough = mix(rough, .386, sheen * .90);
 	rough -= .088 * film_edge_noise * damp_k;
-	float liquid = max(bead, fresh*stain);
+	float liquid = max(bead, max(fresh*stain, .52 * lid_ridge * damp_k));
 	rough = mix(rough, .25, liquid);
 	moisture = max(sheen,liquid) * (1. - max(hair,beard)*.85);
 	// Menisco do sangue fresco e brilho da gota. Derivadas fora dos ramos
 	// de ferimento evitam emendas nas quádruplas de pixels da GPU.
-	float liquid_h = fresh * stain * near - (fine_skin ? wrinkle * .96 : 0.);
+	float liquid_h = (1.57 * fresh * stain + 1.11 * incision.x - 1.69 * incision.y + 2.37 * lid_ridge) * near - (fine_skin ? wrinkle * .96 : 0.);
 	vec3 slope = (p2 * dFdx(liquid_h) + p1 * dFdy(liquid_h)) / max(abs(dot(dpx, p2)), 1e-9);
 	n = normalize(n - slope * .0032 * dm * sign(dot(dpx, p2)));
 	// Se a curvatura ocupar menos de um pixel, espalhar o reflexo.

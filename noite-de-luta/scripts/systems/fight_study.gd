@@ -3,6 +3,9 @@ extends RefCounted
 ## Leitura do vídeo pelo que foi medido de fato. Acervo fictício sem estatísticas,
 ## lutas anuladas e lutas da semana em curso não ensinam um padrão ao técnico.
 
+const DefenseRead := preload("res://scripts/systems/defense_read.gd")
+
+
 static func tape(w: GameWorld, subject: Fighter, rival := -1) -> Dictionary:
 	var sample := {"n":0, "seconds":0, "attempts":0, "landed":0, "shots":0, "td":0, "sub":0,
 		"ctrl":0, "taken":0, "rematch":"", "style":""}
@@ -46,6 +49,38 @@ static func tape(w: GameWorld, subject: Fighter, rival := -1) -> Dictionary:
 	elif sample.taken >= 24 and sample.taken > sample.landed * 1.25:
 		sample.style = "exposto"
 	return sample
+
+
+## Onde os adversários conseguiram acertar o atleta em lutas já concluídas.
+## O acervo guarda acertos por região, sem tentativas por região. Portanto
+## não inferir taxa de defesa nem inventar os dados de uma luta antiga.
+static func targets(w: GameWorld, subject: Fighter) -> Dictionary:
+	var hits := Vector3i.ZERO
+	var count := 0
+	var seen := {}
+	for idx in range(subject.history.size() - 1, -1, -1):
+		var record: Dictionary = subject.history[idx]
+		var age := w.week - int(record.get("week", -999))
+		if age > 104 or count >= 4:
+			break
+		if age <= 0 or record.get("res") == "SR" or record.get("method") == "SR":
+			continue
+		var bout := w.bout(int(record.get("bout", -1)))
+		if bout == null or seen.has(bout.id) or bout.status != "feita" or not bout.has(subject.id):
+			continue
+		if bout.week >= w.week or bout.result.get("method") == "SR" or bout.other(subject.id) != int(record.get("opp", -1)):
+			continue
+		var rows: Variant = bout.result.get("stats")
+		if not rows is Array or rows.size() != 2:
+			continue
+		var offense: Variant = rows[1 if bout.a == subject.id else 0]
+		if not offense is Dictionary or not offense.has_all(["head","body","legs"]):
+			continue
+		hits += Vector3i(int(offense.head), int(offense.body), int(offense.legs))
+		seen[bout.id] = true
+		count += 1
+	var total := hits.x + hits.y + hits.z
+	return {"hits":hits, "n":count, "total":total} if total > 0 else {}
 
 
 static func summary(tape_data: Dictionary) -> String:
@@ -133,6 +168,9 @@ static func review(e: FightEngine, i: int) -> Dictionary:
 	var grappler := maxf(game.get("ride", 0.0), game.get("chain", 0.0)) > 0.55
 	var response := ""
 	var evidence := ""
+	var habits: DefenseRead = null if e.weapons.is_empty() else e.weapons[i].habits
+	if habits != null:
+		habits.refresh(e.t)
 	if st < 0.39 and not chase:
 		evidence = "stamina"
 		response = I18n.t("O ritmo cobrou. Encurte as séries e recupere o fôlego.")
@@ -159,6 +197,13 @@ static func review(e: FightEngine, i: int) -> Dictionary:
 			p.jogo = 0
 			p.distancia = 1
 			p.alvo = 0
+	elif habits != null and not habits.key.is_empty() and b.counters < 3 and not (chase and habits.key in ["shell","slip"]):
+		evidence = habits.key
+		response = "%s · %d/%d. %s" % [I18n.t(DefenseRead.LABEL[evidence]), habits.matches, habits.attempts, I18n.t(DefenseRead.TIP[evidence])]
+		p.alvo = DefenseRead.TARGET[evidence]
+		p.combinacoes = 1
+		if evidence in ["check","slip"] and p.distancia == 0:
+			p.distancia = 1
 	elif b.counters >= 3 or (a.sig_att >= 15 and a.sig_land * 4 < a.sig_att):
 		evidence = "counter" if b.counters >= 3 else "miss"
 		response = I18n.t("Ele lê as sequências. Encurte a combinação e espere a resposta.")
@@ -206,6 +251,7 @@ static func examples(e: FightEngine, side: int, signal_key: String) -> Array[int
 	var out: Array[int] = []
 	if signal_key.is_empty():
 		return out
+	var samples := 0
 	for j in range(e.beats.size()-1, -1, -1):
 		var d: Dictionary = e.beats[j]
 		if int(d.r) != e.round_no:
@@ -216,6 +262,13 @@ static func examples(e: FightEngine, side: int, signal_key: String) -> Array[int
 		var strike: bool = d.type in ["golpe", "gnp"]
 		var hit := bool(d.get("hit", false))
 		var found := false
+		if DefenseRead.LINE.has(signal_key):
+			if not mine or d.type != "golpe" or d.pos != "solto" or d.get("ctr", false):
+				continue
+			samples += 1
+			if samples > DefenseRead.WINDOW or e.t - float(d.t) > DefenseRead.AGE:
+				break
+			found = DefenseRead.response(d.get("z", ""), d.get("def", "")) == signal_key
 		match signal_key:
 			"floor": found = d.pos == "chao" and int(d.top) != side
 			"stuffed": found = mine and d.type == "queda" and not d.get("ok", false)

@@ -3,6 +3,8 @@ extends RefCounted
 ## resposta limpa. A memória pertence ao combate, nunca ao cadastro.
 ## Os índices agrupam variações que exibem a mesma entrada ao adversário.
 enum { JAB, CROSS, ARC, LOW, INSIDE, BODY_KICK, HIGH_KICK, FRONT, SHORT, COUNT }
+const DefenseRead := preload("res://scripts/systems/defense_read.gd")
+var habits := DefenseRead.new()
 var tries := PackedFloat32Array()
 var hits := PackedFloat32Array()
 var punished := PackedFloat32Array()

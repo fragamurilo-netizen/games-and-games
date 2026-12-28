@@ -70,6 +70,10 @@ var _touch := PackedFloat32Array()
 var _fence := 0.0
 ## Ia de cara e o tronco voltou: cai de costas sobre os joelhos já dobrados.
 var _turned := false
+## A diferença entre os dois apoios determina qual joelho cede
+## primeiro. Em queda consciente a mão oposta continua em guarda.
+var _trailing := F_KNEE
+var _break_at := 0.0
 
 
 ## `kind`: -1 derrubado mas acordado, 0 de costas, 1 de cara, 2 desaba nos joelhos, 3 apagou duro.
@@ -156,6 +160,8 @@ func _muscles(r: Rig2D, info: Dictionary) -> void:
 	var front := N_KNEE if lead_near else F_KNEE
 	_back = FA if lead_near else NA
 	var behind := F_KNEE if lead_near else N_KNEE
+	_trailing = behind
+	_break_at = 0.063 + 0.043*support - 0.029*loose
 	if not forward and not rigid:
 		_until[behind] = 0.0
 		_until[behind - 2] = 0.0
@@ -209,6 +215,13 @@ func _muscles(r: Rig2D, info: Dictionary) -> void:
 		_until[LUMBAR] = 0.9
 		_goal[LUMBAR] = -0.30
 		_goal[CERVICAL] = -0.25
+		var guard := N_SHOULDER if lead_near else F_SHOULDER
+		_goal[guard] = 0.69
+		_goal[guard+2] = 2.19
+		_until[guard] = 0.78
+		_until[guard+2] = 0.78
+		_tone[post] = 14.0
+		_tone[post+2] = 14.0
 
 
 ## A pancada entrega velocidade ao corpo de cima para baixo, com o pé ainda preso na lona.
@@ -293,7 +306,21 @@ func _substep(t: float) -> void:
 	for n in JOINT.size():
 		var now := _bend(n)
 		var hold := 1.0 - smoothstep(_until[n], _until[n] + 0.08, t)
-		var pull := (lerpf(_from[n], _goal[n], smoothstep(0.3, 0.7, t) if conscious else smoothstep(0.0, 0.34, t)) - now) * (1.0 - exp(-_tone[n] * hold * H * 4.0))
+		var settle := smoothstep(0.3,0.7,t) if conscious else smoothstep(0.0,0.34,t)
+		if conscious and n>=N_SHOULDER:
+			# A palma vai atrás da cintura antes da bacia encostar.
+			# A aproximação do chão conduz o gesto, mesmo com recuo.
+			var reach := smoothstep(2.61,0.83,-joints[HIP].y/height)
+			settle = maxf(reach,smoothstep(0.153,0.552,t))
+		var pull := (lerpf(_from[n], _goal[n], settle) - now) * (1.0 - exp(-_tone[n] * hold * H * 4.0))
+		if buckled and not wall and n>=N_KNEE and n<=F_KNEE and contact<0.0 and loose>0.24:
+			# O primeiro joelho fica sem apoio. O segundo ainda freia
+			# a descida até a carga passar para o lado oposto.
+			var lag := _break_at if n==_trailing else _break_at+0.069
+			var fold := smoothstep(lag,lag+0.094,t)*(1.0-smoothstep(0.284,0.422,t))
+			var foot := NA if n==N_KNEE else FA
+			var sole := 1.0-smoothstep(0.088,0.174,-joints[foot].y/height)
+			pull -= maxf(0.0,1.85+now)*fold*sole*smoothstep(0.24,0.58,loose)*(1.0-exp(-4.1*H))
 		# Depois do choque só resta o peso da perna caindo para o lado.
 		if forward and contact < 0.0 and n >= N_HIP and n <= F_KNEE and joints[HIP].y > -2.2 * height:
 			# De cara: os dois joelhos dobram até a lona e o tronco passa por cima deles.
@@ -379,6 +406,14 @@ func _topple(t: float) -> void:
 	if _turned:
 		# Ajoelhado e sem ninguém no comando, ele tomba de vez para trás.
 		push *= 2.6
+	elif buckled and knelt and not conscious:
+		# Com as canelas já na lona não há torque ativo para manter
+		# o peito vertical. Deixar passar o ombro e soltar a bacia.
+		var over := smoothstep(0.57,0.81,t)*upright
+		push += side*over*31.0*H
+		_vel[HIP].x += side*over*8.7*H
+		if not forward:
+			_vel[_back].x += height*over*24.0*H
 	_vel[NECK].x += push
 	_vel[HEAD].x += push
 	_vel[WAIST].x += push * 0.5

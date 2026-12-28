@@ -941,7 +941,12 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 		f["mic"] = _part(_taper(0.75), dark)
 		f["mic_flag"] = _part(_padded(),_mat(_org,0.56))
 		if r.duty == "locutor":
-			f["card"] = _part(box,_mat(Color("#EFEEE5")))
+			f["card"] = _part(box,_mat(Color("#121B2A"),0.48))
+			f["gold"] = _part(box,_mat(Color("#E6BF78"),0.4))
+			f["sheet"] = _part(box,_mat(Color("#EBE5D9")))
+			var print_name := _print(_logo if _logo != "" else "CP", Vector3.ZERO,Color.WHITE,0.52,0.16,_building)
+			print_name.double_sided = true
+			f["stamp"] = print_name
 		f["foam"] = _part(sph, dark)
 	for element in _building.get_children():
 		if element is MeshInstance3D:
@@ -1022,6 +1027,7 @@ static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vecto
 	weight *= 1.0 - smoothstep(1.9,3.1,wr.distance_to(head)/unit)
 	if motion != null:
 		weight *= 1.0 - clampf(maxf(maxf(motion.shoot,motion.sprawl),motion.block),0.0,1.0)
+		weight *= 1.0 - motion.hand_task(r,sd.left(1))
 		if motion.strike_side == sd.left(1) and motion.part in ["a","e"]:
 			weight *= 1.0 - smoothstep(0.0,0.35,maxf(maxf(motion.windup*0.7,motion.drive),motion.contact))
 	if weight < 0.01:
@@ -1089,7 +1095,8 @@ static func _capture_arm(r: Rig2D, m: Motion, cap: Dictionary, sd: String) -> fl
 		free *= 1.0 - smoothstep(38.0, 95.0, gone)
 	# Enquanto uma mão bate, a outra volta para o queixo: na gravação ela desce demais para o MMA.
 	free = lerpf(free, minf(free, 0.18), smoothstep(0.0, 0.7, other))
-	return lerpf(free, lerpf(1.0, 0.55, clampf(m.answer, 0.0, 1.0)), smoothstep(0.0, 0.35, own))
+	var recorded := lerpf(free, lerpf(1.0, 0.55, clampf(m.answer, 0.0, 1.0)), smoothstep(0.0, 0.35, own))
+	return recorded * (1.0-0.89*m.hand_task(r,sd.left(1)))
 
 
 const Contact := preload("res://scripts/ui/fight2d/close_contact_3d.gd")
@@ -1282,6 +1289,27 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if not walk.is_empty():
 		bc = walk.chest
 		bp = walk.pelvis
+	# A passada gravada pode frear a bacia do atleta mais baixo
+	# no primeiro jab. Medir a distância depois da emenda e do giro
+	# real do ombro, inclusive na profundidade. Conservar o comprimento
+	# da coluna e levar o peso só até os dedos do pé da frente.
+	if who>=0 and motion!=null and motion.landed and motion.technique in ["jab","direto"] and not r.boxing and pair.has("aim"):
+		var arm_id := 0 if (motion.strike_side=="n") == (r.dir>0.0) else 1
+		var socket := neck+bc*body.shoulder_offset(arm_id,Uh)
+		var extra := r.dir*StrikeContact.lunge(r,pair,socket).x
+		var front := float(j[r.lead()+"l_an"].x)+r.dir*0.53*Uh
+		if float(cap.firm)>0.001:
+			front = lerpf(front,cap.feet[5].x,float(cap.firm)*smoothstep(0.0,0.5,held))
+		var room := maxf(0.0,(front-hip.x)*r.dir)
+		var press := clampf(extra,0.0,minf(room,0.72*Uh))
+		var shift := r.dir*press*smoothstep(0.24,0.95,motion.travel)
+		hip.x += shift
+		neck.x += shift
+		sh.x += shift
+		waist_pt.x += shift
+		for key: String in ["hip","waist","neck","sh","head","na_sh","fa_sh","na_el","fa_el","na_wr","fa_wr"]:
+			j[key].x += shift
+		f.frame_hip = hip
 	if motion != null and motion.straight_kick and not (cap.get("kick", {}) as Dictionary).is_empty():
 		var leg_side := 1.0 if (motion.strike_side == "n") == (r.dir > 0.0) else -1.0
 		var socket := hip + bp.z * leg_side * body.hw * minf(lz, 1.25)
@@ -1487,10 +1515,20 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var chain := Motion.solve(s0, el0.lerp(el + walk.shift, act), goal, el0.lerp(el + walk.shift, act) - (s0 + goal) * 0.5, a, b, 0.1, 1.0)
 			el = chain[0]
 			wr = chain[1]
-			if sd == "fa":
-				f.carry = wr + Vector3(0, 0, -0.25)
 		if f.has("mic"):
-			if sd == "fa":
+			if r.duty == "locutor" and brain._loc_on():
+				# A papeleta abre para a arquibancada, em profundidade.
+				# O microfone fica abaixo do queixo mesmo no auge da chamada.
+				var lift := smoothstep(1.49,2.18,brain._loc_t)*(1.0-smoothstep(3.02,3.73,brain._loc_t))
+				var cue_target := head + (fw*0.91 - up*1.02 - Vector3.BACK*0.28)*Uh
+				var guide := -up - Vector3.BACK*0.65
+				if near:
+					cue_target = head + (fw*1.25 + up*(-1.12+1.85*lift) + Vector3.BACK*(1.13+0.79*lift))*Uh
+					guide = -up + Vector3.BACK*0.86
+				var arm := Motion.solve(s0,el,cue_target,guide,r.upper_arm*Uh*r.reach_k,r.forearm*Uh*r.reach_k,0.15,1.0)
+				el = arm[0]
+				wr = arm[1]
+			elif sd == "fa":
 				wr.z = zz - 0.135 * Uh
 			f[sd+"_hand"] = wr + (wr-el).normalized() * 0.211*Uh
 		elif r.outfit == "ring" or r.duty == "promotor":
@@ -1508,8 +1546,12 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var open := clampf(maxf(spread,0.65*hand.y) * (1.0 - impact), 0.0, 1.0)
 		if is_ref or f.walking:
 			open = maxf(open, 0.78 if r.duty == "arbitro" else 0.55)
-			if f.has("mic") and sd == "fa":
-				open = 0.12
+			if f.has("mic") and (sd == "fa" or f.has("card")):
+				open = 0.12 if sd == "fa" else 0.32
+		if sd == "fa" and bool(pair.get("flag",false)):
+			# A haste fica entre a palma e os dedos, inclusive na passada gravada.
+			open = 0.07
+			f.carry = wr + (gd*0.224 - side*zl*0.046)*Uh
 		var fore := _frame(gd, r.dir)
 		if is_ref or f.walking:
 			# Braço solto: o dorso fica para fora, com o polegar à frente.
@@ -1714,7 +1756,13 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.foam.scale = Vector3.ONE * 0.27 * Uh
 		if f.has("card"):
 			var note: Vector3 = f.na_hand
-			_ell(f.card,note + up * 0.17*Uh,fw,up,side,Vector3(0.42,0.46,0.043)*Uh)
+			var paper := note + (up*0.32 + fw*0.095) * Uh
+			var away := (fw + side * 0.17).normalized()
+			var edge := up.cross(away).normalized()
+			_ell(f.card,paper,edge,up,away,Vector3(0.69,0.485,0.041)*Uh)
+			_ell(f.gold,paper + up*0.17*Uh,edge,up,away,Vector3(0.696,0.03,0.046)*Uh)
+			_ell(f.sheet,paper - away*0.023*Uh,edge,up,away,Vector3(0.636,0.432,0.006)*Uh)
+			f.stamp.transform = Transform3D(Basis(edge,up,away).scaled(Vector3.ONE*Uh),paper + away*0.037*Uh)
 	# O queixo acompanha o pescoço, com uma pequena correção de guarda:
 	# quem está de pé mantém os olhos no oponente enquanto o peito gira.
 	if not is_ref:
@@ -2153,10 +2201,13 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 			glance = 0.0
 		pair = {"walk": Gait.solve(r, u, entry, _pace(team) * Walkout.stride_time(lt), 0.0, z, still, glance, lt), "acts": acts}
 	fig.root.position = Vector3(x, _aisle.ground, 0)
+	var own := entry == "bandeira"
+	var has_flag: bool = (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != ""
+	if has_flag:
+		pair["flag"] = true
 	_pose_fighter(fig, z, pair)
 	var who := brain._wk.who()
-	var own := entry == "bandeira"
-	if (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != "":
+	if has_flag:
 		if not _flags.has(who):
 			var cloth := WalkoutFlag.new()
 			_aisle.add_child(cloth)
@@ -3060,8 +3111,12 @@ func _direct(delta: float) -> void:
 		var hp := _v(star.joints.head,float(star.depth)+float(r.pose.get("zz",0.0))+float(r.pose.get("orbit",0.0)))
 		var movement := 0.0 if AppSettings.reduce_motion else smoothstep(0.2,3.4,_shot_age)
 		if _scene == "locutor":
-			yaw = 1.94 + 0.27*movement
-			framed_height = (7.46-0.33*movement) * r.height_k
+			# A câmera acompanha a subida da voz e abre para o braço
+			# da papeleta. A boca fica livre da espuma no contracampo.
+			var phase := brain._loc_t
+			var high := smoothstep(1.45,2.18,phase)
+			yaw = lerpf(1.36,1.92,smoothstep(0.0,3.78,phase))
+			framed_height = (4.95 + 1.45*high) * r.height_k
 		elif _scene == "vitoria":
 			# Filmar do lado do campeão evita que o ombro do adversário
 			# esconda a entrega do cinturão e deixa a luva no quadro.
@@ -3072,7 +3127,9 @@ func _direct(delta: float) -> void:
 			yaw = r.dir * (0.83+0.16*movement)
 			framed_height = (6.8-1.6*movement) * r.height_k
 		pitch = 0.012
-		var headroom := 0.105 if _scene in ["locutor","vitoria"] else 0.207
+		var headroom := 0.105 if _scene == "vitoria" else 0.207
+		if _scene == "locutor":
+			headroom = 0.201 - 0.11*smoothstep(1.38,2.1,brain._loc_t)
 		if _scene == "vitoria" and brain._ann_belt:
 			headroom = 0.152
 		c = hp + Vector3(0.12*r.dir,-framed_height*headroom,0.0)

@@ -1509,6 +1509,10 @@ var _rng := RandomNumberGenerator.new()
 var ref: Rig2D
 ## Marcas em coordenadas do piso, com velocidade de chegada e idade desde o toque.
 var stains: Array = []
+## Dois pés e dois apoios no solo por atleta. Só amostra quando há
+## líquido móvel na lona, independentemente da câmera e da taxa de desenho.
+var _canvas_pads := PackedVector2Array()
+var _canvas_step := 0.0
 ## Replay do nocaute: últimos quadros gravados e o replay em andamento.
 var _hist: Array = []
 var replay: Dictionary = {}
@@ -1628,7 +1632,10 @@ var _seated := [0.0, 0.0]
 const CeremonyDesk := preload("res://scripts/ui/fight2d/ceremony_desk.gd")
 var program := CeremonyDesk.new()
 const ANN_SEED := 731215
-const LOC_S := 3.6
+const LOC_S := 3.78
+const TitlesTV := preload("res://scripts/ui/fight2d/arena_titles.gd")
+const RingVoice := preload("res://scripts/ui/fight2d/ring_voice.gd")
+var ring_voice := RingVoice.new()
 var _loc_t := 0.0
 var _loc_said := 0
 var _loc_cam := false
@@ -1712,6 +1719,8 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	# Uma nova dupla pode aproveitar o palco. Nem o piso, nem o replay, nem
 	# a fração de uma gota pertencem à próxima luta.
 	stains.clear()
+	_canvas_pads.clear()
+	_canvas_step = 0.
 	_drip_t.fill(0.0)
 	_fx.clear()
 	_trail.clear()
@@ -2185,6 +2194,7 @@ func add_beat(b: Dictionary) -> void:
 
 ## Pula para o fim do que já chegou (botão "Pular").
 func skip() -> void:
+	ring_voice.stop()
 	if _intro_p() >= 0.0:
 		_caption_t = 0.0
 		_loc_cam = false
@@ -2283,12 +2293,15 @@ func _loc_tick(d: float) -> void:
 		var title := String(bug.get("title", ""))
 		var rounds := int(bout_info.get("rounds", bug.get("rounds",3)))
 		var championship := title.contains("CINTURÃO") or bool(bout_info.get("title", false))
+		ring_voice.speak(self, "titulo" if championship else {3:"tres", 5:"cinco"}.get(rounds, ""))
 		var call := "Pelo cinturão!" if championship else I18n.t("%d rounds!") % rounds
 		var city := String(bout_info.get("city", ""))
 		_say("“%s%s”" % [city + ", " if not city.is_empty() else "", call], 1.5)
-	elif _loc_said == 1 and _loc_t > 1.55:
+	elif _loc_said == 1 and _loc_t > 1.63:
 		_loc_said = 2
-		_say(["“É NOITE DE LUTA!”", "“A ARENA É DE VOCÊS!”", "“FAÇAM BARULHO!”"][program.mood], 1.9, true)
+		ring_voice.speak(self, RingVoice.CALLS[program.mood])
+		_say(["“É NOITE DE LUTA!”", "“QUERO OUVIR VOCÊS!”", "“FAÇAM BARULHO!”"][program.mood], 2.0)
+		_hype = 0.97
 		_crowd_react("grito", -4.0)
 
 
@@ -2310,6 +2323,10 @@ func _intro_calls(p: float) -> void:
 		if ep >= 1.0:
 			continue
 		var info: Dictionary = _info[i]
+		var cue := 64 << i
+		if production >= 1 and ep >= 0.035 and (_intro_said & cue) == 0:
+			_intro_said |= cue
+			ring_voice.speak(self, "vermelho" if i == 0 else "azul")
 		if ep >= 0.46 and (_intro_said & (1 << i)) == 0:
 			_intro_said |= 1 << i
 			_say(_call_line(i), 1.3)
@@ -2920,6 +2937,11 @@ func _process(delta: float) -> void:
 	# o acúmulo de golpes na fila não encurta o exame do árbitro.
 	if _act.has("count"):
 		speed = minf(2.0, time_scale)
+	# A fila não pode encurtar a fala e fazer um canto anunciar o outro.
+	if _act.get("intro", false) and not _walk_on() and time_scale <= 1.41:
+		speed = minf(1.0, time_scale)
+	elif time_scale > 1.41 and _act.get("intro", false):
+		ring_voice.stop()
 	var outgoing := {}
 	var receiving := {}
 	var continuation := {}
@@ -3379,20 +3401,100 @@ func _land(f: Dictionary, n: int, old: float, bodies: Array[Transform3D] = []) -
 		mark.cross = (depth - float(f.get("depth", 0.0))) * float(mark.speed) / offset
 
 
-func _age_floor(delta: float) -> void:
+func _age_floor(delta: float) -> bool:
+	var mobile := false
 	for mark: Dictionary in stains:
 		var age := float(mark.get("age", 0.0))
 		if age < 90.0:
 			mark["age"] = age + delta
+			mobile = mobile or (float(mark.w) >= .022 and age < 2.8 + 54. * float(mark.w))
+	return mobile
+
+
+## O apoio atravessa a gota, retira pigmento e deixa um rastro no
+## sentido do movimento. O rastro é parte da marca, nunca uma nova
+## fonte de líquido. Limita distância e volume mesmo nos pivôs longos.
+func _drag_canvas(start: Vector2, stop: Vector2, radius: float) -> void:
+	var shift := stop - start
+	var span := shift.length_squared()
+	if span < .000144 or span > .64:
+		return
+	for m: Dictionary in stains:
+		var size_u := float(m.w)
+		if size_u < .022 or absf(float(m.x) - stop.x) > size_u + radius + .8:
+			continue
+		var age := float(m.get("age", 0.))
+		var wet := 1. - smoothstep(.16, 2.8 + 54. * size_u, age)
+		if wet < .05:
+			continue
+		var drag: Vector2 = m.get("pull", Vector2.ZERO)
+		var tip := Vector2(float(m.x), float(m.depth)) + drag
+		var closest := start + shift * clampf((tip - start).dot(shift) / span, 0., 1.)
+		var radius_u := radius + size_u
+		var overlap := 1. - smoothstep(0.,radius_u * radius_u,tip.distance_squared_to(closest))
+		if overlap < .04:
+			continue
+		# Um passo de volta pode carregar mais pigmento, mas não traz de
+		# volta o que já foi absorvido pelo tecido no trajeto anterior.
+		if drag.dot(shift) < -.0001:
+			continue
+		var length_limit := minf(1.43, .16 + 6.1 * size_u)
+		var extension := (drag + shift * (.52 + .48 * overlap) * wet).limit_length(length_limit)
+		if extension.length_squared() > drag.length_squared():
+			m["pull"] = extension
+
+
+func _canvas_pad(slot: int, point: Vector2, radius: float) -> void:
+	var prev := _canvas_pads[slot]
+	if prev.is_finite() and point.is_finite():
+		_drag_canvas(prev, point, radius)
+	_canvas_pads[slot] = point
+
+
+func _canvas_contact(delta: float, mobile: bool) -> void:
+	if not mobile or _between or _ended or AppSettings.injuries != 0 or delta > .14 or not replay.is_empty():
+		_canvas_pads.clear()
+		_canvas_step = 0.
+		return
+	_canvas_step += delta
+	if _canvas_step < .033:
+		return
+	_canvas_step = 0.
+	if _canvas_pads.is_empty():
+		_canvas_pads.resize(8)
+		_canvas_pads.fill(Vector2.INF)
+	for i in mini(2,rigs.size()):
+		var r: Rig2D = rigs[i]
+		var j := r.joints(0.,0.,1.)
+		var unit := float(j.U)
+		var depth := -float(r.pose.get("orbit", 0.))
+		for k in 2:
+			var ld := "nl" if k == 0 else "fl"
+			var ankle: Vector2 = j[ld + "_an"]
+			var toe: Vector2 = j[ld + "_toe"]
+			var contact := Vector2.INF
+			if r.plant and r._fbase_ok and r.grounded() and float(r._free_w[ld]) < .4 and maxf(ankle.y, toe.y) >= -.13 * unit:
+				var pressure := clampf(.48 + (toe.y - ankle.y) / unit, .13, .91)
+				contact = Vector2(lerpf(ankle.x, toe.x, pressure), -float(r.feet_depth[ld]))
+			_canvas_pad(4 * i + k, contact, .211 * unit)
+		# A nuca e o ombro arrastam a poça apenas com o corpo apoiado.
+		for k in 2:
+			var axis: Vector2 = j.head if k == 0 else j.sh
+			var pad := Vector2.INF
+			if axis.y >= -(.51 if k == 0 else .44) * unit:
+				pad = Vector2(axis.x,depth)
+			_canvas_pad(4 * i + 2 + k, pad, (.31 if k == 0 else .52) * unit)
 
 
 func _tick_fx(delta: float) -> void:
-	_age_floor(delta)
+	_canvas_contact(delta, _age_floor(delta))
 	for r: Rig2D in rigs:
 		r.bleed = maxf(0.0, r.bleed - delta * (0.13 if _between else 0.006))
 		if not r.pressure_2d.is_empty():
 			r.age_pressure(delta * (3.0 if _between else 1.0))
-		r.wear.tick(delta, r.bleed * smoothstep(0.05, 0.4, r.cut), _between)
+		var tilt := deg_to_rad(float(r.pose.get("torso", 0.)) - float(r.pose.get("rot", 0.)))
+		r.wear.age_face(delta, r.face_marks)
+		r.wear.tick(delta, r.bleed * smoothstep(0.05, 0.4, r.cut), _between, tilt, r.sheen)
 		if _between:
 			r.smear = move_toward(r.smear, 0.0, delta * 0.115)
 			r.glove_blood = move_toward(r.glove_blood, 0.0, delta * 0.043)
@@ -3749,6 +3851,8 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 ## câmera fecha na segunda vez. O melhor momento do round passa uma vez só, no intervalo.
 func _restore_damage(frame: Dictionary) -> void:
 	stains = (frame["stains"] as Array).duplicate(true)
+	_canvas_pads.clear()
+	_canvas_step = 0.
 	for i in 2:
 		var state: Array = frame["damage"][i]
 		var r: Rig2D = rigs[i]
@@ -3931,6 +4035,8 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 			stn["x"] = 2.0 * mc - float(stn["x"])
 			stn["yaw"] = -float(stn.get("yaw", 0.0))
 			stn["speed"] = -float(stn.get("speed", 0.0))
+			if stn.has("pull"):
+				stn["pull"] = Vector2(-1.,1.) * Vector2(stn.pull)
 
 
 func _play_replay(delta: float) -> void:
@@ -5713,6 +5819,10 @@ func _yield_hit(d: int, b: Dictionary, z: String, type: String, load: float, sal
 			body.body_hit(power, -1.0 if String(b.get("k", "")).ends_with("_tras") else 1.0, rd.lead(), salt)
 		_:
 			body.leg_hit(power, rd.lead(), salt)
+	if not spatial_view and not boxing and type == "golpe" and st.pos == "solto":
+		var arrival: Vector3 = _act.get("arrival",Vector3(0.0,0.0,rd.support_factor()))
+		var balance := arrival.z - 0.47*float(b.get("imbalance",0.16))
+		body.regain(z,rd.lead(),power,balance,rd.winded,axis)
 
 
 ## Técnicos: fora da grade durante o round; no intervalo entram, param na frente do lutador
@@ -5840,6 +5950,7 @@ func _animate_announcer(delta: float) -> void:
 	var want := _relaxed(a)
 	var d := a.dir
 	if reading_verdict():
+		a.talk = ring_voice.jaw(_rt)
 		# A mão livre ergue a papeleta, o olhar sai da leitura e encontra
 		# o centro do palco na hora em que o árbitro anuncia a decisão.
 		var call := smoothstep(1.96, 2.61, _ann)
@@ -5854,18 +5965,29 @@ func _animate_announcer(delta: float) -> void:
 	elif _loc_on():
 		a.px = 0.0
 		var t := _loc_t
-		var spin := t > 1.3 and t < 1.62
-		d = -1.0 if spin else 1.0
-		var roar := smoothstep(1.65, 1.95, t)
-		var wide := smoothstep(0.1, 0.5, t) * (1.0 - smoothstep(1.2, 1.35, t))
-		want.merge({"fa_s": 76.0, "fa_e": 125.0, "na_s": 35.0 + 62.0 * wide + 108.0 * roar, "na_e": 70.0 - 58.0 * wide - 64.0 * roar,
-			"torso": 5.0 - 15.0 * roar + 3.0 * sin(t * 6.0) * wide, "head": -4.0 - 12.0 * roar, "crouch": 0.14 if spin else 0.03 * roar,
-			"nl_h": 10.0 + 6.0 * roar, "fl_h": -10.0 - 4.0 * roar}, true)
+		# Lê a ficha, procura a primeira arquibancada, flexiona os joelhos
+		# e abre a mão da papeleta num arco. Sem inversão do corpo em um quadro.
+		d = 1.0
+		var read := 1.0 - smoothstep(0.38, 1.12, t)
+		var wind := smoothstep(1.08, 1.58, t) * (1.0 - smoothstep(1.58, 2.01, t))
+		var roar := smoothstep(1.58, 2.25, t) * (1.0 - smoothstep(3.05, 3.76, t))
+		var end := smoothstep(2.58, 3.64, t)
+		var beat := ring_voice.jaw(_rt)
+		a.talk = beat
+		a.gesture = 0.18 + 0.62 * roar + 0.18 * beat
+		a.px = 0.19 * wind - 0.14 * roar
+		want.merge({"fa_s": 76.0, "fa_e": 125.0,
+			"na_s": 52.0 + 15.0 * read - 24.0 * wind + 57.0 * roar - 19.0 * end,
+			"na_e": 49.0 + 28.0 * read + 24.0 * wind - 39.0 * roar,
+			"torso": 3.0 + 8.0 * wind - 10.0 * roar, "head": 16.0 * read - 8.0 * roar - 3.0 * beat,
+			"tw": -8.0 * read - 19.0 * wind + 19.0 * roar, "crouch": 0.045 + 0.22 * wind,
+			"nl_h": 10.0 + 8.0 * wind, "fl_h": -12.0 - 5.0 * roar}, true)
 	elif p >= 0.0 and p < 0.55:
 		a.px = -3.0
 		var who := _intro_who(p)
 		var ep := (p - float(_slot(who)) * 0.22) / 0.22
 		d = -1.0 if who == 0 else 1.0
+		a.talk = ring_voice.jaw(_rt)
 		var point := smoothstep(0.25, 0.4, ep) * (1.0 - smoothstep(0.95, 1.0, ep))
 		want.merge({"fa_s": 76.0, "fa_e": 125.0, "na_s": 35.0 + 58.0 * point, "na_e": 70.0 - 64.0 * point, "torso": 6.0 - 6.0 * point}, true)
 	else:
@@ -7908,6 +8030,8 @@ func _tick_announce(dt: float) -> void:
 				_sound("applause", -11.0)
 		return
 	if _ann < 0.0:
+		if _method == "DEC" and RingVoice.unanimous(result_info.get("cards", []), _winner):
+			ring_voice.speak(self, "unanime")
 		if _ann_belt:
 			promoter = _promoter()
 		if _method == "medical":
@@ -7923,6 +8047,8 @@ func _tick_announce(dt: float) -> void:
 	if before < 2.55 and _ann >= 2.55 and not _ann_said:
 		_ann_said = true
 		_hype = 1.0
+		if _ann_belt and _ann_caption in ["E AINDA CAMPEÃO!", "E AINDA CAMPEÃ!"]:
+			ring_voice.speak(self, "defesa")
 		if _ann_caption != "" and (result_info.is_empty() or _info.size() < 2):
 			_say(_ann_caption, 3.2, true)
 		_sound("applause", -8.0)
@@ -10843,6 +10969,22 @@ func _planned(k: String, ra: Rig2D, dir: float, t: float, z: String = "") -> Dic
 	return {"x": 0.0 if String(st["pos"]) == "clinch" else float(over.get("x", 0.0)), "torso": float(over.get("torso", 10.0))}
 
 
+## Depois de aparar ou receber a mão, postar o antebraço livre,
+## levantar a bacia e recuperar a linha do queixo. A pressão por
+## cima limita a ponte. O mesmo compasso orienta as duas vistas.
+static func _floor_response(p: float, at: float, hit: bool, pin: float, frame: float) -> Vector3:
+	# Primeiro sustentar o bloqueio ou absorver a pancada. Só soltar
+	# a mão do antebraço depois que o punho rival começou a sair.
+	var lag := 0.142 if hit else 0.091
+	var f := clampf(frame,0.0,1.0)
+	var freedom := 1.0 - 0.75*clampf(pin,0.0,1.0)
+	var post := smoothstep(at+lag,at+lag+0.143,p)*(1.0-smoothstep(0.71,0.962,p))
+	var bridge := smoothstep(at+lag+0.042,at+lag+0.201,p)*(1.0-smoothstep(0.75,0.997,p))
+	var cover := smoothstep(at+0.087,at+0.168,p)*(1.0-smoothstep(0.728,0.983,p))
+	var work := (0.37+0.63*f)*freedom*(0.62 if hit else 1.0)
+	return Vector3(post*work,bridge*work,cover*(0.81 if hit else 0.43))
+
+
 ## Ground and pound: o braço sobe atrás da orelha e desce com o peso do tronco até o rosto de quem
 ## está embaixo, que cobre a cabeça com os antebraços.
 func _gnp(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, ra: Rig2D, dir: float, rd: Rig2D = null) -> void:
@@ -10914,6 +11056,12 @@ func _gnp(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, ra: Rig2D, di
 	if hit:
 		_add(pd, {"head":6.0 if body else -26.0, "torso":14.0 if body else -4.0,
 			"rib":-0.69 if body else -0.22, "tw":direction * 14.0}, compression)
+	if kind!="joelhada" and int(_act.get("side",-1))==int(st.get("top",-2)) and st.get("g","") in ["guarda","meia","montada","lateral"]:
+		var defend := _floor_response(p,at,hit,pin,float(b.get("frame",0.0)))
+		_add(pd,{post+"_s":29.0,post+"_e":-38.0,"head":7.0,"spine":6.0},defend.x)
+		_add(pd,{"y":0.21,"tw":direction*17.0,"nl_k":12.0,"fl_k":-9.0},defend.y)
+		_add(pd,{arm+"_s":-12.0 if body else 11.0,arm+"_e":23.0},defend.z)
+		_add(pa,{"tw":-direction*11.0,"x":-0.139,"torso":-6.8,"y":0.13},defend.y)
 	if rd != null:
 		var w := smoothstep(0.19, at, p) * (1.0 - smoothstep(at + 0.07, 0.78, p))
 		if w > 0.0:
@@ -11645,8 +11793,10 @@ func _impact() -> void:
 			if surface == "body":
 				rd.smear = minf(1.0, rd.smear + residue)
 				rd.wear.deposit(Vector3(maxf(.3,local.x),local.y,.34),residue * 4.2)
-			elif surface == "head" and rd.cut > 0.0:
-				rd.wear.splash(residue * 0.4)
+			elif surface == "head":
+				rd.wear.glove_print(local / Rig2D.R_HEAD, motion.dot(basis.y.normalized()), residue)
+				if rd.cut > 0.0:
+					rd.wear.splash(residue * 0.4)
 		rd.register_pressure(surface, local, transferred * (0.47 if glanced else 1.0))
 		_mark_skin(rd, surface, local, transferred * (0.5 if glanced else 1.0))
 		# O ponto e a trajetória são locais ao atleta. O contracampo troca
@@ -12169,6 +12319,22 @@ func _pool_on_canvas(p: Vector2, sw: float, ratio: float, seed_v: int, wet: floa
 		_blot(p - axis * 0.25 - across * 0.29, axis * 0.21, across * 0.09, Color(1.0, 0.75, 0.7, 0.19 * wet))
 
 
+## Filetes paralelos com espessura e término diferentes, no mesmo
+## lote de triângulos das poças e dos pingos.
+func _wipe_canvas(from: Vector2, path: Vector2, cross_axis: Vector2, sd: int, tint: Color) -> void:
+	if path.length_squared() < 1.:
+		return
+	_blot(from + path * .39, path * .52, cross_axis, Color(tint, tint.a * .28))
+	for i in 5:
+		var span := .65 + .45 * _hash01(sd, i + 19)
+		var track := cross_axis * ((i - 2.) * .33 + .18 * _hash01(sd, i))
+		var axis := path * (.49 * span)
+		var width := cross_axis * (.11 + .19 * _hash01(sd, i + 9))
+		var dye := Color(tint, tint.a * (.44 + .39 * _hash01(sd, i + 4)))
+		_blot(from + axis + track, axis, width, dye)
+		_blot(from + track + 2.14 * axis, axis * .092, width * .71, Color(dye,dye.a * .61),3)
+
+
 ## Sangue na lona. A gota que caiu inclinada fica comprida e aponta para onde
 ## ia. A mancha seca escurece e perde o brilho.
 func _draw_stains() -> void:
@@ -12189,6 +12355,12 @@ func _draw_stains() -> void:
 		sw *= state.x
 		var wet := state.y
 		var stain := Color(0.226, 0.063, 0.054, 0.66).lerp(Color(0.48, 0.018, 0.029, 0.94), wet)
+		if stn.has("pull"):
+			var drag := Vector2(stn.pull).rotated(-yaw)
+			var end := _proj(floor_pt.x + drag.x, 0., floor_pt.y + drag.y)
+			var across_u := drag.orthogonal().normalized() * minf(.178, float(stn.w) * 1.31)
+			var cross_axis := _proj(floor_pt.x + across_u.x, 0., floor_pt.y + across_u.y) - sp
+			_wipe_canvas(sp, end - sp, cross_axis, int(stn.seed), stain)
 		if bool(stn.get("pool", false)):
 			var ratio := clampf(_lens_height / (_lens_distance + plane_depth), 0.15, 0.53)
 			_pool_on_canvas(sp, sw, ratio, int(stn.get("seed", 0)), wet, stain)
@@ -13112,33 +13284,16 @@ func _draw_plates(w: float, h: float) -> void:
 	if _info.size() < 2:
 		return
 	if _walk_on():
-		if _ufc():
-			_wk.draw_plates(w, h)
-			return
-		var who := _wk.who()
-		var lt := _wk.local_t()
-		var k := smoothstep(0.5, 0.85, lt) * (1.0 - smoothstep(Walkout.WALK_S - 0.95, Walkout.WALK_S - 0.65, lt))
-		var data: Dictionary = _wk.cast[who]
-		var corner := "CANTO VERMELHO" if who == 0 else "CANTO AZUL"
-		var rank := _rank_tag(who)
-		if rank == "" and data.get("champ", false):
-			rank = "C"
-		var head := I18n.t("ENTRADA") + "  /  " + I18n.t(corner)
-		if rank != "":
-			head += "  ·  " + rank
-		var nm := String(_info[who].name)
-		if _info[who].get("nick", "") != "":
-			nm += "  “%s”" % String(_info[who].nick)
-		_broadcast.lower(_ci, w, h, k, _package_logo(), who, false, head, nm, data.song if lt < 3.0 else data.profile)
+		TitlesTV.corridor(self, Vector2(w,h))
+		return
+	if _loc_on():
+		TitlesTV.host(self, Vector2(w,h))
 		return
 	_draw_result_gfx(w, h)
 	if _ufc():
 		_draw_ufc_plates(w, h)
 		return
 	var p := _intro_p()
-	if _loc_on():
-		_plate(w, h, 0, smoothstep(0.35, 0.6, _loc_t) * (1.0 - smoothstep(LOC_S - 0.5, LOC_S - 0.2, _loc_t)), "APRESENTAÇÃO", program.host.to_upper(),
-			"A voz do ringue" if ring else ("A voz da gaiola" if _circle else "A voz do octógono"))
 	if p >= 0.0 and _tv_mark() != null:
 		_draw_tape(w, h, _tape_k())
 	if p >= 0.0 and not bout_info.is_empty():
@@ -13189,36 +13344,19 @@ func _tick_tape_pics() -> void:
 	var k := 0.0
 	if replay.is_empty() and (ufc or (_tv_mark() != null and _tape.size() >= 2)):
 		k = _tape_k()
-	var walker := -1
-	var wk := 0.0
-	if k <= 0.0 and replay.is_empty() and _walk_on():
-		walker = _wk.who()
-		var lt := _wk.local_t()
-		wk = smoothstep(0.5, 0.85, lt) * (1.0 - smoothstep(Walkout.WALK_S - 0.95, Walkout.WALK_S - 0.65, lt))
-	if (k <= 0.0 and wk <= 0.0) or not _make_tape_pics():
+	if k <= 0.0 or not _make_tape_pics():
 		for pc: Control in _tape_pics:
 			pc.visible = false
 		return
-	var slots: Array = []
-	if k > 0.0:
-		slots = UfcTv.tale_slots(size.x, size.y, _U, k) if ufc else _broadcast.tape_slots(size.x, size.y, k, 6)
+	var slots := UfcTv.tale_slots(size.x, size.y, _U, k) if ufc else _broadcast.tape_slots(size.x, size.y, k, 6)
 	for i in _tape_pics.size():
 		var pc: Control = _tape_pics[i]
-		var sl := Rect2()
-		var a := 0.0
-		if k > 0.0:
-			sl = slots[i]
-			a = k
-		elif i == walker:
-			sl = UfcTv.super_slot(size.x, size.y, _U, wk, true) if ufc else _broadcast.lower_slot(size.x, size.y, wk, false)
-			a = smoothstep(0.35, 1.0, wk)
-		pc.visible = a > 0.0
-		if not pc.visible:
-			continue
+		var sl: Rect2 = slots[i]
+		pc.visible = true
 		var side := minf(sl.size.x, sl.size.y)
 		pc.position = Vector2(sl.position.x + (sl.size.x - side) * 0.5, sl.end.y - side)
 		pc.size = Vector2(side, side)
-		pc.modulate.a = clampf(a * 1.5, 0.0, 1.0)
+		pc.modulate.a = clampf(k * 1.5, 0.0, 1.0)
 
 
 ## Os dois recortes, feitos na primeira vez que aparecem. Falso sem mundo ou sem os retratos.
@@ -13257,9 +13395,6 @@ func _nat(i: int) -> String:
 func _draw_ufc_plates(w: float, h: float) -> void:
 	var p := _intro_p()
 	var mk := _mark_w
-	if _loc_on():
-		UfcTv.name_super(_ci, w, h, _U, smoothstep(0.35, 0.75, _loc_t) * (1.0 - smoothstep(LOC_S - 0.5, LOC_S - 0.2, _loc_t)), mk,
-			{"tag": I18n.t("APRESENTAÇÃO"), "name": program.host.to_upper(), "line": I18n.t("A voz do octógono"), "side": -1}, _flagp)
 	if p >= 0.0:
 		var tk := _tape_k()
 		if tk > 0.0:

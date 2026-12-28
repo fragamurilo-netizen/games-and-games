@@ -1055,10 +1055,32 @@ func _tunnel(ci: CanvasItem) -> void:
 		var mw := minf(mh * OrgMarks.aspect(mark), (x1 - x0) * 0.9)
 		mh = mw / OrgMarks.aspect(mark)
 		ci.draw_texture_rect(mark, Rect2(Vector2((x0 + x1) * 0.5 - mw * 0.5, top - pw * 2.4 - mh), Vector2(mw, mh)), false)
+	if st.production >= 2 and not AppSettings.reduce_motion and local_t() < 2.42:
+		_fountain(ci, x1 - _Uw * 0.45, local_t())
 	# Fumaça saindo do túnel.
 	for k in 4:
 		var sp := Vector2(x1 + _Uw * (0.4 + 0.9 * float(k)) + sin(st._rt * 0.7 + float(k)) * _Uw * 0.4, _gy - _Uw * (0.6 + 0.5 * float(k % 2)))
 		_halo(ci, sp, Vector2(2.35, 1.48) * _Uw, Color(0.75, 0.78, 0.85, 0.115))
+
+
+## A mesma janela e gravidade do corredor 3D em projeção lateral.
+func _fountain(ci: CanvasItem, x: float, time: float) -> void:
+	var start := Vector2(x, _gy - 0.31*_Uw)
+	var light := smoothstep(0.26,0.48,time)*(1.0-smoothstep(1.24,1.94,time))
+	_halo(ci,start + Vector2.UP*2.7*_Uw,Vector2(2.2,4.5)*_Uw,Color(1,0.53,0.22,0.56*light))
+	for n in range(1,85):
+		var age := time - 0.26 - fposmod(sin(n*15.9)*4326.37,1.0)*1.06
+		if age <= 0.0 or age > 1.07:
+			continue
+		var vx := (fposmod(sin(n*3.893)*4326.37,1.0)-0.5)*3.2
+		var vy := 12.4+fposmod(sin(n*9.374)*4326.37,1.0)*19.0
+		var before := maxf(0.0,age-0.025)
+		var delta := Vector2(vx*age,age*(22.3*age-vy))
+		if delta.y > 0.0:
+			continue
+		var tail := Vector2(vx*before,before*(22.3*before-vy))
+		var ink := Color(1.0,0.89-0.51*age,0.57-0.42*age,1.0-smoothstep(0.34,1.07,age))
+		ci.draw_line(start+tail*_Uw,start+delta*_Uw,ink,maxf(1.0,0.037*_Uw),true)
 
 
 ## Chegada: a escada e a borda do octógono (lona preta com a faixa da casa, grade e o poste).
@@ -1119,26 +1141,6 @@ func _cage_end(ci: CanvasItem, x_end: float) -> void:
 			ci.draw_line(a, a + Vector2(-run, sign_y * run), mesh, 1.0, true)
 		distance += step
 	ci.draw_rect(Rect2(mx, gtop, span, _Uw * 0.25), Color("#16171C"))
-
-
-## Lower third: a entrada dele com a música.
-func draw_plates(w: float, h: float) -> void:
-	var i := who()
-	var c: Dictionary = cast[i]
-	var lt := local_t()
-	var k := smoothstep(0.5, 0.85, lt) * (1.0 - smoothstep(WALK_S - 0.95, WALK_S - 0.65, lt))
-	if k <= 0.0:
-		return
-	var info: Dictionary = st._info[i]
-	var corner := "CANTO VERMELHO" if i == 0 else "CANTO AZUL"
-	var change := smoothstep(2.82, 3.24, lt)
-	var rank := st._rank_tag(i)
-	if rank == "" and bool(c["champ"]):
-		rank = "C"
-	UfcTv.name_super(st._ci, w, h, st._U, k, st._tv_mark(), {"name": String(info["name"]), "nat": st._nat(i),
-		"tag": I18n.t("ENTRADA") + "   /   " + I18n.t(corner), "line": c["song"] if change < 0.5 else c["profile"], "side": i,
-		"rank": rank, "alias": String(info.get("nick", "")), "walk": lt / WALK_S, "change": change,
-		"brand": st._org, "panel": st._look.get("panel", UfcTv.BLACK)}, st._flagp)
 
 
 # --- Torcida ---------------------------------------------------------------------------------

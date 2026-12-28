@@ -973,6 +973,9 @@ func _wear() -> void:
 		seconds.resize(Rig2D.BodyWear.PRINT_LIMIT)
 		surface.set_shader_parameter("deposits", prints)
 		surface.set_shader_parameter("deposit_age", seconds)
+		var runs := rig.wear.print_runs.duplicate()
+		runs.resize(Rig2D.BodyWear.PRINT_LIMIT)
+		surface.set_shader_parameter("deposit_run", runs)
 	var run := rig.wear.blood if gore else Vector4.ZERO
 	surface.set_shader_parameter("spill", run)
 	surface.set_shader_parameter("spill_wet", clampf(rig.bleed * 1.8, 0.0, 1.0))

@@ -42,6 +42,9 @@ var _roll_to := 0.0
 var _down := -1.0
 var _still := 0.0
 var _wall := 60.0
+var _post := -1
+var _tilt := 0.0
+var _drop_shoulder := -1
 
 
 ## `shown` e `before`: os pontos na tela nos dois últimos quadros, com `gap` segundos entre eles.
@@ -62,6 +65,11 @@ func start(shown: PackedVector3Array, before: PackedVector3Array, gap: float, go
 		_len[n] = goal[BONES[n][0]].distance_to(goal[BONES[n][1]])
 	_spine = goal[HIP].distance_to(goal[NECK])
 	var chest := _basis(goal[NECK] - goal[HIP], goal[SH] - goal[SH + 1])
+	# A mão de trás acompanha o pé de trás, inclusive com a base
+	# trocada. Somente um atleta ainda consciente tenta se apoiar.
+	var trailing := 0 if (goal[AN]-goal[AN+1]).dot(chest.x)<0.0 else 1
+	_post = trailing if awake>0.5 else -1
+	_tilt = clampf(0.57*spin+0.51*lateral,-0.73,0.73)*(1.0-awake)
 	for s in 2:
 		_chest[s] = chest.transposed() * (goal[SH + s] - goal[NECK])
 	# Os dois ombros são espelho um do outro: a torção da pose não fica presa no osso.
@@ -113,11 +121,26 @@ func _tick(from: PackedVector3Array, goal: PackedVector3Array, f: float, slip: f
 	var hub := from[HIP].lerp(goal[HIP], f)
 	var chest := _basis(points[NECK] - points[HIP], points[SH] - points[SH + 1])
 	var flat := 1.0 - smoothstep(0.35, 0.8, absf(chest.y.y))
+	var roll_in := _tilt*smoothstep(0.048,0.341,age)*(1.0-settle)
+	var step := smoothstep(0.053,0.311,age)*(1.0-smoothstep(0.395,0.663,age))
+	var post := smoothstep(0.078,0.327,age)*(1.0-smoothstep(0.616,0.911,age)) if _post>=0 else 0.0
 	for k in COUNT:
 		var aim := from[k].lerp(goal[k], f)
 		var pace := (goal[k] - from[k]) * slip
 		aim = hub + yaw * (aim - hub)
 		pace = yaw * pace
+		if k == SH or k == SH+1:
+			# Um ombro cai antes do outro. Ao assentar, a própria
+			# lona interrompe o giro e deixa o braço deslizar.
+			var sign_s := 1.0 if k==SH else -1.0
+			aim.y -= roll_in*sign_s*_u*0.844
+			aim += chest.x*sign_s*_u*_turn*step
+		elif k==KN or k==KN+1:
+			var sign_k := 1.0 if k==KN else -1.0
+			aim += chest.z*sign_k*_u*step*(0.174+0.35*_splay[k-KN])
+			aim.y -= sign_k*_tilt*step*_u*0.64
+		elif k==HEAD:
+			aim += chest.z*roll_in*_u*0.291
 		if k >= EL and k < HP and flat > 0.0:
 			# Deitado, o braço escorre para o lado do corpo e para a lona.
 			var s := (k - EL) % 2
@@ -126,6 +149,20 @@ func _tick(from: PackedVector3Array, goal: PackedVector3Array, f: float, slip: f
 			aim += out * _u * _splay[s] * (0.55 if k < WR else 1.15) * flat
 			aim.y = lerpf(aim.y, RADIUS[k] * _u, flat * 0.8)
 		var w: float = lerpf(27.0, lerpf(LIMP[k], REST[k], settle), hold) * lerpf(1.0, _tone, hold)
+		if post>0.0 and k>=EL and k<HP:
+			var s := (k-EL)%2
+			var out := chest.z*(1.0 if s==0 else -1.0)
+			var palm := points[HEAD]+(out*0.58+chest.x*0.49-chest.y*0.18)*_u
+			if s==_post:
+				# A bacia puxa a mão sob o ombro; o cotovelo ainda
+				# tem curso para ceder quando a palma encontra o piso.
+				palm = hub + (out*0.98-chest.x*0.93)*_u
+				palm.y = RADIUS[WR]*_u
+			if k<WR:
+				palm = palm.lerp(points[SH+s],0.51)+(out*0.32-chest.y*0.39)*_u
+			aim = aim.lerp(palm,post)
+			pace *= 1.0-post
+			w = lerpf(w,19.0,post)
 		var v := (points[k] - _was[k]) / STEP
 		var damp := 1.5 * w
 		var pull := (aim - points[k]) * w * w + (pace - v) * damp
@@ -215,6 +252,16 @@ func _limits() -> void:
 			var spine := points[HIP] + axis * t
 			var away := points[k] - spine
 			var clear := (0.80 if k < WR else 0.62) * _u
+			# Um braço livre pode cruzar a frente do peito, mas não
+			# atravessar as costelas quando o corpo gira e a mão demora
+			# a acompanhá-lo. Manter o cotovelo do próprio lado mesmo
+			# quando apenas as pontas do segmento já saíram da cápsula.
+			var hand_side := away.dot(chest.z)*out
+			var in_front := smoothstep(0.37,0.85,away.dot(chest.x)/_u)
+			var edge := lerpf(0.69,0.047,in_front) if k<WR else lerpf(0.54,-0.41,in_front)
+			if hand_side < edge*_u:
+				points[k] += chest.z*out*(edge*_u-hand_side)*0.71
+				away = points[k]-spine
 			if away.length() < clear:
 				points[k] = spine + (away + chest.z * out * 0.08 * _u).normalized() * clear
 		_keep_apart(SH + s, WR + s, (_len[1] + _len[3]) * 0.36)
@@ -256,6 +303,7 @@ func _limits() -> void:
 			points[TO + s] -= line * lift
 	_keep_apart(KN, KN + 1, 0.62 * _u)
 	_keep_apart(AN, AN + 1, 0.42 * _u)
+	_keep_apart(WR, WR + 1, 0.45 * _u)
 
 
 ## Para onde o joelho aponta com a coxa nesta direção.
@@ -286,8 +334,17 @@ func _ground() -> void:
 			points[k].y = floor_y
 			if k in [HIP, NECK, HEAD, SH, SH + 1] and _down < 0.0 and age > 0.1:
 				_down = age
+			if (k==SH or k==SH+1) and _drop_shoulder<0 and age>0.1:
+				_drop_shoulder = k-SH
+				# O contato do ombro interrompe a rotação do tórax.
+				# A cabeça ainda segue o giro até o pescoço ceder.
+				var strike := clampf(-v.y/(STEP*_u),0.0,12.0)
+				_roll_v += (-1.0 if k==SH else 1.0)*strike*0.263*(1.0 if _post<0 else 0.18)
 			var bounce := 0.22 if k == HEAD else 0.10
 			var skin := 0.80 if k < AN else 0.62
+			if _post>=0 and k==WR+_post:
+				skin = 0.27
+				bounce = 0.0
 			v = Vector3(v.x * skin, minf(0.0, v.y) * -bounce, v.z * skin)
 			_was[k] = points[k] - v
 		var far := Vector2(points[k].x, points[k].z)

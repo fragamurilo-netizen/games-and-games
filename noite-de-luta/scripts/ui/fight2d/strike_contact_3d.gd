@@ -167,6 +167,12 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	var correction := 0.923*u
 	if r.boxing:
 		correction += maxf(0.0,glove-0.45*u)
+	elif m.landed and m.technique in ["jab","direto"]:
+		# A troca de base pode deixar a mão gravada no plano do outro
+		# ombro. Encaminhá-la até o alvo da simulação durante a extensão.
+		# A solução do cotovelo abaixo ainda limita o alcance anatômico.
+		var across := tip.distance_to(target)
+		correction = lerpf(correction,maxf(correction,across),smoothstep(0.54,0.94,m.travel))
 	var end := tip + (target-tip).limit_length(correction)*force
 	var a := r.upper_arm*u*r.reach_k
 	var b := r.forearm*u*r.reach_k

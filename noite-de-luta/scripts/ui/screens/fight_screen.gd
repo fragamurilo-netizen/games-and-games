@@ -231,12 +231,14 @@ func _notification(what: int) -> void:
 		_resume_motion = is_instance_valid(_stage) and _stage.is_processing()
 		if _resume_motion:
 			_stage.set_process(false)
+			_stage.ring_voice.pause(true)
 			if is_instance_valid(_view3d):
 				_view3d.set_process(false)
 	elif what == NOTIFICATION_APPLICATION_RESUMED and _suspended:
 		_suspended = false
 		if _resume_motion and is_instance_valid(_stage) and not _desk_paused and not _paused:
 			_stage.set_process(true)
+			_stage.ring_voice.pause(false)
 			if is_instance_valid(_view3d):
 				_view3d.set_process(true)
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
@@ -509,9 +511,18 @@ func _theater_action(command: String) -> void:
 			if _desk_paused:
 				_hold(true)
 		"skip":
-			_hold(false)
-			_clock = 99999.0
-			_skip = true
+			_advance_broadcast()
+
+
+## Enquanto o relógio espera pela apresentação, pular começa o round.
+## Depois do sino preserva o atalho de simular o restante do round.
+func _advance_broadcast() -> void:
+	_hold(false)
+	if _stage != null and _stage.holding():
+		_stage.skip_intro()
+		return
+	_clock = 99999.0
+	_skip = true
 
 
 ## Para e solta a luta inteira: relógio, palco e câmera.
@@ -519,6 +530,7 @@ func _hold(on: bool) -> void:
 	_desk_paused = on
 	if _stage != null:
 		_stage.set_process(not on)
+		_stage.ring_voice.pause(on)
 	if _view3d != null:
 		_view3d.set_process(not on)
 	if _desk != null:
@@ -776,6 +788,10 @@ func _prepare_stage(w: GameWorld) -> void:
 	_stage.heated = Press.done(_b) and String(_b.press.get("k", "")) == "provocar"
 	var ev0 := w.event(_b.event_id)
 	_stage.set_event(w, ev0)
+	# A atração principal da exibição recebe o portal completo.
+	# Não muda o nível de evento usado por contrato, bolsa ou regras.
+	if _exhibition != null and _b.main_event:
+		_stage.production = 2
 	# 1.73: a caminhada até o octógono nas lutas que merecem: card principal, cinturão e a luta de
 	# quem joga (nas preliminares dos outros ela cansaria).
 	_stage.walkout = (_b.title or _b.interim or _b.belt != "" or not _spectator
@@ -914,13 +930,15 @@ func _open_damage() -> void:
 	var playing := _stage != null and _stage.is_processing()
 	if _stage != null:
 		_stage.set_process(false)
+		_stage.ring_voice.pause(true)
 	var modal := DamageMap.show_report(world(), _b, rounds, live)
 	modal.tree_exited.connect(func():
 		_paused = false
 		if is_instance_valid(_view3d):
 			_view3d.set_process(playing)
 		if is_instance_valid(_stage):
-			_stage.set_process(playing), CONNECT_ONE_SHOT)
+			_stage.set_process(playing)
+			_stage.ring_voice.pause(not playing), CONNECT_ONE_SHOT)
 
 
 func _toggle_view() -> void:
@@ -1143,7 +1161,7 @@ func _controls() -> void:
 	if _desk != null:
 		_sync_desk()
 		var commands := UIKit.hbox(UITokens.S2)
-		for button: Button in [UIKit.button(I18n.t("Lutar"), "PrimaryButton", _control_menu), UIKit.button("Pular round", "GhostButton", _desk_action.bind("skip"))]:
+		for button: Button in [UIKit.button(I18n.t("Lutar"), "PrimaryButton", _control_menu), UIKit.button("Pular", "GhostButton", _desk_action.bind("skip"))]:
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			commands.add_child(button)
 		foot.add_child(commands)
@@ -1177,9 +1195,7 @@ func _controls() -> void:
 		AppSettings.save_settings())
 	seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(seg)
-	row.add_child(UIKit.button("Pular", "GhostButton", func():
-		_clock = 99999.0
-		_skip = true))
+	row.add_child(UIKit.button("Pular", "GhostButton", _advance_broadcast))
 	foot.add_child(row)
 
 
@@ -1344,6 +1360,10 @@ func _input(event: InputEvent) -> void:
 				JOY_BUTTON_START: _theater_action("pause")
 				JOY_BUTTON_BACK: _theater_action("view")
 				JOY_BUTTON_RIGHT_SHOULDER: _theater_action("speed")
+				JOY_BUTTON_LEFT_SHOULDER:
+					if _stage == null or not _stage.holding():
+						return
+					_advance_broadcast()
 				JOY_BUTTON_Y: _control_menu()
 				JOY_BUTTON_X: _set_cinema(not _cinema)
 				_: return
@@ -1378,6 +1398,7 @@ func _sync_desk() -> void:
 	_desk.sync(_desk_paused, _cinema, _speed, _view_mode)
 	if _stage != null:
 		_stage.set_process(not _desk_paused)
+		_stage.ring_voice.pause(_desk_paused)
 	if _view3d != null:
 		_view3d.set_process(not _desk_paused)
 	_theater_buttons()
@@ -1396,9 +1417,7 @@ func _desk_action(command: String) -> void:
 				AppSettings.save_settings()
 				_sync_cinema()
 		"skip":
-			_desk_paused = false
-			_clock = 99999.0
-			_skip = true
+			_advance_broadcast()
 		_:
 			if command in AppSettings.FIGHT_VIEWS:
 				if command != _view_mode:
@@ -1519,10 +1538,12 @@ func _ask_towel() -> void:
 	var playing := _stage != null and _stage.is_processing()
 	if _stage != null:
 		_stage.set_process(false)
+		_stage.ring_voice.pause(true)
 	var resume := func():
 		_paused = false
 		if is_instance_valid(_stage):
 			_stage.set_process(playing)
+			_stage.ring_voice.pause(not playing)
 	UIManager.confirm("Jogar a toalha?", I18n.t("%s perde por nocaute técnico.") % _e.f[_side].short_name(), "Jogar a toalha", _throw_towel)
 	var modal := UIManager.top_modal()
 	if modal != null:

@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Semana de luta: pesagem, ficha dos dois, leitura do técnico e o plano para o primeiro round.
 
+const TargetStudy := preload("res://scripts/ui/components/target_study.gd")
 const Corner := preload("res://scripts/systems/athlete_corner.gd")
 
 static var plans: Dictionary = {} # luta e adversário dentro da carreira aberta
@@ -73,6 +74,12 @@ func refresh() -> void:
 	if footage.n > 0:
 		quick.add_child(UIKit.label(I18n.t("Histórico de %s") % opp.short_name(), "Caps", true))
 		quick.add_child(UIKit.label(FightStudy.summary(footage), "Small", true))
+	var targets := FightStudy.targets(w, opp)
+	if not targets.is_empty():
+		quick.add_child(UIKit.button(I18n.t("Estudar alvos e ajustar o plano"), "GhostButton", func():
+			TargetStudy.open(opp, targets, _plan, func():
+				plans[_plan_key] = _plan.duplicate()
+				refresh()), "tactics"))
 	_tells_rows = []
 	var tl := FightTells.of(opp)
 	if not tl.is_empty():

@@ -460,7 +460,7 @@ func cloth() -> ShaderMaterial:
 		"walk":
 			# Camisa ou moletom por fora do calção, com a barra no quadril.
 			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.04)
-			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.24, 0.0)
+			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.18, 0.0)
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
 	m.set_shader_parameter("shoes", staff or (r.outfit == "walk" and not r.boxing))

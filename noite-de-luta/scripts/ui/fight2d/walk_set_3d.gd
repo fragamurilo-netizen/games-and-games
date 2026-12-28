@@ -22,6 +22,9 @@ var arrive := -35.0
 var ground := -5.6
 var _skip := 0.0
 var _side := -1
+var _track := ShaderMaterial.new()
+var _fire: MultiMeshInstance3D
+var _flare: StandardMaterial3D
 var _screen: SubViewport
 var _face: Control
 var _title: Label
@@ -126,9 +129,8 @@ func _build_lane() -> void:
 	var from := portal - 15.0
 	var length := arrive - 1.0 - from
 	var mid := from + length * 0.5
-	var deck := FightView3D._mat(Color("#1B1D23"), 0.30)
-	deck.metallic_specular = 0.7
-	_put(ArenaSet._box(length, 0.12, LANE * 2.0), deck, Vector3(mid, -0.06, 0))
+	_track.shader = preload("res://scripts/ui/fight2d/entrance_deck.gdshader")
+	_put(ArenaSet._box(length, 0.12, LANE * 2.0), _track, Vector3(mid, -0.06, 0))
 	_strips = view._lit(Color.WHITE)
 	var hall := arrive - 1.0 - portal
 	var center := portal + hall * 0.5
@@ -259,6 +261,21 @@ func _build_people() -> void:
 	view._cluster(self, ArenaSet._box(0.20, 0.11, 0.02), glass, phones)
 
 
+## Uma chamada para as duas fontes. A malha já reserva o volume da
+## parábola, inclusive quando o emissor no piso sai do campo da lente.
+func _fountains() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scripts/ui/fight2d/cold_fountain.gdshader")
+	var mesh := QuadMesh.new()
+	var emitters := []
+	for n in (320 if level >= FightQuality.HIGH else 146):
+		emitters.append([Vector3.ZERO,Color.WHITE,0.0])
+	_fire = view._cluster(self,mesh,mat,emitters)
+	_fire.custom_aabb = AABB(Vector3(-2,-1,-9),Vector3(4,14,18))
+	_fire.position.x = portal + 4.0
+	_fire.visible = false
+
+
 func _build_lights() -> void:
 	_spot = SpotLight3D.new()
 	_spot.spot_range = 34.0
@@ -275,13 +292,42 @@ func _build_lights() -> void:
 	_fill = OmniLight3D.new()
 	_fill.omni_range = 19.0
 	_fill.omni_attenuation = 0.7
-	_fill.light_specular = 0.35
+	_fill.light_specular = 0.12
+	_fill.light_cull_mask = 2
 	_fill.light_color = Color("#FFF6EC")
 	add_child(_fill)
 	if level == FightQuality.PERFORMANCE:
 		return
+	if view.brain.production >= 2:
+		_fountains()
+	# Lentes dos refletores no portal. Halo aditivo com profundidade
+	# para que atletas e bandeiras possam passar à frente de cada luz.
+	_flare = view._lit(Color.WHITE)
+	_flare.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flare.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_flare.albedo_texture = FightView3D._halo()
+	_flare.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var bulbs := []
+	var cores := []
+	for sd: float in [-1.0,1.0]:
+		for k in 4:
+			var at := Vector3(portal+0.44, 1.8+k*3.05, sd*5.27)
+			bulbs.append([at, Color("#CCE7FF"),0.0])
+			cores.append([at,Color.WHITE,0.0])
+		for k in 4:
+			var at := Vector3(portal+0.44, 12.61, sd*(1.1+k*2.45))
+			bulbs.append([at, Color("#FFE8C9"),0.0])
+			cores.append([at, Color.WHITE,0.0])
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(6.4,6.4)
+	view._cluster(self,mesh,_flare,bulbs)
+	var bright := view._lit(Color.WHITE)
+	bright.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var lamp := QuadMesh.new()
+	lamp.size = Vector2(0.24,0.24)
+	view._cluster(self,lamp,bright,cores)
 	_beam_mat = ArenaSet.beam_material(Color.WHITE)
-	_beam_mat.set_shader_parameter("power", 0.16)
+	_beam_mat.set_shader_parameter("power", 0.33)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.12
 	cone.bottom_radius = 2.4
@@ -302,6 +348,7 @@ func dress(who: int, data: Dictionary) -> void:
 	var f: Fighter = data.f
 	var color := UIColors.CORNER_RED if who == 0 else UIColors.CORNER_BLUE
 	_wash.color = color.darkened(0.25)
+	_track.set_shader_parameter("corner", color.lightened(0.08))
 	if _face != null:
 		_face.queue_free()
 		_face = null
@@ -357,23 +404,30 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool) ->
 	var color := UIColors.CORNER_RED if _side == 0 else UIColors.CORNER_BLUE
 	_strips.albedo_color = color.lightened(0.18).lerp(Color.WHITE, 0.15 + beat * 0.45)
 	_door.albedo_color = color.lerp(Color.WHITE, 0.55) * (0.75 + 0.35 * beat)
+	_track.set_shader_parameter("chase", Vector4(_x,clock,beat,0))
+	if _fire != null:
+		_fire.visible = not still and lt > 0.25 and lt < 2.42
+		if _fire.visible:
+			_fire.material_override.set_shader_parameter("seconds",lt)
+	if _flare != null:
+		_flare.albedo_color = Color.WHITE * (0.70 + 0.30 * beat)
 	var chest := Vector3(_x, 4.4, 0)
 	var lamp := Vector3(_x + 11.0, 19.0, 5.0)
 	_spot.transform = Transform3D(Basis.looking_at(chest - lamp), lamp)
-	_spot.light_energy = 6.0
+	_spot.light_energy = 9.0
 	_back.position = Vector3(_x - 4.0, 7.4, -1.6)
-	_back.light_energy = 2.2 + 1.4 * beat
+	_back.light_energy = 3.4 + 1.1 * beat
 	# A luz que vai em cima da câmera, na altura do rosto: abre a órbita e tira a sombra do queixo.
-	_fill.position = Vector3(_x + 8.5, 8.6, 4.4)
-	_fill.light_energy = 3.4
+	_fill.position = Vector3(_x + 6.2, 8.4, 2.7)
+	_fill.light_energy = 4.2
 	_fans.set_shader_parameter("reaction", Vector2(cue.x, maxf(cue.y, 0.78)))
 	_fans.set_shader_parameter("star", Vector4(_x, 0, 0, 9.5))
 	_fans.set_shader_parameter("star_tint", color.lerp(Color.WHITE, 0.62) * (0.62 + 0.22 * beat))
 	if _mist != null:
 		_mist.set_shader_parameter("clock", clock)
-		var burst := smoothstep(0.35, 0.8, lt) * (1.0 - smoothstep(2.0 if champion else 1.5, 3.3, lt))
+		var burst := smoothstep(0.33, 0.72, lt) * (1.0 - smoothstep(2.0 if champion else 1.5, 3.3, lt))
 		_jets.set_shader_parameter("clock", clock)
-		_jets.set_shader_parameter("force", maxf(0.01, burst))
+		_jets.set_shader_parameter("force", maxf(0.01, burst * 0.66))
 		for j in _jet_nodes:
 			j.visible = burst > 0.02
 	for k in _beams.size():
@@ -415,11 +469,11 @@ func _plan(lt: float, h: float, aspect: float, wide_flag: bool) -> Array:
 		0:
 			return [Vector3(portal + 34.0 - age * 3.2, 13.5 - age * 2.2, 2.4) + sway, Vector3(portal, 6.6 - age * 0.5, 0), 48.0, fresh]
 		1:
-			var back := lerpf(12.5, 9.6, smoothstep(0.0, 2.2, age)) * narrow
-			return [Vector3(_x + back, h * 0.52, 2.0) + sway, Vector3(_x, h * (0.60 if not wide_flag else 0.72), 0.1), 36.0, fresh]
+			var back := lerpf(11.2, 8.8, smoothstep(0.0, 2.2, age)) * narrow
+			return [Vector3(_x + back, h * 0.69, -0.72 + 0.71*age) + sway, Vector3(_x, h * (0.685 if not wide_flag else 0.74), 0.1), 36.0, fresh]
 		2:
 			return [Vector3(_x + 15.0 - age * 2.4, 19.0 - age * 1.1, 17.5 - age * 1.6) + sway, Vector3(_x + 1.4, h * 0.50, 0.0), 33.0 * narrow, fresh]
 		3:
-			return [Vector3(_x - 7.6 + age * 0.4, h * 1.02, 2.7) + sway, Vector3(_x + 9.0, h * 0.96, -1.6), 50.0, fresh]
+			return [Vector3(_x - 7.0 + age * 0.64, h * 1.16, 3.68) + sway, Vector3(_x + 7.0, h * 0.92, -0.08), 50.0, fresh]
 	var near := lerpf(8.4, 6.6, smoothstep(0.0, 2.0, age)) * narrow
-	return [Vector3(_x + near * 0.84, h * 0.84, near * 0.54) + sway * 0.6, Vector3(_x, h * (0.80 if not wide_flag else 0.88), 0), 34.0, fresh]
+	return [Vector3(_x + near * 0.84, h * 0.94, near * (0.65 - age * 0.18)) + sway * 0.6, Vector3(_x, h * (0.846 if not wide_flag else 0.892), 0), 34.0, fresh]

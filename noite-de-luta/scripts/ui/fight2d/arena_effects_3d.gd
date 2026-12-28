@@ -34,7 +34,11 @@ static func skin(mat: ShaderMaterial, r: Rig2D) -> void:
 	var leg := r.thigh_dmg if r.calf_dmg+r.thigh_dmg > 0.0 else r.leg_dmg
 	var lead := r.dir if r.lead() == "n" else -r.dir
 	var transfer := r.smear if AppSettings.injuries == 0 else 0.0
+	var swipe := r.wear.swipe if AppSettings.injuries == 0 else Vector4.ZERO
+	mat.set_shader_parameter("swipe", swipe)
+	mat.set_shader_parameter("swipe_age", r.wear.swipe_age)
 	mat.set_shader_parameter("face_marks",marks*level)
+	mat.set_shader_parameter("mature", r.wear.mature.min(marks) * level)
 	mat.set_shader_parameter("body_marks",Vector4(r.body_dmg,leg,r.calf_dmg,r.guard_load)*level)
 	var phase := 0.0 if AppSettings.reduce_motion else r.sweat_phase
 	mat.set_shader_parameter("wet",Vector4(r.sheen,phase,transfer,edema(r)))
@@ -95,7 +99,7 @@ func setup(parent: Node) -> void:
 	var stain := ShaderMaterial.new()
 	stain.shader = preload("res://scripts/ui/fight2d/stain_3d.gdshader")
 	stain.render_priority = 4
-	_floor = _batch(parent,plane,stain,FLOOR_LIMIT)
+	_floor = _batch(parent,plane,stain,FLOOR_LIMIT * 2)
 	var gum := TorusMesh.new()
 	gum.inner_radius = 0.091
 	gum.outer_radius = 0.19
@@ -208,7 +212,7 @@ func _rebound(index: int, spot: Transform3D, age: float, variation: float, force
 
 func _marks(stains: Array) -> void:
 	var count := mini(stains.size(),FLOOR_LIMIT) if AppSettings.injuries == 0 else 0
-	_floor.visible_instance_count = count
+	var total := count
 	var beads := _red.visible_instance_count
 	for i in count:
 		var m: Dictionary = stains[i]
@@ -227,6 +231,19 @@ func _marks(stains: Array) -> void:
 			beads = _rebound(beads,spot,maxf(age,0.0),variation,force)
 		_floor.set_instance_transform(i,spot)
 		_floor.set_instance_color(i,Color(state.y,variation,state.w,1.0 if pool else 0.75 * force))
+		if m.has("pull"):
+			var path := Vector2(m.pull)
+			if path.length_squared() < .0004:
+				continue
+			var along := path.length() * 1.28
+			var across := 2.65 * minf(.178, float(m.w) * 1.31)
+			var axis := Basis(Vector3.UP,path.angle()).scaled_local(Vector3(along,1,across))
+			var at := center + Vector3(path.x,.002,-path.y) * .5
+			_floor.set_instance_transform(total, Transform3D(axis,at))
+			# A faixa vazia entre a gota e a poça identifica o arrasto.
+			_floor.set_instance_color(total,Color(state.y,variation,clampf(float(m.w)*13.,.3,1.),.83))
+			total += 1
+	_floor.visible_instance_count = total
 	_red.visible_instance_count = beads
 
 
