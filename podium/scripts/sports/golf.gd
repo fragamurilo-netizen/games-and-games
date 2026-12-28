@@ -1292,8 +1292,34 @@ func _rival_next() -> void:
 	_rival_go(q2)
 
 
-func _skill(i: int) -> float:
-	return clampf((power(i) - 0.35) / 0.65, 0.0, 1.0)
+func _skill(i: int, parte := "") -> float:
+	var x := power(i)
+	if parte != "":
+		# cada um joga com o que tem: quem bate longe pode ser fraco no green, e a mão pesa quando o buraco vale o torneio
+		x += Atributos.v(people[i], parte) - float(people[i]["forca"])
+		x -= 0.16 * _nervos(i)
+	return clampf((x - 0.35) / 0.65, 0.0, 1.0)
+
+
+var _minds := {}
+
+
+func _nervos(i: int) -> float:
+	if not _minds.has(i):
+		_minds[i] = Mente.new(people[i], dif, int(rng.seed) + i)
+	var mt: Mente = _minds[i]
+	var melhor := 999
+	var meu := 0
+	for k in card.size():
+		var s := 0
+		for v in card[k]:
+			s += int(v)
+		melhor = mini(melhor, s)
+		if k == i:
+			meu = s
+	var jogados := (card[i] as Array).size() if i < card.size() else 0
+	mt.stress = Mente.pressure(float(meu - melhor), 1.0 - float(jogados + 1) / 4.0, jogados >= 2)
+	return mt.nerves()
 
 
 ## Um rival dá uma tacada: escolhe como o robô, erra conforme a força dele, e a bola voa em cena.
@@ -1306,7 +1332,8 @@ func _rival_go(q: Dictionary) -> void:
 	var li := _surface(p.x, p.z)
 	if li in ["agua", "ob"]:
 		li = "rough"
-	var sk := _skill(i)
+	var dq := Vector2(flag.x - p.x, flag.z - p.z).length()
+	var sk := _skill(i, "putt" if li == "green" else ("curto" if dq < 45.0 else ("distancia" if int(q["n"]) == 0 else "ferros")))
 	var swing := 1.0 + 0.052 * athlete_plan(i)
 	var pl := _plan(p, li, 0.55 + 0.4 * sk, swing)
 	var bl: Dictionary

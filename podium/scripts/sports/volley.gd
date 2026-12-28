@@ -2127,7 +2127,7 @@ func _guide(_dt: float) -> void:
 			if s == 0:
 				sp = _chase_speed(Vector3(g.x - m.p.x, 0, g.z - m.p.z), Ctl.dir)
 			else:
-				sp *= lerpf(0.80, 1.05, lv())
+				sp *= minf(1.0, lerpf(0.80, 1.05, lv()))
 				if tb < lerpf(0.26, 0.10, lv()):
 					sp = 0.6
 			m.go(g, sp)

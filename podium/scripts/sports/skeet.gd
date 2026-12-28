@@ -3,6 +3,7 @@ extends Sport
 ## Classificação encurtada: 16 pratos em cinco estações (1, 3, 4, 5 e 7), com simples da casa alta, da baixa e duplas.
 ## Os quatro melhores vão à final: duplas na estação 4, e o pior sai a cada rodada, até sobrar o campeão.
 ## O atirador escolhe onde esperar o prato, chama, o prato sai com atraso, e só então a arma sobe ao ombro.
+## Na fossa olímpica (p.tipo "fossa", campo em `Fossa`), a arma já espera no ombro, o prato foge do atirador e há dois cartuchos.
 ## Um cartucho por prato; é preciso atirar à frente do prato (o chumbo leva tempo para chegar).
 
 const RAD := 19.2
@@ -12,6 +13,10 @@ const EYE := 1.62
 const SHOT_V := 380.0
 const NAMES := {"H": "SIMPLES · CASA ALTA", "L": "SIMPLES · CASA BAIXA", "D": "DUPLA"}
 
+var fossa := false
+var eq := false                    # fossa por equipes mistas: um homem e uma mulher por país, os pontos se somam
+var minds: Array = []              # cabeça de cada um: nível, frieza e pressão do momento
+var vagas := 4                     # quantos passam à final
 var calls: Array = []              # [estação, tipo]
 var ci := 0
 var total := 16
@@ -42,6 +47,7 @@ var fx: GPUParticles3D
 var fin_round := 0
 var fin_seq: Array = []            # ordem da rodada: [atirador, dupla]
 var fin_k := 0
+var fin_tiro := 0                  # fossa: pratos do jogador na final
 var doubles := 2
 var actor := -1
 var rv := {}                       # rival em cena: tempos e mira
@@ -49,6 +55,7 @@ var ump: Athlete
 var ump_st := {}
 var tela: Dictionary = {}
 var say_miss := ""
+var par_ok := 0                    # equipe mista: pratos quebrados pelo par
 var pad_lbl: Array = []
 var bot_see := 0.0
 
@@ -57,6 +64,13 @@ func _setup() -> void:
 	cam.locked = true
 	hype_base = 0.12
 	intro_len = 5.0
+	fossa = str(ev["p"].get("tipo", "")) == "fossa"
+	eq = bool(ev["p"].get("eq", false))
+	for i in people.size():
+		minds.append(Mente.new(people[i], dif, int(rng.seed) + i))
+	if fossa:
+		_setup_fossa()
+		return
 	var short := int(Save.opt("dur")) == 0
 	for s: int in ([1, 4, 7] if short else [1, 3, 4, 5, 7]):
 		calls.append([s, "H"])
@@ -86,8 +100,36 @@ func _setup() -> void:
 	_place()
 
 
+func _setup_fossa() -> void:
+	var voltas := [2, 3, 5][clampi(int(Save.opt("dur")), 0, 2)] as int
+	if eq:
+		voltas = maxi(2, voltas - 1)
+	for v in voltas:
+		for k in 5:
+			calls.append([k + 1, "F"])
+	total = calls.size() * (2 if eq else 1)
+	vagas = mini(4 if eq else 8, people.size() - 1)
+	for i in people.size():
+		pts.append(0)
+		fpts.append(0)
+	tela = Fossa.campo(self, "FOSSA OLÍMPICA · JOGOS MUNDIAIS 2028")
+	for i in ath.size():
+		var g := Gear.gun("skeet")
+		ath[i].add_child(g)
+		guns.append(g)
+		Protecao.tiro(ath[i], true, Person.col(str(people[i]["pais"]), 0))
+	fx = Fx.burst(self, "prato", 40)
+	ump = Cast.make(PropsLutas.ref_person(int(rng.seed % 97)), "arbitro")
+	add_child(ump)
+	ump_st = PropsLutas.ref_new(ump, Vector3.ZERO)
+	station = 1
+	_place()
+
+
 ## Estação i (1 a 8). 1 a 7 no arco, da casa alta para a baixa; 8 no meio da linha de base.
 func _station(i: int) -> Vector3:
+	if fossa:
+		return Fossa.posto(i)
 	if i >= 8:
 		return Vector3(0, 0, CH)
 	var a := deg_to_rad(-73.4 + (i - 1) * 24.467)
@@ -300,6 +342,10 @@ func _place() -> void:
 		back = Vector3(0, 0, 1)
 		side = Vector3(signf(p.x), 0, 0) * -1.0
 	base = atan2(-p.x, -p.z)
+	if fossa:
+		base = PI
+		back = Vector3(0, 0, 1)
+		side = Vector3.RIGHT
 	var who := actor if final_on and actor >= 0 else me
 	var k := 0
 	for i in ath.size():
@@ -310,10 +356,16 @@ func _place() -> void:
 			a.rotation.y = base
 		else:
 			a.position = p + back * (4.6 + (k % 2) * 0.9) + side * (2.6 + k * 1.0)
+			if fossa:
+				# o esquadrão ocupa os outros postos; o resto espera no caminho de volta
+				var n := k + 1 if k + 1 < station else k + 2
+				a.position = Fossa.posto(n) if n <= 5 else Vector3(-7.0 + (k - 4) * 1.4, 0, Fossa.RECUO + 4.6)
 			a.rotation.y = base - 0.25
 			_rig(a, guns[i], 0.3, 0.0, 0.0)
 			k += 1
 	ump.position = p + back * 2.6 - side * 0.4 if station in [1, 7] else p + back * 0.9 + side * 2.7
+	if fossa:
+		ump.position = Vector3(-8.8, 0, Fossa.RECUO + 2.4)
 	ump.rotation.y = base
 	for i in pad_lbl.size():
 		(pad_lbl[i] as Label3D).modulate = Hud.GOLD if i + 1 == station else Color("#fff4c8")
@@ -353,7 +405,7 @@ func _intro_cam(u: float) -> void:
 
 func _play() -> void:
 	cam.tele = 1.0
-	hud.say("CLASSIFICAÇÃO", "%d pratos · os 4 melhores vão à final" % total, Hud.GOLD, 2.4)
+	hud.say("CLASSIFICAÇÃO", "%d pratos%s · passam %s" % [total, " por equipe" if eq else "", str(vagas) if vagas != 4 else "os 4 melhores"], Hud.GOLD, 2.4)
 	_screen()
 	_start_call()
 
@@ -361,16 +413,16 @@ func _play() -> void:
 func _start_call() -> void:
 	if phase != "play":
 		return
-	var c: Array = calls[ci] if not final_on else [4, "D"]
+	var c: Array = calls[ci] if not final_on else ([4, "D"] if not fossa else [1 + (fin_tiro % 5), "F"])
 	if int(c[0]) != station:
 		station = int(c[0])
 		_place()
 		yaw = 0.0
-		pitch = 0.14
-		hud.say("ESTAÇÃO %d" % station, "", Hud.WHITE, 1.4)
+		pitch = 0.14 if not fossa else 0.0
+		hud.say(("ESTAÇÃO %d" if not fossa else "POSTO %d") % station, "", Hud.WHITE, 1.4)
 		cam.cut(A().position + Vector3(0, 2.2, 0) - _aim_dir() * 4.0, A().position + _aim_dir() * 20.0, 52)
 	typ = str(c[1])
-	shells = 2 if typ == "D" else 1
+	shells = 2 if typ in ["D", "F"] else 1
 	for q: Dictionary in clays:
 		(q["n"] as Node3D).queue_free()
 	clays = []
@@ -395,10 +447,17 @@ func _launch(k: int, d: float) -> void:
 	var n := b.node()
 	n.scale = Vector3.ONE * 1.9
 	add_child(n)
-	var v: Vector3 = v0[k]
-	v = v.rotated(Vector3.UP, rng.randf_range(-0.012, 0.012)) * rng.randf_range(0.985, 1.015)
-	clays.append({"n": n, "p": TRAP[k], "v": v, "d": d, "ok": 0, "k": k})
-	n.position = TRAP[k]
+	var v: Vector3
+	var de: Vector3
+	if fossa:
+		var q := Fossa.prato(station, k, rng)
+		de = q[0]
+		v = q[1]
+	else:
+		de = TRAP[k]
+		v = (v0[k] as Vector3).rotated(Vector3.UP, rng.randf_range(-0.012, 0.012)) * rng.randf_range(0.985, 1.015)
+	clays.append({"n": n, "p": de, "v": v, "d": d, "ok": 0, "k": k})
+	n.position = de
 	n.visible = false
 
 
@@ -421,7 +480,7 @@ func _fly(dt: float) -> int:
 		c["p"] = (c["p"] as Vector3) + (c["v"] as Vector3) * dt
 		n.position = c["p"]
 		n.rotation.y += dt * 22.0
-		if (c["p"] as Vector3).y < 0.1:
+		if (c["p"] as Vector3).y < 0.1 and (c["v"] as Vector3).y < 0.0:
 			c["ok"] = -1
 			n.visible = false
 		else:
@@ -449,31 +508,34 @@ func _tick(dt: float) -> void:
 	yaw = clampf(yaw - Ctl.aim.x * k, -2.4, 2.4)
 	pitch = clampf(pitch - Ctl.aim.y * k, -0.05, 1.35)
 	a.rotation.y = base + yaw
-	var up := Ctl.held("l") or Ctl.held("b")
+	var up := Ctl.held("l") or Ctl.held("b") or fossa and st != "pausa"
 	mount = move_toward(mount, 1.0 if up else 0.0, dt * (3.6 if up else 3.0))
 	_rig(a, guns[me], pitch, mount, recoil)
 	match st:
 		"pronto":
 			if st_t > 0.4 and (Ctl.hit("a") or Ctl.hit("r") or st_t > 12.0):
-				if mount > 0.15:
+				if mount > 0.15 and not fossa:
 					hud.pop("BAIXE A ARMA PARA CHAMAR", Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.62), 0.9)
 				else:
 					st = "chamou"
 					st_t = 0.0
 					Sfx.play("bipe", 0.5)
 					delay = rng.randf_range(0.25, byd(1.4, 2.2, 3.0))
-					if typ != "L":
+					if fossa:
+						delay = 0.10                   # o microfone solta o prato no chamado
+						_launch(rng.randi_range(-1, 1), delay)
+					elif typ != "L":
 						_launch(0, delay)
-					if typ != "H":
+					if typ != "H" and not fossa:
 						_launch(1, delay)
-					slow = byd(0.7, 0.85, 1.0)
+					slow = byd(0.7, 0.85, 1.0) * (0.8 if fossa else 1.0)
 		"chamou", "voa":
 			var live := _fly(dt)
 			if st == "chamou":
 				if _seen():
 					st = "voa"
 					st_t = 0.0
-				elif mount > 0.3:
+				elif mount > 0.3 and not fossa:
 					_gun_up()
 					return
 			if st == "voa" and (Ctl.hit("a") or Ctl.hit("r")) and shells > 0 and recoil < 0.5:
@@ -491,7 +553,7 @@ func _tick(dt: float) -> void:
 
 ## Nas estações 1 e 7 o atirador fica colado na casa: a câmera encosta no ombro em vez de entrar na parede.
 func _clear(c: Vector3, e: Vector3) -> Vector3:
-	for k in 2:
+	for k in (2 if not fossa else 0):
 		var hx: float = TRAP[k].x
 		var x0 := minf(hx, hx + signf(hx) * 2.7) - 0.9
 		var x1 := maxf(hx, hx + signf(hx) * 2.7) + 0.9
@@ -537,6 +599,8 @@ func _blast() -> void:
 			continue
 		var to := (c["p"] as Vector3) - e
 		var lead := (to + (c["v"] as Vector3) * (to.length() / SHOT_V) * byd(0.6, 1.0, 1.0)).normalized()
+		if fossa:
+			set_meta("dist", to.length())
 		var ang := f.angle_to(lead)
 		if ang < best_a:
 			best_a = ang
@@ -544,7 +608,9 @@ func _blast() -> void:
 			best_lead = lead
 	if best_c.is_empty():
 		return
-	if best_a < deg_to_rad(byd(3.3, 2.5, 2.0)) * Sport.ease_k():
+	# o cone de chumbo abre com a distância, mas o prato longe leva menos bagos
+	var cone := byd(3.3, 2.5, 2.0) * (1.0 if not fossa else 0.80 * clampf(1.25 - float(get_meta("dist", 30.0)) / 130.0, 0.6, 1.1))
+	if best_a < deg_to_rad(cone) * Sport.ease_k():
 		_break(best_c)
 		broke += 1
 	else:
@@ -571,6 +637,13 @@ func _end_call() -> void:
 	shot_n += n
 	if fault:
 		broke = 0
+	if eq:
+		# o par atira logo depois, do posto ao lado
+		var b2 := 1 if rng.randf() < _chance(me, false) else 0
+		par_ok += b2
+		broke += b2
+		n = 2
+		shot_n += 1
 	if broke == n:
 		cheer(0.5 if n == 2 else 0.35)
 	else:
@@ -578,6 +651,10 @@ func _end_call() -> void:
 	hud.pop((["PERDIDO", "QUEBROU!"] if n == 1 else ["NENHUM", "UM PRATO", "DOIS PRATOS!"])[broke], [Hud.CORAL, Hud.WHITE if n == 2 else Hud.GOLD, Hud.GOLD][broke], Vector2(hud.W * 0.5, hud.H * 0.35), 1.4)
 	note("resultado %d de %d" % [broke, n])
 	Reage.leve(A(), 0.85 if broke == n and n == 2 else (0.35 if broke == n else (0.0 if broke > 0 else -0.7)))
+	if final_on and fossa:
+		fpts[me] += broke
+		_fossa_final()
+		return
 	if final_on:
 		fpts[me] += broke
 		_screen()
@@ -598,8 +675,11 @@ func _end_call() -> void:
 
 ## Chance de um rival quebrar um prato: a força dele, com as duplas e as estações do meio mais difíceis.
 func _chance(i: int, second: bool) -> float:
-	var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
-	var m := lerpf(0.72, 0.96, u)
+	# o nível da cabeça decide; a pressão do momento tira de quem não tem frieza
+	var mt: Mente = minds[i] if i < minds.size() else Mente.new(people[i])
+	var m := lerpf(0.70, 0.98, mt.level) - 0.14 * mt.nerves()
+	if fossa:
+		return clampf(m - 0.02 + 0.10 * (Atributos.k(people[i], "rapidez", 0.2) - 1.0), 0.3, 0.99)
 	# A varredura longa cobre o prato cruzado nas estações centrais,
 	# mas demora a inverter a espingarda no segundo prato da dupla.
 	var sweep := athlete_plan(i)
@@ -616,7 +696,12 @@ func _chance(i: int, second: bool) -> float:
 
 func _rival_hits(i: int, tp: String) -> int:
 	var c := 0
-	for k in (2 if tp == "D" else 1):
+	var lider := 0
+	for v: int in (fpts if final_on else pts):
+		lider = maxi(lider, v)
+	var falta := 1.0 - float(ci) / maxf(1.0, calls.size()) if not final_on else float(alive.size() - 1) / vagas
+	(minds[i] as Mente).stress = Mente.pressure(float((fpts if final_on else pts)[i] - lider), falta, final_on)
+	for k in (2 if tp == "D" or eq else 1):
 		c += 1 if rng.randf() < _chance(i, k == 1) else 0
 	return c
 
@@ -625,23 +710,65 @@ func _rival_hits(i: int, tp: String) -> int:
 
 func _cut() -> void:
 	var order := _rank(pts)
-	alive = order.slice(0, 4)
+	alive = order.slice(0, vagas)
 	if not me in alive:
 		hud.say("FORA DA FINAL", "%dº na classificação com %d pratos" % [order.find(me) + 1, pts[me]], Hud.CORAL, 2.6)
 		Sfx.aww(0.6)
 		# a final acontece sem o jogador
-		while alive.size() > 1:
-			for i: int in alive:
-				for d in doubles:
-					fpts[i] += _rival_hits(i, "D")
-			_drop(_worst())
+		_resto_final()
 		finish(standings(true), 2.6)
 		return
 	final_on = true
+	if fossa:
+		hud.say("FINAL", "%d na linha · sai o pior depois de 5 pratos e a cada 3" % alive.size(), Hud.GOLD, 2.8)
+		cheer(0.7)
+		fin_round = 1
+		fin_tiro = 0
+		after(2.8, _start_call)
+		return
 	hud.say("FINAL", "Duplas na estação 4 · o pior sai a cada rodada", Hud.GOLD, 2.8)
 	cheer(0.7)
 	fin_round = 0
 	after(2.8, _fin_round)
+
+
+## A final segue sem o jogador.
+func _resto_final() -> void:
+	while alive.size() > 1:
+		for i: int in alive:
+			for d in (doubles if not fossa else 3):
+				fpts[i] += _rival_hits(i, "D" if not fossa else "F")
+		_drop(_worst())
+
+
+## Fossa: todos atiram o mesmo prato da série; depois de 5 e a cada 3, o pior sai.
+func _fossa_final() -> void:
+	for i: int in alive:
+		if i != me:
+			fpts[i] += _rival_hits(i, "F")
+	fin_tiro += 1
+	_screen()
+	var corte := fin_tiro >= 5 and (fin_tiro - 5) % 3 == 0
+	if not corte:
+		after(1.1, _start_call)
+		return
+	var w := _worst()
+	_drop(w)
+	_screen()
+	fin_round += 1
+	var lugar := alive.size() + 1
+	if w == me:
+		hud.say("ELIMINADO", "%dº lugar" % lugar, Hud.CORAL, 2.4)
+		Sfx.aww(0.6)
+		_resto_final()
+		finish(standings(true), 2.4)
+	elif alive.size() <= 1:
+		cheer(1.0)
+		finish(standings(true), 1.6)
+	else:
+		_place()
+		hud.say("%s ELIMINADO" % str(people[w].get("time", people[w]["sobrenome"])).to_upper(), "%dº lugar · restam %d" % [lugar, alive.size()], Hud.WHITE, 1.8)
+		after(1.9, _start_call)
 
 
 func _rank(v: Array) -> Array:
@@ -691,11 +818,7 @@ func _fin_next() -> void:
 		if w == me:
 			hud.say("ELIMINADO", "%dº lugar" % (alive.size() + 1), Hud.CORAL, 2.4)
 			Sfx.aww(0.6)
-			while alive.size() > 1:
-				for i: int in alive:
-					for d in doubles:
-						fpts[i] += _rival_hits(i, "D")
-				_drop(_worst())
+			_resto_final()
 			finish(standings(true), 2.4)
 		elif alive.size() <= 1:
 			cheer(1.0)
@@ -818,7 +941,10 @@ func _hud(h: Hud) -> void:
 	if final_on:
 		h.clock("R%d" % maxi(fin_round, 1), "FINAL · %d NA DISPUTA" % alive.size())
 	else:
-		h.clock("%d/%d" % [mini(shot_n + (2 if typ == "D" else 1), total), total], "PRATO")
+		h.clock("%d/%d" % [mini(shot_n + (2 if typ == "D" or eq else 1), total), total], "PRATO")
+	if fossa:
+		_hud_fossa(h)
+		return
 	# mapa do campo: casas, estações e onde está o atirador
 	var mc := Vector2(h.W - 150, 250)
 	h.slab(Rect2(mc.x - 110, mc.y - 62, 220, 150), Color(Hud.NAVY, 0.88), 12)
@@ -853,6 +979,24 @@ func _hud(h: Hud) -> void:
 			h.hint("Segure {l} para subir a arma  ·  {mouse} mira à frente do prato  ·  {a} atira (um cartucho por prato)", h.H - 50, 22)
 
 
+func _hud_fossa(h: Hud) -> void:
+	for i in range(1, 6):
+		h.draw_circle(Vector2(h.W - 230 + i * 34, 250), 11 if i == station else 7, Hud.GOLD if i == station else Color(1, 1, 1, 0.5), true, -1, true)
+	h.text(Vector2(h.W - 128, 284), "POSTO %d" % station, 20, Hud.WHITE, "texto_forte", 0, 5)
+	if eq:
+		h.text(Vector2(h.W - 128, 316), "SEU PAR QUEBROU %d" % par_ok, 18, Hud.TEAL, "texto_forte", 0, 5)
+	var c := h.size * 0.5
+	h.draw_arc(c, 26, 0, TAU, 40, Color.WHITE, 3, true)
+	h.draw_circle(c, 4, Hud.CORAL, true, -1, true)
+	for i in 2:
+		h.draw_circle(Vector2(h.W - 148 + i * 40, 356), 13, Hud.GOLD if i < shells else Color(1, 1, 1, 0.2), true, -1, true)
+	match st:
+		"pronto":
+			h.hint("{mouse} aponta para a marca do fosso  ·  {a} chama: o prato sai na hora", h.H - 50, 24)
+		"chamou", "voa":
+			h.hint("Siga o prato, passe um pouco à frente e {a} atira  ·  dois cartuchos", h.H - 50, 24)
+
+
 func _bot(_dt: float) -> void:
 	Ctl.bot_btn = {}
 	Ctl.bot_aim = Vector2.ZERO
@@ -861,6 +1005,10 @@ func _bot(_dt: float) -> void:
 	var e0 := A().position + Vector3(0, EYE, 0)
 	if st == "pronto":
 		# ponto de espera: a um terço do caminho entre a casa e o cruzamento
+		if fossa:
+			Ctl.bot_aim = Vector2(clampf(yaw, -0.06, 0.06), clampf(pitch + 0.02, -0.06, 0.06))
+			Ctl.bot_btn["a"] = st_t > 0.9 and int(t * 10) % 3 == 0
+			return
 		var k := 1 if typ == "L" else 0
 		var hp: Vector3 = (TRAP[k] as Vector3).lerp(Vector3(0, 4.57, 0), 0.45) - e0
 		var ey := wrapf(atan2(hp.x, hp.z) - base - yaw, -PI, PI)
@@ -879,7 +1027,9 @@ func _bot(_dt: float) -> void:
 	for c: Dictionary in clays:
 		if c["ok"] == 0 and float(c["d"]) <= 0.0:
 			if not c.has("bot"):
-				c["bot"] = [rng.randf_range(0.45, 1.5), Vector2(rng.randfn(0, 0.013), rng.randfn(0, 0.013))]
+				if fossa:
+					bot_see = minf(bot_see, 0.23)
+				c["bot"] = [rng.randf_range(0.35, 1.6), Vector2(rng.randfn(0, 0.017), rng.randfn(0, 0.017))]
 			var to: Vector3 = (c["p"] as Vector3) - e0
 			to += (c["v"] as Vector3) * (to.length() / SHOT_V * float(c["bot"][0]) + 0.05)
 			var y := wrapf(atan2(to.x, to.z) - base - yaw, -PI, PI)

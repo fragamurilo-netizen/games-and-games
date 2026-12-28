@@ -279,7 +279,7 @@
   "triatlo": ["triatlo", "triatlo_m"],
   "arco": ["arco", "arco_m"],
   "tiro": ["pistola", "pistola_f", "carabina", "carabina_m", "carabina50", "carabina50_f", "pistola25", "pistola25_f", "carabina_mx", "pistola_mx"],
-  "skeet": ["skeet", "skeet_f"],
+  "skeet": ["skeet", "skeet_f", "fossa", "fossa_f", "fossa_mx"],
   "golfe": ["golfe", "golfe_f"],
   "peso": ["peso_m", "peso_f"],
   "saltos": ["plataforma", "plataforma_f", "trampolim3", "trampolim3_m"],
