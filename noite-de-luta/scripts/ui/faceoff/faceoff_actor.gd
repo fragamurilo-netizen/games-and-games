@@ -121,10 +121,10 @@ func _arm(q: Dictionary, s: int, side: float, neck: Vector3, chest: Basis, swing
 	var to_hand := hand
 	match int(plan[0]):
 		Arm.FIST:
-			goal = neck + chest * Vector3(1.55, -0.10 + 0.03 * breath, side * 0.42)
+			goal = neck + chest * Vector3(1.05, -0.55 + 0.03 * breath, side * 0.62)
 			to_pole = chest * Vector3(-0.1, -1.0, side * 0.55)
 			to_hand = chest * Vector3(0.90, -0.12, side * 0.71)
-			open = 0.04
+			open = 0.0
 		Arm.POINT:
 			goal = shoulder + chest * Vector3(span * 0.97, 0.10, -side * 0.45)
 			to_pole = chest * Vector3(0.0, -1.0, side * 0.4)

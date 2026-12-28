@@ -3,6 +3,7 @@ extends PanelContainer
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
 const NightPoster := preload("res://scripts/ui/night_art/night_poster.gd")
+const FaceoffFilm := preload("res://scripts/ui/faceoff/faceoff_film.gd")
 const Editorial := preload("res://scripts/ui/event_type_kit.gd")
 ## Cartaz da noite no topo do evento (1.24.0), como a arte oficial de uma organização grande:
 ## fundo preto com a cor da casa vindo de baixo e faixas inclinadas, o logo (oficial no UFC
@@ -81,12 +82,12 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		if b.main_event:
 			main = b
 	var tall := UILayout.viewport.y >= 1200
-	var hero := NightHero.stage(w, ev, main, 400 if tall else 330, top, not lockup)
+	var hero := NightHero.stage(w, ev, main, 400 if tall else 330, top, not lockup, true)
 	Editorial.refine_stage(hero, ident)
 	FeaturedArt.opening_background(hero, w, ev, main)
 	v.add_child(hero)
 	v.add_child(Editorial.details(w, ev, ident))
-	v.add_child(_full(w, ev))
+	v.add_child(_full(w, ev, main))
 	add_child(v)
 
 ## O torneio tem a fase acima do duelo. Na liga asiática, o cinturão
@@ -133,20 +134,26 @@ func _house_bill(w: GameWorld, ev: FightEvent) -> void:
 		var fa := w.fighter(b.a)
 		var fb := w.fighter(b.b)
 		if fa != null and fb != null:
-			var stage := NightHero.stage(w, ev, b, 280, null, false)
+			var stage := NightHero.stage(w, ev, b, 280, null, false, true)
 			Editorial.refine_stage(stage, ident)
 			FeaturedArt.opening_background(stage, w, ev, b)
 			grid.add_child(stage)
 	grid.add_child(Editorial.details(w, ev, ident))
-	grid.add_child(_full(w, ev))
+	grid.add_child(_full(w, ev, fights.back() if not fights.is_empty() else null))
 	add_child(grid)
 
 
-## O cartaz em pé, inteiro, a um toque da página do evento.
-func _full(w: GameWorld, ev: FightEvent) -> Button:
-	var b := UIKit.button("Ver cartaz", "GhostButton", NightPoster.open.bind(w, ev), "star")
-	b.custom_minimum_size.y = UIKit.segment_height()
-	return b
+## O cartaz em pé e a encarada filmada, a um toque da página do evento.
+func _full(w: GameWorld, ev: FightEvent, main: Bout) -> Control:
+	var row := UIKit.hbox(UITokens.S2)
+	var buttons: Array = [UIKit.button("Ver cartaz", "GhostButton", NightPoster.open.bind(w, ev), "star")]
+	if FaceoffFilm.ready_for(w, main):
+		buttons.append(UIKit.button("Ver encarada", "GhostButton", FaceoffFilm.open.bind(w, ev, main), "play"))
+	for b: Button in buttons:
+		b.custom_minimum_size.y = UIKit.segment_height()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	return row
 
 
 func _type(value: String, px: int, ink: Color, center: bool = true) -> Label:

@@ -153,7 +153,7 @@ func _build_set(level: int) -> void:
 	_cam = Camera3D.new()
 	root.add_child(_cam)
 	var env := ArenaLight.environment(level, Color("#8FA6C8"), Color("#B9B6BE"))
-	env.ambient_light_energy = 0.26
+	env.ambient_light_energy = 0.40
 	env.tonemap_exposure = 1.08
 	_cam.environment = env
 	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
@@ -164,36 +164,28 @@ func _build_set(level: int) -> void:
 	floor_mat.roughness = 0.34
 	floor_mat.metallic = 0.25
 	var ground := PlaneMesh.new()
-	ground.size = Vector2(16, 9)
+	ground.size = Vector2(20, 10)
 	_mesh(root, ground, floor_mat, Vector3(0, 0, 0.5))
 	# Painel de LED com a arte própria da noite, a marca da casa e os nomes.
 	var wall := QuadMesh.new()
-	wall.size = Vector2(8.4, 3.6)
+	wall.size = Vector2(17.0, 5.0)
 	var led := StandardMaterial3D.new()
 	led.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	led.albedo_texture = _panel()
-	led.albedo_color = Color(0.62, 0.62, 0.62)
-	_mesh(root, wall, led, Vector3(0, 1.95, -2.3))
-	var frame_mat := StandardMaterial3D.new()
-	frame_mat.albedo_color = Color("#171A21")
-	frame_mat.metallic = 0.6
-	frame_mat.roughness = 0.4
-	for x: float in [-4.3, 4.3]:
-		var post := BoxMesh.new()
-		post.size = Vector3(0.18, 4.2, 0.18)
-		_mesh(root, post, frame_mat, Vector3(x, 2.1, -2.25))
+	led.albedo_color = Color(0.80, 0.80, 0.80)
+	_mesh(root, wall, led, Vector3(0, 2.55, -2.3))
 	var strip := StandardMaterial3D.new()
 	strip.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for i in 2:
 		var bar := BoxMesh.new()
-		bar.size = Vector3(4.2, 0.05, 0.05)
+		bar.size = Vector3(8.4, 0.05, 0.05)
 		var glow := strip.duplicate() as StandardMaterial3D
 		glow.albedo_color = (_plan.left if i == 0 else _plan.right) * 1.5
-		_mesh(root, bar, glow, Vector3(-2.1 if i == 0 else 2.1, 0.06, -2.15))
+		_mesh(root, bar, glow, Vector3(-4.2 if i == 0 else 4.2, 0.06, -2.15))
 	var key := DirectionalLight3D.new()
 	root.add_child(key)
 	key.light_color = Color("#FFF2E2")
-	key.light_energy = 1.35
+	key.light_energy = 1.75
 	key.look_at_from_position(Vector3(0.9, 3.2, 3.4), Vector3.ZERO)
 	Studio.key_light(key, level, 9.0)
 	for i in 2:
@@ -202,8 +194,8 @@ func _build_set(level: int) -> void:
 		root.add_child(rim)
 		var x := -2.6 if i == 0 else 2.6
 		rim.look_at_from_position(Vector3(x, 2.9, -1.7), Vector3(-x * 0.10, 1.35, 0))
-		rim.light_color = (_plan.left if i == 0 else _plan.right).lerp(Color.WHITE, 0.35)
-		rim.light_energy = 9.0
+		rim.light_color = (_plan.left if i == 0 else _plan.right).lerp(Color.WHITE, 0.55)
+		rim.light_energy = 5.0
 		rim.spot_range = 7.0
 		rim.spot_angle = 34.0
 	_flash = DirectionalLight3D.new()
@@ -222,7 +214,7 @@ func _mesh(root: Node3D, m: Mesh, mat: Material, at: Vector3) -> void:
 
 
 func _panel() -> Texture2D:
-	var px := Vector2(1344, 576)
+	var px := Vector2(1904, 560)
 	var vp := SubViewport.new()
 	vp.size = Vector2i(px)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -232,23 +224,32 @@ func _panel() -> Texture2D:
 	hold.size = px
 	vp.add_child(hold)
 	var plan := NightArt.mount(hold, _w, _ev, _bout)
+	# A silhueta da cidade apagaria o painel atrás dos dois.
+	plan.skyline = false
+	plan.number = ""
+	plan.belt = false
 	var ident := Promotions.identity(_w, _ev)
 	var logo := OrgMarks.logo(ident, true)
 	if logo == null:
 		logo = OrgLook.mark(OrgLook.of(ident), 256)
 	if logo != null:
-		for i in 5:
-			var mark := TextureRect.new()
-			mark.texture = logo
-			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			mark.position = Vector2(px.x * (0.02 + 0.20 * i), px.y * 0.10)
-			mark.size = Vector2(px.x * 0.15, px.y * 0.15)
-			hold.add_child(mark)
+		# Marca repetida como painel de entrevista. O miolo fica para os nomes.
+		for row in 4:
+			for i in 11:
+				if row in [1, 2] and i in [3, 4, 5, 6, 7]:
+					continue
+				var mark := TextureRect.new()
+				mark.texture = logo
+				mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				mark.position = Vector2(px.x * (0.014 + 0.0902 * i), px.y * (0.05 + 0.235 * row))
+				mark.size = Vector2(px.x * 0.068, px.y * 0.13)
+				mark.modulate.a = 0.85
+				hold.add_child(mark)
 	var face := Editorial.font("headline", ident)
 	for i in 2:
-		hold.add_child(Type.make((_pair[i] as Fighter).short_name(), face, Rect2(px.x * (0.04 if i == 0 else 0.60), px.y * 0.40, px.x * 0.36, px.y * 0.20), Color(1, 1, 1, 0.92)))
-	hold.add_child(Type.make(RealOrgs.title_of(_w, _ev, false), face, Rect2(px.x * 0.2, px.y * 0.68, px.x * 0.6, px.y * 0.08), plan.accent))
+		hold.add_child(Type.make((_pair[i] as Fighter).short_name(), face, Rect2(px.x * (0.30 if i == 0 else 0.53), px.y * 0.46, px.x * 0.17, px.y * 0.12), Color(1, 1, 1, 0.95)))
+	hold.add_child(Type.make(RealOrgs.title_of(_w, _ev, false), face, Rect2(px.x * 0.32, px.y * 0.385, px.x * 0.36, px.y * 0.05), plan.accent))
 	return vp.get_texture()
 
 
@@ -376,7 +377,7 @@ func _shoot(t: float) -> void:
 	var u := (t - float(CUTS[cut])) / ((float(CUTS[cut + 1]) if cut + 1 < CUTS.size() else LENGTH) - float(CUTS[cut]))
 	var ratio := size.x / maxf(1.0, size.y)
 	# Tela em pé enxerga menos para os lados: a câmera recua em vez de cortar alguém.
-	var back := maxf(1.0, 1.30 / ratio)
+	var back := maxf(1.0, 1.08 / ratio)
 	var ea: float = _cast[0].eye_y
 	var eb: float = _cast[1].eye_y
 	var mid := (ea + eb) * 0.5
@@ -395,11 +396,11 @@ func _shoot(t: float) -> void:
 		2:
 			# Por cima do ombro do azul, no rosto do vermelho.
 			from = Vector3(1.02, eb + 0.10, lerpf(1.00, 0.84, u))
-			to = Vector3(-_gap, ea - 0.07, 0.02)
+			to = Vector3(-_gap + 0.10 * (back - 1.0) * 3.0, ea - 0.07, 0.02)
 			fov = 25.0 * minf(back, 1.35)
 		3:
 			from = Vector3(-1.02, ea + 0.10, lerpf(1.00, 0.84, u))
-			to = Vector3(_gap, eb - 0.07, 0.02)
+			to = Vector3(_gap - 0.10 * (back - 1.0) * 3.0, eb - 0.07, 0.02)
 			fov = 25.0 * minf(back, 1.35)
 		4:
 			from = Vector3(lerpf(0.55, -0.35, u), 1.45, 3.1 * back)

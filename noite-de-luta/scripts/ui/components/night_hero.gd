@@ -1,6 +1,7 @@
 class_name NightHero
 extends RefCounted
 const NightArt := preload("res://scripts/ui/night_art/night_art.gd")
+const Figure := preload("res://scripts/ui/night_art/night_figure.gd")
 const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
 ## 3.36 (fase 1 do redesenho): o cartaz da noite como abertura de transmissão. Os dois da luta
 ## principal recortados, um de cada lado, virados um para o outro sobre a arena vermelha e azul;
@@ -84,8 +85,8 @@ static func body(w: GameWorld, ev: FightEvent, kicker: String, badge: String, ca
 ## O palco do cartaz no padrão da página de evento do ufc.com.br: os dois da luta principal grandes
 ## nas pontas, o nome do evento pequeno, os sobrenomes enormes empilhados com "vs", a data no
 ## formato 13.12.26 com a cidade. `header` vai no topo (selo,
-## logo); `show_name` põe o nome do evento acima dos sobrenomes.
-static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Control, show_name: bool) -> Control:
+## logo); `posed` troca o retrato pelo boneco 3D; `show_name` põe o nome do evento acima dos sobrenomes.
+static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Control, show_name: bool, posed := false) -> Control:
 	var full := int(h * 0.98)
 	var px := full
 	var plan := NightArt.of(w, ev, main)
@@ -103,7 +104,10 @@ static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 		for i in 2:
 			var f := fa if i == 0 else fb
 			px = int(full * NightArt.frame(plan, i == 1).x)
-			var bust := FightKit.cutout(w, f, px, i == 1, 0.96)
+			# Na página do evento os dois são os bonecos da luta, de perfil, como no cartaz.
+			var bust: Control = Figure.make(w, f, i == 1, Figure.Pose.STARE, 0.30, Vector2(px, px)) if posed else FightKit.cutout(w, f, px, i == 1, 0.96)
+			if posed:
+				bust.ink(Figure.Grade.CINEMA, plan.right if i == 1 else plan.left, plan.accent)
 			bust.anchor_top = 1.0
 			bust.anchor_bottom = 1.0
 			bust.offset_top = -px - h * 0.09
@@ -116,7 +120,8 @@ static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 				bust.anchor_right = 1.0
 				bust.offset_left = -px * 0.70
 				bust.offset_right = px * 0.30
-			NightArt.light(bust, plan, i == 1)
+			if not posed:
+				NightArt.light(bust, plan, i == 1)
 			st.add_child(bust)
 		# Sombra: o meio e o pé do cartaz escurecem para os nomes lerem bem por cima dos corpos.
 		st.add_child(_shade(h))

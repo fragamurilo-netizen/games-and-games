@@ -153,7 +153,7 @@ const SETTLE_TALL := 0.915
 const SETTLE_LOW := 0.850
 ## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
 const RHYTHM := 1.30
-const RHYTHM_DIP := 0.046
+const RHYTHM_DIP := 0.041
 const RHYTHM_LEAN := 0.11
 var _pulse := [0.0, 0.0]
 var _give := [0.0, 0.0]

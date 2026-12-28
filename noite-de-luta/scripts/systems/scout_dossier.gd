@@ -72,7 +72,7 @@ static func path(w: GameWorld, f: Fighter, est: Dictionary, years := 5) -> Array
 	var tops := [float(est.lo), float(est.mid), float(est.hi)]
 	for y in range(1, years + 1):
 		var at := age + y
-		var pull := 0.34 * Development.growth_k(at)
+		var pull := 0.17 * Development.growth_k(at)
 		var fall := maxf(0.0, float(at - peak - 3)) * 0.55
 		for i in 3:
 			line[i] = maxf(1.0, float(line[i]) + maxf(0.0, float(tops[i]) - float(line[i])) * clampf(pull, 0.0, 0.6) - fall)
