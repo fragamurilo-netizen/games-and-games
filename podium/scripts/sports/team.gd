@@ -305,15 +305,15 @@ func _venue() -> void:
 			Stage.sky(self, hora if hora != "sorteio" else CampoFutebol.hora(rng.seed), 35.0)
 			Stage.ground(self, "mato", Vector2(700, 700), Vector3(0, -0.06, 0))
 			if kind == "hoquei":
-				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 14, HL * 2 + 14), Vector3(0, -0.01, 0), {"col": Color("#2f7f4a"), "col2": Color("#2a7343")})
-				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 4, HL * 2 + 4), Vector3.ZERO, {"col": Color("#2560a8"), "col2": Color("#21579a")})
+				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 14, HL * 2 + 14), Vector3(0, -0.01, 0), Lugares.tons(ev, "f", Color("#2f7f4a"), Color("#2a7343")))
+				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 4, HL * 2 + 4), Vector3.ZERO, Lugares.tons(ev, "d", Color("#2560a8"), Color("#21579a")))
 			else:
 				# gramado gasto onde mais se pisa: as duas pequenas áreas e o círculo central
 				var relva := Stage.ground(self, "grama", Vector2(HW * 2 + 16, HL * 2 + 16), Vector3.ZERO, {"gasto": [Vector4(0, -HL + 1.7, 4.4, 2.5), Vector4(0, HL - 1.7, 4.4, 2.5), Vector4(0, 0, 1.7, 1.7), Vector4(0, -HL + 11.0, 1.3, 1.3), Vector4(0, HL - 11.0, 1.3, 1.3)]})
 				if kind == "futebol":
 					CampoFutebol.gramado(relva, rng.seed)
 					CampoFutebol.linhas(self, HW, HL)
-			var rows := 20 if kind == "futebol" else 14
+			var rows := Lugares.fileiras(ev, 20 if kind == "futebol" else 14)
 			var sx := HW + 9.0
 			var sz := HL + 10.0
 			Stage.stand(self, Vector3(sx, 0, -sz), Vector3(-sx, 0, -sz), rows, {"seed": 4})
@@ -337,15 +337,16 @@ func _venue() -> void:
 				Props.officials(self,Props.xf(Vector3(-HW-4.5,0,0),90),3.7,{"mon":2})
 				Props.camera_crew(self, Props.facing(Vector3(-HW-3.6,0,-HL*0.65), Vector3.ZERO),1.7)
 		"handebol":
-			Stage.sky(self, "interno", 40.0)
-			Stage.arena(self, HW + 3.5, HL + 4.0, 15, {"seat": Color("#2f6fd0"), "seat2": Color("#ff5a4e")})
-			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2 + 7, HL * 2 + 8), Vector3.ZERO, {"col": Color("#1d4a94"), "col2": Color("#1a4488"), "brilho": 0.7}))
-			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0), {"col": Color("#4d9ac8"), "col2": Color("#4892bf"), "brilho": 0.7}))
+			var ar_livre := Lugares.monta(self, HW + 3.5, HL + 4.0, 15, {"seat": Color("#2f6fd0"), "seat2": Color("#ff5a4e")})
+			var brilho := {"brilho": 0.2 if ar_livre else 0.7}
+			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2 + 7, HL * 2 + 8), Vector3.ZERO, Lugares.tons(ev, "f", Color("#1d4a94"), Color("#1a4488")).merged(brilho)))
+			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0), Lugares.tons(ev, "d", Color("#4d9ac8"), Color("#4892bf")).merged(brilho)))
 			QuadraBasquete.letreiro(self, HW, HL, 1.75, 1.0)
-			QuadraBasquete.luz_depois(self)
+			if not ar_livre:
+				QuadraBasquete.luz_depois(self)
 			mascotes_em(Vector3(HW + 1.9, 0, -HL - 1.9), Vector3(0, 0, -4))
 			for s: float in [-1.0, 1.0]:
-				Stage.patch(self, "lona", _half_disc(s, 6.0), 0.008, {"col": Color("#d8893a"), "col2": Color("#cf8236"), "brilho": 0.7})
+				Stage.patch(self, "lona", _half_disc(s, 6.0), 0.008, Lugares.tons(ev, "p", Color("#d8893a"), Color("#cf8236")).merged(brilho))
 		"polo":
 			water = Venues.pool(self, HW * 2 + 6.0, HL * 2 + 5.0, 2.4, {"rows": 13, "agua": {"causticas": 0.6, "mexida": 0.45}})
 			water.sozinha = false

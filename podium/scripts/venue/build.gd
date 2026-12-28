@@ -32,6 +32,12 @@ var _nt := 0
 var _m := 1                         # classe de material em uso
 var _ax := 0                        # direção do veio (0 qualquer, 1 x, 2 y, 3 z da malha)
 var _e := 0.0                       # 1 nos vértices de quina (desgaste)
+# Para a sombra de estruturas grandes: cada caixa e cada trecho de tubo guarda só a caixa que o envolve, e os vértices
+# dessas peças (e das miudezas) ficam de fora da malha de sombra. O resto entra como está.
+var _blocos: Array[Transform3D] = []
+var _fora := PackedInt32Array()     # pares [do vértice, até o vértice)
+const SOMBRA_SIMPLES := 18000       # vértices a partir dos quais a peça ganha malha de sombra própria
+const SOMBRA_FINA := 0.05           # peça mais fina que isto não faz sombra que se veja a dezenas de metros
 
 static var _mat: ShaderMaterial
 static var _glass: ShaderMaterial
@@ -248,6 +254,8 @@ func box(c: Vector3, s: Vector3, r := Basis.IDENTITY, ch := -1.0) -> Build:
 	var ld := Vector3.ZERO
 	ld[la] = 1.0
 	_grain(r * ld)
+	var de := _n
+	_bloco(Transform3D(r * Basis.from_scale(s), c), s.x + s.y + s.z - minf(s.x, minf(s.y, s.z)) - s[la])
 	var hi := Vector3(h.x - ch, h.y - ch, h.z - ch)
 	for ax in 3:
 		for sg: float in [1.0, -1.0]:
@@ -293,6 +301,7 @@ func box(c: Vector3, s: Vector3, r := Basis.IDENTITY, ch := -1.0) -> Build:
 					_trin(c + r * (sgn * Vector3(h.x, hi.y, hi.z)), r * Vector3(sx, 0, 0), c + r * (sgn * Vector3(hi.x, h.y, hi.z)), r * Vector3(0, sy, 0),
 						c + r * (sgn * Vector3(hi.x, hi.y, h.z)), r * Vector3(0, 0, sz))
 		_e = 0.0
+	_tira(de)
 	_ax = 0
 	return self
 
@@ -307,6 +316,8 @@ func rbox(c: Vector3, s: Vector3, rad: float, r := Basis.IDENTITY, n := 2) -> Bu
 	var ld := Vector3.ZERO
 	ld[la] = 1.0
 	_grain(r * ld)
+	var de := _n
+	_bloco(Transform3D(r * Basis.from_scale(s), c), s.x + s.y + s.z - minf(s.x, minf(s.y, s.z)) - s[la])
 	var inner := h - Vector3(rad, rad, rad)
 	for ax in 3:
 		var a1 := (ax + 1) % 3
@@ -342,6 +353,7 @@ func rbox(c: Vector3, s: Vector3, rad: float, r := Basis.IDENTITY, n := 2) -> Bu
 					_trin(c + r * (A[0] as Vector3), r * (A[1] as Vector3), c + r * (B[0] as Vector3), r * (B[1] as Vector3), c + r * (C[0] as Vector3), r * (C[1] as Vector3))
 					_trin(c + r * (A[0] as Vector3), r * (A[1] as Vector3), c + r * (C[0] as Vector3), r * (C[1] as Vector3), c + r * (D[0] as Vector3), r * (D[1] as Vector3))
 	_e = 0.0
+	_tira(de)
 	_ax = 0
 	return self
 
@@ -352,9 +364,18 @@ func tube(pts: Array, r: Variant, segs := 8, closed := false, bend := 0.0) -> Bu
 	var P: Array = []
 	var Rr: Array = []
 	var m := pts.size()
+	var de := _n
 	for i in m:
 		P.append(pts[i] as Vector3)
 		Rr.append(float(r[i]) if r is Array else float(r))
+	for i in (m if closed else m - 1):
+		var a: Vector3 = P[i]
+		var b: Vector3 = P[(i + 1) % m]
+		var g := float(Rr[i]) + float(Rr[(i + 1) % m])
+		if g >= SOMBRA_FINA and a.distance_squared_to(b) > 0.0001:
+			var z := (b - a).normalized()
+			var lado := z.cross(Vector3.UP if absf(z.y) < 0.9 else Vector3.RIGHT).normalized()
+			_bloco(Transform3D(Basis(lado * g * 0.9, z.cross(lado) * g * 0.9, b - a), (a + b) * 0.5), g)
 	var rmax := 0.0
 	for x: float in Rr:
 		rmax = maxf(rmax, x)
@@ -452,8 +473,22 @@ func tube(pts: Array, r: Variant, segs := 8, closed := false, bend := 0.0) -> Bu
 					tri(c, p2, p)
 				else:
 					tri(c, p, p2)
+	_tira(de)
 	_ax = 0
 	return self
+
+
+## Caixa que faz a sombra da peça; `g` é a segunda menor medida. Vidro deixa a luz passar.
+func _bloco(t: Transform3D, g: float) -> void:
+	if g >= SOMBRA_FINA and _m != 13 and _m != 14:
+		_blocos.append(xf * t)
+
+
+## Os vértices de `de` até aqui não entram na malha de sombra.
+func _tira(de: int) -> void:
+	if _n > de:
+		_fora.append(de)
+		_fora.append(_n)
 
 
 func cyl(a: Vector3, b: Vector3, r: float, segs := 14) -> Build:
@@ -477,6 +512,7 @@ func lathe(c: Vector3, prof: Array, segs := 20, scl := Vector3.ONE) -> Build:
 	for pr: Array in prof:
 		rmx = maxf(rmx, float(pr[0]) * maxf(scl.x, scl.z))
 	segs = segs_for(rmx, segs)
+	var de := _n
 	var sn: Array = []
 	for i in m - 1:
 		sn.append(Vector2(float(prof[i + 1][1]) - float(prof[i][1]), float(prof[i][0]) - float(prof[i + 1][0])).normalized())
@@ -500,6 +536,8 @@ func lathe(c: Vector3, prof: Array, segs := 20, scl := Vector3.ONE) -> Build:
 			var nr := [d0 * na.x + Vector3.UP * na.y, d1 * na.x + Vector3.UP * na.y, d1 * nb.x + Vector3.UP * nb.y, d0 * nb.x + Vector3.UP * nb.y]
 			for q: int in [0, 1, 2, 0, 2, 3]:
 				_v(c + (p[q] as Vector3) * scl, (nr[q] as Vector3) / scl)
+	if rmx < SOMBRA_FINA:
+		_tira(de)
 	return self
 
 
@@ -708,4 +746,87 @@ func node(mat: Material = null, shadow := true) -> MeshInstance3D:
 		mi.material_override = mat if mat != null else material()
 	if not shadow:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif _n >= SOMBRA_SIMPLES and mi.get_aabb().get_longest_axis_size() > 9.0:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var s := MeshInstance3D.new()
+		s.name = "Sombra"
+		s.mesh = _malha_sombra(mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+		s.material_override = _mat_sombra()
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		mi.add_child(s)
 	return mi
+
+
+static var _sombra: StandardMaterial3D
+
+static func _mat_sombra() -> StandardMaterial3D:
+	if _sombra == null:
+		_sombra = StandardMaterial3D.new()
+		_sombra.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _sombra
+
+
+## Estrutura grande vista pela luz: caixas de 12 triângulos no lugar de chanfros, tubos e parafusos.
+func _malha_sombra(v: PackedVector3Array) -> ArrayMesh:
+	var p := PackedVector3Array()
+	var at := 0
+	for i in range(0, _fora.size(), 2):
+		# uma peça feita de outras (parafuso, viga) já foi tirada por dentro
+		if _fora[i] > at:
+			p.append_array(v.slice(at, _fora[i]))
+		at = maxi(at, _fora[i + 1])
+	p.append_array(v.slice(at))
+	var ix := PackedInt32Array(range(p.size()))
+	for t in _blocos:
+		var o := p.size()
+		var x := t.basis.x * 0.5
+		var y := t.basis.y * 0.5
+		var z := t.basis.z * 0.5
+		var c := t.origin
+		p.append_array([c - x - y - z, c + x - y - z, c + x + y - z, c - x + y - z, c - x - y + z, c + x - y + z, c + x + y + z, c - x + y + z])
+		for i: int in FACES:
+			ix.append(o + i)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = p
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+const FACES := [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 6, 2, 3, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5]
+
+
+## Junta à malha de perto as versões mais simples, de longe: [[malha, erro em metros], ...]. O motor troca sozinho quando o
+## erro cabe num pixel. As malhas têm de vir do Build, com uma superfície só.
+static func com_longe(perto: ArrayMesh, longe: Array) -> ArrayMesh:
+	var a := perto.surface_get_arrays(0)
+	var n := (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	a[Mesh.ARRAY_TANGENT] = null
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array(range(n)) if a[Mesh.ARRAY_INDEX] == null else a[Mesh.ARRAY_INDEX]
+	var lods := {}
+	for q: Array in longe:
+		var b := (q[0] as ArrayMesh).surface_get_arrays(0)
+		var k := (b[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		for i in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+			var junta: Variant = a[i]
+			junta.append_array(b[i])
+			a[i] = junta
+		lods[float(q[1])] = PackedInt32Array(range(n, n + k))
+		n += k
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods)
+	return m
+
+
+## Simplificações automáticas de uma malha (tronco, veículo) para quando ela está longe.
+static func com_lods(m: ArrayMesh) -> ArrayMesh:
+	var im := ImporterMesh.new()
+	for i in m.get_surface_count():
+		var st2 := SurfaceTool.new()
+		st2.create_from(m, i)
+		st2.index()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st2.commit_to_arrays(), [], {}, m.surface_get_material(i), "", m.surface_get_format(i) & ~0x3FF)
+	im.generate_lods(60.0, 25.0, [])
+	return im.get_mesh()

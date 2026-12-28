@@ -125,7 +125,7 @@ func arc(p: Vector3, s: int) -> float:
 func _venue() -> void:
 	hud.pop_y = 0.20
 	if half:
-		Stage.sky(self, "dia", 35.0)
+		Stage.sky(self, Lugares.ceu(ev, "dia"), 35.0)
 		QuadraBasquete.rua(self, HW, HL)
 		var x := HW + 3.4
 		Stage.stand(self, Vector3(x + 1, 0, -HL - 3.6), Vector3(-x - 1, 0, -HL - 3.6), 14, {"seed": 4})
@@ -137,11 +137,11 @@ func _venue() -> void:
 		Entorno.cidade(self, Rect2(-34, -44, 68, 74), {"sd": 11, "y": -0.06})
 		preload("res://scripts/venue/perimeter.gd").back(self,x,9.0,9)
 	else:
-		Stage.sky(self, "interno", 40.0)
-		Stage.arena(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
+		var ar_livre := Lugares.monta(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
 		QuadraBasquete.arena(self, HW, HL)
 		mascotes_em(Vector3(HW + 2.6, 0, -HL - 1.8), Vector3(0, 0, -4))
-		_luz_da_quadra.call_deferred()
+		if not ar_livre:
+			_luz_da_quadra.call_deferred()
 		preload("res://scripts/venue/perimeter.gd").court(self, HW+4.0, HL+4.0)
 	var it: Array = [["r", -HW, -HL, HW, 0.0 if half else HL]]
 	for s: float in ([-1.0] if half else [-1.0, 1.0]):

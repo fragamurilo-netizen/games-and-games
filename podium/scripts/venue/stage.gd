@@ -234,7 +234,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		if dark:
 			# Dois bancos de projetores. A luz de recorte fria vem da
 			# arquibancada oposta, com uma sombra mais difusa no campo.
-			sun.light_angular_distance = 1.28
+			# Na qualidade Alta há poucas amostras de sombra: um refletor largo sairia pontilhado.
+			sun.light_angular_distance = 1.28 if Gfx.at(Gfx.ULTRA) else 0.42
 			sun.light_energy *= 0.89
 			sun.light_color = Color(1.0, 0.965, 0.91)
 			var bank := DirectionalLight3D.new()
@@ -565,7 +566,23 @@ static func _chair_mesh() -> ArrayMesh:
 			b.quad(Vector3(0.22, p.y - 0.02, p.x - 0.01), Vector3(0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, p.y - 0.02, p.x - 0.01))
 		b.color(Color(0.35, 0.36, 0.40), 0.5)
 		b.box(Vector3(0, -0.14, -0.05), Vector3(0.05, 0.32, 0.06))
-		_chair = b.mesh()
+		# de longe: assento e encosto lisos com o pé; mais longe ainda, só as duas chapas
+		var longe := []
+		for k in 2:
+			var c := Build.new()
+			c.sharp = true
+			c.color(Color.WHITE, 0.45)
+			for i: Array in ([[0, 2], [2, 3], [3, 5]] if k == 0 else [[0, 3], [3, 5]]):
+				var p: Vector2 = pr[i[0]]
+				var q: Vector2 = pr[i[1]]
+				c.quad(Vector3(-0.22, p.y, p.x), Vector3(-0.22, q.y, q.x), Vector3(0.22, q.y, q.x), Vector3(0.22, p.y, p.x))
+				if k == 0:
+					c.quad(Vector3(0.22, p.y - 0.02, p.x - 0.01), Vector3(0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, p.y - 0.02, p.x - 0.01))
+			if k == 0:
+				c.color(Color(0.35, 0.36, 0.40), 0.5)
+				c.box(Vector3(0, -0.14, -0.05), Vector3(0.05, 0.32, 0.06))
+			longe.append([c.mesh(), 0.012 if k == 0 else 0.06])
+		_chair = Build.com_longe(b.mesh(), longe)
 	return _chair
 
 

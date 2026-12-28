@@ -706,7 +706,7 @@ static func _car(cars: Dictionary, t: Transform3D, rng: RandomNumberGenerator) -
 static func _flush_cars(parent: Node3D, cars: Dictionary) -> void:
 	for key: Array in cars:
 		if not _car_mesh.has(key):
-			_car_mesh[key] = _car_model(Color(CAR_COLS[key[0]]), key[1])
+			_car_mesh[key] = Build.com_lods(_car_model(Color(CAR_COLS[key[0]]), key[1]))
 		var list: Array = cars[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

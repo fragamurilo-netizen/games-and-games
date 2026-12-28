@@ -190,7 +190,7 @@ var _face_owed := 0.0
 ## Sorteio só do que se vê, separado do sorteio das provas: mexer na animação não muda resultado.
 static var rv := RandomNumberGenerator.new()
 var _face_n := 0
-var _turn_n := 0         # vez de cada um nos quadros alternados
+var _fase := 0.0          # atraso do primeiro passo, para os atletas não calcularem a pose todos no mesmo quadro
 ## Quanto o corpo trabalha agora e o que já cansou (0 a 1). `strain` é o que a prova pede além do que se vê (levantar
 ## peso parado, segurar a imobilização). `suor` vai para o material da pele.
 var esforco := 0.0
@@ -243,7 +243,7 @@ func _init(portrait_seed := -1) -> void:
 		_br_t = float(portrait_seed % 1000) * 0.01
 	else:
 		_face_n = rv.randi() % 3
-		_turn_n = rv.randi() % 6
+		_fase = float(rv.randi() % 6) / 6.0
 		_br_t = rv.randf() * 10.0
 
 
@@ -797,10 +797,19 @@ func stop_overlay() -> void:
 
 # ------------------------------------------------------------------ quadro a quadro
 
-## Longe da câmera, ou fora do quadro, quem corre ou espera atualiza a pose em quadros alternados (o tempo não se
-## perde: o passo seguinte leva o que faltou). Gesto, golpe e queda seguem quadro a quadro.
+## A pose inteira (passada, apoio, mãos, acabamento) custa caro, e ninguém distingue 120 poses calculadas por segundo de 60.
+## Cada atleta calcula no ritmo que o tamanho dele na tela pede. Nos quadros do meio, `_segue` leva cada osso adiante na mesma
+## velocidade: o movimento sai contínuo em qualquer taxa de quadros, sem atraso e sem o pé patinar. Bem de perto, tudo é calculado.
 static var lod := true
+const RITMO_LOD := [[8.0, 0.0], [38.0, 1.0 / 60.0], [80.0, 1.0 / 30.0], [INF, 1.0 / 20.0]]      # [até esta distância, intervalo]
+const FORA_DO_QUADRO := 1.0 / 20.0
 var _owed := 0.0
+var _passo_dt := 0.0               # quanto durou o último passo calculado
+var _seg_de: Array[Quaternion] = []
+var _seg_ate: Array[Quaternion] = []
+var _seg_h0 := Vector3.ZERO
+var _seg_h1 := Vector3.ZERO
+var _seg_ok := false
 
 func _process(dt: float) -> void:
 	tick(dt)
@@ -808,20 +817,64 @@ func _process(dt: float) -> void:
 
 func tick(dt: float) -> void:
 	_owed += dt
-	_turn_n += 1
-	if lod and (mode == 3 or mode == 0 and clip_loop) and ik.is_empty() and overlay == "" and _snap_len < 0.0 and not flinch.on and _rise.is_empty():
-		var far := _cam_dist()
-		var n := 1
-		if far > 8.0 and _cam_ok and is_instance_valid(_cam_n) and _cam_n.is_inside_tree() and not _cam_n.is_position_in_frustum(global_position + Vector3(0, 1, 0)):
-			n = 3
-		elif far > 80.0:
-			n = 3
-		elif far > 38.0:
-			n = 2
-		if n > 1 and _turn_n % n != 0:
-			return
+	if lod and not paused and mode != 4 and _rise.is_empty() and _snap_len < 0.0 and not flinch.on:
+		var espera := _intervalo()
+		# meio quadro de folga: a 60 Hz quem pede 1/60 é calculado sempre
+		if espera > 0.0 and _seg_ok:
+			if _owed < espera * (1.0 - _fase) - dt * 0.5:
+				_segue(_owed / _passo_dt)
+				return
+			_fase = 0.0
+	elif _owed <= dt * 1.5:
+		_seg_ok = false
 	advance(_owed)
+	_guarda_passo(_owed)
 	_owed = 0.0
+
+
+func _intervalo() -> float:
+	var far := _cam_dist()
+	if not _cam_ok:
+		return 0.0
+	var solto := (mode == 3 or mode == 0 and clip_loop) and ik.is_empty() and overlay == ""
+	if solto and far > 8.0 and is_instance_valid(_cam_n) and _cam_n.is_inside_tree() and not _cam_n.is_position_in_frustum(global_position + Vector3(0, 1, 0)):
+		return FORA_DO_QUADRO
+	for r: Array in RITMO_LOD:
+		if far <= r[0]:
+			# gesto, golpe e mão com alvo mudam de velocidade depressa: nunca menos que 60 por segundo
+			return r[1] if solto else minf(r[1], 1.0 / 60.0)
+	return 0.0
+
+
+func _guarda_passo(dt: float) -> void:
+	var troca := _seg_de
+	_seg_de = _seg_ate
+	_seg_ate = troca
+	if _seg_ate.size() != 19:
+		_seg_ate.resize(19)
+	_seg_h0 = _seg_h1
+	_seg_h1 = sk.get_bone_pose_position(0)
+	for i in 19:
+		_seg_ate[i] = sk.get_bone_pose_rotation(i)
+	_seg_ok = dt > 0.0 and dt < 0.12 and _seg_de.size() == 19 and _seg_h0.distance_squared_to(_seg_h1) < 0.04
+	_passo_dt = dt
+
+
+## Adianta a pose f passos além da última calculada.
+func _segue(f: float) -> void:
+	f = minf(f, 2.0)
+	sk.set_bone_pose_position(0, _seg_h1 + (_seg_h1 - _seg_h0) * f)
+	for i in 19:
+		var de := _seg_de[i]
+		var ate := _seg_ate[i]
+		var c := de.dot(ate)
+		if c < 0.0:
+			de = -de
+			c = -c
+		# giro grande num passo só é corte de pose, não movimento: o osso espera
+		if c < 0.985 or c > 0.9999999:
+			continue
+		sk.set_bone_pose_rotation(i, (ate + (ate - de) * f).normalized())
 
 
 func advance(dt: float) -> void:

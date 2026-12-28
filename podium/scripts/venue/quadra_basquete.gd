@@ -12,15 +12,22 @@ const MADEIRA := 1 << 11                 # só o assoalho sem tinta
 
 
 ## Quadra inteira, coberta. hw e hl: meia largura e meio comprimento.
-static func arena(w: Node3D, hw: float, hl: float) -> void:
-	Stage.ground(w, "lona", Vector2(hw * 2 + 8, hl * 2 + 8), Vector3.ZERO, {"col": BORDO, "col2": Color("#09121f")})
-	_piso(Stage.ground(w, "madeira", Vector2((hw + FAIXA) * 2, (hl + FAIXA) * 2), Vector3(0, 0.003, 0), {"col": MARINHO, "col2": MARINHO2, "verniz": 1.0}))
-	_piso(Stage.ground(w, "madeira", Vector2(hw * 2, hl * 2), Vector3(0, 0.006, 0), {"col": Color("#dcae78"), "col2": Color("#bb8850"), "verniz": 1.0}), MADEIRA)
+static func arena(w: Sport, hw: float, hl: float) -> void:
+	# ao ar livre a quadra é pintada sobre o cimento, sem réguas nem verniz
+	var k := "madeira" if Lugares.madeira(w.ev, true) else "lona"
+	var brilho := {"verniz": 1.0} if k == "madeira" else {}
+	var fora := Lugares.tons(w.ev, "f", MARINHO, MARINHO2).merged(brilho)
+	var pintado := Lugares.tons(w.ev, "p", MARINHO, MARINHO2).merged(brilho)
+	var dentro := Lugares.tons(w.ev, "d", Color("#dcae78"), Color("#bb8850"), 0.17).merged(brilho)
+	var arco := Lugares.tons(w.ev, "a", Color("#bd8147"), Color("#9d6532"), 0.17).merged(brilho)
+	Stage.ground(w, "lona", Vector2(hw * 2 + 8, hl * 2 + 8), Vector3.ZERO, Lugares.tons(w.ev, "e", BORDO, Color("#09121f")))
+	_piso(Stage.ground(w, k, Vector2((hw + FAIXA) * 2, (hl + FAIXA) * 2), Vector3(0, 0.003, 0), fora))
+	_piso(Stage.ground(w, k, Vector2(hw * 2, hl * 2), Vector3(0, 0.006, 0), dentro), MADEIRA)
 	for s: float in [-1.0, 1.0]:
 		# por dentro do arco o verniz é mais escuro
-		_piso(Stage.patch(w, "madeira", _arco(hl, s), 0.009, {"col": Color("#bd8147"), "col2": Color("#9d6532"), "verniz": 1.0}), MADEIRA)
-		_piso(Stage.patch(w, "madeira", _garrafao(hl, s), 0.012, {"col": MARINHO, "col2": MARINHO2, "verniz": 1.0}))
-	_piso(Stage.patch(w, "madeira", _disco(1.8), 0.012, {"col": MARINHO, "col2": MARINHO2, "verniz": 1.0}))
+		_piso(Stage.patch(w, k, _arco(hl, s), 0.009, arco), MADEIRA)
+		_piso(Stage.patch(w, k, _garrafao(hl, s), 0.012, pintado))
+	_piso(Stage.patch(w, k, _disco(1.8), 0.012, pintado))
 	if not Sport.draw_anim:
 		return
 	# símbolo gigante, só um tom mais escuro que a madeira, e o colorido no círculo central
@@ -33,11 +40,11 @@ static func arena(w: Node3D, hw: float, hl: float) -> void:
 
 
 ## Meia quadra de rua do 3x3: símbolo atrás do arco e nome nas margens.
-static func rua(w: Node3D, hw: float, hl: float) -> void:
+static func rua(w: Sport, hw: float, hl: float) -> void:
 	Stage.ground(w, "asfalto", Vector2(68, 74), Vector3(0, -0.05, -7))
-	_piso(Stage.ground(w, "lona", Vector2(hw * 2 + 6, hl + 6), Vector3(0, 0, -hl / 2), {"col": Color("#e0603a"), "col2": Color("#d85a36")}))
-	_piso(Stage.ground(w, "lona", Vector2(hw * 2, hl), Vector3(0, 0.004, -hl / 2), {"col": Color("#2a4fa8"), "col2": Color("#274a9e")}))
-	_piso(Stage.patch(w, "lona", _garrafao(hl, -1.0), 0.008, {"col": Color("#d84a3a"), "col2": Color("#cf4637")}))
+	_piso(Stage.ground(w, "lona", Vector2(hw * 2 + 6, hl + 6), Vector3(0, 0, -hl / 2), Lugares.tons(w.ev, "f", Color("#e0603a"), Color("#d85a36"), 0.04)))
+	_piso(Stage.ground(w, "lona", Vector2(hw * 2, hl), Vector3(0, 0.004, -hl / 2), Lugares.tons(w.ev, "d", Color("#2a4fa8"), Color("#274a9e"), 0.05)))
+	_piso(Stage.patch(w, "lona", _garrafao(hl, -1.0), 0.008, Lugares.tons(w.ev, "p", Color("#d84a3a"), Color("#cf4637"), 0.05)))
 	if not Sport.draw_anim:
 		return
 	_marca(w, "simbolo_branco", Vector3(0, 0, -1.55), 2.3, 90.0, Color(0.98, 0.98, 1.0, 0.9))
