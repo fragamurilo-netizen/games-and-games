@@ -46,10 +46,10 @@ var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a jaula acesa pela treliça e a plateia na penumbra, como na transmissão. O refletor
 ## principal modela o corpo; os de preenchimento só abrem o rosto de quem olha para longe dele.
-const FILL := 0.41
-const KEY := 1.41
-const RIM := 1.54
-const AMBIENT := 0.294
+const FILL := 0.328
+const KEY := 1.49
+const RIM := 1.31
+const AMBIENT := 0.263
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
 const HOUSE := 0.51
 var _dimmed := -1
@@ -496,7 +496,7 @@ func _build_world() -> void:
 	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz frio vem da galeria
 	# oposta e recorta ombro, cabeça e suor contra o fundo escuro.
 	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-25, -160, 0)
+	rim.rotation_degrees = Vector3(-32, -155, 0)
 	rim.light_energy = RIM
 	rim.light_color = Color("#CCE1FF")
 	rim.light_cull_mask = 2
@@ -508,7 +508,7 @@ func _build_world() -> void:
 	# Uma de cada lado, para que os dois rostos apareçam quando um encara o outro.
 	for yaw: float in [-72.0, 72.0]:
 		var fill := DirectionalLight3D.new()
-		fill.rotation_degrees = Vector3(-13, yaw, 0)
+		fill.rotation_degrees = Vector3(-24, yaw, 0)
 		fill.light_energy = FILL
 		fill.light_color = Color("#EFF3FF")
 		fill.light_specular = 0.38
@@ -517,7 +517,7 @@ func _build_world() -> void:
 		_fill.append(fill)
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-53, 29, 0)
+	sun.rotation_degrees = Vector3(-48, 37, 0)
 	sun.light_energy = KEY
 	sun.light_color = Color("#FFF0E2")
 	sun.light_angular_distance = 2.6
@@ -532,7 +532,7 @@ func _build_world() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = _quality.level == FightQuality.ULTRA
 	sun.directional_shadow_max_distance = 46.0
-	sun.shadow_opacity = 0.64 if _quality.level >= FightQuality.HIGH else 0.46
+	sun.shadow_opacity = 0.74 if _quality.level >= FightQuality.HIGH else 0.53
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
@@ -1142,18 +1142,21 @@ func _contact_light(paired: bool) -> void:
 	if _wire_mat != null and AppSettings.cinema and paired:
 		var center: Vector3 = _figs[0].frame_hip.lerp(_figs[1].frame_hip, .5)
 		_wire_mat.set_shader_parameter("focus",center)
-	if _quality.level < FightQuality.HIGH:
+	if _quality.level < FightQuality.BALANCED:
 		return
 	var shapes := PackedVector4Array()
 	if paired:
 		for fig: Dictionary in _figs:
 			shapes.append_array(fig.get("occluders", PackedVector4Array()))
 	for fig: Dictionary in _figs:
-		var mat: ShaderMaterial = fig.surface
-		mat.set_shader_parameter("contact_light", shapes.size() == 16)
-		if shapes.size() == 16:
-			mat.set_shader_parameter("blockers", shapes)
-			mat.set_shader_parameter("hands_only", _quality.mobile)
+		var body: Human3D = fig.body
+		for mat: ShaderMaterial in [fig.surface, body.cloth_mat]:
+			if mat == null:
+				continue
+			mat.set_shader_parameter("contact_light", shapes.size() == 16)
+			if shapes.size() == 16:
+				mat.set_shader_parameter("blockers", shapes)
+				mat.set_shader_parameter("hands_only", _quality.mobile or _quality.level == FightQuality.BALANCED)
 
 
 func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> void:
@@ -1720,7 +1723,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.frame_hip = hip
 	if not swung.is_empty() and loose.is_empty():
 		f.root.transform = swung.root
-	if not is_ref and _quality != null and _quality.level >= FightQuality.HIGH:
+	if not is_ref and _quality != null and _quality.level >= FightQuality.BALANCED:
 		f.occluders = _blockers(f.root.transform, loose.get("points", spots), Uh)
 	if f.has("pool"):
 		var pool: CanvasShadows = f.pool

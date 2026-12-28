@@ -526,6 +526,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 			clampf(float(f.get("cauli", 0.0)), 0.0, 1.0), float(dna.density)),
 		"healing": Vector3(recovery),
 		"garment": _rgb(spec.get("gear", Color("16161a"))), "trim": _rgb(spec.get("trim", Color("b52735"))),
+		"mentum": Vector4(morphology.mandible.z, morphology.jaw_plane.z, morphology.jaw_plane.w, morphology.jaw_plane.y),
 		"landmarks": morphology.landmarks, "physique": Vector4(mass, muscle, dna.cuts, fat),
 	}
 	# Apenas na composição de fictícios. A leve rotação usa a profundidade

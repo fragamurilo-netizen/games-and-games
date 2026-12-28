@@ -113,7 +113,8 @@ static func boxing_or_done(r: Rig2D) -> bool:
 
 ## Quanto a bacia desce e vai para a frente com o gesto, em pernas (frente, cima, lado).
 static func seat(gesture: Array) -> Vector3:
-	var w := sin(PI * clampf(float(gesture[1]), 0.0, 1.0)) * float(gesture[3])
+	var p := clampf(float(gesture[1]), 0.0, 1.0)
+	var w := smoothstep(0.0, 0.28, p) * (1.0 - smoothstep(0.37, 0.95, p)) * float(gesture[3])
 	match int(gesture[0]):
 		JAB, DIRETO:
 			return Vector3(0.045, -0.018, 0.0) * w
@@ -129,7 +130,8 @@ static func seat(gesture: Array) -> Vector3:
 ## Ida para um lado e volta pelo outro: a cabeça sai da linha duas vezes.
 static func _swing(gesture: Array) -> float:
 	var side := 1.0 if float(gesture[2]) < 0.5 else -1.0
-	return sin(TAU * clampf(float(gesture[1]), 0.0, 1.0)) * side
+	var p := clampf(float(gesture[1]), 0.0, 1.0)
+	return sin(TAU * p) * side * smoothstep(0.0,0.18,p) * (1.0-smoothstep(0.82,1.0,p))
 
 
 ## Soma o gesto à guarda gravada. `C` é a camada de captura, dona dos ossos e das gravações.
@@ -164,7 +166,14 @@ func apply(i: int, pose: PackedVector3Array, gesture: Array, C: GDScript) -> Pac
 			if c.is_empty():
 				return pose
 			var blow: PackedVector3Array = C.read(c, float(c.hit) - 2.0, false)
-			var tap := absf(sin(TAU * p)) * amount
+			# O ombro inicia a segunda tentativa enquanto a mão ainda
+			# recua. O cotovelo mantém alguma flexão entre os dois toques.
+			var first := smoothstep(0.0,0.215,p)*(1.0-smoothstep(0.265,0.575,p))
+			var next := smoothstep(0.385,0.635,p)*(1.0-smoothstep(0.675,1.0,p))
+			var tap := (first+next*lerpf(0.63,0.93,float(gesture[2])))*amount
+			var shoulder := smoothstep(0.0,0.17,p)*(1.0-smoothstep(0.61,0.97,p))*amount
+			_bend(pose, C, -0.028*shoulder, 0.047*shoulder, 0.32)
+			pose[C.R_FORE] = C._toward(pose[C.R_FORE],Vector3(0.35,0.92,-0.17).normalized(),0.18*shoulder)
 			weight[i] = tap
 			pose[C.L_UP] = C._toward(pose[C.L_UP], blow[C.L_UP], tap * 0.58)
 			pose[C.L_FORE] = C._toward(pose[C.L_FORE], (blow[C.L_FORE] + Vector3(0.0, 0.25, 0.10)).normalized(), tap * 0.62)

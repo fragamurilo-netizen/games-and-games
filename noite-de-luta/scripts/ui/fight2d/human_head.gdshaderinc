@@ -66,6 +66,15 @@ float hair_edge(vec3 p) {
 	return smin(rim, p.y - nape, .08);
 }
 
+// A trança segue a volta da cabeça. A largura projetada de cada
+// carreira diminui na têmpora e as mechas se reúnem perto da nuca.
+float cornrow(vec3 p) {
+	float fan = smoothstep(7.41,8.23,p.y);
+	float lane = p.z * (.843 - .144 * fan + .127 * p.z*p.z);
+	float path = p.x - .55 * p.y;
+	return lane * hair_c.y + .047 * sin(path * 5.9 + lane*8.);
+}
+
 // 0 fora, 1 cobertura cheia; já com o degradê das laterais.
 float hair_cover(vec3 p, float ear) {
 	if (hair_c.z <= .0) return 0.;
@@ -82,8 +91,11 @@ float hair_cover(vec3 p, float ear) {
 	if (hair_b.y > .5) k *= mix(.0, 1., 1. - smoothstep(.2, .3, abs(p.z)));
 	if (hair_b.w > 1.5) k *= smoothstep(.012, .03, abs(p.z - .36));
 	if (hair_c.y > .5) {
-		float lane = p.z * hair_c.y * .72 / (1. + .25 * max(0., 7.9 - p.y));
-		k *= .3 + .7 * smoothstep(.06, .2, abs(fract(lane) - .5) < .5 ? .5 - abs(fract(lane) - .5) : 0.);
+		float lane = cornrow(p);
+		// Fios curtos puxados para as tranças cobrem o couro entre elas.
+		float root = .57 + .43 * (1.-smoothstep(.312,.481,abs(fract(lane)-.5)));
+		k *= mix(.93,root,smoothstep(7.47,7.96,p.y));
+		k *= 1. - .62 * soft_line * smoothstep(.48,.68,abs(p.z)) * (1.-smoothstep(7.34,7.77,p.y));
 	}
 	return k * hair_c.z;
 }
@@ -98,9 +110,10 @@ float hair_length(vec3 p) {
 	if (hair_b.z > .5) len = max(.0, mix(len, 8.55 + hair_a.x - p.y, up));
 	if (hair_b.w > .5) len *= .55 + .45 * smoothstep(.0, .12, abs(p.z - .36));
 	if (hair_c.y > .5) {
-		float lane = p.z * hair_c.y * .72 / (1. + .25 * max(0., 7.9 - p.y));
+		float lane = cornrow(p);
 		float q = abs(fract(lane) - .5) * 2.;
-		len = .10 * sqrt(max(0., 1. - q * q)) * (.72 + .28 * sin(p.x * 34. + p.y * 21.));
+		float scalp = smoothstep(7.29,7.85,p.y) + (1.-smoothstep(-.1,.36,p.x));
+		len = .012 + .081 * min(1.,scalp) * sqrt(max(0., 1. - q*q));
 	}
 	return len * smoothstep(-.02, mix(.30, .42, soft_line), hair_edge(p));
 }
@@ -114,10 +127,10 @@ float beard_cover(vec3 p, float ear) {
 	float line = mix(7.16, 6.70, smoothstep(.72, 1.24, p.x)) + .22 * beard_a.x * run * smoothstep(.2, .5, z);
 	line -= .42 * (1. - beard_a.y) * smoothstep(1.24, .94, p.x);
 	float curve = beard_c.z * .05 * sin(run * 3.14);
-	float jawy = smoothstep(-.04, .15, line - curve - p.y + n * .09 * (1. - beard_c.z));
+	float jawy = smoothstep(-.081, .19, line - curve - p.y + n * (.139 - .109*beard_c.z));
 	float neck = mix(6.24, 6.02, smoothstep(.75, 1.2, p.x)) - .34 * beard_b.z;
 	float low = smoothstep(neck - .10, neck + .16, p.y + n * .12);
-	float ahead = smoothstep(.62, .74, p.x) * (1. - smoothstep(.45, .8, ear));
+	float ahead = smoothstep(.566, .807, p.x+.062*n) * (1. - smoothstep(.45, .8, ear));
 	float side = smoothstep(1.12, .96, p.x) * beard_a.y;
 	float jaw = smoothstep(.96, 1.1, p.x) * smoothstep(.24, .34, z) * beard_a.z;
 	float chin = (1. - smoothstep(.27, .38, z)) * smoothstep(6.49, 6.42, p.y) * beard_a.w * step(.9, p.x);

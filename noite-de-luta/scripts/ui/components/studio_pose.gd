@@ -66,9 +66,7 @@ static func generated_spec(w: GameWorld, f: Fighter) -> Dictionary:
 static func parameters(spec: Dictionary) -> Dictionary:
 	var params := Studio.recipe(spec)
 	var mesh := Studio.mesh_of(params)
-	params["chin"] = mesh[152] / Bank.LADO
-	params["neck"] = (mesh[487].x - mesh[486].x) * 0.5 / Bank.LADO
-	params["jaw"] = Vector2((mesh[288].x - mesh[58].x) * 0.5, (mesh[288].y + mesh[58].y) * 0.5 - mesh[152].y) / Bank.LADO
+	Bank.anchor_head(params, mesh)
 	return params
 
 

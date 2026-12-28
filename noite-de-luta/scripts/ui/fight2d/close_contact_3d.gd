@@ -385,6 +385,17 @@ static func hand_pose(r: Rig2D, pair: Dictionary, sd: String, axis: Vector3,
 static func plant(r: Rig2D, ld: String, m: Motion, hip: Vector3, knee: Vector3,
 		ankle: Vector3, toe: Vector3, mark: Vector3, tracking: float, u: float) -> Array:
 	if ld.begins_with(m.strike_side) and m.part in ["l", "k"]:
+		# Mesmo o pé que vai chutar começa no apoio. Não trocar
+		# o marcador da captura pela posição do tornozelo antes de
+		# o joelho armar e a sola despregar.
+		if m.coming and m.drive < 0.06 and not r.boxing:
+			var release := maxf(float(r._free_w[ld]),maxf(m.chamber,m.windup))
+			var firm := (1.0-smoothstep(0.015,0.56,release)) * tracking
+			var slide := (mark-toe).limit_length(0.22*u)*firm
+			if slide.length_squared()>0.000001:
+				var pole := knee-(hip+ankle)*0.5
+				var bend := Motion.solve(hip,knee,ankle+slide,pole,r.thigh_length*u,r.shin_length*u,0.1,1.0)
+				return [bend[0],ankle+slide,toe+slide]
 		# Na emenda da captura com a volta à guarda, o tornozelo pode
 		# recuar demais e tocar a própria coxa. A perna fica livre para
 		# atingir o alvo e só ganha limite depois do contato.
@@ -413,7 +424,12 @@ static func plant(r: Rig2D, ld: String, m: Motion, hip: Vector3, knee: Vector3,
 		flat = flat.lerp(yaw,invert*active).normalized()
 	var leveled := flat*sqrt(maxf(0.0, 1.0-lift*lift)) - Vector3.UP*lift
 	var axis := ray.lerp(leveled,active).normalized()
-	var pin := toe.lerp(mark, tracking*weight)
+	# Na passagem para o chute o desenho reassume a perna, mas a
+	# bola do pé de apoio mantém a marca até terminar a rotação.
+	var grip := tracking
+	if m.part in ["l","k"] and not r.boxing:
+		grip = maxf(grip,1.0-smoothstep(0.02,0.115,mark.y/u))
+	var pin := toe.lerp(mark, grip*weight)
 	# O calcanhar fica livre para subir. Absorver pequenas oscilações
 	# verticais do marcador enquanto o antepé está sob carga.
 	var sole := minf(pin.y, pin.y-axis.y*0.55*u)

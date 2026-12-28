@@ -25,9 +25,7 @@ func build(px: int) -> void:
 			shared[img] = ImageTexture.create_from_image(img)
 		textures[key] = shared[img]
 	var shape: PackedVector2Array = params.mesh if params.has("mesh") else Bank.mesh_of(params)
-	params["chin"] = shape[152] / Bank.LADO
-	params["neck"] = (shape[487].x - shape[486].x) * 0.5 / Bank.LADO
-	params["jaw"] = Vector2((shape[288].x - shape[58].x) * 0.5, (shape[288].y + shape[58].y) * 0.5 - shape[152].y) / Bank.LADO
+	Bank.anchor_head(params, shape)
 	var body: Control = Bodies.draw_at(px, params, pages, textures)
 	if body != null:
 		body.show_behind_parent = true
@@ -56,7 +54,7 @@ func build(px: int) -> void:
 	m.set_shader_parameter(&"tint_eyes", Bank.tone_of(p.y))
 	m.set_shader_parameter(&"tint_nose", Bank.tone_of(p.z))
 	m.set_shader_parameter(&"tint_lips", Bank.tone_of(p.w))
-	for key: String in ["pigment", "iris", "hair", "hair_mean", "beard", "brow_tone", "lip_color", "fuzz", "marks", "scar_track", "optics", "key_light", "lids", "healing"]:
+	for key: String in ["pigment", "iris", "hair", "hair_mean", "beard", "brow_tone", "lip_color", "fuzz", "marks", "scar_track", "optics", "key_light", "lids", "healing", "mentum"]:
 		m.set_shader_parameter(key, params[key])
 	m.set_shader_parameter(&"eye_focus", params.get("eye_focus", Vector2.ZERO))
 	material = m

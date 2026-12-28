@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "contact_light.gdshaderinc"
 // Roupa da luta 3D: a mesma malha justa vira calção, sunga, top, camisa, calça e bota. CUSTOM0 é
 // [parte (0 tronco, 1 perna, 2 braço), altura, ângulo em volta do eixo, lado].
 uniform vec4 main_c : source_color = vec4(.05, .05, .06, 1.);
@@ -255,6 +256,7 @@ void vertex() {
 		push = mix(push, mix(belt,seat,smoothstep(band_width,band_width+.103,q)),smoothstep(-.15,-.04,q));
 	}
 	VERTEX += NORMAL * push * dm;
+	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
 
 void fragment() {
@@ -654,7 +656,7 @@ void fragment() {
 	warp = fiber * inversesqrt(max(.000001,dot(fiber,fiber)));
 	satin = boxing_kit ? smoothstep(.27,.50,fabric.y) * whole * (1. - .74 * band_light) : 0.;
 	if (!FRONT_FACING) col *= .35;
-	ALBEDO = col;
+	ALBEDO = col * visibility;
 	ROUGHNESS = rough;
 	SPECULAR = fabric.y;
 }
@@ -672,7 +674,7 @@ void light() {
 		float grazing = 1. - view;
 		float nap = .0031 + .007 * fabric.y + (.007 + .016 * (1. - ROUGHNESS)) * grazing*grazing*grazing;
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (1. - .062*nl) / PI;
-		SPECULAR_LIGHT += nap * wrap * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+		SPECULAR_LIGHT += visibility * nap * wrap * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 	} else if (nl > .0) {
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * nl / PI;
 		vec3 h = normalize(VIEW + LIGHT);
@@ -685,6 +687,6 @@ void light() {
 		float streak = exp2(-9. * along * along - 57. * across * across) * pow(nh, 4.);
 		float spec = broad + satin * (.134 * streak + .048 * edge);
 		vec3 hue = mix(vec3(1.), normalize(ALBEDO + .025) * 1.4, .39 * satin);
-		SPECULAR_LIGHT += hue * nl * spec * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
+		SPECULAR_LIGHT += visibility * hue * nl * spec * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
 	}
 }

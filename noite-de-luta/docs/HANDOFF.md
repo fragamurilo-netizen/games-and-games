@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 232 de 28/12/2026 — CagePulse MMA 4.6.0 (versionCode 265) — Queixo, guarda e queda
+
+[Comparações, medições e reprodução](NATURAL_4_6_0.md). Base `4e302e5a` da 4.5.0. Em **Noite de lutas**, veja a frenagem, o primeiro ataque a partir da guarda, o pivô dos chutes e a descida até a lona.
+
+- **Retratos Realistas.** O arco de cada lado da mandíbula controla a sombra sob o queixo. O pescoço acompanha a constituição do atleta até o trapézio. Cache 109. As 24 poses preservaram a identidade e as 768 miniaturas passaram na prova de opacidade interna.
+- **Movimento.** Bacia e ombros acompanham o apoio em tempos distintos. A emenda da guarda lateral usa a última pose desenhada. No 3D, o pé que sustenta o chute fica no pivô e a passagem para o solo parte da pegada em pé. A reprise inclui o balanço e os apoios. Os 32 contatos amostrados conservaram o instante anterior na respectiva vista e taxa.
+- **Câmeras e materiais.** A lateral mantém os pés no plano aberto, acompanha a queda e ilumina os membros pelo lado correto. No 3D, a oclusão afeta pele e uniforme, a sombra dos segmentos acompanha a altura de cada extremidade e as tranças acompanham a curva da cabeça.
+- **Verificação.** Os dois pacotes exportados reproduziram a luta de 312 eventos por decisão e abriram a leitura da reprise. Testes em Linux com GL Compatibility por software. Persiste um aviso de dois objetos pendentes ao sair, sobreposições em algumas trocas de guarda e recortes de alças no retrato. Pendente a medição em aparelhos físicos e a questão de equilíbrio de dez anos do empresário registrada na 4.5.0.
+
 ## Rodada 231 de 28/12/2026 — CagePulse MMA 4.5.0 (versionCode 264) — A noite da luta
 
 [Guia, ensaios e desempenho](NOITE_4_5_0.md). Base `a8bf52b4`. Em **Noite de lutas → 3D → Demonstração · Lessa × Brook**, usar transmissão em 1× com efeitos sonoros. A demonstração mantém os personagens e a semente 412 da 4.4.0.

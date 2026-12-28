@@ -578,6 +578,22 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 	var firm := float(_firm[i])
 	var seat := _settle(i, got.hip, got.pelvis_f, got.pelvis_u, dt, not blow.is_empty() or back >= 0.0, float(style.speed))
 	feet[0] = seat[0] + _reel_seat(i, float(r.manner.phase)) + GuardPlay.seat(_gesture[i])
+	if not r.boxing and not leaving and blow.is_empty() and back < 0.0:
+		# A passada gravada pode estar noutro apoio que o desenho.
+		# Deslocar a bacia para a sola que ficou na lona e compensar
+		# o giro do ombro durante a travessia, em escala de perna.
+		var rear_up := smoothstep(0.003,0.041,feet[2].y/legs)
+		var lead_up := smoothstep(0.003,0.041,feet[5].y/legs)
+		var weight := (rear_up-lead_up)*firm*(1.0-float(_busy[i]))
+		var axis := spin.transposed() * (feet[5]-feet[2]) / legs
+		axis.y = 0.0
+		var travel := axis.limit_length(0.77) * weight * 0.055
+		travel.y = -absf(weight)*0.014
+		feet[0] += travel
+		seat[1] = Vector3(seat[1]).rotated(Vector3.UP,-0.087*weight)
+		seat[2] = Vector3(seat[2]).rotated(Vector3.RIGHT,0.043*weight)
+		pose[CHEST_F] = pose[CHEST_F].rotated(Vector3.UP,0.069*weight)
+		pose[NECK] = (pose[NECK]-travel*0.47).normalized()
 	_feet[i] = feet
 	pose[HIP_F] = _toward(pose[HIP_F], seat[1], firm)
 	pose[HIP_U] = _toward(pose[HIP_U], seat[2], firm)

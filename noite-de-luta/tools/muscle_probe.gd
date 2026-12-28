@@ -219,7 +219,32 @@ func _sweat() -> void:
 			_check(point.is_finite() and point.y > axis.y * 100.0, "Gota subiu pela pele")
 
 
+## A normal lateral atravessa a volta inteira, inclusive a passagem
+## de +π para -π. Nenhuma marca pode trocar o atleta ou a ilha no atlas.
+func _lateral_normals() -> void:
+	for side in 2:
+		var rig := Rig2D.new()
+		rig.skin_slot = side
+		rig.sculpt = true
+		rig._begin()
+		for row in 257:
+			var axis := Vector2.RIGHT.rotated(TAU * row / 256.0)
+			rig._row(Vector2.DOWN * row, axis, 10., 10., Color.WHITE, row * .01)
+		rig._emit("fa", .76, 0., 1., 0, 4.)
+		_check(rig._mu.size() == 514, "A marca da pele mudou a topologia")
+		for i in rig._mu.size():
+			var uv := rig._mu[i]
+			var code := floori(uv.x * .5)
+			var pixel := (uv.x - 2. * code) * Rig2D.ATLAS_W
+			var angle := float((code - 1) >> 1) * TAU / 256.
+			var axis := Vector2.RIGHT.rotated(angle)
+			_check(((code - 1) & 1) == side, "Suor atribuído ao outro atleta")
+			_check(axis.dot(rig._ns[i >> 1]) > .9999, "A normal mudou de fileira")
+			_check(absf(pixel - (639.5 if i % 2 == 0 else 512.5)) < .07, "A textura do braço migrou no atlas")
+
+
 func _run() -> void:
+	_lateral_normals()
 	_cloth_and_skin()
 	_fold_light()
 	_sweat()

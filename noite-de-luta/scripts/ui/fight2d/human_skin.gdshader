@@ -63,12 +63,8 @@ uniform vec4 deposit_run[6];
 uniform vec4 spill = vec4(0.); // sangue no pescoço, no peito, no calção e respingos
 uniform float spill_wet = 0.;
 
-// Oclusão aproximada por ângulo sólido, calculada por vértice nos
-// perfis altos. A própria superfície não bloqueia o hemisfério externo.
-uniform vec4 blockers[16];
-uniform bool contact_light = false;
-uniform bool hands_only = false;
-varying float visibility;
+#include "contact_light.gdshaderinc"
+varying float covered_sky;
 varying vec3 tp;
 varying float gore;
 varying float moisture;
@@ -78,6 +74,37 @@ varying float displacement;
 float spot(vec2 q, vec2 radius) {
 	vec2 xy = q / radius;
 	return exp2(-1.67 * dot(xy, xy));
+}
+
+// x é a espessura em decímetros, y a fração de céu coberta. Derivar no
+// pixel a posição no molde evita vincos nas arestas ao virar a cabeça.
+vec2 neck_planes(vec3 p) {
+	float z = abs(p.z);
+	if (p.y < 4.77 || p.y > 7.17 || z > 1.21 || p.x < -.48) return vec2(0.);
+	float y = p.y;
+	float front = smoothstep(.06,.59,p.x);
+	// Do manúbrio até atrás da mandíbula, o esternocleidomastoideo
+	// corre para fora e para trás. A pressão do tecido suaviza os dois feixes.
+	float track = z - .167 - .47 * (y-5.35);
+	float muscle = spot(vec2(track,y-5.82),vec2(.131,.504));
+	float hollow = spot(vec2(track-.235,y-5.613),vec2(.211,.284));
+	float larynx = spot(vec2(z,y-5.869),vec2(.125,.173));
+	float notch = spot(vec2(z,y-5.266),vec2(.158,.164));
+	float band = smoothstep(.07,.48,p.x) * (1.-smoothstep(.76,1.07,p.x));
+	float tone_k = (1.-.57*padding) * (.62 + .38*body_look.x);
+	float h = tone_k * (band * (.032*muscle - .023*hollow + .024*larynx*(1.-.78*lash_k))
+		- .021*front*notch);
+	// Abaixo da sínfise o plano da mandíbula sobe em direção à orelha.
+	float rim_y = 6.136 + .62*z*z;
+	float shade = spot(vec2(z,y-rim_y+.128),vec2(.614,.294))
+		* smoothstep(.06,.58,p.x) * (1.-smoothstep(.92,1.415,p.x));
+	float shelf = spot(vec2(z,y-6.32),vec2(.252,.143));
+	float groove = spot(vec2(z,y-6.443),vec2(.192,.055));
+	float angle = spot(vec2(z-.477,y-6.568),vec2(.174,.231)) * (1.-smoothstep(1.17,1.43,p.x));
+	// O escaneamento já traz o contorno do lábio e do mento.
+	h += ((.016*shelf - .009*groove)*smoothstep(1.21,1.45,p.x)
+		+ .022*angle*smoothstep(.47,.87,p.x)*tone_k) * (1.-scanned);
+	return vec2(h, .199*shade + .084*notch*front + .042*hollow*band);
 }
 
 void vertex() {
@@ -149,26 +176,7 @@ void vertex() {
 		VERTEX += NORMAL * dm * (.024 * jaw * clench
 			+ .015 * nostril * max(expression.z,expression.w));
 	}
-	visibility = 1.;
-	if (contact_light) {
-		vec3 pos = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
-		vec3 n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
-		float shade = 0.;
-		// No celular bastam cabeça, peito e luvas. Os centros chegam
-		// na mesma ordem por atleta que em FightView3D._blockers.
-		for (int j = 0; j < (hands_only ? 8 : 16); j++) {
-			int k = j % 4;
-			int i = hands_only ? (j / 4) * 8 + (k < 2 ? k : (k == 2 ? 3 : 6)) : j;
-			vec3 delta = blockers[i].xyz - pos;
-			float radius = blockers[i].w;
-			float inv_dist = inversesqrt(max(dot(delta,delta),.0001));
-			float extent = min(1., radius * inv_dist);
-			float facing = smoothstep(-.17, .79, dot(n,delta) * inv_dist);
-			shade += facing * extent * extent * smoothstep(.13, .64, extent);
-		}
-		float floor_shadow = (1. - smoothstep(.0,.47,pos.y)) * (.58 - .42 * n.y);
-		visibility = .51 + .49 * exp2(-1.87 * (shade + floor_shadow));
-	}
+	visibility = contact_visibility((MODEL_MATRIX * vec4(VERTEX,1.)).xyz, normalize(MODEL_NORMAL_MATRIX * NORMAL));
 }
 
 #include "skin_flow.gdshaderinc"
@@ -406,7 +414,7 @@ void fragment() {
 	// e a escala do músculo. Sobre um scan preservamos o tom da foto.
 	float pigment = hn(tp * vec3(12., 9., 12.) + skin_phase * 79.) - .5;
 	float grain = 1. - smoothstep(.025, .112, px);
-	base *= 1. + (.158 * fibers * fine_k + .062 * pigment * grain) * (1. - .65 * scanned * face);
+	base *= 1. + (.106 * fibers * fine_k + .052 * pigment * grain) * (1. - .65 * scanned * face);
 	float sun = face * (1. - socket) * (1. - .79 * smoothstep(7.36,7.88,tp.y));
 	float freckle = smoothstep(.68,.86,hn(tp*36. + skin_phase*130.)) * fine_k;
 	float sunspots = sun + (.14 + .64*exposed) * (1. - face) * smoothstep(24.,47.,body_look.w);
@@ -499,6 +507,9 @@ void fragment() {
 		// A inclinação desta superfície também muda quando o volume sobe.
 		height += (muscle_height(tp,COLOR.rg) * amplitude + displacement * (1. - .45*padding)) * mask;
 	}
+	vec2 cervical = neck_planes(tp);
+	covered_sky = cervical.y;
+	height += cervical.x * .82;
 	float det_pos = dot(dpx,p2);
 	vec3 grad = (p2 * dFdx(height) + p1 * dFdy(height)) * dm * sign(det_pos) / max(abs(det_pos),1e-9);
 	n = normalize(n - grad * inversesqrt(1. + 4. * dot(grad,grad)));
@@ -542,10 +553,14 @@ void fragment() {
 	}
 	// A cor da ficha vem de retrato de estúdio, mais viva que a pele de verdade. Sob a luz quente da
 	// arena ela virava laranja na sombra; aqui volta para o tom medido em pele (azul em um terço do vermelho).
+	// A luz que atravessa o tecido perde azul mais depressa. Reservar
+	// margem nos fototipos claros para reflexo sem descolorir a pele.
+	base *= 1. - vec3(.79,.95,1.) * cervical.y;
+	base *= 1. - vec3(.054,.093,.108) * light_skin * (1.-scan);
 	float skin_l = dot(base, vec3(.30, .59, .11));
 	// Segurar o reflexo quente da arena em pele de baixa luminância.
 	// A cor original da foto continua com a resposta da calibração.
-	float saturation = mix(mix(.65,.84,light_skin), mix(.76,.92,light_skin), scanned);
+	float saturation = mix(mix(.71,.92,light_skin), mix(.76,.92,light_skin), scanned);
 	base = mix(vec3(skin_l), base, saturation);
 	base = max(base, vec3(0., 0., base.r * mix(.24, .30, light_skin)));
 
@@ -954,15 +969,15 @@ void light() {
 	// Com o vermelho avançando demais a sombra virava uma faixa laranja de cera: a diferença entre os canais é pequena.
 	// Aproxima o painel largo da arena. A curva quadrática só no
 	// terminador evita a linha dura que atravessava o nariz e os bíceps.
-	vec3 wrap = vec3(.34,.29,.253) * gore + vec3(.045);
+	vec3 wrap = vec3(.319,.253,.211) * gore + vec3(.047);
 	vec3 transition = clamp((ndl + wrap) / (2. * wrap), 0., 1.);
 	vec3 soft = wrap * transition * transition + max(vec3(0.), ndl - wrap);
-	DIFFUSE_LIGHT += soft * .83 * ATTENUATION * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += soft * .845 * ATTENUATION * LIGHT_COLOR / PI;
 	if (LIGHT_IS_DIRECTIONAL) {
 		// A lona clara devolve a luz dos refletores para cima: ela enche por baixo o queixo, o braço e a
 		// coxa com um tom frio, e a sombra da pele deixa de ser só o vermelho que sobra.
 		float down = clamp(.5 - .5 * dot(NORMAL, normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz)), 0., 1.);
-		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(.62, .70, .82) * (.36 + .64 * down * down) * .063;
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * vec3(.62, .70, .82) * (.23 + .77 * down * down) * .055;
 	}
 	float nl = clamp(ndl, 0., 1.);
 	if (nl > 0.) {
@@ -971,7 +986,7 @@ void light() {
 		float vh = clamp(dot(VIEW, h), 0., 1.);
 		float nv = max(dot(NORMAL, VIEW), .06);
 		float fr = pow(1. - vh, 5.);
-		float f0 = mix(.017 + .009 * oil_map,.036,moisture) + .35 * fr;
+		float f0 = mix(.013 + .014 * oil_map,.036,moisture) + .35 * fr;
 		vec3 spec = vec3(0.);
 		// Dois lóbulos: o brilho largo da pele e o fino da oleosidade e do suor.
 		for (int i = 0; i < 2; i++) {
@@ -993,6 +1008,6 @@ void light() {
 		// canal inteiro. Gotas preservam o reflexo mais intenso.
 		vec3 shine = spec * f0 * nl;
 		shine /= 1. + shine * mix(7.6, 2.7, moisture);
-		SPECULAR_LIGHT += visibility * (shine + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
+		SPECULAR_LIGHT += visibility * (1. - covered_sky) * (shine + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

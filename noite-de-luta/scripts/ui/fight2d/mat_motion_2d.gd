@@ -95,6 +95,81 @@ static func _flight(r: Rig2D, j: Dictionary, cue: Dictionary) -> float:
 	return 0.187 * sqrt(arc.z) * elapsed * exp(1.0-elapsed) * (1.0-smoothstep(0.91,1.0,p))
 
 
+## A primeira luva parte da guarda mostrada, com o embalo do passo.
+## Na saída, devolver o movimento aos poucos ao braço e ao ombro.
+## Os joelhos continuam ligados aos pés, sem arrastar os apoios.
+const SETTLE := 0.14
+
+
+static func capture(rigs: Array, cue: Dictionary, clock: float, speed: Array) -> Dictionary:
+	var both := []
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		var j := pose(r,rigs[1-i],Vector3(0,0,1),i,cue,clock)
+		var points := [r.dir]
+		for key: String in CombatMotion.TORSO:
+			points.append(j[key])
+		both.append(points)
+	return {"origins":both, "velocity":Vector2(speed[0],speed[1]).clamp(Vector2(-4,-4),Vector2(4,4))}
+
+
+static func _settle(frame: Dictionary, r: Rig2D, i: int, cue: Dictionary, lens: Vector3) -> void:
+	var age := float(cue.guard_age)
+	var phase := age/SETTLE
+	if cue.type == "golpe":
+		phase = maxf(phase,float(cue.p)/(0.72*float(cue.at)))
+	if phase >= 1.0:
+		return
+	var prior := {}
+	var exit_pose: Dictionary = cue.guard_exit
+	if cue.has("reflection"):
+		exit_pose = exit_pose.duplicate()
+		exit_pose.reflection = cue.reflection
+	CombatMotion.restore_exit(r,prior,exit_pose,i,lens)
+	var velocity := float(exit_pose.velocity[i]) * (-1.0 if cue.has("reflection") else 1.0)
+	var carry := Vector2.RIGHT * lens.z * velocity * age * (1.0-0.5*phase)
+	for key: String in CombatMotion.TORSO:
+		prior[key] += carry
+	CombatMotion.bridge_joints(frame,prior,1.0-smoothstep(0.0,1.0,phase))
+	for leg: String in ["nl","fl"]:
+		if r.plant and float(r._free_w[leg]) < 0.005:
+			var ankle: Vector2 = frame[leg+"_an"]
+			r._support_leg(frame,leg,ankle,float(frame.U))
+			frame[leg+"_an"] = ankle
+
+
+## A perna da reposição contorna o outro atleta em profundidade.
+## Na projeção de perfil, encolher os dois ossos no mesmo eixo e girar
+## o pé junto ao tornozelo. Recortar só os dedos separava o pé da canela.
+static func recovery(r: Rig2D, lens: Vector3) -> Dictionary:
+	var frame := r.joints(lens.x,lens.y,lens.z)
+	var u := float(frame.U)
+	var hip: Vector2 = frame.hip
+	for leg: String in ["fl","nl"]:
+		var knee: Vector2 = frame[leg+"_kn"]
+		var ankle: Vector2 = frame[leg+"_an"]
+		var toe: Vector2 = frame[leg+"_toe"]
+		if ankle.y <= lens.y and toe.y <= lens.y and knee.y <= lens.y:
+			continue
+		var axis := toe - ankle
+		var pinch := minf(1.0,(lens.y-hip.y) / maxf(0.001*u,ankle.y-hip.y))
+		if knee.y > lens.y-Rig2D.KNEE_R*u:
+			pinch = minf(pinch,(lens.y-Rig2D.KNEE_R*u-hip.y) / maxf(0.001*u,knee.y-hip.y))
+		pinch = maxf(0.0,pinch)
+		knee.y = lerpf(hip.y,knee.y,pinch)
+		ankle.y = lerpf(hip.y,ankle.y,pinch)
+		# O pé gira sobre o maléolo até a bola encontrar a lona.
+		if ankle.y + axis.y > lens.y:
+			var distance := axis.length()
+			axis.y = maxf(0.0,lens.y-ankle.y)
+			var forward := signf(axis.x) if absf(axis.x)>0.04*u else r.dir
+			axis.x = forward*sqrt(maxf(0.0,distance*distance-axis.y*axis.y))
+		frame[leg+"_kn"] = knee
+		frame[leg+"_an"] = ankle
+		frame[leg+"_toe"] = ankle+axis
+	return frame
+
+
 ## Tempo de combate gravado. O gesto tem a mesma fase na câmera lenta,
 ## com a imagem espelhada ou com o jogo pausado.
 static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictionary, clock: float) -> Dictionary:
@@ -111,6 +186,8 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 					frame[side+"_an"] = ankle
 			if old.has("expression_2d") and frame.has("expression_2d"):
 				frame.expression_2d = Vector4(frame.expression_2d).lerp(old.expression_2d,w)
+	elif cue.has("guard_exit") and not r.ko and r.grounded():
+		_settle(frame,r,i,cue,lens)
 	return frame
 
 

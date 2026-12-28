@@ -1405,6 +1405,10 @@ var _lane_width := Vector2(1.58, 0.0)
 var _stride_speed := [0.0, 0.0]
 var _brake_load := [Vector2.ZERO, Vector2.ZERO]
 var _side_speed := [0.0, 0.0]
+## Avanço, giro para o lado da frente, apoio dianteiro e compressão.
+## O primeiro acompanha o centro de massa, o segundo as clavículas.
+var _balance := [Vector4.ZERO, Vector4.ZERO]
+var _chest_follow := [Vector4.ZERO, Vector4.ZERO]
 var _orbit_steps := [0.0, 0.0]
 var _arc_speed := 0.0
 var _angle_advantage := 0.0
@@ -1540,6 +1544,8 @@ var _vz := 1.0
 var _vz_t := 1.0
 var _vy := 0.0
 var _vzd := 1.0
+var _mat_follow := 0.0
+var _mat_headroom := 0.0
 var _vo := Vector2.ZERO
 const REPLAY_MATTE := 0.07
 var _replay_lens_key: Array = []
@@ -3029,6 +3035,8 @@ func _process(delta: float) -> void:
 					continuation.p = shown_phase
 					continuation.erase("previous")
 					continuation.origins = CombatMotion.exits(rigs)
+			if _act.type == "golpe" and not chain and not interrupt and not drop and _act.b.get("k", "") not in SPINS:
+				_leave_guard(dt, shown_phase)
 			var was_ko := String(_act["type"]) == "fim" and _method in ["KO", "TKO", "FIN"]
 			if was_ko and _act.has("count"):
 				_caption_for(_act.b)
@@ -3071,6 +3079,8 @@ func _process(delta: float) -> void:
 		if aside.type == "falta":
 			_say_foul(aside)
 	if _act.is_empty() and _queue.size() > 0:
+		if _queue[0].type == "golpe" and _queue[0].get("k", "") not in SPINS and outgoing.is_empty() and _guard_clock < _time-dt:
+			_leave_guard(dt)
 		_start(_queue.pop_front())
 		if not outgoing.is_empty():
 			_act["entry"] = outgoing
@@ -3700,6 +3710,24 @@ func _record(dt: float) -> void:
 ## As duas vistas recebem a fase da própria gravação, inclusive na reprise
 ## espelhada. Nenhum comando nem estado da simulação é executado de novo.
 var _motion_replay: Dictionary = {}
+var _guard_exit := {}
+var _guard_clock := 0.0
+
+
+## A câmera lateral precisa da pose que de fato chegou à tela. Guardar
+## os alvos em unidades de lona antes de mudar o lance, nunca pixels
+## da câmera. O golpe em combinação já traz sua própria emenda.
+func _leave_guard(dt: float, phase: float = -1.0) -> void:
+	if spatial_view or boxing or st.pos != "solto" or _ended or _between or AppSettings.reduce_motion:
+		return
+	var cue := motion_cue()
+	if cue.is_empty():
+		return
+	if phase >= 0.0:
+		cue.p = phase
+	_guard_exit = MatMotion.capture(rigs, cue, _time-dt, _vel)
+	_guard_clock = _time - dt
+
 var _pose_clock_2d := 0.0
 
 
@@ -3748,6 +3776,10 @@ func motion_cue() -> Dictionary:
 		# Valores em coordenadas do próprio atleta, também no contracampo.
 		cue.read_a = _response.guard[0]
 		cue.read_b = _response.guard[1]
+		cue.balance_a = _balance[0]
+		cue.balance_b = _balance[1]
+		cue.follow_a = _chest_follow[0]
+		cue.follow_b = _chest_follow[1]
 		if direct_side() >= 0:
 			cue.player = direct_side()
 			cue.protect = _direct_guard
@@ -3777,6 +3809,11 @@ func motion_cue() -> Dictionary:
 		cue.ground_brace = Vector2(_direct_brace.y, _direct_brace.z)
 	if _act.has("previous") and float(cue.p)<float(cue.at)*0.82:
 		cue.previous = _act.previous
+	elif not spatial_view and not _guard_exit.is_empty() and st.pos == "solto" and cue.type in ["","move","estudo","pausa","finta","golpe"]:
+		var age := _time - _guard_clock
+		if age < MatMotion.SETTLE and (cue.type != "golpe" or (k not in SPINS and float(cue.p) < float(cue.at)*0.72)):
+			cue.guard_exit = _guard_exit
+			cue.guard_age = age
 	return cue
 
 
@@ -3912,13 +3949,23 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 		var previous: Dictionary = _motion_replay.previous.duplicate()
 		previous.reflection = 2.0*mc
 		_motion_replay.previous = previous
+	if mirror and _motion_replay.has("guard_exit"):
+		_motion_replay.reflection = 2.0*mc
 	var following: Dictionary = nxt.get("motion", {})
 	if not _motion_replay.is_empty() and not following.is_empty():
+		if _motion_replay.has("guard_age"):
+			var age := float(_motion_replay.guard_age)
+			var end := float(following.get("guard_age",MatMotion.SETTLE))
+			if end >= age:
+				_motion_replay.guard_age = lerpf(age,end,f)
 		if _motion_replay.has("rhythm") and following.has("rhythm"):
 			_motion_replay.rhythm = Vector2(_motion_replay.rhythm).lerp(following.rhythm,f)
 		if _motion_replay.has("read_a") and following.has("read_a"):
 			_motion_replay.read_a = Vector4(_motion_replay.read_a).lerp(following.read_a,f)
 			_motion_replay.read_b = Vector4(_motion_replay.read_b).lerp(following.read_b,f)
+		if _motion_replay.has("balance_a") and following.has("balance_a"):
+			for key: String in ["balance_a","balance_b","follow_a","follow_b"]:
+				_motion_replay[key] = Vector4(_motion_replay[key]).lerp(following[key],f)
 		if _motion_replay.has("protect") and following.get("player", -1) == _motion_replay.player:
 			_motion_replay.protect = Vector2(_motion_replay.protect).lerp(following.protect, f)
 			_motion_replay.tell = Vector3(_motion_replay.tell).lerp(following.tell, f)
@@ -4439,12 +4486,16 @@ func _advance_rhythm(dt: float) -> void:
 
 
 func _reset_stride() -> void:
+	_guard_exit = {}
+	_guard_clock = -1.0
 	_duel.reset()
 	_response.reset()
 	for body: HitReaction in _yield:
 		body.reset()
 	_stride_speed.fill(0.0)
 	_side_speed.fill(0.0)
+	_balance.fill(Vector4.ZERO)
+	_chest_follow.fill(Vector4.ZERO)
 	_brake_load.fill(Vector2.ZERO)
 	_vel.fill(0.0)
 	_orbit_steps.fill(0.0)
@@ -4805,6 +4856,8 @@ func _animate(dt: float) -> void:
 		r.step_feet(dt)
 		if stepping:
 			_balance_taps(r)
+		if not boxing and not AppSettings.reduce_motion:
+			_balance_step(i,r,dt,stepping)
 		r.flash = maxf(0.0, r.flash - dt * 3.0)
 		r.wince = maxf(0.0, r.wince - dt * 2.4)
 		r.smirk = maxf(0.0, r.smirk - dt * 0.9)
@@ -4917,6 +4970,29 @@ func _advance_base(i: int, r: Rig2D, target: float, dt: float) -> float:
 	_brake_load[i] = Vector2(_brake_load[i]).lerp(weight, 1.0 - exp(-16.0 * dt))
 	_stride_speed[i] = next
 	return 0.5 * (velocity + next) * dt
+
+
+## A freada desloca o peso para o pé que chega. O tórax absorve esse
+## deslocamento com atraso. Integrar uma só vez na simulação e guardar
+## as duas fases na fita, inclusive quando a câmera muda de lado.
+func _balance_step(i: int, r: Rig2D, dt: float, moving: bool) -> void:
+	var aim := Vector4.ZERO
+	if moving:
+		var lead := r.lead()+"l"
+		var rear := r.rear()+"l"
+		var front_lift := float(r.feet_up[lead])+float(r.feet_tap[lead])
+		var back_lift := float(r.feet_up[rear])+float(r.feet_tap[rear])
+		var step := smoothstep(0.0,0.138,back_lift) - smoothstep(0.0,0.138,front_lift)
+		var forward := clampf(float(_vel[i])*r.dir/2.81,-1.0,1.0)
+		var across := clampf(float(_side_speed[i])/1.82,-1.0,1.0) * (1.0 if lead=="nl" else -1.0)
+		var stop: Vector2 = _brake_load[i]
+		var drive := clampf(0.74*step - 0.31*stop.x,-1.0,1.0)
+		aim = Vector4(forward,across,drive,stop.y)
+	var now: Vector4 = _balance[i]
+	var lag: Vector4 = _chest_follow[i]
+	var inertia := clampf(r.inertia*(1.0+0.25*float(_strain[i])),0.82,1.36)
+	_balance[i] = now.lerp(aim,1.0-exp(-27.0*dt/inertia))
+	_chest_follow[i] = lag.lerp(now.lerp(_balance[i],0.5),1.0-exp(-13.5*dt/inertia))
 
 
 ## O toque rítmico do pé da frente não pode tirar o último apoio
@@ -5399,9 +5475,12 @@ func _fit_strike(it: Dictionary) -> void:
 		# gira sobre o antepé. Aliviar só parte da carga do calcanhar
 		# evita que a solução da base arraste a bacia para baixo.
 		var pivot := 0.0
-		if gr[3] in ["head", "belly"] and bool(_act.b.get("hit", false)) and not teep:
+		# Na linha das costelas o giro já ergue o calcanhar.
+		# Aliviar o antepé aqui também ativava o tornozelo livre no
+		# contato contra um rival mais alto e tirava os dedos da lona.
+		if gr[3] == "head" and bool(_act.b.get("hit", false)) and not teep:
 			var lift := smoothstep(0.025, 0.105, float(jd.U) / float(j.U) - 1.0)
-			pivot = (0.093 if gr[3] == "head" else 0.042) * lift * w * w
+			pivot = 0.093 * lift * w * w
 		r.pose["step_lift"] = pivot
 		r.pose["y"] = minf(float(r.pose.get("y", 0)), 0.11)
 	if part == "k" and not ground and it.get("k") != "joelhada_voadora":
@@ -6486,6 +6565,15 @@ func _camera(delta: float, snap: bool = false) -> void:
 		high = maxf(high, _lens_height + (span_y - _lens_height) * perspective)
 	if _live_cam() and not _walk_on():
 		top = maxf(top, high)
+	# A troca de posição do motor pode chegar antes da queda desenhada.
+	# Seguir a altura das cabeças na câmera uma vez por passo, mesmo que
+	# o palco pinte várias camadas. Na volta em pé desfaz o deslocamento.
+	if not spatial_view and not boxing and replay.is_empty():
+		var settled := 1.0 - smoothstep(3.1, 6.6, high)
+		var falling := 1.0 - smoothstep(2.4, 4.9, minf(head_heights.x, head_heights.y))
+		var aim := maxf(settled, falling * .32)
+		_mat_follow = aim if snap else lerpf(_mat_follow, aim, 1.0 - exp(-12.0 * delta))
+		_mat_headroom = high
 	var shot := _shot()
 	var drop := float(shot[1])
 	var slack := 0.06
@@ -11935,6 +12023,41 @@ func _frame_setup() -> bool:
 	_vo = Vector2(w * 0.5, _ground) * (1.0 - _vzd) + Vector2(0.0, _vy * h) + _sh
 	if not replay.is_empty() and replay.get("pend", "") != "start":
 		_fit_replay_camera()
+	elif not spatial_view and not boxing and not _walk_on() and replay.is_empty() and (
+			(_live_cam() and (_plan < 2 or _rt < _wide_until or st.pos == "chao" or _mat_follow > .01))
+			or (_ended and not _iv_cam and _ann <= 0.0 and not _between and _method in ["KO", "TKO", "FIN"])):
+		# A lente pode continuar descendo por inércia mesmo quando o
+		# próximo apoio já chegou à frente. Limitar o enquadramento final
+		# do plano aberto, depois do tranco e com a profundidade do pé.
+		var nearest := _ground
+		for rig: Rig2D in rigs:
+			var lens := _project_athlete(rig, _origin_x())
+			var depth := float(rig.pose.get("orbit", 0.))
+			var foot := maxf(depth, maxf(rig.feet_depth.nl, rig.feet_depth.fl))
+			var shift := lens.z * _lens_height * (foot - depth) / maxf(1., _lens_distance - foot)
+			nearest = maxf(nearest, lens.y + shift)
+		var bottom := _vo.y + nearest * _vzd
+		# Em janela pequena a altura mínima do palco pode exceder a
+		# área visível. Calcular o limite na escala local da transmissão.
+		var visible := h
+		if is_inside_tree():
+			var canvas := get_global_transform_with_canvas()
+			var screen := get_viewport_rect().size.y
+			if canvas.y.y > .001 and screen > canvas.origin.y:
+				visible = minf(h, (screen - canvas.origin.y) / canvas.y.y)
+		var limit := maxf(.55 * h, visible) * lerpf(.958, .774, _mat_follow)
+		if bottom > limit:
+			# Na queda, usar primeiro o espaço que se abriu no alto.
+			# A panorâmica vertical mantém o close da guarda e a distância
+			# entre os dois rostos. Só o excedente exige recuar a lente.
+			var pivot := Vector2(w * .5, h * .064)
+			var room := _vo.y + (_ground - _mat_headroom * _U) * _vzd - pivot.y
+			var rise := minf(bottom - limit, maxf(0., room)) * smoothstep(.0, .63, _mat_follow)
+			_vo.y -= rise
+			bottom -= rise
+			var fit := (limit - pivot.y) / (bottom - pivot.y)
+			_vo = pivot + (_vo - pivot) * fit
+			_vzd *= fit
 	return true
 
 
@@ -12003,8 +12126,10 @@ func _build_layers() -> void:
 	_lay_actors = _add_layer(PaintLayer.new())
 	(_lay_actors as PaintLayer).paint = _paint_actors
 	_lay_actors.material = StageFX.actors()
-	for r: Rig2D in rigs:
+	for i in rigs.size():
+		var r: Rig2D = rigs[i]
 		r.sculpt = true
+		r.skin_slot = i
 	# A textura dos corpos termina nas bordas do atlas. O arame em
 	# primeiro plano precisa repetir sem alterar a amostragem do corpo.
 	_lay_rail = _add_layer(PaintLayer.new())
@@ -12208,7 +12333,10 @@ func _floor_contact(rig: Rig2D, lens: Vector3, project: bool, visual: Dictionary
 		rig.project_feet(j, lens.x, lens.z, Vector3(_cam, _lens_height, _lens_distance))
 	var u := float(j.U)
 	var angle := clampf(_lens_height / _lens_distance, 0.21, 0.62)
-	var key := Vector2(0.31, 0.43).rotated(_azimuth)
+	# A sombra acompanha a mesma fileira de refletores que ilumina
+	# os ombros. Na periferia da jaula o facho chega mais inclinado.
+	var lane := clampf(rig.px / 13., -1., 1.)
+	var key := Vector2(.42 + .34 * lane, .58).rotated(_azimuth)
 	key.y *= -angle
 	var ink := Color("#101D2B")
 	var hip: Vector2 = j.hip
@@ -12238,8 +12366,22 @@ func _floor_contact(rig: Rig2D, lens: Vector3, project: bool, visual: Dictionary
 		var q := Vector2(knee.x, lerpf(ground, lens.y, 0.4)) + key * maxf(0.0, ground - knee.y)
 		var delta := q - p
 		var axis := delta.normalized() if delta.length_squared() > 0.1 else Vector2.RIGHT
-		_light_spot(p.lerp(q, 0.55), delta * 0.96 + axis * u * 0.41, axis.orthogonal() * u * 0.32,
-			Color(ink, 0.20 * (0.5 + 0.5 * maxf(heel,ball))))
+		var altitude := clampf((ground - ankle.y) / u, 0., 3.)
+		_light_spot(p.lerp(q, .55), delta * .96 + axis * u * .41,
+			axis.orthogonal() * u * (.36 + .19 * altitude),
+			Color(ink, .32 / (1. + altitude)))
+		# A planta que levanta deixa a sombra de contato no piso e
+		# passa a projetar uma penumbra deslocada na direção do facho.
+		var tip := Vector2(toe.x, ground) + key * maxf(0., ground - toe.y)
+		var heel_toe := tip - p
+		var reach := u * (.43 + .21*altitude)
+		_light_spot(p.lerp(tip, .53), heel_toe * .84 + Vector2.RIGHT * reach * rig.dir,
+			Vector2.DOWN * reach * angle * 1.31, Color(ink, .39 / (1. + 1.7 * altitude)))
+		var seat_cast := Vector2(hip.x, lens.y) + key * maxf(0., lens.y - hip.y)
+		var thigh := seat_cast - q
+		var tangent := thigh.normalized() if thigh.length_squared() > .1 else Vector2.RIGHT
+		_light_spot(q.lerp(seat_cast, .42), thigh * .98 + tangent * u * .66,
+			tangent.orthogonal() * u * .55, Color(ink, .21))
 		_light_spot(Vector2(knee.x,lens.y), Vector2.RIGHT * u * 0.72, narrow * 2.6, Color(ink, 0.49 * kneel))
 	if not AppSettings.cinema:
 		return
@@ -12250,7 +12392,12 @@ func _floor_contact(rig: Rig2D, lens: Vector3, project: bool, visual: Dictionary
 	var b := point + key * maxf(0.0, lens.y - neck.y)
 	var across := Vector2.RIGHT * u * (1.68 + 0.41 * low)
 	var back := Vector2.DOWN * u * angle * 2.3
-	_light_spot(a.lerp(b, 0.51), across + (b-a) * 0.28 * signf(b.x-a.x), back, Color(ink, 0.215 + 0.11 * low))
+	_light_spot(a.lerp(b, .51), across + (b-a) * .37 * signf(b.x-a.x), back, Color(ink, .32 + .10 * low))
+	# Luz difusa bloqueada pela massa do corpo, mesmo fora da projeção
+	# direta. No chão a sombra abre da nuca ao quadril.
+	var center := seat.lerp(point, .46)
+	var horizontal := Vector2.RIGHT * (2.4 * u + .48 * absf(point.x - seat.x))
+	_light_spot(center, horizontal, back * 1.67, Color(ink, .174 + .12 * low))
 	_light_spot(seat.lerp(point, 0.58), across, back * 0.64, Color(ink, 0.27 * low))
 	_light_spot(point, across * 0.77, back * 0.33, Color(ink, 0.54 * low))
 
@@ -12431,6 +12578,8 @@ func _paint_actors(ci: CanvasItem) -> void:
 			drawings[index] = visual
 		elif action.get("type", "") in ["golpe", "queda"] and action.pos == "solto":
 			drawings[index] = CombatMotion.new().planar(athlete, lens, index, action)
+		if action.get("type") == "repoe" and action.pos == "chao":
+			drawings[index] = MatMotion.recovery(athlete, lenses[index])
 	if lateral:
 		MatMotion.contact(rigs, drawings, action)
 	for index in 2:
@@ -12533,7 +12682,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 		# Chão: a cena diz quem passa por cima de quem, membro a membro.
 		for stp: Array in plan:
 			var rs: Rig2D = rigs[int(stp[0])]
-			rs.draw(_ci, ox, _ground + float(rs.pose.get("zz", 0.0)) * _U * 0.35, _U, int(stp[1]))
+			rs.draw(_ci, ox, _ground + float(rs.pose.get("zz", 0.0)) * _U * 0.35, _U, int(stp[1]), Vector3.ZERO, drawings[int(stp[0])])
 	else:
 		for i: int in order:
 			var rg: Rig2D = rigs[i]
@@ -12591,6 +12740,10 @@ func _fx_params(ox: float) -> void:
 		m.set_shader_parameter("hips_x", Vector2(left.px, right.px))
 		m.set_shader_parameter("forearm_a", left.guard_axis)
 		m.set_shader_parameter("forearm_b", right.guard_axis)
+		m.set_shader_parameter("crown_a", left.crown_axis)
+		m.set_shader_parameter("crown_b", right.crown_axis)
+		m.set_shader_parameter("profile_a", left.skin_profile)
+		m.set_shader_parameter("profile_b", right.skin_profile)
 		_contact_material(m, ox)
 		m.set_shader_parameter("yaw", _azimuth)
 		m.set_shader_parameter("sheen", Vector2(0.2 + 0.58 * left.sheen, 0.2 + 0.58 * right.sheen))

@@ -39,6 +39,7 @@ uniform vec4 optics = vec4(1.0, 0.72, 0.51, 0.81); // brilho, rubor, aspereza, t
 uniform vec4 key_light = vec4(0.0, 1.0, 0.0, 0.0); // direção, intensidade, contraste
 uniform vec3 healing = vec3(0.0);
 uniform vec2 eye_focus = vec2(0.0); // desvio do olhar no atlas, luz do estúdio fictício
+uniform vec4 mentum = vec4(0.0); // largura, avanço do mento, covinha e plano da mandíbula
 uniform vec4 lids = vec4(0.0);      // olheira, órbita, orelha de luta, fundo do olho
 
 float luma(vec3 c) {
@@ -117,6 +118,12 @@ void fragment() {
 	float grain_fade = 1.0 - smoothstep(0.0021, 0.0062, px);
 	float texture_grain = pores(uv + fuzz.w, px);
 	vec4 skin_px = texture(base_map, uv);
+	// Um triângulo quase de perfil entre o nariz e a boca pode pedir um
+	// mipmap que inclui o fundo transparente. Limite a leitura ao nível
+	// da luz larga nesse caso, preservando o recorte externo da cabeça.
+	if (px > 0.08 && skin_px.a < 0.99 && abs(uv.x - 0.5) < 0.13 && uv.y > 0.43 && uv.y < 0.69) {
+		skin_px = textureLod(base_map, uv, low_lod);
+	}
 	vec3 low = broad(base_map, uv, low_lod);
 	vec3 c = skin_px.rgb;
 	float alpha = skin_px.a;
@@ -345,6 +352,23 @@ void fragment() {
 	}
 	// ---- luz de estúdio: uma direção só para todos os doadores ----
 	vec3 n = vec3(relief.rg * 2.0 - 1.0 + injury_slope, 0.0);
+	// No atlas comum, o lábio inferior termina em v=0,643 e o mento
+	// passa por v=0,763. A inclinação do osso e a almofada do queixo
+	// acompanham os pontos da malha, mesmo com a cabeça inclinada.
+	float jaw_turn = 0.0;
+	float fold = 0.0;
+	float dimple = 0.0;
+	if (uv.y > 0.58) {
+		float bare_chin = (1.0 - whisker) * (1.0 - lip);
+		vec2 pad = vec2((dx - 0.002) / (0.081 + 0.014 * mentum.x), (uv.y - 0.707) / 0.046);
+		float volume = exp(-dot(pad, pad)) * (0.61 + 0.18 * mentum.y);
+		float a = abs(dx - 0.002);
+		float slope = uv.y - 0.758 + a * a * (1.95 + 11.0 * a * a);
+		jaw_turn = smoothstep(-0.046, 0.025, slope) * (1.0 - smoothstep(0.19, 0.227, a)) * bare_chin;
+		fold = spot(vec2(dx, uv.y - 0.662 + 1.5 * dx * dx), vec2(0.061, 0.011)) * bare_chin;
+		dimple = mentum.z * spot(vec2(dx - 0.003, uv.y - 0.722), vec2(0.011, 0.015)) * bare_chin;
+		n.xy += pad * volume * bare_chin + jaw_turn * vec2(dx * 1.35, 0.36 + 0.056 * mentum.w);
+	}
 	n.z = sqrt(max(0.05, 1.0 - dot(n.xy, n.xy)));
 	n = normalize(n);
 	// A luz principal vem alta à esquerda. O painel de trás destaca a
@@ -366,6 +390,7 @@ void fragment() {
 	// A ponte nasal projeta uma sombra estreita no lado oposto à fonte.
 	float nose_cast = spot(vec2(dx - 0.043, uv.y - 0.465), vec2(0.021, 0.060));
 	diffuse *= 1.0 - 0.128 * nose_cast * open_skin;
+	diffuse *= 1.0 - 0.122 * fold - 0.124 * dimple - 0.118 * jaw_turn;
 	c *= mix(diffuse, 1.0, 0.87 * globe) * key_light.y;
 	// Preenchimento neutro nas peles escuras. No claro comprime a luz já
 	// gravada na referência antes de somar o reflexo do novo painel.
@@ -379,7 +404,7 @@ void fragment() {
 	float edge = spot(vec2(dx - 0.201, uv.y - 0.372), vec2(0.042, 0.235));
 	float opposing = smoothstep(0.49, 0.96, -n.x - 0.22 * n.y) * smoothstep(0.139, 0.219, -dx);
 	vec3 bounce = vec3(0.162, 0.202, 0.243) * (rim + 0.45 * edge) + vec3(0.139, 0.132, 0.123) * opposing;
-	c += (1.0 - c) * bounce * open_skin;
+	c += (1.0 - c) * bounce * open_skin * (1.0 - 0.69 * jaw_turn);
 	vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
 	float sheen = pow(max(0.0, dot(n, h)), 24.0) * (0.035 + 0.046 * (optics.x - 0.8));
 	float gloss = sheen * (1.25 - 0.5 * optics.z) * (1.0 + texture_grain * 0.59);
@@ -389,11 +414,21 @@ void fragment() {
 	c += (1.0 - c) * vec3(1.0, 0.97, 0.93) * max(0.0, gloss) * flesh_mask;
 	// ---- cabelo ----
 	// Abaixo do maxilar aparece o pescoço do corpo.
-	alpha *= 1.0 - smoothstep(0.06, 0.34, parts.a * smoothstep(0.50, 0.594, uv.y));
+	alpha *= 1.0 - smoothstep(0.028, 0.26, parts.a * smoothstep(0.50, 0.594, uv.y));
 	// Retira sobras de pescoço nas laterais da barba e preserva o
 	// comprimento abaixo do queixo.
 	float loose = smoothstep(0.12, 0.20, abs(dx)) * smoothstep(0.13, 0.64, parts.a);
 	alpha = max(alpha, whisker * (1.0 - loose));
+	// A máscara larga deixa pequenas pontas da pele abaixo das orelhas.
+	// Cúbica ajustada aos pontos 93, 132, 58, 172, 136 e 150 no atlas
+	// médio. A malha já posicionou o contorno no maxilar individual.
+	if (uv.y > 0.54 && uv.y < 0.75) {
+		float t = (uv.y - 0.51) * 4.0;
+		float boundary = 0.228 + t * (-0.045 + t * (0.123 - 0.244 * t));
+		float end = smoothstep(0.546, 0.599, uv.y) * (1.0 - smoothstep(0.701, 0.747, uv.y));
+		float fade = max(0.005, px * 0.57);
+		alpha *= 1.0 - end * smoothstep(boundary - fade, boundary + fade, abs(dx + 0.001));
+	}
 	if (has_hair) {
 		vec2 q = (uv - hair_rect.xy) / hair_rect.zw;
 		if (all(greaterThanEqual(q, vec2(0.0))) && all(lessThanEqual(q, vec2(1.0)))) {

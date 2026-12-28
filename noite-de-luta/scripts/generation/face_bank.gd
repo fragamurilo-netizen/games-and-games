@@ -222,6 +222,27 @@ static func low_level(side: int) -> float:
 	return maxf(0.0, log(float(side) / 24.0) / log(2.0))
 
 
+## Os pontos já incluem o giro e a assimetria. A ficha e o ensaio usam
+## a mesma projeção da mandíbula sobre o pescoço, em unidades de cabeça.
+static func anchor_head(params: Dictionary, mesh: PackedVector2Array) -> void:
+	var chin := mesh[152]
+	params["chin"] = chin / LADO
+	params["neck"] = (mesh[487].x - mesh[486].x) * 0.5 / LADO
+	params["jaw"] = Vector2((mesh[288].x - mesh[58].x) * 0.5, (mesh[288].y + mesh[58].y) * 0.5 - chin.y) / LADO
+	params["jaw_left"] = _jaw_arc(mesh[149] - chin, mesh[172] - chin)
+	params["jaw_right"] = _jaw_arc(mesh[378] - chin, mesh[397] - chin)
+
+
+## Arco entre o mento e o ângulo mandibular. O ponto intermediário
+## determina se o contorno é mais quadrado ou mais afilado.
+static func _jaw_arc(inside: Vector2, corner: Vector2) -> Vector3:
+	var width := maxf(0.10, absf(corner.x) / LADO)
+	var height := maxf(0.03, -corner.y / LADO)
+	var u := clampf(absf(inside.x) / LADO / width, 0.2, 0.85)
+	var v := clampf(-inside.y / LADO / height, 0.02, 0.90)
+	return Vector3(width, height, clampf(log(v) / log(u), 1.18, 3.4))
+
+
 static func mesh_of(params: Dictionary) -> PackedVector2Array:
 	var out := shape(params.parts, params.own, params.values)
 	turn(out, params.pose.x, params.pose.y)

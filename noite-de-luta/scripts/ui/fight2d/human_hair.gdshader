@@ -114,6 +114,18 @@ void fragment() {
 		fine = mix(fine,streak,.81 * combed);
 		lock = mix(lock,clump, (.41+.42*damp_k)*combed);
 	}
+	// Os dois lados da trança alternam o cruzamento. O couro e as
+	// pontas usam a mesma coordenada, sem deriva durante a luta.
+	if (!beard && hair_c.y > .5 && close_k > 0.) {
+		float lane = cornrow(tp);
+		float u = fract(lane)-.5;
+		float path = atan(tp.x-.49,tp.y-7.25);
+		float phase_k = 57.*path + 2.3*floor(lane) + 6.8*abs(u) + 2.71*smoothstep(-.067,.067,u);
+		float fold = .53 + .29*cos(phase_k);
+		float plait = close_k * smoothstep(7.42,7.93,tp.y);
+		lock = mix(lock,fold,plait);
+		fine = mix(fine,fold+.11*cos(phase_k*3.14),.63*plait);
+	}
 	float height = mix(lock * .37 + .648, lock * .32 + fine * .52 + .22, close_k);
 	float k = height * (.35 + .75 * cover);
 	float keep = smoothstep(-.08, .08, k - layer * .92);
@@ -122,7 +134,7 @@ void fragment() {
 	// Onde o cabelo rareia (degradê, borda, falha) somem fios inteiros, da raiz à ponta.
 	float thin = hn(tp * mix(vec3(60.), beard ? vec3(172., 52., 172.) : mix(vec3(120., 40., 120.), vec3(26., 60., 130.), crown), close_k));
 	// De longe o ruído fio a fio vira chuvisco na borda: lá o corte é uma linha limpa, que recua camada a camada.
-	thin = mix(.5, thin, max(close_k, .22));
+	thin = mix(.5, thin, max(close_k, .16));
 	if (thin > cover * mix(.25, 1.25, smoothstep(.0, .035, len)) + .10 - .25 * layer) discard;
 	// Cabelo raspado é um tapete quase liso; a mecha só aparece quando o fio tem comprimento.
 	float body = mix(.30, 1., smoothstep(.05, .22, len));
@@ -139,9 +151,9 @@ void fragment() {
 	// No degradê ou cavanhaque curto, cada fio ocupa uma fração do
 	// pixel. Misturar com a raiz evita pontos pretos isolados na pele.
 	float skin_k = (1. - smoothstep(.15, .92, cover)) * (1. - smoothstep(.06, .24, len));
-	c = mix(c, root_tone.rgb, (beard ? .57 : .68) * skin_k * (.88 + .22 * thin));
+	c = mix(c, root_tone.rgb, (beard ? .49 : .56) * skin_k * (.88 + .22 * thin));
 	ALBEDO = c * (1. - .35 * damp_k);
-	gloss = fine * close_k + .5 * (1. - close_k);
+	gloss = mix(.45,.63*fine + .37*lock,close_k) * mix(.64,1.,layer);
 	ROUGHNESS = mix(.62, .34, damp_k);
 	SPECULAR = .3;
 	AO = mix(mix(1., mix(.45, .9, rare), smoothstep(.03, .12, len)), 1., layer);

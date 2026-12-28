@@ -132,6 +132,8 @@ var _flip := false
 var _salt := 0
 var _last: Array = [null, null]
 var _ease: Array = [null, null]
+var _lift: Array[Stance] = []
+var _lift_n := -1
 var _ease_age := 1.0
 var _eased := -1
 var _quick := Vector2i(-1, -1)
@@ -147,6 +149,7 @@ var _tap := -1.0
 
 
 func clear() -> void:
+	_lift.clear()
 	weight = 0.0
 	live = false
 	_g = ""
@@ -186,7 +189,11 @@ func step(brain: FightStage2D, figs: Array) -> void:
 	var ground := String(state.get("pos", "solto")) == "chao" and int(state.get("top", -1)) in [0, 1]
 	var held := _held(brain, type, p) if ground else ""
 	var want := held != "" or ground and not brain._ended and not brain._between and type not in YIELD and not brain.boxing
-	if type in LANDING and p < 0.74:
+	# A posição lateral do palco não tem um eixo para o joelho passar
+	# pelo lado de fora da bacia. Assumir a descida com os dois corpos
+	# em volume, partindo do último quadro da pegada em pé.
+	var landing := type == "queda" and ground and bool(act.get("b",{}).get("ok",false)) and String(state.g) in ["lateral","meia","guarda","montada"]
+	if type in LANDING and p < (0.49 if landing else 0.74):
 		want = false
 	_quick = Vector2i(-1, -1)
 	if type == "gnp":
@@ -203,6 +210,16 @@ func step(brain: FightStage2D, figs: Array) -> void:
 		_flat_yaw = PI if brain._ground_e(state) > 0.0 else 0.0
 	for i in 2:
 		_measure(i, figs[i])
+	if not landing or brain._act_n != _lift_n:
+		_lift.clear()
+	if want and landing and _lift.is_empty() and p < 0.55:
+		_lift_n = brain._act_n
+		for i in 2:
+			var last: Array = figs[i].get("spots", [])
+			if last.size() != 3:
+				_lift.clear()
+				break
+			_lift.append(_carried(last[0]))
 	if want and (_g == "" or weight <= 0.0 and not live):
 		_begin(brain, state)
 	if want or weight > 0.0:
@@ -212,6 +229,8 @@ func step(brain: FightStage2D, figs: Array) -> void:
 		_drift(dt, type)
 		_solve(brain, act, type, p, t, dt)
 	live = want
+	if not _lift.is_empty() and want:
+		weight = 1.0
 	weight = move_toward(weight, 1.0 if want else 0.0, dt / (0.42 if want else (0.85 if brain._ended else 0.36) + 0.2 * absf(_twist())))
 	if weight <= 0.0 and not ground:
 		clear()
@@ -519,6 +538,52 @@ static func _shove(t: float, period: float, seed_v: float) -> float:
 	return smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.22, 0.75, u)) * (0.45 + 0.55 * luck) if luck > 0.25 else 0.0
 
 
+## Conservar os apoios e os planos reais de flexão ao soltar a pegada.
+static func _carried(points: PackedVector3Array) -> Stance:
+	var pose := Stance.new()
+	pose.hip = points[HIP]
+	pose.che = LooseBody.chest_of(points).get_rotation_quaternion()
+	pose.pel = LooseBody.pelvis_of(points).get_rotation_quaternion()
+	pose.head = Quaternion(Basis(pose.che).y, points[NECK].direction_to(points[HEAD])) * pose.che
+	for side in 2:
+		var a := points[SH + side]
+		var h := points[HP + side]
+		pose.hand[side] = points[WR + side]
+		pose.foot[side] = points[AN + side]
+		pose.toe[side] = points[TO + side] - pose.foot[side]
+		pose.elbow[side] = (points[EL + side] - a).slide(a.direction_to(pose.hand[side]))
+		pose.knee[side] = (points[KN + side] - h).slide(h.direction_to(pose.foot[side]))
+	return pose
+
+
+## A bacia acelera até o impacto do roteiro, o tronco roda antes e as
+## pernas do defensor guardam a velocidade por mais alguns quadros.
+func _descend(i: int, target: Stance, p: float) -> Stance:
+	var origin := _lift[i]
+	var above := i == _top
+	var u := _build[i].u
+	var t := clampf((p - 0.49) / 0.18, 0.0, 1.0)
+	var roll := smoothstep(0.49, 0.684, p)
+	var pose := origin.mixed(target, roll)
+	var loaded := clampf((p - 0.67)*1.75, 0.0, 0.19)
+	var recoil := sin(loaded*PI/0.19)*exp(-loaded*8.0)
+	pose.hip.y = lerpf(origin.hip.y,target.hip.y,t*t) + u*recoil*(0.087 if above else 0.16)
+	var arc := sin(t*PI)
+	for side in 2:
+		var axis := Basis(pose.pel).z * (1.0 if side==0 else -1.0)
+		var landing := smoothstep(0.515 + 0.018*side,0.71 + 0.016*side,p)
+		var stride := roll if above else landing
+		pose.foot[side] = origin.foot[side].lerp(target.foot[side],stride)
+		pose.foot[side] += (Vector3.UP*(0.14 if above else 0.32)+axis*0.34)*u*sin(PI*stride)
+		pose.knee[side] += axis*arc*(0.92 if above else 0.50)
+		pose.kneel[side] = target.kneel[side] * smoothstep(0.615,0.704,p)
+		# A mão de apoio larga primeiro, o outro antebraço acompanha o peito.
+		var release := smoothstep(0.492+0.028*side,0.679+0.034*side,p)
+		pose.hand[side] = origin.hand[side].lerp(target.hand[side],release)
+		pose.hand[side] += (axis*0.37+Vector3.UP*0.42)*u*sin(PI*release)
+	return pose
+
+
 func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: float, dt: float) -> void:
 	var list: Array = Positions.V[_g]
 	var sheet: Dictionary = list[_pick % list.size()] if _key == "" else _tight(_fin[_stage])
@@ -628,6 +693,9 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 			upper.che = tilt * upper.che
 			upper.pel = tilt * upper.pel
 			upper.head = tilt * upper.head
+	if not _lift.is_empty() and type == "queda" and p < 0.79:
+		for i in 2:
+			bodies[i] = _descend(i, bodies[i], p)
 	_last = [bodies[0], bodies[1]]
 	for i in 2:
 		var pts := _bones(i, bodies[i], blow if int(blow.get("side", -1)) == i else {})
@@ -636,7 +704,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		gaze[i] = Basis(b.head).x
 		spine[i] = [Basis(b.pel).y, Basis(b.che).y]
 		open[i] = Vector2(b.open[0], b.open[1])
-	if _key == "" and type in SHIFTS:
+	if _key == "" and (type in SHIFTS or not _lift.is_empty()):
 		_clear_heads()
 
 

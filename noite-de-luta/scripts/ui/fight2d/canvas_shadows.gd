@@ -46,24 +46,32 @@ func project_pose(points: PackedVector3Array, unit: float, actor_basis: Basis) -
 				var a := points[bone[0]]
 				var b := points[bone[1]]
 				var radius: float = bone[2] * unit
-				var height := maxf(0.0, (a.y + b.y) * .5 - radius)
+				# O joelho pode tocar o piso enquanto a coxa ainda
+				# está no ar. Calcular as duas pontas em separado.
+				var ha := maxf(0.0, a.y - radius)
+				var hb := maxf(0.0, b.y - radius)
+				var height := minf(ha,hb) if bank == 0 else (ha + hb) * .5
 				# Uma extremidade distante bloqueia pouco da luz difusa.
 				# No solo a mesma região escurece e define o contato.
 				if bank == 0 and height > radius * 11.0:
 					continue
-				var blur := height * (.40 if bank == 0 else .20)
+				var blur := (ha + hb) * .20 if bank == 0 else height * .20
 				var width := radius * (1.94 if bank == 0 else 1.60) + blur
-				var alpha: float = bone[3] * (.34 if bank == 0 else .117)
-				alpha *= radius / (radius + blur * (.95 if bank == 0 else .5))
+				var alpha: float = bone[3] * (.30 if bank == 0 else .117)
+				alpha *= radius / (radius + height * (.38 if bank == 0 else .10))
 				if bank > 0:
 					alpha *= smoothstep(.18,1.0,height/unit)
 				if alpha < .009:
 					continue
-				_capsule(a + light * maxf(0.0,a.y), b + light * maxf(0.0,b.y), width, alpha)
+				var penumbra := .38 / radius if bank == 0 else 0.0
+				var density := Vector2(1.0,1.0) * alpha
+				density.x /= 1.0 + penumbra * (ha-height)
+				density.y /= 1.0 + penumbra * (hb-height)
+				_capsule(a + light * maxf(0.0,a.y), b + light * maxf(0.0,b.y), width, density)
 	multimesh.visible_instance_count = _used
 
 
-func _capsule(a: Vector3, b: Vector3, radius: float, alpha: float) -> void:
+func _capsule(a: Vector3, b: Vector3, radius: float, density: Vector2) -> void:
 	var center := (a+b) * .5
 	center.y = .036
 	var axis := Vector3(b.x-a.x, 0, b.z-a.z)
@@ -72,5 +80,5 @@ func _capsule(a: Vector3, b: Vector3, radius: float, alpha: float) -> void:
 	var size := length + radius
 	var frame := Basis(axis * size, axis.cross(Vector3.UP) * radius, Vector3.DOWN)
 	multimesh.set_instance_transform(_used, Transform3D(frame,center))
-	multimesh.set_instance_custom_data(_used,Color(length / size,alpha,0,1))
+	multimesh.set_instance_custom_data(_used,Color(length / size,density.x,density.y,1))
 	_used += 1

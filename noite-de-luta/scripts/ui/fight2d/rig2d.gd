@@ -2540,6 +2540,10 @@ func _prep() -> void:
 	_ready_k = key
 	_ready_anatomy = anatomy_key
 	_contour = AthleteAnatomy.Contour.new(face, float(face.get("stature_cm", 178.0)))
+	# O relevo recebe a definição e a camada subcutânea contínuas. A linha
+	# do atlas ainda seleciona a anatomia para o desenho sem material.
+	var seed_skin := int(face.get("ink_seed", 0))
+	skin_profile = Vector4(_contour.tone, _contour.soft, (seed_skin & 255) / 255.0, ((seed_skin >> 8) & 255) / 255.0)
 	var is_ref := _clothed()
 	var cuts: Array = []
 	if is_ref:
@@ -3324,6 +3328,14 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 				if uvs[2 * i].y > 24.0 / SHADE_H:
 					uvs[2 * i].y += spin
 					uvs[2 * i + 1].y += spin
+					if skin_slot >= 0:
+						# Cada fileira leva sua direção na parte inteira de U.
+						# Interpolar essa direção entre as juntas remove as faixas
+						# triangulares da luz em cotovelos e joelhos dobrados.
+						var angle := roundi(_ns[i].angle() * 256.0 / TAU) & 255
+						var code := 2.0 * (1 + skin_slot + 2 * angle)
+						uvs[2 * i].x += code
+						uvs[2 * i + 1].x += code
 			if key == "na" and not fem:
 				_blend_shoulder(pts, cols)
 			_push(pts, cols, uvs)
@@ -3592,7 +3604,7 @@ func _emit_edge(n: int, o: float, col: Color, fade: int, tail: int = 0) -> void:
 ## então a beirada de cada membro ganha uma faixa fina que vai do tom do contorno ao transparente.
 ## Tira o serrilhado das pernas e dos braços na diagonal sem engrossar o traço.
 func _feather(n: int, o: float, col: Color) -> void:
-	var w := maxf(0.45, o * 0.55)
+	var w := maxf(.93 if sculpt and outfit == "" else .45, o * .55)
 	var clear := Color(col.r, col.g, col.b, 0.0)
 	for sgn: float in [1.0, -1.0]:
 		var pts := PackedVector2Array()
@@ -3708,6 +3720,10 @@ static func _oval(c: Vector2, ax: Vector2, ay: Vector2, n: int = 12) -> PackedVe
 ## 7 só a perna far. As finalizações montam a cena em camadas com isso.
 ## O material do palco reutiliza as articulações já projetadas no desenho.
 var guard_axis := Vector4.ZERO
+var crown_axis := Vector4.ZERO
+## 0 e 1 são os atletas da camada lateral. Fora dela o atlas funciona sem marca.
+var skin_slot := -1
+var skin_profile := Vector4.ZERO
 var screen_axis := Vector4.ZERO
 
 
@@ -3730,6 +3746,7 @@ func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int
 	var elbow: Vector2 = j.na_el
 	var wrist: Vector2 = j.na_wr
 	guard_axis = Vector4(elbow.x, elbow.y, wrist.x, wrist.y)
+	crown_axis = Vector4(j.head.x, j.head.y, j.na_sh.x, j.na_sh.y)
 	screen_axis = Vector4(j.head.x, j.head.y, j.hip.x, j.hip.y)
 	var Uh: float = j["U"]
 	_prep()
@@ -3766,7 +3783,7 @@ func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int
 	var filmed := sculpt and outfit == ""
 	if filmed:
 		# A luz de recorte do StageFX já separa os corpos: resta só a sombra fina entre eles.
-		_ol = maxf(0.4, Uh * 0.005)
+		_ol = maxf(.14, Uh * .0027)
 	_pass(j, layer)
 	_ol = 0.0
 	var ol_rows := _mp.size() >> 1

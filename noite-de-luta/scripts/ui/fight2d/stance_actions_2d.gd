@@ -34,6 +34,14 @@ func sample(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float, read: V
 	var beat := sin(cycle+0.31)*load
 	var rock := sin(cycle*0.5-0.67)*load
 	var relaxed := (1.0-near)*load
+	if cue.has("balance_a"):
+		# Em movimento, o compasso dos apoios substitui o balanço
+		# da guarda. A mão de trás não balança junto da dianteira.
+		var stride: Vector4 = cue.balance_a if i==0 else cue.balance_b
+		var effort := smoothstep(0.05,0.83,stride.length())
+		beat = lerpf(beat,0.47*stride.z,effort)
+		rock = lerpf(rock,0.33*stride.x-0.24*stride.y,effort)
+		step = stride.z
 	var drift := 0.52 if r.guard.begins_with("mma_") else 1.0
 	var high := 1.0
 	var wrestler := school in ["wrestler","bjj","sambo","judo","sumo","greco"]
@@ -96,12 +104,39 @@ func sample(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float, read: V
 	shell *= strength
 	chamber *= strength
 	transfer *= strength
+	if cue.has("balance_a"):
+		var stride: Vector4 = cue.balance_a if i==0 else cue.balance_b
+		var follow: Vector4 = cue.follow_a if i==0 else cue.follow_b
+		_follow_step(stride,follow,room*load,near,wrestler)
 	if cue.has("read_a"):
 		_spare(r, cycle, near, step, room)
 	if not actor and action == "golpe" and not cue.hit and cue.zone == "head":
 		_evade(school,cue,p,wrestler)
 	expression.x = clampf(expression.x+0.23*near+0.08*absf(rock),0.0,1.0)
 	expression.z = maxf(expression.z,(0.054+0.39*fatigue)*(0.5+0.5*sin(cycle*0.48)))
+
+
+## O lado que apoia começa a girar antes da clavícula. A luva da
+## frente mede espaço no avanço e fecha no recuo. Na freada o quadril
+## cede primeiro, depois o cotovelo, sem baixar a guarda de trás.
+func _follow_step(base: Vector4, upper: Vector4, weight: float, near: float, wrestler: bool) -> void:
+	var lag := (base-upper)*weight
+	var press := upper.x*weight
+	var curve := upper.y*weight
+	var roll := upper.z*weight
+	var stop := upper.w*weight
+	var away := maxf(0.0,-press)
+	var step_in := maxf(0.0,press)*(1.0-near)
+	var reach := 0.31*step_in - 0.18*away - 0.20*stop
+	var lower := 0.11 if wrestler else -0.09
+	shift += Vector2(0.118*base.z+0.035*base.x,0.094*base.w+0.039*absf(base.y))*weight
+	transfer += (0.29*base.z-0.13*base.y)*weight
+	tilt += 0.047*press - 0.069*lag.z - 0.041*curve + 0.029*stop
+	chin += 0.054*away + 0.04*stop
+	shoulder += Vector2(0.115*roll+0.073*step_in,-0.065*roll-0.105*away+0.05*stop)
+	front += Vector2(reach-0.161*lag.x+0.137*curve,lower*step_in-0.16*away-0.107*curve-0.21*lag.w)
+	rear += Vector2(-0.12*step_in-0.062*curve,-0.086*absf(press)+0.074*roll-0.072*stop)
+	shell = clampf(shell + 0.22*away + 0.12*stop,0.0,0.88)
 
 
 ## A marca pode durar o round inteiro mesmo depois de o susto passar.

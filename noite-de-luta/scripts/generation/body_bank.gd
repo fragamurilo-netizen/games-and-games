@@ -51,6 +51,7 @@ static func recipe(person: int, f: Dictionary, look: Dictionary, params: Diction
 		body.waist += 0.045 * float(dna.get("waist", 0.0)) + 0.030 * float(dna.get("abdomen", 0.0))
 		body.tall += 0.022 * float(dna.get("torso", 0.0))
 		body.neck += 0.012 * float(dna.get("neck", 0.0)) + 0.008 * float(dna.get("neck_width", 0.0))
+		body["neck_length"] = clampf(float(dna.get("neck", 0.0)), -1.0, 1.0)
 		body["slope"] = 0.11 * float(dna.get("slope", 0.0))
 		body["arms"] = 0.05 * float(dna.get("arms", 0.0)) + 0.04 * float(dna.get("biceps", 0.0))
 	return body
@@ -252,6 +253,12 @@ static func material(body: Dictionary, view: Rect2, neck: float, look: Dictionar
 		var jaw: Vector2 = look.jaw / scale
 		var off := ((float(b.pescoco[0]) + float(b.pescoco[1])) * 0.5 - axis) / un * (-1.0 if body.mirror else 1.0)
 		m.set_shader_parameter(&"jaw", Vector4(jaw.x, jaw.y, off, top))
+		var light: Vector4 = look.key_light
+		var build: Vector4 = look.physique
+		var definition := clampf(0.53 + 0.35 * build.y + 0.18 * build.z - 1.9 * build.w, 0.0, 1.0)
+		m.set_shader_parameter(&"cervical", Vector4(definition, float(bool(b.fem)), body.get("neck_length", 0.0), light.x))
+		m.set_shader_parameter(&"jaw_left", look.jaw_left / Vector3(scale, scale, 1.0))
+		m.set_shader_parameter(&"jaw_right", look.jaw_right / Vector3(scale, scale, 1.0))
 	m.set_shader_parameter(&"brim", lerpf(float(b.perfil[2]), float(b.perfil[3]), 0.25))
 	m.set_shader_parameter(&"rise", float(body.get("rise", 0.0)) / scale)
 	m.set_shader_parameter(&"drop", Vector2(body.get("slope", 0.0), body.get("arms", 0.0)))

@@ -7,9 +7,9 @@ const Pool := preload("res://scripts/ui/fight2d/canvas_shadows.gd")
 const Board := preload("res://scripts/ui/fight2d/arena_board_3d.gd")
 class Sample extends Pool:
 	var values := []
-	func _capsule(a: Vector3, b: Vector3, radius: float, alpha: float) -> void:
-		values.append([a,b,radius,alpha])
-		super(a,b,radius,alpha)
+	func _capsule(a: Vector3, b: Vector3, radius: float, density: Vector2) -> void:
+		values.append([a,b,radius,density])
+		super(a,b,radius,density)
 
 
 var checks := 0
@@ -75,14 +75,29 @@ func _pool(full: bool) -> void:
 			for i in mesh.visible_instance_count:
 				var v: Array = pool.values[i]
 				_check(v[0].is_finite() and v[1].is_finite() and v[2] > 0.0,"Segmento válido")
-				_check(v[3] > 0.0 and v[3] < .3,"Densidade da penumbra")
+				var density: Vector2 = v[3]
+				_check(minf(density.x,density.y) > 0.0 and maxf(density.x,density.y) < .3,"Densidade da penumbra")
 				if DisplayServer.get_name() == "headless":
 					continue
 				var t := mesh.get_instance_transform(i)
 				var color := mesh.get_instance_custom_data(i)
 				_check(t.is_finite() and t.basis.determinant()>0.0,"Projeção finita")
 				_check(is_equal_approx(t.origin.y,.036) and is_zero_approx(t.basis.x.y) and is_zero_approx(t.basis.y.y),"Sombra paralela à lona")
-				_check(color.r >= 0.0 and color.r < 1.0 and color.g > .0 and color.g < .3,"Opacidade limitada")
+				_check(color.r >= 0.0 and color.r < 1.0 and minf(color.g,color.b) > .0 and maxf(color.g,color.b) < .3,"Opacidade limitada")
+	# Ao levantar a cabeça sem tirar a bacia do chão, a sombra
+	# sob o quadril continua mais escura. A projeção invertida acompanha.
+	points.fill(Vector3.ZERO)
+	points[J.NECK] = Vector3(1.1,1.2,0.)
+	pool.values.clear()
+	pool.project_pose(points,1.0,Basis.IDENTITY)
+	var seated: Vector2 = pool.values[0][3]
+	_check(seated.x > seated.y, "Contato no quadril")
+	points[J.HIP] = points[J.NECK]
+	points[J.NECK] = Vector3.ZERO
+	pool.values.clear()
+	pool.project_pose(points,1.0,Basis.IDENTITY)
+	var inverted: Vector2 = pool.values[0][3]
+	_check(inverted.is_equal_approx(Vector2(seated.y,seated.x)), "Inversão de contato")
 	pool.project_pose(PackedVector3Array(),1.0,Basis.IDENTITY)
 	_check(mesh.visible_instance_count == 0,"Saída da pose")
 	pool.free()
