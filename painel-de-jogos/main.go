@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const versaoPainel = "1.1.1"
+const versaoPainel = "1.2.0"
 const porta = 47821
 
 var endereco = fmt.Sprintf("http://127.0.0.1:%d/", porta)
@@ -267,8 +267,14 @@ func trocarPrograma(de, para string) error {
 	}
 	// Uma IA pode estar com o painel-cli aberto. O Windows deixa mudar o nome de
 	// um programa em uso, mas não deixa gravar por cima.
-	velho := para + ".antigo"
-	os.Remove(velho)
+	// O nome muda a cada vez porque o velho pode ainda estar aberto.
+	for _, padrao := range []string{para + "*.antigo", strings.TrimSuffix(para, ".exe") + "-*.antigo"} {
+		antigos, _ := filepath.Glob(padrao)
+		for _, a := range antigos {
+			os.Remove(a)
+		}
+	}
+	velho := para + "." + novoID() + ".antigo"
 	if existe(para) {
 		if err := os.Rename(para, velho); err != nil {
 			return err

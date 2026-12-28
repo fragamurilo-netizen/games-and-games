@@ -1,6 +1,9 @@
 package main
 
-import "sort"
+import (
+	"sort"
+	"strings"
+)
 
 func (b *Banco) ultimas(jogo string, n int) []*Entrega {
 	var r []*Entrega
@@ -24,4 +27,35 @@ func (b *Banco) versaoAtual(jogo string) string {
 		}
 	}
 	return v
+}
+
+// autor diz qual IA fez a entrega, pelo branch ou por quem registrou.
+func (e *Entrega) autor() string {
+	quem, _, _ := strings.Cut(e.Ramo, "/")
+	if e.Ramo == "" {
+		quem = e.Fonte
+	}
+	switch quem {
+	case "claude":
+		return "Claude"
+	case "codex", "chatgpt":
+		return "Codex"
+	}
+	return ""
+}
+
+// linhaEntrega resume uma entrega numa linha, para as IAs lerem.
+func linhaEntrega(e *Entrega) string {
+	s := e.Data.Local().Format("02/01") + " "
+	if e.Versao != "" {
+		s += e.Versao + " "
+	}
+	s += e.Titulo
+	if a := e.autor(); a != "" {
+		s += " (" + a + ")"
+	}
+	if e.Status == "andamento" {
+		s += " [em andamento]"
+	}
+	return s
 }

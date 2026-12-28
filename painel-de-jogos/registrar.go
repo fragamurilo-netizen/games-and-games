@@ -173,7 +173,7 @@ func (l *Loja) resumo(jogo string, limite int) (string, error) {
 					fmt.Fprintf(&s, "%s: sem entregas\n", j.Nome)
 					continue
 				}
-				fmt.Fprintf(&s, "%s %s: %s %s\n", j.Nome, b.versaoAtual(j.ID), u[0].Data.Local().Format("02/01"), u[0].Titulo)
+				fmt.Fprintf(&s, "%s %s: %s\n", j.Nome, b.versaoAtual(j.ID), linhaEntrega(u[0]))
 			}
 			return
 		}
@@ -196,11 +196,7 @@ func (l *Loja) resumo(jogo string, limite int) (string, error) {
 			s.WriteString("\n")
 		}
 		for _, e := range b.ultimas(j.ID, limite) {
-			fmt.Fprintf(&s, "%s %s %s", e.Data.Local().Format("02/01"), e.Versao, e.Titulo)
-			if e.Status == "andamento" {
-				s.WriteString(" [em andamento]")
-			}
-			s.WriteString("\n")
+			s.WriteString(linhaEntrega(e) + "\n")
 		}
 	})
 	return strings.TrimSpace(s.String()), err

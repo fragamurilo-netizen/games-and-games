@@ -19,9 +19,16 @@ const nomeMCP = "painel-jogos"
 
 const inicioAviso, fimAviso = "<!-- painel-de-jogos -->", "<!-- /painel-de-jogos -->"
 
-const avisoIA = inicioAviso + `
-Painel de Jogos: antes de mexer no código de um jogo ou projeto do usuário neste computador, chame preparar_trabalho e trabalhe na pasta que ela devolver; ela sempre parte da versão mais nova. Ao entregar uma versão de um jogo do usuário neste computador, chame a ferramenta registrar_entrega (painel-jogos) uma única vez, com itens curtos e os caminhos das imagens e vídeos que você já gerou. Não crie mídia nem releia arquivos só para o painel. Para lembrar o estado de um jogo, use resumo_jogos antes de abrir documentos.
-` + fimAviso
+func (l *Loja) aviso() string {
+	onde := ""
+	l.ler(func(b *Banco) {
+		if b.Central != "" {
+			onde = " A lista de todos os projetos, com versão, pasta e última entrega, fica em " + filepath.Join(b.Central, "PROJETOS.md") + "."
+		}
+	})
+	return inicioAviso + `
+Painel de Jogos: antes de mexer no código de um jogo ou projeto do usuário neste computador, chame preparar_trabalho e trabalhe na pasta que ela devolver; ela sempre parte da versão mais nova. Ao entregar uma versão de um jogo do usuário neste computador, chame a ferramenta registrar_entrega (painel-jogos) uma única vez, com itens curtos e os caminhos das imagens e vídeos que você já gerou. Não crie mídia nem releia arquivos só para o painel. Para lembrar o estado de um jogo, use resumo_jogos antes de abrir documentos; ela mostra também o que a outra IA entregou.` + onde + "\n" + fimAviso
+}
 
 type Ligacao struct {
 	Nome   string `json:"nome"`
@@ -118,7 +125,7 @@ func semAviso(s string) string {
 	return strings.TrimSpace(strings.TrimRight(s[:i], "\r\n ")+"\n\n"+strings.TrimLeft(s[f+len(fimAviso):], "\r\n ")) + "\n"
 }
 
-func mudarAviso(p string, ligar bool) error {
+func mudarAviso(p, aviso string, ligar bool) error {
 	d, err := os.ReadFile(p)
 	if err != nil && !os.IsNotExist(err) {
 		return err
@@ -128,7 +135,7 @@ func mudarAviso(p string, ligar bool) error {
 	}
 	s := semAviso(string(d))
 	if ligar {
-		s = strings.TrimLeft(strings.TrimRight(s, "\r\n ")+"\n\n"+avisoIA+"\n", "\n")
+		s = strings.TrimLeft(strings.TrimRight(s, "\r\n ")+"\n\n"+aviso+"\n", "\n")
 	}
 	return gravarComCopia(p, []byte(s))
 }
@@ -185,6 +192,7 @@ func (l *Loja) exeDeComando() string {
 func (l *Loja) conectar(ligar bool) []Ligacao {
 	casa, _ := os.UserHomeDir()
 	exe := l.exeDeComando()
+	aviso := l.aviso()
 	erros := map[string]string{}
 	anotar := func(nome string, err error) {
 		if err != nil {
@@ -196,17 +204,17 @@ func (l *Loja) conectar(ligar bool) []Ligacao {
 	if d, err := os.ReadFile(codex); err == nil || os.IsNotExist(err) && ligar {
 		s := semTabela(string(d))
 		if ligar {
-			s = strings.TrimLeft(strings.TrimRight(s, "\r\n ")+"\n\n[mcp_servers."+nomeMCP+"]\ncommand = '"+exe+"'\nargs = [\"mcp\", \"chatgpt\"]\n", "\n")
+			s = strings.TrimLeft(strings.TrimRight(s, "\r\n ")+"\n\n[mcp_servers."+nomeMCP+"]\ncommand = '"+exe+"'\nargs = [\"mcp\", \"chatgpt\"]\nstartup_timeout_sec = 30\ntool_timeout_sec = 900\n", "\n")
 		}
 		anotar("ChatGPT", gravarComCopia(codex, []byte(s)))
-		anotar("ChatGPT", mudarAviso(filepath.Join(pastaCodex(), "AGENTS.md"), ligar))
+		anotar("ChatGPT", mudarAviso(filepath.Join(pastaCodex(), "AGENTS.md"), aviso, ligar))
 	} else if !os.IsNotExist(err) {
 		anotar("ChatGPT", err)
 	}
 
 	if existe(filepath.Join(casa, ".claude.json")) || existe(filepath.Join(casa, ".claude")) {
 		anotar("Claude Code", mudarJSON(filepath.Join(casa, ".claude.json"), exe, ligar))
-		anotar("Claude Code", mudarAviso(filepath.Join(casa, ".claude", "CLAUDE.md"), ligar))
+		anotar("Claude Code", mudarAviso(filepath.Join(casa, ".claude", "CLAUDE.md"), aviso, ligar))
 	}
 	for _, p := range configsClaudeDesktop() {
 		anotar("Claude Desktop", mudarJSON(p, exe, ligar))

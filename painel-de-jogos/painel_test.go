@@ -331,6 +331,12 @@ func TestCentralPartaDaVersaoMaisNova(t *testing.T) {
 		return p
 	}
 	a, b := abrir(), abrir()
+	// O que uma IA deixou sem enviar aparece para a outra.
+	os.WriteFile(filepath.Join(a, "nota.txt"), nil, 0o644)
+	s, _ := l.prepararTrabalho("Podium", "outra", "claude")
+	if _, r, ok := strings.Cut(s, "não enviado"); !ok || !strings.Contains(r, "codex/podium-") || strings.Count(r, "\n- ") != 1 || !strings.Contains(s, "(Codex) [em andamento]") {
+		t.Error(s)
+	}
 	if v, _ := os.ReadFile(filepath.Join(a, "v.txt")); a == b || string(v) != "2" {
 		t.Errorf("%s %s %q", a, b, v)
 	}
@@ -407,12 +413,29 @@ func TestLinhaPrincipalPrefereMainAdiantada(t *testing.T) {
 	rodar(origem, "commit", "-q", "--allow-empty", "-m", "um")
 	rodar(origem, "checkout", "-qb", "main")
 	rodar(origem, "commit", "-q", "--allow-empty", "-m", "dois")
+	rodar(origem, "commit", "-q", "--allow-empty", "-m", "três")
 	rodar(origem, "checkout", "-q", "base-1.0")
+	rodar(origem, "commit", "-q", "--allow-empty", "-m", "só na base")
 	rodar(d, "clone", "-q", origem, copia)
 	if err := avancar(copia); err != nil {
 		t.Fatal(err)
 	}
-	if r, s := rodar(copia, "branch", "--show-current"), rodar(copia, "log", "-1", "--format=%s"); r != "main" || s != "dois" {
+	if r, s := rodar(copia, "branch", "--show-current"), rodar(copia, "log", "-1", "--format=%s"); r != "main" || s != "três" {
 		t.Error(r, s)
+	}
+}
+
+func TestTrocarProgramaComVelhoPreso(t *testing.T) {
+	d := t.TempDir()
+	novo, alvo := filepath.Join(d, "novo"), filepath.Join(d, "p.exe")
+	os.WriteFile(novo, []byte("2"), 0o644)
+	os.WriteFile(alvo, []byte("1"), 0o644)
+	// Uma pasta com conteúdo faz o papel do programa velho que não dá para apagar.
+	os.MkdirAll(filepath.Join(alvo+".antigo", "x"), 0o755)
+	if err := trocarPrograma(novo, alvo); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := os.ReadFile(alvo); string(v) != "2" {
+		t.Errorf("%q", v)
 	}
 }

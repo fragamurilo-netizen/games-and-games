@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -172,6 +173,9 @@ func (l *Loja) escreverIndice(central string) {
 				}
 			}
 			fmt.Fprintf(&s, "- **%s** %s: %s\n", j.Nome, versao, onde)
+			if u := b.ultimas(j.ID, 1); len(u) > 0 {
+				s.WriteString("  - última: " + linhaEntrega(u[0]) + "\n")
+			}
 		}
 	})
 	p := filepath.Join(central, "PROJETOS.md")
@@ -181,14 +185,17 @@ func (l *Loja) escreverIndice(central string) {
 }
 
 // linhaPrincipal é o branch padrão do GitHub, a não ser que ele tenha ficado
-// para trás: se a main já contém tudo dele, vale a main.
+// para trás: a main vale quando tem mais commits só dela do que ele tem.
 func linhaPrincipal(dir string) (string, error) {
 	padrao, err := git(time.Minute, dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
 	if err != nil {
 		return "", err
 	}
-	if _, err := git(5*time.Minute, dir, "merge-base", "--is-ancestor", padrao, "refs/remotes/origin/main"); err == nil {
-		return "origin/main", nil
+	if s, err := git(5*time.Minute, dir, "rev-list", "--left-right", "--count", padrao+"...refs/remotes/origin/main"); err == nil {
+		var dele, daMain int
+		if fmt.Sscan(s, &dele, &daMain); daMain > dele {
+			return "origin/main", nil
+		}
 	}
 	return padrao, nil
 }
@@ -269,8 +276,12 @@ func (b *Banco) base(j *Jogo) Base {
 // prepararTrabalho busca a versão mais nova e abre uma pasta só para a tarefa.
 func (l *Loja) prepararTrabalho(projeto, assunto, fonte string) (string, error) {
 	var base Base
-	central, nome, id, local, versao := "", "", "", "", ""
+	central, nome, id, local, versao, recentes := "", "", "", "", "", ""
+	enviados := map[string]bool{}
 	l.ler(func(b *Banco) {
+		for _, e := range b.Entregas {
+			enviados[e.Ramo] = true
+		}
 		central = b.Central
 		j := b.jogoExato(projeto)
 		if j == nil {
@@ -278,13 +289,23 @@ func (l *Loja) prepararTrabalho(projeto, assunto, fonte string) (string, error) 
 		}
 		if j != nil {
 			nome, id, base, local, versao = j.Nome, j.ID, b.base(j), j.Local, b.versaoAtual(j.ID)
+			for _, e := range b.ultimas(j.ID, 3) {
+				recentes += "\n- " + linhaEntrega(e)
+			}
+			if recentes != "" {
+				recentes = "\núltimas entregas:" + recentes
+			}
 		}
 	})
 	if nome == "" {
 		return "", errors.New("projeto não encontrado; veja a lista com resumo_jogos")
 	}
 	if local != "" {
-		return trabalhoLocal(nome, versao, local)
+		r, err := trabalhoLocal(nome, versao, local)
+		if err != nil {
+			return "", err
+		}
+		return r + recentes, nil
 	}
 	if central == "" {
 		return "", errors.New("a central ainda não foi criada; rode painel-cli central <pasta>")
@@ -328,6 +349,7 @@ func (l *Loja) prepararTrabalho(projeto, assunto, fonte string) (string, error) 
 		fonte = "codex"
 	}
 	ramo, pasta := fonte+"/"+tarefa, filepath.Join(central, "trabalho", tarefa)
+	outros := naoEnviados(repo, id, enviados)
 	if _, err := git(40*time.Minute, repo, "worktree", "add", "--no-track", "-b", ramo, pasta, origem); err != nil {
 		return "", err
 	}
@@ -342,7 +364,52 @@ func (l *Loja) prepararTrabalho(projeto, assunto, fonte string) (string, error) 
 	if len(base.Rascunhos) > 0 {
 		r += "\nrascunhos em andamento: " + strings.Join(base.Rascunhos, ", ")
 	}
-	return r + aviso, nil
+	return r + recentes + outros + aviso, nil
+}
+
+// naoEnviados cita as cópias do mesmo projeto com trabalho que o GitHub ainda não
+// tem: é o que uma IA não teria como saber da outra.
+func naoEnviados(repo, id string, enviados map[string]bool) string {
+	s, err := git(time.Minute, repo, "worktree", "list", "--porcelain")
+	if err != nil {
+		return ""
+	}
+	type copia struct {
+		pasta, ramo string
+		data        time.Time
+	}
+	var copias []copia
+	for _, bloco := range strings.Split(strings.ReplaceAll(s, "\r", ""), "\n\n") {
+		var c copia
+		for _, linha := range strings.Split(bloco, "\n") {
+			if v, ok := strings.CutPrefix(linha, "worktree "); ok {
+				c.pasta = filepath.FromSlash(v)
+			} else if v, ok := strings.CutPrefix(linha, "branch refs/heads/"); ok {
+				c.ramo = v
+			}
+		}
+		_, tarefa, _ := strings.Cut(c.ramo, "/")
+		st, err := os.Stat(c.pasta)
+		if !strings.HasPrefix(tarefa, id+"-") || err != nil {
+			continue
+		}
+		c.data = st.ModTime()
+		copias = append(copias, c)
+	}
+	sort.Slice(copias, func(i, k int) bool { return copias[i].data.After(copias[k].data) })
+	r := ""
+	for _, c := range copias[:min(4, len(copias))] {
+		novos, _ := git(time.Minute, c.pasta, "rev-list", "--count", "HEAD", "--not", "--remotes")
+		sujo, _ := git(time.Minute, c.pasta, "status", "--porcelain")
+		// Depois de juntado, o branch some do GitHub, mas o PR dele fica no painel.
+		if novos != "0" && novos != "" && !enviados[c.ramo] || sujo != "" {
+			r += "\n- " + c.ramo + ": " + c.pasta
+		}
+	}
+	if r != "" {
+		r = "\ntrabalho ainda não enviado neste computador (consulte, não edite):" + r
+	}
+	return r
 }
 
 // trabalhoLocal vale para projeto sem GitHub: a versão mais nova é a própria
