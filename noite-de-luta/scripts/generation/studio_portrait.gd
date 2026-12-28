@@ -397,6 +397,36 @@ static func _measures(a: Dictionary, f: Dictionary, dna: Dictionary, g: Dictiona
 	return out
 
 
+## A pose existe só na tomada de imprensa. Nenhuma expressão fica no
+## visual salvo do atleta, nem cria variantes de uma foto ou de um exame.
+static func editorial_mood(spec: Dictionary) -> int:
+	if not spec.has("press_mood") or not spec.get("procedural", false) or spec.get("roster", false) or spec.has("photo") or spec.has("scan"):
+		return 0
+	# O retrato de capa tem expressão neutra e luz de arena. A ficha
+	# simples, sem pedido de imprensa, conserva a luz do estúdio.
+	var mood := clampi(int(spec.press_mood), 0, 2)
+	return 3 if mood == 0 and spec.has("press_side") else mood
+
+
+## Ativa grupos de músculos juntos. A arcada desce e converge no foco.
+## Ao sorrir, o zigomático puxa as comissuras e também ergue a bochecha.
+## O selamento dos lábios acontece na malha, depois destas contrações.
+static func _expression(values: Dictionary, mood: int) -> void:
+	if mood == 1:
+		values.sobr_incl = minf(1.7, values.sobr_incl + 1.24)
+		values.sobr_y = maxf(-1.7, values.sobr_y - 0.94)
+		values.sobr_dist = maxf(-1.6, values.sobr_dist - 0.57)
+		values.sorriso = -0.43 + 0.22 * values.sorriso
+		values.labio_s = maxf(-1.52, values.labio_s - 0.22)
+		values.labio_i = maxf(-1.52, values.labio_i - 0.16)
+		values.aperto = minf(0.96, values.aperto + 0.54)
+	elif mood == 2:
+		values.sorriso = 1.89 + 0.28 * values.sorriso
+		values.malar_y = minf(1.6, values.malar_y + 0.82)
+		values.sobr_y = minf(1.7, values.sobr_y + 0.44)
+		values.aperto = minf(0.85, values.aperto + 0.36)
+
+
 ## Só números e cores. Executado no mesmo trabalhador da montagem clássica.
 static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	Bank.ready()
@@ -526,12 +556,18 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 			clampf(float(f.get("cauli", 0.0)), 0.0, 1.0), float(dna.density)),
 		"healing": Vector3(recovery),
 		"garment": _rgb(spec.get("gear", Color("16161a"))), "trim": _rgb(spec.get("trim", Color("b52735"))),
+		"planes": Vector4(morphology.canthus.z, morphology.nasal_root.y, morphology.cheekbone.w, values.bochecha),
 		"mentum": Vector4(morphology.mandible.z, morphology.jaw_plane.z, morphology.jaw_plane.w, morphology.jaw_plane.y),
 		"landmarks": morphology.landmarks, "physique": Vector4(mass, muscle, dna.cuts, fat),
 	}
 	# Apenas na composição de fictícios. A leve rotação usa a profundidade
 	# da malha. A íris acompanha o olhar em direção ao outro canto do cartaz.
 	if not roster and scan.is_empty():
+		var mood := editorial_mood(spec)
+		_expression(values, mood)
+		# A encarada recebe um recorte frio. Na coletiva, um painel
+		# frontal mais aberto alcança também o lado de sombra.
+		params.key_light.w = float(mood)
 		var side := clampi(int(spec.get("press_side", 0)), -1, 1)
 		# A câmera de ficha continua frontal. O atleta gira levemente a
 		# cabeça, em torno do queixo, mantendo os olhos na lente.
@@ -539,14 +575,17 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 			params.pose *= Vector2(1.60, 1.80)
 		var gaze := -0.026 * float(params.pose.x)
 		if side != 0:
-			params.pose = Vector2(0.143 * side + params.pose.x * 0.34, params.pose.y * 0.75)
+			var turn := 0.143 if mood == 0 else (0.238 if mood == 1 else 0.216)
+			var lean := 0.0 if mood == 0 else (-0.036 if mood == 1 else 0.029)
+			params.pose = Vector2(turn * side + params.pose.x * 0.34, params.pose.y * 0.75 + lean * side)
 			params.key_light.x += side * 0.16
-			gaze = side * 0.0062
+			gaze = side * (0.0049 if mood == 2 else 0.0062)
 		params["eye_focus"] = Vector2(gaze, 1.0)
 		# Máquina baixa tem uma faixa de pigmento contínua. A opção
 		# raspada rente continua mostrando a pele entre os fios.
 		if cap < 0 and cut.get("tx", "") == "dots" and not cut.has("stubble"):
 			params.fuzz.x = lerpf(0.82, 0.96, smoothstep(0.53, 0.93, float(cut.get("op", 0.6))))
+	params["orientation"] = Vector4(params.pose.x, params.pose.y, values.sorriso, values.aperto)
 	params["body"] = Bodies.recipe(person, f, look, params, age)
 	# O pescoço da cabeça vai ao encontro do pescoço do corpo escolhido.
 	if not params.body.is_empty():

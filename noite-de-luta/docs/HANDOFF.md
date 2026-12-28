@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 234 de 28/12/2026 — CagePulse MMA 4.8.0 (versionCode 267) — Combate e retratos de imprensa
+
+[Uso, limites e reprodução dos testes](COMBATE_4_8_0.md). Base `f20b6ef9` da 4.7.0. Para conferir, abra **Início → Combate**. A busca em Fotos aceita nomes sem acentos. A primeira semana já traz entrevistas e treinos simulados.
+
+- **Redação.** O arquivo mantém 12 edições. As novas seções usam os dados da carreira e as falas dadas pelo jogador. Nas 13 edições do ensaio foram 133 matérias, 26 entrevistas e 20 análises.
+- **Lances.** O Raio X liga a foto ao recorte e à ação citada. Vídeos permite pausar, avançar por foto, rever em câmera lenta, salvar um cartaz e abrir a gravação na TV. O treino isolado aparece identificado.
+- **Retratos.** O cache v110 diferencia a imagem da ficha, a encarada, a coletiva e a capa. O estúdio atualiza a luz, o relevo facial, as expressões, o contorno do queixo e a passagem para o pescoço. A galeria oferece seis cenários.
+- **Verificação.** Passaram 1.071 scripts, 1.200 lutas, 52 semanas em cada papel, saves 4.1.1 e 4.3.0, 90 verificações de controle e 36.524 quadros de pés. A impressão sequencial e paralela ficou em `b98d3530451348ba`. Android e Windows tiveram os recursos testados no Godot para Linux. Faltam testes em dispositivos físicos.
+
 ## Rodada 233 de 28/12/2026 — CagePulse MMA 4.7.0 (versionCode 266) — Distância e contato
 
 [Referências, medições e reprodução](OCTOGONO_4_7_0.md). Base `8b801c71` da 4.6.0. Em **Noite de lutas → Demonstração · Lessa × Brook**, observe no primeiro round a medição da mão, a esquiva do jab, o chute brasileiro na guarda, a entrada no clinch e a queda. Os dois modos recebem a mesma fita.

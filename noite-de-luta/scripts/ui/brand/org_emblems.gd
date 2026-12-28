@@ -93,7 +93,10 @@ static func draw(ci: CanvasItem, key: String, c: Vector2, r: float, c1: Color, c
 static func _px_for(ci: CanvasItem, h: float) -> int:
 	var k := 2.0
 	if ci != null and ci.is_inside_tree():
-		k = clampf(ci.get_viewport().get_screen_transform().get_scale().x * ci.get_global_transform_with_canvas().get_scale().y, 1.0, 3.0) * 1.25
+		# Uma foto em SubViewport independente já está em pixels da textura.
+		var view := ci.get_viewport()
+		var scale_x := 1.0 if view is SubViewport and not view.get_parent() is SubViewportContainer else view.get_screen_transform().get_scale().x
+		k = clampf(scale_x * ci.get_global_transform_with_canvas().get_scale().y, 1.0, 3.0) * 1.25
 	return clampi(int(ceil(h * k / 32.0)) * 32, 32, 640)
 
 

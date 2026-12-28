@@ -365,7 +365,7 @@ func _build_sections(w: GameWorld) -> void:
 		["hash", "Fighter Stats", _go.bind("fighter_stats"), I18n.t("Os números de cada lutador e o frente a frente")],
 		["glove", I18n.t("Academias"), _go.bind("academias"), I18n.t("Equipes, elencos e próximos combates")],
 		["globe", "Circuito mundial", _go.bind("circuito"), "Cards, chaves e disputas de cinturão"],
-		["news", I18n.t("Combate"), _go.bind("combate"), I18n.t("Capa, notícias, matérias e peso por peso")],
+		["news", I18n.t("Combate"), _go.bind("combate"), I18n.t("Notícias, entrevistas, fotos, vídeos e peso por peso")],
 		["play", "CagePulse TV", _go.bind("highlights"), I18n.t("Melhores momentos, eventos e especiais")],
 		["list", I18n.t("Resultados"), _go.bind("results"), I18n.t("Os cards das últimas semanas, luta a luta")],
 		["bolt", I18n.t("Rivalidades"), _go.bind("rivalidade"), I18n.t("Quem não se suporta, e por quê")],

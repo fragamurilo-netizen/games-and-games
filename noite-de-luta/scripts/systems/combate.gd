@@ -11,14 +11,19 @@ extends RefCounted
 ##           "p4p0": {...}, "seen": {"perfil": {"id": semana}, "promessa": {...}}, "vis": [[id, tipo]],
 ##           "last": semana da última edição}
 ## matéria = {"k": tipo, "t": título, "l": linha fina, "p": [parágrafos], "f": [ids], "s": peso, "wk"}
+## Entrevistas incluem "qa": [{q, a}]. Cada pauta sobre uma luta específica
+## guarda seu "bout" e o nome "ev" do evento, inclusive em caso de revanche.
 ## bastidor = {"k": "fato|fofoca|enquete", "t": texto, "f": [ids]}
+
+const Desk := preload("res://scripts/systems/combate_redacao.gd")
 
 ## Edições guardadas no save.
 const KEEP := 12
-## Matérias por edição.
+## Chamadas principais por edição, antes do suplemento da redação.
 const PER_EDITION := 4
 const KIND_NAMES := {"analise": "Análise", "resultado": "Resultado", "previa": "Prévia", "perfil": "Perfil", "promessa": "Promessa",
-	"adeus": "Aposentadoria", "ano": "Retrospectiva", "memoria": "Memória", "rivalidade": "Rivalidade", "invicto": "Sequência", "vida": "Vida", "noite": "A noite", "coluna": "Coluna"}
+	"adeus": "Aposentadoria", "ano": "Retrospectiva", "memoria": "Memória", "rivalidade": "Rivalidade", "invicto": "Sequência", "vida": "Vida", "noite": "A noite", "coluna": "Coluna",
+	"entrevista": "Entrevista", "raiox": "Raio X", "duelo": "Duelo de estilos", "radar": "Radar", "bastidor": "Na academia"}
 
 
 static func _rng(w: GameWorld, salt: Variant) -> RandomNumberGenerator:
@@ -35,7 +40,20 @@ static func editions(w: GameWorld) -> Array:
 static func latest(w: GameWorld) -> Dictionary:
 	ensure(w)
 	var ed := editions(w)
-	return ed.back() if not ed.is_empty() else {}
+	return _with_desk(w, ed.back()) if not ed.is_empty() else {}
+
+
+## A edição corrente de um save antigo também recebe o suplemento, só na
+## leitura. As demais continuam retratando as semanas em que foram fechadas.
+static func _with_desk(w: GameWorld, edition: Dictionary) -> Dictionary:
+	if int(edition.get("wk", -1)) != w.week:
+		return edition
+	var items: Array = edition.get("a", [])
+	if items.any(func(a: Dictionary) -> bool: return a.k in ["entrevista", "raiox", "duelo", "radar", "bastidor"]):
+		return edition
+	var copy := edition.duplicate()
+	copy["a"] = items + Desk.supplement(w, items)
+	return copy
 
 
 static func ensure(w: GameWorld) -> void:
@@ -49,13 +67,13 @@ static func articles(w: GameWorld) -> Array:
 	var out: Array = []
 	var ed := editions(w)
 	for i in range(ed.size() - 1, -1, -1):
-		for a: Dictionary in (ed[i] as Dictionary).get("a", []):
+		for a: Dictionary in _with_desk(w, ed[i]).get("a", []):
 			out.append(a)
 	return out
 
 
 static func kind_name(k: String) -> String:
-	return String(KIND_NAMES.get(k, "Notícia"))
+	return I18n.t(String(KIND_NAMES.get(k, "Notícia")))
 
 
 # --- A edição da semana ----------------------------------------------------------------------
@@ -84,6 +102,7 @@ static func week(w: GameWorld) -> void:
 			m[str(int(a["f"][0]))] = w.week
 			seen[String(a["k"])] = m
 	w.site["seen"] = seen
+	lst.append_array(Desk.supplement(w, lst))
 	ed.append({"wk": w.week, "a": lst, "g": _gossip(w)})
 	w.site["ed"] = ed.slice(maxi(0, ed.size() - KEEP))
 	w.site["vis"] = []

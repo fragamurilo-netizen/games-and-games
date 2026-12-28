@@ -15,8 +15,14 @@ static func portrait(w: GameWorld, f: Fighter, px: int, tone: Color = Color(0, 0
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.tone = tone
 	v.setup(Portraits.spec_of(w, f), px)
+	if px >= 48:
+		champion_belt(v,w,f)
+	return v
+
+
+static func champion_belt(v: Portrait, w: GameWorld, f: Fighter) -> void:
 	# Campeão aparece com o cinturão no ombro (em miniatura não cabe).
-	if px >= 48 and w != null and f != null and w.rank_of(f) == 0:
+	if w != null and f != null and w.rank_of(f) == 0:
 		v.belt = true
 		# Campeão do UFC licenciado: o cinturão oficial, com o logo gravado na placa.
 		if not w.is_president() and Promotions.licensed():
@@ -24,7 +30,6 @@ static func portrait(w: GameWorld, f: Fighter, px: int, tone: Color = Color(0, 0
 		else:
 			# Fora do UFC licenciado: o emblema da LGC ou da liga do presidente gravado no ouro.
 			v.set_belt_logo(OrgEmblems.belt_logo(w))
-	return v
 
 
 ## O lutador recortado, sem quadro (cartazes, cabeçalho da ficha).

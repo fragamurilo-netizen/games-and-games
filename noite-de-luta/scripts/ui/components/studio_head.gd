@@ -54,9 +54,15 @@ func build(px: int) -> void:
 	m.set_shader_parameter(&"tint_eyes", Bank.tone_of(p.y))
 	m.set_shader_parameter(&"tint_nose", Bank.tone_of(p.z))
 	m.set_shader_parameter(&"tint_lips", Bank.tone_of(p.w))
-	for key: String in ["pigment", "iris", "hair", "hair_mean", "beard", "brow_tone", "lip_color", "fuzz", "marks", "scar_track", "optics", "key_light", "lids", "healing", "mentum"]:
+	for key: String in ["pigment", "iris", "hair", "hair_mean", "beard", "brow_tone", "lip_color", "fuzz", "marks", "scar_track", "optics", "key_light", "lids", "healing", "mentum", "planes", "orientation"]:
 		m.set_shader_parameter(key, params[key])
 	m.set_shader_parameter(&"eye_focus", params.get("eye_focus", Vector2.ZERO))
+	# Projeção lateral depois da rotação e da expressão. O contorno
+	# não herda os pequenos degraus do recorte dos doadores.
+	m.set_shader_parameter(&"project", Vector3(px * framing.x, px * 0.5, px * framing.y))
+	m.set_shader_parameter(&"left_line", _outline(shape[132], shape[172]))
+	m.set_shader_parameter(&"right_line", _outline(shape[361], shape[397]))
+	m.set_shader_parameter(&"low_line", _outline(shape[149], shape[378]))
 	material = m
 	_points.resize(shape.size())
 	_uv.resize(shape.size())
@@ -64,6 +70,10 @@ func build(px: int) -> void:
 		var q := shape[i] / Bank.LADO
 		_points[i] = Vector2(0.5 + (q.x - 0.5) * framing.x, framing.y + q.y * framing.x) * px
 		_uv[i] = Bank.canon[i] / Bank.LADO
+
+
+func _outline(a: Vector2, b: Vector2) -> Vector4:
+	return Vector4(a.x, a.y, b.x, b.y) / Bank.LADO
 
 
 func _draw() -> void:

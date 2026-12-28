@@ -1522,6 +1522,8 @@ var _hist: Array = []
 var replay: Dictionary = {}
 ## A central já é uma repetição. Não repete cada KO em mais dois ângulos.
 var archive_clip := false
+## Fotos e chamadas do portal não disparam o som ou a vibração do combate.
+var press_preview := false
 var _archive_stances: Array = []
 var _replayed := false
 ## Vinheta da transmissão (faixa com a marca da noite) que cobre o corte para o replay, a troca de
@@ -2231,7 +2233,7 @@ func skip() -> void:
 	_hitstop = 0.0
 	_trail = []
 	_snd_q = []
-	if not last_big.is_empty():
+	if not last_big.is_empty() and not press_preview:
 		_start(last_big)
 
 
@@ -2782,7 +2784,8 @@ func _start(b: Dictionary) -> void:
 			_shake = 1.0
 			_slowmo = 0.9
 			_hype = 1.0
-			Sfx.vibrate(40)
+			if not press_preview:
+				Sfx.vibrate(40)
 			_crowd_react("grito", -3.0)
 			_act["fall"] = _loose_body(1 - clampi(int(b["side"]), 0, 1), -1)
 		"fim":
@@ -11628,7 +11631,7 @@ func _sound(sound: String, db: float, chan: String = "fx", gap: float = 0.06, pi
 
 func _audible() -> bool:
 	var host := get_parent() as CanvasItem
-	return host != null and host.is_visible_in_tree()
+	return not press_preview and host != null and host.is_visible_in_tree()
 
 
 ## Som que toca daqui a `after` segundos de tela (o sopro na extensão do golpe, o corpo na lona).
@@ -12126,7 +12129,7 @@ func _impact() -> void:
 		_punch = maxf(_punch, clampf(dmg * 0.9, 0.0, 1.0))
 	if dmg > 0.65:
 		_shake = maxf(_shake, minf(1.0, dmg * 0.5))
-		if z == "head":
+		if z == "head" and not press_preview:
 			Sfx.vibrate(25)
 	if dmg >= 0.95:
 		_highlight(dmg * (4.0 if z == "head" else 2.5))
@@ -12997,7 +13000,8 @@ func _draw() -> void:
 		# Variação de exposição discreta na queda. Os golpes em si
 		# alteram apenas a luz incidente no local do contato.
 		_ci.draw_rect(Rect2(0, 0, w, h), Color(1.0, 0.98, 0.94, 0.027 * _flash))
-	draw_broadcast(self, size)
+	if not press_preview:
+		draw_broadcast(self, size)
 
 
 ## O visor 3D tem um CanvasItem próprio sobre o SubViewport. Reutiliza o mesmo relógio,

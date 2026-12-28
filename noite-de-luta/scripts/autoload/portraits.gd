@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 109
+const VERSION := 110
 const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
 const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
@@ -234,8 +234,13 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 		String(spec.get("photo", ""))])
 	if ver >= 79 and spec.get("procedural", false):
 		base = hash([base, "estudio"])
-		if ver >= 106 and spec.has("press_side"):
+		# A câmera frontal explícita e a ficha compartilham uma textura.
+		if ver >= 106 and spec.has("press_side") and (ver < 110 or int(spec.press_side) != 0):
 			base = hash([base, "cartaz", int(spec.press_side)])
+		if ver >= 110:
+			var mood := Studio.editorial_mood(spec)
+			if mood != 0:
+				base = hash([base, "expressao", mood])
 		if ver >= 90 and spec.get("roster", false):
 			base = hash([base, "elenco"])
 		if ver >= 100 and spec.has("scan"):

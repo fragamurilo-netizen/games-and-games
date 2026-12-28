@@ -354,7 +354,10 @@ static func night_article(w: GameWorld) -> Variant:
 		var sub := bs.filter(func(b: Bout) -> bool: return String(b.result.get("method", "")) == "FIN").size()
 		paras.append("No total, %s, %s e %s." % [Fmt.plural(bs.size(), "luta", "lutas"), Fmt.plural(ko, "nocaute", "nocautes"), Fmt.plural(sub, "finalização", "finalizações")])
 		var ids: Array = [main.a, main.b]
-		return Combate._art("noite", 52.0 + float(bs.size()), "%s: tudo o que aconteceu em %s" % [ev.name, ev.city], _cap(_line(w, main)) + " na luta principal.", paras, ids)
+		var story := Combate._art("noite", 52.0 + float(bs.size()), "%s: tudo o que aconteceu em %s" % [ev.name, ev.city], _cap(_line(w, main)) + " na luta principal.", paras, ids)
+		story["bout"] = main.id
+		story["ev"] = ev.name
+		return story
 	return null
 
 

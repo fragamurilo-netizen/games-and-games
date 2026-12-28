@@ -27,6 +27,8 @@ uniform vec4 jaw = vec4(0.0);                      // ângulo do maxilar (meia l
 uniform vec3 jaw_left = vec3(0.19, 0.10, 2.0); // meia largura, altura e curvatura do arco
 uniform vec3 jaw_right = vec3(0.19, 0.10, 2.0);
 uniform vec4 cervical = vec4(0.5, 0.0, 0.0, 0.0); // definição, feminino, comprimento e azimute da luz
+uniform float session = 0.0;
+uniform vec2 head_turn = vec2(0.0);                // eixo do rosto relativo ao esterno
 uniform float brim = 0.4;                         // meia largura do corpo onde a pele espelhada começa
 uniform float rise = 0.0;                         // quanto o corpo sobe para o trapézio ficar na altura real
 uniform vec4 shadow = vec4(0.0, 0.05, 0.24, 0.13); // sombra do queixo: centro e raio
@@ -140,25 +142,34 @@ void fragment() {
 		float key_side = smoothstep(-0.48, 0.48, p.x / span);
 		float lean = 0.73 + 0.82 * cervical.x;
 		float roll = smoothstep(0.04, 1.08, tx);
-		float tendon = tx - (0.82 - 0.68 * v);
+		// A garganta segue o queixo, mas a inserção do músculo junto
+		// à clavícula é fixa. O feixe oposto fica tenso na rotação.
+		float turn = head_turn.x * sign(p.x);
+		float throat = (p.x - head_turn.x * span * 0.58 * (1.0 - v)) / span;
+		float tendon = tx - (0.81 - 0.66 * v) - turn * (0.45 - 0.56 * v);
+		float tension = 1.0 - 1.78 * turn;
 		float sternum = bell(tendon + 0.035, 0.15) - 0.75 * bell(tendon - 0.135, 0.19);
 		float collar = bell(tendon - 0.34 * v, 0.22) - bell(tendon - 0.34 * v - 0.21, 0.19);
-		float muscle = (0.145 * sternum + 0.086 * collar) * bell(v - 0.46, 0.56);
+		float muscle = tension * (0.173 * sternum + 0.089 * collar) * bell(v - 0.52, 0.49);
 		float notch = bell(tx, 0.225) * bell(v - 1.0, 0.111);
-		float larynx = (bell(v - 0.37, 0.126) - 0.78 * bell(v - 0.53, 0.15)) * bell(tx, 0.205);
+		float central = v - 0.405 + 0.24 * abs(throat) + head_turn.y * throat;
+		float larynx = (bell(central, 0.082) - 0.69 * bell(central - 0.133, 0.11)) * bell(throat, 0.205);
 		float bone_y = v - 1.06 + 0.19 * tx;
 		float bone = (bell(bone_y, 0.102) - 0.6 * bell(bone_y - 0.13, 0.088)) * smoothstep(0.13, 0.4, tx);
 		float volume = 0.979 - 0.18 * roll - 0.058 * key_side;
 		volume += 0.071 * bell(tx - 0.69, 0.36) * (1.0 - key_side);
 		float band = (1.0 - smoothstep(-0.016, 0.350, p.y)) * (1.0 - smoothstep(0.94, 1.86, tx));
-		float fill = max(0.90 * fill_neck, 0.88 * band);
+		float fill = max(0.93 * fill_neck, 0.94 * band);
+		// O recorte de alguns bustos traz uma segunda curva de queixo
+		// na garganta. Recupere a pele até a inserção dos músculos.
+		fill = max(fill, (1.0 - smoothstep(0.67, 1.28, tx)) * (1.0 - smoothstep(0.45, 1.01, v)));
 		// Em corpos sem pescoço visível a dobra no topo da foto
 		// não deve reaparecer invertida acima da clavícula.
 		if (rise < 0.0) {
 			fill = max(fill, 0.95 * center * (1.0 - smoothstep(0.105, 0.264, p.y)));
 		}
 		skin = mix(skin, pigment * volume, fill);
-		float relief = muscle + mix(0.089, 0.035, cervical.y) * larynx - 0.142 * notch + 0.075 * bone;
+		float relief = muscle + mix(0.134, 0.047, cervical.y) * larynx - 0.157 * notch + 0.095 * bone;
 		skin *= 1.0 + center * lean * relief;
 		// Luz de recorte na borda externa do tendão. O painel esquerdo
 		// é quente e a luz de preenchimento à direita é mais fria.
@@ -170,7 +181,7 @@ void fragment() {
 	// tamanho de poro que nela, sem tocar na roupa nem nos contornos.
 	float grain = pores(vec2(at.x, p.y) + frame.xy * 0.05, footprint);
 	float dark = 1.0 - smoothstep(0.25, 0.55, py);
-	skin += grain * 0.024 * smoothstep(0.06, 0.26, sy);
+	skin += grain * 0.032 * smoothstep(0.06, 0.26, sy);
 	skin += vec3(0.037, 0.040, 0.045) * (1.0 - smoothstep(0.05, 0.40, sy)) * (0.68 + dark);
 	if (has_ink) {
 		// A folha de tatuagens segue o corpo antes do espelho: letra não inverte.
@@ -208,7 +219,7 @@ void fragment() {
 		float lamp = 0.051 - 0.043 * cervical.w;
 		float reach = 0.149 + 0.025 * cervical.x;
 		float cast = bell(p.x - lamp, span * 1.06) * (1.0 - smoothstep(0.033, reach, cut - 0.19 * p.x));
-		color *= 1.0 - vec3(0.235, 0.28, 0.28) * contact - vec3(0.245, 0.278, 0.28) * cast;
+		color *= 1.0 - vec3(0.257, 0.306, 0.311) * contact - vec3(0.264, 0.283, 0.294) * cast;
 	} else if (jaw.x == 0.0) {
 		vec2 d = (p - shadow.xy - vec2(0.041, 0.019)) / shadow.zw;
 		color *= 1.0 - 0.255 * exp(-dot(d, d));
@@ -217,10 +228,26 @@ void fragment() {
 	float edge = smoothstep(0.22, 0.55, abs(p.x));
 	float clavicle = bell(p.y - 0.25 + 0.084 * edge, 0.080);
 	float fall = mix(1.0, 0.84, smoothstep(0.09, 0.53, p.y));
-	float key = mix(1.08, 0.80, side_light) + clavicle * (0.068 + 0.098 * edge);
+	float key = mix(1.038, 0.766, side_light) + clavicle * (0.068 + 0.098 * edge);
 	vec3 rim = mix(vec3(0.072, 0.067, 0.059), vec3(0.141, 0.172, 0.218), side_light);
 	color *= finish.w * mix(1.0, key, 1.0 - cloth * 0.55);
 	color += rim * edge * (0.28 + 0.72 * clavicle) * neck_mask * (1.0 - color);
 	color *= mix(fall, 0.94, cloth);
+	// Largura relativa ao porte. O feixe da lâmpada acompanha a
+	// linha do trapézio, mesmo quando o busto está espelhado.
+	float glow = 0.0;
+	if (p.y < 0.51 && ax > 0.10) {
+		vec2 direction = vec2(sign(p.x) * frame.w, -0.86) * frame.z / sheet;
+		float penumbra = 1.0 - textureLod(body_map, uv + direction * 0.032, 2.7).a;
+		float rimlight = 1.0 - textureLod(body_map, uv + direction * 0.012, 1.4).a;
+		glow = (0.44 * penumbra + 0.48 * rimlight) * smoothstep(0.12, 0.216, ax);
+		glow *= 1.0 - smoothstep(0.287, 0.51, p.y);
+	}
+	if (session == 0.0) {
+		color += (1.0 - color) * rim * glow * 1.4;
+	} else {
+		float axis = p.x / mix(span, 0.50, smoothstep(0.0, 0.34, p.y));
+		color = session_light(color, axis, session, glow);
+	}
 	COLOR = vec4(mix(develop(color), color, 0.6 * cloth), max(c.a, fill_neck) * hide);
 }

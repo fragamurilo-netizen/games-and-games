@@ -446,7 +446,7 @@ func _ask() -> void:
 	# Com o corte fechado, pede o retrato guardado maior (senão o rosto ampliado fica borrado).
 	var px := int(_px * zoom) if cutout and not _spec.get("studio", false) else _px
 	var spec := _spec
-	if cutout and _fiction() and _px >= 96:
+	if cutout and _fiction() and _px >= 96 and not _spec.has("press_side"):
 		spec = _spec.duplicate()
 		spec["press_side"] = -1 if flip else 1
 	if bust and cutout and _spec.has("photo"):

@@ -257,6 +257,9 @@ static func material(body: Dictionary, view: Rect2, neck: float, look: Dictionar
 		var build: Vector4 = look.physique
 		var definition := clampf(0.53 + 0.35 * build.y + 0.18 * build.z - 1.9 * build.w, 0.0, 1.0)
 		m.set_shader_parameter(&"cervical", Vector4(definition, float(bool(b.fem)), body.get("neck_length", 0.0), light.x))
+		var pose: Vector2 = look.get("pose", Vector2.ZERO)
+		m.set_shader_parameter(&"head_turn", pose)
+		m.set_shader_parameter(&"session", light.w)
 		m.set_shader_parameter(&"jaw_left", look.jaw_left / Vector3(scale, scale, 1.0))
 		m.set_shader_parameter(&"jaw_right", look.jaw_right / Vector3(scale, scale, 1.0))
 	m.set_shader_parameter(&"brim", lerpf(float(b.perfil[2]), float(b.perfil[3]), 0.25))
