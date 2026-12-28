@@ -12,6 +12,7 @@ const SHOWS := [
 ]
 var _previews: Array[GameWorld] = []
 var _vertical := false
+var _selection := 0
 var _choices: Array[Button] = []
 var _stage: PanelContainer
 var _save_index: Callable
@@ -48,6 +49,9 @@ func setup(vertical: bool, current: int, save_index: Callable) -> Control:
 	var bar := UIKit.hbox(8)
 	bar.add_child(Kit.fitted(I18n.t("Exibição").to_upper(),27))
 	bar.add_child(Kit.line("CAGEPULSE  TV",22,Kit.MUTED,false,1))
+	var gym := Kit.button(I18n.t("Técnicas"), func(): UIManager.push("tecnicas", {"show":_selection}), "", true)
+	gym.name = "Tecnicas"
+	bar.add_child(gym)
 	add_child(bar)
 	_stage = PanelContainer.new()
 	_stage.add_theme_stylebox_override(&"panel",Kit.surface(Kit.PANEL))
@@ -86,6 +90,7 @@ func setup(vertical: bool, current: int, save_index: Callable) -> Control:
 
 
 func _show(i: int) -> void:
+	_selection = i
 	_save_index.call(i)
 	for j in _choices.size():
 		_choices[j].set_pressed_no_signal(j == i)

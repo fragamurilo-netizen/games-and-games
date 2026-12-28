@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 236 de 28/12/2026 — CagePulse MMA 4.10.0 (versionCode 269) — Técnicas, trote e contato
+
+[Uso, cobertura e testes](TECNICAS_4_10_0.md). Base `076b8193` da 4.9.0. No menu principal, abra **CagePulse TV**, escolha a dupla e entre em **Técnicas**. O treino usa um mundo separado e as mesmas rotinas visuais da luta. Não houve migração do save nem alteração do resultado do motor.
+
+- A biblioteca inclui 188 demonstrações, com os 137 golpes em pé do catálogo, controles de lado e velocidade, bloqueio, pausa no contato, câmeras e troca de palco.
+- O percurso do trote sincroniza câmera, equipe e passos nas entradas agitado, festa e esquiva. A iniciativa, a fadiga e a escola modulam a leitura da guarda. Ajustados tempos articulares, apoio no início dos chutes, pegadas, projeções e raspagens.
+- O cache de retratos passou para 111. Revistos olhos, orelhas, mandíbula, pescoço e luz. Ajustadas a forma do braço e do tronco e a resposta da pele e do suor em 3D.
+- Os testes percorrem as 188 demonstrações em cada palco. A varredura de pés cobriu 36.524 quadros. A impressão de 26 semanas continua em `b98d3530451348ba` em ambas as execuções. Consulte o documento para o alcance das medições e os limites visuais.
+
 ## Rodada 235 de 28/12/2026 — CagePulse MMA 4.9.0 (versionCode 268) — Mundo, Radar e TV das ligas
 
 [Uso, limites e testes](MUNDO_4_9_0.md). Base `34e374b3` da 4.8.0. Abra **Início → Mundo**, visite uma organização, selecione **Radar** e marque um alvo. No menu principal, **CagePulse TV** oferece três exibições para assistir ou jogar.

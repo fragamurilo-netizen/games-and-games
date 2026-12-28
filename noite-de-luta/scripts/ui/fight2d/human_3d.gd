@@ -608,6 +608,8 @@ const BoxingKit := preload("res://scripts/ui/fight2d/boxing_kit_3d.gd")
 func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var staff := r.outfit in ["ref", "polo", "suit", "ring"]
 	var ns := _normals_of(d, p, ["head", "body", "eyes", "teeth", "tongue", "cloth"])
+	if r.outfit in ["", "walk"]:
+		HumanShape.skin_normals(ns)
 	var dress := HumanDress.new(self, r)
 	mat = StandardMaterial3D.new()
 	surface = dress.skin()

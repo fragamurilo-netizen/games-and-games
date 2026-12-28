@@ -51,6 +51,12 @@ static func recipe(person: int, f: Dictionary, look: Dictionary, params: Diction
 		body.waist += 0.045 * float(dna.get("waist", 0.0)) + 0.030 * float(dna.get("abdomen", 0.0))
 		body.tall += 0.022 * float(dna.get("torso", 0.0))
 		body.neck += 0.012 * float(dna.get("neck", 0.0)) + 0.008 * float(dna.get("neck_width", 0.0))
+		if params.has("eye_focus"):
+			# O ponto de implantação desce mais nos perfis longilíneos.
+			# Ficha e corpo inteiro partilham a origem na mandíbula.
+			var tall := clampf((cm - (160.0 if fem else 173.0)) / 18.0, 0.0, 1.0)
+			body.rise -= (0.023 if fem else 0.011) + 0.012 * tall
+			body.neck *= (0.964 if fem else 0.940) - 0.013 * tall
 		body["neck_length"] = clampf(float(dna.get("neck", 0.0)), -1.0, 1.0)
 		body["slope"] = 0.11 * float(dna.get("slope", 0.0))
 		body["arms"] = 0.05 * float(dna.get("arms", 0.0)) + 0.04 * float(dna.get("biceps", 0.0))
@@ -262,7 +268,6 @@ static func material(body: Dictionary, view: Rect2, neck: float, look: Dictionar
 		m.set_shader_parameter(&"session", light.w)
 		m.set_shader_parameter(&"jaw_left", look.jaw_left / Vector3(scale, scale, 1.0))
 		m.set_shader_parameter(&"jaw_right", look.jaw_right / Vector3(scale, scale, 1.0))
-	m.set_shader_parameter(&"brim", lerpf(float(b.perfil[2]), float(b.perfil[3]), 0.25))
 	m.set_shader_parameter(&"rise", float(body.get("rise", 0.0)) / scale)
 	m.set_shader_parameter(&"drop", Vector2(body.get("slope", 0.0), body.get("arms", 0.0)))
 	m.set_shader_parameter(&"levels", Vector4(shoulder, (float(b.cos) - float(b.queixo[1])) / un, absf(_joint(b, 0).x), _joint(b, 2).y))

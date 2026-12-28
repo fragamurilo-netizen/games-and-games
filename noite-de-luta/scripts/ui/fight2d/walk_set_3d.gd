@@ -46,6 +46,7 @@ var _beams: Array[MeshInstance3D] = []
 var _beam_mat: ShaderMaterial
 var _words: Array[Label3D] = []
 var _cut := -1
+var _jog := false
 var _x := 0.0
 
 
@@ -384,17 +385,18 @@ func dress(who: int, data: Dictionary) -> void:
 
 
 ## Onde está o quadril de quem entra, sem o balanço do passo.
-func track(lt: float, pace: float) -> float:
+func track(lt: float, pace: float, entry: String = "") -> float:
 	var n := 0
 	for k in CUTS.size():
 		if lt >= float(CUTS[k]) and not AppSettings.reduce_motion:
 			n = k
-	return begin + _skip * float(JUMP[n] if not AppSettings.reduce_motion else 1.0) + pace * Walkout.stride_time(lt)
+	return begin + _skip * float(JUMP[n] if not AppSettings.reduce_motion else 1.0) + pace * Walkout.stride_time(lt, entry)
 
 
 ## Luzes, telão e fumaça do instante. `beat` vai de 0 a 1 na batida da música.
-func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool) -> void:
-	_x = track(lt, pace)
+func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, entry: String = "") -> void:
+	_x = track(lt, pace, entry)
+	_jog = Walkout.Run.drive(entry) > 0.0
 	var still := AppSettings.reduce_motion
 	var clock := 0.0 if still else lt
 	if lt > 2.5 and _screen.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
@@ -469,6 +471,10 @@ func _plan(lt: float, h: float, aspect: float, wide_flag: bool) -> Array:
 		0:
 			return [Vector3(portal + 34.0 - age * 3.2, 13.5 - age * 2.2, 2.4) + sway, Vector3(portal, 6.6 - age * 0.5, 0), 48.0, fresh]
 		1:
+			if _jog:
+				# Deixa as duas solas acima da faixa de identificação.
+				var back_run := h * (2.22 - 0.065 * age)
+				return [Vector3(_x + back_run, h * 0.67, 4.1 - age * 0.25) + sway, Vector3(_x, h * 0.305, 0.0), 50.0, fresh]
 			var back := lerpf(11.2, 8.8, smoothstep(0.0, 2.2, age)) * narrow
 			return [Vector3(_x + back, h * 0.69, -0.72 + 0.71*age) + sway, Vector3(_x, h * (0.685 if not wide_flag else 0.74), 0.1), 36.0, fresh]
 		2:

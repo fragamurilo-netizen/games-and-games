@@ -144,6 +144,17 @@ func _follow_step(base: Vector4, upper: Vector4, weight: float, near: float, wre
 	shoulder += Vector2(0.115*roll+0.073*step_in,-0.065*roll-0.105*away+0.05*stop)
 	front += Vector2(reach-0.161*lag.x+0.137*curve,lower*step_in-0.16*away-0.107*curve-0.21*lag.w)
 	rear += Vector2(-0.12*step_in-0.062*curve,-0.086*absf(press)+0.074*roll-0.072*stop)
+	# Entrada rápida em dois apoios. A perna de trás dispara,
+	# a da frente recebe o peso e só então o tronco freia.
+	var rush := smoothstep(0.42, 0.94, base.x) * (1.0 - near) * weight
+	var catch := maxf(0.0, -lag.x) * weight
+	var load := maxf(0.0, -base.z) * rush
+	shift += Vector2(0.096*rush - 0.12*catch, 0.145*load + 0.09*catch)
+	tilt += (0.086 if wrestler else 0.052)*rush - 0.084*catch
+	transfer += 0.26*load - 0.19*catch
+	shoulder += Vector2(-0.074*load, 0.086*load)
+	front += Vector2(0.17*load - 0.09*catch, -0.11*rush)
+	rear += Vector2(-0.08*rush, -0.16*load - 0.10*catch)
 	shell = clampf(shell + 0.22*away + 0.12*stop,0.0,0.88)
 
 

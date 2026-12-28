@@ -24,6 +24,8 @@ uniform vec3 tint_nose = vec3(0.7, 0.5, 0.4);
 uniform vec3 tint_lips = vec3(0.7, 0.5, 0.4);
 uniform vec3 pigment = vec3(0.7, 0.5, 0.4);
 uniform vec3 iris = vec3(0.3, 0.2, 0.1);
+uniform vec4 corneas; // centros na projeção do estúdio após o giro
+uniform vec2 iris_radius;
 uniform vec4 iris_spot = vec4(0.3975, 0.3848, 0.6025, 0.3848);
 uniform vec3 hair = vec3(0.1);
 uniform vec3 hair_mean = vec3(0.1);
@@ -223,40 +225,58 @@ void fragment() {
 	// ---- íris ----
 	if (globe > 0.02) {
 		vec2 at = eye_uv - (dx < 0.0 ? iris_spot.xy : iris_spot.zw);
+		// A máscara do globo está no atlas. Íris, pupila e reflexos
+		// estão no plano óptico e não dobram com a malha da pálpebra.
+		float pixel = px;
+		if (eye_focus.y > 0.0) {
+			vec2 center = dx < 0.0 ? corneas.xy : corneas.zw;
+			float scale = 0.020 / max(0.015, dx < 0.0 ? iris_radius.x : iris_radius.y);
+			at = (projected - center - vec2(eye_focus.x, 0.0011)) * scale;
+			pixel = scale / max(1.0, project.x);
+		}
 		float radius = length(at);
-		float soften = clamp(px * 0.5, 0.0017, 0.005);
+		float soften = clamp(pixel * 0.64, 0.00125, 0.006);
 		float ring = 1.0 - smoothstep(0.020 - soften, 0.020 + soften, radius);
 		float y = luma(c);
-		float pupil = 1.0 - smoothstep(0.0081 - soften, 0.0081 + soften, radius);
+		float pupil = 1.0 - smoothstep(0.0076 - soften, 0.0076 + soften, radius);
 		float polar = atan(at.y, at.x + 0.00001);
 		float radial = grain_at(floor(vec2(21.0 * polar, radius * 84.0)) + fuzz.w) - 0.5;
 		float arch = at.y - 0.004 * orientation.w - 1.94 * at.x * at.x;
-		float shade = 1.0 - smoothstep(-0.015, 0.005, arch);
+		float shade = 1.0 - smoothstep(-0.014, 0.008, arch);
 		// O branco recebe a sombra da pálpebra superior e do canto interno.
 		vec3 sclera = mix(c, vec3(y) * vec3(1.009, 0.996, 0.978), 0.72);
 		float corner = smoothstep(0.023, 0.048, radius);
-		sclera = mix(sclera, vec3(0.72, 0.686, 0.639), 0.19);
-		sclera *= 0.985 - 0.27 * shade - 0.17 * corner;
+		// Freia o branco gravado pelo doador junto ao canto lacrimal.
+		float tearduct = smoothstep(0.022, 0.042, -at.x * side);
+		sclera = mix(sclera, vec3(0.647, 0.624, 0.599), 0.31);
+		sclera = mix(sclera, pigment * vec3(1.18, 0.77, 0.68), 0.46 * tearduct);
+		sclera *= 1.0 - 0.24 * smoothstep(0.60, 0.94, y);
+		sclera *= 0.967 - 0.33 * shade - 0.25 * corner;
 		sclera += vec3(0.043, 0.003, 0.0) * corner;
 		// Íris escura na orla e mais clara na parte baixa, oposta à luz.
-		float limbus = smoothstep(0.013, 0.020, radius);
+		float limbus = smoothstep(0.0158, 0.020, radius);
 		vec3 iris_color = iris * (0.46 + 0.78 * y + 0.28 * radial * grain_fade);
-		iris_color *= (1.0 - 0.58 * limbus) * (1.21 - 0.54 * shade);
+		float collarette = spot(vec2(radius - 0.0106, 0.0), vec2(0.0022, 1.0));
+		iris_color += vec3(0.056, 0.034, 0.009) * collarette * (1.0 + radial * grain_fade);
+		iris_color *= (1.0 - 0.62 * limbus) * (1.11 - 0.50 * shade);
 		iris_color += vec3(0.059, 0.048, 0.038) * spot(at - vec2(0.003, 0.010), vec2(0.012, 0.007));
 		vec3 eye = mix(vec3(min(0.42, y)), iris_color, 0.87);
 		eye = mix(eye, vec3(0.009, 0.009, 0.011) + 0.08 * y, pupil);
 		// O reflexo do painel continua legível quando o olho ocupa poucos pixels.
 		vec2 lamp = at + vec2(0.005 - key_light.x * 0.008, 0.005);
-		float blur = max(0.0, min(px, 0.012) - 0.003);
+		float blur = max(0.0, min(pixel, 0.012) - 0.003);
 		// Reflexos de uma janela e do rebatedor na córnea. A margem
 		// úmida segue o recorte da pálpebra, mesmo com o olhar lateral.
 		lamp.x -= 0.24 * lamp.y;
-		float flash = spot(lamp, vec2(0.0041, 0.0026) + blur * 0.28);
-		flash += 0.47 * spot(lamp - vec2(0.016, 0.002), vec2(0.0018, 0.0032) + blur * 0.25);
+		float flash = spot(lamp, vec2(0.0030, 0.0021) + blur * 0.28);
+		flash += 0.31 * spot(lamp - vec2(0.016, 0.002), vec2(0.0018, 0.0032) + blur * 0.25);
 		eye += (1.0 - eye) * vec3(0.94, 0.98, 1.0) * (0.96 + 0.09 * eye_focus.y) * flash / (1.0 + 79.0 * blur);
 		float wet = globe * (1.0 - globe) * smoothstep(0.002, 0.010, at.y) * (1.0 - corner);
-		sclera += vec3(0.32, 0.37, 0.41) * wet;
-		c = mix(c, mix(sclera, eye, ring), smoothstep(0.06, 0.62, globe));
+		vec3 visible = mix(sclera, eye, ring);
+		// A trama úmida acompanha também a parte da íris que encosta
+		// na pálpebra inferior. Na miniatura, o reflexo perde extensão.
+		visible += vec3(0.30, 0.34, 0.39) * wet * grain_fade;
+		c = mix(c, visible, smoothstep(0.06, 0.62, globe));
 	}
 	// ---- lábio ----
 	if (lip_color.a > 0.0) {
@@ -278,19 +298,28 @@ void fragment() {
 	// da separação de frequências, poupando entradas e sobrancelhas.
 	if (uv.y < 0.325 && uv.y > 0.088) {
 		float temple = abs(dx) + 0.50 * max(0.0, 0.206 - uv.y);
-		float band = smoothstep(0.090, 0.191, uv.y) * (1.0 - smoothstep(0.252, 0.324, uv.y));
+		float band = smoothstep(0.094, 0.166, uv.y) * (1.0 - smoothstep(0.269, 0.324, uv.y));
 		float clear = surface * (1.0 - smoothstep(0.12, 0.201, temple)) * (1.0 - borrowed);
 		float lift = 1.024 - 1.31 * dx * dx + 0.14 * (0.25 - uv.y);
-		vec3 forehead = mix(field, pigment * lift, 0.74) * clamp(pore, 0.84, 1.17);
-		c = mix(c, forehead, (0.69 - 0.26 * marks.w) * band * clear);
+		vec3 forehead = mix(field, pigment * lift, 0.86) * clamp(pore, 0.88, 1.12);
+		c = mix(c, forehead, (0.82 - 0.22 * marks.w) * band * clear);
 	}
-	c += texture_grain * 0.034 * surface;
+	c += texture_grain * 0.023 * surface;
+	// Duas frequências de variação de cor subcutânea, estáveis em
+	// cada atleta e em cada enquadramento. Não tintam olhos ou barba.
+	float warmth = capillaries(uv + fuzz.w, px);
+	c += surface * warmth * vec3(0.026, -0.009, -0.013);
 	// ---- rubor, olheiras e sardas ----
 	float cheek = spot(vec2(abs(dx) - 0.135, uv.y - 0.50), vec2(0.085, 0.060));
 	float tip = spot(vec2(dx, uv.y - 0.508), vec2(0.050, 0.040));
 	float ear = relief.a;
-	float blood = (0.128 + 0.55 * (optics.y - 0.72)) * (cheek + 0.7 * tip) + 0.5 * (optics.w - 0.81) * ear + 0.10 * ear;
-	c *= 1.0 + open_skin * blood * vec3(0.22, -0.20, -0.15);
+	float blood = (0.105 + 0.43 * (optics.y - 0.72)) * (cheek + 0.7 * tip) + 0.5 * (optics.w - 0.81) * ear + 0.10 * ear;
+	c *= 1.0 + open_skin * blood * vec3(0.24, -0.17, -0.13);
+	// Órbita profunda sobre pele clara: reduz o contraste já presente
+	// na fotografia antes de projetar a sombra da própria arcada.
+	float socket_mask = spot(vec2(abs(dx) - 0.104, uv.y - 0.381), vec2(0.079, 0.047));
+	float hollows = 1.0 - smoothstep(0.19, 0.78, luma(c) / max(0.06, tone));
+	c += pigment * vec3(0.118, 0.096, 0.091) * hollows * socket_mask * open_skin;
 	float under = spot(vec2(abs(dx) - 0.098, uv.y - 0.432 - 0.10 * abs(abs(dx) - 0.098)), vec2(0.050, 0.014));
 	c *= 1.0 - open_skin * under * lids.x * vec3(0.20, 0.25, 0.20);
 	c *= 1.0 - open_skin * lids.y * 0.16 * spot(vec2(abs(dx) - 0.090, uv.y - 0.352), vec2(0.070, 0.022));
@@ -327,6 +356,25 @@ void fragment() {
 		float swell = 0.5 + 0.5 * sin(uv.y * 150.0 + 2.2 * sin(uv.x * 190.0) + fuzz.w * 9.0);
 		vec3 lump = field * (0.86 + 0.20 * swell) * vec3(1.07, 0.93, 0.91);
 		c = mix(c, lump, smoothstep(0.1, 0.8, ear) * lids.z * 0.72 * skin_px.a);
+	}
+	// Trago e raiz da hélice. O recorte original pode deixar fundo
+	// entre a orelha e a têmpora, sobretudo com giro e cabelo curto.
+	// Só a faixa de transição recebe pigmento; o miolo continua da foto.
+	if (eye_focus.y > 0.0 && abs(dx) > 0.191 && uv.y > 0.365 && uv.y < 0.579) {
+		float h = uv.y - 0.451;
+		float local_x = abs(dx) - 0.242 + 0.18 * h;
+		float fold_side = spot(vec2(local_x, h + 0.007), vec2(0.024, 0.046));
+		float attach = length(vec2(local_x / 0.043, (h - 0.009) / 0.073));
+		float seal = 1.0 - smoothstep(0.77, 1.05, attach);
+		float total = alpha + seal * (1.0 - alpha);
+		vec3 cartilage = pigment * vec3(0.89, 0.75, 0.68) * (1.0 - 0.29 * fold_side + 0.045 * texture_grain);
+		c = mix(cartilage, c, alpha / max(0.001, total));
+		alpha = total;
+		float radius = length(vec2((local_x - 0.012) / 0.041, (h - 0.001) / 0.075));
+		float top = smoothstep(0.219, 0.247, abs(dx)) * (1.0 - smoothstep(0.408, 0.451, uv.y));
+		alpha *= 1.0 - top * smoothstep(0.83, 0.98, radius);
+		float helix = 1.0 - smoothstep(0.019, 0.13, abs(radius - 0.822));
+		c += vec3(0.086, 0.058, 0.036) * helix * top;
 	}
 	// ---- fios curtos: sombra do couro e da barba feita ----
 	float scalp = detail.a * fuzz.x;
@@ -472,18 +520,24 @@ void fragment() {
 	float side_light = smoothstep(-0.105, 0.156, dx + 0.17 * orientation.x - 0.084 * key_light.x);
 	float spot_face = spot(vec2(dx + 0.071, uv.y - 0.416), vec2(0.225, 0.304));
 	float wrap = clamp(0.39 + 0.61 * dot(n, l), 0.0, 1.0);
-	float form = 1.0 + (0.75 + key_light.z) * (wrap - 0.796);
+	float form = 1.0 + (0.82 + key_light.z) * (wrap - 0.796);
 	// Luz lateral na foto da ficha. O recorte termina no maxilar
 	// para não criar uma faixa de sombra na junção com o pescoço.
 	float face_mask = 1.0 - smoothstep(0.61, 0.77, uv.y);
-	float shade = (1.058 - 0.27 * side_light) * (0.89 + 0.13 * spot_face);
-	shade *= 1.0 + face_mask * (0.073 - 0.214 * side_light);
+	float shade = (1.036 - 0.21 * side_light) * (0.91 + 0.105 * spot_face);
+	shade *= 1.0 + face_mask * (0.050 - 0.151 * side_light);
 	float hollow = spot(vec2(abs(dx) - 0.15, uv.y - 0.573 + 0.49 * (abs(dx) - 0.15)), vec2(0.065, 0.055));
 	float malar = spot(vec2(abs(dx) - 0.147, uv.y - 0.453), vec2(0.078, 0.041));
-	float diffuse = form * shade * (1.0 + (0.098 + 0.18 * bone) * malar - (0.104 + 0.37 * bone) * hollow);
+	// Luz de retorno sob o zigoma e o plano do nariz. A abertura
+	// segue o giro da cabeça; a oclusão da arcada fica no espaço local.
+	vec2 light_patch = vec2(dx - 0.086 + 0.12 * orientation.x, uv.y - 0.457);
+	light_patch.x += 0.24 * light_patch.y;
+	float reflector = spot(light_patch, vec2(max(0.018, 0.058 - 0.42 * light_patch.y), 0.054));
+	float diffuse = form * shade * (1.0 + (0.072 + 0.18 * bone) * malar - (0.104 + 0.37 * bone) * hollow);
 	// A ponte nasal projeta uma sombra estreita no lado oposto à fonte.
 	float nose_cast = spot(vec2(dx - 0.040 - 0.035 * orientation.x, uv.y - 0.465), vec2(0.022, 0.060));
-	diffuse *= 1.0 - (0.161 + 0.048 * planes.y) * nose_cast * open_skin;
+	diffuse += 0.147 * reflector * open_skin;
+	diffuse *= 1.0 - (0.144 + 0.048 * planes.y) * nose_cast * open_skin;
 	diffuse *= 1.0 - 0.122 * fold - 0.124 * dimple - 0.118 * jaw_turn;
 	c *= mix(diffuse, 1.0, 0.87 * globe) * key_light.y;
 	// Preenchimento neutro nas peles escuras. No claro comprime a luz já
@@ -491,21 +545,33 @@ void fragment() {
 	float flesh_mask = open_skin * (1.0 - whisker) * (1.0 - scalp);
 	float dark = 1.0 - smoothstep(0.25, 0.55, tone);
 	float y = luma(c);
-	float support = 1.0 - smoothstep(0.05, 0.47, y);
-	c += vec3(0.044, 0.046, 0.054) * support * (0.62 + 0.84 * dark) * flesh_mask;
-	c -= 0.34 * max(0.0, y - max(0.50, tone * 1.10)) * flesh_mask;
+	float support = 1.0 - smoothstep(0.05, 0.49, y);
+	// A penumbra absorve o azul mais depressa na pele fina da orelha.
+	c += vec3(0.093, 0.030, 0.012) * ear * (1.0 - c) * smoothstep(0.08, 0.37, y);
+	c += vec3(0.044, 0.046, 0.054) * support * (0.48 + 0.90 * dark) * flesh_mask;
+	float hot = max(0.0, y - max(0.50, tone * 0.95));
+	c -= (0.29 + 0.18 * smoothstep(0.57, 0.91, y)) * hot * flesh_mask;
 	float rim = smoothstep(0.23, 0.97, n.x - 0.37 * n.y) * smoothstep(0.108, 0.201, dx);
 	float edge = spot(vec2(dx - 0.201, uv.y - 0.372), vec2(0.042, 0.235));
 	float opposing = smoothstep(0.49, 0.96, -n.x - 0.22 * n.y) * smoothstep(0.139, 0.219, -dx);
-	vec3 bounce = vec3(0.172, 0.229, 0.327) * (rim + 0.21 * edge) + vec3(0.18, 0.157, 0.129) * opposing;
+	vec3 bounce = vec3(0.192, 0.209, 0.245) * (rim + 0.21 * edge) + vec3(0.18, 0.157, 0.129) * opposing;
 	c *= 1.0 + vec3(0.026, -0.015, -0.029) * flesh_mask * ear;
 	c += (1.0 - c) * bounce * open_skin * (1.0 - 0.69 * jaw_turn);
 	vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
 	float sheen = pow(max(0.0, dot(n, h)), 24.0) * (0.035 + 0.046 * (optics.x - 0.8));
 	float gloss = sheen * (1.25 - 0.5 * optics.z) * (1.0 + texture_grain * 0.59);
+	// A luz oblíqua se quebra no plano convexo do mento e da têmpora.
+	float graze = spot(vec2(dx + 0.166, uv.y - 0.434), vec2(0.041, 0.065));
+	graze += 0.61 * spot(vec2(dx + 0.022, uv.y - 0.701), vec2(0.046, 0.022));
+	gloss += (0.040 + dark * 0.061) * graze * (1.0 + clamp(4.0 * (pore - 1.0), -0.35, 0.43));
 	float brow_light = spot(vec2(dx + 0.057, uv.y - 0.295), vec2(0.116, 0.048));
-	float oil = 0.63 * brow_light + 0.80 * malar + 0.44 * tip;
-	gloss += oil * pow(max(0.0, dot(n, h)), 44.0) * (0.12 + texture_grain * 0.059);
+	float oil = 0.60 * brow_light + 0.95 * malar + 0.63 * tip;
+	// Foco estreito na ponte nasal e nas cristas do lábio úmido.
+	float bridge_glint = spot(vec2(dx + 0.011, uv.y - 0.46), vec2(0.012, 0.071));
+	float moist_lip = spot(vec2(dx + 0.010, uv.y - 0.623), vec2(0.054, 0.011));
+	float breakup = clamp(0.73 + 4.2 * (pore - 1.0) + 0.56 * texture_grain, 0.1, 1.45);
+	c += (1.0 - c) * vec3(0.98, 0.94, 0.89) * breakup * (0.102 * bridge_glint * flesh_mask + 0.163 * moist_lip * lip);
+	gloss += oil * pow(max(0.0, dot(n, h)), 44.0) * (0.137 + texture_grain * 0.068);
 	c += (1.0 - c) * vec3(1.0, 0.97, 0.93) * max(0.0, gloss) * flesh_mask;
 	// ---- cabelo ----
 	// Abaixo do maxilar aparece o pescoço do corpo.
@@ -573,7 +639,14 @@ void fragment() {
 			float panel = spot(vec2(dx + 0.118, uv.y - 0.116), vec2(0.093, 0.128));
 			float shine = smoothstep(0.32, 1.89, y) * smoothstep(0.12, 0.8, s.a);
 			strand = mix(strand, vec3(luma(strand)), 0.16);
-			strand *= 0.94 - 0.16 * side_light + 0.09 * panel;
+			// A raiz absorve mais luz que as pontas. Usa a própria textura
+			// como direção de mecha, sem riscar uma segunda cabeleira.
+			vec4 lock = textureLod(hair_map, q, 2.7);
+			float local = luma(s.rgb) / max(0.045, luma(lock.rgb));
+			float roots = smoothstep(0.10, 0.20, uv.y) * (1.0 - smoothstep(0.12, 0.208, abs(dx)));
+			strand *= 0.925 - 0.14 * side_light + 0.09 * panel - 0.17 * roots;
+			strand *= 1.0 + 0.22 * grain_fade * clamp(local - 1.0, -0.50, 0.45);
+			strand += (1.0 - strand) * vec3(0.086, 0.078, 0.073) * panel * smoothstep(0.88, 1.64, local);
 			strand += (1.0 - strand) * (vec3(0.21, 0.241, 0.32) * sweep + vec3(0.15) * panel) * shine;
 			// A fita de luz acompanha a curvatura da cabeça. O sinal
 			// da foto separa tufos e mechas, sem pintar riscos na pele.

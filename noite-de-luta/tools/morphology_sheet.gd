@@ -1,6 +1,7 @@
 extends SceneTree
 ## godot --resolution 1600x900 --script res://tools/morphology_sheet.gd -- /tmp/corpo
 ## Enquadramento e luz fixos. Mesmas quatro fichas do ensaio original de forma.
+## --four --pele inclui os perfis em três quartos com e sem película de suor.
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const CAST := ["M77","F57","M120","M61"]
 # Divisão, altura, peso habitual, idade, músculo e gordura no editor, envergadura.
@@ -93,6 +94,7 @@ func _group(offset: int) -> void:
 	cam.position = Vector3(0., 4.13 if gray else 3.66, 16.)
 	cam.size = 8.80 if gray else 8.12
 	var gap := cam.size * float(root.size.x) / float(root.size.y) / 4.0
+	var bodies: Array[Human3D] = []
 	for i in 4:
 		var f := sample_fighter(world, offset, i)
 		var r := sample_rig(world, f, gray, i)
@@ -104,6 +106,7 @@ func _group(offset: int) -> void:
 		if gray:
 			holder.scale = Vector3.ONE * real_height
 		var b := Human3D.make(r,holder)
+		bodies.append(b)
 		Studio._stand(b,r,null if gray and not _painted else HumanLocks.make(r,holder))
 		if gray and not _painted:
 			_clay(holder)
@@ -114,15 +117,37 @@ func _group(offset: int) -> void:
 	for name: String in ["frente","perfil","costas"]:
 		for node: Node3D in models.get_children():
 			node.rotation_degrees.y = {"frente":-90.0, "perfil":0.0, "costas":90.0}[name]
-		for tick in 3:
-			await process_frame
 		var prefix := ("cor%d-" if _painted else "cinza%d-") % offset if gray else ""
-		var path := out.path_join(prefix + name + ".png")
-		if root.get_texture().get_image().save_png(path) != OK:
-			push_error(path)
-		print(path)
+		await _capture(prefix + name)
+	if not gray and "--pele" in OS.get_cmdline_user_args():
+		await _skin(models,bodies)
 	models.queue_free()
 	await process_frame
+
+
+func _capture(file: String) -> void:
+	for tick in 3:
+		await process_frame
+	var path := out.path_join(file + ".png")
+	if root.get_texture().get_image().save_png(path) != OK:
+		push_error(path)
+	print(path)
+
+
+func _skin(models: Node3D, bodies: Array[Human3D]) -> void:
+	cam.position = Vector3(0., 6.05, 16.)
+	cam.size = 3.56
+	var gap := cam.size * float(root.size.x) / float(root.size.y) / 2.0
+	for pair in 2:
+		for i in bodies.size():
+			var holder := models.get_child(i) as Node3D
+			holder.visible = (i >> 1) == pair
+			holder.position.x = gap * (float(i % 2) - .5)
+			holder.rotation_degrees.y = -63. if i % 2 == 0 else -110.
+		for wet in [0., .82]:
+			for b in bodies:
+				b.surface.set_shader_parameter("wet",Vector4(wet,.81,0.,0.))
+			await _capture(("suor" if wet > 0. else "seco") + str(pair))
 
 
 # Usa o recorte da roupa e a deformação dos materiais originais. Substituir
@@ -139,7 +164,7 @@ func _clay(node: Node) -> void:
 			if not _variants.has(source.shader):
 				var shader := Shader.new()
 				var code := source.shader.code
-				for include: String in ["human_head","skin_flow"]:
+				for include: String in ["human_head","skin_flow","contact_light"]:
 					var path := "res://scripts/ui/fight2d/" + include + ".gdshaderinc"
 					code = code.replace('#include "' + include + '.gdshaderinc"', FileAccess.get_file_as_string(path))
 				var end := code.find("\n}",code.find("void fragment()"))

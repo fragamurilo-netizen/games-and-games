@@ -114,6 +114,61 @@ func _volume(g: String, top: int) -> void:
 				frames += 1
 
 
+## A pegada não pode variar com a distância ao centro da arena.
+## Repete todas as fichas e os dois lados da câmera no mesmo eixo.
+func _locks(top: int) -> void:
+	var mat := Mat.new()
+	mat._top = top
+	var move := Vector3(3.82,0,-2.43)
+	var rest := [[Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],[Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO]]
+	for i in 2:
+		mat._build[i].shoulder = [Vector3(0,-0.19,0.66),Vector3(0,-0.19,-0.66)]
+	for flip in [false,true]:
+		mat._flip = flip
+		mat._yaw = -0.68 if flip else 1.16
+		for key: String in Mat.Fins.V:
+			mat._g = "meia"
+			mat._key = key
+			var fin := Mat.Fins.sheet(key,mat._g)
+			for phase in ["pre","lock"]:
+				if not fin.has(phase):
+					continue
+				mat._at = Vector3.ZERO
+				var from := mat._place(fin[phase],rest)
+				mat._at = move
+				var to := mat._place(fin[phase],rest)
+				for i in 2:
+					var a := mat._bones(i,from[i],{})
+					var b := mat._bones(i,to[i],{})
+					for s in 2:
+						var delta := b[Mat.WR+s]-a[Mat.WR+s]
+						_check(delta.distance_to(move)<0.002,key+" mudou a pegada ao deslocar a dupla")
+						_check(absf(b[Mat.EL+s].distance_to(b[Mat.SH+s])-mat._build[i].arm[0])<0.002,key+" braço esticado")
+						_check(absf(b[Mat.EL+s].distance_to(b[Mat.WR+s])-mat._build[i].arm[1])<0.002,key+" antebraço esticado")
+				frames += 2
+		mat._g = "guarda"
+		mat._key = ""
+		mat._at = Vector3.ZERO
+		mat._top = 1-top
+		mat._from = mat._place(Mat.Positions.V.guarda[0],rest)
+		mat._top = top
+		var end := mat._place(Mat.Positions.V.guarda[0],rest)
+		for tick in 61:
+			var t := tick/60.0
+			var poses := []
+			for i in 2:
+				poses.append(mat._from[i].toward(end[i],t,1.0))
+			mat._roll_through(poses,t)
+			var width: float = poses[0].hip.distance_to(poses[1].hip)
+			if tick in [0,60]:
+				for i in 2:
+					var expected: Vector3 = end[i].hip if tick==60 else mat._from[i].hip
+					_check(expected.distance_to(poses[i].hip)<0.001,"Raspagem não termina na guarda")
+			elif tick in range(23,38):
+				_check(width>0.99,"Bacias cruzadas na raspagem")
+			frames += 1
+
+
 func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 525
@@ -141,6 +196,7 @@ func _initialize() -> void:
 			_play(kind,top)
 		for g in ["guarda","meia","lateral","montada"]:
 			_volume(g,top)
+		_locks(top)
 		stage.free()
 	print("Clinch e solo · %d quadros · %d falhas" % [frames,failures])
 	quit(1 if failures else 0)

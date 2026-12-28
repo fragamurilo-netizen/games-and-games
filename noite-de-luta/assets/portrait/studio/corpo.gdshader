@@ -29,7 +29,6 @@ uniform vec3 jaw_right = vec3(0.19, 0.10, 2.0);
 uniform vec4 cervical = vec4(0.5, 0.0, 0.0, 0.0); // definição, feminino, comprimento e azimute da luz
 uniform float session = 0.0;
 uniform vec2 head_turn = vec2(0.0);                // eixo do rosto relativo ao esterno
-uniform float brim = 0.4;                         // meia largura do corpo onde a pele espelhada começa
 uniform float rise = 0.0;                         // quanto o corpo sobe para o trapézio ficar na altura real
 uniform vec4 shadow = vec4(0.0, 0.05, 0.24, 0.13); // sombra do queixo: centro e raio
 
@@ -70,24 +69,24 @@ void fragment() {
 	if (jaw.x > 0.0 && p.y < 0.26) {
 		// Da mandíbula ao trapézio a nuca afunila e volta a abrir.
 		// O centro da base é o esterno e a largura decorre do porte.
-		float root = 0.018 * cervical.z;
-		float width = span * (1.015 - 0.088 * bell(p.y - root + 0.017, 0.073));
+		float root = 0.018 * cervical.z + 0.008 * cervical.y
+			+ (head_turn.x * 0.054 + head_turn.y * 0.065) * sign(p.x);
+		float width = span * (1.003 - 0.081 * bell(p.y - root + 0.023, 0.072));
 		width = mix(min(arc.x * 0.96, width * 0.962), width, smoothstep(-arc.y, 0.043, p.y));
-		float flare = max(0.0, p.y - root + 0.016);
-		float room = width + 9.5 * flare * flare;
+		float flare = max(0.0, p.y - root + 0.009);
+		// A abertura é quase vertical junto à mandíbula. No trapézio,
+		// a inclinação se aproxima da silhueta da foto sem criar bicos.
+		float room = width + flare * flare / (0.073 + 0.193 * flare);
 		at.x = mix(p.x * jaw.w / max(width, 0.07) + jaw.z, at.x, smoothstep(0.0, 0.15, p.y));
 		// Quando a foto começa no ombro, o tecido de baixo completa
 		// o trapézio, mas sem repetir a textura do outro queixo.
-		float filled = rise < 0.0 ? 1.0 - smoothstep(0.02, 0.05, at.y) : 0.0;
-		at.y = rise < 0.0 ? 0.045 + abs(at.y - 0.045) * (at.y < 0.045 ? 0.75 : 1.0) : max(at.y, -0.012);
-		float line = max(0.02, (0.045 - rise) * build.w);
-		if (rise < 0.0 && p.y < line) {
-			float t = clamp(flare / line, 0.0, 1.0);
-			room = mix(room, max(brim, room), t * t * t);
-		}
+		// Repetir a fotografia invertida logo abaixo do queixo também
+		// duplicava a alça do top e a tatuagem de quem tinha ombros altos.
+		// O preenchimento fica limitado ao mesmo arco nos dois sentidos.
+		at.y = max(at.y, -0.012);
 		float soft_edge = 0.006 + 0.011 * smoothstep(0.0, 0.14, p.y);
 		hide = smoothstep(jaw.y - 0.03, jaw.y + 0.02, p.y);
-		hide *= 1.0 - smoothstep(room - soft_edge, room + soft_edge, ax) * max(filled, 1.0 - smoothstep(0.20, 0.26, p.y));
+		hide *= 1.0 - smoothstep(room - soft_edge, room + soft_edge, ax) * (1.0 - smoothstep(0.20, 0.26, p.y));
 		fill_neck = 1.0 - smoothstep(width + 0.002, width + 0.017, ax);
 		fill_neck *= 1.0 - smoothstep(0.037, 0.093, p.y);
 	}
@@ -101,11 +100,24 @@ void fragment() {
 		vec2 edge = smoothstep(vec2(0.0), vec2(0.05, 0.02), q) * smoothstep(vec2(0.0), vec2(0.05, 0.12), 1.0 - q);
 		c = mix(c, texture(bust_map, q), edge.x * edge.y);
 		wide = mix(wide, textureLod(bust_map, q, 4.5), edge.x * edge.y);
+		// Corrige rebarbas do recorte na curva entre o trapézio e o ombro.
+		// A transição mantém a resolução da textura da pele e do tecido.
+		if (p.y < 0.245 && ax > 0.13 && ax < 0.50) {
+			float outline = smoothstep(0.24, 0.76, textureLod(bust_map, q, 2.85).a);
+			c.a = mix(c.a, outline, edge.x * edge.y * 0.82);
+		}
 	}
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
 		c.a = 0.0;
 	}
 	vec3 parts = texture(parts_map, uv).rgb;
+	// Continuidade da alça sobre o ombro: o recorte da foto é mais
+	// detalhado que a máscara de cor e pode deixar a borda sem tecido.
+	if (cervical.y > 0.5 && p.y < 0.24 && ax > 0.16 && ax < 0.52) {
+		float strap = textureLod(parts_map, uv + vec2(0.0, 0.041 * frame.z / sheet.y), 1.4).r;
+		float seam = (1.0 - smoothstep(0.13, 0.23, p.y)) * smoothstep(0.16, 0.24, ax);
+		parts.r = max(parts.r, smoothstep(0.17, 0.83, strap) * seam);
+	}
 	float cloth = clamp(parts.r + parts.g, 0.0, 1.0);
 	float y = luma(c.rgb);
 	// O corpo pode estar espelhado e trazer a sombra do outro lado.
@@ -135,28 +147,30 @@ void fragment() {
 		// Os dois feixes do esternocleidomastoideo saem de trás da
 		// mandíbula e se separam na clavícula. A pele preserva o relevo
 		// da foto fora da região que precisava cobrir o queixo antigo.
-		float length_y = 0.228 + 0.031 * cervical.z - 0.17 * rise;
+		float length_y = 0.232 + 0.014 * cervical.y + 0.031 * cervical.z - 0.17 * rise;
 		float v = p.y / length_y;
 		float tx = ax / span;
 		float center = 1.0 - smoothstep(0.90, 1.54, tx);
 		float key_side = smoothstep(-0.48, 0.48, p.x / span);
-		float lean = 0.73 + 0.82 * cervical.x;
+		float lean = 0.72 + 0.82 * cervical.x;
 		float roll = smoothstep(0.04, 1.08, tx);
 		// A garganta segue o queixo, mas a inserção do músculo junto
 		// à clavícula é fixa. O feixe oposto fica tenso na rotação.
 		float turn = head_turn.x * sign(p.x);
 		float throat = (p.x - head_turn.x * span * 0.58 * (1.0 - v)) / span;
-		float tendon = tx - (0.81 - 0.66 * v) - turn * (0.45 - 0.56 * v);
+		float tendon = tx - (0.84 - 0.66 * v - 0.09 * v * (1.0 - v))
+			- turn * (0.45 - 0.56 * v);
 		float tension = 1.0 - 1.78 * turn;
 		float sternum = bell(tendon + 0.035, 0.15) - 0.75 * bell(tendon - 0.135, 0.19);
 		float collar = bell(tendon - 0.34 * v, 0.22) - bell(tendon - 0.34 * v - 0.21, 0.19);
-		float muscle = tension * (0.173 * sternum + 0.089 * collar) * bell(v - 0.52, 0.49);
+		float muscle = tension * (0.184 * sternum + 0.082 * collar) * bell(v - 0.52, 0.49);
 		float notch = bell(tx, 0.225) * bell(v - 1.0, 0.111);
-		float central = v - 0.405 + 0.24 * abs(throat) + head_turn.y * throat;
+		float central = v - 0.455 + 0.25 * abs(throat) + head_turn.y * throat;
 		float larynx = (bell(central, 0.082) - 0.69 * bell(central - 0.133, 0.11)) * bell(throat, 0.205);
-		float bone_y = v - 1.06 + 0.19 * tx;
+		// O esterno encontra a curva dupla das clavículas.
+		float bone_y = v - 1.04 + 0.153 * tx + 0.034 * sin(4.8 * tx + 0.32 * frame.w);
 		float bone = (bell(bone_y, 0.102) - 0.6 * bell(bone_y - 0.13, 0.088)) * smoothstep(0.13, 0.4, tx);
-		float volume = 0.979 - 0.18 * roll - 0.058 * key_side;
+		float volume = 0.987 - 0.186 * roll - 0.036 * key_side;
 		volume += 0.071 * bell(tx - 0.69, 0.36) * (1.0 - key_side);
 		float band = (1.0 - smoothstep(-0.016, 0.350, p.y)) * (1.0 - smoothstep(0.94, 1.86, tx));
 		float fill = max(0.93 * fill_neck, 0.94 * band);
@@ -169,8 +183,13 @@ void fragment() {
 			fill = max(fill, 0.95 * center * (1.0 - smoothstep(0.105, 0.264, p.y)));
 		}
 		skin = mix(skin, pigment * volume, fill);
-		float relief = muscle + mix(0.134, 0.047, cervical.y) * larynx - 0.157 * notch + 0.095 * bone;
+		float relief = muscle + mix(0.168, 0.063, cervical.y) * larynx - 0.158 * notch + 0.111 * bone;
 		skin *= 1.0 + center * lean * relief;
+		// Reflexo ao longo do tendão no lado da fonte, absorção
+		// avermelhada na dobra que acompanha a cartilagem.
+		float sheen = bell(tendon + 0.048, 0.087) * bell(v - 0.52, 0.36);
+		skin += (1.0 - skin) * vec3(0.069, 0.060, 0.053) * sheen * (1.0 - 0.61 * key_side);
+		skin *= 1.0 - vec3(0.013, 0.040, 0.047) * bell(central - 0.13, 0.069) * bell(throat, 0.28);
 		// Luz de recorte na borda externa do tendão. O painel esquerdo
 		// é quente e a luz de preenchimento à direita é mais fria.
 		vec3 rim_neck = mix(vec3(0.077, 0.070, 0.054), vec3(0.078, 0.093, 0.115), key_side);
@@ -181,7 +200,12 @@ void fragment() {
 	// tamanho de poro que nela, sem tocar na roupa nem nos contornos.
 	float grain = pores(vec2(at.x, p.y) + frame.xy * 0.05, footprint);
 	float dark = 1.0 - smoothstep(0.25, 0.55, py);
-	skin += grain * 0.032 * smoothstep(0.06, 0.26, sy);
+	float mottling = capillaries(vec2(at.x, p.y) + frame.xy * 0.05, footprint);
+	skin += (grain * 0.026 + mottling * vec3(0.029, -0.010, -0.014)) * smoothstep(0.06, 0.26, sy);
+	// Recupera o relevo da foto do busto depois da troca de pigmento.
+	// O reforço termina antes da borda da pele e do tecido.
+	float contour = clamp(y / max(0.08, luma(wide.rgb)) - 1.0, -0.35, 0.30);
+	skin *= 1.0 + 0.23 * contour * weight * (1.0 - smoothstep(0.13, 0.5, cloth)) * smoothstep(0.13, 0.34, p.y);
 	skin += vec3(0.037, 0.040, 0.045) * (1.0 - smoothstep(0.05, 0.40, sy)) * (0.68 + dark);
 	if (has_ink) {
 		// A folha de tatuagens segue o corpo antes do espelho: letra não inverte.
@@ -216,10 +240,10 @@ void fragment() {
 		// de estúdio. Cada lado segue seu próprio arco, inclusive de perfil.
 		float cut = p.y + arc.y * pow(clamp(ax / arc.x, 0.0, 1.0), arc.z);
 		float contact = 1.0 - smoothstep(0.007, 0.067, cut);
-		float lamp = 0.051 - 0.043 * cervical.w;
+		float lamp = 0.041 - 0.043 * cervical.w + 0.081 * head_turn.x;
 		float reach = 0.149 + 0.025 * cervical.x;
 		float cast = bell(p.x - lamp, span * 1.06) * (1.0 - smoothstep(0.033, reach, cut - 0.19 * p.x));
-		color *= 1.0 - vec3(0.257, 0.306, 0.311) * contact - vec3(0.264, 0.283, 0.294) * cast;
+		color *= 1.0 - vec3(0.29, 0.35, 0.37) * contact - vec3(0.249, 0.295, 0.317) * cast;
 	} else if (jaw.x == 0.0) {
 		vec2 d = (p - shadow.xy - vec2(0.041, 0.019)) / shadow.zw;
 		color *= 1.0 - 0.255 * exp(-dot(d, d));
@@ -228,7 +252,7 @@ void fragment() {
 	float edge = smoothstep(0.22, 0.55, abs(p.x));
 	float clavicle = bell(p.y - 0.25 + 0.084 * edge, 0.080);
 	float fall = mix(1.0, 0.84, smoothstep(0.09, 0.53, p.y));
-	float key = mix(1.038, 0.766, side_light) + clavicle * (0.068 + 0.098 * edge);
+	float key = mix(1.014, 0.827, side_light) + clavicle * (0.068 + 0.098 * edge);
 	vec3 rim = mix(vec3(0.072, 0.067, 0.059), vec3(0.141, 0.172, 0.218), side_light);
 	color *= finish.w * mix(1.0, key, 1.0 - cloth * 0.55);
 	color += rim * edge * (0.28 + 0.72 * clavicle) * neck_mask * (1.0 - color);

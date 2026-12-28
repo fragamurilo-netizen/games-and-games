@@ -29,6 +29,7 @@ const QUAD_IDX := [0, 1, 2, 0, 2, 3]
 
 ## Jeito de andar de cada entrada: passos por segundo, abertura da passada e do braço, cotovelo,
 ## inclinação do tronco e da cabeça (positivo = olhando para baixo).
+const Run := preload("res://scripts/ui/fight2d/run_cycle.gd")
 const STYLES := {
 	"escuta": {"f": 1.58, "amp": 18.0, "arm": 14.0, "elbow": 34.0, "torso": 2.0, "head": -5.0},
 	"saudacao": {"f": 1.53, "amp": 17.0, "arm": 11.0, "elbow": 28.0, "torso": 5.0, "head": 0.0},
@@ -138,9 +139,9 @@ static func song(genre: String) -> String:
 
 
 ## Integral da velocidade. Quadril, pés, câmera e equipe freiam juntos na escada.
-static func stride_time(lt: float) -> float:
+static func stride_time(lt: float, entry: String = "") -> float:
 	var brake := clampf(lt - SLOW_AT, 0.0, STOP_AT - SLOW_AT)
-	return minf(lt, SLOW_AT) + brake * (1.0 - 0.5 * brake / (STOP_AT - SLOW_AT))
+	return Run.advance(entry, lt) + minf(lt, SLOW_AT) + brake * (1.0 - 0.5 * brake / (STOP_AT - SLOW_AT))
 
 
 func _pulse() -> float:
@@ -157,9 +158,9 @@ func tick(dt: float) -> void:
 	# A entrada usa uma pose própria. Integra o balanço uma vez por passo
 	# da simulação, mesmo quando a câmera pinta o corredor várias vezes.
 	var g: Dictionary = c["walker"]
-	var ph := float(g["ph0"]) + PI * float(g["f"]) * stride_time(lt)
+	var ph := _phase(g, lt)
 	var drape: Rig2D = c["drape"]
-	drape.pose = pose_at(ph, g["sty"], String(c["ent"]), lt)
+	drape.pose = pose_at(ph, g["sty"], String(c["ent"]), lt, g)
 	drape.secondary(dt)
 	if seg != _seg:
 		_seg = seg
@@ -202,6 +203,11 @@ func _cast_of(i: int) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id, f.face_seed, "caminhada"])
 	var ent := String(night["entrance"])
+	# A ficha de ensaio pode pedir uma entrada específica (--ent).
+	var chosen_entry := String(f.look.get("entrance", ""))
+	if STYLES.has(chosen_entry) and chosen_entry != "equipe":
+		ent = chosen_entry
+		night["entrance"] = ent
 	var top := 3 if ent == "capuz" else (1 if r.randf() < 0.45 else 2)
 	var rig: Rig2D = st.rigs[i]
 	var colors := Wardrobe.walk_colors(w, f, rig)
@@ -279,6 +285,7 @@ func _cast_of(i: int) -> Dictionary:
 	c["crew"] = crew
 	# Com a frequência definitiva da equipe, sincroniza o último apoio.
 	for g: Dictionary in crew + [walker]:
+		g["travel"] = ent
 		var end_phase := PI * float(g["f"]) * stride_time(WALK_S)
 		var support := PI * 0.5 - 0.55
 		var steps := roundf((end_phase + float(g["ph0"]) - support) / PI)
@@ -342,7 +349,7 @@ func _gx(g: Dictionary, ph: float) -> float:
 
 
 ## Pose inteira da passada, com o jeito da entrada nos braços e na cabeça.
-static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dictionary:
+static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float, gait: Dictionary = {}) -> Dictionary:
 	var p := _legs(ph, sty)
 	var s := sin(ph)
 	var beat := float(sty.get("beat", 0.5))
@@ -523,6 +530,9 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float) -> Dicti
 		p.rib += 1.6 * nod
 	else:
 		p.head -= 12.0 * nod
+	var run := Run.weight(ent, lt)
+	if run > 0.0 and not gait.is_empty():
+		Run.planar(p, ph, gait, run)
 	return p
 
 
@@ -630,7 +640,7 @@ func _frame(w: float, h: float) -> void:
 	_scale = (1.0 + 0.17 * track + 0.95 * _close + 0.17 * arrival) / lerpf(1.0, rig.height_k, track)
 	_Uw = _base_unit * _scale
 	_gy = h * 0.905 + _base_unit * (5.54 * _close + 0.25 * arrival)
-	_cam = X0 + float(c["v"]) * stride_time(lt)
+	_cam = X0 + float(c["v"]) * stride_time(lt, c.ent)
 	_cam += 0.48 * (1.0 - smoothstep(0.0, 1.5, lt)) - 0.67 * arrival
 	_cam += 0.15 * _close
 	if c["ent"] == "bandeira":
@@ -885,7 +895,8 @@ func paint_actors(ci: CanvasItem) -> void:
 ## O segurança segue para a lateral, desimpedindo a escada. A posição e as
 ## pernas usam a mesma fase, inclusive quando o resto da equipe já parou.
 static func _phase(g: Dictionary, lt: float) -> float:
-	var steps := lt if g.get("role", "") == "security" else stride_time(lt)
+	var travel := String(g.get("travel", ""))
+	var steps := lt + Run.advance(travel, lt) if g.get("role", "") == "security" else stride_time(lt, travel)
 	return float(g["ph0"]) + PI * float(g["f"]) * steps
 
 
@@ -893,6 +904,9 @@ static func _phase(g: Dictionary, lt: float) -> float:
 func _place(g: Dictionary, lt: float) -> float:
 	var ph := _phase(g, lt)
 	var x := X0 + float(g["off"]) + float(g["k"]) * (_gx(g, ph) - float(g["x0"]))
+	if not g.has("role"):
+		var ent := String(g.get("travel", ""))
+		x = lerpf(x, X0 + float(g.off) + float(g.v) * stride_time(lt, ent), Run.weight(ent, lt))
 	return _sx(x)
 
 
@@ -923,7 +937,7 @@ func _draw_rig(ci: CanvasItem, g: Dictionary, lt: float, ent: String, i: int, ma
 	if sx < -_Uw * 4.0 or sx > _w + _Uw * 4.0:
 		return {}
 	var keep := [rig.pose, rig.px, rig.dir, rig.plant, rig.view, rig.rim_light, rig.belt, rig.talk, rig.smirk, rig.blink, rig.gasp]
-	rig.pose = pose_at(ph, g["sty"], ent, lt)
+	rig.pose = pose_at(ph, g["sty"], ent, lt, g)
 	if not main:
 		_team_pose(rig.pose, String(g["role"]), lt, bool(cast[i]["pole"]))
 	if main:

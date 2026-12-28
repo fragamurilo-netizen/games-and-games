@@ -56,3 +56,20 @@ float pores(vec2 p, float footprint) {
 	return coarse * (1.0 - smoothstep(0.0029, 0.0070, footprint))
 		+ fine * (1.0 - smoothstep(0.0014, 0.0038, footprint));
 }
+
+// Interpolação cúbica de pigmento em escala intermediária entre
+// as manchas do doador e os poros. Sem texturas extras por atleta.
+float pigment_field(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f *= f * (3.0 - 2.0 * f);
+	return mix(mix(grain_at(i), grain_at(i + vec2(1.0, 0.0)), f.x),
+		mix(grain_at(i + vec2(0.0, 1.0)), grain_at(i + vec2(1.0)), f.x), f.y) - 0.5;
+}
+
+float capillaries(vec2 p, float footprint) {
+	float broad_color = pigment_field(p * 37.0);
+	float speckles = pigment_field(p * 109.0);
+	return broad_color * (1.0 - smoothstep(0.008, 0.017, footprint))
+		+ 0.63 * speckles * (1.0 - smoothstep(0.003, 0.008, footprint));
+}

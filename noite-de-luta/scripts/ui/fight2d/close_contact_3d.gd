@@ -48,11 +48,24 @@ static func prepare(targets: Array, rigs: Array, cue: Dictionary) -> void:
 			me["grip"] = cue.grip
 			me["holder"] = i == int(cue.holder)
 			me["pull"] = float(cue.pull)
+			me["turn_grip"] = float(cue.get("turn_grip",0.0))
 			me["wall_load"] = float(cue.get("wall_load",0.0))
 		# O braço se solta primeiro. A testa continua apoiada no lado
 		# oposto durante a passagem do cotovelo, inclusive na reprise.
 		tie = maxf(tie, 0.86 * maxf(inside.x,inside.y))
 		me["shoot"] = drive if actor == i else 0.0
+		if low and not stopped and actor == i and cue.has("takedown"):
+			# Os dois braços leem a mesma perna da frente no single.
+			# Na dupla cada um envolve a coxa do próprio lado.
+			var lead := (rigs[1-i] as Rig2D).lead()
+			var lane := 0.45 if lead == "n" else -0.45
+			var knee: Vector2 = foe.joints[lead + "l_kn"]
+			var ankle: Vector2 = foe.joints[lead + "l_an"]
+			var z := float(foe.pelvis.z) + lane*float(me.foe_u)
+			me["pick_knee"] = Vector3(knee.x,-knee.y,z)
+			me["pick_ankle"] = Vector3(ankle.x,-ankle.y,z)
+			me["takedown"] = cue.takedown
+			me["release_nape"] = smoothstep(0.34,0.48,p)
 		me["penetration"] = low and actor == i and (stopped or p < 0.65)
 		me["frame"] = drive if actor != i else 0.0
 		me["fall"] = _envelope(p,0.16,0.35,0.47,0.70) if entry and not low and actor != i else 0.0
@@ -193,8 +206,17 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 			# O quadril está no centro do tronco. A luva precisa contornar
 			# a largura da bacia e o tecido antes de a palma girar para dentro.
 			var hook := hips + flank*float(pair.foe_u)*1.188 - (front*0.074 + Vector3.UP*0.467)*unit
-			target = wrist.lerp(hook,0.81+0.19*grip)
 			bend = flank*1.25 + Vector3.DOWN*0.42
+			if pair.has("pick_knee") and pair.takedown in ["single","single_baixa","ankle_pick"]:
+				var low: bool = pair.takedown != "single"
+				var heel := near and low
+				var joint: Vector3 = pair.pick_ankle if heel else pair.pick_knee
+				hook = joint + (front*0.21 + flank*(0.25 if heel else 0.31) + Vector3.UP*(0.07 if near else 0.16))*unit
+				bend = flank*0.89 + Vector3.DOWN*(0.17 if heel else 0.52)
+				if pair.takedown == "ankle_pick" and not near:
+					var collar := neck.lerp(foe_head,0.22) + (front*0.32 + flank*0.31)*unit
+					hook = collar.lerp(wrist,pair.release_nape)
+			target = wrist.lerp(hook,0.81+0.19*grip)
 		elif float(pair.frame)>0.0 or falling>0.0:
 			# Ao defender a entrada, o peso vai sobre a escápula, não
 			# em direção à lona. A mão oposta trava a linha do pescoço.
@@ -247,6 +269,18 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 					contact = neck.lerp(hips,0.12 if leading else 0.30)
 					contact += (flank * (0.64 if leading else 0.76) - front * 0.31) * unit
 					axis += flank * (0.30 if leading else 0.87)
+				# No giro, a mão de dentro sustenta a pegada. A outra
+				# desce da axila à lombar ou fecha o cotovelo da nuca.
+				var turn := float(pair.get("turn_grip",0.0))
+				if pair.holder and pair.grip == "cintura" and not leading:
+					contact += (front*0.133 - flank*0.18 - Vector3.UP*0.205)*unit*turn
+					axis += (flank*0.24 + Vector3.UP*0.35)*turn
+				elif pair.holder and pair.grip == "nuca":
+					contact -= flank*0.081*unit*turn
+					axis += (front*0.16 - flank*0.21)*turn
+				elif not pair.holder and leading:
+					contact += (Vector3.UP*0.22 - flank*0.15)*unit*turn
+					axis -= front*0.18*turn
 				if pair.grip == "grade":
 					# Quando a lombar toca a grade acaba o espaço para
 					# unir as mãos. Ganhar a axila e fechar o cotovelo no

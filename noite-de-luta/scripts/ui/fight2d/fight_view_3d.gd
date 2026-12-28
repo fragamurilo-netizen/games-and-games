@@ -415,7 +415,7 @@ func _runway(data: Dictionary, who: int, lt: float) -> void:
 		_snap = true
 	_aisle.dress(who, data)
 	var beat := 0.25 if AppSettings.reduce_motion else brain._wk._pulse()
-	_aisle.frame(lt, pace, beat, brain.audience_cue(), bool(data.champ))
+	_aisle.frame(lt, pace, beat, brain.audience_cue(), bool(data.champ), data.ent)
 
 
 ## Velocidade de quem entra: a da passada gravada, no tamanho da perna dele.
@@ -2209,7 +2209,7 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 	r.dir = 1.0
 	r.plant = false
 	var spot: Array = CREW.get(gait.get("role", ""), [0.0, 0.0])
-	var x := _aisle.track(lt, _pace(team)) + float(spot[0])
+	var x := _aisle.track(lt, _pace(team), team.ent) + float(spot[0])
 	var z := float(spot[1])
 	# O corpo é montado em volta da origem e a raiz leva a figura pelo corredor.
 	r.px = 0.0
@@ -2221,13 +2221,13 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 		for sd: String in ["na", "fa"]:
 			var far := absf(float(r.pose[sd + "_s"]) - float(plain[sd + "_s"])) / 26.0
 			var bent := maxf(0.0, float(r.pose[sd + "_e"]) - float(gait.sty.elbow) - 11.0) / 34.0
-			acts[sd] = smoothstep(0.15, 1.0, maxf(far, bent))
+			acts[sd] = smoothstep(0.15, 1.0, maxf(far, bent)) * (1.0 - Walkout.Run.weight(entry, lt))
 		if entry == "bandeira":
 			acts.fa = 1.0
 		var glance := 0.16 * sin(lt * 0.83 + float(r.manner.phase)) if not gait.has("role") else 0.24 * sin(lt * 0.61 + float(r.manner.phase) * 2.0)
 		if AppSettings.reduce_motion:
 			glance = 0.0
-		pair = {"walk": Gait.solve(r, u, entry, _pace(team) * Walkout.stride_time(lt), 0.0, z, still, glance, lt), "acts": acts}
+		pair = {"walk": Gait.solve(r, u, entry, _pace(team) * Walkout.stride_time(lt, team.ent), 0.0, z, still, glance, lt), "acts": acts}
 	fig.root.position = Vector3(x, _aisle.ground, 0)
 	var own := entry == "bandeira"
 	var has_flag: bool = (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != ""

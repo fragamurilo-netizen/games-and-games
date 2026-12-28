@@ -243,7 +243,36 @@ static func _jaw_arc(inside: Vector2, corner: Vector2) -> Vector3:
 	return Vector3(width, height, clampf(log(v) / log(u), 1.18, 3.4))
 
 
+## A pessoa que fornece o olho e a que define a órbita podem ter
+## proporções muito diferentes. Reduz apenas o excesso de abertura,
+## preservando a inclinação dos cantos e a assimetria entre os lados.
+static func _drape_lid(mesh: PackedVector2Array, axis: int, upper: int, lower: int, outer: int, inner: int) -> void:
+	var width := maxf(50.0, mesh[outer].distance_to(mesh[inner]))
+	var gap := mesh[lower].y - mesh[upper].y
+	var travel := clampf((gap - 0.238 * width) * 0.58, 0.0, 7.5)
+	if travel < 0.01:
+		return
+	var pivot := canon[axis]
+	for i in 478:
+		var d := canon[i] - pivot
+		if absf(d.x) > 50.0 or absf(d.y) > 42.0:
+			continue
+		var weight := (1.0 - smoothstep(10.0, 50.0, absf(d.x))) * (1.0 - smoothstep(16.0, 42.0, absf(d.y)))
+		var lift := 0.68 - smoothstep(-9.0, 14.0, d.y)
+		mesh[i].y += travel * weight * lift
+
+
 static func mesh_of(params: Dictionary) -> PackedVector2Array:
 	var out := shape(params.parts, params.own, params.values)
+	if params.has("eye_focus"):
+		_drape_lid(out, 468, 159, 145, 33, 133)
+		_drape_lid(out, 473, 386, 374, 263, 362)
+		# O topo da hélice volta em direção à têmpora. Conservar
+		# distância até o trago mesmo nos rostos estreitos.
+		for top in [478, 481]:
+			var side := -1.0 if top == 478 else 1.0
+			var mid: Vector2 = out[top + 1]
+			out[top].x = lerpf(out[top].x, mid.x - side * 17.0, 0.65)
+			out[top].y = lerpf(out[top].y, mid.y - 43.0, 0.53)
 	turn(out, params.pose.x, params.pose.y)
 	return out

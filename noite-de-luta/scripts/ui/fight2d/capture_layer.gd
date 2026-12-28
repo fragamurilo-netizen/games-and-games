@@ -566,6 +566,18 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		return
 	var feet := PackedVector3Array([got.hip])
 	if leaving:
+		# A captura cede antes de o pé que vai chutar aliviar a carga.
+		# Na emenda, conservar a última marca do antepé no plano da lona.
+		# O calcanhar ainda pode girar. A perna livre sai sem restrição.
+		if back == 0.0 and _feet[i].size() == 7:
+			for n in 2:
+				var sd: String = sides[n]
+				var load := smoothstep(0.35,0.62,float(_firm[i])) * (1.0-smoothstep(0.0,0.12,float(r._free_w[sd])))
+				var previous: Vector3 = _feet[i][2+3*n]
+				var point: Vector3 = drawn[n]
+				var high := maxf(previous.y,point.y)/u
+				load *= 1.0-smoothstep(0.018,0.11,high)
+				drawn[n] = point + (previous-point).slide(Vector3.UP).limit_length(0.16*u)*load
 		walk.adopt(drawn[0], drawn[1], 0.45 * u)
 	for n in 2:
 		var toe: Vector3 = drawn[n] if leaving else got.toes[n]

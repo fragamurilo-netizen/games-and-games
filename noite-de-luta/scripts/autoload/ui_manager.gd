@@ -51,6 +51,7 @@ const SCREENS := {
 	"results": "res://scripts/ui/screens/results_screen.gd",
 	"highlights": "res://scripts/ui/screens/highlights_screen.gd",
 	"tv_specials": "res://scripts/ui/screens/tv_specials_screen.gd",
+	"tecnicas": "res://scripts/ui/screens/technique_screen.gd",
 	"replay": "res://scripts/ui/screens/replay_screen.gd",
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"competicao": "res://scripts/ui/screens/competition_screen.gd",
@@ -80,7 +81,7 @@ const TABS_BY_ROLE := {
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
 ## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
-const DARK_SCREENS := ["talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "boxing", "boxing_fight"]
+const DARK_SCREENS := ["tecnicas", "talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "fight_night", "quick_fight", "boxing", "boxing_fight"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.

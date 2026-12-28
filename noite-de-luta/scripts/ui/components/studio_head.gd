@@ -57,6 +57,13 @@ func build(px: int) -> void:
 	for key: String in ["pigment", "iris", "hair", "hair_mean", "beard", "brow_tone", "lip_color", "fuzz", "marks", "scar_track", "optics", "key_light", "lids", "healing", "mentum", "planes", "orientation"]:
 		m.set_shader_parameter(key, params[key])
 	m.set_shader_parameter(&"eye_focus", params.get("eye_focus", Vector2.ZERO))
+	# O disco da íris fica no plano da fotografia, mesmo quando a malha
+	# contrai as pálpebras. O raio acompanha a largura da fenda palpebral.
+	if params.has("eye_focus"):
+		m.set_shader_parameter(&"corneas", _outline(shape[468], shape[473]))
+		var widths := Vector2(shape[33].distance_to(shape[133]), shape[263].distance_to(shape[362]))
+		var radii := widths * (0.206 / Bank.LADO)
+		m.set_shader_parameter(&"iris_radius", radii.clampf(0.0172, 0.0206))
 	# Projeção lateral depois da rotação e da expressão. O contorno
 	# não herda os pequenos degraus do recorte dos doadores.
 	m.set_shader_parameter(&"project", Vector3(px * framing.x, px * 0.5, px * framing.y))

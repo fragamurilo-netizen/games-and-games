@@ -119,6 +119,7 @@ var _g := ""
 var _top := 0
 var _pick := 0
 var _u := 1.0
+var _rolling := false
 var _span := 0.7
 var _hold := 1.0
 var _clock := -1.0
@@ -155,6 +156,7 @@ func clear() -> void:
 	_g = ""
 	_now = [null, null]
 	_from = [null, null]
+	_rolling = false
 	_last = [null, null]
 	_ease = [null, null]
 	_key = ""
@@ -477,6 +479,7 @@ func _change(brain: FightStage2D, state: Dictionary, type: String, act: Dictiona
 			_at = (_now[1 - _top] as Stance).hip * Vector3(1, 0, 1)
 		var wait := float(act.get("dur", 0.75)) / maxf(brain.time_scale, 0.2) * 0.96 if type in SHIFTS else 0.7
 		_go(0 if type in SHIFTS else _choose(brain, 0), clampf(wait, 0.45, 1.5), brain)
+		_rolling = swapped and type == "raspa"
 	elif fresh and type == "gnp" and int(act.get("side", -1)) == _top:
 		var ready := _striking()
 		if ready != _pick:
@@ -511,6 +514,7 @@ func _tired(brain: FightStage2D, i: int) -> float:
 
 func _go(pick: int, span: float, brain: FightStage2D) -> void:
 	_beat += 1
+	_rolling = false
 	_pick = pick
 	if _now[0] != null:
 		_from = _now.duplicate()
@@ -590,7 +594,7 @@ static func _carried(points: PackedVector3Array) -> Stance:
 
 ## A bacia acelera até o impacto do roteiro, o tronco roda antes e as
 ## pernas do defensor guardam a velocidade por mais alguns quadros.
-func _descend(i: int, target: Stance, p: float) -> Stance:
+func _descend(i: int, target: Stance, p: float, td: String = "") -> Stance:
 	var origin := _lift[i]
 	var above := i == _top
 	var u := _build[i].u
@@ -600,13 +604,29 @@ func _descend(i: int, target: Stance, p: float) -> Stance:
 	var loaded := clampf((p - 0.67)*1.75, 0.0, 0.19)
 	var recoil := sin(loaded*PI/0.19)*exp(-loaded*8.0)
 	pose.hip.y = lerpf(origin.hip.y,target.hip.y,t*t) + u*recoil*(0.087 if above else 0.16)
+	# A projeção descarrega um ombro antes do outro. Uma entrada
+	# simples recolhe a perna capturada e deixa a outra varrer a lona.
 	var arc := sin(t*PI)
+	var thrown := td in ["seoi","harai","uchi_mata","quadril","suplex","levantamento","pegada_cinto"]
+	var caught := td in ["ankle_pick","single","single_baixa","trip"]
+	var lane := Basis(Vector3.UP,_yaw).z*_mirror()
+	var sweep := arc*(0.44 if thrown else (0.24 if caught else 0.13))
+	var tilt := Quaternion(lane.cross(Vector3.UP),sweep*(0.63 if above else 0.96))
+	pose.hip += lane * u * sweep * (0.23 if above else 0.55)
+	pose.che = tilt*pose.che
+	pose.pel = Quaternion.IDENTITY.slerp(tilt,0.54)*pose.pel
+	pose.head = Quaternion.IDENTITY.slerp(tilt,0.74)*pose.head
+	var raised := 0 if origin.foot[0].y > origin.foot[1].y else 1
 	for side in 2:
 		var axis := Basis(pose.pel).z * (1.0 if side==0 else -1.0)
 		var landing := smoothstep(0.515 + 0.018*side,0.71 + 0.016*side,p)
 		var stride := roll if above else landing
 		pose.foot[side] = origin.foot[side].lerp(target.foot[side],stride)
 		pose.foot[side] += (Vector3.UP*(0.14 if above else 0.32)+axis*0.34)*u*sin(PI*stride)
+		if not above and caught:
+			pose.foot[side] += (lane*0.22 + Vector3.UP*(0.32 if side == raised else -0.25))*u*arc
+		elif thrown:
+			pose.foot[side] -= lane*sweep*u*0.49
 		pose.knee[side] += axis*arc*(0.92 if above else 0.50)
 		# O joelho que entrou entre as pernas pousa antes de o tronco
 		# tombar. O outro abre, formando o terceiro apoio com a mão.
@@ -622,6 +642,14 @@ func _descend(i: int, target: Stance, p: float) -> Stance:
 		if above and not first:
 			var load := smoothstep(0.510,0.630,p)*(1.0-smoothstep(0.682,0.789,p))
 			_post(i,pose,side,load)
+		elif not above and side != raised:
+			# O defensor amortece o giro com a mão livre, cotovelo
+			# flexionado. A outra continua enquadrando o ombro.
+			var brace := smoothstep(0.56,0.646,p)*(1.0-smoothstep(0.684,0.785,p))
+			var trunk := _trunk(i,pose)
+			var contact := trunk[SH+side]+(axis*1.08-Basis(pose.che).y*0.85)*u
+			contact.y = 0.21*u
+			_reach(i,pose,trunk,side,contact,brace,0.92)
 	return pose
 
 
@@ -709,6 +737,8 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	if _u < 1.0 and _from[0] != null:
 		for i in 2:
 			bodies[i] = (_from[i] as Stance).toward(aim[i], _u, _build[i].u)
+		if _rolling:
+			_roll_through(bodies, _u)
 	if _key == "" and _g != "costas":
 		_rest_head(bodies)
 		if action != "":
@@ -763,8 +793,9 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 			upper.pel = tilt * upper.pel
 			upper.head = tilt * upper.head
 	if not _lift.is_empty() and type == "queda" and p < 0.79:
+		var td := String(act.get("b",{}).get("td",""))
 		for i in 2:
-			bodies[i] = _descend(i, bodies[i], p)
+			bodies[i] = _descend(i, bodies[i], p, td)
 	_last = [bodies[0], bodies[1]]
 	for i in 2:
 		var pts := _bones(i, bodies[i], blow if int(blow.get("side", -1)) == i else {})
@@ -1041,12 +1072,52 @@ func _reach(i: int, stance: Stance, trunk: PackedVector3Array, side: int, goal: 
 	stance.open[side] = lerpf(stance.open[side],palm,weight_k)
 
 
+## Raspagem. Em vez de cruzar as duas bacias na mesma reta, quem
+## estava embaixo faz ponte e gira sobre a escápula. O parceiro tomba
+## para o lado oposto. Só depois entram a palma e o joelho de apoio.
+func _roll_through(bodies: Array, phase: float) -> void:
+	var turn := smoothstep(0.0, 1.0, phase)
+	var arc := sin(PI * turn)
+	if arc <= 0.0:
+		return
+	var under := 1 - _top
+	var rising: Stance = bodies[_top]
+	var falling: Stance = bodies[under]
+	var u := 0.5 * (_build[_top].u + _build[under].u)
+	var lateral := Basis(Vector3.UP,_yaw).z * _mirror()
+	var line := rising.hip - falling.hip
+	# Manter o sentido de giro com a câmera e o lado da guarda.
+	var initial: Vector3 = _from[_top].hip - _from[under].hip
+	if initial.dot(lateral) < -0.04*u:
+		lateral = -lateral
+	var want := 1.30 * u * arc
+	var correction := maxf(0.0, want - line.dot(lateral)) * smoothstep(0.0,0.18,arc)
+	var bridge := smoothstep(0.0,0.29,phase)*(1.0-smoothstep(0.32,0.78,phase))
+	var brace := smoothstep(0.41,0.67,phase)*(1.0-smoothstep(0.71,1.0,phase))
+	var rise := lateral*correction*0.42 + Vector3.UP*u*0.20*bridge
+	var fall := -lateral*correction*0.58 + Vector3.UP*u*0.12*bridge
+	rising.hip += rise
+	falling.hip += fall
+	for s in 2:
+		# O pé de impulso fica na lona até o alto da ponte. O outro
+		# persegue a bacia e abre espaço para o joelho pelo lado de fora.
+		var base := (s == 0) == (lateral.dot(Basis(_from[_top].pel).z) > 0.0)
+		rising.foot[s] += rise * (0.15 if base else 0.75)
+		rising.knee[s] += lateral * arc * (0.34 if base else 0.18)
+		falling.foot[s] += fall*0.72 + Vector3.UP*u*arc*(0.36 if base else 0.15)
+		falling.kneel[s] *= 1.0 - arc
+		falling.hand[s] += fall * 0.44
+		rising.hand[s] += rise * 0.36
+		if base:
+			_post(_top,rising,s,brace)
+
+
 func _exchange(bodies: Array, action: String, work: Vector4) -> void:
 	var low := 1 - _top
 	var top: Stance = bodies[_top]
 	var bot: Stance = bodies[low]
 	var s := 0 if _mirror() > 0.0 else 1
-	if action in ["ponte","raspa","prender"]:
+	if action in ["ponte","raspa","prender"] and not (_rolling and _u < 1.0):
 		_post(_top,top,s,work.z)
 	var pt := _trunk(_top,top)
 	var pb := _trunk(low,bot)
@@ -1100,6 +1171,10 @@ func _suffer(bodies: Array, t: float) -> void:
 	var kick := (0.35 + 0.65 * _taut) * (1.0 - _limp) * (1.0 if _tap < 0.0 else 0.4)
 	for s in 2:
 		var n := (1 - s) if _mirror() < 0.0 else s
+		# Nas chaves de perna a âncora F.an0 está nas mãos de quem
+		# finaliza. A perna oposta empurra a lona sem arrastar o pé preso.
+		if n == 0 and _key in ["heel_t","heel_b","knee_t","knee_b","foot_t","foot_b"]:
+			continue
 		if legs[n][0] is Vector3:
 			var lift := pow(maxf(0.0, sin(t * 5.3 + 2.6 * float(s))), 2.0)
 			b.foot[s] += Vector3(_wave(t * 1.7, 3.0 + s) * 0.24, 0.42 * lift, _wave(t * 1.4, 7.0 + s) * 0.12) * u * kick
@@ -1227,19 +1302,38 @@ func _place(sheet: Dictionary, nudge: Array) -> Array:
 				b.knee[s] = way.call(ask[1])
 				b.toe[s] = way.call(ask[2])
 				pts[i] = _leg(i, s, b, pts[i])
-	for pass_n in 2:
+	# Americana e kimura encadeiam até três pulsos. Primeiro o
+	# defensor, depois a mão que o prende e por fim o próprio punho.
+	# Na guarda espelhada a ordem do vetor de braços se inverte.
+	# Esperar o alvo real evita ler Vector3.ZERO no centro da arena.
+	var ready := 0
+	for pass_n in 4:
+		if ready == 15:
+			break
 		for i in 2:
 			for s in 2:
 				var n := (1 - s) if z < 0.0 else s
-				var ask: Array = specs[i].arm[n]
-				var late := ask[0] is Array and String(ask[0][0]).begins_with("F.") and String(ask[0][0]).substr(2, 2) in ["wr", "el"]
-				if late != (pass_n == 1):
+				var bit := 1 << (2*i+n)
+				if ready & bit:
 					continue
+				var ask: Array = specs[i].arm[n]
+				if ask[0] is Array and pass_n < 3:
+					var target := String(ask[0][0])
+					if target.substr(2,2) in ["wr","el"]:
+						var owner := 1-i if target.begins_with("F.") else i
+						var needs := 1 << (2*owner + int(target.right(1)))
+						if not (ready & needs):
+							continue
+				ready |= bit
 				var b: Stance = out[i]
 				b.hand[s] = _anchor(ask[0], i, pts, out, way, k)
 				b.elbow[s] = way.call(ask[1])
 				b.open[s] = float(ask[2])
 				var off := float(nudge[i][3][s])
+				# Não reabrir uma pegada fechada nem levantar a mão da
+				# batida durante a troca de apoio da posição de origem.
+				if _key != "":
+					off = 0.0 if _stage == "lock" or _tap >= 0.0 else off*0.21
 				if off > 0.0:
 					b.hand[s] += (Vector3.UP * 0.26 + Basis(b.che) * Vector3(0.0, -0.12, 0.10 if s == 0 else -0.10)) * off * _build[i].u
 					b.open[s] = lerpf(b.open[s], 0.8, off * 0.7)
@@ -1305,14 +1399,33 @@ func _trunk(i: int, b: Stance) -> PackedVector3Array:
 
 ## Dobra de dois ossos com a articulação do meio fora da lona.
 static func _bend(o: Vector3, tip: Vector3, hint: Vector3, a: float, b: float, least: float) -> Array:
-	var pole := hint.normalized()
-	var got := Motion.solve(o, o, tip, pole, a, b, 0.18, 1.0)
-	for n in 5:
-		if (got[0] as Vector3).y >= least:
-			break
-		pole = (pole + Vector3.UP * 0.45).normalized()
-		got = Motion.solve(o, o, tip, pole, a, b, 0.18, 1.0)
-	got[0].y = maxf(got[0].y, least)
+	if o.distance_squared_to(tip) < 0.00001:
+		tip = o + Vector3.UP * (a + b) * 0.18
+	var got := Motion.solve(o, o, tip, hint.normalized(), a, b, 0.18, 1.0)
+	var joint: Vector3 = got[0]
+	if joint.y >= least:
+		return got
+	# O cotovelo (ou joelho) descreve uma circunferência no plano
+	# perpendicular ao eixo entre os extremos. Interseção exata com
+	# o piso, sem encurtar os ossos ou descolar a mão da pegada.
+	var end: Vector3 = got[1]
+	var axis := o.direction_to(end)
+	var center := o + axis * (joint-o).dot(axis)
+	var radius := center.distance_to(joint)
+	var up := Vector3.UP.slide(axis)
+	var height := radius * up.length()
+	if height > 0.00001 and least <= center.y + height:
+		up = up.normalized()
+		var across := axis.cross(up)
+		if (joint-center).dot(across) < 0.0:
+			across = -across
+		var cos_a := clampf((least-center.y)/height,-1.0,1.0)
+		got[0] = center + (up*cos_a + across*sqrt(1.0-cos_a*cos_a))*radius
+	else:
+		# Mesmo no alto do arco a articulação entraria na lona.
+		# Trazer o extremo para dentro do alcance restante.
+		got[0] = _on_mat(o,joint,a,least)
+		got[1] = _on_mat(got[0],end,b,end.y)
 	return got
 
 
@@ -1348,7 +1461,8 @@ func _leg(i: int, s: int, b: Stance, p: PackedVector3Array) -> PackedVector3Arra
 	p[KN + s] = got[0]
 	p[AN + s] = got[1]
 	p[TO + s] = got[1] + b.toe[s].normalized() * 0.55 * m.u
-	p[TO + s].y = maxf(p[TO + s].y, LooseBody.RADIUS[TO] * m.u)
+	if p[TO + s].y < LooseBody.RADIUS[TO] * m.u:
+		p[TO + s] = _on_mat(got[1],p[TO + s],0.55*m.u,LooseBody.RADIUS[TO]*m.u)
 	return p
 
 
