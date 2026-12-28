@@ -10,7 +10,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 	await foto(jogo, pasta, "00_menu")
 	jogo.comecar("Estúdio Alvorada", "medio", 42)
 	var m: Mundo = jogo.m
-	await foto(jogo, pasta, "01_painel_inicio")
+	await foto(jogo, pasta, "01_lote")
 	jogo.ir("roteiros")
 	await foto(jogo, pasta, "02_roteiros")
 	m.roteiros.sort_custom(func(a, b): return a.leitura > b.leitura)
@@ -32,9 +32,9 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 		jogo.atualizar()
 		clicar(jogo, "Dar sinal verde")
 	var antes := m.semana
-	clicar(jogo, "Avançar uma semana")
+	jogo.avancar(1)
 	if m.semana != antes + 1:
-		print("SCRIPT ERROR: o botão de avançar não avançou")
+		print("SCRIPT ERROR: a semana não avançou")
 		return 1
 	if f.fase == "desenvolvimento": m.negociacoes.clear()
 	jogo.abrir_filme(f.id)
@@ -44,7 +44,8 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 	for i in 260:
 		if not m.pendencias.is_empty() and not viu.has(m.pendencias[0].tipo):
 			viu[m.pendencias[0].tipo] = true
-			jogo.ir("painel")
+			jogo.fechar()
+			jogo.atualizar()
 			await foto(jogo, pasta, "05_decisao_" + m.pendencias[0].tipo)
 		for x in m.meus("pronto"):
 			if x.data < 0 and not viu.has("lanc") and m.pendencias.is_empty():
@@ -82,6 +83,7 @@ func clicar(no: Node, texto: String) -> bool:
 func foto(jogo: Node, pasta: String, nome: String) -> void:
 	RenderingServer.render_loop_enabled = true
 	for i in 4: await jogo.get_tree().process_frame
+	while Fabrica.ocupada(): await jogo.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	jogo.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [pasta, nome])
 	RenderingServer.render_loop_enabled = false

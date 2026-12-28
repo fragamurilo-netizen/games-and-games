@@ -7,6 +7,7 @@ var _tex := {}           ## chave -> ImageTexture
 var _uso := {}           ## chave -> última vez usada
 var _meta := {}          ## chave -> dicionário extra (posição do canto, por exemplo)
 var _espera := {}
+var _tarefas := {}       ## chave -> id da tarefa em segundo plano
 var _tick := 0
 var _vazia: Image
 signal pronta(chave: String)
@@ -14,6 +15,16 @@ signal pronta(chave: String)
 
 func _ready() -> void:
 	_vazia = Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
+
+
+## Recursos guardados em variáveis estáticas precisam sair antes dos servidores do motor, senão o jogo quebra ao fechar.
+func _exit_tree() -> void:
+	for t in _tarefas.values():
+		WorkerThreadPool.wait_for_task_completion(t)
+	_tarefas.clear()
+	_tex.clear()
+	CenaIso._soma = null
+	Letras._fontes.clear()
 
 
 ## desenho() -> Image, ou Dictionary {img, ...} quando há dados junto. Roda em outra thread.
@@ -28,7 +39,7 @@ func textura(chave: String, desenho: Callable, ja := false) -> ImageTexture:
 		_guarda(chave, desenho.call())
 		return t
 	_espera[chave] = true
-	WorkerThreadPool.add_task(func(): _guarda.call_deferred(chave, desenho.call()), false, chave)
+	_tarefas[chave] = WorkerThreadPool.add_task(func(): _guarda.call_deferred(chave, desenho.call()), false, chave)
 	if _tex.size() > LIMITE:
 		_enxuga()
 	return t
@@ -36,6 +47,9 @@ func textura(chave: String, desenho: Callable, ja := false) -> ImageTexture:
 
 func _guarda(chave: String, r) -> void:
 	_espera.erase(chave)
+	if _tarefas.has(chave):
+		WorkerThreadPool.wait_for_task_completion(_tarefas[chave])
+		_tarefas.erase(chave)
 	var im: Image = r.img if r is Dictionary else r
 	if r is Dictionary:
 		_meta[chave] = r

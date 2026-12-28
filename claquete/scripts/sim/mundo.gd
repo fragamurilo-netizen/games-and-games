@@ -63,6 +63,13 @@ static func novo(nome: String, inicio: String, semente := 0) -> Mundo:
 	return m
 
 
+## Estúdio de mentira para o fundo do menu inicial.
+static func vitrine() -> Mundo:
+	var m := Mundo.new()
+	m.estudio = {"nome": "Claquete", "caixa": 1.0, "prestigio": 80.0}
+	return m
+
+
 func _vivo(fama: float) -> Dictionary:
 	return {"fama": fama, "relacao": 0.0, "ocupado": 0, "aposentado": false, "filmes": [], "premios": 0, "var": 0.0}
 

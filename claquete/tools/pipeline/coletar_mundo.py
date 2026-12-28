@@ -4,7 +4,7 @@
 Cada consulta fica em build/cache; interromper e rodar de novo continua de onde parou. As etapas gravam em
 build/coleta. O montar.py junta tudo em data/mundo.
 
-  python3 tools/pipeline/coletar_mundo.py [etapa ...]     etapas: gente filmes series premios (padrão: todas)
+  python3 tools/pipeline/coletar_mundo.py [etapa ...]     etapas: gente filmes series mais_gente premios extras (padrão: todas)
 """
 import json, sys, time
 from collections import defaultdict
@@ -63,6 +63,52 @@ def candidatos_pais(c, oficios, cota, minimo):
     return []
 
 
+def fichas(papel, fama):
+    """Tudo o que a Wikidata sabe de cada pessoa e que o jogo usa."""
+    ids = sorted(papel, key=lambda q: (-fama[q], q))
+    g = {q: {"id": q, "papeis": sorted(papel[q]), "n": fama[q]} for q in ids}
+    for l in em_lotes(ids, """SELECT ?p (MIN(?d) AS ?nasc) (MAX(?m) AS ?morte) (SAMPLE(?s) AS ?sexo) (GROUP_CONCAT(DISTINCT ?c;separator="|") AS ?pais) (SAMPLE(?i) AS ?img)
+      (MAX(?h) AS ?alt) (MAX(?k) AS ?peso) (COUNT(DISTINCT ?a) AS ?premios) (COUNT(DISTINCT ?b) AS ?ind) WHERE { VALUES ?p { $IDS }
+      OPTIONAL { ?p wdt:P569 ?d } OPTIONAL { ?p wdt:P570 ?m } OPTIONAL { ?p wdt:P21 ?s } OPTIONAL { ?p wdt:P27 ?c } OPTIONAL { ?p wdt:P18 ?i }
+      OPTIONAL { ?p p:P2048/psn:P2048/wikibase:quantityAmount ?h } OPTIONAL { ?p p:P2067/psn:P2067/wikibase:quantityAmount ?k }
+      OPTIONAL { ?p wdt:P166 ?a } OPTIONAL { ?p wdt:P1411 ?b } } GROUP BY ?p""", 120, "fichas"):
+        x = g[l["p"]]
+        for k in ("nasc", "morte", "sexo", "pais", "img", "alt", "peso", "premios", "ind"):
+            if l.get(k):
+                x[k] = l[k]
+    for l in em_lotes(ids, """SELECT ?p (SAMPLE(?lb) AS ?local) (SAMPLE(?lc) AS ?pl) (GROUP_CONCAT(DISTINCT ?li;separator="|") AS ?linguas) (SAMPLE(?ha) AS ?cabelo) (SAMPLE(?ey) AS ?olhos)
+      (MIN(?ini) AS ?inicio) (SAMPLE(?im) AS ?imdb) WHERE { VALUES ?p { $IDS } OPTIONAL { ?p wdt:P19 ?l. OPTIONAL { ?l rdfs:label ?lb FILTER(LANG(?lb)="pt") } OPTIONAL { ?l wdt:P17/wdt:P297 ?lc } }
+      OPTIONAL { ?p wdt:P1412/wdt:P218 ?li } OPTIONAL { ?p wdt:P1884 ?ha } OPTIONAL { ?p wdt:P1340 ?ey } OPTIONAL { ?p wdt:P2031 ?ini } OPTIONAL { ?p wdt:P345 ?im } } GROUP BY ?p""", 150, "origem"):
+        x = g[l["p"]]
+        for k in ("local", "pl", "linguas", "cabelo", "olhos", "inicio"):
+            if l.get(k):
+                x[k] = l[k]
+    r = rotulos(ids, "nomes")
+    for q in ids:
+        g[q]["nome"], g[q]["nome_en"] = r.get(q, ["", ""])
+    return g
+
+
+def etapa_mais_gente(quantas=14000):
+    """Quem trabalhou em muito filme e série conhecidos e ficou fora das listas por país (dublagem, coadjuvantes, técnicos)."""
+    tem = {p["id"] for p in ler("gente")}
+    peso, papel = defaultdict(float), defaultdict(set)
+    campos = {"elenco": "ator", "dir": "diretor", "rot": "roteirista", "mus": "compositor", "foto": "fotografia", "mon": "montagem", "criador": "roteirista"}
+    for nome in ("filmes", "series"):
+        for f in ler(nome):
+            for c, pp in campos.items():
+                for q in f.get(c, []):
+                    if q not in tem and q.startswith("Q"):
+                        peso[q] += f["n"] ** 1.15 / max(1, len(f[c])) ** 0.35 * (1.0 if c in ("elenco", "dir") else 0.6)
+                        papel[q].add(pp)
+    ids = sorted(peso, key=lambda q: (-peso[q], q))[:quantas]
+    fama = {}
+    for l in em_lotes(ids, "SELECT ?p ?n WHERE { VALUES ?p { $IDS } ?p wdt:P31 wd:Q5; wikibase:sitelinks ?n }", 400, "gente extra"):
+        fama[l["p"]] = int(l["n"])
+    novos = fichas({q: papel[q] for q in fama}, fama)
+    gravar("gente", ler("gente") + list(novos.values()))
+
+
 def etapa_gente():
     ps = paises()
     lista = sorted(set(ps) | set(EXTRA) | set(COTAS))
@@ -103,29 +149,9 @@ def etapa_gente():
             except Recusado:
                 print("  tempo esgotado", nome, c)
         print(f"  {nome}: {sum(nome in v for v in papel.values()) - antes}", flush=True)
-    ids = sorted(papel, key=lambda q: (-fama[q], q))
-    g = {q: {"id": q, "papeis": sorted(papel[q]), "n": fama[q]} for q in ids}
-    for l in em_lotes(ids, """SELECT ?p (MIN(?d) AS ?nasc) (MAX(?m) AS ?morte) (SAMPLE(?s) AS ?sexo) (GROUP_CONCAT(DISTINCT ?c;separator="|") AS ?pais) (SAMPLE(?i) AS ?img)
-      (MAX(?h) AS ?alt) (MAX(?k) AS ?peso) (COUNT(DISTINCT ?a) AS ?premios) (COUNT(DISTINCT ?b) AS ?ind) WHERE { VALUES ?p { $IDS }
-      OPTIONAL { ?p wdt:P569 ?d } OPTIONAL { ?p wdt:P570 ?m } OPTIONAL { ?p wdt:P21 ?s } OPTIONAL { ?p wdt:P27 ?c } OPTIONAL { ?p wdt:P18 ?i }
-      OPTIONAL { ?p p:P2048/psn:P2048/wikibase:quantityAmount ?h } OPTIONAL { ?p p:P2067/psn:P2067/wikibase:quantityAmount ?k }
-      OPTIONAL { ?p wdt:P166 ?a } OPTIONAL { ?p wdt:P1411 ?b } } GROUP BY ?p""", 120, "fichas"):
-        x = g[l["p"]]
-        for k in ("nasc", "morte", "sexo", "pais", "img", "alt", "peso", "premios", "ind"):
-            if l.get(k):
-                x[k] = l[k]
-    for l in em_lotes(ids, """SELECT ?p (SAMPLE(?lb) AS ?local) (SAMPLE(?lc) AS ?pl) (GROUP_CONCAT(DISTINCT ?li;separator="|") AS ?linguas) (SAMPLE(?ha) AS ?cabelo) (SAMPLE(?ey) AS ?olhos)
-      (MIN(?ini) AS ?inicio) (SAMPLE(?im) AS ?imdb) WHERE { VALUES ?p { $IDS } OPTIONAL { ?p wdt:P19 ?l. OPTIONAL { ?l rdfs:label ?lb FILTER(LANG(?lb)="pt") } OPTIONAL { ?l wdt:P17/wdt:P297 ?lc } }
-      OPTIONAL { ?p wdt:P1412/wdt:P218 ?li } OPTIONAL { ?p wdt:P1884 ?ha } OPTIONAL { ?p wdt:P1340 ?ey } OPTIONAL { ?p wdt:P2031 ?ini } OPTIONAL { ?p wdt:P345 ?im } } GROUP BY ?p""", 150, "origem"):
-        x = g[l["p"]]
-        for k in ("local", "pl", "linguas", "cabelo", "olhos", "inicio"):
-            if l.get(k):
-                x[k] = l[k]
-    r = rotulos(ids, "nomes")
-    for q in ids:
-        g[q]["nome"], g[q]["nome_en"] = r.get(q, ["", ""])
     gravar("paises", ps)
-    gravar("gente", list(g.values()))
+    gravar("gente", list(fichas(papel, fama).values()))
+
 
 
 def obras(tipo, classe, minimo, anos):
@@ -146,9 +172,9 @@ def detalhes(fora, props, nome):
     ids = sorted(fora, key=lambda q: -fora[q]["n"])
     for campo, (molde, tam) in props.items():
         for l in em_lotes(ids, molde, tam, f"{nome} {campo}"):
-            fora[l["f"]].setdefault(campo, [])
-            if l["v"] not in fora[l["f"]][campo]:
-                fora[l["f"]][campo].append(l["v"])
+            v = l.get("v")  # valor desconhecido na Wikidata volta sem o campo
+            if v and v not in fora[l["f"]].setdefault(campo, []):
+                fora[l["f"]][campo].append(v)
     r = rotulos(ids, nome + " títulos")
     for q in ids:
         fora[q]["t"], fora[q]["en"] = r.get(q, ["", ""])
@@ -200,8 +226,35 @@ def etapa_premios():
     gravar("premios", fora)
 
 
+def etapa_extras():
+    """Ofícios, descrição curta e honrarias de cada pessoa; produtoras dos filmes; nomes de tudo que as etapas citam por número."""
+    ids = [p["id"] for p in ler("gente")]
+    fora = {q: {} for q in ids}
+    for l in em_lotes(ids, simples("P106").replace("?f", "?p"), 300, "ofícios"):
+        fora[l["p"]].setdefault("of", []).append(l["v"])
+    for l in em_lotes(ids, """SELECT ?p ?a ?b ?c WHERE { VALUES ?p { $IDS } OPTIONAL { ?p schema:description ?a FILTER(LANG(?a)="pt-br") }
+      OPTIONAL { ?p schema:description ?b FILTER(LANG(?b)="pt") } OPTIONAL { ?p schema:description ?c FILTER(LANG(?c)="en") } }""", 350, "descrições"):
+        fora[l["p"]]["desc"] = [l.get("a") or l.get("b") or "", l.get("c", "")]
+    for l in em_lotes(ids, """SELECT ?p ?a (SAMPLE(YEAR(?d)) AS ?ano) (SAMPLE(?o) AS ?obra) WHERE { VALUES ?p { $IDS } ?p p:P166 ?s. ?s ps:P166 ?a.
+      OPTIONAL { ?s pq:P585 ?d } OPTIONAL { ?s pq:P1686 ?o } } GROUP BY ?p ?a ?s""", 150, "honrarias"):
+        fora[l["p"]].setdefault("pr", []).append([l["a"], int(l.get("ano") or 0), l.get("obra", "")])
+    est = {}
+    for l in em_lotes([f["id"] for f in ler("filmes")], simples("P272"), 300, "produtoras"):
+        est.setdefault(l["f"], []).append(l["v"])
+    from collections import Counter
+    c = Counter(a[0] for x in fora.values() for a in x.get("pr", []))
+    nomes = {"premio": rotulos([k for k, v in c.items() if v > 1], "nomes de prêmios"), "oficio": rotulos({o for x in fora.values() for o in x.get("of", [])}, "nomes de ofícios")}
+    ce = Counter(e for v in est.values() for e in v)
+    nomes["estudio"] = rotulos([k for k, v in ce.items() if v > 1], "nomes de produtoras")
+    nomes["genero"] = rotulos({g for n in ("filmes", "series") for f in ler(n) for g in f.get("gen", [])}, "nomes de gêneros")
+    pesos = {}
+    for l in em_lotes([k for k, v in c.items() if v > 1], "SELECT ?p ?n WHERE { VALUES ?p { $IDS } ?p wikibase:sitelinks ?n }", 400, "peso dos prêmios"):
+        pesos[l["p"]] = int(l["n"])
+    gravar("extras", {"gente": fora, "est": est, "nomes": nomes, "peso": pesos})
+
+
 if __name__ == "__main__":
-    for e in sys.argv[1:] or ["gente", "filmes", "series", "premios"]:
+    for e in sys.argv[1:] or ["gente", "filmes", "series", "mais_gente", "premios", "extras"]:
         t = time.time()
         globals()["etapa_" + e]()
         print(f"{e} em {time.time() - t:.0f}s", flush=True)

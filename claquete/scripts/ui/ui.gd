@@ -1,18 +1,24 @@
 class_name Ui
 extends RefCounted
-## Peças visuais comuns. A cor forte fica na moldura (vinho) e no comando principal (amarelo de letreiro).
+## Peças visuais comuns. Fundo escuro de sala de cinema; a cor forte vem do lugar em que a pessoa está (destaque)
+## e o amarelo de letreiro fica só para o comando principal.
 
-const VINHO := Color("4a0f1c")
-const VINHO2 := Color("6b1a2b")
-const FUNDO := Color("e6e9ec")
-const PAINEL := Color("f8f9fa")
-const LINHA := Color("cdd3d9")
-const TINTA := Color("17191c")
-const CINZA := Color("59626b")
+const FUNDO := Color("11141b")
+const PAINEL := Color("1a1f2a")
+const PAINEL2 := Color("242b39")
+const LINHA := Color("343d4e")
+const TINTA := Color("eef0f3")
+const ESCURO := Color("11141b")
+const CINZA := Color("a3aebd")
+const APAGADO := Color("6d7888")
 const AMARELO := Color("f5b700")
-const BOM := Color("1d7a46")
-const RUIM := Color("b3261e")
+const VINHO := Color("6b1a2b")
+const VINHO2 := Color("f08a9b")
+const BOM := Color("62cf8f")
+const MEDIO := Color("f0c04a")
+const RUIM := Color("ff8375")
 
+static var destaque := AMARELO
 static var texto: FontVariation
 static var forte: FontVariation
 static var titulo: Font
@@ -33,7 +39,7 @@ static func _bolinha() -> ImageTexture:
 	for y in n:
 		for x in n:
 			var d := Vector2(x + 0.5 - n / 2.0, y + 0.5 - n / 2.0).length()
-			im.set_pixel(x, y, Color(VINHO2 if d > 5.5 else Color.WHITE, clampf(9.5 - d, 0, 1)))
+			im.set_pixel(x, y, Color(AMARELO if d < 5.5 else TINTA, clampf(9.5 - d, 0, 1)))
 	return ImageTexture.create_from_image(im)
 
 
@@ -58,50 +64,59 @@ static func tema() -> Theme:
 	t.default_font = texto
 	t.default_font_size = 16
 	t.set_color("font_color", "Label", TINTA)
-	for tipo in ["Button", "OptionButton"]:
+	for tipo in ["Button", "OptionButton", "MenuButton"]:
 		t.set_font("font", tipo, forte)
-		var n := caixa(PAINEL, 4, 9, Color("aeb6be"))
+		var n := caixa(Color("2b3343"), 4, 8, Color("48536a"))
 		n.content_margin_left = 14; n.content_margin_right = 14
-		var h: StyleBoxFlat = n.duplicate(); h.bg_color = Color.WHITE; h.border_color = VINHO2
-		var p: StyleBoxFlat = n.duplicate(); p.bg_color = Color("dde2e7")
-		var d: StyleBoxFlat = n.duplicate(); d.bg_color = FUNDO; d.border_color = LINHA
-		var foco := caixa(Color.TRANSPARENT, 4, 0, VINHO2); foco.draw_center = false; foco.set_border_width_all(2)
+		var h: StyleBoxFlat = n.duplicate(); h.bg_color = Color("38435a"); h.border_color = Color("7b89a3")
+		var p: StyleBoxFlat = n.duplicate(); p.bg_color = Color("1f2633")
+		var d: StyleBoxFlat = n.duplicate(); d.bg_color = Color("1e2430"); d.border_color = Color("2c3443")
+		var foco := caixa(Color.TRANSPARENT, 4, 0, AMARELO); foco.draw_center = false; foco.set_border_width_all(2)
 		t.set_stylebox("normal", tipo, n); t.set_stylebox("hover", tipo, h); t.set_stylebox("pressed", tipo, p)
 		t.set_stylebox("disabled", tipo, d); t.set_stylebox("focus", tipo, foco)
-		t.set_color("font_color", tipo, TINTA); t.set_color("font_hover_color", tipo, VINHO); t.set_color("font_pressed_color", tipo, TINTA)
-		t.set_color("font_focus_color", tipo, TINTA); t.set_color("font_disabled_color", tipo, Color("8d969f"))
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			t.set_color(c, tipo, TINTA)
+		t.set_color("font_disabled_color", tipo, Color("7d8899"))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		t.set_color(c, "CheckBox", TINTA)
 	for e in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		t.set_stylebox(e, "CheckBox", caixa(Color.TRANSPARENT, 4, 8))
 	for b in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", b, caixa(Color.TRANSPARENT, 4, 4))
-		t.set_stylebox("grabber", b, caixa(Color("b5bdc5"), 4, 4))
-		t.set_stylebox("grabber_highlight", b, caixa(Color("8d969f"), 4, 4))
-		t.set_stylebox("grabber_pressed", b, caixa(CINZA, 4, 4))
+		t.set_stylebox("grabber", b, caixa(Color("414c60"), 4, 4))
+		t.set_stylebox("grabber_highlight", b, caixa(Color("64728c"), 4, 4))
+		t.set_stylebox("grabber_pressed", b, caixa(Color("8494b0"), 4, 4))
 	for i in ["grabber", "grabber_highlight", "grabber_disabled"]:
 		t.set_icon(i, "HSlider", _bolinha())
-	t.set_stylebox("normal", "LineEdit", caixa(Color.WHITE, 4, 9, Color("aeb6be")))
-	t.set_stylebox("focus", "LineEdit", caixa(Color.TRANSPARENT, 4, 9, VINHO2))
-	t.set_color("font_color", "LineEdit", TINTA)
-	t.set_color("font_placeholder_color", "LineEdit", Color("6d767f"))
-	t.set_color("caret_color", "LineEdit", TINTA)
-	t.set_stylebox("panel", "PopupMenu", caixa(Color.WHITE, 4, 6, Color("aeb6be")))
+	for tp in ["LineEdit", "TextEdit"]:
+		t.set_stylebox("normal", tp, caixa(Color("0d1016"), 4, 9, Color("48536a")))
+		t.set_stylebox("focus", tp, caixa(Color.TRANSPARENT, 4, 9, AMARELO))
+		t.set_color("font_color", tp, TINTA)
+		t.set_color("font_placeholder_color", tp, Color("8590a1"))
+		t.set_color("caret_color", tp, TINTA)
+	t.set_stylebox("panel", "PopupMenu", caixa(Color("202735"), 4, 6, Color("48536a")))
 	t.set_color("font_color", "PopupMenu", TINTA)
-	t.set_color("font_hover_color", "PopupMenu", VINHO)
-	t.set_stylebox("hover", "PopupMenu", caixa(Color("e9ecef"), 2, 2))
-	t.set_stylebox("background", "ProgressBar", caixa(Color("d5dbe0"), 3))
-	t.set_stylebox("fill", "ProgressBar", caixa(VINHO2, 3))
+	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
+	t.set_stylebox("hover", "PopupMenu", caixa(Color("38435a"), 2, 2))
+	t.set_stylebox("background", "ProgressBar", caixa(Color("0d1016"), 3))
+	t.set_stylebox("fill", "ProgressBar", caixa(AMARELO, 3))
 	t.set_constant("separation", "HBoxContainer", 10)
 	t.set_constant("separation", "VBoxContainer", 8)
-	t.set_stylebox("panel", "TooltipPanel", caixa(TINTA, 4, 8))
-	t.set_color("font_color", "TooltipLabel", Color.WHITE)
-	t.set_stylebox("slider", "HSlider", caixa(Color("b9c1c9"), 3, 3))
-	t.set_stylebox("grabber_area", "HSlider", caixa(VINHO2, 3, 3))
-	t.set_stylebox("grabber_area_highlight", "HSlider", caixa(VINHO2, 3, 3))
+	t.set_constant("h_separation", "HFlowContainer", 8)
+	t.set_constant("v_separation", "HFlowContainer", 8)
+	t.set_constant("h_separation", "GridContainer", 10)
+	t.set_constant("v_separation", "GridContainer", 10)
+	t.set_stylebox("panel", "TooltipPanel", caixa(Color("05070a"), 4, 9, Color("48536a")))
+	t.set_color("font_color", "TooltipLabel", TINTA)
+	t.set_font_size("font_size", "TooltipLabel", 15)
+	t.set_stylebox("slider", "HSlider", caixa(Color("0d1016"), 3, 3))
+	t.set_stylebox("grabber_area", "HSlider", caixa(Color("c2941a"), 3, 3))
+	t.set_stylebox("grabber_area_highlight", "HSlider", caixa(AMARELO, 3, 3))
 	_tema = t
 	return t
 
+
+# ---------------------------------------------------------------- texto
 
 static func rot(txt: String, tam := 16, cor := TINTA, negrito := false, quebra := false) -> Label:
 	var l := Label.new()
@@ -130,19 +145,98 @@ static func corta(l: Label) -> Label:
 	return l
 
 
+static func ao_lado(l: Label, onde := HORIZONTAL_ALIGNMENT_RIGHT) -> Label:
+	l.horizontal_alignment = onde
+	return l
+
+
+static func larg(c: Control, w: float) -> Control:
+	c.custom_minimum_size.x = w
+	return c
+
+
+## Rótulo pequeno em cima e valor embaixo.
+static func dado(rotulo: String, valor: String, cor := TINTA, tam := 18, largura := 0.0) -> VBoxContainer:
+	var c := coluna([rot(rotulo, 13, CINZA), rot(valor, tam, cor, true)], -2)
+	c.custom_minimum_size.x = largura
+	return c
+
+
+# ---------------------------------------------------------------- comandos
+
 static func bot(txt: String, acao: Callable, principal := false) -> Button:
 	var b := Button.new()
 	b.text = txt
 	b.pressed.connect(acao)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if principal:
-		for e in [["normal", AMARELO], ["hover", Color("ffca2b")], ["pressed", Color("dba400")], ["disabled", Color("dcdfe2")]]:
+		for e in [["normal", AMARELO], ["hover", Color("ffcf45")], ["pressed", Color("dba400")]]:
 			var s := caixa(e[1], 4, 9)
 			s.content_margin_left = 18; s.content_margin_right = 18
 			b.add_theme_stylebox_override(e[0], s)
-		b.add_theme_color_override("font_hover_color", TINTA)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(c, ESCURO)
 	return b
 
+
+static func bot_ic(icone: String, acao: Callable, dica := "", tam := 20, txt := "") -> Button:
+	var b := bot(txt, acao)
+	b.icon = Icone.tex(icone, tam, TINTA)
+	b.add_theme_constant_override("icon_max_width", tam)
+	b.tooltip_text = dica
+	if txt == "":
+		for e in ["normal", "hover", "pressed", "disabled"]:
+			var s: StyleBoxFlat = tema().get_stylebox(e, "Button").duplicate()
+			s.set_content_margin_all(8)
+			b.add_theme_stylebox_override(e, s)
+	return b
+
+
+## Escolha entre poucas opções, sempre à vista. itens: [texto, ...] ou [[valor, texto], ...].
+static func escolha(itens: Array, atual: Variant, acao: Callable, tam := 15) -> HFlowContainer:
+	var h := HFlowContainer.new()
+	h.add_theme_constant_override("h_separation", 4)
+	h.add_theme_constant_override("v_separation", 4)
+	for i in itens.size():
+		var v: Variant = itens[i][0] if itens[i] is Array else i
+		var t: String = itens[i][1] if itens[i] is Array else itens[i]
+		var b := bot(t, acao.bind(v))
+		b.add_theme_font_size_override("font_size", tam)
+		marca(b, v == atual)
+		h.add_child(b)
+	return h
+
+
+static func marca(b: Button, sim: bool) -> void:
+	for e in ["normal", "hover", "pressed"]:
+		var s := caixa(destaque if sim else Color("222937"), 4, 6, destaque.lightened(0.2) if sim else Color("3a4457"))
+		if e == "hover" and not sim: s.bg_color = Color("323c50")
+		s.content_margin_left = 12; s.content_margin_right = 12
+		b.add_theme_stylebox_override(e, s)
+	var c := (ESCURO if destaque.get_luminance() > 0.4 else Color.WHITE) if sim else TINTA
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, c)
+
+
+static func opcoes(itens: Array, atual: int, acao: Callable) -> OptionButton:
+	var o := OptionButton.new()
+	for i in itens: o.add_item(i)
+	o.select(atual)
+	o.item_selected.connect(acao)
+	return o
+
+
+static func desliza(valor: float, minimo: float, maximo: float, passo: float, acao: Callable) -> HSlider:
+	var s := HSlider.new()
+	s.min_value = minimo; s.max_value = maximo; s.step = passo; s.value = valor
+	cresce(s)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.custom_minimum_size.x = 90
+	s.value_changed.connect(acao)
+	return s
+
+
+# ---------------------------------------------------------------- arranjo
 
 static func linha(filhos := [], sep := 10) -> HBoxContainer:
 	var h := HBoxContainer.new()
@@ -158,6 +252,23 @@ static func coluna(filhos := [], sep := 8) -> VBoxContainer:
 	return v
 
 
+static func fluxo(filhos := [], sep := 10) -> HFlowContainer:
+	var h := HFlowContainer.new()
+	h.add_theme_constant_override("h_separation", sep)
+	h.add_theme_constant_override("v_separation", sep)
+	for f in filhos: h.add_child(f)
+	return h
+
+
+static func grade(colunas: int, filhos := [], sep := 10) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = colunas
+	g.add_theme_constant_override("h_separation", sep)
+	g.add_theme_constant_override("v_separation", sep)
+	for f in filhos: g.add_child(f)
+	return g
+
+
 static func cresce(c: Control, fator := 1.0) -> Control:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.size_flags_stretch_ratio = fator
@@ -171,9 +282,17 @@ static func enche(c: Control, fator := 1.0) -> Control:
 	return c
 
 
-static func painel(filho: Control, margem := 16, cor := PAINEL) -> PanelContainer:
+static func margem(filho: Control, l := 10, t := -1, r := -1, b := -1) -> MarginContainer:
+	var m := MarginContainer.new()
+	for x in [["left", l], ["top", l if t < 0 else t], ["right", l if r < 0 else r], ["bottom", l if b < 0 else b]]:
+		m.add_theme_constant_override("margin_" + x[0], x[1])
+	m.add_child(filho)
+	return m
+
+
+static func painel(filho: Control, margem_ := 16, cor := PAINEL) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", caixa(cor, 5, margem))
+	p.add_theme_stylebox_override("panel", caixa(cor, 5, margem_))
 	p.add_child(filho)
 	return p
 
@@ -199,31 +318,12 @@ static func separador() -> ColorRect:
 	return c
 
 
-static func espaco() -> Control:
+static func espaco(alt := 0.0) -> Control:
 	var c := Control.new()
+	c.custom_minimum_size.y = alt
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
-
-
-static func cor_nota(v: float) -> Color:
-	return BOM if v >= 70 else (Color("8a5a00") if v >= 50 else RUIM)
-
-
-static func medidor(nome: String, v: float, largura := 150) -> HBoxContainer:
-	var b := ProgressBar.new()
-	b.value = v
-	b.show_percentage = false
-	b.custom_minimum_size = Vector2(60, 9)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.add_theme_stylebox_override("fill", caixa(cor_nota(v), 3))
-	cresce(b)
-	var n := rot(nome, 15, CINZA)
-	n.custom_minimum_size.x = largura
-	var num := rot(str(int(round(v))), 15, TINTA, true)
-	num.custom_minimum_size.x = 26
-	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return linha([n, b, num])
 
 
 static func limpar(c: Node) -> void:
@@ -232,31 +332,82 @@ static func limpar(c: Node) -> void:
 		f.queue_free()
 
 
-static func opcoes(itens: Array, atual: int, acao: Callable) -> OptionButton:
-	var o := OptionButton.new()
-	for i in itens: o.add_item(i)
-	o.select(atual)
-	o.item_selected.connect(acao)
-	return o
+# ---------------------------------------------------------------- números
 
+static func cor_nota(v: float) -> Color:
+	return BOM if v >= 70 else (MEDIO if v >= 50 else RUIM)
+
+
+static func barra(v: float, cor := Color.TRANSPARENT, alt := 8.0) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.value = v
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(50, alt)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_stylebox_override("fill", caixa(cor_nota(v) if cor.a == 0 else cor, 3))
+	cresce(b)
+	return b
+
+
+static func medidor(nome: String, v: float, largura := 150) -> HBoxContainer:
+	var n := rot(nome, 15, CINZA)
+	n.custom_minimum_size.x = largura
+	var num := rot(str(int(round(v))), 15, TINTA, true)
+	num.custom_minimum_size.x = 26
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return linha([n, barra(v), num])
+
+
+## Nota em destaque: quadrado com a cor da faixa.
+static func selo(v: float, tam := 40, vazio := false) -> PanelContainer:
+	var c := cor_nota(v)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", caixa(Color(c.darkened(0.62)) if not vazio else PAINEL2, 4, 0, c if not vazio else LINHA))
+	p.custom_minimum_size = Vector2(tam, tam)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var l := tit("?" if vazio else str(int(round(v))), int(tam * 0.72), c.lightened(0.25) if not vazio else CINZA)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	return p
+
+
+static func etiqueta(txt: String, cor := PAINEL2, tinta := TINTA, tam := 13) -> PanelContainer:
+	var s := caixa(cor, 3, 3)
+	s.content_margin_left = 8; s.content_margin_right = 8
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", s)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(rot(txt, tam, tinta, true))
+	return p
+
+
+static func sinal(v: float, sufixo := "") -> String:
+	return ("+" if v > 0 else "") + ("%.1f" % v).replace(".", ",").trim_suffix(",0") + sufixo
+
+
+# ---------------------------------------------------------------- clique
 
 ## Linha inteira clicável, com fundo no passar do mouse. O conteúdo não captura o clique.
-static func clicavel(filho: Control, acao: Callable, marcado := false) -> PanelContainer:
+static func clicavel(filho: Control, acao: Callable, marcado := false, margem_ := 7, base := Color.TRANSPARENT) -> PanelContainer:
 	var p := PanelContainer.new()
-	var normal := caixa(Color("fff3cc") if marcado else Color.TRANSPARENT, 4, 7)
-	var sobre := caixa(Color("fff3cc") if marcado else Color("e9ecef"), 4, 7)
+	var normal := caixa(Color(destaque, 0.22) if marcado else base, 4, margem_, Color(destaque, 0.8) if marcado else Color.TRANSPARENT)
+	var sobre := caixa(Color(destaque, 0.3) if marcado else Color("2e3748"), 4, margem_, Color(destaque, 0.8) if marcado else Color.TRANSPARENT)
 	p.add_theme_stylebox_override("panel", normal)
 	p.add_child(filho)
 	p.focus_mode = Control.FOCUS_ALL
 	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	p.mouse_entered.connect(func(): p.add_theme_stylebox_override("panel", sobre))
 	p.mouse_exited.connect(func(): p.add_theme_stylebox_override("panel", normal))
-	p.focus_entered.connect(func(): p.add_theme_stylebox_override("panel", caixa(Color("e9ecef"), 4, 7, VINHO2)))
+	p.focus_entered.connect(func(): p.add_theme_stylebox_override("panel", caixa(sobre.bg_color, 4, margem_, AMARELO)))
 	p.focus_exited.connect(func(): p.add_theme_stylebox_override("panel", normal))
 	p.gui_input.connect(func(e):
 		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
 			p.accept_event()
 			acao.call())
+	p.set_meta("acao", acao)
 	_soltar(filho)
 	return p
 
@@ -265,3 +416,19 @@ static func _soltar(c: Node) -> void:
 	if c is Control and not c is BaseButton:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for f in c.get_children(): _soltar(f)
+
+
+## Faixa diagonal da claquete: a assinatura visual do jogo, no alto de cada lugar.
+static func faixa(cor: Color, alt := 14.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.y = alt
+	c.clip_contents = true
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), ESCURO)
+		var l := 46.0
+		var x := -l * 2.0
+		while x < c.size.x + l:
+			c.draw_colored_polygon(PackedVector2Array([Vector2(x + alt * 1.1, 0), Vector2(x + alt * 1.1 + l * 0.5, 0), Vector2(x + l * 0.5, alt), Vector2(x, alt)]), cor)
+			x += l)
+	return c
