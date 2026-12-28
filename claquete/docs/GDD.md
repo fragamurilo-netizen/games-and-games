@@ -1,0 +1,143 @@
+# Claquete: documento de design
+
+Nome provisório. Simulador do mundo do cinema para PC, em Godot 4.7.2, um jogador, em português do Brasil.
+Documento escrito em 28/12/2026, junto da versão 0.1.0. O que já existe está separado do que falta.
+
+## 1. A ideia
+
+Você comanda um estúdio. Compra ou encomenda roteiros, convence gente de verdade do cinema mundial a
+entrar no filme, decide onde gastar, enfrenta os imprevistos e escolhe o dia da estreia. O mercado não
+espera: oito estúdios rivais disputam os mesmos nomes, as mesmas datas e os mesmos prêmios.
+
+A fantasia é a conversa de bar sobre cinema: "e se esse diretor filmasse terror com aquela atriz?".
+O jogo leva a pergunta a sério e responde com crítica, público e bilheteria.
+
+### Pilares
+
+1. **Gente de verdade no centro.** O elenco é o coração do jogo. Cada nome tem ficha, história e um motivo
+   para dizer sim ou não.
+2. **Toda decisão custa alguma coisa.** Dinheiro, tempo, qualidade ou relação. Não há botão de "melhorar".
+3. **O resultado se explica.** Depois da estreia, o jogador vê quanto pesaram roteiro, direção, elenco e produção.
+4. **O mundo anda sozinho.** Rivais lançam, modas mudam, carreiras sobem e caem, com ou sem você.
+5. **Conteúdo é dado.** Mais atores, eventos ou gêneros entram por arquivo, sem mexer em código.
+
+### Referências e espaço no mercado
+
+*The Movies* ainda é a comparação que os jogadores fazem. No resumo de avaliações de *Movies Tycoon*, as
+queixas são profundidade menor que a de *The Movies*, interface confusa e acabamento. *Studio Sim* (lançado
+em novembro de 2026 na Steam) aposta em cinema e TV nos anos 1980, com banco de dados que a comunidade
+edita. O espaço do Claquete é o cinema mundial de hoje, com Brasil, Índia, Coreia e Nigéria ao lado de
+Hollywood, negociação legível e interface limpa em português.
+
+## 2. O ciclo
+
+| Escala | O que o jogador faz |
+|---|---|
+| Uma semana | Resolve um imprevisto, avança um filme, lê o mercado |
+| Um filme (8 a 14 meses) | Roteiro, elenco, verba, produção, teste, campanha, estreia, venda dos direitos |
+| Um ano | Equilibra dois ou três filmes, temporada de prêmios, investe em departamentos |
+| Uma partida | Sai de produtora pequena a estúdio que vence o Prêmio Lumen e passa de US$ 1 bilhão |
+
+Perde quem fica 16 semanas seguidas com o caixa negativo. Não há final obrigatório.
+
+## 3. Sistemas
+
+### 3.1 Pessoas
+
+Dados fixos: nome, nascimento, país, biografia, filmes marcantes, prêmios, foto com autor e licença.
+
+Atributos de atuação (1 a 99): atuação, carisma, versatilidade, humor, preparo físico, voz. De direção:
+visão, direção de elenco, ritmo, técnica, apelo de público. Todos têm afinidade com cada um dos 12 gêneros.
+
+Estado que muda na partida: fama, relação com o seu estúdio, agenda, prêmios e filmes feitos no jogo.
+
+- **Fama** sobe com sucesso e boa crítica, e fica mais difícil de subir perto do topo.
+- **Cachê base** cresce em curva: fama 70 custa perto de US$ 2 milhões; fama 95, US$ 20 milhões.
+- **Aposentadoria** pode acontecer depois dos 80. O jogo não simula morte, doença, crime, vício ou
+  escândalo de gente real. Conflitos de produção são profissionais e sem culpado.
+- **Novatos fictícios** chegam todo ano e renovam o mercado. A ficha avisa que foram criados pelo jogo.
+
+### 3.2 Roteiros
+
+Gênero, segundo gênero, tema, enredo, papéis com perfil e idade, originalidade e apelo comercial. A
+qualidade verdadeira fica escondida: a equipe entrega uma **leitura** com margem de erro, que diminui com
+o departamento. Dá para comprar pronto, encomendar com a sua ideia, reescrever até três vezes ou
+continuar uma franquia. Tema e gênero combinam, são neutros ou brigam.
+
+### 3.3 Negociação
+
+O interesse vai de 0 a 100 e soma roteiro, afinidade com o gênero, prestígio do estúdio diante da fama da
+pessoa, tamanho do papel, quem dirige e relação. Os motivos aparecem escritos. Abaixo de 24 não há conversa.
+O jogador oferece cachê e percentual da receita, com três tentativas. Oferta ofensiva queima tentativa e relação.
+
+### 3.4 Produção
+
+Pré-produção, filmagem e pós têm prazo conforme o orçamento, e o gasto sai semana a semana. A verba se
+divide entre cenários, efeitos, fotografia, música e ação, e cada gênero tem o seu ideal. Imprevistos param
+o relógio e pedem escolha. O dinheiro tem retorno decrescente: drama barato pode ser ótimo, fantasia barata aparece na tela.
+
+**Nota do filme** = roteiro 33%, direção 25%, elenco 24%, produção 18%, mais química do par principal,
+decisões e acaso. A curva final abre as pontas, para existirem o desastre e o clássico. Dela saem crítica
+(puxada por originalidade) e público (puxado por apelo comercial).
+
+### 3.5 Lançamento e bilheteria
+
+Sessão de teste dá uma estimativa e permite uma refilmagem. A campanha tem quatro canais, com rendimento por
+gênero. São três circuitos: limitado, amplo e massivo.
+
+Abertura = alcance do gênero × escala do orçamento × apelo × elenco × franquia × moda do gênero × conhecimento
+× temporada ÷ concorrência. A cada semana a retenção depende do boca a boca. A renda se divide em cinco regiões,
+e um nome vende mais na sua. O estúdio fica com 25% a 52% do ingresso, conforme a região. Depois das salas há
+três caminhos: exclusividade em streaming (menos, na hora), aluguel e TV, ou catálogo próprio (mais, em três anos).
+
+### 3.6 Estúdio, rivais e prêmios
+
+Cinco departamentos de nível 1 a 5, crédito bancário limitado pelo prestígio e despesa fixa semanal. Os rivais têm
+caixa, prestígio, gêneros preferidos e usam as mesmas regras de elenco, produção e bilheteria. O **Prêmio
+Lumen** é fictício: indica na semana 8, premia na 11, em seis categorias, e aceita campanha.
+
+## 4. Equilíbrio
+
+Um robô de decisões medianas joga partidas inteiras (`bash tools/dev.sh balanco`). Alvos e medida de 28/12/2026,
+com seis partidas de oito anos por início:
+
+| Início | Alvo de filmes com lucro | Medido | Retorno mediano | Falências |
+|---|---|---|---|---|
+| Independente | 35% a 45% | 39% | 0,84 | 1 de 6 |
+| Médio | 50% a 65% | 56% | 1,04 | 0 de 6 |
+| Grande | até 70% | 80% | 1,45 | 0 de 6 |
+
+O grande estúdio ainda está fácil demais e é o próximo ajuste.
+
+## 5. Interface
+
+Barra do topo com data, caixa, prestígio e avanço do tempo. Sete telas no menu, também nas teclas 1 a 7. Barra de
+espaço avança uma semana. Vinho na moldura, amarelo só no comando principal, cor livre para cartazes e fotos.
+Cartazes são tipográficos e gerados por gênero; nunca montam rosto de gente real em cena.
+
+## 6. Dados e direitos
+
+- Fatos e identificação: Wikidata (CC0). Textos: Wikipédia em português (CC BY-SA), com crédito na ficha.
+- Fotos: Wikimedia Commons, só licença livre que aceite uso comercial, com autor e licença na ficha. Quem não tem foto
+  livre aparece com as iniciais.
+- Atributos são notas de jogo calculadas por regra, sem pretensão de julgar a pessoa.
+- **Antes de vender o jogo**: licença da foto não é autorização de imagem. Usar nome e rosto de gente real num produto
+  comercial pede consulta jurídica. O plano B é técnico e simples: trocar `data/gente.json` por um elenco fictício e
+  deixar o real como pacote da comunidade.
+
+## 7. Caminho
+
+**0.1 (feito)**: ciclo completo, 261 atores e 65 diretores, 12 gêneros, 14 temas, 10 imprevistos, 8 rivais, prêmios,
+franquias, streaming, salvamento automático, testes e executável de Windows.
+
+**0.2, elenco do mundo**: coleta da Wikimedia com fotos e biografias, meta de mais de 1.000 pessoas; busca por país;
+favoritos; comparação lado a lado.
+
+**0.3, profundidade**: roteiristas, compositores e fotografia como pessoas contratáveis; contratos de vários filmes;
+química entre elencos que já trabalharam juntos; 40 imprevistos; festivais com venda de direitos.
+
+**0.4, mundo**: animação e documentário; streaming próprio; compra de rivais; coproduções por país; ajuste do grande estúdio.
+
+**0.5, acabamento**: tutorial, som e música, tela cheia e escala de interface, várias partidas salvas, conquistas.
+
+**1.0**: equilíbrio fino, textos variados, editor de banco de dados para a comunidade.

@@ -1,0 +1,40 @@
+[
+ {"id":"chuva","fase":"filmagem","titulo":"Chuva sobre o set","texto":"A previsão errou e as externas de {filme} estão alagadas.","opcoes":[
+   {"t":"Esperar o tempo abrir","custo":0.02,"semanas":2,"q":0,"r":"A equipe esperou e filmou como planejado."},
+   {"t":"Reescrever as cenas para interiores","custo":0.01,"semanas":0,"q":-2,"r":"As cenas foram para o estúdio e perderam parte da escala."},
+   {"t":"Filmar na chuva","custo":0.005,"semanas":0,"q":[-4,5],"r":"Foi uma aposta. O resultado aparece na montagem."}]},
+ {"id":"visao","fase":"filmagem","titulo":"A direção quer mais dias","texto":"{diretor} pede mais tempo para a sequência central de {filme}.","opcoes":[
+   {"t":"Dar os dias pedidos","custo":0.05,"semanas":2,"q":4,"rel":6,"r":"A sequência ganhou fôlego e a relação com a direção melhorou."},
+   {"t":"Dar metade","custo":0.025,"semanas":1,"q":1,"r":"Um meio-termo que ninguém amou, mas funcionou."},
+   {"t":"Manter o cronograma","custo":0,"semanas":0,"q":-2,"rel":-5,"r":"O cronograma ficou de pé. A cena ficou mais simples."}]},
+ {"id":"improviso","fase":"filmagem","titulo":"Uma cena improvisada","texto":"{ator} improvisou um momento que não estava no roteiro de {filme}, e o set aplaudiu.","opcoes":[
+   {"t":"Abrir espaço para mais improviso","custo":0.01,"semanas":1,"q":[-1,5],"rel":4,"r":"O filme ficou mais solto."},
+   {"t":"Usar só essa cena","custo":0,"semanas":0,"q":1,"r":"A cena entrou no corte final."}]},
+ {"id":"locacao","fase":"filmagem","titulo":"Locação perdida","texto":"A cidade que receberia {filme} cancelou a autorização de filmagem.","opcoes":[
+   {"t":"Construir o cenário em estúdio","custo":0.06,"semanas":1,"q":2,"r":"O cenário construído deu mais controle à fotografia."},
+   {"t":"Achar outra cidade","custo":0.02,"semanas":2,"q":0,"r":"A nova cidade serviu bem."},
+   {"t":"Resolver com efeitos digitais","custo":0.03,"semanas":0,"q":-2,"r":"Resolvido, com alguns planos artificiais."}]},
+ {"id":"vazou","fase":"filmagem","titulo":"Fotos do set vazaram","texto":"Imagens de {filme} estão circulando na internet antes da hora.","opcoes":[
+   {"t":"Soltar um teaser oficial","custo":0.015,"semanas":0,"q":0,"hype":8,"r":"O teaser virou assunto."},
+   {"t":"Ignorar","custo":0,"semanas":0,"q":0,"hype":[-3,5],"r":"A internet decidiu sozinha o que achar."}]},
+ {"id":"efeitos","fase":"pos","titulo":"Efeitos atrasados","texto":"A casa de efeitos pede socorro para entregar {filme}.","opcoes":[
+   {"t":"Contratar uma segunda empresa","custo":0.06,"semanas":0,"q":2,"r":"As duas equipes entregaram no prazo."},
+   {"t":"Dar mais tempo","custo":0.015,"semanas":3,"q":1,"r":"O prazo extra resolveu."},
+   {"t":"Cortar planos","custo":0,"semanas":0,"q":-3,"r":"O filme ficou menor do que poderia."}]},
+ {"id":"corte","fase":"pos","titulo":"Duas versões na montagem","texto":"{filme} tem um corte longo e autoral e outro curto e ágil.","opcoes":[
+   {"t":"Lançar o corte longo","custo":0.01,"semanas":1,"q":0,"critica":6,"publico":-4,"rel":5,"r":"A direção comemorou. A sala de cinema vai decidir."},
+   {"t":"Lançar o corte ágil","custo":0.01,"semanas":0,"q":0,"critica":-4,"publico":6,"rel":-3,"r":"O filme ganhou ritmo de multiplex."},
+   {"t":"Buscar o meio-termo","custo":0.02,"semanas":2,"q":1,"r":"A montagem achou um equilíbrio."}]},
+ {"id":"trilha","fase":"pos","titulo":"Uma canção para {filme}","texto":"Surgiu a chance de gravar uma canção original para os créditos.","opcoes":[
+   {"t":"Gravar com um grande nome","custo":0.04,"semanas":0,"q":1,"hype":6,"r":"A canção puxou o interesse pelo filme."},
+   {"t":"Gravar com um talento novo","custo":0.01,"semanas":0,"q":[0,3],"hype":2,"r":"A gravação saiu barata e com personalidade."},
+   {"t":"Ficar só com a trilha","custo":0,"semanas":0,"q":0,"r":"A trilha instrumental segurou bem."}]},
+ {"id":"dubles","fase":"filmagem","generos":["acao","aventura","ficcao","policial"],"titulo":"Uma cena de ação maior","texto":"A coordenação de dublês propõe uma perseguição ambiciosa, toda prática, para {filme}.","opcoes":[
+   {"t":"Aprovar com ensaio completo","custo":0.07,"semanas":2,"q":5,"hype":4,"r":"Virou a cena de que todos vão falar."},
+   {"t":"Fazer uma versão menor","custo":0.02,"semanas":0,"q":1,"r":"Ficou eficiente."},
+   {"t":"Recusar","custo":0,"semanas":0,"q":0,"r":"O plano original foi mantido."}]},
+ {"id":"susto","fase":"filmagem","generos":["terror","suspense"],"titulo":"Mostrar ou esconder","texto":"A equipe de {filme} discute quanto da ameaça deve aparecer.","opcoes":[
+   {"t":"Esconder quase tudo","custo":0,"semanas":0,"q":2,"critica":4,"publico":-2,"r":"A sugestão deixou o filme mais tenso."},
+   {"t":"Mostrar com maquiagem prática","custo":0.05,"semanas":1,"q":3,"r":"A criatura funciona de perto."},
+   {"t":"Mostrar com computação","custo":0.03,"semanas":0,"q":-1,"publico":3,"r":"O susto funciona, a textura nem tanto."}]}
+]

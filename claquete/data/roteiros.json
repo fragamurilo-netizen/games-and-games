@@ -1,0 +1,52 @@
+{
+ "titulos": {
+  "comum": {"complementos":["de Vidro","do Norte","sem Nome","ao Amanhecer","de Inverno","do Fim do Mundo","de Sal","Depois da Chuva","de Dentro","do Outro Lado","em Silêncio","de Agosto","do Rio","de Papel","em Chamas","da Rua Sete","de Ontem","sem Volta"]},
+  "acao":["A Última Rota","O Alvo","A Caçada","O Resgate","A Linha de Fogo","O Mercenário","A Fronteira","O Comboio"],
+  "aventura":["O Mapa","A Expedição","O Tesouro","A Travessia","O Vulcão","A Ilha","O Navio","A Selva"],
+  "comedia":["O Casamento","A Sogra","O Vizinho","A Excursão","O Síndico","A Herança","O Churrasco","A Reunião"],
+  "drama":["A Casa","O Filho","A Carta","O Silêncio","A Colheita","O Pai","A Margem","O Quarto"],
+  "romance":["O Verão","A Dança","O Encontro","A Promessa","O Beijo","A Estação","O Convite","A Canção"],
+  "suspense":["O Inquilino","A Testemunha","O Arquivo","A Janela","O Jogo","A Chamada","O Segredo","A Ausência"],
+  "terror":["O Porão","A Boneca","O Ritual","A Névoa","O Internato","A Oração","O Poço","A Criatura"],
+  "ficcao":["A Órbita","O Sinal","A Colônia","O Androide","A Fenda","O Horizonte","A Estação","O Código"],
+  "fantasia":["O Reino","A Coroa","O Dragão","A Feiticeira","O Portal","A Espada","O Bosque","A Profecia"],
+  "musical":["O Palco","A Orquestra","O Cabaré","A Voz","O Coral","A Turnê","O Compasso","A Estrela"],
+  "policial":["O Assalto","A Delegacia","O Informante","A Máfia","O Cofre","A Emboscada","O Detetive","A Dívida"],
+  "historico":["O Império","A Revolução","O General","A Rainha","O Tratado","A Ferrovia","O Cerco","A República"]
+ },
+ "temas": {
+  "vinganca":{"nome":"Vingança","bom":["acao","policial","suspense"],"ruim":["comedia","musical"]},
+  "familia":{"nome":"Família","bom":["drama","comedia","fantasia"],"ruim":["policial"]},
+  "fama":{"nome":"Fama","bom":["musical","drama","comedia"],"ruim":["fantasia"]},
+  "sobrevivencia":{"nome":"Sobrevivência","bom":["terror","aventura","ficcao"],"ruim":["comedia","musical"]},
+  "amor_proibido":{"nome":"Amor proibido","bom":["romance","historico","drama"],"ruim":["acao"]},
+  "poder":{"nome":"Poder e corrupção","bom":["policial","historico","suspense"],"ruim":["romance"]},
+  "tecnologia":{"nome":"Tecnologia","bom":["ficcao","suspense"],"ruim":["historico","fantasia"]},
+  "amadurecimento":{"nome":"Amadurecimento","bom":["comedia","romance","fantasia"],"ruim":["policial"]},
+  "guerra":{"nome":"Guerra","bom":["historico","acao","drama"],"ruim":["comedia","musical"]},
+  "sobrenatural":{"nome":"Sobrenatural","bom":["terror","fantasia","suspense"],"ruim":["historico","policial"]},
+  "crime_perfeito":{"nome":"Crime perfeito","bom":["policial","suspense","comedia"],"ruim":["fantasia"]},
+  "viagem":{"nome":"Viagem","bom":["aventura","comedia","romance"],"ruim":["terror"]},
+  "esporte":{"nome":"Esporte","bom":["drama","comedia","acao"],"ruim":["terror","fantasia"]},
+  "identidade":{"nome":"Identidade","bom":["drama","suspense","ficcao"],"ruim":["acao"]}
+ },
+ "cenarios":["de uma cidade portuária","do sertão nordestino","de Tóquio","de uma vila nas montanhas","de São Paulo","de Nova York","de uma ilha isolada","de Lagos","da Cidade do México","de Seul","do interior","de Mumbai","do litoral da Irlanda","de Lisboa","de Buenos Aires","de Salvador"],
+ "protagonistas":{
+  "acao":[["um ex-agente","uma ex-agente"],["um piloto de fuga","uma pilota de fuga"],["um guarda-costas","uma guarda-costas"]],
+  "aventura":[["um arqueólogo falido","uma arqueóloga falida"],["um capitão sem navio","uma capitã sem navio"],["um cartógrafo","uma cartógrafa"]],
+  "comedia":[["um noivo azarado","uma noiva azarada"],["um professor demitido","uma professora demitida"],["um síndico teimoso","uma síndica teimosa"]],
+  "drama":[["um pai recém-separado","uma mãe recém-separada"],["um músico esquecido","uma pianista esquecida"],["um médico em crise","uma médica em crise"]],
+  "romance":[["um livreiro solitário","uma livreira solitária"],["um chef famoso","uma chef famosa"],["um fotógrafo de passagem","uma fotógrafa de passagem"]],
+  "suspense":[["um jornalista desacreditado","uma jornalista desacreditada"],["um psiquiatra","uma psiquiatra"],["um tradutor","uma tradutora"]],
+  "terror":[["um padre afastado","uma freira afastada"],["um caseiro","uma enfermeira noturna"],["um viúvo","uma viúva"]],
+  "ficcao":[["um astronauta","uma astronauta"],["um engenheiro de máquinas","uma engenheira de máquinas"],["um colono","uma colona"]],
+  "fantasia":[["um aprendiz de mago","uma aprendiz de maga"],["um rei deposto","uma rainha deposta"],["um ladrão de relíquias","uma ladra de relíquias"]],
+  "musical":[["um cantor de bar","uma cantora de bar"],["um maestro arruinado","uma maestrina arruinada"],["um dançarino","uma dançarina"]],
+  "policial":[["um detetive prestes a se aposentar","uma detetive prestes a se aposentar"],["um policial infiltrado","uma policial infiltrada"],["um arrombador","uma arrombadora"]],
+  "historico":[["um general derrotado","uma espiã da corte"],["um líder operário","uma líder operária"],["um cronista do rei","uma cronista da rainha"]]
+ },
+ "situacoes":["recebe uma última chance","descobre um segredo antigo","precisa cumprir uma promessa","volta para casa depois de vinte anos","aceita um trabalho que não devia","perde tudo em uma noite","encontra alguém que julgava morto","tem sete dias para mudar o próprio destino"],
+ "viradas":["a verdade custa caro","ninguém ali é quem diz ser","o passado chega antes","a saída exige um sacrifício","o maior obstáculo está dentro de casa","uma aliança improvável muda tudo","o tempo está acabando","a cidade inteira parece saber"],
+ "personagens":{"M":["Rafael","Tomás","Elias","Davi","Marco","Samuel","Henri","Kenji","Omar","Joaquim","Viktor","Noah"],"F":["Helena","Clara","Iris","Marta","Lívia","Nora","Amara","Yuki","Teresa","Júlia","Vera","Lena"]},
+ "roteiristas":["A. Monteverde","Lia Cardim","T. Okafor","Nina Baskerville","J. P. Sarmento","Dora Vasques","Ivo Calmon","M. Lindqvist","Sun Areum","Caio Brandt","R. Dell'Orso","Petra Novaes"]
+}

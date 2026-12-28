@@ -1,0 +1,14 @@
+{
+ "acao":      {"nome":"Ação","alcance":150,"orc":95,"pernas":0.46,"critica":-5,"pesos":{"cenarios":0.15,"efeitos":0.3,"fotografia":0.12,"musica":0.08,"acao":0.35},"atrib":{"atuacao":0.2,"carisma":0.4,"fisico":0.4},"cor":"#D9480F"},
+ "aventura":  {"nome":"Aventura","alcance":138,"orc":105,"pernas":0.52,"critica":-1,"pesos":{"cenarios":0.3,"efeitos":0.3,"fotografia":0.15,"musica":0.1,"acao":0.15},"atrib":{"atuacao":0.25,"carisma":0.5,"fisico":0.25},"cor":"#C77700"},
+ "comedia":   {"nome":"Comédia","alcance":78,"orc":26,"pernas":0.55,"critica":-3,"pesos":{"cenarios":0.35,"efeitos":0.05,"fotografia":0.2,"musica":0.3,"acao":0.1},"atrib":{"humor":0.6,"carisma":0.3,"atuacao":0.1},"cor":"#E0A800"},
+ "drama":     {"nome":"Drama","alcance":50,"orc":22,"pernas":0.62,"critica":5,"pesos":{"cenarios":0.3,"efeitos":0.02,"fotografia":0.4,"musica":0.26,"acao":0.02},"atrib":{"atuacao":0.7,"versatilidade":0.2,"carisma":0.1},"cor":"#33658A"},
+ "romance":   {"nome":"Romance","alcance":66,"orc":22,"pernas":0.58,"critica":0,"pesos":{"cenarios":0.3,"efeitos":0.02,"fotografia":0.35,"musica":0.31,"acao":0.02},"atrib":{"carisma":0.55,"atuacao":0.35,"humor":0.1},"cor":"#C2255C"},
+ "suspense":  {"nome":"Suspense","alcance":74,"orc":30,"pernas":0.53,"critica":1,"pesos":{"cenarios":0.25,"efeitos":0.1,"fotografia":0.35,"musica":0.22,"acao":0.08},"atrib":{"atuacao":0.55,"versatilidade":0.25,"carisma":0.2},"cor":"#3B5B52"},
+ "terror":    {"nome":"Terror","alcance":74,"orc":13,"pernas":0.40,"critica":-3,"pesos":{"cenarios":0.3,"efeitos":0.27,"fotografia":0.2,"musica":0.2,"acao":0.03},"atrib":{"atuacao":0.5,"versatilidade":0.3,"carisma":0.2},"cor":"#8E1B1B"},
+ "ficcao":    {"nome":"Ficção científica","alcance":138,"orc":100,"pernas":0.50,"critica":1,"pesos":{"cenarios":0.25,"efeitos":0.42,"fotografia":0.13,"musica":0.1,"acao":0.1},"atrib":{"atuacao":0.35,"carisma":0.35,"fisico":0.3},"cor":"#1971C2"},
+ "fantasia":  {"nome":"Fantasia","alcance":138,"orc":105,"pernas":0.52,"critica":0,"pesos":{"cenarios":0.35,"efeitos":0.35,"fotografia":0.1,"musica":0.12,"acao":0.08},"atrib":{"atuacao":0.35,"carisma":0.45,"fisico":0.2},"cor":"#6741D9"},
+ "musical":   {"nome":"Musical","alcance":92,"orc":48,"pernas":0.60,"critica":2,"pesos":{"cenarios":0.27,"efeitos":0.08,"fotografia":0.15,"musica":0.48,"acao":0.02},"atrib":{"voz":0.6,"carisma":0.3,"atuacao":0.1},"cor":"#AE3EC9"},
+ "policial":  {"nome":"Policial","alcance":74,"orc":34,"pernas":0.54,"critica":1,"pesos":{"cenarios":0.27,"efeitos":0.08,"fotografia":0.27,"musica":0.16,"acao":0.22},"atrib":{"atuacao":0.45,"carisma":0.3,"fisico":0.25},"cor":"#495057"},
+ "historico": {"nome":"Histórico","alcance":78,"orc":52,"pernas":0.58,"critica":4,"pesos":{"cenarios":0.42,"efeitos":0.1,"fotografia":0.25,"musica":0.13,"acao":0.1},"atrib":{"atuacao":0.6,"versatilidade":0.2,"carisma":0.2},"cor":"#7C5A2E"}
+}

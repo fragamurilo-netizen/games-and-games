@@ -1,0 +1,53 @@
+{
+ "ano_inicial": 2027,
+ "regioes": {
+  "norte":  {"nome":"América do Norte","fatia":0.38,"parte":0.52,"paises":["EUA","Canadá"]},
+  "europa": {"nome":"Europa, África e Oriente Médio","fatia":0.24,"parte":0.42,"paises":["Reino Unido","Irlanda","França","Espanha","Itália","Alemanha","Áustria","Suécia","Dinamarca","Noruega","Grécia","Irã","Israel","Benim","Nigéria","Quênia","África do Sul"]},
+  "latam":  {"nome":"América Latina","fatia":0.09,"parte":0.41,"paises":["Brasil","México","Argentina","Chile","Cuba"]},
+  "asia":   {"nome":"Ásia e Pacífico","fatia":0.17,"parte":0.40,"paises":["Índia","Coreia do Sul","Japão","Austrália","Nova Zelândia","Malásia","Taiwan"]},
+  "china":  {"nome":"China e Hong Kong","fatia":0.12,"parte":0.25,"paises":["China","Hong Kong"]}
+ },
+ "temporadas": [
+  {"nome":"Início do ano","de":0,"ate":7,"mult":0.84},
+  {"nome":"Pré-verão","de":8,"ate":16,"mult":0.98},
+  {"nome":"Verão no hemisfério norte","de":17,"ate":31,"mult":1.22},
+  {"nome":"Baixa de setembro","de":32,"ate":38,"mult":0.82},
+  {"nome":"Outono dos festivais","de":39,"ate":45,"mult":0.98},
+  {"nome":"Festas de fim de ano","de":46,"ate":51,"mult":1.28}
+ ],
+ "estreias": {
+  "limitado": {"nome":"Circuito limitado","salas":600,"custo":0.3,"teto":0.56,"pernas":0.09,"foco":2.6},
+  "amplo":    {"nome":"Circuito amplo","salas":3200,"custo":4,"teto":0.8,"pernas":0.0,"foco":1.15},
+  "massivo":  {"nome":"Estreia massiva","salas":4600,"custo":11,"teto":0.92,"pernas":-0.03,"foco":1.0}
+ },
+ "marketing": {
+  "digital":  {"nome":"Redes e internet","desc":"Rende mais em terror, comédia e ação.","bom":["terror","comedia","acao","ficcao"]},
+  "tv":       {"nome":"TV e trailers no cinema","desc":"Alcance grande, bom para filmes de família.","bom":["aventura","fantasia","acao","musical"]},
+  "imprensa": {"nome":"Imprensa e turnê do elenco","desc":"Depende da fama de quem está no filme.","bom":["drama","romance","historico","policial"]},
+  "festival": {"nome":"Festivais e crítica","desc":"Fala com crítica e público adulto.","bom":["drama","historico","suspense","romance"]}
+ },
+ "plataformas": ["Vistaflix","Órbita+","Cine Lar"],
+ "veiculos": ["Gazeta da Tela","Plano Aberto","Folhetim do Cinema","Contraluz","Sala 7"],
+ "departamentos": {
+  "roteiro":   {"nome":"Desenvolvimento de roteiros","efeito":"Lê melhor os textos à venda e encomenda roteiros mais fortes."},
+  "elenco":    {"nome":"Escalação de elenco","efeito":"Aumenta o interesse dos artistas e reduz o cachê pedido."},
+  "producao":  {"nome":"Produção física","efeito":"Rende mais por dólar no set e diminui imprevistos."},
+  "pos":       {"nome":"Pós-produção","efeito":"Melhora montagem, efeitos e acelera a finalização."},
+  "marketing": {"nome":"Marketing e distribuição","efeito":"Cada dólar de campanha alcança mais gente."}
+ },
+ "rivais": [
+  {"id":"r1","nome":"Meridiano Pictures","caixa":900,"prestigio":74,"foco":["acao","ficcao","aventura"],"ritmo":8},
+  {"id":"r2","nome":"Leão do Norte","caixa":800,"prestigio":78,"foco":["drama","historico","fantasia"],"ritmo":7},
+  {"id":"r3","nome":"Estúdios Aurora","caixa":850,"prestigio":70,"foco":["fantasia","musical","aventura"],"ritmo":7},
+  {"id":"r4","nome":"Porto 9","caixa":380,"prestigio":81,"foco":["drama","suspense","romance"],"ritmo":6},
+  {"id":"r5","nome":"Casa Sombria","caixa":240,"prestigio":55,"foco":["terror","suspense"],"ritmo":7},
+  {"id":"r6","nome":"Tigre Dourado","caixa":600,"prestigio":63,"foco":["acao","historico","romance"],"ritmo":7},
+  {"id":"r7","nome":"Riso Solto Filmes","caixa":320,"prestigio":50,"foco":["comedia","romance","musical"],"ritmo":7},
+  {"id":"r8","nome":"Nova Fronteira","caixa":520,"prestigio":66,"foco":["policial","ficcao","suspense"],"ritmo":6}
+ ],
+ "inicios": {
+  "independente": {"nome":"Produtora independente","caixa":30,"prestigio":22,"deps":1,"desc":"US$ 30 milhões, nome pequeno. Os astros não atendem o telefone."},
+  "medio": {"nome":"Estúdio médio","caixa":140,"prestigio":45,"deps":2,"desc":"US$ 140 milhões e contatos razoáveis. O começo recomendado."},
+  "gigante": {"nome":"Grande estúdio","caixa":650,"prestigio":68,"deps":3,"desc":"US$ 650 milhões, porta aberta e despesa fixa alta."}
+ }
+}

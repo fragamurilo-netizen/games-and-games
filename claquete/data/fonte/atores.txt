@@ -1,0 +1,262 @@
+# nome | nascimento | país | gênero | fama | talento | especialidades | filmes marcantes | Oscars de atuação
+Leonardo DiCaprio|1974|EUA|M|97|95|drama,suspense,historico|Titanic;A Origem;O Regresso;O Lobo de Wall Street|1
+Tom Cruise|1962|EUA|M|97|85|acao,ficcao,suspense|Top Gun;Missão: Impossível;Jerry Maguire;Minority Report|0
+Brad Pitt|1963|EUA|M|96|88|drama,acao,policial|Clube da Luta;Seven;Era uma Vez em... Hollywood;F1|1
+Tom Hanks|1956|EUA|M|95|95|drama,comedia,historico|Forrest Gump;Filadélfia;Náufrago;O Resgate do Soldado Ryan|2
+Meryl Streep|1949|EUA|F|93|99|drama,comedia,historico|A Escolha de Sofia;O Diabo Veste Prada;A Dama de Ferro;Kramer vs. Kramer|3
+Denzel Washington|1954|EUA|M|93|97|drama,acao,policial|Dia de Treinamento;Malcolm X;O Voo;O Protetor|2
+Robert De Niro|1943|EUA|M|94|97|drama,policial,comedia|Touro Indomável;Taxi Driver;O Poderoso Chefão: Parte II;Os Bons Companheiros|2
+Al Pacino|1940|EUA|M|93|97|drama,policial|O Poderoso Chefão;Scarface;Perfume de Mulher;Fogo Contra Fogo|1
+Morgan Freeman|1937|EUA|M|92|94|drama,suspense|Um Sonho de Liberdade;Menina de Ouro;Conduzindo Miss Daisy;Invictus|1
+Johnny Depp|1963|EUA|M|94|86|fantasia,aventura,comedia|Piratas do Caribe;Edward Mãos de Tesoura;Em Busca da Terra do Nunca;Donnie Brasco|0
+Scarlett Johansson|1984|EUA|F|95|88|acao,drama,ficcao|Encontros e Desencontros;Viúva Negra;História de um Casamento;Lucy|0
+Robert Downey Jr.|1965|EUA|M|95|90|acao,comedia,drama|Homem de Ferro;Chaplin;Oppenheimer;Sherlock Holmes|1
+Will Smith|1968|EUA|M|95|85|acao,comedia,drama|Homens de Preto;À Procura da Felicidade;King Richard;Eu Sou a Lenda|1
+Angelina Jolie|1975|EUA|F|95|85|acao,drama,fantasia|Garota, Interrompida;Malévola;A Troca;Sr. e Sra. Smith|1
+Julia Roberts|1967|EUA|F|93|87|romance,comedia,drama|Uma Linda Mulher;Erin Brockovich;Um Lugar Chamado Notting Hill;Closer|1
+Sandra Bullock|1964|EUA|F|92|85|comedia,suspense,drama|Gravidade;Velocidade Máxima;Um Sonho Possível;Miss Simpatia|1
+Nicole Kidman|1967|Austrália|F|92|93|drama,suspense,romance|As Horas;Moulin Rouge;Os Outros;Lion|1
+Cate Blanchett|1969|Austrália|F|89|98|drama,historico,fantasia|Blue Jasmine;Carol;Tár;O Aviador|2
+Kate Winslet|1975|Reino Unido|F|91|95|drama,romance,historico|Titanic;O Leitor;Brilho Eterno de uma Mente sem Lembranças;Razão e Sensibilidade|1
+Natalie Portman|1981|EUA|F|90|92|drama,suspense,ficcao|Cisne Negro;O Profissional;V de Vingança;Jackie|1
+Emma Stone|1988|EUA|F|91|95|comedia,drama,musical|La La Land;Pobres Criaturas;A Favorita;Birdman|2
+Jennifer Lawrence|1990|EUA|F|92|91|drama,comedia,ficcao|Jogos Vorazes;O Lado Bom da Vida;Inverno da Alma;Trapaça|1
+Margot Robbie|1990|Austrália|F|93|89|comedia,drama,acao|Barbie;Eu, Tonya;O Lobo de Wall Street;Babilônia|0
+Ryan Gosling|1980|Canadá|M|91|90|romance,drama,comedia|La La Land;Drive;Diário de uma Paixão;Barbie|0
+Christian Bale|1974|Reino Unido|M|91|96|drama,acao,suspense|Batman: O Cavaleiro das Trevas;O Vencedor;Psicopata Americano;Vice|1
+Matt Damon|1970|EUA|M|91|88|acao,drama,suspense|Gênio Indomável;A Identidade Bourne;Perdido em Marte;Os Infiltrados|0
+Ben Affleck|1972|EUA|M|88|80|drama,suspense,acao|Argo;Garota Exemplar;Atração Perigosa;Gênio Indomável|0
+George Clooney|1961|EUA|M|91|87|drama,comedia,policial|Onze Homens e um Segredo;Syriana;Os Descendentes;Amor sem Escalas|1
+Keanu Reeves|1964|Canadá|M|94|78|acao,ficcao,suspense|Matrix;John Wick;Velocidade Máxima;Constantine|0
+Samuel L. Jackson|1948|EUA|M|93|90|acao,policial,suspense|Pulp Fiction;Django Livre;Os Vingadores;Jackie Brown|0
+Harrison Ford|1942|EUA|M|93|82|aventura,ficcao,acao|Star Wars;Indiana Jones;Blade Runner;O Fugitivo|0
+Arnold Schwarzenegger|1947|Áustria|M|94|65|acao,ficcao,comedia|O Exterminador do Futuro;Predador;True Lies;O Vingador do Futuro|0
+Sylvester Stallone|1946|EUA|M|93|72|acao,drama|Rocky;Rambo;Creed;Os Mercenários|0
+Jackie Chan|1954|China|M|94|76|acao,comedia,aventura|A Hora do Rush;Police Story;O Mestre Invencível;Karatê Kid|0
+Dwayne Johnson|1972|EUA|M|94|68|acao,aventura,comedia|Jumanji;Velozes e Furiosos 5;Moana;Coração de Lutador|0
+Vin Diesel|1967|EUA|M|90|60|acao,ficcao|Velozes e Furiosos;Riddick;Triplo X;Guardiões da Galáxia|0
+Jason Statham|1967|Reino Unido|M|89|64|acao,policial|Carga Explosiva;Adrenalina;Snatch;Infiltrado|0
+Chris Hemsworth|1983|Austrália|M|90|74|acao,comedia,aventura|Thor;Rush;Resgate;Furiosa|0
+Chris Evans|1981|EUA|M|89|74|acao,comedia,drama|Capitão América;Entre Facas e Segredos;Expresso do Amanhã;Gifted|0
+Chris Pratt|1979|EUA|M|88|70|acao,comedia,aventura|Guardiões da Galáxia;Jurassic World;Passageiros;O Homem que Mudou o Jogo|0
+Mark Ruffalo|1967|EUA|M|86|91|drama,comedia,romance|Spotlight;Foxcatcher;Pobres Criaturas;Os Vingadores|0
+Hugh Jackman|1968|Austrália|M|91|87|musical,acao,drama|Logan;Os Miseráveis;O Rei do Show;Os Suspeitos|0
+Ryan Reynolds|1976|Canadá|M|91|75|comedia,acao|Deadpool;Free Guy;Enterrado Vivo;A Proposta|0
+Joaquin Phoenix|1974|EUA|M|88|97|drama,suspense,historico|Coringa;Ela;O Mestre;Gladiador|1
+Matthew McConaughey|1969|EUA|M|89|89|drama,romance,ficcao|Clube de Compras Dallas;Interestelar;Magnatas do Crime;Como Perder um Homem em 10 Dias|1
+Bradley Cooper|1975|EUA|M|88|90|drama,comedia,musical|Nasce uma Estrela;O Lado Bom da Vida;Se Beber, Não Case!;Maestro|0
+Jake Gyllenhaal|1980|EUA|M|88|91|drama,suspense|O Abutre;O Segredo de Brokeback Mountain;Zodíaco;Donnie Darko|0
+Timothée Chalamet|1995|EUA|M|93|91|drama,ficcao,romance|Duna;Me Chame pelo Seu Nome;Um Completo Desconhecido;Marty Supreme|0
+Zendaya|1996|EUA|F|92|83|drama,ficcao,romance|Duna;Rivais;Homem-Aranha: Sem Volta para Casa;Malcolm & Marie|0
+Tom Holland|1996|Reino Unido|M|90|76|acao,aventura,drama|Homem-Aranha: De Volta ao Lar;O Impossível;O Diabo de Cada Dia;Uncharted|0
+Florence Pugh|1996|Reino Unido|F|86|90|drama,terror,historico|Midsommar;Adoráveis Mulheres;Lady Macbeth;Oppenheimer|0
+Anya Taylor-Joy|1996|EUA|F|86|86|suspense,terror,acao|A Bruxa;Furiosa;Fragmentado;O Menu|0
+Sydney Sweeney|1997|EUA|F|87|75|suspense,romance,drama|Todos Menos Você;Reality;Imaculada;A Empregada|0
+Jenna Ortega|2002|EUA|F|86|76|terror,comedia,suspense|Pânico;X;Beetlejuice Beetlejuice;The Fallout|0
+Pedro Pascal|1975|Chile|M|89|85|drama,acao,aventura|Gladiador II;Quarteto Fantástico: Primeiros Passos;Amores Materialistas;O Peso do Talento|0
+Austin Butler|1991|EUA|M|83|85|drama,musical|Elvis;Duna: Parte 2;Clube dos Vândalos;Era uma Vez em... Hollywood|0
+Paul Mescal|1996|Irlanda|M|82|91|drama,romance,historico|Aftersun;Todos Nós Desconhecidos;Gladiador II;Hamnet|0
+Cillian Murphy|1976|Irlanda|M|88|93|drama,suspense,historico|Oppenheimer;Extermínio;Batman Begins;Ventos da Liberdade|1
+Barry Keoghan|1992|Irlanda|M|79|89|drama,suspense|Os Banshees de Inisherin;Saltburn;O Sacrifício do Cervo Sagrado;Dunkirk|0
+Colin Farrell|1976|Irlanda|M|86|89|drama,policial,comedia|Na Mira do Chefe;Os Banshees de Inisherin;O Lagosta;Batman|0
+Saoirse Ronan|1994|Irlanda|F|81|94|drama,historico,romance|Lady Bird;Brooklyn;Adoráveis Mulheres;Desejo e Reparação|0
+Daniel Craig|1968|Reino Unido|M|90|84|acao,suspense,policial|Cassino Royale;Skyfall;Entre Facas e Segredos;Queer|0
+Benedict Cumberbatch|1976|Reino Unido|M|89|91|drama,fantasia,historico|O Jogo da Imitação;Doutor Estranho;Ataque dos Cães;12 Anos de Escravidão|0
+Tom Hardy|1977|Reino Unido|M|89|89|acao,drama,policial|Mad Max: Estrada da Fúria;O Regresso;Venom;Bronson|0
+Idris Elba|1972|Reino Unido|M|87|86|acao,drama,policial|Beasts of No Nation;Mandela;Círculo de Fogo;O Esquadrão Suicida|0
+Anthony Hopkins|1937|Reino Unido|M|91|98|drama,suspense,terror|O Silêncio dos Inocentes;Meu Pai;Vestígios do Dia;Dois Papas|2
+Ian McKellen|1939|Reino Unido|M|88|95|fantasia,drama,historico|O Senhor dos Anéis;X-Men;Deuses e Monstros;Ricardo III|0
+Judi Dench|1934|Reino Unido|F|85|95|drama,historico,suspense|Shakespeare Apaixonado;Skyfall;Philomena;Belfast|1
+Helen Mirren|1945|Reino Unido|F|86|94|historico,drama,acao|A Rainha;RED;Excalibur;A Dama Dourada|1
+Emma Thompson|1959|Reino Unido|F|86|93|drama,comedia,historico|Retorno a Howards End;Razão e Sensibilidade;Nanny McPhee;Vestígios do Dia|1
+Emily Blunt|1983|Reino Unido|F|88|88|drama,acao,comedia|O Diabo Veste Prada;Um Lugar Silencioso;Oppenheimer;Sicario|0
+Emma Watson|1990|Reino Unido|F|91|76|fantasia,drama,romance|Harry Potter;A Bela e a Fera;Adoráveis Mulheres;As Vantagens de Ser Invisível|0
+Daniel Radcliffe|1989|Reino Unido|M|89|79|fantasia,comedia,drama|Harry Potter;Um Cadáver para Sobreviver;A Mulher de Preto;Versos de um Crime|0
+Robert Pattinson|1986|Reino Unido|M|91|87|drama,romance,suspense|Crepúsculo;Batman;O Farol;Bom Comportamento|0
+Kristen Stewart|1990|EUA|F|89|86|drama,romance,suspense|Crepúsculo;Spencer;Acima das Nuvens;Love Lies Bleeding|0
+Keira Knightley|1985|Reino Unido|F|87|85|historico,romance,aventura|Orgulho e Preconceito;Piratas do Caribe;Desejo e Reparação;O Jogo da Imitação|0
+Olivia Colman|1974|Reino Unido|F|82|96|drama,comedia,historico|A Favorita;Meu Pai;A Filha Perdida;Wicked Little Letters|1
+Tilda Swinton|1960|Reino Unido|F|82|96|drama,fantasia,suspense|Conduta de Risco;Precisamos Falar sobre o Kevin;Orlando;O Quarto ao Lado|1
+Ralph Fiennes|1962|Reino Unido|M|86|95|drama,historico,suspense|A Lista de Schindler;O Paciente Inglês;Conclave;O Grande Hotel Budapeste|0
+Gary Oldman|1958|Reino Unido|M|87|95|drama,suspense,policial|O Destino de uma Nação;O Profissional;Drácula de Bram Stoker;O Espião que Sabia Demais|1
+Colin Firth|1960|Reino Unido|M|86|91|drama,romance,comedia|O Discurso do Rei;Direito de Amar;Kingsman;Simplesmente Amor|1
+Hugh Grant|1960|Reino Unido|M|87|83|romance,comedia,terror|Quatro Casamentos e um Funeral;Um Lugar Chamado Notting Hill;Herege;Paddington 2|0
+Daniel Day-Lewis|1957|Reino Unido|M|87|99|drama,historico|Meu Pé Esquerdo;Sangue Negro;Lincoln;Trama Fantasma|3
+Jude Law|1972|Reino Unido|M|86|85|drama,suspense,romance|O Talentoso Ripley;Cold Mountain;Closer;Sherlock Holmes|0
+Ewan McGregor|1971|Reino Unido|M|87|86|drama,musical,ficcao|Trainspotting;Moulin Rouge;Star Wars: A Vingança dos Sith;Peixe Grande|0
+James McAvoy|1979|Reino Unido|M|85|89|drama,suspense,terror|Fragmentado;Desejo e Reparação;X-Men: Primeira Classe;O Último Rei da Escócia|0
+Eddie Redmayne|1982|Reino Unido|M|84|88|drama,historico,fantasia|A Teoria de Tudo;A Garota Dinamarquesa;Animais Fantásticos;Os Miseráveis|1
+Andrew Garfield|1983|Reino Unido|M|87|89|drama,musical,acao|Até o Último Homem;Tick, Tick... Boom!;A Rede Social;O Espetacular Homem-Aranha|0
+Daniel Kaluuya|1989|Reino Unido|M|81|92|drama,terror,suspense|Corra!;Judas e o Messias Negro;Não! Não Olhe!;Pantera Negra|1
+Rachel Weisz|1970|Reino Unido|F|84|90|drama,aventura,romance|O Jardineiro Fiel;A Múmia;A Favorita;O Lagosta|1
+Rosamund Pike|1979|Reino Unido|F|82|87|suspense,drama,historico|Garota Exemplar;Orgulho e Preconceito;Saltburn;Eu Me Importo|0
+Cynthia Erivo|1987|Reino Unido|F|80|89|musical,drama|Wicked;Harriet;Maus Momentos no Hotel Royale;As Viúvas|0
+Ariana Grande|1993|EUA|F|92|78|musical,comedia,fantasia|Wicked;Wicked: Parte II;Não Olhe para Cima|0
+Lady Gaga|1986|EUA|F|94|82|musical,drama|Nasce uma Estrela;Casa Gucci;Coringa: Delírio a Dois|0
+Viola Davis|1965|EUA|F|89|98|drama,acao,historico|Um Limite entre Nós;Histórias Cruzadas;A Mulher Rei;Dúvida|1
+Octavia Spencer|1970|EUA|F|82|91|drama,comedia,fantasia|Histórias Cruzadas;Estrelas Além do Tempo;A Forma da Água;Ma|1
+Lupita Nyong'o|1983|Quênia|F|83|92|drama,terror,acao|12 Anos de Escravidão;Nós;Pantera Negra;Um Lugar Silencioso: Dia Um|1
+Halle Berry|1966|EUA|F|87|83|acao,drama,suspense|A Última Ceia;X-Men;007: Um Novo Dia para Morrer;John Wick 3|1
+Zoe Saldaña|1978|EUA|F|88|84|ficcao,acao,musical|Avatar;Emilia Pérez;Guardiões da Galáxia;Star Trek|1
+Michael B. Jordan|1987|EUA|M|88|88|drama,acao,terror|Pecadores;Creed;Pantera Negra;Fruitvale Station|1
+Mahershala Ali|1974|EUA|M|82|94|drama,suspense|Moonlight;Green Book;Estrelas Além do Tempo;O Mundo Depois de Nós|2
+Jamie Foxx|1967|EUA|M|87|88|drama,comedia,acao|Ray;Django Livre;Colateral;Dreamgirls|1
+Don Cheadle|1964|EUA|M|82|90|drama,policial,comedia|Hotel Ruanda;Crash;Boogie Nights;Traffic|0
+Forest Whitaker|1961|EUA|M|82|92|drama,historico|O Último Rei da Escócia;Bird;O Mordomo da Casa Branca;Ghost Dog|1
+Eddie Murphy|1961|EUA|M|90|82|comedia,musical|Um Tira da Pesada;O Professor Aloprado;Dreamgirls;Um Príncipe em Nova York|0
+Adam Sandler|1966|EUA|M|90|79|comedia,drama,romance|Joias Brutas;Como se Fosse a Primeira Vez;Embriagado de Amor;Gente Grande|0
+Jim Carrey|1962|Canadá|M|92|87|comedia,drama,fantasia|O Show de Truman;O Máskara;Debi & Lóide;Brilho Eterno de uma Mente sem Lembranças|0
+Steve Carell|1962|EUA|M|85|86|comedia,drama|Pequena Miss Sunshine;Foxcatcher;O Virgem de 40 Anos;A Grande Aposta|0
+Ben Stiller|1965|EUA|M|86|76|comedia|Zoolander;Entrando Numa Fria;A Vida Secreta de Walter Mitty;Uma Noite no Museu|0
+Will Ferrell|1967|EUA|M|85|76|comedia|O Âncora;Um Duende em Nova York;Quase Irmãos;Mais Estranho que a Ficção|0
+Seth Rogen|1982|Canadá|M|82|76|comedia|Superbad;Ligeiramente Grávidos;Os Fabelmans;Segurando as Pontas|0
+Jack Black|1969|EUA|M|89|76|comedia,musical,fantasia|Escola de Rock;Jumanji;King Kong;Um Filme Minecraft|0
+Jonah Hill|1983|EUA|M|82|83|comedia,drama|O Lobo de Wall Street;O Homem que Mudou o Jogo;Superbad;Anjos da Lei|0
+Paul Rudd|1969|EUA|M|86|78|comedia,acao,romance|Homem-Formiga;As Patricinhas de Beverly Hills;Eu Te Amo, Cara;As Vantagens de Ser Invisível|0
+Bill Murray|1950|EUA|M|87|89|comedia,drama|Encontros e Desencontros;Feitiço do Tempo;Os Caça-Fantasmas;Rushmore|0
+Michael Keaton|1951|EUA|M|87|88|drama,comedia,acao|Birdman;Batman;Spotlight;Os Fantasmas se Divertem|0
+Willem Dafoe|1955|EUA|M|87|96|drama,suspense,terror|O Farol;Projeto Flórida;Platoon;Homem-Aranha|0
+Edward Norton|1969|EUA|M|85|92|drama,suspense|Clube da Luta;A Outra História Americana;Birdman;As Duas Faces de um Crime|0
+Sean Penn|1960|EUA|M|85|95|drama,policial|Milk;Sobre Meninos e Lobos;Uma Batalha Após a Outra;Os Últimos Passos de um Homem|3
+Russell Crowe|1964|Nova Zelândia|M|88|89|acao,drama,historico|Gladiador;Uma Mente Brilhante;O Informante;Mestre dos Mares|1
+Mel Gibson|1956|EUA|M|88|82|acao,historico|Coração Valente;Mad Max;Máquina Mortífera;Sinais|0
+Nicolas Cage|1964|EUA|M|89|83|acao,suspense,drama|Despedida em Las Vegas;A Outra Face;Pig;Longlegs|1
+John Travolta|1954|EUA|M|89|80|musical,policial,acao|Pulp Fiction;Grease;Os Embalos de Sábado à Noite;A Outra Face|0
+Jeff Bridges|1949|EUA|M|84|93|drama,comedia|O Grande Lebowski;Coração Louco;Bravura Indômita;A Qualquer Custo|1
+Dustin Hoffman|1937|EUA|M|87|96|drama,comedia|Rain Man;Kramer vs. Kramer;Tootsie;A Primeira Noite de um Homem|2
+Jack Nicholson|1937|EUA|M|90|98|drama,terror,comedia|O Iluminado;Um Estranho no Ninho;Melhor É Impossível;Chinatown|3
+Christoph Waltz|1956|Áustria|M|84|94|drama,suspense,comedia|Bastardos Inglórios;Django Livre;Grandes Olhos;007 Contra Spectre|2
+Jared Leto|1971|EUA|M|84|80|drama,ficcao|Clube de Compras Dallas;Réquiem para um Sonho;Blade Runner 2049;Casa Gucci|1
+Adam Driver|1983|EUA|M|85|91|drama,ficcao,comedia|História de um Casamento;Infiltrado na Klan;Paterson;Star Wars: O Despertar da Força|0
+Oscar Isaac|1979|EUA|M|84|89|drama,ficcao,suspense|Inside Llewyn Davis;Ex Machina;Duna;Frankenstein|0
+Rami Malek|1981|EUA|M|82|85|drama,suspense|Bohemian Rhapsody;007: Sem Tempo para Morrer;Papillon;Oppenheimer|1
+Ana de Armas|1988|Cuba|F|87|80|suspense,acao,drama|Entre Facas e Segredos;Blade Runner 2049;Blonde;Ballerina|0
+Amy Adams|1974|EUA|F|86|94|drama,comedia,ficcao|A Chegada;Trapaça;Encantada;Dúvida|0
+Anne Hathaway|1982|EUA|F|90|87|drama,romance,comedia|Os Miseráveis;O Diabo Veste Prada;Interestelar;O Diário da Princesa|1
+Jessica Chastain|1977|EUA|F|84|92|drama,suspense|Os Olhos de Tammy Faye;A Hora Mais Escura;Interestelar;Histórias Cruzadas|1
+Charlize Theron|1975|África do Sul|F|89|91|acao,drama,suspense|Monster;Mad Max: Estrada da Fúria;Atômica;O Escândalo|1
+Reese Witherspoon|1976|EUA|F|87|84|comedia,romance,drama|Johnny & June;Legalmente Loira;Livre;Eleição|1
+Jodie Foster|1962|EUA|F|87|95|drama,suspense|O Silêncio dos Inocentes;Acusados;Contato;Taxi Driver|2
+Michelle Pfeiffer|1958|EUA|F|86|87|drama,romance,suspense|Scarface;Batman: O Retorno;Susie e os Baker Boys;Ligações Perigosas|0
+Demi Moore|1962|EUA|F|87|83|drama,terror,romance|Ghost;A Substância;Questão de Honra;Proposta Indecente|0
+Sigourney Weaver|1949|EUA|F|86|89|ficcao,drama,terror|Alien;Avatar;Nas Montanhas dos Gorilas;Os Caça-Fantasmas|0
+Jamie Lee Curtis|1958|EUA|F|85|85|terror,comedia,drama|Halloween;Tudo em Todo o Lugar ao Mesmo Tempo;Sexta-Feira Muito Louca;True Lies|1
+Glenn Close|1947|EUA|F|84|95|drama,suspense|Atração Fatal;Ligações Perigosas;A Esposa;101 Dálmatas|0
+Frances McDormand|1957|EUA|F|81|97|drama,policial,comedia|Fargo;Três Anúncios para um Crime;Nomadland;Quase Famosos|3
+Susan Sarandon|1946|EUA|F|83|91|drama,comedia|Thelma & Louise;Os Últimos Passos de um Homem;The Rocky Horror Picture Show;Lado a Lado|1
+Mikey Madison|1999|EUA|F|76|86|drama,comedia,terror|Anora;Pânico;Era uma Vez em... Hollywood|1
+Elle Fanning|1998|EUA|F|81|85|drama,fantasia,romance|Malévola;Valor Sentimental;Um Completo Desconhecido;Um Lugar Qualquer|0
+Dakota Johnson|1989|EUA|F|85|77|romance,drama,comedia|Cinquenta Tons de Cinza;Suspiria;A Filha Perdida;Amores Materialistas|0
+Glen Powell|1988|EUA|M|82|77|romance,comedia,acao|Top Gun: Maverick;Todos Menos Você;Assassino por Acaso;Twisters|0
+Jacob Elordi|1997|Austrália|M|82|81|drama,romance,terror|Saltburn;Priscilla;Frankenstein|0
+Adrien Brody|1973|EUA|M|82|92|drama,historico|O Pianista;O Brutalista;O Grande Hotel Budapeste;King Kong|2
+Kieran Culkin|1982|EUA|M|77|87|drama,comedia|A Verdadeira Dor;Scott Pilgrim Contra o Mundo;Esqueceram de Mim|1
+Brendan Fraser|1968|EUA|M|84|83|aventura,drama,comedia|A Baleia;A Múmia;George, o Rei da Floresta;Crash|1
+Ke Huy Quan|1971|EUA|M|78|83|aventura,comedia,acao|Tudo em Todo o Lugar ao Mesmo Tempo;Indiana Jones e o Templo da Perdição;Os Goonies|1
+Michelle Yeoh|1962|Malásia|F|87|90|acao,drama,fantasia|Tudo em Todo o Lugar ao Mesmo Tempo;O Tigre e o Dragão;Memórias de uma Gueixa;Wicked|1
+Hailee Steinfeld|1996|EUA|F|83|83|drama,comedia,acao|Bravura Indômita;Bumblebee;Quase 18;Pecadores|0
+Fernanda Montenegro|1929|Brasil|F|72|99|drama,comedia|Central do Brasil;Ainda Estou Aqui;O Auto da Compadecida;A Vida Invisível|0
+Fernanda Torres|1965|Brasil|F|74|95|drama,comedia|Ainda Estou Aqui;Eu Sei que Vou Te Amar;Terra Estrangeira;Saneamento Básico|0
+Wagner Moura|1976|Brasil|M|81|94|drama,policial,acao|Tropa de Elite;O Agente Secreto;Guerra Civil;Carandiru|0
+Selton Mello|1972|Brasil|M|68|91|comedia,drama|O Auto da Compadecida;O Palhaço;Ainda Estou Aqui;Lavoura Arcaica|0
+Rodrigo Santoro|1975|Brasil|M|76|84|drama,romance,historico|Bicho de Sete Cabeças;300;Carandiru;O Filho de Mil Homens|0
+Alice Braga|1983|Brasil|F|74|82|ficcao,drama,acao|Cidade de Deus;Eu Sou a Lenda;Elysium;Cidade Baixa|0
+Sônia Braga|1950|Brasil|F|72|90|drama,romance|Aquarius;Dona Flor e Seus Dois Maridos;O Beijo da Mulher-Aranha;Bacurau|0
+Lázaro Ramos|1978|Brasil|M|66|88|drama,comedia|Madame Satã;O Homem que Copiava;Cidade Baixa;Ó Paí, Ó|0
+Seu Jorge|1970|Brasil|M|70|80|drama,musical|Cidade de Deus;Marighella;A Vida Marinha com Steve Zissou|0
+Matheus Nachtergaele|1968|Brasil|M|60|92|comedia,drama|O Auto da Compadecida;Cidade de Deus;Amarelo Manga|0
+Ingrid Guimarães|1972|Brasil|F|62|79|comedia|De Pernas pro Ar;Fala Sério, Mãe!;Loucas pra Casar|0
+Taís Araújo|1978|Brasil|F|66|83|drama,comedia|Medida Provisória;O Auto da Compadecida 2;Filhas do Vento|0
+Bruna Marquezine|1995|Brasil|F|76|72|romance,drama,acao|Besouro Azul;Vou Nadar até Você|0
+Dira Paes|1969|Brasil|F|60|87|drama|Pureza;Manas;Amarelo Manga;2 Filhos de Francisco|0
+Tony Ramos|1948|Brasil|M|62|85|drama,comedia|Se Eu Fosse Você;Getúlio;Chico Xavier|0
+Regina Casé|1954|Brasil|F|60|89|comedia,drama|Que Horas Ela Volta?;Eu Tu Eles|0
+Camila Pitanga|1977|Brasil|F|60|81|drama,romance|Caramuru: A Invenção do Brasil;Eu Receberia as Piores Notícias dos Seus Lindos Lábios;Saneamento Básico|0
+Antonio Banderas|1960|Espanha|M|88|89|drama,aventura,romance|Dor e Glória;A Máscara do Zorro;Desperado;Ata-me!|0
+Penélope Cruz|1974|Espanha|F|89|92|drama,romance,comedia|Volver;Vicky Cristina Barcelona;Mães Paralelas;Vanilla Sky|1
+Javier Bardem|1969|Espanha|M|88|95|drama,suspense|Onde os Fracos Não Têm Vez;Mar Adentro;Biutiful;007: Operação Skyfall|1
+Salma Hayek|1966|México|F|88|83|drama,acao,romance|Frida;Um Drink no Inferno;Desperado;Eternos|0
+Gael García Bernal|1978|México|M|79|89|drama,romance|Diários de Motocicleta;E Sua Mãe Também;Amores Brutos;Babel|0
+Diego Luna|1979|México|M|80|86|drama,ficcao|E Sua Mãe Também;Rogue One;Milk;Frida|0
+Benicio del Toro|1967|EUA|M|84|94|drama,policial|Traffic;Sicario;21 Gramas;Uma Batalha Após a Outra|1
+Ricardo Darín|1957|Argentina|M|70|94|drama,suspense,policial|O Segredo dos Seus Olhos;Relatos Selvagens;Nove Rainhas;Argentina, 1985|0
+Marion Cotillard|1975|França|F|85|94|drama,romance,suspense|Piaf: Um Hino ao Amor;A Origem;Dois Dias, uma Noite;Ferrugem e Osso|1
+Juliette Binoche|1964|França|F|79|95|drama,romance|O Paciente Inglês;A Liberdade É Azul;Cópia Fiel;Chocolate|1
+Isabelle Huppert|1953|França|F|76|98|drama,suspense|Elle;A Professora de Piano;Um Assunto de Mulheres;8 Mulheres|0
+Catherine Deneuve|1943|França|F|82|93|drama,romance,musical|A Bela da Tarde;Os Guarda-Chuvas do Amor;Indochina;O Último Metrô|0
+Léa Seydoux|1985|França|F|80|87|drama,romance,ficcao|Azul É a Cor Mais Quente;007 Contra Spectre;Duna: Parte 2;A Besta|0
+Omar Sy|1978|França|M|78|82|comedia,drama,acao|Intocáveis;Jurassic World;Samba;Pai e Soldado|0
+Jean Dujardin|1972|França|M|74|87|comedia,romance|O Artista;O Oficial e o Espião;OSS 117|1
+Vincent Cassel|1966|França|M|80|88|policial,drama,suspense|O Ódio;Irreversível;Cisne Negro;Inimigo Público Nº 1|0
+Mads Mikkelsen|1965|Dinamarca|M|85|94|drama,suspense,acao|A Caça;Druk;Cassino Royale;Rogue One|0
+Stellan Skarsgård|1951|Suécia|M|81|93|drama,suspense|Valor Sentimental;Duna;Gênio Indomável;Ondas do Destino|0
+Alexander Skarsgård|1976|Suécia|M|82|84|drama,acao,suspense|O Homem do Norte;Melancolia;Piscina Infinita;Pillion|0
+Alicia Vikander|1988|Suécia|F|80|88|drama,ficcao,historico|A Garota Dinamarquesa;Ex Machina;Tomb Raider;O Amante da Rainha|1
+Renate Reinsve|1987|Noruega|F|70|90|drama,romance,comedia|A Pior Pessoa do Mundo;Valor Sentimental;Um Homem Diferente|0
+Sandra Hüller|1978|Alemanha|F|72|95|drama,suspense|Anatomia de uma Queda;Zona de Interesse;Toni Erdmann|0
+Daniel Brühl|1978|Alemanha|M|77|87|drama,historico|Adeus, Lenin!;Rush;Bastardos Inglórios;Nada de Novo no Front|0
+Diane Kruger|1976|Alemanha|F|80|85|drama,historico,suspense|Em Pedaços;Bastardos Inglórios;Troia;A Lenda do Tesouro Perdido|0
+Franz Rogowski|1986|Alemanha|M|62|89|drama,romance|Passagens;Em Trânsito;Undine;Grande Liberdade|0
+Monica Bellucci|1964|Itália|F|85|82|drama,suspense|Malena;Irreversível;Matrix Reloaded;A Paixão de Cristo|0
+Sophia Loren|1934|Itália|F|86|94|drama,comedia,romance|Duas Mulheres;Um Dia Muito Especial;Matrimônio à Italiana;Rosa e Momo|1
+Toni Servillo|1959|Itália|M|64|94|drama,policial|A Grande Beleza;Il Divo;Gomorra;A Graça|0
+Roberto Benigni|1952|Itália|M|78|88|comedia,drama|A Vida É Bela;Daunbailó;Uma Noite sobre a Terra|1
+Shah Rukh Khan|1965|Índia|M|94|85|romance,drama,acao|Dilwale Dulhania Le Jayenge;Meu Nome É Khan;Jawan;Devdas|0
+Aamir Khan|1965|Índia|M|88|89|drama,comedia|3 Idiotas;Dangal;Lagaan;Como Estrelas na Terra|0
+Salman Khan|1965|Índia|M|88|68|acao,romance,comedia|Bajrangi Bhaijaan;Dabangg;Sultan;Ek Tha Tiger|0
+Amitabh Bachchan|1942|Índia|M|90|93|drama,acao|Sholay;Black;Piku;Deewaar|0
+Deepika Padukone|1986|Índia|F|88|83|romance,drama,acao|Piku;Padmaavat;Chennai Express;Pathaan|0
+Priyanka Chopra|1982|Índia|F|88|81|drama,acao,romance|Barfi!;Fashion;Mary Kom;O Tigre Branco|0
+Alia Bhatt|1993|Índia|F|83|87|drama,romance|Gangubai Kathiawadi;Highway;Raazi;Gully Boy|0
+Ranveer Singh|1985|Índia|M|82|84|drama,acao,musical|Gully Boy;Padmaavat;Bajirao Mastani;83|0
+Rajinikanth|1950|Índia|M|88|79|acao,drama|Baasha;Enthiran;Sivaji;Jailer|0
+Prabhas|1979|Índia|M|82|70|acao,historico,fantasia|Baahubali;Salaar;Kalki 2898 AD|0
+N. T. Rama Rao Jr.|1983|Índia|M|79|82|acao,historico|RRR;Devara;Temper|0
+Ram Charan|1985|Índia|M|79|80|acao,historico,drama|RRR;Rangasthalam;Magadheera|0
+Tony Leung Chiu-wai|1962|Hong Kong|M|82|97|romance,drama,policial|Amor à Flor da Pele;Felizes Juntos;Conflitos Internos;Shang-Chi|0
+Maggie Cheung|1964|Hong Kong|F|76|94|romance,drama|Amor à Flor da Pele;Clean;Herói;Irma Vep|0
+Chow Yun-fat|1955|Hong Kong|M|84|86|acao,policial,drama|O Tigre e o Dragão;Alvo Duplo;Fervura Máxima;O Matador|0
+Donnie Yen|1963|Hong Kong|M|84|74|acao,historico|O Grande Mestre;Rogue One;John Wick 4;Herói|0
+Jet Li|1963|China|M|86|73|acao,historico|Herói;Era uma Vez na China;O Mestre das Armas;Máquina Mortífera 4|0
+Gong Li|1965|China|F|80|94|drama,historico|Lanternas Vermelhas;Adeus, Minha Concubina;Memórias de uma Gueixa;Ju Dou|0
+Zhang Ziyi|1979|China|F|81|87|acao,drama,romance|O Tigre e o Dragão;Memórias de uma Gueixa;O Clã das Adagas Voadoras;O Grande Mestre|0
+Fan Bingbing|1981|China|F|80|79|drama,historico|Eu Não Sou Madame Bovary;X-Men: Dias de um Futuro Esquecido|0
+Wu Jing|1974|China|M|78|71|acao,ficcao|Lobo Guerreiro 2;Terra à Deriva;A Batalha do Lago Changjin|0
+Song Kang-ho|1967|Coreia do Sul|M|79|97|drama,suspense,comedia|Parasita;Memórias de um Assassino;O Hospedeiro;Broker|0
+Lee Byung-hun|1970|Coreia do Sul|M|82|91|acao,drama,suspense|Eu Vi o Diabo;Zona de Risco;A Única Saída;O Gosto da Vingança|0
+Choi Min-sik|1962|Coreia do Sul|M|74|95|suspense,drama|Oldboy;Eu Vi o Diabo;Exhuma;Lucy|0
+Youn Yuh-jung|1947|Coreia do Sul|F|70|93|drama,comedia|Minari;A Dama de Baco;A Empregada|1
+Jun Ji-hyun|1981|Coreia do Sul|F|78|82|romance,comedia,acao|Minha Garota Atrevida;Os Ladrões;Assassinato|0
+Gong Yoo|1979|Coreia do Sul|M|81|82|drama,suspense,terror|Invasão Zumbi;Em Silêncio|0
+Lee Jung-jae|1972|Coreia do Sul|M|81|87|suspense,acao,drama|A Empregada;Operação Caçada|0
+Bae Doona|1979|Coreia do Sul|F|74|87|drama,ficcao|O Hospedeiro;A Viagem;Boneca Inflável;Mr. Vingança|0
+Hiroyuki Sanada|1960|Japão|M|80|88|acao,historico,drama|O Samurai do Entardecer;O Último Samurai;John Wick 4;Sunshine|0
+Ken Watanabe|1959|Japão|M|82|89|drama,historico,acao|O Último Samurai;Cartas de Iwo Jima;A Origem;Godzilla|0
+Koji Yakusho|1956|Japão|M|68|96|drama,historico|Dias Perfeitos;Dança Comigo?;A Enguia;13 Assassinos|0
+Rinko Kikuchi|1981|Japão|F|72|85|drama,ficcao|Babel;Círculo de Fogo;Kumiko, a Caçadora de Tesouros|0
+Toni Collette|1972|Austrália|F|81|95|drama,terror,comedia|Hereditário;O Sexto Sentido;O Casamento de Muriel;Pequena Miss Sunshine|0
+Naomi Watts|1968|Reino Unido|F|82|90|suspense,drama,terror|Cidade dos Sonhos;21 Gramas;O Impossível;O Chamado|0
+Hugo Weaving|1960|Austrália|M|81|89|ficcao,fantasia,drama|Matrix;O Senhor dos Anéis;V de Vingança;Priscilla, a Rainha do Deserto|0
+Djimon Hounsou|1964|Benim|M|78|86|drama,acao,historico|Diamante de Sangue;Amistad;Gladiador;Terra de Sonhos|0
+Genevieve Nnaji|1979|Nigéria|F|60|82|drama,romance|Lionheart;Half of a Yellow Sun;Ijé|0
+Sharlto Copley|1973|África do Sul|M|68|82|ficcao,acao|Distrito 9;Elysium;Chappie;Malévola|0
+Rami Youssef|1991|EUA|M|60|77|comedia,drama|Pobres Criaturas;Mountainhead|0
+Golshifteh Farahani|1983|Irã|F|68|88|drama,romance|À Procura de Elly;Paterson;Pedra de Paciência;Resgate|0
+Taraneh Alidoosti|1984|Irã|F|56|90|drama|O Apartamento;À Procura de Elly;Os Irmãos de Leila|0
+Gal Gadot|1985|Israel|F|89|64|acao,aventura|Mulher-Maravilha;Velozes e Furiosos 5;Alerta Vermelho;Morte no Nilo|0
+Yalitza Aparicio|1993|México|F|58|80|drama|Roma|0
+Eugenio Derbez|1961|México|M|72|79|comedia,drama|Não Aceitamos Devoluções;No Ritmo do Coração;Radical|0
+Mark Wahlberg|1971|EUA|M|87|78|acao,comedia,drama|Os Infiltrados;O Vencedor;Ted;Boogie Nights|0
+Liam Neeson|1952|Irlanda|M|89|86|acao,suspense,drama|A Lista de Schindler;Busca Implacável;Michael Collins;Corra que a Polícia Vem Aí!|0
+Pierce Brosnan|1953|Irlanda|M|85|77|acao,suspense,romance|007 Contra GoldenEye;Mamma Mia!;O Escritor Fantasma;Thomas Crown|0
+Bruce Dern|1936|EUA|M|68|91|drama|Nebraska;Amargo Regresso;Os Oito Odiados;Corrida Silenciosa|0
+John Goodman|1952|EUA|M|80|88|comedia,drama,suspense|O Grande Lebowski;Barton Fink;Rua Cloverfield, 10;Argo|0
+Paul Giamatti|1967|EUA|M|77|94|drama,comedia|Sideways;Os Rejeitados;Anti-Herói Americano;A Luta pela Esperança|0
+Laura Dern|1967|EUA|F|82|90|drama,aventura|História de um Casamento;Jurassic Park;Veludo Azul;Livre|1
+Uma Thurman|1970|EUA|F|86|82|acao,drama,suspense|Kill Bill;Pulp Fiction;Gattaca;Ligações Perigosas|0
+Cameron Diaz|1972|EUA|F|86|74|comedia,romance|O Máskara;Quem Vai Ficar com Mary?;As Panteras;Vanilla Sky|0
+Drew Barrymore|1975|EUA|F|85|77|comedia,romance|E.T.;Como se Fosse a Primeira Vez;As Panteras;Donnie Darko|0
+Winona Ryder|1971|EUA|F|85|84|drama,terror,comedia|Edward Mãos de Tesoura;Os Fantasmas se Divertem;Adoráveis Mulheres;Garota, Interrompida|0
+Zac Efron|1987|EUA|M|85|76|comedia,musical,drama|O Rei do Show;Garra de Ferro;Vizinhos;Hairspray|0
+Dev Patel|1990|Reino Unido|M|80|86|drama,acao,aventura|Quem Quer Ser um Milionário?;Lion;O Cavaleiro Verde;Fúria Primitiva|0
+Jessie Buckley|1989|Irlanda|F|77|93|drama,musical,terror|Hamnet;A Filha Perdida;As Loucuras de Rose;Entre Mulheres|1
