@@ -1900,7 +1900,7 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 		return
 	_ev = ev
 	production = production_for(w, ev)
-	bout_info = {"venue": Promotions.venue(w, ev), "city":ev.city, "ppv":ev.ppv}
+	bout_info = {"event":RealOrgs.title_of(w, ev, false), "venue": Promotions.venue(w, ev), "city":ev.city, "ppv":ev.ppv}
 	if ev.name.rstrip("0123456789 ") != "":
 		logo = ev.name.rstrip("0123456789 ").to_upper()
 	# Identidade da organização: cor da casa, sigla na lona e ringue ou octógono.
@@ -1951,7 +1951,7 @@ func apply_identity(ident: Dictionary) -> void:
 	var real := RealOrgs.of(ident) if _mark == null else {}
 	_ads = ADS.duplicate()
 	_print_word = ""
-	_tv_name = "CAGEPULSE TV"
+	_tv_name = _broadcast.channel
 	if not real.is_empty():
 		var site := String(real.get("site", "")).trim_prefix("www.").trim_prefix("jp.").to_upper()
 		var spon := String(real.get("patrocinio", "")).to_upper()
@@ -13038,10 +13038,11 @@ func _draw_graphics(w: float, h: float, _interval: float) -> void:
 		_ci.draw_rect(Rect2(0, 0, w, h), Color(0.15, 0.1, 0.05, 0.12))
 		var tv_font := UfcTv.heavy()
 		var tv_size := maxi(7, int(_U * 0.42))
-		var tv_w := UfcTv.tw(tv_font, _tv_name, tv_size) + _U * 0.56
+		var net := BroadcastScore.fit_text(tv_font, _tv_name, tv_size, w * 0.31)
+		var tv_w := UfcTv.tw(tv_font, net.text, net.size) + _U * 0.56
 		var tint := UIColors.L_RED if _ufc() else _broadcast.stripe
 		_ci.draw_rect(Rect2(0, 0, tv_w, bar), tint)
-		UfcTv.mid_text(_ci, tv_font, _U * 0.28, 0, bar, _tv_name, tv_size, OrgLook.ink_on(tint))
+		UfcTv.mid_text(_ci, tv_font, _U * 0.28, 0, bar, net.text, net.size, OrgLook.ink_on(tint))
 		var lbl := I18n.t("REPLAY · PLANO ABERTO") if replay_take() == 0 else I18n.t("REPLAY · DETALHE EM CÂMERA LENTA")
 		var wins: Array = replay.get("win", [])
 		var tk := replay_take()
@@ -13169,6 +13170,7 @@ func set_scorebug(d: Dictionary) -> void:
 	if _broadcast.mirrored and bug.has("title"):
 		bug["title"] = MirrorBrands.mask(String(bug.title))
 	bug["clock"] = ("2:00" if _fgt[0].is_female() else "3:00") if boxing else "5:00"
+	bug["duration"] = UfcTv._secs(bug["clock"])
 	bug["r"] = 1
 
 
@@ -13230,13 +13232,23 @@ func _draw_theater_score(w: float, h: float) -> void:
 	var font := BroadcastScore.TITLE
 	var names := [String(bug.get("a", "")).to_upper(), String(bug.get("b", "")).to_upper()]
 	var name_w := 0.0
+	var limit := minf(250.0 * k, maxf(36.0, (w - theater_inset.x) * 0.55 - 124.0 * k))
 	for i in 2:
-		names[i] = BroadcastScore.fit_text(font, names[i], fs, 250.0 * k).text
+		fs = mini(fs, BroadcastScore.fit_text(font, names[i], fs, limit).size)
+	for i in 2:
+		names[i] = BroadcastScore.fit_text(font, names[i], fs, limit).text
 		name_w = maxf(name_w, font.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	var clock_w := 82.0 * k
 	var at := theater_inset + Vector2(12.0, 12.0) * k
 	var left := name_w + pad * 2.0 + 4.0 * k
-	_ci.draw_rect(Rect2(at, Vector2(left + clock_w, row * 2.0)), Color(0.03, 0.035, 0.045, 0.62))
+	var field := Rect2(at, Vector2(left + clock_w, row * 2.0))
+	_ci.draw_rect(field, Color(_broadcast.panel, 0.84))
+	var ribbon := Rect2(at.x, field.end.y, field.size.x, row * 0.7)
+	_ci.draw_rect(ribbon, _broadcast.accent)
+	var caption := _broadcast.badge if not _broadcast.badge.is_empty() else _tv_name
+	if archive_clip:
+		caption += "   /   " + I18n.t("REPLAY")
+	BroadcastScore.text(_ci, ribbon, caption, _broadcast.small, 0.72, _broadcast.panel)
 	for i in 2:
 		var y := at.y + row * i
 		var tint := UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
@@ -13267,10 +13279,10 @@ func _draw_scorebug(w: float, h: float) -> void:
 	if not _score_visible():
 		return
 	var stat := {}
-	if not _stab.is_empty() and _stat.size() >= 2 and not boxing:
+	if not archive_clip and not _stab.is_empty() and _stat.size() >= 2 and not boxing:
 		var t := float(_stab["t"])
 		var kind := String(_stab["kind"])
-		var label := String({"pct": "PRECISÃO", "g": "GOLPES SIG.", "q": "QUEDAS", "sub": "TENT. FINAL.", "h": "NA CABEÇA"}.get(kind, ""))
+		var label := String({"pct": "PRECISÃO", "g": "GOLPES CERTOS", "q": "QUEDAS", "sub": "TENT. FINAL.", "h": "NA CABEÇA"}.get(kind, ""))
 		stat = {"k": smoothstep(0.0, 0.45, t) * (1.0 - smoothstep(STAB_S - 0.45, STAB_S, t)),
 			"label": I18n.t(label), "va": _live_value(_stat[0], kind), "vb": _live_value(_stat[1], kind)}
 	var profile := BroadcastScore.profile(_look, _ufc())
@@ -13278,9 +13290,11 @@ func _draw_scorebug(w: float, h: float) -> void:
 		var logo := _package_logo()
 		if logo == null:
 			logo = preload("res://assets/brand/icone_mono_432.png")
-		_broadcast.score(_ci, w, h, logo, bug, stat)
+		_broadcast.score(_ci, w, h, logo, bug, stat, _flagp, [_nat(0), _nat(1)])
 		return
 	var snapshot := broadcast_frame()
+	if archive_clip:
+		snapshot["stats"] = []
 	BroadcastScore.draw(_ci, w, h, profile, snapshot, _package_logo(), _flagp, stat)
 
 
@@ -13332,9 +13346,12 @@ func _draw_bug(w: float, _h: float) -> void:
 	if not replay.is_empty():
 		return
 	var a := 0.55 if _intro_p() < 0.0 else 0.3
-	if _broadcast.mirrored and _score_visible():
-		var city := String(bout_info.get("city", "")) if UfcTv._secs(String(bug.get("clock", ""))) >= 270 else ""
-		_broadcast.station(_ci, w, _U, _package_logo(), archive_clip, city)
+	if _score_visible() and not _broadcast.package.is_empty():
+		var remaining := UfcTv._secs(String(bug.get("clock", "")))
+		var elapsed := int(bug.get("duration",300)) - remaining
+		var kind := _broadcast.window_at(elapsed, remaining, archive_clip, boxing)
+		_broadcast.station(_ci, w, _U, _package_logo(), archive_clip)
+		_broadcast.inset(_ci, w, _U, kind, bout_info, _tape, _stat, bug, boxing)
 		return
 	if _mark_w == null:
 		if _emblem():
@@ -13537,7 +13554,14 @@ func _draw_tape(w: float, h: float, k: float) -> void:
 	for i in labels.size():
 		rows.append([labels[i], _tape[0][i], _tape[1][i]])
 	rows.append(["Peso", _weigh_in(_fgt[0]), _weigh_in(_fgt[1])])
-	_broadcast.tape(_ci, w, h, k, _package_logo(), _short_names(), rows)
+	var a: Fighter = _fgt[0]
+	var b: Fighter = _fgt[1]
+	var diff := {}
+	if mini(a.height_cm,b.height_cm) > 0:
+		diff["Altura"] = a.height_cm - b.height_cm
+	if mini(a.reach_cm,b.reach_cm) > 0:
+		diff["Envergadura"] = a.reach_cm - b.reach_cm
+	_broadcast.tape(_ci, w, h, k, _package_logo(), _short_names(), rows, diff)
 
 
 ## Quanto tempo os números do round ficam na tela no intervalo.

@@ -5,6 +5,9 @@ static var _studio_runtime: GDScript
 ## luta mostra por que ela vende e leva ao perfil dos dois.
 
 
+const Pack := preload("res://scripts/ui/brand/org_package.gd")
+const Desk := preload("res://scripts/ui/components/competition_desk.gd")
+const Editorial := preload("res://scripts/ui/event_type_kit.gd")
 const UfcCard := preload("res://scripts/ui/ufc_card.gd")
 const Cycle := preload("res://scripts/ui/career_cycle_kit.gd")
 const Diary := preload("res://scripts/ui/card_diary_kit.gd")
@@ -17,6 +20,28 @@ const Report := preload("res://scripts/systems/post_fight_report.gd")
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
+	max_content_width = 1380
+
+
+func _cover(c: VBoxContainer, w: GameWorld, ev: FightEvent, p: Dictionary) -> void:
+	var series := Promotions.series_route(p.ident)
+	var wide := content_width() >= 1080
+	var origin := UIManager.push.bind("competicao", {"series":series})
+	var cols := Desk.columns(c,wide,1.5)
+	# Preserva a arte de abertura e os horários da grade licenciada.
+	if OrgMarks.logo(p.ident) != null:
+		cols[0].add_child(EventPoster.make(w,ev))
+	else:
+		cols[0].add_child(Desk.Cover.new().setup(w,p,ev,356 if wide else 326))
+		cols[0].add_child(Editorial.details(w,ev,p.ident))
+	var caption := String(p.channel) + "    /    " + I18n.t("Ver liga")
+	cols[1].add_child(Desk.mast(p,origin,caption))
+	if wide:
+		var links := []
+		for it: Array in [["radar","Radar","Observar os atletas desta liga","search"],["forma","Balanço","Resultados por categoria","chart"],["video","Vídeos","Rever lutas da organização","play"]]:
+			var cb := UIManager.push.bind("competicao",{"series":series,"tab":it[0]})
+			links.append(UIKit.menu_row(it[3],I18n.t(it[1]),I18n.t(it[2]),cb))
+		cols[1].add_child(UIKit.menu_group(links))
 
 
 func refresh() -> void:
@@ -32,7 +57,8 @@ func refresh() -> void:
 	var lst := Card.bouts(w, ev)
 	# Cartaz da noite (logo, nome, luta principal e grade da transmissão) e, embaixo, a ficha da
 	# organização com as regras da casa.
-	c.add_child(EventPoster.make(w, ev))
+	var pack := Pack.of(OrgLook.of_event(w,ev))
+	_cover(c,w,ev,pack)
 	_event_reigns(w, ev, lst, c)
 	var journal := Diary.section(w,ev,bool(params.get("diary",false)),func():
 		params["diary"] = not bool(params.get("diary",false))
@@ -65,15 +91,7 @@ func refresh() -> void:
 		var tabs := UIKit.tabs(items, String(params.get(selection, "main")), func(key: String):
 			params[selection] = key
 			refresh())
-		var look := OrgLook.of_event(w, ev)
-		var active := StyleBoxFlat.new()
-		active.bg_color = look.panel
-		active.border_color = look.stripe
-		active.border_width_bottom = 4
-		for button: Button in tabs.get_children():
-			for state in ["pressed", "hover_pressed"]:
-				button.add_theme_stylebox_override(state, active)
-				button.add_theme_color_override("font_" + state + "_color", look.accent)
+		Desk.style_tabs(tabs,pack)
 		c.add_child(tabs)
 	var tab := String(params.get(selection, "main"))
 	if tab == "info":

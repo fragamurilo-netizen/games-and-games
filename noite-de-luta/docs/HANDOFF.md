@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 235 de 28/12/2026 — CagePulse MMA 4.9.0 (versionCode 268) — Mundo, Radar e TV das ligas
+
+[Uso, limites e testes](MUNDO_4_9_0.md). Base `34e374b3` da 4.8.0. Abra **Início → Mundo**, visite uma organização, selecione **Radar** e marque um alvo. No menu principal, **CagePulse TV** oferece três exibições para assistir ou jogar.
+
+- **Mundo.** A rota de `Promotions.series_route` une diretório, página da liga, card e pacote visual da TV. O índice inclui as séries geradas pelo calendário. Mantivemos as fichas das casas e a chave da temporada. O Balanço compara períodos, abre as lutas por desfecho e leva ao replay salvo.
+- **Carreira.** `competition_watch.gd` guarda avisos e alvos em `w.site.radar` e reúne as chamadas, os resultados e as oportunidades a cada semana. O Radar usa a observação com custo e prazo, a negociação e as condições de escalação da carreira.
+- **Transmissão.** Sete famílias gráficas, emissoras e dados por liga em 2D e 3D. Os destaques durante o round contam apenas ações observadas. Os replays de arquivo ocultam parciais incompletas.
+- **Verificação.** 1.083 scripts, 2.862 combinações da TV, 52 semanas nos dois papéis, 1.200 lutas, dois saves antigos e a impressão de referência preservada. O replay 3D abriu nos dois pacotes no Linux. Faltam testes nativos, traduções secundárias e investigar avisos de objetos pendentes ao fechar os testes gráficos.
+
 ## Rodada 234 de 28/12/2026 — CagePulse MMA 4.8.0 (versionCode 267) — Combate e retratos de imprensa
 
 [Uso, limites e reprodução dos testes](COMBATE_4_8_0.md). Base `f20b6ef9` da 4.7.0. Para conferir, abra **Início → Combate**. A busca em Fotos aceita nomes sem acentos. A primeira semana já traz entrevistas e treinos simulados.

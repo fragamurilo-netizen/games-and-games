@@ -202,6 +202,17 @@ static func _series(ev: FightEvent) -> String:
 	return ev.name.rstrip("0123456789 ").strip_edges()
 
 
+## Rota estável entre edições para agenda, radar, card e transmissão.
+static func series_route(ident: Dictionary) -> String:
+	var league := String(ident.get("league",""))
+	if league in Leagues.KINDS:
+		return Leagues.short_of(league)
+	match String(ident.get("key","")):
+		"ufc","lgc": return top_short()
+		"dwcs": return I18n.in_world("Contender Series")
+	return String(ident.get("name",""))
+
+
 static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 	return RealOrgs.dress(_identity(w, ev))
 

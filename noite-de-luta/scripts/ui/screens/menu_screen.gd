@@ -15,6 +15,7 @@ var _poster_pair := -1
 ## Capa editorial comum ao PC e ao toque. O cartaz, os modos e o rodapé
 ## compartilham a altura livre da área segura.
 const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
+const TV := preload("res://scripts/ui/components/menu_tv.gd")
 const Front := preload("res://scripts/ui/components/front_page.gd")
 var _selected := 0
 var _entries: Array[Button] = []
@@ -54,6 +55,9 @@ func _slot() -> Dictionary:
 
 
 func refresh() -> void:
+	if params.get("tv",false):
+		_program()
+		return
 	var root := reset()
 	root.add_theme_constant_override(&"separation", 0)
 	_entries.clear()
@@ -62,7 +66,7 @@ func refresh() -> void:
 	var gutter := 24 if vertical else roundi(UILayout.viewport.x * 0.047)
 	var small := UILayout.viewport.y < 790 and not vertical
 	var short := small and UILayout.viewport.y < 687
-	root.add_child(_masthead(gutter, vertical or UILayout.viewport.x < (1490 if save else 1210), save))
+	root.add_child(_masthead(gutter, vertical or UILayout.viewport.x < 1410, save))
 	var hero := Control.new()
 	hero.clip_contents = true
 	hero.custom_minimum_size.y = 322 if vertical else 248
@@ -174,20 +178,63 @@ func _masthead(gutter: int, mobile: bool, save: Dictionary) -> Control:
 	row.custom_minimum_size.y = 84
 	row.add_child(Kit.emblem(48))
 	row.add_child(Kit.wordmark(37 if mobile else 39))
+	var pages := UIKit.hbox(10)
+	var tv := bool(params.get("tv",false))
+	for key: String in ["Jogar","CagePulse TV","Carreiras"]:
+		var active := (key == "CagePulse TV" and tv) or (key == "Jogar" and not tv)
+		var go := UIManager.back if tv else UIManager.push.bind("menu",{"tv":true})
+		if key == "Carreiras":
+			go = _new if save.is_empty() else _slots_sheet
+		var item := Kit.text_button(I18n.t(key),go,"",24 if mobile else 22)
+		item.name = "VerTV" if key == "CagePulse TV" else key
+		item.size_flags_horizontal = Kit.WIDE
+		if active:
+			item.disabled = true
+			item.focus_mode = Control.FOCUS_NONE
+			item.add_theme_stylebox_override("disabled",Kit.surface(Color.TRANSPARENT,8))
+			item.draw.connect(func(): item.draw_rect(Rect2(8,item.size.y-4,item.size.x-16,4),Kit.RED))
+		if mobile:
+			item.clip_text = true
+			item.custom_minimum_size.y = 60
+		pages.add_child(item)
 	if not mobile:
-		row.add_child(UIKit.gap(14))
-		var active := Kit.line(I18n.t("Início").to_upper(), 22, Color.WHITE, true, 1)
-		active.draw.connect(func(): active.draw_rect(Rect2(0,active.size.y-5,active.size.x,5), Kit.RED))
-		row.add_child(active)
+		row.add_child(UIKit.gap(10))
+		row.add_child(pages)
 	row.add_child(UIKit.spacer())
-	if not save.is_empty():
-		row.add_child(Front.link(I18n.t("Carreiras salvas"), _slots_sheet, "clock", mobile))
+	if not save.is_empty() and mobile:
+		row.add_child(Front.link(I18n.t("Carreiras salvas"), _slots_sheet, "clock", true))
 	if Promotions.licensed():
 		row.add_child(Front.link(I18n.t("Editor"), UIManager.push.bind("world_editor"), "users", mobile))
 	if not save.is_empty() or Promotions.licensed():
 		row.add_child(Front.link(I18n.t("Pesquisar lutadores"), _search_athletes, "search", mobile))
 	row.add_child(Front.link(I18n.t("Opções"), UIManager.push.bind("settings"), "gear", mobile))
-	return Kit.panel(UIKit.margin(row, gutter,0,gutter,0), Color("#0C0D10"))
+	var header := UIKit.vbox(0)
+	header.add_child(row)
+	if mobile:
+		header.add_child(Kit.strip(Kit.RULE))
+		header.add_child(pages)
+	return Kit.panel(UIKit.margin(header, gutter,0,gutter,0), Color("#0C0D10"))
+
+
+func _program() -> void:
+	var root := reset()
+	_entries.clear()
+	root.add_theme_constant_override("separation",0)
+	var save := _slot()
+	var vertical := UILayout.viewport.x < 1000 or UILayout.viewport.x < UILayout.viewport.y
+	var gutter := 24 if vertical else roundi(UILayout.viewport.x * 0.047)
+	root.add_child(_masthead(gutter,vertical or UILayout.viewport.x < 1400,save))
+	var station := TV.new().setup(vertical,int(params.get("program",0)),func(i: int): params["program"] = i)
+	var margin := UIKit.margin(station,gutter,12,gutter,18)
+	margin.size_flags_vertical = Kit.WIDE
+	var broadcast := Kit.panel(margin,Kit.INK)
+	broadcast.size_flags_vertical = Kit.WIDE
+	root.add_child(broadcast)
+	root.add_child(_footline(gutter,vertical))
+	if _desktop:
+		var play := station.find_child("PCDefault",true,false) as Button
+		play.grab_focus.call_deferred()
+	_fit_height.call_deferred()
 
 
 func _footline(gutter: int, mobile: bool) -> Control:

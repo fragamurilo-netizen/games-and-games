@@ -8,7 +8,7 @@ const OfferPreview := preload("res://scripts/ui/components/offer_preview.gd")
 const Metrics := preload("res://scripts/ui/components/fight_metrics.gd")
 const CAT_ICON := {"luta": "glove", "equipe": "users", "contrato": "book", "olheiro": "search", "financas": "money",
 	"noite": "bell", "tv": "play", "cinturao": "belt", "temporada": "trophy", "mundo": "globe"}
-const MAIN_LABEL := {"offer": "Ver proposta", "offer_set": "Comparar caminhos", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
+const MAIN_LABEL := {"radar": "Abrir radar", "offer": "Ver proposta", "offer_set": "Comparar caminhos", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
 	"camp": "Montar o camp", "fighter": "Abrir a ficha", "market": "Ir ao Mercado", "gym": "Ver as contas", "incident": "Decidir",
 	"night": "Ir para a noite", "tv": "Ver propostas", "rival_commit": "Abrir Diário do Card", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
 	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas", "decision": "Decidir", "swap": "Ver o convite", "rival": "Responder", "reality": "Escolher os técnicos"}
@@ -70,6 +70,8 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 	var act := String(m["act"])
 	Inbox.mark_read(m)
 	match act:
+		"radar":
+			UIManager.push("competicao", {"series":String(m.arg.series), "tab":"radar"})
 		"offer":
 			if _offer(w, _arg_id(m)).is_empty():
 				UIManager.toast("Essa proposta não está mais na mesa.")

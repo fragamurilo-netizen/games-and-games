@@ -538,6 +538,7 @@ func _play(index: int, sequence: Array = []) -> void:
 	_stage.setup(w, fa, fb)
 	_stage.set_weigh(_b.weigh)
 	_stage.set_event(w, w.event(_b.event_id))
+	_stage.bout_info["div"] = Matchmaker.division_name(_b.division)
 	_crowd()
 	_display = _stage
 	if params.get("view", AppSettings.fight_view) == "octagon3d":
@@ -552,7 +553,7 @@ func _play(index: int, sequence: Array = []) -> void:
 	_armed = false
 	_stage.time_scale = _rate()
 	_stage.set_scorebug({"a": fa.short_name().to_upper(), "b": fb.short_name().to_upper(),
-		"ta": "", "tb": "", "title": TV.NAME.to_upper(), "rounds": _b.rounds})
+		"ta": "", "tb": "", "title": I18n.t(_stage.bout_info.div).to_upper(), "rounds": _b.rounds})
 	_mount()
 	_pending = Reel.unpack(_b.reel[index]) if sequence.is_empty() else sequence
 	# Lances muito antes do principal ficam de fora: o recorte começa perto da jogada.

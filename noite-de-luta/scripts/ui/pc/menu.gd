@@ -1,7 +1,6 @@
 extends "res://scripts/ui/screens/menu_screen.gd"
 ## No PC, trocar o modo também troca o cartaz, a chamada e o destino da ação principal.
 ## A carreira e as capas instaladas continuam usando as rotas do menu compartilhado.
-const Duel := preload("res://scripts/systems/distance_duel.gd")
 const INK := Color("#090B10")
 var _modes: Array[Dictionary] = []
 var _backdrop: Control
@@ -17,7 +16,7 @@ var _arrows: HBoxContainer
 
 
 func refresh() -> void:
-	if UILayout.viewport.x < 1120 or UILayout.viewport.x < UILayout.viewport.y * 1.21:
+	if params.get("tv",false) or UILayout.viewport.x < 1120 or UILayout.viewport.x < UILayout.viewport.y * 1.21:
 		_modes.clear()
 		super.refresh()
 		return
@@ -48,7 +47,7 @@ func refresh() -> void:
 	var layout := UIKit.vbox(0)
 	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.add_child(layout)
-	var head := _masthead(gutter, UILayout.viewport.x < (1480 if save else 1250),save) as PanelContainer
+	var head := _masthead(gutter, UILayout.viewport.x < 1410,save) as PanelContainer
 	head.add_theme_stylebox_override(&"panel",Kit.surface(Color.TRANSPARENT))
 	layout.add_child(head)
 	layout.add_child(UIKit.margin(Kit.strip(Color("#FFFFFF28")),gutter,0,gutter,0))
@@ -59,14 +58,9 @@ func refresh() -> void:
 	stage.add_child(callout)
 	_preview = callout
 	var tag := UIKit.hbox(16)
-	var bars := Control.new()
-	bars.custom_minimum_size = Vector2(36,20)
-	bars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bars.draw.connect(func():
-		for i in 3:
-			var x := float(i * 11)
-			bars.draw_colored_polygon(PackedVector2Array([Vector2(x,20),Vector2(x+7,20),Vector2(x+14,0),Vector2(x+7,0)]),Kit.RED))
-	tag.add_child(bars)
+	var flash := Kit.strip(Kit.RED,42,5)
+	flash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tag.add_child(flash)
 	_category = Kit.line("",21,Color("#F4F4F7"),false,3)
 	tag.add_child(_category)
 	callout.add_child(tag)
@@ -144,11 +138,7 @@ func _activate() -> void:
 
 
 func _demo() -> void:
-	var w := Duel.create()
-	var bout: Bout = w.bouts.values()[0]
-	var view := "2d" if AppSettings.no_rigs else AppSettings.fight_view
-	UIManager.push("fight", {"exhibition":w,"bout":bout.id,"spectator":true,
-		"control":-1,"view":view,"distance_duel":true})
+	TV.play(0)
 
 
 func _hover(i:int) -> void:

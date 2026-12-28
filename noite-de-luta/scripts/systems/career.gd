@@ -1,5 +1,6 @@
 class_name Career
 extends RefCounted
+const CompetitionWatch := preload("res://scripts/systems/competition_watch.gd")
 const Archive := preload("res://scripts/systems/bout_recording.gd")
 const Journal := preload("res://scripts/systems/card_journal.gd")
 const Commitments := preload("res://scripts/systems/rival_commitments.gd")
@@ -853,6 +854,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Vida.clear_ask(w)
 	Health.notify_free(w)
 	MarketWatch.notify_changes(w, watched)
+	CompetitionWatch.week(w)
 	t = _lap("decisões", t)
 	Inbox.scan(w)
 	t = _lap("caixa de entrada", t)

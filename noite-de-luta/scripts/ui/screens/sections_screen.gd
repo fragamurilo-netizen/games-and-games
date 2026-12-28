@@ -371,7 +371,7 @@ func _build_sections(w: GameWorld) -> void:
 		["bolt", I18n.t("Rivalidades"), _go.bind("rivalidade"), I18n.t("Quem não se suporta, e por quê")],
 		["trophy", I18n.t("Legado"), _go.bind("legacy"), I18n.t("Prêmios do ano, Hall da Fama e recordes")],
 		["book", I18n.t("História da liga"), _go.bind("history"), I18n.t("Campeões de cada categoria desde 1993")],
-		["globe", I18n.t("Organizações"), _go.bind("competicao"), I18n.t("Circuitos, promoções e os cinturões de cada casa")],
+		["globe", I18n.t("Organizações do mundo"), _go.bind("competicao"), I18n.t("Eventos, radar de atletas, estatísticas e vídeos por liga")],
 	]
 	if not pres:
 		league.insert(3, ["belt", I18n.t("Cinturões"), _go.bind("titles"), I18n.t("O campeão de cada categoria e a linhagem")])

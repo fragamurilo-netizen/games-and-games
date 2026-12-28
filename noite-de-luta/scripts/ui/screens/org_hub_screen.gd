@@ -1,4 +1,5 @@
 extends BaseScreen
+const Headlines := preload("res://scripts/ui/components/world_headlines.gd")
 const MenuKit := preload("res://scripts/ui/career_menu.gd")
 const Desk := preload("res://scripts/ui/season_desk.gd")
 var _desk_open := false
@@ -41,6 +42,7 @@ func refresh() -> void:
 	screen_subtitle = GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
+	c.add_child(Headlines.nav())
 	_gen += 1
 	c.add_theme_constant_override(&"separation", UITokens.S2)
 	var t := w.user_team()
@@ -53,18 +55,10 @@ func refresh() -> void:
 	# Primeiro o que a semana pede: a noite de hoje (ou a próxima), o passo do guia e o que espera
 	# decisão. A organização, a temporada e o mundo vêm depois.
 	var night := Org.night_this_week(w)
-	var hero := 0
 	var ups := ups_all.filter(func(e: FightEvent) -> bool: return e != night)
-	if night != null:
-		c.add_child(_night_card(w, night))
-		hero = 1
-	elif not ups.is_empty():
-		var nx: FightEvent = ups[0]
-		var nid0 := nx.id
-		var gap := nx.week - w.week
-		var when := I18n.t("Próxima semana") if gap == 1 else (I18n.t("Em %d sem.") % gap if gap > 1 else "")
-		c.add_child(NightHero.make(w, nx, I18n.t("Próxima noite"), when, func(): UIManager.push("org_event", {"id": nid0})))
-		hero = 1
+	var featured: FightEvent = night if night != null else (ups[0] if not ups.is_empty() else null)
+	var hero := 1 if featured != null else 0
+	c.add_child(Headlines.new().setup(w,false,featured))
 	var guide := TutorialKit.hub_card(w, refresh)
 	if guide != null:
 		c.add_child(guide)
@@ -103,7 +97,7 @@ func refresh() -> void:
 			links.append(["star", I18n.t("Promessas reais"), UIManager.push.bind("talentos", {"view":"ufc", "focus":"real"})])
 			links.append(["medal", I18n.t("Lendas"), UIManager.push.bind("talentos", {"view":"ufc", "focus":"legends"})])
 	links.append(["globe", I18n.t("Circuito mundial"), UIManager.push.bind("circuito")])
-	links.append(["play", I18n.t("CagePulse TV"), UIManager.push.bind("highlights")])
+
 	c.add_child(MenuKit.grid(links, content_width()))
 	c.add_child(Secretary.make(w))
 	# 3.35: no celular o que fica abaixo da dobra (cenário, identidade, temporada, agenda, campeões,
@@ -113,7 +107,7 @@ func refresh() -> void:
 		_later(c, lower, _gen)
 	else:
 		lower.call()
-		columnize(c, 0, 2, hero)
+		columnize(c, 0, 2, 2)
 	SeasonKit.celebrate(w)
 	DashKit.scenario_end(w)
 	var foot := footer()
@@ -169,49 +163,6 @@ func _later(c: Control, build: Callable, gen: int) -> void:
 	# Outra montagem no meio do caminho (refresh de novo): a parte de baixo antiga não entra.
 	if gen == _gen and is_instance_valid(c) and not c.is_queued_for_deletion():
 		build.call()
-
-func _night_card(w: GameWorld, ev: FightEvent) -> Control:
-	return NightHero.make(w, ev, I18n.t("Noite de luta"), I18n.t("Hoje"), func(): UIManager.push("org_event", {"id": ev.id}))
-
-
-func _night_body(w: GameWorld, ev: FightEvent, card: VBoxContainer) -> void:
-	var head := UIKit.hbox(8)
-	var k := UIKit.kicker("Noite de luta")
-	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(k)
-	head.add_child(UIKit.live_tag(I18n.t("Hoje")))
-	card.add_child(head)
-	var nm := UIKit.label(RealOrgs.title_of(w, ev), "Title")
-	card.add_child(UIKit.fit_font(nm, UITokens.F_SECTION))
-	var lst := Org.event_bouts(w, ev)
-	var done := lst.filter(func(b: Bout) -> bool: return b.status == "feita").size()
-	card.add_child(UIKit.label("%s · %s" % [GameWorld.fight_date_text(ev.week), ev.city], "Small", true))
-	if not lst.is_empty():
-		var progress := UIKit.hbox(4)
-		for i in lst.size():
-			var bar := ColorRect.new()
-			bar.custom_minimum_size.y = 7
-			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			bar.color = UIColors.GREEN if i < done else (UIColors.INK_ACCENT if i == done else UIColors.INK_LINE)
-			progress.add_child(bar)
-		card.add_child(progress)
-		card.add_child(UIKit.kicker(I18n.t("%d de %d lutas feitas") % [done, lst.size()], UIColors.ON_INK_MUTED))
-	if not lst.is_empty():
-		var main: Bout = lst.back()
-		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 200 if UILayout.viewport.y >= 1200 else 128, true, false, ArenaArt.fight(main) == ArenaArt.Scene.TITLE))
-		if main.title:
-			card.add_child(UIKit.colored("Valendo o cinturão dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
-		elif main.interim:
-			card.add_child(UIKit.colored("Valendo o cinturão interino dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
-		var hv := Hype.event_value(w, ev)
-		var hb := HeatBar.new()
-		hb.bar_h = 8.0
-		hb.marker = false
-		Anim.grow(hb, "value", hv, 0.6, 0.1)
-		card.add_child(hb)
-		card.add_child(EventKit.hype_tag(hv, true))
-	else:
-		card.add_child(UIKit.colored("O card está vazio: a noite vai ser cancelada se ninguém lutar.", UIColors.RED, "Small", true))
 
 
 ## As próximas noites (menos a que já está em destaque), a venda de ingressos, o fim do contrato
