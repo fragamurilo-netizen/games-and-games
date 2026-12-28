@@ -304,7 +304,7 @@ static func marcha(w: Node3D, rng: RandomNumberGenerator) -> Dictionary:
 	for s: float in [0.0, QM - 97.5]:
 		var q := ponto_marcha(s)
 		b.quad(q * Vector3(0.45, 0.021, 0.03), q * Vector3(0.45, 0.021, -0.03), q * Vector3(-4.1, 0.021, -0.03), q * Vector3(-4.1, 0.021, 0.03))
-	Venues.arch(w, ponto_marcha(1.0) * Transform3D(Basis.IDENTITY, Vector3(-1.75, 0, 0)), "CHEGADA", 6.6, Hud.CORAL)
+	_portico(w, b, ponto_marcha(1.0) * Transform3D(Basis.IDENTITY, Vector3(-1.75, 0, 0)), "CHEGADA", 6.4, Hud.CORAL)
 	# faixa azul da linha de medida
 	b.color(Color("#2f6fd0"), 0.7).mat("pintura")
 	for i in 250:
@@ -351,6 +351,41 @@ static func _ceu(w: Node3D, cx: float) -> void:
 	w.add_child(h)
 	h.position = Vector3(cx, -2, 0)
 	Stage.hills(h, 900.0, 130.0, Color("#6f8f66"), 5)
+
+
+## Pórtico de treliça sobre a linha: duas torres com lastro, viga e lona com o nome nos dois lados.
+static func _portico(w: Node3D, b: Build, t: Transform3D, texto: String, larg: float, cor: Color) -> void:
+	var old := b.xf
+	b.at(t)
+	var hw := larg * 0.5
+	for sg: float in [-1.0, 1.0]:
+		b.color(Color("#c9cdd6"), 0.38).mat("galvanizado")
+		for e: Array in [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]:
+			b.cyl(Vector3(sg * hw + e[0], 0, e[1]), Vector3(sg * hw + e[0], 5.35, e[1]), 0.025, 7)
+		for i in 13:
+			var y := 0.2 + i * 0.4
+			var z := 0.17 if i % 2 == 0 else -0.17
+			for x: float in [-0.17, 0.17]:
+				b.cyl(Vector3(sg * hw + x, y, z), Vector3(sg * hw + x, y + 0.4, -z), 0.012, 5)
+			b.cyl(Vector3(sg * hw - z, y, -0.17), Vector3(sg * hw + z, y + 0.4, -0.17), 0.012, 5)
+			b.cyl(Vector3(sg * hw - z, y, 0.17), Vector3(sg * hw + z, y + 0.4, 0.17), 0.012, 5)
+		b.color(Color("#2b3040"), 0.6).mat("concreto")
+		b.box(Vector3(sg * (hw + 0.02), 0.14, 0), Vector3(0.62, 0.28, 1.0), Basis.IDENTITY, 0.03)
+	b.color(Color("#c9cdd6"), 0.38).mat("galvanizado")
+	for y: float in [4.05, 5.35]:
+		for z: float in [-0.17, 0.17]:
+			b.cyl(Vector3(-hw, y, z), Vector3(hw, y, z), 0.025, 7)
+	b.color(cor, 0.8).mat("tecido")
+	b.box(Vector3(0, 4.7, 0), Vector3(larg - 0.5, 1.22, 0.42), Basis.IDENTITY, 0.0)
+	b.color(Color("#f4f4f2"), 0.8).mat("tecido")
+	for y: float in [4.13, 5.27]:
+		b.box(Vector3(0, y, 0), Vector3(larg - 0.5, 0.07, 0.43), Basis.IDENTITY, 0.0)
+	b.at(old)
+	for sg: float in [-1.0, 1.0]:
+		var n := Node3D.new()
+		n.transform = t
+		w.add_child(n)
+		Stage.label(n, texto, Vector3(0, 4.7, 0.235 * sg), 0.82, Color.WHITE, Vector3(0, 0 if sg > 0 else 180, 0))
 
 
 ## Canteiro central de pontas redondas: guia de concreto, grama, sebes, flores e palmeiras.
@@ -541,9 +576,9 @@ static func _pe_marcha(f: float, ap: float, chao: float, k: float) -> Vector3:
 static func maratona(w: Node3D, c: Curve3D, s0: float, s1: float) -> Node3D:
 	_ceu(w, 600.0)
 	Venues.road(w, c, {"cidade": true, "w": 9.0, "publico": 620.0, "publico_antes": 0.4})
-	Venues.arch(w, Venues.road_xf(c, s0), "LARGADA", 11.0, Hud.TEAL)
-	Venues.arch(w, Venues.road_xf(c, s1), "CHEGADA", 11.0, Hud.CORAL)
 	var b := Build.new()
+	_portico(w, b, Venues.road_xf(c, s0), "LARGADA", 9.8, Hud.TEAL)
+	_portico(w, b, Venues.road_xf(c, s1), "CHEGADA", 9.8, Hud.CORAL)
 	b.color(Color.WHITE, 0.7).mat("pintura")
 	for s: float in [s0, s1]:
 		var q := Venues.road_xf(c, s)
@@ -557,7 +592,7 @@ static func maratona(w: Node3D, c: Curve3D, s0: float, s1: float) -> Node3D:
 		var q := Venues.road_xf(c, d + 3.0)
 		b.quad(p * Vector3(0.35, 0.021, 0), p * Vector3(0.25, 0.021, 0), q * Vector3(0.25, 0.021, 0), q * Vector3(0.35, 0.021, 0))
 		d += 6.0
-	w.add_child(b.node(null, false))
+	w.add_child(b.node())
 	var m := Node3D.new()
 	w.add_child(m)
 	var bm := Build.new()

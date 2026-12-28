@@ -32,8 +32,8 @@ const CFG := {
 	"3000obs": {"L": 3000.0, "T": 474.0, "D": 185.0, "top": 8.10, "dur": 0.32, "folga": 0.92, "W": 10.0, "fim": 640.0, "momentos": 3},
 	"5000": {"L": 5000.0, "T": 779.0, "D": 190.0, "top": 8.15, "dur": 0.45, "folga": 0.90, "W": 15.0, "fim": 620.0, "momentos": 4},
 	"10000": {"L": 10000.0, "T": 1628.0, "D": 190.0, "top": 8.0, "dur": 0.7, "folga": 0.915, "W": 40.0, "fim": 560.0, "momentos": 5},
-	"marcha": {"L": 21097.5, "T": 4960.0, "D": 110.0, "top": 4.86, "dur": 0.8, "folga": 0.975, "W": 95.0, "fim": 300.0, "momentos": 5, "cv": 1.035, "Lg": 1.32},
-	"maratona": {"L": 42195.0, "T": 7590.0, "D": 175.0, "top": 7.25, "dur": 1.0, "folga": 0.975, "W": 118.0, "fim": 420.0, "momentos": 7, "cv": 1.055, "Lg": 0.985},
+	"marcha": {"L": 21097.5, "T": 5085.0, "amp": 2.6, "D": 110.0, "top": 4.76, "dur": 0.8, "folga": 0.975, "W": 95.0, "fim": 300.0, "momentos": 5, "cv": 1.035, "Lg": 1.32},
+	"maratona": {"L": 42195.0, "T": 7590.0, "amp": 2.4, "D": 175.0, "top": 7.25, "dur": 1.0, "folga": 0.975, "W": 118.0, "fim": 420.0, "momentos": 7, "cv": 1.055, "Lg": 0.985},
 }
 const PERFIL := {"puxador": ["Puxador", "Puxadora"], "chutador": ["Chutador", "Chutadora"], "tatico": ["Tático", "Tática"], "irregular": ["Irregular", "Irregular"]}
 const ZONAS := [[0.0, "SOLTO"], [0.965, "LIMIAR"], [1.035, "FORTE"], [1.15, "MUITO FORTE"], [1.30, "MÁXIMO"]]
@@ -96,7 +96,7 @@ var quadro := {}                   # quadro dos cartões vermelhos
 var zona := {}                     # relógio da zona de punição
 var alvo_d := -1.0                 # onde a imagem volta ao tempo real
 var cena_n := 0
-var fila_cam := Vector3.ZERO
+var _dbg_t := {}                   # segundos de jogo por motivo (só para DBG)
 
 
 # ------------------------------------------------------------------ montagem
@@ -176,7 +176,7 @@ func _corpo(i: int, faixa: Array) -> Dictionary:
 	var vk := Vr / (L / float(C["T"]))           # fator de velocidade feminino
 	var d := float(C["D"]) * vk * (1.0 + 0.15 * res)
 	var cv := Vr * float(C["cv"]) if C.has("cv") else (L - float(C["D"]) * vk) / (L / Vr)
-	cv *= (1.0 + 0.017 * lim) * k
+	cv *= (1.0 + 0.017 * float(C.get("amp", 1.0)) * lim) * k
 	var top := float(C["top"]) * vk * (1.0 + 0.065 * _dm(i, "arrancada")) * pow(k, 0.55)
 	var tol := dom(i, "calor") if (people[i].get("atr", {}) as Dictionary).has("calor") else 0.6
 	return {"i": i, "d": 0.0, "x": 0.4, "lx": 0.4, "v": 0.0, "vm": Vr, "I": 1.0, "cv": cv, "D": d, "top": top,
@@ -279,8 +279,9 @@ func _largada() -> void:
 			r["x"] = x
 			r["d"] = CURVA * (1.0 - 1.0 / (1.0 + x / R0)) - (1.3 if g >= 8 else 0.0)
 		elif estrada:
-			r["x"] = _lo() + 0.5 + (g % 6) * 0.95
-			r["d"] = -0.4 - int(g / 6) * 1.5
+			var fila := 6 if kind == "maratona" else 5
+			r["x"] = _lo() + 0.3 + (g % fila) * (0.95 if kind == "maratona" else 0.74)
+			r["d"] = -0.4 - int(g / fila) * 1.3
 		else:
 			var w := minf(0.76, 9.0 / maxf(n - 1, 1))
 			r["x"] = 0.25 + g * w
@@ -426,11 +427,12 @@ func _fecha() -> void:
 
 ## DBG=1: uma linha por corredor, para calibrar sem olhar a prova.
 func _relata(rows: Array) -> void:
-	print("%s ânimo %.2f  líder por volta: %s" % [ev["id"], animo, " ".join(lideres.map(func(x: float) -> String: return "%.1f" % x))])
+	print("%s ânimo %.2f  líder por volta: %s" % [ev["id"], animo, " ".join(lideres.map(func(x: float) -> String: return "%.0f" % x))], " ", _dbg_t)
 	for k in rows.size():
 		var i := index_of(rows[k]["p"])
 		var r: Dictionary = run[i]
-		print("  %2d %s %-10s %s f%.2f W%.2f L%.2f G%.2f %s" % [k + 1, "*" if i == me else " ", r["perfil"], rows[k]["txt"], power(i), r["W"], r["L"], r["G"], str(r.get("nota", ""))])
+		print("  %2d %s %-10s %s f%.2f W%.2f L%.2f G%.2f ideal %.1f bar %.0f troca %.0f fora %.0f %s" % [k + 1, "*" if i == me else " ", r["perfil"], rows[k]["txt"], power(i), r["W"], r["L"], r["G"],
+			(L * float(r["eco"]) - float(r["D"])) / float(r["cv"]), r.get("g_bar", 0.0), r.get("g_tr", 0.0), r.get("g_fora", 0.0), str(r.get("nota", "")).left(60)])
 
 
 func _after(dt: float) -> void:
@@ -589,6 +591,7 @@ func _corre(r: Dictionary, k: int, h: float) -> void:
 		ds = 0.0
 		r["W"] = minf(1.0, float(r["W"]) + h * 0.004)
 	r["d"] = d + ds
+	r["g_fora"] = float(r.get("g_fora", 0.0)) + v * h - ds
 	_eventos(r, d, h)
 	if float(r["d"]) >= L and not bool(r["out"]):
 		r["done"] = gun - (float(r["d"]) - L) / maxf(1.0, ds / h) + float(r.get("soma", 0.0))
@@ -666,6 +669,7 @@ func _gasta(r: Dictionary, v: float, cf: float, h: float) -> void:
 		if int(r["i"]) == me and resp_t > 0.0:
 			troca *= 0.6
 		exc += troca * D
+		r["g_tr"] = float(r.get("g_tr", 0.0)) + troca * D
 		lac += troca * 0.7
 	r["W"] = clampf(float(r["W"]) - exc / D, 0.0, 1.0)
 	r["E"] = r["W"]
@@ -885,6 +889,7 @@ func _salta(r: Dictionary, j: int) -> void:
 	r["v"] = v * (1.0 - perde)
 	r["vm"] = minf(float(r["vm"]), float(r["v"]) + 0.35)
 	r["W"] = maxf(0.0, float(r["W"]) - custo / float(r["D"]))
+	r["g_bar"] = float(r.get("g_bar", 0.0)) + custo
 	r["L"] = clampf(lac + custo / float(r["D"]) * 0.7, 0.0, 1.0)
 	if i == me:
 		desc = 0.0
@@ -1327,6 +1332,7 @@ func _tv(dt: float) -> void:
 	if not final_ok and falta <= float(C["fim"]):
 		final_ok = true
 		_chama("final")
+	_dbg_t["vivo" if W <= 1.0 else "acel"] = float(_dbg_t.get("vivo" if W <= 1.0 else "acel", 0.0)) + dt
 	if W <= 1.0:
 		vivo -= dt
 		# um lance em curso perto do jogador segura o tempo real
@@ -1337,7 +1343,8 @@ func _tv(dt: float) -> void:
 		return
 	var olha := 0.0 if not estrada else float(C["W"]) * float(r["v"]) * 0.22
 	if chamado == "" and not agenda.is_empty() and float(r["d"]) >= agenda[0] - olha:
-		alvo_d = agenda.pop_front() if estrada else -1.0
+		var ponto: float = agenda.pop_front()
+		alvo_d = ponto if estrada else -1.0
 		_momento()
 	if chamado == "":
 		W = minf(W * (1.0 + dt * 5.0), float(C["W"]))
@@ -1380,6 +1387,7 @@ func _chama(por: String) -> void:
 func _pousa() -> void:
 	W = 1.0
 	var por := chamado
+	_dbg_t["n_" + por] = int(_dbg_t.get("n_" + por, 0)) + 1
 	chamado = ""
 	alvo_d = -1.0
 	if estrada:
@@ -1712,7 +1720,7 @@ func _hud(h: Hud) -> void:
 
 func _distancia(falta: float) -> String:
 	if estrada:
-		return "KM %s DE %s" % [Sport.num((L - falta) / 1000.0, 1), Sport.num(L / 1000.0, 1)]
+		return "KM %s DE %s" % [Sport.num(maxf(0.0, L - falta) / 1000.0, 1), Sport.num(L / 1000.0, 1)]
 	var n := int(ceilf(falta / _volta_m() - 0.0001))
 	if n <= 1:
 		return "ÚLTIMA VOLTA  ·  %s m" % _milhar(int(ceilf(falta)))
@@ -1827,7 +1835,7 @@ func _faltas(h: Hud, r: Dictionary) -> void:
 	for e: Array in [["Contato  ~", float(r["ct"])], ["Joelho  >", float(r["jo"])]]:
 		var v := float(e[1])
 		h.bar(Rect2(q.position.x + 124, y - 7, 118, 14), v, Hud.TEAL if v < 0.46 else (Hud.GOLD if v < 0.62 else Hud.CORAL))
-		h.text(Vector2(q.position.x + 18, y), str(e[0]), 20, Hud.WHITE, "texto_forte")
+		h.text(Vector2(q.position.x + 18, y), str(e[0]), 20, Hud.WHITE, "texto_forte", -1)
 		y += 30
 	var x := q.position.x + 22
 	for k in (r["amar"] as Dictionary).size():
