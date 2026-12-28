@@ -28,6 +28,26 @@ vec3 limpo(float az, float el) {
 	return max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, viva), vec3(0.0));
 }
 uniform float storm = 0.0;
+// Céu fotográfico (tools/content/gerar_ceu_foto.py): suave = luz larga do céu, detalhe = nuvens em pontos de diafragma sobre ela.
+// Só guarda a metade de cima; o disco do sol é o desenhado aqui embaixo, no lugar da luz da cena.
+uniform sampler2D foto_suave : filter_linear, repeat_enable;
+uniform sampler2D foto_detalhe : filter_linear, repeat_enable;
+uniform float foto = 0.0;
+// Horizonte fotográfico (tools/content/gerar_horizonte.py): cidade, serra ou parque recortado, na frente do céu.
+uniform sampler2D terra : filter_linear, repeat_enable;
+uniform float terra_on = 0.0;
+uniform float terra_giro = 0.0;             // radianos somados ao azimute, para pôr o melhor lado atrás da câmera da TV
+uniform vec3 terra_cor = vec3(1.0);         // luz da hora sobre a paisagem
+uniform float terra_bruma = 0.12;
+uniform float terra_corte = -90.0;          // graus: abaixo disto a paisagem some (mar aberto)
+const float TERRA_ALTO = 26.235;
+const float TERRA_BAIXO = -8.92;
+vec3 suave(float az, float up) { return texture(foto_suave, vec2(az / TAU, clamp(1.0 - up, 0.004, 0.996))).rgb; }
+vec3 horizonte(float az) {
+	vec3 a = vec3(0.0);
+	for (int i = -3; i <= 3; i++) { a += suave(az + float(i) * 0.22, 0.022); }
+	return a / 7.0;
+}
 uniform int layers = 0;
 
 // Amostras em altura entre a base e o topo do banco de nuvens.
@@ -93,11 +113,28 @@ void sky() {
 		float st = h(floor(sp));
 		float stars = 1.0 - smoothstep(0.35, 0.95, length(fwidth(sp)));
 		c += vec3(0.8, 0.9, 1.0) * step(0.993, st) * (1.0 - smoothstep(0.0, 0.42, length(fract(sp) - 0.5))) * (0.08 + 0.7 * pow(fract(st * 371.0), 3.0)) * smoothstep(0.03, 0.25, up) * stars;
+	} else if (foto > 0.5) {
+		hz = horizonte(az);
+		float giro = az + TIME * 0.00006;      // as nuvens andam 1 grau em 5 minutos: o clarão da foto não larga o sol
+		c = suave(giro, up);
+		if (!AT_CUBEMAP_PASS) {
+			c *= exp2((texture(foto_detalhe, vec2(giro / TAU, clamp(1.0 - up, 0.0003, 0.9997))).rgb - 0.5) * 6.0);
+		}
+		c = mix(hz, c, smoothstep(0.0, 0.03, el));
 	} else {
 		c = limpo(az, up);
 		hz = limpo(az, 0.012);
 	}
-	if (el > 0.0) {
+	if (foto > 0.5 && noite < 0.5 && el > 0.0) {
+		if (!AT_CUBEMAP_PASS) {
+			// nuvem espessa na frente do sol segura o disco: a foto é escura ali
+			float aberto = smoothstep(0.55, 1.5, dot(suave(TIME * 0.00006, asin(clamp(sd.y, 0.0, 1.0)) / (0.5 * PI)), vec3(0.2126, 0.7152, 0.0722))) * (1.0 - storm);
+			float radius = length(d - sd);
+			float disk = 1.0 - smoothstep(0.00464 - pixel_angle, 0.00464 + pixel_angle, radius);
+			vec3 sun_light = LIGHT0_COLOR * mix(vec3(1.0, 0.53, 0.22), vec3(1.0), smoothstep(0.0, 0.32, sd.y));
+			c += sun_light * (disk * 84.0 + 0.55 / (1.0 + radius * radius * 900.0)) * smoothstep(0.004, 0.065, sd.y) * aberto;
+		}
+	} else if (el > 0.0) {
 		// cirros: véu alto e penteado pelo vento
 		if (cirros > 0.0 && !AT_CUBEMAP_PASS) {
 			vec2 q = d.xz / (d.y + 0.10);
@@ -140,6 +177,18 @@ void sky() {
 	}
 	if (el > 0.0 && layers > 0 && !AT_CUBEMAP_PASS) {
 		c = cloud_deck(c,d,sd,hz,POSITION.xz);
+	}
+	if (terra_on > 0.5) {
+		float graus = el * 90.0;
+		if (graus < TERRA_ALTO && graus > -30.0) {
+			float v = (TERRA_ALTO - graus) / (TERRA_ALTO - TERRA_BAIXO);
+			vec4 t = textureLod(terra, vec2((az + terra_giro) / TAU, clamp(v, 0.002, 0.996)), 0.0);
+			vec3 g = 2.0 * pow(t.rgb, vec3(2.2)) * terra_cor;
+			// o ar entre a câmera e a serra: mais denso junto ao horizonte
+			float ar = clamp(terra_bruma * (0.55 + 0.75 * exp(-max(graus, 0.0) / 4.0)) * smoothstep(-9.0, 0.0, graus), 0.0, 0.92);
+			g = mix(g, hz, ar);
+			c = mix(c, g, t.a * smoothstep(terra_corte - 0.06, terra_corte + 0.06, graus) * smoothstep(-24.0, -9.0, graus));
+		}
 	}
 	if(storm > 0.0) {
 		float value = dot(c,vec3(0.2126,0.7152,0.0722));

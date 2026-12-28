@@ -261,7 +261,7 @@ func _world() -> void:
 	var hh := Node3D.new()
 	add_child(hh)
 	hh.position = Vector3(40, -4, 50)
-	Stage.hills(hh, 520.0, 90.0, Color("#5f7f55"), 4)
+	Stage.hills(hh, 520.0, 90.0, Color("#5f7f55"), 4, "cidade" if tipo == "bmx" else "serra")
 	var fin := _frame(L - 14.0)
 	fin.origin.y = _sam(prof, L - 14.0)
 	Venues.arch(self, fin, "CHEGADA", W + 3.4, Hud.CORAL)

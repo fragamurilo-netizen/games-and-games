@@ -97,7 +97,7 @@ func _setup() -> void:
 	order = [1, 0, 2] if d == 0 else ([0, 1, 3, 2] if d == 1 else [0, 1, 2, 3, 4, 5])
 	Stage.sky(self, "dia", 40.0)
 	Stage.ground(self, "mato", Vector2(1800, 1800), Vector3(220, -0.06, 0), {"col": Color("#4d7340"), "col2": Color("#3f6536"), "alt": 0.085})
-	Stage.hills(self, 800, 90, Color("#68905e"))
+	Stage.hills(self, 800, 90, Color("#68905e"), 3, "parque")
 	ball = Gear.ball("golfe", 1.6)
 	add_child(ball)
 	trail = Trail.new(0.10, Color(1, 1, 1, 0.75), 40)

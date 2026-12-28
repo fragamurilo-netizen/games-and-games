@@ -22,10 +22,79 @@ static func studio(parent: Node3D) -> void:
 	sky(parent, "estudio")
 
 
+## Céus fotográficos por hora e tempo: [nome, altura do sol na foto]. Os arquivos saem de tools/content/gerar_ceu_foto.py.
+const CEUS := {
+	"dia_sol": [["kloofendal_48d_partly_cloudy", 47.9], ["sunflowers", 43.0], ["kloofendal_38d_partly_cloudy", 37.9], ["kloofendal_43d_clear", 42.9]],
+	"dia_nublado": [["aristea_wreck", 46.3], ["farm_field", 51.0]],
+	"manha_sol": [["rustig_koppie", 28.3], ["qwantani_morning", 20.1]],
+	"manha_nublado": [["kloofendal_28d_misty", 28.5]],
+	"tarde_sol": [["qwantani_late_afternoon", 19.1], ["syferfontein_18d_clear", 18.3]],
+	"tarde_nublado": [["evening_road_01", 16.4]],
+	"garoa": [["kloofendal_overcast", 0.0], ["overcast_soil", 0.0]],
+	"chuva": [["mud_road", 0.0], ["overcast_soil", 0.0]],
+}
+
+
+## Paisagens recortadas de fotos, por lugar: [nome, giro em graus a partir do sol]. Saem de tools/content/gerar_horizonte.py.
+## Cada lugar tem uma lista para sol alto e outra para sol baixo ou tempo fechado, com a luz da foto parecida com a da prova.
+const TERRAS := {
+	"cidade": {"alto": [["kloofendal_48d_partly_cloudy", 0.0], ["green_point_park", 0.0]], "baixo": [["rooitou_park", 0.0], ["green_point_park", 0.0]]},
+	"parque": {"alto": [["je_gray_park", 0.0], ["hilly_terrain_01", 0.0]], "baixo": [["je_gray_park", 0.0], ["rooitou_park", 0.0]]},
+	"serra": {"alto": [["alps_field", 0.0]], "baixo": [["champagne_castle_1", 0.0], ["alps_field", 0.0]]},
+	"campo": {"alto": [["hilly_terrain_01", 0.0], ["autumn_hilly_field", 0.0]], "baixo": [["hilly_terrain_01", 0.0], ["autumn_hilly_field", 0.0]]},
+	"arido": {"alto": [["klippad_sunrise_1", 0.0], ["autumn_hilly_field", 0.0]], "baixo": [["klippad_sunrise_1", 0.0], ["autumn_hilly_field", 0.0]]},
+	"mar": {"alto": [["simons_town_rocks", 0.0]], "baixo": [["simons_town_rocks", 0.0]]},
+}
+static var _ceu: ShaderMaterial      # o céu da cena em montagem, para a paisagem entrar nele
+static var _ceu_hora := "dia"
+static var _ceu_sd := 0
+static var _paisagem := false        # há paisagem de foto: morros e prédios modelados não entram
+
+
+## Põe uma paisagem de foto no horizonte. Falso quando o céu da cena é o calculado (nível Baixo) ou falta o arquivo.
+static func paisagem(lugar: String, giro := 0.0, corte := -90.0) -> bool:
+	if _ceu == null or not Gfx.at(Gfx.MEDIA) or not TERRAS.has(lugar):
+		return false
+	var tipo := str(Clima.hoje.get("tipo", "sol"))
+	var fechado := tipo in ["nublado", "garoa", "chuva"]
+	var lista: Array = TERRAS[lugar]["alto" if _ceu_hora == "dia" and not fechado else "baixo"]
+	var t: Array = lista[posmod(_ceu_sd / 7, lista.size())]
+	var arq := "res://assets/ceu/terra_%s.webp" % t[0]
+	if not ResourceLoader.exists(arq):
+		return false
+	_ceu.set_shader_parameter("terra", load(arq))
+	_ceu.set_shader_parameter("terra_on", 1.0)
+	_ceu.set_shader_parameter("terra_giro", deg_to_rad(float(t[1]) + giro))
+	_ceu.set_shader_parameter("terra_corte", corte)
+	var cor: Color = {"dia": Color(0.95, 1.0, 0.92), "manha": Color(1.06, 0.98, 0.88), "tarde": Color(1.12, 0.92, 0.74), "noite": Color(0.030, 0.036, 0.060)}[_ceu_hora]
+	var forca := 1.0 if not fechado or _ceu_hora == "noite" else (0.72 if tipo == "nublado" else 0.52)
+	_ceu.set_shader_parameter("terra_cor", Vector3(cor.r, cor.g, cor.b) * forca)
+	_ceu.set_shader_parameter("terra_bruma", {"garoa": 0.42, "chuva": 0.62, "nublado": 0.14}.get(tipo, 0.07))
+	_paisagem = true
+	return true
+
+
+## O céu da prova: hora do cenário, tempo sorteado em Clima e a semente da prova, sem gastar o sorteio da simulação.
+## Vazio de noite, no nível Baixo e quando faltam os arquivos (vale o céu calculado).
+static func ceu_foto(parent: Node3D, kind: String) -> Array:
+	if kind == "noite" or not Gfx.at(Gfx.MEDIA):
+		return []
+	var tipo := str(Clima.hoje.get("tipo", "sol")) if parent is Sport else "sol"
+	var chave := tipo if tipo in ["garoa", "chuva"] else "%s_%s" % [kind, "nublado" if tipo == "nublado" else "sol"]
+	var opcoes: Array = CEUS.get(chave, [])
+	if opcoes.is_empty():
+		return []
+	var sd := hash("%s%d" % [str((parent as Sport).ev.get("id", "")), int((parent as Sport).rng.seed)]) if parent is Sport else 0
+	var c: Array = opcoes[posmod(sd, opcoes.size())]
+	return c if ResourceLoader.exists("res://assets/ceu/foto_%s.webp" % c[0]) else []
+
+
 ## Céu, sol e ambiente. kind: dia, tarde, noite, manha, interno, estudio
 static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	if not _persons.is_empty():
 		verao(false)
+	_ceu = null
+	_paisagem = false
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	we.environment = e
@@ -129,6 +198,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		sun.directional_shadow_split_1 = 0.045 if quality >= 2 else 0.07
 		sun.directional_shadow_split_2 = 0.18
 		sun.directional_shadow_split_3 = 0.42
+		var foto := ceu_foto(parent, kind)
+		if not foto.is_empty() and float(foto[1]) > 0.0:
+			d[0] = foto[1]      # a sombra no chão tem a altura do sol da foto
 		sun.rotation_degrees = Vector3(-float(d[0]), sun_yaw, 0)
 		sun.light_energy = float(d[1])
 		sun.light_color = d[2]
@@ -154,9 +226,18 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		var s := Sky.new()
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/sky.gdshader")
+		_ceu = m
+		_ceu_hora = kind
+		_ceu_sd = absi(hash("%s%d" % [str((parent as Sport).ev.get("id", "")), int((parent as Sport).rng.seed)])) if parent is Sport else 0
 		var hora := "dia" if nt else kind
 		m.set_shader_parameter("atm", load("res://assets/ceu/atm_%s.exr" % hora))
-		m.set_shader_parameter("nuvens", load("res://assets/ceu/nuvens_%s.webp" % hora))
+		if foto.is_empty():
+			m.set_shader_parameter("nuvens", load("res://assets/ceu/nuvens_%s.webp" % hora))      # 64 MB de vídeo: só quando ela aparece
+		if not foto.is_empty():
+			m.set_shader_parameter("foto", 1.0)
+			m.set_shader_parameter("foto_suave", load("res://assets/ceu/foto_%s.exr" % foto[0]))
+			m.set_shader_parameter("foto_detalhe", load("res://assets/ceu/foto_%s.webp" % foto[0]))
+			e.set_meta("ceu", foto[0])
 		m.set_shader_parameter("ganho", d[4])
 		m.set_shader_parameter("sol_cor", d[2])
 		m.set_shader_parameter("luz", {"dia": 1.0, "manha": 1.35, "tarde": 1.9, "noite": 1.0}[kind])
@@ -201,6 +282,22 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		_haze = {"dia": Color("#a9c3e0"), "manha": Color("#b9c4cf"), "tarde": Color("#c8b09a"), "noite": Color("#101838")}[kind]
 		e.fog_sky_affect = 0.0
 		FieldWeather.light(parent, e, sun, m, nt, parent.rain if parent is Sport else 0.0)
+		if not foto.is_empty():
+			m.set_shader_parameter("layers", 0)      # as nuvens já estão na foto
+			if not nt and (not parent is Sport or parent.rain <= 0.0):
+				# a paisagem de foto já tem o próprio ar: a névoa do jogo só amacia o fim do chão, sem azular o gramado
+				e.fog_density *= 0.55
+				e.fog_depth_end = 900.0
+				e.fog_light_color = e.fog_light_color.lerp(Color("#d9d8cc"), 0.45)
+			m.set_shader_parameter("storm", 0.35 * (parent.rain if parent is Sport else 0.0))
+			if parent is Sport and str(Clima.hoje.get("tipo", "")) == "nublado":
+				# sol filtrado: mais fraco, frio e de borda mole; o céu inteiro ilumina
+				sun.light_energy *= 0.62
+				sun.shadow_opacity *= 0.80
+				sun.light_angular_distance = maxf(sun.light_angular_distance, 1.6) if Gfx.at(Gfx.ALTA) else 0.0
+				sun.shadow_blur += 0.6
+				sun.light_color = sun.light_color.lerp(Color(0.95, 0.97, 1.0), 0.45)
+				e.ambient_light_energy *= 1.22
 	# AgX trabalha na luz linear de alta faixa dinâmica, antes do letreiro.
 	# Preserva o detalhe das áreas claras no sol e nos holofotes do salão.
 	var indoor := kind == "interno"
@@ -1200,7 +1297,10 @@ static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void
 
 
 ## Morros ao longe: relevo de verdade em anel, com mata, capim seco e pedra nas encostas.
-static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"), sd := 3) -> void:
+## lugar: chave de TERRAS; com céu fotográfico, a paisagem recortada de foto entra no lugar do relevo modelado.
+static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"), sd := 3, lugar := "cidade", giro := 0.0) -> void:
+	if paisagem(lugar, giro, 0.0 if lugar == "mar" else -90.0):
+		return
 	var no := FastNoiseLite.new()
 	no.seed = sd
 	no.frequency = 0.85 / r
@@ -1283,6 +1383,8 @@ static func mata_mat(c1: Color, dist: float) -> ShaderMaterial:
 ## Prédios ao longe, de formas variadas: torres com recuos, cilíndricas, lâminas com coroamento inclinado, gêmeas
 ## com passarela, torre sobre embasamento e zigurate; todos com platibanda, casa de máquinas, caixa-d'água ou antena.
 static func skyline(parent: Node3D, center: Vector3, width: float, n := 40, sd := 2, hmax := 70.0) -> void:
+	if _paisagem:
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var b := Build.new()

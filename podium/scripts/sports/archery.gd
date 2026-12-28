@@ -96,7 +96,7 @@ func _field() -> void:
 	Stage.stand(self, Vector3(-6, 0, 15), Vector3(66, 0, 15), 12, {"seed": 8})
 	Stage.boards(self, Vector3(-6, 0, -14.2), Vector3(70, 0, -14.2), 1.0, 0)
 	Stage.boards(self, Vector3(70, 0, 14.2), Vector3(-6, 0, 14.2), 1.0, 2)
-	Stage.hills(self, 420, 70)
+	Stage.hills(self, 420, 70, Color("#5f7a48"), 3, "parque")
 	Entorno.campo(self, Rect2(-30, -39, 130, 78), {"sd": 3, "vila": Vector3(-46, 0, -34)})
 	Stage.skyline(self, Vector3(330, 0, 0), 60, 24, 4)
 	var tr: Array = []
