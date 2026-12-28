@@ -1,6 +1,6 @@
 extends SceneTree
 ## O retrato que o jogo mostra ao lado da cabeça 3D feita a partir dele (frente, três quartos e perfil).
-## Sem --nomes usa dez atletas gerados e o retrato realista. --antes desliga a leitura do retrato.
+## Com --tudo faz também a prancha dos gerados (_ger.png). Sem --nomes usa dez atletas gerados e o retrato realista. --antes desliga a leitura do retrato.
 ## As fotos ficam fora do projeto.
 ## xvfb-run -a -s "-screen 0 2000x2600x24" godot --path . --resolution 1600x1600 \
 ##   --script res://tools/retrato3d_sheet.gd -- --fotos=PASTA --out=/tmp/s.png --nomes=alex-pereira,... [--cell=260] [--antes]
@@ -20,8 +20,21 @@ func _initialize() -> void:
 		elif a.begins_with("--cell="): cell = int(a.substr(7))
 		elif a.begins_with("--fotos="): photos = a.substr(8)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	print("MUNDO inicio ", Time.get_ticks_msec())
 	RealWorld.pending = true
 	var w := WorldGenerator.generate(2027)
+	print("MUNDO fim ", Time.get_ticks_msec())
+	if not names.is_empty():
+		await _sheet(w, names, cell, photos, old, out)
+	if names.is_empty() or "--tudo" in OS.get_cmdline_user_args():
+		await _sheet(w, PackedStringArray(), cell, photos, old, out if names.is_empty() else out.get_basename() + "_ger.png")
+	quit()
+
+
+func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, old: bool, out: String) -> void:
+	for c in root.get_children():
+		if c is TextureRect or c is SubViewportContainer:
+			c.free()
 	var by := {}
 	var drawn := names.is_empty()
 	for f: Fighter in w.fighters.values():
@@ -66,9 +79,12 @@ func _initialize() -> void:
 			img = Image.load_from_file(photos.path_join(key + ".png"))
 		var t0 := Time.get_ticks_msec()
 		if not old:
-			var p := HumanPortrait.read(img, pts, f.is_female(), "" if drawn else key, Rig2D.from_fighter(w, f, 1.0).beard_kind == HairShape.BD_NONE)
+			var p := HumanPortrait.read(img, pts, f.is_female(), "" if drawn else key, Rig2D.from_fighter(w, f, 1.0).beard_kind <= HairShape.BD_STUBBLE)
 			if not form.is_empty():
 				p["forma"] = form
+			if OS.has_environment("DUMP") and p.has("mapa"):
+				(p.mapa as Texture2D).get_image().save_png(OS.get_environment("DUMP").path_join(key + "_mapa.png"))
+				(p.pelo as Texture2D).get_image().save_png(OS.get_environment("DUMP").path_join(key + "_pelo.png"))
 			HumanPortrait.store(HumanPortrait.key_of(f, w), p)
 			var r := Rig2D.from_fighter(w, f, 1.0)
 			print(key, " leitura ", Time.get_ticks_msec() - t0, " ms fios ", p.get("fios"), " alto ", p.get("alto"), " hs ", r.face.get("style"), " careca ", r.bald, " bd ", r.face.get("beard"))
@@ -91,7 +107,6 @@ func _initialize() -> void:
 	for i in 5:
 		await process_frame
 	root.get_texture().get_image().get_region(Rect2i(0, 0, 2 * step, ceili(n / 2.0) * (cell + 4))).save_png(out)
-	quit()
 
 
 func _view(w: GameWorld, f: Fighter, at: Vector2, cell: int, angle: float, close: bool) -> void:

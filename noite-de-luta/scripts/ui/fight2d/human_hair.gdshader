@@ -71,6 +71,8 @@ void vertex() {
 			len *= 1. + crest * lift;
 			lay += side * (.72 * sweep - .33 * tp.z) * lift;
 		}
+		// Cacho armado cai ao lado do rosto em vez de parar na orelha.
+		lay -= up * 2.2 * rimmed * smoothstep(.28, .6, len) * (1. - top);
 		lay += up * 1.1 * top;
 		lay += up * .8 * hair_a.w * smoothstep(.5, 1.3, tp.x) * top;
 		dir = normalize(NORMAL + lay * mix(.35, .8, long_k) * (1. - hair_b.z) * (1. - .7 * step(.5, hair_c.x)));

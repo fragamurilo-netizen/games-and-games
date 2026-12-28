@@ -96,7 +96,7 @@ static func _measured_jaw(pts: PackedVector2Array, slug: String) -> PackedVector
 	var cm := Vector2.ZERO
 	var cp := Vector2.ZERO
 	for id: int in FacePoints.I:
-		if id < 468 and int(FacePoints.I[id]) >= 18:
+		if id < 468 and int(FacePoints.I[id]) >= 28 and int(FacePoints.I[id]) < 50:
 			ids.append(id)
 	var own := func(id: int) -> Vector2:
 		var p := at[id] + off[id]
@@ -118,9 +118,13 @@ static func _measured_jaw(pts: PackedVector2Array, slug: String) -> PackedVector
 	var out := pts.duplicate()
 	for id: int in FacePoints.I:
 		var k: int = FacePoints.I[id]
-		if k < 18:
-			var a: Vector2 = own.call(id) - cm
-			out[k] = cp + Vector2(a.x * re - a.y * im, a.x * im + a.y * re) / n
+		if id >= 468 or (k >= 18 and k < 50):
+			continue
+		var a: Vector2 = own.call(id) - cm
+		var there := cp + Vector2(a.x * re - a.y * im, a.x * im + a.y * re) / n
+		# Bigode cheio engana o detector na boca: longe demais da medida, vale a medida.
+		var near := smoothstep(0.10, 0.04, there.distance_to(pts[k]) / pts[FacePoints.I[468]].distance_to(pts[FacePoints.I[473]])) if k >= 50 else 0.0
+		out[k] = there.lerp(pts[k], near)
 	return out
 
 
@@ -157,6 +161,31 @@ static func _field(flat: Image, img: Image, pts: PackedVector2Array) -> Dictiona
 				prob[o + 1] = h
 				prob[o + 3] = minf(prob[o + 3], 1.0 - h)
 			hair[at] = h
+	# Franja da cor da pele (loiro, tingido): desce da raiz enquanto parecer mais cabelo que testa.
+	var crown_c: Array[Vector3] = []
+	for at in range(0, PhotoLayers.NU * 20):
+		if hair[at] > 0.8:
+			crown_c.append(g.L[at])
+	var crown_l := 0.0
+	for c in crown_c:
+		crown_l += c.x / crown_c.size()
+	# Só para cabelo claro ou tingido. No escuro a sombra da testa e da têmpora se confunde com fio.
+	if crown_c.size() > 20 and crown_l > skin.x * 0.55 and crown_l > 28.0:
+		for i in PhotoLayers.NU:
+			var u := PhotoLayers.U0 + PhotoLayers.STEP * i
+			if absf(u) > 1.4:
+				continue
+			for j in range(10, 26):
+				var at := j * PhotoLayers.NU + i
+				if hair[at] > 0.5 or hair[at - PhotoLayers.NU] < 0.5:
+					continue
+				var c: Vector3 = g.L[at]
+				var own := INF
+				for q in range(0, crown_c.size(), maxi(1, crown_c.size() / 60)):
+					own = minf(own, (crown_c[q] - c).length())
+				var far := (c - skin).length()
+				if far > 9.0 and own < far * 0.6:
+					hair[at] = 0.9
 	return {"p": hair, "o": g.o, "ang": g.ang, "iod": g.iod, "camadas": PhotoLayers.descriptors(g.L, prob, skin)}
 
 
@@ -235,7 +264,7 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			var a := (y * W + x) * 3
 			chin_l += px[a] * 0.3 + px[a + 1] * 0.6 + px[a + 2] * 0.1
 			chin_n += 1
-	var bearded := 0.0 if female else 1.0 - (smoothstep(0.36, 0.46, chin_l / chin_n / tl) if shaven else smoothstep(0.72, 0.92, chin_l / chin_n / tl))
+	var bearded := 0.0 if female else (0.0 if shaven else 1.0 - smoothstep(0.72, 0.92, chin_l / chin_n / tl))
 	if OS.has_environment("RIM"): print("QUEIXO ", snappedf(chin_l / chin_n / tl, 0.01), " tom ", tone)
 	# Luz larga só da pele: pelo, narina e olho não puxam a média.
 	var sum := PackedFloat32Array()
@@ -259,12 +288,16 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 		sum[i * 4 + 1] += tone.y * fill
 		sum[i * 4 + 2] += tone.z * fill
 		sum[i * 4 + 3] += fill
+	var near := _smooth(sum.duplicate(), LW, LH, 4, 1, 2)
 	sum = _smooth(sum, LW, LH, 4, 3, 3)
 	var low := PackedFloat32Array()
 	low.resize(LW * LH * 3)
 	for i in LW * LH:
 		for c in 3:
-			low[i * 3 + c] = sum[i * 4 + c] / sum[i * 4 + 3]
+			# Na bochecha e na lateral da mandíbula a sombra é estreita, ao lado do contraluz: média curta.
+			var cheek := smoothstep(0.07, 0.12, absf((i % LW + 0.5) / LW - 0.5)) * smoothstep(0.44, 0.52, (i / LW + 0.5) / LH)
+			cheek *= 1.0 - bearded * smoothstep(0.56, 0.62, (i / LW + 0.5) / LH)
+			low[i * 3 + c] = lerpf(sum[i * 4 + c] / sum[i * 4 + 3], near[i * 4 + c] / near[i * 4 + 3], cheek)
 	var wide := Image.create_from_data(LW, LH, false, Image.FORMAT_RGBF, low.to_byte_array())
 	wide.resize(W, H, Image.INTERPOLATE_BILINEAR)
 	var lo := wide.get_data().to_float32_array()
@@ -471,14 +504,20 @@ static func _hair(flat: Image, img: Image, pts: PackedVector2Array, field: Dicti
 			var take := minf(room, s[o + 3] * 4.0) / s[o + 3]
 			for c in 4:
 				acc[o + c] += maxf(0.0, s[o + c]) * take
+	# O brilho da luz de estúdio no fio não é cor: perto do branco ele volta para o tom do cabelo.
+	var base_l := maxf(0.03, mean.dot(Vector3(0.3, 0.6, 0.1)))
 	var bytes := PackedByteArray()
 	bytes.resize(HW * HH * 4)
 	for i in HW * HH:
 		var o := i * 4
 		var room := maxf(0.0, 1.0 - acc[o + 3])
 		var div := acc[o + 3] + room
+		var rgb := Vector3(acc[o] + mean.x * room, acc[o + 1] + mean.y * room, acc[o + 2] + mean.z * room) / div
+		var l := maxf(0.01, rgb.dot(Vector3(0.3, 0.6, 0.1))) / base_l
+		if l > 1.0:
+			rgb = rgb.lerp(mean * l, smoothstep(1.2, 2.4, l) * 0.7) * (1.0 + (l - 1.0) * 0.45) / l
 		for c in 3:
-			bytes[o + c] = clampi(int((acc[o + c] + mean[c] * room) / div * 255.0), 0, 255)
+			bytes[o + c] = clampi(int(rgb[c] * 255.0), 0, 255)
 		bytes[o + 3] = clampi(int(col[o + 3] * 255.0), 0, 255)
 	var tex := Image.create_from_data(HW, HH, false, Image.FORMAT_RGBA8, bytes)
 	tex.generate_mipmaps()
@@ -666,15 +705,16 @@ static func restyle(look: Dictionary, key: String, female: bool) -> Dictionary:
 		return look
 	var got := PhotoLayers.pick(p.camadas, female, look)
 	var out := look.duplicate()
-	# Crespo e cacheado armados passam do ombro na régua do comprido, mas não caem.
-	if String(got.get("nivel", "")) == "longo" and String(got.get("nivel_atual", "")) == "volume":
+	# Black power e cacho armado enchem a foto, e a régua de comprimento se perde neles.
+	if String(got.get("nivel_atual", "")) == "volume" and float(p.get("fios", 0.0)) > 0.06:
 		got.erase("hs")
 	# O retrato realista já nasceu da ficha: só o comprimento do cabelo pode divergir dela.
 	if p.has("forma"):
 		got.erase("bd")
-		var falls := float(HairShape.of(int(look.get("hs", 0))).get("back", 0.0)) >= 0.2
+		var falls := float(HairShape.of(int(look.get("hs", 0))).get("back", 0.0)) >= 0.2 or not look.has("hs")
 		if not falls or String(got.get("nivel", "")) == "longo":
 			got.erase("hs")
+	if OS.has_environment("RIM"): print("CORTE ", key, " ", look.get("hs"), " ", got)
 	for k: String in ["hs", "bd"]:
 		if got.has(k):
 			out[k] = got[k]
