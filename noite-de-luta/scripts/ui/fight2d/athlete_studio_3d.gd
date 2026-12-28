@@ -106,7 +106,8 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	b.pose_block(Body3D.B_CHEST, neck, chest)
 	var crown := Vector3(.062 + .033 * cos(phase), 1., -.031*support).normalized()
 	var ahead := (Vector3.RIGHT - crown * crown.x).normalized()
-	var head := neck + crown * (r.neck_length + .5)
+	var rest: Vector3 = b.rest_pos[Body3D.B_HEAD] - b.rest_pos[Body3D.B_CHEST]
+	var head := neck + Human3D.Cervical.studio_offset(rest,r.neck_length,chest,Basis(ahead, crown, ahead.cross(crown)))
 	b.pose_block(Body3D.B_HEAD, head, Basis(ahead, crown, ahead.cross(crown)))
 	if locks != null:
 		locks.pose(r, head, ahead, crown, 1.0, neck, hip)
@@ -176,3 +177,18 @@ static func frame(cam: Camera3D, model: Node3D, angle: float = 0.0, close: bool 
 	cam.current = true
 	var axis := Vector3(cos(angle),0,sin(angle))
 	cam.look_at_from_position(target+axis*(height*0.5/tan(deg_to_rad(cam.fov)*0.5)),target)
+
+
+## Sombra da luz principal no próprio atleta. A câmera de retrato usa
+## lente longa, por isso a distância de corte acompanha a lente e o alvo.
+static func key_light(light: DirectionalLight3D, level: int, distance: float) -> void:
+	light.light_angular_distance = 3.8
+	if level < preload("res://scripts/ui/fight2d/fight_quality.gd").HIGH:
+		return
+	light.shadow_enabled = true
+	light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	light.directional_shadow_max_distance = distance + 3.
+	light.shadow_normal_bias = .84
+	light.shadow_bias = .026
+	light.shadow_opacity = .44
+	light.shadow_blur = 1.55

@@ -55,3 +55,51 @@ static func surface(zone: String, pt: Vector2, flank: float, arc: float) -> Vect
 	var y := clampf(3.4 + pt.y*2.1,2.12,5.18)
 	var front := 1.48 + .1*smoothstep(2.25,3.50,y) - .45*smoothstep(3.81,5.1,y)
 	return Vector3(.28 + (front - .28) * cos(angle), y, flank*1.35*sin(angle))
+
+
+## Compartilha a ativação filtrada do Rig2D (inclusive sua latência na
+## volta à guarda). Poses de retrato não têm histórico: o encurtamento
+## dos segmentos ainda recruta os ventres em isometria. Valores por
+## lado anatômico, jamais por lado da câmera.
+static func recruitment(r: Rig2D, side: int, elbow: float, knee: float, reach: float, support: float, lift: float) -> Vector4:
+	if r.ko:
+		return Vector4.ZERO
+	var near := (side == 0) == (r.dir > 0.)
+	var activity := Vector4.ZERO
+	for k in 4:
+		var name: String = Rig2D.MUSCLES[2*k + (0 if near else 1)]
+		activity[k] = clampf(float(r.pose.get(name, 0.)), 0., 1.)
+	var effort := clampf(r.effort,0.,1.)
+	var tone := 1. - .31*clampf(r.winded,0.,1.)
+	var posture := Vector4(
+		elbow * (.64 + .25*effort),
+		reach * (1. - .85*elbow) * (.69 + .29*effort),
+		(.23 + .52*knee + .22*effort) * support + .52 * lift * (1. - knee),
+		knee * (.38 + .32*lift + .24*effort))
+	# Não somar duas vezes o mesmo esforço projetado em 2D e 3D.
+	return activity + (Vector4.ONE - activity) * (posture * tone)
+
+
+## Segunda camada, abaixo da pele. A massa muscular cede mais tarde,
+## desloca a vizinhança e traciona a pele na direção da luva. O cálculo
+## direto evita um estado por vértice que divergiria ao rebobinar.
+## xy = compressão ampla e compensação periférica, z = cisalhamento,
+## w = inverso da largura ao quadrado (dm). O rosto usa somente pulse.
+static func deep_pulse(zone: String, age: float, power: float, fat: float, strength: float, brace: float) -> Vector4:
+	if age <= 0. or age >= .18 or power <= 0. or zone == "head":
+		return Vector4.ZERO
+	var trunk := zone == "body"
+	var calf := zone == "calf"
+	var tone := clampf(.49*strength + .51*brace,0.,1.)
+	var free := clampf(.46 + .54*fat - .43*tone,0.,1.)
+	var mass := (.88 if calf else (1.16 if trunk else 1.)) * (.7 + .65*free)
+	var omega := (48. if calf else (39. if trunk else 44.)) / sqrt(mass)
+	var decay := 17. + 10.*tone
+	var energy := clampf(power,0.,1.35) * (1. - smoothstep(.126,.18,age))
+	var gain := (.071 if trunk else (.042 if calf else .056)) * energy * mass
+	var sink := gain * sin(omega*age) * exp(-decay*age)
+	var lag := maxf(0.,age-.009)
+	var edge := .53 * gain * sin(omega*lag) * exp(-decay*lag)
+	var shear := .76 * gain * sin(1.27*omega*age) * exp(-.84*decay*age)
+	var width := (.73 if trunk else (.46 if calf else .57)) + .22*free + .94*age
+	return Vector4(sink,edge,shear,1./(width*width))

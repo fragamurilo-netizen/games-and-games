@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 240 de 28/12/2026 — CagePulse MMA 4.14.0 (versionCode 273) — Pescoço, contato e dano progressivo
+
+[Como conferir, testes e limites](ANATOMIA_4_14_0.md). Base `27aedbb1` da 4.13.0.
+
+- Pesagem e encarada partem da posição dos olhos em relação ao peito de cada atleta. O pescoço ganhou contorno, compensação no giro e relevo em função da pose. A ficha recebeu nova transição sob a mandíbula e cache 112.
+- A ativação por membro acompanha a solução de movimento. A segunda camada da compressão muscular retorna com atraso. A exposição do olho ferido acompanha o edema, com pálpebras independentes.
+- O sangue passa ao tronco pelo contato no clinch e no chão. Os apoios transferem parte das manchas úmidas da lona. O efeito respeita a reprise e os filtros de lesões.
+- Testes de pescoço, musculatura, pálpebras, gotas e catálogo 2D e 3D sem falhas. Regras e saves preservados. Capturas em Linux, sem aparelho Android ou Windows físico.
+
 ## Rodada 239 de 28/12/2026 — CagePulse MMA 4.13.0 (versionCode 272) — Esquiva, transmissão e perfil Máximo
 
 [Controles, referências, testes e limites](TRANSMISSAO_4_13_0.md). Base `637c14d1` da 4.12.0.

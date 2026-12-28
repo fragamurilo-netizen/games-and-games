@@ -217,6 +217,88 @@ func _transfer(stage: FightStage2D) -> void:
 	check(target.wear.prints.is_empty(), "Quadro antigo sem depósito")
 
 
+func _soles(stage: FightStage2D) -> void:
+	stage.stains.clear()
+	stage._fx.clear()
+	stage._clear_supports()
+	stage._canvas_pads.resize(8)
+	stage._canvas_pads.fill(Vector2.INF)
+	stage._spot(.1,.21,499,0.,.14)
+	var center := Vector2(.1,.14)
+	stage._canvas_pad(0,center,.21)
+	stage._canvas_pad(0,center,.21)
+	check(stage.stains.size() == 1 and stage._sole_load == Vector4.ZERO, "Pé parado não multiplica o pigmento")
+	stage._canvas_pad(0,Vector2.INF,.21)
+	check(stage._sole_load.x > .5 and stage.stains[0].w < .21, "Transfere uma fração da área úmida")
+	stage._canvas_pad(4,Vector2.ONE,.21)
+	stage._canvas_pad(0,center + Vector2(.06,0.),.21)
+	check(stage.stains.size() == 1, "Sem cópia no outro atleta nem no mesmo apoio")
+	stage._canvas_pad(0,Vector2.INF,.21)
+	stage._canvas_pad(0,Vector2(.92,.27),.21,Vector2(1.,-.3))
+	stage._canvas_pad(0,Vector2.INF,.21)
+	var old := stage._frame(0.)
+	stage._canvas_pad(0,Vector2(1.7,.08),.21)
+	check(stage.stains.size() == 3 and stage.stains[1].load > stage.stains[2].load, "Marca residual menor no passo seguinte")
+	stage._apply_frame(old,{},0.,true,0.)
+	check(stage.stains.size() == 2 and stage.stains[1].sole.x < 0. and old.stains[1].sole.x > 0.,
+		"Reprise espelha o apoio sem alterar o quadro original")
+	stage._canvas_pads.resize(8)
+	stage._canvas_pads.fill(Vector2.INF)
+	stage._canvas_pad(0,Vector2(-.92,.27),.21)
+	stage._canvas_pad(0,Vector2.INF,.21)
+	check(stage._sole_load == Vector4.ZERO, "Uma impressão não gera novas impressões")
+	stage._age_floor(50.)
+	stage._canvas_pad(0,Vector2(-.1,.14),.21)
+	stage._canvas_pad(0,Vector2.INF,.21)
+	check(stage._sole_load == Vector4.ZERO, "Marca seca não transfere")
+	for mode in [1,2]:
+		stage._sole_load = Vector4.ONE
+		AppSettings.injuries = mode
+		stage._canvas_contact(.05,true)
+		check(stage._sole_load == Vector4.ZERO, "Filtro descarta o pigmento pendente")
+	AppSettings.injuries = 0
+	var opp: Rig2D = stage.rigs[1]
+	opp.wear.clear()
+	var inverse := stage._torso_volume(opp).affine_inverse()
+	var wet := stage._wet_contact(opp,inverse * Vector3(.81,.48,-.21),.16)
+	check(wet > .8 and opp.wear.prints.size() == 1 and opp.wear.prints[0].z < 0., "Projeção no lado de contato da pele")
+	var gap := stage._wet_contact(opp,inverse * Vector3(.81,.48,2.7),.16)
+	check(gap == 0. and opp.wear.prints.size() == 1, "Sem transferência no clinch afastado")
+	opp.wear.clear()
+
+
+func _threads() -> void:
+	var event := _spray()
+	var age := .017
+	var pos := FightStage2D._flight(FightStage2D._drop_velocity(event,0),age,FightStage2D._drop_drag(event.seed,0))
+	var head := Vector3(pos.x,pos.y,FightStage2D._spray_depth(event,0,pos.x,age))
+	var link := FightStage2D._film_link(event,0,age,head)
+	check(link.w > 0. and link.w <= 1., "Ponte entre gotas do mesmo jato")
+	check(FightStage2D._film_link(event,0,.18,head) == Vector4.ZERO, "Ruptura da ponte")
+	event.caught = 2
+	check(FightStage2D._film_link(event,0,age,head) == Vector4.ZERO, "Sem fio preso à gota absorvida")
+	var host := Node3D.new()
+	var effects := Effects.new()
+	effects.setup(host)
+	effects._level = 2
+	event.caught = 0
+	event.t = age
+	var events := [event]
+	events.resize(12)
+	events.fill(event)
+	effects.frame(events,[])
+	if DisplayServer.get_name() != "headless":
+		check(effects._red.visible_instance_count <= Effects.BLOOD_LIMIT, "Orçamento de gotas e filamentos")
+		effects.frame([event],[])
+		var full := effects._red.visible_instance_count
+		AppSettings.reduce_motion = true
+		effects.frame([event],[])
+		check(effects._red.visible_instance_count < full and effects._red.visible_instance_count > 0,
+			"Movimento reduzido mantém somente as trajetórias de pouso")
+		AppSettings.reduce_motion = false
+	host.free()
+
+
 func _initialize() -> void:
 	var setting := AppSettings.injuries
 	var reduce := AppSettings.reduce_motion
@@ -234,6 +316,8 @@ func _initialize() -> void:
 	_replay(stage)
 	_profiles(stage)
 	_transfer(stage)
+	_soles(stage)
+	_threads()
 	stage._drip_t[0] = 0.9
 	stage._best = {"at": 1.3}
 	stage._reel.append(stage._best)

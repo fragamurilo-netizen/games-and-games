@@ -80,8 +80,9 @@ static func _pose(b: Human3D, r: Rig2D, locks: HumanLocks, guard: bool, _corner:
 	var reach := r.thigh_length + r.shin_length
 	var hip := Vector3(0.0, 0.235 + reach * 0.916, 0.0)
 	var neck := hip + chest.y * r.torso_length
-	var head := neck + Vector3(0.22, 1, 0).normalized() * (r.neck_length + 0.5)
 	var look := Basis(Vector3.BACK, -0.17)
+	var rest: Vector3 = b.rest_pos[Body3D.B_HEAD] - b.rest_pos[Body3D.B_CHEST]
+	var head := neck + Human3D.Cervical.studio_offset(rest,r.neck_length,chest,look)
 	b.pose_block(Body3D.B_PELVIS, hip, basis)
 	b.pose_block(Body3D.B_CHEST, neck, chest)
 	b.pose_block(Body3D.B_HEAD, head, look)
@@ -142,7 +143,7 @@ func _render(w: GameWorld, f: Fighter, corner: int, guard: bool) -> void:
 	var axis := Vector3(1.0, 0.032, d * (0.20 if guard else 0.092)).normalized()
 	cam.look_at_from_position(target + axis * height * 0.545 / tan(deg_to_rad(cam.fov) * 0.5), target)
 	cam.current = true
-	_light(vp, Vector3(3.6,4.2,-1.7*d), Color("#FFF1DD"), 2.05)
+	Studio.key_light(_light(vp, Vector3(3.68,3.8,-2.29*d), Color("#FFF1DD"), 2.05),level,cam.position.distance_to(target))
 	_light(vp, Vector3(2.1,1.0,3*d), Color("#D8E6FF"), 0.48)
 	_light(vp, Vector3(-2.1,1.8,1.6*d), Color("#FF8A75") if corner==0 else Color("#82C0FF"), 2.35)
 	await RenderingServer.frame_post_draw
@@ -156,9 +157,10 @@ func _render(w: GameWorld, f: Fighter, corner: int, guard: bool) -> void:
 	vp.queue_free()
 
 
-func _light(vp: SubViewport, from: Vector3, tint: Color, power: float) -> void:
+func _light(vp: SubViewport, from: Vector3, tint: Color, power: float) -> DirectionalLight3D:
 	var light := DirectionalLight3D.new()
 	vp.add_child(light)
 	light.light_color = tint
 	light.light_energy = power
 	light.look_at_from_position(from, Vector3.ZERO)
+	return light

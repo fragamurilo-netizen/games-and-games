@@ -64,19 +64,23 @@ void fragment() {
 	at.x /= mix(1.0, build.x, neck) * mix(1.0, build.y, upper) * mix(1.0, build.z, middle);
 	float hide = 1.0;
 	float fill_neck = 0.0;
-	float span = clamp(jaw.w * build.x, 0.135, 0.24) * mix(0.934, 0.884, cervical.y);
+	float span = clamp(jaw.w * build.x, 0.135, 0.24) * mix(1.024, 0.970, cervical.y);
 	vec3 arc = p.x < 0.0 ? jaw_left : jaw_right;
 	if (jaw.x > 0.0 && p.y < 0.26) {
 		// Da mandíbula ao trapézio a nuca afunila e volta a abrir.
 		// O centro da base é o esterno e a largura decorre do porte.
 		float root = 0.018 * cervical.z + 0.008 * cervical.y
 			+ (head_turn.x * 0.054 + head_turn.y * 0.065) * sign(p.x);
-		float width = span * (1.003 - 0.081 * bell(p.y - root + 0.023, 0.072));
-		width = mix(min(arc.x * 0.96, width * 0.962), width, smoothstep(-arc.y, 0.043, p.y));
+		// A espessura se mantém entre as orelhas e a laringe.
+		// Um giro encurta o tendão oposto e deixa o mesmo lado mais aberto.
+		float pivot = head_turn.x * sign(p.x);
+		float waist = bell(p.y - root + 0.021, 0.092);
+		float width = span * (1.004 - 0.060 * waist - 0.16*pivot*waist);
+		width = mix(min(arc.x * 0.99, width * 0.976), width, smoothstep(-arc.y, 0.043, p.y));
 		float flare = max(0.0, p.y - root + 0.009);
 		// A abertura é quase vertical junto à mandíbula. No trapézio,
 		// a inclinação se aproxima da silhueta da foto sem criar bicos.
-		float room = width + flare * flare / (0.073 + 0.193 * flare);
+		float room = width + flare * flare / (0.096 + 0.166 * flare);
 		at.x = mix(p.x * jaw.w / max(width, 0.07) + jaw.z, at.x, smoothstep(0.0, 0.15, p.y));
 		// Quando a foto começa no ombro, o tecido de baixo completa
 		// o trapézio, mas sem repetir a textura do outro queixo.
@@ -87,8 +91,10 @@ void fragment() {
 		float soft_edge = 0.006 + 0.011 * smoothstep(0.0, 0.14, p.y);
 		hide = smoothstep(jaw.y - 0.03, jaw.y + 0.02, p.y);
 		hide *= 1.0 - smoothstep(room - soft_edge, room + soft_edge, ax) * (1.0 - smoothstep(0.20, 0.26, p.y));
-		fill_neck = 1.0 - smoothstep(width + 0.002, width + 0.017, ax);
-		fill_neck *= 1.0 - smoothstep(0.037, 0.093, p.y);
+		// Completar a borda até o trapézio também quando o busto da
+		// fotografia é mais estreito que a inserção gerada pela ficha.
+		fill_neck = 1.0 - smoothstep(room - 0.003, room + 0.014, ax);
+		fill_neck *= 1.0 - smoothstep(0.057, 0.116, p.y);
 	}
 	vec2 px = frame.xy + vec2(at.x * frame.w, at.y) * frame.z;
 	vec2 uv = px / sheet;
@@ -163,7 +169,7 @@ void fragment() {
 		float tension = 1.0 - 1.78 * turn;
 		float sternum = bell(tendon + 0.035, 0.15) - 0.75 * bell(tendon - 0.135, 0.19);
 		float collar = bell(tendon - 0.34 * v, 0.22) - bell(tendon - 0.34 * v - 0.21, 0.19);
-		float muscle = tension * (0.184 * sternum + 0.082 * collar) * bell(v - 0.52, 0.49);
+		float muscle = tension * (0.143 * sternum + 0.076 * collar) * bell(v - 0.52, 0.49);
 		float notch = bell(tx, 0.225) * bell(v - 1.0, 0.111);
 		float central = v - 0.455 + 0.25 * abs(throat) + head_turn.y * throat;
 		float larynx = (bell(central, 0.082) - 0.69 * bell(central - 0.133, 0.11)) * bell(throat, 0.205);
@@ -183,7 +189,15 @@ void fragment() {
 			fill = max(fill, 0.95 * center * (1.0 - smoothstep(0.105, 0.264, p.y)));
 		}
 		skin = mix(skin, pigment * volume, fill);
-		float relief = muscle + mix(0.168, 0.063, cervical.y) * larynx - 0.158 * notch + 0.111 * bone;
+		// Dois planos oblíquos sob o ângulo do maxilar, com a luz
+		// do mesmo lado do rosto. A fossa termina na curva da clavícula.
+		float key = clamp(.57 + .43*sign(p.x)*(.57*cervical.w-1.),.05,1.);
+		float side_plane = bell(tendon-.212,.247)*bell(v-.37,.44);
+		float hollow = bell(tendon-.46,.228)*bell(v-.727,.22);
+		float windpipe = bell(abs(throat)-.228,.10)*bell(v-.635,.24);
+		float relief = muscle*(.64+.48*key) + mix(.137,.051,cervical.y) * larynx;
+		relief += .126*bone - .193*notch - .091*hollow - .057*windpipe;
+		relief -= (.063+.078*(1.-key))*side_plane;
 		skin *= 1.0 + center * lean * relief;
 		// Reflexo ao longo do tendão no lado da fonte, absorção
 		// avermelhada na dobra que acompanha a cartilagem.
@@ -241,9 +255,9 @@ void fragment() {
 		float cut = p.y + arc.y * pow(clamp(ax / arc.x, 0.0, 1.0), arc.z);
 		float contact = 1.0 - smoothstep(0.007, 0.067, cut);
 		float lamp = 0.041 - 0.043 * cervical.w + 0.081 * head_turn.x;
-		float reach = 0.149 + 0.025 * cervical.x;
+		float reach = 0.155 + 0.033*cervical.x - 0.049*head_turn.y;
 		float cast = bell(p.x - lamp, span * 1.06) * (1.0 - smoothstep(0.033, reach, cut - 0.19 * p.x));
-		color *= 1.0 - vec3(0.29, 0.35, 0.37) * contact - vec3(0.249, 0.295, 0.317) * cast;
+		color *= 1.0 - vec3(.286,.334,.352) * contact - vec3(.276,.326,.354) * cast;
 	} else if (jaw.x == 0.0) {
 		vec2 d = (p - shadow.xy - vec2(0.041, 0.019)) / shadow.zw;
 		color *= 1.0 - 0.255 * exp(-dot(d, d));

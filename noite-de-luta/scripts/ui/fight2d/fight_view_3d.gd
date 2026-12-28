@@ -1217,8 +1217,6 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	f["depth"] = zoff
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
 	f["surface"] = body.surface
-	if not is_ref and not f.walking:
-		body.damage(brain._fx, brain.rigs.find(r))
 	var motion: Motion = pair.get("motion")
 	var zz := zoff + float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0))
 	if motion != null:
@@ -1895,6 +1893,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	f.frame_face = hf
 	body.pose_block(Body3D.B_HEAD, head, Basis(hf, hu, hf.cross(hu).normalized()),Vector3.ONE * head_scale)
 	body.settle(waist_pt, pair.get("head",head+hf*30.0*hr))
+	# A rigidez depende da carga deste quadro. Avaliar antes da expressão,
+	# mas após a correção dos pés e da guarda, inclusive ao rebobinar.
+	if not is_ref and not f.walking:
+		body.damage(brain._fx, brain.rigs.find(r))
 	# Expressão: esforço, dor e fôlego movem pálpebra, testa, boca e dentes.
 	var strain := clampf(.64*r.effort+.59*effort+.53*acting.x,0.,1.)
 	var recoil := clampf(maxf(r.wince,acting.w),0.,1.)

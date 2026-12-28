@@ -14,6 +14,7 @@ uniform sampler2D relief : hint_default_white, filter_linear_mipmap_anisotropic;
 uniform sampler2D ink_map : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D face_map : source_color, hint_default_transparent, filter_linear_mipmap, repeat_disable; // pele medida na foto, aberta em volta do rosto
 uniform float scanned = 0.;
+uniform vec2 neck_pose = vec2(0.); // giro lateral e flexão em relação ao tórax
 uniform vec3 scan_gain = vec3(1.);
 uniform float fine_map = 0.; // mapa na nitidez da foto: já traz fio e poro
 uniform vec4 tone : source_color = vec4(.75, .55, .43, 1.);
@@ -88,15 +89,23 @@ vec2 neck_planes(vec3 p) {
 	float front = smoothstep(.06,.59,p.x);
 	// Do manúbrio até atrás da mandíbula, o esternocleidomastoideo
 	// corre para fora e para trás. A pressão do tecido suaviza os dois feixes.
-	float track = z - .167 - .47 * (y-5.35);
-	float muscle = spot(vec2(track,y-5.82),vec2(.131,.504));
-	float hollow = spot(vec2(track-.235,y-5.613),vec2(.211,.284));
-	float larynx = spot(vec2(z,y-5.869),vec2(.125,.173));
-	float notch = spot(vec2(z,y-5.266),vec2(.158,.164));
+	// O músculo do lado oposto ao giro encurta. Sua inserção
+	// permanece no manúbrio e os dois feixes convergem no alto.
+	float taut = clamp(-sign(p.z)*neck_pose.x + .56*neck_pose.y,-.69,1.);
+	float track = z - .164 - .45 * (y-5.355);
+	float muscle = spot(vec2(track,y-5.868),vec2(.111+.012*taut,.541));
+	float fan = spot(vec2(track-.18+.14*(y-5.54),y-5.70),vec2(.097,.356));
+	float hollow = spot(vec2(track-.323,y-5.557),vec2(.193,.241));
+	float larynx = spot(vec2(z,y-5.885),vec2(.127,.137));
+	float notch = spot(vec2(z,y-5.30),vec2(.164,.157));
+	float collar = y - 5.272 - .176*z;
+	float bone = spot(vec2(z-.663,collar),vec2(.45,.080));
+	float groove_low = spot(vec2(z-.661,collar+.127),vec2(.49,.108));
 	float band = smoothstep(.07,.48,p.x) * (1.-smoothstep(.76,1.07,p.x));
 	float tone_k = (1.-.57*padding) * (.62 + .38*body_look.x);
-	float h = tone_k * (band * (.032*muscle - .023*hollow + .024*larynx*(1.-.78*lash_k))
-		- .021*front*notch);
+	float h = tone_k * (band * ((.049*muscle + .023*fan)*(1.+.66*taut)
+		- .039*hollow + .034*larynx*(1.-.72*lash_k))
+		+ front * (.023*bone - .012*groove_low - .028*notch));
 	// Abaixo da sínfise o plano da mandíbula sobe em direção à orelha.
 	float rim_y = 6.136 + .62*z*z;
 	float shade = spot(vec2(z,y-rim_y+.128),vec2(.614,.294))
@@ -107,8 +116,14 @@ vec2 neck_planes(vec3 p) {
 	// O escaneamento já traz o contorno do lábio e do mento.
 	h += ((.016*shelf - .009*groove)*smoothstep(1.21,1.45,p.x)
 		+ .022*angle*smoothstep(.47,.87,p.x)*tone_k) * (1.-scanned);
-	return vec2(h, .199*shade + .084*notch*front + .042*hollow*band);
+	float flex = clamp(neck_pose.y,-.4,.42);
+	float cast = spot(vec2(z,y-5.922+.19*flex),vec2(.57,.41)) * band;
+	float occlusion = (.205+.134*flex)*shade + (.091+.138*flex)*cast;
+	occlusion += (.124*notch + .049*groove_low)*front + .092*hollow*band;
+	return vec2(h, occlusion);
 }
+
+#include "muscle_load.gdshaderinc"
 
 void vertex() {
 	tp = CUSTOM0.xyz;
@@ -118,7 +133,11 @@ void vertex() {
 	float reach = tp.z > 0. ? press.x : press.y;
 	float load = dot(COLOR.rg,flex) + max(0.,1. - COLOR.r - COLOR.g) * reach * (1. - lash_k);
 	float drive = dot(COLOR.rg, regional.zw) + max(0., 1. - COLOR.r - COLOR.g);
-	displacement = CUSTOM0.w * load * (.36 + .64 * body_look.x) * (1. - .72 * padding) * drive;
+	float recruited = CUSTOM0.w * load;
+	if (fine_skin && tp.y > -6.88 && tp.y < 5.84) {
+		recruited += muscle_load(tp,COLOR.rg,flex);
+	}
+	displacement = recruited * (.36 + .64 * body_look.x) * (1. - .72 * padding) * drive;
 	VERTEX += NORMAL * dm * displacement;
 	if (coat > 0. && COLOR.g < .5) {
 		float neck = length(vec2((tp.x - .12) * (tp.x > .12 ? 1. : 1.3), tp.z));
@@ -141,30 +160,21 @@ void vertex() {
 		float waist_fit = 1. - smoothstep(.10,.45,abs(tp.y - trunks.x - .11));
 		VERTEX -= NORMAL * (under * .075 + band * .045 + (.072 + .092 * padding) * waist_fit) * dm;
 	}
-	pressure_depth = 0.;
-	if (abs(pressure_at.w) + abs(tissue_wave.z) > .0001) {
-		vec3 d = tp - pressure_at.xyz;
-		// A canela comprime uma faixa. Um raspão distribui menos força
-		// na direção do deslocamento e preserva os lados da marca.
-		float along = dot(d,tissue_stroke.xyz);
-		float q = max(0.,dot(d,d) - tissue_stroke.w*along*along);
-		float center = exp2(-1.55 * q * tissue_wave.y);
-		float ring = sqrt(q) - tissue_wave.w;
-		float bulge = exp2(-5. * ring * ring * tissue_wave.y);
-		// O cós e a barra limitam o retorno para fora da pele coberta.
-		float cloth = trunks.x > trunks.y ? smoothstep(trunks.y-.12,trunks.y+.22,tp.y) *
-			(1. - smoothstep(trunks.x-.12,trunks.x+.22,tp.y)) : 0.;
-		float offset = bulge * tissue_wave.z - center * pressure_at.w;
-		pressure_depth = offset - max(offset,0.) * max(cloth, top);
-		VERTEX += NORMAL * dm * pressure_depth;
-	}
+	pressure_depth = pressure_profile(tp,COLOR.rg,top);
+	VERTEX += NORMAL * dm * pressure_depth;
 	if (tp.x > .7 && tp.y > 6.4 && tp.y < 7.9 && (wet.w + face_marks.y + face_marks.z + face_marks.w) > .001) {
 		// Olho fechado pelo inchaço, maçã do rosto, nariz e lábio.
 		vec2 q = vec2(tp.z * pose.x, tp.y);
-		float s = wet.w * (.069 * spot(q - vec2(.34, 7.16), vec2(.21, .10)) + .052 * spot(q - vec2(.35, 7.43), vec2(.22, .09)));
-		float orbital = q.y - 7.083 - 1.42 * (q.x-.36) * (q.x-.36);
-		s += wet.w * (.069 * spot(vec2(q.x-.36, orbital), vec2(.24,.084))
-			- .019 * spot(vec2(q.x-.36, orbital+.10), vec2(.24,.039)));
+		// O piscar já move as bordas. O volume se concentra primeiro na
+		// pálpebra superior e desce até a maçã conforme o edema se amplia.
+		float arc = (q.x-.35) * (q.x-.35);
+		float upper = q.y - 7.374 + 1.09 * arc;
+		float orbital = q.y - 7.103 - 1.42 * arc + .032 * wet.w;
+		float s = wet.w * (.056 * spot(vec2(q.x-.35,upper), vec2(.208,.079))
+			+ .029 * spot(q - vec2(.38,7.47),vec2(.235,.072))
+			+ .054 * spot(q - vec2(.34,7.177),vec2(.225,.095)));
+		s += wet.w * wet.w * (.085 * spot(vec2(q.x-.36,orbital),vec2(.238,.094))
+			- .014 * spot(vec2(q.x-.36,orbital+.113),vec2(.246,.043)));
 		s += .083 * face_marks.y * spot(q - vec2(.52, 7.0), vec2(.24, .16));
 		s += .05 * face_marks.z * spot(q - vec2(.03, 7.04), vec2(.14, .14));
 		s += .07 * face_marks.w * spot(q - vec2(.10, 6.74), vec2(.18, .10));
@@ -537,10 +547,16 @@ void fragment() {
 	// A pressão já deslocou a malha. A derivada da mesma depressão
 	// inclina as normais para que o reflexo acompanhe a luva ou canela.
 	// Aplicar antes do sangue e da tinta, inclusive na qualidade mínima.
-	height += pressure_depth;
-	float pressed = smoothstep(.002,.074,-pressure_depth);
-	base = mix(base,vec3(dot(base,vec3(.31,.59,.10))),.17*pressed);
-	base *= 1. + .067*pressed;
+	float imprint = pressure_depth;
+	if (fine_skin && abs(pressure_at.w) + abs(tissue_wave.z) + abs(deep_wave.x) > .0001) {
+		float covered = bust_cover * smoothstep(.29, .82, tp.x) * (1. - COLOR.r)
+			* smoothstep(3.02, 3.37, tp.y) * (1. - smoothstep(4.17, 4.49, tp.y));
+		imprint = pressure_profile(tp,COLOR.rg,covered);
+	}
+	height += imprint;
+	float pressed = smoothstep(.002,.074,-imprint);
+	base = mix(base,vec3(dot(base,vec3(.31,.59,.10))),.23*pressed);
+	base *= 1. + .094*pressed;
 	float det_pos = dot(dpx,p2);
 	vec3 grad = (p2 * dFdx(height) + p1 * dFdy(height)) * dm * sign(det_pos) / max(abs(det_pos),1e-9);
 	n = normalize(n - grad * inversesqrt(1. + 4. * dot(grad,grad)));
@@ -768,9 +784,13 @@ void fragment() {
 	float fresh = 0.;
 	float congestion = 0.;
 	float lid_ridge = 0.;
+	float pool = 0.;
+	float crease = 0.;
 	vec2 incision = vec2(0.);
 
-	if (pose.w > .001 || dot(sites, vec4(1.)) > 0. || wet.z > .001) {
+	// No retrato e antes do primeiro contato, dispensar toda a leitura
+	// da órbita e das marcas do corpo. Os valores já vêm com o filtro de lesões.
+	if (wet.z + wet.w + swipe.w + dot(face_marks + sites + body_marks, vec4(1.)) > .0) {
 		if (tp.y > 6.05) {
 			float front = smoothstep(.02, .2, q.x);
 			vec2 f2 = vec2(q.z * pose.x, q.y);
@@ -786,11 +806,19 @@ void fragment() {
 				+ cheek * face_marks.y + nose * face_marks.z + lip * face_marks.w);
 			// Fenda sob o edema, faixa distendida e pequenas petéquias.
 			// O escurecimento por região continua depois do impacto.
-			float lid = f2.y + .099 - 2.84 * (f2.x-.18) * (f2.x-.18);
+			float lid = f2.y + .09 + .016 * wet.w - 2.84 * (f2.x-.175) * (f2.x-.175);
 			float puff = wet.w * front;
 			float trough = spot(vec2(f2.x-.18,lid+.042),vec2(.106,.014));
-			lid_ridge = puff * spot(vec2(f2.x-.18,lid),vec2(.092,.021));
-			bruise += puff * (.49 * trough + .28 * orbital + .11 * cheek);
+			float roof = f2.y - .05 + 2.18 * (f2.x-.175) * (f2.x-.175);
+			float upper_lid = spot(vec2(f2.x-.17,roof),vec2(.113,.043));
+			float lower_lid = spot(vec2(f2.x-.18,lid),vec2(.112,.035));
+			lid_ridge = puff * (.64 * lower_lid + .55 * upper_lid);
+			crease = puff * (trough + .62 * spot(vec2(f2.x-.17,roof-.041),vec2(.095,.012)));
+			// O sangue sob a pele primeiro marca o ponto do golpe e se
+			// espalha abaixo do olho. Usar a maturação gravada por região.
+			pool = front * (.61 * face_marks.x + .39 * wet.w) *
+				(.72 * orbital + .55 * lower_lid + .85 * upper_lid + .58 * trough);
+			bruise += puff * (.36 * trough + .20 * orbital + .16 * cheek + .65 * upper_lid);
 			swell_tint = front * orbital * max(face_marks.x, wet.w);
 			congestion = front * dot(mature, vec4(orbital + .81 * brow + .52 * trough, cheek, nose, lip));
 			if (fine_skin && bruise > .001 && grain > .01) {
@@ -920,7 +948,10 @@ void fragment() {
 			thin = max(thin, (1.-smoothstep(1.,1.76,patch))*mass*fleck);
 		}
 	}
-	float mottled = clamp((bruise + .27 * congestion) * (.57 + .60 * hn(tp * 7.) + .33 * hn(tp * 18.)), 0., 1.);
+	// O modo reduzido preserva a posição e o relevo da lesão. A
+	// saturação de um hematoma não deve parecer um novo sangramento.
+	float bruise_level = tp.y > 6.05 ? mix(.35,1.,smoothstep(.3,1.,pose.w)) : 1.;
+	float mottled = clamp(bruise_level * (bruise + .27 * congestion) * (.57 + .60 * hn(tp * 7.) + .33 * hn(tp * 18.)), 0., 1.);
 	vec3 flush = base * vec3(1.04, .50, .47) + vec3(.012, .001, .003);
 	vec3 plum = base * vec3(.49, .31, .40) + vec3(.023, .006, .021);
 	float hurt = clamp(pose.w, 0., 1.);
@@ -932,7 +963,15 @@ void fragment() {
 	vec3 cyanosis = base * vec3(.29, .20, .37) + vec3(.013,.005,.019);
 	plum = mix(plum,cyanosis,smoothstep(.1,.87,congestion));
 	base = mix(base, mix(flush, plum, deep), .88 * smoothstep(.0, .79, mottled));
-	base = mix(base, tone.rgb * vec3(1.08,.83,.84), .31 * lid_ridge + .34 * incision.x);
+	if (pool > .001) {
+		float speck = hn(tp * vec3(11.,23.,15.) + skin_phase * 31.);
+		float deep_pool = smoothstep(.08,.96,bruise_level * (pool * (.74 + .56 * speck) + .13 * congestion));
+		vec3 underlying = tone.rgb * mix(vec3(.47,.25,.37),vec3(.19,.12,.29),
+			smoothstep(.06,.81,congestion + .26 * deep_pool));
+		base = mix(base,underlying,.65 * deep_pool);
+		base *= 1. - .24 * crease;
+	}
+	base = mix(base, tone.rgb * vec3(1.01,.87,.86), .14 * lid_ridge + .28 * incision.x);
 	base = mix(base, base * vec3(1.10, .60, .56) + vec3(.010, 0., 0.), fresh_red * .80 * hurt);
 	base = mix(base, tone.rgb * 1.12, pale * .35 * hurt);
 	base *= mix(vec3(1.), vec3(1.08, .80, .76), pose.z * .7);
@@ -1020,9 +1059,13 @@ void fragment() {
 	float liquid = max(bead, max(fresh*stain, .52 * lid_ridge * damp_k));
 	rough = mix(rough, .25, liquid);
 	moisture = max(sheen,liquid) * (1. - max(hair,beard)*.85);
+	// A crosta não devolve o brilho do suor. A película nova
+	// ainda reflete a luz do teto nas margens do corte.
+	rough = mix(rough, .65 - .28 * fresh, incision.y);
+	moisture *= 1. - (.83 - .42 * fresh) * incision.y;
 	// Menisco do sangue fresco e brilho da gota. Derivadas fora dos ramos
 	// de ferimento evitam emendas nas quádruplas de pixels da GPU.
-	float liquid_h = (1.57 * fresh * stain + 1.11 * incision.x - 1.69 * incision.y + 2.37 * lid_ridge) * near - (fine_skin ? wrinkle * .96 : 0.);
+	float liquid_h = (1.07 * fresh * stain + .89 * incision.x - 1.27 * incision.y + 2.04 * lid_ridge - 1.02 * crease) * near - (fine_skin ? wrinkle * .96 : 0.);
 	vec3 slope = (p2 * dFdx(liquid_h) + p1 * dFdy(liquid_h)) / max(abs(dot(dpx, p2)), 1e-9);
 	n = normalize(n - slope * .0032 * dm * sign(dot(dpx, p2)));
 	// Se a curvatura ocupar menos de um pixel, espalhar o reflexo.

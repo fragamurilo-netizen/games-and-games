@@ -25,6 +25,8 @@ const HINGES := ["elbow_l", "elbow_r", "knee_l", "knee_r", "radius_l", "radius_r
 static var _skin_bones := PackedInt32Array()
 static var _skin_weights := PackedFloat32Array()
 static var _hinge_lock := Mutex.new()
+const Cervical := preload("res://scripts/ui/fight2d/cervical_3d.gd")
+const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
 const EXPR := ["blink", "open", "grit", "frown", "slit", "smile"]
 
 ## Decímetros do modelo para unidades da luta, já com a altura do atleta.
@@ -33,6 +35,8 @@ var rig: Rig2D
 var _padding := 0.0
 var _wave := Vector4.ZERO
 var _stroke := Vector4.ZERO
+var _deep_wave := Vector4.ZERO
+var _brace := Vector4.ZERO
 var head_mesh: MeshInstance3D
 var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
@@ -101,6 +105,7 @@ func _make(r: Rig2D, parent: Node) -> void:
 	if r.outfit in ["", "walk"]:
 		HumanShape.sculpt(r, d, p)
 		HumanFit.body(r, d, p, j)
+		Cervical.sculpt(r,d,p,not measured.is_empty())
 	_place(r, d, p, j)
 	shape_pos = p
 	shape_joints = j
@@ -573,6 +578,9 @@ func _shapes(d: HumanData, key: String, ns: PackedVector3Array) -> Array:
 	var out := []
 	var zero := PackedVector3Array()
 	zero.resize(n)
+	# Separar os dois lados do piscar já esculpido. Os cílios seguem a
+	# pálpebra, inclusive nas cópias de um vértice criadas pela costura UV.
+	var other := zero.duplicate()
 	for name: String in EXPR:
 		var dv := zero.duplicate()
 		var e := d.delta("e:" + name)
@@ -580,9 +588,14 @@ func _shapes(d: HumanData, key: String, ns: PackedVector3Array) -> Array:
 		var off: PackedVector3Array = e[1]
 		for i in ids.size():
 			if where.has(ids[i]):
+				var opposite := name == "blink" and d.pos[ids[i]].z < 0.0
 				for k: int in where[ids[i]]:
-					dv[k] = off[i] * unit
+					if opposite:
+						other[k] = off[i] * unit
+					else:
+						dv[k] = off[i] * unit
 		out.append([dv, same, null])
+	out.append([other, same, null])
 	return out
 
 
@@ -668,6 +681,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	face.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
 	for name: String in EXPR:
 		face.add_blend_shape(name)
+	face.add_blend_shape("blink_negative_z")
 	var mouth := _bite(d, p)
 	var scalp := _surface(d, "head", mouth, ns)
 	face.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, scalp, _shapes(d, "head", ns), {}, FMT)
@@ -790,12 +804,21 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 		section += Vector3(.82,0.,1.) * reserve * belly
 		_world[b] = Transform3D(Basis(qp.slerp(qc, k)).scaled_local(section), pos)
 		_bone(b, pos, _world[b].basis)
-	var np := at(B_CHEST, rest_pos[B_NECK]).lerp(at(B_HEAD, rest_pos[B_NECK]), 0.5)
-	_world[B_NECK] = Transform3D(Basis(qc.slerp(qh, 0.5)), np)
-	_bone(B_NECK, np, _world[B_NECK].basis)
+	var link: float = rest_pos[B_HEAD].distance_to(rest_pos[B_CHEST])
+	var pivot: Vector3 = rest_pos[B_NECK]
+	var cervical := Cervical.settle(qc,qh,at(B_CHEST,pivot),at(B_HEAD,pivot),link)
+	_world[B_NECK] = cervical
+	_bone(B_NECK,cervical.origin,cervical.basis)
+	var looking := (qc.inverse() * qh) * Vector3.RIGHT
+	surface.set_shader_parameter("neck_pose",Vector2(looking.z,-looking.y))
 	var bend := Vector4.ZERO
 	var press := Vector2.ZERO
 	var chest := tc.basis.orthonormalized()
+	var pelvis := tp.basis.orthonormalized()
+	var turn := chest.z.dot(pelvis.x)
+	var shortening := smoothstep(.005,.17,braced + .24*maxf(0.,chest.y.dot(pelvis.x)))
+	var stamina := 0. if rig.ko else 1. - .31*clampf(rig.winded,0.,1.)
+	var distal := Vector4.ZERO
 	for s in 2:
 		_settle_arm(s, qc)
 		_settle_foot(s)
@@ -807,6 +830,23 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 		press[s] = smoothstep(0.02, 0.98, humerus.x) * (0.69 + 0.31 * smoothstep(-0.87, 0.05, humerus.y))
 		bend[s] = _bend(arm)
 		bend[s + 2] = _bend(leg)
+		# Avaliar após a correção da planta e da mão. Uma perna
+		# recolhida para chutar não sustenta o peso do tronco.
+		var foot_points: Array = _limb.get(leg + 2, [])
+		var heel: Vector3 = foot_points[0] if not foot_points.is_empty() else Vector3.UP * H
+		var toe: Vector3 = foot_points[1] if not foot_points.is_empty() else heel
+		var planted := 1. - smoothstep(.042,.245,minf(heel.y,toe.y)/H)
+		var push := smoothstep(.01,.31,(heel.y-toe.y)/H)
+		var thigh := (_world[leg] as Transform3D).basis.y.normalized()
+		var lift := smoothstep(-.92,.21,thigh.dot(pelvis.y))
+		var active := Tissue.recruitment(rig,s,bend[s],bend[s+2],press[s],planted,lift)
+		surface.set_shader_parameter("muscle_l" if s == 0 else "muscle_r",active)
+		var grip := 1. - float(_hand[s][1])
+		distal[s] = stamina*grip*(.22 + .46*maxf(active.x, active.y)) + .30*active.x
+		distal[s+2] = stamina*planted*(.29 + .47*push + .21*active.z) + .21*active.w
+		_brace[s] = stamina*clampf(.43*rig.effort + .56*shortening
+			+ .62*maxf(0.,turn if s == 0 else -turn) + .39*active.y,0.,1.)
+		_brace[s+2] = maxf(active.z, maxf(active.w,distal[s+2]))
 		_hinge(B_ELBOW + s, arm, arm + 1)
 		_hinge(B_KNEE + s, leg, leg + 1)
 		_hinge(B_ROTATION + s, arm + 1, B_FTW + s)
@@ -818,6 +858,8 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 		skel.set_bone_pose_rotation(eb, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, pitch))
 	surface.set_shader_parameter("contraction", bend)
 	surface.set_shader_parameter("press", press)
+	surface.set_shader_parameter("distal_load",distal)
+	surface.set_shader_parameter("core_load",Vector2(_brace.x,_brace.y))
 
 
 ## A pose já passou pela captura e pelo contato. Usa o ângulo final dos
@@ -965,8 +1007,14 @@ func _settle_foot(s: int) -> void:
 
 ## Pesos: olho fechado, boca aberta, dentes cerrados, testa franzida, olhos apertados, sorriso.
 func mood(blink: float, open: float, grit: float, frown: float, slit: float, smile: float) -> void:
-	var v := [blink, open, grit, frown, slit, smile]
-	for i in EXPR.size():
+	# O olho ferido fecha gradualmente. Piscar usa apenas a abertura
+	# que ainda resta. Sem relógio próprio, a reprise recompõe o mesmo olhar.
+	var puff := Effects.edema(rig)
+	var shut := puff * (.11 + .83 * puff) * (1.0 - .29 * clampf(slit, 0., 1.))
+	var injured := lerpf(shut, 1.0, clampf(blink, 0., 1.))
+	var v := [injured if rig.dir > 0. else blink, open, grit, frown, slit, smile,
+			blink if rig.dir > 0. else injured]
+	for i in v.size():
 		head_mesh.set_blend_shape_value(i, clampf(float(v[i]), 0.0, 1.0))
 
 
@@ -987,13 +1035,13 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 
 ## Leva para a pele o estado do quadro: marcas, cortes, sangue, suor e a compressão do último golpe.
 func damage(events: Array, index: int) -> void:
-	const Effects := preload("res://scripts/ui/fight2d/arena_effects_3d.gd")
 	Effects.skin(surface, rig)
 	eye_mat.set_shader_parameter("state", Vector4(rig.winded, Effects.edema(rig), rig.flash * AppSettings.damage_scale(), rig.dir))
 	var press_at := _press_point(events, index)
 	surface.set_shader_parameter("pressure_at", press_at)
 	surface.set_shader_parameter("tissue_wave", _wave)
 	surface.set_shader_parameter("tissue_stroke", _stroke)
+	surface.set_shader_parameter("deep_wave",_deep_wave)
 	_wear()
 
 
@@ -1057,6 +1105,7 @@ func _wear() -> void:
 func _press_point(events: Array, index: int) -> Vector4:
 	_wave = Vector4.ZERO
 	_stroke = Vector4.ZERO
+	_deep_wave = Vector4.ZERO
 	if index < 0 or AppSettings.reduce_motion:
 		return Vector4.ZERO
 	var d := HumanData.get_one()
@@ -1098,5 +1147,8 @@ func _press_point(events: Array, index: int) -> Vector4:
 		pulse.y /= stamp.w*stamp.w
 		pulse.w *= stamp.w
 		_wave = pulse
+		var loaded := _brace[(0 if spot.z > 0. else 1) + (0 if zone == "body" else 2)]
+		_deep_wave = Tissue.deep_pulse(zone,hit.t,hit.pw*stamp.x,_padding,
+			float(rig.face.get("muscle",.5)),loaded)
 		return Vector4(spot.x,spot.y,spot.z,pulse.x)
 	return Vector4.ZERO

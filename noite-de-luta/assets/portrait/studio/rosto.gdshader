@@ -501,11 +501,16 @@ void fragment() {
 		vec2 pad = vec2((dx - 0.002) / (0.081 + 0.014 * mentum.x), (uv.y - 0.707) / 0.046);
 		float volume = exp(-dot(pad, pad)) * (0.61 + 0.18 * mentum.y);
 		float a = abs(dx - 0.002);
-		float slope = uv.y - 0.758 + a * a * (1.95 + 11.0 * a * a);
+		// Curva da mandíbula entre o mento e o masseter. A linha de
+		// mudança de plano varia com a largura e projeção do queixo.
+		float slope = uv.y - .758 - .004*mentum.y
+			+ a*a*(1.95 - .27*mentum.x + 11.*a*a);
 		jaw_turn = smoothstep(-0.046, 0.025, slope) * (1.0 - smoothstep(0.19, 0.227, a)) * bare_chin;
 		fold = spot(vec2(dx, uv.y - 0.662 + 1.5 * dx * dx), vec2(0.061, 0.011)) * bare_chin;
 		dimple = mentum.z * spot(vec2(dx - 0.003, uv.y - 0.722), vec2(0.011, 0.015)) * bare_chin;
-		n.xy += pad * volume * bare_chin + jaw_turn * vec2(dx * 1.35, 0.36 + 0.056 * mentum.w);
+		float rim = spot(vec2(a-.123,slope+.047), vec2(.064,.031)) * bare_chin;
+		n.xy += pad * volume * bare_chin + jaw_turn * vec2(dx*1.46, .416 + .057*mentum.w);
+		n.xy += vec2(.126*sign(dx),-.076)*rim;
 	}
 	n.z = sqrt(max(0.05, 1.0 - dot(n.xy, n.xy)));
 	// O vetor gira com a cabeça, mas a luz fica fixa no estúdio.

@@ -57,7 +57,7 @@ func _render(w: GameWorld, f: Fighter, side: int, gaze: float) -> void:
 	vp.add_child(cam)
 	var env := ArenaLight.environment(level, Color("#8FB4E8"), Color("#C8CCD2"))
 	env.ambient_light_energy = 0.23
-	env.tonemap_exposure = 1.25
+	env.tonemap_exposure = 1.18
 	env.glow_enabled = false
 	cam.environment = env
 	var d := 1.0 if side == 0 else -1.0
@@ -65,9 +65,9 @@ func _render(w: GameWorld, f: Fighter, side: int, gaze: float) -> void:
 	# Enquadrar a cabeça e o peito mantendo a margem acima do cabelo.
 	cam.position.y += 0.05
 	cam.fov = 9.3
-	_light(vp, Vector3(2.9,3.45,-0.8*d), Color("#FFF3E8"), 1.94)
-	_light(vp, Vector3(0.1,1.0,3*d), Color("#D1E7FF"), 0.45)
-	_light(vp, Vector3(-3,1.4,0.8*d), Color("#FF6C5E") if side == 0 else Color("#61A4FF"), 2.04)
+	Studio.key_light(_light(vp, Vector3(3.2,3.38,.32*d), Color("#FFF3E8"), 1.72),level,cam.position.length())
+	_light(vp, Vector3(.9,.62,3*d), Color("#D1E7FF"), 0.418)
+	_light(vp, Vector3(-3,1.68,0.12*d), Color("#FF6C5E") if side == 0 else Color("#61A4FF"), 1.98)
 	await RenderingServer.frame_post_draw
 	if not is_instance_valid(vp) or not is_inside_tree():
 		return
@@ -79,9 +79,10 @@ func _render(w: GameWorld, f: Fighter, side: int, gaze: float) -> void:
 	vp.queue_free()
 
 
-func _light(vp: SubViewport, from: Vector3, tint: Color, power: float) -> void:
+func _light(vp: SubViewport, from: Vector3, tint: Color, power: float) -> DirectionalLight3D:
 	var light := DirectionalLight3D.new()
 	vp.add_child(light)
 	light.light_color = tint
 	light.light_energy = power
 	light.look_at_from_position(from, Vector3.ZERO)
+	return light

@@ -48,7 +48,15 @@ void fragment() {
 	vec3 c = mix(iris, white, smoothstep(.402 - aa, .402 + aa, r));
 	c = mix(vec3(.003, .004, .007), c, smoothstep(.158 - aa, .158 + aa, r + .016 * state.z));
 	float lid_shadow = smoothstep(-.015, .079, d.y + d.z*d.z*1.17);
-	c *= 1. - .51 * lid_shadow;
+	// O carúnculo aparece só no canto medial. A película lacrimal
+	// segue a curva da pálpebra inferior, afinando nos cantos.
+	float canthus = smoothstep(.092,.143,-d.z*s);
+	c = mix(c, vec3(.42,.153,.122),canthus * .71);
+	float lid_y = d.y + .032 - d.z*d.z*1.68;
+	float film_width = max(.0047,pixel*.64);
+	float film = (1.-smoothstep(.0,film_width,abs(lid_y))) * (.0047/film_width);
+	film *= (1.-corner) * (1.-.5*lid_shadow);
+	c *= 1. - .44 * lid_shadow;
 	c *= 1. - .19 * (1.-smoothstep(.0,.09,abs(d.y+.09))) * corner;
 	// A superfície curva da córnea devolve o painel do teto. O reflexo
 	// se desloca com a vista e nunca é pintado sobre a pálpebra.
@@ -56,13 +64,17 @@ void fragment() {
 	vec2 tilt = axis.xy - vec2(-.255, .352);
 	float key = 1. - smoothstep(.045, .137, length(tilt * vec2(.92, 1.36)));
 	// Reflexo menor da fileira de luzes à frente do atleta.
-	vec2 centre = vec2(.016, .012) + VIEW.xy * .031;
+	vec2 centre = vec2(.018, .020) + VIEW.xy * .031;
 	float radius = length((d.zy - centre) * vec2(.91, 1.49));
-	float panel = (1. - smoothstep(.003, .013 + pixel*.32, radius)) * min(1.,.014/max(pixel,.001));
+	float panel = (1. - smoothstep(.004, .015 + pixel*.43, radius)) * min(1.,.019/max(pixel,.001));
 	float fill = 1. - smoothstep(.02, .073, length(axis.xy - vec2(.28, .29)));
-	EMISSION = vec3(.89,.95,1.) * ((.45 * key + .18 * fill) * max(axis.z, .0) + .94 * panel) * (1. - .72*lid_shadow)
-		+ .149 * c * (1. - corner);
-	ALBEDO = c;
-	ROUGHNESS = .19;
-	SPECULAR = .37;
+	// A pálpebra edemaciada intercepta o painel antes de cobrir
+	// totalmente a íris. Não deixar um risco luminoso no olho fechado.
+	float shade = smoothstep(.63,.983,hurt);
+	vec3 wet = vec3(.89,.95,1.) * ((.45 * key + .18 * fill) * max(axis.z, .0) + 1.15 * panel) * (1. - .72*lid_shadow)
+		+ .18 * c * (1. - corner) + vec3(.073,.082,.09)*film;
+	EMISSION = wet*(1.-.97*shade);
+	ALBEDO = c*(1.-.63*shade);
+	ROUGHNESS = .19 - .073*film + .33*shade;
+	SPECULAR = .37*(1.-.92*shade);
 }

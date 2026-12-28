@@ -102,7 +102,12 @@ func setup(parent: Node) -> void:
 	liquid.vertex_color_use_as_albedo = true
 	liquid.roughness = 0.23
 	liquid.metallic_specular = 0.37
-	_red = _batch(parent,bead,liquid,BLOOD_LIMIT)
+	var drop := bead
+	if _level >= Quality.HIGH:
+		drop = bead.duplicate() as SphereMesh
+		drop.radial_segments = 13
+		drop.rings = 6
+	_red = _batch(parent,drop,liquid,BLOOD_LIMIT)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
 	var stain := ShaderMaterial.new()
@@ -163,6 +168,41 @@ func _blood(e: Dictionary, index: int) -> int:
 		var ink := Color("#BC1420").lerp(Color("#760610"), mass)
 		_bead(_red,index,head,back,width,ink)
 		index += 1
+	return index
+
+
+## Somente as vagas que sobraram após o voo e os rebotes. A película e
+## a névoa se desfazem no ar, sem produzir eventos nem pingos extras.
+func _fine_blood(e: Dictionary, index: int) -> int:
+	var origin := Vector3(float(e.x),float(e.y),0.)
+	for i in FightStage2D._drop_count(e):
+		if index >= BLOOD_LIMIT:
+			break
+		var t := float(e.t) - FightStage2D._drop_delay(e,i)
+		if t <= .0 or t >= .196 or int(e.get("caught",0)) & (1 << i):
+			continue
+		var v := FightStage2D._drop_velocity(e,i)
+		var drag := FightStage2D._drop_drag(int(e.seed),i)
+		var p := FightStage2D._flight(v,t,drag)
+		if p.y >= origin.y:
+			continue
+		var width := (.015 + .027 * (1.9-drag)/1.12) * (.76 + float(e.pw) * .44) * DROP_SIZE
+		if i % 2 == 0 and t < .09:
+			var pos := Vector3(p.x,p.y,FightStage2D._spray_depth(e,i,p.x,t))
+			var link := FightStage2D._film_link(e,i,float(e.t),pos)
+			if link.w > .06:
+				var end := origin + Vector3(link.x,-link.y,-link.z)
+				var start := origin + Vector3(pos.x,-pos.y,-pos.z)
+				_bead(_red,index,start,end,width*.32*link.w,Color("#8C0B15"))
+				index += 1
+		if index >= BLOOD_LIMIT:
+			break
+		var fine := FightStage2D._fine_drop(e,i,t,v,drag)
+		if fine.w > .02:
+			var sat := origin + Vector3(fine.x,-fine.y,-fine.z)
+			var tail := sat.lerp(origin,.051)
+			_bead(_red,index,sat,tail,width*.36*sqrt(fine.w),Color("#B61320"))
+			index += 1
 	return index
 
 
@@ -252,6 +292,15 @@ func _marks(stains: Array) -> void:
 		var pool := bool(m.get("pool",false))
 		var width := float(m.w) * (4.12 if pool else 3.95) * MARK_SIZE * state.x
 		var center := Vector3(float(m.x),0.035,-float(m.get("depth",0.0)))
+		if m.has("sole"):
+			var foot := Vector2(m.sole)
+			var size_u := foot.length()
+			var sole := Basis(Vector3.UP,foot.angle()).scaled_local(Vector3(2.9,1.,2.6) * size_u)
+			_floor.set_instance_transform(i,Transform3D(sole,center))
+			# Alfa também codifica a lateralidade na tomada espelhada.
+			var heel := .77 if foot.x < 0. else .884
+			_floor.set_instance_color(i,Color(state.y,variation,sqrt(float(m.load)),heel))
+			continue
 		var basis := Basis(Vector3.UP,direction).scaled_local(Vector3(width * state.z,1,width / sqrt(state.z)))
 		var spot := Transform3D(basis,center)
 		var force := smoothstep(4.0,17.0,float(m.get("fall",0.0))) * smoothstep(0.021,0.073,float(m.w))
@@ -301,3 +350,9 @@ func frame(events: Array, stains: Array) -> void:
 	if _mist != null:
 		_mist.visible_instance_count = mist
 	_marks(stains)
+	if red > 0 and _level >= Quality.BALANCED and not AppSettings.reduce_motion:
+		red = _red.visible_instance_count
+		for e: Dictionary in events:
+			if e.kind == "blood" and float(e.t) < .22 and float(e.pw) > .107 and red < BLOOD_LIMIT:
+				red = _fine_blood(e,red)
+		_red.visible_instance_count = red

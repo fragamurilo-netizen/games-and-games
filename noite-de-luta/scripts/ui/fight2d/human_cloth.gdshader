@@ -254,7 +254,10 @@ void vertex() {
 				* smoothstep(.04,.72,around.x);
 			if (fight_kit && !boxing_kit) {
 				// A malha comprime o tórax e encontra a pele no ombro.
-				push = .023 - .006 * smoothstep(.74,.92,-cc.y);
+				// A alça assenta no trapézio. Reduzir o afastamento
+				// junto à nuca impede que a costura flutue no perfil.
+				float shoulder = smoothstep(.78,.91,-cc.y) * (1.-smoothstep(.03,.60,around.x));
+				push = .023 - .006 * smoothstep(.74,.92,-cc.y) - .010 * shoulder;
 			}
 			push += .051 * cup;
 		}
@@ -502,9 +505,13 @@ void fragment() {
 					rim = min(gap,border*.24) - .011 * (1. - smoothstep(.0,.029,abs(gap-border*.24)));
 					// Nas costas as alças se encontram entre as escápulas.
 					float back = smoothstep(.10,.61,-around.x);
-					float shoulder = .54 + .57 * smoothstep(.79,.94,y);
+					float shoulder = .54 + .57 * smoothstep(.77,.926,y);
 					float bridge = shoulder + 1.31 * (1. - smoothstep(.56,.806,y));
-					rim = mix(rim,max(y-.98,(z-bridge)*.22),back);
+					// No topo a costura segue a mesma faixa do painel
+					// da frente. Abaixo, abre espaço entre as escápulas.
+					float cap = smoothstep(.881,.98,y);
+					float rear = mix(max(y-.98,(z-bridge)*.22),border*.24,cap);
+					rim = mix(rim,rear,back);
 					if (y < .475 || rim > 0. || COLOR.b < .824) discard;
 					stitch = max(lockstitch(rim + .014, yarn.x * 22. + yarn.y * 19., .0037),
 						lockstitch(y - .486, yarn.x * 23., .0033));

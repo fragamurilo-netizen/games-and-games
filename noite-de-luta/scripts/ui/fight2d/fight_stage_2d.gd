@@ -1519,6 +1519,10 @@ var stains: Array = []
 ## Dois pés e dois apoios no solo por atleta. Só amostra quando há
 ## líquido móvel na lona, independentemente da câmera e da taxa de desenho.
 var _canvas_pads := PackedVector2Array()
+# Quatro pés independentes. Só o apoio no chão e a tinta que ainda
+# não passou à lona são transitórios. As marcas viajam na gravação.
+var _sole_load := Vector4.ZERO
+var _sole_origin := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var _canvas_step := 0.0
 ## Replay do nocaute: últimos quadros gravados e o replay em andamento.
 var _hist: Array = []
@@ -1730,8 +1734,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	# Uma nova dupla pode aproveitar o palco. Nem o piso, nem o replay, nem
 	# a fração de uma gota pertencem à próxima luta.
 	stains.clear()
-	_canvas_pads.clear()
-	_canvas_step = 0.
+	_clear_supports()
 	_drip_t.fill(0.0)
 	_fx.clear()
 	_trail.clear()
@@ -3448,7 +3451,7 @@ func _drag_canvas(start: Vector2, stop: Vector2, radius: float) -> void:
 		return
 	for m: Dictionary in stains:
 		var size_u := float(m.w)
-		if size_u < .022 or absf(float(m.x) - stop.x) > size_u + radius + .8:
+		if m.has("sole") or size_u < .022 or absf(float(m.x) - stop.x) > size_u + radius + .8:
 			continue
 		var age := float(m.get("age", 0.))
 		var wet := 1. - smoothstep(.16, 2.8 + 54. * size_u, age)
@@ -3471,17 +3474,78 @@ func _drag_canvas(start: Vector2, stop: Vector2, radius: float) -> void:
 			m["pull"] = extension
 
 
-func _canvas_pad(slot: int, point: Vector2, radius: float) -> void:
+func _clear_supports() -> void:
+	_canvas_pads.clear()
+	_canvas_step = 0.
+	_sole_load = Vector4.ZERO
+
+
+## Só ao tirar o pé. O pigmento móvel é proporcional à área úmida
+## de contato e sai da marca original. Uma impressão não se reproduz.
+func _lift_sole(foot: int, point: Vector2, radius: float) -> void:
+	for m: Dictionary in stains:
+		if m.has("sole") or float(m.w) < .022:
+			continue
+		var size_u := float(m.w)
+		var center := Vector2(m.x, m.depth)
+		var pull: Vector2 = m.get("pull", Vector2.ZERO)
+		var u := clampf((point-center).dot(pull) / maxf(.0001, pull.length_squared()), 0., 1.)
+		var reach := radius + size_u
+		var distance_sq := point.distance_squared_to(center + u * pull)
+		if distance_sq >= reach * reach:
+			continue
+		var wet := 1. - smoothstep(.16, 2.8 + 54. * size_u, float(m.get("age",0.)))
+		var lifted := float(m.get("lifted",0.))
+		var pickup := (1. - smoothstep(0.,reach*reach,distance_sq)) * wet * (.29 - lifted) * (1. - .67*u)
+		if pickup < .012:
+			continue
+		# A carga máxima corresponde a uma fração de uma poça de raio .20.
+		var area := size_u * size_u
+		var taken := minf(area * pickup, (1. - _sole_load[foot]) * .010)
+		_sole_load[foot] += taken * 100.
+		_sole_origin[foot] = point
+		m["lifted"] = lifted + taken / area
+		m["w"] = sqrt(area - taken)
+		if _sole_load[foot] >= .999:
+			break
+
+
+func _plant_sole(foot: int, point: Vector2, radius: float, axis: Vector2) -> void:
+	var pigment := _sole_load[foot]
+	if pigment < .09 or point.distance_squared_to(_sole_origin[foot]) < 2.25 * radius * radius:
+		return
+	var sd := 453 + 17 * foot + absi(roundi(point.x * 617. + point.y * 383.))
+	_spot(point.x, .078 * sqrt(pigment), sd, 0., point.y)
+	var mark: Dictionary = stains.back()
+	mark["sole"] = axis.normalized() * radius
+	mark["load"] = pigment
+	_sole_load[foot] *= .37
+	_sole_origin[foot] = point
+
+
+func _canvas_pad(slot: int, point: Vector2, radius: float, axis := Vector2.RIGHT) -> void:
 	var prev := _canvas_pads[slot]
 	if prev.is_finite() and point.is_finite():
 		_drag_canvas(prev, point, radius)
+	elif slot % 4 < 2:
+		var foot := 2 * (slot >> 2) + slot % 4
+		if prev.is_finite():
+			_lift_sole(foot,prev,radius)
+		elif point.is_finite():
+			_plant_sole(foot,point,radius,axis)
 	_canvas_pads[slot] = point
 
 
 func _canvas_contact(delta: float, mobile: bool) -> void:
-	if not mobile or _between or _ended or AppSettings.injuries != 0 or delta > .14 or not replay.is_empty():
-		_canvas_pads.clear()
-		_canvas_step = 0.
+	if _between or _ended or AppSettings.injuries != 0 or delta > .14 or not replay.is_empty():
+		_clear_supports()
+		return
+	if _sole_load != Vector4.ZERO:
+		_sole_load *= exp(-.63 * delta)
+		if _sole_load.length_squared() < .008:
+			_sole_load = Vector4.ZERO
+	if not mobile and _sole_load == Vector4.ZERO:
+		_clear_supports()
 		return
 	_canvas_step += delta
 	if _canvas_step < .033:
@@ -3503,7 +3567,8 @@ func _canvas_contact(delta: float, mobile: bool) -> void:
 			if r.plant and r._fbase_ok and r.grounded() and float(r._free_w[ld]) < .4 and maxf(ankle.y, toe.y) >= -.13 * unit:
 				var pressure := clampf(.48 + (toe.y - ankle.y) / unit, .13, .91)
 				contact = Vector2(lerpf(ankle.x, toe.x, pressure), -float(r.feet_depth[ld]))
-			_canvas_pad(4 * i + k, contact, .211 * unit)
+			var axis := Vector2(toe.x - ankle.x, (-.13 if k == 0 else .13) * unit)
+			_canvas_pad(4 * i + k, contact, .211 * unit, axis)
 		# A nuca e o ombro arrastam a poça apenas com o corpo apoiado.
 		for k in 2:
 			var axis: Vector2 = j.head if k == 0 else j.sh
@@ -3559,6 +3624,20 @@ func _advance_fx_clock(delta: float, mirror := false, mc := 0.) -> void:
 			_land(f,0,old,bodies)
 
 
+## A mesma elipse que intercepta o voo mede o contato direto. Na
+## passagem de guarda ou no clinch a mancha acompanha a face encostada,
+## e não aparece no peito quando as duas cabeças estão afastadas.
+func _wet_contact(target: Rig2D, tip: Vector3, amount: float) -> float:
+	var skin := _torso_volume(target) * tip
+	var contact := 1. - smoothstep(1.,1.68,skin.length())
+	if contact <= .001:
+		return 0.
+	var taken := amount * contact
+	target.wear.deposit(Vector3(skin.x,skin.y * 1.18,skin.z),taken)
+	target.smear = minf(1.,target.smear + taken * .27)
+	return contact
+
+
 ## Sangue que não vem do golpe: pinga do queixo de quem sangra em pé e empoça embaixo da cabeça
 ## de quem sangra no chão; quem está por cima suja o peito e as luvas no sangue do outro.
 func _bleed_fx(delta: float) -> void:
@@ -3604,14 +3683,17 @@ func _bleed_fx(delta: float) -> void:
 		_drip_t[i] = maxf(0.0, float(_drip_t[i]) - limit)
 		var j := r.joints(0.0, 0.0, 1.0)
 		var chin := _skin_frame(r, j, "head") * (r.blood_tip(local, channel) * Rig2D.R_HEAD)
+		var depth := -float(r.pose.get("orbit",0.))
+		var lift := float(r.pose.get("zz",0.)) * .35 * (1. + depth / _lens_distance)
+		var tip := Vector3(chin.x,chin.y + lift,depth)
 		if ground and int(st.get("top", -1)) != i:
-			_pool(chin.x, 0.02 + 0.03 * r.bleed, -float(r.pose.get("orbit", 0.0)))
 			var tp := int(st.get("top", -1))
+			var touch := 0.
 			if tp >= 0 and tp != i:
 				var top_r: Rig2D = rigs[tp]
-				top_r.smear = minf(1.0, top_r.smear + 0.06 * r.bleed)
-				top_r.wear.deposit(Vector3(1.,.42,-.29),.18 * r.bleed)
-				top_r.glove_blood = minf(0.85, top_r.glove_blood + 0.03 * r.bleed)
+				touch = _wet_contact(top_r,tip,.18 * flow)
+				top_r.glove_blood = minf(.85,top_r.glove_blood + .03 * flow * touch)
+			_pool(chin.x,(.02 + .03 * flow) * (1. - .31 * touch),depth)
 		else:
 			var drift := clampf(float(_vel[i]) * 0.72 + float(_push_v[i]) * 0.32 + _rng.randf_range(-0.13, 0.13), -2.1, 2.1)
 			_fx.append({"t": 0.0, "kind": "drip", "vx": drift, "vy": 0.18 + flow * 0.57,
@@ -3619,9 +3701,8 @@ func _bleed_fx(delta: float) -> void:
 			_liquid_origin(r, _fx.back())
 			if String(st.get("pos", "")) == "clinch":
 				# Testa com testa no clinch: o sangue passa para o ombro e o peito do outro.
-				var other: Rig2D = rigs[1 - i]
-				other.smear = minf(1.0, other.smear + 0.03 * r.bleed)
-				other.wear.deposit(Vector3(.7,.74,.69),.12 * r.bleed)
+				var touch := _wet_contact(rigs[1-i],tip,.12 * flow)
+				_fx.back()["pw"] = flow * (1. - .32 * touch)
 
 
 ## Poça embaixo de quem sangra no chão: cresce no mesmo lugar em vez de virar um monte de pingos.
@@ -3636,6 +3717,7 @@ func _pool(x: float, add: float, depth: float = 0.0) -> void:
 			# O líquido aumenta a área, não o diâmetro em proporção direta.
 			stn["w"] = minf(0.56, sqrt(float(stn.w) * float(stn.w) + 0.27 * add))
 			stn["age"] = 0.0
+			stn.erase("lifted")
 			return
 	_spot(x, 0.09, 31 + absi(roundi(x * 199.0 + depth * 131.0)), 0.0, depth)
 	stains.back()["pool"] = true
@@ -3928,8 +4010,7 @@ func _start_replay(frames: Array, wins: Array, extra: Dictionary = {}) -> void:
 ## câmera fecha na segunda vez. O melhor momento do round passa uma vez só, no intervalo.
 func _restore_damage(frame: Dictionary) -> void:
 	stains = (frame["stains"] as Array).duplicate(true)
-	_canvas_pads.clear()
-	_canvas_step = 0.
+	_clear_supports()
 	for i in 2:
 		var state: Array = frame["damage"][i]
 		var r: Rig2D = rigs[i]
@@ -4132,6 +4213,8 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 			stn["x"] = 2.0 * mc - float(stn["x"])
 			stn["yaw"] = -float(stn.get("yaw", 0.0))
 			stn["speed"] = -float(stn.get("speed", 0.0))
+			if stn.has("sole"):
+				stn["sole"] = Vector2(-1.,1.) * Vector2(stn.sole)
 			if stn.has("pull"):
 				stn["pull"] = Vector2(-1.,1.) * Vector2(stn.pull)
 
@@ -12904,26 +12987,34 @@ func _blot(center: Vector2, ax: Vector2, ay: Vector2, col: Color, step: int = 1)
 
 ## A borda absorvida se espalha pelos fios. Contorno e reflexos ficam
 ## presos à poça. Todos os triângulos fazem parte do mesmo lote do piso.
-func _pool_on_canvas(p: Vector2, sw: float, ratio: float, seed_v: int, wet: float, stain: Color) -> void:
+func _ink_on_canvas(p: Vector2, axis: Vector2, across: Vector2, sd: int, wet: float, stain: Color, pool: bool) -> void:
 	var first := _stain_pts.size()
-	var axis := Vector2(sw * 1.12, 0.0)
-	var across := Vector2(0.0, sw * ratio)
-	var count := 12 if sw < 9.0 else 24
+	var count := 32 if pool else 14
 	_stain_pts.append(p)
-	_stain_cols.append(Color(stain.darkened(0.38), 0.77 + 0.20 * wet))
+	_stain_cols.append(Color(stain.darkened(.38 if pool else .2),.77 + .2 * wet))
 	for i in count:
 		var theta := float(i) * TAU / float(count)
-		var edge := axis * cos(theta) + across * sin(theta)
-		edge *= 0.86 + 0.27 * _hash01(seed_v, i) + 0.09 * sin(theta * 3.0 + seed_v)
+		var u := cos(theta)
+		var edge := axis * u + across * sin(theta)
+		if not pool:
+			edge += axis * (.34 * pow(maxf(0.,u), 6.))
+		var irregular := _hash01(sd,i)
+		edge *= .9 + .19 * irregular + .052 * sin(theta * 3. + sd)
 		_stain_pts.append(p + edge)
-		_stain_pts.append(p + edge * (1.18 + 0.18 * _hash01(seed_v + 1, i)))
-		_stain_cols.append(stain)
-		_stain_cols.append(Color(stain, 0.0))
+		_stain_pts.append(p + edge * (1.06 + .16 * _hash01(sd + 1,i)))
+		var rim := stain.darkened(.15 * irregular + .18 * (1. - wet))
+		_stain_cols.append(rim)
+		_stain_cols.append(Color(rim,0.))
 		var a := first + 1 + 2 * i
 		var b := first + 1 + 2 * ((i + 1) % count)
-		_stain_idx.append_array(PackedInt32Array([first, a, b, a, a+1, b, b, a+1, b+1]))
-	if wet > 0.06:
-		_blot(p - axis * 0.25 - across * 0.29, axis * 0.21, across * 0.09, Color(1.0, 0.75, 0.7, 0.19 * wet))
+		_stain_idx.append_array(PackedInt32Array([first,a,b,a,a+1,b,b,a+1,b+1]))
+	if pool:
+		for i in 18:
+			var theta := i * 2.4
+			var point := p + (axis * cos(theta) + across * sin(theta)) * (1. + .18 * _hash01(sd,i))
+			_blot(point,axis*.05,across*.063,Color(stain,.39),3)
+		if wet > .06:
+			_blot(p - axis * .25 - across * .29,axis * .17,across * .043,Color(1.,.75,.7,.19 * wet))
 
 
 ## Filetes paralelos com espessura e término diferentes, no mesmo
@@ -12940,6 +13031,27 @@ func _wipe_canvas(from: Vector2, path: Vector2, cross_axis: Vector2, sd: int, ti
 		var dye := Color(tint, tint.a * (.44 + .39 * _hash01(sd, i + 4)))
 		_blot(from + axis + track, axis, width, dye)
 		_blot(from + track + 2.14 * axis, axis * .092, width * .71, Color(dye,dye.a * .61),3)
+
+
+## O antepé transfere mais tinta que os dedos. A mesma geometria local
+## é usada em stain_3d. As pequenas falhas seguem a trama do tecido.
+func _sole_on_canvas(at: Vector2, along: Vector2, side: Vector2, stain: Color, sd: int, pigment: float) -> void:
+	var strength := sqrt(pigment)
+	var ink := Color(stain,stain.a * .76 * strength)
+	var seed_u := roundf(_hash01(sd,69) * 255.) / 255.
+	var width := (.37 + .51 * strength)
+	var center := at + side * (.4 * seed_u - .2)
+	for k in 9:
+		var u := (k - 4.) * .21
+		var edge := sqrt(1. - u*u)
+		var offset := .09*u - .14*u*u + .14 * (_hash01(sd,24+k) - .5)
+		var pos := center + side * (u * width) + along * offset
+		var dye := Color(ink,ink.a * (.38 + .38 * _hash01(sd,13+k)))
+		_blot(pos,along * (.24 + .16 * strength) * edge,side * (.224 * width),dye)
+	for k in 5:
+		var toe := center + along * (.8 - .055 * k) + side * ((.61 - .3 * k) * width)
+		var size_u := strength * (.19 - .024 * k)
+		_blot(toe,along * size_u,side * size_u * .88,Color(ink,ink.a * (.75 - .12 * k)))
 
 
 ## Sangue na lona. A gota que caiu inclinada fica comprida e aponta para onde
@@ -12962,6 +13074,14 @@ func _draw_stains() -> void:
 		sw *= state.x
 		var wet := state.y
 		var stain := Color(0.226, 0.063, 0.054, 0.66).lerp(Color(0.48, 0.018, 0.029, 0.94), wet)
+		if stn.has("sole"):
+			var step_axis := Vector2(stn.sole).rotated(-yaw)
+			var along := floor_pt + step_axis
+			var side := floor_pt + step_axis.orthogonal() * (-1. if Vector2(stn.sole).x < 0. else 1.)
+			var forward := _proj(along.x,0.,along.y) - sp
+			var lateral := _proj(side.x,0.,side.y) - sp
+			_sole_on_canvas(sp,forward,lateral,stain,int(stn.seed),float(stn.load))
+			continue
 		if stn.has("pull"):
 			var drag := Vector2(stn.pull).rotated(-yaw)
 			var end := _proj(floor_pt.x + drag.x, 0., floor_pt.y + drag.y)
@@ -12970,7 +13090,7 @@ func _draw_stains() -> void:
 			_wipe_canvas(sp, end - sp, cross_axis, int(stn.seed), stain)
 		if bool(stn.get("pool", false)):
 			var ratio := clampf(_lens_height / (_lens_distance + plane_depth), 0.15, 0.53)
-			_pool_on_canvas(sp, sw, ratio, int(stn.get("seed", 0)), wet, stain)
+			_ink_on_canvas(sp,Vector2(sw * 1.12,0.),Vector2(0.,sw * ratio),int(stn.seed),wet,stain,true)
 			continue
 		var speed := Vector2(float(stn.get("speed", 0.0)), float(stn.get("cross", 0.0)))
 		var fall_dir := (speed.normalized() if speed.length_squared() > 0.001 else Vector2.RIGHT).rotated(-yaw)
@@ -12995,9 +13115,14 @@ func _draw_stains() -> void:
 				var speck := maxf(0.39, sw * (0.06 + 0.14 * _hash01(idx + 1, sd)))
 				_blot(where, Vector2(speck, 0), Vector2(0, speck), Color(stain, stain.a * 0.79), 3)
 			_blot(sp, axis * 1.31, across * 1.28, Color(0.34, 0.032, 0.04, 0.17))
-		_blot(sp, axis, across, stain)
+		var detailed := sw * _vzd > 4. and _quality_level >= FightQuality.BALANCED
+		if detailed:
+			_ink_on_canvas(sp,axis,across,sd,wet,stain,false)
+		else:
+			_blot(sp,axis,across,stain)
 		if sw > 1.5:
-			_blot(sp + axis * 0.72, axis * 0.58, across * 0.57, Color(stain, stain.a * 0.57))
+			if not detailed:
+				_blot(sp + axis * .72,axis * .58,across * .57,Color(stain,stain.a * .57))
 			for k in 3:
 				var offset := axis * (0.58 + 1.83 * _hash01(sd, k)) + across * (4.0 * _hash01(sd, k + 4) - 2.0)
 				offset *= state.w
@@ -15916,6 +16041,41 @@ static func _drop_delay(f: Dictionary, index: int) -> float:
 	return lag * (1.14 - 0.51 * float(f.pw))
 
 
+## Ponta e espessura do filamento entre duas gotas do próprio leque.
+## Rompe por extensão ou pela idade. Ambas as vistas usam o mesmo tempo
+## da gravação. Não cria outro impacto, sobretudo após interceptação.
+static func _film_link(f: Dictionary, i: int, age: float, head: Vector3) -> Vector4:
+	var other := i + 1
+	if i % 2 != 0 or not f.get("film",false) or other >= _drop_count(f):
+		return Vector4.ZERO
+	if int(f.get("caught",0)) & (3 << i):
+		return Vector4.ZERO
+	var since := age - _drop_delay(f,i)
+	var life := .031 + .035 * _hash01(int(f.seed),i+397)
+	if since <= 0. or since >= life:
+		return Vector4.ZERO
+	var t := maxf(0.,age - _drop_delay(f,other))
+	var pos := _flight(_drop_velocity(f,other),t,_drop_drag(int(f.seed),other))
+	if pos.y >= float(f.y):
+		return Vector4.ZERO
+	var point := Vector3(pos.x,pos.y,_spray_depth(f,other,pos.x,t))
+	var span := point.distance_to(head)
+	var thread := (1. - smoothstep(.021,.122,span)) * (1. - smoothstep(.26,1.,since/life))
+	return Vector4(point.x,point.y,point.z,thread)
+
+
+## Névoa fina que se desprende do par. O arrasto maior e a perda de
+## visibilidade são analíticos para não saltar ao retroceder a reprise.
+static func _fine_drop(f: Dictionary, i: int, t: float, v: Vector2, drag: float) -> Vector4:
+	var fine_v := v.rotated(signf(float(f.v)) * (_hash01(int(f.seed),i+351)-.5)*.36)*.75
+	var fine := _flight(fine_v,t,drag*2.41)
+	if fine.y >= float(f.y):
+		return Vector4.ZERO
+	var opacity := smoothstep(.009,.033,t)*(1. - smoothstep(.057,.196,t))
+	var depth := _spray_depth(f,i,fine.x,t*.82)
+	return Vector4(fine.x,fine.y,depth,opacity)
+
+
 ## O rastro segue o arco projetado nas duas pontas. A luminosidade muda
 ## com a rotação da gota e a cor escurece no fundo do quadro.
 func _blood_in_air(f: Dictionary, age: float, pw: float) -> void:
@@ -15947,21 +16107,28 @@ func _blood_in_air(f: Dictionary, age: float, pw: float) -> void:
 		var tint := Color(0.58, 0.017, 0.035, 0.94).lerp(Color(0.36, 0.011, 0.021, 0.81), clampf(0.31 * (z - depth), 0.0, 1.0))
 		if axis.length_squared() > 0.11 and not AppSettings.reduce_motion:
 			var stretch := axis.limit_length(5.0 * radius)
-			_ci.draw_line(q - stretch, q, Color(0.28, 0.013, 0.023, 0.53 + 0.21 * mass), radius * 1.34, true)
+			if stretch.length_squared() > radius * radius:
+				var tangent := stretch.orthogonal().normalized() * radius
+				_ci.draw_colored_polygon(PackedVector2Array([q-stretch, q-tangent*.9, q+tangent*.9]),
+					Color(.32,.013,.023,.48 + .26 * mass))
 			# A fração menor se desprende da gota ao vencer a tensão
 			# superficial. Perde velocidade primeiro, diluída no suor.
 			# Mantém os mesmos impactos na lona nos dois renderizadores.
 			if not drip and pw > 0.107 and t < 0.196 and _quality_level >= FightQuality.BALANCED:
-				var fine_v := v.rotated((_hash01(sd,i+351)-0.5)*0.28)*0.91
-				var fine := _flight(fine_v,t,drag*2.41)
-				if fine.y < origin_y:
-					var sat := _liquid_pos(f,fine.x,origin_y-fine.y,_spray_depth(f,i,fine.x,t))
-					var opacity := smoothstep(0.009,0.033,t)*(1.0-smoothstep(0.057,0.196,t))
-					_ci.draw_circle(sat,maxf(0.416/_vzd, radius*0.586),Color(0.579,0.061,0.043,0.67*opacity),true,-1.0,true)
-		_ci.draw_circle(q, radius, tint)
-		if radius * _vzd > 0.96:
-			var reflection := 0.54 + 0.24 * sin(39.0 * t + float(sd + i))
-			_ci.draw_circle(q - Vector2(0.29, 0.39) * radius, radius * 0.33, Color(1, 0.68, 0.57, reflection))
+				var link := _film_link(f,i,age,Vector3(shift.x,shift.y,z))
+				if link.w > .06:
+					var end := _liquid_pos(f,link.x,origin_y-link.y,link.z)
+					_ci.draw_line(q,end,Color(tint,.62 + .26 * link.w),radius * .57 * link.w,true)
+				var fine := _fine_drop(f,i,t,v,drag)
+				if fine.w > 0.:
+					var sat := _liquid_pos(f,fine.x,origin_y-fine.y,fine.z)
+					_ci.draw_circle(sat,maxf(.416/_vzd,radius*.38),Color(.579,.061,.043,.71*fine.w),true,-1.,true)
+		_ci.draw_circle(q, radius, tint,true,-1.,radius * _vzd > 1.7)
+		if radius * _vzd > .96:
+			var reflection := .46 + .2 * sin(39. * t + float(sd + i))
+			if radius * _vzd > 2.1:
+				_ci.draw_circle(q + Vector2(.08,.21) * radius, radius*.77, Color(.21,.005,.018,.34),true,-1.,true)
+			_ci.draw_circle(q - Vector2(.29,.39) * radius, radius*.185,Color(1,.68,.57,reflection),true,-1.,true)
 
 
 func _draw_fx(ox: float) -> void:

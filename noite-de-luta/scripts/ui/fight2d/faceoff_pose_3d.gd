@@ -14,7 +14,8 @@ static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int, elevation :
 	var chest := Basis(Vector3.UP, -lens * turn) * Basis(Vector3.RIGHT, -0.036 * lens) * Basis(Vector3.BACK, -0.04)
 	var neck := hip + chest.y * r.torso_length
 	var gaze := Basis(Vector3.UP, -lens * 0.065) * Basis(Vector3.BACK, -0.064 + 0.038 * cos(style) + elevation * .68)
-	var head := neck + gaze.y * (r.neck_length + 0.5)
+	var rest: Vector3 = b.rest_pos[Body3D.B_HEAD] - b.rest_pos[Body3D.B_CHEST]
+	var head := neck + Human3D.Cervical.studio_offset(rest,r.neck_length,chest,gaze)
 	b.pose_block(Body3D.B_PELVIS, hip, pelvis)
 	b.pose_block(Body3D.B_CHEST, neck, chest)
 	b.pose_block(Body3D.B_HEAD, head, gaze)

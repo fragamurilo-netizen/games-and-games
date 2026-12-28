@@ -23,6 +23,32 @@ void vertex() {
 	last_drop = .704 * vec2(cos(a+4.44),sin(a+4.44));
 }
 
+// A marca parcial acompanha a largura do apoio. As cristas do antepé
+// imprimem arcos com falhas. Nas pisadas seguintes só resta o centro.
+float sole_ink(vec2 uv, float coverage, float seed, float pixel, float detail) {
+	float span = .37 + .51 * coverage;
+	vec2 q = uv * vec2(1.45,1.3);
+	q.y -= .4 * seed - .2;
+	float u = q.y / span;
+	float local_x = q.x - .09 * u + .14 * u*u;
+	float noise = hash21(floor(q*38. + seed)) - .5;
+	float grain = hash21(floor(q*vec2(59.,123.) + seed)) - .5;
+	float boundary = .073 * sin(26. * u + 18. * seed) + .27 * noise * detail;
+	float pressed = length(vec2(local_x / (.24 + .16 * coverage), u)) + boundary;
+	float aa = min(1., 2. * pixel);
+	float body = 1. - smoothstep(.73-aa,1.04+aa,pressed);
+	float ridges = cos(63. * (local_x - .067 * u*u) + 12. * seed);
+	float print = body * (.74 + detail * (.17 * ridges + .42 * grain));
+	for(int i = 0; i < 5; i++) {
+		float k = float(i);
+		vec2 c = vec2(.8 - .055*k,(.61 - .3*k)*span);
+		float d = length((q-c) * vec2(1.,1.14)) - coverage * (.19 - .024*k);
+		float toe = 1. - smoothstep(-.048 - pixel,.011 + pixel,d + .15 * boundary);
+		print = max(print, toe * (.75 - .12*k + .36 * grain * detail));
+	}
+	return print * coverage;
+}
+
 void fragment() {
 	vec2 p = local;
 	float wet = state.r;
@@ -71,7 +97,12 @@ void fragment() {
 	// Pouca espessura no menisco, sem fazer a mancha parecer elevada.
 	vec2 slope = core * (.22 * fresh * smoothstep(.09,.40,d));
 	NORMAL = normalize(NORMAL + slope.x * TANGENT + slope.y * BINORMAL);
-	if (state.a > .79 && state.a < .87) {
+	if ((state.a > .76 && state.a < .79) || (state.a > .87 && state.a < .9)) {
+		vec2 foot = vec2(p.x,p.y * (state.a > .87 ? 1. : -1.));
+		opacity = sole_ink(foot,state.b,seed,px,fine);
+		glaze = wet * wet * opacity * .42;
+		color = mix(vec3(.13,.019,.012),vec3(.309,.008,.012),wet) * (.86 + .18 * threads);
+	} else if (state.a > .79 && state.a < .87) {
 		// No arrasto a sola ou o ombro distribui o filme em faixas.
 		// As fibras em relevo absorvem primeiro e a ponta se fragmenta.
 		float t = clamp(.5 + .64 * p.x,0.,1.);

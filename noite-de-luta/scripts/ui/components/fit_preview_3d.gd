@@ -53,6 +53,8 @@ func _lighting() -> void:
 		light.light_energy = panel[2]
 		light.light_color = Color(panel[1])
 		light.look_at_from_position(panel[0],Vector3.ZERO)
+		if _lamps.get_child_count() == 1:
+			Studio.key_light(light,preload("res://scripts/ui/fight2d/fight_quality.gd").current(),54.)
 
 
 func show_actor(w: GameWorld, actor: Fighter, changes: Dictionary = {}) -> void:

@@ -12161,6 +12161,24 @@ func _pressure_mark(region: int, visibility: float, face_frame: Transform2D = Tr
 	_glow(center, cross*1.249, along*1.47, Color(red, 0.57*flush + 0.24*push))
 	_glow(center, cross*0.777, along*0.763, Color(skin.lightened(0.167), 0.81*push))
 	_glow(center+cross*0.161, cross*0.863, along*0.63, Color(_bruise_color(skin,0.411),0.48*flush))
+	# Durante a compressão a borda superior projeta sombra no sulco e
+	# a inferior recolhe luz. A inversão segue o retorno da camada funda
+	# do 3D, amostrado no relógio salvo com o impacto.
+	if region != ORBIT and p.w < .18 and not AppSettings.reduce_motion and _skin_detail >= SkinQuality.BALANCED:
+		const Tissue := preload("res://scripts/ui/fight2d/tissue_response.gd")
+		const Build := preload("res://scripts/ui/fight2d/athlete_build.gd")
+		var zone: String = ["body","leg","calf"][region]
+		var pad: float = Build.profile(self).pad
+		var strength := float(face.get("muscle",.5))
+		var brace := effort if region == RIBS else float(pose.get("quad_nl",0.))
+		var shallow := Tissue.pulse(zone,p.w,p.z,pad,strength)
+		var deep := Tissue.deep_pulse(zone,p.w,p.z,pad,strength,brace)
+		var depth := clampf(7.8*(shallow.x + deep.x),-1.,1.)
+		var relief := gain*absf(depth)
+		var low := along * signf(along.y) * signf(depth)
+		var reach := .27 + 1.4*p.w
+		_glow(center - low*reach, cross*.77, along*.57, Color(skin.darkened(.62),relief*.61))
+		_glow(center + low*reach, cross*.79, along*.47, Color(skin.lightened(.31),relief*.56))
 	if _skin_detail >= SkinQuality.BALANCED and cross.length() > 6.0:
 		for j in 3:
 			var q := center + cross*(0.342*j-0.343) + along*0.377

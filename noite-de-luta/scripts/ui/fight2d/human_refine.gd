@@ -20,7 +20,8 @@ static func _middle(a: int, b: int, edges: Dictionary, rest: PackedFloat32Array)
 	var arm := z > 1.88 and z < 3.95 and y > 1.5 and y < 5.64
 	var leg := y < -2.86 and y > -7.3
 	var index := -1
-	if arm or leg:
+	var collar := z < 1.24 and y > 5.15 and y < 6.09 and maxf(rest[4*a+1], rest[4*b+1]) < 6.14
+	if arm or leg or collar:
 		var d := Vector3(rest[4*a]-rest[4*b],rest[4*a+1]-rest[4*b+1],rest[4*a+2]-rest[4*b+2])
 		if d.length_squared() > .009:
 			index = (rest.size() >> 2) + (_pairs.size() >> 1)
