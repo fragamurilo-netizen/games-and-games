@@ -8,6 +8,9 @@ uniform bool detail_fibers = false;
 uniform vec4 root_tone : source_color = vec4(.5, .34, .24, 1.);
 uniform vec4 tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 tips : source_color = vec4(.1, .07, .05, 0.);
+uniform sampler2D hair_photo : source_color, filter_linear_mipmap, repeat_disable; // cor do cabelo no retrato, vista de frente
+uniform float dyed = 0.;
+uniform vec3 photo_gain = vec3(1.);
 uniform float dm = .44;
 uniform vec3 up = vec3(0., 1., 0.);
 uniform vec3 fwd = vec3(1., 0., 0.);
@@ -107,6 +110,15 @@ void vertex() {
 }
 
 void fragment() {
+	vec3 pigment_c = tint.rgb;
+	if (dyed > .5) {
+		// De frente vale o fio do retrato; para trás só a cor larga daquela altura e daquele lado.
+		vec3 q = fiber_position;
+		vec2 uv = vec2(.5 - q.z / 3.8, (9.75 - q.y) / 4.45);
+		pigment_c = textureLod(hair_photo, uv, mix(4.2, .6, smoothstep(.2, 1., q.x))).rgb;
+		float grey = dot(pigment_c, vec3(.3, .6, .1));
+		pigment_c = mix(vec3(grey), pigment_c, mix(.45, .95, smoothstep(.006, .06, grey))) * photo_gain;
+	}
 	float cover = beard ? beard_cover(tp, COLOR.b) : hair_cover(tp, COLOR.b);
 	if (cover < .06 + fly * .57 || len < .0015 + fly * .06) discard;
 	float wave = beard ? .17 + .38 * beard_cut.z : hair_c.x;
@@ -236,19 +248,19 @@ void fragment() {
 	float body = mix(.30, 1., smoothstep(.05, .22, len));
 	// Na borda há menos fio em cima da raiz: menos sombra, e a pele aparece entre eles.
 	float rare = 1. - smoothstep(.25, .85, cover);
-	vec3 c = tint.rgb * (.80 + mix(.37, .77, body) * (mix(fine, lock, .51) - .5)) * mix(mix(.95, mix(.42, .85, rare), smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
+	vec3 c = pigment_c * (.80 + mix(.37, .77, body) * (mix(fine, lock, .51) - .5)) * mix(mix(.95, mix(.42, .85, rare), smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
 	// Fio escuro não é massa preta: alguns fios pegam a luz e aparecem um a um, mais na ponta.
 	float glint = smoothstep(.52,.88,fine) * close_k * mix(.31,1.,layer);
-	c += (vec3(.030,.027,.024) + tint.rgb * .31) * glint;
+	c += (vec3(.030,.027,.024) + pigment_c * .31) * glint;
 	// O corte da mecha sombreia a raiz, especialmente na barba longa.
 	c *= .84 + .18*smoothstep(.12,.88,layer) + .13*(lock-.5);
 	if (beard) {
-		c = mix(c, tint.rgb * (.61+.29*lock), .27);
+		c = mix(c, pigment_c * (.61+.29*lock), .27);
 		c += vec3(.021,.014,.011) * smoothstep(.39,.81,fine) * (.43 + .57 * layer);
 	}
 	float luminous = smoothstep(.58,.89,silk) * fibers * (beard ? .46 : 1.);
 	c *= 1. + .59*(silk-.5)*fibers - .175*(1.-layer);
-	c += (vec3(.021,.018,.013) + tint.rgb*.27) * luminous * (.43+.57*layer);
+	c += (vec3(.021,.018,.013) + pigment_c*.27) * luminous * (.43+.57*layer);
 	float silver = silver_ratio(tp, beard);
 	float pigment = mix(.91 * fine + .09 * lock, COLOR.r, fly);
 	if (silver > .001 && beard) {
@@ -263,7 +275,7 @@ void fragment() {
 	// pixel. Misturar com a raiz evita pontos pretos isolados na pele.
 	float skin_k = (1. - smoothstep(.15, .92, cover)) * (1. - smoothstep(.06, .24, len));
 	float fuzz = 1. - smoothstep(.079,.181,len);
-	vec3 root = mix(tint.rgb,root_tone.rgb,beard ? .019 : .05);
+	vec3 root = mix(pigment_c,root_tone.rgb,beard ? .019 : .05);
 	c = mix(c,root,fuzz * (.17 + .24*skin_k));
 	c = mix(c, root_tone.rgb, (beard ? .44 : .49) * skin_k * (.88 + .22 * thin));
 	// As costas da fita e a casca que a sustenta compartilham

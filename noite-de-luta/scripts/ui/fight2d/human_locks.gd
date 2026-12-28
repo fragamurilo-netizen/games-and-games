@@ -102,7 +102,7 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 	if int(_hs.get("dz", 0)) > 0:
 		mat.set_shader_parameter("tips", Color(_hs.get("dc", r.hair), 0.95))
 	mat.set_shader_parameter("curly", float(bool(r.hair_shape.get("curly", false))))
-	mat.set_shader_parameter("tint", HumanDress.fiber_tone(HumanDress.hair_tone(r.hair)))
+	mat.set_shader_parameter("tint", HumanDress.fiber_tone(HumanPortrait.fiber(r)))
 	mat.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

@@ -14,8 +14,11 @@ uniform vec4 hair_c = vec4(0.); // cacho, fileiras de trança, cobertura, contor
 uniform float soft_line = 0.; // 1: implantação arredondada e fina, sem entradas
 uniform vec4 tie = vec4(0.); // ponto onde o cabelo é preso e o quanto ele é puxado para lá
 uniform vec4 hair_d = vec4(8.03, 0., 0., 0.); // linha da testa, entradas, coroa rala
-uniform sampler2D fur_map : hint_default_black, filter_linear, repeat_disable; // barba (r) e cabelo (g) medidos na foto
+uniform sampler2D fur_map : hint_default_black, filter_linear_mipmap, repeat_disable; // barba (r) e cabelo (g) medidos na foto
 uniform float furred = 0.;
+uniform sampler2D hair_rim : hint_default_black, filter_linear, repeat_disable; // altura do cabelo em volta do crânio, lida no retrato
+uniform float rimmed = 0.;
+uniform float whole_fur = 0.; // a barba inteira segue o retrato, inclusive fora do rosto visto
 uniform vec4 beard_a = vec4(0.); // bochecha, costeleta, mandíbula, queixo
 uniform vec4 beard_b = vec4(0.); // bigode, mosca, pescoço, comprimento
 uniform vec4 beard_c = vec4(0.); // cobertura, falhas, contorno, desenho próprio
@@ -87,7 +90,7 @@ float hair_edge(vec3 p) {
 	if (furred > .0 && p.x > .5 && p.y > 7.3) {
 		vec2 uv = face_uv(p);
 		float mine = 1. - smoothstep(.20, .29, abs(uv.x - .5));
-		if (mine > .0) rim = mix(rim, max((texture(fur_map, uv).g - .5) * .30, (p.y - 8.10) * .8) + .04 * (hn(p * 21.) - .5), mine * furred);
+		if (mine > .0) rim = mix(rim, max((texture(fur_map, uv).g - .5) * mix(.30, .62, rimmed), (p.y - 8.10) * .8) + .04 * (hn(p * 21.) - .5), mine * furred);
 	}
 	float nape = mix(6.50, 6.98, smoothstep(-.15, .62, p.x));
 	return smin(rim, p.y - nape, .08);
@@ -140,6 +143,12 @@ float hair_length(vec3 p) {
 	// O alto cresce para cima; quase nada da altura vai para os lados.
 	float len = mix(hair_a.y, mix(hair_a.x, hair_a.y, .55 * smoothstep(.30, .62, abs(p.z))), up);
 	len *= mix(1., .55 + .9 * smoothstep(.4, 1.25, p.x), hair_a.w * up);
+	if (rimmed > .0) {
+		// O contorno do retrato vale no alto e nos lados; a nuca segue o corte.
+		float around = clamp(atan(p.z, p.y - 7.35) / 4.8 + .5, 0., 1.);
+		float mine = textureLod(hair_rim, vec2(around, .5), 0.).r * .86;
+		len = mix(len, mine, rimmed * smoothstep(6.95, 7.45, p.y));
+	}
 	if (hair_b.x > .5) len *= mix(.03, 1., smoothstep(7.25, 8.0, p.y + (hair_b.x > 2.5 ? -.12 : (hair_b.x > 1.5 ? .04 : .24))));
 	if (hair_b.z > .5) len = max(.0, mix(len, 8.55 + hair_a.x - p.y, up));
 	if (hair_b.w > .5) len *= .55 + .45 * smoothstep(.0, .12, abs(p.z - .36 - .087 * scalp_growth.x));
@@ -189,8 +198,12 @@ float beard_cover(vec3 p, float ear) {
 	k *= smoothstep(.95, 1.30, length(lip) + n * .25 + step(p.x, 1.15) * 2.);
 	if (furred > .0) {
 		vec2 uv = face_uv(p);
-		float mine = (1. - smoothstep(.17, .26, abs(uv.x - .5))) * smoothstep(6.05, 6.2, p.y) * furred;
-		k = mix(k, texture(fur_map, uv).r * step(1.02 - .5 * step(.2, z), p.x), mine);
+		// Atrás do que a foto vê, a costeleta continua com a densidade da borda.
+		float seen = 1. - smoothstep(.17, .26, abs(uv.x - .5));
+		float mine = max(seen, whole_fur) * smoothstep(6.05, 6.2, p.y) * furred;
+		float dense = textureLod(fur_map, vec2(clamp(uv.x, .30, .70), uv.y), 3.5).r;
+		k = mix(k, mix(min(k, smoothstep(.15, .5, dense)), texture(fur_map, uv).r, seen) * step(1.02 - .5 * step(.2, z), p.x), mine);
+		k *= mix(1., smoothstep(.90, 1.22, length(lip) + step(p.x, 1.15) * 2.), whole_fur);
 	}
 	k *= 1. - beard_c.y * (1. - furred) * smoothstep(.42, .7, hn(p * 4.3 + 7.));
 	return clamp(k, 0., 1.) * beard_c.x;

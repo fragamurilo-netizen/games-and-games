@@ -26,6 +26,8 @@ var r: Rig2D
 var staff: bool
 ## Pele, barba e linha do cabelo medidas na foto (`HumanScan.skin`), quando o atleta tem.
 var scan := {}
+## O retrato que o jogo mostra, lido por `HumanPortrait`: pele, cor e contorno do cabelo.
+var portrait := {}
 static var _maps := {}
 static var _ink_cache := {}
 
@@ -34,6 +36,13 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 	body = b
 	r = rig
 	staff = r.outfit in ["ref", "polo", "suit", "ring"]
+	portrait = HumanPortrait.pack(String(r.face.get("portrait_key", ""))) if not staff else {}
+	if portrait.has("mapa"):
+		scan = {"tom": _unlit(portrait.tom), "mapa": portrait.mapa, "pelo": portrait.pelo}
+		for key: String in ["barba", "cabelo"]:
+			if portrait.has(key):
+				scan[key] = fiber_unlit(portrait[key])
+		return
 	scan = HumanScan.skin(String(r.face.get("real_key", ""))).duplicate()
 	if not scan.is_empty():
 		# A foto de estúdio mostra a pele iluminada; o que vai no material é a cor sem a luz.
@@ -54,6 +63,14 @@ const GAIN := Vector3(0.80, 0.735, 0.70)
 static func _unlit(c: Color) -> Color:
 	var l := c.srgb_to_linear()
 	return Color(l.r * GAIN.x, l.g * GAIN.y, l.b * GAIN.z).linear_to_srgb()
+
+
+## O fio escuro da foto de estúdio puxa para o castanho da luz: no ginásio ele volta a ser neutro.
+static func fiber_unlit(c: Color) -> Color:
+	var l := c.srgb_to_linear()
+	var y := l.r * 0.3 + l.g * 0.6 + l.b * 0.1
+	var k := lerpf(0.45, 0.95, smoothstep(0.006, 0.06, y))
+	return Color(lerpf(y, l.r, k) * 0.86, lerpf(y, l.g, k) * 0.84, lerpf(y, l.b, k) * 0.84).linear_to_srgb()
 
 
 ## Mapa em memória, pela metade da medida nos perfis Desempenho e Equilibrado.
@@ -89,7 +106,10 @@ func skin() -> ShaderMaterial:
 			m.set_shader_parameter("face_map", scan.mapa)
 			m.set_shader_parameter("scanned", 1.0)
 			m.set_shader_parameter("scan_gain", GAIN)
-			_sharpen(m)
+			if portrait.has("mapa"):
+				m.set_shader_parameter("fine_map", 1.0)
+			else:
+				_sharpen(m)
 	# Três campos de altura em uma única leitura. O atlas de 512 já
 	# tem o tamanho do celular e é compartilhado por atletas do mesmo sexo.
 	var build := HumanShape.Build.profile(r)
@@ -215,6 +235,14 @@ func head_fields(m: ShaderMaterial) -> void:
 	if scan.has("pelo") and not r.fem:
 		m.set_shader_parameter("fur_map", scan.pelo)
 		m.set_shader_parameter("furred", 1.0)
+	if portrait.has("pelo"):
+		m.set_shader_parameter("whole_fur", 1.0)
+	if not r.bald and not body.crown.is_empty():
+		m.set_shader_parameter("hair_rim", body.crown.contorno)
+		m.set_shader_parameter("rimmed", 1.0)
+		# O retrato mostra fio onde a ficha dizia só sombra de máquina.
+		var c: Vector4 = m.get_shader_parameter("hair_c")
+		m.set_shader_parameter("hair_c", Vector4(c.x, c.y, maxf(c.z, 0.92), c.w))
 	m.set_shader_parameter("hair_tint", scan.get("cabelo", hair_tone(r.hair)))
 	m.set_shader_parameter("beard_tint", scan.get("barba", hair_tone(r.beard)))
 
@@ -278,6 +306,10 @@ func hair(beard: bool) -> ShaderMaterial:
 	m.set_shader_parameter("tint", fiber_tone(fiber))
 	var loose := not beard and int(r.hair_shape.get("bun", 0)) == HairShape.BUN_NONE
 	m.set_shader_parameter("mane", loose and float(r.hair_shape.get("back", 0.0)) >= 0.2 and not bool(r.hair_shape.get("strands", false)))
+	if not beard and portrait.has("cor_fios"):
+		m.set_shader_parameter("hair_photo", portrait.cor_fios)
+		m.set_shader_parameter("dyed", 1.0)
+		m.set_shader_parameter("photo_gain", Vector3(0.88, 0.86, 0.86))
 	if not beard:
 		var flow := int(r.hair_shape.get("flow", -1))
 		m.set_shader_parameter("comb", 1.0 if flow == 0 else (-0.6 if float(r.hair_shape.get("front", 0.0)) > 0.4 else 0.15))
@@ -289,10 +321,11 @@ func hair(beard: bool) -> ShaderMaterial:
 
 ## Camadas do cabelo ou da barba, só com os triângulos da região. Vazio quando não há fio com volume.
 func fibers(head: Array, beard: bool) -> Array:
+	var seen := not body.crown.is_empty()
 	if beard:
 		if r.beard_kind == HairShape.BD_NONE or r.beard_kind == HairShape.BD_STUBBLE:
 			return []
-	elif r.bald or r.hair_shape.is_empty() or (bool(r.hair_shape.get("buzz", false)) and float(r.hair_shape.get("op", 1.0)) < 0.5):
+	elif r.bald or r.hair_shape.is_empty() or (bool(r.hair_shape.get("buzz", false)) and float(r.hair_shape.get("op", 1.0)) < 0.5 and not seen):
 		# A máquina zero é só a sombra da raiz na pele.
 		return []
 	var c0: PackedFloat32Array = head[Mesh.ARRAY_CUSTOM0]

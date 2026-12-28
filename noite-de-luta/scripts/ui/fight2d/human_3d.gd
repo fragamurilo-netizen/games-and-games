@@ -38,6 +38,8 @@ var _stroke := Vector4.ZERO
 var _deep_wave := Vector4.ZERO
 var _brace := Vector4.ZERO
 var head_mesh: MeshInstance3D
+## Altura do crânio e contorno do cabelo lidos no retrato (`HumanPortrait.crown`).
+var crown := {}
 var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
 var sole := 0.0
@@ -99,9 +101,19 @@ func _make(r: Rig2D, parent: Node) -> void:
 		for k: String in own:
 			d.morph(p, j, k, own[k])
 		HumanFit.face_details(r, d, p, j)
-	var measured := HumanScan.offsets(String(r.face.get("real_key", "")))
+	# O retrato realista traz a forma do próprio desenho; o atleta real, a medida nas fotos.
+	var shown := HumanPortrait.pack(String(r.face.get("portrait_key", "")))
+	var measured: PackedVector3Array = shown.get("forma", PackedVector3Array())
+	if measured.is_empty():
+		measured = HumanScan.offsets(String(r.face.get("real_key", "")))
 	if not measured.is_empty():
 		HumanScan.apply(d, p, j, measured)
+		var span := HumanPortrait.spans(d, p)
+		if OS.has_environment("RIM"): print("SPAN ", span, " ", shown.get("queixo"), " ", shown.get("olho"))
+		crown = HumanPortrait.crown(shown, 0.03 if r.bald or bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * 1.15, span.y)
+		if not crown.is_empty():
+			crown.contorno = ImageTexture.create_from_image(crown.contorno)
+			HumanPortrait.fit_crown(d, p, float(crown.alto) - span.z)
 	if r.outfit in ["", "walk"]:
 		HumanShape.sculpt(r, d, p)
 		HumanFit.body(r, d, p, j)
