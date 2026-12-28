@@ -2,6 +2,7 @@ extends TextureRect
 ## Retrato frontal da pesagem. Desenha a malha de luta uma vez por troca de pose.
 ## Os dois cantos compartilham a linha do chão e a mesma escala em centímetros.
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
+const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const WIDTH := 0.56
 
 
@@ -16,6 +17,7 @@ static func mount(stage: Control, w: GameWorld, pair: Array, guard: bool) -> voi
 		portrait.name = "Pesagem" + str(i)
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.ready.connect(portrait._render.bind(w, pair[i], i, guard), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 		stage.add_child(portrait)
 		var place := func():
 			var h := minf(stage.size.y, stage.size.x * 0.49 / WIDTH)
@@ -25,7 +27,6 @@ static func mount(stage: Control, w: GameWorld, pair: Array, guard: bool) -> voi
 			portrait.position = Vector2(x - h * WIDTH * 0.5, (stage.size.y - h) * 0.966)
 		stage.resized.connect(place)
 		place.call()
-		portrait.ready.connect(portrait._render.bind(w, pair[i], i, guard), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 
 
 static func _draw_corner(stage: Control, i: int, f: Fighter, guard: bool) -> void:
@@ -114,21 +115,22 @@ func _render(w: GameWorld, f: Fighter, corner: int, guard: bool) -> void:
 		return
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
-	var h := 576 if OS.has_feature("mobile") else 850
+	var level := Quality.current()
+	var h := int([576,850,1280,2048][level])
 	vp.size = Vector2i(roundi(h * WIDTH), h)
 	vp.handle_input_locally = false
 	vp.transparent_bg = true
-	vp.msaa_3d = Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X
+	vp.msaa_3d = Quality.MSAA[level]
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
-	var rig := Studio._studio_rig(w,f)
+	var rig := Studio._studio_rig(w,f,corner)
 	var body := Node3D.new()
 	vp.add_child(body)
 	var model := Human3D.make(rig, body)
 	var height := _pose(model, rig, HumanLocks.make(rig, body), guard, corner)
 	var cam := Camera3D.new()
 	vp.add_child(cam)
-	var env := ArenaLight.environment(2, Color("#94ADD2"), Color("#C2C1CA"))
+	var env := ArenaLight.environment(level, Color("#94ADD2"), Color("#C2C1CA"))
 	env.ambient_light_energy = 0.30
 	env.tonemap_exposure = 1.28
 	env.glow_enabled = false

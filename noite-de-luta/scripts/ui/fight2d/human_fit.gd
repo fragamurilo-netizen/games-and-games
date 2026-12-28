@@ -475,9 +475,34 @@ static func face_details(r: Rig2D, d: HumanData, p: PackedVector3Array, j: Packe
 		var i := int(index.w)
 		p[i].z += index.x * k.x + index.z * k.z
 		p[i].y += index.y * k.y
+	# Medidas do retrato em repouso, convertidas para decímetros. As
+	# máscaras se sobrepõem na bochecha e se anulam antes da pálpebra.
+	var reach := clampf(float(f.get("chin_advance", 0.0)), -0.068, 0.078)
+	var shift := clampf(float(f.get("jaw_shift", 0.0)), -0.013, 0.013)
+	var jaw := 0.119 * clampf(float(f.get("masseter", 0.84)) - 0.84, -0.42, 0.58)
+	var bone := 0.42 * clampf(float(f.get("malar_width", 1.0)) - 1.0, -0.16, 0.18)
+	var lift := 0.9 * clampf(0.174 - float(f.get("malar_height", 0.174)), -0.04, 0.05)
+	var tilt := clampf(float(f.get("malar_tilt", 0.0)), -0.008, 0.008)
+	var fat := 0.086 * clampf(float(f.get("cheek_pad", 0.68)) - 0.68, -0.33, 0.84)
+	var drop := clampf(float(f.get("cheek_drop", 0.0)), -0.016, 0.053)
+	var arch := 0.081 * clampf(float(f.get("arch_relief", 0.43)) - 0.43, -0.43, 0.57)
+	var root := clampf(float(f.get("nose_root", 0.0)), -0.038, 0.038)
+	for field: Vector4 in _cheek_fields:
+		var i := int(field.w)
+		var side := signf(d.pos[i].z)
+		var cheek := bone * field.x + fat * field.y
+		p[i].x += 0.62 * cheek
+		p[i].y += (lift + side * tilt) * field.x - drop * field.y
+		p[i].z += side * (cheek + jaw * field.z)
+	for field: Vector4 in _profile_fields:
+		var i := int(field.w)
+		p[i].x += reach * field.x + arch * field.y + root * field.z
+		p[i].z += shift * field.x
 
 
 static var _detail_fields := PackedVector4Array()
+static var _cheek_fields := PackedVector4Array()
+static var _profile_fields := PackedVector4Array()
 
 
 ## Cada vértice aparece uma única vez, mesmo nas costuras UV. Referenciar o
@@ -502,5 +527,23 @@ static func _face_fields(d: HumanData) -> PackedVector4Array:
 			ear *= 1.0 - 0.40 * smoothstep(0.75, 0.84, z)
 			if nose + lip + ear > 0.0:
 				_detail_fields.append(Vector4(nose, signf(t.z) * lip, signf(t.z) * ear, i))
+			# O zigomático acompanha a borda inferior da órbita. O
+			# masseter fica mais atrás, junto ao ângulo da mandíbula.
+			var malar := exp(-Vector2((z - 0.51) / 0.209, (t.y - 7.04) / 0.154).length_squared())
+			malar *= smoothstep(0.83, 1.22, t.x) * (1.0 - smoothstep(7.09, 7.19, t.y))
+			var cheek := exp(-Vector2((z - 0.49) / 0.169, (t.y - 6.78) / 0.202).length_squared())
+			cheek *= smoothstep(0.79, 1.18, t.x) * smoothstep(0.25, 0.41, z)
+			var jaw := exp(-Vector2((t.x - 0.845) / 0.253, (t.y - 6.63) / 0.27).length_squared())
+			jaw *= smoothstep(0.36, 0.59, z) * smoothstep(0.54, 0.74, t.x)
+			if malar + cheek + jaw > 0.001:
+				_cheek_fields.append(Vector4(malar, cheek, jaw, i))
+			var chin := exp(-Vector2(z / 0.32, (t.y - 6.26) / 0.182).length_squared())
+			chin *= smoothstep(0.89, 1.29, t.x) * (1.0 - smoothstep(6.36, 6.49, t.y))
+			var brow := exp(-Vector2((z - 0.31) / 0.268, (t.y - 7.49) / 0.127).length_squared())
+			brow *= smoothstep(7.37, 7.47, t.y) * smoothstep(1.05, 1.30, t.x)
+			var root := exp(-Vector2(z / 0.113, (t.y - 7.29) / 0.198).length_squared())
+			root *= smoothstep(1.21, 1.37, t.x) * (1.0 - smoothstep(0.105, 0.163, z))
+			if chin + brow + root > 0.001:
+				_profile_fields.append(Vector4(chin, brow, root, i))
 	_lock.unlock()
 	return _detail_fields

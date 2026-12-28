@@ -8,6 +8,7 @@ uniform sampler2D stage : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec3 focus_point = vec3(0., 4., 0.);
 uniform float aperture = 1.;
+uniform bool fine_lens = false;
 varying flat float focus;
 // Um segmento da pose final, sem cópia do quadro anterior. A exposição
 // em unidades do mundo independe da resolução e da frequência da tela.
@@ -56,13 +57,20 @@ void fragment() {
 	vec3 scene = center;
 	if (blur > .025) {
 		vec2 circle = (blur * aperture * mix(.005,.013,tele)) * vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.);
-		// Oito pontos no diafragma, com o plano em foco protegido pelo
+		// Amostragem do diafragma com o plano em foco protegido pelo
 		// próprio mapa de profundidade. Conservar as luzes pequenas da torcida.
 		vec2 axis = vec2(.951057,.309017);
 		mat2 turn = mat2(vec2(.707107,.707107),vec2(-.707107,.707107));
+		// No Ultra, distribuir 16 amostras em área uniforme pelo ângulo
+		// áureo para evitar réplicas octogonais das luzes nas arquibancadas.
+		if (fine_lens) {
+			turn = mat2(vec2(-.737369,.675490),vec2(-.675490,-.737369));
+		}
 		float total = 1.;
-		for (int i=0;i<8;i++) {
-			vec2 q = SCREEN_UV + circle * axis * ((i%2 == 0) ? .51 : .94);
+		for (int i=0;i<16;i++) {
+			if (!fine_lens && i>=8) { break; }
+			float radius = fine_lens ? sqrt((float(i)+.5)/16.) : ((i%2 == 0) ? .51 : .94);
+			vec2 q = SCREEN_UV + circle * axis * radius;
 			float valid = smoothstep(3.8,9.,distance_at(q,inv_z)-focus);
 			vec3 c = textureLod(stage,q,0.).rgb;
 			float wt = valid * (1. + 2.4 * smoothstep(.38,.89,max(max(c.r,c.g),c.b)));
@@ -78,6 +86,17 @@ void fragment() {
 			+ horizon(SCREEN_UV,vec2(0.,uv_r.y),inv_z,z,r)
 			+ horizon(SCREEN_UV,uv_r*vec2(1.37,1.37),inv_z,z,1.94*r)
 			+ horizon(SCREEN_UV,uv_r*vec2(-1.37,1.37),inv_z,z,1.94*r);
+		if (fine_lens) {
+			// Segundo conjunto em meia rotação para contato oblíquo entre
+			// punho e maxilar e entre a lateral do pé e o chão.
+			vec2 a = vec2(.92388,.38268);
+			vec2 b = vec2(-a.y,a.x);
+			float soft = horizon(SCREEN_UV,uv_r*a,inv_z,z,r)
+				+ horizon(SCREEN_UV,uv_r*b,inv_z,z,r)
+				+ horizon(SCREEN_UV,uv_r*(a+b)*1.37,inv_z,z,1.94*r)
+				+ horizon(SCREEN_UV,uv_r*(a-b)*1.37,inv_z,z,1.94*r);
+			shade = .56*(shade+soft);
+		}
 		scene *= 1. - vec3(.067,.076,.081) * min(3.6,shade);
 		// A profundidade restringe a exposição ao braço ou perna em movimento.
 		// Na guarda de quem recebe e no fundo da arena a lente fica limpa.
@@ -93,8 +112,10 @@ void fragment() {
 				vec2 step_uv = shutter * min(1.,15./max(length(shutter*VIEWPORT_SIZE),1.));
 				vec3 accum = vec3(0.);
 				float total = 0.;
-				for (int i=0; i<4; i++) {
-					vec2 p = SCREEN_UV + step_uv * (.25 * float(i) - .375);
+				float tap = fine_lens ? .125 : .25;
+				for (int i=0; i<8; i++) {
+					if (!fine_lens && i>=4) { break; }
+					vec2 p = SCREEN_UV + step_uv * ((float(i)+.5)*tap-.5);
 					float w = 1. - smoothstep(.15,.62,abs(distance_at(p,inv_z)-z));
 					accum += (textureLod(stage,p,0.).rgb - center)*w;
 					total += w;

@@ -530,6 +530,19 @@ static func pose_at(ph: float, sty: Dictionary, ent: String, lt: float, gait: Di
 		p.rib += 1.6 * nod
 	else:
 		p.head -= 12.0 * nod
+	# Duas batidas no peito na chegada. A troca do último apoio
+	# precede a primeira batida, a outra mão segue em guarda.
+	if ent in ["agitado","punhos","esquiva","intimidador","ombros"] and sty.get("ritual","") != "aponta_ceu" and not AppSettings.reduce_motion:
+		var settle := smoothstep(8.45, 9.21, lt)
+		var thump := _gesture(lt, 9.24, 9.44, 9.48, 9.69) + _gesture(lt, 9.68, 9.86, 9.90, 10.16)
+		p["chest_tap"] = Vector2(settle, thump)
+		p.tw = lerpf(p.tw, 12.0 - 11.0 * thump, settle)
+		p.rib += 1.7 * settle - 1.4 * thump
+		p.na_s = lerpf(p.na_s, 33.0 - 25.0 * thump, settle)
+		p.na_e = lerpf(p.na_e, 113.0 + 27.0 * thump, settle)
+		p.fa_s = lerpf(p.fa_s, 31.0, settle)
+		p.fa_e = lerpf(p.fa_e, 113.0, settle)
+		p.head += thump * 4.0
 	var run := Run.weight(ent, lt)
 	if run > 0.0 and not gait.is_empty():
 		Run.planar(p, ph, gait, run)
@@ -792,12 +805,16 @@ func paint_back(ci: CanvasItem) -> void:
 	_barricade(ci, i, bar_top, bar_base)
 	# Chão do corredor: escuro, com o reflexo da luz do painel perto da grade.
 	if bar_base < h:
-		_vgrad(ci, bar_base, h, Color("#1C2029"), Color("#070910"))
+		_vgrad(ci, bar_base, h, Color("#333D50"), Color("#121826"))
 		_vgrad(ci, bar_base, bar_base + _Uw * 0.74, Color(_lamp, 0.22), Color(_lamp, 0.0))
 		var panel := fposmod(-_cam * _Uw, _Uw * 3.15) - _Uw * 3.15
 		while panel < w:
 			ci.draw_line(Vector2(panel, bar_base), Vector2(panel + (panel - w * 0.5) * 0.1, h), Color(0, 0, 0, 0.19), 1.5)
 			_halo(ci, Vector2(panel, bar_base), Vector2(0.9, 1.22) * _Uw, Color(_lamp, 0.17))
+			for stripe in 2:
+				var arrow := Vector2(panel + _Uw * (0.40 + stripe * 0.37),bar_base + 0.30 * _Uw)
+				var ink := _lamp.lightened(0.21 + stripe * 0.38)
+				ci.draw_polyline(PackedVector2Array([arrow - Vector2(.26,.14) * _Uw, arrow, arrow + Vector2(-.26,.14) * _Uw]), Color(ink,.69), .068 * _Uw, true)
 			panel += _Uw * 3.15
 	if st._lay_dof != null:
 		var m := st._lay_dof.material as ShaderMaterial

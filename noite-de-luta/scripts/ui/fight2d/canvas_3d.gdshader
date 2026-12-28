@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 // Lona de luta: trama do tecido, vincos da montagem, marcas de pé e manchas antigas já lavadas.
+uniform vec4 ink : source_color;
+uniform float ap = 18.;
+uniform float panels = 8.;
 uniform float detail = 1.;
 uniform float wear = .5;
 uniform float edge_span = 0.;
@@ -52,6 +55,27 @@ void fragment() {
 		float foot = 1. - smoothstep(.0,.59,rail);
 		float pillar = 1. - smoothstep(.29,1.16,post);
 		col *= (1. - .41*foot) * (1. - .39*pillar);
+	}
+	// A marca de centro acompanha o polígono da arena. As linhas
+	// passam sob os logotipos, com tinta descontínua nas emendas.
+	float rmat = ap - UV2.x;
+	float rlogo = min(5.4, ap*.284);
+	float aa = clamp(px*.43,.007,.19);
+	float paint = .69 + .26*wide - .22*grip;
+	float along = abs(UV2.y);
+	float distance_line = abs(rmat-rlogo);
+	float track = 1.-smoothstep(.034,.053+aa,distance_line);
+	float edge_line = 1.-smoothstep(.015,.027+aa,abs(rmat-rlogo-.195));
+	float halfwidth = edge_span*rlogo/ap;
+	float cap = smoothstep(.62,.85,along/max(.1,halfwidth));
+	float angle_line = abs(UV2.x-4.81);
+	float corner = smoothstep(.6,.92,along/max(.1,edge_span*rmat/ap));
+	vec3 dark_ink = vec3(.032,.046,.073);
+	vec3 brand = mix(ink.rgb, dark_ink,.37);
+	if (padded_edge && panels<=10.) {
+		col = mix(col,dark_ink,paint*(.72*track+.54*edge_line));
+		col = mix(col,brand,paint*cap*(1.-smoothstep(.105,.122+aa,distance_line)));
+		col = mix(col,brand,corner*paint*(1.-smoothstep(.079,.112+aa,angle_line)));
 	}
 	float h = 0.;
 	if (detail > .5) {

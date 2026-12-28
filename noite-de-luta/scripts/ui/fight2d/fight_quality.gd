@@ -10,8 +10,8 @@ const HIGH := 2
 const ULTRA := 3
 const MSAA := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X]
 const DENSITY := [0.74, 0.92, 1.12, 1.42]
-const MOBILE_PIXELS := [520000, 1080000, 1730000, 2440000]
-const DESKTOP_PIXELS := [900000, 1640000, 2880000, 5400000]
+const MOBILE_PIXELS := [520000, 1080000, 2880000, 8294400]
+const DESKTOP_PIXELS := [900000, 1640000, 3686400, 14745600]
 const CROWD_ROWS := [4, 6, 7, 8]
 const PHONES := [104, 260, 420, 580]
 const BANKS := [16, 32, 48, 56]
@@ -21,6 +21,7 @@ static var _detected: Dictionary[bool, int] = {}
 var level: int
 var mobile: bool
 var adaptive: bool
+var maximum: bool
 var factor := 1.0
 var _frames := 0
 var _seconds := 0.0
@@ -53,6 +54,8 @@ static func resolve(requested: int = AUTO, handheld: bool = OS.has_feature("mobi
 
 static func _level(requested: int, handheld: bool, profile: int) -> int:
 	match profile:
+		Profile.MAXIMUM:
+			return ULTRA
 		Profile.DETAIL:
 			return BALANCED if handheld else ULTRA
 		Profile.SPEED:
@@ -67,7 +70,8 @@ static func current() -> int:
 func _init(requested: int = AUTO, handheld: bool = OS.has_feature("mobile"), profile: int = Profile.AUTO) -> void:
 	level = _level(requested, handheld, profile)
 	mobile = handheld
-	adaptive = requested == AUTO or profile != Profile.AUTO
+	maximum = profile == Profile.MAXIMUM
+	adaptive = not maximum and (requested == AUTO or profile != Profile.AUTO)
 
 
 ## O sincronismo vertical pode limitar um PC de 120 FPS a um monitor de 60 Hz.
@@ -85,8 +89,10 @@ func resolution(logical: Vector2, scale: Vector2) -> Vector2i:
 	if physical.x < 1.0 or physical.y < 1.0:
 		return Vector2i(2, 2)
 	var budget := float(MOBILE_PIXELS[level] if mobile else DESKTOP_PIXELS[level])
-	var max_side := 3072.0 if mobile else 4096.0
-	var ratio := minf(DENSITY[level], sqrt(budget / (physical.x * physical.y)))
+	# No Máximo, duas amostras por eixo antes da redução ao tamanho
+	# da janela. 1080p usa 3840 × 2160 nas duas plataformas.
+	var max_side := 4096.0 if mobile else 6144.0
+	var ratio := minf(2.0 if maximum else DENSITY[level], sqrt(budget / (physical.x * physical.y)))
 	ratio = minf(ratio, max_side / maxf(physical.x, physical.y)) * factor
 	return Vector2i((physical * ratio).round()).maxi(2)
 

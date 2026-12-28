@@ -9,11 +9,7 @@ static func build(w: GameWorld, f: Fighter, parent: Node, side: int = -1, gaze :
 	var root := Node3D.new()
 	root.name = "Pesagem"
 	parent.add_child(root)
-	var rig := _studio_rig(w, f)
-	if side in [0, 1]:
-		rig.corner = UIColors.CORNER_RED if side == 0 else UIColors.CORNER_BLUE
-		if rig.boxing:
-			rig.equip_boxer(f, side == 1)
+	var rig := _studio_rig(w, f, side)
 	var body := Human3D.make(rig, root)
 	var locks := HumanLocks.make(rig, root)
 	if side in [0, 1]:
@@ -145,12 +141,17 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	return head.y
 
 
-static func _studio_rig(w: GameWorld, f: Fighter) -> Rig2D:
+static func _studio_rig(w: GameWorld, f: Fighter, side: int = -1) -> Rig2D:
 	var world := w if w != null else GameWorld.new()
 	# Em pose estática, RealPhotos.model_look já mescla os controles
 	# editados, as referências locais e o genoma do corpo da ficha.
 	var r := Rig2D.from_fighter(world, f, 1.0, true)
 	r.height_k = 1.0
+	# Na pesagem, guarda e encarada, a fita segue o mesmo canto da luta.
+	if side in [0, 1]:
+		r.corner = UIColors.CORNER_RED if side == 0 else UIColors.CORNER_BLUE
+		if r.boxing:
+			r.equip_boxer(f, side == 1)
 	return r
 
 

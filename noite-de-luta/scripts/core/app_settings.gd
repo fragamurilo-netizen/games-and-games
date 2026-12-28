@@ -46,7 +46,7 @@ static var perf_panel: bool = false
 static var cinema: bool = true
 ## Os perfis substituem temporariamente a qualidade e o teto manuais.
 ## As duas plataformas mantêm escolhas independentes se settings.cfg for copiado.
-enum GraphicsProfile { AUTO, DETAIL, SPEED }
+enum GraphicsProfile { AUTO, DETAIL, SPEED, MAXIMUM }
 static var pc_profile := GraphicsProfile.AUTO
 static var mobile_profile := GraphicsProfile.AUTO
 static var fight_quality: int = -1 # automático, desempenho, equilibrado, alto, ultra
@@ -75,6 +75,8 @@ static func graphics_profile(handheld: bool = OS.has_feature("mobile")) -> Graph
 
 static func frame_limit(handheld: bool, automatic_pc: int = 0) -> int:
 	match graphics_profile(handheld):
+		GraphicsProfile.MAXIMUM:
+			return 60
 		GraphicsProfile.DETAIL:
 			return 30 if handheld else 60
 		GraphicsProfile.SPEED:

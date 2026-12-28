@@ -1298,6 +1298,9 @@ var _yield: Array = [HitReaction.new(), HitReaction.new()]
 var _fall := {}
 ## O árbitro ajoelhado ao lado de quem caiu (0 em pé, 1 ajoelhado).
 var _ref_kneel := 0.0
+# Pressão observada e alvo horizontal, nas mesmas unidades da lona.
+var _ref_alert := Vector2.ZERO
+var _ref_speed := 0.0
 ## Cena do fim que o motor mandou: golpes que ainda entram antes de o árbitro chegar, se quem
 ## venceu já sai andando e como a finalização acabou ("tap" bateu, "sleep" apagou, "break" lesão).
 var _follow := 0
@@ -3847,6 +3850,7 @@ func motion_cue() -> Dictionary:
 func _frame(dt: float) -> Dictionary:
 	var fr := {"hands": [], "azimuth": _azimuth, "dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
 	fr["fans"] = Vector2(_rt, _fan_energy)
+	fr["official"] = _ref_alert
 	fr["net"] = [_net_left, _net_right, _net_y]
 	fr["motion"] = motion_cue()
 	# O jogador pode trocar de base e de atleta no próprio round.
@@ -3983,6 +3987,10 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	_replay_lens_key.clear()
 	var fans: Vector2 = fr.get("fans", Vector2(float(fr.get("at", 0.0)), 0.0))
 	_replay_fans = fans.lerp(nxt.get("fans", fans), f)
+	var focus: Vector2 = fr.get("official",Vector2.ZERO)
+	_ref_alert = focus.lerp(nxt.get("official",focus),f)
+	if mirror:
+		_ref_alert.y = mc*2.-_ref_alert.y
 	if not spatial_view and not boxing:
 		var clock := float(fr.get("pose_clock_2d",fr.get("at",0.0)))
 		_pose_clock_2d = lerpf(clock, float(nxt.get("pose_clock_2d",clock)), f)
@@ -4257,6 +4265,45 @@ func ref_hands_apart() -> bool:
 
 ## Acompanha a dupla pelo lado com mais espaço; separa o clinch, aponta no knockdown, entra para
 ## parar a luta e levanta a mão do vencedor.
+## O juiz reage à ação que já chegou ao palco. Não antecipa acertos
+## no início da animação e nunca altera o resultado de uma interrupção.
+func _read_official(dt: float, mid: float, pos: String) -> void:
+	if _between or _ended or _intro_p()>=0.0 or boxing:
+		_ref_alert = Vector2(0.,mid)
+		return
+	var type := String(_act.get("type",""))
+	var b: Dictionary = _act.get("b",{})
+	var watch := .29 if pos=="clinch" else (.44 if pos=="chao" else 0.)
+	var target := mid
+	if pos=="chao" and int(st.get("top",-1)) in [0,1]:
+		var bottom: Rig2D = rigs[1-int(st.top)]
+		target = bottom.px
+		if type in ["fin","aperta","pega_pescoco"]:
+			watch = .99
+		elif type=="gnp":
+			watch = .72
+	elif type=="clinch" and st.get("cage",false):
+		watch = .55
+	if type in ["golpe","gnp"] and _act.get("hit",false) and b.get("hit",false):
+		var hurt: Rig2D = rigs[1-int(_act.side)]
+		target = hurt.px
+		var load := smoothstep(.16,.85,float(b.get("dmg",0.)))
+		watch = maxf(watch,load*(.91 if b.get("z","head")=="head" else .52))
+	elif type in ["kd","balanca","aviso"]:
+		watch = 1.
+		if int(_act.get("side",-1)) in [0,1]:
+			target = rigs[1-int(_act.side)].px
+	if rock.size()==2:
+		for i in 2:
+			var threat := smoothstep(.03,.66,float(rock[i]))
+			if threat>watch:
+				watch = threat
+				target = rigs[i].px
+	var rising := watch>_ref_alert.x
+	_ref_alert.x = lerpf(_ref_alert.x,watch,1.-exp(-dt*(10. if rising else 1.57)))
+	_ref_alert.y = lerpf(_ref_alert.y,target,1.-exp(-dt*(8.6 if rising else 2.9)))
+
+
 func _animate_ref(dt: float) -> void:
 	var r0: Rig2D = rigs[0]
 	var r1: Rig2D = rigs[1]
@@ -4274,6 +4321,8 @@ func _animate_ref(dt: float) -> void:
 		_ref_lane = -_ref_lane
 	var off := (half + 3.8) * _ref_lane
 	var pos := String(st.get("pos", "solto"))
+	_read_official(dt,mid,pos)
+	var attention := _ref_alert.x
 	var p := _relaxed(ref)
 	# Mãos soltas na altura do cinto, cotovelos junto do corpo: com os antebraços estendidos para a
 	# frente o tempo todo ele parecia pedir a separação a cada segundo.
@@ -4432,11 +4481,19 @@ func _animate_ref(dt: float) -> void:
 			tx = rb.px - sd * 4.8
 		# Agachado com as mãos nos joelhos, a cabeça erguida olhando a luta; quando a briga esquenta
 		# (golpe por cima, finalização), a mão de cá sai do joelho, aberta, pronta para entrar.
-		var ready := 1.0 if type in ["gnp", "fin", "aperta"] else 0.0
+		var ready := smoothstep(.41,.92,attention)
+		# Sai da linha do quadril e acompanha o rosto ou a mão livre.
+		tx -= signf(tx-rb.px)*ready*.87
 		p.merge({"crouch": 0.9, "torso": 50.0, "head": -30.0, "na_s": lerpf(4.0, 58.0, ready), "na_e": lerpf(4.0, 34.0, ready), "fa_s": 0.0, "fa_e": 6.0}, true)
 	elif pos == "clinch":
 		# Perto o bastante para separar, mas um passo longe: antes ficava colado nas costas de um deles.
 		tx = mid + signf(off) * (half + 3.2)
+		p.merge({"crouch": .28+.32*attention,"torso": 14.+15.*attention,"head":-7.,
+			"tw":16.*_ref_lane,"na_s":20.+18.*attention,"na_e":45.,"fa_e":57.},true)
+	elif not boxing:
+		# Ameaça real abre a linha de visão, sem perseguir cada finta.
+		tx += clampf(_ref_alert.y-mid,-1.8,1.8)*attention*.74
+		tx -= _ref_lane*(1.42*attention+.48*float(st.get("cage",false)))
 	tx = clampf(tx, -bounds + 1.0, bounds - 1.0)
 	var dirt := signf(mid - ref.px)
 	if _intro_p() >= 0.0 and _intro_p() < 0.44:
@@ -4474,6 +4531,20 @@ func _animate_ref(dt: float) -> void:
 		p["spine"] = 2.7 + 4.1 * watch
 		p["head"] = 2.0 + 5.0 * sin(_rt * 1.73 + ref.staff_phase) - move * 4.0 - 6.4 * watch
 		p["crouch"] += 0.08 * absf(move) + 0.096 * watch
+	if ref_free() and not boxing:
+		var bias := clampf((_ref_alert.y-mid)*ref.dir,-1.7,1.7)
+		p["tw"] = float(p.get("tw",0.))+7.8*bias
+		if pos=="solto":
+			p["crouch"] += .28*attention
+			p["torso"] += 13.*attention
+			p["head"] -= 7.8*attention
+			p["na_s"] += 27.*attention
+			p["na_e"] += 12.*attention
+			p["fa_s"] += 14.*attention
+		elif pos=="chao":
+			p["head"] += attention*9.
+			p["tw"] += _ref_lane*12.
+		ref.gesture = maxf(ref.gesture,.71*attention)
 	ref.pose = Rig2D.blend(ref.pose, p, 1.0 - exp(-8.0 * dt))
 	# Ajoelhado, o pé de trás deita com a canela na lona (o pé plantado puxaria a perna para cima).
 	var kneel_on := _ref_kneel < 0.3
@@ -4483,7 +4554,13 @@ func _animate_ref(dt: float) -> void:
 			ref.reset_feet()
 	# Corre, mas não mais rápido que um homem correndo (antes o lerp atravessava a lona num salto).
 	var stepx := (tx - ref.px) * (1.0 - exp(-(4.0 if _ended else 2.2) * dt))
-	ref.px += clampf(stepx, -7.5 * dt, 7.5 * dt)
+	if ref_free() and not boxing and dt>0.:
+		var speed := clampf(stepx/dt,-7.5,7.5)
+		_ref_speed = move_toward(_ref_speed,speed,(22.+19.*attention)*dt)
+		ref.px = clampf(ref.px + _ref_speed*dt,-bounds+1.,bounds-1.)
+	else:
+		_ref_speed = 0.
+		ref.px += clampf(stepx, -7.5 * dt, 7.5 * dt)
 	ref.step_feet(dt)
 	if _winner >= 0 and _ann > 1.5 and _ann < 4.56 and _iv == null:
 		# Resolve a pegada depois da passada, já na profundidade em que o
@@ -6210,6 +6287,38 @@ func _animate_announcer(delta: float) -> void:
 	SubScenes.apply_grab({"A":a}, ["A", "fa", "A", "head", 0.78, -0.66, -1.0], a.dir, 1.0)
 
 
+# Passada de apresentação. Cada apoio dura 0,51 s, com 0,05 s
+# de apoio duplo antes da próxima saída. A pausa ocorre com ambos
+# os pés no chão e o último passo encurta ao chegar à marca.
+const CARD_STEP := 0.46
+const CARD_MARK := 2.8
+const CARD_HOLD := 1.0
+
+
+func _girl_contact(k: int) -> float:
+	if k == 0 or k == -1:
+		return girl.dir * (0.24 if k == 0 else -0.24)
+	var mid := CARD_MARK + (float(k)+0.5)*CARD_STEP
+	return _girl_x(mid + (CARD_HOLD if k > 0 else 0.0))
+
+
+func _girl_steps(t: float) -> void:
+	var walk := t - clampf(t-CARD_MARK, 0.0, CARD_HOLD)
+	var beat := (walk-CARD_MARK)/CARD_STEP
+	for parity in 2:
+		var leg := "nl" if parity == 0 else "fl"
+		var k := floori((beat-parity)*0.5)*2 + parity
+		var swing := smoothstep(1.11,2.0,beat-float(k))
+		var arc := sin(PI*swing)
+		var step_from := _girl_contact(k)
+		var step_to := _girl_contact(k+2)
+		var length_k := clampf(absf(step_to-step_from)*0.24,0.0,1.0)
+		girl.feet[leg] = lerpf(step_from,step_to,swing)
+		girl.feet_depth[leg] = (0.215 if parity == 0 else -0.215)
+		girl.feet_up[leg] = arc * 0.16 * length_k
+		girl.foot_pitch[leg] = arc * (0.26-0.45*swing)*length_k
+
+
 func _animate_girl(delta: float) -> void:
 	if girl == null:
 		return
@@ -6231,28 +6340,38 @@ func _animate_girl(delta: float) -> void:
 		girl.southpaw = face > 0.0
 		girl.pose = girl.pose.duplicate()
 		girl.reset_feet()
-	var vx := (x - girl.px) / maxf(0.0001, delta)
+	# O passo é parametrizado pela distância e o freio é o da trajetória,
+	# sem derivada do quadro anterior (a primeira tomada já começa em marcha).
 	girl.px = x
-	var speed := clampf(absf(vx) / 6.0, 0.0, 1.0)
-	var cadence := 1.34 + 0.095 * sin(girl.staff_phase)
-	var ph := x * cadence
-	# Parada no meio: vira o peito para o público, sobe a placa e joga o quadril.
-	var stop := 1.0 - smoothstep(0.08, 0.45, speed)
-	var cycle := sin(ph + girl.staff_phase) * speed
-	var shift := sin(_rt * 2.25 + girl.staff_phase) * stop
-	girl.smirk = 0.26 + 0.61 * stop
-	var carry := (2.6 + 0.8 * cos(girl.staff_phase)) * cycle + 1.8 * shift + 3.2 * stop
-	var p := {"x": 0.0, "y": 0.0, "crouch": 0.026 + 0.05 * absf(cycle), "sit": 0.0, "rot": 0.0,
-		"torso": -2.1 - 2.8 * stop + 1.4 * cycle, "head": -2.0 + 4.0 * stop + 2.0 * sin(ph * 0.5),
-		"spine": -1.7 * cycle + 1.1 * shift, "rib": 0.61 * sin(_rt * 2.61 + girl.staff_phase),
-		# Placa no alto com os cotovelos abertos para os lados (de lado, um cotovelo fica na frente e o
-		# outro atrás, os antebraços em pé e as mãos nas laterais da placa).
-		"na_s": 139.0 + carry, "na_e": 41.0 - carry * 0.57, "fa_s": 221.0 - carry, "fa_e": -41.0 + carry * 0.57,
-		"nl_h": 6.0 + 5.5 * stop + 4.0 * cycle, "nl_k": 3.0 + 3.0 * absf(cycle),
-		"fl_h": -6.0 + 4.0 * stop - 4.0 * cycle, "fl_k": 4.0 + 8.0 * stop + 2.0 * absf(cycle),
-		"tw": 7.0 * speed * sin(ph) - 26.0 * stop, "hair_lag": -0.45 * speed + 0.1 * sin(ph * 2.0) + 0.12 * stop * sin(_rt * 3.0)}
-	girl.pose = Rig2D.blend(girl.pose, p, 1.0 - exp(-10.0 * delta))
-	girl.step_feet(delta)
+	var speed := 1.0 - smoothstep(2.20,2.80,gt) + smoothstep(3.80,4.40,gt)
+	var ph := x * (1.27 + 0.079*sin(girl.staff_phase)) * face + girl.staff_phase
+	var cycle := sin(ph)*speed
+	var stop := 1.0-speed
+	# Olhar, ombros e bacia chegam à marca em momentos distintos.
+	var reveal := smoothstep(2.06,2.87,gt)*(1.0-smoothstep(3.72,4.53,gt))
+	var glance := smoothstep(1.80,2.66,gt)*(1.0-smoothstep(3.52,4.20,gt))
+	var lift := smoothstep(2.58,3.05,gt)*(1.0-smoothstep(3.49,3.98,gt))
+	var nod := sin(PI * smoothstep(3.01,3.52,gt))
+	var shift := sin(gt*2.4 + girl.staff_phase)*stop
+	girl.smirk = 0.18 + 0.65 * glance
+	var sway := 2.5*cycle + 1.7*shift
+	var opened := 49.0 - 10.0*lift
+	# A mão mais próxima segura o canto de trás. Assim o antebraço
+	# passa atrás do rosto ao levantar a placa na vista lateral.
+	var p := {"x": 0.0, "y": 0.0, "crouch": 0.018 + 0.042 * absf(cycle), "sit": 0.0, "rot": 0.0,
+		"torso": -0.7 - 1.8*stop + 0.93*cycle, "head": -1.2 + 6.5*nod + 1.65*cycle,
+		"spine": -1.5*cycle + 1.2*shift, "rib": 0.67*sin(gt*2.61+girl.staff_phase),
+		"na_s": 180.0+opened-sway, "na_e": -opened-2.0+sway*0.75,
+		"fa_s": 180.0-opened-sway, "fa_e": opened+2.0+sway*0.75,
+		"nl_h": 6.0 + 6.5*stop + 4.0*cycle, "nl_k": 4.0 + 3.0*absf(cycle),
+		"fl_h": -6.0 + 4.0*stop - 4.0*cycle, "fl_k": 4.0 + 8.0*stop + 2.0*absf(cycle),
+		"tw": -6.0 + 5.0*cycle - 21.0*reveal, "hair_lag": -0.45*speed + 0.10*sin(ph*2.0) + 0.12*shift}
+	p.show_front = reveal
+	p.show_look = glance
+	p.show_lift = lift
+	p.show_rock = sway
+	girl.pose = p
+	_girl_steps(gt)
 	girl.secondary(delta)
 
 
@@ -8549,6 +8668,8 @@ func _ref_depth() -> float:
 	if inspecting() >= 0:
 		return 0.36
 	var depth := 2.95 + minf(absf(ref.px - _cam), 6.0) * 0.14
+	if ref_free():
+		depth -= .87*_ref_alert.x
 	if _ann <= 0.0 or _winner < 0 or not replay.is_empty():
 		return depth
 	return lerpf(depth, 1.05, smoothstep(0.1, 1.6, _ann) * (1.0 - smoothstep(4.38, 5.84, _ann)))
@@ -13269,7 +13390,7 @@ func _draw_graphics(w: float, h: float, _interval: float) -> void:
 	# dois modos. Uma troca de visor não rebobina a transmissão do intervalo.
 	_draw_plates(w, h)
 	if _girl_cam and _medical_side < 0 and _corner_on():
-		program.corner(_ci, w, h, _U, _girl_n, round_total(), _bt - 0.8, AppSettings.reduce_motion)
+		program.corner(_ci, w, h, _U, _girl_n, round_total(), _bt - 0.8, AppSettings.reduce_motion, _org)
 	elif not boxing and not _walk_on() and not _loc_on():
 		program.credits(_ci, w, h, _U, _intro_p(), _org)
 	if count:
@@ -14653,6 +14774,67 @@ func _canvas_surface() -> void:
 	_oct_ring(0.942, 1.0, Color(0.01, 0.02, 0.03, 0.0), Color(0.01, 0.02, 0.03, 0.95))
 
 
+## Lona octogonal. As duas linhas e os encontros de tinta ficam no mesmo
+## plano dos pés. Guardamos a malha na unidade da luta, sem gravar pixels
+## de uma câmera específica ou acrescentar uma textura no celular.
+var _ink_corners := PackedVector2Array()
+var _ink_pixels := PackedVector2Array()
+var _ink_colors := PackedColorArray()
+var _ink_indices := PackedInt32Array()
+var _ink_radius := 0.0
+var _ink_color := Color.TRANSPARENT
+
+
+func _paint_corners(radius: float, half_width: float, end: float, solid: float, ink: Color) -> void:
+	# Duas pernas simétricas por vértice, com um único encontro em meia
+	# esquadria. A cor some aos poucos nas pontas e na borda do traço.
+	var along := [end, solid, 0.0, solid, end]
+	var across := [-1.0, -0.74, 0.74, 1.0]
+	for i in 8:
+		for step in 5:
+			var next := i - 1 if step < 2 else i + 1
+			for band in 4:
+				var r := radius + half_width * float(across[band])
+				var vertex := _oct_v(i, r).lerp(_oct_v(next, r), float(along[step]))
+				var faded := step == 0 or step == 4 or band == 0 or band == 3
+				var n := _ink_corners.size()
+				_ink_corners.append(vertex)
+				_ink_colors.append(Color(ink, 0.0) if faded else ink)
+				if step < 4 and band < 3:
+					_ink_indices.append_array([n, n + 1, n + 4, n + 4, n + 1, n + 5])
+
+
+func _canvas_tracks() -> void:
+	# O tamanho do selo varia entre as casas. Deixe folga para o nome
+	# na base e para o desenho horizontal das ligas com arte própria.
+	var seal := 0.284
+	if _mark != null:
+		seal = 0.326
+		var wash := Color("#161E29", 0.21)
+		_oct_ring(0.001, seal, wash, wash)
+	elif _league_art != "":
+		seal = 0.354
+	var line := Color("#16253B", 0.66)
+	var trim := Color("#16253B", 0.52)
+	_oct_ring(seal - 0.003, seal + 0.003, line, line)
+	var second := seal + 0.195 / OCT_R
+	_oct_ring(second - 0.0015, second + 0.0015, trim, trim)
+	if _ink_radius != seal or _ink_color != _org:
+		_ink_radius = seal
+		_ink_color = _org
+		_ink_corners.clear()
+		_ink_colors.clear()
+		_ink_indices.clear()
+		var ink := _org.lerp(Color("#16253B"), 0.26)
+		_paint_corners(seal * OCT_R, 0.132, 0.19, 0.075, Color(ink, 0.86))
+		_paint_corners(OCT_R - 4.81, 0.108, 0.20, 0.04, Color(ink, 0.69))
+		_ink_pixels.resize(_ink_corners.size())
+	for i in _ink_corners.size():
+		var v := _ink_corners[i]
+		_ink_pixels[i] = _proj(v.x, 0.0, v.y)
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), _ink_indices, _ink_pixels, _ink_colors)
+
+
 func _draw_canvas(w: float, h: float) -> void:
 	var rid := _ci.get_canvas_item()
 	# Chão do ginásio e o avental do octógono (fora da grade, na penumbra).
@@ -14679,6 +14861,8 @@ func _draw_canvas(w: float, h: float) -> void:
 	_oct_ring(0.895, 1.0, _pad_leather.darkened(0.26), Color("#141519"))
 	# Logo da liga pintado na faixa escura, diante de cada painel do fundo (deitado na perspectiva),
 	# e as marcas grandes na lona da frente, dos dois lados do centro.
+	if not _circle:
+		_canvas_tracks()
 	_canvas_marks()
 	if production > 0 and _league_art == "":
 		_canvas_print()
@@ -14692,14 +14876,13 @@ func _draw_canvas(w: float, h: float) -> void:
 	_view()
 	var ec2 := ec + Vector2(0, _U * 0.15)
 	if _mark != null:
-		# Lona da casa licenciada: o octógono pintado em preto, a linha de dentro em branco e o
-		# logo oficial grande no centro, deitado na perspectiva da câmera.
-		var wash := Color("#161E29",0.21)
-		var border := Color("#0F141D",0.58)
-		var white := Color("#F8F7F2",0.84)
-		_oct_ring(0.001, 0.326, wash, wash)
-		_oct_ring(0.293, 0.302, white, white)
-		_oct_ring(0.326, 0.332, border, border)
+		if _circle:
+			var wash := Color("#161E29", 0.21)
+			var border := Color("#0F141D", 0.58)
+			var white := Color("#F8F7F2", 0.84)
+			_oct_ring(0.001, 0.326, wash, wash)
+			_oct_ring(0.293, 0.302, white, white)
+			_oct_ring(0.326, 0.332, border, border)
 		_ink_plane(Vector2(0,0.14), Vector2.RIGHT, 1.91)
 		OrgMarks.draw_centered(_ci, _mark, Vector2.ZERO, minf(_U * 2.9, _U * 7.4 / OrgMarks.aspect(_mark)), Color(1,1,1,0.89))
 		_view()
@@ -15467,7 +15650,7 @@ func _draw_mat_seal(ec: Vector2) -> void:
 	if _league_art != "":
 		var pfl := _league_art == "pfl"
 		var edge := Color("#162957", 0.54) if pfl else Color("#121212", 0.71)
-		if not ring:
+		if not ring and _circle:
 			_oct_ring(0.354, 0.361, edge, edge)
 		_ink_plane(Vector2(0,0.48), Vector2.RIGHT, 1.52)
 		OrgMarks.draw_centered(_ci, OrgMarks.league_texture(_league_art,false,true), Vector2.ZERO, _U * 3.91, Color(1,1,1,0.88))
@@ -15480,14 +15663,14 @@ func _draw_mat_seal(ec: Vector2) -> void:
 	if _emblem():
 		# Circuito: o emblema pintado grande no centro, deitado na perspectiva, com a palavra
 		# da marca embaixo.
-		if not ring:
+		if not ring and _circle:
 			# Filetes de tinta ao redor do selo. O tecido continua visível por baixo.
 			var trim := Color(_org.darkened(0.18), 0.68)
 			var key := Color("#101828", 0.45)
 			_oct_ring(0.244, 0.248, key, key)
 			_oct_ring(0.254, 0.265, trim, trim)
 			_oct_ring(0.271, 0.274, key, key)
-		else:
+		elif ring:
 			_mat_view(ec, _lens_height / _lens_distance)
 			_ci.draw_arc(Vector2.ZERO, 4.22*_U, 0.0, TAU, 80, Color(_org,0.58), _U * 0.111, true)
 		_ink_plane(Vector2(0, 0.35), Vector2.RIGHT, 1.16)
@@ -15500,14 +15683,14 @@ func _draw_mat_seal(ec: Vector2) -> void:
 		_view()
 		return
 	var sq := _lens_height / _lens_distance
-	# Só a lona octogonal recebe as linhas em perspectiva. As cordas usam o selo plano.
-	if not ring:
+	# A pista circular mantém os anéis. As cordas usam o selo plano.
+	if not ring and _circle:
 		var border := Color(_org.darkened(0.14), 0.58)
 		var letter := Color("#15243b", 0.46)
 		_oct_ring(0.295, 0.311, border, border)
 		_oct_ring(0.282, 0.286, letter, letter)
 		_oct_ring(0.314, 0.318, letter, letter)
-	else:
+	elif ring:
 		_mat_view(ec, sq)
 		_ci.draw_arc(Vector2.ZERO, 4.08*_U, 0.0, TAU, 80, Color(_org,0.45), _U * 0.14)
 		_view()
@@ -15940,6 +16123,34 @@ static func _sweat_velocity(f: Dictionary, i: int, mass: float) -> Vector3:
 	return flow
 
 
+## A fração mais fina perde velocidade quase imediatamente. Ela só existe
+## durante a passagem de suor do contato original, nunca na batida na lona.
+static func _spray_count(f: Dictionary, level: int) -> int:
+	if level <= FightQuality.PERFORMANCE or f.get("mat",false) or f.t <= 0. or f.t >= .34:
+		return 0
+	var wet := smoothstep(.15,.92,float(f.water))
+	var impulse := smoothstep(.23,.88,float(f.pw))
+	var limit := 18 if level == FightQuality.BALANCED else (38 if level == FightQuality.HIGH else 56)
+	return roundi(limit * wet * impulse * (.27 if f.get("block",false) else 1.))
+
+
+## Deslocamento e intensidade são funções do instante do replay. Os índices
+## ficam separados dos das gotas maiores para evitar trajetórias duplicadas.
+static func _spray_sample(f: Dictionary, i: int) -> Vector4:
+	var sd := int(f.seed)
+	var t := float(f.t) - .005 - .024 * _hash01(sd,i+923)
+	var life := .14 + .17 * _hash01(sd,i+1259)
+	if t <= 0. or t >= life:
+		return Vector4.ZERO
+	var drag := 8.1 + 6.5 * _hash01(sd,i+2115)
+	var shift := _sweat_flight(_sweat_velocity(f,i+128,.025), t, drag)
+	if shift.y >= float(f.y)-.02:
+		return Vector4.ZERO
+	var a := smoothstep(0.,.017,t) * (1.-smoothstep(.17*life,life,t))
+	a *= .65 + .24*cos(t*66. + float(i)*.7 + sd)
+	return Vector4(shift.x, shift.y, shift.z, a)
+
+
 ## O mesmo lote de gotas é desenhado em dois planos. O índice de cada
 ## gota determina o tamanho, o arrasto e a direção, sem novos sorteios.
 func _draw_sweat_pass(behind: bool) -> void:
@@ -15955,6 +16166,14 @@ func _draw_sweat_pass(behind: bool) -> void:
 		var sd := int(f.seed)
 		var elapsed := float(f.t)
 		var blocked := bool(f.get("block", false))
+		for i in _spray_count(f,_quality_level):
+			if ((i >> 1) % 2 == 0) != behind:
+				continue
+			var mist := _spray_sample(f,i)
+			if mist.w <= 0.:
+				continue
+			var spot := _liquid_pos(f,mist.x,float(f.y)-mist.y,float(f.get("depth",0.))+mist.z)
+			_water_bead(verts,colors,indices,spot,spot,maxf(.60/_vzd,_U*.009),mist.w)
 		var count := clampi(roundi(1.0 + wet * minf(1.0, float(f.pw)) * 53.0), 2, 52)
 		if _quality_level == FightQuality.PERFORMANCE:
 			count = mini(count,24)

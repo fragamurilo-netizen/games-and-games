@@ -1274,6 +1274,9 @@ func _control_menu() -> void:
 		v.add_child(UIKit.label(I18n.t("Y U I O  e  H J K L  Ações da posição atual"), "Small", true))
 		v.add_child(UIKit.label(I18n.t("G  Checar     F  Mais golpes     V  Câmera     Espaço  Pausa"), "Small", true))
 	v.add_child(UIKit.label(I18n.t("Azul indica combinação. Verde indica brecha."), "Small", true))
+	v.add_child(UIKit.section_header(I18n.t("Defesa em movimento")))
+	v.add_child(UIKit.label(I18n.t("Contra um jab ou direto, recue e toque em Esquiva para responder com uma reta. Para sair no ângulo, use Esquiva com o direcional para cima ou para baixo. Procure o corpo ou entre nas pernas."), "Small", true))
+	v.add_child(UIKit.label(I18n.t("A grade corta o recuo. Alterne a saída quando o rival aprender seu passo. Para ameaçar embaixo e atacar em cima, avance e toque em Finta."), "Small", true))
 	var dialog := UIManager.show_modal(v, true)
 	dialog.tree_exited.connect(func():
 		if is_inside_tree() and _desk_paused:

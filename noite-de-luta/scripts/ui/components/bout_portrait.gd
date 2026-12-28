@@ -2,12 +2,13 @@ extends TextureRect
 ## Retrato fixo de exibição. Renderiza uma única vez e libera os corpos,
 ## as luzes, as malhas de cabelo e os buffers do estúdio antes do gongo.
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
+const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 
 
 static func available(w: GameWorld, a: Fighter, b: Fighter) -> bool:
 	if AppSettings.no_rigs or DisplayServer.get_name() == "headless":
 		return false
-	if AppSettings.graphics_profile() != AppSettings.GraphicsProfile.DETAIL:
+	if Quality.current() < Quality.HIGH and AppSettings.graphics_profile() != AppSettings.GraphicsProfile.DETAIL:
 		if OS.has_feature("mobile") or AppSettings.fight_quality == 0:
 			return false
 	for f: Fighter in [a,b]:
@@ -20,13 +21,14 @@ static func mount(stage: Control, w: GameWorld, athlete: Fighter, side: int, riv
 	var portrait = new()
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	stage.add_child(portrait)
 	var spacing := 0.492 if athlete.look.has("bx_div") else 0.452
 	# O corte de busto usa a mesma escala dos pés da pesagem. A câmera
 	# mostra 4,66 das 7,65 unidades do corpo. Não alinhar as testas.
 	var cm := maxi(1, athlete.height_cm)
 	var relative := clampf(float(cm) / maxi(cm,rival_cm), .74, 1.)
 	var gaze := clampf(atan2(float(rival_cm-cm), 96.), -.25, .25) if rival_cm > 0 else 0.
+	portrait.ready.connect(portrait._render.bind(w,athlete,side,gaze), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	stage.add_child(portrait)
 	var place := func():
 		var span := minf(stage.size.x * 0.64, stage.size.y * 1.34)
 		# A distância segue o tamanho dos punhos, inclusive em telas largas.
@@ -36,7 +38,6 @@ static func mount(stage: Control, w: GameWorld, athlete: Fighter, side: int, riv
 		portrait.position = Vector2(x - portrait.size.x * .5, drop + minf(0, stage.size.y - span) * .06)
 	stage.resized.connect(place)
 	place.call()
-	portrait.ready.connect(portrait._render.bind(w,athlete,side,gaze), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 
 
 func _render(w: GameWorld, f: Fighter, side: int, gaze: float) -> void:
@@ -44,16 +45,17 @@ func _render(w: GameWorld, f: Fighter, side: int, gaze: float) -> void:
 		return
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
-	vp.size = Vector2i.ONE * (352 if OS.has_feature("mobile") else 576)
+	var level := Quality.current()
+	vp.size = Vector2i.ONE * int([352,576,896,1536][level])
 	vp.handle_input_locally = false
 	vp.transparent_bg = true
-	vp.msaa_3d = Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X
+	vp.msaa_3d = Quality.MSAA[level]
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
 	var actor := Studio.build(w, f, vp, side, gaze)
 	var cam := Camera3D.new()
 	vp.add_child(cam)
-	var env := ArenaLight.environment(2, Color("#8FB4E8"), Color("#C8CCD2"))
+	var env := ArenaLight.environment(level, Color("#8FB4E8"), Color("#C8CCD2"))
 	env.ambient_light_energy = 0.23
 	env.tonemap_exposure = 1.25
 	env.glow_enabled = false

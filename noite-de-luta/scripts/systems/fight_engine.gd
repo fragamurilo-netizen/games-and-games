@@ -746,6 +746,15 @@ func direct_grip() -> float:
 	return _pilot.grip_progress(control_side) if _pilot != null else 1.0
 
 
+## O alerta de repetição usa só as saídas que o rival já viu.
+func direct_habit(way: Vector2) -> float:
+	return _pilot._step.familiarity(self,way) if _pilot != null and pos=="solto" else 0.0
+
+
+func direct_opening_kind() -> String:
+	return _pilot._opening if _pilot != null and pos == "solto" and t < _pilot._until else ""
+
+
 func direct_opening(kind: String) -> float:
 	return _pilot.opening(self, kind) if _pilot != null else 0.0
 
@@ -2835,6 +2844,8 @@ func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
 		if direct_guard == "guarda":
 			return "block" if zone == "head" else "cover"
 		if direct_guard == "esquiva" and zone == "head":
+			if _pilot._step.path == Pilot.Footwork.PULL:
+				return "lean"
 			return "roll" if kind.begins_with("gancho") else "slip"
 	var early := _commitment if zone == _anticipated else 0.0
 	var mobility := clampf(0.5 + (_at(d, "movimentacao") - _at(d, "defesa")) / 75.0 - float(s[d]["effort"]) * 0.24, 0.1, 0.95)

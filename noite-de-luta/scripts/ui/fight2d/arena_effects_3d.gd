@@ -10,6 +10,8 @@ const FLOOR_LIMIT := 96
 const DROP_SIZE := .85
 const MARK_SIZE := 1.12
 const SWEAT_SIZE := 1.4
+var _mist: MultiMesh
+var _level := Quality.PERFORMANCE
 var _water: MultiMesh
 var _water_limit := WATER_LIMIT
 var _red: MultiMesh
@@ -87,7 +89,14 @@ func setup(parent: Node) -> void:
 	water.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_water_limit = [26,56,82,WATER_LIMIT][Quality.current()]
+	_level = Quality.current()
+	if _level > Quality.PERFORMANCE:
+		var glint := ShaderMaterial.new()
+		glint.shader = preload("res://scripts/ui/fight2d/sweat_glint.gdshader")
+		var billboard := QuadMesh.new()
+		billboard.size = Vector2.ONE
+		_mist = _batch(parent,billboard,glint,64)
+	_water_limit = [26,56,82,WATER_LIMIT][_level]
 	_water = _batch(parent,bead,water,_water_limit)
 	var liquid := StandardMaterial3D.new()
 	liquid.vertex_color_use_as_albedo = true
@@ -159,6 +168,26 @@ func _blood(e: Dictionary, index: int) -> int:
 
 ## Partículas de suor com contraluz. Cada par de gotículas compartilha
 ## impulso e ângulo, mas a menor sofre o arrasto maior.
+func _spray(e: Dictionary, index: int) -> int:
+	var origin := Vector3(float(e.x),float(e.y),-float(e.get("depth",0.)))
+	for i in FightStage2D._spray_count(e,_level):
+		if index >= _mist.instance_count:
+			break
+		var shift := FightStage2D._spray_sample(e,i)
+		if shift.w <= 0.:
+			continue
+		var pos := origin + Vector3(shift.x,-shift.y,-shift.z)
+		var size := .039 + .049*FightStage2D._hash01(int(e.seed),i+2031)
+		# Algumas nuvens difusas entre as gotículas no contraluz.
+		if i%9 == 0:
+			size = .22 + .39*smoothstep(0.,.21,float(e.t))
+			shift.w *= .088
+		_mist.set_instance_transform(index,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*size),pos))
+		_mist.set_instance_color(index,Color(1.,1.,1.,shift.w))
+		index += 1
+	return index
+
+
 func _sweat(e: Dictionary, index: int) -> int:
 	var wet := float(e.water)
 	var seed_v := int(e.seed)
@@ -250,6 +279,7 @@ func _marks(stains: Array) -> void:
 func frame(events: Array, stains: Array) -> void:
 	var red := 0
 	var water := 0
+	var mist := 0
 	_gum.visible = false
 	for e: Dictionary in events:
 		match String(e.kind):
@@ -259,6 +289,8 @@ func frame(events: Array, stains: Array) -> void:
 			"sweat":
 				if not AppSettings.reduce_motion:
 					water = _sweat(e,water)
+					if _mist != null:
+						mist = _spray(e,mist)
 			"mouth":
 				var pos := FightStage2D._mouthguard(float(e.y),float(e.t),float(e.v))
 				_gum.position = Vector3(float(e.x)+pos.x,float(e.y)-pos.y,-float(e.get("depth",0.0)))
@@ -266,4 +298,6 @@ func frame(events: Array, stains: Array) -> void:
 				_gum.visible = true
 	_red.visible_instance_count = red
 	_water.visible_instance_count = water
+	if _mist != null:
+		_mist.visible_instance_count = mist
 	_marks(stains)

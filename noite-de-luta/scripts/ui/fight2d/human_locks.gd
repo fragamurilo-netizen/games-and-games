@@ -6,6 +6,7 @@ const Fibers := preload("res://scripts/ui/fight2d/fibers_3d.gd")
 
 const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 var _compact := false
+var _ultra := false
 var loose: MeshInstance3D
 var knots: Array[MeshInstance3D] = []
 
@@ -46,7 +47,8 @@ static func make(r: Rig2D, parent: Node3D) -> HumanLocks:
 		return null
 	var h := HumanLocks.new()
 	h._hs = hs
-	h._compact = OS.has_feature("mobile") or Quality.current() <= Quality.BALANCED
+	h._compact = Quality.current() <= Quality.BALANCED
+	h._ultra = Quality.current() == Quality.ULTRA
 	if falls:
 		h._fall(r, bun == HairShape.BUN_TAIL)
 		h.loose = h._piece(r, parent, false)
@@ -146,6 +148,8 @@ func _mane(hs: Dictionary, rng: RandomNumberGenerator) -> void:
 	var width := clampf(float(hs.get("side", 0.08)), 0.02, 0.21)
 	var curls := bool(hs.get("curly", false))
 	var rows := (12 if curls else 10) if _compact else (17 if curls else 14)
+	if _ultra:
+		rows = 27 if curls else 21
 	var phase := rng.randf_range(-PI, PI)
 	for layer in 3:
 		var n := int([14, 11, 8][layer] if _compact else [21, 19, 16][layer])
@@ -201,6 +205,8 @@ func _mane(hs: Dictionary, rng: RandomNumberGenerator) -> void:
 					path[j] += out * sin(PI*v) * (0.009 + strand_seed * 0.022)
 					path[j] += across * (0.041 * sin(5.2 * v + wave) + 0.007)
 				_ribbon(path, across, out, 0.006 + 0.005 * strand_seed, strand_seed + 0.7, 0.93)
+				if _ultra:
+					_flyaway(path, across, out, strand_seed)
 
 
 func _dreads(hs: Dictionary, rng: RandomNumberGenerator, cut: String) -> void:
@@ -251,10 +257,25 @@ func _pony(hs: Dictionary, rng: RandomNumberGenerator) -> void:
 			var curve := _curve(path)
 			var total := curve.get_baked_length()
 			path.clear()
-			var segments := 9 if _compact else 13
+			var segments := 9 if _compact else (21 if _ultra else 13)
 			for j in segments + 1:
 				path.append(curve.sample_baked(total * float(j) / segments))
-			_ribbon(path, across, out, width * (0.63 if _compact else 0.49), rng.randf(), 0.5 + 0.25 * ring)
+			var strand_seed := rng.randf()
+			_ribbon(path, across, out, width * (0.63 if _compact else 0.49), strand_seed, 0.5 + 0.25 * ring)
+			if _ultra and ring == 2:
+				_flyaway(path, across, out, strand_seed)
+
+
+## As pontas separam-se da curva principal sem alterar a semente das
+## mechas seguintes. A primeira amostra continua presa à própria raiz.
+func _flyaway(path: Array, across: Vector3, out: Vector3, phase: float) -> void:
+	var strand := []
+	for j in path.size():
+		var v := float(j) / (path.size() - 1)
+		var angle := phase * TAU + v * 9.6
+		var radius := smoothstep(0.0, 0.37, v) * (0.022 + 0.015 * v)
+		strand.append(path[j] + radius * (out * (0.72 + 0.43 * sin(angle)) + across * cos(angle)))
+	_ribbon(strand, across, out, 0.0047, phase + 0.36, 0.99)
 
 
 func _band(radius: float) -> void:
@@ -266,7 +287,7 @@ func _plait(knobs: Array, radius: float, seed_: float) -> void:
 	var curve := _curve(knobs)
 	var total := curve.get_baked_length()
 	var turns := total / (radius * 4.4)
-	var steps := int(ceil(turns * (8.0 if _compact else 12.0)))
+	var steps := int(ceil(turns * (8.0 if _compact else (18.0 if _ultra else 12.0))))
 	for leg in 3:
 		var path := []
 		var sizes := []
@@ -279,7 +300,7 @@ func _plait(knobs: Array, radius: float, seed_: float) -> void:
 			var taper := lerpf(1.0, 0.55, v) * (1.0 - 0.75 * smoothstep(0.95, 1.0, v))
 			path.append(at + (Vector3.BACK * sin(ph) * 0.80 + out * sin(ph * 2.0) * 0.36) * radius * taper)
 			sizes.append(radius * (0.62 + 0.044 * sin(ph + seed_ * TAU)) * taper)
-		_tube(path, sizes, 5 if _compact else 7, 1.0, seed_ + leg * 0.31)
+		_tube(path, sizes, 5 if _compact else (9 if _ultra else 7), 1.0, seed_ + leg * 0.31)
 	# Elástico e o tufo que sobra embaixo.
 	var tip := curve.sample_baked(total * 0.97)
 	for i in 6:
@@ -294,6 +315,9 @@ func _rope(knobs: Array, radius: float, rows: int, sides: int, seed_: float) -> 
 	var total := curve.get_baked_length()
 	var path := []
 	var sizes := []
+	if _ultra:
+		rows += 5
+		sides += 2
 	for i in rows + 1:
 		var v := float(i) / rows
 		path.append(curve.sample_baked(v * total))
@@ -303,7 +327,7 @@ func _rope(knobs: Array, radius: float, rows: int, sides: int, seed_: float) -> 
 
 func _curve(knobs: Array) -> Curve3D:
 	var c := Curve3D.new()
-	c.bake_interval = 0.02
+	c.bake_interval = 0.01 if _ultra else 0.02
 	for i in knobs.size():
 		var pull: Vector3 = (knobs[mini(i + 1, knobs.size() - 1)] - knobs[maxi(i - 1, 0)]) * 0.17
 		c.add_point(knobs[i], -pull, pull)
@@ -360,8 +384,8 @@ func _coil(r: Rig2D) -> void:
 	var woven := String(r._hair_style.get("knot", "")) == "woven"
 	var groups := 13.0 if curly else (9.0 if woven else 5.0)
 	var phase := float(int(r.face.get("hair_seed", 5)) % 31) * 0.611
-	var sides := 29 if _compact else 40
-	var rows := 11 if _compact else 15
+	var sides := 29 if _compact else (56 if _ultra else 40)
+	var rows := 11 if _compact else (21 if _ultra else 15)
 	for j in rows:
 		var v := float(j) / (rows - 1)
 		var arc := v * PI

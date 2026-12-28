@@ -50,6 +50,25 @@ func _preferences() -> void:
 	pc.apply_frame_limit()
 	check(Engine.max_fps == 0 and pc.frame_index == 3, "restaurar Livre")
 	check(AppSettings.frame_limit(true) == 30, "alterar o PC preserva o celular")
+	for handheld: bool in [true,false]:
+		AppSettings.pc_profile = Profile.MAXIMUM
+		AppSettings.mobile_profile = Profile.MAXIMUM
+		AppSettings.save_settings(path)
+		AppSettings.pc_profile = Profile.AUTO
+		AppSettings.mobile_profile = Profile.AUTO
+		AppSettings._read(path)
+		var profile := AppSettings.graphics_profile(handheld)
+		check(profile == Profile.MAXIMUM and AppSettings.frame_limit(handheld) == 60, "perfil máximo persistente")
+		var q := Quality.new(Quality.AUTO,handheld,profile)
+		check(q.maximum and q.level == Quality.ULTRA and not q.adaptive,"Ultra sem queda automática de qualidade")
+		for tick in 180:
+			q.sample(.12)
+		check(q.resolution(Vector2(1920,1080),Vector2.ONE) == Vector2i(3840,2160),"Full HD com duas amostras por eixo")
+		var native := q.resolution(Vector2(3840,2160),Vector2.ONE)
+		print("Máximo · celular=",handheld," · tela 3840 × 2160 · palco ",native)
+		check(native == (Vector2i(3840,2160) if handheld else Vector2i(5120,2880)), "teto de área em tela 16:9")
+		check(q.resolution(Vector2(1080,1920),Vector2.ONE) == Vector2i(2160,3840),"retrato")
+		check(q.resolution(Vector2(2560,1080),Vector2.ONE).x <= (4096 if handheld else 6144),"tela ultralarga")
 	pc.free()
 	old.set_value("jogo", "perfil_celular", 9)
 	old.set_value("jogo", "perfil_pc", "inválido")

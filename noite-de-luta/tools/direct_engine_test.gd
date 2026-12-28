@@ -232,7 +232,16 @@ func _determinism() -> bool:
 		_expect(first.beats == other.beats and first.timeline == other.timeline and first.rng.state == other.rng.state, "lances a %d FPS" % fps)
 	var cpu := _record(60, false)
 	_expect(first.round_stats == cpu.round_stats and first.reel.pack() == cpu.reel.pack(), "controle sem palco")
-	var complete := _fight(0, 88, {"narrate": false, "timeline": true, "adjustments": true})
+	# Só guardar pode levar ao chão e a uma finalização. A sequência 88
+	# termina antes da buzina. A 89 cobre todo o round e os três juízes.
+	var held := _fight(0, 88, {"narrate": false, "timeline": true, "adjustments": true})
+	for n in 300:
+		if not held.direct_step(1.0, Vector2.ZERO, "guarda"):
+			break
+	_expect(held.finished and held.t < 300.0 and held.s[0].total.sig_att == 0, "interrupção antes da buzina")
+	_expect(held.finalize().method == "FIN" and held.result.winner == 1, "finalização em guarda passiva")
+	print("Luta em guarda: %.2f s, %s, %d ataques do rival" % [held.t, held.result.method, held.s[1].total.sig_att])
+	var complete := _fight(0, 89, {"narrate": false, "timeline": true, "adjustments": true})
 	for n in 300:
 		if not complete.direct_step(1.0, Vector2.ZERO, "guarda"):
 			break

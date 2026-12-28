@@ -17,6 +17,7 @@ uniform float scanned = 0.;
 uniform vec3 scan_gain = vec3(1.);
 uniform float fine_map = 0.; // mapa na nitidez da foto: já traz fio e poro
 uniform vec4 tone : source_color = vec4(.75, .55, .43, 1.);
+uniform vec2 complexion = vec2(1., .72);
 uniform vec4 hair_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 beard_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 brow_tint : source_color = vec4(.1, .07, .05, 1.);
@@ -656,8 +657,10 @@ void fragment() {
 		vec2 t = pulled(tp);
 		comb_line = mix(strands, .45 + .55 * hn(vec3(cos(t.x) * 34., sin(t.x) * 34., t.y * 2.5)), tie.w);
 	}
-	base = mix(base, hair_tint.rgb * .9, clamp(hair * mix(.80, .94, step(.05, hair_a.x)), 0., 1.) * mix(1., comb_line, .45));
-	base = mix(base, beard_tint.rgb * .9, (1. - .8 * scan) * clamp(beard * mix(.61, .91, smoothstep(.01, .09, beard_b.w)), 0., 1.) * mix(1., strands, .29));
+	vec3 hair_root = silver_tint(hair_tint.rgb, silver_ratio(tp, false), comb_line, near);
+	vec3 beard_root = silver_tint(beard_tint.rgb, silver_ratio(tp, true), stubble, near);
+	base = mix(base, hair_root * .9, clamp(hair * mix(.80, .94, step(.05, hair_a.x)), 0., 1.) * mix(1., comb_line, .45));
+	base = mix(base, beard_root * .9, (1. - .8 * scan) * clamp(beard * mix(.61, .91, smoothstep(.01, .09, beard_b.w)), 0., 1.) * mix(1., strands, .29));
 	if (body_look.z > .02 && COLOR.r < .5) {
 		float chest = spot(vec2(tp.z, tp.y - 4.35), vec2(1.0, .75)) + .75 * spot(vec2(tp.z, tp.y - 2.6), vec2(.16, 1.3));
 		chest *= smoothstep(.4, .9, tp.x) * step(tp.y, 5.7) * body_look.z;
@@ -690,6 +693,9 @@ void fragment() {
 	}
 	if (tp.x > 1.13 && tp.y > 6.27 && tp.y < 7.48) {
 		vec3 accent = face_accents(tp, eye, lash_k, beard, near);
+		float blush = feature(vec2(abs(tp.z)-.43,tp.y-7.033), vec2(.227,.145));
+		blush += .64 * feature(vec2(tp.z,tp.y-6.946), vec2(.151,.100));
+		accent *= 1. + vec3(.12,-.17,-.13) * blush * (complexion.y - .41) * (1. - beard);
 		base *= mix(vec3(1.), accent, (1. - scan) * smoothstep(1.13, 1.26, tp.x));
 	}
 
@@ -982,6 +988,7 @@ void fragment() {
 	base *= 1. - incision.y * .52;
 
 	float rough = mix(.554, .496, face * smoothstep(1.2, 1.5, tp.x));
+	rough += (.022 + .131 * (1. - complexion.x)) * face * (1. - scan);
 	// Oleosidade aos pedaços: testa, nariz, ombro e peito brilham; antebraço, canela e a pele gasta ficam foscos.
 	float oil = .82 * spot(vec2(tp.z, tp.y - 7.62), vec2(.42, .26)) * face + .7 * smoothstep(4.4, 5.3, tp.y) * (1. - face) * (1. - COLOR.g);
 	rough += .09 * (hn(tp * 3.3 + 2.) - .5) + .05 * (hn(tp * 13.) - .5) - .06 * oil + .12 * worn;

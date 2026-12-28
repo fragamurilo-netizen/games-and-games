@@ -1,6 +1,13 @@
 // Cabelo e barba da luta 3D no espaço do molde (CUSTOM0, em decímetros). A pele usa os mesmos
 // campos para a raiz e o degradê, e as camadas de fio para o volume. Olhos em (1.35, 7.28, 0.31),
 // topo da cabeça em y 8.49, queixo em y 6.19.
+uniform bool ultra_groom = false;
+uniform vec4 whorl = vec4(0., 1., 0., 0.); // ângulo, espessura, têmporas, direção da coroa
+uniform vec4 scalp_growth = vec4(0.); // da semente do cabelo
+uniform vec4 beard_growth = vec4(0., 1., 0., 0.); // inclinação, grão, semente, afunilamento
+uniform vec4 beard_cut = vec4(0.); // degradê, curvatura da borda, ondulação, ponta dupla
+uniform vec2 scalp_silver = vec2(0.); // idade, têmporas
+uniform vec3 beard_silver = vec3(0.); // idade ou sal e pimenta, costeleta, queixo
 uniform vec4 hair_a = vec4(0.); // alto, lados, franja, topete
 uniform vec4 hair_b = vec4(0.); // degradê, crista, topo reto, risca
 uniform vec4 hair_c = vec4(0.); // cacho, fileiras de trança, cobertura, contorno marcado
@@ -35,6 +42,24 @@ float hn(vec3 p) {
 	return mix(d.x, d.y, f.y);
 }
 
+// A raiz determina a pigmentação da mecha inteira. Preservar a média
+// quando os fios ficam menores que o pixel evita cintilação em movimento.
+float silver_ratio(vec3 p, bool facial) {
+	if (facial) {
+		float wing = smoothstep(.33, .67, abs(p.z)) * smoothstep(6.24, 7.09, p.y);
+		float chin = (1. - smoothstep(.018,.48,abs(p.z))) * (1. - smoothstep(6.23,6.62,p.y));
+		return max(.58 * beard_silver.x, max(wing * beard_silver.y, chin * beard_silver.z));
+	}
+	float temple = smoothstep(.42,.64,abs(p.z)) * (1. - smoothstep(7.57,8.12,p.y));
+	return max(scalp_silver.x * (.33 + .51 * temple), scalp_silver.y * temple);
+}
+
+vec3 silver_tint(vec3 pigment, float gray, float grain, float detail) {
+	float white_fiber = smoothstep(.555 - gray * .16, .794 - gray * .10, grain);
+	float amount = gray * mix(.26, .037 + .81 * white_fiber, detail);
+	return mix(pigment, vec3(.42,.399,.373), amount);
+}
+
 float smin(float a, float b, float k) {
 	float h = clamp(.5 + .5 * (b - a) / k, 0., 1.);
 	return mix(b, a, h) - k * h * (1. - h);
@@ -53,7 +78,9 @@ float hair_edge(vec3 p) {
 	float z = abs(p.z);
 	// Testa com entradas, têmpora que desce até a costeleta e nuca que passa por trás da orelha.
 	float front = hair_d.x - hair_a.z * .10 + mix(.06 + .26 * hair_d.y, -.10, soft_line) * smoothstep(.14, .48, z);
-	float line = p.y - front - .06 * (hn(p * 6.) - .5) - .03 * (hn(p * 21.) - .5);
+	front += sign(p.z) * whorl.z * smoothstep(.09, .49, z);
+	front -= .048 * scalp_growth.x * (1. - smoothstep(.02, .28, abs(p.z + .08 * scalp_growth.y)));
+	float line = p.y - front - .06 * (hn(p * 6. + scalp_growth.z) - .5) - .03 * (hn(p * 21. + scalp_growth.w) - .5);
 	float side = mix(mix(.84, .62, soft_line), .98, smoothstep(7.36, mix(7.62, 7.78, soft_line), p.y)) + mix(.20, .26, soft_line) * smoothstep(7.70, 8.08, p.y);
 	// União suave da testa com a lateral: a têmpora faz curva, não bico.
 	float rim = -smin(-(line + .01), -(side - p.x), mix(.16, .30, soft_line));
@@ -72,14 +99,21 @@ float cornrow(vec3 p) {
 	float fan = smoothstep(7.41,8.23,p.y);
 	float lane = p.z * (.843 - .144 * fan + .127 * p.z*p.z);
 	float path = p.x - .55 * p.y;
-	return lane * hair_c.y + .047 * sin(path * 5.9 + lane*8.);
+	// O desenho das tranças muda de pessoa para pessoa. Na têmpora
+	// a curva desaparece antes de encontrar a amarra.
+	float braid_bend = ultra_groom ? .096 * scalp_growth.x * sin(3.1 * p.x + whorl.x) * fan : 0.;
+	return lane * hair_c.y + .047 * sin(path * 5.9 + lane*8.) + braid_bend;
 }
 
 // 0 fora, 1 cobertura cheia; já com o degradê das laterais.
 float hair_cover(vec3 p, float ear) {
 	if (hair_c.z <= .0) return 0.;
 	float soft = mix(mix(.13, .20, soft_line), .04, hair_c.w);
-	float n = (hn(p * 9.) - .5) * .09 * (1. - hair_c.w);
+	float n = (hn(p * 9. + scalp_growth.z) - .5) * .09 * (1. - hair_c.w);
+	// Penugem irregular na implantação. Não atravessa a linha raspada.
+	if (hair_c.w < .5 && p.y > 7.48 && p.x > .62) {
+		n += .052 * (hn(vec3(p.x * 62., p.y * 8., (p.z + .19 * p.y * scalp_growth.y) * 75.)) - .5);
+	}
 	float k = smoothstep(-.015, soft, hair_edge(p) + n) * (1. - smoothstep(.45, .8, ear));
 	if (hair_b.x > .5) {
 		// Degradê baixo, médio e alto: raspado junto da orelha, cheio perto do alto.
@@ -89,7 +123,7 @@ float hair_cover(vec3 p, float ear) {
 	}
 	k *= 1. - .6 * hair_d.z * smoothstep(8.05, 8.4, p.y) * smoothstep(1.1, .5, p.x);
 	if (hair_b.y > .5) k *= mix(.0, 1., 1. - smoothstep(.2, .3, abs(p.z)));
-	if (hair_b.w > 1.5) k *= smoothstep(.012, .03, abs(p.z - .36));
+	if (hair_b.w > 1.5) k *= smoothstep(.012, .03, abs(p.z - .36 - .087 * scalp_growth.x));
 	if (hair_c.y > .5) {
 		float lane = cornrow(p);
 		// Fios curtos puxados para as tranças cobrem o couro entre elas.
@@ -108,7 +142,7 @@ float hair_length(vec3 p) {
 	len *= mix(1., .55 + .9 * smoothstep(.4, 1.25, p.x), hair_a.w * up);
 	if (hair_b.x > .5) len *= mix(.03, 1., smoothstep(7.25, 8.0, p.y + (hair_b.x > 2.5 ? -.12 : (hair_b.x > 1.5 ? .04 : .24))));
 	if (hair_b.z > .5) len = max(.0, mix(len, 8.55 + hair_a.x - p.y, up));
-	if (hair_b.w > .5) len *= .55 + .45 * smoothstep(.0, .12, abs(p.z - .36));
+	if (hair_b.w > .5) len *= .55 + .45 * smoothstep(.0, .12, abs(p.z - .36 - .087 * scalp_growth.x));
 	if (hair_c.y > .5) {
 		float lane = cornrow(p);
 		float q = abs(fract(lane) - .5) * 2.;
@@ -121,12 +155,12 @@ float hair_length(vec3 p) {
 float beard_cover(vec3 p, float ear) {
 	if (beard_c.x <= .0 || p.y > 7.45 || p.x < .45) return 0.;
 	float z = abs(p.z);
-	float n = (hn(p * 8.) - .5);
+	float n = hn(p * 8. + beard_growth.z * 13.) - .5;
 	// Linha da bochecha: desce da costeleta até o canto da boca.
 	float run = smoothstep(.72, 1.36, p.x);
 	float line = mix(7.16, 6.70, smoothstep(.72, 1.24, p.x)) + .22 * beard_a.x * run * smoothstep(.2, .5, z);
 	line -= .42 * (1. - beard_a.y) * smoothstep(1.24, .94, p.x);
-	float curve = beard_c.z * .05 * sin(run * 3.14);
+	float curve = (beard_c.z * .05 + .14 * beard_cut.y) * sin(run * 3.14);
 	float jawy = smoothstep(-.081, .19, line - curve - p.y + n * (.139 - .109*beard_c.z));
 	float neck = mix(6.24, 6.02, smoothstep(.75, 1.2, p.x)) - .34 * beard_b.z;
 	float low = smoothstep(neck - .10, neck + .16, p.y + n * .12);
@@ -135,6 +169,7 @@ float beard_cover(vec3 p, float ear) {
 	float jaw = smoothstep(.96, 1.1, p.x) * smoothstep(.24, .34, z) * beard_a.z;
 	float chin = (1. - smoothstep(.27, .38, z)) * smoothstep(6.49, 6.42, p.y) * beard_a.w * step(.9, p.x);
 	float k = max(max(side, jaw), chin) * jawy * low * ahead;
+	k *= 1. - beard_cut.x * .81 * smoothstep(6.46, 7.17, p.y) * smoothstep(.31,.67,z);
 	float soul = (1. - smoothstep(.05, .1, z)) * smoothstep(6.34, 6.39, p.y) * smoothstep(6.49, 6.45, p.y) * step(1.2, p.x) * beard_b.y;
 	k = max(k, soul);
 	// Bigode, com a ligação até o cavanhaque nos cantos da boca.
@@ -186,6 +221,23 @@ vec3 brow_strokes(vec3 skin, vec3 p, vec4 style, float drop, vec3 tint, float cu
 	float gap = cut * (1. - smoothstep(.025, .092, abs(u - .45 - 1.35 * d)));
 	float density = 1. - smoothstep(.06, 1.53, margin + (fib - .5) * .59 * detail);
 	float k = density * growth * (1. - gap) * (.85 - .16 * group - .11 * (fib - .5) * detail);
+	if (ultra_groom && detail > .001 && growth > .001 && margin < 2.4) {
+		// A metade inferior sobe até a crista. Acima dela os fios
+		// se deitam no sentido oposto, com falhas presas à raiz.
+		float crest = smoothstep(-.37,.71, d / width);
+		float along = mix(.10,.68,smoothstep(-.97,.08,u));
+		float angle = along * (1. - 1.62 * crest) - .17 * group;
+		float line = d - .014 * sin(u * 2.26 + seed + side) + .023 * group;
+		vec2 stroke = vec2(u * .235, line);
+		vec2 direction = normalize(vec2(along, angle + .19));
+		vec2 axes = vec2(dot(stroke,direction), dot(stroke,vec2(-direction.y,direction.x)));
+		float brush = hn(vec3(axes * vec2(21., 143.), side * 2. + seed * 8.));
+		float shaft = smoothstep(.21,.77,brush * .75 + fib * .25);
+		float tips = 1. - smoothstep(.12,2.14,margin + (brush - .5)*.61);
+		float hairs = growth * (1. - gap) * tips * (.56 + .63 * shaft);
+		k = mix(k, hairs, detail * .66);
+		tint *= 1. + .52 * (shaft - .5) * detail;
+	}
 	return mix(skin, tint * (.83 + .44 * fib), clamp(k, 0., .94));
 }
 

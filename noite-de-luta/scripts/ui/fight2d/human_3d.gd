@@ -660,7 +660,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		BoxingKit.lining(self, skin_arrays, r.outfit != "walk")
 	# A malha do boxe perde faces sob as luvas e as botas. A tabela de
 	# subdivisão só pode ser compartilhada entre corpos de topologia idêntica.
-	elif r.outfit == "" and not OS.has_feature("mobile") and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+	elif r.outfit == "" and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
 		preload("res://scripts/ui/fight2d/human_refine.gd").refine(skin_arrays,unit)
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, skin_arrays, [], {}, FMT)
 	mesh_i = _instance(m, surface)

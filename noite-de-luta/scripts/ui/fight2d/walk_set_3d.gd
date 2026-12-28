@@ -39,6 +39,12 @@ var _spot: SpotLight3D
 var _back: OmniLight3D
 var _fill: OmniLight3D
 var _fans := ShaderMaterial.new()
+var _flashes: ShaderMaterial
+# Instâncias por válvula. A mesma qualidade usa o mesmo orçamento
+# nos dois renderizadores, sem depender de memória ou sistema operacional.
+const VAPOR_PACKETS := [0, 0, 26, 42]
+const SPARKS := [0, 146, 320, 448]
+var _vapor: MultiMeshInstance3D
 var _jets: ShaderMaterial
 var _mist: ShaderMaterial
 var _jet_nodes: Array[MeshInstance3D] = []
@@ -131,6 +137,7 @@ func _build_lane() -> void:
 	var length := arrive - 1.0 - from
 	var mid := from + length * 0.5
 	_track.shader = preload("res://scripts/ui/fight2d/entrance_deck.gdshader")
+	_track.set_shader_parameter("follow_spot", level >= FightQuality.HIGH)
 	_put(ArenaSet._box(length, 0.12, LANE * 2.0), _track, Vector3(mid, -0.06, 0))
 	_strips = view._lit(Color.WHITE)
 	var hall := arrive - 1.0 - portal
@@ -198,12 +205,28 @@ func _build_portal() -> void:
 	for k in 2:
 		var low := _put(sheet, _mist, Vector3(portal + 5.0, 0.35 + 0.5 * k, 0))
 		low.rotation = Vector3(-PI * 0.5, 0, 0)
+	if VAPOR_PACKETS[level] > 0:
+		_build_vapor(VAPOR_PACKETS[level])
+		return
 	_jets = _smoke(1.0)
 	var plume := QuadMesh.new()
 	plume.size = Vector2(6.0, 13.0)
 	for sd: float in [-1.0, 1.0]:
 		for turn: float in [0.0, PI * 0.5]:
 			_jet_nodes.append(_put(plume, _jets, Vector3(portal + 1.8, 6.4, sd * (LANE - 0.2)), turn))
+
+
+func _build_vapor(count: int) -> void:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scripts/ui/fight2d/entrance_vapor.gdshader")
+	material.set_shader_parameter("packets", float(count))
+	var volumes := []
+	for i in count*2:
+		volumes.append([Vector3.ZERO, Color.WHITE, 0.0])
+	_vapor = view._cluster(self, QuadMesh.new(), material, volumes)
+	_vapor.position.x = portal + 1.8
+	_vapor.custom_aabb = AABB(Vector3(-3,-1,-8),Vector3(11,15,16))
+	_vapor.visible = false
 
 
 func _smoke(jet: float) -> ShaderMaterial:
@@ -260,6 +283,12 @@ func _build_people() -> void:
 	var glass := view._lit(Color.WHITE)
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	view._cluster(self, ArenaSet._box(0.20, 0.11, 0.02), glass, phones)
+	if not phones.is_empty() and not AppSettings.reduce_motion:
+		_flashes = ShaderMaterial.new()
+		_flashes.shader = preload("res://scripts/ui/fight2d/entrance_flash.gdshader")
+		var halo := QuadMesh.new()
+		halo.size = Vector2(2.0, 1.55)
+		view._cluster(self, halo, _flashes, phones)
 
 
 ## Uma chamada para as duas fontes. A malha já reserva o volume da
@@ -269,7 +298,7 @@ func _fountains() -> void:
 	mat.shader = preload("res://scripts/ui/fight2d/cold_fountain.gdshader")
 	var mesh := QuadMesh.new()
 	var emitters := []
-	for n in (320 if level >= FightQuality.HIGH else 146):
+	for n in SPARKS[level]:
 		emitters.append([Vector3.ZERO,Color.WHITE,0.0])
 	_fire = view._cluster(self,mesh,mat,emitters)
 	_fire.custom_aabb = AABB(Vector3(-2,-1,-9),Vector3(4,14,18))
@@ -379,7 +408,10 @@ func dress(who: int, data: Dictionary) -> void:
 	_back.light_color = color.lightened(0.45)
 	if _mist != null:
 		_mist.set_shader_parameter("tint", color.lerp(Color.WHITE, 0.45))
-		_jets.set_shader_parameter("tint", Color(0.92, 0.95, 1.0))
+		if _vapor != null:
+			_vapor.material_override.set_shader_parameter("rim",color.lerp(Color.WHITE,.37))
+		elif _jets != null:
+			_jets.set_shader_parameter("tint", Color(0.92, 0.95, 1.0))
 	if _beam_mat != null:
 		_beam_mat.set_shader_parameter("tint", color.lerp(Color.WHITE, 0.35))
 
@@ -399,6 +431,8 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 	_jog = Walkout.Run.drive(entry) > 0.0
 	var still := AppSettings.reduce_motion
 	var clock := 0.0 if still else lt
+	if still:
+		beat = 0.0
 	if lt > 2.5 and _screen.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 		_screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for m: ShaderMaterial in [_led, _ribbon]:
@@ -406,7 +440,9 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 	var color := UIColors.CORNER_RED if _side == 0 else UIColors.CORNER_BLUE
 	_strips.albedo_color = color.lightened(0.18).lerp(Color.WHITE, 0.15 + beat * 0.45)
 	_door.albedo_color = color.lerp(Color.WHITE, 0.55) * (0.75 + 0.35 * beat)
-	_track.set_shader_parameter("chase", Vector4(_x,clock,beat,0))
+	_track.set_shader_parameter("chase", Vector4(_x, clock, beat, float(champion)))
+	if _flashes != null:
+		_flashes.set_shader_parameter("star",Vector2(_x, clock) if not still else Vector2(9999, 0))
 	if _fire != null:
 		_fire.visible = not still and lt > 0.25 and lt < 2.42
 		if _fire.visible:
@@ -418,16 +454,25 @@ func frame(lt: float, pace: float, beat: float, cue: Vector2, champion: bool, en
 	_spot.transform = Transform3D(Basis.looking_at(chest - lamp), lamp)
 	_spot.light_energy = 9.0
 	_back.position = Vector3(_x - 4.0, 7.4, -1.6)
-	_back.light_energy = 3.4 + 1.1 * beat
+	_back.light_energy = 4.6 + 1.3 * beat
 	# A luz que vai em cima da câmera, na altura do rosto: abre a órbita e tira a sombra do queixo.
 	_fill.position = Vector3(_x + 6.2, 8.4, 2.7)
-	_fill.light_energy = 4.2
+	_fill.light_energy = 5.5
 	_fans.set_shader_parameter("reaction", Vector2(cue.x, maxf(cue.y, 0.78)))
 	_fans.set_shader_parameter("star", Vector4(_x, 0, 0, 9.5))
 	_fans.set_shader_parameter("star_tint", color.lerp(Color.WHITE, 0.62) * (0.62 + 0.22 * beat))
 	if _mist != null:
 		_mist.set_shader_parameter("clock", clock)
-		var burst := smoothstep(0.33, 0.72, lt) * (1.0 - smoothstep(2.0 if champion else 1.5, 3.3, lt))
+	if _vapor != null:
+		var duration := 1.76 if champion else 1.39
+		_vapor.visible = not still and lt > .18 and lt < duration + 2.41
+		if _vapor.visible:
+			_vapor.material_override.set_shader_parameter("valve",Vector2(clock,duration))
+		# Luz rebatida no piso durante a expansão, sem iluminadores por partícula.
+		var glow := smoothstep(.18,.46,clock)*(1.0-smoothstep(duration,duration+.77,clock))
+		_track.set_shader_parameter("spill_light",Vector2(portal+1.8,glow))
+	elif _jets != null:
+		var burst := smoothstep(0.33, 0.72, clock) * (1.0 - smoothstep(2.0 if champion else 1.5, 3.3, clock))
 		_jets.set_shader_parameter("clock", clock)
 		_jets.set_shader_parameter("force", maxf(0.01, burst * 0.66))
 		for j in _jet_nodes:
@@ -474,12 +519,12 @@ func _plan(lt: float, h: float, aspect: float, wide_flag: bool) -> Array:
 			if _jog:
 				# Deixa as duas solas acima da faixa de identificação.
 				var back_run := h * (2.22 - 0.065 * age)
-				return [Vector3(_x + back_run, h * 0.67, 4.1 - age * 0.25) + sway, Vector3(_x, h * 0.305, 0.0), 50.0, fresh]
+				return [Vector3(_x + back_run, h * 0.67, 4.1 - age * 0.25) + sway, Vector3(_x, h * 0.446, 0.0), 50.0, fresh]
 			var back := lerpf(11.2, 8.8, smoothstep(0.0, 2.2, age)) * narrow
 			return [Vector3(_x + back, h * 0.69, -0.72 + 0.71*age) + sway, Vector3(_x, h * (0.685 if not wide_flag else 0.74), 0.1), 36.0, fresh]
 		2:
-			return [Vector3(_x + 15.0 - age * 2.4, 19.0 - age * 1.1, 17.5 - age * 1.6) + sway, Vector3(_x + 1.4, h * 0.50, 0.0), 33.0 * narrow, fresh]
+			return [Vector3(_x + 15.0 - age * 4.8, 18.3 - age * 1.7, 17.2 - age * 0.78) + sway, Vector3(_x - 0.45, h * 0.56, 0.0), 33.0 * narrow, fresh]
 		3:
-			return [Vector3(_x - 7.0 + age * 0.64, h * 1.16, 3.68) + sway, Vector3(_x + 7.0, h * 0.92, -0.08), 50.0, fresh]
+			return [Vector3(_x - 9.6 + age * 1.06, h * 1.09, 0.72 + age * 0.55) + sway, Vector3(_x + 2.0, h * 0.69, -0.45), 50.0, fresh]
 	var near := lerpf(8.4, 6.6, smoothstep(0.0, 2.0, age)) * narrow
-	return [Vector3(_x + near * 0.84, h * 0.94, near * (0.65 - age * 0.18)) + sway * 0.6, Vector3(_x, h * (0.846 if not wide_flag else 0.892), 0), 34.0, fresh]
+	return [Vector3(_x + near * 0.84, h * 0.94, near * (0.18 - age * 0.21)) + sway * 0.6, Vector3(_x, h * (0.846 if not wide_flag else 0.892), 0), 34.0, fresh]

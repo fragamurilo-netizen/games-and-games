@@ -56,7 +56,7 @@ static func _unlit(c: Color) -> Color:
 	return Color(l.r * GAIN.x, l.g * GAIN.y, l.b * GAIN.z).linear_to_srgb()
 
 
-## Mapa em memória, pela metade da medida nos níveis de celular.
+## Mapa em memória, pela metade da medida nos perfis Desempenho e Equilibrado.
 static func _map(name: String) -> Texture2D:
 	var small := Quality.current() < Quality.HIGH
 	var key := name + ("-m" if small else "")
@@ -77,6 +77,7 @@ static func _map(name: String) -> Texture2D:
 func skin() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SKIN
+	m.set_shader_parameter("complexion", Vector2(float(r.face.get("skin_gloss", 1.0)), float(r.face.get("skin_flush", 0.72))))
 	var f := r.face
 	m.set_shader_parameter("detail", _map("pele"))
 	m.set_shader_parameter("relief", _map("relevo_female" if r.fem else "relevo_male"))
@@ -162,6 +163,14 @@ static func tone(c: Color) -> Color:
 
 func head_fields(m: ShaderMaterial) -> void:
 	var hs := HumanLocks.shape(r)
+	m.set_shader_parameter("ultra_groom", not staff and Quality.current() == Quality.ULTRA)
+	var f := r.face
+	var g := HairShape.growth(int(f.get("hair_seed", 0)))
+	var gray := float(f.get("gray", 0.0))
+	m.set_shader_parameter("whorl", Vector4(float(f.get("whorl_angle", 0.0)), float(f.get("fiber_scale", 1.0)),
+			float(f.get("temple_bias", 0.0)), float(f.get("crown_flow", 0.0))))
+	m.set_shader_parameter("scalp_growth", g)
+	m.set_shader_parameter("scalp_silver", Vector2(gray, float(r._hair_style.get("wing", 0.0))))
 	if not r.bald and not hs.is_empty():
 		var top := float(hs.get("top", 0.1))
 		var side := float(hs.get("side", 0.06))
@@ -198,6 +207,10 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("beard_a", Vector4(float(p.get("ch", 0.2)), float(p.get("sd", 0.0)), float(p.get("jw", 0.0)), float(p.get("cn", 0.0))))
 		m.set_shader_parameter("beard_b", Vector4(float(p.get("mu", 0)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
 		m.set_shader_parameter("beard_c", Vector4(float(p.get("op", 0.9)), float(p.get("pt", 0.0)), float(p.get("sh", 0.0)), 0.0))
+		m.set_shader_parameter("beard_cut", Vector4(float(p.get("fd", 0.0)), float(p.get("bend", 0.0)), float(p.get("wave", 0.0)), float(p.get("cleft", 0.0))))
+		m.set_shader_parameter("beard_growth", Vector4(float(f.get("beard_flow", 0.0)), float(f.get("beard_grain", 1.0)),
+				float(int(f.get("beard_seed", 0)) & 1023) / 1024.0, float(p.get("tri", 0.0))))
+		m.set_shader_parameter("beard_silver", Vector3(maxf(gray, float(p.get("salt", 0.0))), float(p.get("wing", 0.0)), float(p.get("chin_salt", 0.0))))
 	m.set_shader_parameter("soft_line", 1.0 if r.fem else 0.0)
 	if scan.has("pelo") and not r.fem:
 		m.set_shader_parameter("fur_map", scan.pelo)
@@ -258,7 +271,7 @@ func hair(beard: bool) -> ShaderMaterial:
 	m.shader = HAIR
 	head_fields(m)
 	m.set_shader_parameter("beard", beard)
-	m.set_shader_parameter("detail_fibers", not OS.has_feature("mobile") and Quality.current() >= Quality.HIGH)
+	m.set_shader_parameter("detail_fibers", Quality.current() >= Quality.HIGH)
 	m.set_shader_parameter("root_tone", scan.get("tom", tone(r.skin)))
 	m.set_shader_parameter("dm", body.unit)
 	var fiber: Color = scan.get("barba", hair_tone(r.beard)) if beard else scan.get("cabelo", hair_tone(r.hair))
@@ -389,6 +402,49 @@ func fibers(head: Array, beard: bool) -> Array:
 			var c := tri[i+2]
 			ai.append_array([a+root,b+root,b+tip, a+root,b+tip,a+tip,
 					a+root,c+root,c+tip, a+root,c+tip,a+tip])
+	# Fios soltos com dois segmentos, na mesma superfície das camadas.
+	# Herdam o peso ósseo da raiz. A ponta curva e a espessura são
+	# resolvidas pelo material já na pose atual. Sem sorteio na carreira.
+	var loose := not staff and Quality.current() >= Quality.HIGH
+	if beard:
+		loose = loose and r.beard_length > 0.066
+	else:
+		loose = loose and not bool(r.hair_shape.get("buzz", false)) and int(r.hair_shape.get("rows", 0)) == 0 and r.tie == 0
+	if loose:
+		var ultra := Quality.current() == Quality.ULTRA
+		var budget := 1040 if ultra else 640
+		var seed_value := int(r.face.get("beard_seed" if beard else "hair_seed", 0))
+		var roots := PackedInt32Array()
+		for q in keep.size():
+			var x := cc[q * 4]
+			var y := cc[q * 4 + 1]
+			var z := cc[q * 4 + 2]
+			if beard:
+				if y > 6.75 or (x > 1.18 and y > 6.47 and absf(z) < 0.26):
+					continue
+			elif y < 7.62 or (y < 7.87 and x > 1.06):
+				continue
+			roots.append(q)
+		# Amostrar toda a área elegível, até nos modelos mais densos.
+		var count := mini(roots.size() * (3 if ultra else 1), budget)
+		var stride := float(roots.size()) / maxi(1, count)
+		for sample in count:
+			var q := roots[int(sample * stride)]
+			var off := q * 4
+			var base := av.size()
+			var salt := sample * 827 if ultra else 0
+			var phase := float(hash(q ^ seed_value ^ salt) & 255) / 255.0
+			var bones := bs.slice(off, off + 4)
+			var weights := ws.slice(off, off + 4)
+			for j in 5:
+				av.append(v[q])
+				an.append(nn[q])
+				ac.append(Color(phase, 0.5 if j == 4 else float(j % 2), cs[q].b))
+				ab.append_array(bones)
+				aw.append_array(weights)
+				# Altura negativa identifica o fio, positiva a camada.
+				a0.append_array([cc[off], cc[off + 1], cc[off + 2], -1.08 if j == 4 else (-0.76 if j > 1 else -0.41)])
+			ai.append_array([base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4])
 	arr[Mesh.ARRAY_VERTEX] = av
 	arr[Mesh.ARRAY_NORMAL] = an
 	arr[Mesh.ARRAY_COLOR] = ac

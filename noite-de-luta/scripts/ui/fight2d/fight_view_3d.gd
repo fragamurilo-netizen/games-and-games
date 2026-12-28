@@ -254,6 +254,9 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 				geom.add_vertex(point)
 	var canvas := ArenaSet.canvas_material(_quality.level)
 	canvas.set_shader_parameter("edge_span",ap*tan(half))
+	canvas.set_shader_parameter("ink", _org)
+	canvas.set_shader_parameter("ap",ap)
+	canvas.set_shader_parameter("panels",float(segments))
 	canvas.set_shader_parameter("padded_edge",not brain.ring)
 	_add(geom.commit(), canvas, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mark := brain._brand_mat
@@ -540,7 +543,7 @@ func _build_world() -> void:
 	sun.directional_shadow_max_distance = 46.0
 	# A silhueta recortada representa só o núcleo do painel. As duas
 	# faixas de luz largas entram nas projeções da pose final.
-	sun.shadow_opacity = 0.39 if not _quality.mobile and _quality.level >= FightQuality.HIGH else 0.50
+	sun.shadow_opacity = 0.39 if _quality.level >= FightQuality.HIGH else 0.50
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
@@ -554,6 +557,7 @@ func _build_world() -> void:
 	_canvas(radius, segments, half)
 	# Grade: painéis de alambrado, postes pretos e acolchoado em cima.
 	var link := _chain_texture() if not ropes else null
+	var trim := preload("res://scripts/ui/fight2d/cage_trim_3d.gd").new()
 	var rail_cover := _cover(Color("#242630"), 4.0, true)
 	var fence_ink := _wire(link, 2.0 * radius * sin(half)) if not ropes else null
 	var side := 2.0 * radius * sin(half)
@@ -601,6 +605,9 @@ func _build_world() -> void:
 		# O rodapé com a faixa da liga continua no lugar quando o painel sai da frente da câmera:
 		# sem ele, quem encostava na grade parecia apoiado no ar, na beira da lona.
 		var wall := [p, pm]
+		if not brain._circle and _quality.level>FightQuality.PERFORMANCE:
+			var gate := k==roundi(segments*.25) or k==roundi(segments*.75)
+			trim.install(self,wall,a,apothem,side,gate)
 		var facing := Vector3(sin(a), 0, cos(a))
 		if not brain._circle or k % 2 == 0:
 			var rail := _print(_branding(k), facing * (apothem - 0.32) + Vector3.UP * (FENCE_H + 0.2),
@@ -612,17 +619,17 @@ func _build_world() -> void:
 			continue
 		var va := a + half
 		var post := CylinderMesh.new()
-		post.top_radius = 0.48
-		post.bottom_radius = 0.49
+		post.top_radius = 0.61
+		post.bottom_radius = 0.64
 		post.height = FENCE_H + 0.6
-		var pc := Color("#20232A")
+		var pc := Color("#20232A").lerp(_org,.18)
 		if k == 3 * segments / 4:
 			pc = UIColors.CORNER_RED
 		elif k == segments / 4:
 			pc = UIColors.CORNER_BLUE
 		var pst := _add(post, _cover(pc, 3.0), Vector3(sin(va) * radius, (FENCE_H + 0.6) * 0.5, cos(va) * radius))
 		var axis := Vector3(sin(va), 0, cos(va))
-		var ad := _print(_branding(k+1), axis * (radius - 0.5) + Vector3.UP * FENCE_H * 0.53, Color.WHITE, FENCE_H * 0.75, 0.78)
+		var ad := _print(_branding(k+1), axis * (radius - 0.646) + Vector3.UP * FENCE_H * 0.53, Color.WHITE, FENCE_H * 0.74, 0.91)
 		ad.rotation.y = va + PI
 		ad.rotate_object_local(Vector3.BACK, PI * 0.5)
 		_fence.append([[pst, ad], axis * radius])
@@ -680,12 +687,13 @@ func _build_world() -> void:
 	_cam.far = 640.0
 	_cam.current = true
 	_vp.add_child(_cam)
-	if AppSettings.cinema and not _quality.mobile and _quality.level >= FightQuality.HIGH:
+	if AppSettings.cinema and _quality.level >= FightQuality.HIGH:
 		# A leitura da profundidade precisa da cópia da imagem de cor
-		# no GL Compatibility. Este custo só entra nos dois perfis do PC.
+		# no GL Compatibility. A lente acompanha o nível escolhido no aparelho.
 		_lens = ShaderMaterial.new()
 		_lens.shader = preload("res://scripts/ui/fight2d/arena_lens.gdshader")
 		_lens.render_priority = -127
+		_lens.set_shader_parameter(&"fine_lens", _quality.level == FightQuality.ULTRA)
 		_lens.set_shader_parameter(&"aperture", 1.0 if _quality.level == FightQuality.ULTRA else .82)
 		var pane := MeshInstance3D.new()
 		var screen := QuadMesh.new()
@@ -928,7 +936,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	f.fl_contact = _shadow()
 	if _quality != null and _quality.level >= FightQuality.BALANCED and not is_ref:
 		var pool := CanvasShadows.new()
-		pool.setup(not _quality.mobile and _quality.level >= FightQuality.HIGH)
+		pool.setup(_quality.level >= FightQuality.HIGH)
 		_building.add_child(pool)
 		f["pool"] = pool
 	if is_ref:
@@ -1187,7 +1195,7 @@ func _contact_light(paired: bool) -> void:
 				mat.set_shader_parameter("wall_normals",walls)
 				mat.set_shader_parameter("wall_radius",_bowl.apothem)
 				mat.set_shader_parameter("blockers", shapes)
-				mat.set_shader_parameter("hands_only", _quality.mobile or _quality.level == FightQuality.BALANCED)
+				mat.set_shader_parameter("hands_only", _quality.level == FightQuality.BALANCED)
 
 
 func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> void:
@@ -1304,8 +1312,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	# O tranco do golpe em volume: torção, queda lateral e fechamento do tronco.
 	var jolt: Vector3 = pair.get("trunk", Vector3.ZERO)
 	phi += jolt.x
+	# Na passarela o quadril ainda acompanha a linha dos pés, mas na
+	# parada a apresentadora oferece a placa aos dois lados da arena.
+	if r.outfit == "ring":
+		phi = -r.dir*deg_to_rad(42.0 + 38.0*float(r.pose.get("show_front",0.0)) + float(r.pose.get("show_rock",0.0)))
 	var bc := Basis(Vector3.RIGHT, jolt.y) * Basis(Vector3.FORWARD, jolt.z * r.dir) * Basis(up, phi) * base
 	var hips := (phi - 0.45 * jolt.x) * 0.58 + (stance_sign * motion.pelvis_turn if motion != null else 0.0)
+	if r.outfit == "ring":
+		hips = phi * lerpf(0.28,0.52,float(r.pose.get("show_front",0.0)))
 	var bp := Basis(lower[1], hips) * Basis(lower[0],lower[1],lower[2])
 	if held > 0.001:
 		# Peito e bacia da gravação. Por cima ficam o tranco recebido e a torção da defesa.
@@ -1546,7 +1560,15 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			var flank := 1.0 if near else -1.0
 			wr0.z = zz + flank * maxf(flank * (wr0.z - zz), Uh * (0.80 + 0.12 * r.belly) * (1.0 - smoothstep(0.0, 0.9, absf(wr0.x - hip.x) / Uh)))
 			var goal := wr0.lerp(wr + walk.shift * Vector3(1, 1, 1), act)
-			var chain := Motion.solve(s0, el0.lerp(el + walk.shift, act), goal, el0.lerp(el + walk.shift, act) - (s0 + goal) * 0.5, a, b, 0.1, 1.0)
+			var guide := el0.lerp(el + walk.shift, act)
+			# O alvo do punho acompanha a caixa torácica, mesmo durante
+			# a rotação do ombro. O cotovelo fica livre para abrir.
+			if r.pose.has("chest_tap"):
+				var tap: Vector2 = r.pose.chest_tap
+				var knuckles := Vector3(1.34 - .57 * tap.y, -.67, .68 - .81 * tap.y) if near else Vector3(1.28, -.38, -.75)
+				goal = goal.lerp(neck + bc * knuckles * Uh, tap.x)
+				guide = guide.lerp(s0 + (bc.z * flank * .35 - up) * a, tap.x)
+			var chain := Motion.solve(s0, guide, goal, guide - (s0 + goal) * 0.5, a, b, 0.1, 1.0)
 			el = chain[0]
 			wr = chain[1]
 		if f.has("mic"):
@@ -1565,7 +1587,22 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			elif sd == "fa":
 				wr.z = zz - 0.135 * Uh
 			f[sd+"_hand"] = wr + (wr-el).normalized() * 0.211*Uh
-		elif r.outfit == "ring" or r.duty == "promotor":
+		elif r.outfit == "ring":
+			# Dois apoios rígidos no verso. Não usar o punho de uma pose de
+			# perfil sobre ombros que giraram para a arquibancada.
+			s0 = neck + bc * body.shoulder_offset(s, Uh)
+			var rise := float(r.pose.get("show_lift",0.0))
+			var ripple := float(r.pose.get("show_rock",0.0))
+			var board_turn := -r.dir*(0.23-0.20*float(r.pose.get("show_front",0.0)))
+			var along := Basis(Vector3.UP,board_turn)*Vector3.RIGHT
+			var center := neck + Vector3(0.12*r.dir,1.77 + 0.31*rise,0.43)*Uh
+			var aim := center - zl*Uh*(along*0.97 + Vector3.UP*deg_to_rad(ripple))
+			var guide := Vector3(-zl*0.80,0.01,0.62)
+			var arm := Motion.solve(s0,el,aim,guide,r.upper_arm*Uh*r.reach_k,r.forearm*Uh*r.reach_k,0.1,1.0)
+			el = arm[0]
+			wr = arm[1]
+			f[sd+"_hand"] = wr + (wr-el).normalized() * 0.19*Uh
+		elif r.duty == "promotor":
 			f[sd+"_hand"] = wr + (wr-el).normalized() * 0.19*Uh
 		var bend := (s0 + wr) * 0.5 - el
 		var hint := bend * 4.0 + fw * 0.2 + up * 0.1
@@ -1582,6 +1619,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			open = maxf(open, 0.78 if r.duty == "arbitro" else 0.55)
 			if f.has("mic") and (sd == "fa" or f.has("card")):
 				open = 0.12 if sd == "fa" else 0.32
+		if r.pose.has("chest_tap"):
+			open = lerpf(open, 0.0, Vector2(r.pose.chest_tap).x)
+		if r.outfit == "ring":
+			open = 0.17
 		if sd == "fa" and bool(pair.get("flag",false)):
 			# A haste fica entre a palma e os dedos, inclusive na passada gravada.
 			open = 0.07
@@ -1816,6 +1857,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var look_at_foe := clampf(atan2(head.z-foe.z,distance)*r.dir,-0.38,0.38)
 		turn += look_at_foe * (1.0 - 0.65 * r.wince)
 	turn += snap.x
+	if r.outfit == "ring":
+		turn = -r.dir*deg_to_rad(19.0 + 69.0*float(r.pose.get("show_look",0.0)))
 	hu = Basis(Vector3.RIGHT, snap.y * 0.6) * Basis(Vector3.FORWARD, snap.z * 0.75 * r.dir) * hu
 	hfr[0] = (Vector3(hfr[0]) - hu * hu.dot(hfr[0])).normalized()
 	var hf: Vector3 = Basis(hu,turn) * hfr[0]
@@ -2235,6 +2278,12 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String) -> 
 		if entry == "bandeira":
 			acts.fa = 1.0
 		var glance := 0.16 * sin(lt * 0.83 + float(r.manner.phase)) if not gait.has("role") else 0.24 * sin(lt * 0.61 + float(r.manner.phase) * 2.0)
+		if not gait.has("role"):
+			var coach := Walkout._gesture(lt, 4.76, 5.30, 5.71, 6.32)
+			glance = lerpf(glance, .67, coach)
+			if entry not in ["oracao","bandeira","capuz","concentrado"]:
+				var lens := atan2(.18 - (lt - 8.45) * .21, .84)
+				glance = lerpf(glance, -lens, smoothstep(8.42, 9.23, lt))
 		if AppSettings.reduce_motion:
 			glance = 0.0
 		pair = {"walk": Gait.solve(r, u, entry, _pace(team) * Walkout.stride_time(lt, team.ent), 0.0, z, still, glance, lt), "acts": acts}
@@ -2422,7 +2471,9 @@ func _ref_watch(loose: bool) -> void:
 	var mid := Vector3((float(brain.rigs[0].px) + float(brain.rigs[1].px)) * 0.5, 0.0, 0.0)
 	var k := smoothstep(0.0, 1.0, _ref_loose)
 	var slide := Vector3((mid.x - at.x) * 0.5 * k, 0.0, 0.0)
-	var to := mid - (at + slide)
+	var target := mid
+	target.x = lerpf(mid.x,brain._ref_alert.y,brain._ref_alert.x*.84)
+	var to := target - (at + slide)
 	if to.length() < 0.5:
 		to = Vector3(float(f.rig.dir), 0.0, 0.0)
 	to = to.normalized()
@@ -2460,6 +2511,12 @@ func _stage_cast() -> void:
 			if not brain._ended or (brain.in_replay() and not down):
 				back = {"chao": 7.0, "clinch": 8.4}.get(String(brain.st.get("pos", "solto")), 11.6)
 				loose = brain.ref_free()
+				if loose:
+					# Círculo de observação mais aberto durante o cruzamento.
+					var press := brain._ref_alert.x
+					var center := .5*(float(brain.rigs[0].px)+float(brain.rigs[1].px))
+					var cross := 1.-smoothstep(1.2,4.,absf(brain.ref.px-center))
+					back -= press*(1.92 if back<8. else 3.2)*(1.-.42*cross)
 			if check >= 0:
 				back = 0.15
 				loose = false
@@ -3175,8 +3232,9 @@ func _direct(delta: float) -> void:
 	elif _scene == "round":
 		# A placa acompanha o eixo das palmas. A câmera respeita o topo
 		# real do objeto e abre espaço para os pés sem afastar o elenco.
-		yaw = 0.0 if AppSettings.reduce_motion else 0.08 * brain._girl_side()
-		pitch = 0.04
+		var show := float(brain.girl.pose.get("show_front",0.0))
+		yaw = 0.0 if AppSettings.reduce_motion else brain._girl_side()*lerpf(-0.33,0.048,show)
+		pitch = lerpf(0.035,-0.004,show)
 		box = box.expand(_board.position + Vector3.UP * 1.01)
 		c = box.get_center()
 	elif _scene in ["revista", "instrucoes"]:

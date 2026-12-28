@@ -27,6 +27,17 @@ void fragment() {
 	vec3 base = max(dye.rgb,vec3(.012,.015,.021));
 	vec3 vinyl = base * (.97 + .06 * crease + .2 * grain - .32 * bevel + .56 * marks);
 	ALBEDO = mix(vinyl, vec3(.008,.01,.014), band*.70);
+	// O vinil é comprimido pela cinta e ganha uma dobra de cada lado.
+	float fold = exp(-55.*seam);
+	if (!rail) {
+		float end = min(UV.y,1.-UV.y);
+		float tip = 1.-smoothstep(.037,.041+pixel*.25,end);
+		float piping = 1.-smoothstep(.002,.005+pixel*.23,abs(end-.058));
+		float ribs = .5+.5*sin(v.x*142.+2.*sin(v.y*32.));
+		ALBEDO = mix(ALBEDO*(1.-.28*fold*ribs),vec3(.009,.012,.018),tip*.71);
+		ALBEDO += piping * (.09+.36*base);
+		ALBEDO += .035 * smoothstep(.86,.99,ribs)*fold;
+	}
 	ROUGHNESS = clamp(.53 + grain*.29 - band*.18 + crease*.047, .26, .81);
 	SPECULAR = rail ? .47 : .36;
 	NORMAL_MAP = vec3(.5 + grain*.055, .5 + .02 * crease - band * .054, 1.);

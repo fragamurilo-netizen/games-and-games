@@ -16,6 +16,7 @@ const BUTTONS := {
 const JOY_HINT := {
 	"checar":"LB+RT", "sprawl":"R3", "guarda":"RB", "esquiva":"RT", "trocar_base":"L3", "more":"LT", "view":"Back", "pause":"Start"
 }
+const Footwork := preload("res://scripts/systems/direct_footwork.gd")
 const DEAD_ZONE := 0.2
 const CHAIN := Color("#55caf8")
 const TEXT := {
@@ -57,6 +58,11 @@ var _openings := {}
 var _chains := {}
 var _check_wait := 0.0
 var _low_threat := false
+var _step_route := Vector2.ZERO
+var _step_hint := ""
+var _step_risk := false
+var _level := false
+var _step_reward := ""
 var _stance := 0
 var _page := 0
 var _school: Array[String] = []
@@ -204,8 +210,24 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 		_page = 0
 		_queued = ""
 		_layout()
+	_step_hint = ""
+	_step_reward = ""
+	_step_risk = false
+	_step_route = Vector2.ZERO
+	_level = false
 	match e.pos:
 		"solto":
+			var axis := direction()
+			_level = axis.x >= 0.55 or e.dist==2 or e.plans[_player].alvo==2
+			_step_route = Footwork.route(axis)
+			if _step_route!=Vector2.ZERO:
+				_step_hint = I18n.t("Recuo" if _step_route==Footwork.PULL else "Pivô")
+				if Footwork.clearance(e,_step_route)<0.15:
+					_step_hint = I18n.t("Sem espaço")
+					_step_risk = true
+				elif e.direct_habit(_step_route)>0.24:
+					_step_hint = I18n.t("Saída lida")
+					_step_risk = true
 			_position = I18n.t(["Longa distância", "Média distância", "Curta distância"][e.dist])
 		"clinch":
 			_position = I18n.t("Clinch") + ("  ·  " + I18n.t("Controle") if e.tie_owner == _player else "")
@@ -222,6 +244,11 @@ func sync(e: FightEngine, time: String, spatial: bool, waiting: bool, dt: float,
 				var chain := e.direct_chain(key)
 				if chain > 0.0:
 					_chains[key] = chain
+	if _standing and not _openings.is_empty():
+		if e.direct_opening_kind() == "pull":
+			_step_reward = I18n.t("Resposta")
+		elif e.direct_opening_kind() == "pivot":
+			_step_reward = I18n.t("Ângulo")
 	_threat = not e.direct_threat.is_empty()
 	if e.direct_attacker >= 0:
 		_threat = true
@@ -539,7 +566,12 @@ func _draw() -> void:
 	_label(Rect2(wing, 0, center, top * 0.64), _clock, 31)
 	var title := Rect2(wing, top * 0.54, center, top * 0.36)
 	if _standing or _waiting:
-		_label(title, I18n.t("AO VIVO"), 16, MUTED, HORIZONTAL_ALIGNMENT_CENTER, _small)
+		if not _waiting and not _step_reward.is_empty():
+			_label(title, _step_reward.to_upper(), 18, OPEN)
+		elif not _waiting and not _step_hint.is_empty():
+			_label(title, _step_hint.to_upper(), 18, GOLD if _step_risk else CHAIN)
+		else:
+			_label(title, I18n.t("AO VIVO"), 16, MUTED, HORIZONTAL_ALIGNMENT_CENTER, _small)
 	else:
 		_label(title, I18n.t("Pressão").to_upper(), 16, MUTED, HORIZONTAL_ALIGNMENT_CENTER, _small)
 		# A barra avança para o canto de quem está cedendo posição.
@@ -571,7 +603,11 @@ func _draw() -> void:
 		var base := PANEL if move else Color("#181c23")
 		draw_rect(rect, (RED if _player == 0 else BLUE).darkened(0.24) if hot else base)
 		var caption := I18n.t(TEXT.get(key, key))
-		if key == "view":
+		if key == "esquiva" and _step_route!=Vector2.ZERO:
+			caption = I18n.t("Recuo" if _step_route==Footwork.PULL else "Pivô")
+		elif key=="finta" and _level:
+			caption = I18n.t("Finta baixa")
+		elif key == "view":
 			caption = "2D" if _view3d else "3D"
 		elif key == "more" and _page > 0:
 			caption = I18n.t("Escola" if _page == 1 and not _school.is_empty() else "Voltar")
@@ -596,7 +632,9 @@ func _draw() -> void:
 			var k: int = KEYS[_actions.find(key)] if move else SHORTCUTS[key]
 			caption = OS.get_keycode_string(k) + "  " + caption
 		_button_text(label, caption.to_upper(), 22 if wide else 21, MUTED if faded else Color.WHITE)
-		if key == "checar" and not _waiting:
+		if key == "esquiva" and _step_route!=Vector2.ZERO and not _waiting:
+			draw_rect(rect.grow(-1.5), GOLD if _step_risk else CHAIN, false, 2.0)
+		elif key == "checar" and not _waiting:
 			if _check_wait > 0.0:
 				var filled := clampf(1.0 - _check_wait / FightEngine.Pilot.Striking.RESET, 0, 1)
 				draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x * filled, 4), MUTED)
@@ -628,6 +666,9 @@ func _draw() -> void:
 		var v := Vector2.RIGHT.rotated(PI * 0.5 * i)
 		var p := c + v * radius * 0.85
 		draw_polyline(PackedVector2Array([p - v * 7 + v.orthogonal() * 7, p, p - v * 7 - v.orthogonal() * 7]), MUTED, 3.0, true)
+	if _standing and not _waiting and _step_route!=Vector2.ZERO:
+		var way := Vector2(-_step_route.x if _player == 1 else _step_route.x,_step_route.y)
+		draw_arc(c, radius+3.0, way.angle()-.55, way.angle()+.55, 16, GOLD if _step_risk else CHAIN, 4.0, true)
 	var d := direction()
 	d.x *= -1 if _player == 1 else 1
 	draw_circle(c + d * radius * 0.6, radius * 0.44, Color("#505967") if d == Vector2.ZERO else Color.WHITE)

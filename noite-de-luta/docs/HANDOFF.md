@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 239 de 28/12/2026 — CagePulse MMA 4.13.0 (versionCode 272) — Esquiva, transmissão e perfil Máximo
+
+[Controles, referências, testes e limites](TRANSMISSAO_4_13_0.md). Base `637c14d1` da 4.12.0.
+
+- **Luta rápida** aceita esquiva com recuo e pivô, finta de nível e respostas com janela de tempo. A IA do controle direto aprende as saídas repetidas. O resultado das 616 lutas da referência permaneceu igual.
+- **Opções → Gráficos → Máximo** fixa Ultra no PC e no celular. Alto e Ultra compartilham os detalhes de corpo, cabelo, barba, lente e sombras. Retratos de encarada a 1536 e pesagem a 2048 de altura no Ultra.
+- Entrada com vapor, passada e gesto sincronizados. A apresentadora gira a placa no intervalo. Nova lona em 2D e 3D, portão e postes em 3D. O juiz segue o contato e a névoa do suor é reproduzível.
+- A captura em área de luta de 1920 × 1080 usou palco de 3840 × 2160 no Linux. Os ensaios não medem a taxa de quadros no aparelho. Persistem os avisos de duas instâncias ao encerrar a interface.
+
 ## Rodada 238 de 28/12/2026 — CagePulse MMA 4.12.0 (versionCode 271) — Ritmo, uniformes e córner
 
 [Como jogar, medidas, testes e limites](RITMO_4_12_0.md). Base `83e84334` da 4.11.0.

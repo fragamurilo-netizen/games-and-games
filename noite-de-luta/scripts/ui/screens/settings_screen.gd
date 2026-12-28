@@ -257,16 +257,19 @@ func _graphics(pc: Node, handheld: bool) -> Control:
 	var summary := UIKit.label("", "Meta", true)
 	var options := [[str(Profile.AUTO), I18n.t("Automático")],
 		[str(Profile.DETAIL), I18n.t("Equilibrado") if handheld else I18n.t("Qualidade")],
-		[str(Profile.SPEED), I18n.t("Fluido") if handheld else I18n.t("Desempenho")]]
+		[str(Profile.SPEED), I18n.t("Fluido") if handheld else I18n.t("Desempenho")],
+		[str(Profile.MAXIMUM), I18n.t("Máximo")]]
 	var sync := func():
 		manual.visible = AppSettings.graphics_profile(handheld) == Profile.AUTO
 		summary.visible = not manual.visible
-		if AppSettings.graphics_profile(handheld) == Profile.DETAIL:
+		if AppSettings.graphics_profile(handheld) == Profile.MAXIMUM:
+			summary.text = I18n.t("Ultra fixo. Renderização 3D de até %s com suavização 4×. Exige uma GPU potente.") % ("3840 × 2160" if handheld else "5120 × 2880")
+		elif AppSettings.graphics_profile(handheld) == Profile.DETAIL:
 			summary.text = I18n.t("Meta de 30 FPS para poupar bateria. Sombras e detalhes equilibrados.") if handheld else I18n.t("Meta de 60 FPS com nível de detalhe Ultra.")
 		else:
 			summary.text = I18n.t("Meta de 60 FPS com efeitos reduzidos e sem sombras em tempo real.") if handheld else I18n.t("Meta de 120 FPS com nível de detalhe Alto. Requer uma tela compatível.")
 	card.add_child(UIKit.label(I18n.t("Perfil do celular") if handheld else I18n.t("Perfil do PC"), "H3"))
-	card.add_child(UIKit.segment(options, str(AppSettings.graphics_profile(handheld)), func(key: String):
+	var selector := UIKit.segment(options, str(AppSettings.graphics_profile(handheld)), func(key: String):
 		if handheld:
 			AppSettings.mobile_profile = int(key) as AppSettings.GraphicsProfile
 		else:
@@ -276,7 +279,21 @@ func _graphics(pc: Node, handheld: bool) -> Control:
 		else:
 			Engine.max_fps = AppSettings.frame_limit(handheld)
 		AppSettings.save_settings()
-		sync.call()))
+		sync.call())
+	selector.name = "PerfilGrafico"
+	for b: Node in selector.get_child(0).get_children():
+		if b is Button:
+			var fit := func():
+				if not is_instance_valid(b) or b.size.x < 1.:
+					return
+				var font: Font = b.get_theme_font(&"font")
+				var fs := 22
+				while fs>14 and font.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>b.size.x-12.:
+					fs -= 1
+				if b.get_theme_font_size(&"font_size")!=fs:
+					b.add_theme_font_size_override(&"font_size",fs)
+			b.resized.connect(fit)
+	card.add_child(selector)
 	card.add_child(summary)
 	card.add_child(manual)
 	if pc != null:
@@ -292,7 +309,7 @@ func _graphics(pc: Node, handheld: bool) -> Control:
 		AppSettings.save_settings())
 	manual.add_child(quality)
 	manual.add_child(UIKit.label("Vale a partir da próxima luta. Em caso de travamentos ou aquecimento, escolha Desempenho.", "Meta", true))
-	card.add_child(UIKit.label(I18n.t("A resolução 3D varia durante a luta, salvo se você fixar a qualidade manualmente. A taxa de quadros depende do aparelho."), "Meta", true))
+	card.add_child(UIKit.label(I18n.t("No Máximo e na qualidade manual, a resolução fica fixa. A taxa de quadros depende do aparelho."), "Meta", true))
 	sync.call()
 	return UIKit.card_panel(card)
 

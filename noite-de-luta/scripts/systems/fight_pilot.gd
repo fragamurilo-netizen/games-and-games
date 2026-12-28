@@ -68,6 +68,9 @@ var _pivot_speed := 0.0
 var _pivot_goal := 0.0
 var _rival := Rival.new()
 var _grapple := preload("res://scripts/systems/direct_grapple.gd").new()
+const Footwork := preload("res://scripts/systems/direct_footwork.gd")
+var _step := Footwork.new()
+var _queued_axis := Vector2.ZERO
 const Striking := preload("res://scripts/systems/direct_striking.gd")
 var _striking := Striking.new()
 var _answering := false
@@ -87,6 +90,7 @@ func switch_to(player: int) -> void:
 	_grapple.reset()
 	_rival = Rival.new()
 	_striking = Striking.new()
+	_step = Footwork.new()
 	_opening = ""
 	_school.clear()
 	_cancel()
@@ -208,12 +212,22 @@ func opening(e: FightEngine, kind: String) -> float:
 		if kind == "finalizar" and _grip[side] < 1.0:
 			return 0.0
 		return _grapple.opening(e, side, kind)
-	if _opening.is_empty() or e.t >= _until or not e.POOL[e.dist].has(kind):
+	if _opening.is_empty() or e.t >= _until:
+		return 0.0
+	if _opening == "pivot" and kind == "queda" and e.dist>0:
+		return minf(1.0, (_until - e.t) / OPEN_TIME)
+	if not e.POOL[e.dist].has(kind):
 		return 0.0
 	if _striking.short_of_target(e, side, kind):
 		return 0.0
 	var spec: Dictionary = e.STRIKES[kind]
 	match _opening:
+		"pull":
+			if not Footwork.straight(kind):
+				return 0.0
+		"pivot":
+			if spec.zone != "body" and not kind.begins_with("gancho"):
+				return 0.0
 		"contra":
 			if spec.skill != "maos":
 				return 0.0
@@ -230,6 +244,8 @@ func _offer(e: FightEngine, kind: String, delay: float) -> void:
 	_opening = kind
 	_until = e.t + delay + OPEN_TIME
 	match kind:
+		"pull": _note(I18n.t("Volte com a reta"))
+		"pivot": _note(I18n.t("Gancho ou queda"))
 		"contra": _note(I18n.t("Contra-ataque"))
 		"alto": _note(I18n.t("Guarda baixou"))
 		"baixo": _note(I18n.t("Guarda subiu"))
@@ -250,6 +266,7 @@ func input(axis: Vector2, action: String, locked: bool) -> void:
 	# com a nova posição são descartadas, nunca convertidas em outro golpe.
 	if locked or ready_in() <= BUFFER:
 		_queued = action
+		_queued_axis = _axis
 		_buffer_time = BUFFER
 	else:
 		_note(I18n.t("Recupere a base"))
@@ -554,6 +571,8 @@ func _move(e: FightEngine, dt: float) -> void:
 	var old := _velocity
 	_velocity = _velocity.move_toward(_axis * speed, dt * (4.6 + speed))
 	var step := (old + _velocity) * 0.5
+	if _slip > 0.0 and _step.path != Vector2.ZERO:
+		step += _step.velocity(e)
 	var goal := float(_goal)
 	if e.t < _rival.exit_until and _preparing.is_empty():
 		goal = clampf(goal + _rival.distance_change, 0.0, 2.0)
@@ -706,6 +725,9 @@ func _choose(e: FightEngine, i: int) -> String:
 		var answer := _rival.answer(e, i, _repeated[side], roll)
 		if not answer.is_empty():
 			return answer
+	var chase := _step.pursuit(e, i, roll)
+	if not chase.is_empty():
+		return chase
 	if _rival.drew_sprawl and _link[i] > 0.0 and roll < 0.50 + 0.30 * e._savvy(i):
 		return ["jab", "direto", "uppercut"][e.dist]
 	if e.dist > 0:
@@ -745,6 +767,7 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 		if i == side:
 			_note(I18n.t("Recupere a pegada"))
 		return
+	var from_angle := i == side and _opening=="pivot" and a=="queda" and opening(e,a)>0.0
 	if i == side:
 		guard = ""
 		feedback = ""
@@ -761,7 +784,7 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 		_striking.break_series(i)
 	var duration := 1.25
 	var lock := 0.92
-	var linked: bool = _link[i] > 0.0
+	var linked: bool = _link[i] > 0.0 or from_angle
 	_link[i] = 0.0
 	if e.pos == "chao":
 		_mat(e, i, a)
@@ -795,15 +818,19 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 		duration = 0.40
 		lock = 0.0
 	elif a == "esquiva":
-		_slip = 0.34
+		_slip = Footwork.STEP_TIME
 		guard = "esquiva"
+		var route := _step.begin(e,_queued_axis)
+		if not route.is_empty():
+			_note(I18n.t(route))
 		e._spend(i, 0.0045)
 		e._unstable[i] = minf(1.0, float(e._unstable[i]) + 0.10)
 		duration = 0.45
 		lock = 0.0
 	elif a in ["finta", "finta_queda"]:
 		# Na curta, ameaçar por baixo abre o rosto para os golpes de mão.
-		e._feint(i, a == "finta_queda" or (i == side and e.dist == 2), a == "finta")
+		var level := a == "finta_queda" or (i == side and (e.dist == 2 or _queued_axis.x >= 0.55))
+		e._feint(i, level, a == "finta")
 		if i == side:
 			_rival.fakes = minf(1.0, _rival.fakes + 0.56)
 			if float(e.s[opponent].opening) <= 0.0:
@@ -880,7 +907,15 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 			var zone := String(e.STRIKES[a].zone) if i == side else ""
 			if i != side:
 				_rival.observe(guard)
-			hit = e._strike(i, int(_combo[i]), counter, a, -1, zone)
+			# A reprise recebe o mesmo gesto e o mesmo instante da resposta.
+			var interrupt := i == side and _opening in ["pull","pivot"] and opening(e,a)>0.0
+			if interrupt:
+				e._reply_from = "lean" if _opening=="pull" else "slip"
+				e._count_exchange(i,"intercepts")
+			hit = e._strike(i, int(_combo[i]), counter or interrupt, a, -1, zone)
+			e._reply_from = ""
+			if i != side and guard=="esquiva":
+				_step.observe(e)
 			landed = hit
 			_striking.observe(e, i, a, hit)
 			if e.pos == "solto" and not hit:
@@ -894,7 +929,7 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 				duration *= 0.93
 			if i == side:
 				if hit and opening(e, a) > 0.0:
-					_note(I18n.t("Contra limpo" if _opening == "contra" else "Finta e golpe"))
+					_note(I18n.t("Contra limpo" if _opening in ["contra","pull","pivot"] else "Finta e golpe"))
 				elif hit and chained:
 					_note(I18n.t("Série encaixada"))
 				elif not hit and e._last_defense == "back":
@@ -910,8 +945,12 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 			elif (guard == "checar" and e._last_defense == "check") or (_striking.tap > 0.0 and e._last_defense == "parry"):
 				_offer(e, "contra", maxf(lock, _cool[side]))
 				_note(I18n.t("Chute checado" if guard == "checar" else "Mão desviada"))
-			elif guard == "esquiva" and _slip > 0.0 and e._last_defense in ["slip", "roll"]:
-				_offer(e, "contra", maxf(lock, _cool[side]))
+			elif guard == "esquiva" and _slip > 0.0 and e._last_defense in ["slip", "roll", "lean"]:
+				var lane := _step.opening(e,a)
+				if not lane.is_empty():
+					_offer(e,lane,maxf(lock,_cool[side]))
+				elif _step.path==Vector2.ZERO:
+					_offer(e,"contra",maxf(lock,_cool[side]))
 		_repeated[i] = minf(1.0, float(_repeated[i]) + 0.54) if _last[i] == a else 0.0
 		_last[i] = a
 		e._combo_i = -1
@@ -943,7 +982,7 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 	var fatigue := 0.38 * float(e.s[i].effort) + 0.36 * float(e.s[i].rock) + 0.25 * float(e.s[i].winded)
 	duration *= clampf(1.15 - e._at(i, "velocidade") * 0.0024 + fatigue, 0.88, 2.1)
 	if i == side and a == "finta" and float(e.s[opponent].opening) > 0.0:
-		_offer(e, "alto" if e.plans[i].alvo == 2 or e.dist == 2 else "baixo", duration)
+		_offer(e, "alto" if e.plans[i].alvo == 2 or e.dist == 2 or _queued_axis.x>=0.55 else "baixo", duration)
 	if i != side:
 		# Pausa entre trocas. Séries curtas e respostas custam fôlego para os dois.
 		var burst := 0.15 + 0.10 * float(e.plans[i].combinacoes) + 0.23 * e._tr(i, "volume")
@@ -971,6 +1010,7 @@ func reset_position(e: FightEngine) -> void:
 	_opening = ""
 	_rival = Rival.new()
 	_striking = Striking.new()
+	_step = Footwork.new()
 	brace_left = 0.0
 	guard = ""
 	if not _queued.is_empty():
@@ -1105,12 +1145,15 @@ func accuracy(e: FightEngine, i: int, kind: String, zone: String) -> float:
 		delta -= 0.16 * float(_repeated[i]) * e._savvy(1 - i)
 	if i == side:
 		if opening(e, kind) > 0.0:
-			delta += (0.15 if _opening == "contra" else 0.12) * e._support(i)
+			delta += (0.15 if _opening in ["contra","pull","pivot"] else 0.12) * e._support(i)
 		return delta
 	if guard == "guarda":
 		delta -= (0.28 if zone == "head" else (0.12 if zone == "body" else -0.055)) * (1.0 - 0.60 * float(e.s[side].guard_load))
 	elif guard == "esquiva":
-		delta -= 0.38 * e._support(side) if zone == "head" else -0.07
+		if _step.path!=Vector2.ZERO and e.pos=="solto":
+			delta += _step.accuracy(e,kind,zone)
+		else:
+			delta -= 0.38 * e._support(side) if zone == "head" else -0.07
 	elif guard == "sprawl" and zone == "head":
 		delta += 0.15
 	return delta
