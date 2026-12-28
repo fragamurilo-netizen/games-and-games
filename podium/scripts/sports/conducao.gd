@@ -10,6 +10,7 @@ class_name Conducao
 const ALCANCE := 0.88            # até onde o pé chega, em metros, para uma perna de tamanho médio
 const ARMA := 0.055              # do instante em que decide ao contato: a perna sai da passada e vai à bola
 const DESCANSA := 0.14           # menor intervalo entre dois toques
+const CONTACT_PEAK := 0.085     # pico do ajuste do tornozelo no instante em que a bola recebe o impulso
 const PASSO := 0.05
 const BallStyle := preload("res://scripts/sports/ball_style.gd")
 
@@ -172,7 +173,7 @@ static func _hora(s: TeamSport, m: Mover, L: Dictionary, quer: Vector3, rel: Vec
 ## Marca o contato: a perna sai da passada e chega à bola quando `quando` zera.
 static func _marca(s: TeamSport, m: Mover, L: Dictionary, quando: float, _quer: Vector3) -> void:
 	L["marca"] = quando
-	m.data["toque"] = 0.08 + quando
+	m.data["toque"] = CONTACT_PEAK + quando
 	if str(L["pe"]) == "":
 		if s.draw_anim:
 			# o pé mais perto da bola, com vantagem para o que está no ar
@@ -194,7 +195,9 @@ static func _bate(s: TeamSport, m: Mover, L: Dictionary, quer: Vector3) -> Vecto
 	if str(L["pe"]).is_empty():
 		L["pe"] = BallStyle.receiving_foot(m, s.bp)
 		m.data["pe_toque"] = L["pe"]
-		m.data["toque"] = 0.09
+	# O passo pode atravessar o instante marcado. A pose deste quadro
+	# precisa mostrar o contato, mesmo a 30 Hz ou numa mudança de ritmo.
+	m.data["toque"] = CONTACT_PEAK
 	var esq := str(L["pe"]) == "pe_e"
 	var tec := clampf(s.action_skill(m, "conducao"), 0.0, 1.0)
 	var weak := BallStyle.weak(m, L["pe"], tec)

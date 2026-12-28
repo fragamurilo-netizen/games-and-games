@@ -38,3 +38,25 @@ Para repetir uma ferramenta, use `bash tools/run.sh ballstyle_test` ou substitua
 Use `bash tools/run.sh --foto ballstyle_shot --out=/tmp --q=1` para encenar um choque na área e registrar o plano do árbitro e a liberação da cobrança. Com `--red`, o defensor começa com um amarelo. A ferramenta verifica se o cartão entrou no enquadramento, se foi recolhido e se a área ficou livre ao apito.
 
 A inspeção a 1280 × 720 em uma RTX 3060 revelou dois problemas. O aviso central de cartão cobria o árbitro e duplicava o letreiro. Agora o corte usa um único letreiro, com a infração e a advertência. A rotina de afastamento das faltas também desviava um defensor de volta para a área, mesmo com o destino correto. No pênalti o jogador segue o destino da cobrança, com verificação da posição real.
+
+### Sincronização final de condução
+
+A contagem regressiva podia ultrapassar o pico do gesto entre dois quadros. Agora o instante em que o pé dá o impulso também marca o pico do ajuste do tornozelo. O limite de velocidade da perna continua ativo. O teste `ballstyle_test` passou nas 45 verificações, incluindo preparação, impulso e saída do contato a 30, 60 e 120 Hz.
+
+Para comparar com a versão anterior, use o mesmo teste nas duas revisões.
+
+```bash
+bash tools/run.sh conducao_test --ev=fut_m,fut_f,futsal_m,futsal_f,areia_m,areia_f --sd=1 --ver
+```
+
+Em cada prova, quatro atletas percorrem retas, viradas, freadas e círculos a 60 Hz. O teste registra cada quadro com mudança de velocidade horizontal superior a 0,9 m/s e mais de 20 cm entre a superfície da bola e os pontos medidos dos pés. As taxas por minuto abaixo são arredondadas pelo próprio teste.
+
+| Versão | Campo M | Campo F | Futsal M | Futsal F | Areia M | Areia F | Total de quadros sinalizados |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2.2.0, revisão `66278269` | 10 | 8 | 2 | 2 | 2 | 0 | 29 |
+| 2.3.0 antes do ajuste do instante | 6 | 6 | 3 | 2 | 0 | 4 | 26 |
+| 2.3.0 com ajuste | 0 | 2 | 0 | 0 | 0 | 1 | 3 |
+
+O último ensaio passou nas 90 verificações sem perder a bola nem registrar entrada no corpo. Dos três quadros sinalizados, dois vieram de uma virada de 135° e uma volta no campo feminino. O terceiro veio de uma inversão de 180° na areia feminina, onde a referência anterior não tinha sinalizado nenhum. A medição usa pontos do esqueleto e cobre apenas esse percurso. Os resultados não representam uma frequência por partida.
+
+Na ferramenta `bola_shot`, cada lance passa a começar com a bola em posição de saída e sem velocidade residual. A conferência em Vulkan abrangeu oito quadros de cada um dos quatro gestos de corrida, da condução ao chute.

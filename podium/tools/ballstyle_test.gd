@@ -74,6 +74,18 @@ func _touch(s: TeamSport) -> void:
 	Conducao.recebe(m, Vector3.FORWARD * 0.8, 0.0)
 	var stopped := Conducao._bate(s, m, m.data.leva, Vector3.ZERO)
 	check(m.data.pe_toque == "pe_e" and stopped.length() < 0.01, "freio e domínio de bola mansa")
+	for hz in [30, 60, 120]:
+		var step := 1.0 / float(hz)
+		s.bp = Vector3(0.05, s.C.R, 0.39)
+		m.data.quer = Vector3.BACK * 3.0
+		m.data.leva = Conducao.rolando(Vector3.ZERO)
+		Conducao._marca(s, m, m.data.leva, step * 1.25, m.data.quer)
+		Conducao.passo(s, m, step)
+		check(m.data.toque > Conducao.CONTACT_PEAK and m.data.leva.v == Vector3.ZERO, "preparação antes do toque a %d Hz" % hz)
+		Conducao.passo(s, m, step)
+		check(is_equal_approx(m.data.toque, Conducao.CONTACT_PEAK) and m.data.leva.v.length() > 0.1, "pose no quadro do impulso a %d Hz" % hz)
+		Conducao.passo(s, m, step)
+		check(m.data.toque < Conducao.CONTACT_PEAK and m.data.leva.t > 0.0, "saída do contato a %d Hz" % hz)
 
 
 func _restart(s: TeamSport) -> void:

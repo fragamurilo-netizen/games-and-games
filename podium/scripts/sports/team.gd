@@ -5102,7 +5102,7 @@ func _ball_limbs(dt: float) -> void:
 				var dr := q.distance_squared_to(ball_local)+maxf(0.0,q.y-0.12)*0.45
 				m.data["pe_toque"] = "pe_e" if dl < dr else "pe_d"
 			var c := inv * bp
-			var u := smoothstep(0.0, 0.085, tq) * (1.0 - smoothstep(0.085, 0.16, tq))
+			var u := smoothstep(0.0, Conducao.CONTACT_PEAK, tq) * (1.0 - smoothstep(Conducao.CONTACT_PEAK, 0.16, tq))
 			if m.data.has("leva"):
 				m.a.ik[m.data["pe_toque"]] = Conducao.pe(self, m, inv, 0.94 * u)
 			elif kind != "futebol" or not m.data.has("recebe"):

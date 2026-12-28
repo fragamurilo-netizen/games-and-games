@@ -55,7 +55,11 @@ func _ready() -> void:
 		var center := s.ball.position
 		if not s.cam.subjective or not s.cam.global_transform.is_finite() or not center.is_finite() or center.y < 0.109 or sim != s.bp or center.distance_to(sim) > 0.17501:
 			bad += 1
-		if absf(float(m.data.get("toque",0.0))-0.08) < dt*0.5:
+		# No quadro anterior o relógio pode estar a menos de meio passo
+		# do impacto. Conte só o quadro em que o impulso zerou o tempo.
+		if m.data.has("leva") and float(m.data.leva.t) == 0.0:
+			if not is_equal_approx(float(m.data.get("toque",0.0)), Conducao.CONTACT_PEAK):
+				bad += 1
 			var toe := a.bone_pos(Athlete.Bn.DEDOS_PE_E if m.data["pe_toque"] == "pe_e" else Athlete.Bn.DEDOS_PE_D)
 			n += 1
 			worst = maxf(worst,center.distance_to(toe))
@@ -84,7 +88,9 @@ func _feet(s: TeamSport, m: Mover) -> int:
 	var radius := float(s.C.R)
 	a.info = a.info.duplicate()
 	for left in [true,false]:
-		a.info["mao"] = "E" if left else "D"
+		# O chute deve respeitar o pé inclusive em atletas de lateralidade cruzada.
+		a.info["pe"] = "E" if left else "D"
+		a.info["mao"] = "D" if left else "E"
 		for kind: String in ["passe","chute"]:
 			s.pend = {}
 			m.release()
@@ -107,6 +113,8 @@ func _feet(s: TeamSport, m: Mover) -> int:
 			# o cancelamento da rolagem antes do próximo contato.
 			m.data["leva"] = Conducao.rolando(Vector3.FORWARD*6.0,0.42)
 			s._release(m,Vector3.FORWARD*12.0,kind,func(): pass)
+			if m.data.get("pe_toque", "") != ("pe_e" if left else "pe_d"):
+				bad += 1
 			while float(s.pend.t) > dt:
 				s.pend.t -= dt
 				m.step(dt,true)

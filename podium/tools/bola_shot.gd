@@ -68,6 +68,11 @@ func _ready() -> void:
 		m.yaw = atan2(d.x, d.z)
 		alvo.p = p0 + Vector3(9.0, 0, sg * (7.0 if nome != "lado" else 0.0))
 		alvo.go(alvo.p)
+		# Cada linha começa em posse, sem resgatar a bola do lance anterior.
+		s.rcv = null
+		s.bp = p0 + d * 0.40 + Vector3.UP * float(s.C.R)
+		s.bv = Vector3.ZERO
+		s.bspin = Vector3.ZERO
 		s.gain(m)
 		s.ctl = alvo
 		if nome == "falta":
