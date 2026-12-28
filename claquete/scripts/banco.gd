@@ -167,14 +167,14 @@ func pessoa(id: String) -> Dictionary:
 	var fortes := GEN.duplicate()
 	fortes.sort_custom(func(a, b): return gen[a] > gen[b])
 	var sx: String = r[3]
-	var alt := int(r[10])
-	var kg := int(r[11])
+	var alt := absi(int(r[10]))   # negativo: medida aproximada, escrita à mão
+	var kg := absi(int(r[11]))
 	var sorte := absi(hash(id))
-	var alt_est := alt == 0
-	if alt_est:
+	var alt_est := int(r[10]) <= 0
+	if alt == 0:
 		alt = ALTURA[sx] + int(ALTURA_PAIS.get(r[7], 0)) + sorte % 13 - 6
-	var kg_est := kg == 0
-	if kg_est:
+	var kg_est := int(r[11]) <= 0
+	if kg == 0:
 		var imc: float = (24.2 if sx == "M" else 21.8) + (sorte / 13 % 50) / 10.0 - 2.0
 		kg = int(round(imc * pow(alt / 100.0, 2.0)))
 	var ling := []

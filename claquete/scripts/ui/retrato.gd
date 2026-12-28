@@ -34,7 +34,7 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 		r.tooltip_text = "Foto: %s (%s), Wikimedia Commons" % [q[3], q[4]]
 	elif ficha.size():
 		r.desenho = true
-		r.tex = Fabrica.busto(ficha, {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", Figurino.traje(r.p, ano)), "expr": op.get("expr", ["sorriso", "neutro", "charme"][absi(hash(r.p.id)) / 7 % 3])}, int(w * 1.5), int(h * 1.5), "retrato")
+		r.tex = Fabrica.busto(ficha, {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", Figurino.traje(r.p, ano)), "expr": op.get("expr", ["sorriso", "neutro", "charme"][absi(hash(r.p.id)) / 7 % 3])}, int(w * 1.5), int(h * 1.5), op.get("quadro", "retrato"))
 	else:
 		var partes: PackedStringArray = String(r.p.nome).split(" ", false)
 		r.ini = (partes[0].left(1) + (partes[-1].left(1) if partes.size() > 1 else "")).to_upper()

@@ -52,13 +52,17 @@ static func pessoa(m: Mundo, id: String, jogo, sub := "", direita: Control = nul
 
 
 ## Cartão de elenco: foto grande com o nome sobre ela.
+const CARTAO := 1.4   ## altura do cartão de elenco para cada unidade de largura
+
+
 static func cartao(m: Mundo, id: String, acao: Callable, op := {}) -> Control:
 	var p := m.pessoa(id)
 	var w: float = op.get("w", 148.0)
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(w, w * 1.32)
+	c.custom_minimum_size = Vector2(w, w * CARTAO)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var r := Retrato.novo(m, id, w, w * 1.32)
+	var r := Retrato.novo(m, id, w, w * CARTAO, {"quadro": "cartao"})
+	r.custom_minimum_size = Vector2.ZERO
 	r.ini = ""
 	c.add_child(r)
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -82,9 +86,24 @@ static func cartao(m: Mundo, id: String, acao: Callable, op := {}) -> Control:
 	c.add_child(b)
 	if op.has("nota"):
 		var s := Ui.selo(op.nota, 32)
+		s.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		s.position = Vector2(w - 38, 6)
 		c.add_child(s)
 	return Ui.clicavel(c, acao, op.get("marcado", false), 3, Color("222937"))
+
+
+## Fila de cartões que ocupa a largura toda: cabe mais um ou todos crescem um pouco.
+static func enche_fila(g: HFlowContainer, base := 148.0) -> void:
+	var sep := g.get_theme_constant("h_separation")
+	var antes := [0.0]
+	g.resized.connect(func():
+		if absf(g.size.x - antes[0]) < 1.0: return
+		antes[0] = g.size.x
+		var n := maxi(1, int((g.size.x + sep) / (base + 6.0 + sep)))
+		var w := floorf((g.size.x + sep) / n - sep - 6.0)
+		for x in g.get_children():
+			var c: Control = x.get_child(0)
+			c.custom_minimum_size = Vector2(w, w * CARTAO))
 
 
 static var _g: GradientTexture2D

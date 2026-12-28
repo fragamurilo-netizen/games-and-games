@@ -43,6 +43,7 @@ func _busca() -> Control:
 			var gs := _fortes(m.pessoa(id))
 			op.sub = gs
 		g.add_child(Pecas.cartao(m, id, jogo.abrir_pessoa.bind(id), op))
+	Pecas.enche_fila(g)
 	var res := Ui.coluna([g], 14)
 	if ids.is_empty(): res = Ui.coluna([Tela.vazio("Sua lista está vazia" if cargo == "lista" else "Ninguém com este perfil", "Abra a ficha de alguém e use a estrela para guardar." if cargo == "lista" else "Afrouxe um filtro ou mude o país.")])
 	elif ids.size() >= int(est.get("quantos", POR_VEZ)): res.add_child(Ui.linha([Ui.espaco(), Ui.bot("Mostrar mais", func(): muda("quantos", int(est.get("quantos", POR_VEZ)) + POR_VEZ)), Ui.espaco()]))

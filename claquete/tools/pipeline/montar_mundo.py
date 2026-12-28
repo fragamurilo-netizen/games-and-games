@@ -134,11 +134,36 @@ def curadoria():
     return fora
 
 
+def medidas():
+    """Altura e peso escritos à mão, para quem a Wikidata não traz."""
+    fora = {}
+    for l in (FONTE / "medidas_corpo.txt").read_text(encoding="utf-8").splitlines():
+        if l.strip() and not l.startswith("#"):
+            n, a, p = l.split("|")
+            fora[chave(n)] = (int(a), int(p))
+    return fora
+
+
+def titulo(q, atual, en, tit):
+    """Nome da obra no Brasil: ficha do artigo, rótulo pt-br, nome do artigo e, sem nada disso, o que a coleta trouxe."""
+    t = (list(tit.get(q, [])) + ["", "", ""])[:3]
+    artigo = re.sub(r"\s*\([^()]*\)\s*$", "", t[1])
+    for x in (t[2], t[0], artigo):
+        x = x.replace("Óscar", "Oscar").strip()
+        if 0 < len(x) <= 70 and not re.search(r"[{}\[\]|=<>]|^(?:N/?A|n/d|idem|ver |ndt|-+|—+|\?+)$", x, re.I) and re.search(r"\w", x):
+            return x
+    return rotulo(atual, en, True)
+
+
 def main():
     print("lendo a coleta")
     gente, filmes, series, premios, notas, ex, paises = (ler(n) for n in ("gente", "filmes", "series", "premios", "notas", "extras", "paises"))
     nomes = ex["nomes"]
-    mao = curadoria()
+    mao, corpo = curadoria(), medidas()
+    try:
+        tit = ler("titulos")
+    except FileNotFoundError:
+        tit = {}
     ajustes = json.loads((FONTE / "ajustes.json").read_text(encoding="utf-8"))
     G = {p["id"]: p for p in gente}
     porno = {q for q, n in nomes["genero"].items() if re.search(r"pornogr|hentai", " ".join(n), re.I)}
@@ -348,25 +373,34 @@ def main():
         alt = float(p.get("alt") or 0)
         alt = alt * 100 if 0 < alt < 3 else alt
         kg = float(p.get("peso") or 0)
+        alt, kg = round(alt) if 120 < alt < 230 else 0, round(kg) if 35 < kg < 220 else 0
+        # O escrito à mão vai negativo: o jogo mostra como aproximado. A Wikidata só perde quando está claramente errada.
+        ma, mk = corpo.pop(chave(p["nome_en"] or p["nome"]), None) or corpo.pop(chave(p["nome"]), None) or (0, 0)
+        if ma and abs(alt - ma) > 9:
+            alt = -ma
+        if mk and abs(kg - mk) > 22:
+            kg = -mk
         lg.append([int(p["id"][1:]), rotulo(p["nome"], p["nome_en"], p["iso"] in CULTURA), sum(PAPEIS[k] for k in p["pp"]), sexo.get(p.get("sexo"), "X"),
                    p["nasc_ano"], dia, p["morte_ano"], p["iso"], "" if re.fullmatch(r"Q\d+", p.get("local", "")) else p.get("local", ""), p.get("pl", ""),
-                   round(alt) if 120 < alt < 230 else 0, round(kg) if 35 < kg < 220 else 0, ",".join(sorted(set(p.get("linguas", "").split("|")) - {""})[:6]), p["tal"], p["at"],
+                   alt, kg, ",".join(sorted(set(p.get("linguas", "").split("|")) - {""})[:6]), p["tal"], p["at"],
                    passos[ini], "".join(f"{v:02d}" for v in f5[ini:fim + 1]), [[I_pr[a], ano, idx_filme.get(o, -1)] for (a, ano), o in pr],
                    [I_of[o] for o in p["of"] if o in I_of][:4], (x.get("desc") or ["", ""])[0][:90]])
     print(f"  {curados} pessoas com nota da curadoria")
+    if corpo:
+        print("  medidas sem dono:", ", ".join(corpo))
     grava("gente", lg)
     lista = lambda f, c, n=99: [P[q] for q in f.get(c, []) if q in P][:n]
     por_fama = lambda f, n: sorted([q for q in f.get("elenco", []) if q in P], key=lambda q: (-_fama_em(bons[P[q]], passos, f["ano"]), P[q]))[:n]
     mi = lambda v: round(num(v) / 1e6, 3)
     lf = []
     for f in filmes:
-        t = rotulo(f["t"], f["en"], True)
+        t = titulo(f["id"], f["t"], f["en"], tit)
         lf.append([int(f["id"][1:]), t, f["en"] if f["en"] and f["en"] != t else "", f["ano"], f["n"], f["nota"], [GENEROS.index(g) for g in f["g"]], ",".join(f.get("pais", [])[:4]),
                    [P[q] for q in por_fama(f, 14)], lista(f, "dir", 4), lista(f, "rot", 4), lista(f, "mus", 2), lista(f, "foto", 2), lista(f, "mon", 2), mi(f.get("bil")) or bilheteria_estimada(f), mi(f.get("custo")),
                    int(num(f.get("dur"))), (f.get("lin") or [""])[0], [I_es[e] for e in est.get(f["id"], []) if e in I_es][:3]])
     ls = []
     for s in series:
-        t = rotulo(s["t"], s["en"], True)
+        t = titulo(s["id"], s["t"], s["en"], tit)
         ls.append([int(s["id"][1:]), t, s["en"] if s["en"] and s["en"] != t else "", s["ano"], int(num(s.get("fim"))), s["n"], s["nota"], [GENEROS.index(g) for g in s["g"]], ",".join(s.get("pais", [])[:3]),
                    [P[q] for q in por_fama(s, 14)], lista(s, "criador", 4) or lista(s, "dir", 3), int(num(s.get("eps"))), int(num(s.get("temp"))), (s.get("canal") or [""])[0][:40]])
     grava("filmes", lf)

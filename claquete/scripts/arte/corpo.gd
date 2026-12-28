@@ -716,6 +716,7 @@ static func quadro(tipo: String, tot_ := 15.4) -> Rect2:
 	match tipo:
 		"rosto": return Rect2(-1.35, -1.55, 2.7, 3.24)
 		"busto": return Rect2(-2.1, -1.75, 4.2, 5.04)
-		"retrato": return Rect2(-1.72, -1.42, 3.44, 4.2)
+		"retrato": return Rect2(-1.66, -1.55, 3.32, 4.15)
+		"cartao": return Rect2(-1.6, -1.45, 3.2, 4.5)   # com o nome por cima do peito
 		"meio": return Rect2(-3.2, -1.8, 6.4, 9.0)
 	return Rect2(-3.4, -1.9, 6.8, tot_ + 1.4)
