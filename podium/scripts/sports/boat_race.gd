@@ -127,7 +127,8 @@ func _setup() -> void:
 		var tt := (lerpf(float(fa[0]), float(fa[1]), clampf((pw - 0.35) / 0.65, 0, 1.05)) + (0.0 if i == me else rng.randfn(0.0, 0.25 * K / 4.762))) / K
 		r["tt"] = tt
 		var k := 1.0
-		for _n in 4:
+		# no mesmo passo da prova: com passo largo sobrava fôlego na água e o rival chegava meio minuto antes da conta
+		for _n in 3:
 			k *= pow(_sim(r, k) / (tt * (LOSS_KAY if kay else LOSS_ROW)), 3.0)
 		# o jogador recebe a força de quem cumpriria o plano padrão no tempo da sua seleção
 		r["k"] = k * (float(ev["p"].get("eu", 1.0)) * byd(1.06, 1.0, 0.96) if i == me else 1.0)
@@ -158,7 +159,7 @@ func _plan(tipo: String, skill: float) -> Dictionary:
 
 
 ## Corre o plano de um rival sem vento nem erro e devolve o tempo (s de jogo).
-func _sim(r: Dictionary, k: float, sdt := 0.05) -> float:
+func _sim(r: Dictionary, k: float, sdt := 1.0 / 60.0) -> float:
 	var b := {"s": 0.0, "v": 0.0, "y": 0.0, "h": 0.0, "lean": 0.0, "lw": 0.0, "E": 1.0, "st": "rec", "ut": 9.0, "pf": 1.0, "pw": false, "side": 1, "since": 9.0, "spm": 0.0, "q": 0.8, "cool": 0.0,
 		"was": false, "k": k, "n": 0, "rel": 0.97, "next": 0.0, "resp": 0, "rcool": 0.0, "sim": true, "plan": r["plan"], "lane": 0, "tm": 0.0, "due": 0.0, "go": false}
 	var tt := 0.0
