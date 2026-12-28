@@ -527,7 +527,7 @@ func _release() -> void:
 		ang = 12.0
 	var e := absf(ang - ideal)
 	var k := clampf(q, 0.0, 1.0)
-	var v := vmax * float(md["vk"]) * (0.82 + 0.16 * k) * (0.99 + 0.02 * float(P()["forca"])) * byd(1.012, 1.0, 0.994)
+	var v := vmax * float(md["vk"]) * (0.82 + 0.16 * k) * (0.99 + 0.01 * (dom(me, "explosao") + dom(me, "forca" if kind != "dardo" else "corrida_salto"))) * byd(1.012, 1.0, 0.994)
 	if kind == "dardo":
 		v *= 0.93 + 0.07 * clampf(rv / (7.2 * (0.88 if fem else 1.0)), 0.0, 1.0)
 		if rx + _stop_dist() > 0.0:
@@ -536,7 +536,7 @@ func _release() -> void:
 		var ae := 0.0
 		for i in range(maxi(0, errs.size() - 2), errs.size()):
 			ae += float(errs[i]) * 0.5
-		dir_err = (-ae * 2.1 + rng.randfn(0.0, 0.015 + 0.09 * (1.0 - k))) * float(md["dir"]) / Sport.ease_k()
+		dir_err = (-ae * 2.1 + rng.randfn(0.0, (0.015 + 0.09 * (1.0 - k)) * (1.4 - 0.6 * dom(me, "soltura")))) * float(md["dir"]) / Sport.ease_k()
 		hud.pop("%d° " % int(ang) + ("PERFEITO" if e < 2.5 else ("BOM" if e < 6.0 else ("ALTO DEMAIS" if ang > ideal else "BAIXO DEMAIS"))), Hud.TEAL if e < 2.5 else (Hud.GOLD if e < 6 else Hud.CORAL))
 	else:
 		var de := absf(rad_to_deg(dir_err * (1.0 + 0.32 * game_plan)))
@@ -560,7 +560,7 @@ func _release() -> void:
 	dist = 0.0
 	last_az = dir_err
 	bal = 0
-	bal_w = (0.13 if kind == "peso" else 0.15) * float(md.get("bal", 1.0)) * Sport.ease_k() * (0.75 + 0.5 * k)
+	bal_w = (0.13 if kind == "peso" else 0.15) * float(md.get("bal", 1.0)) * Sport.ease_k() * (0.75 + 0.5 * k) * (0.85 + 0.22 * dom(me, "base"))
 	item.reparent(self)
 	if chain != null and is_instance_valid(chain):
 		chain.visible = true
