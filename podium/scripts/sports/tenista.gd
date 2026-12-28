@@ -252,6 +252,15 @@ func _golpe(dt: float, v: Vector3, base: float, d: Dictionary) -> void:
 			var q := a.position + v * minf(-minf(tc, 0.0), 0.30) * 0.55
 			alvo = (Transform3D(Basis(Vector3.UP, base), q)).affine_inverse() * bola
 		Golpe.ajusta(r, n, tc, alvo, k())
+		# Na esquerda baixa tomada junto ao corpo, o deslocamento até
+		# a peteca levaria o punho de volta por dentro do ombro. Abre
+		# o arco só após a batida e reencontra a recuperação original.
+		if n == "b_baixa_e" and bateu and tc > 0.0 and tc < 0.18:
+			var clearance := Vector3(1, 0, 1).normalized()
+			var inward := (Golpe.contato(n, k()) - alvo).dot(clearance)
+			var arc := smoothstep(0.0, 0.055, tc) * (1.0 - smoothstep(0.055, 0.18, tc))
+			var close := smoothstep(0.20, 0.48, inward / k())
+			r["hr"] = (r["hr"] as Vector3) + clearance * (0.14 * k() * arc * close)
 	if modo == "saque" and d.has("mao"):
 		r["hl"] = d["mao"]
 	Golpe.maos(r)

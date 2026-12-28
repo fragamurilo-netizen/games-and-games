@@ -315,6 +315,9 @@ static func intro(g: Node, h: Hud) -> void:
 			h.text(Vector2(px + pw, 62 + ph + 26), "%d de %d" % [i + 1, ps.size()], 20, Hud.WHITE, "numero", 1, 5)
 	_strategy(g, h, x, minf(555.0, h.W * 0.43))
 	h.al = 1.0
+	if g.mode == "online":
+		h.hint("Duelo online   •   Início automático em %d s" % maxi(1,ceili(5.0-g.sport.pt)))
+		return
 	if g.sport.pt > 0.4:
 		if ps.size() < 2:
 			h.hint("{ok} começar")
@@ -332,7 +335,19 @@ static func intro(g: Node, h: Hud) -> void:
 
 # ------------------------------------------------------------------ pausa
 
-const PAUSE := [["Continuar", ""], ["Recomeçar", "A prova volta ao começo"], ["Opções", "Câmera, placar, som e acessibilidade"], ["Sair da prova", "O resultado desta tentativa se perde"]]
+## Opções da pausa: [nome, explicação, chave].
+static func pausa_opcoes(g: Node) -> Array:
+	var out := [["Continuar", "", "segue"]]
+	if g.mode == "online":
+		return out + [["Sair do duelo", "Encerra a conexão para os dois jogadores", "sair_rede"]]
+	if g.sport is TeamSport and Escalacao.chave(g.ev) != "" and not g.local_duel():
+		out.append(["Escalação", "Substituições, posições e formação", "escala"])
+	out.append(["Recomeçar", "A prova volta ao começo", "recomeca"])
+	out.append(["Opções", "Câmera, placar, som e acessibilidade", "opcoes"])
+	out.append(["Sair da prova", "O resultado desta tentativa se perde", "sai"])
+	if g.guide_available():
+		out.append(["Guia de treino", "Veja cada comando e volte a este instante", "guia"])
+	return out
 
 
 static func pause(g: Node, h: Hud) -> void:
@@ -346,15 +361,13 @@ static func pause(g: Node, h: Hud) -> void:
 	var rh := 70.0
 	var w := 430.0
 	Ui.pick(h, "pausa", Rect2(M - 24, y0 + g.psel * rh, w, rh - 8), 22)
-	var options := PAUSE.duplicate()
-	if g.guide_available():
-		options.append(["Guia de treino", "Veja cada comando e volte a este instante"])
+	var options := pausa_opcoes(g)
 	for i in options.size():
 		var r := Rect2(M - 24, y0 + i * rh, w, rh - 8)
 		h.clickables.append([r, str(i)])
 		h.text(Vector2(M, r.get_center().y + 1), options[i][0], 36, INK if i == g.psel else Hud.WHITE, "destaque", -1)
 	if Hud.voice:
-		var say: String = "Pausa. " + ". ".join(options[g.psel])
+		var say: String = "Pausa. " + ". ".join(options[g.psel].slice(0, 2))
 		if say != g._said:
 			g._said = say
 			Hud.speak(say)

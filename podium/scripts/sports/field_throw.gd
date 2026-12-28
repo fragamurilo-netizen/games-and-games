@@ -16,17 +16,17 @@ const C := {
 ## bal: folga para ficar no círculo; om: giro do martelo na soltura; run/rate: corrida e subida do braço no dardo.
 const MODES := {
 	"peso": [
-		{"n": "DESLIZE", "d": "Técnica linear: três apoios calmos. Segura, com um pouco menos de força.", "beats": 3, "f0": 1.5, "f1": 2.3, "turns": 0.5, "vk": 0.968, "dir": 0.7, "bal": 1.7},
-		{"n": "GIRO", "d": "Técnica rotacional: mais força, ritmo que acelera e pouco espaço para frear.", "beats": 6, "f0": 1.9, "f1": 3.4, "turns": 1.5, "vk": 1.0, "dir": 1.25, "bal": 1.0}],
+		{"n": "DESLIZE", "d": "Técnica linear: três apoios calmos. Segura, com um pouco menos de força.", "beats": 3, "f0": 1.5, "f1": 2.3, "vk": 0.968, "dir": 0.7, "bal": 1.7},
+		{"n": "GIRO", "d": "Técnica rotacional: mais força, ritmo que acelera e pouco espaço para frear.", "beats": 6, "f0": 1.9, "f1": 3.4, "vk": 1.0, "dir": 1.25, "bal": 1.0}],
 	"disco": [
-		{"n": "CONTROLADO", "d": "Giro mais lento: sai reto e é fácil ficar no círculo.", "beats": 6, "f0": 1.8, "f1": 2.9, "turns": 1.5, "vk": 0.972, "dir": 0.7, "bal": 1.7},
-		{"n": "FORTE", "d": "Giro rápido: mais velocidade, mas qualquer erro manda para a rede.", "beats": 6, "f0": 2.0, "f1": 3.9, "turns": 1.5, "vk": 1.0, "dir": 1.25, "bal": 1.0}],
+		{"n": "CONTROLADO", "d": "Giro mais lento: sai reto e é fácil ficar no círculo.", "beats": 6, "f0": 1.8, "f1": 2.9, "vk": 0.972, "dir": 0.7, "bal": 1.7},
+		{"n": "FORTE", "d": "Giro rápido: mais velocidade, mas qualquer erro manda para a rede.", "beats": 6, "f0": 2.0, "f1": 3.9, "vk": 1.0, "dir": 1.25, "bal": 1.0}],
 	"martelo": [
 		{"n": "3 VOLTAS", "d": "Menos velocidade, órbita mais lenta: a janela de soltura é maior.", "beats": 6, "f0": 1.5, "f1": 2.9, "turns": 3.0, "vk": 0.972, "om": 5.0},
 		{"n": "4 VOLTAS", "d": "Velocidade máxima. A bola passa pela boca da gaiola num instante.", "beats": 8, "f0": 1.5, "f1": 3.6, "turns": 4.0, "vk": 1.0, "om": 6.6}],
 	"dardo": [
-		{"n": "CONTROLADA", "d": "Corrida mais curta e braço mais lento: fácil acertar ângulo e linha.", "beats": 99, "f0": 2.3, "f1": 3.3, "turns": 0.0, "vk": 0.972, "dir": 0.7, "run": 0.88, "rate": 42.0},
-		{"n": "CHEIA", "d": "Corrida a toda: mais velocidade, o braço sobe depressa e a linha chega logo.", "beats": 99, "f0": 2.4, "f1": 3.8, "turns": 0.0, "vk": 1.0, "dir": 1.25, "run": 1.0, "rate": 54.0}],
+		{"n": "CONTROLADA", "d": "Corrida mais curta e braço mais lento: fácil acertar ângulo e linha.", "beats": 99, "f0": 2.3, "f1": 3.3, "vk": 0.972, "dir": 0.7, "run": 0.88, "rate": 42.0},
+		{"n": "CHEIA", "d": "Corrida a toda: mais velocidade, o braço sobe depressa e a linha chega logo.", "beats": 99, "f0": 2.4, "f1": 3.8, "vk": 1.0, "dir": 1.25, "run": 1.0, "rate": 54.0}],
 }
 const TILT := 8.0                  # graus de inclinação extra do disco ou da ponta do dardo
 const BAL_T := 0.42                # instante de firmar os pés depois de soltar
@@ -55,6 +55,7 @@ var fly := 0.0
 var from := Vector3.ZERO
 var dist := 0.0                    # distância do implemento até a borda de medição
 var turn := 0.0
+var giro_p := 0.0                  # avanço do giro quando o ritmo acabou
 var rx := 0.0                      # corrida do dardo
 var rv := 0.0
 var trail := Trail.new(0.09, Color(1, 1, 1, 0.7), 40)
@@ -74,7 +75,6 @@ var landed := false
 var ump: Athlete
 var ump_t := 0.0
 var ump_side := 0
-var fboard: Dictionary = {}
 var lead_arc: MeshInstance3D
 var my_arc: MeshInstance3D
 var rv_i := -1                     # rival em cena
@@ -191,11 +191,7 @@ func _furniture() -> void:
 	add_child(b.node())
 	# placar de campo giratório: quem lança, tentativa e marca
 	var sp := O + (Vector3(9.5, 0, -7.2) if cg else (Vector3(7.5, 0, -5.2) if kind == "dardo" else Vector3(6.2, 0, -4.2)))
-	var pb := Build.new()
-	pb.color(Color("#30364f"), 0.5)
-	pb.lathe(sp, [[0.55, 0.0], [0.55, 0.08], [0.12, 0.12], [0.12, 0.5]], 14)
-	add_child(pb.node())
-	fboard = Props.scoreboard(self, Props.facing(sp + Vector3(0, 0.45, 0), O + Vector3(-3.5, 0, 4.5)), 2.3, 1.25, 0.25, str(ev["prova"]).to_upper())
+	telas = PainelLed.placar_campo(self, Props.facing(sp, O + Vector3(-3.5, 0, 4.5)))
 	_field_board(-1, "")
 	sock = PropsCampo.windsock(self, O + (Vector3(12.0, 0, -9.0) if cg else Vector3(9.0, 0, -6.4)), 4.2)
 	# recorde mundial marcado no setor
@@ -205,7 +201,9 @@ func _furniture() -> void:
 	# árbitro com as duas bandeiras
 	var rr := RandomNumberGenerator.new()
 	rr.seed = 91
-	ump = Cast.make(Person.create("USA", "f" if fem else "m", "tecnico", rr), "arbitro")
+	var fiscal := Person.create("USA", "f" if fem else "m", "tecnico", rr)
+	fiscal["juiz"] = "campo"
+	ump = Cast.make(fiscal, "arbitro")
 	add_child(ump)
 	ump.position = O + (Vector3(6.6, 0, -3.4) if cg else (Vector3(1.0, 0, -3.3) if kind == "dardo" else Vector3(2.4, 0, -2.3)))
 	ump.rotation.y = atan2(O.x - 1.5 - ump.position.x, 2.5 - ump.position.z)
@@ -217,12 +215,7 @@ func _furniture() -> void:
 
 
 func _field_board(i: int, mark: String, good := true) -> void:
-	if fboard.is_empty():
-		return
-	var nm := "" if i < 0 else "%s  %s" % [people[i]["pais"], str(people[i]["sobrenome"]).to_upper()]
-	Props.board_text(fboard, "nome", nm, Vector2(0, 0.14), 0.17, Color.WHITE)
-	Props.board_text(fboard, "marca", mark, Vector2(0, -0.14), 0.3, Props.GOLD if good else Props.CORAL)
-	Props.board_text(fboard, "tent", "TENTATIVA %d" % (round_n + 1), Vector2(0, -0.4), 0.11, Props.TEAL)
+	mostra_campo(i, mark, good)
 
 
 func _ump_pose(side: int) -> void:
@@ -349,6 +342,7 @@ func _chosen(sel: Array) -> void:
 	var n := int(md["beats"])
 	var ks := ["down", "up"] if kind == "martelo" else ["left", "right"]
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {} if i >= n else {"b": 2.0 + i, "k": ks[i % 2]}, _judge, float(md["f0"]))
+	rh.single_allowed = kind != "martelo"
 	note("gira " + str(md["n"]))
 
 
@@ -393,28 +387,29 @@ func _stance(p: float) -> void:
 			a.run_at(0.0)
 		return
 	# giro: começa de costas para o setor
+	if kind != "martelo":
+		if st == "gira":
+			giro_p = p
+		var g := Arremessos.giro(kind, kind == "peso" and mode_i == 0, p, 0.72 if kind == "disco" else 0.62, h)
+		turn = PI * 0.5 + deg_to_rad(float(g["giro"]))
+		a.rotation.y = turn
+		a.position = O + Vector3((g["pos"] as Vector2).y, 0, -(g["pos"] as Vector2).x)
+		a.grip[1] = 0.25 if kind == "disco" else 0.35
+		a.set_rig(g["rig"], 0.25)
+		return
 	if st != "orbita":
 		turn = PI * 1.5 + smoothstep(0.0, 1.0, p) * p * TAU * float(md["turns"])
 	a.rotation.y = turn
-	var r := {"martelo": 0.62, "disco": 0.72, "peso": 0.62}[kind] as float
+	var r := 0.62
 	a.position = O + Vector3(lerpf(-r, r * 0.55, p), 0, 0)
-	var sway := sin(rh.pos * PI) if rh != null else 0.0
-	var lift := absf(sway)
-	var rig := {"hip": Vector3(0.05 * sway, h * (0.8 + 0.05 * lift), 0), "fl": Vector3(0.24, 0.085 + 0.12 * maxf(0, sway) * float(p > 0.05), 0.12), "fr": Vector3(-0.24, 0.085 + 0.12 * maxf(0, -sway) * float(p > 0.05), -0.08), "flf": Vector3(0.3, 0, 1), "frf": Vector3(-0.3, 0, 1)}
-	match kind:
-		"martelo":
-			var up := 0.95 + 0.35 * sin(turn)
-			rig.merge({"rot": Vector3(-10, 0, 0), "spine": Vector3(-4, 0, 0), "hl": Vector3(0.04, up, 0.62), "hr": Vector3(-0.04, up, 0.62), "hlp": Vector3(1, -0.3, 0), "hrp": Vector3(-1, -0.3, 0)})
-			a.grip = [1.0, 1.0]
-		"disco":
-			rig.merge({"rot": Vector3(12, 0, 0), "spine": Vector3(8, -50, 0), "hr": Vector3(-0.72, 1.05 + 0.15 * sway, -0.3), "hrp": Vector3(-0.3, -1, 0), "hrf": Vector3(-0.8, -0.3, -0.5), "hrn": Vector3(0, -1, 0), "al": Vector3(75, 40, 0), "el": 25.0})
-			a.grip[1] = 0.25
-		"peso":
-			# no deslize o tronco fica bem mais deitado sobre a perna de trás
-			var low := 1.0 if mode_i == 0 else 0.0
-			rig.merge({"rot": Vector3(18 + 7 * low - (14 + 6 * low) * p, 0, 0), "spine": Vector3(16 + 8 * low - (12 + 7 * low) * p, -30, 0), "hr": Vector3(-0.17, h * 0.8 + 0.5 - 0.05 * low * (1.0 - p), 0.12), "hrp": Vector3(-1, -0.4, 0.1), "hrf": Vector3(0.3, 0.6, 0.6), "hrn": Vector3(0.3, 0.9, 0), "al": Vector3(70, 30, 0), "el": 40.0})
-			a.grip[1] = 0.35
-	a.set_rig(rig, 0.25)
+	# apoio duplo com a bola na frente do corpo; o pé direito sai uma vez por volta e o esquerdo gira no lugar
+	var volta := fposmod(turn - PI * 1.5, TAU)
+	var sobe := maxf(0.0, sin((volta - 0.8) * 0.75)) if volta > 0.8 and volta < 4.95 and p > 0.05 else 0.0
+	var up := 0.95 + 0.35 * sin(turn)
+	a.grip = [1.0, 1.0]
+	a.set_rig({"hip": Vector3(0.05 * sobe, h * (0.8 + 0.05 * sobe), -0.05), "rot": Vector3(-10, 0, -3.0 * sobe), "spine": Vector3(-4, 0, 0),
+		"fl": Vector3(0.24 - 0.10 * sobe, 0.085 + 0.02 * sobe, 0.0), "fr": Vector3(-0.24 + 0.14 * sobe, 0.085 + 0.17 * sobe, -0.10 * sobe), "flf": Vector3(0.28, 0, 1), "frf": Vector3(-0.28, 0, 1),
+		"hl": Vector3(0.035, up, 0.62), "hr": Vector3(-0.035, up, 0.62), "hlp": Vector3(1, -0.3, 0), "hrp": Vector3(-1, -0.3, 0)}, 0.25)
 
 
 func _tick(dt: float) -> void:
@@ -483,7 +478,8 @@ func _angle(dt: float) -> void:
 			_line_foul()
 			return
 	else:
-		turn += dt * 7.0 * (1.0 if kind != "peso" else 0.4)
+		# termina de chegar à posição de força e espera o ângulo com o corpo armado
+		_stance(lerpf(prog(), 1.0, smoothstep(0.0, 0.22, st_t)))
 	if kind in ["disco", "dardo"]:
 		tilt = int(Ctl.held("up")) - int(Ctl.held("down"))
 	if not charging and Ctl.held("a"):
@@ -543,9 +539,13 @@ func _release() -> void:
 	if kind != "dardo":
 		a.ik = {}
 		a.layers.erase(2)
-	a.rotation.y = PI / 2
-	a.play_keys(_release_keys(a), {"blend": 0.08})
-	from = a.position + Vector3(0.7, float(c["h"]) + (0.1 if kind == "dardo" else 0.0), 0)
+	# a soltura começa na pose em que o giro termina: virar o corpo do jogo para o setor não pode aparecer
+	a.rotation.y = PI / 2 + (wrapf(turn, -PI, PI) if kind == "martelo" else 0.0)
+	a.play_keys(_release_keys(a), {"blend": 0.08 if kind == "dardo" else 0.0})
+	# a marca sai do ponto do círculo que o ritmo alcançou, não de onde o corpo foi desenhado
+	var raio := 0.72 if kind == "disco" else 0.62
+	var pe := a.position if kind in ["dardo", "martelo"] else O + Vector3(lerpf(-raio, raio * 0.55, giro_p), 0, 0)
+	from = pe + Vector3(0.7, float(c["h"]) + (0.1 if kind == "dardo" else 0.0), 0)
 	var att := ang + tilt * TILT
 	fs = FieldFly.start(from, v, clampf(ang, 8.0, 68.0), dir_err, att)
 	facc = 0.0
@@ -560,19 +560,70 @@ func _release() -> void:
 	note("solta %.1f graus az %.1f v %.1f q %.2f" % [ang, rad_to_deg(dir_err), v, q])
 
 
+## A palma acompanha o pescoço durante a flexão e a rotação.
+## Usa a mesma composição de quadril e coluna de Athlete.solve_rig.
+static func _shot_rack(a: Athlete, rig: Dictionary) -> void:
+	var q := Athlete._eul(rig.rot)
+	var neck: Vector3 = rig.hip
+	for j in range(1,4):
+		neck += q * ((a.gp[j] as Vector3) - (a.gp[j-1] as Vector3))
+		if j < 3:
+			q *= Athlete._eul(rig.spine * (0.55 if j == 1 else 0.45))
+	var scale := a.height() / 1.75
+	rig.hr = neck + q * Vector3(-0.143,0.046,0.048) * scale
+	rig.hrp = q * Vector3(-1.0,0.04,-0.32)
+	rig.hrf = q * Vector3(-0.27,0.95,-0.12)
+	rig.hrn = q * Vector3(0.91,0.29,0.25)
+
+
+## Primeiro abrem quadril e ombro, depois estende o braço. O bloqueio
+## do lado esquerdo termina com troca de apoio após a saída do peso.
+static func shot_keys(a: Athlete, spin: bool) -> Array:
+	var scale := a.hip_h / 0.95
+	var twist := 12.0 if spin else 0.0
+	var frames := []
+	# Tempo, altura e avanço do quadril, giro, rotação do peito,
+	# inclinação, extensão da palma, altura do braço de bloqueio.
+	for f: Array in [
+		[0.0,0.84,0.0,-28.0-twist,-30.0, 5.0,0.0,87.0],
+		[0.056,0.89,0.045,-11.0,-36.0-0.5*twist, 1.0,0.0,99.0],
+		[0.103,0.95,0.117,6.0,-21.0,-6.0,0.105,77.0],
+		[0.134,0.987,0.155,17.0,-5.0,-10.0,0.51,49.0],
+		[0.160,1.00,0.182,24.0,6.0,-12.0,1.0,25.0],
+		[0.207,0.984,0.204,31.0,10.0,-5.0,1.0,9.0],
+		[0.38,0.87,0.272,45.0,16.0,14.0,0.75,-18.0],
+		[0.70,0.93,0.254,40.0,17.0,12.0,0.49,-12.0]]:
+		var t := float(f[0])
+		var push := float(f[6])
+		var recover := smoothstep(0.18,0.66,t)
+		var exchange := smoothstep(0.185,0.39,t)
+		var left := Vector3(0.17,0.0,0.36-0.45*exchange) * scale
+		var right := Vector3(-0.15,0.0,-0.245+0.65*exchange) * scale
+		left.y = (a.gp[Athlete.Bn.PE_E] as Vector3).y + 0.16 * smoothstep(0.25,0.44,t) * (1.0 - smoothstep(0.44,0.70,t))
+		right.y = (a.gp[Athlete.Bn.PE_D] as Vector3).y + 0.132 * smoothstep(0.082,0.21,t) * (1.0 - exchange)
+		var rig := {"hip":Vector3(0,a.hip_h * float(f[1]),scale * float(f[2])), "rot":Vector3(f[5],f[3],0),
+			"spine":Vector3(float(f[5])*0.52,f[4],0), "head":Vector3(-6,-float(f[3])*0.66,0),
+			"fl":left,"fr":right,"flf":Vector3(0.22,0,1),"frf":Vector3(-0.21,-0.60*smoothstep(0.085,0.17,t)*(1.0-exchange),1.0),
+			"al":Vector3(f[7],42,0),"el":lerpf(28.0,74.0,push)}
+		_shot_rack(a,rig)
+		var drive := Vector3(-0.065,2.025,0.708).lerp(Vector3(-0.36,1.01,0.68),recover) * scale
+		rig.hr = (rig.hr as Vector3).lerp(drive,push)
+		rig.hrp = (rig.hrp as Vector3).lerp(Vector3(-0.90,-0.62,-0.14),push)
+		rig.hrf = (rig.hrf as Vector3).lerp(Vector3(0.05,0.82,-0.57),push)
+		rig.hrn = (rig.hrn as Vector3).lerp(Vector3(0.08,0.60,0.80),push)
+		frames.append([t,rig])
+	return frames
+
+
+static func shot_center(a: Athlete) -> Vector3:
+	return a.palm(1) + a.bone_xf(Athlete.Bn.MAO_D).basis.x.normalized() * 0.057
+
+
 ## Poses da soltura (servem para o jogador e para os rivais).
 func _release_keys(a: Athlete) -> Array:
-	var h := a.hip_h
-	if kind == "peso":
-		return [[0.0, {"hip": Vector3(0, h * 0.84, 0), "rot": Vector3(-4, -40, 0), "spine": Vector3(-6, -30, 0), "fl": Vector3(0.18, 0.085, 0.4), "fr": Vector3(-0.15, 0.1, -0.3), "ar": Vector3(80, 60, 0), "er": 130.0, "al": Vector3(80, 40, 0), "el": 20.0}],
-			[0.16, {"hip": Vector3(0, h * 0.99, 0.18), "rot": Vector3(0, 25, 0), "spine": Vector3(-8, 20, 0), "fl": Vector3(0.18, 0.085, 0.4), "fr": Vector3(-0.15, 0.16, -0.22), "ar": Vector3(135, 12, 0), "er": 5.0, "al": Vector3(10, 40, 0), "el": 60.0}],
-			[0.7, {"hip": Vector3(0, h * 0.93, 0.25), "rot": Vector3(18, 40, 0), "spine": Vector3(10, 20, 0), "tl": Vector3(-20, 5, 0), "kl": 40.0, "fr": Vector3(-0.1, 0.085, 0.42), "ar": Vector3(90, 5, 0), "er": 15.0, "al": Vector3(-20, 40, 0), "el": 30.0}]]
 	if kind == "dardo":
 		return Gestos.do_corpo(a, "dardo")      # captado: arco, perna esquerda que trava, chicote e recuperação
-	var two := kind == "martelo"
-	return [[0.0, {"hip": Vector3(0, h * 0.82, 0), "rot": Vector3(4, -80, 0), "spine": Vector3(8, -30, 0), "fl": Vector3(0.22, 0.085, 0.3), "fr": Vector3(-0.2, 0.1, -0.25), "ar": Vector3(20, 80, 0) if not two else Vector3(80, -10, 0), "er": 5.0, "al": Vector3(60, 50, 0) if not two else Vector3(80, -10, 0), "el": 20.0}],
-		[0.17, {"hip": Vector3(0, h * 0.98, 0.1), "rot": Vector3(-8, 20, 0), "spine": Vector3(-14, 20, 0), "fl": Vector3(0.22, 0.085, 0.3), "fr": Vector3(-0.2, 0.18, -0.18), "ar": Vector3(100, 40, 0) if not two else Vector3(150, 0, 0), "er": 5.0, "al": Vector3(20, 70, 0) if not two else Vector3(150, 0, 0), "el": 50.0 if not two else 5.0}],
-		[0.75, {"hip": Vector3(0, h * 0.92, 0.12), "rot": Vector3(6, 130, 0), "spine": Vector3(8, 30, 0), "tl": Vector3(5, 10, 0), "kl": 20.0, "tr": Vector3(-10, 10, 0), "kr": 30.0, "ar": Vector3(80, 10, 0), "er": 40.0, "al": Vector3(30, 60, 0), "el": 30.0}]]
+	return Arremessos.do_corpo(a, kind)
 
 
 func _after_pose(_dt: float) -> void:
@@ -592,7 +643,7 @@ func _place_item() -> void:
 	var p := a.palm(1)
 	match kind:
 		"peso":
-			item.global_position = p + Vector3(0, 0.03, 0)
+			item.global_position = shot_center(a)
 		"disco":
 			item.global_position = p + Vector3(0, -0.03, 0)
 			item.rotation = Vector3(0.2, turn, 0.2)
@@ -602,6 +653,11 @@ func _place_item() -> void:
 		"martelo":
 			var m := (a.palm(0) + p) * 0.5
 			var d := (a.global_basis.z + Vector3(0, -0.12 + 0.42 * sin(turn), 0)).normalized()
+			if st == "solta":
+				d = (m - a.bone_pos(Athlete.Bn.PEITO)).normalized()      # o cabo estica no rumo dos braços
+				item.global_position = m + d * 1.15
+				_chain(m, item.global_position)
+				return
 			var sp := prog()
 			d = d.lerp(Vector3(d.x, -0.9, d.z), (1.0 - smoothstep(0.0, 0.25, sp)) * 0.8).normalized()
 			item.global_position = m + d * 1.15
@@ -850,7 +906,7 @@ func _rival_hand(a: Athlete) -> void:
 	if kind == "martelo":
 		var grip := 0.5 * (palm + a.palm(0))
 		palm = grip + (grip - a.bone_pos(Athlete.Bn.PEITO)).normalized() * 1.15
-	item_r.global_position = palm + Vector3.UP * (-0.03 if kind == "disco" else 0.02)
+	item_r.global_position = shot_center(a) if kind == "peso" else palm + Vector3.UP * (-0.03 if kind == "disco" else 0.02)
 	if kind == "dardo":
 		item_r.global_basis = Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -float(rv_s["att"]))
 
@@ -1003,12 +1059,12 @@ func _hud(h: Hud) -> void:
 		rh.draw(h, h.H - 128)
 		match kind:
 			"dardo":
-				h.hint("Alterne {left} {right} na corrida  ·  segure {a} antes da linha e solte no ângulo", h.H - 50, 24)
+				h.hint(rh.cue() + " na corrida  ·  segure {a} antes da linha e solte no ângulo", h.H - 50, 24)
 				h.bar(Rect2(h.W * 0.5 - 200, h.H - 200, 400, 14), clampf(1.0 + rx / 23.0, 0, 1), Hud.CORAL, Vector2(1.0 - 11.0 / 23.0, 1.0), Vector2(1.0 - 7.5 / 23.0, 1.0 - 5.0 / 23.0), "Linha  ·  comece a segurar na faixa verde")
 			"martelo":
 				h.hint("{down} com a bola embaixo, {up} com ela no alto  ·  depois {a} solta", h.H - 50, 24)
 			_:
-				h.hint("Alterne {left} {right} no ritmo  ·  depois segure {a} e solte no ângulo", h.H - 50, 24)
+				h.hint(rh.cue() + " no ritmo  ·  depois segure {a} e solte no ângulo", h.H - 50, 24)
 	elif st == "angulo":
 		h.dial(Vector2(h.W * 0.5, h.H - 90), 150, ang / 70.0, Vector2((ideal - 3.5) / 70.0, (ideal + 3.5) / 70.0), "%d°" % int(ang))
 		if kind in ["disco", "dardo"]:

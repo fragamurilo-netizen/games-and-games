@@ -30,9 +30,13 @@ static func _le() -> void:
 
 ## O mesmo gesto na escala do atleta, para quem usa `play_keys` direto (o Mover já faz essa conta).
 static func do_corpo(a: Athlete, nome: String) -> Array:
+	return escala(a, keys(nome))
+
+
+static func escala(a: Athlete, quadros: Array) -> Array:
 	var s := a.hip_h / 0.95
 	var saida := []
-	for q: Array in keys(nome):
+	for q: Array in quadros:
 		var r: Dictionary = (q[1] as Dictionary).duplicate()
 		for c: String in ["hip", "hl", "hr", "fl", "fr"]:
 			if r.has(c):

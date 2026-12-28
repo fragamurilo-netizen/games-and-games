@@ -74,6 +74,10 @@ static func _styling(sem: int, base: String, sex: String, sport: String) -> Arra
 const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
 	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010],
 	["chevron", 0.009], ["balbo", 0.010], ["ancora", 0.007], ["caixa", 0.006], ["italiana", 0.014]]
+## Também usadas no acabamento da geração, que tem sorteio independente.
+const BEARD_LENGTHS := {"lapis":0.003, "ferradura":0.007, "mosca":0.009, "van_dyke":0.015,
+	"maxilar":0.005, "costeleta_larga":0.012, "pontuda":0.026, "lenhador":0.022,
+	"degrade_curto":0.006, "barba_circular":0.009, "verdi":0.023, "bigode_fino":0.004, "queixo_marcado":0.014}
 const EYES := {
 	"eu": ["#4a2c18", "#3a2414", "#5e4a2a", "#3e5670", "#34506e", "#4a6249", "#55656f", "#65532f"],
 	"la": ["#3a2414", "#4a2c18", "#2e1c10", "#5e4a2a", "#47562f"], "me": ["#3a2414", "#4a2c18", "#5e4a2a", "#4c5a3e"],
@@ -166,6 +170,8 @@ static func _build(sem: int, kind: String, sport: String, key: String, female: b
 		"abdome": clampf(0.049 * frame - 0.024 * upper - 0.013 * taper + r.randfn(0.0, 0.026), -0.075, 0.096),
 		"extensores": clampf(0.056 * lower + load.x + 0.021 * posterior + r.randfn(0.0, 0.020), -0.04, 0.11),
 		"quadriceps": clampf(0.056 * lower + load.y - 0.016 * drive + r.randfn(0.0, 0.019), -0.045, 0.105),
+		"pico_braco": clampf(body_rng.randfn(0.0, 0.052), -0.11, 0.11),
+		"pico_antebraco": clampf(body_rng.randfn(0.30, 0.045), 0.21, 0.41),
 	}
 
 
@@ -190,7 +196,11 @@ static func _portrait(seed_id: int) -> Dictionary:
 	p["implantacao"] = r.randf_range(-0.0045, 0.005)
 	p["degrade"] = r.randf_range(0.0, 1.0)
 	for feature: String in ["tempora", "masseter", "ponta", "columela", "cupido", "cantos", "covinha", "iris", "limbo",
-			"sorriso", "assimetria", "expressao", "sobrolho", "piscar", "fixacao", "risada"]:
+			"sorriso", "assimetria", "expressao", "sobrolho", "piscar", "fixacao", "risada",
+			"eixo_nariz", "eixo_maxilar", "desnivel_maca", "lateral_face", "reflexo_fios",
+			"curva_nasal", "arco_labial", "angulo_queixo", "sulco_orbital", "oleosidade",
+			"arco_frontal", "largura_maxilar", "projecao_malar", "raiz_nasal", "projecao_labios",
+			"subtom", "poros", "rubor", "transpiracao"]:
 		p[feature] = snappedf(clampf(r.randfn(0.0, 0.52), -1.0, 1.0), 0.001)
 	# em repouso a boca de quase todo mundo é reta ou sobe um pouco nos cantos; caída, lê como cara fechada
 	p["cantos"] = snappedf(clampf(float(p["cantos"]) * 0.6 + 0.42, -0.2, 1.0), 0.001)
@@ -255,8 +265,13 @@ static func _palette(base: String, rng: RandomNumberGenerator) -> Dictionary:
 	return {"shape":shape, "tone":tone, "weight":amount * rng.randf_range(0.23, 1.0)}
 
 
+## Força esperada de um país numa prova, pelo nível geral e pela tradição.
+static func nivel_medio(cod: String, event_id: String, forte: String) -> float:
+	return lerpf(0.41 + float(country(cod)["nivel"]) * 0.06, 0.92, 0.88 * DB.tradicao({"id": event_id, "forte": forte}, cod))
+
+
 ## Um atleta novo. tipo é a chave de BODIES; forte, a chave do esporte nos "fortes" do país.
-static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGenerator, forte := "", event_id := "") -> Dictionary:
+static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGenerator, forte := "", event_id := "", posto := 0.0) -> Dictionary:
 	var c := country(cod)
 	var total := 0.0
 	for k: String in c["gente"]:
@@ -285,7 +300,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	elif g in ["af", "et"]:
 		rng.randi()
 	# a base vem da estrutura do país; a tradição na prova aproxima do nível de medalha até quem tem delegação pequena
-	var forca := lerpf(0.41 + float(c["nivel"]) * 0.06, 0.92, 0.88 * DB.tradicao({"id": event_id, "forte": forte}, cod)) + rng.randfn(0.0, 0.055)
+	var forca := nivel_medio(cod, event_id, forte) + rng.randfn(0.0, 0.055)
 	var hc: Array = lk[2]
 	var num := rng.randi_range(2, 99)
 	var sem := rng.randi()
@@ -304,7 +319,7 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	for gn: String in GENES_BODY:
 		genes[gn] = snappedf(clampf(ra.randfn(0.0, 0.28), -0.7, 0.7), 0.01)
 	var key := Physique.discipline(forte, event_id)
-	altura = Physique.stature(key, sexo == "f", altura + ra.randfn(0.0, 0.05), bt)
+	altura = clampf(Physique.stature(key, sexo == "f", altura + ra.randfn(0.0, 0.05), bt) + posto, 1.50, 2.18)
 	idade = clampi(idade + int(round(ra.randfn(0.0, 2.6))), 18, 39)
 	var style_rng := RandomNumberGenerator.new()
 	style_rng.seed = sem + 81071
@@ -352,14 +367,16 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	var rn := RandomNumberGenerator.new()
 	rn.seed = sem + 977
 	var mao := "E" if ra.randf() < 0.11 else "D"
+	# A preferência das pernas também pode ser cruzada. O sorteio não altera rostos nem atributos.
+	var pe := "E" if hash("perna|%s" % sem) % 100 < (65 if mao == "E" else 16) else "D"
 	var build := _build(sem, tipo, forte, key, sexo == "f", genes)
 	musculo = clampf(musculo + float(build["massa"]), 0.24, 1.0)
 	gordura = clampf(gordura + float(build["reserva"]), 0.06, 0.90)
 	var person := {
 		"nome": names[0], "sobrenome": names[1], "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
-		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo, "modalidade": forte, "prova_id": event_id,
+		"num": num, "semente": sem, "mao": mao, "pe": pe, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo, "modalidade": forte, "prova_id": event_id,
 		"spec": {
-			"sexo": sexo, "idade": idade, "altura": snappedf(altura, 0.01),
+			"sexo": sexo, "idade": idade, "altura": snappedf(altura, 0.01 if Physique.WEIGHT_CLASSES.has(event_id) else 0.001),
 			"musculo": musculo, "gordura": gordura, "porte": build,
 			"etnia": mix["shape"], "pele": "#" + tone.to_html(false), "cabelo": style[0], "luzes": style[1], "cabelo_cor": "#" + cor.to_html(false), "barba": barba,
 			"barba_tipo": estilo, "barba_comp": comp, "barba_cor": "#" + cor_barba.to_html(false), "olhos": ey[ra.randi() % ey.size()], "genes": genes,
@@ -381,13 +398,40 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	return person
 
 
-## Acabamentos que qualquer pessoa pode ter. Cor, corte, barba, olhos e sardas vêm de Looks.
+## Alternativas da mesma família de corte, disponíveis igualmente para todos os países.
+const CUT_VARIANTS := {
+	"curto2":"ivy", "afro":"afro_lateral", "crespo_alto":"topo_plano", "curto3":"frances", "topete":"quiff",
+	"cacheado":"cachos_laterais", "chanel":"chanel_a", "ondulado":"shag", "longo":"camadas", "coque":"coque_leque"
+}
+const SALON := {
+	"degrade":"taper_baixo", "curto1":"taper_baixo", "curto2":"risca_curva", "topete":"risca_curva",
+	"curto3":"franja_partida", "cortina":"franja_partida", "crespo_curto":"afro_taper",
+	"crespo_fade":"afro_taper", "afro":"afro_taper", "cacheado":"cachos_moicano", "burst":"cachos_moicano",
+	"chanel":"bob_curto", "chanel2":"bob_curto", "bob_ondas":"bob_curto", "longo":"ondas_longas",
+	"surf":"ondas_longas", "coque":"coque_no", "coque2":"coque_no",
+	"rabo":"rabo_longo", "rabo_alto":"rabo_gomos", "tranca":"tranca_longa", "tranca2":"trancas_boxe",
+	"trancas_duplas":"trancas_boxe", "nago_longo":"trancas_boxe"
+}
+
+
+## Acabamentos que qualquer pessoa pode ter. A base vem de Looks.
 static func _finish_look(spec: Dictionary, sem: int) -> void:
 	var style := RandomNumberGenerator.new()
 	style.seed = sem + 331099
 	var feminine: bool = spec["sexo"] == "f"
 	spec["esmalte"] = style.randi_range(1, 8) if style.randf() < (0.43 if feminine else 0.032) else 0
 	spec["piercing"] = style.randi_range(1, 3) if style.randf() < (0.28 if feminine else 0.075) else 0
+	var cut := str(spec["cabelo"])
+	if CUT_VARIANTS.has(cut) and style.randf() < 0.29:
+		spec["cabelo"] = CUT_VARIANTS[cut]
+	if not spec["barba_tipo"] in ["", "por_fazer"] and style.randf() < 0.22:
+		var variants := BEARD_LENGTHS.keys()
+		var beard := str(variants[style.randi_range(0, variants.size()-1)])
+		spec["barba_tipo"] = beard
+		spec["barba_comp"] = float(BEARD_LENGTHS[beard]) * style.randf_range(0.87, 1.13)
+	# O acabamento alternativo respeita a curvatura e as cores já sorteadas.
+	if spec.cabelo == cut and SALON.has(cut) and style.randf() < 0.28:
+		spec.cabelo = SALON[cut]
 
 
 # o traço de cada atleta: rótulo (m, f), o que faz antes da prova e como comemora (Athlete.fidget e celebrate)

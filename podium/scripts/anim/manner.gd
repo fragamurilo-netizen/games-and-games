@@ -6,6 +6,21 @@ extends RefCounted
 
 const Bn := preload("res://scripts/athlete/bones.gd")
 
+## Ajustes relativos à pessoa. O mesmo estilo sobre dois corpos preserva as
+## diferenças de proporção, traço e gesto. Zero mantém as fichas antigas.
+const STYLES := {"":"Natural", "curto":"Passo curto", "aberto":"Passada ampla", "potencia":"Potência",
+	"leve":"Leveza", "cadenciado":"Cadenciado", "vertical":"Tronco ereto", "baixo":"Centro baixo"}
+const AXES := ["cadencia", "joelho", "calcanhar", "inclinacao", "ombros", "impulso", "cotovelo", "arco"]
+const PRESETS := {
+	"curto":      [ 1.0, -0.6, -0.3,  0.2, -0.6, -0.5,  0.4, -0.4],
+	"aberto":     [-0.9,  0.8,  0.5,  0.0,  0.8,  0.6, -0.5,  0.6],
+	"potencia":   [ 0.3,  1.0,  0.6,  0.9,  0.6,  1.0,  0.8,  0.2],
+	"leve":       [ 0.7,  0.5,  1.0, -0.3, -0.3,  0.0, -0.3, -0.2],
+	"cadenciado": [-0.5, -0.3, -0.1,  0.3,  0.8,  0.4, -0.6, -0.8],
+	"vertical":   [-0.3,  0.1, -0.5, -1.0, -0.5, -0.4, -0.3,  0.1],
+	"baixo":      [ 0.6, -0.8, -0.7,  0.9,  0.5, -0.6,  0.5,  0.8],
+}
+
 ## traço: [tronco à frente (graus, + dobra), queixo (graus, + baixo), balanço dos ombros, balanço dos braços]
 const TRAIT := {
 	"calmo": [0.0, 0.0, 0.9, 0.95],
@@ -36,6 +51,11 @@ var _lag := 0.10           # atraso do cotovelo em relação ao ombro
 var _recovery := 0.0       # abertura do joelho na recuperação da passada
 var _roll := 0.0           # pronação do antebraço
 var _breath_rate := 1.0
+var _recovery_profile := Vector3.ZERO
+var _oxygen := 0.0            # esforço breve ainda perceptível na pausa
+var _rest_time := 0.0
+var recovery := 0.0           # peso da expiração sobre a malha
+var breath := 0.0             # fase usada nos ombros, peito e abdome
 var _w := 0.0
 var _br := 0.0
 var _set := false
@@ -53,8 +73,20 @@ var _loaded := false
 ## Tira o jeito do perfil. Sem perfil (figurante, teste) fica tudo neutro.
 func read(info: Dictionary, spec: Dictionary) -> void:
 	_set = true
+	_recovery_profile = Vector3.ZERO
+	_oxygen = 0.0
+	_rest_time = 0.0
+	recovery = 0.0
+	breath = 0.0
 	if info.is_empty():
 		return
+	# Taxa de entrada, taxa de dissipação e inclinação máxima da pausa.
+	# O arremesso é breve. A suspensão e a escalada acumulam carga por mais tempo.
+	var discipline := Person.Physique.discipline(str(info.get("modalidade", "")), str(info.get("prova_id", "")))
+	match discipline:
+		"peso", "arremesso", "dardo": _recovery_profile = Vector3(5.8, 0.52, 7.0)
+		"ginastica", "escalada", "ritmica": _recovery_profile = Vector3(1.9, 0.29, 5.2)
+		"trampolim", "saltos", "altura", "saltos_pista": _recovery_profile = Vector3(3.1, 0.61, 3.5)
 	var rg := RandomNumberGenerator.new()
 	rg.seed = int(info.get("visual", info.get("semente", 7))) + 1213
 	var t: Array = TRAIT.get(str(info.get("traco", "calmo")), TRAIT["calmo"])
@@ -82,6 +114,39 @@ func read(info: Dictionary, spec: Dictionary) -> void:
 	_lag = rg.randf_range(0.05, 0.26)
 	_recovery = deg_to_rad(rg.randf_range(-0.5, 3.2) + 3.5 * quad)
 	_roll = deg_to_rad(rg.randf_range(-4.0, 8.0))
+	var motion: Dictionary = spec.get("movimento", {})
+	if not motion.is_empty():
+		_signature(motion)
+
+
+func _signature(motion: Dictionary) -> void:
+	var base: Array = PRESETS.get(str(motion.get("estilo", "")), [])
+	var values := PackedFloat32Array()
+	for i in AXES.size():
+		var bias := float(base[i]) if not base.is_empty() else 0.0
+		var trim := clampf(float(motion.get(AXES[i], 0.0)), -1.0, 1.0)
+		values.append(lerpf(0.8 * bias, signf(trim), absf(trim)))
+	if values.count(0.0) == values.size():
+		return
+	cadence = clampf(cadence + 0.048 * values[0], 0.93, 1.07)
+	knee = clampf(knee + deg_to_rad(5.0) * values[1], -0.11, 0.15)
+	heel = clampf(heel + deg_to_rad(6.0) * values[2], -0.14, 0.16)
+	lean = clampf(lean + deg_to_rad(4.5) * values[3], -0.14, 0.17)
+	sway = clampf(sway + 0.29 * values[4], 0.6, 1.5)
+	swing = clampf(swing + 0.19 * values[5], 0.78, 1.28)
+	bend = clampf(bend + 0.14 * values[6], 0.82, 1.19)
+	arc = clampf(arc + deg_to_rad(5.0) * values[7], -0.14, 0.14)
+
+
+## A caminhada gravada vem de queixo no peito. Quem anda olha uns metros à frente: o pescoço e a cabeça dividem o que falta.
+func _olha(p: Pose, w: float) -> void:
+	if w <= 0.01:
+		return
+	var tronco := p.q[0] * p.q[1] * p.q[2]
+	var baixo := asin(clampf(-(tronco * p.q[3] * p.q[4] * Vector3.BACK).y, -1.0, 1.0)) - deg_to_rad(7.0) - chin * 0.5
+	if baixo > 0.0:
+		_x(p, Bn.PESCOCO, -minf(baixo, 0.8) * 0.45 * w)
+		_x(p, Bn.CABECA, -minf(baixo, 0.8) * 0.55 * w)
 
 
 static func _x(p: Pose, b: int, a: float) -> void:
@@ -292,6 +357,29 @@ func _transfer(a: Athlete, dt: float, active: bool, freedom: float) -> void:
 	q[Bn.PESCOCO] = chest.inverse() * counter * chest * q[Bn.PESCOCO]
 
 
+## A força isométrica já chega por strain e o giro dos membros por esforco.
+## A pausa aparece quando o gesto acabou e o corpo inteiro está livre.
+## A memória não depende da posição do atleta no mundo nem altera o fôlego da prova.
+func _recover(a: Athlete, dt: float, available: bool, run: float) -> void:
+	var rest := available and a.mode == 0 and a.clip == "parado" and not a._showing and run < 0.65
+	if rest:
+		rest = a.ik.is_empty() and a.layers.is_empty() and a.overlay == "" and a.emo_w < 0.01 and a.emo == "" and a.arfar <= 0.01
+	var target := 0.0
+	if not a._showing and a.mode != 4 and a._rise.is_empty() and (a.mode != 0 or a.clip != "parado"):
+		target = smoothstep(0.18, 0.94, maxf(a.esforco, a.strain))
+	var rate := _recovery_profile.x if target > _oxygen else _recovery_profile.y
+	_oxygen = lerpf(_oxygen, target, 1.0 - exp(-dt * rate))
+	_rest_time = _rest_time + dt if rest else 0.0
+	recovery = _oxygen * smoothstep(0.0, 0.24, _rest_time) * (1.0 - smoothstep(0.35, 0.95, a.cansaco))
+	if recovery < 0.001:
+		recovery = 0.0
+		return
+	# O ar sai primeiro com a descida dos ombros. O novo ciclo enche
+	# o peito rápido e solta o ar mais devagar. O ritmo cai com a carga.
+	var phase := fposmod(_rest_time * 0.29 * _breath_rate + 0.36 * (1.0 - exp(-_rest_time * 1.9)) + 0.31, 1.0)
+	breath = 2.0 * smoothstep(0.0, 0.35, phase) * (1.0 - smoothstep(0.40, 0.95, phase)) - 1.0
+
+
 ## on: se o movimento de agora aceita o jeito (corrida, caminhada, espera); arms: quanto os braços estão livres;
 ## run: velocidade (m/s); tired, pant: 0 a 1.
 func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
@@ -299,6 +387,8 @@ func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 		read(a.info, a.spec)
 	_w = move_toward(_w, 1.0 if on else 0.0, dt * 3.5)
 	var available: bool = on and not a.root_motion and not a.held[0] and not a.held[1] and not a.flinch.on
+	if _recovery_profile.x > 0.0:
+		_recover(a, dt, available, run)
 	_transfer(a, dt, available and (a.mode == 3 or Athlete.LOCO.has(a.clip)), _w * arms)
 	# Durante a queda a simulação assume os braços e o apoio das mãos.
 	# Reaplicar o balanço da corrida sobre essas rotações pode inverter o ombro.
@@ -312,10 +402,14 @@ func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 		_stride(a, w * smoothstep(2.4, 7.2, run) * (1.0 - 0.42 * c))
 	# tronco: o cansado dobra para a frente e o queixo cai, mas o olhar procura o horizonte
 	var fwd := lean * w + deg_to_rad(8.0 + 4.0 * still) * c
+	if recovery > 0.0:
+		fwd += deg_to_rad(_recovery_profile.z) * recovery * w * (0.80 - 0.20 * breath)
 	_x(p, Bn.COLUNA, fwd * 0.45)
 	_x(p, Bn.PEITO, fwd * 0.55)
 	_x(p, Bn.PESCOCO, -fwd * 0.55 + chin * 0.5 * w)
 	p.q[Bn.CABECA] = p.q[Bn.CABECA] * Quaternion(Vector3.RIGHT, chin * 0.5 * w + deg_to_rad(5.0) * c) * Quaternion(Vector3.BACK, tilt * w)
+	if on and run > 0.3:
+		_olha(p, w * (1.0 - 0.55 * c) * (1.0 - smoothstep(2.4, 4.0, run)))
 	# ombros: mais ou menos giro do peito
 	var sk := 1.0 + (sway - 1.0) * w - 0.12 * c
 	p.q[Bn.PEITO] = Quaternion.IDENTITY.slerp(p.q[Bn.PEITO], clampf(sk, 0.6, 1.5))
@@ -323,6 +417,8 @@ func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 	var air := maxf(a.arfar, a.cansaco * 0.8)
 	_br += dt * lerpf(0.27, 0.72, air) * _breath_rate
 	var b := sin(_br * TAU) * (0.25 + air) * (0.35 + 0.65 * still) * w
+	if recovery > 0.0:
+		b = lerpf(b, 1.35 * breath * w, recovery)
 	_x(p, Bn.PEITO, deg_to_rad(-2.4) * b)
 	_x(p, Bn.PESCOCO, deg_to_rad(1.8) * b)
 	var running := 0.0

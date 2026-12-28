@@ -31,6 +31,8 @@ var resistance := 0.0
 var lane := 0.0
 var style := 0.0
 var grip_ratio := 0.0
+var powder := 0.0
+var pressure := 1.0
 
 
 func _init(path: Line, offset: float, technique: float, reaction: float, control: float, stability: float, stamina: float, personality: float) -> void:
@@ -49,14 +51,21 @@ func start(reaction: float) -> void:
 	speed = (2.45 if course.board else 2.75) + push * 1.15 + reaction * 1.25
 
 
+## A punição entra na classificação, nunca no relógio da animação.
+func since_finish() -> float:
+	return maxf(0.0, clock + misses * Line.PENALTY - done) if done >= 0.0 else 0.0
+
+
 func width_speed() -> float:
-	return minf(speed * 0.71, 9.4 if course.board else 8.8)
+	return minf(speed * 0.71, course.lateral)
 
 
 ## A IA procura uma curva tangente pelo lado interno das portas. Atraso de leitura,
 ## confiança e erro de antecipação afetam a trajetória, nunca o resultado já medido.
 func guide() -> float:
 	var ahead := (0.30 if course.board else 0.22) + 0.12 * line - 0.04 * fatigue
+	if course.panels:
+		ahead += 0.06 * smoothstep(12.0, 32.0, speed)
 	var aim := s + speed * ahead
 	var k := next
 	if k < course.gates.size() and aim > course.gates[k].x:
@@ -88,7 +97,7 @@ func _integrate(h: float, steer: float, compact: bool, stop: bool) -> void:
 		lean = move_toward(lean, 0, h * 2.5)
 		brake = move_toward(brake, minf(1, speed * 0.35), h * 4.0)
 		tuck = move_toward(tuck, 0, h * 3.0)
-		speed = maxf(0, speed - h * 6.8)
+		speed = maxf(0, speed - h * (10.8 if course.panels else 6.8))
 		vx = move_toward(vx, 0, h * 19.0)
 		s += speed * h
 		x = clampf(x + vx * h, -course.limit, course.limit)
@@ -101,7 +110,15 @@ func _integrate(h: float, steer: float, compact: bool, stop: bool) -> void:
 	var slope := atan(course.gradient(s))
 	var gravity := 9.81 * sin(slope)
 	var normal := 9.81 * cos(slope)
+	powder = course.powder(s,x,next)
+	# A flexão das pernas absorve parte da carga vertical. Manter a
+	# pressão contínua em vez de trocar a aderência ao passar a crista.
+	var vertical := speed * speed * course.curvature(s)
+	var weight := clampf(1.0 + 0.48 * vertical / normal, 0.54, 1.52)
+	pressure = lerpf(pressure, weight, 1.0 - exp(-h * 12.0))
+	normal *= pressure
 	var grip := (1.64 if course.board else 1.95) * (0.91 + 0.17 * resistance)
+	grip *= 1.0 - 0.12 * powder
 	grip *= 1.0 - 0.12 * plan - 0.14 * fatigue - 0.22 * tuck + 0.11 * brake
 	grip *= 1.0 - 0.62 * slip
 	var demand := (edge * width_speed() - vx) * (5.9 if course.board else 7.3)
@@ -111,9 +128,10 @@ func _integrate(h: float, steer: float, compact: bool, stop: bool) -> void:
 	lean = lerpf(lean, projection, 1.0 - exp(-h * 9.0))
 	var skid := clampf((absf(demand) - grip * normal) / 35.0, 0, 1)
 	# A postura baixa diminui o arrasto, mas aumenta a distância para trocar de borda.
-	var drag := (0.0098 if course.board else 0.0110) * (1.06 - 0.09 * line - 0.07 * plan)
+	var drag := course.drag * (1.06 - 0.09 * line - 0.07 * plan)
 	drag *= 1.0 - 0.33 * tuck + 0.65 * brake + 0.14 * fatigue
-	var loss := 0.033 * normal + drag * speed * speed + brake * 7.0 + slip * 7.5
+	var friction := 0.033 + powder * (0.032 + 0.024 * absf(edge))
+	var loss := friction * normal + drag * speed * speed + brake * 7.0 + slip * 7.5
 	loss += (0.48 + 0.14 * absf(vx)) * absf(edge) + 1.6 * skid
 	fatigue = clampf(fatigue + h * (0.02 * grip_ratio + 0.008 * tuck - 0.0055 * plan - 0.005 * energy), 0, 1)
 	var old_s := s
@@ -134,7 +152,10 @@ func _integrate(h: float, steer: float, compact: bool, stop: bool) -> void:
 			incidents += 1
 			slip = 1.0
 			speed = maxf(2.35, speed * 0.61)
-		vx = -side * maxf(1.7, absf(vx) * 0.34)
+		# A borda absorve a velocidade que chega de fora da curva.
+		# Um toque de raspão não pode lançar o atleta de volta a 1,7 m/s.
+		if vx * side > 0.0:
+			vx = -vx * lerpf(0.34, 0.18, brake)
 	if next < course.gates.size():
 		var gate := course.gates[next]
 		if s >= gate.x:

@@ -325,7 +325,7 @@
   "cce": ["hip_cce"],
   "pentatlo": ["pent_m", "pent_f"],
   "futsal": ["futsal_m", "futsal_f"],
-  "esqui": ["ski_m", "ski_f"],
+  "esqui": ["ski_m", "ski_f", "ski_gigante_m", "ski_gigante_f", "ski_super_g_m", "ski_super_g_f", "ski_descida_m", "ski_descida_f"],
   "snowboard": ["snow_m", "snow_f"],
   "areia": ["areia_m", "areia_f"]
  }

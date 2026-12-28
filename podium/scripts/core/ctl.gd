@@ -27,9 +27,20 @@ const PAD_COLS := {
 	JOY_BUTTON_A: ["#5fc24a", "#7fa8ff", "#f4f6ff"], JOY_BUTTON_B: ["#ef5a4c", "#ff6a70", "#f4f6ff"], JOY_BUTTON_X: ["#4aa0f0", "#f08ad0", "#f4f6ff"], JOY_BUTTON_Y: ["#f6c83a", "#4fd8b0", "#f4f6ff"],
 }
 
-## Perfis de fábrica. Qualquer mapeamento salvo pelo jogador tem prioridade.
+## Comandos de apoio, fora da lista de troca: "m" muda o jeito da jogada (RB nos jogos de bola), "g" protege a bola ou cerca (LT).
+const EXTRA_KEYS := {"m": [KEY_CTRL, KEY_X], "g": [KEY_F, KEY_ALT]}
+const EXTRA_PADS := {"m": JOY_BUTTON_RIGHT_SHOULDER, "g": LT}
+
+## Perfis de fábrica. Qualquer mapeamento salvo pelo jogador tem prioridade. Nos jogos de bola os botões são os que quem joga
+## futebol e basquete no console já conhece, e mudam com a posse: o perfil "_def" vale sem a bola.
+## Futebol com a bola: A passe, Y em profundidade, X por cima, B chute, RT arranca, RB muda o jeito, LB finta, LT protege.
+## Sem ela: A cerca, B bote, X carrinho, Y goleiro, LB troca, RB chama ajuda.
+## Basquete com a bola: A passe, X arremesso, Y por cima, B picado, LB jogada. Sem ela: A troca, X rouba, Y toco.
 const SPORT_PAD := {
-	"futebol": {"a": JOY_BUTTON_A, "b": JOY_BUTTON_LEFT_SHOULDER, "x": JOY_BUTTON_B, "y": JOY_BUTTON_X, "l": JOY_BUTTON_Y},
+	"futebol": {"a": JOY_BUTTON_A, "b": JOY_BUTTON_LEFT_SHOULDER, "x": JOY_BUTTON_B, "y": JOY_BUTTON_X, "l": JOY_BUTTON_Y, "r": RT},
+	"futebol_def": {"a": JOY_BUTTON_B, "b": JOY_BUTTON_LEFT_SHOULDER, "x": JOY_BUTTON_X, "y": JOY_BUTTON_A, "l": JOY_BUTTON_Y, "r": RT},
+	"basquete": {"a": JOY_BUTTON_A, "b": JOY_BUTTON_B, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y, "l": JOY_BUTTON_LEFT_SHOULDER, "r": RT},
+	"basquete_def": {"a": JOY_BUTTON_X, "b": JOY_BUTTON_A, "x": JOY_BUTTON_Y, "y": JOY_BUTTON_B, "l": JOY_BUTTON_LEFT_SHOULDER, "r": RT},
 	"boxe": {"a": JOY_BUTTON_X, "b": JOY_BUTTON_Y, "x": JOY_BUTTON_A, "y": JOY_BUTTON_B},
 	"tkd": {"a": JOY_BUTTON_A, "b": JOY_BUTTON_B, "x": JOY_BUTTON_Y, "y": JOY_BUTTON_X},
 }
@@ -39,6 +50,9 @@ static var pes := Vector2.ZERO     # alavanca direita inteira (y para cima), ou 
 static var bot_pes := Vector2.ZERO
 static var _centered := true
 static var dir := Vector2.ZERO     # x para a direita, y para cima
+static var _recent_dir := Vector2.ZERO
+static var _dir_age := 1.0
+static var input_epoch := 0
 static var aim := Vector2.ZERO     # movimento de mira deste passo (mouse ou alavanca)
 static var pad := false            # último aparelho usado foi o controle
 static var bot_on := false
@@ -75,6 +89,41 @@ static func flick_threshold() -> float:
 	return 0.68 - 0.16 * aid(Aid.ACTION)
 
 
+## Só para decidir um comando pontual (lado do golpe ou alvo da bola).
+## O deslocamento, a guarda e o menu continuam com o eixo instantâneo.
+static func intent_direction() -> Vector2:
+	if bot_on or dir.length_squared() > 0.04 or _dir_age > 0.073 + 0.037 * aid(Aid.DIRECTION):
+		return dir
+	return _recent_dir
+
+
+static func _reset_intent() -> void:
+	input_epoch += 1
+	_dir_age = 1.0
+	_recent_dir = Vector2.ZERO
+
+
+## Um só toque, com horário no relógio da prova e a direção que o acompanhou.
+## Menus, pausas e mudanças de controle invalidam comandos já recebidos.
+class Command:
+	var key := ""
+	var direction := Vector2.ZERO
+	var started := 0.0
+	var epoch := -1
+
+	func put(action: String, axis: Vector2, now: float) -> void:
+		key = action
+		direction = axis
+		started = now
+		epoch = Ctl.input_epoch
+
+	func active(now: float) -> bool:
+		var limit := 0.0 if Ctl.bot_on else 0.115 + 0.055 * Ctl.aid(Ctl.Aid.ACTION)
+		if epoch != Ctl.input_epoch or now < started or now - started > limit:
+			key = ""
+		return not key.is_empty()
+
+
 ## Peso da direção intencional e do corredor livre, sem alterar a velocidade da bola.
 static func pass_score(angle: float, distance_k: float, gap: float, controlled: bool) -> float:
 	var guide := aid(Aid.DIRECTION) if controlled else 0.0
@@ -102,6 +151,10 @@ static var _button_down := {}
 static var _mouse_down := false
 static var _triggers := {}
 static var _retaps := {}
+static var _mudo := {}             # ação cujo botão mudou com a posse e continua apertado: só vale depois de solto
+static var _pad_t := -9.0          # quando o controle foi usado pela última vez (s)
+static var _mouse_t := -9.0        # último movimento do mouse
+static var _mouse_d := 0.0         # quanto ele andou sem parar
 static var _hold := false          # espera soltar tudo antes de ler de novo
 static var _now := {}
 static var _prev := {}
@@ -167,6 +220,56 @@ static func pad_name() -> String:
 	return Input.get_joy_name(dev) if dev in Input.get_connected_joypads() else ""
 
 
+static func _agora() -> float:
+	return Time.get_ticks_msec() * 0.001
+
+
+## Controle ligado ao abrir o jogo ou no meio dele: tudo passa a mostrar e a ler os botões dele na mesma hora.
+static func ligou(d: int) -> void:
+	if not Input.is_joy_known(d):
+		_mapa_generico(d)
+	dev = d
+	pad = true
+	_pad_t = _agora()
+
+
+## Mapas da comunidade para controles que o motor ainda não conhece (data/controles.txt).
+static func carrega_mapas() -> void:
+	var f := FileAccess.open("res://data/controles.txt", FileAccess.READ)
+	if f == null:
+		return
+	var so := "platform:Windows" if OS.get_name() == "Windows" else "platform:Linux"
+	while not f.eof_reached():
+		var l := f.get_line()
+		if not l.begins_with("#") and l.contains(so):
+			Input.add_joy_mapping(l, false)
+
+
+## Controle sem mapa nenhum: assume a ordem do XInput, que a maioria dos genéricos segue. O resto se ajusta em Controles.
+static func _mapa_generico(d: int) -> void:
+	var id := Input.get_joy_guid(d)
+	if id == "" or id.begins_with("__"):
+		return
+	var so := "Windows" if OS.get_name() == "Windows" else "Linux"
+	Input.add_joy_mapping(id + ",Controle,a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,leftstick:b8,rightstick:b9,"
+		+ "leftx:a0,lefty:a1,rightx:a2,righty:a3,lefttrigger:a4,righttrigger:a5,dpup:h0.1,dpright:h0.2,dpdown:h0.4,dpleft:h0.8,platform:%s," % so, true)
+
+
+## O teclado e o mouse só tomam o lugar do controle quando alguém os usa de propósito. Esbarrão na mesa, o cursor que o
+## sistema reposiciona e as teclas que o Steam e o DS4Windows mandam junto com cada botão não contam.
+static func _sai_do_controle(e: InputEvent) -> bool:
+	if not pad or not dev in Input.get_connected_joypads():
+		return true
+	var a := _agora()
+	if e is InputEventMouseMotion:
+		if a - _mouse_t > 0.25:
+			_mouse_d = 0.0
+		_mouse_t = a
+		_mouse_d += (e as InputEventMouseMotion).relative.length()
+		return _mouse_d > 260.0 and a - _pad_t > 1.2
+	return a - _pad_t > 0.35
+
+
 ## Vibração: motor fino, motor forte, duração.
 static func rumble(weak: float, strong: float, sec: float) -> void:
 	if pad and not bot_on and vibra > 0.0:
@@ -180,16 +283,18 @@ static func feed(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion:
 		_mouse += (e as InputEventMouseMotion).relative
-		if (e as InputEventMouseMotion).relative.length() > 6.0:
+		if (e as InputEventMouseMotion).relative.length() > 1.0 and _sai_do_controle(e):
 			pad = false
 	elif e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		_click = e.is_pressed()
 		_mouse_down = _mouse_down or _click
-		pad = false
+		if _sai_do_controle(e):
+			pad = false
 	elif e is InputEventKey:
 		if e.is_pressed() and not e.is_echo():
 			_key_down[(e as InputEventKey).physical_keycode] = true
-			pad = false
+			if _sai_do_controle(e):
+				pad = false
 	elif e is InputEventJoypadButton or e is InputEventJoypadMotion:
 		if e is InputEventJoypadMotion:
 			var axis := e as InputEventJoypadMotion
@@ -200,6 +305,10 @@ static func feed(e: InputEvent) -> void:
 				return
 		elif not e.is_pressed():
 			return
+		# alavanca gasta de um segundo aparelho não rouba o comando de quem está jogando
+		if dev != e.device and e is InputEventJoypadMotion and pad and _agora() - _pad_t < 1.5 and dev in Input.get_connected_joypads():
+			return
+		_pad_t = _agora()
 		if dev != e.device:
 			_button_down.clear()
 			_triggers.clear()
@@ -286,9 +395,47 @@ static func _raw(power: float) -> float:
 
 
 static func button(k: String) -> int:
-	if not bot_on and SPORT_PAD.has(layout) and pads == PADS:
-		return int(SPORT_PAD[layout].get(k, pads[k]))
+	return _botao(k, layout)
+
+
+static func _botao(k: String, perfil: String) -> int:
+	if EXTRA_PADS.has(k):
+		# com os botões trocados pelo jogador, quem muda o jeito da jogada é o de arrancar
+		return int(EXTRA_PADS[k]) if pads == PADS or k != "m" else int(pads["r"])
+	if not bot_on and SPORT_PAD.has(perfil) and pads == PADS:
+		return int(SPORT_PAD[perfil].get(k, pads[k]))
 	return int(pads[k])
+
+
+## Segura o botão que muda o jeito da jogada. Com os botões trocados pelo jogador, o de arrancar faz esse papel.
+static func jeito() -> bool:
+	return held("m") or pad and not perfil() and not bot_on and held("r")
+
+
+static func perfil_de(tipo: String) -> String:
+	return "basquete" if tipo == "3x3" else tipo
+
+
+## O perfil da prova está valendo? Então ombro e gatilho são comandos diferentes.
+static func perfil() -> bool:
+	return pad and not bot_on and SPORT_PAD.has(layout) and pads == PADS and SPORT_PAD[layout].has("r")
+
+
+## Troca o perfil quando a posse muda. O botão que já estava apertado e mudou de sentido espera ser solto: o chute que
+## perdeu a bola no meio não vira bote.
+static func set_layout(novo: String) -> void:
+	if novo == layout:
+		return
+	_reset_intent()
+	var antes := {}
+	for k: String in ACTIONS:
+		antes[k] = button(k)
+	layout = novo
+	if not pad or bot_on:
+		return
+	for k: String in ACTIONS:
+		if button(k) != antes[k]:
+			_mudo[k] = true
 
 
 ## Um gesto por saída do centro. A histerese filtra o retorno da mola da alavanca.
@@ -332,11 +479,22 @@ static func poll(dt := 1.0 / 60.0, menu := false) -> void:
 		dir = d.limit_length(1.0)
 		for k: String in ACTIONS:
 			_now[k] = _key(keys[k]) or _pad_on(button(k))
-		# os gatilhos repetem os botões de ombro enquanto estiverem livres
-		if not LT in pads.values():
-			_now["l"] = _now["l"] or _pad_on(LT)
-		if not RT in pads.values():
-			_now["r"] = _now["r"] or _pad_on(RT)
+		if perfil():
+			for k: String in EXTRA_PADS:
+				_now[k] = _key(EXTRA_KEYS[k]) or _pad_on(EXTRA_PADS[k])
+		else:
+			for k: String in EXTRA_KEYS:
+				_now[k] = _key(EXTRA_KEYS[k])
+			# os gatilhos repetem os botões de ombro enquanto estiverem livres
+			if not LT in pads.values():
+				_now["l"] = _now["l"] or _pad_on(LT)
+			if not RT in pads.values():
+				_now["r"] = _now["r"] or _pad_on(RT)
+		for k: String in _mudo.keys():
+			if _now.get(k, false):
+				_now[k] = false
+			else:
+				_mudo.erase(k)
 		_now["guide"] = _key([KEY_TAB]) or _pad_on(JOY_BUTTON_BACK)
 		_now["retry"] = _key([KEY_R]) or _pad_on(JOY_BUTTON_X)
 		_now["expression"] = _key([KEY_N]) or _pad_on(JOY_BUTTON_LEFT_STICK)
@@ -358,7 +516,7 @@ static func poll(dt := 1.0 / 60.0, menu := false) -> void:
 		# Gatilhos e alavancas continuam usando os limiares analógicos.
 		if not _key_down.is_empty() or not _button_down.is_empty() or _mouse_down:
 			for k: String in ACTIONS:
-				if _prev.get(k, false):
+				if _prev.get(k, false) and not _mudo.has(k):
 					_retaps[k] = _tapped(keys[k], button(k)) or (k == "a" and _mouse_down)
 			_retaps["left"] = _tapped([KEY_LEFT, KEY_A], JOY_BUTTON_DPAD_LEFT)
 			_retaps["right"] = _tapped([KEY_RIGHT, KEY_D], JOY_BUTTON_DPAD_RIGHT)
@@ -377,6 +535,14 @@ static func poll(dt := 1.0 / 60.0, menu := false) -> void:
 			_now = {}
 		else:
 			_hold = false
+	if menu or _hold or bot_on:
+		if menu or _dir_age < 1.0:
+			_reset_intent()
+	elif dir.length_squared() > 0.20:
+		_recent_dir = dir
+		_dir_age = 0.0
+	else:
+		_dir_age += dt
 	for k: String in ["r", "l"]:
 		if not toggle or dir.length() < 0.2 or _hold:
 			_tog[k] = false
@@ -461,9 +627,11 @@ static func _flush_taps() -> void:
 
 
 static func clear() -> void:
+	_reset_intent()
 	_flush_taps()
 	_retaps.clear()
 	_triggers.clear()
+	_mudo.clear()
 	_centered = true
 	flick = Vector2.ZERO
 	_tog = {"r": false, "l": false}
@@ -531,9 +699,9 @@ static func glyph(b: String) -> Dictionary:
 	if ar.has(b):
 		return {"k": "seta", "t": ar[b]}
 	if not pad:
-		var t: String = {"ok": "Enter", "cam": "V", "expression": "N", "retry": "R", "guide": "Tab", "back": "Esc", "dir": "WASD", "mouse": "Mouse"}.get(b, "")
+		var t: String = {"ok": "Enter", "cam": "V", "expression": "N", "retry": "R", "guide": "Tab", "back": "Esc", "dir": "WASD", "mouse": "Mouse", "m": "Ctrl", "g": "F", "rs": "8 4 6 2"}.get(b, "")
 		return {"k": "tecla", "t": t if t != "" else key_name(keys[b][0])}
-	if b == "dir" or b == "mouse":
+	if b == "dir" or b == "mouse" or b == "rs":
 		return {"k": "alavanca", "t": "L" if b == "dir" else "R"}
 	if b == "expression":
 		return pad_glyph(JOY_BUTTON_LEFT_STICK)

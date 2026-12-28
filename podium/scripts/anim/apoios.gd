@@ -24,10 +24,16 @@ func assume(l: Vector3, r: Vector3, gira: float) -> void:
 
 
 ## x: corpo no mundo. pes: base pedida pela postura, no corpo. s: escala da perna.
-func passo(x: Transform3D, gira: float, pes: Array[Vector3], v: Vector3, s: float, dt: float) -> void:
+func passo(x: Transform3D, gira: float, pes: Array[Vector3], v: Vector3, s: float, dt: float, spin := 0.0) -> void:
 	var sp := Vector2(v.x, v.z).length()
 	var dur := lerpf(0.31, 0.19, clampf(sp / 2.2, 0.0, 1.0))
-	var quer: Array[Vector3] = [x * Vector3(pes[0].x, 0, pes[0].z), x * Vector3(pes[1].x, 0, pes[1].z)]
+	# Na meia-volta, o pé livre abre na direção em que o quadril vai
+	# estar quando ele pousar. O outro fica plantado até a troca.
+	var pivot := smoothstep(0.9, 6.6, absf(spin))
+	dur = lerpf(dur, 0.133, pivot)
+	var lead := clampf(spin * dur * 0.47, -0.54, 0.54) * pivot
+	var target := x.rotated_local(Vector3.UP, lead) if pivot > 0.0 else x
+	var quer: Array[Vector3] = [target * Vector3(pes[0].x, 0, pes[0].z), target * Vector3(pes[1].x, 0, pes[1].z)]
 	for i in 2:
 		quer[i].y = 0.0
 		if not vivo or (at[i] - quer[i]).length() > 0.95 * s:
@@ -43,7 +49,7 @@ func passo(x: Transform3D, gira: float, pes: Array[Vector3], v: Vector3, s: floa
 			_para[i] = _para[i].lerp(quer[i] + v * dur * 0.55, 1.0 - exp(-dt * 24.0))
 		var e := smoothstep(0.0, 1.0, k)
 		at[i] = _de[i].lerp(_para[i], e)
-		rumo[i] = lerp_angle(_rumo0[i], gira, e)
+		rumo[i] = lerp_angle(_rumo0[i], gira + lead * (1.0 - e), e)
 		alto[i] = sin(PI * k) * clampf(0.030 + 0.13 * _de[i].distance_to(_para[i]), 0.030, 0.085) * s
 		if k >= 1.0:
 			u[i] = -1.0
@@ -61,6 +67,8 @@ func passo(x: Transform3D, gira: float, pes: Array[Vector3], v: Vector3, s: floa
 		var torce := absf(wrapf(gira - float(rumo[i]), -PI, PI))
 		var n := maxf(falta, 0.0) + maxf(0.0, torce - 0.12) * 0.22 * s
 		if n > nota:
+			if pivot > 0.0:
+				n += 0.11 * s * pivot * signf(spin) * (1.0 if i == 0 else -1.0)
 			if sp > 0.15:
 				var lado := x.basis.x.normalized() * (1.0 if i == 0 else -1.0)
 				n += 0.10 * s * lado.dot(v / sp)

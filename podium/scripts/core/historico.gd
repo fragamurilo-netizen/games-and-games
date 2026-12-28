@@ -25,7 +25,7 @@ const MUNDIAL := {
 	"natacao": [2013, 2015, 2017, 2019, 2022, 2023, 2024, 2025, 2027], "saltos": [2013, 2015, 2017, 2019, 2022, 2023, 2024, 2025, 2027],
 	"artistico": [2013, 2015, 2017, 2019, 2022, 2023, 2024, 2025, 2027], "polo": [2013, 2015, 2017, 2019, 2022, 2023, 2024, 2025, 2027],
 	"aguas": [2013, 2015, 2017, 2019, 2022, 2023, 2024, 2025, 2027],
-	"ski": [2013, 2015, 2017, 2019, 2021, 2023, 2025, 2027], "snow": [2013, 2015, 2017, 2019, 2021, 2023, 2025, 2027],
+	"esqui": [2013, 2015, 2017, 2019, 2021, 2023, 2025, 2027], "snowboard": [2013, 2015, 2017, 2019, 2021, 2023, 2025, 2027],
 	"fut_m": [2014, 2018, 2022, 2026], "fut_f": [2015, 2019, 2023, 2027], "volei": [2014, 2018, 2022, 2025, 2027],
 	"praia": [2013, 2015, 2017, 2019, 2022, 2023, 2025, 2027], "basq_m": [2014, 2019, 2023, 2027], "basq_f": [2014, 2018, 2022, 2026],
 	"hand": [2013, 2015, 2017, 2019, 2021, 2023, 2025, 2027], "hoq": [2014, 2018, 2023, 2026], "rug": [2013, 2018, 2022, 2026],
@@ -223,11 +223,17 @@ static func edicao(ev: Dictionary, sd: int, torneio: String, ano: int) -> Array:
 	if m["edicoes"].has(chave):
 		return m["edicoes"][chave]
 	var out := []
+	var ja := {}
 	for v: Dictionary in m["vagas"]:
 		var d := _dono(ev, sd, v, ano)
 		var r := RandomNumberGenerator.new()
 		r.seed = hash("dia|%s|%s|%s|%d|%d" % [chave, ev["id"], v["cod"], v["k"], sd])
 		out.append({"cod": v["cod"], "k": v["k"], "nome": d[0], "valor": float(d[1]) + r.randfn(0.0, 0.035), "ativo": d[2]})
+		# dois homônimos do mesmo país: o segundo fica fora da disputa por medalha
+		var quem := "%s|%s" % [v["cod"], d[0]]
+		if ja.has(quem):
+			out[-1]["valor"] -= 1.0
+		ja[quem] = true
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["valor"] > b["valor"])
 	m["edicoes"][chave] = out
 	return out
@@ -330,12 +336,16 @@ static func _marcas(ev: Dictionary, p: Dictionary, v: Dictionary, f: Dictionary,
 		if ev.has("rm"):
 			var rm := float(ev["rm"])
 			melhor = maxf(melhor, rm * 1.0005) if bool(ev.get("menor", false)) or float(g["a"]) > float(g["b"]) else minf(melhor, rm * 0.9995)
+			melhor = Recordes.past_limit(ev,p.pais,melhor)
 		f["marca"] = (Sport.num(melhor * 25.0, 0) + " em 25" if un == "pratos" else q.texto(melhor, "")) + {"m": " m", "kg": " kg", "pontos": " pontos"}.get(un, "")
 		f["marca_ano"] = auge
 		if un == "kg":
 			f["marca"] = "%d kg" % int(round(melhor))
-		var trad := DB.tradicao(ev, p["pais"])
-		f["nacional"] = int(p.get("vaga", 0)) == 0 and (r.randf() < 0.55 if trad < 0.5 else r.randf() < 0.28)
+		# Conserva a sequência antiga, sem atribuir recordes por sorteio.
+		if int(p.get("vaga", 0)) == 0:
+			r.randf()
+		var record := Recordes.nacional(ev,p.pais,true)
+		f["nacional"] = not record.is_empty() and not record.get("estimado",false) and int(record.get("ano",0)) == auge and is_equal_approx(float(record.v),melhor)
 	# posição no ranking do mundo no fim de 2027
 	f["ranking"] = _lugar(ev, _sd(p), v, "R", ANO - 1)
 	var anos := ANO - int(v["desde"])
@@ -361,7 +371,7 @@ const LUGAR := {"atletismo": "Clube de Atletismo", "natacao": "Clube Aquático",
 	"tenis": "Tênis Clube", "ginastica": "Centro de Ginástica", "ritmica": "Centro de Ginástica", "trampolim": "Centro de Ginástica", "judo": "Academia", "luta": "Academia", "boxe": "Academia de Boxe",
 	"taekwondo": "Academia", "esgrima": "Sala de Armas", "skate": "Pista Municipal", "surfe": "Escola de Surfe", "futebol": "Esporte Clube", "volei": "Esporte Clube", "basquete": "Basquete Clube",
 	"handebol": "Handebol Clube", "rugby": "Rugby Clube", "hipismo": "Centro Hípico", "golfe": "Clube de Golfe", "ciclismo": "Clube de Ciclismo", "escalada": "Centro de Escalada", "tiro": "Clube de Tiro",
-	"arco": "Clube de Arqueiros", "peso": "Clube de Levantamento", "ski": "Clube de Neve", "snow": "Clube de Neve"}
+	"arco": "Clube de Arqueiros", "peso": "Clube de Levantamento", "esqui": "Clube de Neve", "snowboard": "Clube de Neve"}
 
 
 static func _vida(ev: Dictionary, p: Dictionary, v: Dictionary, f: Dictionary, r: RandomNumberGenerator) -> void:

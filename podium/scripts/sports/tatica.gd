@@ -39,7 +39,11 @@ const ORDEM := {
 	"segura": {"x": {"longe": 1.18, "solta": 1.25, "pac": 1.30, "conduz": 0.92}, "m": {"sobe": 0.10, "minp": 2}},
 }
 
+const FootballStrategy := preload("res://scripts/sports/football_strategy.gd")
+
 var jogo: TeamSport
+var plans: Array[FootballStrategy] = []
+var monitor: Callable   # diagnóstico opcional, sem relógio no caminho normal
 var PS := [{}, {}]                  # o perfil de cada lado, já com o estilo e a ordem do banco
 var estilo := ["equilibrio", "equilibrio"]
 var ordem := ["", ""]
@@ -61,6 +65,19 @@ func _init(g: TeamSport) -> void:
 	jogo = g
 
 
+## A bola parada reinicia a posse. Só um novo confronto troca a comissão.
+func start_match() -> void:
+	zera()
+	plans.clear()
+	if jogo.kind == "futebol" and jogo.pitch == "campo":
+		for side in 2:
+			plans.append(FootballStrategy.new(jogo, side))
+
+
+func defensive_shape(m: Mover, q: Vector2, depth: float) -> Vector2:
+	return q if plans.is_empty() else plans[int(m.data.s)].shape(m, q, depth)
+
+
 ## O esporte usa esta cabeça? Rúgbi e flag têm a sua própria.
 func serve() -> bool:
 	var k := jogo.pitch if jogo.pitch in ["futsal", "areia"] else jogo.kind
@@ -79,6 +96,8 @@ func serve() -> bool:
 
 ## A escola do país no esporte. A mesma seleção joga do mesmo jeito em todos os Jogos desta edição.
 func _jeito(p: Dictionary) -> String:
+	if jogo.kind == "futebol" and jogo.pitch == "campo":
+		return "equilibrio"           # no campo quem dá o estilo é a comissão (FootballStrategy)
 	return ESTILOS.keys()[posmod(hash("escola|%s|%s|%d" % [p.get("pais", ""), _k, int(p.get("mundo", 1))]), ESTILOS.size())]
 
 
@@ -103,7 +122,7 @@ func defesa() -> Dictionary:
 ## O banco lê o placar: atrás e com pouco tempo, sobe a marcação e acelera; na frente, recua e roda a bola.
 func _banco() -> void:
 	var g := jogo
-	if g.T_all <= 0.0:
+	if g.T_all <= 0.0 or not plans.is_empty():
 		return
 	var foi := g.tm / g.T_all
 	for s in 2:
@@ -124,6 +143,8 @@ func _banco() -> void:
 
 func passo(dt: float) -> void:
 	var g := jogo
+	for plan in plans:
+		plan.watch(g, dt, g.own != null and int(g.own.data.s) != lado)
 	if g.own == null:
 		if lado >= 0:
 			t += dt
@@ -159,6 +180,8 @@ func passo(dt: float) -> void:
 
 ## Bola parada ou fim de jogada: a próxima posse começa do zero.
 func zera() -> void:
+	for plan in plans:
+		plan.lines.reset()
 	lado = -1
 	t = 0.0
 	t_ataque = 0.0
@@ -166,6 +189,7 @@ func zera() -> void:
 	veio = null
 	_dono = null
 	modo = "arma"
+	_sentido = 0.0
 
 
 func _fase(s: int) -> String:
@@ -208,11 +232,27 @@ func aperto(m: Mover) -> float:
 
 ## Decide a jogada do portador. acao: chuta, passa, finta ou segue; alvo e alto valem para o passe.
 func pensa(m: Mover) -> Dictionary:
+	if monitor.is_null():
+		return _choose(m)
+	var start := Time.get_ticks_usec()
+	var choice := _choose(m)
+	monitor.call(m, choice, Time.get_ticks_usec() - start)
+	return choice
+
+
+func _choose(m: Mover) -> Dictionary:
 	var g := jogo
 	var s := int(m.data["s"])
 	var pr := aperto(m)
 	var q := g._quality(m)
 	var rng := g.rng
+	var plan: FootballStrategy = null if plans.is_empty() else plans[s]
+	var o: Array = []
+	if plan != null:
+		pr = plan.assess(g, m, pr)
+		if q > 0.0:
+			o = opcao(m)
+			q = plan.shot_value(g, m, q, o)
 	# futebol, hóquei e lacrosse: a partida é curta, então os dois arriscam mais do que num jogo de 90 minutos
 	var fome := 1.0
 	if g.kind in ["futebol", "hoquei", "lacrosse"]:
@@ -223,15 +263,17 @@ func pensa(m: Mover) -> Dictionary:
 		fome = g.byd(1.2, 1.9, 2.4)     # o rival finalizava uma em cada oito posses e o jogo ficava fácil
 	if q > 0.0 and rng.randf() < q * aceita(q) * fome * lerpf(0.75, 1.25, g.skill(m)):
 		return {"acao": "chuta"}
-	if _k == "futebol" and jogo.pitch == "campo" and modo != "arma":
+	if _k == "futebol" and jogo.pitch == "campo" and (modo != "arma" or g.prog(s, m.p) > 0.43):
 		var c := _no_ataque(m, s, pr)
 		if not c.is_empty():
 			return c
 	if not m.data.has("solta"):
 		var f: Array = P["solta"]
 		m.data["solta"] = rng.randf_range(f[0], f[1])
-	var tempo := g.own_t > float(m.data["solta"]) * (1.0 - 0.55 * pr) * (0.72 if modo == "ataca" else 1.0) * (0.75 if s == 1 and _k == "futebol" else 1.0)
-	var o := opcao(m)
+	var patience := plan.patience if plan != null else 1.0
+	var tempo := g.own_t > float(m.data["solta"]) * patience * (1.0 - 0.55 * pr) * (0.72 if modo == "ataca" else 1.0) * (0.75 if s == 1 and _k == "futebol" else 1.0)
+	if o.is_empty():
+		o = opcao(m)
 	var alvo: Mover = o[0]
 	if alvo != null:
 		var quer := 0.0
@@ -247,12 +289,28 @@ func pensa(m: Mover) -> Dictionary:
 			quer *= 0.35 if pr < 0.75 else 1.0
 		# na armação só passe seguro; lá na frente o time arrisca
 		var risco := 1.0 if modo == "arma" else 0.62
+		if plan != null:
+			risco *= lerpf(1.36, 0.72, plan.risk)
+			# Com campo para conduzir, uma bola lateral sem ganho pode
+			# esperar. O passe que elimina a linha segue disponível.
+			if alvo.dist(g.goal_of(s)) > m.dist(g.goal_of(s)) - 6.5:
+				quer *= 1.0 - 0.88 * plan.runway
+			elif float(o[1]) < 1.25 and pr < 0.46:
+				quer *= 0.44
+			# O aperto antecipa a decisão, mas não autoriza entregar no pé do adversário.
+			if float(o[2]) < 0.42 and float(o[1]) < 0.5:
+				quer = 0.0
+			elif modo != "arma" and float(o[2]) > 1.4 and g._quality(alvo) > q + 0.16:
+				quer += 0.54 * plan.vision
+		if g.ginga != null:
+			risco *= 1.45            # no salão e na areia o marcador está a dois passos da linha: pede caminho mais limpo
 		if rng.randf() < quer and (float(o[2]) > risco or pr > 0.72):
 			return {"acao": "passa", "alvo": alvo, "alto": float(o[2]) < 1.0 and rng.randf() < 0.45}
 	# salão e areia: no mano a mano vale partir para cima antes de ser apertado
 	if g.ginga != null and modo != "arma" and pr > 0.22 and float(m.data["cool"]) <= 0.0 and rng.randf() < 0.30 * g.action_skill(m, "conducao"):
 		return {"acao": "finta"}
-	if pr > 0.6 and rng.randf() < g.drib * g.skill(m) * (0.30 if modo == "arma" else 0.9):
+	var dribble := g.skill(m) if plan == null else g.action_skill(m, "conducao") * lerpf(0.46, 1.62, plan.risk)
+	if pr > 0.6 and rng.randf() < g.drib * dribble * (0.30 if modo == "arma" else 0.9):
 		return {"acao": "finta"}
 	# infiltração: vai para cima com espaço, no corta-luz ou quando o tempo aperta
 	if modo == "ataca" and float(P["pac"]) > 0.0 and not m.data.has("infiltra"):
@@ -267,37 +325,40 @@ func pensa(m: Mover) -> Dictionary:
 func _no_ataque(m: Mover, s: int, pr: float) -> Dictionary:
 	var g := jogo
 	var pm := g.prog(s, m.p)
-	var frente := Vector3(0, 0, g.dz(s))
 	if g.own_t < 0.30:
 		return {}
+	var L: Array = Impedimento.linha(g, s) if Impedimento.vale(g) else []
 	if pm > 0.80 and absf(m.p.x) > g.HW * 0.44:
 		var na_area := g._cross_to(s)
 		# quanto mais perto do fundo ou mais apertado, mais cedo sai o cruzamento
 		var pede := 0.10 + 0.65 * smoothstep(0.84, 0.95, pm) + 0.35 * pr
-		if na_area != null and m.dist(na_area.p) > 8.0 and g.rng.randf() < pede:
+		if na_area != null and not na_area.busy() and m.dist(na_area.p) > 8.0 and (L.is_empty() or not _impedido(m, na_area, L)) and g.rng.randf() < pede:
 			var atras := g.prog(s, na_area.p) < pm - 0.01 and g._lane(m, na_area.p) > 1.5
-			g._stat("cruzamentos", s)
 			return {"acao": "passa", "alvo": na_area, "alto": not atras}
 	var melhor: Mover = null
 	var nota := 0.0
-	var L := Impedimento.linha(g, s)
 	for o: Mover in g.M[s]:
-		if o == m or o.data["gk"] or o.data.has("fora") or o.busy() or float(o.data["run"]) < 0.3:
+		if o == m or o.data["gk"] or o.data.has("fora") or o.busy() or float(o.data.stun) > 0.20 or float(o.data["run"]) < 0.3:
 			continue
-		if _impedido(m, o, L):
+		if not L.is_empty() and _impedido(m, o, L):
 			continue
 		var d := m.dist(o.p)
 		if d < 7.0 or d > 30.0 or g.prog(s, o.p) < pm + 0.02 or g.prog(s, o.p) > 0.90:
 			continue
-		var cai := o.p + frente * 6.0
+		var cai := TeamSport.FootballRead.pass_target(g, m, o, 0.0, true)
 		var livre := 9.0
 		for r: Mover in g.M[1 - s]:
+			if r.data.has("fora"):
+				continue
 			livre = minf(livre, r.dist(cai) + (2.0 if r.data["gk"] else 0.0))
 		var n := minf(g._lane(m, cai), 2.6) + livre * 0.30 - absf(d - 15.0) * 0.04
+		if not plans.is_empty():
+			n += plans[s].pass_value(g, m, o, cai, g.prog(s, cai) - pm, true)
 		if livre > 3.4 and n > nota and n > 2.3:
 			nota = n
 			melhor = o
-	if melhor != null and g.rng.randf() < 0.55:
+	var chance := 0.55 if plans.is_empty() else 0.16 + 0.41 * plans[s].risk + 0.31 * plans[s].vision
+	if melhor != null and g.rng.randf() < chance:
 		m.data["enfiada"] = true
 		return {"acao": "passa", "alvo": melhor, "alto": false}
 	return {}
@@ -337,12 +398,18 @@ func opcao(m: Mover) -> Array:
 		if d < 1.8 or campo and _impedido(m, o, L):
 			continue
 		var fim := o.p + o.v * minf(0.68, d / float(g.C["passe"])) * 0.75
+		if not plans.is_empty() and o.v.length_squared() > 0.01:
+			fim = TeamSport.FootballRead.pass_target(g, m, o, 0.0, false)
 		var lane := g._lane(m, fim)
 		var livre := 1.0 - g._pressure(o)
 		var ganho := g.prog(s, fim) - pm
 		var n := minf(lane, 3.0) * 0.85 + livre * 1.35 + g.rng.randf() * 0.55 - absf(d - ideal) / ideal * 0.55
-		if lane < 1.2:
-			n -= 1.1 * (1.2 - lane)
+		if not plans.is_empty():
+			n += plans[s].pass_value(g, m, o, fim, ganho)
+			n += plans[s].lines.pass_bonus(g, m, o, lane, pr, livre) * plans[s].vision
+		var limpo := 1.7 if g.ginga != null else 1.2
+		if lane < limpo:
+			n -= 1.1 * (limpo - lane)
 		if o == veio:
 			n -= 0.75                        # não fica no vai e volta com o mesmo
 		if o.data["gk"]:
@@ -371,6 +438,14 @@ func opcao(m: Mover) -> Array:
 
 ## Para onde e a que velocidade o portador leva a bola: [destino, velocidade].
 func rumo(m: Mover, dt: float) -> Array:
+	var desired := _path(m, dt)
+	if not plans.is_empty() and jogo.fixo <= 0.0 and jogo.st == "jogo" and jogo.own == m:
+		var plan := plans[int(m.data.s)]
+		return plan.lines.carry(jogo, m, desired, dt, plan.runway if plan.can_cut_inside(m) else 0.0)
+	return desired
+
+
+func _path(m: Mover, dt: float) -> Array:
 	var g := jogo
 	var s := int(m.data["s"])
 	var gol := g.goal_of(s)
@@ -395,6 +470,8 @@ func rumo(m: Mover, dt: float) -> Array:
 		if float(m.data["infiltra"]) <= 0.0:
 			m.data.erase("infiltra")
 	var campo := float(P["campo"])
+	if not plans.is_empty() and modo == "arma" and plans[s].can_cut_inside(m) and plans[s].channel != Vector3.ZERO:
+		return [m.p + plans[s].channel * 3.2, run]
 	if _k == "futebol" and g.pitch == "campo" and modo == "ataca" and aperto(m) <= 0.62:
 		var r := _conduz_ataque(m, s, gol, frente, espaco)
 		if not r.is_empty():
@@ -438,6 +515,10 @@ func _conduz_ataque(m: Mover, s: int, gol: Vector3, frente: Vector3, espaco: flo
 	var campo := float(P["campo"])
 	var run := float(g.C["run"])
 	if absf(m.p.x) > g.HW * 0.46 and pm < 0.955:
+		# A ponta pode cortar para dentro se a defesa deixa o corredor
+		# livre. Sem essa saída o portador só corria até a bandeirinha.
+		if not plans.is_empty() and plans[s].can_cut_inside(m) and pm > 0.60:
+			return []
 		var ld := signf(m.p.x)
 		var fundo := Vector3(ld * g.HW * lerpf(0.80, 0.66, smoothstep(0.84, 0.95, pm)), 0, gol.z - frente.z * 4.5)
 		return [m.p + ((fundo - m.p) * Vector3(1, 0, 1)).normalized() * 3.0, lerpf(run * 0.72, float(g.C["sprint"]) * 0.90, smoothstep(campo * 0.5, campo * 1.7, espaco))]
@@ -483,7 +564,8 @@ func distancia(m: Mover, s_atk: int) -> float:
 		return 0.55
 	var pb := jogo.prog(s_atk, jogo.own.p)
 	var d := defesa()
-	return lerpf(float(d["longe"]), float(d["cerca"]), smoothstep(0.42, 0.80, pb))
+	var distance := lerpf(float(d["longe"]), float(d["cerca"]), smoothstep(0.42, 0.80, pb))
+	return distance if plans.is_empty() else distance * lerpf(1.15, 0.82, plans[1 - s_atk].press)
 
 
 ## O marcador escolhe a hora do bote: bola exposta, adversário de costas ou recebendo; de frente e parado, só cerca.
@@ -503,4 +585,6 @@ func hora_do_bote(m: Mover, dt: float) -> void:
 	if not exposta and falta > -0.9:
 		return
 	m.data["bote_t"] = g.rng.randf_range(f[0], f[1]) * (g.byd(1.30, 1.0, 0.82) if int(m.data["s"]) == 1 else 1.0)
+	if not plans.is_empty():
+		m.data["bote_t"] *= plans[int(m.data.s)].challenge_delay(m)
 	m.data["bote"] = 0.42

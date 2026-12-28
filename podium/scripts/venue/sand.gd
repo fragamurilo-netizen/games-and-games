@@ -109,7 +109,7 @@ func _plane(r: Rect2, step: float, m: Material) -> void:
 
 
 ## Afunda uma elipse (meia largura a, meio comprimento b) virada para yaw; a areia deslocada vira borda.
-func dent(p: Vector3, yaw: float, a: float, b: float, deep: float, rim := 0.35) -> void:
+func dent(p: Vector3, yaw: float, a: float, b: float, deep: float, rim := 0.35, push := 0.0) -> void:
 	var q := to_local(p) if is_inside_tree() else p
 	var cx := (q.x - area.position.x) / area.size.x * nx
 	var cz := (q.z - area.position.y) / area.size.y * nz
@@ -147,6 +147,11 @@ func dent(p: Vector3, yaw: float, a: float, b: float, deep: float, rim := 0.35) 
 					excavated += delta
 			elif rim > 0.0 and v < 0.05:
 				var weight := sin(PI*(sqrt(u2)-1.0)/0.65) * smoothstep(-0.048,0.0,v)
+				# Um apoio parado forma uma borda simétrica. Ao frear,
+				# o pé transporta o material solto para a frente do sulco.
+				if push > 0.0:
+					var along := (dx * sa + dz * ca) / (b * sqrt(u2))
+					weight *= 1.0 + push * along
 				if weight > 0.0001:
 					_rim_cell.append(k)
 					_rim_weight.append(weight)
@@ -204,7 +209,11 @@ func surface(p: Vector3) -> float:
 	var i := int(x)+nx*int(z)
 	var j := i+int(int(x)<nx-1)
 	var next := nx if int(z)<nz-1 else 0
-	return base + lerpf(lerpf(h[i],h[j],x-int(x)),lerpf(h[i+next],h[j+next],x-int(x)),z-int(z))
+	var displacement := lerpf(lerpf(h[i],h[j],x-int(x)),lerpf(h[i+next],h[j+next],x-int(x)),z-int(z))
+	# A mesma faixa de transição de mapa() em areia3d. Evita um salto de
+	# altura sob o grão que atravessa a emenda com o entorno da caixa.
+	var fade := smoothstep(0.0,0.02,minf(uv.x,1.0 - uv.x)) * smoothstep(0.0,0.02,minf(uv.y,1.0 - uv.y))
+	return base + displacement * fade
 
 
 ## Só o material recém-deslocado desliza. Acima do ângulo de repouso,
@@ -221,11 +230,13 @@ func _settle(dt: float) -> void:
 			dest = k - nx
 		if h[k + nx] < h[dest]:
 			dest = k + nx
-		var excess := h[k] - h[dest] - res * (0.64+0.24*wetness)
+		var pitch := area.size.x / nx if absi(dest-k) == 1 else area.size.y / nz
+		var excess := h[k] - h[dest] - pitch * (0.64+0.24*wetness)
 		if excess > 0.0005:
 			var moved := minf(excess * amount, maxf(0.0, h[k]))
 			h[k] -= moved
 			h[dest] += moved
+			compact[dest] = roundi(compact[dest] * exp(-moved * 42.0))
 			_dirty = true
 		else:
 			_loose.erase(k)
@@ -234,10 +245,11 @@ func _settle(dt: float) -> void:
 ## Um impacto por apoio, com recuo na direção contrária ao galope.
 func hoof(index: int, p: Vector3, forward: Vector3, speed: float) -> void:
 	var q := to_local(p)
-	if q.y > 0.075 or _index(q) < 0:
+	var gap := q.y - surface(q)
+	if gap > 0.075 or _index(q) < 0:
 		_hooves.erase(index)
 		return
-	if q.y > 0.036 or _hooves.has(index):
+	if gap > 0.036 or _hooves.has(index):
 		return
 	_hooves[index] = true
 	var effort := clampf(speed / 8.0, 0.0, 1.0)
@@ -271,10 +283,12 @@ func deposit(p: Vector3, dh: float) -> void:
 ## A passagem pelo mesmo sulco empurra o monte à frente. Não forma anéis
 ## empilhados dentro da pegada quando a sola derrapa.
 func _slide(p: Vector3, shift: Vector3, width: float, depth: float) -> void:
+	shift.y = 0.0
 	var yaw := atan2(shift.x, shift.z)
 	var n := clampi(ceili(shift.length() / width), 1, 9)
+	var push := smoothstep(0.0, width * 1.8, shift.length()) * (0.91 - 0.21 * wetness)
 	for i in n + 1:
-		dent(p + shift * (float(i) / n), yaw, width, width * 1.3, depth, 0.14 if i < n else 0.57)
+		dent(p + shift * (float(i) / n), yaw, width, width * 1.3, depth, 0.14 if i < n else 0.57, push)
 
 
 ## A ficha da prova e o editor usam a mesma estimativa de massa.
@@ -345,7 +359,11 @@ func _step_foot(a: Athlete, s: int, t: Transform3D, dt: float, st: Array) -> voi
 	var dist := p.distance_to(prev)
 	var continuous := dist < minf(1.0, 24.0 * dt + 0.04)
 	var local := to_local(p)
-	if _index(local) < 0 or local.y - level(local) >= (0.15 if old.is_finite() else 0.128):
+	var bed := surface(local)
+	if old.is_finite():
+		# Manter o apoio enquanto a própria sola comprime a camada.
+		bed = maxf(bed, level(local))
+	if _index(local) < 0 or local.y - bed >= (0.15 if old.is_finite() else 0.128):
 		if continuous and (not terrain.is_valid() or _index(local) >= 0):
 			_shake_off(a, s, local, (p - prev) / dt, dt)
 		st[s + 2] = Vector3.INF
@@ -379,7 +397,7 @@ func _limb_contact(a: Athlete, dt: float) -> void:
 		var previous: Vector3 = last[i]
 		last[i] = p
 		var q := to_local(p)
-		var gap := q.y-level(q)
+		var gap := q.y-surface(q)
 		var threshold := 0.058 if hand else 0.089
 		if gap > threshold or _index(q) < 0 or not previous.is_finite():
 			continue
@@ -404,7 +422,8 @@ func _limb_contact(a: Athlete, dt: float) -> void:
 func _body(a: Athlete) -> void:
 	var hp := a.bone_pos(Bn.RAIZ)
 	var old: Vector3 = _bodies.get(a, Vector3.INF)
-	if _index(to_local(hp)) < 0 or hp.y - global_position.y - level(to_local(hp)) > 0.39:
+	var local := to_local(hp)
+	if _index(local) < 0 or local.y - surface(local) > 0.39:
 		_bodies.erase(a)
 		return
 	var chest := a.bone_pos(Bn.PEITO)
@@ -418,7 +437,8 @@ func _body(a: Athlete) -> void:
 		grains.emit(to_local(hp), hp - old, 0.38)
 	else:
 		return
-	if chest.y - global_position.y < 0.32:
+	var thorax := to_local(chest)
+	if thorax.y - surface(thorax) < 0.32:
 		_slide(hp, dir, 0.16, 0.042)
 	_bodies[a] = hp
 

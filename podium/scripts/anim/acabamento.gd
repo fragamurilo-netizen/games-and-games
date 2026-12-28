@@ -140,6 +140,8 @@ func _respira(a: Athlete, dt: float) -> void:
 	# inspira mais depressa do que solta, com uma pausa curta no fim
 	var ciclo := smoothstep(0.0, 0.40, f) * (1.0 - smoothstep(0.44, 0.92, f))
 	ar = (ciclo * 2.0 - 1.0) * (0.34 + 0.66 * a.arfar)
+	if a.manner.recovery > 0.0:
+		ar = lerpf(ar, a.manner.breath, a.manner.recovery)
 
 
 ## Quem corre olha para a frente: o pescoço desconta a maior parte do balanço que vem do tronco.

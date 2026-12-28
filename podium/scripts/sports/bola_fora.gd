@@ -25,7 +25,7 @@ static func solta(s: TeamSport, pos: Vector3, vel: Vector3, spin: Vector3) -> Bo
 	b.v = vel
 	b.tipo = str(s.C["bola"]) if Bola.K.has(str(s.C["bola"])) else "futebol"
 	b.r = float(s.C["R"])
-	b.giro = spin.normalized() * minf(spin.length() * 60.0, 70.0) if spin.length() > 0.01 else Vector3.UP.cross(vel) * (0.4 / b.r)
+	b.giro = spin if s.kind == "futebol" else spin.normalized() * minf(spin.length() * 60.0, 70.0) if spin.length() > 0.01 else Vector3.UP.cross(vel) * (0.4 / b.r)
 	b.agua = s.kind == "polo"
 	b.y0 = s.Y_POOL - 0.06 if b.agua else 0.0
 	b.campo = Vector2(s.HW, s.HL)

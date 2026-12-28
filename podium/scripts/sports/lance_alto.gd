@@ -5,6 +5,7 @@ class_name LanceAlto
 
 const TEMPO := {"voleio": 0.27, "tesoura": 0.33, "bicicleta": 0.40}
 const TETO := {"campo": 19.0, "areia": 15.0, "futsal": 10.0}
+const BallStyle := preload("res://scripts/sports/ball_style.gd")
 
 
 ## Tenta começar o lance com m. Devolve true quando ele assumiu a bola.
@@ -86,7 +87,7 @@ static func _comeca(s: TeamSport, m: Mover, tipo: String, c: Vector3, rumo: Vect
 		voo.append(q[0])
 	var dir := Vector3(-rumo.z, 0, rumo.x)               # direita de quem olha para o gol
 	var lado := Vector3(c.x - m.p.x, 0, c.z - m.p.z).dot(dir)
-	var esq: bool = lado < 0.0 if absf(lado) > 0.18 else m.a.info.get("mao", "D") == "E"
+	var esq: bool = lado < 0.0 if absf(lado) > 0.18 else BallStyle.left(m)
 	var sg := 1.0 if esq else -1.0
 	var k := m.a.hip_h / 0.95
 	var local: Vector3
@@ -114,7 +115,8 @@ static func _comeca(s: TeamSport, m: Mover, tipo: String, c: Vector3, rumo: Vect
 	var alvo := c - Basis(Vector3.UP, yaw) * (local * k)
 	s._stat({"voleio": "voleios", "tesoura": "voleios", "bicicleta": "bicicletas"}[tipo], int(m.data["s"]))
 	s.gain(m)
-	m.data.erase("first_touch")
+	m.data.erase("leva")
+	m.data.erase("mata")
 	m.data["alto_lance"] = {"tipo": tipo, "voo": voo, "t": 0.0, "tt": tt, "de": m.p, "ate": Vector3(alvo.x, 0, alvo.z), "yaw0": m.yaw, "yaw": yaw,
 		"sg": sg, "local": local * k, "rumo": rumo, "c": c}
 	m.act(keys)

@@ -49,11 +49,9 @@ func poder(i: int) -> float:
 	return 1.12 * Atributos.k(ficha(i), "poder", 0.13)
 
 
-## Alcance: braço de quem bate contra o tronco de quem leva. Vem da altura dos dois corpos.
+## Alcance: o do corpo de quem bate.
 func alcance(i: int) -> float:
-	var a: float = (g.F[i]["a"] as Athlete).height()
-	var b: float = (g.F[1 - i]["a"] as Athlete).height()
-	return clampf(1.0 + 0.5 * (a / maxf(b, 1.0) - 1.0), 0.95, 1.05)
+	return float((g.F[i]["a"] as Athlete).fitness()["reach"])
 
 
 func pernas(i: int) -> float:

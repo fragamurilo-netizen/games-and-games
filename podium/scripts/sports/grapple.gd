@@ -55,6 +55,8 @@ var mv_t := 0.0
 var ql := 0.0
 var fake := false
 var ring := -1.0
+var grip_velocity := Vector2.ZERO
+var previous_push := ""
 var r_k := "right"
 var r_ql := 0.0
 var ring_len := 0.68               # o rival varia o tempo da entrada
@@ -223,7 +225,7 @@ func _build_moves() -> void:
 
 func _extra() -> Array:
 	if ref_p.is_empty():
-		ref_p = PropsLutas.ref_person(int(rng.seed % 97))
+		ref_p = PropsLutas.ref_person(int(rng.seed % 97), "paleta" if str(ev["p"]["tipo"]) == "judo" else "luta")
 	return [[ref_p, "arbitro"]]
 
 
@@ -395,6 +397,7 @@ func _match() -> void:
 
 
 func _center() -> void:
+	grip_velocity = Vector2.ZERO
 	ctr = Vector3(0, H, 0)
 	yaw = 90.0
 	pf = Vector2.ZERO
@@ -405,6 +408,8 @@ func _center() -> void:
 
 
 func _hajime() -> void:
+	grip_velocity = Vector2.ZERO
+	previous_push = ""
 	st = "pega"
 	st_t = 0.0
 	bal = Vector2.ZERO
@@ -506,15 +511,14 @@ func _grip(dt: float) -> void:
 	# preparar a mesma entrada deixa o rival reagindo à força anterior.
 	tau *= _grip_delay(_dirkey(pf))
 	rf = rf.lerp(-pf * res, 1.0 - exp(-dt / tau))
-	bal += ((pf + rf) * 0.95 * pw0 - bal) * minf(1.0, 3.5 * dt)
+	bal += ((pf + rf) * 0.95 * pw0 - bal) * (1.0 - exp(-3.5 * dt))
 	bal = bal.limit_length(1.0)
 	_ai_push(dt, L)
 	sta[0] = clampf(sta[0] + dt * (6.5 - (10.5 + 1.8 * game_plan) * pf.length()), 0.0, 100.0)
 	sta[1] = clampf(sta[1] + dt * (6.5 - (4.5 * pf.length() * res + 2.5 * rp.length()) * (1.0 + 0.17 * grip)), 0.0, 100.0)
 	# o par anda pelo tapete com a soma das forças
 	var net := pf * pw0 + rf * 0.55 * pw1 + rp * pw1
-	ctr += _ax() * net.x * 1.15 * dt
-	yaw += net.y * 42.0 * dt
+	_move_pair(net, dt)
 	# passividade
 	var pt_len := 11.0 if judo else 10.0
 	for i in 2:
@@ -543,6 +547,19 @@ func _grip(dt: float) -> void:
 	_try(dt, L)
 	if st == "pega" and clock <= 0.0 and not golden and ring < 0.0:
 		_time_up()
+
+
+## Passos do par e rotação da pegada conservam parte do impulso.
+## Integra a velocidade do par durante o passo inteiro, inclusive nas inversões.
+func _move_pair(net: Vector2, dt: float) -> void:
+	var tau := 0.088 if judo else 0.112
+	var old := grip_velocity
+	grip_velocity = grip_velocity.lerp(net, 1.0 - exp(-dt / tau))
+	var travel := net * dt + (old - grip_velocity) * tau
+	var turn := travel.y * 42.0
+	yaw += 0.5 * turn
+	ctr += _ax() * travel.x * 1.15
+	yaw += 0.5 * turn
 
 
 func _grip_delay(direction: String) -> float:
@@ -686,16 +703,37 @@ func _time_up() -> void:
 	_finish_m(win, why)
 
 
+## Empurrar antes do ataque do rival não é escolher um contragolpe.
+## Só uma direção nova transforma o bloqueio em resposta arriscada.
+func _counter_side() -> String:
+	var k := _dirkey(Ctl.dir)
+	if not Ctl.bot_on and k == previous_push:
+		return ""
+	return k if TH.has(k) else ""
+
+
+func _attack_side() -> String:
+	var k := _dirkey(Ctl.intent_direction())
+	if _dirkey(Ctl.dir).is_empty() and Ctl.aid(Ctl.Aid.ACTION) > 0.5:
+		var best := 0.20
+		for side: String in TH:
+			var leverage := bal.dot(DV[side])
+			if leverage > best:
+				best = leverage
+				k = side
+	return k
+
+
 func _try(dt: float, L: float) -> void:
 	# ataque do jogador: direção junto com o botão
 	if ring < 0.0 and Ctl.hit("a"):
-		var k := _dirkey(Vector2(Ctl.dir.x, Ctl.dir.y))
+		var k := _attack_side()
 		if k == "" or not TH.has(k):
 			hud.pop("ESCOLHA O LADO DO GOLPE", Hud.WHITE, Vector2(hud.W * 0.5, hud.H - 330), 0.9)
 		elif sta[0] < 12.0:
 			hud.pop("SEM FÔLEGO", Hud.CORAL, Vector2(hud.W * 0.5, hud.H - 330), 0.9)
 		else:
-			sta[0] -= 16.0
+			sta[0] = maxf(0.0, sta[0] - 16.0)
 			ql = _quality(k, L) + rng.randfn(0.0, 0.035)
 			fake = bal.dot(DV[k]) < 0.10
 			if fake:
@@ -708,16 +746,19 @@ func _try(dt: float, L: float) -> void:
 	# ataque do adversário
 	if ring >= 0.0:
 		ring += dt / ring_len
+		if _dirkey(Ctl.dir) != previous_push:
+			previous_push = ""
 		var hit := Ctl.hit("b")
-		if hit or ring > 1.2:
+		if hit or ring > maxf(1.20, 1.0 + 0.22 * Sport.ease_k()):
 			var e := absf(ring - 1.0)
-			var k := _dirkey(Vector2(Ctl.dir.x, Ctl.dir.y))
+			var k := _counter_side()
 			ring = -1.0
 			ai_t = rng.randf_range(2.2, 4.6) * lerpf(1.3, 0.75, L)
 			if hit and k != "" and TH.has(k):
 				# contragolpe: janela estreita; errou, cai pior
 				if e < 0.11 * Sport.ease_k():
 					hud.pop("CONTRAGOLPE!", Hud.GOLD)
+					Ctl.rumble(0.40, 0.20, 0.11)
 					Sfx.play("ok", 0.7)
 					ql = clampf(0.56 + 0.22 * float(P()["forca"]) - 0.14 * L + rng.randf() * 0.2 + (0.11 - e) * 1.5, float(TH[k][3]) + 0.03, 0.97)
 					fake = false
@@ -730,6 +771,7 @@ func _try(dt: float, L: float) -> void:
 					_begin_move(1, r_k)
 			elif hit and e < 0.22 * Sport.ease_k():
 				hud.pop("BLOQUEOU!", Hud.TEAL)
+				Ctl.rumble(0.26, 0.06, 0.08)
 				note("bloqueou")
 				Sfx.play("ok", 0.6)
 				sta[1] = maxf(0.0, sta[1] - 12.0)
@@ -774,6 +816,8 @@ func _try(dt: float, L: float) -> void:
 		else:
 			pas[1] = 0.0
 			ring = 0.0
+			previous_push = _dirkey(Ctl.dir)
+			Ctl.rumble(0.14, 0.10, 0.055)
 			ring_len = byd(0.85, 0.68, 0.56) * rng.randf_range(0.8, 1.25)
 			if commit > 0.5:
 				hud.pop("ELE USOU A SUA FORÇA!", Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.27), 1.0)
@@ -1232,6 +1276,8 @@ func _solo_judo(dt: float) -> void:
 	else:
 		# por baixo: alterna esquerda e direita para escapar
 		var k := _dirkey(Vector2(Ctl.dir.x, Ctl.dir.y))
+		if Rhythm.one_button():
+			k = ("left" if side_last == "right" else "right") if Rhythm.pulse() else ""
 		if k in ["left", "right"] and k != side_last:
 			side_last = k
 			esc += 0.075 * lerpf(1.25, 0.8, L) * byd(1.2, 1.0, 0.85) * lerpf(0.7, 1.0, sta[0] / 100.0)
@@ -1295,7 +1341,7 @@ func _solo_luta(dt: float) -> void:
 	var who_top := top
 	if top == 0:
 		var hit := Ctl.hit("a")
-		if hit or s_ring > 1.2:
+		if hit or s_ring > maxf(1.2, 1.0 + 0.20 * Sport.ease_k()):
 			var e := absf(s_ring - 1.0)
 			s_ring = -1.0
 			rolls += 1
@@ -1314,11 +1360,11 @@ func _solo_luta(dt: float) -> void:
 				perfect = perfect + 1 if e < 0.07 else 0
 				_roll(who_top)
 			else:
-				hud.pop("ELE SEGUROU A BASE" if hit and e < 0.20 else "FORA DO TEMPO", Hud.CORAL)
+				hud.pop("ELE SEGUROU A BASE" if hit and e < 0.20 * Sport.ease_k() else "FORA DO TEMPO", Hud.CORAL)
 				_up()
 	else:
 		var hit := Ctl.hit("b")
-		if hit or s_ring > 1.2:
+		if hit or s_ring > maxf(1.2, 1.0 + 0.24 * Sport.ease_k()):
 			var e := absf(s_ring - 1.0)
 			var k := _dirkey(Vector2(Ctl.dir.x, Ctl.dir.y))
 			s_ring = -1.0
@@ -1531,10 +1577,14 @@ func _hud_grip(h: Hud) -> void:
 		h.draw_circle(mc + q, 8, dc, true, -1, true)
 	_chip(h, mc + Vector2(0, -ms * (1.45 if judo else 1.0) - 26), "BORDA PERTO!" if warn else "ÁREA", 17, Hud.CORAL if warn else Hud.DIM)
 	if ring >= 0.0:
-		h.ring(ring, absf(ring - 1.0) < 0.11, "b", "DEFENDA!", Vector2(h.W * 0.5, h.H * 0.40))
-		h.hint("{b} bloqueia  ·  direção + {b} contragolpeia (arriscado)", h.H - 46, 24)
+		var counter := not _counter_side().is_empty()
+		var window := (0.11 if counter else 0.22) * Sport.ease_k()
+		h.ring(ring, absf(ring - 1.0) < window, "b", "CONTRAGOLPE" if counter else "BLOQUEIO", Vector2(h.W * 0.5, h.H * 0.40))
+		h.hint("{b} bloqueia  ·  nova direção + {b} contragolpeia (arriscado)", h.H - 46, 24)
 	elif greco:
 		h.hint("Direcional empurra e puxa: inverta de repente  ·  lado + {a}: cintura, suplê, quadril ou arrastão  ·  {b} defende", h.H - 46, 22)
+	elif Ctl.aid(Ctl.Aid.ACTION) > 0.5:
+		h.hint("Inverta a direção para desequilibrar  ·  solte e toque {a} para atacar o lado aberto  ·  {b} defende", h.H - 46, 22)
 	elif judo:
 		h.hint("Direcional empurra e puxa: inverta de repente  ·  lado + {a} golpe  ·  {b} defende", h.H - 46, 24)
 	else:
@@ -1558,13 +1608,15 @@ func _hud_solo(h: Hud) -> void:
 				h.text(c + Vector2(0, -66), "ELE TENTA SAIR!", 24, Hud.WHITE, "destaque", 0, 6)
 			h.hint("Aponte o direcional para a seta para manter a imobilização", h.H - 46, 24)
 		else:
-			h.hint("Alterne {left} e {right} sem parar para escapar", h.H - 46, 26)
+			h.hint("Toque {r} várias vezes para escapar" if Rhythm.one_button() else "Alterne {left} e {right} sem parar para escapar", h.H - 46, 26)
 	else:
 		if roll_t < 0.0 and s_ring >= 0.0:
 			if top == 0:
 				h.ring(s_ring, absf(s_ring - 1.0) < 0.07, "a", "ROLAMENTO!", c)
 			else:
-				h.ring(s_ring, absf(s_ring - 1.0) < 0.10, "b", "FIRME A BASE!", c)
+				var reverse := not _dirkey(Ctl.dir).is_empty()
+				var window := (0.10 if reverse else 0.24) * Sport.ease_k()
+				h.ring(s_ring, absf(s_ring - 1.0) < window, "b", "REVERSÃO" if reverse else "FIRME A BASE!", c)
 		if top == 0:
 			h.hint("{a} no fechar do anel: rolamento vale 2 pontos (até dois por queda)" if not greco else "{a} no anel: rolamento (2)  ·  {up} + {a} no tempo exato: levantamento (4 ou 5)", h.H - 46, 24)
 		else:

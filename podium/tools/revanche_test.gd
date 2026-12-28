@@ -148,6 +148,8 @@ func editor() -> void:
 	editor_key(KEY_C)
 	check(ed.tab == 10, "abas na ordem dos assuntos")
 	editor_key(KEY_C)
+	check(ed.tab == AthleteEditor.MOVEMENT, "prévia da corrida entre pessoa e corpo")
+	editor_key(KEY_C)
 	# modelo de corpo e porte vêm antes: a altura é a terceira linha
 	var modelo: Dictionary = ed.draft["spec"].duplicate(true)
 	editor_key(KEY_RIGHT)
@@ -221,7 +223,7 @@ func rematch() -> void:
 	editor()
 	Save.d["opcoes"]["percurso"] = 1      # aqui a prova abre direto na final; o caminho tem teste próprio
 	g.open_event(Roster.event("100m"), "livre")
-	var base := Roster.make(g.ev, g._country, g._draw_seed)
+	var base := Roster.make(g.ev, g._country, g._draw_seed, {}, g.partida.rival(g))
 	check(g.people[0]["nome"] == "Óscar" and g.people[0]["forca"] == base[0]["forca"], "titular na prova")
 	check(g.people[0]["semente"] == base[0]["semente"] and g.people.slice(1) == base.slice(1), "preserva o sorteio")
 	if not await wait_event():

@@ -366,6 +366,16 @@ func _after(dt: float) -> void:
 	_water()
 
 
+## Resposta lateral por modalidade. Ao soltar o direcional o atleta
+## freia sem inverter o passo, mesmo com uma leitura a 30 Hz.
+static func lateral_step(mode: String, speed: float, target: float, dt: float) -> Vector2:
+	var rate := 5.4 if mode == "run" else (3.85 if mode == "bike" else 3.35)
+	if is_zero_approx(target):
+		rate *= 1.42
+	var final_speed := lerpf(speed, target, 1.0 - exp(-rate * dt))
+	return Vector2(target * dt + (speed - final_speed) / rate, final_speed)
+
+
 func _move(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	if float(r["done"]) > 0.0:
@@ -459,15 +469,24 @@ func _move(i: int, dt: float) -> void:
 	if S.has("pista") or S.has("velo"):
 		lo = 0.0
 		hi = float(S["w"])
-	r["gx"] = lerpf(float(r["gx"]), float(r["wx"]), 1.0 - exp(-dt * 4.0))
-	r["x"] = clampf(float(r["x"]) + float(r["gx"]) * dt, lo, hi)
-	# empurrão lateral entre vizinhos
+	var lateral := lateral_step(S["modo"], float(r["gx"]), float(r["wx"]), dt)
+	r["gx"] = lateral.y
+	r["x"] = clampf(float(r["x"]) + lateral.x, lo, hi)
+	# O contato absorve a componente que iria atravessar o vizinho.
+	# A correção perde força à medida que os corpos se afastam.
 	for j in people.size():
 		var neighbor: Vector3 = run[j]["start"]
 		if j != i and int(run[j]["stage"]) == st and absf(neighbor.x - here.x) < gap * 0.8:
 			var dx := float(r["x"]) - neighbor.y
 			if absf(dx) < 0.62:
-				r["x"] = clampf(float(r["x"]) + (signf(dx) if dx != 0.0 else (1.0 if i > j else -1.0)) * dt * 0.7, lo, hi)
+				var normal := signf(dx) if dx != 0.0 else (1.0 if i > j else -1.0)
+				var overlap := 0.62 - absf(dx)
+				var correction := minf(0.95 * dt, overlap * 0.5 * (1.0 - exp(-dt * 19.0)))
+				r["x"] = clampf(float(r["x"]) + normal * correction, lo, hi)
+				if float(r["gx"]) * normal < 0.0:
+					r["gx"] *= exp(-dt * 24.0)
+	if (float(r["x"]) <= lo and float(r["gx"]) < 0.0) or (float(r["x"]) >= hi and float(r["gx"]) > 0.0):
+		r["gx"] = 0.0
 	var ds := float(r["v"]) * dt
 	if S.has("pista") or S.has("velo"):
 		var k := absf(_curv(st, float(r["s"])))
@@ -741,6 +760,24 @@ func _cams() -> void:
 	var st := int(r["st"])
 	var S: Dictionary = stages[st]
 	var c := _xf(st, float(r["s"]), float(r["x"]))
+	if S.has("velo"):
+		# A lente usa a curva real do velódromo. Uma tangente fixa
+		# atravessava o lado elevado da pista na saída da reta.
+		var meters := float(r.s)
+		var ready := state == "prontos" or float(r.done) > 0.0
+		var ahead := 6.4 if ready else -7.4
+		var rail := Venues.velo_xf(meters+ahead,0.10)
+		var offset := Vector3(rail.basis.x.x,0,rail.basis.x.z).normalized()
+		var eye := rail.origin+offset*(2.8 if ready else 1.0)
+		eye.y = maxf(3.65,c.origin.y+2.55)
+		var front := Venues.velo_xf(meters+(0.0 if ready else 3.1),0.35+float(r.x))
+		var target := front.origin+Vector3.UP*0.96
+		var lens := 42.0 if ready else 50.0+4.0*float(r.get("sprint",0.0))
+		if state == "prova" and gun <= 0.0001:
+			cam.cut(eye,target,lens)
+		else:
+			cam.to(eye,target,lens,6.8)
+		return
 	if state == "prontos":
 		cam.to(c * Vector3(2.4, 1.7, 5.2), c * Vector3(0, 0.9 if S["modo"] != "swim" else 0.1, 0), 44, 2.5)
 		return

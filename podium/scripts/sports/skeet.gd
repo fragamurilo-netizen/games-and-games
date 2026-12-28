@@ -93,7 +93,7 @@ func _setup() -> void:
 		guns.append(g)
 		Protecao.tiro(ath[i], true, Person.col(str(people[i]["pais"]), 0))
 	fx = Fx.burst(self, "prato", 40)
-	ump = Cast.make(PropsLutas.ref_person(int(rng.seed % 97)), "arbitro")
+	ump = Cast.make(PropsLutas.ref_person(int(rng.seed % 97), "campo"), "arbitro")
 	add_child(ump)
 	ump_st = PropsLutas.ref_new(ump, Vector3.ZERO)
 	station = int(calls[0][0])

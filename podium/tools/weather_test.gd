@@ -89,7 +89,7 @@ func _actions() -> void:
 	var guard := Mover.new(Athlete.new(),Vector3.ZERO)
 	b.ctl = guard
 	Ctl.clear()
-	Ctl._now = {"r":true}
+	Ctl._now = {"m":true}
 	for side: float in [-1.0,1.0]:
 		for request: float in [-1.0,1.0]:
 			guard.data = {"s":0,"lado":side}

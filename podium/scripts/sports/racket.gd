@@ -105,7 +105,6 @@ var pis: Dictionary = PISOS["dura"]
 var poeira: GPUParticles3D
 var c: Dictionary
 var ball: Node3D
-var trail: Trail
 var F: Array = []                  # 0 eu, 1 adversário; nas duplas, 2 é o meu parceiro e 3 o do adversário (lado = índice % 2)
 var dup: RacketDoubles = null      # só nas duplas
 var eu: MeshInstance3D             # duplas: anel no chão de quem o jogador controla
@@ -228,8 +227,6 @@ func _setup() -> void:
 	if kind == "badminton":
 		ball.scale = Vector3.ONE * 1.8
 	add_child(ball)
-	trail = Trail.new(float(c["bola"]) * 0.7, Color(1, 1, 0.8, 0.5), 18)
-	add_child(trail)
 	spot = _ring_node(Color(Hud.GOLD, 0.8))
 	mark = _ring_node(Color(0.05, 0.05, 0.08, 0.7) if kind != "badminton" else Color(1, 1, 1, 0.55))
 	if kind == "tenis":
@@ -346,7 +343,7 @@ func _extra() -> Array:
 		return []
 	if kid_p.is_empty():
 		for i in 2:
-			kid_p.append(PropsLutas.ref_person(int(rng.seed % 89) + 3 + i * 5))
+			kid_p.append(PropsLutas.ref_person(int(rng.seed % 89) + 3 + i * 5, "gandula"))
 	return [[kid_p[0], "arbitro"], [kid_p[1], "arbitro"]]
 
 
@@ -383,19 +380,19 @@ func _escolhe_piso() -> void:
 func _court_tenis(title: String) -> void:
 	_escolhe_piso()
 	# o sol vem de trás da câmera, pela direita: a sombra da arquibancada não chega à quadra e ninguém joga contra a luz
-	Stage.sky(self, "tarde" if ev["sexo"] == "f" else "dia", 62.0)
-	venue = QuadraCentral.monta(self, title, ev["sexo"] == "f", piso)
+	var ceu := Lugares.ceu(ev, "tarde" if ev["sexo"] == "f" else "dia")
+	Stage.sky(self, ceu, 62.0)
+	venue = QuadraCentral.monta(self, title, ceu == "tarde", piso, ev)
 	if piso != "dura":
 		poeira = Fx.burst(self, "saibro" if piso == "saibro" else "grama", 22)
 	Stage.net(self, Vector3(-6.4, 0, 0), Vector3(6.4, 0, 0), 1.07, 0.05, 0.06, Color(0.95, 0.95, 0.95), 0.156)
 
 
 func _court_mesa(title: String) -> void:
-	Stage.arena(self, 9, 10, 15, {"seat": Color("#c8342c"), "seat2": Color("#2a2f55")})
-	Stage.sky(self, "interno", 60)
-	Stage.ground(self, "lona", Vector2(20, 22), Vector3.ZERO, {"col": Color("#39415e"), "col2": Color("#353d58")})
+	Lugares.monta(self, 9, 10, 15, {"seat": Color("#c8342c"), "seat2": Color("#2a2f55")}, 60)
+	Stage.ground(self, "lona", Vector2(20, 22), Vector3.ZERO, Lugares.tons(ev, "f", Color("#39415e"), Color("#353d58")))
 	var b := Build.new()
-	b.color(Color("#175282"),0.63).mat("vinil")
+	b.color(Lugares.cor(ev, "d", Color("#175282")),0.63).mat("vinil")
 	b.box(Vector3(0,0.745,0),Vector3(1.525,0.03,2.74),Basis.IDENTITY,0.003)
 	# Saia de alumínio, perfil do tampo, manípulos de aperto e a cinta dos postes.
 	for d: float in [-1.0,1.0]:
@@ -440,10 +437,9 @@ func _court_mesa(title: String) -> void:
 
 
 func _court_badminton(title: String) -> void:
-	Stage.arena(self, 9, 12, 16, {"seat": Color("#17c3b2"), "seat2": Color("#7a4bd8")})
-	Stage.sky(self, "interno", 60)
+	Lugares.monta(self, 9, 12, 16, {"seat": Color("#17c3b2"), "seat2": Color("#7a4bd8")}, 60)
 	Stage.ground(self, "madeira", Vector2(20, 26), Vector3.ZERO)
-	Stage.ground(self, "lona", Vector2(8.2, 15.8), Vector3(0, 0.006, 0), {"col": Color("#1f8a5a"), "col2": Color("#1d8256")})
+	Stage.ground(self, "lona", Vector2(8.2, 15.8), Vector3(0, 0.006, 0), Lugares.tons(ev, "d", Color("#1f8a5a"), Color("#1d8256")))
 	Stage.lines(self, [["r", -3.05, -6.7, 3.05, 6.7], ["l", -2.59, -6.7, -2.59, 6.7], ["l", 2.59, -6.7, 2.59, 6.7], ["l", -3.05, -1.98, 3.05, -1.98], ["l", -3.05, 1.98, 3.05, 1.98], ["l", -3.05, -5.94, 3.05, -5.94], ["l", -3.05, 5.94, 3.05, 5.94], ["l", 0, -6.7, 0, -1.98], ["l", 0, 1.98, 0, 6.7]], 0.04, Color.WHITE, 0.012)
 	var n := Node3D.new()
 	n.position.y = 0.79
@@ -460,10 +456,9 @@ func _court_badminton(title: String) -> void:
 
 
 func _court_squash(title: String) -> void:
-	Stage.sky(self, "interno", 60)
-	Stage.arena(self, 9, 14, 15, {"seat": Color("#2457c8"), "seat2": Color("#ffb52e")})
-	Stage.ground(self, "concreto", Vector2(20, 30), Vector3.ZERO, {"col": Color("#20284a"), "col2": Color("#1c2444")})
-	Stage.ground(self, "madeira", Vector2(6.4, 9.75), Vector3(0, 0.006, -4.875), {"col": Color("#d9b98a"), "col2": Color("#d2b182")})
+	Lugares.monta(self, 9, 14, 15, {"seat": Color("#2457c8"), "seat2": Color("#ffb52e")}, 60)
+	Stage.ground(self, "concreto", Vector2(20, 30), Vector3.ZERO, Lugares.tons(ev, "f", Color("#20284a"), Color("#1c2444")))
+	Stage.ground(self, "madeira", Vector2(6.4, 9.75), Vector3(0, 0.006, -4.875), Lugares.tons(ev, "d", Color("#d9b98a"), Color("#d2b182")))
 	Stage.lines(self, [["l", -3.2, -4.26, 3.2, -4.26], ["l", 0, -4.26, 0, 0], ["l", -3.2, -2.66, -1.6, -2.66], ["l", 1.6, -2.66, 3.2, -2.66], ["l", -1.6, -4.26, -1.6, -2.66], ["l", 1.6, -4.26, 1.6, -2.66]], 0.05, PropsRaquetes.RED, 0.012)
 	venue = PropsRaquetes.squash(self, title)
 	faces = Props.arena_kit(self, 9, 14, {"rows": 15, "tower": false})
@@ -583,7 +578,6 @@ func _new_point() -> void:
 	chal = {}
 	let_ask = -1
 	blocked = [0.0, 0.0]
-	trail.clear()
 	spot.visible = false
 	mark.visible = false
 	spin_now = Vector2.ZERO
@@ -675,11 +669,6 @@ func _launch_begin(i: int) -> void:
 
 func _launch_end(sp: Dictionary, q: float) -> void:
 	_plan()
-	trail.clear()
-	var col := ""
-	if kind == "mesa":
-		col = "lado" if absf(spin_now.y) > 0.5 else ("top" if spin_now.x > 0.6 else ("corte" if spin_now.x < -0.6 else ""))
-	trail.color = SPIN_COL[col]
 	var hard: bool = float(sp.get("cost", 2.0)) >= 4.0
 	Sfx.play(str(c["som"]), 1.0 if hard else (0.5 if float(sp.get("cost", 2.0)) < 1.6 else 0.75), rng.randf_range(0.94, 1.06))
 	if kind in ["tenis","badminton","squash"] and hitter >= 0 and hitter < F.size():
@@ -1193,7 +1182,7 @@ func _tick(dt: float) -> void:
 		if Ctl.hit(k):
 			press_t = t
 			press_k = k
-			press_d = Ctl.dir
+			press_d = Ctl.intent_direction()
 			solta_t = -9.0
 		elif kind == "tenis" and k == press_k and press_t > 0.0 and solta_t < press_t and not Ctl.held(k):
 			solta_t = t
@@ -1206,7 +1195,7 @@ func _tick(dt: float) -> void:
 	if Ctl.hit("r") and kind == "squash":
 		press_t = t
 		press_k = "r"
-		press_d = Ctl.dir
+		press_d = Ctl.intent_direction()
 	# posição de espera: um toque para cima avança, um para baixo recua (enquanto a bola vai ou antes do saque do rival)
 	if kind != "squash" and ((st == "rali" and lado(hitter) == 0) or (st == "saque" and server == 1)):
 		var lim := 0 if st == "saque" and kind != "mesa" else 1
@@ -1935,8 +1924,8 @@ func _ai_serve(j := 1) -> Array:
 
 
 func _risk_shift(j := 1) -> float:
-	var reader: Rival = F[j]["reader"] if j < F.size() else self.reader
-	return clampf(0.13 * reader.urgency + 0.10 * (reader.trait_of("risco") - 0.5) - 0.07 * reader.nerves(), -0.15, 0.15)
+	var quem: Rival = F[j]["reader"] if F.size() > j and F[j].has("reader") else reader
+	return clampf(0.13 * quem.urgency + 0.10 * (quem.trait_of("risco") - 0.5) - 0.07 * quem.nerves(), -0.15, 0.15)
 
 
 func _ai_strike(j := 1) -> void:
@@ -2736,7 +2725,6 @@ func _ball_draw() -> void:
 		if tb > 0.10:
 			desvio = Vector3.ZERO
 	ball.position = p
-	trail.push(p, cam.position)
 	# marca de encontro no chão
 	spot.visible = st == "rali" and rcv == 0 and lado(hitter) == 1 and ih >= 0 and not missed and fate == ""
 	if spot.visible:

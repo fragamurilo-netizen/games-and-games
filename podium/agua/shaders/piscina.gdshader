@@ -86,8 +86,15 @@ void fragment() {
 	gr += agitacao.xy;
 	S.ba += agitacao.zw;
 	float agito = clamp(mexida + abs(S.r) * 5.0 + S.a * 0.6, 0.0, 1.6);
-	vec4 a = marola_em(p / 9.0, t), b = marola_em(p.yx / 3.1 + 0.37, t * 1.31), c = marola_em(p / 1.05 + vec2(0.61, 0.13), t * 1.9);
-	vec2 incl = gr + ((a.rg - 0.5) * 0.75 + (b.gr - 0.5) * 0.70 * smoothstep(160.0, 25.0, dist) + (c.rg - 0.5) * 0.45 * smoothstep(40.0, 6.0, dist)) * agito;
+	// Integrar o relevo fino pelo tamanho de um pixel no espelho d'água.
+	float span = max(length(dFdx(p)),length(dFdy(p)));
+	float medium = (1.0 - smoothstep(0.075, 0.32, span)) * (1.0 - smoothstep(25.0, 160.0, dist));
+	float fine = (1.0 - smoothstep(0.025, 0.105, span)) * (1.0 - smoothstep(6.0, 40.0, dist));
+	vec4 a = marola_em(p / 9.0, t);
+	vec2 ripples = (a.rg - 0.5) * 0.75;
+	if (medium > 0.0) { ripples += (marola_em(p.yx / 3.1 + 0.37, t * 1.31).gr - 0.5) * 0.70 * medium; }
+	if (fine > 0.0) { ripples += (marola_em(p / 1.05 + vec2(0.61, 0.13), t * 1.9).rg - 0.5) * 0.45 * fine; }
+	vec2 incl = gr + ripples * agito;
 	float raso = clamp(abs(V.y), 0.0, 1.0);
 	float encolhe = mix(mix(0.62, 0.30, smoothstep(15.0, 120.0, dist)), 1.0, smoothstep(0.03, 0.42, raso));
 	float ruga = length(incl), perdido = ruga * (1.0 - encolhe);
@@ -113,10 +120,13 @@ void fragment() {
 	float d0 = textureLod(prof, suv, 0.0).r; vec4 q0 = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, d0), 1.0); float z0 = -q0.z / max(q0.w, 0.00001);
 	float atras = max(z0 + VERTEX.z, 0.0);
 	vec3 nv = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz), nu = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	vec2 bq = smoothstep(vec2(0.0), vec2(0.08), suv) * smoothstep(vec2(1.0), vec2(0.92), suv);
+	vec2 bq = smoothstep(vec2(0.0), vec2(0.08), min(suv,1.0-suv));
 	vec2 suv2 = clamp(suv + (nv.xy - nu.xy) * 0.20 * clamp(atras * 0.35, 0.0, 1.0) / max(1.0, dist * 0.09) * bq.x * bq.y, 0.001, 0.999);
 	float d1 = textureLod(prof, suv2, 0.0).r; vec4 q1 = INV_PROJECTION_MATRIX * vec4(suv2 * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, d1), 1.0); float z1 = -q1.z / max(q1.w, 0.00001);
-	if (z1 < -VERTEX.z) { suv2 = suv; z1 = z0; q1 = q0; }
+	// Rejeitar também amostras acima da água que ficaram atrás do
+	// fragmento em profundidade de tela, por exemplo o braço em recuperação.
+	vec3 test_hit = (INV_VIEW_MATRIX * vec4(q1.xyz / max(q1.w, 0.00001), 1.0)).xyz;
+	if (z1 < -VERTEX.z || (submersa < 0.5 && test_hit.y > nivel + 0.02)) { suv2 = suv; z1 = z0; q1 = q0; }
 	float caminho = max(z1 + VERTEX.z, 0.0) * dist / max(-VERTEX.z, 0.01);
 	vec3 fundo_p = (INV_VIEW_MATRIX * vec4(q1.xyz / max(q1.w, 0.00001), 1.0)).xyz;
 	float fundura = clamp(nivel - fundo_p.y, 0.0, 8.0);
@@ -129,14 +139,17 @@ void fragment() {
 	fc *= 0.90 + causticas * 0.85 * cz * (1.0 - 0.6 * smoothstep(20.0, 70.0, dist));
 	vec3 agua = fc * trans + inf * (1.0 - trans) * (1.0 + (a.b - 0.5) * 0.4);
 	// ar batido logo abaixo da superfície: turquesa leitoso
-	float leite = clamp(S.a * 0.75, 0.0, 0.85) * (0.55 + 0.45 * t1.r);
+	float churn = smoothstep(0.025,0.48,S.a) * (1.0 - F);
+	float lattice = texture(espuma, p * 5.8 + torce * 1.9 + t * vec2(0.11,-0.07)).g;
+	float aerated = churn * smoothstep(0.44,0.71,lattice) * fine;
+	float leite = clamp(S.a * 0.75 + 0.24 * aerated, 0.0, 0.85) * (0.55 + 0.45 * t1.r);
 	agua = mix(agua, luz * vec3(0.42, 0.72, 0.80), leite * 0.75);
 	float bol = texture(espuma, p / 0.31).g * 0.5 + texture(espuma, p / 0.11).g * 0.5;
 	vec2 ir = (t1.ba - 0.5) * 1.3 + (t2.ba - 0.5) * 1.5;
 	vec3 nf = normalize(vec3(-ir.x - gr.x, 1.0, -ir.y - gr.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(n, nf, F)), 0.0)).xyz);
 	ALBEDO = vec3(0.80, 0.84, 0.86) * F * mix(0.72 + 0.28 * bol, 0.62 + 0.38 * smoothstep(0.25, 0.75, t1.r * 0.5 + t2.r * 0.5), miolo);
-	ROUGHNESS = mix(clamp(ruga * 0.10 + perdido * 0.32 + 0.035 + smoothstep(10.0, 200.0, dist) * 0.10, 0.03, 0.4), 0.9, F);
+	ROUGHNESS = mix(clamp(ruga * 0.10 + perdido * 0.32 + 0.035 + (1.0-fine)*0.035 + churn*0.09 + smoothstep(10.0, 200.0, dist) * 0.10, 0.03, 0.4), 0.9, F);
 	// Índice de refração da água em ar = 1,333. A parcela refletida
 	// aumenta em ângulo rasante e deixa de atravessar a lâmina.
 	float refletida = 0.0204 + 0.9796 * pow(1.0 - clamp(dot(n,V),0.0,1.0), 5.0);
@@ -148,7 +161,7 @@ void fragment() {
 		// de baixo: dentro do cone de 48,6 graus aparece o ginásio; fora, a superfície espelha a piscina
 		vec3 nb = dot(n, V) < 0.0 ? -n : n; float ci = clamp(dot(nb, V), 0.0, 1.0);
 		float sen2 = 1.777 * (1.0 - ci * ci), ct = sqrt(max(1.0 - sen2, 0.0));
-		float ra = (1.333 * ci - ct) / (1.333 * ci + ct), rb = (1.333 * ct - ci) / (1.333 * ct + ci);
+		float ra = (1.333 * ci - ct) / max(0.0001, 1.333 * ci + ct), rb = (1.333 * ct - ci) / max(0.0001, 1.333 * ct + ci);
 		float fr = sen2 >= 1.0 ? 1.0 : clamp(0.5 * (ra * ra + rb * rb), 0.0, 1.0);
 		vec3 cima = textureLod(tela, clamp(SCREEN_UV + nv.xy * 0.10, 0.002, 0.998), 1.0).rgb;
 		// espelho aproximado: a própria tela rebatida na linha da superfície, com a cor da água por cima

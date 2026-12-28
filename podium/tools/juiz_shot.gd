@@ -26,6 +26,35 @@ func _ready() -> void:
 	cam.make_current()
 	var fotos: Array[Image] = []
 	var tam := int(a["w"])
+	if a.has("estilos"):
+		# um uniforme por modalidade, de frente e de costas
+		r.visible = false
+		for e in str(a["estilos"]).split(",", false):
+			var q := PropsLutas.ref_person(int(a.get("sd", "4")), e.get_slice(":", 0))
+			if ":" in e:
+				q["juiz_cor"] = Color(e.get_slice(":", 1))
+			var j := Kits.make("arbitro", q)
+			var x := Athlete.create(j[0], j[1])
+			w.add_child(x)
+			x.set_process(false)
+			var est := PropsLutas.ref_new(x, Vector3.ZERO)
+			for i in 30:
+				PropsLutas.ref_step(x, est, 1.0 / 60.0, Vector3.ZERO, Vector3(0, 0, 5))
+				x.tick(1.0 / 60.0)
+			for i in 3:
+				await get_tree().process_frame
+			var im := get_viewport().get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			var h := im.get_height()
+			im = im.get_region(Rect2i((im.get_width() - h / 2) / 2, 0, h / 2, h))
+			im.resize(tam, tam * 2, Image.INTERPOLATE_LANCZOS)
+			fotos.append(im)
+			x.free()
+		var tira := Image.create(tam * fotos.size(), tam * 2, false, Image.FORMAT_RGB8)
+		for i in fotos.size():
+			tira.blit_rect(fotos[i], Rect2i(0, 0, tam, tam * 2), Vector2i(i * tam, 0))
+		tira.save_jpg(str(a["out"]), 0.9)
+		OS.kill(OS.get_process_id())
 	for g in str(a["g"]).split(",", false):
 		for t in str(a["t"]).split(",", false):
 			var st := PropsLutas.ref_new(r, Vector3.ZERO)

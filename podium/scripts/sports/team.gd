@@ -10,7 +10,11 @@ const Footwork := preload("res://scripts/athlete/football_motion.gd")
 const Keeper := preload("res://scripts/sports/keeper.gd")
 const Restart := preload("res://scripts/sports/football_restart.gd")
 const FootballRead := preload("res://scripts/sports/football_read.gd")
+const FootballBlock := preload("res://scripts/sports/football_block.gd")
 const FootballTouch := preload("res://scripts/sports/football_touch.gd")
+const FootballLines := preload("res://scripts/sports/football_lines.gd")
+const BallStyle := preload("res://scripts/sports/ball_style.gd")
+const Booking := preload("res://scripts/sports/booking.gd")
 ## Campos e gols nas medidas oficiais: HL e HW são meio comprimento e meia largura, em metros (tools/quadras_test.gd confere).
 const CFG := {
 	"futebol": {"n": 11, "HL": 52.5, "HW": 34.0, "gw": 3.66, "gh": 2.44, "gd": 2.0, "bola": "futebol", "modo": "pe", "run": 5.8, "sprint": 8.5, "passe": 17.0, "chute": 25.0,
@@ -92,6 +96,8 @@ var _cut_again := -1.0
 var _next_clash := -1.0
 var _returner: Mover
 var _supply := Vector3.ZERO
+const Scars := preload("res://scripts/venue/turf_scars.gd")
+var turf_scars: Scars
 var turf_drag := 0.42
 var turf_bounce := 1.0
 var first_order := {}
@@ -106,7 +112,6 @@ var HW := 27.0
 var M: Array = [[], []]
 var all: Array = []
 var ball: MeshInstance3D
-var trail: Trail
 var st := "parada"                 # jogo, parada, gol, fim
 var st_t := 0.0
 var bp := Vector3.ZERO
@@ -115,9 +120,15 @@ var bspin := Vector3.ZERO          # efeito: eixo do giro, tamanho = força da c
 var own: Mover = null
 var own_t := 0.0
 var corte := Corte.new()           # planos fechados nas paradas
+var _cam_f: Variant = null           # ponto que a câmera acompanha, já suavizado
+var _cam_t := 0.0
+var repoe := Reposicao.new(self)   # a bola parada com todas as etapas: buscar, levar, pôr no chão
 var comemora := Comemora.new()     # festa do gol no futebol, no hóquei e no lacrosse
 var vantagem := {}                 # futebol: falta em que o juiz mandou seguir
-var cartao: Array = []             # [quem, foi duro]: cartão que espera a bola parar
+var cartao: Array = []             # infrações durante vantagens, em ordem
+var booking := {}
+var official: Athlete
+var card_prop: MeshInstance3D
 var last: Mover = null             # último a tocar
 var control_side := -1            # último a dominar, mesmo após desvios
 var lock := 0.0                    # quem chutou não domina de novo antes disso
@@ -152,6 +163,11 @@ var pairs_t := 0.0
 var gold_txt := "GOL DE OURO"
 var missed := false                # a bola solta vem de um arremesso errado
 var charge := -1.0
+var _passe := {}                   # passe sendo carregado: {k, t, m}
+var passe_forca := -1.0            # força do passe que vai sair (0 a 1); -1 quando não foi medida
+var _enfia := false                # o passe que vai sair é em profundidade
+var _pic := false                  # o passe que vai sair é picado (basquete)
+var _finta_suja := false           # o botão da finta foi usado junto com outro: soltar não dribla
 var charge_rate := 1.5
 var stand_shot := false            # para de andar enquanto prepara o chute
 var zone := Vector2(0.15, 0.8)     # faixa boa da barra de força
@@ -160,6 +176,7 @@ var hint_off := "{dir} corre  ·  {a} rouba  {b} troca de jogador  {r} arranca"
 var stam := 1.0
 var dead_t := 0.0
 var drib := 0.42                   # quanto os robôs driblam quando apertados
+var trocas: Trocas                 # elenco, fôlego e substituições
 var pend := {}                     # chute ou passe saindo: {t, f, m}
 var kick := {}                     # reposição: {s, pos, m, tipo}
 var safe := 0.0
@@ -199,10 +216,18 @@ func _extra() -> Array:
 	if kind != "futebol":
 		return []
 	var sd := int(rng.seed % 97)
-	var trio := [[PropsLutas.ref_person(sd+51),"arbitro"]]
-	if pitch == "campo":
-		# os dois assistentes entram antes: quem procura o árbitro usa o último da lista
-		trio = [[PropsLutas.ref_person(sd+17),"arbitro"], [PropsLutas.ref_person(sd+34),"arbitro"]] + trio
+	# a camisa do trio não pode se confundir com os dois times nem com os goleiros
+	var em_campo: Array = []
+	for q: Dictionary in [P(), foe_p()]:
+		var c := Kits.cores(q)[0]
+		em_campo.append_array([c, Kits._keeper_color(c)])
+	var cor := KitJuiz.camisa(em_campo)
+	var trio := []
+	# os dois assistentes entram antes: quem procura o árbitro usa o último da lista
+	for salto: int in ([17, 34, 51] if pitch == "campo" else [51]):
+		var juiz := PropsLutas.ref_person(sd + salto, "futebol")
+		juiz["juiz_cor"] = cor
+		trio.append([juiz, "arbitro"])
 	return trio
 
 
@@ -216,23 +241,29 @@ func _rules() -> void:
 		F = Five.FORM
 
 
+## A visita é montada na convocação, no aquecimento e de novo nas trocas.
+## O primeiro passe já pode ter deixado na ficha a cor que devemos evitar.
+## Compare sempre as duas camisas originais antes de aplicar o contraste.
+func swap_kit(p: Dictionary) -> bool:
+	if p.get("spec", {}).has("evita"):
+		p = p.duplicate()
+		p.spec = p.spec.duplicate()
+		p.spec.erase("evita")
+	return super.swap_kit(p)
+
+
 func _side(p: Dictionary, fora: bool) -> Array:
 	kind = str(ev["p"]["tipo"])
 	_rules()
 	var f := fora and swap_kit(p)
-	var ms := Roster.mates(p, int(C["n"]) - 1, str(C["corpo"]))
+	var time := Escalacao.time(ev, p, int(C["n"]), int(C["craque"]), str(C["corpo"]))
 	var out: Array = []
-	var k := 0
 	for i in int(C["n"]):
 		if kind == "futebol":
-			var player: Dictionary = p if i == int(C.craque) else ms[k]
+			var player: Dictionary = time[i]
 			player.spec["modalidade"] = pitch
 			player.spec["goleiro"] = i == 0
-		if i == int(C["craque"]):
-			out.append([p, C["kit"], f])
-		else:
-			out.append([ms[k], "goleiro" if i == 0 and has_gk and kind != "polo" and pitch != "areia" else C["kit"], f])
-			k += 1
+		out.append([time[i], "goleiro" if i == 0 and has_gk and kind != "polo" and pitch != "areia" else C["kit"], f])
 	if kind in ["futebol","basquete","hoquei","lacrosse","handebol"]:
 		# A comissão viaja com a equipe, inclusive ao trocar o rival na final.
 		var seed_staff := RandomNumberGenerator.new()
@@ -262,11 +293,10 @@ func _setup() -> void:
 	if pitch in Five.RULES:
 		ginga = Ginga.new(self)
 		drib = 0.62
-		hint_on = "{a} passe  {x} chute  {b} drible  {r}+{b} elástico  {r}{r} caneta"
+		hint_on = "{a} passe  {x} chute  {b} drible  {m}+{b} elástico  {r}{r} caneta"
 		ball.scale *= float(C.R)/0.11
 	add_child(ball)
-	trail = Trail.new(0.06, Color(1, 1, 0.9, 0.35), 14)
-	add_child(trail)
+	repoe.cones()
 	_movers()
 	# O sorteio vem antes da apresentação. Na saída ninguém troca de lugar com o outro time.
 	first_ko = rng.randi() % 2
@@ -279,7 +309,7 @@ func _setup() -> void:
 func _venue() -> void:
 	if pitch in Five.RULES:
 		turf_drag = 0.92 if pitch == "areia" else 0.24
-		turf_bounce = 0.61 if pitch == "areia" else 0.72
+		turf_bounce = 0.61 if pitch == "areia" else 1.22
 		beach_sand = Five.arena(self,HW,HL,pitch=="areia")
 		for end: float in [-1.0,1.0]:
 			_goal(end)
@@ -295,15 +325,18 @@ func _venue() -> void:
 			Stage.sky(self, hora if hora != "sorteio" else CampoFutebol.hora(rng.seed), 35.0)
 			Stage.ground(self, "mato", Vector2(700, 700), Vector3(0, -0.06, 0))
 			if kind == "hoquei":
-				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 14, HL * 2 + 14), Vector3(0, -0.01, 0), {"col": Color("#2f7f4a"), "col2": Color("#2a7343")})
-				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 4, HL * 2 + 4), Vector3.ZERO, {"col": Color("#2560a8"), "col2": Color("#21579a")})
+				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 14, HL * 2 + 14), Vector3(0, -0.01, 0), Lugares.tons(ev, "f", Color("#2f7f4a"), Color("#2a7343")))
+				Stage.ground(self, "quadra_azul", Vector2(HW * 2 + 4, HL * 2 + 4), Vector3.ZERO, Lugares.tons(ev, "d", Color("#2560a8"), Color("#21579a")))
 			else:
 				# gramado gasto onde mais se pisa: as duas pequenas áreas e o círculo central
 				var relva := Stage.ground(self, "grama", Vector2(HW * 2 + 16, HL * 2 + 16), Vector3.ZERO, {"gasto": [Vector4(0, -HL + 1.7, 4.4, 2.5), Vector4(0, HL - 1.7, 4.4, 2.5), Vector4(0, 0, 1.7, 1.7), Vector4(0, -HL + 11.0, 1.3, 1.3), Vector4(0, HL - 11.0, 1.3, 1.3)]})
 				if kind == "futebol":
 					CampoFutebol.gramado(relva, rng.seed)
 					CampoFutebol.linhas(self, HW, HL)
-			var rows := 20 if kind == "futebol" else 14
+					if draw_anim and Gfx.at(Gfx.MEDIA):
+						turf_scars = Scars.new()
+						add_child(turf_scars)
+			var rows := Lugares.fileiras(ev, 20 if kind == "futebol" else 14)
 			var sx := HW + 9.0
 			var sz := HL + 10.0
 			Stage.stand(self, Vector3(sx, 0, -sz), Vector3(-sx, 0, -sz), rows, {"seed": 4})
@@ -327,15 +360,16 @@ func _venue() -> void:
 				Props.officials(self,Props.xf(Vector3(-HW-4.5,0,0),90),3.7,{"mon":2})
 				Props.camera_crew(self, Props.facing(Vector3(-HW-3.6,0,-HL*0.65), Vector3.ZERO),1.7)
 		"handebol":
-			Stage.sky(self, "interno", 40.0)
-			Stage.arena(self, HW + 3.5, HL + 4.0, 15, {"seat": Color("#2f6fd0"), "seat2": Color("#ff5a4e")})
-			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2 + 7, HL * 2 + 8), Vector3.ZERO, {"col": Color("#1d4a94"), "col2": Color("#1a4488"), "brilho": 0.7}))
-			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0), {"col": Color("#4d9ac8"), "col2": Color("#4892bf"), "brilho": 0.7}))
+			var ar_livre := Lugares.monta(self, HW + 3.5, HL + 4.0, 15, {"seat": Color("#2f6fd0"), "seat2": Color("#ff5a4e")})
+			var brilho := {"brilho": 0.2 if ar_livre else 0.7}
+			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2 + 7, HL * 2 + 8), Vector3.ZERO, Lugares.tons(ev, "f", Color("#1d4a94"), Color("#1a4488")).merged(brilho)))
+			QuadraBasquete._piso(Stage.ground(self, "lona", Vector2(HW * 2, HL * 2), Vector3(0, 0.004, 0), Lugares.tons(ev, "d", Color("#4d9ac8"), Color("#4892bf")).merged(brilho)))
 			QuadraBasquete.letreiro(self, HW, HL, 1.75, 1.0)
-			QuadraBasquete.luz_depois(self)
+			if not ar_livre:
+				QuadraBasquete.luz_depois(self)
 			mascotes_em(Vector3(HW + 1.9, 0, -HL - 1.9), Vector3(0, 0, -4))
 			for s: float in [-1.0, 1.0]:
-				Stage.patch(self, "lona", _half_disc(s, 6.0), 0.008, {"col": Color("#d8893a"), "col2": Color("#cf8236"), "brilho": 0.7})
+				Stage.patch(self, "lona", _half_disc(s, 6.0), 0.008, Lugares.tons(ev, "p", Color("#d8893a"), Color("#cf8236")).merged(brilho))
 		"polo":
 			water = Venues.pool(self, HW * 2 + 6.0, HL * 2 + 5.0, 2.4, {"rows": 13, "agua": {"causticas": 0.6, "mexida": 0.45}})
 			water.sozinha = false
@@ -524,12 +558,32 @@ func _staff_pos(s: int) -> Vector3:
 	return Vector3(-HW-1.94,0,sign_side*9.0)
 
 
+func elenco_do_jogo(lado: int) -> Array:
+	return trocas.lista(lado)
+
+
+func pede_troca(a: int, b: int) -> String:
+	return trocas.pede(a, b)
+
+
+func muda_forma(f: String) -> void:
+	trocas.forma(0, f)
+
+
+func subs_livres() -> int:
+	return trocas.livres(0)
+
+
+func folego_de(p: Dictionary) -> float:
+	return trocas.folego(p)
+
+
 func _coaching(dt: float) -> void:
 	if not referee.is_empty():
 		var line := Vector3(HW+0.92,0,clampf(bp.z*0.81,-HL+1.4,HL-1.4))
-		if st == "parada" and st_t <= dt and kick.get("tipo") != "saida":
+		if st == "parada" and st_t <= dt and kick.get("tipo") != "saida" and booking.is_empty():
 			PropsLutas.ref_sign(referee,"lado_d" if kick.s == 0 else "lado_e",1.5)
-		PropsLutas.ref_step(ath[-1],referee,dt,line,bp,5.8)
+		PropsLutas.ref_step(official,referee,dt,line,bp,5.8)
 	for group: Dictionary in staff:
 		var coach: Athlete = group["a"]
 		var s: int = group["s"]
@@ -555,10 +609,13 @@ func _coaching(dt: float) -> void:
 
 
 func _movers() -> void:
+	trocas = Trocas.new(self)
 	staff.clear()
 	referee.clear()
 	juizes = null
+	official = null
 	if kind=="futebol" and ath.size() > home.size()+away.size():
+		official = ath[-1]
 		if pitch == "campo" and ath.size() >= home.size()+away.size()+3:
 			juizes = Arbitragem.new(self, ath.slice(-3))
 		else:
@@ -574,9 +631,11 @@ func _movers() -> void:
 			var coach: Athlete = l[-1]
 			coach.rotation.y = PI*0.5
 			staff.append({"s":s,"a":coach,"body":PropsLutas.ref_new(coach,_staff_pos(s)),"timer":0.9+s*0.85,"score":0,"against":0})
+		var forma := str((P() if s == 0 else foe_p()).get("escala", {}).get("f", ""))
+		var base: Array = Escalacao.desenho(ev, forma) if forma != "" else F
 		for i in mini(l.size(),F.size()):
-			var m := Mover.new(l[i], W(s, F[i]), PI if s == 0 else 0.0)
-			m.data = {"s": s, "i": i, "gk": i == 0 and has_gk, "base": F[i], "dec": rng.randf(), "cool": 0.0, "stun": 0.0, "burst": 0.0, "scr": 0.0, "ph": rng.randf() * TAU, "run": 0.0, "blk": 0.0, "roll": -1, "sw": -1.0, "nado": rng.randf()}
+			var m := Mover.new(l[i], W(s, base[i]), PI if s == 0 else 0.0)
+			m.data = {"s": s, "i": i, "gk": i == 0 and has_gk, "base": base[i], "dec": rng.randf(), "cool": 0.0, "stun": 0.0, "burst": 0.0, "scr": 0.0, "ph": rng.randf() * TAU, "run": 0.0, "blk": 0.0, "roll": -1, "sw": -1.0, "nado": rng.randf()}
 			m.stance = "goleiro" if i == 0 and has_gk else "base"
 			if i == 0 and has_gk and C["modo"] == "pe":
 				Gear.keeper_gloves(l[i])
@@ -671,8 +730,11 @@ func goal_of(s: int) -> Vector3:
 # ------------------------------------------------------------------ partida
 
 func _match() -> void:
+	booking.clear()
+	cartao.clear()
+	vantagem.clear()
 	after(2.4, func() -> void:
-		if live and tat.serve() and st != "fim":
+		if live and tat.serve() and tat.plans.is_empty() and st != "fim":
 			hud.pop("%s · %s" % [name_of(foe_p()).to_upper(), Tatica.ESTILOS[tat.estilo[1]]["n"]], Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.20), 2.4))
 	tm = 0.0
 	golden = false
@@ -682,7 +744,11 @@ func _match() -> void:
 	pen = {}
 	stats = {"chutes": [0, 0], "defesas": [0, 0], "posse": [0.01, 0.01]}
 	stam = 1.0
-	tat.zera()
+	tat.start_match()
+	if draw_anim and kind == "futebol" and pitch == "campo":
+		Stage.football_stands(self)
+		if turf_scars != null:
+			turf_scars.reset()
 	if not log_txt.is_empty():
 		first_ko = rng.randi() % 2
 	_kickoff(first_ko)
@@ -692,6 +758,7 @@ func _match() -> void:
 func _kickoff(s: int) -> void:
 	if kind == "futebol":
 		Vantagem.parou(self, s, Vector3.ZERO, "saida")
+		_show_booking()
 		control_side = -1
 		Restart.reset(self)
 	st = "parada"
@@ -703,7 +770,6 @@ func _kickoff(s: int) -> void:
 	pend = {}
 	bv = Vector3.ZERO
 	bp = Vector3(0, float(C["R"]), 0)
-	trail.clear()
 	for m: Mover in all:
 		var q: Vector2 = m.data["base"]
 		var pos := W(m.data["s"], Vector2(q.x, minf(q.y * 0.58, 0.45)))
@@ -721,6 +787,7 @@ func _kickoff(s: int) -> void:
 	tk.p = Vector3(0.3, 0, -dz(s) * 0.7)
 	tk.go(tk.p)
 	kick = {"s": s, "pos": Vector3.ZERO, "m": tk, "tipo": "saida"}
+	repoe.limpa()
 	if kind == "futebol":
 		Restart.center(self)
 	ctl = tk if s == 0 else _nearest(0, bp)
@@ -730,10 +797,11 @@ func _kickoff(s: int) -> void:
 func _volta_ao_lugar() -> void:
 	if kick.is_empty() or str(kick["tipo"]) != "saida":
 		return
+	var calma := Reposicao.vale()
 	for m: Mover in all:
 		if m.data.has("fora") or m == kick["m"] or m.data["gk"]:
 			continue
-		var L := HL * 0.10
+		var L := HL * (0.10 if not calma else 0.17)
 		var de := Vector3(rng.randf_range(-0.45, 0.45) * L, 0, -dz(int(m.data["s"])) * rng.randf_range(0.35, 1.0) * L)
 		m.p = m.goal + de
 		m.p.x = clampf(m.p.x, -HW + 0.5, HW - 0.5)
@@ -741,7 +809,15 @@ func _volta_ao_lugar() -> void:
 		m.v = -de.normalized() * float(C["run"]) * 0.35
 		m.yaw = atan2(-de.x, -de.z)
 		m.go(m.goal, float(C["run"]) * 0.55)
+	if calma and kind == "futebol":
+		# quem vai dar a saída vem com a bola debaixo do braço e a põe no centro
+		var tk: Mover = kick["m"]
+		kick["posto"] = tk.p
+		tk.p = tk.p + Vector3(-signf(tk.p.z) * 1.6, 0, signf(tk.p.z) * (6.2 if pitch == "campo" else 4.0))
+		tk.yaw = atan2(-tk.p.x, -tk.p.z)
+		repoe.do_meio(tk, Vector3.ZERO)
 	if draw_anim:
+		_cam_f = null
 		_cams()
 		cam.cut(cam.pos, cam.at, cam.zoom)
 
@@ -761,7 +837,9 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 	if OS.has_environment("DBG"):
 		stats[tipo] = int(stats.get(tipo, 0)) + 1
 	var saiu := bv if st == "jogo" and own == null and tipo in ["tiro", "escanteio", "lateral"] and has_gk else Vector3.ZERO
-	var veloz := saiu.length() > 7.5
+	if Reposicao.vale() and own != null and tipo in ["tiro", "escanteio", "lateral"] and has_gk:
+		saiu = own.v * 1.05 + Vector3(0, 0.05, 0)      # saiu no pé: ela segue rolando para fora
+	var veloz := saiu.length() > (7.5 if not Reposicao.vale() else 0.4)
 	st = "parada"
 	st_t = 0.0
 	tat.zera()
@@ -775,6 +853,7 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 	imp_rev = {}
 	if juizes != null:
 		juizes.saida(tipo, pos, s)
+	_show_booking()
 	bv = Vector3.ZERO
 	pos.x = clampf(pos.x, -HW, HW)
 	pos.z = clampf(pos.z, -HL, HL)
@@ -788,6 +867,8 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 		tk = _star(s)
 	elif tipo == "escanteio":
 		pos = Vector3(signf(pos.x) * (HW - 0.3), 0, signf(pos.z) * (HL - 0.3))
+		if kind == "futebol":
+			tk = _corner_taker(s, pos)
 	if tipo == "tiro" and kind == "futebol":
 		pos = Restart.goal_kick(self, s, pos.x)
 	elif tipo == "tiro":
@@ -810,13 +891,18 @@ func _restart(s: int, pos: Vector3, tipo: String) -> void:
 		kick["lug"] = Restart.outlets(self)
 	else:
 		kick["lug"] = _set_piece(s, pos, tipo, tk)
+	repoe.limpa()
+	var busca := repoe.comeca(tipo, tk, pos, origin, veloz)
 	if veloz:
 		# A bola que saiu forte segue o caminho dela. O gandula põe outra em jogo, e a câmera espera para ver onde caiu.
-		kick["espera"] = 1.05
+		if saiu.length() > 7.5:
+			kick["espera"] = 1.05
 		if draw_anim:
 			if is_instance_valid(fora):
 				fora.queue_free()
 			fora = BolaFora.solta(self, origin, saiu, bspin)
+		return
+	if busca:
 		return
 	# A bola volta à marca durante o deslocamento do cobrador. Não teleporta
 	# para o outro lado da quadra no mesmo quadro em que cruzou a linha.
@@ -855,6 +941,23 @@ func _star(s: int) -> Mover:
 	return m if not m.data.has("fora") else _nearest(s, m.p)
 
 
+## Entre os jogadores próximos da bandeira, prefere um bom passador
+## que possa fechar a curva com o pé dominante.
+func _corner_taker(s: int, corner: Vector3) -> Mover:
+	var taker := _nearest(s, corner)
+	var near := taker.dist(corner)
+	var best := -INF
+	var inside_left := corner.x * dz(s) < 0.0
+	for m: Mover in M[s]:
+		if m.data.gk or m.data.has("fora") or float(m.data.stun) > 0.0 or m.dist(corner) > near + 8.0:
+			continue
+		var value := action_skill(m, "passe") + (0.08 if BallStyle.left(m) == inside_left else 0.0) - 0.018 * (m.dist(corner) - near)
+		if value > best:
+			best = value
+			taker = m
+	return taker
+
+
 func _send_off(m: Mover) -> void:
 	m.data["stun"] = 1e6
 	var side := -1.0 if m.p.x < 0.0 else 1.0
@@ -877,8 +980,13 @@ func _set_piece(s: int, pos: Vector3, tipo: String, tk: Mover) -> Dictionary:
 				var bz := far - (absf(float(i) - 5.0) * 0.4 if kind == "futebol" else 0.0) - (0.9 if sd == s else 0.0)
 				if kind == "futebol" and sd == s and i < 4:
 					bz = 4.0
-				o[m] = Vector3((i - int(C["n"]) * 0.5) * minf(3.0, HW * 1.7 / int(C["n"])) + (0.9 if sd == s else 0.0), 0, signf(g.z) * bz)
-		o[M[1 - s][0]] = Vector3(0, 0, g.z + back * 0.2)
+				var x := (i - int(C["n"]) * 0.5) * minf(3.0, HW * 1.7 / int(C["n"])) + (0.9 if sd == s else 0.0)
+				if kind == "futebol" and pitch == "campo":
+					# O arco na frente da área mantém livre o raio em torno da marca.
+					var clearance := sqrt(maxf(0.0, 9.5 * 9.5 - x * x))
+					bz = minf(bz, absf(pos.z) - clearance - (0.8 if sd == s else 0.0))
+				o[m] = Vector3(x, 0, signf(g.z) * bz)
+		o[M[1 - s][0]] = Vector3(0, 0, g.z + back * (0.04 if kind == "futebol" else 0.2))
 		return o
 	if kind != "futebol" or not (tipo == "escanteio" or tipo == "falta" and d < 30.0):
 		return o
@@ -887,6 +995,15 @@ func _set_piece(s: int, pos: Vector3, tipo: String, tk: Mover) -> Dictionary:
 	var att: Array = M[s].filter(func(m: Mover) -> bool: return m != tk and int(m.data["i"]) > 4 or int(m.data["i"]) in [2, 3])
 	var def: Array = M[1 - s].filter(func(m: Mover) -> bool: return not m.data["gk"] and not m.data.has("fora"))
 	att = att.filter(func(m: Mover) -> bool: return m != tk and not m.data.has("fora"))
+	if tipo == "escanteio" and pitch == "campo":
+		att.sort_custom(func(a: Mover, b: Mover) -> bool: return action_skill(a, "cabeceio") > action_skill(b, "cabeceio"))
+		# Um apoio curto na lateral deixa a opção de sair jogando.
+		if att.size() > spots.size():
+			var support: Mover = att.pop_back()
+			o[support] = pos + Vector3(-signf(pos.x) * 2.7, 0, back * 6.0)
+	elif tipo == "escanteio":
+		att = M[s].filter(func(m: Mover) -> bool: return m != tk and not m.data.gk and not m.data.has("fora"))
+		spots = [Vector2(-1.3, 3.3), Vector2(2.4, 4.7), Vector2(-3.7, 7.2)]
 	def.sort_custom(func(a: Mover, b: Mover) -> bool: return a.dist(pos) < b.dist(pos))
 	if tipo == "falta" and d > 9.0 and pitch!="areia":
 		# barreira a 7,3 m (9,15 m na escala do campo), cobrindo o canto mais perto
@@ -912,13 +1029,29 @@ func _nearest(s: int, p: Vector3, skip: Mover = null) -> Mover:
 	var b: Mover = null
 	var bd := 1e9
 	for m: Mover in M[s]:
-		if m == skip or m.data["gk"] or float(m.data["stun"]) > 0.0:
+		if m == skip or m.data["gk"] or m.data.has("fora") or float(m.data["stun"]) > 0.0:
 			continue
 		var d := m.dist(p)
 		if d < bd:
 			bd = d
 			b = m
-	return b if b != null else M[s][1]
+	if b != null:
+		return b
+	# Em uma queda coletiva, escolher quem se levanta antes. O primeiro
+	# jogador de linha da escalação pode estar expulso.
+	var wait := INF
+	for m: Mover in M[s]:
+		if m == skip or m.data["gk"] or m.data.has("fora"):
+			continue
+		if float(m.data.stun) < wait:
+			wait = float(m.data.stun)
+			b = m
+	if b != null:
+		return b
+	for m: Mover in M[s]:
+		if not m.data.has("fora"):
+			return m
+	return null
 
 
 func gain(m: Mover) -> void:
@@ -928,14 +1061,19 @@ func gain(m: Mover) -> void:
 	var receiving: bool = rcv == m and own == null and last != null and last != m and last.data["s"] == m.data["s"]
 	if not receiving or first_order.get("from") != last or first_order.get("to") != m:
 		first_order.clear()
+	var chegou := bv
 	var arrival := bv - m.v
 	m.data.erase("cut")
-	m.data.erase("first_touch")
-	m.data.erase("touch_from")
-	m.data.erase("touch_angle")
 	m.data.erase("roll_axis")
-	m.data.erase("coast")
+	m.data.erase("leva")
+	m.data.erase("mata")
 	m.data["carry_v"] = m.v
+	if kind == "handebol":
+		var left: bool = m.a.info.get("mao", "D") == "E"
+		m.data["mao"] = 0.0 if left else 1.0
+		m.data["lado"] = -1.0 if left else 1.0
+		m.data["qu"] = 0.0
+		m.data.erase("court_flight")
 	m.data.erase("pe_toque")
 	m.data["toque"] = 0.0
 	if receiving:
@@ -965,21 +1103,20 @@ func gain(m: Mover) -> void:
 	last = m
 	m.data["gap"] = clampf(m.dist(bp), 0.30, 0.95)
 	m.data["gv"] = m.v.length() + 0.4
-	if receiving and kind == "futebol" and not m.data["gk"]:
-		# Amortece o passe com o pé que recebe. Um passe forte contra o corpo
-		# pede mais tempo, orientar o domínio para a corrida dá a saída.
-		var axis := Vector3(arrival.x, 0, arrival.z).normalized()
-		var d := _wdir() if m.data["s"] == 0 else m.v.normalized()
-		var heavy := smoothstep(7.0, 24.0, arrival.length()) * (1.25 - action_skill(m, "conducao")*0.68) / float(m.a.fitness().balance)
-		var offset := axis * (0.15 + heavy*0.56) + d * (0.17 + action_skill(m, "conducao")*0.16)
-		m.data["first_touch"] = offset.limit_length(0.79)
-		m.data["touch_from"] = (bp - m.p).slide(Vector3.UP).limit_length(0.90)
-		m.data["gap"] = 0.32 + heavy * 0.18
-		m.data["gv"] = m.v.length() + 0.65 + heavy
-		m.data["toque"] = 0.16
-		m.data.erase("pe_toque")
+	m.data.erase("quer")
+	if kind == "futebol" and not m.data["gk"]:
+		# O passe forte num pé pior, ou com o corpo mal equilibrado, espirra. A bola chega com a velocidade que tinha e só muda
+		# quando o pé encosta nela.
+		var pesado := smoothstep(7.0, 24.0, arrival.length())
+		if pesado > 0.0:
+			pesado *= (1.25 - action_skill(m, "conducao")*0.68) / float(m.a.fitness().balance)
+		Conducao.recebe(m, chegou, pesado if receiving else pesado * 0.5)
 	if kind == "futebol":
 		Impedimento.toca(self, m)
+		if DominaAlto.comeca(self, m, arrival):
+			m.data.erase("leva")
+			m.data.erase("recebe")
+			m.data["toque"] = 0.0
 	m.data["dec"] = rng.randf_range(0.25, 0.6)
 	m.data.erase("solta")
 	m.data.erase("infiltra")
@@ -987,6 +1124,26 @@ func gain(m: Mover) -> void:
 	if m.data["s"] == 0:
 		ctl = m
 	charge = -1.0
+
+
+## Replay só com a bola parada, como na televisão: no fim da festa do gol ou enquanto alguém busca a bola.
+func cabe_replay() -> bool:
+	if not Reposicao.vale() or not kind in ["futebol", "hoquei", "lacrosse", "handebol", "polo"]:
+		return true
+	if st == "gol":
+		return st_t > _fim_da_festa() and not Impedimento.pende(self, int(shot["s"]))
+	return st == "parada" and str(kick.get("tipo", "")) != "saida" and st_t > 1.1 and not corte.no_ar() and (repoe.leva() or kind != "futebol")
+
+
+## Enquanto passava o replay do gol, os times voltaram para o meio.
+func depois_do_replay() -> void:
+	if st == "gol" and Reposicao.vale() and not Impedimento.pende(self, int(shot["s"])):
+		_kickoff(1 - int(shot["s"]))
+		_volta_ao_lugar()
+
+
+func _fim_da_festa() -> float:
+	return comemora.dura(self)
 
 
 func interval_active() -> bool:
@@ -1023,7 +1180,11 @@ func _tick(dt: float) -> void:
 	if ginga != null:
 		ginga.passo(dt)
 	for m: Mover in all:
+		if tat.serve() and kind != "polo":
+			trocas.cansa(m, dt)
 		_step_one(m, dt)
+	trocas.passo(dt)
+	repoe.relogio(dt)
 	_apart(dt)
 	if juizes != null and draw_anim:
 		juizes.step(dt)
@@ -1052,7 +1213,7 @@ func _match_step(dt: float) -> void:
 				_celebra()
 			if st_t > 2.6 and Impedimento.pende(self, int(shot["s"])):
 				Impedimento.comeca(self)
-			elif st_t > comemora.dura(self) or comemora.pulou(self):
+			elif st_t > comemora.dura(self) and not (Reposicao.vale() and cine.na_fila() and st_t < comemora.dura(self) + 1.5) or comemora.pulou(self):
 				_kickoff(1 - int(shot["s"]))
 				_volta_ao_lugar()
 
@@ -1109,6 +1270,8 @@ func _dead_ball(dt: float) -> void:
 		back = Vector3(signf(pos.x) * (0.38 if kick.has("feed") else 0.53), 0, -dz(int(kick.s)) * 0.12)
 	elif by_hand:
 		back = Vector3(0, 0, -dz(int(kick.s)) * 0.44)
+	if repoe.leva() and st_t > 0.6 and not Ctl.bot_on and (Ctl.hit("ok") or Ctl.hit("a")):
+		_apressa()
 	var in_transit := _returning()
 	var mark := Vector3(pos.x, 0, pos.z) + back
 	if tipo != "saida":
@@ -1117,25 +1280,53 @@ func _dead_ball(dt: float) -> void:
 			# na transição para os limites de posse de bola.
 			mark.x = clampf(mark.x, -HW + 0.2, HW - 0.2)
 			mark.z = clampf(mark.z, -HL + 0.2, HL - 0.2)
-			mark = _keep_out(tk, mark)
+			mark = repoe.posto(_keep_out(tk, mark))
 		_ai_shape(dt)
-		tk.go(mark, float(C["sprint"]))
+		tk.go(mark, float(C["sprint"]) if not Reposicao.vale() else repoe.ritmo(tk.dist(mark)))
 		if not field:
 			for m: Mover in M[1 - int(kick["s"])]:
 				if m.dist(pos) < 3.5 and not m.data["gk"]:
 					m.goal = pos + (m.p - pos).normalized() * 3.6
 	_hold_places()
-	if field and tipo != "saida":
+	# O afastamento radial das faltas pode mandar um defensor para dentro
+	# da área. No pênalti cada um já tem seu destino fora da área e do arco.
+	if field and tipo not in ["saida", "penalti"]:
 		Restart.clear_space(self)
 	if (corre or (field and tipo != "saida")) and st_t > 0.55:
 		_make_way(tk, mark)
+	if repoe.leva():
+		in_transit = repoe.passo(dt) or in_transit
+		if kick.has("feed"):
+			_supply = bp                  # do quadril para trás da cabeça
+	elif kick.has("posto"):
+		tk.go(kick.posto, 1.6)
+	if Reposicao.vale():
+		# ninguém dispara com o jogo parado: volta ao lugar no trote
+		for m: Mover in all:
+			if m != tk and not m.data.get("gk", false):
+				m.top = minf(m.top, repoe.ritmo(m.dist(m.goal)))
+		if in_transit:
+			return
 	tk.face = pos if corre else pos + Vector3(0, 0, dz(int(kick["s"])) * 4.0) - Vector3(pos.x * 0.5, 0, 0)
 	if field and tipo == "saida":
 		tk.face = (kick.support as Mover).p
+	elif repoe.olha() != Vector3.INF:
+		tk.face = repoe.olha()
 	var parada := field or tipo in ["penalti", "escanteio", "falta"]
 	var delay := float({"saida": 1.4, "penalti": 2.6, "escanteio": 2.0, "falta": 1.8 if not (kick.get("lug", {}) as Dictionary).is_empty() else 1.0}.get(tipo, 0.8))
 	delay += float(kick.get("espera", 0.0))
+	if not booking.is_empty():
+		delay = maxf(delay, Booking.DURATION + 0.28)
 	var ready := st_t > delay and not in_transit
+	if ready and tipo == "penalti" and field and not repoe.pressa and st_t < 10.0:
+		ready = _penalty_clear()
+	if Reposicao.vale() and (field or repoe.quem != null):
+		# o juiz só autoriza com todos no lugar e um respiro depois de a bola estar pronta
+		ready = ready and repoe.livre > float({"saida": 1.5, "penalti": 2.0, "falta": 1.3, "escanteio": 1.2, "tiro": 0.9}.get(tipo, 0.35))
+		if tipo == "saida" and not kick.has("posto"):
+			ready = ready and st_t > 2.8      # o juiz olha o relógio com os dois times prontos
+		if kick.has("posto"):
+			ready = ready and tk.dist(kick.posto) < 0.2
 	if tipo != "saida":
 		# Quem vem de longe termina o percurso. A tolerância extra serve
 		# para um marcador junto à bola, sem saltar a distância restante.
@@ -1180,6 +1371,46 @@ func _dead_ball(dt: float) -> void:
 			Sfx.play("apito", 0.7)
 
 
+## Aguarda a saída real dos atletas, sem contar o goleiro e o cobrador.
+func _penalty_clear() -> bool:
+	var mark: Vector3 = kick.pos
+	var z := goal_of(int(kick.s)).z
+	var minimum := 9.15 if pitch == "campo" else 5.0
+	for player: Mover in kick.lug:
+		if player.data.gk or player.data.has("fora"):
+			continue
+		if player.dist(mark) < minimum or _box(player.p, z):
+			return false
+	return true
+
+
+## Quem joga pediu pressa: todos já nos seus lugares e um corte para a cobrança.
+func _apressa() -> void:
+	repoe.corta()
+	var tk: Mover = kick["m"]
+	var pos: Vector3 = kick["pos"]
+	var tipo := str(kick["tipo"])
+	for m: Mover in kick.get("lug", {}):
+		if not m.data.has("fora"):
+			m.p = kick["lug"][m]
+			m.v = Vector3.ZERO
+	if kick.has("posto"):
+		tk.p = kick["posto"]
+	elif kind == "futebol" and tipo in ["falta", "escanteio", "penalti"] or tipo == "tiro" and pitch == "campo":
+		tk.p = Vector3(pos.x, 0, pos.z) + _recuo(tk, pos, tipo)
+	elif tipo == "lateral":
+		tk.p = pos + Vector3(signf(pos.x) * 0.5, 0, 0)
+	elif tipo == "tiro":
+		tk.p = Vector3(pos.x, 0, pos.z - dz(int(kick["s"])) * 0.44)
+	tk.p = repoe.posto(tk.p)
+	tk.v = Vector3.ZERO
+	st_t = maxf(st_t, 3.0)
+	repoe.livre = maxf(repoe.livre, 1.0)
+	_cam_f = null
+	_cams()
+	cam.cut(cam.pos, cam.at, cam.zoom)
+
+
 ## A barreira e os companheiros cedem a passagem ao cobrador. As posições
 ## da jogada continuam em "lug" e são retomadas assim que ele passa.
 func _make_way(taker: Mover, mark: Vector3) -> void:
@@ -1210,7 +1441,7 @@ func _hold_places() -> void:
 	for m: Mover in lug:
 		if m == ctl and int(m.data["s"]) == 0 and st == "jogo":
 			continue
-		m.go(lug[m], float(C["sprint"]))
+		m.go(lug[m], float(C["sprint"]) if not Reposicao.vale() or st != "parada" else repoe.ritmo(m.dist(lug[m])))
 		m.face = kick["pos"]
 
 
@@ -1248,6 +1479,9 @@ func _live(dt: float) -> void:
 			# lateral virava condução e o goleiro levava a bola para a frente.
 			fixo = dt
 			_ai_piece(own)
+		elif fixo <= 0.0 and self is Basket:
+			fixo = dt
+			(self as Basket)._repoe_so()
 		elif fixo <= 0.0:
 			safe = 0.3
 			if own.k_spd == 0.0:
@@ -1365,6 +1599,8 @@ func _resume_period(k: int) -> void:
 	stam = 1.0
 	poss = [0.0, 0.0]
 	_kickoff((first_ko + k) % 2)
+	if Reposicao.vale() and kind in ["futebol", "hoquei", "lacrosse", "handebol"]:
+		_volta_ao_lugar()              # voltam do vestiário e ocupam o campo
 
 
 ## Jogadores não atravessam uns aos outros: quem está mais leve ou parado cede espaço.
@@ -1373,7 +1609,7 @@ func _apart(dt: float) -> void:
 	var n := all.size()
 	for i in n:
 		var a: Mover = all[i]
-		if a.air() or a.freeze:
+		if a.air() or a.freeze or a.data.has("fora"):
 			continue
 		for j in range(i + 1, n):
 			var b: Mover = all[j]
@@ -1390,7 +1626,7 @@ func _apart(dt: float) -> void:
 					dx = sep.x / sep.length() * folga
 					z = sep.z / sep.length() * folga
 			var q := dx * dx + z * z
-			if q >= R * R or b.air() or b.freeze:
+			if q >= R * R or b.air() or b.freeze or b.data.has("fora"):
 				continue
 			var d := sqrt(maxf(q, 1e-6))
 			var v := Vector3(dx / d, 0, z / d) if d > 0.01 else Vector3(1, 0, 0)
@@ -1479,7 +1715,6 @@ func _pen_next() -> void:
 	shot = {}
 	bv = Vector3.ZERO
 	bp = Vector3(spot.x, float(C["R"]) + (Y_POOL if kind == "polo" else 0.0), spot.z)
-	trail.clear()
 	ctl = tk if s == 0 else gk
 	charge = -1.0
 	pen["m"] = tk
@@ -1617,6 +1852,8 @@ func _pen_mark(ok: bool) -> void:
 	(pen.get_or_add("lista", [[], []]) as Array)[s].append(ok)
 	pen["fase"] = "fim"
 	pen["t"] = 0.0
+	if kind == "futebol" and pitch == "campo":
+		crowd_reaction(bp, 0.88, s if ok else 1 - s, ok)
 
 
 func _pen_after() -> void:
@@ -1693,28 +1930,17 @@ func _advance_ball(q: Array, dt: float) -> void:
 		return
 	var pos: Vector3 = q[0]
 	var vel: Vector3 = q[1]
-	# A previsão leva o próprio giro e usa o mesmo decaimento do voo.
-	# Consultar a trajetória não altera o estado da bola em jogo.
+	if kind == "futebol":
+		# A previsão leva o próprio giro: consultar a trajetória não altera o estado da bola em jogo.
+		if not flutua.is_empty() and pos.y > float(C["R"]) + 0.02:
+			q[1] = vel + _balanco(pos, vel) * dt
+		BolaCampo.passo(q, tipo_bola(), float(C["R"]), turf_drag, turf_bounce * 0.80, 1.0 - 0.38 * rain, dt)
+		return
 	var spin := bspin
-	if kind == "futebol" and q.size() > 2:
-		spin = q[2]
-		q[2] = spin * exp(-dt * 0.5)
 	if DRAG.has(kind) and pos.y > float(C["R"]) + 0.02:
 		vel += _air(pos, vel, spin) * dt
 	var R := float(C["R"])
 	var gy := R + (Y_POOL - 0.06 if kind == "polo" else 0.0)
-	if kind == "futebol" and pos.y <= gy+0.0001 and absf(vel.y) < 0.10:
-		# A solução do atrito coincide com a usada para mirar o passe.
-		vel.y = 0.0
-		var drag := exp(-dt*turf_drag)
-		pos += vel * ((1.0-drag)/turf_drag)
-		pos.y = gy
-		vel *= drag
-		if vel.length() < 0.085:
-			vel = Vector3.ZERO
-		q[0] = pos
-		q[1] = vel
-		return
 	vel.y -= 9.8 * dt
 	pos += vel * dt
 	if pos.y < gy:
@@ -1725,46 +1951,43 @@ func _advance_ball(q: Array, dt: float) -> void:
 				vel.y = absf(q[1].y) * 0.25
 		else:
 			var e := 0.35 if kind in ["hoquei", "lacrosse"] else (0.72 if kind in ["basquete", "3x3"] else 0.56)
-			if kind == "futebol":
-				e = turf_bounce*lerpf(0.63,0.48,smoothstep(3.0,17.0,-vel.y))
 			if vel.y < -2.0:
 				var k := 0.94 if kind in ["basquete", "3x3"] else 0.84
-				if kind == "futebol":
-					var tangent := Vector3(vel.x,0.0,vel.z)
-					var loss := minf(tangent.length()*0.29,absf(vel.y)*0.25) * (1.0-0.24*rain)
-					var skid := tangent.move_toward(Vector3.ZERO,loss)
-					# A parcela de giro que resta após o quique muda o rumo, sem criar energia.
-					skid = skid.rotated(Vector3.UP, clampf(spin.y*0.08,-0.08,0.08))
-					vel.x = skid.x
-					vel.z = skid.z
-				else:
-					vel.x *= k
-					vel.z *= k
+				vel.x *= k
+				vel.z *= k
 			vel.y = -vel.y * e if vel.y < -1.0 else 0.0
-			var fr := {"futebol": turf_drag, "hoquei": 0.30, "lacrosse": 0.8}.get(kind, 0.25) as float
+			var fr := {"hoquei": 0.30, "lacrosse": 0.8}.get(kind, 0.25) as float
 			vel.x *= exp(-dt * fr)
 			vel.z *= exp(-dt * fr)
 	q[0] = pos
 	q[1] = vel
 
 
-## Arrasto, efeito e balanço da bola no ar. No futebol, no handebol e no polo a bola rápida corta o ar com metade do
-## arrasto da lenta: o chute forte chega forte e só "morre" no fim. A bola sem giro balança (ver _flutua).
+## Arrasto e efeito da bola no ar (o futebol usa BolaCampo). No handebol e no polo a bola rápida corta o ar com metade do
+## arrasto da lenta: o chute forte chega forte e só "morre" no fim.
 func _air(pos: Vector3, vel: Vector3, spin: Vector3) -> Vector3:
 	var s := vel.length()
 	var kd := float(DRAG[kind])
-	if kind in ["futebol", "handebol", "polo"]:
+	if kind in ["handebol", "polo"]:
 		if _aero.is_empty():
-			var b: Dictionary = Bola.K["futsal" if pitch == "futsal" else kind]
+			var b: Dictionary = Bola.K[kind]
 			_aero = [Bola.fator(b) * 1.2 * float(b["cd0"]), Bola.fator(b) * 1.2 * float(b["cd1"]), float(b["vc"]), float(b["vw"]) * 1.6]
 		var u := smoothstep(float(_aero[2]) - float(_aero[3]), float(_aero[2]) + float(_aero[3]), s)
 		kd = lerpf(_aero[0], _aero[1], u)
-	var a := spin.cross(vel) - vel * (s * kd)
-	if not flutua.is_empty():
-		var x := (pos - (flutua["o"] as Vector3)).dot(flutua["d"])
-		if x > 0.0 and x < 60.0:
-			a += (flutua["n"] as Vector3) * (sin(x * float(flutua["k"]) + float(flutua["f"])) * float(flutua["a"]) * smoothstep(0.0, 5.0, x) * smoothstep(9.0, 20.0, s))
-	return a
+	return spin.cross(vel) - vel * (s * kd)
+
+
+## Nome da bola do futebol na tabela de `Bola`.
+func tipo_bola() -> String:
+	return "futsal" if pitch == "futsal" else "futebol"
+
+
+## A bola que saiu sem giro serpenteia uns palmos no caminho (ver _sem_giro).
+func _balanco(pos: Vector3, vel: Vector3) -> Vector3:
+	var x := (pos - (flutua["o"] as Vector3)).dot(flutua["d"])
+	if x <= 0.0 or x >= 60.0:
+		return Vector3.ZERO
+	return (flutua["n"] as Vector3) * (sin(x * float(flutua["k"]) + float(flutua["f"])) * float(flutua["a"]) * smoothstep(0.0, 5.0, x) * smoothstep(9.0, 20.0, vel.length()))
 
 
 ## O chute de peito de pé, batido no meio da bola, sai quase sem giro. A costura solta o ar ora de um lado, ora do outro,
@@ -1780,24 +2003,33 @@ func _sem_giro(from: Vector3, to: Vector3, power: float) -> Dictionary:
 func _launch_v(from: Vector3, to: Vector3, T: float, spin := Vector3.ZERO) -> Vector3:
 	bspin = spin
 	T = maxf(T, 0.01)
+	if kind == "futebol":
+		var saida := BolaCampo.mira(tipo_bola(), from, to, T, spin)
+		return saida if flutua.is_empty() else _com_balanco(from, to, T, spin, saida)
 	var v := (to - from) / T + Vector3.UP * 4.9 * T
 	if not DRAG.has(kind):
 		return v
 	var n := maxi(4, int(T * 60.0))
 	var h := T / n
-	var decay := exp(-0.5 * h) if kind == "futebol" else 1.0
-	var air := float(C["R"]) + 0.02 if kind == "futebol" else -INF
 	for it in 4:
 		var p := from
 		var u := v
-		var curve := spin
 		for i in n:
-			if p.y > air:
-				u += _air(p, u, curve) * h
+			u += _air(p, u, spin) * h
 			u.y -= 9.8 * h
-			curve *= decay
 			p += u * h
 		v += (to - p) / T
+	return v
+
+
+## A mira do chute sem giro já conta com o balanço: quem sofre com ele é o goleiro, não a pontaria.
+func _com_balanco(from: Vector3, to: Vector3, T: float, spin: Vector3, v: Vector3) -> Vector3:
+	var n := maxi(4, ceili(T * 60.0))
+	for it in 3:
+		var q := [from, v, spin]
+		for i in n:
+			_advance_ball(q, T / n)
+		v += (to - (q[0] as Vector3)) / T
 	return v
 
 
@@ -1815,7 +2047,7 @@ func _predict() -> void:
 	for s in 2:
 		var bt := 1e9
 		for m: Mover in M[s]:
-			if float(m.data["stun"]) > 0.0 or (m == last and lock > 0.0):
+			if m.data.has("fora") or float(m.data["stun"]) > 0.0 or (m == last and lock > 0.0):
 				continue
 			if m.data["gk"] and prog(s, bp) > 0.28 and (kind != "futebol" or (m != rcv and prog(s, path[-1]) > 0.20)):
 				continue
@@ -1847,7 +2079,7 @@ func _eta(m: Mover) -> Vector2:
 
 
 func reach_h() -> float:
-	return {"pe": 1.35, "mao": 2.35, "taco": 0.8, "agua": 1.35, "rede": 2.4, "braco": 2.3}[C["modo"]]
+	return {"pe": 1.50, "mao": 2.35, "taco": 0.8, "agua": 1.35, "rede": 2.4, "braco": 2.3}[C["modo"]]
 
 
 ## É a mesma extensão dos braços que determina o ápice do salto no rebote.
@@ -1877,6 +2109,8 @@ func _free_ball(dt: float) -> void:
 	if st != "jogo":
 		_in_net(dt)
 		return
+	if kind == "futebol" and FootballBlock.intercept(self, from, dt):
+		return
 	if not shot.is_empty():
 		shot["t"] = float(shot["t"]) + dt
 		if _keeper_contact(from, dt) or (shot.get("salva", false) and float(shot["t"]) >= float(shot["T"]) - 0.02):
@@ -1891,6 +2125,8 @@ func _free_ball(dt: float) -> void:
 		# Quem cobra com as mãos está fora. O lateral só entrou em jogo
 		# quando a trajetória cruzou a linha de fora para dentro.
 		if kind == "futebol" and kick.has("feed") and last == kick.m and absf(from.x) > HW and bp.x * bv.x < 0.0:
+			return
+		if self is Basket and last == kick.get("m") and absf(bp.x) < HW + 0.6 and bp.x * bv.x < 0.0:
 			return
 		_out_side(bp, int(last.data["s"]) if last != null else 0)
 		return
@@ -1912,7 +2148,7 @@ func _free_ball(dt: float) -> void:
 	var of := all.size() / 2 if rng.randf() < 0.5 else 0      # nenhum time leva vantagem na bola dividida
 	for j in all.size():
 		var m: Mover = all[(j + of) % all.size()]
-		if (m == last and lock > 0.0) or float(m.data["stun"]) > 0.0:
+		if m.data.has("fora") or (m == last and lock > 0.0) or float(m.data["stun"]) > 0.0:
 			continue
 		var d := m.dist(bp)
 		var r := 0.62 if m != rcv else 0.95
@@ -1931,8 +2167,10 @@ func _free_ball(dt: float) -> void:
 				continue
 		if kind == "futebol" and d<0.72 and bp.y>1.58 and bp.y<2.49 and bv.y<1.2 and _header(m):
 			return
-		if m == rcv and kind == "futebol" and not m.data["gk"] and d > 0.62 and bp.y < 0.5 and spd > 2.0 and (bp - m.p).dot(bv - m.v) < 0.0:
-			continue                 # a bola ainda vem: domina no pé, não a um metro dele
+		if kind == "futebol" and not m.data["gk"] and spd > 2.0 and (bp - m.p).slide(Vector3.UP).dot(bv - m.v) < 0.0:
+			# a bola ainda vem: domina no pé, não a um metro dele; a que vem pelo alto encosta no corpo
+			if m == rcv and bp.y < 0.5 and d > 0.62 or bp.y - m.y > 0.55 and d > 0.36 and shot.is_empty():
+				continue
 		if d > r:
 			continue
 		var height := reach_h() + (0.2 if m.data["gk"] else 0.0)
@@ -1943,6 +2181,9 @@ func _free_ball(dt: float) -> void:
 		if m == rcv or m.data["gk"] or spd < 9.0:
 			_take(m)
 			return
+		# Os bloqueios rápidos do futebol já foram resolvidos ao longo do segmento.
+		if kind == "futebol":
+			continue
 		if int(m.data["roll"]) == shots:
 			continue
 		m.data["roll"] = shots
@@ -1962,7 +2203,7 @@ func _free_ball(dt: float) -> void:
 				var impulse := absf(relative.dot(normal))
 				var after_impact := relative.slide(normal)*0.58 + normal*(impulse*0.33)
 				bv = (m.v+after_impact).limit_length(spd*0.73)
-				bspin = normal.cross(relative)*0.06
+				bspin = normal.cross(relative) * 0.06
 				m.contact(-normal*minf(2.0,impulse*0.075),clampf(bp.y/1.65,0.15,1.0),0.24)
 				_stat("desvios",int(m.data.s))
 				shot = {}
@@ -2008,6 +2249,11 @@ func _posts(from: Vector3) -> bool:
 		cam.shake = maxf(cam.shake, 0.25)
 		hud.pop("NA TRAVE!", Hud.CORAL)
 		hype = 0.9
+		path_t = 0.0
+		if kind == "futebol" and draw_anim:
+			crowd_reaction(bp, 0.78)
+			if last != null:
+				last.a.feel("frustrado", 0.85, 2.1)
 		return true
 	return false
 
@@ -2079,6 +2325,8 @@ func _hold_ball(m: Mover) -> void:
 
 
 func _take(m: Mover) -> void:
+	if kind == "futebol" and m == rcv and DominaAlto.escapa(self, m):
+		return
 	if m.data["s"] == 0 and last != null and last.data["s"] == 1:
 		hud.pop("ROUBOU!" if shot.is_empty() else "SEGUROU!", Hud.TEAL)
 	Sfx.play("quique", 0.25)
@@ -2174,6 +2422,10 @@ func _goal_in(s: int) -> void:
 	st = "gol"
 	st_t = 0.0
 	shot["s"] = s
+	# Só depois de cruzar a linha o artilheiro assume a comemoração.
+	# Até aqui o último toque decide escanteio ou tiro de meta.
+	if shot.has("scorer") and shot.scorer.data.s == s:
+		last = shot.scorer
 	rcv = null
 	pend = {}
 	var auto: bool = last != null and last.data["s"] != s
@@ -2181,13 +2433,18 @@ func _goal_in(s: int) -> void:
 	note("gol %d (%d a %d)" % [s, pts[0], pts[1]])
 	arte.gol(s, who_p, _clock().get_slice(":", 0).lstrip("0") + "'", maxf(_pico, bv.length()), auto)
 	hud.say("GOL!", "%s · %s" % ["Contra" if auto else str(who_p.get("sobrenome", "")), name_of(P() if s == 0 else foe_p())], Hud.GOLD if s == 0 else Hud.CORAL, 2.8)
+	if placas != null:
+		var dono: Dictionary = P() if s == 0 else foe_p()
+		var txt := str(who_p.get("sobrenome", "")).to_upper()
+		placas.mostra(["GOL!", {"cod": str(dono["pais"]), "txt": "%d x %d" % [pts[s], pts[1 - s]]}, "CONTRA" if auto or txt == "" else txt, "GOL!"], Brand.GOLD, Brand.INK, 9.0)
 	Sfx.play("rede")
 	if s == 0:
 		cheer(1.0)
 	else:
 		Sfx.aww(0.8)
 		hype = maxf(hype, 0.7)
-	crowd_reaction(bp, 1.0 if s == 0 else 0.68)
+		cine.moment(1.0)             # o gol do rival também passa de novo
+	crowd_reaction(bp, 1.0 if s == 0 else 0.68, s, true)
 	for m: Mover in all:
 		m.a.feel("euforia" if int(m.data["s"]) == s else "frustrado", 1.0, 3.0)
 	if last != null and not auto and kind != "polo":
@@ -2291,28 +2548,34 @@ func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 ## Nos passes altos de campo, manter a velocidade horizontal de um toque
 ## curto por todo o campo faria a bola subir dezenas de metros. Limite o
 ## tempo do arco e a velocidade de saída. A bola pode cair antes de chegar a um alvo distante.
-func _field_lob(from: Vector3, to: Vector3, travel: float, throw_in: bool) -> Vector3:
+func _field_lob(from: Vector3, to: Vector3, travel: float, throw_in: bool, spin := Vector3.ZERO) -> Vector3:
 	var hockey := kind == "hoquei"
 	var max_time := 2.10 if throw_in else (2.65 if hockey else 3.05)
 	var max_speed := 18.5 if throw_in else (33.0 if hockey else 34.0)
-	return _launch_v(from, to, clampf(travel, 0.14, max_time)).limit_length(max_speed)
+	return _launch_v(from, to, clampf(travel, 0.14, max_time), spin).limit_length(max_speed)
 
 
 ## x é a velocidade de saída, y é a duração com atrito de rolamento.
 static func ground_pass(d: float, through: bool, fr := 0.42) -> Vector2:
-	var end := (7.0 if through else 4.7) + 2.0 * smoothstep(4.0, 15.0, d)
-	var start := clampf(end + d * fr, 7.5, 28.0)
-	return Vector2(start, -log(maxf(0.15, 1.0 - fr*d/start)) / fr)
+	# passe curto chega manso no pé; o longo chega firme para não ser cortado
+	var end := (6.6 if through else 4.2) + 2.6 * smoothstep(4.0, 17.0, d)
+	var start := clampf(BolaCampo.saida(d, end, fr), 6.4, 28.0)
+	return Vector2(start, BolaCampo.demora(d, start, fr))
 
 
 func _pass(m: Mover, r: Mover, lob := false) -> void:
 	var gk: bool = m.data["gk"]
-	var through: bool = kind == "futebol" and not gk and fixo <= 0.0 and (m == ctl and (Ctl.held("r") or Ctl.hit("l") and not lob) or m.data.has("enfiada"))
+	var through: bool = kind == "futebol" and not gk and fixo <= 0.0 and (m == ctl and _enfia or m.data.has("enfiada"))
 	m.data.erase("enfiada")
+	# passe carregado sai mais firme; com o botão de jeito, é a batida seca no pé do companheiro
+	var firme := 1.0
+	if kind == "futebol" and m == ctl and not Ctl.bot_on:
+		firme = lerpf(0.95, 1.14, maxf(passe_forca, 0.25)) * (1.20 if Ctl.jeito() and not through and not lob else 1.0)
+	passe_forca = -1.0
 	var floor_ball := false
 	if self is Basket and not lob and fixo <= 0.0 and m.dist(r.p) > 2.1:
 		var guarded := _lane(m,r.p) < 1.24 and _pressure(r) < 0.47
-		floor_ball = Ctl.held("r") if m==ctl else (guarded and m.dist(r.p)<7.6)
+		floor_ball = _picado() if m==ctl else (guarded and m.dist(r.p)<7.6)
 	var throw_in := _throwing()
 	var keeper_ball: bool = kind=="futebol" and gk and m.data.get("caught",false)
 	var delivery := ("lancamento" if lob else "rolada") if keeper_ball else "passe"
@@ -2322,8 +2585,13 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 		m.data["deu_t"] = t
 		var d := m.dist(r.p)
 		var spd := float(C["passe"]) * (0.80 + 0.25 * clampf(d / 25.0, 0.0, 1.0))
+		var uses_foot := kind == "futebol" and not throw_in and not keeper_ball
+		var passing := action_skill(m, "passe")
+		var weak := BallStyle.weak(m, str(m.data.get("pe_toque", "")), passing) if uses_foot else 0.0
+		var pace := BallStyle.pace(m) * (1.0 - weak * 0.065) if uses_foot or C.modo == "mao" else 1.0
 		if lob:
 			spd = maxf(7.0, float(C["passe"]) * 0.68)
+		spd *= pace
 		var T := d / spd
 		if floor_ball:
 			T = clampf(0.23+d/16.0,0.40,0.88)
@@ -2341,7 +2609,9 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 			_stat("profundidade", int(m.data["s"]))
 		to.x = clampf(to.x, -HW + 1.0, HW - 1.0)
 		to.z = clampf(to.z, -HL + 1.0, HL - 1.0)
-		var e := (0.25 + d * 0.022) * (1.35 - 0.7 * action_skill(m, "passe")) * (1.5 if lob else 1.0)
+		var e := (0.25 + d * 0.022) * (1.35 - 0.7 * passing) * (1.5 if lob else 1.0)
+		if uses_foot or C.modo == "mao":
+			e *= 1.0 + 0.26 * weak + BallStyle.strain(m, to, passing)
 		if tat.serve():
 			e *= 1.20 + 0.85 * _pressure(m)          # apertado, o passe sai pior
 			if kind == "futebol" and pitch == "campo" and m != ctl:
@@ -2371,7 +2641,8 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 			bv = dd.normalized() * spd * 1.08
 			bv.y = 0.6
 			if kind == "futebol":
-				bv = dd.normalized() * ground_pass(dd.length(), through, turf_drag).x
+				bv = dd.normalized() * minf(ground_pass(dd.length(), through, turf_drag).x * firme * pace, 29.0)
+				bspin = BolaCampo.rolando(bv, float(C["R"]))
 		else:
 			var y1 := {"mao": 1.35, "agua": 0.5, "rede": 1.6, "braco": 1.25}.get(C["modo"], 0.6) as float
 			var target := Vector3(to.x, y1, to.z)
@@ -2383,7 +2654,7 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 				if m == ctl:
 					hud.pop("PASSE PICADO",Hud.TEAL)
 			elif kind in ["hoquei", "futebol"]:
-				bv = _field_lob(from, target, maxf(0.48,dd.length()/15.4) if keeper_ball else T, throw_in or keeper_ball)
+				bv = _field_lob(from, target, maxf(0.48,dd.length()/15.4) if keeper_ball else T, throw_in or keeper_ball, _efeito_passe(m, dd, throw_in, keeper_ball))
 			else:
 				bv = _launch_v(from, target, T)
 		if keeper_ball and not lob:
@@ -2392,11 +2663,29 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 		rcv = r
 		receive_at = to
 		# tabela: quem passa sai correndo para receber de volta
-		if not gk and rng.randf() < (0.5 if not tat.serve() or tat.modo != "arma" else 0.14):
+		if not gk and kind == "futebol" and pitch == "campo" and not tat.plans.is_empty():
+			if not lob and not throw_in and not through and fixo <= 0.0:
+				tat.plans[int(m.data.s)].lines.follow_pass(self, m, r, d)
+		elif not gk and rng.randf() < (0.5 if not tat.serve() or tat.modo != "arma" else 0.14):
 			m.data["run"] = 1.7 if not tat.serve() else 1.4
 		if m.data["s"] == 0:
 			ctl = r
 		Sfx.play({"pe": "vento_passa" if throw_in or keeper_ball else "chute", "mao": "vento_passa", "taco": "taco", "agua": "vento_passa", "rede": "vento_passa", "braco": "vento_passa"}[C["modo"]], 0.45 if not gk else 0.7))
+
+
+## Giro do passe pelo alto (rad/s). A bola batida por baixo gira para trás e freia no quique. O cruzamento e o passe longo com a
+## parte de dentro do pé ainda curvam para o lado oposto ao do pé que bateu.
+func _efeito_passe(m: Mover, dd: Vector3, throw_in: bool, das_maos: bool) -> Vector3:
+	if kind != "futebol":
+		return Vector3.ZERO
+	var tras := -Vector3.UP.cross(dd.normalized())
+	if throw_in:
+		return tras * 9.0
+	var longe := smoothstep(12.0, 38.0, dd.length())
+	if das_maos:
+		return tras * 16.0
+	var esq: bool = m.data.get("pe_toque", "") == "pe_e"
+	return tras * lerpf(24.0, 38.0, longe) + Vector3.UP * (-1.0 if esq else 1.0) * lerpf(8.0, 34.0, longe)
 
 
 func _let_go(m: Mover) -> void:
@@ -2421,9 +2710,9 @@ func _shoot(m: Mover, aim: float, pw: float, head := false, alto := "") -> void:
 	if kind == "futebol" and not head and alto == "" and m != ctl and not M[1-s].is_empty():
 		var keeper: Mover = M[1-s][0]
 		keeper_out = keeper.dist(g) > 4.2 and m.dist(g) > 10.0 and m.dist(g) < 24.0 and action_skill(m, "visao")>0.55
-	var chip := kind == "futebol" and not head and alto == "" and (keeper_out or m==ctl and high_arc)
-	var placed := kind == "futebol" and not head and alto == "" and not chip and m == ctl and Ctl.held("l")
-	var low := kind == "futebol" and not head and alto == "" and not chip and not placed and m==ctl and Ctl.held("r") and not Ctl.bot_on
+	var chip := kind == "futebol" and not head and alto == "" and (keeper_out or m==ctl and (high_arc or Ctl.perfil() and Ctl.held("b")))
+	var placed := kind == "futebol" and not head and alto == "" and not chip and m == ctl and not Ctl.bot_on and Ctl.jeito()
+	var low := kind == "futebol" and not head and alto == "" and not chip and not placed and m==ctl and Ctl.held("g") and not Ctl.bot_on
 	high_arc = false
 	_release(m, g, "cabeca" if head else ("chute" if alto == "" else "alto"), func() -> void:
 		var gw := float(C["gw"])
@@ -2432,7 +2721,10 @@ func _shoot(m: Mover, aim: float, pw: float, head := false, alto := "") -> void:
 		var d := m.dist(g)
 		var pr := _pressure(m)
 		var sk := action_skill(m, "cabeceio" if head else "finalizacao")
+		var weak := BallStyle.weak(m, str(m.data.get("pe_toque", "")), sk) if kind == "futebol" and not head and alto == "" else 0.0
 		var err := (0.10 + d * 0.030 + 0.35 * pr) * (1.45 - 0.8 * sk) * (1.0 if m != ctl else byd(0.6, 0.85, 1.05)) * clampf(gw / 2.0, 0.55, 1.35)
+		if kind in ["futebol", "handebol"] and not head and alto == "":
+			err *= 1.0 + 0.35 * weak + BallStyle.strain(m, g, sk)
 		if alto != "":
 			err *= {"voleio": 1.12, "tesoura": 1.24, "bicicleta": 1.42}[alto] as float
 		if placed:
@@ -2441,6 +2733,7 @@ func _shoot(m: Mover, aim: float, pw: float, head := false, alto := "") -> void:
 			_stat("colocados", s)
 		var to := Vector3(aim * (gw - 0.28) + rng.randfn(0, err), by + maxf(0.12, lerpf(0.15, gh * 1.08, pow(pw, 1.25)) + rng.randfn(0, err * 0.40)), g.z)
 		var spd := float(C["chute"]) * (0.62 + 0.38 * pw) * (0.6 if head else (0.84 if alto == "bicicleta" else 1.0)) * float(m.a.fitness().power)
+		spd *= 1.0 - 0.12 * weak
 		var from := bp
 		var T := from.distance_to(to) / spd
 		# chute colocado sai com curva de fora para dentro; no futebol o efeito é maior
@@ -2469,7 +2762,16 @@ func _shoot(m: Mover, aim: float, pw: float, head := false, alto := "") -> void:
 			flutua = _sem_giro(from, to, pw)
 			bend *= 0.12
 			_stat("sem_giro", s)
-		bv = _launch_v(from, to, T, Vector3(0, bend, 0))
+		var efeito := Vector3(0, bend, 0)
+		if kind == "futebol":
+			# giro de verdade, em rad/s: a cobrança colocada passa de 10 voltas por segundo e a cavadinha sai girando para trás
+			efeito *= 148.0
+			efeito.y = clampf(efeito.y, -84.0, 84.0)
+			if chip:
+				efeito -= Vector3.UP.cross((to - from).normalized()) * 42.0
+			elif not low and not head and flutua.is_empty():
+				efeito -= Vector3.UP.cross((to - from).normalized()) * lerpf(20.0, 7.0, pw)
+		bv = _launch_v(from, to, T, efeito)
 		if kind == "futebol":
 			bv = bv.limit_length(34.0)
 		_let_go(m)
@@ -2481,6 +2783,30 @@ func _shoot(m: Mover, aim: float, pw: float, head := false, alto := "") -> void:
 		cam.shake = maxf(cam.shake, 0.10)
 		hype = maxf(hype, 0.75)
 		note("chute %d de %.0f m" % [s, d]))
+
+
+## Um desvio muda a leitura, sem cancelar o salto de quem já saiu do chão.
+func _read_deflection(side: int, previous: Dictionary, shooter: Mover) -> void:
+	var goal := goal_of(1 - side)
+	var gk: Mover = M[side][0]
+	if bv.z * signf(goal.z) < 1.0:
+		return
+	var eta := (goal.z - bp.z) / bv.z
+	if eta <= 0.0 or eta > 2.0 or absf(bp.x + bv.x * eta) > float(C.gw) + 1.0:
+		return
+	shot = {"s": 1 - side, "T": eta, "t": 0.0, "to": bp + bv * eta}
+	var target: Vector3 = previous.to
+	if absf(target.x) < float(C.gw) and target.y < float(C.gh):
+		shot["scorer"] = previous.get("scorer", shooter)
+	if previous.get("read", {}).get("moving", false) and gk.freeze:
+		# A luva continua o salto já iniciado no mesmo relógio. Um novo
+		# rumo da bola não dá direito a uma segunda impulsão.
+		shot["read"] = previous.read
+		shot["gk"] = side
+		shot.t = previous.t
+		shot.T += float(previous.t)
+	elif (bp.z - gk.p.z) * dz(side) > 0.0:
+		_read_football(side)
 
 
 ## Integra o mesmo voo da partida até o plano das mãos. A curva, a
@@ -2525,7 +2851,8 @@ func _read_football(s: int, guess := 2) -> void:
 			if ahead > 1.0 and ahead < (bp - origin).dot(face) - 0.8:
 				var width := absf((player.p - origin).dot(left))
 				screen = maxf(screen, 1.0 - smoothstep(0.20, 0.68, width))
-	var sigma := lerpf(0.27, 0.075, ability) + 0.055 * absf(bspin.y) + 0.085 * screen
+	# canto e altura são mais difíceis de ler do que a bola em cima do corpo
+	var sigma := lerpf(0.27, 0.075, ability) + 0.055 * minf(absf(side), 3.0) * lerpf(1.0, 0.35, smoothstep(0.55, 1.0, eta)) + 0.0005 * absf(bspin.y) + 0.085 * screen
 	var error := Vector2(rng.randfn(0, sigma), rng.randfn(0, sigma * 0.67))
 	if guess != 2:
 		guess *= int(signf(face.z))
@@ -2613,16 +2940,22 @@ func _save() -> void:
 	hype = maxf(hype, 0.8)
 	if s == 1:
 		Sfx.aww(0.6)
+	if kind == "futebol" and draw_anim:
+		crowd_reaction(bp, 0.65 if s == 0 else 0.43, s)
+		gk.a.feel("feliz", 0.63, 1.3)
+		if last != null and last.data.s != s:
+			last.a.feel("frustrado", 0.66, 1.7)
 	var hold := false
 	var stretch := 0.0
+	var palm := false
 	if shot.has("read"):
 		var aim: Vector3 = shot["read"]["aim"]
 		stretch = maxf(smoothstep(0.6, 2.4, absf(aim.x)), smoothstep(1.65, 2.30, bp.y))
-		var hand: bool = shot.read.get("glove", false)
+		palm = shot.read.get("glove", false)
 		var edge := float(shot.read.get("edge", 0.0))
-		if hand:
+		if palm:
 			stretch = maxf(stretch, edge * 0.64)
-		hold = hand and stretch < 0.26 and bv.length() < 15.5 + 5.5 * action_skill(gk, "goleiro") - 2.7 * rain
+		hold = palm and stretch < 0.26 and bv.length() < 15.5 + 5.5 * action_skill(gk, "goleiro") - 2.7 * rain
 	else:
 		hold = rng.randf() < (0.35 if kind != "hoquei" else 0.1)
 	last = gk
@@ -2641,8 +2974,11 @@ func _save() -> void:
 		return
 	if kind == "futebol":
 		var incoming := bv
-		bv = Keeper.parry(bv, bp.x - gk.p.x, dz(s), stretch)
-		bspin = (bspin * 0.22 + incoming.normalized().cross(bv) * 0.035).limit_length(0.66)
+		var side := bp.x - gk.p.x
+		if palm and absf(side) < 0.48 and stretch < 0.45:
+			side = FootballRead.parry_side(self, gk, side)
+		bv = Keeper.parry(bv, side, dz(s), stretch)
+		bspin = (bspin * 0.22 + incoming.normalized().cross(bv) * 3.0).limit_length(45.0)
 		gk.data["stun"] = 0.28 + 0.48 * stretch
 		path_t = 0.0
 		_stat("espalmadas", s)
@@ -2663,7 +2999,7 @@ func _save() -> void:
 func _pressure(m: Mover) -> float:
 	var d := 9.0
 	for o: Mover in M[1 - int(m.data["s"])]:
-		if not o.data["gk"]:
+		if not o.data["gk"] and not o.data.has("fora"):
 			d = minf(d, o.dist(m.p))
 	return 1.0 - smoothstep(0.8, 3.2, d)
 
@@ -2674,6 +3010,8 @@ func _lane(m: Mover, to: Vector3) -> float:
 	var b := Vector2(to.x, to.z)
 	var best := 9.0
 	for o: Mover in M[1 - int(m.data["s"])]:
+		if o.data.has("fora"):
+			continue
 		var q := Vector2(o.p.x, o.p.z)
 		if kind in ["futebol", "basquete", "3x3"]:
 			# O marcador em corrida pode chegar antes do passe. Projetar
@@ -2687,7 +3025,7 @@ func _lane(m: Mover, to: Vector3) -> float:
 
 
 ## Melhor companheiro para o passe. dir no mundo (vazio = o robô escolhe).
-func _option(m: Mover, dir := Vector3.ZERO) -> Array:
+func _option(m: Mover, dir := Vector3.ZERO, quer := -1.0) -> Array:
 	if kind == "futebol" and fixo > 0.0 and kick.get("m") == m and kick.has("support") and dir.is_zero_approx():
 		return [kick.support, 1.0]
 	var s: int = m.data["s"]
@@ -2708,6 +3046,8 @@ func _option(m: Mover, dir := Vector3.ZERO) -> Array:
 		if dir != Vector3.ZERO:
 			var an := absf(Vector2(dir.x, dir.z).angle_to(Vector2(v.x, v.z)))
 			sc = Ctl.pass_score(an,d / HL,lane,m == ctl and s == 0)
+			if quer > 0.0:
+				sc += 1.2 * d / HL - minf(absf(d - quer) / HL * 2.4, 1.5)
 			if o.data["gk"]:
 				sc -= 1.5
 		else:
@@ -2756,6 +3096,8 @@ func _early_pass(m: Mover, d: Vector3) -> bool:
 	var axis: Vector3 = first_order["direction"]
 	var receiver: Mover = first_order["from"]
 	first_order.clear()
+	_enfia = false
+	_pic = false
 	if Ctl.hit("x") or Ctl.hit("y") or Ctl.hit("b"):
 		return false
 	if axis.length()>0.28:
@@ -2766,6 +3108,78 @@ func _early_pass(m: Mover, d: Vector3) -> bool:
 	_stat("primeira",int(m.data["s"]))
 	hud.pop("DE PRIMEIRA" if kind=="futebol" else "PASSE RÁPIDO",Hud.TEAL)
 	return true
+
+
+## Sem a bola os botões viram os da defesa. Bola solta depois de um passe nosso ainda é ataque.
+func comando() -> String:
+	var base := super.comando()
+	if not Ctl.SPORT_PAD.has(base + "_def") or st == "pen":
+		return base
+	var nossa: bool = own.data["s"] == 0 if own != null else (rcv != null and rcv.data["s"] == 0 or rcv == null and last != null and last.data["s"] == 0 and st != "jogo")
+	return base if nossa or st == "parada" and int(kick.get("s", 1)) == 0 else base + "_def"
+
+
+## Corpo entre o marcador e a bola, no passo.
+func protege() -> bool:
+	return not Ctl.bot_on and Ctl.held("g") and charge < 0.0 and own != null and own == ctl
+
+
+## Passe picado pedido pelo jogador.
+func _picado() -> bool:
+	return _pic or not Ctl.bot_on and Ctl.jeito()
+
+
+## Finta pelo botão. No futebol com controle o LB também acompanha o chute (cavadinha), então ela sai ao soltar, se ele foi
+## apertado sozinho; no basquete com controle a finta é da alavanca direita.
+func _pede_finta() -> bool:
+	if not Ctl.perfil():
+		return Ctl.hit("b")
+	if kind != "futebol":
+		return false
+	if charge >= 0.0:
+		return false
+	if Ctl.hit("b"):
+		_finta_suja = false
+	if Ctl.held("b") and (Ctl.held("a") or Ctl.held("x") or Ctl.held("y") or Ctl.held("l") or not Ctl.flick.is_zero_approx()):
+		_finta_suja = true
+	return Ctl.up("b") and not _finta_suja
+
+
+## Força do passe: quanto mais tempo segurando, mais longe ele procura e mais firme sai. Um toque vale o passe curto.
+## Devolve o botão ("a", "l" ou "y") no instante em que o passe sai, ou vazio.
+func _segura_passe(dt: float) -> String:
+	if Ctl.bot_on or kind != "futebol" or own == null or own.data["gk"]:
+		for k: String in ["a", "l", "y"]:
+			if Ctl.hit(k) and (k != "l" or kind == "futebol" and charge < 0.0 and not Ctl.held("x")):
+				return k
+		# no controle, o basquete tem o picado num botão e o drible na alavanca
+		return "b" if self is Basket and Ctl.perfil() and Ctl.hit("b") and charge < 0.0 else ""
+	if _passe.is_empty():
+		if charge >= 0.0 or not pend.is_empty():
+			return ""
+		for k: String in ["a", "l", "y"]:
+			if Ctl.hit(k):
+				_passe = {"k": k, "t": 0.0, "m": own}
+				return ""
+		return ""
+	if _passe["m"] != own or not pend.is_empty() or Ctl.hit("x"):
+		_passe = {}
+		return ""
+	_passe["t"] = float(_passe["t"]) + dt
+	if Ctl.held(str(_passe["k"])) and float(_passe["t"]) < 0.62:
+		return ""
+	var k: String = _passe["k"]
+	passe_forca = clampf((float(_passe["t"]) - 0.09) / 0.50, 0.0, 1.0)
+	_passe = {}
+	return k
+
+
+## Quem recebe, contando a força: perto com um toque, longe com o botão segurado.
+func _alvo_passe(m: Mover, aim: Vector3, k: String) -> Mover:
+	var quer := -1.0
+	if passe_forca >= 0.0 and aim != Vector3.ZERO:
+		quer = ({"a": lerpf(8.0, 34.0, passe_forca), "l": lerpf(9.0, 30.0, passe_forca)}.get(k, lerpf(18.0, 52.0, passe_forca)) as float) * HL / 52.5
+	return _option(m, aim, quer)[0] as Mover
 
 
 func _user(dt: float) -> void:
@@ -2784,6 +3198,8 @@ func _user(dt: float) -> void:
 	var top := float(C["sprint"]) if run and stam > 0.05 else float(C["run"])
 	if own == m:
 		top *= 0.93
+		if protege():
+			top = minf(top, float(C["run"]) * 0.55)
 	if float(m.data["burst"]) > 0.0 and own == m:
 		top = float(C["sprint"]) * 1.12
 	var d := _wdir()
@@ -2830,36 +3246,42 @@ func _user(dt: float) -> void:
 				_croqueta(m)
 				_cut_again = -1.0
 				return
-		if play_cut and not Ctl.bot_on and (Ctl.hit("b") or not Ctl.flick.is_zero_approx()) and pend.is_empty() and float(m.data["cool"]) <= 0.0:
+		var finta := _pede_finta()
+		if play_cut and not Ctl.bot_on and (finta or not Ctl.flick.is_zero_approx()) and pend.is_empty() and float(m.data["cool"]) <= 0.0:
 			var stick := cam.field_dir(Ctl.flick) if not Ctl.flick.is_zero_approx() else d
 			var frente := Vector3(sin(m.yaw), 0, cos(m.yaw))
-			if kind == "futebol" and charge < 0.0 and Ctl.held("r") and stick.normalized().dot(frente) > 0.70:
+			if kind == "futebol" and charge < 0.0 and Ctl.jeito() and stick.normalized().dot(frente) > 0.70:
 				DribleCampo.chapeu(self, m, stick if stick.length() > 0.2 else frente)
 				return
 			_cut(m, stick, charge >= 0.0)
 			_cut_again = t
 			charge = -1.0
 			return
-		if play_cut and charge >= 0.0 and Ctl.hit("y") and not Ctl.bot_on:
+		var arco: bool = play_cut and charge >= 0.0 and Ctl.hit("y") and not Ctl.bot_on
+		if arco:
 			high_arc = true
 			hud.pop("COBERTURA" if kind=="futebol" else "ARCO ALTO",Hud.TEAL)
-		elif Ctl.hit("a") or (kind == "futebol" and Ctl.hit("l") and charge < 0.0 and not Ctl.held("x")):
+		var passou := _segura_passe(dt) if not arco and (charge < 0.0 or Ctl.bot_on or kind != "futebol") else ""
+		if passou in ["a", "l", "b"]:
+			_pic = passou == "b"
+			_enfia = kind == "futebol" and passou == "l"
 			var aim := d if d.length() > 0.25 else Vector3(sin(m.yaw), 0, cos(m.yaw))
 			if kind == "futebol" and fixo > 0.0 and d.length() <= 0.25:
 				aim = Vector3.ZERO
-			var o := _option(m, aim)
-			if o[0] != null:
-				_pass(m, o[0])
-		elif Ctl.hit("y"):
-			var o := _option(m, d if d.length() > 0.25 else Vector3(sin(m.yaw), 0, cos(m.yaw)))
-			if kind=="futebol" and not Ctl.bot_on and not Ctl.held("r") and absf(m.p.x)>HW*0.49 and prog(0,m.p)>0.72:
+			var r := _alvo_passe(m, aim, passou)
+			if r != null:
+				_pass(m, r)
+		elif passou == "y":
+			_enfia = kind == "futebol" and not Ctl.bot_on and Ctl.jeito()
+			var o := [_alvo_passe(m, d if d.length() > 0.25 else Vector3(sin(m.yaw), 0, cos(m.yaw)), "y")]
+			if kind=="futebol" and not Ctl.bot_on and not _enfia and absf(m.p.x)>HW*0.49 and prog(0,m.p)>0.72:
 				var cross := _cross_to(0)
 				if cross!=null:
 					o[0] = cross
 					hud.pop("CRUZAMENTO",Hud.TEAL)
 			if o[0] != null:
 				_pass(m, o[0], true)
-		elif Ctl.hit("b") and float(m.data["cool"]) <= 0.0 and fixo <= 0.0:
+		elif Ctl.hit("b") and not Ctl.perfil() and float(m.data["cool"]) <= 0.0 and fixo <= 0.0:
 			m.data["burst"] = 0.55
 			_feint(m)
 			m.data["cool"] = 2.2
@@ -2886,7 +3308,7 @@ func _user(dt: float) -> void:
 		m.go(to, float(C["sprint"]))
 		m.face = bp
 		return
-	if kind=="futebol" and own!=null and own.data.s==1 and not Ctl.bot_on and Ctl.held("y") and fixo<=0.0:
+	if kind=="futebol" and own!=null and own.data.s==1 and not Ctl.bot_on and (Ctl.held("y") or Ctl.held("g")) and fixo<=0.0:
 		var target := _contain(m,own,d,goal_of(1))
 		m.go(target, minf(top,2.25+1.23*m.dist(target)))
 	else:
@@ -2917,7 +3339,7 @@ func _knock(m: Mover, direction: Vector3) -> void:
 	if meio:
 		launch = clampf(5.2 + m.v.length() * 0.4, 5.6, 8.0)
 	bv = dir*launch + Vector3.UP*0.39
-	bspin = Vector3.UP.cross(dir)*0.24
+	bspin = BolaCampo.rolando(dir * launch, float(C["R"])) * 0.7 if kind == "futebol" else Vector3.UP.cross(dir) * 0.24
 	m.act(Plays.PASS_IN,0.26,0.48,null,0.35,1.55)
 	m.data.cool = 0.69
 	m.data.burst = 0.60
@@ -3047,6 +3469,10 @@ func _slide_hit(m: Mover, move: Dictionary, dt: float) -> void:
 	var toe := sliding_toe(m.p,axis,move.age,float(m.a.fitness().reach))
 	var prev: Vector3 = move.get("prev",toe)
 	move["prev"] = toe
+	if turf_scars != null and move.age >= 0.075:
+		if not move.has("scar"):
+			move["scar"] = turf_scars.begin(m.p, float(move.speed), rain)
+		turf_scars.extend_mark(int(move.scar), m.p)
 	if move.age<0.075 or move.age>0.49 or move.has("contact") or safe>0.0:
 		return
 	var rival := own
@@ -3113,6 +3539,8 @@ func _challenge(m: Mover, slide: bool, touched := true) -> void:
 		var frente := Vector3(sin(o.yaw), 0, cos(o.yaw))
 		if frente.dot((m.p - o.p).normalized()) < -0.35 and C["modo"] != "pe":
 			ch *= 0.6
+	if o == ctl and protege():
+		ch *= 0.55
 	var controlled := kind in ["futebol", "basquete", "3x3"]
 	if controlled and touched:
 		# O alcance já foi resolvido pela interseção. A qualidade do
@@ -3146,7 +3574,7 @@ func _challenge(m: Mover, slide: bool, touched := true) -> void:
 					normal = Vector3(sin(m.yaw),0,cos(m.yaw))
 				var boot := m.v + normal*3.2
 				bv = (boot + arrival.bounce(normal)*0.35).limit_length(11.0) + Vector3.UP*0.88
-				bspin = normal.cross(boot)*0.16
+				bspin = normal.cross(boot) * (0.5 / float(C["R"]))
 			elif controlled:
 				# Uma bola raspada conserva o embalo tangencial e fica viva.
 				var axis := (bp - m.p).slide(Vector3.UP).normalized()
@@ -3154,7 +3582,7 @@ func _challenge(m: Mover, slide: bool, touched := true) -> void:
 				var closing := maxf(0.0, (slap - arrival).dot(axis))
 				bv = (arrival * 0.68 + axis * closing * 0.94 + slap * 0.24).limit_length(10.0)
 				bv.y = 0.38 if kind == "futebol" else clampf(arrival.y * 0.55 - 1.5, -5.0, 2.0)
-				bspin = axis.cross(arrival - slap) * (0.12 if kind == "futebol" else 1.3)
+				bspin = axis.cross(arrival - slap) * (4.0 if kind == "futebol" else 1.3)
 				_stat("desvios", int(m.data.s))
 			else:
 				bv = Vector3(rng.randfn(0, 2.5), 1.5, rng.randfn(0, 2.5)) + (m.p - o.p).normalized() * 2.0
@@ -3175,7 +3603,7 @@ func _challenge(m: Mover, slide: bool, touched := true) -> void:
 func _recuo(tk: Mover, pos: Vector3, tipo: String) -> Vector3:
 	var g := goal_of(int(kick["s"])) if tipo != "escanteio" else goal_of(int(kick["s"])) * 0.86
 	var f := Vector3(g.x - pos.x, 0, g.z - pos.z).normalized()
-	var canhoto := 1.0 if tk.a.info.get("mao", "D") == "E" else -1.0
+	var canhoto := 1.0 if BallStyle.left(tk) else -1.0
 	return -f * 1.75 - Vector3(f.z, 0, -f.x) * canhoto * 0.75
 
 
@@ -3233,6 +3661,7 @@ func _clash(m: Mover, o: Mover, force: float, standing: bool) -> bool:
 ## Falta de m em o, com tiro livre ou pênalti e possível cartão.
 func _foul(m: Mover, o: Mover, hard: bool) -> void:
 	var s: int = o.data["s"]
+	var severity := Booking.severity(m, o)
 	var pos := o.p
 	var d := pos.distance_to(goal_of(s))
 	var pen_ok := false
@@ -3254,30 +3683,52 @@ func _foul(m: Mover, o: Mover, hard: bool) -> void:
 	o.data["stun"] = 0.8
 	m.data["stun"] = 0.8
 	note("falta de %d em %s" % [m.data["s"], pos])
-	if not pen_ok and Vantagem.segue(self, m, o, hard):
+	if not pen_ok and Vantagem.segue(self, m, o, hard, severity):
 		return
 	Sfx.play("apito")
 	var txt: String = {"futebol": "PÊNALTI!", "handebol": "TIRO DE 7 METROS", "polo": "PÊNALTI DE 5 METROS", "hoquei": "PÊNALTI!"}[kind] if pen_ok else "FALTA"
-	hud.pop(txt, Hud.GOLD if s == 0 else Hud.CORAL, Vector2(-1, -1), 1.3 if pen_ok else 1.0)
 	if pen_ok:
 		hype = 1.0
-	_cartao(m, hard)
+	_cartao(m, hard, severity)
+	if booking.is_empty() or not corte.covers_booking(self) or t - float(booking.at) > 0.01:
+		hud.pop(txt, Hud.GOLD if s == 0 else Hud.CORAL, Vector2(-1, -1), 1.3 if pen_ok else 1.0)
 	corte.falta = [m, o]
 	_restart(s, pos, "penalti" if pen_ok else "falta")
 
 
-## Sorteia o cartão da falta. O segundo amarelo tira o atleta do jogo.
-func _cartao(m: Mover, hard: bool) -> void:
-	if kind != "futebol" or rng.randf() >= float([[0.22, 0.65], [0.10, 0.45], [0.0, 0.30], [0.0, 0.0]][int(Save.opt("cartoes"))][1 if hard else 0]):
+func _show_booking() -> void:
+	if booking.is_empty():
 		return
+	if t - float(booking.at) > Booking.DURATION:
+		booking.clear()
+	elif juizes != null:
+		juizes.sinal("alto_d", Booking.DURATION)
+	elif not referee.is_empty():
+		PropsLutas.ref_sign(referee, "alto_d", Booking.DURATION)
+
+
+## Intensidade, posição de chegada e reincidência pesam na advertência.
+func _cartao(m: Mover, hard: bool, severity := 0.4) -> void:
+	if kind != "futebol" or m.data.has("fora"):
+		return
+	m.data["infractions"] = int(m.data.get("infractions", 0)) + 1
+	if rng.randf() >= Booking.probability(int(Save.opt("cartoes")), hard, severity, int(m.data.infractions)):
+		return
+	booking = {"at": t, "player": m, "red": m.data.has("amarelo"), "info": m.a.info}
+	_stat("amarelos", int(m.data.s))
 	var who_n := str(m.a.info.get("sobrenome", ""))
+	var title := "CARTÃO VERMELHO" if booking.red else "CARTÃO AMARELO"
+	var name_card := "%s · segundo amarelo" % who_n if booking.red else who_n
+	if corte.covers_booking(self):
+		Hud.speak(title + ". " + name_card)
+	else:
+		hud.say(title, name_card, Hud.CORAL if booking.red else Hud.GOLD, 2.2 if booking.red else 1.6)
 	if m.data.has("amarelo"):
+		_stat("vermelhos", int(m.data.s))
 		m.data["fora"] = true
-		hud.say("CARTÃO VERMELHO", "%s · segundo amarelo" % who_n, Hud.CORAL, 2.2)
 		_send_off(m)
 	else:
 		m.data["amarelo"] = true
-		hud.say("CARTÃO AMARELO", who_n, Hud.GOLD, 1.6)
 
 
 ## Finta com a bola: ginga de corpo ou troca de mão.
@@ -3289,15 +3740,16 @@ func _cut(m: Mover, stick: Vector3, fake := false) -> void:
 	var side := signf(stick.dot(r))
 	var hoop := kind != "futebol"
 	var retreat := stick.dot(f) < -0.54
-	var change_pace := retreat and not fake and m==ctl and not Ctl.bot_on and Ctl.held("r")
-	var special := not retreat and not fake and (Ctl.held("r") and m==ctl and not Ctl.bot_on or m!=ctl and skill(m)>0.71 and _pressure(m)>0.65)
+	var change_pace := retreat and not fake and m==ctl and not Ctl.bot_on and Ctl.jeito()
+	var special := not retreat and not fake and (Ctl.jeito() and m==ctl and not Ctl.bot_on or m!=ctl and skill(m)>0.71 and _pressure(m)>0.65)
 	if side == 0.0:
-		side = -signf(float(m.data.get("lado", 1.0))) if hoop else (1.0 if m.p.dot(r) < 0 else -1.0)
+		side = -signf(float(m.data.get("lado", 1.0))) if hoop else (-1.0 if BallStyle.left(m) else 1.0)
 	if ginga != null and not fake and not retreat and not special and m.v.length() < 1.9 and absf(stick.dot(r)) > 0.62 * stick.length():
 		DribleCampo.pisada(self, m, side)
 		return
 	var pedal := not hoop and not special and not fake and stick.dot(f) > 0.82 and m == ctl
 	var duration := (0.52 if retreat else (0.46 if fake else 0.40)) / float(m.a.fitness().agility)
+	duration *= BallStyle.cadence(m)
 	var axis := -f if retreat else (f * (0.32 if fake else 0.58) + r * side).normalized()
 	m.data["cut"] = {"axis": axis, "side": side, "f": f, "back": retreat, "fake": fake, "t": 0.0, "len": duration}
 	if pedal:
@@ -3424,7 +3876,7 @@ func _step_cut(dt: float) -> void:
 		weight = lerpf(0.09 if kind!="futebol" else 0.27,1.0,leave)
 		if u>0.48:
 			move["back"] = false
-	var speed := float(C["sprint"]) * (0.73 if move["back"] else 1.0) * (0.9 + 0.15 * action_skill(m, "conducao"))
+	var speed := float(C["sprint"]) * (0.73 if move["back"] else 1.0) * (0.9 + 0.15 * action_skill(m, "drible" if kind in ["basquete","3x3"] else "conducao"))
 	m.go(_keep_out(m, m.p + dir * 2.6), speed * lerpf(0.16,1.0,weight))
 	m.face = m.p + (move["f"] as Vector3).lerp(dir, 0.0 if move["back"] else weight*0.58) * 3.0
 	if kind == "futebol":
@@ -3446,29 +3898,50 @@ func _feint(m: Mover) -> void:
 # ------------------------------------------------------------------ inteligência
 
 func _ai_shape(dt: float) -> void:
+	var coordinated := kind == "futebol" and pitch == "campo" and st == "jogo" and fixo <= 0.0 and tat.plans.size() == 2 and own != null
+	if coordinated:
+		for plan in tat.plans:
+			plan.lines.read(self, dt, plan.press)
+			if plan.lines.reset_marking:
+				pairs_t = 0.0
 	pairs_t -= dt
 	if pairs_t <= 0.0:
 		pairs_t = 0.4
-		_assign(0)
-		_assign(1)
+		for team in 2:
+			if not coordinated or tat.plans[team].lines.presser != null:
+				_assign(team, tat.plans[team].lines if coordinated else null)
 	var os := int(own.data["s"]) if own != null else (int(rcv.data["s"]) if rcv != null else (int(kick["s"]) if st == "parada" else -1))
+	# A defesa acompanha a bola em trânsito. Só o recebedor conhece
+	# o destino pedido. Quem intercepta usa a previsão de _predict.
 	var hold := own.p if own != null else bp
 	var aberto := kind in ["futebol", "hoquei"] and pitch == "campo"      # campo grande: apoio, cobertura e ritmo
+	var livre := aberto or pitch in ["futsal", "areia"]                    # quem não tem a bola procura espaço para receber
+	# As duas equipes leem as mesmas posições deste quadro. A linha
+	# legal considera o penúltimo defensor, mesmo se o goleiro saiu.
+	var limit := INF
+	if coordinated and own != null and Impedimento.vale(self):
+		limit = float(Impedimento.linha(self, os)[0])
 	for s in 2:
-		var pb := prog(s, hold)
-		var att := os == s
 		line[s] = 1.0
 		for m: Mover in M[s]:
 			if not m.data["gk"] and not m.data.has("fora"):
 				line[s] = minf(line[s], prog(s, m.p))
+	if limit != INF:
+		line[1 - os] = 0.5 - limit / (2.0 * HL)
+	for s in 2:
+		var pb := prog(s, hold)
+		var att := os == s
+		var unit: FootballLines = tat.plans[s].lines if coordinated else null
 		var press_m: Mover = null
-		if not att and own != null:
+		if not att and unit != null:
+			press_m = unit.presser
+		elif not att and own != null:
 			press_m = _nearest(s, own.p, ctl if s == 0 else null)
-		var cobre: Mover = _nearest(s, hold, press_m) if aberto and press_m != null else null
+		var cobre: Mover = unit.cover if unit != null else (_nearest(s, hold, press_m) if livre and press_m != null else null)
 		if cobre == ctl and s == 0:
 			cobre = null
 		for m: Mover in M[s]:
-			if m.data["gk"] or m == own or (m == ctl and s == 0 and st == "jogo") or m.busy():
+			if m.data.has("fora") or m.data["gk"] or m == own or (m == ctl and s == 0 and st == "jogo") or m.busy():
 				continue
 			if float(m.data["stun"]) > 0.0:
 				m.go(m.p)
@@ -3476,6 +3949,8 @@ func _ai_shape(dt: float) -> void:
 			var cuts_lane: bool = kind == "futebol" and rcv != null and rcv.data.s != s and chase_time[s] < 1.15 and chase_time[s] + 0.075 < chase_time[1 - s]
 			if (own == null and st == "jogo" and chase[s] == m and (rcv == null or cuts_lane)) or rcv == m:
 				var interception: Vector3 = chase_p[s] if chase[s] == m else bp
+				if unit != null:
+					m.slide = false
 				if kind == "futebol" and rcv == m:
 					interception = receive_at
 				m.go(interception, _vai_buscar(m) if rcv == m and tat.serve() else float(C["sprint"]) * _pace(s))
@@ -3485,6 +3960,7 @@ func _ai_shape(dt: float) -> void:
 			var q := b
 			var ph := float(m.data["ph"]) + t * 0.5
 			var top := float(C["run"])
+			var margin := 0.0
 			if att or os < 0:
 				if not D.is_empty():
 					# ataque armado em volta da área; em contra-ataque todos sobem
@@ -3500,21 +3976,24 @@ func _ai_shape(dt: float) -> void:
 					q.y = clampf(b.y + (pb - 0.5) * 0.55, 0.06, 0.95)
 					if aberto and b.y < 0.35:
 						# a última linha sobe junto com a bola: o time joga em 40 a 45 metros, não no campo todo
-						q.y = clampf(maxf(q.y, pb - 0.32 + (b.y - 0.19) * 0.6), 0.10, 0.58)
+						q.y = clampf(maxf(q.y, pb - 0.27 + (b.y - 0.19) * 0.6), 0.10, 0.60)
 					elif aberto and b.y > 0.60:
 						# na saída de bola os atacantes encurtam para o passe, em vez de esperar a 50 m dele
-						q.y = minf(q.y, maxf(pb + 0.31 + (b.y - 0.76) * 0.5, 0.44))
+						q.y = minf(q.y, maxf(pb + 0.25 + (b.y - 0.76) * 0.5, 0.42))
 					q.x = b.x * 0.92 + (hold.x / HW * (1.0 if s == 0 else -1.0)) * 0.12
 					q += Vector2(sin(ph) * 0.06, cos(ph * 1.3) * 0.03)
 					if pitch == "campo" and kind == "futebol" and own != null:
 						q = _sobe_ataque(m, s, q, pb, dt)
-					if b.y > 0.45 and float(m.data["run"]) <= 0.0 and rng.randf() < dt * (0.22 if not tat.serve() else (0.035 if tat.modo == "arma" else 0.10)):
+					if tat.plans.is_empty() and b.y > 0.45 and float(m.data["run"]) <= 0.0 and rng.randf() < dt * (0.22 if not tat.serve() else (0.035 if tat.modo == "arma" else 0.10)):
 						m.data["run"] = 1.9
 					if float(m.data["run"]) > 0.0:
 						q.y += 0.16
 						top = float(C["sprint"])
 					# impedimento: ninguém passa da última linha antes da bola
-					if kind == "futebol" and pitch=="campo":
+					if unit != null and limit != INF:
+						margin = 0.28 + 0.55 * clampf(action_skill(m, "visao"), 0.0, 1.0)
+						q.y = minf(q.y, 1.0 - float(line[1 - s]) - margin / (2.0 * HL))
+					elif kind == "futebol" and pitch == "campo" and tat.plans.is_empty():
 						# quem lê bem o jogo fica um passo atrás; quem lê mal joga em cima dela
 						var folga := lerpf(0.002, -0.009, clampf(action_skill(m, "visao"), 0.0, 1.0))
 						q.y = minf(q.y, maxf(1.0 - float(line[1 - s]) + folga, pb + 0.01))
@@ -3527,12 +4006,17 @@ func _ai_shape(dt: float) -> void:
 				else:
 					q.y = b.y * (0.42 + 0.62 * pb)
 					q.x = b.x * 0.72 + hold.x / HW * (1.0 if s == 0 else -1.0) * 0.30
+					if kind == "futebol" and pitch == "campo":
+						q = tat.defensive_shape(m, q, pb)
 			# Mantém a linha de impedimento e as áreas proibidas intactas.
 			if att and ev["script"] == "team":
 				q.x *= 1.0 + 0.27 * side_plan(s)
 			var to := W(s, q)
-			if aberto and att and own != null and float(m.data["run"]) <= 0.0:
+			if unit != null and att:
+				to = unit.attack(self, m, to, pb)
+			if livre and att and own != null and float(m.data["run"]) <= 0.0:
 				to = _desmarque(m, s, to, dt)
+			var manual_press := false
 			if not att and os >= 0:
 				if m == press_m:
 					var g := goal_of(1 - s)
@@ -3544,7 +4028,8 @@ func _ai_shape(dt: float) -> void:
 						if pb < float(tat.defesa()["sobe"]):
 							cerca = -1.0           # defesa armada: ninguém sai atrás do portador longe da área
 					to = hold + gd * cerca if cerca > 0.0 else to
-					if kind=="futebol" and s==0 and not Ctl.bot_on and Ctl.held("y") and Ctl.held("r") and stam>0.10 and own!=null:
+					if kind=="futebol" and s==0 and not Ctl.bot_on and Ctl.held("m") and stam>0.10 and own!=null:
+						manual_press = true
 						var lane := Vector3.UP.cross(gd)*signf((m.p-hold).dot(Vector3.UP.cross(gd)))
 						to = hold + own.v*0.13 + lane*0.54 + gd*0.25
 						stam = maxf(0.0,stam-0.17*dt)
@@ -3564,12 +4049,17 @@ func _ai_shape(dt: float) -> void:
 							# a um passe da bola nega a linha; a dois, afunda no garrafão para ajudar
 							folga = lerpf(1.1, 3.0, smoothstep(5.0, 10.5, o.dist(hold)))
 						to = to.lerp(o.p + (g - o.p).normalized() * folga, near * float(C["defesa"]))
-					if aberto and m == cobre:
+						if livre:
+							to = _fecha_linha(m, o, to, hold)
+					if aberto and m == cobre and unit == null:
 						# cobertura: o segundo homem fecha o caminho do gol atrás de quem dá o bote
 						var g2 := goal_of(1 - s)
-						to = hold + (g2 - hold).normalized() * 5.2
+						to = hold + (g2 - hold).normalized() * (5.2 if aberto else 3.4)
 						top = maxf(top, float(C["sprint"]) * 0.90) if tat.modo == "contra" else float(C["run"]) * 0.95
-			if att and kind == "futebol" and pitch == "campo" and float(m.data.get("rompe", 0.0)) > 0.0:
+				if unit != null and not manual_press:
+					to = unit.defend(self, m, to, hold, pb)
+			var breaking := att and kind == "futebol" and pitch == "campo" and float(m.data.get("rompe", 0.0)) > 0.0
+			if breaking:
 				to = _rompe(m, s, dt)
 				top = float(C["sprint"]) * 1.04
 			elif tat.serve():
@@ -3577,43 +4067,130 @@ func _ai_shape(dt: float) -> void:
 					top = _ritmo(m, to, hold, top, att)
 			elif m.dist(to) > 5.0:
 				top = maxf(top, float(C["sprint"]) * 0.92)
+			if unit != null and not manual_press:
+				to = unit.steer(m, to, dt)
+				top = unit.tempo(self, m, to, top, dt)
 			to = _keep_out(m, to)
 			to.x = clampf(to.x, -HW + 0.6, HW - 0.6)
 			to.z = clampf(to.z, -HL + 0.6, HL - 0.6)
-			m.go(to, top)
+			var destination := to if self is Basket else _contorna(m, to, dt)
+			if unit != null:
+				# Um desvio para evitar contato também respeita as linhas.
+				# A corrida cronometrada pode passar cedo e ser flagrada.
+				if att and not breaking and limit != INF:
+					destination.z = dz(s) * minf(destination.z * dz(s), limit - margin)
+				destination.x = clampf(destination.x, -HW + 0.6, HW - 0.6)
+				destination.z = clampf(destination.z, -HL + 0.6, HL - 0.6)
+			m.go(destination, top)
 			m.face = hold
 			if tat.serve() and not self is Basket:
 				# defensor perto da bola anda de lado e de costas, sem perder o lance de vista
 				m.slide = not att and os >= 0 and m.dist(hold) < HL * 0.32
 
 
+## Quem corre enxerga quem está no caminho e passa ao lado, em vez de trombar e deixar o empurra-empurra separar os dois.
+## Olha o lugar onde cada um vai estar quando os dois se cruzarem, dez vezes por segundo, e guarda o desvio entre uma olhada e outra.
+func _contorna(m: Mover, to: Vector3, dt: float) -> Vector3:
+	if kind == "polo" or m.v.length() < 1.6:
+		m.data.erase("desvio")
+		return to
+	var falta := float(m.data.get("desvio_t", 0.0)) - dt
+	if falta <= 0.0:
+		falta = 0.10 + 0.002 * float(int(m.data["i"]))
+		var melhor := 0.0
+		var sp := m.v.length()
+		var f := m.v / sp
+		var r := Vector3(-f.z, 0, f.x)
+		for o: Mover in all:
+			# quem vai ao homem da bola quer encostar nele: não desvia
+			if o == m or o.air() or o.data.has("fora") or o == own and int(o.data["s"]) != int(m.data["s"]):
+				continue
+			var rel := (o.p - m.p).slide(Vector3.UP)
+			if rel.length_squared() > 30.0 or rel.dot(f) <= 0.0:
+				continue
+			var vr := o.v - m.v
+			var fecha := -rel.dot(vr) / maxf(rel.length(), 0.1)
+			if fecha < 0.8:
+				continue
+			var quando := clampf(-rel.dot(vr) / maxf(vr.length_squared(), 0.1), 0.0, 1.1)
+			if quando >= 1.1:
+				continue
+			var passa := rel + vr * quando
+			var folga := 1.05 - passa.length()
+			if folga <= 0.0:
+				continue
+			var lado := passa.dot(r)
+			# de frente um para o outro, os dois saem pela própria direita
+			var sinal := -signf(lado) if absf(lado) > 0.12 else 1.0
+			melhor += sinal * folga * (1.0 - quando * 0.6) * 1.5
+		m.data["desvio"] = clampf(melhor, -1.1, 1.1)
+	m.data["desvio_t"] = falta
+	var d := float(m.data.get("desvio", 0.0))
+	if absf(d) < 0.05:
+		return to
+	var rumo := (to - m.p).slide(Vector3.UP)
+	if rumo.length() < 1.2:
+		return to
+	var n := rumo.normalized()
+	return m.p + (n + Vector3(-n.z, 0, n.x) * d).normalized() * rumo.length()
+
+
+## O marcador que não está no homem da bola se põe entre ela e quem ele vigia: perto do passe, corta a linha; longe, só
+## acompanha. Continua do lado do gol, para o atacante não receber nas costas dele.
+func _fecha_linha(m: Mover, o: Mover, to: Vector3, hold: Vector3) -> Vector3:
+	var d := o.dist(hold)
+	if own == null or d < 3.0 or d > HL * 0.55:
+		return to
+	var u := clampf(1.0 - 2.4 / d, 0.55, 0.88)
+	var linha := hold.lerp(o.p + o.v * 0.25, u)
+	var peso := 0.34 * action_skill(m, "desarme") * (1.0 - smoothstep(HL * 0.30, HL * 0.55, d))
+	if to.distance_to(linha) > HL * 0.20:
+		return to
+	return to.lerp(linha, peso)
+
+
 ## Ataque à profundidade: com o portador livre e de frente, um atacante parte entre dois zagueiros antes do passe. Quem
 ## sai cedo demais fica impedido, e quem demora a passar também o deixa lá.
 func _pede_na_frente(s: int, dt: float) -> void:
 	_rompe_t -= dt
-	if _rompe_t > 0.0 or own == null or int(own.data["s"]) != s or fixo > 0.0 or own_t < 0.25:
+	if _rompe_t > 0.0 or own == null or int(own.data["s"]) != s or fixo > 0.0 or own_t < 0.25 or own.busy() or own.data.gk:
 		return
 	_rompe_t = 0.42
 	var pb := prog(s, own.p)
 	if pb < 0.34 or pb > 0.84 or _pressure(own) > 0.62:
 		return
-	var L := Impedimento.linha(self, s)
+	var passer := Vector3(sin(own.yaw), 0, cos(own.yaw))
+	if passer.z * dz(s) < -0.18:
+		return
+	var L := Impedimento.linha(self, s) if Impedimento.vale(self) else []
 	var melhor: Mover = null
-	var nota := 0.0
+	var nota := 1.01
+	var gap_x := 0.0
 	for m: Mover in M[s]:
-		if m == own or m == ctl or m.busy() or (m.data["base"] as Vector2).y < 0.55 or float(m.data.get("rompe", 0.0)) > 0.0 or float(m.data["stun"]) > 0.0:
+		if m == own or m == ctl or m.data.has("fora") or m.busy() or (m.data["base"] as Vector2).y < 0.55 or float(m.data["stun"]) > 0.0:
 			continue
-		var x := Impedimento.margem(self, m, L)
+		if float(m.data.get("rompe", 0.0)) > 0.15:
+			return # preserva a segunda opção curta enquanto um ataca a última linha
+		var x := Impedimento.margem(self, m, L) if not L.is_empty() else -3.0
 		var d := own.dist(m.p)
-		if x > 0.1 or x < -9.0 or d < 8.0 or d > 34.0:
+		if x > 0.0 or x < -10.0 or d < 8.0 or d > 34.0 or m.v.z * dz(s) < -2.0:
 			continue
-		var n := 1.0 - absf(d - 18.0) / 26.0 + action_skill(m, "visao") * 0.4 + rng.randf() * 0.7 + minf(_lane(own, m.p + Vector3(0, 0, dz(s) * 8.0)), 2.5) * 0.25
+		var gap := _brecha(m, s)
+		var destination := Vector3(lerpf(m.p.x, gap, 0.42), 0, m.p.z + dz(s) * 6.5)
+		var lane := _lane(own, destination)
+		var facing := passer.dot(own.p.direction_to(destination))
+		if lane < 0.95 or facing < 0.15 or x + maxf(0.0, m.v.z * dz(s)) * 0.18 > 0.20:
+			continue
+		var n := 0.45 - absf(d - 18.0) / 43.0 + action_skill(m, "visao") * 0.40
+		n += smoothstep(0.95, 3.3, lane) * 0.42 + facing * 0.33 + float(m.data.get("gas", 1.0)) * 0.17
 		if n > nota:
 			nota = n
 			melhor = m
-	if melhor != null and rng.randf() < 0.50:
-		melhor.data["rompe"] = rng.randf_range(1.0, 1.55)
-		melhor.data["rompe_x"] = _brecha(melhor, s)
+			gap_x = gap
+	if melhor != null:
+		melhor.data["rompe"] = lerpf(0.96, 1.52, clampf(nota - 0.83, 0.0, 1.0))
+		melhor.data["rompe_x"] = gap_x
+		melhor.data["run"] = float(melhor.data.rompe)
 		_stat("rupturas", s)
 
 
@@ -3640,8 +4217,10 @@ func _brecha(m: Mover, s: int) -> float:
 func _rompe(m: Mover, s: int, dt: float) -> Vector3:
 	var falta := float(m.data["rompe"]) - dt
 	m.data["rompe"] = falta
-	if Impedimento.margem(self, m) > 2.6 and rcv != m:
-		m.data["rompe"] = 0.0          # passou da linha e a bola não veio: volta
+	if own != null and rcv != m and Impedimento.vale(self) and Impedimento.margem(self, m) > 1.65:
+		m.data["rompe"] = 0.0
+		m.data["run"] = 0.0
+		return Vector3(m.p.x, 0, dz(s) * (float(Impedimento.linha(self, s)[0]) - 0.95))
 	m.data["run"] = maxf(float(m.data["run"]), 0.35)
 	return Vector3(lerpf(m.p.x, float(m.data["rompe_x"]), 0.5), 0, m.p.z + dz(s) * 9.0)
 
@@ -3652,8 +4231,8 @@ func _sobe_ataque(m: Mover, s: int, q: Vector2, pb: float, dt: float) -> Vector2
 	var b: Vector2 = m.data["base"]
 	var vira := 1.0 if s == 0 else -1.0
 	var bx := own.p.x / HW * vira              # lado da bola visto por quem ataca
-	if b.y < 0.35 and absf(b.x) > 0.6 and signf(b.x) == signf(bx) and pb > 0.48 and pb < 0.86 and absf(bx) > 0.22 and absf(bx) < 0.80:
-		if float(m.data["run"]) <= 0.0 and rng.randf() < dt * 0.16:
+	if b.y < 0.35 and absf(b.x) > 0.6 and signf(b.x) == signf(bx) and pb > 0.48 and pb < 0.86 and absf(bx) > 0.22:
+		if tat.plans.is_empty() and float(m.data["run"]) <= 0.0 and rng.randf() < dt * 0.16:
 			m.data["run"] = 3.2
 		if float(m.data["run"]) > 0.0:
 			return Vector2(signf(b.x) * 0.88, clampf(pb + 0.02, 0.0, 0.93))
@@ -3677,35 +4256,36 @@ func _desmarque(m: Mover, s: int, base: Vector3, dt: float) -> Vector3:
 		m.data["des_t"] = falta
 		return base + (m.data["des"] as Vector3)
 	m.data["des_t"] = 0.46 + 0.05 * float(int(m.data["i"]) % 5)
+	var e := clampf(HL / 52.5, 0.50, 1.0)         # na quadra e na areia tudo é mais perto
 	var od := own.p.distance_to(base)
-	if od > 38.0:
+	if od > 38.0 * e:
 		m.data["des"] = Vector3.ZERO
 		return base
 	var frente := Vector3(0, 0, dz(s))
 	var melhor := Vector3.ZERO
 	var nota := -1e9
-	var pontos: Array[Vector3] = [Vector3.ZERO, Vector3(4.5, 0, 0), Vector3(-4.5, 0, 0), frente * 5.0, -frente * 4.0, Vector3(4.0, 0, 0) + frente * 4.0, Vector3(-4.0, 0, 0) + frente * 4.0]
-	if od < 17.0:
+	var pontos: Array[Vector3] = [Vector3.ZERO, Vector3(4.5, 0, 0) * e, Vector3(-4.5, 0, 0) * e, frente * 5.0 * e, -frente * 4.0 * e, (Vector3(4.0, 0, 0) + frente * 4.0) * e, (Vector3(-4.0, 0, 0) + frente * 4.0) * e]
+	if od < 17.0 * e:
 		# apoio curto: vem ao encontro, de lado para o portador
 		var lado := (base - own.p)
 		lado.y = 0.0
-		pontos.append(own.p + lado.normalized() * 9.0 - base)
+		pontos.append(own.p + lado.normalized() * 9.0 * e - base)
 	var antes: Vector3 = m.data.get("des", Vector3.ZERO)
 	for d: Vector3 in pontos:
 		var c := base + d
 		if absf(c.x) > HW - 1.2 or absf(c.z) > HL - 1.0:
 			continue
-		if kind == "futebol" and prog(s, c) > maxf(1.0 - float(line[1 - s]) + 0.005, prog(s, own.p) + 0.02):
+		if Impedimento.vale(self) and prog(s, c) > maxf(1.0 - float(line[1 - s]) + 0.005, prog(s, own.p) + 0.02):
 			continue           # impedido não serve
-		var livre := 7.0
+		var livre := 7.0 * e
 		for o: Mover in M[1 - s]:
-			if not o.data["gk"]:
+			if not o.data["gk"] and (kind != "futebol" or pitch != "campo" or not o.data.has("fora")):
 				livre = minf(livre, o.dist(c))
-		var n := livre * 0.16 + minf(_lane(own, c), 3.2) * 0.34 + (prog(s, c) - prog(s, base)) * 2.4 - d.length() * 0.045
-		n -= 0.25 * smoothstep(1.5, 5.0, (d - antes).length())        # não muda de ideia por pouco
+		var n := livre / e * 0.16 + minf(_lane(own, c), 3.2) * 0.34 + (prog(s, c) - prog(s, base)) * 2.4 - d.length() / e * 0.045
+		n -= 0.25 * smoothstep(1.5 * e, 5.0 * e, (d - antes).length())        # não muda de ideia por pouco
 		for o: Mover in M[s]:
-			if o != m and o != own and not o.data["gk"] and o.dist(c) < 7.0:
-				n -= 0.5 * (1.0 - o.dist(c) / 7.0)
+			if o != m and o != own and not o.data["gk"] and o.dist(c) < 7.0 * e and (kind != "futebol" or pitch != "campo" or not o.data.has("fora")):
+				n -= 0.5 * (1.0 - o.dist(c) / (7.0 * e))
 		if n > nota:
 			nota = n
 			melhor = d
@@ -3739,12 +4319,17 @@ func _ritmo(m: Mover, to: Vector3, hold: Vector3, top: float, att: bool) -> floa
 	return maxf(livre, top) if top > run + 0.1 else livre
 
 
-## Quem vai receber só dispara se o passe saiu longe ou se há marcador perto; senão vem ao encontro no trote.
+## Uma enfiada reta pode cair longe mesmo com distância lateral zero.
+## Mantém a arrancada até o alvo e reduz o ritmo ao chegar perto.
 func _vai_buscar(m: Mover) -> float:
 	var d := Vector2(bv.x, bv.z)
 	var r := Vector2(m.p.x - bp.x, m.p.z - bp.z)
 	var fora := absf(r.x * d.y - r.y * d.x) / maxf(d.length(), 0.5)      # distância até a linha do passe
-	return lerpf(float(C["run"]) * 0.62, float(C["sprint"]), clampf(maxf(_pressure(m), smoothstep(1.2, 4.0, fora)), 0.0, 1.0)) * _pace(int(m.data["s"]))
+	var urgency := maxf(_pressure(m), smoothstep(1.2, 4.0, fora))
+	if kind == "futebol" and pitch == "campo" and rcv == m and float(m.data.get("run", 0.0)) > 0.0:
+		var lead := Vector2(receive_at.x - m.p.x, receive_at.z - m.p.z).dot(d.normalized())
+		urgency = maxf(urgency, smoothstep(0.35, 1.8, lead))
+	return lerpf(float(C.run) * 0.62, float(C.sprint), urgency) * _pace(int(m.data.s))
 
 
 ## O rival nunca corre mais do que o corpo dele permite. No fácil ele demora a embalar; no difícil sai junto com você.
@@ -3768,17 +4353,20 @@ func _keep_out(m: Mover, to: Vector3) -> Vector3:
 
 
 ## Divide a marcação: cada atacante perigoso fica com um defensor só, sem dois no mesmo.
-func _assign(s: int) -> void:
+func _assign(s: int, unit: FootballLines = null) -> void:
 	var os := 1 - s
 	var atk: Array = []
 	for o: Mover in M[os]:
-		if not o.data["gk"] and o != own and not o.data.has("fora"):
+		if not o.data["gk"] and o != own and not o.data.has("fora") and (unit == null or o != rcv):
 			atk.append([prog(os, o.p) - absf(o.p.x) / HW * 0.12, o])
 	atk.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	var press_m := _nearest(s, own.p) if own != null and own.data["s"] == os else null
+	var press_m := unit.presser if unit != null else (_nearest(s, own.p) if own != null and own.data["s"] == os else null)
 	var free: Array = []
 	for m: Mover in M[s]:
 		pairs.erase(m)
+		if unit != null and (m == press_m or m == unit.cover or m == ctl or float(m.data.stun) > 0.0):
+			pairs[m] = null
+			continue
 		if not m.data["gk"] and m != press_m and not m.data.has("fora"):
 			free.append(m)
 	for q: Array in atk:
@@ -3787,6 +4375,12 @@ func _assign(s: int) -> void:
 		var bd := 1e9
 		for m: Mover in free:
 			var d := m.dist(o.p)
+			if unit != null:
+				# Dá prioridade a quem intercepta o caminho para a meta
+				# sem atravessar a linha inteira de marcação.
+				var target := o.p + o.v * 0.28 + o.p.direction_to(goal_of(os)) * 1.6
+				var zone := absf((m.data.base as Vector2).x * HW * -dz(s) - target.x)
+				d = m.dist(target) + 0.17 * zone
 			if d < bd:
 				bd = d
 				b = m
@@ -3803,13 +4397,13 @@ func _assign(s: int) -> void:
 func _mark(m: Mover) -> Mover:
 	if pairs.has(m):
 		var o: Mover = pairs[m]
-		if o != null and o != own and o.dist(m.p) < HL * 0.6:
+		if o != null and o != own and not o.data.has("fora") and o.dist(m.p) < HL * 0.6:
 			return o
 		return null
 	var b: Mover = null
 	var bd := HL * 0.45
 	for o: Mover in M[1 - int(m.data["s"])]:
-		if o.data["gk"] or o == own:
+		if o.data["gk"] or o == own or o.data.has("fora"):
 			continue
 		var d := o.dist(m.p) + absf(float(int(o.data["i"]) - int(m.data["i"]))) * 0.05
 		if d < bd:
@@ -3870,6 +4464,20 @@ func _ai_owner(dt: float) -> void:
 		m.go(m.p)
 		if own_t > 1.1:
 			var o := _option(m)
+			if kind == "futebol" and (o[0] == null or _pressure(o[0]) > 0.30 or _lane(m, (o[0] as Mover).p) < 1.7 or _pressure(m) > 0.55):
+				# saída curta marcada: não entrega a bola na porta do gol, manda longa para quem tem mais espaço
+				var longe: Mover = null
+				var nota := -1e9
+				for c: Mover in M[s]:
+					if c == m or c.data.has("fora") or m.dist(c.p) < HL * 0.5:
+						continue
+					var n := -_pressure(c) * 2.0 - absf(m.dist(c.p) - HL * 0.85) / HL - absf(c.p.x) / HW * 0.3
+					if n > nota:
+						nota = n
+						longe = c
+				if longe != null:
+					_pass(m, longe, true)
+					return
 			if o[0] != null:
 				_pass(m, o[0], m.dist((o[0] as Mover).p) > HL * 0.55)
 		return
@@ -3898,11 +4506,10 @@ func _ai_owner(dt: float) -> void:
 		if o[0] != null and rng.randf() < want and (float(o[1]) > 1.4 or pr > 0.7):
 			_pass(m, o[0], _lane(m, (o[0] as Mover).p) < 1.0 and rng.randf() < 0.6)
 			return
-		if pr > 0.6 and rng.randf() < drib * action_skill(m, "conducao"):
+		if pr > 0.6 and rng.randf() < drib * action_skill(m, "drible" if kind in ["basquete","3x3"] else "conducao"):
 			if kind in ["futebol", "basquete", "3x3"] and float(m.data["cool"]) <= 0.0:
 				var axis := (g - m.p).normalized().cross(Vector3.UP)
-				if _lane(m, m.p + axis*3.0) < _lane(m, m.p - axis*3.0):
-					axis = -axis
+				axis *= BallStyle.cut_side(m, _lane(m, m.p + axis*3.0), _lane(m, m.p - axis*3.0), kind != "futebol")
 				if absf(m.p.x+axis.x*2.7)>HW-0.6:
 					axis = -axis
 				_cut(m, axis)
@@ -3930,6 +4537,7 @@ func _ai_owner(dt: float) -> void:
 
 ## O robô executa o que a Tatica decidiu: finaliza, passa, dribla ou leva a bola.
 func _com_a_bola(m: Mover, s: int, g: Vector3, dt: float) -> void:
+	_ve_o_bote(m, s)
 	if float(m.data["dec"]) <= 0.0:
 		m.data["dec"] = rng.randf_range(0.26, 0.46)
 		m.data["desv"] = rng.randf_range(-1, 1)
@@ -3946,8 +4554,7 @@ func _com_a_bola(m: Mover, s: int, g: Vector3, dt: float) -> void:
 			"finta":
 				if kind in ["futebol", "basquete", "3x3"] and float(m.data["cool"]) <= 0.0:
 					var axis := (g - m.p).normalized().cross(Vector3.UP)
-					if _lane(m, m.p + axis*3.0) < _lane(m, m.p - axis*3.0):
-						axis = -axis
+					axis *= BallStyle.cut_side(m, _lane(m, m.p + axis*3.0), _lane(m, m.p - axis*3.0), kind != "futebol")
 					if absf(m.p.x+axis.x*2.7)>HW-0.6:
 						axis = -axis
 					if kind == "futebol" and m != ctl and rng.randf() < 0.30 * smoothstep(0.55, 0.95, action_skill(m, "conducao")):
@@ -3970,6 +4577,23 @@ func _com_a_bola(m: Mover, s: int, g: Vector3, dt: float) -> void:
 	var vel := float(C["sprint"]) * 1.1 if float(m.data["burst"]) > 0.0 else float(r[1])
 	m.go(to, vel * (0.97 if s == 0 else _pace(s)))
 	m.face = g if tat.modo != "arma" else m.p + ((g - m.p).normalized() + (to - m.p).normalized() * 0.5) * 4.0
+
+
+## Quem tem boa leitura percebe o marcador partindo e resolve antes de ele chegar: solta a bola ou sai de lado. A reação leva o
+## tempo de uma pessoa, e quem lê pior às vezes nem vê.
+func _ve_o_bote(m: Mover, s: int) -> void:
+	var vem := false
+	for o: Mover in M[1 - s]:
+		if float(o.data.get("bote", 0.0)) > 0.0 and o.dist(m.p) < 2.8 and float(o.data["stun"]) <= 0.0:
+			vem = true
+			break
+	if not vem:
+		m.data.erase("viu_bote")
+	elif not m.data.has("viu_bote"):
+		m.data["viu_bote"] = true
+		if rng.randf() < 0.30 + 0.55 * action_skill(m, "visao"):
+			m.data["dec"] = minf(float(m.data["dec"]), 0.12)
+			m.data["solta"] = 0.0
 
 
 ## Robô na bola parada.
@@ -4004,6 +4628,8 @@ func _cross_to(s: int) -> Mover:
 		var space := 1.0-_pressure(o)
 		var center := absf(o.p.x+o.v.x*0.40)
 		var value := 1.6*space+2.1*(height-1.78)-0.12*center-absf(o.dist(goal_of(s))-6.0)*0.07
+		if kind == "futebol":
+			value += 0.78 * action_skill(o, "cabeceio")
 		if value>high:
 			best = o
 			high = value
@@ -4059,6 +4685,8 @@ func _press(_dt: float) -> void:
 	for m: Mover in M[1 - int(own.data["s"])]:
 		if own == null or own.data["s"] == m.data["s"]:
 			return
+		if kind == "futebol" and pitch == "campo" and (m.data.has("fora") or m.busy()):
+			continue
 		if m == ctl or m.data["gk"] or float(m.data["cool"]) > 0.0 or float(m.data["stun"]) > 0.0:
 			continue
 		if kind=="futebol" and pitch=="campo" and not m.busy() and m.v.length()>3.3 and m.dist(bp)<2.25 and m.dist(bp)>1.30:
@@ -4081,6 +4709,49 @@ func _press(_dt: float) -> void:
 
 # ------------------------------------------------------------------ corpos, bola e tacos
 
+## Para onde o atleta olha. Quem conduz ergue a cabeça para procurar o passe e só baixa os olhos perto do toque;
+## quem está sem a bola acompanha a jogada e, de tempos em tempos, confere por cima do ombro quem está por perto.
+func _olhar(m: Mover) -> Vector3:
+	var na_bola := bp + Vector3(0, 0.1, 0)
+	if st != "jogo" or kind == "polo" or bool(m.data.get("gk", false)):
+		return na_bola
+	var i := int(m.a.info.get("semente", m.data.get("i", 0))) % 97
+	var ritmo := fposmod(t * (0.92 + 0.0016 * i) + i * 0.37, 4.6)
+	if m == own:
+		# Acompanha o domínio e a bola que escapou. Entre dois toques,
+		# atletas com visão de jogo identificam o alvo mais cedo.
+		var vision := clampf(action_skill(m, "visao"), 0.0, 1.0)
+		var touch := float(m.data.get("leva", {}).get("marca", -1.0))
+		if own_t < lerpf(0.34, 0.14, vision) or m.busy() or m.dist(bp) > 1.12:
+			return na_bola
+		if ritmo < lerpf(1.60, 0.72, vision) or touch >= 0.0 and vision < 0.58:
+			return na_bola
+		for o: Mover in M[1 - int(m.data["s"])]:
+			if not o.data.has("fora") and o.dist(m.p) < 1.7:
+				return na_bola if ritmo < 3.7 or touch >= 0.0 else o.p + Vector3.UP * 1.22
+		var frente := Basis(Vector3.UP, m.yaw) * Vector3.BACK
+		var alvo := m.p + frente * 14.0
+		var melhor := 0.35
+		for c: Mover in M[int(m.data["s"])]:
+			if c.data.has("fora"):
+				continue
+			var d := c.p + c.v * (0.25 * vision) - m.p
+			var k := d.normalized().dot(frente) - absf(d.length() - minf(14.0, HL * 0.5)) * 0.02
+			if c != m and k > melhor:
+				melhor = k
+				alvo = m.p + d
+		return alvo + Vector3(0, 1.45, 0)
+	if ritmo > 0.55 or m.dist(bp) < 7.0 or bp.y > 1.2 and m.dist(bp) < 16.0:
+		return na_bola
+	if m == rcv:
+		return na_bola
+	var perto: Mover = null
+	for o: Mover in M[1 - int(m.data["s"])]:
+		if not o.data.has("fora") and (perto == null or o.dist(m.p) < perto.dist(m.p)):
+			perto = o
+	return perto.p + Vector3(0, 1.4, 0) if perto != null and perto.dist(m.p) < 14.0 else na_bola
+
+
 func _step_one(m: Mover, dt: float) -> void:
 	if kind == "polo":
 		_swimmer(m, dt)
@@ -4089,7 +4760,7 @@ func _step_one(m: Mover, dt: float) -> void:
 		var k := _keep_out(m, m.p)
 		if float(C["area"]) > 0.0 and k.distance_to(m.p) > 0.02 and not m.data["gk"]:
 			m.p = m.p.move_toward(Vector3(k.x, m.p.y, k.z), dt * 7.0)
-	m.watch = bp + Vector3(0, 0.1, 0)        # os olhos seguem a bola
+	m.watch = _olhar(m)
 	var acceleration := m.acc
 	if m == ctl and tat.serve() and kind != "polo":
 		m.acc *= 1.22                     # quem está na mão da pessoa responde um pouco mais vivo
@@ -4115,7 +4786,11 @@ func _step_one(m: Mover, dt: float) -> void:
 			var cabe := sqrt(2.0 * 7.5 * maxf(0.0, HW - 0.45 - absf(m.p.x)))
 			if fora > cabe:
 				m.v.x = signf(m.p.x) * move_toward(fora, cabe, 26.0 * dt)
+	var busca: Array = Conducao.corpo(self, m, dt) if own == m and Conducao.vale(self, m) else []
 	m.step(dt, draw_anim)
+	if not busca.is_empty():
+		m.goal = busca[0]
+		m.top = busca[1]
 	m.acc = acceleration
 	if m.data.has("deslize"):
 		_slide_hit(m,m.data.deslize,dt)
@@ -4151,35 +4826,6 @@ func _carried_line(m: Mover, from: Vector3) -> void:
 		_end_line(from)
 
 
-func _coast(m: Mover, dt: float) -> void:
-	var state: Dictionary = m.data.coast
-	var next := FootballTouch.coast(state, turf_drag, dt)
-	next.y = float(C.R)
-	var delta := (next - m.p).slide(Vector3.UP)
-	# O pé de apoio pode deter a bola antes da passada se o atleta a alcançou.
-	if delta.length() < 0.23 or delta.dot(m.v) < 0.0 and delta.length() < 0.43:
-		m.data.erase("coast")
-		return
-	var leg := float(m.a.fitness().reach)
-	var missed_step := float(state.age) > float(state.period) + 0.08 and delta.length() > 0.83 * leg
-	if missed_step or FootballTouch.out_of_reach(state, m.p, m.v, leg):
-		bp = next
-		bv = state.velocity
-		bspin = Vector3.UP.cross(bv) * 0.035
-		_let_go(m)
-		lock = 0.09
-		m.data.erase("coast")
-		_stat("escapadas", int(m.data.s))
-		return
-	var phase := float(state.age) / float(state.period)
-	# A aproximação para o toque seguinte só corrige a bola ao alcance do pé.
-	var gather := smoothstep(0.57, 0.96, phase) * (1.0 - smoothstep(0.64, 0.95, delta.length()))
-	bp = next.move_toward(bp, gather * minf(0.29, 1.8 * float(state.age)))
-	m.data["gap"] = maxf(0.20, m.dist(bp))
-	if phase >= 1.0 and delta.length() <= 0.83 * leg:
-		m.data.erase("coast")
-
-
 func _place_ball(dt: float) -> void:
 	var from := bp
 	if own != null:
@@ -4188,6 +4834,11 @@ func _place_ball(dt: float) -> void:
 		var r := Vector3(-f.z, 0, f.x)
 		var sp := m.v.length()
 		var to := bp
+		if Conducao.vale(self, m):
+			_leva(m, from, dt)
+			_mostra_bola(dt)
+			return
+		m.data.erase("leva")
 		match str(C["modo"]):
 			"pe":
 				if pend.get("tipo") == "cabeca" and m.data.has("header_from"):
@@ -4197,7 +4848,10 @@ func _place_ball(dt: float) -> void:
 					bp = LanceAlto.passo(self, m, dt)
 					to = bp
 				elif pend.get("m") == m and pend.has("bola"):
+					m.data.erase("mata")
 					bp = PeNaBola.rola(pend)
+					to = bp
+				elif m.data.has("mata") and pend.is_empty() and not m.data.has("cut") and not m.data.get("caught", false) and DominaAlto.passo(self, m, dt):
 					to = bp
 				elif _corrida(m):
 					to = Vector3(kick["pos"].x, float(C["R"]), kick["pos"].z)
@@ -4227,9 +4881,6 @@ func _place_ball(dt: float) -> void:
 					off = lerpf(off,side_goal,1.0-exp(-dt*16.0))
 					m.data["foot_side"] = off
 					to = m.p + roll * gap + r * off + Vector3.UP * float(C["R"])
-					if own_t < 0.38 and m.data.has("first_touch"):
-						var offset := FootballTouch.control(m.data, (to - m.p).slide(Vector3.UP), own_t)
-						to = m.p + offset + Vector3.UP * float(C.R)
 					if m.data.has("cut"):
 						var cut: Dictionary = m.data["cut"]
 						var u := float(cut["t"]) / float(cut["len"])
@@ -4259,10 +4910,15 @@ func _place_ball(dt: float) -> void:
 						if not cut.get("ritmo",false) and not cut.has("troca") and not cut.get("pedal",false) and not cut.has("roleta") and not cut.has("pisada"):
 							to -= f * sin(PI*u) * (0.61 if cut["back"] else 0.17)
 			"mao":
-				if m.busy() or (sp < 0.8 and (own_t < 0.6 or charge >= 0.0 or kind == "handebol")) or not draw_anim:
-					to = m.a.palm(1) + m.a.global_basis * Vector3(-0.02, 0.03, 0.07) if draw_anim else m.p + Vector3.UP * (1.3 + m.y)
+				if m.busy() or (sp < 0.8 and (own_t < 0.6 or charge >= 0.0 or kind == "handebol")):
+					# O arremesso gravado parte da mão direita. Fora do gesto,
+					# mantém o lado do domínio até preparar o arremesso.
+					var hand := 1 if m.busy() or float(m.data.get("lado", 1.0)) > 0.0 else 0
+					var sign_hand := 1.0 if hand == 1 else -1.0
+					to = m.a.palm(hand) + m.a.global_basis * Vector3(-0.02 * sign_hand, 0.03, 0.07) if draw_anim else m.p + r * 0.25 * sign_hand + f * 0.30 + Vector3.UP * (1.3 + m.y)
+					m.data.erase("court_flight")
 				else:
-					to = _bounce(m, f, r, sp, dt)
+					to = _floor_dribble(m, bp, _bounce(m, f, r, sp, dt), dt)
 			"braco":
 				if m.busy() and draw_anim:
 					to = m.a.palm(1) + m.a.global_basis * Vector3(0.05, 0.03, 0.05)
@@ -4283,14 +4939,26 @@ func _place_ball(dt: float) -> void:
 			rate = 13.0              # o pé recua com a bola: ela morre no domínio em vez de grudar
 		# Impede que o domínio de uma bola alta atravesse o corpo em um quadro.
 		var follow := (to - bp) * (1.0 - exp(-dt * rate))
-		bp += follow.limit_length((18.0 + sp) * dt)
+		bp = to if m.data.has("court_flight") and kind == "handebol" else bp + follow.limit_length((18.0 + sp) * dt)
 		if kind == "futebol":
-			if not pend.is_empty() or fixo > 0.0 or m.data.has("cut") or m.busy():
-				m.data.erase("coast")
-			elif m.data.has("coast"):
-				_coast(m, dt)
 			m.data["carry_v"] = ((bp - from) / maxf(dt, 0.0001)).limit_length(15.0)
 			_carried_line(m, from)
+	_mostra_bola(dt)
+
+
+## A bola nos pés de quem corre com ela.
+func _leva(m: Mover, from: Vector3, dt: float) -> void:
+	if not Conducao.passo(self, m, dt):
+		_let_go(m)
+		lock = 0.05
+		rcv = m                      # escapou, mas é ele quem está mais perto e olhando para ela
+		_stat("escapadas", int(m.data.s))
+		return
+	m.data["carry_v"] = ((bp - from) / maxf(dt, 0.0001)).limit_length(15.0)
+	_carried_line(m, from)
+
+
+func _mostra_bola(dt: float) -> void:
 	if not draw_anim:
 		return
 	if is_instance_valid(fora):
@@ -4300,6 +4968,7 @@ func _place_ball(dt: float) -> void:
 		NetCloth.ball(bp, (bp - ball.position) / maxf(dt, 0.0001), float(C["R"]), dt)
 	if C["modo"] in ["pe", "mao"]:
 		_ball_limbs(dt)
+	repoe.maos()
 	var mv := bp - ball.position
 	ball.position = bp
 	var R := float(C["R"])
@@ -4313,10 +4982,6 @@ func _place_ball(dt: float) -> void:
 		# bola oval: gira no próprio eixo no passe e aponta para onde vai
 		var ax := bv if own == null and bv.length() > 2.0 else (Vector3(sin(own.yaw), 0.35, cos(own.yaw)) if own != null else Vector3(1, 0, 0.2))
 		ball.basis = Basis(Quaternion(Vector3(0, 0, 1), ax.normalized())) * Basis(Vector3(0, 0, 1), t * (22.0 if own == null and bv.length() > 5.0 else 0.0))
-	if own == null and bv.length() > 9.0:
-		trail.push(bp, cam.global_position)
-	else:
-		trail.clear()
 
 
 ## Condução: a bola é tocada à frente, rola perdendo velocidade e o jogador a alcança. Quanto mais rápido, mais longe do pé.
@@ -4377,11 +5042,6 @@ func _touch(m: Mover, sp: float, dt: float) -> float:
 				# O pé que chega primeiro conduz até terminar o toque.
 				m.data["toque"] = 0.16
 				m.data.erase("pe_toque")
-			if kind == "futebol" and sp > 1.4 and own_t > 0.38 and not m.data.has("cut") and m.dist(bp) < 0.84 * leg:
-				var axis := m.v.normalized()
-				var side := float(m.data.stride) * 0.092 - (bp - m.p).dot(axis.cross(Vector3.UP))
-				var launch := axis * gv + axis.cross(Vector3.UP) * clampf(side / period, -0.75, 0.75)
-				m.data["coast"] = FootballTouch.start_roll(bp, launch, period)
 			Sfx.play("quique", 0.10, 1.4)
 		gap = clampf(gap, 0.26, 1.60 if kind == "futebol" and pitch == "campo" else 1.18)
 	m.data["gap"] = gap
@@ -4392,7 +5052,7 @@ func _touch(m: Mover, sp: float, dt: float) -> float:
 ## Drible com a mão: a palma empurra a bola, ela cai acelerando, quica e sobe até a mão.
 func _bounce(m: Mover, f: Vector3, r: Vector3, sp: float, dt: float) -> Vector3:
 	var R := float(C["R"])
-	var u := fposmod(float(m.data.get("qu", 0.0)) + dt * lerpf(1.7, 2.1, clampf(sp / 6.0, 0.0, 1.0)), 1.0)
+	var u := fposmod(float(m.data.get("qu", 0.0)) + dt * lerpf(1.7, 2.1, clampf(sp / 6.0, 0.0, 1.0)) / BallStyle.cadence(m), 1.0)
 	if m.data.has("cut") and m.data.cut.get("ritmo",false):
 		var phase := clampf(float(m.data.cut.t)/float(m.data.cut.len),0,1)
 		# A bola sobe junto à mão antes do quique curto de aceleração.
@@ -4441,6 +5101,45 @@ func _bounce(m: Mover, f: Vector3, r: Vector3, sp: float, dt: float) -> Vector3:
 		var forward := (0.34 + 0.05*sp)*(1.0-angle) - 0.47*angle
 		return m.p + f*forward + r*flank*(0.36+0.27*sin(PI*u_cut)) + Vector3.UP*y
 	return m.p + f * (0.34 + 0.05 * sp + 0.12 * (1.0 - absf(side))) + r * 0.36 * side + Vector3.UP * y
+
+
+## A mão dita a saída. Fora do alcance dela, a bola conserva o impulso
+## mesmo que o atleta gire. Resolve o choque no instante em que a esfera
+## toca a madeira e devolve o controle gradualmente na subida.
+func _floor_dribble(m: Mover, origin: Vector3, target: Vector3, dt: float) -> Vector3:
+	if dt <= 0.0:
+		return origin
+	var r := float(C.R)
+	var flight: Dictionary = m.data.get("court_flight", {})
+	if flight.is_empty():
+		var impulse := (target - origin) / dt
+		if impulse.y > -1.3 or target.y > r + 0.41 or origin.y < r + 0.025:
+			return target
+		var v := impulse.slide(Vector3.UP).limit_length(10.0)
+		v.y = maxf(-7.5, impulse.y)
+		flight = {"p": origin, "v": v, "age": 0.0, "hit": false}
+		m.data.court_flight = flight
+	var pos: Vector3 = flight.p
+	var vel: Vector3 = flight.v
+	var stride := dt
+	flight.age += dt
+	if not flight.hit and pos.y + vel.y * dt - 4.9 * dt * dt <= r:
+		var impact := sqrt(vel.y * vel.y + 19.6 * maxf(0.0, pos.y - r))
+		var fall := clampf((vel.y + impact) / 9.8, 0.0, dt)
+		pos += vel * fall
+		pos.y = r
+		vel *= 0.94
+		vel.y = 0.79 * impact
+		stride -= fall
+		flight.hit = true
+	pos += vel * stride + Vector3.DOWN * 4.9 * stride * stride
+	vel.y -= 9.8 * stride
+	flight.p = pos
+	flight.v = vel
+	var pickup := maxf(smoothstep(0.18, 0.28, flight.age), smoothstep(0.13, 0.44, pos.y - r) if flight.hit else 0.0)
+	if pickup >= 1.0:
+		m.data.erase("court_flight")
+	return pos.lerp(target, pickup)
 
 
 ## A mão acompanha a bola no drible e o pé encosta nela na condução.
@@ -4494,8 +5193,10 @@ func _ball_limbs(dt: float) -> void:
 				var dr := q.distance_squared_to(ball_local)+maxf(0.0,q.y-0.12)*0.45
 				m.data["pe_toque"] = "pe_e" if dl < dr else "pe_d"
 			var c := inv * bp
-			var u := smoothstep(0.0, 0.085, tq) * (1.0 - smoothstep(0.085, 0.16, tq))
-			if kind != "futebol" or not m.data.has("recebe"):
+			var u := smoothstep(0.0, Conducao.CONTACT_PEAK, tq) * (1.0 - smoothstep(Conducao.CONTACT_PEAK, 0.16, tq))
+			if m.data.has("leva"):
+				m.a.ik[m.data["pe_toque"]] = Conducao.pe(self, m, inv, 0.94 * u)
+			elif kind != "futebol" or not m.data.has("recebe"):
 				var g := {"pos": c + Vector3(0,-0.025,-0.247), "w": 0.94 * u, "toque": true}
 				if kind == "futebol" and not m.data.has("cut"):
 					# ponta do pé para baixo e um pouco para dentro: a bola sai do peito do pé
@@ -4505,10 +5206,10 @@ func _ball_limbs(dt: float) -> void:
 		if kind == "futebol" and m.data.has("recebe"):
 			PeNaBola.recebe(self, m, dt)
 		return
-	if m.busy() or bp.distance_to(m.a.palm(1)) < 0.02:
+	var side := 1 if float(m.data.get("lado", 1.0)) > 0.0 else 0
+	if m.busy() or bp.distance_to(m.a.palm(side)) < 0.02:
 		m.a.ik.clear()
 		return
-	var side := 1 if float(m.data.get("lado", 1.0)) > 0.0 else 0
 	var top := 0.86 * m.a.hip_h / 0.95
 	var c := bp + Vector3.UP * (float(C["R"]) + 0.02)
 	c.y = maxf(c.y, top * 0.94 + float(C["R"]))
@@ -4522,6 +5223,8 @@ func _ball_limbs(dt: float) -> void:
 ## A trajetória da simulação independe da qualidade gráfica e do esqueleto
 ## disponível. O deslocamento local se desfaz antes da passada seguinte.
 func _after_pose(_dt: float) -> void:
+	if kind == "futebol" and (not booking.is_empty() or is_instance_valid(card_prop)):
+		Booking.show_card(self)
 	if st == "var":
 		Impedimento.mostra(self)
 		return
@@ -4795,7 +5498,7 @@ func _cams() -> void:
 	if corte.step(self):
 		return
 	var c: Array = C["cam"]
-	var f := own.p if own != null else bp
+	var f := _foco_camera()
 	if st == "parada" and kick.has("espera") and is_instance_valid(fora) and st_t < 1.75:
 		f = fora.p.lerp(f, smoothstep(1.35, 1.75, st_t))
 	if st == "var" and st_t >= 1.0:
@@ -4820,7 +5523,36 @@ func _cams() -> void:
 	var away_att := 1.0 if (own != null and own.data["s"] == 1) else 0.0
 	var z := clampf(f.z, -HL * 0.86, HL * 0.92)
 	var near := smoothstep(HL * 0.35, HL * 0.9, -f.z)
-	cam.to(Vector3(x * 0.92, float(c[0]) * lerpf(1.0, 0.72, near), z + float(c[1]) * lerpf(1.0, 0.86, near) + away_att * 2.0), Vector3(x, 0.4, z - 3.0 + away_att * 3.0), float(c[2]), 2.8)
+	var lente := Vector3(x * 0.92, float(c[0]) * lerpf(1.0, 0.72, near), z + float(c[1]) * lerpf(1.0, 0.86, near) + away_att * 2.0)
+	var mira := Vector3(x, 0.4, z - 3.0 + away_att * 3.0)
+	var abre := float(c[2])
+	if st == "parada" and str(kick.get("tipo", "")) == "saida" and Reposicao.vale() and TvCam.mode == 0 and not Hud.calm and kind != "polo":
+		# saída do meio: a imagem começa baixa, com a bola sendo posta no centro, e sobe como uma grua até a câmera do jogo
+		var u := 1.0 - smoothstep(1.3, 4.6 if kick.has("posto") else 3.0, st_t)
+		if repoe.pressa:
+			u = 0.0
+		var perto := 1.0 if pitch == "campo" else 0.72
+		lente = lente.lerp(Vector3(-5.6, 1.75, 8.4) * perto, u)
+		mira = mira.lerp(Vector3(0, 0.95, 0), u)
+		abre = lerpf(abre, 34.0, u)
+	cam.to(lente, mira, abre, 2.8 if not Reposicao.vale() else 2.3)
+
+
+## O operador segue a jogada com um pouco de antecipação e sem solavanco: o ponto que ele acompanha passa do dono da
+## bola para o passe e do passe para quem recebe sem pular de um para o outro.
+func _foco_camera() -> Vector3:
+	var f := own.p if own != null else bp
+	if not Reposicao.vale():
+		return f
+	var h := clampf(t - _cam_t, 0.0, 0.1)
+	_cam_t = t
+	if st == "jogo":
+		f += (own.v * 0.45).limit_length(3.0) if own != null else (bv * Vector3(0.28, 0, 0.28)).limit_length(5.0)
+	f.y = 0.0
+	if _cam_f == null or (f - (_cam_f as Vector3)).length() > 28.0:
+		_cam_f = f
+	_cam_f = (_cam_f as Vector3).lerp(f, 1.0 - exp(-h * (4.2 if st == "jogo" else 2.2)))
+	return _cam_f
 
 
 func _spt(w: Vector3) -> Vector2:
@@ -4889,20 +5621,44 @@ func _hud(h: Hud) -> void:
 		return
 	if draw_anim and ctl != null and st != "gol":
 		_hud_alvo(h)
+	if st == "gol":
+		if st_t > 0.4 and comemora.pode(self):
+			h.hint(Comemora.DICA, _hint_y(h), 22)
+		# Deixar livre o plano fechado do gol. A ficha e o radar voltam na saída.
+		return
+	if st == "parada" and draw_anim and repoe.leva() and st_t > 0.6 and not repoe.pressa:
+		h.hint("{a} salta quando a bola subir" if repoe.fase == "alto" else "{a} apressa a cobrança", _hint_y(h), 22)
+		_hud_ficha(h)
+		_radar(h)
+		return
 	_hud_ficha(h)
 	_radar(h)
-	if ginga != null and draw_anim and st != "gol":
+	if ginga != null and draw_anim:
 		ginga.desenha(h)
-	if (t < 50.0 or kind == "futebol" and fixo > 0.0) and st != "gol":
+	if t < 50.0 or kind == "futebol" and fixo > 0.0:
 		if kind=="futebol" and own!=null and own==ctl and own.data.get("caught",false):
 			h.hint("{dir} mira  {a} rola com a mão  {y} lança por cima",_hint_y(h),22)
+		elif kind == "futebol" and own != null and own == ctl and fixo > 0.0 and kick.tipo in ["penalti", "escanteio", "falta"]:
+			var guidance: String = {
+				"penalti": "PÊNALTI   {dir} mira  segure {x} e solte para chutar",
+				"escanteio": "ESCANTEIO   {dir} mira  {a} passe curto  {y} cruzamento",
+				"falta": "FALTA   {dir} mira  {a} passe  {y} cruzamento  {x} chute"
+			}[kick.tipo]
+			h.hint(guidance, _hint_y(h), 22)
 		elif kind == "futebol" and own != null and own == ctl and fixo > 0.0 and kick.tipo in ["saida", "lateral", "tiro"]:
 			var action := "SAÍDA" if kick.tipo == "saida" else ("TIRO DE META" if kick.tipo == "tiro" else "LATERAL")
 			h.hint(action + "   {dir} mira  {a} curto  {y} longo", _hint_y(h), 22)
 		elif own != null and own == ctl:
-			h.hint(hint_on, _hint_y(h), 22)
+			h.hint(_dica_controle(hint_on), _hint_y(h), 22)
 		else:
 			h.hint(hint_off, _hint_y(h), 22)
+
+
+## No controle o drible é da alavanca direita, como nos jogos de futebol e de basquete.
+func _dica_controle(s: String) -> String:
+	if not Ctl.perfil():
+		return s
+	return s.replace("{b} drible", "{rs} drible" if kind == "futebol" else "{b} picado  {rs} drible").replace("{m}+{b} elástico", "{m}+{rs} elástico")
 
 
 func _hint_y(h: Hud) -> float:
@@ -4966,6 +5722,8 @@ func _hud_alvo(h: Hud) -> void:
 			h.text(c + Vector2(0, -38), str(ctl.a.info.get("sobrenome", "")), 20, Hud.WHITE, "texto_forte", 0, 5)
 		if charge >= 0.0:
 			PlacarTV.forca(h, _spt(ctl.p) + Vector2(0, 16), charge, zone)
+		elif not _passe.is_empty() and float(_passe["t"]) > 0.09:
+			PlacarTV.forca(h, _spt(ctl.p) + Vector2(0, 16), clampf((float(_passe["t"]) - 0.09) / 0.50, 0.0, 1.0), Vector2(0.0, 1.0))
 		return
 	h.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -18), c + Vector2(12, -18), c]), Hud.GOLD)
 	if own != null and own != ctl:

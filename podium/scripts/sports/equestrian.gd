@@ -30,6 +30,11 @@ var jmp: Dictionary = {}           # salto em curso: {t, T, h}
 var falling: Array = []            # varas caindo: {n, v, w}
 var rival: Array = []              # por pessoa: [faltas, tempo] ou [nota]
 var stop_t := 0.0
+var recovery_from := 0.0
+var recovery_to := 0.0
+var bypass := 0.0
+var landing := 0.0
+var takeoff_queued := false
 var last_q := ""
 # adestramento
 var rh: Rhythm
@@ -109,6 +114,8 @@ func _curv(d: float) -> float:
 
 func _place(dt: float) -> void:
 	var t := _at(s)
+	if bypass != 0.0:
+		t.origin += t.basis.x * bypass
 	horse.transform = t
 	horse.bend = clampf(rad_to_deg(_curv(s)) * 6.0, -14.0, 14.0)
 	horse.v = v
@@ -755,12 +762,19 @@ func _course(dt: float) -> void:
 	clock += dt
 	var a := A()
 	if state == "recusa":
-		# o cavalo refugou: volta um pouco e tenta de novo
-		stop_t -= dt
-		v = move_toward(v, 0.0, dt * 12.0)
+		# Recuo a passo. Na segunda recusa a dupla contorna o obstáculo.
+		stop_t = maxf(0.0, stop_t - dt)
+		var retry := recovery_to < recovery_from
+		var u := clampf(1.0 - stop_t / 4.8, 0.0, 1.0)
+		var before := s
+		if retry:
+			s = lerpf(recovery_from, recovery_to, smoothstep(0.0, 1.0, u))
+		else:
+			bypass = 3.4 * sin(PI * smoothstep(0.0, 1.0, u))
+			s = lerpf(recovery_from, recovery_to, smoothstep(0.35, 1.0, u))
+		v = (s - before) / maxf(0.0001, dt)
 		if stop_t <= 0.0:
-			s = maxf(0.0, s - 11.0)
-			v = 3.5
+			bypass = 0.0
 			state = "percurso"
 		_place(dt)
 		horse.ride(a, 0.4)
@@ -774,12 +788,20 @@ func _course(dt: float) -> void:
 		if energy < 0.12:
 			want = minf(want, 7.0)
 	# nas curvas fechadas o cavalo não consegue ir tão rápido
-	var cv := absf(_curv(s + 2.0))
+	var cv := maxf(absf(_curv(s)), absf(_curv(s + 1.0 + v * 0.5)))
 	if cv > 0.01:
 		want = minf(want, sqrt(4.2 / cv))
-	v = move_toward(v, want, dt * (3.0 + 0.54 * game_plan if want > v else 5.0 - 0.9 * game_plan))
+	if jmp.is_empty():
+		landing = maxf(0.0, landing - dt)
+		var drive := (3.0 + 0.54 * game_plan) * lerpf(0.70, 1.0, energy)
+		v = move_toward(v, want, dt * (drive if want > v else 5.0 - 0.9 * game_plan))
+		v = maxf(0.0, v - landing * 9.0 * dt)
 	var g := "galope_e" if _curv(s) >= 0.0 else "galope_d"
-	if kind == "cce" and v > 8.4:
+	if v < 2.3:
+		g = "passo"
+	elif v < 4.3:
+		g = "trote"
+	elif kind == "cce" and v > 8.4:
 		g = "corrida"
 	if horse.gait != g and jmp.is_empty():
 		horse.gait_to(g, 0.3)
@@ -793,15 +815,26 @@ func _course(dt: float) -> void:
 		if u >= 1.0:
 			horse.ju = -1.0
 			horse.jh = 0.0
+			# A velocidade normal no pouso cresce com a altura, sem alterar a pontuação.
+			var impact := sqrt(2.0 * 9.81 * float(jmp["h"]))
+			landing = 0.055 * impact + 0.06 * (1.0 - energy)
+			Ctl.rumble(0.18,0.09 * impact,0.115)
 			jmp = {}
 			cam.shake = maxf(cam.shake, 0.12)
 	elif nxt < fences.size():
 		var f: Dictionary = fences[nxt]
 		var gap := float(f["s"]) - s
 		var ideal := _ideal(f)
-		if Ctl.hit("a") and gap < ideal + 5.0:
+		# No perfil acessível, guarde só o toque que antecede a marca
+		# por até 140 ms. A ajuda não transforma um toque distante em salto.
+		var lead := maxf(0.0,Ctl.aid(Ctl.Aid.TIMING)) * v * 0.14
+		var pressed := Ctl.hit("a") and gap < ideal + 5.0
+		if pressed and gap > ideal and gap <= ideal + lead:
+			takeoff_queued = true
+		if (takeoff_queued and gap <= ideal) or (pressed and not takeoff_queued):
+			takeoff_queued = false
 			_take_off(f, gap - ideal)
-		elif gap < 0.55:
+		elif gap < 0.85:
 			_refuse(f)
 	_fall(dt)
 	_place(dt)
@@ -811,14 +844,19 @@ func _course(dt: float) -> void:
 
 
 func _ideal(f: Dictionary) -> float:
-	return 1.5 + float(f["h"]) * 0.55 + float(f["deep"]) * 0.5
+	# A marca acompanha a velocidade para o ápice coincidir com o centro do obstáculo.
+	return clampf(v * sqrt(2.0 * _rise(f) / 9.81), 1.5, 4.8)
+
+
+func _rise(f: Dictionary) -> float:
+	# A flexão das pernas contribui para a folga sobre a vara.
+	return clampf(float(f["h"]) * 0.72 + 0.10 + 0.045 * float(f["deep"]), 0.55, 1.45)
 
 
 func _take_off(f: Dictionary, err: float) -> void:
 	var e := absf(err)
-	var hgt := float(f["h"])
-	var span := 3.0 + hgt * 1.3 + float(f["deep"]) + v * 0.12
-	jmp = {"t": 0.0, "T": span / maxf(v, 3.0), "h": hgt * 0.85 + 0.25}
+	var rise := _rise(f)
+	jmp = {"t": 0.0, "T": sqrt(8.0 * rise / 9.81), "h": rise}
 	f["feito"] = true
 	nxt += 1
 	note("salto %s erro %.2f v %.1f" % [f["tipo"], err, v])
@@ -865,12 +903,16 @@ func _take_off(f: Dictionary, err: float) -> void:
 
 
 func _refuse(f: Dictionary) -> void:
+	takeoff_queued = false
 	refusals += 1
 	f["ref"] = int(f["ref"]) + 1
 	faults += 20.0 if kind == "cce" else 4.0
 	state = "recusa"
-	stop_t = 1.6
-	horse.gait_to("parado", 0.2)
+	recovery_from = s
+	recovery_to = maxf(0.0, s - 9.0)
+	stop_t = 5.15
+	Ctl.rumble(0.25,0.46,0.18)
+	horse.gait_to("passo", 0.2)
 	hud.say("REFUGOU", "+%d · aperte {a} na marca" % (20 if kind == "cce" else 4), Hud.CORAL, 1.8)
 	Sfx.aww(0.6)
 	cam.shake = 0.3
@@ -878,8 +920,7 @@ func _refuse(f: Dictionary) -> void:
 		# segunda recusa no mesmo obstáculo: segue adiante, com a penalidade
 		f["feito"] = true
 		nxt += 1
-		s = float(f["s"]) + 4.0
-		stop_t = 1.0
+		recovery_to = float(f["s"]) + 4.0
 
 
 func _fall(dt: float) -> void:
@@ -1033,7 +1074,9 @@ func _hud(h: Hud) -> void:
 		var gap := float(f["s"]) - s
 		var ideal := _ideal(f)
 		if gap < ideal + 16.0:
-			h.ring(1.0 - (gap - ideal) / 16.0, absf(gap - ideal) < 0.5, "a", "SALTE")
+			var delta := gap - ideal
+			var lead := maxf(0.5,maxf(0.0,Ctl.aid(Ctl.Aid.TIMING)) * v * 0.14)
+			h.ring(clampf(1.0 - delta / 16.0,0.0,1.0),delta >= -0.5 and delta <= lead,"a","PRONTO" if takeoff_queued else "SALTE")
 	h.hint("{up}{down} ritmo do galope  ·  {a} salta quando o anel fecha" + ("  ·  acima da faixa o cavalo cansa" if kind == "cce" else ""), h.H - 50, 24)
 
 

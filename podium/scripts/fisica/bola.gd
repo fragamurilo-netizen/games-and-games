@@ -55,13 +55,17 @@ static func cl(b: Dictionary, S: float) -> float:
 ## Aceleração (m/s²). `giro` em rad/s; `vento` no mundo.
 static func acel(tipo: String, v: Vector3, giro := Vector3.ZERO, vento := Vector3.ZERO, rho := -1.0) -> Vector3:
 	var b: Dictionary = K[tipo]
-	var u := v - vento
+	return air_acceleration(b, v - vento, giro, fator(b) * (Ar.rho if rho < 0.0 else rho))
+
+
+## Mesmo cálculo nos dois caminhos, com e sem tabela de voo.
+static func air_acceleration(b: Dictionary, u: Vector3, giro: Vector3, kd: float) -> Vector3:
 	var s := u.length()
 	if s < 0.05:
 		return Vector3(0, -G, 0)
 	var w := giro.length()
 	var S := w * float(b["r"]) / s
-	var q := fator(b) * (Ar.rho if rho < 0.0 else rho) * s
+	var q := kd * s
 	var a := u * (-q * cd(b, s, S))
 	if w > 0.5:
 		a += giro.cross(u) * (q * cl(b, S) / w)
@@ -69,12 +73,22 @@ static func acel(tipo: String, v: Vector3, giro := Vector3.ZERO, vento := Vector
 	return a
 
 
+## A dissipação depende da distância percorrida em relação ao ar.
+static func spin_drag(tipo: String, rho: float) -> float:
+	return (2.0e-5 if tipo == "golfe" else 1.2e-4) * rho / (Ar.RHO0 * float(K[tipo]["r"]))
+
+
 ## Um passo de h segundos por ponto médio. Devolve [posição, velocidade, giro].
 static func passo(tipo: String, p: Vector3, v: Vector3, giro: Vector3, vento: Vector3, h: float, rho := -1.0) -> Array:
-	var a := acel(tipo, v, giro, vento, rho)
-	var m := acel(tipo, v + a * (h * 0.5), giro, vento, rho)
-	var r := float(K[tipo]["r"])
-	return [p + v * h + m * (h * h * 0.5), v + m * h, giro * exp(-2.0e-5 * v.length() / r * h * (1.0 if tipo == "golfe" else 6.0))]
+	var b: Dictionary = K[tipo]
+	var density := Ar.rho if rho < 0.0 else rho
+	var kd := fator(b) * density
+	var relative := v - vento
+	var a := air_acceleration(b, relative, giro, kd)
+	var mid := relative + a * (h * 0.5)
+	var decay := 1.0 if giro.is_zero_approx() else exp(-spin_drag(tipo, density) * mid.length() * h * 0.5)
+	var m := air_acceleration(b, mid, giro * decay, kd)
+	return [p + v * h + m * (h * h * 0.5), v + m * h, giro * (decay * decay)]
 
 
 ## Quique numa superfície de normal n. `piso` vem de Piso.de(). Devolve [velocidade, giro].
@@ -114,10 +128,16 @@ static func quica(tipo: String, v: Vector3, giro: Vector3, n: Vector3, piso: Dic
 
 ## Freia a bola que rola. Devolve a nova velocidade no plano.
 static func rola(v: Vector3, piso: Dictionary, h: float) -> Vector3:
+	if h <= 0.0:
+		return v
 	var s := v.length()
 	if s < 0.001:
 		return Vector3.ZERO
-	return v * (maxf(0.0, s - (float(piso["rola"]) + float(piso["visc"]) * s) * h) / s)
+	# Integra dv/dt = -a - b v até parar, sem inversão em passos longos.
+	var a := float(piso["rola"])
+	var b := float(piso["visc"])
+	var speed := (s + a / b) * exp(-b * h) - a / b if b > 1e-7 else s - a * h
+	return v * (maxf(0.0, speed) / s)
 
 
 ## Velocidade de saída para ir de `de` até `ate` em T segundos.

@@ -235,11 +235,11 @@ static func glasses(a: Athlete, frame := Color("#101114"), lens := Color("#15171
 		var notch := exp(-pow(s / 0.16, 2.0))
 		top.append(Vector3(W * s, ey + half * (0.80 - 0.22 * s * s), z + half * 0.05))
 		bot.append(Vector3(W * s, ey - half * (0.92 - 0.52 * notch - 0.40 * s * s * s * s), z - half * 0.16 * (1.0 - notch)))
-	b.color(lens.darkened(0.45), 0.05)
+	b.color(lens.darkened(0.24), 0.13).mat("polido")
 	for i in n:
 		b.quad(bot[i], bot[i + 1], top[i + 1], top[i])
 		b.quad(top[i], top[i + 1], bot[i + 1], bot[i])
-	b.color(frame, 0.35)
+	b.color(frame, 0.35).mat("plastico")
 	b.tube(top, half * 0.085, 6)
 	b.tube(bot, half * 0.035, 5)
 	# apoio do nariz
@@ -248,7 +248,13 @@ static func glasses(a: Athlete, frame := Color("#101114"), lens := Color("#15171
 	# hastes largas na frente, finas atrás da orelha
 	for sx: float in [-1.0, 1.0]:
 		var t0: Vector3 = (top[n] as Vector3).lerp(bot[n], 0.35) if sx > 0.0 else (top[0] as Vector3).lerp(bot[0], 0.35)
+		b.color(frame,0.32).mat("plastico")
 		b.tube([t0, t0 + Vector3(sx * half * 0.14, half * 0.02, -half * 1.5), t0 + Vector3(sx * half * 0.06, -half * 0.18, -half * 3.0), t0 + Vector3(-sx * half * 0.04, -half * 0.62, -half * 3.5)], [half * 0.13, half * 0.09, half * 0.06, half * 0.05], 6)
+		b.color(lens.lightened(0.09),0.34).mat("metal_pintado")
+		b.rbox(t0 + Vector3(sx * 0.002,0,-0.011), Vector3(0.008,0.010,0.025),0.003)
+		if Stage.quality > 0:
+			b.color("#d7d7cc",0.28).mat("metal_escovado")
+			b.rivet(t0 + Vector3(sx * 0.006, 0, -0.009), Vector3.RIGHT * sx,0.002)
 	return a.attach(4, b.node())
 
 
@@ -468,19 +474,56 @@ static func vest(a: Athlete, c: Color, tipo := "flutua") -> Node3D:
 
 ## Óculos de natação ou de sol.
 static func goggles(a: Athlete, c := Color("#1a2a4a"), big := false) -> Node3D:
-	var hd: Vector3 = a.gp[4]
-	var top := a.height() - hd.y
+	var hd: Vector3 = a.gp[Bn.CABECA]
+	var left: Vector3 = a.gp[Bn.OLHO_E] - hd
+	var right: Vector3 = a.gp[Bn.OLHO_D] - hd
+	var k := clampf(absf(left.x - right.x) / 0.064,0.86,1.19)
+	var crown: Vector3 = a.body.L.get("copa",Vector3(0.082,0.08,-0.012) * k)
+	var temple := maxf(0.082 * k, crown.x * 1.05)
 	var b := Build.new()
-	b.color(c, 0.15)
-	var y := top * 0.45
-	var z := top * 0.46
-	for s: float in [-1.0, 1.0]:
-		b.ball(Vector3(s * 0.032, y, z), 0.021 if not big else 0.03, 10, Vector3(1.25, 0.8, 0.6))
-	b.color(c.darkened(0.4), 0.5)
-	b.tube([Vector3(-0.012, y, z + 0.006), Vector3(0.012, y, z + 0.006)], 0.003, 5)
-	for s: float in [-1.0, 1.0]:
-		b.tube([Vector3(s * 0.052, y, z - 0.008), Vector3(s * 0.076, y + 0.01, z - 0.07), Vector3(s * 0.06, y + 0.02, -0.05)], 0.0035, 5)
-	return a.attach(4, b.node())
+	var y := (left.y + right.y) * 0.5
+	var z := (left.z + right.z) * 0.5 + 0.021 * k
+	var rx := (0.028 if big else 0.024) * k
+	var ry := (0.019 if big else 0.015) * k
+	var n := 24 if Stage.quality > 0 else 14
+	# A vedação de silicone segue a borda da lente e se apoia no
+	# contorno orbital. Os centros usam os olhos de cada atleta.
+	for eye: Vector3 in [left,right]:
+		var s := signf(eye.x)
+		var seal: Array = []
+		var rim: Array = []
+		var center: Vector3 = eye + Vector3(0,0,0.021 * k)
+		for j in n:
+			var t := TAU * float(j) / n
+			var q := center + Vector3(rx*cos(t),ry*sin(t),-s*0.004*cos(t)*k)
+			seal.append(q - Vector3(0,0,0.006*k))
+			rim.append(q + Vector3(0,0,0.001*k))
+		b.color("#243442",0.47).mat("borracha")
+		b.tube(seal,0.0054*k,7,true)
+		b.color(c.lightened(0.18),0.30).mat("plastico")
+		b.tube(rim,0.0027*k,6,true)
+		b.color(c.lerp(Color("#087599"),0.32),0.12).mat("polido")
+		b.at(Transform3D(Basis(Vector3.UP,s * 0.17),center))
+		b.ball(Vector3.ZERO,rx,18,Vector3(1.0,ry/rx,0.39))
+		b.at(Transform3D.IDENTITY)
+		var latch := center + Vector3(s*(rx+0.002),0,-0.004*k)
+		b.color("#182330",0.42).mat("plastico")
+		b.rbox(latch,Vector3(0.011,0.012,0.009)*k,0.002)
+		b.color("#94aebb",0.37).mat("metal_escovado")
+		b.rivet(latch + Vector3(0,0,0.004*k),Vector3.BACK,0.002*k)
+		# Duas tiras fecham na parte de trás da touca.
+		b.color(c.darkened(0.17),0.52).mat("borracha")
+		for lane: float in [-1.0,1.0]:
+			var path: Array = [latch]
+			for j in 10:
+				var theta := lerpf(0.56,PI, j / 9.0)
+				var splay := smoothstep(0.55,2.30,theta)
+				path.append(Vector3(s*temple*sin(theta), y + k * (0.020 + 0.019*lane)*splay, crown.z + temple*1.24*cos(theta)))
+			b.tube(path,0.0026*k,5)
+	b.color("#263b4a",0.44).mat("borracha")
+	var half := absf(left.x-right.x)*0.5 - rx
+	b.tube([Vector3(-half,y,z+0.004*k),Vector3(0,y+0.004*k,z+0.010*k),Vector3(half,y,z+0.004*k)],0.0032*k,6)
+	return a.attach(Bn.CABECA,b.node())
 
 
 # ------------------------------------------------------------------ armas, tacos e luvas (detalhe)
@@ -497,10 +540,11 @@ static func gun(kind: String, accent := Color("#ff5a4e")) -> Node3D:
 		b.rbox(Vector3(0,0.052,0.01),Vector3(0.026,0.034,0.15),0.003)
 		_surface_inlay(b,Vector3(0,0.052,-0.048),0.013,0.113,accent)
 		b.cyl(Vector3(0, 0.058, 0.245), Vector3(0, 0.058, 0.285), 0.0125, 22)
-		b.color(alu, 0.22)
+		b.color(alu, 0.22).mat("metal_escovado")
 		b.cyl(Vector3(0, 0.030, 0.035), Vector3(0, 0.030, 0.225), 0.0135, 22)
-		b.color(accent, 0.4)
+		b.color(accent, 0.4).mat("metal_pintado")
 		b.cyl(Vector3(0, 0.030, 0.225), Vector3(0, 0.030, 0.238), 0.0142, 22)
+		_sleeve_finish(b,Vector3(0,0.030,0.225),0.0135,accent)
 		b.color(steel, 0.4)
 		# miras: alça atrás e massa na frente
 		for sx: float in [-1.0, 1.0]:
@@ -517,7 +561,15 @@ static func gun(kind: String, accent := Color("#ff5a4e")) -> Node3D:
 		b.rbox(Vector3(0,-0.078,-0.060),Vector3(0.050,0.012,0.060),0.005,Basis(Vector3.RIGHT,0.25))
 		b.color("#583726",0.75).mat("couro")
 		for sign_x: float in [-1,1]:
+			b.color("#583726",0.75).mat("couro")
 			b.ball(Vector3(0.021*sign_x,-0.031,-0.061),0.008,16,Vector3(0.56,3.2,1.89))
+			if Stage.quality > 0:
+				var emboss: Array = []
+				for j in 20:
+					var angle := j * TAU / 20.0
+					emboss.append(Vector3(0.0234*sign_x,-0.031+0.021*sin(angle),-0.061+0.012*cos(angle)))
+				b.color("#856044",0.56).mat("couro")
+				b.tube(emboss,0.00072,4,true)
 		b.color("#84582e",0.62).mat("madeira")
 		b.box(Vector3(0, 0.030, -0.070), Vector3(0.030, 0.020, 0.035), Basis(Vector3.RIGHT, -0.3))
 		return b.node()
@@ -533,7 +585,7 @@ static func gun(kind: String, accent := Color("#ff5a4e")) -> Node3D:
 			b.box(Vector3(0, 0.059, z), Vector3(0.005, 0.006, 0.006))
 		b.color(Color("#f2f2ee"), 0.5)
 		b.ball(Vector3(0, 0.067, 0.85), 0.003, 6)
-		b.color(Color("#3a3d46"), 0.25)
+		b.color(Color("#3a3d46"), 0.25).mat("metal_escovado")
 		b.rbox(Vector3(0,0.038,0.03),Vector3(0.034,0.056,0.17),0.006)
 		_surface_inlay(b,Vector3(0,0.040,-0.04),0.017,0.145,Color("#cd9955"))
 		b.tube([Vector3(0, 0.068, 0.0), Vector3(0, 0.074, -0.03)], 0.004, 10)
@@ -543,6 +595,15 @@ static func gun(kind: String, accent := Color("#ff5a4e")) -> Node3D:
 		b.color(Color("#8a5428"), 0.42).mat("madeira")
 		b.tube([Vector3(0, 0.030, 0.12), Vector3(0, 0.022, 0.22), Vector3(0, 0.020, 0.40)], [0.019, 0.023, 0.019], 18)
 		b.tube([Vector3(0, 0.030, -0.05), Vector3(0, 0.005, -0.10), Vector3(0, -0.012, -0.20), Vector3(0, -0.020, -0.37)], [0.020, 0.021, 0.027, 0.036], 18)
+		# Lâminas de madeira alternadas e veio contínuo na lateral.
+		for side: float in [-1.0,1.0]:
+			b.color("#643d2b",0.55).mat("madeira")
+			b.ball(Vector3(side*0.027,-0.015,-0.274),0.009,14,Vector3(0.57,1.70,8.30))
+			if Stage.quality > 0:
+				for j in 4:
+					var y := -0.020 + j * 0.0033
+					b.color("#b38250" if j%2 == 0 else "#563325",0.49).mat("madeira")
+					b.tube([Vector3(side*0.029,y,-0.222),Vector3(side*0.032,y+0.001,-0.268),Vector3(side*0.032,y-0.002,-0.313)],0.00068,4)
 		b.color(Color("#1c1c20"), 0.8).mat("borracha")
 		b.rbox(Vector3(0,-0.020,-0.378),Vector3(0.040,0.105,0.016),0.007)
 		for j in 11:
@@ -552,11 +613,12 @@ static func gun(kind: String, accent := Color("#ff5a4e")) -> Node3D:
 	b.color(steel, 0.3).mat("metal_escovado")
 	b.cyl(Vector3(0, 0.050, 0.10), Vector3(0, 0.050, 0.82), 0.0105, 22)
 	b.cyl(Vector3(0, 0.050, 0.80), Vector3(0, 0.050, 0.86), 0.0125, 22)
-	b.color(alu, 0.22)
+	b.color(alu, 0.22).mat("metal_escovado")
 	b.cyl(Vector3(0, 0.024, 0.16), Vector3(0, 0.024, 0.52), 0.0125, 22)
-	b.color(accent, 0.4)
+	b.color(accent, 0.4).mat("metal_pintado")
 	b.cyl(Vector3(0, 0.024, 0.52), Vector3(0, 0.024, 0.535), 0.0132, 22)
-	b.color(steel, 0.35)
+	_sleeve_finish(b,Vector3(0,0.024,0.52),0.0125,accent)
+	b.color(steel, 0.35).mat("metal_escovado")
 	b.rbox(Vector3(0,0.040,0.05),Vector3(0.034,0.050,0.20),0.004)
 	_surface_inlay(b,Vector3(0,0.04,-0.035),0.017,0.166,accent)
 	# dióptro (mira de trás) e túnel com o anel (mira da frente)
@@ -580,10 +642,32 @@ static func gun(kind: String, accent := Color("#ff5a4e")) -> Node3D:
 	b.rbox(Vector3(0,0.060,-0.20),Vector3(0.036,0.030,0.15),0.008)
 	b.color("#2d313d",0.68).mat("couro")
 	b.rbox(Vector3(0,0.075,-0.20),Vector3(0.035,0.008,0.146),0.003)
+	for side: float in [-1.0,1.0]:
+		b.color("#999ca1",0.29).mat("metal_escovado")
+		for z: float in [-0.253,-0.147]:
+			b.rivet(Vector3(0.018*side,0.059,z),Vector3.RIGHT*side,0.0035)
+		b.color(accent.darkened(0.42),0.55).mat("couro")
+		b.tube([Vector3(side*0.0174,0.074,-0.263),Vector3(side*0.0174,0.074,-0.137)],0.00093,5)
 	b.color(Color("#1c1c20"), 0.8).mat("borracha")
 	b.box(Vector3(0, 0.0, -0.345), Vector3(0.034, 0.125, 0.014))
 	b.tube([Vector3(0, -0.062, -0.345), Vector3(0, -0.085, -0.33), Vector3(0, -0.092, -0.30)], 0.006, 10)
 	return b.node()
+
+
+## Filetes de acabamento, faixa fosca e anéis de cor. Integram a
+## malha estática do equipamento sem alterar nenhum ponto de uso.
+static func _sleeve_finish(b: Build, end: Vector3, radius: float, accent: Color) -> void:
+	b.color("#232833",0.62).mat("borracha")
+	b.cyl(end - Vector3.BACK*0.030, end - Vector3.BACK*0.008, radius+0.00044,14)
+	if Stage.quality == 0:
+		return
+	b.color(accent.lightened(0.12),0.30).mat("metal_pintado")
+	for t: float in [0.004,0.032,0.039]:
+		b.ring(end - Vector3.BACK*t,radius,0.00076,Vector3.BACK,16,5)
+	b.color("#8b9299",0.27).mat("metal_escovado")
+	for side: float in [-1.0,1.0]:
+		for j in 3:
+			b.box(end + Vector3(radius*side,0,-0.024+0.005*j),Vector3(0.0014,0.007,0.0023),Basis(Vector3.RIGHT,0.42))
 
 
 ## Filete de pintura, gravação e rebites externos do equipamento de competição.

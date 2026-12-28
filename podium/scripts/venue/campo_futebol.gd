@@ -12,6 +12,7 @@ const REDE := Vector2(0.80, 0.90)
 const VERDES := [
 	["#28552b", "#426e34"], ["#255130", "#3c703a"], ["#305829", "#4a7031"],
 ]
+const MIX := [[], ["#30602d", "#548039"], ["#265b33", "#418041"], ["#246036", "#45753a"], ["#2d5932", "#507345"]]
 
 
 ## Cada torneio tem o seu horário: tarde clara, noite sob os refletores ou fim de tarde.
@@ -21,9 +22,22 @@ static func hora(semente: int) -> String:
 
 static func gramado(mi: MeshInstance3D, semente: int) -> void:
 	var c: Array = VERDES[posmod(semente, VERDES.size())]
+	var site := Lugares.site_of(mi, true)
+	var dark := Color(c[0])
+	var light := Color(c[1])
+	if site > 0:
+		dark = dark.lerp(Color(MIX[site][0]), 0.80)
+		light = light.lerp(Color(MIX[site][1]), 0.80)
+	var half := (mi.mesh as PlaneMesh).size * 0.5 - Vector2(8, 8)
 	for m: ShaderMaterial in _tintas(mi):
-		m.set_shader_parameter("col", Color(c[0]))
-		m.set_shader_parameter("col2", Color(c[1]))
+		m.set_shader_parameter("col", dark)
+		m.set_shader_parameter("col2", light)
+		m.set_shader_parameter("match_area", half)
+	# A cor da sede só é conhecida depois de Stage.ground. O rebote
+	# deve seguir o gramado final, inclusive à tarde sob o sol baixo.
+	var lights := mi.get_parent().get_node_or_null("Luzes") as Lights
+	if lights != null:
+		lights.surface(mi.material_override as ShaderMaterial, mi.position.y)
 
 
 static func _tintas(mi: MeshInstance3D) -> Array:
@@ -34,13 +48,69 @@ static func _tintas(mi: MeshInstance3D) -> Array:
 	return o
 
 
+static var _paint_size := Vector2.ZERO
+static var _paint_mesh: ArrayMesh
+
+
+## Distância conservadora à tinta, explorando a simetria do campo. A
+## máscara recorta só a malha, o traço final continua analítico no shader.
+static func _near_ink(p: Vector2, half: Vector2, pad: float) -> bool:
+	var z := half.y - p.y
+	if p.y <= pad or z <= pad or half.x - p.x <= pad:
+		return true
+	if absf(p.length() - 9.15) <= pad or (half - p).length() <= 1.0 + pad:
+		return true
+	if z > 20.15 + pad:
+		return false
+	if z <= 16.5 + pad and p.x <= 20.16 + pad and (z >= 16.5 - pad or p.x >= 20.16 - pad):
+		return true
+	if z <= 5.5 + pad and p.x <= 9.16 + pad and (z >= 5.5 - pad or p.x >= 9.16 - pad):
+		return true
+	var spot := Vector2(p.x, z - 11.0).length()
+	return spot <= pad + 0.11 or (z >= 16.5 - pad and absf(spot - 9.15) <= pad)
+
+
+## Uma faixa por sequência de células contíguas, sem sobreposição nas
+## junções. A margem soma o raio da célula e o alcance do filtro da tinta.
+static func paint_mesh(half: Vector2) -> ArrayMesh:
+	if _paint_mesh != null and _paint_size == half:
+		return _paint_mesh
+	var extent := half + Vector2.ONE * 0.5
+	var count := Vector2i((extent * 2.0).ceil())
+	var cell := extent * 2.0 / Vector2(count)
+	var pad := cell.length() * 0.5 + 1.02
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for row in count.y:
+		var z := row * cell.y - extent.y
+		var begin := -1
+		for col in count.x + 1:
+			var x := col * cell.x - extent.x
+			if col < count.x and _near_ink((Vector2(x, z) + cell * 0.5).abs(), half, pad):
+				if begin == -1:
+					begin = col
+				continue
+			if begin >= 0:
+				var start := begin * cell.x - extent.x
+				var end := (row + 1) * cell.y - extent.y
+				st.add_vertex(Vector3(start, 0, z))
+				st.add_vertex(Vector3(x, 0, z))
+				st.add_vertex(Vector3(x, 0, end))
+				st.add_vertex(Vector3(start, 0, z))
+				st.add_vertex(Vector3(x, 0, end))
+				st.add_vertex(Vector3(start, 0, end))
+				begin = -1
+	_paint_size = half
+	_paint_mesh = st.commit()
+	return _paint_mesh
+
+
 static func linhas(w: Node3D, hw: float, hl: float) -> void:
 	if not Sport.draw_anim:
 		return
 	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(hw * 2.0 + 1.0, hl * 2.0 + 1.0)
-	mi.mesh = pm
+	mi.mesh = paint_mesh(Vector2(hw, hl))
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/linha_campo.gdshader")
 	m.set_shader_parameter("meio", Vector2(hw, hl))
