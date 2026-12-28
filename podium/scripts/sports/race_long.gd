@@ -323,7 +323,7 @@ func lap_setup() -> void:
 		var pe := int(pp.get("semente", i)) % 2
 		r.merge({"cs": cs, "y": LAP_Y0, "vy": 0.0, "u": 1.0, "atk": false, "sol": false, "vac": 1.0, "livre": false, "linha": 0, "lean": 0.0,
 			"preso": 0.0, "perda": 0.0, "sling": 0.0, "slot": 0, "parc": [], "N": 13, "ls": 2.4, "d0": 0.0, "pe": pe, "boa": pe, "ep": 0.0, "ar": 0.0,
-			"ry": 0.35, "leg_t": 0.0, "u_err": 0.0, "bate": 0.0}, true)
+			"ry": 0.35, "ex": 0.0, "ey": 0.35, "eg": 0.0, "mao": 0.0, "guia": -1.0, "leg_t": 0.0, "u_err": 0.0, "bate": 0.0}, true)
 		r["rm"] = lerpf(0.178, 0.132, clampf(Atributos.v(pp, "largada"), 0.0, 1.0))
 		lap_leg(i, 0)
 	if relay:
@@ -496,8 +496,14 @@ func lap_park(i: int, k: int) -> void:
 	elif k == 1:
 		a.transform = lap_at(i, 400.0 - 8.0, 0.35)
 	else:
-		var t := lap_xf(lap_rm(0), 800.0 - 14.0 + i * 1.1, -2.6 - (k - 2) * 1.1)
+		var e := lap_banco(i, k)
+		var t := lap_xf(lap_rm(0), 400.0 * k + e.x, e.y)
 		a.transform = Transform3D(t.basis * Basis(Vector3.UP, -PI * 0.5), t.origin)
+
+
+## Onde a perna k espera sentir a corrida chegar: no gramado, metros até a chegada e distância da borda.
+func lap_banco(i: int, k: int) -> Vector2:
+	return Vector2(-10.0 - 1.15 * i, -2.4 - 1.3 * (k - 2))
 
 
 # ------------------------------------------------------------------ corrida
@@ -723,7 +729,9 @@ func _lap_me(dt: float) -> void:
 		if Ctl.hit("a") and left > 4.5:
 			_lap_attack(r, c, d)
 			atk = bool(r["kick"])
-		if bool(r["livre"]):
+		if float(r["guia"]) > t:
+			pass
+		elif bool(r["livre"]):
 			r["vy"] = lerpf(float(r["vy"]), Ctl.dir.x * 1.25, 1.0 - exp(-dt * 7.0))
 			if float(r["y"]) <= 0.0 and float(r["vy"]) < 0.0:
 				r["vy"] = 0.0
@@ -972,7 +980,9 @@ func _lap_rival(i: int, dt: float) -> void:
 	var u := float(o[0])
 	if hurdles > 0 and int(r["h"]) < hurdles:
 		_lap_hurdle_ai(i, r, c)
-	if bool(r["livre"]):
+	if float(r["guia"]) > t:
+		pass
+	elif bool(r["livre"]):
 		u = _lap_tactic(i, r, dt, u)
 	else:
 		_lap_line(i, dt, _lap_hold(r))
@@ -1088,6 +1098,11 @@ func _lap_tactic(i: int, r: Dictionary, dt: float, u: float) -> float:
 			var yj := float(run[j]["y"])
 			if yj < y and yj > alvo - 0.7:
 				alvo = maxf(alvo, yj + 0.85)
+	for o: Dictionary in lap_out:
+		if bool(o["livre"]) and not bool(o["fim"]) and float(o["s"]) - s > -0.8 and float(o["s"]) - s < 9.0:
+			var yo := float(o["y"])
+			if yo < y and yo > alvo - 0.7:
+				alvo = maxf(alvo, yo + 0.95)
 	var resta := 0.0
 	var q := fposmod(lap_q(rm, s), TAU * rm + 4.0 * Venues.TL)
 	if y > 1.6 and q > PI * rm and q < PI * rm + 2.0 * Venues.TL:
@@ -1121,21 +1136,28 @@ func _lap_change(i: int, dt: float) -> bool:
 		# a 200 m da passagem o fiscal alinha quem espera na ordem da corrida, de dentro para fora
 		var pos := 1
 		for j in people.size():
-			if j != i and not bool(run[j]["dq"]) and float(run[j]["s"]) > s:
+			if j != i and not bool(run[j]["dq"]) and (int(run[j]["leg"]) >= k or (int(run[j]["leg"]) == k - 1 and int(run[j]["slot"]) > 0)):
 				pos += 1
 		r["slot"] = pos
 		r["ry"] = 0.35 if k == 1 else 0.35 + 1.05 * (pos - 1)
 		r["rs"] = w
 		r["rv"] = 0.0
 		r["rgo"] = false
-		nx.transform = lap_at(i, w, float(r["ry"]))
-		nx.play("parado", {"blend": 0.0, "from": rng.randf() * 3.0})
+		var e := lap_banco(i, k) if k > 1 else Vector2(-8.0, 0.35)
+		r["ex"] = 400.0 * k + e.x
+		r["ey"] = e.y
+		r["eg"] = -PI * 0.5 if k > 1 else 0.0
 		if i == me:
 			note("chama perna %d no lugar %d" % [k + 1, pos])
+	if not bool(r["rgo"]):
+		_lap_espera(i, k, nx, w, dt)
 	if float(r["drop"]) >= 0.0:
 		r["v"] = move_toward(float(r["v"]), 0.0, dt * 10.0)
-		r["s"] = s + float(r["v"]) * dt
+		r["s"] = minf(s + float(r["v"]) * dt, maxf(s, float(r["rs"]) - 0.5))
 		r["drop"] = float(r["drop"]) + dt
+		nx.run_at(0.0)
+		runner(i).run_at(0.0)
+		apanha_bastao(i, runner(i), float(r["drop"]) / 0.9)
 		if float(r["drop"]) > (1.1 if i != me else 2.4) or (i == me and Ctl.hit("a") and float(r["drop"]) > 0.35):
 			r["drop"] = -1.0
 			(r["c"] as Corpo).n = 1.0
@@ -1146,9 +1168,11 @@ func _lap_change(i: int, dt: float) -> bool:
 				hud.pop("APANHOU", Hud.WHITE)
 		return true
 	var gap := float(r["rs"]) - s
-	if bool(r["livre"]) and gap < 26.0:
-		r["y"] = move_toward(float(r["y"]), float(r["ry"]), dt * 1.4)
-		r["vy"] = 0.0
+	if bool(r["livre"]) and gap < 26.0 + 5.0 * absf(float(r["y"]) - float(r["ry"])):
+		# procura o companheiro na raia em que ele espera
+		var dy := float(r["ry"]) - float(r["y"])
+		r["vy"] = clampf(dy * 2.2, -1.7, 1.7)
+		r["guia"] = t + 0.05
 	var vi := float(r["v"])
 	if i == me:
 		if not bool(r["rgo"]):
@@ -1171,10 +1195,12 @@ func _lap_change(i: int, dt: float) -> bool:
 			top = vi * 0.55                      # o fim da zona está perto: espera quem chega
 		r["rv"] = lerpf(float(r["rv"]), top, 1.0 - exp(-dt / (1.15 if top > float(r["rv"]) else 0.5)))
 		r["rs"] = float(r["rs"]) + float(r["rv"]) * dt
-		var at_ := lap_at(i, float(r["rs"]), float(r["ry"]))
-		nx.transform = at_
+		r["eg"] = lerpf(float(r["eg"]), 0.0, 1.0 - exp(-dt * 7.0))
+		var tz := lap_at(i, float(r["rs"]), float(r["ry"]))
+		nx.transform = Transform3D(tz.basis * Basis(Vector3.UP, float(r["eg"])), tz.origin)
 		nx.run_at(float(r["rv"]))
 	gap = float(r["rs"]) - float(r["s"])
+	_lap_hands(i, k, gap)
 	if float(r["s"]) + 0.5 > z.y:
 		r["dq"] = true
 		if i == me:
@@ -1209,7 +1235,7 @@ func _lap_change(i: int, dt: float) -> bool:
 			_lap_pass(i, k)
 		return false
 	if gap < 1.1:
-		if rng.randf() < 0.012:
+		if rng.randf() < 0.011 * (1.35 - Atributos.v(people[i], "bastao")):
 			_lap_dropped(i)
 			return true
 		_lap_pass(i, k)
@@ -1218,6 +1244,7 @@ func _lap_change(i: int, dt: float) -> bool:
 
 func _lap_dropped(i: int) -> void:
 	run[i]["drop"] = 0.0
+	bastao_no_chao(i, runner(i), runner(i, int(run[i]["leg"]) + 1))
 	Sfx.play("barra", 0.5, 1.6)
 	Sfx.aww(0.7)
 	if i == me:
@@ -1227,18 +1254,47 @@ func _lap_dropped(i: int) -> void:
 		hud.pop("%s: BASTÃO NO CHÃO" % people[i]["pais"], Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.3), 0.9)
 
 
+## O bastão cai rolando à frente de quem entregava.
+func bastao_no_chao(i: int, old: Athlete, nw: Athlete) -> void:
+	var bn: Node3D = batons[i]
+	if not Sport.draw_anim or bn.get_parent() == self:
+		return
+	bn.get_parent().remove_child(bn)
+	add_child(bn)
+	troca_maos(old, nw, 0.0, 1.0)
+	var fr := old.basis.z
+	var p0 := old.position + fr * 0.6 + Vector3(0, 1.0, 0)
+	var p1 := old.position + fr * 1.9 + old.basis.x * 0.25 + Vector3(0, 0.03, 0)
+	bn.transform = Transform3D(old.basis * Basis(Vector3.RIGHT, 1.4), p0)
+	var tw := create_tween()
+	tw.tween_property(bn, "position", p1.lerp(p0, 0.0), 0.42).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(bn, "rotation", Vector3(PI * 0.5, old.rotation.y + 1.2, 0), 0.4)
+
+
+## Quem deixou cair se abaixa até o bastão; u vai de 0 a 1.
+func apanha_bastao(i: int, a: Athlete, u: float) -> void:
+	if not Sport.draw_anim:
+		return
+	var w := smoothstep(0.0, 0.8, u)
+	a.hip_offset = Vector3(0, -0.34 * w, -0.10 * w)
+	a.layers[1] = Vector3(52.0 * w, 0, 0)
+	a.ik["mao_d"] = {"pos": a.transform.affine_inverse() * (batons[i] as Node3D).position, "w": w}
+
+
 func _lap_pass(i: int, k: int) -> void:
 	var r: Dictionary = run[i]
 	var old := runner(i, k - 1)
 	var nw := runner(i, k)
-	var bn: Node3D = batons[i]
-	bn.get_parent().remove_child(bn)
-	nw.hold(1, bn)
-	nw.grip[1] = 1.0
 	old.grip[1] = 0.3
-	lap_out.append([old, float(r["s"]), float(r["y"]), float(r["v"]), 0.0, bool(r["livre"]), int(r["lane"])])
+	old.held[1] = false
+	old.hip_offset = Vector3.ZERO
+	lap_out.append({"a": old, "nw": nw, "i": i, "k": k, "s": float(r["s"]), "y": float(r["y"]), "v": float(r["v"]), "t": 0.0, "fim": false, "g": 0.0, "slot": int(r["slot"]),
+		"livre": bool(r["livre"]), "rm": lap_rm(0 if bool(r["livre"]) else int(r["lane"]))})
+	nw.look = null
 	var rv := maxf(1.0, float(r["rv"]))
 	r["leg"] = k
+	_lap_baton(i, 0)
+	r["mao"] = 1.1
 	r["s"] = maxf(float(r["s"]), float(r["rs"]))
 	r["y"] = float(r["ry"])
 	r["vy"] = 0.0
@@ -1268,23 +1324,149 @@ func _lap_pass(i: int, k: int) -> void:
 		note("perna %d em %dº" % [k + 1, pos])
 
 
-## Quem entregou desacelera na própria linha e só depois sai para o gramado.
+## Quem espera a passagem: caminha do gramado até o lugar que o fiscal deu, para de lado e olha quem vem.
+func _lap_espera(i: int, k: int, nx: Athlete, w: float, dt: float) -> void:
+	var r: Dictionary = run[i]
+	var x := float(r["ex"])
+	var y := float(r["ey"])
+	var ry := float(r["ry"])
+	# primeiro a raia, um passo atrás da marca; depois a marca
+	var alvo := Vector2(w - 1.6, ry) if absf(y - ry) > 0.05 else Vector2(w, ry)
+	var falta := alvo - Vector2(x, y)
+	var v := 0.0
+	var g := 0.9 if falta.length() < 0.05 else -atan2(falta.y, falta.x)
+	if falta.length() > 0.02:
+		v = minf(1.7, falta.length() * 2.5 + 0.3)
+	for j in people.size():
+		var q: Dictionary = run[j]
+		if v > 0.0 and j != i and int(q["leg"]) == k - 1 and int(q["slot"]) > 0 and int(q["slot"]) < int(r["slot"]) and Vector2(float(q["ex"]), float(q["ey"])).distance_to(Vector2(x, y)) < 0.9:
+			v = 0.0                        # dá a vez a quem foi chamado antes
+	if falta.length() > 0.02:
+		var p := Vector2(x, y).move_toward(alvo, v * dt)
+		r["ex"] = p.x
+		r["ey"] = p.y
+	r["eg"] = lerp_angle(float(r["eg"]), g, 1.0 - exp(-dt * 6.0))
+	var t0 := lap_at(i, float(r["ex"]), float(r["ey"]))
+	nx.transform = Transform3D(t0.basis * Basis(Vector3.UP, float(r["eg"])), t0.origin)
+	if not Sport.draw_anim:
+		return
+	nx.run_at(v if v > 0.3 else 0.0)
+	nx.look = runner(i).position + Vector3(0, 1.45, 0) if k > 0 and float(r["s"]) > w - 90.0 else null
+
+
+## As mãos na passagem: quem chega estende a direita, quem sai abre a esquerda para trás e olha o bastão.
+func _lap_hands(i: int, k: int, gap: float) -> void:
+	if not Sport.draw_anim:
+		return
+	var r: Dictionary = run[i]
+	var old := runner(i, k - 1)
+	var nw := runner(i, k)
+	var u := smoothstep(2.6, 1.5, gap) if bool(r["rgo"]) else 0.0
+	troca_maos(old, nw, u, 1.16)
+	nw.look = old.position + Vector3(0, 1.3, 0) if gap > 0.9 else null
+
+
+## Aproxima a mão direita de quem entrega e a esquerda de quem recebe do mesmo ponto, à altura h.
+func troca_maos(old: Athlete, nw: Athlete, u: float, h: float, mo := 1, mn := 0) -> void:
+	var nm := ["mao_e", "mao_d"]
+	if u <= 0.01:
+		old.ik.erase(nm[mo])
+		nw.ik.erase(nm[mn])
+		return
+	var to := old.transform
+	var tn := nw.transform
+	var d := tn.origin - to.origin
+	# o ponto de encontro fica a meio caminho, limitado pelo braço de cada um
+	var lado := old.basis.x * (-0.10 if mo == 1 else 0.10)
+	var pm := to.origin + d * 0.54 + Vector3(0, h, 0) + lado * 0.5
+	var frente := d.normalized() if d.length() > 0.1 else old.basis.z
+	var po := pm - frente * 0.10
+	var pn := pm + frente * 0.06
+	var so := -1.0 if mo == 1 else 1.0
+	var sn := -1.0 if mn == 1 else 1.0
+	old.ik[nm[mo]] = {"pos": to.affine_inverse() * po, "w": u, "polo": Vector3(0.5 * so, -0.8, -0.3)}
+	nw.ik[nm[mn]] = {"pos": tn.affine_inverse() * pn, "w": u, "polo": Vector3(0.7 * sn, 0.3, -0.5)}
+
+
+## Quem entregou desacelera na própria linha, dá passagem a quem vem atrás e sai para o gramado quando a zona esvazia.
 func _lap_leaving(dt: float) -> void:
-	for o: Array in lap_out:
-		var a: Athlete = o[0]
-		if not a.visible or float(o[4]) > 9.0:
+	for o: Dictionary in lap_out:
+		var a: Athlete = o["a"]
+		if not a.visible or bool(o["fim"]):
 			continue
-		o[4] = float(o[4]) + dt
-		o[3] = maxf(1.3 if float(o[4]) < 8.0 else 0.0, float(o[3]) - dt * 3.0)
-		var rm := lap_rm(0 if bool(o[5]) else int(o[6]))
-		var vy := -0.9 if float(o[4]) > 3.6 and float(o[2]) > -3.0 - (0.0 if bool(o[5]) else rm - lap_rm(0)) else 0.0
-		o[1] = float(o[1]) + float(o[3]) * dt
-		o[2] = float(o[2]) + vy * dt
-		var tr := lap_xf(rm, float(o[1]), float(o[2]))
-		a.transform = Transform3D(tr.basis * Basis(Vector3.UP, atan2(-vy, maxf(0.6, float(o[3])))), tr.origin)
+		var tt := float(o["t"]) + dt
+		o["t"] = tt
+		var i := int(o["i"])
+		var k := int(o["k"])
+		var rm := float(o["rm"])
+		var s := float(o["s"])
+		var y := float(o["y"])
+		if tt < 0.45 and o.has("nw"):
+			troca_maos(a, o["nw"], 1.0 - smoothstep(0.05, 0.4, tt), 1.16)
+		elif o.has("nw"):
+			troca_maos(a, o["nw"], 0.0, 1.16)
+			o.erase("nw")
+		var v := maxf(0.8, float(o["v"]) - dt * 3.6)
+		o["v"] = v
+		# espera todo mundo passar antes de cruzar a pista
+		var falta := 0
+		for j in people.size():
+			if not bool(run[j]["dq"]) and int(run[j]["leg"]) < k:
+				falta += 1
+		var ga := INF
+		if ((falta == 0 and tt > 2.5) or tt > 11.0) and v < 2.0:
+			# quem chegou primeiro está mais à frente e por dentro: todos cruzam em diagonais que não se encontram
+			if not o.has("alvo"):
+				o["alvo"] = Vector2(maxf(s + 1.0, 400.0 * k + 14.0 + 1.35 * (8 - int(o["slot"]))) if bool(o["livre"]) else s + 3.0, -(rm - lap_rm(0)) - 2.4 - 1.3 * (3 - k))
+			var f: Vector2 = (o["alvo"] as Vector2) - Vector2(s, y)
+			v = minf(1.6, f.length() * 2.0 + 0.2)
+			ga = atan2(-f.y, f.x)
+			for o2: Dictionary in lap_out:
+				if o2 != o and int(o2["k"]) == k and not bool(o2["fim"]) and int(o2["slot"]) < int(o["slot"]) and (o2["a"] as Athlete).position.distance_to(a.position) < 0.85:
+					v = 0.0
+			var p := Vector2(s, y).move_toward(o["alvo"], v * dt)
+			o["fim"] = f.length() < 0.05
+			o["s"] = p.x
+			o["y"] = p.y
+		var vy := 0.0
+		if ga == INF:
+			for j in people.size():
+				var q: Dictionary = run[j]
+				if bool(q["dq"]) or float(q["v"]) < 3.0 or (int(q["leg"]) == k - 1 and j == i):
+					continue
+				if lap_rm(0 if bool(q["livre"]) else int(q["lane"])) != rm:
+					continue
+				var ds := s - float(q["s"])
+				if ds > -0.8 and ds < 7.0 and absf(float(q["y"]) - y) < 0.95:
+					vy = 1.3 if y >= float(q["y"]) else -1.3
+			o["s"] = s + v * dt
+			o["y"] = y + vy * dt
+			ga = atan2(-vy, maxf(0.6, v))
+		o["g"] = lerp_angle(float(o["g"]), -PI * 0.5 if bool(o["fim"]) else ga, 1.0 - exp(-dt * 5.0)) if not bool(o["fim"]) else -PI * 0.5
+		var tr := lap_xf(rm, float(o["s"]), float(o["y"]))
+		a.transform = Transform3D(tr.basis * Basis(Vector3.UP, float(o["g"])), tr.origin)
 		a.layers.erase(1)
 		a.hip_turn = Quaternion.IDENTITY
-		a.run_at(float(o[3]))
+		a.look = null
+		a.run_at(v if not bool(o["fim"]) else 0.0)
+	# o bastão vem na mão esquerda e troca para a direita na primeira reta de passadas
+	for i in (people.size() if relay else 0):
+		if float(run[i]["mao"]) > 0.0:
+			run[i]["mao"] = float(run[i]["mao"]) - dt
+			if float(run[i]["mao"]) <= 0.0:
+				_lap_baton(i, 1)
+
+
+## Põe o bastão do corredor i na mão pedida (0 esquerda, 1 direita).
+func _lap_baton(i: int, mao: int) -> void:
+	var bn: Node3D = batons[i]
+	var a := runner(i)
+	if bn.get_parent() != null:
+		bn.get_parent().remove_child(bn)
+	a.hold(mao, bn)
+	a.grip[mao] = 1.0
+	a.grip[1 - mao] = 0.35
+	a.held[1 - mao] = false
 
 
 # ------------------------------------------------------------------ corpo em cena
@@ -1333,9 +1515,11 @@ func lap_anim(i: int, dt: float) -> void:
 	var tilt: Vector3 = a.layers.get(1, Vector3(lean * 0.35, 0, 0))
 	a.layers[1] = tilt.lerp(Vector3(lean * 0.35 + dip, 0, 0), 1.0 - exp(-dt * 12.0))
 	a.hip_turn = Quaternion(Vector3.RIGHT, deg_to_rad(maxf(-4.0, lean) * 0.65))
-	a.grip[0] = lerpf(0.35, 0.95, c.T)
-	if not relay:
-		a.grip[1] = a.grip[0]
+	var punho := lerpf(0.35, 0.95, c.T)
+	if not relay or float(r["mao"]) <= 0.0:
+		a.grip[0] = punho
+	if not relay or float(r["mao"]) > 0.0:
+		a.grip[1] = punho
 
 
 # ------------------------------------------------------------------ câmeras
