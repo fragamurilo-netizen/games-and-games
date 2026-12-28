@@ -47,6 +47,11 @@ textures/default_filters/anisotropic_filtering_level=3
 textures/vram_compression/import_etc2_astc=false
 reflections/reflection_atlas/reflection_count=4
 
+[threading]
+
+; Limita o pico de tarefas concorrentes no carregamento e na compilação do primeiro quadro.
+worker_pool/max_threads.windows=4
+
 [shader_globals]
 
 temporal_paint={
