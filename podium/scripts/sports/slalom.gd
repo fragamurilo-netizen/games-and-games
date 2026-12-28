@@ -105,7 +105,7 @@ func _world(rg: RandomNumberGenerator) -> void:
 	var hh := Node3D.new()
 	add_child(hh)
 	hh.position = Vector3(60, -9, 35)
-	Stage.hills(hh, 520.0, 100.0, Color("#5f7f55"), 6)
+	Stage.hills(hh, 520.0, 100.0, Color("#5f7f55"), 6, "vale")
 	var t := rp.frame(END)
 	t.origin.y = rp.level(END) + 0.9
 	Venues.arch(self, t, "CHEGADA", Rapids.HW * 2.0 + 3.2, Hud.CORAL)

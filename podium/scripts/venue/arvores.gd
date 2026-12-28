@@ -7,6 +7,13 @@ extends RefCounted
 const FORMAS := {"arvore": 4, "palmeira": 3, "pinheiro": 3, "arbusto": 3, "capim": 2, "pedra": 4, "tronco": 2}
 const TEXTURA := {"arvore": "folhas", "palmeira": "palma", "pinheiro": "agulhas", "arbusto": "folhas", "capim": "capim"}
 const OURO := 2.399963
+## Árvores escaneadas (Poly Haven, CC0) fotografadas por tools/impostor_bake.gd: [arquivo, altura, lado do quadro, altura no jogo, tinta].
+const PLANTAS := {
+	"arvore": [["arv_jac", 19.32, 26.62, 10.5, Color(0.86, 1.0, 0.80)], ["arv_isl1", 5.01, 5.32, 8.6, Color(0.74, 0.95, 0.90)], ["arv_small", 4.53, 5.99, 8.2, Color(0.95, 1.0, 0.95)],
+		["arv_isl2", 3.39, 6.09, 6.6, Color(0.74, 0.95, 0.90)]],
+	"pinheiro": [["arv_fir0", 18.84, 19.41, 13.0, Color(0.74, 0.92, 0.84)], ["arv_fir1", 14.0, 14.5, 10.5, Color(0.74, 0.92, 0.84)], ["arv_fir2", 14.43, 14.86, 11.5, Color(0.74, 0.92, 0.84)]],
+	"arbusto": [["arv_sea0", 3.21, 5.67, 1.25, Color(0.74, 1.0, 0.70)], ["arv_sea1", 2.56, 4.06, 1.2, Color(0.74, 1.0, 0.70)], ["arv_sea2", 1.90, 2.52, 1.0, Color(0.74, 1.0, 0.70)]],
+}
 
 static var _malhas := {}
 static var _folha := {}
@@ -15,6 +22,9 @@ static var _casca := {}
 
 static func planta(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void:
 	if pts.is_empty():
+		return
+	if PLANTAS.has(kind) and Gfx.at(Gfx.MEDIA) and ResourceLoader.exists("res://assets/plantas/%s.webp" % PLANTAS[kind][0][0]):
+		_fotos(parent, pts, kind, sd)
 		return
 	var nv := mini(int(FORMAS[kind]), maxi(1, pts.size() / 3))
 	# bosque grande usa copas com menos cartões, um pouco maiores (2 fina, 1 média, 0 de longe)
@@ -52,6 +62,70 @@ static func _grupo(parent: Node3D, pts: Array, kind: String, sd: int, forma: int
 		if kind == "capim":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
+
+
+## Bosque de árvores escaneadas: um quadro por pé, virado para a câmera pelo shader, com luz, vento e sombra próprios.
+static func _fotos(parent: Node3D, pts: Array, kind: String, sd: int) -> void:
+	var formas: Array = PLANTAS[kind]
+	var rg := RandomNumberGenerator.new()
+	rg.seed = sd * 7 + 3
+	var nv := mini(formas.size(), maxi(1, pts.size()))
+	for f in nv:
+		var e: Array = formas[f]
+		var base := float(e[3]) / float(e[1])
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _quadro(float(e[2]))
+		var pes: Array = []
+		for i in range(f, pts.size(), nv):
+			pes.append(pts[i])
+		mm.instance_count = pes.size()
+		for i in pes.size():
+			var k := base * rg.randf_range(0.78, 1.25)
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rg.randf() * TAU).scaled(Vector3(k, k * rg.randf_range(0.93, 1.10), k)), pes[i]))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = _foto(e)
+		mi.extra_cull_margin = 2.0
+		parent.add_child(mi)
+
+
+static func _quadro(l: float) -> ArrayMesh:
+	var k := "quadro%.2f" % l
+	if not _malhas.has(k):
+		var q := QuadMesh.new()
+		q.size = Vector2(1, 1)
+		q.subdivide_depth = 5
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, q.get_mesh_arrays())
+		m.custom_aabb = AABB(Vector3(-l * 0.6, 0, -l * 0.6), Vector3(l * 1.2, l, l * 1.2))
+		_malhas[k] = m
+	return _malhas[k]
+
+
+## O atlas entra com o tamanho do nível gráfico e com níveis menores próprios (a importação do projeto não os gera).
+static func _foto(e: Array) -> ShaderMaterial:
+	var lado := int(Gfx.pick([192, 256, 384, 512, 512]))
+	var k := "%s_%d" % [e[0], lado]
+	if not _folha.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/planta_foto.gdshader")
+		for q: Array in [["cor", "", lado], ["nor", "_n", lado / 2]]:
+			var img := (load("res://assets/plantas/%s%s.webp" % [e[0], q[1]]) as Texture2D).get_image()
+			if img.is_compressed():
+				img.decompress()
+			if img.get_width() > int(q[2]) * 8:
+				img.resize(int(q[2]) * 8, int(q[2]) * 2, Image.INTERPOLATE_BILINEAR)
+			img.generate_mipmaps()
+			m.set_shader_parameter(str(q[0]), ImageTexture.create_from_image(img))
+		m.set_shader_parameter("quadro", float(e[2]))
+		m.set_shader_parameter("alt", float(e[1]))
+		m.set_shader_parameter("lado", float(lado))
+		var c: Color = e[4]
+		m.set_shader_parameter("tinta", Vector3(c.r * 0.92, c.g, c.b) * 0.96)
+		_folha[k] = m
+	(_folha[k] as ShaderMaterial).set_shader_parameter("sol_dir", Stage.sol_dir)
+	return _folha[k]
 
 
 static func casca(kind: String) -> ShaderMaterial:

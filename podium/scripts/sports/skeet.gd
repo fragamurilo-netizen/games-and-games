@@ -204,7 +204,7 @@ func _field() -> void:
 	Stage.patch(self, "concreto", PackedVector2Array([Vector2(-17.4, CH - 0.6), Vector2(17.4, CH - 0.6), Vector2(17.4, CH + 0.6), Vector2(-17.4, CH + 0.6)]), 0.021, walk)
 	Stage.patch(self, "concreto", PackedVector2Array([Vector2(-1.0, RAD + 0.7), Vector2(1.0, RAD + 0.7), Vector2(1.0, 25.0), Vector2(-1.0, 25.0)]), 0.021, walk)
 	Stage.patch(self, "concreto", PackedVector2Array([Vector2(-13.0, 25.0), Vector2(20.5, 25.0), Vector2(20.5, 29.4), Vector2(-13.0, 29.4)]), 0.02, walk)
-	Stage.hills(self, 330, 46)
+	Stage.hills(self, 330, 46, Color("#5f7a48"), 3, "campo")
 	Entorno.campo(self, Rect2(-72, -96, 150, 158), {"r": 330, "sd": 8, "especie": "pinheiro", "outra": "arvore", "vila": Vector3(52, 0, 74)})
 	var t: Array = []
 	for i in 110:

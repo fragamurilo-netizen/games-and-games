@@ -73,10 +73,12 @@ static func relief(n: String) -> Texture2D:
 
 
 static func _img(n: String) -> Image:
-	var img := (load("res://assets/texturas/%s.png" % n) as Texture2D).get_image()
+	var img := (load("res://assets/texturas/%s.%s" % [n, "webp" if n.begins_with("cor_") else "png"]) as Texture2D).get_image()
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
+	if n.begins_with("cor_") and not Gfx.at(Gfx.ULTRA):
+		img.resize(1024, 1024, Image.INTERPOLATE_BILINEAR)      # 2K só no Ultra e no Cinematográfico
 	# os níveis mais baixos poupam memória de vídeo com a metade do lado
 	if Gfx.level < Gfx.ALTA and img.get_width() >= 1024 and not n.begins_with("foto_"):
 		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_LANCZOS)
