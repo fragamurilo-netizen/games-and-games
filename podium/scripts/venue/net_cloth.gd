@@ -195,6 +195,15 @@ func _simulate(dt: float, hit: Vector3, velocity: Vector3, radius: float) -> voi
 	var spring := lerpf(190.0, 38.0, give)
 	var contact := hit.is_finite()
 	var reach := radius + maxf(0.065, 1.45 * _spacing)
+	var push := Vector3.ZERO
+	if contact:
+		# A bola desliza sobre as fibras num toque de raspão. Só a
+		# componente perpendicular deforma a rede em profundidade.
+		var axis := (H[NU-1]-H[0]).cross(H[(NV-1)*NU]-H[0]).normalized()
+		var normal := axis*velocity.dot(axis)
+		var speed := normal.length()
+		var drag := lerpf(0.18,0.52,give)*smoothstep(0.0,3.5,speed)
+		push = (normal+(velocity-normal)*drag).limit_length(25.0)*dt*(0.32+0.46*give)
 	for k in P.size():
 		if pin[k]:
 			continue
@@ -203,7 +212,6 @@ func _simulate(dt: float, hit: Vector3, velocity: Vector3, radius: float) -> voi
 		if contact:
 			var weight := 1.0 - smoothstep(radius * 0.45, reach, H[k].distance_to(hit))
 			if weight > 0.0:
-				var push := velocity.limit_length(25.0) * dt * (0.32 + 0.46 * give)
 				delta = delta.lerp(push, weight)
 		P[k] = c + delta
 		Q[k] = c

@@ -128,7 +128,7 @@ static func banco(ev: Dictionary, p: Dictionary, corpo: String, usados: Array) -
 	q["semente"] = int(p["semente"]) + 7919
 	q["forca_base"] = float(p.get("forca_base", p["forca"])) - 0.055     # o banco fica um degrau abaixo
 	q["forca"] = float(p["forca"]) - 0.055
-	var out := Roster.mates(q, fs.size(), corpo, [], fs)
+	var out := Roster.mates(q, fs.size(), corpo, [], fs, usados)
 	var num := {}
 	for t: Dictionary in usados:
 		num[int(t.get("num", 0))] = true
@@ -139,6 +139,23 @@ static func banco(ev: Dictionary, p: Dictionary, corpo: String, usados: Array) -
 		r["num"] = livre
 		num[livre] = true
 	return out
+
+
+## Uma escalação salva precisa conter uma vez cada titular e cada reserva.
+static func valid_order(saved: Variant, count: int) -> Array:
+	if not saved is Array or saved.size() != count:
+		return range(count)
+	var order := []
+	var used := {}
+	for value: Variant in saved:
+		if not (value is int or value is float) or not is_finite(value) or value != int(value):
+			return range(count)
+		var i := int(value)
+		if i < 0 or i >= count or used.has(i):
+			return range(count)
+		used[i] = true
+		order.append(i)
+	return order
 
 
 ## Os titulares que entram em quadra: a escolha do jogador, quando existe, sobre a base do esporte.

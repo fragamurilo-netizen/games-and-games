@@ -46,6 +46,7 @@ const int CUT_CRICKET = 27;
 const int CUT_OFFICIAL = 28;
 const int CUT_STAFF = 29;
 uniform int design = 0;
+uniform int panel_cut = 0;
 #include "kit_supplier.gdshaderinc"
 uniform bool tucked = false;
 uniform bool undershirt = false;
@@ -816,7 +817,7 @@ void fragment() {
 			// Elástico de quatro carreiras: o pano junta em gomos miúdos e irregulares, presos pelas costuras,
 			// e as pregas descem abertas pelo quadril.
 			float volta_cos = c0.x * 0.19 + c0.y * 0.9;
-			float nitido = 1.0 - smoothstep(0.0009, 0.0034, span);
+			float nitido = 1.0 - smoothstep(0.0008, 0.0022, span);
 			float gomos = sin(volta_cos * 1150.0 + 1.7 * sin(volta_cos * 310.0) + 0.8 * sin(wd * 520.0));
 			float carreira = 0.0;
 			for (int r = 0; r < 4; r++) {
@@ -824,8 +825,11 @@ void fragment() {
 			}
 			float cai = smoothstep(ew - 0.002, ew + 0.004, wd) * (1.0 - smoothstep(ew + 0.012, ew + 0.085, wd));
 			float prega = sin(volta_cos * 390.0 + 2.1 * sin(volta_cos * 120.0) + 6.0 * wd);
-			c *= 1.0 - el * nitido * (0.13 * (0.5 - 0.5 * gomos) + 0.20 * carreira) - 0.10 * cai * nitido * (0.5 - 0.5 * prega);
-			ridge += nitido * (el * (0.00075 * gomos - 0.0009 * carreira) + cai * 0.0011 * prega);
+			// O gomo tem 5 mm e a prega 16 mm: cada um some antes de ficar menor que quatro pixels, senão o relevo serrilha.
+			float rel_gomo = 1.0 - smoothstep(0.0006, 0.0015, span);
+			float rel_prega = 1.0 - smoothstep(0.0018, 0.0042, span);
+			c *= 1.0 - el * nitido * (0.13 * (0.5 - 0.5 * gomos) + 0.20 * carreira) - 0.10 * cai * rel_prega * (0.5 - 0.5 * prega);
+			ridge += el * rel_gomo * (0.00075 * gomos - 0.0009 * carreira) + cai * rel_prega * 0.0011 * prega;
 		}
 		float cord = step(0.0, c0.y) * (1.0 - smoothstep(0.0022, 0.0034, abs(abs(c0.x * 0.19) - 0.012 - 0.05 * max(wd - 0.02, 0.0)))) * step(0.018, wd) * step(wd, 0.085);
 		if (satin) {
@@ -1056,15 +1060,16 @@ void fragment() {
 	vec4 we = texture(malha, wu);
 	// Canais diagonais de ventilação tricotados nas costas e no peito.
 	// A frequência cai antes que o canal fique menor que um pixel.
-	if (!bottom && !canvas && tela > 0.0 && span < 0.005) {
-		float channels = (1.0 - smoothstep(0.0013, 0.0047, span)) * (1.0 - max(patch, print_mask)) * tela;
+	// O relevo sai da diferença entre pixels vizinhos: mais longe que isto ele vira degraus em curva de nível no ombro.
+	if (!bottom && !canvas && tela > 0.0 && span < 0.0021) {
+		float channels = (1.0 - smoothstep(0.0006, 0.0021, span)) * (1.0 - max(patch, print_mask)) * tela;
 		float pitch = warp.x * 1.5 + warp.y + 0.021 * sin(18.0 * warp.y);
 		float wave = 0.5 + 0.5 * cos(pitch * 321.0);
 		float arcs = smoothstep(0.73, 0.98, wave);
 		float zone = smoothstep(0.044, 0.11, abs(x)) + 0.38 * (1.0 - smoothstep(0.02, 0.15, abs(x)));
 		float thread = channels * zone * arcs;
-		c *= 1.0 - 0.113 * thread;
-		ridge += 0.00024 * thread;
+		c *= 1.0 - 0.055 * thread;
+		ridge += 0.00015 * thread;
 	}
 	c *= mix(1.0, 0.66 + 0.62 * fo.a, amt * 0.92);
 	c = mix(c, vec3(1.0), 0.018 * stretch * (1.0 - print_mask));
@@ -1086,6 +1091,48 @@ void fragment() {
 	// A trama aberta é uma alteração de cor e relevo das zonas
 	// ventiladas, preservando a cobertura opaca do uniforme.
 	float weave_px = length(fwidth(warp));
+	// Encaixe do ombro, pala e faixa do calção. Na regata o recorte
+	// desce da cava, na camisa encontra a manga. Nenhum desenho
+	// atravessa os números, o escudo ou a borda da peça.
+	float jacquard = 0.0;
+	float sewn = 0.0;
+	if (panel_cut > 0 && !skirt && !winter && !tie && !canvas && px_m < 0.011) {
+		float ax = abs(x);
+		float arm_cut = top_sleeve < 0.0 ? 0.018 : 0.0;
+		float t = c1.z;
+		float line = ax - 0.13 + 0.05 * smoothstep(0.55,0.99,t) - arm_cut;
+		float mask = smoothstep(0.35,0.58,t);
+		float grain_pos = y;
+		if (bottom) {
+			line = abs(c0.y) - 0.042 + 0.016 * sin(c1.y * 9.0);
+			mask = smoothstep(0.10,0.148,ax);
+			grain_pos = c1.y * limbs_m;
+		} else if (c0.z > 0.5) {
+			line = (c1.x - top_sleeve + 0.045) * arm_m;
+			grain_pos = m.x;
+			mask = 1.0;
+		} else if (panel_cut == 2) {
+			line = y - (0.76 * torso_m + (0.122 - ax) * 0.46);
+		} else if (panel_cut == 3) {
+			line = ax - 0.15 + 0.036 * sin(t * 5.4);
+			mask = 1.0;
+		} else if (panel_cut == 4) {
+			line = y - 0.82 * torso_m;
+		}
+		float px_line = max(0.00025,px_m);
+		mask *= smoothstep(0.002,0.011,d) * (1.0-max(patch,print_mask)) * (1.0-smoothstep(0.004,0.011,px_line));
+		float rail = abs(line+0.002);
+		float seam = stitch(rail-0.0032,0.00076,px_line);
+		float point = 0.78+0.22*cos(1210.0*grain_pos)*(1.0-smoothstep(0.00074,0.002,px_line));
+		sewn = mask * seam * point;
+		float inset = mask * smoothstep(-px_line,px_line,line);
+		float chevron = grain_pos + 0.46 * abs(mod(line,0.031)-0.0155);
+		jacquard = inset * cos(246.0*chevron) * (1.0-smoothstep(0.001,0.006,px_line));
+		float edge = mask * stitch(line+0.008,panel_cut == 4 ? 0.0035 : 0.0016,px_line);
+		c = mix(c,trim_col,edge*(panel_cut == 4 ? 0.82 : 0.53));
+		c *= 1.0-0.105*inset+0.091*jacquard+0.21*sewn;
+		ridge += 0.00036*sewn+0.00016*jacquard+0.00031*edge;
+	}
 	float porous = ventilation(warp,weave_px,bottom,d,stretch,1.0-max(patch,print_mask));
 	ridge -= 0.00048*porous;
 	c *= 1.0-0.37*porous;
@@ -1192,7 +1239,7 @@ void fragment() {
 	// na película d'água e na tinta aplicada sobre a trama.
 	float nap = (1.0 - max(print_mask, patch)) * (1.0 - film) * (1.0 - coating);
 	float finish = mix(0.91, 0.53, coating) + nap * (0.14 * (hea - 0.5) + (canvas ? 0.034 : 0.0)) + 0.070 * buraco - 0.19 * fiber + 0.051 * yarn;
-	finish += 0.048*porous;
+	finish += 0.048*porous - 0.046*jacquard - 0.074*sewn;
 	finish = mix(finish, 0.56 - 0.13 * film, print_mask);
 	finish = mix(finish, 0.72 - 0.16 * film, patch);
 	finish = mix(finish, 0.31 + 0.25 * absorption, film * (0.72 - 0.38 * absorption));

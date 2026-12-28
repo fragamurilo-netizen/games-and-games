@@ -61,8 +61,57 @@ func _run(id: String, args: Dictionary) -> void:
 			_check(fim >= n * 0.9, "%s %s · só %d de %d chegaram ao aro" % [id, l, fim, n])
 			var faixa: Array = {"ponte": [0.70, 1.0], "flutuante": [0.20, 0.85], "europeu": [0.45, 1.0], "recuo": [0.15, 0.80]}[l]
 			_check(ok >= n * float(faixa[0]) and ok <= n * float(faixa[1]) + 0.5, "%s %s · %d cestas em %d" % [id, l, ok, n])
+	if not args.has("out"):
+		_floater_context(s, id)
+		_handoff(s, id)
 	s.free()
 	hud.free()
+
+
+## No cruzamento dos atletas, a projeção do passe no piso pode
+## coincidir com a mão. Conferir a trajetória física até o peito.
+func _handoff(s: Basket, id: String) -> void:
+	for start: Vector3 in [Vector3(0, 0.45, -4.0), Vector3(0.015, 2.25, -4.0)]:
+		var target := Vector3(0, 1.35, -4.0)
+		var speed := s._launch_v(start, target, start.x / 13.5)
+		_check(speed.is_finite() and speed.length() < 9.0, id + " · velocidade na entrega curta")
+		var flight := [start, speed]
+		s._advance_ball(flight, 0.12)
+		_check((flight[0] as Vector3).distance_to(target) < 0.01, id + " · entrega chega ao peito")
+
+
+## Mesma distância e mesmos atributos. Só mudam a direção e a guarda.
+func _floater_context(s: Basket, id: String) -> void:
+	var m: Mover = s.M[0][0]
+	var g := s.goal_of(0)
+	var to_rim := Vector3(0, 0, signf(g.z))
+	m.p = g - to_rim * 3.0
+	for o: Mover in s.M[1]:
+		o.p = m.p + Vector3.LEFT * 5.0
+	var defender: Mover = s.M[1][0]
+	defender.y = 0.0
+	defender.data["blk"] = 0.0
+	defender.data["stun"] = 0.0
+	defender.stance = "base"
+	var free := BasqueteLances.floater_accuracy(s, m)
+	defender.p = m.p - to_rim * 1.1
+	var behind := BasqueteLances.floater_accuracy(s, m)
+	defender.p = m.p + to_rim * 1.1
+	var ahead := BasqueteLances.floater_accuracy(s, m)
+	defender.stance = "marca"
+	var challenged := BasqueteLances.floater_accuracy(s, m)
+	_check(free > behind and behind > ahead and ahead > challenged, id + " · direção e contestação do flutuante")
+	var state := s.rng.state
+	var goal := s.goal_of(0)
+	var from := m.p + Vector3.UP * 2.35
+	var normal := s.aim_at(from, goal, free, 0.0)
+	s.rng.state = state
+	var flight := s._time_for(m.dist(goal))
+	var ratio := (flight + 0.26) / flight
+	var high := s.aim_at(from, goal, free, 0.0, ratio)
+	var center := goal + Vector3.UP * s.RIM
+	_check(absf(high.distance_to(center) - normal.distance_to(center) * ratio) < 0.00001, id + " · erro de soltura no arco alto")
+	s.rng.state = state
 
 
 ## 0 não saiu, 1 arremessou, 2 cesta.

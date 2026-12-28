@@ -10,7 +10,27 @@ const FIXO := ["judogi", "judogi_azul", "dobok", "esgrima", "arbitro"]
 const JUSTO := ["natacao", "sunga", "polo", "collant", "collant_curto", "neoprene", "peso", "luta", "remo", "ciclismo", "vela", "inverno", "colete", "hipismo"]
 
 const MODELOS := {"": "Do esporte", "classico": "Clássico", "slim": "Ajustado", "retro": "Retrô", "largo": "Largo anos 90",
-	"regata": "Regata", "longa": "Manga longa", "compressao": "Compressão"}
+	"regata": "Regata", "longa": "Manga longa", "compressao": "Compressão",
+	"circuito":"Circuito", "treino":"Treino", "universitario":"Universitário", "quadra":"Quadra",
+	"gola_alta":"Gola alta", "polo_retro":"Polo retrô", "canoa":"Canoa ampla", "manga_34":"Manga ¾",
+	"regata_larga":"Regata larga", "velocista":"Velocista"}
+
+## Cada conjunto dá a forma inicial. Controles individuais como gola, estampa,
+## brilho e tecido continuam a prevalecer. As cores seguem a delegação.
+## Folga de cima e de baixo, manga, barra, perna, por dentro, gola, tecido,
+## brilho, punho, estampa da camisa e acabamento do calção.
+const COLLECTION := {
+	"circuito":      [0.30, 0.49, 0.14, 0.14, 0.18, false, "v",       "furos",    0.16, 1,  7, 31],
+	"treino":        [1.13, 1.06, 0.46, 0.00, 0.36, false, "careca",  "jersey",   0.18, 0, 23, 20],
+	"universitario": [1.26, 1.27, 0.52, 0.07, 0.44, true,  "cruzada", "cetim",    0.63, 2,  2, 30],
+	"quadra":        [0.74, 0.85, 0.22, 0.12, 0.24, false, "henley",  "pique",    0.13, 1, 22, 32],
+	"gola_alta":     [0.21, 0.37, 0.97, 0.06, 0.42, true,  "alta",    "canelado", 0.19, 3,  1, 20],
+	"polo_retro":    [1.02, 0.63, 0.36, 0.04, 0.17, true,  "polo",    "pique",    0.07, 3,  6,  0],
+	"canoa":         [1.36, 1.18, 0.39,-0.04, 0.33, false, "canoa",   "jersey",   0.15, 0,  3, 31],
+	"manga_34":      [0.67, 0.91, 0.73, 0.03, 0.28, false, "v",       "sarja",    0.34, 2, 24, 32],
+	"regata_larga":  [1.37, 1.44,-1.00,-0.03, 0.49, false, "v_fundo", "furos",    0.25, 0, 11, 30],
+	"velocista":     [0.13, 0.22,-1.00, 0.15, 0.33, false, "nadador", "sarja",    0.42, 0, 10,  1],
+}
 const GOLAS := {"": "Do esporte", "careca": "Careca", "canoa": "Canoa", "v": "Em V", "v_fundo": "V profundo", "cruzada": "V transpassada",
 	"polo": "Polo", "henley": "Com botões", "alta": "Alta", "nadador": "Nadador"}
 const MANGAS := {"": "Do esporte", "sem": "Sem manga", "cava": "Só no ombro", "curta": "Curta", "meia": "Até o cotovelo", "tres": "Três quartos", "longa": "Longa"}
@@ -200,6 +220,17 @@ static func _modelo(sp: Dictionary, k: Dictionary, m: String) -> void:
 	var manga := float(k.get("top_sleeve", 0.3))
 	var perna := float(k.get("bot_leg", 0.3))
 	var curta := perna < 0.6
+	if COLLECTION.has(m):
+		var c: Array = COLLECTION[m]
+		sp.merge({"folga_cima":c[0], "folga_baixo":c[1]}, true)
+		k.merge({"top_sleeve":c[2], "top_hem":c[3], "tucked":c[5], "pano":c[7], "cloth_gloss":c[8],
+			"tela":1.0 if c[7] == "furos" else 0.0, "punho":c[9], "top_pattern":c[10], "bot_pattern":c[11],
+			"elastico":1.0, "recorte":0.0}, true)
+		if curta and float(k.get("bot_on", 1.0)) > 0.5:
+			k["bot_leg"] = c[4]
+			k["bot_cut"] = 0.0
+		_gola(k, c[6])
+		return
 	match m:
 		"classico":
 			sp.merge({"folga_cima": 0.80, "folga_baixo": 0.95}, true)

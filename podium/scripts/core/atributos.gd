@@ -12,6 +12,7 @@ const GRUPOS := {"F": "Físico", "T": "Técnico", "A": "Tático", "M": "Mental"}
 ## Jeito de competir. agr = ataca mais; risco = aceita a jogada difícil; ritmo = começa forte (1) ou guarda (0);
 ## ler = lê o adversário; var = oscila de um lance para o outro; fecha = protege vantagem e espera o erro.
 ## g = quanto cada grupo de atributos sobe ou desce para quem compete assim.
+const Specialty := preload("res://scripts/core/specialty.gd")
 const ESTILOS := {
 	"agressivo":    {"nome": ["Agressivo", "Agressiva"], "agr": 0.85, "risco": 0.72, "ritmo": 0.70, "ler": 0.42, "var": 0.55, "fecha": 0.20, "g": {"F": 0.02, "T": 0.0, "A": -0.03, "M": 0.0}},
 	"conservador":  {"nome": ["Conservador", "Conservadora"], "agr": 0.28, "risco": 0.20, "ritmo": 0.35, "ler": 0.55, "var": 0.22, "fecha": 0.80, "g": {"F": -0.01, "T": 0.01, "A": 0.02, "M": 0.02}},
@@ -116,7 +117,9 @@ static func _sorteia(p: Dictionary, mod: String, r: RandomNumberGenerator) -> vo
 		# o corpo cai depois do pico; a leitura e a cabeça seguem subindo
 		d += {"F": -0.045, "T": 0.012, "A": 0.040, "M": 0.035}[g] * passou
 		out[k] = d
-		soma += d * float(w[k])
+	Specialty.train(p,mod,out,w)
+	for k: String in out:
+		soma += float(out[k]) * float(w[k])
 		peso += float(w[k])
 	var meio := soma / maxf(peso, 0.01)
 	var base := float(p["forca_base"])

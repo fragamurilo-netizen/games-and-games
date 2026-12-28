@@ -23,7 +23,67 @@ func inspect(n: Node3D, bounds := AABB()) -> AABB:
 	return bounds
 
 
+func _finish(n: MeshInstance3D, required: Array, label: String) -> void:
+	var seen := {}
+	for j in n.mesh.get_surface_count():
+		var arrays := n.mesh.surface_get_arrays(j)
+		for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV]:
+			seen[floori(uv.y + 0.01)] = true
+		for normal: Vector3 in arrays[Mesh.ARRAY_NORMAL]:
+			if not normal.is_finite():
+				bad += 1
+				print("FALHA normal ", label)
+				break
+	for key: String in required:
+		if not seen.has(Build.MATS[key]):
+			bad += 1
+			print("FALHA acabamento ",label, " · ", key)
+
+
+func _accessories(quality: int) -> void:
+	for kind: String in ["pistola","carabina","skeet"]:
+		var item := Gear.gun(kind,Hud.TEAL) as MeshInstance3D
+		var before := total
+		var bounds := inspect(item)
+		var length := 0.38 if kind == "pistola" else 1.23
+		if absf(bounds.size.z - length) > 0.045 or total - before > 42000:
+			bad += 1
+			print("FALHA proporção ",kind," · ",bounds)
+		_finish(item,["metal_escovado","metal_pintado","madeira" if kind != "carabina" else "couro"],kind)
+		if quality == 2:
+			print("Malha ",kind," ",total-before," vértices")
+		item.free()
+	var spec: Dictionary = Roster.person(Roster.event("pistola_f" if quality == 2 else "pistola"), "BRA", 24).spec
+	var actor := Athlete.create(spec,{})
+	add_child(actor)
+	actor.set_process(false)
+	var mask := Gear.goggles(actor) as MeshInstance3D
+	var bounds := inspect(mask)
+	_finish(mask,["plastico","polido","borracha","metal_escovado"],"óculos de natação")
+	var attachment := mask.get_parent() as BoneAttachment3D
+	if bounds.size.x < 0.12 or bounds.size.x > 0.25 or bounds.size.z < 0.12 or attachment == null or attachment.bone_idx != Gear.Bn.CABECA:
+		bad += 1
+		print("FALHA óculos de natação ",bounds)
+	var count := actor.sk.get_child_count()
+	Protecao.tiro(actor,quality==0,Hud.TEAL)
+	var current := actor.sk.get_child_count()
+	Protecao.tiro(actor,quality==0,Hud.TEAL)
+	if count == current or current != actor.sk.get_child_count():
+		bad += 1
+		print("FALHA proteção ausente ou duplicada")
+	else:
+		var guard := actor.sk.get_child(count).get_child(0) as MeshInstance3D
+		_finish(guard,["plastico","espuma","borracha","tecido","metal_escovado"],"abafador")
+		inspect(guard)
+	var helmet := Protecao.capacete(actor,Hud.TEAL,Hud.CORAL,true) as MeshInstance3D
+	_finish(helmet,["metal_escovado","tecido","borracha"],"capacete")
+	inspect(helmet)
+	actor.free()
+
+
 func _ready() -> void:
+	Save.dry = true
+	AthleteBody.warm_up()
 	var out := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
@@ -44,6 +104,7 @@ func _ready() -> void:
 	add_child(sun)
 	for quality in [0,2]:
 		Stage.quality = quality
+		_accessories(quality)
 		var groups := [["tenis","squash","badminton"],["mesa","shuttle"],["beisebol","softbol","cricket"],["0","1","2"]]
 		for i in groups.size():
 			var root := Node3D.new()

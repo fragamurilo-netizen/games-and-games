@@ -35,6 +35,7 @@ var _nv: MultiMesh
 var _n: Array = []                   # nuvens: [lugar, velocidade, idade, duração, tamanho, opacidade]
 var _t := {}                         # atleta: estado do contato
 var _chuva := 0.0
+var _wet: Array[float] = []
 
 
 static func piso_de(ev: Dictionary) -> String:
@@ -106,11 +107,17 @@ func passo(s: Sport, dt: float) -> void:
 		_mede(s, a, dt)
 
 
+## Apoio real da pose final. Na ponta do pé o tornozelo continua alto.
+static func support(a: Athlete, side: int) -> Vector3:
+	var toe := a.sole_point(side, true)
+	var heel := a.sole_point(side, false)
+	return toe if toe.y < heel.y else heel
+
+
 func _mede(s: Sport, a: Athlete, dt: float) -> void:
 	var y0 := 0.0                       # todos estes pisos ficam na altura zero
 	var quadril := a.bone_pos(Athlete.Bn.RAIZ)
 	var peito := a.bone_pos(Athlete.Bn.PEITO)
-	var pe := [a.bone_pos(Athlete.Bn.PE_E), a.bone_pos(Athlete.Bn.PE_D)]
 	var id := a.get_instance_id()
 	if not _t.has(id):
 		_t[id] = {"q": quadril, "p": peito, "vq": Vector3.ZERO, "deitado": false, "ar": 0.0, "alto": 0.0, "pausa": 0.0, "v": Vector3.ZERO, "freia": 0.0}
@@ -124,6 +131,8 @@ func _mede(s: Sport, a: Athlete, dt: float) -> void:
 	if dq.length() > 24.0 or dp.length() > 26.0:
 		t["vq"] = Vector3.ZERO          # mudou de lugar, não caiu
 		t["ar"] = 0.0
+		t["alto"] = 0.0
+		t["v"] = Vector3.ZERO
 		return
 	var baixo := minf(quadril.y, peito.y) - y0 < 0.30
 	var desce := maxf(-(t["vq"] as Vector3).y, -dp.y)
@@ -142,16 +151,21 @@ func _mede(s: Sport, a: Athlete, dt: float) -> void:
 			solta(Vector3(quadril.x, y0, quadril.z), Vector3(dq.x, 0, dq.z), 0.05 + 0.02 * arrasta)
 	t["deitado"] = baixo
 	# pés: aterrissagem e freada
-	var sola: float = minf((pe[0] as Vector3).y, (pe[1] as Vector3).y) - y0
-	if sola > 0.20:
+	var left := support(a, 0)
+	var right := support(a, 1)
+	var perto := left if left.y < right.y else right
+	var sola := perto.y - y0
+	if sola > 0.12:
 		t["ar"] = float(t["ar"]) + dt
 		t["alto"] = maxf(float(t["alto"]), sola)
-	elif sola < 0.13:
-		if float(t["ar"]) > 0.20 and float(t["alto"]) > 0.32 and not baixo:
-			var perto: Vector3 = pe[0] if (pe[0] as Vector3).y < (pe[1] as Vector3).y else pe[1]
-			solta(Vector3(perto.x, y0, perto.z), Vector3(dq.x, 0, dq.z), clampf(float(t["alto"]) * 0.26, 0.05, 0.30))
+	elif sola < 0.036:
+		if float(t["ar"]) > 0.20 and float(t["alto"]) > 0.24 and not baixo:
+			# Aterrissagens amortecidas soltam menos material que quedas duras.
+			var mass := Person.Physique.weight_kg(a.spec, a.spec.get("sexo") == "f")
+			var landing := float(t["alto"]) * (0.17 + 0.16 * smoothstep(0.7, 4.4, desce)) * sqrt(mass / 75.0)
+			solta(Vector3(perto.x, y0, perto.z), Vector3(dq.x, 0, dq.z), clampf(landing, 0.05, 0.30))
 			if piso == "quadra":
-				Sfx.em("passo_madeira", perto, clampf(float(t["alto"]) * 0.7, 0.2, 0.7), 0.82)
+				Sfx.em("passo_madeira", perto, clampf(landing * 2.7, 0.2, 0.7), 0.82)
 		t["ar"] = 0.0
 		t["alto"] = 0.0
 		var plano := Vector3(dq.x, 0, dq.z)
@@ -160,8 +174,7 @@ func _mede(s: Sport, a: Athlete, dt: float) -> void:
 		# a velocidade do quadril muda de rumo mais que o normal: o pé de apoio arranca o chão
 		var troca := (plano - antes).length() / dt
 		if troca > 26.0 and antes.length() > 3.6 and float(t["freia"]) <= 0.0 and not baixo and piso in ["grama", "terra", "areia", "sintetico"]:
-			var q: Vector3 = pe[0] if (pe[0] as Vector3).y < (pe[1] as Vector3).y else pe[1]
-			solta(Vector3(q.x, y0, q.z), antes, 0.07 + 0.012 * antes.length())
+			solta(Vector3(perto.x, y0, perto.z), antes, 0.07 + 0.012 * antes.length())
 			t["freia"] = 0.35
 	t["v"] = (t["v"] as Vector3).lerp(Vector3(dq.x, 0, dq.z), minf(1.0, dt * 9.0))
 
@@ -169,7 +182,7 @@ func _mede(s: Sport, a: Athlete, dt: float) -> void:
 func _som(s: Sport, a: Athlete, onde: Vector3, k: float) -> void:
 	if str(s.ev.get("forte", "")) in MUDOS:
 		return
-	var peso := clampf(float(a.info.get("spec", {}).get("massa", 75.0)) / 80.0, 0.7, 1.4)
+	var peso := clampf(Person.Physique.weight_kg(a.spec, a.spec.get("sexo") == "f") / 80.0, 0.7, 1.4)
 	Sfx.em("queda", onde, clampf(k, 0.12, 0.9) * 0.75, {"quadra": 1.12, "areia": 0.72, "grama": 0.86}.get(piso, 0.95) / sqrt(peso))
 	if s.cam != null and k > 0.45:
 		var perto := 1.0 - smoothstep(6.0, 26.0, s.cam.global_position.distance_to(onde))
@@ -187,11 +200,18 @@ func solta(onde: Vector3, v: Vector3, k: float) -> void:
 		var raio := Vector3.FORWARD.rotated(Vector3.UP, _r.randf() * TAU)
 		_p.append(onde + raio * _r.randf_range(0.03, 0.26) + Vector3.UP * 0.02)
 		_v.append(raio * _r.randf_range(0.3, 1.9) * (0.5 + k) + leva * _r.randf_range(0.10, 0.42) + Vector3.UP * _r.randf_range(0.6, 1.4 + 2.2 * k))
-		_s.append(float(d[2]) * _r.randf_range(0.5, 1.5))
+		# No piso molhado, parte dos grãos dá lugar a respingos.
+		# A drenagem é maior na areia. O lote e o limite são os mesmos.
+		var wet := _chuva * (0.42 if piso in ["areia","terra"] else 1.0)
+		var drop := 1.0 if wet > 0.03 and _r.randf() < wet*0.76 else 0.0
+		var color := Color("#baccdb") if drop > 0.0 else Color(str(d[0][i % d[0].size()])).darkened(0.18*wet)
+		_mm.set_instance_color(_p.size()-1,color.srgb_to_linear())
+		_wet.append(drop)
+		_s.append(float(d[2]) * _r.randf_range(0.5, 1.5)*(0.54 if drop > 0.0 else 1.0))
 		_g.append(_r.randf() * TAU)
 	# no molhado não há poeira
 	if _nv != null and _n.size() < NUVENS and k > (0.34 if piso in ["grama", "sintetico"] else 0.09) and _chuva < 0.3:
-		for i in (1 + int(k > 0.4)):
+		for i in mini(NUVENS-_n.size(),1 + int(k > 0.4)):
 			_n.append([onde + Vector3(_r.randf_range(-0.15, 0.15), 0.10, _r.randf_range(-0.15, 0.15)), leva * 0.16 + Vector3(0, 0.22, 0), 0.0,
 				_r.randf_range(0.7, 1.2), 0.42 + 0.75 * k, float(d[4]) * clampf(0.35 + k, 0.0, 1.0)])
 
@@ -202,14 +222,21 @@ func _voa(dt: float) -> void:
 	for i in range(_p.size() - 1, -1, -1):
 		var v := _v[i]
 		_p[i] += v * dt + Vector3.DOWN * (4.905 * dt * dt)
-		_v[i] = (v + Vector3.DOWN * (9.81 * dt)) * exp(-dt * 1.6)
+		var drag := (1.12 if _wet[i] > 0.0 else (1.93 if piso=="grama" else 1.45))
+		_v[i] = (v + Vector3.DOWN * (9.81 * dt)) * exp(-dt * drag)
 		_g[i] += dt * 9.0
 		if _p[i].y <= 0.004 and _v[i].y < 0.0:
-			for l: Array in [_p, _v, _s, _g]:
+			for l: Array in [_p, _v, _s, _g, _wet]:
 				l[i] = l.back()
 				l.pop_back()
 	for i in _p.size():
 		var b := Basis(Vector3(0.36, 0.8, 0.48), _g[i]) * Basis(Vector3.RIGHT, _g[i] * 0.7)
+		if _wet[i] > 0.0:
+			var flight := _v[i]
+			var axis := Vector3.UP.cross(flight)
+			if axis.length_squared() > 0.000001:
+				b = Basis(axis.normalized(),Vector3.UP.angle_to(flight))
+			b = b * Basis.from_scale(Vector3(0.84,1.0+minf(1.8,flight.length()*0.42),0.84))
 		_mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * _s[i]), _p[i]))
 	_mm.visible_instance_count = _p.size()
 	if _nv == null:

@@ -185,16 +185,17 @@ func step(t: float, dt: float) -> void:
 
 ## Na fila cada um espera o hino do seu jeito: parado, mão no peito, olhos fechados, soltando os ombros.
 func _pose(a: Athlete) -> void:
+	if a.info.has("juiz"):
+		a.face.mood = "sereno"
+		a.emote("")
+		return
 	var tr := str(a.info.get("traco", "calmo"))
 	a.face.mood = {"calmo": "sereno", "explosivo": "garra", "showman": "feliz", "brincalhao": "feliz", "emotivo": "emocionado"}.get(tr, "concentrado")
 	a.face.mood_k = 0.55
-	match tr:
-		"emotivo": a.emote_seq([["torcida", 1.05, 0.96], ["ceu", 2.2, 0.55], ["", 3.0]])
-		"explosivo": a.emote_seq([["soltar", 1.6, 0.8], ["", 4.0]])
-		"focado": a.emote_seq([["foco", 6.0, 0.9]])
-		"showman": a.emote_seq([["", 1.0], ["aceno", 2.4, 0.9], ["", 3.0]])
-		"brincalhao": a.emote_seq([["", 0.8], ["aplauso", 1.6, 0.7], ["", 3.0]])
-		_: a.emote("")
+	if Hud.calm:
+		a.emote("")
+	else:
+		a.emote_seq(Athlete.Presentation.lineup(a.info))
 
 
 ## Enquadra o instante t (0 a dur). Os nomes acompanham `foco`.

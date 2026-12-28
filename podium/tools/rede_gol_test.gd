@@ -42,9 +42,10 @@ func _ready() -> void:
 		var gw := float(t.C.gw)
 		var gd := float(t.C.gd)
 		var y0 := 0.0 if kind != "polo" else t.Y_POOL
-		var cam := Camera3D.new()
+		var cam: Camera3D
 		var ball: Node3D = null
 		if not out.is_empty():
+			cam = Camera3D.new()
 			world.add_child(cam)
 			Stage.sky(world, "dia", 33.0)
 			Stage.ground(world, "grama", Vector2(48, 48), Vector3(0, 0, -t.HL))

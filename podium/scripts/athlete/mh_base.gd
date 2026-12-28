@@ -66,6 +66,14 @@ static func _load() -> bool:
 		_masks[k] = PackedFloat32Array(mesh["mascaras"][k])
 	_cards = _read_json(DIR + "cartoes.json")
 	_cards.merge(_read_json(DIR + "penteados.json"))
+	# as fitas de fios (HairCards) aposentaram quase todos os cartões: só ficam na memória os que ainda se usam (25 MB a menos)
+	var uso := ["sobrancelha", "sobrancelha_fina", "cilios"]
+	for k: String in AthleteBody.HAIRS:
+		if not AthleteBody.FIOS.has(k):
+			uso.append(AthleteBody.HAIRS[k])
+	for k: String in _cards.keys():
+		if not k in uso:
+			_cards.erase(k)
 	_clothes = _read_json(DIR + "roupas.json")
 	_tindex = _read_json(DIR + "alvos.json")
 	_tbuf = FileAccess.get_file_as_bytes(DIR + "alvos.bin")
@@ -308,6 +316,8 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 	var hamstrings := float(sections.get("posterior_coxa", 0.0))
 	var soleus := float(sections.get("soleo", 0.0))
 	var calf_peak := float(sections.get("pico_panturrilha", 0.32))
+	var peak_shift := clampf(float(shape.get("pico_braco", 0.0)), -0.11, 0.11)
+	var forearm_peak := clampf(float(shape.get("pico_antebraco", 0.30)), 0.21, 0.41)
 	var shoulder_joint: Vector3 = J["l-shoulder"]
 	var trunk := (J["spine-1"] as Vector3).y
 	var neck := (J["neck"] as Vector3).y
@@ -329,12 +339,12 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 				var radial := Vector3(v.x - signf(v.x) * axis.x, 0, v.z - axis.z)
 				var cap := smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(0.18, 0.49, t))
 				var outer := smoothstep(-0.009, 0.020, radial.x * signf(v.x) / height)
-				var peak := 0.57 if radial.z > 0.0 else 0.43
+				var peak := (0.57 if radial.z > 0.0 else 0.43) + peak_shift
 				var belly := smoothstep(0.11, peak, t) * (1.0 - smoothstep(peak, 0.91, t))
 				var clear := 0.38 + 0.62 * outer
 				v += radial * w * (cap * deltoid * outer + belly * upper * clear)
 			if v.y < elbow.y and v.y > wrist.y:
-				v += _muscle(v, elbow, wrist, 0.30) * forearm * w
+				v += _muscle(v, elbow, wrist, forearm_peak) * forearm * w
 			if w > 0.5 and v.y < wrist.y + 0.03:
 				# encolhe em volta do punho, com a passagem para o antebraço diluída em 4 cm
 				var wr := Vector3(absf(wrist.x) * signf(v.x), wrist.y, wrist.z)
@@ -403,12 +413,12 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 		J[key] = v
 	var outline: Dictionary = shape.get("silhueta", {})
 	if not outline.is_empty():
-		_silhouette(P, J, arm_weight, outline, height)
+		_silhouette(P, J, arm_weight, outline, height, shape.get("relevo", {}))
 
 
 ## Leva os perímetros aos da prova (scripts/core/silhouette.gd). Cada região encolhe ou cresce em volta do
 ## próprio eixo, com passagem suave nas dobras. Joelho, cotovelo, punho e tornozelo mudam pouco: osso não engrossa.
-static func _silhouette(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFloat32Array, k: Dictionary, h: float) -> void:
+static func _silhouette(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFloat32Array, k: Dictionary, h: float, relief: Dictionary = {}) -> void:
 	var chest := float(k["peito"])
 	var waist := float(k["cintura"])
 	var hips := float(k["quadril"])
@@ -416,6 +426,14 @@ static func _silhouette(P: PackedVector3Array, J: Dictionary, arm_weight: Packed
 	var thigh := float(k["coxa"])
 	var calf := float(k["perna"])
 	var arm := float(k["braco"])
+	var shoulder := float(relief.get("ombro", 0.0))
+	var pectoral := float(relief.get("peito", 0.0))
+	var back := float(relief.get("costas", 0.0))
+	var quad := float(relief.get("coxa", 0.0))
+	var twins := float(relief.get("panturrilha", 0.0))
+	var core := float(relief.get("abdome", 0.0))
+	var unit := h / 1.75
+	var sculpt := not relief.is_empty()
 	var S: Vector3 = J["l-shoulder"]
 	var E: Vector3 = J["l-elbow"]
 	var W: Vector3 = J["l-hand"]
@@ -441,6 +459,16 @@ static func _silhouette(P: PackedVector3Array, J: Dictionary, arm_weight: Packed
 				var t := inverse_lerp(S.y, E.y, v.y)
 				c = S.lerp(E, clampf(t, 0.0, 1.0))
 				r = lerpf(1.0, arm, smoothstep(-0.12, 0.30, t) * (1.0 - 0.55 * smoothstep(0.62, 1.0, t)))
+				if sculpt:
+					# O deltoide envolve o ombro. O sulco junto ao tríceps
+					# e o volume posterior se desencontram ao longo do braço.
+					var outer := smoothstep(-0.008, 0.031, (absf(v.x) - c.x) / unit)
+					var cap := smoothstep(-0.10, 0.10, t) * (1.0 - smoothstep(0.16, 0.415, t))
+					var long_head := smoothstep(0.21, 0.45, t) * (1.0 - smoothstep(0.51, 0.88, t))
+					var rear := 1.0 - smoothstep(-0.025, 0.009, (v.z - c.z) / unit)
+					var groove := 1.0 - smoothstep(0.0, 0.14, absf(t - 0.36 + 0.09 * rear))
+					r += shoulder * outer * (0.093 * cap + 0.058 * long_head * rear - 0.036 * groove)
+					d.z += (v.z - c.z) * w * shoulder * 0.044 * long_head * (1.0 - outer) * smoothstep(0.29, 0.46, t)
 			else:
 				var t := clampf(inverse_lerp(E.y, W.y, v.y), 0.0, 1.0)
 				c = E.lerp(W, t)
@@ -463,6 +491,25 @@ static func _silhouette(P: PackedVector3Array, J: Dictionary, arm_weight: Packed
 					r = lerpf(hips, waist, smoothstep(y_hip, y_waist, v.y))
 				var axis := lerpf(hip.z, S.z, clampf(inverse_lerp(hip.y, S.y, v.y), 0.0, 1.0))
 				body = Vector3(v.x * (r - 1.0), 0.0, (v.z - axis) * (r - 1.0))
+				if sculpt and v.y > hip.y:
+					# Em vez de alargar o tórax inteiro, modela a axila,
+					# a parte superior do peitoral e os lados das costas.
+					var x := absf(v.x) / h
+					var level := inverse_lerp(hip.y, S.y, v.y)
+					var front := smoothstep(-0.032, 0.037, (v.z - axis) / h)
+					# A dobra da axila fica livre quando os braços se fecham.
+					var wing := smoothstep(0.27, 0.61, level) * (1.0 - smoothstep(0.64, 0.85, level))
+					var side := smoothstep(0.026, 0.087, x)
+					body.x += signf(v.x) * side * back * wing * (1.0 - 0.83 * front) * 0.0064 * unit
+					body.z -= (1.0 - front) * wing * smoothstep(0.004,0.042,x) * back * 0.0048 * unit
+					var chest_y := level + 0.85 * x
+					var upper := smoothstep(0.71, 0.86, chest_y) * (1.0 - smoothstep(0.90, 1.03, chest_y))
+					var ridge := smoothstep(0.001, 0.025, x) * (1.0 - smoothstep(0.067, 0.112, x))
+					body.z += front * upper * ridge * pectoral * 0.0049 * unit
+					var waist_band := smoothstep(0.045, 0.26, level) * (1.0 - smoothstep(0.46, 0.72, level))
+					var column := smoothstep(0.001, 0.014, x) * (1.0 - smoothstep(0.022, 0.042, x))
+					var oblique := 1.0 - smoothstep(0.005, 0.032, absf(x - 0.048 - 0.020 * level))
+					body.z += front * core * waist_band * (0.0033 * column + 0.0022 * oblique - 0.0011) * unit
 			if low > 0.0:
 				var r := 1.0
 				var c := hip
@@ -470,15 +517,34 @@ static func _silhouette(P: PackedVector3Array, J: Dictionary, arm_weight: Packed
 					var t := clampf(inverse_lerp(hip.y, knee.y, v.y), 0.0, 1.0)
 					c = hip.lerp(knee, t)
 					r = lerpf(1.0, thigh, 1.0 - 0.62 * smoothstep(0.42, 1.0, t))
+					if sculpt:
+						# Vasto lateral mais alto. O medial forma uma gota
+						# acima do joelho. O tendão da patela fica livre.
+						var lateral := smoothstep(-0.024, 0.037, (absf(v.x) - c.x) / unit)
+						var peak := lerpf(0.696, 0.396, lateral)
+						var head := smoothstep(peak - 0.31, peak, t) * (1.0 - smoothstep(peak, 0.937, t))
+						var front := smoothstep(-0.016, 0.038, (v.z - c.z) / unit)
+						r += quad * head * lateral * (0.021 + 0.029 * front)
+						var line := absf((absf(v.x) - c.x) / unit - 0.025 + 0.042 * t)
+						var split := 1.0 - smoothstep(0.002,0.021,line)
+						leg.z += unit * quad * front * head * (0.0038 - 0.0022 * split)
 				else:
 					var t := clampf(inverse_lerp(knee.y, ankle.y, v.y), 0.0, 1.0)
 					c = knee.lerp(ankle, t)
 					var joint := lerpf(1.0, thigh, 0.38)
 					r = lerpf(joint, calf, smoothstep(0.02, 0.26, t))
 					r = lerpf(r, lerpf(1.0, calf, 0.18), smoothstep(0.42, 0.95, t))
+					if sculpt:
+						# O gêmeo medial termina mais perto do tornozelo.
+						var outside := smoothstep(-0.026,0.026,(absf(v.x)-c.x) / unit)
+						var peak := lerpf(0.37,0.265,outside)
+						var bulge := smoothstep(0.05,peak,t) * (1.0 - smoothstep(peak,peak+0.32,t))
+						var rear := 1.0 - smoothstep(-0.025,0.024,(v.z-c.z) / unit)
+						r += twins * rear * bulge * 0.063
+						leg.z -= unit * rear * twins * bulge * 0.0028 * smoothstep(0.002,0.023,absf(absf(v.x)-c.x))
 				# a face de dentro da coxa não cruza a linha do meio
 				var inner := smoothstep(0.0, 0.030, absf(v.x)) if absf(v.x) < c.x else 1.0
-				leg = Vector3((v.x - signf(v.x) * c.x) * (r - 1.0) * inner, 0.0, (v.z - c.z) * (r - 1.0))
+				leg += Vector3((v.x - signf(v.x) * c.x) * (r - 1.0) * inner, 0.0, (v.z - c.z) * (r - 1.0))
 			d += body.lerp(leg, low) * (1.0 - w)
 			if glute != 0.0 and v.z < hip.z:
 				# Glúteo máximo: uma massa de cada lado, mais cheia no meio, com a dobra firme embaixo e

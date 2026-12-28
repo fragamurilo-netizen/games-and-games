@@ -8,8 +8,14 @@ mkdir -p "$out/windows"
 touch "$out/.gdignore"
 stage=$(mktemp -d "$out/.export-XXXXXXXX")
 bash tools/chk.sh | tail -1
+# O pré-processamento de shaders do Windows exige uma placa com Vulkan.
+# Em máquinas sem vídeo, use VIDEO=0 para gerar o pacote de testes.
+video=(--headless)
+if [[ "${VIDEO:-auto}" = 1 || ( "${VIDEO:-auto}" = auto && "${OS:-}" = Windows_NT ) ]]; then
+    video=(--rendering-driver vulkan --audio-driver Dummy)
+fi
 # Uma exportação com erro nunca deve empacotar o executável de uma versão anterior.
-if ! godot --headless --path . --export-release Windows "$stage/Podium.exe" >"$stage/export.log" 2>&1 ||
+if ! godot "${video[@]}" --path . --export-release Windows "$stage/Podium.exe" >"$stage/export.log" 2>&1 ||
     grep -q 'ERROR:' "$stage/export.log" || [[ ! -s "$stage/Podium.exe" ]]; then
     cat "$stage/export.log" >&2
     exit 1

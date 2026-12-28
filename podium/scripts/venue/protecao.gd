@@ -127,7 +127,7 @@ static func capacete(a: Athlete, c: Color, c2: Color, lacrosse: bool) -> Node3D:
 	if lacrosse:
 		b.box(o + Vector3(0, -0.10, 1.60) * r, Vector3(1.22, 0.07, 0.50) * r, Basis(Vector3.RIGHT, 0.24))
 	# grade: arcos do maxilar ao maxilar e três barras em pé
-	b.color(ACO if lacrosse else GRAFITE, 0.28).mat("metal")
+	b.color(ACO if lacrosse else GRAFITE, 0.28).mat("metal_escovado" if lacrosse else "metal_pintado")
 	for y: float in ([-0.30, -0.78, -1.02, -1.26, -1.50] if lacrosse else [-0.22, -0.70, -0.92, -1.14, -1.36, -1.58]):
 		b.tube(_arco(o, r, y), 0.0032, 6)
 	for g: float in [-0.52, -0.17, 0.17, 0.52]:
@@ -138,9 +138,14 @@ static func capacete(a: Athlete, c: Color, c2: Color, lacrosse: bool) -> Node3D:
 	# queixeira e tiras
 	b.color(c if lacrosse else GRAFITE, 0.4)
 	b.tube(_arco(o, r, -1.62).slice(3, 14), 0.0095, 8)
-	b.color(Color("#e9ebf0"), 0.8)
 	for s: float in [-1.0, 1.0]:
+		b.color(Color("#e9ebf0"), 0.8).mat("tecido")
 		b.tube([o + Vector3(s * 1.02, -1.30, 0.30) * r, o + Vector3(s * 0.62, -1.62, 0.86) * r, o + Vector3(0, -1.72, 1.02) * r], 0.0040, 5)
+		var anchor := o + Vector3(s * 1.059,-1.24,0.29)*r
+		b.color(GRAFITE,0.51).mat("borracha")
+		b.rbox(anchor,Vector3(0.10,0.31,0.27)*r,0.004)
+		b.color(ACO,0.31).mat("metal_escovado")
+		b.rivet(anchor+Vector3.RIGHT*(0.051*r*s),Vector3.RIGHT*s,0.054*r)
 	return a.attach(Bn.CABECA, b.node())
 
 
@@ -318,7 +323,7 @@ static func oculos(a: Athlete) -> void:
 	var ol: Vector3 = (a.gp[Bn.OLHO_E] as Vector3) - hd
 	var k := absf(ol.x) / 0.032
 	var b := Build.new()
-	b.color(ACO, 0.3).mat("metal")
+	b.color(ACO, 0.3).mat("metal_escovado")
 	for y: float in [-0.020, -0.004, 0.012, 0.027]:
 		var arco: Array = []
 		for i in 13:
@@ -328,10 +333,15 @@ static func oculos(a: Athlete) -> void:
 	for g: float in [-1.12, -0.72, -0.36, 0.0, 0.36, 0.72, 1.12]:
 		var q := Vector3(sin(g) * 0.074 * k, ol.y, ol.z - 0.040 * k + cos(g) * 0.072 * k)
 		b.tube([q + Vector3(0, -0.020 * k, 0), q + Vector3(0, 0.027 * k, 0)], 0.0017, 5)
-	b.color(GRAFITE, 0.8)
 	for s: float in [-1.0, 1.0]:
 		var w := maxf(0.079 * k, float((a.body["L"].get("copa", Vector3(0.079 * k, 0, 0)) as Vector3).x) * 1.04)
+		b.color(GRAFITE,0.74).mat("tecido")
 		b.tube([Vector3(s * 0.068 * k, ol.y + 0.004, ol.z - 0.010 * k), Vector3(s * w, ol.y + 0.010, ol.z - 0.075 * k), Vector3(s * w * 0.86, ol.y + 0.016, ol.z - 0.150 * k)], 0.0050, 6)
+		var joint := Vector3(s*0.067*k,ol.y+0.005,ol.z-0.008*k)
+		b.color("#353d48",0.58).mat("espuma")
+		b.rbox(joint,Vector3(0.010,0.036,0.016)*k,0.004)
+		b.color(ACO,0.25).mat("metal_escovado")
+		b.rivet(joint+Vector3.RIGHT*s*0.005*k,Vector3.RIGHT*s,0.0032*k)
 	a.attach(Bn.CABECA, b.node())
 
 
@@ -441,25 +451,50 @@ static func tiro(a: Athlete, prato: bool, c: Color) -> void:
 	var k := absf(ol.x) / 0.032
 	var orelha := Vector3(r * 1.03, ol.y - 0.012 * k, ol.z - 0.088 * k)
 	var b := Build.new()
-	b.color(GRAFITE, 0.55)
 	var arco: Array = []
 	for i in 15:
 		var g := PI * i / 14.0
 		var sobe := (0.030 if prato else 0.012) * sin(g)          # com boné, a haste passa por cima da copa
 		arco.append(Vector3(cos(g) * (orelha.x + 0.010 + sobe * 0.7 * sin(g)), orelha.y + 0.020 + sin(g) * (top - orelha.y - 0.020) + sobe, orelha.z + 0.004 * sin(g)))
+	b.color(GRAFITE,0.56).mat("borracha")
 	b.tube(arco, 0.0055, 7)
+	# A almofada da haste envolve o topo. Duas bordas de tecido
+	# sobre a espuma evitam que a faixa pareça um tubo.
+	var padded := arco.slice(4,11)
+	b.color("#252735",0.69).mat("couro")
+	_fita(b,padded,0.016*k,0.006*k,orelha)
+	for side: float in [-1.0,1.0]:
+		var edge: Array = []
+		for j: Vector3 in padded:
+			edge.append(j + Vector3(0,0.001,side*0.015)*k)
+		b.color(c.darkened(0.27),0.73).mat("tecido")
+		b.tube(edge,0.0013*k,5)
 	for s: float in [-1.0, 1.0]:
-		b.color(c, 0.40)
-		b.ball(Vector3(s * (orelha.x + 0.014), orelha.y, orelha.z), 0.034 * k, 18, Vector3(0.58, 1.12, 0.92))
+		var cup := Vector3(s * (orelha.x + 0.014), orelha.y, orelha.z)
+		b.color(c, 0.40).mat("plastico")
+		b.ball(cup, 0.034 * k, 18, Vector3(0.58, 1.12, 0.92))
 		b.color(GRAFITE, 0.80).mat("espuma")
 		b.ring(Vector3(s * (orelha.x + 0.002), orelha.y, orelha.z), 0.027 * k, 0.0095, Vector3(1, 0, 0), 20, 8)
+		b.color("#343b43",0.45).mat("borracha")
+		b.ball(cup+Vector3.RIGHT*s*0.015*k,0.023*k,16,Vector3(0.29,1.20,0.88))
+		b.color(c.lightened(0.23),0.34).mat("metal_pintado")
+		b.ring(cup + Vector3.RIGHT*s*0.019*k,0.013*k,0.0015*k,Vector3.RIGHT,16,5)
+		for t: float in [-1.0,1.0]:
+			var hinge := cup+Vector3(s*0.010,0.007,t*0.026)*k
+			b.color(ACO,0.34).mat("metal_escovado")
+			b.tube([cup+Vector3(-s*0.004,0.044,0)*k,cup+Vector3(s*0.011,0.036,t*0.023)*k,hinge],0.0018*k,5)
+			b.color(GRAFITE,0.52).mat("plastico")
+			b.rivet(hinge,Vector3.RIGHT*s,0.0052*k)
+			if Stage.quality > 0:
+				b.color(ACO,0.34).mat("cromado")
+				b.rivet(hinge + Vector3.RIGHT*s*0.0034*k, Vector3.RIGHT*s,0.0023*k)
 	if prato:
 		a.attach(Bn.CABECA, b.node())
 		Gear.glasses(a, GRAFITE, Color("#b85a14"))
 		Gear.helmet(a, "bone", c)
 		return
 	var z := ol.z + 0.021 * k
-	b.color(ACO, 0.3).mat("metal")
+	b.color(ACO, 0.3).mat("metal_escovado")
 	var alto := ol.y + 0.024 * k
 	b.tube([Vector3(-0.060 * k, alto, z - 0.012 * k), Vector3(-0.034 * k, alto + 0.001, z), Vector3(0, alto - 0.002, z + 0.005 * k), Vector3(0.034 * k, alto + 0.001, z), Vector3(0.060 * k, alto, z - 0.012 * k)], 0.0016, 5)
 	for s: float in [-1.0, 1.0]:
@@ -472,8 +507,13 @@ static func tiro(a: Athlete, prato: bool, c: Color) -> void:
 	b.ring(d, 0.0165 * k, 0.0030, Vector3(0, 0, 1), 22, 6)
 	b.ring(d + Vector3(0, 0, 0.003), 0.0095 * k, 0.0062, Vector3(0, 0, 1), 20, 5)
 	b.box(Vector3(-0.057 * k, ol.y + 0.002, z - 0.016 * k), Vector3(0.0016, 0.034, 0.040) * k, Basis(Vector3.UP, 0.22))
-	b.color(Color("#e8eaee"), 0.6)
-	b.box(Vector3(ol.x, ol.y, z + 0.002), Vector3(0.036, 0.040, 0.0016) * k)
+	b.color(Color("#e8eaee"), 0.6).mat("plastico")
+	b.rbox(Vector3(ol.x, ol.y, z + 0.002), Vector3(0.036, 0.040, 0.0016) * k, 0.00065)
+	b.color(c,0.33).mat("metal_pintado")
+	b.rbox(Vector3(ol.x, alto-0.002, z + 0.002),Vector3(0.012,0.009,0.005)*k,0.0015)
+	b.ring(d+Vector3(0,0,0.0029),0.0168*k,0.00095,Vector3.BACK,24,5)
+	b.color(ACO,0.26).mat("metal_escovado")
+	b.rivet(Vector3(ol.x,alto-0.002,z+0.0046),Vector3.BACK,0.0022*k)
 	a.attach(Bn.CABECA, b.node())
 
 
@@ -526,7 +566,7 @@ static func perneira(a: Athlete, s: int, c: Color, c2: Color) -> void:
 			var g := lerpf(-0.15, PI + 0.15, i / 8.0)
 			tira.append(d * h + Vector3(cos(g) * 0.094 * k + fora, 0, 0.012 - sin(g) * 0.092 * k))
 		b.tube(tira, 0.0075, 6)
-	b.color(ACO, 0.35).mat("metal")
+	b.color(ACO, 0.35).mat("metal_escovado")
 	for h: float in [0.20, 0.50, 0.80]:
 		b.box(d * h + Vector3(signf(fora) * 0.090 * k, 0, -0.030 * k), Vector3(0.006, 0.022, 0.026))
 	a.attach(osso, b.node())
@@ -1010,7 +1050,7 @@ static func arqueiro(a: Athlete, c: Color) -> void:
 	b.at(_mao(a, 1))
 	b.color(Color("#7a4a26"), 0.7).mat("couro")
 	_almofada(b, Vector3(0.012, 0.070, -0.015) * k, Vector3(0.010, 0.138, -0.013) * k, 0.030 * k, 0.026 * k, 0.0045, 0.0040, 0.5)
-	b.color(ACO, 0.3).mat("metal")
+	b.color(ACO, 0.3).mat("metal_escovado")
 	b.box(Vector3(0.012, 0.062, -0.021) * k, Vector3(0.050, 0.014, 0.004) * k)
 	a.attach(Bn.MAO_D, b.node())
 

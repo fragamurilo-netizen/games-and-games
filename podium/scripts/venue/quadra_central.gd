@@ -16,12 +16,15 @@ var _marcas := PackedVector4Array()
 var _riscos := PackedVector4Array()
 
 
-static func monta(parent: Node3D, title: String, tarde: bool, tipo := "dura") -> Dictionary:
+static func monta(parent: Node3D, title: String, tarde: bool, tipo := "dura", ev := {}) -> Dictionary:
 	var q := new()
 	q.name = "QuadraCentral"
 	parent.add_child(q)
 	q.tipo = tipo
 	q._piso(tarde)
+	if tipo == "dura":
+		q.piso.set_shader_parameter("quadra", Lugares.cor(ev, "d", q.piso.get_shader_parameter("quadra")))
+		q.piso.set_shader_parameter("fora", Lugares.cor(ev, "f", q.piso.get_shader_parameter("fora")))
 	# as placas vêm antes do anel: são elas que carregam os anúncios no material que a faixa de LED do anel também usa
 	Stage.boards(q, Vector3(-HX + 0.05, 0, HZ - CANTO), Vector3(-HX + 0.05, 0, -HZ + CANTO), 0.95, 1)
 	Stage.boards(q, Vector3(HX - 0.05, 0, -HZ + CANTO), Vector3(HX - 0.05, 0, HZ - CANTO), 0.95, 2)

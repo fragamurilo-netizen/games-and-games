@@ -3,6 +3,7 @@ class_name PeNaBola
 ## passada se ajusta para o pé chegar na bola e a bola segue rolando até o ponto do contato: ninguém a teleporta para o pé.
 
 const PASSES := ["passe_a", "passe_b", "passe_c"]
+const BallStyle := preload("res://scripts/sports/ball_style.gd")
 const TOQUES := ["toque_a", "toque_b"]
 const CHUTES := ["chute_a", "passe_c", "chute_a", "passe_a"]      # as três gravações em que o pé passa mais rápido (13 a 15 m/s)
 
@@ -20,7 +21,7 @@ static func comeca(s: TeamSport, m: Mover, to: Vector3, tipo: String, parada := 
 		nome = TOQUES[s.rng.randi() % TOQUES.size()]
 	else:
 		nome = PASSES[s.rng.randi() % PASSES.size()]
-	var esq := canhota(m, s.bp, to)
+	var esq := BallStyle.left(m) if parada else canhota(m, s.bp, to)
 	var toca := Lance.instante(nome, "toca")
 	# quanto dura até o contato e quanto da captura cabe nisso: o apoio, a perna que arma e a batida
 	var em := 0.30 if chute else 0.21
@@ -38,7 +39,8 @@ static func comeca(s: TeamSport, m: Mover, to: Vector3, tipo: String, parada := 
 	# onde o pé bateria se ninguém corrigisse a passada, e onde a bola vai estar
 	var fim := L._p0 + L._caminho(toca) - L._caminho(L.de) + L._v0 * 0.13 * (1.0 - exp(-em / 0.13))
 	var pe := fim + Basis(Vector3.UP, L.giro(toca)) * L.bola(toca)
-	var rola := Vector3.ZERO if parada else Vector3(m.v.x, 0, m.v.z)
+	var carry: Vector3 = m.data.get("leva", {}).get("v", m.data.get("carry_v", m.v))
+	var rola := Vector3.ZERO if parada else carry.slide(Vector3.UP).limit_length(sp + 2.8)
 	var bola := Vector3(s.bp.x, 0, s.bp.z) + rola * em * 0.85
 	var falta := Vector3(bola.x - pe.x, 0, bola.z - pe.z)
 	if not parada:
@@ -109,7 +111,7 @@ static func _leva(m: Mover, g: Dictionary, t: float, w: float) -> void:
 
 ## Pé que bate: o bom, a não ser que a bola esteja bem do outro lado e o alvo também.
 static func canhota(m: Mover, bola: Vector3, to: Vector3) -> bool:
-	var bom: bool = m.a.info.get("mao", "D") == "E"
+	var bom := BallStyle.left(m)
 	var inv := Basis(Vector3.UP, -m.yaw)
 	var lado := (inv * (bola - m.p)).x + 0.02 * clampf((inv * (to - m.p)).x, -6.0, 6.0)
 	if absf(lado) < 0.17:
@@ -232,8 +234,7 @@ static func _estica(s: TeamSport, m: Mover, dt: float) -> bool:
 	if m.data.has("recebe"):
 		pe = m.data["recebe"]["pe"]
 	else:
-		var esq: bool = l.x > 0.0 if absf(l.x) > 0.10 else m.a.info.get("mao", "D") == "E"
-		pe = "pe_e" if esq else "pe_d"
+		pe = BallStyle.receiving_foot(m, m.p + q)
 	var antes := float(m.data["recebe"]["w"]) if m.data.has("recebe") else 0.0
 	var sg := 1.0 if pe == "pe_e" else -1.0
 	var ld := inv * d

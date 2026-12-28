@@ -39,43 +39,65 @@ static func title(g: Node, h: Hud) -> void:
 
 
 static func menu(g: Node, h: Hud) -> void:
-	Ui.veil(h, h.W * 0.56)
-	var x := M + Ui.enter(h, g.t, 0)
-	h.art("marca", Vector2(x, 62), 74)
+	var w := minf(h.W*0.455,714.0)
+	Ui.veil(h,M+w+118.0,0.95)
+	var x := M + Ui.enter(h,g.t,0)
+	h.art("marca",Vector2(x,48),66)
 	var on: bool = not g.games().is_empty()
 	var it := items(g)
-	if str(it[g.sel][0]) != g._said:
-		g._said = it[g.sel][0]
-		Hud.speak("%s. %s" % [it[g.sel][0], it[g.sel][1]])
-	var rh := minf(86.0, (h.H - 330.0) / it.size())
-	var y0 := maxf(206.0, h.H * 0.5 - rh * it.size() * 0.5 + 24.0)
-	var sz := rh * 0.56
-	h.al = 1.0
-	var wsel := h.text_w(it[g.sel][0], sz, "cartaz") + 118.0
-	Ui.pick(h, "menu", Rect2(M - 24, y0 + g.sel * rh, wsel, rh - 8), 24)
+	var active: Array = it[g.sel]
+	if str(active[0]) != g._said:
+		g._said = active[0]
+		Hud.speak("%s. %s" % [active[0],active[1]])
+	var groups := {0:"JOGOS MUNDIAIS 2028",3:"COMPETIR",6:"DELEGAÇÃO",9:"SISTEMA"}
+	var y := 136.0
+	var header := 35.0
+	var rh := minf(76.0,(h.H-y-164.0-4.0*header)/float(it.size()))
+	var size := clampf(rh*0.51,23.0,35.0)
 	for i in it.size():
-		var dx := Ui.enter(h, g.t, i + 1)
-		var r := Rect2(M - 24, y0 + i * rh, h.text_w(it[i][0], sz, "cartaz") + 118.0, rh - 8)
-		h.clickables.append([r, str(i)])
-		var c := INK if i == g.sel else Hud.WHITE
-		h.icon(it[i][2], Vector2(M + 18 + dx, r.get_center().y), sz * 0.86, c)
-		h.text(Vector2(M + 62 + dx, r.get_center().y + 1), it[i][0], sz, c, "cartaz", -1)
+		if groups.has(i):
+			h.text(Vector2(M,y+19),groups[i],18,Brand.GOLD,"titulo",-1)
+			var line := M+h.text_w(groups[i],18,"titulo")+20
+			h.draw_rect(Rect2(line,y+19,w+M-line,1),Color(Hud.WHITE,0.17))
+			y += header
+		var dx := Ui.enter(h,g.t,mini(i+1,6))
+		var r := Rect2(M-14,y+1,w+14,rh-3)
+		var hot: bool = i == g.sel
+		if hot:
+			Ui.pick(h,"menu",r,10)
+		h.clickables.append([r,str(i)])
+		var c := INK if hot else Hud.WHITE
+		var cy := r.get_center().y
+		h.icon(it[i][2],Vector2(M+15+dx,cy),size*0.86,c if hot else Color(Hud.WHITE,0.74))
+		h.text(Vector2(M+56+dx,cy),it[i][0],size,c,"cartaz",-1,0,w-119)
+		if hot:
+			h.text(Vector2(M+w-24,cy),"›",size+6,c,"titulo",1)
+		y += rh
 	h.al = 1.0
-	h.text(Vector2(M, y0 + it.size() * rh + 26), it[g.sel][1], 23, Hud.DIM.lightened(0.25), "texto", -1, 0, h.W * 0.42)
+	h.para(Vector2(M,y+17),active[1],21,w,Hud.DIM.lightened(0.28))
 	if on:
-		_campaign(g, h)
-	Ui.foot(h, "{up}{down} escolhe     {ok} entra")
+		_campaign(g,h)
+	if h.W/h.H > 1.55:
+		var tip := "%d ESPORTES     /     %d PROVAS     /     %d DELEGAÇÕES" % [DB.collections.get("esportes",{}).size(),DB.sports.size(),DB.ordem.size()]
+		var tw := h.text_w(tip,19,"titulo")
+		h.slab(Rect2(h.W-M-tw-44,54,tw+44,44),Color(INK,0.82),10)
+		h.text(Vector2(h.W-M-22,76),tip,19,Hud.WHITE,"titulo",1)
+	Ui.foot(h,"{up}{down} escolhe     {ok} entra")
 
 
 static func items(g: Node) -> Array:
 	var on: bool = not g.games().is_empty()
 	return [["Os Jogos", "Continue a campanha: dia %d de %d" % [mini(int(g.games()["dia"]) + 1, g.DAYS), g.DAYS] if on else "Escolha um país e dispute o quadro de medalhas em %d dias" % g.DAYS, "jogos", "jogos"],
+		["Comitê", "Convoque a delegação e distribua o tempo de treino dos Jogos", "jogos", "comite"],
 		["Vida de atleta", _vida_txt(), "carreira", "vida"],
 		["Prova livre", "Qualquer uma das %d provas, de %d esportes" % [DB.sports.size(), g.filters().size() - 1], "livre", "livre"],
+		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre", "local"],
+		["Duelo online", "Jogue uma prova simultânea com um amigo em outro PC", "livre", "rede"],
 		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo", "atletas"],
+		["Almanaque", "Consulte perfis, marcas e históricos de todas as delegações", "Atletismo", "atlas"],
 		["Medalhas e recordes", "Suas medalhas, suas marcas e as campanhas que você já terminou", "recordes", "recordes"],
 		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes", "opcoes"],
-		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre", "local"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair", "sair"]]
+		["Sair", "Fecha o jogo. O progresso já está salvo", "sair", "sair"]]
 
 
 static func _vida_txt() -> String:
@@ -126,12 +148,79 @@ static func days(h: Hud, r: Rect2, day: int, n: int) -> void:
 
 # ------------------------------------------------------------------ opções
 
-const SECT := {"Jogo": "jogo", "Transmissão": "video", "Placar": "recordes", "Imagem": "video", "Som": "som", "Mais": "opcoes", "Ajuda para jogar": "acesso", "Ver e ouvir": "som"}
+const SECT := {"Jogo": "jogo", "Transmissão": "video", "Placar": "recordes", "Tela": "video", "Imagem": "video", "Som": "som", "Mais": "opcoes", "Ajuda para jogar": "acesso", "Ver e ouvir": "som"}
+
+
+## A saída é a janela real, que pode ser menor que o tamanho solicitado.
+## A escala varia com o tempo de GPU. Não usar o perfil salvo como medição.
+static func _display_info(h: Hud) -> void:
+	var output := DisplayServer.window_get_size()
+	var scene := Gfx.scene_size(output)
+	var x := h.W - M
+	var room := h.W - 2.0 * M - 350.0
+	var aa := Gfx.aa_label()
+	var summary := "Saída %d × %d    ·    Cena ≈ %d × %d    ·    %d%%    ·    %s" % [
+		output.x,output.y,scene.x,scene.y,roundi(100.0 * Gfx.scale),aa]
+	h.text(Vector2(x,65),summary,22,Hud.WHITE,"texto_forte",1,0,room)
+	var gpu := RenderingServer.get_video_adapter_name()
+	var method := "Forward+" if RenderingServer.get_current_rendering_method() == "forward_plus" else "Compatibilidade"
+	h.text(Vector2(x,96),"%s    ·    %s    ·    F3 desempenho" % [gpu,method],18,Hud.DIM,"texto",1,0,room)
+
+
+## Explique o resultado efetivo mesmo quando o jogador está guardando
+## uma escolha que só se aplica em outro modo.
+static func option_note(key: String) -> String:
+	var top := Gfx.max_scale()
+	match key:
+		"janela_px":
+			if Save.opt("full"):
+				return "Escolha guardada para o modo janela"
+		"fps", "escala_min":
+			if Gfx.reconstruction in [Gfx.FSR_NATIVE,Gfx.FSR_FAST]:
+				return "Escala fixa neste modo do FSR 2"
+			if Gfx.target > 0:
+				var limit: int = Gfx.LIMITS[clampi(int(Save.opt("limite")),0,Gfx.LIMITS.size()-1)]
+				if limit > 0 and limit < Gfx.target:
+					return "O limite de %d fps fica abaixo da meta" % limit
+				return "Faixa efetiva de %d%% a %d%%" % [roundi(100*Gfx.min_scale(top)),roundi(100*top)]
+			if key == "escala_min":
+				return "Ative a resolução automática para usar"
+		"reconstrucao":
+			if RenderingServer.get_current_rendering_method() != "forward_plus":
+				return "Só o modo espacial está disponível"
+			if Gfx.reconstruction == Gfx.SUPERSAMPLE and top <= 1.0:
+				return "Saída já no teto de pixels. TAA ativo"
+			return "Em uso agora  ·  " + Gfx.aa_label()
+		"msaa":
+			if Gfx.reconstruction != 0:
+				return "Escolha guardada para o modo Espacial"
+			return "Em uso agora  ·  " + Gfx.aa_label()
+		"escala_3d":
+			if Gfx.reconstruction in Gfx.FIXED_SCALES:
+				return "Este modo define o teto em %d%%" % roundi(100.0 * top)
+		"nitidez_fsr":
+			if RenderingServer.get_current_rendering_method() != "forward_plus":
+				return "Requer Forward+"
+			if Gfx.reconstruction not in Gfx.FSR_METHODS and Gfx.scale >= 0.99:
+				return "Sem ampliação por FSR neste instante"
+		"perfil_cor", "borrao":
+			if Gfx.level < Gfx.ALTA:
+				return "Requer qualidade Alta ou superior"
+		"ar", "reflexo", "luz":
+			if RenderingServer.get_current_rendering_method() != "forward_plus":
+				return "Requer Forward+"
+			return "Aplicado na próxima prova"
+	return ""
 
 
 static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Array) -> void:
 	Ui.shade(h, 0.90)
 	var top := Ui.head(h, title, "", ic)
+	var on_opt: bool = g.sel < L.size()
+	var sec: String = L[g.sel][4] if on_opt else "Mais"
+	var video := sec in ["Tela", "Imagem"]
+	if video:
+		_display_info(h)
 	top += _sections(g, h, L, top)
 	var w := minf(820.0, h.W * 0.55)
 	var bottom := h.H - 100.0
@@ -167,27 +256,33 @@ static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Ar
 		var on: bool = i == g.sel
 		var r := Rect2(M - 20, yy, w + 20, rh - 3)
 		var c := Ui.row(h, r, on, str(i))
-		h.text(Vector2(M, yy + 23), L[i][0] if i < L.size() else bt[i - L.size()], 25, c, "texto_forte", -1, 0, w * 0.6)
+		h.text(Vector2(M, yy + 23), L[i][0] if i < L.size() else bt[i - L.size()], 25, c, "texto_forte", -1, 0, w * 0.54)
 		if i < L.size():
 			_value(g, h, L[i], r, c, on)
 	h.al = 1.0
 	Ui.scroll(h, M + w + 14, top, room, int(off), int(room), int(y))
 	# explicação do item, à direita
-	var x := M + w + 80.0
+	var x := M + w + (54.0 if h.W < 1400.0 else 80.0)
 	var pw := h.W - x - M
-	var on_opt: bool = g.sel < L.size()
-	var sec: String = L[g.sel][4] if on_opt else "Mais"
-	h.icon(SECT.get(sec, "opcoes"), Vector2(x + 40, top + 50), 80, Hud.GOLD)
-	h.text(Vector2(x, top + 128), L[g.sel][0] if on_opt else bt[g.sel - L.size()], 32, Hud.WHITE, "destaque", -1, 0, pw)
+	var note := option_note(L[g.sel][1]) if video else ""
+	# Com a fonte grande, o ícone fica ao lado do título e devolve altura às alternativas.
+	var compact := room < 515.0 or video
+	var inset := 44.0 if compact else 0.0
+	var title_y := top + (24.0 if compact else 128.0)
+	h.icon(SECT.get(sec, "opcoes"), Vector2(x + 16, title_y) if compact else Vector2(x + 40, top + 50), 32 if compact else 80, Hud.GOLD)
+	h.text(Vector2(x + inset, title_y), L[g.sel][0] if on_opt else bt[g.sel - L.size()], 32, Hud.WHITE, "destaque", -1, 0, pw - inset)
 	var text: String = L[g.sel][5] if on_opt else BT_TXT.get(bt[g.sel - L.size()], "")
-	var used := h.para(Vector2(x, top + 156), text, 22, pw, Hud.DIM.lightened(0.2))
+	var used := h.para(Vector2(x, title_y + 28), text, 19 if room < 515.0 else 22, pw, Hud.DIM.lightened(0.2))
+	if note != "":
+		h.text(Vector2(x,title_y + 46 + used),note,19,Hud.GOLD,"texto_forte",-1,0,pw)
+		used += 36.0
 	if on_opt:
-		_choices(h, L[g.sel], Rect2(x, top + 180 + used, pw, 0), bottom)
+		_choices(h, L[g.sel], Rect2(x, title_y + (40.0 if compact else 52.0) + used, pw, 0), bottom)
 	Ui.foot(h, "{l}{r} seção     {left}{right} muda     {back} volta")
 	var say: String = "%s, %s" % [L[g.sel][0], g.opt_text(L[g.sel])] if on_opt else str(bt[g.sel - L.size()])
 	if say != g._said:
 		g._said = say
-		Hud.speak(say)
+		Hud.speak(say if note == "" else say + ". " + note)
 
 
 ## Todos os valores da opção escolhida, com o atual marcado. Dá para clicar direto no que se quer.
@@ -196,13 +291,21 @@ static func _choices(h: Hud, o: Array, at: Rect2, bottom: float) -> void:
 		return
 	var names: Array = o[3] if o[2] == "l" else ["Não", "Sim"]
 	var now := int(Save.opt(o[1]))
-	var rh := minf(46.0, (bottom - at.position.y) / names.size())
+	var room := bottom - at.position.y
+	var columns := 2 if room < 36.0 * names.size() and names.size() > 3 else 1
+	var rows := ceili(float(names.size()) / columns)
+	var rh := minf(46.0, room / rows)
+	var width := minf(430.0, (at.size.x + 8.0) / columns - 8.0)
+	var inset := 30.0 if columns > 1 else 44.0
 	for i in names.size():
-		var r := Rect2(at.position.x, at.position.y + rh * i, minf(at.size.x, 430.0), rh - 5.0)
+		var r := Rect2(at.position.x + (width + 8.0) * (i % columns), at.position.y + rh * floorf(float(i) / columns), width, rh - 5.0)
 		var on := i == now
 		h.slab(r, Color(Brand.INK2, 0.90 if on else 0.55), 8)
-		h.draw_circle(Vector2(r.position.x + 22, r.get_center().y), 7.0, Hud.GOLD if on else Color(Hud.WHITE, 0.25), true, -1, true)
-		h.text(Vector2(r.position.x + 44, r.get_center().y), names[i], minf(22.0, rh * 0.55), Hud.WHITE if on else Hud.DIM.lightened(0.2), "texto_forte", -1, 0, r.size.x - 56)
+		var pin := Vector2(r.position.x + inset * 0.5, r.get_center().y)
+		h.draw_arc(pin, 7.0, 0.0, TAU, 24, Hud.GOLD if on else Color(Hud.WHITE,0.42), 1.8, true)
+		if on:
+			h.draw_circle(pin, 4.0, Hud.GOLD, true, -1, true)
+		h.text(Vector2(r.position.x + inset, r.get_center().y), names[i], minf(22.0, rh * 0.62), Hud.WHITE if on else Hud.DIM.lightened(0.2), "texto_forte", -1, 0, width - inset - 12)
 		h.clickables.append([r, "val%d" % i])
 
 
@@ -235,19 +338,23 @@ static func _value(g: Node, h: Hud, o: Array, r: Rect2, c: Color, on: bool) -> v
 		var v := float(Save.opt(o[1]))
 		var u := v if o[2] == "v" else (v - 0.3) / 1.7
 		h.text(Vector2(x1, y), g.opt_text(o), 24, c, "numero", 1)
-		var bw := 180.0
+		var bw := minf(180.0,r.size.x * 0.44 - 112.0)
 		var b := Rect2(x1 - 78 - bw, y - 4, bw, 7)
 		h.draw_rect(b, Color(c, 0.22 * h.al))
 		h.draw_rect(Rect2(b.position, Vector2(bw * clampf(u, 0, 1), 7)), Color(c, h.al))
 		return
 	var tx: String = g.opt_text(o)
-	var tw := h.text_w(tx, 24, "destaque")
+	var space := r.size.x * 0.44 - (80.0 if on else 36.0)
+	var tw := minf(space,h.text_w(tx, 24, "destaque"))
 	if on:
 		h.arrow(Vector2(x1 - 6, y), "▶", 8, c)
-		h.text(Vector2(x1 - 26, y), tx, 24, c, "destaque", 1)
+		h.text(Vector2(x1 - 26, y), tx, 24, c, "destaque", 1, 0, space)
 		h.arrow(Vector2(x1 - 46 - tw, y), "◀", 8, c)
+		# O restante da linha avança. A seta esquerda precisa prevalecer
+		# sobre a área de clique da linha, inclusive nas listas numéricas.
+		h.clickables.append([Rect2(x1 - 65 - tw,r.position.y,40.0,r.size.y),"op_anterior"])
 	else:
-		h.text(Vector2(x1, y), tx, 24, c, "destaque", 1)
+		h.text(Vector2(x1, y), tx, 24, c, "destaque", 1, 0, space)
 
 
 # ------------------------------------------------------------------ controles

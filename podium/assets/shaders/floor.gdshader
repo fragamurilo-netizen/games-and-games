@@ -22,6 +22,7 @@ uniform int park = 0;
 varying vec3 wp;
 uniform int num_supports = 0;
 uniform vec4 supports[10];
+uniform vec2 support_axis[10];
 varying float compression;
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -36,11 +37,13 @@ void vertex() {
 	for (int i=0;i<num_supports;i++) {
 		vec4 pad = supports[i];
 		vec2 d = (wp.xz-pad.xy)/pad.z;
-		float q = max(0.0,1.0-dot(d,d));
+		vec2 axis = support_axis[i];
+		float across = dot(axis, d);
+		float q = max(0.0,1.0-dot(d,d)-across*across);
 		float depth = q*q*pad.w;
 		if(depth>h){
 			h = depth;
-			gradient = d*4.0*q*pad.w/pad.z;
+			gradient = (d + axis * across)*4.0*q*pad.w/pad.z;
 		}
 	}
 	compression = h;
@@ -78,18 +81,35 @@ void fragment() {
 		// gramado: de perto as lâminas 3D (cascas) cobrem o piso, que escurece como a terra entre os tufos
 		// Parallaxe curta na base dos tufos. A marcação do campo não se desloca.
 		vec3 sight = normalize(CAMERA_POSITION_WORLD-wp);
-		float root = (n(p * 97.0) - 0.5) * 0.47 * resolved_detail(px, 97.0);
-		root += (n(p * 41.0) - 0.5) * 0.53 * resolved_detail(px, 41.0);
+		float root = 0.0;
+		if (px < 1.25 / 41.0) {
+			root = (n(p * 97.0) - 0.5) * 0.47 * resolved_detail(px, 97.0);
+			root += (n(p * 41.0) - 0.5) * 0.53 * resolved_detail(px, 41.0);
+		}
 		// A paralaxe desloca só os tufos, não o eixo da faixa de corte.
 		float stp = turf_stripe(p);
 		p -= sight.xz * root * min(0.016, alt) / max(0.4, sight.y);
 		float wear = turf_wear(p);
 		float blade = resolved_detail(px, kind == 2 ? 140.0 : 70.0);
-		c = turf_col(p, stp, wear, blade, resolved_detail(px, 14.0)) * turf_lean(p, stp, CAMERA_POSITION_WORLD.xz);
+		c = turf_col(p, stp, wear, blade, resolved_detail(px, 14.0), px) * turf_lean(p, stp, CAMERA_POSITION_WORLD.xz);
 		if (alt > 0.0) { c *= mix(1.0, 0.6, turf_vis(px, cel) * (1.0 - 0.7 * wear)); }
 		c *= 1.0 + 0.19 * root;
 		r = kind == 2 ? 0.86 : 0.9;
 		sp = kind == 2 ? 0.18 : 0.25;
+		// O rolo inclina a relva também onde só se vê o piso. Marcas
+		// paralelas das rodas de borracha seguem a direção do corte.
+		if (kind == 2 && corte != 2) {
+			float across = dot(wp.xz, dir);
+			float stride = 5.25 * scale / 3.0;
+			float footprint = max(0.0001, fwidth(across));
+			float wheel = seam_coverage(across, stride, 0.075, footprint);
+			float track = (wheel - 0.075 / stride) * (1.0 - wear);
+			float lean = (stp - 0.5) * (0.13 - 0.05 * wear + 0.09 * track);
+			NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(dir.x, 0.0, dir.y) * lean);
+			c *= 1.0 - 0.065 * track;
+			r -= 0.11 * track;
+			sp += 0.08 * track;
+		}
 	} else if (kind == 3) {
 		// taco de ginásio: réguas de 57 mm emendadas de topo, veio por régua, verniz
 		vec2 q = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x)));
@@ -346,12 +366,15 @@ void fragment() {
 	}
 	if (stadium_rain > 0.0 && (kind==2 || kind==8 || kind==9)) {
 		float low = smoothstep(0.50,0.76,fb(p*vec2(0.64,0.31)));
+		// A água se acumula entre as folhas e nos sulcos de maior
+		// tráfego. Alargar o reflexo quando a lâmina se torna subpixel.
 		float water = stadium_rain * (0.52 + 0.48*low);
+		float diffuse = kind == 2 ? smoothstep(0.012, 0.19, px) : 0.0;
 		c *= 1.0 - 0.25*water;
-		r = mix(r, 0.13,water);
+		r = mix(r, 0.13 + diffuse * 0.15,water);
 		sp = mix(sp, 0.69,water);
 		CLEARCOAT = water*0.55;
-		CLEARCOAT_ROUGHNESS = 0.21;
+		CLEARCOAT_ROUGHNESS = 0.21 + diffuse * 0.15;
 		if (near > 0.0 && low>0.0) {
 			vec2 local = fract(p*5.8)-0.5;
 			float age = fract(TIME*2.4+h(floor(p*5.8)));

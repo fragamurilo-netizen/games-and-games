@@ -78,7 +78,11 @@ func guia(dt: float) -> void:
 		var m: Mover = b["m"]
 		if m == v.my_blk and b["on"] and m.air() and not m in _com:
 			var c := m.p + Vector3(braco * ALCANCE, m.y + m.a.height() * 1.255, -0.36 - 0.10 * maxf(0.0, sobe))
-			_bloqueia(m, c + Vector3(0, 0, -0.10), 0.85, true)
+			# A alavanca acompanha a subida das mãos e cede ao pousar. A altura
+			# parte do limite de air() e libera o controle antes do ápice.
+			# Se há bola chegando, o ajuste de contato acima tem prioridade.
+			var reach := smoothstep(0.02, 0.29, m.y)
+			_bloqueia(m, c + Vector3(0, 0, -0.10), 0.85 * reach, true)
 
 
 const ALCANCE := 0.34              # quanto as mãos do bloqueio chegam para o lado (m)

@@ -15,25 +15,36 @@ void vertex(){
 	bool close_drop = (INSTANCE_ID % 3) == 0;
 	float span = close_drop ? 13.0 : 44.0;
 	float speed = 6.0 + 3.1*q.x + stadium_rain;
-	vec3 speed_v = vec3(1.28 + q.z*0.53 + sin(TIME*0.65)*0.36, -speed, -0.38);
-	vec3 pos = q*span + speed_v*TIME;
+	// Integrar a velocidade da rajada. Multiplicá-la pelo relógio fazia
+	// as gotas atravessarem a imagem a centenas de m/s após alguns minutos.
+	vec3 drift = vec3(1.28 + q.z*0.53, -speed, -0.38);
+	vec3 speed_v = drift + vec3(sin(TIME*0.65)*0.36, 0.0, 0.0);
+	vec3 pos = q*span + drift*TIME;
+	pos.x -= (0.36 / 0.65) * cos(TIME*0.65);
 	vec3 ray = mod(pos - CAMERA_POSITION_WORLD + 0.5*span, vec3(span)) - 0.5*span;
 	pos = ray + CAMERA_POSITION_WORLD;
 	float dist = length(ray);
 	float opacity = (1.0-smoothstep(0.29,0.49,dist/span))*smoothstep(0.72,2.8,dist);
-	vec3 right = normalize(cross(normalize(ray+vec3(0.0001)),normalize(speed_v))+vec3(0.0001));
 	float width = 0.005 + dist*0.00145;
 	float exposure = (0.011 + 0.013*q.z)*(calm ? 0.6 : 1.0);
-	strength = opacity * (0.15+q.y*0.26) * (calm ? 0.48 : 1.0) * step(0.0,pos.y);
-	if (pos.y < 0.12 && pos.y >= 0.0){
-		// Rebate e se espalha em contato com o gramado.
-		float t = 1.0-pos.y/0.12;
-		pos.y = 0.027 + sin(t*PI)*0.042;
-		pos.xz += vec2(q.x-0.5,q.z-0.5)*0.14*t;
-		strength *= (1.0-t)*1.5;
-		speed_v = vec3(q.x-0.5, 1.7, q.y-0.5);
-		width *= 2.0;
+	strength = opacity * (0.15+q.y*0.26) * (calm ? 0.48 : 1.0) * stadium_rain;
+	if (pos.y < 0.027) {
+		// Reaproveitar a gota subterrânea como respingo por ~0,18 s.
+		// O raio de distribuição depende do impacto, sem outro emissor.
+		float elapsed = (0.027 - pos.y) / speed;
+		float bounce = 0.61 + 0.48 * q.y;
+		float life = (2.0 / 9.81) * bounce;
+		float age = min(elapsed / life, 1.0);
+		float angle = TAU * q.z;
+		vec2 radial = vec2(cos(angle), sin(angle)) * (0.33 + q.x * 0.81);
+		pos.xz += (radial - speed_v.xz) * elapsed;
+		pos.y = 0.027 + max(0.0, elapsed * (bounce - 4.905 * elapsed));
+		strength *= (1.0 - age * age) * 1.42;
+		speed_v = vec3(radial.x, bounce - 9.81 * elapsed, radial.y);
+		width *= 1.85;
 	}
+	vec3 right = normalize(cross(ray, speed_v)+vec3(0.0001));
+	if (strength < 0.001) { width = 0.0; exposure = 0.0; }
 	VERTEX = pos + right*VERTEX.x*width + speed_v*exposure*VERTEX.y;
 }
 void fragment(){

@@ -1,5 +1,6 @@
 extends Node
 ## Fotos dos menus: percorre as telas do jogo e grava /tmp/m_TELA.jpg. --telas=menu,pais,lista:arco,...
+## --uhd usa um alvo de 3840 × 2160 mesmo em monitores menores. Inicie em 1600 × 900.
 ## --t=S segundos de tela antes da foto (3). --op=texto:1.3,contraste:true muda opções. --marca=1 a 3: botões de controle.
 ## --out=PASTA define o destino. --sem3d não desenha o cenário (rápido). O tempo passa sem desenhar; só o quadro da foto custa.
 ## Além dos nomes de tela: lista:PROVA, menu:ITEM, opcoes:ITEM, recordes:ABA, pais:SIGLA, pausa, regras, dia:N,
@@ -7,6 +8,7 @@ extends Node
 var g: Node
 var secs := 3.0
 var out_dir := "/tmp"
+var uhd := false
 
 
 func _ready() -> void:
@@ -33,6 +35,8 @@ func _ready() -> void:
 		elif s == "--sem3d":
 			get_viewport().disable_3d = true
 			RenderingServer.set_default_clear_color(Color("#3a4a44"))
+		elif s == "--uhd":
+			uhd = true
 		elif s.begins_with("--op="):
 			for q in s.substr(5).split(","):
 				Save.d["opcoes"][q.get_slice(":", 0)] = str_to_var(q.get_slice(":", 1))
@@ -50,7 +54,7 @@ func _shot(tl: String) -> void:
 	var arg := tl.get_slice(":", 1) if tl.contains(":") else ""
 	g.paused = false
 	g.sel = 0
-	if st in ["programa", "quadro", "dia", "final", "menu"] and g.games().is_empty():
+	if st in ["comite", "programa", "quadro", "dia", "final", "menu"] and g.games().is_empty():
 		g.new_games("BRA")
 		g.games()["sd"] = 4321
 		for i in 2:
@@ -141,9 +145,11 @@ func _shot(tl: String) -> void:
 		g.state = "menu"
 		return
 	if st in ["partida", "escalacao"]:
-		# partida:PROVA:LINHA e escalacao:PROVA:ATLETA:MARCADO
+		# partida:PROVA:LINHA:PÁGINA (0 partida, 1 lugar, 2 regras) e escalacao:PROVA:ATLETA:MARCADO
 		g.format = g.Format.STANDARD
 		g.partida.abre(g, Roster.event(arg if arg != "" else "fut_m"))
+		if st == "partida" and tl.count(":") > 2:
+			g.partida.pagina = int(tl.get_slice(":", 3))
 		if st == "escalacao":
 			g.partida.abre_escala(g, 0)
 			if tl.count(":") > 2:
@@ -243,11 +249,39 @@ func _shot(tl: String) -> void:
 				g.editor.pick(int(tl.get_slice(":", 5)))
 			if tl.get_slice(":", 3) == "nome":
 				g.editor.adjust(1)
+	elif st == "comite":
+		g.committee.open(g)
+		g.committee.work = 2
+		g.committee.refresh(g)
+		g.sel = 2
+		if arg == "convocacao":
+			g.committee.intro = 1.6 + secs
+	elif st == "atlas":
+		g.book.open(g, arg if arg != "" else "fut_m")
+		g.book.page = clampi(int(tl.get_slice(":",2)),0,3)
+		g.sel = 4
+		if tl.get_slice(":",3) == "pose":
+			g.book.pose = posmod(int(tl.get_slice(":",4)),Studio.POSES.size())
+			if tl.count(":") > 4:
+				g.book.index = posmod(int(tl.get_slice(":",5)),g.book.team.size())
+				g.book.select_athlete()
+			g.sel = 5
+		elif tl.get_slice(":",3) in ["editar","visual"]:
+			g.book.index = mini(5,g.book.team.size()-1)
+			g.book.select_athlete()
+			g.book.sheet.begin(g.book.team[g.book.index])
+			g.book.sheet.outfit = clampi(int(tl.get_slice(":",4)),0,g.book.sheet.Collection.LABELS.size()-1)
+			g.book.sheet.look_page = tl.get_slice(":",3) == "visual"
+			g.sel = 0 if g.book.sheet.look_page else 7
+	elif st == "rede":
+		g.online.open(g)
+		if arg != "":
+			g.online.page = arg
 	elif st in ["lista", "regras"]:
 		for k in DB.sports.size():
 			if str(DB.sports[k]["id"]) == (arg if arg != "" else "100mb_f"):
 				g.sel = k
-	elif st == "pais":
+	elif st.begins_with("pais"):
 		for k in DB.ordem.size():
 			if DB.ordem[k]["cod"] == (arg if arg != "" else "JPN"):
 				g.sel = k
@@ -272,9 +306,27 @@ func _save(tl: String) -> void:
 	for i in 25:
 		g.hud._process(0.05)
 		await get_tree().process_frame
+	var vp := get_viewport()
+	var original := vp.global_canvas_transform
+	if uhd:
+		var canvas := vp.get_visible_rect().size
+		if not is_equal_approx(canvas.aspect(),16.0/9.0):
+			push_error("A captura UHD exige uma janela 16:9.")
+			return
+		Gfx.target = 0
+		Gfx.scale = 1.0
+		Gfx._rescale(vp)
+		vp.global_canvas_transform = original.scaled(Vector2(3840,2160)/Vector2(get_tree().root.size))
+		RenderingServer.viewport_set_size(vp.get_viewport_rid(),3840,2160)
 	RenderingServer.force_draw(false)
 	var path := out_dir.path_join("m_%s.jpg" % tl.replace(":", "_"))
-	if get_viewport().get_texture().get_image().save_jpg(path, 0.9) != OK:
+	var frame := vp.get_texture().get_image()
+	if uhd:
+		vp.global_canvas_transform = original
+		if frame.get_size() != Vector2i(3840,2160) or vp.scaling_3d_scale != 1.0:
+			push_error("Tamanho ou escala de cena incorreta na captura UHD.")
+			return
+	if frame.save_jpg(path, 0.95 if uhd else 0.9) != OK:
 		push_error("Falha ao gravar a foto " + path)
 
 

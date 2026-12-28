@@ -9,6 +9,11 @@ const LANE_W := 1.14
 const TOP := [4.6, 6.6, 3.5]
 const BACK := -4.6
 const BEND := 2.2
+const POSES := ["Modalidade", "Retrato", "Braços cruzados", "Concentração", "Torcida", "Vitória", "Neutra"]
+var _requested_pose := -1
+var _requested_event := {}
+var _active_pose := -2
+var _active_event := ""
 
 var cam: TvCam
 var tint := Brand.GOLD                          # cor pedida
@@ -30,6 +35,7 @@ var _fill: OmniLight3D
 var _rims: Array = []
 var _wash: Array = []
 var _env: Environment
+var _contacts: Array[Decal] = []
 
 
 func _ready() -> void:
@@ -207,7 +213,12 @@ func cast_trio(cod: String) -> void:
 		a.position = Vector3(LANE_X[i] * 0.98, 0.012, [-0.55, 0.0, -0.45][i])
 		a.rotation.y = [0.30, -0.12, -0.36][i]
 		a.play("parado", {"from": i * 1.3})
-		a.fidget()
+		if Hud.calm:
+			a.showcase()
+		else:
+			var shot: String = ["fold", "portrait", "focus"][i]
+			var style := Athlete.Presentation.sport({}, {"forte": "judo" if ps[i][1] == "judogi" else ps[i][1]})
+			a.emote_seq([[shot, 3.8 + 0.39 * i], ["", 0.75], [style, 3.2], ["", 0.48], ["escudo" if i == 1 else "aplauso", 2.10]], true)
 		a.visible = hero == null
 		trio.append(a)
 
@@ -235,6 +246,31 @@ func show_hero(key: String, p: Dictionary, kind: String) -> void:
 	_wait = 0.22
 
 
+## O Almanaque renova o pedido a cada quadro. Sair dele devolve o
+## comportamento de menu, sem remontar a malha a cada escolha de pose.
+func portrait(index: int, event: Dictionary) -> void:
+	_requested_pose = posmod(index, POSES.size())
+	_requested_event = event
+
+
+func _update_pose() -> void:
+	var next := POSES.size() - 1 if editing else _requested_pose
+	var event_id := str(_requested_event.get("id", "")) if next == 0 else ""
+	if editing:
+		event_id = "editor"
+	if next == _active_pose and event_id == _active_event:
+		return
+	_active_pose = next
+	_active_event = event_id
+	if editing:
+		hero.showcase()
+	elif next >= 0:
+		hero.present(next, _requested_event)
+	else:
+		hero.play("parado")
+		hero.fidget()
+
+
 func show_trio() -> void:
 	_want = ""
 	_have = ""
@@ -260,13 +296,11 @@ func _swap() -> void:
 	_have = key
 	add_child(a)
 	a.position = Vector3(0, 0.012, 0)
+	_active_pose = -2
+	_update_pose()
 	if editing:
-		a.showcase()
 		Gear.preview_kit(a, _ask[1])
 		Cast.trim()
-	else:
-		a.play("parado")
-		a.fidget()
 	_spin = 0.0 if Hud.calm else 0.7
 	for q: Athlete in trio:
 		q.visible = false
@@ -274,22 +308,60 @@ func _swap() -> void:
 
 # ------------------------------------------------------------------ quadro a quadro
 
+## A luz de recorte é forte no estúdio. A sombra curta sob cada
+## sola dá o apoio que o reflexo do piso encobre na câmera de frente.
+func _floor_contact() -> void:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		return
+	if hero == null or _active_pose in [1,2,3]:
+		for mark in _contacts:
+			mark.visible = false
+		return
+	for side in 2:
+		if side == _contacts.size():
+			var mark := Decal.new()
+			mark.texture_albedo = Lights.blob()
+			mark.upper_fade = 0.55
+			mark.lower_fade = 0.55
+			add_child(mark)
+			_contacts.append(mark)
+		var d := _contacts[side]
+		var heel := hero.sole_point(side,false)
+		var toe := hero.sole_point(side,true)
+		var sole := toe - heel
+		var lift := smoothstep(0.014,0.17,minf(heel.y,toe.y))
+		d.visible = lift < 0.99
+		if d.visible:
+			d.global_position = Vector3((heel.x+toe.x)*0.5,0.012,(heel.z+toe.z)*0.5)
+			d.rotation.y = atan2(sole.x,sole.z)
+			d.size = Vector3(0.22+0.18*lift,0.066,0.32+Vector2(sole.x,sole.z).length())
+			d.modulate = Color(1,1,1,0.78*(1.0-lift))
+
+
 ## view: [câmera, alvo, lente]. O alvo já inclui o espaço que o menu ocupa à esquerda.
 func step(dt: float, view: Array) -> void:
 	_wait -= dt
 	if _want != "" and _want != _have and not _busy and _wait <= 0.0:
 		_swap()
 	if hero != null:
+		_update_pose()
 		_spin = lerpf(_spin, 0.0, 1.0 - exp(-4.0 * dt))
 		hero.rotation.y = angle if editing else -0.22 + _spin
+	_floor_contact()
+	_requested_pose = -1
 	_tint = _tint.lerp(tint, 1.0 - exp(-4.0 * dt))
 	_lit = lerpf(_lit, lit, 1.0 - exp(-2.2 * dt))
-	_key.light_energy = (6.1 if editing else 9.0) * _lit
-	_fill.light_energy = (1.95 if editing else 0.35) * _lit
-	_env.ambient_light_energy = 0.35 if editing else 0.10
+	var close := hero != null and _active_pose in [1,2,3]
+	_key.light_energy = (6.1 if editing else (7.1 if close else 9.0)) * _lit
+	_fill.light_energy = (1.95 if editing else (1.16 if close else 0.35)) * _lit
+	_env.ambient_light_energy = 0.35 if editing else (0.20 if close else 0.10)
 	for l: SpotLight3D in _wash:
 		l.light_color = _tint
 		l.light_energy = 3.5 if editing else 5.0 + 5.0 * _lit
 	(_rims[1] as SpotLight3D).light_color = _tint.lerp(Color.WHITE, 0.45)
 	cam.to(view[0], view[1], view[2], 9.0 if editing else 2.6)
 	cam.step(dt)
+	# A lente é o ponto de atenção. As poses técnicas olham para o
+	# espaço de ação e o editor conserva o rosto de frente ao girar.
+	if hero != null:
+		hero.portrait_look = cam.global_position if not editing and _active_pose in [1, 2, 4, 5] else null

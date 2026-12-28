@@ -17,10 +17,15 @@ uniform sampler2D poses : filter_nearest, repeat_disable;
 uniform vec3 pal[12] : source_color;
 uniform vec3 time_cor[8] : source_color;
 uniform int times = 0;
+// Sinal positivo para a torcida da casa, negativo para a visitante.
+// Módulo 1 no gol e 0,55 na defesa. Zero mantém o lance neutro.
+uniform float support = 0.0;
+uniform bool calm = false;
 uniform float torcida = 0.55;
 uniform float verao = 0.0;            // 1 na praia: bermuda, pé no chão, regata e gente sem camisa
 varying flat vec3 sa;
 varying flat vec3 sb;
+varying flat float section_team;
 varying flat float role;
 varying flat vec4 cu;
 varying vec3 cc;
@@ -51,6 +56,13 @@ void vertex() {
 	role = en0 > 2.5 ? 3.0 : (en0 > 1.5 ? 2.0 : 0.0);
 	vec3 orig = MODEL_MATRIX[3].xyz;
 	bool fanatic = en < 0.98;
+	// A camisa e a reação usam o mesmo setor e a mesma variação por pessoa.
+	int team = -1;
+	if (times > 0 && fanatic && rnd(INSTANCE_CUSTOM.x * 5.5 + INSTANCE_CUSTOM.w * 2.1) < torcida) {
+		float block = rnd(dot(floor(orig.xz / 9.0), vec2(1.37, 5.11)));
+		team = int(fract(block + rnd(INSTANCE_CUSTOM.w * 3.3) * 0.3) * float(times + 1));
+		if (team >= times) { team = 0; }
+	}
 	penumbra = salao(orig);
 	bool foot = INSTANCE_CUSTOM.y < 0.0; // de pé na beira da estrada
 	float tm = TIME;
@@ -60,28 +72,54 @@ void vertex() {
 	float t = crowd_event.y - lag;
 	float surge = smoothstep(0.0, 0.21, t) * (1.0 - smoothstep(0.54, 1.55, t)) * crowd_event.w;
 	float base = crowd_hype * (1.0 - crowd_event.w * (1.0 - smoothstep(0.0, 0.75, t)));
+	float gaze_weight = surge;
+	float dejected = 0.0;
+	if (support != 0.0 && team >= 0) {
+		float alignment = team == 0 ? support : -support;
+		// A arquibancada rival se inclina e cala. A que fez o gol
+		// levanta em blocos, mesmo sendo a menor torcida do estádio.
+		float response = smoothstep(0.0, 0.20, t) * (1.0 - smoothstep(0.85, 1.82, t));
+		dejected = max(0.0, -alignment) * response;
+		base *= 1.0 - dejected;
+		surge = alignment < 0.0 ? surge * 0.16 : max(surge, response * alignment);
+	}
 	float clap = smoothstep(0.0, 0.18, max(base, surge) * 1.15 - 0.12 - en * 0.74);
 	float up = smoothstep(0.0, 0.16, max(base * 0.91, surge * 1.21) - 0.42 - en * 0.79);
 	// ola: quando a festa é grande, uma onda de gente levantando corre pela arquibancada
-	float ola = smoothstep(0.55, 0.95, sin(dot(orig.xz, vec2(0.11, 0.07)) - tm * 2.3)) * smoothstep(0.5, 0.72, base);
+	float ola = 0.0;
+	if (!calm && base > 0.5) {
+		ola = smoothstep(0.55, 0.95, sin(dot(orig.xz, vec2(0.11, 0.07)) - tm * 2.3)) * smoothstep(0.5, 0.72, base);
+	}
 	if (fanatic) { up = max(up, ola); } else { up = 0.0; clap = 0.0; }
-	float w1 = smoothstep(0.62, 0.72, cyc) * (1.0 - clap);
-	float beat = 0.5 + 0.5 * sin(tm * (13.0 + 4.0 * en) + ph);
-	float section = dot(floor(orig.xz / 7.0), vec2(1.5, 0.65));
-	beat = mix(beat, 0.5 + 0.5 * sin(tm * 14.0 + section + ph * 0.12), surge * 0.9);
-	float fist = 0.5 + 0.5 * sin(tm * (6.0 + 3.0 * en) + ph * 2.0);
-	vec3 a = mix(grab(v, 0, 0), grab(v, 1, 0), w1);
-	vec3 na = mix(grab(v, 0, 1), grab(v, 1, 1), w1);
-	vec3 p = mix(a, mix(grab(v, 2, 0), grab(v, 3, 0), beat), clap);
-	vec3 nn = mix(na, mix(grab(v, 2, 1), grab(v, 3, 1), beat), clap);
+	float w1 = max(smoothstep(0.62, 0.72, cyc), dejected) * (1.0 - clap);
 	// um em cada dez assiste de pé
 	if (!foot && fanatic && rnd(INSTANCE_CUSTOM.x * 31.7 + INSTANCE_CUSTOM.w * 7.9) > 0.90) { foot = true; }
-	if (foot) {
-		p = mix(grab(v, 6, 0), grab(v, 7, 0), clap * (0.72 + 0.28 * beat));
-		nn = mix(grab(v, 6, 1), grab(v, 7, 1), clap);
+	// As decisões são iguais para todos os vértices de uma pessoa.
+	// Lê só poses de peso não nulo, inclusive durante a transição.
+	int rest = foot ? 6 : (w1 >= 1.0 ? 1 : 0);
+	vec3 p = grab(v, rest, 0);
+	vec3 nn = grab(v, rest, 1);
+	if (!foot && w1 > 0.0 && w1 < 1.0) {
+		p = mix(p, grab(v, 1, 0), w1);
+		nn = mix(nn, grab(v, 1, 1), w1);
 	}
-	p = mix(p, mix(grab(v, 4, 0), grab(v, 5, 0), fist), up);
-	nn = mix(nn, mix(grab(v, 4, 1), grab(v, 5, 1), fist), up);
+	if (clap > 0.0 && up < 1.0) {
+		float beat = 0.5 + 0.5 * sin(tm * (13.0 + 4.0 * en) + ph);
+		float section = dot(floor(orig.xz / 7.0), vec2(1.5, 0.65));
+		beat = mix(beat, 0.5 + 0.5 * sin(tm * 14.0 + section + ph * 0.12), surge * 0.9);
+		if (foot) {
+			p = mix(p, grab(v, 7, 0), clap * (0.72 + 0.28 * beat));
+			nn = mix(nn, grab(v, 7, 1), clap);
+		} else {
+			p = mix(p, mix(grab(v, 2, 0), grab(v, 3, 0), beat), clap);
+			nn = mix(nn, mix(grab(v, 2, 1), grab(v, 3, 1), beat), clap);
+		}
+	}
+	if (up > 0.0) {
+		float fist = 0.5 + 0.5 * sin(tm * (6.0 + 3.0 * en) + ph * 2.0);
+		p = mix(p, mix(grab(v, 4, 0), grab(v, 5, 0), fist), up);
+		nn = mix(nn, mix(grab(v, 4, 1), grab(v, 5, 1), fist), up);
+	}
 	float h = clamp(p.y, 0.0, 1.6);
 	// A cabeça segue o lance em relação à orientação do assento.
 	// A região em volta dos olhos acompanha o giro inteiro. O pescoço
@@ -91,21 +129,34 @@ void vertex() {
 	if (neck > 0.0) {
 		vec2 target = crowd_event.xz - orig.xz;
 		float gaze = dot(MODEL_MATRIX[0].xz, target) / max(1.0, length(target));
-		float yaw = neck * (clamp(gaze, -0.84, 0.84) * surge * 0.74 + sin(tm * 0.86 + ph * 4.3) * 0.085);
+		float yaw = neck * (clamp(gaze, -0.84, 0.84) * gaze_weight * 0.74 + sin(tm * 0.86 + ph * 4.3) * 0.085);
 		mat2 turn = mat2(vec2(cos(yaw), -sin(yaw)), vec2(sin(yaw), cos(yaw)));
 		p.xz += turn * rp.xz - rp.xz;
 		nn.xz = turn * nn.xz;
 	}
-	p.z += smoothstep(0.18, 0.90, h) * surge * (1.0 - up) * (0.023 + 0.056 * en);
-	p.y += up * abs(sin(tm * (5.0 + 2.0 * en) + ph)) * 0.15 * step(0.4, fract(en * 7.3));
+	if (fanatic && (surge > 0.0 || dejected > 0.0)) {
+		float torso = smoothstep(0.18, 0.90, h);
+		// No gol a primeira fileira se inclina e se ergue. A torcida
+		// rival baixa a cabeça e alguns se voltam para a pessoa ao lado.
+		float neighbor = smoothstep(0.52, 0.93, t) * sin(ph * 4.0);
+		p.x += neighbor * (0.065 * dejected + 0.052 * surge) * torso;
+		p.z += torso * (surge * (1.0 - up) * (0.023 + 0.073 * en) + dejected * 0.064);
+		p.y -= dejected * (torso * (0.018 + 0.039 * en) + neck * 0.039);
+	}
+	if (up > 0.0 && !calm) {
+		float jump = max(0.0, sin(tm * (6.0 + 2.0 * en) + ph));
+		p.y += up * jump * (0.095 + 0.084 * en) * step(0.4, fract(en * 7.3));
+	}
 	p.x += (sin(tm * (0.7 + en) + ph) * 0.022 + up * sin(tm * 2.6 + ph) * 0.04) * h;
 	p.z += sin(tm * (0.5 + en) + ph * 1.7) * 0.012 * h;
 	// Nas primeiras filas a cobertura protege menos. Cada pessoa se
 	// inclina de forma independente e se endireita para comemorar.
 	exposure_rain = stadium_rain * (1.0 - smoothstep(2.2, 10.0, orig.y)) * (0.62 + 0.38 * fract(ph * 6.3));
-	float guard = exposure_rain * (1.0 - up) * (1.0 - clap * 0.76) * smoothstep(0.42,1.22,h);
-	p.z += guard * (0.093 + 0.030*sin(tm*1.6 + ph));
-	p.y -= guard * (0.032 + 0.015*sin(tm*1.6 + ph));
+	if (stadium_rain > 0.0) {
+		float guard = exposure_rain * (1.0 - up) * (1.0 - clap * 0.76) * smoothstep(0.42,1.22,h);
+		p.z += guard * (0.093 + 0.030*sin(tm*1.6 + ph));
+		p.y -= guard * (0.032 + 0.015*sin(tm*1.6 + ph));
+	}
 	VERTEX = p;
 	NORMAL = normalize(nn);
 	cu = INSTANCE_CUSTOM;
@@ -137,19 +188,20 @@ void vertex() {
 	else if (part < 5.5) { cc = skin * vec3(0.85, 0.45, 0.42); }
 	else { cc = pal[int(rnd(cu.w * 17.0) * 11.99)] * 0.8; }
 	// camisa: cores do país (em blocos de uns 9 m, com mistura nas bordas) ou roupa comum
-	sa = roupa(cu.x, cu.w);
-	sb = roupa(cu.w + 0.31, cu.y);
-	if (times > 0 && fanatic && rnd(cu.x * 5.5 + cu.w * 2.1) < torcida) {
-		float blk = rnd(dot(floor(orig.xz / 9.0), vec2(1.37, 5.11)));
-		int t = int(fract(blk + rnd(cu.w * 3.3) * 0.3) * float(times + 1));
-		if (t >= times) { t = 0; }
-		sa = time_cor[t * 2];
-		sb = time_cor[t * 2 + 1];
+	section_team = float(team);
+	if (team >= 0) {
+		sa = time_cor[team * 2];
+		sb = time_cor[team * 2 + 1];
 		// tecido tingido de verdade, cada camisa com o seu tanto de lavagens
 		float lav = 0.70 + 0.25 * rnd(cu.w * 41.0);
 		sa = mix(vec3(dot(sa, vec3(0.3, 0.6, 0.1))), sa, lav) * (0.72 + 0.2 * lav);
 		sb = mix(vec3(dot(sb, vec3(0.3, 0.6, 0.1))), sb, lav) * (0.72 + 0.2 * lav);
 		if (part > 5.5) { cc = sb * COLOR.g; }
+	} else {
+		// As cores civis só aparecem nos fragmentos de camisa. Evitar
+		// dois sorteios de paleta para cada vértice da arquibancada.
+		sa = vec3(0.0);
+		sb = vec3(0.0);
 	}
 	if (role > 1.5) {
 		sa = role > 2.5 ? vec3(0.03, 0.52, 0.47) : vec3(0.80, 0.86, 0.04);
@@ -190,6 +242,10 @@ void fragment() {
 		// camisa: lisa, listrada, com faixa no peito, de duas cores, com estampa, polo ou casaco aberto no meio
 		vec3 a = sa;
 		vec3 b = sb;
+		if (section_team < 0.0 && role < 1.0) {
+			a = roupa(cu.x, cu.w);
+			b = roupa(cu.w + 0.31, cu.y);
+		}
 		float k = rnd(cu.x * 23.0 + cu.y * 4.0);
 		c = a;
 		float w = fwidth(pat.x) * 6.0;
@@ -222,8 +278,21 @@ void fragment() {
 		}
 		// gola e barra em faixa dobrada
 		float gola = smoothstep(0.925, 0.935, pat.x) * float(tronco);
-		c = mix(c, k > 0.5 ? sb : c * 0.72, gola * 0.8);
+		c = mix(c, k > 0.5 ? b : c * 0.72, gola * 0.8);
 		alt += 0.0025 * gola;
+		// Cachecol bicolor com pontas de comprimentos diferentes sobre
+		// o peito. A largura das franjas se dissolve nos planos gerais.
+		if (section_team >= 0.0 && tronco && frente && verao < 0.5 && cu.w > 0.55) {
+			float side = sign(rp.x);
+			float length_y = 0.46 + 0.065 * side * sin(cu.w * 17.0);
+			float width_x = abs(abs(rp.x) - (0.082 + 0.023 * (1.0 - pat.x)));
+			float aa = max(0.002, px * 0.4);
+			float cloth = (1.0 - smoothstep(0.036 - aa, 0.036 + aa, width_x)) * smoothstep(length_y - aa, length_y + aa, pat.x);
+			float stripe = smoothstep(-0.24, 0.24, sin(44.0 * (pat.x - length_y)));
+			stripe = mix(0.5, stripe, 1.0 - smoothstep(0.01, 0.065, px));
+			c = mix(c, mix(a, b, stripe) * 1.21, cloth);
+			alt += 0.004 * cloth;
+		}
 		c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.88) * 0.85;
 		if (role > 2.5) { c = a; }
 		else if (role > 1.5) {
@@ -317,9 +386,11 @@ void fragment() {
 		}
 	} else if (pp > 2.5 && pp < 3.5) {
 		// cabelo em mechas
-		float m = n3(vec3(rp.x * 190.0, rp.y * 26.0, rp.z * 190.0) + cu.x * 9.0);
-		c *= mix(1.0, 0.55 + 0.9 * m, perto);
-		alt += m * 0.003 * perto;
+		if (perto > 0.0) {
+			float m = n3(vec3(rp.x * 190.0, rp.y * 26.0, rp.z * 190.0) + cu.x * 9.0);
+			c *= mix(1.0, 0.55 + 0.9 * m, perto);
+			alt += m * 0.003 * perto;
+		}
 		r = 0.68;
 	}
 	if (alt > 0.0 && perto > 0.0) { NORMAL = relevo(NORMAL, VERTEX, alt); }

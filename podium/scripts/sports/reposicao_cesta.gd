@@ -163,12 +163,12 @@ func maos() -> void:
 		return
 	if fase == "" or quem == null:
 		return
-	var inv := quem.a.global_transform.affine_inverse()
+	var inv := Mount.world(quem.a).affine_inverse()
 	if fase != "busca" and _k >= 1.0:
 		# o corpo acabou de andar e virar: a bola vai junto e desliza até o peito no passo das mãos, sem salto
 		var peito := inv * _colo()
 		_junto = peito if _junto == Vector3.INF else _junto.move_toward(peito, _dt * 0.8)
-		s.bp = quem.a.global_transform * _junto
+		s.bp = Mount.world(quem.a) * _junto
 	else:
 		_junto = inv * s.bp
 	var quer := 1.0
@@ -326,11 +326,15 @@ func alto(dt: float) -> bool:
 
 func _maos_no_alto() -> void:
 	var v := _t - APITO
-	for m in _pivos:
-		if m.y > 0.05 and v > 0.2:
+	for i in _pivos.size():
+		var m := _pivos[i]
+		if _saltou[i] and v > 0.0:
 			# um braço só: a mão da frente vai na bola, a outra desce para subir mais
-			var inv := m.a.global_transform.affine_inverse()
-			var w := smoothstep(0.05, 0.34, m.y)
+			var inv := Mount.world(m.a).affine_inverse()
+			# O braço começa na impulsão. Usar só a altura concentrava
+			# todo o giro do ombro nos primeiros centímetros da subida.
+			var age := _t - float(_hora[i])
+			var w := smoothstep(0.0, 0.265, minf(age, v)) * (1.0 - smoothstep(0.46, 0.72, age))
 			var q := inv * s.bp + Vector3(0, -float(s.C["R"]), -0.02)
 			var ombro := Vector3(-0.18, 0.82 * m.a.height(), 0.0)
 			m.a.ik["mao_d"] = {"pos": ombro + (q - ombro).limit_length(0.40 * m.a.height()), "w": w, "alcance": true, "polo": Vector3(-0.7, 0.1, -0.4), "dedos": Vector3(0, 1, 0.15), "palma": Vector3(0.1, 0.35, 1)}
@@ -339,7 +343,7 @@ func _maos_no_alto() -> void:
 	if b.refs.size() > 1:
 		var r: Athlete = b.refs[1]["a"]
 		if v < 0.35:
-			var inv := r.global_transform.affine_inverse()
+			var inv := Mount.world(r).affine_inverse()
 			var p := inv * (_mao_do_juiz() if v < 0.0 else Vector3(0.44, 1.78 + 0.16 * smoothstep(0.0, 0.1, v), 0)) + Vector3(0, -float(s.C["R"]) - 0.01, 0)
 			r.ik["mao_d"] = {"pos": p, "w": 1.0 - smoothstep(0.1, 0.35, v), "polo": Vector3(-0.6, -0.8, -0.2), "dedos": Vector3(0, 0.1, 1), "palma": Vector3(0, 1, 0)}
 		else:

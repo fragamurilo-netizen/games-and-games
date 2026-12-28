@@ -45,7 +45,7 @@ void fragment() {
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	float edge = turf_stripe(field);
 	float seed = blade.y;
-	vec3 c = mix(col, col2, mix(0.5, edge, 0.63)) * turf_lean(field, edge, CAMERA_POSITION_WORLD.xz);
+	vec3 c = match_grass(mix(col, col2, mix(0.5, edge, 0.63)), field, edge) * turf_lean(field, edge, CAMERA_POSITION_WORLD.xz);
 	c *= mix(vec3(0.81,0.95,1.03), vec3(1.19,1.05,0.76), fract(seed * 7.3));
 	c *= (0.42 + 0.88 * blade.x) * (0.74 + 0.48 * seed);
 	ALBEDO = c * (1.0 - 0.26 * blade.z - 0.17 * stadium_rain);

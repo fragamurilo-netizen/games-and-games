@@ -574,12 +574,15 @@ static func stand_extra(parent: Node3D, bd: Build, a: Vector3, b: Vector3, back:
 static func field_lights(parent: Node3D, sx: float, sz: float, h := 46.0, rows := 0) -> void:
 	var b := Build.new()
 	var far := 9.0
+	var site := Lugares.site_of(parent, true)
 	if rows >= 15:
 		far = roof_back(Vector3(0, 0, 0), Vector3(60, 0, 0), rows, {}).x * 0.72 + 6.0
 		_field_corners(parent, sx, sz, rows)
 		_field_surround(parent, sx, sz, rows)
+	if site != 0:
+		Stage.District.district(parent, sx, sz, rows, site)
 	for e: Array in [[-1, -1], [1, -1], [-1, 1], [1, 1]]:
-		var k := far if int(e[1]) < 0 else 9.0
+		var k := far if int(e[1]) < 0 or site != 0 else 9.0
 		var p := Vector3(float(e[0]) * (sx + k), 0, float(e[1]) * (sz + k))
 		light_tower(b, p, h + (6.0 if k > 9.0 else 0.0), Vector3(float(e[0]) * sx * 0.2, 0, float(e[1]) * sz * 0.2))
 	# bancos de reservas cobertos, um de cada lado do meio-campo
@@ -597,7 +600,8 @@ static func _field_corners(parent: Node3D, sx: float, sz: float, rows: int) -> v
 	var gl := Build.new()
 	var seats: Array = []
 	var m := 5 if Stage.quality >= 2 else 3
-	var so := {"seed": 7}
+	var site := Lugares.site_of(parent, true)
+	var so := Lugares.stands(site, {"seed": 7})
 	var go := {"rows": rows, "base": 1.1, "depth": 0.82, "rise": 0.42, "ay": 0.0, "anel2": int(rows * 0.5), "roof": true, "seat": Stage.VIOLET, "seat2": Stage.CORAL, "wall": Stage.NAVY, "vao": 6.0}
 	for e: float in [1.0, -1.0]:
 		var t0 := -PI * 0.5 if e > 0.0 else PI
@@ -609,9 +613,13 @@ static func _field_corners(parent: Node3D, sx: float, sz: float, rows: int) -> v
 			nodes.append([c + nr * 0.03, nr])
 		for k in m:
 			seats.append_array(Stage._stand_part(bd, nodes[k + 1][0], nodes[k][0], nodes[k + 1][1], nodes[k][1], rows, so))
-		seats.append_array(grand(parent, bd, gl, nodes, false, go))
+		if bool(so.get("cobertura", true)):
+			go["seat"] = so.get("seat", Stage.VIOLET)
+			go["seat2"] = so.get("seat2", Stage.CORAL)
+			seats.append_array(grand(parent, bd, gl, nodes, false, go))
 	parent.add_child(bd.node(null, true))
-	parent.add_child(gl.node(Arch.glass(), false))
+	if bool(so.get("cobertura", true)):
+		parent.add_child(gl.node(Arch.glass(), false))
 	Stage.crowd(parent, seats, 0.88, 17)
 
 
@@ -642,7 +650,8 @@ static func _field_surround(parent: Node3D, sx: float, sz: float, rows: int) -> 
 	for e: float in [-1.0, 1.0]:
 		for k in 6:
 			tr.append(Vector3(e * (sx + D - 4.0), 0, -sz + 12.0 + k * (sz * 2.0 - 10.0) / 5.0))
-	Stage.trees(parent, tr, "arvore", 12)
+	var site := Lugares.site_of(parent, true)
+	Stage.trees(parent, tr, ["arvore", "palmeira", "palmeira", "arvore", "pinheiro"][site], 12)
 
 
 ## Linhas de Stage.lines levadas do sistema local t para o mundo (só retas).
@@ -706,7 +715,7 @@ static func _car(cars: Dictionary, t: Transform3D, rng: RandomNumberGenerator) -
 static func _flush_cars(parent: Node3D, cars: Dictionary) -> void:
 	for key: Array in cars:
 		if not _car_mesh.has(key):
-			_car_mesh[key] = _car_model(Color(CAR_COLS[key[0]]), key[1])
+			_car_mesh[key] = Build.com_lods(_car_model(Color(CAR_COLS[key[0]]), key[1]))
 		var list: Array = cars[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

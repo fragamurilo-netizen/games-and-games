@@ -13,6 +13,7 @@ os nomes e os uniformes são inventados, e o jogo não tem ligação com nenhuma
 | Movimentos captados | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu) | Uso livre, inclusive comercial |
 | Movimentos de apoio | Universal Animation Library, de Quaternius | CC0 1.0 |
 | Bandeiras | [flag-icons](https://github.com/lipis/flag-icons), de Panayiotis Lipiridis | MIT |
+| Contorno dos países (`data/mapa.json`), simplificado por `tools/mapa_mundi.py` | [Natural Earth](https://www.naturalearthdata.com), pelo pacote npm [world-atlas](https://github.com/topojson/world-atlas), de Mike Bostock | Domínio público; pacote ISC |
 | Mapas de controles (`data/controles.txt`, só as linhas de Windows e Linux, sem outra mudança) | [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB), copyright 1997-2025 Sam Lantinga | zlib |
 | Letras | [Archivo](https://github.com/Omnibus-Type/Archivo), de Omnibus-Type, recortada em seis cortes por `tools/content/gerar_fontes.py` | SIL Open Font License 1.1 |
 | Marca e ícones | Desenhados para o jogo por `tools/content/gerar_marca.py` | Própria |
@@ -23,6 +24,7 @@ os nomes e os uniformes são inventados, e o jogo não tem ligação com nenhuma
 | Vozes que formam a torcida | Montadas em `tools/content/sons/torcida.py` com gravações do [Speech Commands v0.02](https://arxiv.org/abs/1804.03209), de Pete Warden (Google), sobrepostas e alteradas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Quadras e pistas | Poly Haven · [Wooden Floor 02](https://polyhaven.com/a/wooden_floor_02) e [Concrete Floor 01](https://polyhaven.com/a/concrete_floor_01), mapas de cor, normal OpenGL e rugosidade em 1K. Canais combinados por `tools/content/pack_surfaces.py` | [CC0 1.0](https://polyhaven.com/license) |
 | Entrada da premiação | Assinatura instrumental original gerada para o Podium com o Sound, normalizada e convertida em Vorbis (`vinheta_medalhas.ogg`) | Material produzido para o jogo |
+| Costa do Pacífico e Reta final | Instrumentais originais para o menu, gerados com o Sound da OpenAI, normalizados e convertidos em Vorbis (`pacifico.ogg` e `retas.ogg`) | Material produzido para o jogo |
 | Demais músicas e vinhetas | Composições próprias (`tools/content/sons/musica.py`), tocadas pelo banco [GeneralUser GS](https://schristiancollins.com/generaluser.php) 1.471, de S. Christian Collins. O banco não vai no jogo | Composição própria; a licença do banco libera o uso em música, inclusive comercial |
 | Comentários de lance em português brasileiro | 141 chamadas de narração e 9 respostas de comentarista com vozes sintéticas originais criadas no Sound da OpenAI. Textos em `data/comentarios.json` e gravações em `assets/sons/voz/lance_*.ogg` e `assets/sons/voz/analise_*.ogg` | Conteúdo gerado para o jogo, sujeito aos [termos da OpenAI](https://openai.com/policies/terms-of-use/) |
 | Voz do locutor | Sintetizada com o modelo [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), voz pm_alex (`tools/content/sons/locucao.py`). O modelo não vai no jogo | Apache 2.0 |

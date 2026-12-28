@@ -11,6 +11,9 @@ if (( ${LOTE:-1} > 1 )); then
   bash tools/chk.sh | tail -4
   python3 - "$1" "${2:-1}" "$LOTE" <<'PY' > "$O/lotes"
 import sys
+# O Python do Windows grava CRLF mesmo no Git Bash. Um CR no último
+# identificador faz o robô procurar uma prova que não existe.
+sys.stdout.reconfigure(newline="\n")
 ids=sys.argv[1].split()
 n=int(sys.argv[3])
 for i in range(0,len(ids),n):

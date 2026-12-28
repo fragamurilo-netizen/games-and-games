@@ -36,8 +36,11 @@ static func crawl(ph: float, kick := 1.0, breathe := 0.0) -> Dictionary:
 	r["tr"] = Vector3(9 - 11 * kf * kick, 3, 0)
 	r["kl"] = 6.0 + 16.0 * maxf(0.0, desce) * kick
 	r["kr"] = 6.0 + 16.0 * maxf(0.0, -desce) * kick
-	r["alk"] = 50.0
-	r["ark"] = 50.0
+	# O tornozelo cede à água depois de a coxa mudar de direção.
+	# As duas pernas alternam sem quebrar o ciclo nem perder a extensão.
+	var fin := 8.0 * clampf(kick, 0.0, 1.0) * _s(ph * 3.0 - 0.12)
+	r["alk"] = 46.0 + fin
+	r["ark"] = 46.0 - fin
 	return r
 
 

@@ -14,6 +14,7 @@ varying float water;
 uniform float suor = 0.0;
 uniform float crespo = 0.0;
 uniform float curl = 0.0;
+uniform vec2 fiber_tone = vec2(0.0);
 uniform float nasce = 0.095;       // parte do fio em que ele sai da pele: pouco no cabelo comprido e preso, senão a testa fica careca
 // cabelo que balança (HairSim): para cada nó, três linhas do movimento a partir do repouso
 uniform int mechas = 0;
@@ -41,7 +42,7 @@ void vertex() {
 		// As pontas molhadas se agrupam. A fração muda mais nos fios
 		// soltos que nas tranças. Raiz e elástico permanecem imóveis.
 		float livre = (1.0 - max(water, suor * 0.6)) * smoothstep(0.0, 0.78, s);
-		float flex = nos == 2 ? 0.24 : 0.095;
+		float flex = nos == 2 ? 0.24 : (nos == 6 ? 0.025 : 0.095);
 		s = clamp(s * (1.0 + livre * flex * (fio.x * 2.0 - 1.0)), 0.0, 1.0) * float(nos - 1);
 		float c = min(fract(CUSTOM0.w) / 0.49, float(mechas - 1));
 		int i = min(int(s), nos - 2);
@@ -105,7 +106,7 @@ void fragment() {
 	c = mix(vec3(l), c, 0.74) * min(1.0, 0.174 / max(l, 0.001));
 	c = max(c * 0.76, vec3(0.007, 0.0052, 0.0042)) * (1.0 + 0.19 * bundle);
 	float along = uv.x * 700.0 + 0.45 * sin(fio.x * 91.0 + fio.y * 10.0);
-	float perto = clamp(1.4 - fwidth(along), 0.0, 1.0);
+	float perto = 1.0 - smoothstep(0.26, 0.92, fwidth(along));
 	float risco = h1(floor(along) + floor(fio.x * 60.0));
 	// Grupos de fios mais escuros atravessam cada mecha. Desaparecem
 	// com a distância antes que a textura comece a cintilar.
@@ -140,6 +141,11 @@ void fragment() {
 	c *= mix(0.85, 1.18, ribbon) * mix(1.0, 0.43 + 0.09 * ribbon, molha);
 	// cabelo crespo prende a luz entre os cachos: escuro por dentro, sem o tom de poeira nas pontas
 	c *= mix(1.0, mix(0.52, 0.85, smoothstep(0.03, 0.14, l)), crespo);
+	// Luz e pigmento presos ao fio. À distância, o tom médio substitui
+	// as mechas muito finas para que não cintilem durante o movimento.
+	float gray = mix(fiber_tone.y, 1.0 - step(fiber_tone.y, risco), perto);
+	c *= vec3(1.0) + vec3(0.14, 0.02, -0.10) * (ribbon - 0.5) * fiber_tone.x;
+	c = mix(c, max(c, vec3(0.29, 0.27, 0.25)), gray * (0.28 + 0.36 * fio.y));
 	tinta = c;
 	// entre as camadas o cabelo faz sombra nele mesmo
 	float fundo = mix(0.45, 1.0, smoothstep(0.0, 0.45, fio.z)) * mix(0.62, 1.0, smoothstep(0.0, 0.25, fio.y));
@@ -147,20 +153,31 @@ void fragment() {
 	// Pontas e raízes não terminam em linha reta. A fita muda de
 	// espessura acompanhando os fios e se dissolve na linha do cabelo.
 	float inner = smoothstep(0.0, nasce + 0.27 * curl, fio.y) * (1.0 - smoothstep(0.78, 1.0, fio.y));
-	float edge = smoothstep(0.35, 0.97, abs(curvature));
+	// As bordas não são paralelas. Cada grupo se afasta da linha
+	// central e volta a afinar no último terço do comprimento.
+	float lock_edge = curvature + (0.065 * channel + 0.10 * (tuft - 0.5)) * shell;
+	float edge = smoothstep(0.37, 0.99, abs(lock_edge));
+	float ends = smoothstep(0.42, 0.94, fio.y) * shell;
+	float gap = smoothstep(0.18, 0.95, -channel) * (1.0 - 0.58 * curl);
 	float wisps = 0.46 + 0.31 * fio.x + 0.22 * mix(0.5, risco, perto) + 0.14 * grain;
 	ALPHA = t.a * mix(wisps, 1.0, inner) * (1.0 - edge * (0.78 - 0.12 * grain));
 	ALPHA *= 1.0 - (0.63 - 0.21 * curl) * max(0.0, -channel) * (0.45 + 0.55 * edge);
+	ALPHA *= 1.0 - 0.62 * gap * ends;
 	// Cada fio tem o seu comprimento, e os da beira são mais curtos: a mecha termina desfiada, não como uma folha.
 	float um = uv.x * 340.0 + 0.5 * sweep;
 	float dele = h1(floor(um) + floor(fio.x * 83.0));
 	float ate = mix(0.60, 1.03, dele) - 0.26 * arc * arc * (1.0 - 0.6 * curl);
-	float longe = smoothstep(0.35, 1.1, fwidth(um));
+	float longe = smoothstep(0.28, 0.95, fwidth(um));
 	// A raiz também: fio a fio, em pontos diferentes da pele, sem a borda reta da fita.
 	float sai = nasce * mix(0.1, 2.6, h1(dele * 91.7 + 3.1)) * (0.45 + 0.85 * arc * arc);
-	ALPHA *= mix(smoothstep(sai - 0.12 * nasce, sai + 0.25 * nasce, fio.y), 1.0, max(curl, 0.6 * smoothstep(0.35, 1.1, fwidth(um))));
+	// O pixel pode conter dezenas de raízes. A posição média é estável
+	// no tempo e elimina o cintilar do sorteio de comprimentos.
+	sai = mix(sai, nasce * (0.61 + 1.15 * arc * arc), longe);
+	float aa = min(0.18, 0.5 * fwidth(fio.y));
+	ALPHA *= mix(smoothstep(sai - 0.12 * nasce - aa, sai + 0.25 * nasce + aa, fio.y), 1.0, max(curl, 0.6 * longe));
 	ate = mix(ate, 0.83 - 0.22 * arc * arc, longe);
-	ALPHA *= 1.0 - (1.0 - 0.75 * curl) * smoothstep(ate - 0.05 - 0.13 * longe, ate + 0.03 + 0.10 * longe, fio.y);
+	ate += shell * (0.11 * (tuft - 0.5) - 0.069 * gap);
+	ALPHA *= 1.0 - (1.0 - 0.75 * curl) * smoothstep(ate - 0.05 - 0.13 * longe - aa, ate + 0.03 + 0.10 * longe + aa, fio.y);
 	// A tensão superficial agrega as fibras antes da ponta. A raiz e
 	// a cobertura nos planos abertos preservam a silhueta.
 	float bunch = (0.41 + 0.42 * grain + 0.17 * ribbon) * smoothstep(0.42, 1.0, fio.y);
@@ -190,9 +207,10 @@ void fragment() {
 	fiber_variance = min(0.032, (dot(du, du) + dot(dv, dv)) / 12.0);
 	// O reflexo se parte fio a fio. Sem isso cada fita acendia inteira, como uma placa de plástico.
 	float fine = uv.x * 1500.0 + 0.9 * sin(fio.x * 57.0 + fio.y * 13.0);
-	float seen = clamp(1.5 - fwidth(fine), 0.0, 1.0);
+	float seen = 1.0 - smoothstep(0.30, 0.92, fwidth(fine));
 	gloss = mix(1.0, mix(0.10, 1.95, h1(floor(along) * 1.7 + floor(fio.x * 90.0))), perto) * mix(1.0, mix(0.45, 1.55, h1(floor(fine) + 5.0)), seen);
 	gloss *= mix(0.55, 1.0, shell) * (1.0 - 0.45 * max(0.0, -channel));
+	gloss *= (0.90 + 0.15 * tuft) * (1.0 - 0.32 * edge * shell);
 	ROUGHNESS = mix(0.62, 0.39 + 0.11 * ribbon, molha) + 0.9 * fiber_variance;
 	SPECULAR = 0.05;
 	AO = fundo;

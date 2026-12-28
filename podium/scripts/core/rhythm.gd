@@ -19,6 +19,24 @@ var _i := 0
 var _wrong_key := false
 var _bot_plan := -1
 var _bot_err := 0.0
+var single_allowed := false
+
+
+static func one_button() -> bool:
+	return not Ctl.bot_on and bool(Save.d["opcoes"].get("ritmo_unico", false))
+
+
+static func pulse() -> bool:
+	return Ctl.hit("r") or Ctl.hit("l") or Ctl.hit("left") or Ctl.hit("right")
+
+
+## Só as trilhas em que esquerda e direita são a mesma ação alternada.
+func single() -> bool:
+	return single_allowed and one_button()
+
+
+func cue() -> String:
+	return "Toque {r}" if single() else "Alterne {left} {right}"
 
 
 func _init(g: Callable, j: Callable, f := 2.0) -> void:
@@ -57,7 +75,14 @@ func step(dt: float) -> void:
 			_result(n, 0.0, "perdeu")
 	# As duas entradas de cada lado são equivalentes. Direcional e ombro
 	# no mesmo quadro batem uma só nota, mesmo nas janelas ampliadas.
+	var one := single()
+	if one and pulse():
+		var target := next()
+		if target.get("k", "") in ["left", "right"]:
+			_press(str(target["k"]))
 	for k: String in ["left", "right", "up", "down", "a", "b", "x", "y"]:
+		if one and k in ["left", "right"]:
+			continue
 		var shoulder := Ctl.pad and ((k == "left" and Ctl.hit("l")) or (k == "right" and Ctl.hit("r")))
 		if Ctl.hit(k) or shoulder:
 			_press(k)
@@ -73,14 +98,16 @@ func _press(k: String) -> void:
 	if absf(e) <= window:
 		# Em alta cadência, a próxima nota já pode estar mais perto do
 		# centro. Recuperar o ritmo custa só a nota que ficou para trás.
-		if n["k"] != k and e < 0.0 and strict:
+		var equivalent := k in ["left", "right"] and single()
+		if (n["k"] != k or equivalent) and e < 0.0 and strict:
 			var i := notes.find(n) + 1
-			if i < notes.size() and notes[i]["k"] == k and notes[i]["done"] == 0:
+			if i < notes.size() and notes[i]["done"] == 0 and (notes[i]["k"] == k or (equivalent and notes[i]["k"] in ["left", "right"])):
 				var next_error := (float(notes[i]["b"]) - pos) / freq
 				if absf(next_error) < -e:
 					n["done"] = -1
 					_result(n, 0.0, "perdeu")
 					n = notes[i]
+					k = str(n["k"])
 					e = next_error
 		if n["k"] != k:
 			if strict:
@@ -149,6 +176,7 @@ func draw(h: Hud, y := -1.0, w := 760.0) -> void:
 	h.draw_rect(Rect2(hx - maxf(pw, 4.0), y - 36, maxf(pw, 4.0) * 2, 72), Color(Hud.TEAL, 0.25))
 	h.draw_circle(Vector2(hx, y), 33, Color(1, 1, 1, 0.12), true, -1, true)
 	h.draw_arc(Vector2(hx, y), 33, 0, TAU, 40, Color.WHITE if last_t > 0.12 else (Hud.TEAL if last in ["perfeito", "bom"] else Hud.CORAL), 4 + 6 * maxf(0, 1 - last_t * 8), true)
+	var one := single()
 	for n: Dictionary in notes:
 		var x := hx + (float(n["b"]) - pos) * 95.0
 		if x > x0 + w - 30 or n["done"] != 0:
@@ -162,7 +190,9 @@ func draw(h: Hud, y := -1.0, w := 760.0) -> void:
 		h.draw_circle(p, r, Color(Hud.NAVY, 0.9), true, -1, true)
 		h.draw_circle(p, r - 3, c, true, -1, true)
 		var a: Variant = {"left": PI, "right": 0.0, "up": -PI / 2, "down": PI / 2}.get(n["k"])
-		if a != null:
+		if one and n["k"] in ["left", "right"]:
+			h.in_circle(p, "r", 20, Hud.NAVY, 46)
+		elif a != null:
 			var d := Vector2.from_angle(a)
 			var s := d.orthogonal()
 			h.draw_colored_polygon(PackedVector2Array([p + d * 14, p - d * 9 + s * 13, p - d * 9 - s * 13]), Hud.NAVY)

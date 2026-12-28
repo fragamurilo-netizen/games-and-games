@@ -68,15 +68,15 @@ func _visita(p: Dictionary) -> Array:
 	var out := _side(p, true)
 	for c: Array in out:
 		if (c[0] as Dictionary).has("spec"):
-			c[0]["spec"]["evita"] = Person.col(P()["pais"], 0).to_html(false)
+			c[0]["spec"]["evita"] = Kits.cores(P())[0].to_html(false)
 	return out
 
 
 ## O adversário usa a cor que mais se afasta da nossa camisa: titular (false) ou reserva (true).
 func swap_kit(p: Dictionary) -> bool:
-	var m := Person.col(P()["pais"], 0)
+	var m := Kits.cores(P())[0]
 	var d := func(c: Color) -> float: return Vector3(c.r - m.r, c.g - m.g, c.b - m.b).length()
-	return d.call(Person.col(p["pais"], 1)) > d.call(Person.col(p["pais"], 0))
+	return d.call(Kits.cores(p, true)[0]) > d.call(Kits.cores(p)[0])
 
 
 func _casting() -> Array:
@@ -175,6 +175,8 @@ func over(win: bool, txt := "") -> void:
 			pause = 5.4
 			if not nx.begins_with("g"):
 				txt += "   ·   " + ("Classificação garantida" if nx != "" else "Fim da campanha")
+		elif not win and nx == "p":
+			txt += "   ·   Volta pela repescagem"
 		if nx != "":
 			who[nx] = cup.opponent
 	else:
@@ -332,8 +334,12 @@ func _close() -> void:
 
 func _places(order: Array) -> void:
 	var rows: Array = []
+	if cup != null and cup.bronzes == 2 and order[3] == me:
+		# os dois bronzes valem o mesmo: o do jogador aparece primeiro e vai ao pódio
+		order[3] = order[2]
+		order[2] = me
 	for k in order.size():
-		rows.append({"p": people[order[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else ("Bronze" if k == 3 and cup != null and cup.sport == "boxe" else "%dº" % (k + 1))})
+		rows.append({"p": people[order[k]], "valor": float(k + 1), "txt": ["Ouro", "Prata", "Bronze"][k] if k < 3 else ("Bronze" if k == 3 and cup != null and cup.bronzes == 2 else "%dº" % (k + 1))})
 	finish(rows, 0.6)
 
 

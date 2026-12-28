@@ -41,9 +41,12 @@ func _init() -> void:
 func emit(p: Vector3, dir: Vector3, strength: float) -> void:
 	var d := Vector3(dir.x, 0.0, dir.z).normalized()
 	var power := clampf(strength, 0.10, 1.55)
-	var y: float = get_parent().level(p) + 0.022
+	# A cova já foi aberta neste passo. Os grãos saem da crista ou do plano
+	# anterior ao golpe, sem brotar abaixo da nova depressão.
+	var bed := get_parent()
+	var y := maxf(bed.surface(p), bed.level(p)) + 0.022
 	# A água aglomera os grãos. Menos grupos, mais pesados e menos dispersos.
-	var wet: float = get_parent().wetness
+	var wet: float = bed.wetness
 	var n := roundi(0.19 * _cap * power * (1.0 - 0.47 * wet))
 	for i in range(count, mini(count + n, _cap)):
 		_skips[i] = 0

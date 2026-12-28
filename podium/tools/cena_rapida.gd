@@ -78,6 +78,9 @@ func _foto() -> void:
 		Save.d["opcoes"][o.get_slice(":", 0)] = int(o.get_slice(":", 1))
 	Save.dry = true
 	var ev: Dictionary = Roster.event(str(a["ev"]))
+	for k: String in ["local", "quadra"]:                       # --local=5 e --quadra=2: o lugar e a quadra de antes da partida
+		if a.has(k):
+			Save.d["opcoes"][k] = {Lugares.familia(ev): int(a[k])}
 	var hud := Hud.new()
 	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
 	add_child(s)

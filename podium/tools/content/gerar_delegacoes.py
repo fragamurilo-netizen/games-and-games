@@ -355,6 +355,12 @@ P = {
 "pent_f": "HUN FRA KOR ITA GBR EGY MEX TUR LTU GER USA CHN GUA ESP",
 "ski_m": "SUI NOR AUT BRA FRA ITA USA GER SLO CRO GRE SWE CAN FIN BUL BEL AND ESP JPN",
 "ski_f": "SUI USA ITA SWE AUT NZL NOR FRA SVK CRO GER SLO CAN ALB POL CZE BIH ESP",
+"ski_gigante_m": "BRA SUI NOR AUT FRA ITA USA SLO GER SWE CAN AND",
+"ski_gigante_f": "ITA SWE NOR SUI USA AUT NZL CAN FRA CRO POL GER",
+"ski_super_g_m": "SUI USA AUT ITA FRA NOR CAN GER SLO CZE SWE BRA",
+"ski_super_g_f": "ITA FRA AUT SUI USA GER NOR CZE SLO CAN SWE POL",
+"ski_descida_m": "SUI ITA AUT FRA CAN NOR USA GER SLO CZE SWE FIN",
+"ski_descida_f": "USA GER ITA AUT SUI NOR FRA CZE SLO CAN SWE POL",
 "snow_m": "AUT ITA GER SUI KOR BUL SLO POL FRA USA CAN CZE CHN JPN",
 "snow_f": "CZE AUT GER ITA JPN SUI POL NED USA CAN UKR SLO FRA CHN",
 }
@@ -368,9 +374,17 @@ def main():
     pasta = sys.argv[1]
     arq = RAIZ + "/data/paises.json"
     paises = json.load(open(arq, encoding="utf-8"))["paises"]
+    arq_nomes = RAIZ + "/data/nomes.json"
+    with open(arq_nomes, encoding="utf-8") as src:
+        catalog = json.load(src)
     tem = {c["cod"]: c for c in paises}
     for l in T.strip().split("\n"):
         cod, iso, nome, nomes, cores, gente, nivel, fortes = l.split("|")
+        # Preserva o repertório local ao renovar as delegações. Se o país
+        # for novo, tenta a chave local antes do banco regional original.
+        local = tem.get(cod, {}).get("nomes", "loc_" + cod.lower())
+        if local in catalog:
+            nomes = local
         c = dict(cod=cod, iso=iso, nome=nome, nomes=nomes, cores=cores.split(","),
                  gente={x[:2]: int(x[2:] or 1) for x in gente.split()}, nivel=int(nivel), fortes=fortes.split())
         if cod in tem:
@@ -382,13 +396,17 @@ def main():
         shutil.copy("%s/flags/4x3/%s.svg" % (pasta, c["iso"]), "%s/assets/flags/%s.svg" % (RAIZ, c["cod"]))
     assert len(tem) == len(paises) == 206, len(paises)
     json.dump({"paises": paises}, open(arq, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-    arq = RAIZ + "/data/nomes.json"
-    nomes = json.load(open(arq, encoding="utf-8"))
+    changed = False
     for k, v in N.items():
+        pool = catalog.setdefault(k, {})
         for campo, texto in zip(["m", "f", "s", "sf"], v):
-            nomes.setdefault(k, {})[campo] = list(dict.fromkeys(x.replace("_", " ") for x in texto.split()))
-    json.dump(nomes, open(arq, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-    falta = [c["cod"] for c in paises if c["nomes"] not in nomes]
+            if campo not in pool:
+                pool[campo] = list(dict.fromkeys(x.replace("_", " ") for x in texto.split()))
+                changed = True
+    if changed:
+        with open(arq_nomes, "w", encoding="utf-8") as out:
+            json.dump(catalog, out, ensure_ascii=False, indent=0)
+    falta = [c["cod"] for c in paises if c["nomes"] not in catalog]
     assert not falta, falta
     # Inglaterra, Escócia e Gales competem juntas; território sem delegação própria sai da lista
     troca = {"ENG": "GBR", "SCO": "GBR", "WAL": "GBR", "SVN": "SLO", "TAH": ""}
@@ -409,7 +427,7 @@ def main():
     json.dump(q, open(RAIZ + "/data/quadro.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     ids = [e for e in json.load(open(RAIZ + "/data/esportes.json", encoding="utf-8"))["esportes"]]
     sem = [e["id"] for e in ids if not any(k in pot for k in (e["id"], e["id"][:-2] if e["id"][-2:] in ("_m", "_f") else e["id"], e["forte"]))]
-    print(len(paises), "delegações,", len(nomes), "bancos de nomes,", len(pot), "listas de tradição,", len(q), "países no quadro; provas sem lista:", sem)
+    print(len(paises), "delegações,", len(catalog), "bancos de nomes,", len(pot), "listas de tradição,", len(q), "países no quadro; provas sem lista:", sem)
 
 
 main()

@@ -328,20 +328,14 @@
   },
   "guarda": {
    "inicio": 2570,
-   "quadros": 24,
-   "duracao": 0.4,
+   "quadros": 64,
+   "duracao": 1.0667,
    "laco": true,
-   "avanco": 0.0416,
-   "pico": {
-    "mao_e": 0.3,
-    "mao_d": 0.017,
-    "pe_e": 0.35,
-    "pe_d": 0.05
-   },
-   "fonte": "CMU 14_01"
+   "avanco": 0.0,
+   "fonte": "CMU 13_17"
   },
   "direto_d": {
-   "inicio": 2594,
+   "inicio": 2634,
    "quadros": 51,
    "duracao": 0.85,
    "laco": false,
@@ -351,10 +345,10 @@
     "pe_e": 0.467,
     "pe_d": 0.367
    },
-   "fonte": "CMU 143_23"
+   "fonte": "CMU 13_17"
   },
   "jab_e": {
-   "inicio": 2645,
+   "inicio": 2685,
    "quadros": 51,
    "duracao": 0.85,
    "laco": false,
@@ -364,10 +358,10 @@
     "pe_e": 0.317,
     "pe_d": 0.367
    },
-   "fonte": "CMU 143_23"
+   "fonte": "CMU 17_10"
   },
   "gancho_e": {
-   "inicio": 2696,
+   "inicio": 2736,
    "quadros": 52,
    "duracao": 0.8667,
    "laco": false,
@@ -377,10 +371,10 @@
     "pe_e": 0.383,
     "pe_d": 0.2
    },
-   "fonte": "CMU 143_23"
+   "fonte": "CMU 15_13"
   },
   "cruzado_d": {
-   "inicio": 2748,
+   "inicio": 2788,
    "quadros": 51,
    "duracao": 0.85,
    "laco": false,
@@ -390,10 +384,10 @@
     "pe_e": 0.267,
     "pe_d": 0.35
    },
-   "fonte": "CMU 143_23"
+   "fonte": "CMU 17_10"
   },
   "uper_e": {
-   "inicio": 2799,
+   "inicio": 2839,
    "quadros": 54,
    "duracao": 0.9,
    "laco": false,
@@ -403,10 +397,10 @@
     "pe_e": 0.383,
     "pe_d": 0.2
    },
-   "fonte": "CMU 143_23"
+   "fonte": "CMU 15_13"
   },
   "chute_alto_d": {
-   "inicio": 2853,
+   "inicio": 2893,
    "quadros": 126,
    "duracao": 2.1,
    "laco": false,
@@ -419,7 +413,7 @@
    "fonte": "CMU 135_07"
   },
   "chute_alto_e": {
-   "inicio": 2979,
+   "inicio": 3019,
    "quadros": 126,
    "duracao": 2.1,
    "laco": false,
@@ -432,7 +426,7 @@
    "fonte": "CMU 135_07"
   },
   "chute_frontal_d": {
-   "inicio": 3105,
+   "inicio": 3145,
    "quadros": 96,
    "duracao": 1.6,
    "laco": false,
@@ -445,7 +439,7 @@
    "fonte": "CMU 135_04"
   },
   "chute_frontal_e": {
-   "inicio": 3201,
+   "inicio": 3241,
    "quadros": 96,
    "duracao": 1.6,
    "laco": false,
@@ -458,7 +452,7 @@
    "fonte": "CMU 135_04"
   },
   "chute_giro": {
-   "inicio": 3297,
+   "inicio": 3337,
    "quadros": 85,
    "duracao": 1.4167,
    "laco": false,
@@ -471,7 +465,7 @@
    "fonte": "CMU 88_06"
   },
   "chute_f": {
-   "inicio": 3382,
+   "inicio": 3422,
    "quadros": 291,
    "duracao": 4.85,
    "laco": false,
@@ -484,7 +478,7 @@
    "fonte": "CMU 144_05"
   },
   "mortal_tras": {
-   "inicio": 3673,
+   "inicio": 3713,
    "quadros": 61,
    "duracao": 1.0167,
    "laco": false,
@@ -497,7 +491,7 @@
    "fonte": "CMU 88_01"
   },
   "mortal_tras2": {
-   "inicio": 3734,
+   "inicio": 3774,
    "quadros": 58,
    "duracao": 0.9667,
    "laco": false,
@@ -510,7 +504,7 @@
    "fonte": "CMU 87_03"
   },
   "rodante_mortal": {
-   "inicio": 3792,
+   "inicio": 3832,
    "quadros": 65,
    "duracao": 1.0833,
    "laco": false,
@@ -523,7 +517,7 @@
    "fonte": "CMU 88_05"
   },
   "reversao_frente": {
-   "inicio": 3857,
+   "inicio": 3897,
    "quadros": 150,
    "duracao": 2.5,
    "laco": false,
@@ -536,7 +530,7 @@
    "fonte": "CMU 90_14"
   },
   "mortal_lado": {
-   "inicio": 4007,
+   "inicio": 4047,
    "quadros": 72,
    "duracao": 1.2,
    "laco": false,
@@ -549,7 +543,7 @@
    "fonte": "CMU 90_08"
   },
   "estrela": {
-   "inicio": 4079,
+   "inicio": 4119,
    "quadros": 143,
    "duracao": 2.3833,
    "laco": false,
@@ -562,7 +556,7 @@
    "fonte": "CMU 49_06"
   },
   "reversao": {
-   "inicio": 4222,
+   "inicio": 4262,
    "quadros": 60,
    "duracao": 1.0,
    "laco": false,
@@ -575,7 +569,7 @@
    "fonte": "CMU 90_11"
   },
   "parada_mao": {
-   "inicio": 4282,
+   "inicio": 4322,
    "quadros": 291,
    "duracao": 4.85,
    "laco": false,
@@ -588,7 +582,7 @@
    "fonte": "CMU 88_02"
   },
   "salto_giro": {
-   "inicio": 4573,
+   "inicio": 4613,
    "quadros": 136,
    "duracao": 2.2667,
    "laco": false,
@@ -601,7 +595,7 @@
    "fonte": "CMU 85_02"
   },
   "grand_jete": {
-   "inicio": 4709,
+   "inicio": 4749,
    "quadros": 51,
    "duracao": 0.85,
    "laco": false,
@@ -614,7 +608,7 @@
    "fonte": "CMU 49_04"
   },
   "arabesque": {
-   "inicio": 4760,
+   "inicio": 4800,
    "quadros": 200,
    "duracao": 3.3333,
    "laco": false,
@@ -627,7 +621,7 @@
    "fonte": "CMU 49_10"
   },
   "pirueta": {
-   "inicio": 4960,
+   "inicio": 5000,
    "quadros": 123,
    "duracao": 2.05,
    "laco": false,
@@ -640,7 +634,7 @@
    "fonte": "CMU 05_06"
   },
   "equilibrio": {
-   "inicio": 5083,
+   "inicio": 5123,
    "quadros": 280,
    "duracao": 4.6667,
    "laco": false,
@@ -653,7 +647,7 @@
    "fonte": "CMU 49_18"
   },
   "ginga": {
-   "inicio": 5363,
+   "inicio": 5403,
    "quadros": 166,
    "duracao": 2.7667,
    "laco": false,
@@ -666,7 +660,7 @@
    "fonte": "CMU 88_04"
   },
   "balanco_barra": {
-   "inicio": 5529,
+   "inicio": 5569,
    "quadros": 162,
    "duracao": 2.7,
    "laco": false,
@@ -679,7 +673,7 @@
    "fonte": "CMU 43_02"
   },
   "skate_remar": {
-   "inicio": 5691,
+   "inicio": 5731,
    "quadros": 132,
    "duracao": 2.2,
    "laco": false,
@@ -692,7 +686,7 @@
    "fonte": "CMU 134_02"
   },
   "skate_base": {
-   "inicio": 5823,
+   "inicio": 5863,
    "quadros": 121,
    "duracao": 2.0167,
    "laco": false,
@@ -705,7 +699,7 @@
    "fonte": "CMU 134_03"
   },
   "skate_agachar_saltar": {
-   "inicio": 5944,
+   "inicio": 5984,
    "quadros": 87,
    "duracao": 1.45,
    "laco": false,
@@ -718,7 +712,7 @@
    "fonte": "CMU 134_05"
   },
   "skate_curva": {
-   "inicio": 6031,
+   "inicio": 6071,
    "quadros": 91,
    "duracao": 1.5167,
    "laco": false,
@@ -731,7 +725,7 @@
    "fonte": "CMU 134_15"
   },
   "arco": {
-   "inicio": 6122,
+   "inicio": 6162,
    "quadros": 182,
    "duracao": 3.0333,
    "laco": false,
@@ -744,7 +738,7 @@
    "fonte": "CMU 79_86"
   },
   "pistola": {
-   "inicio": 6304,
+   "inicio": 6344,
    "quadros": 132,
    "duracao": 2.2,
    "laco": false,
@@ -757,7 +751,7 @@
    "fonte": "CMU 79_96"
   },
   "rolamento": {
-   "inicio": 6436,
+   "inicio": 6476,
    "quadros": 128,
    "duracao": 2.1333,
    "laco": false,
@@ -770,7 +764,7 @@
    "fonte": "CMU 127_23"
   },
   "escada": {
-   "inicio": 6564,
+   "inicio": 6604,
    "quadros": 261,
    "duracao": 4.35,
    "laco": false,
@@ -783,7 +777,7 @@
    "fonte": "CMU 13_33"
   },
   "comemorar_pulo": {
-   "inicio": 6825,
+   "inicio": 6865,
    "quadros": 120,
    "duracao": 2.0,
    "laco": false,
@@ -796,7 +790,7 @@
    "fonte": "CMU 13_39"
   },
   "polichinelo": {
-   "inicio": 6945,
+   "inicio": 6985,
    "quadros": 200,
    "duracao": 3.3333,
    "laco": false,
@@ -809,7 +803,7 @@
    "fonte": "CMU 14_06"
   },
   "parado": {
-   "inicio": 7145,
+   "inicio": 7185,
    "quadros": 150,
    "duracao": 2.5,
    "laco": true,
@@ -818,7 +812,7 @@
    "passada": 0.0
   },
   "falando": {
-   "inicio": 7295,
+   "inicio": 7335,
    "quadros": 175,
    "duracao": 2.9167,
    "laco": true,
@@ -827,7 +821,7 @@
    "passada": 0.0
   },
   "andar": {
-   "inicio": 7470,
+   "inicio": 7510,
    "quadros": 80,
    "duracao": 1.3333,
    "laco": true,
@@ -836,7 +830,7 @@
    "passada": 1.4789
   },
   "trote": {
-   "inicio": 7550,
+   "inicio": 7590,
    "quadros": 55,
    "duracao": 0.9167,
    "laco": true,
@@ -845,7 +839,7 @@
    "passada": 2.5881
   },
   "sprint": {
-   "inicio": 7605,
+   "inicio": 7645,
    "quadros": 40,
    "duracao": 0.6667,
    "laco": true,
@@ -854,14 +848,14 @@
    "passada": 2.3886
   },
   "pulo_ini": {
-   "inicio": 7645,
+   "inicio": 7685,
    "quadros": 81,
    "duracao": 1.35,
    "laco": false,
    "fonte": "UAL Jump_Start"
   },
   "pulo_ar": {
-   "inicio": 7726,
+   "inicio": 7766,
    "quadros": 150,
    "duracao": 2.5,
    "laco": true,
@@ -870,70 +864,70 @@
    "passada": 0.0135
   },
   "pulo_fim": {
-   "inicio": 7876,
+   "inicio": 7916,
    "quadros": 76,
    "duracao": 1.2667,
    "laco": false,
    "fonte": "UAL Jump_Land"
   },
   "jab": {
-   "inicio": 7952,
+   "inicio": 7992,
    "quadros": 51,
    "duracao": 0.85,
    "laco": false,
    "fonte": "UAL Punch_Jab"
   },
   "cruzado": {
-   "inicio": 8003,
+   "inicio": 8043,
    "quadros": 61,
    "duracao": 1.0167,
    "laco": false,
    "fonte": "UAL Punch_Cross"
   },
   "golpe_corpo": {
-   "inicio": 8064,
+   "inicio": 8104,
    "quadros": 21,
    "duracao": 0.35,
    "laco": false,
    "fonte": "UAL Hit_Chest"
   },
   "golpe_rosto": {
-   "inicio": 8085,
+   "inicio": 8125,
    "quadros": 26,
    "duracao": 0.4333,
    "laco": false,
    "fonte": "UAL Hit_Head"
   },
   "queda": {
-   "inicio": 8111,
+   "inicio": 8151,
    "quadros": 143,
    "duracao": 2.3833,
    "laco": false,
    "fonte": "UAL Death01"
   },
   "rolar": {
-   "inicio": 8254,
+   "inicio": 8294,
    "quadros": 89,
    "duracao": 1.4833,
    "laco": false,
    "fonte": "UAL Roll"
   },
   "mira": {
-   "inicio": 8343,
+   "inicio": 8383,
    "quadros": 11,
    "duracao": 0.1833,
    "laco": false,
    "fonte": "UAL Pistol_Aim_Neutral"
   },
   "tiro": {
-   "inicio": 8354,
+   "inicio": 8394,
    "quadros": 39,
    "duracao": 0.65,
    "laco": false,
    "fonte": "UAL Pistol_Shoot"
   },
   "espada_parado": {
-   "inicio": 8393,
+   "inicio": 8433,
    "quadros": 100,
    "duracao": 1.6667,
    "laco": true,
@@ -942,14 +936,14 @@
    "passada": 0.0
   },
   "espada_ataque": {
-   "inicio": 8493,
+   "inicio": 8533,
    "quadros": 91,
    "duracao": 1.5167,
    "laco": false,
    "fonte": "UAL Sword_Attack"
   },
   "nado_livre_base": {
-   "inicio": 8584,
+   "inicio": 8624,
    "quadros": 80,
    "duracao": 1.3333,
    "laco": true,
@@ -958,7 +952,7 @@
    "passada": 0.9287
   },
   "nado_parado": {
-   "inicio": 8664,
+   "inicio": 8704,
    "quadros": 200,
    "duracao": 3.3333,
    "laco": true,
@@ -967,7 +961,7 @@
    "passada": 1.0994
   },
   "agachado": {
-   "inicio": 8864,
+   "inicio": 8904,
    "quadros": 175,
    "duracao": 2.9167,
    "laco": true,
@@ -976,7 +970,7 @@
    "passada": 0.0004
   },
   "sentado": {
-   "inicio": 9039,
+   "inicio": 9079,
    "quadros": 100,
    "duracao": 1.6667,
    "laco": true,
@@ -985,7 +979,7 @@
    "passada": 0.0
   },
   "danca": {
-   "inicio": 9139,
+   "inicio": 9179,
    "quadros": 60,
    "duracao": 1.0,
    "laco": true,
@@ -994,7 +988,7 @@
    "passada": 0.0026
   },
   "empurrar": {
-   "inicio": 9199,
+   "inicio": 9239,
    "quadros": 160,
    "duracao": 2.6667,
    "laco": true,
@@ -1003,14 +997,14 @@
    "passada": 1.4001
   },
   "pegar": {
-   "inicio": 9359,
+   "inicio": 9399,
    "quadros": 51,
    "duracao": 0.85,
    "laco": false,
    "fonte": "UAL PickUp_Table"
   },
   "levantar_brucos": {
-   "inicio": 9410,
+   "inicio": 9450,
    "quadros": 146,
    "duracao": 2.4333,
    "laco": false,
@@ -1023,7 +1017,7 @@
    "fonte": "CMU 139_16"
   },
   "levantar_costas": {
-   "inicio": 9556,
+   "inicio": 9596,
    "quadros": 211,
    "duracao": 3.5167,
    "laco": false,

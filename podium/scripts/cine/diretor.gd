@@ -380,21 +380,63 @@ func _planos(m: Dictionary, n: int) -> Array:
 			s.merge({"t0": t0, "t1": t1, "v": 0.76, "vs": 0.36, "w": 0.6})
 		else:
 			s.merge({"t0": maxf(t0, tm - 1.3), "t1": minf(t1, tm + 0.85), "v": 0.36, "vs": 0.2, "w": 0.45, "h": float(cfg["h"]) * 0.72})
+		_direct(s,str(sport.ev.get("script","")),i)
+		if who != null:
+			s["specialty"] = Atributos.Specialty.describe(who.info)
 		if m.get("action","") == "save":
 			# Primeiro plano mostra o chute. O contraplano reduz a velocidade
 			# sobre as mãos sem perder o goleiro do enquadramento.
 			s["call"] = "replay_save"
+			s["angle"] = "DEFESA" if i == 0 else "REAÇÃO"
 			s["contact"] = true
 			s["h"] = 6.6 if i == 0 else 3.3
 			s["el"] = deg_to_rad(17.0 if i == 0 else 8.0)
 			s["track"] = 0.92
 			s["vs"] = 0.38 if i == 0 else 0.17
-		elif i == 0 and sport is TeamSport and f[0].has("ball"):
+		elif i == 0 and sport is TeamSport and f[0].has("ball") and f[-1].has("ball"):
 			var travel := (f[0].ball as Vector3).distance_to(f[-1].ball)
 			if travel > 8.0:
 				s["call"] = "replay_pass"
+				s["angle"] = "JOGADA"
+				s["h"] = clampf(4.8 + travel*0.11,float(cfg.h),8.6)
+				s["el"] = maxf(float(s.el),deg_to_rad(15.0))
+				s["track"] = 0.94
 		out.append(s)
 	return out
+
+
+## O primeiro plano dá contexto. A segunda passagem isola o gesto.
+## O instante decisivo continua sendo o registrado pela própria prova.
+static func _direct(s: Dictionary, kind: String, angle: int) -> void:
+	var detail := angle > 0
+	s["angle"] = "DETALHE" if detail else "GERAL"
+	match kind:
+		"race_track","race_pace","swim","boat_race","climb_speed":
+			s.angle = "CHEGADA" if not detail else "DETALHE"
+			s.w = 0.29 if detail else 0.43
+			s.v = 0.49 if detail else 0.88
+			s.vs = 0.16 if detail else 0.31
+			if detail:
+				s.track = 1.0
+				s.h = maxf(2.25,float(s.h)*0.86)
+		"fight","grapple","fencing","racket","field_throw","golf","archery","shooting","skeet":
+			s.angle = "GESTO" if detail else "AÇÃO"
+			s.w = 0.22 if detail else 0.32
+			s.vs = 0.14 if detail else 0.29
+			s.v = 0.47 if detail else 0.82
+		"air","routine","field_jump","equestrian","skate","surf","lifting":
+			s.angle = "TÉCNICA" if detail else "SEQUÊNCIA"
+			s.w = 0.44 if detail else 0.63
+			s.vs = 0.23 if detail else 0.42
+			s.track = maxf(0.87,float(s.track)) if kind != "lifting" else s.track
+			# Reserva o espaço do aparelho e das extremidades.
+			s.h = maxf(float(s.h),3.6 if kind == "equestrian" else 2.82)
+		"basket","volley","rugby","team","flag","baseball","cricket":
+			s.angle = "DETALHE" if detail else "JOGADA"
+			s.w = 0.32 if detail else 0.47
+			s.v = 0.44 if detail else 0.87
+			s.vs = 0.18 if detail else 0.37
+			s.track = maxf(float(s.track),0.88)
 
 
 func _rola(sh: Array) -> void:
@@ -526,12 +568,12 @@ func _foco(s: Dictionary, t: float) -> Vector3:
 		var sample := Replay.look_at(s["c"], q)
 		var p: Vector3 = sample[0]
 		if s["who"] != null and is_instance_valid(s["who"]):
-			var h: Variant = rep.hip(s["c"], (s["who"] as Athlete).sk, q)
+			var h: Variant = rep.hip(s["c"], (s["who"] as Athlete).sk, q, sample[3])
 			if h != null:
 				p = (h as Vector3) + Vector3(0, 0.12, 0)
 		var frame: Dictionary = s.c.f[sample[3]]
 		if frame.has("ball"):
-			var delta := (frame.ball as Vector3) - p
+			var delta := Replay.ball_at(s.c,sample[3],q) - p
 			if s.get("contact",false):
 				# Leitura da trajetória gravada, inclusive se o jogador retroceder.
 				var near := 1.0-smoothstep(0.05,0.45,absf(q-float(s.tm)))

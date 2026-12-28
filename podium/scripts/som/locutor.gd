@@ -12,6 +12,8 @@ var _agenda: Array = []            # [segundos, frases] com hora marcada (cerim�
 var _hora := 0.0
 var _p: AudioStreamPlayer
 var _pausa := 0.0
+var _breath := 0.0
+var _intensity := 0.0
 var _visto := {}
 var comments := LiveCommentary.new()
 var subtitles := {}
@@ -125,7 +127,26 @@ func cala() -> void:
 	_fila.clear()
 	_agenda.clear()
 	_p.stop()
+	_pausa = 0.0
 	get_tree().call_group("legendas", "subtitle", "", 0.0)
+
+
+## Mantém a chamada e o país juntos. Entre repórter e comentarista
+## existe uma troca de turno. No gol, a torcida fica em primeiro plano.
+static func interval(clip: String, following: String, intensity: float) -> float:
+	if following.begins_with("de_") or following.begins_with("pais_"):
+		return 0.045
+	if following.begins_with("analise_"):
+		return 0.29
+	if clip.begins_with("de_"):
+		return 0.62 if following != "" else 1.65
+	if clip.begins_with("largada_") or clip in ["ouro","prata","bronze"]:
+		return 0.09
+	if clip.begins_with("analise_") or clip in ["lance_equalizer","lance_comeback"]:
+		return 0.85
+	if clip.begins_with("lance_"):
+		return lerpf(0.56,0.16,clampf(intensity,0.0,1.0))
+	return 0.16
 
 
 func passo(dt: float) -> void:
@@ -133,7 +154,7 @@ func passo(dt: float) -> void:
 	while not _agenda.is_empty() and _hora >= float(_agenda[0][0]):
 		fala(_agenda.pop_front()[1])
 	if _p.playing:
-		_pausa = 0.12
+		_pausa = _breath
 		return
 	_pausa -= dt
 	if _fila.is_empty():
@@ -153,11 +174,17 @@ func passo(dt: float) -> void:
 		if offset > 0.0:
 			caption = caption.get_slice("! ",1)
 		get_tree().call_group("legendas", "subtitle", caption, _p.stream.get_length() - offset)
-	_p.volume_db = linear_to_db(maxf(volume, 0.001)) - 1.0
+	_breath = interval(clip, str(_fila.front()) if not _fila.is_empty() else "", _intensity)
+	# As vozes mantêm a velocidade e a afinação originais.
+	var gain := 0.0
+	if in_booth:
+		gain = -0.45 if clip.begins_with("analise_") else lerpf(-0.55,0.60,_intensity)
+	_p.volume_db = linear_to_db(maxf(volume, 0.001)) - 1.0 + gain
 	_p.play(offset)
 
 
 func nova_prova(ev: Dictionary) -> void:
+	_intensity = 0.0
 	_visto = {}
 	comments = LiveCommentary.new()
 	cala()
@@ -166,6 +193,7 @@ func nova_prova(ev: Dictionary) -> void:
 
 ## Uma olhada por passo: fase do confronto, comandos da largada e gols.
 func ouve(s: Sport) -> void:
+	_intensity = clampf(s.hype,0.0,1.0)
 	if segment == "entrada" and s.phase != "intro":
 		close_segment("entrada")
 	if segment == "aro" and (not s is Basket or not s.live or s.st in ["cesta","ll","intervalo"]):

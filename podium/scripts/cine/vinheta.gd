@@ -92,7 +92,13 @@ func _replay() -> void:
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(u,0,1), 5)), GOLD)
 	var peak := clampf((s["tm"] - s["t0"]) / maxf(0.01, s["t1"] - s["t0"]), 0, 1)
 	draw_rect(Rect2(r.position.x + r.size.x*peak - 1, y + 55, 3, 11), WHITE)
-	var angle := "NO AR" if dir.original_view else "CÂMERA %02d" % (dir._shot + 1)
+	var angle := "NO AR" if dir.original_view else str(s.get("angle","CÂMERA %02d" % (dir._shot + 1)))
+	var specialty := str(s.get("specialty",""))
+	if specialty != "" and str(l[1]) != "" and not dir.resumo and W >= 1350.0:
+		var label := specialty.to_upper()
+		var width := minf(W - 646.0,text_w(label,20,"titulo")+46.0)
+		slab(Rect2(292,y+57,width,36),Color(NAVY,0.89),9)
+		text(Vector2(315,y+75),label,20,GOLD,"titulo",-1,0,width-46.0)
 	var speed := "PAUSA" if dir.paused else "%s×" % Sport.num(l[0],2)
 	slab(Rect2(W - 318,y,258,52), Color(NAVY,0.92), 14)
 	text(Vector2(W-294,y+26),angle,21,WHITE,"texto_forte",-1)
@@ -212,8 +218,10 @@ func _abre() -> void:
 				flag(b["pais"],Rect2(cursor,top+135,33,24))
 				text(Vector2(cursor+42,top+147),d.name_of(b),20,NAVY,"destaque",-1,0,band*0.32-56)
 			elif ev.has("rm"):
-				var mark := Sport.fmt_time(float(ev["rm"]),int(ev.get("dec",2))) if ev.get("un","") == "s" else Sport.num(float(ev["rm"]),int(ev.get("dec",2))) + " " + str(ev.get("un",""))
-				var line := "Recorde mundial    " + mark
+				var conta := func(v: float) -> String: return Sport.fmt_time(v, int(ev.get("dec", 2))) if ev.get("un", "") == "s" else Sport.num(v, int(ev.get("dec", 2))) + " " + str(ev.get("un", ""))
+				var line := "Recorde mundial    " + str(conta.call(float(ev["rm"])))
+				if ev.has("rj"):
+					line += "      Recorde dos Jogos    " + str(conta.call(float(ev["rj"])))
 				slab(Rect2(left,top+124,text_w(line,22,"texto_forte")+44,46),Color(CHALK,k),10)
 				text(Vector2(left+22,top+147),line,22,NAVY,"texto_forte",-1)
 			al = 1.0

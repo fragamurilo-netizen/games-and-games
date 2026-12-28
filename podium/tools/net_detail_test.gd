@@ -28,6 +28,15 @@ func frame(id: String, eye: Vector3, point: Vector3, z: float) -> void:
 
 
 func _ready() -> void:
+	var wire := preload("res://scripts/venue/net_rope.gd").new()
+	wire._cols = 2
+	wire._rows = 1
+	var nodes := PackedVector3Array([Vector3(-1.0,0.125,3.0),Vector3(2,-0.5,0)])
+	var image := wire._image(nodes)
+	check(image.get_format() == Image.FORMAT_RGBAF and image.get_pixel(0,0) == Color(-1,0.125,3,1),"nó XYZ com quarto canal")
+	nodes[1] = Vector3(0.0,1.25,-0.0625)
+	check(wire._image(nodes).get_pixel(1,0) == Color(0,1.25,-0.0625,1),"nó após o impacto")
+	wire.free()
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--out="):
 			prefix = s.substr(6)

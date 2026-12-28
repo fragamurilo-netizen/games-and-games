@@ -357,14 +357,39 @@ func _cadence(r: Dictionary, st: String, dt: float) -> float:
 	return float(FREQ[st]) * float(r["cad"])
 
 
-func _propel(r: Dictionary, st: String, dt: float) -> void:
-	var cycle := float(r["ph"]) * TAU
-	var wave := 0.035 * sin(2.0 * cycle)
-	if st == "peito":
-		wave = 0.11 * sin(cycle) + 0.075 * sin(2.0 * cycle + 0.4)
-	elif st == "borboleta":
-		wave = 0.09 * sin(cycle) + 0.045 * sin(2.0 * cycle)
-	r["s"] = float(r["s"]) + float(r["v"]) * dt * (1.0 + wave)
+## Impulso relativo à média do ciclo. As fases coincidem com as poses
+## de Moves. No peito, a recuperação das pernas precede o chute.
+static func drive(st: String, phase: float) -> float:
+	match st:
+		"peito":
+			var u := TAU * (phase + 0.10)
+			return 1.0 + 0.53 * cos(2.0 * (u - 0.19 * TAU)) + 0.32 * cos(u - 0.61 * TAU)
+		"borboleta":
+			var u := TAU * (phase + 0.20)
+			return 1.0 + 0.56 * cos(u - 0.35 * TAU) + 0.24 * cos(2.0 * (u - 0.48 * TAU))
+		"costas":
+			return 1.0 + 0.35 * cos(2.0 * TAU * (phase + 0.40 - 0.76))
+		_:
+			return 1.0 + 0.39 * cos(2.0 * TAU * (phase + 0.30 - 0.37))
+
+
+## Solução de dv/dt = arrasto × (alvo² − v²) durante um intervalo de
+## impulso constante. A saída rápida perde mais velocidade que o deslize.
+static func drag_speed(speed: float, target: float, drag: float, dt: float) -> float:
+	if target < 0.0001:
+		return speed / (1.0 + drag * dt * speed)
+	var q := (speed - target) / (speed + target) * exp(-2.0 * drag * target * dt)
+	return target * (1.0 + q) / (1.0 - q)
+
+
+func _propel(r: Dictionary, st: String, dt: float, load_k: float, cadence: float) -> void:
+	var phase := float(r["ph"]) - 0.25 * dt * cadence
+	var effort := drive(st, phase)
+	var target := _top(r, int(r["lap"])) * (1.0 + 0.018 * load_k)
+	var old := float(r["v"])
+	var speed := drag_speed(old, target * sqrt(effort), 0.40, dt)
+	r["v"] = speed
+	r["s"] = float(r["s"]) + (old + speed) * 0.5 * dt
 
 
 ## O custo do respiro depende do ritmo. O rival escolhe uma janela
@@ -388,6 +413,9 @@ func _air(r: Dictionary, st: String, dt: float, left: float, mine: bool) -> void
 		inhale = reserve < threshold and reserve < remaining * drain + 0.12 and left > 3.4
 		inhale = inhale and (fposmod(float(r["ph"]), 1.0) < 0.27 or reserve < 0.22)
 	if inhale:
+		# Respiro para o lado que está em recuperação no auge da inspiração.
+		var middle := float(r["ph"]) + 0.30 + 0.225 * float(FREQ[st]) * float(r["cad"]) * 0.5
+		r["breath_side"] = 1.0 if sin(TAU * middle) >= 0.0 else -1.0
 		r["B"] = minf(1.0, float(r["B"]) + 0.5)
 		r["bt"] = 0.45
 		if mine:
@@ -453,7 +481,7 @@ func _ai_step(r: Dictionary, dt: float) -> void:
 			if st == "peito":
 				r["v"] = _breast_sub(r, base, dt)
 			else:
-				r["v"] = lerpf(float(r["v"]), base * (0.70 + float(SUB_GAIN[st]) * float(r["kp"])), 1.0 - exp(-dt * 0.9))
+				r["v"] = drag_speed(float(r["v"]), base * (0.70 + float(SUB_GAIN[st]) * float(r["kp"])), 0.21, dt)
 				r["gear"] = 1
 				_burn(r, dt, 0.6)
 				if d >= float(r["sub_at"]):
@@ -466,9 +494,9 @@ func _ai_step(r: Dictionary, dt: float) -> void:
 			_air(r, st, dt, left, false)
 			var load_k := float(r["stroke_load"])
 			_burn(r, dt, 1.0 + 0.21 * load_k)
-			r["v"] = lerpf(float(r["v"]), _top(r, lap) * (1.0 + 0.018 * load_k), 1.0 - exp(-dt * 1.6))
-			r["ph"] = float(r["ph"]) + dt * _cadence(r, st, dt) * 0.5
-			_propel(r, st, dt)
+			var cadence := _cadence(r, st, dt)
+			r["ph"] = float(r["ph"]) + dt * cadence * 0.5
+			_propel(r, st, dt, load_k, cadence)
 			_wall(r, lap)
 			return
 	r["s"] = float(r["s"]) + float(r["v"]) * dt
@@ -478,7 +506,7 @@ func _ai_step(r: Dictionary, dt: float) -> void:
 ## Filipina de um nadador automático: desliza, uma braçada longa até as coxas (q1), desliza de novo e sobe com a
 ## pernada (q2). O jogador faz o mesmo em `_me_breast`, com as teclas.
 func _breast_sub(r: Dictionary, base: float, dt: float) -> float:
-	var v := lerpf(float(r["v"]), base * 0.62, 1.0 - exp(-dt * 0.8))
+	var v := drag_speed(float(r["v"]), base * 0.62, 0.25, dt)
 	var mt := float(r["mt"])
 	if float(r["pull"]) < 0.0:
 		if mt >= 1.0:
@@ -587,6 +615,7 @@ func _new_rhythm(lap: int) -> void:
 	var st: String = strokes[mini(lap, laps - 1)]
 	var pat: Array = PAT[st]
 	rh = NadoTrilha.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": pat[i % pat.size()]}, _judge, FREQ[st])
+	rh.single_allowed = st in ["livre", "costas"]
 	rh.used = pat
 	rh.window = 0.2 * Sport.ease_k()
 	rh.perfect = 0.065 * Sport.ease_k()
@@ -781,7 +810,7 @@ func _me(r: Dictionary, dt: float) -> void:
 				r["kp"] = minf(1.0, float(r["kp"]) + (0.5 if good else 0.12))
 				kick_t = 0.0
 				Sfx.play("bracada", 0.3, 1.4)
-			r["v"] = lerpf(float(r["v"]), base * (0.70 + float(SUB_GAIN[st]) * float(r["kp"])), 1.0 - exp(-dt * 0.9))
+			r["v"] = drag_speed(float(r["v"]), base * (0.70 + float(SUB_GAIN[st]) * float(r["kp"])), 0.21, dt)
 			r["gear"] = 1
 			_burn(r, dt, 0.6 * float(r["kp"]))
 			if d > 15.0:
@@ -805,10 +834,8 @@ func _me(r: Dictionary, dt: float) -> void:
 	rh.step(dt)
 	_air(r, st, dt, 50.0 - d, true)
 	_burn(r, dt, 1.0 + 0.21 * game_plan)
-	var stroke := 1.0 + 0.018 * game_plan
-	r["v"] = lerpf(float(r["v"]), _top(r, lap) * stroke, 1.0 - exp(-dt * 1.6))
 	r["ph"] = rh.pos * 0.5
-	_propel(r, st, dt)
+	_propel(r, st, dt, game_plan, rh.freq)
 	_me_wall(r, lap, 50.0 - d)
 	if state != "fora":
 		_wall(r, lap)
@@ -817,6 +844,7 @@ func _me(r: Dictionary, dt: float) -> void:
 func _surface(r: Dictionary) -> void:
 	r["mode"] = "nado"
 	rh.pos = 0.0
+	r["ph"] = 0.0
 	Sfx.play("bracada", 0.8, 0.8)
 	note("subiu aos %.1f m" % (float(r["s"]) - int(r["lap"]) * 50.0))
 
@@ -824,7 +852,7 @@ func _surface(r: Dictionary) -> void:
 ## Filipina do jogador: {down} faz a braçada longa, {up} a pernada que sobe. Cada uma tem a sua hora.
 func _me_breast(r: Dictionary, base: float, dt: float) -> void:
 	var mt := float(r["mt"])
-	r["v"] = lerpf(float(r["v"]), base * 0.62, 1.0 - exp(-dt * 0.8))
+	r["v"] = drag_speed(float(r["v"]), base * 0.62, 0.25, dt)
 	if float(r["pull"]) < 0.0:
 		if Ctl.hit("down") or mt > 2.0:
 			r["q1"] = clampf(1.0 - maxf(0.0, absf(mt - 1.0) - 0.12 * Sport.ease_k()) / 0.6, 0, 1)
@@ -1030,7 +1058,17 @@ func _place(i: int, dt: float) -> void:
 					rig["ar"] = rig["al"]
 				a.set_rig(rig, 0.2)
 			else:
+				# A onda passa do tronco ao pé. A amplitude acompanha a
+				# qualidade das pernadas, inclusive quando se deixa de bater.
+				var amplitude := clampf(float(r["kp"]), 0.0, 1.0)
 				var kick := Moves.golfinho(mt * 2.3, dorsal)
+				kick.rot.x = lerpf(-90.0 if dorsal else 90.0, kick.rot.x, amplitude)
+				kick.spine.x *= amplitude
+				kick.head.x *= amplitude
+				kick.tl.x *= amplitude
+				kick.tr = kick.tl
+				kick.kl = lerpf(4.0, float(kick.kl), amplitude)
+				kick.kr = kick.kl
 				if dorsal:
 					kick.rot.y = 0.0
 				a.set_rig(kick, 0.2)
@@ -1041,14 +1079,23 @@ func _place(i: int, dt: float) -> void:
 			var left := float(lap + 1) * 50.0 - float(r["s"])
 			var reach := 1.0 - smoothstep(0.25, 1.85, left)
 			x -= _dir(lap) * reach * (0.52 if lap + 1 < laps else 0.45)
-			a.position = Vector3(x, move_toward(a.position.y, Y - 0.07, 2.3 * dt), z)
-			a.rotation.y = fwd
 			var ph := float(r["ph"])
+			var lift := 0.025 * (drive(st, ph) - 1.0)
+			var side := 0.0
+			if st in ["livre","costas"]:
+				side = (0.024 + 0.020 * float(r["L"])) * sin(TAU * (ph + 0.13)) * (1.0 - reach)
+			var surface := Y - 0.045 + lift - 0.021 * float(r["L"])
+			var rise := 1.0 - exp(-dt * 8.0)
+			a.position = Vector3(x, lerpf(a.position.y, surface, rise), z + side)
+			a.rotation.y = fwd
 			var rig: Dictionary
 			match st:
 				"livre":
 					var br := sin(PI * clampf(1.0 - float(r["bt"]) / 0.45, 0, 1))
-					rig = Moves.crawl(ph + 0.3, 1.0, br)
+					var breath := float(r.get("breath_side", 1.0))
+					rig = Moves.crawl(ph + 0.3, 1.0 - 0.14 * float(r["L"]), br * breath)
+					rig.roll = float(rig.roll) + breath * br * 8.0
+					rig.head.x -= br * 4.0
 				"costas":
 					rig = Moves.costas(ph + 0.4)
 					rig.rot.y = 0.0
@@ -1133,6 +1180,9 @@ func _after_pose(dt: float) -> void:
 				water.bate(Vector3(hands.x,Y,p.z),0.46,0.13)
 		if r["mode"] == "nado":
 			_stroke_contact(i, r, dr, dt)
+		elif r["mode"] == "sub":
+			var tail := ath[i].bone_pos(Bn.RAIZ)
+			water.submerged(tail, Vector3(dr * float(r["v"]), 0, 0), float(r["kp"]), dt)
 		elif era == "nado":
 			r.erase("apoios")
 			(fx[i] as GPUParticles3D).amount_ratio = 1.0
@@ -1283,7 +1333,7 @@ func _hud(h: Hud) -> void:
 			if two:
 				h.ring(1.0 - (left - idl) / 6.0, absf(left - idl) < 0.3, "r", "", c + Vector2(46, 0))
 		var wall := "{l}+{r} juntos na parede" if _two_hands(lap) else "{a} na parede"
-		h.hint({"livre": "{left} {right} no ritmo  ·  {up} respira", "costas": "{left} {right} no ritmo", "peito": "{down} puxa, {up} desliza", "borboleta": "{down} ondula, {up} braçada"}[st] + "  ·  {x} força, {b} poupa  ·  " + wall, h.H - 50, 23)
+		h.hint({"livre": rh.cue() + " no ritmo  ·  {up} respira", "costas": rh.cue() + " no ritmo", "peito": "{down} puxa, {up} desliza", "borboleta": "{down} ondula, {up} braçada"}[st] + "  ·  {x} força, {b} poupa  ·  " + wall, h.H - 50, 23)
 
 
 # ------------------------------------------------------------------ robô de teste

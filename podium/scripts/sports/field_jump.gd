@@ -5,6 +5,7 @@ extends FieldEvent
 ## Altura e vara: competição por alturas, com altura de entrada, passar ou saltar, três falhas seguidas eliminam
 ## e o desempate é por falhas. Na vara ainda se escolhem a vara e a posição dos postes.
 
+const TrackCycle := preload("res://scripts/sports/race_track.gd")
 const Z := 29.5                    # corredor no gramado, paralelo à reta
 const BOARD := 16.0                # x da tábua ou do ponto de impulso
 const HOLD_W := 0.3                # segundos de botão segurado que abrem o ângulo
@@ -56,8 +57,10 @@ var mark_off := 0.0                # ajuste da marca de corrida (m; positivo = m
 var base_off := 0.0                # acerto de fábrica para o pé cair perto da tábua
 var armed := false
 var toe := 0.0                     # onde o pé de impulso caiu em relação à borda da tábua
+var _board_side := 0               # lado do apoio, só para a pose
 var last_toe := 8.5                # da tentativa anterior (8.5 = ainda não saltou, 9 = passou direto)
 var fault := ""
+var _ventadas := {}               # marcas do jogador feitas com vento acima de 2,0
 var wind_v := 0.0                  # vento na corrida (m/s; positivo = a favor)
 var wind_now := 0.0
 var wind_ph := 0.0
@@ -398,6 +401,7 @@ func _ready_run() -> void:
 	a.ik = {}
 	a.play("parado", {"blend": 0.18})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 2.6)
+	rh.single_allowed = true
 	_reset_bar()
 	_ump_pose(0)
 	hype = 0.35
@@ -500,6 +504,25 @@ func _calib_run() -> float:
 ## Onde cai a próxima passada.
 func _next_strike() -> float:
 	return s + (floorf(rh.pos) + 1.0 - rh.pos) / rh.freq * v
+
+
+## A referência da prova é a ponta da sapatilha. O alvo de perna é
+## o tornozelo. A distância entre eles vem dos ossos de cada pessoa.
+static func board_support(a: Athlete, side: int, remaining: float, speed: float) -> void:
+	var ankle := Athlete.Bn.PE_E if side == 0 else Athlete.Bn.PE_D
+	var foot: Vector3 = a.gp[ankle]
+	var end: Vector3 = a.gp[Athlete.Bn.DEDOS_PE_E + side]
+	var reach := end.z - foot.z + 0.033 * a.height() / 1.75
+	var seconds := remaining / maxf(speed, 3.0)
+	var down := smoothstep(-0.044, -0.002, seconds) * (1.0 - smoothstep(0.015, 0.075, seconds))
+	var key := "pe_e" if side == 0 else "pe_d"
+	var load_weight := smoothstep(-0.054, 0.022, seconds) * (1.0 - smoothstep(0.045, 0.195, seconds))
+	a.hip_offset.y = -0.061 * a.hip_h * load_weight
+	if down <= 0.001:
+		a.ik.erase(key)
+		return
+	a.ik[key] = {"pos":Vector3(foot.x,foot.y,remaining - reach), "dedos":Vector3.BACK,
+		"polo":Vector3(0.06 if side == 0 else -0.06,0,1), "w":down}
 
 
 ## Onde deve cair a passada de impulso, pelo ritmo de agora.
@@ -610,9 +633,10 @@ func _run(dt: float) -> void:
 			return
 	_place_run()
 	a.run_at(v)
-	if a.clip == "corrida":
-		a.speed = 0.0
-		a.clip_t = fposmod(rh.pos * 0.5 + 0.18, 1.0) * Clips.length("corrida")
+	TrackCycle.sync_stride(a, rh.pos, dt)
+	if hz and armed and _next_strike() < 0.3:
+		_board_side = (floori(rh.pos) + 1) % 2
+		board_support(a, _board_side, _next_strike() - s, v)
 	if kind == "vara":
 		_carry(a, s)
 	if kind == "altura":
@@ -648,7 +672,9 @@ func _takeoff() -> void:
 			hud.pop("PÉ NA PLASTICINA", Hud.CORAL)
 		else:
 			hud.pop("TÁBUA A %d cm" % int(-toe * 100.0), Hud.TEAL if toe > -0.12 else Hud.GOLD)
-		a.play_keys(_jump_keys(), {"blend": 0.1})
+		_board_side = floori(rh.pos) % 2
+		board_support(a, _board_side, 0.0, v)
+		a.play_keys(_jump_keys(_board_side, 0 if kind == "triplo" else -1), {"blend": 0.1})
 		ph_x = p0.x
 		_launch(_ang_of(0.0))
 		note("impulso pe %.2f v %.1f q %.2f" % [toe, v, q])
@@ -694,14 +720,34 @@ func _launch(deg: float) -> void:
 	fly_len = (v0.y + sqrt(v0.y * v0.y + 2.0 * 9.81 * drop)) / 9.81
 
 
-func _jump_keys() -> Array:
+func _jump_keys(side := 0, step := -1) -> Array:
 	var T := 0.86
-	return [
+	var keys := [
 		[0.0, {"rot": Vector3(-6, 0, 0), "spine": Vector3(-4, 0, 0), "al": Vector3(150, 20, 0), "el": 30.0, "ar": Vector3(-30, 20, 0), "er": 40.0, "tl": Vector3(-25, 2, 0), "kl": 12.0, "tr": Vector3(82, 2, 0), "kr": 85.0}],
 		[T * 0.35, {"rot": Vector3(-12, 0, 0), "spine": Vector3(-16, 0, 0), "al": Vector3(172, 25, 0), "el": 15.0, "ar": Vector3(165, 25, 0), "er": 15.0, "tl": Vector3(-22, 5, 0), "kl": 70.0, "tr": Vector3(-10, 5, 0), "kr": 65.0}],
 		[T * 0.72, {"rot": Vector3(8, 0, 0), "spine": Vector3(34, 0, 0), "al": Vector3(120, 12, 0), "el": 10.0, "ar": Vector3(120, 12, 0), "er": 10.0, "tl": Vector3(92, 6, 0), "kl": 40.0, "tr": Vector3(92, 6, 0), "kr": 40.0}],
 		[T, {"rot": Vector3(-14, 0, 0), "spine": Vector3(48, 0, 0), "al": Vector3(70, 14, 0), "el": 8.0, "ar": Vector3(70, 14, 0), "er": 8.0, "tl": Vector3(104, 7, 0), "kl": 14.0, "tr": Vector3(104, 7, 0), "kr": 14.0}],
 	]
+	if step == 0 or step == 1:
+		# No triplo o primeiro voo termina sobre o mesmo pé, o
+		# segundo sobre o oposto. Só o último apresenta os dois pés.
+		var left := step == 0
+		keys[2][1].merge({"rot":Vector3(2,0,0),"spine":Vector3(6,0,0),
+			"tl":Vector3(59 if left else -7,4,0),"kl":54.0,
+			"tr":Vector3(-7 if left else 59,4,0),"kr":54.0},true)
+		keys[3][1].merge({"rot":Vector3(2,0,0),"spine":Vector3(5,0,0),
+			"tl":Vector3(23 if left else -9,4,0),"kl":22.0 if left else 62.0,
+			"tr":Vector3(-9 if left else 23,4,0),"kr":62.0 if left else 22.0,
+			"al":Vector3(44 if left else 112,17,0),"ar":Vector3(112 if left else 44,17,0),
+			"el":62.0,"er":62.0},true)
+	if side == 1:
+		for key: Array in keys:
+			var pose: Dictionary = key[1]
+			for limb: String in ["t","k","a","e"]:
+				var old: Variant = pose[limb+"l"]
+				pose[limb+"l"] = pose[limb+"r"]
+				pose[limb+"r"] = old
+	return keys
 
 
 func _land_keys() -> Array:
@@ -743,6 +789,8 @@ func _jump(dt: float) -> void:
 			hud.pop("APOIO PERFEITO" if hop_q > 0.7 else ("BOM APOIO" if hop_q > 0.3 else "CEDO"), Hud.TEAL if hop_q > 0.7 else Hud.GOLD)
 	var y := v0.y * fly - 4.905 * fly * fly
 	a.position = Vector3(ph_x + v0.x * fly, maxf(y, -0.02), Z)
+	if fly <= 0.10 or a.ik.has("pe_e") or a.ik.has("pe_d") or a.hip_offset.y != 0.0:
+		board_support(a, _board_side, -v0.x * fly, v0.x)
 	if fly >= fly_len:
 		if not last:
 			# apoio: perde velocidade pela pancada (salto alto cai mais forte) e pelo tempo errado
@@ -759,7 +807,10 @@ func _jump(dt: float) -> void:
 			a.position.y = 0.0
 			ph_x = a.position.x
 			Sfx.play("passo", 1.0, 0.7)
-			a.play_keys(_jump_keys(), {"blend": 0.09})
+			if hopping == 2:
+				_board_side = 1 - _board_side
+			board_support(a, _board_side, 0.0, v)
+			a.play_keys(_jump_keys(_board_side, hopping), {"blend": 0.09})
 			_launch(_ang_of(0.0))
 			return
 		a.position.y = 0.0
@@ -785,6 +836,9 @@ func _jump(dt: float) -> void:
 		info += " · vento %s" % _wind_txt(wind_v)
 		if wind_v > 2.0:
 			info += " (acima de 2,0: não vale recorde)"
+			_ventadas["%.2f" % d] = true
+		elif _ventadas.has("%.2f" % d):
+			_ventadas.erase("%.2f" % d)
 		note("queda %.2f %s %s" % [d, fault, info])
 		if fault != "":
 			_ump_pose(-1)
@@ -864,11 +918,18 @@ func _rival_h_step(dt: float) -> void:
 		a.position.x = float(rj["x"])
 		a.run_at(float(rj["vx"]))
 		a.speed *= k
+		var remaining := BOARD + float(rj["toe"]) - a.position.x
+		var stance_gap := clampf(float(rj["vx"]) / (4.25 * a.manner.cadence), 1.5, 2.45)
+		TrackCycle.sync_stride(a, 4.0 - remaining / stance_gap, dt)
+		if remaining > 0.0:
+			board_support(a, 0, remaining, float(rj["vx"]))
 		if a.position.x >= BOARD + float(rj["toe"]):
 			_rival_phase(a, 0, BOARD + float(rj["toe"]))
 		return
 	rj["t"] = float(rj["t"]) + dt * k
 	var tt := float(rj["t"])
+	if tt <= 0.10 or a.ik.has("pe_e") or a.ik.has("pe_d") or a.hip_offset.y != 0.0:
+		board_support(a, 1 if ph == 2 else 0, -float(rj["vx"]) * tt, float(rj["vx"]))
 	var T := float(rj["T"])
 	a.key_speed = 0.86 * k / maxf(T, 0.2)
 	a.position = Vector3(float(rj["x0"]) + float(rj["vx"]) * minf(tt, T), maxf(0.0, float(rj["vy"]) * tt - 4.905 * tt * tt), Z)
@@ -914,7 +975,10 @@ func _rival_phase(a: Athlete, n: int, x: float) -> void:
 	rj["vx"] = vv * cos(r)
 	rj["vy"] = vv * sin(r)
 	rj["T"] = (vv * sin(r) + sqrt(pow(vv * sin(r), 2.0) + 19.62 * float(p[2]))) / 9.81
-	a.play_keys(_jump_keys(), {"blend": 0.105})
+	var side := 1 if n == 2 else 0
+	a.position.x = x
+	board_support(a, side, 0.0, float(rj["vx"]))
+	a.play_keys(_jump_keys(side, n if kind == "triplo" else -1), {"blend": 0.105})
 	a.key_speed = 0.86 / maxf(float(rj["T"]), 0.2) * (2.5 if Ctl.held("a") else 1.0)
 
 
@@ -1606,11 +1670,11 @@ func _hud(h: Hud) -> void:
 				_board_hud(h, _pred_toe(), true)
 			var nx := _next_strike()
 			h.ring(clampf(1.0 - maxf(0.0, -1.3 - nx) / 8.0, 0.0, 1.0), nx > -1.3, "a", "SALTE" if not armed else "VAI!", Vector2(h.W * 0.5 + 330, h.H - 232))
-			h.hint("Alterne {left} {right} (adiantar encurta o passo, atrasar alonga)  ·  {a} no último passo e segure", h.H - 50, 22)
+			h.hint(rh.cue() + " (adiantar encurta o passo, atrasar alonga)  ·  {a} no último passo e segure", h.H - 50, 22)
 		else:
 			var tgt := -0.25 if kind == "altura" else -0.3
 			h.ring(1.0 - (-s + tgt) / 8.0, absf(s - tgt) < 0.45, "a", "SALTE" if kind == "altura" else "ENCAIXE")
-			h.hint({"altura": "Alterne {left} {right} · {a} no ponto e segure meio segundo", "vara": "Alterne {left} {right} · {a} encaixa a vara, {a} de novo no alto"}[kind], h.H - 50, 24)
+			h.hint({"altura": rh.cue() + " · {a} no ponto e segure meio segundo", "vara": rh.cue() + " · {a} encaixa a vara, {a} de novo no alto"}[kind], h.H - 50, 24)
 		h.bar(Rect2(h.W - 348, 250 if not hz else 400, 300, 14), v / (11.6 if kind != "altura" else 8.4), Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Velocidade %s km/h" % Sport.num(v * 3.6, 1))
 	elif st == "voa":
 		if hz:
@@ -1684,3 +1748,8 @@ func _bot(_dt: float) -> void:
 						Ctl.bot_btn["a"] = fly > fly_len - 0.065 + bot_e * 0.02
 				"altura": Ctl.bot_btn["a"] = hold < 0.19 + bot_e * 0.03
 				"vara": Ctl.bot_btn["a"] = fly / 1.45 > 0.7 + bot_e * 0.04 and not step2
+
+
+## A marca com vento acima de 2,0 m/s vale para a medalha, não para o recorde.
+func vale_recorde(i: int) -> bool:
+	return i != me or not _ventadas.has("%.2f" % best(me))

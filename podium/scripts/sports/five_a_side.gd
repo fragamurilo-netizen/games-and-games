@@ -18,12 +18,12 @@ static func configure(base: Dictionary, beach: bool) -> Dictionary:
 	return cfg
 
 
-static func arena(w: Node3D, x: float, z: float, beach: bool) -> Sand:
+static func arena(w: Sport, x: float, z: float, beach: bool) -> Sand:
 	var sand: Sand
 	if beach:
-		Stage.sky(w,"tarde",39.0)
-		sand = Sand.make(w,Rect2(-x-2.0,-z-2.0,x*2.0+4.0,z*2.0+4.0),0.0,76.0,645,{"res":0.047})
-		Praia.make(w,{"livre":Vector2(x+10.0,z+9.0),"sd":11})
+		Stage.sky(w,Lugares.ceu(w.ev,"tarde"),39.0)
+		sand = Sand.make(w,Rect2(-x-2.0,-z-2.0,x*2.0+4.0,z*2.0+4.0),0.0,76.0,645,{"res":0.047}.merged(Lugares.areia(w.ev)))
+		Praia.make(w,{"livre":Vector2(x+10.0,z+9.0),"sd":11}.merged({} if Lugares.quadra("praia") == 0 else {"cor":Lugares.cor(w.ev,"f",Color.WHITE),"cor2":Lugares.cor(w.ev,"f",Color.WHITE).darkened(0.07)}))
 		for d: float in [-1.0,1.0]:
 			Stage.stand(w,Vector3(d*(x+5.4),0,d*(z+4.0)),Vector3(d*(x+5.4),0,-d*(z+4.0)),10,{"seed":5 if d>0 else 7})
 			for end: float in [-1.0,1.0]:
@@ -33,18 +33,20 @@ static func arena(w: Node3D, x: float, z: float, beach: bool) -> Sand:
 		preload("res://scripts/venue/perimeter.gd").back(w,x+4,z+5.0,6)
 		Stage.lines(w,[["r",-x,-z,x,z]],0.10,Color("#254eb2"),0.036)
 	else:
-		Stage.sky(w,"interno",39.0)
-		Stage.arena(w,x+5.3,z+4.8,13,{"seat":Color("#175479"),"seat2":Color("#e05b35")})
+		var ar_livre := Lugares.monta(w,x+5.3,z+4.8,13,{"seat":Color("#175479"),"seat2":Color("#e05b35")},39.0)
+		var piso := "madeira" if Lugares.madeira(w.ev,true) else "lona"
+		var brilho := {"verniz":0.85} if piso == "madeira" else {"brilho":0.2 if ar_livre else 0.7}
 		# assoalho de madeira com a sobra tingida, como nas finais de futsal
-		QuadraBasquete._piso(Stage.ground(w,"madeira",Vector2(2*x+10.6,2*z+9.6),Vector3(0,-0.01,0),{"col":Color("#143a5e"),"col2":Color("#10304f"),"verniz":0.85}))
-		QuadraBasquete._piso(Stage.ground(w,"madeira",Vector2(2*x,2*z),Vector3.ZERO,{"col":Color("#d9ab76"),"col2":Color("#b98851"),"verniz":0.85}))
+		QuadraBasquete._piso(Stage.ground(w,piso,Vector2(2*x+10.6,2*z+9.6),Vector3(0,-0.01,0),Lugares.tons(w.ev,"f",Color("#143a5e"),Color("#10304f")).merged(brilho)))
+		QuadraBasquete._piso(Stage.ground(w,piso,Vector2(2*x,2*z),Vector3.ZERO,Lugares.tons(w.ev,"d",Color("#d9ab76"),Color("#b98851"),0.15 if piso == "madeira" else 0.05).merged(brilho)))
 		QuadraBasquete.letreiro(w,x,z,1.7,1.0)
-		QuadraBasquete.luz_depois(w)
+		if not ar_livre:
+			QuadraBasquete.luz_depois(w)
 		w.mascotes_em(Vector3(x + 3.4, 0, -z - 1.6), Vector3(0, 0, -z * 0.4))
 		var lines: Array = [["r",-x,-z,x,z],["l",-x,0,x,0],["c",0,0,3.0,0,360]]
 		for d: float in [-1.0,1.0]:
 			var arc: PackedVector2Array = w._half_disc(d,6.0)
-			QuadraBasquete._piso(Stage.patch(w,"madeira",arc,0.003,{"col":Color("#1a4f7e"),"col2":Color("#164570"),"verniz":0.85}))
+			QuadraBasquete._piso(Stage.patch(w,piso,arc,0.003,Lugares.tons(w.ev,"p",Color("#1a4f7e"),Color("#164570")).merged(brilho)))
 			for i in arc.size()-1:
 				lines.append(["l",arc[i].x,arc[i].y,arc[i+1].x,arc[i+1].y])
 			for dist: float in [6.0,10.0]:

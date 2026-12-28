@@ -1,27 +1,27 @@
 {
  "Esqui alpino": [
-  "No slalom, as duas pontas dos esquis e os pés devem passar entre as balizas. Duas descidas em traçados diferentes decidem o menor tempo total. Perder uma porta desclassifica o atleta.",
-  "Uma descida por tempo, ou duas em percurso espelhado na duração regulamentar. Para manter a disputa, cada porta perdida acrescenta 2,5 s ao cronômetro."
+  "No slalom e no gigante, vale a soma de duas descidas. A descida livre é a prova mais rápida. O super-G exige curvas mais frequentes. Nas duas provas de velocidade, vale uma descida. Perder uma porta desclassifica o atleta.",
+  "Na duração regulamentar, o slalom e o gigante têm duas descidas em percursos espelhados. Nos demais casos há uma descida. Para manter a disputa, cada porta perdida acrescenta 2,5 s ao cronômetro."
  ],
  "Snowboard": [
   "No slalom gigante paralelo, dois atletas descem ao mesmo tempo por pistas equivalentes com bandeiras azuis e vermelhas. A qualificação por tempo define os duelos eliminatórios.",
   "Disputa de classificação por tempo em duas pistas paralelas. A duração regulamentar soma duas descidas com troca de pista. Cada porta perdida custa 2,5 s."
  ],
  "Atletismo": [
-  "Corridas com eliminatórias, semifinais e final; saltos e lançamentos com classificação e seis tentativas na final.",
-  "Final direta com oito atletas. Saltos e lançamentos têm menos tentativas, e na altura e na vara três falhas seguidas encerram a prova."
+  "Corridas com eliminatórias, semifinais e final, e repescagem nas barreiras e dos 200 aos 1.500 metros; saltos e lançamentos com classificação e seis tentativas na final.",
+  "Séries e final com oito atletas. Saltos e lançamentos têm menos tentativas, e na altura e na vara três falhas seguidas encerram a prova."
  ],
  "Natação": [
   "Eliminatórias, semifinais e final com oito raias, em piscina de 50 metros.",
-  "Só a final, com as distâncias e os tempos reais de cada nado."
+  "As distâncias e os tempos reais de cada nado, da eliminatória à final."
  ],
  "Remo": [
   "Regata de 2.000 metros em seis raias, com eliminatórias e repescagem.",
-  "Final direta num percurso mais curto; o relógio mostra o tempo equivalente aos 2.000 metros."
+  "Percurso mais curto; o relógio mostra o tempo equivalente aos 2.000 metros."
  ],
  "Canoagem velocidade": [
   "Provas de 500 metros em raias, com eliminatórias, semifinais e final.",
-  "Final direta num percurso mais curto, com o tempo convertido para os 500 metros."
+  "Percurso mais curto, com o tempo convertido para os 500 metros."
  ],
  "Maratona aquática": [
   "Dez quilômetros em águas abertas, com cerca de duas horas de prova.",
@@ -33,7 +33,7 @@
  ],
  "Ciclismo de pista": [
   "Seis ciclistas seguem a moto até faltarem três voltas e depois disputam o sprint; há várias baterias.",
-  "Uma bateria só, que já vale a medalha."
+  "Sete ciclistas por bateria, com a volta da moto encurtada."
  ],
  "Triatlo": [
   "1,5 km de natação, 40 km de ciclismo e 10 km de corrida, sem parar o relógio.",
@@ -41,7 +41,7 @@
  ],
  "Tiro com arco": [
   "Alvo a 70 metros. Fase de ranking com 72 flechas e depois duelos por sets.",
-  "Doze flechas valem a prova, somando os pontos."
+  "Duelos por sets desde a primeira rodada, sem a fase de ranking."
  ],
  "Tiro esportivo": [
   "Classificação com 60 tiros e final eliminatória com décimos; no skeet, 125 pratos na classificação.",
@@ -57,7 +57,7 @@
  ],
  "Saltos ornamentais": [
   "Preliminar, semifinal e final com cinco ou seis saltos, notas de sete juízes.",
-  "Só a final, com três ou quatro saltos escolhidos por você."
+  "Três ou quatro saltos escolhidos por você."
  ],
  "Ginástica de trampolim": [
   "Série de dez saltos, com notas de dificuldade, execução, tempo de voo e deslocamento.",
@@ -65,7 +65,7 @@
  ],
  "Ginástica artística": [
   "Classificação e finais por aparelho, com nota de dificuldade somada à de execução.",
-  "Só a final de cada aparelho, com séries mais curtas; no salto são duas tentativas."
+  "Cada aparelho é uma prova, com séries mais curtas; no salto são duas tentativas."
  ],
  "Ginástica rítmica": [
   "Individual geral com quatro aparelhos: arco, bola, maças e fita.",
@@ -77,34 +77,34 @@
  ],
  "Boxe": [
   "Três assaltos de três minutos, com cinco juízes dando 10 pontos ao vencedor de cada assalto.",
-  "Assaltos mais curtos, em semifinal, final e disputa de bronze."
+  "Assaltos mais curtos."
  ],
  "Taekwondo": [
   "Melhor de três rounds de dois minutos, com colete e capacete eletrônicos.",
-  "Rounds mais curtos, em semifinal, final e disputa de bronze."
+  "Rounds mais curtos."
  ],
  "Esgrima": [
   "Eliminatória direta até 15 toques, em três períodos de três minutos. Na espada, toque duplo vale para os dois.",
-  "Combates até cinco toques, em semifinal e final."
+  "Combates até cinco toques."
  ],
  "Judô": [
-  "Luta de quatro minutos; ippon encerra, e empate vai para o ponto de ouro.",
-  "Luta mais curta, em semifinal, final e disputa de bronze."
+  "Luta de quatro minutos; ippon encerra, dois waza-ari também, o yuko voltou em 2025, e empate vai para o ponto de ouro.",
+  "Luta mais curta."
  ],
  "Luta livre": [
   "Dois períodos de três minutos; vence quem fizer mais pontos ou encostar as costas do rival no tapete.",
-  "Luta mais curta, em semifinal, final e disputa de bronze."
+  "Luta mais curta."
  ],
  "Tênis": [
   "Melhor de três sets, com games e tie-break.",
-  "Um set curto: vence quem chegar a quatro games. Semifinal, final e bronze."
+  "Um set curto: vence quem chegar a quatro games."
  ],
  "Tênis de mesa": [
   "Melhor de sete games de 11 pontos.",
   "Melhor de três games de cinco pontos, com dois de vantagem."
  ],
  "Badminton": [
-  "Melhor de três games de 21 pontos.",
+  "Melhor de três games de 15 pontos, até o teto de 21; até Paris 2024 eram 21.",
   "Melhor de três games de cinco pontos, com dois de vantagem."
  ],
  "Squash": [
@@ -113,7 +113,7 @@
  ],
  "Vôlei": [
   "Melhor de cinco sets de 25 pontos; o último vai a 15.",
-  "Um set de sete pontos, com dois de vantagem, em semifinal, final e bronze."
+  "Um set de sete pontos, com dois de vantagem."
  ],
  "Vôlei de praia": [
   "Melhor de três sets de 21 pontos; o último vai a 15.",
@@ -129,7 +129,7 @@
  ],
  "Futebol": [
   "Dois tempos de 45 minutos, com prorrogação e pênaltis no mata-mata.",
-  "Campo oficial de 105 por 68 metros e partidas de poucos minutos, com faltas, impedimento, cartões e pênaltis. Semifinal, final e bronze."
+  "Campo oficial de 105 por 68 metros e partidas de poucos minutos, com faltas, impedimento, cartões e pênaltis."
  ],
  "Handebol": [
   "Dois tempos de 30 minutos, sete jogadores de cada lado.",
@@ -140,7 +140,7 @@
   "Partidas de poucos minutos, com a mesma regra da área."
  ],
  "Polo aquático": [
-  "Quatro períodos de oito minutos e 30 segundos de posse.",
+  "Quatro períodos de oito minutos e 28 segundos de posse, 18 depois de rebote ou expulsão.",
   "Partidas de poucos minutos."
  ],
  "Lacrosse": [
@@ -180,16 +180,16 @@
   "Uma volta decide, com o relógio acelerado."
  ],
  "Escalada esportiva": [
-  "Velocidade em duelos numa parede de 15 metros; boulder e guiada somados numa prova combinada.",
-  "As três modalidades são provas separadas. O boulder tem três problemas e a guiada, uma via."
+  "Velocidade em duelos numa parede de 15 metros, boulder e guiada, cada uma com a sua medalha a partir de 2028.",
+  "O boulder tem três problemas e a guiada, uma via."
  ],
  "Vela": [
   "Série de dez a doze regatas, com medal race valendo pontos dobrados.",
-  "Uma regata de barlavento e sotavento decide."
+  "Uma regata de barlavento e sotavento decide a prova."
  ],
  "Canoagem slalom": [
   "Duas descidas na classificação e uma na final; tocar a porta custa 2 segundos e perder, 50. No cross, quatro descem juntos.",
-  "Uma descida no slalom; no cross, semifinal e final."
+  "Uma descida no slalom; no cross, quatro por bateria desde as oitavas."
  ],
  "Beisebol": [
   "Nove entradas, com três eliminados por turno.",

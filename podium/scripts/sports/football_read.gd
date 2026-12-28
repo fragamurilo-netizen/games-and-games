@@ -148,3 +148,20 @@ static func guard(s: TeamSport, side: int, manual: bool) -> void:
 		target = goal + (target - goal).limit_length(maxf(0.20, distance - block))
 	gk.go(target, float(s.C.sprint) if rush else 5.2)
 	gk.face = point
+
+
+## No encaixe incompleto perto do peito as duas mãos ainda podem orientar
+## o rebote. Evita o lado com atacantes chegando à pequena área.
+static func parry_side(s: TeamSport, gk: Mover, original: float) -> float:
+	var risk := Vector2.ZERO
+	var side := int(gk.data.s)
+	var depth := Vector3(0, 0, s.dz(side) * 2.7)
+	for rival: Mover in s.M[1 - side]:
+		if rival.data.has("fora") or rival.data.gk:
+			continue
+		var approach := rival.p + rival.v * 0.36 - gk.p - depth
+		risk.x += 1.0 / (1.0 + approach.distance_squared_to(Vector3.LEFT * 2.5))
+		risk.y += 1.0 / (1.0 + approach.distance_squared_to(Vector3.RIGHT * 2.5))
+	if absf(risk.x - risk.y) < 0.038:
+		return original
+	return 1.0 if risk.x > risk.y else -1.0
