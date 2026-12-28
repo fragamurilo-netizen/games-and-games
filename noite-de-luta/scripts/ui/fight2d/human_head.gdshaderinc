@@ -20,6 +20,7 @@ uniform sampler2D hair_rim : hint_default_black, filter_linear, repeat_disable; 
 uniform float rimmed = 0.;
 uniform float under_locks = 0.; // as mechas soltas dão o volume: a casca fica rente
 uniform float whole_fur = 0.; // a barba inteira segue o retrato, inclusive fora do rosto visto
+uniform float partial_beard = 0.;
 uniform vec4 beard_a = vec4(0.); // bochecha, costeleta, mandíbula, queixo
 uniform vec4 beard_b = vec4(0.); // bigode, mosca, pescoço, comprimento
 uniform vec4 beard_c = vec4(0.); // cobertura, falhas, contorno, desenho próprio
@@ -204,7 +205,8 @@ float beard_cover(vec3 p, float ear) {
 		float seen = 1. - smoothstep(.17, .26, abs(uv.x - .5));
 		float mine = max(seen, whole_fur) * smoothstep(6.05, 6.2, p.y) * furred;
 		float dense = textureLod(fur_map, vec2(clamp(uv.x, .30, .70), uv.y), 3.5).r;
-		k = mix(k, mix(min(k, smoothstep(.15, .5, dense)), texture(fur_map, uv).r, seen) * step(1.02 - .5 * step(.2, z), p.x), mine);
+		float card = mix(1., smoothstep(.02, .30, k), partial_beard);
+		k = mix(k, card * mix(min(k, smoothstep(.15, .5, dense)), texture(fur_map, uv).r, seen) * step(1.02 - .5 * step(.2, z), p.x), mine);
 		k *= mix(1., smoothstep(.90, 1.22, length(lip) + step(p.x, 1.15) * 2.), whole_fur);
 	}
 	k *= 1. - beard_c.y * (1. - furred) * smoothstep(.42, .7, hn(p * 4.3 + 7.));

@@ -1080,6 +1080,9 @@ static func restyle(look: Dictionary, key: String, female: bool) -> Dictionary:
 		var falls := float(HairShape.of(int(p.get("corte", 0))).get("back", 0.0)) >= 0.2
 		if not falls or String(got.get("nivel", "")) == "longo":
 			got.erase("hs")
+	# De frente a nuca comprida quase não aparece: a foto não desfaz o mullet que está na ficha.
+	if got.has("hs") and nape_only(HairShape.of(int(look.get("hs", 0)))) and String(got.get("nivel", "")) != "longo":
+		got.erase("hs")
 	for k: String in ["hs", "bd"]:
 		if got.has(k):
 			out[k] = got[k]
@@ -1093,6 +1096,12 @@ static func calm_of(key: String) -> Vector3:
 		return Vector3.ZERO
 	return Vector3(clampf((0.245 - a.x) / 0.11 * 0.45, 0.0, 0.40), clampf((0.335 - a.y) / 0.05 * 0.35, 0.0, 0.32),
 			clampf((a.z - 0.022) / 0.05 * 0.35, 0.0, 0.30))
+
+
+## Curto em cima e dos lados, comprido só atrás (mullet, moicano com nuca).
+static func nape_only(hs: Dictionary) -> bool:
+	return float(hs.get("back", 0.0)) >= 0.5 and float(hs.get("back", 0.0)) < 0.9 and float(hs.get("side", 1.0)) < 0.09 \
+			and int(hs.get("bun", 0)) == HairShape.BUN_NONE and not bool(hs.get("strands", false)) and int(hs.get("rows", 0)) == 0
 
 
 ## Cor do fio solto: a do retrato quando ele foi lido, senão a da ficha.

@@ -233,6 +233,7 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 		thick = HumanPortrait._smooth(thick, thick.size(), 1, 1, 3, 3)
 		for x in thick.size():
 			thick[x] /= 343.0
+	var nape := HumanPortrait.nape_only(hs)
 	var curls := bool(hs.get("curly", false))
 	var rows := 14 if _compact else (24 if _ultra else 19)
 	# Altura no molde (dm) para a altura em volta do osso da cabeça.
@@ -250,11 +251,18 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 		for i in n:
 			var az := (i + rng.randf_range(-0.4, 0.4)) / n * TAU - PI
 			var seed_v := rng.randf()
+			if nape:
+				# Mullet: só a nuca, de orelha a orelha por trás.
+				az = (PI - absf(az) * 0.36) * (1.0 if az >= 0.0 else -1.0)
 			# x: lado direito do atleta (z positivo), y: lado esquerdo.
 			var low: float = local.call(lerpf(fall.y, fall.x, 0.5 + 0.5 * sin(az)))
 			low += rng.randf_range(-0.15, 0.07) + 0.03 * layer
 			# A nuca fica um pouco mais comprida que os lados.
 			low -= 0.05 * smoothstep(1.7, 2.8, absf(az))
+			if nape:
+				# De frente só escapa uma ponta; sem ela, a nuca vai até o meio do pescoço.
+				var tip: float = minf(fall.x, fall.y)
+				low = local.call((clampf(tip, 5.9, 6.3) if tip < 6.7 else 6.15) + 0.22 * smoothstep(2.7, 2.0, absf(az))) + rng.randf_range(-0.05, 0.05)
 			var sweep := 0.0
 			var front := 1.0 - smoothstep(0.56, 0.78, absf(az) + rng.randf_range(-0.06, 0.06))
 			if front > 0.0:
@@ -273,7 +281,7 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 			var share := [0.42, 0.72, 1.0][layer] * rng.randf_range(0.86, 1.0) as float
 			var wave := rng.randf_range(-PI, PI)
 			var path := []
-			var start := PI * 0.5 - 0.06 - 0.20 * rng.randf()
+			var start := (0.42 + 0.25 * rng.randf()) if nape else PI * 0.5 - 0.06 - 0.20 * rng.randf()
 			var top := centre.y + sin(start) * HumanPortrait.cask_at(cask, az, start)
 			var free := low < centre.y
 			for j in rows:
@@ -294,10 +302,13 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 				for step in 6:
 					el = asin(clampf((y - centre.y) / HumanPortrait.cask_at(cask, a, el), -0.95, 0.999))
 				var held := maxf(el, -0.10)
-				var room := _thickness(thick, a, el) * unit * lerpf(1.0, 0.45, front * smoothstep(0.9, 0.3, el))
+				var room := 0.09 if nape else _thickness(thick, a, el) * unit * lerpf(1.0, 0.45, front * smoothstep(0.9, 0.3, el))
 				# Dos lados a mecha passa por cima da orelha.
-				var ear := 0.20 * smoothstep(0.86, 0.98, absf(sin(a))) * smoothstep(0.75, 0.15, el)
+				var ear := 0.0 if nape else 0.20 * smoothstep(0.86, 0.98, absf(sin(a))) * smoothstep(0.75, 0.15, el)
 				var lift := maxf(maxf(0.030, ear * unit) + 0.012 * layer, room * share)
+				if nape:
+					# Nasce rente à cabeça, sem degrau com o cabelo curto.
+					lift *= lerpf(0.25, 1.0, smoothstep(0.0, 0.4, v))
 				var r := HumanPortrait.cask_at(cask, a, held) + lift
 				var out := Vector3(cos(a), 0.0, sin(a))
 				var at := centre + out * (r * cos(held))
