@@ -11,7 +11,7 @@ const LUGARES := {
 	"dados": [71, 15, "dados", "Estatísticas"], "tv": [87, 14, "series", "Séries"], "aeroporto": [104, 14, "viagens", "Viagens e festivais"],
 	"som1": [4, 37, "filmes", "Estúdio 1"], "som2": [32, 37, "filmes", "Estúdio 2"], "som3": [70, 37, "filmes", "Estúdio 3"], "cenario": [97, 39, "filmes", "Cidade cenográfica"],
 	"roteiros": [6, 69, "roteiros", "Casa dos roteiros"], "elenco": [22, 68, "elenco", "Elenco"], "atelie": [40, 68, "atelie", "Ateliê de capas"], "pos": [71, 67, "montagem", "Montagem"], "talentos": [87.5, 69.6, "olheiros", "Casa de talentos"],
-	"caixa_dagua": [111, 66, "", "Caixa-d'água"], "banca": [48, 88, "jornal", "Jornal e redes"], "portao": [55.5, 96, "", "Portão"]}
+	"caixa_dagua": [111, 66, "", "Caixa-d'água"], "clube": [19.5, 87.4, "bastidores", "Clube Refletor"], "banca": [48, 88, "jornal", "Jornal e redes"], "portao": [55.5, 96, "", "Portão"]}
 
 var m: Mundo
 var nos := {}
@@ -148,7 +148,7 @@ func _paisagem() -> void:
 		var x := 1.0 + k * 9.6
 		if absf(x - 64) > 7:
 			objeto("palm", x, 34.6 - 1.0, [4.4, 4.4, 9.0], palm)
-	for q in [[-2, 8], [20, 6], [38, 7], [55, 7], [83, 7], [100, 8], [118, 9], [-3, 38], [27.6, 44], [55, 45], [93, 43], [118, 40], [-2, 64], [17, 71], [35, 70], [54, 66], [85, 60.8], [120, 64], [-1, 90], [8, 92], [18, 90], [29, 93], [38, 91], [74, 96.5], [84, 97], [95, 98], [106, 92], [114, 95], [120, 88], [3, 98], [24, 98]]:
+	for q in [[-2, 8], [20, 6], [38, 7], [55, 7], [83, 7], [100, 8], [118, 9], [-3, 38], [27.6, 44], [55, 45], [93, 43], [118, 40], [-2, 64], [17, 71], [35, 70], [54, 66], [85, 60.8], [120, 64], [-1, 90], [8, 92], [34, 98.5], [45, 97], [74, 96.5], [84, 97], [95, 98], [106, 92], [114, 95], [120, 88], [3, 98], [15, 97]]:
 		var n := absi(hash(q)) % 4
 		objeto("arv%d" % n, q[0], q[1], [3.2, 3.2, 7.0], arv.call(n))
 	var pos_ := func(i: Iso): i.poste(0.3, 0.3)
@@ -168,8 +168,8 @@ func _paisagem() -> void:
 		objeto("caixas%d" % (int(q[0]) % 3), q[0], q[1], [3.0, 1.4, 1.8], func(i: Iso): i.caixote(0, 0.2, 0.9); i.caixote(1.1, 0.3, 0.7, Color("55606a")); i.caixote(0.2, 0.3, 0.6))
 	for q in [[10, 24.0], [30, 24.0], [47, 24.0], [77, 24.4], [11, 77.4], [27, 77.4], [46, 77.4]]:
 		objeto("banco", q[0], q[1], [1.8, 0.6, 1.1], func(i: Iso): i.banco(0, 0.1))
-	objeto("fonte", 24, 89.5, [7, 7, 3.4], _fonte)
-	for q in [[6, 88.6, 9.0, 2.0], [100, 89, 8, 2.4], [36, 95, 9, 2.2]]:
+	objeto("fonte", 37, 89.2, [7, 7, 3.4], _fonte)
+	for q in [[6, 88.6, 9.0, 2.0], [100, 89, 8, 2.4], [36, 99, 9, 2.2]]:
 		objeto("canteiro%d" % int(q[2]), q[0], q[1], [q[2], q[3], 0.8], func(i: Iso): i.canteiro(0, 0, q[2], q[3]))
 
 
@@ -401,6 +401,10 @@ func _situacao(k: String) -> String:
 		"talentos":
 			var novos: int = m.olheiros.relatorios.filter(func(r): return r.estado == "novo").size()
 			return "%d relatório%s para ler" % [novos, "s" if novos > 1 else ""] if novos else ("%d olheiro%s na estrada" % [m.olheiros.equipe.filter(func(s): return not s.missao.is_empty()).size(), "" if m.olheiros.equipe.filter(func(s): return not s.missao.is_empty()).size() == 1 else "s"])
+		"clube":
+			if not Bastidores.ligado(m): return "Fechado nesta partida"
+			var n := Bastidores.abertas(m).size()
+			return "%d crise%s aberta%s" % [n, "s" if n > 1 else "", "s" if n > 1 else ""] if n else "Nenhuma crise esta semana"
 		"pos": return "%d em pós-produção" % m.meus("pos").size()
 	return ""
 

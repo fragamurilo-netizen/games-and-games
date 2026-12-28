@@ -82,7 +82,7 @@ static func partida(args: Dictionary) -> Mundo:
 		if s:
 			if args.has("series"): _series(s, args)
 			return s
-	var m := Mundo.novo("Estúdio Alvorada", args.get("porte", "medio"), int(args.get("ano0", 2027)), args.get("pais", "BR"), int(args.get("semente", 42)))
+	var m := Mundo.novo("Estúdio Alvorada", args.get("porte", "medio"), int(args.get("ano0", 2027)), args.get("pais", "BR"), int(args.get("semente", 42)), int(args.get("bastidor", 0)))
 	var robo = load("res://scripts/ferramentas/robo.gd")
 	for i in int(args.get("semanas", 0)):
 		robo._decide(m, 1.0)
@@ -136,6 +136,20 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		jogo.lote.centra(CenaIso.tela(57, 54), float(alvo.substr(4)), true)
 		await jogo.get_tree().process_frame
 		if k: jogo.lote.passou(jogo.lote.elenco.values()[0].g.position + Vector2(0, -20))
+	elif alvo.begins_with("tom:"):     # filme novo com tom adulto (tom:thriller:2)
+		var tid := alvo.get_slice(":", 1)
+		var t: Dictionary = Banco.bastidores.tons.filter(func(x): return x.id == tid)[0]
+		var r := Roteiro.criar(m, {"genero": t.generos[0], "publico": "16"})
+		r.preco = 0.0
+		m.roteiros.append(r)
+		var f := m.comprar_roteiro(r.id)
+		print("tom ", tid, ": ", Censura.definir(m, f, tid, int(alvo.get_slice(":", 2))))
+		jogo.filme_sel = f.id
+	elif alvo.begins_with("carta:"):   # abre uma decisão dos bastidores: carta:favor, carta:casal, carta:crise, carta:denuncia
+		m.pendencias.clear()
+		for i in 30: if m.pendencias.is_empty(): Bastidores._acontece({"casal": "carta"}.get(alvo.substr(6), alvo.substr(6)), m)
+		if m.pendencias.is_empty(): print("sem carta de ", alvo.substr(6))
+		jogo.atualizar()
 	elif alvo.begins_with("pessoa:"): jogo.pessoa_sel = alvo.substr(7)
 	elif alvo.begins_with("escala:"):
 		var fs := m.meus("desenvolvimento")

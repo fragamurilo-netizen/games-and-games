@@ -38,6 +38,7 @@ var metas := []
 var anuario := []      ## um resumo por ano fechado
 var favoritos := []
 var olheiros := {}     ## equipe de olheiros, relatórios e contratos de revelação (Olheiros)
+var bastidores := {}  ## casais, favores, polêmicas e censura (Bastidores); vazio em partidas antigas
 var fim := ""
 
 var _obras := {}       ## cache de obras no formato comum
@@ -45,12 +46,12 @@ var _obras := {}       ## cache de obras no formato comum
 
 func _campos() -> Array:
 	return ["ano0", "semana", "contador", "estudio", "vivos", "novatos", "filmes", "series", "gerados", "tv", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
-		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "olheiros", "fim"]
+		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "olheiros", "bastidores", "fim"]
 
 
 # ---------------------------------------------------------------- início, salvar e carregar
 
-static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente := 0) -> Mundo:
+static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente := 0, bastidor := 0) -> Mundo:
 	Banco.carregar()
 	var m := Mundo.new()
 	m.rng.seed = semente if semente else int(Time.get_unix_time_from_system() * 1000.0)
@@ -66,6 +67,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	Rivais.gerar_ano(m, m.ano0 + 1)
 	Series.gerar_ano(m, m.ano0)
 	Olheiros.comecar(m)
+	Bastidores.comecar(m, bastidor)
 	m._renovar_roteiros()
 	m._novas_metas()
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
@@ -109,6 +111,7 @@ static func abrir(vaga := "auto") -> Mundo:
 	m.rng.seed = d.rng_seed
 	m.rng.state = d.rng_state
 	if m.olheiros.is_empty(): Olheiros.comecar(m)
+	if m.bastidores.is_empty(): Bastidores.comecar(m, 0)
 	return m
 
 
@@ -194,7 +197,7 @@ func fatia(iso: String) -> float:
 func custo_fixo() -> float:
 	var t := 0.014
 	for d in estudio.deps: t += 0.0085 * pow(estudio.deps[d], 1.75)
-	return t * indice() * (0.08 + 0.92 * Banco.custo_pais(estudio.pais)) + Olheiros.folha(self)
+	return t * indice() * (0.08 + 0.92 * Banco.custo_pais(estudio.pais)) + Olheiros.folha(self) + Bastidores.folha(self)
 
 
 func limite_credito() -> float:
@@ -229,6 +232,7 @@ func lucro(f: Dictionary) -> float:
 
 func pessoa(id: String) -> Dictionary:
 	if novatos.has(id): return novatos[id]
+	if id.begins_with("b"): return bastidores.get("gente", {}).get(id, {})
 	return Banco.pessoa(id)
 
 
@@ -516,6 +520,8 @@ func motivo_sem_sinal(f: Dictionary) -> String:
 	for c in Producao.cargos(f):
 		var id := Producao.quem(f, c)
 		if not Elenco.ativo(self, id): return "%s encerrou a carreira. Escolha outro nome." % pessoa(id).nome
+		var recusa := Censura.aceita(self, f, id, c)
+		if recusa: return "%s: %s" % [pessoa(id).nome, recusa.to_lower()]
 		if c in ["musica", "montagem"]: continue
 		var x := Elenco.conflito(self, id, semana + int(p.pre), semana + int(p.pre) + int(p.filmagem))
 		if not x.is_empty() and x.filme != f.id: return "%s está em %s até %s." % [pessoa(id).nome, x.txt, data_txt(x.ate)]
@@ -676,6 +682,8 @@ func decidir(indice_: int) -> String:
 			return op.r
 		"serie": return Series.decidir(self, p, op)
 		"talento": return Olheiros.decidir(self, p, op)
+		"bastidor": return Bastidores.decidir(self, p, op)
+		"censura": return Censura.decidir(self, p, op)
 	return ""
 
 
@@ -690,6 +698,7 @@ func avancar() -> bool:
 	for s in series.values(): Series.semana(self, s)
 	Premios.rodar_semana(self)
 	Olheiros.semana(self)
+	Bastidores.semana(self)
 	_mundo_real()
 	for g in demanda:
 		var base := Banco.entre(Banco.generos[g].moda, ano_f())
@@ -719,6 +728,7 @@ func _andar_filme(f: Dictionary) -> void:
 			if f.fase == "pronto":
 				if f.capa_nota <= 0.0: capa_da_casa(f)
 				noticia("producao", "%s está pronto para lançar." % f.titulo, f.id)
+				Censura.examinar(self, f)
 			else:
 				if f.fase != antes and f.fase == "filmagem": noticia("producao", "Começam as filmagens de %s." % f.titulo, f.id)
 				var ev := Producao.sortear_evento(self, f)

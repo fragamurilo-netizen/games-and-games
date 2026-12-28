@@ -317,6 +317,10 @@ static func _limpa(m: Mundo) -> void:
 		for x in Producao.gente(f): guarda[x] = true
 		for c in f.get("testes", {}): for x in f.testes[c].ids: if m.semana - int(f.testes[c].s) < 60: guarda[x] = true
 	for s in m.series.values(): for x in s.get("elenco", []): guarda[x if x is String else x.get("ator", "")] = true
+	for n in m.bastidores.get("coluna", []): for x in n.quem: guarda[x] = true
+	for c in m.bastidores.get("casais", []):
+		guarda[c.a] = true
+		guarda[c.b] = true
 	for id in m.novatos.keys():
 		var p: Dictionary = m.novatos[id]
 		if not p.get("de_olheiro", false) or guarda.has(id) or m.olheiros.casa.has(id) or m.favoritos.has(id): continue

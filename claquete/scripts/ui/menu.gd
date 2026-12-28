@@ -42,9 +42,22 @@ func _ready() -> void:
 			lista.add_child(Ui.clicavel(Ui.coluna([Ui.rot(d.nome, 17, Ui.TINTA, true), Ui.rot(d.desc, 15, Ui.CINZA, false, true)], 2),
 				func(): escolha.v = i; eu.call(eu), escolha.v == i, 10, Ui.PAINEL2))
 	desenhar.call(desenhar)
-	var dado := Ui.bot_ic("dado", func(): nome.text = Nomes.estudio(Caderno._sorte(), "BR"), "Sortear o nome")
-	var forma := Ui.coluna([Ui.tit("Nova partida", 34), Ui.linha([Ui.cresce(nome), dado], 6), lista,
-		Ui.bot("Abrir o estúdio", func(): jogo.comecar(nome.text if nome.text.strip_edges() else "Estúdio Alvorada", escolha.v), true)], 12)
+	var onde := {"ano": 2027, "pais": "BR", "bastidor": 2}
+	var dado := Ui.bot_ic("dado", func(): nome.text = Nomes.estudio(Caderno._sorte(), onde.pais), "Sortear o nome")
+	var isos: Array = Banco.paises.keys().filter(func(i): return not Banco.paises[i].get("extinto", false))
+	isos.sort_custom(func(a, b): return Banco.simples(Banco.pais(a)) < Banco.simples(Banco.pais(b)))
+	var pais := Ui.opcoes(isos.map(func(i): return Banco.pais(i)), isos.find("BR"), func(n): onde.pais = isos[n])
+	var ano_l := Ui.tit("2027", 30, Ui.AMARELO)
+	var ano := Ui.desliza(2027, Mundo.ANO_MIN, Mundo.ANO_MAX, 1, func(v):
+		onde.ano = int(v)
+		ano_l.text = str(int(v)))
+	Ui.cresce(ano)
+	var bast := Ui.opcoes(Bastidores.NIVEIS.map(func(x): return x[0]), 2, func(n): onde.bastidor = n)
+	var quando := Ui.grade(2, [Ui.rot("Começar em", 15, Ui.CINZA), Ui.linha([ano, ano_l], 12), Ui.rot("País", 15, Ui.CINZA), pais, Ui.rot("Bastidores", 15, Ui.CINZA), bast], 10)
+	for i in 6: if i % 2: Ui.cresce(quando.get_child(i))
+	bast.tooltip_text = "Romances, subornos e escândalos só acontecem com personagens inventados. Nada explícito."
+	var forma := Ui.coluna([Ui.tit("Nova partida", 34), Ui.linha([Ui.cresce(nome), dado], 6), quando, lista,
+		Ui.bot("Abrir o estúdio", func(): jogo.comecar(nome.text if nome.text.strip_edges() else "Estúdio Alvorada", escolha.v, onde.ano, onde.pais, 0, onde.bastidor), true)], 12)
 	if Mundo.existe():
 		forma.add_child(Ui.bot("Continuar partida salva", func():
 			var x := Mundo.abrir()

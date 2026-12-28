@@ -42,6 +42,7 @@ var cabelos := {}         ## contorno e mechas do cabelo medidos na foto livre, 
 var nomes_gente := {}     ## prenomes e sobrenomes por país, para o gerador (tools/pipeline/nomes.py)
 var titulos := {}         ## peças do gerador de títulos
 var olheiros := {}        ## lugares de busca, jeitos, cursos e frases dos relatórios
+var bastidores := {}     ## favores, polêmicas, casais, tons e censores
 var rostos := {}          ## traços de gente real para o boneco ilustrado: id sem o Q -> ajustes da ficha física
 var capas := {}           ## paletas, fontes, estilos e pesos dos cartazes
 var trailers := {}        ## promessas, músicas, frases e gritos dos trailers
@@ -80,6 +81,7 @@ func carregar() -> void:
 	roteiros = _json("res://data/roteiros.json")
 	capas = _json("res://data/capas.json")
 	olheiros = _json("res://data/olheiros.json")
+	bastidores = _json("res://data/bastidores.json")
 	trailers = _json("res://data/trailers.json")
 	mapa = _json("res://data/mapa.json")
 	bandeiras = _json("res://data/bandeiras.json")

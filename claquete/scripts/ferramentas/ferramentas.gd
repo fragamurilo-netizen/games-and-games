@@ -3,6 +3,7 @@ extends RefCounted
 
 var falhas := 0
 var feitos := 0
+var parte := -1          ## só uma das partidas dos bastidores, para rodar em paralelo
 
 
 func ok(cond: bool, nome: String) -> void:
@@ -14,7 +15,7 @@ func ok(cond: bool, nome: String) -> void:
 
 func rodar(nome: String, args: Dictionary, raiz: Node) -> int:
 	match nome:
-		"teste": return teste()
+		"teste": return teste(args.get("so", ""), int(args.get("parte", -1)))
 		"robo": return load("res://scripts/ferramentas/robo.gd").rodar(args)
 		"arte": return load("res://scripts/ferramentas/arte.gd").new().rodar(args)
 		"cena": return await load("res://scripts/ferramentas/cena.gd").new().rodar(raiz, args)
@@ -50,11 +51,10 @@ func _toca(m: Mundo, semanas: int) -> void:
 		if not m.avancar(): break
 
 
-func teste() -> int:
-	_dados()
-	_regras()
-	_talentos()
-	_partidas()
+## --so=dados|regras|talentos|bastidores|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
+func teste(so := "", parte_ := -1) -> int:
+	parte = parte_
+	for p in ["dados", "regras", "talentos", "bastidores", "partidas"]: if so in ["", p]: call("_" + p)
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
 
@@ -213,3 +213,40 @@ func _partidas() -> void:
 		ok(w.lancados().all(func(f): return f.publico_nota > 0 and not f.resenhas.is_empty()), "todo filme lançado tem nota e resenha, " + n)
 		ok(not Rivais.parada(w, w.semana, 5).is_empty(), "há filmes em cartaz, " + n)
 		ok(w.anuario.size() == 3 or w.fim != "", "o anuário fecha todo ano, " + n)
+
+
+## Bastidores: nada acontece desligado; ligado, só personagens inventados entram em romance, favor ou polêmica.
+func _bastidores() -> void:
+	var limpo := Mundo.novo("Teste", "medio", 2027, "BR", 11)
+	_toca(limpo, 30)
+	ok(limpo.bastidores.casais.is_empty() and limpo.bastidores.crises.is_empty() and limpo.bastidores.coluna.is_empty(), "bastidores desligados ficam quietos")
+	var robo = load("res://scripts/ferramentas/robo.gd")
+	var casos := [[2027, "BR", 1], [1974, "BR", 2], [1948, "US", 3], [1968, "FR", 4]]
+	for q in casos if parte < 0 else [casos[parte]]:
+		var m := Mundo.novo("Teste", "gigante", q[0], q[1], q[2], 2)
+		var visto := {}
+		for i in 160:
+			for f in m.meus("desenvolvimento"):
+				if f.has("adulto") or Producao.gente(f).size() or i % 3: continue
+				for t in Banco.bastidores.tons: if Censura.impede(m, f, t) == "" and m.rng.randf() < 0.5: Censura.definir(m, f, t.id, m.rng.randi_range(1, 3)); break
+			while not m.pendencias.is_empty():
+				var p: Dictionary = m.pendencias[0]
+				if p.tipo not in ["bastidor", "censura"]:
+					robo._decide(m, 1.0)
+					break
+				visto[p.get("sub", "censura")] = visto.get(p.get("sub", "censura"), 0) + 1
+				ok(p.titulo != "" and not (p.titulo + p.texto).contains("{"), "carta sem buraco no texto: " + p.texto)
+				ok(p.get("quem", []).all(func(id): return m.pessoa(id).get("ficticio", false) or id == p.get("parente", {}).get("id", "")), "carta só com gente inventada: " + p.titulo)
+				ok(m.decidir(m.rng.randi() % p.opcoes.size()) != "", "decisão com resposta: " + p.titulo)
+			if i % 2 == 0: robo._projetos(m, 1.0)
+			for c in Bastidores.abertas(m):
+				var a: String = m.sortear(Banco.bastidores.acoes.keys())
+				if Bastidores.impede(m, c, a) == "": ok(Bastidores.agir(m, c, a) != "", "ação responde: " + a)
+			if m.pendencias.is_empty() and not m.avancar(): break
+			m.estudio.caixa = maxf(m.estudio.caixa, 60.0 * m.indice())
+		var b: Dictionary = m.bastidores
+		ok(b.casais.all(func(c): return m.pessoa(c.a).ficticio and m.pessoa(c.b).ficticio and m.ano() - int(m.pessoa(c.a).nasc) >= 21 and m.ano() - int(m.pessoa(c.b).nasc) >= 21), "casais só entre inventados adultos em %d" % q[0])
+		ok(b.coluna.all(func(n): return n.quem.all(func(id): return m.pessoa(id).get("ficticio", false))), "coluna social só com inventados em %d" % q[0])
+		for f in m.filmes.values():
+			if Censura.sensual(f): ok(Producao.cargos(f).all(func(c): return Producao.quem(f, c) == "" or not (c.begins_with("p") or c == "direcao") or m.pessoa(Producao.quem(f, c)).get("ficticio", false)), "filme sensual só com elenco e direção inventados")
+		print("  bastidores %d %s: %s, casais %d, crises %d, favores %d, filmes adultos %d, clima %d, ética %d, imprensa %d, prestígio %d" % [q[0], q[1], visto, b.casais.size(), b.crises.size(), b.favores.size(), m.filmes.values().filter(func(f): return f.has("adulto") and f.lancado >= 0).size(), b.clima, b.etica, b.imprensa, m.estudio.prestigio])

@@ -171,7 +171,7 @@ static func quimica(m: Mundo, a: String, b: String) -> float:
 	if a == "" or b == "" or a == b: return 0.0
 	var par := a + b if a < b else b + a
 	var v := (absi(par.hash()) % 1000) / 1000.0 * 9.0 - 4.0
-	return clampf(v + minf(4.0, juntos(m, a, b).size() * 1.3), -5.0, 10.0)
+	return clampf(v + minf(4.0, juntos(m, a, b).size() * 1.3) + Bastidores.quimica(m, a, b), -7.0, 11.0)
 
 
 ## Filmes em que os dois estiveram, reais até aquele ano e os do jogador.
@@ -278,6 +278,24 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 		motivos.append("+ É da casa: cachê travado em contrato")
 	if f.franquia != "" and int(f.parte) > 1: i -= 3.0
 	if f.publico == "18" and fama > 80: i -= 3.0
+	var ar := Bastidores.peso_convite(m)
+	i += ar
+	if ar < -4.0: motivos.append("- O clima do estúdio anda ruim")
+	if ator:
+		for x in f.papeis:
+			var par := Bastidores.par(m, id, x.ator) if x.ator != "" else {}
+			if par.is_empty(): continue
+			if par.fase in ["namoro", "noivado", "casados"]:
+				i += 10.0
+				motivos.append("+ Quer filmar com " + m.pessoa(x.ator).nome)
+			elif par.fase == "separados":
+				i -= 16.0
+				motivos.append("- Não quer dividir o set com " + m.pessoa(x.ator).nome)
+	if f.has("adulto"):
+		var nao := Censura.aceita(m, f, id, cargo)
+		if nao:
+			i = -100.0
+			motivos.append("- " + nao)
 	i = clampf(i, 0.0, 100.0)
 	var pedido := preco(m, id) * peso * clampf(1.75 - i / 88.0, 0.72, 1.5) * (1.0 - 0.025 * (m.nivel("elenco") - 1))
 	if "dinheiro" in gosto: pedido *= 1.06
@@ -347,8 +365,9 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 	var ordem: String = o.get("ordem", "fama")
 	var filme: Dictionary = o.get("filme", {})
 	var cand := []   # [nota, id]
+	var so_inventados := filme.has("adulto") and Censura.sensual(filme) and (cargo.begins_with("p") or cargo == "direcao")
 	var gf := Banco.GEN.find(filme.get("genero", "")) if filme else -1
-	for i in Banco.G.size():
+	for i in (0 if so_inventados else Banco.G.size()):
 		if bit and (Banco.g_bits[i] & bit) == 0: continue
 		var id_ := ano - Banco.g_nasc[i]
 		if id_ < i0 or id_ > i1 or id_ < 18: continue

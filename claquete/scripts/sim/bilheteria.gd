@@ -93,6 +93,7 @@ static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
 	a *= float(p.get("gosta", {}).get(f.genero, 1.0))
 	if f.locais.any(func(l): return Banco.locacao(l).iso == iso): a *= 1.12
 	if iso != casa and f.socio.iso == iso: a *= 1.35
+	if f.has("adulto"): a *= Censura.porta(m, f, iso)
 	for x in Banco.mercado.fechados:
 		if x.pais == iso and iso != casa and m.ano() >= int(x.de) and m.ano() < int(x.ate): a *= float(x.mult)
 	return a
@@ -149,7 +150,7 @@ static func potencial(m: Mundo, f: Dictionary) -> float:
 	var formato := Banco.entre(fm.alcance, m.ano_f())
 	if fm.has("bom") and f.genero not in fm.bom: formato = 1.0
 	if f.tecnica != "live": formato *= 1.22 if f.publico in ["livre", "12"] else 0.7
-	return alcance * m.indice() * escala * apelo * astro * franquia * formato * m.demanda[f.genero] * float(Banco.roteiros.publicos[f.publico].alcance) * (0.86 + f.capa_nota / 420.0) * f.acaso * Banco.entre(Banco.mercado.frequencia, m.ano_f())
+	return alcance * m.indice() * escala * apelo * astro * franquia * formato * m.demanda[f.genero] * float(Banco.roteiros.publicos[f.publico].alcance) * (0.86 + f.capa_nota / 420.0) * f.acaso * Banco.entre(Banco.mercado.frequencia, m.ano_f()) * Censura.apelo(m, f)
 
 
 ## O tamanho que o público compara é o do valor na tela, não o preço local: filmar barato em outro país rende mais imagem.

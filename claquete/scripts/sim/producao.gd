@@ -363,6 +363,7 @@ static func finalizar(m: Mundo, f: Dictionary) -> void:
 	var q := 0.0
 	for k in pesos: q += f.comp[k] * float(pesos[k])
 	q = q * 0.8 + f.comp.cenas * 0.2 + f.ajuste
+	if Bastidores.ligado(m): q += (m.bastidores.clima - 62.0) * 0.025
 	f.sorte = f.get("sorte", m.rng.randfn(0.0, 3.6))
 	# Tudo bom ao mesmo tempo é raro: a curva abre as pontas para a obra-prima e o desastre existirem.
 	q = 60.0 + (q + f.sorte - regua(m, f)) * 1.5

@@ -3,7 +3,7 @@ extends RefCounted
 ## Os prédios do lote. Cada um desenha com as peças do Iso, a partir do canto do fundo (0,0). Nível muda tamanho e capricho.
 
 ## chave: [largura x, profundidade y, altura] em metros, para clicar, ordenar e reservar terreno.
-const PLANTA := {"portao": [15.0, 3.0, 7.0], "escritorio": [13.0, 10.0, 18.0], "som": [22.0, 15.0, 11.0], "elenco": [12.0, 9.0, 7.5], "roteiros": [10.0, 8.0, 6.0], "pos": [12.0, 10.0, 9.0], "talentos": [12.0, 8.0, 9.0], "cinema": [14.0, 12.0, 12.0],
+const PLANTA := {"portao": [15.0, 3.0, 7.0], "escritorio": [13.0, 10.0, 18.0], "som": [22.0, 15.0, 11.0], "elenco": [12.0, 9.0, 7.5], "roteiros": [10.0, 8.0, 6.0], "pos": [12.0, 10.0, 9.0], "talentos": [12.0, 8.0, 9.0], "clube": [13.0, 8.0, 8.6], "cinema": [14.0, 12.0, 12.0],
 	"atelie": [12.0, 9.0, 8.0], "museu": [14.0, 11.0, 9.5], "banca": [3.6, 2.6, 3.2], "caixa_dagua": [6.0, 6.0, 19.0], "tv": [12.0, 10.0, 11.0], "dados": [11.0, 9.0, 9.0], "aeroporto": [14.0, 10.0, 9.0], "cenario": [18.0, 12.0, 8.0], "obra": [14.0, 10.0, 5.0]}
 const F := "LeagueGothic"
 
@@ -155,6 +155,34 @@ func talentos(i: Iso, _op: Dictionary) -> void:
 	i.na_x(12, 8, 5.2)
 	for k in 3: i.janela(0.9 + k * 2.4, 1.5, 1.4, 1.9, k != 1)
 	i.s.fecha()
+
+
+## Clube Refletor: tijolo escuro, toldo, tapete e o néon que acende à noite.
+func clube(i: Iso, _op: Dictionary) -> void:
+	var c := Color("4a3550")
+	var rosa := Color("ff5c93")
+	i.caixa(0, 0, 0, 13, 8, 5.4, c); i.caixa(-0.2, -0.2, 5.4, 13.4, 8.4, 0.45, Color("2c1f33"))
+	i.caixa(1.2, 6.9, 5.85, 7.4, 0.5, 2.1, Color("22182a"))
+	i.na_y(1.2, 7.4, 7.95)
+	i.texto("REFLETOR", F, 1.5, 3.7, 1.55, rosa, 0.5, true, 0.03)
+	i.s.fecha()
+	i.na_y(0, 8, 5.4)
+	for k in 6: i.r2(0.0, 0.7 + k * 0.8, 13.0, 0.07, Color(1, 1, 1, 0.05))
+	i.r2(5.1, 1.5, 2.8, 3.9, Color("1b1220"), 0.2)
+	i.luz2(5.35, 1.8, 1.1, 3.6, Color("ffcf8a", 0.9)); i.luz2(6.55, 1.8, 1.1, 3.6, Color("ffcf8a", 0.9))
+	for k in 2:
+		i.r2(1.0 + k * 8.6, 1.4, 2.4, 2.9, Color("1b1220"), 0.15)
+		i.luz2(1.15 + k * 8.6, 1.55, 2.1, 2.6, [Color("ff7fae", 0.75), Color("8f7bff", 0.75)][k], 0.12)
+	i.s.fecha()
+	i.caixa(4.5, 8.0, 3.7, 4.0, 2.4, 0.25, Color("c2305f")); i.caixa(4.5, 10.3, 3.3, 4.0, 0.12, 0.45, Color("e8507f"))
+	for x in [4.65, 8.3]: i.cilindro(x, 10.2, 0, 0.07, 3.4, Color("d9b65a"))
+	i.topo(5.2, 8.0, 7.8, 12.4, 0.03, Color("8e1d3c"))
+	i.na_x(13, 8, 5.4)
+	for k in 3: i.r2(0.8 + k * 2.4, 1.3, 1.6, 2.6, Color("1b1220"), 0.1); i.luz2(0.95 + k * 2.4, 1.45, 1.3, 2.3, Color("ffb36b", 0.55), 0.1)
+	i.s.fecha()
+	i.cilindro(11.2, 2.2, 5.85, 0.5, 1.1, Color("6b5a73")); i.caixa(9.6, 1.2, 5.85, 1.0, 1.0, 0.8, Color("6b5a73"))
+	if i.noite:
+		i.s.forma(Svg.oval(i.p(6.5, 10.5), 7 * i.e, 3.4 * i.e), i.s.radial(i.p(6.5, 10.5), 7 * i.e, [[0.0, Color(1, 0.4, 0.62, 0.42)], [1.0, Color(1, 0.4, 0.6, 0.0)]]))
 
 
 func pos(i: Iso, _op: Dictionary) -> void:
