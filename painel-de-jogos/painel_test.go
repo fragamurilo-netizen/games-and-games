@@ -207,7 +207,13 @@ func TestMCP(t *testing.T) {
 
 func TestConectarPreservaConfiguracoes(t *testing.T) {
 	casa := t.TempDir()
-	t.Setenv("HOME", casa)
+	// No Windows as pastas vêm destas variáveis: sem elas o teste mexeria nas
+	// configurações de verdade de quem roda.
+	for _, v := range []string{"HOME", "USERPROFILE"} {
+		t.Setenv(v, casa)
+	}
+	t.Setenv("APPDATA", filepath.Join(casa, "cfg"))
+	t.Setenv("LOCALAPPDATA", filepath.Join(casa, "local"))
 	t.Setenv("CODEX_HOME", "")
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(casa, "cfg"))
 	os.MkdirAll(filepath.Join(casa, "cfg", "Claude"), 0o755)
@@ -373,5 +379,40 @@ func TestProjetoLocalViraEntregaENaoGanhaCopia(t *testing.T) {
 	s, err := l.prepararTrabalho("Podium", "x", "claude")
 	if err != nil || !strings.Contains(s, "pasta: "+d) || !strings.Contains(s, "sem commit") {
 		t.Error(s, err)
+	}
+}
+
+func TestPastasClaudeComQualquerCaixa(t *testing.T) {
+	d := t.TempDir()
+	for _, n := range []string{"claude_abc", "Claude_def", "outro"} {
+		os.Mkdir(filepath.Join(d, n), 0o755)
+	}
+	if r := pastasClaude(d); len(r) != 2 {
+		t.Error(r)
+	}
+}
+
+func TestLinhaPrincipalPrefereMainAdiantada(t *testing.T) {
+	d := t.TempDir()
+	origem, copia := filepath.Join(d, "o"), filepath.Join(d, "c")
+	os.Mkdir(origem, 0o755)
+	rodar := func(p string, a ...string) string {
+		s, err := git(time.Minute, p, append([]string{"-c", "user.name=t", "-c", "user.email=t@t"}, a...)...)
+		if err != nil {
+			t.Fatal(a, s, err)
+		}
+		return s
+	}
+	rodar(origem, "init", "-q", "-b", "base-1.0")
+	rodar(origem, "commit", "-q", "--allow-empty", "-m", "um")
+	rodar(origem, "checkout", "-qb", "main")
+	rodar(origem, "commit", "-q", "--allow-empty", "-m", "dois")
+	rodar(origem, "checkout", "-q", "base-1.0")
+	rodar(d, "clone", "-q", origem, copia)
+	if err := avancar(copia); err != nil {
+		t.Fatal(err)
+	}
+	if r, s := rodar(copia, "branch", "--show-current"), rodar(copia, "log", "-1", "--format=%s"); r != "main" || s != "dois" {
+		t.Error(r, s)
 	}
 }

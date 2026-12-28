@@ -157,6 +157,10 @@ func (l *Loja) escreverIndice(central string) {
 				continue
 			}
 			x := b.base(j)
+			versao := b.versaoAtual(j.ID)
+			if x.Ramo != "" && j.Local == "" {
+				versao = x.Versao
+			}
 			onde := "sem código registrado"
 			switch {
 			case j.Local != "":
@@ -167,7 +171,7 @@ func (l *Loja) escreverIndice(central string) {
 					onde += ", versão mais nova no branch `" + x.Ramo + "` (PR " + x.PR + ")"
 				}
 			}
-			fmt.Fprintf(&s, "- **%s** %s: %s\n", j.Nome, b.versaoAtual(j.ID), onde)
+			fmt.Fprintf(&s, "- **%s** %s: %s\n", j.Nome, versao, onde)
 		}
 	})
 	p := filepath.Join(central, "PROJETOS.md")
@@ -176,20 +180,40 @@ func (l *Loja) escreverIndice(central string) {
 	}
 }
 
+// linhaPrincipal é o branch padrão do GitHub, a não ser que ele tenha ficado
+// para trás: se a main já contém tudo dele, vale a main.
+func linhaPrincipal(dir string) (string, error) {
+	padrao, err := git(time.Minute, dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+	if err != nil {
+		return "", err
+	}
+	if _, err := git(5*time.Minute, dir, "merge-base", "--is-ancestor", padrao, "refs/remotes/origin/main"); err == nil {
+		return "origin/main", nil
+	}
+	return padrao, nil
+}
+
 // avancar busca o GitHub e leva a cópia até a versão atual, se ninguém mexeu nela.
 func avancar(dir string) error {
 	if _, err := git(20*time.Minute, dir, "fetch", "--prune", "origin"); err != nil {
 		return err
 	}
-	principal, err := git(time.Minute, dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+	principal, err := linhaPrincipal(dir)
 	if err != nil {
 		return err
 	}
-	if atual, _ := git(time.Minute, dir, "branch", "--show-current"); "origin/"+atual != principal {
-		return nil
-	}
 	if sujo, err := git(5*time.Minute, dir, "status", "--porcelain", "--untracked-files=no"); err != nil || sujo != "" {
 		return err
+	}
+	ramo := strings.TrimPrefix(principal, "origin/")
+	if atual, _ := git(time.Minute, dir, "branch", "--show-current"); atual != ramo {
+		// Só sai do branch padrão do GitHub, onde o clone começa, e nunca de um que alguém escolheu.
+		if padrao, _ := git(time.Minute, dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); "origin/"+atual != padrao {
+			return nil
+		}
+		if _, err := git(30*time.Minute, dir, "checkout", ramo); err != nil {
+			return err
+		}
 	}
 	_, err = git(30*time.Minute, dir, "merge", "--ff-only", principal)
 	return err
@@ -289,7 +313,7 @@ func (l *Loja) prepararTrabalho(projeto, assunto, fonte string) (string, error) 
 	}
 	if origem == "" {
 		base.PR = ""
-		if origem, err = git(time.Minute, repo, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); err != nil {
+		if origem, err = linhaPrincipal(repo); err != nil {
 			return "", err
 		}
 	}

@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const versaoPainel = "1.1.0"
+const versaoPainel = "1.1.1"
 const porta = 47821
 
 var endereco = fmt.Sprintf("http://127.0.0.1:%d/", porta)

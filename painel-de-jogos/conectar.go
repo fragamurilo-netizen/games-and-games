@@ -62,15 +62,28 @@ func pastaCodex() string {
 	return filepath.Join(casa, ".codex")
 }
 
+// pastasClaude lista as pastas claude_<código>, que o Windows grava ora com
+// maiúscula, ora com minúscula.
+func pastasClaude(raiz string) (r []string) {
+	itens, _ := os.ReadDir(raiz)
+	for _, i := range itens {
+		if strings.HasPrefix(strings.ToLower(i.Name()), "claude_") {
+			r = append(r, filepath.Join(raiz, i.Name()))
+		}
+	}
+	return r
+}
+
 func configsClaudeDesktop() (r []string) {
 	const nome = "claude_desktop_config.json"
 	roaming, _ := os.UserConfigDir()
 	pastas := []string{filepath.Join(roaming, "Claude")}
 	if runtime.GOOS == "windows" {
 		local := os.Getenv("LOCALAPPDATA")
-		a, _ := filepath.Glob(filepath.Join(local, "Packages", "Claude_*", "LocalCache", "Roaming", "Claude"))
-		b, _ := filepath.Glob(filepath.Join(local, "Claude-Data", "Claude_*"))
-		pastas = append(append(pastas, a...), b...)
+		for _, p := range pastasClaude(filepath.Join(local, "Packages")) {
+			pastas = append(pastas, filepath.Join(p, "LocalCache", "Roaming", "Claude"))
+		}
+		pastas = append(pastas, pastasClaude(filepath.Join(local, "Claude-Data"))...)
 	}
 	for _, p := range pastas {
 		if existe(p) {
@@ -215,10 +228,13 @@ func (l *Loja) ligacoes() []Ligacao {
 		{Nome: "ChatGPT", Existe: existe(pastaCodex()), Ligado: tem(filepath.Join(pastaCodex(), "config.toml"), "[mcp_servers."+nomeMCP+"]")},
 		{Nome: "Claude Code", Existe: existe(filepath.Join(casa, ".claude.json")) || existe(filepath.Join(casa, ".claude")), Ligado: tem(filepath.Join(casa, ".claude.json"), `"`+nomeMCP+`"`)},
 	}
+	// Só conta como ligado se todas as configurações achadas tiverem o painel,
+	// porque não dá para saber qual delas o aplicativo lê.
 	d := Ligacao{Nome: "Claude Desktop"}
 	for _, p := range configsClaudeDesktop() {
+		ligado := tem(p, `"`+nomeMCP+`"`)
+		d.Ligado = ligado && (d.Ligado || !d.Existe)
 		d.Existe = true
-		d.Ligado = d.Ligado || tem(p, `"`+nomeMCP+`"`)
 	}
 	return append(r, d)
 }
