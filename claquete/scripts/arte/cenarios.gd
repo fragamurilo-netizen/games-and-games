@@ -5,6 +5,9 @@ extends RefCounted
 
 const PISO := 1.66
 const FORA := {"rua": "rua", "horizonte": "montanhas", "patio": "campo", "praia": "praia", "telhado": "cidade", "ruinas": "templo", "campo": "campo", "castelo": "castelo", "nave": "nave", "palco": "palco", "teatro": "palco"}
+## Externas pintadas ponto a ponto (Paisagem), no lugar do cenário desenhado.
+const FILME := {"rua": ["filme_rua"], "montanhas": ["filme_montanhas", "filme_ceu", "filme_neve"], "campo": ["filme_campo", "filme_ceu"], "praia": ["filme_mar"], "mar": ["filme_mar"], "cidade": ["filme_cidade"], "castelo": ["filme_castelo"], "palco": ["filme_palco"], "deserto": ["filme_deserto"],
+	"sertao": ["filme_sertao"], "neve": ["filme_neve"], "floresta": ["filme_floresta"], "espaco": ["filme_espaco"], "trincheira": ["filme_trincheira"], "fogo": ["filme_fogo"], "estrada": ["filme_ceu", "filme_deserto"]}
 const HORIZONTE := {"telhado": 2.0, "horizonte": 1.78, "praia": 1.72, "campo": 1.74, "castelo": 1.84, "ruinas": 1.84, "patio": 1.74}
 
 
@@ -15,7 +18,8 @@ static func desenha(s: Svg, set_: String, c: Array, semente: int, noite: bool, d
 		var nome: String = FORA[set_]
 		if set_ == "horizonte" and d.get("fundo", "") != "": nome = d.fundo
 		if set_ == "rua" and d.get("epoca", "atual") in ["antiguidade", "medieval", "colonial", "fabula"]: nome = "castelo" if d.epoca != "antiguidade" else "templo"
-		Fundos.desenha(s, nome, c, semente, HORIZONTE.get(set_, 1.8))
+		if FILME.has(nome) and d.get("px", 0) > 0: nome = FILME[nome][semente % FILME[nome].size()]
+		Fundos.desenha(s, nome, c, semente, HORIZONTE.get(set_, 1.8), d.get("px", 300))
 		if set_ == "telhado": _mureta(s, c)
 		elif set_ == "patio": _varal(s, c, r)
 		elif set_ in ["palco", "teatro"]: _tablado(s, c)

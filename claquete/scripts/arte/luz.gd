@@ -79,18 +79,17 @@ static func banha(p: Image, nome: String, c: Array, o: Vector2, raio: float, lad
 	var orig := d.duplicate()
 	var fora := Vector2(-lado, -0.35 if nome != "baixo" else -0.9)
 	if nome == "contra": fora = Vector2(-lado * 0.7, -0.8)
-	var saltos := []
-	for k in [0.022, 0.05, 0.095]:
-		var q := (fora * maxf(raio * k, 1.0)).round()
-		saltos.append(Vector2i(q))
-	var s0: Vector2i = saltos[0]
-	var s1: Vector2i = saltos[1]
-	var s2: Vector2i = saltos[2]
-	var mx := maxi(absi(s2.x), maxi(absi(s1.x), absi(s0.x)))
-	var my := maxi(absi(s2.y), maxi(absi(s1.y), absi(s0.y)))
+	# recorte desfocado e deslocado: onde ele some, a borda da figura pega a contraluz, com queda macia para dentro
+	var sil := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, d)
+	var fe := maxf(raio * 0.085, 1.0)
+	if fe > 1.6:
+		sil.resize(maxi(4, int(w / fe)), maxi(4, int(h / fe)), Image.INTERPOLATE_BILINEAR if fe < 2.0 else Image.INTERPOLATE_TRILINEAR)
+		sil.resize(w, h, Image.INTERPOLATE_CUBIC)
+	var sd := sil.get_data()
+	var s0 := Vector2i((fora * maxf(raio * 0.075, 1.0)).round())
+	var mx := absi(s0.x)
+	var my := absi(s0.y)
 	var o0 := (s0.y * w + s0.x) * 4
-	var o1 := (s1.y * w + s1.x) * 4
-	var o2 := (s2.y * w + s2.x) * 4
 	var fr := int(con.r * 255.0 * borda * forca)
 	var fg := int(con.g * 255.0 * borda * forca)
 	var fb := int(con.b * 255.0 * borda * forca)
@@ -104,7 +103,8 @@ static func banha(p: Image, nome: String, c: Array, o: Vector2, raio: float, lad
 			var j := (linha + x) * 3
 			var r := 0
 			if dentro and x >= mx and x < w - mx:
-				r = maxi(0, a * 3 - orig[i + o0 + 3] - orig[i + o1 + 3] - orig[i + o2 + 3]) / 3
+				r = maxi(0, a - sd[i + o0 + 3])
+				r = r * (r + 90) / 345
 			if r > 3:
 				d[i] = mini(255, (d[i] * b[j] >> 7) + (fr * r >> 8))
 				d[i + 1] = mini(255, (d[i + 1] * b[j + 1] >> 7) + (fg * r >> 8))

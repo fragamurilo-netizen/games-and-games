@@ -102,8 +102,11 @@ static func marca(d: Dictionary) -> Array:
 
 
 ## jeito: "" como a cena pede, "fala" mexe a boca, "pisca" fecha os olhos.
-static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "") -> void:
+static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "", w := 400, luz := "", lado := 0.0) -> void:
 	var op: Dictionary = q[0].op.duplicate()
+	op.fino = q[3] * w > 60.0 and not q[6]
+	op.cena = Capa.CENA.get(luz, "estudio")
+	if lado != 0.0: op.luz = lado
 	op.vira = clampf(q[4], -40.0, 40.0)
 	var ex: Array = EXPR.get(d.tipo, ["serio", "neutro"])
 	op.expr = ex[i % 2] if not q[0].get("mal", false) else ("charme" if d.semente % 3 == 0 else "serio")
@@ -136,7 +139,7 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 		s.borrao(Vector2(1.0, 1.45), 1.1, 0.7, Color(c[1], 0.8))
 		s.borrao(Vector2(1.0 - 0.3 * lado, 1.2), 0.7, 0.5, Color(c[2].lerp(c[3], 0.4), 0.5))
 		s.forma(Svg.ret(0, 1.78, 2, 0.4), s.linear(Vector2(0, 1.78), Vector2(0, 2.05), [[0.0, c[1].darkened(0.5)], [1.0, c[0].darkened(0.6)]]))
-	else: Cenarios.desenha(s, d.set, c, d.semente, d.noite, d)
+	else: Cenarios.desenha(s, d.set, c, d.semente, d.noite, d.merged({"px": clampi(w, 100, 420)}))
 	if d.pb: s.troca(func(x: Color) -> Color: return Luz._cinza(x))
 	var fundo := s.imagem(w, h, CAIXA, false)
 	fundo.convert(Image.FORMAT_RGBA8)
@@ -192,11 +195,12 @@ static func _elenco(gente: Image, d: Dictionary, marcas: Array, c: Array, luz: S
 	for i in marcas.size():
 		var q: Array = marcas[i]
 		var g := Svg.new()
-		_figura(g, d, q, i, jeito)
+		var de_: float = lado if d.plano != "dois" else signf(1.0 - q[1])
+		_figura(g, d, q, i, jeito, w, luz, de_)
 		if q[6]: g.troca(func(_x: Color) -> Color: return c[0].darkened(0.55))
 		elif d.pb: g.troca(func(x: Color) -> Color: return Luz._cinza(x))
 		else: g.troca(func(x: Color) -> Color: return x.lerp(x * c[2], 0.3).lerp(c[1], 0.06))
 		var im := g.imagem(w, h, Rect2((CAIXA.position - Vector2(q[1], q[2])) / q[3], CAIXA.size / q[3]), false)
-		Luz.banha(im, luz if not q[6] else "contra", c, (Vector2(q[1], q[2]) - CAIXA.position) * w * 0.5, q[3] * w * 0.5, lado if d.plano != "dois" else signf(1.0 - q[1]), d.pb, 1.0 if not q[6] else 0.6)
+		Luz.banha(im, luz if not q[6] else "contra", c, (Vector2(q[1], q[2]) - CAIXA.position) * w * 0.5, q[3] * w * 0.5, de_, d.pb, 0.7 if not q[6] else 0.6)
 		if q[6] and d.plano == "ombro" and w > 200: Luz.desfoca(im, 0.012)
 		gente.blend_rect(im, Rect2i(0, 0, w, h), Vector2i.ZERO)

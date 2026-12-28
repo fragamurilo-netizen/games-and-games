@@ -2734,6 +2734,96 @@
    "Colagem de papel",
    2,
    "natural"
+  ],
+  "real_montagem": [
+   "Cinema: grande montagem",
+   3,
+   "natural"
+  ],
+  "real_dois": [
+   "Cinema: dois rostos no horizonte",
+   2,
+   "natural"
+  ],
+  "real_penumbra": [
+   "Cinema: rosto na penumbra",
+   1,
+   "natural"
+  ],
+  "real_dupla_exposicao": [
+   "Cinema: dupla exposição",
+   1,
+   "natural"
+  ],
+  "real_imensidao": [
+   "Cinema: sozinho diante do mundo",
+   1,
+   "natural"
+  ],
+  "real_elenco": [
+   "Cinema: elenco avançando",
+   3,
+   "natural"
+  ],
+  "real_ceu": [
+   "Cinema: rosto no céu",
+   2,
+   "natural"
+  ],
+  "real_faixas": [
+   "Cinema: rostos em faixas",
+   2,
+   "natural"
+  ],
+  "real_contorno": [
+   "Cinema: contorno de luz",
+   1,
+   "natural"
+  ],
+  "real_abraco": [
+   "Cinema: quase um beijo",
+   2,
+   "natural"
+  ],
+  "real_vidro": [
+   "Cinema: atrás do vidro molhado",
+   1,
+   "natural"
+  ],
+  "real_agua": [
+   "Cinema: na linha da água",
+   1,
+   "natural"
+  ],
+  "real_branco": [
+   "Cinema: elenco no fundo branco",
+   3,
+   "natural"
+  ],
+  "real_fotograma": [
+   "Cinema: cena do filme",
+   2,
+   "natural"
+  ],
+  "real_fuga": [
+   "Cinema: fugindo do fogo",
+   1,
+   "natural"
+  ],
+  "real_olhos": [
+   "Cinema: olhar que vigia",
+   1,
+   "natural"
+  ],
+  "real_trono": [
+   "Cinema: herói e aliados",
+   3,
+   "natural"
+  ],
+  "real_horizonte": [
+   "Cinema: retrato e paisagem",
+   1,
+   "natural"
   ]
  },
  "tratos": {
@@ -6251,6 +6341,735 @@
     "musical",
     "terror",
     "acao"
+   ]
+  },
+  {
+   "nome": "Pintura de grande aventura",
+   "de": 1974,
+   "ate": 1994,
+   "gen": [
+    "acao",
+    "aventura",
+    "ficcao",
+    "fantasia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_ceu",
+    "filme_montanhas",
+    "filme_deserto",
+    "filme_espaco",
+    "filme_tempestade",
+    "filme_castelo",
+    "filme_fogo",
+    "filme_cidade"
+   ],
+   "comp": {
+    "real_montagem": 7,
+    "real_trono": 3,
+    "real_ceu": 2,
+    "real_elenco": 2,
+    "real_fuga": 2,
+    "real_horizonte": 1
+   },
+   "textura": [
+    "nenhuma",
+    "grao",
+    "dobras"
+   ],
+   "moldura": [
+    "branca",
+    "preta",
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "ouro",
+    "metal",
+    "extrusao",
+    "contorno",
+    "fogo"
+   ],
+   "trato": [
+    "pintura"
+   ],
+   "pal": [
+    "azul_laranja",
+    "ouro",
+    "brasa",
+    "crepusculo",
+    "cobre",
+    "noite"
+   ],
+   "fonte": [
+    "BebasNeue",
+    "Cinzel:wght=700",
+    "Anton",
+    "LeagueGothic",
+    "AbrilFatface"
+   ]
+  },
+  {
+   "nome": "Superprodução",
+   "de": 1995,
+   "ate": 2027,
+   "gen": [
+    "acao",
+    "aventura",
+    "ficcao",
+    "fantasia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_cidade",
+    "filme_fogo",
+    "filme_espaco",
+    "filme_ruinas",
+    "filme_tempestade",
+    "filme_montanhas",
+    "filme_deserto",
+    "filme_neve"
+   ],
+   "comp": {
+    "real_montagem": 6,
+    "real_trono": 4,
+    "real_fuga": 3,
+    "real_elenco": 4,
+    "real_imensidao": 3,
+    "real_ceu": 1
+   },
+   "textura": [
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "metal",
+    "liso",
+    "ouro",
+    "degrade"
+   ],
+   "trato": [
+    "cinema"
+   ],
+   "pal": [
+    "azul_laranja",
+    "petroleo",
+    "aco",
+    "noite",
+    "brasa",
+    "indigo",
+    "cobre"
+   ],
+   "fonte": [
+    "BebasNeue",
+    "Cinzel:wght=700",
+    "LibreFranklin:wght=800",
+    "Michroma",
+    "UnicaOne",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Drama de prestígio",
+   "de": 1990,
+   "ate": 2027,
+   "gen": [
+    "drama",
+    "historico",
+    "romance",
+    "policial"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_mar",
+    "filme_campo",
+    "filme_lago",
+    "filme_montanhas",
+    "filme_ceu",
+    "filme_floresta",
+    "filme_neve",
+    "filme_fumaca"
+   ],
+   "comp": {
+    "real_penumbra": 4,
+    "real_horizonte": 5,
+    "real_dupla_exposicao": 3,
+    "real_imensidao": 3,
+    "real_contorno": 2,
+    "real_agua": 2,
+    "real_fotograma": 3,
+    "real_vidro": 2
+   },
+   "textura": [
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "cinema",
+    "natural"
+   ],
+   "pal": [
+    "crepusculo",
+    "ouro",
+    "petroleo",
+    "poeira",
+    "sepia",
+    "aco",
+    "musgo",
+    "cobre"
+   ],
+   "fonte": [
+    "Cinzel:wght=700",
+    "PlayfairDisplay:wght=700",
+    "LibreFranklin:wght=300",
+    "DMSerifDisplay",
+    "Gruppo",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Suspense contemporâneo",
+   "de": 1991,
+   "ate": 2027,
+   "gen": [
+    "suspense",
+    "policial",
+    "terror"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_rua",
+    "filme_floresta",
+    "filme_persiana",
+    "filme_lago",
+    "filme_tempestade",
+    "filme_fumaca",
+    "filme_castelo",
+    "filme_cidade"
+   ],
+   "comp": {
+    "real_penumbra": 5,
+    "real_vidro": 4,
+    "real_olhos": 4,
+    "real_contorno": 3,
+    "real_faixas": 3,
+    "real_agua": 3,
+    "real_dois": 1,
+    "real_imensidao": 2,
+    "real_dupla_exposicao": 2
+   },
+   "textura": [
+    "grao",
+    "riscos",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "carimbo",
+    "sombra"
+   ],
+   "trato": [
+    "cinema"
+   ],
+   "pal": [
+    "noite",
+    "petroleo",
+    "sangue",
+    "gelo",
+    "aco",
+    "musgo",
+    "carvao_osso"
+   ],
+   "fonte": [
+    "LeagueGothic",
+    "BebasNeue",
+    "LibreFranklin:wght=300",
+    "LibreFranklin:wght=800",
+    "SpecialElite",
+    "UnicaOne"
+   ]
+  },
+  {
+   "nome": "Romance de fim de tarde",
+   "de": 1950,
+   "ate": 2027,
+   "gen": [
+    "romance",
+    "drama",
+    "musical"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_mar",
+    "filme_campo",
+    "filme_ceu",
+    "filme_lago",
+    "filme_cidade"
+   ],
+   "comp": {
+    "real_abraco": 6,
+    "real_dois": 3,
+    "real_horizonte": 3,
+    "real_ceu": 2,
+    "real_fotograma": 2
+   },
+   "textura": [
+    "nenhuma",
+    "grao",
+    "dobras"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina",
+    "branca"
+   ],
+   "efeito": [
+    "liso",
+    "sombra",
+    "ouro"
+   ],
+   "trato": [
+    "cinema",
+    "pintura",
+    "natural"
+   ],
+   "pal": [
+    "crepusculo",
+    "ouro",
+    "verao",
+    "brasa",
+    "pessego",
+    "cobre"
+   ],
+   "fonte": [
+    "PlayfairDisplay:wght=700",
+    "GreatVibes",
+    "AbrilFatface",
+    "Cinzel:wght=700",
+    "Lobster",
+    "DMSerifDisplay"
+   ]
+  },
+  {
+   "nome": "Comédia de fundo branco",
+   "de": 1986,
+   "ate": 2024,
+   "gen": [
+    "comedia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_ceu",
+    "filme_campo"
+   ],
+   "comp": {
+    "real_branco": 7,
+    "real_elenco": 1,
+    "real_faixas": 1
+   },
+   "textura": [
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "natural"
+   ],
+   "pal": [
+    "tres_tintas",
+    "verao",
+    "dois_tons",
+    "choque",
+    "tropical",
+    "laranja_preto"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=800",
+    "Anton",
+    "BebasNeue",
+    "AbrilFatface"
+   ]
+  },
+  {
+   "nome": "Pintura da era de ouro",
+   "de": 1928,
+   "ate": 1966,
+   "gen": [
+    "aventura",
+    "romance",
+    "drama",
+    "historico",
+    "musical",
+    "acao",
+    "fantasia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_ceu",
+    "filme_mar",
+    "filme_montanhas",
+    "filme_deserto",
+    "filme_cidade",
+    "filme_palco",
+    "filme_castelo",
+    "filme_fogo"
+   ],
+   "comp": {
+    "real_montagem": 4,
+    "real_dois": 4,
+    "real_abraco": 4,
+    "real_ceu": 3,
+    "real_trono": 2,
+    "real_horizonte": 1
+   },
+   "textura": [
+    "dobras",
+    "papel",
+    "grao"
+   ],
+   "moldura": [
+    "branca",
+    "branca",
+    "fina"
+   ],
+   "efeito": [
+    "sombra",
+    "contorno",
+    "extrusao",
+    "duas"
+   ],
+   "trato": [
+    "pintura"
+   ],
+   "pal": [
+    "technicolor",
+    "brasa",
+    "ouro",
+    "crepusculo",
+    "sepia",
+    "azul_laranja",
+    "grena"
+   ],
+   "fonte": [
+    "AbrilFatface",
+    "Anton",
+    "Limelight",
+    "Ultra",
+    "PlayfairDisplay:wght=700",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Noir fotográfico",
+   "de": 1940,
+   "ate": 1962,
+   "gen": [
+    "policial",
+    "suspense",
+    "terror",
+    "drama"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_persiana",
+    "filme_rua",
+    "filme_fumaca",
+    "filme_cidade",
+    "filme_lago",
+    "filme_castelo"
+   ],
+   "comp": {
+    "real_penumbra": 5,
+    "real_contorno": 2,
+    "real_dois": 4,
+    "real_olhos": 3,
+    "real_vidro": 1,
+    "real_ceu": 1
+   },
+   "textura": [
+    "dobras",
+    "grao",
+    "papel"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "sombra",
+    "contorno"
+   ],
+   "trato": [
+    "pb"
+   ],
+   "pal": [
+    "pb",
+    "pb_vermelho"
+   ],
+   "fonte": [
+    "LeagueGothic",
+    "Anton",
+    "SpecialElite",
+    "AbrilFatface",
+    "BebasNeue"
+   ]
+  },
+  {
+   "nome": "Fotograma de cinema de arte",
+   "de": 1958,
+   "ate": 2027,
+   "gen": [
+    "drama",
+    "romance",
+    "historico",
+    "comedia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_mar",
+    "filme_campo",
+    "filme_rua",
+    "filme_lago",
+    "filme_neve",
+    "filme_ceu",
+    "filme_cidade"
+   ],
+   "comp": {
+    "real_fotograma": 6,
+    "real_horizonte": 3,
+    "real_imensidao": 3,
+    "real_agua": 1
+   },
+   "textura": [
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "liso"
+   ],
+   "trato": [
+    "natural",
+    "pb",
+    "cinema"
+   ],
+   "pal": [
+    "poeira",
+    "sepia",
+    "petroleo",
+    "crepusculo",
+    "ouro",
+    "fumaca"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=300",
+    "LibreFranklin:wght=800",
+    "PlayfairDisplay:wght=700",
+    "DMSerifDisplay",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Épico histórico",
+   "de": 1950,
+   "ate": 2027,
+   "gen": [
+    "historico",
+    "aventura",
+    "fantasia"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_montanhas",
+    "filme_trincheira",
+    "filme_deserto",
+    "filme_castelo",
+    "filme_neve",
+    "filme_tempestade",
+    "filme_campo"
+   ],
+   "comp": {
+    "real_elenco": 4,
+    "real_imensidao": 3,
+    "real_montagem": 4,
+    "real_trono": 4,
+    "real_horizonte": 2
+   },
+   "textura": [
+    "nenhuma",
+    "dobras",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina",
+    "dupla"
+   ],
+   "efeito": [
+    "ouro",
+    "metal",
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "pintura",
+    "cinema"
+   ],
+   "pal": [
+    "ouro",
+    "cobre",
+    "brasa",
+    "sepia",
+    "poeira",
+    "aco"
+   ],
+   "fonte": [
+    "Cinzel:wght=700",
+    "CinzelDecorative",
+    "AbrilFatface",
+    "Metamorphous",
+    "LeagueGothic"
+   ]
+  },
+  {
+   "nome": "Rostos em faixas",
+   "de": 1989,
+   "ate": 2008,
+   "gen": [
+    "acao",
+    "policial",
+    "suspense",
+    "ficcao"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_cidade",
+    "filme_rua",
+    "filme_tempestade",
+    "filme_fogo",
+    "filme_espaco"
+   ],
+   "comp": {
+    "real_faixas": 6,
+    "real_dois": 2,
+    "real_olhos": 1
+   },
+   "textura": [
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "nenhuma"
+   ],
+   "efeito": [
+    "liso",
+    "metal"
+   ],
+   "trato": [
+    "cinema"
+   ],
+   "pal": [
+    "azul_laranja",
+    "aco",
+    "petroleo",
+    "sangue",
+    "noite",
+    "musgo"
+   ],
+   "fonte": [
+    "LibreFranklin:wght=800",
+    "BebasNeue",
+    "LeagueGothic",
+    "Michroma"
+   ]
+  },
+  {
+   "nome": "Musical iluminado",
+   "de": 1950,
+   "ate": 2027,
+   "gen": [
+    "musical"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_palco",
+    "filme_cidade",
+    "filme_fumaca"
+   ],
+   "comp": {
+    "real_contorno": 4,
+    "real_elenco": 5,
+    "real_abraco": 3,
+    "real_dois": 2,
+    "real_montagem": 1
+   },
+   "textura": [
+    "nenhuma",
+    "grao"
+   ],
+   "moldura": [
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "ouro",
+    "neon",
+    "liso",
+    "sombra"
+   ],
+   "trato": [
+    "cinema",
+    "pintura"
+   ],
+   "pal": [
+    "ouro",
+    "neon",
+    "grena",
+    "indigo",
+    "crepusculo",
+    "choque"
+   ],
+   "fonte": [
+    "Limelight",
+    "AbrilFatface",
+    "BebasNeue",
+    "Monoton",
+    "Righteous"
    ]
   }
  ],

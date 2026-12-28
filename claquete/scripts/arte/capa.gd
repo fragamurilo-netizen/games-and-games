@@ -152,7 +152,7 @@ static func lugares(comp: String, n: int, h: float) -> Array:
 		"sombra": return [[0, 0.72, 2.1 - 14.6 * 0.066, 0.066, 14, true]]
 		"exposicao": return [[0, 1.0, 1.05, 0.56, 32, false]]
 		"silhueta": return [[0, 1.0, h + 0.12 - 14.6 * 0.058, 0.058, 0, true]]
-	return CapaIdeias.lugares(comp, n, h)
+	return CapaIdeias.lugares(comp, n, h) if not CapaReal.tem(comp) else CapaReal.lugares(comp, n, h)
 
 
 static func _gente(e: Dictionary) -> Array:
@@ -179,7 +179,7 @@ const CENA := {"cinema": "drama", "contra": "quente", "baixo": "terror", "neon":
 static func _pessoa(p: Dictionary, q: Array, w: int, h: int, fn: Callable, luz := "", lado := 0.0) -> Image:
 	var s := Svg.new()
 	var op: Dictionary = p.op.duplicate()
-	op.fino = q[3] * w > 44.0     # rosto miúdo não precisa de pele ponto a ponto; é também o que deixa rápida a escolha durante a partida
+	op.fino = q[3] * w > 56.0     # rosto miúdo não precisa de pele ponto a ponto; é também o que deixa rápida a escolha durante a partida
 	op.cena = CENA.get(luz, "estudio")
 	if lado != 0.0: op.luz = lado
 	op.vira = clampf(q[4] + float(op.get("vira", 0)), -40.0, 40.0)
@@ -223,7 +223,7 @@ static func _paineis(s: Svg, e: Dictionary, c: Array, w := 400) -> Array:
 			var p: Dictionary = e.pers[i]
 			s.em(q[1] + Vector2(0, 0.06 if e.comp != "olhos" else 0.0), q[2] * e.zoom)
 			var op: Dictionary = p.op.duplicate()
-			op.fino = q[2] * w > 44.0
+			op.fino = q[2] * w > 56.0
 			op.vira = [16, -18, 12, -10][i % 4] if e.comp != "olhos" else [0, 14, -14][i % 3]
 			Corpo.new(s, p.f, op).busto()
 			s.fecha()
@@ -243,6 +243,7 @@ static func _paineis(s: Svg, e: Dictionary, c: Array, w := 400) -> Array:
 
 ## Devolve {img, titulo (área), rostos, contraste, letra (altura da menor linha do título), nomes_c}.
 static func monta(e: Dictionary, w: int) -> Dictionary:
+	if CapaReal.tem(e.comp): return CapaReal.monta(e, w)
 	var h := int(w * 1.5)
 	var c := cores(e)
 	var r := RandomNumberGenerator.new()
@@ -593,6 +594,7 @@ static func _linhas(e: Dictionary) -> PackedStringArray:
 	match e.fmt:
 		"linha", "vertical", "pequeno": return Letras.quebra(t, 1 if n <= 22 else 2)
 		"arco": return Letras.quebra(t, 1 if n <= 16 else 2)
+		"bloco" when CapaReal.tem(e.comp): return Letras.quebra(t, 1 if n <= 11 else (2 if n <= 30 else 3))
 		"pilha", "escada": return Letras.quebra(t, clampi(t.split(" ", false).size(), 1, 4))
 	return Letras.quebra(t, 1 if n <= 8 else (2 if n <= 20 else (3 if n <= 36 else 4)))
 
@@ -627,6 +629,7 @@ static func _titulo(e: Dictionary) -> Dictionary:
 	var chao := 2.9 - (0.15 if e.estreia != "" else 0.0) - (0.24 if e.ficha.size() > 0 else 0.0) - (0.06 if e.moldura in ["branca", "deco", "pelicula"] else 0.0)
 	var maximo := (chao - teto) * (0.42 if e.comp not in ["letras", "vista", "silhueta", "motivo"] else (0.72 if e.comp == "letras" else 0.5))
 	if e.comp in ["tiras", "quadrinhos"]: maximo = 0.56
+	elif CapaReal.tem(e.comp): maximo = CapaReal.TITULO[e.comp][1]
 	elif CapaIdeias.tem(e.comp): maximo = CapaIdeias.TITULO[e.comp][1]
 	elif e.comp == "janela": maximo = (chao - teto) * 0.84
 	elif e.comp == "rasgo": maximo = 0.62
@@ -695,7 +698,7 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 	var tudo := Rect2i(0, 0, w, h)
 	var area := _dentro(t.caixa)
 	var claro: bool = (e.fundo in CLAROS and e.comp not in ["tiras", "quadrinhos", "olhos", "janela", "carta", "sombra", "porta", "circulo"]) or e.comp in ["exposicao", "rasgo"] or (e.comp == "circulo" and brilho(im.get_pixel(int(w * 0.04), h / 2)) > 0.3) or (cena != null and brilho(im.get_pixel(0, 0)) > 0.3)
-	var ideia: bool = CapaIdeias.tem(e.comp)
+	var ideia: bool = CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp)
 	if ideia:
 		var a0 := _amostra(im, area)
 		claro = a0[a0.size() / 2] > 0.3
@@ -708,7 +711,8 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 		var gente_embaixo: bool = e.comp in ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "exposicao", "epico"]
 		veu = 0.96 if gente_embaixo else (0.0 if _le(cor, antes) > 3.4 else 0.75)
 		if e.comp == "epico": veu = 0.62
-		if ideia: veu = 0.9 if e.comp in CapaIdeias.COM_VEU else 0.0
+		if CapaReal.tem(e.comp): veu = 0.0 if e.comp in ["real_branco", "real_dupla_exposicao", "real_fotograma"] else (0.55 if _le(cor, antes) > 4.0 else 0.92)
+		elif ideia: veu = 0.9 if e.comp in CapaIdeias.COM_VEU else 0.0
 		if e.efeito in ["faixa"] or e.fmt == "caixa": veu *= 0.7 if gente_embaixo else 0.0
 	if veu > 0.0 and parte != 2:
 		var vs := Svg.new()
@@ -913,9 +917,9 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 	# frase
 	if e.frase != "":
 		var yf := tit.position.y - 0.07 if e.ty > 0.5 and e.fmt != "vertical" else 2.46
-		if e.ty < 0.4 and e.fmt != "vertical" and e.comp in ["silhueta", "vista", "motivo"]: yf = tit.end.y + 0.13
+		if e.ty < 0.4 and e.fmt != "vertical" and e.comp in ["silhueta", "vista", "motivo", "real_branco", "real_imensidao"]: yf = tit.end.y + 0.13
 		if e.efeito in ["faixa", "contorno", "neon", "dupla", "tijolo"] or e.fmt == "caixa": yf -= 0.06
-		if (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp)) and e.ty > 0.5: yf = tit.end.y + 0.1   # em cima do título está a cena
+		if (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp)) and e.ty > 0.5: yf = tit.end.y + 0.1   # em cima do título está a cena
 		elif e.fmt == "arco" and e.ty > 0.5: yf -= 0.05 + tit.size.y * 0.12
 		var cf := _cor(_amostra(im, Rect2(0.2, yf - 0.07, 1.6, 0.09)), ops, 3.5)
 		_cabe(s, e.frase, "LibreFranklin:wght=500", 0.062, Vector2(1, yf), 1.6, cf, 0.02)
@@ -934,7 +938,7 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 			base -= 0.13
 		if e.ficha.size() > 0:
 			var espaco: float = base - (tit.end.y if e.ty > 0.5 and e.fmt != "vertical" else 2.4) - 0.04
-			if e.frase != "" and (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp)): espaco -= 0.1
+			if e.frase != "" and (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp) or CapaReal.tem(e.comp)): espaco -= 0.1
 			_ficha(s, e.ficha, base, minf(espaco, 0.27), _cor(_amostra(im, Rect2(0.2, base - 0.18, 1.6, 0.18)), ops, 3.5))
 
 

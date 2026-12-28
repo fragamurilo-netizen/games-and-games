@@ -161,7 +161,7 @@ static func paineis(s: Svg, e: Dictionary, c: Array, w := 400) -> Array:
 		if q[3] < e.pers.size():
 			var pe: Dictionary = e.pers[q[3]]
 			var op: Dictionary = pe.op.duplicate()
-			op.fino = q[2] * w > 44.0
+			op.fino = q[2] * w > 56.0
 			op.vira = clampf(q[4], -40, 40)
 			if e.comp in ["estilhaco", "grade", "polaroides"] and i % 3 == 1: op.expr = ["surpresa", "riso", "medo", "furia"][(i + int(e.semente)) % 4]
 			s.em(o + Vector2(0, 0.03), q[2] * float(e.zoom), q[5] if e.comp != "polaroides" else 0.0)

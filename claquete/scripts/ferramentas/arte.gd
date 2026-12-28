@@ -244,7 +244,7 @@ func capas(args: Dictionary) -> Image:
 		ps.append([d, Cartaz.leva(d, rng.randi(), 1, {"comp": args.get("comp", ""), "olho": 2})[0].e, null, null])
 		if args.has("varia"):   # percorre uma tabela inteira: --varia=tecnica, fundo, motivo, pal, comp, moldura...
 			var tab: Dictionary = {"tecnica": Impressao.NOMES, "fundo": Fundos.NOMES if not args.has("postais") else Postal.LUGARES, "filme": Paisagem.NOMES, "motivo": Motivos.TODOS, "pal": Banco.capas.paletas, "comp": Banco.capas.composicoes, "moldura": Banco.capas.molduras, "textura": Banco.capas.texturas, "efeito": Banco.capas.efeitos, "fonte": Banco.capas.fontes, "estilo": Banco.capas.estilos.reduce(func(q, x): q[x.nome] = x; return q, {})}[args.varia]
-			var ks: Array = tab.keys()
+			var ks: Array = tab.keys().filter(func(q): return String(q).begins_with(args.get("so_com", "")))
 			var k: String = ks[(i + int(args.get("salta", 0))) % ks.size()]
 			var e: Dictionary = ps[-1][1]
 			if args.varia == "estilo":

@@ -7,7 +7,7 @@ const AR := {"acao": {"brasas": 4, "feixes": 2, "chuva": 1}, "aventura": {"feixe
 	"policial": {"nevoa": 3, "chuva": 2, "feixes": 1}, "historico": {"po": 2, "feixes": 2, "nevoa": 1}}
 const AR_FUNDO := {"neve": "neve", "fogo": "brasas", "trincheira": "nevoa", "floresta": "nevoa", "flores": "petalas", "palco": "feixes"}
 const LARGAS := ["epico", "porta", "sombra", "circulo", "frente", "carta"]   ## o título ocupa uma faixa: só formatos largos
-const GRUDADAS := ["epico", "frente", "circulo", "solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "tiras", "quadrinhos", "corpo", "linha", "rasgo", "carta", "grade", "estilhaco", "diagonais", "colunas", "fotogramas", "polaroides", "bolhas", "gomos", "fila", "diagonal", "coroa", "cerco", "metades", "fatias", "costas", "carrossel", "dentro", "tv", "espia", "binoculo", "vhs", "hq", "jornal", "ficha_policial", "selo", "colagem", "colosso"]
+const GRUDADAS := ["epico", "frente", "circulo", "solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "tiras", "quadrinhos", "corpo", "linha", "rasgo", "carta", "grade", "estilhaco", "diagonais", "colunas", "fotogramas", "polaroides", "bolhas", "gomos", "fila", "diagonal", "coroa", "cerco", "metades", "fatias", "costas", "carrossel", "dentro", "tv", "espia", "binoculo", "vhs", "hq", "jornal", "ficha_policial", "selo", "colagem", "colosso", "real_montagem", "real_dois", "real_penumbra", "real_dupla_exposicao", "real_elenco", "real_ceu", "real_faixas", "real_contorno", "real_abraco", "real_vidro", "real_agua", "real_branco", "real_fotograma", "real_fuga", "real_trono", "real_horizonte"]
 const FINAS := ["PoiretOne", "GreatVibes", "Caveat", "Monoton", "RockSalt", "Michroma", "SpecialElite", "Pacifico", "UnifrakturCookBold", "MetalMania", "SixCaps", "AmaticSC", "Gruppo", "Megrim", "MajorMono", "MarckScript", "Parisienne", "LondrinaShadow", "BungeeShade", "Fredericka", "VT323", "RubikGlitch", "MedievalSharp"]
 const DIFICEIS := {"UnifrakturCookBold": 0.76, "RockSalt": 0.8, "Monoton": 0.78, "MetalMania": 0.8, "GreatVibes": 0.76, "Creepster": 0.9, "Caveat": 0.88, "Pacifico": 0.92, "PoiretOne": 0.86, "Limelight": 0.93, "Megrim": 0.72, "Gruppo": 0.84, "MajorMono": 0.8, "MarckScript": 0.84, "Parisienne": 0.76, "LondrinaShadow": 0.7, "BungeeShade": 0.76, "RubikGlitch": 0.7, "Butcherman": 0.8, "Eater": 0.82, "StalinistOne": 0.86, "Plaster": 0.82, "SixCaps": 0.9, "Fredericka": 0.86, "UncialAntiqua": 0.88, "PirataOne": 0.88, "FasterOne": 0.9}
 
@@ -82,11 +82,20 @@ static func estilos(ano: int) -> Array:
 	return Banco.capas.estilos.filter(func(x): return ano >= x.de and ano <= x.ate)
 
 
+## Escolas de cinema que usam a composição, de preferência no gênero e no ano do filme.
+static func _escolas_reais(comp: String, g: String, ano: int) -> Array:
+	var v: Array = Banco.capas.estilos.filter(func(x): return x.has("real") and x.comp.has(comp))
+	for f in [func(x): return ano >= x.de and ano <= x.ate, func(x): return g in x.gen]:
+		var q := v.filter(f)
+		if q.size(): v = q
+	return v
+
+
 ## Quanto um estilo combina com o filme: escolas de um país valem mais para filme de lá e raramente aparecem fora.
 static func _peso_estilo(x: Dictionary, d: Dictionary) -> float:
 	if not x.has("pal"): return 3.0
 	if x.has("gen") and d.genero not in x.gen: return 0.0
-	if not x.has("iso"): return 1.2
+	if not x.has("iso"): return 1.2 * float(x.get("peso", 1.0))
 	return 2.4 if d.iso in x.iso or d.pais in x.iso else 0.15
 
 
@@ -162,11 +171,14 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 			var q: Array = C.composicoes[k]
 			if int(q[1]) > d.pers.size(): continue
 			if d.real and q[2] not in ["conceito", "longe"]: continue
-			var p := float(G.comp.get(k, 0)) * (0.12 if es.has("pal") else 1.0) + float(es.comp.get(k, 0)) * (2.0 if es.has("pal") else 0.8)
+			var p := float(G.comp.get(k, 0)) * (0.0 if es.has("real") else (0.12 if es.has("pal") else 1.0)) + float(es.comp.get(k, 0)) * (2.0 if es.has("pal") else 0.8)
 			if d.real: p = maxf(p, 1.0)
 			if p > 0.0: pesos[k] = p
 		comp = _peso(r, pesos) if pesos.size() else "motivo"
 	e.comp = comp
+	if CapaReal.tem(comp) and not es.has("real"):   # composição de cinema pede letra, cor e acabamento de cinema
+		es = _um(r, _escolas_reais(comp, g, ano))
+		e.escola = es.nome
 	# paleta
 	var pl := combinam(C.paletas, g, ano, 2, 3)
 	if ano < 1960: pl.append_array(["pb"] if g in ["drama", "policial", "suspense"] else [])
@@ -198,6 +210,7 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 	if es.has("fonte") and r.randf() < 0.8:
 		var fe: Array = es.fonte.filter(func(x): return x in fs)
 		e.fonte = _um(r, fe if fe.size() and r.randf() < 0.6 else es.fonte)
+	if CapaReal.tem(comp): e.fonte = _um(r, es.fonte)
 	var fm: Array = C.formato_genero[g]
 	e.fmt = _um(r, fm)
 	if e.fonte.get_slice(":", 0) in ["Pacifico", "GreatVibes", "Caveat", "Parisienne", "MarckScript", "Lobster", "KaushanScript"] and e.fmt in ["pequeno", "vertical", "bloco"]: e.fmt = "linha"
@@ -206,14 +219,18 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 	var ef: Array = C.efeito_genero[g].filter(func(x): return ano >= int(C.efeitos[x][1]) and ano <= int(C.efeitos[x][2]))
 	var ef2 := ef.filter(func(x): return x in es.efeito)
 	e.efeito = _um(r, ef2 if ef2.size() and r.randf() < 0.75 else (ef if ef.size() else ["liso"]))
-	if es.has("pal") and r.randf() < 0.8: e.efeito = _um(r, es.efeito)
+	if CapaReal.tem(comp) or (es.has("pal") and r.randf() < 0.8): e.efeito = _um(r, es.efeito)
 	if e.fonte in ["Monoton"] and e.efeito in ["contorno", "neon", "vazado", "extrusao"]: e.efeito = "liso"
 	if e.fmt == "pequeno" and e.efeito not in ["liso", "ouro", "sombra"]: e.efeito = "liso"
 	# tratamento, textura e moldura da época
 	e.trato = _um(r, es.trato)
 	if e.pal in ["pb", "pb_vermelho"]: e.trato = "pb"
+	_filma(e, d, r)
 	e.textura = _um(r, es.textura)
 	e.moldura = _um(r, es.moldura)
+	if CapaReal.tem(comp) and ano >= 1988:   # papel novo: sem dobra, sem amarelado, sem friso de época
+		if e.textura not in ["nenhuma", "grao"]: e.textura = "grao"
+		if e.moldura != "preta": e.moldura = "nenhuma"
 	if es.has("tecnica") and r.randf() < 0.55: e.tecnica = _um(r, es.tecnica)
 	elif not es.has("pal") and r.randf() < 0.07: e.tecnica = _um(r, ["gravura", "aquarela", "chapada", "papel"].filter(func(x): return Impressao.NOMES.has(x)))
 	if e.tecnica != "" and e.textura in ["pontos", "tramas"]: e.textura = "nenhuma"
@@ -283,8 +300,23 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 	return e
 
 
-## Arruma título, símbolo e textos das composições de CapaIdeias.
+## Troca o cenário desenhado pela paisagem de cinema: sempre nas composições de cinema, às vezes nas outras.
+static func _filma(e: Dictionary, d: Dictionary, r: RandomNumberGenerator) -> void:
+	var real := CapaReal.tem(e.comp)
+	if e.fundo.begins_with("filme_") or (e.comp in ["real_fotograma", "real_imensidao", "real_horizonte"] and e.fundo.begins_with("postal_")): return
+	if not real and (e.trato not in ["cinema", "natural", "pintura", "pb"] or r.randf() < 0.45 or e.comp in CapaIdeias.LISAS or not Paisagem.DE.has(e.fundo)): return
+	e.fundo = _um(r, Paisagem.DE[e.fundo]) if Paisagem.DE.has(e.fundo) else _um(r, Paisagem.DE_GENERO[d.genero])
+
+
+## Arruma título, símbolo e textos das composições de CapaIdeias e de CapaReal.
 static func _ideia(e: Dictionary, d: Dictionary, r: RandomNumberGenerator) -> void:
+	if CapaReal.tem(e.comp):
+		var z: Array = CapaReal.TITULO[e.comp]
+		e.ty = z[0]
+		if e.fmt not in ["bloco", "linha", "pequeno"]: e.fmt = z[2]
+		e.motivo = ""
+		if e.luz == "nenhuma" or (e.luz == "estudio" and e.comp != "real_branco"): e.luz = "cinema"
+		return
 	if not CapaIdeias.tem(e.comp): return
 	var q: Array = CapaIdeias.TITULO[e.comp]
 	e.ty = q[0]
@@ -547,7 +579,7 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	# 3. cara do gênero
 	var pf := fundos_de(d)
 	var pg := [100.0 if g in C.paletas.get(e.pal, ["", [], []])[2] or e.cores.size() == 4 else (90.0 if _da_escola(e, "pal", "pal") else 35.0), 100.0 if g in C.fontes.get(e.fonte, ["", []])[1] else (90.0 if _da_escola(e, "fonte", "fonte") else 35.0),
-		100.0 if e.fundo in G.fundo or _da_escola(e, "fundo", "fundo") or e.fundo in pf else (60.0 if e.fundo in ["liso", "claro"] or e.fundo in C.paises.get(d.iso, []) else 30.0)]
+		100.0 if e.fundo in G.fundo or e.fundo in Paisagem.DE_GENERO.get(g, []) or _da_escola(e, "fundo", "fundo") or e.fundo in pf else (60.0 if e.fundo in ["liso", "claro"] or e.fundo in C.paises.get(d.iso, []) else 30.0)]
 	if e.motivo != "": pg.append(100.0 if e.motivo in G.motivo or e.motivo in motivos_de(d) else 50.0)
 	var s := 0.0
 	for x in pg: s += x
@@ -567,7 +599,7 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 		if q.size.x < 0.25: continue
 		tapa = maxf(tapa, t.intersection(q).get_area() / maxf(q.get_area(), 0.01))
 		var c: Vector2 = q.get_center()
-		if e.comp not in ["gigante", "meio"] and (c.x < 0.1 or c.x > 1.9 or c.y < 0.1 or c.y > 2.6): fora = 1.0
+		if e.comp not in ["gigante", "meio", "real_penumbra", "real_olhos"] and (c.x < 0.1 or c.x > 1.9 or c.y < 0.1 or c.y > 2.6): fora = 1.0
 	var bate := 0.0
 	if e.motivo != "" and e.comp in ["motivo", "vista"]:
 		var mo := Rect2(Vector2(e.mx, e.my) - Vector2.ONE * e.mt * 0.38, Vector2.ONE * e.mt * 0.76)

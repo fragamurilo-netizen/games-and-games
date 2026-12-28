@@ -4,6 +4,7 @@ extends RefCounted
 ## t volume em cima, l volume dos lados, c até onde desce (-0.1 orelha, 1 queixo, 2 peito, 3.2 cintura), w abertura na ponta,
 ## r risca em graus (99 sem risca), f franja, x textura (-1 usa a da pessoa), d degradê dos lados, p preso, g gênero (m f u), e época.
 
+const PRESOS := ["coque", "coque_alto", "coque_m", "trancas", "rabo", "tras", "lambido", "raspado", "moicano", "nago", "tigela", "hime", "rolinhos", "capacete_60"]
 const ESTILOS := {
 	# curtos
 	"raspado": {"t": 0.015, "l": 0.0, "c": -0.1, "r": 99, "d": 0.55, "g": "m", "e": [1940, 2100]},
@@ -90,6 +91,8 @@ static func sortear(sorte: RandomNumberGenerator, fem: float, textura: int, ano 
 			if not (textura == 3 and k in ["raspado", "militar", "calvo", "coque", "coque_alto", "nago"]):
 				continue
 		ops.append(k)
+		# cabelo solto é o mais comum; preso ou lambido aparece menos
+		if k not in PRESOS: ops.append_array([k, k])
 	return ops[sorte.randi() % ops.size()] if ops.size() else "social"
 
 
