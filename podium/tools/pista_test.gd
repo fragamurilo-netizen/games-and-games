@@ -1,7 +1,8 @@
 extends Node
 ## Confere a cena das corridas de pista sem tela: quem atravessa quem, quem dá salto de um quadro para o outro e como
 ## estão os dois na hora do bastão. bash tools/run.sh pista_test --ev=4x400_x --sd=1 [--dif=1]
-## Fotos (com --foto no run.sh): --fotos=44.4,94.1 (segundos depois do tiro; menu: --menu=1) --equipes=3 --nivel=1 --out=/tmp/x
+## Fotos (com --foto no run.sh): --fotos=t2.5,m395,x1,p1 --equipes=3 --nivel=1 --out=/tmp/x, em ordem: t segundos depois do
+## tiro, m metros do jogador, x1 mãos no bastão da primeira passagem, p1 meio segundo depois dela. --menu=1: a escolha.
 ## --vista=0 a câmera da prova; 1 de lado, 2 de frente, 3 do alto, sempre no atleta do jogador, a --dist=6 m.
 
 func _ready() -> void:
@@ -16,7 +17,7 @@ func _ready() -> void:
 	Sport.draw_anim = true
 	var fotos: Array = []
 	for q in str(a.get("fotos", "")).split(",", false):
-		fotos.append(float(q))
+		fotos.append(q)
 	var tira := not fotos.is_empty() or a.has("menu")
 	Cast.stub = not tira
 	if a.has("nivel"):
@@ -65,14 +66,15 @@ func _ready() -> void:
 	while res[0] == null and tt < float(a.get("max", 400)):
 		var gt := float(s.get("gun"))
 		if tira:
-			Sport.draw_anim = nf < fotos.size() and gt > float(fotos[nf]) - 1.2
+			var hora := nf < fotos.size() and _hora(s, str(fotos[nf]), gt, 0.0)
+			Sport.draw_anim = nf < fotos.size() and _hora(s, str(fotos[nf]), gt, 1.2)
 			hud._process(1.0 / 60.0)
 			if a.has("menu") and s.phase == "play" and s.t > 0.5:
 				await _foto("%s_menu.jpg" % out, s, hud, 0, 0.0)
 				a.erase("menu")
 				if fotos.is_empty():
 					break
-			if nf < fotos.size() and gt >= float(fotos[nf]):
+			if hora:
 				for v in str(a.get("vista", "0")).split(","):
 					await _foto("%s_%d_v%s.jpg" % [out, nf, v], s, hud, int(v), float(a.get("dist", 5.0)))
 				nf += 1
@@ -122,6 +124,30 @@ func _ready() -> void:
 	if tira:
 		OS.kill(OS.get_process_id())
 	get_tree().quit()
+
+
+var _pt := 0.0
+
+## Já é hora da foto (ou faltam menos de antes segundos)?
+func _hora(s: Sport, q: String, gt: float, antes: float) -> bool:
+	if gt < 0.0:
+		return q.begins_with("t-") and str(s.get("state")) == "prontos"
+	var r: Dictionary = s.get("run")[s.me]
+	var x := float(q.substr(1))
+	var v := maxf(2.0, float(r["v"]))
+	match q.left(1):
+		"m":
+			return float(r["s"]) >= x - v * antes
+		"x":
+			if int(r["leg"]) >= int(x):
+				return true
+			return int(r["leg"]) == int(x) - 1 and bool(r["rgo"]) and float(r["rs"]) - float(r["s"]) < 1.35 + antes * 3.0
+		"p":
+			if int(r["leg"]) < int(x):
+				_pt = gt
+				return antes > 0.0 and bool(r["rgo"])
+			return gt - _pt > 0.35 - antes
+	return gt >= x - antes
 
 
 ## --tabela=1 --ev=100m,110mb --sd=1,2,3 --dif=1: joga tudo num processo só, sem estádio (SEM_CENA=1), e resume.
