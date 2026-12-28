@@ -623,6 +623,9 @@ static func _flush_chairs(parent: Node3D) -> void:
 static func nations(parent: Node) -> Array:
 	var out: Array = []
 	var sp := Grass._scene(parent)
+	# Em campo há só dois países, mesmo se a chave inteira está em people.
+	if sp is TeamSport and sp.kind == "futebol" and sp.pitch == "campo" and sp.me >= 0 and sp.foe >= 0 and sp.people.size() > maxi(sp.me, sp.foe):
+		return [str(sp.P().pais), str(sp.foe_p().pais)]
 	if sp is Sport:
 		for turn in 2:
 			for p: Variant in (sp as Sport).people:
@@ -648,6 +651,39 @@ static func _dress(codes: Array) -> void:
 	for q: Array in _people():
 		(q[1] as ShaderMaterial).set_shader_parameter("time_cor", cols)
 		(q[1] as ShaderMaterial).set_shader_parameter("times", n)
+		(q[1] as ShaderMaterial).set_shader_parameter("support", 0.0)
+
+
+## Muda o uniforme e as bandeiras de mão e guarda-corpo na troca de
+## adversário. Os materiais das bandeiras duram apenas a cena atual.
+static func football_stands(g: TeamSport) -> void:
+	if _persons.is_empty() or publico <= 0.0:
+		return
+	var codes := nations(g)
+	if codes.size() != 2:
+		return
+	_dress(codes)
+	var visitor := flag_tex(codes[1])
+	for material: Material in g.get_meta("visitor_flags", []):
+		if material is StandardMaterial3D:
+			material.albedo_texture = visitor
+		elif material is ShaderMaterial:
+			material.set_shader_parameter("tex", visitor)
+
+
+static func _visitor_flag(parent: Node, material: Material) -> void:
+	var scene := Grass._scene(parent)
+	if scene is TeamSport and scene.kind == "futebol" and scene.pitch == "campo":
+		if not scene.has_meta("visitor_flags"):
+			scene.set_meta("visitor_flags", [])
+		var flags_: Array = scene.get_meta("visitor_flags")
+		flags_.append(material)
+
+
+## Atualiza os oito materiais somente na mudança de lance.
+static func crowd_support(value: float) -> void:
+	for q: Array in _persons:
+		(q[1] as ShaderMaterial).set_shader_parameter("support", value)
 
 
 ## Roupa de praia na torcida e em volta: bermuda, regata, biquíni e pé no chão. O céu de cada prova desliga.
@@ -695,7 +731,10 @@ static func _flush_drapes(parent: Node3D, codes: Array) -> void:
 		q.size = Vector2(list[i][1], float(list[i][1]) * 0.6)
 		mi.mesh = q
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = flag_tex(codes[(i * 5 + int(absf((list[i][0] as Transform3D).origin.x))) % mini(codes.size(), 4)])
+		var index := (i * 5 + int(absf((list[i][0] as Transform3D).origin.x))) % mini(codes.size(), 4)
+		m.albedo_texture = flag_tex(codes[index])
+		if index == 1:
+			_visitor_flag(parent, m)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.roughness = 0.95
 		m.albedo_color = Color(0.8, 0.8, 0.8)
@@ -810,6 +849,8 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 			var m := ShaderMaterial.new()
 			m.shader = load("res://assets/shaders/bandeirinha.gdshader")
 			m.set_shader_parameter("tex", flag_tex(codes[c]))
+			if c == 1:
+				_visitor_flag(parent, m)
 			mi.material_override = m
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(mi)

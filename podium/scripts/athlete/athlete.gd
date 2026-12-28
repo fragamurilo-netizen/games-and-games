@@ -2528,6 +2528,8 @@ func _face(target: Variant) -> void:
 	_exert(dt)
 	var near := 0.0 if portrait_look != null else _cam_dist()
 	if near > 26.0 and not _face_on:
+		face.distant(dt + _face_owed)
+		_face_owed = 0.0
 		return
 	_face_owed += dt
 	_face_n += 1

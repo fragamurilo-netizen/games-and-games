@@ -51,6 +51,7 @@ func _run(id: String, a: Dictionary) -> void:
 	var dono: Mover = null
 	var dono_t := 0.0
 	var toques: Array[float] = []
+	var field_stats := s.kind == "futebol"
 	var passes := 0
 	var certos := 0
 	var atras := 0
@@ -103,6 +104,20 @@ func _run(id: String, a: Dictionary) -> void:
 			break
 		tm_ant = s.tm
 		placar = s.pts.duplicate()
+		# O futebol já registra o lançamento e a recepção. Inclui passes
+		# para fora e evita que um desarme ou uma bola escapada virem passe.
+		if field_stats:
+			var sent := _total(s, "passes")
+			var received := _total(s, "completos")
+			if sent > passes:
+				passou = true
+				solto_p = dono.p if dono != null else s.bp
+			if received > certos:
+				posse_p += received - certos
+				if s.own != null and (s.bp.z - solto_p.z) * s.dz(s.own.data.s) < 0.5:
+					atras += 1
+			passes = sent
+			certos = received
 		if not s.shot.is_empty() and not shot_ant:
 			chutes += 1
 			chutou = true
@@ -142,6 +157,7 @@ func _run(id: String, a: Dictionary) -> void:
 			parado += dt
 			dono = null
 			ultimo_solto = null
+			passou = false
 			if posse_s >= 0:
 				posses.append(posse_t)
 				seq.append(posse_p)
@@ -159,7 +175,7 @@ func _run(id: String, a: Dictionary) -> void:
 			vivo += dt
 			if s.own != null:
 				if s.own != dono:
-					if dono == null and ultimo_solto != null and ultimo_solto != s.own:
+					if not field_stats and dono == null and ultimo_solto != null and ultimo_solto != s.own:
 						passes += 1
 						if ultimo_solto.data["s"] == s.own.data["s"]:
 							certos += 1
@@ -170,8 +186,6 @@ func _run(id: String, a: Dictionary) -> void:
 					dono_t = 0.0
 				dono_t += dt
 				fase[s.tat.modo] = float(fase[s.tat.modo]) + dt
-				fase_ant = s.tat.modo
-				passou = not s.pend.is_empty()
 				if int(s.own.data["s"]) != posse_s:
 					if posse_s >= 0:
 						posses.append(posse_t)
@@ -186,7 +200,11 @@ func _run(id: String, a: Dictionary) -> void:
 					posse_s = int(s.own.data["s"])
 					posse_t = 0.0
 					posse_p = 0
+				fase_ant = s.tat.modo
+				passou = false
 			elif dono != null:
+				if not field_stats:
+					passou = s.rcv != null
 				toques.append(dono_t)
 				ultimo_solto = dono if s.shot.is_empty() else null
 				solto_p = dono.p
@@ -231,6 +249,7 @@ func _run(id: String, a: Dictionary) -> void:
 	var mv := maxf(vivo / 60.0, 0.01)
 	var tv := maxf(float(vel[0] + vel[1] + vel[2] + vel[3] + vel[4]), 1.0)
 	print("== %s (%s)  placar %d a %d  %.0f s, bola em jogo %.0f%%, finalizações %d" % [id, nome, placar[0], placar[1], tt, 100.0 * vivo / maxf(vivo + parado, 0.1), chutes])
+	print("   passes completos %d de %d" % [certos, passes])
 	_linha("passes por minuto", passes / mv, R["passes"])
 	_linha("passe certo %", 100.0 * certos / maxf(passes, 1), R["certo"])
 	_linha("passe de lado ou para trás %", 100.0 * atras / maxf(certos, 1), R["tras"])
@@ -257,6 +276,12 @@ func _run(id: String, a: Dictionary) -> void:
 	s.queue_free()
 	Sfx.stop_loops()
 	await get_tree().process_frame
+
+
+func _total(s: TeamSport, key: String) -> int:
+	if not s.stats.has(key):
+		return 0
+	return int(s.stats[key][0]) + int(s.stats[key][1])
 
 
 func _media(v: Array) -> float:

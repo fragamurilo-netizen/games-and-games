@@ -62,6 +62,7 @@ func _ready() -> void:
 	check(a.face._drive == 0.0 and a.face._contact == 0.0, "corte sem impacto falso")
 	_water(a)
 	_speech(a)
+	_distance(a)
 	_gaze(a)
 	_replay(world, cam, a)
 	check(randi() == expected, "sorteio global")
@@ -114,6 +115,23 @@ func _speech(a: Athlete) -> void:
 		if elapsed > 0.0:
 			check(absf(time - elapsed) <= 1.0 / 30.0 + 0.0001, "ritmo em %d quadros/s" % fps)
 		elapsed = time
+
+
+func _distance(a: Athlete) -> void:
+	var face := FaceRig.new(22)
+	face.feel("frustrado", 0.8, 0.5)
+	face.say("Passa!")
+	face.distant(0.2)
+	check(face.reacting() and face.talking(), "perdeu reação ou fala em plano aberto")
+	var mark := face._reaction_age
+	face.distant(0.0)
+	check(mark == face._reaction_age, "idade da reação em pausa")
+	for i in 90:
+		face.distant(DT)
+	check(not face.talking() and not face.reacting() and face._feel_w == 0.0, "reação ou fala congelada pela distância")
+	face.val[FaceRig.PISCAR_D] = 1.0
+	face.step(a, DT, null)
+	check(face._contact == 0.0 and face.val[FaceRig.PISCAR_D] < 0.2, "corte reaproveitou impacto ou piscada antiga")
 
 
 func _gaze(a: Athlete) -> void:

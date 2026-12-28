@@ -160,6 +160,8 @@ static func muscle_load(key: String) -> Vector4:
 		"volei_praia": return Vector4(0.019, 0.018, 0.030, 0.002)
 		"volei", "basquete", "basquete3": return Vector4(0.006, 0.011, 0.022, 0.003)
 		"futebol", "hoquei", "skate": return Vector4(0.011, 0.017, 0.022, -0.009)
+		"esqui": return Vector4(0.012, 0.026, 0.010, 0.004)
+		"snowboard": return Vector4(0.011, 0.017, 0.008, 0.0)
 		"taekwondo", "esgrima": return Vector4(0.005, 0.017, 0.016, 0.006)
 		"judo", "luta", "rugby": return Vector4(0.013, 0.012, 0.008, 0.034)
 		"boxe", "handebol", "beisebol", "softbol", "cricket": return Vector4(0.002, 0.001, 0.010, 0.025)
@@ -364,9 +366,28 @@ static func calibrate(spec: Dictionary, key: String, event_id: String) -> void:
 	var volume := tanh(delta / maxf(1.5, width))
 	# Ajuste contínuo na superfície. A massa, os pivôs e o alcance foram
 	# decididos antes, inclusive nas categorias que exigem pesagem.
-	var c: Dictionary = spec.porte.contornos
-	c.braco = clampf(c.braco + 0.022 * volume,-0.083,0.093)
-	c.deltoide = clampf(c.deltoide + 0.014 * volume,-0.062,0.089)
-	c.dorso = clampf(c.dorso + 0.012 * volume,-0.051,0.080)
-	c.posterior_coxa = clampf(c.posterior_coxa + 0.019 * volume,-0.077,0.088)
-	c.soleo = clampf(c.soleo + 0.013 * volume,-0.071,0.072)
+	_adjust(spec.porte.contornos, Vector4(0.022, 0.012, 0.019, 0.013) * volume, 0.014 * volume)
+
+
+## Contorno extra do braço, dorso, posterior de coxa e sóleo. Só para
+## a criação dos colegas. A mudança tática de posição não troca o corpo.
+static func role_contours(spec: Dictionary, sport: String, role: String) -> void:
+	if sport not in ["futebol", "futsal", "areia"] or spec.has("corpo_modelo"):
+		return
+	var profile := Vector4.ZERO
+	match role:
+		"goleiro": profile = Vector4(0.032, 0.027, 0.012, 0.004)
+		"defensor": profile = Vector4(0.016, 0.018, 0.008, 0.003)
+		"atacante": profile = Vector4(0.005, 0.003, 0.016, 0.006)
+		"lateral": profile = Vector4(-0.010, -0.011, 0.003, 0.008)
+		"meio": profile = Vector4(-0.008, -0.009, -0.007, -0.004)
+		_: return
+	_adjust(spec.porte.contornos, profile, 0.46 * (profile.x + profile.y))
+
+
+static func _adjust(c: Dictionary, delta: Vector4, shoulder: float) -> void:
+	c.braco = clampf(c.braco + delta.x, -0.083, 0.093)
+	c.deltoide = clampf(c.deltoide + shoulder, -0.062, 0.089)
+	c.dorso = clampf(c.dorso + delta.y, -0.051, 0.080)
+	c.posterior_coxa = clampf(c.posterior_coxa + delta.z, -0.077, 0.088)
+	c.soleo = clampf(c.soleo + delta.w, -0.071, 0.072)

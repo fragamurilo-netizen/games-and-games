@@ -16,6 +16,12 @@ func _check(ok: bool, summary: String) -> void:
 
 func _ready() -> void:
 	var ids := ["ski_m","ski_f","snow_m","snow_f"]
+	for discipline: String in Line.ALPINE:
+		for sex: String in ["m", "f"]:
+			ids.append("ski_" + discipline + "_" + sex)
+		for duration in 4:
+			_course(false, duration, discipline)
+		_physics(Line.new(false, 1, 883, discipline))
 	for id: String in ids:
 		var ev := Roster.event(id)
 		_check(ev.get("script") == "winter" and ev.get("menor",false), "catálogo " + id)
@@ -36,10 +42,12 @@ func _spawn(path: Line, offset := 0.0) -> Rider:
 	return u
 
 
-func _course(board: bool, duration: int) -> void:
-	var path := Line.new(board,duration,624)
-	var repeated := Line.new(board,duration,624)
-	var name := ("Snowboard" if board else "Esqui") + " %d" % duration
+func _course(board: bool, duration: int, discipline := "slalom") -> void:
+	var path := Line.new(board,duration,624,discipline)
+	var repeated := Line.new(board,duration,624,discipline)
+	var name := path.discipline + " %d" % duration
+	var two := duration == 3 and path.discipline not in ["descida", "super_g"]
+	_check(path.runs == (2 if two else 1), name + " quantidade de descidas")
 	_check(path.gates == repeated.gates and path.finish == repeated.finish,name + " mesmo traçado para revanche")
 	var prev := 0.0
 	var inside := true
@@ -63,9 +71,11 @@ func _course(board: bool, duration: int) -> void:
 		elapsed += 1.0/60.0
 	_check(u.done >= 0.0 and absf(u.done - elapsed - u.misses*Line.PENALTY) < 1.0/59.0,name + " placar e penalidades")
 	_check(u.next == path.gates.size() and u.splits.size() == u.next,name + " todas as passagens em ordem")
-	_check(u.misses < 3 and u.incidents == 0 and extrema < 0.42,name + " IA alcança as portas sem saltos de posição")
+	_check(u.misses < 3 and u.incidents == 0 and extrema < (0.77 if path.panels else 0.42), name + " IA alcança as portas sem saltos de posição, %d erros, passo máximo %.2f m" % [u.misses, extrema])
 	_check(Save.valid_mark({"valor":u.done, "txt":Sport.fmt_time(u.done)}),name + " marca aceita pelo histórico")
 	var result := u.done
+	if path.panels:
+		print("DESCIDA ", name, "  %.1f s  %.1f km/h  %d perdidas" % [u.done, u.peak * 3.6, u.misses])
 	u.advance(6.0,0,false,false)
 	_check(u.speed == 0.0 and u.done == result,name + " imobilização após chegada sem alterar tempo")
 
@@ -97,6 +107,10 @@ func _physics(path: Line) -> void:
 	outside.x = path.gates[0].y - signf(path.gates[0].y)*(path.gates[0].z+0.1)
 	outside.advance(0.06,0,false,false)
 	_check(outside.misses == 1 and outside.next == 1 and outside.splits[0] >= Line.PENALTY,"perda de porta vale uma única punição")
+	outside.s = path.finish - 0.01
+	outside.next = path.gates.size()
+	outside.advance(0.5, 0.0, false, false)
+	_check(outside.since_finish() > 0.48 and outside.since_finish() <= 0.5, "punição não atrasa a comemoração")
 	var crash := _spawn(path)
 	crash.x = path.limit-0.02
 	crash.vx = 5.6

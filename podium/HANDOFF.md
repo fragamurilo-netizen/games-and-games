@@ -1,8 +1,16 @@
 # Podium: passagem de trabalho
 
-Atualizado em 28/12/2026. Versão **2.1.0**, que junta a 1.8.1 (PR 290) e a 2.0 (PR 314). **160 provas de 53 esportes**, masculino e feminino.
+Atualizado em 28/12/2026. Versão **2.2.0**, com **166 provas de 53 esportes**.
 
-> **Vai continuar o jogo?** Comece por [o que vem agora](docs/proximos-passos.md): gramados e sombras, pele e tatuagens, luz, esportes de inverno e transmissão, com o que já existe e o que falta em cada um.
+### Podium 2.2
+
+Comece pelo [relatório da versão](docs/podium-2.2.md). Ele reúne a auditoria, as medições de campo e as limitações. As notas da 2.1 abaixo descrevem a base anterior.
+
+- No futebol de campo, `Tatica.start_match` inicia a memória de cada comissão. `Tatica.zera` reinicia só a posse. Para medir o portador e a reação da arquibancada, veja [IA e torcida](docs/ia-e-torcida.md).
+- A trajetória continua em `TeamSport`. `FootballBlock` testa o caminho percorrido contra o corpo móvel. A leitura após desvio preserva o tempo de uma defesa já iniciada. A arrancada do receptor considera também o espaço à frente.
+- O giro livre e o pé de apoio usam `Mover` e `Apoios`. Há [ensaios de giro, rosto e proporções](docs/movimento-atletas.md). A pose de cada esporte continua no sistema existente.
+- Slalom gigante, super-G e descida livre usam o mesmo traçado procedural em `winter_line.gd`. O perfil de neve e as balizas precisam ser atualizados juntos na segunda descida.
+- Para repetir a medição de 600 quadros, use [o diagnóstico de imagem](docs/diagnostico-imagem.md). Meça o jogo nativo antes de testar reconstrução. F3 mostra o custo durante a partida.
 
 ### Podium 2.1
 

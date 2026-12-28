@@ -902,7 +902,7 @@ func _process(dt: float) -> void:
 	if _grade_profile != Gfx.profile or _grade_calm != Hud.calm:
 		_grade_profile = Gfx.profile
 		_grade_calm = Hud.calm
-		(grade.material as ShaderMaterial).set_shader_parameter("look", _grade_profile)
+		Gfx.update_grade(grade.material as ShaderMaterial)
 		(grade.material as ShaderMaterial).set_shader_parameter("grao", 0.0 if _grade_calm else 1.0)
 	grade.visible = Gfx.profile != 3 and Gfx.at(Gfx.ALTA) and state in ["prova","resultado","cerimonia","atletas"] and not get_viewport().disable_3d
 	notice_t = maxf(0.0, notice_t - dt)
@@ -1624,11 +1624,16 @@ const OPTS := [
 	["Reflexos", "reflexo", "l", Gfx.MIRRORS, "Imagem", "Reflexo dos atletas e do lugar no piso polido, nas poças e na água. Vale a partir da próxima prova."],
 	["Névoa com luz", "ar", "l", Gfx.AIRS, "Imagem", "Feixes dos refletores no ginásio e bruma iluminada ao ar livre. Vale a partir da próxima prova."],
 	["Desfoque de movimento", "borrao", "l", Borrao.NAMES, "Imagem", "O que corre na tela deixa rastro, como numa câmera de TV. Suave imita a transmissão de esporte; Cinema alonga o rastro. Funciona a partir da qualidade Alta."],
-	["Estabilidade 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "No Forward+, TAA suaviza o movimento e FSR 2 economiza GPU. Superamostragem combina TAA com até quatro vezes os pixels. Acima de 4K usa a resolução da tela."],
+	["Estabilidade 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "No Forward+, TAA e FSR 2 suavizam bordas em movimento. O FSR ajustável aceita escala de 50% a 100%. Superamostragem quadruplica os pixels no máximo."],
+	["Escala 3D", "escala_3d", "l", Gfx.SCALE_NAMES, "Imagem", "Reduza para aliviar a GPU sem alterar o placar. Com resolução automática, define o teto. FSR 2 Qualidade, Equilibrado e Superamostragem usam escalas próprias."],
+	["Antisserrilhado MSAA", "msaa", "l", Gfx.SAMPLE_NAMES, "Imagem", "Suaviza contornos e recortes dos cabelos. 4× e 8× exigem mais memória de vídeo. Funciona com Estabilidade 3D em Por qualidade."],
+	["Filtro de texturas", "anisotropia", "l", Gfx.FILTER_NAMES, "Imagem", "Mantém o detalhe de pisos vistos de lado. Níveis altos usam mais banda da GPU."],
+	["Distância de detalhe", "detalhe_3d", "l", Gfx.DETAIL_NAMES, "Imagem", "Define até onde manter malhas detalhadas do público e dos equipamentos. Longe exige mais da GPU."],
 	["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"], "Imagem", "Desenha a cena um pouco menor quando a placa de vídeo não dá conta da meta. Menus e placar continuam nítidos."],
 	["Limite de quadros", "limite", "l", ["Sem limite", "30", "60", "90", "120", "144", "240"], "Imagem", "Quadros por segundo no máximo. Limitar deixa o computador mais frio e silencioso."],
 	["Sincronia vertical", "sinc", "l", ["Livre, sem rasgar", "Presa à tela", "Desligada"], "Imagem", "Livre desenha quantos quadros a placa der e mostra sempre o mais novo, sem rasgar a imagem. Presa à tela segue os hertz do monitor e gasta menos energia."],
 	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],
+	["Tamanho da janela", "janela_px", "l", Gfx.WINDOW_NAMES, "Imagem", "Em janela, ajusta o tamanho ao espaço do monitor. Livre permite arrastar as bordas. Tela cheia mantém a resolução do monitor."],
 	["Chamadas da arena", "arena", "b", [], "Som", "Acrescenta avisos do sistema de som local nas pausas da narração."],
 	["Volume dos efeitos", "fx", "v", [], "Som", "Bola, apito, passos e batidas."],
 	["Volume da música", "music", "v", [], "Som", "Tema dos menus, cerimônia e provas com música."],
@@ -1637,7 +1642,7 @@ const OPTS := [
 ## O que se decide antes de entrar em cena: aparece na montagem da partida (TelasPartida), nunca na pausa. Mesmo formato de OPTS.
 const PARTIDA := [
 	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos."],
-	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa", "Regulamentar"], "Jogo", "Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas raquetes. Na neve, soma duas descidas. Nas demais provas usa a duração longa."],
+	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa", "Regulamentar"], "Jogo", "Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas raquetes. Na neve, soma duas descidas, exceto no super-G e na descida livre. Nas demais provas usa a duração longa."],
 	["Caminho da competição", "percurso", "l", ["Completo", "Só as últimas fases"], "Jogo", "Completo começa na primeira fase, como no programa oficial: séries, repescagem, grupos, oitavas, quartas, semifinal e final. Dá para simular uma série."],
 	["Regras de qual edição", "edicao", "l", ["Jogos Mundiais 2028", "Paris 2024", "Tóquio 2020", "Rio 2016", "Londres 2012", "Pequim 2008"], "Jogo", "Muda grupos, chaves, repescagem e pontuação. Em 2028 o badminton vai a 15 e o futebol feminino tem 16 seleções; em 2024 o judô não tem yuko; em 2008 a primeira largada queimada adverte todos. A carreira usa sempre 2028."],
 	["Clima em campo", "clima", "l", FieldWeather.OPTIONS, "Jogo", "Futebol, rúgbi, flag, hóquei e lacrosse. No futebol, muda também a aderência e o quique."],
@@ -1720,8 +1725,21 @@ func _opt(o: Array, d: int) -> void:
 
 static func opt_text(o: Array) -> String:
 	var v: Variant = Save.opt(o[1])
+	match o[1]:
+		"janela_px":
+			if bool(Save.opt("full")):
+				return "Tela cheia"
+		"msaa":
+			if Gfx.reconstruction != 0:
+				return "Suspenso pelo TAA" if Gfx.reconstruction in [1, Gfx.SUPERSAMPLE] else "Suspenso pelo FSR 2"
+		"escala_3d":
+			if Gfx.reconstruction in [2, 3, Gfx.SUPERSAMPLE]:
+				return "Até %d%%" % roundi(100.0 * Gfx.max_scale())
+		"reconstrucao":
+			if int(v) != 0 and RenderingServer.get_current_rendering_method() != "forward_plus":
+				return "Requer Forward+"
 	match o[2]:
-		"l": return o[3][int(v)]
+		"l": return o[3][clampi(int(v), 0, o[3].size() - 1)]
 		"b": return "Sim" if v else "Não"
 	return "%d%%" % int(round(float(v) * 100))
 

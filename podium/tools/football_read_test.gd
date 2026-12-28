@@ -113,6 +113,16 @@ func _lead(s: TeamSport, side: int) -> void:
 	var ahead := Read.pass_target(s, passer, receiver, 0.0, true)
 	_check(feet.is_equal_approx(receiver.p), s.pitch + " · passe nos pés")
 	_check((ahead - feet).dot(out) > 1.0, s.pitch + " · enfiada no espaço")
+	if s.pitch == "campo" and side == 0:
+		s.rcv = receiver
+		s.bv = out * 15.0
+		receiver.data.run = 1.4
+		s.receive_at = receiver.p + out * 4.0
+		_check(is_equal_approx(s._vai_buscar(receiver), float(s.C.sprint)), "enfiada reta preserva o pique")
+		s.receive_at = receiver.p
+		_check(s._vai_buscar(receiver) < float(s.C.sprint), "desacelera ao alcançar o alvo livre")
+		s.rcv = null
+		receiver.data.erase("run")
 	receiver.p.x = s.HW - 1.1
 	receiver.v = Vector3.RIGHT * 6.0
 	receiver.go(receiver.p + Vector3.RIGHT * 4.0)

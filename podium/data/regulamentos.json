@@ -436,6 +436,8 @@
   }
  },
  "cotas": {
+  "esqui": 1,
+  "snowboard": 1,
   "velocidade": 3,
   "velocidade_curva": 3,
   "barreiras": 3,

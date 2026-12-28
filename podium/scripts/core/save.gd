@@ -7,6 +7,7 @@ static var dry := false            # testes não gravam o progresso
 static var d := {"opcoes": {"dif": 1, "quality": 2, "fps": 3, "ajuste": 0, "placa": "", "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "curva": 1, "invert": false, "icons": 0,
 	"dur": 1, "percurso": 0, "edicao": 0, "disputa": 0, "rival_livre": "ARG", "cam": 0, "tremor": 1.0, "ritmo": 1.0, "ajuda": 1, "aux_pos": 0, "aux_dir": 0, "aux_exec": 0, "aux_tempo": 0, "aux_eq": 0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false,
 	"reconstrucao": 0, "perfil_cor": 0, "clima": 0, "gramado": 0, "estavel": false, "fov_pov": 1, "bola_visivel": false, "dicas": 1, "quadro": 0, "placas": 0.92, "calmo": false,
+	"escala_3d": 0, "msaa": 0, "anisotropia": 0, "detalhe_3d": 0, "janela_px": 0,
 	"sombra": 0, "luz": 0, "reflexo": 0, "ar": 0, "sinc": 0, "limite": 6, "imped": true, "vantagem": true, "cartoes": 1, "hora": 0, "piso_tenis": 0, "publico": 1, "alvo_passe": true, "radar": true, "tv_dist": 1, "tv_alt": 1,
 	"replay": 0, "rastro": false, "cortes": true, "festa": 0, "arena": true, "locutor": 0.8,
 	"borrao": 1}, "controles": {}, "recordes": {}, "marcas": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}, "vida": {}, "uniformes": {}, "escala": {}}
@@ -83,7 +84,7 @@ static func opt(k: String) -> Variant:
 
 
 static func apply() -> void:
-	Gfx.apply(int(opt("quality")), Gfx.FPS[clampi(int(opt("fps")), 0, Gfx.FPS.size() - 1)],int(opt("reconstrucao")))
+	Gfx.configure(d["opcoes"])
 	TvCam.perto_k = [0.84, 1.0, 1.22][clampi(int(opt("tv_dist")), 0, 2)]
 	TvCam.alto_k = [0.76, 1.0, 1.30][clampi(int(opt("tv_alt")), 0, 2)]
 	Stage.publico = [1.14, 1.0, 0.5, 0.0][clampi(int(opt("publico")), 0, 3)]
@@ -102,7 +103,6 @@ static func apply() -> void:
 	Ctl.toggle = bool(opt("alterna"))
 	Ctl.auto_run = bool(opt("corre"))
 	TvCam.mode = clampi(int(opt("cam")), 0, TvCam.MODES.size() - 1)
-	Gfx.shadows = clampi(int(opt("sombra")), 0, Gfx.SHADOWS.size() - 1)
 	Gfx.bounce = clampi(int(opt("luz")), 0, Gfx.LIGHTS.size() - 1)
 	Gfx.mirror = clampi(int(opt("reflexo")), 0, Gfx.MIRRORS.size() - 1)
 	Gfx.air = clampi(int(opt("ar")), 0, Gfx.AIRS.size() - 1)
@@ -129,6 +129,7 @@ static func apply() -> void:
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(opt("full")) else DisplayServer.WINDOW_MODE_WINDOWED
 		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != bool(opt("full")):
 			DisplayServer.window_set_mode(want)
+		Gfx.set_window(int(opt("janela_px")), bool(opt("full")))
 
 
 ## Algumas provas ordenam desclassificados com um valor alto de desempate.

@@ -218,6 +218,31 @@ func section_shapes() -> void:
 	check(changed.futebol.z > changed.natacao.z, "relevo de panturrilha")
 
 
+## A posição dá forma ao uniforme sem alterar massa, técnica ou alcance.
+func roles() -> void:
+	for id: String in ["fut_m", "fut_f"]:
+		var p := Roster.person(Roster.event(id), "BRA", 71)
+		var roster := Roster.mates(p, 10, "equipe")
+		check(roster == Roster.mates(p, 10, "equipe"), id + " elenco por posição instável")
+		var source: Dictionary = p.spec
+		var keeper := source.duplicate(true)
+		var mid := source.duplicate(true)
+		Person.Physique.role_contours(keeper, "futebol", "goleiro")
+		Person.Physique.role_contours(mid, "futebol", "meio")
+		check(keeper.porte.contornos.dorso > mid.porte.contornos.dorso, id + " perfis de tronco")
+		check(Person.Physique.fitness(keeper) == Person.Physique.fitness(mid), id + " força da malha")
+		var female := id.ends_with("_f")
+		check(Person.Physique.weight_kg(keeper, female) == Person.Physique.weight_kg(mid, female), id + " massa da malha")
+		var k := AthleteBody._shape(keeper)
+		var m := AthleteBody._shape(mid)
+		check(k[1] == m[1] and k[2] == m[2], id + " juntas por posição")
+		check(k[0] != m[0], id + " contornos da malha por posição")
+		Person.Physique.corpo_modelo(keeper, "compacto")
+		var saved := keeper.duplicate(true)
+		Person.Physique.role_contours(keeper, "futebol", "atacante")
+		check(keeper == saved, id + " posição alterou edição")
+
+
 func winter_stature() -> void:
 	for id: String in ["ski_m", "ski_f", "snow_m", "snow_f"]:
 		var ev := Roster.event(id)
@@ -239,6 +264,7 @@ func winter_stature() -> void:
 func _ready() -> void:
 	AthleteBody.warm_up()
 	section_shapes()
+	roles()
 	winter_stature()
 	if "--contornos" in OS.get_cmdline_user_args():
 		print("Contornos e estaturas de inverno, %d falhas" % bad)

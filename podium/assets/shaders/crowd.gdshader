@@ -17,6 +17,9 @@ uniform sampler2D poses : filter_nearest, repeat_disable;
 uniform vec3 pal[12] : source_color;
 uniform vec3 time_cor[8] : source_color;
 uniform int times = 0;
+// Sinal positivo para a torcida da casa, negativo para a visitante.
+// Módulo 1 no gol e 0,55 na defesa. Zero mantém o lance neutro.
+uniform float support = 0.0;
 uniform float torcida = 0.55;
 uniform float verao = 0.0;            // 1 na praia: bermuda, pé no chão, regata e gente sem camisa
 varying flat vec3 sa;
@@ -51,6 +54,13 @@ void vertex() {
 	role = en0 > 2.5 ? 3.0 : (en0 > 1.5 ? 2.0 : 0.0);
 	vec3 orig = MODEL_MATRIX[3].xyz;
 	bool fanatic = en < 0.98;
+	// A camisa e a reação usam o mesmo setor e a mesma variação por pessoa.
+	int team = -1;
+	if (times > 0 && fanatic && rnd(INSTANCE_CUSTOM.x * 5.5 + INSTANCE_CUSTOM.w * 2.1) < torcida) {
+		float block = rnd(dot(floor(orig.xz / 9.0), vec2(1.37, 5.11)));
+		team = int(fract(block + rnd(INSTANCE_CUSTOM.w * 3.3) * 0.3) * float(times + 1));
+		if (team >= times) { team = 0; }
+	}
 	penumbra = salao(orig);
 	bool foot = INSTANCE_CUSTOM.y < 0.0; // de pé na beira da estrada
 	float tm = TIME;
@@ -60,12 +70,23 @@ void vertex() {
 	float t = crowd_event.y - lag;
 	float surge = smoothstep(0.0, 0.21, t) * (1.0 - smoothstep(0.54, 1.55, t)) * crowd_event.w;
 	float base = crowd_hype * (1.0 - crowd_event.w * (1.0 - smoothstep(0.0, 0.75, t)));
+	float gaze_weight = surge;
+	float dejected = 0.0;
+	if (support != 0.0 && team >= 0) {
+		float alignment = team == 0 ? support : -support;
+		// A arquibancada rival se inclina e cala. A que fez o gol
+		// levanta em blocos, mesmo sendo a menor torcida do estádio.
+		float response = smoothstep(0.0, 0.20, t) * (1.0 - smoothstep(0.85, 1.82, t));
+		dejected = max(0.0, -alignment) * response;
+		base *= 1.0 - dejected;
+		surge = alignment < 0.0 ? surge * 0.16 : max(surge, response * alignment);
+	}
 	float clap = smoothstep(0.0, 0.18, max(base, surge) * 1.15 - 0.12 - en * 0.74);
 	float up = smoothstep(0.0, 0.16, max(base * 0.91, surge * 1.21) - 0.42 - en * 0.79);
 	// ola: quando a festa é grande, uma onda de gente levantando corre pela arquibancada
 	float ola = smoothstep(0.55, 0.95, sin(dot(orig.xz, vec2(0.11, 0.07)) - tm * 2.3)) * smoothstep(0.5, 0.72, base);
 	if (fanatic) { up = max(up, ola); } else { up = 0.0; clap = 0.0; }
-	float w1 = smoothstep(0.62, 0.72, cyc) * (1.0 - clap);
+	float w1 = max(smoothstep(0.62, 0.72, cyc), dejected) * (1.0 - clap);
 	float beat = 0.5 + 0.5 * sin(tm * (13.0 + 4.0 * en) + ph);
 	float section = dot(floor(orig.xz / 7.0), vec2(1.5, 0.65));
 	beat = mix(beat, 0.5 + 0.5 * sin(tm * 14.0 + section + ph * 0.12), surge * 0.9);
@@ -91,12 +112,16 @@ void vertex() {
 	if (neck > 0.0) {
 		vec2 target = crowd_event.xz - orig.xz;
 		float gaze = dot(MODEL_MATRIX[0].xz, target) / max(1.0, length(target));
-		float yaw = neck * (clamp(gaze, -0.84, 0.84) * surge * 0.74 + sin(tm * 0.86 + ph * 4.3) * 0.085);
+		float yaw = neck * (clamp(gaze, -0.84, 0.84) * gaze_weight * 0.74 + sin(tm * 0.86 + ph * 4.3) * 0.085);
 		mat2 turn = mat2(vec2(cos(yaw), -sin(yaw)), vec2(sin(yaw), cos(yaw)));
 		p.xz += turn * rp.xz - rp.xz;
 		nn.xz = turn * nn.xz;
 	}
-	p.z += smoothstep(0.18, 0.90, h) * surge * (1.0 - up) * (0.023 + 0.056 * en);
+	if (fanatic) {
+		float torso = smoothstep(0.18, 0.90, h);
+		p.z += torso * (surge * (1.0 - up) * (0.023 + 0.056 * en) + dejected * 0.045);
+		p.y -= dejected * torso * (0.018 + 0.039 * en);
+	}
 	p.y += up * abs(sin(tm * (5.0 + 2.0 * en) + ph)) * 0.15 * step(0.4, fract(en * 7.3));
 	p.x += (sin(tm * (0.7 + en) + ph) * 0.022 + up * sin(tm * 2.6 + ph) * 0.04) * h;
 	p.z += sin(tm * (0.5 + en) + ph * 1.7) * 0.012 * h;
@@ -139,12 +164,9 @@ void vertex() {
 	// camisa: cores do país (em blocos de uns 9 m, com mistura nas bordas) ou roupa comum
 	sa = roupa(cu.x, cu.w);
 	sb = roupa(cu.w + 0.31, cu.y);
-	if (times > 0 && fanatic && rnd(cu.x * 5.5 + cu.w * 2.1) < torcida) {
-		float blk = rnd(dot(floor(orig.xz / 9.0), vec2(1.37, 5.11)));
-		int t = int(fract(blk + rnd(cu.w * 3.3) * 0.3) * float(times + 1));
-		if (t >= times) { t = 0; }
-		sa = time_cor[t * 2];
-		sb = time_cor[t * 2 + 1];
+	if (team >= 0) {
+		sa = time_cor[team * 2];
+		sb = time_cor[team * 2 + 1];
 		// tecido tingido de verdade, cada camisa com o seu tanto de lavagens
 		float lav = 0.70 + 0.25 * rnd(cu.w * 41.0);
 		sa = mix(vec3(dot(sa, vec3(0.3, 0.6, 0.1))), sa, lav) * (0.72 + 0.2 * lav);

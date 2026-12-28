@@ -99,6 +99,7 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoe
 		q["forca"] = p.get("forca_base", p["forca"])
 		if i < funcoes.size():
 			q["funcao"] = funcoes[i]
+			Person.Physique.role_contours(q["spec"], mod, str(funcoes[i]))
 		Atributos.prepara(q, ev, int(p["semente"]))
 		q["forca"] = p["forca"]          # a força do time é uma só; quem difere são os atributos
 		q["num"] = 2 + i * 3 + rng.randi() % 3

@@ -1542,13 +1542,15 @@ func _sobe(m: Mover, dunk: bool, uma: bool, em := -1.0, desvio := Vector3.ZERO) 
 	return tt
 
 
-func aim_at(from: Vector3, g: Vector3, p: float, bias: float) -> Vector3:
+func aim_at(from: Vector3, g: Vector3, p: float, bias: float, flight_ratio := 1.0) -> Vector3:
 	var dir := (g - from) * Vector3(1, 0, 1)
 	dir = dir.normalized() if dir.length() > 0.05 else Vector3(0, 0, signf(g.z))
 	# Perto e de frente, a tabela resgata mais bolas com o giro para trás.
 	# Calibração do desvio em 34.800 tentativas com o mesmo voo e contatos.
 	var bank := (1.0 - smoothstep(3.5, 5.5, (g + Vector3.UP * from.y).distance_to(from))) * smoothstep(0.65, 0.98, absf(dir.z))
-	var sg := _sigma(p) * lerpf(0.925, 1.11, bank)
+	# A curva de precisão foi medida para o tempo de voo normal.
+	# O mesmo erro horizontal na soltura cresce com o tempo no ar.
+	var sg := _sigma(p) * lerpf(0.925, 1.11, bank) * flight_ratio
 	return g + Vector3.UP * RIM + dir * (rng.randfn(0, sg) + bias) + dir.cross(Vector3.UP) * rng.randfn(0, sg * 0.55)
 
 
@@ -1562,11 +1564,11 @@ func _dunk_target(g: Vector3, p: float) -> Vector3:
 	return center + Vector3(rng.randfn(0, sigma), 0, rng.randfn(0, sigma))
 
 
-func _launch(m: Mover, p: float, T: float, dunk := false, bias := 0.0) -> void:
+func _launch(m: Mover, p: float, T: float, dunk := false, bias := 0.0, flight_ratio := 1.0) -> void:
 	var s: int = m.data["s"]
 	var n := _worth(m)
 	var g := goal_of(s)
-	var to := _dunk_target(g, p) if dunk else aim_at(bp, g, p, bias)
+	var to := _dunk_target(g, p) if dunk else aim_at(bp, g, p, bias, flight_ratio)
 	bv = _launch_v(bp, to, T)
 	if dunk:
 		bspin *= 0.24
