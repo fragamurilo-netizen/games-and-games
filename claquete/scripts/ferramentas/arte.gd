@@ -163,6 +163,30 @@ func trofeus(args: Dictionary) -> Image:
 	return grade(l, 12, w, h, Color("1a1f2a"))
 
 
+## Cenas de um filme em vários enquadramentos: --o=cenas [--sets=1 --genero=terror --plano=dois --ano=1955 --n=30 --w=320 --colunas=6]
+func cenas(args: Dictionary) -> Image:
+	var ano := int(args.get("ano", 2027))
+	var m := Mundo.novo("Estúdio Alvorada", "medio", ano, "BR", 7)
+	var w := int(args.get("w", 320))
+	var n := int(args.get("n", 36))
+	var gs: Array = [args.genero] if args.has("genero") else Banco.GEN
+	var ds := []
+	for i in n:
+		var g: String = gs[i % gs.size()]
+		var ro := Roteiro.criar(m, {"genero": g})
+		var f := {"id": "c%d" % i, "genero": g, "epoca": ro.epoca, "temas": ro.temas, "loc": Banco.locacoes[i % Banco.locacoes.size()].id, "papeis": ro.papeis, "cenas": ro.cenas, "formato": "cor" if ano > 1950 else "pb"}
+		if args.has("sets"):
+			var c: Dictionary = Banco.roteiros.cenas[i % Banco.roteiros.cenas.size()]
+			f.cenas = [c.merged({"quem": [0, 1, 2].slice(0, c.quem.size())}, true)]
+		var pl := Quadro.PLANOS.keys()
+		ds.append(Quadro.dados(m, f, i % f.cenas.size(), {"plano": args.get("plano", "") if not args.has("misto") else pl[i % pl.size()], "adereco": "chave"}))
+	var v := []
+	v.resize(n)
+	var id := WorkerThreadPool.add_group_task(func(i): v[i] = Quadro.desenha(ds[i], w), n, 4)
+	WorkerThreadPool.wait_for_group_task_completion(id)
+	return grade(v, int(args.get("colunas", 6)), w + 4, int(w * 9 / 16.0) + 4, Color("000000"))
+
+
 ## Folha de capas e distribuição das notas: --o=capas [--genero=terror --ano=1955 --n=48 --w=150 --colunas=12 --comp=solo --so=pior]
 func capas(args: Dictionary) -> Image:
 	var m := Mundo.novo("Estúdio Alvorada", "medio", int(args.get("ano", 2027)), "BR", 7)

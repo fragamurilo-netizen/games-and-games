@@ -24,6 +24,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			c.define_hora(float(args.get("hora", 15)))
 			if args.has("zoom"): c.centra(CenaIso.tela(float(args.get("x", 58)), float(args.get("y", 50))), float(args.zoom), true)
 			await foto(jogo, args.get("nome", "lote"), float(args.get("seg", 1.2)))
+		"trailer": await _trailer(jogo, args)
 		"jogo":
 			var m := partida(args)
 			while not m.pendencias.is_empty() and not args.has("decisao"): m.decidir(0)
@@ -32,6 +33,42 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 				var q := x.split("|")
 				await _uma(jogo, q[0], q[1] if q.size() > 1 else "", q[2] if q.size() > 2 else "", q[3] if q.size() > 3 else "", float(args.get("seg", 0.5)))
 	return 0
+
+
+## --o=trailer --vaga=x [--genero=terror --seg=60 --promessa=fiel --semente=3 --fotos=2.0]: projeta o trailer de um filme da
+## partida. Com --write-movie do Godot vira vídeo; com --fotos salva uma imagem a cada tantos segundos.
+func _trailer(jogo: Node, args: Dictionary) -> void:
+	var m := partida(args)
+	jogo.m = m
+	var fs: Array = m.filmes.values().filter(func(x): return x.estudio == "jogador" and Trailer.pode(x) and (not args.has("genero") or x.genero == args.genero))
+	if fs.is_empty():
+		print("nenhum filme filmado nesta partida")
+		return
+	fs.sort_custom(func(a, b): return a.qualidade > b.qualidade)
+	var f: Dictionary = fs[int(args.get("filme", 0)) % fs.size()]
+	var tr := Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "promessa": args.get("promessa", "fiel"), "semente": int(args.get("semente", 1)), "revela": 1})
+	print("%s, %s: %d cortes, %.1f s, nota %d %s" % [f.titulo, f.genero, tr.cortes.size(), Trailer.duracao(tr.cortes), int(tr.nota), tr.itens.map(func(x): return "%s %d" % [x[0], int(x[1])])])
+	var x := TocaTrailer.novo(m, f, tr, {"cheio": true})
+	jogo.add_child(x)
+	x.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	x._barra.visible = false
+	if not args.has("fotos"):
+		await x.acabou
+		return
+	while not x.pronto: await jogo.get_tree().process_frame
+	x.set_process(false)
+	DirAccess.make_dir_recursive_absolute(pasta)
+	var passo := float(args.fotos)
+	var i := 0
+	var t := 0.05
+	while t < x.total:
+		x.t = t
+		x.tocando = false
+		x._process(0.0)
+		for k in 2: await RenderingServer.frame_post_draw
+		jogo.get_viewport().get_texture().get_image().save_png("%s/t%03d.png" % [pasta, i])
+		i += 1
+		t += passo
 
 
 static func partida(args: Dictionary) -> Mundo:

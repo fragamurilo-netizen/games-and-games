@@ -541,7 +541,7 @@ func _franja() -> void:
 				_painel(cima, baixo, 13, true)
 		"topete":
 			var cima := PackedVector2Array(); var baixo := PackedVector2Array()
-			var larg := 34.0 if e.d > 0.8 else 58.0
+			var larg := 34.0 if float(e.get("d", 0.0)) > 0.8 else 58.0
 			for i in 11:
 				var t := i / 10.0
 				var fi := lerpf(-larg, larg, t)

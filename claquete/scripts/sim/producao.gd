@@ -14,7 +14,7 @@ static func criar(m: Mundo, r: Dictionary) -> Dictionary:
 	f.roteiro_preco = r.preco
 	f.merge({"equipe": {}, "alocacao": Banco.generos[r.genero].pesos.duplicate(), "formato": formato_padrao(m), "tecnica": "live", "locais": [], "ensaio": 1,
 		"fase": "desenvolvimento", "semana_fase": 0, "prazo": {}, "gasto": float(r.preco), "fomento": 0.0, "ajuste": 0.0, "aj_critica": 0.0, "aj_publico": 0.0,
-		"hype": 0.0, "acaso": 1.0, "marketing": {}, "gancho_campanha": "historia", "alcance": "mundo", "estreia": "amplo", "data": -1, "festival": "", "capa": {}, "capa_nota": 0.0,
+		"hype": 0.0, "acaso": 1.0, "marketing": {}, "gancho_campanha": "historia", "alcance": "mundo", "estreia": "amplo", "data": -1, "festival": "", "trailer": {}, "capa": {}, "capa_nota": 0.0,
 		"qualidade": 0.0, "critica": 0.0, "publico_nota": 0.0, "comp": {}, "seg": {}, "eventos_vistos": [], "corte": {}, "bilheteria": 0.0, "receita": 0.0, "receita_salas": 0.0, "cartaz_semana": 0, "semanas_bil": [],
 		"por_pais": {}, "potencial": 0.0, "premios": [], "indicacoes": [], "resenhas": [], "histograma": [], "refilmou": false, "testado": {}, "janela": "", "saiu": false, "lancado": -1, "sequencia": false, "diario": [], "ingressos": 0.0, "socio": {"nome": "", "iso": "", "parte": 0.0, "fica": 0.0}}, true)
 	for k in ["direcao", "fotografia", "musica", "montagem"]:

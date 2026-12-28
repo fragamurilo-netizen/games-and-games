@@ -1,0 +1,46 @@
+{
+ "promessas": {
+  "fiel": {"nome": "Como ele é", "genero": "", "desc": "O trailer promete o que o filme entrega."},
+  "acao": {"nome": "Tudo explode", "genero": "acao", "desc": "Só pancada, corrida e contagem regressiva."},
+  "comedia": {"nome": "Vai dar risada", "genero": "comedia", "desc": "As piadas primeiro, a história depois."},
+  "romance": {"nome": "História de amor", "genero": "romance", "desc": "Olhares, chuva e uma música que gruda."},
+  "misterio": {"nome": "Mistério", "genero": "suspense", "desc": "Perguntas demais e nenhuma resposta."},
+  "prestigio": {"nome": "Filme de prêmio", "genero": "drama", "desc": "Piano, silêncio e o nome de quem dirige."}
+ },
+ "musicas": {
+  "acao": {"bpm": 128, "modo": "menor", "banda": ["cordas", "bumbo", "metais"], "tom": -5},
+  "aventura": {"bpm": 116, "modo": "heroico", "banda": ["cordas", "metais", "bumbo"], "tom": -2},
+  "comedia": {"bpm": 122, "modo": "maior", "banda": ["pizzicato", "piano", "tarola"], "tom": 0},
+  "drama": {"bpm": 76, "modo": "menor", "banda": ["piano", "cordas"], "tom": -3},
+  "romance": {"bpm": 84, "modo": "terno", "banda": ["piano", "cordas", "sino"], "tom": 2},
+  "suspense": {"bpm": 96, "modo": "sombrio", "banda": ["tique", "cordas", "baixo"], "tom": -7},
+  "terror": {"bpm": 70, "modo": "sombrio", "banda": ["sino", "coro", "orgao"], "tom": -8},
+  "ficcao": {"bpm": 112, "modo": "menor", "banda": ["sinte", "baixo", "bumbo"], "tom": -4},
+  "fantasia": {"bpm": 104, "modo": "heroico", "banda": ["coro", "cordas", "sino"], "tom": 0},
+  "musical": {"bpm": 132, "modo": "maior", "banda": ["piano", "metais", "tarola"], "tom": 3},
+  "policial": {"bpm": 92, "modo": "menor", "banda": ["baixo", "piano", "tique"], "tom": -5},
+  "historico": {"bpm": 88, "modo": "heroico", "banda": ["cordas", "metais", "tarola"], "tom": -3}
+ },
+ "frases": {
+  "acao": [["{P} prometeu parar.", "A promessa durou um dia.", "Agora não existe freio."], ["Um plano.", "Uma noite.", "Nenhuma saída."], ["Toda cidade tem um limite.", "{P} acabou de passar dele.", "Segure firme."], ["Eles tinham o dinheiro.", "Tinham o poder.", "Só esqueceram de {P}."], ["Faltam doze horas.", "Faltam onze.", "Corra."], ["{A} pensou em tudo.", "Menos no que vinha atrás.", "Ninguém sai antes do fim."]],
+  "aventura": [["Todo mapa termina em algum lugar.", "A história de {P} começa ali.", "Vá mais longe."], ["Existe um lugar que ninguém encontrou.", "Existe um motivo.", "{P} vai descobrir os dois."], ["Um oceano de distância.", "Uma chance em mil.", "Bastou para {P}."], ["Disseram que era lenda.", "Disseram que era impossível.", "Disseram demais."], ["O mundo era menor ontem.", "Hoje {P} abriu a porta errada.", "Bem-vindo ao outro lado."]],
+  "comedia": [["{P} tinha tudo sob controle.", "Durante uns quatro minutos.", "Vai piorar."], ["Era para ser um dia comum.", "Era para ser um jantar simples.", "Era para ninguém ficar sabendo."], ["Conheça {P}.", "Desculpe.", "Agora é tarde."], ["Um pequeno engano.", "Uma família enorme.", "Nenhum adulto por perto."], ["Toda família tem um problema.", "Esta tem {P}.", "E {C} acabou de chegar."]],
+  "drama": [["Há coisas que a gente não diz.", "{P} guardou por vinte anos.", "Até esta noite."], ["Voltar também é um caminho.", "Só que ninguém espera na porta.", "A não ser {C}."], ["Uma casa.", "Uma ausência.", "O que sobra quando todos vão embora?"], ["Toda família guarda um quarto fechado.", "{P} encontrou a chave.", "Alguns silêncios têm nome."], ["O que você faria com mais um dia?", "{P} teve que decidir.", "Uma história sobre ficar."]],
+  "romance": [["Os dois nunca deviam ter se encontrado.", "Então o trem atrasou.", "Quase todo encontro é um acaso."], ["{P} não acredita em destino.", "{C} não acredita em {P}.", "Alguém vai mudar de ideia."], ["Um verão.", "Uma carta.", "Nenhum endereço."], ["Entre tantas cidades.", "Entre tantas mesas.", "Justamente aquela."], ["Diga antes que o trem parta.", "Diga antes que amanheça.", "Diga."]],
+  "suspense": [["São seis pessoas nesta sala.", "{P} conta de novo.", "Sete."], ["Alguém está mentindo.", "Alguém sabe de tudo.", "Talvez seja a mesma pessoa."], ["{P} recebeu uma chave.", "Não veio bilhete.", "Não veio aviso."], ["O detalhe estava lá.", "O tempo todo.", "Olhe outra vez."], ["Confie em {C}.", "Confie nos seus olhos.", "Escolha um dos dois."]],
+  "terror": [["A casa ficou vazia por trinta anos.", "Era o que todos pensavam.", "Não apague a luz."], ["Primeiro, um barulho.", "Depois, o silêncio.", "O silêncio é pior."], ["{P} ouviu alguém no corredor.", "{P} mora só.", "Não abra."], ["Ela canta toda noite.", "Ninguém se lembra de quando começou.", "Nem de quem é a voz."], ["Conte até dez.", "Feche os olhos.", "Agora adivinhe quem está perto."]],
+  "ficcao": [["Mandamos uma mensagem ao espaço.", "Quarenta anos depois, veio a resposta.", "Ela sabia o nome de {P}."], ["O futuro foi testado.", "O futuro foi aprovado.", "{P} é o defeito."], ["Humano era só o primeiro rascunho.", "O segundo está pronto.", "E tem perguntas."], ["Aqui o tempo anda para a frente.", "Até onde sabemos.", "{P} acabou de voltar."], ["Última transmissão.", "Primeira resposta.", "Não estamos chamando mais."]],
+  "fantasia": [["Antes do primeiro rei, houve um pacto.", "Ele vence hoje.", "{P} nem sabia ler."], ["Toda lenda começa com um nome.", "Este foi apagado dos livros.", "{P}."], ["Além da floresta existe um portão.", "Além do portão, ninguém voltou.", "Ainda."], ["A última chama se apagou.", "O inverno acordou.", "Resta uma faísca."], ["Eles esperavam um herói.", "Chegou {P}.", "Vai ter que servir."]],
+  "musical": [["A cidade dorme.", "{P} não.", "Aumente o som."], ["Uma canção pode mudar tudo.", "{P} só precisava de uma plateia.", "Veio a cidade inteira."], ["Cinco, seis, sete, oito.", "Respire.", "Agora dance."], ["Disseram para falar mais baixo.", "{P} cantou.", "O show não espera ninguém."]],
+  "policial": [["Todo mundo tem um preço.", "{A} paga à vista.", "{P} quer o recibo."], ["Um crime sem arma.", "Uma rua sem testemunhas.", "Uma cidade inteira fingindo dormir."], ["{P} fechou o caso.", "O caso não concordou.", "A lei termina na esquina."], ["Siga o dinheiro.", "Siga a chuva.", "Não siga {A}."]],
+  "historico": [["Os livros contam como terminou.", "Ninguém contou como começou.", "Começou com {P}."], ["Um império inteiro.", "Uma única voz.", "Ela disse não."], ["Antes da história, houve gente.", "Antes das estátuas, houve medo.", "Antes da vitória, houve {P}."], ["O mundo estava em chamas.", "{P} levava uma carta.", "Bastava chegar."]]
+ },
+ "gritos": {
+  "acao": ["VEJA!", "A PERSEGUIÇÃO QUE NINGUÉM ESQUECE!", "EMOÇÃO SEM TRÉGUA!"], "aventura": ["VIAJE!", "TERRAS QUE NINGUÉM PISOU!", "O PERIGO TEM MIL ROSTOS!"], "comedia": ["RIA!", "RIA DE NOVO!", "A MAIOR CONFUSÃO DO ANO!"],
+  "drama": ["SINTA!", "UMA HISTÓRIA COMO A SUA!", "O SEGREDO QUE SEPAROU DUAS VIDAS!"], "romance": ["AME!", "O BEIJO QUE PAROU UMA CIDADE!", "ELES DESAFIARAM O MUNDO!"], "suspense": ["TREMA!", "QUEM ESTÁ ATRÁS DA PORTA?", "NÃO CONTE O FINAL!"],
+  "terror": ["GRITE!", "VOCÊ OUSA ENTRAR?", "HAVERÁ ENFERMEIRAS NA SALA!"], "ficcao": ["ASSOMBRE-SE!", "O AMANHÃ CHEGOU HOJE!", "VINDO DE ALÉM DAS ESTRELAS!"], "fantasia": ["SONHE!", "UM REINO DE MARAVILHAS!", "MAGIA COMO NUNCA SE VIU!"],
+  "musical": ["CANTE!", "DANCE!", "CEM BAILARINOS! VINTE CANÇÕES!"], "policial": ["SILÊNCIO!", "A CIDADE NÃO DORME!", "A LEI CONTRA O CRIME!"], "historico": ["TESTEMUNHE!", "MILHARES EM CENA!", "O PASSADO GANHA VIDA!"]
+ },
+ "chegada": ["Este ano", "Neste verão", "Só nos cinemas", "A partir da estreia, ninguém esquece"],
+ "adereco": {"carta": "carta", "corredor": "porta", "relogio": "relogio", "cofre": "chave", "escritorio": "telefone", "camarim": "mascara", "bar": "taca", "cafe": "xicara", "cozinha": "xicara", "quarto": "vela", "igreja": "vela", "delegacia": "digital", "aeroporto": "maleta", "estacao": "maleta", "castelo": "coroa", "nave": "engrenagem", "palco": "microfone", "teatro": "mascara", "laboratorio": "olho", "porao": "vela", "salao": "taca", "praia": "carta", "rua": "guarda_chuva", "patio": "bicicleta", "hospital": "relogio", "galpao": "chave", "telhado": "relogio"}
+}

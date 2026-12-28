@@ -43,6 +43,7 @@ static func rende(m: Mundo, f: Dictionary, canal: String) -> float:
 	var c: Dictionary = Banco.mercado.canais[canal]
 	var v := (1.25 if f.genero in c.bom else 0.82) * Banco.entre(c.forca, m.ano_f())
 	if canal == "turne_elenco": v *= 0.45 + estrela(m, f)
+	if canal in ["trailer", "tv", "digital"]: v *= Trailer.peso(f) if canal == "trailer" else lerpf(1.0, Trailer.peso(f), 0.4)
 	if canal == "cartazes": v *= 0.7 + f.capa_nota / 130.0
 	return v
 
