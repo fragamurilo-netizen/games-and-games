@@ -1238,6 +1238,8 @@ static func ensure(w: GameWorld) -> void:
 static func _populate(w: GameWorld, fresh: bool) -> void:
 	var state := w.rng.state
 	w.rng.seed = _hash(w, ["elenco das casas"])
+	# Estes atletas não são vaga à espera de uma ficha publicada: nascem com a geração completa.
+	w.set_meta(&"casas", true)
 	for code: String in codes():
 		var sp := spec(code)
 		var lvl := int(sp.nivel)
@@ -1266,6 +1268,7 @@ static func _populate(w: GameWorld, fresh: bool) -> void:
 						f.contract = {"cut": 0.2, "fights": w.rng.randi_range(2, 6)}
 				f.vida["liga_real"] = code
 				f.vida["casa"] = {"n": 1 + _hash(w, [f.id, "contrato inicial"]) % 3, "s": w.week}
+	w.remove_meta(&"casas")
 	w.rng.state = state
 	dirty()
 	if fresh:

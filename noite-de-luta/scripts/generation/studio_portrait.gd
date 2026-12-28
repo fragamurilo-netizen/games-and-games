@@ -11,7 +11,7 @@ const Bodies := preload("res://scripts/generation/body_bank.gd")
 const Head := preload("res://scripts/ui/components/studio_head.gd")
 # Escala em relação às medidas da cabeça e margem superior no quadrado.
 # O estúdio usa a transformação inversa para compor com o corpo inteiro.
-const FRAMING := Vector2(0.827, 0.049)
+const FRAMING := Bodies.FRAMING
 # Pessoas que já existiam nas pranchas antigas. O número delas é permanente:
 # carreiras salvas continuam a apontar para o mesmo rosto.
 const CLASSIC := 36
@@ -384,6 +384,10 @@ static func _measures(a: Dictionary, f: Dictionary, dna: Dictionary, g: Dictiona
 	}
 	for key: String in out:
 		out[key] = clampf(float(out[key]) * gain, -1.7, 1.7)
+	if f.fem:
+		# Mandíbula e mento femininos: nas fotos oficiais o terço de baixo é mais curto e afila.
+		for part: Array in [["maxilar", 0.42], ["queixo_larg", 0.30], ["queixo_y", 0.45], ["queixo_quad", 0.30]]:
+			out[part[0]] = maxf(-1.7, float(out[part[0]]) - float(part[1]) * gain / 0.50)
 	# Estes não têm par nas pessoas de referência: valem inteiros.
 	out["desvio"] = clampf((float(f.get("nose_dx", 0.0)) + float(f.get("nose_dx_t", 0.0))) / 0.088, -1.0, 1.0)
 	out["queixo_lado"] = clampf(float(a.jaw_plane.x) * 6.0 + 0.35 * dna.asym, -1.0, 1.0)
@@ -528,8 +532,8 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	pigment += Vector3(0.007 * hues.x, 0.004 * hues.y, -0.007 * hues.x)
 	var iris := _rgb(f.eye)
 	# Olho claro de verdade é acinzentado: a cor cheia da ficha parece lente.
-	iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.78, 0.55 if not scan.is_empty() else 0.45)
-	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster else 0.66)
+	iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.78, 0.60)
+	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster else 0.50)
 	if not scan.is_empty():
 		for key: String in scan.values:
 			values[key] = scan.values[key]
@@ -572,7 +576,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		# A câmera de ficha continua frontal. O atleta gira levemente a
 		# cabeça, em torno do queixo, mantendo os olhos na lente.
 		if side == 0:
-			params.pose *= Vector2(1.60, 1.80)
+			params.pose *= Vector2(0.62, 0.55)
 		var gaze := -0.026 * float(params.pose.x)
 		if side != 0:
 			var turn := 0.143 if mood == 0 else (0.238 if mood == 1 else 0.216)

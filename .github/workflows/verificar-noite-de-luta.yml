@@ -371,6 +371,8 @@ jobs:
       - name: Perfis e resposta ao adversário
         run: |
           bash tools/ci_run.sh geracao res://tools/geracao_probe.gd
+          bash tools/ci_run.sh cartel-circuito res://tools/design_shots.gd -- --runner=cartel_circuito_test
+          bash tools/ci_run.sh cartel-circuito-ficticio res://tools/design_shots.gd -- --runner=cartel_circuito_test --ficticio
           bash tools/ci_run.sh estilos res://tools/style_match_probe.gd -- --seed=270 --n=20
       - name: Contato, movimento, transmissão, som e geração de atletas
         run: |

@@ -407,6 +407,8 @@ func load_save() -> bool:
 	RealWorld.sync(world)
 	# Saves antigos: monta o elenco do UFC e acerta o nome da organização já na abertura.
 	Promotions.ensure(world)
+	# A cópia do arquivo original já foi guardada acima.
+	preload("res://scripts/systems/circuit_records.gd").refit(world)
 	rev += 1
 	last_load_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	save_kb = int(bytes.size() / 1024)

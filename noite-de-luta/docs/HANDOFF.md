@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 241 de 28/12/2026 — CagePulse MMA 4.15.0 (versionCode 274) — Retratos de estúdio e cartéis de circuito
+
+[Medidas, regras, testes e limites](RETRATOS_4_15_0.md). Base `b1a639c7` da 4.14.0.
+
+- Retratos gerados com corte, pose, luz frontal e fundo medidos nas fotos oficiais do UFC. Pescoço, queixo e trapézio refeitos com a mesma luz na cabeça e no corpo. Cache 113.
+- Atletas gerados fora do UFC, sem contrato e promessas têm número de lutas compatível com a idade e o caminho. `circuit_records.gd` acerta uma vez os saves antigos, só com lutas anteriores às registradas.
+- `cartel_circuito_test` entrou na Action e a impressão de 26 semanas foi atualizada. Sem teste em aparelho Android físico.
+
 ## Rodada 240 de 28/12/2026 — CagePulse MMA 4.14.0 (versionCode 273) — Pescoço, contato e dano progressivo
 
 [Como conferir, testes e limites](ANATOMIA_4_14_0.md). Base `27aedbb1` da 4.13.0.

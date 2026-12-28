@@ -6,6 +6,9 @@ extends RefCounted
 
 const Bank := preload("res://scripts/generation/face_bank.gd")
 const DIR := "res://data/retratos/"
+# Escala da cabeça e margem de cima no quadro, medidas nas fotos oficiais:
+# olhos a 0,36 do alto, queixo a 0,70, cabelo quase encostando na borda.
+const FRAMING := Vector2(0.893, 0.019)
 const SHADER := preload("res://assets/portrait/studio/corpo.gdshader")
 
 static var _lock := Mutex.new()
@@ -106,7 +109,7 @@ static func _proportion(body: Dictionary, b: Dictionary, fem: bool, kg: float, m
 	var scale := clampf(span / maxf(0.5, own), 0.98, 1.18) * rng.randf_range(0.985, 1.015)
 	body["scale"] = scale
 	# Meia largura do contorno 0,12 cabeça abaixo do queixo.
-	var goal := (lerpf(0.325, 0.355, weight) if fem else lerpf(0.335, 0.405, weight)) + rng.randf_range(-0.022, 0.022)
+	var goal := (lerpf(0.290, 0.335, weight) if fem else lerpf(0.375, 0.465, weight)) + rng.randf_range(-0.022, 0.022)
 	var line: Array = b.perfil
 	# Corpo sem pescoço, com o ombro na altura do queixo: em vez de subir, desce.
 	var at := -0.8 * maxf(0.0, float(line[0]) * scale - goal)
@@ -235,6 +238,15 @@ static func neck_of(body: Dictionary) -> float:
 	return (float(b.pescoco[3]) - float(b.pescoco[2])) * 0.5 / float(b.un) * float(body.scale)
 
 
+## Meia largura do pescoço que o corpo desenha logo abaixo da mandíbula.
+static func neck_half(params: Dictionary) -> float:
+	if params.body.is_empty():
+		return float(params.neck)
+	var scale := float(params.body.scale)
+	var girth := float(params.body.get("neck", params.neck)) / scale
+	return clampf(girth, 0.135, 0.24) * lerpf(1.024, 0.970, float(bool(bodies[params.body.id].fem))) * scale
+
+
 ## Material de um corpo. `view` é o quadro em alturas de cabeça a partir do
 ## queixo e `neck` a meia largura do pescoço que a cabeça espera encontrar.
 static func material(body: Dictionary, view: Rect2, neck: float, look: Dictionary, textures: Dictionary, ink_tex: Texture2D, ink_area: Rect2) -> ShaderMaterial:
@@ -268,6 +280,7 @@ static func material(body: Dictionary, view: Rect2, neck: float, look: Dictionar
 		m.set_shader_parameter(&"session", light.w)
 		m.set_shader_parameter(&"jaw_left", look.jaw_left / Vector3(scale, scale, 1.0))
 		m.set_shader_parameter(&"jaw_right", look.jaw_right / Vector3(scale, scale, 1.0))
+	m.set_shader_parameter(&"unit", scale)
 	m.set_shader_parameter(&"rise", float(body.get("rise", 0.0)) / scale)
 	m.set_shader_parameter(&"drop", Vector2(body.get("slope", 0.0), body.get("arms", 0.0)))
 	m.set_shader_parameter(&"levels", Vector4(shoulder, (float(b.cos) - float(b.queixo[1])) / un, absf(_joint(b, 0).x), _joint(b, 2).y))
@@ -286,7 +299,7 @@ static func material(body: Dictionary, view: Rect2, neck: float, look: Dictionar
 
 ## Quadro do retrato quadrado (StudioPortrait.FRAMING), com origem no queixo.
 static func portrait_area(chin: Vector2) -> Rect2:
-	return Rect2(Vector2(-0.5 / 0.827 + 0.5, -0.049 / 0.827) - chin, Vector2.ONE / 0.827)
+	return Rect2(Vector2(0.5 - 0.5 / FRAMING.x, -FRAMING.y / FRAMING.x) - chin, Vector2.ONE / FRAMING.x)
 
 
 static func draw_at(px: int, params: Dictionary, _pages: Dictionary, textures: Dictionary) -> Control:

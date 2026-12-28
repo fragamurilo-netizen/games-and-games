@@ -313,8 +313,9 @@ static func month(w: GameWorld) -> void:
 		# Quem parou de lutar e não tem academia acaba largando.
 		if f.is_pro() and idle > 78 and f.team_id < 0 and age >= 26:
 			p = maxf(p, 0.12)
-		elif not f.is_pro() and f.team_id < 0 and age >= 27:
-			p = maxf(p, 0.05)
+		elif not f.is_pro() and f.team_id < 0 and age >= 25:
+			# Amador sem equipe depois dos 25 quase sempre larga. Não vira promessa aos 28.
+			p = maxf(p, 0.05 if age < 27 else 0.10)
 		if p > 0.0 and w.rng.randf() < p:
 			retire(w, f)
 			continue
@@ -353,7 +354,8 @@ static func month(w: GameWorld) -> void:
 			var experience := clampf(float(age0 - 20) * 2.0, 0.0, 14.0)
 			# Uma pequena parte da safra já vem de um circuito amador forte.
 			var lv0 := w.rng.randf_range(37.0, 60.0) + experience
-			var f := FighterGenerator.make(w, div, lv0, age0, true, nat)
+			# Aos 25 ninguém chega ao circuito ainda no amador: já traz as lutas da idade.
+			var f := FighterGenerator.make(w, div, lv0, age0, age0 < 25, nat)
 			w.fighters[f.id] = f
 			if nat != "":
 				f.vida["cena"] = 1
