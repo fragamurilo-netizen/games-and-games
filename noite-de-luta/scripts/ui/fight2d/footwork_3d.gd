@@ -242,7 +242,7 @@ func step(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, stri
 			var rest := spin.transposed() * ((toes[i] as Vector3) - root) / legs
 			var side := 1.0 if i == 0 else -1.0
 			var reach := clampf(rest.x, -0.37, -0.22) if i == 0 else clampf(rest.x, 0.33, 0.47)
-			_stance.append(Vector3(reach, 0.0, side * clampf(side * rest.z, 0.12, 0.19)))
+			_stance.append(Vector3(reach, 0.0, side * clampf(side * rest.z, 0.10, 0.155)))
 	if punch.is_empty() and _own[0] < 0.0 and _own[1] < 0.0:
 		hip += _shuffle(root, spin, legs, dt, tempo, own)
 		# Se entrar um golpe, o ponto inicial é o apoio recém-assumido,
@@ -319,7 +319,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		var width := inv * (goal - pivot) / legs
 		var sign_x := 1.0 if i == 1 else -1.0
 		width.x = sign_x * clampf(sign_x * width.x, 0.22, 0.91)
-		width.z = -sign_x * clampf(-sign_x * width.z, 0.19, 0.68)
+		width.z = -sign_x * clampf(-sign_x * width.z, 0.18, 0.68)
 		goal = pivot + spin * width * legs
 		_landing = goal if _phase == 0.0 else _landing.move_toward(goal, legs * dt * 1.7)
 	_phase = minf(1.0, _phase + dt / _duration)
