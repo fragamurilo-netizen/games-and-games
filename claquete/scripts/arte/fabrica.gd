@@ -1,0 +1,84 @@
+extends Node
+## Oficina de imagens: desenha em segundo plano e guarda o que já fez. Quem pede recebe a textura na hora,
+## transparente, e ela se preenche quando fica pronta.
+
+const LIMITE := 900
+var _tex := {}           ## chave -> ImageTexture
+var _uso := {}           ## chave -> última vez usada
+var _meta := {}          ## chave -> dicionário extra (posição do canto, por exemplo)
+var _espera := {}
+var _tick := 0
+var _vazia: Image
+signal pronta(chave: String)
+
+
+func _ready() -> void:
+	_vazia = Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
+
+
+## desenho() -> Image, ou Dictionary {img, ...} quando há dados junto. Roda em outra thread.
+func textura(chave: String, desenho: Callable, ja := false) -> ImageTexture:
+	_tick += 1
+	_uso[chave] = _tick
+	if _tex.has(chave):
+		return _tex[chave]
+	var t := ImageTexture.create_from_image(_vazia)
+	_tex[chave] = t
+	if ja or DisplayServer.get_name() == "headless":
+		_guarda(chave, desenho.call())
+		return t
+	_espera[chave] = true
+	WorkerThreadPool.add_task(func(): _guarda.call_deferred(chave, desenho.call()), false, chave)
+	if _tex.size() > LIMITE:
+		_enxuga()
+	return t
+
+
+func _guarda(chave: String, r) -> void:
+	_espera.erase(chave)
+	var im: Image = r.img if r is Dictionary else r
+	if r is Dictionary:
+		_meta[chave] = r
+		r.erase("img")
+	if _tex.has(chave) and im:
+		_tex[chave].set_image(im)
+	pronta.emit(chave)
+
+
+func dados(chave: String) -> Dictionary:
+	return _meta.get(chave, {})
+
+
+func ocupada() -> bool:
+	return not _espera.is_empty()
+
+
+func _enxuga() -> void:
+	var ks := _uso.keys()
+	ks.sort_custom(func(a, b): return _uso[a] < _uso[b])
+	for k in ks.slice(0, LIMITE / 4):
+		if not _espera.has(k):
+			_tex.erase(k); _uso.erase(k); _meta.erase(k)
+
+
+# ---------------------------------------------------------------- pedidos comuns
+
+## Busto ilustrado de uma ficha física.
+func busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo := "busto") -> ImageTexture:
+	return textura("b|%s|%s|%d|%d|%s" % [ficha.semente, str(op), w, h, tipo], func():
+		var s := Svg.new()
+		var c := Corpo.new(s, ficha, op)
+		if tipo == "inteiro":
+			c.desenha()
+		else:
+			c.busto()
+		var q := Corpo.quadro(tipo, 16.4)
+		var esc := maxf(w / q.size.x, h / q.size.y)
+		var vb := Rect2(-w / esc * 0.5, q.position.y, w / esc, h / esc)
+		return s.imagem(w, h, vb))
+
+
+## Folha de quadros do boneco isométrico. Direções em graus do mapa.
+func boneco(ficha: Dictionary, op: Dictionary, pose: String, fases: int, direcoes: Array, w: int, h: int) -> ImageTexture:
+	return textura("i|%s|%s|%s|%d|%s|%d" % [ficha.semente, str(op), pose, fases, str(direcoes), h], func():
+		return Boneco.folha(ficha, op, pose, fases, direcoes, w, h))

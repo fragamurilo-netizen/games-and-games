@@ -3,7 +3,7 @@ extends RefCounted
 ## Os prédios do lote. Cada um desenha com as peças do Iso, a partir do canto do fundo (0,0). Nível muda tamanho e capricho.
 
 ## chave: [largura x, profundidade y, altura] em metros, para clicar, ordenar e reservar terreno.
-const PLANTA := {"portao": [3.0, 15.0, 7.0], "escritorio": [13.0, 10.0, 18.0], "som": [22.0, 15.0, 11.0], "elenco": [12.0, 9.0, 7.5], "roteiros": [10.0, 8.0, 6.0], "pos": [12.0, 10.0, 9.0], "cinema": [14.0, 12.0, 12.0],
+const PLANTA := {"portao": [15.0, 3.0, 7.0], "escritorio": [13.0, 10.0, 18.0], "som": [22.0, 15.0, 11.0], "elenco": [12.0, 9.0, 7.5], "roteiros": [10.0, 8.0, 6.0], "pos": [12.0, 10.0, 9.0], "cinema": [14.0, 12.0, 12.0],
 	"atelie": [12.0, 9.0, 8.0], "museu": [14.0, 11.0, 9.5], "banca": [3.6, 2.6, 3.2], "caixa_dagua": [6.0, 6.0, 19.0], "tv": [12.0, 10.0, 11.0], "dados": [11.0, 9.0, 9.0], "aeroporto": [14.0, 10.0, 9.0], "cenario": [18.0, 12.0, 8.0], "obra": [14.0, 10.0, 5.0]}
 const F := "LeagueGothic"
 
@@ -20,6 +20,11 @@ static func imagem(nome: String, esc: float, op := {}, noite := false) -> Dictio
 	var t: Array = PLANTA[nome]
 	var s := Svg.new()
 	desenha(Iso.new(s, esc, noite), nome, op)
+	return recorte(s, t, esc)
+
+
+## Rasteriza o desenho de uma peça de planta [w, d, h] e diz onde ficou o canto (0,0,0).
+static func recorte(s: Svg, t: Array, esc: float) -> Dictionary:
 	var esq: float = t[1] * Iso.KX * esc + 2.0 * esc
 	var dir: float = t[0] * Iso.KX * esc + (2.5 + minf(t[2] * 0.36, 9.0)) * esc
 	var cima: float = (t[2] + 5.0) * esc
@@ -29,20 +34,22 @@ static func imagem(nome: String, esc: float, op := {}, noite := false) -> Dictio
 
 func portao(i: Iso, op: Dictionary) -> void:
 	var c := Color("e9dcc0")
-	for y in [0.0, 12.2]:
-		i.sombra(0.4, y, 2.2, 2.8, 5.0)
-		i.caixa(0.4, y, 0, 2.2, 2.8, 5.4, c); i.caixa(0.2, y - 0.2, 5.4, 2.6, 3.2, 0.4, c.lightened(0.1))
-		i.na_x(2.6, y + 2.8, 5.0); i.r2(0.7, 0.8, 1.4, 3.2, Color("4a0f1c")); i.s.fecha()
-	i.caixa(1.0, 2.8, 4.3, 1.0, 9.4, 1.5, Color("4a0f1c"))
-	i.na_x(2.0, 12.2, 5.8)
-	i.texto(op.get("nome", "CLAQUETE").to_upper(), F, 1.05, 4.7, 1.12, Color("f5c542"), 0.5, true, 0.03)
+	for x in [0.0, 12.2]:
+		i.sombra(x, 0.4, 2.8, 2.2, 5.0)
+		i.caixa(x, 0.4, 0, 2.8, 2.2, 5.4, c); i.caixa(x - 0.2, 0.2, 5.4, 3.2, 2.6, 0.4, c.lightened(0.1))
+		i.na_y(x, 2.6, 5.0); i.r2(0.7, 0.8, 1.4, 3.2, Color("4a0f1c")); i.s.fecha()
+	i.caixa(2.8, 1.0, 4.1, 9.4, 1.0, 1.9, Color("4a0f1c"))
+	i.na_y(2.8, 2.0, 6.0)
+	var nome := String(op.get("nome", "CLAQUETE")).to_upper()
+	var tam := minf(1.35, 1.35 * 8.6 / maxf(Letras.largura(nome, F, 1.35, 0.03), 0.1))
+	i.texto(nome, F, tam, 4.7, 0.98 + tam * 0.36, Color("f5c542"), 0.5, true, 0.03)
 	i.s.fecha()
 	for k in 7:
-		var y := 3.6 + k * 1.3
+		var x := 3.6 + k * 1.3
 		if i.noite:
-			i.s.pinta(Svg.oval(i.p(2.05, y, 5.95), 0.16 * i.e, 0.16 * i.e), Color(1, 0.9, 0.6))
+			i.s.pinta(Svg.oval(i.p(x, 2.05, 6.15), 0.16 * i.e, 0.16 * i.e), Color(1, 0.9, 0.6))
 		else:
-			i.s.pinta(Svg.oval(i.p(1.5, y, 5.95), 0.13 * i.e, 0.13 * i.e), Color("fff3cf"))
+			i.s.pinta(Svg.oval(i.p(x, 1.5, 6.15), 0.13 * i.e, 0.13 * i.e), Color("fff3cf"))
 
 
 func escritorio(i: Iso, op: Dictionary) -> void:
