@@ -139,6 +139,10 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	var extra := 0.0
 	var attrs := f.attrs
 	var prog := f.progress
+	# Os últimos pontos rendem cada vez menos. No talento raro (teto de 80 para cima) o freio entra mais tarde:
+	# com oito pontos para todos, quem nascia para campeão parava uns quatro abaixo do teto e o top 5 do
+	# mundo caía mais de três pontos em dez anos (`decade_gate`).
+	var last_mile := lerpf(8.0, 3.0, smoothstep(78.0, 88.0, f.potential))
 	for k: String in Fighter.ATTRS:
 		if k == "queixo" or k == "coracao":
 			continue # não se treina queixo
@@ -158,7 +162,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 		var amount := base * float(focus[g]) * (0.6 + coach / 100.0) * float(fac_k.get(g, 1.0)) * w.rng.randf_range(0.4, 1.6) * persona_k
 		# Técnica se aprende; velocidade e potência são quase de nascença (ver AttrModel).
 		amount *= AttrModel.train_k(k, age)
-		amount *= smoothstep(0.0,8.0,room)
+		amount *= smoothstep(0.0,last_mile,room)
 		var p := minf(float(prog.get(k,0.0)),0.99)+amount
 		if user_team and not lesson.is_empty() and k == lesson.skill:
 			# A semana converte no máximo um ponto e carrega mais 0,99. O relatório

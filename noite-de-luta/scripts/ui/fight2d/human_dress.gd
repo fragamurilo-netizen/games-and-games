@@ -42,6 +42,9 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 		for key: String in ["barba", "cabelo"]:
 			if portrait.has(key):
 				scan[key] = fiber_unlit(portrait[key])
+		# O ruivo na máquina zero some contra a pele e a leitura não acha a cor: ela vem da barba.
+		if scan.has("barba") and not scan.has("cabelo") and (portrait.barba as Color).s > 0.55 and (portrait.barba as Color).v > 0.42:
+			scan["cabelo"] = (scan.barba as Color).lerp(scan.tom, 0.35)
 		return
 	scan = HumanScan.skin(String(r.face.get("real_key", ""))).duplicate()
 	if not scan.is_empty():
@@ -232,9 +235,15 @@ func head_fields(m: ShaderMaterial) -> void:
 				float(int(f.get("beard_seed", 0)) & 1023) / 1024.0, float(p.get("tri", 0.0))))
 		m.set_shader_parameter("beard_silver", Vector3(maxf(gray, float(p.get("salt", 0.0))), float(p.get("wing", 0.0)), float(p.get("chin_salt", 0.0))))
 	m.set_shader_parameter("soft_line", 1.0 if r.fem else 0.0)
-	if scan.has("pelo") and not r.fem:
+	if scan.has("pelo") and (not r.fem or bool(hs.get("buzz", false))):
 		m.set_shader_parameter("fur_map", scan.pelo)
 		m.set_shader_parameter("furred", 1.0)
+		if portrait.has("franja") and not r.bald:
+			# O corte da ficha encosta na linha da testa lida na foto: a quina da têmpora sai contínua.
+			var line := HumanPortrait.brow_line(portrait)
+			var a: Vector4 = m.get_shader_parameter("hair_a")
+			var d: Vector4 = m.get_shader_parameter("hair_d")
+			m.set_shader_parameter("hair_d", Vector4(line.x + a.z * 0.10, (line.y - line.x - 0.06) / 0.26, d.z, d.w))
 	if portrait.has("pelo"):
 		m.set_shader_parameter("whole_fur", 1.0)
 		# Bigode ou cavanhaque: a foto dá a densidade, mas o desenho da ficha diz onde pode haver pelo.
@@ -837,14 +846,14 @@ static func ink_layer(rig: Rig2D) -> Texture2D:
 	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3))])
 	if _ink_cache.has(key):
 		return _ink_cache[key]
-	var image := Image.create(1024, 1024, false, Image.FORMAT_L8)
+	var image := Image.create(1024, 1024, false, Image.FORMAT_RGB8)
 	image.fill(Color.WHITE)
 	if not Body3D.paint_ink(image, rig, pieces):
 		return null
 	# O tronco dá a volta no meio da faixa. A cópia do outro lado deixa a frente contínua.
 	image.blit_rect(image.get_region(Rect2i(256, 0, 256, 540)), Rect2i(0, 0, 256, 540), Vector2i(768, 0))
 	image.generate_mipmaps()
-	if _ink_cache.size() > 12:
+	if _ink_cache.size() > 8:
 		_ink_cache.clear()
 	_ink_cache[key] = ImageTexture.create_from_image(image)
 	return _ink_cache[key]

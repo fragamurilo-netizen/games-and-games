@@ -59,9 +59,34 @@ static func _item(title: String, detail: String, destination: String, args: Dict
 
 
 static func agenda(w: GameWorld) -> Array:
-	if w.is_president():
-		return _league(w)
-	return _gym(w)
+	var out := _league(w) if w.is_president() else _gym(w)
+	var free := _free_abroad(w)
+	if not free.is_empty():
+		out.append(free)
+	return out
+
+
+## Quem ficou livre em outra organização nas últimas quatro semanas e ainda aceita proposta.
+static func _free_abroad(w: GameWorld) -> Dictionary:
+	if not OrgWatch.has_helper(w) or not OrgWatch.alerts_on(w):
+		return {}
+	var open: Dictionary = w.assist.get("org_open", {})
+	var names := PackedStringArray()
+	var lead := -1
+	var n := 0
+	for id: String in open:
+		var f := w.fighter(int(id))
+		if f == null or w.week - int(open[id]) > 4 or OrgWatch.code_of(w, f) == "" or OrgWatch.block(w, f) != "":
+			continue
+		n += 1
+		if names.size() < 2:
+			names.append(f.short_name())
+		if lead < 0:
+			lead = f.id
+	if n == 0:
+		return {}
+	var more := " +%d" % (n - names.size()) if n > names.size() else ""
+	return _item(I18n.t("Dá para assinar de outra organização"), ", ".join(names) + more, "elencos", {"tab": "livres"}, lead)
 
 
 static func _league(w: GameWorld) -> Array:

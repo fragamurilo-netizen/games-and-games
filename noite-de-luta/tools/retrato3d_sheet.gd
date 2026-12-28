@@ -92,9 +92,14 @@ func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, o
 			form = HumanPortrait.offsets(Realistic.mesh_of(still), Realistic.Bank.canon)
 			pts = HumanPortrait.studio_points(job.mesh, Realistic.FRAMING, 640)
 		else:
-			img = Image.load_from_file(photos.path_join(key + ".png"))
+			var file := photos.path_join(key + ".png")
+			img = Image.load_from_file(file) if photos != "" and FileAccess.file_exists(file) else null
+		var blind := img == null
+		if blind:
+			# Sem a foto no aparelho o jogo segue pela ficha: a prancha mostra esse caminho.
+			img = Image.create(64, 64, false, Image.FORMAT_RGBA8)
 		var t0 := Time.get_ticks_msec()
-		if not old:
+		if not old and not blind:
 			var plain := Rig2D.from_fighter(w, f, 1.0)
 			var p := HumanPortrait.read(img, pts, f.is_female(), "" if drawn else key, plain.beard_kind <= HairShape.BD_STUBBLE)
 			p["corte"] = int(plain.face.get("style", 0))

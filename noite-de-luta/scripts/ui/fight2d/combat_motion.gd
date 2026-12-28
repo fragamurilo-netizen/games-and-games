@@ -628,7 +628,9 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 						# O abdome cede ao golpe. A bacia segue a pressão até o
 						# apoio traseiro. Uma base curta desce mais sobre o joelho.
 						hip += Vector2(-retreat,(0.134-0.108*foot)*sink)
-						chest += Vector2(-retreat-0.198*pocket,0.142*sink)
+						# A costela recebe a carga antes da bacia, então dobra e volta primeiro.
+						var fold := _pulse(age,0.018,0.084+0.048*loss,0.312)*force
+						chest += Vector2(-(0.186+0.239*foot)*fold-0.198*pocket,0.142*fold)
 						chin += Vector2(-0.099*pocket,-0.104*right)
 						protect_ribs = smoothstep(0.0,0.058*inertia,age)*softness*on_feet*smoothstep(0.0,0.29,impulse)
 						slip += sweep*u*((0.361 if roll else 0.135)*sink-0.071*right)
@@ -1356,7 +1358,7 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 			shoulder += Vector2(0.087 * r.dir, -0.097) * drive * u
 			wrist.x += r.dir * 0.17 * answer * u
 			wrist.x -= r.dir * (0.11 * windup + 0.17 * recoil) * u
-			var arc := 0.25 if rising else (-0.19 if hammer else 0.04)
+			var arc := 0.60 if rising else (-0.19 if hammer else 0.04)
 			wrist.y += arc * (windup + 0.53 * return_arc) * u
 			if guide > 0.0 or recover > 0.0:
 				var home: Vector2 = j.head + Vector2(r.dir*0.445,0.158)*u
@@ -1372,12 +1374,12 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 			if setup_arc > 0.0:
 				var gather_at: Vector2 = j.head + Vector2(1.52*r.dir,0.079 if zone=="head" else 0.61)*u
 				if rising:
-					gather_at = shoulder + Vector2(0.68*r.dir,0.737)*u
+					gather_at = shoulder + Vector2(0.68*r.dir,1.24)*u
 				elif hammer:
 					gather_at = j.head + Vector2(1.23*r.dir,-0.61)*u
 				elif hook:
 					gather_at = j.head + Vector2(1.24*r.dir,0.147 if zone=="head" else 0.98)*u
-				wrist = wrist.lerp(gather_at,setup_arc*(0.37 if lead and not hook else 0.62))
+				wrist = wrist.lerp(gather_at,setup_arc*(0.37 if lead and not hook else (0.78 if rising else 0.62)))
 			if to_guard > 0.0:
 				var back: Vector2 = j.head + Vector2((0.705 if lead else 0.49)*r.dir,0.183)*u
 				wrist = wrist.lerp(back,to_guard*0.655)
@@ -1429,6 +1431,6 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 ## para o lado da perna levantada e a ponta fica voltada para a lona.
 func shield(r: Rig2D, hip: Vector3, side: String, flat: bool) -> Array:
 	var outside := 0.0 if flat else (0.40 if side=="n" else -0.40)
-	var knee := hip + Vector3(0.89*r.dir,-0.321,outside).normalized()*r.thigh_length*u
+	var knee := hip + Vector3(0.89*r.dir,-0.255,outside).normalized()*r.thigh_length*u
 	var ankle := knee + Vector3(-0.315*r.dir,-0.95,-0.28*outside).normalized()*r.shin_length*u
 	return [knee,ankle,ankle+Vector3(0.422*r.dir,-0.906,0.0)*0.55*u]

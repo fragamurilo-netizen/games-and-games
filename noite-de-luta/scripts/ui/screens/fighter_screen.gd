@@ -219,7 +219,13 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ArenaArt.mount(background, scene)
 	ArenaArt.shade(background, 0.48, 0.02)
-	var edge := Color("#EFC67A") if scene == ArenaArt.Scene.BELT else (Color("#3F96F3") if scene == ArenaArt.Scene.BLUE else Color("#E31D32"))
+	var legend := LegendArt.Status.of(w, f)
+	stage.set_meta(&"legend_art", legend)
+	if legend:
+		var glory := LegendArt.make(LegendArt.Kind.SCENE, LegendArt.Status.word())
+		background.add_child(glory)
+		glory.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var edge := Color("#EFC67A") if legend or scene == ArenaArt.Scene.BELT else (Color("#3F96F3") if scene == ArenaArt.Scene.BLUE else Color("#E31D32"))
 	ArenaArt.rail(background, edge, edge.darkened(0.47))
 	var portrait_size := clampi(roundi(content_width() * 0.53), 180, mini(410, roundi(_hero_height() * 1.17)))
 	# A ficha usa o mesmo busto recortado das listas. Os corpos de meio
@@ -269,6 +275,16 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	foot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	foot.anchor_top = 0.82
 
+	if legend:
+		var inducted := LegendArt.Status.hall_year(w, f)
+		var plate := LegendArt.make(LegendArt.Kind.PLATE, LegendArt.Status.word(), I18n.t("Hall da Fama") + " · %d" % inducted if inducted > 0 else "")
+		stage.add_child(plate)
+		plate.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		plate.offset_left = -plate.custom_minimum_size.x - 14
+		plate.offset_top = -plate.custom_minimum_size.y - 12
+		plate.offset_right = -14
+		plate.offset_bottom = -12
+
 	var v := UIKit.vbox(3)
 	v.name = "AthleteHeroCopy"
 	v.anchor_right = 0.62
@@ -276,7 +292,7 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	v.offset_right = -4
 	v.offset_top = 13
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tag := _poster_text(w.rank_text(f) + " · " + Matchmaker.division_short(f.division), "Small",
+	var tag := _poster_text((I18n.t("Aposentada" if f.is_female() else "Aposentado") if f.retired else w.rank_text(f)) + " · " + Matchmaker.division_short(f.division), "Small",
 		ChampBelt.GOLD if champ else Color("#eee8e4"))
 	v.add_child(tag)
 	var pfp := Rankings.p4p_rank(w, f) if f.is_pro() and not f.retired else 0

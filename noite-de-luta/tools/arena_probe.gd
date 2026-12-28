@@ -40,11 +40,17 @@ func _mechanics() -> void:
 		for dir: float in [-1.0, 1.0]:
 			for target: String in ["head", "body"]:
 				var keys := stage._strike_keys("direto", rig, target, dir)
-				var expected := {"torso": 3.0, "x": 0.25}
-				var actual := expected.duplicate()
-				stage._keyed(expected, rig, dir, stage._moves_for("direto", rig, target), 0.32)
-				stage._keyed(actual, rig, dir, keys, 0.32, true)
-				_check(expected == actual, "Curva de golpe incorreta para " + family + " " + target)
+				# Entre os quadros cada junta tem a própria fase (`_strike_phases`). No contato e na volta à
+				# guarda as duas contas têm de dar a mesma pose.
+				var same := true
+				for at: float in [FightStage2D._contact_time("direto"), 1.0]:
+					var expected := {"torso": 3.0, "x": 0.25}
+					var actual := expected.duplicate()
+					stage._keyed(expected, rig, dir, stage._moves_for("direto", rig, target), at)
+					stage._keyed(actual, rig, dir, keys, at, true)
+					for joint: String in expected:
+						same = same and actual.has(joint) and absf(float(expected[joint]) - float(actual[joint])) < 0.001
+				_check(same, "Curva de golpe incorreta para " + family + " " + target)
 	_check(stage._motion_cache.size() == 20, "Curvas diferentes dividiram a mesma chave")
 	stage.free()
 	var bout := FightEngine.new()

@@ -3,6 +3,8 @@ extends RefCounted
 ## Marcos de um adulto em unidades de cabeça, compartilhados pela pesagem e pelo rig.
 ## Altura escala o esqueleto inteiro; envergadura resolve só o alcance entre os ombros.
 const REFERENCE_HEADS := 7.25
+## Alcance da perna dividido pela altura: média dos 633 atletas com a medida oficial (perfis_ufc.json).
+const LEG_MEAN := 0.5765
 
 # Larguras e volumes independentes, antes da escala de massa. Cada indivíduo mistura bases.
 # 1.75: medidas de atleta do UFC (fotos oficiais de corpo inteiro por categoria e as médias de
@@ -161,7 +163,9 @@ static func perfusion(c: Color, level: float) -> Color:
 ## cabeça do retrato para as medidas do corpo. A colisão usa o esqueleto.
 static func cranial_scale(face: Dictionary) -> float:
 	var size := float(face.get("head_k", 1.0))
-	return clampf(1.049 + 0.74 * (size - 1.0), 1.02, 1.07)
+	# A cabeça cresce menos que o resto do corpo: o baixo a tem maior em relação à altura, o alto, menor.
+	var tall := (clampf(float(face.get("stature_cm", 178.0)), 150.0, 205.0) - 178.0) / 178.0
+	return clampf(1.125 + 0.5 * (size - 1.0) - 0.28 * tall, 1.085, 1.165)
 
 
 ## A definição é visual. O controle não altera o peso nem a preparação física.
@@ -240,6 +244,12 @@ static func measure(face: Dictionary, height_cm: float, reach_cm: float) -> Dict
 	if a.has("medida"):
 		# A foto mostra onde fica o quadril: perna comprida sobe a virilha.
 		crotch = heads * 0.5 - measured(face, "leg") * 3.7
+	if a.has("perna"):
+		# O UFC mede a perna de cada atleta. O desvio dela em relação à média do elenco sobe ou desce o
+		# quadril, e o tronco fica com o resto da estatura. A foto e a ficha ainda opinam: pose e calção
+		# enganam a foto, e a fita arredonda para meia polegada.
+		var tape := (clampf(float(a.perna), 0.52, 0.635) - LEG_MEAN) * heads
+		crotch = lerpf(crotch, heads * 0.5 - tape, 0.62)
 	# O centro do fêmur fica pouco acima do períneo. Exagerar a
 	# distância subia o quadril e roubava altura do abdome.
 	var hip := crotch - (0.16 if a.has("medida") else 0.069)

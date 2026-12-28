@@ -241,10 +241,12 @@ func _test(spatial: bool) -> bool:
 	engine.narrate = true
 	engine._feint(0)
 	var automatic: Dictionary = engine.beats.front()
-	_check(not automatic.has("stances") and not automatic.has("direct"), "fita automática mantém o formato")
+	# Desde a 4.2 todo lance traz a base do motor. O que não pode ficar é a marca do controle direto.
+	var held := [engine._stance(0), engine._stance(1)]
+	_check(not automatic.has("direct") and automatic.get("stances", []) == held, "fita automática mantém o formato")
 	_stage.add_beat(automatic)
 	_advance(2)
-	_check(red.southpaw == spatial and blue.southpaw != spatial, "lance automático após base manual")
+	_check(red.southpaw == ((int(held[0]) == 1) != spatial) and blue.southpaw == ((int(held[1]) == 1) != spatial), "lance automático após base manual")
 	print("%s: longa %.2f, curta %.2f, jab %d quadros" % [_mode, far, near, contact])
 	shown.queue_free()
 	await process_frame

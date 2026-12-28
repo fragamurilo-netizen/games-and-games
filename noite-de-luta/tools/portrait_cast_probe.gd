@@ -65,18 +65,27 @@ func _compare_index() -> void:
 			check((d <= reject) == (expected <= reject), "Corte no empate")
 
 
+static func _kinship(i: int, kin: Dictionary) -> float:
+	var near := 0.0
+	for g: String in kin:
+		near = maxf(near, float(kin[g]) * float(Studio.Bank.people[i].origem.get(g, 0.0)))
+	return near
+
+
 ## Referência do sorteio anterior ao reaproveitamento dos custos fixos.
 static func _previous_pick(ids: Array, goal: float, kin: Dictionary, rng: RandomNumberGenerator, luck: float, avoid := -1) -> int:
 	var first := int(ids[0])
 	var best := INF
+	var closest := 0.05
+	for i: int in ids:
+		closest = maxf(closest, _kinship(i, kin))
 	for i: int in ids:
 		var who: Dictionary = Studio.Bank.people[i]
 		var score := rng.randf() * luck
-		score += absf(Studio._luma(Studio.tone_of(i)) - goal) * 15.0
-		var near := 0.0
-		for g: String in kin:
-			near = maxf(near, float(kin[g]) * float(who.origem.get(g, 0.0)))
-		score += 4.6 * (1.0 - near)
+		score += absf(Studio._luma(Studio.tone_of(i)) - goal) * 7.0
+		# 4.20: a origem conta mais e é medida contra o rosto mais parecido do banco.
+		var near := _kinship(i, kin) / closest
+		score += 7.0 * (1.0 - near) + 5.0 * (1.0 - smoothstep(0.20, 0.45, near))
 		score += maxf(0.0, float(who.idade) - 41.0) * 0.16
 		if i == avoid:
 			score += 2.0
@@ -159,7 +168,9 @@ func _batch() -> void:
 				check(before == w.rng.state, "Sorteio alterou carreira")
 				_read(f,keys)
 				w.fighters[f.id] = f
-			check(faces.size() >= 5,"Poucos contornos %s %d" % [sex,group])
+			# O banco só tem quatro mulheres do sul da Ásia. Aqui as vizinhas mediterrâneas já estão gastas pelos
+			# grupos anteriores, na mesma categoria e país. Sozinho, o grupo usa onze contornos.
+			check(faces.size() >= (4 if sex=="f" and group == 9 else 5),"Poucos contornos %s %d" % [sex,group])
 	print("Controle por país e divisão · %d grupos × 2 × 36 · %d combinações antes, %d depois · %d trocas" % [FaceGen.ETH_COUNT,original.size(),keys.size(),changed])
 	# Tirar o índice é o que ocorre na reabertura. A primeira reserva
 	# importada representa uma carreira antiga sem a nova chave.

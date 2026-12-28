@@ -1,7 +1,8 @@
 {"atletas":{
 "ciryl-gane":{"cor":"eeeff3","detalhe":"24477e","tinta":"24477e","corte":3,"estampa":18,"titulo":"81112e","colecao":1},
 "tom-aspinall":{"cor":"075396","detalhe":"c9e5ee","tinta":"c9e5ee","corte":6,"estampa":19,"colecao":1},
-"alex-pereira":{"cor":"ffd109","detalhe":"11141b","tinta":"362b15","corte":6,"estampa":5},
+"jon-jones": {"cor":"11141b","detalhe":"e8e9ec","tinta":"e8e9ec","corte":6,"estampa":5},
+"alex-pereira":{"cor":"1b1d24","detalhe":"3fb6c9","tinta":"e0486b","corte":6,"estampa":3,"colecao":1},
 "alexander-volkov":{"cor":"ce1329","detalhe":"11141b","tinta":"721226","corte":3,"estampa":8},
 "sergei-pavlovich":{"cor":"181921","detalhe":"dddfe7","tinta":"929bb0","corte":7,"estampa":16},
 "josh-hokit":{"cor":"eeeff3","detalhe":"11141b","tinta":"8b92a5","corte":1,"estampa":14},
@@ -436,7 +437,7 @@
 "merab-dvalishvili":{"cor":"eeeff3","detalhe":"bb1428","tinta":"bb1428","corte":1,"estampa":10,"colecao":1},
 "sean-omalley":{"cor":"ed468a","detalhe":"34c6c2","tinta":"34c6c2","corte":6,"estampa":12,"colecao":1},
 "song-yadong":{"cor":"181921","detalhe":"dddfe7","tinta":"929bb0","corte":7,"estampa":8},
-"umar-nurmagomedov":{"cor":"eeeff3","detalhe":"11141b","tinta":"8b92a5","corte":6,"estampa":8},
+"umar-nurmagomedov":{"cor":"eeeff3","detalhe":"11141b","tinta":"3a3f4b","corte":3,"estampa":3,"colecao":1},
 "mario-bautista":{"cor":"ce1329","detalhe":"11141b","tinta":"721226","corte":3,"estampa":8},
 "cory-sandhagen":{"cor":"ce1329","detalhe":"11141b","tinta":"721226","corte":3,"estampa":8},
 "aiemann-zahabi":{"cor":"ce1329","detalhe":"ece9e4","tinta":"ece9e4","corte":1,"estampa":18,"colecao":1},

@@ -531,9 +531,9 @@ void fragment() {
 	// da abertura das ilhas de UV. A flexão continua seguindo cada junta.
 	vec3 profiles_dm = (texture(profiles,UV).rgb * 255. - 128.) / 1400.;
 	float mask = smoothstep(-7.35,-6.78,tp.y) * body_mask;
-	float height = mask * dot(profiles_dm,relief_weights) * (.42 + .51 * amount) * (1. - fold) * (1. - core * max(.33, padding));
+	float height = mask * dot(profiles_dm,relief_weights) * (.42 + 1.05 * amount * amount) * (1. - fold) * (1. - core * max(.33, padding));
 	if (fine_skin && !shoes && tp.y > -7.35 && tp.y < 6.28) {
-		float amplitude = 1.63 * amount / (.54 + amount);
+		float amplitude = 1.63 * amount / (.54 + amount) * (1. + .75 * amount);
 		// A inclinação desta superfície também muda quando o volume sobe.
 		height += (muscle_height(tp,COLOR.rg) * amplitude + displacement * (1. - .45*padding)) * mask;
 	}
@@ -561,7 +561,7 @@ void fragment() {
 	vec3 grad = (p2 * dFdx(height) + p1 * dFdy(height)) * dm * sign(det_pos) / max(abs(det_pos),1e-9);
 	n = normalize(n - grad * inversesqrt(1. + 4. * dot(grad,grad)));
 	// A normal faz o volume. Só as depressões retêm a oclusão.
-	base *= 1. + clamp(height * 1.40,-.14,.028);
+	base *= 1. + clamp(height * (1.40 + .9 * amount * body_mask),-.20,.034);
 	vec3 smooth_n = n;
 	// A camada vascular recebe luz através da epiderme e dos poros.
 	// Manter os planos do rosto, a flexão e a marca de pressão na
@@ -578,7 +578,7 @@ void fragment() {
 	// O sulco entre os músculos fecha mais em quem é definido: é ele que desenha o corpo visto de longe.
 	float groove = (1. - pow(ao, 1. + .79 * body_look.x)) * mix(1.,amount,body_mask);
 	// A dobra do relevo virada para baixo recebe menos luz do teto: peitoral, costela e gomo do abdome.
-	groove = max(groove, amount * .55 * smoothstep(.05, .5, bump.y) * step(UV.x, .999) * (1. - face));
+	groove = max(groove, amount * .72 * smoothstep(.05, .5, bump.y) * step(UV.x, .999) * (1. - face));
 	ao = 1. - groove * (1. - diffusion) * (1. - .68*fold);
 	base *= mix(vec3(1.), mix(vec3(.82, .74, .71), vec3(1.), ao), .85);
 	// O grande peitoral e o reto do abdome cobrem o sulco logo abaixo.
@@ -592,7 +592,7 @@ void fragment() {
 		float border = spot(vec2(side-.748-.095*(tp.y-2.63),tp.y-2.68),vec2(.185,.685));
 		float muscle = (.18 + .82*amount) * torso * (1. - .85*padding);
 		float center = spot(vec2(tp.z,tp.y-2.78),vec2(.103,.719));
-		float pocket = ((.27*fold_k + .155*cleft)*(1.-lash_k) + .142*border + .091*center) * muscle;
+		float pocket = ((.27*fold_k + .155*cleft)*(1.-lash_k) + .175*border + .125*center) * muscle * (1. + .45*amount);
 		base *= 1. - vec3(.87,1.,1.036) * pocket;
 		covered_sky += pocket;
 	}
@@ -649,10 +649,17 @@ void fragment() {
 			vec2 gy = dFdy(iuv.xy);
 			gx.x -= round(gx.x * 2.) * .5;
 			gy.x -= round(gy.x * 2.) * .5;
-			float k = 1. - textureGrad(ink_map, iuv.xy, gx, gy).r;
+			vec3 dye = textureGrad(ink_map, iuv.xy, gx, gy).rgb;
+			float top = max(dye.r, max(dye.g, dye.b));
+			float chroma = top - min(dye.r, min(dye.g, dye.b));
+			float k = 1. - dot(dye, vec3(.30, .59, .11));
 			// Traço cheio, sombreado que deixa a pele aparecer e o pigmento gasto de alguns anos.
 			k *= .90 + .20 * hn(tp * 9.) - .10 * near * abs(pore);
-			base = mix(base, base * vec3(.115, .14, .16) + vec3(.008, .011, .013), smoothstep(.05, .92, k) * .92);
+			// Preto e cinza ficam como antes; a tinta colorida guarda a própria cor sob a pele.
+			vec3 black = base * vec3(.115, .14, .16) + vec3(.008, .011, .013);
+			vec3 tint = pow(dye / max(top, .01), vec3(1.7)) * (.10 + .52 * dot(base, vec3(.30, .59, .11)));
+			float vivid = smoothstep(.16, .34, chroma);
+			base = mix(base, mix(black, tint, vivid), smoothstep(.05, mix(.92, .52, vivid), k) * .92);
 		}
 	}
 

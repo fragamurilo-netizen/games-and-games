@@ -22,6 +22,7 @@ func _sample(r: Rig2D, hz: int, kind: String, zone: String = "head") -> Dictiona
 	var rest := r.joints(0,0,1)
 	var peak := Vector3.ZERO
 	var times := Vector3.ZERO
+	var curve := []
 	var side := 0.0
 	var reaction := 0.0
 	var wr := Vector2.ZERO
@@ -35,7 +36,11 @@ func _sample(r: Rig2D, hz: int, kind: String, zone: String = "head") -> Dictiona
 		var flat := Motion.new().planar(r, Vector3(0,0,1),1,cue)
 		frames += 1
 		_test(j.head.is_equal_approx(flat.head) and j.hip.is_equal_approx(flat.hip), "Divergência 2D/3D")
-		_test(rest.nl_an == flat.nl_an and rest.fl_an == flat.fl_an, "A sola deslizou na absorção")
+		# No chute baixo a perna atingida rola sobre a bola do pé (`yield_leg`): quem fica presa é a ponta.
+		var pivot := "_toe" if zone=="leg" and cue.hit else "_an"
+		var hurt := r.lead()+"l"
+		var other := r.rear()+"l"
+		_test(Vector2(rest[hurt+pivot]).distance_to(flat[hurt+pivot]) < 0.002 and rest[other+"_an"] == flat[other+"_an"], "A sola deslizou na absorção")
 		var v := Vector3((j.head-j.neck).distance_to(rest.head-rest.neck),j.neck.distance_to(rest.neck),j.hip.distance_to(rest.hip))/float(rest.U)
 		if n <= 0 and cue.hit:
 			_test(v.is_zero_approx(), "Reação antes da colisão")
@@ -51,11 +56,16 @@ func _sample(r: Rig2D, hz: int, kind: String, zone: String = "head") -> Dictiona
 			_test(absf(chain[1].distance_to(chain[2])-r.forearm*r.reach_k*float(rest.U))<0.001, "Antebraço deformado")
 			hand = chain[2]
 		for axis in 3:
-			if v[axis] > peak[axis]:
-				times[axis] = 1000*t
-				peak[axis] = v[axis]
+			peak[axis] = maxf(peak[axis],v[axis])
+		curve.append([1000*t,v])
 		side = maxf(side,absf(m.slip)/float(rest.U))
 		reaction = maxf(reaction,m.reaction)
+	# A crista é quando o movimento chega ao topo. Um segundo topo até 2% maior, já na volta, não conta.
+	for axis in 3:
+		for point: Array in curve:
+			if point[1][axis] >= peak[axis]*0.98:
+				times[axis] = point[0]
+				break
 	return {"value":peak,"ms":times,"side":side,"hand":hand,"wrist":wr,"reaction":reaction}
 
 

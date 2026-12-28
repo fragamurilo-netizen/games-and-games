@@ -5500,7 +5500,7 @@ static func _punch_reach(k: String) -> float:
 		"uppercut_circular":
 			return 0.75
 		"overhand_curto":
-			return 0.84
+			return 1.02
 		"gancho_gazela":
 			return 0.92
 		"uppercut", "uppercut_frente", "uppercut_intercepta", "uppercut_curto":
@@ -5510,6 +5510,10 @@ static func _punch_reach(k: String) -> float:
 		"gancho_longo":
 			return 0.94
 	return 1.0
+
+
+## Folga da luva que passou no vazio até o rosto, em raios da cabeça.
+const MISS_CLEAR := 1.22
 
 
 ## No passo atrás a mão termina curta. Na saída lateral mantém a
@@ -5544,15 +5548,28 @@ func _clear_miss(r: Rig2D, limb: String, j: Dictionary, jd: Dictionary, face: fl
 		var near := 1.0 - smoothstep(1.14 * radius, 2.7 * radius, gap)
 		var bend := clampf(limit - angle, 0.0, 1.45) * near
 		goal = start + arm.rotated(-bend * face)
+	# Na esquiva a luva só deve contornar a cabeça enquanto cruza a
+	# linha de ataque. Mantê-la no arco até o último quadro puxava o
+	# punho de volta para cima quando o adversário já estava de pé.
+	var at := _contact_time(String(_act.b.get("k", "")))
+	var offset := float(_act.p)-at
+	var weight := smoothstep(-0.28,-0.108,offset)
+	weight *= 1.0-smoothstep(0.095,minf(0.428,1.0-at),offset)
+	goal = tip.lerp(goal, 1.0 if r.boxing else weight)
+	# Na volta quem esquivou já subiu, e a mão que recolhia passava por
+	# dentro do rosto. No recuo ela fica na frente dele. Na saída lateral,
+	# em que a luva foi parar atrás da cabeça, volta por cima.
+	if defense in ["back", "lean"] or String(_act.b.get("k", "")).begins_with("uppercut"):
+		var ahead := (head.x - goal.x) * face - MISS_CLEAR * radius
+		goal.x -= face * (sqrt(ahead * ahead + 0.04 * radius * radius) - ahead) * 0.5
+	else:
+		var side_off := (goal.x - head.x) / (MISS_CLEAR * 1.5 * radius)
+		if absf(side_off) < 1.0:
+			var roof := MISS_CLEAR * 1.42 * radius * sqrt(1.0 - side_off * side_off)
+			var over := (head.y - goal.y) - roof
+			goal.y -= (sqrt(over * over + 0.04 * radius * radius) - over) * 0.5 * smoothstep(0.0, 0.35, 1.0 - absf(side_off))
 	if tip.distance_squared_to(goal) > 0.000004:
-		# Na esquiva a luva só deve contornar a cabeça enquanto cruza a
-		# linha de ataque. Mantê-la no arco até o último quadro puxava o
-		# punho de volta para cima quando o adversário já estava de pé.
-		var at := _contact_time(String(_act.b.get("k", "")))
-		var offset := float(_act.p)-at
-		var weight := smoothstep(-0.28,-0.108,offset)
-		weight *= 1.0-smoothstep(0.095,minf(0.428,1.0-at),offset)
-		SubScenes.apply_grab({"A": r}, ["A", limb, "D"], face, 1.0 if r.boxing else weight, length, goal)
+		SubScenes.apply_grab({"A": r}, ["A", limb, "D"], face, 1.0, length, goal)
 
 
 ## Centro da região acolchoada da luva ou do cotovelo. A ponta da luva
@@ -5788,6 +5805,8 @@ func _fit_strike(it: Dictionary) -> void:
 			_brace_teep(r, limb, jd, w)
 		else:
 			_cushion_kick(r, limb, jd, w)
+	if part == "l" and not teep and not calf.is_finite() and w > 0.02 and gr[3] in ["head", "belly"] and it.get("k") in KICKS:
+		_step_under(r, it, jd, target, tip)
 	if part == "k" and not ground and w > 0.02 and gr[3] in ["belly", "chin"]:
 		# O joelho só aproxima uma articulação. Ao erguer a coxa, muda
 		# o pé que sustenta a bacia. Recalcula após transferir o peso,
@@ -5852,6 +5871,29 @@ func _fit_strike(it: Dictionary) -> void:
 			r.pose.y += lift
 			if part == "e" and gr[3] == "head" and not keep_step:
 				_rise_to_elbow(r, who, gr, e, weight, target, limb.left(1))
+
+
+## Quem chuta um rival bem mais alto entra com o quadril por baixo: de perto a perna sobe mais em pé e a
+## canela chega à cabeça ou às costelas. Sem isso o chute de quem é 19 cm mais baixo parava no peito.
+func _step_under(r: Rig2D, it: Dictionary, jd: Dictionary, target: Vector2, tip: float) -> void:
+	var kick := String(it.k)
+	if not bool(_act.get("b", {}).get("hit", false)) or _straight_kick(kick) or kick.begins_with("chute_lateral"):
+		return
+	var gr: Array = it["gr"]
+	var w := float(it["w"])
+	var limb := String(gr[1])
+	var j := SubScenes.joints_of(r)
+	var tall := smoothstep(0.025, 0.105, float(jd.U) / float(j.U) - 1.0)
+	var left := 1.0 - smoothstep(0.0, 0.2, float(_act.get("p", 0.0)) - _contact_time(kick))
+	if tall * left <= 0.001:
+		return
+	var goal: Vector2 = jd.head if gr[3] == "head" else Vector2(jd.neck).lerp(jd.hip, 0.45)
+	var shin := Vector2(j[limb + "_kn"]).lerp(j[limb + "_an"], 0.84)
+	var short := maxf(0.0, shin.distance_to(goal) - 0.62 * float(jd.U))
+	r.pose["x"] = float(r.pose.get("x", 0.0)) + minf(0.40, short) * tall * left * w * w
+	SubScenes.apply_grab(it["who"], gr, float(it["e"]), w, tip, target)
+	if gr[3] == "belly":
+		_cushion_kick(r, limb, jd, w)
 
 
 ## Cotovelada no rosto de quem está mais ereto. A altura da bacia depende
@@ -7860,7 +7902,7 @@ func _carry_root(dt: float, standing: bool) -> void:
 			want = lerpf(want, (-0.22 if fence else -0.73) * r.dir, _direct_brace.x)
 		var now: Vector2 = _root[i]
 		var next := _damped(now.x - want, now.y, 17.0, 1.0, dt)
-		var speed := clampf(now.y + clampf(next.y - now.y, -46.0 * dt, 46.0 * dt), -4.0, 4.0)
+		var speed := clampf(now.y + clampf(next.y - now.y, -32.0 * dt, 32.0 * dt), -4.0, 4.0)
 		now = Vector2(now.x + 0.5 * (now.y + speed) * dt, speed)
 		_root[i] = now
 		r.pose["x"] = now.x * r.dir
@@ -7922,8 +7964,14 @@ func _spatial_reach(k: String, zone: String) -> float:
 		return {"circular": 0.30, "frontal": 0.35, "lateral": 0.40}[filmed]
 	if not String(CONTACT[k][0]).ends_with("a"):
 		return 0.0
+	var straight := k.begins_with("jab") or k.begins_with("direto")
 	if zone != "head":
+		if straight:
+			return 1.02
 		return 0.55 if _hit_gap(k, zone) < 3.5 else 0.10
+	if straight:
+		# O reto chega quase esticado: o quadril para mais longe e o braço faz o resto do caminho.
+		return 0.58 if k.begins_with("jab") else 0.32
 	if k.begins_with("uppercut") or k.begins_with("soco"):
 		return 0.62
 	if k.begins_with("gancho") or k.begins_with("cruzado"):
@@ -8571,7 +8619,7 @@ func _pick_victory() -> void:
 	var options: Array = VICTORY_STYLE.get(String(wr.manner.get("cele", "")), VICTORY_STYLE[""])
 	_signature = int(f.look.get("victory", 0))
 	if _signature <= 0 or _signature >= RosterLook.VICTORIES.size():
-		_signature = int(options[posmod(seed_v, options.size())])
+		_signature = int(RealStyle.of(f).get("vitoria", options[posmod(seed_v, options.size())]))
 	if _signature == 1 and ring:
 		_signature = 7
 	_cele_side = signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner]))

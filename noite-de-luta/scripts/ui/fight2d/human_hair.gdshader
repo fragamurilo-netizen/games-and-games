@@ -236,6 +236,8 @@ void fragment() {
 		fine = mix(fine, curls, close_k * .37);
 		lock = mix(lock, curls, close_k * .13);
 	}
+	// Cabelo na máquina não junta mecha: só o grão do fio aparece.
+	if (!beard && hair_a.x < .045) lock = mix(lock, .5, .85);
 	float height = mix(lock * .37 + .648, lock * .32 + fine * .52 + .22, close_k);
 	float k = height * (.35 + .75 * cover);
 	float keep = smoothstep(-.08, .08, k - layer * .92);

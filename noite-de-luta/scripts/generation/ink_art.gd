@@ -2139,7 +2139,7 @@ static func _mural(o: Array, r: RandomNumberGenerator, asp: float, colored: bool
 			var ink := 6
 			if colored and r.randf() < 0.55:
 				ink = [1, 2, 4, 3, 4, 1][r.randi() % 6]
-			_bl(o, c, Vector2(w / cols * 1.75, 0.45), r.randf_range(0.34, 0.6), ink)
+			_bl(o, c, Vector2(w / cols * 2.0, 0.58), r.randf_range(0.78, 1.0), ink)
 	# Onde os assuntos ficam: empilhados na manga, lado a lado no peito.
 	var spots: Array = []
 	if asp >= 1.5:

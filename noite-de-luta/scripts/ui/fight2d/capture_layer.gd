@@ -80,6 +80,14 @@ const OWN := {
 	"jiri-prochazka": {"idle": ["solto_a", "baixo_a"], "lean": 1.0, "blade": 6.0, "lead": Vector3(0.34, -0.92, 0.12), "rear": Vector3(0.22, -0.80, 0.14), "speed": 1.12},
 	"magomed-ankalaev": {"idle": ["firme_a", "boxe_b"], "lean": 0.0, "blade": 4.0, "lead": Vector3(0.24, -0.06, 0.0), "rear": Vector3(0.02, 0.02, 0.0), "speed": 0.84},
 	"alexandre-pantoja": {"idle": ["boxe_b", "solto_b"], "lean": 3.0, "blade": -4.0, "lead": Vector3(0.12, -0.10, 0.02), "rear": Vector3(0.04, -0.04, 0.02), "speed": 1.12},
+	"michael-chandler": {"idle": ["boxe_c", "baixo_b"], "lean": 6.0, "blade": 0.0, "lead": Vector3(0.06, 0.02, -0.02), "rear": Vector3(0.0, 0.08, -0.04), "speed": 1.24},
+	"kevin-holland": {"idle": ["solto_a", "firme_b"], "lean": -5.0, "blade": 14.0, "lead": Vector3(0.44, -0.58, 0.04), "rear": Vector3(0.12, -0.30, 0.02), "speed": 1.06},
+	"derrick-lewis": {"idle": ["firme_a"], "lean": 1.0, "blade": -6.0, "lead": Vector3(0.22, -0.24, 0.02), "rear": Vector3(0.10, -0.12, 0.04), "speed": 0.72},
+	"nate-diaz": {"idle": ["boxe_b", "firme_b"], "lean": -2.0, "blade": 12.0, "lead": Vector3(0.44, -0.08, 0.0), "rear": Vector3(0.10, 0.02, 0.0), "speed": 0.94},
+	"khabib-nurmagomedov": {"idle": ["firme_a", "boxe_b"], "lean": 2.0, "blade": -4.0, "lead": Vector3(0.36, -0.14, 0.0), "rear": Vector3(0.12, -0.02, 0.02), "speed": 0.94},
+	"shavkat-rakhmonov": {"idle": ["firme_a", "firme_b"], "lean": -2.0, "blade": 2.0, "lead": Vector3(0.24, -0.02, 0.0), "rear": Vector3(0.06, 0.04, 0.0), "speed": 0.84},
+	"umar-nurmagomedov": {"idle": ["solto_a", "firme_b"], "lean": -2.0, "blade": 12.0, "lead": Vector3(0.36, -0.30, 0.02), "rear": Vector3(0.08, -0.10, 0.0), "speed": 1.12},
+	"belal-muhammad": {"idle": ["boxe_c", "boxe_b"], "lean": 3.0, "blade": 0.0, "lead": Vector3(0.06, 0.08, -0.02), "rear": Vector3(0.0, 0.10, -0.03), "speed": 1.06},
 	"paddy-pimblett": {"idle": ["firme_b", "solto_b"], "lean": -3.0, "blade": 4.0, "lead": Vector3(0.28, -0.30, 0.04), "rear": Vector3(0.10, -0.10, 0.06), "speed": 1.05},
 }
 
@@ -132,15 +140,28 @@ var _near: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array
 var _busy := [0.0, 0.0]
 ## Quanto do balanço gravado da bacia fica na guarda: giro e tombo, lugar sobre os pés e sobe-e-desce. Quem foi
 ## gravado treinava boxe sozinho, quicando; quem luta MMA guarda a bacia e só a solta no golpe.
-const SETTLE_TURN := 0.30
-const SETTLE_SLIDE := 0.32
-const SETTLE_BOB := 0.40
+const SETTLE_TURN := 0.27
+const SETTLE_SLIDE := 0.34
+## Segundos que o quadril leva para seguir o pé que pisou.
+const SETTLE_BRAKE := 0.27
+const SETTLE_BOB := 0.52
 ## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
-const SETTLE_CHEST := 0.34
+const SETTLE_CHEST := 0.31
 ## A guarda de MMA fica mais alta que a do boxeador gravado: quanto a bacia sobe, em pernas, e até onde.
 const SETTLE_LIFT := 0.004
 const SETTLE_TALL := 0.915
 const SETTLE_LOW := 0.850
+## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
+const RHYTHM := 1.30
+const RHYTHM_DIP := 0.041
+const RHYTHM_LEAN := 0.11
+var _pulse := [0.0, 0.0]
+var _give := [0.0, 0.0]
+## Peso que já passou de um pé para o outro (-1 a 1).
+var _load := [0.0, 0.0]
+## Lugar do quadril sobre os pés no quadro anterior, já freado.
+var _berth: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var _lean: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 ## Até onde a perna mais esticada da guarda estica: o quadrado da fração do osso (0,962 deixa o joelho com uns 22 graus).
 const STAND := 0.918
 ## Balançado (`reel`, de 0 a 1): quanto o tronco pende e oscila, a cabeça cai, as mãos descem e a bacia afunda.
@@ -363,7 +384,7 @@ static func _lean_back(pose: PackedVector3Array, kick: Dictionary) -> PackedVect
 ## O que a gravação da luta guarda deste instante, para a reprise repetir a mesma pose: a captura
 ## (peso, mãos, ossos e a sobra da emenda) e o tranco do golpe na cabeça, no tronco e na linha.
 func tape(i: int, inertia: HitInertia) -> Array:
-	var pose := [] if _out[i].is_empty() else [float(_w[i]), _strike[i], _out[i].duplicate(), _gap[i].duplicate(), float(_mid[i]), float(_firm[i]), _feet[i].duplicate(), float(_turn[i])]
+	var pose := [] if _out[i].is_empty() else [float(_w[i]), _strike[i], _out[i].duplicate(), _gap[i].duplicate(), float(_mid[i]), float(_firm[i]), _feet[i].duplicate(), float(_turn[i]), float(_give[i])]
 	return [pose, inertia.head[i], inertia.trunk[i], float(inertia.drift[i])]
 
 
@@ -392,7 +413,7 @@ static func between(a: Array, b: Array, f: float) -> Array:
 				blend[n] = before.lerp(after[n] if after.size() == 5 else Vector3.ZERO, f)
 			gap = blend
 		pose = [lerpf(pose[0], next[0], f), (pose[1] as Vector2).lerp(next[1], f), mix(pose[2], next[2], f), gap, lerpf(pose[4], next[4], f),
-			lerpf(pose[5], next[5], f), feet, lerpf(pose[7], next[7], f)]
+			lerpf(pose[5], next[5], f), feet, lerpf(pose[7], next[7], f), lerpf(_given(pose), _given(next), f)]
 	var loose: PackedVector3Array = a[4] if a.size() > 4 else PackedVector3Array()
 	var later: PackedVector3Array = b[4] if b.size() > 4 else PackedVector3Array()
 	if loose.size() == later.size():
@@ -419,7 +440,7 @@ static func turned(take: Array) -> Array:
 		var gap := PackedVector3Array()
 		for n: int in [0, 1, 2, 4, 3]:
 			gap.append((pose[3] as PackedVector3Array)[n] * Vector3(-1, 1, -1))
-		pose = [pose[0], pose[1], pose[2], gap, pose[4], pose[5], pose[6], pose[7]]
+		pose = [pose[0], pose[1], pose[2], gap, pose[4], pose[5], pose[6], pose[7], _given(pose)]
 	if not pose.is_empty() and not (pose[6] as PackedVector3Array).is_empty():
 		var feet: PackedVector3Array = (pose[6] as PackedVector3Array).duplicate()
 		for n in range(1, feet.size()):
@@ -436,6 +457,11 @@ static func turned(take: Array) -> Array:
 	return [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing]
 
 
+## Quanto o joelho cedia no quadro gravado. As fitas de antes da 4.19 não trazem o campo.
+static func _given(pose: Array) -> float:
+	return float(pose[8]) if pose.size() > 8 else 0.0
+
+
 ## A pose da reprise: a que foi ao ar, sem refazer a conta.
 func played(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, take: Array) -> Dictionary:
 	_w[i] = float(take[0])
@@ -445,6 +471,7 @@ func played(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, take: Array) -> Di
 	_firm[i] = take[5]
 	_feet[i] = take[6]
 	_turn[i] = take[7]
+	_give[i] = _given(take)
 	_fresh[i] = false
 	_step[i] = 0.0
 	_plant(r, j, _feet[i], float(_firm[i]))
@@ -464,7 +491,7 @@ func _sheet(i: int, r: Rig2D, hands: Vector2, name: String, cue: Dictionary, sty
 	var filmed := String(cue.get("type", "")) == "golpe" and int(cue.get("side", -1)) == i and kick_of(String(cue.k), String(cue.code)) != ""
 	return {"w": float(_w[i]), "filmed": filmed, "strike": maxf(maxf(hands.x, hands.y), float(shot.get("w", 0.0))), "hands": hands, "kick": shot, "arm": ("L" if String(cue.get("code", "")).begins_with("L") else "R") if name != "" else "",
 		"low": name != "" and cue.zone != "head", "pose": _out[i], "hit": _ends(i, name, cue), "style": style, "mean": _mean(String((style.idle as Array)[0])), "mid": float(_mid[i]),
-		"firm": float(_firm[i]), "feet": _feet[i], "turn": float(_turn[i])}
+		"firm": float(_firm[i]), "feet": _feet[i], "turn": float(_turn[i]), "give": float(_give[i])}
 
 
 ## Emenda de dois lances: no quadro da troca o corpo continua de onde estava e só depois cede.
@@ -624,16 +651,32 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		# o giro do ombro durante a travessia, em escala de perna.
 		var rear_up := smoothstep(0.003,0.041,feet[2].y/legs)
 		var lead_up := smoothstep(0.003,0.041,feet[5].y/legs)
-		var weight := (rear_up-lead_up)*firm*(1.0-float(_busy[i]))
+		# O pé sai da lona num quadro, o corpo não: o peso leva uns dois décimos para passar. Sem isso o
+		# quadril dava um tranco a cada passinho, dez vezes o balanço de quem está parado.
+		_load[i] = lerpf(float(_load[i]), (rear_up-lead_up)*firm*(1.0-float(_busy[i])), 1.0-exp(-dt*7.0))
+		var weight := float(_load[i])
 		var axis := spin.transposed() * (feet[5]-feet[2]) / legs
 		axis.y = 0.0
-		var travel := axis.limit_length(0.77) * weight * 0.055
+		var travel := axis.limit_length(0.77) * weight * 0.050
 		travel.y = -absf(weight)*0.014
 		feet[0] += travel
+		feet[0] += _rhythm(i, r, float(style.speed), dt) * firm * (1.0 - float(_busy[i]))
+		pose[NECK] = (pose[NECK] + Vector3(_lean[i].x, 0.0, _lean[i].y) * firm * (1.0 - float(_busy[i]))).normalized()
 		seat[1] = Vector3(seat[1]).rotated(Vector3.UP,-0.087*weight)
 		seat[2] = Vector3(seat[2]).rotated(Vector3.RIGHT,0.043*weight)
 		pose[CHEST_F] = pose[CHEST_F].rotated(Vector3.UP,0.069*weight)
 		pose[NECK] = (pose[NECK]-travel*0.47).normalized()
+	else:
+		_give[i] = move_toward(float(_give[i]), 0.0, dt * 0.9)
+		_load[i] = move_toward(float(_load[i]), 0.0, dt * 5.0)
+	# O peso chega ao outro pé sem tranco: a soma do passo, da carga e do ritmo passa por um freio só. No golpe o
+	# quadril é o motor e o freio solta.
+	var agile := 1.0 if r.boxing or leaving else maxf(float(_busy[i]), 1.0 - firm)
+	if _berth[i].is_finite() and agile < 1.0:
+		var pull := 1.0 - exp(-dt / maxf(0.0001, SETTLE_BRAKE * (1.0 - agile)))
+		var smooth: Vector3 = _berth[i].lerp(feet[0], pull)
+		feet[0] = Vector3(smooth.x, lerpf(feet[0].y, smooth.y, 0.6), smooth.z)
+	_berth[i] = feet[0]
 	_feet[i] = feet
 	pose[HIP_F] = _toward(pose[HIP_F], seat[1], firm)
 	pose[HIP_U] = _toward(pose[HIP_U], seat[2], firm)
@@ -677,8 +720,8 @@ func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, strik
 		_near[i][n] = _near[i][n].lerp(raw[n], fast)
 		var off := _near[i][n] - _home[i][n]
 		if n == 0:
-			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.45, loose), 1.0, busy)
-			var bob := lerpf(lerpf(SETTLE_BOB, 0.70, loose), 1.0, busy)
+			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.48, loose), 1.0, busy)
+			var bob := lerpf(lerpf(SETTLE_BOB, 0.74, loose), 1.0, busy)
 			var at := _home[i][n] + Vector3(off.x * keep, off.y * bob, off.z * keep)
 			# Quem afunda de propósito (wrestler, entrada de queda) chega pelo `crouch` do lance, não por aqui.
 			var tall := clampf(maxf(_home[i][n].y, SETTLE_LOW) + SETTLE_LIFT, 0.0, maxf(SETTLE_TALL, _home[i][n].y)) + off.y * bob
@@ -687,6 +730,25 @@ func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, strik
 		else:
 			out.append((_home[i][n] + off * lerpf(SETTLE_TURN, 1.0, busy)).normalized())
 	return out
+
+
+## O ritmo de quem espera a hora: os joelhos cedem e devolvem, o peso passa de um pé ao outro e a cabeça sai da
+## linha. Na gravação a bacia sobe e desce 0,031 perna e a cabeça anda 0,105 para os lados; assentada a guarda,
+## sobrava menos da metade. Cansado, o atleta quica menos e pesa mais nos pés.
+func _rhythm(i: int, r: Rig2D, tempo: float, dt: float) -> Vector3:
+	var own := float(r.manner.phase)
+	var fresh := 1.0 - 0.55 * float(r.winded)
+	var t := float(_pulse[i]) + dt * TAU * RHYTHM * tempo * lerpf(0.82, 1.0, fresh)
+	_pulse[i] = t
+	# Ninguém quica como metrônomo: a força do balanço vem e vai em trechos de alguns segundos.
+	var mood := 0.62 + 0.24 * sin(t * 0.113 + own * 5.0) + 0.14 * sin(t * 0.271 + own * 3.0)
+	var heavy := 0.55 if r.family() in ["wrestler", "greco", "sumo"] else 1.0
+	var dip := (0.5 - 0.5 * cos(t)) * RHYTHM_DIP * mood * fresh * heavy
+	var shift := sin(t * 0.5 + own) * 0.6 + sin(t * 0.193 + own * 2.0) * 0.4
+	var side := sin(t * 0.37 + own * 4.0) * 0.6 + sin(t * 0.151 + own) * 0.4
+	_lean[i] = Vector2(shift * 0.035, side * RHYTHM_LEAN) * mood * (0.6 + 0.4 * fresh)
+	_give[i] = move_toward(float(_give[i]), dip * (1.0 - float(_busy[i])), dt * 0.9)
+	return Vector3(shift * 0.030, 0.0, side * 0.022)
 
 
 ## O tronco da guarda gravada, assentado: o peito e o prumo balançam menos que os de quem treinava sozinho.
@@ -787,6 +849,9 @@ func clear() -> void:
 		_reel[i] = 0.0
 		_reel_t[i] = 0.0
 		_dip[i] = 0.0
+		_give[i] = 0.0
+		_load[i] = 0.0
+		_berth[i] = Vector3.INF
 		_hunch[i] = 0.0
 		_gesture[i] = [0, 0.0, 0.0, 0.0]
 		play.reset(i)
@@ -1047,6 +1112,8 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 		if firm > 0.0:
 			goal = lerpf(goal, minf(goal * 1.04, legs * (cap.feet as PackedVector3Array)[0].y), firm)
 		hip.y = lerpf(hip.y, minf(hip.y, float(j.gy) - goal), ease)
+		# A altura acima vem da perna mais esticada; o ritmo só cede a partir dela.
+		hip.y += float(cap.get("give", 0.0)) * legs * ease * firm
 	var shot: Dictionary = cap.kick
 	if not shot.is_empty():
 		# Quem chuta gira sobre o pé de apoio: a bacia fica onde a gravação a deixou em relação à bola do pé.

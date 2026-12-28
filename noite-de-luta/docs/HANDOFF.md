@@ -1,5 +1,76 @@
 # CagePulse MMA — nota de passagem
 
+**Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.21, pendências e próximo passo.
+
+## Rodada 249 de 28/12/2026 — CagePulse MMA 4.21.2 (versionCode 283) — Arte dos cartazes leve
+
+Pedido do dono, com a 4.21.1 instalada: "opçao rapida de deixar sem a arte pq ta deixando o jogo lento, talvez deixe a arte, mas use o retrato de foto ou o 3d pode ser?"
+
+- `AppSettings.poster_art`: `leve` (padrão, foto ou retrato), `3d` (boneco posado) e `sem`. Troca no botão **Arte** da página do evento ou em Opções → Gráficos.
+- Abrir a página do evento travava 9,5 s no PC com o boneco 3D e 1,3 s com a foto (`tools/arte_leve_runner.gd`).
+- O fundo da noite é pintado uma vez e guardado (`NightArt._bake`). Antes o shader refazia a conta a cada quadro, inclusive no Início.
+- Sem medição em celular.
+
+## Rodada 248 de 28/12/2026 — CagePulse MMA 4.21.1 (versionCode 282) — Rostos dos saves antigos e fechamento da 4.21
+
+Base `af211ab7` da 4.21.0.
+
+- Atleta sem `studio_cast` no save volta a usar a conta de rosto de antes da 4.20 (`StudioPortrait.casting`, `old`). A mudança de etnias podia trocar a cara dele. `Portraits.VERSION` 115.
+- Sul da Ásia aceita rosto mediterrâneo como segunda opção, porque o banco só tem quatro mulheres da região.
+- Encarada: o painel dobra nas pontas, e o fim do cenário não aparece mais por cima do ombro.
+- Provas de uniforme e de elenco de rostos atualizadas para o que a 4.18 e a 4.20 mudaram de propósito. `tests/mundo_26sem.txt` regravado: origens dos países e `_call_elite` mudam o mundo.
+
+## Rodada 247 de 28/12/2026 — CagePulse MMA 4.21.0 (versionCode 281) — Cartazes 3D, encarada filmada, estatísticas e scouting
+
+[O que mudou](CARTAZES_ENCARADA_4_21_0.md). Base `bc9ee4c8` da 4.20.0. **Em andamento: veja o que falta na [PASSAGEM.md](PASSAGEM.md).**
+
+- Cartaz próprio de cada noite com os bonecos 3D posados (`scripts/ui/night_art/`), em nove composições.
+- Encarada filmada em 3D (`scripts/ui/faceoff/`).
+- Estatísticas com recortes, mapa e projeção. Scouting com dossiê e mapa de alvos.
+- Fechados: gancho a 30 quadros, alcance do reto, quadril da guarda e o portão de dez anos do empresário.
+
+## Rodada 246 de 28/12/2026 — CagePulse MMA 4.20.0 (versionCode 280) — Elencos das ligas, aviso do assistente e arte de lenda
+
+[Pedidos, o que mudou, testes e limites](ELENCOS_LENDAS_4_20_0.md). Base `170db14c` da 4.19.0.
+
+- Tela Elencos (`OrgRostersScreen`, `OrgWatch`): principais, promessas, livres e elenco inteiro de cada organização.
+- Aviso semanal do assistente quando alguém de outra organização pode assinar.
+- Cartaz, placa e selo de lenda (`LegendArt`, `LegendStatus`). Aviso de recusa mais curto e que sai com um toque.
+- Retratos: 117 países ganharam origem própria de rosto e nome (`Portraits.VERSION` 114).
+- A ficha de lenda estourava a memória no APK de código 279 (`LegendArt._fitted`). Corrigido no 280.
+- Luta: a luva que erra não atravessa mais o rosto na volta (`_clear_miss`), o soco no corpo dobra o joelho (`BUCKLE_BODY`) e a costela cede antes da bacia.
+- Reprovam, como antes: `arcos` (alcance do reto), `contato-3d-30` (um gancho), `rebolado` e o portão de dez anos do empresário (3,1 pontos para um limite de 3,0).
+
+## Rodada 245 de 28/12/2026 — CagePulse MMA 4.19.0 (versionCode 278) — Replay fiel, golpes no alvo e corpo medido na fonte
+
+[Defeitos corrigidos, medidas, testes e limites](CONTATO_CORPO_4_19_0.md). Base `6dbf4cdb` da 4.18.0.
+
+- O replay 3D repete o joelho da guarda, que a 4.18 deixava fora da fita. Fita antiga continua abrindo.
+- Chutes de quem é bem mais baixo chegam à cabeça e às costelas. Uppercut 2D sobe de baixo e a canela defende mais alta.
+- `HumanFit.ADULT` refeita com os dados públicos da ANSUR II. Antebraço e ombro mais perto da tabela.
+- Barba ruiva cheia, testa sem faixa de sombra em pele escura e Weili Zhang de cabelo liso (`HumanPortrait.VERSION` 3).
+- A Casa da Luta não cancela mais a temporada por falta de técnico livre no prazo.
+- Bateria local no Windows: rode com `--headless` e `APPDATA` descartável. A importação altera centenas de `.import`, que ficam fora do commit.
+
+## Rodada 244 de 28/12/2026 — CagePulse MMA 4.18.0 (versionCode 277) — Corpo na medida de cada peso e luta em pé mais natural
+
+[O que mudou, medidas, fontes, testes e limites](MOVIMENTO_4_18_0.md). Base `387b649f` da 4.17.0.
+
+- Cabeça e pescoço maiores, ombros, braços e pernas presos à faixa real de cada altura e peso (`HumanFit.ADULT`).
+- Tatuagem colorida no 3D, relevo muscular mais visível e nove atletas acertados por foto de corpo.
+- Base mais longa, ritmo e balanço do tronco, e soco reto que chega quase esticado.
+- Sondas novas: `corpo_real_probe` e `distancia_soco_probe`. `contorno-membros` segue reprovando, como antes.
+- O APK que instala por cima do jogo do dono precisa do certificado `353de71e…`. A chave não está no repositório nem nos segredos.
+
+## Rodada 243 de 28/12/2026 — CagePulse MMA 4.17.0 (versionCode 276) — Rosto, corpo e estilo de cada atleta
+
+[O que mudou, medidas, testes e limites](CORPO_ESTILO_4_17_0.md). Base `cd862c16` da 4.16.0.
+
+- Barba, têmpora, linha do cabelo e cabelo raspado mais perto da foto. A leitura guardada no aparelho se refaz (`HumanPortrait.VERSION` 2).
+- Pernas e tronco usam o alcance de perna oficial do UFC. Ombro mais alto e base mais fechada em pé.
+- `RealStyle` traz entrada, ritual, encarada, comemoração e voz de 37 atletas, com papakha e tymaq na caminhada.
+- `contorno-membros` segue reprovando, como antes. Sem teste em aparelho físico.
+
 ## Rodada 242 de 28/12/2026 — CagePulse MMA 4.16.0 (versionCode 275) — Cabeça 3D feita a partir do retrato
 
 [Onde conferir, funcionamento, testes e limites](ROSTOS_4_16_0.md). Base `9428f98e` da 4.15.0.

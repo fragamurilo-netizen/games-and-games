@@ -83,6 +83,7 @@ func _directory(w: GameWorld) -> void:
 	row.add_child(pick)
 	row.add_child(UIKit.button(I18n.t("Calendário"), "GhostButton", UIManager.push.bind("circuito",{"tab":"agenda"}),"calendar"))
 	c.add_child(row)
+	c.add_child(UIKit.menu_row("users", I18n.t("Elencos das organizações"), I18n.t("Principais nomes, promessas e quem dá para assinar"), UIManager.push.bind("elencos")))
 	var tabs := [["all",I18n.t("Destaques")]]
 	for k: String in REGIONS:
 		if k in _guide.groups.values():

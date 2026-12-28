@@ -21,8 +21,8 @@ enum { SHAVED, SHORT, BRUSHED, CURLY, BRAIDED, FAIR }
 
 # Afinidade de cada origem de FaceGen com os grupos de aparência do banco.
 const KIN := [
-	{"euro": 1.0}, {"euro": 1.0, "medi": 0.5}, {"medi": 1.0, "euro": 0.6}, {"medi": 1.0}, {"lati": 1.0, "medi": 0.6}, {"lati": 1.0, "ocea": 0.5, "asia": 0.3},
-	{"lati": 1.0, "afro": 0.6, "medi": 0.5}, {"afro": 1.0}, {"asia": 1.0}, {"suda": 1.0}, {"afro": 1.0, "suda": 0.7}, {"ocea": 1.0},
+	{"euro": 1.0}, {"euro": 1.0, "medi": 0.5}, {"medi": 1.0, "euro": 0.6}, {"medi": 1.0}, {"lati": 1.0, "medi": 0.6}, {"lati": 1.0, "ocea": 0.55, "asia": 0.55},
+	{"lati": 1.0, "afro": 0.6, "medi": 0.5}, {"afro": 1.0}, {"asia": 1.0}, {"suda": 1.0, "medi": 0.8}, {"afro": 1.0, "suda": 0.7, "medi": 0.5}, {"ocea": 1.0},
 	{"ocea": 1.0, "asia": 0.7}, {"euro": 1.0}, {"medi": 0.9, "euro": 0.9}, {"euro": 1.0}, {"medi": 1.0, "euro": 0.4}, {"medi": 1.0, "lati": 0.5},
 	{"asia": 1.0, "medi": 0.7}, {"afro": 1.0}, {"afro": 0.9, "ocea": 0.8}, {"afro": 1.0},
 ]
@@ -161,18 +161,38 @@ class Casting:
 		return Vector4i(base, eye, nose, lips)
 
 
-static func casting(f: Dictionary, expanded := true) -> Casting:
+## Até a 4.19 a origem pesava menos. Andino, sul da Ásia e corno da África também
+## tinham outra afinidade.
+const OLD_KIN := {5: {"lati": 1.0, "ocea": 0.5, "asia": 0.3}, 9: {"suda": 1.0}, 10: {"afro": 1.0, "suda": 0.7}}
+
+
+## `old`: a conta de antes da 4.20, para quem não tem `studio_cast` no save conservar o rosto já visto.
+static func casting(f: Dictionary, expanded := true, old := false) -> Casting:
 	var out := Casting.new()
 	out.ids = Bank.ids(bool(f.fem)) if expanded else PackedInt32Array(sources(bool(f.fem), false))
 	out.goal = _luma(photo_skin(f.skin))
-	var kin: Dictionary = KIN[clampi(int(f.get("eth", 1)), 0, KIN.size() - 1)]
+	var eth := clampi(int(f.get("eth", 1)), 0, KIN.size() - 1)
+	var kin: Dictionary = OLD_KIN.get(eth, KIN[eth]) if old else KIN[eth]
+	var kinship := PackedFloat64Array()
+	var best := 0.05
 	for i: int in out.ids:
-		var who: Dictionary = Bank.people[i]
 		var near := 0.0
 		for g: String in kin:
-			near = maxf(near, float(kin[g]) * float(who.origem.get(g, 0.0)))
-		out.tones.append(absf(_luma(tone_of(i)) - out.goal) * 15.0)
-		out.origins.append(4.6 * (1.0 - near))
+			near = maxf(near, float(kin[g]) * float(Bank.people[i].origem.get(g, 0.0)))
+		kinship.append(near)
+		best = maxf(best, near)
+	for n in out.ids.size():
+		var who: Dictionary = Bank.people[out.ids[n]]
+		if old:
+			out.tones.append(absf(_luma(tone_of(out.ids[n])) - out.goal) * 15.0)
+			out.origins.append(4.6 * (1.0 - kinship[n]))
+			out.ages.append(maxf(0.0, float(who.idade) - 41.0) * 0.16)
+			continue
+		# A pele recebe o tom do atleta, então osso, olho, nariz e boca têm de ser de gente da mesma origem.
+		# Medido contra o rosto mais parecido do banco: abaixo de 35% dele a peça praticamente não entra.
+		var near := kinship[n] / best
+		out.tones.append(absf(_luma(tone_of(out.ids[n])) - out.goal) * 7.0)
+		out.origins.append(7.0 * (1.0 - near) + 5.0 * (1.0 - smoothstep(0.20, 0.45, near)))
 		out.ages.append(maxf(0.0, float(who.idade) - 41.0) * 0.16)
 	return out
 
@@ -180,7 +200,7 @@ static func casting(f: Dictionary, expanded := true) -> Casting:
 ## Cada região tem um sorteio independente. Cabelo e barba são camadas à parte
 ## e não limitam mais o rosto: olhos e nariz não mudam ao trocar o corte.
 static func _parts(person: int, f: Dictionary, expanded := false) -> Vector4i:
-	return casting(f, expanded).draw(person)
+	return casting(f, expanded, true).draw(person)
 
 
 ## Os nove bits de cada região cabem num inteiro de 64 e nos 53 bits do JSON.
@@ -506,6 +526,10 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var beard_col := _rgb(grooming.beard_col)
 	var brow_col := _rgb(grooming.brow_col)
 	var hair_col := _rgb(grooming.hair)
+	# Fio branco antes dos 36 é um ou outro na têmpora, não a cabeça inteira.
+	var early := 1.0 - smoothstep(30.0, 42.0, float(age))
+	if early > 0.0 and float(grooming.gray) > float(f.gray):
+		hair_col = hair_col.lerp(_rgb(f.hair), 0.80 * early)
 	var brow_ink := clampf(float(grooming.brow_dens), 0.0, 1.0)
 	if not scan.is_empty():
 		# A sobrancelha do doador já é a escolhida: pintar por cima só pesa.
@@ -551,7 +575,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		"lip_shave": 1.0 if float(bp.get("mu", 1)) <= 0.0 else 0.0,
 		"brow_tone": Vector4(brow_col.x, brow_col.y, brow_col.z, brow_ink),
 		"lip_color": Vector4(lip.x, lip.y, lip.z, float(grooming.get("lip_tint_k", 0.0)) * lerpf(0.42, 0.85, smoothstep(0.2, 0.6, goal)) if fem else 0.0),
-		"fuzz": Vector4(stubble_scalp, five, clampf(float(grooming.gray) + 0.25 * mature, 0.0, 1.0), float(hash([person, "fios"]) % 997) / 997.0),
+		"fuzz": Vector4(stubble_scalp, five, clampf(float(grooming.gray) * (1.0 - 0.65 * early) + 0.25 * mature, 0.0, 1.0), float(hash([person, "fios"]) % 997) / 997.0),
 		"marks": Vector4(0.85 if f.get("freckles", false) else 0.0, 0.501 + mole.x * 0.225, 0.445 + 0.165 * mole.y if f.get("mole", false) else -1.0, 0.95 * mature),
 		"scar_track": scar,
 		"optics": Vector4(grooming.skin_gloss, grooming.skin_flush, grooming.skin_roughness, grooming.skin_transmission),

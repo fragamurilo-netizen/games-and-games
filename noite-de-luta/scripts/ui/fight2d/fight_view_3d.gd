@@ -945,6 +945,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 		f["badge"] = _part(box, patch)
 		f.badge.visible = r.duty in ["arbitro","medico"]
 	f["locks"] = HumanLocks.make(r, _building)
+	f["hat"] = WalkHat3D.make(r, f["body"], _building)
 	if not is_ref:
 		f["strap"] = _part(sph, _mat(Color("#1A1816")))
 		var gold := _mat(Color("#F7BD4B"), 0.25)
@@ -1132,8 +1133,10 @@ var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
 const ROCK := 2.1
 ## Quanto a bacia desce (em unidades do corpo) por radiano de tranco, a partir de quanto tranco e o teto disso.
-const BUCKLE := 2.0
+const BUCKLE := 2.2
 const BUCKLE_FROM := 0.04
+## No golpe ao corpo o tronco quase não gira, mas quem perde o ar dobra o joelho: a mesma conta pesa mais.
+const BUCKLE_BODY := 1.8
 const BUCKLE_MAX := 0.40
 var _capture := Capture.new()
 
@@ -1206,6 +1209,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.body.skel.queue_free()
 		f.body = Human3D.make(r, f.root)
 		f.walking = r.outfit == "walk"
+		if f.hat != null:
+			f.hat.queue_free()
+		f.hat = WalkHat3D.make(r, f.body, f.root)
 	var body: Human3D = f["body"]
 	var walk: Dictionary = pair.get("walk", {})
 	if walk.is_empty() and _scene != "entrada":
@@ -1347,7 +1353,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if float(cap.firm)>0.001:
 			front = lerpf(front,cap.feet[5].x,float(cap.firm)*smoothstep(0.0,0.5,held))
 		var room := maxf(0.0,(front-hip.x)*r.dir)
-		var press := clampf(extra,0.0,minf(room,0.72*Uh))
+		var press := clampf(extra,-0.30*Uh,minf(room,0.72*Uh))
 		var shift := r.dir*press*smoothstep(0.24,0.95,motion.travel)
 		hip.x += shift
 		neck.x += shift
@@ -1929,6 +1935,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			body.glove_mat.set_shader_parameter("transfer",mark)
 	if f.locks != null:
 		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
+	if f.hat != null:
+		WalkHat3D.pose(f.hat, body)
 
 
 ## O golpe girado vira o corpo inteiro em volta do próprio eixo. No quadro em que o desenho troca de
@@ -2416,7 +2424,8 @@ func _pair_targets() -> Array:
 		# continua onde estava. No jab quase não aparece; no golpe que balança são uns 6 cm. O gancho e o
 		# chute alto viram o tronco de lado, então a conta olha o tranco nos três eixos.
 		var jolt := (targets[i].trunk as Vector3) * Vector3(0.55, 0.45, ROCK)
-		var sink := clampf((jolt.length() - BUCKLE_FROM) * BUCKLE, 0.0, BUCKLE_MAX) * float(targets[i].joints.U)
+		var give := BUCKLE * (BUCKLE_BODY if (targets[i].motion as Motion).zone == "body" else 1.0)
+		var sink := clampf((jolt.length() - BUCKLE_FROM) * give, 0.0, BUCKLE_MAX) * float(targets[i].joints.U)
 		if sink > 0.0:
 			var j: Dictionary = targets[i].joints
 			for key: String in ["hip", "waist", "neck", "sh", "head", "na_sh", "fa_sh", "na_el", "fa_el", "na_wr", "fa_wr"]:

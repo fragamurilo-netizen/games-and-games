@@ -91,8 +91,9 @@ float hair_edge(vec3 p) {
 	float rim = -smin(-(line + .01), -(side - p.x), mix(.16, .30, soft_line));
 	if (furred > .0 && p.x > .5 && p.y > 7.3) {
 		vec2 uv = face_uv(p);
-		float mine = 1. - smoothstep(.20, .29, abs(uv.x - .5));
-		if (mine > .0) rim = mix(rim, max((texture(fur_map, uv).g - .5) * mix(.30, .62, rimmed), (p.y - 8.10) * .8) + .04 * (hn(p * 21.) - .5), mine * furred);
+		// De frente a foto espreme a lateral da cabeça: passada a quina da testa quem desenha a têmpora é o corte.
+		float mine = 1. - smoothstep(.115, .20, abs(uv.x - .5));
+		if (mine > .0) rim = mix(rim, max((textureLod(fur_map, uv, 1.6).g - .5) * mix(.30, .62, rimmed), (p.y - 8.10) * .8) + .04 * (hn(p * 21.) - .5), mine * furred);
 	}
 	float nape = mix(6.50, 6.98, smoothstep(-.15, .62, p.x));
 	return smin(rim, p.y - nape, .08);
@@ -150,6 +151,8 @@ float hair_length(vec3 p) {
 		float around = clamp(atan(p.z, p.y - 7.35) / 4.8 + .5, 0., 1.);
 		float mine = textureLod(hair_rim, vec2(around, .5), 0.).r * .86;
 		mine = mix(mine, min(mine, .035), under_locks);
+		// Na máquina baixa o contorno é o do crânio, não de fio em pé.
+		if (hair_a.x < .045) mine = min(mine, .012 + hair_a.x * .5);
 		len = mix(len, mine, rimmed * smoothstep(6.75, 7.25, p.y));
 	}
 	if (hair_b.x > .5) len *= mix(.03, 1., smoothstep(7.25, 8.0, p.y + (hair_b.x > 2.5 ? -.12 : (hair_b.x > 1.5 ? .04 : .24))));

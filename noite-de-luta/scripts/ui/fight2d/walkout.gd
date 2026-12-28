@@ -88,6 +88,7 @@ func _init(stage: FightStage2D) -> void:
 		var r: Rig2D = st.rigs[i]
 		c["keep"] = {"outfit": r.outfit, "walk_top": r.walk_top, "shirt": r.shirt, "trim": r.trim}
 		r.outfit = "walk"
+		r.headwear = String(RealStyle.of(c["f"]).get("chapeu", ""))
 		r.walk_top = int(c["top"])
 		r.shirt = c["shirt"]
 		r.trim = c["trim"]

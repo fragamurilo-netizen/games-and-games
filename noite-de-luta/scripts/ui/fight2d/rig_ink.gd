@@ -169,14 +169,15 @@ static func _star_shaped(q: PackedVector2Array) -> bool:
 ## Assa o desenho preparado para `px` pixels por unidade (a meia altura vale 1). Antes de montar,
 ## estima os vértices e espaça os pontos (e deixa de fora os detalhes menores) até caber no teto.
 ## Devolve {"p": fita, "m": multiplicador da pele em rgb e a transparência em a} ou vazio.
-static func bake(prep: Dictionary, px: float, zone: String = "") -> Dictionary:
+## `budget`: a vista 3D assa uma vez só, numa textura, e pode guardar o desenho inteiro.
+static func bake(prep: Dictionary, px: float, zone: String = "", budget := BUDGET) -> Dictionary:
 	var items: Array = prep.get("items", [])
 	if items.is_empty() or px <= 0.0:
 		return {}
 	var spacing := 1.1
 	var small := 0.8
 	for attempt in 8:
-		if _estimate(items, px, spacing, small) <= BUDGET:
+		if _estimate(items, px, spacing, small) <= budget:
 			break
 		spacing *= 1.35
 		small *= 1.25
@@ -498,8 +499,10 @@ static func paint_triangle(image: Image, slot: int, a: Vector2, b: Vector2, c: V
 			var j := posmod(x,512)+slot if wrap else x
 			var old := image.get_pixel(j,y)
 			if wrap:
-				var light := minf(old.r,lerpf(1.0,ink.get_luminance(),minf(1.0,ink.a*1.53)))
-				image.set_pixel(j,y,Color(light,light,light))
+				# A cor da tinta vai junto: vermelho e azul continuam vermelho e azul na pele do 3D.
+				var stain := Color.WHITE.lerp(Color(ink, 1.0), minf(1.0, ink.a * 1.53))
+				if stain.get_luminance() < old.get_luminance():
+					image.set_pixel(j, y, stain)
 			else:
 				var dye := Color.WHITE.lerp(ink,clampf(ink.a*1.46,0.0,1.0))
 				if dye.get_luminance() < old.get_luminance():

@@ -48,6 +48,8 @@ var hair := Color("#2A1D16")
 var beard := Color("#2A1D16")
 var has_beard := false
 var bald := false
+## Chapéu da caminhada (`WalkHat3D`), só com a roupa de entrada.
+var headwear := ""
 const KIT_COLORS := ["#16171B", "#F1F0EC", "#1F3A6E", "#B3262E", "#1E6B45", "#D9A521", "#5B2A86", "#D8641F", "#157A7A", "#6B6E78", "#C2417A", "#2B4BA8"]
 ## Corte do calção (medio | curto | sunga), faixa lateral e barra de outra cor.
 var _cut_index := 0
@@ -386,6 +388,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	if RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty():
 		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
 		r.face["real_key"] = RealPhotos.slug(f.first, f.last)
+		var leg := preload("res://scripts/systems/athlete_book.gd").leg_ratio(r.face.real_key)
+		if leg > 0.0 and r.face.has("anatomy") and f.look.get("an_torso") == f.look0.get("an_torso", f.look.get("an_torso")):
+			r.face.anatomy["perna"] = leg
 	r.skin = PortraitView.exposed_skin(r.face.skin)
 	r._head_scale = AthleteAnatomy.cranial_scale(r.face)
 	r.hair = r.face.get("hair", Color("#2A1D16"))
@@ -1916,7 +1921,8 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 		grip *= float(pose.get("sole_load", 1.0))
 		pw.nl *= grip
 		pw.fl *= grip
-		drop = minf(drop, 1.1 * Uh) * grip
+		# Acima de 0,86 a bacia sentava no calcanhar no cruzado: a ponta do pé de trás absorve o resto.
+		drop = minf(drop, 0.86 * Uh) * grip
 		if drop > 0.0:
 			for k: String in j:
 				if j[k] is Vector2:

@@ -20,6 +20,31 @@ const STANCE := {
 }
 
 
+## Onde as luvas descansam em cada escola depois de liberar os olhos: mão da frente (à frente,
+## para baixo) e mão de trás (para baixo), em alturas de cabeça. O boxeador cola as mãos no rosto,
+## o caratê solta a da frente na linha do peito e o lutador de quedas leva as duas ao caminho das
+## pernas do rival.
+const HOME := {
+	"boxe": Vector3(-0.55, 0.0, 0.0),
+	"dutch": Vector3(-0.16, 0.0, 0.0),
+	"kyokushin": Vector3(-0.08, 0.05, 0.10),
+	"thai": Vector3(0.40, 0.0, 0.0),
+	"karate": Vector3(0.42, 1.90, 1.05),
+	"tkd": Vector3(0.06, 2.00, 0.80),
+	"capoeira": Vector3(0.10, 0.50, 0.62),
+	"wrestler": Vector3(0.24, 1.35, 1.20),
+	"greco": Vector3(0.16, 0.44, 0.40),
+	"sumo": Vector3(0.18, 0.60, 0.58),
+	"sambo": Vector3(0.12, 0.26, 0.12),
+	"judo": Vector3(0.20, 0.24, 0.24),
+	"bjj": Vector3(0.18, 0.22, 0.18),
+}
+
+
+static func home(r: Rig2D) -> Vector3:
+	return HOME.get(r.family(), Vector3.ZERO) * (0.5 if r.guard.begins_with("mma_") else 1.0)
+
+
 static func stance(r: Rig2D) -> Vector4:
 	var family := r.family()
 	var initial: Vector4 = STANCE.get(family, STANCE.mma)

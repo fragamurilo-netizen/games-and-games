@@ -59,6 +59,8 @@ static var no_rigs: bool = false
 ## já saía antes, com ou sem esta opção.
 static var photo_cutout: bool = true
 static var portrait_style := "realista"
+## Arte dos cartazes: "leve" (foto ou retrato do atleta), "3d" (boneco posado, mais pesado) ou "sem".
+static var poster_art := "leve"
 ## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
 static var last_slot: int = 1
 ## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
@@ -127,6 +129,9 @@ static func _read(path: String = PATH) -> void:
 	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	no_rigs = bool(cfg.get_value("jogo", "no_rigs", no_rigs))
+	poster_art = String(cfg.get_value("jogo", "arte_cartazes", poster_art))
+	if poster_art not in ["leve", "3d", "sem"]:
+		poster_art = "leve"
 	portrait_style = "2d" if cfg.get_value("jogo", "estilo_retratos", "realista") == "2d" else "realista"
 	photo_cutout = bool(cfg.get_value("jogo", "photo_cutout", photo_cutout))
 	pc_profile = _read_profile(cfg, "perfil_pc")
@@ -178,6 +183,7 @@ static func save_settings(path: String = PATH) -> void:
 	cfg.set_value("jogo", "no_rigs", no_rigs)
 	cfg.set_value("jogo", "photo_cutout", photo_cutout)
 	cfg.set_value("jogo", "estilo_retratos", portrait_style)
+	cfg.set_value("jogo", "arte_cartazes", poster_art)
 	cfg.set_value("jogo", "cinema", cinema)
 	cfg.set_value("jogo", "perfil_pc", pc_profile)
 	cfg.set_value("jogo", "perfil_celular", mobile_profile)

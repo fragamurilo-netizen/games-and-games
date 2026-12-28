@@ -99,6 +99,9 @@ static func is_strike(k: String) -> bool:
 
 
 static func celebration(f: Fighter) -> String:
+	var own := RealStyle.of(f)
+	if own.has("festa"):
+		return String(CELEBRATIONS[int(own.festa)])
 	var i := absi(hash([f.id, "comemoracao"])) % CELEBRATIONS.size()
 	if Persona.has(f, "humilde") and i in [0, 5, 8]:
 		i = 3
@@ -108,6 +111,9 @@ static func celebration(f: Fighter) -> String:
 
 
 static func habit(f: Fighter) -> String:
+	var own := RealStyle.of(f)
+	if own.has("jeito"):
+		return String(HABITS[int(own.jeito)])
 	var i := absi(hash([f.id, "jeito"])) % HABITS.size()
 	if Persona.has(f, "frio") and i in [3, 5, 9]:
 		i = 0
@@ -309,6 +315,12 @@ static func night(f: Fighter) -> Dictionary:
 		if f.base in ["boxe", "kickboxing", "savate", "mma", "muay_thai"]:
 			patterns.append_array(["esquiva", "esquiva"])
 		ent = patterns[variety.randi() % patterns.size()]
+	# O atleta real entra, reza e fala como nas transmissões. Vem depois dos sorteios para não mexer
+	# na música nem no jeito dos outros.
+	var own := RealStyle.of(f)
+	ent = String(own.get("entrada", ent))
+	rit = String(own.get("ritual", rit))
+	voice = String(own.get("voz", voice))
 	var pl: Array = PHRASES[voice]
 	return {"song": music.get("song", ""), "artist": music.get("artist", ""), "music": music, "genre": genre, "entrance": ent, "ritual": rit, "voice": voice,
 		"phrase": String(pl[r.randi() % pl.size()])}
