@@ -3744,8 +3744,9 @@ func _vai_buscar(m: Mover) -> float:
 	return lerpf(float(C["run"]) * 0.62, float(C["sprint"]), clampf(maxf(_pressure(m), smoothstep(1.2, 4.0, fora)), 0.0, 1.0)) * _pace(int(m.data["s"]))
 
 
+## O rival nunca corre mais do que o corpo dele permite. No fácil ele demora a embalar; no difícil sai junto com você.
 func _pace(s: int) -> float:
-	return 1.0 if s == 0 else byd(0.86, 0.98, 1.03) * lerpf(0.95, 1.03, lv())
+	return 1.0 if s == 0 else minf(1.0, byd(0.86, 0.97, 1.0) * lerpf(0.96, 1.02, lv()))
 
 
 ## Ninguém pisa na área do goleiro no handebol, no polo e no lacrosse.

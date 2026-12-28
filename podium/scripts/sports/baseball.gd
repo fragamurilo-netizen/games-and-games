@@ -199,7 +199,7 @@ func _half() -> void:
 		var m := Mover.new(a, sp[i], -PI / 2)
 		m.stance = "base" if i > 5 else "baixa"
 		m.data["i"] = i
-		m.data["vel"] = vrun - (0.0 if soft else 0.9) + (0.4 if i > 5 else 0.0) + (lv() - 0.7 if ours() else 0.0)
+		m.data["vel"] = vrun - (0.0 if soft else 0.9) + (0.4 if i > 5 else 0.0) + (minf(0.0, lv() - 0.7) if ours() else 0.0)
 		m.face = Vector3.ZERO
 		D.append(m)
 	ath[-1].visible = not ours()       # na visão do rebatedor o juiz ficaria na frente da câmera
@@ -408,7 +408,7 @@ func _release() -> void:
 	var spd: float = d[1]
 	if ours():
 		tgt += Vector2(rng.randfn(0, 1), rng.randfn(0, 1)) * absf(float(pit["scat"])) * 0.8
-		spd *= lerpf(0.94, 1.03, lv())
+		spd *= lerpf(0.94, 1.0, minf(1.0, lv())) * Atributos.k(foe_p(), "velocidade_bola", 0.03)      # o braço é o da ficha
 	else:
 		var e := absf(ptd - wind_rel) if ptd >= 0.0 else 0.4
 		var q := clampf(1.0 - e / (0.22 * ease_k()), 0.0, 1.0)
