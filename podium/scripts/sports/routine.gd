@@ -1,9 +1,10 @@
+class_name Routine
 extends Sport
-## Ginástica artística (solo, trave, paralelas assimétricas, barra fixa), fita da rítmica e nado artístico.
+## Ginástica artística por aparelho, rítmica e nado artístico.
 ## O jogador monta a série (um elemento por grupo: mais valor, mais risco), executa cada elemento com a técnica do
-## aparelho e recebe nota D + nota E de cinco juízes (caem a maior e a menor). A lógica fica em GymPerf e é a mesma
-## para o jogador, o robô de teste e os rivais; aqui ficam a cena, a animação de cada desfecho (cravada, passo,
-## queda, aparelho perdido), a câmera e os painéis.
+## aparelho e recebe nota D + nota E (e a nota de arte na rítmica). A lógica fica em GymPerf e é a mesma para o jogador, o
+## robô de teste e os rivais; aqui ficam a cena, a animação de cada desfecho, a câmera e os painéis. Os aparelhos de
+## GymPerf.PROPRIOS trazem lógica, cenário, desenho e painel no próprio arquivo (scripts/sports/gym_*.gd).
 
 const Bn := preload("res://scripts/athlete/bones.gd")
 const G := 9.8
@@ -18,7 +19,6 @@ const PIKE := {"hip": Vector3.ZERO, "rot": Vector3.ZERO, "roll": 0.0, "spine": V
 const STRAD := {"hip": Vector3.ZERO, "rot": Vector3.ZERO, "roll": 0.0, "spine": Vector3(38, 0, 0), "head": Vector3(-10, 0, 0), "al": Vector3(105, 24, 0), "ar": Vector3(105, 24, 0), "el": 4.0, "er": 4.0, "tl": Vector3(95, 42, 0), "tr": Vector3(95, 42, 0), "kl": 0.0, "kr": 0.0, "alk": 55.0, "ark": 55.0}
 const TIGHT := {"hip": Vector3.ZERO, "rot": Vector3.ZERO, "roll": 0.0, "spine": Vector3(-4, 0, 0), "head": Vector3(4, 0, 0), "al": Vector3(60, -10, 0), "ar": Vector3(60, -10, 0), "el": 115.0, "er": 115.0, "tl": Vector3(-6, 0, 0), "tr": Vector3(-6, 0, 0), "kl": 0.0, "kr": 0.0, "alk": 55.0, "ark": 55.0}
 const ARCH := {"hip": Vector3.ZERO, "rot": Vector3.ZERO, "roll": 0.0, "spine": Vector3(-26, 0, 0), "head": Vector3(-20, 0, 0), "al": Vector3(176, 3, 0), "ar": Vector3(176, 3, 0), "el": 1.0, "er": 1.0, "tl": Vector3(-18, 2, 0), "tr": Vector3(-18, 2, 0), "kl": 20.0, "kr": 20.0, "alk": 55.0, "ark": 55.0}
-const SHAPES := {"gru": TUCK, "car": PIKE, "est": TIGHT, "flic": ARCH, "afa": STRAD, "duplo": TUCK}
 
 
 ## Uma apresentação em cena: o atleta, a lógica e o que só interessa ao desenho.
@@ -44,6 +44,8 @@ class Rib:
 	var seg := 0.13
 
 
+static var nua := false            # só o aparelho, sem ginásio: fotos de conferência (tools/gym_shot.gd)
+
 var kind := "solo"
 var mode := "monta"                # monta, serie, nota
 var mt := 0.0
@@ -56,6 +58,7 @@ var rv := -1
 var rivals: Dictionary = {}        # índice -> {D, E, pen, tot}
 var my_panel: Array = []
 var my_tot := 0.0
+var my_art := 0.0
 var low: Node3D
 var board: Dictionary = {}
 var faces: Array = []
@@ -73,10 +76,15 @@ var rh_view: Rhythm
 var last_ded := ""
 var last_ded_v := 0.0
 var last_ded_t := 9.0
+var mod: Script = null             # aparelho com arquivo próprio
+var pecas: Array = []              # peças que se mexem (cabos das argolas...)
+var curta := false                 # série do individual geral
+var rigor: Array = []              # mão de cada juiz de execução nesta competição, igual para todos
 
 
 func _casting() -> Array:
 	kind = str(ev["p"]["tipo"])
+	curta = bool(ev["p"].get("curta", false))
 	var out: Array = []
 	if kind == "nado":
 		out.append([people[me], str(ev["kit"])])
@@ -105,9 +113,14 @@ func _setup() -> void:
 	intro_len = 5.0
 	wk = byd(1.2, 1.0, 0.86) * Sport.ease_k()
 	GymPerf.masc = str(ev["sexo"]) == "m"
+	if GymPerf.PROPRIOS.has(kind):
+		mod = load("res://scripts/sports/%s.gd" % GymPerf.PROPRIOS[kind])
 	for n in GymPerf.slots(kind).size():
 		picks.append(1)
+	sel = _abertos()[0]
 	bot_skill = 0.66 + 0.28 * rng.randf()
+	for j in GymPerf.juizes(kind):
+		rigor.append(rng.randfn(0.0, 0.07))
 	if kind == "nado":
 		team.assign(ath)
 		_pool()
@@ -123,8 +136,10 @@ func _setup() -> void:
 		if i == me:
 			continue
 		var sk := clampf(0.42 + 0.5 * power(i) + rng.randfn(0.0, 0.04), 0.3, 0.96)
-		var q := GymPerf.new(kind, GymPerf.ai_picks(kind, sk, rng), rng.randi(), 1.0, sk)
+		var risco := float(decide(i, {"placar": float(ev["p"].get("placar", 0.0)), "resta": float(ev["p"].get("resta", 1.0))})["risco"])
+		var q := GymPerf.make(kind, GymPerf.ai_picks(kind, sk, rng, risco), rng.randi(), 1.0, sk, curta)
 		q.amplitude = athlete_plan(i)
+		q.dm = _dominio(i, sk)
 		if i == rv and kind != "nado":
 			rv_v = _view(ath[i], q)
 		else:
@@ -133,6 +148,20 @@ func _setup() -> void:
 	me_v = _view(A(), null)
 	_rest()
 	_board()
+
+
+## Grupos de elementos que entram na série (todos, ou os da série curta).
+func _abertos() -> Array:
+	return GymPerf.SHORT[kind] if curta else range(GymPerf.slots(kind).size())
+
+
+## Domínio de cada atributo da modalidade, na escala de execução de GymPerf, em volta da habilidade sk.
+func _dominio(i: int, sk: float) -> Dictionary:
+	var out := {}
+	var base := power(i)
+	for k: String in (people[i].get("atr", {}) as Dictionary):
+		out[k] = clampf(sk + 0.5 * (dom(i, k) - base), 0.2, 1.0)
+	return out
 
 
 func _view(a: Athlete, q: GymPerf) -> View:
@@ -145,20 +174,25 @@ func _view(a: Athlete, q: GymPerf) -> View:
 
 
 func _row(q: GymPerf) -> Dictionary:
-	var pn := q.panel()
+	var pn := q.panel(rigor)
 	var ee := GymPerf.panel_avg(pn)
-	return {"D": q.d_score(), "E": ee, "pen": q.pen, "tot": maxf(0.0, q.d_score() + ee - q.pen), "panel": pn, "falls": q.falls}
+	var ar := snappedf(q.a_score(), 0.05) if GymPerf.RITMICA.has(kind) else 0.0
+	return {"D": q.d_score(), "E": ee, "A": ar, "pen": q.pen, "tot": maxf(0.0, q.d_score() + ee + ar - q.pen), "panel": pn, "falls": q.falls}
 
 
 # ------------------------------------------------------------------ cenário
 
 func _gym() -> void:
-	var seat := {"solo": ["#ff5a4f", "#7a4bd8"], "trave": ["#17c3b2", "#2457c8"], "fita": ["#e85aa0", "#7a4bd8"], "barra": ["#2457c8", "#ffb52e"], "paralelas": ["#7a4bd8", "#17c3b2"]}[kind] as Array
+	var ritmica: bool = GymPerf.RITMICA.has(kind)
+	var seat := {"solo": ["#ff5a4f", "#7a4bd8"], "trave": ["#17c3b2", "#2457c8"], "barra": ["#2457c8", "#ffb52e"], "paralelas": ["#7a4bd8", "#17c3b2"], "argolas": ["#17c3b2", "#7a4bd8"], "cavalo": ["#ffb52e", "#2457c8"], "simetricas": ["#ff5a4f", "#2457c8"]}.get(kind, ["#e85aa0", "#7a4bd8"]) as Array
 	var HW := 24.0
 	var HD := 14.0
 	low = Node3D.new()
 	low.position.y = -POD
 	add_child(low)
+	if nua:
+		_so_aparelho()
+		return
 	Stage.arena(low, HW, HD, 15, {"height": 15.0, "seat": Color(str(seat[0])), "seat2": Color(str(seat[1]))})
 	Stage.sky(self, "interno", 30)
 	Stage.ground(low, "lona", Vector2(HW * 2, HD * 2), Vector3.ZERO, {"col": Color("#3b3f8f"), "col2": Color("#363a86")})
@@ -168,9 +202,9 @@ func _gym() -> void:
 	var lb := Build.new()            # no piso do ginásio
 	var chw := 7.0                   # meio pódio central
 	var chd := 7.0
-	var wag := kind in ["solo", "trave", "paralelas"]
+	var wag := not GymPerf.masc
 	match kind:
-		"solo", "fita":
+		"solo", "fita", "arco", "bola", "macas":
 			var c := Color("#4aa3e8") if kind == "solo" else Color("#e9b8dc")
 			PropsLutas.platform(low, chw, chd, POD, {"col": skirt, "steps": [[Vector3(-4.0, 0, chd), 0.0, 2.0], [Vector3(-chw, 0, 3.5), -90.0, 2.0]]})
 			_floor_carpet(self, Vector3.ZERO, c, 6.0 if kind == "solo" else 6.5)
@@ -197,15 +231,21 @@ func _gym() -> void:
 				PropsGinastica.springboard(b, Props.xf(Vector3(0, MAT_H, 3.0), 0.0))
 			PropsCampo.chalk(b, Props.xf(Vector3(-2.8, 0, 6.2)))
 			PropsCampo.chalk(b, Props.xf(Vector3(2.9, 0, 6.2)))
+		_:
+			chw = 3.6
+			chd = 7.6
+			PropsLutas.platform(low, chw, chd, POD, {"col": skirt, "steps": [[Vector3(-chw, 0, 4.5), -90.0, 1.8]]})
+			mod.call("cenario", self, b)
+			PropsCampo.chalk(b, Props.xf(Vector3(-2.8, 0, 6.2)))
 	add_child(b.node())
 	# técnico ao lado do aparelho e gente de apoio em pé
-	var coach := Vector3(-chw + 0.7, 0, 2.4) if kind in ["trave", "barra", "paralelas"] else Vector3(-chw - 1.0, -POD, 5.2)
+	var coach := Vector3(-chw + 0.7, 0, 2.4) if kind != "solo" and not ritmica else Vector3(-chw - 1.0, -POD, 5.2)
 	Props.people(self, [Props.facing(coach, Vector3(0, coach.y, 0))], false, 41)
 	# bancas de juízes no piso, do lado de lá das câmeras
 	var zj := -(chd + 2.3)
 	PropsGinastica.judges(low, Props.xf(Vector3(-3.0, 0, zj)), 5.2, "PAINEL E · EXECUÇÃO")
 	PropsGinastica.judges(low, Props.xf(Vector3(3.4, 0, zj)), 2.7, "PAINEL D")
-	PropsGinastica.judges(low, Props.xf(Vector3(-chw - 2.4, 0, -3.5), 90.0), 2.6, "ÁRBITRO DE LINHA" if kind in ["solo", "fita"] else "CRONOMETRISTA", 1)
+	PropsGinastica.judges(low, Props.xf(Vector3(-chw - 2.4, 0, -3.5), 90.0), 2.6, "ÁRBITRO DE LINHA" if kind == "solo" or ritmica else "CRONOMETRISTA", 1)
 	board = Props.scoreboard(low, Props.xf(Vector3(chw + 1.2, 0, zj - 0.9), -16.0), 4.0, 2.3, 2.0, str(ev["prova"]).to_upper())
 	# área de espera das ginastas e entrada
 	seats = PropsGinastica.wait_area(lb, Props.xf(Vector3(-chw - 2.6, 0, 2.6), 90.0), 7)
@@ -218,7 +258,7 @@ func _gym() -> void:
 	Props.camera_crew(low, Props.facing(Vector3(HW - 4.0, 0, HD - 2.5), Vector3.ZERO), 1.4)
 	low.add_child(lb.node())
 	# os outros aparelhos do ginásio, cada um no seu pódio
-	if kind == "fita":
+	if ritmica:
 		PropsGinastica.curtain(low, Props.xf(Vector3(0, 0, -(HD - 1.0))), 16.0, 5.0)
 		var rb := Build.new()
 		PropsGinastica.rhythmic_rack(rb, Props.xf(Vector3(-6.2, 0.1, -6.6), 0.0))
@@ -226,6 +266,28 @@ func _gym() -> void:
 		add_child(rb.node())
 	else:
 		_others(wag, chw, skirt)
+	fx = Fx.burst(self, "magnesio", 30)
+
+
+func _so_aparelho() -> void:
+	Stage.sky(self, "interno", 30)
+	var b := Build.new()
+	match kind:
+		"solo", "fita", "arco", "bola", "macas":
+			_floor_carpet(self, Vector3.ZERO, Color("#4aa3e8"), 6.0)
+		"trave":
+			PropsGinastica.mat(b, Vector3(0, 0, 0.6), 4.2, 13.0, MAT_H)
+			PropsGinastica.beam(b, Props.xf(Vector3.ZERO), BEAM_Y)
+		"barra":
+			PropsGinastica.mat(b, Vector3(0, 0, -0.4), 4.4, 13.0, MAT_H)
+			bars = PropsGinastica.high_bar(b, Props.xf(Vector3.ZERO))
+		"paralelas":
+			PropsGinastica.mat(b, Vector3(0, 0, -0.4), 4.4, 13.0, MAT_H)
+			bars = PropsGinastica.uneven(b, Props.xf(Vector3.ZERO))
+		_:
+			mod.call("cenario", self, b)
+	add_child(b.node())
+	seats = PropsGinastica.wait_area(Build.new(), Transform3D.IDENTITY, 7)
 	fx = Fx.burst(self, "magnesio", 30)
 
 
@@ -268,9 +330,12 @@ func _others(wag: bool, chw: float, skirt: Color) -> void:
 		else:
 			PropsGinastica.beam(ba, Props.xf(Vector3.ZERO), BEAM_Y)
 	else:
-		PropsGinastica.pommel(ba, Props.xf(Vector3(0, 0, -6.4)))
-		PropsGinastica.rings(ba, Props.xf(Vector3(0, 0, -1.0)))
-		PropsGinastica.pbars(ba, Props.xf(Vector3(0, 0, 5.6)))
+		if kind != "cavalo":
+			PropsGinastica.pommel(ba, Props.xf(Vector3(0, 0, -6.4)))
+		if kind != "argolas":
+			PropsGinastica.rings(ba, Props.xf(Vector3(0, 0, -1.0)))
+		if kind != "simetricas":
+			PropsGinastica.pbars(ba, Props.xf(Vector3(0, 0, 5.6)))
 	PropsCampo.chalk(ba, Props.xf(Vector3(-3.0, 0, 3.0)))
 	ta.add_child(ba.node())
 	var tv := PropsGinastica.podium(self, Vector3(chw + 14.2, 0, 0), 2.6, 12.4, POD, o)
@@ -452,7 +517,7 @@ func _play() -> void:
 	if kind == "solo":
 		Sfx.music("")  # A música começa no primeiro movimento da série feminina.
 	else:
-		Sfx.music({"fita": "valsa", "nado": "valsa", "trave": "tensao", "barra": "tensao", "paralelas": "tensao"}[kind], 0.8)
+		Sfx.music({"fita": "valsa", "nado": "valsa", "trave": "tensao", "arco": "valsa", "bola": "valsa", "macas": "valsa"}.get(kind, "tensao"), 0.8)
 	mode = "monta"
 	mt = 0.0
 	_board()
@@ -479,11 +544,12 @@ func _tick(dt: float) -> void:
 				var atras := 0
 				for i: int in rivals:
 					atras += int(i != me and float(rivals[i]["tot"]) < my_tot)
+				gesto_em(me, "pouso", 0.5)
 				Reage.lance(a, 1.0 if atras >= people.size() - 1 else (0.6 if atras >= people.size() - 3 else (0.0 if atras >= people.size() / 2 else -0.6)))
 			if mt > 1.0 and not me_v.d.has("placar"):
 				me_v.d["placar"] = 1
 				_board()
-				cheer(0.5 + 0.4 * clampf((my_tot - 13.0) / 2.0, 0.0, 1.0))
+				cheer(0.5 + 0.4 * clampf((my_tot - me_v.p.d_plan() - 8.0) / 1.4, 0.0, 1.0))
 			if mt > 4.6:
 				_finish()
 	_cams(dt)
@@ -510,13 +576,14 @@ func _monta(dt: float) -> void:
 			_draw(rv_v, dt)
 	else:
 		_draw(me_v, dt)
-	var n := picks.size()
+	var ab: Array = _abertos()
+	var n := ab.size()
 	if not Ctl.bot_on:
 		if Ctl.hit("down"):
-			sel = (sel + 1) % n
+			sel = ab[(ab.find(sel) + 1) % n]
 			Sfx.play("ui_move", 0.5)
 		if Ctl.hit("up"):
-			sel = (sel + n - 1) % n
+			sel = ab[(ab.find(sel) + n - 1) % n]
 			Sfx.play("ui_move", 0.5)
 		var ch := int(Ctl.hit("right")) - int(Ctl.hit("left"))
 		if ch != 0:
@@ -534,8 +601,9 @@ func _start_serie() -> void:
 		if rv_v.rib != null:
 			rv_v.rib.stick.visible = false
 			rv_v.rib.mesh.clear_surfaces()
-	me_v.p = GymPerf.new(kind, picks, rng.randi(), wk, bot_skill)
+	me_v.p = GymPerf.make(kind, picks, rng.randi(), wk, bot_skill, curta)
 	me_v.p.amplitude = game_plan
+	me_v.p.dm = _dominio(me, bot_skill if Ctl.bot_on else clampf(0.42 + 0.5 * power(me), 0.3, 0.96))
 	me_v.d = {}
 	if kind == "nado":
 		_inicia()
@@ -547,7 +615,9 @@ func _start_serie() -> void:
 	var yaw := atan2(me_v.p.dirv.x, me_v.p.dirv.y)
 	var topo := Vector3(-7.0, 0, 3.5)
 	match kind:
-		"fita":
+		"solo":
+			pass
+		"fita", "arco", "bola", "macas":
 			marca = Vector3(-3.0, FLOOR_Y, -3.0)
 			yaw = PI * 0.25
 		"trave":
@@ -558,12 +628,19 @@ func _start_serie() -> void:
 			marca = Vector3(0, MAT_H, _bar_o(me_v.p.bar).z + 0.2)
 			topo = Vector3(-3.6, 0, 4.5)
 			yaw = 0.0
+		_:
+			var mk: Array = mod.call("marca", self)
+			marca = mk[0]
+			topo = mk[1]
+			yaw = mk[2]
 	var pe := topo + Vector3(-1.4, -POD, 0)
 	var faixa := Vector3(0, 0, 0.4)
 	var a := rv_v.a
 	# Na barra e nos saltos o nó fica na bacia. Voltar ao referencial
 	# dos pés antes da caminhada evita somar a altura do quadril duas vezes.
 	var hip := a.bone_pos(Bn.RAIZ)
+	a.ik = {}
+	a.layers = {}
 	var saida: Array[Vector3] = [topo - faixa]
 	var altura := maxf(marca.y, hip.y - a.hip_h)
 	if altura > marca.y + 0.12:
@@ -601,8 +678,10 @@ func _serie(dt: float) -> void:
 	_events(me_v, true)
 	_draw(me_v, dt)
 	if q.done:
-		my_panel = q.panel()
-		my_tot = maxf(0.0, q.d_score() + GymPerf.panel_avg(my_panel) - q.pen)
+		var rw := _row(q)
+		my_panel = rw["panel"]
+		my_art = rw["A"]
+		my_tot = rw["tot"]
 		mode = "nota"
 		mt = 0.0
 		note("nota")
@@ -613,12 +692,17 @@ func _finish() -> void:
 	var rows: Array = []
 	for i in people.size():
 		var v := my_tot if i == me else float(rivals[i]["tot"])
-		rows.append({"p": people[i], "valor": v, "txt": Sport.num(v, 3)})
+		var rw: Dictionary = _row_me() if i == me else rivals[i]
+		rows.append({"p": people[i], "valor": v, "txt": Sport.num(v, 3), "D": rw["D"], "E": rw["E"], "A": rw["A"], "pen": rw["pen"]})
 	if kind != "nado":
 		for a in ath:
 			if a.mode != 0:
 				a.play("parado", {"blend": 0.3})
 	finish(Sport.rank(rows), 3.2)
+
+
+func _row_me() -> Dictionary:
+	return {"D": me_v.p.d_score(), "E": GymPerf.panel_avg(my_panel), "A": my_art, "pen": me_v.p.pen}
 
 
 ## Som, torcida e avisos de cada coisa que aconteceu neste passo.
@@ -637,8 +721,6 @@ func _events(v: View, mine: bool) -> void:
 			"chega":
 				var gr := int(x[1])
 				note("chegada %d %s" % [gr, "(eu)" if mine else "(rival)"])
-				Sfx.play("queda", 0.5 * k)
-				Fx.at(fx, v.a.global_position + Vector3(0, -v.a.hip_h * 0.8, 0))
 				if gr == 0:
 					cheer(0.75 * k)
 					if mine:
@@ -646,6 +728,31 @@ func _events(v: View, mine: bool) -> void:
 				elif gr >= 3:
 					Sfx.aww(0.7 * k)
 					cam.shake = maxf(cam.shake, 0.25 * k)
+			"toca":
+				Sfx.play("queda", 0.55 * k)
+				Fx.at(fx, v.a.global_position + Vector3(0, 0.1, 0))
+				gesto_em(me if mine else rv, "pouso", 0.8)
+			"passo":
+				Sfx.play("queda", 0.25 * k, 1.3)
+			"trava":
+				Sfx.play("barra", 0.35 * k, 1.1)
+			"tempo":
+				if mine:
+					Sfx.play("ok", 0.45)
+				cheer(0.35 * k)
+			"liga", "bonus":
+				if mine:
+					hud.pop("%s +%s" % ["LIGAÇÃO" if str(x[0]) == "liga" else "SAÍDA CRAVADA", Sport.num(float(x[1]), 1)], Hud.TEAL, Vector2(hud.W * 0.5, hud.H * 0.32), 0.9)
+			"cedo":
+				if mine:
+					Sfx.play("erro", 0.3)
+			"mao":
+				Sfx.play("barra", 0.28 * k, 0.8 + 0.25 * float(x[1]))
+			"raspa":
+				Sfx.play("queda", 0.3 * k, 1.5)
+				Sfx.aww(0.25 * k)
+			"quica":
+				Sfx.play("quique", 0.4 * k)
 			"queda":
 				note("queda %s" % ("(eu)" if mine else "(rival)"))
 				Sfx.aww(0.8 * k)
@@ -671,7 +778,7 @@ func _events(v: View, mine: bool) -> void:
 			"no":
 				Sfx.aww(0.5 * k)
 			"perde":
-				note("perdeu a fita")
+				note("perdeu o aparelho")
 				Sfx.aww(0.8 * k)
 			"lanca":
 				note("lançamento %s" % ("(eu)" if mine else "(rival)"))
@@ -708,6 +815,8 @@ func _draw(v: View, dt: float) -> void:
 			_ribbon(v, dt)
 		"nado":
 			_d_nado(v, dt)
+		_:
+			mod.call("desenha", self, v, dt)
 	v.d["st"] = v.p.st
 
 
@@ -738,71 +847,6 @@ func _fall_rig(a: Athlete, tp: float, pitch: float) -> Dictionary:
 	return r
 
 
-## Chegada: gr 0 cravada, 1 passo pequeno, 2 passo grande, 3 mãos no chão, 4 queda. res = quanto faltou (ou sobrou)
-## de giro, em graus de inclinação do corpo (para a frente se positivo).
-func _land(a: Athlete, gp: Vector3, yaw: float, tp: float, gr: int, res: float) -> void:
-	a.rotation_degrees = Vector3(0, yaw, 0)
-	a.position = gp
-	a.layers = {}
-	var r: Dictionary
-	match gr:
-		0:
-			var w := smoothstep(0.02, 0.55, tp)
-			r = _stand(a, 0.55 * (1.0 - w), {"al": Vector3(lerpf(80, 172, w), 14, 0), "ar": Vector3(lerpf(80, 172, w), 14, 0), "el": 4.0, "er": 4.0, "head": Vector3(-8 * w, 0, 0)})
-		1:
-			var w := smoothstep(0.05, 0.7, tp)
-			var s := sin(clampf(tp / 0.42, 0, 1) * PI)
-			r = _stand(a, 0.62 * (1.0 - w), {"al": Vector3(lerpf(70, 172, w), 20 + 34 * s, 0), "ar": Vector3(lerpf(96, 172, w), 20 - 8 * s, 0), "el": 8.0, "er": 8.0})
-			r["tr"] = (r["tr"] as Vector3) + Vector3(24 * s, 0, 0)
-			r["kr"] = float(r["kr"]) + 34.0 * s
-		2:
-			var w := smoothstep(0.3, 1.05, tp)
-			var s := sin(clampf(tp / 0.8, 0, 1) * TAU)
-			var fl := 60.0 * sin(tp * 15.0) * (1.0 - w)
-			r = _stand(a, lerpf(0.8, 0.0, w), {"al": Vector3(110 + fl + 60 * w, 30, 0), "ar": Vector3(110 - fl + 60 * w, 30, 0), "el": 20.0, "er": 20.0})
-			r["tl"] = (r["tl"] as Vector3) + Vector3(28 * maxf(s, 0.0), 0, 0)
-			r["tr"] = (r["tr"] as Vector3) + Vector3(28 * maxf(-s, 0.0), 0, 0)
-			r["spine"] = Vector3(40 * (1.0 - w), 0, 0)
-		3:
-			var dn := smoothstep(0.0, 0.2, tp) * (1.0 - smoothstep(0.62, 1.1, tp))
-			var w := smoothstep(0.7, 1.15, tp)
-			r = _stand(a, maxf(0.6 * (1.0 - smoothstep(0.0, 0.9, tp)), 1.0 * dn), {"al": Vector3(lerpf(lerpf(80, 48, dn), 172, w), 12, 0), "ar": Vector3(lerpf(lerpf(80, 48, dn), 172, w), 12, 0), "el": 5.0, "er": 5.0})
-			r["spine"] = Vector3(22 + 50 * dn, 0, 0) * (1.0 - w)
-		_:
-			r = _fall_rig(a, tp, res)
-	if gr < 4:
-		r["rot"] = Vector3(clampf(res, -60.0, 60.0) * (1.0 - smoothstep(0.0, 0.28, tp)), 0, 0)
-	a.set_rig(r, 0.0)
-
-
-## Mortal no ar: o corpo gira o que a lógica mandou (grupado enquanto {a} está apertado) e chega torto se o
-## tempo não fechou. gp = chão embaixo do corpo; y0, y1 = altura dos pés na saída e na chegada; sg = 1 para a frente.
-func _fly(v: View, dt: float, gp: Vector3, yaw: float, sg: float, y0: float, y1: float, rot0 := 0.0, total := -1.0) -> void:
-	var p := v.p
-	var a := v.a
-	var g := p.g
-	var e := p.e
-	var Tm := float(g["T"])
-	var t := minf(float(g["t"]), Tm)
-	var u := t / Tm
-	var need := float(e["need"])
-	if total < 0.0:
-		total = need
-	var ang := need / Tm * (0.45 * t + 1.05 * float(g["h"]))
-	v.d["tk"] = move_toward(float(v.d.get("tk", 0.0)), 1.0 if p.in_a else 0.0, dt * 10.0)
-	var y := lerpf(y0, y1, u) + 0.5 * G * 0.9 * t * (Tm - t)
-	var r := Moves.mix(Air_open(), SHAPES[str(e["sh"])], float(v.d["tk"]))
-	r["rot"] = Vector3(rot0 + sg * ang / need * total, 0, 0)
-	r["roll"] = float(e.get("tw", 0.0)) * smoothstep(0.08, 0.92, u)
-	a.layers = {}
-	a.rotation_degrees = Vector3(0, yaw, 0)
-	a.position = gp + Vector3(0, a.hip_h + y, 0)
-	a.set_rig(r, 0.0)
-	a.grip = [0.3, 0.3]
-	v.d["res"] = clampf(sg * (ang - need) / need * total, -110.0, 110.0)
-	v.d["yawf"] = yaw
-
-
 func _spin_rig(a: Athlete, hi: bool) -> Dictionary:
 	return R({"hip": Vector3(0, a.hip_h * 1.035, 0), "spine": Vector3(-4, 0, 0), "al": Vector3(150, 16, 0), "ar": Vector3(150, 16, 0), "el": 30.0, "er": 30.0, "alk": 42.0,
 		"tr": Vector3(95, 12, 0) if hi else Vector3(70, 30, 0), "kr": 4.0 if hi else 112.0, "ark": 50.0})
@@ -816,7 +860,7 @@ func _leap(v: View, u: float) -> void:
 		a.play("grand_jete", {"blend": 0.08, "speed": 0.0, "loop": false})
 	a.clip_t = 0.1 + 0.66 * u
 	a.mirror = int(v.p.e.get("troca", 0)) == 1 and u > 0.5
-	var amp := clampf(float(g["h"]) / float(g["H"]), 0.0, 1.2) * sin(u * PI)
+	var amp := clampf(float(g.get("ab", 0.0)) / 180.0, 0.0, 1.15) * sin(clampf(u, 0.0, 1.0) * PI)
 	a.layers = {Bn.COXA_E: Vector3(-24 * amp, 0, 0), Bn.COXA_D: Vector3(24 * amp, 0, 0)}
 
 
@@ -858,15 +902,12 @@ func _d_solo(v: View, dt: float) -> void:
 						a.rotation_degrees = Vector3(0, yw, 0)
 						d["yaw"] = yw
 						if t < tr:
-							a.run_at(lerpf(3.0, 6.5, clampf(t / tr, 0, 1)))
+							a.run_at(lerpf(3.0, 5.4 + 2.2 * p.pot, clampf(t / tr, 0, 1)))
 						else:
 							var c := "reversao" if fr else "rodante_mortal"
 							if a.mode != 0 or a.clip != c:
 								a.play(c, {"blend": 0.1, "speed": 0.0, "loop": false})
 							a.clip_t = clampf(t - tr, 0.0, 0.6)
-						d["tk"] = 0.0
-					else:
-						_fly(v, dt, gp, yw + (0.0 if fr else 180.0), 1.0 if fr else -1.0, 0.0, 0.0)
 				"giro":
 					a.position = gp
 					if ph == 0:
@@ -877,7 +918,9 @@ func _d_solo(v: View, dt: float) -> void:
 						var ang := float(e["need"]) * float(g["h"]) / float(g["H"])
 						d["yaw"] = yw + ang
 						a.rotation_degrees = Vector3(0, yw + ang, 0)
-						a.set_rig(_spin_rig(a, int(e.get("alta", 0)) == 1), 0.15)
+						var rg := _spin_rig(a, int(e.get("alta", 0)) == 1)
+						rg["rot"] = Vector3(0, 0, 9.0 * p.lean)
+						a.set_rig(rg, 0.15)
 				_:
 					a.position = gp
 					if ph == 0:
@@ -891,12 +934,19 @@ func _d_solo(v: View, dt: float) -> void:
 		"pos":
 			if e.is_empty():
 				return
-			if str(e["t"]) == "acro":
-				var back := Vector3(p.dirv.x, 0, p.dirv.y) * float(e.get("step", 0.0)) * (1.0 - smoothstep(0.0, 0.45, p.tt))
-				_land(a, gp - back, float(d.get("yawf", yw)), p.tt, p.grade, float(d.get("res", 0.0)))
-				d["yaw"] = float(d.get("yawf", yw))
-			else:
-				_land(a, gp, float(d.get("yaw", yw)), p.tt, p.grade, p.sgn * 22.0)
+			# fim do giro ou do salto: absorve no chão e abre os braços
+			var w := smoothstep(0.05, 0.6, p.tt)
+			a.position = gp
+			a.rotation_degrees = Vector3(0, float(d.get("yaw", yw)), 0)
+			a.set_rig(_stand(a, 0.45 * (1.0 - w), {"al": Vector3(lerpf(70, 20, w), 70, 0), "ar": Vector3(lerpf(70, 160, w), lerpf(60, 20, w), 0), "el": 8.0, "er": 8.0, "rot": Vector3(0, 0, 12.0 * p.lean * (1.0 - w))}), 0.12)
+		"voo":
+			var fr := int(e.get("fr", 0)) == 1
+			GymDraw.voa(v, gp, yw + (0.0 if fr else 180.0), 1.0 if fr else -1.0, 0.0, 0.0)
+			d["gp"] = gp
+		"pousa":
+			d["gp"] = (d.get("gp", gp) as Vector3).lerp(gp, 1.0 - exp(-dt * 8.0))
+			GymDraw.pousa(self, v, d["gp"], yw, 1.0, dt, false)
+			d["yaw"] = float(d.get("yawf", yw))
 		"fim":
 			a.position = gp
 			if not d.has("fim"):
@@ -1001,14 +1051,17 @@ func _d_trave(v: View, dt: float) -> void:
 				a.position = Vector3(0, BEAM_Y, z)
 				_leap(v, u)
 				d["z"] = z
-			elif ty == "said":
-				var u := clampf(float(g["t"]) / float(g["T"]), 0, 1)
-				_fly(v, dt, Vector3(0, 0, z0 + 2.4 * u), 0.0, 1.0, BEAM_Y, MAT_H + 0.1)
+		"voo":
+			if str(d.get("st", "")) != "voo":
+				d["z0"] = z
+			var z0 := float(d["z0"])
+			var u := clampf(p.voo.t / p.voo.T, 0.0, 1.0)
+			if str(e["t"]) == "said":
+				GymDraw.voa(v, Vector3(0, 0, z0 + 2.4 * u), 0.0, 1.0, BEAM_Y, MAT_H + 0.1)
 				d["endp"] = Vector3(0, MAT_H + 0.1, z0 + 2.4)
 			else:
-				var u := clampf(float(g["t"]) / float(g["T"]), 0, 1)
 				z = z0 - 1.3 * u
-				_fly(v, dt, Vector3(0, BEAM_Y, z), 0.0, -1.0, 0.0, 0.0)
+				GymDraw.voa(v, Vector3(0, BEAM_Y, z), 0.0, -1.0, 0.0, 0.0)
 				d["z"] = z
 		"queda":
 			var sg := p.sgn
@@ -1030,10 +1083,8 @@ func _d_trave(v: View, dt: float) -> void:
 				a.rotation_degrees = Vector3(0, -90.0 * sg * (1.0 - smoothstep(0.5, 1.0, w)), 0)
 				r = _stand(a, 0.75 * sin(w * PI), {"al": Vector3(70, 10, 0), "ar": Vector3(70, 10, 0), "el": 30.0, "er": 30.0})
 			a.set_rig(r, 0.1)
-		"pos":
-			_land(a, d.get("endp", Vector3(0, MAT_H + 0.1, 4.3)), 0.0, p.tt, p.grade, float(d.get("res", 0.0)))
-		"fim":
-			_land(a, d.get("endp", Vector3(0, MAT_H + 0.1, 4.3)), 0.0, 3.5, 0, 0.0)
+		"pousa", "fim":
+			GymDraw.pousa(self, v, d.get("endp", Vector3(0, MAT_H + 0.1, 4.3)), 0.0, 1.0, dt)
 
 
 # ------------------------------------------------------------------ barra fixa e paralelas assimétricas
@@ -1046,17 +1097,17 @@ func _pt(bi: int, phi: float) -> Vector3:
 	return _bar_o(bi) + Vector3(0, -cos(deg_to_rad(phi)), -sin(deg_to_rad(phi))) * body_L
 
 
-## Corpo no giro gigante: arco antes de passar embaixo e chute depois (maior quando o chicote entra no tempo);
+## Corpo no giro gigante: arco antes de passar embaixo e quadril que dobra quando o jogador fecha o corpo;
 ## carpa para passar pela barra baixa e por cima do colchão.
 func _swing_rig(p: GymPerf) -> Dictionary:
 	var r := Air_open()
 	var da := wrapf(p.ang(), -180.0, 180.0)
 	var s := clampf(da / 62.0, -1.0, 1.0)
-	var amp := 0.5 + (0.75 * maxf(p.pump_q, 0.0) if p.pumped else 0.0)
-	var sh := sin(s * PI) * amp
-	var tx := 24.0 * sh
+	var sh := sin(s * PI) * (0.45 + 0.35 * p.cp)
+	# fechado, o quadril dobra: muito embaixo, pouco perto da parada
+	var tx := 20.0 * sh + 74.0 * p.cp * (0.35 + 0.65 * maxf(0.0, cos(deg_to_rad(da))))
 	var ty := 1.0
-	var sp := -3.0 + 14.0 * sh
+	var sp := -3.0 + 12.0 * sh + 16.0 * p.cp
 	if kind == "paralelas":
 		if p.bar == 1:
 			var w := clampf(1.0 - absf(da) / 85.0, 0.0, 1.0)
@@ -1117,7 +1168,7 @@ func _d_bars(v: View, dt: float) -> void:
 		"pir":
 			_on_bar(a, p.bar, p.phi, roll - float(e["tw"]) * (1.0 - smoothstep(0.0, 0.5, p.tt)), _swing_rig(p))
 		"voo":
-			var Tf := float(e["Tf"])
+			var Tf := p.voo.T
 			var w := p.fl_t / Tf
 			var troca := str(e["t"]) == "troca"
 			if int(d.get("vi", -1)) != p.i:
@@ -1134,12 +1185,14 @@ func _d_bars(v: View, dt: float) -> void:
 			if w > 1.0:
 				var tb := (w - 1.0) * Tf
 				pos += Vector3(0, -3.0 * tb - 4.9 * tb * tb, (p1.z - p0.z) / Tf * tb * 0.4)
-			var r := Moves.mix(Air_open(), SHAPES[str(e["p"])], sin(clampf(wc * 1.05, 0.0, 1.0) * PI))
+			var r := Moves.mix(Air_open(), GymDraw.SHAPES[str(e["p"])], maxf(p.voo.fecho, 0.35 * sin(wc * PI)))
 			var spin := 0.0
 			if duplo:
 				spin = 360.0 if int(e.get("um", 0)) == 1 else 720.0
-			r["rot"] = Vector3(lerpf(a0, a1 + spin, wc) if spin > 0.0 else a0 + (a1 - a0) * wc - 60.0 * sin(wc * PI), 0, 0)
-			r["roll"] = roll + float(e.get("tw", 0.0)) * smoothstep(0.1, 0.9, wc)
+			# a simulação diz quanto do giro já foi feito; quem fecha pouco chega torto à barra
+			var fr := p.voo.ang / p.voo.need
+			r["rot"] = Vector3(lerpf(a0, a1 + spin, fr) if spin > 0.0 else a0 + (a1 - a0) * fr - 60.0 * sin(clampf(fr, 0.0, 1.0) * PI), 0, 0)
+			r["roll"] = roll + p.voo.tw
 			a.rotation_degrees = Vector3.ZERO
 			a.position = pos
 			a.set_rig(r, 0.05)
@@ -1158,22 +1211,13 @@ func _d_bars(v: View, dt: float) -> void:
 				a.position = gp.lerp(Vector3(0, MAT_H, _bar_o(p.bar).z + 0.2), w2)
 				a.set_rig(_stand(a, 0.0, {"al": Vector3(172, 14, 0), "ar": Vector3(172, 14, 0), "el": 4.0, "er": 4.0}), 0.1)
 			a.grip = [0.3, 0.3]
-		"gesto":
-			var g := p.g
-			if int(d.get("gid", -1)) != int(g["id"]):
-				d["gid"] = g["id"]
+		"saida":
+			if str(d.get("st", "")) != "saida":
 				d["a0"] = p.ang()
 				d["p0"] = _pt(p.bar, p.ang())
-				d["tk"] = 0.0
-			var p0: Vector3 = d["p0"]
-			var a0 := float(d["a0"])
-			var u := clampf(float(g["t"]) / float(g["T"]), 0.0, 1.0)
-			_fly(v, dt, Vector3(0, 0, p0.z - 2.2 * u), 0.0, 1.0, p0.y - k, MAT_H + 0.1, a0, float(e["need"]) - a0)
-			d["endp"] = Vector3(0, MAT_H + 0.1, p0.z - 2.2)
-		"pos":
-			_land(a, d.get("endp", Vector3(0, MAT_H + 0.1, -3.0)), 0.0, p.tt, p.grade, float(d.get("res", 0.0)))
-		"fim":
-			_land(a, d.get("endp", Vector3(0, MAT_H + 0.1, -3.0)), 0.0, 3.5, 0, 0.0)
+			GymDraw.sai(self, v, d["p0"], float(d["a0"]), 1.0, MAT_H + 0.1, -2.2)
+		"pousa", "fim":
+			GymDraw.pousa(self, v, d.get("endp", Vector3(0, MAT_H + 0.1, -3.0)), 0.0, 1.0, dt)
 
 
 # ------------------------------------------------------------------ fita
@@ -1242,7 +1286,7 @@ func _d_fita(v: View, dt: float) -> void:
 			var T := float(e["T"])
 			var u := clampf(p.tt / T, 0.0, 1.0)
 			var c := str(e["c"])
-			var lv := int(e["v"])
+			var lv := int(e["lvl"]) + 1
 			if enter:
 				d["yaw0"] = float(d.get("yaw", 0.0))
 				match c:
@@ -1646,13 +1690,15 @@ func _cams(_dt: float) -> void:
 				cam.to(PC + o, PC + Vector3(0, 0.15, 0), 36, 1.6)
 		"barra", "paralelas":
 			var q := a.position
-			if p.st in ["gesto", "pos", "fim"]:
+			if p.st in ["saida", "pousa", "fim"]:
 				cam.to(Vector3(5.6, 2.0, -2.2), Vector3(0, lerpf(1.6, q.y, 0.5), lerpf(-1.2, q.z, 0.8)), 46, 5.0)
 			else:
 				cam.to(Vector3(5.9, 2.3, 2.6), Vector3(0, lerpf(2.5 if kind == "barra" else 2.2, q.y, 0.28), 0.0 if kind == "barra" else 0.7), 40 if kind == "barra" else 44, 3.0)
 		"trave":
 			var q := Vector3(0, 1.0, a.position.z)
 			cam.to(q + Vector3(3.2, 1.0, 3.6), q + Vector3(0, 0.8, 0), 36, 3.2)
+		"argolas", "cavalo", "simetricas":
+			mod.call("camera", self, v, cam)
 		_:
 			var h := a.pose.hip * a.hip_h if (a.root_motion and a.mode == 0) else Vector3.ZERO
 			var q := a.position + a.basis * Vector3(h.x, 0, h.z)
@@ -1702,12 +1748,14 @@ func _hud_monta(h: Hud) -> void:
 	var x := 48.0
 	var y := 150.0
 	var w := 640.0
-	h.rect(Rect2(x, y - 62, w, 76 + sl.size() * 64 + 70), Color(Hud.NAVY, 0.9), 14)
+	var ab: Array = _abertos()
+	h.rect(Rect2(x, y - 62, w, 76 + ab.size() * 64 + 70), Color(Hud.NAVY, 0.9), 14)
 	h.text(Vector2(x + 24, y - 30), "MONTE A SÉRIE", 34, Hud.GOLD, "destaque", -1)
 	h.text(Vector2(x + w - 24, y - 30), "mais valor, mais risco", 20, Hud.DIM, "texto_forte", 1)
-	for n in sl.size():
+	for j in ab.size():
+		var n: int = ab[j]
 		var o: Array = sl[n][2][int(picks[n])]
-		var ry := y + 14 + n * 64
+		var ry := y + 14 + j * 64
 		if n == sel:
 			h.rect(Rect2(x + 10, ry - 4, w - 20, 58), Color(Hud.TEAL, 0.28), 8)
 			h.arrow(Vector2(x + 28, ry + 38), "◀", 9, Hud.WHITE if int(picks[n]) > 0 else Color(1, 1, 1, 0.25))
@@ -1717,9 +1765,9 @@ func _hud_monta(h: Hud) -> void:
 		h.text(Vector2(x + w - 96, ry + 26), "+" + Sport.num(float(o[1]), 1), 30, Hud.GOLD, "numero", 0)
 		for k in 3:
 			h.draw_circle(Vector2(x + w - 52 + k * 16, ry + 26), 6, Hud.CORAL if k <= int(picks[n]) else Color(1, 1, 1, 0.18))
-	var yb := y + 14 + sl.size() * 64 + 14
+	var yb := y + 14 + ab.size() * 64 + 14
 	h.text(Vector2(x + 24, yb + 16), "NOTA D DE PARTIDA", 20, Hud.DIM, "texto_forte", -1)
-	h.text(Vector2(x + w - 24, yb + 16), Sport.num(GymPerf.d_of(kind, picks), 1), 40, Hud.GOLD, "numero", 1)
+	h.text(Vector2(x + w - 24, yb + 16), Sport.num(GymPerf.d_of(kind, picks, curta), 1), 40, Hud.GOLD, "numero", 1)
 	h.hint("{up}{down} grupo  ·  {left}{right} elemento  ·  {a} começar", h.H - 50, 24)
 	if rv_v != null:
 		var done := rivals.has(rv)
@@ -1758,21 +1806,32 @@ func _hud_serie(h: Hud) -> void:
 	if gest:
 		if int(g["ph"]) == 0:
 			h.ring(1.0 - (float(g["app"]) - float(g["t"])) / 1.1, absf(float(g["t"]) - float(g["app"])) < 0.07 * wk, "a", "IMPULSO!")
-			h.hint("{a} quando o anel fechar, e continue segurando", h.H - 50, 24)
+			if kind == "solo" and str(e["t"]) == "acro":
+				h.bar(Rect2(h.W * 0.5 - 260, h.H - 150, 520, 22), p.pot, Hud.TEAL, Vector2(0.45, 0.9), Vector2(0.6, 0.78), "VELOCIDADE DA CORRIDA")
+				h.hint("{up}{down} velocidade: mais altura, mais risco de sair da área  ·  {a} quando o anel fechar", h.H - 50, 22)
+			else:
+				h.hint("{a} quando o anel fechar, e continue segurando", h.H - 50, 24)
+		elif str(g["mode"]) == "salto":
+			var ab := float(g.get("ab", 0.0))
+			h.bar(Rect2(h.W * 0.5 - 260, h.H - 150, 520, 24), ab / 205.0, Hud.TEAL, Vector2(165.0 / 205.0, 1.0), Vector2(174.0 / 205.0, 190.0 / 205.0), "ABERTURA DAS PERNAS")
+			h.hint("Segure {a} até 180 graus e solte a tempo de fechar antes do chão", h.H - 50, 24)
 		else:
-			var lb: String = {"voo": "GIRO DO MORTAL", "giro": "VOLTAS", "salto": "ESPACATE"}[str(g["mode"])]
-			_hud_hold(h, g, lb)
-			h.hint({"voo": "Segure {a} para grupar  ·  solte no verde para cravar", "giro": "Segure {a} girando  ·  solte no verde", "salto": "Segure {a} abrindo as pernas  ·  solte no verde"}[str(g["mode"])], h.H - 50, 24)
+			_hud_hold(h, g, "VOLTAS")
+			h.hint("Segure {a} girando  ·  {left}{right} equilibra  ·  solte no verde", h.H - 50, 24)
+			if kind == "solo":
+				_hud_eq(h, p)
+	if p.st in ["voo", "saida"] and p.voo != null:
+		_hud_voo(h, p)
+	elif p.st == "pousa":
+		_hud_pousa(h, p)
+	if mod != null:
+		mod.call("painel", self, h, p)
 	match kind:
 		"trave":
 			if p.st in ["espera", "pose", "firma", "gesto"]:
-				var r := Rect2(h.W * 0.5 - 220, h.H - 232, 440, 16)
-				h.rect(r.grow(5), Color(Hud.NAVY, 0.85), 9)
-				h.rect(Rect2(r.position.x + 79, r.position.y, 282, 16), Color(Hud.TEAL, 0.5), 4)
-				h.draw_circle(Vector2(h.W * 0.5 + clampf(p.lean, -1, 1) * 215, r.position.y + 8), 13, Color.WHITE if absf(p.lean) < 0.64 else Hud.CORAL, true, -1, true)
-				h.text(Vector2(h.W * 0.5, h.H - 254), "EQUILÍBRIO", 20, Hud.WHITE, "destaque", 0, 5)
+				_hud_eq(h, p)
 			if p.st == "espera":
-				h.hint("{left}{right} equilibra  ·  firme o corpo e aperte {a}: %s" % str(e.get("n", "")), h.H - 50, 24)
+				h.hint("{left}{right} equilibra  ·  {a} logo depois da chegada liga os elementos: %s" % str(e.get("n", "")), h.H - 50, 24)
 			elif p.st == "pose":
 				h.text(Vector2(h.W * 0.5, h.H - 150), "SEGURE O EQUILÍBRIO  %s s" % Sport.num(maxf(0.0, float(e["T"]) - p.tt), 1), 30, Hud.GOLD, "destaque", 0, 6)
 				h.hint("{left}{right} equilibra", h.H - 50, 24)
@@ -1790,6 +1849,56 @@ func _arc(h: Hud, c: Vector2, rad: float, f0: float, f1: float, col: Color, w: f
 	h.draw_arc(c, rad, PI * 0.5 - deg_to_rad(f1), PI * 0.5 - deg_to_rad(f0), 24, col, w, true)
 
 
+## Equilíbrio lateral: a bola é o centro do corpo.
+func _hud_eq(h: Hud, p: GymPerf, txt := "EQUILÍBRIO", y := 232.0) -> void:
+	var r := Rect2(h.W * 0.5 - 220, h.H - y, 440, 16)
+	h.rect(r.grow(5), Color(Hud.NAVY, 0.85), 9)
+	h.rect(Rect2(r.position.x + 79, r.position.y, 282, 16), Color(Hud.TEAL, 0.5), 4)
+	h.draw_circle(Vector2(h.W * 0.5 + clampf(p.lean, -1, 1) * 215, r.position.y + 8), 13, Color.WHITE if absf(p.lean) < 0.64 else Hud.CORAL, true, -1, true)
+	h.text(Vector2(h.W * 0.5, h.H - y - 22), txt, 20, Hud.WHITE, "destaque", 0, 5)
+
+
+## No ar: onde o corpo vai chegar se abrir agora. Zero é em pé.
+func _hud_voo(h: Hud, p: GymPerf) -> void:
+	var m := p.voo
+	var cx := h.W * 0.5
+	var falta := m.twn > 0.0 and m.proj_tw() < -20.0
+	var r := Rect2(cx - 300, h.H - 156, 600, 26)
+	var tl := p.tol()
+	var amp := 220.0
+	var u := clampf(0.5 + m.proj() / (2.0 * amp), 0.0, 1.0)
+	h.rect(r.grow(6), Color(Hud.NAVY, 0.88), 10)
+	h.rect(Rect2(cx - 300.0 * tl / amp, r.position.y, 600.0 * tl / amp, 26), Color(Hud.TEAL, 0.45), 4)
+	h.rect(Rect2(cx - 300.0 * tl * 0.35 / amp, r.position.y, 600.0 * tl * 0.35 / amp, 26), Hud.GOLD, 4)
+	h.draw_circle(Vector2(r.position.x + 600.0 * u, r.position.y + 13), 15, Color.WHITE, true, -1, true)
+	h.text(Vector2(cx - 300, h.H - 180), "FALTA GIRO", 18, Hud.DIM, "texto_forte", -1, 4)
+	h.text(Vector2(cx, h.H - 180), "GIRO DO MORTAL", 22, Hud.WHITE, "destaque", 0, 5)
+	h.text(Vector2(cx + 300, h.H - 180), "GIRO DEMAIS", 18, Hud.DIM, "texto_forte", 1, 4)
+	if m.twn > 0.0:
+		var f := clampf((m.twn + m.proj_tw()) / m.twn, 0.0, 1.25) / 1.25
+		h.bar(Rect2(cx - 180, h.H - 236, 360, 16), f, Hud.CORAL if falta else Hud.GOLD, Vector2(0.8 * (1.0 - 45.0 / m.twn), 0.8 * (1.0 + 45.0 / m.twn)), Vector2(-1, -1), "PIRUETA")
+	if p.st == "voo" and kind in ["barra", "paralelas", "simetricas"]:
+		h.ring(p.fl_t / m.T, absf(p.fl_t - m.T) < p.cw, "b", "AGARRA!")
+		h.hint("{a} fecha o corpo até a bola chegar ao dourado  ·  {b} quando o anel fechar", h.H - 50, 23)
+	elif falta:
+		h.hint("Segure {left} ou {right} até encher a pirueta, depois {a} para girar", h.H - 50, 23)
+	else:
+		h.hint("Segure {a} para girar mais rápido  ·  solte quando a bola chegar ao dourado", h.H - 50, 23)
+
+
+func _hud_pousa(h: Hud, p: GymPerf) -> void:
+	if p.po.is_empty() or int(p.po["g"]) >= 3 or bool(p.po["fim"]):
+		return
+	var cx := h.W * 0.5
+	var r := Rect2(cx - 220, h.H - 156, 440, 22)
+	h.rect(r.grow(6), Color(Hud.NAVY, 0.88), 10)
+	h.rect(Rect2(cx - 128, r.position.y, 256, 22), Color(Hud.TEAL, 0.5), 4)
+	h.rect(Rect2(cx - 40, r.position.y, 80, 22), Hud.GOLD, 4)
+	h.draw_circle(Vector2(cx + clampf(float(p.po["x"]) / 1.0, -1.0, 1.0) * 215.0, r.position.y + 11), 14, Color.WHITE, true, -1, true)
+	h.text(Vector2(cx, h.H - 182), "CRAVE!", 26, Hud.GOLD, "destaque", 0, 6)
+	h.hint("{left}{right} seguram o corpo no centro", h.H - 50, 24)
+
+
 func _hud_bars(h: Hud, p: GymPerf) -> void:
 	var e := p.e
 	if p.st in ["giro", "pir"] and not e.is_empty():
@@ -1799,26 +1908,28 @@ func _hud_bars(h: Hud, p: GymPerf) -> void:
 		var ac: float = {"larg": 130.0, "pir": 180.0, "troca": 116.0, "said": 110.0}[ty]
 		var hw := 30.0 * minf(wk, 1.4)
 		var ok := p.Em >= float(e["req"]) - 0.02
-		h.draw_circle(c, rad + 16, Color(Hud.NAVY, 0.8), true, -1, true)
-		h.draw_arc(c, rad, 0, TAU, 48, Color(1, 1, 1, 0.16), 6, true)
-		_arc(h, c, rad, 352.0 - 55.0, 352.0 + 55.0, Color(Hud.TEAL, 0.45), 10)
-		_arc(h, c, rad, 352.0 - 14.0, 352.0 + 14.0, Hud.TEAL, 12)
+		_dial(h, c, rad, p.ang(), p.cp)
 		_arc(h, c, rad, ac - hw, ac + hw, Color(Hud.GOLD, 0.9 if ok else 0.3), 12)
-		var av := deg_to_rad(p.ang())
-		h.draw_circle(c + Vector2(sin(av), cos(av)) * rad, 11, Color.WHITE, true, -1, true)
-		h.draw_line(c, c + Vector2(sin(av), cos(av)) * (rad - 12), Color(1, 1, 1, 0.5), 3, true)
-		h.in_circle(c + Vector2(0, rad + 34), "a", 20, Hud.TEAL if not p.pumped else Color(1, 1, 1, 0.3), 46)
 		var ad := deg_to_rad(ac)
 		h.in_circle(c + Vector2(sin(ad), cos(ad)) * (rad + 34), "b", 20, Hud.GOLD if ok else Color(1, 1, 1, 0.3), 46)
 		h.bar(Rect2(c.x + 150, c.y - 70, 22, 140), p.Em, Hud.TEAL, Vector2(float(e["req"]), 1.0), Vector2(-1, -1), "EMBALO")
 		var act: String = {"larg": "solta", "pir": "faz a pirueta", "troca": "troca de barra", "said": "sai"}[ty]
-		h.hint("{a} chicote quando passar embaixo  ·  {b} %s no dourado%s" % [act, "" if ok else " (falta embalo)"], h.H - 50, 24)
-	elif p.st == "voo":
-		var Tf := float(e["Tf"])
-		h.ring(p.fl_t / Tf, absf(p.fl_t - Tf) < p.cw, "b", "AGARRA!")
-		h.hint("{b} quando o anel fechar", h.H - 50, 24)
+		h.hint("{a} fecha o corpo embaixo e abre em cima: é o embalo  ·  {b} %s no dourado%s" % [act, "" if ok else " (falta embalo)"], h.H - 50, 23)
 	elif p.st == "queda":
 		h.text(Vector2(h.W * 0.5, h.H - 150), "QUEDA: 1 PONTO A MENOS", 30, Hud.CORAL, "destaque", 0, 6)
+
+
+## Relógio do embalo: o ponteiro é o corpo; embaixo, o trecho em que fechar o corpo rende.
+func _dial(h: Hud, c: Vector2, rad: float, graus: float, fecho: float) -> void:
+	h.draw_circle(c, rad + 16, Color(Hud.NAVY, 0.8), true, -1, true)
+	h.draw_arc(c, rad, 0, TAU, 48, Color(1, 1, 1, 0.16), 6, true)
+	_arc(h, c, rad, -40.0, 40.0, Color(Hud.TEAL, 0.45), 10)
+	_arc(h, c, rad, -16.0, 16.0, Hud.TEAL, 12)
+	var av := deg_to_rad(graus)
+	var o := Vector2(sin(av), cos(av))
+	h.draw_line(c, c + o * (rad - 12) * lerpf(1.0, 0.6, fecho), Color(1, 1, 1, 0.6), lerpf(4.0, 9.0, fecho), true)
+	h.draw_circle(c + o * rad, 11, Color.WHITE, true, -1, true)
+	h.in_circle(c + Vector2(0, rad + 34), "a", 20, Hud.TEAL if fecho < 0.5 else Hud.WHITE, 46)
 
 
 func _hud_fita(h: Hud, p: GymPerf) -> void:
@@ -1892,19 +2003,22 @@ func _hud_nota(h: Hud) -> void:
 	h.text(Vector2(cx + 352, y + 34), str(ev["prova"]).to_upper(), 20, Hud.DIM, "texto_forte", 1)
 	h.text(Vector2(cx - 352, y + 88), "DIFICULDADE", 20, Hud.DIM, "texto_forte", -1)
 	h.text(Vector2(cx - 352, y + 128), Sport.num(p.d_score(), 1), 46, Hud.WHITE, "numero", -1)
-	h.text(Vector2(cx - 196, y + 88), "EXECUÇÃO · 5 JUÍZES", 20, Hud.DIM, "texto_forte", -1)
+	var nj := my_panel.size()
+	h.text(Vector2(cx - 196, y + 88), "EXECUÇÃO · %d JUÍZES" % nj, 20, Hud.DIM, "texto_forte", -1)
 	if mt > 0.5:
-		var srt := my_panel.duplicate()
-		srt.sort()
-		var lo_i := my_panel.find(srt[0])
-		var hi_i := my_panel.rfind(srt[4])
-		for j in 5:
-			var out := j == lo_i or j == hi_i
-			h.rect(Rect2(cx - 196 + j * 78, y + 104, 70, 48), Color(1, 1, 1, 0.06 if out else 0.14), 8)
-			h.text(Vector2(cx - 161 + j * 78, y + 128), Sport.num(float(my_panel[j]), 1), 30, Color(1, 1, 1, 0.35) if out else Hud.WHITE, "numero")
-			if out:
-				h.draw_line(Vector2(cx - 186 + j * 78, y + 128), Vector2(cx - 136 + j * 78, y + 128), Color(Hud.CORAL, 0.8), 3)
+		var ordem := range(nj)
+		ordem.sort_custom(func(a: int, b: int) -> bool: return float(my_panel[a]) < float(my_panel[b]))
+		var c := GymPerf.corte(nj)
+		var pw := 390.0 / nj
+		for j in nj:
+			var k := ordem.find(j)
+			var out := k < c or k >= nj - c
+			h.rect(Rect2(cx - 196 + j * pw, y + 104, pw - 6, 48), Color(1, 1, 1, 0.06 if out else 0.14), 8)
+			h.text(Vector2(cx - 199 + (j + 0.5) * pw, y + 128), Sport.num(float(my_panel[j]), 2 if my_art > 0.0 else 1), minf(30.0, pw * 0.42), Color(1, 1, 1, 0.35) if out else Hud.WHITE, "numero")
 		h.text(Vector2(cx + 210, y + 128), Sport.num(GymPerf.panel_avg(my_panel), 3), 40, Hud.TEAL, "numero", -1)
+	if my_art > 0.0:
+		h.text(Vector2(cx - 270, y + 88), "ARTE", 20, Hud.DIM, "texto_forte", -1)
+		h.text(Vector2(cx - 270, y + 128), Sport.num(my_art, 2), 34, Hud.WHITE, "numero", -1)
 	# maiores descontos
 	var agg := {}
 	for d: Array in p.ded:
