@@ -977,7 +977,7 @@ func live_plan() -> bool:
 	# tentativa individual ficam definidos até a próxima apresentação.
 	return sport.phase == "play" and not sport.no_ar() and ev["script"] in [
 		"team", "basket", "rugby", "flag", "racket", "volley", "cricket",
-		"baseball", "fight", "grapple", "fencing", "race_pace", "boat_race"]
+		"baseball", "fight", "grapple", "fencing", "race_pace", "race_run", "boat_race"]
 
 
 func _change_plan(prev: String, next: String) -> bool:
