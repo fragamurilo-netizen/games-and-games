@@ -51,10 +51,10 @@ func _toca(m: Mundo, semanas: int) -> void:
 		if not m.avancar(): break
 
 
-## --so=dados|regras|talentos|bastidores|series|viagens|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
+## --so=dados|regras|talentos|bastidores|series|viagens|jornal|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "partidas"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "partidas"]: if so in ["", p]: call("_" + p)
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
 
@@ -252,7 +252,32 @@ func _bastidores() -> void:
 		print("  bastidores %d %s: %s, casais %d, crises %d, favores %d, filmes adultos %d, clima %d, ética %d, imprensa %d, prestígio %d" % [q[0], q[1], visto, b.casais.size(), b.crises.size(), b.favores.size(), m.filmes.values().filter(func(f): return f.has("adulto") and f.lancado >= 0).size(), b.clima, b.etica, b.imprensa, m.estudio.prestigio])
 
 
-## Séries do piloto ao fim, com virada na trama, em três épocas.
+## Edições do jornal em quatro épocas, entrevista e publicação.
+func _jornal() -> void:
+	for ano in [1922, 1968, 2001, 2027]:
+		var m := Mundo.novo("Teste", "medio", ano, "BR", 9)
+		var r := Roteiro.criar(m, {"genero": "comedia"})
+		var f := Producao.criar(m, r)
+		m.filmes[f.id] = f
+		m.noticia("estreia", "%s estreia com casa cheia. A fila deu a volta no quarteirão." % f.titulo, f.id)
+		for i in 6: m.avancar()
+		f.fase = "pre"
+		var ss := Jornal.semanas(m)
+		ok(ss.size() > 0, "%d: há edições" % ano)
+		for s in ss:
+			var ed := Jornal.edicao(m, s)
+			ok(ed.materias.size() >= 3, "%d: a edição de %s tem matérias (%d)" % [ano, m.data_curta(s), ed.materias.size()])
+			for d in ed.materias: ok(d.titulo != "" and not String(d.titulo).contains("%") and not " ".join(d.corpo).contains("%s"), "%d: matéria bem escrita: %s" % [ano, d.titulo])
+			ok(ed.parada.all(func(x): return x.obra.semana_abs <= s), "%d: a parada não adianta o futuro" % ano)
+		var v: float = f.hype
+		ok(Jornal.falar(m, f, "misterio") != "" and f.hype > v, "%d: entrevista rende assunto" % ano)
+		ok(Jornal.falar(m, f, "misterio") == "" and Jornal.espera(m, "falou") > 0, "%d: a redação precisa de descanso" % ano)
+		v = f.hype
+		ok(Jornal.publicar(m, f, "bastidor") != "" and f.hype > v, "%d: publicação rende assunto" % ano)
+		for a in Jornal.anuncios(ano, 3, 3): ok(Motivos.NOMES.has(a.ic) or MotivosMais.NOMES.has(a.ic), "anúncio com desenho: %s" % a.nome)
+
+
+## Viagens, locações e festivais.
 func _viagens() -> void:
 	for l in Banco.locacoes: ok(Postal.LUGARES.has(l.id), "cartão-postal de %s existe" % l.id)
 	for f in Banco.festivais: ok(Postal.LUGARES.has(Postal.FESTIVAIS.get(f.id, f.id)), "cartão-postal do %s existe" % f.nome)

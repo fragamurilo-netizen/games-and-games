@@ -180,6 +180,9 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 			if x.has_method(alvo.get_slice(":", 1)):
 				x.callv(alvo.get_slice(":", 1), str_to_var(alvo.get_slice(":", 2)) if alvo.get_slice_count(":") > 2 else [])
 				break
+	if alvo.begins_with("rola:"):      # desce todas as áreas de rolagem antes da foto: rola:600
+		await foto(jogo, nome, 0.1)
+		for s in jogo.tela_no.find_children("*", "ScrollContainer", true, false): s.scroll_vertical = int(alvo.substr(5))
 	await foto(jogo, nome, seg)
 	jogo._fecha_camada()
 

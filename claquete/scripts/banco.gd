@@ -46,6 +46,7 @@ var bastidores := {}     ## favores, polêmicas, casais, tons e censores
 var rostos := {}          ## traços de gente real para o boneco ilustrado: id sem o Q -> ajustes da ficha física
 var capas := {}           ## paletas, fontes, estilos e pesos dos cartazes
 var trailers := {}        ## promessas, músicas, frases e gritos dos trailers
+var jornal := {}          ## títulos, anúncios, tons de entrevista e publicações
 var paises := {}
 var linguas := {}
 var locacoes := []
@@ -82,6 +83,7 @@ func carregar() -> void:
 	capas = _json("res://data/capas.json")
 	olheiros = _json("res://data/olheiros.json")
 	bastidores = _json("res://data/bastidores.json")
+	jornal = _json("res://data/jornal.json")
 	trailers = _json("res://data/trailers.json")
 	mapa = _json("res://data/mapa.json")
 	bandeiras = _json("res://data/bandeiras.json")
