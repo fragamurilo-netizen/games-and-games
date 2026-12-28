@@ -41,7 +41,7 @@ jobs:
         if: always()
         with:
           name: telas
-          path: claquete/build/fotos
+          path: claquete/build/telas
           retention-days: 14
       - name: Executável de Windows
         run: bash tools/exportar.sh

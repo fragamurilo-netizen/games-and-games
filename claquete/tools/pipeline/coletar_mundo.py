@@ -281,7 +281,10 @@ def etapa_titulos():
     por = {v[1]: q for q, v in fora.items() if v[1]}
     nomes = sorted(por)
     for i in range(0, len(nomes), 50):
-        r = api("https://pt.wikipedia.org/w/api.php", action="query", prop="revisions", rvprop="content", rvslots="main", rvsection="0", titles="|".join(nomes[i:i + 50]))
+        try:
+            r = api("https://pt.wikipedia.org/w/api.php", action="query", prop="revisions", rvprop="content", rvslots="main", rvsection="0", titles="|".join(nomes[i:i + 50]))
+        except Recusado:
+            continue
         for pg in r.get("query", {}).get("pages", []):
             if pg.get("title") not in por or "revisions" not in pg:
                 continue

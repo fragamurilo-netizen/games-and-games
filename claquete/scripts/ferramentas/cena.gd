@@ -1,13 +1,17 @@
 extends RefCounted
 ## Mostra cenas e telas e salva as imagens em build/arte. Uso com xvfb:
-##   --tool=cena --o=menu
+##   --tool=cena --o=menu [--saida=pasta]
 ##   --tool=cena --o=lote [--hora=20] [--zoom=1 --x= --y=]
 ##   --tool=cena --o=jogo --vaga=t2027 [--ano0=2027 --pais=BR --porte=medio --semanas=90 --semente=42]
 ##        --lista='nome|lugar|{"aba":"venda"}|filme:cartaz;outro|elenco||pessoa:Q123'
 ## Com --vaga, a partida preparada pelo robô fica salva e as próximas fotos abrem na hora.
 
+static var pasta := ProjectSettings.globalize_path("res://build/arte")
+
+
 func rodar(jogo: Node, args: Dictionary) -> int:
 	OS.low_processor_usage_mode = false
+	if args.has("saida"): pasta = args.saida
 	match String(args.get("o", "jogo")):
 		"menu":
 			jogo.mostrar_menu()
@@ -122,6 +126,6 @@ static func foto(jogo: Node, nome: String, seg := 0.6) -> void:
 	while Fabrica.ocupada() and Time.get_ticks_msec() - t0 < 40000: await jogo.get_tree().process_frame
 	await jogo.get_tree().create_timer(seg).timeout
 	await RenderingServer.frame_post_draw
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/arte"))
-	jogo.get_viewport().get_texture().get_image().save_png("res://build/arte/%s.png" % nome)
+	DirAccess.make_dir_recursive_absolute(pasta)
+	jogo.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [pasta, nome])
 	print("foto ", nome, " ", Time.get_ticks_msec() - t0, " ms")

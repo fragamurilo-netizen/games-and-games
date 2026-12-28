@@ -12,9 +12,9 @@ func _ready() -> void:
 	refaz()
 
 
-## Cada tela devolve o conteúdo inteiro.
+## Cada tela devolve o conteúdo inteiro. Lugar que ainda não tem tela própria avisa que está em obras.
 func monta() -> Control:
-	return Control.new()
+	return vazio("Em obras", "O prédio já está no lote, mas este lugar ainda não abriu.", Ui.bot("Voltar ao estúdio", func(): jogo.voltar()))
 
 
 ## Peças que aparecem na barra do lugar, ao lado do nome.

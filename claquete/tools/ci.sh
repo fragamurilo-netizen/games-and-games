@@ -13,14 +13,11 @@ if ! godot --version 2>/dev/null | grep -q "^$VER"; then
   rm -rf "$tmp"
 fi
 echo "== Dados"
-# A idade depende do ano corrente, então o arquivo versionado só é conferido pela estrutura.
-cp data/gente.json /tmp/gente_versionada.json
-python3 tools/pipeline/montar.py || exit 1
 python3 tools/pipeline/teste_pipeline.py || exit 1
-cp /tmp/gente_versionada.json data/gente.json
 echo "== Scripts"
 imp="$(godot --headless --path . --import 2>&1)"
 if grep -qE "SCRIPT ERROR|Parse Error" <<< "$imp"; then grep -E -A3 "SCRIPT ERROR|Parse Error" <<< "$imp"; exit 1; fi
+godot --headless --path . -- --tool=checar || exit 1
 echo "== Regras"
 out="$(timeout 300 godot --headless --path . -- --tool=teste 2>&1)"; cod=$?
 echo "$out" | tail -n +3

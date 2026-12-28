@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# Fotos de todas as telas, em build/fotos (ou na pasta dada). Falha se alguma tela der erro de script.
+# Fotos das telas prontas, em build/telas (ou na pasta dada). Falha se alguma tela der erro de script.
+#   bash tools/fotos.sh [pasta]
+#   LISTA='nome|lugar|{"aba":"x"}|alvo;outra|elenco||' VAGA=t1999 INICIO="--ano0=1999 --pais=KR" bash tools/fotos.sh
+# A partida da vaga é jogada pelo robô na primeira vez e fica salva; as próximas fotos abrem na hora.
 cd "$(dirname "$0")/.." || exit 1
-out="${1:-$PWD/build/fotos}"; log="$(mktemp)"
-xvfb-run -a -s "-screen 0 1600x900x24" timeout 150 godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1600x900 -- --tool=fotos --saida="$out" > "$log" 2>&1
+out="${1:-$PWD/build/telas}"; log="$(mktemp)"
+VAGA="${VAGA:-fotos}"; INICIO="${INICIO:---ano0=2027 --pais=BR}"
+LISTA="${LISTA:-lote||;escritorio|escritorio|{\"aba\":\"mesa\"};contas|escritorio|{\"aba\":\"contas\"};roteiros|roteiros|{\"aba\":\"venda\"};encomenda|roteiros|{\"aba\":\"encomenda\"}|caderno:titulo;filmes|filmes||;elenco|elenco||;ficha|elenco||pessoa:Q38111;montagem|montagem||;gerador-de-capas|atelie|{\"ver\":\"gerador\"};prancheta|atelie|{\"ver\":\"folha\"};estreia|mercado|{\"aba\":\"estreias\"};parada|mercado|{\"aba\":\"parada\"};premios|premios|{\"aba\":\"estante\"};temporada|premios|{\"aba\":\"temporada\"}}"
+# shellcheck disable=SC2086
+xvfb-run -a -s "-screen 0 1600x900x24" timeout "${LIM:-240}" godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1600x900 -- --tool=cena --o=jogo --vaga="$VAGA" $INICIO --semanas=70 "--lista=$LISTA" --saida="$out" > "$log" 2>&1
 cod=$?
-grep -E '^foto|SCRIPT ERROR|Parse Error|ERROR:|^ +at: .*res:' "$log"
+grep -E '^foto|sem filme|SCRIPT ERROR|Parse Error|^ +at: .*res:' "$log" | awk '!v[$0]++'
 if [[ $cod -ne 0 ]] || grep -qE 'SCRIPT ERROR|Parse Error' "$log"; then echo "FOTOS COM ERRO (saída $cod)"; exit 1; fi

@@ -211,7 +211,7 @@ def main():
         if not papeis: motivo = "sem ofício de cinema"
         elif of & FORA_OFICIO: motivo = "cinema adulto"
         elif not p["nasc_ano"]: motivo = "sem ano de nascimento"
-        elif p["nasc_ano"] > ANO - IDADE_MIN: motivo = "menor de idade"
+        elif p["nasc_ano"] >= ANO - IDADE_MIN: motivo = "menor de idade"
         elif p["nasc_ano"] < 1840: motivo = "antigo demais"
         elif q in GOVERNO or (of & POLITICO and peso < 2.0 * p["n"]): motivo = "conhecido pela política"
         elif ajustes.get(q, {}).get("remover"): motivo = "ajuste manual"
@@ -421,7 +421,7 @@ def main():
     tabela = lambda ks, d: [rotulo(*d[k], True) for k in ks]
     iso = {v["iso"]: v["nome"] for v in paises.values()}
     (SAIDA / "nomes.json").write_text(json.dumps({"generos": GENEROS, "premios": tabela(tab_pr, nomes["premio"]), "oficios": tabela(tab_of, nomes["oficio"]), "produtoras": [rotulo(*nomes["estudio"][k]) for k in tab_es],
-        "paises": iso}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        "paises": iso}, ensure_ascii=False, separators=(",", ":")).replace("Óscar", "Oscar"), encoding="utf-8")
     # Ordem de download das fotos: os mais conhecidos hoje e os grandes nomes de todas as épocas.
     ordem = sorted(bons, key=lambda p: -(max(p["f5"]) * 0.55 + p["f5"][passos.index(2025)] * (0.6 if not p["morte_ano"] else 0.0) + (12 if "ator" in p["pp"] else 0) + (6 if p["iso"] in ("BR", "KR") else 0)))
     COLETA.mkdir(parents=True, exist_ok=True)

@@ -1,5 +1,5 @@
 extends RefCounted
-## Ferramentas de linha de comando: godot --headless --path claquete -- --tool=teste | robo | cena | fotos | arte
+## Ferramentas de linha de comando: godot --headless --path claquete -- --tool=teste | checar | robo | cena | arte
 
 var falhas := 0
 var feitos := 0
@@ -18,9 +18,22 @@ func rodar(nome: String, args: Dictionary, raiz: Node) -> int:
 		"robo": return load("res://scripts/ferramentas/robo.gd").rodar(args)
 		"arte": return load("res://scripts/ferramentas/arte.gd").new().rodar(args)
 		"cena": return await load("res://scripts/ferramentas/cena.gd").new().rodar(raiz, args)
-		"fotos": return await load("res://scripts/ferramentas/fotos.gd").new().rodar(raiz, args)
+		"checar": return checar("res://scripts")
 	print("Ferramenta desconhecida: ", nome)
 	return 2
+
+
+## Compila todos os scripts, inclusive os que nenhuma tela abriu ainda.
+func checar(pasta: String) -> int:
+	var ruins := 0
+	for a in DirAccess.get_files_at(pasta):
+		if a.ends_with(".gd"):
+			var s = load(pasta + "/" + a)
+			if s == null or not s.can_instantiate():
+				ruins += 1
+				print("não compila: ", pasta, "/", a)
+	for d in DirAccess.get_directories_at(pasta): ruins += checar(pasta + "/" + d)
+	return mini(ruins, 1)
 
 
 func _partida(semente: int, semanas: int, ano := 2027, pais := "BR", porte := "medio") -> Mundo:

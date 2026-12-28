@@ -1,0 +1,667 @@
+{
+ "fontes": {
+  "teatro": {
+   "nome": "Companhias de teatro",
+   "icone": "mascara",
+   "de": 1920,
+   "ate": 2100,
+   "custo": 1.0,
+   "rende": 1.0,
+   "idade": [
+    20,
+    48
+   ],
+   "puxa": {
+    "atuacao": 9,
+    "versatilidade": 8,
+    "voz": 6,
+    "fisico": -4
+   },
+   "busca": [
+    "ator",
+    "direcao",
+    "roteiro"
+   ],
+   "txt": "Gente que já sabe segurar uma plateia. Chega mais pronta.",
+   "visto": [
+    "numa companhia de repertório",
+    "numa peça de dois personagens",
+    "na montagem de um clássico",
+    "num teatro de cem lugares"
+   ]
+  },
+  "revista": {
+   "nome": "Revista e cabarés",
+   "icone": "trofeu",
+   "de": 1920,
+   "ate": 1968,
+   "custo": 0.9,
+   "rende": 1.1,
+   "idade": [
+    19,
+    42
+   ],
+   "puxa": {
+    "humor": 10,
+    "carisma": 8,
+    "voz": 5,
+    "atuacao": -3
+   },
+   "busca": [
+    "ator",
+    "musica"
+   ],
+   "txt": "Presença, graça e resistência de quem faz três sessões por noite.",
+   "visto": [
+    "num número de revista",
+    "num cabaré lotado",
+    "numa temporada de variedades"
+   ]
+  },
+  "concurso": {
+   "nome": "Concursos de fotogenia",
+   "icone": "estrela",
+   "de": 1920,
+   "ate": 1979,
+   "custo": 0.7,
+   "rende": 1.2,
+   "idade": [
+    18,
+    27
+   ],
+   "puxa": {
+    "carisma": 12,
+    "fisico": 6,
+    "atuacao": -9
+   },
+   "busca": [
+    "ator"
+   ],
+   "txt": "A câmera gosta deles. Atuar vem depois.",
+   "visto": [
+    "num concurso de fotogenia",
+    "na final de um concurso de revista ilustrada"
+   ]
+  },
+  "radio": {
+   "nome": "Estúdios de rádio",
+   "icone": "megafone",
+   "de": 1928,
+   "ate": 1964,
+   "custo": 0.8,
+   "rende": 1.0,
+   "idade": [
+    20,
+    46
+   ],
+   "puxa": {
+    "voz": 14,
+    "humor": 4,
+    "fisico": -6
+   },
+   "busca": [
+    "ator",
+    "musica",
+    "roteiro"
+   ],
+   "txt": "Vozes que o país inteiro conhece, sem rosto ainda.",
+   "visto": [
+    "numa radionovela",
+    "num programa de auditório",
+    "num estúdio de rádio"
+   ]
+  },
+  "musica": {
+   "nome": "Casas de música",
+   "icone": "play",
+   "de": 1920,
+   "ate": 2100,
+   "custo": 0.9,
+   "rende": 1.0,
+   "idade": [
+    18,
+    40
+   ],
+   "puxa": {
+    "voz": 11,
+    "carisma": 8,
+    "atuacao": -5
+   },
+   "busca": [
+    "ator",
+    "musica"
+   ],
+   "txt": "Para musicais, trilhas e gente que não tem medo de palco.",
+   "visto": [
+    "numa casa de música",
+    "numa turnê pequena",
+    "numa noite de microfone aberto"
+   ]
+  },
+  "escola": {
+   "nome": "Escolas de atores",
+   "icone": "lapis",
+   "de": 1926,
+   "ate": 2100,
+   "custo": 0.8,
+   "rende": 1.2,
+   "idade": [
+    18,
+    27
+   ],
+   "puxa": {
+    "atuacao": 4,
+    "versatilidade": 4,
+    "voz": 2
+   },
+   "busca": [
+    "ator"
+   ],
+   "txt": "Muito futuro, pouca estrada. Contrate e espere.",
+   "visto": [
+    "numa montagem de fim de curso",
+    "numa aula aberta",
+    "no exame final da turma"
+   ]
+  },
+  "cinema": {
+   "nome": "Escolas de cinema",
+   "icone": "claquete",
+   "de": 1946,
+   "ate": 2100,
+   "custo": 0.8,
+   "rende": 1.1,
+   "idade": [
+    20,
+    36
+   ],
+   "puxa": {
+    "visao": 8,
+    "tecnica": 5,
+    "publico": -4
+   },
+   "busca": [
+    "direcao",
+    "roteiro",
+    "fotografia",
+    "musica",
+    "montagem"
+   ],
+   "txt": "Quem vai dirigir, filmar e montar daqui a cinco anos.",
+   "visto": [
+    "na mostra da turma",
+    "num filme de conclusão de curso",
+    "numa oficina de montagem"
+   ]
+  },
+  "televisao": {
+   "nome": "Televisão local",
+   "icone": "tv",
+   "de": 1952,
+   "ate": 2100,
+   "custo": 1.0,
+   "rende": 1.0,
+   "idade": [
+    19,
+    50
+   ],
+   "puxa": {
+    "atuacao": 4,
+    "humor": 3,
+    "carisma": 4
+   },
+   "busca": [
+    "ator",
+    "direcao",
+    "roteiro"
+   ],
+   "txt": "Rosto que já trabalha toda semana, só que para pouca gente.",
+   "visto": [
+    "num programa regional",
+    "num papel pequeno de novela",
+    "numa série de um canal local"
+   ]
+  },
+  "modelos": {
+   "nome": "Agências de modelos",
+   "icone": "camera",
+   "de": 1950,
+   "ate": 2100,
+   "custo": 1.0,
+   "rende": 1.1,
+   "idade": [
+    18,
+    32
+   ],
+   "puxa": {
+    "carisma": 10,
+    "fisico": 9,
+    "atuacao": -9
+   },
+   "busca": [
+    "ator"
+   ],
+   "txt": "Fotografam bem de qualquer ângulo. Precisam de aula.",
+   "visto": [
+    "numa sessão de fotos",
+    "num desfile",
+    "numa campanha de revista"
+   ]
+  },
+  "comedia": {
+   "nome": "Clubes de comédia",
+   "icone": "comentario",
+   "de": 1962,
+   "ate": 2100,
+   "custo": 0.7,
+   "rende": 1.1,
+   "idade": [
+    20,
+    45
+   ],
+   "puxa": {
+    "humor": 16,
+    "carisma": 4,
+    "fisico": -6
+   },
+   "busca": [
+    "ator",
+    "roteiro"
+   ],
+   "txt": "Tempo de comédia não se ensina.",
+   "visto": [
+    "num clube de comédia",
+    "num grupo de improviso",
+    "num show de dez minutos"
+   ]
+  },
+  "curtas": {
+   "nome": "Mostras de curtas",
+   "icone": "rolo",
+   "de": 1958,
+   "ate": 2100,
+   "custo": 0.8,
+   "rende": 1.0,
+   "idade": [
+    20,
+    42
+   ],
+   "puxa": {
+    "visao": 7,
+    "ritmo": 4,
+    "atuacao": 4
+   },
+   "busca": [
+    "direcao",
+    "roteiro",
+    "fotografia",
+    "montagem",
+    "ator"
+   ],
+   "txt": "Quem fez muito com quase nada.",
+   "visto": [
+    "num curta feito em três dias",
+    "numa mostra de curtas",
+    "na sessão da meia-noite de uma mostra"
+   ]
+  },
+  "comerciais": {
+   "nome": "Comerciais e videoclipes",
+   "icone": "fogo",
+   "de": 1968,
+   "ate": 2100,
+   "custo": 1.1,
+   "rende": 1.0,
+   "idade": [
+    20,
+    42
+   ],
+   "puxa": {
+    "tecnica": 9,
+    "ritmo": 7,
+    "carisma": 5,
+    "visao": 2
+   },
+   "busca": [
+    "ator",
+    "direcao",
+    "fotografia",
+    "montagem"
+   ],
+   "txt": "Trinta segundos bem contados dizem muito.",
+   "visto": [
+    "num comercial de refrigerante",
+    "num videoclipe",
+    "numa campanha de trinta segundos"
+   ]
+  },
+  "esporte": {
+   "nome": "Academias e dojôs",
+   "icone": "sobe",
+   "de": 1930,
+   "ate": 2100,
+   "custo": 0.7,
+   "rende": 1.0,
+   "idade": [
+    18,
+    38
+   ],
+   "puxa": {
+    "fisico": 18,
+    "atuacao": -10,
+    "voz": -4
+   },
+   "busca": [
+    "ator"
+   ],
+   "txt": "Para cenas de ação sem dublê.",
+   "visto": [
+    "num treino de ginástica",
+    "num campeonato amador",
+    "numa apresentação de artes marciais"
+   ]
+  },
+  "rua": {
+   "nome": "Convite na rua",
+   "icone": "casa",
+   "de": 1920,
+   "ate": 2100,
+   "custo": 0.35,
+   "rende": 0.7,
+   "idade": [
+    18,
+    60
+   ],
+   "puxa": {
+    "carisma": 4,
+    "atuacao": -5
+   },
+   "busca": [
+    "ator"
+   ],
+   "txt": "Barato e imprevisível. De vez em quando aparece um diamante.",
+   "visto": [
+    "numa estação de trem",
+    "num balcão de padaria",
+    "na fila de um cinema",
+    "num ponto de ônibus"
+   ]
+  },
+  "internet": {
+   "nome": "Canais e redes",
+   "icone": "globo",
+   "de": 2007,
+   "ate": 2100,
+   "custo": 0.3,
+   "rende": 1.6,
+   "idade": [
+    18,
+    36
+   ],
+   "puxa": {
+    "humor": 6,
+    "carisma": 8,
+    "atuacao": -5,
+    "ritmo": 4
+   },
+   "busca": [
+    "ator",
+    "direcao",
+    "roteiro",
+    "montagem"
+   ],
+   "txt": "Muita gente por semana. Difícil é separar quem fica.",
+   "visto": [
+    "num canal de vídeos",
+    "numa série feita em casa",
+    "num vídeo de um minuto"
+   ]
+  }
+ },
+ "jeitos": {
+  "entusiasta": [
+   "Entusiasta",
+   "Vê estrela em todo canto. Desconte uns pontos.",
+   6,
+   0,
+   6
+  ],
+  "exigente": [
+   "Exigente",
+   "Quando elogia, pode acreditar.",
+   -6,
+   4,
+   0
+  ],
+  "certeiro": [
+   "Certeiro",
+   "Erra pouco, mas demora a se decidir.",
+   0,
+   12,
+   -6
+  ],
+  "garimpeiro": [
+   "Garimpeiro",
+   "Acha gente onde ninguém procura. A avaliação é por sua conta.",
+   0,
+   -10,
+   14
+  ],
+  "viajado": [
+   "Bem relacionado",
+   "Conhece alguém em toda cidade.",
+   0,
+   0,
+   0
+  ],
+  "palco": [
+   "Da velha guarda",
+   "Só confia no que viu num palco.",
+   -2,
+   5,
+   2
+  ],
+  "moderno": [
+   "Antenado",
+   "Descobre primeiro o que todo mundo vai ver depois.",
+   3,
+   -3,
+   8
+  ]
+ },
+ "gosto": {
+  "palco": [
+   "teatro",
+   "revista",
+   "radio",
+   "escola"
+  ],
+  "moderno": [
+   "internet",
+   "modelos",
+   "comerciais",
+   "televisao",
+   "concurso"
+  ],
+  "garimpeiro": [
+   "rua",
+   "curtas",
+   "comedia",
+   "esporte"
+  ],
+  "certeiro": [
+   "escola",
+   "teatro",
+   "cinema"
+  ],
+  "entusiasta": [
+   "musica",
+   "concurso",
+   "modelos",
+   "internet"
+  ],
+  "exigente": [
+   "teatro",
+   "cinema",
+   "curtas"
+  ],
+  "viajado": []
+ },
+ "cursos": {
+  "atuacao": [
+   "Interpretação",
+   [
+    "atuacao"
+   ],
+   1920,
+   "Texto, escuta e cena em dupla."
+  ],
+  "voz": [
+   "Voz e canto",
+   [
+    "voz"
+   ],
+   1926,
+   "Dicção, sotaque e fôlego."
+  ],
+  "fisico": [
+   "Luta e dança",
+   [
+    "fisico"
+   ],
+   1920,
+   "Preparo para ação, esgrima e coreografia."
+  ],
+  "carisma": [
+   "Câmera e entrevista",
+   [
+    "carisma"
+   ],
+   1920,
+   "Achar a luz, a marca e a resposta certa."
+  ],
+  "humor": [
+   "Comédia e improviso",
+   [
+    "humor"
+   ],
+   1920,
+   "Tempo, pausa e coragem de errar."
+  ],
+  "versatilidade": [
+   "Laboratório de papéis",
+   [
+    "versatilidade"
+   ],
+   1935,
+   "Um personagem novo por semana."
+  ],
+  "visao": [
+   "Oficina de direção",
+   [
+    "visao",
+    "elenco"
+   ],
+   1935,
+   "Decupagem, ensaio e escolha."
+  ],
+  "tecnica": [
+   "Curso técnico",
+   [
+    "tecnica",
+    "ritmo"
+   ],
+   1930,
+   "Câmera, luz, corte e som."
+  ],
+  "idioma": [
+   "Idioma",
+   [],
+   1920,
+   "Em cerca de um ano, trabalha em outra língua."
+  ]
+ },
+ "forte": {
+  "atuacao": [
+   "Segura a cena sem levantar a voz.",
+   "Escuta o parceiro de verdade, e isso é raro.",
+   "Fez a plateia esquecer que era ensaio."
+  ],
+  "carisma": [
+   "Entra, e a sala inteira muda de lado.",
+   "A plateia toda olha para o mesmo canto do palco.",
+   "A câmera vai gostar. Eu já gostei."
+  ],
+  "versatilidade": [
+   "Fez três papéis na mesma noite e demorei a notar.",
+   "Muda o corpo inteiro de um personagem para outro.",
+   "Não se repete: cada cena, uma pessoa nova."
+  ],
+  "humor": [
+   "Faz rir com uma pausa.",
+   "Tem o tempo da piada no corpo.",
+   "O riso vem antes da fala."
+  ],
+  "fisico": [
+   "Faz a própria queda e levanta sorrindo.",
+   "Tem controle do corpo de quem treina todo dia.",
+   "Corre, cai e não perde a marca."
+  ],
+  "voz": [
+   "Você reconhece a voz do corredor.",
+   "A última fila ouve até o sussurro.",
+   "Tem voz de narrador e de confidente."
+  ],
+  "visao": [
+   "Sabe onde pôr a câmera antes de explicar por quê.",
+   "Cada quadro tem uma ideia.",
+   "Com pouco dinheiro, fez parecer escolha."
+  ],
+  "elenco": [
+   "Os atores ficam melhores perto dessa pessoa.",
+   "Fala baixo no set e todos entendem."
+  ],
+  "ritmo": [
+   "Não sobra um segundo no filme.",
+   "Sabe a hora exata do corte."
+  ],
+  "tecnica": [
+   "Conhece o equipamento melhor que o manual.",
+   "Ilumina uma sala com duas lâmpadas e um lençol."
+  ],
+  "publico": [
+   "Sabe quando a sala vai rir e quando vai calar.",
+   "Conta a história para quem está na última fila."
+  ]
+ },
+ "fraco": {
+  "atuacao": "Falta estrada de cena: eu daria aulas de interpretação.",
+  "carisma": "Ainda se esconde da câmera. Treino resolve.",
+  "versatilidade": "Por enquanto brilha num tipo só de papel.",
+  "humor": "Comédia ainda não é o caminho.",
+  "fisico": "Para ação, precisa de preparo.",
+  "voz": "A voz pede trabalho.",
+  "visao": "A ideia ainda vem dos outros.",
+  "elenco": "Conversa pouco com os atores.",
+  "ritmo": "Precisa aprender a cortar.",
+  "tecnica": "Falta intimidade com o equipamento.",
+  "publico": "Fala para poucos, por enquanto."
+ },
+ "fecho": {
+  "alto": [
+   "Assine antes que outro veja.",
+   "Se eu tivesse um filme, começava amanhã.",
+   "Vale a passagem de volta para ver de novo."
+  ],
+  "medio": [
+   "Vale um teste de câmera.",
+   "Eu chamaria para um papel pequeno e olharia de perto.",
+   "Com aula e paciência, chega lá."
+  ],
+  "baixo": [
+   "Fica o nome, sem pressa.",
+   "Anote e volte daqui a um ano.",
+   "Não é para agora."
+  ]
+ }
+}

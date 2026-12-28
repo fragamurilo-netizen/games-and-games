@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Confere a junção e as regras de atributos com uma coleta de mentira, sem rede e sem tocar nos dados."""
-import copy, sys
+"""Confere os dados versionados, sem rede: tamanho, idades, ligações entre pessoas e obras, e as tabelas do jogo."""
+import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-import coletar, montar
+import montar_mundo, nomes
+from coletar_mundo import limpo
 
-BASE = {"id": "Q1", "papel": "ator", "nome": "Pessoa Inventada", "nasc": 1980, "sexo": "F", "pais": "Estados Unidos", "wikis": 60, "premios": 5,
-        "indicacoes": 9, "oscars": 0, "filmes": [["Filme A", 2001]], "n_filmes": 9, "generos": {"filme de terror": 6, "drama": 2, "filme de ação": 1},
-        "bio": "", "bio_url": "", "credito": None}
-OUTRA = {**copy.deepcopy(BASE), "id": "Q2", "nome": "Leonardo DiCaprio", "nasc": 1974, "sexo": "M", "bio": "Texto da enciclopédia com tamanho suficiente para passar."}
+RAIZ = Path(__file__).resolve().parents[2]
 falhas = []
 
 
@@ -18,19 +16,29 @@ def ok(c, nome):
         print("FALHOU:", nome)
 
 
-g = {p["nome"]: p for p in montar.montar([copy.deepcopy(BASE), copy.deepcopy(OUTRA)])}
-n = g["Pessoa Inventada"]
-ok(n["fortes"][0] == "terror" and n["pais"] == "EUA", "gêneros e país saem da coleta")
-ok(n["foto"] == "" and n["credito"] is None, "sem foto baixada não há crédito solto")
-d = g["Leonardo DiCaprio"]
-ok(d["fama"] == 97 and d["id"] == "c_leonardodicaprio", "a curadoria manda na nota e o id não muda")
-ok(d["bio"].startswith("Texto da enciclopédia"), "a biografia coletada substitui a curta")
-ok(sum(p["nome"] == "Leonardo DiCaprio" for p in montar.montar([copy.deepcopy(OUTRA)])) == 1, "ninguém entra duas vezes")
-ok(montar.montar([copy.deepcopy(BASE)]) == montar.montar([copy.deepcopy(BASE)]), "a montagem é repetível")
-menor = {**copy.deepcopy(BASE), "nasc": 2020}
-ok(any("idade" in e for e in montar.validar(montar.montar([menor]))), "menor de idade é barrado")
-for lic, livre in [("CC BY-SA 4.0", True), ("CC0", True), ("Public domain", True), ("CC BY 2.0", True), ("Fair use", False), ("CC BY-NC 2.0", False), ("CC BY-ND 4.0", False), ("", False)]:
-    ok(bool(coletar.LICENCAS.match(lic)) == livre, "licença " + (lic or "vazia"))
-ok(coletar.resumir("Fulana (Rio, 1 de maio de 1980) é uma atriz brasileira.") == "Fulana é uma atriz brasileira.", "resumo tira o parêntese inicial")
+def ler(n):
+    return json.loads((RAIZ / "data" / n).read_text(encoding="utf-8"))
+
+
+G, F, S = ler("mundo/gente.json"), ler("mundo/filmes.json"), ler("mundo/series.json")
+ok(len(G) > 40000 and len(F) > 37000 and len(S) > 11000, "a base mundial está inteira")
+ok(len({r[0] for r in G}) == len(G), "ninguém aparece duas vezes")
+ok(all(r[4] <= montar_mundo.ANO - 19 for r in G), "todo mundo é maior de 18 anos durante 2027 inteiro")
+ok(all(len(r[14]) == 36 and r[14].isdigit() for r in G), "atributos e gêneros completos")
+ok(all(len(r[16]) % 2 == 0 for r in G), "curva de fama bem formada")
+n = len(G)
+for nome, tab in (("filmes", F), ("séries", S)):
+    ligs = [i for r in tab for c in r[(8 if tab is F else 9):(14 if tab is F else 11)] if isinstance(c, list) for i in c if isinstance(i, int)]
+    ok(ligs and all(0 <= i < n for i in ligs), f"elenco e equipe dos {nome} apontam para gente que existe")
+ng = ler("mundo/nomes_gente.json")
+ok(all(l["iso"] in ng["pais"] or l["iso"] in ng["alias"] for l in ler("lugares.json")["locacoes"]), "todo país com locação tem nomes próprios")
+rostos = ler("mundo/rostos.json")
+ids = {str(r[0]) for r in G}
+ok(sum(k in ids for k in rostos) > 0.97 * len(rostos), "as fichas de rosto são de gente da base")
+T, capas, generos = ler("titulos.json"), ler("capas.json"), ler("generos.json")
+ok(all(g in T["uma"] and g in T["frase"] for g in generos), "todo gênero tem peças de título")
+ok(all(c in capas["composicoes"] for g in capas["generos"].values() for c in g["comp"]), "composições das capas existem")
+ok(all(c in capas["composicoes"] for e in capas["estilos"] for c in e["comp"]), "composições dos estilos existem")
+ok(limpo("''[[Cidade de Deus (filme)|Cidade de Deus]]'' <ref>x</ref>") == "Cidade de Deus", "título da ficha sai limpo")
 print("pipeline:", "0 falhas" if not falhas else f"{len(falhas)} falhas")
 sys.exit(bool(falhas))

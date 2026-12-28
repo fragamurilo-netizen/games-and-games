@@ -1,5 +1,5 @@
 """Acesso educado à Wikimedia: uma requisição por vez, cache em disco, respeito ao Retry-After e retomada."""
-import hashlib, http.client, json, random, re, threading, time, urllib.error, urllib.parse, urllib.request
+import hashlib, http.client, json, os, random, re, threading, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -49,6 +49,8 @@ def guardado(chave, buscar):
     a = _arq(chave)
     if a.exists():
         return a.read_bytes()
+    if os.environ.get("SO_CACHE"):  # monta com o que já foi baixado, sem ir à rede
+        raise Recusado("fora do cache")
     b = buscar()
     a.parent.mkdir(parents=True, exist_ok=True)
     t = a.with_suffix(".%d.tmp" % threading.get_ident())
