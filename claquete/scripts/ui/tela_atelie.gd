@@ -369,7 +369,7 @@ func _opcoes() -> Control:
 	var corpo_: Control
 	match p:
 		"comp": corpo_ = _vitrine("comp", _comps())
-		"fundo": corpo_ = Ui.coluna([Ui.bot("Outro desenho do mesmo cenário", func(): e.semente = randi() & 0xffffff; _troca(e)), _vitrine("fundo", _primeiro(Fundos.NOMES, Cartaz.fundos_de(d) + Banco.capas.generos[f.genero].fundo))], 10)
+		"fundo": corpo_ = _cenario()
 		"gente": corpo_ = _gente()
 		"simbolo": corpo_ = _simbolo()
 		"titulo": corpo_ = _titulo()
@@ -379,6 +379,21 @@ func _opcoes() -> Control:
 		"fim": corpo_ = _acabamento()
 		_: corpo_ = _ideias()
 	return Ui.coluna([Ui.escolha(PAINEIS, p, func(v): muda("painel", v), 14, true), rola("op|" + p, corpo_)], 10)
+
+
+func _cenario() -> Control:
+	var mundo: bool = est.get("cenario", "") == "mundo"
+	var cab := Ui.linha([Ui.escolha([["", "Cenários"], ["mundo", "Lugares do mundo"]], "mundo" if mundo else "", func(v): muda("cenario", v), 14)], 10)
+	var tab := {}
+	if mundo:
+		var ls := Banco.locacoes.filter(func(l): return Postal.LUGARES.has(l.id) and Postal.existe(l.id, m.ano()))
+		ls.sort_custom(func(a, b): return int(a.id == f.loc) * 2 + int(a.iso == d.iso) > int(b.id == f.loc) * 2 + int(b.iso == d.iso))
+		for l in ls: tab["postal_" + l.id] = l.nome
+	else:
+		if Cartaz.marco(d): tab["postal_" + f.loc] = Banco.locacao(f.loc).nome
+		tab.merge(_primeiro(Fundos.NOMES, Cartaz.fundos_de(d) + Banco.capas.generos[f.genero].fundo))
+		cab.add_child(Ui.bot("Outro desenho", func(): e.semente = randi() & 0xffffff; _troca(e)))
+	return Ui.coluna([cab, _vitrine("fundo", tab)], 10)
 
 
 func _primeiro(tab: Dictionary, antes: Array) -> Dictionary:

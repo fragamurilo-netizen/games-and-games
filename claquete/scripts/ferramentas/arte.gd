@@ -187,6 +187,20 @@ func cenas(args: Dictionary) -> Image:
 	return grade(v, int(args.get("colunas", 6)), w + 4, int(w * 9 / 16.0) + 4, Color("000000"))
 
 
+## Os cartões-postais dos lugares (--o=postais [--w=300 --so=rio,paris]).
+func postais(args: Dictionary) -> Image:
+	var ids: Array = Array(String(args.so).split(",")) if args.has("so") else Postal.LUGARES.keys()
+	var w := int(args.get("w", 260))
+	var v := []
+	v.resize(ids.size())
+	var t := WorkerThreadPool.add_group_task(func(i):
+		var s := Svg.new()
+		Postal.desenha(s, ids[i])
+		v[i] = s.imagem(w, w * 2 / 3, Postal.FOLHA), ids.size(), 4)
+	WorkerThreadPool.wait_for_group_task_completion(t)
+	return grade(v, int(args.get("colunas", 6)), w + 4, w * 2 / 3 + 4, Color.BLACK)
+
+
 ## Todos os símbolos (--o=simbolos) ou todas as letras (--o=letras) numa folha.
 func simbolos(_args: Dictionary) -> Image:
 	var v := []
@@ -229,7 +243,7 @@ func capas(args: Dictionary) -> Image:
 		if d.nomes: d.fama = 60.0
 		ps.append([d, Cartaz.leva(d, rng.randi(), 1, {"comp": args.get("comp", ""), "olho": 2})[0].e, null, null])
 		if args.has("varia"):   # percorre uma tabela inteira: --varia=tecnica, fundo, motivo, pal, comp, moldura...
-			var tab: Dictionary = {"tecnica": Impressao.NOMES, "fundo": Fundos.NOMES, "motivo": Motivos.TODOS, "pal": Banco.capas.paletas, "comp": Banco.capas.composicoes, "moldura": Banco.capas.molduras, "textura": Banco.capas.texturas, "efeito": Banco.capas.efeitos, "fonte": Banco.capas.fontes, "estilo": Banco.capas.estilos.reduce(func(q, x): q[x.nome] = x; return q, {})}[args.varia]
+			var tab: Dictionary = {"tecnica": Impressao.NOMES, "fundo": Fundos.NOMES if not args.has("postais") else Postal.LUGARES, "motivo": Motivos.TODOS, "pal": Banco.capas.paletas, "comp": Banco.capas.composicoes, "moldura": Banco.capas.molduras, "textura": Banco.capas.texturas, "efeito": Banco.capas.efeitos, "fonte": Banco.capas.fontes, "estilo": Banco.capas.estilos.reduce(func(q, x): q[x.nome] = x; return q, {})}[args.varia]
 			var ks: Array = tab.keys()
 			var k: String = ks[(i + int(args.get("salta", 0))) % ks.size()]
 			var e: Dictionary = ps[-1][1]
@@ -239,7 +253,7 @@ func capas(args: Dictionary) -> Image:
 				if tab[k].has("iso"): d.iso = tab[k].iso[0]
 				e = Cartaz.leva(d, rng.randi(), 1, {"estilo": tab[k], "olho": 4})[0].e
 			elif args.varia == "comp": e = Cartaz.leva(d, rng.randi(), 1, {"comp": k})[0].e
-			else: e[args.varia] = k
+			else: e[args.varia] = ("postal_" if args.has("postais") else "") + k
 			if args.varia == "motivo": e.merge({"comp": "motivo", "mt": 1.3, "mx": 1.0, "my": 1.1, "mc": 3, "ty": 0.82}, true)
 			if args.varia == "fundo": e.merge({"comp": "vista", "motivo": ""}, true)
 			if args.has("tecnica"): e.tecnica = args.tecnica

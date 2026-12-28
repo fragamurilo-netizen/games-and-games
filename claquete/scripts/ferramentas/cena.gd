@@ -120,6 +120,13 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		var fs := m.meus(alvo.substr(6))
 		if fs: jogo.filme_sel = fs[-1].id
 		else: print("sem filme na fase ", alvo.substr(6))
+	elif alvo.begins_with("fest:"):    # inscreve o filme mais novo num festival e o leva até a sessão (fest:cannes:sessao)
+		var c := Premios.festival(alvo.get_slice(":", 1))
+		var fs := m.filmes.values().filter(func(x): return x.estudio == "jogador" and x.get("critica", 0) > 0)
+		if fs:
+			fs[-1].merge({"festival": c.id, "fest_fase": "selecionado", "comitiva": 2}, true)
+			if alvo.ends_with("sessao"): Viagens.sessao(m, fs[-1], c)
+		for id in ["paris", "rio", "toquio", "gize"]: m.viagens.visitas[id] = {"s": m.semana, "achado": 1}
 	elif alvo.begins_with("solta:"):   # filme pronto, sem data marcada
 		var fs := m.meus("pronto")
 		if fs:

@@ -328,6 +328,7 @@ static func _festival(m: Mundo, c: Dictionary) -> void:
 	for f in m.filmes.values():
 		if f.festival == c.id and f.get("fest_fase", "") == "selecionado":
 			f.fest_fase = "exibido"
+			Viagens.sessao(m, f, c)
 			meu = f
 			concorre.append({"obra": f.id, "titulo": f.titulo, "nota": f.critica + (4.0 if f.genero in c.bom else 0.0) + m.rng.randfn(1.0, 4.0), "meu": true, "real": false, "pessoa": f.equipe.direcao.id})
 	if concorre.is_empty(): return

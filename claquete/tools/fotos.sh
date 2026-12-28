@@ -6,7 +6,7 @@
 cd "$(dirname "$0")/.." || exit 1
 out="${1:-$PWD/build/telas}"; log="$(mktemp)"
 VAGA="${VAGA:-fotos}"; INICIO="${INICIO:---ano0=2027 --pais=BR}"
-PADRAO='lote||;escritorio|escritorio|{"aba":"mesa"};contas|escritorio|{"aba":"contas"};roteiros|roteiros|{"aba":"venda"};encomenda|roteiros|{"aba":"encomenda"}|caderno:titulo;filmes|filmes||;elenco|elenco||;buscas|olheiros|{"aba":"buscas"};caderno|olheiros|{"aba":"caderno"};contratados|olheiros|{"aba":"casa"};ficha|elenco||pessoa:Q38111;montagem|montagem||;gerador-de-capas|atelie|{"ver":"gerador"};prancheta|atelie|{"ver":"folha"};estreia|mercado|{"aba":"estreias"};parada|mercado|{"aba":"parada"};premios|premios|{"aba":"estante"};temporada|premios|{"aba":"temporada"}'
+PADRAO='lote||;escritorio|escritorio|{"aba":"mesa"};contas|escritorio|{"aba":"contas"};roteiros|roteiros|{"aba":"venda"};encomenda|roteiros|{"aba":"encomenda"}|caderno:titulo;filmes|filmes||;elenco|elenco||;buscas|olheiros|{"aba":"buscas"};caderno|olheiros|{"aba":"caderno"};contratados|olheiros|{"aba":"casa"};ficha|elenco||pessoa:Q38111;montagem|montagem||;gerador-de-capas|atelie|{"ver":"gerador"};prancheta|atelie|{"ver":"folha"};estreia|mercado|{"aba":"estreias"};parada|mercado|{"aba":"parada"};premios|premios|{"aba":"estante"};temporada|premios|{"aba":"temporada"};festivais|viagens|{"aba":"festivais"};locacoes|viagens|{"aba":"locacoes","loc":"rio"};passaporte|viagens|{"aba":"passaporte"};series|series||;clube|bastidores||'
 LISTA="${LISTA:-$PADRAO}"
 # shellcheck disable=SC2086
 xvfb-run -a -s "-screen 0 1600x900x24" timeout "${LIM:-240}" godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1600x900 -- --tool=cena --o=jogo --vaga="$VAGA" $INICIO --semanas=70 "--lista=$LISTA" --saida="$out" > "$log" 2>&1

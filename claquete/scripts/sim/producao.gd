@@ -90,7 +90,7 @@ static func custo_local(m: Mundo, f: Dictionary) -> float:
 	var v := 0.0
 	for id in f.locais:
 		var l := Banco.locacao(id)
-		v += float(l.custo) * (0.12 + 0.88 * Banco.custo_pais(l.iso)) * (1.0 if l.iso == m.estudio.pais else 1.12)
+		v += Viagens.fator(m, id) * float(l.custo) * (0.12 + 0.88 * Banco.custo_pais(l.iso)) * (1.0 if l.iso == m.estudio.pais else 1.12)
 	return casa * 0.45 + v / f.locais.size() * 0.55
 
 
@@ -197,7 +197,9 @@ static func avancar(m: Mundo, f: Dictionary) -> float:
 	f.semana_fase += 1
 	if f.semana_fase >= int(f.prazo[f.fase]):
 		match f.fase:
-			"pre": f.fase = "filmagem"
+			"pre":
+				f.fase = "filmagem"
+				f.filmado = m.semana
 			"filmagem":
 				for k in f.cenas.size():
 					if f.cenas[k].filmada < 0: filmar_cena(m, f, k)

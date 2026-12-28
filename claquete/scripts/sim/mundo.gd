@@ -39,6 +39,7 @@ var anuario := []      ## um resumo por ano fechado
 var favoritos := []
 var olheiros := {}     ## equipe de olheiros, relatórios e contratos de revelação (Olheiros)
 var bastidores := {}  ## casais, favores, polêmicas e censura (Bastidores); vazio em partidas antigas
+var viagens := {}         ## visitas a locações e equipes na estrada (Viagens)
 var fim := ""
 
 var _obras := {}       ## cache de obras no formato comum
@@ -46,7 +47,7 @@ var _obras := {}       ## cache de obras no formato comum
 
 func _campos() -> Array:
 	return ["ano0", "semana", "contador", "estudio", "vivos", "novatos", "filmes", "series", "gerados", "tv", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
-		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "olheiros", "bastidores", "fim"]
+		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "olheiros", "bastidores", "viagens", "fim"]
 
 
 # ---------------------------------------------------------------- início, salvar e carregar
@@ -68,6 +69,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	Series.gerar_ano(m, m.ano0)
 	Olheiros.comecar(m)
 	Bastidores.comecar(m, bastidor)
+	Viagens.comecar(m)
 	m._renovar_roteiros()
 	m._novas_metas()
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
@@ -112,6 +114,7 @@ static func abrir(vaga := "auto") -> Mundo:
 	m.rng.state = d.rng_state
 	if m.olheiros.is_empty(): Olheiros.comecar(m)
 	if m.bastidores.is_empty(): Bastidores.comecar(m, 0)
+	if m.viagens.is_empty(): Viagens.comecar(m)
 	return m
 
 
@@ -699,6 +702,7 @@ func avancar() -> bool:
 	Premios.rodar_semana(self)
 	Olheiros.semana(self)
 	Bastidores.semana(self)
+	Viagens.semana(self)
 	_mundo_real()
 	for g in demanda:
 		var base := Banco.entre(Banco.generos[g].moda, ano_f())

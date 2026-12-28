@@ -16,7 +16,7 @@ const DIFICEIS := {"UnifrakturCookBold": 0.76, "RockSalt": 0.8, "Monoton": 0.78,
 
 static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 	var l := Banco.locacao(f.loc)
-	var d := {"id": f.id, "titulo": f.titulo, "genero": f.genero, "genero2": f.genero2, "ano": m.ano(), "iso": l.get("iso", f.pais), "pais": f.pais, "epoca": f.epoca, "tema": f.temas[0] if f.temas.size() else "", "visual": l.get("visual", "cidade"),
+	var d := {"id": f.id, "titulo": f.titulo, "genero": f.genero, "genero2": f.genero2, "ano": m.ano(), "iso": l.get("iso", f.pais), "pais": f.pais, "epoca": f.epoca, "tema": f.temas[0] if f.temas.size() else "", "visual": l.get("visual", "cidade"), "loc": f.loc,
 		"real": false, "estudio": m.estudio.nome, "nomes": [], "fama": 0.0, "ficha": [], "selos": []}
 	var ps: Array = f.papeis.duplicate()
 	ps.sort_custom(func(a, b): return (a.peso + (0.5 if a.nome_cartaz else 0.0)) > (b.peso + (0.5 if b.nome_cartaz else 0.0)))
@@ -117,7 +117,17 @@ static func fundos_de(d: Dictionary) -> Array:
 	if C.epocas.has(d.epoca): v.append_array(C.epocas[d.epoca][0])
 	if d.visual != "" and d.epoca not in ["espaco", "fabula"]: v.append_array(C.visuais.get(d.visual, []))
 	v.append_array(C.tema_fundo.get(d.tema, []))
+	if marco(d): v.append_array(["postal_" + d.loc, "postal_" + d.loc])
 	return v
+
+
+const ANO_EPOCA := {"antiguidade": 0, "medieval": 1200, "colonial": 1700, "sec19": 1870, "guerra1": 1916, "entreguerras": 1930, "guerra2": 1943, "anos50": 1955, "anos70": 1975, "anos80": 1985}
+
+
+## O cartão-postal do lugar da história serve de fundo quando o marco já existia na época contada.
+static func marco(d: Dictionary) -> bool:
+	if d.get("loc", "") == "" or d.epoca in ["espaco", "fabula", "antiguidade", "medieval", "futuro"]: return false
+	return Postal.LUGARES.has(d.loc) and Postal.existe(d.loc, ANO_EPOCA.get(d.epoca, d.get("ano", 2027)))
 
 
 static func motivos_de(d: Dictionary) -> Array:
@@ -477,7 +487,7 @@ static func conceito(e: Dictionary) -> String:
 	var v := [C.composicoes[e.comp][0]]
 	if e.get("escola", "") != "": v = [e.escola, C.composicoes[e.comp][0].to_lower()]
 	if e.comp in ["motivo", "quadrinhos"] and e.motivo != "": v.append(Motivos.TODOS.get(e.motivo, "").to_lower())
-	elif e.fundo not in ["liso", "claro"] and e.comp != "tiras": v.append(String(Fundos.NOMES.get(e.fundo, "")).to_lower())
+	elif e.fundo not in ["liso", "claro"] and e.comp != "tiras": v.append(Fundos.nome(e.fundo))
 	v.append(C.paletas[e.pal][0].to_lower() if e.cores.size() != 4 else "cores próprias")
 	if e.get("tecnica", "") != "": v.append(String(Impressao.NOMES[e.tecnica]).to_lower())
 	return ", ".join(v)
@@ -487,7 +497,7 @@ static func conceito(e: Dictionary) -> String:
 static func avulsa(m: Mundo, o: Dictionary) -> Dictionary:
 	var l := Banco.locacao(o.get("loc", "")) if o.get("loc", "") != "" else {}
 	var d := {"id": "avulsa", "titulo": o.titulo, "genero": o.genero, "genero2": "", "ano": o.ano, "iso": l.get("iso", o.get("iso", m.estudio.pais)), "pais": m.estudio.pais, "epoca": o.get("epoca", "atual"), "tema": o.get("tema", ""),
-		"visual": l.get("visual", ""), "real": false, "estudio": m.estudio.nome, "nomes": [], "fama": 0.0, "ficha": [["produção", m.estudio.nome]], "selos": [], "estreia": "Em breve", "pers": []}
+		"loc": o.get("loc", ""), "visual": l.get("visual", ""), "real": false, "estudio": m.estudio.nome, "nomes": [], "fama": 0.0, "ficha": [["produção", m.estudio.nome]], "selos": [], "estreia": "Em breve", "pers": []}
 	for i in 6:
 		var p := {"nome": "Personagem %d" % (i + 1), "sexo": "F" if (hash([o.semente, i]) % 2 == 0) else "M", "idade_min": 24 + i * 6, "idade_max": 34 + i * 7, "tipo": ""}
 		d.pers.append(Figurino.personagem(p, d, hash([o.semente, "gente"])).merged({"nome": p.nome}))

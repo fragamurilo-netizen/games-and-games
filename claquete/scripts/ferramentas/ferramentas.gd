@@ -51,10 +51,10 @@ func _toca(m: Mundo, semanas: int) -> void:
 		if not m.avancar(): break
 
 
-## --so=dados|regras|talentos|bastidores|series|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
+## --so=dados|regras|talentos|bastidores|series|viagens|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "series", "partidas"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "partidas"]: if so in ["", p]: call("_" + p)
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
 
@@ -253,6 +253,33 @@ func _bastidores() -> void:
 
 
 ## Séries do piloto ao fim, com virada na trama, em três épocas.
+func _viagens() -> void:
+	for l in Banco.locacoes: ok(Postal.LUGARES.has(l.id), "cartão-postal de %s existe" % l.id)
+	for f in Banco.festivais: ok(Postal.LUGARES.has(Postal.FESTIVAIS.get(f.id, f.id)), "cartão-postal do %s existe" % f.nome)
+	var m := Mundo.novo("Teste", "gigante", 1950, "BR", 4)
+	var r := Roteiro.criar(m, {"genero": "drama"})
+	var f := Producao.criar(m, r)
+	m.filmes[f.id] = f
+	f.locais = ["paris"]
+	var antes := Producao.custo_local(m, f)
+	ok(Viagens.visitar(m, "paris"), "a visita a Paris começa")
+	ok(not Viagens.visitar(m, "paris"), "não se visita o mesmo lugar duas vezes")
+	ok(Viagens.semanas_visita(m, Banco.locacao("paris")) > 2, "em 1950 a viagem é de navio")
+	for i in 12:
+		while not m.pendencias.is_empty(): m.decidir(0)
+		m.avancar()
+	ok(Viagens.visitada(m, "paris") and Producao.custo_local(m, f) < antes, "quem conhece Paris filma lá por menos")
+	var c := Premios.festival("cannes")
+	f.merge({"fase": "pronto", "critica": 88.0, "publico_nota": 80.0}, true)
+	ok(m.inscrever(f, "cannes") and not Viagens.pode_inscrever(f), "filme inscrito em Cannes")
+	ok(Viagens.levar(m, f, 3) and int(f.comitiva) == 3, "a comitiva viaja")
+	var caixa: float = m.estudio.caixa
+	Viagens.sessao(m, f, c)
+	ok(f.circuito.size() == 1 and f.circuito[0].palmas > 0, "filme bom é aplaudido")
+	ok(f.vendas.size() > 3 and m.estudio.caixa > caixa, "contratos internacionais entram no caixa")
+	ok(Viagens.carimbos(m).size() == 3, "o passaporte tem a visita, a filmagem e o festival")
+
+
 func _series() -> void:
 	for q in [[1962, "US", "semanal"], [1985, "BR", "novela"], [2027, "KR", "curta"]]:
 		var m := Mundo.novo("Teste", "gigante", q[0], q[1], 9)

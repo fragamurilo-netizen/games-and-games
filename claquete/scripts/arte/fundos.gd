@@ -12,11 +12,18 @@ const NOMES := {"liso": "Clarão", "claro": "Fundo claro", "raios": "Raios", "li
 	"lugar_estacao": "Estação", "lugar_aeroporto": "Aeroporto", "lugar_camarim": "Camarim", "lugar_banheiro": "Banheiro", "lugar_cofre": "Cofre", "lugar_igreja": "Igreja", "lugar_telhado": "Telhado"}
 
 
+static func nome(k: String) -> String:
+	return Banco.locacao(k.trim_prefix("postal_")).nome if k.begins_with("postal_") else String(NOMES.get(k, "")).to_lower()
+
+
 static func desenha(s: Svg, nome: String, c: Array, semente: int, h := 1.9) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = semente
 	if nome.begins_with("lugar_"):
 		_lugar(s, nome.trim_prefix("lugar_"), c, semente)
+		return
+	if nome.begins_with("postal_"):
+		_postal(s, nome.trim_prefix("postal_"), c, h)
 		return
 	match nome:
 		"claro":
@@ -59,6 +66,25 @@ static func desenha(s: Svg, nome: String, c: Array, semente: int, h := 1.9) -> v
 
 
 ## Um dos lugares dos filmes, esticado para a folha em pé: a cena fica embaixo e a parede sobe até o alto.
+## A cidade ou paisagem da história, em corte vertical e puxada para a paleta da capa.
+static func _postal(s: Svg, id: String, c: Array, h: float) -> void:
+	var corpo := s.corpo.size()
+	var defs := s.defs.size()
+	var y := h - 1.35 * 1.12
+	var p: Array = Postal.TONS[Postal.LUGARES.get(id, "dia")].map(func(x): return Color(x))
+	s.pinta(Svg.ret(0, 0, 2, 3), p[0])
+	s.pinta(Svg.ret(0, y + 2.1, 2, 3), p[2])
+	s.abre('transform="translate(%s) scale(1.12)"' % Svg.pt(Vector2(1.0 - 1.12 * clampf(Postal.FOCO.get(id, 1.5), 1.0, 2.0), y)))
+	Postal.desenha(s, id)
+	s.fecha()
+	s.troca(func(x: Color) -> Color:
+		var l := x.get_luminance()
+		var q: Color = c[0].darkened(0.2).lerp(c[1], l / 0.45) if l < 0.45 else c[1].lerp(c[2], (l - 0.45) / 0.55)
+		return x.lerp(q, 0.5), corpo, defs)
+	s.forma(Svg.ret(0, 0, 2, 1.0), s.linear(Vector2.ZERO, Vector2(0, 1.0), [[0.0, Color(c[0], 0.75)], [1.0, Color(c[0], 0.0)]]))
+	s.forma(Svg.ret(0, 2.2, 2, 0.8), s.linear(Vector2(0, 2.2), Vector2(0, 3), [[0.0, Color(c[0], 0.0)], [1.0, Color(c[0].darkened(0.3), 0.92)]]))
+
+
 static func _lugar(s: Svg, nome: String, c: Array, semente: int) -> void:
 	var noite := semente % 3 != 0
 	s.pinta(Svg.ret(0, 0, 2, 3), c[0])

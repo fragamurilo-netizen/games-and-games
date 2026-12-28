@@ -93,6 +93,7 @@ static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
 	a *= float(p.get("gosta", {}).get(f.genero, 1.0))
 	if f.locais.any(func(l): return Banco.locacao(l).iso == iso): a *= 1.12
 	if iso != casa and f.socio.iso == iso: a *= 1.35
+	if iso in f.get("vendas", []): a *= 1.12
 	if f.has("adulto"): a *= Censura.porta(m, f, iso)
 	for x in Banco.mercado.fechados:
 		if x.pais == iso and iso != casa and m.ano() >= int(x.de) and m.ano() < int(x.ate): a *= float(x.mult)
