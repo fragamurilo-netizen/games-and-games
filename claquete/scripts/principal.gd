@@ -2,15 +2,15 @@ extends Control
 ## Casca do jogo: menu inicial, lote, relógio, lugares que se abrem por cima e decisões pendentes.
 
 const SEG_SEMANA := [0.0, 9.0, 3.6, 1.1]   ## duração de uma semana em cada velocidade
-## lugar: [nome, cor, script da tela, prédio do lote]
+## lugar: [nome, cor, script da tela, prédio do lote, ícone]
 const LUGARES := {
-	"escritorio": ["Escritório", Color("c9a24a"), "tela_estudio", "escritorio"], "roteiros": ["Casa dos roteiros", Color("d2714a"), "tela_roteiros", "roteiros"],
-	"elenco": ["Elenco", Color("2fa79f"), "tela_talentos", "elenco"], "filmes": ["Estúdios de filmagem", Color("d9a441"), "tela_filmes", "som1"],
-	"montagem": ["Montagem", Color("7b9cc4"), "tela_filmes", "pos"], "atelie": ["Ateliê de capas", Color("e8833a"), "tela_filmes", "atelie"],
-	"mercado": ["Bilheteria", Color("c2405a"), "tela_mercado", "cinema"], "premios": ["Sala de prêmios", Color("dcb64c"), "tela_premios", "museu"],
-	"series": ["Séries", Color("a06cd5"), "tela_painel", "tv"], "dados": ["Estatísticas", Color("5b9bd5"), "tela_mercado", "dados"],
-	"viagens": ["Viagens e festivais", Color("62b8d9"), "tela_premios", "aeroporto"], "jornal": ["Jornal e redes", Color("6fb27a"), "tela_painel", "banca"]}
-const APELIDOS := {"painel": "jornal", "talentos": "elenco", "estudio": "escritorio"}
+	"escritorio": ["Escritório", Color("c9a24a"), "tela_escritorio", "escritorio", "casa"], "roteiros": ["Casa dos roteiros", Color("d2714a"), "tela_roteiros", "roteiros", "lapis"],
+	"elenco": ["Elenco e equipe", Color("2fa79f"), "tela_elenco", "elenco", "pessoas"], "filmes": ["Estúdios de filmagem", Color("d9a441"), "tela_filmes", "som1", "claquete"],
+	"montagem": ["Montagem", Color("7b9cc4"), "tela_montagem", "pos", "tesoura"], "atelie": ["Ateliê de capas", Color("e8833a"), "tela_atelie", "atelie", "pincel"],
+	"mercado": ["Bilheteria", Color("c2405a"), "tela_bilheteria", "cinema", "bilhete"], "premios": ["Sala de prêmios", Color("dcb64c"), "tela_premios", "museu", "trofeu"],
+	"series": ["Séries", Color("a06cd5"), "tela_series", "tv", "tv"], "viagens": ["Viagens e festivais", Color("62b8d9"), "tela_viagens", "aeroporto", "globo"],
+	"jornal": ["Jornal e redes", Color("6fb27a"), "tela_jornal", "banca", "jornal"], "dados": ["Estatísticas", Color("5b9bd5"), "tela_dados", "dados", "grafico"],
+	"acervo": ["Acervo do cinema", Color("b08a63"), "tela_acervo", "dados", "rolo"]}
 
 var m: Mundo
 var lote: Lote
@@ -18,7 +18,8 @@ var hud: Hud
 var local := ""            ## lugar aberto; vazio quando está no lote
 var filme_sel := ""
 var pessoa_sel := ""
-var escalando := {}        ## {"filme": id, "papel": índice, -1 para direção}
+var escalando := {}        ## {"filme": id, "cargo": "direcao", "p0"...}
+var estados := {}          ## lugar -> escolhas da tela
 var corpo: MarginContainer ## onde a tela do lugar aberto fica
 var tela_no: Control
 var camada: Control
@@ -57,7 +58,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if e.keycode == KEY_ESCAPE:
 		if camada.visible:
 			if camada.has_meta("fecha"): _fecha_camada()
-		elif local != "": fechar()
+		elif local != "": voltar()
 		else: menu_pausa()
 	elif camada.visible:
 		return
@@ -83,14 +84,16 @@ func mostrar_menu() -> void:
 	add_child(load("res://scripts/ui/menu.gd").new().com(self))
 
 
-func comecar(nome: String, inicio: String, semente := 0) -> void:
-	iniciar(Mundo.novo(nome.strip_edges(), inicio, semente))
+func comecar(nome: String, porte: String, ano := 2027, pais := "BR", semente := 0) -> void:
+	iniciar(Mundo.novo(nome.strip_edges(), porte, ano, pais, semente))
 
 
 func iniciar(mundo: Mundo) -> void:
 	m = mundo
 	local = ""
 	_historia.clear()
+	estados.clear()
+	Poster._fichas.clear()
 	Ui.limpar(self)
 	lote = Lote.new()
 	add_child(lote)
@@ -123,15 +126,18 @@ func iniciar(mundo: Mundo) -> void:
 # ---------- navegação
 
 func ir(t: String) -> void:
-	t = APELIDOS.get(t, t)
-	if not LUGARES.has(t):
-		return
-	if t != "elenco":
-		escalando = {}
+	if not LUGARES.has(t): return
+	if t != "elenco": escalando = {}
 	_abre(t)
 
 
 func _abre(t: String) -> void:
+	if local != "" and local != t: _historia.append([local, filme_sel, pessoa_sel])
+	if _historia.size() > 24: _historia.pop_front()
+	_mostra(t)
+
+
+func _mostra(t: String) -> void:
 	var novo := local != t
 	if novo and local == "":
 		define_veloc(0)
@@ -141,16 +147,28 @@ func _abre(t: String) -> void:
 	_monta_tela()
 	if novo:
 		_caixa_tela.modulate.a = 0.0
-		var tw := create_tween()
-		tw.tween_property(_caixa_tela, "modulate:a", 1.0, 0.16)
+		create_tween().tween_property(_caixa_tela, "modulate:a", 1.0, 0.16)
+
+
+## Volta para onde a pessoa estava; sem histórico, para o lote.
+func voltar() -> void:
+	if _historia.is_empty():
+		fechar()
+		return
+	var h: Array = _historia.pop_back()
+	filme_sel = h[1]
+	pessoa_sel = h[2]
+	if h[0] != "elenco": escalando = {}
+	_mostra(h[0])
 
 
 func fechar() -> void:
-	if local == "":
-		return
+	_historia.clear()
+	if local == "": return
 	local = ""
 	escalando = {}
 	Ui.limpar(_caixa_tela)
+	tela_no = null
 	_caixa_tela.visible = false
 	lote.visible = true
 	lote.centra(CenaIso.tela(60, 53), 0.56)
@@ -162,60 +180,75 @@ func abrir_filme(id: String) -> void:
 	ir("filmes")
 
 
+## Qualquer obra: a do estúdio abre o projeto, as outras abrem no acervo.
+func abrir_obra(id: String) -> void:
+	if m.filmes.has(id): abrir_filme(id)
+	elif m.series.has(id):
+		estado("series").sel = id
+		ir("series")
+	else:
+		estado("acervo").obra = id
+		ir("acervo")
+
+
 func abrir_pessoa(id: String) -> void:
 	pessoa_sel = id
 	_abre("elenco")
 
 
-func escalar(filme: String, papel: int) -> void:
-	escalando = {"filme": filme, "papel": papel}
+## Procurar gente para um cargo do filme.
+func escalar(filme: String, cargo: String) -> void:
+	escalando = {"filme": filme, "cargo": cargo}
 	pessoa_sel = ""
 	_abre("elenco")
+
+
+func estado(l: String) -> Dictionary:
+	if not estados.has(l): estados[l] = {}
+	return estados[l]
 
 
 func _monta_tela() -> void:
 	var l: Array = LUGARES[local]
 	Ui.destaque = l[1]
-	var rolagem := _rolagens()
+	var mesma: bool = tela_no != null and is_instance_valid(tela_no) and tela_no.has_meta("lugar") and tela_no.get_meta("lugar") == local
+	var rol: Dictionary = tela_no.rolagens() if mesma else {}
 	Ui.limpar(_caixa_tela)
 	_caixa_tela.visible = true
 	var fundo := ColorRect.new()
 	fundo.color = Ui.FUNDO
 	fundo.set_anchors_preset(PRESET_FULL_RECT)
 	_caixa_tela.add_child(fundo)
-	var cab := Ui.linha([Ui.tit(l[0].to_upper(), 34, l[1].lightened(0.25)), Ui.espaco(), Ui.bot_ic("fechar", fechar, "Voltar ao lote (Esc)", 18, "Voltar ao lote")], 14)
+	var arq := "res://scripts/ui/%s.gd" % l[2]
+	tela_no = load(arq).new() if ResourceLoader.exists(arq) else Tela.new()
+	tela_no.jogo = self
+	tela_no.m = m
+	tela_no.est = estado(local)
+	tela_no.set_meta("lugar", local)
+	Ui.enche(tela_no)
+	var atalhos := Ui.linha([], 4)
+	for k in LUGARES:
+		var b := Ui.bot_ic(LUGARES[k][4], ir.bind(k), LUGARES[k][0], 17)
+		if k == local: Ui.marca(b, true)
+		atalhos.add_child(b)
+	var cab := Ui.linha([Ui.tit(l[0].to_upper(), 34, l[1].lightened(0.25))], 14)
+	var extra: Control = tela_no.topo()
+	if extra: cab.add_child(extra)
+	cab.add_child(Ui.espaco())
+	cab.add_child(atalhos)
+	cab.add_child(Ui.bot_ic("voltar", voltar, "Voltar (Esc)", 18, "Voltar" if _historia.size() else "Lote"))
 	corpo = MarginContainer.new()
 	Ui.enche(corpo)
-	var tudo := Ui.coluna([Ui.faixa(l[1]), Ui.margem(cab, 20, 6, 20, 2), Ui.enche(Ui.margem(corpo, 20, 2, 20, 16))], 0)
+	var tudo := Ui.coluna([Ui.faixa(l[1]), Ui.margem(cab, 20, 6, 20, 2), Ui.enche(Ui.margem(corpo, 20, 2, 20, 14))], 0)
 	tudo.set_anchors_preset(PRESET_FULL_RECT)
 	tudo.offset_top = 92
 	_caixa_tela.add_child(tudo)
-	tela_no = load("res://scripts/ui/%s.gd" % l[2]).new()
-	Ui.enche(tela_no)
-	tela_no.set("jogo", self)
-	tela_no.set("m", m)
 	corpo.add_child(tela_no)
-	if rolagem:
-		_repoe.call_deferred(rolagem)
+	if rol.size(): tela_no.repoe.call_deferred(rol)
 	hud.modo(false)
 	lote.visible = false
 	hud.atualiza()
 	_camada()
-
-
-## Reconstruir a tela não pode jogar a pessoa de volta para o topo das listas.
-func _rolagens() -> Array:
-	if tela_no == null or not is_instance_valid(tela_no) or not tela_no.is_inside_tree() or tela_no.get_script().resource_path.get_file().get_basename() != LUGARES[local][2]:
-		return []
-	return tela_no.find_children("*", "ScrollContainer", true, false).map(func(s): return s.scroll_vertical)
-
-
-func _repoe(v: Array) -> void:
-	await get_tree().process_frame
-	if tela_no and is_instance_valid(tela_no):
-		var ss := tela_no.find_children("*", "ScrollContainer", true, false)
-		for i in mini(v.size(), ss.size()):
-			ss[i].scroll_vertical = v[i]
 
 
 func avisar(t: String) -> void:

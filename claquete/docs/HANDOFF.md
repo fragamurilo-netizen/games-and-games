@@ -27,8 +27,13 @@ depois lê `AGENTS.md` (comandos e regras) e `docs/GDD.md` (design).
 
 ## Estado
 
-**Atenção: neste ponto o jogo não abre.** A simulação foi reescrita (v2) e as telas de `scripts/ui/tela_*.gd` ainda
-usam a API antiga. A última versão que abre é a do commit `ee40046`. As telas novas estão sendo escritas agora.
+O jogo abre com a simulação v2: menu, lote isométrico, Roteiros e Estúdios de filmagem (a mesa de cada filme) funcionam.
+Os outros lugares de `Principal.LUGARES` cujo script ainda não existe em `scripts/ui` abrem em branco. Ordem combinada:
+elenco, bilheteria (estreia), montagem, escritório, ateliê, prêmios, séries, viagens, jornal, dados, acervo; depois os
+quadros ilustrados das cenas (`scripts/arte/quadro.gd`, por ora só o fundo) e os cômodos isométricos.
+
+Para ver uma tela sem jogar: `godot --path . -- --tool=cena --vaga=t2027 --semanas=70 --lista='nome|lugar|{"aba":"x"}|filme:pronto'`
+(o robô joga as semanas, salva a vaga e grava as imagens em `build/arte`).
 
 | Parte | Situação |
 |---|---|
@@ -38,7 +43,8 @@ usam a API antiga. A última versão que abre é a do commit `ee40046`. As telas
 | Motor de rostos e corpos em 2D (`scripts/arte`) | Pronto; giro do rosto só até 40 graus |
 | Motor de capas (`capa.gd`, `fundos.gd`, `motivos.gd`, `data/capas.json`, `sim/cartaz.gd`) | Pronto: sugere, desenha e avalia |
 | Lote isométrico (`scripts/cenas/lote.gd`) | Pronto |
-| Telas novas, set, estreia, premiação e negociação em isométrico, ateliê | Em andamento |
+| Peças de interface (`pecas.gd`, `grafico.gd`, `mapa.gd`, `bandeira.gd`, `retrato.gd`, `poster.gd`, `tela.gd`) | Prontas |
+| Telas: roteiros e mesa do filme prontas; as demais, set, estreia, premiação e negociação em isométrico, ateliê | Em andamento |
 | Fotos livres recortadas (`tools/pipeline/fotos_mundo.py`) | Baixando devagar; falta recortar e empacotar |
 
 ## Como retomar a coleta

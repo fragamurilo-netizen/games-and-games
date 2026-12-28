@@ -1,0 +1,109 @@
+class_name Tela
+extends Control
+## Base das telas de cada lugar. A tela descreve o que mostra em monta(); refaz() reconstrói sem perder a rolagem.
+
+var jogo
+var m: Mundo
+var est := {}              ## o que a pessoa escolheu neste lugar; sobrevive a sair e voltar
+var _raiz: Control
+
+
+func _ready() -> void:
+	refaz()
+
+
+## Cada tela devolve o conteúdo inteiro.
+func monta() -> Control:
+	return Control.new()
+
+
+## Peças que aparecem na barra do lugar, ao lado do nome.
+func topo() -> Control:
+	return null
+
+
+func refaz() -> void:
+	var rol := rolagens()
+	Ui.limpar(self)
+	_raiz = monta()
+	add_child(_raiz)
+	_raiz.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	if rol.size(): repoe.call_deferred(rol)
+
+
+func rolagens() -> Dictionary:
+	var v := {}
+	for s in find_children("*", "ScrollContainer", true, false):
+		if s.has_meta("nome"): v[s.get_meta("nome")] = s.scroll_vertical
+	return v
+
+
+func repoe(v: Dictionary) -> void:
+	if not is_inside_tree(): return
+	await get_tree().process_frame
+	for s in find_children("*", "ScrollContainer", true, false):
+		if s.has_meta("nome") and v.has(s.get_meta("nome")): s.scroll_vertical = v[s.get_meta("nome")]
+
+
+## Área com rolagem que lembra a posição pelo nome.
+static func rola(nome: String, filho: Control) -> ScrollContainer:
+	var s := Ui.rola(filho)
+	s.set_meta("nome", nome)
+	return s
+
+
+func muda(k: String, v: Variant) -> void:
+	est[k] = v
+	refaz()
+
+
+## Fileira de abas presa a uma chave do estado. itens: [[valor, texto], ...]
+func abas(k: String, itens: Array, padrao: Variant) -> Control:
+	if not est.has(k) or itens.all(func(x): return x[0] != est[k]): est[k] = padrao
+	return Ui.escolha(itens, est[k], func(v): muda(k, v), 15)
+
+
+## Coluna da esquerda com largura fixa e o resto do espaço para o conteúdo.
+static func dividir(esq: Control, dir: Control, largura := 380.0, sep := 18) -> HBoxContainer:
+	esq.custom_minimum_size.x = largura
+	esq.size_flags_horizontal = Control.SIZE_FILL
+	esq.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return Ui.linha([esq, Ui.enche(dir)], sep)
+
+
+static func secao(titulo: String, filho: Control, extra: Control = null) -> VBoxContainer:
+	var cab := Ui.linha([Ui.tit(titulo, 24, Ui.destaque.lightened(0.3))])
+	if extra:
+		cab.add_child(Ui.espaco())
+		cab.add_child(extra)
+	return Ui.coluna([cab, filho], 6)
+
+
+static func vazio(titulo: String, txt: String, bot: Control = null) -> Control:
+	var c := Ui.coluna([Ui.tit(titulo, 34), Ui.larg(Ui.rot(txt, 17, Ui.CINZA, false, true), 460)], 8)
+	if bot:
+		bot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.add_child(bot)
+	var x := CenterContainer.new()
+	x.add_child(c)
+	return Ui.enche(x)
+
+
+## Fala curta de quem trabalha no lugar.
+static func fala(nome: String, ficha: Dictionary, op: Dictionary, txt: String, bot: Control = null) -> Control:
+	var t := TextureRect.new()
+	t.texture = Fabrica.busto(ficha, op, 116, 126)
+	t.custom_minimum_size = Vector2(76, 82)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var c := Ui.coluna([Ui.rot(nome, 13, Ui.CINZA, true), Ui.rot(txt, 15, Ui.TINTA, false, true)], 2)
+	Ui.cresce(c)
+	if bot:
+		bot.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.add_child(bot)
+	return Ui.painel(Ui.linha([t, c], 12), 12)
+
+
+static func dinheiro_curto(m_: Mundo, v: float) -> String:
+	return m_.dinheiro(v)

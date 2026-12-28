@@ -36,6 +36,8 @@ var mercado := {}
 var eventos := []
 var roteiros := {}
 var publico := {}
+var mapa := {}            ## contorno dos países, em décimos de grau
+var bandeiras := {}
 var capas := {}           ## paletas, fontes, estilos e pesos dos cartazes
 var paises := {}
 var linguas := {}
@@ -43,7 +45,7 @@ var locacoes := []
 var festivais := []
 var categorias := {}
 var cerimonias := []
-var fotos := {}           ## número Q -> [pacote, autor, licença, pele, cabelo]
+var fotos := {}           ## número Q -> [pacote, posição, tamanho, autor, licença, endereço]
 
 var _obras := []          ## linha em G -> [[linha em F, bits da função]...]
 var _obras_s := []
@@ -71,6 +73,8 @@ func carregar() -> void:
 	eventos = _json("res://data/eventos.json")
 	roteiros = _json("res://data/roteiros.json")
 	capas = _json("res://data/capas.json")
+	mapa = _json("res://data/mapa.json")
+	bandeiras = _json("res://data/bandeiras.json")
 	publico = _json("res://data/publico.json")
 	var p: Dictionary = _json("res://data/paises.json")
 	paises = p.paises
@@ -290,7 +294,7 @@ func lingua(cod: String) -> String:
 
 
 func adjetivo(iso: String) -> String:
-	return pais(iso)
+	return paises.get(iso, {}).get("adj", pais(iso))
 
 
 func locacao(id: String) -> Dictionary:
@@ -334,3 +338,19 @@ func _json(caminho: String) -> Variant:
 	var v = JSON.parse_string(FileAccess.get_file_as_string(caminho))
 	assert(v != null, "JSON inválido: " + caminho)
 	return v
+
+
+# ---------------------------------------------------------------- fotos livres
+
+func foto_de(id: String) -> Array:
+	return fotos.get(id.substr(1), []) if id.begins_with("Q") else []
+
+
+## Abre a foto recortada de dentro do pacote. Pode rodar em qualquer thread.
+func foto(q: Array) -> Image:
+	var a := FileAccess.open("res://data/fotos/%s.bin" % q[0], FileAccess.READ)
+	var im := Image.new()
+	if a:
+		a.seek(int(q[1]))
+		if im.load_webp_from_buffer(a.get_buffer(int(q[2]))) == OK: return im
+	return Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)

@@ -192,11 +192,9 @@ static func bot_ic(icone: String, acao: Callable, dica := "", tam := 20, txt := 
 	return b
 
 
-## Escolha entre poucas opções, sempre à vista. itens: [texto, ...] ou [[valor, texto], ...].
-static func escolha(itens: Array, atual: Variant, acao: Callable, tam := 15) -> HFlowContainer:
-	var h := HFlowContainer.new()
-	h.add_theme_constant_override("h_separation", 4)
-	h.add_theme_constant_override("v_separation", 4)
+## Escolha entre poucas opções, sempre à vista. itens: [texto, ...] ou [[valor, texto], ...]. Com quebra, desce de linha.
+static func escolha(itens: Array, atual: Variant, acao: Callable, tam := 15, quebra := false) -> Container:
+	var h: Container = fluxo([], 4) if quebra else linha([], 4)
 	for i in itens.size():
 		var v: Variant = itens[i][0] if itens[i] is Array else i
 		var t: String = itens[i][1] if itens[i] is Array else itens[i]

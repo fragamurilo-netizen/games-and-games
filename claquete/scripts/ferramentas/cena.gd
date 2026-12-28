@@ -1,52 +1,80 @@
 extends RefCounted
-## Mostra uma cena ou tela e salva a imagem em build/arte/cena.png.
-##   --tool=cena --o=lote [--hora=20] [--zoom=1 --x= --y=] [--seg=2]
+## Mostra cenas e telas e salva as imagens em build/arte. Uso com xvfb:
 ##   --tool=cena --o=menu
-##   --tool=cena --o=jogo [--local=roteiros] [--semanas=60] [--filme=1] [--pessoa=Q123] [--semente=42] [--nome=arquivo]
+##   --tool=cena --o=lote [--hora=20] [--zoom=1 --x= --y=]
+##   --tool=cena --o=jogo --vaga=t2027 [--ano0=2027 --pais=BR --porte=medio --semanas=90 --semente=42]
+##        --lista='nome|lugar|{"aba":"venda"}|filme:cartaz;outro|elenco||pessoa:Q123'
+## Com --vaga, a partida preparada pelo robô fica salva e as próximas fotos abrem na hora.
 
 func rodar(jogo: Node, args: Dictionary) -> int:
 	OS.low_processor_usage_mode = false
-	match String(args.get("o", "lote")):
+	match String(args.get("o", "jogo")):
 		"menu":
 			jogo.mostrar_menu()
-		"jogo":
-			await partida(jogo, args)
+			await foto(jogo, args.get("nome", "menu"), float(args.get("seg", 1.2)))
 		"lote":
-			var m := Mundo.novo("Estúdio Alvorada", "medio", int(args.get("semente", 42)))
+			var m := partida(args)
 			var c := Lote.new()
 			jogo.add_child(c)
 			c.monta(m)
 			c.define_hora(float(args.get("hora", 15)))
-			if args.has("zoom"):
-				c.centra(CenaIso.tela(float(args.get("x", 58)), float(args.get("y", 50))), float(args.zoom), true)
-	await foto(jogo, args.get("nome", "cena"), float(args.get("seg", 1.2)))
+			if args.has("zoom"): c.centra(CenaIso.tela(float(args.get("x", 58)), float(args.get("y", 50))), float(args.zoom), true)
+			await foto(jogo, args.get("nome", "lote"), float(args.get("seg", 1.2)))
+		"jogo":
+			var m := partida(args)
+			while not m.pendencias.is_empty() and not args.has("decisao"): m.decidir(0)
+			jogo.iniciar(m)
+			for x in String(args.get("lista", "lote||")).split(";", false):
+				var q := x.split("|")
+				await _uma(jogo, q[0], q[1] if q.size() > 1 else "", q[2] if q.size() > 2 else "", q[3] if q.size() > 3 else "", float(args.get("seg", 0.5)))
 	return 0
 
 
-func partida(jogo: Node, args: Dictionary) -> void:
-	jogo.comecar("Estúdio Alvorada", args.get("inicio", "medio"), int(args.get("semente", 42)))
-	var m: Mundo = jogo.m
-	var r := Robo.new(m)
+static func partida(args: Dictionary) -> Mundo:
+	var vaga: String = args.get("vaga", "")
+	if vaga != "" and Mundo.existe(vaga):
+		var s := Mundo.abrir(vaga)
+		if s: return s
+	var m := Mundo.novo("Estúdio Alvorada", args.get("porte", "medio"), int(args.get("ano0", 2027)), args.get("pais", "BR"), int(args.get("semente", 42)))
+	var robo = load("res://scripts/ferramentas/robo.gd")
 	for i in int(args.get("semanas", 0)):
-		r.semana()
+		robo._decide(m, 1.0)
+		if i % 2 == 0: robo._projetos(m, 1.0)
 		if not m.avancar(): break
-	while not m.pendencias.is_empty() and not args.has("decisao"):
-		m.decidir(0)
-	if args.has("filme"):
-		var fs := m.meus()
-		if args.has("fase"): fs = m.meus(args.fase)
-		if fs: jogo.filme_sel = fs[mini(int(args.filme), fs.size() - 1)].id
-	if args.has("pessoa"): jogo.pessoa_sel = args.pessoa
-	if args.has("local"): jogo.ir(args.local)
-	else: jogo.atualizar()
+	var ate: String = args.get("ate", "")   # segue até haver filme nesta fase
+	for i in 80:
+		if ate == "" or not m.meus(ate).is_empty(): break
+		robo._decide(m, 1.0)
+		robo._projetos(m, 1.0)
+		if not m.avancar(): break
+	if vaga != "": m.salvar(vaga)
+	return m
 
 
-static func foto(jogo: Node, nome: String, seg := 1.2) -> void:
-	for i in 3: await jogo.get_tree().process_frame
+func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, seg: float) -> void:
+	var m: Mundo = jogo.m
+	if alvo.begins_with("filme:"):
+		var fs := m.meus(alvo.substr(6))
+		if fs: jogo.filme_sel = fs[-1].id
+		else: print("sem filme na fase ", alvo.substr(6))
+	elif alvo.begins_with("pessoa:"): jogo.pessoa_sel = alvo.substr(7)
+	elif alvo.begins_with("escala:"):
+		var fs := m.meus("desenvolvimento")
+		if fs: jogo.escalando = {"filme": fs[-1].id, "cargo": alvo.substr(7)}
+	if lugar == "": jogo.fechar()
+	else:
+		var d = JSON.parse_string(est) if est != "" else {}
+		if d is Dictionary: jogo.estado(lugar).merge(d, true)
+		jogo._abre(lugar)
+	await foto(jogo, nome, seg)
+
+
+static func foto(jogo: Node, nome: String, seg := 0.6) -> void:
+	for i in 4: await jogo.get_tree().process_frame
 	var t0 := Time.get_ticks_msec()
-	while Fabrica.ocupada() and Time.get_ticks_msec() - t0 < 40000:
-		await jogo.get_tree().process_frame
+	while Fabrica.ocupada() and Time.get_ticks_msec() - t0 < 40000: await jogo.get_tree().process_frame
 	await jogo.get_tree().create_timer(seg).timeout
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/arte"))
 	jogo.get_viewport().get_texture().get_image().save_png("res://build/arte/%s.png" % nome)
+	print("foto ", nome, " ", Time.get_ticks_msec() - t0, " ms")

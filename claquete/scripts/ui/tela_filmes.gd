@@ -1,268 +1,412 @@
-extends HBoxContainer
+extends Tela
+## A mesa de cada filme: do roteiro ao balanço final. As abas mudam com a fase do projeto.
 
-var jogo
-var m: Mundo
-var f: Dictionary
-static var plano := {}
+const ABAS := {
+	"desenvolvimento": [["geral", "Mesa do produtor"], ["roteiro", "Roteiro"], ["equipe", "Equipe e elenco"], ["verba", "Dinheiro"], ["locais", "Locações"], ["cenas", "Storyboard"]],
+	"producao": [["set", "No set"], ["cenas", "Cenas"], ["equipe", "Equipe e elenco"], ["diario", "Diário"], ["roteiro", "Roteiro"]],
+	"pronto": [["set", "Pronto"], ["cenas", "Cenas"], ["equipe", "Equipe e elenco"], ["diario", "Diário"], ["roteiro", "Roteiro"]],
+	"fim": [["resultado", "Balanço"], ["critica", "Críticas"], ["salas", "Bilheteria"], ["cenas", "Cenas"], ["equipe", "Equipe e elenco"], ["roteiro", "Roteiro"]]}
+
+var f := {}
 
 
-func _ready() -> void:
-	add_theme_constant_override("separation", 18)
+func _grupo() -> String:
+	return "desenvolvimento" if f.fase == "desenvolvimento" else ("producao" if f.fase in Producao.FASES else ("pronto" if f.fase == "pronto" else "fim"))
+
+
+func _escolhe() -> void:
 	var meus := m.meus().filter(func(x): return x.fase != "cancelado")
-	meus.reverse()
 	if meus.is_empty():
-		add_child(Ui.painel(Ui.coluna([Ui.tit("Nenhum filme ainda"), Ui.rot("Todo filme começa por um roteiro.", 16, Ui.CINZA), Ui.linha([Ui.bot("Ver roteiros", func(): jogo.ir("roteiros"), true)])]), 26))
+		f = {}
 		return
 	if not meus.any(func(x): return x.id == jogo.filme_sel):
-		jogo.filme_sel = meus[0].id
+		var vivos := meus.filter(func(x): return x.fase != "catalogo")
+		jogo.filme_sel = (vivos if vivos else meus)[-1].id
 	f = m.filmes[jogo.filme_sel]
-	var lista := Ui.coluna([], 2)
-	for x in meus:
-		lista.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, x, 40), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(x.titulo, 16, Ui.TINTA, true)), Ui.rot(Producao.NOME_FASE[x.fase], 14, Ui.CINZA)], 1))]), jogo.abrir_filme.bind(x.id), x.id == f.id))
-	var pl := Ui.painel(Ui.rola(lista), 10)
-	pl.custom_minimum_size.x = 270
-	add_child(pl)
-	var det := Ui.coluna([], 16)
-	det.add_child(_cabeca())
-	match f.fase:
-		"desenvolvimento": _desenvolvimento(det)
-		"pre", "filmagem", "pos": _producao(det)
-		"pronto": _lancamento(det)
-		_: _resultado(det)
-	add_child(Ui.enche(Ui.painel(Ui.rola(det), 22)))
+
+
+func topo() -> Control:
+	_escolhe()
+	if f.is_empty(): return null
+	var a: Array = ABAS[_grupo()]
+	return abas("aba", a, a[0][0])
+
+
+func monta() -> Control:
+	_escolhe()
+	if f.is_empty():
+		return vazio("Nenhum filme ainda", "Todo filme começa por um roteiro. Compre um texto pronto ou encomende a sua história.", Ui.bot("Ir à casa dos roteiros", func(): jogo.ir("roteiros"), true))
+	var lista := Ui.coluna([], 4)
+	var meus := m.meus().filter(func(x): return x.fase != "cancelado")
+	meus.sort_custom(func(a, b): return [a.fase == "catalogo", -a.criado] < [b.fase == "catalogo", -b.criado] if (a.fase == "catalogo") == (b.fase == "catalogo") else b.fase == "catalogo")
+	for x in meus: lista.add_child(_item(x))
+	var corpo_: Control
+	match est.get("aba", "geral"):
+		"geral": corpo_ = _geral()
+		"roteiro": corpo_ = _roteiro()
+		"equipe": corpo_ = _equipe()
+		"verba": corpo_ = _verba()
+		"locais": corpo_ = _locais()
+		"cenas": corpo_ = FilmeCenas.monta(self, f)
+		"set": corpo_ = _no_set()
+		"diario": corpo_ = _diario()
+		"resultado": corpo_ = FilmeBalanco.geral(self, f)
+		"critica": corpo_ = FilmeBalanco.criticas(self, f)
+		"salas": corpo_ = FilmeBalanco.salas(self, f)
+		_: corpo_ = _geral()
+	return dividir(rola("filmes", lista), Ui.coluna([_cabeca(), Ui.enche(corpo_)], 14), 266)
+
+
+func _item(x: Dictionary) -> Control:
+	var s := Hud.situacao(m, x)
+	var tx := Ui.coluna([Ui.corta(Ui.rot(x.titulo, 15, Ui.TINTA, true)), Ui.corta(Ui.rot(s.txt if x.fase != "catalogo" else "%d, %s" % [m.obra(x.id).ano, m.dinheiro(x.bilheteria)], 13, s.cor))], 1)
+	if x.fase in Producao.FASES: tx.add_child(Ui.barra(s.pct, s.cor, 5))
+	Ui.cresce(tx)
+	tx.size_flags_vertical = SIZE_SHRINK_CENTER
+	return Ui.clicavel(Ui.linha([Poster.novo(m, x, 38), tx], 10), func(): jogo.filme_sel = x.id; jogo.atualizar(), x.id == f.id, 5)
 
 
 func _cabeca() -> Control:
-	var gen: String = Banco.genero(f.genero) + (" e " + Banco.genero(f.genero2).to_lower() if f.genero2 else "")
-	var c := Ui.coluna([Ui.tit(f.titulo, 48), Ui.rot("%s. %s." % [gen, Producao.NOME_FASE[f.fase]], 16, Color(Banco.generos[f.genero].cor).darkened(0.25), true), Ui.rot(f.enredo, 16, Ui.TINTA, false, true)], 4)
-	c.add_child(Ui.rot("Gasto até agora: %s. Receita: %s." % [m.dinheiro(f.gasto), m.dinheiro(f.receita)], 15, Ui.CINZA))
-	return Ui.linha([Poster.novo(m, f, 130), Ui.cresce(c)], 20)
+	var s := Hud.situacao(m, f)
+	var pro: Dictionary = m.pessoa(f.equipe.direcao.id) if f.equipe.direcao.id else {}
+	var tx := Ui.coluna([Ui.tit(f.titulo, 50), Ui.linha([Pecas.tarja(f.genero), Ui.rot("Direção de %s" % pro.nome if pro else "Sem direção", 15, Ui.CINZA), Ui.rot(s.txt, 15, s.cor, true)], 12)], 0)
+	tx.size_flags_vertical = SIZE_SHRINK_CENTER
+	var nums := Ui.linha([], 26)
+	if f.fase == "desenvolvimento":
+		nums.add_child(Pecas.numero(m.dinheiro(Producao.custo_total(f)), "custo previsto", Ui.TINTA, 32))
+		nums.add_child(Pecas.numero(m.dinheiro(m.estudio.caixa - m.comprometido()), "livre no caixa", Ui.BOM if m.estudio.caixa - m.comprometido() > Producao.custo_total(f) else Ui.RUIM, 32))
+	else:
+		nums.add_child(Pecas.numero(m.dinheiro(f.gasto), "gasto", Ui.TINTA, 32))
+		if f.receita > 0: nums.add_child(Pecas.numero(m.dinheiro(f.receita), "recebido", Ui.TINTA, 32))
+		if f.fase in Producao.FASES: nums.add_child(Pecas.numero(m.dinheiro(m.comprometido()), "ainda a pagar no estúdio", Ui.MEDIO, 32))
+	return Ui.linha([Poster.novo(m, f, 72), Ui.cresce(tx), nums], 16)
 
 
-func _acao(txt: String, fn: Callable) -> Callable:
+## Faz, salva, avisa e redesenha.
+func faz(txt: String, fn: Callable) -> Callable:
 	return func():
 		fn.call()
 		m.salvar()
-		jogo.avisar(txt)
+		if txt: jogo.avisar(txt)
 		jogo.atualizar()
 
 
-func _desenvolvimento(d: VBoxContainer) -> void:
-	var espera: int = int(f.get("reescrita_ate", 0)) - m.semana
-	var br := Ui.bot("Reescrever por " + m.dinheiro(m.custo_reescrita(f)), _acao("O roteiro voltou para a mesa.", func(): m.reescrever(f)))
-	br.disabled = f.get("reescritas", 0) >= 3 or espera > 0 or m.custo_reescrita(f) > m.estudio.caixa
-	br.tooltip_text = "Até três reescritas, cada uma com três semanas."
-	d.add_child(Ui.linha([Ui.cresce(Ui.medidor("Leitura do roteiro", f.leitura)), Ui.rot("Pronto em %d semana(s)" % espera if espera > 0 else "Reescritas: %d de 3" % f.get("reescritas", 0), 15, Ui.CINZA), br], 18))
-	d.add_child(Ui.separador())
-	d.add_child(Ui.tit("Equipe e elenco", 30))
-	d.add_child(_vaga("Direção", "", f.diretor, f.dir_cache, f.dir_pct, -1))
-	for i in f.papeis.size():
-		var p: Dictionary = f.papeis[i]
-		var det := "%s, %s, %d a %d anos" % [p.tipo.capitalize(), "homem" if p.sexo == "M" else "mulher", p.idade_min, p.idade_max]
-		if p.get("anterior", "") != "":
-			det += ". No filme anterior: " + m.pessoa(p.anterior).nome
-		d.add_child(_vaga(p.nome, det, p.ator, p.cache, p.pct, i))
-	d.add_child(Ui.separador())
-	d.add_child(Ui.tit("Orçamento", 30))
-	var ref: float = Banco.generos[f.genero].orc
-	var resumo := Ui.rot("", 15, Ui.CINZA, false, true)
-	var val := Ui.rot("", 18, Ui.TINTA, true)
-	val.custom_minimum_size.x = 130
-	var s := HSlider.new()
-	s.min_value = 0.0; s.max_value = 1.0; s.step = 0.002
-	# Escala logarítmica: dá precisão tanto a US$ 1 milhão quanto a US$ 250 milhões.
-	s.value = log(f.orcamento / 0.5) / log(500.0)
-	Ui.cresce(s)
-	s.size_flags_vertical = SIZE_SHRINK_CENTER
-	var ver := func():
-		val.text = m.dinheiro(f.orcamento)
-		resumo.text = "Filmes deste gênero costumam custar %s sem o elenco. Custo total previsto: %s, com %s de cachês. Percentual cedido: %s%% da receita das salas." % [m.dinheiro(ref), m.dinheiro(Producao.custo_total(f)), m.dinheiro(Producao.custo_elenco(f)), str(Producao.percentual(f)).replace(".", ",")]
-	s.value_changed.connect(func(v): f.orcamento = snappedf(0.5 * pow(500.0, v), 0.1); ver.call())
-	ver.call()
-	d.add_child(Ui.linha([val, s]))
-	d.add_child(resumo)
-	d.add_child(Ui.tit("Para onde vai a verba", 24))
-	var nomes := {"cenarios": "Cenários e figurino", "efeitos": "Efeitos visuais", "fotografia": "Fotografia", "musica": "Música e som", "acao": "Dublês e ação"}
-	var linhas := {}
-	var redes := Ui.coluna([], 4)
-	var pinta := func():
-		for k in linhas:
-			linhas[k][0].set_value_no_signal(f.alocacao[k] * 100)
-			linhas[k][1].text = "%d%%" % roundi(f.alocacao[k] * 100)
-	for k in nomes:
-		var sl := HSlider.new()
-		sl.max_value = 90
-		Ui.cresce(sl)
-		sl.size_flags_vertical = SIZE_SHRINK_CENTER
-		var n := Ui.rot(nomes[k], 15)
-		n.custom_minimum_size.x = 190
-		var v := Ui.rot("", 15, Ui.TINTA, true)
-		v.custom_minimum_size.x = 48
-		linhas[k] = [sl, v]
-		sl.value_changed.connect(func(x): _ratear(k, x / 100.0); pinta.call())
-		redes.add_child(Ui.linha([n, sl, v]))
-	pinta.call()
-	d.add_child(redes)
-	d.add_child(Ui.linha([Ui.bot("Usar o padrão do gênero", _acao("Verba dividida pelo padrão do gênero.", func(): f.alocacao = Banco.generos[f.genero].pesos.duplicate()))]))
-	d.add_child(Ui.separador())
+# ---------------------------------------------------------------- mesa do produtor
+
+func _geral() -> Control:
 	var falta := m.motivo_sem_sinal(f)
-	var go := Ui.bot("Dar sinal verde", _acao("Sinal verde. A pré-produção começou.", func(): m.sinal_verde(f)), true)
-	go.disabled = falta != ""
-	d.add_child(Ui.linha([go, Ui.bot("Abandonar o projeto", _acao("Projeto abandonado.", func(): m.cancelar(f))), Ui.rot(falta if falta else "O gasto sai aos poucos, semana a semana.", 15, Ui.RUIM if falta else Ui.CINZA, false, true)]))
+	var ideal := Producao.orc_ideal(m, f)
+	var pes: int = f.papeis.filter(func(p): return p.ator != "").size()
+	var tec := ["fotografia", "musica", "montagem"].filter(func(c): return f.equipe[c].id != "").size()
+	var plan: int = f.cenas.filter(func(c): return c.abordagem != "").size()
+	var k: float = f.orcamento / maxf(0.0001, ideal)
+	var c := Ui.coluna([], 6)
+	for x in [
+		["lapis", "Roteiro", "Leitura %d, com %d reescrita%s" % [f.leitura.geral, f.reescritas, "" if f.reescritas == 1 else "s"], f.leitura.geral >= 58, "roteiro"],
+		["megafone", "Direção", m.pessoa(f.equipe.direcao.id).nome if f.equipe.direcao.id else "Ninguém ainda", f.equipe.direcao.id != "", "equipe"],
+		["pessoas", "Elenco", "%d de %d papéis" % [pes, f.papeis.size()], pes == f.papeis.size(), "equipe"],
+		["camera", "Equipe técnica", "%d de 3 contratados" % tec, tec == 3, "equipe"],
+		["dinheiro", "Verba", "%s, %d%% do que a história pede" % [m.dinheiro(f.orcamento), int(k * 100)], k >= 0.5, "verba"],
+		["globo", "Locações", ", ".join(f.locais.map(func(l): return Banco.locacao(l).nome)) if f.locais else "Tudo em estúdio", true, "locais"],
+		["claquete", "Storyboard", "%d de 8 cenas planejadas por você" % plan, true, "cenas"],
+		["aperto", "Sócios", "%s paga %d%%" % [f.socio.nome, int(f.socio.parte * 100)] if f.socio.nome else "O estúdio paga sozinho", true, "verba"]]:
+		var tx := Ui.coluna([Ui.rot(x[1], 16, Ui.TINTA, true), Ui.corta(Ui.rot(x[2], 14, Ui.CINZA))], 0)
+		Ui.cresce(tx)
+		c.add_child(Ui.clicavel(Ui.linha([Icone.no(x[0], 24, Ui.BOM if x[3] else Ui.RUIM), tx, Icone.no("avante", 14, Ui.APAGADO)], 14), func(): muda("aba", x[4]), false, 9, Ui.PAINEL))
+	var sinal := Ui.bot("Dar sinal verde", func(): _sinal(), true)
+	sinal.disabled = falta != ""
+	sinal.add_theme_font_size_override("font_size", 20)
+	var motivo := Ui.rot(falta if falta else "Tudo pronto. O gasto começa nesta semana.", 14, Ui.RUIM if falta else Ui.BOM, false, true)
+	var esq := Ui.coluna([rola("itens", c), Ui.coluna([sinal, motivo], 4)], 10)
+	var p := Producao.prazos(m, f)
+	var tot: int = int(p.pre) + int(p.filmagem) + int(p.pos)
+	var dir := Ui.coluna([], 16)
+	dir.add_child(secao("Como o filme está hoje", _radar()))
+	dir.add_child(secao("Para onde vai o dinheiro", _contas()))
+	dir.add_child(secao("Calendário", Ui.coluna([_linha_tempo(p), Ui.rot("Pronto em %d semanas, por volta de %s." % [tot, m.data_txt(m.semana + tot)], 15, Ui.CINZA)], 6)))
+	var tex := Ui.coluna([Pecas.folha(FolhaRoteiro.monta(m, f, true), 18)], 14)
+	tex.add_child(Ui.linha([Ui.bot("Escalar tudo com o departamento", faz("O departamento de elenco fechou os cargos que faltavam.", func(): m.escalar_tudo(f))), Ui.bot("Abandonar o projeto", _cancela)], 8))
+	return Ui.linha([Ui.enche(esq, 0.8), Ui.enche(rola("resumo", dir), 1.0), Ui.enche(rola("texto", tex), 0.95)], 22)
 
 
-## Mexer numa fatia empurra as outras na mesma proporção, e a soma fica sempre em 100%.
-func _ratear(k: String, v: float) -> void:
+func _sinal() -> void:
+	var tot := Producao.custo_total(f) * (1.0 - float(f.socio.parte))
+	var livre: float = m.estudio.caixa - m.comprometido()
+	var vai := func():
+		if m.sinal_verde(f):
+			est.aba = "set"
+			m.salvar()
+			jogo._fecha_camada()
+			jogo.avisar("Sinal verde para %s." % f.titulo)
+			jogo.atualizar()
+	if tot > livre:
+		jogo.janela(Ui.coluna([Ui.tit("Falta dinheiro para terminar", 40), Ui.rot("%s vai custar %s ao estúdio e só há %s livres no caixa. Se nada entrar até lá, o banco cobra." % [f.titulo, m.dinheiro(tot), m.dinheiro(maxf(0, livre))], 17, Ui.TINTA, false, true),
+			Ui.linha([Ui.bot("Rever o projeto", jogo._fecha_camada, true), Ui.bot("Filmar assim mesmo", vai)], 12)], 14), 620, true)
+	else: vai.call()
+
+
+func _cancela() -> void:
+	jogo.janela(Ui.coluna([Ui.tit("Abandonar %s?" % f.titulo, 40), Ui.rot("O que já foi gasto não volta.", 17, Ui.CINZA),
+		Ui.linha([Ui.bot("Continuar com o filme", jogo._fecha_camada, true), Ui.bot("Abandonar", func(): m.cancelar(f); m.salvar(); jogo._fecha_camada(); jogo.atualizar())], 12)], 14), 560, true)
+
+
+## Estimativa das partes com quem já está contratado; o que falta aparece no mínimo.
+func _partes() -> Dictionary:
+	var d := {}
+	d.Roteiro = float(f.leitura.geral)
+	d["Direção"] = Elenco.encaixe_visto(m, f.equipe.direcao.id, f, "direcao") if f.equipe.direcao.id else 0.0
+	var e := 0.0
+	var w := 0.0
+	for i in f.papeis.size():
+		w += f.papeis[i].peso
+		if f.papeis[i].ator: e += Elenco.encaixe_visto(m, f.papeis[i].ator, f, "p%d" % i) * f.papeis[i].peso
+	d.Elenco = e / maxf(0.01, w)
+	d.Fotografia = (Elenco.encaixe_visto(m, f.equipe.fotografia.id, f, "fotografia") * 0.62 if f.equipe.fotografia.id else 0.0) + Producao.nota_verba(m, f, "fotografia") * 0.38
+	d.Arte = Producao.nota_verba(m, f, "cenarios") * 0.5 + Producao.nota_verba(m, f, "figurino") * 0.22 + Producao.autenticidade(f) * 0.28
+	d.Efeitos = maxf(Producao.nota_verba(m, f, "efeitos"), Producao.nota_verba(m, f, "acao"))
+	d["Música"] = (Elenco.encaixe_visto(m, f.equipe.musica.id, f, "musica") * 0.65 if f.equipe.musica.id else 0.0) + Producao.nota_verba(m, f, "musica") * 0.35
+	d.Montagem = Elenco.encaixe_visto(m, f.equipe.montagem.id, f, "montagem") if f.equipe.montagem.id else 0.0
+	return d
+
+
+func _radar() -> Control:
+	var d := _partes()
+	return Grafico.radar(d.keys(), [{"nome": "Hoje", "v": d.values(), "cor": Pecas.cor_genero(f.genero).lightened(0.15)}], {"alt": 236})
+
+
+func _contas() -> Control:
+	var it := [["Produção", f.orcamento, Grafico.SERIE[0]], ["Elenco e direção", Producao.custo_pessoas(f), Grafico.SERIE[1]], ["Roteiro", f.roteiro_preco, Grafico.SERIE[2]]]
+	var fo := Producao.fomento_parte(m, f)
+	var c := Ui.coluna([Grafico.barras(it, {"fmt": func(v): return m.dinheiro(v), "num": 96, "nome": 124})], 6)
+	if fo > 0: c.add_child(Pecas.corpo_icone("ok", "O incentivo de %s cobre %d%% da filmagem." % [Banco.pais(m.estudio.pais), int(fo * 100)], Ui.BOM))
+	if Producao.percentual(f) > 0: c.add_child(Ui.rot("%s%% da receita das salas prometida a quem trabalha no filme." % str(snappedf(Producao.percentual(f), 0.1)).replace(".", ","), 14, Ui.CINZA, false, true))
+	return c
+
+
+func _linha_tempo(p: Dictionary, onde := -1.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(200, 46)
+	Ui.cresce(c)
+	c.draw.connect(func():
+		var tot := 0.0
+		for k in Producao.FASES: tot += float(p[k])
+		var x := 0.0
+		for i in 3:
+			var w: float = (c.size.x - 4.0) * float(p[Producao.FASES[i]]) / tot
+			c.draw_style_box(Ui.caixa(Color(["3f5f7a", "9a6a1c", "6a4a86"][i]), 3), Rect2(x, 0, w - 2, 26))
+			c.draw_string(Ui.forte, Vector2(x + 8, 18), "%d sem." % int(p[Producao.FASES[i]]), HORIZONTAL_ALIGNMENT_LEFT, w - 10, 13, Ui.TINTA)
+			c.draw_string(Ui.texto, Vector2(x + 2, 42), Producao.NOME_FASE[Producao.FASES[i]], HORIZONTAL_ALIGNMENT_LEFT, w, 13, Ui.CINZA)
+			x += w
+		if onde >= 0.0:
+			var px := (c.size.x - 4.0) * onde
+			c.draw_line(Vector2(px, -3), Vector2(px, 30), Ui.AMARELO, 3)
+			c.draw_circle(Vector2(px, 0), 6, Ui.AMARELO))
+	return c
+
+
+# ---------------------------------------------------------------- roteiro
+
+func _roteiro() -> Control:
+	var folha := Pecas.folha(FolhaRoteiro.monta(m, f), 30)
+	var dir := Ui.coluna([], 10)
+	dir.custom_minimum_size.x = 340
+	if f.fase == "desenvolvimento":
+		var espera: int = int(f.get("reescrita_ate", 0)) - m.semana
+		var custo := m.custo_reescrita(f)
+		dir.add_child(Ui.tit("Reescrever", 26, Ui.destaque.lightened(0.3)))
+		dir.add_child(Ui.rot("O texto volta em %d semana%s." % [espera, "" if espera == 1 else "s"] if espera > 0 else "Escolha o que precisa melhorar. Leva três semanas e custa %s. Restam %d de 4." % [m.dinheiro(custo), 4 - int(f.reescritas)], 15, Ui.MEDIO if espera > 0 else Ui.CINZA, false, true))
+		for k in Roteiro.PARTES:
+			var b := Ui.bot("%s, hoje perto de %d" % [Roteiro.PARTES[k], f.leitura[k]], faz("O roteiro voltou para a mesa.", func(): m.reescrever(f, k)))
+			b.disabled = espera > 0 or f.reescritas >= 4 or custo > m.estudio.caixa
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			dir.add_child(b)
+	if f.autor: dir.add_child(Pecas.pessoa(m, f.autor, jogo, "assina o texto"))
+	return Ui.linha([Ui.enche(rola("texto", Ui.margem(folha, 6, 4, 10, 12))), dir], 20)
+
+
+# ---------------------------------------------------------------- equipe
+
+func _equipe() -> Control:
+	var pode: bool = f.fase == "desenvolvimento"
+	var g := Ui.fluxo([], 12)
+	for c in Producao.cargos(f): g.add_child(_vaga(c, pode))
+	var col := Ui.coluna([], 12)
+	if pode:
+		var falta := Producao.falta(f)
+		col.add_child(Ui.linha([Ui.cresce(Ui.rot("Clique num cargo para procurar alguém e negociar." if falta else "Equipe fechada. Dá para trocar pagando 10% do cachê.", 15, Ui.CINZA)),
+			Ui.bot("Deixar o departamento fechar o resto", faz("O departamento de elenco fechou os cargos que faltavam.", func(): m.escalar_tudo(f)))]))
+	col.add_child(rola("vagas", g))
+	if f.papeis[0].ator and f.papeis[1].ator:
+		var q := Producao.quimica(m, f)
+		col.add_child(Pecas.corpo_icone("coracao", "Entre %s e %s: %s" % [m.pessoa(f.papeis[0].ator).nome, m.pessoa(f.papeis[1].ator).nome, "faísca em cena" if q > 5 else ("boa parceria" if q > 1 else ("cada um na sua" if q > -1.5 else "não combinam"))], Ui.BOM if q > 1 else (Ui.CINZA if q > -1.5 else Ui.RUIM), 15))
+	return col
+
+
+func _vaga(c: String, pode: bool) -> Control:
+	var id := Producao.quem(f, c)
+	var pap: Dictionary = f.papeis[c.substr(1).to_int()] if c.begins_with("p") else {}
+	var cab := Ui.rot(Producao.nome_cargo(f, c), 16, Ui.TINTA, true)
+	var sub: String = "%s, %d a %d anos" % [Roteiro.TIPOS_PAPEL[pap.tipo], pap.idade_min, pap.idade_max] if pap else {"direcao": "Comanda o set inteiro", "fotografia": "Luz e câmera", "musica": "Trilha original", "montagem": "O ritmo final"}[c]
+	var col := Ui.coluna([Ui.corta(cab), Ui.corta(Ui.rot(sub, 13, Ui.CINZA))], 2)
+	if pap: col.add_child(Ui.corta(Ui.rot(", ".join(pap.tracos.map(func(t): return Banco.roteiros.tracos[t].nome)), 13, Ui.CINZA)))
+	if id:
+		var k := Producao.contrato(f, c)
+		var enc := Elenco.encaixe_visto(m, id, f, c)
+		var foto := Pecas.cartao(m, id, jogo.abrir_pessoa.bind(id), {"w": 150.0, "nota": enc})
+		col.add_child(foto)
+		var ct := [m.dinheiro(k.cache)]
+		if k.pct > 0: ct.append("%s%%" % str(k.pct).replace(".", ","))
+		if k.bonus > 0: ct.append("bônus por prêmio")
+		col.add_child(Ui.corta(Ui.rot(" + ".join(ct), 14, Ui.TINTA)))
+		if pode: col.add_child(Ui.bot("Trocar", _trocar.bind(c, id)))
+	else:
+		var v := Control.new()
+		v.custom_minimum_size = Vector2(156, 204)
+		v.draw.connect(func():
+			v.draw_style_box(Ui.caixa(Color("151a23"), 4, 0, Color("3a4457")), Rect2(Vector2.ZERO, v.size))
+			v.draw_texture_rect(Icone.tex("mais", 46, Ui.destaque), Rect2(v.size * 0.5 - Vector2(23, 34), Vector2(46, 46)), false)
+			v.draw_string(Ui.forte, Vector2(0, v.size.y * 0.5 + 40), "Procurar", HORIZONTAL_ALIGNMENT_CENTER, v.size.x, 16, Ui.TINTA))
+		col.add_child(Ui.clicavel(v, jogo.escalar.bind(f.id, c), false, 0) if pode else v)
+	col.custom_minimum_size.x = 160
+	return Ui.painel(col, 10)
+
+
+func _trocar(c: String, id: String) -> void:
+	var k := Producao.contrato(f, c)
+	jogo.janela(Ui.coluna([Ui.tit("Trocar %s?" % m.pessoa(id).nome, 38), Ui.rot("Desfazer o contrato custa %s, e a relação sente." % m.dinheiro(k.cache * 0.1), 17, Ui.CINZA, false, true),
+		Ui.linha([Ui.bot("Manter", jogo._fecha_camada, true), Ui.bot("Trocar", func(): m.dispensar(f, c); m.salvar(); jogo._fecha_camada(); jogo.escalar(f.id, c))], 12)], 14), 560, true)
+
+
+# ---------------------------------------------------------------- dinheiro
+
+func _verba() -> Control:
+	var ideal := Producao.orc_ideal(m, f)
+	var saida := {}
+	var conta := func():
+		var x: float = f.orcamento / Producao.orc_ideal(m, f)
+		saida.val.text = m.dinheiro(f.orcamento)
+		saida.txt.text = "%d%% do que esta história costuma pedir. %s" % [int(x * 100), "Vai faltar tudo no set." if x < 0.25 else ("Produção modesta, cada cena contada." if x < 0.55 else ("Verba justa." if x < 1.1 else "Dinheiro de sobra: o ganho por dólar diminui."))]
+		for k in f.alocacao: saida[k].text = str(int(Producao.nota_verba(m, f, k)))
+	var v := Ui.tit("", 56)
+	saida.val = v
+	saida.txt = Ui.rot("", 15, Ui.CINZA, false, true)
+	# Escala logarítmica: dá precisão tanto ao filme de quintal quanto à superprodução.
+	var des := Ui.desliza(log(f.orcamento / ideal / 0.02) / log(125.0), 0.0, 1.0, 0.002, func(q): f.orcamento = snappedf(ideal * 0.02 * pow(125.0, q), 0.0001); conta.call())
+	des.drag_ended.connect(func(_x): refaz())
+	var esq := Ui.coluna([Ui.linha([v, Ui.coluna([Ui.rot("verba de produção, fora os cachês", 14, Ui.CINZA), Ui.rot("a história pede perto de %s" % m.dinheiro(ideal), 14, Ui.CINZA)], 0)], 14), des, saida.txt, Ui.espaco(2), Ui.tit("Como dividir", 24, Ui.destaque.lightened(0.3))], 8)
+	for k in Banco.mercado.verbas:
+		var num := Ui.larg(Ui.ao_lado(Ui.rot("", 16, Ui.TINTA, true)), 34)
+		saida[k] = num
+		var s := Ui.desliza(f.alocacao[k], 0.0, 0.8, 0.01, func(q): _aloca(k, q); conta.call())
+		s.drag_ended.connect(func(_x): refaz())
+		var pede := float(Banco.generos[f.genero].pesos[k])
+		var l := Ui.linha([Ui.larg(Ui.rot(Banco.mercado.verbas[k], 15, Ui.TINTA), 190), s, Ui.larg(Ui.ao_lado(Ui.rot("%d%%" % int(round(f.alocacao[k] * 100)), 14, Ui.CINZA)), 40), num], 10)
+		l.tooltip_text = "Um filme de %s costuma usar %d%% aqui." % [Banco.genero(f.genero).to_lower(), int(pede * 100)]
+		esq.add_child(l)
+	esq.add_child(Ui.linha([Ui.bot("Dividir como o gênero pede", func(): f.alocacao = Banco.generos[f.genero].pesos.duplicate(); refaz()), Ui.rot("O número à direita é o resultado esperado de cada setor.", 13, Ui.CINZA, false, true)]))
+	conta.call()
+	var meio := Ui.coluna([], 14)
+	var fm := Ui.coluna([], 4)
+	for k in Banco.mercado.formatos:
+		var d: Dictionary = Banco.mercado.formatos[k]
+		if m.ano() < int(d.desde) or m.ano() > int(d.ate): continue
+		fm.add_child(_opcao(d.nome, d.desc, "custo %s" % Ui.sinal((float(d.custo) * (1.0 + (Banco.entre(d.extra, m.ano_f()) if d.has("extra") else 0.0)) - 1.0) * 100.0, "%"), f.formato == k, func(): f.formato = k; refaz()))
+	meio.add_child(secao("Imagem", fm))
+	var tc := Ui.coluna([], 4)
+	for k in Banco.mercado.tecnicas:
+		var d: Dictionary = Banco.mercado.tecnicas[k]
+		if m.ano() < int(d.desde): continue
+		tc.add_child(_opcao(d.nome, "", "tempo x%s" % str(d.tempo).replace(".", ","), f.tecnica == k, _tecnica.bind(k)))
+	meio.add_child(secao("Técnica", tc))
+	meio.add_child(secao("Ensaios", Ui.escolha([[1, "Leitura de mesa"], [2, "Duas semanas"], [3, "Um mês"]], int(f.ensaio), func(q): f.ensaio = q; refaz(), 14)))
+	var dir := Ui.coluna([], 6)
+	dir.add_child(_opcao("Pagar sozinho", "Todo o risco e todo o ganho ficam com o estúdio.", "100%", f.socio.nome == "", func(): f.socio = {"nome": "", "iso": "", "parte": 0.0, "fica": 0.0}; refaz()))
+	for s in Producao.socios(m, f):
+		dir.add_child(_opcao(s.nome, s.txt, "paga %d%%, fica com %d%%" % [int(s.parte * 100), int(s.fica * 100)], f.socio.nome == s.nome, func(): f.socio = s.duplicate(); refaz()))
+	var tot := Producao.custo_total(f)
+	var res := Ui.coluna([Grafico.barras([["Produção", f.orcamento], ["Pessoas", Producao.custo_pessoas(f), Grafico.SERIE[1]]], {"fmt": func(q): return m.dinheiro(q), "num": 96, "nome": 90}),
+		Ui.linha([Ui.cresce(Ui.rot("Parte do estúdio", 15, Ui.CINZA)), Ui.rot(m.dinheiro(tot * (1.0 - float(f.socio.parte))), 17, Ui.TINTA, true)]), Ui.linha([Ui.cresce(Ui.rot("Livre no caixa", 15, Ui.CINZA)), Ui.rot(m.dinheiro(m.estudio.caixa - m.comprometido()), 17, Ui.BOM if m.estudio.caixa - m.comprometido() > tot else Ui.RUIM, true)])], 6)
+	var fo := Producao.fomento_parte(m, f)
+	if fo > 0: res.add_child(Pecas.corpo_icone("ok", "Incentivo cobre %d%% da filmagem" % int(fo * 100), Ui.BOM))
+	return Ui.linha([Ui.enche(rola("v1", esq), 1.25), Ui.enche(rola("v2", meio), 1.0), Ui.enche(rola("v3", Ui.coluna([secao("Quem paga", dir), secao("Conta", res)], 16)), 0.95)], 24)
+
+
+func _tecnica(k: String) -> void:
+	f.tecnica = k
+	if k != "live": f.locais = []
+	refaz()
+
+
+## Muda uma fatia e encolhe as outras na mesma proporção.
+func _aloca(k: String, v: float) -> void:
 	var resto := 0.0
-	for o in f.alocacao:
-		if o != k: resto += f.alocacao[o]
-	for o in f.alocacao:
-		if o != k: f.alocacao[o] = (f.alocacao[o] / resto if resto > 0.001 else 0.25) * (1.0 - v)
+	for x in f.alocacao: if x != k: resto += f.alocacao[x]
+	for x in f.alocacao: if x != k: f.alocacao[x] = (1.0 - v) * (f.alocacao[x] / resto if resto > 0.001 else 1.0 / (f.alocacao.size() - 1))
 	f.alocacao[k] = v
 
 
-func _vaga(nome: String, det: String, id: String, cache: float, pct: float, i: int) -> Control:
-	var esq := Ui.coluna([Ui.rot(nome, 17, Ui.TINTA, true)], 1)
-	if det: esq.add_child(Ui.rot(det, 14, Ui.CINZA, false, true))
-	esq.custom_minimum_size.x = 260
-	if id == "":
-		return Ui.linha([Ui.cresce(esq), Ui.bot("Escolher " + ("direção" if i < 0 else "ator" if f.papeis[i].sexo == "M" else "atriz"), jogo.escalar.bind(f.id, i))])
-	var p := m.pessoa(id)
-	var enc := Elenco.encaixe(m, id, f, f.papeis[i]) if i >= 0 else Elenco.encaixe_direcao(m, id, f)
-	var trato := m.dinheiro(cache) + (" e %s%%" % str(pct).replace(".", ",") if pct > 0 else "")
-	var l := Ui.linha([Ui.cresce(esq), Retrato.novo(p, 40), Ui.cresce(Ui.coluna([Ui.rot(p.nome, 16, Ui.TINTA, true), Ui.rot("Encaixe %d. %s" % [enc, trato], 14, Ui.CINZA)], 1))])
-	if f.fase == "desenvolvimento":
-		var b := Ui.bot("Dispensar", _acao("Contrato desfeito.", func(): m.dispensar(f, i)))
-		b.tooltip_text = "Multa de 10% do cachê"
-		l.add_child(b)
-	return l
+func _opcao(nome: String, desc: String, det: String, sim: bool, acao: Callable) -> Control:
+	var c := Ui.coluna([Ui.linha([Ui.cresce(Ui.rot(nome, 15, Ui.TINTA, true)), Ui.rot(det, 13, Ui.CINZA)])], 1)
+	if desc: c.add_child(Ui.rot(desc, 13, Ui.CINZA, false, true))
+	return Ui.clicavel(c, acao, sim, 8, Ui.PAINEL)
 
 
-func _producao(d: VBoxContainer) -> void:
-	for n in Producao.FASES:
-		var i := Producao.FASES.find(n)
-		var j := Producao.FASES.find(f.fase)
-		var pct: float = 100.0 if i < j else (0.0 if i > j else 100.0 * f.semana_fase / float(f.prazo[n]))
-		var b := ProgressBar.new()
-		b.value = pct
-		b.show_percentage = false
-		b.custom_minimum_size.y = 14
-		b.size_flags_vertical = SIZE_SHRINK_CENTER
-		Ui.cresce(b)
-		var r := Ui.rot(Producao.NOME_FASE[n], 16, Ui.TINTA, i == j)
-		r.custom_minimum_size.x = 150
-		d.add_child(Ui.linha([r, b, Ui.rot("%d semanas" % f.prazo[n], 15, Ui.CINZA)]))
-	d.add_child(Ui.separador())
-	_equipe(d)
-	d.add_child(Ui.linha([Ui.bot("Cancelar a produção", _acao("Produção cancelada. O dinheiro gasto não volta.", func(): m.cancelar(f)))]))
+# ---------------------------------------------------------------- locações
+
+func _locais() -> Control:
+	if f.tecnica != "live": return vazio("Tudo no estúdio de animação", "Filme animado não viaja. A verba de cenários vai para os desenhos de fundo.")
+	var mp := Mapa.novo(480)
+	var alvo := Banco.locacao(f.loc)
+	for l in Banco.locacoes:
+		var sim: bool = l.id in f.locais
+		var hist: bool = l.id == f.loc
+		var serve: bool = l.visual == alvo.get("visual", "") or l.iso == alvo.get("iso", "") or f.genero in l.bom
+		mp.marcas.append({"lat": l.lat, "lon": l.lon, "r": 8.0 if sim or hist else (6.0 if serve else 4.0), "cor": Ui.AMARELO if sim else (Color("e76624") if hist else (Color("338ced") if serve else Color("6d7888"))),
+			"txt": "%s, %s\n%s\nCusto %s da média do país" % [l.nome, Banco.pais(l.iso), l.frase, str(l.custo).replace(".", ",")], "acao": func(): _marca_local(l.id)})
+	var c := Ui.coluna([], 8)
+	var aut := Producao.autenticidade(f)
+	c.add_child(Pecas.numero(str(int(aut)), "quanto o cenário convence", Ui.cor_nota(aut), 46))
+	c.add_child(Ui.rot("A história se passa em %s. Filmar no lugar convence mais; um dublê com a mesma cara custa menos. Cada parada soma uma semana." % alvo.nome, 15, Ui.CINZA, false, true))
+	for id in f.locais:
+		var l := Banco.locacao(id)
+		c.add_child(Ui.painel(Ui.linha([Bandeira.no(l.iso, 16), Ui.cresce(Ui.coluna([Ui.rot(l.nome, 16, Ui.TINTA, true), Ui.rot(l.frase, 13, Ui.CINZA, false, true)], 0)), Ui.bot_ic("fechar", _marca_local.bind(id), "Tirar", 14)], 10), 10, Ui.PAINEL2))
+	if f.locais.is_empty():
+		c.add_child(Ui.painel(Ui.rot("Por enquanto, tudo em estúdio, com cenário construído.", 15, Ui.TINTA, false, true), 12, Ui.PAINEL2))
+		c.add_child(Ui.bot("Filmar em %s" % alvo.nome, _marca_local.bind(f.loc), true))
+	c.add_child(Ui.separador())
+	c.add_child(Ui.linha([Ui.cresce(Ui.rot("A história pede", 14, Ui.CINZA)), Ui.rot(m.dinheiro(Producao.orc_ideal(m, f)), 16, Ui.TINTA, true)]))
+	c.add_child(Ui.linha([Ui.cresce(Ui.rot("Verba atual", 14, Ui.CINZA)), Ui.rot(m.dinheiro(f.orcamento), 16, Ui.TINTA, true)]))
+	c.add_child(Ui.fluxo([Pecas.corpo_icone("estrela", "onde a história se passa", Color("e76624"), 13), Pecas.corpo_icone("estrela", "combina com o filme", Color("338ced"), 13), Pecas.corpo_icone("estrela", "escolhida", Ui.AMARELO, 13)], 12))
+	c.custom_minimum_size.x = 330
+	return Ui.linha([Ui.enche(mp), c], 18)
 
 
-func _equipe(d: VBoxContainer) -> void:
-	d.add_child(Ui.tit("Equipe e elenco", 30))
-	d.add_child(_vaga("Direção", "", f.diretor, f.dir_cache, f.dir_pct, -1))
-	for i in f.papeis.size():
-		d.add_child(_vaga(f.papeis[i].nome, f.papeis[i].tipo.capitalize(), f.papeis[i].ator, f.papeis[i].cache, f.papeis[i].pct, i))
-
-
-func _lancamento(d: VBoxContainer) -> void:
-	if f.data >= 0:
-		d.add_child(Ui.tit("Estreia em " + m.data_txt(f.data), 32))
-		d.add_child(Ui.rot("%s, com %s de campanha." % [Banco.mercado.estreias[f.estreia].nome, m.dinheiro(f.marketing.values().reduce(func(a, b): return a + b, 0.0))], 16, Ui.CINZA))
-		_equipe(d)
-		return
-	d.add_child(Ui.tit("Sessão de teste", 30))
-	if f.testado:
-		d.add_child(Ui.medidor("Público do teste", f.teste.publico))
-		d.add_child(Ui.medidor("Crítica convidada", f.teste.critica))
-		var b := Ui.bot("Refilmar cenas por " + m.dinheiro(m.custo_refilmar(f)), _acao("Refilmagem feita. O filme pode estrear daqui a quatro semanas.", func(): m.refilmar(f)))
-		b.disabled = f.refilmou or m.custo_refilmar(f) > m.estudio.caixa
-		d.add_child(Ui.linha([b, Ui.rot("Já refilmado." if f.refilmou else "Costuma ajudar, mas não é garantia. Só pode uma vez.", 15, Ui.CINZA)]))
+func _marca_local(id: String) -> void:
+	if id in f.locais: f.locais.erase(id)
 	else:
-		d.add_child(Ui.linha([Ui.bot("Fazer sessão por " + m.dinheiro(0.15), _acao("A plateia de teste respondeu.", func(): m.testar_publico(f))), Ui.rot("Mostra uma estimativa de como o filme será recebido.", 15, Ui.CINZA)]))
-	d.add_child(Ui.separador())
-	d.add_child(Ui.tit("Plano de lançamento", 30))
-	if plano.get("filme", "") != f.id:
-		var base: float = snappedf(minf(f.orcamento * 0.08, m.estudio.caixa * 0.08), 0.1)
-		plano = {"filme": f.id, "tipo": "amplo" if f.orcamento > 9 else "limitado", "data": m.semana + 6, "mk": {"digital": base, "tv": base, "imprensa": base, "festival": base}}
-	plano.data = maxi(plano.data, maxi(m.semana + 1, int(f.get("livre_em", 0))))
-	var tipos: Array = Banco.mercado.estreias.keys()
-	var total := Ui.rot("", 16, Ui.TINTA, true)
-	var agenda := Ui.coluna([], 3)
-	var go := Ui.bot("Marcar a estreia", func():
-		if m.agendar(f, plano.data, plano.tipo, plano.mk):
-			m.salvar()
-			jogo.avisar("Estreia marcada para %s." % m.data_txt(f.data))
-			jogo.atualizar()
-		else:
-			jogo.avisar("Não há caixa para esta campanha."), true)
-	var ver := func():
-		var c := m.custo_lancamento(plano.mk, plano.tipo)
-		var teste := f.duplicate()
-		teste.marketing = plano.mk
-		teste.estreia = plano.tipo
-		total.text = "Custo do lançamento: %s. Conhecimento do público: %d%%." % [m.dinheiro(c), roundi(Bilheteria.conhecimento(m, teste) * 100)]
-		go.disabled = c > m.estudio.caixa
-		Ui.limpar(agenda)
-		var t := Bilheteria.temporada(plano.data % 52)
-		agenda.add_child(Ui.rot("%s: movimento %+d%% nas salas." % [t.nome, roundi((t.mult - 1.0) * 100)], 15, Ui.BOM if t.mult >= 1 else Ui.RUIM, true))
-		var perto := m.filmes.values().filter(func(o): return o.fase == "pronto" and o.id != f.id and o.data >= 0 and absi(o.data - plano.data) <= 1)
-		for o in perto:
-			agenda.add_child(Ui.rot("%s, de %s (%s), estreia %s." % [o.titulo, m.nome_estudio(o.estudio), Banco.genero(o.genero).to_lower(), "na mesma semana" if o.data == plano.data else "uma semana antes" if o.data < plano.data else "uma semana depois"], 15, Ui.TINTA, false, true))
-		if perto.is_empty():
-			agenda.add_child(Ui.rot("Nenhuma estreia rival marcada por perto até agora.", 15, Ui.CINZA))
-	d.add_child(Ui.linha([Ui.rot("Circuito", 15, Ui.CINZA), Ui.opcoes(tipos.map(func(t): return "%s, %d salas, %s" % [Banco.mercado.estreias[t].nome, Banco.mercado.estreias[t].salas, m.dinheiro(Banco.mercado.estreias[t].custo)]), tipos.find(plano.tipo), func(i): plano.tipo = tipos[i]; ver.call()),
-		Ui.rot("Data", 15, Ui.CINZA), _datas(ver)]))
-	d.add_child(agenda)
-	for c in Banco.mercado.marketing:
-		var info: Dictionary = Banco.mercado.marketing[c]
-		var v := Ui.rot(m.dinheiro(plano.mk[c]), 15, Ui.TINTA, true)
-		v.custom_minimum_size.x = 100
-		var s := HSlider.new()
-		s.max_value = 60; s.step = 0.1; s.value = plano.mk[c]
-		s.exp_edit = false
-		Ui.cresce(s)
-		s.size_flags_vertical = SIZE_SHRINK_CENTER
-		s.value_changed.connect(func(x): plano.mk[c] = x; v.text = m.dinheiro(x); ver.call())
-		var n := Ui.coluna([Ui.rot(info.nome, 16, Ui.TINTA, true), Ui.rot(info.desc, 14, Ui.CINZA)], 0)
-		n.custom_minimum_size.x = 370
-		d.add_child(Ui.linha([n, s, v]))
-	ver.call()
-	d.add_child(total)
-	d.add_child(Ui.linha([go, Ui.bot("Vender direto ao streaming por " + m.dinheiro(m.oferta_streaming(f)), _acao("Filme vendido ao streaming.", func(): m.vender_direto(f)))]))
+		f.locais.append(id)
+		if f.locais.size() > 3: f.locais.pop_front()
+	refaz()
 
 
-func _datas(ver: Callable) -> Control:
-	var ini: int = maxi(m.semana + 1, int(f.get("livre_em", 0)))
-	var itens := []
-	for i in 40: itens.append(m.data_txt(ini + i))
-	return Ui.opcoes(itens, clampi(plano.data - ini, 0, 39), func(i): plano.data = ini + i; ver.call())
+# ---------------------------------------------------------------- no set
+
+func _no_set() -> Control:
+	var c := Ui.coluna([], 14)
+	if f.fase in Producao.FASES:
+		var tot := 0.0
+		var ja := 0.0
+		for i in 3:
+			tot += float(f.prazo[Producao.FASES[i]])
+			if i < Producao.FASES.find(f.fase): ja += float(f.prazo[Producao.FASES[i]])
+		c.add_child(_linha_tempo(f.prazo, (ja + f.semana_fase) / tot))
+	c.add_child(Ui.enche(FilmeSet.monta(self, f)))
+	return c
 
 
-func _resultado(d: VBoxContainer) -> void:
-	d.add_child(Ui.linha([Ui.cresce(Ui.medidor("Crítica", f.critica, 70)), Ui.cresce(Ui.medidor("Público", f.publico, 70))], 30))
-	for r in f.resenhas:
-		d.add_child(Ui.linha([Ui.rot(str(r.nota), 17, Ui.cor_nota(r.nota), true), Ui.rot("“%s” %s" % [r.txt, r.v], 16, Ui.TINTA, false, true)]))
-	if f.premios:
-		d.add_child(Ui.rot("Prêmio Lumen: " + ", ".join(f.premios) + ".", 16, Color("8a5a00"), true, true))
-	if f.semanas_bil:
-		d.add_child(Ui.tit("Bilheteria mundial: " + m.dinheiro(f.bilheteria), 30))
-		d.add_child(Grafico.novo(f.semanas_bil, false, m.dinheiro, 170))
-		for r in f.por_regiao:
-			d.add_child(Ui.linha([Ui.cresce(Ui.rot(Banco.mercado.regioes[r].nome, 15)), Ui.rot(m.dinheiro(f.por_regiao[r]), 15, Ui.TINTA, true)]))
-		d.add_child(Ui.rot("As salas ficam com a maior parte. O estúdio recebeu %s das salas." % m.dinheiro(f.receita_salas), 15, Ui.CINZA, false, true))
-	if f.streaming:
-		d.add_child(Ui.rot("Depois das salas: %s." % f.streaming, 15, Ui.CINZA))
-	var l := m.lucro(f)
-	d.add_child(Ui.rot(("Lucro até agora: " if l >= 0 else "Prejuízo até agora: ") + m.dinheiro(absf(l)), 19, Ui.BOM if l >= 0 else Ui.RUIM, true))
-	if f.has("elenco_nota"):
-		d.add_child(Ui.separador())
-		d.add_child(Ui.tit("O que pesou no filme", 30))
-		for x in [["Roteiro", f.q_roteiro], ["Direção", f.dir_nota], ["Elenco", f.elenco_nota], ["Produção", f.prod_nota]]:
-			d.add_child(Ui.medidor(x[0], x[1], 100))
-	if f.fase == "catalogo" and not f.sequencia:
-		var b := Ui.bot("Desenvolver continuação por " + m.dinheiro(1.5), func():
-			var n := m.continuar_franquia(f)
-			if n: jogo.abrir_filme(n.id))
-		b.disabled = m.estudio.caixa < 1.5
-		d.add_child(Ui.linha([b, Ui.rot("O público volta se gostou do anterior.", 15, Ui.CINZA)]))
-	_equipe(d)
+func _diario() -> Control:
+	if f.diario.is_empty(): return vazio("Nada anotado ainda", "O diário começa junto com as filmagens.")
+	var c := Ui.coluna([], 10)
+	for d in f.diario:
+		c.add_child(FolhaRoteiro._par(Ui.larg(Pecas.maquina_forte(m.data_curta(d[0]), 14, Color("8a3b2a")), 120), Pecas.maquina(d[1], 16)))
+	return Ui.linha([Ui.espaco(), Ui.larg(rola("diario", Ui.margem(Pecas.folha(c, 28), 6, 4, 10, 12)), 860), Ui.espaco()])

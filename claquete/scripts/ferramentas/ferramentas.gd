@@ -1,5 +1,5 @@
 extends RefCounted
-## Ferramentas de linha de comando: godot --headless --path claquete -- --tool=teste | balanco | fotos
+## Ferramentas de linha de comando: godot --headless --path claquete -- --tool=teste | robo | cena | fotos | arte
 
 var falhas := 0
 var feitos := 0
@@ -15,7 +15,7 @@ func ok(cond: bool, nome: String) -> void:
 func rodar(nome: String, args: Dictionary, raiz: Node) -> int:
 	match nome:
 		"teste": return teste()
-		"balanco": return balanco(args)
+		"robo": return load("res://scripts/ferramentas/robo.gd").rodar(args)
 		"arte": return load("res://scripts/ferramentas/arte.gd").new().rodar(args)
 		"cena": return await load("res://scripts/ferramentas/cena.gd").new().rodar(raiz, args)
 		"fotos": return await load("res://scripts/ferramentas/fotos.gd").new().rodar(raiz, args)
@@ -23,122 +23,106 @@ func rodar(nome: String, args: Dictionary, raiz: Node) -> int:
 	return 2
 
 
-func teste() -> int:
-	# Mesma semente, mesma história: base para reproduzir qualquer erro relatado.
-	var a := _partida(7, 60)
-	var b := _partida(7, 60)
-	ok(is_equal_approx(a.estudio.caixa, b.estudio.caixa) and a.contador == b.contador, "partidas com a mesma semente são iguais")
-	# Salvar no meio não pode mudar o futuro.
-	a.salvar("teste")
-	var c := Mundo.abrir("teste")
-	var ra := Robo.new(a)
-	var rc := Robo.new(c)
-	for i in 30:
-		ra.semana(); a.avancar()
-		rc.semana(); c.avancar()
-	ok(is_equal_approx(a.estudio.caixa, c.estudio.caixa), "partida salva continua igual à original")
-	DirAccess.remove_absolute(Mundo.PASTA + "/teste.sav")
+func _partida(semente: int, semanas: int, ano := 2027, pais := "BR", porte := "medio") -> Mundo:
+	var m := Mundo.novo("Robô", porte, ano, pais, semente)
+	_toca(m, semanas)
+	return m
 
-	var m := Mundo.novo("Teste", "medio", 3)
-	ok(m.filmes.values().any(func(f): return f.fase == "catalogo"), "o mundo já tem filmes antigos no começo")
-	ok(m.semana == 52 and m.ano() == 2027, "começa em janeiro de 2027")
+
+func _toca(m: Mundo, semanas: int) -> void:
+	var robo = load("res://scripts/ferramentas/robo.gd")
+	for i in semanas:
+		robo._decide(m, 1.0)
+		if m.semana % 2 == 0: robo._projetos(m, 1.0)
+		if not m.avancar(): break
+
+
+func teste() -> int:
+	_dados()
+	_regras()
+	_partidas()
+	print("%d verificações, %d falhas" % [feitos, falhas])
+	return 1 if falhas else 0
+
+
+## A base mundial e as tabelas do jogo apontam para coisas que existem.
+func _dados() -> void:
+	ok(Banco.G.size() > 40000, "a base tem mais de 40 mil pessoas")
+	ok(Banco.F.size() > 37000 and Banco.S.size() > 11000, "a base tem filmes e séries")
+	var ruins := 0
+	for i in Banco.G.size():
+		if Banco.g_nasc[i] > 2008: ruins += 1
+	ok(ruins == 0, "ninguém menor de 18 anos em 2027 (%d)" % ruins)
+	for g in Banco.GEN: ok(Banco.generos.has(g), "gênero %s existe" % g)
+	for c in Banco.roteiros.cenas: ok(Banco.roteiros.tipos.has(c.tipo), "tipo da cena %s existe" % c.id)
+	for l in Banco.locacoes: ok(Banco.paises.has(l.iso), "país da locação %s existe" % l.id)
+	for c in Banco.cerimonias: for k in c.galeria.values(): ok(Banco.galeria.has(k), "galeria %s existe" % k)
+	for f in Banco.festivais: ok(f.galeria == "" or Banco.galeria.has(f.galeria), "galeria do %s existe" % f.nome)
+	for i in Banco.capas.fontes: ok(ResourceLoader.exists("res://assets/fontes/%s.ttf" % String(i).get_slice(":", 0)), "fonte %s existe" % i)
+
+
+## Efeito de cada alavanca, com o resto fixo.
+func _regras() -> void:
+	var m := Mundo.novo("Teste", "medio", 2027, "BR", 3)
 	var antes: float = m.estudio.caixa
 	var r: Dictionary = m.roteiros[0]
 	var f := m.comprar_roteiro(r.id)
 	ok(is_equal_approx(m.estudio.caixa, antes - r.preco), "comprar roteiro desconta o preço")
 	ok(not m.sinal_verde(f), "sem elenco não há sinal verde")
-	var astro := ""
-	for id in m.vivos:
-		if Elenco.serve(m, id, f.papeis[0]) and Elenco.livre(m, id) and Elenco.avaliar(m, id, f, f.papeis[0]).aceita_conversar:
-			astro = id
-			break
-	var av := Elenco.avaliar(m, astro, f, f.papeis[0])
-	ok(m.propor(f, astro, 0, av.pedido * 0.1, 0.0).r != "aceito", "oferta ridícula é recusada")
-	ok(m.propor(f, astro, 0, av.pedido * 1.3, 0.0).r != "contra", "oferta acima do pedido não vira contraproposta")
-	var g := m.comprar_roteiro(m.roteiros[0].id)
-	ok(m.propor(g, astro, 0, 9999.0, 0.0).r == "aceito" or not Elenco.avaliar(m, astro, g, g.papeis[0]).aceita_conversar, "oferta enorme é aceita")
-
-	# Efeito de cada alavanca, com o resto fixo.
-	var x := _filme_pronto(m)
-	var y := x.duplicate(true)
-	y.marketing.digital = 60.0
+	var s := Elenco.sugerir(m, f, "p0", 3)
+	ok(s.size() > 0, "o departamento de elenco sugere alguém")
+	if s:
+		ok(m.propor(f, s[0][0], "p0", {"cache": s[0][2] * 0.05}).r != "aceito", "oferta ridícula é recusada")
+		m.negociacoes.clear()
+		ok(m.propor(f, s[0][0], "p0", {"cache": s[0][2] * 1.4}).r == "aceito", "oferta acima do pedido é aceita")
+	m.escalar_tudo(f)
+	ok(Producao.falta(f).is_empty(), "a equipe fecha sozinha")
+	ok(m.sinal_verde(f), "com a equipe fechada o sinal verde sai")
+	ok(m.comprometido() > 0.0, "o que falta gastar aparece como comprometido")
+	for i in 80:
+		if f.fase == "pronto": break
+		while not m.pendencias.is_empty(): m.decidir(0)
+		m.estudio.caixa += 5.0
+		m.avancar()
+	ok(f.fase == "pronto", "o filme fica pronto")
+	ok(f.cenas.all(func(c): return c.filmada >= 0), "todas as cenas foram filmadas")
+	var x := f.duplicate(true)
+	var y := f.duplicate(true)
+	x.marketing = {"trailer": 0.5}
+	y.marketing = {"trailer": 8.0}
 	ok(Bilheteria.conhecimento(m, y) > Bilheteria.conhecimento(m, x), "mais campanha aumenta o conhecimento")
-	y = x.duplicate(true)
-	y.publico = 95.0
-	ok(Bilheteria.potencial(m, y) > Bilheteria.potencial(m, x), "público mais satisfeito aumenta o potencial")
-	y = x.duplicate(true)
-	y.alocacao = {"cenarios": 0.0, "efeitos": 0.0, "fotografia": 0.0, "musica": 0.0, "acao": 1.0}
-	y.genero = "drama"; x.genero = "drama"; x.alocacao = Banco.generos.drama.pesos.duplicate()
-	ok(Producao.nota_producao(m, x) > Producao.nota_producao(m, y), "distribuir a verba conforme o gênero rende mais")
-	ok(Elenco.cache_base(95) > Elenco.cache_base(70) * 5, "fama alta custa muito mais")
-
-	# Anos de partida sem estado inválido.
-	for s in [11, 12, 13]:
-		var w := _partida(s, 260)
-		ok(is_finite(w.estudio.caixa), "caixa finito, semente %d" % s)
-		ok(w.vivos.values().all(func(v): return v.fama >= 8 and v.fama <= 99), "fama dentro da faixa, semente %d" % s)
-		ok(w.premiacoes.size() >= 4, "há premiação todo ano, semente %d" % s)
-		ok(w.filmes.values().all(func(q): return q.fase in Producao.NOME_FASE), "fases válidas, semente %d" % s)
-		ok(w.filmes.values().all(func(q): return q.fase != "catalogo" or q.publico > 0), "todo filme lançado tem nota, semente %d" % s)
-		ok(w.cartaz().size() >= 3, "há filmes em cartaz, semente %d" % s)
-	print("%d verificações, %d falhas" % [feitos, falhas])
-	return 1 if falhas else 0
+	y = f.duplicate(true)
+	y.publico_nota = 97.0
+	ok(Bilheteria.potencial(m, y) > Bilheteria.potencial(m, f), "público mais satisfeito aumenta o potencial")
+	y = f.duplicate(true)
+	y.capa_nota = 95.0
+	x = f.duplicate(true)
+	x.capa_nota = 20.0
+	ok(Bilheteria.potencial(m, y) > Bilheteria.potencial(m, x), "capa boa ajuda a bilheteria")
+	y = f.duplicate(true)
+	for k in y.alocacao: y.alocacao[k] = 1.0 if k == "acao" else 0.0
+	ok(Producao.nota_verba(m, y, "cenarios") < Producao.nota_verba(m, f, "cenarios"), "tirar a verba dos cenários piora os cenários")
+	ok(Banco.indice(1950) < Banco.indice(2000), "o dinheiro de 1950 valia menos em número")
 
 
-func _filme_pronto(m: Mundo) -> Dictionary:
-	for f in m.filmes.values():
-		if f.fase == "catalogo":
-			return f.duplicate(true)
-	return {}
-
-
-func _partida(semente: int, semanas: int, inicio := "medio") -> Mundo:
-	var m := Mundo.novo("Robô", inicio, semente)
-	var r := Robo.new(m)
-	for i in semanas:
-		r.semana()
-		if not m.avancar():
-			break
-	return m
-
-
-func _mediana(v: Array) -> float:
-	v.sort()
-	return v[v.size() / 2] if v else 0.0
-
-
-func balanco(args: Dictionary) -> int:
-	var anos := int(args.get("anos", "8"))
-	var n := int(args.get("partidas", "8"))
-	for ini in ([args.inicio] if args.has("inicio") else Banco.mercado.inicios.keys()):
-		var caixas := []
-		var prest := []
-		var faliu := 0
-		var ret := []
-		for s in n:
-			var m := _partida(100 + s, anos * 52, ini)
-			caixas.append(m.estudio.caixa - m.estudio.divida)
-			prest.append(m.estudio.prestigio)
-			faliu += int(m.fim != "")
-			for f in m.meus("catalogo"):
-				ret.append(f.receita / f.gasto)
-			if s == 0 and args.has("filmes"):
-				for f in m.meus("catalogo"):
-					print("  %-32s %-9s custo %6.1f mk %5.1f %-8s roteiro %2d dir %2d elenco %2d prod %2d | crít %2d púb %2d conhec %.2f abert %6.1f total %6.1f receita/gasto %.2f" % [f.titulo, f.genero, Producao.custo_total(f), f.marketing.values().reduce(func(a, b): return a + b, 0.0), f.estreia,
-						f.q_roteiro, f.dir_nota, f.elenco_nota, f.prod_nota, f.critica, f.publico, f.get("con", 0), f.semanas_bil[0] if f.semanas_bil else 0.0, f.bilheteria, f.receita / f.gasto])
-			if s == 0 and ini == "medio":
-				_mercado(m)
-		var lucrou := ret.filter(func(v): return v > 1.0).size()
-		print("%-13s caixa mediano %8.1f | prestígio %5.1f | falências %d/%d | %d filmes, retorno mediano %.2f, %d%% com lucro" % [ini, _mediana(caixas), _mediana(prest), faliu, n, ret.size(), _mediana(ret), 100 * lucrou / maxi(1, ret.size())])
-	return 0
-
-
-func _mercado(m: Mundo) -> void:
-	print("Mercado dos rivais, por gênero (filmes, orçamento, bilheteria mediana, maior, retorno, crítica mediana)")
-	for g in Banco.generos:
-		var fs := m.filmes.values().filter(func(f): return f.genero == g and f.fase == "catalogo" and f.estudio != "jogador")
-		print("  %-10s %3d  %6.1f  %7.1f  %7.1f  %5.2f  %3d" % [g, fs.size(), _mediana(fs.map(func(f): return Producao.custo_total(f))), _mediana(fs.map(func(f): return f.bilheteria)),
-			fs.map(func(f): return f.bilheteria).max() if fs else 0.0, _mediana(fs.map(func(f): return f.receita / f.gasto)), _mediana(fs.map(func(f): return f.critica))])
-	var cr := m.filmes.values().filter(func(f): return f.critica > 0).map(func(f): return f.critica)
-	cr.sort()
-	print("  crítica: 10%% %d, 50%% %d, 90%% %d, máx %d" % [cr[cr.size() / 10], cr[cr.size() / 2], cr[cr.size() * 9 / 10], cr.back()])
+func _partidas() -> void:
+	# Mesma semente, mesma história: base para reproduzir qualquer erro relatado.
+	var a := _partida(7, 40)
+	var b := _partida(7, 40)
+	ok(is_equal_approx(a.estudio.caixa, b.estudio.caixa) and a.contador == b.contador, "partidas com a mesma semente são iguais")
+	a.salvar("teste")
+	var c := Mundo.abrir("teste")
+	_toca(a, 30)
+	_toca(c, 30)
+	ok(is_equal_approx(a.estudio.caixa, c.estudio.caixa), "partida salva continua igual à original")
+	DirAccess.remove_absolute(Mundo.PASTA + "/teste.sav")
+	for q in [[1931, "US"], [1968, "FR"], [1999, "KR"], [2027, "BR"]]:
+		var w := _partida(11, 156, q[0], q[1])
+		var n := "%d %s" % q
+		ok(is_finite(w.estudio.caixa), "caixa finito, " + n)
+		ok(w.estudio.prestigio >= 0 and w.estudio.prestigio <= 100, "prestígio na faixa, " + n)
+		ok(w.vivos.keys().all(func(id): return w.fama(id) >= 1 and w.fama(id) <= 100), "fama na faixa, " + n)
+		ok(w.filmes.values().all(func(f): return f.fase in Producao.NOME_FASE), "fases válidas, " + n)
+		ok(w.lancados().all(func(f): return f.publico_nota > 0 and not f.resenhas.is_empty()), "todo filme lançado tem nota e resenha, " + n)
+		ok(not Rivais.parada(w, w.semana, 5).is_empty(), "há filmes em cartaz, " + n)
+		ok(w.anuario.size() == 3 or w.fim != "", "o anuário fecha todo ano, " + n)
