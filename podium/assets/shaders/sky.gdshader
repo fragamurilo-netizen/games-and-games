@@ -187,6 +187,7 @@ void sky() {
 			// o ar entre a câmera e a serra: mais denso junto ao horizonte
 			float ar = clamp(terra_bruma * (0.55 + 0.75 * exp(-max(graus, 0.0) / 4.0)) * smoothstep(-9.0, 0.0, graus), 0.0, 0.92);
 			g = mix(g, hz, ar);
+			if (terra_corte > -80.0) { c *= mix(1.0, 0.55, 1.0 - smoothstep(-0.25, 0.02, graus)); }      // mar aberto: a linha do horizonte fecha escura
 			c = mix(c, g, t.a * smoothstep(terra_corte - 0.06, terra_corte + 0.06, graus) * smoothstep(-24.0, -9.0, graus));
 		}
 	}

@@ -41,9 +41,10 @@ const TERRAS := {
 	"cidade": {"alto": [["kloofendal_48d_partly_cloudy", 0.0], ["green_point_park", 0.0]], "baixo": [["rooitou_park", 0.0], ["green_point_park", 0.0]]},
 	"parque": {"alto": [["je_gray_park", 0.0], ["hilly_terrain_01", 0.0]], "baixo": [["je_gray_park", 0.0], ["rooitou_park", 0.0]]},
 	"serra": {"alto": [["alps_field", 0.0]], "baixo": [["champagne_castle_1", 0.0], ["alps_field", 0.0]]},
+	"vale": {"alto": [["alps_field", 0.0]], "baixo": [["alps_field", 0.0]]},
 	"campo": {"alto": [["hilly_terrain_01", 0.0], ["autumn_hilly_field", 0.0]], "baixo": [["hilly_terrain_01", 0.0], ["autumn_hilly_field", 0.0]]},
 	"arido": {"alto": [["klippad_sunrise_1", 0.0], ["autumn_hilly_field", 0.0]], "baixo": [["klippad_sunrise_1", 0.0], ["autumn_hilly_field", 0.0]]},
-	"mar": {"alto": [["simons_town_rocks", 0.0]], "baixo": [["simons_town_rocks", 0.0]]},
+	"mar": {"alto": [["simons_town_rocks", 150.0]], "baixo": [["simons_town_rocks", 150.0]]},
 }
 static var _ceu: ShaderMaterial      # o céu da cena em montagem, para a paisagem entrar nele
 static var _ceu_hora := "dia"
