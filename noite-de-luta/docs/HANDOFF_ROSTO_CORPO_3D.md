@@ -12,7 +12,8 @@ Atualizado em 28/12/2026, 10:34 (Brasília). Base: CagePulse 4.15.0, branch `cla
 3. "Ficou bom, podemos partir disso e deixar AINDA melhor e mais refinado."
 4. "Também consegue fazer do corpo de todos?"
 5. "Olhos também tem que ajustar, e ajuste muito o cabelo do Paddy Pimblett; expressões também, proporcionalidade dos corpos, tamanho de braços, pernas, tatuagens. Ficou ótimo, vamos seguir sim!"
-6. Handoff sempre pronto, caso os créditos acabem.
+6. "Ajustar os corpos mais proporcionais, mais parecidos com os atletas na vida real, movimentação e estilo de luta, acessórios/calções/estilo de cada atleta com base na vida real refinadinho, tatuagens também." (28/12, 08:31)
+7. Handoff sempre pronto, caso os créditos acabem.
 
 ## Estado
 
@@ -65,6 +66,10 @@ O APK da 4.16.0 (commit `697b25cf`) saiu pela Action **APK do Noite de Luta**, m
 - Antes de entregar, confira com `apksigner verify --print-certs`: tem de aparecer `353de71e…`.
 
 ## Próximos passos
+
+Desenvolvimento parado nesta branch em 28/12, 13:15. O CagePulse segue na tarefa "Continuar o CagePulse do colega", que deve juntar esta branch.
+
+Do pedido 6 ainda não há trabalho aqui em calções e acessórios, movimentação e estilo de luta. Pontos de partida: `scripts/generation/wardrobe.gd`, `scripts/generation/ufc_fightwear.gd` e `data/world/indumentaria_ufc.json` (roupa); `OWN` em `scripts/ui/fight2d/capture_layer.gd` (guarda e ritmo próprios de 33 atletas) e `data/world/repertorio_real.json` (golpes).
 
 1. Ombro cerca de 1,5% mais alto e base em pé mais fechada na ficha e na pesagem.
 2. Contraluz forte: risco claro ao lado da boca (Adesanya) e mancha na bochecha (Kevin Holland).
