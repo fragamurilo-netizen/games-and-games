@@ -37,6 +37,7 @@ var conquistas := {}
 var metas := []
 var anuario := []      ## um resumo por ano fechado
 var favoritos := []
+var olheiros := {}     ## equipe de olheiros, relatórios e contratos de revelação (Olheiros)
 var fim := ""
 
 var _obras := {}       ## cache de obras no formato comum
@@ -44,7 +45,7 @@ var _obras := {}       ## cache de obras no formato comum
 
 func _campos() -> Array:
 	return ["ano0", "semana", "contador", "estudio", "vivos", "novatos", "filmes", "series", "gerados", "tv", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
-		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "fim"]
+		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "olheiros", "fim"]
 
 
 # ---------------------------------------------------------------- início, salvar e carregar
@@ -64,6 +65,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	Rivais.gerar_ano(m, m.ano0)
 	Rivais.gerar_ano(m, m.ano0 + 1)
 	Series.gerar_ano(m, m.ano0)
+	Olheiros.comecar(m)
 	m._renovar_roteiros()
 	m._novas_metas()
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
@@ -106,6 +108,7 @@ static func abrir(vaga := "auto") -> Mundo:
 		if d.has(c): m.set(c, d[c])
 	m.rng.seed = d.rng_seed
 	m.rng.state = d.rng_state
+	if m.olheiros.is_empty(): Olheiros.comecar(m)
 	return m
 
 
@@ -188,7 +191,7 @@ func fatia(iso: String) -> float:
 func custo_fixo() -> float:
 	var t := 0.014
 	for d in estudio.deps: t += 0.0085 * pow(estudio.deps[d], 1.75)
-	return t * indice() * (0.08 + 0.92 * Banco.custo_pais(estudio.pais))
+	return t * indice() * (0.08 + 0.92 * Banco.custo_pais(estudio.pais)) + Olheiros.folha(self)
 
 
 func limite_credito() -> float:
@@ -669,6 +672,7 @@ func decidir(indice_: int) -> String:
 			if temporada.has(p.cerimonia): temporada[p.cerimonia].campanha = op.forca
 			return op.r
 		"serie": return Series.decidir(self, p, op)
+		"talento": return Olheiros.decidir(self, p, op)
 	return ""
 
 
@@ -682,6 +686,7 @@ func avancar() -> bool:
 	for f in filmes.values(): _andar_filme(f)
 	for s in series.values(): Series.semana(self, s)
 	Premios.rodar_semana(self)
+	Olheiros.semana(self)
 	_mundo_real()
 	for g in demanda:
 		var base := Banco.entre(Banco.generos[g].moda, ano_f())
@@ -852,26 +857,31 @@ func _virada_de_ano() -> void:
 	_novas_metas()
 
 
-## Talento fictício, com nome do país e da geração dele.
+## Talento fictício que chega ao mercado por conta própria.
 func _novato(papel: String) -> void:
-	var sexo: String = "M" if rng.randf() < 0.5 else "F"
-	var isos := ["US", "BR", "GB", "KR", "IN", "FR", "JP", "MX", "ES", "IT", "CN", "NG", "AR", "DE", "AU", "TR", "SE", "PL", estudio.pais, estudio.pais]
-	var iso: String = sortear(isos)
-	var idade := rng.randi_range(18, 30) if papel == "ator" else rng.randi_range(25, 40)
+	var iso: String = sortear(["US", "BR", "GB", "KR", "IN", "FR", "JP", "MX", "ES", "IT", "CN", "NG", "AR", "DE", "AU", "TR", "SE", "PL", estudio.pais, estudio.pais])
+	var p := novo_talento(papel, iso, "M" if rng.randf() < 0.5 else "F", rng.randi_range(18, 30) if papel == "ator" else rng.randi_range(25, 40), 66.0)
+	p.id = novo_id("n")
+	p.fama = rng.randf_range(8, 32)
+	novatos[p.id] = p
+
+
+## Pessoa inventada, com nome do país e da geração dela. Só entra na partida quando alguém lhe dá um id.
+func novo_talento(papel: String, iso: String, sexo: String, idade: int, media := 66.0, puxa := {}) -> Dictionary:
 	var nome: String = Nomes.pessoa(rng, iso, sexo, ano() - idade)
-	var id := novo_id("n")
-	var t := int(clampf(rng.randfn(66, 11), 38, 96))
+	var t := int(clampf(rng.randfn(media, 11), 34, 97))
 	var gen := {}
 	for g in Banco.GEN: gen[g] = int(clampf(t * 0.62 + rng.randf_range(-4, 30), 10, 99))
 	var fortes := Banco.GEN.duplicate()
 	fortes.sort_custom(func(x, y): return gen[x] > gen[y])
 	var at := {}
-	for k in Banco.ATRIB_ATOR + Banco.ATRIB_TEC: at[k] = int(clampf(t + rng.randfn(-4, 11), 15, 98))
+	for k in Banco.ATRIB_ATOR + Banco.ATRIB_TEC: at[k] = int(clampf(t + rng.randfn(-4, 10) + float(puxa.get(k, 0)), 12, 98))
 	var alt := int(rng.randfn(Banco.ALTURA[sexo] + int(Banco.ALTURA_PAIS.get(iso, 0)), 6))
-	novatos[id] = {"id": id, "i": -1, "nome": nome, "bits": int(Banco.PAPEIS[papel]), "sexo": sexo, "nasc": ano() - idade, "dia": rng.randi_range(1, 12) * 100 + rng.randi_range(1, 28), "morte": 0, "pais": iso, "local": "", "iso_nasc": iso,
-		"altura": alt, "altura_est": false, "peso": int(pow(alt / 100.0, 2.0) * rng.randf_range(20.0, 26.0)), "peso_est": false, "linguas": [Banco.paises[iso].lingua] + (["en"] if rng.randf() < 0.6 and Banco.paises[iso].lingua != "en" else []),
-		"talento": t, "atrib": at, "generos": gen, "fortes": fortes.slice(0, 3), "premios": [], "oficios": [], "desc": "talento novo", "ficticio": true, "fama": rng.randf_range(8, 32),
-		"bio": "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vindo de %s." % [ano(), idade, Banco.pais(iso)]}
+	var lingua: String = Banco.paises.get(iso, {}).get("lingua", "en")
+	return {"id": "", "i": -1, "nome": nome, "bits": int(Banco.PAPEIS[papel]), "sexo": sexo, "nasc": ano() - idade, "dia": rng.randi_range(1, 12) * 100 + rng.randi_range(1, 28), "morte": 0, "pais": iso, "local": "", "iso_nasc": iso,
+		"altura": alt, "altura_est": false, "peso": int(pow(alt / 100.0, 2.0) * rng.randf_range(20.0, 26.0)), "peso_est": false, "linguas": [lingua] + (["en"] if rng.randf() < 0.45 and lingua != "en" else []),
+		"talento": t, "atrib": at, "generos": gen, "fortes": fortes.slice(0, 3), "premios": [], "oficios": [], "desc": "talento novo", "ficticio": true, "fama": rng.randf_range(3, 9),
+		"bio": "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vindo de %s." % [ano(), idade, Banco.pais(iso)] if sexo == "M" else "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vinda de %s." % [ano(), idade, Banco.pais(iso)]}
 
 
 # ---------------------------------------------------------------- fechamento, metas e conquistas

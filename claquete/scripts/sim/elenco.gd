@@ -36,12 +36,19 @@ static func genero(m: Mundo, id: String, f: Dictionary) -> float:
 static func talento_visto(m: Mundo, id: String) -> Dictionary:
 	var p := m.pessoa(id)
 	var erro := clampf((62.0 - m.fama(id)) / 62.0, 0.0, 1.0) * (17.0 - 2.9 * m.nivel("elenco"))
-	if m.vivo(id).get("testado", false): erro *= 0.25
+	var visto: Dictionary = m.vivo(id).get("visto", {})
+	if visto and visto.mg < erro * 1.6: return {"v": clampf(visto.v, 20, 99), "margem": int(ceil(minf(visto.mg, erro * 1.6)))}
 	var torto := ((absi(hash(id + "olho")) % 1000) / 500.0 - 1.0) * erro
 	return {"v": clampf(p.talento + torto, 20, 99), "margem": int(ceil(erro))}
 
 
 static var _forca := {}
+
+## Atributo como aparece na ficha: em quem ninguém conhece direito, a leitura também treme.
+static func atrib_visto(m: Mundo, id: String, k: String) -> float:
+	var mg: float = talento_visto(m, id).margem
+	return clampf(atrib(m, id, k) + ((absi(hash(id + k)) % 100) / 50.0 - 1.0) * mg * 0.6, 1, 99)
+
 
 ## Talento médio dos melhores atores e diretores que trabalham numa língua, de cinco em cinco anos.
 static func forca_do_cinema(lingua: String, ano: int) -> float:
@@ -110,7 +117,7 @@ static func agenda(m: Mundo, id: String) -> Array:
 static func conflito(m: Mundo, id: String, de: int, ate: int) -> Dictionary:
 	for c in agenda(m, id):
 		if c.de <= ate and c.ate >= de:
-			if c.real != "" and int(c.de) > m.semana + 8: continue
+			if c.real != "" and (int(c.de) > m.semana + 8 or not Olheiros.da_casa(m, id).is_empty()): continue
 			return c
 	return {}
 
@@ -265,11 +272,16 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 			if not juntos(m, id, d).is_empty():
 				i += 9.0 if "parceria" in gosto else 5.0
 				motivos.append("+ Já fez filme com %s" % m.pessoa(d).nome)
+	var casa := Olheiros.da_casa(m, id)
+	if casa:
+		i += 26.0
+		motivos.append("+ É da casa: cachê travado em contrato")
 	if f.franquia != "" and int(f.parte) > 1: i -= 3.0
 	if f.publico == "18" and fama > 80: i -= 3.0
 	i = clampf(i, 0.0, 100.0)
 	var pedido := preco(m, id) * peso * clampf(1.75 - i / 88.0, 0.72, 1.5) * (1.0 - 0.025 * (m.nivel("elenco") - 1))
 	if "dinheiro" in gosto: pedido *= 1.06
+	if casa: pedido = minf(pedido, float(casa.cache) * peso)
 	var piso := 0.008 * m.indice()
 	return {"interesse": i, "pedido": maxf(piso, snappedf(pedido, 0.001)), "motivos": motivos, "aceita": i >= PISO, "gosto": gosto}
 
@@ -350,6 +362,8 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 			if nativa != lin and not (String(r[12]) + ",").contains(lin + ","): continue
 		var fm := famas[i]
 		var viva: Dictionary = m.vivos.get("Q%d" % int(r[0]), {})
+		# Quem ainda não começou a carreira só aparece se um olheiro achou ou se alguém procura pelo nome.
+		if int(r[15]) > ano and texto == "" and not viva.has("achado") and viva.get("filmes", []).is_empty(): continue
 		if viva:
 			if viva.get("apos", false): continue
 			fm = clampf(fm + viva.df, 1, 100)
@@ -364,7 +378,7 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 					if filme.lingua != Banco.paises.get(r[7], {}).get("lingua", "") and not (String(r[12]) + ",").contains(filme.lingua + ","): n -= 14.0
 			"nome": n = 0.0
 			"idade": n = -id_
-			"promessa": n = Banco.g_tal[i] - fm * 0.55
+			"promessa": n = Banco.g_tal[i] + ((absi(hash("Q%dolho" % int(r[0]))) % 1000) / 500.0 - 1.0) * clampf((62.0 - fm) / 62.0, 0.0, 1.0) * (17.0 - 2.9 * m.nivel("elenco")) - fm * 0.55
 			"casa": n = fm
 			"barato": n = -fm
 		cand.append([n, i])
@@ -373,6 +387,7 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 		if (bit and (int(p.bits) & bit) == 0) or (sexo != "" and p.sexo != sexo) or (pais != "" and p.pais != pais) or (texto != "" and not Banco.simples(p.nome).contains(texto)): continue
 		var a := ano - int(p.nasc)
 		var fm2 := m.fama(id)
+		if fm2 < 15.0 and texto == "" and not m.vivo(id).has("achado"): continue
 		if a < i0 or a > i1 or fm2 < f0 or fm2 > f1 or m.vivo(id).get("apos", false) or (lin != "" and lin not in p.linguas) or (gen >= 0 and int(p.generos[Banco.GEN[gen]]) < 62): continue
 		cand.append([p.talento * 0.7 + 20.0 if ordem == "encaixe" else (p.talento - fm2 * 0.55 if ordem == "promessa" else (fm2 if ordem != "barato" else -fm2)), id])
 	if ordem == "nome":

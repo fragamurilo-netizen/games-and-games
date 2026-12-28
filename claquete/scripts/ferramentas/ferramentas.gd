@@ -53,6 +53,7 @@ func _toca(m: Mundo, semanas: int) -> void:
 func teste() -> int:
 	_dados()
 	_regras()
+	_talentos()
 	_partidas()
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
@@ -116,6 +117,46 @@ func _regras() -> void:
 	for k in y.alocacao: y.alocacao[k] = 1.0 if k == "acao" else 0.0
 	ok(Producao.nota_verba(m, y, "cenarios") < Producao.nota_verba(m, f, "cenarios"), "tirar a verba dos cenários piora os cenários")
 	ok(Banco.indice(1950) < Banco.indice(2000), "o dinheiro de 1950 valia menos em número")
+
+
+## Olheiros: busca, relatório, teste de câmera e contrato de revelação.
+func _talentos() -> void:
+	for q in [[1950, "US"], [2027, "BR"]]:
+		var n := "%d %s" % q
+		var m := Mundo.novo("Teste", "medio", q[0], q[1], 5)
+		m.estudio.caixa += 500.0
+		ok(m.olheiros.equipe.size() == 1 and m.olheiros.candidatos.size() == 4, "o estúdio começa com um olheiro e quatro candidatos, " + n)
+		var s: Dictionary = m.olheiros.equipe[0]
+		var fonte: String = Olheiros.fontes(m.ano(), "ator")[0]
+		ok(Olheiros.enviar(m, s.id, {"iso": q[1], "fonte": fonte, "papel": "ator", "semanas": 30}), "o olheiro sai em busca, " + n)
+		ok(not Olheiros.enviar(m, s.id, {"iso": q[1], "fonte": fonte, "papel": "ator", "semanas": 30}), "quem está viajando não sai de novo, " + n)
+		for i in 32:
+			while not m.pendencias.is_empty(): m.decidir(0)
+			m.avancar()
+		var rs: Array = m.olheiros.relatorios
+		ok(rs.size() >= 3, "trinta semanas de busca rendem relatórios (%d), %s" % [rs.size(), n])
+		ok(s.missao.is_empty(), "a busca termina no prazo, " + n)
+		ok(rs.all(func(r): return Elenco.idade(m, r.quem) >= 18), "ninguém menor de idade nos relatórios, " + n)
+		ok(rs.all(func(r): return absf(Elenco.talento_visto(m, r.quem).v - m.pessoa(r.quem).talento) < 34.0), "o olheiro erra, mas não inventa, " + n)
+		if q[0] == 1950: ok(Olheiros.ocultos(1950, 1).get("US", []).size() > 200, "em 1950 há muita gente real por descobrir")
+		var id: String = rs[0].quem
+		var antes: int = Elenco.talento_visto(m, id).margem
+		ok(Olheiros.testar(m, id) and int(Elenco.talento_visto(m, id).margem) <= antes, "o teste de câmera diminui a dúvida, " + n)
+		m.estudio.prestigio = 70.0
+		var pd := Olheiros.pedido(m, id, 3)
+		ok(Olheiros.assinar(m, id, {"anos": 3, "salario": pd.salario * 1.5}).r == "assinado", "boa oferta assina o contrato de revelação, " + n)
+		ok(Olheiros.folha(m) > s.salario, "o contratado entra na folha, " + n)
+		Olheiros.matricular(m, id, "atuacao")
+		var a0 := Elenco.atrib(m, id, "atuacao")
+		for i in 20:
+			while not m.pendencias.is_empty(): m.decidir(0)
+			m.avancar()
+		ok(Elenco.atrib(m, id, "atuacao") > a0, "aula melhora a interpretação, " + n)
+		var f := m.comprar_roteiro(m.roteiros[0].id)
+		ok(Olheiros.teste_aberto(m, f, "p0").size() == Olheiros.TESTE_ABERTO, "o teste aberto traz a fila inteira, " + n)
+		m.salvar("teste")
+		ok(Mundo.abrir("teste").olheiros.casa.has(id), "o contrato fica salvo, " + n)
+	DirAccess.remove_absolute(Mundo.PASTA + "/teste.sav")
 
 
 func _partidas() -> void:

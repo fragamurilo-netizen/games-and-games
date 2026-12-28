@@ -215,7 +215,7 @@ static func _pega(m: Mundo, lista: Array, usados: Dictionary, iso: String, topo:
 	var melhor := ""
 	for i in 14:
 		var id: String = lista[mini(lista.size() - 1, int(pow(m.rng.randf(), 1.5) * lista.size() * clampf(topo, 0.1, 1.0)))]
-		if usados.get(id, 0) >= 2 or m.vivo(id).get("agenda", []).any(func(c): return c.ate > m.semana + 20): continue
+		if usados.get(id, 0) >= 2 or m.olheiros.get("casa", {}).has(id) or m.vivo(id).get("agenda", []).any(func(c): return c.ate > m.semana + 20): continue
 		if m.pessoa(id).pais == iso or (iso == "US" and "en" in m.pessoa(id).linguas):
 			usados[id] = usados.get(id, 0) + 1
 			return id
