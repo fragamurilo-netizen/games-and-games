@@ -9,8 +9,8 @@ const TEXTURA := {"arvore": "folhas", "palmeira": "palma", "pinheiro": "agulhas"
 const OURO := 2.399963
 ## Árvores escaneadas (Poly Haven, CC0) fotografadas por tools/impostor_bake.gd: [arquivo, altura, lado do quadro, altura no jogo, tinta].
 const PLANTAS := {
-	"arvore": [["arv_jac", 19.32, 26.62, 10.5, Color(0.86, 1.0, 0.80)], ["arv_isl1", 5.01, 5.32, 8.6, Color(0.74, 0.95, 0.90)], ["arv_small", 4.53, 5.99, 8.2, Color(0.95, 1.0, 0.95)],
-		["arv_isl2", 3.39, 6.09, 6.6, Color(0.74, 0.95, 0.90)]],
+	"arvore": [["arv_jac", 19.32, 26.62, 10.5, Color(0.76, 0.98, 0.72)], ["arv_small", 4.53, 5.99, 8.2, Color(0.88, 0.98, 0.90)], ["arv_jac", 19.32, 26.62, 8.4, Color(0.62, 0.86, 0.66)],
+		["arv_isl1", 5.01, 5.32, 8.6, Color(0.58, 0.88, 0.86)], ["arv_small", 4.53, 5.99, 9.6, Color(0.74, 0.90, 0.78)], ["arv_isl2", 3.39, 6.09, 6.6, Color(0.58, 0.88, 0.86)]],
 	"pinheiro": [["arv_fir0", 18.84, 19.41, 13.0, Color(0.74, 0.92, 0.84)], ["arv_fir1", 14.0, 14.5, 10.5, Color(0.74, 0.92, 0.84)], ["arv_fir2", 14.43, 14.86, 11.5, Color(0.74, 0.92, 0.84)]],
 	"arbusto": [["arv_sea0", 3.21, 5.67, 1.25, Color(0.74, 1.0, 0.70)], ["arv_sea1", 2.56, 4.06, 1.2, Color(0.74, 1.0, 0.70)], ["arv_sea2", 1.90, 2.52, 1.0, Color(0.74, 1.0, 0.70)]],
 }
@@ -18,6 +18,7 @@ const PLANTAS := {
 static var _malhas := {}
 static var _folha := {}
 static var _casca := {}
+static var _atlas := {}
 
 
 static func planta(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void:
@@ -106,23 +107,28 @@ static func _quadro(l: float) -> ArrayMesh:
 ## O atlas entra com o tamanho do nível gráfico e com níveis menores próprios (a importação do projeto não os gera).
 static func _foto(e: Array) -> ShaderMaterial:
 	var lado := int(Gfx.pick([192, 256, 384, 512, 512]))
-	var k := "%s_%d" % [e[0], lado]
+	var k := "%s_%d_%s" % [e[0], lado, (e[4] as Color).to_html(false)]
 	if not _folha.has(k):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/planta_foto.gdshader")
 		for q: Array in [["cor", "", lado], ["nor", "_n", lado / 2]]:
+			var kt := "%s%s_%d" % [e[0], q[1], lado]
+			if _atlas.has(kt):
+				m.set_shader_parameter(str(q[0]), _atlas[kt])
+				continue
 			var img := (load("res://assets/plantas/%s%s.webp" % [e[0], q[1]]) as Texture2D).get_image()
 			if img.is_compressed():
 				img.decompress()
 			if img.get_width() > int(q[2]) * 8:
 				img.resize(int(q[2]) * 8, int(q[2]) * 2, Image.INTERPOLATE_BILINEAR)
 			img.generate_mipmaps()
-			m.set_shader_parameter(str(q[0]), ImageTexture.create_from_image(img))
+			_atlas[kt] = ImageTexture.create_from_image(img)
+			m.set_shader_parameter(str(q[0]), _atlas[kt])
 		m.set_shader_parameter("quadro", float(e[2]))
 		m.set_shader_parameter("alt", float(e[1]))
 		m.set_shader_parameter("lado", float(lado))
 		var c: Color = e[4]
-		m.set_shader_parameter("tinta", Vector3(c.r * 0.92, c.g, c.b) * 0.96)
+		m.set_shader_parameter("tinta", Vector3(c.r, c.g, c.b) * 0.62)
 		_folha[k] = m
 	(_folha[k] as ShaderMaterial).set_shader_parameter("sol_dir", Stage.sol_dir)
 	return _folha[k]

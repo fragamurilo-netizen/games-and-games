@@ -33,6 +33,7 @@ var _m := 1                         # classe de material em uso
 var _ax := 0                        # direção do veio (0 qualquer, 1 x, 2 y, 3 z da malha)
 var _e := 0.0                       # 1 nos vértices de quina (desgaste)
 
+static var fora := 0.0              # 1 em cena ao ar livre (Stage.sky)
 static var _mat: ShaderMaterial
 static var _glass: ShaderMaterial
 static var _tex: Dictionary = {}
@@ -94,12 +95,14 @@ static func mats() -> Texture2DArray:
 static func material(tint := Color.WHITE) -> ShaderMaterial:
 	if tint == Color.WHITE and _mat != null:
 		_mat.set_shader_parameter("q", Stage.quality)
+		_mat.set_shader_parameter("fora", fora)
 		return _mat
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/prop.gdshader")
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("mats", mats())
 	m.set_shader_parameter("q", Stage.quality)
+	m.set_shader_parameter("fora", fora)
 	if tint == Color.WHITE:
 		_mat = m
 	return m

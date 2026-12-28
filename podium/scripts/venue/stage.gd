@@ -97,6 +97,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		verao(false)
 	_ceu = null
 	_paisagem = false
+	Build.fora = 0.0 if kind in ["interno", "estudio"] else 1.0
+	Build.material()
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	we.environment = e
