@@ -156,7 +156,7 @@ func _hall(w: GameWorld, c: VBoxContainer) -> void:
 				c.add_child(UIKit.menu_row("user", h.name, caption, ArchiveRoutes.named.bind(h.name, caption)))
 				continue
 			var fid := f.id
-			c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), caption, UIColors.GOLD, Matchmaker.division_short(String(h["div"]))))
+			c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), caption, UIColors.GOLD, Matchmaker.division_short(String(h["div"])), LegendArt.badge(w, f)))
 	_hall_watch(w, c)
 
 

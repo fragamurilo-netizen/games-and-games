@@ -389,6 +389,9 @@ void fragment() {
 		float taper = smoothstep(0.18, 0.235, abs(dx)) * smoothstep(0.22, 0.412, uv.y);
 		scalp = mix(detail.a, growth, dense) * fuzz.x * (1.0 - 0.52 * taper);
 		vec3 stubbly = mix(field * 0.62, hair * mix(1.0, 0.70, dense), mix(0.55, 0.94, dense));
+		// Fio escuro rente esfria a pele por baixo. Só escurecer deixava o raspado cor de ferrugem.
+		float dark_hair = 1.0 - smoothstep(0.10, 0.30, luma(hair));
+		stubbly = mix(stubbly, vec3(luma(stubbly)) * vec3(1.05, 1.0, 0.97), 0.72 * dark_hair);
 		stubbly *= 0.52 + 0.66 * luma(c) / max(0.05, luma(field));
 		stubbly += vec3(0.040, 0.041, 0.043) * max(0.0, 0.24 - grainy);
 		c = mix(c, stubbly, clamp(scalp * (1.0 + grainy), 0.0, 0.98));

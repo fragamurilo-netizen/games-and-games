@@ -109,10 +109,8 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	var focus: Dictionary = (FOCUS.get(String(f.training.get("focus", "equilibrado")), FOCUS["equilibrado"]) as Dictionary)["w"]
 	# 3.65: quem está longe do teto não dispara mais. O caminho dos 20 aos 29 leva os nove anos.
 	# Os últimos pontos até o teto mantêm o passo antigo: sem isso a elite envelhecia sem reposição.
-	# 4.19: um pouco mais rápido. O top 5 perdia 3,1 a 3,2 pontos em dez anos (`decade_gate`), e mais talento
-	# na safra não resolvia: quem tinha teto alto passava do auge antes de chegar nele.
 	var left := f.potential - f.level()
-	var gap := clampf(maxf(left / 14.0, minf(left / 5.0, 0.55)), 0.0, 1.5)
+	var gap := clampf(maxf(left / 14.0, minf(left / 8.0, 0.4)), 0.0, 1.5)
 	var base: float = 0.13 * growth_k(age) * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
 	# O ritmo de aprendizado varia com a experiência no cage. Evita disparar
 	# a nota de um novato sem competir ou após um longo afastamento.
@@ -232,7 +230,9 @@ static func _age(w: GameWorld, f: Fighter, age: int) -> void:
 		return
 	# O declínio físico é mais sensível ao desgaste do que a técnica.
 	var mileage := clampf((f.fights() - 24.0) / 32.0, 0.0, 1.0)
-	var wear := 0.9 + mileage * 0.3 + mini(2, Health.recent_kos(w, f)) * 0.12 + mini(5, f.ko_log.size()) * 0.04
+	# 4.20: a base era 0,9. O top 5 perdia 3,1 a 3,2 pontos em dez anos (`decade_gate`): os campeões caíam mais
+	# depressa do que a safra nova chegava lá.
+	var wear := 0.74 + mileage * 0.3 + mini(2, Health.recent_kos(w, f)) * 0.12 + mini(5, f.ko_log.size()) * 0.04
 	# Depois dos 35 a queda acelera: é quando o retrospecto de verdade despenca.
 	if age >= 35:
 		wear *= 1.25 + mini(5, age - 35) * 0.07

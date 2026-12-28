@@ -856,6 +856,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Health.notify_free(w)
 	MarketWatch.notify_changes(w, watched)
 	CompetitionWatch.week(w)
+	OrgWatch.week(w)
 	t = _lap("decisões", t)
 	Inbox.scan(w)
 	t = _lap("caixa de entrada", t)

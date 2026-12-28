@@ -1921,7 +1921,8 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 		grip *= float(pose.get("sole_load", 1.0))
 		pw.nl *= grip
 		pw.fl *= grip
-		drop = minf(drop, 1.1 * Uh) * grip
+		# Acima de 0,86 a bacia sentava no calcanhar no cruzado: a ponta do pé de trás absorve o resto.
+		drop = minf(drop, 0.86 * Uh) * grip
 		if drop > 0.0:
 			for k: String in j:
 				if j[k] is Vector2:

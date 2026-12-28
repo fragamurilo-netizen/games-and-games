@@ -25,6 +25,7 @@ const SCREENS := {
 	"gym": "res://scripts/ui/screens/gym_screen.gd",
 	"fighter": "res://scripts/ui/screens/fighter_screen.gd",
 	"fighter_stats": "res://scripts/ui/screens/fighter_stats_screen.gd",
+	"elencos": "res://scripts/ui/screens/org_rosters_screen.gd",
 	"real_catalog": "res://scripts/ui/screens/real_catalog_screen.gd",
 	"world_editor": "res://scripts/ui/screens/world_editor_screen.gd",
 	"records": "res://scripts/ui/screens/records_screen.gd",
@@ -806,6 +807,18 @@ func info(title: String, body: String) -> void:
 # ---------------------------------------------------------------------------
 
 var _toast_live: Control
+var _toast_at := 0
+
+
+## Tocar em qualquer lugar tira o aviso da frente na hora, sem gastar o toque.
+func _input(event: InputEvent) -> void:
+	var press: bool = (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed
+	if press and is_instance_valid(_toast_live) and Time.get_ticks_msec() - _toast_at > 120:
+		var p := _toast_live
+		_toast_live = null
+		var tw := p.create_tween()
+		tw.tween_property(p, "modulate:a", 0.0, 0.08)
+		tw.tween_callback(p.queue_free)
 
 
 ## Aviso curto no alto da tela. Um de cada vez: o novo toma o lugar do anterior.
@@ -823,6 +836,7 @@ func toast(text: String, color: Color = UIColors.TEXT) -> void:
 	var bad := color == UIColors.RED
 	var p := PanelContainer.new()
 	_toast_live = p
+	_toast_at = Time.get_ticks_msec()
 	p.theme_type_variation = "Toast"
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# A mesma faixa grafite nos dois modos: a régua da esquerda diz se foi bom, ruim ou só aviso.
@@ -858,7 +872,8 @@ func toast(text: String, color: Color = UIColors.TEXT) -> void:
 			p.resized.connect(func(): p.pivot_offset = Vector2(0, p.size.y))
 		p.scale = Vector2(1.0, 0.6)
 		p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(clampf(1.3 + text.length() * 0.022, 1.6, 3.2))
+	# Recusa de luta vem em série quando se tenta fechar um card: o aviso passa rápido.
+	tw.tween_interval(clampf(0.7 + text.length() * 0.013, 0.9, 1.9))
 	tw.tween_property(p, "modulate:a", 0.0, 0.2)
 	tw.tween_callback(p.queue_free)
 
@@ -906,6 +921,7 @@ func banner(title: String, lines: Array = []) -> void:
 		_toast_live.queue_free()
 	var p := PanelContainer.new()
 	_toast_live = p
+	_toast_at = Time.get_ticks_msec()
 	p.theme_type_variation = "Toast"
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := UIKit.vbox(0)
