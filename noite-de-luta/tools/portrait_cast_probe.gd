@@ -65,18 +65,27 @@ func _compare_index() -> void:
 			check((d <= reject) == (expected <= reject), "Corte no empate")
 
 
+static func _kinship(i: int, kin: Dictionary) -> float:
+	var near := 0.0
+	for g: String in kin:
+		near = maxf(near, float(kin[g]) * float(Studio.Bank.people[i].origem.get(g, 0.0)))
+	return near
+
+
 ## Referência do sorteio anterior ao reaproveitamento dos custos fixos.
 static func _previous_pick(ids: Array, goal: float, kin: Dictionary, rng: RandomNumberGenerator, luck: float, avoid := -1) -> int:
 	var first := int(ids[0])
 	var best := INF
+	var closest := 0.05
+	for i: int in ids:
+		closest = maxf(closest, _kinship(i, kin))
 	for i: int in ids:
 		var who: Dictionary = Studio.Bank.people[i]
 		var score := rng.randf() * luck
-		score += absf(Studio._luma(Studio.tone_of(i)) - goal) * 15.0
-		var near := 0.0
-		for g: String in kin:
-			near = maxf(near, float(kin[g]) * float(who.origem.get(g, 0.0)))
-		score += 4.6 * (1.0 - near)
+		score += absf(Studio._luma(Studio.tone_of(i)) - goal) * 11.0
+		# 4.20: a origem conta mais e é medida contra o rosto mais parecido do banco.
+		var near := _kinship(i, kin) / closest
+		score += 7.0 * (1.0 - near) + 5.0 * (1.0 - smoothstep(0.20, 0.45, near))
 		score += maxf(0.0, float(who.idade) - 41.0) * 0.16
 		if i == avoid:
 			score += 2.0

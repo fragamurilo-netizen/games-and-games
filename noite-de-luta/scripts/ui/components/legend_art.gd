@@ -8,6 +8,8 @@ const GOLD := Color("#E9BE63")
 const LIGHT := Color("#FFF0C2")
 const DEEP := Color("#8A5A17")
 const DARK := Color("#17110A")
+const REFERENCE := 32
+const BIGGEST := 300
 
 enum Kind { SCENE, PLATE, BADGE }
 
@@ -52,11 +54,11 @@ func _font() -> Font:
 	return get_theme_font(&"font", &"Section")
 
 
+## Maior letra que cabe na largura. Mede uma vez só, num corpo de referência: experimentar tamanho por
+## tamanho guardava as letras de cada um na memória da fonte, e a ficha de uma lenda gastava gigabytes.
 func _fitted(text: String, wide: float, top: int) -> int:
-	var px := top
-	while px > 9 and _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide:
-		px -= 1
-	return px
+	var one := _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, REFERENCE).x / REFERENCE
+	return clampi(mini(top, floori(wide / maxf(0.01, one))), 9, BIGGEST)
 
 
 func _scene() -> void:

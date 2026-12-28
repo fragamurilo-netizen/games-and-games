@@ -1,6 +1,6 @@
 # CagePulse MMA 4.20.0 — Elencos das ligas, aviso do assistente e arte de lenda
 
-Versão 4.20.0, código 279. Base `170db14c` (4.19.0).
+Versão 4.20.0, código 280. Base `170db14c` (4.19.0).
 
 ## Pedidos do dono e o que entrou
 
@@ -18,6 +18,10 @@ Versão 4.20.0, código 279. Base `170db14c` (4.19.0).
 - **Soco no corpo:** o joelho cede 5,6 cm (eram 2,2). `tranco` passa.
 - **Costela antes da bacia:** a onda do golpe no corpo corre na ordem certa. `resposta-impacto` passa.
 - **Jab:** chega com o cotovelo em 130 graus. `distancia-soco` passa.
+
+## Memória
+
+A ficha de uma lenda gastava mais de 7 GB: `LegendArt._fitted` experimentava a letra tamanho por tamanho e a fonte guardava todos. Agora mede uma vez (`REFERENCE`). O pico da prova `elencos_runner` ficou em 1,7 GB com o jogo inteiro no Linux. **O APK de código 279 tem esse defeito. Use o 280.**
 
 ## Em aberto
 
