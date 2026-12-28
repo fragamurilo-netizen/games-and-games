@@ -6,12 +6,18 @@ extends RefCounted
 const NOMES := {"liso": "Clarão", "claro": "Fundo claro", "raios": "Raios", "listras": "Listras", "formas": "Papel recortado", "espiral": "Espiral", "leque": "Leques déco", "xadrez": "Piso xadrez", "papel": "Papel antigo", "mapa": "Mapa de viagem", "flores": "Florido",
 	"cidade": "Cidade à noite", "rua": "Rua sem saída", "morro": "Morro colorido", "chuva": "Chuva e luzes", "janela": "Luz da persiana", "palco": "Palco", "arena": "Estádio", "grade": "Grade néon", "nave": "Corredor da nave",
 	"montanhas": "Montanhas", "mar": "Mar aberto", "praia": "Praia", "floresta": "Floresta", "deserto": "Deserto", "sertao": "Sertão", "neve": "Neve", "campo": "Campo", "estrada": "Estrada", "castelo": "Castelo", "templo": "Telhados do Oriente",
-	"casa": "Casa na colina", "espaco": "Espaço", "fogo": "Brasas", "trincheira": "Fumaça e arame"}
+	"casa": "Casa na colina", "espaco": "Espaço", "fogo": "Brasas", "trincheira": "Fumaça e arame",
+	"lugar_corredor": "Corredor de hotel", "lugar_hospital": "Hospital", "lugar_sala": "Sala de estar", "lugar_escritorio": "Escritório", "lugar_quarto": "Quarto", "lugar_delegacia": "Delegacia", "lugar_galpao": "Galpão", "lugar_salao": "Salão de baile",
+	"lugar_restaurante": "Restaurante", "lugar_cafe": "Café", "lugar_bar": "Bar", "lugar_cozinha": "Cozinha", "lugar_laboratorio": "Laboratório", "lugar_mercado": "Mercado", "lugar_porao": "Porão", "lugar_tribunal": "Tribunal", "lugar_parlamento": "Parlamento",
+	"lugar_estacao": "Estação", "lugar_aeroporto": "Aeroporto", "lugar_camarim": "Camarim", "lugar_banheiro": "Banheiro", "lugar_cofre": "Cofre", "lugar_igreja": "Igreja", "lugar_telhado": "Telhado"}
 
 
 static func desenha(s: Svg, nome: String, c: Array, semente: int, h := 1.9) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = semente
+	if nome.begins_with("lugar_"):
+		_lugar(s, nome.trim_prefix("lugar_"), c, semente)
+		return
 	match nome:
 		"claro":
 			_ceu(s, c[2].lightened(0.25), c[2].darkened(0.06))
@@ -50,6 +56,17 @@ static func desenha(s: Svg, nome: String, c: Array, semente: int, h := 1.9) -> v
 		"fogo": _fogo(s, c, r)
 		"trincheira": _trincheira(s, c, r, h)
 		_: _liso(s, c)
+
+
+## Um dos lugares dos filmes, esticado para a folha em pé: a cena fica embaixo e a parede sobe até o alto.
+static func _lugar(s: Svg, nome: String, c: Array, semente: int) -> void:
+	var noite := semente % 3 != 0
+	s.pinta(Svg.ret(0, 0, 2, 3), c[0])
+	s.abre('transform="translate(%s) scale(1.72)"' % Svg.pt(Vector2(-0.72, -1.02)))
+	Cenarios.desenha(s, nome, c, semente, noite)
+	s.fecha()
+	s.forma(Svg.ret(0, 0, 2, 1.1), s.linear(Vector2.ZERO, Vector2(0, 1.1), [[0.0, c[0].darkened(0.25)], [0.42, c[0].darkened(0.1)], [1.0, Color(c[0], 0.0)]]))
+	s.forma(Svg.ret(0, 2.3, 2, 0.7), s.linear(Vector2(0, 2.3), Vector2(0, 3), [[0.0, Color(c[0], 0.0)], [1.0, Color(c[0].darkened(0.3), 0.9)]]))
 
 
 static func _ceu(s: Svg, a: Color, b: Color, h := 3.0, m = null) -> void:

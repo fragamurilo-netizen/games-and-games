@@ -31,7 +31,7 @@ func rodar(args: Dictionary) -> int:
 	var t := Time.get_ticks_msec()
 	for o in String(args.get("o", "rostos")).split(","):
 		var im: Image = call(o, args)
-		im.save_png(SAIDA + "/%s.png" % o)
+		im.save_png(SAIDA + "/%s.png" % args.get("nome", o))
 		print("%s: %s em %d ms" % [o, im.get_size(), Time.get_ticks_msec() - t])
 	return 0
 
@@ -204,6 +204,18 @@ func capas(args: Dictionary) -> Image:
 		d.nomes = ["Ana Prado", "Tomás Leal", "Rui Fontes"].slice(0, i % 4)
 		if d.nomes: d.fama = 60.0
 		ps.append([d, Cartaz.leva(d, rng.randi(), 1, {"comp": args.get("comp", ""), "olho": 2})[0].e, null, null])
+		if args.has("varia"):   # percorre uma tabela inteira: --varia=tecnica, fundo, motivo, pal, comp, moldura...
+			var tab: Dictionary = {"tecnica": Impressao.NOMES, "fundo": Fundos.NOMES, "motivo": Motivos.NOMES, "pal": Banco.capas.paletas, "comp": Banco.capas.composicoes, "moldura": Banco.capas.molduras, "textura": Banco.capas.texturas, "efeito": Banco.capas.efeitos, "fonte": Banco.capas.fontes}[args.varia]
+			var ks: Array = tab.keys()
+			var k: String = ks[(i + int(args.get("salta", 0))) % ks.size()]
+			var e: Dictionary = ps[-1][1]
+			if args.varia == "comp": e = Cartaz.leva(d, rng.randi(), 1, {"comp": k})[0].e
+			else: e[args.varia] = k
+			if args.varia == "motivo": e.merge({"comp": "motivo", "mt": 1.3, "mx": 1.0, "my": 1.1, "mc": 3, "ty": 0.82}, true)
+			if args.varia == "fundo": e.merge({"comp": "vista", "motivo": ""}, true)
+			if args.has("tecnica"): e.tecnica = args.tecnica
+			ps[-1][1] = e
+			ps[-1].append(k)
 	var id := WorkerThreadPool.add_group_task(func(i):
 		var x: Dictionary = Capa.monta(ps[i][1], w)
 		ps[i][2] = x.img
@@ -212,7 +224,7 @@ func capas(args: Dictionary) -> Image:
 	var tab := {}
 	for x in ps:
 		var a := Cartaz.avaliar(m, x[0], x[1], x[3])
-		x.append(a.nota)
+		x.insert(4, a.nota)
 		for q in a.itens + [["TOTAL", a.nota], ["luz", x[3].vista[0]], ["cor", x[3].vista[1]], ["centro", x[3].vista[2]]]:
 			if not tab.has(q[0]): tab[q[0]] = []
 			tab[q[0]].append(q[1])
@@ -225,7 +237,7 @@ func capas(args: Dictionary) -> Image:
 		c.fill(Color("1a1f2a"))
 		c.blit_rect(x[2], Rect2i(0, 0, w, int(w * 1.5)), Vector2i(3, 0))
 		var t := Svg.new()
-		t.pinta(Letras.caminho("%d  %s %d  %s" % [x[4], x[0].genero, x[0].ano, x[1].comp], "LibreFranklin:wght=700", 0.085, Vector2(0, 0), 0.5), Color.WHITE)
+		t.pinta(Letras.caminho("%d  %s %d  %s" % [x[4], x[0].genero, x[0].ano, x[5] if x.size() > 5 else x[1].comp], "LibreFranklin:wght=700", 0.085, Vector2(0, 0), 0.5), Color.WHITE)
 		c.blend_rect(t.imagem(w, 16, Rect2(-w / 170.0 * 0.5, -0.075, w / 170.0, 0.1)), Rect2i(0, 0, w, 16), Vector2i(3, int(w * 1.5) + 2))
 		return c), int(args.get("colunas", 12)), w + 6, int(w * 1.5) + 20)
 

@@ -1053,6 +1053,211 @@
    "A sombra na parede",
    1,
    "mistura"
+  ],
+  "grade": [
+   "Nove rostos",
+   1,
+   "natural"
+  ],
+  "estilhaco": [
+   "Espelho quebrado",
+   2,
+   "natural"
+  ],
+  "diagonais": [
+   "Cortes na diagonal",
+   2,
+   "natural"
+  ],
+  "colunas": [
+   "Colunas de rostos",
+   3,
+   "natural"
+  ],
+  "fotogramas": [
+   "Pedaço de película",
+   2,
+   "natural"
+  ],
+  "polaroides": [
+   "Fotos instantâneas",
+   2,
+   "natural"
+  ],
+  "bolhas": [
+   "Bolhas",
+   2,
+   "natural"
+  ],
+  "gomos": [
+   "Leque de rostos",
+   3,
+   "natural"
+  ],
+  "dentro": [
+   "Cena dentro do símbolo",
+   1,
+   "natural"
+  ],
+  "inicial": [
+   "Letra gigante",
+   0,
+   "conceito"
+  ],
+  "fila": [
+   "Fila de rostos",
+   3,
+   "natural"
+  ],
+  "diagonal": [
+   "Elenco na diagonal",
+   3,
+   "natural"
+  ],
+  "coroa": [
+   "Coroa de rostos",
+   4,
+   "natural"
+  ],
+  "cerco": [
+   "Quatro cantos",
+   4,
+   "natural"
+  ],
+  "colosso": [
+   "Colosso",
+   1,
+   "natural"
+  ],
+  "miudo": [
+   "Pessoa miúda",
+   1,
+   "longe"
+  ],
+  "reflexo": [
+   "Reflexo na água",
+   1,
+   "longe"
+  ],
+  "metades": [
+   "Duas metades",
+   2,
+   "natural"
+  ],
+  "fatias": [
+   "Rosto em fatias",
+   3,
+   "natural"
+  ],
+  "queda": [
+   "Em queda",
+   1,
+   "longe"
+  ],
+  "costas": [
+   "De costas um para o outro",
+   2,
+   "natural"
+  ],
+  "carrossel": [
+   "Roda de rostos",
+   5,
+   "natural"
+  ],
+  "plateia": [
+   "Vista da plateia",
+   0,
+   "longe"
+  ],
+  "jornal": [
+   "Primeira página",
+   1,
+   "natural"
+  ],
+  "ficha_policial": [
+   "Ficha na delegacia",
+   1,
+   "natural"
+  ],
+  "selo": [
+   "Selo de correio",
+   1,
+   "natural"
+  ],
+  "taro": [
+   "Carta de tarô",
+   1,
+   "natural"
+  ],
+  "fosforo": [
+   "Caixa de fósforos",
+   0,
+   "conceito"
+  ],
+  "hq": [
+   "Capa de gibi",
+   1,
+   "natural"
+  ],
+  "tv": [
+   "Dentro da TV",
+   1,
+   "natural"
+  ],
+  "espia": [
+   "Buraco da fechadura",
+   1,
+   "natural"
+  ],
+  "binoculo": [
+   "Pelo binóculo",
+   2,
+   "natural"
+  ],
+  "vhs": [
+   "Fita de locadora",
+   2,
+   "natural"
+  ],
+  "cordel": [
+   "Folheto de cordel",
+   1,
+   "natural"
+  ],
+  "tipos": [
+   "Cartaz de oficina",
+   0,
+   "conceito"
+  ],
+  "repete": [
+   "Título repetido",
+   0,
+   "conceito"
+  ],
+  "padrao": [
+   "Um diferente no padrão",
+   0,
+   "conceito"
+  ],
+  "cabeca": [
+   "Ideia na cabeça",
+   1,
+   "natural"
+  ],
+  "mascarado": [
+   "Símbolo no lugar dos olhos",
+   1,
+   "natural"
+  ],
+  "alvo": [
+   "No centro do alvo",
+   1,
+   "longe"
+  ],
+  "colagem": [
+   "Colagem de papel",
+   2,
+   "natural"
   ]
  },
  "tratos": {
@@ -1115,7 +1320,21 @@
     "olhos": 1,
     "janela": 1,
     "epico": 5,
-    "frente": 2
+    "frente": 2,
+    "estilhaco": 2,
+    "diagonais": 3,
+    "fila": 2,
+    "diagonal": 3,
+    "coroa": 1,
+    "costas": 2,
+    "vhs": 1,
+    "hq": 1,
+    "colosso": 2,
+    "reflexo": 1,
+    "binoculo": 1,
+    "queda": 2,
+    "metades": 1,
+    "inicial": 1
    }
   },
   "aventura": {
@@ -1148,7 +1367,20 @@
     "motivo": 1,
     "janela": 2,
     "epico": 6,
-    "circulo": 1
+    "circulo": 1,
+    "coroa": 2,
+    "diagonal": 2,
+    "colosso": 2,
+    "reflexo": 2,
+    "binoculo": 3,
+    "selo": 2,
+    "hq": 2,
+    "inicial": 1,
+    "miudo": 2,
+    "dentro": 1,
+    "carrossel": 1,
+    "cordel": 1,
+    "taro": 1
    }
   },
   "comedia": {
@@ -1187,7 +1419,25 @@
     "epico": 1,
     "frente": 3,
     "circulo": 2,
-    "sombra": 1
+    "sombra": 1,
+    "grade": 2,
+    "polaroides": 3,
+    "bolhas": 3,
+    "colunas": 2,
+    "gomos": 2,
+    "carrossel": 2,
+    "cerco": 2,
+    "tv": 2,
+    "hq": 2,
+    "padrao": 2,
+    "selo": 1,
+    "fosforo": 1,
+    "costas": 3,
+    "cabeca": 2,
+    "jornal": 1,
+    "tipos": 1,
+    "binoculo": 1,
+    "vhs": 1
    }
   },
   "drama": {
@@ -1229,7 +1479,25 @@
     "frente": 2,
     "circulo": 2,
     "porta": 1,
-    "sombra": 1
+    "sombra": 1,
+    "polaroides": 2,
+    "reflexo": 2,
+    "miudo": 3,
+    "metades": 1,
+    "inicial": 2,
+    "jornal": 1,
+    "cabeca": 2,
+    "plateia": 1,
+    "fatias": 1,
+    "costas": 1,
+    "fotogramas": 2,
+    "colagem": 2,
+    "tipos": 1,
+    "repete": 1,
+    "selo": 1,
+    "dentro": 1,
+    "cordel": 1,
+    "queda": 1
    }
   },
   "romance": {
@@ -1262,7 +1530,19 @@
     "carta": 1,
     "rasgo": 1,
     "frente": 2,
-    "circulo": 3
+    "circulo": 3,
+    "costas": 2,
+    "polaroides": 3,
+    "reflexo": 2,
+    "dentro": 4,
+    "selo": 2,
+    "bolhas": 1,
+    "miudo": 1,
+    "fotogramas": 1,
+    "inicial": 1,
+    "metades": 1,
+    "taro": 1,
+    "colagem": 1
    }
   },
   "suspense": {
@@ -1301,7 +1581,23 @@
     "frente": 2,
     "circulo": 2,
     "porta": 4,
-    "sombra": 3
+    "sombra": 3,
+    "espia": 4,
+    "estilhaco": 3,
+    "metades": 2,
+    "fatias": 2,
+    "queda": 3,
+    "alvo": 4,
+    "padrao": 3,
+    "repete": 1,
+    "mascarado": 2,
+    "binoculo": 2,
+    "miudo": 2,
+    "jornal": 1,
+    "ficha_policial": 1,
+    "inicial": 1,
+    "fotogramas": 1,
+    "cabeca": 1
    }
   },
   "terror": {
@@ -1333,7 +1629,22 @@
     "olhos": 3,
     "rasgo": 1,
     "porta": 5,
-    "sombra": 4
+    "sombra": 4,
+    "espia": 3,
+    "estilhaco": 2,
+    "dentro": 2,
+    "mascarado": 3,
+    "tv": 2,
+    "padrao": 1,
+    "fatias": 2,
+    "taro": 2,
+    "queda": 1,
+    "vhs": 3,
+    "metades": 1,
+    "reflexo": 2,
+    "cabeca": 1,
+    "colosso": 1,
+    "repete": 1
    }
   },
   "ficcao": {
@@ -1367,7 +1678,21 @@
     "epico": 5,
     "frente": 1,
     "circulo": 2,
-    "porta": 2
+    "porta": 2,
+    "colosso": 3,
+    "miudo": 3,
+    "alvo": 2,
+    "reflexo": 2,
+    "dentro": 1,
+    "diagonal": 1,
+    "tv": 1,
+    "fatias": 2,
+    "inicial": 2,
+    "vhs": 2,
+    "padrao": 1,
+    "hq": 2,
+    "queda": 1,
+    "coroa": 1
    }
   },
   "fantasia": {
@@ -1399,7 +1724,18 @@
     "janela": 1,
     "carta": 1,
     "epico": 6,
-    "porta": 2
+    "porta": 2,
+    "taro": 4,
+    "dentro": 3,
+    "coroa": 2,
+    "colosso": 3,
+    "reflexo": 2,
+    "cabeca": 1,
+    "miudo": 1,
+    "carrossel": 1,
+    "cordel": 1,
+    "inicial": 1,
+    "mascarado": 1
    }
   },
   "musical": {
@@ -1429,7 +1765,19 @@
     "janela": 1,
     "carta": 1,
     "frente": 3,
-    "circulo": 2
+    "circulo": 2,
+    "bolhas": 3,
+    "grade": 2,
+    "gomos": 4,
+    "carrossel": 2,
+    "plateia": 3,
+    "dentro": 2,
+    "repete": 2,
+    "tipos": 2,
+    "colunas": 1,
+    "diagonal": 1,
+    "inicial": 1,
+    "fosforo": 1
    }
   },
   "policial": {
@@ -1464,7 +1812,21 @@
     "epico": 1,
     "frente": 2,
     "porta": 2,
-    "sombra": 4
+    "sombra": 4,
+    "ficha_policial": 4,
+    "jornal": 4,
+    "fotogramas": 2,
+    "colunas": 2,
+    "alvo": 1,
+    "diagonais": 2,
+    "fosforo": 2,
+    "espia": 2,
+    "estilhaco": 1,
+    "polaroides": 2,
+    "binoculo": 1,
+    "repete": 1,
+    "tipos": 1,
+    "fila": 1
    }
   },
   "historico": {
@@ -1496,7 +1858,19 @@
     "motivo": 1,
     "janela": 2,
     "rasgo": 1,
-    "epico": 4
+    "epico": 4,
+    "jornal": 2,
+    "selo": 3,
+    "colosso": 2,
+    "reflexo": 1,
+    "taro": 1,
+    "cordel": 2,
+    "coroa": 2,
+    "tipos": 2,
+    "fila": 1,
+    "inicial": 2,
+    "plateia": 1,
+    "dentro": 1
    }
   }
  },

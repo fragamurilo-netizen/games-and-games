@@ -7,7 +7,7 @@ const AR := {"acao": {"brasas": 4, "feixes": 2, "chuva": 1}, "aventura": {"feixe
 	"policial": {"nevoa": 3, "chuva": 2, "feixes": 1}, "historico": {"po": 2, "feixes": 2, "nevoa": 1}}
 const AR_FUNDO := {"neve": "neve", "fogo": "brasas", "trincheira": "nevoa", "floresta": "nevoa", "flores": "petalas", "palco": "feixes"}
 const LARGAS := ["epico", "porta", "sombra", "circulo", "frente", "carta"]   ## o título ocupa uma faixa: só formatos largos
-const GRUDADAS := ["epico", "frente", "circulo", "solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "tiras", "quadrinhos", "corpo", "linha", "rasgo", "carta"]
+const GRUDADAS := ["epico", "frente", "circulo", "solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "tiras", "quadrinhos", "corpo", "linha", "rasgo", "carta", "grade", "estilhaco", "diagonais", "colunas", "fotogramas", "polaroides", "bolhas", "gomos", "fila", "diagonal", "coroa", "cerco", "metades", "fatias", "costas", "carrossel", "dentro", "tv", "espia", "binoculo", "vhs", "hq", "jornal", "ficha_policial", "selo", "colagem", "colosso"]
 const FINAS := ["PoiretOne", "GreatVibes", "Caveat", "Monoton", "RockSalt", "Michroma", "SpecialElite", "Pacifico", "UnifrakturCookBold", "MetalMania"]
 const DIFICEIS := {"UnifrakturCookBold": 0.76, "RockSalt": 0.8, "Monoton": 0.78, "MetalMania": 0.8, "GreatVibes": 0.76, "Creepster": 0.9, "Caveat": 0.88, "Pacifico": 0.92, "PoiretOne": 0.86, "Limelight": 0.93}
 
@@ -204,6 +204,7 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 		_: e.ty = 0.82
 	if comp in LARGAS and e.fmt in ["pilha", "escada", "vertical", "pequeno"]: e.fmt = "bloco"
 	if e.fmt == "vertical" and comp not in ["meio", "gigante", "motivo", "solo"]: e.fmt = "bloco"
+	_ideia(e, d, r)
 	if comp == "janela" and e.fonte.get_slice(":", 0) in FINAS: e.fonte = _um(r, ["Anton", "LeagueGothic", "AbrilFatface", "Ultra"])
 	_ilumina(e, d, r, ano)
 	# símbolo
@@ -230,12 +231,30 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 	e.nomes = d.nomes.slice(0, 3 if r.randf() < 0.6 else 2)
 	e.fonte2 = _um(r, ["LeagueGothic", "LeagueGothic", "BebasNeue", "LibreFranklin:wght=600"])
 	e.frase = _um(r, C.frases[g]) if r.randf() < (0.7 if not d.real else 0.0) else ""
-	if comp == "carta": e.frase = ""
+	if comp == "carta" or comp in CapaIdeias.SEM_FRASE: e.frase = ""
+	if comp in CapaIdeias.SEM_NOMES: e.nomes = []
 	e.ficha = d.ficha
 	e.estreia = d.estreia
 	e.estudio = d.estudio
 	e.selos = d.selos.duplicate()
 	return e
+
+
+## Arruma título, símbolo e textos das composições de CapaIdeias.
+static func _ideia(e: Dictionary, d: Dictionary, r: RandomNumberGenerator) -> void:
+	if not CapaIdeias.tem(e.comp): return
+	var q: Array = CapaIdeias.TITULO[e.comp]
+	e.ty = q[0]
+	if q[2] == "linha" or e.fmt not in ["bloco", "linha"]: e.fmt = q[2]
+	if e.comp in ["tipos", "repete"]: e.efeito = "liso"
+	if e.comp in CapaIdeias.SEM_FRASE: e.frase = ""
+	if e.comp in CapaIdeias.SEM_NOMES: e.nomes = []
+	if e.comp == "repete" and e.fonte.get_slice(":", 0) in FINAS: e.fonte = _um(r, ["Anton", "BebasNeue", "AbrilFatface"])
+	if e.comp in CapaIdeias.COM_MOTIVO and (e.motivo == "" or (e.comp == "dentro" and e.motivo not in CapaIdeias.SOLIDOS)):
+		var v: Array = motivos_de(d) + Banco.capas.generos[d.genero].motivo
+		if e.comp == "dentro": v = v.filter(func(x): return x in CapaIdeias.SOLIDOS)
+		e.motivo = _um(r, v if v.size() else ["estrela", "coracao", "lua"])
+	elif e.comp not in CapaIdeias.COM_MOTIVO: e.motivo = ""
 
 
 ## Luz do elenco e o que passa na frente da lente, conforme o gênero, a década e o cenário.
@@ -280,9 +299,9 @@ const PARTES := {
 	"letra": ["Letra", ["fonte", "fonte2", "fmt", "efeito", "cor_t"]],
 	"simbolo": ["Símbolo", ["motivo", "mt", "mx", "my", "mc"]],
 	"luz": ["Luz e clima", ["luz", "clima"]],
-	"fim": ["Acabamento", ["textura", "moldura"]],
+	"fim": ["Acabamento", ["tecnica", "textura", "moldura"]],
 	"texto": ["Textos", ["titulo", "nomes", "frase", "ficha", "estreia", "estudio", "selos"]]}
-const ABERTOS := ["silhueta", "vista", "exposicao", "epico", "porta", "circulo"]
+const ABERTOS := ["silhueta", "vista", "exposicao", "epico", "porta", "circulo", "reflexo", "colosso", "plateia", "inicial", "tv", "selo"]
 const FECHADOS := ["liso", "claro", "formas", "listras", "leque", "papel", "mapa", "flores", "janela", "espiral", "raios"]
 
 
@@ -306,6 +325,7 @@ static func _acerta(e: Dictionary, d: Dictionary, r: RandomNumberGenerator, pres
 	if e.comp in LARGAS and e.fmt in ["pilha", "escada", "vertical", "pequeno"]: e.fmt = "bloco"
 	if e.comp in ["letras", "janela"] and e.fmt not in ["bloco", "vertical", "pilha"]: e.fmt = "bloco"
 	if e.comp == "carta" and e.fmt in ["escada", "arco"]: e.fmt = "bloco"
+	_ideia(e, d, r)
 	if e.comp == "janela" and e.fonte.get_slice(":", 0) in FINAS and "letra" not in presas: e.fonte = "Anton"
 	if e.comp in ABERTOS + ["janela"] and e.fundo in FECHADOS and "fundo" not in presas:
 		var v: Array = (fundos_de(d) + C.generos[d.genero].fundo).filter(func(x): return x not in FECHADOS)

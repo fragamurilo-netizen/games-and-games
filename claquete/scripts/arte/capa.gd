@@ -6,7 +6,7 @@ extends RefCounted
 const FOLHA := Rect2(0, 0, 2, 3)
 const CLAROS := ["formas", "papel", "mapa", "flores", "claro"]
 const CHAPADOS := ["serigrafia", "recorte", "duotom", "silhueta"]   ## tratamentos de tinta lisa, sem luz
-const DE_PERTO := ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "epico", "corpo", "linha", "frente", "rasgo"]
+const DE_PERTO := ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "epico", "corpo", "linha", "frente", "rasgo", "fila", "diagonal", "coroa", "cerco", "metades", "fatias", "costas", "carrossel", "dentro", "tv", "espia", "binoculo", "vhs", "mascarado"]
 const DISCO := [Vector2(1.0, 1.12), 0.74]
 const CURTAS := ["o", "a", "os", "as", "e", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas", "ao", "à", "um", "uma", "com", "sem", "por", "para", "que", "the", "of", "and", "in", "to"]
 
@@ -14,7 +14,7 @@ const CURTAS := ["o", "a", "os", "as", "e", "de", "do", "da", "dos", "das", "em"
 static func vazia() -> Dictionary:
 	return {"pal": "noite", "cores": [], "fundo": "liso", "semente": 1, "h": 1.9, "comp": "solo", "trato": "cinema", "pers": [], "zoom": 1.0, "dx": 0.0, "dy": 0.0, "lado": 1.0,
 		"motivo": "", "mt": 0.5, "mx": 1.0, "my": 1.0, "mc": 3, "titulo": "", "fonte": "LeagueGothic", "fmt": "bloco", "efeito": "liso", "cor_t": -1, "tam": 1.0, "ty": 0.8, "giro": 0.0,
-		"fonte2": "LeagueGothic", "nomes": [], "frase": "", "ficha": [], "estreia": "", "estudio": "", "selos": [], "textura": "nenhuma", "moldura": "nenhuma", "veu": -1.0, "luz": "nenhuma", "clima": ""}
+		"fonte2": "LeagueGothic", "nomes": [], "frase": "", "ficha": [], "estreia": "", "estudio": "", "selos": [], "textura": "nenhuma", "moldura": "nenhuma", "veu": -1.0, "luz": "nenhuma", "clima": "", "tecnica": ""}
 
 
 static func cores(e: Dictionary) -> Array:
@@ -143,7 +143,7 @@ static func lugares(comp: String, n: int, h: float) -> Array:
 		"sombra": return [[0, 0.72, 2.1 - 14.6 * 0.066, 0.066, 14, true]]
 		"exposicao": return [[0, 1.0, 1.05, 0.56, 32, false]]
 		"silhueta": return [[0, 1.0, h + 0.12 - 14.6 * 0.058, 0.058, 0, true]]
-	return []
+	return CapaIdeias.lugares(comp, n, h)
 
 
 static func _gente(e: Dictionary) -> Array:
@@ -233,8 +233,10 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	var rostos := []
 	var quem := []
 	var s := Svg.new()
-	var paineis: bool = e.comp in ["tiras", "quadrinhos", "olhos"]
-	if paineis:
+	var ideia: bool = CapaIdeias.tem(e.comp)
+	var paineis: bool = e.comp in ["tiras", "quadrinhos", "olhos"] or e.comp in CapaIdeias.PAINEIS
+	if ideia and paineis: rostos = CapaIdeias.paineis(s, e, c)
+	elif paineis:
 		s.pinta(Svg.ret(0, 0, 2, 3), c[0])
 		if e.comp == "olhos":
 			s.pinta(Svg.ret(0, 0, 2, 3), c[0].darkened(0.35))
@@ -246,7 +248,8 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	var im := s.imagem(w, h, FOLHA, false)
 	im.convert(Image.FORMAT_RGBA8)
 	var tudo := Rect2i(0, 0, w, h)
-	var ms: bool = e.motivo != "" and not paineis
+	var ms: bool = e.motivo != "" and not paineis and e.comp not in CapaIdeias.COM_MOTIVO
+	if ideia and not paineis: CapaIdeias.fundo(im, e, c, w, h)
 	if ms and e.comp != "motivo" and e.comp != "exposicao": _motivo(im, e, c, w, h)
 	var luz: String = e.get("luz", "nenhuma")
 	if e.trato in CHAPADOS: luz = "nenhuma"
@@ -306,10 +309,14 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	if e.trato == "pintura": Luz.pintura(im, rostos)
 	if luz != "nenhuma" and e.comp not in ["janela", "rasgo", "carta"]:
 		Luz.fulgor(im, 0.66, 0.42)
-		Luz.vinheta(im, c[0].darkened(0.4), 0.55 if e.fundo not in CLAROS else 0.16)
+		Luz.vinheta(im, c[0].darkened(0.4), 0.55 if e.fundo not in CLAROS and e.comp not in CapaIdeias.LISAS else 0.12)
+	if ideia: CapaIdeias.depois(im, e, c, t, w, h)
+	var tec: String = e.get("tecnica", "")
+	if tec not in Impressao.TUDO: Impressao.aplica(im, tec, c, e.semente)
 	if e.comp == "rasgo": _rasgo(im, c, minf(t.caixa.position.y - 0.13, 2.3), e.semente, w, h)
 	elif e.comp == "carta": _tarja(im, t.caixa, c, w, h)
 	_letreiro(im, e, c, t, w, h, r, info, cena, 0 if e.comp != "frente" else 2)
+	if tec in Impressao.TUDO: Impressao.aplica(im, tec, c, e.semente)
 	_acaba(im, e, c, w, h, r)
 	info.vista = _vista(im)
 	info.img = im
@@ -603,6 +610,7 @@ static func _titulo(e: Dictionary) -> Dictionary:
 	var chao := 2.9 - (0.15 if e.estreia != "" else 0.0) - (0.24 if e.ficha.size() > 0 else 0.0) - (0.06 if e.moldura in ["branca", "deco", "pelicula"] else 0.0)
 	var maximo := (chao - teto) * (0.42 if e.comp not in ["letras", "vista", "silhueta", "motivo"] else (0.72 if e.comp == "letras" else 0.5))
 	if e.comp in ["tiras", "quadrinhos"]: maximo = 0.56
+	elif CapaIdeias.tem(e.comp): maximo = CapaIdeias.TITULO[e.comp][1]
 	elif e.comp == "janela": maximo = (chao - teto) * 0.84
 	elif e.comp == "rasgo": maximo = 0.62
 	elif e.comp == "carta": maximo = 0.5
@@ -670,6 +678,10 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 	var tudo := Rect2i(0, 0, w, h)
 	var area := _dentro(t.caixa)
 	var claro: bool = (e.fundo in CLAROS and e.comp not in ["tiras", "quadrinhos", "olhos", "janela", "carta", "sombra", "porta", "circulo"]) or e.comp in ["exposicao", "rasgo"] or (e.comp == "circulo" and brilho(im.get_pixel(int(w * 0.04), h / 2)) > 0.3) or (cena != null and brilho(im.get_pixel(0, 0)) > 0.3)
+	var ideia: bool = CapaIdeias.tem(e.comp)
+	if ideia:
+		var a0 := _amostra(im, area)
+		claro = a0[a0.size() / 2] > 0.3
 	var ops := [c[3], c[2], c[0], Color.WHITE] if not claro else [c[3], c[0], c[2], Color.BLACK]
 	var antes := _amostra(im, area)
 	var cor: Color = c[clampi(e.cor_t, 0, 3)] if e.cor_t >= 0 and e.cor_t < 4 else (Color.WHITE if e.cor_t == 4 else _cor(antes, ops, 3.0))
@@ -679,6 +691,7 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 		var gente_embaixo: bool = e.comp in ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "exposicao", "epico"]
 		veu = 0.96 if gente_embaixo else (0.0 if _le(cor, antes) > 3.4 else 0.75)
 		if e.comp == "epico": veu = 0.62
+		if ideia: veu = 0.9 if e.comp in CapaIdeias.COM_VEU else 0.0
 		if e.efeito in ["faixa"] or e.fmt == "caixa": veu *= 0.7 if gente_embaixo else 0.0
 	if veu > 0.0 and parte != 2:
 		var vs := Svg.new()
@@ -713,7 +726,7 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 		return
 	var am := _amostra(im, area)
 	if e.cor_t < 0: cor = _cor(am, ops, 3.6)
-	if e.veu < 0.0 and e.efeito not in ["contorno", "faixa"] and e.fmt != "caixa" and _some(cor, am) > 0.05:
+	if e.comp != "tipos" and e.veu < 0.0 and e.efeito not in ["contorno", "faixa"] and e.fmt != "caixa" and _some(cor, am) > 0.05:
 		var o: Color = c[0].darkened(0.3) if brilho(cor) > 0.25 else c[2].lightened(0.2)
 		_mancha(im, area.get_center(), area.size * 0.95, Color(o, 0.9), w, h)
 		am = _amostra(im, area)
@@ -723,7 +736,7 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 	var s := Svg.new()
 	s.abre(t.tr)
 	if cena: for x in t.d: s.pinta(x, Color.WHITE)
-	else: _efeito(s, e, c, t, cor, brilho(cor) > 0.3)
+	elif e.comp != "tipos": _efeito(s, e, c, t, cor, brilho(cor) > 0.3)
 	s.fecha()
 	var ti := s.imagem(w, h, FOLHA, false)
 	if cena: # recorta a paisagem pelo desenho das letras
@@ -834,7 +847,7 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 		var yf := tit.position.y - 0.07 if e.ty > 0.5 and e.fmt != "vertical" else 2.46
 		if e.ty < 0.4 and e.fmt != "vertical" and e.comp in ["silhueta", "vista", "motivo"]: yf = tit.end.y + 0.13
 		if e.efeito in ["faixa", "contorno", "neon"] or e.fmt == "caixa": yf -= 0.06
-		if e.comp in ["epico", "porta", "sombra", "circulo"] and e.ty > 0.5: yf = tit.end.y + 0.1   # em cima do título está a cena
+		if (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp)) and e.ty > 0.5: yf = tit.end.y + 0.1   # em cima do título está a cena
 		elif e.fmt == "arco" and e.ty > 0.5: yf -= 0.05 + tit.size.y * 0.12
 		var cf := _cor(_amostra(im, Rect2(0.2, yf - 0.07, 1.6, 0.09)), ops, 3.5)
 		_cabe(s, e.frase, "LibreFranklin:wght=500", 0.062, Vector2(1, yf), 1.6, cf, 0.02)
@@ -853,7 +866,7 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 			base -= 0.13
 		if e.ficha.size() > 0:
 			var espaco: float = base - (tit.end.y if e.ty > 0.5 and e.fmt != "vertical" else 2.4) - 0.04
-			if e.frase != "" and e.comp in ["epico", "porta", "sombra", "circulo"]: espaco -= 0.1
+			if e.frase != "" and (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp)): espaco -= 0.1
 			_ficha(s, e.ficha, base, minf(espaco, 0.27), _cor(_amostra(im, Rect2(0.2, base - 0.18, 1.6, 0.18)), ops, 3.5))
 
 
