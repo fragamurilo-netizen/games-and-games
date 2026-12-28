@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Coleta o cinema e a TV do mundo na Wikidata: gente, filmes, séries e prêmios. Só fatos, sem regra de jogo.
+
+Cada consulta fica em build/cache; interromper e rodar de novo continua de onde parou. As etapas gravam em
+build/coleta. O montar.py junta tudo em data/mundo.
+
+  python3 tools/pipeline/coletar_mundo.py [etapa ...]     etapas: gente filmes series premios (padrão: todas)
+"""
+import json, sys, time
+from collections import defaultdict
+from rede import RAIZ, Recusado, em_lotes, sparql
+
+SAIDA = RAIZ / "build" / "coleta"
+# Quantos atores por país (cidadania). O que não está aqui usa PADRAO. A soma global ainda pega todo nome muito conhecido.
+COTAS = {"Q30": 2600, "Q145": 800, "Q668": 700, "Q155": 700, "Q884": 700, "Q17": 650, "Q142": 600, "Q38": 450, "Q183": 420, "Q29": 400,
+         "Q148": 420, "Q8646": 160, "Q865": 160, "Q96": 300, "Q414": 280, "Q16": 420, "Q408": 300, "Q159": 320, "Q15180": 300, "Q36": 220,
+         "Q43": 260, "Q34": 200, "Q35": 170, "Q20": 130, "Q33": 110, "Q55": 130, "Q31": 130, "Q27": 150, "Q45": 170, "Q79": 160, "Q794": 170,
+         "Q801": 150, "Q1033": 150, "Q258": 130, "Q739": 130, "Q298": 120, "Q717": 90, "Q241": 70, "Q419": 70, "Q77": 70, "Q869": 140,
+         "Q928": 160, "Q252": 160, "Q833": 70, "Q881": 70, "Q843": 130, "Q902": 90, "Q854": 60, "Q41": 120, "Q213": 120, "Q33946": 90,
+         "Q28": 110, "Q218": 110, "Q403": 90, "Q36704": 90, "Q224": 70, "Q212": 120, "Q40": 120, "Q39": 90, "Q664": 100, "Q189": 60}
+PADRAO = 45
+EXTRA = ["Q34266", "Q7318", "Q41304", "Q43287", "Q16957", "Q713750", "Q12560", "Q129286", "Q174193", "Q161885", "Q28513", "Q188712", "Q13426199", "Q83286", "Q37024"]
+ATUACAO = "wd:Q10800557 wd:Q33999 wd:Q10798782"
+EQUIPE = {"diretor": ("Q2526255", "P57", 1900, 14, 30), "roteirista": ("Q28389", "P58", 1100, 14, 14), "compositor": ("Q1415090", "P86", 700, 9, 10),
+          "fotografia": ("Q222344", "P344", 550, 7, 8), "montagem": ("Q7042855", "P1040", 350, 5, 6)}
+
+
+def gravar(nome, d):
+    SAIDA.mkdir(parents=True, exist_ok=True)
+    (SAIDA / f"{nome}.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"== {nome}: {len(d)}", flush=True)
+
+
+def ler(nome):
+    return json.loads((SAIDA / f"{nome}.json").read_text(encoding="utf-8"))
+
+
+def paises():
+    r = sparql("""SELECT ?c ?iso (SAMPLE(?a) AS ?pt) (SAMPLE(?b) AS ?en) WHERE { ?c wdt:P297 ?iso.
+      OPTIONAL { ?c rdfs:label ?a FILTER(LANG(?a)="pt-br") } OPTIONAL { ?c rdfs:label ?b FILTER(LANG(?b)="pt") } } GROUP BY ?c ?iso""")
+    return {l["c"]: {"iso": l["iso"], "nome": l.get("pt") or l.get("en", "")} for l in r}
+
+
+def rotulos(ids, nome="rótulos"):
+    fora = {}
+    for l in em_lotes(sorted(ids), """SELECT ?p ?br ?pt ?en ?mul WHERE { VALUES ?p { $IDS } OPTIONAL { ?p rdfs:label ?br FILTER(LANG(?br)="pt-br") }
+      OPTIONAL { ?p rdfs:label ?pt FILTER(LANG(?pt)="pt") } OPTIONAL { ?p rdfs:label ?en FILTER(LANG(?en)="en") } OPTIONAL { ?p rdfs:label ?mul FILTER(LANG(?mul)="mul") } }""", 350, nome):
+        fora[l["p"]] = [l.get("br") or l.get("pt") or l.get("en") or l.get("mul") or "", l.get("en") or l.get("mul") or ""]
+    return fora
+
+
+def candidatos_pais(c, oficios, cota, minimo):
+    """Os mais conhecidos de um país. País com muita gente estoura o tempo, então o corte de fama sobe aos poucos."""
+    for corte in sorted({minimo, 12, 20, 30, 45}):
+        if corte < minimo:
+            continue
+        try:
+            return sparql(f"""SELECT ?p (MAX(?n) AS ?m) WHERE {{ VALUES ?o {{ {oficios} }} ?p wdt:P27 wd:{c}; wdt:P106 ?o; wikibase:sitelinks ?n.
+              FILTER(?n >= {corte}) }} GROUP BY ?p ORDER BY DESC(?m) LIMIT {cota}""")
+        except Recusado:
+            continue
+    print("  sem resposta para", c)
+    return []
+
+
+def etapa_gente():
+    ps = paises()
+    lista = sorted(set(ps) | set(EXTRA) | set(COTAS))
+    papel, fama = defaultdict(set), {}
+    for i, c in enumerate(lista):
+        for l in candidatos_pais(c, ATUACAO, COTAS.get(c, PADRAO), 5):
+            papel[l["p"]].add("ator")
+            fama[l["p"]] = int(l["m"])
+        if i % 25 == 0:
+            print(f"  países {i}/{len(lista)}: {len(papel)} pessoas", flush=True)
+    for ini in list(range(1860, 1930, 10)) + list(range(1930, 2009, 4)):  # nomes muito conhecidos, de qualquer lugar
+        fim = ini + (10 if ini < 1930 else 4)
+        for l in sparql(f"""SELECT DISTINCT ?p ?n WHERE {{ VALUES ?o {{ {ATUACAO} }} ?p wdt:P106 ?o; wikibase:sitelinks ?n; wdt:P569 ?d.
+          FILTER(?n >= 27) FILTER(?d >= "{ini}-01-01T00:00:00Z"^^xsd:dateTime && ?d < "{fim}-01-01T00:00:00Z"^^xsd:dateTime) }}"""):
+            papel[l["p"]].add("ator")
+            fama[l["p"]] = int(l["n"])
+    print("  atores candidatos:", len(papel), flush=True)
+    for nome, (oc, _, total, minimo, quota) in EQUIPE.items():
+        antes = sum(nome in v for v in papel.values())
+        for l in sparql(f"SELECT ?p ?n WHERE {{ ?p wdt:P106 wd:{oc}; wikibase:sitelinks ?n. FILTER(?n >= {minimo}) }} ORDER BY DESC(?n) LIMIT {total}"):
+            papel[l["p"]].add(nome)
+            fama[l["p"]] = int(l["n"])
+        for c in lista:
+            try:
+                for l in sparql(f"SELECT ?p ?n WHERE {{ ?p wdt:P27 wd:{c}; wdt:P106 wd:{oc}; wikibase:sitelinks ?n. FILTER(?n >= 4) }} ORDER BY DESC(?n) LIMIT {quota * (6 if c in COTAS else 1)}"):
+                    papel[l["p"]].add(nome)
+                    fama[l["p"]] = int(l["n"])
+            except Recusado:
+                print("  tempo esgotado", nome, c)
+        print(f"  {nome}: {sum(nome in v for v in papel.values()) - antes}", flush=True)
+    ids = sorted(papel, key=lambda q: (-fama[q], q))
+    g = {q: {"id": q, "papeis": sorted(papel[q]), "n": fama[q]} for q in ids}
+    for l in em_lotes(ids, """SELECT ?p (MIN(?d) AS ?nasc) (MAX(?m) AS ?morte) (SAMPLE(?s) AS ?sexo) (GROUP_CONCAT(DISTINCT ?c;separator="|") AS ?pais) (SAMPLE(?i) AS ?img)
+      (MAX(?h) AS ?alt) (MAX(?k) AS ?peso) (COUNT(DISTINCT ?a) AS ?premios) (COUNT(DISTINCT ?b) AS ?ind) WHERE { VALUES ?p { $IDS }
+      OPTIONAL { ?p wdt:P569 ?d } OPTIONAL { ?p wdt:P570 ?m } OPTIONAL { ?p wdt:P21 ?s } OPTIONAL { ?p wdt:P27 ?c } OPTIONAL { ?p wdt:P18 ?i }
+      OPTIONAL { ?p p:P2048/psn:P2048/wikibase:quantityAmount ?h } OPTIONAL { ?p p:P2067/psn:P2067/wikibase:quantityAmount ?k }
+      OPTIONAL { ?p wdt:P166 ?a } OPTIONAL { ?p wdt:P1411 ?b } } GROUP BY ?p""", 120, "fichas"):
+        x = g[l["p"]]
+        for k in ("nasc", "morte", "sexo", "pais", "img", "alt", "peso", "premios", "ind"):
+            if l.get(k):
+                x[k] = l[k]
+    for l in em_lotes(ids, """SELECT ?p (SAMPLE(?lb) AS ?local) (SAMPLE(?lc) AS ?pl) (GROUP_CONCAT(DISTINCT ?li;separator="|") AS ?linguas) (SAMPLE(?ha) AS ?cabelo) (SAMPLE(?ey) AS ?olhos)
+      (MIN(?ini) AS ?inicio) (SAMPLE(?im) AS ?imdb) WHERE { VALUES ?p { $IDS } OPTIONAL { ?p wdt:P19 ?l. OPTIONAL { ?l rdfs:label ?lb FILTER(LANG(?lb)="pt") } OPTIONAL { ?l wdt:P17/wdt:P297 ?lc } }
+      OPTIONAL { ?p wdt:P1412/wdt:P218 ?li } OPTIONAL { ?p wdt:P1884 ?ha } OPTIONAL { ?p wdt:P1340 ?ey } OPTIONAL { ?p wdt:P2031 ?ini } OPTIONAL { ?p wdt:P345 ?im } } GROUP BY ?p""", 150, "origem"):
+        x = g[l["p"]]
+        for k in ("local", "pl", "linguas", "cabelo", "olhos", "inicio"):
+            if l.get(k):
+                x[k] = l[k]
+    r = rotulos(ids, "nomes")
+    for q in ids:
+        g[q]["nome"], g[q]["nome_en"] = r.get(q, ["", ""])
+    gravar("paises", ps)
+    gravar("gente", list(g.values()))
+
+
+def obras(tipo, classe, minimo, anos):
+    """Filmes ou séries por fatia de ano, com número de Wikipédias."""
+    fora = {}
+    prop = "wdt:P577" if tipo == "filmes" else "wdt:P580|wdt:P577|wdt:P571"
+    for a, b in anos:
+        for l in sparql(f"""SELECT ?f (MIN(YEAR(?d)) AS ?ano) (SAMPLE(?n) AS ?m) WHERE {{ VALUES ?t {{ {classe} }} ?f wdt:P31 ?t; wikibase:sitelinks ?n; {prop} ?d.
+          FILTER(?n >= {minimo}) FILTER(YEAR(?d) >= {a} && YEAR(?d) <= {b}) }} GROUP BY ?f"""):
+            ano, n = int(l["ano"]), int(l["m"])
+            if l["f"] not in fora or ano < fora[l["f"]]["ano"]:
+                fora[l["f"]] = {"id": l["f"], "ano": ano, "n": n}
+        print(f"  {tipo} {a}-{b}: {len(fora)}", flush=True)
+    return fora
+
+
+def detalhes(fora, props, nome):
+    ids = sorted(fora, key=lambda q: -fora[q]["n"])
+    for campo, (molde, tam) in props.items():
+        for l in em_lotes(ids, molde, tam, f"{nome} {campo}"):
+            fora[l["f"]].setdefault(campo, [])
+            if l["v"] not in fora[l["f"]][campo]:
+                fora[l["f"]][campo].append(l["v"])
+    r = rotulos(ids, nome + " títulos")
+    for q in ids:
+        fora[q]["t"], fora[q]["en"] = r.get(q, ["", ""])
+
+
+def simples(p):
+    return f"SELECT ?f ?v WHERE {{ VALUES ?f {{ $IDS }} ?f wdt:{p} ?v }}"
+
+
+def etapa_filmes():
+    anos = [(1888, 1915), (1916, 1925)] + [(a, a + 4) for a in range(1926, 1960, 5)] + [(a, a + 1) for a in range(1961, 1990, 2)] + [(a, a) for a in range(1991, 2027)]
+    f = obras("filmes", "wd:Q11424 wd:Q202866 wd:Q24869 wd:Q506240", 8, anos)
+    detalhes(f, {"elenco": (simples("P161"), 130), "dir": (simples("P57"), 350), "rot": (simples("P58"), 300), "mus": (simples("P86"), 350), "foto": (simples("P344"), 350),
+                 "mon": (simples("P1040"), 350), "gen": (simples("P136"), 300), "pais": ("SELECT ?f ?v WHERE { VALUES ?f { $IDS } ?f wdt:P495/wdt:P297 ?v }", 300),
+                 "bil": ("SELECT ?f (MAX(?x) AS ?v) WHERE { VALUES ?f { $IDS } ?f p:P2142 ?s. ?s psv:P2142 ?q. ?q wikibase:quantityAmount ?x; wikibase:quantityUnit wd:Q4917 } GROUP BY ?f", 300),
+                 "custo": ("SELECT ?f (MAX(?x) AS ?v) WHERE { VALUES ?f { $IDS } ?f p:P2130 ?s. ?s psv:P2130 ?q. ?q wikibase:quantityAmount ?x; wikibase:quantityUnit wd:Q4917 } GROUP BY ?f", 300),
+                 "lin": ("SELECT ?f ?v WHERE { VALUES ?f { $IDS } ?f wdt:P364/wdt:P218 ?v }", 300),
+                 "dur": ("SELECT ?f (MAX(?x) AS ?v) WHERE { VALUES ?f { $IDS } ?f wdt:P2047 ?x } GROUP BY ?f", 350)}, "filmes")
+    gravar("filmes", list(f.values()))
+
+
+def etapa_series():
+    anos = [(1936, 1969), (1970, 1984)] + [(a, a + 2) for a in range(1985, 2006, 3)] + [(a, a) for a in range(2006, 2027)]
+    s = obras("series", "wd:Q5398426 wd:Q1259759 wd:Q23745 wd:Q526877 wd:Q63952888 wd:Q117467246", 6, anos)
+    detalhes(s, {"elenco": (simples("P161"), 130), "dir": (simples("P57"), 300), "criador": (simples("P170"), 300), "gen": (simples("P136"), 300),
+                 "pais": ("SELECT ?f ?v WHERE { VALUES ?f { $IDS } ?f wdt:P495/wdt:P297 ?v }", 300), "eps": (simples("P1113"), 300), "temp": (simples("P2437"), 300),
+                 "fim": ("SELECT ?f (MAX(YEAR(?x)) AS ?v) WHERE { VALUES ?f { $IDS } ?f wdt:P582 ?x } GROUP BY ?f", 300),
+                 "canal": ("SELECT ?f ?v WHERE { VALUES ?f { $IDS } ?f wdt:P449/rdfs:label ?v FILTER(LANG(?v)=\"en\") }", 200)}, "séries")
+    gravar("series", list(s.values()))
+
+
+# Prêmios reais que alimentam a galeria histórica. Pessoa ou filme, com ano e obra.
+PREMIOS = {"oscar_filme": "Q102427", "oscar_direcao": "Q103360", "oscar_ator": "Q103916", "oscar_atriz": "Q103618", "oscar_ator_coad": "Q106291", "oscar_atriz_coad": "Q106301",
+           "oscar_roteiro_orig": "Q41417", "oscar_roteiro_adap": "Q107258", "oscar_fotografia": "Q131520", "oscar_trilha": "Q488651", "oscar_internacional": "Q105304", "oscar_animacao": "Q106800",
+           "cannes_palma": "Q179808", "veneza_leao": "Q209459", "berlim_urso": "Q154590", "globo_drama": "Q1011509", "bafta_filme": "Q139184", "cesar_filme": "Q24241",
+           "goya_filme": "Q1050451", "dragao_azul": "Q4930004", "david_filme": "Q2298601"}
+
+
+def etapa_premios():
+    fora = []
+    for nome, q in PREMIOS.items():
+        r = sparql(f"""SELECT ?x ?xl ?ano ?obra ?ol WHERE {{ ?x p:P166 ?s. ?s ps:P166 wd:{q}; pq:P585 ?d. BIND(YEAR(?d) AS ?ano) OPTIONAL {{ ?s pq:P1686 ?obra.
+          OPTIONAL {{ ?obra rdfs:label ?o1 FILTER(LANG(?o1)="pt-br") }} OPTIONAL {{ ?obra rdfs:label ?o2 FILTER(LANG(?o2)="pt") }} OPTIONAL {{ ?obra rdfs:label ?o3 FILTER(LANG(?o3)="en") }} BIND(COALESCE(?o1,?o2,?o3) AS ?ol) }}
+          OPTIONAL {{ ?x rdfs:label ?l1 FILTER(LANG(?l1)="pt-br") }} OPTIONAL {{ ?x rdfs:label ?l2 FILTER(LANG(?l2)="pt") }} OPTIONAL {{ ?x rdfs:label ?l3 FILTER(LANG(?l3)="en") }} BIND(COALESCE(?l1,?l2,?l3) AS ?xl) }}""")
+        print(f"  {nome}: {len(r)}", flush=True)
+        fora += [{"premio": nome, **l} for l in r]
+    gravar("premios", fora)
+
+
+if __name__ == "__main__":
+    for e in sys.argv[1:] or ["gente", "filmes", "series", "premios"]:
+        t = time.time()
+        globals()["etapa_" + e]()
+        print(f"{e} em {time.time() - t:.0f}s", flush=True)

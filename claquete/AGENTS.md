@@ -1,6 +1,7 @@
 # AGENTS.md — Claquete
 
 Simulador do mundo do cinema para PC (Godot 4.7.2). O design está em `docs/GDD.md`; leia antes de mudar regra.
+O que foi pedido, o que está pronto e o que falta: `docs/HANDOFF.md`.
 
 ## Comandos
 
