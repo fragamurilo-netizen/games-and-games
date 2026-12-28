@@ -71,6 +71,10 @@ var cha := ""
 var rng := RandomNumberGenerator.new()
 var cen: Vector2
 var lw := 0.0
+var foto := []           ## contornos do cabelo medidos na foto livre, já no espaço do desenho
+var _origem: Vector2
+var _esc := Vector2.ONE
+var _sobe := 1.0
 
 
 static func sortear(sorte: RandomNumberGenerator, fem: float, textura: int, ano := 2027) -> String:
@@ -101,7 +105,98 @@ func _init(rosto: Rosto, estilo := "") -> void:
 	cha = r.p.get("chapeu", "")
 	rng.seed = int(r.p.semente) + 77
 	cen = Vector2(-0.065 * r.sy, -0.24 * r.cp)
-	lw = sqrt(pow(0.705 * (1.0 + 0.05 * r.p.cab_larg) * r.cy, 2) + pow(0.835 * r.sy, 2))
+	lw = sqrt(pow(maxf(r.meia(-0.2), 0.58) * 1.02 * r.cy, 2) + pow(0.835 * r.sy, 2))
+
+	if r.p.has("linhas") and cha == "" and estilo == "" and calv < 0.35:
+		_origem = r.pos(0, 0)
+		var u := (r.pos(0, 1.0).y - _origem.y) * 0.01
+		_esc = Vector2(u if signf(r.sy) == signf(float(r.p.get("vira", 0.0))) or absf(r.sy) < 0.02 else -u, u)
+		var alto := 0
+		for l in r.p.linhas:
+			for i in range(2, l.size(), 2): alto = mini(alto, l[i])
+		if alto < -60 and alto > -104: _sobe = 49.0 / (-alto - 55.0)
+		for l in r.p.linhas:
+			var pts := _da_foto(l, 1)
+			if pts.size() > 4: foto.append(pts)
+
+
+## Pares de inteiros em centésimos da distância olhos-queixo viram pontos do desenho.
+func _da_foto(v: Array, ini: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(ini, v.size() - 1, 2):
+		var y := float(v[i + 1])
+		if y < -55.0: y = -55.0 + (y + 55.0) * _sobe            # cabelo rente nunca fica abaixo do alto da cabeça
+		pts.append(_origem + Vector2(v[i], y) * _esc)
+	return pts
+
+
+func _contorno_foto() -> String:
+	var d := ""
+	for c in foto: d += Svg.curva(c, true, 0.15)
+	return d
+
+
+## Preenchimento por trás da cabeça, de uma ponta à outra do cabelo, para não sobrar vão entre o rosto e as mechas.
+func _miolo_foto() -> PackedVector2Array:
+	var topo := 9.0
+	var fim := [-9.0, -9.0]
+	for c in foto:
+		for v in c:
+			topo = minf(topo, v.y)
+			var l := 0 if v.x < _origem.x else 1
+			if absf(v.x - _origem.x) > 0.3: fim[l] = maxf(fim[l], v.y)
+	var baixo: float = maxf(minf(fim[0], fim[1]), -0.1)
+	var esq := PackedVector2Array()
+	var dir := PackedVector2Array()
+	for i in 16:
+		var y := lerpf(topo + 0.03, baixo, i / 15.0)
+		var x0 := 9.0
+		var x1 := -9.0
+		for c in foto:
+			for k in c.size():
+				var a: Vector2 = c[k]
+				var b: Vector2 = c[(k + 1) % c.size()]
+				if (a.y <= y) == (b.y <= y): continue
+				var x := lerpf(a.x, b.x, (y - a.y) / (b.y - a.y))
+				x0 = minf(x0, x)
+				x1 = maxf(x1, x)
+		if x1 > x0:
+			esq.append(Vector2(x0 + 0.03, y))
+			dir.append(Vector2(x1 - 0.03, y))
+	dir.reverse()
+	esq.append_array(dir)
+	return esq
+
+
+## Cabelo com o contorno e a direção dos fios da foto: a silhueta é a da pessoa, a pintura é do jogo.
+func _frente_foto() -> void:
+	var d := _contorno_foto()
+	var topo := 9.0
+	var baixo := -9.0
+	for c in foto:
+		for v in c:
+			topo = minf(topo, v.y)
+			baixo = maxf(baixo, v.y)
+	s.forma(d, s.linear(Vector2(0, topo), Vector2(0, maxf(baixo, topo + 0.9)), [[0.0, cor.lerp(cla, 0.55)], [0.3, cor.lerp(cla, 0.12)], [1.0, esc.lerp(cor, 0.55)]]))
+	s.recorta(d)
+	s.suave(d, Color(esc.darkened(0.25), 0.42), 0.07, 4)
+	for m in r.p.mechas:
+		var pts := _da_foto(m, 1)
+		if pts.size() < 3: continue
+		var t: float = m[0] / 9.0
+		var w := 0.05 + 0.035 * absf(t)
+		var larg := PackedFloat32Array()
+		for i in pts.size(): larg.append(w * sin(PI * (i + 0.35) / (pts.size() - 0.3)))
+		s.pinta(Svg.fita(pts, larg), Color(cla.lightened(0.1) if t > 0.0 else esc.darkened(0.08), 0.18 + (0.45 if t > 0.0 else 0.32) * absf(t)))
+		for q in 3:
+			var des := Vector2(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.03, 0.03))
+			var fio := PackedVector2Array()
+			for v in pts: fio.append(v + des)
+			s.traco(Svg.curva(fio), Color(cla if (q + int(m[0])) % 3 == 0 else esc, 0.42), rng.randf_range(0.007, 0.016))
+	s.borrao(Vector2(cen.x + 0.3 * r.luz, topo + 0.24), 0.42, 0.13, Color(cla.lerp(Color.WHITE, 0.2), 0.3), 18.0 * r.luz)
+	s.borrao(Vector2(cen.x - 0.75 * r.luz, topo + 0.8), 0.32, 0.7, Color(esc.darkened(0.45), 0.4))
+	s.fecha()
+	s.traco(d, Color(esc.darkened(0.25), 0.55), 0.012)
 
 
 ## Contorno do crânio com cabelo no ângulo pedido (graus, -90 é o topo).
@@ -192,6 +287,10 @@ func _borda_lateral(l: float, x_base: float, ate: float, abertura: float, z: flo
 
 ## Camada de trás: cabelo longo, coque e rabo de cavalo, desenhados antes do pescoço.
 func tras() -> void:
+	if foto.size():
+		s.pinta(Svg.curva(_miolo_foto(), true, 0.12), esc.darkened(0.28))
+		s.pinta(_contorno_foto(), esc.darkened(0.28))
+		return
 	if e.c > 0.3 and calv < 0.8:
 		var x: float = (lw + e.l) * 0.99
 		var esq := _borda_lateral(-1.0, x, e.c, e.get("w", 1.0), -0.2)
@@ -242,6 +341,14 @@ func _bolo(c: Vector2, q: float) -> void:
 func sombra() -> void:
 	if calv > 0.85:
 		return
+	if foto.size():
+		s.recorta(Svg.curva(r.contorno(), true))
+		for c in foto:
+			var des := PackedVector2Array()
+			for v in c: des.append(v + Vector2(-0.02 * r.luz, 0.03))
+			s.suave(Svg.curva(des, true, 0.15), r.sombra(0.95, 0.4), 0.08)
+		s.fecha()
+		return
 	var pts := PackedVector2Array()
 	for i in 13:
 		pts.append(nasce(-84.0 + i * 14.0) + Vector2(-0.02 * r.luz, 0.035))
@@ -252,6 +359,9 @@ func sombra() -> void:
 
 ## Camada da frente: o casco, a franja, as laterais e o que estiver preso.
 func frente() -> void:
+	if foto.size():
+		_frente_foto()
+		return
 	var curto: bool = e.c < 0.25
 	if calv < 0.97 or not e.has("careca"):
 		_casco(curto)
@@ -528,7 +638,7 @@ func oculos() -> void:
 			_: pts = [[-0.2, -0.12], [-0.16, -0.14], [0.17, -0.14], [0.215, -0.11], [0.2, 0.08], [0.14, 0.13], [-0.13, 0.13], [-0.19, 0.08]]
 		var c := PackedVector2Array()
 		for v in pts:
-			c.append(r.pos(l * (0.31 + v[0]), 0.02 + v[1], 0.09))
+			c.append(r.pos(l * (r.olho_x + 0.012 + v[0] * 0.96), 0.02 + v[1] * 0.96, 0.09))
 		var d := Svg.curva(c, true)
 		s.pinta(d, lente)
 		s.traco(d, arm, larg)

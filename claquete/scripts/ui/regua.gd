@@ -1,6 +1,6 @@
 class_name Regua
 extends Control
-## Prova de altura: silhuetas na escala certa, lado a lado, com linhas a cada 10 cm.
+## Prova de altura: corpos na escala certa, lado a lado, com linhas a cada 10 cm. Sem traços conhecidos, vai a silhueta.
 
 const BAIXO := 24.0
 var gente := []   # [{nome, altura, peso, tex, est, cor}]
@@ -15,9 +15,22 @@ static func nova(m: Mundo, ids: Array, alt := 250.0) -> Regua:
 		var p := m.pessoa(ids[k])
 		if p.is_empty(): continue
 		var fem: bool = p.sexo == "F"
-		r.gente.append({"nome": p.nome, "altura": float(p.altura), "peso": float(p.peso), "est": p.altura_est, "cor": Color(0.96, 0.76, 0.2) if k == 0 else Color("7d8aa0"), "tex": silhueta(fem, p.altura, p.peso, Elenco.idade(m, ids[k]))})
+		var ficha := Figurino.ficha(p, m.ano())
+		r.gente.append({"nome": p.nome, "altura": float(p.altura), "peso": float(p.peso), "est": p.altura_est, "cor": Color(0.96, 0.76, 0.2) if k == 0 else Color("7d8aa0"), "cheio": ficha.size() > 0, "tex": corpo(ficha, p, m.ano()) if ficha else silhueta(fem, p.altura, p.peso, Elenco.idade(m, ids[k]))})
 		r.topo = maxf(r.topo, float(p.altura) + 14.0)
 	return r
+
+
+## Corpo inteiro com o rosto da pessoa, na mesma escala da silhueta.
+static func corpo(ficha: Dictionary, p: Dictionary, ano: int) -> ImageTexture:
+	var idade := Figurino.idade(p, ano)
+	var roupa := Figurino.traje(p, ano)
+	return Fabrica.textura("corpo|%s|%s|%d|%s" % [ficha.semente, ficha.has("linhas"), idade, roupa], func():
+		var s := Svg.new()
+		var c := Corpo.new(s, ficha, {"idade": idade, "roupa": roupa, "pose": ["parado", "relaxado", "cintura", "uma_mao"][absi(ficha.semente) % 4], "expr": "neutro"})
+		c.desenha()
+		var u: float = float(p.altura) / c.tot
+		return s.imagem(240, 460, Rect2(-60.0 / u, -1.0 - (230.0 - float(p.altura)) / u, 120.0 / u, 230.0 / u)))
 
 
 ## Corpo inteiro em branco, para tingir.
@@ -51,7 +64,7 @@ func _draw() -> void:
 		var g: Dictionary = gente[i]
 		var x := 34.0 + passo * (i + 0.5)
 		var t := Vector2(120.0, 230.0) * k
-		draw_texture_rect(g.tex, Rect2(Vector2(x - t.x * 0.5, h - t.y), t), false, g.cor)
+		draw_texture_rect(g.tex, Rect2(Vector2(x - t.x * 0.5, h - t.y), t), false, Color.WHITE if g.cheio else g.cor)
 		var y: float = h - g.altura * k
 		draw_line(Vector2(x - 26, y), Vector2(x + 26, y), g.cor, 2)
 		draw_string(Ui.forte, Vector2(x - passo * 0.5, y - 5), "%s%d,%02d m" % ["~" if g.est else "", int(g.altura) / 100, int(g.altura) % 100], HORIZONTAL_ALIGNMENT_CENTER, passo, 13, g.cor.lightened(0.25))

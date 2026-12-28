@@ -4,7 +4,9 @@ extends RefCounted
 ## pessoa vira o rosto, inclina, muda de expressão e envelhece. Unidade: metade da altura da cabeça; origem entre os olhos.
 
 const FY: Array[float] = [-1.0, -0.95, -0.82, -0.62, -0.4, -0.2, 0.0, 0.2, 0.4, 0.56, 0.7, 0.82, 0.92, 0.98, 1.0]
-const FA: Array[float] = [0.03, 0.25, 0.46, 0.62, 0.69, 0.705, 0.695, 0.675, 0.63, 0.565, 0.46, 0.335, 0.21, 0.11, 0.02]
+## Larguras médias medidas em fotos (tools/pipeline/medir.py), entre homem e mulher.
+const FA: Array[float] = [0.03, 0.24, 0.44, 0.585, 0.645, 0.662, 0.657, 0.65, 0.625, 0.585, 0.515, 0.42, 0.285, 0.155, 0.03]
+const NIVEIS: Array[float] = [-0.45, -0.3, -0.15, 0.0, 0.16, 0.3, 0.45, 0.56, 0.68, 0.8, 0.9, 0.96]   ## alturas do contorno medido em gente real
 const FF: Array[float] = [0.0, 0.28, 0.5, 0.66, 0.74, 0.77, 0.69, 0.71, 0.73, 0.75, 0.72, 0.71, 0.69, 0.64, 0.56]
 const FB: Array[float] = [0.0, 0.3, 0.55, 0.76, 0.86, 0.9, 0.84, 0.6, 0.25, 0.1, 0.08, 0.08, 0.08, 0.08, 0.08]
 
@@ -22,6 +24,10 @@ var gord := 0.0
 var velho := 0.0
 var fem := 0.0
 var comp := 1.0          ## alongamento do queixo
+var olho_x := 0.285      ## lugar de cada traço, para barba, óculos e rugas acompanharem
+var nariz_y := 0.4
+var nariz_w := 0.165
+var boca_y := 0.6
 var rng := RandomNumberGenerator.new()
 
 
@@ -30,9 +36,9 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	p = ficha if ficha.has("idade") else Fisico.em(ficha, op.get("idade", 32.0))
 	var e = op.get("expr", "neutro")
 	ex = Fisico.EXPRESSOES.get(e, {}) if e is String else e
-	var ang := deg_to_rad(float(op.get("vira", 0.0)))
+	var ang := deg_to_rad(giro(p, op))
 	cy = cos(ang); sy = sin(ang)
-	ang = deg_to_rad(float(op.get("ergue", 0.0)))
+	ang = deg_to_rad(float(op.get("ergue", p.get("ergue", 0.0))))
 	cp = cos(ang); sp = sin(ang)
 	luz = op.get("luz", -1.0)
 	pele = Fisico.cor_pele(p)
@@ -42,15 +48,44 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	rng.seed = int(p.semente)
 	var masc := 1.0 - fem
 	comp = 1.0 + 0.05 * p.queixo_alt + 0.025 * (masc - 0.5)
+	olho_x = 0.28 + 0.01 * fem + 0.026 * p.olho_dist
+	nariz_y = 0.4 + 0.032 * p.nariz_comp + 0.012 * velho
+	nariz_w = 0.16 * (1.0 + 0.16 * p.nariz_larg + 0.05 * (1.0 - fem) + 0.05 * velho + 0.05 * maxf(gord, 0.0))
+	boca_y = 0.605 + 0.026 * p.boca_alt
+	var medido: Array = p.get("contorno", [])
 	for i in FY.size():
 		var y := FY[i]
-		var w: float = FA[i] * (1.0 + 0.05 * p.cab_larg)
+		if medido.size() == NIVEIS.size():
+			a.append(_medido(medido, i) + (_sino(y, 0.7, 0.15) * 0.03 * maxf(0.0, velho - 0.4) if FY[i] < 0.99 else 0.0))
+			continue
+		var w: float = FA[i] * (1.0 + 0.07 * p.cab_larg)
 		w *= 1.0 + 0.06 * p.testa_larg * smoothstep(-0.05, -0.5, y)
 		w += _sino(y, 0.16, 0.16) * 0.035 * p.zigoma
 		w += _sino(y, 0.45, 0.2) * (0.05 * p.bochecha + 0.075 * gord + 0.02 * p.jovem)
 		w += _sino(y, 0.68, 0.15) * (0.075 * p.mandibula + 0.05 * (masc - 0.5) + 0.06 * maxf(gord, 0.0) + 0.05 * velho)
 		w += _sino(y, 0.9, 0.09) * (0.06 * p.queixo_larg + 0.055 * (masc - 0.5) + 0.03 * maxf(gord, 0.0))
 		a.append(w if i > 0 and i < FY.size() - 1 else FA[i])
+
+
+## Giro pedido pela cena ou, na falta dele, o da foto de onde vieram as medidas.
+static func giro(ficha: Dictionary, op: Dictionary) -> float:
+	var v := float(ficha.get("vira", 0.0))
+	if not op.has("vira"): return v
+	if not ficha.has("mechas"): return float(op.vira)
+	return absf(v) * (signf(float(op.vira)) if float(op.vira) != 0.0 else signf(v))   # o cabelo medido só existe naquele ângulo: no máximo espelha
+
+
+## Contorno medido, com o crânio completado por cima da linha do cabelo.
+func _medido(m: Array, i: int) -> float:
+	var y := FY[i]
+	if y < -0.2:
+		return FA[i] * lerpf(1.0, float(m[2]) / 0.659, 0.85)
+	if y >= 0.96:
+		return FA[i] * float(m[11]) / 0.2
+	for k in NIVEIS.size() - 1:
+		if y <= NIVEIS[k + 1]:
+			return lerpf(m[k], m[k + 1], clampf((y - NIVEIS[k]) / (NIVEIS[k + 1] - NIVEIS[k]), 0.0, 1.0))
+	return FA[i]
 
 
 static func _sino(y: float, c: float, l: float) -> float:
@@ -189,13 +224,13 @@ func _orelha(l: float) -> void:
 
 
 func _olho(l: float) -> void:
-	var tam: float = 1.0 + 0.13 * p.olho_tam + 0.07 * fem
-	var cx: float = 0.3 + 0.03 * p.olho_dist
-	var w := 0.152 * tam
-	var pisca: float = clampf(ex.get("pisca", 0.0) + 0.18 * ex.get("sorriso", 0.0) * float(ex.get("sorriso", 0.0) > 0.0), 0.0, 1.0)
+	var tam: float = 1.0 + 0.13 * p.olho_tam + 0.05 * fem
+	var cx := olho_x
+	var w := 0.147 * tam
+	var pisca: float = clampf(ex.get("pisca", 0.0) + 0.1 * ex.get("sorriso", 0.0) * float(ex.get("sorriso", 0.0) > 0.0), 0.0, 1.0)
 	var abre: float = (1.0 + 0.22 * p.olho_abre + 0.35 * ex.get("arregala", 0.0) - 0.14 * velho) * (1.0 - pisca)
-	var hs := 0.076 * tam * abre
-	var hi := 0.044 * tam * (1.0 - 0.75 * pisca)
+	var hs := (0.069 + 0.006 * fem) * tam * abre
+	var hi := 0.041 * tam * (1.0 - 0.75 * pisca)
 	var dobra: float = p.palpebra
 	var giro: float = 0.1 * p.olho_giro + 0.04 * fem - 0.05 * velho + 0.05 * maxf(0.0, -dobra)
 	var q := func(u: float, v: float) -> Vector2:
@@ -217,7 +252,7 @@ func _olho(l: float) -> void:
 		s.forma(Svg.oval(q.call(0, 0), 0.4, 0.3), s.linear(q.call(0, -hs), q.call(0, hi), [[0.0, Color("b9b2ac")], [0.45, Color("eae5df")], [1.0, Color("f4f0ea")]]))
 		var olhar: Vector2 = ex.get("olhar", Vector2.ZERO)
 		var ic: Vector2 = q.call(0, 0) + Vector2(olhar.x * 0.06 + sy * 0.014, olhar.y * 0.03 - 0.012)
-		var r := 0.069 * tam
+		var r := 0.064 * tam
 		var cor := Color(Fisico.OLHOS.get(p.olhos, p.olhos))
 		s.forma(Svg.oval(ic, r, r), s.radial(ic + Vector2(0, r * 0.35), r * 1.25, [[0.0, cor.lightened(0.34)], [0.55, cor], [0.85, cor.darkened(0.45)], [1.0, cor.darkened(0.75)]]))
 		s.pinta(Svg.oval(ic, r * 0.44, r * 0.44), Color("0b0807"))
@@ -257,13 +292,13 @@ func _sobrancelha(l: float) -> void:
 	var cor := Fisico.cor_cabelo(p).darkened(0.18).lerp(Color("2a1d17"), 0.35)
 	if p.get("gris", 0.0) > 0.4:
 		cor = Fisico.cor_cabelo(p).darkened(0.12)
-	var y: float = -0.185 - 0.03 * p.sob_alt - 0.05 * ex.get("sobr", 0.0) + 0.018 * (1.0 - fem) + 0.012 * velho
+	var y: float = -0.178 - 0.03 * p.sob_alt - 0.05 * ex.get("sobr", 0.0) + 0.016 * (1.0 - fem) + 0.012 * velho
 	var arco: float = 0.03 + 0.025 * p.sob_arco + 0.018 * fem
 	var giro: float = 0.02 * p.sob_giro
-	var cenho: float = ex.get("cenho", 0.0)
+	var cenho: float = ex.get("cenho", 0.0) + 0.25 * clampf(-float(p.sob_giro), 0.0, 1.5) * -1.0     # sobrancelha caída sobe no meio
 	if ex.get("torto", 0.0) > 0.0 and l == luz:
 		y -= 0.045
-	var x0: float = 0.115 + 0.02 * p.olho_dist - 0.022 * maxf(cenho, 0.0)
+	var x0: float = 0.112 + 0.02 * p.olho_dist - 0.03 * float(p.get("sob_dist", 0.0)) - 0.022 * maxf(cenho, 0.0)
 	var pts := linha([[l * x0, y + 0.02 + 0.055 * cenho], [l * (x0 + 0.1), y - arco * 0.6 + 0.02 * cenho], [l * (x0 + 0.22), y - arco - 0.005 * cenho - giro], [l * (x0 + 0.33), y - arco * 0.35 - giro + 0.02], [l * (x0 + 0.4), y + 0.045 - giro]], 0.015)
 	var g: float = (0.052 - 0.018 * fem) * (1.0 + 0.45 * p.sob_esp + 0.25 * velho * (1.0 - fem))
 	s.pinta(Svg.fita(pts, PackedFloat32Array([g * 0.75, g * 1.1, g, g * 0.72, 0.006])), Color(cor, 0.78))
@@ -276,8 +311,8 @@ func _sobrancelha(l: float) -> void:
 
 
 func _nariz() -> void:
-	var y0: float = 0.43 + 0.035 * p.nariz_comp + 0.012 * velho
-	var w: float = 0.142 * (1.0 + 0.2 * p.nariz_larg + 0.07 * (1.0 - fem) + 0.05 * velho + 0.05 * maxf(gord, 0.0))
+	var y0 := nariz_y
+	var w := nariz_w
 	var pt_: float = 0.24 + 0.02 * p.nariz_ponta
 	var ar: float = 0.02 * p.nariz_arreb
 	var pw: float = 0.05 + 0.012 * p.nariz_ponte
@@ -299,12 +334,12 @@ func _nariz() -> void:
 
 
 func _boca() -> void:
-	var y: float = 0.635 + 0.022 * p.boca_alt
+	var y := boca_y
 	var sor: float = ex.get("sorriso", 0.0)
 	var abre: float = ex.get("abre", 0.0)
-	var w: float = 0.2 * (1.0 + 0.13 * p.boca_larg) * (1.0 + 0.24 * maxf(sor, 0.0) - 0.12 * abre * float(sor < 0.3))
-	var sup: float = 0.05 * (1.0 + 0.45 * p.labio_sup + 0.12 * fem - 0.42 * velho) * (1.0 - 0.25 * maxf(sor, 0.0))
-	var inf: float = 0.072 * (1.0 + 0.42 * p.labio_inf + 0.12 * fem - 0.32 * velho) * (1.0 - 0.2 * maxf(sor, 0.0))
+	var w: float = 0.218 * (1.0 + 0.13 * p.boca_larg) * (1.0 + 0.24 * maxf(sor, 0.0) - 0.12 * abre * float(sor < 0.3))
+	var sup: float = 0.052 * (1.0 + 0.45 * p.labio_sup + 0.16 * fem - 0.42 * velho) * (1.0 - 0.25 * maxf(sor, 0.0))
+	var inf: float = 0.075 * (1.0 + 0.42 * p.labio_inf + 0.14 * fem - 0.32 * velho) * (1.0 - 0.2 * maxf(sor, 0.0))
 	var ab := 0.2 * abre + (0.055 * smoothstep(0.55, 0.9, sor) if abre == 0.0 else 0.0)
 	var canto := -0.062 * sor + 0.01
 	var ce: float = canto - (0.03 * ex.get("torto", 0.0))
@@ -328,6 +363,9 @@ func _boca() -> void:
 		s.pinta(Svg.ret(-1, 0, 2, 2), Color("3a0f10"))
 		var dy := 0.045 + 0.02 * maxf(sor, 0.0)
 		s.pinta(Svg.curva(linha([[-w, y + canto - 0.03], [-w * 0.5, y - 0.03], [0, y - 0.02], [w * 0.5, y - 0.03], [w, y + canto - 0.03], [w * 0.8, y + canto * 0.6 + dy * 0.6], [w * 0.3, y + dy], [-w * 0.3, y + dy], [-w * 0.8, y + canto * 0.6 + dy * 0.6]], 0.02), true), Color("f3ece2"))
+		var vao: float = p.get("dentes", 0.0)
+		if vao > 0.05:
+			s.traco(Svg.reta([pos(0.0, y - 0.02, 0.03), pos(0.0, y + dy, 0.03)], false), Color("3a0f10"), 0.006 + 0.012 * vao)
 		if ab > 0.09:
 			s.borrao(pos(0, y + ab), w * 0.6, 0.06, Color(0.75, 0.3, 0.3, 0.9))
 		s.fecha()
@@ -351,15 +389,15 @@ func _rugas() -> void:
 	for l in [-1.0, 1.0]:
 		var nl := clampf(v * 0.85 + sor * 0.5 + maxf(gord, 0.0) * 0.12 - 0.06, 0.0, 0.8)
 		if nl > 0.03:
-			var c := Svg.curva(linha([[l * 0.165, 0.395], [l * (0.225 + 0.02 * sor), 0.47], [l * (0.275 + 0.03 * sor), 0.58], [l * (0.28 + 0.03 * sor), 0.67 + 0.03 * v]], 0.01))
+			var c := Svg.curva(linha([[l * (nariz_w + 0.012), nariz_y - 0.035], [l * (nariz_w + 0.075 + 0.02 * sor), nariz_y + 0.045], [l * (0.285 + 0.03 * sor), boca_y - 0.05], [l * (0.29 + 0.03 * sor), boca_y + 0.04 + 0.03 * v]], 0.01))
 			s.suave(c, sombra(0.9, nl * 0.3), 0.035, 3)
 			s.traco(c, cor.call(nl * 0.62), 0.013)
 		if v > 0.45:
-			s.traco(Svg.curva(linha([[l * 0.225, 0.7], [l * 0.255, 0.77], [l * 0.245, 0.85]])), cor.call((v - 0.4) * 0.75), 0.013)
+			s.traco(Svg.curva(linha([[l * 0.235, boca_y + 0.07], [l * 0.265, boca_y + 0.14], [l * 0.255, boca_y + 0.22]])), cor.call((v - 0.4) * 0.75), 0.013)
 		if v > 0.2 or sor > 0.6:
 			for i in 3:
 				var g := (i - 1) * 0.045
-				s.traco(Svg.curva(linha([[l * 0.49, 0.0 + g * 0.6], [l * 0.54, -0.004 + g * 1.3], [l * 0.585, 0.0 + g * 2.1]])), cor.call(v * 0.5 + sor * 0.16 - 0.08 * absf(i - 1)), 0.01)
+				s.traco(Svg.curva(linha([[l * 0.46, 0.0 + g * 0.6], [l * 0.51, -0.004 + g * 1.3], [l * 0.555, 0.0 + g * 2.1]])), cor.call(v * 0.5 + sor * 0.16 - 0.08 * absf(i - 1)), 0.01)
 		var ce: float = maxf(ex.get("cenho", 0.0), 0.0)
 		if v > 0.35 or ce > 0.3:
 			s.traco(Svg.curva(linha([[l * 0.045, -0.24], [l * 0.05, -0.17], [l * 0.038, -0.11]], 0.02)), cor.call(v * 0.4 + ce * 0.45 - 0.05), 0.013)
@@ -373,7 +411,25 @@ func _rugas() -> void:
 		s.traco(Svg.curva(linha([[-0.24, 0.9], [-0.12, 0.965], [0, 0.98], [0.12, 0.965], [0.24, 0.9]])), sombra(0.9, 0.25), 0.02)
 
 
+## O que só aquela pessoa tem: furo no queixo, covinhas, bolsas nos olhos.
+func _sinais() -> void:
+	var furo: float = p.get("furo", 0.0)
+	if furo > 0.05:
+		s.traco(Svg.curva(linha([[0.0, 0.875], [0.006, 0.915], [0.0, 0.955]], 0.02)), sombra(1.05, 0.55 * furo), 0.02)
+		s.borrao(pos(0, 0.92, 0.01), 0.045, 0.05, sombra(0.9, 0.3 * furo))
+	var cov: float = float(p.get("covinha", 0.0)) * clampf(0.35 + ex.get("sorriso", 0.0), 0.0, 1.0)
+	if cov > 0.05:
+		for l in [-1.0, 1.0]:
+			s.traco(Svg.curva(linha([[l * 0.335, boca_y - 0.075], [l * 0.36, boca_y - 0.02], [l * 0.345, boca_y + 0.045]])), sombra(1.0, 0.6 * cov), 0.016)
+	var bol: float = p.get("bolsa", 0.0)
+	if bol > 0.05:
+		for l in [-1.0, 1.0]:
+			s.borrao(pos(l * olho_x, 0.115), 0.13, 0.045, sombra(0.8, 0.32 * bol))
+			s.traco(Svg.curva(linha([[l * (olho_x - 0.13), 0.075], [l * (olho_x - 0.03), 0.135], [l * (olho_x + 0.08), 0.13], [l * (olho_x + 0.15), 0.085]])), sombra(1.0, 0.45 * bol), 0.014)
+
+
 func _marcas() -> void:
+	_sinais()
 	if p.sardas > 0.05:
 		for i in int(34 * p.sardas) + 6:
 			var x := rng.randf_range(-0.42, 0.42)

@@ -1,32 +1,900 @@
 # Traços de gente real para o boneco ilustrado ficar parecido. Uma pessoa por linha:
 #   nome | pele 0-99 | cabelo | cor | olhos | barba | grisalho (idade,ritmo) | calvície (idade,ritmo) | ajustes
 # cor do cabelo: pr preto, ce ca cc castanho escuro/médio/claro, le lo lc loiro escuro/médio/claro, pl platinado, re ru rc ruivo, gr grisalho, br branco
-# olhos: pr ce ca me(l) ve(rde) az(ul) ac(azul-claro) ci(nza). Os penteados são os de scripts/arte/cabelo.gd e as barbas os de pelos.gd.
+# olhos: pr ce ca me(l) ve(rde) az(ul) ac(azul-claro) ci(nza). Os penteados são os de scripts/arte/cabelo.gd e as barbas as de pelos.gd.
 # ajustes: duas letras e um valor de -9 a 9. cl cabeça larga, tl testa larga, ta testa alta, zi maçãs, bo bochechas, ma mandíbula, ql queixo largo, qa queixo
 #   alto, or orelha, ab abano, ot olho grande, oa olho aberto, og olho puxado para cima, od olhos afastados, of olho fundo, pa dobra da pálpebra, sa se sr sg
-#   sobrancelha alta/espessa/arqueada/caída, nc nl np nt na nariz comprido/largo/ponte/ponta/arrebitado, bl ba boca larga/baixa, ls li lábio de cima/de baixo,
-#   lr arco do lábio, st subtom, sd sardas, mu músculo, bt batom, pi pinta (número), oc óculos (1 redondo, 2 quadrado, 3 fino, 4 escuro)
-Scarlett Johansson|10|longo_ondas|le|ve||55||ls8 li8 bo4 na4 ot3 zi3 nl2 bt4
+#   sobrancelha alta/espessa/arqueada/caída, sj sobrancelhas juntas, nc nl np nt na nariz comprido/largo/ponte/ponta/arrebitado, bl ba boca larga/baixa,
+#   ls li lábio de cima/de baixo, lr arco do lábio, st subtom, sd sardas, mu músculo, bt batom, fu furo no queixo, co covinhas, ol bolsas dos olhos,
+#   de dentes separados, pi pinta (lugar 1 a 8), oc óculos (1 redondo, 2 quadrado, 3 fino, 4 escuro)
+# Quando existe foto livre medida (medir.py), a forma do rosto vem dela; daqui ficam cor, cabelo, barba, idade dos grisalhos e marcas.
+Scarlett Johansson|10|longo_ondas|le|ve||60||ls8 li8 bo4 na4 ot3 zi3 nl2 bt4
 Leonardo DiCaprio|12|tras|cc|az|rala|48,.7||cl3 tl4 bo4 ot-3 of3 se2 ql3 nl1 ls-2 od2
 Brad Pitt|14|tras|le|az|rala|50,.6||ma7 ql6 zi5 li5 ls2 of2 bl3 se2
 Zendaya|44|longo_ondas|ca|ca||60||zi5 qa3 li4 ls3 ot2 nl-1 cl-3 sr3
+Robert De Niro|22|tras|ce|ce||46,1.2|58,.4|pi2 nc2 nl3 ot-4 se1 bo3 ls-4 li-2 sg-2
+Keanu Reeves|26|medio_m|pr|ce|rala|58,.4||cl-2 zi3 pa-1 nc2 qa2 se1 ls-1
+Tom Holland|12|social|ca|ca||60||ql2 se2 ot2 ls-1 cl1
+Harrison Ford|14|lado|ca|ve||48,1.1||nc3 nt3 ls-3 bl2 ql3 ma3 se1
+Johnny Depp|24|medio_m|ce|ce|cavanhaque|56,.4||zi8 ma-2 bo-4 cl-3 nl-1 ls3 se1
+Charlize Theron|8|medio|lo|az||70||zi4 cl-1 ma2 nl-2 sa2 li2
+Sigourney Weaver|10|medio|ca|ca||66||ma5 ql3 cl2 nc2 sa1
+Matt Damon|12|social|cc|az||50,.7||cl1 ql3 na3 nt2 ls-3 bo1
+Angelina Jolie|10|longo_ondas|ce|ve||60||ls9 li9 zi7 cl1 ma4 ot4 og3 sr4 bl3 nl-1 bt3
+Arnold Schwarzenegger|16|social|ca|az||60,.6||mu9 ma8 ql6 cl3 of4 bl2 ls-3 se1 zi5 de3
+Chris Pratt|12|social|cc|ve|rala|46,.5||cl3 ma4 ql3 bo2
+Natalie Portman|10|longo_lado|ce|ca||60||cl-2 zi3 ot3 qa-1 nl-1 sa1 se3
+Tom Cruise|14|lado|ce|ve||62,.3||nc3 nt3 bl3 cl-1 ma3 se3 zi2
+Tom Hanks|12|social|ce|ve||54,.9||bo2 nt2 na2 bl2 cl1 ls-3 ta2
+Jeremy Renner|14|espetado|ca|az||48,.6||cl2 nl2 nt3 na2 bo1 qa-1 ol3
+Meryl Streep|6|medio|lo|ac||62,1||nc8 np-4 zi8 cl-3 nl-3 ls-3 bl2 of2 qa3
+Emma Stone|6|longo_lado|ru|ve||60||ot8 oa4 od3 sd2 bo2 cl1 ls2 li3 nl-1
+Charlotte Rampling|10|medio|ca|ve||58,.7||of5 pa6 zi5 ls-2 cl-2
+Will Smith|68|crespo_curto|pr|ce|cavanhaque|50,.7||or8 ab9 nl4 li5 cl-2 qa3 ot2 se2
+Cate Blanchett|5|medio|lo|az||60||zi7 ma3 cl1 ls2 of2 nl-1
+Jackie Chan|28|cortina_k|pr|ce||64,.7||nl9 nt8 nc3 bo4 pa-6 bl5 li3 se3 cl2
+Russell Crowe|14|tras|ca|ve|cheia|48,.9||cl4 bo4 ma3 ot-3 nl2
+Sylvester Stallone|24|tras|pr|ca||62,.5||bl3 li3 sg5 oa-3 ma3 ql2 nc2 nl2 se2 mu8
 Morgan Freeman|72|crespo_curto|pr|ce|cavanhaque|46,1.6|55,.4|nl5 li4 sd9 of3 or4 cl-1 nc3 pi1
 Samuel L. Jackson|76|raspado|pr|ce|cavanhaque|52,1.3|38,2|nl5 ls3 li5 of4 ql3 bl3 se-2
-Denzel Washington|70|crespo_curto|pr|ce||54,.9|66,.3|nl4 li4 ls2 bo2 ql3 ma3 bl4
-Will Smith|68|crespo_curto|pr|ce|cavanhaque|50,.7||or8 ab9 nl4 li5 cl-2 qa3 ot2 se2
-Johnny Depp|24|medio_m|ce|ce|cavanhaque|56,.4||zi8 ma-2 bo-4 cl-3 nl-1 ls3 se1
-Robert De Niro|22|tras|ce|ce||46,1.2|58,.4|pi2 nc2 nl3 ot-4 se1 bo3 ls-4 li-2 sg-2
-Al Pacino|28|medio_m|pr|ce|rala|56,.8||of7 nc5 nl3 se4 cl-3 zi3 qa-2 ot2
-Jack Nicholson|18|tras|ca|ca||44,1|34,.9|sr9 sg5 ta5 bo4 ot-4 bl6 nc1 tl4
-Meryl Streep|6|medio|lo|ac||62,1||nc8 np-4 zi8 cl-3 nl-3 ls-3 bl2 of2 qa3
-Anthony Hopkins|10|tras|cc|ac||44,1.6|56,.5|cl5 bo5 ot-4 nc2 ls-5 li-2 ql3
+Anne Hathaway|6|longo_ondas|ce|ca||60||ot8 oa3 bl7 ls4 li5 se4 sa1 cl-1 nc1
+Nicole Kidman|3|longo_lado|rc|az||60||cl-3 qa3 na4 nl-2 ls1 li1 ot1 sd1 sa2
 Dwayne Johnson|52|raspado|pr|ce|rala|60,.3|28,2.5|mu9 cl4 ma6 ql6 se3 nl4 bl5 li2 or1
-Jackie Chan|28|cortina_k|pr|ce||64,.7||nl9 nt8 nc3 bo4 pa-6 bl5 li3 se3 cl2
-Shah Rukh Khan|44|tras|pr|ce||62,.3||nc6 nt4 se5 of3 cl-3 nl2 li4 bl4
-Audrey Hepburn|8|coque|ce|ca||60||ot6 oa3 se8 zi5 ma5 cl2 qa-3 nl-2 ls2 li2 bt4
-Marilyn Monroe|6|cachos_curtos|pl|az||||pi1 ls4 li6 bt9 bo3 ot1 pa4 og2 sr6 na2
-Charlie Chaplin|6|cacheado_curto|pr|ac|bigodinho|40,1.6||ot3 se3 cl-1 bl2 nl-1
-Fernanda Montenegro|16|pixie|ce|ce||52,1.2||nc4 nl1 ls-4 li-3 of4 zi3 cl-1 sr3
-Wagner Moura|30|lado|ce|ca|rala|46,.8||se4 of2 nc3 nl2 cl1 li2 qa2
+Kate Winslet|7|medio|lo|az||60||cl2 ma3 ls2 li3 nt1 bo2
+Bradley Cooper|12|tras|ca|ac|rala|48,.7||cl-1 nc4 nt1 ot1 of3 se2
+Robert Downey Jr.|18|topete|ce|ca|ancora|50,.7||ot4 oa1 se3 cl-1
+Robert Pattinson|6|topete|ca|ci||52,.5||ma6 ql4 se6 sa-2 cl2 nc2 zi3
+Selena Gomez|26|longo_lado|ce|ce||60||bo6 cl4 ot4 ls3 li4 qa-3 se4
+Jennifer Lawrence|8|medio|lo|az||60||cl4 bo4 zi3 oa-2 pa3 ls2 li3 ma3
+Al Pacino|28|medio_m|pr|ce|rala|56,.8||of7 nc5 nl3 se4 cl-3 zi3 qa-2 ot2 ol5
+Jim Carrey|12|social|ce|ca||54,.9||cl-2 qa4 bl6 ls-2 oa2 nc2
+Anthony Hopkins|10|tras|cc|ac||44,1.6|56,.5|cl5 bo5 ot-4 nc2 ls-5 li-2 ql3
+Julia Roberts|12|longo_cachos|ca|ca||60||bl9 ls4 li6 ot3 nc2 ma3 cl1 nl1
+Bruce Willis|14|raspado|ca|ve||48,.6|26,1.6|cl3 ma3 ot-3 ls-4 ql3 sg3 oa-2
+Timothée Chalamet|6|cacheado_curto|ce|ve||60||cl-5 ma4 zi6 bo-5 nc1 ls3 li2 se3 qa1
+Mark Ruffalo|16|cacheado_curto|ce|ca|rala|46,.9||sg3 nl3 li3 bo2 se3
+Benedict Cumberbatch|5|cacheado_curto|ca|ac||50,.5||cl-5 qa5 zi8 og4 ls3 lr5 nc-1 oa-2
+Gwyneth Paltrow|5|longo_liso|lc|az||60||cl-2 ma2 qa2 ls-1 nc1
+Sandra Bullock|14|longo_lado|ce|ca||60||ma5 ql3 nl1 bl2 ls1 li2 ot1
+Mel Gibson|14|tras|ce|ac|rala|50,1||ot2 cl1 ma2 bo1
+Emma Watson|6|longo_lado|cc|ca||60||se5 sa-1 cl-1 ls1 li2 sd1 qa-1 nl-2
+Chris Evans|10|social|ca|az|curta|48,.6||ma5 ql3 se3 cl1 nc1
+Antonio Banderas|26|tras|pr|ca|rala|50,.8||zi4 ma3 se3 nc2 li2
+George Clooney|16|cesar|pr|ca||34,1.2||cl1 ma4 ql4 se4 ot1 od-1
+Shah Rukh Khan|44|tras|pr|ce||62,.3||nc6 nt4 se5 of3 cl-3 nl2 li4 bl4 co4
+Jack Nicholson|18|tras|ca|ca||44,1|34,.9|sr9 sg-5 ta5 bo4 ot-4 bl6 nc1 tl4
+Ben Affleck|16|lado|ce|ca|curta|46,.7||cl2 ql5 ma5 qa3 bo1 se2
+Willem Dafoe|12|tras|ca|az||54,.7||zi9 bo-7 bl8 ls1 li3 nc1 cl-1 ma4 ot2 de3
+Keira Knightley|8|medio|ca|ca||60||ma6 cl-1 zi7 bo-4 sa-1 se3 ls2 ot1
+Jon Favreau|14|cacheado_curto|ce|ca|cavanhaque|50,.7||cl6 bo7
+Gary Oldman|10|tras|ca|az|cavanhaque|48,1||cl1 ls-3 nt2 of2 oc1
+Zoe Saldaña|50|longo_liso|pr|ce||60||cl-4 zi5 ls3 li3 ot2 nl-1
+Michelle Yeoh|16|longo_lado|pr|ce||64,.3||pa-2 zi5 ma3 se1 ls1
+Nicolas Cage|14|tras|ce|az||62,.3||cl-5 qa4 of4 nc3 sg6 li1 sa1
+Kevin Costner|14|social|cc|az||50,.9|56,.4|ql3 ls-3 ma2
+Penélope Cruz|26|longo_ondas|ce|ce||60||ls5 li4 ot5 nc2 nl1 se3 bo1 od-1
+Chris Pine|10|topete|cc|ac|rala|42,.6||se6 ma3 zi3 ls1 ot2
+Rowan Atkinson|12|lado|ce|ve||54,.8||sa4 ot6 oa3 nc3 nt4 ls-2 ab3 se5 sr5 bl1
+Chris Hemsworth|12|tras|lo|az|curta|50,.5||ma6 ql4 cl2 mu9 zi3
+Matthew McConaughey|18|tras|lo|az||54,.6||zi4 ma3 cl-1 ls-2 nc2
+Javier Bardem|28|tras|pr|ce|rala|50,.7||nc4 nl5 nt4 cl3 ma5 of5 sg4 ls1 li3 se3
+Gal Gadot|26|longo_ondas|pr|ce||60||ls3 li3 zi3 ma2 nl1 se2 cl-1 qa2
+Emily Blunt|6|longo_lado|ce|az||60||ma4 ql3 zi2 ls1 li2
+Jason Momoa|48|longo_m|ce|ve|cheia|50,.4||mu9 cl2 se3
+Kenneth Branagh|8|social|lo|az|cavanhaque|50,.8||cl1 ls-6 li-3 bo2 ql2
+Orlando Bloom|12|medio_m|ce|ca|rala|50,.5||cl-2 zi4 se3 qa1
+Amy Adams|4|longo_lado|ru|az||60||na5 nt2 sd2 ls2 li2 bo1
+Jennifer Aniston|18|longo_liso|le|az||70||ql4 ma4 nt2 nc1 ls-1 li1 cl1
+Hugh Jackman|16|topete|ce|ve|rala|50,.6||cl-2 qa3 ma4 zi3 mu8 nc2 se1
+Cillian Murphy|4|topete|ce|ac||50,.6||zi9 ot5 ls5 li4 cl-1 ma3 bo-4
+Tom Hardy|12|social|ca|ci|curta|46,.7||ls6 li6 nl2 ma3 mu8 cl1
+Christian Bale|14|tras|ce|ve|curta|50,.6||cl-2 ma4 zi4 ls-2 nc2 pi1
+Daniel Craig|12|cesar|lo|ac||50,.6||cl1 ma5 ql3 nl3 nt3 ls1 li3 or5 ab3 zi3 oa-2
+Julianne Moore|2|longo_lado|ru|ve||70||sd5 zi5 ma4 ls1
+Pedro Pascal|26|lado|ce|ca|rala|45,.9||nc4 nl2 nt2 cl-1 se2
+Jason Statham|16|raspado|ca|ca|rala|46,.6|24,1.8|ma3 se-1 ot-3 ls-1 li1 nc1
+Florence Pugh|6|chanel|lo|ve||60||bo6 cl3 nt2 ls2 li4 qa-3
+Helen Mirren|7|medio|lo|az||56,1.2||nc3 nt2 ls-2 cl1
+Jared Leto|10|longo_m|ca|ac|cheia|56,.4||ot4 cl-1 zi4
+Liam Neeson|8|lado|ca|az||54,.9||cl-1 qa4 nc7 nt4 nl3 ls-2 of3
+Jodie Foster|6|medio|lo|az||60,.5||ma4 nc2 nt1 ls-5 li-2 of2 cl1
+Ian McKellen|8|tras|ca|ac||48,1.4||nc7 nt4 of4 ls-4 cl-1
+Ryan Reynolds|12|social|ca|ca|curta|48,.6||cl-3 od-5 nc3 qa2 ma1
+Idris Elba|76|raspado|pr|ce|curta|46,.8|44,.4|cl2 ma4 nl5 li4 ls2 ot-2 mu6
+Danny DeVito|12|calvo|ca|ca||46,1.2|20,2.4|cl8 bo7 nt4 nl4 bl2 oc1
+Denzel Washington|70|militar|pr|ce||54,.9|66,.3|nl4 li4 ls2 bo2 ql3 ma3 bl4
+Michelle Pfeiffer|7|medio|lo|az||66||zi8 ls4 li2 ot3 cl-1 ma4 na1
+Jude Law|8|social|lo|az||48,.5|30,.8|ls2 li2 zi3 ot2
+Helena Bonham Carter|4|longo_cachos|ce|ca||66||ot4 ls2 li3 se2 ma2
+Daniel Radcliffe|6|social|ce|az|rala|60||se7 ot3
+Kirsten Dunst|4|medio|lo|az||60||bo5 cl3 na4 nt2 ls1 li2 sg1
+Dustin Hoffman|18|social|ce|ce||56,.9||nc8 nl4 nt4 od-2 cl-1 ls-1 li1
+Sophia Loren|26|medio|ca|ve||74||zi8 bl8 ls7 li7 og6 ot6 sr6 nc4 ma4 cl1 bt5
+Andrew Garfield|10|topete|ca|ca||50,.4||cl-5 qa2 se4 sa1 ls1 nc2
+Courteney Cox|10|longo_lado|pr|ac||70||cl-3 qa2 ma2 zi2 ls1 li2
+Vin Diesel|42|raspado|pr|ce||62,.2|20,2.6|mu9 nl5 nt4 cl3 ma5 li4 ls2
+Margot Robbie|8|longo_lado|lo|az||60||cl1 ma5 ql2 se4 ls2 li3 zi3 bl3
+Ralph Fiennes|10|tras|ca|ac|curta|50,.9|44,.9|nc4 ls-2 cl-1 zi4 of3
+John Cena|14|militar|ca|az||50,.4||mu9 cl4 ma7 ql5 ot-4 nl2 li1
+John Goodman|12|social|ca|ca||54,1||cl8 bo8 ql4 ot-2
+Amitabh Bachchan|46|lado|pr|ce|cavanhaque|50,1.6||cl-4 qa4 nc4 nl3 li3 of3 oc2
+Rachel McAdams|8|longo_lado|le|ve||60||bl4 ls1 li3 ma3 zi3 na1 co3
+Woody Harrelson|14|raspado|lo|az||50,.6|26,1.6|cl1 bl4 nt3 ls-2 ql3 sg2
+Simon Pegg|7|social|ru|az|rala|44,.7||cl-1 nt2 ls-4 na2 ta2
+Halle Berry|50|pixie|pr|ca||70||zi5 ls4 li4 ot4 na1 nl1 qa-2
+Bill Murray|14|social|ca|ve||48,1.2|44,.8|ls-5 nt5 nl3 bo2 sg4 cl1 ol4
+Judi Dench|7|pixie|lo|az||48,1.4||cl3 nt3 ls-2 oa-2
+Demi Moore|12|longo_liso|pr|ve||70||ma5 se3 ls2 li3 qa2
+Jane Fonda|10|medio|lo|az||68,1||zi4 ma4 cl-1 ls1
+Joaquin Phoenix|12|tras|pr|ve|rala|44,.9||nc3 nt2 se4 of3 ma3 li1
+Jennifer Lopez|34|longo_ondas|ca|ca||70||cl2 zi5 ls4 li4 nl2 nt2 ot1 ma2
+Jeff Goldblum|18|tras|pr|ce||54,1.1||cl-5 qa3 nc6 nt2 ot3 li3 ls1 bl3 oc2
+Jamie Lee Curtis|10|pixie|ca|ca||48,1.5||cl-2 ma4 qa4 ls-3 bl2 oc2
+Michelle Rodriguez|34|longo_ondas|pr|ce||60||ma4 se3 ls2 li4 nl2 oa-2
+Mila Kunis|12|longo_lado|pr|ve||60||ot7 oa2 cl1 ls2 li3 bo2 sa1
+Ryan Gosling|10|social|cc|az|rala|48,.5||cl-4 od-5 nc3 ot-2 qa2 ls-2
+Lupita Nyong'o|88|crespo_curto|pr|ce||60||zi5 ls4 li6 nl4 ot3
+Winona Ryder|4|medio|pr|ca||66||ot8 oa3 cl-1 ls2 li2 qa-1 se3 pa1
+Susan Sarandon|8|longo_ondas|ru|ca||72||ot8 od2 oa2 ls1 li3 cl1 pa3
+Cameron Diaz|12|longo_liso|lo|az||60||bl9 li3 ls1 zi5 cl2 ot2 na3 nt1
+Emma Thompson|6|medio|lo|az||56,.8||nc2 ls-3 ma3
+Paul Rudd|12|social|ce|ve||54,.5||ql2 bl3 ls-1 se2
+Michael Douglas|14|tras|cc|az||50,1.1||ql4 fu7 cl1 nc2 ls-2
+Ewan McGregor|7|social|ca|az|curta|46,.7||nc3 cl-1 ls-1 pi8
+Pierce Brosnan|12|lado|ce|az||54,1||cl-1 ma3 se2 ls-1 nc1
+Mark Wahlberg|14|social|ca|ve||52,.4||ma4 ls-3 of3 nc1 mu7
+Brie Larson|8|longo_ondas|lo|ca||60||cl2 bo3 ls1 li2 ma3
+Alec Baldwin|14|tras|ce|az||54,.9||cl4 bo5 ql4 ot-2 se3
+John Travolta|16|tras|pr|az||56,.4|50,1.2|ql5 fu7 cl3 ma4 bl3 ot2
+Andy Serkis|14|cacheado_curto|ce|az|rala|48,.9||nt3 nl3 cl1 zi3
+Ian McShane|16|tras|pr|ce||54,.9||cl1 se4 of3 nl2
+Terry Gilliam|12|tras|ca|az||48,1.2||cl2 bo3
+Tom Hiddleston|7|cacheado_curto|cc|az|rala|46,.7||cl-5 qa3 nc3 ta4 ls-2 bl2 zi3
+Shirley MacLaine|10|pixie|ru|az||66||cl1 ot3 na2 sd2
+Taika Waititi|44|cacheado_curto|pr|ce|rala|42,.9||cl-1 nl3 ls1 li3
+Henry Cavill|10|social|pr|az||50,.4||ma7 ql6 cl2 mu9 se3 ls1 li1 fu7
+Peter Dinklage|12|medio_m|ca|ve|curta|46,.8||cl5 ta4 nt2 ql4 of3
+Dave Bautista|36|raspado|pr|ce|cavanhaque|50,.7|30,2|mu9 cl5 ma7 nl5
+Salma Hayek|32|longo_ondas|pr|ce||64||ls4 li5 ot5 zi4 nl1 qa-2
+Ben Kingsley|32|raspado|pr|ce|cavanhaque|46,1.2|26,2.4|nc6 cl-1 ls-1
+Ed Harris|12|raspado|lo|ac||50,1|28,2|zi4 ls-4 of3
+Mark Hamill|8|lado|lo|az|cheia|56,1||cl1 nt2 bo2
+Gérard Depardieu|12|tras|lo|az||56,.9||nc8 nt9 nl6 cl6 bo7 ql6 fu4
+Jessica Chastain|2|longo_lado|ru|ve||60||ql3 fu5 zi4 ls3 li3 sd1
+Vera Farmiga|4|longo_ondas|lo|ac||60||ot4 cl-1 li2 nc2
+Jet Li|16|raspado|pr|ce||52,.8||pa-6 cl2 bo2 nl3
+Jon Voight|8|social|lo|az||52,1.2||cl4 bo3 nt3
+Eddie Murphy|74|crespo_curto|pr|ce|bigode|60,.6||cl1 nl5 ls3 li4 bl3
 Gong Yoo|18|franja_k|pr|ce||58,.6||pa-5 zi4 qa3 cl-3 nc3 ls1 li3 ot-1
+Rami Malek|26|social|pr|ci||50,.4||ot9 oa4 ma6 ls3 li4 zi5 ol3
+Sean Penn|14|tras|ca|az||48,1||nc5 nt4 cl-1 ls-3 of4 se2
+Sharon Stone|6|pixie|lc|az||70||cl-1 zi5 ma3 ls1
+Edward Norton|8|social|ca|az||50,.7||cl-1 ls-2 nt2 of2
+Kristen Stewart|4|medio|ca|ve||60||ma6 cl-1 ls-1 se3 oa-2 zi4
+Jason Bateman|12|lado|ca|az||50,.8||nc2 ql2 ls-2
+Marion Cotillard|6|medio|ce|az||60||ot7 ls1 li3 ma2 pi8
+Elijah Wood|4|social|ca|ac||54||ot9 oa5 se3 ls1
+Steve Buscemi|6|lado|cc|az||54,.9||ot7 oa2 pa7 zi5 cl-3 bl3 ol8
+Jake Gyllenhaal|12|tras|ce|az|curta|48,.6||sg4 ot4 se6 cl-1 nc2 li2
+Jack Black|10|medio_m|ca|ca|cheia|50,.8||cl7 bo7 sr7 sa3 se3
+Uma Thurman|4|longo_liso|lo|az||66||cl-1 od4 nc3 zi5 ls1 li2 qa2
+Jeff Bridges|12|tras|lo|az|cavanhaque|50,1.1||cl2 nc2
+Kevin Spacey|10|social|ca|ca||50,.8|40,.8|cl1 ls-3 bo2
+Whoopi Goldberg|80|dreads|pr|ce||60,.6||cl3 bo4 nl5 ls3 li4 bl5 se-9
+Monica Bellucci|18|longo_lado|pr|ca||66||ls6 li6 zi3 ot3 nc2 ma2
+Michael Keaton|12|social|ca|az||52,1|44,.9|sr6 se3 sa2 ls-3 ot1
+Anya Taylor-Joy|4|longo_liso|pl|ca||60||ot9 od8 zi5 cl1 ls3 li4 qa-1 na2
+Greta Gerwig|5|longo_lado|lo|ve||60||cl2 bo3 nt2 ls1 li2
+Josh Brolin|18|tras|ce|ve|cavanhaque|46,1||cl6 ma6 ql5 of5 nl3 se3
+Sebastian Stan|10|social|ce|ac|rala|50,.4||ql5 fu8 ma3 zi3
+Ethan Hawke|10|tras|ca|az|cavanhaque|46,.9||cl-2 zi4 nc3 bo-3 ls-1
+Brendan Fraser|10|social|ca|az||50,.8||cl5 bo5 ma3
+J. K. Simmons|12|calvo|ca|az||46,1.2|26,2|ls-3 or3 ma2
+Owen Wilson|10|medio_m|lo|az||60||nc4 nt4 bl2 ls-2
+Hugh Grant|8|lado|ca|az||52,.9||cl-1 ls-1 sg4 nc1
+Forest Whitaker|78|raspado|pr|ce|cavanhaque|50,.7|44,.4|cl4 bo5 oa-4 sg4 nl6 ls4 li5
+Jeremy Irons|10|tras|ca|ca|cavanhaque|52,1||cl-5 nc5 zi5 bo-4
+Elizabeth Olsen|5|longo_ondas|cc|ve||60||ot5 cl1 zi3 ls2 li3
+Ben Stiller|16|social|pr|az||48,.9||or3 ab3 nc2 cl-1
+Rachel Weisz|8|longo_lado|pr|ca||60||cl1 bo2 ls2 li4 se3
+Frances McDormand|8|medio|ca|az||50,1||cl1 ql3 ls-2
+Jennifer Connelly|4|longo_liso|pr|ve||60||se8 zi5 ls2 li3 ot4 cl-1
+James Franco|12|social|ce|ca|rala|50,.4||bl6 cl1 ls1 oa-2 ma3
+Charlie Sheen|14|social|ce|ca||50,.5||cl2 ql3 ma3
+Priyanka Chopra|48|longo_ondas|pr|ce||60||ls8 li7 zi3 nl1 ot3
+Bryan Cranston|12|social|ca|az|cavanhaque|50,1||cl-1 nc2 ls-3
+Glenn Close|6|pixie|lo|az||52,1.2||cl-1 ma3 nc2 nt2 ls-3 ta2
+John Lithgow|8|social|lo|az||52,1|36,1.2|cl5 ta4 ls-2 bo3
+Catherine Zeta-Jones|18|longo_lado|pr|ca||66||ls2 li3 cl1 ot3 zi3 ma2
+Juliette Binoche|7|medio|ce|ca||64||cl1 ls1 li2 bo2
+Jenna Ortega|26|franja_veu|pr|ce||60||ot5 zi3 cl1 ls3 li4 sd1 qa-2
+Elle Fanning|2|longo_lado|lc|az||60||cl2 na5 nt1 bo3
+Nicholas Hoult|6|topete|ca|az||54||og5 zi5 ma4 se5
+Gillian Anderson|4|chanel|ru|az||60||ls4 li5 zi3
+Rebecca Ferguson|6|longo_lado|ca|az||60||zi5 ma4 ls1 li3
+Laurence Fishburne|66|raspado|pr|ce|rala|50,.9|34,1.2|cl4 bo4 nl5 li3 de6
+Christopher Walken|8|tras|ca|az||62,.6||ot4 ta3 ls-1 zi3 pa3
+Kathy Bates|6|medio|ca|ca||52,1||cl6 bo6
+Daniel Day-Lewis|10|tras|pr|ve||50,1||cl-4 nc7 ma4 zi4
+Kurt Russell|12|tras|cc|az|cheia|56,.8||ql5 cl2 ma3 fu4
+Colin Firth|10|lado|ca|ca||50,.8||nc3 ls-3 ma2 se1
+Jamie Foxx|66|crespo_curto|pr|ce|rala|52,.5||nl4 li3 ls1
+Sofia Coppola|14|medio|ce|ca||60||nc5 nl1 ls1
+Viola Davis|86|crespo_medio|pr|ce||54,.4||cl3 nl5 ls4 li6 bo3 ma3
+Catherine Deneuve|6|medio|lo|ca||74||cl1 ls2 li2 zi3 sr3
+Harvey Keitel|18|social|pr|ca||54,1||cl1 nl3 ma3 of3
+Colin Farrell|10|social|pr|ca|rala|46,.7||se9 sa-2 sj3
+Christoph Waltz|12|lado|ca|ve|cavanhaque|46,1||cl1 ql5 fu5 qa2 ls-3 nc1
+Geoffrey Rush|12|tras|ca|ca||50,1||cl-3 nc4 nt3 qa2
+Nick Nolte|12|tras|lo|az|rala|50,1||cl4 ma4 nt4 ol5
+Sean Bean|8|tras|lo|ve|rala|50,.8||nc3 zi3 ma2
+Jessica Alba|24|longo_ondas|ca|ca||60||ls4 li4 cl1 zi3 qa-1
+Lee Byung-hun|14|lado|pr|ce||54,.4||pa-4 ma4 bl3 cl1
+Jean-Claude Van Damme|14|social|ce|ca||56,.6||cl1 ta2 mu8 zi3
+Viggo Mortensen|8|tras|lo|az|rala|50,.8||ql7 fu8 zi5 ls-2
+Reese Witherspoon|6|longo_lado|lo|az||66||qa7 ql1 cl2 ot2 ls-1
+Sally Field|8|medio|ca|ca||60,.6||cl2 bo3 qa-1
+Christopher Lloyd|10|calvo|ca|ca||44,1.4|30,1.4|cl-1 ot3 oa2 nc4
+Lucy Liu|14|longo_liso|pr|ce||60||pa-3 zi5 sd3
+Rupert Grint|2|social|ru|az||54||cl2 nc2 nt3 sd5 se-2
+Amanda Seyfried|2|longo_lado|lc|ve||60||ot9 od4 oa3 ls4 li4 cl1
+Stellan Skarsgård|6|tras|lo|az||50,1||cl5 nt5 nl4 bo3
+Chiwetel Ejiofor|80|raspado|pr|ce||50,.6||cl2 nl5 ls3 li5 ot2
+Sydney Sweeney|6|longo_lado|lo|az||60||ot4 sg3 ls1 li3 bo2 cl2
+Michael Fassbender|8|social|ca|az|rala|46,.6||zi4 ma3 cl-1 nc2 bl3 ls-2
+Mel Brooks|14|social|pr|az||50,1.2||nc3 nt3
+Michael J. Fox|6|lado|ca|az||54,.7||qa-2
+Shia LaBeouf|14|social|ce|ve|rala|54||cl1 se3
+Ellen Burstyn|6|medio|lo|az||56,1||cl2
+Sam Worthington|10|militar|ca|ve|rala|54||cl2 ma4 ql3
+Naomi Watts|4|medio|lo|az||60||cl1 zi3 na1 li2
+Laura Dern|5|medio|lo|az||60||cl-4 qa4 bl4 nc2 ls-1
+Aamir Khan|30|social|pr|ca|rala|52,.7||ot3 ab5 or4 cl1 nl2
+Hugo Weaving|8|tras|ca|az||50,.9|40,.8|sr8 ql3 nc2 ta3
+John Malkovich|10|raspado|ca|ve||46,1.1|26,2|cl-1 oa-4 ls1 nc2
+Eddie Redmayne|3|topete|ru|ve||54||cl-2 sd8 ls5 li3 zi5 ma3
+Tommy Lee Jones|16|lado|pr|ca||50,1||cl2 se4 nl3 of4 ls-5 pa6 ol8
+John Cleese|8|lado|ca|az|bigode|54,1||cl-4 qa4 ls-3 nc3
+Dan Aykroyd|8|social|ca|ca||50,.7||cl6 bo6
+Barbra Streisand|14|longo_lado|cc|az||70||nc9 nl-1 od-4 ls1 li2
+Amber Heard|6|longo_ondas|lo|az||60||zi5 ls2 li3 ma3
+Elliot Page|5|social|ca|ca||54||bo1 ql2 se2
+Marisa Tomei|14|longo_ondas|ce|ca||66||zi2 ls2 li3
+Will Ferrell|8|cacheado_curto|ca|az||50,.8||cl1 ot-5 od-2 bl2 ls-3
+Dakota Johnson|8|franja_veu|ca|az||60||ls1 li3
+James Marsden|10|social|ca|az||54,.4||zi4 ma5
+Dolph Lundgren|10|social|lo|az||54,.7||cl1 ma6 ql4 mu9
+Tim Roth|8|tras|ca|ve|cavanhaque|48,.8||cl-2 nc4 nt3
+Drew Barrymore|6|longo_ondas|ru|ve||60||bo5 cl2 qa1 ls1 li3 zi3
+Warren Beatty|14|tras|ce|az||58,.8||cl1 ma4
+Julie Andrews|6|pixie|ca|az||58,.8||na4 nt1 cl1 ls-1
+Michelle Williams|5|pixie|lc|ca||60||bo3 cl2
+Don Cheadle|70|crespo_curto|pr|ce|rala|50,.7||cl-1 nl4 li3 ot1
+F. Murray Abraham|26|calvo|pr|ce|cavanhaque|46,1.3|34,1.2|nc5 nt4 zi4
+Kim Basinger|7|longo_ondas|lo|az||70||ls7 li5 zi5
+Joe Pesci|16|tras|pr|ca||58,.6||cl1 nc3 ql1 ls-2 bo2
+Benicio del Toro|24|medio_m|pr|ce|rala|48,.8||cl3 pa6 se3 of4 li3 ol7
+Oscar Isaac|28|cacheado_curto|pr|ca|curta|44,.8||se3 nc2
+Mahershala Ali|76|raspado|pr|ce|rala|46,.6||cl-1 zi5 nl4 li3
+Milla Jovovich|7|medio|ca|az||60||zi7 ot5 ls2 li3 cl1
+John Turturro|22|cacheado_curto|pr|ca||50,1||nc7 nl3 cl-3 zi3 li2
+Lee Jung-jae|18|lado|pr|ce||54,.4||pa-3 zi4 nc3 cl-1 ma3
+Jessica Lange|6|medio|lo|ca||72||cl1 li2 zi4
+Richard Gere|10|tras|ce|ca||40,1.5||ot-4 nt2 ls-1 nc2
+Naomie Harris|66|longo_ondas|pr|ce||60||cl-1 zi5 ls3 li4 nl3
+Tobey Maguire|8|social|ca|az||50,.4||ot4
+Josh Duhamel|12|social|ce|ca|rala|46,.6||cl-1 ma4 ql3
+Martin Sheen|14|tras|ce|az||52,1||ls-1
+George Takei|20|lado|pr|ce||58,.6||pa-4 bl5 cl1
+Faye Dunaway|6|medio|lo|ve||74||zi9 cl-1 ls1 li2 sr4 ma3
+Dakota Fanning|2|longo_liso|lc|az||60||ot3
+Stanley Tucci|16|raspado|pr|ca||46,.8|28,2.2|cl-1 nc3 oc2 se3
+John Leguizamo|32|social|pr|ca|rala|48,.7||nl3 li3
+Patrick Wilson|8|social|lo|az||50,.4||cl1 ma3
+William H. Macy|7|social|lo|az||50,.9||cl-1 sg4 ls-4 nl2 ol6
+Jean Reno|16|raspado|pr|ca|rala|46,1|36,1|nc7 nl5 nt5 sg3 ol7
+Linda Hamilton|6|longo_ondas|le|ve||60,.8||cl-1 ma4
+Olivia Wilde|5|longo_lado|ca|ac||60||ma8 ql4 zi6 og4
+Channing Tatum|14|militar|ca|ve||54||cl4 ma5 ql4 nl3 mu8 ab2
+Karen Gillan|2|longo_lado|ru|ca||60||zi4 na2 sd2
+Angela Bassett|70|longo_lado|pr|ce||66||zi7 ls3 li4 ma3
+Jon Bernthal|26|social|pr|ce|rala|50,.5||nc4 nl5 nt3 ab4 ma4
+Aaron Taylor-Johnson|8|cacheado_curto|ca|az|curta|54||zi4
+Vanessa Kirby|5|longo_lado|lo|az||60||zi6 ls2 li3
+Olivia Colman|6|pixie|ca|ca||60||bo4 cl2 ls1 li1 bl3
+Liv Tyler|2|longo_lado|ce|az||60||cl-1 ls7 li7 ot4
+Christina Ricci|3|chanel|ce|ca||60||ot8 ta6 cl3 qa-2 ls2
+Frank Oz|8|calvo|ca|ca||40,1.3|28,2|oc3
+Lee Min-ho|10|cortina_k|pr|ce||60||pa-3 nc3 ql1 cl-2 ls2 li3
+Geena Davis|6|longo_ondas|ca|ca||66||bl5 ls5 li6 ql3
+Adam Sandler|16|cacheado_curto|ce|ca|rala|50,.7||nl3 ls-1
+Jennifer Garner|10|longo_lado|ca|ca||60||ma5 ql3 bl3 ls2 cl1 co4
+James McAvoy|6|social|ca|ac|rala|46,.6||ls4 li3 nt2
+Tilda Swinton|1|pixie|lc|ve||70||cl-3 zi7 ls-3 se-7 qa2 nc2 bt0
+Giovanni Ribisi|8|social|ca|ca||52,.6||oa-1
+Martin Freeman|8|social|lo|az||46,1||ls-3 nt2
+Rita Moreno|20|pixie|ce|ca||56,1.2||zi3
+Mia Farrow|2|pixie|lo|az||66,.5||ot6 sd3
+Evangeline Lilly|7|longo_ondas|cc|ve||60||zi5 ls2 li3 sd2
+Olga Kurylenko|14|longo_liso|ce|ca||60||zi4 ls4 li3
+Léa Seydoux|3|medio|lo|az||60||ot4 ls2 li4 bo2 pa2 de4
+Allison Janney|7|medio|ca|az||60||cl-2 qa4
+Shailene Woodley|8|longo_liso|cc|ca||60||cl1 ls1
+Salman Khan|36|topete|pr|ca||60,.3||cl2 ma4 mu8 nl2
+Malcolm McDowell|7|tras|lo|az||44,1.5||ot2 nt2
+Bruce Campbell|12|lado|pr|ca||54,.8||qa7 ql6 ma5 cl-1 fu4
+William Shatner|10|cesar|ca|ca||66,.4||cl5 bo5
+Adrien Brody|16|tras|pr|ve|rala|48,.5||nc9 nl2 nt2 cl-5 zi5 sg7 qa1
+Joseph Gordon-Levitt|12|social|ce|ca||54||oa-4 og2 cl-1
+Casey Affleck|10|medio_m|ca|az|cheia|50,.5||nc1
+Alicia Vikander|24|longo_ondas|ce|ca||60||ls4 li4
+Kareena Kapoor|20|longo_ondas|ca|ve||60||zi7 ls4 li4 ma4 se3
+Carrie-Anne Moss|5|pixie|pr|az||60||zi5 ma5
+Lindsay Lohan|5|longo_lado|ru|ve||60||sd7 ls4 li4 bo2
+Anna Faris|5|longo_liso|lc|az||60||ot5
+Anjelica Huston|10|longo_liso|pr|ca||70||nc7 nl2 cl-4 qa3 zi4
+Steven Seagal|18|lambido|pr|ca|cavanhaque|66||cl5 bo5 oa-5
+Cobie Smulders|8|longo_lado|pr|az||60||ma3
+Elizabeth Banks|6|longo_ondas|lo|az||60||zi2
+Robin Wright|6|medio|lo|az||66||zi4 ma3
+Zac Efron|18|topete|ce|az||54||ma7 ql3 se4 mu8
+Emilio Estevez|12|social|ca|az||50,.7||cl1
+Vanessa Redgrave|4|medio|lo|az||54,1.2||cl-1 nc2
+Steve Carell|14|social|pr|ve||50,1||nc6 nt4 cl-1 se3
+Kevin Smith|10|social|ce|ca|cheia|44,.8||cl7 bo7
+Pamela Anderson|12|longo_ondas|pl|az||70||ls4 li5 zi4 sr5 se-4
+Ariana Grande|22|rabo|ca|ca||60||ot5 zi4 ls4 li4 nl-2 sr5
+Hailee Steinfeld|18|longo_lado|ce|ca||60||se5 ls4 li4 cl2
+Hayley Atwell|8|medio|ce|ca||60||ma5 ls4 li5 cl2 bo3
+David Harbour|8|social|cc|az|cheia|46,.7|44,.4|cl5 bo5
+Anthony Mackie|76|crespo_curto|pr|ce|cavanhaque|54||nl5 li4 zi4 de4
+Ana de Armas|12|longo_ondas|ce|ve||60||ot7 ls4 li5 cl1 bo2 qa-2
+Paul Giamatti|6|calvo|ca|ca|cheia|44,1|30,1.6|cl5 bo5 ot3
+Emma Roberts|5|longo_lado|lo|ve||60||zi2
+Djimon Hounsou|86|raspado|pr|ce|rala|50,.5||mu9 zi5 nl5 li5 ls3
+Kevin Bacon|8|tras|cc|az||56,.6||na6 nt2 zi5 ls-2 ma4 cl-1
+Park Seo-joon|16|franja_k|pr|ce||60||pa-6 cl-1 nc2 ls1
+Rodrigo Santoro|34|medio_m|pr|ca|curta|48,.6||zi4 cl-1 nc2 li3
+Deepika Padukone|44|longo_ondas|pr|ce||60||nc1 ls3 li4 ot3 zi3 ma2 co4
+Gerard Butler|12|tras|pr|ve|curta|50,.7||cl3 ma3 ql3
+Paul Bettany|4|social|lo|az||50,.5||cl-3 qa3 nc2 ta4
+Chloë Grace Moretz|5|longo_lado|lo|ve||60||ls6 li5 cl2 bo3
+Megan Fox|12|longo_liso|pr|az||60||ls4 li5 zi5 se4 sr4 cl-1 ma3
+Elisabeth Shue|7|longo_ondas|lo|az||66||ma3
+James Woods|12|social|pr|ca||56,.8||nc3 cl-3 bo-5
+Lin-Manuel Miranda|30|medio_m|pr|ca|cavanhaque|46,.5||ol3 nl2
+Jesse Eisenberg|8|cacheado_curto|ca|az||50,.4||cl-1 nc2
+Sacha Baron Cohen|16|cacheado_curto|pr|ve||50,.7||nc6 cl-4 qa3
+Adam Driver|10|medio_m|pr|ca|cavanhaque|54||nc8 nl4 cl-4 or6 ls5 li5 qa3 ot-2 pi3
+Michael Moore|10|medio_m|ca|ca|rala|50,.8||cl8 bo8 oc3
+Brendan Gleeson|6|cacheado_curto|ru|az|rala|48,1||cl7 bo6 nt4
+Hilary Swank|12|longo_liso|ca|ca||60||bl7 ls3 li4 ma5 cl1
+Aishwarya Rai|22|longo_ondas|ce|ve||60||ls5 li4 ot6 cl1
+Julie Christie|8|medio|lo|az||66||ls5 li4 bl3 ma3
+Stephen Fry|8|social|ca|az||50,.8||cl3 qa5 nc6 bo3
+Tom Felton|4|social|lo|az||54||ta3
+Renée Zellweger|5|medio|lo|az||60||oa-7 bo6 cl2 ls1
+Roberto Benigni|16|cacheado_curto|pr|ca||58,.8|40,.8|ta5 cl-2 nc3
+Ving Rhames|74|raspado|pr|ce|bigode|56|28,2|cl6 bo5 nl6
+Nikita Mikhalkov|10|social|ca|az|morsa|48,1||cl2
+Tim Robbins|8|social|ca|az||46,1.1||cl3 bo3
+Talia Shire|14|medio|ce|ca||66||nc4 ot2
+Richard Dreyfuss|10|social|ca|az|cheia|40,1.4||cl3 bo3
+Blake Lively|10|longo_ondas|lo|az||60||li2 pi1
+Mark Strong|18|raspado|pr|ca||50|26,2.4|nc6 cl-1 zi4 se3
+Lisa Kudrow|5|longo_liso|lo|az||66||cl-1 bl3 ls-1
+Isabelle Huppert|3|medio|ru|ve||74||sd5 zi3 ls-2
+Madonna|8|longo_ondas|lo|az||74||de5 pi6 zi3
+Joey King|6|longo_lado|ca|az||60||bo4
+Margaret Qualley|5|longo_cachos|pr|az||60||cl-1 zi5 ls2
+Mads Mikkelsen|8|tras|cc|ca||50,.7||zi9 ls2 li3 lr5 nc2
+John Krasinski|8|social|ce|ve|curta|50,.5||cl-1 nc5 nt2
+Bryce Dallas Howard|3|longo_ondas|ru|az||60||cl3 bo3 sd2
+Kate Beckinsale|6|longo_ondas|ca|ca||66||zi4
+Brooke Shields|8|longo_ondas|ca|az||66||se9 ma4
+Liv Ullmann|4|longo_liso|lo|az||66||ls5 li4 cl1
+Andy Garcia|22|tras|pr|ca|rala|50,.8||se2 ma2
+Annette Bening|6|pixie|ca|ca||58,.6||zi3
+David Thewlis|8|tras|ca|az|bigode|50,.7||cl-4 nc5 ls1
+Guy Pearce|8|tras|ca|az|rala|50,.7||zi7 cl-2 ma4
+Charles Dance|6|tras|ru|az||46,1.4||cl-3 nc4 zi5 ls-4
+Michael Peña|38|social|pr|ce|cavanhaque|50||cl3 bo3
+Kevin Hart|78|raspado|pr|ce|cavanhaque|50,.4||nl5 li4 bo2
+Sarah Jessica Parker|10|longo_cachos|le|az||66||cl-6 qa5 nc6
+Danny Glover|76|crespo_curto|pr|ce|bigode|46,1.2||cl2 nl5 li4
+Josh Hutcherson|8|topete|ca|ve||54||ma6 ql4 cl1
+Felicity Jones|6|medio|ca|ve||60||ls2 li3
+Benedict Wong|18|raspado|pr|ce|bigode|50||cl7 bo6 pa-5
+Jim Broadbent|6|social|ca|az||44,1||cl5 nt5
+Anna Kendrick|5|longo_lado|ca|az||60||cl-1 ql2 ls-1
+Kiefer Sutherland|8|social|lo|az||50,.6||cl2
+Hugh Laurie|10|social|ca|ac|rala|46,1||cl-3 nc2 ot4
+Michael Biehn|10|social|cc|az||52,.7||cl0
+Octavia Spencer|76|medio|pr|ce||66||cl7 bo7 nl4 li4
+Domhnall Gleeson|2|social|ru|az||54||cl-3 sd3
+Diane Kruger|5|medio|lo|az||60||zi4
+Justin Timberlake|10|militar|cc|az|rala|50||cl1
+Rani Mukerji|36|longo_ondas|ce|me||60||bo2 li3
+Vanessa Hudgens|28|longo_ondas|pr|ce||60||cl2 li3
+Eva Green|3|longo_ondas|pr|az||60||ot5 ls4 li4 ma4 se2
+Maggie Gyllenhaal|5|pixie|ca|az||60||cl2 bo4 sg3 pa3 ls1
+Carey Mulligan|4|chanel|lo|ca||60||bo3 cl1 co3
+John C. Reilly|8|cacheado_curto|ca|ca||50,.7||nl5 nt4 cl2
+Kerry Washington|64|longo_ondas|pr|ce||60||ls4 li5 zi3
+Alice Braga|34|longo_ondas|ce|ca||60||zi3 li3 ls2 bl3
+Milton Gonçalves|76|crespo_curto|pr|ce||50,1.2||nl5 li4 cl1
+Wagner Moura|30|lado|ce|ca|rala|46,.8||se4 of2 nc3 nl2 cl1 li2 qa2
+Oscarito|14|lambido|pr|ce||50||nc3 nt3 sr4 bl4 cl-1
+Giovanna Antonelli|16|longo_ondas|ca|ve||66||ls3 li3 zi3
+José Mojica Marins|20|medio_m|pr|ce|cheia|56,1||se5 cl1
+Norma Bengell|12|medio|lo|ve||66||ls4 zi3
+Daniel Filho|12|social|ca|ca||48,1||cl2 oc2
+Arnaldo Jabor|14|social|ca|ca||48,1||cl1 oc2
+Bibi Ferreira|10|medio|ru|ca||74||bl4 ot2
+Murilo Benício|18|social|ce|ca|rala|48,.8||cl0 nc2 se2
+Dercy Gonçalves|10|cachos_curtos|lo|ca||80||ot3 bl4 bt6
+Léa Garcia|72|crespo_medio|pr|ce||56,1||nl4 li4 zi3
+José Lewgoy|14|social|ca|ca|bigodinho|50,1|46,1|cl4 bo5 nt3
+Nelson Xavier|22|social|ce|ce||48,1.1||of2 cl0
+Glória Pires|14|longo_lado|ce|ca||70||zi2 ls2 li2 cl1
+Amácio Mazzaropi|16|lambido|pr|ce|bigodinho|54,.8||nc3 nt3 bo2 bl3
+Adoniran Barbosa|20|lambido|pr|ce|bigodinho|50,1||cl-1
+Fernando Torres|14|social|ce|ca||48,1||cl2
+Christiane Torloni|14|longo_ondas|ca|ca||74||zi4 ls3 li3 ma3
+Hugo Carvana|18|cacheado_curto|ce|ca|bigode|48,1||cl1
+Flávio Migliaccio|18|social|pr|ce|bigode|46,1.2||nc4
+Mário Lago|14|tras|ca|ca||46,1.2||
+Breno Mello|80|crespo_curto|pr|ce||50||mu7 nl4 li4
+Jô Soares|12|social|ca|ca|bigode|48,1||cl9 bo9 oc1
+Juliana Paes|40|longo_ondas|ce|ca||66||ls4 li4 zi3 bl3
+Lucélia Santos|14|cachos_curtos|ca|ca||66||ot3 cl1
+Antônio Fagundes|16|tras|ca|az|curta|48,1.1||cl4 ma3 bo2
+Grande Otelo|84|crespo_curto|pr|ce||50,1||ot4 nl6 li5 cl2 ls3
+Hebe Camargo|10|cachos_curtos|lc|ca||85||bl5 bt5
+Paulo José|14|social|ca|ca|rala|46,1.1||cl0 of2
+Selton Mello|24|cacheado_curto|ce|ca|curta|48,.7||cl4 bo4 se3
+Fernanda Montenegro|16|pixie|ce|ce||52,1.2||nc4 nl1 ls-4 li-3 of4 zi3 cl-1 sr3
+Renato Aragão|28|social|pr|ce||74,.4||nc3 nl4 ab2 cl0
+Rubens de Falco|14|lado|pr|ce||50,1||ma3 cl0
+Camila Pitanga|46|longo_cachos|ce|ca||60||ls4 li4 zi3 cl1 co3
+Malu Mader|16|longo_lado|ce|ca||66||se8 ls2 li3 cl1
+Patrícia Pillar|8|longo_lado|ca|ca||66||zi2 co2
+Vera Fischer|8|longo_ondas|lo|az||74||zi4 ls3 li3 ma3
+Ruth de Souza|78|crespo_medio|pr|ce||54,1.1||nl4 li4 zi3
+Orlando Drummond|10|social|ca|ca||46,1.2|40,1|
+Glória Menezes|14|medio|ca|ca||74||zi3
+Cacilda Becker|12|medio|ce|ca||60||zi4 cl-2
+Chacrinha|18|social|pr|ce||50,.8||oc2 cl4 bo4
+José Wilker|12|tras|ca|ca|cavanhaque|48,1||cl0 nc2
+Domingos de Oliveira|12|tras|ca|ca||46,1.1||
+Seu Jorge|74|crespo_curto|pr|ce|cavanhaque|46,.7||cl-2 qa3 nl4 li4
+Eliane Giardini|18|cachos_curtos|ce|ca||66||zi3 ls3 li3
+Paulo Betti|14|social|ce|ca|rala|50,1||oc2
+Othon Bastos|18|social|ce|ca|cheia|46,1.2||
+Betty Faria|22|longo_ondas|ce|ca||72||zi3 ls3
+Lima Duarte|20|tras|ce|ca|bigode|46,1.2||cl3 bo3
+Eloísa Mafalda|12|medio|lo|ca||64,1||bo4 cl3
+Paulo Autran|12|social|ca|ca||44,1.3|38,1|nc3 cl0
+Yoná Magalhães|14|medio|ca|ca||74||zi3 ls2
+Beatriz Segall|8|medio|lo|az||66,1||cl0
+Tônia Carrero|8|medio|lo|az||74||zi5 ls2
+Letícia Sabatella|12|longo_lado|ce|az||60||zi4 ls3 li3 cl-1
+Larissa Manoela|14|longo_ondas|ca|ca||60||bo3 cl2 co3
+Tony Ramos|18|social|ce|ca||54,1||cl2 bo2 se4 bl3
+Lázaro Ramos|74|crespo_curto|pr|ce|cavanhaque|48||cl1 nl4 li4 ls2 bl3
+Taís Araújo|60|longo_cachos|pr|ce||60||ls4 li4 zi3 bl4 ot3
+Matheus Nachtergaele|14|social|ce|ca|rala|48,.8||cl-3 nc3 bl4 of2
+Tarcísio Meira|14|tras|ca|az||50,1.1||ma5 ql3 cl1
+Regina Casé|34|longo_cachos|ce|ce||60||cl2 bl6 nl3 ot3
+Rodrigo Lombardi|18|tras|ce|ve|curta|46,.7||cl2 ma4 zi3
+Bruna Marquezine|28|longo_ondas|ce|ca||60||ls4 li4 ot3 cl0 se3
+Marjorie Estiano|6|longo_ondas|ca|ca||60||zi3 ls2 li3
+Alexandre Rodrigues|72|crespo_curto|pr|ce|rala|50||nl4 li4
+Leandro Firmino|84|raspado|pr|ce|bigode|50||nl5 li5 cl2
+Sônia Braga|36|longo_ondas|pr|ca||60,.6||ls5 li5 zi5 bl4 cl0
+Marília Pêra|8|medio|ru|ca||74||nc3 ls1 bl3
+Marieta Severo|8|medio|ca|ca||66||nc3 cl0
+Marco Nanini|12|social|ca|ca||48,1||cl4 bo4
+Débora Falabella|6|medio|ca|ca||60||cl-1 ot4 ls2
+Fernanda Torres|10|medio|ce|ca||66||nc4 ls1 bl3 zi3 cl-1
+Leandra Leal|10|medio|ca|ca||60||bo3 cl2
+Cauã Reymond|22|social|ce|ve|curta|50||ma5 zi3 ql3
+Caio Blat|10|social|ca|ca|rala|50||cl-1
+Seo In-guk|14|franja_k|pr|ce||60||pa-5 nc2 cl-1
+Song Kang-ho|18|social|pr|ce|rala|52,.6||pa-5 cl4 bo4 nl3 li2
+Park Shin-hye|10|longo_liso|pr|ca||60||ot4 pa1 cl0 li3
+Jun Ji-hyun|12|longo_liso|pr|ce||60||pa0 nc2 cl-1 ls1 li3
+IU|6|longo_liso|pr|ce||60||pa1 ot3 cl1 qa-2 nl-1
+Song Joong-ki|8|franja_k|ce|ce||60||pa1 cl0 qa-1 ls2 li3 ot3
+Park Hae-soo|20|social|pr|ce||54||pa-6 cl2 ma3
+Park Min-young|6|longo_ondas|ca|ca||60||ot5 pa2 cl-1 ls3 li3 nl-2
+Lee Jong-suk|8|franja_k|ce|ca||60||pa1 cl-1 ls4 li4 nl-1
+Kim Soo-hyun|10|franja_k|pr|ce||60||pa-3 cl-1 nc2 ls1 pi1
+Song Hye-kyo|8|medio|ce|ca||60||ot4 pa1 cl1 qa-2 ls3 li3
+Ma Dong-seok|24|social|pr|ce||54||cl9 bo6 ma8 ql6 mu9 pa-6 ot-4
+Claudia Kim|14|longo_liso|pr|ce||60||pa-2 zi3 ls2
+Ji Chang-wook|10|cortina_k|pr|ce||60||pa1 cl-1 nc2
+Lee You-mi|8|chanel_franja|pr|ce||60||pa-1 cl1 ot2
+Cha Eun-woo|6|franja_k|pr|ce||60||pa1 cl-2 qa1 ls2 li2 nc2 nl-2 ot3
+Son Ye-jin|6|longo_ondas|ce|ca||60||pa1 ot4 cl0 co3
+Bae Doona|8|chanel_franja|pr|ce||60||pa-1 ot5 cl1 nl1
+Choi Woo-shik|10|franja_k|pr|ce||60||pa-5 cl-2 ls2 li4 ot-1
+Han Hyo-joo|8|longo_ondas|ca|ca||60||pa0 cl1
+Hyun Bin|14|topete|pr|ce||60||pa0 ma3 cl0 co5 nc2 se2
+Yoo Ah-in|10|cortina_k|pr|ce||60||pa-2 cl0 se4 ls2
+Jung Ho-yeon|14|longo_liso|pr|ce||60||pa-4 zi6 cl0 ls3 li4 sd2
+Bae Suzy|8|longo_liso|pr|ce||60||pa1 cl0 ls3 li3
+Kim Go-eun|10|medio|pr|ce||60||pa-7 cl1 li2 ot-1
+Yoo In-na|8|longo_ondas|ca|ca||60||pa1 ot3
+Kim Ji-won|8|longo_liso|pr|ce||60||pa1 ot4 ls2
+Lee Joon-gi|8|cortina_k|pr|ce||60||pa-5 cl-2 og5 nl-2 qa2
+Heo Sung-tae|22|social|pr|ce||52||pa-6 cl3 ma4
+Lee Sun-kyun|14|cortina_k|pr|ce||54||pa-3 cl0 li3
+Jung Hae-in|8|franja_k|pr|ce||60||pa1 cl-1
+Lee Dong-wook|4|topete|pr|ce||60||pa1 cl-3 qa2 ls3 li3 nc2
+Choi Min-sik|20|tras|pr|ce|rala|50,.7||pa-5 cl4 bo4 nl4
+Ha Ji-won|12|longo_ondas|pr|ce||60||pa0 ls2 li3
+Shin Hae-sun|10|medio|pr|ce||60||pa-2 nc2
+Han So-hee|4|longo_liso|pr|ce||60||pa1 ot3 cl-1 nc1 ls3 li3
+Kim You-jung|8|longo_liso|pr|ce||60||pa1 ot3 co2 cl1
+Park Bo-young|8|medio|pr|ce||60||pa1 ot4 cl2 qa-2
+Cho Yeo-jeong|10|longo_ondas|pr|ce||60||pa1 ot4 cl1 li3
+Kim So-hyun|6|longo_liso|pr|ce||60||pa1 ot4 qa-1
+Park Hyung-sik|10|franja_k|pr|ce||60||pa0 cl1 ls2
+Kim So-yeon|6|longo_ondas|pr|ce||60||pa1 ot4 zi3
+Lim Yoona|6|longo_liso|pr|ce||60||pa1 ot4 cl-1
+Oh Yeong-su|22|social|pr|ce||50,1.4||pa-5 zi4
+Nam Joo-hyuk|14|franja_k|pr|ce||60||pa-5 cl-2 nc3 ls1
+Park So-dam|10|medio|pr|ce||60||pa-7 cl1 ot-1 ls2
+Ryu Jun-yeol|18|franja_k|pr|ce||60||pa-7 cl-2 ls3 li4 ot-2
+Ahn Bo-hyun|18|social|pr|ce||60||pa-4 ma4 co4 mu7
+Rain|20|social|pr|ce||60||pa-7 ma3 ot-3 mu8 nl2
+Cho Jung-seok|12|social|pr|ce||60||pa-5 cl0
+Shin Min-a|10|longo_ondas|ce|ce||60||pa1 co6 ot3 cl0
+Kim Woo-bin|16|topete|pr|ce||60||pa-6 ma5 qa2 cl-1 nc2 bl2 se3
+Kim Hye-yoon|8|longo_liso|pr|ce||60||pa1 ot4 bo2
+Seo Yea-ji|6|longo_liso|pr|ce||60||pa0 ot4 cl-2 ls3
+Yeo Jin-goo|16|social|pr|ce||60||pa-3 cl1 ma3
+Ki-hong Lee|16|social|pr|ce||60||pa-5
+Lee Young-ae|4|medio|pr|ce||60||pa1 ot4 cl0 ls1
+Park Bo-gum|8|franja_k|pr|ce||60||pa1 ot3 cl0 ls3 li3
+Kim Hye-soo|10|medio|pr|ce||60||pa1 ot5 ls5 li5 cl1
+Lee Jung-eun|14|medio|pr|ce||54||cl4 bo4 pa-3
+Youn Yuh-jung|14|pixie|pr|ce||56,1||pa-3 cl-1
+Raj Kapoor|24|lambido|pr|az|bigodinho|54||cl2 bo2 ot2
+Nargis|18|medio|pr|ce||60||nc3 cl-1 ls2 li3
+Kajol|40|longo_liso|ce|ca||60||sj8 se6 bl3 ls2 li3
+Hema Malini|22|longo_lado|pr|ce||74||ot4 ls2 li3
+Amrish Puri|38|social|pr|ce||50,.8|38,1.4|ot4 of3 ma4 nl4 cl2
+Dilip Kumar|26|tras|pr|ca||64||se4 cl0 nc3
+Dharmendra|22|tras|pr|ca||74||ma4 mu6 cl1
+Abhishek Bachchan|34|social|pr|ce|curta|50,.6||cl0 li3
+Preity Zinta|16|longo_ondas|ca|ca||60||co7 cl1
+Irrfan Khan|44|social|pr|ca|rala|50||ot7 oa-2 ol8 nl3 li3 sg2
+Jaya Bachchan|26|medio|pr|ce||54,1.2||cl1
+Rekhā|40|longo_lado|pr|ce||80||ls6 li5 bt7 zi3 ot3
+Hrithik Roshan|18|tras|cc|ve|rala|60||ma6 ql4 nc4 mu9 zi4 cl0
+Waheeda Rehman|18|medio|pr|ce||56,1||cl0
+Sharmila Tagore|16|coque_alto|pr|ce||58,1||co4 ot3 zi3
+Rajesh Khanna|22|lado|pr|ce||66||cl2 bo2
+Jackie Shroff|34|tras|pr|ca|bigode|52,.9||ma3
+Madhuri Dixit|22|longo_ondas|pr|ce||66||bl6 ls2 li3 ot2
+Guru Dutt|24|lambido|pr|ce|bigodinho|60||
+Shashi Kapoor|18|tras|pr|ca||60||ot2 cl0 co2
+Om Puri|46|social|pr|ce|cheia|50,.9||nl6 nt4
+Anil Kapoor|28|tras|pr|ce|bigode|66||cl0
+Rishi Kapoor|14|social|ce|ve||58,.8||cl4 bo4
+Sabu Dastagir|56|medio_m|pr|ce||60||nl3 li3
+Akshay Kumar|28|social|pr|ca|rala|52,.8||cl-1 mu7 co2
+Anupam Kher|24|raspado|pr|ca|bigode|46,1|26,2.4|cl1
+Farhan Akhtar|38|cacheado_curto|pr|ce|rala|48,.6||
+Shabana Azmi|32|longo_ondas|pr|ce||62||zi3 ls3
+Naseeruddin Shah|32|social|pr|ce|cheia|46,1.1||nc3
+Karisma Kapoor|14|longo_liso|ca|az||60||ls2
+Zeenat Aman|28|longo_liso|pr|ce||62,1.2||zi4 cl1 li3
+Freida Pinto|42|longo_ondas|pr|ce||60||ls4 li4 zi4 ot3
+Bipasha Basu|46|longo_ondas|pr|ce||60||ls3 li4 ot3
+Soumitra Chatterjee|28|tras|pr|ce||54,.8||
+Madhubala|12|medio|pr|ce||60||bl3 ls2 li3 ot2
+Ranbir Kapoor|18|social|pr|ca|curta|60||nc3 cl-1 li2
+Saif Ali Khan|22|tras|pr|ca|rala|50,.7||nc3
+Alia Bhatt|16|longo_ondas|ce|ca||60||bo3 cl1 co3 li3
+Ranveer Singh|24|tras|pr|ca|cheia|60||zi4
+Katrina Kaif|14|longo_liso|ce|ca||60||zi4 li3
+Rajinikanth|56|social|pr|ce|bigode|46,1.2|40,1.2|
+Prabhas|40|tras|pr|ce|cheia|60||cl4 mu8
+Toshirō Mifune|24|tras|pr|ce|rala|56,.9||se5 ma4 pa-2 of2 nc2
+Sessue Hayakawa|22|lambido|pr|ce||54||pa-4 zi3
+Takashi Shimura|24|raspado|pr|ce||46,1|40,1|pa-4 li4 cl2 ol4
+Setsuko Hara|10|medio|pr|ce||60||pa2 ot4 nc3 bl3 cl2
+Machiko Kyō|10|hime|pr|ce||60||pa-3 cl3 bo3 ls1
+Tatsuya Nakadai|18|tras|pr|ce||52,1||ot6 pa1 zi3
+Takeshi Kitano|24|social|pr|ce||60,.5||pa-5 cl2 oa-2
+Ken Watanabe|24|tras|pr|ce|rala|50,.8||pa0 cl0 ma3 zi3
+Hiroyuki Sanada|22|medio_m|pr|ce|cavanhaque|56,.6||pa-2 zi3 cl-1
+Tadanobu Asano|22|medio_m|pr|ce|cavanhaque|52||pa-3
+Kōji Yakusho|22|social|pr|ce||54,.6||pa-2
+Meiko Kaji|8|longo_liso|pr|ce||66||pa-1 ot4 cl-1
+Rinko Kikuchi|12|longo_liso|pr|ce||60||pa-2 zi3
+Zhang Ziyi|10|longo_liso|pr|ce||60||pa-1 cl-1 ls1 li2 nl-1
+Sammo Hung|28|tigela|pr|ce||62||cl9 bo9 pa-5 nl3
+Gong Li|12|longo_ondas|pr|ce||66||pa-1 ls3 li3 cl1 zi2 nc1
+Chow Yun-fat|22|tras|pr|ce||62,.6||pa-2 cl2 bo2 co3
+Donnie Yen|20|social|pr|ce||62||pa-4 ma2 mu5
+Stephen Chow|16|social|pr|ce||44,1.3||pa-3 cl-1
+Leslie Cheung|10|tras|pr|ce||60||pa0 ot2 cl-1
+Fan Bingbing|2|longo_liso|pr|ce||60||pa1 ot6 qa3 cl-1 nl-2 ls2 li2
+Tony Leung|16|tras|pr|ce||54,.6||pa0 of1 cl0 nl2
+Andy Lau|16|social|pr|ce||62||pa0 nc4 cl-2 zi3
+Simu Liu|18|social|pr|ce||60||pa-4 ma4 mu8
+Maggie Cheung|10|medio|pr|ce||66||pa-1 zi4 cl-1 ls2
+Shu Qi|14|longo_ondas|pr|ce||60||ls6 li6 od4 pa-1 bl5 sd2
+Bolo Yeung|28|social|pr|ce||62||mu9 cl4 ma6 pa-5
+Bruce Lee|26|cortina_k|pr|ce||60||pa-3 cl-2 se3 mu8 zi4
+Alain Delon|14|lado|pr|az||56,.8||se3 ot2 nc1 ls1 li2 ma3 zi2
+Jean-Paul Belmondo|22|social|ce|ca||54,1.1||nl5 nt5 nc3 li7 ls4 bl4 cl0
+Jean Gabin|12|lado|lo|az||46,1.2||cl4 nl3 ls-4 bo3
+Jeanne Moreau|10|medio|ca|ca||72||ol5 li4 ls2 sg4 cl0
+Louis de Funès|14|social|ca|az||44,1.2|30,1.4|nc6 nt2 cl-1 ls-5
+Brigitte Bardot|10|longo_70|lo|ca||64,1||ls6 li7 ot4 zi4 cl1 na2 de2
+Jean-Louis Trintignant|12|lado|ca|ca||50,1.1||cl0
+Jean Marais|10|tras|lo|az||50,1.2||ma4 zi3 nc2
+Anouk Aimée|10|medio|pr|ca||72||cl-3 zi4 ot2 nc2
+Isabelle Adjani|3|longo_ondas|pr|az||66||ot7 ls4 li4 cl1 zi2
+Yves Montand|20|tras|ce|ca||54,.9||cl0 bl4 nc3
+Anna Karina|8|franja_veu|ce|az||66||ot7 cl1 ls2
+Michel Piccoli|14|social|pr|ca||46,1.1|28,1.4|se8 cl2
+Jean-Pierre Léaud|10|medio_m|ce|ca||58,.7||nc4 cl-2
+Romy Schneider|10|medio|ce|az||60||cl1 zi3 ls1 li2
+Philippe Noiret|12|social|ca|ca||48,1.1||cl4 bo5 nc4 nt4 ol5
+Simone Signoret|8|medio|lo|ve||60,1||ls5 li4 cl3 oa-2
+Bourvil|10|lado|lo|az||50||nc4
+Fernandel|16|social|pr|ca||54||cl-3 qa6 bl8 de3 nc3
+Jacques Tati|12|social|ca|ca||50,.9||nc6 cl-1
+Julie Delpy|2|longo_ondas|lo|az||66||cl1
+Charles Aznavour|20|social|pr|ca||60,.8|44,.8|nc4 se4
+Omar Sy|82|raspado|pr|ce|curta|50|40|bl7 nl5 li5 cl2
+Vincent Cassel|14|cesar|ce|az|rala|48,.8||nc6 zi6 cl-3 of3 se2
+Audrey Tautou|6|pixie|pr|ca||60||ot8 oa3 cl-1 qa-2
+Jean Dujardin|14|social|ce|ca|rala|48,.8||bl5 ma3 cl1
+Daniel Auteuil|14|social|ce|ca||50,1||nc8 nt3 cl-1
+Rudolph Valentino|18|lambido|pr|ce||60||oa-3 ls2 li3 nl2 cl0
+Marcello Mastroianni|20|tras|pr|ca||56,.9||ot-1 cl1 ma2 li2
+Claudia Cardinale|26|longo_ondas|ce|ca||72||ls4 li5 zi4 ot4 cl1 bl3
+Vittorio De Sica|18|tras|pr|ca||42,1.4||nc4 cl1
+Monica Vitti|10|longo_ondas|lo|ve||72||sd4 nc3 ls4 li4 zi3
+Giulietta Masina|10|pixie|lo|ca||60||cl4 ot6 sr6 bl2
+Gina Lollobrigida|20|cachos_curtos|ce|ca||72||ls3 li4 ot3 zi3
+Anna Magnani|18|cachos_curtos|pr|ce||64||ol6 nc3 cl1
+Terence Hill|16|social|lo|ac||56,.7||zi3 ma2
+Bud Spencer|18|tras|pr|ca|cheia|56,1||cl9 bo8 ma5
+Alberto Sordi|18|tras|pr|ca||56,.8||cl4 bo5
+Vittorio Gassman|18|tras|ce|ca||54,1||nc5 ma4 cl0
+Gian Maria Volonte|18|social|ce|ca|cheia|46,1.1||
+Silvana Mangano|14|medio|ce|ca||66||zi6 ls3 li3
+Franco Nero|14|tras|lo|az|bigode|50,1.1||zi3 ma3
+Ornella Muti|8|longo_liso|ca|ac||72||ot5 zi5 ls3 li3 og3
+Giuliano Gemma|22|social|ce|ca||60||ma3 co2
+Totò|16|lambido|pr|ce||60||qa7 nc6 cl-4 sr5
+Virna Lisi|6|medio|lo|az||66,1||zi5
+Sofía Vergara|26|longo_ondas|ca|ca||60||ls4 li4 zi4
+Pedro Armendáriz|28|tras|pr|ve|bigode|50||ma4 cl1
+Dolores del Río|16|coque|pr|ce||72||zi6 cl0 ls2 li2 sr5
+María Félix|14|longo_ondas|pr|ce||74||sr9 se3 zi5 ls3 li3
+Cantinflas|26|social|pr|ce|bigodinho|60||cl1 sr4
+Ricardo Montalbán|26|tras|pr|ca||54,1||ma3 cl0
+Gael García Bernal|24|social|ce|ve|rala|50,.6||cl1 ot2 ls1 li2
+Diego Luna|24|social|ce|ca|rala|48,.6||cl0 ql-1
+Chespirito|18|social|pr|ce||54,1||cl1 bo2
+Eiza Gonzalez|22|longo_liso|pr|ca||60||ls5 li5 zi4 cl0
+Ricardo Darín|14|social|ca|az|rala|46,1.1||cl0 nc3
+Carlos Gardel|14|lambido|pr|ce||60||bl4 cl2 bo2 co3
+Antonio Moreno|18|lambido|pr|ca||54||
+Fernando Rey|14|tras|ca|az|cavanhaque|46,1.3||
+Francisco Rabal|24|tras|pr|ca||52,1||
+Victoria Abril|12|medio|ca|ca||66||bl4 ot2
+Carmen Maura|10|medio|ca|ca||66||nc3
+Elsa Pataky|10|longo_ondas|lo|ve||60||bl3
+Carmen Miranda|14|coque|ce|ve||60||bl6 bt8 zi3
+Joaquim de Almeida|20|tras|pr|ca|rala|48,1||nc3 ma3
+Daniela Melchior|20|longo_ondas|ce|ca||60||bl3 ot3
+Conrad Veidt|6|lambido|pr|az||52||cl-3 zi6 of4 nc4 qa3 ta3
+Emil Jannings|10|social|ca|ca||46||cl6 bo6
+Max Schreck|4|calvo|ca|ca||46,1|24,3|cl-2 of4
+Klaus Kinski|8|medio_m|lo|az||56,.9||ot5 bl6 li5 ls3 zi6 cl-2
+Maximilian Schell|14|tras|pr|ca||52,1||
+Marlene Dietrich|4|ondas_20|lo|az||74||zi9 sr9 se-8 ls1 li2 bt6 oa-2 cl0
+Bruno Ganz|10|social|ca|ca||48,1||cl0 of2
+Daniel Brühl|10|social|ca|ca|rala|50||cl0
+Til Schweiger|14|social|lo|az|rala|50||
+Omar Sharif|28|tras|pr|ce|bigode|48,1.1||ot3 ol2 cl1
+Faten Hamama|14|medio|pr|ce||66||ot3
+Golshifteh Farahani|18|longo_ondas|ce|ca||60||ot4 zi3
+Shohreh Aghdashloo|18|medio|pr|ce||66||ls3 li3
+Haluk Bilginer|16|raspado|ca|ca|cheia|46,1.2|34,1.4|
+Yul Brynner|26|calvo|pr|ce||54|18,4|se4 sr5 of3 zi4 ls2 li3 or3 ab3
+Innokenty Smoktunovsky|8|social|lo|az||52,.9||
+Ingrid Bergman|6|medio|ca|az||66,1||cl2 ma3 ls2 li3 nc1 bo1 se2
+Max von Sydow|6|tras|lo|az||50,1.1||cl-4 qa5 nc5 nl2 of2
+Bibi Andersson|4|medio|lo|az||64||cl1 na3
+Anita Ekberg|6|longo_ondas|lo|az||66||zi5 ls4 li4 cl1
+Ann-Margret|6|longo_ondas|ru|ve||72||zi4 ls2 li3
+Greta Garbo|3|medio|lo|az||60||oa-2 ot2 sr6 se-3 nc2 zi4 cl-1
+Alexander Skarsgård|8|tras|lo|az|rala|54||ma3 zi3
+Noomi Rapace|10|medio|ce|ca||60||zi7 ls1
+Bill Skarsgård|4|tras|ca|ve||54||ot6 ls4 li6 zi3 od2
+Tony Jaa|40|social|pr|ce||60||pa-3 mu8 cl1
+Iko Uwais|40|cortina_k|pr|ce||60||pa-2 mu6
+Joe Taslim|32|social|pr|ce|rala|60||pa-4 mu7
+Iman Vellani|36|longo_ondas|pr|ce||60||se3 cl1
+Clint Eastwood|12|topete|cc|ve||52,1||oa-6 ot-3 cl-1 qa3 ma3 nc2 ls-3 of3
+Alfred Hitchcock|8|social|ca|az||48,1|28,2|cl8 bo9 ql5 li5 nt3
+Charlie Chaplin|6|cacheado_curto|pr|ac|bigodinho|40,1.6||ot3 se3 cl-1 bl2 nl-1
+Buster Keaton|6|lambido|pr|ca||54||ot4 of2 zi4 cl-1 nc2 ls-1 bl-1
+Lillian Gish|2|cachos_curtos|lo|az||62,1||ot5 bl-4 qa-2
+Humphrey Bogart|14|lambido|pr|ca||54||ol5 cl-1 nc3 li2 qa1 sg3
+Marlon Brando|14|tras|ca|ca||54,1||ma5 cl2 ls3 li4 of2 nl2
+Audrey Hepburn|8|coque|ce|ca||60||ot6 oa3 se8 zi5 ma5 cl2 qa-3 nl-2 ls2 li2 bt4
+Sean Connery|14|social|pr|ca||48,1.1|28,1.6|se7 sr4 ma4 cl1 nl1
+Mary Pickford|3|cachos_curtos|lo|az||60||ot3 bl-3 cl1
+Clark Gable|14|lambido|pr|ci|bigodinho|50,.7||or8 ab9 cl2 ma4 sr5 bl3
+Douglas Fairbanks|22|lambido|pr|ca|bigodinho|52||ma4 ql4 bl4
+Harold Lloyd|8|lambido|pr|ca||60||oc1 cl0
+Elizabeth Taylor|6|cachos_curtos|pr|az||68||se6 ot4 cl2 ls2 li3 pi5 bt5
+Marilyn Monroe|6|cachos_curtos|pl|az||80||pi1 ls4 li6 bt9 bo3 ot1 pa4 og2 sr6 na2
+Bette Davis|4|medio|lo|az||60||ot9 oa3 pa4 bl-1 ls1 li2 cl1
+Cary Grant|20|lambido|pr|ca||54,1.2||fu8 ql4 cl2 ma4 se3
+Gary Cooper|12|lambido|ca|az||54,.7||cl-3 qa4 nc3 ls-3 of2
+Stan Lee|14|tras|ca|ve|bigode|44,1.4||oc4 cl0
+Theda Bara|3|longo_ondas|pr|ca||60||ot6 bt5 cl2
+Orson Welles|10|social|pr|ca||50,1||cl6 bo6 na3
+Fred Astaire|10|lambido|ca|ca||54,.6|34,.8|cl-6 qa6 ta4 nc2
+James Stewart|10|social|ca|az||50,1.1||cl-4 qa3 nc3 ls-2 li2
+Jean Harlow|2|ondas_20|pl|az||||se-9 sr7 bt6 fu4 cl3
+Robert Duvall|10|social|lo|az||44,1.2|26,1.6|cl1 ls-3
+Joan Crawford|6|medio|ca|az||66||se8 ot5 ls4 li4 ma5 bt6 zi4
+Laurence Olivier|10|lambido|pr|ca||54,.9||fu3 cl0 nc2
+Katharine Hepburn|6|medio|ru|az||58,1||zi9 ma5 cl-3 sd4 bl4 ls-2
+Michael Caine|10|social|lo|az||48,1.1||oc2 cl1 oa-3 pa4 nc2
+Henry Fonda|10|lambido|pr|az||54,.9||cl-3 qa2 nc2 ls-3
+John Wayne|14|social|ca|az||60||cl4 ma4 oa-4 nc3 ls-3 nl1
+Bing Crosby|8|lambido|cc|az||56||or6 ab6 cl0
+Gregory Peck|14|lado|pr|ca||54,1.1||se7 ma4 cl-1 nc4 or3 ab2
+Peter Sellers|12|social|pr|ca||50,.8||nc4 cl0
 Christopher Lee|10|lambido|pr|ce||50,1.1|58,.5|cl-6 qa7 nc6 nl-2 of5 se3 sr4 ls-4
+Boris Karloff|22|lambido|ce|ca||48,1.2||se6 of6 cl-3 zi6 nc3
+Frank Sinatra|12|social|ce|ac||50,.9|44,.7|cl-2 or4 ab4 li3
+Paul Newman|12|social|ca|ac||50,1.2||ls1 li2 ma3 nc1 cl0
+James Cagney|8|social|ru|az||54,.9||cl2 bo2 nt2
+Olivia de Havilland|6|medio|ca|ca||60,1.1||ot4 cl2 bo2
+Ginger Rogers|5|longo_ondas|lo|az||72||cl1 na2
+Kirk Douglas|14|tras|lo|az||54,1||fu9 zi6 ma5 ql3 nc2
+Judy Garland|6|medio|ce|ca||60||ot6 cl2 na4 bo2
+Roger Moore|12|lado|cc|az||60||sr5 cl1 pi6
+Richard Burton|14|social|ca|az||52,.9||cl3 ma3
+Gene Kelly|16|social|pr|ca||56,.6|46,.8|bl4 cl1
+Walt Disney|12|lambido|ce|ca|bigode|52||cl1 sr3
+William Holden|14|lado|ca|az||54||cl0 fu2
+Groucho Marx|12|cacheado_curto|pr|ca|morsa|54||oc1 se8 nc4
+Peter O'Toole|6|lado|lo|ac||50||cl-3 nc2 zi3
+Alec Guinness|8|social|ca|az||48,1.2|30,1.8|cl0 ls-3
+Gene Hackman|12|social|ca|az||48,1.1|30,1.2|cl3 nt5 nl4 bo3
+Burt Lancaster|14|tras|lo|az||54,1.1||bl8 ma5 mu7 cl0
+Bela Lugosi|8|lambido|pr|az||60||cl1 of4 sr5 ls-1
+Lauren Bacall|8|medio|lo|ve||66||zi6 od3 bl4 oa-2 sr4 cl0
+Tony Curtis|14|pompadour|pr|az||56,.9||ls3 li3 cl0
+Ava Gardner|10|medio|ce|ve||62||zi6 ls3 li4 fu4 sr5 bt5
+Charles Bronson|28|cesar|pr|ca|bigode|60||oa-7 ot-3 cl3 ma4 zi5 ol5
+Grace Kelly|4|medio|lo|az||||cl0 ma2 nl-2 sr2 bt3
+Charlton Heston|14|tras|ca|az||52,.8||ma5 ql4 nc5 cl0
+Anthony Quinn|32|tras|pr|ca||54,1||nc5 nl4 cl3 ma4 li3
+Peter Lorre|8|lambido|pr|ca||54||ot9 pa5 cl5 bo5 ol4
+Gene Wilder|6|cacheado_curto|lo|az||54,1||ot3 cl0 nl2
+Hattie McDaniel|82|crespo_medio|pr|ce||60||cl8 bo8 nl5 li4 ot3
+Sidney Poitier|82|crespo_curto|pr|ce||52,1.1||nl4 li5 ls3 zi4 cl0 se2
+James Dean|8|topete|lo|az||||cl1 li2 ls1 sg-2 se2
+Vivien Leigh|4|medio|pr|ve||||sr8 cl-1 ma4 qa1 zi3 bl-1 bt4
+Rita Hayworth|8|longo_ondas|ru|ca||66||zi5 ls3 li4 bt5
+Doris Day|5|cachos_curtos|lo|az||72||sd4 na3 cl2
+Errol Flynn|14|lambido|ca|ca|bigodinho|50||fu4 cl0
+Steve McQueen|14|social|lo|az||54||li2 ls-2 ma3 cl1 oa-2
+Robert Mitchum|14|lambido|ce|ca||56||oa-6 pa7 fu8 cl2 nc2
+Vincent Price|10|lambido|ce|az|bigodinho|52,1.1||cl-5 qa5 nc3 sr5
+Basil Rathbone|10|lambido|pr|ca||54,.8||cl-5 nc7 qa3
+Robin Williams|8|social|ca|az||48,.8||ql5 cl3 nc3 nt3 bl3 mu3 co2
+Diane Keaton|6|medio|ca|ve||56,1.2||cl-1 ls-1 oc2
+Carrie Fisher|8|medio|ce|ca||64||bo3 cl2 ql1
+Robert Redford|12|tras|lo|az||66||pi2 ma4 cl1 nt2
+Donald Sutherland|8|medio_m|lo|az||48,1.3||cl-5 qa3 nc5 ot3 od3 bl3
+Chuck Norris|14|social|ru|az|cheia|62||cl1
+Dennis Hopper|12|tras|ca|az||48,1||cl-1
+Natalie Wood|8|medio|pr|ca||||ot7 cl1 ls1 li2
+Alan Rickman|8|tras|ca|ca||48,1||nc6 oa-4 cl0 ls-2 nl2
+Shelley Duvall|4|longo_liso|pr|ca||60||ot9 oa3 cl-5 qa1 de5 bl4
+Patrick Swayze|14|tras|cc|az||54||cl0 zi4 nc2 of2
+James Gandolfini|14|social|pr|ca||48,.8|28,1.4|cl7 bo8 ql3
+Patrick Stewart|8|calvo|ca|ve||46,1|18,3|cl0 zi4 nc3
+Val Kilmer|10|tras|lo|ve||58||ls4 li4 ma3 cl1
+Burt Reynolds|22|social|pr|ca|bigode|62||cl1 se3
+Sam Neill|10|social|ca|az||50,1||cl1
+Meg Ryan|5|medio|lo|az||66||ls1 li3 cl1
+Philip Seymour Hoffman|4|social|ru|az|rala|50||cl6 bo6 sd3
+Paul Walker|8|social|lo|ac|rala|||zi3 ma4 cl1
+Michael Clarke Duncan|82|raspado|pr|ce|rala|54|20,3|cl7 bo4 ma5 mu9 nl5 li5
+Matthew Perry|10|social|ca|az||48,.7||cl1
+Heath Ledger|12|medio_m|lo|ca|rala|||ls1 li3 cl1 ma3
+Mickey Rourke|14|tras|ca|ve||60||cl3 bo2
+Peter Fonda|10|social|ca|az||56,1||cl-2 oc4
+John Candy|8|social|ca|ca||54||cl9 bo9
+Robbie Coltrane|8|cacheado_curto|pr|ca|cheia|52,.9||cl9 bo8
+Sissy Spacek|3|longo_liso|ru|az||66||sd6 na3 cl0
+Steve Martin|6|social|ca|az||30,2||cl0 nc2
+Daryl Hannah|6|longo_ondas|lo|az||66||ls3 li4 od3
+Christopher Reeve|10|social|pr|az||50||ma5 ql5 fu5 cl1
+River Phoenix|10|medio_m|lo|az||||se3 ls2 li2
+Danny Trejo|42|rabo|pr|ce|guidao|52,.8||ol6 nl4 mu7
+Wesley Snipes|86|raspado|pr|ce|cavanhaque|54|40|ma3 nl4 li4 zi4 mu7
+Cuba Gooding Jr.|72|crespo_curto|pr|ce|rala|52,.6||bl3 nl4 li3
+Clive Owen|10|social|ce|ve|rala|50,.7||cl1 li2 ls-1
+John Cusack|8|social|pr|ca||54,.4||cl0 se3
+Macaulay Culkin|4|social|lo|az||54||ls6 li5 cl0
+Farrah Fawcett|10|farrah|lo|az||||bl5 zi3 ma3
+David Bowie|2|topete|ru|az||60||cl-4 zi7 of2 de3 qa2
+Bill Nighy|6|lado|lo|az||48,1.1||cl-4 oc2 ls-3
+Lena Headey|6|longo_ondas|ce|ve||60||zi3 ls1 li3
+Zooey Deschanel|3|franja_veu|pr|az||60||ot8 cl1 ls1 li2
+Alfred Molina|16|social|ce|ca|curta|50,.9||cl5 bo5
+Whitney Houston|58|longo_cachos|pr|ce||||bl4 ls3 li3 zi3
+Christopher Nolan|8|lado|lo|az||50,.7||cl1
+Steven Spielberg|10|social|ca|ca|cheia|44,1.3||oc2 cl0 nc4
+Stanley Kubrick|14|social|pr|ca|cheia|50,.8|36,1|of5 se4 cl1
+James Cameron|10|social|cc|az|cavanhaque|46,1.4||cl-1
+Woody Allen|5|social|ru|ca||54,1|36,.9|oc2 sd3 cl-1 nc4 ls-1 sg5
+Ingmar Bergman|8|social|ca|ca||50,.9|34,1.1|cl-2 nc3
+Akira Kurosawa|22|social|pr|ce||54,.8||oc4 cl0 pa-3
+Martin Scorsese|18|tras|pr|ca||54,1.3||se9 cl-1 nc3 oc2
+Ridley Scott|10|social|ru|az|cavanhaque|46,1.2||cl0
+Robert Zemeckis|8|social|lo|az||50,1||oc3
+Francis Ford Coppola|16|social|pr|ca|cheia|46,1.2||cl6 bo6 oc2
+Quentin Tarantino|8|tras|ce|az||54||qa8 ql4 ta4 cl0 nt2
+Peter Jackson|8|cacheado_curto|ca|ca|cheia|46,.9||cl5 oc1
+George Lucas|8|pompadour|pr|ca|cheia|44,1.4||cl2 bo2 oc2
+Fritz Lang|10|lambido|ca|ca||48,1||oc1 cl2
+Billy Wilder|10|social|ca|ca||48,1|34,1.4|oc2 cl1
+Federico Fellini|20|tras|pr|ce||54,1|46,1|cl4 bo3
+Sergio Leone|14|social|ca|ca|cheia|44,1.1|34,1.2|cl7 bo7 oc2
+Tim Burton|4|cacheado_curto|pr|ca|cavanhaque|52,.7||ol2 cl-1
+David Lynch|8|pompadour|ca|az||46,1.3||cl0
+Jean-Luc Godard|14|social|ce|ca|rala|48,1|36,1.3|oc4
+François Truffaut|10|social|ce|ca||54||cl-1 of2
+Pier Paolo Pasolini|22|social|pr|ce||54||zi8 bo-5 cl0 oc4
+Satyajit Ray|40|tras|pr|ce||50,1||cl0
+Guillermo del Toro|14|social|ca|az|cheia|46,.9||cl8 bo8 oc1
+David Fincher|10|social|ca|ca|cavanhaque|44,1.2||cl0
+Ron Howard|4|calvo|ru|az|rala|50|28,2.4|sd4
+J. J. Abrams|12|cacheado_curto|pr|ca||50,.6||oc2 cl0
+Roman Polanski|10|social|ca|ca||54,1||nc3 cl0
+Oliver Stone|18|social|pr|ca||54,.7||cl4 se4
+Guy Ritchie|10|social|ca|az|cheia|46,.9||cl0
+Pedro Almodóvar|14|espetado|pr|ca||46,1.5||cl4 bo4
+Steven Soderbergh|10|raspado|ca|ca||48|28,2|oc2
+Alejandro González Iñárritu|32|cacheado_curto|pr|ce|cavanhaque|46,1||cl0
+Ang Lee|16|social|pr|ce||46,1.2||pa-3 cl1
+Luis Buñuel|18|social|pr|ve||48,1|32,1.6|ot4 cl1
+Bong Joon-ho|14|cacheado_curto|pr|ce||52,.8||cl6 bo6 oc1 pa-5
+Park Chan-wook|14|social|pr|ce||46,1.3||oc2 pa-4
+Hayao Miyazaki|14|social|pr|ce|cheia|44,1.6||oc2 se5 pa-3
+Spike Lee|72|raspado|pr|ce|cavanhaque|50,.9||oc1 cl0 nl4
+Jordan Peele|56|crespo_curto|pr|ce|curta|50||oc2 cl2 bo2
+Walter Salles|10|social|ca|az||48,1||cl0
+Fernando Meirelles|12|social|ca|ca||46,1.2||
+Glauber Rocha|30|cacheado_curto|pr|ce|rala|||cl1 ot2
+Kleber Mendonça Filho|18|social|ce|ca|curta|46,1.1||oc2 cl3
+José Padilha|14|social|ce|ca|rala|48,.8||
+Denis Villeneuve|8|social|ca|ca|rala|48,1||cl0
+Danny Boyle|7|espetado|lo|az||50,1||oc3 cl0
+Michael Bay|14|medio_m|lo|az|rala|54||cl0
+Kathryn Bigelow|8|longo_lado|ca|az||66||cl-1
+Agnès Varda|8|tigela|ca|ca||60,1.4||cl3 bo3
+Wong Kar-wai|18|social|pr|ce||60||oc4 pa-3
+Zhang Yimou|22|social|pr|ce||62||pa-5 cl-1 of1

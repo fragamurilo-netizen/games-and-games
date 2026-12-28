@@ -106,7 +106,7 @@ static func em(f: Dictionary, idade: float) -> Dictionary:
 
 static func gordura(f: Dictionary) -> float:
 	var imc: float = float(f.peso) / pow(float(f.altura) / 100.0, 2)
-	return clampf((imc - 22.5 - 3.5 * float(f.musculo)) / 11.0, -0.55, 1.6)
+	return clampf((imc - 21.6 - 6.5 * float(f.musculo)) / 11.0, -0.55, 1.6)
 
 
 static func cor_pele(f: Dictionary) -> Color:

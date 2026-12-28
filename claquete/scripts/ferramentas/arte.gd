@@ -139,3 +139,38 @@ func trofeus(args: Dictionary) -> Image:
 		Trofeu.desenha(s, Trofeu.DE[id][0], Trofeu.DE[id][1])
 		l.append(s.imagem(w, h, Rect2(-0.4, -1.06, 0.8, 1.111)))
 	return grade(l, 12, w, h, Color("1a1f2a"))
+
+
+## Gente real com traços conhecidos, para conferir a semelhança. --de=0 --ate=40, ou --nomes="Fulano,Sicrana"; --ano muda a idade.
+func reais(args: Dictionary) -> Image:
+	Banco.carregar()
+	var ids := []
+	var so_foto: bool = args.has("foto")
+	for k in Banco.rostos:
+		if not so_foto or Banco.cabelos.has(k): ids.append("Q" + k)
+	if args.has("nomes"):
+		var quer := Array(String(args.nomes).split(","))
+		ids = ids.filter(func(i): return Banco.pessoa(i).nome in quer)
+		ids.sort_custom(func(a, b): return quer.find(Banco.pessoa(a).nome) < quer.find(Banco.pessoa(b).nome))
+	else:
+		ids = ids.slice(int(args.get("de", 0)), int(args.get("ate", 40)))
+	var w := int(args.get("w", 200))
+	var h := int(w * 1.2)
+	var l := []
+	for i in ids:
+		var p := Banco.pessoa(i)
+		var idade := int(args.get("idade", 0))
+		if idade == 0: idade = clampi((int(p.morte) if int(p.morte) else 2026) - int(p.nasc), 20, 999)
+		if idade > 46 and not args.has("idade"): idade = 46
+		var im := corpo(Figurino.ficha(p, int(args.get("ano", 2027))), {"idade": idade, "roupa": "blazer" if p.sexo == "F" else "camisa", "expr": args.get("expr", "sorriso")}, w, h, "busto")
+		var t := Svg.new()
+		t.pinta(Letras.caminho(p.nome, "LibreFranklin:wght=700", 0.085, Vector2(0, 0), 0.5), Color("14171c"))
+		var tx := t.imagem(w, 18, Rect2(-w / 180.0 * 0.5, -0.085, w / 180.0, 0.1))
+		var c := Image.create_empty(w, h + 18, false, Image.FORMAT_RGBA8)
+		c.fill(Color("e6eaec"))
+		c.blit_rect(tx, Rect2i(0, 0, w, 18), Vector2i(0, h))
+		c.fill_rect(Rect2i(0, 0, w, h), Color("cfd6db"))
+		c.blend_rect(im, Rect2i(0, 0, w, h), Vector2i.ZERO)
+		c.blend_rect(tx, Rect2i(0, 0, w, 18), Vector2i(0, h))
+		l.append(c)
+	return grade(l, int(args.get("colunas", 8)), w, h + 18)

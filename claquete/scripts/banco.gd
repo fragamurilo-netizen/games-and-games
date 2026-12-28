@@ -38,6 +38,8 @@ var roteiros := {}
 var publico := {}
 var mapa := {}            ## contorno dos países, em décimos de grau
 var bandeiras := {}
+var cabelos := {}         ## contorno e mechas do cabelo medidos na foto livre, pelo mesmo id
+var rostos := {}          ## traços de gente real para o boneco ilustrado: id sem o Q -> ajustes da ficha física
 var capas := {}           ## paletas, fontes, estilos e pesos dos cartazes
 var paises := {}
 var linguas := {}
@@ -75,6 +77,8 @@ func carregar() -> void:
 	capas = _json("res://data/capas.json")
 	mapa = _json("res://data/mapa.json")
 	bandeiras = _json("res://data/bandeiras.json")
+	rostos = _json("res://data/mundo/rostos.json")
+	cabelos = _json("res://data/mundo/cabelos.json")
 	publico = _json("res://data/publico.json")
 	var p: Dictionary = _json("res://data/paises.json")
 	paises = p.paises

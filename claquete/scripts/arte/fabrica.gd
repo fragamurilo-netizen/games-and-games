@@ -79,7 +79,7 @@ func _enxuga() -> void:
 
 ## Busto ilustrado de uma ficha física.
 func busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo := "busto") -> ImageTexture:
-	return textura("b|%s|%s|%d|%d|%s" % [ficha.semente, str(op), w, h, tipo], func():
+	return textura("b|%s%s|%s|%d|%d|%s" % [ficha.semente, "f" if ficha.has("linhas") else "", str(op), w, h, tipo], func():
 		var s := Svg.new()
 		var c := Corpo.new(s, ficha, op)
 		if tipo == "inteiro":

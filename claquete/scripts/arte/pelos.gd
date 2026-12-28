@@ -29,9 +29,10 @@ static func barba(r: Rosto) -> void:
 			b = r.proj(u * 0.8, 1.0, 0.5)
 		var cresce: float = t[1] * (0.25 + 0.75 * smoothstep(1.0, 0.25, q))
 		fora.append(b + Vector2(u * 0.3, 1.0 - 0.5 * q).normalized() * cresce)
-		var topo := [[0.0, 0.52], [0.1, 0.5], [0.2, 0.52], [0.32, 0.5], [0.45, 0.42], [0.56, 0.3], [0.62, 0.14], [0.66, 0.0]]
+		var bu := r.boca_y - 0.115                              # linha do buço, acompanha a boca de cada um
+		var topo := [[0.0, bu], [0.1, bu - 0.02], [0.2, bu], [0.32, bu - 0.02], [0.44, bu - 0.09], [0.53, 0.3], [0.58, 0.14], [0.61, 0.0]]
 		if t[2] == "queixo":
-			topo = [[0.0, 0.5], [0.08, 0.5], [0.16, 0.5], [0.22, 0.51], [0.25, 0.53], [0.27, 0.55], [0.28, 0.56], [0.29, 0.56]]
+			topo = [[0.0, bu - 0.02], [0.08, bu - 0.02], [0.16, bu - 0.02], [0.22, bu - 0.01], [0.255, bu + 0.01], [0.275, bu + 0.03], [0.285, bu + 0.04], [0.295, bu + 0.04]]
 		var k := q * 7.0
 		var a: Array = topo[int(k)]
 		var c: Array = topo[mini(int(k) + 1, 7)]
@@ -50,7 +51,8 @@ static func barba(r: Rosto) -> void:
 		s.suave(Svg.curva(dentro), Color(cor, 0.3), 0.05, 3)
 		s.fecha()
 	s.recorta(d)
-	var total := 150 if t[0] > 0.5 else 110
+	var ralo: bool = t[0] < 0.5
+	var total := 240 if ralo else 150
 	for i in total:
 		var u := rng.randf() * (n - 1)
 		var j := mini(int(u), n - 2)
@@ -58,8 +60,9 @@ static func barba(r: Rosto) -> void:
 		var b := fora[j].lerp(fora[j + 1], u - j)
 		var v := rng.randf()
 		var q := a.lerp(b, v)
-		var dir := (b - a).normalized() * rng.randf_range(0.04, 0.09 + t[1] * 0.4)
-		s.traco(Svg.reta([q, q + dir + Vector2(rng.randf_range(-0.015, 0.015), 0)], false), Color(esc if i % 3 else cor.lightened(0.22), 0.55 if t[0] > 0.5 else 0.3), rng.randf_range(0.007, 0.014))
+		if ralo and rng.randf() > 0.25 + 0.95 * v: continue          # por fazer: mais denso perto do queixo, some na bochecha
+		var dir := (b - a).normalized() * (rng.randf_range(0.012, 0.03) if ralo else rng.randf_range(0.04, 0.09 + t[1] * 0.4))
+		s.traco(Svg.reta([q, q + dir + Vector2(rng.randf_range(-0.015, 0.015), 0)], false), Color(esc if i % 3 else cor.lightened(0.22), 0.3 if ralo else 0.55), 0.009 if ralo else rng.randf_range(0.007, 0.014))
 	s.borrao(r.pos(0.34 * r.luz, 0.72), 0.2, 0.16, Color(cor.lightened(0.4), 0.2))
 	s.fecha()
 
@@ -72,7 +75,7 @@ static func bigode(r: Rosto) -> void:
 	var cor := Fisico.cor_cabelo(r.p).lerp(Color("2a1a13"), 0.18)
 	var g: float = t[3]
 	var tipo: String = r.p.barba
-	var y := 0.525
+	var y := r.boca_y - 0.105
 	for l in [-1.0, 1.0]:
 		var p := r.linha([[l * 0.012, y + 0.005], [l * 0.09, y - 0.004], [l * 0.17, y + 0.03], [l * 0.235, y + 0.085]], 0.05)
 		var w := PackedFloat32Array([0.045, 0.075, 0.06, 0.01])

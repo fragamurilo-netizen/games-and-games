@@ -1,7 +1,7 @@
 class_name Retrato
 extends Control
-## Pessoa num quadro. Foto livre recortada quando existe; busto ilustrado para gente inventada pelo jogo;
-## silhueta com as iniciais para quem ainda não tem foto livre. A foto nunca é alterada.
+## Pessoa num quadro. Foto livre recortada quando existe; senão, o busto ilustrado com os traços da pessoa; silhueta com as
+## iniciais para quem ainda não tem foto nem traços conhecidos. A foto nunca é alterada.
 
 const CORES := [Color("3a5a78"), Color("7a5140"), Color("47684f"), Color("6a4a72"), Color("864848"), Color("46686f"), Color("736544"), Color("545a86")]
 var p := {}
@@ -9,9 +9,10 @@ var tex: Texture2D
 var ini := ""
 var cor := Color.WHITE
 var foto := false
+var desenho := false
 
 
-## op: expr, roupa, cor, inteiro (mostra tudo sem cortar embaixo)
+## op: expr, roupa, cor, boneco (desenho mesmo havendo foto), ano (em vez do ano da partida)
 static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrato:
 	var r := Retrato.new()
 	r.p = id if id is Dictionary else m.pessoa(id)
@@ -23,15 +24,17 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if r.p.is_empty(): return r
 	r.cor = op.get("cor", CORES[absi(hash(r.p.id)) % CORES.size()])
-	var q := Banco.foto_de(r.p.id)
+	var ano: int = op.get("ano", m.ano())
+	var q := [] if op.get("boneco", false) else Banco.foto_de(r.p.id)
+	var ficha := {} if q.size() else Figurino.ficha(r.p, ano)
 	if q.size():
 		r.foto = true
 		r.tex = Fabrica.textura("foto|" + r.p.id, func(): return Banco.foto(q))
 		r.mouse_filter = Control.MOUSE_FILTER_PASS
 		r.tooltip_text = "Foto: %s (%s), Wikimedia Commons" % [q[3], q[4]]
-	elif r.p.get("ficticio", false):
-		var idade := m.ano() - int(r.p.nasc)
-		r.tex = Fabrica.busto(Figurino.ficticia(r.p), {"idade": clampi(idade, 18, 95), "roupa": op.get("roupa", "blazer" if hash(r.p.id) % 2 else "camisa"), "expr": op.get("expr", "sorriso")}, int(w * 1.5), int(h * 1.5))
+	elif ficha.size():
+		r.desenho = true
+		r.tex = Fabrica.busto(ficha, {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", Figurino.traje(r.p, ano)), "expr": op.get("expr", ["sorriso", "neutro", "charme"][absi(hash(r.p.id)) / 7 % 3])}, int(w * 1.5), int(h * 1.5), "retrato")
 	else:
 		var partes: PackedStringArray = String(r.p.nome).split(" ", false)
 		r.ini = (partes[0].left(1) + (partes[-1].left(1) if partes.size() > 1 else "")).to_upper()
@@ -80,7 +83,7 @@ func _draw() -> void:
 		k = maxf(k, size.x / t.x * 0.82)
 		draw_texture_rect(tex, Rect2(Vector2((size.x - t.x * k) * 0.5, maxf(size.y - t.y * k, size.y * 0.03)), t * k), false)
 		return
-	draw_texture_rect(tex, a, false, Color.WHITE if p.get("ficticio", false) else Color(1, 1, 1, 0.62))
+	draw_texture_rect(tex, a, false, Color.WHITE if desenho else Color(1, 1, 1, 0.62))
 	if ini != "":
 		var n := int(size.y * 0.24)
 		draw_string(Ui.titulo, Vector2(size.x * 0.08, size.y - n * 0.32), ini, HORIZONTAL_ALIGNMENT_LEFT, -1, n, Color(1, 1, 1, 0.85))

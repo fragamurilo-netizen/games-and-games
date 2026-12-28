@@ -69,6 +69,42 @@ static func gala(ficha: Dictionary, rng: RandomNumberGenerator) -> String:
 	return l[rng.randi() % l.size()]
 
 
+## Ficha física de qualquer pessoa: gente real com traços conhecidos ou talento inventado. Vazia quando não se sabe como é: aí a tela mostra silhueta.
+## Na época da foto medida usa o cabelo dela; em outras épocas, o penteado escrito na curadoria.
+static func ficha(p: Dictionary, ano := 2027) -> Dictionary:
+	if p.is_empty(): return {}
+	if p.get("ficticio", false): return ficticia(p)
+	var t: Dictionary = Banco.rostos.get(String(p.id).substr(1), {})
+	if t.is_empty(): return {}
+	var f := Fisico.nova(1.0 if p.sexo == "F" else 0.0)
+	f.merge({"altura": float(p.altura), "peso": float(p.peso), "semente": hash(p.id) & 0x7fffffff, "palpebra": 0.3}, true)
+	if p.sexo == "F": f.merge({"batom": 0.35, "sombra": 0.25}, true)
+	f.merge(t, true)
+	var q := String(p.id).substr(1)
+	var fim := int(p.morte) if int(p.morte) > 0 else 2100
+	if Banco.cabelos.has(q) and ano >= mini(2004, fim - 25) and ano <= fim:
+		f.linhas = Banco.cabelos[q][0]
+		f.mechas = Banco.cabelos[q][1]
+	return f
+
+
+## Idade em que a pessoa aparece desenhada. Quem já morreu fica na idade em que era conhecido.
+static func idade(p: Dictionary, ano: int) -> int:
+	var morte := int(p.morte)
+	if morte > 0 and ano >= morte: return clampi(mini(48, morte - int(p.nasc)), 18, 95)
+	return clampi(ano - int(p.nasc), 18, 95)
+
+
+## Roupa de quem posa para o retrato: sempre a mesma para a mesma pessoa, no gosto da época.
+static func traje(p: Dictionary, ano: int) -> String:
+	var l: Array
+	if p.sexo == "F":
+		l = ["melindrosa", "vestido", "gala_prata", "vestido_flor"] if ano < 1932 else (["vestido", "vestido_flor", "gala", "gala_prata", "blazer", "gala_azul"] if ano < 1967 else ["blazer", "vestido", "camisa", "gala_preto", "couro", "vestido_flor", "gala_azul", "blazer", "gala_ouro", "camiseta"])
+	else:
+		l = ["terno", "terno_risca", "smoking", "colete", "terno_cinza"] if ano < 1967 else ["camisa", "terno", "blazer", "couro", "polo", "terno_cinza", "camiseta", "smoking", "blazer", "camisa"]
+	return l[absi(hash(p.id)) % l.size()]
+
+
 ## Aparência de alguém inventado pelo jogo, sempre a mesma para a mesma pessoa.
 static func ficticia(p: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()

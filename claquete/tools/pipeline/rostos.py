@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Junta os traços escritos à mão (data/fonte/rostos.txt) com a base e grava data/mundo/rostos.json: {"id sem o Q": ficha enxuta}.
+"""Aparência de gente real para o boneco ilustrado: junta a curadoria (data/fonte/rostos.txt) com o que medir.py tirou das fotos
+livres (data/fonte/medidos.json) e grava data/mundo/rostos.json {"id sem o Q": ficha enxuta} e data/mundo/cabelos.json (contorno e mechas).
 
   python3 tools/pipeline/rostos.py          avisa quem não foi achado e qualquer código desconhecido
+
+Quem tem foto medida usa a forma do rosto da foto; cor, penteado, barba, idade dos grisalhos e marcas vêm da curadoria quando ela existe.
 """
 import json, re, sys
 from pathlib import Path
@@ -13,13 +16,18 @@ OLHOS = {"pr": "preto", "ce": "castanho_escuro", "ca": "castanho", "me": "mel", 
 FORMA = {"cl": "cab_larg", "tl": "testa_larg", "ta": "testa_alt", "zi": "zigoma", "bo": "bochecha", "ma": "mandibula", "ql": "queixo_larg", "qa": "queixo_alt", "or": "orelha", "ab": "abano",
          "ot": "olho_tam", "oa": "olho_abre", "og": "olho_giro", "od": "olho_dist", "of": "olho_fundo", "pa": "palpebra", "sa": "sob_alt", "se": "sob_esp", "sr": "sob_arco", "sg": "sob_giro",
          "nc": "nariz_comp", "nl": "nariz_larg", "np": "nariz_ponte", "nt": "nariz_ponta", "na": "nariz_arreb", "bl": "boca_larg", "ba": "boca_alt", "ls": "labio_sup", "li": "labio_inf", "lr": "labio_arco",
-         "st": "subtom", "sd": "sardas", "mu": "musculo", "bt": "batom"}
+         "sj": "sob_dist", "st": "subtom", "sd": "sardas", "mu": "musculo", "bt": "batom", "fu": "furo", "co": "covinha", "ol": "bolsa", "de": "dentes"}
 OCULOS = {1: "redondo", 2: "quadrado", 3: "fino", 4: "escuro"}
 
 
 def par(t, padrao):
     v = [float(x) for x in t.split(",")] if t else []
     return (v + padrao[len(v):])[:2] if v else None
+
+
+def _forma(q):
+    """Ajustes que a foto mede melhor do que a memória."""
+    return q in FORMA.values() and q not in ("subtom", "sardas", "musculo", "batom", "furo", "covinha", "bolsa", "dentes", "orelha", "abano", "sob_esp", "palpebra")
 
 
 def main():
@@ -53,7 +61,7 @@ def main():
         for q, v in re.findall(r"([a-z]{2})(-?\d)", c[8]):
             v = int(v)
             if q in FORMA:
-                d[FORMA[q]] = round(v / 9, 2)
+                d[FORMA[q]] = round((-v if q == "sg" else v) / 9 * (1.35 if _forma(FORMA[q]) else 1.0), 2)      # exagera um pouco a forma, como todo bom desenho parecido
             elif q == "pi":
                 d["pinta"] = v
             elif q == "oc":
@@ -61,8 +69,28 @@ def main():
             else:
                 ruim.append(f"linha {n}: ajuste {q}")
         fora[str(por[c[0]][1])] = d
-    (RAIZ / "data/mundo/rostos.json").write_text(json.dumps(fora, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(len(fora), "rostos;", len(ruim), "problemas")
+    mao = len(fora)
+    arq = RAIZ / "data/fonte/medidos.json"
+    med = json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {}
+    cab = {}
+    for q, m in med.items():
+        d = {k: v for k, v in m.items() if k not in ("linhas", "mechas", "branco")}
+        if m.get("linhas"):
+            cab[q] = [m["linhas"], m["mechas"]]
+        if q in fora:
+            c = {k: v for k, v in fora[q].items() if not _forma(k)}
+            if "barba" not in c: d.pop("barba", None)
+            if "oculos" not in c: d.pop("oculos", None)
+            d.update(c)
+        else:
+            d["auto"] = 1
+            if "cor" not in d:
+                d["cor"] = "grisalho" if m.get("branco", 0) < 0.75 else "branco"
+        fora[q] = d
+    grava = lambda n, d: (RAIZ / "data/mundo" / n).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    grava("rostos.json", fora)
+    grava("cabelos.json", cab)
+    print(f"{len(fora)} rostos: {mao} escritos à mão, {len(med)} medidos em foto, {len(cab)} com o cabelo da foto; {len(ruim)} problemas")
     print("\n".join(ruim[:40]))
     return 1 if ruim else 0
 
