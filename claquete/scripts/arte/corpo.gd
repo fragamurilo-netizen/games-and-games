@@ -126,6 +126,11 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	pc = lerpf(0.47, 0.36, fem) * (1.0 + 0.14 * gord + 0.18 * mus)
 
 
+## Quantas unidades abaixo dos olhos ficam as solas de quem tem esta altura.
+static func solas(altura: float) -> float:
+	return altura / ((22.6 + (altura - 170.0) * 0.035) * 0.5) - 1.0
+
+
 ## Centímetros por unidade de desenho.
 func cm() -> float:
 	return (22.6 + (float(p.altura) - 170.0) * 0.035) * 0.5

@@ -77,6 +77,9 @@ static func _projetos(m: Mundo, habil: float) -> void:
 	for f in m.meus("pronto"):
 		if f.data >= 0: continue
 		f.capa_nota = 60.0
+		if Trailer.pode(f):
+			f.trailer = Trailer.montar(m, f, {"revela": 1 if habil > 0.5 else 2, "semente": int(hash(f.id) & 0xffff)})
+			Trailer.soltar(m, f)
 		if habil > 0.7 and f.testado.is_empty(): m.testar_publico(f)
 		var melhor := -9.0
 		var data := m.semana + 3

@@ -35,6 +35,11 @@ static func regiao(iso: String) -> String:
 	return REGIAO.get(iso, "norte_europa")
 
 
+## Peças que o figurinista pode tingir, para cada papel ter a sua cor.
+const TINGE := ["camiseta", "polo", "camisa", "moletom", "blazer", "colete", "regata", "gala", "vestido", "epoca_f", "epoca_m", "quimono", "hanbok", "sari", "sherwani", "tunica", "sobretudo", "executiva"]
+const TECIDOS := ["8e2f35", "c26a3d", "c99a3e", "5f7a4a", "2f6b66", "35618c", "4a4a82", "7a4a78", "b98a8f", "d8cdb8", "6e5a48", "47525c"]
+
+
 static func roupa(genero: String, epoca: String, fem: bool, iso: String, rng: RandomNumberGenerator, tema := "") -> String:
 	var j := 1 if fem else 0
 	if tema == "esporte" and rng.randf() < 0.6: return "esporte"
@@ -61,7 +66,11 @@ static func personagem(papel: Dictionary, d: Dictionary, semente: int, ficha := 
 	if ficha.is_empty():
 		ficha = Fisico.sortear(rng, {"fem": 1.0 if fem else 0.0, "regiao": regiao(d.get("iso", "US")), "ano": ANO_EPOCA.get(d.get("epoca", "atual"), int(d.get("ano", 2027)))})
 	var vilao: bool = papel.get("tipo", "") == "antagonista"
-	return {"f": ficha, "op": {"idade": snappedf(clampf(idade, 18, 90), 1.0), "roupa": roupa(g, d.get("epoca", "atual"), fem, d.get("iso", "US"), rng, d.get("tema", "")), "expr": "serio" if vilao else EXPR[g][rng.randi() % EXPR[g].size()], "pose": POSE[g][rng.randi() % POSE[g].size()]}}
+	var veste := roupa(g, d.get("epoca", "atual"), fem, d.get("iso", "US"), rng, d.get("tema", ""))
+	var cores := {}
+	if veste in TINGE:
+		cores.c1 = TECIDOS[rng.randi() % TECIDOS.size()] if not vilao else ["1d1c22", "3a1620", "2a2f2c"][rng.randi() % 3]
+	return {"f": ficha, "op": {"idade": snappedf(clampf(idade, 18, 90), 1.0), "roupa": veste, "cores": cores, "expr": "serio" if vilao else EXPR[g][rng.randi() % EXPR[g].size()], "pose": POSE[g][rng.randi() % POSE[g].size()]}}
 
 
 ## Traje de gala para tapete vermelho e premiação.

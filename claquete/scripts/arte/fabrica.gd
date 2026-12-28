@@ -25,6 +25,9 @@ func _exit_tree() -> void:
 	_tex.clear()
 	CenaIso._soma = null
 	Letras._fontes.clear()
+	Som.limpa()
+	TocaTrailer._guarda.clear()
+	TocaTrailer._bola = null
 
 
 ## desenho() -> Image, ou Dictionary {img, ...} quando há dados junto. Roda em outra thread.

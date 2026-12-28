@@ -49,10 +49,13 @@ static func _pronto(t: Tela, f: Dictionary) -> Control:
 	var c := Ui.coluna([Ui.linha([Pecas.numero(str(int(ver.critica)), "crítica esperada", Ui.cor_nota(ver.critica), 72), Pecas.numero(str(int(ver.publico)), "público esperado", Ui.cor_nota(ver.publico), 72), Ui.rot("Leitura da casa, com erro de até %d pontos. A sessão-teste diminui essa dúvida." % int(ver.margem), 15, Ui.CINZA, false, true)], 30)], 16)
 	var passos := [["tesoura", "Testar com o público", "Uma plateia vê o filme e aponta o que incomoda." if f.testado.is_empty() else "Plateia deu %d. Dá para testar de novo." % f.testado.publico, "montagem", not f.testado.is_empty()],
 		["pincel", "Desenhar a capa", "Cartaz atual com nota %d." % int(f.capa_nota) if f.capa_nota > 0 else "Sem cartaz ainda. O departamento de arte cuida se você não quiser.", "atelie", f.capa_nota > 0],
+		["play", "Soltar o trailer", ("No ar, com nota %d." % int(f.trailer.nota) if int(f.get("trailer", {}).get("solto", -1)) >= 0 else "Escolha as cenas, a música e o que ele promete."), "montagem", int(f.get("trailer", {}).get("solto", -1)) >= 0],
 		["globo", "Inscrever num festival", "Inscrito" if f.get("fest_fase", "") != "" else "Um prêmio antes da estreia muda a carreira do filme.", "viagens", f.get("fest_fase", "") != ""],
 		["bilhete", "Marcar a estreia", "Estreia em %s" % m.data_txt(f.data) if f.data >= 0 else "Data, circuito, países e campanha.", "mercado", f.data >= 0]]
 	for p in passos:
 		var tx := Ui.coluna([Ui.rot(p[1], 19, Ui.TINTA, true), Ui.rot(p[2], 15, Ui.CINZA)], 1)
 		Ui.cresce(tx)
-		c.add_child(Ui.clicavel(Ui.linha([Icone.no(p[0], 34, Ui.BOM if p[4] else Ui.destaque), tx, Icone.no("avante", 18, Ui.CINZA)], 18), func(): t.jogo.ir(p[3]), false, 14, Ui.PAINEL))
+		c.add_child(Ui.clicavel(Ui.linha([Icone.no(p[0], 34, Ui.BOM if p[4] else Ui.destaque), tx, Icone.no("avante", 18, Ui.CINZA)], 18), func():
+			if p[0] == "play": t.jogo.estado("montagem").ver = "trailer"
+			t.jogo.ir(p[3]), false, 14, Ui.PAINEL))
 	return Ui.linha([Ui.enche(c, 1.2), Ui.enche(_quadro(t, f, _ultima(f)))], 24)

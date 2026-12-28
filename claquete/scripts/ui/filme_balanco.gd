@@ -27,6 +27,7 @@ static func geral(t: Tela, f: Dictionary) -> Control:
 		var ind: Array = f.indicacoes.filter(func(i): return not f.premios.any(func(p): return p[0] == i[0] and p[1] == i[1]))
 		if ind: pr.add_child(Ui.rot("Mais %d indicaç%s." % [ind.size(), "ão" if ind.size() == 1 else "ões"], 14, Ui.CINZA))
 		dir.add_child(Tela.secao("Prêmios", pr))
+	if f.get("trailer", {}).has("cortes"): dir.add_child(Ui.bot("Rever o trailer", func(): TocaTrailer.abre(t.jogo, f, f.trailer)))
 	if f.fase == "catalogo" and not f.sequencia: dir.add_child(Ui.bot("Pensar numa continuação", func(): t.jogo.estado("roteiros").aba = "franquias"; t.jogo.ir("roteiros")))
 	return Ui.linha([Ui.enche(Tela.rola("b1", esq), 1.5), Ui.enche(Tela.rola("b2", dir))], 26)
 

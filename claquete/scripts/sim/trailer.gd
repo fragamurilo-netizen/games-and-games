@@ -36,6 +36,12 @@ static func cenas_prontas(f: Dictionary, revela: int) -> Array:
 	return v
 
 
+## Enquadramentos possíveis numa cena.
+static func enquadra(f: Dictionary, k: int) -> Array:
+	var n: int = f.cenas[k].quem.size()
+	return Quadro.PLANOS.keys().filter(func(p): return p == "vazio" or (p == "detalhe" and Banco.trailers.adereco.has(f.cenas[k].set)) or (p not in ["vazio", "detalhe"] and n > (1 if p in ["dois", "ombro"] else 0)))
+
+
 static func genero(f: Dictionary, promessa: String) -> String:
 	var g: String = Banco.trailers.promessas[promessa].genero
 	return f.genero if g == "" else g
@@ -100,11 +106,12 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	var falas: Array = fr[r.randi() % fr.size()].map(func(x): return _nomes(f, x))
 	var gritos: Array = Banco.trailers.gritos[g]
 	var troca: String = {"mudo": "iris", "classico": "cortina", "moderno": "corte", "video": "fade", "atual": "preto"}[e]
+	var le := func(s: float) -> float: return maxf(2.0, roundf(s / b))   # tempo de leitura, em batidas inteiras
 	var v := []
 	var curto: bool = tr.seg <= 30
 	var longo: bool = tr.seg >= 90
 	# abertura: a marca da casa, o lugar e a primeira frase
-	v.append(_corte("estudio", b * (4 if curto else 5), "abre", {"txt": m.estudio.nome, "trans": "fade"}))
+	v.append(_corte("estudio", b * le.call(2.4 if curto else 3.2), "abre", {"txt": m.estudio.nome, "trans": "fade"}))
 	var n_abre := 1 if curto else (4 if longo else 3)
 	var abre := [["vazio", "geral"], ["geral", "medio"], ["close", "dois"], ["detalhe", "medio"]]
 	for i in n_abre:
@@ -112,12 +119,12 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 		v.append(_corte("quadro", b * (4 if curto else (6 if i == 0 else 4)), "abre", q.merged({"mov": mov.call("abre"), "trans": "fade" if e != "mudo" else "iris"})))
 		if e == "classico":
 			if i < gritos.size() - 1: v[-1].txt = gritos[i]
-		elif i < 2: v.append(_corte("cartela", b * 4, "abre", {"txt": falas[i], "trans": troca if i == 0 else "corte"}))
+		elif i < 2: v.append(_corte("cartela", b * le.call(2.3 if ano >= 1929 else 3.2), "abre", {"txt": falas[i], "trans": troca if i == 0 else "corte"}))
 	# virada
 	if not curto:
 		v.append(_corte("preto", b * 1, "vira"))
 		v.append(_corte("quadro", b * 3, "vira", pega.call(fortes, ["close", "contra", "ombro"]).merged({"mov": "aprox", "trans": "flash" if ano >= 1965 else "corte"})))
-		if e != "classico": v.append(_corte("cartela", b * 3, "vira", {"txt": falas[2]}))
+		if e != "classico": v.append(_corte("cartela", b * le.call(1.9 if ano >= 1929 else 3.0), "vira", {"txt": falas[2]}))
 	# subida: imagens cada vez mais curtas entre os créditos
 	var cred := []
 	var dir: String = f.equipe.direcao.id
@@ -133,20 +140,20 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	var passos: Array = [[3, 2], [2, 2, 2], [2, 1, 2], [2, 1, 1, 1], [1, 1, 1, 1]] if longo else ([[2, 1]] if curto else [[3, 2], [2, 2], [2, 1, 1], [1, 1, 1]])
 	for i in passos.size():
 		for x in passos[i]: v.append(_corte("quadro", b * x, "sobe", pega.call(fortes if r.randf() < 0.65 else ks, ["medio", "dois", "geral", "ombro", "close", "contra", "detalhe"]).merged({"mov": mov.call("sobe"), "trans": "cortina" if e == "classico" and r.randf() < 0.3 else "corte"})))
-		if i < cred.size(): v.append(_corte("credito", b * (3 if ano < 1980 else 2), "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
-	for i in range(passos.size(), cred.size()): v.append(_corte("credito", b * 2, "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
+		if i < cred.size(): v.append(_corte("credito", b * le.call(1.7 if ano < 1980 else 1.35), "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
+	for i in range(passos.size(), cred.size()): v.append(_corte("credito", b * le.call(1.35), "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
 	# clímax: rajada
 	var rajada := 6 if curto else (18 if longo else 12)
 	if ano < 1965: rajada = rajada / 2
 	for i in rajada:
 		var meio: bool = ano >= 1965 and (i % 4 > 1 or i > rajada * 0.6)
-		v.append(_corte("quadro", b * (0.5 if meio else 1.0), "climax", pega.call(fortes, ["close", "contra", "geral", "medio", "ombro", "dois"]).merged({"mov": mov.call("climax"), "trans": "flash" if ano >= 1975 and i % 5 == 4 else "corte"})))
+		v.append(_corte("quadro", b * (0.5 if meio else (2.0 if ano < 1965 and b < 0.62 else 1.0)), "climax", pega.call(fortes, ["close", "contra", "geral", "medio", "ombro", "dois"]).merged({"mov": mov.call("climax"), "trans": "flash" if ano >= 1975 and i % 5 == 4 else "corte"})))
 	# final: silêncio, título, última imagem e a data
-	if ano >= 1970: v.append(_corte("preto", b * 2, "fim"))
+	if ano >= 1970: v.append(_corte("preto", b * le.call(1.1), "fim"))
 	if ano >= 1970 and not curto: v.append(_corte("quadro", b * 3, "fim", pega.call(fortes, ["close"]).merged({"mov": "aprox", "trans": "fade"})))
-	v.append(_corte("titulo", b * 7, "fim", {"trans": "corte" if e in ["atual", "video"] else "fade"}))
+	v.append(_corte("titulo", b * le.call(4.4), "fim", {"trans": "corte" if e in ["atual", "video"] else "fade"}))
 	if g in ["comedia", "terror", "suspense"] and ano >= 1970 and not curto: v.append(_corte("quadro", b * 2, "fim", pega.call(fortes, ["close", "contra"]).merged({"mov": "treme" if g == "terror" else "fixo"})))
-	v.append(_corte("data", b * 5, "fim", {"txt": _data(m, f, e), "sub": f.capa.get("frase", "") if not f.capa.is_empty() else "", "trans": "fade" if e != "atual" else "corte"}))
+	v.append(_corte("data", b * le.call(3.4), "fim", {"txt": _data(m, f, e), "sub": f.capa.get("frase", "") if not f.capa.is_empty() else "", "trans": "fade" if e != "atual" else "corte"}))
 	# acerta a duração pedida esticando só os planos longos
 	var sobra: float = tr.seg - duracao(v)
 	var estica: Array = v.filter(func(x): return x.t == "quadro" and x.parte in ["abre", "sobe"] and x.dur >= b * 1.9)
@@ -154,6 +161,7 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 		var cada := floorf(sobra / b / estica.size())
 		for x in estica: x.dur += b * minf(cada, 3.0)
 	tr.cortes = v
+	tr.ano = ano
 	avaliar(m, f, tr)
 	return tr
 

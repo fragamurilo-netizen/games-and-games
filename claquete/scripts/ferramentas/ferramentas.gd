@@ -117,6 +117,39 @@ func _regras() -> void:
 	for k in y.alocacao: y.alocacao[k] = 1.0 if k == "acao" else 0.0
 	ok(Producao.nota_verba(m, y, "cenarios") < Producao.nota_verba(m, f, "cenarios"), "tirar a verba dos cenários piora os cenários")
 	ok(Banco.indice(1950) < Banco.indice(2000), "o dinheiro de 1950 valia menos em número")
+	_trailer(m, f)
+
+
+## Montagem automática, notas, trilha e efeito do trailer, em todas as épocas e gêneros.
+func _trailer(m: Mundo, f: Dictionary) -> void:
+	ok(Trailer.pode(f), "filme filmado pode ter trailer")
+	var semana := m.semana
+	for e in [[1922, "mudo"], [1950, "classico"], [1972, "moderno"], [1994, "video"], [2027, "atual"]]:
+		ok(Trailer.era(e[0]) == e[1], "a época do trailer de %d é %s" % e)
+	for seg in Trailer.DURACOES:
+		var tr := Trailer.montar(m, f, {"seg": seg, "semente": 7})
+		var d := Trailer.duracao(tr.cortes)
+		ok(d > seg * 0.7 and d < seg * 1.35, "trailer de %d segundos dura %.0f" % [seg, d])
+		ok(tr.cortes.all(func(c): return c.t != "quadro" or f.cenas[c.cena].filmada >= 0), "só entra cena filmada")
+		ok(tr.cortes.any(func(c): return c.t == "titulo"), "o trailer mostra o título")
+	for g in Banco.trailers.promessas:
+		var tr := Trailer.montar(m, f, {"promessa": g, "semente": 3})
+		ok(tr.nota > 30.0, "promessa %s monta um trailer decente (%d)" % [g, int(tr.nota)])
+		var notas := Som.partitura(tr.cortes, Trailer.musica(f, tr), "atual")
+		ok(notas.size() > 60 and notas.all(func(q): return Som.NOTAS.has(q[1])), "a trilha de %s só usa instrumentos que existem" % g)
+	var a := Trailer.montar(m, f, {"semente": 5})
+	var b := Trailer.montar(m, f, {"semente": 5})
+	ok(hash(a.cortes) == hash(b.cortes), "a mesma semente monta o mesmo trailer")
+	var bom := f.duplicate(true)
+	bom.trailer = Trailer.montar(m, bom, {"semente": 5})
+	var ruim := bom.duplicate(true)
+	ruim.trailer.cortes = ruim.trailer.cortes.filter(func(c): return c.t not in ["titulo", "data", "cartela", "credito"])
+	for c in ruim.trailer.cortes: c.dur = 3.0
+	Trailer.avaliar(m, ruim, ruim.trailer)
+	ok(ruim.trailer.nota < bom.trailer.nota - 8.0, "sem título e sem ritmo a nota cai")
+	ok(Trailer.soltar(m, bom) and not Trailer.soltar(m, bom), "o trailer sai uma vez só")
+	ruim.trailer.solto = semana
+	ok(Trailer.peso(bom) > Trailer.peso(ruim), "trailer melhor faz a campanha render mais")
 
 
 ## Olheiros: busca, relatório, teste de câmera e contrato de revelação.

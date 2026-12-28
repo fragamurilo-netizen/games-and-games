@@ -4,7 +4,7 @@ extends RefCounted
 ## Sai em três camadas (fundo, gente, frente), para a câmera do trailer andar com profundidade.
 
 const CAIXA := Rect2(0, 0.9, 2, 1.125)
-const PLANOS := {"geral": "Plano geral", "medio": "Plano médio", "dois": "Os dois em quadro", "ombro": "Por cima do ombro", "close": "Close", "contra": "Silhueta", "vazio": "Só o lugar", "detalhe": "Detalhe"}
+const PLANOS := {"geral": "Plano geral", "medio": "Plano médio", "dois": "Os dois", "ombro": "Por cima do ombro", "close": "Close", "contra": "Silhueta", "vazio": "Só o lugar", "detalhe": "Detalhe"}
 const CORES := {"acao": ["101820", "2c5a6e", "ffd9a0", "ff8a2b"], "aventura": ["14281f", "4f7d4e", "fbe7b0", "e9852e"], "comedia": ["33415c", "6fb3d2", "fff1cf", "ffb703"], "drama": ["1b2430", "5a6f7c", "e9dcc6", "c9834a"],
 	"romance": ["3a2233", "b56a6a", "fde3c8", "f08a5d"], "suspense": ["0e1418", "3a4f58", "cfd8cf", "d3a03b"], "terror": ["0a0f14", "1f3a3a", "a9c2b4", "c23b2b"], "ficcao": ["08101f", "1f4a73", "bfe9ff", "38cfd8"],
 	"fantasia": ["1a1433", "4a3f85", "dfd0ff", "ffcf5c"], "musical": ["240a33", "8a2a72", "ffd9ec", "ffc23d"], "policial": ["12100e", "4b4334", "e5d3a5", "d99a2b"], "historico": ["221810", "7a5a35", "f3dfb4", "c9502f"]}
@@ -87,7 +87,7 @@ static func marca(d: Dictionary) -> Array:
 			for i in n:
 				var x := 1.0 + (i - (n - 1) * 0.5) * aperta + (0.18 * lado if n == 1 else 0.0)
 				var fundo := 0.035 * (i % 2)
-				v.append([ps[i], x, 1.93 - fundo - 14.7 * k * (1.0 - fundo * 1.6), k * (1.0 - fundo * 1.6), clampf((1.0 - x) * 60.0, -26, 26) if n > 1 else -18.0 * lado, true, d.plano == "contra"])
+				v.append([ps[i], x, 1.93 - fundo - Corpo.solas(ps[i].f.altura) * k * (1.0 - fundo * 1.6), k * (1.0 - fundo * 1.6), clampf((1.0 - x) * 60.0, -26, 26) if n > 1 else -18.0 * lado, true, d.plano == "contra"])
 		"medio":
 			v.append([ps[foco], 1.0 + 0.24 * lado, 1.32, 0.135, -20.0 * lado, true, false])
 			if n > 1: v.push_front([ps[(foco + 1) % n], 1.0 - 0.42 * lado, 1.36, 0.115, 24.0 * lado, true, false])
@@ -101,11 +101,18 @@ static func marca(d: Dictionary) -> Array:
 	return v
 
 
-static func _figura(s: Svg, d: Dictionary, q: Array, i: int) -> void:
+## jeito: "" como a cena pede, "fala" mexe a boca, "pisca" fecha os olhos.
+static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "") -> void:
 	var op: Dictionary = q[0].op.duplicate()
 	op.vira = clampf(q[4], -40.0, 40.0)
 	var ex: Array = EXPR.get(d.tipo, ["serio", "neutro"])
 	op.expr = ex[i % 2] if not q[0].get("mal", false) else ("charme" if d.semente % 3 == 0 else "serio")
+	if jeito != "":
+		var e: Dictionary = Fisico.EXPRESSOES.get(op.expr, {}).duplicate()
+		var ab: float = e.get("abre", 0.0)
+		if jeito == "fala": e.abre = ab - 0.3 if ab > 0.3 else ab + 0.34
+		else: e.merge({"pisca": 1.0, "arregala": 0.0}, true)
+		op.expr = e
 	var ps: Array = POSE.get(d.tipo, POSE.dialogo)
 	op.pose = ps[(i + d.semente) % ps.size()]
 	if d.plano in ["medio", "dois", "ombro"] and op.pose in ["corre", "vitoria", "danca", "aponta", "aceno", "abraco"]: op.pose = "guarda" if d.tipo in ["luta", "acao"] else "parado"
@@ -115,6 +122,7 @@ static func _figura(s: Svg, d: Dictionary, q: Array, i: int) -> void:
 
 
 ## {fundo, gente, frente}: três imagens do mesmo tamanho. A de gente e a da frente têm transparência.
+## Com d.vivo vêm também fala e pisca (a mesma gente com outro rosto) e, em vez de pintar chuva ou poeira, o nome dela em ar.
 static func camadas(d: Dictionary, w: int) -> Dictionary:
 	var h := int(round(w * 9.0 / 16.0))
 	var tudo := Rect2i(0, 0, w, h)
@@ -153,19 +161,14 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 	var sombras := Svg.new()
 	var marcas := marca(d)
 	for q in marcas:
-		if q[5] and d.plano in ["geral", "contra"]: sombras.borrao(Vector2(q[1] + 0.03 * lado, q[2] + 14.75 * q[3]), 0.16, 0.022, Color(0, 0, 0, 0.6))
+		if q[5] and d.plano in ["geral", "contra"]: sombras.borrao(Vector2(q[1] + 0.03 * lado, q[2] + (Corpo.solas(q[0].f.altura) + 0.02) * q[3]), 0.16, 0.022, Color(0, 0, 0, 0.6))
 	if not sombras.corpo.is_empty(): gente.blend_rect(sombras.imagem(w, h, CAIXA, false), tudo, Vector2i.ZERO)
-	for i in marcas.size():
-		var q: Array = marcas[i]
-		var g := Svg.new()
-		_figura(g, d, q, i)
-		if q[6]: g.troca(func(_x: Color) -> Color: return c[0].darkened(0.55))
-		elif d.pb: g.troca(func(x: Color) -> Color: return Luz._cinza(x))
-		else: g.troca(func(x: Color) -> Color: return x.lerp(x * c[2], 0.35).lerp(c[1], 0.07))
-		var im := g.imagem(w, h, Rect2((CAIXA.position - Vector2(q[1], q[2])) / q[3], CAIXA.size / q[3]), false)
-		Luz.banha(im, luz if not q[6] else "contra", c, (Vector2(q[1], q[2]) - CAIXA.position) * w * 0.5, q[3] * w * 0.5, lado if d.plano != "dois" else signf(1.0 - q[1]), d.pb, 1.0 if not q[6] else 0.6)
-		if q[6] and d.plano == "ombro" and w > 200: Luz.desfoca(im, 0.012)
-		gente.blend_rect(im, tudo, Vector2i.ZERO)
+	var vivos := {}
+	if d.get("vivo", false) and d.plano in ["close", "dois", "ombro", "medio"]:
+		for j in ["fala", "pisca"]:
+			vivos[j] = gente.duplicate()
+			_elenco(vivos[j], d, marcas, c, luz, lado, j)
+	_elenco(gente, d, marcas, c, luz, lado)
 	var fr := Svg.new()
 	if d.plano in ["geral", "contra", "vazio"]: Cenarios.frente(fr, d.set, c, r, lado)
 	var fre := fr.imagem(w, h, CAIXA, false)
@@ -173,9 +176,27 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 	if w > 200 and not fr.corpo.is_empty(): Luz.desfoca(fre, 0.022)
 	var ar: String = {"neve": "neve", "terror": "nevoa", "acao": "brasas", "fantasia": "po", "romance": "luzes", "musical": "luzes", "ficcao": "po", "policial": "nevoa", "historico": "po", "aventura": "po", "drama": "po", "suspense": "nevoa"}.get("neve" if d.fundo == "neve" and d.set == "horizonte" else d.genero, "")
 	if d.tipo == "emocao" and d.set == "rua": ar = "chuva"
-	if ar != "" and (d.noite or ar == "neve" or d.semente % 3 == 0) and d.plano != "detalhe":
+	if not (d.noite or ar == "neve" or d.semente % 3 == 0) or d.plano == "detalhe": ar = ""
+	if ar != "" and not d.get("vivo", false):
 		var a := Svg.new()
 		Luz.clima(a, ar, c, r, CAIXA, lado)
 		if d.pb: a.troca(func(x: Color) -> Color: return Luz._cinza(x))
 		fre.blend_rect(a.imagem(w, h, CAIXA, false), tudo, Vector2i.ZERO)
-	return {"fundo": fundo, "gente": gente, "frente": fre}
+	return {"fundo": fundo, "gente": gente, "frente": fre}.merged(vivos).merged({"ar": ar} if d.get("vivo", false) else {})
+
+
+## Desenha e ilumina cada pessoa da cena por cima da folha dada.
+static func _elenco(gente: Image, d: Dictionary, marcas: Array, c: Array, luz: String, lado: float, jeito := "") -> void:
+	var w := gente.get_width()
+	var h := gente.get_height()
+	for i in marcas.size():
+		var q: Array = marcas[i]
+		var g := Svg.new()
+		_figura(g, d, q, i, jeito)
+		if q[6]: g.troca(func(_x: Color) -> Color: return c[0].darkened(0.55))
+		elif d.pb: g.troca(func(x: Color) -> Color: return Luz._cinza(x))
+		else: g.troca(func(x: Color) -> Color: return x.lerp(x * c[2], 0.3).lerp(c[1], 0.06))
+		var im := g.imagem(w, h, Rect2((CAIXA.position - Vector2(q[1], q[2])) / q[3], CAIXA.size / q[3]), false)
+		Luz.banha(im, luz if not q[6] else "contra", c, (Vector2(q[1], q[2]) - CAIXA.position) * w * 0.5, q[3] * w * 0.5, lado if d.plano != "dois" else signf(1.0 - q[1]), d.pb, 1.0 if not q[6] else 0.6)
+		if q[6] and d.plano == "ombro" and w > 200: Luz.desfoca(im, 0.012)
+		gente.blend_rect(im, Rect2i(0, 0, w, h), Vector2i.ZERO)

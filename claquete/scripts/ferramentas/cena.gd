@@ -53,6 +53,10 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 	x.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	x._barra.visible = false
 	if not args.has("fotos"):
+		while x._falta() > 0:   # no vídeo, a contagem de película fica de fora
+			x._recolhe()
+			OS.delay_msec(20)
+		x._espera = 9.0
 		await x.acabou
 		return
 	while not x.pronto: await jogo.get_tree().process_frame
