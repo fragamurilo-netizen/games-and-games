@@ -63,6 +63,20 @@ func abas(k: String, itens: Array, padrao: Variant) -> Control:
 	return Ui.escolha(itens, est[k], func(v): muda(k, v), 15)
 
 
+## O filme que a tela mostra: quem chega de outro lugar traz o seu, quem troca aqui manda.
+func filme_em_foco(fs: Array) -> Dictionary:
+	if est.get("veio", "") != jogo.filme_sel: est.filme = jogo.filme_sel
+	var f := {}
+	for x in fs: if x.id == est.get("filme", ""): f = x
+	if f.is_empty():
+		f = fs[0]
+		for x in fs: if x.fase == "pronto" and x.data < 0: f = x
+	est.filme = f.id
+	est.veio = f.id
+	jogo.filme_sel = f.id
+	return f
+
+
 ## Coluna da esquerda com largura fixa e o resto do espaço para o conteúdo.
 static func dividir(esq: Control, dir: Control, largura := 380.0, sep := 18) -> HBoxContainer:
 	esq.custom_minimum_size.x = largura

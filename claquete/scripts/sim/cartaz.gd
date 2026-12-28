@@ -20,7 +20,7 @@ static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 		if p.ator != "":
 			var q := m.pessoa(p.ator)
 			if q.get("ficticio", false): fi = Figurino.ficticia(q)
-		d.pers.append(Figurino.personagem(p, d, hash(f.id), fi))
+		d.pers.append(Figurino.personagem(p, d, hash(f.id), fi).merged({"nome": p.nome}))
 	for p in ps:
 		if p.ator == "": continue
 		if p.nome_cartaz or p.peso >= 0.4: d.nomes.append(m.pessoa(p.ator).nome)
@@ -33,7 +33,7 @@ static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 			k += 1
 	for q in [["música", "musica"], ["fotografia", "fotografia"], ["montagem", "montagem"]]:
 		if f.equipe[q[1]].id != "": d.ficha.append([q[0], m.pessoa(f.equipe[q[1]].id).nome])
-	d.ficha.append(["roteiro", f.get("autor", "")])
+	d.ficha.append(["roteiro", m.pessoa(f.get("autor", "")).get("nome", "")])
 	d.ficha.append(["produção", m.estudio.nome])
 	d.ficha = d.ficha.filter(func(x): return x[1] != "")
 	for p in f.premios:
@@ -72,12 +72,14 @@ static func _um(r: RandomNumberGenerator, l: Array) -> Variant:
 
 
 static func estilos(ano: int) -> Array:
+	ano = clampi(ano, 1920, 2027)
 	return Banco.capas.estilos.filter(func(x): return ano >= x.de and ano <= x.ate)
 
 
 ## Lista de nomes de uma tabela que combinam com o gênero e já existiam no ano. ig e ia são as posições do gênero e do ano na linha.
 static func combinam(tab: Dictionary, g: String, ano: int, ig: int, ia: int) -> Array:
 	var v := []
+	ano = clampi(ano, 1920, 2027)
 	for k in tab:
 		if ano < int(tab[k][ia]) or ano > int(tab[k][ia + 1]): continue
 		if ig < 0 or g in tab[k][ig]: v.append(k)
@@ -291,7 +293,7 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	elif co < 78: tx = "Falta um ponto de interesse."
 	v.append(["Composição", clampf(co, 5, 100), tx])
 	# 4. época
-	var ano: int = d.ano
+	var ano: int = clampi(d.ano, 1920, 2027)
 	var velho := 0.0
 	for q in [C.paletas.get(e.pal, ["", [], [], 1920, 2027]).slice(3), C.fontes.get(e.fonte, ["", [], 1920, 2027]).slice(2), C.efeitos[e.efeito].slice(1)]:
 		velho += clampf(maxf(int(q[0]) - ano, ano - int(q[1])) / 18.0, 0.0, 1.0)
@@ -299,7 +301,7 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	var tem := false
 	for x in estilos(ano): if e.comp in x.comp and (e.efeito in x.efeito or e.fundo in x.fundo): tem = true
 	if not tem: ep -= 14.0
-	tx = "É a cara do que se vê nos cinemas em %d." % ano if ep > 80 else ("Tem um jeito fora de moda, que pode ser charme ou descuido." if ep > 50 else "Parece cartaz de outra década.")
+	tx = "É a cara do que se vê nos cinemas em %d." % int(d.ano) if ep > 80 else ("Tem um jeito fora de moda, que pode ser charme ou descuido." if ep > 50 else "Parece cartaz de outra década.")
 	v.append(["Época", clampf(ep, 5, 100), tx])
 	# 5. elenco
 	var fama: float = d.fama

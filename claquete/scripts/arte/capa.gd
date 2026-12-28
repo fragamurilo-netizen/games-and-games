@@ -143,8 +143,10 @@ static func _gente(e: Dictionary) -> Array:
 		if e.ty < 0.4 and q[5] and e.comp != "silhueta": # título em cima: o elenco desce
 			q[2] += 0.36
 			q[3] *= 0.88
-		q[1] += e.dx
-		q[2] += e.dy
+		var so: Array = e.get("pos", {}).get(q[0], [0.0, 0.0, 1.0])   # ajuste de cada pessoa, feito no ateliê
+		q[1] += e.dx + so[0]
+		q[2] += e.dy + so[1]
+		q[3] *= so[2]
 	return v.filter(func(q): return q[0] < e.pers.size())
 
 
@@ -152,6 +154,7 @@ static func _pessoa(p: Dictionary, q: Array, w: int, h: int, fn: Callable) -> Im
 	var s := Svg.new()
 	var op: Dictionary = p.op.duplicate()
 	op.vira = clampf(q[4] + float(op.get("vira", 0)), -40.0, 40.0)
+	if not q[5] and op.get("pose", "") in ["aceno", "vitoria", "trofeu", "danca", "aponta", "abraco"]: op.pose = "parado"   # braço erguido atravessaria o quadro
 	var c := Corpo.new(s, p.f, op)
 	if q[5]: c.desenha()
 	else: c.busto()
@@ -208,6 +211,7 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = e.semente
 	var rostos := []
+	var quem := []
 	var s := Svg.new()
 	var paineis: bool = e.comp in ["tiras", "quadrinhos"]
 	if paineis:
@@ -240,10 +244,11 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 					im.blend_rect(b, tudo, Vector2i((Vector2.from_angle(TAU * a / 12.0) * gr).round()))
 			im.blend_rect(p, tudo, Vector2i.ZERO)
 			rostos.append(Rect2(q[1] - 0.8 * q[3], q[2] - 0.9 * q[3], 1.6 * q[3], 2.0 * q[3]))
+			quem.append(q[0])
 			n += 1
 	if ms and e.comp in ["motivo", "exposicao"]: _motivo(im, e, c, w, h)
 	var t := _titulo(e)
-	var info := {"rostos": rostos, "titulo": t.caixa}
+	var info := {"rostos": rostos, "quem": quem, "titulo": t.caixa}
 	_letreiro(im, e, c, t, w, h, r, info)
 	_acaba(im, e, c, w, h, r)
 	info.img = im
@@ -524,6 +529,7 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 		var yf := tit.position.y - 0.07 if e.ty > 0.5 and e.fmt != "vertical" else 2.46
 		if e.ty < 0.4 and e.fmt != "vertical" and e.comp in ["silhueta", "vista", "motivo"]: yf = tit.end.y + 0.13
 		if e.efeito in ["faixa", "contorno", "neon"] or e.fmt == "caixa": yf -= 0.06
+		if e.fmt == "arco" and e.ty > 0.5: yf -= 0.05 + tit.size.y * 0.12
 		var cf := _cor(_amostra(im, Rect2(0.2, yf - 0.07, 1.6, 0.09)), ops, 3.5)
 		_cabe(s, e.frase, "LibreFranklin:wght=500", 0.062, Vector2(1, yf), 1.6, cf, 0.02)
 	# selos de festival

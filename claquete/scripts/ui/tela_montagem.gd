@@ -12,11 +12,7 @@ func monta() -> Control:
 	var fs := _filmes()
 	if fs.is_empty():
 		return vazio("A ilha está vazia", "O material chega aqui quando as filmagens terminam.", Ui.bot("Ver os filmes", func(): jogo.ir("filmes")))
-	f = {}
-	for x in fs: if x.id == est.get("filme", jogo.filme_sel): f = x
-	if f.is_empty(): f = fs[0]
-	est.filme = f.id
-	jogo.filme_sel = f.id
+	f = filme_em_foco(fs)
 	if f.corte.is_empty(): f.corte = Producao.corte_padrao(m, f)
 	var lado := Ui.coluna([], 6)
 	for x in fs:

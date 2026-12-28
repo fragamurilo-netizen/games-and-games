@@ -16,7 +16,7 @@ static func geral(t: Tela, f: Dictionary) -> Control:
 	var dir := Ui.coluna([], 14)
 	var seg := []
 	for s in f.seg: seg.append([Banco.mercado.segmentos[s].nome, f.seg[s], Ui.cor_nota(f.seg[s]).darkened(0.1)])
-	dir.add_child(Tela.secao("Quem gostou", Grafico.barras(seg, {"max": 100.0, "nome": 104, "num": 30})))
+	dir.add_child(Tela.secao("Quem gostou", Grafico.barras(seg, {"max": 100.0, "nome": 104, "num": 30, "fmt": func(v): return str(int(round(v)))})))
 	var conta := [["Roteiro, verba e cachês", -Producao.custo_total(f) * (1.0 - float(f.socio.parte))], ["Campanha e cópias", -maxf(0.0, f.gasto - Producao.custo_total(f) * (1.0 - float(f.socio.parte)))], ["Parte das salas", f.receita_salas * (1.0 - float(f.socio.fica))], ["Janelas e outros", maxf(0.0, f.receita - f.receita_salas * (1.0 - float(f.socio.fica)))]]
 	var cl := Ui.coluna([], 4)
 	for x in conta: if absf(x[1]) > 0.0001: cl.add_child(Ui.linha([Ui.cresce(Ui.rot(x[0], 15, Ui.CINZA)), Ui.rot(m.dinheiro(x[1]), 15, Ui.TINTA, true)]))
@@ -63,4 +63,4 @@ static func salas(t: Tela, f: Dictionary) -> Control:
 		mp.dicas[i] = "%s\n%s" % [Banco.pais(i), m.dinheiro(f.por_pais[i])]
 	var it := []
 	for i in isos.slice(0, 18): it.append([Banco.pais(i), f.por_pais[i], Grafico.SERIE[0]])
-	return Ui.linha([Ui.enche(Ui.coluna([mp, Ui.rot("%d países. %s ficou com %d%% da renda." % [isos.size(), Banco.pais(isos[0]), int(100 * topo / maxf(0.001, f.bilheteria))], 15, Ui.CINZA)], 8), 1.6), Ui.enche(Tela.rola("s2", Grafico.barras(it, {"fmt": func(v): return m.dinheiro(v), "num": 92, "nome": 130})))], 24)
+	return Ui.linha([Ui.enche(Ui.coluna([mp, Ui.rot("%s. %s ficou com %d%% da renda." % ["1 país" if isos.size() == 1 else "%d países" % isos.size(), Banco.pais(isos[0]), int(100 * topo / maxf(0.001, f.bilheteria))], 15, Ui.CINZA)], 8), 1.6), Ui.enche(Tela.rola("s2", Grafico.barras(it, {"fmt": func(v): return m.dinheiro(v), "num": 92, "nome": 130})))], 24)

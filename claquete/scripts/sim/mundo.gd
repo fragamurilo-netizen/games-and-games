@@ -146,6 +146,10 @@ func dinheiro(v: float) -> String:
 	return s + "US$ " + ("%.1f mi" % v).replace(".", ",")
 
 
+static func semanas_txt(n: int) -> String:
+	return "1 semana" if n == 1 else "%d semanas" % n
+
+
 static func gente_txt(v: float) -> String:
 	if v >= 1.0: return ("%.1f milh%s" % [v, "ão" if v < 2.0 else "ões"]).replace(".", ",")
 	return "%d mil" % int(v * 1000.0)
@@ -473,7 +477,7 @@ func escalar_tudo(f: Dictionary) -> Array:
 
 
 func motivo_sem_sinal(f: Dictionary) -> String:
-	if f.get("reescrita_ate", 0) > semana: return "O roteiro fica pronto em %d semana(s)." % (f.reescrita_ate - semana)
+	if f.get("reescrita_ate", 0) > semana: return "O roteiro fica pronto em %s." % semanas_txt(f.reescrita_ate - semana)
 	var falta := Producao.falta(f)
 	if not falta.is_empty(): return "Falta contratar: " + ", ".join(falta.slice(0, 4)) + ("." if falta.size() <= 4 else " e mais %d." % (falta.size() - 4))
 	var p := Producao.prazos(self, f)

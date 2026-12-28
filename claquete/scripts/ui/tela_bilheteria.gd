@@ -24,12 +24,7 @@ func _estreias() -> Control:
 	if fs.is_empty():
 		var c := vazio("Nenhum filme pronto", "Quando a pós-produção acabar, o filme aparece aqui para ganhar data, circuito e campanha.")
 		return c
-	f = {}
-	for x in fs: if x.id == est.get("filme", jogo.filme_sel): f = x
-	if f.is_empty():
-		var livres := fs.filter(func(x): return x.data < 0)
-		f = livres[0] if livres else fs[0]
-	est.filme = f.id
+	f = filme_em_foco(fs)
 	var tira := Ui.linha([], 8)
 	if fs.size() > 1:
 		for x in fs: tira.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, x, 30), Ui.rot(x.titulo, 15, Ui.TINTA, true)], 8), func(): muda("filme", x.id), x.id == f.id, 5, Ui.PAINEL))

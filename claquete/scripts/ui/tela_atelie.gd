@@ -1,0 +1,606 @@
+extends Tela
+## Ateliê: a capa do filme numa prancheta de verdade. Dá para arrastar, girar a roda, trocar tudo e pedir provas ao departamento.
+
+const PAINEIS := [["ideia", "Ideias"], ["comp", "Composição"], ["fundo", "Cenário"], ["gente", "Personagens"], ["simbolo", "Símbolo"], ["titulo", "Título"], ["texto", "Textos"], ["cor", "Cores"], ["fim", "Acabamento"]]
+const EXPRS := {"neutro": "Neutra", "sorriso": "Sorriso", "riso": "Riso", "charme": "Charme", "serio": "Séria", "determinado": "Decidida", "furia": "Fúria", "medo": "Medo", "grito": "Grito", "surpresa": "Surpresa", "tristeza": "Tristeza"}
+const LARG := 456.0
+
+var f := {}
+var d := {}          ## o que o filme oferece ao cartaz
+var e := {}          ## a capa na prancheta
+var _nota := {}
+var _folha: Control
+var _aval: Control
+var _tex: Texture2D
+var _pega := ""      ## o que o mouse segura: titulo, motivo ou gente:N
+var _de := Vector2.ZERO
+var _mudou := false
+
+
+func _filmes() -> Array:
+	var v := m.filmes.values().filter(func(x): return x.fase != "catalogo" or x.lancado > m.semana - 52)
+	v.sort_custom(func(a, b): return _vez(a) < _vez(b))
+	return v
+
+
+func _vez(x: Dictionary) -> int:
+	return {"pronto": 0, "pos": 1, "filmagem": 2, "pre": 3, "desenvolvimento": 4, "cartaz": 5}.get(x.fase, 6)
+
+
+func monta() -> Control:
+	var fs := _filmes()
+	if fs.is_empty(): return vazio("A prancheta espera um filme", "Compre um roteiro ou encomende uma história para começar a desenhar.", Ui.bot("Ver roteiros", func(): jogo.ir("roteiros")))
+	f = filme_em_foco(fs)
+	d = Cartaz.dados(m, f)
+	var k: String = "capa|" + f.id
+	if not est.has(k):
+		est[k] = Cartaz.de(m, f).duplicate(true)
+		est["hist|" + f.id] = [est[k].duplicate(true)]
+		est["pos|" + f.id] = 0
+	e = est[k]
+	var esq := _coluna(fs)
+	var dir := _opcoes()
+	dir.custom_minimum_size.x = 512
+	dir.size_flags_horizontal = SIZE_FILL
+	return Ui.linha([esq, Ui.enche(_prancheta()), dir], 20)
+
+
+# ---------------------------------------------------------------- filme e avaliação
+
+func _coluna(fs: Array) -> Control:
+	var o := OptionButton.new()
+	o.clip_text = true
+	for i in fs.size():
+		o.add_item(fs[i].titulo)
+		if fs[i].id == f.id: o.select(i)
+	o.item_selected.connect(func(i): muda("filme", fs[i].id))
+	_aval = Ui.coluna([], 9)
+	var usar := Ui.bot("Usar esta capa", _usa, true)
+	var c := Ui.coluna([o, rola("aval", _aval), usar], 12)
+	if f.capa_nota > 0: c.add_child(Ui.rot("A capa em uso tem nota %d." % int(f.capa_nota), 13, Ui.CINZA))
+	c.custom_minimum_size.x = 268
+	c.size_flags_horizontal = SIZE_FILL
+	return c
+
+
+func _usa() -> void:
+	f.capa = e.duplicate(true)
+	f.capa_nota = float(_nota.get("nota", 60.0))
+	m._obras.erase(f.id)
+	m.salvar()
+	jogo.avisar("Capa de %s aprovada, com nota %d." % [f.titulo, int(f.capa_nota)])
+	jogo.atualizar()
+
+
+func _avalia() -> void:
+	var info: Dictionary = Fabrica.dados(Capa.chave(e, 520))
+	if info.is_empty() or not is_instance_valid(_aval): return
+	_nota = Cartaz.avaliar(m, d, e, info)
+	Ui.limpar(_aval)
+	_aval.add_child(Ui.linha([Ui.selo(_nota.nota, 74), Ui.coluna([Ui.tit("Obra de parede" if _nota.nota >= 88 else ("Vende bem" if _nota.nota >= 72 else ("Cumpre o papel" if _nota.nota >= 55 else "Precisa de trabalho")), 26), Ui.rot("nota do departamento", 13, Ui.CINZA)], -2)], 12))
+	for x in _nota.itens:
+		_aval.add_child(Ui.coluna([Ui.linha([Ui.cresce(Ui.rot(x[0], 14, Ui.TINTA, true)), Ui.rot(str(int(x[1])), 14, Ui.cor_nota(x[1]), true)]), Ui.barra(x[1], Ui.cor_nota(x[1]), 5), Ui.rot(x[2], 13, Ui.CINZA, false, true)], 2))
+
+
+# ---------------------------------------------------------------- prancheta
+
+func _prancheta() -> Control:
+	var modo: String = est.get("ver", "folha")
+	var meio: Control
+	match modo:
+		"parede": meio = _parede()
+		"mini": meio = _miniaturas()
+		_: meio = _papel()
+	var pos: int = est["pos|" + f.id]
+	var des := Ui.bot_ic("voltar", _volta.bind(-1), "Desfazer", 16)
+	des.disabled = pos <= 0
+	var ref := Ui.bot_ic("avante", _volta.bind(1), "Refazer", 16)
+	ref.disabled = pos >= est["hist|" + f.id].size() - 1
+	var barra := Ui.linha([des, ref, Ui.bot("Surpreenda-me", func(): _troca(Cartaz.sugerir(d, randi()))), Ui.espaco(), Ui.escolha([["folha", "Prancheta"], ["parede", "Na parede"], ["mini", "De longe"]], modo, func(v): muda("ver", v), 14), Ui.bot_ic("salvar", _exporta, "Guardar como imagem", 17)], 6)
+	return Ui.coluna([Ui.enche(meio), barra], 10)
+
+
+func _papel() -> Control:
+	_folha = Control.new()
+	_folha.custom_minimum_size = Vector2(LARG, LARG * 1.5)
+	_folha.size_flags_horizontal = SIZE_SHRINK_CENTER
+	_folha.size_flags_vertical = SIZE_SHRINK_CENTER
+	_tex = Capa.textura(e, 520)
+	_folha.draw.connect(func():
+		_folha.draw_rect(Rect2(Vector2(7, 9), _folha.size), Color(0, 0, 0, 0.4))
+		_folha.draw_texture_rect(_tex, Rect2(Vector2.ZERO, _folha.size), false)
+		var q := _alca(_pega if _pega != "" else _sob(_folha.get_local_mouse_position()))
+		if q.size.x > 0.0: _folha.draw_rect(q, Color(1, 1, 1, 0.75), false, 1.5))
+	_folha.gui_input.connect(_mexe)
+	_folha.mouse_exited.connect(_folha.queue_redraw)
+	_folha.mouse_default_cursor_shape = CURSOR_MOVE
+	_folha.tooltip_text = ""
+	if not Fabrica.pronta.is_connected(_chegou): Fabrica.pronta.connect(_chegou)
+	_avalia.call_deferred()
+	return Ui.coluna([Ui.enche(Control.new()), _folha, Ui.enche(Control.new())], 0)
+
+
+func _chegou(chave: String) -> void:
+	if is_instance_valid(_folha): _folha.queue_redraw()
+	if chave == Capa.chave(e, 520): _avalia()
+
+
+func _info() -> Dictionary:
+	var i: Dictionary = Fabrica.dados(Capa.chave(e, 520))
+	return i if i else Fabrica.dados(Capa.chave(e, 240))
+
+
+## O que está embaixo do ponteiro.
+func _sob(p: Vector2) -> String:
+	if p.x < 0 or p.y < 0 or p.x > _folha.size.x or p.y > _folha.size.y: return ""
+	var u := p / LARG * 2.0
+	var i := _info()
+	if i.is_empty(): return ""
+	if i.titulo.grow(0.03).has_point(u): return "titulo"
+	if e.motivo != "" and u.distance_to(Vector2(e.mx, e.my)) < e.mt * 0.5 and e.comp in ["motivo", "vista", "letras", "silhueta"]: return "motivo"
+	for k in range(i.get("quem", []).size() - 1, -1, -1):
+		var r: Rect2 = i.rostos[k]
+		if r.grow(r.size.x * 0.35).merge(Rect2(r.position + Vector2(-r.size.x * 0.4, r.size.y), Vector2(r.size.x * 1.8, r.size.y * 1.4))).has_point(u): return "gente:%d" % i.quem[k]
+	if e.motivo != "" and u.distance_to(Vector2(e.mx, e.my)) < e.mt * 0.5: return "motivo"
+	return ""
+
+
+func _alca(q: String) -> Rect2:
+	var i := _info()
+	var k := LARG / 2.0
+	if q == "" or i.is_empty(): return Rect2()
+	if q == "titulo": return Rect2(i.titulo.position * k, i.titulo.size * k)
+	if q == "motivo": return Rect2((Vector2(e.mx, e.my) - Vector2.ONE * e.mt * 0.5) * k, Vector2.ONE * e.mt * k)
+	var n := q.get_slice(":", 1).to_int()
+	var j: int = i.get("quem", []).find(n)
+	return Rect2(i.rostos[j].position * k, i.rostos[j].size * k) if j >= 0 else Rect2()
+
+
+func _mexe(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton:
+		var roda := 1.0 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else (-1.0 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.0)
+		if roda != 0.0 and ev.pressed:
+			_folha.accept_event()
+			var s := _sob(ev.position)
+			if s == "titulo": e.tam = clampf(e.tam + roda * 0.05, 0.5, 1.6)
+			elif s == "motivo": e.mt = clampf(e.mt * (1.0 + roda * 0.07), 0.2, 2.4)
+			elif s.begins_with("gente:"): _ajuste(s.get_slice(":", 1).to_int(), Vector2.ZERO, 1.0 + roda * 0.06)
+			else: return
+			_mudou = true
+			_rapido()
+			_pausa()
+		elif ev.button_index == MOUSE_BUTTON_LEFT:
+			if ev.pressed:
+				_pega = _sob(ev.position)
+				_de = ev.position
+			elif _pega != "":
+				_pega = ""
+				if _mudou: _grava()
+	elif ev is InputEventMouseMotion:
+		if _pega == "":
+			_folha.queue_redraw()
+			return
+		var v: Vector2 = (ev.position - _de) / LARG * 2.0
+		if v.length() < 0.012: return
+		_de = ev.position
+		_mudou = true
+		if _pega == "titulo": e.ty = clampf(e.ty + v.y / 3.0, 0.06, 0.95)
+		elif _pega == "motivo":
+			e.mx = clampf(e.mx + v.x, 0.0, 2.0)
+			e.my = clampf(e.my + v.y, 0.0, 3.0)
+		else: _ajuste(_pega.get_slice(":", 1).to_int(), v, 1.0)
+		_rapido()
+
+
+func _ajuste(i: int, v: Vector2, z: float) -> void:
+	if not e.has("pos"): e.pos = {}
+	var a: Array = e.pos.get(i, [0.0, 0.0, 1.0])
+	e.pos[i] = [snappedf(a[0] + v.x, 0.005), snappedf(a[1] + v.y, 0.005), clampf(a[2] * z, 0.4, 2.6)]
+
+
+## Durante o arrasto, uma prova menor basta.
+func _rapido() -> void:
+	if Fabrica._espera.size() > 1: return
+	_tex = Capa.textura(e, 240)
+	_folha.queue_redraw()
+
+
+var _relogio: SceneTreeTimer
+func _pausa() -> void:
+	_relogio = get_tree().create_timer(0.35)
+	var r := _relogio
+	r.timeout.connect(func(): if r == _relogio and _mudou: _grava())
+
+
+func _grava() -> void:
+	_mudou = false
+	_troca(e)
+
+
+## Troca a capa da prancheta e guarda no histórico.
+func _troca(nova: Dictionary) -> void:
+	var k: String = "capa|" + f.id
+	var h: Array = est["hist|" + f.id]
+	var p: int = est["pos|" + f.id]
+	h.resize(p + 1)
+	h.append(nova.duplicate(true))
+	if h.size() > 60: h.pop_front()
+	est["pos|" + f.id] = h.size() - 1
+	est[k] = nova
+	refaz()
+
+
+func _volta(q: int) -> void:
+	var h: Array = est["hist|" + f.id]
+	est["pos|" + f.id] = clampi(est["pos|" + f.id] + q, 0, h.size() - 1)
+	est["capa|" + f.id] = h[est["pos|" + f.id]].duplicate(true)
+	refaz()
+
+
+func _poe(campo: String, v: Variant) -> void:
+	e[campo] = v
+	_troca(e)
+
+
+func _exporta() -> void:
+	var pasta := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	if pasta == "" or not DirAccess.dir_exists_absolute(pasta): pasta = OS.get_user_data_dir()
+	var arq := "%s/%s.png" % [pasta, String(f.titulo).validate_filename()]
+	var im: Image = Capa.monta(e, 1000).img
+	jogo.avisar("Imagem guardada em %s" % arq if im.save_png(arq) == OK else "Não foi possível gravar em %s" % pasta)
+
+
+## A capa ao lado do que estreia na mesma época: é assim que o público vai ver.
+func _parede() -> Control:
+	var outros := Rivais.proximos(m, f.data if f.data >= 0 else m.semana + 4, 5).filter(func(o): return o.id != f.id)
+	outros.sort_custom(func(a, b): return a.bil > b.bil)
+	var fichas := outros.slice(0, 6).map(func(o): return Poster.ficha(m, o))
+	fichas.insert(mini(3, fichas.size()), e)
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(500, 600)
+	var ts := fichas.map(func(x): return Capa.textura(x, 360 if x == e else 240))
+	for t in ts: t.changed.connect(c.queue_redraw)
+	c.draw.connect(func():
+		var W := c.size.x
+		var H := c.size.y
+		c.draw_rect(Rect2(0, 0, W, H), Color("3a2226"))
+		for i in int(W / 26) + 1: c.draw_rect(Rect2(i * 26, 0, 13, H * 0.86), Color("44282d"))
+		c.draw_rect(Rect2(0, H * 0.86, W, H * 0.14), Color("1c1416"))
+		c.draw_rect(Rect2(0, H * 0.86, W, 7), Color("c9a25a"))
+		var larg := W / 4.0 - 26.0
+		for i in ts.size():
+			var linha_ := 0 if i < 4 else 1
+			var n := 4 if linha_ == 0 else ts.size() - 4
+			var x := W * 0.5 + (i - (0 if linha_ == 0 else 4) - (n - 1) * 0.5) * (larg + 24.0) - larg * 0.5
+			var y := 34.0 + linha_ * (larg * 1.5 + 40.0)
+			if y + larg * 1.5 > H * 0.86: continue
+			c.draw_rect(Rect2(x - 7, y - 7, larg + 14, larg * 1.5 + 14), Color("c9a25a"))
+			c.draw_rect(Rect2(x - 4, y - 4, larg + 8, larg * 1.5 + 8), Color("20130f"))
+			c.draw_texture_rect(ts[i], Rect2(x, y, larg, larg * 1.5), false)
+			c.draw_polygon(PackedVector2Array([Vector2(x + larg * 0.5 - 14, y - 26), Vector2(x + larg * 0.5 + 14, y - 26), Vector2(x + larg + 6, y + larg * 0.75), Vector2(x - 6, y + larg * 0.75)]), PackedColorArray([Color(1, 0.94, 0.75, 0.24), Color(1, 0.94, 0.75, 0.24), Color(1, 0.94, 0.75, 0), Color(1, 0.94, 0.75, 0)])))
+	_tex = Capa.textura(e, 520)
+	if not Fabrica.pronta.is_connected(_chegou): Fabrica.pronta.connect(_chegou)
+	_avalia.call_deferred()
+	return Ui.enche(c)
+
+
+## Miniaturas em tamanhos de vitrine, celular e lista.
+func _miniaturas() -> Control:
+	var l := Ui.linha([Ui.espaco()], 30)
+	for w in [190.0, 110.0, 64.0, 34.0]:
+		var t := TextureRect.new()
+		t.texture = Capa.textura(e, 240 if w > 100 else 96)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.custom_minimum_size = Vector2(w, w * 1.5)
+		t.size_flags_vertical = SIZE_SHRINK_CENTER
+		l.add_child(t)
+	l.add_child(Ui.espaco())
+	Capa.textura(e, 520)
+	if not Fabrica.pronta.is_connected(_chegou): Fabrica.pronta.connect(_chegou)
+	_avalia.call_deferred()
+	return Ui.enche(Ui.coluna([Ui.enche(l), Ui.ao_lado(Ui.rot("Se o título some na menor, ninguém vai achar o filme numa lista.", 14, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER)], 8))
+
+
+# ---------------------------------------------------------------- opções
+
+func _opcoes() -> Control:
+	var p: String = est.get("painel", "ideia")
+	var corpo_: Control
+	match p:
+		"comp": corpo_ = _vitrine("comp", _comps())
+		"fundo": corpo_ = Ui.coluna([Ui.bot("Outro desenho do mesmo cenário", func(): e.semente = randi() & 0xffffff; _troca(e)), _vitrine("fundo", _primeiro(Fundos.NOMES, Cartaz.fundos_de(d) + Banco.capas.generos[f.genero].fundo))], 10)
+		"gente": corpo_ = _gente()
+		"simbolo": corpo_ = _simbolo()
+		"titulo": corpo_ = _titulo()
+		"texto": corpo_ = _textos()
+		"cor": corpo_ = _cores()
+		"fim": corpo_ = _acabamento()
+		_: corpo_ = _ideias()
+	return Ui.coluna([Ui.escolha(PAINEIS, p, func(v): muda("painel", v), 14, true), rola("op|" + p, corpo_)], 10)
+
+
+func _primeiro(tab: Dictionary, antes: Array) -> Dictionary:
+	var v := {}
+	for k in antes: if tab.has(k): v[k] = tab[k]
+	for k in tab: v[k] = tab[k]
+	return v
+
+
+func _comps() -> Dictionary:
+	var v := {}
+	for k in Banco.capas.composicoes:
+		if int(Banco.capas.composicoes[k][1]) <= e.pers.size(): v[k] = Banco.capas.composicoes[k][0]
+	return v
+
+
+## Opções mostradas na própria capa: cada quadrinho é a prancheta com aquela troca.
+func _vitrine(campo: String, tab: Dictionary, w := 112.0) -> Control:
+	var g := Ui.fluxo([], 6)
+	g.add_theme_constant_override("v_separation", 8)
+	for k in tab:
+		var x := e.duplicate()
+		x[campo] = k
+		var t := TextureRect.new()
+		t.texture = Capa.textura(x, 160)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.custom_minimum_size = Vector2(w, w * 1.5)
+		g.add_child(Ui.clicavel(Ui.coluna([t, Ui.larg(Ui.corta(Ui.rot(tab[k] if tab[k] is String else tab[k][0], 13)), w)], 3), _poe.bind(campo, k), e[campo] == k, 4, Ui.PAINEL))
+	return g
+
+
+func _ideias() -> Control:
+	var n := 6 + 2 * m.nivel("arte")
+	var lote: int = est.get("lote", 0)
+	var g := Ui.fluxo([], 8)
+	var estilo: int = est.get("estilo", -1)
+	var ls := [[-1, "Da época"]]
+	for i in Banco.capas.estilos.size(): ls.append([i, Banco.capas.estilos[i].nome])
+	for i in n:
+		var x := Cartaz.sugerir(d, hash([f.id, lote, i, estilo]), "", {} if estilo < 0 else Banco.capas.estilos[estilo])
+		var t := TextureRect.new()
+		t.texture = Capa.textura(x, 240)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.custom_minimum_size = Vector2(146, 219)
+		g.add_child(Ui.clicavel(t, func(): _troca(x), false, 4, Ui.PAINEL))
+	return Ui.coluna([Ui.linha([Ui.cresce(Ui.opcoes(ls.map(func(x): return x[1]), estilo + 1, func(i): muda("estilo", i - 1))), Ui.bot("Novas ideias", func(): muda("lote", lote + 1), true)], 8), Ui.rot("Clique numa prova para levar à prancheta. Um departamento de arte maior traz mais ideias por vez.", 13, Ui.CINZA, false, true), g], 10)
+
+
+func _gente() -> Control:
+	var c := Ui.coluna([], 10)
+	var sel: int = clampi(est.get("pers", 0), 0, maxi(0, e.pers.size() - 1))
+	var l := Ui.fluxo([], 6)
+	for i in d.pers.size():
+		var p: Dictionary = d.pers[i]
+		var j := -1
+		for z in e.pers.size(): if e.pers[z].get("nome", "") == p.nome: j = z
+		var q: Dictionary = e.pers[j] if j >= 0 else p
+		var t := TextureRect.new()
+		t.texture = Fabrica.busto(q.f, q.op.merged({"pose": "parado"}, true), 116, 140)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.custom_minimum_size = Vector2(74, 90)
+		if j < 0: t.modulate = Color(1, 1, 1, 0.35)
+		var cx := Ui.coluna([t, Ui.larg(Ui.corta(Ui.rot(p.nome, 12)), 74)], 2)
+		l.add_child(Ui.clicavel(cx, func():
+			if j < 0:
+				e.pers = e.pers + [p.duplicate(true)]
+				est.pers = e.pers.size() - 1
+				_troca(e)
+			else: muda("pers", j), j >= 0 and j == sel, 4, Ui.PAINEL))
+	c.add_child(l)
+	if e.pers.is_empty() or Banco.capas.composicoes[e.comp][1] == 0:
+		c.add_child(Ui.rot("Esta composição não usa gente. Escolha outra em Composição.", 14, Ui.MEDIO, false, true))
+	if e.pers.is_empty(): return c
+	var P: Dictionary = e.pers[sel]
+	var mexe_ := func(k: String, v: Variant):
+		var n = e.pers.duplicate(true)
+		n[sel].op[k] = v
+		e.pers = n
+		_troca(e)
+	c.add_child(Ui.linha([Ui.cresce(Ui.tit(P.get("nome", "Personagem"), 26)), Ui.bot("Para a frente", func():
+		var n: Array = e.pers.duplicate(true)
+		n.push_front(n.pop_at(sel))
+		e.pers = n
+		est.pers = 0
+		_troca(e)), Ui.bot("Tirar", func():
+		if e.pers.size() < 2: return
+		var n: Array = e.pers.duplicate(true)
+		n.remove_at(sel)
+		e.pers = n
+		est.pers = 0
+		_troca(e))], 6))
+	c.add_child(Ui.rot("Expressão", 14, Ui.CINZA))
+	var ex := Ui.fluxo([], 5)
+	for k in EXPRS:
+		var b := Ui.bot(EXPRS[k], mexe_.bind("expr", k))
+		b.add_theme_font_size_override("font_size", 13)
+		if P.op.get("expr", "") == k: Ui.marca(b, true)
+		ex.add_child(b)
+	c.add_child(ex)
+	c.add_child(_desliza("Virar o rosto", float(P.op.get("vira", 0.0)), -40, 40, 1, func(v): mexe_.call("vira", v), func(v): return "%d°" % int(v)))
+	c.add_child(_desliza("Idade", float(P.op.idade), 18, 90, 1, func(v): mexe_.call("idade", v), func(v): return "%d anos" % int(v)))
+	if e.comp in ["corpo", "linha", "silhueta"]:
+		c.add_child(Ui.rot("Pose", 14, Ui.CINZA))
+		var ps := Corpo.POSES.keys()
+		c.add_child(Ui.opcoes(ps.map(func(x): return String(x).capitalize()), maxi(0, ps.find(P.op.get("pose", "parado"))), func(i): mexe_.call("pose", ps[i])))
+	c.add_child(Ui.rot("Figurino", 14, Ui.CINZA))
+	var ro := Ui.fluxo([], 5)
+	for k in Corpo.ROUPAS:
+		var t2 := TextureRect.new()
+		var op2: Dictionary = P.op.duplicate()
+		op2.roupa = k
+		op2.pose = "parado"
+		t2.texture = Fabrica.busto(P.f, op2, 100, 120)
+		t2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t2.custom_minimum_size = Vector2(62, 75)
+		ro.add_child(Ui.clicavel(t2, mexe_.bind("roupa", k), P.op.roupa == k, 3, Ui.PAINEL))
+	c.add_child(ro)
+	return c
+
+
+func _desliza(nome: String, v: float, a: float, b: float, passo: float, solta: Callable, fmt := Callable()) -> Control:
+	var diz := func(x) -> String: return fmt.call(x) if fmt.is_valid() else ("%.2f" % x).replace(".", ",")
+	var val := Ui.larg(Ui.ao_lado(Ui.rot(diz.call(v), 14, Ui.TINTA, true)), 70)
+	var s := Ui.desliza(v, a, b, passo, func(x): val.text = diz.call(x))
+	Ui.cresce(s)
+	s.drag_ended.connect(func(m_): if m_: solta.call(s.value))
+	return Ui.linha([Ui.larg(Ui.rot(nome, 14, Ui.CINZA), 118), s, val], 8)
+
+
+func _simbolo() -> Control:
+	var c := Ui.coluna([], 10)
+	c.add_child(_desliza("Tamanho", e.mt, 0.2, 2.4, 0.02, func(v): _poe("mt", v)))
+	var cs := Ui.linha([Ui.larg(Ui.rot("Cor", 14, Ui.CINZA), 118)], 6)
+	var co := Capa.cores(e)
+	for i in 4: cs.add_child(_bolinha(co[i], e.mc == i, func(): _poe("mc", i)))
+	c.add_child(cs)
+	var g := Ui.fluxo([], 6)
+	g.add_child(Ui.clicavel(Ui.coluna([_quadrado("", co), Ui.larg(Ui.rot("Nenhum", 12), 76)], 2), _poe.bind("motivo", ""), e.motivo == "", 4, Ui.PAINEL))
+	var tab := _primeiro(Motivos.NOMES, Cartaz.motivos_de(d) + Banco.capas.generos[f.genero].motivo)
+	for k in tab: g.add_child(Ui.clicavel(Ui.coluna([_quadrado(k, co), Ui.larg(Ui.corta(Ui.rot(tab[k], 12)), 76)], 2), _poe.bind("motivo", k), e.motivo == k, 4, Ui.PAINEL))
+	c.add_child(g)
+	return c
+
+
+func _quadrado(k: String, co: Array) -> TextureRect:
+	var t := TextureRect.new()
+	t.custom_minimum_size = Vector2(76, 76)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	if k == "": return t
+	var a: Color = Color("e9e2d2")
+	t.texture = Fabrica.textura("motivo|%s" % k, func():
+		var s := Svg.new()
+		s.em(Vector2(0.5, 0.5), 0.86)
+		Motivos.desenha(s, k, a, Color("d58a35"), Color("202735"))
+		s.fecha()
+		return s.imagem(114, 114, Rect2(0, 0, 1, 1), false))
+	return t
+
+
+func _bolinha(cor: Color, sim: bool, acao: Callable) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(30, 30)
+	c.draw.connect(func():
+		c.draw_circle(Vector2(15, 15), 13, cor, true, -1, true)
+		c.draw_arc(Vector2(15, 15), 14, 0, TAU, 32, Ui.AMARELO if sim else Color(1, 1, 1, 0.35), 2.5 if sim else 1.0, true))
+	return Ui.clicavel(c, acao, false, 1)
+
+
+func _titulo() -> Control:
+	var c := Ui.coluna([], 10)
+	c.add_child(_campo("titulo", "Título na capa", f.titulo))
+	c.add_child(_desliza("Tamanho", e.tam, 0.5, 1.6, 0.02, func(v): _poe("tam", v)))
+	c.add_child(_desliza("Altura na folha", e.ty, 0.06, 0.95, 0.01, func(v): _poe("ty", v), func(v): return "%d%%" % int(v * 100)))
+	c.add_child(_desliza("Inclinação", e.giro, -18, 18, 0.5, func(v): _poe("giro", v), func(v): return "%d°" % int(v)))
+	c.add_child(_desliza("Véu atrás", maxf(0.0, e.veu), 0, 1, 0.02, func(v): _poe("veu", v), func(v): return "%d%%" % int(v * 100)))
+	var co := Capa.cores(e)
+	var cs := Ui.linha([Ui.larg(Ui.rot("Cor da letra", 14, Ui.CINZA), 118), Ui.clicavel(Ui.rot("Automática", 13, Ui.TINTA), _poe.bind("cor_t", -1), e.cor_t == -1, 5, Ui.PAINEL)], 6)
+	for i in 5: cs.add_child(_bolinha(co[i] if i < 4 else Color.WHITE, e.cor_t == i, _poe.bind("cor_t", i)))
+	c.add_child(cs)
+	c.add_child(Ui.rot("Letra", 14, Ui.CINZA))
+	var g := Ui.grade(2, [], 6)
+	var bons := Cartaz.combinam(Banco.capas.fontes, f.genero, m.ano(), 1, 2)
+	for k in _primeiro(Banco.capas.fontes, bons):
+		var t := TextureRect.new()
+		t.texture = _amostra_fonte(k)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		t.custom_minimum_size = Vector2(218, 46)
+		g.add_child(Ui.clicavel(Ui.coluna([t, Ui.rot(Banco.capas.fontes[k][0] + (" · combina" if k in bons else ""), 12, Ui.CINZA)], 1), _poe.bind("fonte", k), e.fonte == k, 6, Ui.PAINEL))
+	c.add_child(g)
+	c.add_child(Ui.rot("Arranjo", 14, Ui.CINZA))
+	c.add_child(_vitrine("fmt", Banco.capas.formatos))
+	c.add_child(Ui.rot("Efeito", 14, Ui.CINZA))
+	c.add_child(_vitrine("efeito", Banco.capas.efeitos))
+	return c
+
+
+func _amostra_fonte(k: String) -> ImageTexture:
+	var tx: String = String(e.titulo).left(20)
+	return Fabrica.textura("fonte|%s|%s" % [k, tx], func():
+		var s := Svg.new()
+		s.pinta(Letras.caminho(tx, k, 0.5, Vector2(0, 0), 0.5), Color("eef0f3"))
+		return s.imagem(436, 92, Rect2(-2.37, -0.62, 4.74, 1.0), false))
+
+
+func _campo(k: String, nome: String, padrao: String) -> Control:
+	var x := LineEdit.new()
+	x.text = e[k]
+	x.placeholder_text = padrao
+	x.text_submitted.connect(func(t): _poe(k, t if t.strip_edges() != "" or k != "titulo" else padrao))
+	x.focus_exited.connect(func(): if is_instance_valid(x) and x.is_inside_tree() and x.text != e[k] and x.text.strip_edges() != "": _poe.call_deferred(k, x.text))
+	return Ui.coluna([Ui.rot(nome, 14, Ui.CINZA), x], 3)
+
+
+func _textos() -> Control:
+	var c := Ui.coluna([], 12)
+	c.add_child(_campo("frase", "Frase de cartaz", "Escreva a sua ou escolha abaixo"))
+	var fr := Ui.coluna([], 3)
+	for x in ["(sem frase)"] + Banco.capas.frases[f.genero]:
+		fr.add_child(Ui.clicavel(Ui.rot(x, 14, Ui.TINTA, false, true), _poe.bind("frase", "" if x == "(sem frase)" else x), e.frase == x or (x == "(sem frase)" and e.frase == ""), 6, Ui.PAINEL))
+	c.add_child(fr)
+	c.add_child(Ui.rot("Nomes no alto", 14, Ui.CINZA))
+	var nm := Ui.fluxo([], 5)
+	for p in f.papeis:
+		if p.ator == "": continue
+		var n: String = m.pessoa(p.ator).nome
+		var tem: bool = n in e.nomes
+		var b := Ui.bot(n, func():
+			var v: Array = e.nomes.duplicate()
+			if tem: v.erase(n)
+			elif v.size() < 4: v.append(n)
+			_poe("nomes", v))
+		b.add_theme_font_size_override("font_size", 13)
+		Ui.marca(b, tem)
+		nm.add_child(b)
+	c.add_child(nm if nm.get_child_count() else Ui.rot("O elenco ainda não foi escalado.", 14, Ui.CINZA))
+	c.add_child(_campo("estreia", "Linha da estreia", "Em breve"))
+	for q in [["ficha", "Ficha técnica no rodapé", d.ficha], ["selos", "Louros de festival", d.selos]]:
+		var b := CheckBox.new()
+		b.text = q[1]
+		b.button_pressed = e[q[0]].size() > 0
+		b.disabled = q[2].is_empty()
+		b.toggled.connect(func(v): _poe(q[0], q[2].duplicate() if v else []))
+		c.add_child(b)
+	var fs := {"LeagueGothic": "Condensada", "BebasNeue": "Moderna", "LibreFranklin:wght=600": "Bastão", "PlayfairDisplay:wght=700": "Serifa", "SpecialElite": "Máquina", "Cinzel:wght=700": "Romana"}
+	c.add_child(Ui.rot("Letra dos nomes", 14, Ui.CINZA))
+	c.add_child(Ui.escolha(fs.keys().map(func(k): return [k, fs[k]]), e.fonte2, func(v): _poe("fonte2", v), 13, true))
+	return c
+
+
+func _cores() -> Control:
+	var c := Ui.coluna([], 10)
+	var co := Capa.cores(e)
+	var l := Ui.linha([], 8)
+	for i in 4:
+		var b := ColorPickerButton.new()
+		b.color = co[i]
+		b.custom_minimum_size = Vector2(108, 44)
+		b.edit_alpha = false
+		b.popup_closed.connect(func():
+			if b.color.is_equal_approx(co[i]): return
+			var v := co.map(func(x): return x.to_html(false))
+			v[i] = b.color.to_html(false)
+			_poe("cores", v))
+		l.add_child(Ui.coluna([b, Ui.rot(["Escuro", "Meio", "Claro", "Destaque"][i], 12, Ui.CINZA)], 2))
+	c.add_child(Ui.rot("Suas quatro cores", 14, Ui.CINZA))
+	c.add_child(l)
+	c.add_child(Ui.rot("Paletas prontas", 14, Ui.CINZA))
+	var bons := Cartaz.combinam(Banco.capas.paletas, f.genero, m.ano(), 2, 3)
+	var g := Ui.grade(3, [], 6)
+	for k in _primeiro(Banco.capas.paletas, bons):
+		var q: Array = Banco.capas.paletas[k]
+		var s := Control.new()
+		s.custom_minimum_size = Vector2(142, 34)
+		s.draw.connect(func(): for i in 4: s.draw_rect(Rect2(i * 35.5, 0, 35.5, 34), Color(q[1][i])))
+		g.add_child(Ui.clicavel(Ui.coluna([s, Ui.rot(q[0] + (" · combina" if k in bons else ""), 12, Ui.CINZA)], 2), func(): e.pal = k; e.cores = []; _troca(e), e.pal == k and e.cores.is_empty(), 4, Ui.PAINEL))
+	c.add_child(g)
+	return c
+
+
+func _acabamento() -> Control:
+	var c := Ui.coluna([Ui.bot("Espelhar a composição", func(): _poe("lado", -e.lado)), Ui.rot("Tratamento das figuras", 14, Ui.CINZA), _vitrine("trato", Banco.capas.tratos), Ui.rot("Textura do papel", 14, Ui.CINZA), _vitrine("textura", Banco.capas.texturas), Ui.rot("Moldura", 14, Ui.CINZA), _vitrine("moldura", Banco.capas.molduras)], 10)
+	return c
+
+
+func _exit_tree() -> void:
+	if Fabrica.pronta.is_connected(_chegou): Fabrica.pronta.disconnect(_chegou)
