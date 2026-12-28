@@ -64,7 +64,7 @@ func _pedido() -> Dictionary:
 func _op() -> Dictionary:
 	var es := {}
 	for x in Banco.capas.estilos: if x.nome == g.estilo: es = x
-	return {"estilo": es, "comp": g.comp, "base": base, "segura": g.segura, "olho": t.m.nivel("arte")}
+	return {"estilo": es, "comp": g.comp, "base": base, "segura": g.segura, "olho": t.m.nivel("arte"), "tecnica": g.get("tecnica", "")}
 
 
 func _poe_leva(nome: String, capas: Array) -> void:
@@ -160,8 +160,10 @@ func _comandos() -> Control:
 		g.estilo = ""
 		_gera())))
 	var ls := [["", "Vários estilos"]]
-	for x in Cartaz.estilos(g.ano if g.ano else int(d.ano)): ls.append([x.nome, x.nome])
-	c.add_child(_rotulo("Estilo", _lista(ls, g.estilo, func(v): g.estilo = v; _gera())))
+	var da_epoca := Cartaz.estilos(g.ano if g.ano else int(d.ano))
+	for x in da_epoca: ls.append([x.nome, x.nome])
+	for x in Banco.capas.estilos: if x not in da_epoca: ls.append([x.nome, x.nome + " (outra época)"])
+	c.add_child(_rotulo("Estilo e escola de cartaz", _lista(ls, g.estilo, func(v): g.estilo = v; _gera())))
 	if solta:
 		c.add_child(_rotulo("Gênero", _lista(Banco.capas.generos.keys().map(func(k): return [k, Banco.genero(k)]), av.genero, func(v): av.genero = v; _gera())))
 		c.add_child(_rotulo("Quando se passa", _lista(Banco.roteiros.epocas.keys().map(func(k): return [k, Banco.roteiros.epocas[k].nome]), av.epoca, func(v): av.epoca = v; _gera())))
@@ -170,6 +172,7 @@ func _comandos() -> Control:
 	var cs := [["", "Todas as composições"]]
 	for k in Banco.capas.composicoes: if int(Banco.capas.composicoes[k][1]) <= d.pers.size(): cs.append([k, Banco.capas.composicoes[k][0]])
 	c.add_child(_rotulo("Composição", _lista(cs, g.comp, func(v): g.comp = v; _gera())))
+	c.add_child(_rotulo("Técnica de impressão", _lista([["", "A que combinar"]] + Impressao.NOMES.keys().slice(1).map(func(k): return [k, Impressao.NOMES[k]]), g.get("tecnica", ""), func(v): g.tecnica = v; _gera())))
 	# partes seguras da prancheta
 	var mini := TextureRect.new()
 	mini.texture = Capa.textura(base, 160)
@@ -203,6 +206,7 @@ static func _lista(itens: Array, atual: Variant, acao: Callable) -> OptionButton
 	for k in itens.size(): if itens[k][0] == atual: i = k
 	var o := Ui.opcoes(itens.map(func(x): return x[1]), i, func(k): acao.call(itens[k][0]))
 	o.clip_text = true
+	o.fit_to_longest_item = false
 	return o
 
 

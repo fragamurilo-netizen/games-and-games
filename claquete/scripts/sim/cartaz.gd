@@ -404,6 +404,7 @@ static func leva(d: Dictionary, semente: int, quantas: int, op := {}) -> Array:
 	for i in quantas * 5:
 		var e := sugerir(d, r.randi(), comp, op.get("estilo", {}))
 		_herda(e, base, presas)
+		if op.get("tecnica", "") != "": e.tecnica = op.tecnica
 		_acerta(e, d, r, presas)
 		c.append([e, 0.0, _palpite(d, e)])
 	c.sort_custom(func(a, b): return a[2] > b[2])

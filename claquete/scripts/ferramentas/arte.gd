@@ -266,7 +266,7 @@ func capas(args: Dictionary) -> Image:
 		c.fill(Color("1a1f2a"))
 		c.blit_rect(x[2], Rect2i(0, 0, w, int(w * 1.5)), Vector2i(3, 0))
 		var t := Svg.new()
-		t.pinta(Letras.caminho("%d  %s %d  %s" % [x[4], x[0].genero, x[0].ano, x[5] if x.size() > 5 else x[1].comp], "LibreFranklin:wght=700", 0.085, Vector2(0, 0), 0.5), Color.WHITE)
+		t.pinta(Letras.caminho(("%s, %d" % [Banco.capas.composicoes[x[5]][0] if args.get("varia", "") == "comp" else x[5], x[0].ano]) if args.has("limpo") else "%d  %s %d  %s" % [x[4], x[0].genero, x[0].ano, x[5] if x.size() > 5 else x[1].comp], "LibreFranklin:wght=700", 0.085, Vector2(0, 0), 0.5), Color.WHITE)
 		c.blend_rect(t.imagem(w, 16, Rect2(-w / 170.0 * 0.5, -0.075, w / 170.0, 0.1)), Rect2i(0, 0, w, 16), Vector2i(3, int(w * 1.5) + 2))
 		return c), int(args.get("colunas", 12)), w + 6, int(w * 1.5) + 20)
 
