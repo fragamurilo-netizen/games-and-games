@@ -1,5 +1,6 @@
-extends Sport
-## Corridas rápidas na pista: 100 m, 110 m (ou 100 m) com barreiras e revezamento 4x100 m.
+extends "res://scripts/sports/race_long.gd"
+## Corridas na pista: 100 m, 110 m (ou 100 m) com barreiras e 4x100 m, mais a largada, os juízes e a chegada de todas.
+## Os 200 m, os 400 m (com e sem barreiras) e o 4x400 m correm pela conta de race_long.gd (`lap`).
 ##
 ## Largada de verdade: ajuste dos blocos (agrupado, médio, alongado), "às suas marcas", "prontos" e tiro; tempo de
 ## reação medido pelo sensor do bloco, e reação abaixo de 0,100 s é queima. Encurtado: a primeira queima de cada
@@ -16,10 +17,6 @@ extends Sport
 ## deixar o bastão cair. Foto-finish com milésimos quando dois tempos empatam no centésimo.
 ## Teste: QUEIMA=n faz o robô queimar as n primeiras largadas.
 
-var h_first := 13.72               # 110 m; nos 100 m femininos são 13,00 e 8,50
-var h_gap := 9.14
-const H_TAKE := 2.10               # distância ideal de impulso antes da barreira
-const H_LAND := 1.45
 const CAD := 4.6                   # passadas por segundo na saída dos blocos
 const BLOCKS := ["AGRUPADO", "MÉDIO", "ALONGADO"]
 const BLOCK_TIP := ["sai mais rápido, acelera menos", "equilíbrio entre saída e aceleração", "sai mais lento, acelera mais"]
@@ -28,35 +25,18 @@ const MARKS := ["CURTA", "MÉDIA", "LONGA"]
 const MARK_M := [6.5, 8.0, 9.5]
 const MARK_TIP := ["passagem segura, receptora sai mais devagar", "equilíbrio", "receptora mais rápida, risco de estourar a zona"]
 
-var dist := 100.0
-var hurdles := 0
-var relay := false
 var rh: Rhythm
-var run: Array = []                # estado de cada corredor (pessoa)
-var gun := -1.0
 var set_t := 0.0
-var state := "ajuste"              # ajuste, marcas, prontos, corrida, volta (queima), dq
-var st_t := 0.0
 var vmax := 11.9
 var my_q := 0.75
-var leg_people: Array = []         # revezamento: 4 atletas por país
-var batons: Array = []
-var bars: Array = []
-var react := 0.0
-var fem := false
-var blk := 1                       # ajuste dos blocos do jogador
 var mark := 1                      # marca de saída do revezamento (jogador)
-var pick := 1
-var wind := 0.0
 var starter: Athlete
 var starter_st := {}
 var starter_pos := Vector3.ZERO
 var starter_look := Vector3.ZERO
-var clock: Array[PainelLed] = []   # as duas faces do relógio da chegada
 var nomes: PainelLed               # a faixa com os nomes atrás dos blocos
 var dolly: Node3D
 var pf_said := false
-var pf_t := 0.0
 var recall_who := -1
 var bot_t := 0.0
 var bot_rt := 0.15
@@ -75,12 +55,25 @@ func _casting() -> Array:
 	hurdles = int(ev["p"].get("barreiras", 0))
 	relay = bool(ev["p"].get("revezamento", false))
 	fem = ev["sexo"] == "f"
+	lap = dist >= 200.0 and not (relay and dist < 500.0)
+	if lap:
+		lap_config()
+	elif relay:
+		split_step = 25
 	var out: Array = []
 	if not relay:
 		return super._casting()
 	leg_people.clear()
+	ordem.clear()
 	for p: Dictionary in people:
-		var team := Roster.mates(p, 3, "veloz")
+		# misto: dois homens e duas mulheres, correndo homem, mulher, homem, mulher
+		var sx: Array = []
+		var o: Array = [0, 1, 2, 3]
+		if str(ev["sexo"]) == "x":
+			sx = ["f", "m", "f"] if str(p["sexo"]) != "f" else ["m", "f", "m"]
+			o = [0, 1, 2, 3] if str(p["sexo"]) != "f" else [1, 0, 3, 2]
+		ordem.append(o)
+		var team := Roster.mates(p, 3, "veloz", sx)
 		team.push_front(p)
 		leg_people.append(team)
 	# quatro corredoras por país (a ordem é a das pernas)
@@ -99,25 +92,32 @@ func lane_of(i: int) -> int:
 func runner(i: int, leg := -1) -> Athlete:
 	if not relay:
 		return ath[i]
-	return ath[i * 4 + clampi(leg if leg >= 0 else int(run[i]["leg"]), 0, 3)]
+	return ath[i * 4 + int(ordem[i][clampi(leg if leg >= 0 else int(run[i]["leg"]), 0, 3)])]
 
 
 func _setup() -> void:
 	Venues.athletics(self, str(ev["p"].get("ceu", "dia")))
-	if fem:
+	if fem and not lap:
 		h_first = 13.0
 		h_gap = 8.5
 	vmax = 11.95 if not fem else (10.75 if hurdles == 0 else 11.15)
+	if ev["p"].has("faixa") and not lap:
+		var r0 := _faixa()
+		vmax *= (float(r0[0]) + float(r0[1])) / (float(ev["p"]["faixa"][0]) + float(ev["p"]["faixa"][1]))
 	dbg_fs = OS.get_environment("QUEIMA").to_int()
-	if not relay:
-		wind = snappedf(clampf(rng.randfn(0.6, 1.0), -1.8, 2.8), 0.1)
+	if not relay and not lap:
+		# média do vento do dia na reta, à altura do anemômetro, com o abrigo das arquibancadas
+		wind = snappedf(clampf(Clima.a_favor(Vector3.RIGHT, Vector3(0, 1.22, 0), 6.0) * 0.8, -3.0, 3.5), 0.1)
 	for i in people.size():
 		var rm := rng.randf_range(0.128, 0.172)
 		run.append({"lane": lane_of(i), "s": 0.0, "v": 0.0, "done": -1.0, "react": rm, "rm": rm, "leg": 0, "h": 0,
 			"jump": -1.0, "pow": 0.0, "stumble": 0.0, "pen": 0.0, "card": 0, "dq": false, "mark": MARK_M[rng.randi() % 3],
 			"rise": -1.0, "pn": 0.6, "pc": 0, "arm": false, "e": 0.0, "hard": false, "fall": 0.0, "top_k": 1.0,
 			"rs": 0.0, "rv": 0.0, "rgo": false, "rt": 0.0, "drop": -1.0, "cool": 0.0, "off": 0.0})
-	_plan_rivals()
+	if lap:
+		lap_setup()
+	else:
+		_plan_rivals()
 	_marks_paint()
 	if hurdles > 0:
 		_build_hurdles()
@@ -127,7 +127,10 @@ func _setup() -> void:
 		if relay:
 			for k in 4:
 				var a := runner(i, k)
-				_place(a, i, -0.45 if k == 0 else _zone0(k) + 0.6)
+				if lap:
+					lap_park(i, k)
+				else:
+					_place(a, i, -0.45 if k == 0 else _zone0(k) + 0.6)
 				a.play("parado", {"blend": 0.0, "from": rng.randf() * 3.0})
 			var b := Build.new()
 			b.color(Color.html(["#ff5a4e", "#ffc83d", "#17c3b2", "#58b6ff", "#ff8ac0", "#ffffff", "#8f6bff", "#9be564"][i]), 0.4).mat("metal_pintado")
@@ -139,6 +142,8 @@ func _setup() -> void:
 		else:
 			# antes do chamado, cada um espera em pé atrás da linha, do seu jeito
 			_place(ath[i], i, -0.45)
+			if lap:
+				ath[i].position -= ath[i].basis.z * 0.45
 			ath[i].play("parado", {"blend": 0.0, "from": rng.randf() * 3.0})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 3.0)
 	rh.single_allowed = true
@@ -152,6 +157,8 @@ func _setup() -> void:
 ## (antes, os 100 m e os 110 m largavam dentro da curva); o revezamento corre os 400 m na própria raia.
 func _pos(i: int, s: float, off := 0.0) -> Transform3D:
 	var L := int(run[i]["lane"])
+	if lap:
+		return lap_at(i, s, 0.61 + Venues.TR + L * Venues.LANE - lap_rm(L) + off)
 	if relay:
 		return Venues.track(Venues.track_length(L) - dist + s, L, off)
 	if s > dist:
@@ -161,15 +168,18 @@ func _pos(i: int, s: float, off := 0.0) -> Transform3D:
 
 
 func _place(a: Athlete, i: int, s: float) -> void:
+	if lap:
+		a.transform = lap_start(i) if s <= 0.01 else lap_at(i, s, float(run[i]["y"]))
+		return
 	a.transform = _pos(i, s)
 
 
 func _zone0(k: int) -> float:
-	return k * 100.0 - 20.0
+	return k * 400.0 - 10.0 if lap else k * 100.0 - 20.0
 
 
 func _zone1(k: int) -> float:
-	return k * 100.0 + 10.0
+	return k * 400.0 + 10.0 if lap else k * 100.0 + 10.0
 
 
 ## Linhas da prova: largada (escalonada no revezamento), marcas das barreiras, zonas de passagem.
@@ -191,7 +201,7 @@ func _marks_paint() -> void:
 					var c := _pos(i, hs + 0.05, e).origin
 					bl.append(["l", a.x, a.z, c.x, c.z])
 		if relay:
-			for k in range(1, 4):
+			for k in range(1, 2 if lap else 4):
 				yl.append(across.call(_zone0(k)))
 				yl.append(across.call(_zone1(k)))
 				# triângulos da zona: duas pontas viradas para dentro da zona
@@ -202,6 +212,15 @@ func _marks_paint() -> void:
 					a = _pos(i, _zone1(k), e).origin
 					c = _pos(i, _zone1(k) - 0.6, e * 0.3).origin
 					yl.append(["l", a.x, a.z, c.x, c.z])
+	if lap and relay:
+		# segunda e terceira passagens: a zona cruza a pista inteira na chegada; e a linha verde de quebra, na reta oposta
+		for d: float in [790.0, 810.0]:
+			var a := lap_xf(lap_rm(0), d, -0.3).origin
+			var c := lap_xf(lap_rm(0), d, 9.4).origin
+			yl.append(["l", a.x, a.z, c.x, c.z])
+		var q0 := lap_xf(lap_rm(0), quebra, -0.3).origin
+		var q1 := lap_xf(lap_rm(0), quebra + 1.0, 9.4).origin
+		Stage.lines(self, [["l", q0.x, q0.z, q1.x, q1.z]], 0.05, Color("#2fae5a"), 0.0075)
 	Stage.lines(self, it, 0.05, Color.WHITE, 0.006)
 	if not yl.is_empty():
 		Stage.lines(self, yl, 0.05, Color("#ffd23d"), 0.007)
@@ -212,7 +231,7 @@ func _marks_paint() -> void:
 func _blocks() -> void:
 	var b := Build.new()
 	for i in people.size():
-		var t := _pos(i, 0.0)
+		var t := lap_start(i) if lap else _pos(i, 0.0)
 		if i != me:
 			PropsPista.start_block(b, t, BLOCK_GAP[1], 0.3, Stage.CORAL)
 		# cesto de roupa e cubo de número atrás do bloco
@@ -228,14 +247,14 @@ func _reblock() -> void:
 		if c.has_meta("blocos"):
 			c.queue_free()
 	var b := Build.new()
-	PropsPista.start_block(b, _pos(me, 0.0), BLOCK_GAP[blk], 0.3, Color("#2a62d8"))
+	PropsPista.start_block(b, lap_start(me) if lap else _pos(me, 0.0), BLOCK_GAP[blk], 0.3, Color("#2a62d8"))
 	var n := b.node()
 	n.set_meta("blocos", true)
 	add_child(n)
 
 
 func _build_hurdles() -> void:
-	var hh := 1.067 if not fem else 0.838
+	var hh := (0.914 if not fem else 0.762) if lap else (1.067 if not fem else 0.838)
 	for i in people.size():
 		var row: Array = []
 		for k in hurdles:
@@ -257,7 +276,7 @@ func _furniture() -> void:
 	PropsPista.photo_cam(b, Transform3D(Basis.IDENTITY, Vector3(fx, 0, Venues.TR - 2.4)), 2.6)
 	clock = PropsPista.finish_clock(self, Props.facing(Vector3(fx + 4.5, 0, outer + 1.45), Vector3(fx - 30, 0, outer - 4)))
 	_clock()
-	if not relay:
+	if not relay and not lap:
 		# atrás dos blocos, de frente para a chegada: raia 8 à esquerda de quem lê
 		nomes = PropsPista.start_screen(self, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(Venues.TL - dist - 4.6, 0, Venues.TR + 4 * Venues.LANE)), 8 * Venues.LANE)
 		_start_names()
@@ -272,7 +291,7 @@ func _furniture() -> void:
 				seats.append(jt * Transform3D(Basis.IDENTITY, Vector3(-1.6 + k * 0.8, 1.1 / 4.0 * (row + 1), (3 - row) * 0.28 + 0.1)))
 	Props.people(self, seats, true, 41)
 	# anemômetro no meio da reta, ao lado da raia 1
-	if not relay:
+	if not relay and not lap:
 		var wp := Vector3(Venues.TL - 50.0, 0, Venues.TR - 1.1)
 		PropsCampo.wind_gauge(b, Props.facing(wp, wp + Vector3(0, 0, 1)))
 		var l := Stage.label(self, _wind_txt(), wp + Vector3(0, 1.55, 0), 0.32, Color("#ffd23d"), Vector3.ZERO, "numero")
@@ -280,12 +299,16 @@ func _furniture() -> void:
 	# trilho de câmera do lado de fora da reta, com o carrinho que acompanha a corrida
 	PropsPista.cam_rail(b, Vector3(-72, 0, outer + 3.0), Vector3(fx + 6, 0, outer + 3.0))
 	dolly = PropsPista.cam_dolly(self)
-	dolly.position = Vector3((Venues.TL - dist - 8.0) if not relay else 0.0, 0, outer + 3.0)
+	dolly.position = Vector3((Venues.TL - dist - 8.0) if not relay and not lap else 0.0, 0, outer + 3.0)
 	# juiz de partida no pedestal (no gramado, à frente da largada, olhando os blocos)
 	var st0 := _pos(me, 0.0)
 	var sp: Vector3
 	var look: Vector3
-	if relay:
+	if lap:
+		var sl := lap_xf(lap_rm(int(run[me]["lane"])), 7.0, 0.0)
+		sp = sl.origin + sl.basis.x * (float(int(run[me]["lane"])) * Venues.LANE + 3.2)
+		look = st0.origin
+	elif relay:
 		sp = Venues.track(Venues.track_length(3) - dist + 6.0, -5.0).origin
 		look = st0.origin
 	else:
@@ -298,10 +321,14 @@ func _furniture() -> void:
 	if hurdles > 0:
 		for k in range(0, hurdles, 2):
 			var p := Vector3(Venues.TL - dist + h_first + h_gap * k, 0, Venues.TR - 1.6)
+			if lap:
+				var jl := lap_xf(lap_rm(0), h_first + h_gap * k, -2.0)
+				fs.append(PropsCampo.judge_seat(b, Props.facing(jl.origin, jl.origin - jl.basis.x)))
+				continue
 			fs.append(PropsCampo.judge_seat(b, Props.facing(p, p + Vector3(0, 0, 1))))
 	Props.people(self, fs, true, 43)
 	var zs: Array = []
-	if relay:
+	if relay and not lap:
 		for k in range(1, 4):
 			for e: float in [_zone0(k), _zone1(k)]:
 				var t := Venues.track(Venues.track_length(0) - dist + e, 0, -1.7)
@@ -341,15 +368,29 @@ func _repaint_marks() -> void:
 
 # ------------------------------------------------------------------ rivais: plano
 
+## Tempo de um atleta de força 1 e de um de força 0,35 nas provas de reta e no 4x100 m.
+func _faixa() -> Array:
+	var best := {100.0: [9.80, 10.66], 110.0: [13.02, 14.1], 400.0: [37.3, 40.2]}
+	var bf := {100.0: [10.77, 11.50], 400.0: [41.8, 44.6]}
+	return [12.42, 13.5] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
+
+
 ## Tempo final de cada rival pela força e o pico de velocidade que leva a ele; o perfil muda a curva.
 func _plan_rivals() -> void:
+	for i in people.size():
+		run[i]["lk"] = [1.0, 1.0, 1.0, 1.0]
+		if relay and str(ev["sexo"]) == "x":
+			for k in 4:
+				run[i]["lk"][k] = 0.915 if str(leg_people[i][int(ordem[i][k])]["sexo"]) == "f" else 1.0
 	for i in people.size():
 		if i == me:
 			continue
 		var pw := power(i)
-		var best := {100.0: [9.80, 10.66], 110.0: [13.02, 14.1], 400.0: [37.3, 40.2]}
-		var bf := {100.0: [10.77, 11.50], 400.0: [41.8, 44.6]}
-		var r0: Array = [12.42, 13.5] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
+		var r0 := _faixa()
+		if relay and str(ev["sexo"]) == "x":
+			r0 = [39.3, 41.9]
+		if ev["p"].has("faixa"):
+			r0 = [float(ev["p"]["faixa"][1]), float(ev["p"]["faixa"][0])]
 		var tt := lerpf(r0[1], r0[0], clampf((pw - 0.35) / 0.65, 0, 1.05)) + rng.randfn(0.0, 0.07)
 		if not relay:
 			tt -= wind * 0.05 * dist / 100.0
@@ -378,6 +419,7 @@ func _curve(pk: float, r: Dictionary, tt: float, s: float) -> float:
 		var d := fposmod(s, 100.0)
 		if s > 90.0 and d < 12.0:
 			v *= 0.94
+		v *= float(r["lk"][clampi(int(s / 100.0), 0, 3)])
 	return v
 
 
@@ -421,7 +463,7 @@ func run_index(a: Athlete) -> int:
 
 
 func _intro_cam(u: float) -> void:
-	var c := _pos(me, 0.0)
+	var c := lap_start(me) if lap else _pos(me, 0.0)
 	var f := c.basis.z
 	var r := c.basis.x
 	cam.to(c.origin + f * lerpf(9.0, 5.0, u) + r * lerpf(-7, 6, u) + Vector3(0, lerpf(2.6, 1.3, u), 0), c.origin + Vector3(0, 0.7, 0), 38, 3.0)
@@ -432,6 +474,9 @@ func _play() -> void:
 	st_t = 0.0
 	pick = 1
 	cam.tele = 2.4
+	if lap and relay:
+		hud.say("ORDEM DA EQUIPE", "", Hud.WHITE, 1.4)
+		return
 	Sfx.crowd(0.1)
 	hud.say("MARCA DE SAÍDA" if relay else "BLOCOS", "", Hud.WHITE, 1.4)
 
@@ -460,6 +505,8 @@ func _call_marks() -> void:
 		var a := runner(i, 0)
 		_place(a, i, 0.0)
 		a.hip_offset = Vector3(0, 0, -0.45)
+		if lap:
+			r["y"] = LAP_Y0
 		_marks(a, false)
 	PropsLutas.ref_sign(starter_st, "lado_d", 1.2)
 
@@ -470,6 +517,10 @@ func _tick(dt: float) -> void:
 	match state:
 		"ajuste":
 			hype = 0.02
+			if lap:
+				lap_menu()
+				_cams(dt)
+				return
 			if Ctl.hit("up"):
 				pick = maxi(0, pick - 1)
 				Sfx.play("bipe_fino", 0.4)
@@ -533,7 +584,9 @@ func _tick(dt: float) -> void:
 			_false_start(worst)
 			return
 	hype_base = 0.45 + 0.4 * clampf(float(run[me]["s"]) / dist, 0, 1)
-	for i in people.size():
+	if lap:
+		lap_tick(dt)
+	for i in (0 if lap else people.size()):
 		if bool(run[i]["dq"]):
 			continue
 		if i == me:
@@ -559,7 +612,7 @@ func _tick(dt: float) -> void:
 ## Interpola a passagem entre dois quadros. Inclui o tempo de reação e
 ## eventuais quedas. O tempo oficial de chegada continua a cargo de _me.
 func _split(before: float, now: float, dt: float) -> void:
-	var step_m := 25 if relay else 10
+	var step_m := split_step
 	var mark_m := (attempt_splits.size() + 1) * step_m
 	while mark_m < dist and before < mark_m and now >= mark_m:
 		attempt_splits.append(gun - dt * (now - mark_m) / (now - before))
@@ -574,7 +627,7 @@ func _split_hud(h: Hud) -> void:
 	var label := "Mesmo tempo que na tentativa anterior"
 	if delta != 0.0:
 		label = "%s s %s da tentativa anterior" % [Sport.num(absf(delta), 2), "à frente" if delta < 0.0 else "atrás"]
-	var text := "%d m  ·  %s" % [(i + 1) * (25 if relay else 10), label]
+	var text := "%d m  ·  %s" % [(i + 1) * split_step, label]
 	var color := Hud.TEAL if delta < 0.0 else (Hud.GOLD if delta > 0.0 else Hud.WHITE)
 	var box := Rect2(h.W - 478, 233, 430, 42)
 	h.slab(box, Color(Hud.NAVY, 0.90), 14)
@@ -669,7 +722,7 @@ func _me(dt: float) -> void:
 	if hurdles > 0:
 		top *= 0.77 if fem else 0.757
 	elif relay:
-		top *= 0.925
+		top *= 0.925 * float(r["lk"][int(r["leg"])])
 	else:
 		top *= 0.988
 	if float(r["stumble"]) > 0.0:
@@ -896,7 +949,7 @@ func _my_relay(r: Dictionary, dt: float) -> void:
 		note("receptora sai, perna %d" % (k + 1))
 	if bool(r["rgo"]):
 		r["rt"] = float(r["rt"]) + dt
-		var top := vmax * 0.925 * (0.9 + 0.1 * my_q)
+		var top := vmax * 0.925 * (0.9 + 0.1 * my_q) * float(r["lk"][k])
 		if float(r["drop"]) >= 0.0:
 			r["rv"] = move_toward(float(r["rv"]), 0.0, dt * 9.0)
 		else:
@@ -1032,7 +1085,7 @@ func _rival(i: int, dt: float) -> void:
 			r["rs"] = wait
 			r["rv"] = 0.0
 		if bool(r["rgo"]):
-			r["rv"] = lerpf(float(r["rv"]), float(r["pk"]) * 0.97, 1.0 - exp(-dt / 1.05))
+			r["rv"] = lerpf(float(r["rv"]), float(r["pk"]) * 0.97 * float(r["lk"][k]), 1.0 - exp(-dt / 1.05))
 			r["rs"] = float(r["rs"]) + float(r["rv"]) * dt
 			_place(nxt, i, float(r["rs"]))
 			nxt.run_at(float(r["rv"]))
@@ -1168,6 +1221,9 @@ func _animate(i: int, dt: float) -> void:
 # ------------------------------------------------------------------ câmeras, placar, fim
 
 func _cams(dt: float) -> void:
+	if lap and state == "corrida" and pf_t <= 0.0:
+		lap_cams(dt)
+		return
 	var r: Dictionary = run[me]
 	var c := _pos(me, float(r["s"]))
 	var f := c.basis.z
@@ -1244,7 +1300,7 @@ func _clock() -> void:
 	for r: Dictionary in run:
 		if float(r["done"]) > 0.0:
 			first = minf(first, float(r["done"]))
-	var d := {"t": Sport.fmt_time(maxf(minf(gun, first), 0.0), 2 if first < 1.0e8 else 1), "parado": first < 1.0e8, "titulo": str(ev["prova"]).to_upper(), "sub": ("VENTO " + _wind_txt()) if not relay else ""}
+	var d := {"t": Sport.fmt_time(maxf(minf(gun, first), 0.0), 2 if first < 1.0e8 else 1), "parado": first < 1.0e8, "titulo": str(ev["prova"]).to_upper(), "sub": ("VENTO " + _wind_txt()) if not relay and not lap else ""}
 	for c in clock:
 		c.muda(d)
 
@@ -1264,7 +1320,7 @@ func _order() -> Array:
 		elif dn:
 			# empate no centésimo: o foto-finish desempata no milésimo
 			txt = Sport.fmt_time(r["done"], 3 if times.count(snappedf(float(r["done"]), 0.01)) > 1 else 2)
-		var val := float(r["done"]) if dn else (5000.0 + i if bool(r["dq"]) else 1000.0 - float(r["s"]))
+		var val := float(r["done"]) if dn else (5000.0 + i if bool(r["dq"]) else 3000.0 - float(r["s"]))
 		rows.append({"p": people[i], "valor": val, "txt": txt, "i": i})
 	return Sport.rank(rows, true)
 
@@ -1273,7 +1329,9 @@ func _end() -> void:
 	_start_names.call_deferred()
 	for i in people.size():
 		var r: Dictionary = run[i]
-		if float(r["done"]) < 0.0 and not bool(r["dq"]):
+		if float(r["done"]) < 0.0 and not bool(r["dq"]) and lap:
+			r["done"] = lap_eta(i)
+		elif float(r["done"]) < 0.0 and not bool(r["dq"]):
 			# quem não chegou (o jogador saiu da prova): o tempo planejado, ou o que falta na velocidade atual
 			var plan := float(r.get("alvo", 0.0)) + float(r["react"]) + rng.randfn(0.0, 0.03)
 			if gun < 0.0:
@@ -1308,13 +1366,16 @@ func _hud(h: Hud) -> void:
 	if phase == "intro":
 		return
 	h.clock(Sport.fmt_time(maxf(0.0, minf(gun, float(run[me]["done"]) if float(run[me]["done"]) > 0.0 else gun)), 2), str(ev["prova"]))
-	if not relay:
+	if not relay and (not lap or wind_t >= 10.0 or (wind_t >= 0.0 and float(run[me]["done"]) > 0.0)):
 		h.text(Vector2(h.W - 60, 206), "VENTO %s%s" % [_wind_txt(), "  · acima de 2,0: não vale recorde" if wind > 2.0 else ""], 20, Hud.WHITE, "texto_forte", 1, 5)
 	if int(run[me]["card"]) == 1 and state in ["marcas", "prontos", "volta", "ajuste"]:
 		h.text(Vector2(h.W * 0.5, 150), "CARTÃO AMARELO: mais uma queima e você está fora", 24, Hud.GOLD, "destaque", 0, 6)
 	match state:
 		"ajuste":
-			_choice_hud(h)
+			if lap:
+				lap_menu_hud(h)
+			else:
+				_choice_hud(h)
 			return
 		"marcas", "prontos":
 			h.hint("Espere o tiro e aperte {a}  ·  reação abaixo de 0,100 s é queima", -1, 30)
@@ -1322,6 +1383,10 @@ func _hud(h: Hud) -> void:
 		"volta", "dq":
 			return
 	h.board(str(ev["prova"]), _order())
+	if lap:
+		_split_hud(h)
+		lap_hud(h)
+		return
 	var r: Dictionary = run[me]
 	h.bar(Rect2(h.W - 348, 178, 300, 10), clampf(float(r["s"]) / dist, 0, 1), Hud.CORAL)
 	if float(r["done"]) > 0.0 or bool(r["dq"]):
@@ -1456,6 +1521,9 @@ func _bot(dt: float) -> void:
 	Ctl.bot_dir = Vector2.ZERO
 	bot_t += dt
 	var r: Dictionary = run[me]
+	if lap and (state == "ajuste" or (state == "corrida" and float(r["pow"]) > 0.0)):
+		lap_bot(dt)
+		return
 	match state:
 		"ajuste":
 			if bot_pick < 0:

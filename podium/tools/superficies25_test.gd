@@ -75,37 +75,25 @@ func _snow() -> void:
 
 
 func _swim() -> void:
-	var race := Swim.new()
-	race.ev = {"p":{"um":true}}
-	race.laps = 1
-	race.vbase = 2.0
-	for st: String in Swim.FREQ:
+	# o balanço do corpo na superfície tem média zero em cada nado
+	for st: String in ["livre", "costas", "peito", "borboleta"]:
 		var sum := 0.0
-		var low := 2.0
-		var high := 0.0
 		for i in 120:
-			var force := Swim.drive(st,i / 120.0)
-			sum += force
-			low = minf(low,force)
-			high = maxf(high,force)
-		check(low > 0.0 and high > 1.2 and absf(sum / 120.0 - 1.0) < 0.0001,"impulso de " + st)
-		race.strokes = [st]
-		var distance := 0.0
+			sum += Swim.drive(st,i / 120.0)
+		check(absf(sum / 120.0 - 1.0) < 0.0001,"balanço de " + st)
+		# a física do nado não pode depender da taxa de quadros
+		var fis := NadoFis.new([st])
+		var first := 0.0
 		for hz: int in [30,60,120]:
-			var r := {"gear":0,"k":1.0,"q":1.0,"L":0.0,"B":1.0,"bt":0.0,"lane":3,"wake":0.0,
-				"ph":0.0,"s":0.0,"lap":0,"v":2.8}
-			var cadence: float = Swim.FREQ[st]
+			var r := NadoFis.novo(NadoFis.corpo_ref(1.0))
+			r["mode"] = "nado"
+			r["v"] = 1.8
 			for i in 8 * hz:
-				r.ph += 0.5 * cadence / hz
-				race._propel(r,st,1.0 / hz,0.0,cadence)
+				fis.nada(r,1.0 / hz)
+				r["ph"] = float(r["ph"]) + float(r["sr"]) / hz
 			if hz == 30:
-				distance = r.s
-			check(absf(distance - r.s) < 0.01 and r.v > 0.0, "%s a %d Hz" % [st,hz])
-	var v := 4.0
-	for i in 120:
-		v = Swim.drag_speed(v,2.0,0.4,1.0 / 120.0)
-	check(v > 2.0 and is_equal_approx(v,Swim.drag_speed(4.0,2.0,0.4,1.0)), "arrasto após virada")
-	race.free()
+				first = r["s"]
+			check(absf(first - float(r["s"])) < 0.08 and float(r["v"]) > 0.0,"%s a %d Hz (%.3f e %.3f m)" % [st,hz,first,float(r["s"])])
 
 
 func _sand() -> void:

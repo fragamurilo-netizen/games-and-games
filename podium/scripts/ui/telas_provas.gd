@@ -174,6 +174,8 @@ const PLANS := {
 		"Tração", "Mais propulsão por braçada. O lactato sobe depressa."],
 	"boat_race": ["Cadência leve", "Poupe energia em cada remada e perca impulso.",
 		"Pá carregada", "Ganhe força por remada. O desgaste aumenta."],
+	"race_run": ["Economia", "Passo mais curto: gasta menos por metro e chega com chute menor.",
+		"Potência", "Passada longa: chute mais forte no fim, com mais gasto por metro."],
 	"race_pace": ["Economia", "Picos de velocidade menores para poupar energia.",
 		"Ataque", "Arranque mais forte. Sustentar o ritmo custa energia."],
 	"pentathlon": ["Reserva", "Poupe energia na água e na pista para estabilizar a mira.",
