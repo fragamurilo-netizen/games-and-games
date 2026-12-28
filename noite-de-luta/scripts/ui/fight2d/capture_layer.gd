@@ -140,21 +140,23 @@ var _near: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array
 var _busy := [0.0, 0.0]
 ## Quanto do balanço gravado da bacia fica na guarda: giro e tombo, lugar sobre os pés e sobe-e-desce. Quem foi
 ## gravado treinava boxe sozinho, quicando; quem luta MMA guarda a bacia e só a solta no golpe.
-const SETTLE_TURN := 0.32
+const SETTLE_TURN := 0.27
 const SETTLE_SLIDE := 0.34
 const SETTLE_BOB := 0.52
 ## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
-const SETTLE_CHEST := 0.38
+const SETTLE_CHEST := 0.31
 ## A guarda de MMA fica mais alta que a do boxeador gravado: quanto a bacia sobe, em pernas, e até onde.
 const SETTLE_LIFT := 0.004
 const SETTLE_TALL := 0.915
 const SETTLE_LOW := 0.850
 ## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
 const RHYTHM := 1.30
-const RHYTHM_DIP := 0.052
+const RHYTHM_DIP := 0.046
 const RHYTHM_LEAN := 0.11
 var _pulse := [0.0, 0.0]
 var _give := [0.0, 0.0]
+## Peso que já passou de um pé para o outro (-1 a 1).
+var _load := [0.0, 0.0]
 var _lean: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 ## Até onde a perna mais esticada da guarda estica: o quadrado da fração do osso (0,962 deixa o joelho com uns 22 graus).
 const STAND := 0.918
@@ -645,10 +647,13 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		# o giro do ombro durante a travessia, em escala de perna.
 		var rear_up := smoothstep(0.003,0.041,feet[2].y/legs)
 		var lead_up := smoothstep(0.003,0.041,feet[5].y/legs)
-		var weight := (rear_up-lead_up)*firm*(1.0-float(_busy[i]))
+		# O pé sai da lona num quadro, o corpo não: o peso leva uns dois décimos para passar. Sem isso o
+		# quadril dava um tranco a cada passinho, dez vezes o balanço de quem está parado.
+		_load[i] = lerpf(float(_load[i]), (rear_up-lead_up)*firm*(1.0-float(_busy[i])), 1.0-exp(-dt*7.0))
+		var weight := float(_load[i])
 		var axis := spin.transposed() * (feet[5]-feet[2]) / legs
 		axis.y = 0.0
-		var travel := axis.limit_length(0.77) * weight * 0.055
+		var travel := axis.limit_length(0.77) * weight * 0.050
 		travel.y = -absf(weight)*0.014
 		feet[0] += travel
 		feet[0] += _rhythm(i, r, float(style.speed), dt) * firm * (1.0 - float(_busy[i]))
@@ -659,6 +664,7 @@ func _stand(i: int, r: Rig2D, j: Dictionary, pose: PackedVector3Array, blow: Dic
 		pose[NECK] = (pose[NECK]-travel*0.47).normalized()
 	else:
 		_give[i] = move_toward(float(_give[i]), 0.0, dt * 0.9)
+		_load[i] = move_toward(float(_load[i]), 0.0, dt * 5.0)
 	_feet[i] = feet
 	pose[HIP_F] = _toward(pose[HIP_F], seat[1], firm)
 	pose[HIP_U] = _toward(pose[HIP_U], seat[2], firm)
@@ -831,6 +837,8 @@ func clear() -> void:
 		_reel[i] = 0.0
 		_reel_t[i] = 0.0
 		_dip[i] = 0.0
+		_give[i] = 0.0
+		_load[i] = 0.0
 		_hunch[i] = 0.0
 		_gesture[i] = [0, 0.0, 0.0, 0.0]
 		play.reset(i)

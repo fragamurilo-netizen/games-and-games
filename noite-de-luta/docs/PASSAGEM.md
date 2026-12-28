@@ -1,6 +1,6 @@
 # Passagem do CagePulse MMA para quem continuar
 
-Atualizada em 28/12/2026, 15h50 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md) e as regras em [../AGENTS.md](../AGENTS.md).
+Atualizada em 28/12/2026, 16h10 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
 ## Onde está
 
@@ -43,27 +43,16 @@ A 4.19 está em [CONTATO_CORPO_4_19_0.md](CONTATO_CORPO_4_19_0.md). As notas da 
 
 ## Pela metade
 
-1. **Bacia na guarda 3D** (`rebolado`, `quadril_probe`). A 4.18 aumentou o balanço de propósito e passou dos limites que a 3.94 fixou. Já reduzi `SETTLE_*` e `RHYTHM_*` em `capture_layer.gd`. Em 14 s de luta ainda passam:
-
-   | Medida | Agora | Limite |
-   |---|---|---|
-   | Giro da bacia | 37,4 °/s | 36 |
-   | Quadril sobre os pés | 0,85 U/s | 0,4 |
-   | Sobe e desce | 0,53 U/s | 0,5 |
-   | Giro do peito | 45,3 °/s | 40 |
-
-   O quadril sobre os pés quase não mudou com esses ajustes. Suspeita não testada: `Footwork3D._shuffle` e a base mais longa da 4.18.
-2. **Joelho no direto ao corpo** (`tranco`): 2,4 cm, piso de 5,0. Era 4,8 antes de eu acalmar a bacia. Subir `BUCKLE` de 2,0 para 2,2 em `fight_view_3d.gd` não bastou.
-3. **Jab** (`distancia-soco`): o cotovelo chegava a 127°. Subi `_spatial_reach` do jab para 0,58 em `fight_stage_2d.gd` e **ainda não medi**. Depois rode também `golpes` e `contato-3d`.
-4. **Curva compilada dos golpes** (`arena-3d`, 20 falhas): `_strike_keys` e `_moves_for` dão poses diferentes para o mesmo `direto`. Não investigado. Descubra qual das duas está certa antes de mexer na prova.
-5. **Resposta ao impacto** (`resposta-impacto`, 2 falhas): a prova não conhecia o pé que rola no chute baixo (`yield_leg`) e a leitura da crista foi refeita. Falta ler as 2 que sobraram.
-6. **`palco-direto`** reprovou e ainda não foi lido.
-7. **Elite em dez anos** (`decade_gate`): na 4.18 o top 5 caía 3,2 pontos como empresário e 3,1 como presidente (limite 3,0). Mais talento na safra e aprendizado mais rápido não resolveram e foram desfeitos. Está em teste o desgaste por idade menor (`wear` 0,74 em `development.gd`). No ano 5: 83,0 para 80,4 e 83,0 para 80,3. Sem o ano 10 ainda.
+1. **Bacia na guarda 3D** (`rebolado`): quase fechada, 9 de 10 medidas dentro do limite em 14 s de luta. Sobra "quadril sobre os pés", 0,59 U/s para um limite de 0,4. A causa era a troca de peso instantânea a cada passo, agora suavizada em `_load` (`capture_layer.gd`, `_stand`). Próxima tentativa: baixar `SETTLE_SLIDE` (0,34) e o fator 0,050 do `travel`. Confirme com os 40 s padrão da prova.
+2. **Joelho no direto ao corpo** (`tranco`): 2,2 cm, piso de 5,0. Ele vem de `sink` em `fight_view_3d.gd` (`BUCKLE` 2,2).
+3. **Jab** (`distancia-soco`): cotovelo em 127°, abaixo do limite de `LIMITS` na prova. Subir `_spatial_reach` do jab para 0,58 não mudou nada, então a distância é decidida em outro lugar.
+4. **Resposta ao impacto** (`resposta-impacto`): 2 falhas que sobraram, não lidas.
+5. **Elite em dez anos** (`decade_gate`): já tentados e desfeitos: mais talento na safra, aprendizado mais rápido perto do teto e envelhecimento mais lento. Agora está em `development.gd` a variável `last_mile`: o freio dos últimos pontos entra mais tarde para quem tem teto de 80 ou mais. **Ainda sem resultado.** Rode os dois papéis (`--years=10`, `--role=presidente`). Se não ajudar, desfaça.
 
 ## Testes
 
-- **Passam depois de corrigidos:** `golpes`, `dedos-3d`, `style_motion`, `reality`, `contorno-membros`, `arcos`, `reacao`, `abertura-base` e `pes`.
-- **Reprovam ou faltam medir:** os sete itens acima.
+- **Passam depois de corrigidos:** `golpes`, `dedos-3d`, `style_motion`, `reality`, `contorno-membros`, `arcos`, `reacao`, `abertura-base`, `pes`, `arena-3d`, `palco-direto` e `contato-3d`. `golpes` e `contato-3d` passaram antes da última mudança na bacia.
+- **Reprovam:** `rebolado`, `tranco`, `distancia-soco`, `resposta-impacto` e `decade_gate`.
 - **Bateria local:** 164 de 207 rodaram. Ela correu enquanto o código mudava, então o resultado não vale como prova final. `visual` (`grooming_probe`) parou em erro de compilação passageiro e precisa rodar de novo.
 - **Não rodaram:** os últimos da lista, a partir de `movement`, os de `tools/ci_transmission.sh` e os saves antigos.
 - **Impressão de 26 semanas:** não foi conferida. Origens dos países e envelhecimento mudam o mundo, então espere diferença e regrave com `--write`.
@@ -81,7 +70,7 @@ A 4.19 está em [CONTATO_CORPO_4_19_0.md](CONTATO_CORPO_4_19_0.md). As notas da 
 ## APK
 
 - Sai pela Action **APK do Noite de Luta** (`.github/workflows/apk-noite-de-luta.yml`). Nenhum APK da 4.19 ou da 4.20 foi conferido.
-- Para instalar por cima do jogo do dono, o certificado precisa ser `353de71e…` (CN=CagePulse MMA). Essa chave **não está** no repositório nem nos segredos, e não sei onde ela está.
+- Para instalar por cima do jogo do dono, o certificado precisa ser `353de71e…` (CN=CagePulse MMA). Essa chave **não está** no repositório nem nos segredos. Há registro dela em outro projeto do dono, de 21/12: `cagepulse-signing.zip`, na pasta Downloads do PC dele. Não a abri. Peça o ok dele antes de usar e nunca copie a chave ou a senha para o git, para um log ou para a conversa.
 - Sem ela a Action assina com chave de teste. Esse APK não instala por cima, e desinstalar o jogo apaga a carreira. Avise o dono e peça para exportar a carreira antes.
 - Confira sempre com `apksigner verify --print-certs`.
 
@@ -91,9 +80,10 @@ Registros dos testes e imagens ficam numa pasta temporária e podem sumir. Nada 
 
 ## Próximo passo exato
 
-1. Rode `distancia_soco_probe`, `strike_motion_probe` e `strike_contact_3d_probe` para validar o jab em 0,58.
-2. Resolva a bacia e o joelho (itens 1 e 2). Se o prazo apertar, entregue a 4.20 e diga ao dono que esses dois ficaram.
-3. Leia `arena-3d`, `resposta-impacto` e `palco-direto`.
-4. Feche `decade_gate` nos dois papéis e regrave `tests/mundo_26sem.txt`.
-5. Rode `elencos_runner` e o que falta da bateria. Os testes do GitHub rodam sozinhos no PR a cada envio.
-6. Escreva as notas da 4.20 e a rodada 246 no `HANDOFF.md`, atualize o PR, gere o APK, confira a chave e registre a entrega no Painel de Jogos.
+1. Feche a bacia (item 1) e rode `rebolado`, `golpes`, `contato-3d`, `dedos-3d` e `tranco`.
+2. Rode `decade_gate` nos dois papéis e decida se `last_mile` fica. Depois regrave `tests/mundo_26sem.txt`.
+3. Leia `resposta-impacto`, o joelho e o jab. Se o prazo apertar, entregue e diga ao dono que ficaram.
+4. Rode `elencos_runner` e o que falta da bateria. Os testes do GitHub rodam sozinhos no PR a cada envio.
+5. Escreva as notas da 4.20 e a rodada 246 no `HANDOFF.md`, atualize o PR, gere o APK, confira a chave e registre a entrega no Painel de Jogos.
+
+O dono ainda não respondeu se autoriza usar a chave do APK.
