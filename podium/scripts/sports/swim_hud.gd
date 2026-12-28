@@ -32,6 +32,8 @@ static func desenha(s: Sport, h: Hud) -> void:
 	h.bar(Rect2(h.W - 348, 168, 300, 10), float(r["s"]) / s.total, Hud.CORAL)
 	if s.state == "fora" or float(r["done"]) > 0.0:
 		return
+	var com_ar: bool = str(s.strokes[int(r["lap"])]) in ["livre", "borboleta"] or r["mode"] == "sub"
+	h.slab(Rect2(h.W - 368, 284, 340, 126 if com_ar else 68), Color(Hud.NAVY, 0.78), 12)
 	_tanque(s, h, r)
 	if s.rapido:
 		_rapido(s, h, r)
@@ -269,8 +271,8 @@ static func _entre(s: Sport, h: Hud) -> void:
 
 static func _escala(s: Sport, h: Hud) -> void:
 	var w := 900.0
-	var x := h.W * 0.5 - w * 0.5
-	var y := h.H - 470.0
+	var x := 48.0
+	var y := h.H - 520.0
 	h.slab(Rect2(x, y, w, 60), Color(Hud.CORAL, 0.96), 18)
 	h.text(Vector2(x + 28, y + 32), "ESCALAÇÃO  ·  %s" % str(s.ev["prova"]).to_upper(), 28, Hud.WHITE, "destaque", -1)
 	h.text(Vector2(x + w - 28, y + 32), "%d s" % ceili(s.set_t), 24, Hud.WHITE, "numero", 1)
@@ -291,6 +293,7 @@ static func _escala(s: Sport, h: Hud) -> void:
 		var e: float = s._estima(p, st, k)
 		soma += e
 		h.text(Vector2(x + w - 30, yy + 32), Sport.fmt_time(e, 1), 28, Hud.WHITE, "numero", 1)
+	h.rect(Rect2(x, y + 66.0 + 66.0 * 4, w, 42), Color(Hud.NAVY, 0.94), 6)
 	h.text(Vector2(x + w - 30, y + 66.0 + 66.0 * 4 + 22), "soma estimada  %s" % Sport.fmt_time(soma, 1), 22, Hud.GOLD, "numero", 1)
 	if s.aviso_t < 2.5:
 		h.text(Vector2(x + 30, y + 66.0 + 66.0 * 4 + 22), s.aviso, 22, Hud.CORAL, "texto_forte", -1, 5)

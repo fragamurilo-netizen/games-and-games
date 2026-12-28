@@ -135,6 +135,7 @@ func _times() -> void:
 			var sx: Array = [str(p["sexo"]), str(p["sexo"]), str(p["sexo"]), outro, outro, outro, outro]
 			var g := Roster.mates(p, 7, "nado", sx)
 			g.push_front(p)
+			_sem_xara(g)
 			for q in 8:
 				g[q]["perna"] = q % 4
 				_aptidao(g[q], str(nado_de[q % 4]), r)
@@ -149,6 +150,7 @@ func _times() -> void:
 		else:
 			var g := Roster.mates(p, 3, "nado")
 			g.push_front(p)
+			_sem_xara(g)
 			for q in 4:
 				_aptidao(g[q], str(nado_de[q]) if medley4 else "livre", r)
 			var o := range(4)
@@ -161,6 +163,19 @@ func _times() -> void:
 				ordem = o
 			time = o.map(func(k: int) -> Dictionary: return g[k])
 		time_de.append(time)
+
+
+## Dois sobrenomes iguais na mesma equipe confundem o placar: o segundo ganha outro.
+static func _sem_xara(g: Array) -> void:
+	var ja := {}
+	for p: Dictionary in g:
+		var r := RandomNumberGenerator.new()
+		r.seed = int(p["semente"]) + 97
+		for k in 12:
+			if not ja.has(str(p["sobrenome"])):
+				break
+			p["sobrenome"] = Person.create(str(p["pais"]), str(p["sexo"]), "nado", r)["sobrenome"]
+		ja[str(p["sobrenome"])] = true
 
 
 ## Aptidão por nado, guardada na pessoa. Especialista tem um nado forte; no medley individual todos são parelhos.
@@ -636,6 +651,8 @@ func _tick(dt: float) -> void:
 			_prontos(dt)
 		"prova":
 			_corre(dt)
+		"fora":
+			_fora(dt)
 	_cams()
 
 
@@ -679,6 +696,46 @@ func _corre(dt: float) -> void:
 		var falta := run.any(func(q: Dictionary) -> bool: return float(q["done"]) < 0.0)
 		if float(r["fim_real"]) > 4.2 and (not falta or float(r["fim_real"]) > (7.0 if fundo() else 4.2)):
 			_round_over()
+
+
+## Desclassificado no meio da prova: os outros seguem nadando e ele perde o embalo e boia.
+func _fora(dt: float) -> void:
+	if gun < 0.0:
+		return
+	gun += dt
+	for i in people.size():
+		if i != me:
+			_swim(i, dt)
+	_extras()
+	var r: Dictionary = run[me]
+	if r.has("queima"):
+		# o colega que saltou cedo cai na água e volta à tona
+		var k := int(r["leg"]) + 1
+		var a := nad(me, k)
+		var t0 := float(r["queima"])
+		r["queima"] = t0 + dt
+		var u := clampf(t0 / FLIGHT_TIME, 0.0, 1.0)
+		var x := -25.0 + fis.alcance_voo(r) * u + 0.9 * (1.0 - exp(-maxf(0.0, t0 - FLIGHT_TIME) * 2.0))
+		if Sport.draw_anim:
+			if u < 1.0:
+				a.position = Vector3(x - 0.30 * (1.0 - smoothstep(0.0, 0.78, u)), entry_height(u, a.hip_h, false) - a.hip_h, _lane_z(me))
+			else:
+				a.position = Vector3(x, lerpf(Y - 0.8, Y, smoothstep(FLIGHT_TIME, FLIGHT_TIME + 0.9, t0)), _lane_z(me))
+				a.set_rig(Moves.boia(t0 - FLIGHT_TIME, -0.6, a.hip_h / 0.95, 0.4), 0.45)
+	if r["mode"] == "bloco":
+		return
+	r["fora_t"] = float(r.get("fora_t", 0.0)) + dt
+	r["mt"] = float(r["mt"]) + dt
+	if r["mode"] != "fim":
+		var v := float(r["v"]) * exp(-dt * 1.6)
+		r["v"] = v
+		r["s"] = minf(float(r["s"]) + v * dt, (int(r["lap"]) + 1) * 50.0 - 0.05)
+		if float(r["fora_t"]) > 0.7 and r["mode"] != "voo":
+			r["mode"] = "fim"
+			_toque_fim(r, 8)
+			if Sport.draw_anim:
+				nad(me)._snap(0.42)
+	_place(me, dt)
 
 
 func _na_zona() -> bool:
@@ -874,7 +931,7 @@ func _swim(i: int, dt: float) -> void:
 		_me(r, dt)
 	else:
 		fis.anda(r, dt, game_plan)
-	if state == "fora":
+	if mine and state == "fora":
 		return
 	r["L"] = 1.0 - float(r["W"])
 	if r["mode"] == "sub" and before == "voo":
@@ -987,11 +1044,17 @@ func _split(i: int, lap: int) -> void:
 	note("virada %d" % (lap + 1))
 
 
+## Metros de prova para a classificação ao vivo. Na troca do revezamento vários param no mesmo metro: vale quem tocou antes.
+func avanco(i: int) -> float:
+	var r: Dictionary = run[i]
+	return float(r["s"]) - (0.0001 * float(r["toque_t"]) if r["mode"] == "troca" else 0.0)
+
+
 ## Colocação agora, sem contar os desclassificados.
 func lugar(i: int) -> int:
 	var pos := 1
 	for j in run.size():
-		if j != i and run[j]["dsq"] == "" and (float(run[j]["s"]) > float(run[i]["s"]) + 0.01 if float(run[j]["done"]) < 0.0 or float(run[i]["done"]) < 0.0 else float(run[j]["done"]) < float(run[i]["done"])):
+		if j != i and run[j]["dsq"] == "" and (avanco(j) > avanco(i) if float(run[j]["done"]) < 0.0 or float(run[i]["done"]) < 0.0 else float(run[j]["done"]) < float(run[i]["done"])):
 			pos += 1
 	return pos
 
@@ -1213,7 +1276,8 @@ func _queima_troca(r: Dictionary, antes: float) -> void:
 		r["pe"] = gun + antes + 0.25     # no fácil os pés esperam o toque
 		return
 	r["trocas"].append(-antes)
-	_solta_bloco(me, r)
+	_dive_anim(me, int(r["leg"]) + 1)
+	r["queima"] = 0.0
 	_dsq("saída antecipada na troca")
 
 
@@ -1595,7 +1659,7 @@ func _after_pose(dt: float) -> void:
 	if not Sport.draw_anim or water == null or phase != "play" or dt <= 0.0:
 		return
 	_olha()
-	if state != "prova":
+	if state != "prova" and not (state == "fora" and gun > 0.0):
 		water.avancar(dt)
 		return
 	for i in people.size():
@@ -1678,7 +1742,8 @@ func _cams() -> void:
 	if state == "entre":
 		cam.to(Vector3(1.5, 5.4, -4.5), Vector3(0.0, 4.8, -hz_board()), 42, 1.2)
 	elif state == "escala":
-		cam.to(Vector3(-22.6, 1.75, z + 4.4), Vector3(-26.4, 1.05, z + 0.3), 44, 2.5)
+		# a equipe à direita, o quadro à esquerda
+		cam.to(Vector3(-20.6, 1.7, z + 1.3), Vector3(-26.4, 0.85, z + 1.55), 36, 2.5)
 	elif state == "prontos":
 		cam.to(Vector3(-22.3, 1.5, z + 3.7), Vector3(-25.0, 1.05, z), 44, 2.5)
 	elif rapido and tv:
@@ -1693,7 +1758,8 @@ func _cams() -> void:
 		cam.to(Vector3(-21.2, 1.4, z + 5.6), Vector3(-23.4, 0.6, z), 48, 5.0)
 	elif modo in ["voo", "troca"] or (rev and not rapido and fis.fim_da_perna(int(r["lap"])) and (int(r["lap"]) + 1) * 50.0 - float(r["s"]) < 7.0):
 		# troca: a borda de lado, com quem chega e quem salta no mesmo quadro
-		cam.to(Vector3(-22.4, 1.25, z + 4.6), Vector3(-24.0, 0.45, z), 50, 5.0)
+		# alta o bastante para os saltos das raias vizinhas passarem por baixo da lente
+		cam.to(Vector3(-19.9, 2.55, z + 4.3), Vector3(-24.0, 0.30, z), 46, 5.0)
 	elif modo == "sub":
 		cam.to(Vector3(clampf(x + dr * 2.6, -23.6, 23.6), 3.6, z + 5.2), Vector3(x + dr * 0.8, -0.4, z + 0.4), 44, 6.0)
 	elif modo == "fim":
@@ -1717,8 +1783,18 @@ func hz_board() -> float:
 ## Tempo previsto de quem não terminou: o ritmo que tinha, ou o nível do corpo se a prova nem começou.
 func _previsto(i: int) -> float:
 	var r: Dictionary = run[i]
+	if rev and gun > 5.0:
+		# o que falta da perna de agora e as pernas dos outros, cada um no seu nado
+		var leg := int(r["leg"])
+		var falta := 0.0
+		for k in range(leg, 4):
+			var e := _estima(time_de[i][k], nado_perna(k), maxi(k, 1))
+			falta += e * (clampf((fim_perna(r) - float(r["s"])) / (leg_laps * 50.0), 0.0, 1.0) if k == leg else 1.0)
+		return gun + falta * 1.023
 	if gun > 5.0 and float(r["s"]) > 5.0:
-		return gun + (total - float(r["s"])) / maxf(1.2, float(r["v_med"]))
+		# ritmo da referência daqui até o fim, puxado pelo que ele fez até aqui
+		var ref_t := fis.tempo_em(float(r["s"]))
+		return gun + (fis.curva_t - ref_t) * lerpf(1.0, clampf(gun / maxf(1.0, ref_t), 0.94, 1.08), 0.7)
 	var niv := 1.0
 	if not rev:
 		niv = pow(NadoFis.nivel(r["c"], str(strokes[0])) / NadoFis.nivel(NadoFis.corpo_ref(float(NadoFis.FEM[strokes[0]]) if fem else 1.0), str(strokes[0])), -1.0 / 3.0)
@@ -1735,7 +1811,7 @@ func _order(final := false) -> Array:
 			rows.append({"p": people[i], "valor": 99999.0, "txt": "DESCL."})
 			continue
 		var dn := float(r["done"]) > 0.0
-		rows.append({"p": people[i], "valor": float(r["done"]) if dn else 5000.0 - float(r["s"]), "txt": Sport.fmt_time(r["done"]) if dn else ""})
+		rows.append({"p": people[i], "valor": float(r["done"]) if dn else 5000.0 - avanco(i), "txt": Sport.fmt_time(r["done"]) if dn else ""})
 	return Sport.rank(rows, true)
 
 
