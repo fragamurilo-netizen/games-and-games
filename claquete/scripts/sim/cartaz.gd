@@ -2,7 +2,12 @@ class_name Cartaz
 extends RefCounted
 ## O lado do cartaz que interessa ao jogo: junta os dados do filme, propõe capas com a cara do gênero e da época e dá nota ao resultado.
 
-const GRUDADAS := ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "tiras", "quadrinhos", "corpo", "linha", "rasgo", "carta"]
+const AR := {"acao": {"brasas": 4, "feixes": 2, "chuva": 1}, "aventura": {"feixes": 3, "po": 3, "nevoa": 1}, "comedia": {"confete": 2}, "drama": {"po": 2, "feixes": 2, "chuva": 1}, "romance": {"petalas": 3, "luzes": 3, "feixes": 1},
+	"suspense": {"nevoa": 2, "chuva": 2, "feixes": 1}, "terror": {"nevoa": 5, "po": 1}, "ficcao": {"feixes": 3, "po": 2, "luzes": 2}, "fantasia": {"po": 4, "feixes": 3, "nevoa": 1}, "musical": {"luzes": 4, "confete": 3, "feixes": 2},
+	"policial": {"nevoa": 3, "chuva": 2, "feixes": 1}, "historico": {"po": 2, "feixes": 2, "nevoa": 1}}
+const AR_FUNDO := {"neve": "neve", "fogo": "brasas", "trincheira": "nevoa", "floresta": "nevoa", "flores": "petalas", "palco": "feixes"}
+const LARGAS := ["epico", "porta", "sombra", "circulo", "frente", "carta"]   ## o título ocupa uma faixa: só formatos largos
+const GRUDADAS := ["epico", "frente", "circulo", "solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "tiras", "quadrinhos", "corpo", "linha", "rasgo", "carta"]
 const FINAS := ["PoiretOne", "GreatVibes", "Caveat", "Monoton", "RockSalt", "Michroma", "SpecialElite", "Pacifico", "UnifrakturCookBold", "MetalMania"]
 const DIFICEIS := {"UnifrakturCookBold": 0.76, "RockSalt": 0.8, "Monoton": 0.78, "MetalMania": 0.8, "GreatVibes": 0.76, "Creepster": 0.9, "Caveat": 0.88, "Pacifico": 0.92, "PoiretOne": 0.86, "Limelight": 0.93}
 
@@ -147,7 +152,7 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 		_: e.fundo = _um(r, G.fundo)
 	if comp in ["gigante", "meio", "perfis"] and r.randf() < 0.6: e.fundo = "liso"
 	if comp in ["motivo", "letras"] and r.randf() < 0.55: e.fundo = _um(r, ["liso", "claro", "raios", "formas", "claro", "papel"] if g not in ["terror", "suspense", "policial"] else ["liso", "liso", "claro", "espiral", "rua"])
-	if comp in ["silhueta", "vista", "exposicao", "janela"] and e.fundo in ["liso", "claro", "formas", "listras", "leque", "papel", "mapa", "flores", "janela", "espiral"]:
+	if comp in ["silhueta", "vista", "exposicao", "janela", "epico", "porta", "circulo"] and e.fundo in ["liso", "claro", "formas", "listras", "leque", "papel", "mapa", "flores", "janela", "espiral"]:
 		var abertos: Array = (proprios + G.fundo).filter(func(x): return x not in ["liso", "claro", "formas", "listras", "leque", "papel", "mapa", "flores", "janela", "espiral", "raios"])
 		e.fundo = _um(r, abertos) if abertos.size() else "montanhas"
 	e.h = r.randf_range(1.78, 2.05)
@@ -180,6 +185,10 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 			e.tam = 1.05
 			if e.fmt in ["pequeno", "vertical"]: e.fmt = "bloco"
 		"exposicao", "perfis": e.ty = 0.84
+		"epico", "porta", "sombra", "circulo": e.ty = 0.82
+		"frente":
+			e.ty = 0.2
+			if e.fmt in ["pequeno", "vertical", "arco", "caixa"]: e.fmt = "bloco"
 		"olhos": e.ty = 0.7 if r.randf() < 0.75 else 0.17
 		"rasgo": e.ty = 0.72
 		"carta":
@@ -193,8 +202,10 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 			if e.fmt == "vertical" or (r.randf() < 0.35 and d.titulo.length() < 18): e.fmt = "vertical"
 			else: e.ty = 0.82
 		_: e.ty = 0.82
+	if comp in LARGAS and e.fmt in ["pilha", "escada", "vertical", "pequeno"]: e.fmt = "bloco"
 	if e.fmt == "vertical" and comp not in ["meio", "gigante", "motivo", "solo"]: e.fmt = "bloco"
 	if comp == "janela" and e.fonte.get_slice(":", 0) in FINAS: e.fonte = _um(r, ["Anton", "LeagueGothic", "AbrilFatface", "Ultra"])
+	_ilumina(e, d, r, ano)
 	# símbolo
 	var ms: Array = motivos_de(d) + G.motivo
 	if comp == "motivo":
@@ -227,6 +238,23 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 	return e
 
 
+## Luz do elenco e o que passa na frente da lente, conforme o gênero, a década e o cenário.
+static func _ilumina(e: Dictionary, d: Dictionary, r: RandomNumberGenerator, ano: int) -> void:
+	var g: String = d.genero
+	var l := {"cinema": 6, "contra": 2, "estudio": 2}
+	if g in ["terror", "suspense", "policial"]: l.merge({"baixo": 4 if g == "terror" else 1, "cinema": 8, "estudio": 0}, true)
+	elif g in ["romance", "drama", "historico"]: l.merge({"contra": 5}, true)
+	elif g in ["comedia", "musical"]: l.merge({"estudio": 7, "cinema": 2}, true)
+	if ano >= 1980 and g in ["ficcao", "acao", "musical", "terror"]: l["neon"] = 4
+	if ano < 1935: l.merge({"estudio": 6}, true)
+	e.luz = _peso(r, l)
+	var cl := {"": 4 if ano >= 1970 else 9}
+	cl.merge(AR.get(g, {}))
+	if AR_FUNDO.has(e.fundo): cl[AR_FUNDO[e.fundo]] = 8
+	if e.fundo in ["claro", "papel", "mapa", "formas"]: cl = {"": 1}
+	e.clima = _peso(r, cl)
+
+
 ## A melhor de algumas tentativas: é o que o departamento de marketing entrega.
 static func melhor(m: Mundo, f: Dictionary, tentativas: int, semente: int) -> Dictionary:
 	var d := dados(m, f)
@@ -251,9 +279,10 @@ const PARTES := {
 	"cor": ["Cores", ["pal", "cores", "trato"]],
 	"letra": ["Letra", ["fonte", "fonte2", "fmt", "efeito", "cor_t"]],
 	"simbolo": ["Símbolo", ["motivo", "mt", "mx", "my", "mc"]],
+	"luz": ["Luz e clima", ["luz", "clima"]],
 	"fim": ["Acabamento", ["textura", "moldura"]],
 	"texto": ["Textos", ["titulo", "nomes", "frase", "ficha", "estreia", "estudio", "selos"]]}
-const ABERTOS := ["silhueta", "vista", "exposicao"]
+const ABERTOS := ["silhueta", "vista", "exposicao", "epico", "porta", "circulo"]
 const FECHADOS := ["liso", "claro", "formas", "listras", "leque", "papel", "mapa", "flores", "janela", "espiral", "raios"]
 
 
@@ -274,6 +303,7 @@ static func _acerta(e: Dictionary, d: Dictionary, r: RandomNumberGenerator, pres
 		e.mx = 1.0
 		e.my = 1.15
 	if e.fmt == "vertical" and e.comp not in ["meio", "gigante", "motivo", "solo", "janela"]: e.fmt = "bloco"
+	if e.comp in LARGAS and e.fmt in ["pilha", "escada", "vertical", "pequeno"]: e.fmt = "bloco"
 	if e.comp in ["letras", "janela"] and e.fmt not in ["bloco", "vertical", "pilha"]: e.fmt = "bloco"
 	if e.comp == "carta" and e.fmt in ["escada", "arco"]: e.fmt = "bloco"
 	if e.comp == "janela" and e.fonte.get_slice(":", 0) in FINAS and "letra" not in presas: e.fonte = "Anton"

@@ -5,13 +5,16 @@ extends RefCounted
 
 const FOLHA := Rect2(0, 0, 2, 3)
 const CLAROS := ["formas", "papel", "mapa", "flores", "claro"]
+const CHAPADOS := ["serigrafia", "recorte", "duotom", "silhueta"]   ## tratamentos de tinta lisa, sem luz
+const DE_PERTO := ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "epico", "corpo", "linha", "frente", "rasgo"]
+const DISCO := [Vector2(1.0, 1.12), 0.74]
 const CURTAS := ["o", "a", "os", "as", "e", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas", "ao", "à", "um", "uma", "com", "sem", "por", "para", "que", "the", "of", "and", "in", "to"]
 
 
 static func vazia() -> Dictionary:
 	return {"pal": "noite", "cores": [], "fundo": "liso", "semente": 1, "h": 1.9, "comp": "solo", "trato": "cinema", "pers": [], "zoom": 1.0, "dx": 0.0, "dy": 0.0, "lado": 1.0,
 		"motivo": "", "mt": 0.5, "mx": 1.0, "my": 1.0, "mc": 3, "titulo": "", "fonte": "LeagueGothic", "fmt": "bloco", "efeito": "liso", "cor_t": -1, "tam": 1.0, "ty": 0.8, "giro": 0.0,
-		"fonte2": "LeagueGothic", "nomes": [], "frase": "", "ficha": [], "estreia": "", "estudio": "", "selos": [], "textura": "nenhuma", "moldura": "nenhuma", "veu": -1.0}
+		"fonte2": "LeagueGothic", "nomes": [], "frase": "", "ficha": [], "estreia": "", "estudio": "", "selos": [], "textura": "nenhuma", "moldura": "nenhuma", "veu": -1.0, "luz": "nenhuma", "clima": ""}
 
 
 static func cores(e: Dictionary) -> Array:
@@ -38,7 +41,7 @@ static func duo(c: Array) -> Callable:
 
 static func _trato(nome: String, c: Array) -> Callable:
 	match nome:
-		"cinema":
+		"cinema", "pintura":
 			var d := duo(c)
 			return func(q: Color) -> Color: return q.lerp(d.call(q), 0.3)
 		"duotom": return duo(c)
@@ -131,6 +134,13 @@ static func lugares(comp: String, n: int, h: float) -> Array:
 		"perfis": return [[1, 1.52, 1.02, 0.47, -38, false], [0, 0.48, 1.1, 0.47, 38, false]]
 		"rasgo": return [[0, 1.0, 0.98, 0.66, 12, false]]
 		"carta": return [[0, 1.0, 0.76, 0.33, 16, false]]
+		"epico":
+			var l := [[4, 1.62, 0.52, 0.2, -24, false], [3, 0.4, 0.5, 0.2, 24, false], [2, 1.55, 1.02, 0.27, -22, false], [1, 0.45, 1.05, 0.28, 24, false], [0, 1.0, 0.84, 0.4, 10, false]]
+			return l.filter(func(x): return x[0] < n)
+		"frente": return [[0, 1.0, 1.32, 0.46, 12, false]] if n < 2 or int(h * 1000.0) % 2 == 0 else [[1, 1.38, 1.3, 0.33, -20, false], [0, 0.66, 1.44, 0.36, 18, false]]
+		"circulo": return [[0, 1.0, 0.98, 0.42, 14, false]]
+		"porta": return [[0, 1.0, 1.96 - 14.6 * 0.052, 0.052, 0, true]]
+		"sombra": return [[0, 0.72, 2.1 - 14.6 * 0.066, 0.066, 14, true]]
 		"exposicao": return [[0, 1.0, 1.05, 0.56, 32, false]]
 		"silhueta": return [[0, 1.0, h + 0.12 - 14.6 * 0.058, 0.058, 0, true]]
 	return []
@@ -232,11 +242,25 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 		rostos = _paineis(s, e, c)
 	else:
 		Fundos.desenha(s, e.fundo, c, e.semente, e.h)
+		if e.comp == "sombra": _parede(s, c, e.lado)
 	var im := s.imagem(w, h, FOLHA, false)
 	im.convert(Image.FORMAT_RGBA8)
 	var tudo := Rect2i(0, 0, w, h)
 	var ms: bool = e.motivo != "" and not paineis
 	if ms and e.comp != "motivo" and e.comp != "exposicao": _motivo(im, e, c, w, h)
+	var luz: String = e.get("luz", "nenhuma")
+	if e.trato in CHAPADOS: luz = "nenhuma"
+	var t := _titulo(e)
+	var info := {}
+	if luz != "nenhuma" and e.comp in DE_PERTO: # o cenário recua e a luz vem de trás do elenco
+		Luz.desfoca(im, 0.012 if e.comp != "epico" else 0.005)
+		var br := Svg.new()
+		br.borrao(Vector2(1.0 + 0.25 * e.lado, 0.85), 1.25, 1.35, Color(c[2] if luz != "neon" else c[3], 0.4 if not e.fundo in CLAROS else 0.15))
+		if e.comp != "gigante": br.borrao(Vector2(1.0 + 0.15 * e.lado, 0.7), 0.6, 0.65, Color(c[2].lerp(c[3], 0.25), 0.42 if not e.fundo in CLAROS else 0.1))
+		im.blend_rect(br.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
+	if e.comp == "circulo": _disco(im, c, w, h)
+	elif e.comp == "porta": _porta(im, e, c, w, h)
+	elif e.comp == "frente": _letreiro(im, e, c, t, w, h, r, info, null, 1)
 	var cena: Image
 	if e.comp == "janela":   # a paisagem vai para dentro das letras; a folha fica lisa
 		cena = im
@@ -250,12 +274,18 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 		var fn := _trato("silhueta" if e.comp == "silhueta" else e.trato, c)
 		var n := 0
 		var lg := _gente(e)
+		if e.comp == "frente": # a cabeça cobre só o pé da última linha do título
+			var falta: float = t.caixa.end.y - t.alts[-1] * (0.3 if t.alts.size() > 1 else 0.12) - (lg[-1][2] - lg[-1][3] * 1.12)
+			for q in lg: q[2] = clampf(q[2] + falta, 0.9, 1.75)
 		for q in lg:
-			if e.comp in ["cabecas", "trio", "dupla"] and n > 0: _mancha(im, Vector2(q[1], q[2] + q[3] * 1.4), Vector2(q[3] * 3.4, q[3] * 3.8), Color(c[0], 0.6), w, h)
+			if e.comp in ["cabecas", "trio", "dupla", "epico"] and n > 0: _mancha(im, Vector2(q[1], q[2] + q[3] * 1.4), Vector2(q[3] * 3.4, q[3] * 3.8), Color(c[0], 0.6), w, h)
 			elif e.comp == "silhueta":
 				var am := _amostra(im, Rect2(q[1] - 0.12, q[2], 0.24, q[3] * 13.0))
 				if am[am.size() / 2] < 0.16: _mancha(im, Vector2(q[1], q[2] + q[3] * 6.0), Vector2(q[3] * 9.0, q[3] * 11.0), Color(c[2] if am[-1] < 0.5 else c[3], 0.95), w, h)
 			var p := _pessoa(e.pers[q[0]], q, w, h, fn)
+			if luz != "nenhuma": Luz.banha(p, "contra" if e.comp in ["silhueta", "porta"] else luz, c, Vector2(q[1], q[2]) * w * 0.5, q[3] * w * 0.5, _lado(e, q), e.trato == "pb", 1.0 if e.comp != "epico" or n == lg.size() - 1 else 0.9)
+			if e.comp == "circulo": _no_disco(p, w, h)
+			elif e.comp == "sombra": _sombra(im, e, c, q, w, h)
 			if e.trato == "recorte" and e.comp != "silhueta":
 				var b := p.duplicate()
 				b.adjust_bcs(0.0, -1.0, 1.0)
@@ -266,12 +296,20 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 			rostos.append(Rect2(q[1] - 0.8 * q[3], q[2] - 0.9 * q[3], 1.6 * q[3], 2.0 * q[3]))
 			quem.append(q[0])
 			n += 1
+	if e.comp == "epico" and quem.size(): _chao(im, e, c, w, h, luz)
 	if ms and e.comp in ["motivo", "exposicao"]: _motivo(im, e, c, w, h)
-	var t := _titulo(e)
-	var info := {"rostos": rostos, "quem": quem, "titulo": t.caixa}
+	info.merge({"rostos": rostos, "quem": quem, "titulo": t.caixa})
+	if e.get("clima", "") != "" and e.comp not in ["janela", "olhos", "tiras", "quadrinhos", "rasgo", "carta"]:
+		var ar := Svg.new()
+		Luz.clima(ar, e.clima, c, r, FOLHA, e.lado)
+		im.blend_rect(ar.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
+	if e.trato == "pintura": Luz.pintura(im, rostos)
+	if luz != "nenhuma" and e.comp not in ["janela", "rasgo", "carta"]:
+		Luz.fulgor(im, 0.66, 0.42)
+		Luz.vinheta(im, c[0].darkened(0.4), 0.55 if e.fundo not in CLAROS else 0.16)
 	if e.comp == "rasgo": _rasgo(im, c, minf(t.caixa.position.y - 0.13, 2.3), e.semente, w, h)
 	elif e.comp == "carta": _tarja(im, t.caixa, c, w, h)
-	_letreiro(im, e, c, t, w, h, r, info, cena)
+	_letreiro(im, e, c, t, w, h, r, info, cena, 0 if e.comp != "frente" else 2)
 	_acaba(im, e, c, w, h, r)
 	info.vista = _vista(im)
 	info.img = im
@@ -397,6 +435,130 @@ static func _exposicao(im: Image, e: Dictionary, c: Array, w: int, h: int) -> Ar
 	return [Rect2(q[1] - 0.8 * q[3], q[2] - 0.9 * q[3], 1.6 * q[3], 2.0 * q[3])]
 
 
+## De que lado a luz bate em cada pessoa: quem está virado para o centro recebe de frente.
+static func _lado(e: Dictionary, q: Array) -> float:
+	if e.comp in ["dupla", "perfis", "trio", "cabecas", "epico"] and absf(q[1] - 1.0) > 0.2: return signf(1.0 - q[1])
+	return e.lado
+
+
+## Montagem de cinema: as cabeças se dissolvem numa paisagem com o elenco pequeno na linha do chão.
+static func _chao(im: Image, e: Dictionary, c: Array, w: int, h: int, luz: String) -> void:
+	var y0 := 1.28
+	var y1 := 1.72
+	var hz := 2.02
+	var s := Svg.new()
+	Fundos.desenha(s, e.fundo if e.fundo not in ["liso", "claro", "raios", "listras", "formas", "leque", "espiral", "papel", "mapa", "flores", "janela", "xadrez"] else "montanhas", c, e.semente + 9, hz)
+	var b := s.imagem(w, h, FOLHA, false)
+	b.convert(Image.FORMAT_RGBA8)
+	var d := b.get_data()
+	for y in h:
+		var a := int(255.0 * smoothstep(y0, y1, y * 2.0 / w))
+		for i in range(y * w * 4 + 3, (y + 1) * w * 4 + 3, 4): d[i] = a
+	b = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, d)
+	var n: int = mini(e.pers.size(), 3)
+	var k := 0.026
+	for i in n:
+		var x: float = 1.0 + (i - (n - 1) * 0.5) * 0.22 + 0.2 * float(e.lado)
+		var p: Dictionary = e.pers[i].duplicate()
+		p.op = p.op.duplicate()
+		p.op.pose = ["heroi", "sentinela", "uma_mao"][i % 3]
+		var g := _pessoa(p, [i, x, hz + 0.05 - 14.6 * k, k, 0, true], w, h, func(q: Color) -> Color: return c[0].darkened(0.3).lerp(q, 0.25))
+		Luz.banha(g, "contra", c, Vector2(x, hz - 14.6 * k) * w * 0.5, k * w * 0.5, e.lado, e.trato == "pb")
+		b.blend_rect(g, Rect2i(0, 0, w, h), Vector2i.ZERO)
+	var br := Svg.new()
+	br.borrao(Vector2(1.0 + 0.2 * e.lado, hz - 0.12), 0.75, 0.3, Color(c[2].lerp(c[3], 0.4), 0.55))
+	im.blend_rect(br.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
+	im.blend_rect(b, Rect2i(0, 0, w, h), Vector2i.ZERO)
+
+
+## Parede lisa com um facho de luz, onde a sombra vai crescer.
+static func _parede(s: Svg, c: Array, lado: float) -> void:
+	s.forma(Svg.ret(0, 0, 2, 3), s.linear(Vector2.ZERO, Vector2(0, 3), [[0.0, c[0]], [0.5, c[0].lerp(c[1], 0.7)], [0.7, c[1]], [0.705, c[0].lerp(c[1], 0.25)], [1.0, c[0].darkened(0.3)]]))
+	s.borrao(Vector2(1.0 + 0.2 * lado, 1.15), 1.15, 1.25, Color(c[2].lerp(c[3], 0.35), 0.85))
+	s.borrao(Vector2(1.0 + 0.2 * lado, 1.1), 0.7, 0.85, Color(c[2], 0.75))
+	s.borrao(Vector2(0.85, 2.2), 1.0, 0.14, Color(c[2].lerp(c[3], 0.4), 0.4))
+
+
+## A sombra é maior que a pessoa e faz outra coisa.
+static func _sombra(im: Image, e: Dictionary, c: Array, q: Array, w: int, h: int) -> void:
+	var p: Dictionary = (e.pers[1] if e.pers.size() > 1 else e.pers[0]).duplicate()
+	p.op = p.op.duplicate()
+	p.op.pose = ["abraco", "vitoria", "heroi", "danca"][e.semente % 4]
+	p.op.erase("vira")
+	var k := 0.128
+	var x: float = q[1] + 0.42 * e.lado
+	var g := _pessoa(p, [0, x, 2.18 - 14.6 * k, k, 0, true], w, h, func(_z: Color) -> Color: return c[0].darkened(0.35))
+	Luz.desfoca(g, 0.006)
+	var d := g.get_data()
+	for y in h:
+		var a := int(222.0 * (1.0 - smoothstep(2.05, 2.15, y * 2.0 / w)))
+		for i in range(y * w * 4 + 3, (y + 1) * w * 4 + 3, 4): d[i] = d[i] * a >> 8
+	im.blend_rect(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, d), Rect2i(0, 0, w, h), Vector2i.ZERO)
+
+
+## Tudo escuro, menos a abertura por onde se vê o cenário. A forma muda com a semente.
+static func _porta(im: Image, e: Dictionary, c: Array, w: int, h: int) -> void:
+	var base := 1.98
+	var f := ""
+	var m := 0.42
+	match int(e.semente) % 4:
+		0:
+			m = 0.36
+			f = Svg.ret(1.0 - m, 0.72, m * 2.0, base - 0.72)
+		1:
+			m = 0.3
+			var a := PackedVector2Array()
+			for i in 33:
+				var g := lerpf(PI * 0.68, PI * 2.32, i / 32.0)
+				a.append(Vector2(1.0, 1.08) + Vector2(cos(g), sin(g)) * 0.52)
+			a.append(Vector2(1.0 + m * 1.35, base))
+			a.append(Vector2(1.0 - m * 1.35, base))
+			f = Svg.reta(a)
+		2:
+			m = 0.62
+			var a := PackedVector2Array([Vector2(1.0 - m, base)])
+			for i in 25: a.append(Vector2(1.0, 1.22) + Vector2(-cos(PI * i / 24.0) * m, -sin(PI * i / 24.0) * 0.7))
+			a.append(Vector2(1.0 + m, base))
+			f = Svg.reta(a)
+		_:
+			m = 0.3
+			f = Svg.reta(PackedVector2Array([Vector2(0.86, 0.3), Vector2(1.2, 0.24), Vector2(1.12, 0.9), Vector2(1.34, 1.5), Vector2(1.3, base), Vector2(0.7, base), Vector2(0.74, 1.6), Vector2(0.92, 1.0)]))
+	var s := Svg.new()
+	var esc: Color = c[0].darkened(0.45)
+	s.borrao(Vector2(1.0, 1.5), 0.75, 0.95, Color(c[2].lerp(c[3], 0.3), 0.55))
+	s.forma(Svg.ret(-0.1, -0.1, 2.2, 3.2) + f, s.linear(Vector2(0, 0), Vector2(0, 3), [[0.0, esc], [0.7, c[0].darkened(0.2)], [0.72, esc.lerp(c[1], 0.1)], [1.0, esc]]), 1.0, 'fill-rule="evenodd"')
+	for k in [[0.09, 0.1], [0.05, 0.16], [0.02, 0.4]]: s.traco(f, Color(c[2].lerp(c[3], 0.4), k[1]), k[0])
+	var luz := PackedVector2Array([Vector2(1.0 - m, base), Vector2(1.0 + m, base), Vector2(1.0 + m * 2.5, 3.0), Vector2(1.0 - m * 2.5, 3.0)])
+	s.forma(Svg.reta(luz), s.linear(Vector2(0, base), Vector2(0, 2.95), [[0.0, Color(c[2].lerp(c[3], 0.35), 0.85)], [0.6, Color(c[3], 0.25)], [1.0, Color(c[3], 0.0)]]))
+	s.forma(Svg.reta(PackedVector2Array([Vector2(0.95, base), Vector2(1.05, base), Vector2(1.17, 2.95), Vector2(0.83, 2.95)])), s.linear(Vector2(0, base), Vector2(0, 2.9), [[0.0, Color(esc, 0.95)], [1.0, Color(esc, 0.0)]]))
+	im.blend_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
+
+
+## Folha lisa com o cenário só dentro de um disco, de onde a pessoa escapa pela frente.
+static func _disco(im: Image, c: Array, w: int, h: int) -> void:
+	var s := Svg.new()
+	var liso: Color = c[2] if im.get_pixel(w / 2, h / 3).get_luminance() < 0.5 else c[0]
+	s.pinta(Svg.ret(-0.1, -0.1, 2.2, 3.2) + Svg.oval(DISCO[0], DISCO[1], DISCO[1]), liso, 'fill-rule="evenodd"')
+	s.traco(Svg.oval(DISCO[0], DISCO[1] + 0.045, DISCO[1] + 0.045), c[3], 0.014)
+	im.blend_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
+
+
+static func _no_disco(p: Image, w: int, h: int) -> void:
+	var d := p.get_data()
+	var k := w * 0.5
+	var o: Vector2 = DISCO[0] * k
+	var raio: float = DISCO[1] * k
+	for y in range(int(o.y), h):
+		var dy := y + 0.5 - o.y
+		var m := sqrt(maxf(0.0, raio * raio - dy * dy)) if dy < raio else 0.0
+		for x in w:
+			var f := clampf(m - absf(x + 0.5 - o.x) + 0.5, 0.0, 1.0)
+			if f < 1.0:
+				var i := (y * w + x) * 4 + 3
+				d[i] = int(d[i] * f)
+	p.set_data(w, h, false, Image.FORMAT_RGBA8, d)
+
+
 # ---------------------------------------------------------------- título
 
 static func _linhas(e: Dictionary) -> PackedStringArray:
@@ -445,6 +607,7 @@ static func _titulo(e: Dictionary) -> Dictionary:
 	elif e.comp == "rasgo": maximo = 0.62
 	elif e.comp == "carta": maximo = 0.5
 	elif e.comp == "olhos": maximo = 0.68
+	elif e.comp in ["epico", "circulo", "porta", "sombra"]: maximo = 0.46 if e.comp == "epico" else 0.56
 	elif e.comp == "silhueta" and e.ty < 0.5: maximo = maxf(e.h - 0.9 - teto, 0.4)
 	var alt := -vao
 	for i in ls.size(): alt += cx[i].size.y * ks[i] + vao
@@ -503,20 +666,21 @@ static func _dentro(a: Rect2) -> Rect2:
 	return a.intersection(Rect2(0.02, 0.02, 1.96, 2.96))
 
 
-static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int, h: int, r: RandomNumberGenerator, info: Dictionary, cena: Image = null) -> void:
+static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int, h: int, r: RandomNumberGenerator, info: Dictionary, cena: Image = null, parte := 0) -> void:
 	var tudo := Rect2i(0, 0, w, h)
 	var area := _dentro(t.caixa)
-	var claro: bool = (e.fundo in CLAROS and e.comp not in ["tiras", "quadrinhos", "olhos", "janela", "carta"]) or e.comp in ["exposicao", "rasgo"] or (cena != null and brilho(im.get_pixel(0, 0)) > 0.3)
+	var claro: bool = (e.fundo in CLAROS and e.comp not in ["tiras", "quadrinhos", "olhos", "janela", "carta", "sombra", "porta", "circulo"]) or e.comp in ["exposicao", "rasgo"] or (e.comp == "circulo" and brilho(im.get_pixel(int(w * 0.04), h / 2)) > 0.3) or (cena != null and brilho(im.get_pixel(0, 0)) > 0.3)
 	var ops := [c[3], c[2], c[0], Color.WHITE] if not claro else [c[3], c[0], c[2], Color.BLACK]
 	var antes := _amostra(im, area)
 	var cor: Color = c[clampi(e.cor_t, 0, 3)] if e.cor_t >= 0 and e.cor_t < 4 else (Color.WHITE if e.cor_t == 4 else _cor(antes, ops, 3.0))
 	# véu: garante leitura embaixo do título e da ficha técnica
 	var veu: float = e.veu
 	if veu < 0.0:
-		var gente_embaixo: bool = e.comp in ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "exposicao"]
+		var gente_embaixo: bool = e.comp in ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "exposicao", "epico"]
 		veu = 0.96 if gente_embaixo else (0.0 if _le(cor, antes) > 3.4 else 0.75)
+		if e.comp == "epico": veu = 0.62
 		if e.efeito in ["faixa"] or e.fmt == "caixa": veu *= 0.7 if gente_embaixo else 0.0
-	if veu > 0.0:
+	if veu > 0.0 and parte != 2:
 		var vs := Svg.new()
 		var vc: Color = c[2] if claro else c[0].darkened(0.25)
 		var embaixo: bool = e.ty > 0.5
@@ -526,7 +690,7 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 		if not embaixo and e.fmt != "vertical":
 			vs.forma(Svg.ret(0, 0, 2, area.end.y + 0.5), vs.linear(Vector2(0, 0), Vector2(0, area.end.y + 0.5), [[0.0, Color(vc, veu)], [0.6, Color(vc, veu * 0.7)], [1.0, Color(vc, 0.0)]]))
 		im.blend_rect(vs.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
-	if e.nomes.size() > 0:
+	if e.nomes.size() > 0 and parte != 1:
 		var tn := 0.22 if e.moldura in ["branca", "deco"] else 0.17
 		var ab := _amostra(im, Rect2(0.1, tn - 0.09, 1.8, 0.11))
 		var melhor := maxf(_le(c[2], ab), _le(c[0], ab))
@@ -535,13 +699,18 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 			var ca: Color = c[0].darkened(0.3) if _le(c[2], ab) >= _le(c[0], ab) * 0.7 else c[2].lightened(0.2)
 			ns.forma(Svg.ret(0, 0, 2, 0.62), ns.linear(Vector2.ZERO, Vector2(0, 0.62), [[0.0, Color(ca, 0.85)], [0.4, Color(ca, 0.6)], [1.0, Color(ca, 0.0)]]))
 			im.blend_rect(ns.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
-	if e.ficha.size() > 0 or e.estreia != "":
+	if (e.ficha.size() > 0 or e.estreia != "") and parte != 1:
 		var ab := _amostra(im, Rect2(0.2, 2.6, 1.6, 0.3))
 		if maxf(_le(c[2], ab), _le(c[0], ab)) < 4.0:
 			var ns := Svg.new()
 			var ca: Color = c[0].darkened(0.3) if _le(c[2], ab) >= _le(c[0], ab) * 0.7 else c[2].lightened(0.2)
 			ns.forma(Svg.ret(0, 2.25, 2, 0.75), ns.linear(Vector2(0, 2.25), Vector2(0, 3), [[0.0, Color(ca, 0.0)], [0.42, Color(ca, 0.75)], [1.0, Color(ca, 0.92)]]))
 			im.blend_rect(ns.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
+	if parte == 2:
+		var y := Svg.new()
+		_textos(y, im, e, c, t, info)
+		im.blend_rect(y.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
+		return
 	var am := _amostra(im, area)
 	if e.cor_t < 0: cor = _cor(am, ops, 3.6)
 	if e.veu < 0.0 and e.efeito not in ["contorno", "faixa"] and e.fmt != "caixa" and _some(cor, am) > 0.05:
@@ -586,6 +755,7 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 			var z := 1 + (r.randi() % 3) * w / 320
 			ti.fill_rect(Rect2i(a.position.x + r.randi() % maxi(a.size.x, 1), a.position.y + r.randi() % maxi(a.size.y, 1), z, 1 + r.randi() % maxi(z, 1)), Color(0, 0, 0, 0))
 	im.blend_rect(ti, tudo, Vector2i.ZERO)
+	if parte == 1: return
 	# resto dos textos
 	var x := Svg.new()
 	_textos(x, im, e, c, t, info)
@@ -664,7 +834,8 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 		var yf := tit.position.y - 0.07 if e.ty > 0.5 and e.fmt != "vertical" else 2.46
 		if e.ty < 0.4 and e.fmt != "vertical" and e.comp in ["silhueta", "vista", "motivo"]: yf = tit.end.y + 0.13
 		if e.efeito in ["faixa", "contorno", "neon"] or e.fmt == "caixa": yf -= 0.06
-		if e.fmt == "arco" and e.ty > 0.5: yf -= 0.05 + tit.size.y * 0.12
+		if e.comp in ["epico", "porta", "sombra", "circulo"] and e.ty > 0.5: yf = tit.end.y + 0.1   # em cima do título está a cena
+		elif e.fmt == "arco" and e.ty > 0.5: yf -= 0.05 + tit.size.y * 0.12
 		var cf := _cor(_amostra(im, Rect2(0.2, yf - 0.07, 1.6, 0.09)), ops, 3.5)
 		_cabe(s, e.frase, "LibreFranklin:wght=500", 0.062, Vector2(1, yf), 1.6, cf, 0.02)
 	# selos de festival
@@ -682,6 +853,7 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 			base -= 0.13
 		if e.ficha.size() > 0:
 			var espaco: float = base - (tit.end.y if e.ty > 0.5 and e.fmt != "vertical" else 2.4) - 0.04
+			if e.frase != "" and e.comp in ["epico", "porta", "sombra", "circulo"]: espaco -= 0.1
 			_ficha(s, e.ficha, base, minf(espaco, 0.27), _cor(_amostra(im, Rect2(0.2, base - 0.18, 1.6, 0.18)), ops, 3.5))
 
 

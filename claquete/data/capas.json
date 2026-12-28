@@ -1028,6 +1028,31 @@
    "Papel rasgado",
    1,
    "natural"
+  ],
+  "epico": [
+   "Montagem épica",
+   3,
+   "natural"
+  ],
+  "frente": [
+   "Título por trás",
+   1,
+   "natural"
+  ],
+  "circulo": [
+   "Saindo do círculo",
+   1,
+   "natural"
+  ],
+  "porta": [
+   "Vulto na abertura",
+   1,
+   "longe"
+  ],
+  "sombra": [
+   "A sombra na parede",
+   1,
+   "mistura"
   ]
  },
  "tratos": {
@@ -1037,7 +1062,8 @@
   "pb": "Preto e branco",
   "serigrafia": "Serigrafia",
   "recorte": "Recorte de papel",
-  "silhueta": "Silhueta"
+  "silhueta": "Silhueta",
+  "pintura": "Pintado a guache"
  },
  "texturas": {
   "nenhuma": "Sem textura",
@@ -1087,7 +1113,9 @@
     "silhueta": 1,
     "motivo": 1,
     "olhos": 1,
-    "janela": 1
+    "janela": 1,
+    "epico": 5,
+    "frente": 2
    }
   },
   "aventura": {
@@ -1118,7 +1146,9 @@
     "silhueta": 3,
     "linha": 1,
     "motivo": 1,
-    "janela": 2
+    "janela": 2,
+    "epico": 6,
+    "circulo": 1
    }
   },
   "comedia": {
@@ -1153,7 +1183,11 @@
     "solo": 1,
     "tiras": 1,
     "carta": 2,
-    "rasgo": 1
+    "rasgo": 1,
+    "epico": 1,
+    "frente": 3,
+    "circulo": 2,
+    "sombra": 1
    }
   },
   "drama": {
@@ -1191,7 +1225,11 @@
     "olhos": 1,
     "janela": 1,
     "carta": 1,
-    "rasgo": 2
+    "rasgo": 2,
+    "frente": 2,
+    "circulo": 2,
+    "porta": 1,
+    "sombra": 1
    }
   },
   "romance": {
@@ -1222,7 +1260,9 @@
     "gigante": 1,
     "exposicao": 1,
     "carta": 1,
-    "rasgo": 1
+    "rasgo": 1,
+    "frente": 2,
+    "circulo": 3
    }
   },
   "suspense": {
@@ -1257,7 +1297,11 @@
     "dupla": 1,
     "olhos": 3,
     "carta": 2,
-    "rasgo": 2
+    "rasgo": 2,
+    "frente": 2,
+    "circulo": 2,
+    "porta": 4,
+    "sombra": 3
    }
   },
   "terror": {
@@ -1287,7 +1331,9 @@
     "vista": 2,
     "solo": 1,
     "olhos": 3,
-    "rasgo": 1
+    "rasgo": 1,
+    "porta": 5,
+    "sombra": 4
    }
   },
   "ficcao": {
@@ -1317,7 +1363,11 @@
     "meio": 1,
     "trio": 1,
     "vista": 1,
-    "janela": 2
+    "janela": 2,
+    "epico": 5,
+    "frente": 1,
+    "circulo": 2,
+    "porta": 2
    }
   },
   "fantasia": {
@@ -1347,7 +1397,9 @@
     "exposicao": 1,
     "vista": 1,
     "janela": 1,
-    "carta": 1
+    "carta": 1,
+    "epico": 6,
+    "porta": 2
    }
   },
   "musical": {
@@ -1375,7 +1427,9 @@
     "motivo": 2,
     "solo": 2,
     "janela": 1,
-    "carta": 1
+    "carta": 1,
+    "frente": 3,
+    "circulo": 2
    }
   },
   "policial": {
@@ -1406,7 +1460,11 @@
     "corpo": 1,
     "olhos": 2,
     "carta": 2,
-    "rasgo": 3
+    "rasgo": 3,
+    "epico": 1,
+    "frente": 2,
+    "porta": 2,
+    "sombra": 4
    }
   },
   "historico": {
@@ -1437,7 +1495,8 @@
     "vista": 1,
     "motivo": 1,
     "janela": 2,
-    "rasgo": 1
+    "rasgo": 1,
+    "epico": 4
    }
   }
  },
@@ -1867,7 +1926,9 @@
     "dupla": 3,
     "corpo": 2,
     "motivo": 1,
-    "carta": 1
+    "carta": 1,
+    "porta": 1,
+    "sombra": 1
    },
    "textura": [
     "papel",
@@ -1888,7 +1949,10 @@
    "trato": [
     "cinema",
     "serigrafia",
-    "natural"
+    "natural",
+    "pintura",
+    "pintura",
+    "pintura"
    ]
   },
   {
@@ -1906,7 +1970,11 @@
     "dupla": 4,
     "solo": 2,
     "trio": 2,
-    "carta": 1
+    "carta": 1,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1,
+    "sombra": 1
    },
    "textura": [
     "dobras",
@@ -1928,7 +1996,10 @@
    "trato": [
     "cinema",
     "natural",
-    "recorte"
+    "recorte",
+    "pintura",
+    "pintura",
+    "pintura"
    ]
   },
   {
@@ -1951,7 +2022,11 @@
     "olhos": 1,
     "janela": 2,
     "carta": 1,
-    "rasgo": 1
+    "rasgo": 1,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1,
+    "sombra": 1
    },
    "textura": [
     "papel",
@@ -1996,7 +2071,11 @@
     "olhos": 1,
     "janela": 1,
     "carta": 1,
-    "rasgo": 2
+    "rasgo": 2,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
    },
    "textura": [
     "grao",
@@ -2018,7 +2097,9 @@
    "trato": [
     "duotom",
     "cinema",
-    "serigrafia"
+    "serigrafia",
+    "pintura",
+    "pintura"
    ]
   },
   {
@@ -2037,7 +2118,11 @@
     "solo": 2,
     "dupla": 3,
     "corpo": 2,
-    "trio": 2
+    "trio": 2,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
    },
    "textura": [
     "dobras",
@@ -2059,7 +2144,9 @@
    ],
    "trato": [
     "cinema",
-    "natural"
+    "natural",
+    "pintura",
+    "pintura"
    ]
   },
   {
@@ -2079,7 +2166,11 @@
     "dupla": 2,
     "tiras": 2,
     "olhos": 2,
-    "rasgo": 2
+    "rasgo": 2,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
    },
    "textura": [
     "nenhuma",
@@ -2118,7 +2209,11 @@
     "motivo": 2,
     "olhos": 2,
     "janela": 1,
-    "rasgo": 1
+    "rasgo": 1,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
    },
    "textura": [
     "nenhuma",
@@ -2155,7 +2250,11 @@
     "cabecas": 2,
     "janela": 2,
     "carta": 2,
-    "rasgo": 1
+    "rasgo": 1,
+    "epico": 2,
+    "frente": 1,
+    "circulo": 1,
+    "porta": 1
    },
    "textura": [
     "nenhuma",

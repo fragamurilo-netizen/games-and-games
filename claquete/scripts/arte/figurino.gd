@@ -11,6 +11,7 @@ const REGIAO := {"US": "america_norte", "CA": "america_norte", "AU": "norte_euro
 	"RS": "sul_europa", "HR": "sul_europa", "MT": "sul_europa", "CY": "sul_europa", "AL": "sul_europa", "BA": "sul_europa", "MK": "sul_europa"}
 const AFRICA := ["NG", "KE", "ZA", "GH", "SN", "ET", "TZ", "UG", "CM", "CI", "ML", "AO", "MZ", "ZW", "RW", "CD", "CG", "BF", "NE", "TD", "SD", "SS", "SO", "GA", "BJ", "TG", "ZM", "MW", "NA", "BW", "LR", "SL", "GN", "GM", "GW", "CV", "JM", "HT", "TT", "BB"]
 const LATINA := ["BR", "MX", "AR", "CL", "CO", "PE", "VE", "UY", "CU", "DO", "EC", "BO", "PY", "GT", "HN", "SV", "NI", "CR", "PA", "PR"]
+const ANO_EPOCA := {"antiguidade": 1900, "medieval": 1900, "colonial": 1900, "sec19": 1900, "guerra1": 1916, "entreguerras": 1932, "guerra2": 1943, "anos50": 1955, "anos70": 1974, "anos80": 1985}   ## penteados que existiam
 const EPOCA := {
 	"antiguidade": [["toga", "tunica", "armadura", "tunica"], ["toga", "manto"]], "medieval": [["tunica", "armadura", "manto", "rei"], ["epoca_f", "manto"]], "colonial": [["epoca_m", "tunica", "epoca_m"], ["epoca_f"]],
 	"sec19": [["colete", "epoca_m", "terno_risca", "sobretudo"], ["epoca_f"]], "guerra1": [["soldado", "oficial", "sobretudo", "colete"], ["epoca_f", "medico"]], "entreguerras": [["terno_risca", "detetive", "smoking", "colete"], ["melindrosa", "gala_preto", "gala_ouro"]],
@@ -58,7 +59,7 @@ static func personagem(papel: Dictionary, d: Dictionary, semente: int, ficha := 
 	var g: String = d.get("genero", "drama")
 	var idade := (float(papel.get("idade_min", 28)) + float(papel.get("idade_max", 40))) * 0.5
 	if ficha.is_empty():
-		ficha = Fisico.sortear(rng, {"fem": 1.0 if fem else 0.0, "regiao": regiao(d.get("iso", "US"))})
+		ficha = Fisico.sortear(rng, {"fem": 1.0 if fem else 0.0, "regiao": regiao(d.get("iso", "US")), "ano": ANO_EPOCA.get(d.get("epoca", "atual"), int(d.get("ano", 2027)))})
 	var vilao: bool = papel.get("tipo", "") == "antagonista"
 	return {"f": ficha, "op": {"idade": snappedf(clampf(idade, 18, 90), 1.0), "roupa": roupa(g, d.get("epoca", "atual"), fem, d.get("iso", "US"), rng, d.get("tema", "")), "expr": "serio" if vilao else EXPR[g][rng.randi() % EXPR[g].size()], "pose": POSE[g][rng.randi() % POSE[g].size()]}}
 

@@ -2,7 +2,7 @@ extends Tela
 ## Ateliê: a capa do filme numa prancheta de verdade. Dá para arrastar, girar a roda, trocar tudo e pedir provas ao departamento.
 
 const MODOS := [["gerador", "Gerador de capas"], ["folha", "Prancheta"], ["parede", "Na parede"], ["mini", "De longe"]]
-const PAINEIS := [["ideia", "Ideias"], ["comp", "Composição"], ["fundo", "Cenário"], ["gente", "Personagens"], ["simbolo", "Símbolo"], ["titulo", "Título"], ["texto", "Textos"], ["cor", "Cores"], ["fim", "Acabamento"]]
+const PAINEIS := [["ideia", "Ideias"], ["comp", "Composição"], ["fundo", "Cenário"], ["gente", "Personagens"], ["simbolo", "Símbolo"], ["titulo", "Título"], ["texto", "Textos"], ["cor", "Cores"], ["luz", "Luz"], ["fim", "Acabamento"]]
 const EXPRS := {"neutro": "Neutra", "sorriso": "Sorriso", "riso": "Riso", "charme": "Charme", "serio": "Séria", "determinado": "Decidida", "furia": "Fúria", "medo": "Medo", "grito": "Grito", "surpresa": "Surpresa", "tristeza": "Tristeza"}
 const LARG := 456.0
 
@@ -375,6 +375,7 @@ func _opcoes() -> Control:
 		"titulo": corpo_ = _titulo()
 		"texto": corpo_ = _textos()
 		"cor": corpo_ = _cores()
+		"luz": corpo_ = _luz()
 		"fim": corpo_ = _acabamento()
 		_: corpo_ = _ideias()
 	return Ui.coluna([Ui.escolha(PAINEIS, p, func(v): muda("painel", v), 14, true), rola("op|" + p, corpo_)], 10)
@@ -405,7 +406,7 @@ func _vitrine(campo: String, tab: Dictionary, w := 112.0) -> Control:
 		t.texture = Capa.textura(x, 160)
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.custom_minimum_size = Vector2(w, w * 1.5)
-		g.add_child(Ui.clicavel(Ui.coluna([t, Ui.larg(Ui.corta(Ui.rot(tab[k] if tab[k] is String else tab[k][0], 13)), w)], 3), _poe.bind(campo, k), e[campo] == k, 4, Ui.PAINEL))
+		g.add_child(Ui.clicavel(Ui.coluna([t, Ui.larg(Ui.corta(Ui.rot(tab[k] if tab[k] is String else tab[k][0], 13)), w)], 3), _poe.bind(campo, k), e.get(campo, tab.keys()[0]) == k, 4, Ui.PAINEL))
 	return g
 
 
@@ -651,6 +652,15 @@ func _cores() -> Control:
 		s.draw.connect(func(): for i in 4: s.draw_rect(Rect2(i * 35.5, 0, 35.5, 34), Color(q[1][i])))
 		g.add_child(Ui.clicavel(Ui.coluna([s, Ui.rot(q[0] + (" · combina" if k in bons else ""), 12, Ui.CINZA)], 2), func(): e.pal = k; e.cores = []; _troca(e), e.pal == k and e.cores.is_empty(), 4, Ui.PAINEL))
 	c.add_child(g)
+	return c
+
+
+func _luz() -> Control:
+	var c := Ui.coluna([], 10)
+	if e.trato in Capa.CHAPADOS: c.add_child(Ui.rot("Este tratamento usa tinta lisa e não recebe luz. Troque em Acabamento para iluminar o elenco.", 13, Ui.CINZA, false, true))
+	for x in [["Luz no elenco", "luz", Luz.NOMES], ["Na frente da lente", "clima", Luz.CLIMAS]]:
+		c.add_child(Ui.rot(x[0], 14, Ui.CINZA))
+		c.add_child(_vitrine(x[1], x[2]))
 	return c
 
 

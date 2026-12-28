@@ -82,9 +82,10 @@ static func sortear(rng: RandomNumberGenerator, opc := {}) -> Dictionary:
 		f.batom = maxf(0.0, rng.randfn(0.35, 0.35))
 		f.sombra = maxf(0.0, rng.randfn(0.3, 0.3))
 		f.brinco = 1 if rng.randf() < 0.4 else 0
-	f.cabelo = Cabelo.sortear(rng, fem, f.textura)
+	f.cabelo = Cabelo.sortear(rng, fem, f.textura, int(opc.get("ano", 2027)))
 	f.merge(opc, true)
 	f.erase("regiao")
+	f.erase("ano")
 	return f
 
 
