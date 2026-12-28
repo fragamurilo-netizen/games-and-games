@@ -73,6 +73,10 @@ func show_actor(w: GameWorld, actor: Fighter, changes: Dictionary = {}) -> void:
 		_viewport.remove_child(_model)
 		_model.queue_free()
 	_stamp = stamp
+	HumanPortrait.ensure(draft, world, func() -> void:
+		if _stamp == stamp:
+			_stamp = 0
+			show_actor(world, actor, changes))
 	_model = Studio.build(world, draft, _viewport)
 	_frame.call_deferred()
 

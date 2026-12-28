@@ -38,14 +38,14 @@ func _measure(i: int, f: Fighter, r: Rig2D) -> void:
 	Studio._stand(body, r)
 	var d := HumanData.get_one()
 	var w := HumanFit.widths(d, body.shape_pos, body.shape_joints, 1.0)
-	var kg := HumanFit.kilos(d, body.shape_pos, r.face.body_fat) * pow(r.stature_scale, 3)
+	var kg := HumanFit.kilos(d, body.shape_pos, r.face.body_fat, float(f.height_cm))
 	var cm := HumanFit.CM * r.stature_scale
 	var u := body._limb
 	var h := float(f.height_cm)
 	var sk := AthleteAnatomy.measure(r.face, h, f.reach_cm)
 	var span: float = (sk.socket_span + 2.0 * (sk.upper_arm + sk.forearm + sk.hand)) * sk.unit_cm
 	_check(i, "envergadura", absf(span - f.reach_cm) < 0.1)
-	_check(i, "reserva da mão", absf(sk.hand - 0.44 * clampf(r.hand_size, 0.93, 1.12)) < 0.001)
+	_check(i, "reserva da mão", absf(sk.hand - 0.55 * clampf(r.hand_size, 0.93, 1.12)) < 0.001)
 	_check(i, "massa", absf(kg / r.face.weight_kg - 1.0) < 0.035)
 	# Diâmetros médios das seções amostradas por HumanFit, relativos à altura.
 	var arm := 2.0 * w[4] * cm / h

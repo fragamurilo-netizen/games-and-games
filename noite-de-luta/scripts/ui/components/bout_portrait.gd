@@ -43,6 +43,7 @@ static func mount(stage: Control, w: GameWorld, athlete: Fighter, side: int, riv
 func _render(w: GameWorld, f: Fighter, side: int, gaze: float) -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
+	HumanPortrait.ensure(f, w, _render.bind(w, f, side, gaze))
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
 	var level := Quality.current()
