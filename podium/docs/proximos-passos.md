@@ -10,6 +10,8 @@ Passagem de 27/12/2026 para quem continua o jogo. O pedido da Marcia foi fechar 
 
 Nenhuma delas foi começada nesta etapa. O que está descrito como "já existe" veio das versões anteriores.
 
+> A versão mais recente é a **2.1.0**. Comece pelo [guia da 2.1](podium-2.1.md). O texto abaixo é da passagem da 1.8 e continua valendo como lista de frentes.
+
 ## Onde está o trabalho
 
 - Branch `claude/project-thread-1x8scc`, [PR 312](https://github.com/fragamurilo-netizen/games-and-games/pull/312), sobre `codex/podium-realismo` ([PR 310](https://github.com/fragamurilo-netizen/games-and-games/pull/310), a 1.7). O 310 entra primeiro. **A Marcia ainda não aprovou juntar nenhum dos dois.**

@@ -1,8 +1,17 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **2.1.0**, que junta a 1.8.1 (PR 290) e a 2.0 (PR 314). **160 provas de 53 esportes**, masculino e feminino.
+Atualizado em 28/12/2026. Versão **2.1.0**, que junta a 1.8.1 (PR 290) e a 2.0 (PR 314). **160 provas de 53 esportes**, masculino e feminino.
 
 > **Vai continuar o jogo?** Comece por [o que vem agora](docs/proximos-passos.md): gramados e sombras, pele e tatuagens, luz, esportes de inverno e transmissão, com o que já existe e o que falta em cada um.
+
+### Podium 2.1
+
+O [guia da versão](docs/podium-2.1.md) lista o que entrou, as medidas e o que falta.
+
+- `Conducao` é dona da bola no pé: entre os toques ela é um corpo solto (`m.data["leva"]`) e o corpo vai até ela. Não grude a bola no atleta em `_place_ball`.
+- `Lugares` guarda quadras e lugares por família de esporte em `Save.d["opcoes"]["quadra"]` e `["local"]`. Quadra nova entra em `QUADRAS`, e `lugares_test` monta todas.
+- Opção de partida nova vai para as páginas de `telas_partida.gd`, nunca para a pausa.
+- Teste que mede mão ou pé na bola de longe precisa de `Athlete.lod = false`, porque a pose distante é calculada em ritmo menor.
 
 ### Podium 2.0
 
