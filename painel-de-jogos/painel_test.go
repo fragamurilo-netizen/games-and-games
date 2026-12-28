@@ -103,6 +103,10 @@ func TestPRCompletaOQueAIARegistrou(t *testing.T) {
 			t.Errorf("%+v", b.Entregas[0])
 		}
 		b.receberPR(r, pr{Number: 8, Title: "Estrela Nova 0.1.0: primeira versão", State: "open", CreatedAt: agora})
+		b.receberPR(r, pr{Number: 9, Title: "Painel de Jogos 1.0.1: ajustes", State: "open", CreatedAt: agora})
+		if b.jogo("painel-de-jogos") != nil {
+			t.Error("o painel virou jogo")
+		}
 		if b.jogo("estrela-nova") == nil {
 			t.Error("não criou o jogo pelo título")
 		}
@@ -119,6 +123,9 @@ func TestPastasEEntrada(t *testing.T) {
 	os.WriteFile(exe, []byte("x"), 0o755)
 	os.Chtimes(filepath.Dir(exe), velho, velho)
 	os.WriteFile(filepath.Join(d, "Curriculo.zip"), nil, 0o644)
+	chaves := filepath.Join(d, "podium-signing.zip")
+	os.WriteFile(chaves, nil, 0o644)
+	os.Chtimes(chaves, velho, velho)
 	z, _ := os.Create(filepath.Join(d, "Podium-1.9.0-Capturas.zip"))
 	w := zip.NewWriter(z)
 	for _, n := range []string{"a/luta_antes.png", "a/luta_depois.png", "leia.txt"} {

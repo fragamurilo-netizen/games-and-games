@@ -228,6 +228,9 @@ func (b *Banco) receberPR(r *Repo, p pr) string {
 		return ""
 	}
 	versao, titulo := b.separarTitulo(p.Title)
+	if e == nil && strings.HasPrefix(p.Title, "Painel de Jogos") {
+		return "" // o próprio painel não é um jogo
+	}
 	if e == nil {
 		j := b.acharJogo(p.Title)
 		if j == nil && r.JogoPadrao != "" {

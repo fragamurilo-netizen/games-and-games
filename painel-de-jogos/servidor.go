@@ -508,7 +508,7 @@ func (s *Servidor) apagar(c []byte) (any, error) {
 				return errors.New("jogo não encontrado")
 			}
 			for _, e := range b.Entregas {
-				if e.Jogo == p.ID {
+				if e.Jogo == p.ID && !e.Oculta {
 					return errors.New("este jogo tem entregas; arquive ou junte com outro jogo")
 				}
 			}

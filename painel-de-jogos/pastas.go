@@ -49,6 +49,9 @@ func (p *Pacotes) achar(id string) (Pacote, bool) {
 	return Pacote{}, false
 }
 
+// Chaves de assinatura não são versões do jogo e não devem aparecer na tela.
+var reChave = regexp.MustCompile(`(?i)(signing|keystore|assinatura|chave)`)
+
 var reCapturas = regexp.MustCompile(`(?i)(captura|fotos|imagens|prints|screenshots)`)
 
 func acharExe(pasta string, fundo int) string {
@@ -102,7 +105,7 @@ func (l *Loja) vasculhar(p *Pacotes) error {
 		itens, _ := os.ReadDir(pasta)
 		for _, i := range itens {
 			j := foto.acharJogo(i.Name())
-			if j == nil {
+			if j == nil || reChave.MatchString(i.Name()) {
 				continue
 			}
 			st, err := i.Info()
