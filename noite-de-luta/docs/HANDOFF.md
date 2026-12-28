@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 245 de 28/12/2026 — CagePulse MMA 4.19.0 (versionCode 278) — Replay fiel, golpes no alvo e corpo medido na fonte
+
+[Defeitos corrigidos, medidas, testes e limites](CONTATO_CORPO_4_19_0.md). Base `6dbf4cdb` da 4.18.0.
+
+- O replay 3D repete o joelho da guarda, que a 4.18 deixava fora da fita. Fita antiga continua abrindo.
+- Chutes de quem é bem mais baixo chegam à cabeça e às costelas. Uppercut 2D sobe de baixo e a canela defende mais alta.
+- `HumanFit.ADULT` refeita com os dados públicos da ANSUR II. Antebraço e ombro mais perto da tabela.
+- Barba ruiva cheia, testa sem faixa de sombra em pele escura e Weili Zhang de cabelo liso (`HumanPortrait.VERSION` 3).
+- A Casa da Luta não cancela mais a temporada por falta de técnico livre no prazo.
+- Bateria local no Windows: rode com `--headless` e `APPDATA` descartável. A importação altera centenas de `.import`, que ficam fora do commit.
+
 ## Rodada 244 de 28/12/2026 — CagePulse MMA 4.18.0 (versionCode 277) — Corpo na medida de cada peso e luta em pé mais natural
 
 [O que mudou, medidas, fontes, testes e limites](MOVIMENTO_4_18_0.md). Base `387b649f` da 4.17.0.

@@ -157,15 +157,14 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 		# (tools/decade_gate.gd). Os profissionais novos do mundo inicial são a primeira leva: até
 		# 26 anos desde a 1.55.0, porque as idades reais da 1.44.0 (top 15 com 32) deixaram menos
 		# gente com 24 ou menos na elite inicial.
-		# Na 4.19 passou de 10% para 13%: com as lutas de hoje o top 5 ainda perdia 3,1 a 3,2 pontos.
 		var trng := RandomNumberGenerator.new()
 		trng.seed = hash([f.id, level, "talento"])
 		var roll := trng.randf()
-		if roll < 0.13:
+		if roll < 0.10:
 			f.potential = clampf(f.potential + trng.randf_range(22.0, 34.0), level, 96.0)
-		elif roll < 0.25:
+		elif roll < 0.22:
 			f.potential = clampf(f.potential + trng.randf_range(9.0, 20.0), level, 96.0)
-		elif roll < 0.47:
+		elif roll < 0.45:
 			f.potential = clampf(f.potential + trng.randf_range(2.0, 9.0), level, 96.0)
 	# Rosto
 	f.face_seed = rng.randi()
