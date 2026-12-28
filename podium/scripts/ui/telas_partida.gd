@@ -64,6 +64,7 @@ func abre(g: Node, e: Dictionary, m := "livre") -> void:
 	jogo = null
 	g._open("partida")
 	_prepara(g)
+	g.sel = linhas(g).size()        # o foco começa em Jogar: quem não quer mudar nada só confirma de novo
 
 
 func _prepara(g: Node) -> void:
