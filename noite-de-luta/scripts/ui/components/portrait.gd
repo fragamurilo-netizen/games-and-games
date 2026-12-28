@@ -205,6 +205,11 @@ void fragment() {
 	if (studio) {
 		// Fundo das fotos oficiais: cinza-grafite quase liso, um pouco mais claro atrás da cabeça.
 		bg = mix(vec3(0.081, 0.088, 0.105), vec3(0.245, 0.256, 0.277), spot);
+		if (!photograph) {
+			// Afastar o cabelo escuro do fundo no retrato de estúdio.
+			float panel = 1.0 - smoothstep(0.08, 0.79, length(UV - vec2(0.66, 0.38)));
+			bg = mix(vec3(0.082, 0.096, 0.119), vec3(0.301, 0.341, 0.385), panel);
+		}
 		bg *= mix(1.0, 0.80, smoothstep(0.62, 1.0, UV.y));
 	}
 	if (empty > 0.5) {

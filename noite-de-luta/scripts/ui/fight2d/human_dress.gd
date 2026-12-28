@@ -95,8 +95,8 @@ func skin() -> ShaderMaterial:
 	var cut := .10 if staff else float(build.skin_cut)
 	m.set_shader_parameter("profiles", preload("res://assets/corpo3d/perfis_female.png") if r.fem else preload("res://assets/corpo3d/perfis_male.png"))
 	m.set_shader_parameter("relief_weights", Vector3.ZERO if staff else build.relief)
-	m.set_shader_parameter("regional", Vector4(maxf(build.core,0. if staff else .30),build.back,build.arms,build.legs))
-	m.set_shader_parameter("padding", float(build.pad) * (1.0 if staff else .58))
+	m.set_shader_parameter("regional", Vector4(build.core,build.back,build.arms,build.legs))
+	m.set_shader_parameter("padding", float(build.pad))
 	# O controle da ficha varia a vascularização em atletas secos.
 	# O tecido subcutâneo esconde até as veias de quem tem muita massa magra.
 	var fat := float(f.get("body_fat", .16))
@@ -113,6 +113,7 @@ func skin() -> ShaderMaterial:
 	var slit := int(f.get("brow_slit", 0))
 	m.set_shader_parameter("brow_style", brow_style(r))
 	m.set_shader_parameter("lash_k", 1.0 if r.fem else 0.0)
+	m.set_shader_parameter("bust_cover", float(r.fem and r.outfit == ""))
 	var gloss: Color = f.get("lip_tint", Color.WHITE)
 	m.set_shader_parameter("lip_look", Color(gloss.lightened(0.35), clampf(float(f.get("lip_tint_k", 0.0)), 0.0, 1.0) * 0.6))
 	m.set_shader_parameter("brow_trim", Vector3(0.0, float(slit % 10 > 0), float(slit >= 10)))
@@ -229,9 +230,11 @@ func eyes() -> ShaderMaterial:
 ## Protetor bucal na cor do corner durante a luta, dentes na entrada e na equipe.
 func teeth() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.roughness = 0.25
+	# Dentro da boca os refletores chegam só pela fresta dos lábios.
+	m.roughness = 0.54
+	m.metallic_specular = 0.14
 	var guard := not staff and r.outfit == ""
-	m.albedo_color = r.corner.lerp(Color.WHITE, 0.12) if guard else Color("#D8CDBA")
+	m.albedo_color = r.corner.lerp(Color("#9A96A1"), 0.23).darkened(0.32) if guard else Color("#A69A89")
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
@@ -243,6 +246,13 @@ func tongue() -> StandardMaterial3D:
 	return m
 
 
+## A raiz e as pontas partilham o mesmo limite sob os refletores.
+## Preserva as diferenças de matiz quando o pigmento da ficha é muito claro.
+static func fiber_tone(pigment: Color) -> Color:
+	var c := pigment * minf(1.0, 0.40 / maxf(pigment.get_luminance(), 0.01))
+	return Color(c, 1.0)
+
+
 func hair(beard: bool) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = HAIR
@@ -252,9 +262,9 @@ func hair(beard: bool) -> ShaderMaterial:
 	m.set_shader_parameter("root_tone", scan.get("tom", tone(r.skin)))
 	m.set_shader_parameter("dm", body.unit)
 	var fiber: Color = scan.get("barba", hair_tone(r.beard)) if beard else scan.get("cabelo", hair_tone(r.hair))
-	# Fio branco devolve no máximo dois terços da luz; acima disso vira gesso sob os refletores.
-	fiber = fiber * minf(1.0, 0.42/maxf(fiber.get_luminance(),0.01))
-	m.set_shader_parameter("tint", Color(fiber, 1.0))
+	m.set_shader_parameter("tint", fiber_tone(fiber))
+	var loose := not beard and int(r.hair_shape.get("bun", 0)) == HairShape.BUN_NONE
+	m.set_shader_parameter("mane", loose and float(r.hair_shape.get("back", 0.0)) >= 0.2 and not bool(r.hair_shape.get("strands", false)))
 	if not beard:
 		var flow := int(r.hair_shape.get("flow", -1))
 		m.set_shader_parameter("comb", 1.0 if flow == 0 else (-0.6 if float(r.hair_shape.get("front", 0.0)) > 0.4 else 0.15))
@@ -352,6 +362,19 @@ func fibers(head: Array, beard: bool) -> Array:
 		for i in t.size():
 			t[i] += base
 		ai.append_array(t)
+	# A silhueta da barba vista de perfil expõe o vão entre as camadas.
+	# Fitas da raiz à ponta cobrem o queixo usando só índices da malha
+	# existente. O mesmo recorte do fio serve nos dois lados da fita.
+	if beard and r.beard_length > 0.092:
+		var tip := (layers - 1) * keep.size()
+		var root := (layers / 4) * keep.size()
+		for i in range(0, tri.size(), 6):
+			var a := tri[i]
+			var b := tri[i + 1]
+			if cc[a * 4 + 1] < 6.67 and cc[a * 4] > 0.75:
+				var c := tri[i + 2]
+				ai.append_array([a + root, b + root, b + tip, a + root, b + tip, a + tip,
+						a + root, c + root, c + tip, a + root, c + tip, a + tip])
 	arr[Mesh.ARRAY_VERTEX] = av
 	arr[Mesh.ARRAY_NORMAL] = an
 	arr[Mesh.ARRAY_COLOR] = ac
@@ -480,6 +503,8 @@ func mitts(src: Array, d: HumanData) -> Array:
 	inside.resize(count)
 	var wrist_line := PackedFloat32Array()
 	wrist_line.resize(count)
+	var palm := PackedVector3Array()
+	palm.resize(count)
 	var push := PackedFloat32Array()
 	push.resize(count)
 	var shade := PackedColorArray()
@@ -495,6 +520,9 @@ func mitts(src: Array, d: HumanData) -> Array:
 		var axis := (mid - wr).normalized()
 		var fore := (wr - el).normalized()
 		var back := (mid - wr).cross(across).normalized() * (1.0 if s == 0 else -1.0)
+		# A abertura da palma e o fecho seguem a mão em vez do eixo da câmera.
+		var width := across.length()
+		var thumb := across.normalized()
 		var ends := []
 		for f in 5:
 			ends.append([j[id["%sfinger-%d-1" % [k, f + 1]]], j[id["%sfinger-%d-2" % [k, f + 1]]]])
@@ -524,6 +552,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 			wrist_line[i] = along
 			var side := (p - wr).dot(back)
 			var reach := (p - wr).dot(axis) / wr.distance_to(mid)
+			palm[i] = Vector3((p - wr).dot(thumb) / width, reach, side)
 			var pad := smoothstep(-0.02, 0.10, side) * smoothstep(0.42, 0.78, reach) * (1.0 - smoothstep(1.42, 1.62, reach))
 			var wrist := smoothstep(0.02, -0.10, along)
 			push[i] = 0.043 + 0.084 * pad + 0.05 * wrist
@@ -550,8 +579,7 @@ func mitts(src: Array, d: HumanData) -> Array:
 				v.append(v0[o] + n0[o] * push[o] * body.unit)
 				n.append(n0[o])
 				c.append(shade[o])
-				cc.append_array(c0.slice(o * 4, o * 4 + 3))
-				cc.append(wrist_line[o])
+				cc.append_array([palm[o].x, palm[o].y, palm[o].z, wrist_line[o]])
 				bs.append_array(b0.slice(o * 4, o * 4 + 4))
 				ws.append_array(w0.slice(o * 4, o * 4 + 4))
 			tri.append(map[o])
@@ -643,7 +671,7 @@ func _padding(arr: Array) -> void:
 					v.append(spot)
 					n.append(Vector3.ZERO)
 					c.append(Color(1, 0.5+z*0.5, profile.x/0.60, 1.0) if panel else Color(0.5, 0.0, float(row)/5.0, 0.5))
-					cc.append_array(PackedFloat32Array([spot.x/body.unit, spot.y/body.unit, spot.z/body.unit, 0.12]))
+					cc.append_array(PackedFloat32Array([point.z/body.unit, point.y/body.unit, point.x/body.unit, 0.12]))
 					bones.append_array(PackedInt32Array([bone, hand, 0, 0]))
 					var link := 1.0 if panel else smoothstep(-0.24,0.42,profile.x)
 					weights.append_array(PackedFloat32Array([link, 1.0-link, 0, 0]))

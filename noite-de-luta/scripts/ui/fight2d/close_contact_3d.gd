@@ -336,9 +336,12 @@ static func hand_pose(r: Rig2D, pair: Dictionary, sd: String, axis: Vector3,
 		outside: Vector3, front: Vector3, spread: float, impact: float) -> Array:
 	var m: Motion = pair.get("motion")
 	var lead := sd.begins_with(r.lead())
-	var open := maxf(spread, 0.265 if lead else 0.16)
-	var back := (outside + front*0.69).normalized()
-	var curl := 0.115
+	# Abertura curta na guarda. O gesto de aparar, a pegada e o apoio
+	# no chão continuam usando a abertura pedida pela ação.
+	var ready := .155 if lead else .092
+	var open := lerpf(ready, spread, smoothstep(.26, .86, spread))
+	var back := (outside + front * (.91 if lead else .78)).normalized()
+	var curl := .085
 	var clench := impact
 	if m != null:
 		var grasp := r.hand_near.y if sd == "na" else r.hand_far.y

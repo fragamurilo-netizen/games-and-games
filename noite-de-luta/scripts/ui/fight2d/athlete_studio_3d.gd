@@ -80,18 +80,21 @@ static func _surface_pins(b: Human3D) -> Array:
 static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 	var phase := float(r.manner.phase)
 	var lead := -1.0 if r.southpaw else 1.0
-	var support := lead * (.65 + .35 * sin(phase))
-	var stance := .225 + .046 * cos(phase * 1.37) + .05 * r.belly
-	var pelvis := Basis(Vector3.RIGHT, -.038 * support)
-	var hip := Vector3(.016, INF, .125 * support)
+	# Alguns descansam sobre a perna de trás. A perna livre avança e o
+	# ombro do lado carregado desce para equilibrar a crista do quadril.
+	var support := lead * (-1.0 if cos(phase) < -.22 else 1.0) * (.78 + .22 * sin(phase))
+	var stance := .273 + .105 * cos(phase * 1.37) + .058 * r.belly
+	var pelvis := Basis(Vector3.RIGHT, -.061 * support)
+	var hip := Vector3(.016, INF, .225 * support)
 	var feet: Array[Vector3] = []
 	var axes: Array[Vector3] = []
 	var length := r.thigh_length + r.shin_length
 	for s in 2:
 		var side := 1.0 if s == 0 else -1.0
 		var foot := Body3D.side_bone(s, Body3D.P_FOOT)
-		var heel := Vector3(-.05 - .13 * side * support, 0., side * (b.hw + stance))
-		var toe := Vector3(1.,0.,side * (.22 + .076 * cos(phase + s))).normalized()
+		var step := .22 + .09 * sin(phase * 1.89)
+		var heel := Vector3(-.045 - step * side * support, 0., side * (b.hw + stance))
+		var toe := Vector3(1.,0.,side * (.29 + .13 * cos(phase + s) - .086 * side * support)).normalized()
 		b.pose_limb(foot,heel,heel + toe * float(b.rest_len[foot]),Vector3.UP)
 		var joint: Vector3 = b.joint_pos[("l-" if s == 0 else "r-") + "ankle"]
 		var ankle := b.at(foot,joint)
@@ -101,10 +104,11 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 		feet.append(ankle)
 		axes.append(toe)
 	b.pose_block(Body3D.B_PELVIS, hip, pelvis)
-	var chest := Basis(Vector3.RIGHT, .030*support) * Basis(Vector3.BACK, -.026)
-	var neck := hip + Vector3(.033,1.,-.038*support).normalized() * r.torso_length
+	var turn := -.096 * support + .047 * sin(phase * 2.13)
+	var chest := Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, .064*support) * Basis(Vector3.BACK, -.017)
+	var neck := hip + Vector3(.011,1.,-.069*support).normalized() * r.torso_length
 	b.pose_block(Body3D.B_CHEST, neck, chest)
-	var crown := Vector3(.093, 1., -.016*support).normalized()
+	var crown := Vector3(.062 + .033 * cos(phase), 1., -.031*support).normalized()
 	var ahead := (Vector3.RIGHT - crown * crown.x).normalized()
 	var head := neck + crown * (r.neck_length + .5)
 	b.pose_block(Body3D.B_HEAD, head, Basis(ahead, crown, ahead.cross(crown)))
@@ -122,15 +126,22 @@ static func _stand(b: Human3D, r: Rig2D, locks: HumanLocks = null) -> float:
 		b.pose_limb(Body3D.side_bone(s,3),knee,feet[s],axes[s])
 		var shoulder := neck + chest * b.shoulder_offset(s,1.)
 		var ease := .5 + .5 * sin(phase + side * 1.6)
-		var clearance := clampf(.23 + .055 * r.belly + .06 * ease + .04 * (r.leg_k - 1.),.20,.36)
-		var elbow := shoulder + Vector3(-.105 - .045*ease,-1.,side*clearance).normalized() * r.upper_arm
-		var wrist := elbow + Vector3(.30 + .14*ease,-1.,side*(.019+.035*ease)).normalized() * r.forearm
-		var bend := Vector3(1.,0.,side*.20)
+		# A luva precisa passar pelo quadril, inclusive do lado em que o
+		# peso deslocou a bacia. Resolver o ângulo sem esticar os ossos.
+		var room := .096 * r.hips if r.fem else .0
+		var clearance := clampf(.186 + .088 * r.belly + .096 * ease + .09 * (r.leg_k - 1.) + room,.18,.38)
+		var elbow := shoulder + Vector3(-.065 - .103*ease,-1.,side*clearance).normalized() * r.upper_arm
+		var edge := b.hw + .42 * r.leg_k + .317 + room + .066 * r.belly + side * hip.z
+		var outward := clampf((edge - side * elbow.z) / r.forearm, .036 - .025 * ease, .33)
+		var arm := Vector3(.207 + .24 * ease, -1., 0.).normalized() * sqrt(1. - outward * outward)
+		arm.z = side * outward
+		var wrist := elbow + arm * r.forearm
+		var bend := Vector3(1.,0.,side*.15)
 		b.pose_limb(Body3D.side_bone(s,0),shoulder,elbow,bend)
 		b.pose_limb(Body3D.side_bone(s,1),elbow,wrist,bend)
-		b.pose_hand(s, Vector3(.58 + .12*ease,0.,side),0.0 if r.boxing else .13 + .13*ease)
+		b.pose_hand(s, Vector3(.35 + .52*ease,0.,side),0.0 if r.boxing else .19 + .12*ease, .064 * ease)
 	b.settle(Vector3.INF, Vector3(40.0, hip.y + r.torso_length + 0.9, 0.0))
-	b.mood(0.0, 0.0, 0.0, 0.12, 0.0, 0.0)
+	b.mood(0.0, 0.0, 0.0, .14 + .10 * sin(phase), .08 + .04 * cos(phase), .07 * maxf(cos(phase),0.0))
 	return head.y
 
 

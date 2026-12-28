@@ -39,15 +39,17 @@ static func profile(r: Rig2D) -> Dictionary:
 	var w := Vector3(dry + .54*sport + .83*long + .36*compact,
 			strong + .46*sport + .17*long + .64*compact,heavy) / total
 	var cut := clampf(.24 + .46*muscle + .24*lean + .15*float(a.get("cuts",0.)) - .07*age,0.,1.) * (1. - pad)
-	# Quem luta profissionalmente tem peito, ombro e costas desenhados mesmo com gordura por cima:
-	# `skin_cut` põe esse piso só no material. A definição medida (`cut`) continua a da ficha.
+	# A espessura da pele acompanha a definição real, até zero. O volume
+	# do peitoral e do deltoide permanece na malha sob o tecido adiposo.
+	# Massa magra por altura separa o peso da gordura do porte muscular.
+	var lean_mass := smoothstep(-.90,1.16,mass)
 	# O sinal da diferença entre lados vem da ficha. Nada do gerador
 	# aleatório da carreira é consumido durante a montagem ou a reprise.
 	var seed_id := int(f.get("texture_seed",f.get("ink_seed",0)))
 	var side := sin(float(seed_id % 4093)*1.728)
 	return {"seco":dry/total, "atletico":sport/total, "forte":strong/total,
 			"pesado":heavy/total, "longilineo":long/total, "compacto":compact/total,
-			"relief":w, "pad":pad, "cut":cut, "skin_cut":maxf(cut,.40 + .16*muscle - .13*pad), "side":side, "age":age,
+			"relief":w, "pad":pad, "cut":cut, "skin_cut":cut, "lean_mass":lean_mass, "side":side, "age":age,
 			"core":clampf((1. - smoothstep(.08,.72,pad)) * (.74 + .30*lean + .24*float(a.get("cuts",0.))),0.,1.),
 			"arms":clampf(.92 + .16*strong - .10*long + .72*(float(a.get("biceps",1.))-1.),.64,1.25),
 			"legs":clampf(.92 + .14*compact + .87*(float(a.get("quads",1.))-1.),.64,1.24),
@@ -67,8 +69,8 @@ static func targets(r: Rig2D, values: PackedFloat32Array) -> void:
 	var dry: float = b.seco
 	var a: Dictionary = r.face.anatomy
 	var bones := float(a.get("shoulders",1.)) - 1.
-	var wide := .021*compact + .034*strong - .033*elongated
-	var mid: float = .055*compact - .032*dry - .036*elongated + .013*b.age
+	var wide := .015*compact + .029*strong - .041*elongated
+	var mid: float = .047*compact - .024*dry - .034*elongated + .016*b.age
 	var socket := values[0]
 	var chest := values[1]
 	var waist := values[2]
@@ -80,50 +82,47 @@ static func targets(r: Rig2D, values: PackedFloat32Array) -> void:
 	# A largura é raio em unidades de cabeça. Ombro mede a articulação,
 	# sem o raio do braço. A cintura inclui os oblíquos e os flancos.
 	if r.fem:
-		socket = clampf(.46*socket + .54*(.671+.34*bones+wide),.618,.792)
+		socket = clampf(.46*socket + .54*(.641+.30*bones+wide),.618,.792)
 		chest = clampf(.58*chest + .42*(.671+wide+.040*soft),.584,.808)
-		hips = clampf(.48*hips + .52*(.769+.025*compact+.050*soft-.034*elongated),.661,.879)
-		waist = clampf(.45*waist + .55*(.567+mid+.145*soft),.515,.818)
+		hips = clampf(.48*hips + .52*(.752+.032*compact+.065*soft-.048*elongated),.661,.879)
+		waist = clampf(.45*waist + .55*(.579+mid+.150*soft),.515,.818)
 		waist = maxf(waist,hips*(.735+.082*soft))
-		arm *= .914 + .057*strong - .045*elongated + .028*compact
-		thigh *= .98 + .044*compact - .038*elongated
+		arm *= .907 + .048*strong - .025*elongated + .013*compact
+		thigh *= .954 + .029*compact - .014*elongated
 		neck *= .972 + .045*strong
 	else:
-		socket = clampf(.52*socket + .48*(.725+.33*bones+wide),.675,.886)
-		chest = clampf(.66*chest + .34*(.747+wide+.079*soft),.614,.954)
+		socket = clampf(.52*socket + .48*(.697+.34*bones+wide),.675,.886)
+		chest = clampf(.51*chest + .49*(.778+wide+.075*soft+.048*b.lean_mass),.614,.954)
 		hips = clampf(.71*hips + .29*(.694+.049*compact+.115*soft),.606,.92)
-		waist = clampf(.51*waist + .49*(.643+mid+.205*soft),.545,1.01)
-		waist = maxf(waist,chest*(.787+.16*soft+.032*compact))
-		arm *= 1. + .061*strong + .025*compact - .051*elongated - .026*soft
-		thigh *= 1. + .04*strong + .046*compact - .042*elongated
-		neck *= 1. + .052*compact - .035*elongated
-		# Lutador de elite na transmissão: trapézio, ombro e braço pesam mais que a cintura.
-		socket *= 1.022
-		chest *= 1.028
-		arm *= 1.085
-		neck *= 1.105
-		waist *= .985
-	calf *= 1. + .03*compact - .047*elongated
+		waist = clampf(.51*waist + .49*(.636+mid+.232*soft),.545,1.01)
+		waist = maxf(waist,chest*(.779+.19*soft+.026*compact))
+		# A composição já inclui a massa magra. Reaplicá-la inteira a
+		# braços e coxas faz o peso pesado ganhar o mesmo volume distal
+		# de um atleta com o mesmo peso e pouca gordura.
+		arm *= .973 + .036*strong + .018*compact - .034*elongated - .073*soft
+		thigh *= .956 + .037*strong + .025*compact - .012*elongated - .031*soft
+		neck *= .994 + .038*compact - .032*elongated
+	calf *= .992 + .023*compact - .030*elongated
 	# A largura da ficha é um raio médio. Pequenas diferenças ao quadrado
 	# representam muito volume, sobretudo nas duas coxas. Moderar os extremos
 	# progressivamente, sem igualar o atleta forte e o longilíneo.
 	var fore := values[8] * arm / maxf(.01,values[4])
 	var frame := clampf(float(r.face.get("build",.5)),0.,1.)
-	var load := .020 * compact + .012 * strong + .015 * soft - .012 * elongated
-	var upper_ref := (.177 if r.fem else .201) + .028 * frame + load
-	var thigh_ref := (.355 if r.fem else .342) + .044 * frame + load
+	var load := .014 * compact + .013 * strong + .009 * soft - .010 * elongated
+	var upper_ref := (.176 if r.fem else .191) + .025 * frame + load + .014*strong
+	var thigh_ref := (.349 if r.fem else .338) + .038 * frame + load
 	var calf_ref := (.203 if r.fem else .211) + .022 * frame + .46 * load
-	var fore_ref := (.147 if r.fem else .161) + .017 * frame + .45 * load
-	arm = _taper(arm,upper_ref,.55)
-	thigh = _taper(thigh,thigh_ref,.60 if r.fem else .51)
+	var fore_ref := (.151 if r.fem else .166) + .020 * frame + .48 * load + .005*strong
+	arm = _taper(arm,upper_ref,.62)
+	thigh = _taper(thigh,thigh_ref,.61 if r.fem else .59)
 	calf = _taper(calf,calf_ref,.74 if r.fem else .62)
-	fore = minf(_taper(fore,fore_ref,.49),arm*.89)
+	fore = minf(_taper(fore,fore_ref,.53),arm*.89)
 	# Compensar parte da seção no tronco e deixar o ajuste de massa
 	# distribuir o restante em profundidade, sem engrossar as articulações.
 	var recovery := maxf(0.,values[5]-thigh) + .54*maxf(0.,values[4]-arm)
-	chest += minf(.040, .51*recovery)
-	waist += minf(.030, .32*recovery)
-	hips += minf(.022, .23*recovery)
+	chest += minf(.049, .57*recovery)
+	waist += minf(.032, .29*recovery)
+	hips += minf(.018, .16*recovery)
 	var desired := [socket,chest,waist,hips,arm,thigh,calf,neck,fore]
 	var axes := ["shoulders","ribs","waist","hips","upper","lower","calves","neck_width","forearms"]
 	for i in axes.size():

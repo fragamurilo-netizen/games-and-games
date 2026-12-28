@@ -81,7 +81,12 @@ static func lunge(r: Rig2D, pair: Dictionary, shoulder: Vector3) -> Vector3:
 	reach *= 0.80 if m.hook or m.rising else 0.965
 	var line := target - shoulder
 	var flat := sqrt(maxf(0.0, reach * reach - line.y * line.y))
-	var lack := clampf(absf(line.x) - sqrt(maxf(0.0, flat * flat - line.z * line.z)), 0.0, 1.15 * u)
+	# Na curta distância o direto pode sair com o cotovelo quase
+	# fechado. Frear a passada antes do contato preserva espaço para
+	# projetar o antebraço. As solas continuam nos apoios da gravação.
+	var straight := m.landed and not m.blocked and m.technique in ["jab", "direto"]
+	var brake := .42 * u if straight else .0
+	var lack := clampf(absf(line.x) - sqrt(maxf(0.0, flat * flat - line.z * line.z)), -brake, 1.15 * u)
 	return Vector3(signf(line.x) * lack * m.travel, 0.0, 0.0)
 
 
@@ -174,6 +179,12 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 	elif m.hammer:
 		intent = flank*0.63 + Vector3.UP*0.832
 	var rotate := 0.86 if m.hook or m.hammer else 0.45
+	if m.technique in ["jab", "direto"]:
+		# A pronação eleva a ponta do cotovelo no fim do direto.
+		# A mão chega pela frente, sem subir da cintura como no upper.
+		var turn := smoothstep(.37, .95, m.travel)
+		intent = intent.lerp(flank * .91 + Vector3.DOWN * .41, turn)
+		rotate = lerpf(rotate, .79, turn)
 	pole = pole.lerp(intent,rotate*force)
 	# A escápula permite uma pequena protração. Além desse limite,
 	# o alcance real do braço prevalece, inclusive em guarda oposta.

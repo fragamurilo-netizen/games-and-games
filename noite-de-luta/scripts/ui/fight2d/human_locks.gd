@@ -100,7 +100,7 @@ func _piece(r: Rig2D, parent: Node3D, rigid: bool) -> MeshInstance3D:
 	if int(_hs.get("dz", 0)) > 0:
 		mat.set_shader_parameter("tips", Color(_hs.get("dc", r.hair), 0.95))
 	mat.set_shader_parameter("curly", float(bool(r.hair_shape.get("curly", false))))
-	mat.set_shader_parameter("tint", HumanDress.hair_tone(r.hair))
+	mat.set_shader_parameter("tint", HumanDress.fiber_tone(HumanDress.hair_tone(r.hair)))
 	mat.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -145,43 +145,62 @@ func _mane(hs: Dictionary, rng: RandomNumberGenerator) -> void:
 	var length := clampf(float(hs.get("back", 0.2)), 0.2, 1.0)
 	var width := clampf(float(hs.get("side", 0.08)), 0.02, 0.21)
 	var curls := bool(hs.get("curly", false))
-	var rows := 8 if _compact else 12
+	var rows := (12 if curls else 10) if _compact else (17 if curls else 14)
 	var phase := rng.randf_range(-PI, PI)
 	for layer in 3:
 		var n := int([14, 11, 8][layer] if _compact else [21, 19, 16][layer])
 		for i in n:
 			var u := (float(i) + rng.randf_range(-0.23, 0.23)) * 2.0 / (n - 1) - 1.0
 			var edge := smoothstep(0.54, 1.0, absf(u))
-			var angle := u * (1.33 + width * 1.14) + 0.049 * sin(phase + u * 4.0)
+			var angle := u * (1.45 + width * 0.94) + 0.048 * sin(phase + u * 4.0)
 			var out := Vector3(-cos(angle), 0.0, sin(angle))
 			var across := Vector3(sin(angle), 0.0, cos(angle))
 			var wave := phase + u * 8.0 + rng.randf_range(-0.62, 0.62)
-			var top := 0.363 + 0.028 * layer + rng.randf_range(-0.018, 0.022)
-			var low := (0.162 + length * 0.591) * rng.randf_range(0.89, 1.09)
-			low *= 1.0 - edge * (0.205 + 0.127 * cos(wave)) - 0.055 * layer
+			var top := 0.442 + 0.017 * layer + rng.randf_range(-0.016, 0.009)
+			var low := (0.184 + length * 0.784) * rng.randf_range(0.88, 1.13)
+			low *= 1.0 - edge * (0.142 + 0.184 * cos(wave)) - 0.055 * layer
 			var spread := rng.randf_range(-0.043, 0.043) + 0.041 * sin(phase + u * 6.0)
 			var path := []
 			for j in rows:
 				var v := float(j) / (rows - 1)
-				var y := lerpf(top, -low, v)
+				# A raiz sai tangente ao crânio. Mais amostras na curva
+				# da coroa evitam uma linha reta entre a raiz e a orelha.
+				var y := lerpf(top, -low, v * (0.43 + v * 0.57))
 				# A mecha emerge perto da coroa, desce atrás da orelha
 				# e volta para o pescoço, sem duas abas retas de cada lado.
 				var drop := smoothstep(0.11, -0.46, y)
 				var crown := sqrt(maxf(0.06, 1.0 - pow(maxf(0.0, y) / 0.49, 2.0)))
-				var d := 0.427 + width * 0.125 + layer * 0.021 - 0.127 * u * u
-				var turn := smoothstep(0.54, 1.0, v)
-				d = d * crown - (0.065 + edge * 0.022) * turn
-				d -= 0.043 * edge * smoothstep(0.155, 0.36, y)
+				var d := 0.429 + width * 0.148 + layer * 0.023 - 0.104 * u * u
+				var turn := smoothstep(0.57, 1.0, v)
+				d = d * crown - (0.036 + edge * 0.011) * turn
+				d += 0.016 * smoothstep(0.165, 0.38, y)
 				d += 0.051 * (1.0 - edge) * smoothstep(0.38, 0.205, y) * (1.0 - drop)
-				var swing := wave + v * (15.3 if curls else 7.25)
-				var ripple := (0.031 if curls else 0.017) * sin(swing)
-				var arc := spread * drop + 0.022 * cos(swing) + edge * u * (0.065 - 0.095 * drop)
-				var center := Vector3(-0.018 - 0.044 * drop, y, 0.0)
+				var swing := wave + v * (13.8 if curls else 7.25)
+				var ripple := (0.046 if curls else 0.023) * sin(swing)
+				var arc := spread * drop + 0.024 * cos(swing) + edge * u * (0.08 - 0.069 * drop) * crown
+				# De frente os fios passam ao lado das maçãs. À medida
+				# que descem, uma parte cai perto da clavícula.
+				var sweep := 0.092 * edge - 0.036 + 0.053 * smoothstep(0.29, 0.46, y)
+				var fall := -0.103 + edge * (0.12 + 0.144 * cos(wave))
+				var center := Vector3(lerpf(sweep, fall, drop), y, 0.0)
 				var point := center + out * (d + ripple * (0.33 + 0.67 * v)) + across * arc
-				point.z *= 0.87 + 0.035 * drop
+				# A implantação lateral começa sob o cabelo da testa.
+				# Afastar só depois da curva evita pontas soltas na raiz.
+				var scalp := edge * smoothstep(0.235, 0.475, y)
+				point.x = lerpf(point.x, 0.051, scalp * 0.61)
+				point.y -= 0.041 * scalp
+				point.z *= 0.89 + 0.082 * drop - 0.091 * scalp
 				path.append(point)
 			var half := lerpf(0.071, 0.032, layer * 0.5) * (1.38 if _compact else 1.0)
-			_ribbon(path, across, out, half * rng.randf_range(0.83, 1.10), rng.randf(), 0.51 + 0.22 * layer)
+			var strand_seed := rng.randf()
+			_ribbon(path, across, out, half * rng.randf_range(0.83, 1.10), strand_seed, 0.44 + 0.225 * layer)
+			# Mechas externas finas quebram a borda contínua de perfil.
+			if layer == 2 and (not _compact or i % 2 == 0):
+				for j in rows:
+					var v := float(j) / (rows - 1)
+					path[j] += out * sin(PI*v) * (0.009 + strand_seed * 0.022)
+					path[j] += across * (0.041 * sin(5.2 * v + wave) + 0.007)
+				_ribbon(path, across, out, 0.006 + 0.005 * strand_seed, strand_seed + 0.7, 0.93)
 
 
 func _dreads(hs: Dictionary, rng: RandomNumberGenerator, cut: String) -> void:
@@ -315,7 +334,7 @@ func _ribbon(path: Array, across: Vector3, out: Vector3, half: float, seed_: flo
 	var base := _pts.size()
 	for i in path.size():
 		var v := float(i) / (path.size() - 1)
-		var w := half * (0.72 + 0.28 * sin(v * PI)) * (1.0 - 0.86 * smoothstep(0.61, 1.0, v))
+		var w := half * (0.71 + 0.29 * sin(v * PI)) * (1.0 - 0.96 * smoothstep(0.59, 1.0, v))
 		var along: Vector3 = (path[mini(path.size() - 1, i + 1)] - path[maxi(0, i - 1)]).normalized()
 		# Acompanhar a curva também na dobra do rabo perto do elástico.
 		var axis := across - along * along.dot(across)

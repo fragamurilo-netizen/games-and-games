@@ -1030,6 +1030,11 @@ static func arm(r: Rig2D, cap: Dictionary, lead: bool, shoulder: Vector3, u: flo
 	var own := hands.x if lead else hands.y
 	var free := 1.0 - maxf(own, 0.6 * (hands.y if lead else hands.x))
 	var off: Vector3 = style.lead if lead else style.rear
+	# As gravações trazem a mão de trás baixa quando o parceiro é
+	# menor. Aproximar a luva da bochecha conforme o próprio ombro.
+	# A saída do golpe zera "free", preservando o alcance registrado.
+	var lift := clampf((shoulder.y - wr.y) / u + (.09 if lead else .24), .0, .39)
+	off.y += lift * (.53 if lead else .86) * (1. - .48 * r.winded)
 	off.y += deg_to_rad(float(r.manner.hands)) * 0.85 - 0.42 * r.winded * (0.6 if lead else 1.0) - 0.18 * r.guard_load
 	off.z *= -1.0 if lead else 1.0
 	if off.length_squared() * free > 0.0001:

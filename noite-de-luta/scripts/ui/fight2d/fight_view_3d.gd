@@ -37,6 +37,7 @@ var _house: VenueDesign
 var _bowl: ArenaBowl
 var _bowl_mats: Array[ShaderMaterial] = []
 var _fans := ShaderMaterial.new()
+var _wire_mat: ShaderMaterial
 var _aisle: WalkSet3D
 var _shell: Array[ShaderMaterial] = []
 var _env: Environment
@@ -45,10 +46,10 @@ var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a jaula acesa pela treliça e a plateia na penumbra, como na transmissão. O refletor
 ## principal modela o corpo; os de preenchimento só abrem o rosto de quem olha para longe dele.
-const FILL := 0.17
-const KEY := 1.52
-const RIM := 1.75
-const AMBIENT := 0.25
+const FILL := 0.37
+const KEY := 1.26
+const RIM := 1.34
+const AMBIENT := 0.335
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
 const HOUSE := 0.42
 var _dimmed := -1
@@ -473,7 +474,7 @@ func _build_world() -> void:
 	_oct = _bowl.apothem / cos(PI / 8.0)
 	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
 	env.ambient_light_energy = AMBIENT
-	env.adjustment_contrast = 1.05
+	env.adjustment_contrast = 1.018
 	env.adjustment_saturation = 1.0
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
 		# A névoa se concentra na arquibancada. Na distância da lona e
@@ -494,7 +495,7 @@ func _build_world() -> void:
 	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz frio vem da galeria
 	# oposta e recorta ombro, cabeça e suor contra o fundo escuro.
 	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-34, 163, 0)
+	rim.rotation_degrees = Vector3(-32, -166, 0)
 	rim.light_energy = RIM
 	rim.light_color = Color("#DDE9FF")
 	rim.light_cull_mask = 2
@@ -504,19 +505,20 @@ func _build_world() -> void:
 	# A treliça cerca o octógono inteiro: sem esta luz o rosto de quem olha para longe do refletor
 	# principal ficaria apagado, o que não acontece na transmissão.
 	# Uma de cada lado, para que os dois rostos apareçam quando um encara o outro.
-	for yaw: float in [-58.0, 58.0]:
+	for yaw: float in [-72.0, 72.0]:
 		var fill := DirectionalLight3D.new()
-		fill.rotation_degrees = Vector3(-15, yaw, 0)
+		fill.rotation_degrees = Vector3(-7, yaw, 0)
 		fill.light_energy = FILL
-		fill.light_color = Color("#E7EEFF")
+		fill.light_color = Color("#EFF3FF")
+		fill.light_specular = 0.38
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
 		_fill.append(fill)
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-62, 34, 0)
+	sun.rotation_degrees = Vector3(-48, 32, 0)
 	sun.light_energy = KEY
-	sun.light_color = Color("#FFF5EB")
+	sun.light_color = Color("#FFF6EF")
 	sun.light_angular_distance = 2.6
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
 	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
@@ -529,7 +531,7 @@ func _build_world() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = _quality.level == FightQuality.ULTRA
 	sun.directional_shadow_max_distance = 46.0
-	sun.shadow_opacity = 0.47 if _quality.level >= FightQuality.HIGH and not _quality.mobile else 0.58
+	sun.shadow_opacity = 0.52 if _quality.level >= FightQuality.HIGH else 0.46
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
@@ -755,18 +757,14 @@ func _cover(dye: Color, bands: float, rail := false) -> ShaderMaterial:
 	return mat
 
 
-func _wire(link: Texture2D, side: float) -> StandardMaterial3D:
-	var fm := StandardMaterial3D.new()
-	fm.albedo_texture = link
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.cull_mode = BaseMaterial3D.CULL_DISABLED
+func _wire(link: Texture2D, side: float) -> ShaderMaterial:
+	_wire_mat = ShaderMaterial.new()
+	_wire_mat.shader = preload("res://scripts/ui/fight2d/cage_focus.gdshader")
+	_wire_mat.set_shader_parameter("chain",link)
 	# Um número inteiro de losangos por painel mantém os nós alinhados nos cantos.
-	fm.uv1_scale = Vector3(maxf(1.0,roundf(side/.55)), 14.0, 1.0)
-	fm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if _quality.level >= FightQuality.HIGH:
-		fm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	return fm
+	_wire_mat.set_shader_parameter("repeats",Vector2(maxf(1.0,roundf(side/.55)),14.0))
+	_wire_mat.set_shader_parameter("cinema",AppSettings.cinema)
+	return _wire_mat
 
 
 ## Elo de aço revestido. O brilho estreito interrompe-se onde o segundo
@@ -792,8 +790,8 @@ static func _chain_texture() -> ImageTexture:
 			var edge := 1.0 - smoothstep(.0,.025,absf(at+.022))
 			var bounce := .77+.23*sin(v*TAU*2.0)
 			var light := edge*bounce*(1.0 if front else smoothstep(.05,.11,absf(over)))
-			var ink := Color("#080A0D").lerp(Color("#717986"),light)
-			img.set_pixel(x,y,Color(ink,.88*alpha))
+			var ink := Color("#0A0C12").lerp(Color("#4A5363"),light)
+			img.set_pixel(x,y,Color(ink,.77*alpha))
 	img.generate_mipmaps()
 	_chain_map = ImageTexture.create_from_image(img)
 	return _chain_map
@@ -1118,7 +1116,10 @@ func _occluder(p: Vector3, radius: float) -> Vector4:
 
 
 func _contact_light(paired: bool) -> void:
-	if _quality.mobile or _quality.level < FightQuality.HIGH:
+	if _wire_mat != null and AppSettings.cinema and paired:
+		var center: Vector3 = _figs[0].frame_hip.lerp(_figs[1].frame_hip, .5)
+		_wire_mat.set_shader_parameter("focus",center)
+	if _quality.level < FightQuality.HIGH:
 		return
 	var shapes := PackedVector4Array()
 	if paired:
@@ -1129,6 +1130,7 @@ func _contact_light(paired: bool) -> void:
 		mat.set_shader_parameter("contact_light", shapes.size() == 16)
 		if shapes.size() == 16:
 			mat.set_shader_parameter("blockers", shapes)
+			mat.set_shader_parameter("hands_only", _quality.mobile)
 
 
 func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> void:
@@ -1660,7 +1662,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.frame_hip = hip
 	if not swung.is_empty() and loose.is_empty():
 		f.root.transform = swung.root
-	if not is_ref and _quality != null and not _quality.mobile and _quality.level >= FightQuality.HIGH:
+	if not is_ref and _quality != null and _quality.level >= FightQuality.HIGH:
 		f.occluders = _blockers(f.root.transform, loose.get("points", spots), Uh)
 	if f.has("pool"):
 		var pool: CanvasShadows = f.pool
@@ -1719,7 +1721,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		# Queixo guardado e olhos no adversário por baixo da sobrancelha.
 		var sight: Vector3 = ((pair.head as Vector3) - head) * Vector3(1, 0, 1)
 		if sight.length_squared() > 0.01:
-			var tuck := clampf(-float((cap.pose as PackedVector3Array)[Capture.HEAD_F].y), 0.02, 0.42) * 0.7 + 0.17
+			var tuck := clampf(-float((cap.pose as PackedVector3Array)[Capture.HEAD_F].y), 0.02, 0.42) * 0.56 + 0.118
 			var gaze := sight.normalized()
 			gaze = (Basis(Vector3.UP, snap.x) * gaze - Vector3.UP * tuck).normalized()
 			var level := Capture.frame(gaze, hu.lerp(Vector3.UP, 0.35))

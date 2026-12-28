@@ -33,13 +33,13 @@ void vertex() {
 	if (fract(INSTANCE_CUSTOM.y * 13.7) > .5) VERTEX.x *= -1.;
 	vec3 seat = MODEL_MATRIX[3].xyz;
 	float distance_to_cage = length(seat.xz);
-	float tele = smoothstep(2.30,3.95, PROJECTION_MATRIX[1][1]) * (1. - turn);
+	float tele = smoothstep(2.30,5.50, PROJECTION_MATRIX[1][1]) * (1. - turn);
 	float pool = .5 + .5 * sin(seat.x * .17 + seat.z * .09);
 	float fall = smoothstep(30., 52., distance_to_cage);
 	vec3 cloth = mix(vec3(.68,.84,1.), vec3(1.,.89,.83), INSTANCE_CUSTOM.y);
 	tint = COLOR.rgb * cloth * house * (1.02 + .17 * pool - .20 * fall - .20 * tele);
 	ambient = mix(vec3(.013,.021,.041), vec3(.027,.046,.083), fall) * house;
-	blur = 1. + (.36 + .59 * tele) * smoothstep(30.,60.,distance(seat, CAMERA_POSITION_WORLD));
+	blur = 1. + (.43 + 1.65 * tele) * smoothstep(22.,57.,distance(seat, CAMERA_POSITION_WORLD));
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;
 	if (gap > 0. && seat.x < -17. && abs(seat.z) < gap) VERTEX = vec3(0., -400., 0.);

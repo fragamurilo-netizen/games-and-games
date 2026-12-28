@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 229 de 27/12/2026 — CagePulse MMA 4.3.0 (versionCode 262) — Corpo, rosto e guarda
+
+[Comparação com a 4.2.0, medições e comandos](ATLETAS_4_3_0.md). Base `0586ec02`. Em **Noite de lutas → 3D → Demonstração · Lessa × Brook** a semente continua 412.
+
+- **Corpo.** `athlete_build.gd` e `human_shape.gd` redistribuem volume entre membros e tronco conforme o porte e o perfil. Foram retirados o aumento fixo de braços e trapézio e a definição mínima. Ajustes explícitos da ficha têm precedência. A variação da pele sobre a roupa tem limites na cintura e no top.
+- **Retratos.** `assets/portrait/studio/revelacao.gdshaderinc` participa da iluminação da face e do busto. O cache passa a 107. Mantidos os dados de rosto, as tatuagens, o formato da carreira e o histórico da 4.2.0.
+- **Luta.** O atleta distribui o peso no estúdio. Na arena, a guarda fecha mais perto do rosto e a passada freia nos socos curtos. Luz de contato nos níveis altos com oito volumes no perfil móvel e 16 no PC. O foco da grade segue a dupla. Revistos tecido, luvas, olhos, cabelo e barba.
+- **Verificação.** A sonda de anatomia mediu 32 atletas. A de proporções fez 204 verificações em 12 fichas. A carreira da 4.1.1 avançou quatro semanas. A impressão do mundo ficou em `b48e8742b4a324af`. Falta medir em Android físico e conferir o executável no Windows.
+
 ## Rodada 228 de 27/12/2026 — CagePulse MMA 4.2.0 (versionCode 261) — Da proposta à reprise
 
 [Guia de simulação, demonstração, comandos e limites](SIMULACAO_4_2_0.md). Base 4.1.1 com o trabalho das versões 4.0.11 e 4.1.0. Abra **Noite de lutas → Demonstração · Lessa × Brook** para repetir a semente 412.

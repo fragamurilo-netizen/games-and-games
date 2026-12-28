@@ -532,7 +532,11 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	# da malha. A íris acompanha o olhar em direção ao outro canto do cartaz.
 	if not roster and scan.is_empty():
 		var side := clampi(int(spec.get("press_side", 0)), -1, 1)
-		var gaze := -0.023 * float(params.pose.x)
+		# A câmera de ficha continua frontal. O atleta gira levemente a
+		# cabeça, em torno do queixo, mantendo os olhos na lente.
+		if side == 0:
+			params.pose *= Vector2(1.60, 1.80)
+		var gaze := -0.026 * float(params.pose.x)
 		if side != 0:
 			params.pose = Vector2(0.143 * side + params.pose.x * 0.34, params.pose.y * 0.75)
 			params.key_light.x += side * 0.16
