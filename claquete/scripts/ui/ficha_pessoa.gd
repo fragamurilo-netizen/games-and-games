@@ -115,7 +115,7 @@ static func _filmografia(t: Tela, id: String) -> Control:
 	var ordem: String = t.est.get("ordem_c", "ano")
 	match ordem:
 		"nota": todos.sort_custom(func(a, b): return a.nota > b.nota)
-		"bil": todos.sort_custom(func(a, b): return a.bil / Banco.indice(a.ano) > b.bil / Banco.indice(b.ano))
+		"bil": todos.sort_custom(func(a, b): return Banco.corrige(a.bil, a.ano) > Banco.corrige(b.bil, b.ano))
 	var g := Ui.fluxo([], 10)
 	g.add_theme_constant_override("v_separation", 12)
 	for x in todos.slice(0, int(t.est.get("n_c", 36))):
@@ -151,7 +151,7 @@ static func _numeros(t: Tela, id: String) -> Control:
 	var notas := v.filter(func(x): return x.nota > 0)
 	var com := v.filter(func(x): return x.bil > 0.0)
 	var soma := 0.0
-	for x in com: soma += x.bil / Banco.indice(x.ano)
+	for x in com: soma += Banco.corrige(x.bil, x.ano)
 	var med := 0.0
 	for x in notas: med += x.nota
 	med /= maxf(1, notas.size())
@@ -160,9 +160,9 @@ static func _numeros(t: Tela, id: String) -> Control:
 	for x in notas: pts.append([x.ano, x.nota, x.titulo, x.id])
 	var c := Ui.coluna([topo_], 18)
 	c.add_child(Tela.secao("Nota de cada filme", Grafico.pontos([{"nome": "Filmes", "v": pts, "cor": Grafico.SERIE[0]}], {"nome_x": "Ano", "nome_y": "Nota da crítica", "fmt": func(y): return str(int(y)), "fmt_x": func(x): return str(int(x)), "acao": func(d): t.jogo.abrir_obra(d)})))
-	com.sort_custom(func(a, b): return a.bil / Banco.indice(a.ano) > b.bil / Banco.indice(b.ano))
+	com.sort_custom(func(a, b): return Banco.corrige(a.bil, a.ano) > Banco.corrige(b.bil, b.ano))
 	var ba := []
-	for x in com.slice(0, 10): ba.append(["%s (%d)" % [x.titulo, x.ano], x.bil / Banco.indice(x.ano) * m.indice(), Grafico.SERIE[2], t.jogo.abrir_obra.bind(x.id)])
+	for x in com.slice(0, 10): ba.append(["%s (%d)" % [x.titulo, x.ano], Banco.corrige(x.bil, x.ano) * m.indice(), Grafico.SERIE[2], t.jogo.abrir_obra.bind(x.id)])
 	if ba: c.add_child(Tela.secao("Maiores bilheterias, em dinheiro de hoje", Grafico.barras(ba, {"nome": 230, "num": 92, "fmt": func(y): return m.dinheiro(y)})))
 	var i := Banco.linha(id)
 	if i >= 0:

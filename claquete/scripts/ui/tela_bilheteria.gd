@@ -368,11 +368,11 @@ func _recordes() -> Control:
 	for d in range(1920, m.ano() + 1, 10): decs.append([d, "Anos %d" % (d % 100 if d < 2000 else d)])
 	var itens := Ui.coluna([], 2)
 	var topo_ := 0.0001
-	for o in v: topo_ = maxf(topo_, o.bil / (Banco.indice(o.ano) if corr else 1.0))
+	for o in v: topo_ = maxf(topo_, (Banco.corrige(o.bil, o.ano) if corr else o.bil))
 	for i in v.size():
 		var o: Dictionary = v[i]
-		var val: float = o.bil / Banco.indice(o.ano) * m.indice() if corr else o.bil
-		var k: float = (o.bil / (Banco.indice(o.ano) if corr else 1.0)) / topo_
+		var val: float = Banco.corrige(o.bil, o.ano) * m.indice() if corr else o.bil
+		var k: float = ((Banco.corrige(o.bil, o.ano) if corr else o.bil)) / topo_
 		var barra := ColorRect.new()
 		barra.color = Ui.AMARELO if o.meu else Pecas.cor_genero(o.genero)
 		barra.custom_minimum_size = Vector2(maxf(3, 420.0 * k), 9)

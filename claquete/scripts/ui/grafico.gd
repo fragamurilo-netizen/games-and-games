@@ -49,6 +49,12 @@ static func pontos(series_: Array, op_ := {}) -> Control:
 	return Ui.coluna([legenda(g.series), g], 4) if series_.size() > 1 else g
 
 
+## Mapa de calor: v = [[valor por coluna] por linha]; op: linhas, colunas (nomes), fmt, nome (px do nome da linha), acao([linha, coluna]).
+static func calor(v: Array, op_ := {}) -> Grafico:
+	op_.alt = op_.get("alt", 26.0 * v.size() + 26.0)
+	return _novo("calor", [{"nome": "", "v": v}], op_)
+
+
 ## eixos: nomes; cada série traz v de 0 a 100 na mesma ordem.
 static func radar(eixos: Array, series_: Array, op_ := {}) -> Grafico:
 	op_.eixos = eixos
@@ -110,6 +116,7 @@ func _dentro() -> bool:
 func _letra(p: Vector2, t: String, cor: Color, tam := 13, onde := 0.0, fonte: Font = null) -> void:
 	var f: Font = fonte if fonte else Ui.texto
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	p.x = clampf(p.x - w * onde, 0.0, maxf(0.0, size.x - w)) + w * onde
 	draw_string(f, p - Vector2(w * onde, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
 
 
@@ -133,6 +140,7 @@ func _draw() -> void:
 	match tipo:
 		"radar": _radar()
 		"colunas": _colunas()
+		"calor": _calor()
 		_: _plano()
 
 
@@ -246,7 +254,40 @@ func _perto_i() -> Variant:
 	return r
 
 
+func _calor() -> void:
+	var v: Array = series[0].v
+	if v.is_empty(): return
+	var esq: float = op.get("nome", 110.0)
+	var nc: int = v[0].size()
+	_a = Rect2(esq, 0, size.x - esq, size.y - 24)
+	var cel := Vector2(_a.size.x / nc, _a.size.y / v.size())
+	var topo := 0.0001
+	for l in v: topo = maxf(topo, l.max())
+	var alvo := _celula()
+	for i in v.size():
+		_letra(Vector2(esq - 10, (i + 0.5) * cel.y + 5), op.linhas[i], Ui.TINTA, 14, 1.0)
+		for k in nc:
+			var q := clampf(v[i][k] / topo, 0.0, 1.0) * 3.999
+			var cor: Color = RAMPA[int(q)].lerp(RAMPA[int(q) + 1], q - int(q))
+			if q < 0.4: cor = Color("1a2230").lerp(cor, q / 0.4)
+			var r := Rect2(_a.position + Vector2(k, i) * cel + Vector2(1, 1), cel - Vector2(2, 2))
+			draw_rect(r, cor)
+			if cel.x > 44.0 and v[i][k] > 0.0: _letra(r.get_center() + Vector2(0, 5), _fy.call(v[i][k]), Color("10151d") if q > 1.55 else Ui.TINTA, 13, 0.5)
+			if alvo == Vector2i(k, i): draw_rect(r, Ui.AMARELO, false, 2.0)
+	for k in nc: _letra(Vector2(_a.position.x + (k + 0.5) * cel.x, size.y - 5), op.colunas[k], Ui.CINZA, 13, 0.5)
+	if alvo.x >= 0: _dica(get_local_mouse_position(), [[op.linhas[alvo.y] + ", " + op.colunas[alvo.x]], [_fy.call(v[alvo.y][alvo.x])]])
+
+
+func _celula() -> Vector2i:
+	var p := get_local_mouse_position() - _a.position
+	if not _dentro() or p.x < 0.0 or p.y < 0.0 or p.y >= _a.size.y or p.x >= _a.size.x: return Vector2i(-1, -1)
+	return Vector2i(int(p.x / _a.size.x * series[0].v[0].size()), int(p.y / _a.size.y * series[0].v.size()))
+
+
 func _perto() -> Variant:
+	if tipo == "calor":
+		var c := _celula()
+		return [c.y, c.x] if c.x >= 0 else null
 	if tipo != "pontos": return null
 	var r: Variant = _perto_i()
 	if r == null: return null

@@ -228,7 +228,7 @@ func _manchete(d: Dictionary) -> Control:
 func _nota_papel(d: Dictionary, w: float, com_foto: bool) -> Control:
 	var c := Ui.coluna([], 5)
 	c.add_child(_txt(String(d.chapeu).to_upper(), 12, APAGADA if modo == "papel" else Color("c8232c"), "forte"))
-	c.add_child(_txt(d.titulo, 23, TINTA, "AbrilFatface" if modo == "papel" else "PlayfairDisplay"))
+	c.add_child(_txt(d.titulo, 23, TINTA, "AbrilFatface" if modo == "papel" else "DMSerifDisplay"))
 	var ft: Control = _foto(d.arte, w, 184.0) if com_foto else null
 	if ft and d.arte[0] in ["cartaz", "retrato", "trofeu"]:
 		var t := Ui.coluna([], 5)

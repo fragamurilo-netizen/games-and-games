@@ -51,10 +51,10 @@ func _toca(m: Mundo, semanas: int) -> void:
 		if not m.avancar(): break
 
 
-## --so=dados|regras|talentos|bastidores|series|viagens|jornal|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
+## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "partidas"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "partidas"]: if so in ["", p]: call("_" + p)
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
 
@@ -275,6 +275,39 @@ func _jornal() -> void:
 		v = f.hype
 		ok(Jornal.publicar(m, f, "bastidor") != "" and f.hype > v, "%d: publicação rende assunto" % ano)
 		for a in Jornal.anuncios(ano, 3, 3): ok(Motivos.NOMES.has(a.ic) or MotivosMais.NOMES.has(a.ic), "anúncio com desenho: %s" % a.nome)
+
+
+## Rankings, história por década e caminhos entre pessoas, conferidos contra a base.
+func _estatisticas() -> void:
+	for ano in [1935, 1999, 2027]:
+		var m := Mundo.novo("Teste", "medio", ano, "BR", 5)
+		var t0 := Time.get_ticks_msec()
+		var b := Dados.base(m)
+		ok(b.all(func(x): return x[Dados.ANO] <= ano), "%d: nenhum filme do futuro entra na conta" % ano)
+		for q in Dados.QUEM:
+			var pors: Array = Dados.DE_FILME if q == "filmes" else Dados.DE_GENTE
+			for por in pors:
+				var r := Dados.ranking(m, q, por, {}, 20)
+				ok(por == "premios" or r.size() > 0, "%d: ranking de %s por %s tem gente" % [ano, q, por])
+				for i in range(1, r.size()): if r[i - 1].v < r[i].v: ok(false, "%d: ranking de %s por %s fora de ordem" % [ano, q, por])
+				ok(r.all(func(x): return x.nome != ""), "%d: ranking de %s por %s com nomes" % [ano, q, por])
+		var h := Dados.historia(m)
+		var n := 0
+		for d in h:
+			n += h[d].n
+			ok(h[d].gen.reduce(func(a, c): return a + c, 0) == h[d].n, "%d: gêneros da década de %d fecham a conta" % [ano, d])
+		ok(n == b.filter(func(x): return x[Dados.ANO] >= 1910).size(), "%d: as décadas somam todos os filmes" % ano)
+		var g := Elenco.procurar(m, {"cargo": "ator", "quantos": 12})
+		for i in range(1, g.size()):
+			var c := Dados.caminho(m, g[0], g[i])
+			for k in range(1, c.size(), 2):
+				var o := m.obra(c[k])
+				ok((c[k - 1] in o.elenco or o.diretor == c[k - 1] or not o.meu) and (c[k + 1] in o.elenco or not o.meu), "%d: elo %s existe" % [ano, o.titulo])
+				ok(o.ano <= ano, "%d: elo do passado" % ano)
+		print("  %d em %d ms" % [ano, Time.get_ticks_msec() - t0])
+	var m2 := Mundo.novo("Teste", "medio", 2027, "BR", 5)
+	var topo := Dados.ranking(m2, "filmes", "bil", {}, 3)
+	ok(topo[0].v * m2.indice() < 9000.0, "o recorde corrigido fica em patamar conhecido (%s)" % m2.dinheiro(topo[0].v * m2.indice()))
 
 
 ## Viagens, locações e festivais.

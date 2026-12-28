@@ -500,7 +500,7 @@ static func biografia(m: Mundo, id: String) -> String:
 		var pr: Dictionary = c[0]
 		t.append("O primeiro título na base é %s, de %d. Até aqui são %d %s." % [pr.titulo, pr.ano, c.size(), "filme" if c.size() == 1 else "filmes"])
 		var maior := c.duplicate()
-		maior.sort_custom(func(a, b): return a.bil / Banco.indice(a.ano) > b.bil / Banco.indice(b.ano))
+		maior.sort_custom(func(a, b): return Banco.corrige(a.bil, a.ano) > Banco.corrige(b.bil, b.ano))
 		if not maior[0].est and maior[0].bil > 0.5:
 			t.append("O maior público veio com %s (%d), que somou %s." % [maior[0].titulo, maior[0].ano, m.dinheiro(maior[0].bil)])
 		var notas := c.filter(func(x): return x.nota > 0)

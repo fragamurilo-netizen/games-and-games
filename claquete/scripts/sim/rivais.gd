@@ -128,7 +128,7 @@ static func maiores(m: Mundo, de: int, ate: int, quantos := 20, corrigido := fal
 		if f.lancado >= 0:
 			var o := m.obra(f.id)
 			if o.ano >= de and o.ano <= ate: v.append(o)
-	if corrigido: v.sort_custom(func(a, b): return a.bil / Banco.indice(a.ano) > b.bil / Banco.indice(b.ano))
+	if corrigido: v.sort_custom(func(a, b): return Banco.corrige(a.bil, a.ano) > Banco.corrige(b.bil, b.ano))
 	else: v.sort_custom(func(a, b): return a.bil > b.bil)
 	return v.slice(0, quantos)
 

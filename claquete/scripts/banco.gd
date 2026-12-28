@@ -379,6 +379,14 @@ func indice(ano: float) -> float:
 	return entre(mercado.indice, ano)
 
 
+## Renda corrigida pelo preço do ingresso, em unidades do índice. Nos clássicos, a renda registrada soma décadas de
+## reestreias: corrigir tudo pelo ano da estreia faria um filme de 1939 passar de 16 bilhões. O que excede é descontado.
+func corrige(bil: float, ano: int) -> float:
+	var v := bil / indice(ano)
+	var teto := 800.0 / indice(2024)
+	return teto + (v - teto) * 0.22 if ano < 1972 and v > teto else v
+
+
 ## Fatia do país no mercado mundial, já normalizada. 0 para quem não tem circuito.
 func fatias(ano: int) -> Dictionary:
 	if _fatias.get("ano", 0) == ano: return _fatias.d
