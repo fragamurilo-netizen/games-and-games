@@ -898,3 +898,474 @@ Kathryn Bigelow|8|longo_lado|ca|az||66||cl-1
 Agnès Varda|8|tigela|ca|ca||60,1.4||cl3 bo3
 Wong Kar-wai|18|social|pr|ce||60||oc4 pa-3
 Zhang Yimou|22|social|pr|ce||62||pa-5 cl-1 of1
+# Segunda leva (28/12/2026): elenco de apoio e geração mais nova
+Eli Roth|14|tras|pr|ca|rala|50,.8||se3 cl1 nc2
+Thomas Haden Church|14|lado|ca|az|rala|46,1.1||ma5 ql3 zi2 of2 sg-2
+Jesse Plemons|8|lado|rc|az|rala|60||cl3 bo4 ot-3 ls-3 of1
+Isabela Merced|30|longo_ondas|ce|ce||60||ls3 li5 se3 bo2 ot2
+Rosamund Pike|6|medio|lo|ac||62||cl-1 zi2 na1 qa1 ls-1
+Giancarlo Esposito|58|raspado|ce|ce|rala|46,1.1|40,.7|cl1 nl3 zi2 oc3
+Evan Peters|10|cortina_k|cc|ce||60||zi2 ot2 cl-1 na2 co3
+Julia Garner|5|cachos_curtos|lo|az||70||zi4 cl-1 nc2 na2 ot2
+Emerald Fennell|6|longo_ondas|lo|az||62||cl1 bo2 ls-1 li1
+Mia Goth|5|longo_liso|le|ca||70||sa3 se-6 ls5 li5 ot3 od2 zi2
+Miles Teller|14|lado|ca|ca|bigode|60||nc2 nt2 cl1 ma2 pi2
+Michael Shannon|12|social|ca|az|rala|48,1||cl4 ma5 ql4 of4 ol4 ls-3 ta2
+Jemaine Clement|26|cacheado_curto|ce|ca||52,.7||nl4 li6 ls4 cl2 nc3 oc2
+Jacob Elordi|14|lado|ce|ca||60||nc3 ma4 se4 cl-1 ls1 li2 qa2
+Jenny Slate|12|cachos_curtos|ce|ca||60||bo3 nc2 ot2 se1
+Peter Berg|14|social|ca|az|rala|48,1||cl1 ma3 nc2
+Saoirse Ronan|4|longo_liso|le|ac||70||cl1 ot2 ls-1 se-1 zi1 qa1
+Tessa Thompson|50|longo_cachos|ce|ce||62||zi3 ls3 li4 se2 cl1
+Sam Rockwell|12|espetado|cc|ca|rala|48,.9||nc3 zi3 cl-1 ls-3 sr2
+Isabella Rossellini|12|pixie|ce|ca||60,.8||ls5 li5 zi3 nc1 bt6
+Rose Byrne|8|longo_lado|ce|ce||62||zi5 se2 ot2 cl-1 li2 na1
+Melissa McCarthy|8|longo_ondas|ca|ve||62||bo7 cl3 co5 ot1 na2
+Jennifer Coolidge|8|longo_ondas|lo|ca||70||ls6 li7 bo4 cl2 ot-2 nl-1
+Sally Hawkins|7|chanel|ca|ca||60||ql-2 bl3 ls-2 od1 na2 bo1
+Ben Whishaw|10|cacheado_curto|ce|ve|rala|56,.6||cl-3 zi3 nc3 se2 bo-3
+Kristen Bell|8|longo_ondas|lo|az||70||cl1 bo2 na3 ot2 ls-1
+Kristen Wiig|7|medio|cc|az||62||cl1 bl2 na1 zi1 ls-2
+Michael B. Jordan|72|crespo_curto|pr|ce|curta|58||ma4 zi2 li5 ls4 mu8 nl4 ql2
+Ezra Miller|12|medio_m|pr|ce||62||zi7 ma4 ls5 li5 se4 nc2
+50 Cent|80|raspado|pr|ce|rala|58||cl4 ma3 mu7 nl5 li4 bo2
+Taron Egerton|12|social|ca|ve||60||bo3 ma2 na2 se2 nl1
+Kathryn Newton|8|longo_ondas|lo|az||70||bo4 cl2 na3 ls3 li3
+Paul Feig|8|lado|ca|az||50,1.1||cl-3 oc2 qa2 ab3 ls-3
+Mckenna Grace|6|longo_ondas|lc|az||70||bo2 na3 ot3 li2
+Rhys Ifans|10|medio_m|lo|az|rala|54,.8||cl-3 nc5 nt3 bl4 qa3
+Seth Rogen|10|cacheado_curto|cc|ca|curta|52,.6||bo5 cl4 oc2 nl2 of1
+Rebecca Hall|8|medio|ce|ca||60||cl-1 qa3 nc2 zi2 bl1
+Josh Hartnett|14|cortina_k|ce|ca|rala|54,.7||of4 se3 ma3 ot-3 ql2
+Pom Klementieff|16|longo_liso|pr|ce||62||zi5 ot2 ls3 li4 pa-3 nl1
+Nathan Fillion|12|lado|ca|az||54,.8||cl3 ma3 bo2 ql3 nt1
+Jeffrey Wright|66|crespo_curto|pr|ce|curta|48,1||cl3 bo3 nl4 li3 oc2
+Michael Stuhlbarg|10|social|ce|ca||52,.8|44,.5|cl2 nc2 se2 ls-2
+Stephen Graham|12|militar|ca|az|rala|50,.8|42,.4|cl4 bo3 ma4 nl2
+Austin Butler|12|lado|lo|az||60||zi5 ls5 li5 ma3 se1 of2 nc1
+Sandra Hüller|8|medio|le|az||62||cl1 zi2 ls-1 nc1 sa1
+Dove Cameron|5|longo_ondas|lc|ve||70||ot3 ls4 li5 na3 cl-1 bo1
+Neve Campbell|7|longo_lado|ce|ca||62||cl1 sr3 bo2 zi2 li1
+Dennis Quaid|16|lado|ca|az||54,.9||bl5 zi3 ma3 ls-3 ot-2
+Karl Urban|12|lado|ce|ca|curta|50,.6||ma5 se4 ot-2 nc2 of3
+Julia Louis-Dreyfus|10|longo_ondas|pr|ce||62||cl-1 ot2 bl2 nc2 se1 zi2
+Steve Zahn|12|lado|ca|ve|rala|52,.8||cl1 nl2 de3 bo1
+Kate Hudson|10|longo_ondas|lo|ve||70||bl4 co3 bo2 na3 zi1
+Lily Collins|6|longo_ondas|ce|ca||62||se8 ot4 ls4 li3 cl-1 na2
+Linda Cardellini|8|longo_lado|ce|ca||62||bo2 bl2 na1 zi2
+Rosario Dawson|42|longo_cachos|pr|ce||62||bl5 ls4 li5 zi4 cl1 qa2
+Toni Collette|8|medio|lo|az||60||zi5 bl4 nc2 ls1 cl1
+Neil Patrick Harris|10|lado|le|az||56,.6||cl-1 qa2 na1 ls-3
+Nick Jonas|20|cacheado_curto|ce|ca|rala|60||se4 ma2 ot1 nl1 li2
+Tyrese Gibson|78|raspado|pr|ce|cavanhaque|58||ma3 ls5 li5 nl4 mu7 zi2
+Will Poulter|12|lado|cc|az||60||sr6 sa5 cl2 od2 nl2 ma2 qa2
+Alicia Silverstone|8|longo_ondas|lo|az||70||bo3 bl-1 ls3 li3 ot2 na2
+Zoë Kravitz|40|trancas|pr|ce||62||zi5 ls3 li4 cl-2 ot1 sd2
+Samantha Morton|7|medio|cc|az||62||cl3 bo4 ot3 od2 li2
+Millie Bobby Brown|8|longo_ondas|ca|ca||70||bo3 ot2 na3 ls3 li3
+Jacob Batalon|36|lado|pr|ce||60||bo6 cl4 nl4 li3
+Barry Keoghan|10|social|cc|az||60||od2 ot-2 nl4 nt3 bo2 of2
+Matt Smith|7|cortina_k|ca|ve||58||qa6 ql5 cl2 sa-3 se-5 of4 zi3
+Stephen Lang|16|militar|gr|az||40,1.4||ma6 mu7 of4 ls-4 cl1
+Daniel Kaluuya|86|crespo_curto|pr|ce||60||ot5 bo2 nl5 ls4 li5
+Steven Yeun|18|topete|pr|ce||56||pa-7 cl1 zi3 li2 na1
+Mark Gatiss|8|lado|ca|az||50,.9|44,.6|cl-1 nc4 ls-3 qa2
+Dylan O'Brien|14|espetado|ce|ca|rala|60||pi3 na3 nt2 ot2 cl-1
+Rebecca Romijn|10|longo_ondas|lo|az||70||zi4 ma2 bl2 ls2
+Ron Perlman|18|lado|le|az|rala|52,.9||ma9 ql8 cl4 nl5 of6 zi5 bl4 qa3
+Rooney Mara|3|medio|ce|az||66||cl-2 se1 ot2 ls-1 li1 zi3 na1
+Carla Gugino|12|longo_ondas|ce|ca||62||ls4 li5 zi3 ot2 bl2
+Imelda Staunton|7|chanel|ca|az||54,1||cl2 bo3 ot-1 na2 ls-3
+Sarah Paulson|7|medio|le|ca||60||cl1 ma2 bl1 ls-1 zi2
+Matthew Lillard|14|espetado|cc|az|rala|50,.8||cl1 bl4 qa3 of2
+Vincent D'Onofrio|12|social|ce|ca||52,.9|50,.4|cl5 bo4 ql3 nt2 ot-1
+Liam Hemsworth|14|lado|cc|az|curta|60||ma5 cl2 ql3 se2 mu6
+Richard Madden|12|cacheado_curto|ca|az|rala|50,.8||cl1 se3 ma3 of2
+Mary Elizabeth Winstead|7|medio|ce|ca||62||ot3 se2 cl-1 na1 zi2
+Dev Patel|46|cacheado_curto|pr|ce|curta|60||cl-2 ab4 or3 nc3 ot2 se4 li2
+Richard E. Grant|8|lado|ce|az||54,1||cl-3 nc4 zi4 bo-5 ot2 of2
+Awkwafina|18|longo_liso|pr|ce||62||cl2 bo4 pa-7 li3 zi2
+Connie Nielsen|8|longo_ondas|ca|ve||62||zi4 ma2 ls1 cl-1
+Paul Dano|10|lado|ce|ve||58||cl2 bo3 qa-1 ls-2 sd0 ta2
+Kyle Chandler|14|lado|ca|ca|rala|50,.9||ma4 ls-2 cl1 bo1
+Patton Oswalt|10|social|ca|az||46,1.1|48,.6|bo6 cl3 na2 ls-2
+Armie Hammer|10|lado|le|az||60||ma6 ql4 qa2 se2 nc2
+Bobby Cannavale|22|tras|pr|ce|rala|46,1||cl2 ma4 se3 nl2 bo1
+Ralph Ineson|10|social|cc|az|cheia|46,1||cl-1 qa4 nc4 of4 bo-3
+Nick Offerman|10|lado|ca|az|cheia|50,.9||bo4 cl4 ma4 of2
+Isla Fisher|6|longo_ondas|ru|ca||70||na3 cl1 bo2 ot2 li2
+Emily Watson|6|medio|cc|az||58||ot5 cl1 bo2 na2 od1
+Morena Baccarin|14|pixie|ce|ce||62||zi5 cl-1 ls3 li3 qa1 sr3
+Juno Temple|6|cachos_curtos|lo|az||70||bo2 ot2 na3 ls2
+Kathryn Hahn|8|longo_ondas|ce|ca||62||cl1 bl4 nc2 bo2 zi2
+Letitia Wright|80|trancas|pr|ce||62||ot4 cl-2 nl3 ls3 li4 zi3
+Renate Reinsve|8|longo_ondas|ca|ca||70||zi4 bl4 cl-1 na1
+Justin Theroux|16|tras|pr|ca|rala|50,.8||se5 ma4 zi4 bo-3 nc2 mu4
+Jeffrey Dean Morgan|14|tras|ce|ca|curta|44,1.2||co5 nl2 cl1 ma3 of2
+Eric Bana|18|social|pr|ce|rala|52,.8||ma5 ab4 cl1 se3 nl2
+Charlie Cox|12|social|ca|ca|rala|58||ma2 li2 na1 cl1 se2
+Andrew Scott|10|social|ce|ca||52,.7||cl2 ot3 ls-2 bl2 qa1 ta2
+Jessie Buckley|7|cachos_curtos|re|az||70||bl4 bo3 cl1 nl1 ot1
+Danai Gurira|84|raspado|pr|ce||62||zi6 cl-2 nl3 ls4 li5 ma2
+Tyler Perry|78|raspado|pr|ce|curta|54,.8||cl3 bo3 nl5 li4
+Tom Waits|14|cacheado_curto|ca|az||56,.8||of4 cl-1 ls-2 ma3 nl2 sa2
+Famke Janssen|10|longo_lado|ce|ca||62||zi6 ma3 cl-1 ls2 li3 nc1
+Julie Walters|7|medio|ca|az||56,1||bo1 ot-1 na2 bl2
+Melissa Leo|10|longo_ondas|re|ve||56,.8||zi4 bo-2 cl-1 ls-1
+Vince Vaughn|14|lado|ce|az||54,.7||cl3 bo3 ol6 qa3 ot-2 ma2
+Warwick Davis|9|social|ca|az|rala|52,.8||cl4 bo4 nl3 ta3
+Kaley Cuoco|10|longo_ondas|lo|ve||70||cl1 bo2 na2 bl2
+Kate Mara|6|longo_liso|re|ca||70||cl-1 na1 ot1 ls-1
+Spike Jonze|9|lado|le|az|rala|54,.7||cl-1 nc3 ab2
+Terry Crews|80|raspado|pr|ce||60|30,1.2|mu9 cl4 ma6 nl5 li4 bl3
+Clancy Brown|10|social|ca|ca||54,1|50,.5|ma7 ql5 cl4 of4
+Michael Rooker|12|social|ca|az|curta|46,1.1|50,.8|ma5 cl2 ls-4 of3
+Alexandra Daddario|7|longo_ondas|pr|ac||62||ot4 se3 bl2 li3 ls2 cl1
+Liev Schreiber|14|social|ce|ca|curta|48,1||cl2 nc4 nt3 ma3 qa2
+Cary Elwes|8|tras|lo|az||58,.6||ql3 ls-2 cl1 nc1
+Diane Lane|12|medio|ca|ca||62||zi3 ls1 li2 ma1 cl0
+Jonah Hill|10|social|ca|az|curta|56||bo4 cl3 nl2 li3 ls2
+Luke Evans|18|social|ce|ca|curta|54,.6||ma4 zi3 co3 se3 nc1
+Zach Galifianakis|14|medio_m|ca|az|cheia|52,.7||bo5 cl3 nl2 bl1
+Tina Fey|12|medio|ce|ca||62||oc2 cl1 se2 ma1 li1
+Ludacris|78|raspado|pr|ce|cavanhaque|58||cl2 nl4 li3 zi1
+Thandiwe Newton|58|longo_ondas|pr|ce||62||cl-2 zi4 ls3 li3 ot3 nl1
+Jordana Brewster|24|longo_lado|ce|ca||62||ma2 cl0 se2 li2 zi2
+Mike Myers|10|lado|ca|ca||52,1||cl2 bo3 nl2 sg-2
+Kelsey Grammer|10|social|lo|az||50,1.1|44,.9|cl4 ta5 ma4 qa2
+Brian Tyree Henry|82|crespo_curto|pr|ce|cheia|56||bo5 cl4 nl5 li4
+Dermot Mulroney|14|tras|ce|ca|rala|48,1||ma3 ls-2 se2 pi1
+Dave Franco|14|espetado|ce|ca|rala|58||ot-3 bl3 se4 cl1 co2
+Shea Whigham|14|tras|ca|ca|rala|50,.8||of3 cl1 ls-2 zi2
+Zach Braff|14|cacheado_curto|ce|ca|rala|52,.7||nc4 nl3 cl1 bl1 se1
+David Dastmalchian|12|medio_m|pr|ve|rala|52,.6||cl-2 qa3 ot3 zi3 bo-3
+Aubrey Plaza|12|longo_liso|pr|ca||62||ot4 cl-1 se1 zi1 bo1
+Natasha Lyonne|7|cachos_curtos|ru|ve||70||ot4 bo2 cl1 na2 bl1
+Emilia Clarke|8|medio|ca|ve||62||se6 bo4 bl4 na2 li3 co2
+Lashana Lynch|84|trancas|pr|ce||62||zi4 nl3 ls4 li5 ma2
+Naomi Scott|32|longo_lado|pr|ce||62||zi3 ls3 li4 cl-1 ot2
+Scott Adkins|14|militar|ca|az|curta|58||ma5 mu8 of2
+Yahya Abdul-Mateen II|82|raspado|pr|ce|curta|60||cl1 ma4 mu7 ls4 li5 nl4
+Timothy Olyphant|12|tras|ca|ca|rala|46,1.2||cl-2 zi3 qa2 ot-1 sr2
+Jack O'Connell|12|social|ca|az|rala|60||cl2 ma2 zi2 na1
+Alan Tudyk|8|social|rc|ve||54,.6|44,.6|cl1 bl2 bo1
+Jared Harris|8|social|ru|az||50,.9|46,.5|cl3 bo3 ol4 ls-3
+Gwendoline Christie|4|pixie|lc|az||70||cl0 ma3 ls3 li3 qa2 of1
+Elizabeth Debicki|5|longo_liso|lo|az||70||cl-2 zi3 nc2 ls1 qa2
+Gemma Chan|14|longo_liso|pr|ce||62||zi5 cl-1 pa-3 ls3 li3 nl-1
+Katie Holmes|8|medio|ca|ca||60||bl2 sg-2 bo2 cl1 co2
+Jessica Biel|14|longo_ondas|ca|ca||62||ma3 ls3 li5 bl3 zi3
+Aaron Eckhart|12|lado|lo|az|rala|54,.6||fu9 ma6 ql5 qa3 cl0
+Chris Rock|76|crespo_curto|pr|ce|cavanhaque|52,.7||cl-2 nl3 bl3 ot3 se1 bo-2
+Sarah Michelle Gellar|10|longo_ondas|lo|ve||70||cl-1 na2 zi2 ls1 nc1
+Michelle Monaghan|10|longo_ondas|ce|ve||62||bl3 cl0 bo1 na1
+Aaron Paul|12|lado|le|az|rala|58||zi2 ta2 nt1 cl1
+Jonathan Pryce|10|social|ca|ca||48,1.1|44,.9|cl-2 nc4 zi3 ls-3 ta3
+Ciarán Hinds|14|tras|ce|ca|rala|46,1.1||nc4 nt3 ol5 cl1 bo1
+Patricia Arquette|8|longo_ondas|lo|az||70||bo2 de2 ls1 cl1 ot1
+Laura Linney|8|medio|lo|az||66||co3 cl0 na2 bo1
+Jennifer Jason Leigh|7|longo_ondas|cc|ca||62||cl-1 ls2 bo1 ot0
+Hayden Christensen|12|cortina_k|le|az||58||ma2 cl0 se1 of2 li1
+Sienna Miller|10|longo_ondas|lo|az||70||bl2 bo1 na1 ls1
+Dylan Minnette|10|lado|ce|az||60||cl1 bo2 na2
+Derek Jacobi|8|social|lo|az||46,1.2|56,.5|cl3 bo2 ls-3 nl2
+Ken Jeong|18|social|pr|ce||54,.8||cl3 bo3 pa-8 oc2 ta2
+Patrick Dempsey|14|tras|pr|az|rala|46,1.1||se3 nc2 cl-1 ma2 co2
+David Oyelowo|84|crespo_curto|pr|ce|rala|56||cl1 bo1 nl4 li4
+Kaya Scodelario|10|longo_liso|ce|az||62||ot3 zi3 li3 bl2 cl-1
+Charlotte Gainsbourg|10|longo_liso|ca|ca||62||cl-2 qa3 nc4 bl2 li3 zi2
+Sam Claflin|12|cortina_k|ca|ve|rala|60||ma3 bl2 co3 cl1
+Fiona Shaw|7|chanel|ca|az||54,.9||cl-1 nc4 zi3 ls-2
+Tye Sheridan|10|lado|ca|az||60||cl1 nl2 ls1
+Bob Odenkirk|12|social|ca|az||50,1|44,.7|cl2 of2 ls-3 ta3 nc1
+Elisabeth Moss|6|longo_ondas|lo|az||66||cl2 bo2 ot3 ls-1
+Ricky Gervais|10|tras|ca|az|rala|48,.9||cl4 bo4 de1 ot-1
+Kit Harington|12|medio_m|pr|ce|curta|60||se3 cl0 ls3 li3 nc1 ot-1
+Topher Grace|10|lado|ca|ve||58||bl2 na1 cl1 ab1
+Danny Huston|14|tras|ca|az||50,1||cl4 bo3 ql2 ol3
+Jason Clarke|14|tras|ce|ca|rala|50,.8||cl3 ma4 of4 nl2 ls-3
+Ben Mendelsohn|12|lado|cc|az|rala|50,.9||ol5 cl0 nc2 ls-3 na2
+Frank Grillo|20|tras|pr|ce|rala|46,1.1||ma6 se3 mu7 of2 nl2
+Jamie Dornan|14|cacheado_curto|ca|az|curta|52,.8||ma4 zi3 of3 cl0
+Alden Ehrenreich|14|tras|ce|ca||60||cl1 ma3 ot-2 se2 bo1
+Lily James|8|longo_ondas|cc|ca||66||se4 bl4 bo2 na2 ls2
+Katherine Waterston|8|chanel|ce|ve||62||cl0 qa2 bl2 nc1
+Wyatt Russell|12|medio_m|lo|az|cheia|60||cl1 ma3 nl2 bl2
+Daisy Ridley|8|medio|ce|ca||62||zi4 bl4 cl1 ma2 co1
+Adam Scott|12|lado|pr|ca|rala|50,.7||se2 cl0 ls-3 ot-1
+Kerry Condon|7|longo_ondas|le|az||66||cl0 bo1 nc1 ls0
+Taylor Swift|6|longo_liso|le|az||70||cl0 og3 ls1 li2 bt7 ot-2 zi2
+Sadie Sink|4|longo_ondas|ru|az||70||sd4 cl-1 ls2 li3 ma1
+Adam Brody|12|cacheado_curto|ce|ca|rala|50,.7||cl-1 nc2 zi1
+Cliff Curtis|36|tras|pr|ce|rala|50,.8||cl2 zi3 nl4 se3 li2
+Joseph Quinn|10|cacheado_curto|ca|ca||60||cl0 ot3 bl2 nt1 qa1
+Kate McKinnon|7|longo_ondas|lo|az||70||cl-1 zi4 co4 sr4 bl2
+Randall Park|18|lado|pr|ce||54,.6||cl3 bo4 pa-7 nl2
+Dan Stevens|10|lado|lo|ac|rala|58||cl0 ma2 of2 nc1 se1
+Holly Hunter|10|medio|ca|ca||62||cl-1 zi3 bl2 ls-2 na1
+Timothy Spall|9|lado|ca|az||50,.9|58,.4|bo4 cl2 bl3 nl3 ls-2 ol4 qa-2
+David Hasselhoff|18|cacheado_curto|ce|az||58,.5||cl0 qa3 ma2 ql2
+Christian Slater|12|tras|ca|az||50,.8|48,.5|sr6 se2 ma2 ot-3
+Michael Sheen|10|cacheado_curto|ce|ca|curta|48,1||cl2 bo2 ot1 bl1
+James Cromwell|9|social|ca|az||40,1.3|42,.8|cl-3 qa5 nc5 ab4 bo-4
+Ashton Kutcher|14|cortina_k|ce|ca|rala|56||cl1 ma3 se2 qa1 zi2
+Jason Isaacs|12|tras|ca|az|rala|52,.8|44,.4|cl0 ma3 nc2 of2
+Chris Cooper|12|social|ca|az||48,1|46,.5|of5 ls-5 cl-1 zi2
+James Spader|10|tras|lo|az||50,.9|44,.9|cl3 bo3 ls1 li2 ol2
+Clark Gregg|10|social|ca|az||50,.8|40,.7|cl0 ls-4 ab2 nc1
+Ice Cube|76|crespo_curto|pr|ce|cavanhaque|50,.8||bo4 cl4 se4 sg3 li3 nl4
+Christina Applegate|10|longo_ondas|lo|ve||70||cl0 ls1 na2 zi2
+Kyle MacLachlan|10|tras|ce|ca||52,.8||qa5 ql4 cl0 ls-1 se2
+Martin Lawrence|74|raspado|pr|ce|bigode|52,.7||bo4 cl2 ab5 or4 nl4 ot3
+Abigail Breslin|7|longo_ondas|lo|az||70||bo5 cl2 na2 ot1
+Mia Wasikowska|4|medio|lo|ve||70||cl1 bo1 se-2 ls0 na1
+Chloë Sevigny|7|longo_liso|lo|ve||70||cl1 ma3 ls2 li2 of1
+Judy Greer|8|longo_ondas|ca|ca||62||cl0 bl2 na2 ot2
+Richard Jenkins|9|social|ca|az||44,1.2|38,1.1|cl1 ls-4 nl2 ta4
+Nina Dobrev|18|longo_liso|ce|ce||62||zi3 ot2 bl1 cl-1 se2 li2
+Logan Lerman|12|lado|ca|az||60||ls5 li5 cl0 ot1 se2
+Jada Pinkett Smith|56|raspado|pr|ca||60||zi4 cl-1 ls3 li3 ot1
+Toby Jones|8|social|ca|az||50,.9|40,1|cl3 bo2 nl4 qa-3 ls-3 ta4
+Thomas Kretschmann|10|social|le|az|rala|50,.8||ma4 ls-3 zi3 of2
+Donald Glover|74|crespo_curto|pr|ce|curta|58||cl0 nl3 li3 ls2 se2
+Mira Sorvino|10|longo_ondas|lo|ca||70||cl0 zi2 bl2 ls0
+David Strathairn|9|social|ca|az||42,1.2||cl-2 zi3 bo-4 nc3 ls-3
+Lee Pace|12|lado|ce|ve||50,.7||se6 cl0 nc3 qa3 bl1 ot-1
+John Boyega|82|crespo_curto|pr|ce||60||cl2 bo2 nl5 ls3 li4 bl2
+Kat Dennings|4|longo_ondas|pr|az||62||ls8 li7 bo3 cl1 bt8 se2
+Peter Sarsgaard|9|social|le|az||54,.6|48,.4|cl3 bo2 ot-4 ls-1 pa4
+Charlie Hunnam|12|tras|lo|az|curta|54,.5||ma4 zi2 of3 ot-2 mu5
+Walton Goggins|12|tras|ce|ca||54,.9|34,.8|ta5 bl4 zi4 cl-2 de2 nc2
+Kodi Smit-McPhee|5|cortina_k|le|az||66||od4 ot4 cl-1 qa2 zi2 na1
+Pilou Asbæk|10|social|ce|az|rala|54||cl3 bo2 ma2 nl2 se2
+Ajay Devgn|46|lado|pr|ce|rala|54,.7||se3 nc3 of3 cl0 ol3
+LaKeith Stanfield|76|crespo_curto|pr|ce|rala|60||cl-2 ot3 nl2 li4 ls3 zi3
+Riz Ahmed|36|social|pr|ce|rala|58||cl0 ot5 se3 nc2 bo-2
+Adria Arjona|26|longo_ondas|ce|ca||62||zi4 ma2 ls3 li4 bl2
+Edie Falco|8|medio|lo|az||66||cl0 ls-2 zi2 nc1
+Alison Brie|8|longo_ondas|ce|az||62||ot3 cl1 bl2 na1 bo1
+CCH Pounder|80|crespo_medio|pr|ce||56,.8||zi3 cl1 nl4 li3
+Krysten Ritter|4|longo_liso|pr|ca||62||cl-1 zi4 ls4 li3 qa1 ot1
+Finn Wolfhard|6|cacheado_curto|pr|ce||66||zi6 cl-2 nc3 bl2 sd2 bo-3
+Zazie Beetz|52|black|ce|ca||62||zi3 ls3 li4 ot2 nl2 sd2
+Josh O'Connor|10|cacheado_curto|ce|ca|rala|60||ab6 or4 nc3 cl-1 bl2
+Michael Cera|7|cacheado_curto|cc|ca||60||ql-4 ma-4 cl0 nc2 ls-2 ta2
+Joel Edgerton|12|lado|cc|az|curta|54,.6||cl2 ma3 ot-3 nl2 ls-2
+Dexter Fletcher|12|social|ca|az|curta|48,1||cl3 bo3 nl2
+Cailee Spaeny|7|medio|ca|ve||70||bo3 na3 ot2 cl0 ls0
+Colman Domingo|78|crespo_curto|pr|ce|curta|50,.8||cl0 ma3 nl4 li3 oc2 se2
+Tim Blake Nelson|10|social|ca|ca||50,.8|50,.5|of5 cl0 nc2 bl2 de2
+Temuera Morrison|46|social|pr|ce||50,.9|56,.4|cl4 bo3 nl5 ma4 se2
+Nathalie Emmanuel|50|longo_cachos|ce|ca||62||zi4 cl-2 ls3 li4 ot2
+Paul Mescal|12|cortina_k|ca|az|bigode|60||nc4 ma4 cl1 se2 ql2 mu4
+David Schwimmer|12|social|pr|ce||50,.8||nc3 sg-3 cl0 qa2 ol3 li2
+Kristin Scott Thomas|7|medio|cc|az||58||zi6 cl-1 ls-2 of2 nc1
+Eva Mendes|28|longo_ondas|ce|ca||62||pi1 ls4 li5 bl3 zi3 ma2 se2
+William Fichtner|12|lado|le|az||54,.8||cl-1 zi5 of4 bo-5 ls-3 nc2
+Sean Astin|10|social|ca|ca||54,.7||cl4 bo4 qa-1 nl1
+Billy Bob Thornton|14|tras|ce|ca|cavanhaque|50,.8||cl-1 bo-4 zi3 ls-4 nc1
+Wentworth Miller|22|raspado|ce|ve|rala|52,.7||cl1 ot2 ls4 li5 se3 sr2
+Mary Steenburgen|8|longo_ondas|ce|ca||64||bl3 cl0 bo1 zi2
+Anna Paquin|8|longo_ondas|ce|ca||62||de6 cl1 bo2 nl1
+Robert Patrick|14|social|ca|az||50,.9||cl-1 zi4 ls-4 ab3 bo-3
+Matthew Broderick|10|lado|ce|ca||54,.8||cl2 bo3 qa-1 na1
+Natalia Tena|12|longo_ondas|ce|ca||62||cl0 bl3 nc3 li2
+Patricia Clarkson|6|medio|lo|ca||70||cl0 zi2 ls0 na1
+Natalie Dormer|6|longo_ondas|lo|az||70||bl3 ls2 li2 og3 cl1 zi2 co2
+Zachary Quinto|12|social|pr|ce|rala|52,.7||se6 cl-1 nc3 qa2 of2
+Matt Dillon|14|tras|ce|ca|rala|50,.8||ma4 zi4 se3 ls-1 ql2
+Kelly Macdonald|6|medio|cc|az||64||cl0 bo2 na1 ot1 ls0
+Ray Winstone|12|tras|ca|az|rala|46,1.1||cl5 bo5 nl3 of2
+Jon Hamm|14|lado|pr|az|rala|50,.9||ma6 ql5 se3 cl2 ls-1 fu2
+Nikolaj Coster-Waldau|12|tras|le|ve|curta|50,.8||ma5 ql3 nc3 cl1
+Alfre Woodard|74|crespo_curto|pr|ce||56,.7||zi3 cl0 nl3 bl3 li3
+Julia Stiles|8|longo_liso|le|ca||70||cl2 bo2 zi2 ls-1
+Evan Rachel Wood|6|longo_ondas|le|az||70||cl0 zi2 qa1 of1
+Amy Ryan|7|medio|le|az||66||cl0 bo1 ls-1
+Aidan Gillen|10|tras|ce|ve|cavanhaque|46,1||cl-2 ot-3 zi3 nc2 ls-2
+RZA|72|raspado|pr|ce|curta|54,.7||cl-1 nl3 li3
+Imogen Poots|6|longo_ondas|lo|az||70||cl0 na2 bl2 ot2
+Joel Kinnaman|10|social|le|az|rala|56||cl-2 nc4 qa3 mu6 ma2
+Tom Hollander|8|social|ca|az||54,.8||cl1 nl2 qa-1 ls-2
+Ke Huy Quan|20|lado|pr|ce||56,.6||cl1 pa-7 zi2 bl2
+Jai Courtney|12|militar|cc|az|rala|60||cl4 ma6 mu8 nl3 ot-2
+Scott Eastwood|14|lado|cc|az|rala|60||ma4 zi2 ls-1 mu6
+David Tennant|8|espetado|ce|ca|rala|54,.7||cl-3 qa3 nc3 ot2 sr3 bo-3
+Lizzy Caplan|10|medio|ce|ca||62||cl0 ot2 zi2 ls1
+Asa Butterfield|5|cacheado_curto|pr|ac||66||cl-2 ot4 bo-3 se3 qa1
+Mark Rylance|10|tras|ca|ca|rala|46,1.1|50,.4|cl0 bo-1 nc2 se1
+Demián Bichir|28|tras|pr|ce|curta|50,.8||cl0 nc3 zi2 of2
+Norman Reedus|14|medio_m|ca|az|cavanhaque|54,.6||ot-5 pi6 cl-1 nc1 zi2 ls-2
+Sharlto Copley|12|lado|ca|ca|rala|52,.7||cl-1 nc3 qa2
+Kumail Nanjiani|48|cacheado_curto|pr|ce|curta|56||cl1 se4 nl3 li3 ma3 mu6
+Jack Quaid|12|cortina_k|ca|az||60||cl0 nc2 bl4 qa2 ls-1
+Zachary Levi|12|lado|ce|ca|rala|56||cl1 bl4 qa3 nc2 co2
+Jeremy Strong|10|lado|ca|ca||54,.7||cl1 of4 ls-2 nl1 ta2
+Hannah John-Kamen|54|longo_cachos|pr|ce||62||cl-1 ls4 li5 zi4 ot2
+Michael C. Hall|10|lado|ru|ve||56,.7||cl1 ma3 ls-2 zi2
+Claire Foy|5|medio|ca|az||66||ot5 cl1 bo2 sr2 ls-1 na1
+Paul Walter Hauser|10|lado|ca|ca|cheia|58||bo8 cl6 nl2
+Jason Schwartzman|16|tras|pr|ce|curta|54,.6||se6 cl0 nl2 ot-1 bo1
+Rupert Friend|10|social|ca|az||56||cl-1 zi2 bo-2 nc1
+Hong Chau|18|longo_liso|pr|ce||62||zi3 pa-6 cl1 li2
+Christopher Abbott|14|cacheado_curto|ce|ca|curta|58||se4 cl0 nc2 ot-1
+Kaitlyn Dever|7|longo_ondas|ca|ve||66||cl0 bo2 na2 ls0
+Ed Skrein|8|raspado|ca|az|rala|60||cl-2 zi6 bo-4 ma3 nc2
+Boyd Holbrook|12|tras|le|az|rala|58||ma5 cl0 ls-1 of2 zi2
+Keegan-Michael Key|52|raspado|ce|ce|curta|54,.6|28,1.4|cl0 qa3 nc1 ot2 bl2
+Dane DeHaan|6|lado|le|az||62||ol7 of3 cl0 ot1 zi2
+Alan Ritchson|14|social|cc|az|rala|60||mu9 ma6 cl4 ql4 bl1
+Bruce Dern|12|tras|le|az||46,1.2|56,.6|cl-2 nc4 qa2 ot-2 de2
+Dianne Wiest|6|medio|cc|az||60,.8||bo3 cl1 ot-2 na1 ls-1
+Juliette Lewis|10|longo_ondas|cc|ca||66||cl0 bl4 ls1 zi2 nl1
+Joe Pantoliano|14|social|ce|ca|rala|46,1|30,1.5|cl0 nc3 nt2 oc2
+John de Lancie|10|social|ca|az||48,1|50,.5|cl1 bo2 qa1
+John Rhys-Davies|12|tras|ce|ca|cheia|46,1.2||cl5 bo5 nl3
+Jonathan Banks|10|social|le|az||42,1.2|34,1.3|ol6 cl1 or5 ab3 ls-3 nl2
+Flea|14|espetado|cc|az||58,.5||cl1 de7 nl3 bl3
+Anthony Daniels|8|social|ca|az||48,1.1||cl-3 bo-4 qa2 nc2
+Bonnie Wright|6|longo_liso|ru|ca||70||cl-1 qa2 zi2 ls-1
+David Duchovny|12|lado|ca|ve||52,.8||nl3 nt3 li3 cl0 ol2 pi6
+Kevin Kline|10|tras|ce|ca||48,1.1||cl-1 nc3 qa1 ls-2
+Gabriel Byrne|10|tras|pr|az|rala|46,1.1||cl0 nc4 of4 se2 ls-2
+Jennifer Love Hewitt|10|longo_ondas|ce|ca||62||cl1 bo3 ls4 li4 zi2
+Rupert Everett|12|tras|pr|ca||50,.8||cl0 ma3 qa3 zi3 ls2
+Rene Russo|12|longo_ondas|ca|ca||66||zi4 bl3 ma2 ls2 cl0
+Taylor Lautner|40|social|pr|ce||60||nl4 ma4 cl2 ls2 li3 mu7 de2
+Brian Cox|9|tras|ca|az||44,1.2||cl5 bo5 ma3 of2 ls-3
+Queen Latifah|62|longo_ondas|pr|ce||62||bo5 cl3 ls3 li4 co3 zi2
+Billy Connolly|9|longo_m|ru|az|cavanhaque|50,1.1||cl0 nl2 bo0
+Amy Poehler|7|medio|lo|az||70||cl0 na2 bl2 bo1 ot-1
+Claire Danes|7|longo_liso|lo|ve||70||cl0 ma2 bl1 ls-1 qa1
+Adewale Akinnuoye-Agbaje|86|raspado|pr|ce|rala|56||cl1 mu8 ma5 nl4 li4 zi3
+Emmy Rossum|10|longo_ondas|ce|ca||62||cl0 ot3 bl1 se2 bo1
+Marcia Gay Harden|8|medio|ca|ca||60||cl0 zi2 ls-1 bo1
+Minnie Driver|14|longo_cachos|ce|ca||62||ma5 bl4 cl2 ls3 li3
+Emily Mortimer|7|longo_lado|ca|ca||62||cl0 qa1 na1 bl2
+Jena Malone|7|longo_ondas|cc|ca||66||cl0 bo1 ls1 na1
+Bill Hader|10|lado|ce|az||54,.6||cl0 nc3 qa2 ls-3 se2
+Sarah Silverman|14|longo_liso|pr|ce||62||cl0 se3 bl3 de2
+Ben Foster|10|raspado|cc|az|curta|56||cl1 ma2 ot-1 of2
+Eddie Marsan|9|social|ca|ca||50,.8|50,.4|cl0 nc4 qa-2 ls-3 zi2
+Jason Sudeikis|12|lado|ca|ca|cheia|54,.6||cl1 bo2 ot-1 ls-3
+Bella Thorne|10|longo_ondas|ru|ve||70||cl0 ls3 li4 na1 bl2
+Regina King|62|medio|pr|ce||62||zi4 cl0 bl3 ls3 li3 ot1
+Olivia Munn|14|longo_ondas|ce|ce||62||cl0 pa-2 zi3 sd3 bl2
+Rufus Sewell|12|cacheado_curto|pr|ve||52,.7||cl0 zi6 ot3 od2 of1 ls-1
+Matt Bomer|12|lado|pr|az||52,.7||ma4 cl0 se3 zi3 ls1
+Wes Bentley|10|lado|pr|az|curta|54||cl0 se6 of4 ma2
+John Slattery|8|lado|br|az||30,1.6||cl-1 zi3 ls-3 nc1
+Tony Revolori|38|social|pr|ce||60||cl1 nl3 li3 se3
+Nadine Labaki|18|longo_ondas|pr|ce||62||cl0 zi4 se3 ot3 ls3 li4
+Gugu Mbatha-Raw|50|longo_cachos|ce|ca||62||cl-1 zi4 ls3 li4 nl1 ot2
+Thomas Brodie-Sangster|6|cortina_k|le|ca||66||cl-2 ql-3 ma-2 na1 se-2
+Billy Crudup|12|lado|ce|ve|rala|50,.8||cl0 zi4 ma2 ls-1
+Andy Samberg|14|cacheado_curto|ce|ca||54,.6||cl0 nc3 nt2 bl5 ot-1
+Benjamin Bratt|32|tras|pr|ce|rala|52,.7||cl1 ma4 zi3 se3 nl2
+Caleb Landry Jones|4|medio_m|ru|az||66||cl0 sd6 ls3 li4 of2 ot-1
+Andrea Riseborough|5|pixie|lo|az||70||cl0 zi3 ls1 na1
+Samara Weaving|6|longo_ondas|lo|az||70||cl0 bl4 ot3 ls2 li2 na2
+Josh Gad|10|cacheado_curto|ca|ca|rala|56||bo6 cl4 nl2 ot1
+Ebon Moss-Bachrach|12|cacheado_curto|ce|az|curta|54,.6||cl0 nc3 ls-1 of1
+Rachel Brosnahan|7|longo_ondas|ca|az||66||cl0 bo1 ot2 ls1
+Lily-Rose Depp|5|longo_liso|le|ca||70||cl-1 ot3 zi4 ls3 li4 na1
+America Ferrera|34|longo_ondas|ce|ce||62||bo4 cl2 bl3 se2 li2
+Winston Duke|86|trancas|pr|ce|cheia|60||cl3 nl5 li5 mu7 ma3
+Michelle Dockery|6|longo_lado|ce|ca||62||cl0 se4 ls-1 ma2 qa1
+Lesley Manville|6|medio|ca|az||58,.8||cl0 zi4 ls-2 ot0
+Glen Powell|14|lado|cc|ve|rala|60||cl2 ma5 ql4 bl4 co2 ot-3 mu6
+Jonathan Bailey|12|tras|ce|ca|rala|58||cl0 ma3 se4 zi2 ls-1
+Karen Allen|10|medio|ca|ve||60,.8||cl0 sd4 bl3 bo1 ot1
+Edward James Olmos|44|tras|pr|ce|bigode|46,1||cl3 zi3 nl4 ol5 bo3
+Bill Pullman|10|lado|ca|az||50,.9||cl1 ls-3 sg-2 ma1
+Jeff Daniels|10|lado|le|az||54,.9||cl4 bo3 ql2 ls-3
+Alan Alda|10|tras|pr|az||46,1.1||cl-1 nc4 qa2 bl2 zi2
+Jim Caviezel|12|tras|pr|az|rala|50,.8||cl0 ma3 se3 of3 ls-2
+Eric Roberts|14|tras|ce|az||52,.9||cl0 zi3 bl2 ls-1 nc2
+John Cho|20|espetado|pr|ce|rala|54,.6||cl2 pa-7 ma3 zi2
+Martin Short|10|espetado|ca|az||54,.7||cl0 bl3 bo1 qa0
+Mandy Moore|10|longo_lado|ce|ca||62||cl1 bo2 bl3 ma1
+Christine Baranski|6|medio|lo|az||70||cl-2 zi6 qa2 ls-1 nc2
+Malin Akerman|8|longo_ondas|lo|ve||70||cl0 zi2 bl2 ls1
+Jamie Campbell Bower|4|medio_m|lo|az||66||cl-1 zi7 ls4 li4 bo-4
+Sandra Oh|18|longo_cachos|pr|ce||62||cl2 zi4 pa-5 bl2 nl1
+Richard Armitage|12|lado|pr|az|rala|52,.7||cl-1 nc4 ma3 ls-3 of2
+Jason Segel|12|lado|ce|ca|rala|56||cl2 bo3 qa2 nl1 bl1
+Mélanie Laurent|6|longo_ondas|lo|az||70||cl0 na1 ls1 li2
+Bob Dylan|10|cacheado_curto|ca|az|bigodinho|54,.8||cl-1 nc5 nt2 ot-2 bo-2
+Snoop Dogg|78|trancas|pr|ce|cavanhaque|52,.7||cl-5 qa4 zi3 bo-5 nl2 ot-3
+Milo Ventimiglia|18|cortina_k|pr|ce|curta|54,.6||cl0 bl1 ma3 se3 ot-1
+Joan Allen|6|medio|lo|az||66||cl-1 zi4 ls-3 qa1
+Jim Parsons|10|lado|ca|az||56,.6||cl0 od2 zi2 ls-1 qa1 nc1
+Joanna Lumley|7|longo_ondas|lo|az||70||cl0 zi4 ls0 bl1
+Rebel Wilson|8|longo_ondas|lo|ve||70||bo5 cl2 co3 ls1 li2
+Toby Kebbell|12|social|ce|ca|curta|56||cl0 nc3 ls2 li2
+Peter Capaldi|8|tras|ce|ca||46,1.2||cl-3 se6 bo-5 nc4 zi3 ls-4
+Ansel Elgort|10|lado|cc|ca||60||cl0 ls2 pi6 qa2 na1
+Tabu|34|longo_lado|pr|ce||62||cl1 zi3 ma2 ls2 li3 nc2
+Maya Rudolph|44|longo_ondas|pr|ce||62||cl2 bl4 bo2 nl2 li3
+Matthew Goode|10|lado|ce|az||56,.6||cl-1 zi3 se2 ls-1
+Jack Huston|10|tras|pr|az||56||cl-1 zi3 se3
+Rory Kinnear|9|social|ca|az||52,.8|34,1.2|cl2 bo2 ls-2
+Carrie Coon|7|medio|cc|az||64||cl0 ma3 qa2 zi2
+Keri Russell|8|longo_ondas|cc|ve||66||cl0 zi4 ma1 ls1 ot1
+Ming-Na Wen|18|longo_liso|pr|ce||62||cl0 zi4 pa-6 ls2 li2
+Riley Keough|7|longo_ondas|ru|az||70||cl0 zi4 ls2 li3 ma2
+Jamie Bell|10|social|ca|az|rala|58||cl0 ab3 zi2 of2
+Steve Coogan|10|tras|ca|ca||54,.7||cl-1 nc3 ls-1 zi1
+Sung Kang|22|cortina_k|pr|ce|rala|54,.6||cl1 pa-6 zi4 bo-1
+Ella Purnell|6|longo_ondas|ce|ca||66||ot8 cl0 ls3 li3 na2 bo1
+Phoebe Waller-Bridge|7|chanel|ce|ve||62||cl-2 nc4 qa3 bl4 sr3
+Bella Ramsey|7|medio|ca|ca||66||cl3 bo3 qa-2 ot-1 nl1 se2
+Sofia Boutella|26|longo_ondas|pr|ce||62||zi5 cl0 ls4 li4 se2
+Úrsula Corberó|10|chanel_franja|ce|ca||62||cl-1 zi3 ls3 li4 bl2 ot2
+Sanjay Dutt|42|tras|pr|ce|rala|50,.8||cl2 ol6 bo2 nl3 mu6
+Matthew Macfadyen|9|lado|ca|az||52,.8||cl2 bo2 ot-2 ls-1
+Sterling K. Brown|82|raspado|pr|ce|curta|54,.6||cl0 ma3 nl4 ls3 li4 mu6
+Nick Frost|9|social|ca|az|rala|50,.7||bo7 cl4 nl2 ot-1
+John David Washington|78|crespo_curto|pr|ce|cheia|56||cl0 nl4 li3 bl2 mu5
+Theo James|16|social|ce|ca|curta|56||cl0 ma5 li5 ls3 se4 of2
+David Corenswet|12|lado|pr|az||60||cl1 ma5 ql4 se3 mu7 co2
+Tahar Rahim|28|social|pr|ce|rala|54||cl0 nc2 se3 zi2
+Gary Sinise|10|social|ce|az||52,.9||cl2 ma3 ls-3 of3
+Candice Bergen|7|longo_ondas|lo|az||66||cl1 ma3 zi3 ls-1
+Andie MacDowell|12|longo_cachos|ce|ca||60,1||cl0 zi4 bl2 ls2 li2
+Barbara Hershey|12|longo_ondas|ce|ca||62||cl0 zi4 ls4 li4
+Timothy Dalton|12|tras|ce|ve||50,.9||cl0 fu5 ma4 zi4 se3 ql3
+Ashley Judd|10|medio|ca|ve||62||cl1 bo3 zi3 ls3 li3 sr2
+Lucy Lawless|10|longo_liso|pr|az||62||cl1 ma4 zi4 se2 bl1
+Peter Stormare|10|social|ca|az|rala|52,.8|44,.6|cl3 bo2 bl2 ls-2
+Luke Wilson|12|lado|ce|ca||54,.6||cl2 nl2 ls-2 ma2 bo1
+Heather Graham|7|longo_ondas|lo|az||70||cl1 ot4 bo2 na2 bl1
+Rob Lowe|16|lado|ce|az||60,.5||cl0 ma4 zi4 se3 ls0
+Tobin Bell|10|tras|lo|az||42,1.3||cl-1 of4 bo-4 ls-4 nc2
+Miranda Richardson|6|medio|cc|az||62||cl0 zi3 ls-1 nc1
+Alan Cumming|9|espetado|ce|ve||54,.7||cl-1 bl3 qa1 nc2
+Iain Glen|11|tras|lo|az|curta|50,.9||cl0 ma3 nc2 of2
+Liam Cunningham|10|social|ce|ca|curta|46,1.2||cl-1 zi3 nc3 bo-2
+Taraji P. Henson|68|chanel|pr|ce||62||cl1 zi4 bo2 ls3 li3 bl2
+Victor Garber|9|social|ce|ca||44,1.2||cl0 ls-1 ma1
+Sam Elliott|14|tras|ce|ca|morsa|44,1.2||cl-1 qa2 of3 nc2 se4
+Gemma Arterton|8|longo_ondas|ce|ca||62||cl1 zi4 ls3 li4 se1
+Dominic West|11|cacheado_curto|ce|ca||50,.8||cl2 ma5 bl3 ls-2 zi2
+Christina Hendricks|4|longo_ondas|ru|az||70||cl1 bo3 ls3 li3 zi2 fu2
+Kieran Culkin|8|tras|ca|az||56||cl0 zi2 ot1 ls-1
+Jensen Ackles|14|social|cc|ve|rala|56||cl0 ma4 ls3 li4 se2
+Gael García Bernal|24|cortina_k|ce|ve|rala|54,.6||cl0 ma3 bl1 se2
+Cara Delevingne|6|longo_liso|le|az||70||se9 cl1 ls3 li3 ot2 qa1
+Jean Smart|7|medio|lo|az||70||cl0 zi2 bl1
+Joe Manganiello|22|tras|pr|ce|cheia|52,.7||mu9 ma6 ql4 cl2 se3
+Cynthia Erivo|84|raspado|pr|ce||62||cl0 nl3 ls4 li4 ot2 zi2 og2
+Ariana DeBose|52|longo_cachos|ce|ce||62||cl1 bo2 bl3 ls3 li4 sd3
+Harris Dickinson|10|social|cc|az||60||cl0 nc3 qa2 ab2
+Jonathan Majors|80|crespo_curto|pr|ce|rala|60||cl0 zi4 nl4 li4 mu8
+Maya Hawke|6|medio|cc|az||70||cl0 bl4 bo1 od2 qa1
+Hunter Schafer|4|longo_liso|lo|az||70||cl-1 zi5 ot3 od2 na1 ls3 li3
+Emma Mackey|8|longo_ondas|ca|ca||66||cl0 zi5 bl4 ot3 qa1 se2
+Ncuti Gatwa|84|crespo_curto|pr|ce|bigodinho|60||cl0 zi5 bl4 nl3 ls4 li4
+Brad Dourif|8|tras|ca|az||50,.9|46,.8|cl-1 ot3 bo-3 nc2
+Helen Hunt|8|longo_ondas|lo|ca||70||cl0 qa1 ls-2 ta1
+Jason Alexander|10|calvo|ce|ca||48,1|24,2|cl4 bo4 nl2 oc2
+James Hong|22|social|pr|ce||50,1.2|56,.5|cl0 bo-1 pa-7 zi2
+Jim Belushi|12|tras|ce|ca||54,.8||cl4 bo5 nl3 se3
+Elliott Gould|14|cacheado_curto|ce|ca|bigode|50,1||cl2 nl4 se4 bo2 ol3

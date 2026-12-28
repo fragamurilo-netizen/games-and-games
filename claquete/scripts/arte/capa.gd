@@ -172,9 +172,16 @@ static func _gente(e: Dictionary) -> Array:
 	return v.filter(func(q): return q[0] < e.pers.size())
 
 
-static func _pessoa(p: Dictionary, q: Array, w: int, h: int, fn: Callable) -> Image:
+## Jogo de luzes do rosto para cada luz da capa.
+const CENA := {"cinema": "drama", "contra": "quente", "baixo": "terror", "neon": "noite"}
+
+
+static func _pessoa(p: Dictionary, q: Array, w: int, h: int, fn: Callable, luz := "", lado := 0.0) -> Image:
 	var s := Svg.new()
 	var op: Dictionary = p.op.duplicate()
+	op.fino = q[3] * w > 44.0     # rosto miúdo não precisa de pele ponto a ponto; é também o que deixa rápida a escolha durante a partida
+	op.cena = CENA.get(luz, "estudio")
+	if lado != 0.0: op.luz = lado
 	op.vira = clampf(q[4] + float(op.get("vira", 0)), -40.0, 40.0)
 	if not q[5] and op.get("pose", "") in ["aceno", "vitoria", "trofeu", "danca", "aponta", "abraco"]: op.pose = "parado"   # braço erguido atravessaria o quadro
 	var c := Corpo.new(s, p.f, op)
@@ -185,7 +192,7 @@ static func _pessoa(p: Dictionary, q: Array, w: int, h: int, fn: Callable) -> Im
 
 
 ## Rostos em faixas ou em quadros, cada um com o seu recorte e a sua cor.
-static func _paineis(s: Svg, e: Dictionary, c: Array) -> Array:
+static func _paineis(s: Svg, e: Dictionary, c: Array, w := 400) -> Array:
 	var rostos := []
 	var qs := []
 	var n: int = maxi(1, mini(e.pers.size(), 4))
@@ -216,6 +223,7 @@ static func _paineis(s: Svg, e: Dictionary, c: Array) -> Array:
 			var p: Dictionary = e.pers[i]
 			s.em(q[1] + Vector2(0, 0.06 if e.comp != "olhos" else 0.0), q[2] * e.zoom)
 			var op: Dictionary = p.op.duplicate()
+			op.fino = q[2] * w > 44.0
 			op.vira = [16, -18, 12, -10][i % 4] if e.comp != "olhos" else [0, 14, -14][i % 3]
 			Corpo.new(s, p.f, op).busto()
 			s.fecha()
@@ -244,15 +252,15 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	var s := Svg.new()
 	var ideia: bool = CapaIdeias.tem(e.comp)
 	var paineis: bool = e.comp in ["tiras", "quadrinhos", "olhos"] or e.comp in CapaIdeias.PAINEIS
-	if ideia and paineis: rostos = CapaIdeias.paineis(s, e, c)
+	if ideia and paineis: rostos = CapaIdeias.paineis(s, e, c, w)
 	elif paineis:
 		s.pinta(Svg.ret(0, 0, 2, 3), c[0])
 		if e.comp == "olhos":
 			s.pinta(Svg.ret(0, 0, 2, 3), c[0].darkened(0.35))
 			s.borrao(Vector2(1.0, 1.05), 1.5, 1.2, Color(c[1], 0.5))
-		rostos = _paineis(s, e, c)
+		rostos = _paineis(s, e, c, w)
 	else:
-		Fundos.desenha(s, e.fundo, c, e.semente, e.h)
+		Fundos.desenha(s, e.fundo, c, e.semente, e.h, clampi(w, 90, 400))
 		if e.comp == "sombra": _parede(s, c, e.lado)
 	var im := s.imagem(w, h, FOLHA, false)
 	im.convert(Image.FORMAT_RGBA8)
@@ -294,7 +302,7 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 			elif e.comp == "silhueta":
 				var am := _amostra(im, Rect2(q[1] - 0.12, q[2], 0.24, q[3] * 13.0))
 				if am[am.size() / 2] < 0.16: _mancha(im, Vector2(q[1], q[2] + q[3] * 6.0), Vector2(q[3] * 9.0, q[3] * 11.0), Color(c[2] if am[-1] < 0.5 else c[3], 0.95), w, h)
-			var p := _pessoa(e.pers[q[0]], q, w, h, fn)
+			var p := _pessoa(e.pers[q[0]], q, w, h, fn, luz, _lado(e, q))
 			if luz != "nenhuma": Luz.banha(p, "contra" if e.comp in ["silhueta", "porta"] else luz, c, Vector2(q[1], q[2]) * w * 0.5, q[3] * w * 0.5, _lado(e, q), e.trato == "pb", 1.0 if e.comp != "epico" or n == lg.size() - 1 else 0.9)
 			if e.comp == "circulo": _no_disco(p, w, h)
 			elif e.comp == "sombra": _sombra(im, e, c, q, w, h)
@@ -366,7 +374,7 @@ static func _carta(im: Image, e: Dictionary, c: Array, w: int, h: int) -> Array:
 	var q: Array = _gente(e)[0]
 	var troca := [c[1].darkened(0.25), c[0], c[2], c[3]]
 	var s := Svg.new()
-	Fundos.desenha(s, e.fundo, troca, e.semente + 1, e.h)
+	Fundos.desenha(s, e.fundo, troca, e.semente + 1, e.h, clampi(w, 90, 400))
 	var baixo := s.imagem(w, h, FOLHA, false)
 	baixo.convert(Image.FORMAT_RGBA8)
 	var outra: Dictionary = e.pers[1] if e.pers.size() > 1 else {"f": e.pers[0].f, "op": e.pers[0].op.merged({"expr": "furia"}, true)}

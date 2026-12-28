@@ -13,12 +13,15 @@ const NOMES := {"liso": "Clarão", "claro": "Fundo claro", "raios": "Raios", "li
 
 
 static func nome(k: String) -> String:
-	return Banco.locacao(k.trim_prefix("postal_")).nome if k.begins_with("postal_") else String(NOMES.get(k, "")).to_lower()
+	return Banco.locacao(k.trim_prefix("postal_")).nome if k.begins_with("postal_") else String(NOMES.get(k, Paisagem.NOMES.get(k, ""))).to_lower()
 
 
-static func desenha(s: Svg, nome: String, c: Array, semente: int, h := 1.9) -> void:
+static func desenha(s: Svg, nome: String, c: Array, semente: int, h := 1.9, px := 300) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = semente
+	if nome.begins_with("filme_"):
+		Paisagem.desenha(s, nome, c, semente, h, px)
+		return
 	if nome.begins_with("lugar_"):
 		_lugar(s, nome.trim_prefix("lugar_"), c, semente)
 		return

@@ -132,7 +132,7 @@ static func _quadros(e: Dictionary) -> Array:
 	return v
 
 
-static func paineis(s: Svg, e: Dictionary, c: Array) -> Array:
+static func paineis(s: Svg, e: Dictionary, c: Array, w := 400) -> Array:
 	var rostos := []
 	var p := papel(e, c)
 	s.pinta(Svg.ret(0, 0, 2, 3), p[0] if e.comp in ["polaroides", "grade", "bolhas"] else c[0].darkened(0.35))
@@ -161,6 +161,7 @@ static func paineis(s: Svg, e: Dictionary, c: Array) -> Array:
 		if q[3] < e.pers.size():
 			var pe: Dictionary = e.pers[q[3]]
 			var op: Dictionary = pe.op.duplicate()
+			op.fino = q[2] * w > 44.0
 			op.vira = clampf(q[4], -40, 40)
 			if e.comp in ["estilhaco", "grade", "polaroides"] and i % 3 == 1: op.expr = ["surpresa", "riso", "medo", "furia"][(i + int(e.semente)) % 4]
 			s.em(o + Vector2(0, 0.03), q[2] * float(e.zoom), q[5] if e.comp != "polaroides" else 0.0)

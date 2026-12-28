@@ -243,7 +243,7 @@ func capas(args: Dictionary) -> Image:
 		if d.nomes: d.fama = 60.0
 		ps.append([d, Cartaz.leva(d, rng.randi(), 1, {"comp": args.get("comp", ""), "olho": 2})[0].e, null, null])
 		if args.has("varia"):   # percorre uma tabela inteira: --varia=tecnica, fundo, motivo, pal, comp, moldura...
-			var tab: Dictionary = {"tecnica": Impressao.NOMES, "fundo": Fundos.NOMES if not args.has("postais") else Postal.LUGARES, "motivo": Motivos.TODOS, "pal": Banco.capas.paletas, "comp": Banco.capas.composicoes, "moldura": Banco.capas.molduras, "textura": Banco.capas.texturas, "efeito": Banco.capas.efeitos, "fonte": Banco.capas.fontes, "estilo": Banco.capas.estilos.reduce(func(q, x): q[x.nome] = x; return q, {})}[args.varia]
+			var tab: Dictionary = {"tecnica": Impressao.NOMES, "fundo": Fundos.NOMES if not args.has("postais") else Postal.LUGARES, "filme": Paisagem.NOMES, "motivo": Motivos.TODOS, "pal": Banco.capas.paletas, "comp": Banco.capas.composicoes, "moldura": Banco.capas.molduras, "textura": Banco.capas.texturas, "efeito": Banco.capas.efeitos, "fonte": Banco.capas.fontes, "estilo": Banco.capas.estilos.reduce(func(q, x): q[x.nome] = x; return q, {})}[args.varia]
 			var ks: Array = tab.keys()
 			var k: String = ks[(i + int(args.get("salta", 0))) % ks.size()]
 			var e: Dictionary = ps[-1][1]
@@ -253,9 +253,10 @@ func capas(args: Dictionary) -> Image:
 				if tab[k].has("iso"): d.iso = tab[k].iso[0]
 				e = Cartaz.leva(d, rng.randi(), 1, {"estilo": tab[k], "olho": 4})[0].e
 			elif args.varia == "comp": e = Cartaz.leva(d, rng.randi(), 1, {"comp": k})[0].e
+			elif args.varia == "filme": e.fundo = k
 			else: e[args.varia] = ("postal_" if args.has("postais") else "") + k
 			if args.varia == "motivo": e.merge({"comp": "motivo", "mt": 1.3, "mx": 1.0, "my": 1.1, "mc": 3, "ty": 0.82}, true)
-			if args.varia == "fundo": e.merge({"comp": "vista", "motivo": ""}, true)
+			if args.varia in ["fundo", "filme"]: e.merge({"comp": "vista", "motivo": ""}, true)
 			if args.has("tecnica"): e.tecnica = args.tecnica
 			ps[-1][1] = e
 			ps[-1].append(k)
