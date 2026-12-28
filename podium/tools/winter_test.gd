@@ -26,6 +26,9 @@ func _ready() -> void:
 		var ev := Roster.event(id)
 		_check(ev.get("script") == "winter" and ev.get("menor",false), "catálogo " + id)
 		_check(Atributos.modalidade(ev) == ("esqui" if id.begins_with("ski") else "snowboard"),"atributos " + id)
+		_check(Person.Story.SKILLS.has(Person.Story.discipline({}, ev)), "especialidade " + id)
+		_check(Historico.anos_de_mundial(ev) == [2013, 2015, 2017, 2019, 2021, 2023, 2025, 2027], "calendário " + id)
+		_check(Historico.LUGAR.get(ev.forte) == "Clube de Neve", "clube " + id)
 		var forecast := Clima.prova(ev,18)
 		_check(forecast.temp < 0 and forecast.chuva == 0 and forecast.alt > 1000,"altitude e neve " + id)
 	for board in [false,true]:
