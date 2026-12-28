@@ -79,6 +79,8 @@ func setup_attack(e: FightEngine, i: int, roll: float) -> String:
 			return "chute_baixo"
 		return "direto_corpo" if e._at(i, "maos") >= e._at(i, "chutes") else "chute_corpo"
 	var bait := 0.07 + 0.05 * e._savvy(i) + 0.23 * slips + 0.05 * e._tr(i, "counter")
+	if not e.adjustments.is_empty() and int(e.plans[i].alvo) != 2:
+		bait += e.adjustments[i].probe_rate(e.dist) * e._support(i)
 	if not just_feinted and e._late_risk[i] < 0.5 and roll < bait:
 		return "finta"
 	return ""

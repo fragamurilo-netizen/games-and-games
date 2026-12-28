@@ -3,6 +3,8 @@
 uniform vec4 blockers[16];
 uniform bool contact_light = false;
 uniform bool hands_only = false;
+uniform vec4 wall_normals;
+uniform float wall_radius = 100.;
 varying float visibility;
 
 float contact_visibility(vec3 pos, vec3 n) {
@@ -22,6 +24,14 @@ float contact_visibility(vec3 pos, vec3 n) {
 		float overhead = clamp(delta.y * inv_dist,-1.,1.);
 		shade += (.98 + .32*overhead) * facing * extent * extent * smoothstep(.13, .64, extent);
 	}
-	float floor_shadow = (1. - smoothstep(.0,.47,pos.y)) * (.58 - .42 * n.y);
-	return .435 + .565 * exp2(-1.95 * (shade + floor_shadow));
+	float floor_shadow = (1. - smoothstep(.0,.59,pos.y)) * (.64 - .46 * n.y);
+	float a = dot(pos.xz,wall_normals.xy);
+	float b = dot(pos.xz,wall_normals.zw);
+	vec2 wall = a > b ? wall_normals.xy : wall_normals.zw;
+	float gap = wall_radius - max(a,b);
+	// A tela é vazada, o rodapé é sólido. Perder a luz de recorte
+	// no ombro que encosta sem escurecer o peito voltado para o centro.
+	float wall_shadow = (1. - smoothstep(.03,.76,gap)) * (.29 + .22*dot(n.xz,wall))
+		* (1. + .89 * (1. - smoothstep(.26,.74,pos.y)));
+	return .396 + .604 * exp2(-1.86 * (shade + floor_shadow + wall_shadow));
 }

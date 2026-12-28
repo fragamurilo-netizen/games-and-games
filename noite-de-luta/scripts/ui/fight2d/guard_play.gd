@@ -79,6 +79,10 @@ func pick(i: int, r: Rig2D, foe: Rig2D, cue: Dictionary, dt: float, hurt: float)
 	if kind == "finta":
 		var p := clampf(float(cue.p), 0.0, 1.0)
 		if int(cue.get("side", -1)) == i:
+			if cue.get("measure",false):
+				# A mira é resolvida sobre o comprimento real deste
+				# braço depois de ler a captura, sem somar outro jab.
+				return [NADA,0.0,0.0,0.0]
 			var shown := NIVEL if String(cue.get("zone", "head")) == "body" or r.family() in ["wrestler", "sambo", "greco"] else JAB
 			return [shown, p, 0.5, 1.0]
 		return [REAGE, clampf((p - 0.22) / 0.78, 0.0, 1.0), 0.5, 1.0 if bool(cue.get("ok", false)) else 0.35]

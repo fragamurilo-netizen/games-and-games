@@ -223,6 +223,7 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 	var grappler := family in ["bjj","wrestler","sambo","judo","sumo","greco"]
 	var upright := smoothstep(1.66,2.8,(lens.y - float(j.hip.y))/u)
 	var freedom := upright * rooted * (1.0 - drive)
+	var survey_hand := GuardRead.range_hand(r,opponent,cue,i)
 	var gesture := StanceActions.new()
 	var space := freedom
 	if action == "golpe":
@@ -331,6 +332,9 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 			var reach := (0.562 if front else 0.458) + 0.055*m.kick
 			var cheek: Vector2 = j.head + Vector2(reach*r.dir,0.151+0.093*m.kick)*u
 			wrist = wrist.lerp(cheek,m.brace)
+		if front and m.post>0.001 and m.part=="l":
+			var post: Vector2 = j.head+Vector2(r.dir*1.74,0.16)*u
+			wrist = wrist.lerp(post,m.post*(1.0-0.73*drive))
 		if m.evade_cover > 0.0:
 			var temple := m.evade_front if front else m.evade_rear
 			var slot: Vector2 = j.head + Vector2(temple.x*r.dir,temple.y)*u
@@ -348,6 +352,30 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 		var brow := float(j.head.y) - (0.21 if m.blocked else 0.105) * u
 		if wrist.y < brow:
 			wrist.y = lerpf(wrist.y, brow, 0.73 * freedom)
+		if freedom>0.0 and (cue.has("read_a") or cue.get("measure",false)) and not cue.has("player"):
+			# A altura de mira é a dos nós dos dedos. Ao medir pela
+			# articulação do punho toda a luva tapava os olhos.
+			var brow_line := float(j.head.y)+(0.179 if front else 0.249)*u
+			var chin_line := float(j.head.x)+(0.684 if front else 0.392)*r.dir*u
+			wrist.y += maxf(0.0,brow_line-wrist.y)*freedom*0.78
+			wrist.x += maxf(0.0,(chin_line-wrist.x)*r.dir)*r.dir*freedom*0.74
+			# Guarda longa ainda tem reserva de cotovelo. Sem isso a
+			# soma de alcance, ritmo e passada já travava o braço antes
+			# da sondagem e impedia a volta da luva quando terminava.
+			if front:
+				var reach := (r.upper_arm+r.forearm)*r.reach_k*u
+				var origin: Vector2 = j[arm+"_sh"]
+				var limit := 0.727 if family in ["thai","kick","karate","tkd"] else 0.654
+				var reserve := smoothstep(limit-0.055,limit+0.219,origin.distance_to(wrist)/reach)
+				wrist = wrist.lerp(guard,reserve*0.45*freedom)
+		if survey_hand.x>0.0:
+			var goal := guard
+			if front:
+				var origin: Vector2 = j[arm+"_sh"]
+				var reach := (r.upper_arm+r.forearm)*r.reach_k*u*survey_hand.y
+				var rise := clampf(j.head.y+survey_hand.z*u-origin.y,-reach*0.75,reach*0.75)
+				goal = origin+Vector2(r.dir*sqrt(reach*reach-rise*rise),rise)
+			wrist = wrist.lerp(goal,survey_hand.x*freedom*(1.0 if front else 0.81))
 		_arm(j, r, arm, wrist)
 	return j
 
@@ -417,6 +445,12 @@ static func _resolve(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 		return
 	var t := float(cue.p) - float(cue.at)
 	var release := 0.188 if cue.get("early_return",false) else 0.346
+	# O tecido cede, a mão já sai. O jab não acompanha o rosto
+	# durante o recuo. A defesa fecha o caminho de volta antes.
+	var straight := String(cue.k).begins_with("jab") or String(cue.k).begins_with("direto")
+	if straight:
+		var seconds := maxf(0.24,float(cue.get("seconds",0.42)))
+		release = minf(release,(0.096 if defended else 0.128)/seconds)
 	var weight := _pulse(t, -0.324, 0.0, release) if part == "a" else _pulse(t, -0.16, 0.0, 0.125)
 	var index := int(cue.side)
 	if weight < 0.001 or index not in [0,1]:
@@ -495,6 +529,9 @@ static func _resolve(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 				j[side+"_an"] = heel
 	# Um erro ou esquiva já saiu antes desta passagem. Um acerto
 	# tardio não arrasta o rosto nem fecha a distância depois da batida.
+	if straight and t>0.0:
+		var pulse := smoothstep(0.0,release*0.69,t)
+		target += target.direction_to(shoulder)*pulse*unit*(0.27 if defended else 0.169)
 	var correction := (target-point).limit_length(1.9*unit)
 	_arm(j, r, arm, point + correction * weight, glove)
 	if String(cue.k).begins_with("gancho") or String(cue.k).begins_with("overhand"):

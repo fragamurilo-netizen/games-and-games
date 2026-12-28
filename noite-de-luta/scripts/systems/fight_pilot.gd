@@ -803,7 +803,7 @@ func _act(e: FightEngine, i: int, a: String) -> void:
 		lock = 0.0
 	elif a in ["finta", "finta_queda"]:
 		# Na curta, ameaçar por baixo abre o rosto para os golpes de mão.
-		e._feint(i, a == "finta_queda" or (i == side and e.dist == 2))
+		e._feint(i, a == "finta_queda" or (i == side and e.dist == 2), a == "finta")
 		if i == side:
 			_rival.fakes = minf(1.0, _rival.fakes + 0.56)
 			if float(e.s[opponent].opening) <= 0.0:

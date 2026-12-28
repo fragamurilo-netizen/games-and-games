@@ -65,7 +65,12 @@ func _run() -> void:
 	stage.skip()
 	var swapped := false
 	var stand := false
-	for i in 720:
+	# A primeira entrada pode vir depois de uma longa disputa em pé.
+	# Percorre o assalto a 30 Hz sem forçar ação, relógio ou resultado.
+	var ground := false
+	for i in ceili((FightEngine.ROUND_S + 5.0) * 30.0):
+		if live._state != "round" or live._e.round_no != 1:
+			break
 		stage._process(1.0/30.0)
 		live._process(1.0/30.0)
 		if stage._act.get("type") == "golpe" and not swapped and not stand and i % 8 == 0:
@@ -89,9 +94,11 @@ func _run() -> void:
 			stage.set_process(false)
 			_check(live._stage == stage and saved == [live._clock,live._e.rng.state,live._bi,stage._act_n,stage._act.p],"2D preserva a queda")
 		if swapped and stage._act.get("type") in ["gnp", "disputa"]:
+			ground = true
 			await _snap("06-chao")
 			break
 	_check(swapped, "Abriu a primeira queda")
+	_check(ground, "Chegou à disputa no chão depois da troca de vista")
 	for i in 80:
 		if live._state == "done":
 			break

@@ -2700,8 +2700,15 @@ func _start(b: Dictionary) -> void:
 		var idle_gap := _idle_gap(int(st["dist"]))
 		var target := String(b.get("z", "head"))
 		_eng_gap = _attack_gap(_eng_side, k, target) if type == "golpe" else maxf(HIT_GAP["chute"], idle_gap - 0.9)
+		if type=="finta" and b.get("measure",false) and not boxing and direct_side()<0 and not AppSettings.reduce_motion:
+			# Quem mede ocupa com um passo só o espaço à frente. O
+			# adversário não é deslocado de encontro a uma falsa batida.
+			var pace := (0.86 - 0.52*_duel.reach_edge[_eng_side])*_duel.mobility[_eng_side]
+			_eng_gap = maxf(4.74, idle_gap-pace)
+			_act.dur = maxf(float(_act.dur),0.589+0.071*float(_strain[_eng_side]))
+			_act.measure = true
 		_eng_gap += _duel.miss_gap
-		_eng_share = _duel.entry
+		_eng_share = 1.0 if _act.get("measure",false) else _duel.entry
 		if spatial_view and not boxing and type == "golpe" and not AppSettings.reduce_motion and not b.get("direct", false):
 			# Na combinação o golpe seguinte já sai; só atrasa um pouco se ainda falta chão.
 			var chained := int(b.get("ci", 0)) > 0 or b.has("intercept")
@@ -3035,7 +3042,7 @@ func _process(delta: float) -> void:
 					continuation.p = shown_phase
 					continuation.erase("previous")
 					continuation.origins = CombatMotion.exits(rigs)
-			if _act.type == "golpe" and not chain and not interrupt and not drop and _act.b.get("k", "") not in SPINS:
+			if (_act.type=="golpe" or _act.get("measure",false)) and not chain and not interrupt and not drop and _act.b.get("k", "") not in SPINS:
 				_leave_guard(dt, shown_phase)
 			var was_ko := String(_act["type"]) == "fim" and _method in ["KO", "TKO", "FIN"]
 			if was_ko and _act.has("count"):
@@ -3079,7 +3086,7 @@ func _process(delta: float) -> void:
 		if aside.type == "falta":
 			_say_foul(aside)
 	if _act.is_empty() and _queue.size() > 0:
-		if _queue[0].type == "golpe" and _queue[0].get("k", "") not in SPINS and outgoing.is_empty() and _guard_clock < _time-dt:
+		if (_queue[0].type=="golpe" or _queue[0].get("measure",false)) and _queue[0].get("k", "") not in SPINS and outgoing.is_empty() and _guard_clock < _time-dt:
 			_leave_guard(dt)
 		_start(_queue.pop_front())
 		if not outgoing.is_empty():
@@ -3754,6 +3761,11 @@ func motion_cue() -> Dictionary:
 		"seconds":_act.get("dur",0.42), "cadence":b.get("cadence",100), "linked":_act.get("linked",false),
 		"intercept":b.get("intercept",""), "rhythm":Vector2(_rhythm_phase[0],_rhythm_phase[1]),
 		"td":TD_KIND.get(b.get("td",""), ""), "ok":b.get("ok",false)}
+	if st.pos=="solto" and not boxing and direct_side()<0:
+		if cue.type=="finta" and b.get("measure",false):
+			cue.measure = true
+		elif cue.type in ["","move","estudo","pausa"] and absf(_range_beat.x)>0.001:
+			cue.survey = _range_beat.x
 	if _act.has("arrival"):
 		cue["arrival"] = _act.arrival
 	if cue.type=="golpe" and not _queue.is_empty() and _queue[0].type=="golpe":
@@ -3802,6 +3814,7 @@ func motion_cue() -> Dictionary:
 			cue.holder = owner
 			cue.grip = grip
 			cue.pull = _tie_cycle(_time,grip,false,float(_forearms[owner])).y
+			cue.wall_load = _wall_load(rigs[1-owner]) if st.cage else 0.0
 		if _plum < 0:
 			cue.inside = [_inside_arm(0), _inside_arm(1)]
 	elif st.pos == "chao" and direct_side() >= 0 and cue.type == "":
@@ -4587,6 +4600,23 @@ func _track_space(dt: float) -> float:
 	if not upright:
 		return 0.0
 	var free := 1.0 - smoothstep(0.0, 0.96, _eng)
+	var side_step := 0.0
+	if not boxing and not AppSettings.reduce_motion and direct_side()<0:
+		# A mão de medida mantém o ângulo. Só o golpe precisa
+		# fechar o eixo antes de atingir a superfície do adversário.
+		if _duel.measure:
+			free = 1.0
+		elif _duel.exit_lane!=0.0 and _eng>0.0:
+			var opening := 1.0
+			if _act.get("type")=="golpe":
+				var key := String(_act.b.get("k",""))
+				# A mão sai primeiro. Depois de um chute, esperar o
+				# calcanhar voltar antes de iniciar o desvio lateral.
+				var start := 0.79 if key in LEG_FREE else _contact_time(key)+0.083
+				opening = smoothstep(start,1.0,float(_act.p))
+				if not _queue.is_empty() and _queue[0].type=="golpe":
+					opening = 0.0
+			side_step = _duel.exit_lane*opening*(1.0-free)
 	if _act.get("type", "") == "golpe":
 		var hit_at := _contact_time(String(_act["b"].get("k", "")))
 		free *= 1.0 - smoothstep(0.0, maxf(0.08, hit_at * 0.88), float(_act["p"]))
@@ -4600,7 +4630,7 @@ func _track_space(dt: float) -> float:
 	# a largura anterior evita saltos de profundidade na troca de faixa.
 	var radius := _damped(_lane_width.x - width, _lane_width.y, 7.0, 1.0, dt)
 	_lane_width = Vector2(width + radius.x, radius.y)
-	return _arc_depth * _lane_width.x * free * (0.65 if AppSettings.reduce_motion else 1.0)
+	return _arc_depth * _lane_width.x * free * (0.65 if AppSettings.reduce_motion else 1.0) + side_step
 
 
 ## A mão da frente pergunta e o adversário reage um instante depois. A dupla
@@ -4665,7 +4695,8 @@ func _animate(dt: float) -> void:
 	var orbit := _track_space(dt)
 	if spatial_view and not boxing:
 		orbit = _glide(orbit, dt)
-	var stepping := measuring and _eng < 0.14
+	var exiting := measuring and not boxing and not AppSettings.reduce_motion and direct_side()<0 and (_duel.measure or _duel.exit_lane!=0.0)
+	var stepping := (measuring and _eng < 0.14) or bool(_act.get("measure",false)) or exiting
 	for r: Rig2D in rigs:
 		r.walk_ahead = stepping or String(st.pos) == "clinch"
 		r.full_step = spatial_view and standing and not boxing
@@ -4851,9 +4882,29 @@ func _animate(dt: float) -> void:
 		var going := _lunge_weight(i)
 		# O pé da frente sai no primeiro quadro para pousar junto com a mão, e volta com ela.
 		var out_there: bool = going > 0.5 and float(_act.p) < float(_act.get("at", 0.4)) + 0.12
-		r.stride_out = _stride_out(String(_act.b.get("k", ""))) if out_there else r.stride_out.move_toward(Vector2.ZERO, dt * 6.0)
+		if out_there:
+			var key := String(_act.b.get("k",""))
+			r.stride_out = _stride_out(key)
+			if key.begins_with("jab") and not boxing and not AppSettings.reduce_motion and direct_side()<0:
+				# O antepé motor ainda está empurrando quando a luva
+				# alcança o alvo. Recolher a base depois do cotovelo.
+				var at := _contact_time(key)
+				var follow := smoothstep(0.74*at,at+0.105,float(_act.p))
+				r.stride_out.x = (0.86-0.36*_duel.reach_edge[i])*_duel.mobility[i]
+				r.stride_out.y = 0.44*follow
+		elif _act.get("measure",false) and i==int(_act.side):
+			var lift := smoothstep(0.0,0.19,float(_act.p))*(1.0-smoothstep(0.46,0.83,float(_act.p)))
+			r.stride_out = Vector2(0.49-0.18*_duel.reach_edge[i],0.0)*lift*_duel.mobility[i]
+		else:
+			r.stride_out = r.stride_out.move_toward(Vector2.ZERO,dt*6.0)
 		r.lunge = move_toward(r.lunge, going, dt * 9.0)
 		r.step_feet(dt)
+		if not ring and (s_now.pos == "clinch" or _act.get("type","") == "queda"):
+			# A passada calculada antes do contato continua no ar. O
+			# calcanhar encontra o rodapé, depois o joelho recebe o peso.
+			var limit := bounds - 0.075*r.height_k
+			for foot: String in ["nl","fl"]:
+				r.feet[foot] = clampf(float(r.feet[foot]),-limit,limit)
 		if stepping:
 			_balance_taps(r)
 		if not boxing and not AppSettings.reduce_motion:
@@ -4866,11 +4917,51 @@ func _animate(dt: float) -> void:
 	_carry_root(dt, standing)
 	_settle_grips(dt, floor_on or String(s_now.pos) == "clinch")
 	_pose_hands(dt, String(s_now.pos))
+	if not ring and not _ended and not _between and (floor_on or s_now.pos == "clinch" or _act.get("type","") in ["queda","mat_return"]):
+		_keep_inside(floor_on)
 	if _ended and _signature > 0 and _ann >= GESTURE_AT and _iv == null and replay.is_empty():
 		_victory_support()
 	for athlete: Rig2D in rigs:
 		athlete.scalp_contact = athlete.hair_pressure(rigs[1] if athlete == rigs[0] else rigs[0]) if s_now.pos == "clinch" else 0.0
 		athlete.secondary(dt)
+
+
+## Projeção do par contra o painel lateral. O centro do quadril sozinho
+## deixa a cabeça passar pela tela no giro da queda. Deslocar os dois pela
+## mesma distância mantém os ganchos e a mão que já segura o adversário.
+const PANEL_RADII := {"head":0.52, "neck":0.50, "sh":0.46, "hip":0.59,
+	"na_el":0.19, "fa_el":0.19, "na_wr":0.28, "fa_wr":0.28,
+	"nl_kn":0.24, "fl_kn":0.24, "nl_an":0.22, "fl_an":0.22, "nl_toe":0.09, "fl_toe":0.09}
+
+
+func _keep_inside(on_floor: bool) -> void:
+	var correction := 0.0
+	var edge := bounds + (0.50 if spatial_view else 0.40)
+	# Na entrada nas pernas o pescoço sai por fora da coxa em 3D.
+	# Reservar também o arco da nuca antes de soltar os pés.
+	var shoot := 0.0
+	if spatial_view and _act.get("type","")=="queda":
+		var phase := float(_act.p)
+		shoot = smoothstep(0.13,0.30,phase)*(1.0-smoothstep(0.47,0.58,phase))
+	for r: Rig2D in rigs:
+		if absf(r.px) < edge - 6.2*r.height_k:
+			continue
+		var j := r.joints(0.0,0.0,1.0)
+		for part: String in PANEL_RADII:
+			var at := (j[part] as Vector2).x + correction
+			var radius := float(PANEL_RADII[part]) + (0.37*shoot if part=="head" else 0.0)
+			var room := edge - radius*float(j.U)
+			correction += clampf(at,-room,room) - at
+	if absf(correction) < 0.00001:
+		return
+	for r: Rig2D in rigs:
+		r.px += correction
+		# No clinch os pés ficam plantados. Na entrada da queda e
+		# na lona o marcador do pé acompanha a bacia para que a IK
+		# não empurre o tornozelo de volta pelo rodapé.
+		if on_floor or _act.get("type","") == "queda":
+			for leg: String in ["nl","fl"]:
+				r.feet[leg] = float(r.feet[leg]) + correction
 
 
 ## Quem agarra primeiro encosta e só depois os dois andam para onde a luta foi. Com os dois indo para a
@@ -5084,6 +5175,9 @@ func _pose_hands(dt: float, position: String) -> void:
 			elif r.ko or _falling() == i:
 				open = 0.48
 				grasp = 0.0
+			elif _act.get("measure",false) and i==attacker:
+				var feel := smoothstep(0.0,0.29,phase)*(1.0-smoothstep(0.55,0.87,phase))
+				open = lerpf(open,0.56 if lead else 0.05,feel)
 			elif striking == side:
 				open *= 1.0 - smoothstep(0.0, at * 0.52, phase) * (1.0 - smoothstep(at + 0.16, 1.0, phase))
 				grasp = 0.0
@@ -6866,7 +6960,8 @@ func _mat_grips(who: Dictionary, direction: float, action: String, p: float) -> 
 			grabs = [["B", "na", "T", "nape", -0.16, 0.04, -1.0], ["B", "fa", "T", "fa_el", -0.06, 0.04, -1.0],
 				["T", "fa", "mat", "sh", -0.71, 0.0, -1.0]]
 		"ponte":
-			grabs = [["B", "na", "T", "na_wr", -0.1, 0.05, -1.0], ["T", "fa", "mat", "sh", -0.84, 0.0, -1.0]]
+			grabs = [["B", "na", "T", "na_wr", -0.1, 0.05, -1.0],
+				["B", "fa", "T", "chest", 0.17, 0.21, -1.0], ["T", "fa", "mat", "sh", -0.66, 0.0, -1.0]]
 		"sobe":
 			grabs = [["B", "na", "mat", "hip", -0.79, 0.0, -1.0], ["T", "na", "B", "chest", 0.03, 0.08, -1.0]]
 		"trava":
@@ -6978,6 +7073,17 @@ func _holds(s: Dictionary, out: Array) -> void:
 				if i != _tie_owner and _grip in ["cintura", "grade"] and ph != 1:
 					# O pressionado enquadra o peito para reentrar por dentro.
 					rear_gr = [str(i), r.rear() + "a", str(1 - i), "chest", 0.09, 0.2, -1.0]
+				if _grip == "grade" and _tie_owner in [0,1]:
+					# Braço fundo pela axila e controle do bíceps pela
+					# frente. O de costas à tela enquadra a clavícula.
+					var foe: Rig2D = rigs[1-i]
+					var reach := _wall_load(foe if _tie_owner == i else r)
+					if _tie_owner == i:
+						grabs[-1] = [str(i), r.lead()+"a", str(1-i), "back", -0.17, -0.17+0.41*reach, -1.0]
+						rear_gr = [str(i),r.rear()+"a",str(1-i),"back",-0.18,-0.42,-1.0]
+					else:
+						rear_gr = [str(i),r.rear()+"a",str(1-i),"chest",0.17,0.29,-1.0]
+					contact[i] = lerpf(float(contact[i]),1.0,reach)
 				var inside := _inside_arm(i)
 				if type == "clinch" and _act.b.get("grip", "") == "esgrima":
 					# O braço livre atravessa a axila. O oponente trava
@@ -7234,6 +7340,8 @@ func _base(s: Dictionary) -> Array:
 		if locked:
 			# Tranca de verdade: quadril no quadril e peito no peito.
 			gap = 2.5
+			if s.cage and _grip == "grade":
+				gap -= 0.30 * _wall_load(rigs[1-_tie_owner])
 		for i in 2:
 			var p: Dictionary = poses[i]
 			var down := low if i == 0 else 1.0 - low
@@ -7838,8 +7946,16 @@ func _ground_base(s: Dictionary) -> Array:
 	dirs[tp] = dB * float(pair["tf"])
 	var target_cx := 0.0
 	if bool(s["cage"]):
-		target_cx = -dB * (bounds - 4.0)
-	_cx = lerpf(_cx, target_cx, 0.02)
+		# A raspagem troca quem está por cima, não o painel do octógono.
+		var wall := signf(_cx) if absf(_cx) > bounds*0.5 else _cage_side
+		var room := 0.8 + 3.23*(rigs[bt] as Rig2D).height_k
+		target_cx = wall * (bounds - room)
+		# Reservar o espaço do tronco quando a cabeça ainda está
+		# descendo. O limite final usa as juntas da pose, já animadas.
+		if _act.get("type","") in ["queda","mat_return","puxa_guarda"] and _act.b.get("ok",true):
+			var turn := smoothstep(0.45,0.64,float(_act.p))
+			_cx = wall * minf(wall*_cx, bounds-lerpf(1.6,room,turn))
+	_cx = lerpf(_cx, target_cx, _center_mix if direct_side() < 0 else 0.02)
 	pxs[bt] = _ground_x0(s)
 	pxs[tp] = pxs[bt] + dB * float(pair["off"])
 	poses[bt] = pair["B"]
@@ -9775,7 +9891,9 @@ func _ground_contest(bot: Dictionary, top: Dictionary, p: float, b: Dictionary) 
 			_add(top, {"torso": 14.0, "tw": 16.0, "nl_h": 14.0, "x": 0.16, "na_e": -12.0}, post * force)
 		"ponte":
 			_add(bot, {"y": 0.23, "tw": 30.0, "head": -7.0, "nl_k": 12.0, "fl_h": -16.0}, push * force)
-			_add(top, {"y": 0.19, "tw": -22.0, "fa_s": -26.0, "fa_e": -24.0, "nl_h": 19.0, "fl_h": -18.0}, post * force)
+			_add(top, {"y": 0.12, "tw": -22.0, "fa_s": -26.0, "fa_e": -24.0, "nl_h": 19.0, "fl_h": -18.0}, post * force)
+			_add(top, {"torso":19.0, "head":-8.0, "x":0.15, "spine":6.0}, post)
+			_add(bot, {"fa_s":18.0,"fa_e":-15.0},push)
 		"trava":
 			_add(top, {"torso": 14.0, "x": 0.21, "tw": 22.0, "nl_h": 21.0}, push)
 			_add(bot, {"x": -0.15, "tw": -18.0, "nl_h": 25.0, "nl_k": 31.0, "fa_e": -22.0}, post * force)
@@ -9951,6 +10069,15 @@ func _overlay(s: Dictionary, out: Array) -> void:
 		_body_collision(pa, pd, b, p, ra, rd)
 	match type:
 		"finta":
+			if _act.get("measure",false):
+				var press := smoothstep(0.0,0.29,p)*(1.0-smoothstep(0.56,0.94,p))
+				var reset := smoothstep(0.46,0.70,p)*(1.0-smoothstep(0.70,1.0,p))
+				_add(pa,_resolve(ra,float(dirs[a]),{"tw":7.2,"torso":2.7,"crouch":0.068,"x":0.107,"Ra_e":5.0}),press)
+				_add(pa,{"head":4.5,"x":-0.112,"crouch":0.061},reset)
+				if b.get("ok",false):
+					var react := smoothstep(0.22,0.55,p)*(1.0-smoothstep(0.63,1.0,p))
+					_add(pd,{"na_s":9.0,"fa_s":7.0,"head":-3.0,"x":-0.094},react)
+				return
 			var pulse := sin(PI * clampf(p, 0.0, 1.0))
 			_add(pa, _resolve(ra, float(dirs[a]), {"La_s": 18.0, "La_e": -24.0, "tw": 9.0, "crouch": 0.11, "x": 0.12}), pulse)
 			if b.get("ok", false):
@@ -10278,6 +10405,10 @@ static func _tie_cycle(t: float, grip: String, defender: bool, fatigue: float) -
 	return Vector3(plant,drive,turn) * (1.0 - 0.56 * clampf(fatigue,0.0,1.0))
 
 
+func _wall_load(defender: Rig2D) -> float:
+	return 0.0 if ring else 1.0-smoothstep(0.91,2.36,(bounds-defender.px*_cage_side)/defender.height_k)
+
+
 func _clinch_pressure(p: Dictionary, r: Rig2D, i: int, owner: int, wall: bool, tired: float) -> void:
 	var high := _plum == owner or _grip == "nuca"
 	var grip := "nuca" if high else ("grade" if wall else _grip)
@@ -10288,6 +10419,19 @@ func _clinch_pressure(p: Dictionary, r: Rig2D, i: int, owner: int, wall: bool, t
 	var lead := r.lead() + "l"
 	var rotation := 1.0 if (rigs[owner] as Rig2D).lead() == "n" else -1.0
 	var amplitude := 0.83 + 0.17 * absf(_tie_edge)
+	if wall and not high:
+		# Ao encostar, quem defende recolhe o pé de trás e abre o
+		# joelho. A carga passa pela escápula até a tela. A perna da
+		# frente deixa o quadril fora do alcance da segunda pegada.
+		var load := _wall_load(rigs[1-owner])
+		if acting:
+			_add(p, {"torso":4.6, "head":-7.6, "tw":rotation*9.0,
+				lead+"_h":9.0, lead+"_k":13.5, back+"_pivot":0.52,
+				"crouch":0.085, "x":0.15}, load*(0.65+0.35*w.y))
+		else:
+			_add(p, {"torso":-11.8, "spine":3.8, "head":6.0, "crouch":0.12,
+				back+"_h":24.0, back+"_k":10.0, lead+"_h":12.5,
+				"tw":-rotation*13.0, "x":-0.62}, load*(0.79+0.21*w.y))
 	# O mais alto dobra os joelhos para manter o ombro na mesma
 	# linha da pegada. Na nuca quer a alavanca e desce menos.
 	var height_gap := r.height_k - (rigs[1 - i] as Rig2D).height_k
@@ -10622,6 +10766,12 @@ func _kick_chain(pose: Dictionary, rig: Rig2D, k: String, p: float, at: float, a
 	pose[brace + "a_s"] = lerpf(pose[brace + "a_s"], 60.0, turn * 0.54)
 	pose[brace + "a_e"] = lerpf(pose[brace + "a_e"], 128.0, turn * 0.65)
 	_add(pose, {"torso": -5.5 if side or high else -1.8, "head": 6.0}, turn)
+	if fake:
+		# O chute brasileiro já abre o tronco na curva da perna. Na
+		# volta, trazer o peito sobre o pivô quando o joelho dobra.
+		var recover := smoothstep(0.01, 0.40, back)
+		var tilt_limit := lerpf(-29.0, -11.0, recover)
+		pose.torso = lerpf(pose.torso, maxf(pose.torso, tilt_limit), turn)
 
 	# No bloqueio a canela volta antes. No vazio o giro continua e
 	# atrasa a descida. O pé abre para receber peso só perto do chão.
@@ -11146,6 +11296,9 @@ func _gnp(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, ra: Rig2D, di
 			"rib":-0.69 if body else -0.22, "tw":direction * 14.0}, compression)
 	if kind!="joelhada" and int(_act.get("side",-1))==int(st.get("top",-2)) and st.get("g","") in ["guarda","meia","montada","lateral"]:
 		var defend := _floor_response(p,at,hit,pin,float(b.get("frame",0.0)))
+		var carry := smoothstep(at-0.19,at+0.053,p)*(1.0-smoothstep(at+0.123,0.958,p))
+		carry *= (0.42+0.58*float(b.get("posture",0.5)))*(1.0-0.49*float(b.get("frame",0.0)))
+		_add(pa,{"torso":9.6,"spine":3.0,"head":-6.0,"x":0.084,"tw":direction*8.0},carry)
 		_add(pd,{post+"_s":29.0,post+"_e":-38.0,"head":7.0,"spine":6.0},defend.x)
 		_add(pd,{"y":0.21,"tw":direction*17.0,"nl_k":12.0,"fl_k":-9.0},defend.y)
 		_add(pd,{arm+"_s":-12.0 if body else 11.0,arm+"_e":23.0},defend.z)
@@ -11181,6 +11334,10 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 		var dr := rd.rear()
 		var ea := float(dirs[a])
 		var gw := smoothstep(0.2, 0.3, p)
+		if kind in ["single","double"] and p > 0.13:
+			# O motor já marcou a guarda que virá. Só sobrepor a perna
+			# fechada à cabeça de quem entrou depois de tocar a lona.
+			_hold_draw = [[d,1],[a,1],[d,3],[a,3]]
 		match kind:
 			"double":
 				_ik.append({"who": who, "gr": ["A", "na", "D", dl + "l_kn", 0.3, 0.15, -1.0], "e": ea, "w": gw, "direct": true})
@@ -11282,6 +11439,11 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 		var drop := clampf((p - 0.5) / 0.17, 0.0, 1.0)
 		var weight := 1.0 if throw else 0.55
 		var after := maxf(0.0, p - 0.67) * float(_act.dur)
+		if st.g in ["guarda","meia","montada","lateral"] and not dirs.is_empty():
+			var brace := smoothstep(0.50,0.61,p)*(1.0-smoothstep(0.70,0.84,p))
+			_add(pa,{"torso":21.0,"tw":-16.0,"head":-9.0,"fl_h":-14.0},brace)
+			_ik.append({"who":{"A":rigs[a],"D":rigs[d]}, "gr":["A","fa","mat","sh",0.35,0.0,-1.0],
+				"e":float(dirs[a]),"w":brace,"direct":true})
 		_add(pd, {"y": (1.0 - drop * drop) * (0.95 if throw else 0.32), "head": 22.0 * sin(PI * drop), "spine": 8.0 * sin(PI * drop)}, 1.0)
 		if after > 0.0:
 			# Compressão única e contínua na batida. O tronco absorve

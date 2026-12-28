@@ -154,6 +154,9 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 		force = m.contact
 		var release := (0.38 if m.hook or m.hammer else 0.26) * u * m.reaction
 		target += target.direction_to(shoulder) * release
+	if not r.boxing and not m.coming and m.contact>0.0 and not (m.hook or m.hammer or m.rising):
+		var spring := (0.31 if m.blocked else 0.216)*m.return_arc
+		target += target.direction_to(shoulder)*spring*u
 	# O soco gravado já sai da guarda com o caminho corrigido: a distância entre onde a gravação
 	# acertaria e onde está o alvo entra aos poucos, sem puxão no último quadro.
 	var led: Array = pair.get("led", [])
@@ -216,6 +219,23 @@ static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> voi
 static func fit_guard(r: Rig2D, m: Motion, side: String, root: Vector3, elbow: Vector3, wrist: Vector3, head: Vector3) -> Array:
 	var u := m.u
 	var pole := (elbow - root.lerp(wrist, 0.5)) / u
+	if m.survey.x>0.0:
+		var front := side==r.lead()
+		var flank := Vector3.BACK if side=="n" else Vector3.FORWARD
+		# A luva cobre a maçã do rosto, o punho fica à altura
+		# do queixo. Enviar o punho aos olhos faria o cotovelo
+		# escapar para a frente e deixaria as costelas livres.
+		var target := head + u*(Vector3(0.296*r.dir,-0.535,0.0)+flank*0.603)
+		if front:
+			var span := (r.upper_arm+r.forearm)*r.reach_k*u*m.survey.y
+			var rise := clampf(head.y-m.survey.z*u-root.y,-span*0.71,span*0.71)
+			var lane := clampf(head.z+(m.survey.w+flank.z*0.42)*u-root.z,-span*0.58,span*0.58)
+			var along := sqrt(maxf(0.0,span*span-rise*rise-lane*lane))
+			target = root+Vector3(r.dir*along,rise,lane)
+		var amount := m.survey.x*m.upright*(1.0 if front else 0.81)
+		wrist = wrist.lerp(target,amount)
+		var tuck := Vector3.DOWN+flank*0.26 if front else Vector3.DOWN*1.19+flank*0.133-Vector3.RIGHT*r.dir*0.331
+		pole = pole.lerp(tuck,amount)
 	if side != m.strike_side and m.brace > 0.001 and m.block <= 0.0:
 		var flank := Vector3.BACK if side == "n" else Vector3.FORWARD
 		var front := Vector3.RIGHT * r.dir
@@ -223,6 +243,11 @@ static func fit_guard(r: Rig2D, m: Motion, side: String, root: Vector3, elbow: V
 		var cheek := head + u * (front * (0.57 if side == r.lead() else 0.36) + flank * 0.51 - Vector3.UP * (0.34 + 0.11 * r.winded))
 		wrist += (cheek - wrist).limit_length(0.49 * u) * gate
 		pole = pole.lerp(Vector3.DOWN + flank * 0.23 - front * 0.21, 0.42 * gate)
+	if m.post>0.001 and side==r.lead() and m.part=="l":
+		var flank := Vector3.BACK if side=="n" else Vector3.FORWARD
+		var cover := head + u*(Vector3(1.72*r.dir,-0.22,0.0)+flank*0.49)
+		wrist = wrist.lerp(cover,m.post)
+		pole = pole.lerp(Vector3.DOWN+flank*0.38,m.post)
 	return Motion.solve(root, elbow, wrist, pole, r.upper_arm * u * r.reach_k, r.forearm * u * r.reach_k, 0.10, 1.0)
 
 

@@ -86,7 +86,7 @@ static func targets(r: Rig2D, values: PackedFloat32Array) -> void:
 		chest = clampf(.58*chest + .42*(.671+wide+.040*soft),.584,.808)
 		hips = clampf(.48*hips + .52*(.752+.032*compact+.065*soft-.048*elongated),.661,.879)
 		waist = clampf(.45*waist + .55*(.579+mid+.150*soft),.515,.818)
-		waist = maxf(waist,hips*(.735+.082*soft))
+		waist = maxf(waist,hips*(.772+.063*soft+.019*compact))
 		arm *= .907 + .048*strong - .025*elongated + .013*compact
 		thigh *= .954 + .029*compact - .014*elongated
 		neck *= .972 + .045*strong
@@ -95,7 +95,7 @@ static func targets(r: Rig2D, values: PackedFloat32Array) -> void:
 		chest = clampf(.51*chest + .49*(.778+wide+.075*soft+.048*b.lean_mass),.614,.954)
 		hips = clampf(.71*hips + .29*(.694+.049*compact+.115*soft),.606,.92)
 		waist = clampf(.51*waist + .49*(.636+mid+.232*soft),.545,1.01)
-		waist = maxf(waist,chest*(.779+.19*soft+.026*compact))
+		waist = maxf(waist,chest*(.812+.16*soft+.031*compact-.012*dry))
 		# A composição já inclui a massa magra. Reaplicá-la inteira a
 		# braços e coxas faz o peso pesado ganhar o mesmo volume distal
 		# de um atleta com o mesmo peso e pouca gordura.

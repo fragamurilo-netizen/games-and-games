@@ -86,7 +86,15 @@ func sample(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float, read: V
 	shift += Vector2(0.081*step,0.061*absf(step))
 	transfer += 0.28*step
 	if action == "finta":
-		if actor:
+		if actor and cue.get("measure",false):
+			var press := smoothstep(0.0,0.31,p)*(1.0-smoothstep(0.56,0.9,p))*load
+			var recoil := _pulse(p,0.57,0.79,1.0)
+			shoulder += Vector2(0.142,-0.109)*press
+			shift += Vector2(0.089*press-0.128*recoil,0.058*recoil)
+			chin += 0.061*press
+			transfer += 0.293*press-0.316*recoil
+			rear += Vector2(-0.107,-0.09)*press
+		elif actor:
 			_feint(school,p,wrestler,load)
 		else:
 			_read_feint(r,foe,cue,p,near)

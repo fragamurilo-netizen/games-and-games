@@ -2601,8 +2601,11 @@ func _prep() -> void:
 				# antes do olécrano. A face anterior acompanha o rádio.
 				var triceps := smoothstep(0.39, 0.83, t) * (1.0 - smoothstep(0.83, 1.28, t))
 				var radial := smoothstep(1.29, 1.53, t) * (1.0 - smoothstep(1.53, 2.1, t))
-				_arm_p[2][i] *= 1.0 + (0.053 + 0.098 * definition) * triceps + 0.043 * fore
-				_arm_p[1][i] *= 1.0 + (0.098 * definition - 0.037 * span) * radial - 0.045 * insertion
+				# A largura do punho vem do osso. Afinar o terço distal
+				# em vez de prolongar o volume do flexor até a fita da luva.
+				var distal := smoothstep(1.59,2.16,t)*(1.-smoothstep(2.24,2.49,t))
+				_arm_p[2][i] *= 1.0 + (0.036 + 0.074 * definition) * triceps + 0.032 * fore - .093*distal
+				_arm_p[1][i] *= 1.0 + (0.076 * definition - 0.037 * span) * radial - 0.045 * insertion - .072*distal
 			k *= lerpf(1.0, float(an.get("wrists", 1.0)), wrist)
 			_arm_p[1][i] *= 1.0 + peak * bulge * 0.76
 			var extensor := smoothstep(0.15, 0.48, t) * (1.0 - smoothstep(0.69, 1.27, t))
@@ -4197,10 +4200,13 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 				_bk[i] += shoulder*(0.94 + 0.21*extended)
 				_cs[i] -= humerus * (0.45*shoulder)
 
-				if t > 1.04 and t < 1.79:
-					var radial := smoothstep(1.04,1.361,t) * (1.0 - smoothstep(1.361,1.78,t))
-					_fr[i] *= 1.0 + radial * (0.038 + 0.083 * extended)
-					_bk[i] *= 1.0 + radial * (0.041 + 0.071 * extended)
+				if t > .91 and t < 1.79:
+					# Ao medir, o volume sai da dobra. O rádio aparece mais
+					# distalmente e o olécrano continua visível por baixo.
+					var notch := smoothstep(.91,1.17,t)*(1.-smoothstep(1.22,1.44,t))
+					var radial := smoothstep(1.20,1.49,t) * (1.0 - smoothstep(1.49,1.79,t))
+					_fr[i] *= 1.0 + radial * (.039 + .044 * extended) - notch*(.063+.056*extended)
+					_bk[i] *= 1.0 + radial * .037 - notch*.041*extended
 			if t > 0.26 and t < 1.28 and outfit != "ring" and not is_ref:
 				# O ventre sobe em direção ao ombro. O tendão distal fica
 				# estreito e o tríceps se firma do lado oposto na extensão.
@@ -5277,6 +5283,15 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		# orienta pela guia de 0,55 U, independente do seu tamanho.
 		# Compensa a dobra e a rotação de _bare_foot no próprio apoio.
 		var pivot_origin := step_anchor
+		if pressure > 0.0 and f.x*dir > 0.0 and f.y > 0.0:
+			# O pé de trás gira sobre os metatarsos. A guia pode ficar
+			# quase vertical em uma passada comprida. Limitar o ângulo
+			# do retropé e resolver a altura pelo mesmo ponto de apoio
+			# impede que só os dedos dobrem a 90 graus contra a lona.
+			var pitch := minf(atan2(f.y,f.x*dir),.92 + .09*support)
+			f = f.lerp(Vector2(dir*cos(pitch),sin(pitch)),pressure).normalized()
+			upv = Vector2(f.y,-f.x)*dir
+			pivot_origin.y = gy - .54*fk*f.y
 		var ball := toe.x + dir * (0.54 * fk - 0.55 * Uh)
 		var hinge := 0.026
 		pivot_origin.x = ball - fk * (0.54 * f.x + hinge * (dir - f.x) - pivot * dir * (0.118 * 0.54 + 0.13 * hinge))
@@ -7179,11 +7194,15 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 				# duplicar o relevo do peitoral na rotação do tronco.
 				broad *= 1.0 - 0.096 * absf(open) * lats
 				broad *= 1.0 + (0.057 * lats - 0.012 * waist_t) * (1.0 - 0.84 * belly)
-				broad *= 1.0 + (0.016 * effort + 0.021 * closing) * waist_t
+				# Correção em perfil da mesma compressão da lombar da malha.
+				var reserve := minf(.11, .036*absf(open) + .042*brace_k + .054*closing)
+				broad *= 1.0 + reserve * waist_t
 			var shift := 0.121 * (0.4 + open) * rib
 			var center := hip + tdir * (y * Uh * torso_length / L_TORSO)
 			var waist: Vector2 = j["waist"]
 			var curve := waist - hip.lerp(j["neck"], 0.42)
+			if outfit == "":
+				curve = curve.slide(tdir).limit_length(.115 * hip.distance_to(j.neck))
 			center += curve * sin(PI * clampf(y / L_TORSO, 0, 1))
 			var fr := float(row[1]) * broad
 			var bk := float(row[2]) * broad

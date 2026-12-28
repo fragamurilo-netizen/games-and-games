@@ -70,6 +70,7 @@ varying float gore;
 varying float moisture;
 varying float oil_map;
 varying float displacement;
+varying float pressure_depth;
 
 float spot(vec2 q, vec2 radius) {
 	vec2 xy = q / radius;
@@ -138,6 +139,7 @@ void vertex() {
 		float waist_fit = 1. - smoothstep(.10,.45,abs(tp.y - trunks.x - .11));
 		VERTEX -= NORMAL * (under * .075 + band * .045 + (.072 + .092 * padding) * waist_fit) * dm;
 	}
+	pressure_depth = 0.;
 	if (abs(pressure_at.w) + abs(tissue_wave.z) > .0001) {
 		vec3 d = tp - pressure_at.xyz;
 		// A canela comprime uma faixa. Um raspão distribui menos força
@@ -151,7 +153,8 @@ void vertex() {
 		float cloth = trunks.x > trunks.y ? smoothstep(trunks.y-.12,trunks.y+.22,tp.y) *
 			(1. - smoothstep(trunks.x-.12,trunks.x+.22,tp.y)) : 0.;
 		float offset = bulge * tissue_wave.z - center * pressure_at.w;
-		VERTEX += NORMAL * dm * (offset - max(offset,0.) * max(cloth, top));
+		pressure_depth = offset - max(offset,0.) * max(cloth, top);
+		VERTEX += NORMAL * dm * pressure_depth;
 	}
 	if (tp.x > .7 && tp.y > 6.4 && tp.y < 7.9 && (wet.w + face_marks.y + face_marks.z + face_marks.w) > .001) {
 		// Olho fechado pelo inchaço, maçã do rosto, nariz e lábio.
@@ -347,10 +350,15 @@ float trunk_height(vec3 p) {
 	float bottom = spot(vec2(z - .345, y - 2.082 + .147 * z - shift),vec2(.305,.383));
 	float row = (.042 + .022 * offset) * top + .041 * middle + (.021 - .021 * offset) * bottom;
 	h += (.023 * belly + row - .018 * seam - .020 * oblique) * regional.x * (1. - .48 * lash_k);
-	float back = spot(vec2(z - .76,y - 4.54 - .24 * z),vec2(.51,.539));
+	// A escápula se afasta da coluna e gira para cima ao projetar a
+	// guarda. Lado oposto continua livre para recolher o cotovelo.
+	float blade = z - .74 - .231*squeeze - .16*(y - 4.51);
+	float back = spot(vec2(blade,y - 4.54 - .24 * z - .106*squeeze),vec2(.51,.539));
+	float border = spot(vec2(blade+.39,y-4.52-.28*z),vec2(.118,.505));
+	float ridge = spot(vec2(blade,y-4.842-.22*z-.154*squeeze),vec2(.51,.164));
 	float lat = spot(vec2(z - 1.047,y - 2.746 - .91 * z),vec2(.404,.816));
-	return front * h + .014 * ribs * sin(13.8 * (y + .603 * p.x))
-		+ (.043 * back + .055 * lat) * (1. - smoothstep(-.64,.22,p.x));
+	return front * h + (.011+.014*squeeze) * ribs * sin(13.8 * (y + .603 * p.x - .096*squeeze))
+		+ (.054 * back + .061 * lat + .028 * ridge - .021 * border) * (1. - smoothstep(-.64,.22,p.x));
 }
 
 float muscle_height(vec3 rest, vec2 limb) {
@@ -510,6 +518,13 @@ void fragment() {
 	vec2 cervical = neck_planes(tp);
 	covered_sky = cervical.y;
 	height += cervical.x * .82;
+	// A pressão já deslocou a malha. A derivada da mesma depressão
+	// inclina as normais para que o reflexo acompanhe a luva ou canela.
+	// Aplicar antes do sangue e da tinta, inclusive na qualidade mínima.
+	height += pressure_depth;
+	float pressed = smoothstep(.002,.074,-pressure_depth);
+	base = mix(base,vec3(dot(base,vec3(.31,.59,.10))),.17*pressed);
+	base *= 1. + .067*pressed;
 	float det_pos = dot(dpx,p2);
 	vec3 grad = (p2 * dFdx(height) + p1 * dFdy(height)) * dm * sign(det_pos) / max(abs(det_pos),1e-9);
 	n = normalize(n - grad * inversesqrt(1. + 4. * dot(grad,grad)));
@@ -931,6 +946,7 @@ void fragment() {
 	// espalha pelo tronco. Pausa e reprise usam a umidade da ficha do lance.
 	float sheen = clamp(film * (.79 + .28*gloss + .23*oil) * (1. - .61*worn),0.,1.);
 	rough = mix(rough, .386, sheen * .90);
+	rough += .073*pressed;
 	rough -= .088 * film_edge_noise * damp_k;
 	float liquid = max(bead, max(fresh*stain, .52 * lid_ridge * damp_k));
 	rough = mix(rough, .25, liquid);

@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 233 de 28/12/2026 — CagePulse MMA 4.7.0 (versionCode 266) — Distância e contato
+
+[Referências, medições e reprodução](OCTOGONO_4_7_0.md). Base `8b801c71` da 4.6.0. Em **Noite de lutas → Demonstração · Lessa × Brook**, observe no primeiro round a medição da mão, a esquiva do jab, o chute brasileiro na guarda, a entrada no clinch e a queda. Os dois modos recebem a mesma fita.
+
+- **Leitura por estilo.** Em Noite de lutas e nas carreiras com ajustes, a aptidão de cada atleta, a distância e a resposta recente do rival pesam na escolha da ação. A medição não pontua. O motor registra a finta de alcance e o recuo que de fato abriu distância. Há 288 pares de lutas, com 48 por escola, em `octagon_style_probe.gd`. A carreira clássica preserva sua sequência de resultados.
+- **Trocação.** A passada varia com a envergadura. A mão traseira volta ao queixo e o pivô acompanha a perna em vez de puxar o tórax na volta do chute brasileiro. `range_hand_probe.gd` confere a mão dianteira e a reprise. `angle_contact_probe.gd` mede a luva, a canela e a planta nos deslocamentos laterais e testa a inclinação na esquiva e no bloqueio.
+- **Grade e chão.** O controle depende da posição real junto à cerca. A inversão alivia a pressão, a levantada livre abre distância e a ponte altera as chances de passagem. O joelho, a palma e a nuca acompanham a descida. `wall_grapple_probe.gd` cobre quatro formatos de arena.
+- **Corpo.** A torção mantém mais volume na cintura e o ombro acompanha a projeção do braço. O 2D trata a forma do cotovelo e o apoio na ponta do pé. No 3D a luz responde à compressão e à distância dos painéis, com simplificações no perfil Desempenho.
+- **Verificação.** Passaram 1.062 scripts, 1.200 lutas, as duas temporadas de 52 semanas, as 26 semanas em paralelo e em sequência, dois saves antigos e 36.524 quadros de pés. Os recursos dos dois pacotes abriram a luta e a reprise no Linux com GL Compatibility. O controle passou em 90 verificações diretas e nas rotas dos pacotes. Faltam medições em aparelhos reais.
+- **Pendências.** O teste de dez anos passou no presidente. No empresário repetiu a falha anterior do nível do top 5, de 82,9 para 79,3. A pressão junto à grade pode durar demais. As recuperações têm durações diferentes entre as vistas. Ainda há pequenas sobreposições na volta de chutes e o aviso de dois objetos ao fechar a cena.
+
 ## Rodada 232 de 28/12/2026 — CagePulse MMA 4.6.0 (versionCode 265) — Queixo, guarda e queda
 
 [Comparações, medições e reprodução](NATURAL_4_6_0.md). Base `4e302e5a` da 4.5.0. Em **Noite de lutas**, veja a frenagem, o primeiro ataque a partir da guarda, o pivô dos chutes e a descida até a lona.

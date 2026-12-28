@@ -48,6 +48,7 @@ static func prepare(targets: Array, rigs: Array, cue: Dictionary) -> void:
 			me["grip"] = cue.grip
 			me["holder"] = i == int(cue.holder)
 			me["pull"] = float(cue.pull)
+			me["wall_load"] = float(cue.get("wall_load",0.0))
 		# O braço se solta primeiro. A testa continua apoiada no lado
 		# oposto durante a passagem do cotovelo, inclusive na reprise.
 		tie = maxf(tie, 0.86 * maxf(inside.x,inside.y))
@@ -112,7 +113,8 @@ static func arm(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Vect
 	var surface := Geometry3D.get_closest_point_to_segment(elbow,pair.nape,pair.hips)
 	var gap := elbow.distance_to(surface)
 	var goal := 0.755*float(pair.foe_u)
-	if gap >= goal:
+	var frame := float(pair.get("frame",0.0))
+	if gap >= goal and frame<=0.0:
 		return
 	var shoulder: Vector3 = chain[0]
 	var axis := shoulder.direction_to(chain[2])
@@ -121,10 +123,23 @@ static func arm(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Vect
 	var center := shoulder+axis*(elbow-shoulder).dot(axis)
 	var offset := elbow-center
 	var speed := axis.cross(offset).dot((elbow-surface).normalized())
-	var turn := clampf((goal-gap)*speed/(speed*speed+0.016),-0.76,0.76)
+	var turn := clampf(maxf(0.0,goal-gap)*speed/(speed*speed+0.016),-0.76,0.76)
 	var trial := center+offset.rotated(axis,turn)
 	if trial.distance_squared_to(Geometry3D.get_closest_point_to_segment(trial,pair.nape,pair.hips)) > gap*gap:
 		chain[1] = trial
+	if frame>0.0:
+		var skull: Vector3 = pair.head
+		for step in 2:
+			var close := Geometry3D.get_closest_point_to_segment(skull,shoulder,chain[1])
+			var distance := close.distance_to(skull)
+			var margin := float(pair.foe_u)*0.46 + float(pair.joints.U)*0.24
+			if distance>=margin:
+				break
+			var slope := axis.cross(close-shoulder).dot(skull.direction_to(close))
+			var amount := clampf((margin-distance)*slope/(slope*slope+0.021),-0.58,0.58)
+			var test := center + (Vector3(chain[1])-center).rotated(axis,amount*frame)
+			if Geometry3D.get_closest_point_to_segment(skull,shoulder,test).distance_to(skull)>distance:
+				chain[1] = test
 
 
 ## Um cotovelo solto pode estourar o alcance na passagem do desenho
@@ -189,6 +204,15 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 				brace = neck + (flank*0.653+front*0.028)*unit
 			target = brace
 			bend = flank*0.77 + Vector3.DOWN*0.772
+			if pair.frame > 0.0:
+				# A cabeça entra por fora da coxa. Nesse lado o cotovelo
+				# abre antes de a palma pressionar a nuca. Deixar o
+				# braço na vertical atravessava a orelha de quem entra.
+				var outside := (foe_head-hips).dot(flank)/unit
+				var room := smoothstep(0.08,0.48,outside)
+				var cap := foe_head + (front*0.55 + flank*0.41 + Vector3.UP*0.11)*unit
+				target = target.lerp(cap,room)
+				bend = bend.lerp(flank*1.32 + front*0.55 + Vector3.UP*0.21,room)
 		else:
 			# A altura já resolvida pelo rig distingue o laço na nuca
 			# do encaixe sob o braço. Respeitar a mão que solta a pegada.
@@ -223,6 +247,22 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 					contact = neck.lerp(hips,0.12 if leading else 0.30)
 					contact += (flank * (0.64 if leading else 0.76) - front * 0.31) * unit
 					axis += flank * (0.30 if leading else 0.87)
+				if pair.grip == "grade":
+					# Quando a lombar toca a grade acaba o espaço para
+					# unir as mãos. Ganhar a axila e fechar o cotovelo no
+					# flanco. O defensor passa por cima e trava a clavícula.
+					var load := float(pair.wall_load)
+					var pin := load*(0.78+0.22*pressure)
+					if pair.holder:
+						var hook_target := hips.lerp(neck,0.85 if leading else 0.52)
+						hook_target += (flank*(0.73 if leading else 0.63)+front*(0.21 if leading else 0.09))*unit
+						contact = contact.lerp(hook_target,pin)
+						axis = axis.lerp(Vector3.DOWN*0.72+flank*1.18+front*0.42,pin)
+					else:
+						var clamp_arm := neck.lerp(hips,0.085 if leading else 0.24)
+						clamp_arm += (flank*(0.49 if leading else 0.62)-front*(0.37 if leading else 0.04))*unit
+						contact = contact.lerp(clamp_arm,load)
+						axis = axis.lerp(flank*(0.52 if leading else 1.30)+Vector3.DOWN*0.55+front*0.51,pin)
 				target = target.lerp(contact,grip * 0.87)
 				bend = bend.lerp(axis,grip * 0.79)
 			if grip < 0.5:

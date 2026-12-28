@@ -209,7 +209,7 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		"tendon": .26 + cut * .55,
 		"back": (.24 + .81*strength) * profile.back,
 		"neck": (.23 + .37*strength) * (.56 + .61*float(f.get("trap",.3))),
-		"shoulder": (.05 + strength*.42) * float(a.get("delts",1.)) * (.68 if r.fem else 1.),
+		"shoulder": (.16 + strength*.53 + .08*profile.forte) * float(a.get("delts",1.)) * (.78 if r.fem else 1.),
 		"arm": (.10 + .78*strength) * profile.arms,
 		"thigh": (.12 + .69*strength) * profile.legs,
 		"calf": .11 + .81*strength * float(a.get("calves",1.)),
@@ -369,7 +369,9 @@ static func _build_fields(d: HumanData) -> Dictionary:
 			var ribs := smoothstep(.54,1.49,z) * smoothstep(2.58,1.85,z)
 			ribs *= _bell(y - 3.74,1.07) * smoothstep(5.07,4.02,y) * _bell(x + .06,1.42)
 			var lat := smoothstep(.34,-.51,x) * _bell(y - 3.96,1.13) * _bell(z - 1.04,.73)
-			_add(fields,"thorax",i,Vector3(-.096*lat,0.,.191*side*ribs))
+			# O dorsal desce da axila aos oblíquos sem um degrau na cintura.
+			var sweep := smoothstep(.28,-.49,x) * _bell(y-2.13-.97*z,1.05) * _bell(z-1.05,.63)
+			_add(fields,"thorax",i,Vector3(-.096*lat-.063*sweep,0.,side*(.191*ribs+.084*sweep)))
 			# O top comprime o busto. Tirar a saliência da pele sob o
 			# tecido e preservar a sustentação do peitoral nas laterais.
 			if skin[i] == 1:
@@ -543,7 +545,8 @@ static func _arm_relief(fields: Dictionary, i: int, q: Vector3, side: float, sh:
 	var biceps := 0.043 * belly * front + 0.058 * brachial - 0.033 * cut
 	var taper := distal * (0.041 * front + 0.018 * outside) + 0.028 * bridge
 	_add(fields, "arm", i, normal * (biceps - taper))
-	_flexion[i] = (0.100 * belly - 0.039 * distal) * front - 0.038 * belly * back
+	_flexion[i] = (.092 * belly - .039 * distal) * front - .038 * belly * back
+	_flexion[i] += cap * (.054 * front + .048 * outside)
 	# O braquiorradial nasce acima do cotovelo e corre em diagonal
 	# pelo lado do polegar. O tendão extensor se afina perto do punho.
 	var u := (q - el).dot(fore) / fore.length_squared()
@@ -702,4 +705,8 @@ static func _torso_relief(fields: Dictionary, i: int, q: Vector3, side: float) -
 	var back := smoothstep(0.1, -0.6, q.x)
 	var spine := _bell(q.z, 0.177) * _bell(q.y - 3.721, 1.04)
 	_add(fields, "back", i, Vector3(back * (0.054 * spine - 0.043 * scapula), 0.0, side * 0.028 * back * scapula))
-	_flexion[i] = front * (0.065 * chest - 0.036 * insertion) + back * 0.058 * scapula
+	# Na protração, a escápula desliza para fora e o serrátil sustenta
+	# a borda lateral. Largar o contorno junto à coluna, sem degrau no braço.
+	var fan := _bell(q.z - 1.108 - .22*(q.y-4.2),.42) * _bell(q.y-4.24,.814)
+	var taper := 1. - smoothstep(1.02,1.25,q.z)
+	_flexion[i] = taper * (front * (.069*chest - .042*insertion) + back * (.112*fan - .063*scapula))

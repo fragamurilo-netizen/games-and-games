@@ -210,6 +210,13 @@ func step(brain: FightStage2D, figs: Array) -> void:
 		_flat_yaw = PI if brain._ground_e(state) > 0.0 else 0.0
 	for i in 2:
 		_measure(i, figs[i])
+	if landing and not brain.ring:
+		# Escolher a marca da bacia antes da rotação do tronco. A
+		# referência lateral ainda é a pegada em pé neste instante.
+		var bottom := _build[1 - clampi(int(state.top),0,1)]
+		var side := -brain._ground_e(state)
+		var room := bottom.trunk + bottom.stalk + 0.39*bottom.u
+		_flat.x = side*minf(side*_flat.x, brain.bounds+0.5-room)
 	if not landing or brain._act_n != _lift_n:
 		_lift.clear()
 	if want and landing and _lift.is_empty() and p < 0.55:
@@ -303,7 +310,29 @@ static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u
 				var axis := old.cross(pole)
 				axis = ray if axis.length() < 0.001 else axis.normalized()
 				pole = old.rotated(axis, most)
+		# Frear a rotação sobre o eixo pode levar a articulação presa
+		# abaixo da lona, mesmo quando os dois quadros têm apoio válido.
+		var floor_y := minf(LooseBody.RADIUS[e]*u,maxf(0.0,now[e].y))
+		tip.y = maxf(tip.y,floor_y)
 		var got := Motion.solve(now[a], now[m], tip, pole, one, two, 0.1, 1.0)
+		var min_y := minf(LooseBody.RADIUS[m]*u,maxf(0.0,now[m].y))
+		if got[0].y < min_y:
+			# A dobradiça descreve uma circunferência em torno do eixo
+			# ombro-pulso (ou bacia-tornozelo). Girar até o primeiro
+			# contato, mantendo os dois comprimentos e o alvo.
+			var hinge: Vector3 = got[0]
+			var center := now[a]+ray*(hinge-now[a]).dot(ray)
+			var radius := hinge.distance_to(center)
+			var up := Vector3.UP.slide(ray)
+			if radius>0.0001 and up.length_squared()>0.00001:
+				var rise := clampf((min_y-center.y)/(radius*up.length()),-1.0,1.0)
+				var side := ray.cross(up).normalized()
+				if (hinge-center).dot(side)<0.0:
+					side = -side
+				got[0] = center + radius*(up.normalized()*rise+side*sqrt(maxf(0.0,1.0-rise*rise)))
+			if got[0].y < min_y-0.0001:
+				got[0] = _on_mat(now[a],got[0],one,min_y)
+				got[1] = _on_mat(got[0],got[1],two,got[1].y)
 		out[m] = got[0]
 		out[e] = got[1]
 		if leg:
@@ -312,7 +341,10 @@ static func brake(was: PackedVector3Array, now: PackedVector3Array, dt: float, u
 			var swing := last.angle_to(toe)
 			if swing > BEND_V * dt and swing < PI - 0.01:
 				toe = last.slerp(toe, BEND_V * dt / swing)
-			out[TO + s] = out[e] + toe * now[e].distance_to(now[TO + s])
+			var length := now[e].distance_to(now[TO+s])
+			out[TO+s] = out[e]+toe*length
+			if out[TO+s].y < 0.0:
+				out[TO+s] = _on_mat(out[e],out[TO+s],length,0.0)
 	return out
 
 
@@ -576,12 +608,49 @@ func _descend(i: int, target: Stance, p: float) -> Stance:
 		pose.foot[side] = origin.foot[side].lerp(target.foot[side],stride)
 		pose.foot[side] += (Vector3.UP*(0.14 if above else 0.32)+axis*0.34)*u*sin(PI*stride)
 		pose.knee[side] += axis*arc*(0.92 if above else 0.50)
-		pose.kneel[side] = target.kneel[side] * smoothstep(0.615,0.704,p)
+		# O joelho que entrou entre as pernas pousa antes de o tronco
+		# tombar. O outro abre, formando o terceiro apoio com a mão.
+		var first := origin.foot[side].y < origin.foot[1-side].y if absf(origin.foot[0].y-origin.foot[1].y)>0.04*u else side==0
+		var plant := smoothstep(0.501,0.594,p) if first else smoothstep(0.589,0.697,p)
+		pose.kneel[side] = target.kneel[side] * (plant if above else smoothstep(0.615,0.704,p))
 		# A mão de apoio larga primeiro, o outro antebraço acompanha o peito.
 		var release := smoothstep(0.492+0.028*side,0.679+0.034*side,p)
 		pose.hand[side] = origin.hand[side].lerp(target.hand[side],release)
 		pose.hand[side] += (axis*0.37+Vector3.UP*0.42)*u*sin(PI*release)
+		# Soltar uma mão e amortecer o choque junto ao flanco. A outra
+		# acompanha o quadril até o defensor fechar a guarda.
+		if above and not first:
+			var load := smoothstep(0.510,0.630,p)*(1.0-smoothstep(0.682,0.789,p))
+			_post(i,pose,side,load)
 	return pose
+
+
+## Base triangular: para a palma chegar ao solo o peito precisa dobrar
+## sobre o quadril. Girar o conjunto antes de resolver a IK evita um braço
+## esticado apontando para o vazio quando o atleta começou de postura alta.
+func _post(i: int, b: Stance, s: int, load: float) -> void:
+	if load <= 0.001:
+		return
+	var m := _build[i]
+	var basis := Basis(b.che)
+	var out := basis.z*(1.0 if s==0 else -1.0)
+	var height := _trunk(i,b)[SH+s].y
+	var reach := (m.arm[0]+m.arm[1])*0.968
+	var angle := clampf((height-0.86*reach)/m.trunk,0.0,0.67)*load
+	var forward := (basis.x*0.86+out*0.43).slide(Vector3.UP)
+	if angle>0.001 and forward.length_squared()>0.01:
+		var turn := Quaternion(Vector3.UP.cross(forward).normalized(),angle)
+		b.che = turn*b.che
+		b.pel = turn*b.pel
+		b.head = turn*b.head
+		b.hip.y = maxf(0.4*m.u,b.hip.y - angle*0.32*m.u)
+	var trunk := _trunk(i,b)
+	var socket := trunk[SH+s]
+	var rise := socket.y - 0.225*m.u
+	var reach_xz := sqrt(maxf(0.0,reach*reach-rise*rise))
+	var slip := (out*0.72 + basis.y*0.12).slide(Vector3.UP)*m.u
+	var palm := socket + slip.limit_length(reach_xz) - Vector3.UP*rise
+	_reach(i,b,trunk,s,palm,load,0.97)
 
 
 func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: float, dt: float) -> void:
@@ -704,8 +773,97 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 		gaze[i] = Basis(b.head).x
 		spine[i] = [Basis(b.pel).y, Basis(b.che).y]
 		open[i] = Vector2(b.open[0], b.open[1])
+	if _key == "" and _g == "guarda":
+		var close := smoothstep(0.54,0.657,p) if type == "queda" else 1.0
+		_guard_shell(bodies,close)
 	if _key == "" and (type in SHIFTS or not _lift.is_empty()):
 		_clear_heads()
+	if not brain.ring:
+		_fit_panels(brain.bounds+0.50,24 if brain._circle else brain.cage_sides)
+
+
+## A panturrilha precisa contornar a lombar inteira. Testar só o
+## tornozelo deixava a canela atravessar o calção ao fechar a guarda.
+## Recalcular a perna pelo alvo do calcanhar conserva os comprimentos.
+func _guard_shell(bodies: Array, close: float) -> void:
+	if close <= 0.001:
+		return
+	var i := 1-_top
+	var top: PackedVector3Array = shown[_top]
+	var bot: PackedVector3Array = shown[i]
+	var build := _build[i]
+	var u := _build[_top].u
+	var stance: Stance = bodies[i]
+	var lateral := Basis(stance.pel).z
+	var spine := top[HIP].direction_to(top[NECK])
+	var back := -Basis((bodies[_top] as Stance).pel).x.slide(spine).normalized()
+	var shell := 0.60*u+0.222*build.u
+	for side in 2:
+		var out := lateral*(1.0 if side==0 else -1.0)
+		var knee := bot[KN+side]
+		var ankle := bot[AN+side]
+		var toe := bot[TO+side]-ankle
+		var forward := (ankle-top[HIP]).dot(back)
+		# Na guarda aberta a sola empurra o quadril pela frente.
+		var wrap := smoothstep(-0.23*u,0.22*u,forward)
+		var bias := out*0.38+back*wrap
+		var pole := stance.knee[side].normalized()+out*0.34*wrap*close
+		var h := bot[HP+side]
+		for step in 3:
+			var pair := Geometry3D.get_closest_points_between_segments(knee,ankle,top[HIP],top[NECK])
+			var away := pair[0]-pair[1]
+			var need := shell-away.length()
+			if need<=0.0001:
+				break
+			var normal := (away.normalized()+bias).normalized()
+			ankle += normal*need*1.22*close
+			ankle.y = maxf(ankle.y,0.14*build.u)
+			var got := _bend(h,ankle,pole,build.leg[0],build.leg[1],0.23*build.u)
+			knee = got[0]
+			ankle = got[1]
+		bot[KN+side] = knee
+		bot[AN+side] = ankle
+		# Os tornozelos cruzam atrás do cós. As pontas continuam
+		# visíveis de fora, sem dobrar o pé de volta para o corpo.
+		var under := (ankle-top[HIP]).dot(back)
+		var lift := maxf(0.0,0.75*u-under-toe.dot(back))*wrap*close
+		toe = (toe+back*lift).normalized() * toe.length()
+		bot[TO+side] = ankle+toe
+
+
+## Testar os mesmos planos dos painéis que a câmera mostra. Um limite
+## radial deixava a nuca passar pelo meio da tela e afastava os ombros
+## perto do poste. O deslocamento é comum aos dois corpos, nunca corrigir
+## o crânio isolado nem arrastar os joelhos para longe das pegadas.
+func _fit_panels(apothem: float, segments: int) -> void:
+	var shift := Vector3.ZERO
+	var broad := 6.4*maxf(_build[0].u,_build[1].u)
+	var a: Vector3 = shown[0][HIP]
+	var b: Vector3 = shown[1][HIP]
+	if maxf(a.length_squared(),b.length_squared()) < (apothem-broad)*(apothem-broad):
+		return
+	for k in segments:
+		var angle := TAU*k/segments
+		var n := Vector3(sin(angle),0,cos(angle))
+		if maxf(a.dot(n),b.dot(n)) < apothem-broad:
+			continue
+		var overhang := 0.0
+		for i in 2:
+			var points: PackedVector3Array = shown[i]
+			var u := _build[i].u
+			for j in LooseBody.COUNT:
+				var skin := LooseBody.RADIUS[j]
+				if j==HEAD:
+					skin = 0.532
+				elif j==WR or j==WR+1:
+					skin = 0.315
+				overhang = maxf(overhang,(points[j]+shift).dot(n)+skin*u-apothem)
+		shift -= n*overhang
+	if shift.length_squared() > 0.0000001:
+		for i in 2:
+			var points: PackedVector3Array = shown[i]
+			for j in points.size():
+				points[j] += shift
 
 
 ## Na troca de controle, os dois podem passar pela mesma altura
@@ -887,9 +1045,11 @@ func _exchange(bodies: Array, action: String, work: Vector4) -> void:
 	var low := 1 - _top
 	var top: Stance = bodies[_top]
 	var bot: Stance = bodies[low]
+	var s := 0 if _mirror() > 0.0 else 1
+	if action in ["ponte","raspa","prender"]:
+		_post(_top,top,s,work.z)
 	var pt := _trunk(_top,top)
 	var pb := _trunk(low,bot)
-	var s := 0 if _mirror() > 0.0 else 1
 	var u := _build[_top].u
 	var side := Basis(top.che).z * _mirror()
 	var post := pt[SH+s] + side*0.64*u
@@ -906,9 +1066,12 @@ func _exchange(bodies: Array, action: String, work: Vector4) -> void:
 			var nape := pt[HEAD] - Basis(top.head).x*0.45*u + side*0.14*u
 			_reach(low,bot,pb,1-s,nape,work.y,0.29)
 			_reach(low,bot,pb,s,pt[SH+1-s],work.z*0.87,0.42)
-			_reach(_top,top,pt,s,post,work.z,0.95)
 		"ponte","raspa":
-			_reach(_top,top,pt,s,post,work.z,0.94)
+			# Um antebraço trava a clavícula e a outra mão segura o
+			# pulso. Não largar os dois braços para fazer a ponte.
+			var brace := pt[NECK].lerp(top.hip,0.22) - side*0.36*u
+			brace += brace.direction_to(pb[SH+1-s])*0.46*u
+			_reach(low,bot,pb,1-s,brace,work.y*0.91,0.74)
 			_reach(low,bot,pb,s,top.hand[1-s],work.y*0.74,0.27)
 		"sobe","repoe":
 			support = pb[SH+s] + Basis(bot.che).z*_mirror()*0.64*u
@@ -1283,7 +1446,19 @@ func _strike(blow: Dictionary, bodies: Array) -> Array:
 			var ahead := Vector3.UP.cross(across)
 			me.hip += (ahead*(0.122*drop-0.062*load)-across*zl*(0.12*load+0.052*drop))*ma.u
 		me.hip.y = maxf(LooseBody.RADIUS[HIP]*ma.u, me.hip.y)
-		me.knee[1-s] -= che.z*zl*0.25*drop
+		# Transferência em três tempos. A base abre antes do soco,
+		# o ombro desce e o peito permanece baixo durante a retirada
+		# da mão. A defesa e a fadiga postural limitam o mergulho.
+		var carry := smoothstep(at-0.19,at+0.053,p)*(1.0-smoothstep(at+0.123,0.958,p))
+		carry *= (0.42+0.58*posture)*(1.0-0.49*float(blow.frame))
+		me.knee[1-s] -= che.z*zl*(0.20*drop+0.23*load+0.19*carry)
+		if _g != "costas":
+			var drive := (Basis(me.pel).x + che.x).slide(Vector3.UP).normalized()
+			var approach := Vector3.UP.cross(drive)
+			if approach.length_squared()>0.01:
+				che = Basis(approach.normalized(),0.181*carry)*che
+				me.hip += (drive*0.089 + Vector3.DOWN*0.063)*ma.u*carry
+				me.hip.y = maxf(LooseBody.RADIUS[HIP]*ma.u,me.hip.y)
 	me.che = che.get_rotation_quaternion()
 	me.pel = (Basis(Basis(me.pel).y, swing * 0.35) * Basis(me.pel)).get_rotation_quaternion()
 	var mine := _trunk(a, me)

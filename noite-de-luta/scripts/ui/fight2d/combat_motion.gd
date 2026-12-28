@@ -60,6 +60,7 @@ var glance := 0.0
 var answer := 0.0
 var alignment := 0.0
 var front_guard := Vector3.ZERO
+var survey := Vector4.ZERO
 var back_guard := Vector3.ZERO
 var shoot := 0.0
 var sprawl := 0.0
@@ -81,6 +82,8 @@ var check_lift := 0.0
 var catch_front := Vector4.ZERO
 var catch_rear := Vector4.ZERO
 var counterweight := 0.0
+## Braço de distância ao recarregar a perna de trás.
+var post := 0.0
 var yield_leg := 0.0
 var _prior: RefCounted
 var _blend := 0.0
@@ -146,6 +149,7 @@ static func bridge_joints(now: Dictionary, prior: Dictionary, w: float) -> void:
 
 
 func bridge_spatial(old: RefCounted, w: float) -> void:
+	post = lerpf(post,old.post,w)
 	shoulder_turn = lerpf(shoulder_turn,old.shoulder_turn,w)
 	hip_turn = lerpf(hip_turn,old.hip_turn,w)
 	_prior = old
@@ -379,6 +383,14 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 							var scale_up := 1.0 if zone == "head" else (0.84 if zone == "body" else 0.53)
 							var style := 1.0 if r.family()=="thai" else 0.68
 							var spring := scale_up * style * effort * (1.0-0.36*fatigue)
+							if not lead:
+								# No chute de trás a mão dianteira acompanha o
+								# adversário durante a câmara. Volta ao queixo no
+								# impacto e volta a medir enquanto o pé desce.
+								var rise_hand := _pulse(phase,0.09,0.54,0.99)
+								var reset_hand := _pulse(timing,0.025,0.176,0.419)*softness
+								var style_post := 0.91 if r.family()=="thai" else (0.56 if r.family() in ["kick","dutch"] else 0.164)
+								post = style_post*(rise_hand+reset_hand*(0.65 if blocked else 1.0))*on_feet*(1.0-0.31*fatigue)
 							var preload_knee := _pulse(phase,0.0,0.23,0.52)*spring
 							round_arc = _pulse(phase,0.24,0.66,1.0)*spring
 							var rise := _pulse(phase,0.31,0.79,1.18)*spring
@@ -801,6 +813,11 @@ func _punch(cue: Dictionary, phase: float, settle: float, direction: float, fati
 		# No gancho o retorno recolhe o cotovelo após o arco lateral.
 		# O uppercut volta por dentro, pelo caminho mais curto.
 		snap += 0.041 if hook else (-0.021 if rising else 0.0)
+	if quick and resisted and not boxing:
+		# A volta do jab parte do cotovelo. O ombro ainda fecha
+		# o queixo enquanto o antepé de trás recompõe a distância.
+		stop = 0.009
+		snap *= 0.87
 	to_guard = smoothstep(stop,snap,settle)*finish*(0.95 if resisted else 0.74)
 	setup_arc = _pulse(phase,0.018,0.38 if quick else 0.47,0.94)*preparation
 	var push_at := 0.535 if quick else (0.666 if rising else 0.62)
@@ -827,6 +844,7 @@ func _punch(cue: Dictionary, phase: float, settle: float, direction: float, fati
 func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) -> void:
 	if r.boxing or upright <= 0.001 or not r.grounded() or not cue.has("rhythm"):
 		return
+	survey = GuardRead.range_hand(r,other,cue,i)
 	var style := GuardRead.stance(r)
 	var beat := GuardRead.phase(r,i,cue,0.0)
 	var read := GuardRead.read(r,other,cue,i,beat)

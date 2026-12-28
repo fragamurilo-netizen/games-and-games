@@ -573,6 +573,10 @@ func _build_world() -> void:
 			continue
 		var q := QuadMesh.new()
 		q.size = Vector2(side, FENCE_H)
+		if _quality.level >= FightQuality.BALANCED:
+			# Permite ceder entre as amarras, sem uma segunda superfície.
+			q.subdivide_width = clampi(ceili(side * 1.55), 5, 24)
+			q.subdivide_depth = 13
 		var p := _add(q, fence_ink, Vector3(sin(a) * apothem, FENCE_H * 0.5, cos(a) * apothem), a)
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var pad := _taper(1.0)
@@ -1138,6 +1142,16 @@ func _occluder(p: Vector3, radius: float) -> Vector4:
 	return Vector4(p.x, p.y, p.z, radius)
 
 
+## Dois painéis junto ao peito, inclusive na quina. Em vez de reconstruir
+## o polígono a cada vértice, passar as normais no plano horizontal.
+func _wall_normals(chest: Vector4) -> Vector4:
+	if _wire_mat == null:
+		return Vector4.ZERO
+	var step := TAU / (24 if brain._circle else brain.cage_sides)
+	var a := floorf(atan2(chest.x,chest.z) / step) * step
+	return Vector4(sin(a),cos(a),sin(a+step),cos(a+step))
+
+
 func _contact_light(paired: bool) -> void:
 	if _wire_mat != null and AppSettings.cinema and paired:
 		var center: Vector3 = _figs[0].frame_hip.lerp(_figs[1].frame_hip, .5)
@@ -1148,13 +1162,22 @@ func _contact_light(paired: bool) -> void:
 	if paired:
 		for fig: Dictionary in _figs:
 			shapes.append_array(fig.get("occluders", PackedVector4Array()))
-	for fig: Dictionary in _figs:
+	var ready := shapes.size() == 16
+	if _wire_mat != null:
+		_wire_mat.set_shader_parameter("loaded",ready and not AppSettings.reduce_motion)
+		if ready and not AppSettings.reduce_motion:
+			_wire_mat.set_shader_parameter("contact",shapes)
+	for i in _figs.size():
+		var fig: Dictionary = _figs[i]
 		var body: Human3D = fig.body
+		var walls := _wall_normals(shapes[8*i+1]) if ready else Vector4.ZERO
 		for mat: ShaderMaterial in [fig.surface, body.cloth_mat]:
 			if mat == null:
 				continue
-			mat.set_shader_parameter("contact_light", shapes.size() == 16)
-			if shapes.size() == 16:
+			mat.set_shader_parameter("contact_light", ready)
+			if ready:
+				mat.set_shader_parameter("wall_normals",walls)
+				mat.set_shader_parameter("wall_radius",_bowl.apothem)
 				mat.set_shader_parameter("blockers", shapes)
 				mat.set_shader_parameter("hands_only", _quality.mobile or _quality.level == FightQuality.BALANCED)
 
@@ -1634,7 +1657,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			an = bent[1]
 			toe = toe.lerp(shield[2],check) + an-lift
 		if pair.has("receive") and ld.begins_with(r.lead()):
-			pair.receive.hip = hip
+			# A coxa que recebe a canela vai do joelho à própria
+			# articulação, não ao centro entre os dois quadris.
+			pair.receive.hip = h0
 			pair.receive.knee = kn
 			pair.receive.ankle = an
 		if not walk.is_empty():

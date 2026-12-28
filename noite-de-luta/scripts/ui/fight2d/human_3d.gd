@@ -713,16 +713,31 @@ func settle(waist: Vector3, aim: Vector3) -> void:
 	var qp := tp.basis.get_rotation_quaternion()
 	var qc := tc.basis.get_rotation_quaternion()
 	var qh := th.basis.get_rotation_quaternion()
+	# A mistura linear dos ossos come a seção do abdome no giro. Recuperar
+	# parte da perda radial da rotação relativa nos dois ossos intermediários.
+	# Mesma transformação para pele, cós e tatuagens. A pelve, as pernas,
+	# o pescoço e os alvos de combate não se deslocam.
+	var twist := 1. - absf(qp.dot(qc))
+	var chain := tc.origin - tp.origin
+	var length := maxf(.001,chain.length())
+	var arch := Vector3.ZERO
+	if waist != Vector3.INF:
+		# Medir a curvatura perpendicular ao tronco. A altura do ponto
+		# de controle não deve puxar a lombar para dentro da bermuda.
+		arch = (waist - tp.origin).slide(chain / length).limit_length(.115 * length)
+	var braced := clampf(1. - length / maxf(.001,rest_pos[B_CHEST].length()),0.,.22)
+	var reserve := minf(.112, .31*twist + .36*braced + .29*arch.length()/length)
 	for w: Array in [[B_WAIST, 0.34], [B_SPINE, 0.80]]:
 		var b: int = w[0]
 		var k: float = w[1]
 		var low := at(B_PELVIS, rest_pos[b])
 		var high := at(B_CHEST, rest_pos[b])
 		var pos := low.lerp(high, k)
-		if waist != Vector3.INF:
-			var line := tp.origin.lerp(tc.origin, 0.48)
-			pos += (waist - line) * 0.55 * (1.0 - absf(k - 0.45) * 1.2)
-		_world[b] = Transform3D(Basis(qp.slerp(qc, k)).scaled_local(tc.basis.get_scale().lerp(Vector3.ONE, 1.0 - k)), pos)
+		var belly := 4.*k*(1.-k)
+		pos += arch * (.46 * belly)
+		var section := Vector3.ONE.lerp(tc.basis.get_scale(), k)
+		section += Vector3(.82,0.,1.) * reserve * belly
+		_world[b] = Transform3D(Basis(qp.slerp(qc, k)).scaled_local(section), pos)
 		_bone(b, pos, _world[b].basis)
 	var np := at(B_CHEST, rest_pos[B_NECK]).lerp(at(B_HEAD, rest_pos[B_NECK]), 0.5)
 	_world[B_NECK] = Transform3D(Basis(qc.slerp(qh, 0.5)), np)
@@ -816,7 +831,11 @@ func _settle_arm(s: int, qc: Quaternion) -> void:
 	var active := full.scaled_local(Vector3(thick + flex + fullness * 0.37, sh.distance_to(el) / float(rest_len[ub]), thick + fullness - 0.66 * flex))
 	_world[ub] = Transform3D(active, sh)
 	_bone(ub, sh, active)
-	var cap := 1.0 + 0.018 * gain * smoothstep(-0.84, 0.28, dir.dot(Basis(qc).y))
+	# Recobrir o acrômio ao estender a guarda. O osso auxiliar só veste
+	# a raiz do braço. A mistura com a clavícula é maior na protração.
+	var raised := smoothstep(-.83,.13,dir.dot(Basis(qc).y))
+	var projected := smoothstep(.08,.92,dir.dot(Basis(qc).x))
+	var cap := 1. + gain * raised * (.036 + .079 * projected)
 	_bone(B_UTW + s, sh, Basis(mid).scaled_local(Vector3(cap, sh.distance_to(el) / float(rest_len[ub]), cap)))
 	# Mão
 	var info: Array = _hand[s]

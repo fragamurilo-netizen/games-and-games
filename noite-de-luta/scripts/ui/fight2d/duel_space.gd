@@ -26,6 +26,9 @@ var entry := 0.8
 var miss_gap := 0.0
 var evasion := 0.0
 var reaction := 0.0
+## Arco livre na medição e ângulo de saída depois do golpe, em U.
+var measure := false
+var exit_lane := 0.0
 
 
 func configure(rigs: Array, fighters: Array) -> void:
@@ -65,6 +68,8 @@ func _clear_entry() -> void:
 	miss_gap = 0.0
 	evasion = 0.0
 	reaction = 0.0
+	measure = false
+	exit_lane = 0.0
 
 
 ## Memória curta de perigo. Só se registra no instante em que o placar
@@ -145,6 +150,18 @@ func plan(b: Dictionary, rigs: Array, fuel: Array, hurt: Array) -> void:
 	if intercept:
 		entry = clampf(0.51 + 0.18 * (1.0 - mobility[opponent]), 0.48, 0.69)
 	entry = lerpf(entry, 1.0, trapped)
+	measure = b.get("type")=="finta" and b.get("measure",false)
+	# O lado da saída é o da disputa de espaço. A mão que pressiona
+	# faz um corte mais curto. Quem circula abre a linha e repõe a
+	# base fora do alcance, especialmente em guarda oposta.
+	var bearing := float(b.get("lane",0.0))
+	var outside := float(b.get("angle",0.0))*(1.0 if a==0 else -1.0)
+	var wing := signf(bearing) if absf(bearing)>0.04 else signf(outside)
+	var turn := 0.24 if cutting else (0.48 if pursuing else 0.63)
+	turn *= clampf(1.0+0.32*outside+0.23*preferred[a],0.56,1.25)
+	if open_guard:
+		turn *= 1.13
+	exit_lane = wing*turn*mobility[a]*(1.0-0.42*trapped)
 	if b.get("type") == "finta":
 		entry = 1.0 if b.get("ok", false) else lerpf(0.76, 1.0, trapped)
 		miss_gap = 0.23 * mobility[opponent] * (1.0 - trapped) if b.get("ok", false) else 0.0
@@ -158,6 +175,11 @@ func plan(b: Dictionary, rigs: Array, fuel: Array, hurt: Array) -> void:
 	if defense in ["back", "legback"]:
 		entry = 1.0
 		miss_gap = (0.45 if defense == "back" else 0.25) * freedom * (1.0 - trapped)
+		if b.get("step_back",false):
+			# A faixa longa já desloca os dois. Quem deu o passo
+			# para sair da linha conserva esse ganho na recomposição.
+			miss_gap += 0.36*freedom*(1.0-trapped)
+			exit_lane *= 0.69
 	if defense not in ["slip", "roll", "duck", "lean", "esquiva", "back"]:
 		return
 	var lane := float(b.get("lane", 0.0))

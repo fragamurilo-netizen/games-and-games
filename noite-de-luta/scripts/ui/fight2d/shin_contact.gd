@@ -30,7 +30,7 @@ static func _knee(origin: Vector3, bend: Vector3, center: Vector3, radius: float
 ## A canela toca no terço distal. Resolver só até ali e prolongar o
 ## segmento até o tornozelo evita usar o pé como se fosse uma luva.
 static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, surface: Dictionary,
-		zone: String, defense: String, knee_first: bool, weight: float) -> void:
+		zone: String, defense: String, knee_first: bool, weight: float, travel: float = 0.0) -> void:
 	var knee: Vector3 = leg[0]
 	var ankle: Vector3 = leg[1]
 	var toe: Vector3 = leg[2]
@@ -73,6 +73,12 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 		outward = center.direction_to(hip)
 		if not shield_axis.is_zero_approx():
 			outward = outward.slide(shield_axis).normalized()
+	# Enquanto a canela está perto da superfície a correção que
+	# impede o atravessamento sobrevive à liberação do alvo. A perna
+	# que já se afastou nunca volta a ser puxada para o corpo.
+	var overlap := gap-point.distance_to(center)
+	if overlap>0.0:
+		weight = maxf(weight,smoothstep(0.0,0.24,travel))
 	var target := center + outward*gap
 	var filmed := leg.size() > 3
 	var goal := point + (target-point).limit_length(0.59*u)*(1.0 if filmed else weight)
@@ -112,7 +118,7 @@ static func spatial(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg:
 	if not surface.has("knee"):
 		return
 	var weight := smoothstep(0.0,0.92,motion.contact)
-	_adjust(r,motion.u,pair.foe_u,hip,leg,surface,motion.zone,motion.defense if motion.blocked else "",motion.part=="k",weight)
+	_adjust(r,motion.u,pair.foe_u,hip,leg,surface,motion.zone,motion.defense if motion.blocked else "",motion.part=="k",weight,motion.travel)
 
 
 static func _flat(p: Vector2) -> Vector3:
