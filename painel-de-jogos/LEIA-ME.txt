@@ -1,0 +1,25 @@
+PAINEL DE JOGOS
+
+Instalar
+  Abra Instalar.cmd. Ele copia o painel para a sua pasta de usuário
+  (Painel de Jogos), cria o atalho na área de trabalho e liga o ChatGPT e o
+  Claude. Se o Windows avisar que não conhece o programa, clique em
+  "Mais informações" e em "Executar assim mesmo".
+  Para atualizar, rode o Instalar.cmd da versão nova. Seus dados ficam.
+
+O que se atualiza sozinho, sem IA e sem gastar créditos
+  - PRs do GitHub viram entregas, a cada 10 minutos com o painel aberto.
+  - Versões e capturas com o nome do jogo na pasta Downloads aparecem na hora.
+  - Imagens e vídeos soltos em Entrada\<jogo> vão para a galeria.
+    Nomes com "antes" e "depois" viram comparação.
+
+Com IA
+  O ChatGPT (Codex) e o Claude deste computador têm duas ferramentas:
+  registrar_entrega e resumo_jogos. Feche e abra os dois depois de instalar.
+
+Pelo comando
+  painel-cli add "Podium" 1.9.0 "Natação nova" --itens "raia; virada" --midia foto.png
+  painel-cli resumo
+
+Desfazer a ligação com as IAs: Ajustes, botão Desligar.
+Seus dados: pasta dados (com uma cópia por dia) e pasta midia.

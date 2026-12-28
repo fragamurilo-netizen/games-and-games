@@ -1,0 +1,273 @@
+package main
+
+import (
+	"archive/zip"
+	"bytes"
+	"encoding/json"
+	"image"
+	"image/png"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func lojaDeTeste(t *testing.T) *Loja {
+	t.Helper()
+	l, err := abrirLoja(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.mudar(func(b *Banco) error {
+		b.criarJogo("Podium").Apelidos = []string{"Pódio"}
+		b.criarJogo("CagePulse MMA").Apelidos = []string{"CagePulse", "Noite de Luta"}
+		b.criarJogo("Work Day")
+		return nil
+	})
+	return l
+}
+
+func foto(t *testing.T, p string) string {
+	t.Helper()
+	var b bytes.Buffer
+	png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 40, 20)))
+	os.MkdirAll(filepath.Dir(p), 0o755)
+	if err := os.WriteFile(p, b.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	velho := time.Now().Add(-time.Minute)
+	os.Chtimes(p, velho, velho)
+	return p
+}
+
+func TestVersaoENome(t *testing.T) {
+	for s, quer := range map[string]string{"Podium-1.8.1-windows": "1.8.1", "CagePulse 3.92.0: menus": "3.92.0", "4.503 jogadores": "", "sem versão": "", "de 2.5, e fim": "2.5", "Vigiados 0.15": "0.15"} {
+		if v := acharVersao(s); v != quer {
+			t.Errorf("%q: %q", s, v)
+		}
+	}
+	lojaDeTeste(t).ler(func(b *Banco) {
+		for s, quer := range map[string]string{"WorkDay-Windows.zip": "work-day", "Podio-0.3.0": "podium", "CagePulse-4.0.11-teste.apk": "cagepulse-mma", "Episódio 3": "", "Noite de Luta 1.2": "cagepulse-mma"} {
+			id := ""
+			if j := b.acharJogo(s); j != nil {
+				id = j.ID
+			}
+			if id != quer {
+				t.Errorf("%q: %q", s, id)
+			}
+		}
+		v, titulo := b.separarTitulo("Mais Uma Rodada 2.0.82 (c138): APK e instalador novos")
+		if v != "2.0.82" || titulo != "APK e instalador novos" {
+			t.Error(v, titulo)
+		}
+	})
+}
+
+func TestRegistrarCompletaEComparaSemRepetir(t *testing.T) {
+	l := lojaDeTeste(t)
+	d := t.TempDir()
+	a, b2 := foto(t, filepath.Join(d, "x.png")), foto(t, filepath.Join(d, "y.png"))
+	if _, _, err := l.registrar(Pedido{Jogo: "podium", Versao: "1.9.0", Titulo: "Natação", Itens: []string{"um"}, Antes: a, Depois: b2, Fonte: "chatgpt"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := l.registrar(Pedido{Jogo: "Pódio", Versao: "1.9.0", Titulo: "Natação e remo", Itens: []string{"Um", "dois"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := l.registrar(Pedido{Jogo: "Podium", Versao: "2.0.0", Titulo: "x", Midias: []string{"/nao/existe.png"}}); err == nil {
+		t.Error("devia recusar arquivo que não existe")
+	}
+	l.ler(func(b *Banco) {
+		if len(b.Entregas) != 1 || len(b.Entregas[0].Itens) != 2 || len(b.Midias) != 2 || len(b.Comparacoes) != 1 {
+			t.Errorf("%d entregas, %d mídias, %d comparações", len(b.Entregas), len(b.Midias), len(b.Comparacoes))
+		}
+	})
+	if _, txt, err := l.registrar(Pedido{Jogo: "Jogo Novo", Titulo: "Começo"}); err != nil || !strings.Contains(txt, "jogo novo") {
+		t.Error(txt, err)
+	}
+}
+
+func TestPRCompletaOQueAIARegistrou(t *testing.T) {
+	l := lojaDeTeste(t)
+	l.registrar(Pedido{Jogo: "Podium", Versao: "1.9.0", Titulo: "Título da IA", Fonte: "claude"})
+	agora := time.Now()
+	l.mudar(func(b *Banco) error {
+		r := &Repo{Nome: "a/b"}
+		p := pr{Number: 7, Title: "Podium 1.9.0: outro título", State: "closed", MergedAt: &agora, HTMLURL: "https://github.com/a/b/pull/7", Body: "## O que mudou\n- **Um:** isto\n- dois\n## Verificação\n- não entra"}
+		b.receberPR(r, p)
+		b.receberPR(r, p)
+		if len(b.Entregas) != 1 || b.Entregas[0].Titulo != "Título da IA" || b.Entregas[0].Link == "" || len(b.Entregas[0].Itens) != 2 {
+			t.Errorf("%+v", b.Entregas[0])
+		}
+		b.receberPR(r, pr{Number: 8, Title: "Estrela Nova 0.1.0: primeira versão", State: "open", CreatedAt: agora})
+		if b.jogo("estrela-nova") == nil {
+			t.Error("não criou o jogo pelo título")
+		}
+		return nil
+	})
+}
+
+func TestPastasEEntrada(t *testing.T) {
+	l := lojaDeTeste(t)
+	d := t.TempDir()
+	velho := time.Now().Add(-time.Minute)
+	exe := filepath.Join(d, "Podium-1.9.0-windows", "Podium.exe")
+	os.MkdirAll(filepath.Dir(exe), 0o755)
+	os.WriteFile(exe, []byte("x"), 0o755)
+	os.Chtimes(filepath.Dir(exe), velho, velho)
+	os.WriteFile(filepath.Join(d, "Curriculo.zip"), nil, 0o644)
+	z, _ := os.Create(filepath.Join(d, "Podium-1.9.0-Capturas.zip"))
+	w := zip.NewWriter(z)
+	for _, n := range []string{"a/luta_antes.png", "a/luta_depois.png", "leia.txt"} {
+		f, _ := w.Create(n)
+		png.Encode(f, image.NewRGBA(image.Rect(0, 0, 4, 4)))
+	}
+	w.Close()
+	z.Close()
+	os.Chtimes(z.Name(), velho, velho)
+	// Um zip de jogo solto na Entrada não pode ser aberto nem apagado.
+	jogoZip := filepath.Join(l.raiz, "Entrada", "Podium", "Podium-1.9.0-windows.zip")
+	os.MkdirAll(filepath.Dir(jogoZip), 0o755)
+	os.WriteFile(jogoZip, []byte("x"), 0o644)
+	os.Chtimes(jogoZip, velho, velho)
+	solto := foto(t, filepath.Join(l.raiz, "Entrada", "Ideia Nova", "tela.png"))
+	l.mudar(func(b *Banco) error { b.Pastas = []string{d}; return nil })
+	p := &Pacotes{}
+	for i := 0; i < 2; i++ {
+		if err := l.vasculhar(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if x := p.todos(); len(x) != 1 || !x[0].Jogavel || x[0].exe != exe {
+		t.Errorf("%+v", x)
+	}
+	if !existe(jogoZip) || existe(solto) {
+		t.Error("a Entrada apagou o que não devia ou deixou o que já guardou")
+	}
+	l.ler(func(b *Banco) {
+		if len(b.Entregas) != 1 || len(b.Midias) != 3 || len(b.Comparacoes) != 1 || b.jogo("ideia-nova") == nil {
+			t.Errorf("%d entregas, %d mídias, %d comparações", len(b.Entregas), len(b.Midias), len(b.Comparacoes))
+		}
+	})
+}
+
+func TestVariosGravandoJuntos(t *testing.T) {
+	l := lojaDeTeste(t)
+	var w sync.WaitGroup
+	for i := 0; i < 12; i++ {
+		w.Add(1)
+		go func() {
+			defer w.Done()
+			outra, _ := abrirLoja(l.raiz) // como se fosse outro programa
+			if _, _, err := outra.registrar(Pedido{Jogo: "Podium", Titulo: "x"}); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	w.Wait()
+	l.ler(func(b *Banco) {
+		if len(b.Entregas) != 12 {
+			t.Error(len(b.Entregas))
+		}
+	})
+}
+
+func TestMCP(t *testing.T) {
+	l := lojaDeTeste(t)
+	entrada := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"registrar_entrega","arguments":{"jogo":"Podium","versao":"1.9.0","titulo":"Remo"}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"resumo_jogos"}}
+`
+	var s bytes.Buffer
+	if err := l.mcp(strings.NewReader(entrada), &s, "chatgpt"); err != nil {
+		t.Fatal(err)
+	}
+	linhas := strings.Split(strings.TrimSpace(s.String()), "\n")
+	if len(linhas) != 4 || !strings.Contains(linhas[2], "ok podium 1.9.0") || !strings.Contains(linhas[3], "Podium 1.9.0") {
+		t.Error(s.String())
+	}
+	for _, x := range linhas {
+		if !json.Valid([]byte(x)) {
+			t.Error("inválido", x)
+		}
+	}
+}
+
+func TestConectarPreservaConfiguracoes(t *testing.T) {
+	casa := t.TempDir()
+	t.Setenv("HOME", casa)
+	t.Setenv("CODEX_HOME", "")
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(casa, "cfg"))
+	os.MkdirAll(filepath.Join(casa, "cfg", "Claude"), 0o755)
+	os.MkdirAll(filepath.Join(casa, ".codex"), 0o755)
+	toml := "model = \"x\"\n\n[mcp_servers.outro]\ncommand = \"y\"\n\n[features]\na = true\n"
+	os.WriteFile(filepath.Join(casa, ".codex", "config.toml"), []byte(toml), 0o600)
+	os.WriteFile(filepath.Join(casa, ".codex", "AGENTS.md"), []byte("Minhas regras.\n"), 0o600)
+	os.WriteFile(filepath.Join(casa, ".claude.json"), []byte(`{"numero":12345678901234567890,"mcpServers":{"a":{"command":"b"}}}`), 0o600)
+	ler := func(p ...string) string {
+		d, _ := os.ReadFile(filepath.Join(append([]string{casa}, p...)...))
+		return string(d)
+	}
+	l := lojaDeTeste(t)
+	for i := 0; i < 2; i++ {
+		for _, x := range l.conectar(true) {
+			if !x.Ligado || x.Erro != "" {
+				t.Errorf("%+v", x)
+			}
+		}
+	}
+	if s := ler(".codex", "config.toml"); strings.Count(s, "[mcp_servers.painel-jogos]") != 1 || !strings.HasPrefix(s, strings.TrimSpace(toml)) {
+		t.Error(s)
+	}
+	if s := ler(".claude.json"); !strings.Contains(s, "12345678901234567890") || !strings.Contains(s, `"a"`) {
+		t.Error(s)
+	}
+	if s := ler(".codex", "AGENTS.md"); strings.Count(s, inicioAviso) != 1 || !strings.HasPrefix(s, "Minhas regras.") {
+		t.Error(s)
+	}
+	l.conectar(false)
+	if s := ler(".codex", "config.toml"); strings.TrimSpace(s) != strings.TrimSpace(toml) {
+		t.Errorf("%q", s)
+	}
+	if s := ler(".codex", "AGENTS.md"); s != "Minhas regras.\n" {
+		t.Errorf("%q", s)
+	}
+}
+
+func TestServidorRecusaOutrosSites(t *testing.T) {
+	s := &Servidor{l: lojaDeTeste(t), p: &Pacotes{}, porta: porta, sair: make(chan struct{})}
+	h := s.rotas()
+	pedir := func(metodo, host, origem, marca string) int {
+		r := httptest.NewRequest(metodo, "/api/estado", strings.NewReader("{}"))
+		if metodo == "POST" {
+			r = httptest.NewRequest(metodo, "/api/abrir", strings.NewReader(`{"id":"x"}`))
+		}
+		r.Host = host
+		r.Header.Set("Origin", origem)
+		r.Header.Set("X-Painel", marca)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	bom := "127.0.0.1:47821"
+	if c := pedir("GET", bom, "", ""); c != http.StatusOK {
+		t.Error(c)
+	}
+	if c := pedir("GET", "site.com", "", ""); c != 403 {
+		t.Error(c)
+	}
+	if c := pedir("POST", bom, "https://site.com", "1"); c != 403 {
+		t.Error(c)
+	}
+	if c := pedir("POST", bom, "http://"+bom, ""); c != 403 {
+		t.Error(c)
+	}
+	if c := pedir("POST", bom, "http://"+bom, "1"); c != 400 {
+		t.Error(c) // aceito, mas a versão "x" não existe
+	}
+}

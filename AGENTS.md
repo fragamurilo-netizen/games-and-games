@@ -14,6 +14,10 @@ Repositório de jogos do Murilo. Jogos ativos:
   marca fictícia "Jogos Mundiais 2028"). Instruções em `podium/AGENTS.md` e estado em
   `podium/HANDOFF.md`; leia antes de mexer lá. A verificação automática fica em
   `.github/workflows/verificar-podium.yml`.
+- **Painel de Jogos** (pasta `painel-de-jogos/`, Go) não é um jogo: é o app local em que o dono acompanha
+  todos eles. Ele lê os PRs sozinho, então ninguém precisa atualizá-lo daqui. Para a entrega entrar certa,
+  comece o título do PR com `Nome do Jogo X.Y.Z: o que mudou`, liste as mudanças em itens curtos e, se já
+  houver imagens de antes e depois, inclua-as no PR com `antes` e `depois` no nome.
 
 ## Regras gerais
 
