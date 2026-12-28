@@ -168,3 +168,40 @@ static func pousa(s: Routine, v: Routine.View, gp: Vector3, yaw: float, sg: floa
 	var hy := (r["hip"] as Vector3).y
 	r["hip"] = Vector3(0, hy * cos(deg_to_rad(incl)), hy * sin(deg_to_rad(incl)))
 	a.set_rig(r, 0.0)
+
+
+## Corpo inteiro a partir dos ombros: S = meio dos ombros, t = direção do tronco (ombro ao quadril), pe e pd = direção de cada
+## perna, frente = para onde o peito olha, mao = palmas no mundo.
+static func corpo(a: Athlete, S: Vector3, t: Vector3, pe: Vector3, pd: Vector3, frente: Vector3, mao: Array, fecha: Array, blend := 0.03) -> void:
+	var u := -t.normalized()
+	var n := frente - u * frente.dot(u)
+	n = n.normalized() if n.length() > 0.02 else Vector3.UP
+	var B := Basis(u.cross(n), u, n)
+	var tronco := (((a.gp[Bn.BRACO_E] as Vector3) + (a.gp[Bn.BRACO_D] as Vector3)) * 0.5 - (a.gp[0] as Vector3))
+	a.rotation = Vector3.ZERO
+	a.position = S - B * tronco
+	var perna := ((a.gp[Bn.CANELA_E] as Vector3) - (a.gp[Bn.COXA_E] as Vector3)).length() + ((a.gp[Bn.PE_E] as Vector3) - (a.gp[Bn.CANELA_E] as Vector3)).length()
+	var r := Routine.R({"hip": Vector3.ZERO, "rot": GymDraw.rot_de(B), "spine": Vector3.ZERO, "head": Vector3(-14, 0, 0)})
+	for k in 2:
+		var dir: Vector3 = (pe if k == 0 else pd).normalized()
+		var q: Vector3 = B * ((a.gp[Bn.COXA_E if k == 0 else Bn.COXA_D] as Vector3) - (a.gp[0] as Vector3))
+		var nm := "fl" if k == 0 else "fr"
+		r[nm] = q + dir * perna * 0.998
+		r[nm + "p"] = n if absf(n.dot(dir)) < 0.9 else Vector3.UP
+		r[nm + "f"] = dir
+	a.set_rig(r, blend)
+	var ik := {}
+	for k in 2:
+		var g: Array = mao[k]
+		ik["mao_e" if k == 0 else "mao_d"] = {"pos": (g[0] as Vector3) - a.position, "w": 1.0, "apoio": true, "polo": -n + B.x * (0.5 if k == 0 else -0.5), "dedos": g[1], "palma": g[2]}
+	a.ik = ik
+	a.grip = fecha
+
+
+static func braco(a: Athlete) -> float:
+	return ((a.gp[Bn.ANTEBRACO_E] as Vector3) - (a.gp[Bn.BRACO_E] as Vector3)).length() + ((a.gp[Bn.MAO_E] as Vector3) - (a.gp[Bn.ANTEBRACO_E] as Vector3)).length() + a.palm_local(0).length() * 0.55
+
+
+## Do quadril ao meio dos ombros, em pé.
+static func tronco(a: Athlete) -> float:
+	return (((a.gp[Bn.BRACO_E] as Vector3) + (a.gp[Bn.BRACO_D] as Vector3)) * 0.5 - (a.gp[0] as Vector3)).length()

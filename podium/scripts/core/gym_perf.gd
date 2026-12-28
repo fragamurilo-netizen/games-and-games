@@ -373,7 +373,7 @@ func _init(k: String, picks: Array, sd: int, window := 1.0, sk := 0.7, p_curta :
 		d["n"] = o[0]
 		d["v"] = o[1]
 		d["wf"] = o[2]
-		d["t"] = sl[n][1]
+		d["t"] = d.get("ty", sl[n][1])
 		d["g"] = sl[n][0]
 		d["ok"] = false
 		d["lvl"] = lv

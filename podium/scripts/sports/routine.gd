@@ -1286,7 +1286,7 @@ func _d_fita(v: View, dt: float) -> void:
 			var T := float(e["T"])
 			var u := clampf(p.tt / T, 0.0, 1.0)
 			var c := str(e["c"])
-			var lv := int(e["v"])
+			var lv := int(e["lvl"]) + 1
 			if enter:
 				d["yaw0"] = float(d.get("yaw", 0.0))
 				match c:

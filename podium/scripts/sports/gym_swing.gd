@@ -381,6 +381,7 @@ func _voo_pega(dt: float) -> void:
 		_ded("Retomada com os braços dobrados", 0.0 if er <= 0.075 * wk and float(e["u"]) < 0.55 else (0.1 if er <= 0.12 * wk and float(e["u"]) < 0.9 else 0.3))
 		_form(er, 1.0)
 		onde = str(e.get("fim", "braq"))
+		giro_t += float(e.get("tw", 0.0))
 		_ev("pega", 0)
 		if onde == "parada":
 			lean = clampf(float(e["u"]) * 0.4, 0.0, 0.5) * (1.0 if rng.randf() < 0.5 else -1.0)
