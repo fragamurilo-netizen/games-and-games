@@ -1133,7 +1133,7 @@ var _inertia := HitInertia.new()
 ## Quanto do tranco do tronco (`HitInertia.trunk.z`) vira inclinação do corpo inteiro em torno do quadril.
 const ROCK := 2.1
 ## Quanto a bacia desce (em unidades do corpo) por radiano de tranco, a partir de quanto tranco e o teto disso.
-const BUCKLE := 2.0
+const BUCKLE := 2.2
 const BUCKLE_FROM := 0.04
 const BUCKLE_MAX := 0.40
 var _capture := Capture.new()

@@ -140,19 +140,19 @@ var _near: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array
 var _busy := [0.0, 0.0]
 ## Quanto do balanço gravado da bacia fica na guarda: giro e tombo, lugar sobre os pés e sobe-e-desce. Quem foi
 ## gravado treinava boxe sozinho, quicando; quem luta MMA guarda a bacia e só a solta no golpe.
-const SETTLE_TURN := 0.40
-const SETTLE_SLIDE := 0.52
-const SETTLE_BOB := 0.78
+const SETTLE_TURN := 0.32
+const SETTLE_SLIDE := 0.34
+const SETTLE_BOB := 0.52
 ## O peito e o prumo da guarda gravada ficam com esta parte do balanço; as mãos seguem inteiras.
-const SETTLE_CHEST := 0.60
+const SETTLE_CHEST := 0.38
 ## A guarda de MMA fica mais alta que a do boxeador gravado: quanto a bacia sobe, em pernas, e até onde.
 const SETTLE_LIFT := 0.004
 const SETTLE_TALL := 0.915
 const SETTLE_LOW := 0.850
 ## O balanço de quem espera: ciclos por segundo, quanto a bacia cede (em pernas) e quanto o tronco sai da linha.
-const RHYTHM := 1.55
-const RHYTHM_DIP := 0.095
-const RHYTHM_LEAN := 0.20
+const RHYTHM := 1.30
+const RHYTHM_DIP := 0.052
+const RHYTHM_LEAN := 0.11
 var _pulse := [0.0, 0.0]
 var _give := [0.0, 0.0]
 var _lean: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
@@ -702,8 +702,8 @@ func _settle(i: int, hip: Vector3, front: Vector3, up: Vector3, dt: float, strik
 		_near[i][n] = _near[i][n].lerp(raw[n], fast)
 		var off := _near[i][n] - _home[i][n]
 		if n == 0:
-			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.62, loose), 1.0, busy)
-			var bob := lerpf(lerpf(SETTLE_BOB, 0.95, loose), 1.0, busy)
+			var keep := lerpf(lerpf(SETTLE_SLIDE, 0.48, loose), 1.0, busy)
+			var bob := lerpf(lerpf(SETTLE_BOB, 0.74, loose), 1.0, busy)
 			var at := _home[i][n] + Vector3(off.x * keep, off.y * bob, off.z * keep)
 			# Quem afunda de propósito (wrestler, entrada de queda) chega pelo `crouch` do lance, não por aqui.
 			var tall := clampf(maxf(_home[i][n].y, SETTLE_LOW) + SETTLE_LIFT, 0.0, maxf(SETTLE_TALL, _home[i][n].y)) + off.y * bob

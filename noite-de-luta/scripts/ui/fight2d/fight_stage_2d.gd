@@ -7954,7 +7954,7 @@ func _spatial_reach(k: String, zone: String) -> float:
 		return 0.55 if _hit_gap(k, zone) < 3.5 else 0.10
 	if straight:
 		# O reto chega quase esticado: o quadril para mais longe e o braço faz o resto do caminho.
-		return 0.46 if k.begins_with("jab") else 0.30
+		return 0.58 if k.begins_with("jab") else 0.32
 	if k.begins_with("uppercut") or k.begins_with("soco"):
 		return 0.62
 	if k.begins_with("gancho") or k.begins_with("cruzado"):

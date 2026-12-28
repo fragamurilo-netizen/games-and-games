@@ -290,6 +290,10 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 				score *= 1.45
 			elif i == first and velocity.dot(delta) > 0.0:
 				score *= 1.26
+			elif _gather < 0 and i != first and speed > 0.10:
+				# Da base parada sai primeiro o pé do lado para onde o corpo vai, mesmo que o outro esteja
+				# um pouco fora do lugar.
+				score *= 0.45
 			if score > best:
 				_swing = i
 				best = score
