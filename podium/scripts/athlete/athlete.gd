@@ -2701,6 +2701,10 @@ func _desvia(f: Dictionary) -> void:
 				pe += e
 				if d.length_squared() + e.length_squared() < 0.000004:
 					break
+			# Mão que segura a bola não larga dela para fugir do tronco: o punho cede três centímetros e o cotovelo abre o resto.
+			var pega: Dictionary = ik.get("mao_e" if s == 0 else "mao_d", {})
+			if pega.has("alcance") and float(pega.get("w", 1.0)) > 0.95:
+				t = t.limit_length(0.03)
 		# grandes diferenças entram na hora em que a pose recomeça (corte, replay); as outras, em poucos quadros
 		_dv_w[s] = (_dv_w[s] as Vector3).lerp(t, k)
 		_dv_e[s] = (_dv_e[s] as Vector3).lerp(pe, k)
