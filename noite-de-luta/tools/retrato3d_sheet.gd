@@ -101,8 +101,8 @@ func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, o
 			if not form.is_empty():
 				p["forma"] = form
 			if OS.has_environment("DUMP") and p.has("mapa"):
-				(p.mapa as Texture2D).get_image().save_png(OS.get_environment("DUMP").path_join(key + "_mapa.png"))
-				(p.pelo as Texture2D).get_image().save_png(OS.get_environment("DUMP").path_join(key + "_pelo.png"))
+				(p.mapa as Image).save_png(OS.get_environment("DUMP").path_join(key + "_mapa.png"))
+				(p.pelo as Image).save_png(OS.get_environment("DUMP").path_join(key + "_pelo.png"))
 			HumanPortrait.store(HumanPortrait.key_of(f, w), p)
 			var r := Rig2D.from_fighter(w, f, 1.0)
 			print(key, " leitura ", Time.get_ticks_msec() - t0, " ms fios ", p.get("fios"), " alto ", p.get("alto"), " iris ", p.get("iris"), " ar ", p.get("ar"), " hs ", r.face.get("style"), " careca ", r.bald, " bd ", r.face.get("beard"))

@@ -40,6 +40,8 @@ var _brace := Vector4.ZERO
 var head_mesh: MeshInstance3D
 ## Altura do crânio e contorno do cabelo lidos no retrato (`HumanPortrait.crown`).
 var crown := {}
+## Expressão de repouso lida no retrato (x olho, y testa, z sorriso).
+var calm := Vector3.ZERO
 var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
 var sole := 0.0
@@ -109,7 +111,6 @@ func _make(r: Rig2D, parent: Node) -> void:
 	if not measured.is_empty():
 		HumanScan.apply(d, p, j, measured)
 		var span := HumanPortrait.spans(d, p)
-		if OS.has_environment("RIM"): print("SPAN ", span, " tie ", r.tie, " forma ", r.hair_shape, " ", shown.get("queixo"), " ", shown.get("olho"))
 		crown = HumanPortrait.crown(shown, 0.03 if r.bald or bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * 1.15, span.y)
 		if not crown.is_empty():
 			shown["fio"] = (crown.contorno as Image).get_data().to_float32_array()
@@ -127,6 +128,9 @@ func _make(r: Rig2D, parent: Node) -> void:
 	_hinge_weights(d)
 	_skeleton(parent, d)
 	_meshes(r, d, p)
+	calm = HumanPortrait.calm_of(String(r.face.get("portrait_key", "")))
+	if calm != Vector3.ZERO:
+		mood(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
 
 func _j(d: HumanData, j: PackedVector3Array, key: String) -> Vector3:
@@ -1027,6 +1031,11 @@ func mood(blink: float, open: float, grit: float, frown: float, slit: float, smi
 	var puff := Effects.edema(rig)
 	var shut := puff * (.11 + .83 * puff) * (1.0 - .29 * clampf(slit, 0., 1.))
 	var injured := lerpf(shut, 1.0, clampf(blink, 0., 1.))
+	# O jeito do rosto na foto aparece em repouso e some quando a luta pede outra expressão.
+	var rest := 1.0 - clampf(maxf(maxf(open, grit), maxf(blink, smile)), 0.0, 1.0)
+	slit = maxf(slit, calm.x * rest)
+	frown = maxf(frown, calm.y * rest)
+	smile = maxf(smile, calm.z * rest)
 	var v := [injured if rig.dir > 0. else blink, open, grit, frown, slit, smile,
 			blink if rig.dir > 0. else injured]
 	for i in v.size():

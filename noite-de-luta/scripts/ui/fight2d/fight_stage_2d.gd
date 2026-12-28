@@ -1772,6 +1772,9 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_eng = 0.0
 	_eng_hold = 0.0
 	_schools = [fa.base, fb.base]
+	# Retrato já lido entra nesta luta; o que falta fica pronto para a próxima.
+	HumanPortrait.ensure(fa, w)
+	HumanPortrait.ensure(fb, w)
 	rigs = [Rig2D.from_fighter(w, fa, 1.0), Rig2D.from_fighter(w, fb, -1.0)]
 	for i in 2:
 		var r: Rig2D = rigs[i]

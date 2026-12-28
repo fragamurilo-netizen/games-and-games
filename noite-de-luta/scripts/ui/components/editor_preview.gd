@@ -47,6 +47,10 @@ func show_athlete(w: GameWorld, f: Fighter, tab: String, group: int, key: String
 			_viewport.remove_child(_model)
 			_model.queue_free()
 		_model = Model.build(w, f, _viewport)
+		HumanPortrait.ensure(f, w, func() -> void:
+			if is_inside_tree() and _stamp == signature and _tab == "hub":
+				_stamp = 0
+				show_athlete(w, f, tab, group, key, original))
 	_arrange()
 
 

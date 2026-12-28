@@ -373,8 +373,10 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	# baixadas continuam fora do boneco: aqui entram só traços, proporções e tatuagens.
 	var model := f.replay_look if not f.replay_look.is_empty() else RealPhotos.model_look(f, w)
 	r.video_motion = w.age_of(f) >= 18 and not (RealPhotos.eligible(f, w) or RealWorld.is_real_fighter(f) or f.vida.has("chave_ligas") or f.vida.has("espelho") or MirrorWorld.is_mirror(w))
-	var shown := HumanPortrait.key_of(f, w)
-	if not HumanPortrait.pack(shown).is_empty():
+	var shown := HumanPortrait.key_of(f, w) if HumanPortrait.allowed(f, w) else ""
+	if HumanPortrait.pack(shown).is_empty():
+		shown = ""
+	else:
 		model = HumanPortrait.restyle(model, shown, f.is_female())
 	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
 	r.face["portrait_key"] = shown

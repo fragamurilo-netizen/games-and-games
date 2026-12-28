@@ -264,13 +264,13 @@ func _curtain(hs: Dictionary, rng: RandomNumberGenerator, p: Dictionary, cask: D
 				# Um claro entre duas mechas não é testa à mostra.
 				if line < 8.06:
 					for d in range(-4, 5):
-						line = minf(line, fringe[clampi(column + d, 8, fringe.size() - 9)] + 0.03 * absf(d))
+						line = minf(line, fringe[clampi(column + d, 8, fringe.size() - 9)] + 0.05 * absf(d))
 				if line > 8.06:
 					# Testa à mostra: a mecha abre para o lado mais perto.
 					sweep = (1.0 if az >= part else -1.0) * (1.02 - absf(az))
 				else:
-					low = lerpf(low, local.call(line - 0.10) + rng.randf_range(-0.014, 0.022), front)
-			var share := [0.42, 0.72, 1.0][layer] * rng.randf_range(0.88, 1.08) as float
+					low = lerpf(low, local.call(line + 0.03) + rng.randf_range(-0.014, 0.022), front)
+			var share := [0.42, 0.72, 1.0][layer] * rng.randf_range(0.86, 1.0) as float
 			var wave := rng.randf_range(-PI, PI)
 			var path := []
 			var start := PI * 0.5 - 0.06 - 0.20 * rng.randf()
@@ -326,7 +326,7 @@ static func _thickness(rim: PackedFloat32Array, az: float, el: float) -> float:
 		return lerpf(rim[int(x)], rim[int(x) + 1], x - int(x))
 	var own: float = read.call(tip * (1.0 if sin(az) >= 0.0 else -1.0))
 	var other: float = read.call(-tip * (1.0 if sin(az) >= 0.0 else -1.0))
-	return clampf(lerpf((own + other) * 0.5, own, absf(sin(az))), 0.05, 0.42)
+	return clampf(lerpf((own + other) * 0.5, own, absf(sin(az))), 0.05, 0.30)
 
 
 func _dreads(hs: Dictionary, rng: RandomNumberGenerator, cut: String) -> void:

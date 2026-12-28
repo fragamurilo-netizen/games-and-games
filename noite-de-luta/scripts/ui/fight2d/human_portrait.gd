@@ -45,12 +45,171 @@ static func pack(key: String) -> Dictionary:
 	return p
 
 
+## Guarda na memória. As imagens viram textura aqui, na linha principal.
 static func store(key: String, p: Dictionary) -> void:
+	for map: String in MAPS:
+		if p.get(map) is Image:
+			p[map] = ImageTexture.create_from_image(p[map])
 	_lock.lock()
-	if _packs.size() >= KEEP:
+	if not _packs.has(key) and _packs.size() >= KEEP:
 		_packs.erase(_packs.keys()[0])
 	_packs[key] = p
 	_lock.unlock()
+
+
+# --- No jogo -------------------------------------------------------------------------------------
+
+## Suba quando a leitura mudar: os arquivos guardados no aparelho são refeitos.
+const VERSION := 1
+const MAPS := ["mapa", "pelo", "cor_fios"]
+const STUDIO_PX := 640
+
+static var _queue: Array[Dictionary] = []
+static var _running := false
+static var _missed := {}
+
+
+## O retrato deste atleta serve para o boneco? Quem o jogador editou, a reprise com visual antigo e o
+## modo de retrato desenhado seguem a ficha.
+static func allowed(f: Fighter, w: GameWorld) -> bool:
+	if f == null or w == null or not f.replay_look.is_empty() or f.look.has("bx_div"):
+		return false
+	if RealPhotos.real_identity(f, w):
+		return RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty()
+	return AppSettings.portrait_style != "2d" and not RealPhotos.show_photo(f, w)
+
+
+## Dá para ler agora? O atleta real precisa da foto no aparelho.
+static func usable(f: Fighter, w: GameWorld) -> bool:
+	return allowed(f, w) and (not RealPhotos.eligible(f, w) or RealPhotos.has_photo(f, w))
+
+
+## Deixa o retrato pronto para `Rig2D.from_fighter`. Volta true se ele já está na memória ou no
+## aparelho. Senão entra na fila, uma leitura por vez em segundo plano, e `then` é chamado no fim.
+static func ensure(f: Fighter, w: GameWorld, then := Callable()) -> bool:
+	if DisplayServer.get_name() == "headless" or not usable(f, w):
+		return false
+	var key := key_of(f, w)
+	if not pack(key).is_empty():
+		return true
+	var kept := _open_file(key, f, w)
+	if not kept.is_empty():
+		store(key, kept)
+		return true
+	if _missed.has(key):
+		return false
+	for job in _queue:
+		if job.key == key:
+			job.then.append(then)
+			return false
+	var job := {"key": key, "then": [then], "fem": f.is_female(), "real": RealPhotos.eligible(f, w)}
+	if job.real:
+		job["path"] = RealPhotos.path_of(f)
+		job["shaven"] = Rig2D.from_fighter(w, f, 1.0).beard_kind <= HairShape.BD_STUBBLE
+	else:
+		job["spec"] = load("res://scripts/autoload/portraits.gd").spec_of(w, f)
+		job["corte"] = int(Rig2D.from_fighter(w, f, 1.0).face.get("style", 0))
+	_queue.append(job)
+	_next()
+	return false
+
+
+static func _next() -> void:
+	if _running or _queue.is_empty():
+		return
+	_running = true
+	WorkerThreadPool.add_task(_work.bind(_queue[0]), false, "retrato 3D")
+
+
+static func _work(job: Dictionary) -> void:
+	if job.real:
+		var photo := RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(job.path))
+		_finish.call_deferred(job, read(photo, PackedVector2Array(), job.fem, job.key, job.shaven))
+		return
+	# A receita e as páginas do retrato realista podem ser abertas fora da linha principal; o desenho não.
+	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
+	var recipe: Dictionary = studio.recipe(job.spec)
+	if recipe.is_empty():
+		_finish.call_deferred(job, {})
+		return
+	recipe["ink_mask"] = studio.ink_for(recipe)
+	recipe["mesh"] = studio.mesh_of(recipe)
+	_draw.call_deferred(job, recipe, studio.load_pages(job.fem, recipe, STUDIO_PX))
+
+
+static func _draw(job: Dictionary, recipe: Dictionary, pages: Dictionary) -> void:
+	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
+	var vp := SubViewport.new()
+	vp.size = Vector2i.ONE * STUDIO_PX
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	(Engine.get_main_loop() as SceneTree).root.add_child(vp)
+	vp.add_child(studio.draw_at(STUDIO_PX, recipe, pages))
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	vp.queue_free()
+	WorkerThreadPool.add_task(_read_drawn.bind(job, recipe, img), false, "retrato 3D")
+
+
+static func _read_drawn(job: Dictionary, recipe: Dictionary, img: Image) -> void:
+	var studio: Script = load("res://scripts/generation/studio_portrait.gd")
+	var out := read(img, studio_points(recipe.mesh, studio.FRAMING, STUDIO_PX), job.fem)
+	if not out.is_empty():
+		var still := recipe.duplicate()
+		still["pose"] = Vector2.ZERO
+		out["corte"] = job.corte
+		out["forma"] = offsets(studio.mesh_of(still), studio.Bank.canon)
+	_finish.call_deferred(job, out)
+
+
+static func _finish(job: Dictionary, p: Dictionary) -> void:
+	_queue.erase(job)
+	_running = false
+	if p.has("mapa"):
+		_save_file(job.key, p)
+		store(job.key, p)
+		for then: Callable in job.then:
+			if then.is_valid():
+				then.call()
+	else:
+		_missed[job.key] = true
+	_next()
+
+
+static func _file(key: String) -> String:
+	return HumanPhoto.DIR.path_join("%s~retrato%d.bin" % [key, VERSION])
+
+
+static func _save_file(key: String, p: Dictionary) -> void:
+	var out := p.duplicate()
+	for map: String in MAPS:
+		if out.get(map) is Image:
+			var img := (out[map] as Image).duplicate() as Image
+			img.clear_mipmaps()
+			out[map] = [img.get_width(), img.get_height(), img.get_format(), img.get_data().compress(FileAccess.COMPRESSION_ZSTD), img.get_data().size()]
+	DirAccess.make_dir_recursive_absolute(HumanPhoto.DIR)
+	var file := FileAccess.open(_file(key), FileAccess.WRITE)
+	if file != null:
+		file.store_buffer(var_to_bytes(out))
+
+
+static func _open_file(key: String, f: Fighter, w: GameWorld) -> Dictionary:
+	var path := _file(key)
+	if not FileAccess.file_exists(path):
+		return {}
+	# Uma foto trocada depois invalida a leitura.
+	if RealPhotos.eligible(f, w) and FileAccess.get_modified_time(RealPhotos.path_of(f)) > FileAccess.get_modified_time(path):
+		return {}
+	var got: Variant = bytes_to_var(FileAccess.get_file_as_bytes(path))
+	if not (got is Dictionary) or not (got as Dictionary).has("mapa"):
+		return {}
+	for map: String in MAPS:
+		var raw: Variant = got.get(map)
+		if raw is Array and (raw as Array).size() == 5:
+			var img := Image.create_from_data(raw[0], raw[1], false, raw[2], (raw[3] as PackedByteArray).decompress(raw[4], FileAccess.COMPRESSION_ZSTD))
+			img.generate_mipmaps()
+			got[map] = img
+	return got
 
 
 ## Lê um retrato. `pts` são os 60 pontos do FacePoints na imagem; sem eles, o detector procura.
@@ -293,7 +452,6 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			chin_l += px[a] * 0.3 + px[a + 1] * 0.6 + px[a + 2] * 0.1
 			chin_n += 1
 	var bearded := 0.0 if female else (0.0 if shaven else 1.0 - smoothstep(0.72, 0.92, chin_l / chin_n / tl))
-	if OS.has_environment("RIM"): print("QUEIXO ", snappedf(chin_l / chin_n / tl, 0.01), " tom ", tone)
 	# Luz larga só da pele: pelo, narina e olho não puxam a média.
 	var sum := PackedFloat32Array()
 	sum.resize(LW * LH * 4)
@@ -352,24 +510,52 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			var shine := l * k / tl
 			if shine > 1.06:
 				k *= (1.06 + (shine - 1.06) * 0.25) / shine
-			for c in 3:
-				face[o + c] = clampi(int(px[a + c] * k * 255.0), 0, 255)
 			var side := absf((x + 0.5) / W - 0.5)
+			# O reflexo do refletor é cinza. Fora dos lábios ele volta para o tom do atleta.
+			var gleam := smoothstep(0.98, 1.35, maxf(ll, l) / tl) * 0.75 * (1.0 - smoothstep(0.60, 0.66, v) * smoothstep(0.09, 0.06, side))
+			# A sombra estreita ao lado do contraluz não é barba nem cor: sobe para perto da pele em volta.
+			var sum3 := maxf(0.01, px[a] + px[a + 1] + px[a + 2])
+			var red := (px[a] / sum3 - 0.333) / maxf(0.02, tone.x / (tone.x + tone.y + tone.z) - 0.333)
+			var hairy := maxf(smoothstep(0.80, 0.50, red), smoothstep(0.36, 0.24, l / tl) * maxf(smoothstep(0.70, 0.76, v), smoothstep(0.07, 0.05, side)))
+			var hollow := smoothstep(0.055, 0.09, side) * smoothstep(0.50, 0.56, v) * smoothstep(0.86, 0.80, v) * (1.0 - hairy)
+			k *= lerpf(1.0, pow(clampf(ll / maxf(l, 0.01), 1.0, 3.0), 0.7), hollow)
+			var lum := l * k / tl
+			for c in 3:
+				face[o + c] = clampi(int(lerpf(px[a + c] * k, tone[c] * lum, gleam) * 255.0), 0, 255)
 			# Lateral que a luz do estúdio não alcançou não tem o que mostrar: fica o tom da pele.
 			var lost := 1.0 - smoothstep(0.22, 0.45, ll / tl)
 			var h := fur[(y * LH / H) * LW + cx * LW / W]
 			var chin := 1.0 - smoothstep(-0.035, 0.012, v - jaw[x])
-			var zone := smoothstep(0.55, 0.60, v)
+			# No meio do rosto o bigode começa abaixo do nariz: a sombra da narina não é pelo.
+			var zone := lerpf(smoothstep(0.625, 0.65, v), smoothstep(0.55, 0.60, v), smoothstep(0.07, 0.10, side))
 			var room := smoothstep(0.75, 1.0, seen[(y * LH / H) * LW + cx * LW / W] / 9.0)
 			face[o + 3] = int(255.0 * room * (1.0 - lost * smoothstep(0.08, 0.14, side)) * chin * (1.0 - smoothstep(0.17, 0.25, side)) * (1.0 - smoothstep(0.12, 0.38, h) * (1.0 - zone)))
 			if (x & 1) == 0 and (y & 1) == 0:
 				var q := ((y / 2) * hw + x / 2) * 2
 				var dark := 0.0 if female else smoothstep(0.16, 0.42, 1.0 - l / ll) * zone * bearded
+				# Na maçã do rosto a sombra guarda a cor da pele; o fio é mais neutro que ela.
+				var cheek := smoothstep(0.045, 0.08, side) * smoothstep(0.84, 0.76, v)
+				if cheek > 0.0 and dark > 0.0:
+					dark *= lerpf(1.0, hairy, cheek)
 				down[q] = int(255.0 * dark)
 				down[q + 1] = int(255.0 * h * (1.0 - zone))
 				if dark > 0.35 and v > 0.70 and v < 0.9 and side < 0.14:
 					beard += Vector3(px[a], px[a + 1], px[a + 2])
 					beard_n += 1.0
+	# O couro, as orelhas e o corpo seguem a pele da borda do mapa, para a emenda sumir.
+	var rim := [[], [], []]
+	for y in range(int(H * 0.14), int(H * 0.58), 4):
+		for x in range(HumanPhoto.X0, HumanPhoto.X1, 3):
+			var o := (y * W + x) * 4
+			if face[o + 3] > 150 and absf((x + 0.5) / W - 0.5) > (0.09 if y > H * 0.3 else 0.0):
+				for c in 3:
+					rim[c].append(face[o + c])
+	if rim[0].size() > 80:
+		var near_tone := Vector3.ZERO
+		for c in 3:
+			(rim[c] as Array).sort()
+			near_tone[c] = rim[c][rim[c].size() / 2] / 255.0
+		tone = tone.lerp(near_tone, 0.75)
 	# Linha da franja: até onde o cabelo desce em cada coluna do rosto, em dm do molde.
 	var fringe := PackedFloat32Array()
 	fringe.resize(LW)
@@ -388,7 +574,7 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 	soft.resize(hw / 4, hh / 4, Image.INTERPOLATE_BILINEAR)
 	soft.resize(hw, hh, Image.INTERPOLATE_CUBIC)
 	soft.generate_mipmaps()
-	var out := {"tom": Color(tone.x, tone.y, tone.z), "mapa": ImageTexture.create_from_image(tex), "pelo": ImageTexture.create_from_image(soft), "franja": fringe}
+	var out := {"tom": Color(tone.x, tone.y, tone.z), "mapa": tex, "pelo": soft, "franja": fringe}
 	if beard_n > 40.0:
 		beard /= beard_n
 		out["barba"] = Color(beard.x, beard.y, beard.z)
@@ -639,7 +825,7 @@ static func _hair(flat: Image, img: Image, pts: PackedVector2Array, field: Dicti
 		if b > 3.0:
 			fall.y = minf(fall.y, my)
 	out["queda"] = fall
-	out["cor_fios"] = ImageTexture.create_from_image(tex)
+	out["cor_fios"] = tex
 	# Silhueta: até onde o cabelo chega em cada direção, a partir do meio da cabeça.
 	var reach := PackedFloat32Array()
 	reach.resize(RIM)
@@ -812,7 +998,7 @@ static func key_of(f: Fighter, w: GameWorld) -> String:
 		return ""
 	if RealPhotos.eligible(f, w):
 		return RealPhotos.slug(f.first, f.last)
-	return "g%d-%d" % [f.id, f.face_seed]
+	return "g%d-%x" % [f.id, hash([f.face_seed, f.eth, f.look, f.look0])]
 
 
 ## O corte e a barba do boneco acompanham o retrato quando a ficha diz outra coisa: a foto baixada
@@ -835,11 +1021,19 @@ static func restyle(look: Dictionary, key: String, female: bool) -> Dictionary:
 		var falls := float(HairShape.of(int(p.get("corte", 0))).get("back", 0.0)) >= 0.2
 		if not falls or String(got.get("nivel", "")) == "longo":
 			got.erase("hs")
-	if OS.has_environment("RIM"): print("CORTE ", key, " ", look.get("hs"), " ", got)
 	for k: String in ["hs", "bd"]:
 		if got.has(k):
 			out[k] = got[k]
 	return out
+
+
+## Expressão de repouso da foto, em pesos leves: olho mais fechado, testa franzida e canto da boca.
+static func calm_of(key: String) -> Vector3:
+	var a: Variant = pack(key).get("ar")
+	if not (a is Vector4):
+		return Vector3.ZERO
+	return Vector3(clampf((0.245 - a.x) / 0.11 * 0.45, 0.0, 0.40), clampf((0.335 - a.y) / 0.05 * 0.35, 0.0, 0.32),
+			clampf((a.z - 0.022) / 0.05 * 0.35, 0.0, 0.30))
 
 
 ## Cor do fio solto: a do retrato quando ele foi lido, senão a da ficha.
