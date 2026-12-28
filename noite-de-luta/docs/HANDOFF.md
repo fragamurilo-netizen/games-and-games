@@ -2,6 +2,17 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.20, pendências e próximo passo.
 
+## Rodada 246 de 28/12/2026 — CagePulse MMA 4.20.0 (versionCode 279) — Elencos das ligas, aviso do assistente e arte de lenda
+
+[Pedidos, o que mudou, testes e limites](ELENCOS_LENDAS_4_20_0.md). Base `170db14c` da 4.19.0.
+
+- Tela Elencos (`OrgRostersScreen`, `OrgWatch`): principais, promessas, livres e elenco inteiro de cada organização.
+- Aviso semanal do assistente quando alguém de outra organização pode assinar.
+- Cartaz, placa e selo de lenda (`LegendArt`, `LegendStatus`). Aviso de recusa mais curto e que sai com um toque.
+- Retratos: 117 países ganharam origem própria de rosto e nome (`Portraits.VERSION` 114).
+- Luta: a luva que erra não atravessa mais o rosto na volta (`_clear_miss`), o soco no corpo dobra o joelho (`BUCKLE_BODY`) e a costela cede antes da bacia.
+- Reprovam, como antes: `arcos` (alcance do reto), `contato-3d-30` (um gancho), `rebolado` e o portão de dez anos do empresário (3,1 pontos para um limite de 3,0).
+
 ## Rodada 245 de 28/12/2026 — CagePulse MMA 4.19.0 (versionCode 278) — Replay fiel, golpes no alvo e corpo medido na fonte
 
 [Defeitos corrigidos, medidas, testes e limites](CONTATO_CORPO_4_19_0.md). Base `6dbf4cdb` da 4.18.0.

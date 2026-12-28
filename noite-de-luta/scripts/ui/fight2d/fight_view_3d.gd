@@ -1135,6 +1135,8 @@ const ROCK := 2.1
 ## Quanto a bacia desce (em unidades do corpo) por radiano de tranco, a partir de quanto tranco e o teto disso.
 const BUCKLE := 2.2
 const BUCKLE_FROM := 0.04
+## No golpe ao corpo o tronco quase não gira, mas quem perde o ar dobra o joelho: a mesma conta pesa mais.
+const BUCKLE_BODY := 1.8
 const BUCKLE_MAX := 0.40
 var _capture := Capture.new()
 
@@ -2422,7 +2424,8 @@ func _pair_targets() -> Array:
 		# continua onde estava. No jab quase não aparece; no golpe que balança são uns 6 cm. O gancho e o
 		# chute alto viram o tronco de lado, então a conta olha o tranco nos três eixos.
 		var jolt := (targets[i].trunk as Vector3) * Vector3(0.55, 0.45, ROCK)
-		var sink := clampf((jolt.length() - BUCKLE_FROM) * BUCKLE, 0.0, BUCKLE_MAX) * float(targets[i].joints.U)
+		var give := BUCKLE * (BUCKLE_BODY if (targets[i].motion as Motion).zone == "body" else 1.0)
+		var sink := clampf((jolt.length() - BUCKLE_FROM) * give, 0.0, BUCKLE_MAX) * float(targets[i].joints.U)
 		if sink > 0.0:
 			var j: Dictionary = targets[i].joints
 			for key: String in ["hip", "waist", "neck", "sh", "head", "na_sh", "fa_sh", "na_el", "fa_el", "na_wr", "fa_wr"]:

@@ -628,7 +628,9 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 						# O abdome cede ao golpe. A bacia segue a pressão até o
 						# apoio traseiro. Uma base curta desce mais sobre o joelho.
 						hip += Vector2(-retreat,(0.134-0.108*foot)*sink)
-						chest += Vector2(-retreat-0.198*pocket,0.142*sink)
+						# A costela recebe a carga antes da bacia, então dobra e volta primeiro.
+						var fold := _pulse(age,0.018,0.084+0.048*loss,0.312)*force
+						chest += Vector2(-(0.186+0.239*foot)*fold-0.198*pocket,0.142*fold)
 						chin += Vector2(-0.099*pocket,-0.104*right)
 						protect_ribs = smoothstep(0.0,0.058*inertia,age)*softness*on_feet*smoothstep(0.0,0.29,impulse)
 						slip += sweep*u*((0.361 if roll else 0.135)*sink-0.071*right)

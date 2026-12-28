@@ -5512,6 +5512,10 @@ static func _punch_reach(k: String) -> float:
 	return 1.0
 
 
+## Folga da luva que passou no vazio até o rosto, em raios da cabeça.
+const MISS_CLEAR := 1.22
+
+
 ## No passo atrás a mão termina curta. Na saída lateral mantém a
 ## extensão, passando por cima do ombro. O arco tangente inclui a
 ## espessura da luva. A correção só existe na projeção, nunca soma
@@ -5544,15 +5548,28 @@ func _clear_miss(r: Rig2D, limb: String, j: Dictionary, jd: Dictionary, face: fl
 		var near := 1.0 - smoothstep(1.14 * radius, 2.7 * radius, gap)
 		var bend := clampf(limit - angle, 0.0, 1.45) * near
 		goal = start + arm.rotated(-bend * face)
+	# Na esquiva a luva só deve contornar a cabeça enquanto cruza a
+	# linha de ataque. Mantê-la no arco até o último quadro puxava o
+	# punho de volta para cima quando o adversário já estava de pé.
+	var at := _contact_time(String(_act.b.get("k", "")))
+	var offset := float(_act.p)-at
+	var weight := smoothstep(-0.28,-0.108,offset)
+	weight *= 1.0-smoothstep(0.095,minf(0.428,1.0-at),offset)
+	goal = tip.lerp(goal, 1.0 if r.boxing else weight)
+	# Na volta quem esquivou já subiu, e a mão que recolhia passava por
+	# dentro do rosto. No recuo ela fica na frente dele. Na saída lateral,
+	# em que a luva foi parar atrás da cabeça, volta por cima.
+	if defense in ["back", "lean"] or String(_act.b.get("k", "")).begins_with("uppercut"):
+		var ahead := (head.x - goal.x) * face - MISS_CLEAR * radius
+		goal.x -= face * (sqrt(ahead * ahead + 0.04 * radius * radius) - ahead) * 0.5
+	else:
+		var side_off := (goal.x - head.x) / (MISS_CLEAR * 1.5 * radius)
+		if absf(side_off) < 1.0:
+			var roof := MISS_CLEAR * 1.42 * radius * sqrt(1.0 - side_off * side_off)
+			var over := (head.y - goal.y) - roof
+			goal.y -= (sqrt(over * over + 0.04 * radius * radius) - over) * 0.5 * smoothstep(0.0, 0.35, 1.0 - absf(side_off))
 	if tip.distance_squared_to(goal) > 0.000004:
-		# Na esquiva a luva só deve contornar a cabeça enquanto cruza a
-		# linha de ataque. Mantê-la no arco até o último quadro puxava o
-		# punho de volta para cima quando o adversário já estava de pé.
-		var at := _contact_time(String(_act.b.get("k", "")))
-		var offset := float(_act.p)-at
-		var weight := smoothstep(-0.28,-0.108,offset)
-		weight *= 1.0-smoothstep(0.095,minf(0.428,1.0-at),offset)
-		SubScenes.apply_grab({"A": r}, ["A", limb, "D"], face, 1.0 if r.boxing else weight, length, goal)
+		SubScenes.apply_grab({"A": r}, ["A", limb, "D"], face, 1.0, length, goal)
 
 
 ## Centro da região acolchoada da luva ou do cotovelo. A ponta da luva
