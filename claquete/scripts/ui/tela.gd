@@ -85,6 +85,13 @@ static func dividir(esq: Control, dir: Control, largura := 380.0, sep := 18) -> 
 	return Ui.linha([esq, Ui.enche(dir)], sep)
 
 
+## Coluna de apoio com largura fixa, para ficar à direita do conteúdo.
+static func lateral(c: Control, w: float) -> Control:
+	c.custom_minimum_size.x = w
+	c.size_flags_horizontal = Control.SIZE_FILL
+	return c
+
+
 static func secao(titulo: String, filho: Control, extra: Control = null) -> VBoxContainer:
 	var cab := Ui.linha([Ui.tit(titulo, 24, Ui.destaque.lightened(0.3))])
 	if extra:

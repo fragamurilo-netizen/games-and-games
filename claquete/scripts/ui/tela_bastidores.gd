@@ -134,9 +134,7 @@ func _revista() -> Control:
 	if ab.is_empty(): lc.add_child(Ui.rot("Nada pegando fogo esta semana.", 15, Ui.CINZA))
 	dir.add_child(secao("Pegando fogo", lc))
 	dir.add_child(secao("Nesta partida", _niveis()))
-	var lado := Ui.larg(rola("lado", dir), 360)
-	lado.size_flags_horizontal = Control.SIZE_FILL
-	return Ui.linha([rola("revista", folha), lado], 20)
+	return Ui.linha([rola("revista", folha), lateral(rola("lado", dir), 360)], 20)
 
 
 func _regua(nome: String, v: float, dica: String) -> Control:

@@ -80,7 +80,7 @@ static func partida(args: Dictionary) -> Mundo:
 	if vaga != "" and Mundo.existe(vaga):
 		var s := Mundo.abrir(vaga)
 		if s:
-			if args.has("series"): _series(s, args)
+			if args.has("series") and s.series.is_empty(): _series(s, args)
 			return s
 	var m := Mundo.novo("Estúdio Alvorada", args.get("porte", "medio"), int(args.get("ano0", 2027)), args.get("pais", "BR"), int(args.get("semente", 42)), int(args.get("bastidor", 0)))
 	var robo = load("res://scripts/ferramentas/robo.gd")
@@ -95,6 +95,7 @@ static func partida(args: Dictionary) -> Mundo:
 		robo._projetos(m, 1.0)
 		if not m.avancar(): break
 	if vaga != "": m.salvar(vaga)
+	if args.has("series"): _series(m, args)
 	return m
 
 

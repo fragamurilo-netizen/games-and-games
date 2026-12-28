@@ -51,10 +51,10 @@ func _toca(m: Mundo, semanas: int) -> void:
 		if not m.avancar(): break
 
 
-## --so=dados|regras|talentos|bastidores|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
+## --so=dados|regras|talentos|bastidores|series|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "partidas"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "partidas"]: if so in ["", p]: call("_" + p)
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
 
@@ -250,3 +250,31 @@ func _bastidores() -> void:
 		for f in m.filmes.values():
 			if Censura.sensual(f): ok(Producao.cargos(f).all(func(c): return Producao.quem(f, c) == "" or not (c.begins_with("p") or c == "direcao") or m.pessoa(Producao.quem(f, c)).get("ficticio", false)), "filme sensual só com elenco e direção inventados")
 		print("  bastidores %d %s: %s, casais %d, crises %d, favores %d, filmes adultos %d, clima %d, ética %d, imprensa %d, prestígio %d" % [q[0], q[1], visto, b.casais.size(), b.crises.size(), b.favores.size(), m.filmes.values().filter(func(f): return f.has("adulto") and f.lancado >= 0).size(), b.clima, b.etica, b.imprensa, m.estudio.prestigio])
+
+
+## Séries do piloto ao fim, com virada na trama, em três épocas.
+func _series() -> void:
+	for q in [[1962, "US", "semanal"], [1985, "BR", "novela"], [2027, "KR", "curta"]]:
+		var m := Mundo.novo("Teste", "gigante", q[0], q[1], 9)
+		ok(Series.canais(m).size() >= 3, "três canais ou mais em %d" % q[0])
+		var s := Series.criar(m, {"formato": q[2], "genero": "drama"})
+		Series.escalar(m, s)
+		ok(Series.gravar_piloto(m, s), "piloto gravado")
+		var virou := false
+		for i in 110:
+			while not m.pendencias.is_empty():
+				var p: Dictionary = m.pendencias[0]
+				ok(p.opcoes.size() >= 1 and not p.texto.contains("{"), "decisão de série completa")
+				m.decidir(0)
+			if s.fase == "no_ar" and not virou and Series.impede_virada(m, s, "casamento") == "":
+				var antes: float = s.temporadas[-1].aud[-1]
+				Series.virar(m, s, "casamento")
+				virou = true
+				m.avancar()
+				ok(s.temporadas[-1].aud[-1] > antes, "virada na trama levanta a audiência")
+				continue
+			m.avancar()
+			m.estudio.caixa = maxf(m.estudio.caixa, 50.0 * m.indice())
+		ok(virou and s.temporadas.size() >= 1 and s.temporadas.all(func(t): return t.notas.size() == t.aud.size()), "temporada completa em %d" % q[0])
+		for k in 6: ok(Series.cena(s, 1, k).quem.all(func(x): return x < s.papeis.size()), "cena usa papel que existe")
+		print("  série %d %s: %s, %d temporadas, média %s, saldo %s" % [q[0], q[2], s.canal, s.temporadas.size(), s.temporadas.map(func(t): return snappedf(t.media, 0.1)), m.dinheiro(s.receita - s.gasto)])
