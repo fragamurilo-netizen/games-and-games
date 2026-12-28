@@ -1091,6 +1091,18 @@ func _photo_check() -> void:
 			return
 
 
+## No ciclo CMU 09_01 o antepé passa sob o quadril perto dos
+## quadros 5 e 27 de 44. O passo marca esse instante do apoio.
+static func sync_stride(a: Athlete, beat: float, dt: float) -> void:
+	if a.mode != 0 or a.clip != "corrida":
+		return
+	var period := Clips.length(a.clip)
+	var contact := fposmod(beat * 0.5 + 5.0 / 44.0, 1.0) * period
+	# tick integra também o tempo pendente quando pula quadros de
+	# animação. Conservar a velocidade preserva o gesto individual.
+	a.clip_t = fposmod(contact - (dt + a._owed) * a.speed, period)
+
+
 func _animate(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	if relay:
@@ -1130,8 +1142,7 @@ func _animate(i: int, dt: float) -> void:
 		a.play("corrida", {"blend": 0.12})
 	a.run_at(v)
 	if i == me and a.clip == "corrida" and float(r["done"]) < 0.0:
-		a.speed = 0.0
-		a.clip_t = fposmod(rh.pos * 0.5 + 0.18, 1.0) * Clips.length("corrida")
+		sync_stride(a, rh.pos, dt)
 	# tronco: baixo na saída, sobe na transição (no jogador, quando ele ergue), mergulho na linha
 	var leg_s := float(r["s"]) - (int(r["leg"]) * 100.0 if relay else 0.0)
 	var lean: float

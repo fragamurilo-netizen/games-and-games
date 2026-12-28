@@ -219,6 +219,7 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 	elif br < 0.0:
 		_add({FRANZIR: 0.8}, -br)
 	_want[BOCA] = maxf(_want[BOCA], float(ex.get("boca", 0.0)))
+	_want[ABERTOS] = maxf(_want[ABERTOS], float(ex.get("abertura", 0.0)))
 	# respiração pesada: a boca abre na puxada de ar e as narinas também
 	if a.arfar > 0.02:
 		var ph := 0.5 + 0.5 * sin(a._pant_t * TAU)

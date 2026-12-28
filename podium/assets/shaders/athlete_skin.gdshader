@@ -8,6 +8,10 @@ uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform vec3 face_dims = vec3(0.19, 0.032, 0.060); // meio ombro, meia distância ocular e olhos à boca
 uniform float eye_t = 1.34;        // altura dos olhos, na medida do tronco (c1.z)
 uniform float pigmento = 0.0;       // variação individual da pele e dos folículos do rosto
+uniform vec3 upper_detail = vec3(0.0); // ombro, peito, costas
+uniform vec3 lower_detail = vec3(0.0); // coxa, panturrilha, abdome
+uniform vec3 complexion = vec3(0.0);   // sulco orbital, oleosidade, arco labial
+uniform vec4 response_skin = vec4(0.0);   // subtom, relevo dos poros, rubor, transpiração
 uniform float body_hair = 0.0;
 uniform float freckles = 0.0;       // sardas nas maçãs e no nariz
 uniform float stubble = 0.0;        // barba por fazer
@@ -376,12 +380,20 @@ void fragment() {
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(rel.rg, 1.0), (1.0 + 0.9 * tensa + 0.10 * definicao * corpo_) * lado);
 		// ventres e sulcos: em repouso já se lê a divisão dos músculos de um atleta; contraído, ela fecha
 		// Em repouso a pele e a gordura arredondam a divisão; o ventre contraído a deixa nítida.
-		vec4 mus = texture(musculos, puv, 2.2 * (1.0 - tensa));
-		float marca = definicao * (0.34 + 0.58 * tensa + 0.12 * esforco) * corpo_;
+		// O mapa anatômico acompanha a própria distribuição do treino.
+		// Coordenadas de repouso evitam que o relevo escorregue ao girar.
+		float chest_weight = smoothstep(0.49, 0.79, c1.z);
+		float front_weight = smoothstep(-0.056,0.049,c0.y);
+		float trunk_detail = mix(lower_detail.z, mix(upper_detail.z,upper_detail.y,front_weight), chest_weight);
+		float leg_detail = mix(lower_detail.x, lower_detail.y, smoothstep(0.40,0.61,c1.y));
+		float local_detail = mix(trunk_detail, leg_detail, smoothstep(0.0,0.12,c1.y));
+		local_detail = mix(local_detail, upper_detail.x, c0.z) * corpo_ * (1.0 - abs(c1.w));
+		vec4 mus = texture(musculos, puv, (2.2 - 0.65 * local_detail) * (1.0 - tensa));
+		float marca = definicao * (0.34 + 0.58 * tensa + 0.12 * esforco + local_detail * (0.15 + 0.09 * tensa)) * corpo_;
 		NORMAL = relief(NORMAL, VERTEX, suv, vec3(mus.rg, 1.0), 2.0 * marca * lado);
 		// poros e linhas finas: o mesmo tamanho no rosto e no corpo, que ocupam a textura em escalas diferentes
 		vec4 fi = mix(texture(pele_fina, suv * 45.0), texture(pele_fina, suv * 23.0), hw);
-		float poro = mix(0.59, 1.32, zona.b);
+		float poro = mix(0.59, 1.32, zona.b) * (1.0 + 0.31 * response_skin.y);
 		float px = max(length(dFdx(VERTEX)), length(dFdy(VERTEX)));
 		float irregular = 0.0;
 		if (hw < 0.01 && px < 0.008 && abs(c1.w) < 0.2) {
@@ -390,11 +402,17 @@ void fragment() {
 		// A pele esticada sobre o ventre muscular tem o poro mais
 		// raso. Os sulcos adjacentes conservam a textura em repouso.
 		float tension = smoothstep(0.04, 0.88, tensa) * corpo_;
+		// O suor surge em ritmos diferentes. A umidade externa continua
+		// independente de quem está em repouso ou já em esforço máximo.
+		float perspiration = clamp(suor * (1.0 + 0.37 * response_skin.w) + 0.10 * response_skin.w * suor * (1.0 - suor), 0.0, 1.0);
+		float up = (mat3(INV_VIEW_MATRIX) * fn).y;
+		float rain_hit = stadium_rain * smoothstep(-0.24, 0.84, up);
+		water = max(water, 0.85 * rain_hit);
 		float plane = tension * smoothstep(0.26, 0.74, mus.a);
 		// A microestrutura some antes de virar ruído nos planos gerais.
 		float unresolved = smoothstep(0.00075, 0.004, px);
-		poro *= (1.0 - 0.23 * plane) * (1.0 - 0.86 * unresolved);
-		float veia = mus.b * veias * (0.56 + 0.44 * max(esforco, 0.7 * tensa)) * corpo_;
+		poro *= (1.0 - 0.23 * plane) * (1.0 - 0.86 * unresolved) * (1.0 - 0.36 * water);
+		float veia = mus.b * veias * (0.56 + 0.44 * max(esforco, 0.7 * tensa)) * corpo_ * (1.0 + 0.17 * local_detail * tension);
 		if (veia > 0.004 && px < 0.006) {
 			irregular += 0.0009 * veia * (1.0 - smoothstep(0.0025, 0.006, px));
 			c *= mix(vec3(1.0), mix(vec3(0.84, 0.93, 0.97), vec3(0.87, 0.90, 0.92), claro), 0.62 * veia);
@@ -411,9 +429,14 @@ void fragment() {
 		// Melanina em pequenas ilhas e vasos mais difusos, em escalas
 		// distintas. As amostras acompanham a UV, sem ruído de tela.
 		vec4 pigment = texture(pele_fina, suv * mix(7.1, 3.5, hw) + vec2(0.27, 0.61));
-		float blood = (pigment.b - 0.5) * (0.22 + 0.14 * hw);
+		float blood = (pigment.b - 0.5) * (0.22 + 0.14 * hw) * (1.0 + 0.23 * response_skin.z);
 		float sunspot = (pigment.a - 0.5) * (0.16 + 0.08 * hw);
 		c *= max(vec3(0.65), 1.0 + blood * vec3(0.28, -0.69, -0.91) + sunspot * vec3(0.68, 0.83, 1.02));
+		// O subtom altera a relação entre pigmentos quentes e frios
+		// mantendo a luminosidade do tom escolhido no editor.
+		vec3 tint = vec3(0.094, 0.021, -0.14) * response_skin.x;
+		vec3 light_weights = vec3(0.2126, 0.7152, 0.0722);
+		c *= 1.0 + tint - dot(c * tint, light_weights) / max(0.004, dot(c, light_weights));
 		// dobras guardam sombra quente; as saliências são mais claras
 		float curva = clamp((rel.a - 0.5) * (2.0 + 0.4 * definicao * corpo_) + (mus.a - 0.5) * 1.15 * marca, -1.0, 1.0);
 		c *= mix(vec3(1.0), vec3(0.62, 0.44, 0.38), clamp(-curva, 0.0, 1.0) * (0.75 - 0.21 * hw));
@@ -462,7 +485,7 @@ void fragment() {
 			float smile = c0.x > 0.0 ? expr_c.x : expr_c.y;
 			vec2 pad = vec2((hx - face_dims.y - 0.007) / 0.024, (dy + 0.022 - smile * 0.006) / 0.012);
 			float malar = exp(-dot(pad, pad)) * hw * fr;
-			float flush = clamp(esforco * 0.45 + suor * 0.59, 0.0, 0.94);
+			float flush = clamp((esforco * 0.45 + suor * 0.59) * (1.0 + 0.43 * response_skin.z), 0.0, 1.20);
 			c *= 1.0 + vec3(0.040,-0.046,-0.052) * flush * (malar + 0.57 * blush);
 			vec2 lid = vec2((hx - face_dims.y) / 0.016, (dy + 0.008 - smile * 0.002) / 0.0038);
 			float lash = exp(-dot(lid, lid)) * hw * fr;
@@ -494,11 +517,22 @@ void fragment() {
 			float eye_dx = hx - face_dims.y;
 			float lid_curve = dy + 0.0115 - 16.3 * eye_dx * eye_dx;
 			float tension = clamp(0.54 * expr_a.w + 0.57 * smile + 0.31 * expr_d.w, 0.0, 1.0);
-			float bag = risco(eye_dx + 0.001, 0.015) * (0.14 + 0.41 * vincos + 0.44 * tension);
+			float bag = risco(eye_dx + 0.001, 0.015) * (0.14 + 0.41 * vincos + 0.44 * tension + 0.11 * complexion.x);
 			float trough = bag * (risco(lid_curve, 0.0012) - 0.52 * risco(lid_curve - 0.0026, 0.0022));
 			float dimples = risco(hx - 0.032, 0.005) * risco(dy + face_dims.z - 0.004, 0.006);
 			float clear = 1.0 - smoothstep(0.0008, 0.0026, px);
 			float vi = (vinco(vec2(c0.x * face_dims.x, dy), hx) + crease + trough + 0.48 * dimples * smile) * fr * hw * clear;
+			// A linha úmida da pálpebra é estreita e some no plano aberto.
+			// No nariz e na testa o reflexo se fragmenta nos poros da pele.
+			float waterline = risco(lid_curve - 0.004, 0.00135) * risco(eye_dx,0.011) * fr * hw * clear;
+			float oil_zone = max(nose, max(0.85 * bridge, 0.72 * risco(hx,0.035) * smoothstep(0.016,0.038,dy)));
+			float sheen = oil_zone * hw * fr * (0.64 + 0.30 * complexion.y + 0.32 * (fi.a - 0.5));
+			rough = clamp(rough - 0.053 * sheen - 0.085 * waterline, 0.34, 0.80);
+			c *= vec3(1.0) + vec3(0.032,-0.026,-0.016) * waterline;
+			float philtrum = dy + face_dims.z;
+			float phil_zone = risco(philtrum - 0.012, 0.006) * (1.0 - COLOR.r);
+			vi += clear * hw * fr * phil_zone * (0.17 + 0.11 * complexion.z)
+				* (risco(hx, 0.0023) - 0.51 * risco(hx - 0.0048,0.0021));
 			// A coloração mais fria junto à órbita faz a transição para
 			// as zonas de maior circulação nas maçãs e orelhas.
 			c *= 1.0 + vec3(-0.13, -0.15, -0.05) * bag * risco(lid_curve, 0.005) * fr * hw;
@@ -593,14 +627,18 @@ void fragment() {
 		// zonas oleosas e em áreas mais quentes, inclusive nas têmporas.
 		float oil = clamp(0.28 + 0.67 * zona.a + 0.08 * hw + 0.23 * heat, 0.0, 1.0);
 		// Mesmo descansada, a pele tem um pouco de óleo: sem ele o rosto parece de gesso sob os refletores.
-		float film = max(max(water * 0.97, suor * oil), 0.17 * oil);
-		c *= 1.0 - water * 0.038;
+		// A película chega em manchas e preenche primeiro as depressões.
+		// O mapa fica ancorado ao corpo mesmo quando a câmera dá uma volta.
+		float pools = smoothstep(0.16, 0.79, pigment.a * 0.58 + (1.0 - rel.a) * 0.42);
+		float saturation = clamp(water + water * (1.0 - water) * (pools - 0.5) * 1.18, 0.0, 1.0);
+		float film = max(max(saturation * 0.97, perspiration * oil), 0.17 * oil);
+		c *= 1.0 - saturation * vec3(0.037, 0.049, 0.061);
 		brilho = clamp(film * (0.97 + 0.21 * (pigment.b - 0.5)), 0.0, 1.0);
 		// a película escorre dos pontos altos e junta nos poros: o brilho fica picotado, não de plástico
 		float picota = smoothstep(0.25, 0.75, noise2(suv * 1450.0) * 0.6 + (1.0 - fi.b) * 0.4);
 		picota = mix(picota, 0.5, smoothstep(0.00068, 0.0024, px));
 		rough = mix(rough, mix(0.24, 0.31, corpo_), brilho * mix(mix(0.26, 0.60, picota), mix(0.46, 0.86, picota) * mix(0.8, 1.0, heat), hw));
-		if (max(suor, water) > 0.05 && px < 0.0026) {
+		if (max(perspiration, water) > 0.05 && px < 0.0026) {
 			// Coordenadas em metros no corpo em repouso. A gota não
 			// desliza quando o quadro congela ou a câmera gira.
 			// A projeção cilíndrica evita esticar as gotas nas têmporas,
@@ -628,11 +666,11 @@ void fragment() {
 			skin *= smoothstep(0.08, 0.31, distortion);
 			// A primeira transpiração amacia a pele antes de haver gotas
 			// de tamanho suficiente para escorrer até a mandíbula.
-			float sweat = smoothstep(0.027, 0.77, suor) * min(1.0, 0.15 + 0.92 * oil);
+			float sweat = smoothstep(0.027, 0.77, perspiration) * min(1.0, 0.15 + 0.92 * oil);
 			// buço, testa, têmpora e dorso do nariz porejam primeiro; bochecha e queixo quase não têm gota
 			vec2 buco = vec2(c0.x * face_dims.x / 0.020, ((c1.z - eye_t) * torso_m + face_dims.z - 0.011) / 0.006);
 			float brota = mix(0.42, clamp(0.13 + 0.80 * heat + 0.75 * exp(-dot(buco, buco)), 0.0, 1.0), hw);
-			float amount = max(max(0.93 * water, 0.47 * stadium_rain), sweat * brota);
+			float amount = max(max(0.93 * saturation, 0.87 * rain_hit), sweat * brota);
 			vec2 fine = vec2(0.0);
 			if (px < 0.00125) {
 				fine = droplets(p, amount * 0.91, px) * (1.0 - smoothstep(0.00049, 0.00125, px));
@@ -646,8 +684,11 @@ void fragment() {
 			vec2 slope = vec2(dv.y * gravity.x - du.y * gravity.y, du.x * gravity.y - dv.x * gravity.x);
 			slope *= sign(jacobian) / max(1e-12, area);
 			float flow = clamp(slope.x - sign(c0.x) * brow_ridge, -1.0, 1.0);
-			float runoff = smoothstep(0.20, 0.85, slope.y) * (1.0 - smoothstep(0.0011, 0.0026, px));
-			vec3 large = rivulet(p, max(water, smoothstep(0.19,0.89,sweat) * mix(0.58, 0.30 + 0.50 * heat, hw)), runoff, flow, px);
+			// Quando o braço sobe, a água percorre o membro no sentido
+			// inverso. Na transição horizontal os filetes viram película.
+			p.y *= sign(slope.y);
+			float runoff = smoothstep(0.20, 0.85, abs(slope.y)) * (1.0 - smoothstep(0.0011, 0.0026, px));
+			vec3 large = rivulet(p, max(saturation, smoothstep(0.19,0.89,sweat) * mix(0.58, 0.30 + 0.50 * heat, hw)), runoff, flow, px);
 			float bead = max(fine.y, large.y) * skin;
 			float track = large.z * skin;
 			float drop_h = max(fine.x, large.x) * skin;

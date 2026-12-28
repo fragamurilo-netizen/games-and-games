@@ -25,7 +25,7 @@ func _ready() -> void:
 		if ev.id == "fut_m":
 			_edit(ev)
 		var player := Roster.person(ev,"BRA",Escalacao.MUNDO)
-		for variant in 3:
+		for variant in Collection.LABELS.size():
 			player.prova_uniforme = variant
 			var result := Kits.make(str(ev.get("kit","atletismo")),player)
 			check(result.size() == 2 and result[1].has("top_col"),str(ev.id))
@@ -34,11 +34,11 @@ func _ready() -> void:
 		for sport: String in disciplines:
 			check(Collection.CUTS.has(Collection.style(team.cod,sport)),team.cod + " " + sport + " sem corte")
 			var variants := {}
-			for index in 3:
+			for index in Collection.LABELS.size():
 				var cfg := Collection.recipe(team.cod,sport,index)
 				if not cfg.is_empty():
 					variants[hash(cfg)] = true
-			check(variants.size() == 3,team.cod + " " + sport)
+			check(variants.size() == Collection.LABELS.size(),team.cod + " " + sport)
 	check(Locutor.interval("gol","de_BRA",1.0)<Locutor.interval("de_BRA","",1.0),"torcida depois do gol")
 	check(Locutor.interval("lance_press","",1.0)<Locutor.interval("lance_press","",0.0),"ritmo da cabine")
 	print("Elencos e uniformes · %d verificações, %d falhas" % [checks,failures])

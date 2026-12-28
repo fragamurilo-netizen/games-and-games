@@ -326,11 +326,15 @@ func alto(dt: float) -> bool:
 
 func _maos_no_alto() -> void:
 	var v := _t - APITO
-	for m in _pivos:
-		if m.y > 0.05 and v > 0.2:
+	for i in _pivos.size():
+		var m := _pivos[i]
+		if _saltou[i] and v > 0.0:
 			# um braço só: a mão da frente vai na bola, a outra desce para subir mais
 			var inv := Mount.world(m.a).affine_inverse()
-			var w := smoothstep(0.05, 0.34, m.y)
+			# O braço começa na impulsão. Usar só a altura concentrava
+			# todo o giro do ombro nos primeiros centímetros da subida.
+			var age := _t - float(_hora[i])
+			var w := smoothstep(0.0, 0.265, minf(age, v)) * (1.0 - smoothstep(0.46, 0.72, age))
 			var q := inv * s.bp + Vector3(0, -float(s.C["R"]), -0.02)
 			var ombro := Vector3(-0.18, 0.82 * m.a.height(), 0.0)
 			m.a.ik["mao_d"] = {"pos": ombro + (q - ombro).limit_length(0.40 * m.a.height()), "w": w, "alcance": true, "polo": Vector3(-0.7, 0.1, -0.4), "dedos": Vector3(0, 1, 0.15), "palma": Vector3(0.1, 0.35, 1)}

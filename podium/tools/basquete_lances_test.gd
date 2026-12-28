@@ -63,8 +63,21 @@ func _run(id: String, args: Dictionary) -> void:
 			_check(ok >= n * float(faixa[0]) and ok <= n * float(faixa[1]) + 0.5, "%s %s · %d cestas em %d" % [id, l, ok, n])
 	if not args.has("out"):
 		_floater_context(s, id)
+		_handoff(s, id)
 	s.free()
 	hud.free()
+
+
+## No cruzamento dos atletas, a projeção do passe no piso pode
+## coincidir com a mão. Conferir a trajetória física até o peito.
+func _handoff(s: Basket, id: String) -> void:
+	for start: Vector3 in [Vector3(0, 0.45, -4.0), Vector3(0.015, 2.25, -4.0)]:
+		var target := Vector3(0, 1.35, -4.0)
+		var speed := s._launch_v(start, target, start.x / 13.5)
+		_check(speed.is_finite() and speed.length() < 9.0, id + " · velocidade na entrega curta")
+		var flight := [start, speed]
+		s._advance_ball(flight, 0.12)
+		_check((flight[0] as Vector3).distance_to(target) < 0.01, id + " · entrega chega ao peito")
 
 
 ## Mesma distância e mesmos atributos. Só mudam a direção e a guarda.

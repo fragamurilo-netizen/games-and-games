@@ -268,6 +268,10 @@ static func corpo_modelo(spec: Dictionary, id: String) -> void:
 	if c.size() > 7:
 		sections.merge(c[7], true)
 	spec["porte"]["contornos"] = sections
+	# O corpo escolhido no editor também muda a distribuição do relevo.
+	var pattern := str({"remador":"remo", "pista":"keirin", "marcha":"meio_fundo", "saltador":"altura",
+		"combate":"luta", "fundo":"maratona", "velocidade":"atletismo"}.get(id, id))
+	spec.porte.relevo = _regions(spec, pattern)
 	spec["corpo_modelo"] = id
 
 
@@ -356,6 +360,94 @@ static func fitness(spec: Dictionary) -> Dictionary:
 const Silhouette := preload("res://scripts/core/silhouette.gd")
 const BuildSample := preload("res://scripts/core/anthropometry.gd")
 
+# Direção artística do relevo em repouso, de 0 a 100. São pesos de forma,
+# não medições de composição corporal. Perímetros e massa têm calibração própria.
+const REGIONS := ["ombro","peito","costas","coxa","panturrilha","abdome"]
+
+
+static func _loads(key: String) -> Array:
+	match key:
+		"atletismo", "barreiras": return [66,56,50,87,80,79]
+		"altura", "saltos_pista": return [46,37,39,66,78,68]
+		"meio_fundo": return [31,29,31,48,65,52]
+		"maratona", "triatlo": return [21,18,28,32,55,43]
+		"arremesso": return [93,86,88,85,53,45]
+		"dardo": return [82,71,74,63,62,80]
+		"natacao", "polo": return [87,72,91,42,31,73]
+		"aguas", "artistico": return [65,49,72,40,35,68]
+		"remo": return [78,58,91,75,46,77]
+		"canoagem", "slalom": return [88,74,94,38,30,84]
+		"ciclismo": return [23,18,27,76,74,47]
+		"keirin", "bmx": return [53,39,46,97,80,64]
+		"mtb": return [47,36,52,79,67,58]
+		"arco", "tiro": return [53,32,59,28,23,32]
+		"golfe", "hipismo": return [37,32,44,48,39,50]
+		"peso": return [92,80,93,93,64,62]
+		"ginastica": return [90,82,88,55,57,93]
+		"trampolim", "saltos": return [61,56,68,57,64,87]
+		"ritmica": return [36,24,49,42,66,73]
+		"boxe": return [84,74,77,49,64,88]
+		"taekwondo", "esgrima": return [46,39,51,76,72,73]
+		"judo", "luta": return [86,75,91,74,56,79]
+		"tenis", "badminton", "squash": return [64,49,60,67,72,67]
+		"mesa": return [44,32,45,48,55,47]
+		"volei", "volei_praia": return [69,55,61,73,79,75]
+		"futebol", "hoquei": return [44,39,46,74,75,62]
+		"futsal", "areia": return [46,38,49,80,82,68]
+		"handebol", "lacrosse": return [78,71,73,68,63,72]
+		"basquete", "basquete3": return [66,61,58,61,69,56]
+		"rugby": return [89,85,84,85,73,61]
+		"flag": return [67,60,58,72,74,68]
+		"surfe", "vela": return [74,63,78,53,52,79]
+		"skate": return [39,31,49,66,70,62]
+		"escalada": return [79,51,84,39,53,83]
+		"beisebol", "softbol", "cricket": return [70,57,63,61,43,59]
+		"pentatlo": return [57,50,56,58,66,60]
+		"esqui": return [50,42,58,90,62,76]
+		"snowboard": return [42,39,53,76,61,79]
+	return [46,44,47,51,50,47]
+
+
+static func _regions(spec: Dictionary, key: String) -> Dictionary:
+	var base := _loads(key)
+	var build: Dictionary = spec.porte
+	var contour: Dictionary = build.contornos
+	var fat := float(spec.gordura)
+	var tone := float(spec.musculo)
+	# A projeção do peitoral se concentra junto à clavícula no molde
+	# feminino. A diferença de medidas entre pessoas vem da própria malha.
+	var top := 0.78 if spec.sexo == "f" else 1.0
+	var response := clampf(0.75 + 0.33 * tone - 0.29 * fat, 0.59, 1.06)
+	var adjustments := [contour.get("deltoide",0.0), build.get("torax",0.0), contour.get("dorso",0.0),
+		0.5 * (float(build.get("quadriceps",0.0)) + float(contour.get("posterior_coxa",0.0))),
+		contour.get("soleo",0.0), -float(build.get("abdome",0.0))]
+	var out := {}
+	for i in REGIONS.size():
+		var strength := response * (0.01 * float(base[i]) + float(adjustments[i]))
+		if i == 1:
+			strength *= top
+		out[REGIONS[i]] = clampf(strength, 0.0, 1.0)
+	return out
+
+
+static func _role_relief(spec: Dictionary, role: String) -> void:
+	if not spec.get("porte",{}).has("relevo"):
+		return
+	var delta: Array
+	match role:
+		"goleiro": delta = [23, 17, 18, 0, -7, 7]
+		"defensor": delta = [13, 12, 10, 7, -2, 2]
+		"pivo": delta = [16, 17, 13, 12, -4, 3]
+		"atacante": delta = [3, 4, 1, 13, 5, 6]
+		"lateral", "ala": delta = [-5, -4, -5, 2, 10, 6]
+		"meio", "armador": delta = [-4, -6, -3, -5, 2, 3]
+		"libero": delta = [-8, -6, -5, 8, 6, 10]
+		_: return
+	var profile: Dictionary = spec.porte.relevo
+	for i in REGIONS.size():
+		var part: String = REGIONS[i]
+		profile[part] = clampf(float(profile[part]) + 0.01 * float(delta[i]), 0.0, 1.0)
+
 
 ## Uma estatura sozinha não informa a largura de braço, perna ou tronco.
 ## Usa o volume relativo de quem já foi sorteado nos dois lados da mediana.
@@ -365,7 +457,9 @@ static func calibrate(spec: Dictionary, key: String, event_id: String) -> void:
 	if event_id.begins_with("mtb_"):
 		key = "mtb"
 	if event_id.begins_with("areia_") or event_id.begins_with("futsal_"):
+		spec.porte.relevo = _regions(spec, event_id.get_slice("_",0))
 		return
+	spec.porte.relevo = _regions(spec, key)
 	var female := str(spec.sexo) == "f"
 	var sample: Array = BuildSample.SAMPLE.get(key + ("_f" if female else "_m"), [])
 	if sample.is_empty():
@@ -381,7 +475,10 @@ static func calibrate(spec: Dictionary, key: String, event_id: String) -> void:
 ## Contorno extra do braço, dorso, posterior de coxa e sóleo. Só para
 ## a criação dos colegas. A mudança tática de posição não troca o corpo.
 static func role_contours(spec: Dictionary, sport: String, role: String) -> void:
-	if sport not in ["futebol", "futsal", "areia"] or spec.has("corpo_modelo"):
+	if spec.has("corpo_modelo"):
+		return
+	_role_relief(spec, role)
+	if sport not in ["futebol", "futsal", "areia"]:
 		return
 	var profile := Vector4.ZERO
 	match role:

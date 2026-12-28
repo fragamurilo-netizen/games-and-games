@@ -68,13 +68,15 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
 	var bounce: DirectionalLight3D
+	var shadow_level := Gfx.shadow_level()
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if shadow_level >= Gfx.ALTA else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.6
 	var spectators := 0.55 if kind == "interno" else 1.0
-	if kind == "noite" and site > 0:
+	if kind == "noite":
 		spectators = 0.64
+	parent.set_meta("crowd_phones", spectators < 0.8)
 	RenderingServer.global_shader_parameter_set("crowd_light", spectators)
 	RenderingServer.global_shader_parameter_set("quadra_luz", Vector4.ZERO)      # Lights acende quando o ginásio tem treliças
 	# [altura do sol, força, cor, luz do céu, brilho do céu, exposição]
@@ -128,14 +130,10 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		var nt := kind == "noite"
 		sun.shadow_blur = 0.9
 		# Do nível Alto para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância.
-		sun.light_angular_distance = 0.53 if Gfx.at(Gfx.ALTA) and not nt else 0.0
+		sun.light_angular_distance = 0.53 if shadow_level >= Gfx.ALTA and not nt else 0.0
 		sun.shadow_opacity = 0.87 if not nt else 0.72
 		sun.light_specular = 0.96 if not nt else 0.60
 		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
-		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
-		sun.directional_shadow_split_1 = 0.045 if quality >= 2 else 0.07
-		sun.directional_shadow_split_2 = 0.18
-		sun.directional_shadow_split_3 = 0.42
 		sun.rotation_degrees = Vector3(-float(d[0]), sun_yaw, 0)
 		sun.light_energy = float(d[1])
 		sun.light_color = d[2]
@@ -225,16 +223,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	# já existente ilumina os rostos de perfil sob o banco principal.
 	if not indoor and not dark and kind != "estudio":
 		e.ambient_light_energy *= 1.12
+	_shadow_fit(sun, shadow_level, indoor, dark)
 	if Gfx.at(Gfx.ALTA):
-		# Reservar resolução para dedos e sola, sem perder a lateral oposta.
-		var reach := sun.directional_shadow_max_distance
-		sun.directional_shadow_split_1 = clampf((5.9 if indoor else 7.8)/reach,0.032,0.11)
-		sun.directional_shadow_split_2 = clampf((16.0 if indoor else 23.0)/reach,0.11,0.26)
-		sun.directional_shadow_split_3 = 0.47 if reach < 140.0 else 0.37
-		sun.directional_shadow_fade_start = 0.84
-		sun.shadow_normal_bias = 0.59 if Gfx.at(Gfx.ULTRA) else 0.69
-		sun.shadow_bias = 0.023 if Gfx.at(Gfx.ULTRA) else 0.031
-		sun.shadow_blur = 1.86 if indoor else clampf(sun.shadow_blur,1.1,2.0)
 		e.ssao_radius = 0.22 if indoor else 0.23
 		e.ssao_intensity = 1.55 if indoor else 1.52
 		e.ssao_sharpness = 0.62
@@ -248,7 +238,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			# Dois bancos de projetores. A luz de recorte fria vem da
 			# arquibancada oposta, com uma sombra mais difusa no campo.
 			# Na qualidade Alta há poucas amostras de sombra: um refletor largo sairia pontilhado.
-			sun.light_angular_distance = 1.28 if Gfx.at(Gfx.ULTRA) else 0.42
+			sun.light_angular_distance = 1.28 if shadow_level >= Gfx.ULTRA else (0.42 if shadow_level >= Gfx.ALTA else 0.0)
 			sun.light_energy *= 0.89
 			sun.light_color = Color(1.0, 0.965, 0.91)
 			var bank := DirectionalLight3D.new()
@@ -260,7 +250,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			# A segunda fileira recorta a camisa e projeta uma sombra
 			# de menor contraste no lado oposto. Limitar o alcance à área
 			# em jogo preserva a resolução das duas cascatas.
-			bank.shadow_enabled = Gfx.at(Gfx.ULTRA)
+			bank.shadow_enabled = shadow_level >= Gfx.ULTRA
 			if bank.shadow_enabled:
 				bank.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 				bank.directional_shadow_max_distance = 62.0
@@ -282,6 +272,28 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	parent.add_child(sun)
 	Lights.make(parent, sun, e, indoor).bounce = bounce
 	return {"env": e, "sun": sun}
+
+
+## Reservar duas cascatas para os detalhes de perto e o plano médio.
+## Na terceira, manter o meio-campo e a área no mesmo mapa durante a
+## panorâmica. Os limites são fixos por cenário para não pulsar com o zoom.
+static func _shadow_fit(sun: DirectionalLight3D, level: int, indoor: bool, night: bool) -> void:
+	var reach := sun.directional_shadow_max_distance
+	sun.directional_shadow_fade_start = 0.86
+	sun.directional_shadow_blend_splits = level >= Gfx.MEDIA
+	if level < Gfx.ALTA:
+		sun.directional_shadow_split_1 = clampf((16.0 if indoor else 25.0) / reach, 0.16, 0.34)
+		sun.light_angular_distance = 0.0
+		sun.shadow_blur = 2.2 if indoor else 1.4
+		return
+	sun.directional_shadow_split_1 = clampf((5.9 if indoor else 8.6)/reach,0.032,0.11)
+	sun.directional_shadow_split_2 = clampf((16.0 if indoor else 26.0)/reach,0.115,0.30)
+	sun.directional_shadow_split_3 = clampf((44.0 if indoor else 64.0)/reach,0.35,0.61)
+	# O viés em unidades de texel é maior no mapa de 4K. A folga
+	# mantém os apoios presos ao piso sob o sol baixo de fim de tarde.
+	sun.shadow_normal_bias = 0.52 if level >= Gfx.ULTRA else 0.60
+	sun.shadow_bias = 0.021 if level >= Gfx.ULTRA else 0.028
+	sun.shadow_blur = 1.86 if indoor else clampf(sun.shadow_blur,1.34 if night else 1.08,2.0)
 
 
 # ------------------------------------------------------------------ pisos e linhas
@@ -312,6 +324,8 @@ static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 	m.set_shader_parameter("kind", d[0])
 	m.set_shader_parameter("col", Color.html(d[1]))
 	m.set_shader_parameter("col2", Color.html(d[2]))
+	if d[0] == 2:
+		m.set_shader_parameter("field_noise", Grass.field_noise())
 	if RELIEF.has(d[0]):
 		var rl: Array = RELIEF[d[0]]
 		var relief: String = rl[0]
@@ -667,6 +681,7 @@ static func _dress(codes: Array) -> void:
 		(q[1] as ShaderMaterial).set_shader_parameter("time_cor", cols)
 		(q[1] as ShaderMaterial).set_shader_parameter("times", n)
 		(q[1] as ShaderMaterial).set_shader_parameter("support", 0.0)
+		(q[1] as ShaderMaterial).set_shader_parameter("calm", Hud.calm)
 
 
 ## Muda o uniforme e as bandeiras de mão e guarda-corpo na troca de
@@ -784,9 +799,11 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	_flush_chairs(parent)
 	var codes := nations(parent) if Sport.draw_anim else []
 	_flush_drapes(parent, codes)
-	if not Sport.draw_anim:
+	if not Sport.draw_anim or seats.is_empty():
 		return
 	_dress(codes)
+	if publico <= 0.0 or fill <= 0.0:
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var f: float = minf(0.985, fill * publico) * float([0.45, 0.75, 1.0][quality])
@@ -803,6 +820,7 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	var lights: Array = []
 	var hands: Array = []
 	var site := Lugares.site_of(parent)
+	var phones := bool(Grass._scene(parent).get_meta("crowd_phones", true))
 	for t: Transform3D in seats:
 		var u := (t.origin.y - y0) / maxf(y1 - y0, 0.5)
 		var k := f * (1.06 + 0.42 * _empty.get_noise_2d(t.origin.x, t.origin.z + t.origin.y * 3.0)) * (1.0 - 0.22 * u * u)
@@ -817,7 +835,8 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		if not foot and quality >= 1:
 			var e := rng.randf()
 			if e < 0.05:
-				lights.append([t, e < 0.03])
+				if phones and (not Hud.calm or e >= 0.03):
+					lights.append([t, e < 0.03])
 			elif e < 0.064:
 				hands.append(t)
 	var ppl := _people()
@@ -838,8 +857,11 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		# A equipe em pé junto à pista ainda aparece nos planos fechados.
 		mi.lod_bias = float(Gfx.pick([0.50, 0.80, 1.20])) if foot else float(Gfx.pick([0.46, 0.67, 0.89, 1.06, 1.20]))
 		parent.add_child(mi)
-	# celulares acesos e flashes (só aparecem em ginásio escuro) e bandeiras de mão dos países da prova
+	# Os celulares só entram nos ginásios e jogos noturnos. Uma semente
+	# separada deixa o balanço das bandeiras igual com ou sem flashes.
 	if not lights.is_empty():
+		var lamp_rng := RandomNumberGenerator.new()
+		lamp_rng.seed = 57669 + sd
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
@@ -848,8 +870,8 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		mm.instance_count = lights.size()
 		for i in lights.size():
 			var t: Transform3D = lights[i][0]
-			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, t * Vector3(rng.randf_range(-0.12, 0.12), 0.62, 0.30)))
-			mm.set_instance_custom_data(i, Color(rng.randf(), 1.0 if lights[i][1] else 0.0, rng.randf(), rng.randf_range(0.5, 1.0)))
+			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, t * Vector3(lamp_rng.randf_range(-0.12, 0.12), 0.62, 0.30)))
+			mm.set_instance_custom_data(i, Color(lamp_rng.randf(), 1.0 if lights[i][1] else 0.0, lamp_rng.randf(), lamp_rng.randf_range(0.5, 1.0)))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		var m := ShaderMaterial.new()
@@ -887,6 +909,7 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 			mi.multimesh = mm
 			var m := ShaderMaterial.new()
 			m.shader = load("res://assets/shaders/bandeirinha.gdshader")
+			m.set_shader_parameter("calm", Hud.calm)
 			m.set_shader_parameter("tex", flag_tex(codes[c]))
 			if c == 1:
 				_visitor_flag(parent, m)
@@ -941,11 +964,20 @@ static func staff(parent: Node3D, a: Vector3, b: Vector3, back: Vector3, sd := 3
 				bd.cyl(q + Vector3.UP * 0.30, q + Vector3.UP * 0.33, 0.016, 6)
 				bd.color(Color("#e8f4ff"), 0.3)
 	parent.add_child(bd.node())
+	# Agrupar por modelo dentro da mesma lateral, preservando as posições
+	# e os tons originais. O colete continua identificado por pessoa.
+	var groups := {}
 	for w: Array in who:
 		var k := rng.randi() % ppl.size()
-		var mm := audience_instances(ppl[k][0], 1)
-		mm.set_instance_transform(0, w[0])
-		mm.set_instance_custom_data(0, Color(rng.randf(), w[1], pow(rng.randf(), 1.5), rng.randf()))
+		if not groups.has(k):
+			groups[k] = []
+		groups[k].append([w[0], Color(rng.randf(), w[1], pow(rng.randf(), 1.5), rng.randf())])
+	for k: int in groups:
+		var group: Array = groups[k]
+		var mm := audience_instances(ppl[k][0], group.size())
+		for i in group.size():
+			mm.set_instance_transform(i, group[i][0])
+			mm.set_instance_custom_data(i, group[i][1])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = ppl[k][1]

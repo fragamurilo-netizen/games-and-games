@@ -1071,6 +1071,12 @@ func _predict() -> void:
 ## A velocidade certa para cair no aro, resolvida com o mesmo voo do jogo.
 func _launch_v(from: Vector3, to: Vector3, T: float, _spin := Vector3.ZERO) -> Vector3:
 	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
+	# No passe de mão em mão o receptor pode chegar exatamente sob
+	# a bola. O tempo calculado só pela distância horizontal tenderia
+	# a zero, mesmo ao baixar a bola desde a cabeça até o peito.
+	# Preserva os tempos próprios dos arremessos e das pontes aéreas.
+	if to.y < RIM - 0.2:
+		T = maxf(T, maxf(0.08, absf(to.y - from.y) / 7.5))
 	bspin = flat.normalized().cross(Vector3.UP) * lerpf(8.0, 16.0, smoothstep(1.0, 5.5, flat.length())) if to.y > RIM - 0.2 else _spin
 	var v := (to - from) / T + Vector3.UP * 4.9 * T
 	var kd: float = DRAG[kind]

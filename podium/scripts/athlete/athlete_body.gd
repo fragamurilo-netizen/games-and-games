@@ -20,6 +20,9 @@ const HAIRS := {
 }
 # penteados em fitas de fios (HairCards); os de HAIRS que não estão aqui são os cartões do MakeHuman
 const FIOS := {
+	"taper_baixo":"curto", "risca_curva":"social", "franja_partida":"franjinha", "afro_taper":"afro",
+	"cachos_moicano":"cacheado", "bob_curto":"chanel", "ondas_longas":"longo", "coque_no":"coque",
+	"rabo_longo":"rabo_alto", "rabo_gomos":"rabo_alto", "tranca_longa":"tranca", "trancas_boxe":"tranca",
 	"ivy":"social", "topo_plano":"afro", "afro_lateral":"afro", "frances":"franjinha", "quiff":"escovado",
 	"cachos_laterais":"cacheado", "chanel_a":"chanel", "shag":"medio", "camadas":"longo", "coque_leque":"coque",
 	"crop":"franjinha", "pompa":"escovado", "burst":"afro", "franja_cacheada":"cacheado", "lob":"chanel", "bixie":"medio",
@@ -34,6 +37,7 @@ const FIOS := {
 const CUTS := {"raspado": 0.0022, "maquina": 0.0075}
 # nos cortes curtos em fios, os lados e a nuca são de máquina: os mesmos fios, por baixo das fitas do topo
 const SIDES := {"ivy":0.006, "topo_plano":0.003, "frances":0.0028, "quiff":0.0035,
+	"taper_baixo":0.0042, "risca_curva":0.005, "franja_partida":0.009, "afro_taper":0.0031, "cachos_moicano":0.0029,
 	"crop":0.003, "pompa":0.005, "burst":0.0028, "moicano":0.003, "cortina":0.008, "crespo_fade":0.0035, "curto1": 0.0058, "curto2": 0.0070, "curto3": 0.0085, "curto4": 0.0035, "topete": 0.0045, "degrade": 0.0055}
 
 static var _topo: Dictionary = {}
@@ -398,7 +402,11 @@ static func build(spec: Dictionary) -> Dictionary:
 	var hair := str(spec.get("cabelo", "curto2"))
 	var hc: Color = _fio(spec.get("cabelo_cor", "#1a120d"))
 	if FIOS.has(hair):
-		surf.append(HairCards.build(FIOS[hair], P, J, float(spec.get("altura", 1.75)), hc, float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0, spec))
+		var back := {}
+		if HairCards.LONG_TAILS.has(hair):
+			back = HairSim.measure(P, L, g)
+			back["origin"] = g[Bn.PEITO]
+		surf.append(HairCards.build(FIOS[hair], P, J, float(spec.get("altura", 1.75)), hc, float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0, spec, back))
 		var sw: Dictionary = surf[-1]["balanco"]
 		if not sw.is_empty():
 			var hb: Vector3 = g[Bn.CABECA]
@@ -406,7 +414,7 @@ static func build(spec: Dictionary) -> Dictionary:
 			for i in nos.size():
 				nos[i] -= hb
 			sw["nos"] = nos
-			sw["corpo"] = HairSim.measure(P, L, g)
+			sw["corpo"] = back if not back.is_empty() else HairSim.measure(P, L, g)
 			out["balanco"] = sw
 	elif HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
 		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair]), float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
@@ -643,7 +651,7 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 			if has_beard and th < 1.70:
 				# Costeleta contínua entre a barba e a máquina. No alto
 				# quem dá a textura é o pelo curto do couro cabeludo.
-				if bstyle in ["cheia", "longa", "sem_bigode", "costeleta", "caixa", "italiana", "maxilar", "pontuda", "lenhador", "costeleta_larga"]:
+				if bstyle in ["cheia", "longa", "sem_bigode", "costeleta", "caixa", "italiana", "maxilar", "pontuda", "lenhador", "costeleta_larga", "degrade_curto", "verdi"]:
 					var outer := smoothstep(0.95, 1.15, th) * (1.0 - smoothstep(1.29, 1.42, th))
 					var tail := smoothstep(-0.033, -0.005, dy) * (1.0 - smoothstep(0.019, 0.043, dy))
 					sc = maxf(sc, outer * tail * 0.93 * (1.0 - smoothstep(0.04, 0.33, mear[r])))
@@ -692,6 +700,31 @@ static func _beard_mask(style: String, x: float, y: float, th: float, jaw_h: flo
 	var jaw := maxf(cheek, maxf(chin, soul * 0.86)) * (0.63 + 0.37 * taper_neck)
 	jaw = maxf(jaw, 0.87 * burns)
 	match style:
+		"degrade_curto":
+			# Uma linha baixa de bochecha e uma transição rente na têmpora.
+			var trim := 1.0 - smoothstep(top - 0.012, top - 0.006, y)
+			var grad := 1.0 - 0.82 * smoothstep(0.40, 1.38, th)
+			return maxf(moustache, maxf(bridge * 0.66, maxf(jaw * trim, burns) * grad)) * taper_neck * outline
+		"barba_circular":
+			var ring := Vector2(x / (width - 0.002), (y + 0.012) / 0.024).length()
+			var curve := 1.0 - smoothstep(0.15, 0.36, absf(ring - 1.0))
+			return maxf(moustache, curve) * outline
+		"verdi":
+			# Bigode separado da barba. Pontas ascendentes junto às bochechas.
+			var edge := 0.006 + 0.005 * smoothstep(width - 0.001, width + 0.010, x)
+			var curl := (1.0 - smoothstep(0.003, 0.007, absf(y-edge))) * smoothstep(0.014, 0.022, x)
+			curl *= 1.0 - smoothstep(width + 0.004, width + 0.011, x)
+			var low := 1.0 - smoothstep(-0.019, -0.009, y)
+			var rounded := jaw * maxf(low, smoothstep(width+0.008, width+0.020, x)) * taper_neck
+			return maxf(rounded, maxf(curl, moustache)) * outline
+		"bigode_fino":
+			var line := 0.009 - 0.003 * arc - 0.006 * smoothstep(width-0.003, width+0.007, x)
+			var band := 1.0 - smoothstep(0.0015, 0.0035, absf(y - line))
+			return band * (1.0 - smoothstep(width+0.001, width+0.007, x)) * outline
+		"queixo_marcado":
+			var base := (1.0 - smoothstep(0.014, 0.021, x)) * smoothstep(-0.048, -0.043, y)
+			var tuft := maxf(base * (1.0 - smoothstep(-0.025, -0.018, y)), 0.72 * soul)
+			return maxf(tuft, 0.17 * cheek) * outline
 		"lapis":
 			# Faixa fina, desenhada no alto do lábio.
 			var line := 0.013 - 0.009 * arc + 0.002 * whisker
@@ -1144,6 +1177,10 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var seco := float(spec.get("definicao", 0.0))
 	var cut := MhBase.definition(tone, soft, fem, seco)
 	skin.set_shader_parameter("definicao", cut)
+	var zones: Dictionary = spec.get("porte", {}).get("relevo", {})
+	if not zones.is_empty():
+		skin.set_shader_parameter("upper_detail", Vector3(zones.get("ombro",0.0), zones.get("peito",0.0), zones.get("costas",0.0)))
+		skin.set_shader_parameter("lower_detail", Vector3(zones.get("coxa",0.0), zones.get("panturrilha",0.0), zones.get("abdome",0.0)))
 	# veia aparece em quem é seco e forte; varia de pessoa para pessoa
 	skin.set_shader_parameter("veias", clampf(1.25 * tone - 1.5 * soft + 0.22 * sin(phase * 5.0) - (0.45 if fem else 0.0) + 0.42 * seco, 0.0, 1.0))
 	skin.set_shader_parameter("vincos", clampf((float(spec.get("idade", 25)) - 24.0) / 16.0, 0.0, 1.0))
@@ -1167,6 +1204,8 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var beard_col := _fio(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d")))
 	var root_col := hair_col.lerp(beard_col, 0.39)
 	var portrait: Dictionary = spec.get("retrato", {})
+	skin.set_shader_parameter("complexion", Vector3(portrait.get("sulco_orbital",0.0), portrait.get("oleosidade",0.0), portrait.get("arco_labial",0.0)))
+	skin.set_shader_parameter("response_skin", Vector4(portrait.get("subtom",0.0), portrait.get("poros",0.0), portrait.get("rubor",0.0), portrait.get("transpiracao",0.0)))
 	skin.set_shader_parameter("hair_col", root_col)
 	skin.set_shader_parameter("pigmento", float(portrait.get("pigmento", 0.0)))
 	# A fase já pertence à pessoa. Nenhum sorteio extra na escalação.
@@ -1192,6 +1231,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fur.set_shader_parameter("comp_couro", _cut_len(spec))
 	var beard_style := str(spec.get("barba_tipo", ""))
 	var sides := float({"longa":0.35, "caixa":0.84, "italiana":0.29, "ancora":0.53,
+		"degrade_curto":0.20, "barba_circular":0.85, "verdi":0.62, "queixo_marcado":0.12,
 		"pontuda":0.21, "lenhador":0.93, "maxilar":0.66, "costeleta_larga":0.91}.get(beard_style, 0.72))
 	fur.set_shader_parameter("lados", sides)
 	fur.set_shader_parameter("chevron", 1.0 if beard_style == "chevron" else 0.0)
@@ -1201,7 +1241,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fur.set_shader_parameter("beard_col", beard_col)
 	skin.set_shader_parameter("beard_col", beard_col)
 	fur.set_shader_parameter("dens", clampf(float(spec.get("barba", 0.8)), 0.20, 1.0))
-	var coils: bool = hairn in ["burst", "franja_cacheada", "halo", "crespo_fade", "afro", "crespo_curto", "crespo_alto", "cacheado"] or float(portrait.get("onda", 0.0)) > 0.72
+	var coils: bool = FIOS.get(hairn, "") in ["afro", "cacheado"] or float(portrait.get("onda", 0.0)) > 0.72
 	fur.set_shader_parameter("crespo", 1.0 if coils else 0.0)
 	skin.set_shader_parameter("shod", 1.0 if bool(spec.get("tenis", true)) else 0.0)
 	var fios := ShaderMaterial.new()

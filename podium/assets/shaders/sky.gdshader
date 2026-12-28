@@ -1,4 +1,7 @@
 shader_type sky;
+// A posição da lente e o relógio chegam no buffer global. Só o fundo
+// visível usa esses valores. A luz indireta amostra a atmosfera da partida.
+global uniform vec4 sky_motion;
 // Céu das provas ao ar livre. A atmosfera (atm) e as nuvens em volume (nuvens) são calculadas uma vez por
 // tools/content/gerar_ceu.py, uma para cada altura do sol; aqui elas giram para o lado do sol da cena e recebem cor.
 // atm: u = azimute a partir do sol (0 a 180 graus), v = raiz da altura. nuvens: R luz do sol, G luz do céu, B distância,
@@ -48,7 +51,7 @@ vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze, vec2 observer) {
 	float transmit = 1.0;
 	float path = 1.0 / max(0.085, d.y);
 	float steps = float(layers);
-	vec2 wind = TIME*vec2(0.008,-0.003);
+	vec2 wind = sky_motion.w * vec2(0.008,-0.003);
 	float toward_sun = max(dot(d, sun), 0.0);
 	float forward_scatter = pow(toward_sun, 12.0) + 2.4 * pow(toward_sun, 110.0);
 	float solar_path = 1.0 / max(sun.y, 0.26);
@@ -114,19 +117,22 @@ void sky() {
 	}
 	if (el > 0.0) {
 		// cirros: véu alto e penteado pelo vento
-		if (cirros > 0.0 && !AT_CUBEMAP_PASS) {
+		if (cirros > 0.0 && !AT_CUBEMAP_PASS && d.y > 0.05) {
 			vec2 q = d.xz / (d.y + 0.10);
-			q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * q + TIME * 0.0006;
+			q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * q + sky_motion.w * 0.0006;
 			// fios finos que se abrem em leque: manchas largas decidem onde há gelo, o resto do céu fica limpo
 			vec2 dobra = vec2(fbm(q * 0.9 + 3.1), fbm(q * 0.9 + 9.7)) - 0.5;
 			float w = fbm(q * vec2(0.42, 0.30) + dobra * 0.6);
-			float f = fbm(q * vec2(9.0, 1.5) + dobra * vec2(5.0, 2.0));
-			float g = fbm(q * vec2(26.0, 4.4) + dobra * vec2(12.0, 4.0));
-			float k = smoothstep(0.50, 0.72, w) * smoothstep(0.30, 0.78, f * 0.66 + g * 0.34) * cirros * 1.25 * smoothstep(0.05, 0.30, d.y);
-			vec3 cc = noite > 0.5 ? vec3(0.035, 0.036, 0.05) : sol_cor * (0.85 + 0.9 * pow(ch, 6.0)) * ganho * 2.1;
-			c = mix(c, cc, k * 0.62);
+			if (w > 0.50) {
+				float f = fbm(q * vec2(9.0, 1.5) + dobra * vec2(5.0, 2.0));
+				float g = fbm(q * vec2(26.0, 4.4) + dobra * vec2(12.0, 4.0));
+				float k = smoothstep(0.50, 0.72, w) * smoothstep(0.30, 0.78, f * 0.66 + g * 0.34) * cirros * 1.25 * smoothstep(0.05, 0.30, d.y);
+				vec3 cc = noite > 0.5 ? vec3(0.035, 0.036, 0.05) : sol_cor * (0.85 + 0.9 * pow(ch, 6.0)) * ganho * 2.1;
+				c = mix(c, cc, k * 0.62);
+			}
 		}
-		vec4 t = texture(nuvens, vec2(az / TAU + TIME * 0.00004, 1.0 - clamp(pow(up, 0.625), 0.001, 0.999)));
+		float drift = AT_CUBEMAP_PASS ? 0.0 : sky_motion.w * 0.00004;
+		vec4 t = texture(nuvens, vec2(az / TAU + drift, 1.0 - clamp(pow(up, 0.625), 0.001, 0.999)));
 		float sun = t.r * t.r * 3.0;
 		vec3 cc;
 		if (noite > 0.5) {
@@ -154,7 +160,7 @@ void sky() {
 		c = mix(hz * 0.92, g, smoothstep(0.0, 0.10, -el));
 	}
 	if (el > 0.0 && layers > 0 && !AT_CUBEMAP_PASS) {
-		c = cloud_deck(c,d,sd,hz,POSITION.xz);
+		c = cloud_deck(c,d,sd,hz,sky_motion.xz);
 	}
 	if (sea_layer > 0.0) {
 		// Névoa baixa de costa. A faixa acompanha o horizonte, varia

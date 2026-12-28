@@ -31,6 +31,8 @@ var resistance := 0.0
 var lane := 0.0
 var style := 0.0
 var grip_ratio := 0.0
+var powder := 0.0
+var pressure := 1.0
 
 
 func _init(path: Line, offset: float, technique: float, reaction: float, control: float, stability: float, stamina: float, personality: float) -> void:
@@ -108,7 +110,15 @@ func _integrate(h: float, steer: float, compact: bool, stop: bool) -> void:
 	var slope := atan(course.gradient(s))
 	var gravity := 9.81 * sin(slope)
 	var normal := 9.81 * cos(slope)
+	powder = course.powder(s,x,next)
+	# A flexão das pernas absorve parte da carga vertical. Manter a
+	# pressão contínua em vez de trocar a aderência ao passar a crista.
+	var vertical := speed * speed * course.curvature(s)
+	var weight := clampf(1.0 + 0.48 * vertical / normal, 0.54, 1.52)
+	pressure = lerpf(pressure, weight, 1.0 - exp(-h * 12.0))
+	normal *= pressure
 	var grip := (1.64 if course.board else 1.95) * (0.91 + 0.17 * resistance)
+	grip *= 1.0 - 0.12 * powder
 	grip *= 1.0 - 0.12 * plan - 0.14 * fatigue - 0.22 * tuck + 0.11 * brake
 	grip *= 1.0 - 0.62 * slip
 	var demand := (edge * width_speed() - vx) * (5.9 if course.board else 7.3)
@@ -120,7 +130,8 @@ func _integrate(h: float, steer: float, compact: bool, stop: bool) -> void:
 	# A postura baixa diminui o arrasto, mas aumenta a distância para trocar de borda.
 	var drag := course.drag * (1.06 - 0.09 * line - 0.07 * plan)
 	drag *= 1.0 - 0.33 * tuck + 0.65 * brake + 0.14 * fatigue
-	var loss := 0.033 * normal + drag * speed * speed + brake * 7.0 + slip * 7.5
+	var friction := 0.033 + powder * (0.032 + 0.024 * absf(edge))
+	var loss := friction * normal + drag * speed * speed + brake * 7.0 + slip * 7.5
 	loss += (0.48 + 0.14 * absf(vx)) * absf(edge) + 1.6 * skid
 	fatigue = clampf(fatigue + h * (0.02 * grip_ratio + 0.008 * tuck - 0.0055 * plan - 0.005 * energy), 0, 1)
 	var old_s := s

@@ -107,3 +107,24 @@ func gradient(s: float) -> float:
 
 func point(s: float, x := 0.0, above := 0.0) -> Vector3:
 	return Vector3(x, height(s) + above, -s)
+
+
+## Corredor mais compactado pelas passagens anteriores. X é sempre
+## local à raia. O material da pista amostra a mesma curva a cada metro.
+func corridor(s: float, next: int) -> Vector2:
+	var a := gates[next - 1] if next > 0 else Vector3(0,0,gates[0].z)
+	var b := gates[next] if next < gates.size() else Vector3(finish,0,a.z)
+	var u := smoothstep(a.x,b.x,s)
+	return Vector2(lerpf(a.y,b.y,u), lerpf(a.z,b.z,u) + (1.65 if panels else 0.62))
+
+
+func powder(s: float, x: float, next: int) -> float:
+	var path := corridor(s, next)
+	return smoothstep(-1.3,1.4,absf(x - path.x) - path.y)
+
+
+## Curvatura da linha central, em 1/m. Na crista a pressão diminui e
+## na transição para o plano o atleta absorve a carga com os joelhos.
+func curvature(s: float) -> float:
+	var slope := gradient(s)
+	return (gradient(s - 0.35) - gradient(s + 0.35)) / (0.70 * pow(1.0 + slope * slope, 1.5))

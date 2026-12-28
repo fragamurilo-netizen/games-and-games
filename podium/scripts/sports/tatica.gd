@@ -99,6 +99,8 @@ func passo(dt: float) -> void:
 
 ## Bola parada ou fim de jogada: a próxima posse começa do zero.
 func zera() -> void:
+	for plan in plans:
+		plan.lines.reset()
 	lado = -1
 	t = 0.0
 	t_ataque = 0.0
@@ -180,7 +182,7 @@ func _choose(m: Mover) -> Dictionary:
 		fome = g.byd(1.2, 1.9, 2.4)     # o rival finalizava uma em cada oito posses e o jogo ficava fácil
 	if q > 0.0 and rng.randf() < q * aceita(q) * fome * lerpf(0.75, 1.25, g.skill(m)):
 		return {"acao": "chuta"}
-	if _k == "futebol" and jogo.pitch == "campo" and modo != "arma":
+	if _k == "futebol" and jogo.pitch == "campo" and (modo != "arma" or g.prog(s, m.p) > 0.43):
 		var c := _no_ataque(m, s, pr)
 		if not c.is_empty():
 			return c
@@ -208,8 +210,12 @@ func _choose(m: Mover) -> Dictionary:
 		var risco := 1.0 if modo == "arma" else 0.62
 		if plan != null:
 			risco *= lerpf(1.36, 0.72, plan.risk)
-			if alvo.dist(g.goal_of(s)) > m.dist(g.goal_of(s)) - 4.0:
-				quer *= 1.0 - 0.83 * plan.runway
+			# Com campo para conduzir, uma bola lateral sem ganho pode
+			# esperar. O passe que elimina a linha segue disponível.
+			if alvo.dist(g.goal_of(s)) > m.dist(g.goal_of(s)) - 6.5:
+				quer *= 1.0 - 0.88 * plan.runway
+			elif float(o[1]) < 1.25 and pr < 0.46:
+				quer *= 0.44
 			# O aperto antecipa a decisão, mas não autoriza entregar no pé do adversário.
 			if float(o[2]) < 0.42 and float(o[1]) < 0.5:
 				quer = 0.0
@@ -319,6 +325,7 @@ func opcao(m: Mover) -> Array:
 		var n := minf(lane, 3.0) * 0.85 + livre * 1.35 + g.rng.randf() * 0.55 - absf(d - ideal) / ideal * 0.55
 		if not plans.is_empty():
 			n += plans[s].pass_value(g, m, o, fim, ganho)
+			n += plans[s].lines.pass_bonus(g, m, o, lane, pr, livre) * plans[s].vision
 		var limpo := 1.7 if g.ginga != null else 1.2
 		if lane < limpo:
 			n -= 1.1 * (limpo - lane)
@@ -350,6 +357,14 @@ func opcao(m: Mover) -> Array:
 
 ## Para onde e a que velocidade o portador leva a bola: [destino, velocidade].
 func rumo(m: Mover, dt: float) -> Array:
+	var desired := _path(m, dt)
+	if not plans.is_empty() and jogo.fixo <= 0.0 and jogo.st == "jogo" and jogo.own == m:
+		var plan := plans[int(m.data.s)]
+		return plan.lines.carry(jogo, m, desired, dt, plan.runway if plan.can_cut_inside(m) else 0.0)
+	return desired
+
+
+func _path(m: Mover, dt: float) -> Array:
 	var g := jogo
 	var s := int(m.data["s"])
 	var gol := g.goal_of(s)
@@ -374,6 +389,8 @@ func rumo(m: Mover, dt: float) -> Array:
 		if float(m.data["infiltra"]) <= 0.0:
 			m.data.erase("infiltra")
 	var campo := float(P["campo"])
+	if not plans.is_empty() and modo == "arma" and plans[s].can_cut_inside(m) and plans[s].channel != Vector3.ZERO:
+		return [m.p + plans[s].channel * 3.2, run]
 	if _k == "futebol" and g.pitch == "campo" and modo == "ataca" and aperto(m) <= 0.62:
 		var r := _conduz_ataque(m, s, gol, frente, espaco)
 		if not r.is_empty():

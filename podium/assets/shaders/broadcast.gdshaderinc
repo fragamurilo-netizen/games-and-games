@@ -47,7 +47,13 @@ void fragment() {
 		float hi = max(mid, max(max(north, south), max(west, east)));
 		float lo = min(mid, min(min(north, south), min(west, east)));
 		float contrast = hi - lo;
-		float edge = smoothstep(0.055, 0.17, contrast);
+		// O mesmo degrau em luz de estádio e na arquibancada escura
+		// requer contrastes absolutos diferentes para ser perceptível.
+		float cutoff = 0.032 + 0.047 * hi;
+		float edge = smoothstep(cutoff, cutoff + 0.115, contrast);
+		vec2 curve_xy = abs(vec2(west + east, north + south) - 2.0 * mid);
+		float ridge = max(curve_xy.x, curve_xy.y);
+		float thin = smoothstep(1.03, 1.85, ridge / max(0.01, contrast));
 		// MSAA cobre as arestas da malha. Em recortes de cabelo, tramas e
 		// reflexos o degrau nasce dentro do triângulo. Integrar ao longo
 		// da tangente local conserva a largura da linha e a cor dos lados.
@@ -55,13 +61,25 @@ void fragment() {
 			vec2 gradient = vec2(east - west, south - north);
 			float strength = max(abs(gradient.x), abs(gradient.y));
 			vec2 along = vec2(-gradient.y, gradient.x) / max(strength, 0.001);
-			vec2 step_uv = along * px * 0.62;
-			vec3 pair = 0.5 * (textureLod(frame, uv - step_uv, 0.).rgb + textureLod(frame, uv + step_uv, 0.).rgb);
+			vec2 step_uv = along * px * 0.68;
+			// Nas bordas horizontais e verticais os dois vizinhos já
+			// estão em registradores. Só as diagonais pedem mais leituras.
+			float diagonal = min(abs(along.x), abs(along.y));
+			vec3 axis_pair = 0.5 * (abs(along.x) >= abs(along.y) ? w + e : n + s);
+			vec3 pair = mix(c, axis_pair, 0.68);
+			if (diagonal > 0.065) {
+				pair = 0.5 * (textureLod(frame, uv - step_uv, 0.).rgb + textureLod(frame, uv + step_uv, 0.).rgb);
+			}
 			float direction = smoothstep(0.18, 0.70, strength / contrast);
 			// A troca entre lados de um fio fino pode inverter o gradiente.
 			// Limitar a correção onde não existe uma direção dominante.
 			pair = clamp(pair, min(c, viz), max(c, viz));
-			vec3 filtered = mix(mix(c, viz, 0.13), mix(c, pair, 0.68), direction);
+			// Um fio branco sobre fundo escuro tem duas bordas. Conservar
+			// o pico de luz ao filtrar ao longo dele, inclusive nas redes.
+			vec3 parallel = curve_xy.x > curve_xy.y ? (n + s) * 0.5 : (w + e) * 0.5;
+			vec3 ridge_pair = clamp(parallel, min(c, viz), max(c, viz));
+			vec3 weak = mix(mix(c, viz, 0.14), mix(c, ridge_pair, 0.19), thin);
+			vec3 filtered = mix(weak, mix(c, pair, 0.71), direction);
 			// O acumulador temporal já combina amostras vizinhas. Evitar
 			// uma segunda suavização forte em nomes, números e redes.
 			c = mix(c, filtered, edge * (1.0 - 0.63 * temporal_paint));
@@ -75,7 +93,7 @@ void fragment() {
 		float axis = (vertical + 0.012) / (horizontal + vertical + 0.024);
 		float base = mix(north + south, west + east, axis) * 0.5;
 		float signal = clamp(mid - base, -min(0.035, mid - lo), min(0.035, hi - mid));
-		c += signal * weight * detail * (1.0 + 0.28 * temporal_paint);
+		c += signal * weight * detail * (1.0 + 0.28 * temporal_paint) * (1.0 - 0.81 * thin);
 		// Só a lente de cinema difunde as altas luzes; a tela de jogo já
 		// recebe o antisserrilhado antes deste passe, sem atingir o HUD.
 		if (look == 2) {
@@ -107,7 +125,10 @@ void fragment() {
 		// a curva comprime os realces sem deslocar o preto e o branco.
 		float shoulder = smoothstep(0.58, 0.96, y);
 		float toe = 1.0 - smoothstep(0.16, 0.54, y);
-		float curve = y + y * (1.0-y) * (toe * (look == 1 ? 0.164 : 0.118) - 0.08 * shoulder);
+		// A transmissão abre os meios-tons baixos do uniforme e conserva
+		// textura nas faixas claras da quadra e na pintura branca.
+		float print_contrast = (look == 1 ? 0.116 : 0.056) * (y - 0.42);
+		float curve = y + y * (1.0-y) * (toe * (look == 1 ? 0.183 : 0.134) - 0.13 * shoulder + print_contrast);
 		if (look == 2) {
 			curve = y + (y-0.43)*y*(1.0-y)*0.26 + shadow*0.005;
 		}

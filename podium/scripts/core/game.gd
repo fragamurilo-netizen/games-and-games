@@ -8,6 +8,8 @@ var series := preload("res://scripts/core/rivalry.gd").new()
 const FORMATS := ["Competição", "Treino", "Elite", "Rivalidade", "Duelo local"]
 var local_match := preload("res://scripts/core/local_match.gd").new()
 var online := preload("res://scripts/ui/online_room.gd").new()
+var committee := preload("res://scripts/ui/committee_room.gd").new()
+var _open_committee := false
 var book := preload("res://scripts/ui/athlete_book.gd").new()
 const LocalBoard := preload("res://scripts/ui/local_board.gd")
 var format := Format.STANDARD
@@ -234,7 +236,7 @@ func store(e: Dictionary, rows: Array, played: bool) -> void:
 func end_day() -> void:
 	for e: Dictionary in day_events(int(games()["dia"])):
 		if not games()["res"].has(e["id"]):
-			store(e, Roster.simulate(e, int(games()["sd"]), games()["pais"]), false)
+			store(e, Roster.simulate(Roster.Committee.scheduled(games(),e), int(games()["sd"]), games()["pais"]), false)
 	games()["dia"] = int(games()["dia"]) + 1
 	Save.write()
 
@@ -281,10 +283,21 @@ func _studio(st: Studio, dt: float) -> void:
 	match state:
 		"atletas":
 			view = editor.preview(st, hud, dt)
+		"comite":
+			view = committee.preview(st,hud)
 		"atlas":
 			book.preview(st)
-			var focus := -1.83 * hud.W/maxf(1.0,hud.H)/1.778
-			view = book.sheet.framing(st,hud,sel) if book.sheet.active else [Vector3(focus-0.3,1.3,5.4)+o,Vector3(focus,1.01,0),29.0]
+			if book.sheet.active:
+				view = book.sheet.framing(st,hud,sel)
+			else:
+				var h := st.hero.height() if st.hero != null else 1.78
+				var portrait: bool = book.pose == 1
+				var half_body: bool = book.pose in [2,3]
+				var span := h * (0.39 if portrait else (0.78 if half_body else 1.48))
+				var y := h * (0.865 if portrait else (0.715 if half_body else 0.565))
+				var focus := -0.366 * span * hud.W / maxf(1.0,hud.H)
+				var distance := 2.7 if portrait else 5.4
+				view = [Vector3(focus-0.13,y+(0.21 if portrait else (0.38 if half_body else 0.19)),distance)+o*0.30,Vector3(focus,y,0),rad_to_deg(2.0*atan(span/(distance*2.0)))]
 		"titulo":
 			st.show_trio()
 			view = [Vector3(0, 0.75, 7.6 - 0.5 * smoothstep(0.0, 6.0, t)) + o, Vector3(0, 2.05, 0), 38.0]
@@ -304,7 +317,7 @@ func _studio(st: Studio, dt: float) -> void:
 		"programa":
 			var es := day_events(int(games().get("dia", 0)))
 			if sel < es.size():
-				_hero_for(st, es[sel], str(games()["pais"]), int(games()["sd"]))
+				_hero_for(st, Roster.Committee.scheduled(games(),es[sel]), str(games()["pais"]), int(games()["sd"]))
 			view = hero
 		"partida", "escalacao":
 			var q: Dictionary = partida.ev
@@ -322,8 +335,9 @@ func _studio(st: Studio, dt: float) -> void:
 			view = [Vector3(-0.9, 1.25, 4.9) + o, Vector3(-1.30 * wide, 0.86, 0), 29.0]
 		"menu":
 			st.show_trio()
-			view[0] += Vector3((sel - 2) * 0.22, 0, 0) * sway
-			view[1] += Vector3((sel - 2) * 0.05, 0, 0) * sway
+			var drift := clampf((sel-4)*0.11,-0.38,0.42)*sway
+			view[0] += Vector3(drift,-0.03,0.25)
+			view[1] += Vector3(-0.10+drift*0.24,-0.04,0)
 		_:
 			st.show_trio()
 	st.step(dt, view)
@@ -345,9 +359,9 @@ func _hero_vida(st: Studio) -> void:
 
 func _hero_for(st: Studio, e: Dictionary, cod: String, sd: int) -> void:
 	st.tint = Brand.place(str(e["esporte"]))
-	var key := "%s|%s|%d" % [e["id"], cod, sd]
+	var key := "%s|%s|%d|%s" % [e["id"], cod, sd, e.get("plan",{})]
 	if st._want != key:
-		var p := Roster.person(e, cod, sd)
+		var p := Roster.entrant(e, cod, sd)
 		PlayerLooks.apply_to(p)
 		p["eu"] = false
 		st.show_hero(key, p, str(e.get("kit", "atletismo")))
@@ -449,6 +463,8 @@ func open_event(e: Dictionary, m: String) -> void:
 	if m == "carreira":
 		format = Format.STANDARD
 	Regulamento.pela_opcao(0 if m == "carreira" else int(Save.opt("edicao")))
+	if m == "jogos":
+		e = Roster.Committee.scheduled(games(),e)
 	base_ev = e
 	ev = Tournament.configure(e) if full_route(m) else e
 	if m == "livre" and format == Format.STANDARD and partida.unico(e):
@@ -1198,7 +1214,14 @@ func _menus(dt: float) -> void:
 			sel = _nav(TelasInicio.items(self).size(), sel)
 			if _ok():
 				match str(TelasInicio.items(self)[sel][3]):
+					"comite":
+						if games().is_empty():
+							_open_committee = true
+							_open("pais")
+						else:
+							committee.open(self)
 					"jogos":
+						_open_committee = false
 						if games().is_empty():
 							_open("pais")
 						else:
@@ -1226,6 +1249,8 @@ func _menus(dt: float) -> void:
 		"rede", "espera":
 			if fade <= 0.0:
 				online.tick_menu(self,dt)
+		"comite":
+			committee.tick(self,dt)
 		"atlas":
 			book.tick_menu(self,dt)
 		"vida_nova", "vida", "vida_treino", "vida_evento", "vida_tempo":
@@ -1265,7 +1290,11 @@ func _menus(dt: float) -> void:
 				var cod := str(DB.ordem[sel]["cod"])
 				if state == "pais":
 					new_games(cod)
-					_open("programa")
+					if _open_committee:
+						committee.open(self)
+						_open_committee = false
+					else:
+						_open("programa")
 					_backdrop()
 				else:
 					Save.d["opcoes"]["pais_livre"] = cod
@@ -1277,6 +1306,9 @@ func _menus(dt: float) -> void:
 				return
 			var es := day_events(int(games()["dia"]))
 			sel = _nav(es.size() + 2, sel)
+			if Ctl.hit("guide") or (_clicked and _hover == "comite"):
+				committee.open(self)
+				return
 			if _back():
 				_open("menu")
 			elif _ok():
@@ -1359,6 +1391,8 @@ func _menus(dt: float) -> void:
 					_opt(L[sel], int(_hover.substr(3)) - now)
 			sel = _nav(L.size() + bt.size(), sel)
 			var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+			if _clicked and _hover == "op_anterior":
+				d = -1
 			if _clicked and _hover.is_valid_int():
 				d = 1
 				sel = int(_hover)
@@ -1649,23 +1683,25 @@ const OPTS := [
 	["Quem recebe o passe", "alvo_passe", "b", [], "Placar", "Marca o companheiro que vai receber na direção apontada. No futebol, avisa quando ele está impedido."],
 	["Mapa do campo", "radar", "b", [], "Placar", "Posição de todos os atletas, embaixo da tela, nos esportes de time."],
 	["Fundo das placas", "placas", "n", [0.92, 1.0, 0.75, 0.55], "Placar", "Opacidade do fundo atrás dos textos do placar."],
-	["Perfil de cor", "perfil_cor", "l", Gfx.GRADES, "Imagem", "O mapa de tons AgX comprime a luz da cena. A partir da qualidade Alta, escolha a cor da imagem sem alterar o placar. Sem filtro desativa a etapa final."],
-	["Qualidade gráfica", "quality", "l", Gfx.NAMES, "Imagem", "Luz, sombra, público e nitidez. Se o jogo engasgar, baixe um nível."],
-	["Sombras", "sombra", "l", Gfx.SHADOWS, "Imagem", "Resolução e suavidade das sombras. Por qualidade segue o nível escolhido em Qualidade gráfica."],
-	["Luz indireta", "luz", "l", Gfx.LIGHTS, "Imagem", "Luz que rebate nas superfícies. Global (SDFGI) calcula o rebote no lugar inteiro ao ar livre e pede placa de vídeo forte. Vale a partir da próxima prova."],
-	["Reflexos", "reflexo", "l", Gfx.MIRRORS, "Imagem", "Reflexo dos atletas e do lugar no piso polido, nas poças e na água. Vale a partir da próxima prova."],
-	["Névoa com luz", "ar", "l", Gfx.AIRS, "Imagem", "Feixes dos refletores no ginásio e bruma iluminada ao ar livre. Vale a partir da próxima prova."],
-	["Desfoque de movimento", "borrao", "l", Borrao.NAMES, "Imagem", "O que corre na tela deixa rastro, como numa câmera de TV. Suave imita a transmissão de esporte; Cinema alonga o rastro. Funciona a partir da qualidade Alta."],
-	["Estabilidade 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "No Forward+, TAA e FSR 2 suavizam bordas em movimento. O FSR ajustável aceita escala de 50% a 100%. Superamostragem quadruplica os pixels no máximo."],
-	["Escala 3D", "escala_3d", "l", Gfx.SCALE_NAMES, "Imagem", "Reduza para aliviar a GPU sem alterar o placar. Com resolução automática, define o teto. FSR 2 Qualidade, Equilibrado e Superamostragem usam escalas próprias."],
-	["Antisserrilhado MSAA", "msaa", "l", Gfx.SAMPLE_NAMES, "Imagem", "Suaviza contornos e recortes dos cabelos. 4× e 8× exigem mais memória de vídeo. Funciona com Estabilidade 3D em Por qualidade."],
-	["Filtro de texturas", "anisotropia", "l", Gfx.FILTER_NAMES, "Imagem", "Mantém o detalhe de pisos vistos de lado. Níveis altos usam mais banda da GPU."],
-	["Distância de detalhe", "detalhe_3d", "l", Gfx.DETAIL_NAMES, "Imagem", "Define até onde manter malhas detalhadas do público e dos equipamentos. Longe exige mais da GPU."],
-	["Resolução automática", "fps", "l", ["Desligada", "Meta de 30 quadros", "Meta de 60 quadros", "Meta de 120 quadros"], "Imagem", "Desenha a cena um pouco menor quando a placa de vídeo não dá conta da meta. Menus e placar continuam nítidos."],
-	["Limite de quadros", "limite", "l", ["Sem limite", "30", "60", "90", "120", "144", "240"], "Imagem", "Quadros por segundo no máximo. Limitar deixa o computador mais frio e silencioso."],
-	["Sincronia vertical", "sinc", "l", ["Livre, sem rasgar", "Presa à tela", "Desligada"], "Imagem", "Livre desenha quantos quadros a placa der e mostra sempre o mais novo, sem rasgar a imagem. Presa à tela segue os hertz do monitor e gasta menos energia."],
-	["Tela cheia", "full", "b", [], "Imagem", "Ocupa a tela inteira, sem a borda da janela."],
-	["Tamanho da janela", "janela_px", "l", Gfx.WINDOW_NAMES, "Imagem", "Em janela, ajusta o tamanho ao espaço do monitor. Livre permite arrastar as bordas. Tela cheia mantém a resolução do monitor."],
+	["Tela cheia", "full", "b", [], "Tela", "Usa a resolução do monitor. Para saída 4K, ajuste o monitor para 3840 × 2160 no sistema."],
+	["Tamanho da janela", "janela_px", "l", Gfx.WINDOW_NAMES, "Tela", "Em janela, o tamanho respeita o espaço útil do monitor. Livre permite arrastar as bordas."],
+	["Limite de quadros", "limite", "l", ["Sem limite", "30", "60", "90", "120", "144", "240"], "Tela", "Limita a taxa de quadros do jogo. Um limite menor reduz a carga da placa e o consumo de energia."],
+	["Sincronia vertical", "sinc", "l", ["Livre, sem rasgar", "Presa à tela", "Desligada"], "Tela", "Presa à tela acompanha o monitor. Livre prioriza o quadro mais recente quando o driver permite. Desligada pode cortar a imagem."],
+	["Resolução automática", "fps", "l", Gfx.FPS_NAMES, "Tela", "Se a GPU não atingir a meta, reduz a escala da cena. O placar mantém a resolução de saída. F3 mostra os tempos."],
+	["Escala mínima", "escala_min", "l", Gfx.MIN_NAMES, "Tela", "Limita a redução automática. Uma escala mínima alta preserva detalhes e pode impedir que a GPU alcance a meta."],
+	["Qualidade gráfica", "quality", "l", Gfx.NAMES, "Imagem", "Define luz, sombras, público e detalhes. Ajustes individuais têm preferência sobre o perfil."],
+	["Reconstrução 3D", "reconstrucao", "l", Gfx.EDGES, "Imagem", "Espacial usa o AA escolhido abaixo. TAA e FSR 2 combinam quadros. Superamostragem usa até quatro vezes os pixels, com teto de 4K."],
+	["Antisserrilhado espacial", "msaa", "l", Gfx.SAMPLE_NAMES, "Imagem", "FXAA é leve. SMAA preserva mais detalhes. MSAA suaviza a geometria e exige mais memória, sobretudo em 4K."],
+	["Escala 3D", "escala_3d", "l", Gfx.SCALE_NAMES, "Imagem", "Define a resolução interna ou o teto da escala automática. Use Espacial, TAA ou FSR 2 Ajustável para escolher."],
+	["Nitidez do FSR", "nitidez_fsr", "l", Gfx.SHARP_NAMES, "Imagem", "Ajusta o reforço de detalhes no FSR 2 e na ampliação espacial por FSR. Reduza se houver halos nas bordas."],
+	["Filtro de texturas", "anisotropia", "l", Gfx.FILTER_NAMES, "Imagem", "Preserva detalhes em pisos vistos de lado. Níveis altos usam mais banda da GPU."],
+	["Distância de detalhe", "detalhe_3d", "l", Gfx.DETAIL_NAMES, "Imagem", "Mantém malhas detalhadas do público e dos equipamentos até a distância escolhida. Longe exige mais da GPU."],
+	["Sombras", "sombra", "l", Gfx.SHADOWS, "Imagem", "Controla a resolução e a suavidade das sombras. Ultra exige mais GPU e memória de vídeo."],
+	["Luz indireta", "luz", "l", Gfx.LIGHTS, "Imagem", "Global (SDFGI) calcula a luz refletida nas superfícies ao ar livre e exige uma GPU potente. Vale na próxima prova."],
+	["Reflexos", "reflexo", "l", Gfx.MIRRORS, "Imagem", "Reflete atletas e cenário no piso polido, nas poças e na água. Vale na próxima prova."],
+	["Névoa com luz", "ar", "l", Gfx.AIRS, "Imagem", "Feixes de luz no ginásio e bruma ao ar livre. Vale na próxima prova."],
+	["Perfil de cor", "perfil_cor", "l", Gfx.GRADES, "Imagem", "Na qualidade Alta ou superior, ajusta o tom da cena sem alterar o placar. Sem filtro desativa a etapa final."],
+	["Desfoque de movimento", "borrao", "l", Borrao.NAMES, "Imagem", "Suave imita uma câmera de TV. Cinema alonga o rastro. Funciona a partir da qualidade Alta."],
 	["Chamadas da arena", "arena", "b", [], "Som", "Acrescenta avisos do sistema de som local nas pausas da narração."],
 	["Volume dos efeitos", "fx", "v", [], "Som", "Bola, apito, passos e batidas."],
 	["Música do menu", "trilha", "l", Sfx.SOUNDTRACK, "Som", "Alterne entre as três faixas ou ouça apenas a sua favorita."],
@@ -1770,8 +1806,15 @@ static func opt_text(o: Array) -> String:
 			if Gfx.reconstruction != 0:
 				return "Suspenso pelo TAA" if Gfx.reconstruction in [1, Gfx.SUPERSAMPLE] else "Suspenso pelo FSR 2"
 		"escala_3d":
-			if Gfx.reconstruction in [2, 3, Gfx.SUPERSAMPLE]:
+			if Gfx.reconstruction in Gfx.FIXED_SCALES:
 				return "Até %d%%" % roundi(100.0 * Gfx.max_scale())
+		"escala_min":
+			if Gfx.target <= 0:
+				return "Escala fixa"
+			return "%d%%" % roundi(100.0 * Gfx.min_scale(Gfx.max_scale()))
+		"fps":
+			if Gfx.reconstruction in [Gfx.FSR_NATIVE, Gfx.FSR_FAST]:
+				return "Escala fixa"
 		"reconstrucao":
 			if int(v) != 0 and RenderingServer.get_current_rendering_method() != "forward_plus":
 				return "Requer Forward+"
@@ -1799,6 +1842,7 @@ func _hud(h: Hud) -> void:
 		"titulo": TelasInicio.title(self, h)
 		"menu": TelasInicio.menu(self, h)
 		"rede", "espera": online.draw(self,h)
+		"comite": committee.draw(self,h)
 		"atlas": book.draw(self,h)
 		"atletas": editor.draw(h)
 		"pais", "pais_livre", "pais_partida", "pais_vida": TelasPais.desenha(self, h)
@@ -1949,7 +1993,7 @@ func _help_line(h: Hud, p: Vector2, s: String, w: float, sz := 22.0, draw := tru
 
 ## Créditos e licenças do que o jogo usa. O texto completo fica em CREDITOS.md.
 const CREDITS := [
-	["Podium", "Jogo independente feito no Godot Engine, de licença MIT. Marca fictícia: Jogos Mundiais 2028."],
+	["Podium", "Jogo independente feito no Godot Engine, de licença MIT. Jogos Mundiais 2028."],
 	["Corpos, cabelos e roupas de base", "MakeHuman e MPFB 2, ativos em CC0 1.0."],
 	["Movimentos", "CMU Graphics Lab Motion Capture Database, de uso livre, e Universal Animation Library, de Quaternius, em CC0 1.0."],
 	["Bandeiras", "flag-icons, de Panayiotis Lipiridis, licença MIT."],
@@ -1957,7 +2001,7 @@ const CREDITS := [
 	["Controles", "Mapas de botões do SDL_GameControllerDB, licença zlib."],
 	["Letras", "Archivo, de Omnibus-Type, em cortes próprios do jogo, licença SIL Open Font 1.1."],
 	["Marca, ícones, sons, texturas, placas, cavalos e arenas", "Gerados pelos programas do próprio jogo."],
-	["Sem vínculo oficial", "Atletas, nomes e marcas são inventados. O jogo não tem ligação com nenhuma entidade esportiva."],
+	["Sem vínculo oficial", "Os resultados pertencem à edição do jogo. O Podium não tem vínculo com federações ou entidades esportivas."],
 ]
 
 

@@ -47,6 +47,7 @@ static func entry(ev: Dictionary, p: Dictionary, i: int) -> Dictionary:
 		"prova_id":ev.id, "esporte":ev.esporte, "prova":ev.prova, "sexo":p.sexo,
 		"nome":prof.nome, "idade":prof.idade, "altura":prof.altura, "peso":prof.peso,
 		"mao":p.mao, "pe":p.get("pe",p.mao), "funcao":role(ev,i), "estilo":Atributos.estilo_nome(p),
+		"especialidade":Atributos.Specialty.describe(p), "destaque":Atributos.Specialty.best_result(f),
 		"cidade":prof.cidade, "clube":f.clube, "tecnica":prof.tecnica, "bio":prof.bio,
 		"forca":roundi(float(p.forca)*100.0), "atributos":attrs, "eventos":f.linha,
 		"marca":f.get("marca",""), "marca_ano":f.get("marca_ano",0), "recordes":records(ev,p.pais),

@@ -206,7 +206,7 @@ func _comeca(s: TeamSport, h: Mover, lado: int) -> void:
 	lugar = h.p.move_toward(canto, CORRE if s.pitch == "campo" else 6.5)
 	lugar.y = 0.0
 	if s.draw_anim:
-		h.a.emote_seq([["bracos", 2.4]])
+		h.a.emote_seq(Athlete.Presentation.goal(h.a.info, int(s.pts[lado]), true))
 		h.a.feel("euforia", 1.0, DURA)
 
 
@@ -232,7 +232,8 @@ func _companheiro(s: TeamSport, m: Mover, h: Mover) -> void:
 			m.go(m.p, 2.0)
 		return
 	if s.st_t < 0.05 and s.draw_anim and not m.busy():
-		m.a.emote_seq([[["punho", "bracos", "aplauso"][int(m.data["i"]) % 3], 1.6], ["bracos", 2.0]])
+		var score := int(s.pts[int(m.data["s"])])
+		m.a.emote_seq(Athlete.Presentation.goal(m.a.info, score, false, m.dist(h.p)))
 		m.a.feel("feliz", 0.85, DURA)
 	if t0 < 0.0:
 		if not m.busy():
@@ -258,7 +259,9 @@ func _companheiro(s: TeamSport, m: Mover, h: Mover) -> void:
 		r[2] = true
 		m.act(ABRACO)
 	elif perto and s.draw_anim and not m.a.reacting():
-		m.a.emote_seq([["pulinhos", 1.4], ["aplauso", 1.2]])
+		var near := float(r[1]) < 1.1
+		var happy := str(m.a.info.get("traco", "")) in ["showman", "brincalhao", "explosivo"]
+		m.a.emote_seq([["pulinhos" if happy else "punho", 1.42], ["aplauso" if near else "salute_team", 2.10]])
 
 
 ## Quem joga pode voltar ao jogo antes.

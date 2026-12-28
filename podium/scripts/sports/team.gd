@@ -12,6 +12,7 @@ const Restart := preload("res://scripts/sports/football_restart.gd")
 const FootballRead := preload("res://scripts/sports/football_read.gd")
 const FootballBlock := preload("res://scripts/sports/football_block.gd")
 const FootballTouch := preload("res://scripts/sports/football_touch.gd")
+const FootballLines := preload("res://scripts/sports/football_lines.gd")
 const BallStyle := preload("res://scripts/sports/ball_style.gd")
 const Booking := preload("res://scripts/sports/booking.gd")
 ## Campos e gols nas medidas oficiais: HL e HW são meio comprimento e meia largura, em metros (tools/quadras_test.gd confere).
@@ -2659,7 +2660,10 @@ func _pass(m: Mover, r: Mover, lob := false) -> void:
 		rcv = r
 		receive_at = to
 		# tabela: quem passa sai correndo para receber de volta
-		if not gk and rng.randf() < (0.5 if not tat.serve() or tat.modo != "arma" else 0.14):
+		if not gk and kind == "futebol" and pitch == "campo" and not tat.plans.is_empty():
+			if not lob and not throw_in and not through and fixo <= 0.0:
+				tat.plans[int(m.data.s)].lines.follow_pass(self, m, r, d)
+		elif not gk and rng.randf() < (0.5 if not tat.serve() or tat.modo != "arma" else 0.14):
 			m.data["run"] = 1.7 if not tat.serve() else 1.4
 		if m.data["s"] == 0:
 			ctl = r
@@ -3891,26 +3895,46 @@ func _feint(m: Mover) -> void:
 # ------------------------------------------------------------------ inteligência
 
 func _ai_shape(dt: float) -> void:
+	var coordinated := kind == "futebol" and pitch == "campo" and st == "jogo" and fixo <= 0.0 and tat.plans.size() == 2 and own != null
+	if coordinated:
+		for plan in tat.plans:
+			plan.lines.read(self, dt, plan.press)
+			if plan.lines.reset_marking:
+				pairs_t = 0.0
 	pairs_t -= dt
 	if pairs_t <= 0.0:
 		pairs_t = 0.4
-		_assign(0)
-		_assign(1)
+		for team in 2:
+			if not coordinated or tat.plans[team].lines.presser != null:
+				_assign(team, tat.plans[team].lines if coordinated else null)
 	var os := int(own.data["s"]) if own != null else (int(rcv.data["s"]) if rcv != null else (int(kick["s"]) if st == "parada" else -1))
+	# A defesa acompanha a bola em trânsito. Só o recebedor conhece
+	# o destino pedido. Quem intercepta usa a previsão de _predict.
 	var hold := own.p if own != null else bp
 	var aberto := kind in ["futebol", "hoquei"] and pitch == "campo"      # campo grande: apoio, cobertura e ritmo
 	var livre := aberto or pitch in ["futsal", "areia"]                    # quem não tem a bola procura espaço para receber
+	# As duas equipes leem as mesmas posições deste quadro. A linha
+	# legal considera o penúltimo defensor, mesmo se o goleiro saiu.
+	var limit := INF
+	if coordinated and own != null and Impedimento.vale(self):
+		limit = float(Impedimento.linha(self, os)[0])
 	for s in 2:
-		var pb := prog(s, hold)
-		var att := os == s
 		line[s] = 1.0
 		for m: Mover in M[s]:
 			if not m.data["gk"] and not m.data.has("fora"):
 				line[s] = minf(line[s], prog(s, m.p))
+	if limit != INF:
+		line[1 - os] = 0.5 - limit / (2.0 * HL)
+	for s in 2:
+		var pb := prog(s, hold)
+		var att := os == s
+		var unit: FootballLines = tat.plans[s].lines if coordinated else null
 		var press_m: Mover = null
-		if not att and own != null:
+		if not att and unit != null:
+			press_m = unit.presser
+		elif not att and own != null:
 			press_m = _nearest(s, own.p, ctl if s == 0 else null)
-		var cobre: Mover = _nearest(s, hold, press_m) if livre and press_m != null else null
+		var cobre: Mover = unit.cover if unit != null else (_nearest(s, hold, press_m) if livre and press_m != null else null)
 		if cobre == ctl and s == 0:
 			cobre = null
 		for m: Mover in M[s]:
@@ -3922,6 +3946,8 @@ func _ai_shape(dt: float) -> void:
 			var cuts_lane: bool = kind == "futebol" and rcv != null and rcv.data.s != s and chase_time[s] < 1.15 and chase_time[s] + 0.075 < chase_time[1 - s]
 			if (own == null and st == "jogo" and chase[s] == m and (rcv == null or cuts_lane)) or rcv == m:
 				var interception: Vector3 = chase_p[s] if chase[s] == m else bp
+				if unit != null:
+					m.slide = false
 				if kind == "futebol" and rcv == m:
 					interception = receive_at
 				m.go(interception, _vai_buscar(m) if rcv == m and tat.serve() else float(C["sprint"]) * _pace(s))
@@ -3931,6 +3957,7 @@ func _ai_shape(dt: float) -> void:
 			var q := b
 			var ph := float(m.data["ph"]) + t * 0.5
 			var top := float(C["run"])
+			var margin := 0.0
 			if att or os < 0:
 				if not D.is_empty():
 					# ataque armado em volta da área; em contra-ataque todos sobem
@@ -3954,13 +3981,16 @@ func _ai_shape(dt: float) -> void:
 					q += Vector2(sin(ph) * 0.06, cos(ph * 1.3) * 0.03)
 					if pitch == "campo" and kind == "futebol" and own != null:
 						q = _sobe_ataque(m, s, q, pb, dt)
-					if b.y > 0.45 and float(m.data["run"]) <= 0.0 and rng.randf() < dt * (0.22 if not tat.serve() else (0.035 if tat.modo == "arma" else 0.10)):
+					if tat.plans.is_empty() and b.y > 0.45 and float(m.data["run"]) <= 0.0 and rng.randf() < dt * (0.22 if not tat.serve() else (0.035 if tat.modo == "arma" else 0.10)):
 						m.data["run"] = 1.9
 					if float(m.data["run"]) > 0.0:
 						q.y += 0.16
 						top = float(C["sprint"])
 					# impedimento: ninguém passa da última linha antes da bola
-					if kind == "futebol" and pitch=="campo":
+					if unit != null and limit != INF:
+						margin = 0.28 + 0.55 * clampf(action_skill(m, "visao"), 0.0, 1.0)
+						q.y = minf(q.y, 1.0 - float(line[1 - s]) - margin / (2.0 * HL))
+					elif kind == "futebol" and pitch == "campo" and tat.plans.is_empty():
 						# quem lê bem o jogo fica um passo atrás; quem lê mal joga em cima dela
 						var folga := lerpf(0.002, -0.009, clampf(action_skill(m, "visao"), 0.0, 1.0))
 						q.y = minf(q.y, maxf(1.0 - float(line[1 - s]) + folga, pb + 0.01))
@@ -3979,8 +4009,11 @@ func _ai_shape(dt: float) -> void:
 			if att and ev["script"] == "team":
 				q.x *= 1.0 + 0.27 * side_plan(s)
 			var to := W(s, q)
+			if unit != null and att:
+				to = unit.attack(self, m, to, pb)
 			if livre and att and own != null and float(m.data["run"]) <= 0.0:
 				to = _desmarque(m, s, to, dt)
+			var manual_press := false
 			if not att and os >= 0:
 				if m == press_m:
 					var g := goal_of(1 - s)
@@ -3993,6 +4026,7 @@ func _ai_shape(dt: float) -> void:
 							cerca = -1.0           # defesa armada: ninguém sai atrás do portador longe da área
 					to = hold + gd * cerca if cerca > 0.0 else to
 					if kind=="futebol" and s==0 and not Ctl.bot_on and Ctl.held("m") and stam>0.10 and own!=null:
+						manual_press = true
 						var lane := Vector3.UP.cross(gd)*signf((m.p-hold).dot(Vector3.UP.cross(gd)))
 						to = hold + own.v*0.13 + lane*0.54 + gd*0.25
 						stam = maxf(0.0,stam-0.17*dt)
@@ -4014,12 +4048,15 @@ func _ai_shape(dt: float) -> void:
 						to = to.lerp(o.p + (g - o.p).normalized() * folga, near * float(C["defesa"]))
 						if livre:
 							to = _fecha_linha(m, o, to, hold)
-					if aberto and m == cobre:
+					if aberto and m == cobre and unit == null:
 						# cobertura: o segundo homem fecha o caminho do gol atrás de quem dá o bote
 						var g2 := goal_of(1 - s)
 						to = hold + (g2 - hold).normalized() * (5.2 if aberto else 3.4)
 						top = maxf(top, float(C["sprint"]) * 0.90) if tat.modo == "contra" else float(C["run"]) * 0.95
-			if att and kind == "futebol" and pitch == "campo" and float(m.data.get("rompe", 0.0)) > 0.0:
+				if unit != null and not manual_press:
+					to = unit.defend(self, m, to, hold, pb)
+			var breaking := att and kind == "futebol" and pitch == "campo" and float(m.data.get("rompe", 0.0)) > 0.0
+			if breaking:
 				to = _rompe(m, s, dt)
 				top = float(C["sprint"]) * 1.04
 			elif tat.serve():
@@ -4027,10 +4064,21 @@ func _ai_shape(dt: float) -> void:
 					top = _ritmo(m, to, hold, top, att)
 			elif m.dist(to) > 5.0:
 				top = maxf(top, float(C["sprint"]) * 0.92)
+			if unit != null and not manual_press:
+				to = unit.steer(m, to, dt)
+				top = unit.tempo(self, m, to, top, dt)
 			to = _keep_out(m, to)
 			to.x = clampf(to.x, -HW + 0.6, HW - 0.6)
 			to.z = clampf(to.z, -HL + 0.6, HL - 0.6)
-			m.go(to if self is Basket else _contorna(m, to, dt), top)
+			var destination := to if self is Basket else _contorna(m, to, dt)
+			if unit != null:
+				# Um desvio para evitar contato também respeita as linhas.
+				# A corrida cronometrada pode passar cedo e ser flagrada.
+				if att and not breaking and limit != INF:
+					destination.z = dz(s) * minf(destination.z * dz(s), limit - margin)
+				destination.x = clampf(destination.x, -HW + 0.6, HW - 0.6)
+				destination.z = clampf(destination.z, -HL + 0.6, HL - 0.6)
+			m.go(destination, top)
 			m.face = hold
 			if tat.serve() and not self is Basket:
 				# defensor perto da bola anda de lado e de costas, sem perder o lance de vista
@@ -4102,29 +4150,44 @@ func _fecha_linha(m: Mover, o: Mover, to: Vector3, hold: Vector3) -> Vector3:
 ## sai cedo demais fica impedido, e quem demora a passar também o deixa lá.
 func _pede_na_frente(s: int, dt: float) -> void:
 	_rompe_t -= dt
-	if _rompe_t > 0.0 or own == null or int(own.data["s"]) != s or fixo > 0.0 or own_t < 0.25:
+	if _rompe_t > 0.0 or own == null or int(own.data["s"]) != s or fixo > 0.0 or own_t < 0.25 or own.busy() or own.data.gk:
 		return
 	_rompe_t = 0.42
 	var pb := prog(s, own.p)
 	if pb < 0.34 or pb > 0.84 or _pressure(own) > 0.62:
 		return
-	var L := Impedimento.linha(self, s)
+	var passer := Vector3(sin(own.yaw), 0, cos(own.yaw))
+	if passer.z * dz(s) < -0.18:
+		return
+	var L := Impedimento.linha(self, s) if Impedimento.vale(self) else []
 	var melhor: Mover = null
-	var nota := 0.0
+	var nota := 1.01
+	var gap_x := 0.0
 	for m: Mover in M[s]:
-		if m == own or m == ctl or m.busy() or (m.data["base"] as Vector2).y < 0.55 or float(m.data.get("rompe", 0.0)) > 0.0 or float(m.data["stun"]) > 0.0:
+		if m == own or m == ctl or m.data.has("fora") or m.busy() or (m.data["base"] as Vector2).y < 0.55 or float(m.data["stun"]) > 0.0:
 			continue
-		var x := Impedimento.margem(self, m, L)
+		if float(m.data.get("rompe", 0.0)) > 0.15:
+			return # preserva a segunda opção curta enquanto um ataca a última linha
+		var x := Impedimento.margem(self, m, L) if not L.is_empty() else -3.0
 		var d := own.dist(m.p)
-		if x > 0.1 or x < -9.0 or d < 8.0 or d > 34.0:
+		if x > 0.0 or x < -10.0 or d < 8.0 or d > 34.0 or m.v.z * dz(s) < -2.0:
 			continue
-		var n := 1.0 - absf(d - 18.0) / 26.0 + action_skill(m, "visao") * 0.4 + rng.randf() * 0.7 + minf(_lane(own, m.p + Vector3(0, 0, dz(s) * 8.0)), 2.5) * 0.25
+		var gap := _brecha(m, s)
+		var destination := Vector3(lerpf(m.p.x, gap, 0.42), 0, m.p.z + dz(s) * 6.5)
+		var lane := _lane(own, destination)
+		var facing := passer.dot(own.p.direction_to(destination))
+		if lane < 0.95 or facing < 0.15 or x + maxf(0.0, m.v.z * dz(s)) * 0.18 > 0.20:
+			continue
+		var n := 0.45 - absf(d - 18.0) / 43.0 + action_skill(m, "visao") * 0.40
+		n += smoothstep(0.95, 3.3, lane) * 0.42 + facing * 0.33 + float(m.data.get("gas", 1.0)) * 0.17
 		if n > nota:
 			nota = n
 			melhor = m
-	if melhor != null and rng.randf() < 0.50:
-		melhor.data["rompe"] = rng.randf_range(1.0, 1.55)
-		melhor.data["rompe_x"] = _brecha(melhor, s)
+			gap_x = gap
+	if melhor != null:
+		melhor.data["rompe"] = lerpf(0.96, 1.52, clampf(nota - 0.83, 0.0, 1.0))
+		melhor.data["rompe_x"] = gap_x
+		melhor.data["run"] = float(melhor.data.rompe)
 		_stat("rupturas", s)
 
 
@@ -4151,8 +4214,10 @@ func _brecha(m: Mover, s: int) -> float:
 func _rompe(m: Mover, s: int, dt: float) -> Vector3:
 	var falta := float(m.data["rompe"]) - dt
 	m.data["rompe"] = falta
-	if Impedimento.margem(self, m) > 2.6 and rcv != m:
-		m.data["rompe"] = 0.0          # passou da linha e a bola não veio: volta
+	if own != null and rcv != m and Impedimento.vale(self) and Impedimento.margem(self, m) > 1.65:
+		m.data["rompe"] = 0.0
+		m.data["run"] = 0.0
+		return Vector3(m.p.x, 0, dz(s) * (float(Impedimento.linha(self, s)[0]) - 0.95))
 	m.data["run"] = maxf(float(m.data["run"]), 0.35)
 	return Vector3(lerpf(m.p.x, float(m.data["rompe_x"]), 0.5), 0, m.p.z + dz(s) * 9.0)
 
@@ -4163,8 +4228,8 @@ func _sobe_ataque(m: Mover, s: int, q: Vector2, pb: float, dt: float) -> Vector2
 	var b: Vector2 = m.data["base"]
 	var vira := 1.0 if s == 0 else -1.0
 	var bx := own.p.x / HW * vira              # lado da bola visto por quem ataca
-	if b.y < 0.35 and absf(b.x) > 0.6 and signf(b.x) == signf(bx) and pb > 0.48 and pb < 0.86 and absf(bx) > 0.22 and absf(bx) < 0.80:
-		if float(m.data["run"]) <= 0.0 and rng.randf() < dt * 0.16:
+	if b.y < 0.35 and absf(b.x) > 0.6 and signf(b.x) == signf(bx) and pb > 0.48 and pb < 0.86 and absf(bx) > 0.22:
+		if tat.plans.is_empty() and float(m.data["run"]) <= 0.0 and rng.randf() < dt * 0.16:
 			m.data["run"] = 3.2
 		if float(m.data["run"]) > 0.0:
 			return Vector2(signf(b.x) * 0.88, clampf(pb + 0.02, 0.0, 0.93))
@@ -4211,12 +4276,12 @@ func _desmarque(m: Mover, s: int, base: Vector3, dt: float) -> Vector3:
 			continue           # impedido não serve
 		var livre := 7.0 * e
 		for o: Mover in M[1 - s]:
-			if not o.data["gk"]:
+			if not o.data["gk"] and (kind != "futebol" or pitch != "campo" or not o.data.has("fora")):
 				livre = minf(livre, o.dist(c))
 		var n := livre / e * 0.16 + minf(_lane(own, c), 3.2) * 0.34 + (prog(s, c) - prog(s, base)) * 2.4 - d.length() / e * 0.045
 		n -= 0.25 * smoothstep(1.5 * e, 5.0 * e, (d - antes).length())        # não muda de ideia por pouco
 		for o: Mover in M[s]:
-			if o != m and o != own and not o.data["gk"] and o.dist(c) < 7.0 * e:
+			if o != m and o != own and not o.data["gk"] and o.dist(c) < 7.0 * e and (kind != "futebol" or pitch != "campo" or not o.data.has("fora")):
 				n -= 0.5 * (1.0 - o.dist(c) / (7.0 * e))
 		if n > nota:
 			nota = n
@@ -4284,17 +4349,20 @@ func _keep_out(m: Mover, to: Vector3) -> Vector3:
 
 
 ## Divide a marcação: cada atacante perigoso fica com um defensor só, sem dois no mesmo.
-func _assign(s: int) -> void:
+func _assign(s: int, unit: FootballLines = null) -> void:
 	var os := 1 - s
 	var atk: Array = []
 	for o: Mover in M[os]:
-		if not o.data["gk"] and o != own and not o.data.has("fora"):
+		if not o.data["gk"] and o != own and not o.data.has("fora") and (unit == null or o != rcv):
 			atk.append([prog(os, o.p) - absf(o.p.x) / HW * 0.12, o])
 	atk.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	var press_m := _nearest(s, own.p) if own != null and own.data["s"] == os else null
+	var press_m := unit.presser if unit != null else (_nearest(s, own.p) if own != null and own.data["s"] == os else null)
 	var free: Array = []
 	for m: Mover in M[s]:
 		pairs.erase(m)
+		if unit != null and (m == press_m or m == unit.cover or m == ctl or float(m.data.stun) > 0.0):
+			pairs[m] = null
+			continue
 		if not m.data["gk"] and m != press_m and not m.data.has("fora"):
 			free.append(m)
 	for q: Array in atk:
@@ -4303,6 +4371,12 @@ func _assign(s: int) -> void:
 		var bd := 1e9
 		for m: Mover in free:
 			var d := m.dist(o.p)
+			if unit != null:
+				# Dá prioridade a quem intercepta o caminho para a meta
+				# sem atravessar a linha inteira de marcação.
+				var target := o.p + o.v * 0.28 + o.p.direction_to(goal_of(os)) * 1.6
+				var zone := absf((m.data.base as Vector2).x * HW * -dz(s) - target.x)
+				d = m.dist(target) + 0.17 * zone
 			if d < bd:
 				bd = d
 				b = m
@@ -4607,6 +4681,8 @@ func _press(_dt: float) -> void:
 	for m: Mover in M[1 - int(own.data["s"])]:
 		if own == null or own.data["s"] == m.data["s"]:
 			return
+		if kind == "futebol" and pitch == "campo" and (m.data.has("fora") or m.busy()):
+			continue
 		if m == ctl or m.data["gk"] or float(m.data["cool"]) > 0.0 or float(m.data["stun"]) > 0.0:
 			continue
 		if kind=="futebol" and pitch=="campo" and not m.busy() and m.v.length()>3.3 and m.dist(bp)<2.25 and m.dist(bp)>1.30:

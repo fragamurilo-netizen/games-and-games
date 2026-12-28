@@ -553,6 +553,32 @@ func _call_me() -> void:
 	note("chamado %d kg" % int(decl[me]))
 
 
+## O tornozelo de referência não tem a mesma altura em todos os corpos.
+## Na sustentação, a abertura dos pés também consome parte do alcance da
+## perna. Reservar o fim da extensão para a suavização do joelho pela IK.
+## A impulsão e o pé traseiro na tesoura continuam livres para sair do piso.
+static func _support(a: Athlete, r: Dictionary, k: float) -> void:
+	var hip: Vector3 = r.hip
+	for side in 2:
+		var key := "fl" if side == 0 else "fr"
+		var leg := Athlete.Bn.COXA_E if side == 0 else Athlete.Bn.COXA_D
+		var target: Vector3 = r[key]
+		var planted := 1.0 - smoothstep(0.0,0.045,absf(target.y/k - 0.085))
+		if planted <= 0.0:
+			continue
+		var femur: Vector3 = a.gp[leg]
+		var knee: Vector3 = a.gp[leg+1]
+		var foot: Vector3 = a.gp[leg+2]
+		target.y = lerpf(target.y,foot.y,planted)
+		r[key] = target
+		var reach := (femur.distance_to(knee) + knee.distance_to(foot)) * 0.987
+		var joint := femur - (a.gp[0] as Vector3)
+		var offset := hip + joint - target
+		var vertical := sqrt(maxf(0.0,reach*reach-offset.x*offset.x-offset.z*offset.z))
+		hip.y = lerpf(hip.y,minf(hip.y,target.y - joint.y + vertical),planted)
+	r.hip = hip
+
+
 ## Pose de levantamento num atleta, com a barra dele nas mãos.
 func _pose(i: int, r0: Dictionary) -> void:
 	var a := ath[i]
@@ -565,6 +591,7 @@ func _pose(i: int, r0: Dictionary) -> void:
 	for n: String in ["hip", "fl", "fr"]:
 		r[n] = (r[n] as Vector3) * k
 	r["hip"] = (r["hip"] as Vector3) + Vector3(ln * 0.05, 0, 0)
+	_support(a,r,k)
 	r["spine"] = (r["spine"] as Vector3) + Vector3(0, 0, -ln * 8.0)
 	var tilt := ln * 0.10
 	r["hl"] = c + Vector3(w, tilt * w, 0)
@@ -610,6 +637,20 @@ func _go(list: Array) -> void:
 
 
 func _seq_pose() -> Dictionary:
+	# Duas chaves iguais são uma sustentação da barra. A cúbica geral
+	# herdava a velocidade da subida durante toda a pausa (até 7,8 s).
+	# Isole também a entrada e a saída da pausa para o quadril e as
+	# solas desacelerarem no mesmo instante que a barra.
+	var i := 0
+	while i+1 < seq.size() and seq_t >= float(seq[i+1][0]):
+		i += 1
+	if i+1 == seq.size() or seq[i][1] == seq[i+1][1]:
+		return seq[i][1]
+	var starts_held: bool = i > 0 and seq[i-1][1] == seq[i][1]
+	var ends_held: bool = i+2 < seq.size() and seq[i+1][1] == seq[i+2][1]
+	if starts_held or ends_held:
+		var u := inverse_lerp(float(seq[i][0]),float(seq[i+1][0]),seq_t)
+		return Moves.mix(seq[i][1],seq[i+1][1],u)
 	return Athlete.sample_keys(seq, seq_t)
 
 

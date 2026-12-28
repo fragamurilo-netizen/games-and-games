@@ -91,24 +91,37 @@ static func passo(q: Array, tipo: String, r: float, freio: float, pula: float, a
 			w.y = lado
 			q[2] = w
 		return
-	var o := Bola.passo(tipo, p, v, w, Vector3.ZERO, dt)
-	p = o[0]
-	v = o[1]
-	w = o[2]
-	if p.y < r:
-		# volta ao instante do toque para a altura do quique não mudar com o tamanho do passo
-		var volta := clampf((r - p.y) / maxf(-v.y, 0.1), 0.0, dt)
+	var o := Bola.passo(tipo,p,v,w,Vector3.ZERO,dt)
+	if o[0].y < r and o[1].y < 0.0:
+		# Integra até a raiz da parábola, usa velocidade e rotação de
+		# impacto e aplica o tempo restante ao movimento já rebatido.
+		var gravity := maxf(0.01,(v.y-float(o[1].y))/maxf(dt,0.000001))
+		var touch := clampf((v.y+sqrt(v.y*v.y+2.0*gravity*maxf(0.0,p.y-r)))/gravity,0.0,dt)
+		var hit := Bola.passo(tipo,p,v,w,Vector3.ZERO,touch)
+		var left := dt-touch
+		p = hit[0]
 		p.y = r
+		v = hit[1]
+		w = hit[2]
 		if v.y < -0.55:
-			var b := Bola.quica(tipo, v, w, Vector3.UP, {"e": pula, "mu": 0.55 * atrito, "cede": 0.0})
+			var b := Bola.quica(tipo,v,w,Vector3.UP,{"e":pula,"mu":0.55*atrito,"cede":0.0})
 			v = b[0]
 			w = b[1]
-			p.y = r + maxf(0.0, v.y * volta - 4.9 * volta * volta)
-			if v.y < 0.45:
-				v.y = 0.0
-				p.y = r
-		else:
+		if v.y < 0.45:
 			v.y = 0.0
+			p += v * left
+		elif left > 0.0:
+			o = Bola.passo(tipo,p,v,w,Vector3.ZERO,left)
+			p = o[0]
+			v = o[1]
+			w = o[2]
+			if p.y < r:
+				p.y = r
+				v.y = 0.0
+	else:
+		p = o[0]
+		v = o[1]
+		w = o[2]
 	q[0] = p
 	q[1] = v
 	if tem:

@@ -1,4 +1,4 @@
-PODIUM - versão 2.4.0 para Windows
+PODIUM - versão 2.5.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
@@ -9,7 +9,21 @@ PODIUM - versão 2.4.0 para Windows
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
 
-O que experimentar na 2.4
+Novidades da 2.5
+- Em Comitê, escolha a prova, o titular e a sessão de treino. Cada dia tem
+  seis horas de preparação. Confira o desgaste antes de confirmar a convocação.
+  Em Ir ao programa, dispute as provas com as escolhas do Comitê.
+- No futebol, alterne a formação na escalação e selecione um titular e um
+  reserva para comparar posição, vigor, pé de preferência e atributos.
+- No Almanaque, vá a Pose e use esquerda ou direita. Retrato aproxima o rosto.
+  Modalidade mostra a postura do esporte. A edição usa posição neutra.
+- Veja o ponto forte na ficha Perfil. O destaque vem das participações e marcas
+  do histórico. Alterar os atributos pode mudar a especialidade.
+- Em Editar elenco e uniforme, experimente os novos cabelos e barbas.
+- No replay, use a legenda de comandos na base da tela para alternar a câmera,
+  pausar, avançar quadro a quadro e voltar ao lance.
+
+Outros recursos
 - No Almanaque, entre em Editar elenco e uniforme. Escolha o país, a modalidade
   e o atleta antes de abrir a ficha. Salvar aplica a edição à prova livre padrão.
   A escolha do conjunto vale para a seleção nesse esporte. O duelo online usa o elenco original.

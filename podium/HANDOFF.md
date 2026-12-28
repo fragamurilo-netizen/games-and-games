@@ -1,6 +1,14 @@
 # Podium: passagem de trabalho
 
-Atualizado em 28/12/2026. Versão **2.4.0**, com **166 provas de 53 esportes**.
+Atualizado em 28/12/2026. Versão **2.5.0**, com **166 provas de 53 esportes**.
+
+### Podium 2.5
+
+Consulte [elencos, uniformes e replay](docs/podium-2.5.md), [poses e comemorações](docs/poses-2.5.md), [corpos e cabelos](docs/corpos-2.5.md) e [luz e campo](docs/render-2.5.md). O Almanaque exibe o atleta da edição e permite escolher a pose. A especialidade deriva dos atributos atuais. A partida ao vivo continua independente da reprodução.
+
+Consulte [escalação e linhas do futebol](docs/setores-2.5.md), [superfícies](docs/superficies-2.5.md) e [referências por modalidade](docs/referencias-2.5.md). O Comitê guarda as escolhas na campanha dos Jogos. A preparação acompanha a prova e preserva os dados do Almanaque e dos duelos.
+
+Os testes da 2.5 estão no primeiro grupo de `tools/ci.sh`. Use menu_shot --telas=atlas:fut_m:0:pose:1:5,atlas:100m_f:0:pose:2 para verificar o olhar e os braços cruzados.
 
 ### Podium 2.4
 

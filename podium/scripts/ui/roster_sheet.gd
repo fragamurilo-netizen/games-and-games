@@ -110,7 +110,7 @@ func tick(g: Node, book: RefCounted, dt: float) -> void:
 			g.sel = 8
 			return
 		active = false
-		g.sel = 5
+		g.sel = 6
 		return
 	angle = wrapf(angle + dt * 2.25 * (int(Ctl.held("r"))-int(Ctl.held("l"))),-PI,PI)
 	var was: int = g.sel
@@ -149,7 +149,7 @@ func tick(g: Node, book: RefCounted, dt: float) -> void:
 		book.get_team()
 		book.index = mini(idx,book.team.size()-1)
 		book.select_athlete()
-		g.sel = 5
+		g.sel = 6
 		return
 	if confirm:
 		step = 1

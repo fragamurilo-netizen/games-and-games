@@ -67,7 +67,8 @@ static func program(g: Node, h: Hud) -> void:
 	Ui.button(h, Rect2(M - 20, y, lw * 0.5, 52), "Encerrar o dia", g.sel == es.size(), str(es.size()))
 	Ui.button(h, Rect2(M - 8 + lw * 0.5, y, lw * 0.5 + 8, 52), "Quadro de medalhas", g.sel == es.size() + 1, str(es.size() + 1))
 	_medal_box(g, h, h.W - M - 380, 62, 380, int((h.H - 260) / 40.0))
-	Ui.foot(h, "{ok} escolhe     {back} volta")
+	h.clickables.append([Rect2(M+270,h.H-84,335,72),"comite"])
+	Ui.foot(h, "{ok} escolhe     {back} volta     {guide} Comitê")
 	var say: String = "%s, %s" % [es[g.sel]["prova"], SEX[es[g.sel]["sexo"]]] if g.sel < es.size() else ["Encerrar o dia", "Quadro de medalhas"][g.sel - es.size()]
 	if say != g._said:
 		g._said = say

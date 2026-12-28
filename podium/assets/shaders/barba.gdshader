@@ -136,6 +136,7 @@ void fragment() {
 	// quatro fios na lâmina, cada um com o seu lugar, comprimento e curva
 	float px = fwidth(fio.x);
 	float y = fio.y * fino.z;
+	float end_width = clamp(0.5 * fwidth(y), 0.003, 0.23);
 	float fila = min(floor(y), fino.z - 1.0);
 	y -= fila;
 	float perto = 9.0;
@@ -148,12 +149,13 @@ void fragment() {
 		float ate = mix(0.54, 1.0, h1(k + 3.1));
 		// A largura mínima era de quase um pixel por fio. Num rosto menor
 		// isso fechava o tufo todo, inclusive na barba de poucos dias.
-		float g = max(fino.x * mix(0.98, 0.26, y / ate), min(px * 0.39, 0.12)) * 0.5;
-		float e = (abs(fio.x - c) - g) / g + (y > ate ? 9.0 : 0.0);
-		if (y <= ate) {
-			float larg = max(px, 1e-5);
-			vazio *= 1.0 - clamp((min(fio.x + 0.5 * larg, c + g) - max(fio.x - 0.5 * larg, c - g)) / larg, 0.0, 1.0);
-		}
+		float g = max(1e-5, max(fino.x * mix(0.98, 0.26, min(1.0, y / ate)), min(px * 0.39, 0.12)) * 0.5);
+		// Cobertura do pixel nas duas direções. A ponta termina
+		// gradualmente mesmo quando o tufo gira de perfil.
+		float cover = 1.0 - smoothstep(ate - end_width, ate + end_width, y);
+		float e = (abs(fio.x - c) - g) / g + 9.0 * (1.0 - cover);
+		float larg = max(px, 1e-5);
+		vazio *= 1.0 - cover * clamp((min(fio.x + 0.5 * larg, c + g) - max(fio.x - 0.5 * larg, c - g)) / larg, 0.0, 1.0);
 		if (e < perto) {
 			perto = e;
 			qual = float(i);

@@ -7,7 +7,7 @@ static var dry := false            # testes não gravam o progresso
 static var d := {"opcoes": {"dif": 1, "quality": 2, "fps": 3, "ajuste": 0, "placa": "", "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0, "vibra": 0.8, "stick": 1.0, "dead": 0.18, "curva": 1, "invert": false, "icons": 0,
 	"dur": 1, "percurso": 0, "edicao": 0, "disputa": 0, "rival_livre": "ARG", "cam": 0, "tremor": 1.0, "ritmo": 1.0, "ajuda": 1, "aux_pos": 0, "aux_dir": 0, "aux_exec": 0, "aux_tempo": 0, "aux_eq": 0, "janela": 0, "texto": 1.0, "cores": 0, "contraste": false, "alterna": false, "voz": false, "legenda": false, "corre": false,
 	"reconstrucao": 0, "perfil_cor": 0, "clima": 0, "gramado": 0, "estavel": false, "fov_pov": 1, "bola_visivel": false, "dicas": 1, "quadro": 0, "placas": 0.92, "calmo": false,
-	"escala_3d": 0, "msaa": 0, "anisotropia": 0, "detalhe_3d": 0, "janela_px": 0,
+	"escala_3d": 0, "escala_min": 0, "nitidez_fsr": 0, "msaa": 0, "anisotropia": 0, "detalhe_3d": 0, "janela_px": 0,
 	"sombra": 0, "luz": 0, "reflexo": 0, "ar": 0, "sinc": 0, "limite": 6, "imped": true, "vantagem": true, "cartoes": 1, "hora": 0, "piso_tenis": 0, "publico": 1, "alvo_passe": true, "radar": true, "tv_dist": 1, "tv_alt": 1,
 	"replay": 0, "rastro": false, "cortes": true, "festa": 0, "arena": true, "locutor": 0.8,
 	"borrao": 1, "sede_3d": 0, "ritmo_unico": false, "trilha": 0}, "elencos": {}, "colecoes": {}, "controles": {}, "recordes": {}, "marcas": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}, "vida": {}, "uniformes": {}, "escala": {}}

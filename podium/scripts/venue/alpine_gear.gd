@@ -163,10 +163,20 @@ func _binding(b: Build, accent: Color) -> void:
 	b.color(accent).tube([Vector3(-0.062,0.035,0.133),Vector3(-0.055,0.101,0.125),Vector3(0.055,0.101,0.125),Vector3(0.062,0.035,0.133)],0.012,8)
 
 
+## A troca de borda começa nos tornozelos. A inclinação do corpo
+## acompanha a força lateral já filtrada pelo movimento do atleta.
+static func ski_roll(u: Rider, side: float) -> float:
+	var turn := 0.24 * u.edge + 0.16 * u.lean
+	var load := clampf(side * turn * 2.5,-1.0,1.0)
+	var grip := 1.0 - 0.61 * smoothstep(0.05,0.70,u.slip)
+	var platform := clampf(u.pressure,0.65,1.30)
+	return turn * grip * (1.0 + 0.14 * load * platform) * (1.0 - 0.38 * u.brake)
+
+
 func stance(r: Dictionary, u: Rider) -> void:
-	var roll := u.lean * (0.34 if board else 0.25)
 	for j in ski.size():
 		var side := 0.0 if board else (1.0 if j == 0 else -1.0)
+		var roll := u.lean * 0.34 if board else ski_roll(u,side)
 		var angle := Basis(Vector3.UP,-side*u.brake*0.14)
 		var origin := Vector3(side*(0.165+0.049*u.brake)*k,absf(sin(roll))*(0.127 if board else 0.045), side*u.lean*0.06)
 		ski[j].transform = Transform3D(angle * Basis(Vector3.BACK,roll),origin)
@@ -175,8 +185,12 @@ func stance(r: Dictionary, u: Rider) -> void:
 		var xf := ski[0 if board else j].transform * boot[j]
 		r[f] = xf.origin + xf.basis.y * ((body.gp[Athlete.Bn.PE_E] as Vector3).y + 0.018)
 		r[f+"f"] = xf.basis.z
-		r[f+"p"] = xf.basis.z + Vector3(0.12 if j==0 else -0.12, 0, 0.23)
-		r[f+"n"] = xf.basis.y
+		var knee := 0.12 if j == 0 else -0.12
+		if not board:
+			knee += xf.basis.y.x * 0.88
+		r[f+"p"] = xf.basis.z + Vector3(knee, 0, 0.23)
+		# A orientação solicitada pela IK é a da sola, em direção à fixação.
+		r[f+"n"] = -xf.basis.y
 
 
 func update(u: Rider, dt: float) -> void:
@@ -195,18 +209,22 @@ func update(u: Rider, dt: float) -> void:
 	if u.speed < 1.0:
 		return
 	spray_time -= dt
-	var load := maxf(u.grip_ratio,maxf(u.brake,u.slip))
+	var load := clampf(maxf(u.grip_ratio,maxf(u.brake,u.slip)) * u.pressure + 0.35 * u.powder,0.0,1.0)
 	if spray_time <= 0 and load > 0.42:
 		spray_time = 0.23 - 0.1 * load
 		var dir := -signf(u.lean)
+		spray.amount_ratio = clampf(0.20 + 0.45 * load + 0.35 * u.powder, 0.0, 1.0)
 		Fx.at(spray,body.global_position+Vector3(dir*0.14,0.065,0.12),Vector3(dir*1.7,1.35,0.73).normalized())
 	if u.s - last_s >= 0.35:
 		var contact := u.course.point(u.s, u.lane+u.x, 0.016)
-		if last_s >= 0.0 and u.s - last_s < 1.4:
+		# Na descida a 20 Hz o esqui pode cruzar mais de 1,4 m entre
+		# amostras. Aceitar o passo físico sem ligar reposições distantes.
+		if last_s >= 0.0 and u.s - last_s < maxf(1.4, u.speed * dt * 1.2 + 0.40):
 			var forward := (contact-prior).normalized()
 			var right := forward.cross(Vector3.UP).normalized()
 			var basis := Basis(right,right.cross(forward),-forward)
-			var size := Vector3(1,1,contact.distance_to(prior)+0.012)
+			var size := Vector3(1.0 + 0.19 * load,1,contact.distance_to(prior)+0.012)
+			tracks.set_instance_color(track%TRACK_COUNT,Color(0.68,0.78,0.89,0.24 + 0.35 * load + 0.12 * u.powder).srgb_to_linear())
 			tracks.set_instance_transform(track%TRACK_COUNT,Transform3D(basis.scaled_local(size),contact.lerp(prior,0.5)))
 			track += 1
 			tracks.visible_instance_count = mini(track,TRACK_COUNT)
@@ -217,8 +235,9 @@ func update(u: Rider, dt: float) -> void:
 func _tracks(w: Node3D) -> void:
 	tracks = MultiMesh.new()
 	tracks.transform_format = MultiMesh.TRANSFORM_3D
+	tracks.use_colors = true
 	var mark := Build.new()
-	mark.color("#acc3d9",0.46)
+	mark.color(Color.WHITE,1.0)
 	if board:
 		mark.box(Vector3.ZERO,Vector3(0.104,0.003,1),Basis.IDENTITY,0)
 	else:
@@ -231,7 +250,7 @@ func _tracks(w: Node3D) -> void:
 	node.multimesh = tracks
 	var snow := StandardMaterial3D.new()
 	snow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	snow.albedo_color = Color(0.68,0.78,0.89,0.44)
+	snow.vertex_color_use_as_albedo = true
 	snow.roughness = 0.74
 	node.material_override = snow
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -74,17 +74,36 @@ func cansa(m: Mover, dt: float) -> void:
 
 
 ## Pedido da tela de escalação: a e b são posições em lista(0), a < b. Devolve o motivo quando não dá.
-func pede(a: int, b: int) -> String:
+## A tela e o pedido de troca consultam as mesmas restrições. Os
+## índices da escalação são os da vaga, mesmo depois de inverter lados.
+func status(side: int, slot: int) -> String:
+	for m: Mover in s.M[side]:
+		if int(m.data.i) == slot and m.data.has("fora"):
+			return "Expulsão"
+	for q: Dictionary in fila:
+		if int(q.s) == side and int(q.i) == slot:
+			return "Na próxima parada"
+	return ""
+
+
+func reason(a: int, b: int, roster: Array) -> String:
 	var n: int = s.M[0].size()
+	if a < 0 or b >= roster.size() or b <= a:
+		return "Selecione dois atletas diferentes"
 	if a >= n:
 		return "Os dois estão no banco"
+	for slot: int in [a, b]:
+		if slot < n:
+			var state := status(0, slot)
+			if state == "Expulsão":
+				return "A vaga de quem foi expulso fica vazia"
+			if state != "":
+				return "Já há uma troca pendente nesta vaga"
 	if b < n:
 		if s.has_gk and a == 0:
 			return "O goleiro só troca com o goleiro reserva"
-		_posicao(a, b)
 		return ""
-	var l := lista(0)
-	var entra: Dictionary = l[b]
+	var entra: Dictionary = roster[b]
 	if entra.get("saiu", false) and limitado():
 		return "%s já saiu desta partida" % entra["sobrenome"]
 	if s.has_gk and (a == 0) != (str(entra.get("funcao", "")) == "goleiro"):
@@ -93,7 +112,18 @@ func pede(a: int, b: int) -> String:
 		return "As %d substituições já foram usadas" % LIMITE
 	if _de(entra) != null:
 		return "Essa troca já está pedida"
-	_poe_na_fila(0, a, entra)
+	return ""
+
+
+func pede(a: int, b: int) -> String:
+	var roster := lista(0)
+	var error := reason(a, b, roster)
+	if error != "":
+		return error
+	if b < s.M[0].size():
+		_posicao(a, b)
+	else:
+		_poe_na_fila(0, a, roster[b])
 	return ""
 
 
@@ -127,6 +157,7 @@ func _posicao(a: int, b: int) -> void:
 		var t: Variant = x.data[k]
 		x.data[k] = y.data[k]
 		y.data[k] = t
+	_refresh_shape(0)
 
 
 func forma(lado: int, f: String) -> void:
@@ -138,6 +169,13 @@ func forma(lado: int, f: String) -> void:
 	if not p.has("escala"):
 		p["escala"] = {"o": []}
 	p["escala"]["f"] = f
+	_refresh_shape(lado)
+
+
+func _refresh_shape(side: int) -> void:
+	if limitado() and not s.tat.plans.is_empty():
+		s.tat.plans[side].lines.reset()
+		s.pairs_t = 0.0
 
 
 ## Bola parada: hora de a mesa autorizar a troca.
@@ -176,6 +214,11 @@ func _faz(q: Dictionary) -> void:
 	for x: Mover in s.M[lado]:
 		if int(x.data["i"]) == int(q["i"]):
 			m = x
+	if m != null and m.data.has("fora"):
+		Cast.wait(q["job"])
+		if lado == 0:
+			s.hud.pop("Troca cancelada após expulsão", Hud.CORAL)
+		return
 	if m == null or s.kick.get("m") == m or m.busy():
 		fila.append(q)               # cobra a falta primeiro, sai depois
 		return
@@ -201,6 +244,11 @@ func _faz(q: Dictionary) -> void:
 	m.data.erase("amarelo")
 	m.data.erase("infractions")
 	m.data["gas"] = float(q["p"].get("gas", 1.0))
+	if limitado():
+		for key: String in ["bote", "bote_t", "rompe", "rompe_x", "des", "desvio", "infiltra", "solta"]:
+			m.data.erase(key)
+		m.data.run = 0.0
+		_refresh_shape(lado)
 	m.a.grip = velho.grip
 	if bool(m.data["gk"]) and s.C["modo"] == "pe":
 		Gear.keeper_gloves(novo)
@@ -223,7 +271,7 @@ func _banco_rival() -> void:
 	var n: int = s.M[1].size()
 	var pior: Mover
 	for m: Mover in s.M[1]:
-		if not m.data["gk"] and (pior == null or float(m.data.get("gas", 1.0)) < float(pior.data.get("gas", 1.0))):
+		if not m.data["gk"] and status(1, int(m.data.i)).is_empty() and (pior == null or float(m.data.get("gas", 1.0)) < float(pior.data.get("gas", 1.0))):
 			pior = m
 	if pior == null:
 		return

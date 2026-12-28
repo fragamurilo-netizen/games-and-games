@@ -33,6 +33,9 @@ var _tmp := Pose.new()
 var inertia := Inertia.new()       # troca de movimento sem emenda
 var flinch := Flinch.new()         # reação a pancadas
 var manner := Manner.new()         # jeito próprio e cansaço no corpo
+const Presentation := preload("res://scripts/anim/presentation.gd")
+var _portrait_pose := false
+var _presentation: Presentation
 var rag: Ragdoll = null            # corpo caindo com física
 var _rag_v := Vector3.ZERO
 var _fall_q: Array[Quaternion] = []
@@ -338,9 +341,26 @@ func showcase() -> void:
 	emote_stop()
 	emo = ""
 	emo_w = 0.0
+	face.mood = "sereno"
+	face.mood_k = 0.3
 	play("parado", {"blend": 0.0})
 	_showing = true
 	advance(0.0)
+
+
+## Retrato montado no mesmo esqueleto da disputa. A mudança de pose
+## mantém a fase respiratória, sem começar de novo a captura de espera.
+func present(index: int, event: Dictionary) -> void:
+	if not _portrait_pose or _showing:
+		play("parado", {"blend": 0.22})
+		_portrait_pose = true
+	emote(Presentation.photo(index, info, event))
+	face.mood = "feliz" if index in [4, 5] else ("sereno" if index in [1, 2, 6] else "concentrado")
+	face.mood_k = 0.44 if index in [4, 5] else 0.58
+	expr = {"sorriso": 0.36, "boca": 0.10} if index in [4, 5] else {}
+	if index in [1, 2, 4, 5]:
+		expr["abertura"] = 0.21
+		expr["testa"] = 0.075
 
 
 ## Toca um movimento capturado. o: {speed, blend, from, to, loop, mirror, root}
@@ -350,6 +370,7 @@ func play(c: String, o: Dictionary = {}) -> void:
 		return
 	_rise = {}
 	_showing = false
+	_portrait_pose = false
 	if c == "comemorar_pulo":
 		face.feel("euforia", 1.0, 3.5)
 	if c == "queda" and is_inside_tree() and not o.has("filmada"):
@@ -386,14 +407,26 @@ func locomote(c: String, spd: float) -> void:
 	speed = spd
 
 
+## Uma pequena faixa de transição conserva o pé de apoio. Sem
+## histerese, oscilar em torno de 2,2 ou 5 m/s reiniciava a mistura.
+static func gait(v: float, previous: String) -> String:
+	if v < (0.20 if previous in ["andar","corrida_leve","corrida"] else 0.29):
+		return "parado"
+	if v < (2.02 if previous in ["corrida_leve","corrida"] else 2.32):
+		return "andar"
+	if v < (4.74 if previous == "corrida" else 5.14):
+		return "corrida_leve"
+	return "corrida"
+
+
 ## Escolhe andar, trote ou corrida pela velocidade (m/s) e acerta a passada para o pé não patinar.
 func run_at(v: float) -> void:
-	if v < 0.25:
+	var c := gait(v,clip if mode == 0 else "")
+	if c == "parado":
 		if clip != "parado" or mode != 0:
 			play("parado", {"blend": 0.25})
 		speed = 1.0
 		return
-	var c := "andar" if v < 2.2 else ("corrida_leve" if v < 5.0 else "corrida")
 	var per := Clips.stride(c) * hip_h
 	var ratio := v / per * Clips.length(c)
 	if c == "andar":
@@ -1186,7 +1219,7 @@ func _stand(arms: float) -> void:
 	var wsg := 1.0 if wl else -1.0
 	var solto := Vector2(0.0 if wl else 1.0, 1.0 if wl else 0.0)     # quanto cada perna está livre (esquerda, direita)
 	var alto := Vector2.ZERO
-	if cp > 0.0 and not _showing:
+	if cp > 0.0 and not _showing and not _portrait_pose:
 		var dura := 7.5 + float((sem / 3) % 9) * 1.1
 		var vez := floorf(clip_t / dura)
 		if int(vez) % 2 == 1:
@@ -1205,7 +1238,7 @@ func _stand(arms: float) -> void:
 	var settle := cp * (0.74 + 0.26 * sin(phase))
 	var tilt := wsg * settle
 	pose.hip.x += tilt * 0.052 * u / hip_h
-	if _showing:
+	if _showing or _portrait_pose:
 		# Conserva só a oscilação da captura. A cabeça fica de frente
 		# inclusive quando o editor mostra o atleta de perfil.
 		for b: int in [0, 1, 2, 3, 4, 5, 9]:
@@ -1214,7 +1247,7 @@ func _stand(arms: float) -> void:
 	pose.q[1] = pose.q[1] * _eul(Vector3(0, -wsg * 2.0 * cp, 3.5 * tilt))
 	pose.q[2] = pose.q[2] * _eul(Vector3(0, -wsg * 3.0 * cp, 2.5 * tilt))
 	pose.q[4] = pose.q[4] * _eul(Vector3(0, wsg * cp, -1.8 * tilt))
-	if arms > 0.0 and not _showing:
+	if arms > 0.0 and not _showing and not _portrait_pose:
 		# o movimento de espera gravado vem cabisbaixo e de ombros caídos: atleta espera de peito aberto e queixo alto
 		pose.q[Bn.PEITO] = pose.q[Bn.PEITO] * Quaternion(Vector3.RIGHT, deg_to_rad(-4.0 * arms))
 		pose.q[Bn.PESCOCO] = pose.q[Bn.PESCOCO] * Quaternion(Vector3.RIGHT, deg_to_rad(-7.0 * arms))
@@ -1225,7 +1258,7 @@ func _stand(arms: float) -> void:
 	var goal: Array = []
 	var gira_pe := Vector2.ZERO
 	var drop := INF
-	var calcanhar := 0.012 + 0.020 * float(sem % 5 - 2) if sem % 5 > 2 and cp > 0.0 and not _showing else 0.0
+	var calcanhar := 0.012 + 0.020 * float(sem % 5 - 2) if sem % 5 > 2 and cp > 0.0 and not _showing and not _portrait_pose else 0.0
 	for s in 2:
 		var left := s == 0
 		var a: int = Bn.COXA_E if left else Bn.COXA_D
@@ -1364,6 +1397,12 @@ func fidget(featured := false) -> void:
 		var e: Array = (base[(from + j) % base.size()] as Array).duplicate()
 		e[1] = float(e[1]) * (rg.randf_range(0.96, 1.04) if featured else rg.randf_range(0.8, 1.25))
 		seq.append(e)
+	if not held[0] and not held[1] and not Hud.calm and not str(info.get("modalidade", "")).is_empty():
+		var style := Presentation.sport(info, Roster.event(str(info.get("prova_id", ""))))
+		var key := int(info.get("visual", info.get("semente", 0)))
+		if featured:
+			seq[0][1] = minf(float(seq[0][1]), 1.20)
+		seq.insert(1 if featured else posmod(key, 3), [style, 2.38 + 0.12 * posmod(key, 4)])
 	expr = {"sorriso": 0.5} if str(info.get("traco", "")) in ["showman", "brincalhao"] else {}
 	face.mood = {"calmo": "sereno", "explosivo": "garra", "showman": "feliz", "timido": "ansioso", "focado": "concentrado",
 		"brincalhao": "feliz", "frio": "concentrado", "emotivo": "ansioso"}.get(str(info.get("traco", "calmo")), "sereno")
@@ -1390,6 +1429,10 @@ func celebrate(place: int, n: int, effort := 0.4) -> void:
 	var seq: Array = []
 	if place == 1:
 		seq = _vitoria(tr, rg)
+		if not held[0] and not held[1] and not Hud.calm:
+			var moment := Presentation.victory(info, effort)
+			var index := 1 if seq[0][0] == "placar" or tr in ["emotivo", "timido"] else 0
+			seq.insert(index, moment)
 		var joy := float({"frio": 0.27, "timido": 0.55, "focado": 0.68, "calmo": 0.78}.get(tr, 1.0))
 		face.mood_k = 0.7 * joy
 		expr = {"sorriso": joy, "boca": 0.45 * joy * joy, "testa": 0.5 * joy}
@@ -1489,12 +1532,12 @@ func _emo_step(dt: float) -> void:
 				_emo_left = float(e[1])
 				emo_k = float(e[2]) if e.size() > 2 else 1.0
 	if emo != _emo_next:
-		emo_w = move_toward(emo_w, 0.0, dt * 4.5)
+		emo_w = move_toward(emo_w, 0.0, dt * (2.45 if Presentation.STANCE.has(emo) else 4.5))
 		if emo_w <= 0.0:
 			emo = _emo_next
 			emo_t = 0.0
 	elif emo != "":
-		emo_w = move_toward(emo_w, 1.0, dt * 3.0)
+		emo_w = move_toward(emo_w, 1.0, dt * (2.5 if Presentation.STANCE.has(emo) else 3.0))
 	emo_t += dt
 	_emo_lift = 0.0
 	if emo_w <= 0.0 or emo_w >= 1.0:
@@ -1866,6 +1909,24 @@ func _emote() -> void:
 			lado = 0.038 * u * eu * smoothstep(0.0, 0.8, t)
 			cai = 4.0 * eu
 			dobra = 2.0 * eu
+	var custom := Presentation.STANCE.has(nm)
+	if custom:
+		if _presentation == null:
+			_presentation = Presentation.new()
+		t = 1.65 if _portrait_pose and Hud.calm else t * manner.gesture_rate
+		var action := _presentation
+		action.sample(nm, t, bom, eu, arc)
+		pitch = action.pitch
+		chest = action.chest
+		neck = action.neck
+		yaw = action.gaze
+		crouch = action.drop * u
+		back = action.back * u
+		lado = action.load_x * u
+		gira = action.yaw
+		cai = action.roll
+		torce = action.twist
+		dobra = action.lean
 	if lado != 0.0:
 		crouch += absf(lado) * 0.22      # a perna que fica precisa de joelho para alcançar o chão
 	var ps := w * minf(k, 1.0) * (1.0 if standing else 0.45)
@@ -1876,7 +1937,9 @@ func _emote() -> void:
 			continue
 		var same := (s == 0) == (dom == 1)
 		var rise := 0.0
-		if nm in ["bracos", "ceu"] or (same and nm == "dedo"):
+		if custom:
+			rise = _presentation.shoulders.x if same else _presentation.shoulders.y
+		elif nm in ["bracos", "ceu"] or (same and nm == "dedo"):
 			rise = 14.0
 		elif nm in ["rosto", "boca", "biceps", "coracao"]:
 			rise = 6.0
@@ -2175,6 +2238,9 @@ func _emote() -> void:
 					g = {"pos": target, "polo": B * Vector3(sg, -0.75, -0.15),
 						"dedos": B * Vector3(-sg, 0.22, -0.1), "palma": B * Vector3(0, -0.15, -1)}
 					fist = 1.0
+		if custom:
+			g = _presentation.hand(nm, t, sg, good, sh, mid, B, ln, u, float(body.get("L", {}).get("chest", 0.15 * u)) / u)
+			fist = _presentation.grip
 		if g.is_empty():
 			continue
 		# A reação não exige contato preciso. Resolva o gesto inteiro antes de
@@ -2196,6 +2262,11 @@ func _forma(s: int, nm: String, good: bool, t: float) -> void:
 	var n := ""
 	var k := 1.0
 	match nm:
+		"streamline", "salute", "welcome", "salute_team", "bow":
+			n = "lamina"
+		"receive", "chalk", "grapple":
+			n = "concha"
+			k = 0.68
 		"explica":
 			if good:
 				var l: Array = [["pinca", "", "um", "", "ok", ""], ["", "um", "tres", "", "pinca", ""], ["concha", "", "pinca", "", "um", ""]][int(info.get("visual", info.get("semente", 0))) % 3]
@@ -3288,6 +3359,9 @@ func _track_head(chest: Quaternion, delta: Vector3) -> void:
 	if flinch.on:
 		weight *= smoothstep(0.04, 0.37, _push_t)
 	var pitch := clampf(-asin(clampf(d.y, -1.0, 1.0)), -0.73, 0.84)
+	# No retrato o queixo desce um pouco e os olhos encontram a lente.
+	if _portrait_pose and portrait_look != null:
+		pitch += 0.069
 	var yaw := clampf(atan2(d.x, d.z), -1.13, 1.13) * (1.0 - smoothstep(0.91, 1.0, absf(d.y)))
 	var goal := Vector2(yaw, pitch).limit_length(1.18)
 	if _look_l <= 0.0:

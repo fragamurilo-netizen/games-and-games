@@ -104,7 +104,7 @@ void fragment() {
 	// pixel, integra sua cor com a relva abaixo em vez de acender o
 	// pixel inteiro. A inclinação e a resposta à chuva seguem a cobertura.
 	float coverage = min(1.0, cell * mix(0.32, 0.085, tt) / max(px, 0.00001));
-	vec3 grass = turf_col(p, st, wear, 0.0, resolved_detail(px, 14.0)) * turf_lean(p, st, CAMERA_POSITION_WORLD.xz);
+	vec3 grass = turf_col(p, st, wear, 0.0, resolved_detail(px, 14.0), px) * turf_lean(p, st, CAMERA_POSITION_WORLD.xz);
 	vec3 c = grass * (0.50 + 0.85 * tt) * (0.80 + 0.40 * tone);
 	// cor por lâmina: umas mais amareladas, outras azuladas; a ponta clareia; uma ou outra seca
 	c *= mix(vec3(1.10, 1.04, 0.80), vec3(0.88, 1.0, 1.06), fract(tone * 7.31));

@@ -473,7 +473,26 @@ static func look_at(c: Dictionary, t: float) -> Array:
 			hi = m
 	if t >= float(f[hi]["t"]):
 		lo = hi
-	return [f[lo]["at"], f[lo]["eye"], f[lo]["z"], lo]
+	var a: Dictionary = f[lo]
+	var b: Dictionary = f[hi]
+	var u := fraction(a,b,t) if a.get("cut") == b.get("cut") else 0.0
+	return [(a.at as Vector3).lerp(b.at,u),(a.eye as Vector3).lerp(b.eye,u),lerpf(a.z,b.z,u),lo]
+
+
+static func fraction(a: Dictionary, b: Dictionary, t: float) -> float:
+	return clampf((t-float(a.t))/maxf(0.0001,float(b.t)-float(a.t)),0.0,1.0)
+
+
+## Aponta a lente no mesmo instante fracionário usado por _put. Uma
+## reposição não gera um movimento inventado de uma área até a outra.
+static func ball_at(c: Dictionary, index: int, t: float) -> Vector3:
+	var frames: Array = c.f
+	var a: Dictionary = frames[index]
+	var b: Dictionary = frames[mini(index+1,frames.size()-1)]
+	var start: Vector3 = a.ball
+	if not b.has("ball") or start.distance_to(b.ball) > maxf(2.0,115.0*(float(b.t)-float(a.t))):
+		return start
+	return start.lerp(b.ball,fraction(a,b,t))
 
 
 ## No replay, V recupera o ângulo que foi ao ar. Não interpolar por dentro
@@ -483,7 +502,7 @@ static func original(c: Dictionary, t: float, camera: TvCam) -> void:
 	var i: int = look_at(c, t)[3]
 	var a: Dictionary = frames[i]
 	var b: Dictionary = frames[mini(i + 1, frames.size()-1)]
-	var u := clampf((t - float(a["t"])) / maxf(0.0001, b["t"] - a["t"]), 0, 1)
+	var u := fraction(a,b,t)
 	if a.get("cut") != b.get("cut"):
 		u = floorf(u)
 	camera.global_transform = (a["live"] as Transform3D).interpolate_with(b["live"], u)
@@ -492,11 +511,11 @@ static func original(c: Dictionary, t: float, camera: TvCam) -> void:
 
 
 ## Quadril de um esqueleto no instante t, no mundo (sem mexer na cena). Vazio se não estava em cena.
-func hip(c: Dictionary, sk: Skeleton3D, t: float) -> Variant:
+func hip(c: Dictionary, sk: Skeleton3D, t: float, index := -1) -> Variant:
 	var i := _sks.find(sk)
 	if i < 0:
 		return null
-	var k: int = look_at(c, t)[3]
+	var k: int = index if index >= 0 else look_at(c,t)[3]
 	var f: Dictionary = c["f"][k]
 	if i >= (f["p"] as Array).size() or f["p"][i] == null:
 		return null
@@ -509,4 +528,14 @@ func hip(c: Dictionary, sk: Skeleton3D, t: float) -> Variant:
 		if j < (f["x"] as Array).size() and f["x"][j] != null:
 			x = f["x"][j]
 	var up := (a.get_parent() as Node3D).global_transform if a.get_parent() is Node3D else Transform3D.IDENTITY
-	return up * x * sk.transform * (f["p"][i][0] as Vector3)
+	var root_pos: Vector3 = f.p[i][0]
+	if k+1 < c.f.size():
+		var b: Dictionary = c.f[k+1]
+		var u := fraction(f,b,t)
+		if j >= 0 and j < f.x.size() and f.x[j] != null and j < b.x.size() and b.x[j] != null:
+			var y: Transform3D = b.x[j]
+			if x.origin.distance_to(y.origin) <= maxf(2.0,28.0*maxf(rate,float(b.t)-float(f.t))) and f.v[j] == b.v[j]:
+				x = _mix(x,y,u)
+		if i < b.p.size() and b.p[i] != null and b.p[i].size() == f.p[i].size():
+			root_pos = root_pos.lerp(b.p[i][0],u)
+	return up * x * sk.transform * root_pos

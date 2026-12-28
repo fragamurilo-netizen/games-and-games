@@ -58,7 +58,7 @@ static func longe(lista: Array[Color], outras: Array) -> Color:
 ## Camisa, segunda cor e terceira cor. O reserva inverte as duas primeiras; `evita`, na ficha, é a camisa do outro time.
 static func cores(p: Dictionary, away := false) -> Array[Color]:
 	var cod: String = p["pais"]
-	if Collection.choice(p) == 1:
+	if Collection.choice(p) in [1,4,7]:
 		away = not away
 	var a := Person.col(cod, 1 if away else 0)
 	var b := Person.col(cod, 0 if away else 1)
@@ -404,6 +404,8 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 	else:
 		k["nome_prop"] = Vector2.ZERO
 	Molde.acaba(k, u, kind)
+	# O desenho do editor e os trajes regulamentados preservam o molde próprio.
+	k["panel_cut"] = int(u.get("painel",0)) if int(k.get("design",0)) in [Cut.SPRINT,Cut.FOOTBALL,Cut.VOLLEYBALL,Cut.BASKETBALL,Cut.HOCKEY,Cut.RACKET,Cut.RUGBY,Cut.CYCLING,Cut.ROWING,Cut.BASEBALL,Cut.CRICKET] else 0
 	# atleta que troca de roupa não herda o desenho da anterior
 	k.merge({"estampa_aj": Vector4(1, 0, 1, 0), "sub": 0, "sub_forca": 1.0, "recorte": 1.0, "lateral_cheia": 0.0, "punho": 0, "gola": 0, "meia_des": -1, "num_estilo": 0, "num_escala": 1.0,
 		"letra_bloco": false, "nome_arco": 0.85, "glyphs": AthleteBody.glyphs()})

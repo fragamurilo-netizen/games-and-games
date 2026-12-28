@@ -35,6 +35,7 @@ var _nv: MultiMesh
 var _n: Array = []                   # nuvens: [lugar, velocidade, idade, duração, tamanho, opacidade]
 var _t := {}                         # atleta: estado do contato
 var _chuva := 0.0
+var _wet: Array[float] = []
 
 
 static func piso_de(ev: Dictionary) -> String:
@@ -199,11 +200,18 @@ func solta(onde: Vector3, v: Vector3, k: float) -> void:
 		var raio := Vector3.FORWARD.rotated(Vector3.UP, _r.randf() * TAU)
 		_p.append(onde + raio * _r.randf_range(0.03, 0.26) + Vector3.UP * 0.02)
 		_v.append(raio * _r.randf_range(0.3, 1.9) * (0.5 + k) + leva * _r.randf_range(0.10, 0.42) + Vector3.UP * _r.randf_range(0.6, 1.4 + 2.2 * k))
-		_s.append(float(d[2]) * _r.randf_range(0.5, 1.5))
+		# No piso molhado, parte dos grãos dá lugar a respingos.
+		# A drenagem é maior na areia. O lote e o limite são os mesmos.
+		var wet := _chuva * (0.42 if piso in ["areia","terra"] else 1.0)
+		var drop := 1.0 if wet > 0.03 and _r.randf() < wet*0.76 else 0.0
+		var color := Color("#baccdb") if drop > 0.0 else Color(str(d[0][i % d[0].size()])).darkened(0.18*wet)
+		_mm.set_instance_color(_p.size()-1,color.srgb_to_linear())
+		_wet.append(drop)
+		_s.append(float(d[2]) * _r.randf_range(0.5, 1.5)*(0.54 if drop > 0.0 else 1.0))
 		_g.append(_r.randf() * TAU)
 	# no molhado não há poeira
 	if _nv != null and _n.size() < NUVENS and k > (0.34 if piso in ["grama", "sintetico"] else 0.09) and _chuva < 0.3:
-		for i in (1 + int(k > 0.4)):
+		for i in mini(NUVENS-_n.size(),1 + int(k > 0.4)):
 			_n.append([onde + Vector3(_r.randf_range(-0.15, 0.15), 0.10, _r.randf_range(-0.15, 0.15)), leva * 0.16 + Vector3(0, 0.22, 0), 0.0,
 				_r.randf_range(0.7, 1.2), 0.42 + 0.75 * k, float(d[4]) * clampf(0.35 + k, 0.0, 1.0)])
 
@@ -214,14 +222,21 @@ func _voa(dt: float) -> void:
 	for i in range(_p.size() - 1, -1, -1):
 		var v := _v[i]
 		_p[i] += v * dt + Vector3.DOWN * (4.905 * dt * dt)
-		_v[i] = (v + Vector3.DOWN * (9.81 * dt)) * exp(-dt * 1.6)
+		var drag := (1.12 if _wet[i] > 0.0 else (1.93 if piso=="grama" else 1.45))
+		_v[i] = (v + Vector3.DOWN * (9.81 * dt)) * exp(-dt * drag)
 		_g[i] += dt * 9.0
 		if _p[i].y <= 0.004 and _v[i].y < 0.0:
-			for l: Array in [_p, _v, _s, _g]:
+			for l: Array in [_p, _v, _s, _g, _wet]:
 				l[i] = l.back()
 				l.pop_back()
 	for i in _p.size():
 		var b := Basis(Vector3(0.36, 0.8, 0.48), _g[i]) * Basis(Vector3.RIGHT, _g[i] * 0.7)
+		if _wet[i] > 0.0:
+			var flight := _v[i]
+			var axis := Vector3.UP.cross(flight)
+			if axis.length_squared() > 0.000001:
+				b = Basis(axis.normalized(),Vector3.UP.angle_to(flight))
+			b = b * Basis.from_scale(Vector3(0.84,1.0+minf(1.8,flight.length()*0.42),0.84))
 		_mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * _s[i]), _p[i]))
 	_mm.visible_instance_count = _p.size()
 	if _nv == null:

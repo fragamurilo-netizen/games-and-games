@@ -46,6 +46,7 @@ const int CUT_CRICKET = 27;
 const int CUT_OFFICIAL = 28;
 const int CUT_STAFF = 29;
 uniform int design = 0;
+uniform int panel_cut = 0;
 #include "kit_supplier.gdshaderinc"
 uniform bool tucked = false;
 uniform bool undershirt = false;
@@ -1090,6 +1091,48 @@ void fragment() {
 	// A trama aberta é uma alteração de cor e relevo das zonas
 	// ventiladas, preservando a cobertura opaca do uniforme.
 	float weave_px = length(fwidth(warp));
+	// Encaixe do ombro, pala e faixa do calção. Na regata o recorte
+	// desce da cava, na camisa encontra a manga. Nenhum desenho
+	// atravessa os números, o escudo ou a borda da peça.
+	float jacquard = 0.0;
+	float sewn = 0.0;
+	if (panel_cut > 0 && !skirt && !winter && !tie && !canvas && px_m < 0.011) {
+		float ax = abs(x);
+		float arm_cut = top_sleeve < 0.0 ? 0.018 : 0.0;
+		float t = c1.z;
+		float line = ax - 0.13 + 0.05 * smoothstep(0.55,0.99,t) - arm_cut;
+		float mask = smoothstep(0.35,0.58,t);
+		float grain_pos = y;
+		if (bottom) {
+			line = abs(c0.y) - 0.042 + 0.016 * sin(c1.y * 9.0);
+			mask = smoothstep(0.10,0.148,ax);
+			grain_pos = c1.y * limbs_m;
+		} else if (c0.z > 0.5) {
+			line = (c1.x - top_sleeve + 0.045) * arm_m;
+			grain_pos = m.x;
+			mask = 1.0;
+		} else if (panel_cut == 2) {
+			line = y - (0.76 * torso_m + (0.122 - ax) * 0.46);
+		} else if (panel_cut == 3) {
+			line = ax - 0.15 + 0.036 * sin(t * 5.4);
+			mask = 1.0;
+		} else if (panel_cut == 4) {
+			line = y - 0.82 * torso_m;
+		}
+		float px_line = max(0.00025,px_m);
+		mask *= smoothstep(0.002,0.011,d) * (1.0-max(patch,print_mask)) * (1.0-smoothstep(0.004,0.011,px_line));
+		float rail = abs(line+0.002);
+		float seam = stitch(rail-0.0032,0.00076,px_line);
+		float point = 0.78+0.22*cos(1210.0*grain_pos)*(1.0-smoothstep(0.00074,0.002,px_line));
+		sewn = mask * seam * point;
+		float inset = mask * smoothstep(-px_line,px_line,line);
+		float chevron = grain_pos + 0.46 * abs(mod(line,0.031)-0.0155);
+		jacquard = inset * cos(246.0*chevron) * (1.0-smoothstep(0.001,0.006,px_line));
+		float edge = mask * stitch(line+0.008,panel_cut == 4 ? 0.0035 : 0.0016,px_line);
+		c = mix(c,trim_col,edge*(panel_cut == 4 ? 0.82 : 0.53));
+		c *= 1.0-0.105*inset+0.091*jacquard+0.21*sewn;
+		ridge += 0.00036*sewn+0.00016*jacquard+0.00031*edge;
+	}
 	float porous = ventilation(warp,weave_px,bottom,d,stretch,1.0-max(patch,print_mask));
 	ridge -= 0.00048*porous;
 	c *= 1.0-0.37*porous;
@@ -1196,7 +1239,7 @@ void fragment() {
 	// na película d'água e na tinta aplicada sobre a trama.
 	float nap = (1.0 - max(print_mask, patch)) * (1.0 - film) * (1.0 - coating);
 	float finish = mix(0.91, 0.53, coating) + nap * (0.14 * (hea - 0.5) + (canvas ? 0.034 : 0.0)) + 0.070 * buraco - 0.19 * fiber + 0.051 * yarn;
-	finish += 0.048*porous;
+	finish += 0.048*porous - 0.046*jacquard - 0.074*sewn;
 	finish = mix(finish, 0.56 - 0.13 * film, print_mask);
 	finish = mix(finish, 0.72 - 0.16 * film, patch);
 	finish = mix(finish, 0.31 + 0.25 * absorption, film * (0.72 - 0.38 * absorption));

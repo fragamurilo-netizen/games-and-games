@@ -76,7 +76,8 @@ const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005],
 	["chevron", 0.009], ["balbo", 0.010], ["ancora", 0.007], ["caixa", 0.006], ["italiana", 0.014]]
 ## Também usadas no acabamento da geração, que tem sorteio independente.
 const BEARD_LENGTHS := {"lapis":0.003, "ferradura":0.007, "mosca":0.009, "van_dyke":0.015,
-	"maxilar":0.005, "costeleta_larga":0.012, "pontuda":0.026, "lenhador":0.022}
+	"maxilar":0.005, "costeleta_larga":0.012, "pontuda":0.026, "lenhador":0.022,
+	"degrade_curto":0.006, "barba_circular":0.009, "verdi":0.023, "bigode_fino":0.004, "queixo_marcado":0.014}
 const EYES := {
 	"eu": ["#4a2c18", "#3a2414", "#5e4a2a", "#3e5670", "#34506e", "#4a6249", "#55656f", "#65532f"],
 	"la": ["#3a2414", "#4a2c18", "#2e1c10", "#5e4a2a", "#47562f"], "me": ["#3a2414", "#4a2c18", "#5e4a2a", "#4c5a3e"],
@@ -196,7 +197,10 @@ static func _portrait(seed_id: int) -> Dictionary:
 	p["degrade"] = r.randf_range(0.0, 1.0)
 	for feature: String in ["tempora", "masseter", "ponta", "columela", "cupido", "cantos", "covinha", "iris", "limbo",
 			"sorriso", "assimetria", "expressao", "sobrolho", "piscar", "fixacao", "risada",
-			"eixo_nariz", "eixo_maxilar", "desnivel_maca", "lateral_face", "reflexo_fios"]:
+			"eixo_nariz", "eixo_maxilar", "desnivel_maca", "lateral_face", "reflexo_fios",
+			"curva_nasal", "arco_labial", "angulo_queixo", "sulco_orbital", "oleosidade",
+			"arco_frontal", "largura_maxilar", "projecao_malar", "raiz_nasal", "projecao_labios",
+			"subtom", "poros", "rubor", "transpiracao"]:
 		p[feature] = snappedf(clampf(r.randfn(0.0, 0.52), -1.0, 1.0), 0.001)
 	# em repouso a boca de quase todo mundo é reta ou sobe um pouco nos cantos; caída, lê como cara fechada
 	p["cantos"] = snappedf(clampf(float(p["cantos"]) * 0.6 + 0.42, -0.2, 1.0), 0.001)
@@ -399,6 +403,15 @@ const CUT_VARIANTS := {
 	"curto2":"ivy", "afro":"afro_lateral", "crespo_alto":"topo_plano", "curto3":"frances", "topete":"quiff",
 	"cacheado":"cachos_laterais", "chanel":"chanel_a", "ondulado":"shag", "longo":"camadas", "coque":"coque_leque"
 }
+const SALON := {
+	"degrade":"taper_baixo", "curto1":"taper_baixo", "curto2":"risca_curva", "topete":"risca_curva",
+	"curto3":"franja_partida", "cortina":"franja_partida", "crespo_curto":"afro_taper",
+	"crespo_fade":"afro_taper", "afro":"afro_taper", "cacheado":"cachos_moicano", "burst":"cachos_moicano",
+	"chanel":"bob_curto", "chanel2":"bob_curto", "bob_ondas":"bob_curto", "longo":"ondas_longas",
+	"surf":"ondas_longas", "coque":"coque_no", "coque2":"coque_no",
+	"rabo":"rabo_longo", "rabo_alto":"rabo_gomos", "tranca":"tranca_longa", "tranca2":"trancas_boxe",
+	"trancas_duplas":"trancas_boxe", "nago_longo":"trancas_boxe"
+}
 
 
 ## Acabamentos que qualquer pessoa pode ter. A base vem de Looks.
@@ -416,6 +429,9 @@ static func _finish_look(spec: Dictionary, sem: int) -> void:
 		var beard := str(variants[style.randi_range(0, variants.size()-1)])
 		spec["barba_tipo"] = beard
 		spec["barba_comp"] = float(BEARD_LENGTHS[beard]) * style.randf_range(0.87, 1.13)
+	# O acabamento alternativo respeita a curvatura e as cores já sorteadas.
+	if spec.cabelo == cut and SALON.has(cut) and style.randf() < 0.28:
+		spec.cabelo = SALON[cut]
 
 
 # o traço de cada atleta: rótulo (m, f), o que faz antes da prova e como comemora (Athlete.fidget e celebrate)

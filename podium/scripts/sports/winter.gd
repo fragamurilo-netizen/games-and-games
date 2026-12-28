@@ -245,12 +245,18 @@ func _pose(i: int) -> void:
 	var k := a.hip_h/0.95
 	var low := u.tuck
 	var edge := u.lean
+	if not course.board:
+		# Na inversão da curva o quadril passa sobre os esquis antes de
+		# voltar a inclinar. Sem apoio, o tronco fica mais perto do eixo.
+		var engaged := smoothstep(0.0,0.30,u.edge*edge)
+		edge *= lerpf(0.55,1.0,engaged) * (1.0 - 0.26*smoothstep(0.05,0.73,u.slip))
 	var unstable := smoothstep(0.05,0.73,u.slip)
 	var recover := smoothstep(1.15,2.44,u.since_finish()) if u.done >= 0 else 0.0
 	var prepare := smoothstep(0.1,2.45,2.55-ready_time) if state == "prontos" else 0.0
 	var effort := 0.78*low + 0.24*absf(edge) + 0.35*u.brake + 0.62*prepare
 	var sway := sin((t+u.style)*4.0) * 0.009
 	var flex := 0.81 - 0.167*effort - 0.155*unstable + 0.07*recover + sway
+	flex -= (u.pressure - 1.0) * 0.105 * (1.0 - recover)
 	var hip := Vector3(-0.235*edge,flex,-0.106 - 0.114*effort)
 	var reach := 0.37 + 0.22*absf(edge) + 0.16*unstable - 0.13*low
 	var hand := 1.04 - 0.12*effort + 0.13*prepare

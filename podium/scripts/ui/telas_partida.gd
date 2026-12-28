@@ -9,6 +9,7 @@ const DURA := ["Curta", "Normal", "Longa", "Regulamentar"]
 const DIF := ["Fácil", "Normal", "Difícil"]
 const RITMO := [0.5, 0.75, 1.0]
 const JOGO := preload("res://scripts/core/game.gd")
+const LineupPanel := preload("res://scripts/ui/lineup_panel.gd")
 
 var ev := {}
 var elencos := [[], []]            # as duas seleções inteiras, titulares e banco
@@ -58,7 +59,7 @@ func livre(g: Node) -> bool:
 
 
 func abre(g: Node, e: Dictionary, m := "livre") -> void:
-	ev = e
+	ev = Roster.Committee.scheduled(g.games(),e) if m == "jogos" else e
 	modo = m
 	pagina = 0
 	jogo = null
@@ -76,7 +77,7 @@ func _prepara(g: Node) -> void:
 	_nota.clear()
 	for s in 2:
 		var cod := meu(g) if s == 0 else rival(g)
-		var p := Roster.person(ev, cod, int(g.games().sd) if modo == "jogos" else Escalacao.MUNDO)
+		var p := Roster.entrant(ev, cod, int(g.games().sd) if modo == "jogos" else Escalacao.MUNDO)
 		p["eu"] = s == 0
 		if s == 0:
 			PlayerLooks.apply_to(p)
@@ -313,6 +314,7 @@ func _joga(g: Node) -> void:
 
 func abre_escala(g: Node, s: int) -> void:
 	lado = s
+	_aviso = ""
 	pega = -1
 	_rolagem = 0
 	if jogo == null:
@@ -322,6 +324,7 @@ func abre_escala(g: Node, s: int) -> void:
 ## Abre na pausa, com os times que estão em campo.
 func abre_no_jogo(g: Node, s: TeamSport) -> void:
 	jogo = s
+	_aviso = ""
 	ev = s.ev
 	_chave = ""
 	_nota.clear()
@@ -346,6 +349,7 @@ func passo_escala(g: Node) -> bool:
 	if g._back():
 		if pega >= 0:
 			pega = -1
+			_aviso = ""
 			Sfx.play("ui_move")
 			return false
 		if jogo == null:
@@ -355,6 +359,7 @@ func passo_escala(g: Node) -> bool:
 		return true
 	if Ctl.hit("y") or (g._clicked and g._hover == "lado"):
 		lado = 1 - lado
+		_aviso = ""
 		pega = -1
 		g.sel = 0
 		Sfx.play("ui_move")
@@ -362,6 +367,7 @@ func passo_escala(g: Node) -> bool:
 		return false                 # o time do rival é só para estudar
 	elif d != 0 and Escalacao.formas(ev).size() > 1:
 		_muda_forma(d)
+		_aviso = ""
 		if jogo != null:
 			jogo.muda_forma(forma[0])
 		Sfx.play("ui_move")
@@ -375,19 +381,45 @@ func passo_escala(g: Node) -> bool:
 		pega = -1
 		Sfx.play("ui_ok")
 		Hud.speak("Melhor time escalado")
+	elif jogo != null and jogo.trocas.limitado() and (Ctl.hit("x") or (g._clicked and g._hover == "bench")):
+		_compare_bench(g, n)
 	elif g._ok():
 		if pega < 0:
+			_aviso = ""
 			pega = g.sel
 			Sfx.play("ui_move")
 		elif pega == g.sel:
 			pega = -1
+			_aviso = ""
 		else:
 			_troca(g, pega, g.sel, n)
 			pega = -1
 	return false
 
 
-func _troca(_g: Node, a: int, b: int, n: int) -> void:
+## A opção anunciada e o próximo toque no botão apontam para a mesma pessoa.
+static func _next_choice(choices: Array, selected: int) -> Dictionary:
+	var current := choices.find_custom(func(c: Dictionary) -> bool: return c.index == selected)
+	return choices[(current + 1) % choices.size()]
+
+
+func _compare_bench(g: Node, starters: int) -> void:
+	var slot: int = pega if pega >= 0 and pega < starters else g.sel
+	if slot >= starters:
+		_aviso = "Marque primeiro quem está em campo"
+		return
+	var choices := LineupPanel.bench(jogo, forma[0], elencos[0], slot)
+	if choices.is_empty():
+		var state := jogo.trocas.status(0, slot)
+		_aviso = state if state != "" else ("Sem substituições restantes" if jogo.subs_livres() == 0 else "Sem reservas disponíveis para a vaga")
+		return
+	pega = slot
+	g.sel = _next_choice(choices, g.sel).index
+	_aviso = "Compare as opções e confirme a troca quando quiser"
+	Sfx.play("ui_move")
+
+
+func _troca(g: Node, a: int, b: int, n: int) -> void:
 	if jogo != null:
 		var erro := jogo.pede_troca(mini(a, b), maxi(a, b))
 		if erro != "":
@@ -396,6 +428,14 @@ func _troca(_g: Node, a: int, b: int, n: int) -> void:
 			_aviso = erro
 			return
 		_aviso = "Entra na próxima bola parada" if maxi(a, b) >= n else ""
+		# A fila retira do banco a pessoa que vai entrar. Refazer a
+		# lista evita que o segundo pedido aponte para outro reserva.
+		elencos[0] = jogo.elenco_do_jogo(0)
+		ordem[0] = range(elencos[0].size())
+		g.sel = mini(a, b) if maxi(a, b) >= n else b
+		_nota.clear()
+		Sfx.play("ui_ok")
+		return
 	var t: int = ordem[0][a]
 	ordem[0][a] = ordem[0][b]
 	ordem[0][b] = t
@@ -578,6 +618,7 @@ static func cor_nota(n: int) -> Color:
 
 func desenha_escala(g: Node, h: Hud) -> void:
 	Ui.shade(h, 0.80)
+	var field := Escalacao.chave(ev) == "futebol"
 	var cod: String = meu(g) if lado == 0 else rival(g)
 	if jogo != null:
 		cod = str((jogo.P() if lado == 0 else jogo.foe_p())["pais"])
@@ -586,6 +627,9 @@ func desenha_escala(g: Node, h: Hud) -> void:
 	h.flag(cod, Rect2(M, 52, 68, 50))
 	h.text(Vector2(M + 88, 78), Person.country(cod)["nome"], 46, Hud.WHITE, "cartaz", -1, 0, h.W * 0.34)
 	h.clickables.append([Rect2(M, 44, 420, 66), "lado"])
+	if field:
+		var start := M + 101.0 + h.W * 0.34
+		LineupPanel.shape_header(h, forma[lado], start, h.W - M - start)
 	var sub := "Geral %d" % Escalacao.geral(ev, titulares(lado), forma[lado])
 	if forma[lado] != "":
 		sub += "   ·   " + forma[lado]
@@ -593,10 +637,11 @@ func desenha_escala(g: Node, h: Hud) -> void:
 		sub += "   ·   " + ("%d substituições restantes" % jogo.subs_livres() if jogo.trocas.limitado() else "trocas livres")
 	h.text(Vector2(M, 128), sub, 22, Hud.DIM.lightened(0.2), "texto_forte", -1)
 	# lista: titulares e banco
-	var w := minf(560.0, h.W * 0.36)
+	var space := h.W - 2.0 * M
+	var w := minf(560.0, h.W * 0.36) if not field else minf(560.0, space * 0.38)
 	var top := 158.0
 	var rh := 39.0
-	var per := int((h.H - top - 96.0) / rh)
+	var per := maxi(1, int((h.H - top - 106.0) / rh))
 	_rolagem = clampi(_rolagem, g.sel - per + 1, g.sel)
 	_rolagem = clampi(_rolagem, 0, maxi(0, l.size() - per))
 	Ui.pick(h, "escala", Rect2(M - 14, top + (g.sel - _rolagem) * rh, w + 14, rh - 3), 12)
@@ -611,9 +656,19 @@ func desenha_escala(g: Node, h: Hud) -> void:
 			h.draw_rect(Rect2(M - 14, r.position.y - 2, w + 14, 2), Color(Hud.GOLD, 0.8))
 		var y := r.get_center().y + 1
 		var f := Escalacao.funcao(ev, forma[lado], i) if i < n else str(p.get("funcao", "atacante"))
-		h.text(Vector2(M, y), Escalacao.vaga(ev, forma[lado], i), 17, Color(c, 0.75) if i < n else (Color(c, 0.75) if i == g.sel else Hud.GOLD), "texto_forte", -1)
+		var name := Escalacao.vaga(ev, forma[lado], i)
+		if field and i >= n and pega >= 0 and pega < n:
+			f = Escalacao.funcao(ev, forma[lado], pega)
+		if field and jogo != null:
+			if i < n:
+				var state := jogo.trocas.status(lado, i)
+				if not state.is_empty():
+					name = "FORA" if state == "Expulsão" else "FILA"
+			elif p.get("saiu", false):
+				name = "SAIU"
+		h.text(Vector2(M, y), name, 17, Color(c, 0.75) if i < n else (Color(c, 0.75) if i == g.sel else Hud.GOLD), "texto_forte", -1)
 		h.text(Vector2(M + 74, y), str(p.get("num", "")), 18, Color(c, 0.75), "numero", 0)
-		h.text(Vector2(M + 100, y), Person.full(p), 21, c, "destaque", -1, 0, w - 220)
+		h.text(Vector2(M + 100, y), Person.full(p), 21, c, "destaque", -1, 0, maxf(64.0, w - (220 if jogo != null else 168)))
 		if jogo != null and lado == 0:
 			var e := jogo.folego_de(p)
 			h.draw_rect(Rect2(r.end.x - 118, y - 3, 46, 5), Color(c, 0.2))
@@ -622,15 +677,28 @@ func desenha_escala(g: Node, h: Hud) -> void:
 		h._box(Rect2(r.end.x - 56, y - 14, 44, 27), cor_nota(q), 0, 9, 0, 0)
 		h.text(Vector2(r.end.x - 34, y), str(q), 21, INK, "numero")
 	Ui.scroll(h, M + w + 8, top, per * rh, _rolagem, per, l.size())
-	_campo(g, h, Rect2(M + w + 46, 150, minf(400.0, h.W * 0.27), h.H - 260), l, n)
-	_ficha(g, h, h.W - M - 330.0, 330.0, l, n)
+	if field:
+		var gap := clampf(space * 0.026, 18.0, 44.0)
+		var panel := clampf(space * 0.285, 220.0, 435.0)
+		var pitch := Rect2(M + w + gap, 156.0, space - w - panel - 2.0 * gap, h.H - 270.0)
+		_campo(g, h, pitch, l, n)
+		_football_card(g, h, h.W - M - panel, panel, l, n)
+	else:
+		_campo(g, h, Rect2(M + w + 46, 150, minf(400.0, h.W * 0.27), h.H - 260), l, n)
+		_ficha(g, h, h.W - M - 330.0, 330.0, l, n)
 	var foot := "{y} " + ("sua seleção" if lado == 1 else "adversário") + "     {back} volta"
 	if lado == 0:
-		foot = ("{ok} troca com o marcado     " if pega >= 0 else "{ok} marca     ") + ("{l}{r} formação     " if Escalacao.formas(ev).size() > 1 else "") + ("{x} melhor time     " if jogo == null else "") + foot
+		var option := "{x} melhor time     " if jogo == null else ("{x} comparar banco     " if field else "")
+		foot = ("{ok} trocar     " if pega >= 0 else "{ok} marcar     ") + ("{l}{r} formação     " if Escalacao.formas(ev).size() > 1 else "") + option + foot
 	Ui.foot(h, foot)
 	if _aviso != "" and jogo != null:
 		h.text(Vector2(h.W * 0.5, h.H - 92), _aviso, 22, Hud.GOLD, "texto_forte")
 	var say := Person.full(elencos[lado][l[g.sel]])
+	if field:
+		var person: Dictionary = elencos[lado][l[g.sel]]
+		say += ", " + (Escalacao.vaga(ev, forma[lado], g.sel) if g.sel < n else "reserva de " + LineupPanel.natural(person))
+		if jogo != null and lado == 0:
+			say += ", vigor %d por cento" % roundi(jogo.folego_de(person) * 100.0)
 	if say != g._said:
 		g._said = say
 		Hud.speak(say)
@@ -679,6 +747,89 @@ func _campo(g: Node, h: Hud, r: Rect2, l: Array, n: int) -> void:
 		h.draw_circle(at, 15.0, cor)
 		h.text(at + Vector2(0, 1), str(p.get("num", "")), 17, INK if cor.get_luminance() > 0.45 else Hud.WHITE, "numero")
 		h.text(at + Vector2(0, 29), str(p["sobrenome"]), 16, Hud.WHITE, "texto_forte", 0, 4, 110)
+
+
+## A comparação usa a mesma posição para quem entra e quem sai.
+func _football_card(g: Node, h: Hud, x: float, width: float, order: Array, n: int) -> void:
+	var view := LineupPanel.preview(g.sel, pega, n)
+	var person: Dictionary = elencos[lado][order[view.x]]
+	var other: Dictionary = elencos[lado][order[view.y]] if view.y >= 0 else {}
+	var role := Escalacao.funcao(ev, forma[lado], view.z) if view.z >= 0 else str(person.get("funcao", ""))
+	var description := LineupPanel.describe(ev, forma[lado], person, view.z)
+	var rating := _nota_de(lado, order[view.x], role)
+	var comparison := not other.is_empty()
+	var gas := jogo.folego_de(person) if jogo != null else float(person.get("gas", 1.0))
+	var style := Atributos.estilo_nome(person)
+	var foot := "Pé esquerdo" if person.get("pe", person.get("mao", "D")) == "E" else "Pé direito"
+	var stage := "Reserva" if view.x >= n else Escalacao.vaga(ev, forma[lado], view.x)
+	if jogo != null and view.x < n:
+		var state := jogo.trocas.status(lado, view.x)
+		if state != "":
+			stage = state
+	elif jogo != null and person.get("saiu", false):
+		stage = "Já saiu"
+	var role_label := stage + "   ·   " + LineupPanel.natural(person) + "   ·   " + foot
+	var short := h.H < 760.0
+	var y := 170.0
+	var line := 23.0 if short else 28.0
+	h.text(Vector2(x, y), Person.full(person), 29, Hud.WHITE, "destaque", -1, 0, width)
+	y += line + 4.0
+	h.text(Vector2(x, y), role_label, 19, Hud.DIM.lightened(0.24), "texto_forte", -1, 0, width)
+	y += line
+	var spec: Dictionary = person.get("spec", {})
+	var build := "%d anos   ·   %s m   ·   %d kg" % [int(spec.get("idade", 26)), Sport.num(float(spec.get("altura", 1.75)), 2),
+		roundi(Person.Physique.weight_kg(spec, str(person.get("sexo", "m")) == "f"))]
+	h.text(Vector2(x, y), build + "   ·   " + style, 18, Hud.WHITE, "texto", -1, 0, width)
+	y += line + 9.0
+	h.draw_rect(Rect2(x, y - 13, 4.0, line + 27.0), cor_nota(rating))
+	h.text(Vector2(x + 12, y), str(description[0]), 21, Hud.GOLD, "texto_forte", -1, 0, width - 57)
+	h.text(Vector2(x + 12, y + line), str(description[1]), 17, Hud.WHITE, "texto", -1, 0, width - 57)
+	h.text(Vector2(x + width, y + line * 0.48), str(rating), 32, cor_nota(rating), "numero", 1)
+	y += 2.0 * line + 7.0
+	var vigor := "Vigor  %d%%" % roundi(100.0 * gas)
+	if comparison:
+		var previous := _nota_de(lado, order[view.y], role)
+		var delta := rating - previous
+		if jogo != null:
+			vigor += "   ·   %d%% antes" % roundi(jogo.folego_de(other) * 100.0)
+		h.text(Vector2(x, y), "Na vaga de " + str(other.get("sobrenome", "")), 19, Hud.WHITE, "texto_forte", -1, 0, width - 55)
+		h.text(Vector2(x + width, y), "%+d" % delta, 20, Hud.TEAL if delta >= 0 else Hud.CORAL, "numero", 1)
+		y += line
+	h.text(Vector2(x, y), vigor, 18, LineupPanel.gas_color(gas), "texto_forte", -1, 0, width)
+	h.draw_rect(Rect2(x, y + 14, width, 4), Color(Hud.WHITE, 0.16))
+	h.draw_rect(Rect2(x, y + 14, width * gas, 4), LineupPanel.gas_color(gas))
+	y += line + 11.0
+	var rows := Atributos.lista(person)
+	var weights := Atributos.pesos(str(person.get("mod", "")))
+	var bonus: Dictionary = Atributos.FUNCOES.get(role, {})
+	rows.sort_custom(func(a: Array, b: Array) -> bool:
+		return 0.6 * float(weights.get(a[0], 0.0)) + 14.0 * float(bonus.get(a[0], 0.0)) > 0.6 * float(weights.get(b[0], 0.0)) + 14.0 * float(bonus.get(b[0], 0.0)))
+	var edge := h.H - 120.0
+	if jogo != null and lado == 0 and view.z >= 0:
+		edge -= 49.0
+		var choices := LineupPanel.bench(jogo, forma[0], elencos[0], view.z)
+		var tip := "Sem reserva disponível"
+		if not choices.is_empty():
+			var suggestion := _next_choice(choices, g.sel)
+			var option: Dictionary = elencos[0][suggestion.index]
+			tip = "%s   ·   %d na vaga   ·   %d%%" % [option.sobrenome, suggestion.rating, roundi(suggestion.gas * 100.0)]
+			h.clickables.append([Rect2(x, edge + 4.0, width, 46.0), "bench"])
+		h.text(Vector2(x, edge + 13), "OPÇÃO DO BANCO", 15, Hud.GOLD, "texto_forte", -1)
+		h.text(Vector2(x, edge + 36), tip, 18, Hud.WHITE, "texto_forte", -1, 0, width)
+	var gap := clampf((edge - y) / maxi(rows.size(), 1), 20.0, 38.0)
+	for row: Array in rows:
+		if y > edge - 7.0:
+			break
+		var value := roundi(100.0 * float(row[3]))
+		h.text(Vector2(x, y), row[1], 18, Hud.WHITE, "texto", -1, 0, width - 87.0)
+		h.text(Vector2(x + width, y), str(value), 20, cor_nota(value), "numero", 1)
+		if comparison:
+			var diff := value - roundi(100.0 * Atributos.v(other, row[0]))
+			h.text(Vector2(x + width - 39, y), "%+d" % diff, 17, Hud.TEAL if diff >= 0 else Hud.CORAL, "numero", 1)
+		if gap >= 27.0:
+			h.draw_rect(Rect2(x, y + 11, width, 2), Color(Hud.WHITE, 0.16))
+			h.draw_rect(Rect2(x, y + 11, width * value / 100.0, 2), cor_nota(value))
+		y += gap
 
 
 ## Ficha do atleta escolhido; com outro marcado, os dois lado a lado.

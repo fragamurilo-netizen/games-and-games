@@ -13,19 +13,33 @@ const ULTRA := 3
 const CINEMA := 4
 const NAMES := ["Baixa", "Média", "Alta", "Ultra", "Cinematográfica"]
 const GRADES := ["Natural", "Transmissão", "Cinema", "Sem filtro"]
-const EDGES := ["Por qualidade", "Temporal (TAA)", "FSR 2 · Qualidade", "FSR 2 · Equilibrado", "Superamostragem · até 2×", "FSR 2 · Ajustável"]
+# Conservar os índices dos perfis salvos. O modo espacial escolhe somente
+# um entre MSAA, FXAA e SMAA. A reconstrução temporal faz o próprio AA.
+const EDGES := ["Espacial", "Temporal (TAA)", "FSR 2 · Qualidade", "FSR 2 · Equilibrado", "Superamostragem", "FSR 2 · Ajustável", "FSR 2 · Desempenho", "FSR 2 · Nativo"]
 const SUPERSAMPLE := 4
 const FSR_CUSTOM := 5
+const FSR_FAST := 6
+const FSR_NATIVE := 7
+const FSR_METHODS := [2, 3, FSR_CUSTOM, FSR_FAST, FSR_NATIVE]
+const FIXED_SCALES := [2, 3, SUPERSAMPLE, FSR_FAST, FSR_NATIVE]
 const SCALE_NAMES := ["Por qualidade", "100%", "90%", "85%", "75%", "67%", "58%", "50%"]
 const SCALE_VALUES := [0.0, 1.0, 0.90, 0.85, 0.75, 0.67, 0.58, 0.50]
-const SAMPLE_NAMES := ["Por qualidade", "Desligado", "2×", "4×", "8×"]
+const SAMPLE_NAMES := ["Por qualidade", "Desligado", "MSAA 2×", "MSAA 4×", "MSAA 8×", "FXAA", "SMAA"]
+const FXAA := 5
+const SMAA := 6
+const MIN_NAMES := ["50%", "60%", "67%", "75%", "85%", "100%"]
+const MIN_VALUES := [0.5, 0.6, 0.667, 0.75, 0.85, 1.0]
+const SHARP_NAMES := ["Automática", "Suave", "Moderada", "Forte", "Máxima"]
+const SHARP_VALUES := [0.0, 1.0, 0.5, 0.2, 0.0]
 const FILTER_NAMES := ["Por qualidade", "2×", "4×", "8×", "16×"]
 const DETAIL_NAMES := ["Por qualidade", "Perto", "Normal", "Longe"]
-const WINDOW_NAMES := ["Livre", "1024 × 576", "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440", "3840 × 2160"]
+const WINDOW_NAMES := ["Livre", "1024 × 576", "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440", "3840 × 2160 · 4K"]
 const WINDOW_SIZES := [Vector2i.ZERO, Vector2i(1024, 576), Vector2i(1280, 720), Vector2i(1600, 900),
 	Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]
 static var scale_option := 0
 static var sample_option := 0
+static var min_option := 0
+static var sharp_option := 0
 static var filter_option := 0
 static var detail_option := 0
 static var _applied := []
@@ -43,7 +57,8 @@ static var shadows := 0
 static var bounce := 0
 static var mirror := 0
 static var air := 0
-const FPS := [0, 30, 60, 120]      # metas de quadros da opção "Resolução automática" (0 = desligada)
+const FPS := [0, 30, 60, 120, 90, 144]      # manter os valores gravados das metas originais
+const FPS_NAMES := ["Desligada", "30 fps", "60 fps", "120 fps", "90 fps", "144 fps"]
 
 const SCALE := [0.6, 0.77, 1.0, 1.0, 1.0]
 const MSAA := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X]
@@ -96,11 +111,24 @@ static func max_scale() -> float:
 		return 0.667
 	if reconstruction == 3:
 		return 0.588
+	if reconstruction == FSR_FAST:
+		return 0.50
+	if reconstruction == FSR_NATIVE:
+		return 1.0
 	if scale_option > 0:
 		return SCALE_VALUES[scale_option]
 	if reconstruction == FSR_CUSTOM:
 		return 1.0
 	return SCALE[level]
+
+
+static func min_scale(top: float) -> float:
+	return minf(top, MIN_VALUES[min_option]) if target > 0 else top
+
+
+## Tamanho estimado da cena antes da ampliação. O placar sempre usa a saída inteira.
+static func scene_size(output: Vector2i) -> Vector2i:
+	return Vector2i(roundi(output.x * scale), roundi(output.y * scale))
 
 
 ## Nível para começar, pelo nome da placa: RTX e RX 6000 para cima abrem no Ultra; a resolução automática segura os quadros.
@@ -126,12 +154,14 @@ static func sugere(nome: String, tipo: int) -> int:
 ## O jogo aplica toda a página de opções após cada comando. Uma mudança de
 ## áudio ou controle não deve apagar o histórico de GPU nem refazer o atlas.
 static func configure(o: Dictionary) -> void:
-	var selected := [o.quality, o.fps, o.reconstrucao, o.sombra, o.escala_3d, o.msaa, o.anisotropia, o.detalhe_3d]
+	var selected := [o.quality, o.fps, o.reconstrucao, o.sombra, o.escala_3d, o.msaa, o.anisotropia, o.detalhe_3d,
+		o.get("escala_min", 0), o.get("nitidez_fsr", 0)]
 	if selected == _applied:
 		return
 	shadows = clampi(int(o.sombra), 0, SHADOWS.size() - 1)
 	apply(int(o.quality), FPS[clampi(int(o.fps), 0, FPS.size() - 1)], int(o.reconstrucao),
-		int(o.escala_3d), int(o.msaa), int(o.anisotropia), int(o.detalhe_3d))
+		int(o.escala_3d), int(o.msaa), int(o.anisotropia), int(o.detalhe_3d),
+		int(o.get("escala_min", 0)), int(o.get("nitidez_fsr", 0)))
 	_applied = selected
 
 
@@ -161,17 +191,25 @@ static func set_window(option: int, full: bool) -> void:
 		DisplayServer.window_set_position(screen.position + (screen.size - size - border) / 2)
 
 
-static func apply(n: int, fps := 0, method := 0, size := 0, samples := 0, filtering := 0, detail := 0) -> void:
+## O tamanho do atlas, a filtragem e a penumbra das luzes usam a
+## mesma opção, mesmo quando a sombra é escolhida à parte do perfil.
+static func shadow_level() -> int:
+	return level if shadows == 0 else [BAIXA, MEDIA, ALTA, CINEMA][clampi(shadows, 1, 4) - 1]
+
+
+static func apply(n: int, fps := 0, method := 0, size := 0, samples := 0, filtering := 0, detail := 0, minimum := 0, sharpness := 0) -> void:
 	_applied = []
 	scale_option = clampi(size, 0, SCALE_NAMES.size() - 1)
 	sample_option = clampi(samples, 0, SAMPLE_NAMES.size() - 1)
+	min_option = clampi(minimum, 0, MIN_VALUES.size() - 1)
+	sharp_option = clampi(sharpness, 0, SHARP_NAMES.size() - 1)
 	filter_option = clampi(filtering, 0, FILTER_NAMES.size() - 1)
 	detail_option = clampi(detail, 0, DETAIL_NAMES.size() - 1)
 	reconstruction = clampi(method,0,EDGES.size()-1)
 	if RenderingServer.get_current_rendering_method() != "forward_plus":
 		reconstruction = 0
 	level = clampi(n, 0, NAMES.size() - 1)
-	target = fps
+	target = 0 if reconstruction in [FSR_NATIVE, FSR_FAST] else fps
 	Stage.quality = mini(level, 2)
 	scale = max_scale()
 	gpu_ms = 0.0
@@ -188,11 +226,8 @@ static func apply(n: int, fps := 0, method := 0, size := 0, samples := 0, filter
 	vp.mesh_lod_threshold = LOD_PIXELS[level] if detail_option == 0 else [3.35, 1.45, 0.70][detail_option - 1]
 	vp.anisotropic_filtering_level = pick(ANISO) if filter_option == 0 else [Viewport.ANISOTROPY_2X,
 		Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][filter_option - 1]
-	# Evite empilhar um filtro de pós-processamento. O SMAA
-	# oscila nas linhas de um pixel na panorâmica da câmera de campo.
-	var fxaa := reconstruction == 0 and level == BAIXA and sample_option == 0
-	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
-	var sl: int = level if shadows == 0 else [BAIXA, MEDIA, ALTA, CINEMA][shadows - 1]
+	vp.screen_space_aa = screen_aa()
+	var sl := shadow_level()
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW[sl], sl < ALTA)
 	var quality: RenderingServer.ShadowQuality = [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
@@ -247,13 +282,42 @@ static func tune(e: Environment, open_air: bool) -> void:
 
 
 static func msaa_mode() -> int:
-	if reconstruction != 0:
+	if reconstruction != 0 or sample_option in [FXAA, SMAA]:
 		return Viewport.MSAA_DISABLED
 	# O Vulkan por software só tem 1 e 4 amostras: com 2 a profundidade chega zerada aos shaders e a água sai opaca.
 	var requested: int = MSAA[level] if sample_option == 0 else sample_option - 1
 	if requested == Viewport.MSAA_2X and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU:
 		return Viewport.MSAA_4X
 	return requested
+
+
+static func screen_aa() -> Viewport.ScreenSpaceAA:
+	if reconstruction != 0:
+		return Viewport.SCREEN_SPACE_AA_DISABLED
+	if sample_option == SMAA and RenderingServer.get_current_rendering_method() == "forward_plus":
+		return Viewport.SCREEN_SPACE_AA_SMAA
+	if sample_option in [FXAA, SMAA] or (level == BAIXA and sample_option == 0):
+		return Viewport.SCREEN_SPACE_AA_FXAA
+	return Viewport.SCREEN_SPACE_AA_DISABLED
+
+
+static func aa_label() -> String:
+	if reconstruction in FSR_METHODS:
+		return "FSR 2"
+	if reconstruction in [1, SUPERSAMPLE]:
+		return "TAA + SSAA" if scale > 1.0 else "TAA"
+	match screen_aa():
+		Viewport.SCREEN_SPACE_AA_SMAA: return "SMAA"
+		Viewport.SCREEN_SPACE_AA_FXAA: return "FXAA"
+	var samples := msaa_mode()
+	return SAMPLE_NAMES[samples + 1] if samples > 0 else "Sem AA"
+
+
+static func sharpness_value() -> float:
+	# No Godot, zero corresponde ao máximo de nitidez.
+	if sharp_option > 0:
+		return SHARP_VALUES[sharp_option]
+	return 0.42 if reconstruction in FSR_METHODS else 0.2
 
 
 static func _rescale(vp: Viewport) -> void:
@@ -264,14 +328,13 @@ static func _rescale(vp: Viewport) -> void:
 		# A saída ainda tem o mesmo tamanho. Não traga de volta o
 		# ruído das tramas mais finas que um pixel de saída.
 		vp.texture_mipmap_bias = 0.75 * log(scale) / log(2.0)
-	if reconstruction in [2, 3, FSR_CUSTOM]:
+	if reconstruction in FSR_METHODS:
 		# O FSR 2 faz sua própria acumulação temporal. Evite uma segunda passagem.
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
-		vp.fsr_sharpness = 0.42
 	else:
 		var fsr := scale < 0.99 and RenderingServer.get_current_rendering_method() == "forward_plus"
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
-		vp.fsr_sharpness = 0.2
+	vp.fsr_sharpness = sharpness_value()
 	vp.scaling_3d_scale = scale
 
 
@@ -380,7 +443,8 @@ func adapt(dt: float, ms: float) -> float:
 	_relax = _relax + tick if gpu_ms < budget * 0.72 else 0.0
 	if _hold > 0.0 or (_press < 0.12 and _relax < 0.75):
 		return scale
-	var s := next_scale(scale, gpu_ms, budget, max_scale())
+	var top := max_scale()
+	var s := clampf(next_scale(scale, gpu_ms, budget, top), min_scale(top), top)
 	if absf(s - scale) > 0.001:
 		_hold = 0.36
 		_press = 0.0

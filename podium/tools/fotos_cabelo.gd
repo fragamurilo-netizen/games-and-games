@@ -5,8 +5,8 @@ extends Node
 const LADO := 288
 const DIR := "res://assets/ui/cortes/"
 # presos e longos se escolhem pelo perfil; o resto, quase de frente
-const PERFIL := ["rabo", "rabo_alto", "coque", "coque2", "tranca", "tranca2", "nago_longo", "mullet", "burst", "degrade", "crespo_fade", "moicano"]
-const CRESPOS := ["crespo_curto", "crespo_alto", "afro", "crespo_fade", "halo", "nago", "nago_longo", "franja_cacheada", "cacheado", "topo_plano", "afro_lateral", "cachos_laterais"]
+const PERFIL := ["rabo", "rabo_alto", "coque", "coque2", "tranca", "tranca2", "nago_longo", "mullet", "burst", "degrade", "crespo_fade", "moicano", "coque_no", "taper_baixo", "cachos_moicano"]
+const CRESPOS := ["crespo_curto", "crespo_alto", "afro", "crespo_fade", "halo", "nago", "nago_longo", "franja_cacheada", "cacheado", "topo_plano", "afro_lateral", "cachos_laterais", "afro_taper", "cachos_moicano"]
 
 
 func _ready() -> void:
@@ -74,12 +74,19 @@ func _ready() -> void:
 				break
 			r.tick(1.0 / 60.0)
 		var t1 := Time.get_ticks_msec()
+		var long_tail := HairCards.LONG_TAILS.has(q[2])
 		var perfil := str(q[2]) in PERFIL
 		var giro := deg_to_rad(-72.0 if perfil else (-24.0 if q[3] == "" else -14.0))
+		if long_tail:
+			giro = deg_to_rad(-105.0)
 		var olhos := r.global_position + Vector3(0, r.height() * 0.928, 0.02)
-		var wide: bool = q[2] in ["quiff", "topo_plano", "afro_lateral", "cachos_laterais", "camadas"]
+		var wide: bool = q[2] in ["quiff", "topo_plano", "afro_lateral", "cachos_laterais", "camadas", "afro_taper", "cachos_moicano"]
 		var front := 0.012 if wide and q[2] != "camadas" else -0.012
-		cam.look_at_from_position(olhos + Vector3(sin(giro), 0.06, cos(giro)) * (2.0 if wide else 1.62), olhos + Vector3(0, front, 0))
+		if q[2] == "coque_no":
+			front = 0.043
+		if long_tail:
+			olhos += Vector3(0,-0.188,-0.054)
+		cam.look_at_from_position(olhos + Vector3(sin(giro), 0.06, cos(giro)) * (3.41 if long_tail else (2.0 if wide else 1.62)), olhos + Vector3(0, front, 0))
 		for i in 2:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

@@ -22,6 +22,9 @@ var _ground_tint := Color.WHITE
 var env: Environment
 var _sport: Node = null
 var _marks: Dictionary = {}          # atleta -> decalques reutilizados pelos apoios visíveis
+var _seen: Dictionary = {}
+var _sky_time := 0.0
+var _open_air := false
 var _off := false
 var _court := false
 var _built := false
@@ -56,6 +59,7 @@ static func make(parent: Node3D, s: DirectionalLight3D, e: Environment, inside: 
 	l.sun = s
 	l.env = e
 	l.indoor = inside
+	l._open_air = e.background_mode == Environment.BG_SKY
 	parent.add_child(l)
 	return l
 
@@ -98,11 +102,15 @@ func surface(mat: ShaderMaterial, height: float) -> void:
 	if bounce == null:
 		return
 	var sky := env.sky.sky_material as ShaderMaterial
-	var day := str(env.get_meta("hora", "dia")) == "dia"
-	var white := Color(0.94, 0.97, 1.0) if day else Color(1.0, 0.88, 0.79)
-	bounce.light_color = white.lerp(_ground_tint, 0.40)
-	bounce.light_energy = lerpf(0.45, 0.72, smoothstep(0.035, 0.60, value))
-	bounce.light_energy *= lerpf(1.0, 0.55, float(sky.get_shader_parameter("storm")))
+	var hour := str(env.get_meta("hora", "dia"))
+	var storm := float(sky.get_shader_parameter("storm"))
+	var white: Color = {"dia": Color("#f1f8ff"), "manha": Color("#ffefdd"), "tarde": Color("#ffe1ce")}.get(hour, Color.WHITE)
+	# O sol baixo aquece o chão, enquanto o céu devolve luz azul às
+	# laterais em sombra. Sob chuva o componente difuso volta ao neutro.
+	white = white.lerp(Color("#e6edff"), storm)
+	bounce.light_color = white.lerp(_ground_tint, 0.30)
+	bounce.light_energy = lerpf(0.48, 0.75, smoothstep(0.035, 0.60, value)) * lerpf(1.0, 0.63, storm)
+	bounce.rotation_degrees.x = lerpf(18.0, 34.0, smoothstep(0.045, 0.48, value))
 	sky.set_shader_parameter("chao", (mean * 0.55 + Color(0.034, 0.037, 0.044)).linear_to_srgb())
 
 
@@ -129,6 +137,7 @@ func _rig() -> void:
 	var cool: Color = [Color(0.866,0.932,1.0), Color("#e6edff"), Color("#cbeeff"), Color("#d9e3ff"), Color("#e0f7ff")][site]
 	var xf := mk.global_transform
 	var q := Stage.quality
+	var shadow_level := Gfx.shadow_level()
 	var yc: float = d["yc"]
 	var hw: float = d["hw"]
 	var hd: float = d["hd"]
@@ -164,20 +173,20 @@ func _rig() -> void:
 		kl.light_color = warm if i == 0 else cool
 		# cada direcional faz as vezes de uma fileira inteira: o reflexo dela no piso é largo e fraco, não um sol
 		kl.light_specular = 0.46 if i == 0 else 0.34
-		if q >= 2:
+		if shadow_level >= Gfx.ALTA:
 			kl.light_angular_distance = clampf(rad_to_deg(atan2(0.19 if i == 0 else 0.27, ray.length())), 0.42, 1.22)
 		kl.shadow_enabled = true
-		kl.shadow_blur = 1.85 if q >= 2 else 2.6
-		if q >= 2:
-			kl.shadow_normal_bias = 0.70 if Gfx.at(Gfx.ULTRA) else 0.79
-			kl.shadow_bias = 0.039
+		kl.shadow_blur = 1.85 if shadow_level >= Gfx.ALTA else 2.6
+		if shadow_level >= Gfx.ALTA:
+			kl.shadow_normal_bias = 0.61 if shadow_level >= Gfx.ULTRA else 0.70
+			kl.shadow_bias = 0.033
 			kl.directional_shadow_blend_splits = true
 			kl.directional_shadow_split_1 = 0.09 if i == 0 else 0.24
 			kl.directional_shadow_split_2 = 0.24
 			kl.directional_shadow_split_3 = 0.51
 		kl.shadow_opacity = 0.96 if i == 0 else 0.84
 		kl.directional_shadow_max_distance = maxf(hw, hd) * 2.6 + 20.0
-		kl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 and i == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		kl.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if shadow_level >= Gfx.ALTA and i == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if env.sky != null and env.sky.sky_material is ShaderMaterial:
 		var sm := env.sky.sky_material as ShaderMaterial
 		var first := rows[0][0] as Vector3
@@ -424,7 +433,8 @@ func _stamp(pool: Array, index: int, center: Vector3, axis: Vector3, size: Vecto
 		pool.append(d)
 	else:
 		d = pool[index]
-	d.visible = true
+	if not d.visible:
+		d.visible = true
 	d.size = size
 	var angle := atan2(axis.x, axis.z) if axis.x * axis.x + axis.z * axis.z > 0.00001 else 0.0
 	d.global_transform = Transform3D(Basis(Vector3.UP, angle), center)
@@ -449,39 +459,59 @@ func _support(pool: Array, index: int, g: float, start: Vector3, end: Vector3, r
 	return _stamp(pool, index, center, axis, Vector3(width, 0.22, span), weight * (1.0 - lift))
 
 
+## A margem cobre o mergulho do goleiro e a largura do apoio. As sombras
+## dos refletores continuam projetadas mesmo com o atleta fora da tela.
+static func contact_in_view(planes: Array[Plane], center: Vector3) -> bool:
+	for plane in planes:
+		if plane.distance_to(center) > 3.2:
+			return false
+	return true
+
+
 func _process(dt: float) -> void:
+	var lens := get_viewport().get_camera_3d()
+	var eye := lens.global_position if lens != null else Vector3.ZERO
+	if _open_air and Sport.draw_anim:
+		# A câmara se move a cada quadro. Alterar o material do Sky
+		# invalidaria a iluminação indireta em cada um desses movimentos.
+		_sky_time += dt
+		RenderingServer.global_shader_parameter_set("sky_motion", Vector4(eye.x, eye.y, eye.z, _sky_time))
 	if _off or _sport == null or not Sport.draw_anim:
 		return
 	var list: Array = _sport.get("ath")
-	var seen := {}
+	_seen.clear()
 	var feet := Stage.quality >= 1
-	var lens := get_viewport().get_camera_3d()
+	var planes: Array[Plane] = []
+	if lens != null:
+		planes = lens.get_frustum()
 	var padding := (_sport as Sport).cushion
 	_used = 0
 	var elapsed := minf(dt, 0.1) * (_sport as Sport).slow
-	var on_grass := is_instance_valid(turf) and (_sport as Sport).phase == "play"
+	var has_turf := is_instance_valid(turf)
+	var on_grass := has_turf and (_sport as Sport).phase == "play"
+	var ground := turf.global_position.y if has_turf else 0.0
+	if not has_turf and padding != null:
+		ground = (_sport as Sport).global_position.y + padding.height
 	for v: Variant in list:
 		if not is_instance_valid(v):
 			continue
 		var a := v as Athlete
 		if a == null or a.sk == null:
 			continue
-		seen[a] = true
+		_seen[a] = true
 		if not _marks.has(a):
 			_marks[a] = []
 			_separate(a)
 		var m: Array = _marks[a]
 		# Numa bandeja ou bloqueio a origem do atleta sobe. A sombra
 		# permanece no piso. Preservar a cota do terreno em ladeiras e rampas.
-		var g := 0.0 if _court else a.global_position.y
-		if is_instance_valid(turf):
-			g = turf.global_position.y
-		elif padding != null:
-			g = (_sport as Sport).global_position.y + padding.height
-		var distance := lens.global_position.distance_to(a.global_position) if lens != null else 0.0
-		if not a.is_visible_in_tree() or (distance > 2.0 and lens.is_position_behind(a.global_position)):
+		var pos := a.global_position
+		var g := ground if _court or has_turf or padding != null else pos.y
+		var distance := eye.distance_to(pos) if lens != null else 0.0
+		if not a.is_visible_in_tree() or not contact_in_view(planes, Vector3(pos.x, g, pos.z)):
 			for shadow: Decal in m:
-				shadow.visible = false
+				if shadow.visible:
+					shadow.visible = false
 			continue
 		var xf := a.sk.global_transform
 		var hp := xf * a.sk.get_bone_global_pose(Bn.RAIZ).origin
@@ -532,13 +562,17 @@ func _process(dt: float) -> void:
 				var finger := xf * a.sk.get_bone_global_pose(Bn.finger(1 if s == 0 else -1, 2, 1)).origin
 				used = _support(m, used, g, hand, finger, 0.044, 0.12, 0.73 * detail)
 		for i in range(used, m.size()):
-			(m[i] as Decal).visible = false
+			var unused := m[i] as Decal
+			if unused.visible:
+				unused.visible = false
 	if _contact != null:
 		_contact.visible_instance_count = _used
-	if is_instance_valid(turf):
+	if has_turf:
 		turf.advance(elapsed)
+	if _marks.size() == _seen.size():
+		return
 	for a: Variant in _marks.keys():
-		if not seen.has(a):
+		if not _seen.has(a):
 			for d: Decal in _marks[a]:
 				d.queue_free()
 			_marks.erase(a)

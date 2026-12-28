@@ -1,5 +1,6 @@
 class_name Roster
 extends RefCounted
+const Committee := preload("res://scripts/core/committee.gd")
 const Changes := preload("res://scripts/core/roster_changes.gd")
 ## Escolhe os países e atletas de cada prova.
 
@@ -30,7 +31,7 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}, rival := "
 				if trad > 0.55:
 					pool.append([(float(c["nivel"]) * 0.8 + 9.0 * trad + rng.randf() * 2.0) * rng.randf_range(0.55, 1.0) * (1.0 - 0.22 * k), c["cod"], k])
 	pool.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	var out: Array = [person(ev, mine, sd)]
+	var out: Array = [entrant(ev, mine, sd)]
 	out[0]["eu"] = true
 	if not custom.is_empty():
 		out[0].merge(custom, true)
@@ -44,6 +45,16 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}, rival := "
 		for p: Dictionary in out:
 			p["time"] = Person.country(p["pais"])["nome"]
 	return out
+
+
+static func entrant(ev: Dictionary, cod: String, sd: int) -> Dictionary:
+	var plan: Dictionary = ev.get("plan",{})
+	if plan.get("country","") != cod or int(plan.get("edition",-1)) != sd:
+		return person(ev,cod,sd)
+	var p := person(ev,cod,Committee.edition(sd,int(plan.choice)))
+	p.mundo = sd
+	Committee.train(p,int(plan.work))
+	return p
 
 
 ## k: 0 é o titular do país; 1 e 2, as outras vagas nas provas que aceitam mais de um atleta por delegação.
@@ -110,6 +121,8 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoe
 		q["forca"] = p["forca"]          # a força do time é uma só; quem difere são os atributos
 		q["num"] = 2 + i * 3 + rng.randi() % 3
 		Changes.apply(q)
+		if p.has("workout"):
+			Committee.train(q,p.workout)
 		# Evita homônimos no mesmo elenco. Preserva os sorteios de corpo e atributos.
 		if used.has(Person.full(q)):
 			var names := RandomNumberGenerator.new()

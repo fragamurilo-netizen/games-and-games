@@ -43,6 +43,7 @@ func _slope(w: Node3D) -> void:
 	snow = m
 	m.set_shader_parameter("pista", half_width)
 	m.set_shader_parameter("paralela", course.board)
+	m.set_shader_parameter("lane_axis", Line.LANE)
 	m.set_shader_parameter("chegada", course.finish)
 	var b := Build.new()
 	var v := half_width
@@ -247,24 +248,20 @@ func blue(index: int, lane: float) -> bool:
 ## Um perfil com cerca de uma amostra por metro. A tinta acompanha o
 ## traçado inclusive quando a segunda descida espelha as portas.
 func _dye() -> void:
-	if not course.panels or snow == null or not Sport.draw_anim:
+	if snow == null or not Sport.draw_anim:
 		return
 	var count := ceili(course.finish) + 1
 	var profile := Image.create(count, 1, false, Image.FORMAT_RGF)
 	var index := 0
-	var a := Vector3(0, 0, course.gates[0].z)
-	var b := course.gates[0]
 	for pixel in count:
 		var d := course.finish * pixel / (count - 1)
-		if d > b.x:
+		if index < course.gates.size() and d > course.gates[index].x:
 			index += 1
-			a = b
-			b = course.gates[index] if index < course.gates.size() else Vector3(course.finish, 0, a.z)
-		var center := lerpf(a.y, b.y, smoothstep(a.x, b.x, d))
-		var width := lerpf(a.z, b.z, smoothstep(a.x, b.x, d))
-		profile.set_pixel(pixel, 0, Color(center, width + 1.65, 0, 1))
+		var path := course.corridor(d,index)
+		profile.set_pixel(pixel, 0, Color(path.x, path.y, 0, 1))
 	snow.set_shader_parameter("profile", ImageTexture.create_from_image(profile))
-	snow.set_shader_parameter("dye", true)
+	snow.set_shader_parameter("has_profile", true)
+	snow.set_shader_parameter("dye", course.panels)
 
 
 func set_gates(w: Node3D, path: Line) -> void:

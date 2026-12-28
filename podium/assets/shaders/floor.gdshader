@@ -91,7 +91,7 @@ void fragment() {
 		p -= sight.xz * root * min(0.016, alt) / max(0.4, sight.y);
 		float wear = turf_wear(p);
 		float blade = resolved_detail(px, kind == 2 ? 140.0 : 70.0);
-		c = turf_col(p, stp, wear, blade, resolved_detail(px, 14.0)) * turf_lean(p, stp, CAMERA_POSITION_WORLD.xz);
+		c = turf_col(p, stp, wear, blade, resolved_detail(px, 14.0), px) * turf_lean(p, stp, CAMERA_POSITION_WORLD.xz);
 		if (alt > 0.0) { c *= mix(1.0, 0.6, turf_vis(px, cel) * (1.0 - 0.7 * wear)); }
 		c *= 1.0 + 0.19 * root;
 		r = kind == 2 ? 0.86 : 0.9;
@@ -366,12 +366,15 @@ void fragment() {
 	}
 	if (stadium_rain > 0.0 && (kind==2 || kind==8 || kind==9)) {
 		float low = smoothstep(0.50,0.76,fb(p*vec2(0.64,0.31)));
+		// A água se acumula entre as folhas e nos sulcos de maior
+		// tráfego. Alargar o reflexo quando a lâmina se torna subpixel.
 		float water = stadium_rain * (0.52 + 0.48*low);
+		float diffuse = kind == 2 ? smoothstep(0.012, 0.19, px) : 0.0;
 		c *= 1.0 - 0.25*water;
-		r = mix(r, 0.13,water);
+		r = mix(r, 0.13 + diffuse * 0.15,water);
 		sp = mix(sp, 0.69,water);
 		CLEARCOAT = water*0.55;
-		CLEARCOAT_ROUGHNESS = 0.21;
+		CLEARCOAT_ROUGHNESS = 0.21 + diffuse * 0.15;
 		if (near > 0.0 && low>0.0) {
 			vec2 local = fract(p*5.8)-0.5;
 			float age = fract(TIME*2.4+h(floor(p*5.8)));

@@ -3,8 +3,10 @@ extends RefCounted
 ## a personalidade é do atleta. Nem uma nem outra altera a ficha salva.
 
 const Read := preload("res://scripts/sports/football_read.gd")
+const Lines := preload("res://scripts/sports/football_lines.gd")
 
 var side: int
+var lines: Lines
 var coach: Rival
 var press := 0.5
 var urgency := 0.0
@@ -14,6 +16,7 @@ var risk := 0.5
 var vision := 0.5
 var patience := 1.0
 var runway := 0.0
+var channel := Vector3.ZERO
 var _carrier_id := 0
 var _players := {}
 var _review := 0.0
@@ -22,6 +25,7 @@ var _observed := false
 
 func _init(g: TeamSport, team: int) -> void:
 	side = team
+	lines = Lines.new(team)
 	var person: Dictionary = g.P() if side == 0 else g.foe_p()
 	for group: Dictionary in g.staff:
 		if int(group.s) == side:
@@ -118,7 +122,21 @@ func assess(g: TeamSport, m: Mover, pressure: float) -> float:
 		var gap := ahead.distance_to(rival.p + rival.v * 0.29)
 		pressure = maxf(pressure, (1.0 - smoothstep(1.0, 3.3, gap)) * (0.42 + 0.58 * vision))
 	var depth := g.prog(side, m.p)
-	var lane := g._lane(m, m.p + m.p.direction_to(g.goal_of(side)) * 10.0)
+	var ahead_goal := m.p.direction_to(g.goal_of(side))
+	var lane := g._lane(m, m.p + ahead_goal * 10.0)
+	channel = Vector3.ZERO
+	# Na saída, testa os espaços ao lado da primeira linha de pressão
+	# antes de recuar ou atravessar o campo inteiro com um passe.
+	if depth < 0.75 and lane < 3.0 and pressure < 0.48:
+		for sign_x: float in [-1.0, 1.0]:
+			var dir := (ahead_goal + Vector3.RIGHT * sign_x * 0.83).normalized()
+			var target := m.p + dir * 8.0
+			if absf(target.x) > g.HW - 1.4 or dir.z * g.dz(side) < 0.42:
+				continue
+			var open := g._lane(m, target)
+			if open > maxf(lane + 0.75, 2.48):
+				lane = open
+				channel = dir
 	runway = smoothstep(1.7, 4.0, lane) * (1.0 - pressure)
 	risk = clampf(0.70 * mind.trait_of("risco") + 0.30 * coach.trait_of("risco")
 		+ 0.35 * urgency + 0.24 * (confidence - 0.55) - 0.13 * fatigue
@@ -136,11 +154,27 @@ func can_cut_inside(m: Mover) -> bool:
 ## O defensor que já corre na direção do destino pode chegar primeiro
 ## mesmo quando a linha entre passador e receptor ainda está livre.
 func pass_value(g: TeamSport, m: Mover, receiver: Mover, target: Vector3, gain: float, through := false) -> float:
-	var flight := minf(1.65, TeamSport.ground_pass(m.dist(target), through, g.turf_drag).y)
+	var length := m.dist(target)
+	var pass_info := TeamSport.ground_pass(length, through, g.turf_drag)
+	var flight := minf(2.7, pass_info.y)
+	var direction := m.p.direction_to(target)
+	var exposure := 0.0
 	var nearby := 0
 	var deadline := flight + 0.55
 	for o: Mover in g.M[1 - side]:
-		if o.data.has("fora") or o.dist(target) > 20.0:
+		if o.data.has("fora"):
+			continue
+		# Se o passe for longo, o adversário pode cruzar a linha no meio
+		# do percurso sem chegar perto do destino calculado para a bola.
+		var along := (o.p - m.p).dot(direction)
+		if length > 10.0 and along > 2.5 and along < length - 1.8:
+			var cut := m.p + direction * along
+			if o.dist(cut) < 9.0:
+				var meet := Read.arrival(o, cut, float(g.C.sprint) * o.pace, 0.55)
+				var time := BolaCampo.demora(along, pass_info.x, g.turf_drag)
+				var reacts := maxf(0.26, float(o.data.stun))
+				exposure = maxf(exposure, smoothstep(-0.17, 0.24, time - meet - reacts))
+		if o.dist(target) > 20.0:
 			continue
 		var arrival := Read.arrival(o, target, float(g.C.sprint) * o.pace, 0.58)
 		var reaction := 0.22 - 0.14 * smoothstep(0.0, 4.5, o.v.dot(o.p.direction_to(target)))
@@ -153,6 +187,7 @@ func pass_value(g: TeamSport, m: Mover, receiver: Mover, target: Vector3, gain: 
 	var danger := 1.0 - smoothstep(-0.27, 0.31, deadline - flight)
 	var facing := Vector3(sin(m.yaw), 0.0, cos(m.yaw)).dot(m.p.direction_to(target))
 	var value := -danger * (1.65 - risk * 0.55) + 0.17 * clampi(nearby, -2, 2)
+	value -= exposure * (1.28 - 0.56 * risk)
 	# Um passe que elimina um setor e aproxima da meta vale mais que
 	# uma bola lateral da mesma distância, sobretudo em campo aberto.
 	var progress := (m.dist(g.goal_of(side)) - target.distance_to(g.goal_of(side))) / 15.0

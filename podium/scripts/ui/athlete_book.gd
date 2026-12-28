@@ -14,6 +14,9 @@ var profile := {}
 var skills: Array = []
 var records := {}
 var key := ""
+var pose := 0
+var specialty := ""
+var achievement := ""
 
 
 func open(g: Node, id := "fut_m") -> void:
@@ -35,12 +38,15 @@ func select_athlete() -> void:
 	var ev := picker.event()
 	key = "atlas|%s|%s|%d|%s|%s" % [ev.id,p.pais,index,p.sobrenome,sheet.Collection.choice(p)]
 	profile = Person.profile(p,ev)
+	specialty = Atributos.Specialty.describe(p)
+	achievement = Atributos.Specialty.best_result(profile.carreira)
 	skills = Atributos.lista(p,100)
 	records = Atlas.records(ev,p.pais)
 	offset = 0
 
 
 func preview(st: Studio) -> void:
+	st.portrait(pose,picker.event())
 	st.tint = Brand.place(picker.event().esporte)
 	var target := sheet.preview_key() if sheet.active else key
 	if st._want != target:
@@ -83,7 +89,7 @@ func tick_menu(g: Node, dt: float) -> void:
 		g._open("menu")
 		g.sel = TelasInicio.lugar(g,"atlas")
 		return
-	g.sel = g._nav(7,g.sel)
+	g.sel = g._nav(8,g.sel)
 	var jump := int(Ctl.hit("r")) - int(Ctl.hit("l"))
 	if jump != 0:
 		picker.shift(0,10*jump)
@@ -94,11 +100,11 @@ func tick_menu(g: Node, dt: float) -> void:
 		return
 	var step := picker.direction(g,dt)
 	if step == 0 and g._ok():
-		if g.sel == 5:
+		if g.sel == 6:
 			sheet.begin(team[index])
 			g.sel = 0
 			return
-		if g.sel == 6:
+		if g.sel == 7:
 			g.format = g.Format.STANDARD
 			Save.d.opcoes.pais_livre = picker.country().cod
 			Save.write()
@@ -116,6 +122,8 @@ func tick_menu(g: Node, dt: float) -> void:
 			select_athlete()
 		4:
 			_flip(step)
+		5:
+			pose = posmod(pose+step,Studio.POSES.size())
 
 
 func draw(g: Node, h: Hud) -> void:
@@ -128,17 +136,18 @@ func draw(g: Node, h: Hud) -> void:
 		Ui.veil(h,end*1.03,0.98)
 	else:
 		Ui.shade(h,0.93)
-	var top := Ui.head(h,"Almanaque","Jogos Mundiais 2028    /    %d delegações    /    %d provas    /    Atletas fictícios" % [DB.ordem.size(),DB.sports.size()],"Atletismo")
+	var top := Ui.head(h,"Almanaque","Jogos Mundiais 2028    /    %d delegações    /    %d provas    /    Seleções nacionais" % [DB.ordem.size(),DB.sports.size()],"Atletismo")
 	var p: Dictionary = team[index]
 	var ev := picker.event()
 	var items := picker.rows()
 	var part := "   %d/%d" % [offset+1,_sections()] if _sections() > 1 else ""
 	items.append(["Atleta  %d de %d" % [index+1,team.size()],profile.nome])
 	items.append(["Ficha",PAGES[page]+part])
+	items.append(["Pose",Studio.POSES[pose]])
 	items.append(["Editar elenco e uniforme",""])
 	items.append(["Jogar com a delegação",""])
 	var width := (end-Ui.M)*0.39
-	Picker.list_rows(g,h,items,5,top,width)
+	Picker.list_rows(g,h,items,6,top,width)
 	var x := Ui.M + width + 30
 	var bottom := h.H - 96.0
 	h.slab(Rect2(x,top,end-x,bottom-top),Color(Brand.INK,0.88),15)
@@ -147,7 +156,7 @@ func draw(g: Node, h: Hud) -> void:
 	h.flag(p.pais,Rect2(x,top+28,54,36))
 	h.text(Vector2(x+72,top+45),profile.nome,36,Hud.WHITE,"cartaz",-1,0,w-72)
 	h.text(Vector2(x,top+92),"%s    /    %s    /    %s" % [p.pais,Atlas.role(ev,index),Atributos.estilo_nome(p)],23,Hud.TEAL,"titulo",-1,0,w)
-	h.text(Vector2(x,top+143),PAGES[page].to_upper()+part,21,Brand.GOLD,"titulo",-1,0,w)
+	h.text(Vector2(x,top+143),specialty.to_upper() if page == 0 and specialty != "" else PAGES[page].to_upper()+part,21,Brand.GOLD,"titulo",-1,0,w)
 	var y := top+174
 	var dy := minf(51.0,(bottom-y-12.0)/COUNT)
 	var f: Dictionary = profile.carreira
@@ -157,7 +166,10 @@ func draw(g: Node, h: Hud) -> void:
 			for line: String in labels:
 				h.text(Vector2(x,y+dy*0.5),line,24,Hud.WHITE,"destaque",-1,0,w)
 				y += dy
-			var sz := clampf(dy*0.56,17.0,24.0)
+			if achievement != "":
+				h.text(Vector2(x,y+dy*0.5),achievement,22,Brand.GOLD,"titulo",-1,0,w)
+				y += dy
+			var sz := clampf(dy*0.51,17.0,23.0)
 			y += h.para(Vector2(x,y+12),profile.tecnica,sz,w,Hud.TEAL)+30
 			h.para(Vector2(x,y),profile.bio,sz,w,Hud.WHITE)
 		1:

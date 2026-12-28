@@ -760,6 +760,24 @@ func _cams() -> void:
 	var st := int(r["st"])
 	var S: Dictionary = stages[st]
 	var c := _xf(st, float(r["s"]), float(r["x"]))
+	if S.has("velo"):
+		# A lente usa a curva real do velódromo. Uma tangente fixa
+		# atravessava o lado elevado da pista na saída da reta.
+		var meters := float(r.s)
+		var ready := state == "prontos" or float(r.done) > 0.0
+		var ahead := 6.4 if ready else -7.4
+		var rail := Venues.velo_xf(meters+ahead,0.10)
+		var offset := Vector3(rail.basis.x.x,0,rail.basis.x.z).normalized()
+		var eye := rail.origin+offset*(2.8 if ready else 1.0)
+		eye.y = maxf(3.65,c.origin.y+2.55)
+		var front := Venues.velo_xf(meters+(0.0 if ready else 3.1),0.35+float(r.x))
+		var target := front.origin+Vector3.UP*0.96
+		var lens := 42.0 if ready else 50.0+4.0*float(r.get("sprint",0.0))
+		if state == "prova" and gun <= 0.0001:
+			cam.cut(eye,target,lens)
+		else:
+			cam.to(eye,target,lens,6.8)
+		return
 	if state == "prontos":
 		cam.to(c * Vector3(2.4, 1.7, 5.2), c * Vector3(0, 0.9 if S["modo"] != "swim" else 0.1, 0), 44, 2.5)
 		return
