@@ -1,6 +1,7 @@
 {"atletas":{
 "ciryl-gane":{"cor":"eeeff3","detalhe":"24477e","tinta":"24477e","corte":3,"estampa":18,"titulo":"81112e","colecao":1},
 "tom-aspinall":{"cor":"075396","detalhe":"c9e5ee","tinta":"c9e5ee","corte":6,"estampa":19,"colecao":1},
+"jon-jones": {"cor":"11141b","detalhe":"e8e9ec","tinta":"e8e9ec","corte":6,"estampa":5},
 "alex-pereira":{"cor":"ffd109","detalhe":"11141b","tinta":"362b15","corte":6,"estampa":5},
 "alexander-volkov":{"cor":"ce1329","detalhe":"11141b","tinta":"721226","corte":3,"estampa":8},
 "sergei-pavlovich":{"cor":"181921","detalhe":"dddfe7","tinta":"929bb0","corte":7,"estampa":16},

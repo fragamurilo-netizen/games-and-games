@@ -8571,7 +8571,7 @@ func _pick_victory() -> void:
 	var options: Array = VICTORY_STYLE.get(String(wr.manner.get("cele", "")), VICTORY_STYLE[""])
 	_signature = int(f.look.get("victory", 0))
 	if _signature <= 0 or _signature >= RosterLook.VICTORIES.size():
-		_signature = int(options[posmod(seed_v, options.size())])
+		_signature = int(RealStyle.of(f).get("vitoria", options[posmod(seed_v, options.size())]))
 	if _signature == 1 and ring:
 		_signature = 7
 	_cele_side = signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner]))

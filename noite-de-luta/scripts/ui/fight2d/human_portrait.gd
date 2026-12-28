@@ -60,7 +60,7 @@ static func store(key: String, p: Dictionary) -> void:
 # --- No jogo -------------------------------------------------------------------------------------
 
 ## Suba quando a leitura mudar: os arquivos guardados no aparelho são refeitos.
-const VERSION := 1
+const VERSION := 2
 const MAPS := ["mapa", "pelo", "cor_fios"]
 const STUDIO_PX := 640
 
@@ -319,10 +319,15 @@ static func _field(flat: Image, img: Image, pts: PackedVector2Array) -> Dictiona
 				var other := smoothstep(13.0, 25.0, maxf(0.0, -d.x) + Vector2(d.y, d.z).length())
 				# Entre a sobrancelha e a raiz o recorte não ajuda: vale só o que a rede disse.
 				var zone := smoothstep(-0.95, -1.2, v) if absf(u) < 1.15 else smoothstep(-0.3, -0.6, v)
-				h = maxf(h, other * zone) * smoothstep(0.3, 0.8, a)
+				h = maxf(h, other * zone)
+				# Descolorido e loiro são claros como a pele, só que quase sem cor.
+				var faded := Vector2(skin.y, skin.z).length() - Vector2(g.L[at].y, g.L[at].z).length()
+				var pale := smoothstep(8.0, 14.0, faded) if d.x > -6.0 else 0.0
+				h = maxf(h, pale * smoothstep(-1.12, -1.28, v)) * smoothstep(0.3, 0.8, a)
 				prob[o + 1] = h
 				prob[o + 3] = minf(prob[o + 3], 1.0 - h)
 			hair[at] = h
+	_unshade(hair, g.L, skin)
 	# Franja da cor da pele (loiro, tingido): desce da raiz enquanto parecer mais cabelo que testa.
 	var crown_c: Array[Vector3] = []
 	for at in range(0, PhotoLayers.NU * 20):
@@ -376,6 +381,37 @@ static func _field(flat: Image, img: Image, pts: PackedVector2Array) -> Dictiona
 				if far > 9.0 and own < far * 0.55:
 					hair[at] = 0.9
 	return {"p": hair, "o": g.o, "ang": g.ang, "iod": g.iod, "camadas": PhotoLayers.descriptors(g.L, prob, skin)}
+
+
+## A têmpora de quem tem pele escura cai na sombra do estúdio e parece raiz de cabelo. A sombra guarda a
+## cor da pele; o fio é mais neutro que ela. Só vale quando o cabelo do alto é mesmo mais neutro.
+static func _unshade(hair: PackedFloat32Array, lab: Array[Vector3], skin: Vector3) -> void:
+	var own := Vector2(skin.y, skin.z).length() / maxf(8.0, skin.x)
+	var tops := []
+	for at in range(0, PhotoLayers.NU * 16):
+		if hair[at] > 0.8:
+			tops.append(Vector2(lab[at].y, lab[at].z).length() / maxf(8.0, lab[at].x) / own)
+	if tops.size() < 20:
+		return
+	tops.sort()
+	var fiber: float = tops[tops.size() / 2]
+	if fiber > 0.80:
+		return
+	for j in PhotoLayers.NV:
+		var v := PhotoLayers.V0 + PhotoLayers.STEP * j
+		if v < -2.1 or v > -0.2:
+			continue
+		for i in PhotoLayers.NU:
+			var u := absf(PhotoLayers.U0 + PhotoLayers.STEP * i)
+			if u < 0.45 or u > 1.5:
+				continue
+			var at := j * PhotoLayers.NU + i
+			var c := lab[at]
+			# Preto fechado não tem cor para medir: continua cabelo.
+			if c.x > skin.x or c.x < 14.0:
+				continue
+			var hue := Vector2(c.y, c.z).length() / maxf(8.0, c.x) / own
+			hair[at] *= lerpf(1.0, 1.0 - smoothstep(lerpf(fiber, 1.0, 0.45), lerpf(fiber, 1.0, 0.75), hue), smoothstep(0.45, 0.65, u))
 
 
 static func _prob(field: Dictionary, p: Vector2) -> float:
@@ -522,6 +558,11 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			var hollow := smoothstep(0.055, 0.09, side) * smoothstep(0.50, 0.56, v) * smoothstep(0.86, 0.80, v) * (1.0 - hairy)
 			k *= lerpf(1.0, pow(clampf(ll / maxf(l, 0.01), 1.0, 3.0), 0.7), hollow)
 			var lum := l * k / tl
+			# O contraluz do estúdio contorna a maçã e a mandíbula de cinza e lilás. Claro e sem a cor da
+			# pele só pode ser reflexo: volta para o tom do atleta e perde o brilho.
+			var backlit := smoothstep(0.88, 0.62, red) * smoothstep(0.36, 0.56, l / tl) * smoothstep(0.05, 0.085, side) * smoothstep(0.22, 0.30, v)
+			gleam = maxf(gleam, backlit)
+			lum = lerpf(lum, minf(lum, 0.96), backlit)
 			for c in 3:
 				face[o + c] = clampi(int(lerpf(px[a + c] * k, tone[c] * lum, gleam) * 255.0), 0, 255)
 			# Lateral que a luz do estúdio não alcançou não tem o que mostrar: fica o tom da pele.
@@ -531,14 +572,18 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			# No meio do rosto o bigode começa abaixo do nariz: a sombra da narina não é pelo.
 			var zone := lerpf(smoothstep(0.625, 0.65, v), smoothstep(0.55, 0.60, v), smoothstep(0.07, 0.10, side))
 			var room := smoothstep(0.75, 1.0, seen[(y * LH / H) * LW + cx * LW / W] / 9.0)
+			# A quina da testa fica na sombra ou no contraluz: ali a pele do molde segue o tom, sem mancha.
+			room *= 1.0 - smoothstep(0.105, 0.15, side) * smoothstep(0.40, 0.33, v)
 			face[o + 3] = int(255.0 * room * (1.0 - lost * smoothstep(0.08, 0.14, side)) * chin * (1.0 - smoothstep(0.17, 0.25, side)) * (1.0 - smoothstep(0.12, 0.38, h) * (1.0 - zone)))
 			if (x & 1) == 0 and (y & 1) == 0:
 				var q := ((y / 2) * hw + x / 2) * 2
 				var dark := 0.0 if female else smoothstep(0.16, 0.42, 1.0 - l / ll) * zone * bearded
 				# Na maçã do rosto a sombra guarda a cor da pele; o fio é mais neutro que ela.
-				var cheek := smoothstep(0.045, 0.08, side) * smoothstep(0.84, 0.76, v)
+				var cheek := smoothstep(0.045, 0.08, side)
 				if cheek > 0.0 and dark > 0.0:
 					dark *= lerpf(1.0, hairy, cheek)
+				# Abaixo da mandíbula o escuro é a sombra do queixo no pescoço.
+				dark *= 1.0 - smoothstep(0.005, 0.045, v - jaw[x])
 				down[q] = int(255.0 * dark)
 				down[q + 1] = int(255.0 * h * (1.0 - zone))
 				if dark > 0.35 and v > 0.70 and v < 0.9 and side < 0.14:
@@ -859,6 +904,10 @@ static func _hair(flat: Image, img: Image, pts: PackedVector2Array, field: Dicti
 		var div := acc[o + 3] + room
 		var rgb := Vector3(acc[o] + mean.x * room, acc[o + 1] + mean.y * room, acc[o + 2] + mean.z * room) / div
 		var l := maxf(0.01, rgb.dot(Vector3(0.3, 0.6, 0.1))) / base_l
+		# O contraluz frio pinta de azul a lateral raspada. Cabelo tingido de azul fica como está.
+		var cold := smoothstep(0.0, 0.05, (rgb.z - rgb.x) / maxf(0.02, rgb.x + rgb.y + rgb.z)) if mean.z < mean.x * 1.05 else 0.0
+		rgb = rgb.lerp(mean * minf(l, 1.0), cold)
+		l = lerpf(l, minf(l, 1.0), cold)
 		if l > 1.0:
 			rgb = rgb.lerp(mean * l, smoothstep(1.2, 2.4, l) * 0.7) * (1.0 + (l - 1.0) * 0.45) / l
 		for c in 3:
@@ -1083,10 +1132,26 @@ static func restyle(look: Dictionary, key: String, female: bool) -> Dictionary:
 	# De frente a nuca comprida quase não aparece: a foto não desfaz o mullet que está na ficha.
 	if got.has("hs") and nape_only(HairShape.of(int(look.get("hs", 0)))) and String(got.get("nivel", "")) != "longo":
 		got.erase("hs")
+	# Ruivo e loiro na máquina têm quase a cor da pele e a foto parece careca: vale o corte da ficha.
+	if got.has("hs") and look.has("hs") and bool(HairShape.of(int(got.hs)).get("bald", false)) \
+			and not bool(HairShape.of(int(look.hs)).get("bald", false)):
+		got.erase("hs")
 	for k: String in ["hs", "bd"]:
 		if got.has(k):
 			out[k] = got[k]
 	return out
+
+
+## Altura da linha do cabelo no meio da testa e na quina dela, em dm do molde.
+static func brow_line(p: Dictionary) -> Vector2:
+	var f: PackedFloat32Array = p.franja
+	var half := LW / 2
+	var mid := (f[half - 2] + f[half - 1] + f[half] + f[half + 1]) * 0.25
+	var corner := 0.0
+	for k in [4, 5]:
+		corner += (f[half - 1 - k] + f[half + k]) * 0.25
+	mid = clampf(mid, 7.75, 8.25)
+	return Vector2(mid, clampf(corner, mid - 0.12, mid + 0.22))
 
 
 ## Expressão de repouso da foto, em pesos leves: olho mais fechado, testa franzida e canto da boca.

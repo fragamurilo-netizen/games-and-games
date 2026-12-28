@@ -781,6 +781,11 @@ func at(bone: int, point: Vector3) -> Vector3:
 	return _world[bone] * (_inv[bone] * point)
 
 
+## Leva um ponto da malha em repouso para a pose atual de um osso (peças rígidas presas nele).
+func block(bone: int) -> Transform3D:
+	return _world[bone] * _inv[bone]
+
+
 ## Ombro em repouso, relativo à base do pescoço e no quadro do peito.
 func shoulder_offset(side: int, _u: float) -> Vector3:
 	return rests[side_bone(side, P_UARM)].origin - rests[B_CHEST].origin

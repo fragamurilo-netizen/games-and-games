@@ -80,6 +80,14 @@ const OWN := {
 	"jiri-prochazka": {"idle": ["solto_a", "baixo_a"], "lean": 1.0, "blade": 6.0, "lead": Vector3(0.34, -0.92, 0.12), "rear": Vector3(0.22, -0.80, 0.14), "speed": 1.12},
 	"magomed-ankalaev": {"idle": ["firme_a", "boxe_b"], "lean": 0.0, "blade": 4.0, "lead": Vector3(0.24, -0.06, 0.0), "rear": Vector3(0.02, 0.02, 0.0), "speed": 0.84},
 	"alexandre-pantoja": {"idle": ["boxe_b", "solto_b"], "lean": 3.0, "blade": -4.0, "lead": Vector3(0.12, -0.10, 0.02), "rear": Vector3(0.04, -0.04, 0.02), "speed": 1.12},
+	"michael-chandler": {"idle": ["boxe_c", "baixo_b"], "lean": 6.0, "blade": 0.0, "lead": Vector3(0.06, 0.02, -0.02), "rear": Vector3(0.0, 0.08, -0.04), "speed": 1.24},
+	"kevin-holland": {"idle": ["solto_a", "firme_b"], "lean": -5.0, "blade": 14.0, "lead": Vector3(0.44, -0.58, 0.04), "rear": Vector3(0.12, -0.30, 0.02), "speed": 1.06},
+	"derrick-lewis": {"idle": ["firme_a"], "lean": 1.0, "blade": -6.0, "lead": Vector3(0.22, -0.24, 0.02), "rear": Vector3(0.10, -0.12, 0.04), "speed": 0.72},
+	"nate-diaz": {"idle": ["boxe_b", "firme_b"], "lean": -2.0, "blade": 12.0, "lead": Vector3(0.44, -0.08, 0.0), "rear": Vector3(0.10, 0.02, 0.0), "speed": 0.94},
+	"khabib-nurmagomedov": {"idle": ["firme_a", "boxe_b"], "lean": 2.0, "blade": -4.0, "lead": Vector3(0.36, -0.14, 0.0), "rear": Vector3(0.12, -0.02, 0.02), "speed": 0.94},
+	"shavkat-rakhmonov": {"idle": ["firme_a", "firme_b"], "lean": -2.0, "blade": 2.0, "lead": Vector3(0.24, -0.02, 0.0), "rear": Vector3(0.06, 0.04, 0.0), "speed": 0.84},
+	"umar-nurmagomedov": {"idle": ["solto_a", "firme_b"], "lean": -2.0, "blade": 12.0, "lead": Vector3(0.36, -0.30, 0.02), "rear": Vector3(0.08, -0.10, 0.0), "speed": 1.12},
+	"belal-muhammad": {"idle": ["boxe_c", "boxe_b"], "lean": 3.0, "blade": 0.0, "lead": Vector3(0.06, 0.08, -0.02), "rear": Vector3(0.0, 0.10, -0.03), "speed": 1.06},
 	"paddy-pimblett": {"idle": ["firme_b", "solto_b"], "lean": -3.0, "blade": 4.0, "lead": Vector3(0.28, -0.30, 0.04), "rear": Vector3(0.10, -0.10, 0.06), "speed": 1.05},
 }
 

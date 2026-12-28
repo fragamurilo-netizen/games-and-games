@@ -945,6 +945,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 		f["badge"] = _part(box, patch)
 		f.badge.visible = r.duty in ["arbitro","medico"]
 	f["locks"] = HumanLocks.make(r, _building)
+	f["hat"] = WalkHat3D.make(r, f["body"], _building)
 	if not is_ref:
 		f["strap"] = _part(sph, _mat(Color("#1A1816")))
 		var gold := _mat(Color("#F7BD4B"), 0.25)
@@ -1206,6 +1207,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		f.body.skel.queue_free()
 		f.body = Human3D.make(r, f.root)
 		f.walking = r.outfit == "walk"
+		if f.hat != null:
+			f.hat.queue_free()
+		f.hat = WalkHat3D.make(r, f.body, f.root)
 	var body: Human3D = f["body"]
 	var walk: Dictionary = pair.get("walk", {})
 	if walk.is_empty() and _scene != "entrada":
@@ -1929,6 +1933,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			body.glove_mat.set_shader_parameter("transfer",mark)
 	if f.locks != null:
 		f.locks.pose(r, head, hf, hu, hr, neck, waist_pt)
+	if f.hat != null:
+		WalkHat3D.pose(f.hat, body)
 
 
 ## O golpe girado vira o corpo inteiro em volta do próprio eixo. No quadro em que o desenho troca de

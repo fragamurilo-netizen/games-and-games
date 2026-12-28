@@ -38,7 +38,7 @@ static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int, elevation :
 		b.pose_limb(shin, leg[0], leg[1], axis)
 		# Punho próximo junto à clavícula, o de fora mais alto e adiantado.
 		# A mão continua alinhada ao antebraço em cada comprimento de braço.
-		var shoulder := neck + chest * b.shoulder_offset(s, 1.0)
+		var shoulder := neck + chest * (b.shoulder_offset(s, 1.0) + Vector3.UP * 0.07)
 		var height := 0.10 * sin(style + s * 1.3) + (0.11 * lens if near else -0.09 * lens)
 		var guard := Vector3(0.72 + load, -0.155 + height, flank * 0.97) if near else Vector3(1.40 - load, 0.03 + height, flank * 0.20)
 		if r.boxing:
