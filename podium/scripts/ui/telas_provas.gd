@@ -178,6 +178,8 @@ const PLANS := {
 		"Potência", "Passada longa: chute mais forte no fim, com mais gasto por metro."],
 	"race_pace": ["Economia", "Picos de velocidade menores para poupar energia.",
 		"Ataque", "Arranque mais forte. Sustentar o ritmo custa energia."],
+	"track_cycling": ["Relação leve", "Arranque antes de todos. As pernas giram demais na reta.",
+		"Relação pesada", "Mais velocidade no fim. Demora para embalar."],
 	"pentathlon": ["Reserva", "Poupe energia na água e na pista para estabilizar a mira.",
 		"Ritmo alto", "Force na água e na pista. Recupere o fôlego para atirar."],
 	"archery": ["Puxada suave", "Mira mais estável. Leva mais tempo para tensionar o arco.",
