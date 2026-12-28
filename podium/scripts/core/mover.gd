@@ -84,6 +84,7 @@ var _jt := 0.0
 var _jh := 0.0
 var _ph := Athlete.rv.randf()
 var _yv := 0.0                     # giro do corpo (rad/s)
+var _spin := 0.0                   # impulso do giro livre, antes do filtro da captura
 var _fall_t := -1.0                # queda em curso (body_fall)
 var _fall_len := 1.8
 var _fall_pose := PackedVector3Array()
@@ -124,6 +125,28 @@ func _init(p_a: Athlete, pos: Vector3, p_yaw := 0.0) -> void:
 
 ## Outro atleta assume este lugar em quadra (substituição), vindo de onde ele estava esperando.
 func troca_corpo(novo: Athlete, pos: Vector3) -> void:
+	# O posto e o destino tático continuam. O contato, o apoio, o salto
+	# e a inércia são do jogador que foi para o banco.
+	release()
+	apoios.vivo = false
+	_j0 = -1.0
+	_land_t = -1.0
+	_air_y = 0.0
+	_dip = 0.0
+	_gesto_y = false
+	_fall_t = -1.0
+	_fall_pose.clear()
+	_impact_t = -1.0
+	_load = Vector3.ZERO
+	_ln = Vector2.ZERO
+	_spin = 0.0
+	_yv = 0.0
+	_still = 1.0
+	_stance = ""
+	_ready_pose = {}
+	_from_pose = {}
+	par = null
+	ct = null
 	a = novo
 	_fit = a.fitness()
 	p = pos
@@ -245,6 +268,7 @@ func _gesticula(dt: float, anim: bool) -> void:
 	yaw = L.giro(L.t)
 	y = L.altura(L.t)
 	_gesto_y = y > 0.02
+	_spin = 0.0
 	_yv = 0.0
 	_dip = 0.0
 	_land_t = -1.0
@@ -383,7 +407,12 @@ func step(dt: float, anim := true) -> void:
 		if Vector2(f.x, f.z).length() > 0.15:
 			want_yaw = atan2(f.x, f.z)
 	var yaw0 := yaw
-	yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-dt * turn * agility))
+	if free:
+		_pivot(want_yaw, sp, agility, dt)
+	else:
+		# Contato marcado e gesto técnico têm instante próprio.
+		_spin = 0.0
+		yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-dt * turn * agility))
 	if dt > 0.0:
 		_yv = lerpf(_yv, wrapf(yaw - yaw0, -PI, PI) / dt, 1.0 - exp(-dt * 30.65))
 	a.position = Vector3(p.x, p.y + y, p.z)
@@ -461,6 +490,28 @@ func step(dt: float, anim := true) -> void:
 		_sink(r)
 		a.set_rig(r, 0.16)
 	apoios.vivo = apoios.vivo and plantado
+
+
+## A bacia leva alguns quadros para ganhar giro e frear. Em corrida
+## rápida o rumo acompanha a curva. A cabeça ainda antecipa o alvo.
+func _pivot(target: float, speed: float, agility: float, dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var angle := angle_difference(yaw, target)
+	# Um alvo que oscila atrás da nuca não deve inverter o pé de impulso.
+	if absf(angle) > 3.0 and angle * _spin < -0.5:
+		angle += signf(_spin) * TAU
+	var fast := smoothstep(1.2, 6.6, speed)
+	var limit := lerpf(8.3, 4.5, fast) * agility
+	var desired := angle * (1.0 - exp(-dt * turn * agility)) / dt
+	var before := _spin
+	_spin = move_toward(_spin, clampf(desired, -limit, limit), dt * lerpf(91.0, 58.0, fast) * agility)
+	var travel := 0.5 * (before + _spin) * dt
+	if travel * angle > 0.0 and absf(travel) >= absf(angle):
+		yaw += angle
+		_spin = 0.0
+	else:
+		yaw += travel
 
 
 ## Na troca entre defesa e bloqueio, dobra o joelho e abre os braços
@@ -599,7 +650,7 @@ func _shuffle(r: Dictionary, dt: float, steps := true) -> void:
 		if not apoios.vivo:
 			apoios.assume(x * a.bone_pos_local(Athlete.Bn.PE_E), x * a.bone_pos_local(Athlete.Bn.PE_D), yaw)
 		var pes: Array[Vector3] = [r["fl"], r["fr"]]
-		apoios.passo(x, yaw, pes, v, t, dt)
+		apoios.passo(x, yaw, pes, v, t, dt, _spin)
 		var volta := x.affine_inverse()
 		for i in 2:
 			var key := "fl" if i == 0 else "fr"

@@ -87,7 +87,9 @@ static func passe(m: Mover) -> void:
 	if m.lance == null or not m.lance.nome.begins_with("passe_") or m.lance.ate - m.lance.marco < 0.1:
 		return
 	var u := (m.lance.t - m.lance.marco) / maxf(m.lance.ritmo2, 0.1)
-	var w := smoothstep(-0.02, 0.06, u) * (1.0 - smoothstep(0.14, 0.28, u))
+	# O alvo só existe depois que a bola saiu. Partir de zero na
+	# soltura evita um salto do cotovelo no primeiro quadro de voo.
+	var w := smoothstep(0.0, 0.115, u) * (1.0 - smoothstep(0.14, 0.28, u))
 	if w <= 0.01:
 		return
 	var alto := m.lance.nome == "passe_alto"
@@ -95,5 +97,5 @@ static func passe(m: Mover) -> void:
 	var o := Vector3(0, (0.86 if alto else 0.74) * k, 0.30 * k)
 	for s in 2:
 		var x := 1.0 if s == 0 else -1.0
-		m.a.ik["mao_e" if s == 0 else "mao_d"] = {"pos": o + Vector3(x * 0.115, 0, 0), "w": w * 0.9, "polo": Vector3(x, -0.35, -0.2),
+		m.a.ik["mao_e" if s == 0 else "mao_d"] = {"pos": o + Vector3(x * 0.115, 0, 0), "w": w * 0.9, "alcance": true, "polo": Vector3(x, -0.35, -0.2),
 			"dedos": Vector3(x * 0.10, -0.10 if not alto else -0.35, 1.0), "palma": Vector3(x * 0.85, -0.50, 0.0)}

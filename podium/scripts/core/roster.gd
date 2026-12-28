@@ -20,7 +20,14 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}, rival := "
 		if c["cod"] == mine:
 			continue
 		var w := float(c["nivel"]) * 0.8 + 9.0 * DB.tradicao(ev, c["cod"]) + rng.randf() * 2.0
-		pool.append([w * rng.randf_range(0.55, 1.0), c["cod"]])
+		pool.append([w * rng.randf_range(0.55, 1.0), c["cod"], 0])
+	# nas chaves individuais um país de tradição leva mais de um atleta, até a cota da federação
+	if ev.has("chave"):
+		for k in range(1, Regulamento.cota(ev)):
+			for c: Dictionary in DB.countries:
+				var trad := DB.tradicao(ev, c["cod"])
+				if trad > 0.55:
+					pool.append([(float(c["nivel"]) * 0.8 + 9.0 * trad + rng.randf() * 2.0) * rng.randf_range(0.55, 1.0) * (1.0 - 0.22 * k), c["cod"], k])
 	pool.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var out: Array = [person(ev, mine, sd)]
 	out[0]["eu"] = true
@@ -28,10 +35,10 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}, rival := "
 		out[0].merge(custom, true)
 	if rival != "" and rival != mine:
 		# o adversário escolhido pelo jogador está sempre na disputa
-		pool = pool.filter(func(q: Array) -> bool: return q[1] != rival)
-		pool.push_front([99.0, rival])
+		pool = pool.filter(func(q: Array) -> bool: return q[1] != rival or q[2] > 0)
+		pool.push_front([99.0, rival, 0])
 	for i in mini(n - 1, pool.size()):
-		out.append(person(ev, pool[i][1], sd))
+		out.append(person(ev, pool[i][1], sd, pool[i][2]))
 	if ev.get("time", false):
 		for p: Dictionary in out:
 			p["time"] = Person.country(p["pais"])["nome"]
@@ -92,6 +99,7 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoe
 		q["forca"] = p.get("forca_base", p["forca"])
 		if i < funcoes.size():
 			q["funcao"] = funcoes[i]
+			Person.Physique.role_contours(q["spec"], mod, str(funcoes[i]))
 		Atributos.prepara(q, ev, int(p["semente"]))
 		q["forca"] = p["forca"]          # a força do time é uma só; quem difere são os atributos
 		q["num"] = 2 + i * 3 + rng.randi() % 3

@@ -143,7 +143,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 			bounce.rotation_degrees = Vector3(24, sun_yaw + 155.0, 0)
 			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
-			bounce.light_energy = 0.46 if kind == "dia" else 0.50
+			bounce.light_energy = 0.68 if kind == "dia" else 0.66
 			bounce.light_specular = 0.0
 			bounce.light_volumetric_fog_energy = 0.0
 			parent.add_child(bounce)
@@ -205,9 +205,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	# Preserva o detalhe das áreas claras no sol e nos holofotes do salão.
 	var indoor := kind == "interno"
 	var dark := kind == "noite"
-	e.tonemap_agx_white = 10.0 if indoor or dark else 12.0
-	e.tonemap_agx_contrast = 1.24 if indoor or dark else 1.265
-	e.tonemap_exposure *= 1.07 if indoor or dark else 1.04
+	e.tonemap_agx_white = 8.0 if indoor or dark else 7.0
+	e.tonemap_agx_contrast = 1.32 if indoor or dark else 1.42
+	e.tonemap_exposure *= 1.10 if indoor or dark else 1.16
 	# Iluminação vertical para o plano de jogo. O refletor secundário
 	# já existente ilumina os rostos de perfil sob o banco principal.
 	if not indoor and not dark and kind != "estudio":
@@ -234,7 +234,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		if dark:
 			# Dois bancos de projetores. A luz de recorte fria vem da
 			# arquibancada oposta, com uma sombra mais difusa no campo.
-			sun.light_angular_distance = 1.28
+			# Na qualidade Alta há poucas amostras de sombra: um refletor largo sairia pontilhado.
+			sun.light_angular_distance = 1.28 if Gfx.at(Gfx.ULTRA) else 0.42
 			sun.light_energy *= 0.89
 			sun.light_color = Color(1.0, 0.965, 0.91)
 			var bank := DirectionalLight3D.new()
@@ -565,7 +566,23 @@ static func _chair_mesh() -> ArrayMesh:
 			b.quad(Vector3(0.22, p.y - 0.02, p.x - 0.01), Vector3(0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, p.y - 0.02, p.x - 0.01))
 		b.color(Color(0.35, 0.36, 0.40), 0.5)
 		b.box(Vector3(0, -0.14, -0.05), Vector3(0.05, 0.32, 0.06))
-		_chair = b.mesh()
+		# de longe: assento e encosto lisos com o pé; mais longe ainda, só as duas chapas
+		var longe := []
+		for k in 2:
+			var c := Build.new()
+			c.sharp = true
+			c.color(Color.WHITE, 0.45)
+			for i: Array in ([[0, 2], [2, 3], [3, 5]] if k == 0 else [[0, 3], [3, 5]]):
+				var p: Vector2 = pr[i[0]]
+				var q: Vector2 = pr[i[1]]
+				c.quad(Vector3(-0.22, p.y, p.x), Vector3(-0.22, q.y, q.x), Vector3(0.22, q.y, q.x), Vector3(0.22, p.y, p.x))
+				if k == 0:
+					c.quad(Vector3(0.22, p.y - 0.02, p.x - 0.01), Vector3(0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, p.y - 0.02, p.x - 0.01))
+			if k == 0:
+				c.color(Color(0.35, 0.36, 0.40), 0.5)
+				c.box(Vector3(0, -0.14, -0.05), Vector3(0.05, 0.32, 0.06))
+			longe.append([c.mesh(), 0.012 if k == 0 else 0.06])
+		_chair = Build.com_longe(b.mesh(), longe)
 	return _chair
 
 
@@ -606,6 +623,9 @@ static func _flush_chairs(parent: Node3D) -> void:
 static func nations(parent: Node) -> Array:
 	var out: Array = []
 	var sp := Grass._scene(parent)
+	# Em campo há só dois países, mesmo se a chave inteira está em people.
+	if sp is TeamSport and sp.kind == "futebol" and sp.pitch == "campo" and sp.me >= 0 and sp.foe >= 0 and sp.people.size() > maxi(sp.me, sp.foe):
+		return [str(sp.P().pais), str(sp.foe_p().pais)]
 	if sp is Sport:
 		for turn in 2:
 			for p: Variant in (sp as Sport).people:
@@ -631,6 +651,39 @@ static func _dress(codes: Array) -> void:
 	for q: Array in _people():
 		(q[1] as ShaderMaterial).set_shader_parameter("time_cor", cols)
 		(q[1] as ShaderMaterial).set_shader_parameter("times", n)
+		(q[1] as ShaderMaterial).set_shader_parameter("support", 0.0)
+
+
+## Muda o uniforme e as bandeiras de mão e guarda-corpo na troca de
+## adversário. Os materiais das bandeiras duram apenas a cena atual.
+static func football_stands(g: TeamSport) -> void:
+	if _persons.is_empty() or publico <= 0.0:
+		return
+	var codes := nations(g)
+	if codes.size() != 2:
+		return
+	_dress(codes)
+	var visitor := flag_tex(codes[1])
+	for material: Material in g.get_meta("visitor_flags", []):
+		if material is StandardMaterial3D:
+			material.albedo_texture = visitor
+		elif material is ShaderMaterial:
+			material.set_shader_parameter("tex", visitor)
+
+
+static func _visitor_flag(parent: Node, material: Material) -> void:
+	var scene := Grass._scene(parent)
+	if scene is TeamSport and scene.kind == "futebol" and scene.pitch == "campo":
+		if not scene.has_meta("visitor_flags"):
+			scene.set_meta("visitor_flags", [])
+		var flags_: Array = scene.get_meta("visitor_flags")
+		flags_.append(material)
+
+
+## Atualiza os oito materiais somente na mudança de lance.
+static func crowd_support(value: float) -> void:
+	for q: Array in _persons:
+		(q[1] as ShaderMaterial).set_shader_parameter("support", value)
 
 
 ## Roupa de praia na torcida e em volta: bermuda, regata, biquíni e pé no chão. O céu de cada prova desliga.
@@ -678,7 +731,10 @@ static func _flush_drapes(parent: Node3D, codes: Array) -> void:
 		q.size = Vector2(list[i][1], float(list[i][1]) * 0.6)
 		mi.mesh = q
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = flag_tex(codes[(i * 5 + int(absf((list[i][0] as Transform3D).origin.x))) % mini(codes.size(), 4)])
+		var index := (i * 5 + int(absf((list[i][0] as Transform3D).origin.x))) % mini(codes.size(), 4)
+		m.albedo_texture = flag_tex(codes[index])
+		if index == 1:
+			_visitor_flag(parent, m)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.roughness = 0.95
 		m.albedo_color = Color(0.8, 0.8, 0.8)
@@ -793,6 +849,8 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 			var m := ShaderMaterial.new()
 			m.shader = load("res://assets/shaders/bandeirinha.gdshader")
 			m.set_shader_parameter("tex", flag_tex(codes[c]))
+			if c == 1:
+				_visitor_flag(parent, m)
 			mi.material_override = m
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(mi)

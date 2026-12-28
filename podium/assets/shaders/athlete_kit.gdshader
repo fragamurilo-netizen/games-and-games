@@ -816,7 +816,7 @@ void fragment() {
 			// Elástico de quatro carreiras: o pano junta em gomos miúdos e irregulares, presos pelas costuras,
 			// e as pregas descem abertas pelo quadril.
 			float volta_cos = c0.x * 0.19 + c0.y * 0.9;
-			float nitido = 1.0 - smoothstep(0.0009, 0.0034, span);
+			float nitido = 1.0 - smoothstep(0.0008, 0.0022, span);
 			float gomos = sin(volta_cos * 1150.0 + 1.7 * sin(volta_cos * 310.0) + 0.8 * sin(wd * 520.0));
 			float carreira = 0.0;
 			for (int r = 0; r < 4; r++) {
@@ -824,8 +824,11 @@ void fragment() {
 			}
 			float cai = smoothstep(ew - 0.002, ew + 0.004, wd) * (1.0 - smoothstep(ew + 0.012, ew + 0.085, wd));
 			float prega = sin(volta_cos * 390.0 + 2.1 * sin(volta_cos * 120.0) + 6.0 * wd);
-			c *= 1.0 - el * nitido * (0.13 * (0.5 - 0.5 * gomos) + 0.20 * carreira) - 0.10 * cai * nitido * (0.5 - 0.5 * prega);
-			ridge += nitido * (el * (0.00075 * gomos - 0.0009 * carreira) + cai * 0.0011 * prega);
+			// O gomo tem 5 mm e a prega 16 mm: cada um some antes de ficar menor que quatro pixels, senão o relevo serrilha.
+			float rel_gomo = 1.0 - smoothstep(0.0006, 0.0015, span);
+			float rel_prega = 1.0 - smoothstep(0.0018, 0.0042, span);
+			c *= 1.0 - el * nitido * (0.13 * (0.5 - 0.5 * gomos) + 0.20 * carreira) - 0.10 * cai * rel_prega * (0.5 - 0.5 * prega);
+			ridge += el * rel_gomo * (0.00075 * gomos - 0.0009 * carreira) + cai * rel_prega * 0.0011 * prega;
 		}
 		float cord = step(0.0, c0.y) * (1.0 - smoothstep(0.0022, 0.0034, abs(abs(c0.x * 0.19) - 0.012 - 0.05 * max(wd - 0.02, 0.0)))) * step(0.018, wd) * step(wd, 0.085);
 		if (satin) {
@@ -1056,15 +1059,16 @@ void fragment() {
 	vec4 we = texture(malha, wu);
 	// Canais diagonais de ventilação tricotados nas costas e no peito.
 	// A frequência cai antes que o canal fique menor que um pixel.
-	if (!bottom && !canvas && tela > 0.0 && span < 0.005) {
-		float channels = (1.0 - smoothstep(0.0013, 0.0047, span)) * (1.0 - max(patch, print_mask)) * tela;
+	// O relevo sai da diferença entre pixels vizinhos: mais longe que isto ele vira degraus em curva de nível no ombro.
+	if (!bottom && !canvas && tela > 0.0 && span < 0.0021) {
+		float channels = (1.0 - smoothstep(0.0006, 0.0021, span)) * (1.0 - max(patch, print_mask)) * tela;
 		float pitch = warp.x * 1.5 + warp.y + 0.021 * sin(18.0 * warp.y);
 		float wave = 0.5 + 0.5 * cos(pitch * 321.0);
 		float arcs = smoothstep(0.73, 0.98, wave);
 		float zone = smoothstep(0.044, 0.11, abs(x)) + 0.38 * (1.0 - smoothstep(0.02, 0.15, abs(x)));
 		float thread = channels * zone * arcs;
-		c *= 1.0 - 0.113 * thread;
-		ridge += 0.00024 * thread;
+		c *= 1.0 - 0.055 * thread;
+		ridge += 0.00015 * thread;
 	}
 	c *= mix(1.0, 0.66 + 0.62 * fo.a, amt * 0.92);
 	c = mix(c, vec3(1.0), 0.018 * stretch * (1.0 - print_mask));

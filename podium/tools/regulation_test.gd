@@ -194,11 +194,11 @@ func _short_tiebreak(s: Racket) -> void:
 
 
 func _rackets(s: Racket) -> void:
-	var limit := 21 if s.kind == "badminton" else 11
+	var limit := 15 if s.kind == "badminton" else 11
 	var required := int({"mesa":4, "badminton":2, "squash":3}[s.kind])
 	_check(s.regulation and s.fmt_n == limit and s.fmt_win == required, "alvo e quantidade de games")
 	var first := s.server
-	var tie := 29 if s.kind == "badminton" else 14
+	var tie := 20 if s.kind == "badminton" else 14
 	for i in 2 * tie:
 		var winner := i % 2
 		var previous := s.server
@@ -213,7 +213,7 @@ func _rackets(s: Racket) -> void:
 	if s.kind != "badminton":
 		_check(s.pts2 == [14, 15] and s.live, "sem teto artificial em 15 a 14")
 		_point(s, 1)
-	var score := [29, 30] if s.kind == "badminton" else [14, 16]
+	var score := [20, 21] if s.kind == "badminton" else [14, 16]
 	_check(s.hist == [score] and s.games == [0, 1], "primeiro game com parcial %s" % [score])
 	_check(s.server == (1 - first if s.kind == "mesa" else 1), "saque do próximo game")
 	for i in required:

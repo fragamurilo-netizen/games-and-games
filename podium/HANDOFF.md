@@ -1,8 +1,33 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **1.8.1**, sobre a 1.8.0 (PR 312). **160 provas de 53 esportes**, masculino e feminino.
+Atualizado em 28/12/2026. Versão **2.2.0**, com **166 provas de 53 esportes**.
 
-> **Vai continuar o jogo?** Comece por [o que vem agora](docs/proximos-passos.md): gramados e sombras, pele e tatuagens, luz, esportes de inverno e transmissão, com o que já existe e o que falta em cada um.
+### Podium 2.2
+
+Comece pelo [relatório da versão](docs/podium-2.2.md). Ele reúne a auditoria, as medições de campo e as limitações. As notas da 2.1 abaixo descrevem a base anterior.
+
+- No futebol de campo, `Tatica.start_match` inicia a memória de cada comissão. `Tatica.zera` reinicia só a posse. Para medir o portador e a reação da arquibancada, veja [IA e torcida](docs/ia-e-torcida.md).
+- A trajetória continua em `TeamSport`. `FootballBlock` testa o caminho percorrido contra o corpo móvel. A leitura após desvio preserva o tempo de uma defesa já iniciada. A arrancada do receptor considera também o espaço à frente.
+- O giro livre e o pé de apoio usam `Mover` e `Apoios`. Há [ensaios de giro, rosto e proporções](docs/movimento-atletas.md). A pose de cada esporte continua no sistema existente.
+- Slalom gigante, super-G e descida livre usam o mesmo traçado procedural em `winter_line.gd`. O perfil de neve e as balizas precisam ser atualizados juntos na segunda descida.
+- Para repetir a medição de 600 quadros, use [o diagnóstico de imagem](docs/diagnostico-imagem.md). Meça o jogo nativo antes de testar reconstrução. F3 mostra o custo durante a partida.
+
+### Podium 2.1
+
+O [guia da versão](docs/podium-2.1.md) lista o que entrou, as medidas e o que falta.
+
+- `Conducao` é dona da bola no pé: entre os toques ela é um corpo solto (`m.data["leva"]`) e o corpo vai até ela. Não grude a bola no atleta em `_place_ball`.
+- `Lugares` guarda quadras e lugares por família de esporte em `Save.d["opcoes"]["quadra"]` e `["local"]`. Quadra nova entra em `QUADRAS`, e `lugares_test` monta todas.
+- Opção de partida nova vai para as páginas de `telas_partida.gd`, nunca para a pausa.
+- Teste que mede mão ou pé na bola de longe precisa de `Athlete.lod = false`, porque a pose distante é calculada em ritmo menor.
+
+### Podium 2.0
+
+O [guia da versão](docs/podium-2.0.md) lista o que entrou.
+
+- Tamanho de grupos e chaves, saída para o mata-mata, repescagem, fases, cotas e pontuação vêm de `data/regulamentos.json`. Cada edição guarda só o que muda em relação à anterior. No código: `Regulamento.r(modalidade, chave, padrão)`, `torneio(ev)`, `fases(ev)` e `cota(ev)`. Prova nova de confronto precisa de uma linha em `torneios`.
+- `Recordes` responde pelos recordes mundial, dos Jogos e nacional. O esporte com restrição de vento sobrescreve `vale_recorde(i)`. Durante a prova, `ev["rm"]` e `ev["rj"]` são as marcas em vigor; `DB.rm` é o catálogo.
+- `Cast` solta os corpos depois de montar e guarda poucos entre provas, conforme a memória do computador. `tools/desempenho.gd` mede.
 
 ### Podium 1.8.1
 

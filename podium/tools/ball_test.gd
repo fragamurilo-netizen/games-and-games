@@ -406,18 +406,23 @@ func _reach() -> void:
 func _physical_carry() -> void:
 	var court := Basket.new()
 	court.C = Basket.RULES.basquete
+	var grama := TeamSport.new()
+	grama._rules()
 	var m := Mover.new(Athlete.new(),Vector3.ZERO)
 	for fps: int in [30,60,120]:
 		var dt := 1.0/fps
-		var start := Vector3(0,0.11,0.42)
-		var roll := TeamSport.FootballTouch.start_roll(start,Vector3(0,0,7.5),0.25)
-		var pos := start
-		for i in int(0.2*fps):
-			pos = TeamSport.FootballTouch.coast(roll,1.25,dt)
-		var travel := TeamSport.FootballTouch.roll(7.5,1.25,0.2)
-		_check(absf(pos.z-start.z-travel.x)<0.0001,"rolagem a %d Hz" % fps)
-		_check(TeamSport.FootballTouch.out_of_reach(roll,Vector3.ZERO,Vector3.ZERO,1.0),"a bola escapa na freada")
-		_check(not TeamSport.FootballTouch.out_of_reach(roll,Vector3(0,0,1.5),Vector3.BACK*7.5,1.0),"a bola acompanha a passada")
+		# entre dois toques a bola rola sozinha, na mesma distância em qualquer taxa de quadros
+		grama.bp = Vector3(0,0.11,0.42)
+		grama.turf_drag = 1.25
+		m.p = Vector3.ZERO
+		m.v = Vector3.BACK*7.5
+		m.data = {"s":0,"leva":Conducao.rolando(Vector3.BACK*7.5,0.4)}
+		for i in int(0.1*fps):
+			m.p += m.v*dt
+			_check(Conducao.passo(grama,m,dt),"a bola acompanha a passada")
+		var travel := TeamSport.FootballTouch.roll(7.5,1.25,int(0.1*fps)*dt)
+		_check(absf(grama.bp.z-0.42-travel.x)<0.0001,"rolagem a %d Hz" % fps)
+		var pos := Vector3.ZERO
 		m.data.clear()
 		pos = Vector3(0,0.53,0)
 		var velocity := Vector3(1.2,-4.0,0)
@@ -430,6 +435,7 @@ func _physical_carry() -> void:
 			_check(next.y >= 0.12 and next.x > pos.x,"quique livre conserva o impulso a %d Hz" % fps)
 		_check(rising,"rebote no piso a %d Hz" % fps)
 	m.a.free()
+	grama.free()
 	court.free()
 
 
@@ -455,8 +461,9 @@ func _live_ball() -> void:
 	s.gain(m)
 	s.gain(m)
 	_check(s.stats.get("pressao_alta",[]) == [1,0],"só o domínio após o desvio confirma a pressão alta")
-	m.data.coast = TeamSport.FootballTouch.start_roll(Vector3(0,0.11,1.62),Vector3.BACK*6.5,0.25)
-	s._coast(m,DT)
+	s.bp = Vector3(0,0.11,1.62)
+	m.data.leva = Conducao.rolando(Vector3.BACK*6.5)
+	s._leva(m,s.bp,DT)
 	_check(s.own == null and s.bv.z > 5.5 and s.lock > 0.0,"bola livre após freada brusca")
 	s.gain(m)
 	var corner := Vector3(s.HW,0.11,-s.HL)

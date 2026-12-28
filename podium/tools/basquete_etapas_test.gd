@@ -9,6 +9,7 @@ var diz := false
 
 
 func _ready() -> void:
+	Athlete.lod = false          # mede a mão de perto; de longe a pose é calculada em parte dos quadros (ritmo_pose_test)
 	Cast.stub = true
 	Sport.draw_anim = true
 	var provas := ["basq_m", "b3_m"]

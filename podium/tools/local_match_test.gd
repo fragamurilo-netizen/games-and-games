@@ -95,6 +95,8 @@ func duel() -> void:
 	g.sel = g.list().find(Roster.event("100m"))
 	check(g.sel >= 0,"prova na lista")
 	tap(KEY_ENTER)
+	check(g.state == "partida" and g.local_duel(),"opções antes do duelo")
+	tap(KEY_ENTER)
 	check(g.state == "vez" and g.local_duel(),"tela de entrega")
 	var before: Dictionary = Save.d.duplicate(true)
 	var sd: int = g._sport_seed

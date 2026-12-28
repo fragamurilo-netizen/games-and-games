@@ -30,6 +30,8 @@ const Padding = preload("res://scripts/venue/mat_contact.gd")
 var cushion: Padding
 var _soaked := -1.0
 var crowd_event := Vector4(0, -1, 0, 0)
+var _crowd_support := 0.0
+var _tension := 0.0
 var mascotes: Array[Mascote] = []
 var hud: Hud
 var ath: Array[Athlete] = []
@@ -400,9 +402,15 @@ func step(dt: float) -> void:
 		crowd_event.y += dt
 		if crowd_event.y > 3.0:
 			crowd_event = Vector4(0, -1, 0, 0)
+			_set_crowd_support(0.0)
 		RenderingServer.global_shader_parameter_set("crowd_event", crowd_event)
-	Stage.hype(clampf(hype, 0, 1))
-	Sfx.crowd(0.35 + 0.65 * clampf(hype, 0, 1))
+	var level := clampf(hype, 0, 1)
+	if draw_anim and self is TeamSport:
+		var match_ := self as TeamSport
+		if match_.kind == "futebol" and match_.pitch == "campo":
+			level = _football_level(match_, dt, level)
+	Stage.hype(level)
+	Sfx.crowd(0.35 + 0.65 * level)
 	Sfx.prova(self, dt)
 	# toda pancada que treme a câmera também treme o controle
 	if cam.shake > _shk + 0.02:
@@ -472,9 +480,40 @@ func after(sec: float, f: Callable) -> void:
 	_timers.append([sec, f])
 
 
-func crowd_reaction(point: Vector3, strength: float) -> void:
-	if not draw_anim or (crowd_event.y < 0.46 and crowd_event.w > strength):
+## A torcida acompanha o perigo pelo lugar da bola, sem julgar o resultado
+## do chute antes do contato. A mesma envoltória move o público e o som.
+func _football_level(g: TeamSport, dt: float, level: float) -> float:
+	var target := 0.0
+	if g.live and g.st == "jogo" and g.fixo <= 0.0:
+		var distance := Vector2(g.bp.x, g.HL - absf(g.bp.z)).length()
+		var carrier := g.own if g.own != null else g.rcv
+		if carrier != null:
+			distance = g.bp.distance_to(g.goal_of(int(carrier.data.s)))
+		var late := smoothstep(0.72, 0.97, g.tm / maxf(g.T_all, 1.0)) if absi(g.pts[0] - g.pts[1]) <= 1 else 0.0
+		target = (1.0 - smoothstep(6.0, 32.0, distance)) * (0.23 + late * 0.15)
+		if g.own != null and g.own.data.gk and g.own.data.get("caught", false):
+			target = 0.0
+	elif g.live and g.st == "pen" and not g.pen.get("dado", false) and g.shot.is_empty():
+		target = -0.23
+	_tension = move_toward(_tension, target, dt * (0.7 if target > _tension else 0.41))
+	return clampf(level + _tension * (1.0 - smoothstep(0.45, 0.79, level)), 0.0, 1.0)
+
+
+func _set_crowd_support(value: float) -> void:
+	if value != _crowd_support:
+		_crowd_support = value
+		Stage.crowd_support(value)
+
+
+func crowd_reaction(point: Vector3, strength: float, favored := -1, goal := false) -> void:
+	if not draw_anim or (not goal and crowd_event.y < 0.46 and crowd_event.w > strength):
 		return
+	var support := 0.0
+	if favored >= 0 and self is TeamSport:
+		var match_ := self as TeamSport
+		if match_.kind == "futebol" and match_.pitch == "campo":
+			support = (1.0 if favored == 0 else -1.0) * (1.0 if goal else 0.55)
+	_set_crowd_support(support)
 	crowd_event = Vector4(point.x, 0, point.z, clampf(strength, 0, 1))
 
 
@@ -503,6 +542,11 @@ func index_of(p: Dictionary) -> int:
 		if is_same(people[i], p):
 			return i
 	return -1
+
+
+## A marca de people[i] pode ser recorde? (vento, por exemplo)
+func vale_recorde(_i: int) -> bool:
+	return true
 
 
 ## Encerra a disputa. rows do melhor para o pior: {p, valor, txt}.
