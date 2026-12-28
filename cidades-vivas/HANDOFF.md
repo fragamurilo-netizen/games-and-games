@@ -3,6 +3,107 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Carros, direção e tráfego · branch `claude/project-thread-ljyz6t` (base main com a PR 254)
+
+Pedido do dono (2026-12-21): "criar carros e melhorar dirigibilidade e tráfego". Este fio cuida só
+disso; mapa, moradores, interiores, minimapa e personagens são de outros.
+
+### Direção (feito)
+
+- `scripts/vehicles/powertrain.gd` (`Powertrain`) + `data/mecanica.json`: cada modelo tem potência,
+  curva de torque pela aspiração, marchas com troca automática, tração (dianteira, traseira,
+  integral), peso na frente, pneu, suspensão, ABS e controle de estabilidade. A conta soma classe,
+  perfil, carroceria e modelo. Modelo novo sem linha em `mecanica.json` usa a da classe.
+- `chassis.gd`: a tração divide a aderência com a curva só no eixo que empurra, freio de mão trava
+  a traseira, a volta do volante fica mais lenta com a velocidade, a carroceria mergulha e inclina.
+- `skid_marks.gd` (borracha no asfalto), fumaça de pneu e `engine_audio.gd` (motor pelo giro e pelo
+  número de cilindros, cantada de pneu, vento, tique da seta). **O som nunca foi ouvido por gente:**
+  foi escrito num ambiente sem áudio. Volume e timbre precisam de ouvido.
+- Setas, luz de ré e pisca-alerta em toda a frota (`Vehicle.set_signal`, `signals` no
+  `vehicle.gdshaderinc`, lentes no `VehicleBuilder`). Teclas: `,` `.` setas, `K` alerta, `L` farol.
+- `tools/direcao_test.gd` mede cada modelo: 0 a 100, freada de 80 km/h, curva e saída de traseira.
+
+### Tráfego (feito)
+
+- Todo motorista dá seta antes de virar, mudar de faixa, contornar e encostar.
+- `RegionTraffic.dock` / `undock`: encostar no meio-fio e sair dele com seta, esperando brecha. Quem
+  usa: `RoadService` e `Commuters`. A rua é uma corrente de trechos de ~8 m: a distância até a vaga
+  é medida pela rota (`_measure_dock`), nunca por um trecho só.
+- `scripts/traffic/flow/road_service.gd` (`RoadService`, `region_traffic.service`): ônibus que param
+  nos abrigos da calçada (`WorldCell.bus_stops`), morador que trabalha longe e espera, embarca e na
+  volta desce perto de casa; táxi que atende o jogador (T) e moradores fora da área inicial;
+  furgão, caminhão-baú e moto de entrega que encostam, o motorista leva até a porta e volta. Sem
+  vaga, param em fila dupla com o pisca-alerta. Números em `fluxo.json`: "onibus", "taxi", "entregas".
+- `tools/servicos_rua_test.gd` (`--so=onibus`, `taxi` ou `entrega` roda uma parte).
+
+### Morador de carro, movimento por horário e frota nova (feito)
+
+- `Commuters`: o morador anda até o carro estacionado, abre a porta, dirige, estaciona e segue a pé.
+- `fluxo.json` "ritmos": quantos carros andam e quantos ficam parados em cada hora, por tipo de
+  bairro (moradia, comércio, orla, rodovia) e dia da semana. `tools/bench_fluxo.gd` mede o custo.
+- 18 carros novos (`data/vehicles/novos.json`), motos refeitas (`moto_builder.gd`, `motos.json`) e
+  caminhões com cabine própria (`BoxCab`, `_truck_cab`, duas frentes, `"frente": "classica"`).
+- Interiores por modelo: `cabin_builder.gd` + `data/cabines.json` (estilo + diferenças do modelo).
+- Entrada, saída e roubo: `scripts/actors/car_access.gd` e `moto_access.gd` (porta, vidro quebrado,
+  chave falsa, motorista rendido ou arrancado), sons em `car_sounds.gd`. Fotos: `preview_access`.
+- `Vehicle.driver_eye()`: olhos de quem dirige, usados pela câmera em primeira pessoa (outro fio).
+
+### Concessionárias e aplicativo Carros (feito)
+
+- `data/traffic/concessionarias.json`: cinco lojas, 82 modelos com preço, cor e texto, financiamento.
+  `CarCatalog` lê tudo. Modelo novo na frota precisa de anúncio aqui e de foto:
+  `--tool=foto_catalogo --modelos=id` grava três `.webp` em `assets/catalogo/`.
+- `DealershipPlan` acha os terrenos sozinho (avenida, plano, sem prédio nem água) e o `WorldData`
+  aplana e tira o mato. Mapa novo = lotes novos, sem coordenada fixa. Confira com `--tool=lojas_mapa`.
+- `Dealership` (prédio), `Dealerships` (carros expostos, vendedor, test-drive), `CarStore` (vitrine
+  do celular e da mesa), `CarOrders` (compra, parcelas na fatura do mês, entrega em 90 minutos).
+- `tools/concessionaria_test.gd`; com Vulkan, `--out=pasta` fotografa o celular e a loja.
+
+### Fórmula e corrida no autódromo (feito; a pista chega com a PR 255)
+
+- `FormulaBuilder` + `data/vehicles/corrida.json` (id `formula`) e as oito equipes em
+  `data/traffic/corrida.json`. As asas soltam na batida. `pressao` e `pneu_tras` em `mecanica.json`:
+  aderência que cresce com a velocidade e pneu traseiro mais largo.
+- `RaceTrack` lê a via "Autódromo Internacional de Porto Aurora" (classe PISTA_AVIAO, criada pelo
+  fio do mapa) e calcula linha de corrida e velocidade por ponto. **Sem a via no mapa a corrida não
+  aparece no jogo**, e o teste usa uma pista própria suspensa.
+- `RaceDay` (`game.race`): inscrição a pé em `pista.inscricao`, grid, luzes, onze adversários, voltas,
+  classificação, prêmio, recorde na partida salva e a prova das equipes aos domingos às 15h. Até
+  150 m do jogador o adversário usa `Vehicle.drive` (modo `Vehicle.RACE`); longe, anda no traçado.
+- `tools/corrida_test.gd` (`--so=pista` testa só o carro e o traçado; `--so=mapa` corre a prova no
+  autódromo do mapa). Em 22/12 a prova foi completada em cima da PR 255: 3.905 m, 71 s por volta.
+
+### Falta
+
+**Parada em 22/12/2026, a pedido do dono.** A main (com a #278 e a #274) já está junta nesta branch e
+passaram `vehicle_test`, `interface_test` e `car_access_test`. Próximo passo: ver o CI da PR 264, rodar
+`traffic_test`, `commute_test`, `corrida_test`, `concessionaria_test` e `view_test` sobre a junção,
+marcar a PR como pronta e avisar o fio que junta as frentes na main.
+
+0. Quando a PR 255 entrar: rodar `corrida_test --so=mapa`. A arquibancada com centro em (5000, -580)
+   estava em cima da reta oposta (avisado ao fio do mapa).
+1. Carona e família no carro do morador; ultrapassagem em rodovia; guincho para o carro batido.
+2. Ouvir e ajustar o som.
+3. Linhas de ônibus fixas com itinerário (cap. 46 do GDD). Hoje o ônibus escolhe o próximo abrigo.
+
+### Cuidados
+
+- `responders_test` conta segundos de relógio de parede (o `commute_test` já conta segundos de jogo): rodado junto com outros
+  testes pesados falha por falta de tempo. Rode sozinho antes de procurar defeito.
+
+### Abertura com 115 moldes de carro
+
+`VehicleCache.prepare_all(modelos, frame)` monta os moldes em paralelo durante a tela de
+carregamento (um por thread livre) e empacota na principal. Regras para não quebrar isso:
+
+- Nada nos construtores de veículo pode pedir dados ao servidor de vídeo (`surface_get_arrays`,
+  `BoxMesh.get_mesh_arrays`, `PackedScene.pack`): fora da principal, cada pedido espera um quadro.
+  Use `MeshBatch.commit(null, true)` e `MeshBatch.arrays_of`.
+- O que é compartilhado entre modelos fica em `SharedCache` (dicionário com trava). `Mats` também
+  ganhou trava.
+- Sem tela (`--headless`) os moldes são montados um por um, porque o servidor de vídeo de mentira
+  não aceita malha criada em outra thread. Meça a abertura com Vulkan.
+
 ## Revisão de 22/12/2026 · Personagens: fios, poros, olhos, grisalho e pelos (branch `claude/project-thread-s5owp6`, PR #270)
 
 Segunda rodada sobre a revisão de 21/12 (logo abaixo). Pedido: mais variedade, realismo, textura e microdetalhe.

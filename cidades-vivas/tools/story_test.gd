@@ -92,8 +92,8 @@ func _games() -> void:
 
 
 func _phone() -> void:
-	if Phone.APPS.size() != 21:
-		_fail("o celular tem %d apps, o cap. 31 lista 21" % Phone.APPS.size())
+	if Phone.APPS.size() != 22:
+		_fail("o celular tem %d apps, o cap. 31 lista 22" % Phone.APPS.size())
 	var phone := Phone.new()
 	add_child(phone)
 	phone.setup(null)

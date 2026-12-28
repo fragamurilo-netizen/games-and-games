@@ -1,0 +1,4 @@
+[
+ {"id": "moto_esportiva", "nome": "Moto esportiva 600", "classe": "moto", "perfil": "moto", "estilo": "esportiva", "comp": 2.05, "larg": 0.74, "alt": 1.13, "massa": 195, "cores": ["#b3202a", "#101317", "#1f4e96", "#e8eaec", "#2f7d4f"], "vel_max": 68, "acel": 13.0, "freio": 17, "giro": 2.9, "assentos": 2, "valor": 62000, "transito": 0.012},
+ {"id": "moto_custom", "nome": "Moto custom 900", "classe": "moto", "perfil": "moto", "estilo": "custom", "comp": 2.35, "larg": 0.9, "alt": 1.15, "massa": 260, "cores": ["#14161a", "#5a1218", "#2b3a4a", "#c8c2b4"], "vel_max": 46, "acel": 8.5, "freio": 13, "giro": 2.3, "assentos": 2, "valor": 54000, "transito": 0.01}
+]

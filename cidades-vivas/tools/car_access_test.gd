@@ -28,7 +28,7 @@ func _animate(expected: int, driver := false) -> void:
 	var halfway := false
 	var ejected := false
 	var visible_body := true
-	while pl.mode == Player.BOARDING and elapsed < 3.5:
+	while pl.mode == Player.BOARDING and elapsed < 6.0:
 		var old := pl.body.global_position
 		pl._physics_process(1.0 / 60.0)
 		elapsed += 1.0 / 60.0
@@ -46,6 +46,51 @@ func _animate(expected: int, driver := false) -> void:
 	_check(max_gap < 0.22, "trajeto contínuo, maior passo %.3f m" % max_gap)
 	_check(driver == ejected, "retirada do motorista só no roubo")
 	_check(not v.has_meta("boarding") and not v.has_meta("driver_exit") and v._doors == null, "fechar e liberar a porta")
+
+
+func _glass(car: Vehicle) -> int:
+	var n := 0
+	for si in car.shell_mesh().get_surface_count():
+		if car.shell_mesh().surface_get_material(si) is ShaderMaterial and (car.shell_mesh().surface_get_material(si) as ShaderMaterial).shader.resource_path.ends_with("vehicle_glass.gdshader"):
+			n += car.shell_mesh().surface_get_array_index_len(si)
+	return n
+
+
+## Montar em moto trancada, descer e tomar uma moto que está rodando.
+func _moto() -> void:
+	var m := Vehicle.new()
+	m.setup(DB.vehicles.moto, Color.RED)
+	add_child(m)
+	m.position = v.position - Vector3.UP * 40.0
+	m.rotation.y = -0.4
+	g.traffic.parked.append(m)
+	for stage in 3:
+		if stage != 1:
+			pl.global_position = m.to_global(Vector3(0.95 if stage == 0 else -0.95, 0, -0.4))
+			m.locked = stage == 0
+		if stage == 2:
+			g.traffic.parked.erase(m)
+			m.set_mode(Vehicle.AI)
+			var car := Traffic.Car.new()
+			car.v = m
+			g.traffic.cars.append(car)
+		if stage == 1:
+			pl._exit_vehicle()
+		else:
+			pl._try_enter_vehicle()
+		_check(pl.mode == Player.BOARDING and pl._access is MotoAccess, "sequência da moto %d" % stage)
+		var elapsed := 0.0
+		var gap := 0.0
+		while pl.mode == Player.BOARDING and elapsed < 6.0:
+			var old := pl.body.global_position
+			pl._physics_process(1.0 / 60.0)
+			elapsed += 1.0 / 60.0
+			gap = maxf(gap, old.distance_to(pl.body.global_position))
+		_check(pl.mode == (Player.FOOT if stage == 1 else Player.DRIVE) and elapsed >= 0.9, "moto %d: chegada em %.1f s" % [stage, elapsed])
+		_check(gap < 0.22, "moto %d: trajeto contínuo, maior passo %.3f m" % [stage, gap])
+		_check(not m.has_meta("boarding") and not m.has_meta("driver_exit"), "moto %d: metas limpas" % stage)
+	_check(is_zero_approx(m.parts.root.rotation.z), "moto em pé com alguém em cima")
+	pl.release_for_teleport()
 
 
 func _run() -> void:
@@ -80,7 +125,11 @@ func _run() -> void:
 	var pending := pl._access
 	pl._try_enter_vehicle()
 	_check(pl._access == pending, "ignorar comando repetido")
+	_check(pending.method == CarAccess.VIDRO, "carro moderno trancado: quebra o vidro")
+	var panes := _glass(v)
 	_animate(Player.DRIVE)
+	_check(_glass(v) < panes, "o vidro da porta continua quebrado com ela fechada")
+	_check(not v.alarm_on(), "a ligação direta cala o alarme")
 	_check(not v.locked and v.mode == Vehicle.PLAYER and pl.vehicle == v, "carro destrancado sob controle do jogador")
 	v.speed = 9.0
 	pl._exit_vehicle()
@@ -140,5 +189,7 @@ func _run() -> void:
 	_animate(Player.FOOT)
 	_check(pl._taxi == null and car.taxi_job.is_empty(), "táxi liberado depois de fechar a porta")
 	g.traffic.release(v)
+	v.global_position.y += 40.0
+	_moto()
 	print("Acesso aos carros · %d verificações, %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)

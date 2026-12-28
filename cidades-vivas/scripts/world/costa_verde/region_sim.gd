@@ -1158,6 +1158,11 @@ func _next(p: Person) -> void:
 	var rt: RegionTraffic = game.get("region_traffic") if game else null
 	if rt and rt.commuters and rt.commuters.try_drive(p, place, float(np[1]), target):
 		return
+	# sem carro, quem trabalha longe pega o ônibus no abrigo ou chama um táxi (RoadService)
+	if p.has_meta("ponto"):
+		p.remove_meta("ponto")                 # cansou de esperar: vai a pé mesmo
+	if rt and rt.service and rt.service.try_ride(p, place, float(np[1]), target):
+		return
 	var exit_id := int(p.get_meta("predio_atual", -1)) if p.state == Person.AWAY else -1
 	p.set_meta("predio_atual", -1)
 	var entry_id := _place_building(p, place)

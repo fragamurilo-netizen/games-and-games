@@ -70,6 +70,8 @@ func _bank(account: Node) -> String:
 		var amount: int = account.instalment()
 		if state.parcelas > 0:
 			text += "\nCrédito a vencer   %d × R$ %d" % [state.parcelas, amount]
+		if account.market.orders.monthly() > 0:
+			text += "\nFinanciamento de veículos   R$ %s por mês" % UI.amount(account.market.orders.monthly())
 		if page == 3:
 			text += "\n\nA reserva rende %s%% ao mês. Resgate em reais inteiros." % _rate(cfg.reserva_mes)
 			if state.parcelas == 0 and state.contas == 0:

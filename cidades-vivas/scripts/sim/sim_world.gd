@@ -963,6 +963,7 @@ func _finish(p: Person) -> void:
 	elif p.goal.get("act", "") == "caido_chao":
 		p.say(_line("agredido"), 3.0)
 		p.fear = maxf(p.fear, 0.7)
+	var threat: Vector3 = p.goal.get("fugir_de", Vector3.INF)
 	var jd: Dictionary = DB.jobs.get(p.job, {})
 	if p.goal.get("act", "") == jd.get("atividade", "#"):
 		p.money += int(jd.get("salario", 0))
@@ -974,6 +975,8 @@ func _finish(p: Person) -> void:
 	p.state = Person.IDLE
 	p.pose = "em_pe"
 	p.seat = 0.0
+	if threat.is_finite():       # levantou do tombo e corre de quem o derrubou
+		flee(p, threat)
 
 
 func _release(p: Person) -> void:

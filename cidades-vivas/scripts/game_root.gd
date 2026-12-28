@@ -31,6 +31,8 @@ var minigames: Minigames
 var daily: Node
 var director: Node3D
 var household: Node
+var dealers: Dealerships          ## concessionárias do mapa
+var race: RaceDay                 ## corridas no autódromo
 var npcs: NpcManager
 var voices: Voices                 ## a fala dos moradores em áudio
 var crime: CrimeSystem
@@ -186,6 +188,7 @@ func _build() -> void:
 	sim.setup(city, nav)
 	traffic.bus_at_stop.connect(sim.on_bus_at_stop)
 	await _stage("moradores", "tripulacao")
+	CarSounds.warm()
 	crew = VehicleCrew.new()
 	add_child(crew)
 	crew.setup(sim, traffic, costa.data.districts if costa else city.def.get("bairros", []))
@@ -224,6 +227,9 @@ func _build() -> void:
 	var city_audio := CityAudio.new()
 	city_audio.name = "SomDaCidade"
 	add_child(city_audio)
+	var engine_audio := EngineAudio.new()
+	engine_audio.setup(self)
+	add_child(engine_audio)
 	voices = Voices.new()
 	add_child(voices)
 	voices.setup(self)
@@ -284,6 +290,8 @@ func _build() -> void:
 		state_map.setup(self, costa)
 	player.taxi_menu.connect(hud.show_taxi_menu)
 	traffic.taxi_arrived.connect(player.on_taxi_arrived)
+	if region_traffic:
+		region_traffic.service.taxi_arrived.connect(player.on_taxi_arrived)
 	await _stage("interface", "luzes")
 	# luzes de poste de verdade perto da câmera (o resto da rua usa a poça de luz do CostaVerde)
 	for i in 22:
@@ -334,6 +342,15 @@ func _build() -> void:
 	household.name = "Patrimonio"
 	add_child(household)
 	household.setup(self)
+	if costa:
+		dealers = Dealerships.new()
+		dealers.name = "Concessionarias"
+		add_child(dealers)
+		dealers.setup(self)
+		race = RaceDay.new()
+		race.name = "Corridas"
+		add_child(race)
+		race.setup(self)
 	consequences = preload("res://scripts/life/consequences.gd").new()
 	consequences.name = "Consequencias"
 	add_child(consequences)
@@ -430,6 +447,7 @@ func _inputs() -> void:
 		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "arma_4": [KEY_4], "arma_5": [KEY_5],
 		"arma_6": [KEY_6], "arma_7": [KEY_7], "arma_8": [KEY_8], "arma_9": [KEY_9],
 		"recarregar": [KEY_X], "modo_tiro": [KEY_N], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
+		"seta_esq": [KEY_COMMA], "seta_dir": [KEY_PERIOD], "alerta": [KEY_K], "farol": [KEY_L],
 		"celular": [KEY_J], "salvar": [KEY_F5], "armario": [KEY_O],
 		"camera_aproximar": [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD], "camera_afastar": [KEY_MINUS, KEY_KP_SUBTRACT],
 		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME], "camera_vista": [KEY_V],
@@ -794,6 +812,8 @@ func all_vehicles() -> Array:
 
 func destinations() -> Array:
 	var out: Array = []
+	if hud and hud.waypoint.is_finite():
+		out.append({"nome": "Destino marcado no mapa", "pos": hud.waypoint})
 	var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
 	if home:
 		out.append({"nome": "Casa (%s)" % home.display_name, "pos": home.entrance_world})

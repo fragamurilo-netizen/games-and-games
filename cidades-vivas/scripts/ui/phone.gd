@@ -1,6 +1,6 @@
 class_name Phone
 extends Control
-## Celular Aurora OS (cap. 31): os 21 aplicativos, com o que a cidade realmente tem
+## Celular Aurora OS (cap. 31): os 22 aplicativos, com o que a cidade realmente tem
 ## agora (dinheiro, hora, missão, contatos da história, GPS, notícias do procurado).
 
 const UI := preload("res://scripts/ui/aurora.gd")
@@ -15,12 +15,14 @@ const APPS := [
 	["telefone", "Telefone"], ["mensagens", "Mensagens"], ["contatos", "Contatos"],
 	["mapa", "Mapa"], ["role", "Rolê"], ["banco", "Banco Sol"], ["camera", "Câmera"],
 	["corrida", "Corrida"], ["rango", "Rango"], ["bico", "Bico"], ["classificados", "Classificados"],
+	["carros", "Carros"],
 	["match", "Match"], ["noticias", "Notícias"], ["musica", "Música"], ["agenda", "Agenda"],
 	["saude", "Saúde"], ["ingressos", "Ingressos"], ["placar", "Placar"], ["achar", "Achar"],
 	["notas", "Notas"], ["ajustes", "Ajustes"],
 ]
 
 var game: Node
+var store := CarStore.new()      ## app Carros: catálogo com fotos e compra
 var _services := preload("res://scripts/ui/household_apps.gd").new()
 var battery := 0.86
 var silent := false
@@ -112,7 +114,7 @@ func setup(g: Node) -> void:
 	for pair in APPS:
 		var b := UI.button("")
 		b.add_theme_stylebox_override("normal", UI.tile(Color("132538"), Color("20394d")))
-		b.custom_minimum_size = Vector2(154, 88)
+		b.custom_minimum_size = Vector2(154, 76)
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.accessibility_name = pair[1]
@@ -168,6 +170,9 @@ func setup(g: Node) -> void:
 	_notes.add_theme_stylebox_override("normal", paper)
 	_notes.text_changed.connect(func() -> void: notes = _notes.text)
 	col.add_child(_notes)
+	store.setup(g)
+	store.hide()
+	col.add_child(store)
 	_feedback = UI.label("", FONT, 22, UI.TEAL)
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_feedback.hide()
@@ -214,6 +219,8 @@ func hide_phone() -> void:
 
 
 func _back() -> void:
+	if open_app == "carros" and store.back():
+		return
 	if LIFE_PAGES.has(open_app) and LIFE_PAGES[open_app][2] != "":
 		_open(LIFE_PAGES[open_app][2])
 	elif open_app == "academia":
@@ -323,6 +330,8 @@ func text_for(app: String) -> String:
 			return "Pé na Areia · pastel e caldo\nBar do Cais · prato feito\nO entregador é um morador. O pedido desconta R$ 28."
 		"bico":
 			return "Vagas abertas nas lojas e nos prédios de serviço da cidade. Falar com o gerente no balcão."
+		"carros":
+			return "%d veículos com foto, ficha técnica e entrega em casa." % CarCatalog.ids().size()
 		"classificados":
 			return "Carro usado, kitnet, móvel de quem está de mudança. O anúncio usa o preço do mundo, não uma tabela falsa."
 		"match":
@@ -387,7 +396,8 @@ func _open(app: String) -> void:
 		if LIFE_PAGES[app][2] != "":
 			_symbol.app = LIFE_PAGES[app][2]
 	_grid.visible = false
-	_body.visible = app != "notas"
+	_body.visible = not app in ["notas", "carros"]
+	store.visible = app == "carros"
 	_notes.visible = app == "notas"
 	if _notes.visible:
 		_notes.text = notes
@@ -424,7 +434,9 @@ func _open(app: String) -> void:
 		_action.text = "Marcar encontro no GPS"
 		_action.show()
 	_fill_choices()
-	if _notes.visible:
+	if store.visible:
+		store.begin()
+	elif _notes.visible:
 		_notes.grab_focus()
 		_notes.set_caret_line(_notes.get_line_count() - 1)
 		_notes.set_caret_column(_notes.get_line(_notes.get_caret_line()).length())
@@ -579,6 +591,7 @@ func _refresh_home() -> void:
 	_symbol.hide()
 	_feedback.hide()
 	_grid.visible = true
+	store.hide()
 	_notes.visible = false
 	_body.visible = false
 	_action.visible = false
@@ -645,7 +658,7 @@ class AppIcon extends Control:
 				tint = Color("ff9579")
 			"mapa", "corrida", "musica", "achar", "ajustes":
 				tint = Color("91bbff")
-			"noticias", "rango", "agenda", "bico", "ingressos":
+			"noticias", "rango", "agenda", "bico", "ingressos", "carros":
 				tint = Color("ffc67d")
 		draw_circle(Vector2.ZERO, 23, Color(tint, 0.13), true, -1, true)
 		match app:
@@ -679,6 +692,12 @@ class AppIcon extends Control:
 			"corrida":
 				_path([-15,10,-15,0,-10,-10,10,-10,15,0,15,10,-15,10,-15,0,15,0])
 				for x in [-9,9]: draw_circle(Vector2(x,5),2,tint)
+			"carros":
+				_path([-17,7,-17,0,-11,-2,-6,-9,6,-9,11,-2,17,0,17,7,-17,7])
+				_path([-9,-2,9,-2])
+				for x in [-10,10]:
+					draw_circle(Vector2(x,8),4.6,tint)
+					draw_circle(Vector2(x,8),1.8,UI.INK)
 			"rango":
 				_path([-12,-14,-12,-4,-4,-4,-4,-14])
 				_path([-8,-14,-8,14])

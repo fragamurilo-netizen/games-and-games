@@ -1,0 +1,140 @@
+{
+ "_doc": "Categoria de monopostos do Autódromo Internacional de Porto Aurora. 'equipes': duas vagas cada; 'cor' é a lataria, 'cor2' os detalhes, 'letra' a cor do patrocínio, 'nivel' (0 a 1) o acerto do carro. 'prova': tamanho do grid, voltas oferecidas, luzes de largada, prêmio por posição (R$) e inscrição. 'pilotagem': aderência que a IA se permite nas curvas e nas freadas, distâncias e erro. 'pista': nome da via no mapa, linha de largada e sentido.",
+ "carro": "formula",
+ "equipes": [
+  {
+   "nome": "Equipe Ferraz",
+   "marca": "Ferraz",
+   "cor": "#b3161c",
+   "cor2": "#f0ece2",
+   "letra": "#ffffff",
+   "nivel": 0.97
+  },
+  {
+   "nome": "Solano Competição",
+   "marca": "Solano",
+   "cor": "#14305c",
+   "cor2": "#f08a1d",
+   "letra": "#ffffff",
+   "nivel": 1.0
+  },
+  {
+   "nome": "Imperial Motores",
+   "marca": "Imperial",
+   "cor": "#c4c9cc",
+   "cor2": "#0f8f83",
+   "letra": "#10181c",
+   "nivel": 0.95
+  },
+  {
+   "nome": "Banco Sol GP",
+   "marca": "Banco Sol",
+   "cor": "#f2b705",
+   "cor2": "#15171a",
+   "letra": "#15171a",
+   "nivel": 0.9
+  },
+  {
+   "nome": "Piraí Corridas",
+   "marca": "Piraí",
+   "cor": "#0f6b3f",
+   "cor2": "#e9d9a8",
+   "letra": "#f4efdf",
+   "nivel": 0.86
+  },
+  {
+   "nome": "Itaverá Engenharia",
+   "marca": "Itaverá",
+   "cor": "#e8e9ea",
+   "cor2": "#c2261f",
+   "letra": "#1b1e22",
+   "nivel": 0.88
+  },
+  {
+   "nome": "Porto Aurora GP",
+   "marca": "Porto Aurora",
+   "cor": "#e2592b",
+   "cor2": "#12314a",
+   "letra": "#ffffff",
+   "nivel": 0.84
+  },
+  {
+   "nome": "Serra Alta",
+   "marca": "Serra Alta",
+   "cor": "#17181b",
+   "cor2": "#c9a24a",
+   "letra": "#e5c878",
+   "nivel": 0.82
+  }
+ ],
+ "prova": {
+  "grid": 12,
+  "voltas": [
+   3,
+   5,
+   8
+  ],
+  "passo_grid": 8.0,
+  "lado_grid": 3.0,
+  "luzes": 5,
+  "intervalo_luz": 1.0,
+  "espera": [
+   0.4,
+   2.6
+  ],
+  "horario": [
+   9,
+   18
+  ],
+  "inscricao": 2500,
+  "premios": [
+   60000,
+   35000,
+   22000,
+   14000,
+   9000,
+   6000,
+   4000,
+   2500,
+   1500,
+   1000,
+   500,
+   0
+  ],
+  "volta_rapida": 5000,
+  "limite_minutos": 25
+ },
+ "pilotagem": {
+  "curva": 0.87,
+  "freio": 0.8,
+  "faixa": 2.2,
+  "mola": 2.6,
+  "amortece": 2.8,
+  "contra": 0.16,
+  "atras": 9.0,
+  "lado": 2.35,
+  "erro": 0.05,
+  "niveis": {
+   "facil": 0.84,
+   "normal": 0.92,
+   "dificil": 0.985
+  }
+ },
+ "pista": {
+  "nome": "Autódromo Internacional de Porto Aurora",
+  "boxes": "Pista dos Boxes",
+  "largada": [
+   4950,
+   50
+  ],
+  "sentido": [
+   1,
+   0
+  ],
+  "meia_largura": 7.0,
+  "inscricao": [
+   4938,
+   72
+  ]
+ }
+}

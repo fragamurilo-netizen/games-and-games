@@ -19,9 +19,11 @@ func _fail(msg: String) -> void:
 
 
 func _secs(s: float) -> void:
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < s * 1000.0:
+	# segundos de jogo: pelo relógio de parede, a máquina lenta simulava menos e o resultado mudava
+	var played := 0.0
+	while played < s:
 		await get_tree().physics_frame
+		played += get_physics_process_delta_time()
 
 
 func _run() -> void:
@@ -41,10 +43,14 @@ func _run() -> void:
 	var focus: Vector3 = reg.focus
 	# 1) uma viagem forçada: adulto com carro, destino a 500-800 m pelas ruas
 	var p: Person = null
-	for q: Person in reg.people:
-		if q.is_adult() and q.alive() and q.state != Person.AWAY and q.ride.is_empty() and q.bid < 0 and cm.owns_car(q) and q.pos.distance_to(focus) < 120.0 and not cm.trips.has(q.id):
-			p = q
+	for attempt in 40:         # a rua enche aos poucos: dá até 40 s de jogo para aparecer alguém
+		for q: Person in reg.people:
+			if q.is_adult() and q.alive() and q.state != Person.AWAY and q.ride.is_empty() and q.bid < 0 and cm.owns_car(q) and q.pos.distance_to(focus) < 120.0 and not cm.trips.has(q.id):
+				p = q
+				break
+		if p:
 			break
+		await _secs(1.0)
 	if p == null:
 		_fail("ninguém com carro na rua perto do jogador")
 		get_tree().quit(1)
@@ -72,7 +78,7 @@ func _run() -> void:
 	# Conta o tempo do jogo: numa máquina lenta o relógio de parede acabava no meio da viagem.
 	var played := 0.0
 	var told := 0.0
-	while played < 240.0 and Time.get_ticks_msec() - t < 900000:
+	while played < 420.0 and Time.get_ticks_msec() - t < 900000:
 		await get_tree().physics_frame
 		played += get_physics_process_delta_time()
 		if played - told >= 15.0 and is_instance_valid(v):

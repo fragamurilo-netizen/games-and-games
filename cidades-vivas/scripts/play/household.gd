@@ -28,6 +28,12 @@ func setup(g: Node) -> void:
 	restore({})
 	Bus.money_changed.connect(_money_changed)
 	Clock.day_changed.connect(_new_day)
+	# entregas de veículo comprado na loja
+	var courier := Timer.new()
+	courier.wait_time = 2.0
+	courier.autostart = true
+	courier.timeout.connect(func() -> void: market.orders.update())
+	add_child(courier)
 
 
 func _number_door() -> void:
@@ -137,6 +143,10 @@ func _close_month(period: int) -> void:
 	var items := "Luz R$ %d  ·  Água R$ %d\nCondomínio R$ %d" % [power, water, int(cfg.casa.condominio)]
 	if charge > 0:
 		items += "\nImpostos e manutenção R$ %d" % charge
+	var cars: int = market.orders.bill()
+	if cars > 0:
+		due += cars
+		items += "\nFinanciamento de veículos R$ %s" % UI.amount(cars)
 	if int(finance.parcelas) > 0:
 		due += instalment()
 		finance.parcelas -= 1

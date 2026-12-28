@@ -1,7 +1,8 @@
 // Material único dos veículos (VehicleFold): todas as peças opacas de um carro (lataria, pneu,
 // aro, frisos, plástico, cromado, faróis e lanternas) viram uma superfície só, desenhada de uma vez.
 // Cor no vértice (sRGB), aspereza e metal no UV, verniz e luz no UV2 (UV2.y > 0: brilho próprio
-// com essa força; -1: farol; -2: freio/lanterna). Freio e farol acendem por carro, com parâmetros
+// com essa força; -1: farol; -2: freio/lanterna; -3 e -4: seta esquerda e direita; -5: luz de ré).
+// As setas piscam aqui mesmo, pelo TIME, sem custo por quadro no script. Freio e farol acendem por carro, com parâmetros
 // por instância (sem material próprio por carro). Alfa abaixo de 0,5 indica granulado.
 // Poeira por carro (instância "dirt", 0 = limpo): barro e pó na parte de baixo, em manchas, que
 // tiram o brilho do verniz. As rodas giram e ficam sem (não recebem o parâmetro).
@@ -14,6 +15,7 @@ uniform float flake_scale = 3.0;
 instance uniform float head_energy = 0.0;
 instance uniform float brake_energy = 0.3;
 instance uniform float dirt = 0.0;
+instance uniform vec4 signals = vec4(0.0); // seta esquerda, seta direita, ré, defasagem do pisca
 instance uniform vec3 body_tint = vec3(1.0); // sRGB, como a pintura de vértice original
 
 varying vec3 v_obj;
@@ -81,6 +83,11 @@ void fragment() {
 	vec3 em = vec3(0.0);
 	if (e > 0.0) {
 		em = COLOR.rgb * e;
+	} else if (e < -4.5) {
+		em = vec3(1.0, 0.98, 0.94) * signals.z * 2.2;
+	} else if (e < -2.5) {
+		float on = e < -3.5 ? signals.y : signals.x;
+		em = vec3(1.0, 0.42, 0.03) * on * 3.4 * step(fract(TIME * 1.45 + signals.w), 0.5);
 	} else if (e < -1.5) {
 		em = brake_color * brake_energy;
 	} else if (e < -0.5) {

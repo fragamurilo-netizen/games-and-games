@@ -1084,6 +1084,7 @@
  {"id": "vendedor_joalheria", "nome": "Vendedor de joalheria", "atividade": "trabalhar_caixa", "turno": [10, 18], "dias": [1, 2, 3, 4, 5, 6], "salario": 140, "uniforme": "social", "idade": [20, 64]},
  {"id": "instrutor_autoescola", "nome": "Instrutor de autoescola", "atividade": "trabalhar_mesa", "turno": [8, 20], "dias": [1, 2, 3, 4, 5, 6], "salario": 130, "uniforme": "social", "idade": [21, 66]},
  {"id": "serralheiro", "nome": "Serralheiro", "atividade": "trabalhar_servico", "turno": [7, 17], "dias": [1, 2, 3, 4, 5, 6], "salario": 130, "uniforme": "", "idade": [18, 66]},
+ {"id": "piloto", "nome": "Piloto de corrida", "atividade": "dirigir", "turno": [9, 17], "dias": [0, 5, 6], "salario": 900, "uniforme": "piloto", "idade": [20, 40], "na_rua": true},
  {"id": "estagiario_direito", "nome": "Estagiário de direito", "atividade": "trabalhar_mesa", "turno": [9, 15], "dias": [1, 2, 3, 4, 5], "salario": 70, "uniforme": "social", "idade": [19, 28]},
  {"id": "operador_telemarketing", "nome": "Operador de telemarketing", "atividade": "trabalhar_mesa", "turno": [8, 14], "dias": [1, 2, 3, 4, 5, 6], "salario": 75, "uniforme": "", "idade": [18, 45]},
  {"id": "supervisor_call_center", "nome": "Supervisor de atendimento", "atividade": "trabalhar_mesa", "turno": [8, 17], "dias": [1, 2, 3, 4, 5, 6], "salario": 140, "uniforme": "social", "idade": [22, 55]},

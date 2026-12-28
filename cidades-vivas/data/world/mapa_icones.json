@@ -5,6 +5,7 @@
   {"id": "policia", "nome": "Polícia", "icone": "estrela", "cor": "#2f5fb3", "usos": ["delegacia", "batalhao", "base_policia"], "predios": ["delegacia"], "zoom": 0.02},
   {"id": "bombeiros", "nome": "Bombeiros", "icone": "chama", "cor": "#e0612f", "usos": ["bombeiros"], "zoom": 0.02},
   {"id": "posto", "nome": "Combustível", "icone": "bomba", "cor": "#c9862a", "tipos": ["posto"], "zoom": 0.05},
+  {"id": "concessionaria", "nome": "Concessionária", "icone": "carro", "cor": "#2f7f8c", "concessionarias": true, "horario": [8, 19], "dias": [1, 2, 3, 4, 5, 6], "zoom": 0.05},
   {"id": "mercado", "nome": "Mercado", "icone": "carrinho", "cor": "#2e9e6a", "usos": ["supermercado", "atacarejo"], "predios": ["mercado"], "horario": [7, 22], "zoom": 0.05, "comercio": ["mercadinho", "hortifruti", "acougue"], "horario_comercio": {"hortifruti": [7, 20], "acougue": [7, 20]}},
   {"id": "padaria", "nome": "Padaria", "icone": "pao", "cor": "#b5793a", "predios": ["padaria"], "horario": [5.5, 21], "zoom": 0.12, "comercio": ["padaria"]},
   {"id": "bar", "nome": "Bar e quiosque", "icone": "copo", "cor": "#a8456f", "predios": ["bar", "quiosque"], "horario": [11, 2], "zoom": 0.4, "comercio": ["bar", "distribuidora_bebidas"], "horario_comercio": {"distribuidora_bebidas": [9, 23]}},

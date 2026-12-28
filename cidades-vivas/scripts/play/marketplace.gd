@@ -9,6 +9,7 @@ var house: Node
 var cfg: Dictionary
 var fleet: Array[Vehicle] = []
 var rents: Array = []
+var orders := CarOrders.new()      ## compras em concessionária e financiamentos
 var _customers: Dictionary = {}
 
 
@@ -16,6 +17,7 @@ func setup(account: Node) -> void:
 	house = account
 	game = account.game
 	cfg = account.cfg.classificados
+	orders.setup(self)
 
 
 func _person(id: int) -> Person:
@@ -222,6 +224,15 @@ func sell(entry: Dictionary) -> String:
 			return "Estacione o veículo antes de vender."
 		if v.health <= 0 or v.wrecked:
 			return "O veículo está sem condições de venda."
+		# carro financiado: a venda quita o contrato antes de sobrar dinheiro
+		var debt: int = orders.payoff(v.plate)
+		if debt > 0:
+			if resale(entry) + Game.money < debt:
+				return "O valor da venda não quita o financiamento de R$ %s." % UI.amount(debt)
+			orders.settle(v.plate)
+			_remove(v)
+			house.move(resale(entry) - debt, "Revenda e quitação  ·  " + entry.nome)
+			return "Venda concluída e financiamento quitado  ·  R$ %s" % UI.amount(debt)
 		_remove(v)
 	else:
 		if not owns(int(entry.familia)):
@@ -276,7 +287,7 @@ func snapshot() -> Dictionary:
 		var p := _person(int(id))
 		if p:
 			accounts[id] = p.money
-	return {"frota": vehicles, "imoveis": rents.duplicate(true), "pessoas": accounts}
+	return {"frota": vehicles, "imoveis": rents.duplicate(true), "pessoas": accounts, "lojas": orders.snapshot()}
 
 
 func restore(data: Dictionary) -> void:
@@ -287,6 +298,7 @@ func restore(data: Dictionary) -> void:
 			_remove(v)
 	fleet.clear()
 	rents.clear()
+	orders.restore(data.get("lojas", {}))
 	for row: Dictionary in data.get("imoveis", []):
 		if int(row.familia) >= 0 and int(row.familia) < game.sim.households.size() and not owns(int(row.familia)):
 			rents.append(row.duplicate(true))

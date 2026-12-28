@@ -17,6 +17,20 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Rosto de criança sem a cara franzida (a malha é alisada em volta dos olhos).
 - [~] Falta: sorriso que mostra os dentes, ponta da sobrancelha das crianças, borda dura das mechas na testa, barba em fios, balanço do cabelo, terno e gravata.
 
+## Carros, direção e tráfego · branch `claude/project-thread-ljyz6t`
+
+- [x] Motor, câmbio automático, tração, pneu e suspensão próprios de cada modelo, medidos em pista de provas (59 veículos). Marcas e fumaça de pneu, saída de traseira com freio de mão.
+- [x] Setas, luz de ré e pisca-alerta em toda a frota, no jogador e no trânsito.
+- [~] Som de motor pelo giro, cantada de pneu e vento. Falta ouvir e ajustar.
+- [x] Ônibus no mapa gerado, com parada nos abrigos e embarque de moradores. Falta itinerário fixo.
+- [x] Morador vai até o carro estacionado, dirige, estaciona e segue a pé. Mais ou menos carros na rua conforme a hora, o dia e o bairro.
+- [x] 18 carros novos, motos e caminhões refeitos, interior próprio de cada modelo.
+- [x] Animações de entrar, sair e roubar carro e moto, com porta, vidro, chave falsa e motorista rendido ou arrancado.
+- [x] Aplicativo Carros no celular com foto e ficha de 82 veículos, compra à vista ou financiada e entrega.
+- [x] Cinco concessionárias com carros expostos, vendedor e test-drive.
+- [~] Carro de fórmula, oito equipes e corrida completa com doze carros. Já corre na pista do autódromo do mapa novo (PR 255); falta esse mapa entrar na main.
+- [x] Táxi nas ruas do estado, entregas no comércio e nas casas, carro que encosta na vaga e sai dela.
+
 ## Fauna, vegetação, trânsito e surfe · PR #245
 
 - [x] Novas proporções de cabeça, tronco, patas e cauda por família de animais. Pelagem, penas, cascos e escamas têm acabamentos próprios. As articulações ganham movimento perto da câmera.
@@ -181,7 +195,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [~] Casa do protagonista com chaves e cozinha funcional. A planta completa do 1104 continua em aberto (cap. 24, #245)
 - [x] Celular (cap. 31): Aurora OS com os 21 aplicativos, tecla J. Saldo, missão, GPS, mensagens e notas vêm da partida.
 - [~] Classificados permite comprar e vender veículos e imóveis (cap. 29, #245)
-- [~] Trânsito realista (cap. 10 e 17): faixas, semáforos, preferencial, perfis, rota, contorno, buzina, corredor, hora, estacionados e socorro (viatura e ambulância). Viatura e ambulância não travam mais no caminho: vaga longe da esquina mesmo quando a rua começa colada na avenida, gente a pé na frente sai para o lado e o prazo do chamado corre no tempo do jogo (#228). Falta: viagem do morador no próprio carro, ônibus no mapa gerado, guincho
+- [~] Trânsito realista (cap. 10 e 17): faixas, semáforos, preferencial, perfis, rota, contorno, buzina, corredor, hora, estacionados e socorro (viatura e ambulância). Viatura e ambulância não travam mais no caminho: vaga longe da esquina mesmo quando a rua começa colada na avenida, gente a pé na frente sai para o lado e o prazo do chamado corre no tempo do jogo (#228). Falta: guincho
 - [ ] Ônibus com itinerário e rodoviária (cap. 46)
 - [~] Térreos com laje, rampas e escadas para desníveis. Portas, mobiliário e uso por horário verificados por amostra (cap. 45, #245)
 - [~] Praia com relevo, marcas na areia, vegetação e mar regional. Faltam microeventos completos (cap. 21.10, #245)

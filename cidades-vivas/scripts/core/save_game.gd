@@ -9,7 +9,8 @@ const PATH := "user://save/partida.json"
 const VERSION := 1
 const SYSTEMS := {
 	"crime": "emergencias", "consequences": "consequencias", "outings": "role",
-	"family": "familia", "college": "faculdade", "careers": "carreira", "grooming": "cuidados"
+	"family": "familia", "college": "faculdade", "careers": "carreira", "grooming": "cuidados",
+	"race": "corridas"
 }
 
 
