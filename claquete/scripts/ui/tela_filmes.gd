@@ -69,7 +69,11 @@ func _item(x: Dictionary) -> Control:
 func _cabeca() -> Control:
 	var s := Hud.situacao(m, f)
 	var pro: Dictionary = m.pessoa(f.equipe.direcao.id) if f.equipe.direcao.id else {}
-	var tx := Ui.coluna([Ui.tit(f.titulo, 50), Ui.linha([Pecas.tarja(f.genero), Ui.rot("Direção de %s" % pro.nome if pro else "Sem direção", 15, Ui.CINZA), Ui.rot(s.txt, 15, s.cor, true)], 12)], 0)
+	var nome := Ui.linha([Ui.tit(f.titulo, 50)], 12)
+	if f.fase not in ["cartaz", "catalogo"]:
+		nome.add_child(Ui.bot_ic("lapis", func(): Caderno.titulos(jogo, f, f.titulo, func(t): m.renomear(f, t); m.salvar(); jogo.atualizar()), "Mudar o título", 18))
+		nome.get_child(1).size_flags_vertical = SIZE_SHRINK_CENTER
+	var tx := Ui.coluna([nome, Ui.linha([Pecas.tarja(f.genero), Ui.rot("Direção de %s" % pro.nome if pro else "Sem direção", 15, Ui.CINZA), Ui.rot(s.txt, 15, s.cor, true)], 12)], 0)
 	tx.size_flags_vertical = SIZE_SHRINK_CENTER
 	var nums := Ui.linha([], 26)
 	if f.fase == "desenvolvimento":
@@ -247,7 +251,13 @@ func _vaga(c: String, pode: bool) -> Control:
 	var pap: Dictionary = f.papeis[c.substr(1).to_int()] if c.begins_with("p") else {}
 	var cab := Ui.rot(Producao.nome_cargo(f, c), 16, Ui.TINTA, true)
 	var sub: String = "%s, %d a %d anos" % [Roteiro.TIPOS_PAPEL[pap.tipo], pap.idade_min, pap.idade_max] if pap else {"direcao": "Comanda o set inteiro", "fotografia": "Luz e câmera", "musica": "Trilha original", "montagem": "O ritmo final"}[c]
-	var col := Ui.coluna([Ui.corta(cab), Ui.corta(Ui.rot(sub, 13, Ui.CINZA))], 2)
+	var topo_: Control = Ui.corta(cab)
+	if pap and f.fase in ["desenvolvimento", "pre"]:
+		var i := c.substr(1).to_int()
+		var lap := Ui.bot_ic("lapis", func(): Caderno.gente(jogo, {"iso": pap.get("iso", f.pais), "sexo": pap.sexo, "epoca": f.epoca, "idade": (int(pap.idade_min) + int(pap.idade_max)) / 2, "atual": pap.nome}, func(n, iso): m.batizar(f, i, n, iso); m.salvar(); jogo.atualizar()), "Mudar o nome da personagem", 13)
+		for e in ["normal", "hover", "pressed"]: lap.add_theme_stylebox_override(e, Ui.caixa(Color("2e3748") if e == "hover" else Color.TRANSPARENT, 3, 3))
+		topo_ = Ui.linha([Ui.cresce(Ui.corta(cab)), lap], 2)
+	var col := Ui.coluna([topo_, Ui.corta(Ui.rot(sub, 13, Ui.CINZA))], 2)
 	if pap: col.add_child(Ui.corta(Ui.rot(", ".join(pap.tracos.map(func(t): return Banco.roteiros.tracos[t].nome)), 13, Ui.CINZA)))
 	if id:
 		var k := Producao.contrato(f, c)

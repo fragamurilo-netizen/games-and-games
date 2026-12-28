@@ -39,6 +39,8 @@ var publico := {}
 var mapa := {}            ## contorno dos países, em décimos de grau
 var bandeiras := {}
 var cabelos := {}         ## contorno e mechas do cabelo medidos na foto livre, pelo mesmo id
+var nomes_gente := {}     ## prenomes e sobrenomes por país, para o gerador (tools/pipeline/nomes.py)
+var titulos := {}         ## peças do gerador de títulos
 var rostos := {}          ## traços de gente real para o boneco ilustrado: id sem o Q -> ajustes da ficha física
 var capas := {}           ## paletas, fontes, estilos e pesos dos cartazes
 var paises := {}
@@ -79,6 +81,8 @@ func carregar() -> void:
 	bandeiras = _json("res://data/bandeiras.json")
 	rostos = _json("res://data/mundo/rostos.json")
 	cabelos = _json("res://data/mundo/cabelos.json")
+	nomes_gente = _json("res://data/mundo/nomes_gente.json")
+	titulos = _json("res://data/titulos.json")
 	publico = _json("res://data/publico.json")
 	var p: Dictionary = _json("res://data/paises.json")
 	paises = p.paises
@@ -276,6 +280,27 @@ func busca() -> PackedStringArray:
 		_busca.resize(G.size())
 		for i in G.size(): _busca[i] = simples(G[i][1])
 	return _busca
+
+
+var _reais := {}
+## Já existe alguém de verdade na base com exatamente este nome?
+func tem_nome(nome: String) -> bool:
+	if _reais.is_empty():
+		for r in G: _reais[r[1]] = true
+	return _reais.has(nome)
+
+
+var _titulos := {}
+## Linha do filme (ou -1-linha da série) de mesmo título, preferindo o mais conhecido; null quando ninguém usou.
+func obra_de_titulo(t: String) -> Variant:
+	if _titulos.is_empty():
+		for i in S.size():
+			var k: String = S[i][1].to_lower()
+			if not _titulos.has(k): _titulos[k] = -1 - i
+		for i in F.size():
+			var k: String = F[i][1].to_lower()
+			if not _titulos.has(k) or int(_titulos[k]) < 0 or int(F[int(_titulos[k])][4]) < int(F[i][4]): _titulos[k] = i
+	return _titulos.get(t.strip_edges().to_lower())
 
 
 # ---------------------------------------------------------------- tabelas

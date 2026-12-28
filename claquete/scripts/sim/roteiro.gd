@@ -104,26 +104,14 @@ static func parecer(r: Dictionary) -> String:
 
 # ---------------------------------------------------------------- título
 
+## Título que ninguém usou nesta partida e que não repete filme conhecido de verdade.
 static func titulo(m: Mundo, r: Dictionary) -> String:
-	var R: Dictionary = Banco.roteiros
 	var t := ""
 	for i in 40:
-		var n: String = m.sortear(R.generos[r.genero].titulos)
-		var pr: String = String(r.papeis[0].nome).get_slice(" ", 0)
-		var sb: String = String(r.papeis[0].nome).get_slice(" ", 1)
-		var lg: String = Banco.locacao(r.loc).get("nome", "")
-		match m.rng.randi() % 12:
-			0, 1, 2, 3, 4: t = n + " " + m.sortear(R.complementos)
-			5: t = n
-			6: t = pr if r.genero in ["drama", "romance", "historico", "musical"] else n + " " + m.sortear(R.complementos)
-			7: t = "%s e %s" % [pr, String(r.papeis[1].nome).get_slice(" ", 0)] if r.genero in ["romance", "comedia", "drama", "policial"] else n
-			8: t = "%s em %s" % [["Noite", "Verão", "Domingo", "Inverno", "Tempestade", "Silêncio"][m.rng.randi() % 6], lg] if lg.length() < 16 and not lg.begins_with("Costa") else n
-			9: t = "O Caso %s" % sb if r.genero in ["policial", "suspense", "terror"] else ("Adeus, %s" % pr if r.genero in ["drama", "romance", "musical", "comedia"] else "A Lenda de %s" % pr)
-			10: t = "%d %s" % [[3, 5, 7, 9, 12, 13, 40, 100][m.rng.randi() % 8], m.sortear(["Noites", "Cartas", "Portas", "Passos", "Mentiras", "Milhas", "Invernos", "Segredos", "Promessas"])]
-			11: t = "%s de %s" % [m.sortear(["A Filha", "O Filho", "A Casa", "O Mundo", "As Mãos", "A Noite", "O Nome"]), pr]
-		if not m.titulos.has(t):
-			m.titulos[t] = true
-			return t
+		t = Nomes.titulo(m.rng, r, m.ano())
+		if m.titulos.has(t) or t.length() > 36 or Banco.obra_de_titulo(t) != null: continue
+		m.titulos[t] = true
+		return t
 	return t + " II"
 
 
@@ -192,13 +180,6 @@ static func _autor(m: Mundo, lingua: String) -> String:
 
 # ---------------------------------------------------------------- papéis
 
-static func nome_pessoa(m: Mundo, iso: String, sexo: String) -> String:
-	var R: Dictionary = Banco.roteiros
-	var c: String = R.lingua_cultura.get(Banco.paises.get(iso, {}).get("lingua", "en"), "en")
-	var d: Dictionary = R.culturas[c]
-	return "%s %s" % [m.sortear(d[sexo]), m.sortear(d.S)]
-
-
 static func _papeis(m: Mundo, r: Dictionary, sexo: String, iso: String) -> Array:
 	var R: Dictionary = Banco.roteiros
 	var g: String = r.genero
@@ -212,10 +193,15 @@ static func _papeis(m: Mundo, r: Dictionary, sexo: String, iso: String) -> Array
 	for i in tipos.size():
 		var s: String = sexo if i == 0 else ("F" if m.rng.randf() < 0.5 else "M")
 		if i == 1 and (g == "romance" or m.rng.randf() < 0.7): s = "F" if sexo == "M" else "M"
-		var n := nome_pessoa(m, m.sortear(culturas), s)
-		while usados.has(n.get_slice(" ", 0)): n = nome_pessoa(m, m.sortear(culturas), s)
-		usados[n.get_slice(" ", 0)] = true
 		var centro: int = m.sortear([22, 26, 30, 34, 38, 42, 47, 54, 62, 70] if i != 1 else [24, 28, 32, 36, 40, 46])
+		var terra: String = m.sortear(culturas)
+		var n: String = Nomes.personagem(m.rng, terra, s, r.epoca, centro, m.ano())
+		var ch: String = Nomes.apelido(n, terra)
+		for k in 20:
+			if not usados.has(ch): break
+			n = Nomes.personagem(m.rng, terra, s, r.epoca, centro, m.ano())
+			ch = Nomes.apelido(n, terra)
+		usados[ch] = true
 		var tr := []
 		for k in (2 if i < 4 else 1):
 			var t: String = m.sortear(R.tracos_genero[g]) if m.rng.randf() < 0.75 else m.sortear(R.tracos.keys())
@@ -223,7 +209,7 @@ static func _papeis(m: Mundo, r: Dictionary, sexo: String, iso: String) -> Array
 		var pede: Dictionary = Banco.generos[g].atrib.duplicate()
 		for t in tr:
 			for a in R.tracos[t].pede: pede[a] = pede.get(a, 0.0) + float(R.tracos[t].pede[a]) * 1.4
-		fora.append({"nome": n, "tipo": tipos[i][0], "peso": tipos[i][1], "sexo": s, "idade_min": maxi(18, centro - 7), "idade_max": centro + 9, "tracos": tr, "pede": pede,
+		fora.append({"nome": n, "chama": ch, "iso": terra, "tipo": tipos[i][0], "peso": tipos[i][1], "sexo": s, "idade_min": maxi(18, centro - 7), "idade_max": centro + 9, "tracos": tr, "pede": pede,
 			"ator": "", "cache": 0.0, "pct": 0.0, "nome_cartaz": false, "bonus": 0.0})
 	return fora
 
@@ -272,7 +258,7 @@ static func _enredo(m: Mundo, r: Dictionary, sexo: String) -> void:
 	if lugar != "" and q != "": ab = "%s, %s" % [lugar, q]
 	elif lugar != "": ab = lugar
 	else: ab = _maiusc(q)
-	var n0: String = String(r.papeis[0].nome).get_slice(" ", 0)
+	var n0: String = Nomes.chama(r.papeis[0])
 	r.premissa = "%s %s e %s." % [_maiusc(prot), gat, obj]
 	r.sinopse = ["%s. %s, %s, %s." % [ab, n0, prot, gat], "%s %s. No caminho está %s." % [n0, obj, ant], "%s." % _maiusc(apo)]
 	r.gancho = apo
@@ -298,7 +284,7 @@ static func cenas(m: Mundo, r: Dictionary) -> Array:
 static func montar_cena(r: Dictionary, c: Dictionary, slot: int) -> Dictionary:
 	var idx := {"P": 0, "C": 1, "A": 2, "S": 3}
 	var nomes := {}
-	for k in idx: nomes[k] = String(r.papeis[idx[k]].nome).get_slice(" ", 0)
+	for k in idx: nomes[k] = Nomes.chama(r.papeis[idx[k]])
 	var quem := []
 	for q in c.quem:
 		if idx.has(q): quem.append(idx[q])

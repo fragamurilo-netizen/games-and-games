@@ -42,7 +42,8 @@ func _ready() -> void:
 			lista.add_child(Ui.clicavel(Ui.coluna([Ui.rot(d.nome, 17, Ui.TINTA, true), Ui.rot(d.desc, 15, Ui.CINZA, false, true)], 2),
 				func(): escolha.v = i; eu.call(eu), escolha.v == i, 10, Ui.PAINEL2))
 	desenhar.call(desenhar)
-	var forma := Ui.coluna([Ui.tit("Nova partida", 34), nome, lista,
+	var dado := Ui.bot_ic("dado", func(): nome.text = Nomes.estudio(Caderno._sorte(), "BR"), "Sortear o nome")
+	var forma := Ui.coluna([Ui.tit("Nova partida", 34), Ui.linha([Ui.cresce(nome), dado], 6), lista,
 		Ui.bot("Abrir o estúdio", func(): jogo.comecar(nome.text if nome.text.strip_edges() else "Estúdio Alvorada", escolha.v), true)], 12)
 	if Mundo.existe():
 		forma.add_child(Ui.bot("Continuar partida salva", func():

@@ -100,7 +100,14 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		var d = JSON.parse_string(est) if est != "" else {}
 		if d is Dictionary: jogo.estado(lugar).merge(d, true)
 		jogo._abre(lugar)
+	if alvo.begins_with("caderno:"):
+		var f: Dictionary = m.meus("desenvolvimento")[0]
+		if alvo.ends_with("gente"): Caderno.gente(jogo, {"iso": "KR", "sexo": "F", "idade": 30, "atual": f.papeis[0].nome}, func(_n, _i): pass)
+		else:
+			jogo.estado("caderno").favoritos = ["Cais sem Nome", "Garoa"]
+			Caderno.titulos(jogo, f, f.titulo, func(_t): pass)
 	await foto(jogo, nome, seg)
+	jogo._fecha_camada()
 
 
 static func foto(jogo: Node, nome: String, seg := 0.6) -> void:

@@ -396,8 +396,8 @@ func continuar_franquia(origem: Dictionary) -> Dictionary:
 		var a: Dictionary = origem.papeis[i].duplicate(true)
 		a.anterior = a.ator
 		a.merge({"ator": "", "cache": 0.0, "pct": 0.0, "nome_cartaz": false, "bonus": 0.0, "idade_min": a.idade_min + 2, "idade_max": a.idade_max + 6}, true)
-		var velho: String = String(r.papeis[i].nome).get_slice(" ", 0)
-		var novo_: String = String(a.nome).get_slice(" ", 0)
+		var velho: String = Nomes.chama(r.papeis[i])
+		var novo_: String = Nomes.chama(a)
 		r.papeis[i] = a
 		for k in r.sinopse.size(): r.sinopse[k] = r.sinopse[k].replace(velho, novo_)
 		for c in r.cenas: c.texto = c.texto.replace(velho, novo_)
@@ -406,6 +406,26 @@ func continuar_franquia(origem: Dictionary) -> Dictionary:
 	fr.filmes.append(f.id)
 	filmes[f.id] = f
 	return f
+
+
+## Troca o título antes da estreia. A capa acompanha quando ainda leva o nome antigo.
+func renomear(f: Dictionary, t: String) -> void:
+	t = t.strip_edges()
+	if t == "" or f.fase in ["cartaz", "catalogo"]: return
+	if f.capa.get("titulo", "") == f.titulo: f.capa.titulo = t
+	f.titulo = t
+	titulos[t] = true
+
+
+## Batiza uma personagem de novo e corrige a sinopse e as cenas.
+func batizar(f: Dictionary, i: int, nome: String, iso := "") -> void:
+	var p: Dictionary = f.papeis[i]
+	var velho := Nomes.chama(p)
+	p.nome = nome.strip_edges()
+	if iso != "": p.iso = iso
+	p.chama = Nomes.apelido(p.nome, p.get("iso", ""))
+	for k in f.sinopse.size(): f.sinopse[k] = String(f.sinopse[k]).replace(velho, p.chama)
+	for c in f.cenas: c.texto = String(c.texto).replace(velho, p.chama)
 
 
 func custo_reescrita(f: Dictionary) -> float:
@@ -832,15 +852,13 @@ func _virada_de_ano() -> void:
 	_novas_metas()
 
 
-## Talento fictício. Nomes sorteados por cultura; se coincidir com alguém da base, sorteia de novo.
+## Talento fictício, com nome do país e da geração dele.
 func _novato(papel: String) -> void:
 	var sexo: String = "M" if rng.randf() < 0.5 else "F"
 	var isos := ["US", "BR", "GB", "KR", "IN", "FR", "JP", "MX", "ES", "IT", "CN", "NG", "AR", "DE", "AU", "TR", "SE", "PL", estudio.pais, estudio.pais]
 	var iso: String = sortear(isos)
-	var nome := Roteiro.nome_pessoa(self, iso, sexo)
-	for i in 8:
-		if not Banco.busca().has(Banco.simples(nome)): break
-		nome = Roteiro.nome_pessoa(self, iso, sexo)
+	var idade := rng.randi_range(18, 30) if papel == "ator" else rng.randi_range(25, 40)
+	var nome: String = Nomes.pessoa(rng, iso, sexo, ano() - idade)
 	var id := novo_id("n")
 	var t := int(clampf(rng.randfn(66, 11), 38, 96))
 	var gen := {}
@@ -849,7 +867,6 @@ func _novato(papel: String) -> void:
 	fortes.sort_custom(func(x, y): return gen[x] > gen[y])
 	var at := {}
 	for k in Banco.ATRIB_ATOR + Banco.ATRIB_TEC: at[k] = int(clampf(t + rng.randfn(-4, 11), 15, 98))
-	var idade := rng.randi_range(18, 30) if papel == "ator" else rng.randi_range(25, 40)
 	var alt := int(rng.randfn(Banco.ALTURA[sexo] + int(Banco.ALTURA_PAIS.get(iso, 0)), 6))
 	novatos[id] = {"id": id, "i": -1, "nome": nome, "bits": int(Banco.PAPEIS[papel]), "sexo": sexo, "nasc": ano() - idade, "dia": rng.randi_range(1, 12) * 100 + rng.randi_range(1, 28), "morte": 0, "pais": iso, "local": "", "iso_nasc": iso,
 		"altura": alt, "altura_est": false, "peso": int(pow(alt / 100.0, 2.0) * rng.randf_range(20.0, 26.0)), "peso_est": false, "linguas": [Banco.paises[iso].lingua] + (["en"] if rng.randf() < 0.6 and Banco.paises[iso].lingua != "en" else []),

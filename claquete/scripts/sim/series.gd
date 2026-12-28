@@ -325,9 +325,9 @@ static func gerar_ano(m: Mundo, ano: int) -> void:
 			if a not in el: el.append(a)
 		var g: String = m.sortear(["drama", "drama", "comedia", "comedia", "policial", "suspense", "romance", "fantasia", "ficcao", "historico", "terror", "acao"])
 		var autor: Array = cria.filter(func(a): return m.pessoa(a).pais == iso)
-		var r := {"genero": g, "loc": m.sortear(Banco.locacoes).id, "papeis": [{"nome": Roteiro.nome_pessoa(m, iso, "M")}, {"nome": Roteiro.nome_pessoa(m, iso, "F")}]}
+		var r := {"genero": g, "loc": m.sortear(Banco.locacoes).id, "pais": iso, "papeis": Nomes.dupla(m, iso)}
 		var q := clampf(m.rng.randfn(64.0, 14.0), 22, 97)
-		v.append({"id": m.novo_id("v"), "serie": true, "real": false, "meu": false, "titulo": Roteiro.titulo(m, r), "ano": ano, "fim": ano + (0 if q < 48 else m.rng.randi_range(0, 5)), "semana": 0, "semana_abs": m.semana_abs(ano, 0), "genero": g, "genero2": "", "elenco": el, "diretor": m.sortear(autor) if autor else "",
+		v.append({"id": m.novo_id("v"), "serie": true, "real": false, "meu": false, "titulo": Nomes.serie(m.rng, r, ano), "ano": ano, "fim": ano + (0 if q < 48 else m.rng.randi_range(0, 5)), "semana": 0, "semana_abs": m.semana_abs(ano, 0), "genero": g, "genero2": "", "elenco": el, "diretor": m.sortear(autor) if autor else "",
 			"critica": float(int(q)), "bil": 0.0, "est": false, "pais": iso, "estudio": m.sortear(cs).nome if iso in ["US", m.estudio.pais] else "Netflix", "n": 20, "lingua": Banco.paises[iso].lingua, "eps": [8, 10, 10, 13, 22][m.rng.randi() % 5], "temporadas": 1, "dur": 0,
 			"audiencia": (1.5 + pow(q / 100.0, 2.0) * 10.0) * exp(m.rng.randfn(0.0, 0.5)) * (1.0 if iso == "US" else 0.35 + 2.0 * m.fatia(iso))})
 	m.tv[ano] = v

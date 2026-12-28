@@ -121,12 +121,9 @@ func _encomenda() -> Control:
 	var locs := Ui.fluxo([], 5)
 	for l in Banco.locacoes:
 		if l.iso == m.estudio.pais or o.genero in l.bom or l.id == o.loc: locs.add_child(_ficha(l.nome, o.loc == l.id, troca.bind("loc", l.id), Ui.destaque, Ui.BOM if o.genero in l.bom else Color.TRANSPARENT))
-	var tit := LineEdit.new()
-	tit.text = o.titulo
-	tit.placeholder_text = "Deixe em branco para quem escreve batizar"
-	tit.max_length = 44
-	tit.text_changed.connect(func(t): o.titulo = t)
-	Ui.cresce(tit)
+	var rasc := {"id": "pedido", "genero": o.genero, "genero2": o.genero2, "loc": o.loc, "epoca": o.epoca, "pais": m.estudio.pais}
+	var tit := Ui.cresce(Caderno.campo(o.titulo, func(): return Nomes.titulo(Caderno._sorte(), rasc, m.ano()), func(t): o.titulo = t, "Em branco, quem escreve batiza", 44,
+		Ui.bot("Caderno", func(): Caderno.titulos(jogo, rasc, o.titulo, func(t): o.titulo = t; refaz()))))
 	var f := Ui.coluna([
 		secao("Gênero", gens), secao("Com um pé em", gens2), secao("Temas (até dois)", temas), secao("Quando se passa", eps), secao("Onde se passa", locs),
 		Pecas.ajuste("Tom", o.tom, 5, 95, 1, func(v): return TONS[clampi(int(v / 20.0), 0, 4)], func(v): o.tom = v),

@@ -4,6 +4,28 @@ extends RefCounted
 const SAIDA := "res://build/arte"
 
 
+## Amostra do gerador: --o=nomes [--ano=1960 --quantos=10]
+func nomes(args: Dictionary) -> Image:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(args.get("semente", 3))
+	var ano := int(args.get("ano", 2027))
+	for iso in ["BR", "US", "KR", "JP", "FR", "NG", "IN", "RU", "EG", "MX", "CN", "SE"]:
+		var v := []
+		for i in 6: v.append(Nomes.pessoa(rng, iso, "MF"[i % 2], ano - 35))
+		print(iso, ": ", ", ".join(v), "   | estúdios: ", Nomes.estudio(rng, iso), ", ", Nomes.estudio(rng, iso))
+	for e in ["antiguidade", "medieval", "sec19", "espaco", "fabula"]:
+		var v := []
+		for i in 6: v.append(Nomes.personagem(rng, ["IT", "GR", "EG", "FR", "BR", "JP"][i], "FM"[i % 2], e, 30, ano))
+		print(e, ": ", ", ".join(v))
+	var m := Mundo.novo("Teste", "medio", ano, "BR", 7)
+	for g in Banco.GEN:
+		var r := Roteiro.criar(m, {"genero": g})
+		var t0 := Time.get_ticks_usec()
+		var l = Nomes.leva(m, rng, r, int(args.get("quantos", 10)), {"palavra": args.get("palavra", ""), "estilo": args.get("estilo", "tudo")})
+		print("%s (%d ms): " % [g, (Time.get_ticks_usec() - t0) / 1000], " | ".join(l.map(func(x): return "%s %d" % x if false else "%s [%d]" % [x[0], x[1].v])))
+	return Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+
+
 func rodar(args: Dictionary) -> int:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAIDA))
 	var t := Time.get_ticks_msec()

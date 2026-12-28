@@ -195,7 +195,7 @@ static func gerar_ano(m: Mundo, ano: int) -> void:
 		if el.is_empty(): continue
 		var g2 := ""
 		if m.rng.randf() < 0.5: g2 = m.sortear(Banco.GEN)
-		var r := {"genero": g, "loc": m.sortear(Banco.locacoes).id, "papeis": [{"nome": Roteiro.nome_pessoa(m, e[1], "M")}, {"nome": Roteiro.nome_pessoa(m, e[1], "F")}]}
+		var r := {"genero": g, "loc": m.sortear(Banco.locacoes).id, "pais": e[1], "papeis": Nomes.dupla(m, e[1])}
 		var q := clampf(float(m.pessoa(d).talento) * 0.45 + float(m.pessoa(el[0]).talento) * 0.2 + m.rng.randfn(16.0, 13.0), 18, 97)
 		var est := 0.0
 		for a in el: est += pow(m.fama(a) / 100.0, 2.4)
