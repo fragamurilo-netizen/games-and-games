@@ -360,9 +360,18 @@ def etapa_titulos():
     for l in em_lotes([f["id"] for n in ("filmes", "series") for f in ler(n)], """SELECT ?f ?br ?w WHERE { VALUES ?f { $IDS } OPTIONAL { ?f rdfs:label ?br FILTER(LANG(?br)="pt-br") }
       OPTIONAL { ?a schema:about ?f; schema:isPartOf <https://pt.wikipedia.org/>; schema:name ?w } FILTER(BOUND(?br) || BOUND(?w)) }""", 350, "títulos"):
         fora[l["f"]] = [l.get("br", ""), l.get("w", ""), ""]
-    # A ficha do artigo guarda o nome com que o filme passou no Brasil.
-    por = {v[1]: q for q, v in fora.items() if v[1]}
-    nomes = sorted(por)
+    # A ficha do artigo guarda o nome com que o filme passou no Brasil. Começa pelos mais conhecidos, aproveita o que já foi lido
+    # antes (quarto campo = ficha vista) e grava no caminho: a Wikipédia libera poucos pedidos por minuto.
+    antes = ler("titulos") if (SAIDA / "titulos.json").exists() else {}
+    for q, v in fora.items():
+        a = antes.get(q, [])
+        v.append(1 if len(a) > 3 and a[3] or len(a) > 2 and a[2] else 0)
+        if v[3]:
+            v[2] = a[2]
+    fama = {f["id"]: f.get("n", 0) for n in ("filmes", "series") for f in ler(n)}
+    por = {v[1]: q for q, v in fora.items() if v[1] and not v[3]}
+    nomes = sorted(por, key=lambda t: (-fama.get(por[t], 0), t))
+    print(f"  fichas por ler: {len(nomes)} de {len(fora)}", flush=True)
     for i in range(0, len(nomes), 50):
         try:
             r = api("https://pt.wikipedia.org/w/api.php", action="query", prop="revisions", rvprop="content", rvslots="main", rvsection="0", titles="|".join(nomes[i:i + 50]))
@@ -371,9 +380,10 @@ def etapa_titulos():
         for pg in r.get("query", {}).get("pages", []):
             if pg.get("title") not in por or "revisions" not in pg:
                 continue
-            fora[por[pg["title"]]][2] = no_brasil(pg["revisions"][0]["slots"]["main"]["content"])
-        if i % 2000 == 0:
+            fora[por[pg["title"]]][2:] = [no_brasil(pg["revisions"][0]["slots"]["main"]["content"]), 1]
+        if i % 1000 == 0:
             print(f"  fichas: {i}/{len(nomes)}", flush=True)
+            gravar("titulos", fora)
     gravar("titulos", fora)
 
 

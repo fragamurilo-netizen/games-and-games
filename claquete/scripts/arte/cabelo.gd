@@ -75,6 +75,8 @@ var foto := []           ## contornos do cabelo medidos na foto livre, já no es
 var _origem: Vector2
 var _esc := Vector2.ONE
 var _sobe := 1.0
+var _tom := []           ## degradês dos fios, do mais fundo ao mais claro, com a faixa de brilho em volta da cabeça
+var _lote := {}          ## fios à espera do traço: [tom, espessura] -> caminhos
 
 
 static func sortear(sorte: RandomNumberGenerator, fem: float, textura: int, ano := 2027) -> String:
@@ -117,7 +119,7 @@ func _init(rosto: Rosto, estilo := "") -> void:
 		if alto < -60 and alto > -104: _sobe = 49.0 / (-alto - 55.0)
 		for l in r.p.linhas:
 			var pts := _da_foto(l, 1)
-			if pts.size() > 4: foto.append(pts)
+			if pts.size() > 4: foto.append(_corta_cantos(pts))
 
 
 ## Pares de inteiros em centésimos da distância olhos-queixo viram pontos do desenho.
@@ -128,6 +130,20 @@ func _da_foto(v: Array, ini: int) -> PackedVector2Array:
 		if y < -55.0: y = -55.0 + (y + 55.0) * _sobe            # cabelo rente nunca fica abaixo do alto da cabeça
 		pts.append(_origem + Vector2(v[i], y) * _esc)
 	return pts
+
+
+## Tira a quina das linhas medidas, que vêm em poucos pontos.
+static func _corta_cantos(p: PackedVector2Array) -> PackedVector2Array:
+	var q := PackedVector2Array()
+	for i in p.size():
+		var a := p[i]
+		var b := p[(i + 1) % p.size()]
+		if a.distance_to(b) < 0.05:
+			q.append((a + b) * 0.5)
+		else:
+			q.append(a.lerp(b, 0.25))
+			q.append(a.lerp(b, 0.75))
+	return q
 
 
 func _contorno_foto() -> String:
@@ -168,18 +184,74 @@ func _miolo_foto() -> PackedVector2Array:
 	return esq
 
 
+## Direção do cabelo em cada ponto, tirada das mechas medidas: média das vizinhas, contada em ângulo dobrado.
+func _campo_foto(caixa: Rect2, gx: int, gy: int) -> PackedVector2Array:
+	var seg := []
+	for m in r.p.mechas:
+		var pts := _da_foto(m, 1)
+		for i in pts.size() - 1:
+			var d := pts[i + 1] - pts[i]
+			if d.length() > 0.01: seg.append([(pts[i] + pts[i + 1]) * 0.5, Vector2.from_angle(d.angle() * 2.0) * minf(d.length(), 0.2)])
+	var g := PackedVector2Array()
+	for j in gy:
+		for i in gx:
+			var c := caixa.position + caixa.size * Vector2((i + 0.5) / gx, (j + 0.5) / gy)
+			var v := Vector2(-0.0004, 0.0)
+			for q in seg:
+				var l: float = (c - q[0]).length_squared()
+				v += q[1] / (0.0025 + l * l * 9.0)
+			g.append(Vector2.from_angle(v.angle() * 0.5))
+	return g
+
+
 ## Cabelo com o contorno e a direção dos fios da foto: a silhueta é a da pessoa, a pintura é do jogo.
 func _frente_foto() -> void:
 	var d := _contorno_foto()
-	var topo := 9.0
-	var baixo := -9.0
+	var caixa := Rect2(foto[0][0], Vector2.ZERO)
 	for c in foto:
-		for v in c:
-			topo = minf(topo, v.y)
-			baixo = maxf(baixo, v.y)
-	s.forma(d, s.linear(Vector2(0, topo), Vector2(0, maxf(baixo, topo + 0.9)), [[0.0, cor.lerp(cla, 0.55)], [0.3, cor.lerp(cla, 0.12)], [1.0, esc.lerp(cor, 0.55)]]))
+		for v in c: caixa = caixa.expand(v)
+	var topo := caixa.position.y
+	var baixo := caixa.end.y
+	if r.fino:
+		s.forma(d, s.linear(Vector2(0, topo), Vector2(0, maxf(baixo, topo + 0.9)), [[0.0, cor.lerp(esc, 0.35)], [0.4, esc.lerp(cor, 0.35)], [1.0, esc.darkened(0.15)]]))
+	else:
+		s.forma(d, s.linear(Vector2(0, topo), Vector2(0, maxf(baixo, topo + 0.9)), [[0.0, cor.lerp(cla, 0.55)], [0.3, cor.lerp(cla, 0.12)], [1.0, esc.lerp(cor, 0.55)]]))
 	s.recorta(d)
-	s.suave(d, Color(esc.darkened(0.25), 0.42), 0.07, 4)
+	if not r.fino: s.suave(d, Color(esc.darkened(0.25), 0.42), 0.07, 4)
+	if r.fino:
+		var gx := 22
+		var gy := 26
+		var campo := _campo_foto(caixa, gx, gy)
+		var cel := caixa.size / Vector2(gx, gy)
+		var passo := 0.062
+		var mechas := clampi(int(caixa.get_area() * 120.0), 170, 420)
+		for i in mechas:
+			var o := caixa.position + caixa.size * Vector2(rng.randf(), rng.randf())
+			var tom := _sorte()
+			var tam := rng.randi_range(8, 11 + int(caixa.size.y * 5.0))
+			var eixo := PackedVector2Array([o])
+			for sentido in [-1.0, 1.0]:
+				var v := o
+				var ant := Vector2.ZERO
+				for k in tam / 2:
+					var gi := Vector2i(((v - caixa.position) / cel).floor()).clamp(Vector2i.ZERO, Vector2i(gx - 1, gy - 1))
+					var dir := campo[gi.y * gx + gi.x]
+					if ant == Vector2.ZERO: dir *= sentido
+					elif dir.dot(ant) < 0.0: dir = -dir
+					if ant != Vector2.ZERO: dir = dir.lerp(ant, 0.35).normalized()
+					v += dir * passo
+					ant = dir
+					if sentido < 0.0: eixo.insert(0, v)
+					else: eixo.append(v)
+			var lado := (eixo[-1] - eixo[0]).orthogonal().normalized()
+			for f in 5:
+				var pts := PackedVector2Array()
+				var des := rng.randf_range(-0.034, 0.034)
+				for k in eixo.size():
+					var u := float(k) / (eixo.size() - 1)
+					pts.append(eixo[k] + lado * des * (0.35 + sin(PI * u)))
+				_fio(pts, clampi(tom + rng.randi_range(-1, 1), 0, 5), [0.007, 0.009, 0.011, 0.016, 0.023][f])
+		_solta(0.9)
 	for m in r.p.mechas:
 		var pts := _da_foto(m, 1)
 		if pts.size() < 3: continue
@@ -187,16 +259,23 @@ func _frente_foto() -> void:
 		var w := 0.05 + 0.035 * absf(t)
 		var larg := PackedFloat32Array()
 		for i in pts.size(): larg.append(w * sin(PI * (i + 0.35) / (pts.size() - 0.3)))
+		if r.fino:
+			s.pinta(Svg.fita(pts, larg), Color(cla.lightened(0.1) if t > 0.0 else esc.darkened(0.3), (0.2 if t > 0.0 else 0.34) * absf(t)))
+			continue
 		s.pinta(Svg.fita(pts, larg), Color(cla.lightened(0.1) if t > 0.0 else esc.darkened(0.08), 0.18 + (0.45 if t > 0.0 else 0.32) * absf(t)))
 		for q in 3:
 			var des := Vector2(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.03, 0.03))
 			var fio := PackedVector2Array()
 			for v in pts: fio.append(v + des)
 			s.traco(Svg.curva(fio), Color(cla if (q + int(m[0])) % 3 == 0 else esc, 0.42), rng.randf_range(0.007, 0.016))
-	s.borrao(Vector2(cen.x + 0.3 * r.luz, topo + 0.24), 0.42, 0.13, Color(cla.lerp(Color.WHITE, 0.2), 0.3), 18.0 * r.luz)
+	s.borrao(Vector2(cen.x + 0.3 * r.luz, topo + 0.24), 0.42, 0.13, Color(cla.lerp(Color.WHITE, 0.2), 0.16 if r.fino else 0.3), 18.0 * r.luz)
 	s.borrao(Vector2(cen.x - 0.75 * r.luz, topo + 0.8), 0.32, 0.7, Color(esc.darkened(0.45), 0.4))
+	if r.fino: s.suave(d, Color(esc.darkened(0.5), 0.3), 0.05, 4)
 	s.fecha()
-	s.traco(d, Color(esc.darkened(0.25), 0.55), 0.012)
+	if r.fino:
+		for c in foto: _soltos(c, 26, 0.17, 0.3)
+	else:
+		s.traco(d, Color(esc.darkened(0.25), 0.55), 0.012)
 
 
 ## Contorno do crânio com cabelo no ângulo pedido (graus, -90 é o topo).
@@ -240,8 +319,76 @@ func _preench(topo: float, base: float) -> String:
 	return s.linear(Vector2(0, topo), Vector2(0, base), [[0.0, cor.lerp(cla, 0.55)], [0.35, cor], [1.0, esc.lerp(cor, 0.35)]])
 
 
+## Os seis tons de fio. O brilho é um anel em volta do alto da cabeça e se repete mais abaixo no cabelo comprido.
+func _tons() -> void:
+	if _tom.size(): return
+	var c := cen + Vector2(-0.16 * r.luz, 0.36)
+	var bri: float = e.get("bri", 1.0) * (0.85 if tex >= 2 else 1.0)
+	var alvo := cla.lerp(Color(1.0, 0.96, 0.9), 0.22 + 0.2 * cor.get_luminance())
+	for k in 6:
+		var q := k / 5.0
+		var b := esc.darkened(0.42).lerp(cor, minf(q * 1.7, 1.0)).lerp(cla, maxf(0.0, q - 0.55) * 0.8)
+		var g := clampf((0.1 + 0.62 * q * q) * bri, 0.0, 0.9)
+		_tom.append(s.radial(c, 3.2, [[0.0, b.darkened(0.12)], [0.2, b], [0.275, b.lerp(alvo, g * 0.55)], [0.312, b.lerp(alvo, g)], [0.35, b.lerp(alvo, g * 0.45)], [0.44, b], [0.54, b.darkened(0.14)], [0.63, b.lerp(alvo, g * 0.38)], [0.74, b], [1.0, b.darkened(0.2)]]))
+
+
+func _fio(p: PackedVector2Array, tom: int, larg: float) -> void:
+	var k := Vector2i(tom, int(larg * 500.0))
+	if not _lote.has(k): _lote[k] = PackedStringArray()
+	if larg < 0.012 or p.size() < 4:
+		_lote[k].append(Svg.curva(p))
+		return
+	# Mecha grossa: folha comprida que afina nas duas pontas.
+	var ida := PackedVector2Array([p[0]]); var volta := PackedVector2Array()
+	for i in range(1, p.size() - 1):
+		var g := (p[i + 1] - p[i - 1]).normalized().orthogonal() * larg * 0.62 * sin(PI * i / (p.size() - 1))
+		ida.append(p[i] + g)
+		volta.append(p[i] - g)
+	ida.append(p[-1])
+	volta.reverse()
+	ida.append_array(volta)
+	_lote[k].append(Svg.curva(ida, true))
+
+
+## Traça os fios guardados, dos fundos para os claros. Um caminho só por tom deixa centenas de fios baratos.
+func _solta(alfa := 1.0) -> void:
+	_tons()
+	var ks := _lote.keys()
+	ks.sort_custom(func(a, b): return a.x < b.x or (a.x == b.x and a.y > b.y))
+	for k in ks:
+		if k.y >= 6:
+			s.corpo.append('<path d="%s" fill="%s" fill-opacity="%s"/>' % ["".join(_lote[k]), _tom[k.x], Svg.g(alfa * (0.62 + 0.05 * k.x))])
+			continue
+		s.corpo.append('<path d="%s" fill="none" stroke="%s" stroke-width="%s" stroke-opacity="%s" stroke-linecap="round"/>' % ["".join(_lote[k]), _tom[k.x], Svg.f(k.y / 500.0), Svg.g(alfa * (0.62 + 0.05 * k.x))])
+	_lote.clear()
+
+
+## Tom sorteado: mais fundos e médios do que claros.
+func _sorte() -> int:
+	return clampi(int(rng.randfn(2.5, 1.35) + 0.5), 0, 5)
+
+
 ## Fios entre duas bordas com o mesmo número de pontos.
 func _fios(a: PackedVector2Array, b: PackedVector2Array, n: int, forca := 1.0, onda := 0.0) -> void:
+	if r.fino:
+		# Mechas de fios vizinhos no mesmo tom: é o que separa cabelo de listra.
+		for i in int(n * 1.7):
+			var t := rng.randf_range(0.0, 1.0)
+			var tom := _sorte()
+			var fas := rng.randf() * TAU
+			var ini := rng.randi_range(0, maxi(0, a.size() / 3))
+			var junta := rng.randf_range(0.2, 1.0)
+			for f in 4:
+				var pts := PackedVector2Array()
+				var dt := rng.randf_range(-0.045, 0.045)
+				for k in range(ini, a.size()):
+					var u := float(k) / (a.size() - 1)
+					var v := a[k].lerp(b[k], clampf(t + dt * (1.0 - junta * u), -0.015, 1.015))
+					if onda > 0.0: v.x += sin(k * 1.9 + fas) * onda * u
+					pts.append(v)
+				if pts.size() > 1: _fio(pts, clampi(tom + rng.randi_range(-1, 1), 0, 5), [0.007, 0.01, 0.014, 0.02][f])
+		_solta(forca)
+		return
 	for i in n:
 		var t := (i + rng.randf_range(0.1, 0.9)) / n
 		var pts := PackedVector2Array()
@@ -260,16 +407,62 @@ func _fios(a: PackedVector2Array, b: PackedVector2Array, n: int, forca := 1.0, o
 
 func _cachos(d: String, area: Rect2, n: int, raio: float) -> void:
 	s.recorta(d)
-	for i in n:
+	for i in n * ((8 if raio < 0.05 else 4) if r.fino else 1):
 		var c := area.position + Vector2(rng.randf(), rng.randf()) * area.size
-		var q := raio * rng.randf_range(0.6, 1.3)
-		var g := rng.randf() * TAU
+		_cacho(c, raio * rng.randf_range(0.6, 1.3))
+	_solta(0.95)
+	s.fecha()
+
+
+## Um cacho: dois ou três fios paralelos que dão a volta juntos.
+func _cacho(c: Vector2, q: float) -> void:
+	var g := rng.randf() * TAU
+	var tom := mini(_sorte(), 3 if tex == 3 else 5)
+	var achata := rng.randf_range(0.55, 1.0)
+	for f in 3 if r.fino else 1:
 		var pts := PackedVector2Array()
 		for k in 6:
 			var t := g + k * 0.95
-			pts.append(c + Vector2(cos(t), sin(t)) * q * (1.0 - k * 0.1))
-		s.traco(Svg.curva(pts), Color(cla if i % 3 == 0 else esc, 0.5 if i % 3 == 0 else 0.6), raio * 0.34)
-	s.fecha()
+			pts.append(c + Vector2(cos(t), sin(t) * achata) * q * (1.0 - k * 0.1 - f * 0.17))
+		_fio(pts, clampi(tom + f - 1, 0, 5), q * (0.17 if r.fino else 0.34))
+
+
+## Contorno de cabelo cacheado ou crespo: cachinhos soltos ao longo da borda, sem linha dura.
+func _borda_crespa(p: PackedVector2Array, q: float, por := 9) -> void:
+	for i in p.size() - 1:
+		for k in por:
+			var v := p[i].lerp(p[i + 1], (k + rng.randf()) / por)
+			_cacho(v + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)) * q, q * rng.randf_range(0.5, 1.0))
+	_solta(0.9)
+
+
+## Pontas de comprimentos diferentes, para o cabelo não acabar numa régua.
+func _pontas(a: PackedVector2Array, b: PackedVector2Array, n: int) -> void:
+	if not r.fino: return
+	var m := mini(a.size(), b.size())
+	var fim := a[-1].lerp(b[-1], 0.5)
+	for i in n:
+		var t := rng.randf_range(0.02, 0.98)
+		var p0 := a[a.size() - 3].lerp(b[b.size() - 3], t)
+		var p1 := a[-1].lerp(b[-1], t)
+		var dir := (p1 - p0).normalized()
+		var p2 := p1 + dir * rng.randf_range(0.03, 0.05 + 0.09 * minf(m, 3.0) * (1.0 - absf(t - 0.5) * 1.4)) + (fim - p1) * 0.3
+		_fio(PackedVector2Array([p0, p0.lerp(p1, 0.55), p1, p1.lerp(p2, 0.6), p2]), _sorte(), rng.randf_range(0.009, 0.026))
+	_solta(0.95)
+
+
+## Fios que escapam da silhueta.
+func _soltos(p: PackedVector2Array, n: int, comp_: float, desce := 0.0) -> void:
+	if not r.fino: return
+	for i in n:
+		var k := rng.randi_range(1, p.size() - 2)
+		var g := (p[k + 1] - p[k - 1]).normalized() * (1.0 if rng.randf() < 0.5 else -1.0)
+		if Rect2(-0.62, -0.62, 1.24, 1.9).has_point(p[k]): continue        # nada de fio solto por cima do rosto
+		var o := (p[k] - cen).normalized()
+		var a := p[k].lerp(p[k + 1], rng.randf()) - o * 0.02
+		var l := comp_ * rng.randf_range(0.4, 1.0)
+		_fio(Svg.quad(a, a + g * l * 0.5 + o * l * 0.13, a + g * l + o * l * rng.randf_range(-0.12, 0.16) + Vector2(0, desce * l), 4), _sorte(), 0.006)
+	_solta(0.62)
 
 
 func _borda_lateral(l: float, x_base: float, ate: float, abertura: float, z: float, n := 9) -> PackedVector2Array:
@@ -309,6 +502,7 @@ func tras() -> void:
 		s.recorta(d)
 		_fios(esq, dir, 26, 0.8, 0.03 if tex == 1 else 0.0)
 		s.fecha()
+		if tex < 2: _pontas(esq, dir, 90)
 		if tex >= 2:
 			_cachos(d, Rect2(-x * 1.2, -0.6, x * 2.4, e.c + 0.7), 90, 0.075 if tex == 2 else 0.045)
 	match e.get("p", ""):
@@ -415,12 +609,19 @@ func _casco(curto: bool) -> void:
 		s.forma(d, _preench(-1.1, 0.35))
 	if calv > 0.85:
 		return
+	if deg <= 0.0 and tex < 2 and e.t >= 0.05: _soltos(b_e, 12, 0.16); _soltos(b_d, 12, 0.16)
 	s.recorta(d)
 	s.suave(Svg.curva(pts), Color(esc.darkened(0.35), 0.5 * (1.0 - deg * 0.6)), 0.06, 4)
 	if tex < 2:
 		var flu: String = e.get("f", "")
 		if flu in ["tras", "topete", "espeto", "curta", "caida"] or absf(e.r) > 90:
-			for i in 34:
+			for i in 230 if r.fino else 0:
+				var fi := lerpf(-90, 90, rng.randf())
+				var p0 := nasce(fi).lerp(fora(_ang(fi), 0.9), rng.randf_range(0.0, 0.35))
+				var p2 := fora(_ang(fi * 0.86 + rng.randf_range(-3, 3)), 1.02)
+				_fio(Svg.quad(p0, p0.lerp(p2, 0.5) + Vector2(0.03 * signf(fi), -0.01), p2, 4), _sorte(), rng.randf_range(0.007, 0.02))
+			_solta()
+			for i in 0 if r.fino else 34:
 				var fi := lerpf(-88, 88, (i + rng.randf()) / 34.0)
 				var p0 := nasce(fi)
 				var p2 := fora(_ang(fi * 0.86), 1.02)
@@ -428,14 +629,17 @@ func _casco(curto: bool) -> void:
 		else:
 			_fios(a_e, b_e, 17); _fios(a_d, b_d, 17)
 			s.traco(Svg.reta([a_e[0], b_e[0]], false), Color(esc.darkened(0.3), 0.55), 0.016)
-		var bri: float = e.get("bri", 1.0) * (0.3 + 0.35 * (1.0 - cor.get_luminance()))
+		var bri: float = e.get("bri", 1.0) * (0.3 + 0.35 * (1.0 - cor.get_luminance())) * (0.4 if r.fino else 1.0)
 		s.borrao(fora(-90.0 + 34.0 * r.luz, 0.4) + Vector2(0, 0.14), 0.34, 0.13, Color(cla.lerp(Color.WHITE, 0.25), 0.45 * bri), 24.0 * r.luz)
 		s.borrao(fora(-90.0 - 38.0 * r.luz, 0.4) + Vector2(0, 0.16), 0.2, 0.08, Color(cla, 0.3 * bri), -26.0 * r.luz)
 	s.borrao(fora(-90.0 - 75.0 * r.luz, 0.5), 0.3, 0.6, Color(esc.darkened(0.4), 0.45))
 	s.fecha()
 	if tex >= 2:
 		_cachos(d, Rect2(-lw - 0.45, -1.5, lw * 2 + 0.9, 1.75), 170 if tex == 2 else 230, 0.062 if tex == 2 else 0.034)
-		if e.t > 0.05:
+		if r.fino and e.t > 0.03:
+			_borda_crespa(b_e, 0.06 if tex == 2 else 0.034, 10 if tex == 2 else 18)
+			_borda_crespa(b_d, 0.06 if tex == 2 else 0.034, 10 if tex == 2 else 18)
+		elif e.t > 0.05:
 			for i in 26:
 				var q := fora(_ang(lerpf(-96, 96, i / 25.0)), 0.96)
 				s.pinta(Svg.oval(q, 0.06 if tex == 2 else 0.045, 0.055 if tex == 2 else 0.04), cor.lerp(esc, rng.randf_range(0.1, 0.6)))
@@ -468,11 +672,17 @@ func _lateral(l: float) -> void:
 	if tex < 2:
 		_fios(dentro, fora_, 15, 1.0, 0.03 if tex == 1 else 0.0)
 	s.suave(Svg.curva(dentro), Color(esc.darkened(0.3), 0.55), 0.07, 4)
-	s.borrao(fora_[3].lerp(dentro[3], 0.45), 0.16, 0.34, Color(cla.lerp(Color.WHITE, 0.2), 0.3 if l == r.luz else 0.12))
+	s.borrao(fora_[3].lerp(dentro[3], 0.45), 0.16, 0.34, Color(cla.lerp(Color.WHITE, 0.2), (0.3 if l == r.luz else 0.12) * (0.5 if r.fino else 1.0)))
 	s.fecha()
+	if tex < 2:
+		_soltos(fora_, 22, 0.24, 0.6)
+		_pontas(dentro, fora_, 34)
 	if tex >= 2:
 		var cx: float = l * (lw + e.l * 0.4) * 0.95
 		_cachos(d, Rect2(cx - 0.45, -0.5, 0.9, e.c + 0.6), 80, 0.07 if tex == 2 else 0.04)
+		if r.fino:
+			_borda_crespa(lado, 0.07 if tex == 2 else 0.04, 9 if tex == 2 else 16)
+			return
 		for i in 9:
 			var q := lado[mini(i, lado.size() - 1)]
 			s.pinta(Svg.oval(q, 0.07, 0.075), cor.lerp(esc, rng.randf_range(0.15, 0.6)))
@@ -485,7 +695,18 @@ static func _pico(y: float, c: float, l: float) -> float:
 func _mecha(p: PackedVector2Array, larg: float, clara := 0.0) -> void:
 	var d := Svg.fita(p, PackedFloat32Array([larg * 0.7, larg, larg * 0.75, 0.008]))
 	s.forma(d, s.linear(p[0], p[-1], [[0.0, cor.lerp(esc, 0.35)], [0.45, cor.lerp(cla, 0.25 + clara)], [1.0, cor.lerp(esc, 0.2)]]))
-	s.traco(Svg.curva(p), Color(esc, 0.45), 0.012)
+	if not r.fino:
+		s.traco(Svg.curva(p), Color(esc, 0.45), 0.012)
+		return
+	var tom := _sorte()
+	for i in 7:
+		var x := (i / 6.0 - 0.5) * larg
+		var pts := PackedVector2Array()
+		for k in p.size():
+			var u := float(k) / (p.size() - 1)
+			pts.append(p[k] + Vector2(x * (1.0 - u * 0.85), 0))
+		_fio(pts, clampi(tom + rng.randi_range(-1, 2), 0, 5), [0.012, 0.008][i % 2])
+	_solta(0.85)
 
 
 func _franja() -> void:
@@ -590,6 +811,14 @@ func _painel(cima: PackedVector2Array, baixo: PackedVector2Array, n: int, corre 
 		return
 	if corre:
 		_fios(cima, baixo, n, 0.9)
+	elif r.fino:
+		for i in n * 7:
+			var k := rng.randf() * (cima.size() - 1)
+			var j := mini(int(k), cima.size() - 2)
+			var a := cima[j].lerp(cima[j + 1], k - j)
+			var b := baixo[j].lerp(baixo[j + 1], k - j) + Vector2(rng.randf_range(-0.03, 0.03), 0)
+			_fio(Svg.quad(a, a.lerp(b, 0.5) + Vector2(rng.randf_range(-0.02, 0.02), 0), b, 4), _sorte(), rng.randf_range(0.007, 0.018))
+		_solta()
 	else:
 		for i in n:
 			var k := (i + rng.randf()) / n * (cima.size() - 1)

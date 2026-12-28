@@ -324,7 +324,7 @@ func _p_cabeca(c3d: Vector3) -> void:
 
 ## O mesmo rosto do retrato, em miniatura, virado para onde a pessoa anda. De costas vale o simplificado.
 func _rosto_fiel(c: Vector2, q: float, lado: float) -> void:
-	var r := Rosto.new(s, p, {"vira": lado * 42.0, "ergue": 0.0, "expr": "sorriso"})
+	var r := Rosto.new(s, p, {"vira": lado * 42.0, "ergue": 0.0, "expr": "sorriso", "fino": false})
 	var cb := Cabelo.new(r)
 	var e := q * 1.16
 	s.em(c + Vector2(0, -q * 0.06), e)
@@ -400,4 +400,5 @@ static func folha(ficha: Dictionary, op: Dictionary, pose: String, fases: int, d
 			s.em(Vector2((f + 0.5) * w, (d + 0.9) * h_))
 			Boneco.new(s, ficha, op).desenha(pose, float(f) / fases, direcoes[d], op.get("sombra", true))
 			s.fecha()
+	if ficha.has("esboco"): Grafite.risca(s, Rect2(), false)
 	return s.imagem(w * fases, h_ * direcoes.size(), Rect2(0, 0, w * fases, h_ * direcoes.size()))

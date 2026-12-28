@@ -92,6 +92,7 @@ func busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo := "busto") -
 		var q := Corpo.quadro(tipo, 16.4)
 		var esc := maxf(w / q.size.x, h / q.size.y)
 		var vb := Rect2(-w / esc * 0.5, q.position.y, w / esc, h / esc)
+		if ficha.has("esboco"): Grafite.risca(s, vb)
 		return s.imagem(w, h, vb))
 
 

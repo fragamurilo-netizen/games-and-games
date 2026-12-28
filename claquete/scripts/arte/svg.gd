@@ -9,7 +9,11 @@ const U := 100.0
 var defs := PackedStringArray()
 var corpo := PackedStringArray()
 var n := 0
+var fotos := []           ## [Image, retângulo, opções]: pintura por ponto embutida no desenho, em PNG
+var fineza := 1.0         ## afina e clareia os traços de contorno (até 0,05) quando há pintura por ponto embaixo
 var _borroes := {}
+var _escala := [1.0]      ## escala acumulada dos grupos abertos, para a pintura sair só com os pontos que o tamanho final pede
+var _tam := []            ## largura de cada foto na folha, já com a escala
 var _filtros := {}
 
 
@@ -100,21 +104,27 @@ func pinta(d: String, c: Color, extra := "") -> void:
 
 
 func traco(d: String, c: Color, larg: float, extra := "") -> void:
+	if fineza < 1.0 and larg <= 0.051:
+		larg *= fineza
+		c.a *= 0.4 + 0.6 * fineza
 	corpo.append('<path d="%s" fill="none" stroke="%s" stroke-width="%s"%s stroke-linecap="round" stroke-linejoin="round" %s/>' % [
 		d, hexa(c), f(larg), "" if c.a >= 1.0 else ' stroke-opacity="%s"' % g(c.a), extra])
 
 
 func abre(extra := "") -> void:
 	corpo.append("<g %s>" % extra)
+	_escala.append(_escala[-1])
 
 
 func fecha(vezes := 1) -> void:
 	for i in vezes:
 		corpo.append("</g>")
+		if _escala.size() > 1: _escala.pop_back()
 
 
 func em(pos: Vector2, escala := 1.0, giro := 0.0, espelho := false) -> void:
 	abre('transform="translate(%s) rotate(%s) scale(%s %s)"' % [pt(pos), g(giro), g(-escala if espelho else escala), g(escala)])
+	_escala[-1] *= absf(escala)
 
 
 func recorta(d: String) -> void:
@@ -162,6 +172,17 @@ func suave(d: String, cor: Color, raio: float, passos := 5) -> void:
 		traco(d, Color(cor, cor.a / passos * 1.35), raio * 2.0 * (1.0 - float(i) / passos))
 
 
+## Pintura por ponto dentro do desenho: respeita recorte, giro e opacidade. A imagem só vira texto na hora de rasterizar.
+func pintura(im: Image, r: Rect2, alfa := 1.0) -> void:
+	var k := fotos.find(im)
+	if k < 0:
+		k = fotos.size()
+		fotos.append(im)
+		_tam.append(0.0)
+	_tam[k] = maxf(_tam[k], r.size.x * _escala[-1])
+	corpo.append('<image x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none"%s href="@%d@"/>' % [f(r.position.x), f(r.position.y), f(r.size.x), f(r.size.y), "" if alfa >= 1.0 else ' opacity="%s"' % g(alfa), k])
+
+
 func filtro(raio: float) -> String:
 	var k := f(raio)
 	if not _filtros.has(k):
@@ -172,6 +193,21 @@ func filtro(raio: float) -> String:
 
 
 func texto(w: float, h: float, vb: Rect2) -> String:
+	if fotos.size():
+		var dados := PackedStringArray()
+		for k in fotos.size():
+			var im: Image = fotos[k]
+			var q := clampf(_tam[k] / vb.size.x * w * 1.15 / im.get_width(), 0.05, 1.0)
+			if q < 0.85:
+				im = im.duplicate()
+				im.resize(maxi(int(im.get_width() * q), 4), maxi(int(im.get_height() * q), 4), Image.INTERPOLATE_TRILINEAR if q < 0.5 else Image.INTERPOLATE_BILINEAR)
+			dados.append("data:image/webp;base64," + Marshalls.raw_to_base64(im.save_webp_to_buffer(im.detect_alpha() == Image.ALPHA_NONE, 0.96)))
+		for i in corpo.size():
+			if not corpo[i].begins_with("<image"): continue
+			var a := corpo[i].find("href=\"@") + 7
+			if a < 7: continue
+			var fim := corpo[i].find("@", a)
+			corpo[i] = corpo[i].left(a - 1) + dados[int(corpo[i].substr(a, fim - a))] + corpo[i].substr(fim + 1)
 	return '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s %s %s %s"><defs>%s</defs>%s</svg>' % [g(w), g(h),
 		f(vb.position.x), f(vb.position.y), f(vb.size.x), f(vb.size.y), "".join(defs), "".join(corpo)]
 
@@ -195,10 +231,30 @@ func troca(fn: Callable, de_corpo := 0, de_defs := 0) -> void:
 		_cores = RegEx.create_from_string("#[0-9a-f]{6}")
 	var mapa := {}
 	for i in range(de_corpo, corpo.size()):
+		if corpo[i].begins_with("<image"):
+			var a := corpo[i].find("href=\"@") + 7
+			if a >= 7: _troca_foto(int(corpo[i].substr(a, corpo[i].find("@", a) - a)), fn)
+			continue
 		corpo[i] = _troca(corpo[i], fn, mapa)
 	for i in range(de_defs, defs.size()):
 		defs[i] = _troca(defs[i], fn, mapa)
 	_borroes.clear()
+
+
+## A mesma troca de cores, ponto a ponto. Cores próximas compartilham a conta.
+func _troca_foto(k: int, fn: Callable) -> void:
+	var im: Image = fotos[k].duplicate()
+	var b := im.get_data()
+	var mapa := {}
+	for i in range(0, b.size(), 4):
+		if b[i + 3] == 0: continue
+		var c := (b[i] >> 2) << 16 | (b[i + 1] >> 2) << 8 | (b[i + 2] >> 2)
+		if not mapa.has(c): mapa[c] = fn.call(Color8(b[i], b[i + 1], b[i + 2]))
+		var q: Color = mapa[c]
+		b[i] = q.r8
+		b[i + 1] = q.g8
+		b[i + 2] = q.b8
+	fotos[k] = Image.create_from_data(im.get_width(), im.get_height(), false, Image.FORMAT_RGBA8, b)
 
 
 static func _troca(t: String, fn: Callable, mapa: Dictionary) -> String:

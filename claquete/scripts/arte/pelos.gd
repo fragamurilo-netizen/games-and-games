@@ -37,6 +37,9 @@ static func barba(r: Rosto) -> void:
 		var a: Array = topo[int(k)]
 		var c: Array = topo[mini(int(k) + 1, 7)]
 		dentro.append(r.pos(signf(u) * lerpf(a[0], c[0], k - int(k)), lerpf(a[1], c[1], k - int(k)), 0.01))
+	if r.fino:
+		Feicoes.barba(r, fora, dentro, t)
+		return
 	var volta := dentro.duplicate()
 	volta.reverse()
 	var d := Svg.curva(fora) + "L" + Svg.curva(volta).substr(1) + "Z"
@@ -87,6 +90,9 @@ static func bigode(r: Rosto) -> void:
 			w = PackedFloat32Array([0.05, 0.085, 0.06, 0.035, 0.008])
 		elif tipo == "morsa":
 			w = PackedFloat32Array([0.075, 0.12, 0.12, 0.05])
+		if r.fino:
+			Feicoes.bigode(r, p, w, l, g)
+			continue
 		if g < 0.5:
 			s.pinta(Svg.fita(p, w), Color(cor, 0.4))
 			continue

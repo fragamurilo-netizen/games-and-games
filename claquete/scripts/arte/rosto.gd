@@ -28,6 +28,8 @@ var olho_x := 0.285      ## lugar de cada traço, para barba, óculos e rugas ac
 var nariz_y := 0.4
 var nariz_w := 0.165
 var boca_y := 0.6
+var fino := true         ## pele esculpida ponto a ponto; desligue em bonecos pequenos
+var cena := "estudio"    ## jogo de luzes de Relevo.CENAS
 var rng := RandomNumberGenerator.new()
 
 
@@ -41,6 +43,8 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	ang = deg_to_rad(float(op.get("ergue", p.get("ergue", 0.0))))
 	cp = cos(ang); sp = sin(ang)
 	luz = op.get("luz", -1.0)
+	fino = op.get("fino", true)
+	cena = op.get("cena", "estudio")
 	pele = Fisico.cor_pele(p)
 	gord = Fisico.gordura(p)
 	velho = p.velho
@@ -166,20 +170,39 @@ func desenha() -> void:
 	if perto != 0.0:
 		_orelha(perto)
 	for l in [-1.0, 1.0]:
-		_olho(l)
-	_nariz()
+		if fino: Feicoes.olho(self, l)
+		else: _olho(l)
+	if fino: Feicoes.nariz(self)
+	else: _nariz()
 	Pelos.barba(self)
-	_boca()
+	if fino: Feicoes.boca(self)
+	else: _boca()
 	Pelos.bigode(self)
 	_rugas()
 	for l in [-1.0, 1.0]:
-		_sobrancelha(l)
+		if fino: Feicoes.sobrancelha(self, l)
+		else: _sobrancelha(l)
 	_marcas()
+
+
+## Vinco da pele. Sobre a pele esculpida é sulco macio com um fio fino no fundo; no desenho simples é traço.
+func _vinco(d: String, k: float, larg: float) -> void:
+	k = clampf(k, 0.0, 0.75)
+	if k <= 0.01: return
+	if fino:
+		s.suave(d, sombra(0.95, k * 0.42), larg * 1.2, 4)
+		s.traco(d, sombra(1.15, k * 0.2), larg * 0.4)
+	else:
+		s.traco(d, sombra(1.0, k), larg)
 
 
 func _pele() -> void:
 	var c := Svg.curva(contorno(), true)
 	s.recorta(c)
+	if fino:
+		s.pintura(Relevo.new(self).pinta(cena), Relevo.AREA)
+		s.fecha()
+		return
 	s.forma(Svg.ret(-2, -2, 4, 4), s.linear(Vector2(0, -0.9), Vector2(0, 1.0), [[0.0, claro(0.1)], [0.45, pele], [0.72, pele.lerp(Fisico.sombra(Color(pele.r, pele.g * 0.95, pele.b * 0.93), 0.1), 0.8)], [1.0, sombra(0.2)]]))
 	# Lado da sombra e borda que arredonda o volume.
 	var fim := borda(0.1, -luz).x
@@ -206,11 +229,16 @@ func _orelha(l: float) -> void:
 		o.append(b + Vector2(v[0] * w * l, v[1] * h))
 	var d := Svg.curva(o, true)
 	s.forma(d, s.linear(b + Vector2(-w * l, 0), b + Vector2(w * l, 0), [[0.0, sombra(0.5)], [1.0, sombra(0.12 if l == luz else 0.4)]]))
-	s.traco(d, sombra(0.95, 0.35), 0.012)
+	s.traco(d, sombra(0.95, 0.18 if fino else 0.35), 0.012)
 	var dentro := PackedVector2Array()
 	for v in [[0.1, -0.5], [0.5, -0.72], [0.78, -0.35], [0.62, 0.08], [0.3, 0.38], [0.16, 0.62]]:
 		dentro.append(b + Vector2(v[0] * w * l, v[1] * h))
-	s.traco(Svg.curva(dentro), sombra(0.95, 0.45), 0.022)
+	if fino:
+		s.suave(Svg.curva(dentro), sombra(1.05, 0.5), 0.022, 4)
+		s.borrao(b + Vector2(0.72 * w * l, -0.45 * h), w * 0.3, h * 0.3, claro(0.5, 0.28))
+		s.borrao(b + Vector2(0.3 * w * l, 0.75 * h), w * 0.34, h * 0.16, Color(0.8, 0.35, 0.28, 0.2 * (1.0 - float(p.pele))))
+	else:
+		s.traco(Svg.curva(dentro), sombra(0.95, 0.45), 0.022)
 	s.borrao(b + Vector2(0.25 * w * l, 0.05 * h), w * 0.45, h * 0.42, sombra(1.1, 0.45))
 	if p.brinco > 0:
 		var q := b + Vector2(0.15 * w * l, h * 1.0)
@@ -385,28 +413,27 @@ func _boca() -> void:
 func _rugas() -> void:
 	var v := velho
 	var sor: float = maxf(ex.get("sorriso", 0.0), 0.0)
-	var cor := func(k: float) -> Color: return sombra(1.0, clampf(k, 0.0, 0.75))
 	for l in [-1.0, 1.0]:
 		var nl := clampf(v * 0.85 + sor * 0.5 + maxf(gord, 0.0) * 0.12 - 0.06, 0.0, 0.8)
 		if nl > 0.03:
 			var c := Svg.curva(linha([[l * (nariz_w + 0.012), nariz_y - 0.035], [l * (nariz_w + 0.075 + 0.02 * sor), nariz_y + 0.045], [l * (0.285 + 0.03 * sor), boca_y - 0.05], [l * (0.29 + 0.03 * sor), boca_y + 0.04 + 0.03 * v]], 0.01))
 			s.suave(c, sombra(0.9, nl * 0.3), 0.035, 3)
-			s.traco(c, cor.call(nl * 0.62), 0.013)
+			_vinco(c, nl * 0.62, 0.013)
 		if v > 0.45:
-			s.traco(Svg.curva(linha([[l * 0.235, boca_y + 0.07], [l * 0.265, boca_y + 0.14], [l * 0.255, boca_y + 0.22]])), cor.call((v - 0.4) * 0.75), 0.013)
+			_vinco(Svg.curva(linha([[l * 0.235, boca_y + 0.07], [l * 0.265, boca_y + 0.14], [l * 0.255, boca_y + 0.22]])), (v - 0.4) * 0.75, 0.013)
 		if v > 0.2 or sor > 0.6:
 			for i in 3:
 				var g := (i - 1) * 0.045
-				s.traco(Svg.curva(linha([[l * 0.46, 0.0 + g * 0.6], [l * 0.51, -0.004 + g * 1.3], [l * 0.555, 0.0 + g * 2.1]])), cor.call(v * 0.5 + sor * 0.16 - 0.08 * absf(i - 1)), 0.01)
+				_vinco(Svg.curva(linha([[l * 0.46, 0.0 + g * 0.6], [l * 0.51, -0.004 + g * 1.3], [l * 0.555, 0.0 + g * 2.1]])), v * 0.5 + sor * 0.16 - 0.08 * absf(i - 1), 0.01)
 		var ce: float = maxf(ex.get("cenho", 0.0), 0.0)
 		if v > 0.35 or ce > 0.3:
-			s.traco(Svg.curva(linha([[l * 0.045, -0.24], [l * 0.05, -0.17], [l * 0.038, -0.11]], 0.02)), cor.call(v * 0.4 + ce * 0.45 - 0.05), 0.013)
+			_vinco(Svg.curva(linha([[l * 0.045, -0.24], [l * 0.05, -0.17], [l * 0.038, -0.11]], 0.02)), v * 0.4 + ce * 0.45 - 0.05, 0.013)
 	var testa: float = clampf(v * 0.7 - 0.12 + maxf(ex.get("sobr", 0.0), 0.0) * 0.35, 0.0, 0.62)
 	if testa > 0.04:
 		for i in 3:
 			var y := -0.33 - 0.085 * i
 			var m := 0.36 - 0.05 * i
-			s.traco(Svg.curva(linha([[-m, y + 0.02], [-m * 0.5, y - 0.012], [0, y + 0.006], [m * 0.5, y - 0.014], [m, y + 0.018]])), cor.call(testa * (0.75 - 0.14 * i)), 0.012)
+			_vinco(Svg.curva(linha([[-m, y + 0.02], [-m * 0.5, y - 0.012], [0, y + 0.006], [m * 0.5, y - 0.014], [m, y + 0.018]])), testa * (0.75 - 0.14 * i), 0.012)
 	if gord > 0.45 or v > 0.75:
 		s.traco(Svg.curva(linha([[-0.24, 0.9], [-0.12, 0.965], [0, 0.98], [0.12, 0.965], [0.24, 0.9]])), sombra(0.9, 0.25), 0.02)
 
@@ -431,7 +458,12 @@ func _sinais() -> void:
 func _marcas() -> void:
 	_sinais()
 	if p.sardas > 0.05:
-		for i in int(34 * p.sardas) + 6:
+		for i in (int(120 * p.sardas) + 20 if fino else 0):
+			var x := rng.randfn(0.0, 0.2)
+			var q := pos(clampf(x, -0.5, 0.5), rng.randfn(0.2, 0.07) - 0.1 * absf(x), 0.0)
+			var t := rng.randf_range(0.0035, 0.0085)
+			s.pinta(Svg.oval(q, t, t * 0.85), Color(0.58, 0.3, 0.17, rng.randf_range(0.14, 0.34)))
+		for i in 0 if fino else int(34 * p.sardas) + 6:
 			var x := rng.randf_range(-0.42, 0.42)
 			var q := pos(x, rng.randf_range(0.08, 0.34) - 0.1 * absf(x), 0.0)
 			s.pinta(Svg.oval(q, 0.011, 0.009), Color(0.55, 0.28, 0.14, 0.32))

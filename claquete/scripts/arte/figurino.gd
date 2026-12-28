@@ -79,13 +79,13 @@ static func gala(ficha: Dictionary, rng: RandomNumberGenerator) -> String:
 	return l[rng.randi() % l.size()]
 
 
-## Ficha física de qualquer pessoa: gente real com traços conhecidos ou talento inventado. Vazia quando não se sabe como é: aí a tela mostra silhueta.
+## Ficha física de qualquer pessoa: gente real com traços conhecidos ou talento inventado. Quem não tem aparência na base vira um estudo a lápis (Grafite), com `esboco` na ficha.
 ## Na época da foto medida usa o cabelo dela; em outras épocas, o penteado escrito na curadoria.
 static func ficha(p: Dictionary, ano := 2027) -> Dictionary:
 	if p.is_empty(): return {}
 	if p.get("ficticio", false): return ficticia(p, ano)
 	var t: Dictionary = Banco.rostos.get(String(p.id).substr(1), {})
-	if t.is_empty(): return {}
+	if t.is_empty(): return Grafite.ficha(p, ano)
 	var f := Fisico.nova(1.0 if p.sexo == "F" else 0.0)
 	f.merge({"altura": float(p.altura), "peso": float(p.peso), "semente": hash(p.id) & 0x7fffffff, "palpebra": 0.3}, true)
 	if p.sexo == "F": f.merge({"batom": 0.35, "sombra": 0.25}, true)

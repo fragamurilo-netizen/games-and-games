@@ -80,7 +80,7 @@ const ROUPAS := {
 	"executiva": {"t": "blazer", "c1": "2d3a4f", "c2": "2d3a4f", "c3": "efe9df", "perna": "lapis"},
 }
 
-const DESCE := 0.14  ## quanto a cabeça encaixa no pescoço
+const DESCE := 0.27  ## quanto a cabeça encaixa no pescoço
 
 var s: Svg
 var p: Dictionary
@@ -189,6 +189,87 @@ func _pano(c: Color, x: float) -> String:
 	return s.linear(Vector2(x * luz, 0), Vector2(-x * luz, 0.6), [[0.0, cla(c, 0.13)], [0.35, c], [0.75, esc(c, 0.24 * k)], [1.0, esc(c, 0.42 * k)]])
 
 
+## Meia largura do pescoço e do colo em cada altura.
+func _meio_colo(yy: float) -> float:
+	var pc2 := pc * 1.12
+	var t := [[0.3, pc], [1.1, pc], [1.42, pc2], [1.6, pc2 + 0.24], [1.72, pc2 + 0.5], [1.95, so - 0.2], [2.6, maxf(ch, so - 0.3)], [3.5, ch]]
+	for i in t.size() - 1:
+		if yy <= t[i + 1][0]: return lerpf(t[i][1], t[i + 1][1], clampf((yy - t[i][0]) / (t[i + 1][0] - t[i][0]), 0.0, 1.0))
+	return ch
+
+
+const COLO := Rect2(-2.2, 0.4, 4.4, 3.1)
+var _colo: Image
+
+
+## Pescoço, clavículas e colo esculpidos e iluminados como o rosto, com a sombra do queixo.
+func _pinta_colo() -> void:
+	if _colo == null:
+		var w := 132
+		var h := 93
+		var passo := COLO.size.x / w
+		var zs := PackedFloat32Array(); zs.resize(w * h)
+		var al := PackedFloat32Array(); al.resize(w * h * 3)
+		var br := PackedFloat32Array(); br.resize(w * h)
+		var a0 := PackedInt32Array(); a0.resize(h)
+		var a1 := PackedInt32Array(); a1.resize(h)
+		var masc := 1.0 - fem
+		var magro := clampf(0.45 - gord, 0.1, 1.0)
+		var sang := Color(0.8, 0.36, 0.28).lerp(r.sombra(0.4), 0.3 + 0.6 * float(p.pele))
+		for j in h:
+			var yy := COLO.position.y + (j + 0.5) * passo
+			var m := _meio_colo(yy)
+			var sx := r.sy * 0.18 * (1.0 - smoothstep(1.0, 1.7, yy))
+			a0[j] = int((-m + sx - COLO.position.x) / passo) + 1
+			a1[j] = int((m + sx - COLO.position.x) / passo) - 1
+			var fundo := lerpf(pc * 0.95, 0.42, smoothstep(1.25, 1.95, yy))
+			for i in w:
+				var x := COLO.position.x + (i + 0.5) * passo - sx
+				var q := minf(absf(x) / m, 1.0)
+				var ax := absf(x)
+				var z := fundo * sqrt(maxf(0.0, 1.0 - pow(q, 2.6)))
+				if yy < 1.95:
+					# Esternocleidomastóideo: da orelha ao meio das clavículas.
+					var t := clampf((yy - 0.6) / 1.2, 0.0, 1.0)
+					var mx := lerpf(pc * 0.86, 0.1, t)
+					z += (0.05 + 0.02 * p.velho) * magro * exp(-pow((ax - mx) / 0.085, 2.0)) * (1.0 - smoothstep(1.72, 1.9, yy))
+					z += 0.045 * masc * Relevo._g(ax, yy, 0.0, 1.12, 0.1, 0.12)                      # pomo de adão
+				var cl := 1.86 - 0.12 * smoothstep(0.1, 0.9, ax) + 0.05 * smoothstep(0.9, 1.4, ax)   # clavícula
+				z += 0.07 * magro * exp(-pow((yy - cl) / 0.055, 2.0)) * smoothstep(0.1, 0.2, ax) * (1.0 - smoothstep(so - 0.7, so - 0.35, ax))
+				z -= 0.06 * magro * Relevo._g(ax, yy, 0.62, 1.7, 0.3, 0.1)
+				z -= 0.05 * magro * Relevo._g(ax, yy, 0.0, 1.83, 0.09, 0.09)
+				z += (0.03 + 0.05 * mus) * masc * Relevo._g(ax, yy, 0.75, 2.7, 0.55, 0.5)
+				if fem > 0.5: z += 0.14 * Relevo._g(ax, yy, 0.62, 3.05, 0.42, 0.55)
+				var k := j * w + i
+				zs[k] = z
+				# Sombra do queixo, macia, caindo para o lado oposto à luz.
+				var sb := 0.62 * exp(-pow(maxf(yy - 0.98 - 0.16 * gord, 0.0) / 0.3, 2.0)) * (1.0 - 0.3 * smoothstep(0.0, pc, x * luz))
+				sb = maxf(sb, 0.3 * exp(-pow((yy - 1.2) / 0.5, 2.0)) * smoothstep(-pc * 0.4, pc, -x * luz) * (1.0 - smoothstep(1.4, 1.8, yy)))
+				var c := r.pele.lerp(sang, 0.1 + 0.08 * Relevo._g(ax, yy, 0.0, 1.9, 0.6, 0.35))
+				c = Fisico.sombra(c, sb * 1.35)
+				al[k * 3] = c.r; al[k * 3 + 1] = c.g; al[k * 3 + 2] = c.b
+				br[k] = 0.45 * (1.0 - sb)
+		_colo = Relevo.ilumina(Relevo._alisa(zs, w, h), w, h, passo, al, br, a0, a1, r.cena, luz, clampf(1.0 - r.pele.get_luminance() * 1.25, 0.0, 1.0))
+		_colo.blend_rect(Relevo.poros(), Rect2i(0, 0, 448, 372), Vector2i(0, 0))
+		_colo.blend_rect(Relevo.poros(), Rect2i(0, 0, 80, 372), Vector2i(448, 0))
+	s.pintura(_colo, COLO)
+
+
+## Pele à mostra num decote: o mesmo colo pintado aparece pelo recorte.
+func _mostra_pele(d: String, cor: Color) -> void:
+	if not r.fino:
+		s.pinta(d, cor)
+		return
+	s.recorta(d)
+	_pinta_colo()
+	s.fecha()
+
+
+## Vincos do pano por cima da cor.
+func _vincos(tipo: String, area: Rect2, alfa := 1.0) -> void:
+	s.pintura(Tecido.dobras(tipo, luz), area, alfa)
+
+
 func _pescoco() -> void:
 	var pc2 := pc * 1.12
 	var sx := r.sy * 0.18
@@ -196,6 +277,14 @@ func _pescoco() -> void:
 		Vector2(ch * 0.9, 3.4), Vector2(ch, 2.6), Vector2(so - 0.2, 1.95), Vector2(pc2 + 0.5, 1.72), Vector2(pc2, 1.42), Vector2(pc + sx * 0.6, 1.1), Vector2(pc + sx, 0.45)]), true)
 	s.forma(d, s.linear(Vector2(-so * -luz * -1, 1.5), Vector2(so * -luz, 1.7), [[0.0, r.claro(0.06)], [0.4, r.pele], [1.0, r.sombra(0.5)]]))
 	s.recorta(d)
+	if r.fino:
+		_pinta_colo()
+		if p.velho > 0.5:
+			for i in 2:
+				s.suave(Svg.curva(PackedVector2Array([Vector2(-pc * 0.7, 1.12 + i * 0.16), Vector2(0, 1.18 + i * 0.17), Vector2(pc * 0.7, 1.12 + i * 0.16)])), r.sombra(0.95, 0.25), 0.025, 3)
+		if gord > 0.4: s.borrao(Vector2(sx * 1.6, 1.12), 0.5 + 0.1 * gord, 0.16, r.sombra(0.8, 0.4))
+		s.fecha()
+		return
 	s.borrao(Vector2(sx * 2 - luz * 0.05, 0.98), pc * 1.9, 0.62, r.sombra(1.0, 0.85))
 	s.borrao(Vector2(-luz * 0.3, 1.2), pc * 0.8, 0.6, r.sombra(0.95, 0.3))
 	for l in [-1.0, 1.0]:  # esternoclido e clavícula
@@ -237,7 +326,10 @@ func _corpo_de(lado: PackedVector2Array, gola_y := 1.5) -> String:
 
 
 func _dobras(c: Color, forca := 1.0) -> void:
-	for l in [-1.0, 1.0]:
+	if r.fino:
+		var claro_ := smoothstep(0.75, 0.95, c.get_luminance())
+		_vincos("firme" if ro.t in ["terno", "smoking", "blazer", "couro", "sobretudo", "farda", "tatico"] else "mole", Rect2(-so - 0.25, 1.35, so * 2 + 0.5, maxf(y(0.44) - 1.3, 1.0)), forca * lerpf(0.95, 0.6, claro_))
+	for l in [-1.0, 1.0] if not r.fino else []:
 		s.traco(Svg.curva(PackedVector2Array([Vector2(l * ch * 0.98, y(0.14)), Vector2(l * ch * 0.7, y(0.17)), Vector2(l * ch * 0.42, y(0.178))])), esc(c, 0.5, 0.35 * forca), 0.05)
 		s.traco(Svg.curva(PackedVector2Array([Vector2(l * ci * 0.95, y(0.27)), Vector2(l * ci * 0.6, y(0.29)), Vector2(l * ci * 0.25, y(0.284))])), esc(c, 0.5, 0.3 * forca), 0.045)
 		s.traco(Svg.curva(PackedVector2Array([Vector2(l * ci * 1.0, y(0.31)), Vector2(l * ci * 0.55, y(0.325))])), esc(c, 0.5, 0.25 * forca), 0.04)
@@ -297,7 +389,10 @@ func _peca(folga: float, barra: float, cor: Color, gola_y := 1.5, gola := 0.12, 
 
 ## Abertura em V que mostra o que está por baixo.
 func _vao(ate: float, larg: float, cor: Color) -> void:
-	s.pinta(Svg.curva(PackedVector2Array([Vector2(-pc - larg, 1.4), Vector2(-pc * 0.7 - larg * 0.4, 1.9), Vector2(0, y(ate)), Vector2(0, y(ate)), Vector2(pc * 0.7 + larg * 0.4, 1.9), Vector2(pc + larg, 1.4), Vector2(0, 1.62)]), true), cor)
+	if r.fino:
+		_mostra_pele(Svg.reta([Vector2(-pc, 1.15), Vector2(-pc * 1.12 - 0.12, 1.5), Vector2(-pc * 0.8 - larg * 0.4, 1.9), Vector2(0, y(ate)), Vector2(pc * 0.8 + larg * 0.4, 1.9), Vector2(pc * 1.12 + 0.12, 1.5), Vector2(pc, 1.15)]), cor)
+		return
+	_mostra_pele(Svg.curva(PackedVector2Array([Vector2(-pc - larg, 1.4), Vector2(-pc * 0.7 - larg * 0.4, 1.9), Vector2(0, y(ate)), Vector2(0, y(ate)), Vector2(pc * 0.7 + larg * 0.4, 1.9), Vector2(pc + larg, 1.4), Vector2(0, 1.62)]), true), cor)
 
 
 func _lapela(cor: Color, ate: float, larg: float) -> void:
@@ -332,6 +427,12 @@ func _botoes(x: float, de: float, ate: float, n: int, cor: Color, q := 0.045) ->
 
 
 func _tronco() -> void:
+	s.fineza = 0.5 if r.fino else 1.0
+	_veste()
+	s.fineza = 1.0
+
+
+func _veste() -> void:
 	var yq := y(0.4)
 	match ro.t:
 		"camiseta", "esporte":
@@ -350,7 +451,7 @@ func _tronco() -> void:
 		"polo", "camisa":
 			_peca(0.13, 0.42, c1, 1.5)
 			var peito := Color(r.pele)
-			s.pinta(Svg.reta([Vector2(-0.22, 1.5), Vector2(0.22, 1.5), Vector2(0.03, 2.25 if not ro.has("bandana") else 1.8)]), esc(peito, 0.12))
+			_mostra_pele(Svg.reta([Vector2(-pc * 0.8 if r.fino else -0.22, 1.45), Vector2(pc * 0.8 if r.fino else 0.22, 1.45), Vector2(0.03, 2.25 if not ro.has("bandana") else 1.8)]), esc(peito, 0.12))
 			s.traco(Svg.reta([Vector2(0, 2.1), Vector2(0.02, yq + 0.2)], false), esc(c1, 0.5, 0.55), 0.03)
 			_botoes(0.06, 2.35, yq - 0.2, 6 if ro.t == "camisa" else 2, cla(c1, 0.5))
 			_gola_camisa(c1, true)
@@ -378,7 +479,7 @@ func _tronco() -> void:
 				var d := Svg.curva(pts, true, 0.12)
 				s.forma(d, _pano(c1, ch * 1.25))
 				s.recorta(d); _estampa(Rect2(-so - 0.3, 1.3, so * 2 + 0.6, yq + 0.5)); _dobras(c1, 0.8); s.fecha()
-				s.traco(Svg.curva(pts), esc(c1, 0.6, 0.55), 0.03)
+				s.traco(d, esc(c1, 0.6, 0.55), 0.03)
 				s.traco(Svg.reta([Vector2(l * ci * 0.45, y(0.335)), Vector2(l * ci * 0.92, y(0.328))], false), esc(c1, 0.6, 0.6), 0.05)
 			_lapela(Color("22232a") if ro.t == "smoking" and c1.get_luminance() < 0.4 else cla(c1, 0.05), 0.262, larg)
 			_botoes(0.02, y(0.278), y(0.315), 2, esc(c1, 0.55), 0.06)
@@ -414,7 +515,7 @@ func _tronco() -> void:
 					for k in 5:
 						s.borrao(Vector2(l * ch * (0.5 + 0.1 * k), y(0.1 + 0.055 * k)), 0.12, 0.45, Color(1, 1, 1, 0.16), 24 * l)
 				s.fecha()
-				s.traco(Svg.curva(pts), esc(c1, 0.7, 0.6), 0.035)
+				s.traco(d, esc(c1, 0.7, 0.6), 0.035)
 				var gl := Svg.reta([Vector2(l * (pc + 0.12), 1.12), Vector2(l * (pc + 0.5), 1.5), Vector2(l * 1.05, 2.15), Vector2(l * 0.78, 2.5), Vector2(l * 0.4, 2.05), Vector2(l * pc * 0.95, 1.55)])
 				s.pinta(gl, cla(c1, 0.09)); s.traco(gl, esc(c1, 0.6, 0.7), 0.03)
 			if ro.t == "sobretudo":
@@ -703,13 +804,15 @@ func _bracos() -> void:
 		s.forma(d, s.linear(o + nrm * luz, o - nrm * luz, [[0.0, cla(manga, 0.16)], [0.45, manga], [1.0, esc(manga, 0.4)]]))
 		s.recorta(d)
 		_estampa(Rect2(minf(o.x, minf(b.x, c.x)) - 0.6, minf(o.y, minf(b.y, c.y)) - 0.6, absf(o.x - b.x) + absf(b.x - c.x) + 1.3, tot * 0.33))
-		if not curta:
+		if r.fino:
+			_vincos("manga", Rect2(minf(o.x, minf(b.x, c.x)) - br - 0.3, minf(o.y, minf(b.y, c.y)) - 0.7, absf(o.x - b.x) + absf(b.x - c.x) + br * 2 + 0.6, maxf(absf(c.y - o.y), absf(b.y - o.y)) + 1.2), 0.75)
+		if not curta and not r.fino:
 			for i in 4:
 				var q := b + (b - o).normalized() * (i - 1.6) * 0.22
 				var t := (b - o).normalized().orthogonal() * (ante + folga)
 				s.traco(Svg.curva(PackedVector2Array([q - t, q + (b - o).normalized() * 0.1, q + t])), esc(manga, 0.55, 0.32), 0.045)
 		s.fecha()
-		s.traco(d, esc(manga, 0.65, 0.4), 0.03)
+		if not r.fino: s.traco(d, esc(manga, 0.65, 0.4), 0.03)
 		var fim := (c - b).normalized()
 		if ro.t in ["terno", "smoking"]:
 			var t := fim.orthogonal() * (pulso + 0.1)
