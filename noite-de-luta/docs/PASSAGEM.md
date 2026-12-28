@@ -8,8 +8,8 @@ Atualizada em 28/12/2026, 19h50 (Brasília). Leia este arquivo primeiro. O hist�
 |---|---|
 | Branch | `claude/project-thread-luhy0v` |
 | PR | [#336](https://github.com/fragamurilo-netizen/games-and-games/pull/336). Já contém a 4.19 e a 4.20 (PR #337) |
-| Versão no projeto | 4.21.1, código 282. Código fechado, falta entregar o APK |
-| Último APK entregue ao dono | 4.20.0 (280), assinado com a chave dele |
+| Versão no projeto | 4.21.2, código 283. Arte dos cartazes leve por padrão |
+| Último APK entregue ao dono | 4.21.2 (283), assinado com a chave dele |
 
 ## Pedidos do dono para a 4.21, nas palavras dele (28/12)
 
@@ -28,7 +28,7 @@ Atualizada em 28/12/2026, 19h50 (Brasília). Leia este arquivo primeiro. O hist�
 | 2, estatísticas e scouting | Pronto |
 | 3 e 4, cartazes com atletas 3D | Pronto, inclusive no topo da página do evento |
 | 5, encarada | Pronta, com botão na página do evento. Conferida em imagem |
-| 6, APK | Falta |
+| 6, APK | Entregue em 28/12, na pasta Downloads do dono |
 
 Da 4.20, continua aberto: **fotos de atletas que o dono citou**. Não foram achadas no PC nem na biblioteca do projeto. Ele precisa reenviar.
 
@@ -37,7 +37,7 @@ Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seg
 ## Próximo passo exato
 
 1. Confira se os testes do PR #336 passaram no commit mais novo. Na 4.21.0 só reprovaram `ufc_fightwear` e `indice-de-rostos`, corrigidos na 4.21.1.
-2. Gere, assine, confira e entregue o APK (seção APK) e registre a entrega no Painel de Jogos.
+2. Espere o retorno do dono sobre a 4.21.2. Ele achou a 4.21 lenta por causa da arte dos cartazes; veja a rodada 249 do `HANDOFF.md`.
 
 ## Conferir em imagem
 
@@ -49,6 +49,7 @@ Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seg
 
 - Sai pela Action **APK do Noite de Luta** (`.github/workflows/apk-noite-de-luta.yml`), assinado com chave de teste. **Esse arquivo não instala por cima do jogo do dono, e desinstalar apaga a carreira.** Nunca o entregue.
 - O dono autorizou assinar com a chave dele. Ela está só no PC dele, em `Downloads\cagepulse-signing.zip`, e nunca sai de lá: nem para o git, nem para log, nem para a conversa.
+- Caminho usado na 4.21.1, direto no PC do dono: `export_presets.cfg` temporário com `package/signed=false` e os modelos Android de `AppData\Roaming\Godot\export_templates`, depois `zipalign` e `apksigner` com a senha lida do arquivo, sem mostrar. A cópia temporária da chave foi apagada.
 - Caminho usado na 4.20: calcular fora do PC os resumos SHA-512 do bloco de assinatura v2/v3, pedir ao PC só a assinatura deles (RSA PKCS#1 v1.5) e montar o APK final.
 - Entregue apenas se `apksigner verify --print-certs` mostrar `353de71e…`.
 

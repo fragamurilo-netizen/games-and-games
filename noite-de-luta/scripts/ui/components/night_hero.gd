@@ -87,6 +87,8 @@ static func body(w: GameWorld, ev: FightEvent, kicker: String, badge: String, ca
 ## formato 13.12.26 com a cidade. `header` vai no topo (selo,
 ## logo); `posed` troca o retrato pelo boneco 3D; `show_name` põe o nome do evento acima dos sobrenomes.
 static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Control, show_name: bool, posed := false) -> Control:
+	# O boneco 3D é montado na hora e pesa no celular. O padrão é a foto ou o retrato do atleta.
+	posed = posed and AppSettings.poster_art == "3d"
 	var full := int(h * 0.98)
 	var px := full
 	var plan := NightArt.of(w, ev, main)

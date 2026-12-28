@@ -158,12 +158,31 @@ func _pair(w: GameWorld, fa: Fighter, fb: Fighter, pose: int, span: float, box: 
 
 
 func _figure(w: GameWorld, f: Fighter, right: bool, pose: int, span: float, box: Rect2, grade: int, color: Color) -> void:
+	if AppSettings.poster_art != "3d":
+		_photo(w, f, right, box, grade, color)
+		return
 	# O quadro é mais largo que a vaga: ombro e luva não podem acabar numa linha reta.
 	box = Rect2(box.position.x - box.size.x * SPARE, box.position.y, box.size.x * (1.0 + SPARE * 2.0), box.size.y)
 	var t := Figure.make(w, f, right, pose, span, box.size * size)
 	t.position = box.position * size
 	t.ink(grade, color, _plan.accent)
 	add_child(t)
+
+
+## A foto ou o retrato no lugar do boneco: a mesma vaga, com o busto apoiado no pé dela.
+func _photo(w: GameWorld, f: Fighter, right: bool, box: Rect2, grade: int, color: Color) -> void:
+	var spot := Rect2(box.position * size, box.size * size)
+	var px := int(minf(spot.size.y, spot.size.x * 1.22))
+	var bust := FightKit.cutout(w, f, px, right, 1.0)
+	bust.mouse_filter = MOUSE_FILTER_IGNORE
+	bust.position = Vector2(spot.get_center().x - px * 0.5, spot.end.y - px)
+	bust.size = Vector2(px, px)
+	if grade in [Figure.Grade.WASH, Figure.Grade.DUO, Figure.Grade.DOTS]:
+		bust.modulate = Color.WHITE.lerp(color.lightened(0.45), 0.42)
+	elif grade == Figure.Grade.MONO:
+		bust.modulate = Color(0.86, 0.87, 0.90)
+	NightArt.light(bust, _plan, right)
+	add_child(bust)
 
 
 ## Segunda luta da noite, menor, embaixo da principal.

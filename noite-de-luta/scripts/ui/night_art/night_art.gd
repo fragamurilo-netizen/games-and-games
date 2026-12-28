@@ -28,6 +28,10 @@ const DUOS := [
 const GOLD := Color("#EBC476")
 
 static var _grain: ImageTexture
+## Fundos já pintados. A arte é parada: pintar uma vez poupa o celular de refazer a conta a cada quadro.
+static var _baked := {}
+const BAKED_KEEP := 14
+const BAKED_PX := 800.0
 var plan: Dictionary = {}
 
 
@@ -169,9 +173,68 @@ static func _noise() -> ImageTexture:
 
 
 func _ready() -> void:
-	var paint := ColorRect.new()
+	var paint := TextureRect.new()
+	paint.name = "Paint"
 	paint.mouse_filter = MOUSE_FILTER_IGNORE
 	paint.show_behind_parent = true
+	paint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	paint.texture = _plain()
+	add_child(paint)
+	paint.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	if AppSettings.poster_art != "sem":
+		_bake.call_deferred(paint)
+
+
+## As duas cores da noite, sem desenho. É o fundo de "Sem arte" e o que aparece até a pintura ficar pronta.
+func _plain() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	g.colors = PackedColorArray([plan.left.darkened(0.45), plan.left.lerp(plan.right, 0.5).darkened(0.78), plan.right.darkened(0.45)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 128
+	t.height = 2
+	return t
+
+
+func _bake(paint: TextureRect) -> void:
+	for i in 4:
+		if size.x >= 40.0 and size.y >= 40.0:
+			break
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	if size.x < 40.0 or size.y < 40.0 or DisplayServer.get_name() == "headless":
+		return
+	var aspect := snappedf(size.x / size.y, 0.05)
+	var key := hash([plan.concept, plan.left, plan.right, plan.accent, plan.seed, plan.slant, aspect])
+	if _baked.has(key):
+		paint.texture = _baked[key]
+		return
+	var vp := SubViewport.new()
+	vp.size = Vector2i(Vector2(BAKED_PX, BAKED_PX / aspect) if aspect >= 1.0 else Vector2(BAKED_PX * aspect, BAKED_PX))
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var fill := ColorRect.new()
+	fill.size = Vector2(vp.size)
+	fill.material = _material(aspect)
+	vp.add_child(fill)
+	add_child(vp)
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree() or not is_instance_valid(vp):
+		return
+	var done := vp.get_texture().get_image()
+	vp.queue_free()
+	if done == null or done.is_empty():
+		return
+	while _baked.size() >= BAKED_KEEP:
+		_baked.erase(_baked.keys()[0])
+	_baked[key] = ImageTexture.create_from_image(done)
+	if is_instance_valid(paint):
+		paint.texture = _baked[key]
+
+
+func _material(aspect: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = PAINT
 	m.set_shader_parameter("concept", int(plan.concept))
@@ -181,16 +244,13 @@ func _ready() -> void:
 	m.set_shader_parameter("grain", _noise())
 	m.set_shader_parameter("seed", plan.seed)
 	m.set_shader_parameter("slant", plan.slant)
-	paint.material = m
-	add_child(paint)
-	paint.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	paint.resized.connect(func(): m.set_shader_parameter("aspect", paint.size.x / maxf(1.0, paint.size.y)))
-	m.set_shader_parameter("aspect", paint.size.x / maxf(1.0, paint.size.y))
+	m.set_shader_parameter("aspect", aspect)
+	return m
 
 
 func _draw() -> void:
 	var s := size
-	if s.x < 40.0 or s.y < 40.0:
+	if s.x < 40.0 or s.y < 40.0 or AppSettings.poster_art == "sem":
 		return
 	var accent: Color = plan.accent
 	if String(plan.number) != "" and not bool(plan.skyline):

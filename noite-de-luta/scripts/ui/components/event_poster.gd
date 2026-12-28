@@ -149,11 +149,25 @@ func _full(w: GameWorld, ev: FightEvent, main: Bout) -> Control:
 	var buttons: Array = [UIKit.button("Ver cartaz", "GhostButton", NightPoster.open.bind(w, ev), "star")]
 	if FaceoffFilm.ready_for(w, main):
 		buttons.append(UIKit.button("Ver encarada", "GhostButton", FaceoffFilm.open.bind(w, ev, main), "play"))
+	buttons.append(UIKit.button("Arte", "GhostButton", pick_art, "palette"))
 	for b: Button in buttons:
 		b.custom_minimum_size.y = UIKit.segment_height()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
 	return row
+
+
+const ART := [["leve", "Leve: foto ou retrato"], ["3d", "Boneco 3D (mais pesado)"], ["sem", "Sem arte"]]
+
+
+## A troca rápida da arte, sem sair da página do evento.
+static func pick_art() -> void:
+	PickSheet.open("Arte dos cartazes", ART, AppSettings.poster_art, func(k: String):
+		AppSettings.poster_art = k
+		AppSettings.save_settings()
+		var here := UIManager.current()
+		if is_instance_valid(here):
+			here.refresh())
 
 
 func _type(value: String, px: int, ink: Color, center: bool = true) -> Label:

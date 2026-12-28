@@ -102,6 +102,13 @@ func refresh() -> void:
 
 	c.add_child(UIKit.section_header(I18n.t("Gráficos")))
 	c.add_child(_graphics(pc, OS.has_feature("mobile")))
+	var posters := UIKit.card()
+	posters.add_child(UIKit.label("Arte dos cartazes", "H3"))
+	posters.add_child(UIKit.segment([["leve", "Leve"], ["3d", "Boneco 3D"], ["sem", "Sem arte"]], AppSettings.poster_art, func(k: String):
+		AppSettings.poster_art = k
+		AppSettings.save_settings()))
+	posters.add_child(UIKit.label("Leve usa a foto ou o retrato do atleta. O boneco 3D pesa mais no celular.", "Meta", true))
+	c.add_child(UIKit.card_panel(posters))
 	c.add_child(UIKit.section_header("Luta ao vivo"))
 	var fight := UIKit.card()
 	fight.add_child(UIKit.label("Velocidade", "Muted"))

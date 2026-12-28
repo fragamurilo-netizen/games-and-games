@@ -2,6 +2,15 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.21, pendências e próximo passo.
 
+## Rodada 249 de 28/12/2026 — CagePulse MMA 4.21.2 (versionCode 283) — Arte dos cartazes leve
+
+Pedido do dono, com a 4.21.1 instalada: "opçao rapida de deixar sem a arte pq ta deixando o jogo lento, talvez deixe a arte, mas use o retrato de foto ou o 3d pode ser?"
+
+- `AppSettings.poster_art`: `leve` (padrão, foto ou retrato), `3d` (boneco posado) e `sem`. Troca no botão **Arte** da página do evento ou em Opções → Gráficos.
+- Abrir a página do evento travava 9,5 s no PC com o boneco 3D e 1,3 s com a foto (`tools/arte_leve_runner.gd`).
+- O fundo da noite é pintado uma vez e guardado (`NightArt._bake`). Antes o shader refazia a conta a cada quadro, inclusive no Início.
+- Sem medição em celular.
+
 ## Rodada 248 de 28/12/2026 — CagePulse MMA 4.21.1 (versionCode 282) — Rostos dos saves antigos e fechamento da 4.21
 
 Base `af211ab7` da 4.21.0.
