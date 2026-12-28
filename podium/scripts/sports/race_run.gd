@@ -32,7 +32,7 @@ const CFG := {
 	"3000obs": {"L": 3000.0, "T": 474.0, "D": 185.0, "top": 8.10, "dur": 0.32, "folga": 0.92, "W": 10.0, "fim": 640.0, "momentos": 3},
 	"5000": {"L": 5000.0, "T": 779.0, "D": 190.0, "top": 8.15, "dur": 0.45, "folga": 0.90, "W": 15.0, "fim": 620.0, "momentos": 4},
 	"10000": {"L": 10000.0, "T": 1628.0, "D": 190.0, "top": 8.0, "dur": 0.7, "folga": 0.915, "W": 40.0, "fim": 560.0, "momentos": 5},
-	"marcha": {"L": 21097.5, "T": 4960.0, "D": 110.0, "top": 4.86, "dur": 0.8, "folga": 0.975, "W": 84.0, "fim": 330.0, "momentos": 6, "cv": 1.035, "Lg": 1.32},
+	"marcha": {"L": 21097.5, "T": 4960.0, "D": 110.0, "top": 4.86, "dur": 0.8, "folga": 0.975, "W": 95.0, "fim": 300.0, "momentos": 5, "cv": 1.035, "Lg": 1.32},
 	"maratona": {"L": 42195.0, "T": 7590.0, "D": 175.0, "top": 7.25, "dur": 1.0, "folga": 0.975, "W": 118.0, "fim": 420.0, "momentos": 7, "cv": 1.055, "Lg": 0.985},
 }
 const PERFIL := {"puxador": ["Puxador", "Puxadora"], "chutador": ["Chutador", "Chutadora"], "tatico": ["Tático", "Tática"], "irregular": ["Irregular", "Irregular"]}
@@ -92,6 +92,8 @@ var curso: Curve3D                 # rua da maratona
 var postos: Array[float] = []      # postos de água, em metros da prova
 var mesa: Node3D                   # posto desenhado na frente do pelotão
 var juizes: Array = []             # [{s, a, t, tipo}] juízes da marcha
+var quadro := {}                   # quadro dos cartões vermelhos
+var zona := {}                     # relógio da zona de punição
 var alvo_d := -1.0                 # onde a imagem volta ao tempo real
 var cena_n := 0
 var fila_cam := Vector3.ZERO
@@ -138,7 +140,11 @@ func _setup() -> void:
 
 func _local() -> void:
 	if kind == "marcha":
-		juizes = Cena.marcha(self, rng)
+		var c := Cena.marcha(self, rng)
+		juizes = c["juizes"]
+		clock = c["relogio"]
+		quadro = c["quadro"]
+		zona = c["zona"]
 		for k in range(1, 7):
 			postos.append(3000.0 * k - 470.0)
 		return
@@ -292,7 +298,7 @@ func _agenda() -> void:
 	if estrada:
 		# nos postos de água e, na marcha, diante dos juízes; o resto são movimentos do pelotão
 		var usa: Array[float] = postos.duplicate()
-		while usa.size() > (4 if kind == "marcha" else 5):
+		while usa.size() > (3 if kind == "marcha" else 5):
 			usa.remove_at(rng.randi() % usa.size())
 		for q in usa:
 			agenda.append(q - (52.0 if kind == "maratona" else 40.0))
@@ -569,7 +575,10 @@ func _corre(r: Dictionary, k: int, h: float) -> void:
 		r["fechado"] = 0.5
 		gx = dx / h
 	r["gx"] = gx
-	x = clampf(x + dx, _lo(), _hi() if int(r["raia"]) < 0 or _saiu_da_raia(r) else 12.0)
+	if x < _lo() - 0.05:
+		x = move_toward(x, _lo(), h * 1.2)      # volta da zona de punição para a rua
+	else:
+		x = clampf(x + dx, _lo(), _hi() if int(r["raia"]) < 0 or _saiu_da_raia(r) else 12.0)
 	r["x"] = x
 	# por fora na curva o chão é mais comprido
 	var ds := v * h / (1.0 + _k(d) * x)
@@ -813,12 +822,9 @@ func _julga(r: Dictionary, k: int) -> void:
 		amar[chave] = true
 		if i == me:
 			hud.pop("PLACA AMARELA  %s" % ("~ CONTATO" if contato else "> JOELHO"), Hud.GOLD)
-	else:
-		return
-	var j: Dictionary = juizes[k]
-	if W <= 1.0 and j.has("a"):
-		j["t"] = 2.4
-		j["tipo"] = contato
+		if W <= 1.0:
+			juizes[k]["t"] = 2.6
+			juizes[k]["tipo"] = contato
 
 
 # ------------------------------------------------------------------ obstáculos
@@ -1490,8 +1496,23 @@ func _torcida() -> void:
 
 ## Juiz ergue a placa para quem acabou de passar.
 func _arbitros(dt: float) -> void:
-	if not Sport.draw_anim:
+	if not Sport.draw_anim or juizes.is_empty():
 		return
+	var pior: Array = []
+	var preso_ate := -1.0
+	for r: Dictionary in run:
+		var c := (r["verm"] as Dictionary).size()
+		if c > 0:
+			pior.append([c, int(r["i"])])
+		if float(r["pena"]) > gun:
+			preso_ate = maxf(preso_ate, float(r["pena"])) if int(r["i"]) != me else float(r["pena"])
+	pior.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for k in 5:
+		var t := ""
+		if k < pior.size():
+			t = "%s   %s" % [str(people[pior[k][1]]["pais"]), "  ".join(PackedStringArray(range(int(pior[k][0])).map(func(_x: int) -> String: return "X")))]
+		Props.board_text(quadro, "l%d" % k, t, Vector2(0, 0.17 - k * 0.145), 0.12, Hud.CORAL if k < pior.size() and int(pior[k][0]) >= 3 else Color.WHITE)
+	Props.board_text(zona, "t", Sport.fmt_time(maxf(0.0, preso_ate - gun), 0) if preso_ate > gun else "2:00", Vector2.ZERO, 0.6, Hud.GOLD)
 	for j: Dictionary in juizes:
 		if j.has("a"):
 			Cena.juiz(j, dt)
