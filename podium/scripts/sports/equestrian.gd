@@ -2,7 +2,10 @@ class_name Equestrian
 extends Sport
 ## Hipismo. Saltos: percurso de obstáculos de vara numa arena de areia, contra o tempo concedido.
 ## Concurso completo: cross-country a galope por obstáculos fixos, dosando o fôlego do cavalo.
-## Adestramento: reprise de movimentos no ritmo dos cascos, com nota de 0 a 10 em cada um.
+## Saltos, empate no primeiro lugar: desempate num percurso curto contra o relógio, como na final individual olímpica.
+## Adestramento: reprise de movimentos com nota de 0 a 10 em cada um: ritmo dos cascos, impulsão do cavalo dentro da
+## faixa que a figura pede ({y} perna, {x} meia-parada) e transição preparada. O cavalo esquenta, se assusta e pode
+## romper a andadura. Cinco juízes, cada um com o seu olho.
 ## O cavalo segue a linha do percurso sozinho: o jogador cuida do ritmo e da hora de cada salto.
 
 const COATS := ["castanho", "alazao", "tordilho", "zaino", "preto", "branco"]
@@ -41,6 +44,19 @@ var marks: Array = []
 var _sum: Array = []
 var _cnt: Array = []
 var kv := 1.0
+var tens := 0.4                    # impulsão: energia do cavalo na mão do cavaleiro, 0 apagado a 1 explodindo
+var calor := 1.0                   # quanto este cavalo esquenta
+var _imp := 0.0                    # soma da impulsão dentro da faixa no movimento
+var meia := 9.0                    # tempo desde a última meia-parada
+var prep_ok := false               # a transição para o movimento atual foi preparada
+var rompeu := false
+var sustos: Array = []             # instantes em que o cavalo se assusta: [t, força, texto]
+var juizes: Array = []             # porcentagem de cada um dos cinco juízes
+var _bias: Array = []
+var _bot_t := 0.0
+# desempate dos saltos
+var jo := {}                       # {ordem, res: {i: [faltas, tempo]}, vivo}
+var s_ini := 0.0                   # onde começa o percurso em disputa
 
 
 func _setup() -> void:
@@ -52,6 +68,11 @@ func _setup() -> void:
 		"cce": _field()
 		_: _arena_jumps()
 	L = path.get_baked_length()
+	for f: Dictionary in fences:
+		var l: Array = []
+		for n: Node3D in f["vara"]:
+			l.append(n.transform)
+		f["pos0"] = l
 	var p: Dictionary = people[me]
 	horse = Horse.create(COATS[int(p.get("semente", 1)) % COATS.size()], int(p.get("semente", 1)) % 9, Color("#f2f2ee"), Person.col(p["pais"], 0))
 	add_child(horse)
@@ -610,7 +631,12 @@ func _rivals() -> void:
 		var u := clampf((power(i) - 0.35) / 0.65, 0.0, 1.05)
 		var gallop := athlete_plan(i)
 		if kind == "adestramento":
-			rival.append([snappedf(clampf(69.0 + 19.5 * u + rng.randfn(0.0, 1.8 + 0.55 * gallop), 60.0, 93.5), 0.001)])
+			# figuras e conjunto pesam mais que a média; o susto do cavalo acontece com todos
+			var f := clampf((0.4 * power(i) + 0.25 * dom(i, "figuras") + 0.2 * dom(i, "conjunto") + 0.15 * dom(i, "cavalo") - 0.35) / 0.65, 0.0, 1.05)
+			var x := 68.5 + 18.5 * f + rng.randfn(0.0, 1.9 + 0.55 * gallop)
+			if rng.randf() < 0.34 - 0.22 * dom(i, "cavalo"):
+				x -= rng.randf_range(1.5, 5.0)
+			rival.append([snappedf(clampf(x, 58.0, 93.5), 0.001)])
 		elif kind == "cce":
 			var pen := 0.0
 			if rng.randf() < 0.42 - 0.32 * u + 0.06 * gallop:
@@ -620,7 +646,7 @@ func _rivals() -> void:
 		else:
 			var f := 0.0
 			for k in 13:
-				if rng.randf() < 0.17 - 0.14 * u + 0.018 * gallop:
+				if rng.randf() < 0.178 - 0.09 * dom(i, "aproximacao") - 0.045 * dom(i, "cavalo") + 0.018 * gallop:
 					f += 4.0
 			rival.append([f, snappedf(allowed - rng.randf_range(0.4, 5.5) - 2.0 * u - 1.25 * gallop, 0.01)])
 
@@ -663,17 +689,17 @@ func _arena_dressage() -> void:
 
 func _plan_test() -> void:
 	moves = [
-		{"nome": "Entrada a trote reunido", "gait": "trote", "v": 3.1, "d": 11.5, "k": ["left", "right"], "T": 0.74, "coll": 0.5},
-		{"nome": "Parada e saudação", "gait": "parado", "v": 0.0, "d": 3.2, "k": ["b"], "T": 1.6, "coll": 0.3},
-		{"nome": "Trote de trabalho", "gait": "trote", "v": 3.4, "d": 12.0, "k": ["left", "right"], "T": 0.74, "coll": 0.2},
-		{"nome": "Trote alongado", "gait": "trote", "v": 4.9, "d": 8.0, "k": ["left", "right"], "T": 0.70, "coll": 0.0},
-		{"nome": "Passage", "gait": "passage", "v": 1.6, "d": 9.0, "k": ["up", "up"], "T": 1.02, "coll": 1.0},
-		{"nome": "Piaffe", "gait": "piaffe", "v": 0.15, "d": 7.0, "k": ["down", "up"], "T": 1.06, "coll": 1.0},
-		{"nome": "Passo livre", "gait": "passo", "v": 1.75, "d": 8.0, "k": ["left", "right"], "T": 1.08, "coll": 0.0},
-		{"nome": "Galope reunido", "gait": "galope_e", "v": 4.4, "d": 10.0, "k": ["a", "a"], "T": 0.60, "coll": 0.6, "cada": 2},
-		{"nome": "Mudanças de pé", "gait": "galope_e", "v": 4.7, "d": 9.0, "k": ["left", "right"], "T": 0.60, "coll": 0.5, "cada": 2, "troca": true},
-		{"nome": "Trote na linha central", "gait": "trote", "v": 3.2, "d": 9.0, "k": ["left", "right"], "T": 0.74, "coll": 0.5},
-		{"nome": "Parada final", "gait": "parado", "v": 0.0, "d": 3.2, "k": ["b"], "T": 1.6, "coll": 0.3},
+		{"nome": "Entrada a trote reunido", "imp": 0.50, "peso": 1, "gait": "trote", "v": 3.1, "d": 11.5, "k": ["left", "right"], "T": 0.74, "coll": 0.5},
+		{"nome": "Parada e saudação", "imp": 0.28, "peso": 1, "gait": "parado", "v": 0.0, "d": 3.2, "k": ["b"], "T": 1.6, "coll": 0.3},
+		{"nome": "Trote de trabalho", "imp": 0.48, "peso": 1, "gait": "trote", "v": 3.4, "d": 12.0, "k": ["left", "right"], "T": 0.74, "coll": 0.2},
+		{"nome": "Trote alongado", "imp": 0.72, "peso": 1, "gait": "trote", "v": 4.9, "d": 8.0, "k": ["left", "right"], "T": 0.70, "coll": 0.0},
+		{"nome": "Passage", "imp": 0.78, "peso": 2, "gait": "passage", "v": 1.6, "d": 9.0, "k": ["up", "up"], "T": 1.02, "coll": 1.0},
+		{"nome": "Piaffe", "imp": 0.70, "peso": 2, "gait": "piaffe", "v": 0.15, "d": 7.0, "k": ["down", "up"], "T": 1.06, "coll": 1.0},
+		{"nome": "Passo livre", "imp": 0.22, "peso": 1, "gait": "passo", "v": 1.75, "d": 8.0, "k": ["left", "right"], "T": 1.08, "coll": 0.0},
+		{"nome": "Galope reunido", "imp": 0.56, "peso": 1, "gait": "galope_e", "v": 4.4, "d": 10.0, "k": ["a", "a"], "T": 0.60, "coll": 0.6, "cada": 2},
+		{"nome": "Mudanças de pé", "imp": 0.64, "peso": 2, "gait": "galope_e", "v": 4.7, "d": 9.0, "k": ["left", "right"], "T": 0.60, "coll": 0.5, "cada": 2, "troca": true},
+		{"nome": "Trote na linha central", "imp": 0.50, "peso": 1, "gait": "trote", "v": 3.2, "d": 9.0, "k": ["left", "right"], "T": 0.74, "coll": 0.5},
+		{"nome": "Parada final", "imp": 0.28, "peso": 1, "gait": "parado", "v": 0.0, "d": 3.2, "k": ["b"], "T": 1.6, "coll": 0.3},
 	]
 	var dist := 0.0
 	for m: Dictionary in moves:
@@ -693,6 +719,13 @@ func _plan_test() -> void:
 		_cnt.append(0)
 	rh = Rhythm.new(func(i: int) -> Dictionary: return notes[i] if i < notes.size() else {}, _judge, 1.0)
 	rh.window = 0.20 * Sport.ease_k()
+	calor = clampf(1.35 - 0.6 * dom(me, "conjunto") + rng.randfn(0.0, 0.12), 0.7, 1.5)
+	for k in 5:
+		_bias.append(rng.randfn(0.0, 0.16))
+	var fim_t := t0
+	for k in (2 if rng.randf() < 0.45 else 1):
+		var qual: Array = [["UM GUARDA-SOL ABRIU NA ARQUIBANCADA", 0.34], ["APLAUSO FORA DE HORA", 0.26], ["O CAVALO VIU UMA SOMBRA NA CERCA", 0.30], ["O TELÃO PISCOU", 0.28]][rng.randi() % 4]
+		sustos.append([rng.randf_range(fim_t * (0.14 + 0.45 * k), fim_t * (0.50 + 0.42 * k)), float(qual[1]) * clampf(1.45 - 0.7 * dom(me, "cavalo"), 0.7, 1.3), qual[0]])
 
 
 func _judge(n: Dictionary, q: float, g: String) -> void:
@@ -707,40 +740,95 @@ func _judge(n: Dictionary, q: float, g: String) -> void:
 func _dressage(dt: float) -> void:
 	rh.window = (0.20 - 0.025 * game_plan) * Sport.ease_k()
 	clock += dt
+	meia += dt
+	# perna e meia-parada não são notas do ritmo: não contam como tecla errada
+	rh.strict = not (Ctl.hit("x") or Ctl.hit("y"))
 	rh.step(dt)
 	var m: Dictionary = moves[mi]
 	mt = clock - float(m["t0"])
+	_impulsao(m, dt)
 	if mt >= float(m["d"]):
-		# nota do movimento que acabou, de 0 a 10 em meios pontos
-		marks[mi] = snappedf(clampf(1.3 + (8.0 + 0.55 * game_plan) * pow(_sum[mi] / maxf(1.0, float(_cnt[mi])), 1.6), 0.0, 10.0), 0.5)
-		hud.pop(Sport.num(marks[mi], 1), Hud.GOLD if float(marks[mi]) >= 8.0 else Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.36), 1.4)
-		if float(marks[mi]) >= 8.5:
-			cheer(0.5)
+		_nota(m)
 		mi += 1
 		if mi >= moves.size():
 			_finish_dressage()
 			return
 		m = moves[mi]
-		hud.say(str(m["nome"]).to_upper(), "", Hud.WHITE, 1.4)
+		prep_ok = meia < 1.7
+		rompeu = false
+		_imp = 0.0
+		hud.say(str(m["nome"]).to_upper() + ("  ×2" if int(m["peso"]) > 1 else ""), "transição preparada" if prep_ok else "sem meia-parada: a transição perdeu ponto", Hud.WHITE if prep_ok else Hud.GOLD, 1.4)
 		mt = 0.0
 	var g := str(m["gait"])
 	if m.get("troca", false):
 		g = "galope_e" if int(mt / (float(m["T"]) * 2.0)) % 2 == 0 else "galope_d"
 	if horse.gait != g:
 		horse.gait_to(g, 0.3)
-	v = move_toward(v, float(m["v"]) * kv, dt * 3.5)
-	horse.coll = move_toward(horse.coll, float(m["coll"]), dt * 1.5)
+	# a impulsão aparece no corpo: apagado encurta e abaixa, quente avança e se fecha
+	v = move_toward(v, float(m["v"]) * kv * clampf(1.0 + 0.10 * (tens - float(m["imp"])), 0.94, 1.06), dt * 3.5)
+	horse.coll = move_toward(horse.coll, clampf(float(m["coll"]) + 0.35 * (tens - float(m["imp"])), 0.0, 1.0), dt * 1.5)
 	s = minf(s + v * dt, L - 0.1)
 	_place(dt)
 	horse.ride(A(), 0.0, 0.0, 0.0, 0.03 * absf(sin(horse.ph * TAU)) if g == "trote" else 0.0)
 
 
+## Energia do cavalo: a perna sobe, a meia-parada recolhe; ele esquenta sozinho nas figuras reunidas e com os erros.
+func _impulsao(m: Dictionary, dt: float) -> void:
+	if Ctl.held("y"):
+		tens += dt * 0.42
+	if Ctl.held("x"):
+		tens -= dt * 0.50
+	if Ctl.hit("x"):
+		meia = 0.0
+	var sobe := 0.018 + 0.045 * float(m["coll"])
+	tens += dt * sobe * calor * (1.0 if str(m["gait"]) != "parado" else -2.0)
+	tens -= dt * 0.03 * float(rh.last in ["perfeito", "bom"] and tens > 0.35)
+	if not sustos.is_empty() and clock >= float(sustos[0][0]):
+		var x: Array = sustos.pop_front()
+		tens += float(x[1])
+		hud.say(str(x[2]), "{x} acalma o cavalo".replace("{x}", Ctl.label("x")), Hud.CORAL, 1.8)
+		Sfx.aww(0.3)
+		note("susto %.2f" % float(x[1]))
+	tens = clampf(tens, 0.0, 1.05)
+	_imp += dt * clampf(1.15 - absf(tens - float(m["imp"])) / 0.26, 0.0, 1.0)
+	if tens >= 1.0 and not rompeu:
+		rompeu = true
+		tens = 0.72
+		hud.say("ROMPEU A ANDADURA", "Impulsão demais", Hud.CORAL, 1.6)
+		Sfx.aww(0.5)
+
+
+## Nota do movimento que acabou, de 0 a 10 em meios pontos: a média dos cinco juízes.
+func _nota(m: Dictionary) -> void:
+	var ritmo := pow(float(_sum[mi]) / maxf(1.0, float(_cnt[mi])), 1.35)
+	var imp := clampf(_imp / maxf(0.5, float(m["d"])), 0.0, 1.0)
+	var base := 1.2 + (5.0 + 0.45 * game_plan) * ritmo + 2.75 * imp + (0.75 if prep_ok or mi == 0 else 0.1)
+	if rompeu:
+		base = minf(base, 5.0)
+	var soma := 0.0
+	for k in 5:
+		var x := snappedf(clampf(base + float(_bias[k]) + rng.randfn(0.0, 0.28), 0.0, 10.0), 0.5)
+		if juizes.size() < 5:
+			juizes.append(0.0)
+		juizes[k] += x * int(m["peso"])
+		soma += x
+	marks[mi] = soma / 5.0
+	note("%s: ritmo %.2f impulsão %.2f preparo %s nota %.1f" % [m["nome"], ritmo, imp, str(prep_ok), marks[mi]])
+	hud.pop(Sport.num(marks[mi], 1), Hud.GOLD if float(marks[mi]) >= 8.0 else Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.36), 1.4)
+	if float(marks[mi]) >= 8.4:
+		cheer(0.5)
+
+
 func _finish_dressage() -> void:
 	state = "fim"
+	var pesos := 0
+	for m: Dictionary in moves:
+		pesos += int(m["peso"])
 	var tot := 0.0
-	for x: float in marks:
-		tot += x
-	var pct := snappedf(tot / marks.size() * 10.0, 0.001)
+	for k in 5:
+		juizes[k] = float(juizes[k]) / pesos * 10.0
+		tot += float(juizes[k])
+	var pct := snappedf(tot / 5.0, 0.001)
 	rival[me] = [pct]
 	hud.say(Sport.num(pct, 3) + " %", "Nota final", Hud.GOLD, 2.6)
 	cheer(clampf((pct - 60.0) / 25.0, 0.2, 1.0))
@@ -822,7 +910,7 @@ func _take_off(f: Dictionary, err: float) -> void:
 	f["feito"] = true
 	nxt += 1
 	note("salto %s erro %.2f v %.1f" % [f["tipo"], err, v])
-	var k := Sport.ease_k()
+	var k := Sport.ease_k() * (0.90 + 0.15 * dom(me, "aproximacao"))
 	var txt := "NO PONTO" if e < 0.5 * k else ("BOM" if e < 1.1 * k else ("LONGE" if err > 0.0 else "EM CIMA"))
 	var bad := e >= 1.1 * k
 	# o ritmo também conta: rápido demais achata o salto nos verticais; devagar demais não cobre a largura
@@ -843,6 +931,7 @@ func _take_off(f: Dictionary, err: float) -> void:
 		if e < 0.5 * k:
 			cheer(0.4)
 		return
+	p *= 1.28 - 0.40 * dom(me, "cavalo")
 	if rng.randf() < p and not (f["vara"] as Array).is_empty():
 		faults += 4.0
 		var vr: Array = f["vara"]
@@ -899,6 +988,9 @@ func _fall(dt: float) -> void:
 
 func _end() -> void:
 	state = "fim"
+	if not jo.is_empty():
+		_jo_fim()
+		return
 	var over := maxf(0.0, clock - allowed)
 	var tf := ceilf(over) if kind != "cce" else snappedf(over * 0.4, 0.1)
 	faults += tf
@@ -911,7 +1003,121 @@ func _end() -> void:
 	else:
 		hud.say((Sport.num(faults, 0) + " PONTOS") if kind != "cce" else (Sport.num(faults, 1) + " PONTOS"), Sport.fmt_time(clock) + " s" + (" · %s por tempo" % Sport.num(tf, 0 if kind != "cce" else 1) if tf > 0.0 else ""), Hud.WHITE, 2.6)
 		cheer(0.4)
+	if kind == "saltos" and _jo_abre():
+		return
 	finish(_order(), 3.2)
+
+
+# ------------------------------------------------------------------ desempate dos saltos
+
+## Quem empatou no primeiro lugar volta para o desempate: metade final do percurso, contra o relógio. Falso se não há.
+func _jo_abre() -> bool:
+	var menos := 1.0e9
+	for r: Array in rival:
+		menos = minf(menos, float(r[0]))
+	var l: Array = []
+	for i in people.size():
+		if float(rival[i][0]) == menos:
+			l.append(i)
+	if l.size() < 2 or etapa.has("n") and not bool(etapa.get("final", true)):
+		return false
+	for k in range(l.size() - 1, 0, -1):
+		var q := rng.randi_range(0, k)
+		var tmp: int = l[k]
+		l[k] = l[q]
+		l[q] = tmp
+	s_ini = float(fences[6]["s"]) - 15.0
+	jo = {"ordem": l, "res": {}, "entrou": l.has(me)}
+	note("desempate entre %d conjuntos" % l.size())
+	for i: int in l:
+		if i == me:
+			break
+		jo["res"][i] = _jo_rival(i)
+	if not l.has(me):
+		for i: int in l:
+			jo["res"][i] = _jo_rival(i)
+		return false
+	after(2.6, func() -> void:
+		var k := l.find(me)
+		hud.say("DESEMPATE CONTRA O RELÓGIO", "%d conjuntos empatados · %d obstáculos · %s" % [l.size(), fences.size() - 6, "você abre" if k == 0 else ("você fecha" if k == l.size() - 1 else "você é o %dº a entrar" % (k + 1))], Hud.GOLD, 3.0))
+	after(5.4, _jo_larga)
+	return true
+
+
+## Volta de um rival no desempate: quem corre mais arrisca mais. Mesmos obstáculos, mesma régua do jogador.
+func _jo_rival(i: int) -> Array:
+	var d := decide(i, {"placar": 0.0, "resta": 0.2})
+	var corre := clampf(0.45 * float(d["agr"]) + 0.35 * float(d["risco"]) + 0.3 * (dom(i, "linha") - 0.4), 0.0, 1.0)
+	var f := 0.0
+	for k in fences.size() - 6:
+		if rng.randf() < 0.145 - 0.10 * dom(i, "aproximacao") - 0.03 * dom(i, "cavalo") + 0.10 * corre:
+			f += 4.0
+	return [f, snappedf((L - 2.0 - s_ini) / lerpf(6.35, 7.35, corre) + 0.9 + rng.randfn(0.0, 0.35), 0.01)]
+
+
+func _jo_larga() -> void:
+	for k in fences.size():
+		var f: Dictionary = fences[k]
+		f["feito"] = k < 6
+		f["ref"] = 0
+		var vr: Array = f["vara"]
+		for n in vr.size():
+			(vr[n] as Node3D).transform = f["pos0"][n]
+	falling = []
+	nxt = 6
+	s = s_ini
+	v = 4.0
+	faults = 0.0
+	clock = 0.0
+	vmax = 8.7
+	vref = 7.1
+	pace = 6.6
+	allowed = snappedf((L - s_ini) / 5.6, 1.0)
+	jmp = {}
+	horse.ju = -1.0
+	horse.jh = 0.0
+	horse.gesto = {}
+	state = "percurso"
+	_place(0.0)
+	_cams()
+	cam.cut(cam.pos, cam.at, cam.zoom)
+	Sfx.play("sino", 0.6)
+
+
+## Melhor resultado do desempate até agora: [i, faltas, tempo] ou vazio.
+func _jo_alvo() -> Array:
+	var b: Array = []
+	for i: int in jo["res"]:
+		var r: Array = jo["res"][i]
+		if b.is_empty() or float(r[0]) < float(b[1]) or (float(r[0]) == float(b[1]) and float(r[1]) < float(b[2])):
+			b = [i, r[0], r[1]]
+	return b
+
+
+func _jo_fim() -> void:
+	faults += ceilf(maxf(0.0, clock - allowed))
+	var antes := _jo_alvo()
+	jo["res"][me] = [faults, clock]
+	horse.gait_to("trote", 0.5)
+	var lidera := int(_jo_alvo()[0]) == me
+	horse.gesto = {"t": 0.0, "nota": 1.0 if lidera else (0.1 if faults <= 0.0 else -0.6)}
+	hud.say("%s · %s s" % ["LIMPO" if faults <= 0.0 else "%d PONTOS" % int(faults), Sport.fmt_time(clock)], "VOCÊ LIDERA O DESEMPATE" if lidera else "%s segue na frente" % str(people[int(antes[0])]["sobrenome"]), Hud.GOLD if lidera else Hud.WHITE, 2.4)
+	cheer(1.0 if lidera else 0.4)
+	note("desempate: eu %d em %.2f" % [int(faults), clock])
+	# quem entra depois do jogador ainda pode passar
+	var wait := 2.6
+	var l: Array = jo["ordem"]
+	for k in range(l.find(me) + 1, l.size()):
+		var i: int = l[k]
+		after(wait, func() -> void:
+			var b := _jo_alvo()
+			var r := _jo_rival(i)
+			jo["res"][i] = r
+			var passou := int(_jo_alvo()[0]) == i
+			hud.say("%s · %s · %s s" % [str(people[i]["sobrenome"]).to_upper(), "LIMPO" if float(r[0]) <= 0.0 else "%d PONTOS" % int(r[0]), Sport.fmt_time(float(r[1]))], "assume a liderança" if passou else "%s continua na frente" % ("você" if int(b[0]) == me else str(people[int(b[0])]["sobrenome"])), Hud.CORAL if passou else Hud.WHITE, 1.9)
+			(Sfx.aww(0.4) if passou else cheer(0.4)))
+		wait += 2.1
+	after(wait, func() -> void: finish(_order(), 2.6))
 
 
 func _order() -> Array:
@@ -927,7 +1133,17 @@ func _order() -> Array:
 			var tx := ""
 			if done2:
 				tx = (Sport.num(f, 0) if kind != "cce" else Sport.num(f, 1)) + " · " + Sport.fmt_time(float(r[1]), 1)
-			rows.append({"p": people[i], "valor": f * 1000.0 + float(r[1]), "txt": tx})
+			var key := f * 1000.0 + float(r[1])
+			if not jo.is_empty() and (jo["ordem"] as Array).has(i):
+				# empatados no primeiro lugar: vale o desempate; quem ainda não entrou fica atrás de quem já entrou
+				key = f * 1000.0 + 900.0
+				if (jo["res"] as Dictionary).has(i):
+					var q: Array = jo["res"][i]
+					key = f * 1000.0 + float(q[0]) * 20.0 + float(q[1]) * 0.1
+					tx = "%d/%d · %s" % [int(f), int(q[0]), Sport.fmt_time(float(q[1]))]
+				else:
+					tx = "%d/–" % int(f)
+			rows.append({"p": people[i], "valor": key, "txt": tx})
 	return Sport.rank(rows, kind != "adestramento")
 
 
@@ -953,6 +1169,18 @@ func _play() -> void:
 
 func _tick(dt: float) -> void:
 	if state == "fim":
+		if not jo.is_empty() and phase == "play":
+			# entre o percurso e o desempate o conjunto trota na arena
+			v = move_toward(v, 2.6, dt * 3.0)
+			s = minf(s + v * dt, L - 0.1)
+			horse.ju = -1.0
+			horse.jh = 0.0
+			_fall(dt)
+			_place(dt)
+			if not horse.gesto.is_empty():
+				horse.gesto["t"] = float(horse.gesto["t"]) + dt
+			horse.ride(A(), 0.0)
+			_cams()
 		return
 	if kind == "adestramento":
 		_dressage(dt)
@@ -1011,18 +1239,33 @@ func _hud(h: Hud) -> void:
 			h.slab(Rect2(h.W * 0.5 - 300, 44, 600, 50), Color(Hud.NAVY, 0.9), 14)
 			h.text(Vector2(h.W * 0.5, 69), str(moves[mi]["nome"]), 28, Hud.WHITE, "texto_forte")
 			rh.draw(h)
+			var alvo := float(moves[mi]["imp"])
+			h.bar(Rect2(h.W * 0.5 - 220, h.H - 206, 440, 16), tens, Hud.TEAL, Vector2(alvo - 0.16, alvo + 0.16), Vector2(alvo - 0.05, alvo + 0.05), "Impulsão" + ("  ·  quente demais" if tens > alvo + 0.16 else ("  ·  falta energia" if tens < alvo - 0.16 else "")))
+			var resta := float(moves[mi]["d"]) - mt
+			if resta < 1.6 and mi < moves.size() - 1 and meia > 1.7:
+				h.hint("{x} meia-parada: prepara " + str(moves[mi + 1]["nome"]).to_lower(), h.H - 250, 23)
 			var x := h.W - 348.0
 			for i in marks.size():
 				if float(marks[i]) >= 0.0:
 					h.rect(Rect2(x + (i % 6) * 50, 150 + (i / 6) * 42, 46, 38), Color(Hud.NAVY2, 0.9), 4)
 					h.text(Vector2(x + (i % 6) * 50 + 23, 169 + (i / 6) * 42), Sport.num(marks[i], 1), 22, Hud.GOLD if float(marks[i]) >= 8.0 else Hud.WHITE, "numero")
-			h.hint("Aperte o comando de cada nota quando ela chegar à linha: é o ritmo dos cascos", h.H - 50, 24)
+			h.hint("Ritmo dos cascos na linha  ·  {y} perna, mais impulsão  ·  {x} meia-parada, acalma e prepara", h.H - 50, 23)
+		elif state == "fim" and juizes.size() == 5:
+			var xj := h.W * 0.5 - 330.0
+			for k in 5:
+				h.slab(Rect2(xj + k * 134, h.H - 170, 126, 74), Color(Hud.NAVY, 0.92), 12)
+				h.text(Vector2(xj + k * 134 + 63, h.H - 150), "JUIZ EM " + ["E", "H", "C", "M", "B"][k], 17, Hud.DIM.lightened(0.3), "texto_forte")
+				h.text(Vector2(xj + k * 134 + 63, h.H - 120), Sport.num(float(juizes[k]), 1), 30, Hud.WHITE, "numero")
 		return
 	h.clock(Sport.fmt_time(clock, 1), "tempo concedido %d s" % int(allowed))
 	var x2 := h.W - 348.0
 	h.slab(Rect2(x2, 150, 300, 44), Color(Hud.CORAL if faults > 0.0 else Hud.NAVY, 0.92), 12)
 	h.text(Vector2(x2 + 150, 172), "%s PONTOS PERDIDOS" % (Sport.num(faults, 0) if kind != "cce" else Sport.num(faults, 1)), 22, Hud.WHITE, "texto_forte")
-	h.bar(Rect2(x2, 204, 300, 10), clampf(s / L, 0, 1), Hud.CORAL)
+	h.bar(Rect2(x2, 204, 300, 10), clampf((s - s_ini) / (L - s_ini), 0, 1), Hud.CORAL)
+	if not jo.is_empty() and state != "fim":
+		var b := _jo_alvo()
+		h.slab(Rect2(x2, 226, 300, 40), Color(Hud.NAVY2, 0.94), 12)
+		h.text(Vector2(x2 + 150, 246), "DESEMPATE · VOCÊ ABRE" if b.is_empty() else "A BATER: %s %d · %s" % [people[int(b[0])]["pais"], int(b[1]), Sport.fmt_time(float(b[2]))], 21, Hud.GOLD, "texto_forte")
 	if state == "fim":
 		return
 	h.bar(Rect2(h.W * 0.5 - 220, h.H - 150, 440, 16), inverse_lerp(vmin, vmax, pace), Hud.TEAL, Vector2(inverse_lerp(vmin, vmax, vref - 0.5), inverse_lerp(vmin, vmax, vref + 0.7)), Vector2(-1, -1), "Ritmo")
@@ -1044,6 +1287,15 @@ func _bot(_dt: float) -> void:
 		return
 	if kind == "adestramento":
 		rh.bot(0.5, rng)
+		# impulsão: corrige com atraso e erro de mão, e prepara quase todas as transições
+		_bot_t -= _dt
+		if _bot_t <= 0.0:
+			_bot_t = 0.35
+			set_meta("bot_alvo", float(moves[mi]["imp"]) + rng.randfn(0.0, 0.11))
+			set_meta("bot_prep", rng.randf() < 0.30)
+		var e := float(get_meta("bot_alvo")) - tens
+		Ctl.bot_btn["y"] = e > 0.07
+		Ctl.bot_btn["x"] = e < -0.07 or (float(moves[mi]["d"]) - mt < 1.4 and meia > 1.7 and bool(get_meta("bot_prep")))
 		return
 	Ctl.bot_dir.y = 1.0 if pace < vref + 0.1 else (-1.0 if pace > vref + 0.5 else 0.0)
 	if nxt < fences.size() and jmp.is_empty() and state == "percurso":
