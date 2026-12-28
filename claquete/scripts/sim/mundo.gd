@@ -31,6 +31,7 @@ var recebiveis := []
 var historico := []
 var temporada := {}
 var premiacoes := []
+var anais := {}        ## premiação -> ano -> categoria -> [obra, título, pessoa, é meu, quem perdeu o lugar]
 var conquistas := {}
 var metas := []
 var anuario := []      ## um resumo por ano fechado
@@ -42,7 +43,7 @@ var _obras := {}       ## cache de obras no formato comum
 
 func _campos() -> Array:
 	return ["ano0", "semana", "contador", "estudio", "vivos", "novatos", "filmes", "series", "gerados", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
-		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "conquistas", "metas", "anuario", "favoritos", "fim"]
+		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "fim"]
 
 
 # ---------------------------------------------------------------- início, salvar e carregar

@@ -128,3 +128,14 @@ func predios(args: Dictionary) -> Image:
 		im.blend_rect(g, Rect2i(Vector2i.ZERO, g.get_size()), Vector2i(x, y))
 		x += g.get_width(); alt = maxi(alt, g.get_height())
 	return im
+
+
+func trofeus(args: Dictionary) -> Image:
+	var w := int(args.get("w", 173))
+	var h := int(w * 1.389)
+	var l := []
+	for id in Trofeu.DE:
+		var s := Svg.new()
+		Trofeu.desenha(s, Trofeu.DE[id][0], Trofeu.DE[id][1])
+		l.append(s.imagem(w, h, Rect2(-0.4, -1.06, 0.8, 1.111)))
+	return grade(l, 12, w, h, Color("1a1f2a"))

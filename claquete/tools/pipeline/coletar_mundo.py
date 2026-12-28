@@ -4,7 +4,7 @@
 Cada consulta fica em build/cache; interromper e rodar de novo continua de onde parou. As etapas gravam em
 build/coleta. O montar.py junta tudo em data/mundo.
 
-  python3 tools/pipeline/coletar_mundo.py [etapa ...]     etapas: gente filmes series mais_gente premios notas extras guardar (padrão: todas)
+  python3 tools/pipeline/coletar_mundo.py [etapa ...]     etapas: gente filmes series mais_gente premios notas extras titulos guardar (padrão: todas)
 """
 import json, sys, time
 from collections import defaultdict
@@ -271,17 +271,26 @@ def etapa_extras():
     gravar("extras", {"gente": fora, "est": est, "nomes": nomes, "peso": pesos})
 
 
+def etapa_titulos():
+    """Título brasileiro das obras: rótulo pt-br da Wikidata e nome do artigo na Wikipédia em português."""
+    fora = {}
+    for l in em_lotes([f["id"] for n in ("filmes", "series") for f in ler(n)], """SELECT ?f ?br ?w WHERE { VALUES ?f { $IDS } OPTIONAL { ?f rdfs:label ?br FILTER(LANG(?br)="pt-br") }
+      OPTIONAL { ?a schema:about ?f; schema:isPartOf <https://pt.wikipedia.org/>; schema:name ?w } FILTER(BOUND(?br) || BOUND(?w)) }""", 350, "títulos"):
+        fora[l["f"]] = [l.get("br", ""), l.get("w", "")]
+    gravar("titulos", fora)
+
+
 def etapa_guardar():
     """Cópia comprimida da coleta para o repositório: quem clonar monta os dados sem precisar da rede."""
     import lzma
     alvo = RAIZ / "data" / "fonte" / "coleta"
     alvo.mkdir(parents=True, exist_ok=True)
-    for n in ("gente", "filmes", "series", "premios", "notas", "extras", "paises"):
+    for n in ("gente", "filmes", "series", "premios", "notas", "extras", "paises", "titulos"):
         (alvo / f"{n}.json.xz").write_bytes(lzma.compress((SAIDA / f"{n}.json").read_bytes(), preset=6))
 
 
 if __name__ == "__main__":
-    for e in sys.argv[1:] or ["gente", "filmes", "series", "mais_gente", "premios", "notas", "extras", "guardar"]:
+    for e in sys.argv[1:] or ["gente", "filmes", "series", "mais_gente", "premios", "notas", "extras", "titulos", "guardar"]:
         t = time.time()
         globals()["etapa_" + e]()
         print(f"{e} em {time.time() - t:.0f}s", flush=True)
