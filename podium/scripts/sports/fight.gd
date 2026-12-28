@@ -2,6 +2,7 @@ extends Duel
 ## Boxe e taekwondo.
 ## Boxe: quatro golpes à cabeça ou ao corpo ({down} junto do botão), guarda alta ou baixa que cansa, esquiva com
 ## direção (recuo, pêndulo, mergulho), combinações, cordas que encurralam, cinco juízes e instrução do corner.
+## O que só o boxe tem (queixo, corpo, abalo, clinche, alcance, canhotos e estilos) está em `Boxe`; o que só o taekwondo tem, em `Dojang`.
 ## Taekwondo: melhor de três rounds, giro no colete (4) ou na cabeça (5), contra-ataque no recuo, gam-jeom por
 ## sair da área ou cair, diferença de 12 pontos e desempate por critério.
 
@@ -30,6 +31,8 @@ const Reader := preload("res://scripts/sports/rival.gd")
 var reader := Reader.new()
 var ropes: RingRopes
 var tkd := false
+var bx: Boxe = null               # só no boxe
+var dj: Dojang = null             # só no taekwondo
 var AT: Dictionary = BOX
 var F: Array = []
 var rnd := 0
@@ -261,8 +264,9 @@ func _reset() -> void:
 	for i in 2:
 		var a := home[0] if i == 0 else away[0]
 		F.append({"a": a, "pos": _marca(i), "st": "livre", "t": 0.0, "k": "", "hit": false, "hp": 100.0, "sta": 100.0, "kd": 0, "kdr": 0, "vel": Vector3.ZERO, "esq": 0.0, "contra": 0.0,
-			"think": 0.4, "mv": Vector2.ZERO, "gd": false, "gl": false, "gdt": 0.0, "low": false, "up": false, "buf": "", "buf_low": false, "combo": 0, "dk": "recuo", "plan": "", "rope": 0, "landed": 0})
-		a.play("guarda", {"blend": 0.1, "from": i * 0.2})
+			"think": 0.4, "mv": Vector2.ZERO, "gd": false, "gl": false, "gdt": 0.0, "low": false, "up": false, "buf": "", "buf_low": false, "combo": 0, "dk": "recuo", "plan": "", "rope": 0, "landed": 0, "corpo": 0.0, "abal": 0.0,
+			"sul": not tkd and posmod(hash("base%d" % int((P() if i == 0 else foe_p()).get("semente", 1))), 6) == 0})
+		a.play("guarda", {"blend": 0.1, "from": i * 0.2, "mirror": F[i]["sul"]})
 	_place()
 
 
@@ -305,9 +309,14 @@ func _pernas(i: int, a: Athlete, f: Dictionary) -> void:
 	if soco and str(AT[f["k"]]["l"]) == "mao_d":
 		gira = sin(clampf(float(f["t"]) / 0.5, 0.0, 1.0) * PI)
 	var onde := a.global_transform if a.is_inside_tree() else a.transform      # na montagem o atleta ainda não entrou na cena
-	L.passo(1.0 / 60.0, onde, (f["vel"] as Vector3) if f["st"] == "livre" else Vector3.ZERO,
-		Vector3(0.15, 0.092, 0.25) * u, Vector3(-0.17, 0.118 + 0.03 * gira, -0.25) * u,
-		Vector3(-0.28, 0.0, 1.0), Vector3(-0.72 + 0.62 * gira, -0.30 - 0.25 * gira, 0.85))
+	var andar := (f["vel"] as Vector3) if f["st"] == "livre" else Vector3.ZERO
+	if f.get("sul", false):
+		L.passo(1.0 / 60.0, onde, andar, Vector3(0.17, 0.118 + 0.03 * gira, -0.25) * u, Vector3(-0.15, 0.092, 0.25) * u,
+			Vector3(0.72 - 0.62 * gira, -0.30 - 0.25 * gira, 0.85), Vector3(0.28, 0.0, 1.0))
+	else:
+		L.passo(1.0 / 60.0, onde, andar,
+			Vector3(0.15, 0.092, 0.25) * u, Vector3(-0.17, 0.118 + 0.03 * gira, -0.25) * u,
+			Vector3(-0.28, 0.0, 1.0), Vector3(-0.72 + 0.62 * gira, -0.30 - 0.25 * gira, 0.85))
 	var inv := onde.affine_inverse()
 	var w := smoothstep(0.0, 1.0, float(f["pw"]))
 	var ik := a.ik.duplicate()
@@ -329,6 +338,11 @@ func _intro_cam(u: float) -> void:
 
 func _match() -> void:
 	reader = Reader.new(foe_p(), lv(), rng.seed)
+	if tkd:
+		dj = Dojang.new(self)
+	else:
+		bx = Boxe.new(self)
+		bx.nova_luta()
 	rnd = 0
 	cards = [0, 0]
 	judges = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]
@@ -353,6 +367,8 @@ func _round() -> void:
 	st_t = 0.0
 	for n: Node3D in stools:
 		n.visible = false
+	if bx != null:
+		bx.novo_round()
 	for i in 2:
 		var f: Dictionary = F[i]
 		f["st"] = "livre"
@@ -367,7 +383,7 @@ func _round() -> void:
 		if rnd > 1:
 			f["sta"] = minf(100.0, float(f["sta"]) + (45.0 if not tkd else 60.0) + (22.0 if plan == "recuperar" else 0.0))
 			f["hp"] = minf(100.0, float(f["hp"]) + 12.0 + (12.0 if plan == "recuperar" else 0.0))
-		(f["a"] as Athlete).play("guarda", {"blend": 0.2})
+		_toca(f, "guarda", 0.2)
 	hud.pop("ROUND %d" % rnd, Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.35), 1.8)
 	Sfx.play("sino" if not tkd else "apito", 0.7)
 	PropsLutas.ref_sign(ref_st, "frente", 0.9)
@@ -390,9 +406,17 @@ func _tick(dt: float) -> void:
 				# quem sai da troca recupera a cabeça aos poucos
 				if not tkd and F[i]["st"] == "livre" and float(F[i]["hp"]) < 72.0:
 					F[i]["hp"] = minf(72.0, float(F[i]["hp"]) + dt * 1.5)
-			_sep()
+			if bx != null and st == "luta":
+				bx.passa(dt)
+			if dj != null and st == "luta":
+				dj.passa(dt)
+			if st != "clinche":
+				_sep()
 			if st == "luta" and clock <= 0.0:
 				_end_round()
+		"clinche":
+			clock = maxf(0.05, clock - dt)
+			bx.passo_clinche(dt)
 		"contagem":
 			_counting(dt)
 		"kalyeo":
@@ -404,7 +428,7 @@ func _tick(dt: float) -> void:
 				for f: Dictionary in F:
 					f["st"] = "livre"
 					f["rope"] = 0
-					(f["a"] as Athlete).play("guarda", {"blend": 0.3})
+					_toca(f, "guarda", 0.3)
 				st = "luta"
 				Sfx.play("apito", 0.3)
 				if clock <= 0.0:
@@ -433,6 +457,34 @@ func _tick(dt: float) -> void:
 	board_t -= dt
 	if board_t <= 0.0:
 		_board()
+
+
+## Clipe do corpo inteiro na base de cada um: o canhoto faz tudo espelhado.
+func _toca(f: Dictionary, clipe: String, blend: float) -> void:
+	(f["a"] as Athlete).play(clipe, {"blend": blend, "mirror": f.get("sul", false)})
+
+
+## Finta: arma o golpe e recolhe antes de esticar. Quem lê o ombro cai nela.
+func _finta(i: int) -> bool:
+	var f: Dictionary = F[i]
+	if f["st"] != "golpe" or f["hit"] or f.has("cai") or int(f["combo"]) > 0:
+		return false
+	var m: Dictionary = AT[f["k"]]
+	var ct := float(f["t"]) * float(f.get("sp", 1.0))
+	if ct > Clips.peak(m["c"], m["l"]) * 0.62:
+		return false
+	f["st"] = "livre"
+	f["sta"] = minf(100.0, float(f["sta"]) + float(m["sta"]) * 0.7)
+	(f["a"] as Athlete).layers = {}
+	(f["a"] as Athlete).hip_offset = Vector3.ZERO
+	_toca(f, "guarda", 0.12)
+	var o: Dictionary = F[1 - i]
+	# quem reagiu ao que não veio fica fora do tempo
+	if o["st"] == "esquiva" or o["gd"]:
+		f["contra"] = maxf(float(f["contra"]), 0.34)
+		hud.pop("CAIU NA FINTA!" if i == 0 else "FINTA!", Hud.GOLD if i == 0 else Hud.CORAL, Vector2(hud.W * (0.62 if i == 0 else 0.38), hud.H * 0.36), 0.8)
+	note("finta %d" % i)
+	return true
 
 
 ## Começa um golpe. low: ao corpo (boxe). up: giro na cabeça (taekwondo). combo: emendado no anterior.
@@ -470,7 +522,7 @@ func _start(i: int, k: String, low := false, up := false, combo := 0) -> bool:
 	sp *= 1.0 + 0.10 * pressure
 	report.tally("Golpes tentados", i)
 	f["sp"] = sp
-	a.play(m["c"], {"blend": 0.07, "loop": false, "speed": sp})
+	a.play(m["c"], {"blend": 0.07, "loop": false, "speed": sp, "mirror": f.get("sul", false)})
 	a.clip_loop = false
 	Sfx.play("vento_passa", 0.25, 1.5)
 	return true
@@ -479,6 +531,11 @@ func _start(i: int, k: String, low := false, up := false, combo := 0) -> bool:
 func _player() -> void:
 	var f: Dictionary = F[0]
 	f["mv"] = Vector2(Ctl.dir.x, Ctl.dir.y)
+	if Ctl.hit("l") and _finta(0):
+		return
+	if bx != null and Ctl.held("l") and Ctl.hit("r") and bx.pode_clinche(0):
+		bx.clinche(0)
+		return
 	var low := Ctl.dir.y < -0.5
 	var up := Ctl.dir.y > 0.5
 	var want_gd: bool = Ctl.held("l") and f["st"] == "livre" and float(f["sta"]) > 6.0
@@ -508,7 +565,9 @@ func _player() -> void:
 ## altos, menos do uper). Taekwondo: só o recuo.
 func _dodge(i: int, kind := "recuo") -> void:
 	var f: Dictionary = F[i]
-	if f["st"] == "livre" and float(f["sta"]) > 6.0:
+	if f["st"] == "livre" and float(f["sta"]) > 6.0 and float(f.get("abal", 0.0)) <= 0.0:
+		if i == 0 and not tkd:
+			reader.saw(kind, "dodge")
 		f["st"] = "esquiva"
 		f["t"] = 0.0
 		f["esq"] = 0.36 * (1.3 if str(f["plan"]) == "contra" else 1.0)
@@ -562,11 +621,14 @@ func _ai(dt: float) -> void:
 	# reação ao golpe do jogador: guarda na altura certa ou esquiva do tipo certo, conforme o nível
 	if o["st"] == "golpe" and not o["hit"] and not o.has("visto") and float(o["t"]) >= float(o.get("visible_at", 0.12)):
 		o["visto"] = 1
-		if f["st"] == "livre" and rng.randf() < (0.36 + 0.50 * L if not tkd else 0.46 + 0.40 * L):
+		if f["st"] == "livre" and float(f.get("abal", 0.0)) <= 0.6 and rng.randf() < (0.44 + 0.50 * L if not tkd else 0.46 + 0.40 * L):
 			var m: Dictionary = AT[o["k"]]
 			var known := reader.expects(str(m["kind"]), "attack")
 			var reads := rng.randf() < lerpf(0.35 + 0.6 * L, reader.read(0.56 + 0.44 * known), 0.55)
-			var retreat := 0.40 + 0.16 * (reader.trait_of("paciencia") - 0.5) - 0.13 * reader.urgency
+			if bx != null and bx.quer_clinche():
+				bx.clinche(1)
+				return
+			var retreat := (0.40 if bx == null else float(bx.E["sai"])) + 0.16 * (reader.trait_of("paciencia") - 0.5) - 0.13 * reader.urgency
 			if rng.randf() < retreat:
 				var dk := "recuo"
 				if not tkd:
@@ -584,17 +646,34 @@ func _ai(dt: float) -> void:
 		o.erase("visto")
 	f["gd"] = float(f["gdt"]) > 0.0 and f["st"] == "livre" and float(f["sta"]) > 6.0
 	# combinação: emenda outro golpe depois de acertar
-	if not tkd and f["st"] == "golpe" and f["hit"] and str(f["buf"]) == "" and int(f["combo"]) < 2 and int(f["landed"]) > 0 and not f.has("pensou"):
+	if not tkd and f["st"] == "golpe" and f["hit"] and str(f["buf"]) == "" and int(f["combo"]) < 2 and int(f["landed"]) >= 0 and not f.has("pensou"):
 		f["pensou"] = 1
-		if rng.randf() < 0.30 + 0.50 * L and float(f["sta"]) > 25.0:
-			f["buf"] = ["b", "x", "a", "y"][rng.randi() % 4]
-			f["buf_low"] = rng.randf() < _body_chance()
+		var e := bx.emenda()
+		if not e.is_empty():
+			f["buf"] = e[0]
+			f["buf_low"] = e[1]
 	if f["st"] != "golpe" or not f["hit"]:
 		f.erase("pensou")
+	# finta: recolhe o golpe se você já mordeu
+	if f["st"] == "golpe" and f.has("finta") and float(f["t"]) > 0.07:
+		f.erase("finta")
+		_finta(1)
+	# você errou no vazio: a abertura é agora
+	if o["st"] == "golpe" and o["hit"] and int(o["landed"]) < 0 and not o.has("puniu"):
+		o["puniu"] = 1
+		if rng.randf() < 0.25 + 0.55 * L:
+			f["think"] = minf(float(f["think"]), reader.react(0.10))
+	elif o["st"] != "golpe":
+		o.erase("puniu")
 	if float(f["think"]) > 0.0 or f["st"] != "livre":
 		return
 	_read_round()
-	f["think"] = rng.randf_range(0.16, 0.52) * lerpf(1.5, 0.72, L)
+	f["think"] = rng.randf_range(0.16, 0.52) * lerpf(1.5, 0.72, L) / (float(bx.E["ritmo"]) if bx != null else 1.0)
+	if bx != null and bx.quer_clinche():
+		bx.clinche(1)
+		return
+	if dj != null and dj.pensa(L):
+		return
 	var fase := _fase(1)
 	if float(f["gdt"]) <= 0.0 and rng.randf() < (0.14 if not tkd else 0.30) and float(f["sta"]) > 30.0:
 		f["gdt"] = 0.5 if not tkd else 0.8
@@ -604,6 +683,8 @@ func _ai(dt: float) -> void:
 	if tkd:
 		# Fecha a distância do giro ou sai do alcance de quem insiste no soco.
 		want -= 0.14 * reader.bias("x", "y", "move")
+	if bx != null:
+		want += float(bx.E["dist"])
 	if str(f["plan"]) == "contra":
 		want += 0.12
 	if fase == "estuda":
@@ -620,8 +701,10 @@ func _ai(dt: float) -> void:
 		f["mv"] = Vector2(-1, rng.randf_range(-0.6, 0.6))
 	else:
 		f["mv"] = Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-1, 1))
+		if bx != null and rng.randf() < float(bx.E["roda"]):
+			f["mv"] = Vector2(0.0, 1.0 if int(t * 0.23) % 2 == 0 else -1.0)      # gira em volta, sempre um tempo para o mesmo lado
 	# cansado: afasta e respira
-	if float(f["sta"]) < 16.0:
+	if float(f["sta"]) < 16.0 or float(f.get("abal", 0.0)) > 0.0:
 		f["mv"] = Vector2(-1, rng.randf_range(-0.8, 0.8))
 		return
 	var eager := (0.56 + 0.45 * L) * (0.36 if tkd else 1.0) * (1.2 if str(f["plan"]) == "pressionar" else 1.0)
@@ -633,14 +716,20 @@ func _ai(dt: float) -> void:
 		eager = 0.0
 	else:
 		eager *= 1.15
-	if float(f["contra"]) > 0.0:
+	if bx != null and fase == "troca" and float(f["contra"]) <= 0.0:
+		eager *= 1.0 - 0.45 * float(bx.E["contra"]) * (0.0 if o["st"] == "golpe" and o["hit"] else 1.0)
+	if float(f["contra"]) > 0.0 or bx != null and (float(o["abal"]) > 0.0 or o.has("puniu")):
 		eager = 1.0
+	if bx != null:
+		if float(f["sta"]) > 18.0 and rng.randf() < eager:
+			var e := bx.escolhe(d, fase == "estuda")
+			if not e.is_empty() and _start(1, e[0], e[1]) and rng.randf() < float(bx.E["finta"]) * (0.4 + 0.6 * L) and float(f["contra"]) <= 0.0:
+				f["finta"] = 1
+		return
 	if d < want + 0.22 and float(f["sta"]) > 18.0 and rng.randf() < eager:
 		var r := rng.randf()
 		var k := "a" if r < (0.42 if fase != "estuda" else 0.86) else ("b" if r < 0.72 else ("x" if r < 0.88 else "y"))
-		# trabalha o corpo quando o jogador vive de guarda alta; gira na cabeça quando arrisca
-		var low := not tkd and rng.randf() < _body_chance()
-		_start(1, k, low, tkd and rng.randf() < 0.35 + 0.2 * L)
+		_start(1, k, false, rng.randf() < 0.35 + 0.2 * L)
 
 
 func _low_guard() -> float:
@@ -672,9 +761,9 @@ func _step_f(i: int, dt: float) -> void:
 	match f["st"]:
 		"livre":
 			# a guarda cansa: não dá para viver atrás dela
-			f["sta"] = clampf(float(f["sta"]) + dt * (-6.0 if f["gd"] else 10.0), 0.0, 100.0)
+			f["sta"] = clampf(float(f["sta"]) + dt * (-6.0 if f["gd"] else (10.0 if bx == null else 10.5 - 0.045 * float(f["corpo"]))), 0.0, 100.0)
 			var mv: Vector2 = f["mv"]
-			var sp := (1.35 if not tkd else 1.6) * (0.55 if f["gd"] else 1.0) * lerpf(0.75, 1.0, float(f["sta"]) / 100.0)
+			var sp := (1.35 if not tkd else 1.6) * (0.55 if f["gd"] else 1.0) * lerpf(0.75, 1.0, float(f["sta"]) / 100.0) * (bx.pernas(i) if bx != null else (dj.pernas(i) if dj != null else 1.0))
 			f["vel"] = (f["vel"] as Vector3).lerp((u * mv.x * (1.0 if mv.x > 0 else 0.85) + side * mv.y * 0.7) * sp, 1.0 - exp(-dt * 9.0))
 			pos += (f["vel"] as Vector3) * dt
 			a.speed = 1.0 + (f["vel"] as Vector3).length() * 0.7
@@ -686,6 +775,8 @@ func _step_f(i: int, dt: float) -> void:
 					var hd := a.to_local(a.bone_pos(4))
 					a.ik = {"mao_e": {"pos": hd + Vector3(0.09, 0.02, 0.17), "w": 0.9}, "mao_d": {"pos": hd + Vector3(-0.09, 0.02, 0.17), "w": 0.9}}
 			a.layers = {}
+			if bx != null and float(f["abal"]) > 0.0:
+				bx.balanca(a, f)
 		"esquiva":
 			f["esq"] = float(f["esq"]) - dt
 			var w := sin(clampf(float(f["t"]) / 0.40, 0, 1) * PI)
@@ -718,7 +809,7 @@ func _step_f(i: int, dt: float) -> void:
 			# o soco sai do quadril: o tronco gira para o lado do braço que bate e volta (só a pose)
 			var tw := 0.0
 			if str(m["l"]).begins_with("mao"):
-				tw = {"reto": 22.0 if str(m["l"]) == "mao_d" else -10.0, "gancho": -28.0, "uper": -12.0}.get(str(m.get("kind", "reto")), 0.0) * smoothstep(0.0, 1.0, w)
+				tw = {"reto": 22.0 if str(m["l"]) == "mao_d" else -10.0, "gancho": -28.0, "uper": -12.0}.get(str(m.get("kind", "reto")), 0.0) * smoothstep(0.0, 1.0, w) * (-1.0 if f.get("sul", false) else 1.0)
 			a.layers = {1: Vector3(0, tw * 0.45, 0), 2: Vector3(0, tw * 0.55, 0), 4: Vector3(0, -tw * 0.4, 0)}
 			if f["low"]:
 				a.layers[1] = Vector3(14.0 * w, tw * 0.45, 0)
@@ -745,7 +836,7 @@ func _step_f(i: int, dt: float) -> void:
 					f["combo"] = 0
 					a.layers = {}
 					a.hip_offset = Vector3.ZERO
-					a.play("guarda", {"blend": 0.16})
+					_toca(f, "guarda", 0.16)
 					if f.has("cai"):
 						f.erase("cai")
 						_fall(i)
@@ -767,11 +858,11 @@ func _step_f(i: int, dt: float) -> void:
 				f["st"] = "livre"
 				a.layers = {}
 				a.hip_offset = Vector3.ZERO
-				a.play("guarda", {"blend": 0.15})
+				_toca(f, "guarda", 0.15)
 		"caido":
 			if float(f["t"]) > 1.0 and st == "luta":
 				f["st"] = "livre"
-				a.play("guarda", {"blend": 0.3})
+				_toca(f, "guarda", 0.3)
 	if f["st"] == "canto":
 		return
 	if tkd:
@@ -862,7 +953,7 @@ func _after_pose(_dt: float) -> void:
 				continue
 		elif missed or distance > reach + 0.05:
 			continue
-		var left := str(m["l"]) == "mao_e"
+		var left := (str(m["l"]) == "mao_e") != bool(f.get("sul", false))
 		var forward := (b.position - a.position).normalized()
 		var outside := Vector3.UP.cross(forward) * (1.0 if left else -1.0)
 		var block: bool = int(f["landed"]) == 0 if f["hit"] else o["gd"] and bool(o["gl"]) == bool(f["low"])
@@ -887,6 +978,10 @@ func _after_pose(_dt: float) -> void:
 func _impact(i: int, m: Dictionary, dist: float) -> void:
 	var f: Dictionary = F[i]
 	var o: Dictionary = F[1 - i]
+	if bx != null and bool(f.get("sul", false)) != bool(o.get("sul", false)) and str(m["kind"]) == "reto":
+		# base trocada: as mãos da frente se atrapalham e o direto passa por dentro
+		m = m.duplicate()
+		m["dmg"] = float(m["dmg"]) * (0.86 if str(m["c"]) == "jab_e" else 1.10)
 	# Só agora a escolha se revelou, mesmo se o golpe passou no vazio.
 	if i == 0:
 		reader.saw(str(m["kind"]), "attack")
@@ -895,12 +990,13 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 	elif not tkd:
 		reader.saw(("low" if o["gl"] else "high") if o["gd"] else "open", "guard")
 	f["landed"] = -1
-	if dist > float(m["reach"]) or o["st"] in ["queda", "caido"]:
+	if dist > float(m["reach"]) * (bx.alcance(i) if bx != null else 1.0) or o["st"] in ["queda", "caido"]:
 		f["buf"] = ""
 		return
 	var low: bool = f["low"]
 	var high := _high(f, m)
-	var pw := lerpf(0.8, 1.15, float(P()["forca"]) if i == 0 else lv()) * (byd(1.25, 1.0, 0.9) if i == 0 else byd(0.78, 1.12 if tkd else 1.27, 1.25 if tkd else 1.42)) * lerpf(0.55, 1.0, float(f["sta"]) / 100.0)
+	# a força do golpe é do corpo de quem bate: a dificuldade não mexe nela
+	var pw := (bx.poder(i) if bx != null else 1.12) * lerpf(0.55, 1.0, float(f["sta"]) / 100.0)
 	if o["st"] == "esquiva" and float(o["esq"]) > 0.0:
 		if tkd or _evades(o["dk"], m["kind"], low, int(o["rope"])):
 			# o recuo simples sai do golpe mas fica longe demais para o contragolpe do boxe
@@ -980,6 +1076,8 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 			o["hp"] = float(o["hp"]) - dm * 0.4
 		else:
 			o["hp"] = float(o["hp"]) - dm
+		if full and bx != null and bx.entrou(i, dm, low, counter or str(f["k"]) != "a"):
+			o["hp"] = minf(float(o["hp"]), 0.0)
 		if full:
 			round_pts[i] += 1.0 + float(m["dmg"]) * 0.1
 			pts[i] += 1
@@ -1005,7 +1103,7 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		oa.layers = {}
 		oa.hip_offset = Vector3.ZERO
 		# a guarda não cai: a cabeça e o tronco recuam com o golpe (ver "dor" em _fighter) e voltam
-		oa.play("guarda", {"blend": 0.08})
+		_toca(o, "guarda", 0.08)
 		o["dor_hi"] = high
 		o["dor_sd"] = (1.0 if str(m["l"]).ends_with("_e") else -1.0) * (1.0 if str(m.get("kind", "")) in ["gancho", "giro"] else 0.35)
 		o["dor_k"] = clampf(float(m["dmg"]) * pw / 8.0, 0.5, 1.4)
@@ -1059,6 +1157,7 @@ func _fall(i: int) -> void:
 func _down(i: int) -> void:
 	var o: Dictionary = F[i]
 	o["st"] = "queda"
+	o["abal"] = 0.0
 	o["kd"] = int(o["kd"]) + 1
 	o["kdr"] = int(o["kdr"]) + 1
 	var a: Athlete = o["a"]
@@ -1082,7 +1181,7 @@ func _down(i: int) -> void:
 	(w["a"] as Athlete).ik = {}
 	(w["a"] as Athlete).layers = {}
 	(w["a"] as Athlete).hip_offset = Vector3.ZERO
-	(w["a"] as Athlete).play("guarda", {"blend": 0.2})
+	_toca(w, "guarda", 0.2)
 	hud.say("QUEDA!", name_of(P() if i == 0 else foe_p()), Hud.CORAL, 1.6)
 	note("queda %d" % i)
 
@@ -1112,7 +1211,7 @@ func _counting(dt: float) -> void:
 		o["hp"] = 58.0
 		o["sta"] = 70.0
 		o["st"] = "livre"
-		(o["a"] as Athlete).play("guarda", {"blend": 0.35})
+		_toca(o, "guarda", 0.35)
 		st = "luta"
 		hud.pop("LEVANTOU!", Hud.WHITE)
 		PropsLutas.ref_sign(ref_st, "frente", 0.8)
@@ -1421,10 +1520,16 @@ func _hud(h: Hud) -> void:
 		h.rect(Rect2(x, 146, 360, 10), Color(Hud.NAVY, 0.85), 5)
 		var w2 := 354.0 * clampf(float(f["sta"]) / 100.0, 0, 1)
 		h.rect(Rect2(x + 3 + (354 - w2 if i == 0 else 0.0), 148, w2, 6), Hud.TEAL if float(f["sta"]) > 22.0 else Hud.CORAL, 3)
+		if bx != null and float(f["corpo"]) > 4.0:
+			# o corpo castigado tira o fundo do fôlego
+			var fw := 354.0 * (1.0 - bx.teto(i) / 100.0)
+			h.rect(Rect2(x + 3 + (0.0 if i == 0 else 354.0 - fw), 148, fw, 6), Color(Hud.CORAL, 0.55), 3)
 		# o que cada um está fazendo: guarda alta ou baixa, cordas, plano do corner
 		var tag := ""
 		var hot: bool = float(f["contra"]) > 0.0 and i == 0 and not f["gd"]
-		if f["gd"]:
+		if float(f.get("abal", 0.0)) > 0.0:
+			tag = "ABALADO"
+		elif f["gd"]:
 			tag = "GUARDA BAIXA" if f["gl"] else ("GUARDA ALTA" if not tkd else "DEFESA")
 		elif hot:
 			tag = "CONTRAGOLPE: BATA AGORA!" if not tkd else "CONTRA-ATAQUE: CHUTE AGORA!"
@@ -1447,7 +1552,9 @@ func _hud(h: Hud) -> void:
 		if tkd:
 			h.hint("{a} colete 2  {b} cabeça 3  {x} giro 4 (+{up}: cabeça 5)  {y} soco 1  {l} defesa  {r} recua e contra-ataca", h.H - 46, 22)
 		else:
-			h.hint("{a} jab {b} direto {x} gancho {y} uper · +{down} ao corpo · {l} guarda (+{down} baixa) · {r} recua, +{up} pêndulo, +{down} mergulho", h.H - 46, 21)
+			h.hint("{a} jab {b} direto {x} gancho {y} uper · +{down} ao corpo · {l} guarda (+{down} baixa) · {r} recua, +{up} pêndulo, +{down} mergulho · {l} no golpe finta · {l}+{r} agarra", h.H - 46, 19)
+			if clock > RL - 5.0 and rnd == 1:
+				_chip(h, Vector2(h.W * 0.5, 214), "%s · %s%s" % [bx.E["n"], bx.E["f"], " · canhoto" if F[1]["sul"] and str(foe_p()["sexo"]) == "m" else (" · canhota" if F[1]["sul"] else "")], 20, Hud.GOLD)
 
 
 func _chip(h: Hud, p: Vector2, txt: String, sz: float, col: Color) -> void:
