@@ -57,7 +57,7 @@ func _ready() -> void:
 					check(row[5] >= 0,id+" sem empate no mata-mata")
 			if seed%4==3 and cup.sport=="fut":
 				check(cup.table[0].points==3,id+" três empates")
-	check(count==32,"%d torneios com grupos" % count)
+	check(count==35,"%d torneios com grupos" % count)
 	var chaves := _chaves()
 	print("Chaves: %d provas" % chaves)
 	print("Torneios: %d formatos em %d provas, %d verificações, %d falhas" % [count,count,total,bad])

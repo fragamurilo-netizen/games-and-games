@@ -135,7 +135,7 @@ static func _mundo(ev: Dictionary, sd: int) -> Dictionary:
 	var fila := []
 	for c: Dictionary in DB.countries:
 		var trad := DB.tradicao(ev, c["cod"])
-		for k in (1 if so_um else (3 if trad > 0.62 else (2 if int(c["nivel"]) >= 3 else 1))):
+		for k in (1 if so_um else mini(maxi(1, Regulamento.cota(ev)), 3 if trad > 0.62 else (2 if int(c["nivel"]) >= 3 else 1))):
 			fila.append([float(c["nivel"]) * 0.7 + 9.0 * trad - 2.2 * k + r.randf() * 1.5, c["cod"], k])
 	fila.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var vagas := []

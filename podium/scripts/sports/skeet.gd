@@ -676,7 +676,7 @@ func _end_call() -> void:
 ## Chance de um rival quebrar um prato: a força dele, com as duplas e as estações do meio mais difíceis.
 func _chance(i: int, second: bool) -> float:
 	# o nível da cabeça decide; a pressão do momento tira de quem não tem frieza
-	var mt: Mente = minds[i]
+	var mt: Mente = minds[i] if i < minds.size() else Mente.new(people[i])
 	var m := lerpf(0.70, 0.98, mt.level) - 0.14 * mt.nerves()
 	if fossa:
 		return clampf(m - 0.02 + 0.10 * (Atributos.k(people[i], "rapidez", 0.2) - 1.0), 0.3, 0.99)
