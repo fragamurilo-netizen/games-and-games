@@ -371,7 +371,7 @@ static func build(spec: Dictionary) -> Dictionary:
 	if int(spec.get("piercing", 0)) > 0 and bool(spec.get("stud_allowed", false)) and not spec.get("casco", false):
 		surf.append(_studs(P, N))
 	var hair := str(spec.get("cabelo", "curto2"))
-	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
+	var hc: Color = _fio(spec.get("cabelo_cor", "#1a120d"))
 	if FIOS.has(hair):
 		surf.append(HairCards.build(FIOS[hair], P, J, float(spec.get("altura", 1.75)), hc, float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0, spec))
 		var sw: Dictionary = surf[-1]["balanco"]
@@ -387,7 +387,7 @@ static func build(spec: Dictionary) -> Dictionary:
 		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair]), float(spec.get("altura", 1.75)) if bool(spec.get("casco", false)) else 0.0))
 	# Mesmo quando a pessoa descolore o cabelo, os pelos da sobrancelha
 	# conservam a pigmentação natural, também usada nas raízes e na barba.
-	var natural := _c(spec.get("barba_cor", hc))
+	var natural := _fio(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d")))
 	var bc := natural.darkened(0.19).lerp(_c(spec.get("pele", "#c98")), 0.06)
 	var brow := "sobrancelha_fina" if float(spec.get("sobrancelha", 0.5)) < (0.66 if fem > 0.5 else 0.15) else "sobrancelha"
 	surf.append(_proxy(P, J, MhBase._cards[brow], bc, [], true, "cartao_" + brow))
@@ -445,6 +445,13 @@ static func _shape(spec: Dictionary) -> Array:
 	L["chest"] = depth
 	L["volume"] = Volume.measure(P, sv, _topo["arm"], _topo["head"], J, H)
 	return [P, J, g, L]
+
+
+## Cor de cabelo como o fio devolve a luz: o ruivo escolhido na paleta vira cobre, não laranja de tinta.
+static func _fio(v: Variant) -> Color:
+	var c := _c(v)
+	var cobre := smoothstep(0.55, 0.72, c.s) * smoothstep(0.42, 0.62, c.v) * (1.0 - smoothstep(0.085, 0.115, c.h)) * smoothstep(0.01, 0.03, c.h)
+	return Color.from_hsv(c.h + 0.008 * cobre, c.s * (1.0 - 0.21 * cobre), c.v * (1.0 - 0.17 * cobre), c.a)
 
 
 static func _c(v: Variant) -> Color:
@@ -1087,8 +1094,8 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("stubble", _stubble(spec))
 	var pt: Array = spec.get("pintas", [0, 0, 0, 0, 0])
 	skin.set_shader_parameter("moles", Vector4(float(pt[0]), float(pt[1]), float(pt[2]), float(pt[3])) if float(pt[4]) > 0.5 else Vector4(9, 9, 9, 9))
-	var hair_col := _c(spec.get("cabelo_cor", "#1a120d"))
-	var beard_col := _c(spec.get("barba_cor", hair_col))
+	var hair_col := _fio(spec.get("cabelo_cor", "#1a120d"))
+	var beard_col := _fio(spec.get("barba_cor", spec.get("cabelo_cor", "#1a120d")))
 	var root_col := hair_col.lerp(beard_col, 0.39)
 	var portrait: Dictionary = spec.get("retrato", {})
 	skin.set_shader_parameter("hair_col", root_col)

@@ -143,7 +143,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 			bounce.rotation_degrees = Vector3(24, sun_yaw + 155.0, 0)
 			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
-			bounce.light_energy = 0.46 if kind == "dia" else 0.50
+			bounce.light_energy = 0.68 if kind == "dia" else 0.66
 			bounce.light_specular = 0.0
 			bounce.light_volumetric_fog_energy = 0.0
 			parent.add_child(bounce)
@@ -205,9 +205,9 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	# Preserva o detalhe das áreas claras no sol e nos holofotes do salão.
 	var indoor := kind == "interno"
 	var dark := kind == "noite"
-	e.tonemap_agx_white = 10.0 if indoor or dark else 12.0
-	e.tonemap_agx_contrast = 1.24 if indoor or dark else 1.265
-	e.tonemap_exposure *= 1.07 if indoor or dark else 1.04
+	e.tonemap_agx_white = 8.0 if indoor or dark else 7.0
+	e.tonemap_agx_contrast = 1.32 if indoor or dark else 1.42
+	e.tonemap_exposure *= 1.10 if indoor or dark else 1.16
 	# Iluminação vertical para o plano de jogo. O refletor secundário
 	# já existente ilumina os rostos de perfil sob o banco principal.
 	if not indoor and not dark and kind != "estudio":
