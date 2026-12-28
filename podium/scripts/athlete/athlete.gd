@@ -190,7 +190,7 @@ var _face_owed := 0.0
 ## Sorteio só do que se vê, separado do sorteio das provas: mexer na animação não muda resultado.
 static var rv := RandomNumberGenerator.new()
 var _face_n := 0
-var _turn_n := 0         # vez de cada um nos quadros alternados
+var _fase := 0.0          # atraso do primeiro passo, para os atletas não calcularem a pose todos no mesmo quadro
 ## Quanto o corpo trabalha agora e o que já cansou (0 a 1). `strain` é o que a prova pede além do que se vê (levantar
 ## peso parado, segurar a imobilização). `suor` vai para o material da pele.
 var esforco := 0.0
@@ -243,7 +243,7 @@ func _init(portrait_seed := -1) -> void:
 		_br_t = float(portrait_seed % 1000) * 0.01
 	else:
 		_face_n = rv.randi() % 3
-		_turn_n = rv.randi() % 6
+		_fase = float(rv.randi() % 6) / 6.0
 		_br_t = rv.randf() * 10.0
 
 
@@ -797,10 +797,19 @@ func stop_overlay() -> void:
 
 # ------------------------------------------------------------------ quadro a quadro
 
-## Longe da câmera, ou fora do quadro, quem corre ou espera atualiza a pose em quadros alternados (o tempo não se
-## perde: o passo seguinte leva o que faltou). Gesto, golpe e queda seguem quadro a quadro.
+## A pose inteira (passada, apoio, mãos, acabamento) custa caro, e ninguém distingue 120 poses calculadas por segundo de 60.
+## Cada atleta calcula no ritmo que o tamanho dele na tela pede. Nos quadros do meio, `_segue` leva cada osso adiante na mesma
+## velocidade: o movimento sai contínuo em qualquer taxa de quadros, sem atraso e sem o pé patinar. Bem de perto, tudo é calculado.
 static var lod := true
+const RITMO_LOD := [[8.0, 0.0], [38.0, 1.0 / 60.0], [80.0, 1.0 / 30.0], [INF, 1.0 / 20.0]]      # [até esta distância, intervalo]
+const FORA_DO_QUADRO := 1.0 / 20.0
 var _owed := 0.0
+var _passo_dt := 0.0               # quanto durou o último passo calculado
+var _seg_de: Array[Quaternion] = []
+var _seg_ate: Array[Quaternion] = []
+var _seg_h0 := Vector3.ZERO
+var _seg_h1 := Vector3.ZERO
+var _seg_ok := false
 
 func _process(dt: float) -> void:
 	tick(dt)
@@ -808,20 +817,64 @@ func _process(dt: float) -> void:
 
 func tick(dt: float) -> void:
 	_owed += dt
-	_turn_n += 1
-	if lod and (mode == 3 or mode == 0 and clip_loop) and ik.is_empty() and overlay == "" and _snap_len < 0.0 and not flinch.on and _rise.is_empty():
-		var far := _cam_dist()
-		var n := 1
-		if far > 8.0 and _cam_ok and is_instance_valid(_cam_n) and _cam_n.is_inside_tree() and not _cam_n.is_position_in_frustum(global_position + Vector3(0, 1, 0)):
-			n = 3
-		elif far > 80.0:
-			n = 3
-		elif far > 38.0:
-			n = 2
-		if n > 1 and _turn_n % n != 0:
-			return
+	if lod and not paused and mode != 4 and _rise.is_empty() and _snap_len < 0.0 and not flinch.on:
+		var espera := _intervalo()
+		# meio quadro de folga: a 60 Hz quem pede 1/60 é calculado sempre
+		if espera > 0.0 and _seg_ok:
+			if _owed < espera * (1.0 - _fase) - dt * 0.5:
+				_segue(_owed / _passo_dt)
+				return
+			_fase = 0.0
+	elif _owed <= dt * 1.5:
+		_seg_ok = false
 	advance(_owed)
+	_guarda_passo(_owed)
 	_owed = 0.0
+
+
+func _intervalo() -> float:
+	var far := _cam_dist()
+	if not _cam_ok:
+		return 0.0
+	var solto := (mode == 3 or mode == 0 and clip_loop) and ik.is_empty() and overlay == ""
+	if solto and far > 8.0 and is_instance_valid(_cam_n) and _cam_n.is_inside_tree() and not _cam_n.is_position_in_frustum(global_position + Vector3(0, 1, 0)):
+		return FORA_DO_QUADRO
+	for r: Array in RITMO_LOD:
+		if far <= r[0]:
+			# gesto, golpe e mão com alvo mudam de velocidade depressa: nunca menos que 60 por segundo
+			return r[1] if solto else minf(r[1], 1.0 / 60.0)
+	return 0.0
+
+
+func _guarda_passo(dt: float) -> void:
+	var troca := _seg_de
+	_seg_de = _seg_ate
+	_seg_ate = troca
+	if _seg_ate.size() != 19:
+		_seg_ate.resize(19)
+	_seg_h0 = _seg_h1
+	_seg_h1 = sk.get_bone_pose_position(0)
+	for i in 19:
+		_seg_ate[i] = sk.get_bone_pose_rotation(i)
+	_seg_ok = dt > 0.0 and dt < 0.12 and _seg_de.size() == 19 and _seg_h0.distance_squared_to(_seg_h1) < 0.04
+	_passo_dt = dt
+
+
+## Adianta a pose f passos além da última calculada.
+func _segue(f: float) -> void:
+	f = minf(f, 2.0)
+	sk.set_bone_pose_position(0, _seg_h1 + (_seg_h1 - _seg_h0) * f)
+	for i in 19:
+		var de := _seg_de[i]
+		var ate := _seg_ate[i]
+		var c := de.dot(ate)
+		if c < 0.0:
+			de = -de
+			c = -c
+		# giro grande num passo só é corte de pose, não movimento: o osso espera
+		if c < 0.985 or c > 0.9999999:
+			continue
+		sk.set_bone_pose_rotation(i, (ate + (ate - de) * f).normalized())
 
 
 func advance(dt: float) -> void:
@@ -2475,6 +2528,8 @@ func _face(target: Variant) -> void:
 	_exert(dt)
 	var near := 0.0 if portrait_look != null else _cam_dist()
 	if near > 26.0 and not _face_on:
+		face.distant(dt + _face_owed)
+		_face_owed = 0.0
 		return
 	_face_owed += dt
 	_face_n += 1
@@ -2648,6 +2703,10 @@ func _desvia(f: Dictionary) -> void:
 				pe += e
 				if d.length_squared() + e.length_squared() < 0.000004:
 					break
+			# Mão que segura a bola não larga dela para fugir do tronco: o punho cede três centímetros e o cotovelo abre o resto.
+			var pega: Dictionary = ik.get("mao_e" if s == 0 else "mao_d", {})
+			if pega.has("alcance") and float(pega.get("w", 1.0)) > 0.95:
+				t = t.limit_length(0.03)
 		# grandes diferenças entram na hora em que a pose recomeça (corte, replay); as outras, em poucos quadros
 		_dv_w[s] = (_dv_w[s] as Vector3).lerp(t, k)
 		_dv_e[s] = (_dv_e[s] as Vector3).lerp(pe, k)
@@ -2793,6 +2852,7 @@ func _apply() -> void:
 	sk.set_bone_pose_rotation(0, q0)
 	for i in range(1, 19):
 		sk.set_bone_pose_rotation(i, pose.q[i])
+	_dedos_do_pe(q0)
 	sk.set_bone_pose_rotation(28, pose.q[28])
 	sk.set_bone_pose_rotation(29, pose.q[29])
 	var perto := _cam_dist() < 11.0
@@ -2852,6 +2912,21 @@ func _tronco_olha() -> void:
 	# a cintura cede um pouco, as costelas giram mais e o ombro do lado de fora desce
 	pose.q[Bn.COLUNA] = pose.q[Bn.COLUNA] * Quaternion(Vector3.UP, _tronco.x * 0.36) * Quaternion(Vector3.RIGHT, _tronco.y * 0.4)
 	pose.q[Bn.PEITO] = pose.q[Bn.PEITO] * Quaternion(Vector3.UP, _tronco.x * 0.64) * Quaternion(Vector3.BACK, -_tronco.x * 0.10) * Quaternion(Vector3.RIGHT, _tronco.y * 0.6)
+
+
+## Os dedos do pé só dobram para cima o quanto o calcanhar está fora do chão. A captura traz o dedo erguido de quem estava na ponta
+## do pé; quando o jogo assenta a sola, o tênis ficava com o bico virado para cima.
+func _dedos_do_pe(q0: Quaternion) -> void:
+	for s in 2:
+		var pe := Bn.PE_E if s == 0 else Bn.PE_D
+		var dedo := Bn.DEDOS_PE_E if s == 0 else Bn.DEDOS_PE_D
+		var ergue := asin(clampf((pose.q[dedo] * Vector3.BACK).y, -1.0, 1.0))
+		if ergue < 0.07:
+			continue
+		var sola := q0 * pose.q[pe - 2] * pose.q[pe - 1] * pose.q[pe] * Vector3.BACK
+		var cabe := 0.07 + clampf(-asin(clampf(sola.y, -1.0, 1.0)), 0.0, 0.95)
+		if ergue > cabe:
+			pose.q[dedo] = Quaternion(Vector3.RIGHT, ergue - cabe) * pose.q[dedo]
 
 
 func _clear_support() -> void:
@@ -3155,6 +3230,28 @@ func bone_pos_local(b: int) -> Vector3:
 
 func bone_xf(b: int) -> Transform3D:
 	return (global_transform if is_inside_tree() else Mount.world(self)) * sk.get_bone_global_pose(b)
+
+
+## O ponto de apoio embaixo do osso, com o recuo do calcanhar e o avanço
+## da polpa dos dedos. A planta do pé acompanha a rotação da articulação.
+## A altura de descanso vem do próprio molde, antes de o piso ceder.
+func sole_point(side: int, forefoot: bool) -> Vector3:
+	var b := Bn.DEDOS_PE_E + side if forefoot else (Bn.PE_E if side == 0 else Bn.PE_D)
+	var reach := (0.033 if forefoot else -0.024) * height() / 1.75
+	return bone_xf(b) * Vector3(0.0, -(gp[b] as Vector3).y, reach)
+
+
+## A superfície móvel desloca o desenho inteiro, sem mover os ossos que
+## informam o próximo contato. Evita realimentar o afundamento a cada quadro.
+func cushion_contact(depth: float, pressure: Vector4) -> void:
+	var mesh := body.get("mesh") as MeshInstance3D
+	if mesh == null:
+		return
+	mesh.position.y = -clampf(depth, 0.0, 0.018)
+	var prev: Vector4 = body.get("mat_load", Vector4.ZERO)
+	if prev.distance_squared_to(pressure) > 0.0001 or pressure == Vector4.ZERO and prev != Vector4.ZERO:
+		body["mat_load"] = pressure
+		(body["skin"] as ShaderMaterial).set_shader_parameter("mat_load", pressure)
 
 
 ## Centro da palma no mundo. s: 0 esquerda, 1 direita.

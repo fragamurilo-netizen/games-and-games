@@ -50,6 +50,9 @@ static var pes := Vector2.ZERO     # alavanca direita inteira (y para cima), ou 
 static var bot_pes := Vector2.ZERO
 static var _centered := true
 static var dir := Vector2.ZERO     # x para a direita, y para cima
+static var _recent_dir := Vector2.ZERO
+static var _dir_age := 1.0
+static var input_epoch := 0
 static var aim := Vector2.ZERO     # movimento de mira deste passo (mouse ou alavanca)
 static var pad := false            # último aparelho usado foi o controle
 static var bot_on := false
@@ -84,6 +87,41 @@ static func aid(axis: Aid) -> float:
 
 static func flick_threshold() -> float:
 	return 0.68 - 0.16 * aid(Aid.ACTION)
+
+
+## Só para decidir um comando pontual (lado do golpe ou alvo da bola).
+## O deslocamento, a guarda e o menu continuam com o eixo instantâneo.
+static func intent_direction() -> Vector2:
+	if bot_on or dir.length_squared() > 0.04 or _dir_age > 0.073 + 0.037 * aid(Aid.DIRECTION):
+		return dir
+	return _recent_dir
+
+
+static func _reset_intent() -> void:
+	input_epoch += 1
+	_dir_age = 1.0
+	_recent_dir = Vector2.ZERO
+
+
+## Um só toque, com horário no relógio da prova e a direção que o acompanhou.
+## Menus, pausas e mudanças de controle invalidam comandos já recebidos.
+class Command:
+	var key := ""
+	var direction := Vector2.ZERO
+	var started := 0.0
+	var epoch := -1
+
+	func put(action: String, axis: Vector2, now: float) -> void:
+		key = action
+		direction = axis
+		started = now
+		epoch = Ctl.input_epoch
+
+	func active(now: float) -> bool:
+		var limit := 0.0 if Ctl.bot_on else 0.115 + 0.055 * Ctl.aid(Ctl.Aid.ACTION)
+		if epoch != Ctl.input_epoch or now < started or now - started > limit:
+			key = ""
+		return not key.is_empty()
 
 
 ## Peso da direção intencional e do corredor livre, sem alterar a velocidade da bola.
@@ -388,6 +426,7 @@ static func perfil() -> bool:
 static func set_layout(novo: String) -> void:
 	if novo == layout:
 		return
+	_reset_intent()
 	var antes := {}
 	for k: String in ACTIONS:
 		antes[k] = button(k)
@@ -496,6 +535,14 @@ static func poll(dt := 1.0 / 60.0, menu := false) -> void:
 			_now = {}
 		else:
 			_hold = false
+	if menu or _hold or bot_on:
+		if menu or _dir_age < 1.0:
+			_reset_intent()
+	elif dir.length_squared() > 0.20:
+		_recent_dir = dir
+		_dir_age = 0.0
+	else:
+		_dir_age += dt
 	for k: String in ["r", "l"]:
 		if not toggle or dir.length() < 0.2 or _hold:
 			_tog[k] = false
@@ -580,6 +627,7 @@ static func _flush_taps() -> void:
 
 
 static func clear() -> void:
+	_reset_intent()
 	_flush_taps()
 	_retaps.clear()
 	_triggers.clear()

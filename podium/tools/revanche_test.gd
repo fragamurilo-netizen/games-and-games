@@ -148,6 +148,8 @@ func editor() -> void:
 	editor_key(KEY_C)
 	check(ed.tab == 10, "abas na ordem dos assuntos")
 	editor_key(KEY_C)
+	check(ed.tab == AthleteEditor.MOVEMENT, "prévia da corrida entre pessoa e corpo")
+	editor_key(KEY_C)
 	# modelo de corpo e porte vêm antes: a altura é a terceira linha
 	var modelo: Dictionary = ed.draft["spec"].duplicate(true)
 	editor_key(KEY_RIGHT)

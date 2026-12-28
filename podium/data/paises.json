@@ -1468,7 +1468,7 @@
 "cod": "BEN",
 "iso": "bj",
 "nome": "Benin",
-"nomes": "wf",
+"nomes": "loc_ben",
 "cores": [
 "#fcd116",
 "#008751",
@@ -1484,7 +1484,7 @@
 "cod": "BUR",
 "iso": "bf",
 "nome": "Burkina Faso",
-"nomes": "wf",
+"nomes": "loc_bur",
 "cores": [
 "#ef2b2d",
 "#009e49",
@@ -1500,7 +1500,7 @@
 "cod": "BDI",
 "iso": "bi",
 "nome": "Burundi",
-"nomes": "rw",
+"nomes": "loc_bdi",
 "cores": [
 "#ce1126",
 "#1eb53a",
@@ -1516,7 +1516,7 @@
 "cod": "CMR",
 "iso": "cm",
 "nome": "Camarões",
-"nomes": "wf",
+"nomes": "loc_cmr",
 "cores": [
 "#007a5e",
 "#ce1126",
@@ -1535,7 +1535,7 @@
 "cod": "CPV",
 "iso": "cv",
 "nome": "Cabo Verde",
-"nomes": "ao",
+"nomes": "loc_cpv",
 "cores": [
 "#003893",
 "#ffffff",
@@ -1554,7 +1554,7 @@
 "cod": "CAF",
 "iso": "cf",
 "nome": "Rep. Centro-Africana",
-"nomes": "wf",
+"nomes": "loc_caf",
 "cores": [
 "#003082",
 "#ffffff",
@@ -1570,7 +1570,7 @@
 "cod": "CHA",
 "iso": "td",
 "nome": "Chade",
-"nomes": "sn",
+"nomes": "loc_cha",
 "cores": [
 "#002664",
 "#fecb00",
@@ -1586,7 +1586,7 @@
 "cod": "COM",
 "iso": "km",
 "nome": "Comores",
-"nomes": "sn",
+"nomes": "loc_com",
 "cores": [
 "#3a75c4",
 "#ffffff",
@@ -1603,7 +1603,7 @@
 "cod": "CGO",
 "iso": "cg",
 "nome": "Congo",
-"nomes": "wf",
+"nomes": "loc_cgo",
 "cores": [
 "#009543",
 "#fbde4a",
@@ -1619,7 +1619,7 @@
 "cod": "COD",
 "iso": "cd",
 "nome": "RD Congo",
-"nomes": "wf",
+"nomes": "loc_cod",
 "cores": [
 "#007fff",
 "#f7d618",
@@ -1654,7 +1654,7 @@
 "cod": "DJI",
 "iso": "dj",
 "nome": "Djibuti",
-"nomes": "so",
+"nomes": "loc_dji",
 "cores": [
 "#6ab2e7",
 "#12ad2b",
@@ -1670,7 +1670,7 @@
 "cod": "GEQ",
 "iso": "gq",
 "nome": "Guiné Equatorial",
-"nomes": "ao",
+"nomes": "loc_geq",
 "cores": [
 "#3e9a00",
 "#ffffff",
@@ -1686,7 +1686,7 @@
 "cod": "ERI",
 "iso": "er",
 "nome": "Eritreia",
-"nomes": "et",
+"nomes": "loc_eri",
 "cores": [
 "#4189dd",
 "#ea0437",
@@ -1704,7 +1704,7 @@
 "cod": "SWZ",
 "iso": "sz",
 "nome": "Essuatíni",
-"nomes": "za2",
+"nomes": "loc_swz",
 "cores": [
 "#3e5eb9",
 "#ffd900",
@@ -1720,7 +1720,7 @@
 "cod": "GAB",
 "iso": "ga",
 "nome": "Gabão",
-"nomes": "wf",
+"nomes": "loc_gab",
 "cores": [
 "#3a75c4",
 "#009e60",
@@ -1736,7 +1736,7 @@
 "cod": "GAM",
 "iso": "gm",
 "nome": "Gâmbia",
-"nomes": "sn",
+"nomes": "loc_gam",
 "cores": [
 "#ce1126",
 "#0c1c8c",
@@ -1771,7 +1771,7 @@
 "cod": "GUI",
 "iso": "gn",
 "nome": "Guiné",
-"nomes": "sn",
+"nomes": "loc_gui",
 "cores": [
 "#ce1126",
 "#fcd116",
@@ -1787,7 +1787,7 @@
 "cod": "GBS",
 "iso": "gw",
 "nome": "Guiné-Bissau",
-"nomes": "ao",
+"nomes": "loc_gbs",
 "cores": [
 "#ce1126",
 "#fcd116",
@@ -1805,7 +1805,7 @@
 "cod": "LES",
 "iso": "ls",
 "nome": "Lesoto",
-"nomes": "za2",
+"nomes": "loc_les",
 "cores": [
 "#00209f",
 "#ffffff",
@@ -1821,7 +1821,7 @@
 "cod": "LBR",
 "iso": "lr",
 "nome": "Libéria",
-"nomes": "gh",
+"nomes": "loc_lbr",
 "cores": [
 "#002868",
 "#ffffff",
@@ -1839,7 +1839,7 @@
 "cod": "LBA",
 "iso": "ly",
 "nome": "Líbia",
-"nomes": "ar1",
+"nomes": "loc_lba",
 "cores": [
 "#239e46",
 "#e70013",
@@ -1872,7 +1872,7 @@
 "cod": "MAW",
 "iso": "mw",
 "nome": "Malaui",
-"nomes": "za2",
+"nomes": "loc_maw",
 "cores": [
 "#ce1126",
 "#111111",
@@ -1888,7 +1888,7 @@
 "cod": "MLI",
 "iso": "ml",
 "nome": "Mali",
-"nomes": "sn",
+"nomes": "loc_mli",
 "cores": [
 "#14b53a",
 "#fcd116",
@@ -1906,7 +1906,7 @@
 "cod": "MTN",
 "iso": "mr",
 "nome": "Mauritânia",
-"nomes": "sn",
+"nomes": "loc_mtn",
 "cores": [
 "#006233",
 "#ffc400",
@@ -1942,7 +1942,7 @@
 "cod": "MOZ",
 "iso": "mz",
 "nome": "Moçambique",
-"nomes": "ao",
+"nomes": "loc_moz",
 "cores": [
 "#009639",
 "#fcd116",
@@ -1958,7 +1958,7 @@
 "cod": "NAM",
 "iso": "na",
 "nome": "Namíbia",
-"nomes": "za",
+"nomes": "loc_nam",
 "cores": [
 "#003580",
 "#d21034",
@@ -1977,7 +1977,7 @@
 "cod": "NIG",
 "iso": "ne",
 "nome": "Níger",
-"nomes": "sn",
+"nomes": "loc_nig",
 "cores": [
 "#e05206",
 "#ffffff",
@@ -2013,7 +2013,7 @@
 "cod": "STP",
 "iso": "st",
 "nome": "São Tomé e Príncipe",
-"nomes": "ao",
+"nomes": "loc_stp",
 "cores": [
 "#12ad2b",
 "#ffce00",
@@ -2051,7 +2051,7 @@
 "cod": "SEY",
 "iso": "sc",
 "nome": "Seicheles",
-"nomes": "mu",
+"nomes": "loc_sey",
 "cores": [
 "#003f87",
 "#d62828",
@@ -2068,7 +2068,7 @@
 "cod": "SLE",
 "iso": "sl",
 "nome": "Serra Leoa",
-"nomes": "gh",
+"nomes": "loc_sle",
 "cores": [
 "#1eb53a",
 "#ffffff",
@@ -2118,7 +2118,7 @@
 "cod": "SUD",
 "iso": "sd",
 "nome": "Sudão",
-"nomes": "ar1",
+"nomes": "loc_sud",
 "cores": [
 "#d21034",
 "#ffffff",
@@ -2151,7 +2151,7 @@
 "cod": "TOG",
 "iso": "tg",
 "nome": "Togo",
-"nomes": "wf",
+"nomes": "loc_tog",
 "cores": [
 "#006a4e",
 "#ffce00",
@@ -2167,7 +2167,7 @@
 "cod": "ZAM",
 "iso": "zm",
 "nome": "Zâmbia",
-"nomes": "za2",
+"nomes": "loc_zam",
 "cores": [
 "#198a00",
 "#ef7d00",
@@ -2204,7 +2204,7 @@
 "cod": "ANT",
 "iso": "ag",
 "nome": "Antígua e Barbuda",
-"nomes": "jm",
+"nomes": "loc_ant",
 "cores": [
 "#111111",
 "#0072c6",
@@ -2222,7 +2222,7 @@
 "cod": "ARU",
 "iso": "aw",
 "nome": "Aruba",
-"nomes": "nl2",
+"nomes": "loc_aru",
 "cores": [
 "#418fde",
 "#ffd100",
@@ -2239,7 +2239,7 @@
 "cod": "BAH",
 "iso": "bs",
 "nome": "Bahamas",
-"nomes": "jm",
+"nomes": "loc_bah",
 "cores": [
 "#00abc9",
 "#fae042",
@@ -2258,7 +2258,7 @@
 "cod": "BAR",
 "iso": "bb",
 "nome": "Barbados",
-"nomes": "jm",
+"nomes": "loc_bar",
 "cores": [
 "#00267f",
 "#ffc726",
@@ -2277,7 +2277,7 @@
 "cod": "BIZ",
 "iso": "bz",
 "nome": "Belize",
-"nomes": "jm",
+"nomes": "loc_biz",
 "cores": [
 "#003f87",
 "#ce1126",
@@ -2294,7 +2294,7 @@
 "cod": "BER",
 "iso": "bm",
 "nome": "Bermudas",
-"nomes": "gb",
+"nomes": "loc_ber",
 "cores": [
 "#cf142b",
 "#ffffff",
@@ -2313,7 +2313,7 @@
 "cod": "BOL",
 "iso": "bo",
 "nome": "Bolívia",
-"nomes": "pe",
+"nomes": "loc_bol",
 "cores": [
 "#007934",
 "#ffe000",
@@ -2329,7 +2329,7 @@
 "cod": "IVB",
 "iso": "vg",
 "nome": "Ilhas Virgens Britânicas",
-"nomes": "jm",
+"nomes": "loc_ivb",
 "cores": [
 "#006129",
 "#ffcc00",
@@ -2347,7 +2347,7 @@
 "cod": "CAY",
 "iso": "ky",
 "nome": "Ilhas Cayman",
-"nomes": "jm",
+"nomes": "loc_cay",
 "cores": [
 "#00247d",
 "#cf142b",
@@ -2384,7 +2384,7 @@
 "cod": "DMA",
 "iso": "dm",
 "nome": "Dominica",
-"nomes": "jm",
+"nomes": "loc_dma",
 "cores": [
 "#006b3f",
 "#fcd116",
@@ -2402,7 +2402,7 @@
 "cod": "ESA",
 "iso": "sv",
 "nome": "El Salvador",
-"nomes": "ce",
+"nomes": "loc_esa",
 "cores": [
 "#0f47af",
 "#ffffff",
@@ -2420,7 +2420,7 @@
 "cod": "GRN",
 "iso": "gd",
 "nome": "Granada",
-"nomes": "jm",
+"nomes": "loc_grn",
 "cores": [
 "#ce1126",
 "#fcd116",
@@ -2438,7 +2438,7 @@
 "cod": "GUA",
 "iso": "gt",
 "nome": "Guatemala",
-"nomes": "ce",
+"nomes": "loc_gua",
 "cores": [
 "#4997d0",
 "#ffffff",
@@ -2456,7 +2456,7 @@
 "cod": "GUY",
 "iso": "gy",
 "nome": "Guiana",
-"nomes": "jm",
+"nomes": "loc_guy",
 "cores": [
 "#009e49",
 "#fcd116",
@@ -2493,7 +2493,7 @@
 "cod": "HON",
 "iso": "hn",
 "nome": "Honduras",
-"nomes": "ce",
+"nomes": "loc_hon",
 "cores": [
 "#00bce4",
 "#ffffff",
@@ -2511,7 +2511,7 @@
 "cod": "NCA",
 "iso": "ni",
 "nome": "Nicarágua",
-"nomes": "ce",
+"nomes": "loc_nca",
 "cores": [
 "#0067c6",
 "#ffffff",
@@ -2529,7 +2529,7 @@
 "cod": "PAN",
 "iso": "pa",
 "nome": "Panamá",
-"nomes": "ce",
+"nomes": "loc_pan",
 "cores": [
 "#da121a",
 "#072357",
@@ -2609,7 +2609,7 @@
 "cod": "SKN",
 "iso": "kn",
 "nome": "São Cristóvão e Névis",
-"nomes": "jm",
+"nomes": "loc_skn",
 "cores": [
 "#009e49",
 "#ce1126",
@@ -2627,7 +2627,7 @@
 "cod": "LCA",
 "iso": "lc",
 "nome": "Santa Lúcia",
-"nomes": "jm",
+"nomes": "loc_lca",
 "cores": [
 "#66ccff",
 "#fcd116",
@@ -2645,7 +2645,7 @@
 "cod": "VIN",
 "iso": "vc",
 "nome": "São Vicente e Granadinas",
-"nomes": "jm",
+"nomes": "loc_vin",
 "cores": [
 "#0072c6",
 "#fcd116",
@@ -2680,7 +2680,7 @@
 "cod": "TTO",
 "iso": "tt",
 "nome": "Trinidad e Tobago",
-"nomes": "jm",
+"nomes": "loc_tto",
 "cores": [
 "#ce1126",
 "#111111",
@@ -2701,7 +2701,7 @@
 "cod": "URU",
 "iso": "uy",
 "nome": "Uruguai",
-"nomes": "ar",
+"nomes": "loc_uru",
 "cores": [
 "#5cb5e8",
 "#ffffff",
@@ -2722,7 +2722,7 @@
 "cod": "ISV",
 "iso": "vi",
 "nome": "Ilhas Virgens Americanas",
-"nomes": "us",
+"nomes": "loc_isv",
 "cores": [
 "#ffffff",
 "#0050a4",
@@ -2757,7 +2757,7 @@
 "cod": "BRN",
 "iso": "bh",
 "nome": "Bahrein",
-"nomes": "sa",
+"nomes": "loc_brn",
 "cores": [
 "#ce1126",
 "#ffffff",
@@ -2796,7 +2796,7 @@
 "cod": "BHU",
 "iso": "bt",
 "nome": "Butão",
-"nomes": "np",
+"nomes": "loc_bhu",
 "cores": [
 "#ff8000",
 "#ffd520",
@@ -2814,7 +2814,7 @@
 "cod": "BRU",
 "iso": "bn",
 "nome": "Brunei",
-"nomes": "my",
+"nomes": "loc_bru",
 "cores": [
 "#f7e017",
 "#111111",
@@ -2867,7 +2867,7 @@
 "cod": "IRQ",
 "iso": "iq",
 "nome": "Iraque",
-"nomes": "ar1",
+"nomes": "loc_irq",
 "cores": [
 "#007a3d",
 "#ffffff",
@@ -2886,7 +2886,7 @@
 "cod": "JOR",
 "iso": "jo",
 "nome": "Jordânia",
-"nomes": "ar1",
+"nomes": "loc_jor",
 "cores": [
 "#ffffff",
 "#ce1126",
@@ -2904,7 +2904,7 @@
 "cod": "KUW",
 "iso": "kw",
 "nome": "Kuwait",
-"nomes": "sa",
+"nomes": "loc_kuw",
 "cores": [
 "#007a3d",
 "#ffffff",
@@ -2922,7 +2922,7 @@
 "cod": "KGZ",
 "iso": "kg",
 "nome": "Quirguistão",
-"nomes": "kz",
+"nomes": "loc_kgz",
 "cores": [
 "#e8112d",
 "#ffef00",
@@ -2942,7 +2942,7 @@
 "cod": "LAO",
 "iso": "la",
 "nome": "Laos",
-"nomes": "th",
+"nomes": "loc_lao",
 "cores": [
 "#ce1126",
 "#002868",
@@ -2976,7 +2976,7 @@
 "cod": "MDV",
 "iso": "mv",
 "nome": "Maldivas",
-"nomes": "bd",
+"nomes": "loc_mdv",
 "cores": [
 "#d21034",
 "#007e3a",
@@ -3050,7 +3050,7 @@
 "cod": "PRK",
 "iso": "kp",
 "nome": "Coreia do Norte",
-"nomes": "kr",
+"nomes": "loc_prk",
 "cores": [
 "#ed1c27",
 "#ffffff",
@@ -3072,7 +3072,7 @@
 "cod": "OMA",
 "iso": "om",
 "nome": "Omã",
-"nomes": "sa",
+"nomes": "loc_oma",
 "cores": [
 "#db161b",
 "#ffffff",
@@ -3090,7 +3090,7 @@
 "cod": "PLE",
 "iso": "ps",
 "nome": "Palestina",
-"nomes": "ar1",
+"nomes": "loc_ple",
 "cores": [
 "#ffffff",
 "#007a3d",
@@ -3106,7 +3106,7 @@
 "cod": "QAT",
 "iso": "qa",
 "nome": "Catar",
-"nomes": "sa",
+"nomes": "loc_qat",
 "cores": [
 "#8a1538",
 "#ffffff",
@@ -3188,7 +3188,7 @@
 "cod": "SYR",
 "iso": "sy",
 "nome": "Síria",
-"nomes": "ar1",
+"nomes": "loc_syr",
 "cores": [
 "#007a3d",
 "#ffffff",
@@ -3206,7 +3206,7 @@
 "cod": "TJK",
 "iso": "tj",
 "nome": "Tajiquistão",
-"nomes": "uz",
+"nomes": "loc_tjk",
 "cores": [
 "#cc0000",
 "#ffffff",
@@ -3227,7 +3227,7 @@
 "cod": "TLS",
 "iso": "tl",
 "nome": "Timor-Leste",
-"nomes": "ao",
+"nomes": "loc_tls",
 "cores": [
 "#dc241f",
 "#ffc726",
@@ -3243,7 +3243,7 @@
 "cod": "TKM",
 "iso": "tm",
 "nome": "Turcomenistão",
-"nomes": "uz",
+"nomes": "loc_tkm",
 "cores": [
 "#00843d",
 "#d22630",
@@ -3262,7 +3262,7 @@
 "cod": "UAE",
 "iso": "ae",
 "nome": "Emirados Árabes Unidos",
-"nomes": "sa",
+"nomes": "loc_uae",
 "cores": [
 "#ffffff",
 "#00732f",
@@ -3302,7 +3302,7 @@
 "cod": "YEM",
 "iso": "ye",
 "nome": "Iêmen",
-"nomes": "ar1",
+"nomes": "loc_yem",
 "cores": [
 "#ce1126",
 "#ffffff",
@@ -3337,7 +3337,7 @@
 "cod": "AND",
 "iso": "ad",
 "nome": "Andorra",
-"nomes": "es",
+"nomes": "loc_and",
 "cores": [
 "#10069f",
 "#fedd00",
@@ -3377,7 +3377,7 @@
 "cod": "BLR",
 "iso": "by",
 "nome": "Belarus",
-"nomes": "ru",
+"nomes": "loc_blr",
 "cores": [
 "#ce1720",
 "#007c30",
@@ -3398,7 +3398,7 @@
 "cod": "BIH",
 "iso": "ba",
 "nome": "Bósnia e Herzegovina",
-"nomes": "rs",
+"nomes": "loc_bih",
 "cores": [
 "#002f6c",
 "#fecb00",
@@ -3438,7 +3438,7 @@
 "cod": "CYP",
 "iso": "cy",
 "nome": "Chipre",
-"nomes": "gr",
+"nomes": "loc_cyp",
 "cores": [
 "#ffffff",
 "#d57800",
@@ -3495,7 +3495,7 @@
 "cod": "KOS",
 "iso": "xk",
 "nome": "Kosovo",
-"nomes": "al",
+"nomes": "loc_kos",
 "cores": [
 "#244aa5",
 "#d0a650",
@@ -3533,7 +3533,7 @@
 "cod": "LIE",
 "iso": "li",
 "nome": "Liechtenstein",
-"nomes": "at",
+"nomes": "loc_lie",
 "cores": [
 "#002b7f",
 "#ce1126",
@@ -3607,7 +3607,7 @@
 "cod": "MDA",
 "iso": "md",
 "nome": "Moldávia",
-"nomes": "ro",
+"nomes": "loc_mda",
 "cores": [
 "#0046ae",
 "#ffd200",
@@ -3627,7 +3627,7 @@
 "cod": "MON",
 "iso": "mc",
 "nome": "Mônaco",
-"nomes": "fr",
+"nomes": "loc_mon",
 "cores": [
 "#ce1126",
 "#ffffff",
@@ -3643,7 +3643,7 @@
 "cod": "MNE",
 "iso": "me",
 "nome": "Montenegro",
-"nomes": "rs",
+"nomes": "loc_mne",
 "cores": [
 "#c40308",
 "#d3ae3b",
@@ -3707,7 +3707,7 @@
 "cod": "SMR",
 "iso": "sm",
 "nome": "San Marino",
-"nomes": "it",
+"nomes": "loc_smr",
 "cores": [
 "#5eb6e4",
 "#ffffff",
@@ -3744,7 +3744,7 @@
 "cod": "ASA",
 "iso": "as",
 "nome": "Samoa Americana",
-"nomes": "pa2",
+"nomes": "loc_asa",
 "cores": [
 "#000066",
 "#ffffff",
@@ -3760,7 +3760,7 @@
 "cod": "COK",
 "iso": "ck",
 "nome": "Ilhas Cook",
-"nomes": "pa2",
+"nomes": "loc_cok",
 "cores": [
 "#00247d",
 "#ffffff",
@@ -3776,7 +3776,7 @@
 "cod": "FSM",
 "iso": "fm",
 "nome": "Micronésia",
-"nomes": "pa2",
+"nomes": "loc_fsm",
 "cores": [
 "#75b2dd",
 "#ffffff",
@@ -3792,7 +3792,7 @@
 "cod": "GUM",
 "iso": "gu",
 "nome": "Guam",
-"nomes": "ph",
+"nomes": "loc_gum",
 "cores": [
 "#00297b",
 "#c62139",
@@ -3811,7 +3811,7 @@
 "cod": "KIR",
 "iso": "ki",
 "nome": "Kiribati",
-"nomes": "pa2",
+"nomes": "loc_kir",
 "cores": [
 "#ce1126",
 "#fcd116",
@@ -3829,7 +3829,7 @@
 "cod": "MHL",
 "iso": "mh",
 "nome": "Ilhas Marshall",
-"nomes": "pa2",
+"nomes": "loc_mhl",
 "cores": [
 "#003893",
 "#dd7500",
@@ -3845,7 +3845,7 @@
 "cod": "NRU",
 "iso": "nr",
 "nome": "Nauru",
-"nomes": "pa2",
+"nomes": "loc_nru",
 "cores": [
 "#002b7f",
 "#ffc61e",
@@ -3863,7 +3863,7 @@
 "cod": "PLW",
 "iso": "pw",
 "nome": "Palau",
-"nomes": "pa2",
+"nomes": "loc_plw",
 "cores": [
 "#0099ff",
 "#ffff00",
@@ -3898,7 +3898,7 @@
 "cod": "SAM",
 "iso": "ws",
 "nome": "Samoa",
-"nomes": "pa2",
+"nomes": "loc_sam",
 "cores": [
 "#002b7f",
 "#ce1126",
@@ -3917,7 +3917,7 @@
 "cod": "SOL",
 "iso": "sb",
 "nome": "Ilhas Salomão",
-"nomes": "pg",
+"nomes": "loc_sol",
 "cores": [
 "#0051ba",
 "#fcd116",
@@ -3953,7 +3953,7 @@
 "cod": "TUV",
 "iso": "tv",
 "nome": "Tuvalu",
-"nomes": "pa2",
+"nomes": "loc_tuv",
 "cores": [
 "#009cde",
 "#fedd00",
@@ -3969,7 +3969,7 @@
 "cod": "VAN",
 "iso": "vu",
 "nome": "Vanuatu",
-"nomes": "pg",
+"nomes": "loc_van",
 "cores": [
 "#d21034",
 "#009543",

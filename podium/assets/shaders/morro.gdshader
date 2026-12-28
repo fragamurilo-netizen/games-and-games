@@ -7,6 +7,7 @@ uniform vec3 capim : source_color = vec3(0.45, 0.5, 0.25);
 uniform vec3 pedra : source_color = vec3(0.45, 0.42, 0.38);
 uniform vec3 longe : source_color = vec3(0.62, 0.74, 0.88);
 uniform float dist = 1600.0;
+uniform float snow_line = 0.0;
 uniform sampler2D rocha : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 wp;
 varying vec3 wn;
@@ -63,6 +64,13 @@ void fragment() {
 	vec2 pu = abs(wn.x) > abs(wn.z) ? wp.zy : wp.xy;
 	float ro = texture(rocha, pu * 0.021).a * 0.6 + texture(rocha, pu * 0.0063 + 0.3).a * 0.7;
 	c = mix(c, pedra * (0.25 + ro) * (0.7 + 0.6 * fb(vec2(p.x * 0.08, wp.y * 0.22))), rk);
+	if (snow_line > 0.0) {
+		// O vento descobre as escarpas. A neve permanece nos ombros
+		// e nas grotas mesmo abaixo da linha média da cordilheira.
+		float height = wp.y + (tom - 0.5) * 91.0 + (ro - 0.5) * 24.0;
+		float snow = smoothstep(snow_line - 15.0, snow_line + 18.0, height);
+		c = mix(c, vec3(0.64, 0.71, 0.78) * (0.77 + ro * 0.26), snow * smoothstep(0.31, 0.78, wn.y));
+	}
 	// relevo: grotas do ruído e a curva de cada copa
 	float e = 14.0;
 	vec2 grota = vec2(fb((p + vec2(e, 0.0)) * 0.011) - fb((p - vec2(e, 0.0)) * 0.011), fb((p + vec2(0.0, e)) * 0.011) - fb((p - vec2(0.0, e)) * 0.011));

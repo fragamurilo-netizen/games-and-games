@@ -53,6 +53,7 @@ var _feel_w := 0.0
 var _reaction_age := 0.0
 var _micro_duration := 0.0
 var _surface_time := 0.0
+var _away := 0.0
 var _water := 0.0
 var _spray := 0.0
 var _phase := 0.0
@@ -141,8 +142,40 @@ func _add(d: Dictionary, k: float) -> void:
 		_want[c] = maxf(_want[c], float(d[c]) * k)
 
 
+## Longe da câmera, o diálogo e a reação continuam no tempo da prova.
+## Poupa a deformação da malha e o cálculo dos olhos no plano aberto.
+func distant(dt: float) -> void:
+	if dt <= 0.0:
+		return
+	_away += dt
+	_surface_time += dt
+	_age_feeling(dt)
+	if talking():
+		_advance_sound(dt)
+		_accent *= exp(-dt * 8.4)
+
+
+func _age_feeling(dt: float) -> void:
+	_feel_t -= dt
+	_feel_w = move_toward(_feel_w, 1.0 if _feel_t > 0.0 else 0.0, dt * (9.0 if _feel_t > 0.0 else 1.8))
+	if _feel_w > 0.0:
+		_reaction_age += dt
+
+
 ## Um passo do rosto. a: o atleta; look: ponto olhado no mundo ou null.
 func step(a: Athlete, dt: float, look: Variant) -> void:
+	if _away > 0.0:
+		# Um close não deve repetir a piscada ou o impacto do último corte.
+		if _away > 0.24:
+			_moving = false
+			_following = false
+			_bt = -1.0
+			_lids_rest = Vector2.ZERO
+			_micro_l = 0.0
+			_spray = 0.0
+			_accent = 0.0
+			val.fill(0.0)
+		_away = 0.0
 	# A água acompanha a prova, inclusive em câmera lenta e ao pausar.
 	# Retratos e editor funcionam também sem um gravador em cena.
 	if dt > 0.0:
@@ -169,10 +202,9 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 		_add(FEEL["exausto"], smoothstep(0.25, 0.9, a.arfar) * 0.7)
 	if not reac.is_empty():
 		_add(FEEL[reac[0]], float(reac[1]) * a.emo_w * minf(a.emo_k, 1.0))
-	_feel_t -= dt
-	_feel_w = move_toward(_feel_w, 1.0 if _feel_t > 0.0 else 0.0, dt * (9.0 if _feel_t > 0.0 else 1.8))
+	_age_feeling(dt)
 	if _feel_w > 0.0 and _feel != "":
-		_reaction(dt, _feel_k * _feel_w)
+		_reaction(_feel_k * _feel_w)
 	_motion(a, dt)
 	_weather(a)
 	# o que o jogo pede direto (expr): sorriso e testa vão de -1 a 1
@@ -219,8 +251,7 @@ func step(a: Athlete, dt: float, look: Variant) -> void:
 
 ## A notícia chega aos olhos antes da boca. A surpresa cede ao sorriso
 ## ou ao desapontamento. Os reflexos do esforço e da queda seguem ativos.
-func _reaction(dt: float, amount: float) -> void:
-	_reaction_age += dt
+func _reaction(amount: float) -> void:
 	# O tempo de reação pertence à pessoa. Um lado do rosto inicia
 	# a resposta com poucos centésimos de segundo de diferença.
 	var attack := smoothstep(0.032, 0.219 + 0.127 * _phase, _reaction_age)
@@ -451,13 +482,8 @@ func _speech(dt: float, a: Athlete) -> void:
 		_talk = s
 	if not talking():
 		return
-	# Carregar a sobra de tempo entre fonemas preserva o ritmo no
-	# replay lento, no modo de desempenho e em quadros irregulares.
-	_talk_t -= dt
-	while _talk_t <= 0.0 and not _talk.is_empty():
-		_next_sound()
+	_advance_sound(dt)
 	if _talk_t <= 0.0:
-		_talk_t = 0.0
 		return
 	var phase := clampf(1.0 - _talk_t / _duration, 0.0, 1.0)
 	var lead := smoothstep(0.34, 0.94, phase)
@@ -477,6 +503,15 @@ func _speech(dt: float, a: Athlete) -> void:
 	# quando o maxilar já está preparando a palavra seguinte.
 	_accent *= exp(-dt * 8.4)
 	_add({TESTA_DENTRO:0.19, TESTA_FORA:0.29, ABERTOS:0.13}, _accent)
+
+
+## Carregar a sobra de tempo entre fonemas preserva o ritmo no
+## replay lento, no modo de desempenho e em quadros irregulares.
+func _advance_sound(dt: float) -> void:
+	_talk_t -= dt
+	while _talk_t <= 0.0 and not _talk.is_empty():
+		_next_sound()
+	_talk_t = maxf(0.0, _talk_t)
 
 
 func _next_sound() -> void:

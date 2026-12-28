@@ -209,6 +209,10 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 	var cupid := float(portrait.get("cupido", 0.0))
 	var corners := float(portrait.get("cantos", 0.0))
 	var dimple := float(portrait.get("covinha", 0.0))
+	var nose_axis := float(portrait.get("eixo_nariz", 0.0))
+	var jaw_axis := float(portrait.get("eixo_maxilar", 0.0))
+	var cheek_tilt := float(portrait.get("desnivel_maca", 0.0))
+	var side_volume := float(portrait.get("lateral_face", 0.0))
 	# O volume da gordura bucal ocupa a região abaixo da maçã, até o
 	# masseter. A depressão nessa faixa aparece aos poucos com a idade.
 	var female := str(spec.get("sexo", "m")) == "f"
@@ -315,6 +319,12 @@ static func personalize(P: PackedVector3Array, J: Dictionary, spec: Dictionary) 
 		# abaixo dele, onde termina o masseter e começa o queixo.
 		d.x -= side * (1.06 if female else 0.41) * mandibular
 		d.z += mandibular * (0.82 + 0.40 * jaw_angle)
+		# Cada hemiface tem relevo próprio. Deslocamentos em milímetros,
+		# sob as máscaras contínuas do nariz, zigoma e ângulo da mandíbula.
+		d.x += jaw_axis * (1.52 * mandibular + 0.86 * base)
+		d.x += nose_axis * (1.05 * nose_mask + 0.55 * nasal)
+		d.y += cheek_tilt * side * (1.40 * arc + 0.61 * cheek_pad)
+		d.z += side_volume * side * (1.32 * outer + 0.89 * muscle)
 		# As maçãs já têm volume na base. Limita só a soma dos ajustes
 		# extremos, deixando espaço para o movimento do sorriso.
 		var peak := smoothstep(0.0, 1.0, cheek)

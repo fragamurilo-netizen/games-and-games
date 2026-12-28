@@ -1,5 +1,6 @@
 class_name Kits
 extends RefCounted
+const Collection := preload("res://scripts/core/collection.gd")
 ## Uniformes por esporte: cada um devolve [ajustes do corpo, uniforme].
 
 
@@ -57,6 +58,8 @@ static func longe(lista: Array[Color], outras: Array) -> Color:
 ## Camisa, segunda cor e terceira cor. O reserva inverte as duas primeiras; `evita`, na ficha, é a camisa do outro time.
 static func cores(p: Dictionary, away := false) -> Array[Color]:
 	var cod: String = p["pais"]
+	if Collection.choice(p) == 1:
+		away = not away
 	var a := Person.col(cod, 1 if away else 0)
 	var b := Person.col(cod, 0 if away else 1)
 	var c := Person.col(cod, 2)
@@ -335,7 +338,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 	if kind in ["beisebol", "cricket", "ciclismo", "vela", "hipismo", "skate", "colete", "arbitro", "esgrima"] and sp.get("casco", true):
 		sp["casco"] = true
 	Molde.gola_da_selecao(k, kind, cod)
-	var u := Molde.regra(p, kind)
+	var u := Collection.rules(p, kind, Molde.regra(p, kind), away)
 	Molde.forma(sp, k, u, kind, away, str((p.get("spec", {}) as Dictionary).get("evita", "")))
 	if sp["tenis"]:
 		var model := preload("res://scripts/athlete/footwear.gd").model("skate" if sp.has("street_style") else ("futebol" if kind == "arbitro" and str(p.get("juiz", "")) == "futebol" else kind))

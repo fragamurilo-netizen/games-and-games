@@ -52,15 +52,25 @@ func record(rows: Array, games: Array) -> void:
 		if not row.p.get("eu",false):
 			continue
 		summary.place = i+1
-		summary.text = str(row.txt) if by_mark else "%dº lugar" % (i+1)
-		summary.valid = (str(row.txt) not in ["DQ","DESCL.","sem tempo","sem marca","DNF","DNS"]
-			and (not by_mark or (Save.valid_mark(row) and is_finite(float(row.valor)))))
-		if by_mark:
+		var label := str(row.get("txt","")).strip_edges()
+		summary.text = label if by_mark else "%dº lugar" % (i+1)
+		summary.valid = (label not in ["DQ","DESCL.","sem tempo","sem marca","DNF","DNS","NC"]
+			and (not by_mark or (label != "" and Save.valid_mark(row) and is_finite(float(row.valor)))))
+		if not summary.valid:
+			summary.text = label if label != "" else "Sem resultado"
+		elif by_mark:
 			summary.score = float(row.valor) * (-1.0 if low else 1.0)
 		else:
 			summary.score = float(-i)
 		break
-	ledger[turn] = summary
+	submit(turn, summary)
+
+
+## No duelo em rede a tentativa remota pode terminar primeiro.
+func submit(seat: int, summary: Dictionary) -> void:
+	if seat not in [0, 1] or not ledger[seat].is_empty():
+		return
+	ledger[seat] = summary
 	if not complete():
 		return
 	rounds += 1

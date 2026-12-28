@@ -1,5 +1,5 @@
 extends Sport
-## Slalom alpino e classificação do gigante paralelo. Os oito atletas fazem
+## Esqui alpino e classificação do gigante paralelo. Os oito atletas fazem
 ## o mesmo percurso com a mesma física. Só o par em disputa ocupa as raias.
 const Line = preload("res://scripts/sports/winter_line.gd")
 const Rider = preload("res://scripts/sports/winter_edge.gd")
@@ -27,8 +27,9 @@ var angle := 0.0
 
 func _setup() -> void:
 	var dur := int(Save.opt("dur"))
-	attempts = 2 if dur == 3 else 1
-	course = Line.new(ev["p"]["tipo"] == "paralelo",dur,rng.seed)
+	var discipline := str(ev.p.tipo)
+	course = Line.new(discipline == "paralelo", dur, rng.seed, discipline)
+	attempts = course.runs
 	shown.append(me)
 	for i in people.size():
 		if i != me and (other < 0 or power(i) > power(other)):
@@ -164,7 +165,7 @@ func _tick(dt: float) -> void:
 func _cpu(u: Rider, dt: float) -> void:
 	var turn := u.guide()
 	var limit := 0.38 + 0.54 * u.line
-	var target := (12.7 if course.board else 10.7) + 3.85*u.line
+	var target := course.entry_speed + 3.85*u.line
 	var compact := absf(turn) < limit and u.speed < target + 0.8
 	var cautious := absf(turn) > 0.65 and u.speed > target
 	u.advance(dt,turn,compact,cautious)
@@ -245,7 +246,7 @@ func _pose(i: int) -> void:
 	var low := u.tuck
 	var edge := u.lean
 	var unstable := smoothstep(0.05,0.73,u.slip)
-	var recover := smoothstep(1.15,2.44,u.clock-u.done) if u.done >= 0 else 0.0
+	var recover := smoothstep(1.15,2.44,u.since_finish()) if u.done >= 0 else 0.0
 	var prepare := smoothstep(0.1,2.45,2.55-ready_time) if state == "prontos" else 0.0
 	var effort := 0.78*low + 0.24*absf(edge) + 0.35*u.brake + 0.62*prepare
 	var sway := sin((t+u.style)*4.0) * 0.009
@@ -255,6 +256,12 @@ func _pose(i: int) -> void:
 	var hand := 1.04 - 0.12*effort + 0.13*prepare
 	var yaw := 58.0 if course.board else 0.0
 	var turn := rad_to_deg(heading)
+	if course.panels:
+		var tuck := low * smoothstep(10.0, 23.0, u.speed) * (1.0 - 0.58 * absf(edge))
+		reach = lerpf(reach, 0.145, tuck)
+		hand += 0.11 * tuck
+		hip.y -= 0.055 * tuck
+		effort += 0.24 * tuck
 	var r := {
 		"rot":Vector3(8.0 + 7*effort,yaw,-edge*8.0),
 		"spine":Vector3(14.0 + 21*effort + 12*unstable,-yaw*0.47 + turn*0.36,-edge*7.0),
@@ -279,7 +286,7 @@ func _pose(i: int) -> void:
 	a.set_rig(r,0.0)
 
 
-var fim_t: Dictionary = {}          # atleta -> [segundos desde a chegada, nota]
+var fim_t: Dictionary = {}          # atleta -> reação ao cruzar a linha
 
 
 ## Freou depois da linha: quem lidera ergue os bastões, quem ficou para trás apoia o peso e respira.
@@ -288,16 +295,16 @@ func _festeja(i: int, a: Athlete, r: Dictionary) -> void:
 		var frente := 0
 		for j in riders.size():
 			frente += int(j != i and riders[j].done >= 0.0 and past[j] + riders[j].done < past[i] + riders[i].done)
-		fim_t[i] = [0.0, 1.0 if frente == 0 else (0.5 if frente <= 1 else -0.5)]
-	var f: Array = fim_t[i]
-	f[0] = float(f[0]) + 1.0 / 60.0
-	if float(f[1]) >= 0.7:
-		Reage.punho_no_ar(a, r, 0, float(f[0]), 0.9, 2.6, course.board)
-		Reage.punho_no_ar(a, r, 1, float(f[0]), 0.8, 2.7, course.board)
-	elif float(f[1]) >= 0.3:
-		Reage.punho_no_ar(a, r, 1, float(f[0]), 0.9, 1.2)
+		fim_t[i] = 1.0 if frente == 0 else (0.5 if frente <= 1 else -0.5)
+	var mood := float(fim_t[i])
+	var elapsed := riders[i].since_finish()
+	if mood >= 0.7:
+		Reage.punho_no_ar(a, r, 0, elapsed, 0.9, 2.6, course.board)
+		Reage.punho_no_ar(a, r, 1, elapsed, 0.8, 2.7, course.board)
+	elif mood >= 0.3:
+		Reage.punho_no_ar(a, r, 1, elapsed, 0.9, 1.2)
 	else:
-		Reage.desanimo(r, float(f[0]), 0.7)
+		Reage.desanimo(r, elapsed, 0.7)
 
 
 ## O resultado saiu: quem ainda desce completa a pista e todos seguem em cena.
@@ -344,9 +351,10 @@ func _camera() -> void:
 		var away := course.point(u.s-dist,lerpf(x,center,together),3.10 + 1.42*together)
 		cam.to(away,course.point(u.s+2.24,focus_x2,0.76),53.0+4.0*together,9.75)
 		return
-	var distance := 5.10 + 0.64*speed
-	var rear := course.point(u.s-distance, x - u.x*0.18, 2.55 + 0.67*speed)
-	var focus := course.point(u.s+2.65,focus_x,0.8)
+	var fast := smoothstep(16.0, 36.0, u.speed)
+	var distance := 5.10 + 0.64*speed + 2.85*fast
+	var rear := course.point(u.s-distance, x - u.x*0.18, 2.55 + 0.67*speed + 1.40*fast)
+	var focus := course.point(u.s+2.65+4.35*fast,focus_x,0.8)
 	cam.to(rear,focus,51.0 + 4.0*speed,10.8)
 
 
@@ -374,13 +382,13 @@ func _hud(h: Hud) -> void:
 		var q := riders[i]
 		var mark := "%d / %d" % [q.next-q.misses,course.gates.size()]
 		if q.done >= 0:
-			mark = Sport.fmt_time(past[i]+q.done) if state != "fim" else Sport.fmt_time(past[i])
+			mark = Sport.fmt_time(past[i] if state in ["intervalo", "fim"] else past[i] + q.done)
 		rows.append({"p":P(i),"valor":q.s,"txt":mark})
 	h.board("Portas limpas" + ("  ·  %dª descida" % (attempt+1) if attempts > 1 else ""),rows)
 	if phase != "play" or u.done >= 0:
 		return
 	var mid := h.W*0.5
-	var gate_color := Mountain.BLUE if (u.lane > 0 if course.board else u.next%2 != 0) else Mountain.RED
+	var gate_color := Mountain.BLUE if venue.blue(u.next, u.lane) else Mountain.RED
 	var prompt := "CHEGADA"
 	if u.next < course.gates.size():
 		var g := course.gates[u.next]
@@ -419,4 +427,4 @@ func _bot(_dt: float) -> void:
 	var steer := u.guide()
 	Ctl.bot_dir.x = steer
 	Ctl.bot_btn["a"] = absf(steer) < 0.74
-	Ctl.bot_btn["b"] = absf(steer) > 0.68 and u.speed > (16.3 if course.board else 13.2)
+	Ctl.bot_btn["b"] = absf(steer) > 0.68 and u.speed > (course.entry_speed + (3.6 if course.board else 2.5))

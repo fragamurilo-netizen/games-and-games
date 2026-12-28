@@ -28,14 +28,19 @@ vec3 limpo(float az, float el) {
 	return max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, viva), vec3(0.0));
 }
 uniform float storm = 0.0;
+uniform float sea_layer = 0.0;
+uniform float city_glow = 1.0;
 uniform int layers = 0;
 
 // Amostras em altura entre a base e o topo do banco de nuvens.
 // O vento movimenta o volume inteiro. O topo recebe mais luz direta.
 float cloud3(vec3 p) {
-	float z = floor(p.y);
-	vec2 uv = p.xz + vec2(19.13,13.07)*z;
-	return mix(n(uv),n(uv+vec2(19.13,13.07)),smoothstep(0.0,1.0,fract(p.y)));
+	// Um campo contínuo, também na amostra deslocada em direção ao sol.
+	// As ondas oblíquas não têm juntas paralelas à borda do campo.
+	vec4 q = vec4(dot(p, vec3(1.51, 2.31, -0.86)), dot(p, vec3(-1.84, 1.05, 2.12)),
+				  dot(p, vec3(0.91, -1.13, 2.94)), dot(p, vec3(3.25, 1.47, 1.34)));
+	vec4 wave = sin(q + vec4(1.89, 3.42, 5.03, 0.71));
+	return 0.5 + dot(wave, vec4(0.15, 0.14, 0.11, 0.10));
 }
 
 vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze, vec2 observer) {
@@ -55,9 +60,15 @@ vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze, vec2 observer) {
 		float y = (float(i)+0.5)/steps;
 		vec3 p = vec3(d.xz*path*(1.4+y*0.79)+wind+observer*0.00079,y*1.4).xzy;
 		float base = cloud3(p);
+		// As duas oitavas menores somam no máximo 0,32. Em céu
+		// aberto, poupar as leituras de volume e o cálculo da sombra.
+		if (0.68 * base + 0.32 + 0.4 * storm <= 0.52) { continue; }
 		float billow = 0.68*base + 0.22*cloud3(p*3.21) + 0.10*cloud3(p*7.13);
 		float density = smoothstep(0.52,0.81,billow+0.4*storm) * (1.0-smoothstep(0.65,1.0,y));
-		float opacity = 1.0-exp(-min(path,3.8)*density*(1.6+storm*2.4)/steps);
+		if (density <= 0.0) { continue; }
+		// Em tempo seco deixar o detalhe fino a cargo dos cúmulos da
+		// atmosfera. A camada baixa ganha espessura com a chuva.
+		float opacity = 1.0-exp(-min(path,3.8)*density*(0.72+storm*3.28)/steps);
 		// Estimar a espessura até o sol com a amostra adiante. A borda
 		// fina deixa passar luz rasante e o núcleo ganha sombra própria.
 		float shadow = cloud3(p + sun * 0.24);
@@ -65,7 +76,11 @@ vec3 cloud_deck(vec3 color, vec3 d, vec3 sun, vec3 haze, vec2 observer) {
 		float direct = exp(-2.1 * thickness * solar_path);
 		float rim = forward_scatter * (1.0 - density);
 		vec3 diffuse = mix(under, over, y) * mix(ganho, 1.0, noite);
-		vec3 lit = diffuse + sol_cor * (direct * (0.79 + rim) + 0.14 * y)
+		// A luz quente rasante atravessa primeiro as bordas. Dentro da
+		// massa de nuvens, a abóbada azul preenche as áreas sombreadas.
+		diffuse *= mix(vec3(0.80, 0.88, 0.99), vec3(1.0), direct + noite * (1.0 - direct));
+		float edge = (1.0 - density) * (1.0 - direct) * forward_scatter;
+		vec3 lit = diffuse + sol_cor * (direct * (0.79 + rim) + 0.14 * y + 0.17 * edge)
 			* (1.0 - storm * 0.74) * (1.0 - noite);
 		volume += lit*opacity*transmit;
 		transmit *= 1.0-opacity;
@@ -88,7 +103,7 @@ void sky() {
 	if (noite > 0.5) {
 		hz = vec3(0.060, 0.058, 0.075);
 		c = mix(hz, vec3(0.010, 0.014, 0.034), smoothstep(0.0, 0.42, sqrt(up)));
-		c += vec3(0.06, 0.035, 0.018) * exp(-up * 16.0);                 // clarão da cidade
+		c += vec3(0.06, 0.035, 0.018) * exp(-up * 16.0) * city_glow;
 		vec2 sp = d.xz / (abs(d.y) + 0.3) * 110.0;
 		float st = h(floor(sp));
 		float stars = 1.0 - smoothstep(0.35, 0.95, length(fwidth(sp)));
@@ -140,6 +155,14 @@ void sky() {
 	}
 	if (el > 0.0 && layers > 0 && !AT_CUBEMAP_PASS) {
 		c = cloud_deck(c,d,sd,hz,POSITION.xz);
+	}
+	if (sea_layer > 0.0) {
+		// Névoa baixa de costa. A faixa acompanha o horizonte, varia
+		// com o azimute e mantém a continuidade na volta de 360°.
+		float shelf = 0.079 + 0.024 * d.z + 0.016 * d.x * d.z;
+		float bank = (1.0 - smoothstep(0.0, shelf * 2.7, abs(d.y - shelf * 0.24))) * sea_layer;
+		vec3 tint = mix(hz * vec3(1.13, 1.04, 0.95), hz * vec3(1.42, 1.16, 1.10), noite);
+		c = mix(c, tint, bank * (1.0 - pow(ch, 54.0)));
 	}
 	if(storm > 0.0) {
 		float value = dot(c,vec3(0.2126,0.7152,0.0722));

@@ -341,6 +341,7 @@ func _chosen(sel: Array) -> void:
 	var n := int(md["beats"])
 	var ks := ["down", "up"] if kind == "martelo" else ["left", "right"]
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {} if i >= n else {"b": 2.0 + i, "k": ks[i % 2]}, _judge, float(md["f0"]))
+	rh.single_allowed = kind != "martelo"
 	note("gira " + str(md["n"]))
 
 
@@ -560,10 +561,7 @@ func _release_keys(a: Athlete) -> Array:
 			[0.16, {"hip": Vector3(0, h * 0.99, 0.18), "rot": Vector3(0, 25, 0), "spine": Vector3(-8, 20, 0), "fl": Vector3(0.18, 0.085, 0.4), "fr": Vector3(-0.15, 0.16, -0.22), "ar": Vector3(135, 12, 0), "er": 5.0, "al": Vector3(10, 40, 0), "el": 60.0}],
 			[0.7, {"hip": Vector3(0, h * 0.93, 0.25), "rot": Vector3(18, 40, 0), "spine": Vector3(10, 20, 0), "tl": Vector3(-20, 5, 0), "kl": 40.0, "fr": Vector3(-0.1, 0.085, 0.42), "ar": Vector3(90, 5, 0), "er": 15.0, "al": Vector3(-20, 40, 0), "el": 30.0}]]
 	if kind == "dardo":
-		return [[0.0, {"hip": Vector3(0, h * 0.93, 0), "rot": Vector3(-14, -50, 0), "spine": Vector3(-14, -30, 0), "tl": Vector3(38, 4, 0), "kl": 5.0, "tr": Vector3(-25, 4, 0), "kr": 35.0, "ar": Vector3(70, 95, 0), "er": 15.0, "al": Vector3(95, 20, 0), "el": 10.0}],
-			[0.15, {"hip": Vector3(0, h * 0.97, 0.15), "rot": Vector3(6, 10, 0), "spine": Vector3(-6, 15, 0), "tl": Vector3(24, 4, 0), "kl": 4.0, "tr": Vector3(-28, 4, 0), "kr": 50.0, "ar": Vector3(165, 15, 0), "er": 25.0, "al": Vector3(20, 40, 0), "el": 70.0}],
-			[0.38, {"hip": Vector3(0, h * 0.88, 0.4), "rot": Vector3(38, 40, 0), "spine": Vector3(25, 20, 0), "tl": Vector3(5, 4, 0), "kl": 25.0, "tr": Vector3(55, 4, 0), "kr": 60.0, "ar": Vector3(60, -5, 0), "er": 10.0, "al": Vector3(-30, 40, 0), "el": 40.0}],
-			[0.8, {"hip": Vector3(0, h * 0.95, 0.6), "rot": Vector3(15, 20, 0), "spine": Vector3(10, 0, 0), "tl": Vector3(-15, 5, 0), "kl": 40.0, "tr": Vector3(25, 4, 0), "kr": 20.0, "ar": Vector3(30, 5, 0), "er": 20.0, "al": Vector3(10, 20, 0), "el": 30.0}]]
+		return Gestos.do_corpo(a, "dardo")      # captado: arco, perna esquerda que trava, chicote e recuperação
 	var two := kind == "martelo"
 	return [[0.0, {"hip": Vector3(0, h * 0.82, 0), "rot": Vector3(4, -80, 0), "spine": Vector3(8, -30, 0), "fl": Vector3(0.22, 0.085, 0.3), "fr": Vector3(-0.2, 0.1, -0.25), "ar": Vector3(20, 80, 0) if not two else Vector3(80, -10, 0), "er": 5.0, "al": Vector3(60, 50, 0) if not two else Vector3(80, -10, 0), "el": 20.0}],
 		[0.17, {"hip": Vector3(0, h * 0.98, 0.1), "rot": Vector3(-8, 20, 0), "spine": Vector3(-14, 20, 0), "fl": Vector3(0.22, 0.085, 0.3), "fr": Vector3(-0.2, 0.18, -0.18), "ar": Vector3(100, 40, 0) if not two else Vector3(150, 0, 0), "er": 5.0, "al": Vector3(20, 70, 0) if not two else Vector3(150, 0, 0), "el": 50.0 if not two else 5.0}],
@@ -998,12 +996,12 @@ func _hud(h: Hud) -> void:
 		rh.draw(h, h.H - 128)
 		match kind:
 			"dardo":
-				h.hint("Alterne {left} {right} na corrida  ·  segure {a} antes da linha e solte no ângulo", h.H - 50, 24)
+				h.hint(rh.cue() + " na corrida  ·  segure {a} antes da linha e solte no ângulo", h.H - 50, 24)
 				h.bar(Rect2(h.W * 0.5 - 200, h.H - 200, 400, 14), clampf(1.0 + rx / 23.0, 0, 1), Hud.CORAL, Vector2(1.0 - 11.0 / 23.0, 1.0), Vector2(1.0 - 7.5 / 23.0, 1.0 - 5.0 / 23.0), "Linha  ·  comece a segurar na faixa verde")
 			"martelo":
 				h.hint("{down} com a bola embaixo, {up} com ela no alto  ·  depois {a} solta", h.H - 50, 24)
 			_:
-				h.hint("Alterne {left} {right} no ritmo  ·  depois segure {a} e solte no ângulo", h.H - 50, 24)
+				h.hint(rh.cue() + " no ritmo  ·  depois segure {a} e solte no ângulo", h.H - 50, 24)
 	elif st == "angulo":
 		h.dial(Vector2(h.W * 0.5, h.H - 90), 150, ang / 70.0, Vector2((ideal - 3.5) / 70.0, (ideal + 3.5) / 70.0), "%d°" % int(ang))
 		if kind in ["disco", "dardo"]:

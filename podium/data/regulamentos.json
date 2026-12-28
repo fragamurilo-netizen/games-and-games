@@ -1,1 +1,496 @@
-{"edicoes": {"2028": {"nome": "Jogos Mundiais 2028", "sede": {"temp": 25.0, "varia": 4.0, "umid": 0.58, "alt": 90.0}, "regras": {}}}, "formatos": {}}
+{
+ "edicoes": {
+  "2008": {
+   "nome": "Pequim 2008",
+   "regras": {
+    "badminton": {
+     "pontos": 21,
+     "teto": 30
+    },
+    "judo": {
+     "yuko": true,
+     "minutos_m": 5,
+     "minutos_f": 5
+    },
+    "taekwondo": {
+     "soma": true
+    },
+    "basquete": {
+     "reb": 24.0
+    },
+    "tenis": {
+     "final5": true
+    },
+    "hoquei": {
+     "tempos": 2,
+     "nome": "TEMPO"
+    },
+    "velocidade": {
+     "queima": "coletiva"
+    },
+    "velocidade_curva": {
+     "queima": "coletiva"
+    },
+    "barreiras": {
+     "queima": "coletiva"
+    },
+    "revezamento": {
+     "queima": "coletiva"
+    }
+   },
+   "torneios": {
+    "fut_m": {
+     "grupos": 4,
+     "times": 4
+    },
+    "fut_f": {
+     "grupos": 3,
+     "times": 4
+    },
+    "basq": {
+     "grupos": 2,
+     "times": 6
+    },
+    "volei": {
+     "grupos": 2,
+     "times": 6
+    },
+    "hand": {
+     "grupos": 2,
+     "times": 6
+    },
+    "hoq": {
+     "grupos": 2,
+     "times": 6,
+     "saida": "semi"
+    },
+    "polo_m": {
+     "grupos": 2,
+     "times": 6
+    },
+    "polo_f": {
+     "grupos": 2,
+     "times": 4
+    },
+    "b3": {
+     "grupos": 1,
+     "times": 8,
+     "saida": "b3"
+    },
+    "rug": {
+     "grupos": 3,
+     "times": 4
+    },
+    "praia": {
+     "grupos": 6,
+     "times": 4,
+     "saida": "praia"
+    },
+    "futsal": {
+     "grupos": 4,
+     "times": 4
+    },
+    "areia": {
+     "grupos": 4,
+     "times": 4
+    },
+    "lax": {
+     "grupos": 2,
+     "times": 3,
+     "saida": "semi"
+    },
+    "flag": {
+     "grupos": 2,
+     "times": 3,
+     "saida": "semi"
+    },
+    "beisebol": {
+     "grupos": 1,
+     "times": 8,
+     "saida": "semi"
+    },
+    "softbol": {
+     "grupos": 1,
+     "times": 8,
+     "saida": "semi"
+    },
+    "cricket": {
+     "grupos": 2,
+     "times": 3,
+     "saida": "semi"
+    },
+    "badminton": {
+     "chave": 32
+    },
+    "tenis": {
+     "chave": 64
+    },
+    "mesa": {
+     "chave": 64
+    },
+    "squash": {
+     "chave": 32
+    },
+    "boxe": {
+     "chave": 32,
+     "bronzes": 2
+    },
+    "tkd": {
+     "chave": 16,
+     "bronzes": 2,
+     "repescagem": "finalistas"
+    },
+    "judo": {
+     "chave": 32,
+     "bronzes": 2,
+     "repescagem": "finalistas"
+    },
+    "luta": {
+     "chave": 16,
+     "bronzes": 2,
+     "repescagem": "finalistas"
+    },
+    "espada": {
+     "chave": 32
+    }
+   },
+   "fases": {
+    "110mb": [
+     [
+      "Eliminatórias",
+      6,
+      3,
+      6
+     ],
+     [
+      "Semifinais",
+      3,
+      2,
+      2
+     ]
+    ],
+    "100mb": [
+     [
+      "Eliminatórias",
+      6,
+      3,
+      6
+     ],
+     [
+      "Semifinais",
+      3,
+      2,
+      2
+     ]
+    ],
+    "800m": [
+     [
+      "Eliminatórias",
+      6,
+      3,
+      6
+     ],
+     [
+      "Semifinais",
+      3,
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  "2012": {
+   "nome": "Londres 2012",
+   "regras": {
+    "velocidade": {
+     "queima": "direta"
+    },
+    "velocidade_curva": {
+     "queima": "direta"
+    },
+    "barreiras": {
+     "queima": "direta"
+    },
+    "revezamento": {
+     "queima": "direta"
+    }
+   },
+   "torneios": {
+    "badminton": {
+     "grupos": 16,
+     "times": 3
+    },
+    "judo": {
+     "chave": 32,
+     "bronzes": 2,
+     "repescagem": "quartas"
+    }
+   }
+  },
+  "2016": {
+   "nome": "Rio 2016",
+   "regras": {
+    "hoquei": {
+     "tempos": 4,
+     "nome": "QUARTO"
+    },
+    "judo": {
+     "minutos_f": 4
+    }
+   },
+   "torneios": {
+    "hoq": {
+     "grupos": 2,
+     "times": 6
+    }
+   }
+  },
+  "2020": {
+   "nome": "Tóquio 2020",
+   "regras": {
+    "judo": {
+     "yuko": false,
+     "minutos_m": 4
+    },
+    "basquete": {
+     "reb": 14.0
+    },
+    "tenis": {
+     "final5": false
+    }
+   },
+   "torneios": {
+    "basq": {
+     "grupos": 3,
+     "times": 4
+    },
+    "polo_f": {
+     "grupos": 2,
+     "times": 5
+    },
+    "beisebol": {
+     "grupos": 2,
+     "times": 3,
+     "saida": "folga"
+    },
+    "softbol": {
+     "grupos": 1,
+     "times": 6,
+     "saida": "final"
+    }
+   }
+  },
+  "2024": {
+   "nome": "Paris 2024",
+   "regras": {
+    "taekwondo": {
+     "soma": false
+    }
+   },
+   "torneios": {
+    "volei": {
+     "grupos": 3,
+     "times": 4
+    }
+   },
+   "fases": {
+    "110mb": [
+     [
+      "Eliminatórias",
+      5,
+      3,
+      0
+     ],
+     [
+      "Repescagem",
+      4,
+      2,
+      1,
+      true
+     ],
+     [
+      "Semifinais",
+      3,
+      2,
+      2
+     ]
+    ],
+    "100mb": [
+     [
+      "Eliminatórias",
+      5,
+      3,
+      0
+     ],
+     [
+      "Repescagem",
+      4,
+      2,
+      1,
+      true
+     ],
+     [
+      "Semifinais",
+      3,
+      2,
+      2
+     ]
+    ],
+    "800m": [
+     [
+      "Eliminatórias",
+      6,
+      3,
+      0
+     ],
+     [
+      "Repescagem",
+      4,
+      1,
+      2,
+      true
+     ],
+     [
+      "Semifinais",
+      3,
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  "2028": {
+   "nome": "Jogos Mundiais 2028",
+   "sede": {
+    "temp": 25.0,
+    "varia": 4.0,
+    "umid": 0.58,
+    "alt": 90.0
+   },
+   "regras": {
+    "badminton": {
+     "pontos": 15,
+     "teto": 21
+    },
+    "judo": {
+     "yuko": true
+    }
+   },
+   "torneios": {
+    "fut_m": {
+     "grupos": 3,
+     "times": 4
+    },
+    "fut_f": {
+     "grupos": 4,
+     "times": 4
+    },
+    "polo_m": {
+     "grupos": 3,
+     "times": 4,
+     "certeza": "provável"
+    },
+    "polo_f": {
+     "grupos": 3,
+     "times": 4,
+     "certeza": "provável"
+    },
+    "b3": {
+     "grupos": 2,
+     "times": 6,
+     "saida": "b3x12",
+     "certeza": "provável"
+    },
+    "squash": {
+     "chave": 16
+    },
+    "lax": {
+     "grupos": 2,
+     "times": 3,
+     "saida": "semi",
+     "certeza": "provável"
+    },
+    "flag": {
+     "grupos": 2,
+     "times": 3,
+     "saida": "semi",
+     "certeza": "provável"
+    },
+    "cricket": {
+     "grupos": 2,
+     "times": 3,
+     "saida": "semi",
+     "certeza": "provável"
+    },
+    "futsal": {
+     "grupos": 4,
+     "times": 4,
+     "certeza": "convidado"
+    },
+    "areia": {
+     "grupos": 4,
+     "times": 4,
+     "certeza": "convidado"
+    }
+   }
+  }
+ },
+ "cotas": {
+  "esqui": 1,
+  "snowboard": 1,
+  "velocidade": 3,
+  "velocidade_curva": 3,
+  "barreiras": 3,
+  "meio_fundo": 3,
+  "fundo": 3,
+  "distancia": 3,
+  "triplo": 3,
+  "altura": 3,
+  "vara": 3,
+  "arremesso": 3,
+  "dardo": 3,
+  "revezamento": 1,
+  "natacao": 2,
+  "aguas": 2,
+  "remo": 1,
+  "canoagem": 2,
+  "slalom": 1,
+  "saltos": 2,
+  "sincronizado": 1,
+  "artistico": 1,
+  "ginastica": 2,
+  "cama": 2,
+  "ritmica": 2,
+  "tenis": 4,
+  "mesa": 2,
+  "badminton": 2,
+  "squash": 2,
+  "esgrima": 3,
+  "boxe": 1,
+  "taekwondo": 1,
+  "judo": 1,
+  "luta": 1,
+  "peso": 1,
+  "tiro": 2,
+  "skeet": 2,
+  "arco": 3,
+  "golfe": 4,
+  "triatlo": 3,
+  "pista": 2,
+  "bmx_corrida": 3,
+  "bmx_livre": 2,
+  "mtb": 2,
+  "skate_rua": 3,
+  "skate_park": 3,
+  "surfe": 3,
+  "escalada_vel": 2,
+  "escalada_guia": 2,
+  "boulder": 2,
+  "vela": 1,
+  "hip_saltos": 3,
+  "adestramento": 3,
+  "cce": 3,
+  "pentatlo": 2
+ },
+ "formatos": {}
+}

@@ -6,7 +6,7 @@ const LADO := 288
 const DIR := "res://assets/ui/cortes/"
 # presos e longos se escolhem pelo perfil; o resto, quase de frente
 const PERFIL := ["rabo", "rabo_alto", "coque", "coque2", "tranca", "tranca2", "nago_longo", "mullet", "burst", "degrade", "crespo_fade", "moicano"]
-const CRESPOS := ["crespo_curto", "crespo_alto", "afro", "crespo_fade", "halo", "nago", "nago_longo", "franja_cacheada", "cacheado"]
+const CRESPOS := ["crespo_curto", "crespo_alto", "afro", "crespo_fade", "halo", "nago", "nago_longo", "franja_cacheada", "cacheado", "topo_plano", "afro_lateral", "cachos_laterais"]
 
 
 func _ready() -> void:
@@ -56,6 +56,8 @@ func _ready() -> void:
 			"pele": "#754836" if crespo else ("#d69d7a" if q[1] == "f" else "#c88e69"), "sardas": 0.0, "cicatriz": 0.0,
 			"genes": {}, "barba": 0.9 if q[3] != "" else 0.0, "barba_tipo": q[3], "barba_rala": 0.0, "barba_cor": "#26180f"}, true)
 		sp["barba_comp"] = {"por_fazer": 0.0018, "curta": 0.005, "longa": 0.034, "cheia": 0.016}.get(q[3], 0.008)
+		if Person.BEARD_LENGTHS.has(q[3]):
+			sp["barba_comp"] = Person.BEARD_LENGTHS[q[3]]
 		p["spec"] = sp
 		var t0 := Time.get_ticks_msec()
 		var r := Cast.make(p, "volei", false)
@@ -75,7 +77,9 @@ func _ready() -> void:
 		var perfil := str(q[2]) in PERFIL
 		var giro := deg_to_rad(-72.0 if perfil else (-24.0 if q[3] == "" else -14.0))
 		var olhos := r.global_position + Vector3(0, r.height() * 0.928, 0.02)
-		cam.look_at_from_position(olhos + Vector3(sin(giro), 0.06, cos(giro)) * 1.62, olhos + Vector3(0, -0.012, 0))
+		var wide: bool = q[2] in ["quiff", "topo_plano", "afro_lateral", "cachos_laterais", "camadas"]
+		var front := 0.012 if wide and q[2] != "camadas" else -0.012
+		cam.look_at_from_position(olhos + Vector3(sin(giro), 0.06, cos(giro)) * (2.0 if wide else 1.62), olhos + Vector3(0, front, 0))
 		for i in 2:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

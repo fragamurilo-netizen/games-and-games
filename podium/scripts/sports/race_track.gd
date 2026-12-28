@@ -141,6 +141,7 @@ func _setup() -> void:
 			_place(ath[i], i, -0.45)
 			ath[i].play("parado", {"blend": 0.0, "from": rng.randf() * 3.0})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 3.0)
+	rh.single_allowed = true
 	intro_len = 5.0
 	hype_base = 0.3
 
@@ -346,8 +347,8 @@ func _plan_rivals() -> void:
 		if i == me:
 			continue
 		var pw := power(i)
-		var best := {100.0: [9.72, 10.62], 110.0: [12.95, 14.1], 400.0: [37.3, 40.2]}
-		var bf := {100.0: [10.66, 11.45], 400.0: [41.8, 44.6]}
+		var best := {100.0: [9.80, 10.66], 110.0: [13.02, 14.1], 400.0: [37.3, 40.2]}
+		var bf := {100.0: [10.77, 11.50], 400.0: [41.8, 44.6]}
 		var r0: Array = [12.42, 13.5] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
 		var tt := lerpf(r0[1], r0[0], clampf((pw - 0.35) / 0.65, 0, 1.05)) + rng.randfn(0.0, 0.07)
 		if not relay:
@@ -592,7 +593,14 @@ func _false_start(i: int) -> void:
 	after(0.25, func() -> void: Sfx.play("tiro", 0.9))
 	Sfx.aww(0.5)
 	var who := "VOCÊ" if i == me else str(people[i]["sobrenome"]).to_upper()
-	var red := int(r["card"]) >= 2
+	# "coletiva" (2008): a primeira queima adverte todos. "direta" (2012 em diante): quem queima está fora, valendo na
+	# duração regulamentar; nas curtas a primeira segue sendo só um aviso.
+	var regra := str(Regulamento.r("velocidade", "queima", "direta"))
+	if regra == "coletiva":
+		for k in run.size():
+			if k != i:
+				run[k]["card"] = maxi(1, int(run[k]["card"]))
+	var red := int(r["card"]) >= 2 or (regra == "direta" and int(Save.opt("dur")) == 3)
 	hud.say("LARGADA QUEIMADA", "%s · %s" % [who, "cartão vermelho: desclassificado" if red else "cartão amarelo: a próxima desclassifica"], Hud.CORAL, 2.4)
 	note("queima %s cartão %d" % [people[i]["pais"], int(r["card"])])
 	PropsLutas.ref_sign(starter_st, "cruz", 1.6)
@@ -659,7 +667,7 @@ func _me(dt: float) -> void:
 	if not relay:
 		top *= 1.0 + wind * 0.0045
 	if hurdles > 0:
-		top *= 0.77
+		top *= 0.77 if fem else 0.757
 	elif relay:
 		top *= 0.925
 	else:
@@ -1320,7 +1328,7 @@ func _hud(h: Hud) -> void:
 		var span := win.y + 8.0
 		var q4 := (win.y - win.x) * 0.25
 		h.bar(Rect2(h.W * 0.5 - 200, h.H - 240, 400, 14), leg_s / span, Hud.TEAL, Vector2(win.x / span, win.y / span), Vector2((win.x + q4) / span, (win.y - q4) / span), "TRONCO BAIXO: erga na faixa")
-		h.hint("Alterne {left} {right} no ritmo  ·  {up} ergue o tronco na faixa", h.H - 50, 24)
+		h.hint(rh.cue() + " no ritmo  ·  {up} ergue o tronco na faixa", h.H - 50, 24)
 		return
 	if hurdles > 0 and int(r["h"]) < hurdles:
 		_hurdle_hud(h, r)
@@ -1329,7 +1337,7 @@ func _hud(h: Hud) -> void:
 	if relay and int(r["leg"]) < 3:
 		_relay_hud(h, r)
 		return
-	h.hint("Alterne {left} {right} no ritmo das passadas  ·  {a} projeta o peito a 1 m da linha", h.H - 50, 24)
+	h.hint(rh.cue() + " no ritmo das passadas  ·  {a} projeta o peito a 1 m da linha", h.H - 50, 24)
 
 
 func _phase_name(r: Dictionary, leg_s: float) -> String:
@@ -1402,7 +1410,7 @@ func _relay_hud(h: Hud, r: Dictionary) -> void:
 	var z0 := _zone0(k)
 	var z1 := _zone1(k)
 	if z0 - s > 26.0:
-		h.hint("Alterne {left} {right} no ritmo  ·  zona de passagem em %d m" % int(z0 - s), h.H - 50, 24)
+		h.hint(rh.cue() + " no ritmo  ·  zona de passagem em %d m" % int(z0 - s), h.H - 50, 24)
 		return
 	var rc := Rect2(h.W * 0.5 - 330, h.H - 262, 660, 40)
 	var a0 := z0 - 12.0
@@ -1427,7 +1435,7 @@ func _relay_hud(h: Hud, r: Dictionary) -> void:
 		h.text(Vector2(h.W * 0.5, h.H - 300), "DISTÂNCIA %s m" % Sport.num(d, 1), 24, Hud.TEAL if ok_a else (Hud.GOLD if ok_x else Hud.WHITE), "destaque", 0, 5)
 		h.hint("{a} passa por baixo (alcance 1,1 m)  ·  {x} por cima (1,5 m, cai mais)", h.H - 50, 24)
 	else:
-		h.hint("A receptora sai quando você pisa a marca verde  ·  alterne {left} {right}", h.H - 50, 24)
+		h.hint("A receptora sai quando você pisa a marca verde  ·  " + rh.cue(), h.H - 50, 24)
 
 
 # ------------------------------------------------------------------ robô
@@ -1516,3 +1524,7 @@ func _bot_hurdles(r: Dictionary) -> void:
 		Ctl.bot_btn["a"] = true
 	elif bool(r["arm"]) and bot_kind == 1:
 		Ctl.bot_btn["a"] = true
+
+
+func vale_recorde(_i: int) -> bool:
+	return wind <= 2.0 or dist > 200.0 or relay

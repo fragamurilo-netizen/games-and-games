@@ -366,6 +366,16 @@ func _after(dt: float) -> void:
 	_water()
 
 
+## Resposta lateral por modalidade. Ao soltar o direcional o atleta
+## freia sem inverter o passo, mesmo com uma leitura a 30 Hz.
+static func lateral_step(mode: String, speed: float, target: float, dt: float) -> Vector2:
+	var rate := 5.4 if mode == "run" else (3.85 if mode == "bike" else 3.35)
+	if is_zero_approx(target):
+		rate *= 1.42
+	var final_speed := lerpf(speed, target, 1.0 - exp(-rate * dt))
+	return Vector2(target * dt + (speed - final_speed) / rate, final_speed)
+
+
 func _move(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	if float(r["done"]) > 0.0:
@@ -459,15 +469,24 @@ func _move(i: int, dt: float) -> void:
 	if S.has("pista") or S.has("velo"):
 		lo = 0.0
 		hi = float(S["w"])
-	r["gx"] = lerpf(float(r["gx"]), float(r["wx"]), 1.0 - exp(-dt * 4.0))
-	r["x"] = clampf(float(r["x"]) + float(r["gx"]) * dt, lo, hi)
-	# empurrão lateral entre vizinhos
+	var lateral := lateral_step(S["modo"], float(r["gx"]), float(r["wx"]), dt)
+	r["gx"] = lateral.y
+	r["x"] = clampf(float(r["x"]) + lateral.x, lo, hi)
+	# O contato absorve a componente que iria atravessar o vizinho.
+	# A correção perde força à medida que os corpos se afastam.
 	for j in people.size():
 		var neighbor: Vector3 = run[j]["start"]
 		if j != i and int(run[j]["stage"]) == st and absf(neighbor.x - here.x) < gap * 0.8:
 			var dx := float(r["x"]) - neighbor.y
 			if absf(dx) < 0.62:
-				r["x"] = clampf(float(r["x"]) + (signf(dx) if dx != 0.0 else (1.0 if i > j else -1.0)) * dt * 0.7, lo, hi)
+				var normal := signf(dx) if dx != 0.0 else (1.0 if i > j else -1.0)
+				var overlap := 0.62 - absf(dx)
+				var correction := minf(0.95 * dt, overlap * 0.5 * (1.0 - exp(-dt * 19.0)))
+				r["x"] = clampf(float(r["x"]) + normal * correction, lo, hi)
+				if float(r["gx"]) * normal < 0.0:
+					r["gx"] *= exp(-dt * 24.0)
+	if (float(r["x"]) <= lo and float(r["gx"]) < 0.0) or (float(r["x"]) >= hi and float(r["gx"]) > 0.0):
+		r["gx"] = 0.0
 	var ds := float(r["v"]) * dt
 	if S.has("pista") or S.has("velo"):
 		var k := absf(_curv(st, float(r["s"])))

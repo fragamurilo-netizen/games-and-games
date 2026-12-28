@@ -1,5 +1,11 @@
 PODIUM  |  Uniformes personalizados no Windows
 
+No Almanaque, escolha a delegação, a prova e o atleta. Entre em Editar elenco
+e uniforme. Em Uniforme da delegação, escolha Competição, Alternativo ou
+Clássico. Use Z e C ou os ombros do controle para girar o atleta. A opção
+Salvar alterações também grava a escolha da roupa para o país neste esporte.
+O ateliê individual tem prioridade quando há um modelo próprio.
+
 Troque o escudo, o patrocínio ou os dois. O jogo usa as mesmas artes nos
 uniformes titular e reserva da seleção. A posição muda conforme o esporte.
 Algumas peças não têm espaço para as duas estampas.

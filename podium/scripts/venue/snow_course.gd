@@ -8,6 +8,7 @@ const ICE := Color("#c4daed")
 
 var course: Line
 var half_width := 0.0
+var snow: ShaderMaterial
 var rng := RandomNumberGenerator.new()
 var flags: Node3D
 var flex: Array[Node3D] = []
@@ -17,7 +18,7 @@ var touched := -1
 
 func build(w: Node3D, path: Line) -> void:
 	course = path
-	half_width = Line.LANE * 2.0 if course.board else 10.0
+	half_width = Line.LANE * 2.0 if course.board else course.limit + 0.5
 	rng.seed = 9707 if course.board else 1597
 	Stage.sky(w, "manha" if course.board else "dia", -48.0)
 	_slope(w)
@@ -39,6 +40,7 @@ func _terrain(x: float, s: float) -> Vector3:
 func _slope(w: Node3D) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/snow.gdshader")
+	snow = m
 	m.set_shader_parameter("pista", half_width)
 	m.set_shader_parameter("paralela", course.board)
 	m.set_shader_parameter("chegada", course.finish)
@@ -236,8 +238,38 @@ func _arena(w: Node3D) -> void:
 	w.add_child(b.node())
 
 
+func blue(index: int, lane: float) -> bool:
+	if course.board:
+		return lane > 0.0
+	return course.discipline != "descida" and index % 2 != 0
+
+
+## Um perfil com cerca de uma amostra por metro. A tinta acompanha o
+## traçado inclusive quando a segunda descida espelha as portas.
+func _dye() -> void:
+	if not course.panels or snow == null or not Sport.draw_anim:
+		return
+	var count := ceili(course.finish) + 1
+	var profile := Image.create(count, 1, false, Image.FORMAT_RGF)
+	var index := 0
+	var a := Vector3(0, 0, course.gates[0].z)
+	var b := course.gates[0]
+	for pixel in count:
+		var d := course.finish * pixel / (count - 1)
+		if d > b.x:
+			index += 1
+			a = b
+			b = course.gates[index] if index < course.gates.size() else Vector3(course.finish, 0, a.z)
+		var center := lerpf(a.y, b.y, smoothstep(a.x, b.x, d))
+		var width := lerpf(a.z, b.z, smoothstep(a.x, b.x, d))
+		profile.set_pixel(pixel, 0, Color(center, width + 1.65, 0, 1))
+	snow.set_shader_parameter("profile", ImageTexture.create_from_image(profile))
+	snow.set_shader_parameter("dye", true)
+
+
 func set_gates(w: Node3D, path: Line) -> void:
 	course = path
+	_dye()
 	if flags != null:
 		flags.queue_free()
 	flags = Node3D.new()
@@ -247,13 +279,18 @@ func set_gates(w: Node3D, path: Line) -> void:
 	for i in course.gates.size():
 		var g := course.gates[i]
 		for lane: float in ([-Line.LANE, Line.LANE] if course.board else [0.0]):
-			var col := RED if (lane < 0 if course.board else i % 2 == 0) else BLUE
+			var col := BLUE if blue(i, lane) else RED
 			for side: float in [-1.0,1.0]:
 				var b := Build.new()
 				b.color(col,0.38).cyl(Vector3.DOWN*0.1,Vector3.UP*1.79,0.023,9)
 				b.color(ICE).cyl(Vector3.UP*0.98,Vector3.UP*1.07,0.024,9)
 				b.color(Hud.NAVY).cyl(Vector3.ZERO,Vector3.UP*0.15,0.035,9)
-				if course.board and side == signf(g.y):
+				if course.panels:
+					var second := Vector3(side * 0.86, 0.0, 0.0)
+					b.color(col, 0.42).cyl(second, second + Vector3.UP * 1.79, 0.023, 8)
+					b.color(col, 0.87).box(second * 0.5 + Vector3.UP * 1.25, Vector3(0.86, 0.61, 0.015))
+					b.color(ICE).box(second * 0.5 + Vector3.UP * 1.04, Vector3(0.86, 0.035, 0.018))
+				elif course.board and side == signf(g.y):
 					# Painel triangular orientado para fora da passagem.
 					var foot := Vector3(0,0.53,0)
 					var peak := Vector3(0,1.65,0)

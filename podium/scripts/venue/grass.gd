@@ -121,6 +121,7 @@ static func shells(mi: MeshInstance3D, base: ShaderMaterial, extra: Dictionary =
 		n = maxi(4, int(n * 0.6))
 		sm.set_shader_parameter("longe", 0.0)
 	sm.set_shader_parameter("camadas", float(n))
+	sm.set_shader_parameter("flat_patch", mi.mesh is PlaneMesh and (mi.mesh as PlaneMesh).orientation == PlaneMesh.FACE_Y)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mi.mesh
@@ -130,6 +131,7 @@ static func shells(mi: MeshInstance3D, base: ShaderMaterial, extra: Dictionary =
 	var s := MultiMeshInstance3D.new()
 	s.multimesh = mm
 	s.material_override = sm
+	s.extra_cull_margin = alt + absf(float(extra.get("base_dy", 0.0)))
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_child(s)
 	return sm

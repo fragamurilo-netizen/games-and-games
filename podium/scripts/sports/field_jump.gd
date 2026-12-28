@@ -58,6 +58,7 @@ var armed := false
 var toe := 0.0                     # onde o pé de impulso caiu em relação à borda da tábua
 var last_toe := 8.5                # da tentativa anterior (8.5 = ainda não saltou, 9 = passou direto)
 var fault := ""
+var _ventadas := {}               # marcas do jogador feitas com vento acima de 2,0
 var wind_v := 0.0                  # vento na corrida (m/s; positivo = a favor)
 var wind_now := 0.0
 var wind_ph := 0.0
@@ -398,6 +399,7 @@ func _ready_run() -> void:
 	a.ik = {}
 	a.play("parado", {"blend": 0.18})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 2.6)
+	rh.single_allowed = true
 	_reset_bar()
 	_ump_pose(0)
 	hype = 0.35
@@ -785,6 +787,9 @@ func _jump(dt: float) -> void:
 		info += " · vento %s" % _wind_txt(wind_v)
 		if wind_v > 2.0:
 			info += " (acima de 2,0: não vale recorde)"
+			_ventadas["%.2f" % d] = true
+		elif _ventadas.has("%.2f" % d):
+			_ventadas.erase("%.2f" % d)
 		note("queda %.2f %s %s" % [d, fault, info])
 		if fault != "":
 			_ump_pose(-1)
@@ -1606,11 +1611,11 @@ func _hud(h: Hud) -> void:
 				_board_hud(h, _pred_toe(), true)
 			var nx := _next_strike()
 			h.ring(clampf(1.0 - maxf(0.0, -1.3 - nx) / 8.0, 0.0, 1.0), nx > -1.3, "a", "SALTE" if not armed else "VAI!", Vector2(h.W * 0.5 + 330, h.H - 232))
-			h.hint("Alterne {left} {right} (adiantar encurta o passo, atrasar alonga)  ·  {a} no último passo e segure", h.H - 50, 22)
+			h.hint(rh.cue() + " (adiantar encurta o passo, atrasar alonga)  ·  {a} no último passo e segure", h.H - 50, 22)
 		else:
 			var tgt := -0.25 if kind == "altura" else -0.3
 			h.ring(1.0 - (-s + tgt) / 8.0, absf(s - tgt) < 0.45, "a", "SALTE" if kind == "altura" else "ENCAIXE")
-			h.hint({"altura": "Alterne {left} {right} · {a} no ponto e segure meio segundo", "vara": "Alterne {left} {right} · {a} encaixa a vara, {a} de novo no alto"}[kind], h.H - 50, 24)
+			h.hint({"altura": rh.cue() + " · {a} no ponto e segure meio segundo", "vara": rh.cue() + " · {a} encaixa a vara, {a} de novo no alto"}[kind], h.H - 50, 24)
 		h.bar(Rect2(h.W - 348, 250 if not hz else 400, 300, 14), v / (11.6 if kind != "altura" else 8.4), Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Velocidade %s km/h" % Sport.num(v * 3.6, 1))
 	elif st == "voa":
 		if hz:
@@ -1684,3 +1689,8 @@ func _bot(_dt: float) -> void:
 						Ctl.bot_btn["a"] = fly > fly_len - 0.065 + bot_e * 0.02
 				"altura": Ctl.bot_btn["a"] = hold < 0.19 + bot_e * 0.03
 				"vara": Ctl.bot_btn["a"] = fly / 1.45 > 0.7 + bot_e * 0.04 and not step2
+
+
+## A marca com vento acima de 2,0 m/s vale para a medalha, não para o recorde.
+func vale_recorde(i: int) -> bool:
+	return i != me or not _ventadas.has("%.2f" % best(me))

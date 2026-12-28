@@ -102,6 +102,9 @@ func _poe_na_fila(lado: int, i: int, p: Dictionary) -> void:
 	var kit := _kit(lado, i)
 	(p["spec"] as Dictionary)["modalidade"] = s.pitch
 	(p["spec"] as Dictionary)["goleiro"] = i == 0 and s.has_gk
+	if lado == 1:
+		# Mesma restrição de contraste dos titulares em Duel._visita.
+		p.spec["evita"] = Kits.cores(s.P())[0].to_html(false)
 	fila.append({"s": lado, "i": i, "p": p, "kit": kit, "job": Cast.start([Cast.spec_of(p, Kits.make(kit[0], p, kit[1])[0])])})
 
 
@@ -194,6 +197,9 @@ func _faz(q: Dictionary) -> void:
 	velho.emote("aplauso", 1.0)
 	m.release()
 	m.troca_corpo(novo, Vector3(-s.HW - 0.5, 0, fora.z * 0.4))
+	# A advertência é do jogador, não do lugar dele em campo.
+	m.data.erase("amarelo")
+	m.data.erase("infractions")
 	m.data["gas"] = float(q["p"].get("gas", 1.0))
 	m.a.grip = velho.grip
 	if bool(m.data["gk"]) and s.C["modo"] == "pe":

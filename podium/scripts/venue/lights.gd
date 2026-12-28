@@ -124,6 +124,9 @@ func _rig() -> void:
 		sun.shadow_blur = 2.4
 		return
 	var d: Dictionary = mk.get_meta("luz")
+	var site := Lugares.site_of(root)
+	var warm: Color = [Color(1.0,0.968,0.925), Color("#ffefdb"), Color("#f5fbff"), Color("#fff3ed"), Color("#ffe6cb")][site]
+	var cool: Color = [Color(0.866,0.932,1.0), Color("#e6edff"), Color("#cbeeff"), Color("#d9e3ff"), Color("#e0f7ff")][site]
 	var xf := mk.global_transform
 	var q := Stage.quality
 	var yc: float = d["yc"]
@@ -158,7 +161,7 @@ func _rig() -> void:
 		kl.light_energy = (1.55 if i == 0 else 0.50) if keys.size() == 2 else 1.75
 		kl.light_volumetric_fog_energy = 0.0
 		# A fileira de luz direta é mais quente que o recorte do lado oposto.
-		kl.light_color = Color(1.0,0.968,0.925) if i == 0 else Color(0.866,0.932,1.0)
+		kl.light_color = warm if i == 0 else cool
 		# cada direcional faz as vezes de uma fileira inteira: o reflexo dela no piso é largo e fraco, não um sol
 		kl.light_specular = 0.46 if i == 0 else 0.34
 		if q >= 2:
@@ -187,6 +190,10 @@ func _rig() -> void:
 		sm.set_shader_parameter("row_count", float(count))
 		sm.set_shader_parameter("rows_off", Vector2(first.x + last.x, first.z + last.z).length() / (2.0 * row_height))
 		sm.set_shader_parameter("lamps", 17.0)
+		if site != 0:
+			sm.set_shader_parameter("bank_a", warm)
+			sm.set_shader_parameter("bank_b", cool)
+			sm.set_shader_parameter("frieze", Lugares.SEATS[site][1])
 	for n: Node in get_parent().get_children():
 		if n is DirectionalLight3D and not (n in keys):
 			var fill := n as DirectionalLight3D
@@ -203,6 +210,8 @@ func _rig() -> void:
 	# A cor do piso entra na luz difusa. Reservar a imagem do teto para o reflexo.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55,0.60,0.68).lerp(_ground_tint,0.19)
+	if site != 0:
+		env.ambient_light_color = env.ambient_light_color.lerp(Lugares.SEATS[site][0], 0.075)
 	env.ambient_light_energy = 0.38
 	env.tonemap_exposure = 1.13
 	# o clarão do refletor no verniz não vira névoa por cima dos atletas
@@ -236,6 +245,8 @@ func _rig() -> void:
 			sp.spot_attenuation = 0.9
 			sp.light_energy = pow(dist, 0.9) * 0.066 * 8.0 / float(rows.size() * n)
 			sp.light_color = Color(1.0,0.976,0.948).lerp(Color(0.88,0.94,1),float(k)/(n-1))
+			if site != 0:
+				sp.light_color = warm.lerp(cool, float(k) / (n - 1))
 			sp.light_size = clampf(dist*0.021,0.15,0.61) if q >= 2 else 0.0
 			sp.light_specular = 0.55
 			sp.shadow_enabled = false

@@ -75,7 +75,10 @@ static func items(g: Node) -> Array:
 		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo", "atletas"],
 		["Medalhas e recordes", "Suas medalhas, suas marcas e as campanhas que você já terminou", "recordes", "recordes"],
 		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes", "opcoes"],
-		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre", "local"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair", "sair"]]
+		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre", "local"],
+		["Duelo online", "Jogue uma prova simultânea com um amigo em outro PC", "livre", "rede"],
+		["Almanaque", "Consulte perfis, marcas e históricos de todas as delegações", "Atletismo", "atlas"],
+		["Sair", "Fecha o jogo. O progresso já está salvo", "sair", "sair"]]
 
 
 static func _vida_txt() -> String:
@@ -177,12 +180,16 @@ static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Ar
 	var pw := h.W - x - M
 	var on_opt: bool = g.sel < L.size()
 	var sec: String = L[g.sel][4] if on_opt else "Mais"
-	h.icon(SECT.get(sec, "opcoes"), Vector2(x + 40, top + 50), 80, Hud.GOLD)
-	h.text(Vector2(x, top + 128), L[g.sel][0] if on_opt else bt[g.sel - L.size()], 32, Hud.WHITE, "destaque", -1, 0, pw)
+	# Com a fonte grande, o ícone fica ao lado do título e devolve altura às alternativas.
+	var compact := room < 515.0
+	var inset := 44.0 if compact else 0.0
+	var title_y := top + (24.0 if compact else 128.0)
+	h.icon(SECT.get(sec, "opcoes"), Vector2(x + 16, title_y) if compact else Vector2(x + 40, top + 50), 32 if compact else 80, Hud.GOLD)
+	h.text(Vector2(x + inset, title_y), L[g.sel][0] if on_opt else bt[g.sel - L.size()], 32, Hud.WHITE, "destaque", -1, 0, pw - inset)
 	var text: String = L[g.sel][5] if on_opt else BT_TXT.get(bt[g.sel - L.size()], "")
-	var used := h.para(Vector2(x, top + 156), text, 22, pw, Hud.DIM.lightened(0.2))
+	var used := h.para(Vector2(x, title_y + 28), text, 22, pw, Hud.DIM.lightened(0.2))
 	if on_opt:
-		_choices(h, L[g.sel], Rect2(x, top + 180 + used, pw, 0), bottom)
+		_choices(h, L[g.sel], Rect2(x, title_y + (40.0 if compact else 52.0) + used, pw, 0), bottom)
 	Ui.foot(h, "{l}{r} seção     {left}{right} muda     {back} volta")
 	var say: String = "%s, %s" % [L[g.sel][0], g.opt_text(L[g.sel])] if on_opt else str(bt[g.sel - L.size()])
 	if say != g._said:
@@ -196,13 +203,24 @@ static func _choices(h: Hud, o: Array, at: Rect2, bottom: float) -> void:
 		return
 	var names: Array = o[3] if o[2] == "l" else ["Não", "Sim"]
 	var now := int(Save.opt(o[1]))
-	var rh := minf(46.0, (bottom - at.position.y) / names.size())
+	var room := bottom - at.position.y
+	var columns := 1
+	if room < 36.0 * names.size():
+		columns = 2
+		for label: String in names:
+			if h.text_w(label, 18, "texto_forte") > (at.size.x - 8.0) * 0.5 - 42.0:
+				columns = 1
+				break
+	var rows := ceili(float(names.size()) / columns)
+	var rh := minf(46.0, room / rows)
+	var width := minf(430.0, (at.size.x + 8.0) / columns - 8.0)
+	var inset := 30.0 if columns > 1 else 44.0
 	for i in names.size():
-		var r := Rect2(at.position.x, at.position.y + rh * i, minf(at.size.x, 430.0), rh - 5.0)
+		var r := Rect2(at.position.x + (width + 8.0) * (i % columns), at.position.y + rh * floorf(float(i) / columns), width, rh - 5.0)
 		var on := i == now
 		h.slab(r, Color(Brand.INK2, 0.90 if on else 0.55), 8)
-		h.draw_circle(Vector2(r.position.x + 22, r.get_center().y), 7.0, Hud.GOLD if on else Color(Hud.WHITE, 0.25), true, -1, true)
-		h.text(Vector2(r.position.x + 44, r.get_center().y), names[i], minf(22.0, rh * 0.55), Hud.WHITE if on else Hud.DIM.lightened(0.2), "texto_forte", -1, 0, r.size.x - 56)
+		h.draw_circle(Vector2(r.position.x + inset * 0.5, r.get_center().y), 7.0, Hud.GOLD if on else Color(Hud.WHITE, 0.25), true, -1, true)
+		h.text(Vector2(r.position.x + inset, r.get_center().y), names[i], minf(22.0, rh * 0.62), Hud.WHITE if on else Hud.DIM.lightened(0.2), "texto_forte", -1, 0, width - inset - 12)
 		h.clickables.append([r, "val%d" % i])
 
 

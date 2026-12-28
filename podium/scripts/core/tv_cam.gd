@@ -44,6 +44,8 @@ var _has_anchor := false
 var _shot_t := 0.0
 var _last_at := Vector3.ZERO
 var _vel := Vector3.ZERO
+var _race_offset := Vector3.ZERO
+var _race_span := 1.0
 var _snap := false
 var _dt := -1.0
 
@@ -277,6 +279,13 @@ func broadcast(s: Node, dt: float) -> void:
 		span = maxf(span, 9.8 if half else 10.3)
 	span *= perto_k
 	mount.y = maxf(3.2, mount.y * alto_k)
+	if basket:
+		# A linha de visão até a reposição (65 cm fora da lateral)
+		# precisa passar por cima do placar e da primeira fila. A borda
+		# interna do placar fica em HW+2,2 no 3×3 e HW+2,8 no 5×5.
+		# Ao baixar a plataforma, aproximá-la antes de calcular a lente.
+		var setback := 0.54 if half else 0.60
+		mount.x = minf(mount.x, width + 0.65 + mount.y * setback)
 	if discontinuity:
 		_focal_span = span
 		_snap = true
@@ -284,6 +293,49 @@ func broadcast(s: Node, dt: float) -> void:
 	var lens := 2.0 * atan(_focal_span * 0.5 * maxf(1.0, 1.60 / maxf(aspect, 1.0)) / mount.distance_to(target))
 	_wide = [mount, target, rad_to_deg(lens)]
 	k = 6.8 if basket else 5.2
+
+
+## Últimos metros de pista e piscina. Uma raia livre permite fechar
+## a lente. Numa disputa apertada o operador inclui as raias vizinhas
+## e conserva o atleta do jogador no centro útil. Sem cortar a ação.
+func finish_line(s: Node, dt: float, pool: bool) -> void:
+	var active := mode == 0 and live and not locked and not fechado and not Hud.calm and not steady
+	if not active or s.phase != "play" or s.state != ("prova" if pool else "corrida") or (not pool and s.pf_t > 0.0):
+		_race_offset = Vector3.ZERO
+		_race_span = 1.0
+		return
+	var rows: Array = s.run
+	var me := int(s.me)
+	if me < 0 or me >= rows.size():
+		return
+	var runner: Dictionary = rows[me]
+	var distance := float(runner.s)
+	var left := (float(s.total) if pool else float(s.dist)) - distance
+	var range_m := 11.0 if pool else 23.0
+	var closing := 1.0 - smoothstep(1.0, range_m, left)
+	var shift := Vector3.ZERO
+	var span := 1.0
+	if closing > 0.0 and float(runner.done) < 0.0:
+		var center := float(runner.lane)
+		var total := 0.0
+		var axis := Vector3.BACK if pool else (s._pos(me, distance) as Transform3D).basis.x
+		for i in rows.size():
+			if i == me:
+				continue
+			var row: Dictionary = rows[i]
+			var lanes := absf(center - float(row.lane))
+			var gap := absf(distance - float(row.s))
+			var proximity := (1.0 - smoothstep(1.0, 3.0, lanes)) * (1.0 - smoothstep(0.15, 1.25 if pool else 2.8, gap))
+			if proximity <= 0.0 or bool(row.get("dq", false)) or str(row.get("dsq", "")) != "":
+				continue
+			var lateral := float(s._lane_z(i) - s._lane_z(me)) if pool else (center - float(row.lane)) * Venues.LANE
+			shift += axis * lateral * proximity
+			total += proximity
+		shift *= closing * 0.32 / maxf(1.0, total)
+		span += closing * lerpf(-0.13, 0.10, smoothstep(0.0, 1.35, total))
+	var response := 1.0 - exp(-dt * 5.5)
+	_race_offset = _race_offset.lerp(shift, response)
+	_race_span = lerpf(_race_span, span, response)
 
 
 ## A vista "TV": de mais longe, com lente longa; com tripé, de um ponto fixo.
@@ -296,11 +348,13 @@ func _tv(dt: float) -> Array:
 	var z := rad_to_deg(2.0 * atan(tan(deg_to_rad(zoom) * 0.5) / kt))
 	if not tripod or not live:
 		_has_anchor = false
-		return [p, at, z]
+		return [p, at + _race_offset, z * _race_span]
 	var jump := at.distance_to(_last_at)
 	if dt > 0.0:
 		if jump < 2.5:
-			_vel = _vel.lerp((at - _last_at) / dt, 0.08)
+			_vel = _vel.lerp((at - _last_at) / dt, 1.0 - exp(-5.0 * dt))
+		else:
+			_vel = Vector3.ZERO
 		_last_at = at
 	_shot_t += dt
 	var need := not _has_anchor or jump > 6.0
@@ -326,7 +380,7 @@ func _tv(dt: float) -> Array:
 	var dn := (_anchor - at).length()
 	var zz := clampf(rad_to_deg(2.0 * atan(tan(deg_to_rad(zoom) * 0.5) * d.length() / maxf(dn, 0.1))), 4.0, 70.0)
 	# o operador deixa espaço na frente de quem corre
-	return [_anchor, at + _vel * 0.12, zz]
+	return [_anchor, at + _vel * 0.12 + _race_offset, zz * _race_span]
 
 
 ## Enquadramento pedido pela prova, visto do jeito que o jogador escolheu.

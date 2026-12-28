@@ -201,7 +201,7 @@ func _setup() -> void:
 	fmt_win = int(ev["p"].get("win", FMT[kind]["win"][dur]))
 	regulation = int(Save.opt("dur")) == 3
 	if regulation:
-		fmt_n = {"tenis":6,"mesa":11,"badminton":21,"squash":11}[kind]
+		fmt_n = {"tenis":6,"mesa":11,"badminton":int(Regulamento.r("badminton", "pontos", 15)),"squash":11}[kind]
 		fmt_win = {"tenis":2,"mesa":4,"badminton":2,"squash":3}[kind]
 	_split()
 	var title := "%s · %s" % [str(ev["esporte"]).to_upper(), str(ev["prova"]).to_upper()]
@@ -291,19 +291,19 @@ func _escolhe_piso() -> void:
 func _court_tenis(title: String) -> void:
 	_escolhe_piso()
 	# o sol vem de trás da câmera, pela direita: a sombra da arquibancada não chega à quadra e ninguém joga contra a luz
-	Stage.sky(self, "tarde" if ev["sexo"] == "f" else "dia", 62.0)
-	venue = QuadraCentral.monta(self, title, ev["sexo"] == "f", piso)
+	var ceu := Lugares.ceu(ev, "tarde" if ev["sexo"] == "f" else "dia")
+	Stage.sky(self, ceu, 62.0)
+	venue = QuadraCentral.monta(self, title, ceu == "tarde", piso, ev)
 	if piso != "dura":
 		poeira = Fx.burst(self, "saibro" if piso == "saibro" else "grama", 22)
 	Stage.net(self, Vector3(-6.4, 0, 0), Vector3(6.4, 0, 0), 1.07, 0.05, 0.06, Color(0.95, 0.95, 0.95), 0.156)
 
 
 func _court_mesa(title: String) -> void:
-	Stage.arena(self, 9, 10, 15, {"seat": Color("#c8342c"), "seat2": Color("#2a2f55")})
-	Stage.sky(self, "interno", 60)
-	Stage.ground(self, "lona", Vector2(20, 22), Vector3.ZERO, {"col": Color("#39415e"), "col2": Color("#353d58")})
+	Lugares.monta(self, 9, 10, 15, {"seat": Color("#c8342c"), "seat2": Color("#2a2f55")}, 60)
+	Stage.ground(self, "lona", Vector2(20, 22), Vector3.ZERO, Lugares.tons(ev, "f", Color("#39415e"), Color("#353d58")))
 	var b := Build.new()
-	b.color(Color("#175282"),0.63).mat("vinil")
+	b.color(Lugares.cor(ev, "d", Color("#175282")),0.63).mat("vinil")
 	b.box(Vector3(0,0.745,0),Vector3(1.525,0.03,2.74),Basis.IDENTITY,0.003)
 	# Saia de alumínio, perfil do tampo, manípulos de aperto e a cinta dos postes.
 	for d: float in [-1.0,1.0]:
@@ -348,10 +348,9 @@ func _court_mesa(title: String) -> void:
 
 
 func _court_badminton(title: String) -> void:
-	Stage.arena(self, 9, 12, 16, {"seat": Color("#17c3b2"), "seat2": Color("#7a4bd8")})
-	Stage.sky(self, "interno", 60)
+	Lugares.monta(self, 9, 12, 16, {"seat": Color("#17c3b2"), "seat2": Color("#7a4bd8")}, 60)
 	Stage.ground(self, "madeira", Vector2(20, 26), Vector3.ZERO)
-	Stage.ground(self, "lona", Vector2(8.2, 15.8), Vector3(0, 0.006, 0), {"col": Color("#1f8a5a"), "col2": Color("#1d8256")})
+	Stage.ground(self, "lona", Vector2(8.2, 15.8), Vector3(0, 0.006, 0), Lugares.tons(ev, "d", Color("#1f8a5a"), Color("#1d8256")))
 	Stage.lines(self, [["r", -3.05, -6.7, 3.05, 6.7], ["l", -2.59, -6.7, -2.59, 6.7], ["l", 2.59, -6.7, 2.59, 6.7], ["l", -3.05, -1.98, 3.05, -1.98], ["l", -3.05, 1.98, 3.05, 1.98], ["l", -3.05, -5.94, 3.05, -5.94], ["l", -3.05, 5.94, 3.05, 5.94], ["l", 0, -6.7, 0, -1.98], ["l", 0, 1.98, 0, 6.7]], 0.04, Color.WHITE, 0.012)
 	var n := Node3D.new()
 	n.position.y = 0.79
@@ -368,10 +367,9 @@ func _court_badminton(title: String) -> void:
 
 
 func _court_squash(title: String) -> void:
-	Stage.sky(self, "interno", 60)
-	Stage.arena(self, 9, 14, 15, {"seat": Color("#2457c8"), "seat2": Color("#ffb52e")})
-	Stage.ground(self, "concreto", Vector2(20, 30), Vector3.ZERO, {"col": Color("#20284a"), "col2": Color("#1c2444")})
-	Stage.ground(self, "madeira", Vector2(6.4, 9.75), Vector3(0, 0.006, -4.875), {"col": Color("#d9b98a"), "col2": Color("#d2b182")})
+	Lugares.monta(self, 9, 14, 15, {"seat": Color("#2457c8"), "seat2": Color("#ffb52e")}, 60)
+	Stage.ground(self, "concreto", Vector2(20, 30), Vector3.ZERO, Lugares.tons(ev, "f", Color("#20284a"), Color("#1c2444")))
+	Stage.ground(self, "madeira", Vector2(6.4, 9.75), Vector3(0, 0.006, -4.875), Lugares.tons(ev, "d", Color("#d9b98a"), Color("#d2b182")))
 	Stage.lines(self, [["l", -3.2, -4.26, 3.2, -4.26], ["l", 0, -4.26, 0, 0], ["l", -3.2, -2.66, -1.6, -2.66], ["l", 1.6, -2.66, 3.2, -2.66], ["l", -1.6, -4.26, -1.6, -2.66], ["l", 1.6, -4.26, 1.6, -2.66]], 0.05, PropsRaquetes.RED, 0.012)
 	venue = PropsRaquetes.squash(self, title)
 	faces = Props.arena_kit(self, 9, 14, {"rows": 15, "tower": false})
@@ -400,6 +398,9 @@ func _reset() -> void:
 
 func _match() -> void:
 	reader = Reader.new(foe_p(), lv(), rng.seed)
+	if regulation and kind == "tenis":
+		# até o Rio 2016 a final masculina era em melhor de cinco sets
+		fmt_win = 3 if stage == "f" and str(P()["sexo"]) == "m" and bool(Regulamento.r("tenis", "final5", false)) else 2
 	server = rng.randi() % 2
 	game_first = server
 	pts2 = [0, 0]
@@ -1024,7 +1025,7 @@ func _tick(dt: float) -> void:
 		if Ctl.hit(k):
 			press_t = t
 			press_k = k
-			press_d = Ctl.dir
+			press_d = Ctl.intent_direction()
 			solta_t = -9.0
 		elif kind == "tenis" and k == press_k and press_t > 0.0 and solta_t < press_t and not Ctl.held(k):
 			solta_t = t
@@ -1034,7 +1035,7 @@ func _tick(dt: float) -> void:
 	if Ctl.hit("r") and kind == "squash":
 		press_t = t
 		press_k = "r"
-		press_d = Ctl.dir
+		press_d = Ctl.intent_direction()
 	# posição de espera: um toque para cima avança, um para baixo recua (enquanto a bola vai ou antes do saque do rival)
 	if kind != "squash" and ((st == "rali" and hitter == 0) or (st == "saque" and server == 1)):
 		var lim := 0 if st == "saque" and kind != "mesa" else 1
@@ -2050,7 +2051,7 @@ func _after_point() -> void:
 	else:
 		game_over = maxi(a,b) >= fmt_n and absi(a-b) >= 2
 		if regulation:
-			game_over = game_over or (kind == "badminton" and maxi(a,b) >= 30)
+			game_over = game_over or (kind == "badminton" and maxi(a,b) >= int(Regulamento.r("badminton", "teto", 21)))
 		else:
 			game_over = game_over or maxi(a,b) >= fmt_n + (1 if kind == "squash" else 2)
 		if kind == "mesa":

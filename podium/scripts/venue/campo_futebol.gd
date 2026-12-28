@@ -12,6 +12,7 @@ const REDE := Vector2(0.80, 0.90)
 const VERDES := [
 	["#28552b", "#426e34"], ["#255130", "#3c703a"], ["#305829", "#4a7031"],
 ]
+const MIX := [[], ["#30602d", "#548039"], ["#265b33", "#418041"], ["#246036", "#45753a"], ["#2d5932", "#507345"]]
 
 
 ## Cada torneio tem o seu horário: tarde clara, noite sob os refletores ou fim de tarde.
@@ -21,9 +22,17 @@ static func hora(semente: int) -> String:
 
 static func gramado(mi: MeshInstance3D, semente: int) -> void:
 	var c: Array = VERDES[posmod(semente, VERDES.size())]
+	var site := Lugares.site_of(mi, true)
+	var dark := Color(c[0])
+	var light := Color(c[1])
+	if site > 0:
+		dark = dark.lerp(Color(MIX[site][0]), 0.80)
+		light = light.lerp(Color(MIX[site][1]), 0.80)
+	var half := (mi.mesh as PlaneMesh).size * 0.5 - Vector2(8, 8)
 	for m: ShaderMaterial in _tintas(mi):
-		m.set_shader_parameter("col", Color(c[0]))
-		m.set_shader_parameter("col2", Color(c[1]))
+		m.set_shader_parameter("col", dark)
+		m.set_shader_parameter("col2", light)
+		m.set_shader_parameter("match_area", half)
 
 
 static func _tintas(mi: MeshInstance3D) -> Array:

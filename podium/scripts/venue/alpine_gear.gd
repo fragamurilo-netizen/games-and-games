@@ -25,6 +25,7 @@ func build(w: Node3D, a: Athlete, snowboard: bool) -> void:
 	k = a.hip_h / 0.95
 	var tint: Color = a.kit.get("top_col", Color.WHITE)
 	var accent: Color = a.kit.get("trim_col", BRIGHT)
+	var slalom := not board and str(a.info.get("prova_id", "")) in ["ski_m", "ski_f"]
 	Gear.helmet(a, "skate", tint)
 	_visor(a,accent)
 	for i in (1 if board else 2):
@@ -54,6 +55,8 @@ func build(w: Node3D, a: Athlete, snowboard: bool) -> void:
 			pole.color(RUBBER).cyl(Vector3.DOWN*1.12,Vector3.DOWN*1.153,0.004,8)
 			pole.ring(Vector3.DOWN*1.08,0.029,0.005,Vector3.UP,12,5)
 			pole.cyl(Vector3.DOWN*1.08,Vector3.DOWN*1.083,0.029,12)
+			if slalom:
+				_slalom_guard(pole, i, accent)
 			var stick := pole.node()
 			a.add_child(stick)
 			sticks.append(stick)
@@ -61,6 +64,40 @@ func build(w: Node3D, a: Athlete, snowboard: bool) -> void:
 	spray.lifetime = 0.36
 	(spray.process_material as ParticleProcessMaterial).spread = 31.0
 	_tracks(w)
+
+
+## No slalom a mão e a canela desviam a baliza. A concha fecha por
+## fora da luva e fica alinhada ao cabo durante a plantada do bastão.
+func _slalom_guard(pole: Build, side: int, accent: Color) -> void:
+	var edge := 1.0 if side == 0 else -1.0
+	var shield := Color("#d1ee36") if accent.get_luminance() < 0.36 else accent
+	pole.color(shield, 0.28)
+	Protecao._bloco(pole, [
+		[Vector3(0, 0.079, 0), 0.022, 0.021],
+		[Vector3(edge*0.012, 0.065, 0.043), 0.047, 0.032],
+		[Vector3(edge*0.024, 0.036, 0.074), 0.057, 0.017],
+		[Vector3(edge*0.024, -0.042, 0.082), 0.055, 0.015],
+		[Vector3(edge*0.018, -0.080, 0.067), 0.046, 0.015],
+		[Vector3(0, -0.118, 0.016), 0.022, 0.032],
+		[Vector3(0, -0.134, 0), 0.015, 0.017]], 0.75, 12)
+	pole.color(RUBBER).ring(Vector3.DOWN*0.132, 0.015, 0.004, Vector3.UP, 12, 5)
+	# A placa acompanha o segmento real entre o joelho e a bota.
+	var shin := Athlete.Bn.CANELA_E if side == 0 else Athlete.Bn.CANELA_D
+	var ankle := (body.gp[shin+1] as Vector3) - (body.gp[shin] as Vector3)
+	var plate := Build.new()
+	var base := Vector3(0, 0.016, 0.061) * k
+	var tip := ankle * 0.81 + Vector3(0, 0, 0.094) * k
+	plate.color(shield, 0.30)
+	Protecao._almofada(plate, base, tip, 0.069*k, 0.051*k, 0.018*k, 0.011*k, 0.72)
+	plate.color(RUBBER, 0.48)
+	for t: float in [0.16, 0.55]:
+		plate.ring(ankle*t, 0.071*k, 0.006*k, ankle.normalized(), 16, 5)
+	# Nervuras em relevo sobre a face que encontra a baliza.
+	for s: float in [-1.0, 1.0]:
+		plate.tube([base.lerp(tip, 0.08) + Vector3(s*0.036, 0, 0.014)*k,
+			base.lerp(tip, 0.38) + Vector3(s*0.025, 0, 0.014)*k,
+			base.lerp(tip, 0.89) + Vector3(s*0.022, 0, 0.010)*k], 0.0035*k, 6)
+	body.attach(shin, plate.node())
 
 
 func _visor(a: Athlete, tint: Color) -> void:

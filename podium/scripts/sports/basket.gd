@@ -125,7 +125,7 @@ func arc(p: Vector3, s: int) -> float:
 func _venue() -> void:
 	hud.pop_y = 0.20
 	if half:
-		Stage.sky(self, "dia", 35.0)
+		Stage.sky(self, Lugares.ceu(ev, "dia"), 35.0)
 		QuadraBasquete.rua(self, HW, HL)
 		var x := HW + 3.4
 		Stage.stand(self, Vector3(x + 1, 0, -HL - 3.6), Vector3(-x - 1, 0, -HL - 3.6), 14, {"seed": 4})
@@ -137,11 +137,11 @@ func _venue() -> void:
 		Entorno.cidade(self, Rect2(-34, -44, 68, 74), {"sd": 11, "y": -0.06})
 		preload("res://scripts/venue/perimeter.gd").back(self,x,9.0,9)
 	else:
-		Stage.sky(self, "interno", 40.0)
-		Stage.arena(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
+		var ar_livre := Lugares.monta(self, HW + 4.0, HL + 4.0, 16, {"seat": Color("#7a3fd0"), "seat2": Color("#ff5a4e")})
 		QuadraBasquete.arena(self, HW, HL)
 		mascotes_em(Vector3(HW + 2.6, 0, -HL - 1.8), Vector3(0, 0, -4))
-		_luz_da_quadra.call_deferred()
+		if not ar_livre:
+			_luz_da_quadra.call_deferred()
 		preload("res://scripts/venue/perimeter.gd").court(self, HW+4.0, HL+4.0)
 	var it: Array = [["r", -HW, -HL, HW, 0.0 if half else HL]]
 	for s: float in ([-1.0] if half else [-1.0, 1.0]):
@@ -318,7 +318,7 @@ func gain(m: Mover) -> void:
 		_stat("rebotes", s)
 		_stat("ofensivos", s)
 		# rebote de ataque: o relógio de posse volta a 14 (no 3x3, a 12)
-		poss[s] = 0.0 if half else possession_limit()*10.0/24.0
+		poss[s] = 0.0 if half else possession_limit() * (1.0 - float(Regulamento.r("basquete", "reb", 14.0)) / 24.0)
 	if other:
 		play = [{}, {}]
 		called = [false, false]
@@ -332,6 +332,7 @@ func gain(m: Mover) -> void:
 	m.data["mao"] = 0.0 if left else 1.0
 	m.data["lado"] = -1.0 if left else 1.0
 	m.data["qu"] = 0.0
+	m.data.erase("mao_t")
 	m.data.erase("court_flight")
 	m.data.erase("quica")
 	m.data.erase("gather")
@@ -426,7 +427,7 @@ func _bounce(m: Mover, f: Vector3, r: Vector3, sp: float, dt: float) -> Vector3:
 	if m.data.has("cut") and (m.data.cut.get("especial",false) or m.data.cut.get("ritmo",false)):
 		return super._bounce(m,f,r,sp,dt)
 	var speed := smoothstep(0.55,6.8,sp)
-	var period := lerpf(0.60,0.46,speed)
+	var period := lerpf(0.60,0.46,speed) * BallStyle.cadence(m)
 	var prev := float(m.data.get("qu",0.0))
 	var u := fposmod(prev + dt / period, 1.0)
 	var side := float(m.data.get("lado",1.0))
@@ -508,6 +509,8 @@ func _place_ball(dt: float) -> void:
 	if motion.is_empty() and not m.data.get("quica", false) and st == "jogo" and (m.v.length() > 1.1 or own_t > 0.85 or m.data.has("cut")):
 		m.data["quica"] = true
 	var dribbling: bool = motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (m.data.get("quica", false) or m.data.has("cut"))
+	if dribbling:
+		m.a.bola_mao = _mao_do_drible(m)
 	if not dribbling:
 		m.data.erase("court_flight")
 	if draw_anim:
@@ -534,45 +537,6 @@ func _place_ball(dt: float) -> void:
 	bp = next
 
 
-## A mão dita a saída. Fora do alcance dela, a bola conserva o impulso
-## mesmo que o atleta gire. Resolve o choque no instante em que a esfera
-## toca a madeira e devolve o controle gradualmente na subida.
-func _floor_dribble(m: Mover, origin: Vector3, target: Vector3, dt: float) -> Vector3:
-	if dt <= 0.0:
-		return origin
-	var r := float(C.R)
-	var flight: Dictionary = m.data.get("court_flight", {})
-	if flight.is_empty():
-		var impulse := (target - origin) / dt
-		if impulse.y > -1.3 or target.y > r + 0.41 or origin.y < r + 0.025:
-			return target
-		var v := impulse.slide(Vector3.UP).limit_length(10.0)
-		v.y = maxf(-7.5, impulse.y)
-		flight = {"p": origin, "v": v, "age": 0.0, "hit": false}
-		m.data.court_flight = flight
-	var pos: Vector3 = flight.p
-	var vel: Vector3 = flight.v
-	var stride := dt
-	flight.age += dt
-	if not flight.hit and pos.y + vel.y * dt - 4.9 * dt * dt <= r:
-		var impact := sqrt(vel.y * vel.y + 19.6 * maxf(0.0, pos.y - r))
-		var fall := clampf((vel.y + impact) / 9.8, 0.0, dt)
-		pos += vel * fall
-		pos.y = r
-		vel *= 0.94
-		vel.y = 0.79 * impact
-		stride -= fall
-		flight.hit = true
-	pos += vel * stride + Vector3.DOWN * 4.9 * stride * stride
-	vel.y -= 9.8 * stride
-	flight.p = pos
-	flight.v = vel
-	var pickup := maxf(smoothstep(0.18, 0.28, flight.age), smoothstep(0.13, 0.44, pos.y - r) if flight.hit else 0.0)
-	if pickup >= 1.0:
-		m.data.erase("court_flight")
-	return pos.lerp(target, pickup)
-
-
 ## Mesma velocidade de domínio com ou sem o esqueleto desenhado.
 ## A troca entre recepção, quique e passe pode trazer o centro da
 ## gravação seguinte longe da mão do quadro anterior.
@@ -593,8 +557,8 @@ func _corpos(dt: float) -> void:
 		if o == own:
 			if bool(o.data.get("quica", false)) or o.data.has("cut"):
 				quer = Steps.de("quique")
-				o.a.bola_mao = _mao_do_drible(o)
-				o.a.baixo = clampf(_pressure(o) * 1.3, 0.0, 1.0)
+				var agility := clampf(action_skill(o, "drible"), 0.0, 1.0)
+				o.a.baixo = clampf(_pressure(o) * (0.86 + 0.54 * agility) + 0.14 * agility, 0.0, 1.0)
 		else:
 			o.posa = ""
 			# Entre lances livres e nas reposições o cobrador já libera
@@ -649,13 +613,16 @@ func _mao_do_drible(m: Mover) -> float:
 	var quer := 1.0 if float(m.data.get("mao", 1.0)) > 0.5 else -1.0
 	if m.data.has("cut") or t < float(m.data.get("mao_t", 0.0)):
 		return quer
-	m.data["mao_t"] = t + 0.45
+	var skill_hand := clampf(action_skill(m, "drible"), 0.0, 1.0)
+	m.data["mao_t"] = t + lerpf(0.58, 0.30, skill_hand) * BallStyle.cadence(m)
 	var o := _nearest(1 - int(m.data["s"]), m.p)
 	if o != null and o.dist(m.p) < 2.4:
-		var l := Basis(Vector3.UP, -m.yaw) * (o.p - m.p)
+		var l := Basis(Vector3.UP, -m.yaw) * (o.p - m.p + (o.v - m.v) * (0.12 * skill_hand))
 		if absf(l.x) > 0.35:
 			quer = 1.0 if l.x > 0.0 else -1.0
-			m.data["mao"] = 1.0 if quer > 0.0 else 0.0
+	elif o == null or o.dist(m.p) > 3.2:
+		quer = -1.0 if _canhoto(m) else 1.0
+	m.data["mao"] = 1.0 if quer > 0.0 else 0.0
 	return quer
 
 
@@ -1581,13 +1548,15 @@ func _sobe(m: Mover, dunk: bool, uma: bool, em := -1.0, desvio := Vector3.ZERO) 
 	return tt
 
 
-func aim_at(from: Vector3, g: Vector3, p: float, bias: float) -> Vector3:
+func aim_at(from: Vector3, g: Vector3, p: float, bias: float, flight_ratio := 1.0) -> Vector3:
 	var dir := (g - from) * Vector3(1, 0, 1)
 	dir = dir.normalized() if dir.length() > 0.05 else Vector3(0, 0, signf(g.z))
 	# Perto e de frente, a tabela resgata mais bolas com o giro para trás.
 	# Calibração do desvio em 34.800 tentativas com o mesmo voo e contatos.
 	var bank := (1.0 - smoothstep(3.5, 5.5, (g + Vector3.UP * from.y).distance_to(from))) * smoothstep(0.65, 0.98, absf(dir.z))
-	var sg := _sigma(p) * lerpf(0.925, 1.11, bank)
+	# A curva de precisão foi medida para o tempo de voo normal.
+	# O mesmo erro horizontal na soltura cresce com o tempo no ar.
+	var sg := _sigma(p) * lerpf(0.925, 1.11, bank) * flight_ratio
 	return g + Vector3.UP * RIM + dir * (rng.randfn(0, sg) + bias) + dir.cross(Vector3.UP) * rng.randfn(0, sg * 0.55)
 
 
@@ -1601,11 +1570,11 @@ func _dunk_target(g: Vector3, p: float) -> Vector3:
 	return center + Vector3(rng.randfn(0, sigma), 0, rng.randfn(0, sigma))
 
 
-func _launch(m: Mover, p: float, T: float, dunk := false, bias := 0.0) -> void:
+func _launch(m: Mover, p: float, T: float, dunk := false, bias := 0.0, flight_ratio := 1.0) -> void:
 	var s: int = m.data["s"]
 	var n := _worth(m)
 	var g := goal_of(s)
-	var to := _dunk_target(g, p) if dunk else aim_at(bp, g, p, bias)
+	var to := _dunk_target(g, p) if dunk else aim_at(bp, g, p, bias, flight_ratio)
 	bv = _launch_v(bp, to, T)
 	if dunk:
 		bspin *= 0.24
@@ -1703,6 +1672,10 @@ func _ai_shape(dt: float) -> void:
 	if half:
 		for m: Mover in all:
 			m.goal.z = minf(m.goal.z, -0.4)
+	if own != null and st == "jogo":
+		for m: Mover in all:
+			if m != own and not (m == ctl and int(m.data["s"]) == 0) and not m.busy() and float(m.data["scr"]) <= 0.0 and float(m.data.get("vem", -1.0)) <= t:
+				m.goal = _contorna(m, m.goal, dt)
 
 
 ## Arremesso no ar: a defesa bloqueia o caminho do rebote e os altos de quem ataca entram no garrafão.
@@ -2038,11 +2011,17 @@ func _cams() -> void:
 		var b := -signf(g.z)
 		cam.to(Vector3(2.6, 2.5, g.z + b * 8.4), g + Vector3(0, 2.2, 0), 42, 3.0)
 		return
+	if st == "cesta":
+		# Olhar o aro da frente, sempre do lado da câmera principal.
+		# A tele da TV multiplica o recuo por 1,5. Mesmo após esse
+		# ajuste a lente fica sobre a quadra, acima das cabeças.
+		var hoop := goal_of(int(shot["s"]))
+		var inward := Vector3(0.0, 0.0, -signf(hoop.z))
+		var target := hoop + Vector3.UP * 1.92 + inward * 0.42
+		var lens := target + Vector3(HW * 0.57, 1.70, 0.0) + inward * 3.36
+		cam.to(lens, target, 46.0, 5.0)
+		return
 	if not half:
-		if st == "cesta":
-			var g := goal_of(int(shot["s"]))
-			cam.to(Vector3(g.x + 4.4, 2.6, g.z + 6.4), g + Vector3(0, 2.3, 0), 40, 3.0)
-			return
 		super._cams()
 		return
 	var f := own.p if own != null else bp

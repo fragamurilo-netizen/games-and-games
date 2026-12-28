@@ -587,6 +587,7 @@ func _new_rhythm(lap: int) -> void:
 	var st: String = strokes[mini(lap, laps - 1)]
 	var pat: Array = PAT[st]
 	rh = NadoTrilha.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": pat[i % pat.size()]}, _judge, FREQ[st])
+	rh.single_allowed = st in ["livre", "costas"]
 	rh.used = pat
 	rh.window = 0.2 * Sport.ease_k()
 	rh.perfect = 0.065 * Sport.ease_k()
@@ -1283,7 +1284,7 @@ func _hud(h: Hud) -> void:
 			if two:
 				h.ring(1.0 - (left - idl) / 6.0, absf(left - idl) < 0.3, "r", "", c + Vector2(46, 0))
 		var wall := "{l}+{r} juntos na parede" if _two_hands(lap) else "{a} na parede"
-		h.hint({"livre": "{left} {right} no ritmo  ·  {up} respira", "costas": "{left} {right} no ritmo", "peito": "{down} puxa, {up} desliza", "borboleta": "{down} ondula, {up} braçada"}[st] + "  ·  {x} força, {b} poupa  ·  " + wall, h.H - 50, 23)
+		h.hint({"livre": rh.cue() + " no ritmo  ·  {up} respira", "costas": rh.cue() + " no ritmo", "peito": "{down} puxa, {up} desliza", "borboleta": "{down} ondula, {up} braçada"}[st] + "  ·  {x} força, {b} poupa  ·  " + wall, h.H - 50, 23)
 
 
 # ------------------------------------------------------------------ robô de teste

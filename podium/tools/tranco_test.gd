@@ -56,6 +56,9 @@ func _ready() -> void:
 
 func _run(id: String, a: Dictionary) -> void:
 	seed(int(a.get("sd", 1)))
+	# O acervo de passos tem um gerador próprio. Reinicie os dois
+	# por prova, inclusive quando o mesmo ID aparece duas vezes.
+	Athlete.rv.seed = int(a.get("sd", 1))
 	var ev := Roster.event(id)
 	Sport.draw_anim = true
 	Cast.stub = true

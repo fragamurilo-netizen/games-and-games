@@ -355,6 +355,13 @@ static func style(parent: Node, o: Dictionary, rows: int) -> Array:
 			st = (STYLES[id] as Array).duplicate()
 		elif STYLES.has(str(ev.get("script", ""))):
 			st = (STYLES[str(ev["script"])] as Array).duplicate()
+	var site := Lugares.site_of(parent)
+	if site != 0:
+		# Uma piscina continua com suas duas paredes de vidro livres.
+		# A opção de porte preserva o número de anéis e a planta.
+		if str(st[1]) != "aquatico":
+			st[1] = "oval" if site in [Lugares.PASADENA, Lugares.TOKYO] else "ret"
+		st[2] = ["", "espacial", "arco", "forro", "arco"][site]
 	if o.has("porte"):
 		st[0] = int(o["porte"])
 	if o.has("planta"):
@@ -386,6 +393,14 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 	var B := hd + g
 	var seat: Color = o.get("seat", Stage.VIOLET)
 	var seat2: Color = o.get("seat2", Color("#3b2a8a"))
+	var site := Lugares.site_of(parent)
+	var wall_color := Stage.NAVY
+	if site != 0:
+		wall_color = Lugares.SEATS[site][2]
+		var sport := Grass._scene(parent) as Sport
+		if sport != null and Lugares.quadra(Lugares.familia(sport.ev)) == 0:
+			seat = Lugares.SEATS[site][0]
+			seat2 = Lugares.SEATS[site][1]
 	var depth := 0.82
 	var rise := 0.42
 	var d1 := rows * depth
@@ -411,8 +426,8 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 	if tun in nost or rows < 9:
 		tun = -1
 	# ---- anel de baixo, cantos fechados e túnel
-	var so := {"base": 1.3, "seat": seat, "seat2": seat2, "wall": Stage.NAVY, "depth": depth, "rise": rise}
-	var up := {"base": 0.9, "seat": seat2, "seat2": seat, "wall": Stage.NAVY, "depth": 0.8, "rise": 0.52, "piso": y2 - 1.1, "piso_fundo": y2 - 1.1, "faixas": false}
+	var so := {"base": 1.3, "seat": seat, "seat2": seat2, "wall": wall_color, "depth": depth, "rise": rise}
+	var up := {"base": 0.9, "seat": seat2, "seat2": seat, "wall": wall_color, "depth": 0.8, "rise": 0.52, "piso": y2 - 1.1, "piso_fundo": y2 - 1.1, "faixas": false}
 	var leds: Array = []
 	for i in N:
 		var a: Array = coarse[i]
@@ -506,7 +521,7 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 			continue
 		var glassy := aqua and (tag == 2 or tag == 3)
 		var y0 := 0.0 if (_skip(tag, nost)) else yv
-		_wall_bay(bd, gl, pa, pb, na, nb, y0, H, i, glassy, tag >= 10)
+		_wall_bay(bd, gl, pa, pb, na, nb, y0, H, i, glassy, tag >= 10, site)
 		if not glassy and i % 3 == 1 and tag < 10:
 			_door(bd, fr(pa.lerp(pb, 0.5) - na * 0.1 + Vector3.UP * y0, na))
 			doors += 1
@@ -626,7 +641,11 @@ static func arena(parent: Node3D, hw: float, hd: float, rows: int, o: Dictionary
 		hold.rotation.y = PI * 0.5
 		parent.add_child(hold)
 		Stage._banners(hold, half_l * 0.62, half_s * 0.72 + 1.0, yc - 1.05)
-	parent.add_child(bd.node(null, false))
+	var pavilion := bd.node(null, false)
+	pavilion.name = "Pavilhao"
+	pavilion.set_meta("arena_roof", teto)
+	pavilion.set_meta("arena_plan", planta)
+	parent.add_child(pavilion)
 	var gn := gl.node(glass(), false)
 	parent.add_child(gn)
 	Stage.crowd(parent, seats, float(o.get("fill", 0.88)), 11)
@@ -783,7 +802,7 @@ static func _suite(b: Build, gl: Build, a: Vector3, c: Vector3, na: Vector3, nc:
 
 ## Um vão da parede de fora: pano de fundo, pilar com mísula, rodapé, painéis acústicos ripados, cornija com luz e
 ## janelas altas. glassy: pele de vidro inteira (parque aquático).
-static func _wall_bay(b: Build, gl: Build, pa: Vector3, pb: Vector3, na: Vector3, nb: Vector3, y0: float, H: float, idx: int, glassy: bool, corner: bool) -> void:
+static func _wall_bay(b: Build, gl: Build, pa: Vector3, pb: Vector3, na: Vector3, nb: Vector3, y0: float, H: float, idx: int, glassy: bool, corner: bool, site := 0) -> void:
 	var up := Vector3.UP
 	var w := pa.distance_to(pb)
 	var nm := (na + nb).normalized()
@@ -816,7 +835,7 @@ static func _wall_bay(b: Build, gl: Build, pa: Vector3, pb: Vector3, na: Vector3
 			var p := pa.lerp(pb, k / 3.0)
 			bar(b, p + up * 0.6 - nm * 0.06, p + up * H - nm * 0.06, 0.04)
 		return
-	b.color(WALL, 0.95)
+	b.color(WALL if site == 0 else Lugares.SEATS[site][2], 0.95)
 	b.quad(pb, pb + up * H, pa + up * H, pa)
 	var hv := H - y0
 	if hv < 2.5:
@@ -828,7 +847,7 @@ static func _wall_bay(b: Build, gl: Build, pa: Vector3, pb: Vector3, na: Vector3
 	var yk := y0 + minf(3.0, hv * 0.42)
 	b.color(Color("#4a5274"), 0.6)
 	b.box(Vector3(0, yk, 0.14), Vector3(w, 0.22, 0.28))
-	b.color(Color(1.0, 0.90, 0.72), 0.3)
+	b.color(Color(1.0, 0.90, 0.72) if site == 0 else Lugares.SEATS[site][1], 0.3)
 	b.glow = 1.3
 	b.box(Vector3(0, yk - 0.13, 0.2), Vector3(w - 0.7, 0.04, 0.1))
 	b.glow = 0.0
@@ -847,6 +866,10 @@ static func _wall_bay(b: Build, gl: Build, pa: Vector3, pb: Vector3, na: Vector3
 	# painéis acústicos ripados entre a cornija e as janelas
 	var p0 := yk + 0.35
 	var p1 := yw - 0.95
+	if site != 0 and w > 1.2:
+		Stage.District.wall_panel(b, w, p0, p1, idx, site)
+		b.at(Transform3D.IDENTITY)
+		return
 	if p1 - p0 > 1.2:
 		var nr := maxi(1, int((p1 - p0) / 2.3))
 		var nc := 1 if corner else 2
@@ -939,7 +962,7 @@ static func _wall_sign(parent: Node3D, b: Build, t: Transform3D, w: float) -> vo
 	b.box(Vector3(0, 0, 0.26), Vector3(w, 1.5, 0.02))
 	b.glow = 0.0
 	b.at(Transform3D.IDENTITY)
-	Stage.label(parent, "JOGOS MUNDIAIS 2028", t * Vector3(0, 0, 0.3), 0.9, Color.WHITE, Vector3(0, rad_to_deg(t.basis.get_euler().y), 0))
+	Stage.label(parent, Lugares.SIGNS[Lugares.site_of(parent)], t * Vector3(0, 0, 0.3), 0.9, Color.WHITE, Vector3(0, rad_to_deg(t.basis.get_euler().y), 0))
 
 
 static func _inside(x: float, z: float, Ax: float, Bz: float, c: float) -> bool:

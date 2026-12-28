@@ -212,8 +212,10 @@ func _abre() -> void:
 				flag(b["pais"],Rect2(cursor,top+135,33,24))
 				text(Vector2(cursor+42,top+147),d.name_of(b),20,NAVY,"destaque",-1,0,band*0.32-56)
 			elif ev.has("rm"):
-				var mark := Sport.fmt_time(float(ev["rm"]),int(ev.get("dec",2))) if ev.get("un","") == "s" else Sport.num(float(ev["rm"]),int(ev.get("dec",2))) + " " + str(ev.get("un",""))
-				var line := "Recorde mundial    " + mark
+				var conta := func(v: float) -> String: return Sport.fmt_time(v, int(ev.get("dec", 2))) if ev.get("un", "") == "s" else Sport.num(v, int(ev.get("dec", 2))) + " " + str(ev.get("un", ""))
+				var line := "Recorde mundial    " + str(conta.call(float(ev["rm"])))
+				if ev.has("rj"):
+					line += "      Recorde dos Jogos    " + str(conta.call(float(ev["rj"])))
 				slab(Rect2(left,top+124,text_w(line,22,"texto_forte")+44,46),Color(CHALK,k),10)
 				text(Vector2(left+22,top+147),line,22,NAVY,"texto_forte",-1)
 			al = 1.0
