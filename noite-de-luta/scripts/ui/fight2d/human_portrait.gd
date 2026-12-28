@@ -243,6 +243,8 @@ static func read(src: Image, pts := PackedVector2Array(), female := false, slug 
 	if out.has("mapa"):
 		_look(img, pts, out)
 		_hair(flat, img, pts, field, out)
+		if slug != "":
+			_neck(img, pts, field, out)
 	return out
 
 
@@ -667,6 +669,63 @@ static func _look(img: Image, pts: PackedVector2Array, out: Dictionary) -> void:
 
 static func _px(img: Image, p: Vector2) -> Color:
 	return img.get_pixel(clampi(int(p.x), 0, img.get_width() - 1), clampi(int(p.y), 0, img.get_height() - 1))
+
+
+# --- Pescoço --------------------------------------------------------------------------------------
+
+## A meia largura do pescoço (dm). A tinta do busto foi tentada e saiu: a foto some em degradê logo
+## abaixo do pescoço e só chegavam retalhos ao boneco.
+static func _neck(img: Image, pts: PackedVector2Array, field: Dictionary, out: Dictionary) -> void:
+	# Sem recorte não dá para separar o pescoço do fundo.
+	if img.get_pixel(1, 1).a > 0.5:
+		return
+	var m := _front(pts)
+	var size := img.get_size()
+	var chin: Vector2 = pts[FacePoints.I[152]]
+	var down := Vector2(0, 1).rotated(float(m[3]))
+	var side := Vector2(1, 0).rotated(float(m[3]))
+	var step: float = (m[2] as Vector2).y * 0.03
+	var narrow: Array[float] = []
+	# O queixo medido pode estar um pouco baixo: começa acima dele, onde a mandíbula é sempre mais larga.
+	for row in range(-12, 17):
+		var c := chin + down * step * row
+		var half := [0.0, 0.0]
+		var clean := true
+		for s in 2:
+			var n := 0
+			while n < 220:
+				var q := c + side * (n * 0.01 * (m[2] as Vector2).x * (1.0 if s == 0 else -1.0))
+				if q.x < 1.0 or q.y < 1.0 or q.x >= size.x - 1.0 or q.y >= size.y - 1.0 or img.get_pixelv(Vector2i(q)).a < 0.5:
+					break
+				n += 1
+			half[s] = n * 0.01
+			var edge := c + side * ((n - 6) * 0.01 * (m[2] as Vector2).x * (1.0 if s == 0 else -1.0))
+			if _prob(field, edge) > 0.35 or n >= 220:
+				clean = false
+		if clean and minf(half[0], half[1]) > 0.35:
+			narrow.append((half[0] + half[1]) * 0.5)
+	# Cabelo solto ao lado do pescoço esconde a borda dele.
+	var fall: Vector2 = out.get("queda", Vector2(8.0, 8.0))
+	if narrow.size() >= 5 and minf(fall.x, fall.y) > 6.45:
+		narrow.sort()
+		out["pescoco"] = narrow[1]
+
+
+## Leva o pescoço da malha à largura da foto. `span` é a distância do olho ao queixo na malha (dm).
+static func fit_neck(d: HumanData, p: PackedVector3Array, j: PackedVector3Array, key: String, span: float) -> void:
+	var pk := pack(key)
+	if not pk.has("pescoco") or float(pk.get("queixo", 0.0)) < 0.5:
+		return
+	var goal: float = float(pk.pescoco) * clampf(span / float(pk.queixo), 0.9, 1.12)
+	var ids: PackedInt32Array = HumanFit.bands(d).neck
+	var now := 0.0
+	for v in ids:
+		now = maxf(now, absf(p[v].z))
+	var slope: float = HumanFit._slope(d)["neck-circ"][7]
+	if now < 0.1 or slope < 0.01:
+		return
+	# A lente e o trapézio da foto são outros: vai metade do caminho, com limite.
+	d.morph(p, j, "neck-circ", clampf((goal / now - 1.0) * 0.6 / slope, -0.8, 0.8))
 
 
 # --- Cabelo --------------------------------------------------------------------------------------

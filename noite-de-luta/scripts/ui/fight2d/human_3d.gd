@@ -119,6 +119,8 @@ func _make(r: Rig2D, parent: Node) -> void:
 	if r.outfit in ["", "walk"]:
 		HumanShape.sculpt(r, d, p)
 		HumanFit.body(r, d, p, j)
+		if shown.has("pescoco"):
+			HumanPortrait.fit_neck(d, p, j, String(r.face.portrait_key), HumanPortrait.spans(d, p).y)
 		Cervical.sculpt(r,d,p,not measured.is_empty())
 	_place(r, d, p, j)
 	shape_pos = p

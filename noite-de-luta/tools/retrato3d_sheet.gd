@@ -111,7 +111,7 @@ func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, o
 		img.convert(Image.FORMAT_RGBA8)
 		bg.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
 		# O retrato entra no mesmo tamanho de rosto do 3D.
-		var side := int(img.get_width() * 0.70)
+		var side := int(img.get_width() * (1.0 if "--busto" in OS.get_cmdline_user_args() else 0.70))
 		var crop := Rect2i((img.get_width() - side) / 2, 0, side, side)
 		bg = bg.get_region(crop)
 		var pic := TextureRect.new()
@@ -212,4 +212,7 @@ func _frame(cam: Camera3D, model: Node3D, angle: float, close: bool) -> void:
 	if close:
 		var eye := Vector3.UP * (float(model.get_meta("eye_height")) - 0.06)
 		cam.fov = 8.8
+		if "--busto" in OS.get_cmdline_user_args():
+			cam.fov = 14.0
+			eye.y -= 0.42
 		cam.look_at_from_position(eye + Vector3(cos(angle), 0, sin(angle)) * 8.6, eye)
