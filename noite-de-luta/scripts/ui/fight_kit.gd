@@ -553,8 +553,8 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	if portraits and pose in [0, 1]:
 		preload("res://scripts/ui/components/lineup_portrait.gd").mount(stage, w, [fa, fb], pose == 1)
 	elif portraits:
-		BoutPortrait.mount(stage, w, fa, 0)
-		BoutPortrait.mount(stage, w, fb, 1)
+		BoutPortrait.mount(stage, w, fa, 0, fb.height_cm if pose == 2 else 0)
+		BoutPortrait.mount(stage, w, fb, 1, fa.height_cm if pose == 2 else 0)
 	elif dolls:
 		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
 		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.

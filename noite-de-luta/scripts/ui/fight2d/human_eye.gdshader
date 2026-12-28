@@ -23,7 +23,7 @@ void fragment() {
 	// Cantos da esclera sob as pálpebras. O contraste cai nas
 	// extremidades sem fechar o olhar com uma borda preta.
 	float corner = smoothstep(.077, .149, abs(d.z));
-	vec3 white = vec3(.57, .54, .51) * (1. - .32 * smoothstep(.57, 1., r));
+	vec3 white = vec3(.46, .41, .39) * (1. - .32 * smoothstep(.57, 1., r));
 	white *= 1. - corner * vec3(.26, .38, .36);
 	float vessel = pow(abs(sin(a * 9. + 5. * sin(r * 7. + a * 3.))), 22.) * smoothstep(.55, 1.1, r);
 	white = mix(white, vec3(.52, .17, .13), clamp(vessel * .5 + .28 * smoothstep(.7, 1.15, r), 0., 1.) * (.46 + .42 * state.x + .71 * hurt));
@@ -35,7 +35,7 @@ void fragment() {
 	float fiber = sin(a * 38. + 3. * sin(a * 17. + r * 3.));
 	float fleck = h2(floor(vec2(a * 27., r * 12.))) - .5;
 	float ray = 1. + fine * (.17 * fiber + .39 * fleck);
-	vec3 iris = mix(pigment, vec3(dot(pigment, vec3(.3, .58, .12))), .24);
+	vec3 iris = mix(pigment, vec3(dot(pigment, vec3(.3, .58, .12))), .37);
 	// A íris recebe luz dispersa na metade inferior do estroma.
 	float cup = smoothstep(-.036,.048,-d.y) * (1. - smoothstep(.30,.47,r));
 	iris *= (.80 + .76 * smoothstep(.17, .34, r) + .37 * cup) * ray;
@@ -44,7 +44,9 @@ void fragment() {
 	float aa = clamp(pixel * 2.2, .025, .092);
 	vec3 c = mix(iris, white, smoothstep(.445 - aa, .445 + aa, r));
 	c = mix(vec3(.003, .004, .007), c, smoothstep(.196 - aa, .196 + aa, r + .016 * state.z));
-	c *= 1. - .46 * smoothstep(.0, .079, d.y);
+	float lid_shadow = smoothstep(-.015, .079, d.y + d.z*d.z*1.17);
+	c *= 1. - .59 * lid_shadow;
+	c *= 1. - .19 * (1.-smoothstep(.0,.09,abs(d.y+.09))) * corner;
 	// A superfície curva da córnea devolve o painel do teto. O reflexo
 	// se desloca com a vista e nunca é pintado sobre a pálpebra.
 	vec3 axis = reflect(-VIEW, NORMAL);
@@ -54,7 +56,7 @@ void fragment() {
 	float radius = length((d.zy - vec2(.022, .016)) * vec2(.86, 1.34));
 	float panel = (1. - smoothstep(.003, .013 + pixel*.32, radius)) * min(1.,.014/max(pixel,.001));
 	float fill = 1. - smoothstep(.02, .073, length(axis.xy - vec2(.28, .29)));
-	EMISSION = vec3(.89,.95,1.) * ((.45 * key + .18 * fill) * max(axis.z, .0) + .67 * panel)
+	EMISSION = vec3(.89,.95,1.) * ((.45 * key + .18 * fill) * max(axis.z, .0) + .86 * panel)
 		+ .095 * c * (1. - corner);
 	ALBEDO = c;
 	ROUGHNESS = .19;

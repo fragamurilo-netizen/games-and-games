@@ -385,6 +385,17 @@ static func hand_pose(r: Rig2D, pair: Dictionary, sd: String, axis: Vector3,
 static func plant(r: Rig2D, ld: String, m: Motion, hip: Vector3, knee: Vector3,
 		ankle: Vector3, toe: Vector3, mark: Vector3, tracking: float, u: float) -> Array:
 	if ld.begins_with(m.strike_side) and m.part in ["l", "k"]:
+		# Na emenda da captura com a volta à guarda, o tornozelo pode
+		# recuar demais e tocar a própria coxa. A perna fica livre para
+		# atingir o alvo e só ganha limite depois do contato.
+		if m.part=="l" and m.zone=="head" and not m.coming and not m.straight_kick:
+			var span := (r.thigh_length+r.shin_length)*u
+			var clearance := 0.405*(1.0-m.contact)
+			if hip.distance_to(ankle) < clearance*span:
+				var pole := knee-(hip+ankle)*0.5
+				var pose := Motion.solve(hip,knee,ankle,pole,r.thigh_length*u,r.shin_length*u,clearance,1.0)
+				toe += Vector3(pose[1])-ankle
+				return [pose[0],pose[1],toe]
 		return [knee, ankle, toe]
 	var weight := 1.0-smoothstep(0.085,0.49,float(r._free_w[ld]))
 	var contact := weight * (1.0-smoothstep(0.17,0.57,minf(ankle.y,toe.y)/u))

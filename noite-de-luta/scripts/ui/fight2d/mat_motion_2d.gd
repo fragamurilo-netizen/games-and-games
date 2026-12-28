@@ -331,7 +331,7 @@ static func _resolve(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	var part := String(cue.code).right(1)
 	if part not in ["a","l","k"]:
 		return
-	var defended: bool = not cue.hit and cue.get("defense","") in ["block","cover","parry","check"]
+	var defended: bool = not cue.hit and cue.get("defense","") in ["block","cover","parry","check","guard","shell"]
 	if not cue.hit and not defended:
 		if part == "a" and cue.zone == "head" and cue.get("defense","") in ["slip","roll","duck","esquiva"]:
 			_through(rigs,drawings,cue)
@@ -339,7 +339,8 @@ static func _resolve(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	if cue.k in ["jab_ombro", "jab_peito"]:
 		return
 	var t := float(cue.p) - float(cue.at)
-	var weight := _pulse(t, -0.16, 0.0, 0.125)
+	var release := 0.188 if cue.get("early_return",false) else 0.346
+	var weight := _pulse(t, -0.324, 0.0, release) if part == "a" else _pulse(t, -0.16, 0.0, 0.125)
 	var index := int(cue.side)
 	if weight < 0.001 or index not in [0,1]:
 		return
@@ -375,11 +376,49 @@ static func _resolve(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 			_arm(other,foe,lead,current + (meet-current).limit_length(0.83*float(other.U))*weight)
 			palm = FightStage2D._knuckles(foe,other,lead)
 			center = Geometry2D.get_closest_point_to_segment(point,other[lead+"_el"],palm)
-	var ray := point - center
-	var preferred := Vector2(-r.dir, 0.22 if cue.zone == "head" else 0.0)
-	var normal := preferred.lerp(ray.normalized(),0.32).normalized()
+	# A luva que ficou curta na projeção lateral precisa da mesma cadeia
+	# de alcance da vista espacial. No bloqueio, a normal do antebraço
+	# evita que a luva atravesse a guarda ao corrigir a altura.
+	var shoulder: Vector2 = j[arm+"_sh"]
+	var normal := center.direction_to(shoulder)
+	if defended:
+		var lead := (rigs[1-index] as Rig2D).lead()+"a"
+		var axis := Vector2(other[lead+"_el"]).direction_to(other[lead+"_wr"])
+		var outward := axis.orthogonal()
+		if outward.dot(normal)<0.0:
+			outward = -outward
+		normal = normal.lerp(outward,0.82).normalized()
+	elif cue.zone == "head":
+		var lift := 0.51 if String(cue.k).begins_with("uppercut") else 0.06
+		normal = normal.lerp(Vector2(-r.dir,lift).normalized(),0.59).normalized()
 	var target := center + normal * radius * float(other.U)
-	var correction := (target-point).limit_length((0.687 if defended else 0.43) * float(j.U))
+	var unit := float(j.U)
+	var reach := (r.upper_arm+r.forearm)*r.reach_k*unit + glove
+	var line := target-shoulder
+	var need := maxf(0.0,line.length()-reach*0.996)
+	if need > 0.0:
+		# O antepé permanece onde pousou. A bacia transmite o impulso,
+		# o tronco inclina e a escápula termina o gesto. Fora dessa
+		# margem a luva fica curta em vez de alongar o osso.
+		var push := line.normalized()*minf(need,unit*0.87)*weight
+		var transfer := push * 0.17
+		var follow := push * 0.73
+		j.hip += transfer
+		j.waist += transfer.lerp(follow,0.44)
+		for key in ["neck","head","sh"]:
+			j[key] += follow
+		var guard := "fa" if arm == "na" else "na"
+		for key in ["_sh","_el","_wr"]:
+			j[guard+key] += follow
+		j[arm+"_sh"] += push
+		for side in ["nl","fl"]:
+			if float(r._free_w[side])<0.04:
+				var heel: Vector2 = j[side+"_an"]
+				r._support_leg(j,side,heel,unit)
+				j[side+"_an"] = heel
+	# Um erro ou esquiva já saiu antes desta passagem. Um acerto
+	# tardio não arrasta o rosto nem fecha a distância depois da batida.
+	var correction := (target-point).limit_length(1.9*unit)
 	_arm(j, r, arm, point + correction * weight, glove)
 	if String(cue.k).begins_with("gancho") or String(cue.k).begins_with("overhand"):
 		# O braço se abre em profundidade. Encurte a projeção na tela

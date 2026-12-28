@@ -243,7 +243,10 @@ static func controls() -> void:
 	body.add_child(line(I18n.t("CONTROLE DIRETO"), 24, UIColors.TEXT))
 	body.add_child(line(I18n.t("WASD   Mover     Q   Guarda     E   Esquiva     T   Sprawl     R   Base"), 20, UIColors.TEXT, false))
 	body.add_child(line(I18n.t("Y U I O   /   H J K L   Ações     F   Mais e escola     V   Câmera"), 20, UIColors.TEXT, false))
-	body.add_child(button(I18n.t("Fechar"), UIManager.close_modal, "", true))
+	var close := UIKit.hbox(10)
+	close.add_child(button(I18n.t("Fechar"), UIManager.close_modal, "", true))
+	close.add_child(button(I18n.t("Controle USB ou Bluetooth"),preload("res://scripts/ui/controller_nav.gd").guide))
+	body.add_child(close)
 	UIManager.show_modal(body)
 
 

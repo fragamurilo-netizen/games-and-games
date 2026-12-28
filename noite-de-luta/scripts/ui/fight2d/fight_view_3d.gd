@@ -46,14 +46,15 @@ var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
 ## Luz da luta: a jaula acesa pela treliça e a plateia na penumbra, como na transmissão. O refletor
 ## principal modela o corpo; os de preenchimento só abrem o rosto de quem olha para longe dele.
-const FILL := 0.37
-const KEY := 1.26
-const RIM := 1.34
-const AMBIENT := 0.335
+const FILL := 0.41
+const KEY := 1.41
+const RIM := 1.54
+const AMBIENT := 0.294
 ## Quanto da luz geral chega às arquibancadas e aos camarotes durante a luta.
-const HOUSE := 0.42
+const HOUSE := 0.51
 var _dimmed := -1
 var _grade: ShaderMaterial
+var _lens: ShaderMaterial
 var _walk_hidden: Array[Node3D] = []
 var _walk_last := -1
 var _ref_back := 0.0
@@ -333,9 +334,9 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 		var seat := rng.randi_range(0, _bowl.lower - 1)
 		var spot := _bowl.ring_point(a, seat * ArenaBowl.ROW_D + 1.0, _bowl.deck_y(0, seat) + 5.0)
 		var tint := Color("#B7D5FF").lerp(Color.WHITE, rng.randf())
-		spots.append([spot, tint * rng.randf_range(0.20, 0.70), atan2(spot.x, spot.z)])
+		spots.append([spot, tint * rng.randf_range(0.28, 0.84), atan2(spot.x, spot.z)])
 	var phone := QuadMesh.new()
-	phone.size = Vector2(0.15, 0.24)
+	phone.size = Vector2(0.21, 0.32)
 	var glow := _lit(Color.WHITE)
 	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_cluster(_venue, phone, glow, spots)
@@ -495,9 +496,9 @@ func _build_world() -> void:
 	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz frio vem da galeria
 	# oposta e recorta ombro, cabeça e suor contra o fundo escuro.
 	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-32, -166, 0)
+	rim.rotation_degrees = Vector3(-25, -160, 0)
 	rim.light_energy = RIM
-	rim.light_color = Color("#DDE9FF")
+	rim.light_color = Color("#CCE1FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_rim = rim
@@ -507,7 +508,7 @@ func _build_world() -> void:
 	# Uma de cada lado, para que os dois rostos apareçam quando um encara o outro.
 	for yaw: float in [-72.0, 72.0]:
 		var fill := DirectionalLight3D.new()
-		fill.rotation_degrees = Vector3(-7, yaw, 0)
+		fill.rotation_degrees = Vector3(-13, yaw, 0)
 		fill.light_energy = FILL
 		fill.light_color = Color("#EFF3FF")
 		fill.light_specular = 0.38
@@ -516,9 +517,9 @@ func _build_world() -> void:
 		_fill.append(fill)
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, 32, 0)
+	sun.rotation_degrees = Vector3(-53, 29, 0)
 	sun.light_energy = KEY
-	sun.light_color = Color("#FFF6EF")
+	sun.light_color = Color("#FFF0E2")
 	sun.light_angular_distance = 2.6
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
 	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
@@ -531,7 +532,7 @@ func _build_world() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = _quality.level == FightQuality.ULTRA
 	sun.directional_shadow_max_distance = 46.0
-	sun.shadow_opacity = 0.52 if _quality.level >= FightQuality.HIGH else 0.46
+	sun.shadow_opacity = 0.64 if _quality.level >= FightQuality.HIGH else 0.46
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
 	_sun = sun
@@ -667,6 +668,21 @@ func _build_world() -> void:
 	_cam.far = 640.0
 	_cam.current = true
 	_vp.add_child(_cam)
+	if AppSettings.cinema and not _quality.mobile and _quality.level >= FightQuality.HIGH:
+		# A leitura da profundidade precisa da cópia da imagem de cor
+		# no GL Compatibility. Este custo só entra nos dois perfis do PC.
+		_lens = ShaderMaterial.new()
+		_lens.shader = preload("res://scripts/ui/fight2d/arena_lens.gdshader")
+		_lens.render_priority = -127
+		_lens.set_shader_parameter(&"aperture", 1.0 if _quality.level == FightQuality.ULTRA else .82)
+		var pane := MeshInstance3D.new()
+		var screen := QuadMesh.new()
+		screen.size = Vector2(2.,2.)
+		pane.mesh = screen
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pane.material_override = _lens
+		pane.extra_cull_margin = 200.0
+		_cam.add_child(pane)
 
 
 ## Público em volta do octógono: uma única malha de placas com as pessoas fotografadas do corpo do
@@ -1760,13 +1776,20 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if r.ko:
 		opening = maxf(opening, 0.35)
 	var grit := clampf(0.75*strain*(1.0-opening)+0.5*recoil,0.0,1.0)
-	var resolve := 0.0 if is_ref or f.walking else 0.28
+	# Guarda e recuperação respiram diferente. Os lábios quase se
+	# fecham sobre o protetor até que o atleta solte ar ou perca fôlego.
+	var habit := float(absi(int(r.face.get("texture_seed",0))) % 73) / 72.0
+	var resolve := 0.0 if is_ref or f.walking else lerpf(.12,.32,habit)
+	if not is_ref and not f.walking and not r.ko:
+		var need := clampf(maxf(maxf(r.winded,exhale),maxf(r.gasp,r.talk)) + .36*strain + .74*recoil,0.,1.)
+		opening *= lerpf(.37+.11*habit,1.,smoothstep(.14,.82,need))
+		blink *= 1. - .42*(1. - smoothstep(.12,.68,blink))
 	if not walk.is_empty():
 		opening *= 0.35
 		grit = 0.0
 		strain *= 0.4
 		resolve = 0.16
-	body.mood(blink,opening,grit,clampf(resolve+0.6*strain+0.55*recoil,0.0,1.0),clampf(resolve*0.5+0.5*strain+0.5*recoil,0.0,1.0),clampf(r.smirk,0.0,1.0))
+	body.mood(blink,opening,grit,clampf(resolve+0.6*strain+0.55*recoil,0.0,1.0),clampf(resolve*.23+.40*strain+.56*recoil,0.0,1.0),clampf(r.smirk,0.0,1.0))
 	body.hair_move(hf,hu,r)
 	if not is_ref:
 		body.surface.set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
@@ -2815,11 +2838,15 @@ func _follow_replay(delta: float, cut: bool, aspect: float) -> void:
 		_struck = 1 - brain._winner
 	elif String(cue.get("type", "")) in ["golpe", "kd"] and int(cue.get("side", -1)) in [0, 1]:
 		_struck = 1 - int(cue.side)
-	var tight := brain.replay_take() > 0
+	var tight := _archive_camera == 3 or brain.replay_take() > 0
 	var f: Dictionary = _figs[_struck]
 	var h := float(f.rig.height_k)
 	var drift := 0.0 if AppSettings.reduce_motion else smoothstep(0.0, 4.5, _shot_age)
 	var yaw := float(f.rig.dir) * ((1.02 - 0.16 * drift) if tight else (0.46 + 0.14 * drift))
+	if _archive_camera == 3:
+		# No arquivo a troca de atacante não vira o eixo da câmera.
+		# Acompanhar o contato pelo mesmo lado até o próximo corte.
+		yaw = _across() - .65
 	var pitch := deg_to_rad(4.0 if tight else 2.4)
 	var head: Vector3 = f.frame_head
 	var hip: Vector3 = f.frame_hip
@@ -2829,6 +2856,12 @@ func _follow_replay(delta: float, cut: bool, aspect: float) -> void:
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 	var up := axis.cross(right)
 	var aim := head.lerp(hip, 0.30)
+	if _archive_camera == 3:
+		var z := String(brain._act.get("b", {}).get("z", "head"))
+		if z == "body":
+			aim = head.lerp(hip,.64)
+		elif z == "legs":
+			aim = hip * Vector3(1.,.60,1.)
 	var dist := (4.7 - 0.5 * drift) * h / (2.0 * tv)
 	if tight:
 		# Deitado, o corpo ocupa a largura: a lente abre até caberem cabeça e quadril.
@@ -2907,6 +2940,20 @@ func _on_mat() -> bool:
 	return true
 
 
+## O arquivo tem uma única linha do tempo. Uma troca de ângulo durante
+## a pausa só recalcula a lente e a grade, sem avançar o rig nem os efeitos.
+const REPLAY_SHOTS := ["", "lateral", "cima", "replay2"]
+var _archive_camera := 0
+
+
+func archive_camera(index: int) -> void:
+	_archive_camera = posmod(index, REPLAY_SHOTS.size())
+	_snap = true
+	_shot_left = 0.
+	if brain != null and brain.archive_clip and not is_processing() and _scene == "luta" and _figs.size() == 2 and _figs[0].has("frame_hip"):
+		_aim(0.)
+
+
 func _direct(delta: float) -> void:
 	var cut := _snap or _scene != _last_scene
 	if _scene == "luta" and _last_scene != "luta" and not brain._ended and not brain.in_replay():
@@ -2933,6 +2980,8 @@ func _direct(delta: float) -> void:
 		want = "fechado"
 	elif _scene in ["locutor", "entrevista", "intervalo", "revista", "leitura", "instrucoes"]:
 		want = "lateral"
+	elif brain.archive_clip and _archive_camera > 0:
+		want = REPLAY_SHOTS[_archive_camera]
 	elif rep:
 		want = "replay1" if brain.replay_take() == 0 else "replay2"
 	elif brain._ended:
@@ -2975,7 +3024,7 @@ func _direct(delta: float) -> void:
 		_shot = want
 		cut = true
 	_shot_age = 0.0 if cut else _shot_age + delta
-	if rep and _scene == "luta" and _figs.size() == 2 and String(brain.st.get("pos", "solto")) == "solto" and _figs[0].has("frame_head"):
+	if ((rep and _archive_camera == 0) or _archive_camera == 3) and _scene == "luta" and _figs.size() == 2 and String(brain.st.get("pos", "solto")) == "solto" and _figs[0].has("frame_head"):
 		_follow_replay(delta, cut, maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y))))
 		return
 	var sp: Dictionary = SHOTS[_shot]
@@ -3121,7 +3170,15 @@ func _process(delta: float) -> void:
 	_stage_cast()
 	for board in _screens:
 		board.update_feed(brain.bug, _scene == "luta" and not brain._ended, brain.in_replay())
+	_aim(delta)
+	_effects.frame(brain._fx,brain.stains)
+	_hud.queue_redraw()
+
+
+func _aim(delta: float) -> void:
 	_direct(delta)
+	if _lens != null:
+		_lens.set_shader_parameter(&"focus_point",_cam_look)
 	var shake := Vector3.ZERO if AppSettings.reduce_motion else Vector3(sin(_t * 70.0), cos(_t * 53.0), 0) * brain._shake * 0.34
 	var sway := _hand_sway()
 	_cam.look_at_from_position(_cam_pos + shake + sway, _cam_look + shake * 0.5 + sway * 2.0)
@@ -3136,6 +3193,3 @@ func _process(delta: float) -> void:
 		for m: Node3D in fs[0]:
 			if m.visible == hide:
 				m.visible = not hide
-
-	_effects.frame(brain._fx,brain.stains)
-	_hud.queue_redraw()

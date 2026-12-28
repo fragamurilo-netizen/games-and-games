@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 230 de 28/12/2026 — CagePulse MMA 4.4.0 (versionCode 263) — Octógono e controle
+
+[Guia de controle, ensaios e medições](OCTOGONO_4_4_0.md). Base `e5866019`, com a 4.3.0 e a correção da alta antes da pesagem. Na tela inicial do PC, **Lessa × Brook** abre o confronto da semente 412. No celular fica em **Noite de lutas → Demonstração**.
+
+- **Motor.** `weapon_reads.gd` e `fight_engine.gd` registram o alvo provável do golpe seguinte, o custo de defender, a disputa de braço e o desgaste de pegada. O primeiro ajuste da finalização precisa de tempo. Os eventos de chão registram quem está por cima e a posição. As gravações antigas continuam aceitas. Resultado idêntico com e sem transmissão em 120 pares. Impressão de 26 semanas `b98d3530451348ba` em série e em paralelo.
+- **Modelos e luta.** O PC em Alto e Ultra refina a superfície dos atletas de MMA, com luz e foco por profundidade. No celular permanece a malha anterior. O circular muda de abertura com estilo e fadiga. A guarda usa a leitura registrada. Manter o apoio ao trocar de câmera evita inverter os pés. Os retratos de estúdio têm cache 108 e recuperação facial por estágio.
+- **Interface.** Menu e confronto rápido em duas colunas no PC. `controller_nav.gd` coordena navegação e foco. O comando de luta continua em `FightPad`. Opções mostra o controle conectado. A reprise aceita quatro câmeras mesmo em pausa. A troca não consome tempo do lance nem altera o sorteio.
+- **Carreira.** `career_archive.gd` agrupa os históricos longos. NDL2 identifica o arquivo interno agrupado. Opções exporta NDL1 com os históricos nas fichas. Usar `GameManager.decode` na leitura de arquivo e `GameWorld.from_dict` para hidratar a carreira. A amostra da 4.3.0 fica em `tests/saves`. O teste de estresse reproduz registros para conferir integridade, sem alterar uma carreira de jogador.
+- **Validação.** Dados exportados do APK e do pacote Windows rodados no Linux. Retratos, controle simulado, 2D, 3D e reprise exercitados em GL Compatibility por software. Falta medir em Android e Windows nativos e conferir um controle físico, inclusive a vibração. O primeiro ensaio de estilos passou em 53 de 54 critérios. A repetição de wrestling com 600 lutas passou nos três.
+- **Equilíbrio.** Em dez anos pela semente 2027, o JSON cresceu 661 KB por ano no empresário e 735 KB no presidente. O presidente passou. O empresário reprovou apenas no top 5, de 82,87 para 79,30, limite de três pontos. A curva alternativa de evolução técnica também falhou nesse quesito e ficou fora dos pacotes. Nenhuma régua foi alterada.
+
 ## Rodada 229 de 27/12/2026 — CagePulse MMA 4.3.0 (versionCode 262) — Corpo, rosto e guarda
 
 [Comparação com a 4.2.0, medições e comandos](ATLETAS_4_3_0.md). Base `0586ec02`. Em **Noite de lutas → 3D → Demonstração · Lessa × Brook** a semente continua 412.

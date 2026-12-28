@@ -131,6 +131,17 @@ void vertex() {
 		s += .07 * face_marks.w * spot(q - vec2(.10, 6.74), vec2(.18, .10));
 		VERTEX += NORMAL * s * dm;
 	}
+	// Contração curta do masseter e dilatação das narinas ao soltar o
+	// ar. Mantém intacta a borda da boca articulada e os cílios.
+	if (tp.y > 6.24 && tp.y < 7.19 && tp.x > .45 && fine_skin) {
+		vec2 side = vec2(abs(tp.z),tp.y);
+		float jaw = spot(side-vec2(.548,6.647),vec2(.175,.267))
+			* spot(vec2(tp.x-.856,0.),vec2(.33,1.));
+		float nostril = spot(side-vec2(.139,6.93),vec2(.087,.063)) * smoothstep(1.28,1.52,tp.x);
+		float clench = max(expression.y,expression.x * (1.-.63*expression.z));
+		VERTEX += NORMAL * dm * (.024 * jaw * clench
+			+ .015 * nostril * max(expression.z,expression.w));
+	}
 	visibility = 1.;
 	if (contact_light) {
 		vec3 pos = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
@@ -602,6 +613,7 @@ void fragment() {
 
 	// Dobras presas à expressão, à idade e ao lado que recebeu o impacto.
 	// Não há relógio do shader. A pausa congela as expressões no replay.
+	float wrinkle = 0.;
 	if (face > .01 && tp.y > 6.26) {
 		float effort = clamp(.6 * expression.x + .85 * expression.y, 0., 1.);
 		float maturity = smoothstep(21., 46., body_look.w);
@@ -622,6 +634,12 @@ void fragment() {
 		wear += (fold * .14 - edge * .042) * (.33 + maturity + .48 * expression.z + .61 * effort);
 		wear += .16 * lid + orbit * (.047 + .11 * maturity + .084 * expression.w);
 		wear += .31 * lips * (1. - expression.z) + .22 * dimple;
+		// A mesma contração altera também a normal. A sombra da
+		// dobra acompanha o giro da cabeça em relação à fonte.
+		wrinkle = face * near * (1. - beard) * (1. - .71 * scan) * (
+			(.68 * crease + 1.19 * pinch) * (.32 * maturity + effort)
+			+ (.87 * fold - .48 * edge) * (.46 + maturity + expression.z + .62 * effort)
+			+ .64 * lid + orbit * (.57 + .74 * expression.w));
 		base *= 1. - vec3(.87, 1., 1.04) * wear * face * (1. - .83 * scan) * (1. - beard);
 	}
 	// A projeção da arcada, da maçã e do maxilar modula a luz difusa.
@@ -771,7 +789,11 @@ void fragment() {
 	vec3 flush = base * vec3(1.04, .50, .47) + vec3(.012, .001, .003);
 	vec3 plum = base * vec3(.49, .31, .40) + vec3(.023, .006, .021);
 	float hurt = clamp(pose.w, 0., 1.);
-	float deep = smoothstep(.37, 1.13, mottled + .13 * swell_tint);
+	// Rubor na periferia do edema, sangue subcutâneo mais escuro
+	// onde a pressão se concentra. A origem é a marca da simulação.
+	float halo = smoothstep(.028,.35,mottled) * (1.-smoothstep(.22,.68,mottled));
+	base *= vec3(1.) + halo * vec3(.035,-.13,-.12);
+	float deep = smoothstep(.30, 1.04, mottled + .27 * swell_tint);
 	base = mix(base, mix(flush, plum, deep), .81 * smoothstep(.0, .79, mottled));
 	base = mix(base, base * vec3(1.10, .60, .56) + vec3(.010, 0., 0.), fresh_red * .80 * hurt);
 	base = mix(base, tone.rgb * 1.12, pale * .35 * hurt);
@@ -784,7 +806,7 @@ void fragment() {
 	float film = damp_k * smoothstep(.10, 1.05, hn(tp * vec3(3., 1.6, 3.) + vec3(0., wet.y, 0.)) + damp_k * .55);
 	float bead = 0.;
 	if (fine_skin && near > .01 && damp_k > .05) {
-		vec3 c = tp * vec3(15., 11., 15.);
+		vec3 c = tp * vec3(18., 14., 18.);
 		vec3 id = floor(c);
 		float r = hh(id + 17. + skin_phase);
 		vec3 o = fract(c) - vec3(.3 + .4 * fract(r * 17.), .3 + .4 * fract(r * 53.), .3 + .4 * fract(r * 91.));
@@ -793,7 +815,12 @@ void fragment() {
 		float lane = tp.z * 7. + tp.x * 3. + .5 * sin(tp.y * 3. + tp.z * 5.);
 		float r2 = hh(vec3(floor(lane), 3., floor(skin_phase * 91.)));
 		float run = fract(tp.y * .28 + wet.y * .5 + r2);
-		bead = max(bead, step(.62, r2) * damp_k * (1. - smoothstep(.02, .1, abs(fract(lane) - .5))) * smoothstep(.55, .98, run) * near);
+		// Gota na frente de cada trilha. Afinar a cauda e romper
+		// o filme nas extremidades, sem saltar quando a fase dá a volta.
+		float lateral = abs(fract(lane)-.5);
+		float head = length(vec2(lateral*1.7,(run-.592)*8.));
+		bead = max(bead,smoothstep(.5,.83,r2) * damp_k * near * (1. - smoothstep(.008,.178,head)));
+		bead = max(bead, step(.62, r2) * damp_k * (1. - smoothstep(.012,.085,lateral)) * smoothstep(.58,.64,run) * (1.-smoothstep(.64,.91,run)) * near);
 	}
 	n = normalize(mix(n, smooth_n, film * .5));
 	{
@@ -838,7 +865,7 @@ void fragment() {
 	moisture = max(sheen,liquid) * (1. - max(hair,beard)*.85);
 	// Menisco do sangue fresco e brilho da gota. Derivadas fora dos ramos
 	// de ferimento evitam emendas nas quádruplas de pixels da GPU.
-	float liquid_h = fresh * stain * near;
+	float liquid_h = fresh * stain * near - (fine_skin ? wrinkle * .96 : 0.);
 	vec3 slope = (p2 * dFdx(liquid_h) + p1 * dFdy(liquid_h)) / max(abs(dot(dpx, p2)), 1e-9);
 	n = normalize(n - slope * .0032 * dm * sign(dot(dpx, p2)));
 	// Se a curvatura ocupar menos de um pixel, espalhar o reflexo.
@@ -887,7 +914,7 @@ void light() {
 		float vh = clamp(dot(VIEW, h), 0., 1.);
 		float nv = max(dot(NORMAL, VIEW), .06);
 		float fr = pow(1. - vh, 5.);
-		float f0 = mix(.023 + .008 * oil_map,.034,moisture) + .35 * fr;
+		float f0 = mix(.017 + .009 * oil_map,.036,moisture) + .35 * fr;
 		vec3 spec = vec3(0.);
 		// Dois lóbulos: o brilho largo da pele e o fino da oleosidade e do suor.
 		for (int i = 0; i < 2; i++) {
@@ -904,11 +931,11 @@ void light() {
 		// A oclusão entre os atletas também modula esse reflexo.
 		float edge = pow(1. - min(nv,1.), 2.28);
 		float away = 1. - smoothstep(-.58,.34,dot(VIEW,LIGHT));
-		float rim = edge * away * (.036 + .029 * oil_map + .052 * moisture) * gore;
+		float rim = edge * away * (.053 + .038 * oil_map + .057 * moisture) * gore;
 		// Comprime picos isolados no reflexo em vez de estourar um
 		// canal inteiro. Gotas preservam o reflexo mais intenso.
 		vec3 shine = spec * f0 * nl;
-		shine /= 1. + shine * mix(6.8, 3.3, moisture);
+		shine /= 1. + shine * mix(7.6, 2.7, moisture);
 		SPECULAR_LIGHT += visibility * (shine + rim * sqrt(nl)) * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT;
 	}
 }

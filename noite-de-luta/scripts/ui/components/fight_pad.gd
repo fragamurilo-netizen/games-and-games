@@ -324,6 +324,26 @@ func _press(key: String, finger: int) -> void:
 	queue_redraw()
 
 
+## Força, motor grave e duração seguem o mesmo contato exibido pelo palco.
+static func feedback(beat:Dictionary, blocked:bool, player:int) -> Vector3:
+	var taken := int(beat.get("side",-1)) != player
+	var power := clampf(float(beat.get("dmg",0.))*.6+.22*float(beat.get("quality",.7)),.15,1.)
+	if blocked:
+		return Vector3(.19,.09 if taken else .035,.037)
+	if not beat.get("hit",false):
+		return Vector3.ZERO
+	var body := String(beat.get("z","")) == "body"
+	return Vector3(.13+.51*power, (.34+.52*power if taken else .06+.19*power), .042+power*(.12 if taken else .05)+(.024 if body else 0.))
+
+
+func contact_feedback(beat:Dictionary, blocked:bool) -> void:
+	if not AppSettings.vibration or not uses_gamepad() or _joy_id < 0 or not Input.get_connected_joypads().has(_joy_id):
+		return
+	var v := feedback(beat,blocked,_player)
+	if v.z > 0.:
+		Input.start_joy_vibration(_joy_id,v.x,v.y,v.z)
+
+
 func uses_gamepad() -> bool:
 	return _device == Device.GAMEPAD
 

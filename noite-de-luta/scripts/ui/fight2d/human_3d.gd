@@ -401,6 +401,20 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 	var idx: PackedInt32Array = d.tris[key].duplicate()
 	for i in idx.size():
 		idx[i] -= a
+	if key == "body" and rig.duty == "arbitro" and rig.outfit == "ref":
+		# O levantar do braço pode expor a pele na junção da manga
+		# com a axila. Omitir só as faces sempre sob o tecido, usando
+		# o molde neutro, longe da gola e da bainha do árbitro.
+		var keep := PackedInt32Array()
+		for t in range(0,idx.size(),3):
+			for k in 3:
+				var g := d.pos[d.rpos[a+idx[t+k]]]
+				if absf(g.z) < 1.04 or absf(g.z) > 2.18 or g.y < 3.3 or g.y > 5.76:
+					keep.append(idx[t])
+					keep.append(idx[t+1])
+					keep.append(idx[t+2])
+					break
+		idx = keep
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
@@ -607,6 +621,10 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var skin_arrays := _surface(d, "body", p, ns)
 	if r.boxing and not staff:
 		BoxingKit.lining(self, skin_arrays, r.outfit != "walk")
+	# A malha do boxe perde faces sob as luvas e as botas. A tabela de
+	# subdivisão só pode ser compartilhada entre corpos de topologia idêntica.
+	elif r.outfit == "" and not OS.has_feature("mobile") and HumanDress.Quality.current() >= HumanDress.Quality.HIGH:
+		preload("res://scripts/ui/fight2d/human_refine.gd").refine(skin_arrays,unit)
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, skin_arrays, [], {}, FMT)
 	mesh_i = _instance(m, surface)
 	var face := ArrayMesh.new()

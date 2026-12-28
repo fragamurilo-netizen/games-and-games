@@ -1474,6 +1474,35 @@ func stance_z(sd: String) -> float:
 	return (STANCE_Z if sd == "nl" else -STANCE_Z) * height_k
 
 
+## A vista 3D inverte qual lado do esqueleto é o da frente. O pé
+## dianteiro mantém a sua posição na lona, mesmo no meio de uma passada.
+## A profundidade relativa ao corredor do quadril muda de sinal.
+func swap_view_support() -> void:
+	var hand_before := hand_near
+	hand_near = hand_far
+	hand_far = hand_before
+	for state: Dictionary in [feet, feet_up, feet_tap, foot_pitch, free, hold, swing, _free_w, _fstep]:
+		var near_before: Variant = state.nl
+		state.nl = state.fl
+		state.fl = near_before
+	var depth := _base_depth * 2.0
+	var z := float(feet_depth.nl)
+	feet_depth.nl = depth - float(feet_depth.fl)
+	feet_depth.fl = depth - z
+	if _gather_foot != "":
+		_gather_foot = "nl" if _gather_foot == "fl" else "fl"
+	var marks := {}
+	for side: String in ["nl","fl"]:
+		var step: Dictionary = _fstep[side]
+		for key in ["z0","z1","edge"]:
+			if step.has(key):
+				step[key] = depth - float(step[key])
+		if tread.has(side):
+			var spot: Vector2 = tread[side]
+			marks["nl" if side == "fl" else "fl"] = Vector2(spot.x,depth-spot.y)
+	tread = marks
+
+
 ## Põe os dois pés onde a pose manda, sem passo (entrada em cena, virada, replay).
 func reset_feet() -> void:
 	_gather_foot = ""

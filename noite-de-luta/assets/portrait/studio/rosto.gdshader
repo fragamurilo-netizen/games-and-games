@@ -309,25 +309,44 @@ void fragment() {
 			whisker = cover * smoothstep(0.02, 0.35, cover);
 		}
 	}
-	// ---- recuperação de lesão ----
+	// Recuperação clínica. O prontuário dá o tipo e a semana. A mesma
+	// marca passa de arroxeada a ocre e perde volume durante a recuperação.
+	vec2 injury_slope = vec2(0.0);
 	if (healing.x > 0.0) {
-		float k = (4.0 - healing.y) / 3.0;
+		float age = clamp((healing.y - 1.0) * 0.5, 0.0, 1.0);
+		float amount = 1.0 - age * 0.76;
 		vec2 ep = vec2(dx - healing.z * 0.103, uv.y - 0.385);
+		vec2 center = ep - vec2(0.021 * healing.z, 0.032);
+		vec2 spread = vec2(0.075, 0.038);
 		if (healing.x == 1.0) {
-			vec2 cut = vec2(ep.x, ep.y + 0.046 + ep.x * healing.z * 0.35);
-			float gash = spot(cut, vec2(0.024, 0.0030));
-			c = mix(c, vec3(0.28, 0.05, 0.05), gash * k * 0.85);
-			k *= 0.7 * spot(cut, vec2(0.040, 0.020));
+			center = ep - vec2(0.024 * healing.z, -0.042);
+			center.y += center.x * healing.z * 0.23;
+			spread = vec2(0.056, 0.030);
 		} else if (healing.x == 2.0) {
-			k *= spot(vec2(dx, uv.y - 0.475), vec2(0.060, 0.070));
-		} else {
-			k *= spot(ep - vec2(0.0, 0.026), vec2(0.075, 0.042));
+			center = vec2(dx - healing.z * 0.018, uv.y - 0.474);
+			spread = vec2(0.046, 0.063);
 		}
-		c *= vec3(1.0) - k * open_skin * vec3(0.20, 0.42, 0.28);
+		float puff = spot(center, spread);
+		float peri = spot(center - vec2(0.0, 0.012 + 0.021 * age), spread * 1.43);
+		float tissue = clamp(1.0 - globe - 0.85 * lip, 0.0, 1.0);
+		float weight = tissue * amount * clamp(0.52 * puff + 0.64 * peri, 0.0, 1.0);
+		vec3 bruise = mix(vec3(0.62, 0.32, 0.56), vec3(0.94, 0.81, 0.52), age);
+		c *= mix(vec3(1.0), bruise, weight * (0.83 + 0.16 * texture_grain));
+		c += weight * vec3(0.084, 0.006, 0.013) * (1.0 - age);
+		injury_slope = center / spread * (0.49 * puff * tissue * amount);
+		if (healing.x == 1.0) {
+			// Borda irregular na arcada, com largura mínima na miniatura.
+			float seam = center.y + 0.003 + 0.0025 * sin(181.0 * center.x + fuzz.w);
+			float stroke = spot(vec2(center.x, seam), vec2(0.032, max(0.0043, px * 0.59)));
+			float lip_edge = spot(vec2(center.x, seam + 0.006), vec2(0.035, 0.0031));
+			c = mix(c, vec3(0.245, 0.031, 0.022), stroke * amount * tissue);
+			c += vec3(0.19, 0.111, 0.09) * lip_edge * amount * tissue;
+		}
 	}
 	// ---- luz de estúdio: uma direção só para todos os doadores ----
-	vec3 n = vec3(relief.rg * 2.0 - 1.0, 0.0);
+	vec3 n = vec3(relief.rg * 2.0 - 1.0 + injury_slope, 0.0);
 	n.z = sqrt(max(0.05, 1.0 - dot(n.xy, n.xy)));
+	n = normalize(n);
 	// A luz principal vem alta à esquerda. O painel de trás destaca a
 	// têmpora, a orelha e o maxilar no lado de sombra. No miolo do rosto
 	// as normais do atlas conservam a forma do nariz e das órbitas.
@@ -336,10 +355,17 @@ void fragment() {
 	float spot_face = spot(vec2(dx + 0.071, uv.y - 0.416), vec2(0.225, 0.304));
 	float wrap = clamp(0.39 + 0.61 * dot(n, l), 0.0, 1.0);
 	float form = 1.0 + (0.50 + key_light.z) * (wrap - 0.78);
+	// Luz lateral na foto da ficha. O recorte termina no maxilar
+	// para não criar uma faixa de sombra na junção com o pescoço.
+	float face_mask = 1.0 - smoothstep(0.61, 0.77, uv.y);
 	float shade = (1.09 - 0.226 * side_light) * (0.87 + 0.17 * spot_face);
+	shade *= 1.0 + face_mask * (0.073 - 0.214 * side_light);
 	float hollow = spot(vec2(abs(dx) - 0.15, uv.y - 0.573 + 0.49 * (abs(dx) - 0.15)), vec2(0.065, 0.055));
 	float malar = spot(vec2(abs(dx) - 0.147, uv.y - 0.453), vec2(0.078, 0.041));
-	float diffuse = form * shade * (1.0 + 0.09 * malar - 0.085 * hollow);
+	float diffuse = form * shade * (1.0 + 0.135 * malar - 0.143 * hollow);
+	// A ponte nasal projeta uma sombra estreita no lado oposto à fonte.
+	float nose_cast = spot(vec2(dx - 0.043, uv.y - 0.465), vec2(0.021, 0.060));
+	diffuse *= 1.0 - 0.128 * nose_cast * open_skin;
 	c *= mix(diffuse, 1.0, 0.87 * globe) * key_light.y;
 	// Preenchimento neutro nas peles escuras. No claro comprime a luz já
 	// gravada na referência antes de somar o reflexo do novo painel.
@@ -352,11 +378,14 @@ void fragment() {
 	float rim = smoothstep(0.23, 0.97, n.x - 0.37 * n.y) * smoothstep(0.108, 0.201, dx);
 	float edge = spot(vec2(dx - 0.201, uv.y - 0.372), vec2(0.042, 0.235));
 	float opposing = smoothstep(0.49, 0.96, -n.x - 0.22 * n.y) * smoothstep(0.139, 0.219, -dx);
-	vec3 bounce = vec3(0.122, 0.150, 0.183) * (rim + 0.37 * edge) + vec3(0.139, 0.132, 0.123) * opposing;
+	vec3 bounce = vec3(0.162, 0.202, 0.243) * (rim + 0.45 * edge) + vec3(0.139, 0.132, 0.123) * opposing;
 	c += (1.0 - c) * bounce * open_skin;
 	vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
 	float sheen = pow(max(0.0, dot(n, h)), 24.0) * (0.035 + 0.046 * (optics.x - 0.8));
 	float gloss = sheen * (1.25 - 0.5 * optics.z) * (1.0 + texture_grain * 0.59);
+	float brow_light = spot(vec2(dx + 0.057, uv.y - 0.295), vec2(0.116, 0.048));
+	float oil = 0.71 * brow_light + 0.69 * malar + tip;
+	gloss += oil * pow(max(0.0, dot(n, h)), 44.0) * (0.12 + texture_grain * 0.059);
 	c += (1.0 - c) * vec3(1.0, 0.97, 0.93) * max(0.0, gloss) * flesh_mask;
 	// ---- cabelo ----
 	// Abaixo do maxilar aparece o pescoço do corpo.

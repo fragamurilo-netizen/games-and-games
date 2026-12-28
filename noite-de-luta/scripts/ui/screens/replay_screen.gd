@@ -34,6 +34,9 @@ var _display: Control
 var _index := 0
 var _pending: Array
 var _pause := false
+const ANGLES := ["Transmissão", "Lateral", "De cima", "Detalhe"]
+var _angle := 0
+var _angle_button: Button
 var _speed := 0
 var _climax := false
 var _armed := false
@@ -80,12 +83,27 @@ func setup(p: Dictionary) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not preload("res://scripts/ui/pc_controls.gd").enabled() or not is_instance_valid(_stage) or UIManager.current() != self or UIManager.has_modal():
+	if not is_instance_valid(_stage) or UIManager.current() != self or UIManager.has_modal():
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_START: _toggle_play()
+			JOY_BUTTON_LEFT_SHOULDER: _step(-1)
+			JOY_BUTTON_RIGHT_SHOULDER: _step(1)
+			JOY_BUTTON_Y: _cycle_speed()
+			JOY_BUTTON_BACK: _cycle_angle()
+			JOY_BUTTON_X: _set_cinema(not _cinema)
+			_: return
+		_sync_cinema()
+		get_viewport().set_input_as_handled()
+		return
+	if not preload("res://scripts/ui/pc_controls.gd").enabled():
 		return
 	if not event is InputEventKey or not event.pressed or event.echo or event.alt_pressed or event.is_command_or_control_pressed():
 		return
 	match event.keycode:
 		KEY_SPACE: _toggle_play()
+		KEY_C: _cycle_angle()
 		KEY_LEFT: _step(-1)
 		KEY_RIGHT: _step(1)
 		_: return
@@ -188,6 +206,10 @@ func refresh() -> void:
 	_summary.visible = false
 	details.add_child(_summary)
 	details.add_child(_controls())
+	if params.get("view", AppSettings.fight_view) == "octagon3d":
+		_angle_button = UIKit.button(_angle_text(), "GhostButton", _cycle_angle)
+		_angle_button.tooltip_text = I18n.t("Mudar câmera") + "  ·  C / Back"
+		details.add_child(_angle_button)
 	if _b.result.has("tape"):
 		details.add_child(UIKit.button(I18n.t("Leitura da luta"), "GhostButton", _review, "tactics"))
 	if not params.has("tv_world"):
@@ -263,9 +285,12 @@ func _sync_cinema() -> void:
 	var edge := Theater.spread(_sheet, true) if on else Rect2()
 	_stage.set_theater(on, AppSettings.theater_score, edge.position)
 	if on:
-		_theater.set_buttons([["prev", "", "Anterior"], ["toggle", "", I18n.t("Continuar") if _pause else I18n.t("Pausar")],
+		var commands := [["prev", "", "Anterior"], ["toggle", "", I18n.t("Continuar") if _pause else I18n.t("Pausar")],
 			["next", "", "Próximo"], ["speed", "", SPEED_LABELS[_speed]],
-			["score", "", "Placar"], ["exit", "", "Painéis"]])
+			["score", "", "Placar"], ["exit", "", "Painéis"]]
+		if _display is FightView3D:
+			commands.insert(4, ["angle", "", I18n.t(ANGLES[_angle])])
+		_theater.set_buttons(commands)
 		_theater.button("prev").disabled = _prev.disabled
 		_theater.button("next").disabled = _next.disabled
 		_theater.pin(_pause)
@@ -285,6 +310,7 @@ func _theater_action(command: String) -> void:
 		"speed":
 			_cycle_speed()
 			_sync_cinema()
+		"angle": _cycle_angle()
 		"score":
 			AppSettings.theater_score = not AppSettings.theater_score
 			AppSettings.save_settings()
@@ -294,6 +320,20 @@ func _theater_action(command: String) -> void:
 			return
 	if is_instance_valid(_theater):
 		_theater.wake()
+
+
+func _angle_text() -> String:
+	return I18n.t("Câmera") + "   ·   " + I18n.t(ANGLES[_angle])
+
+
+func _cycle_angle() -> void:
+	if not _display is FightView3D:
+		return
+	_angle = (_angle + 1) % ANGLES.size()
+	_display.archive_camera(_angle)
+	_angle_button.text = _angle_text()
+	if _cinema:
+		_sync_cinema()
 
 
 func _cycle_speed() -> void:
@@ -444,7 +484,7 @@ func _next_clip() -> int:
 
 
 func _update_controls() -> void:
-	var action := I18n.t("Continuar") if _pause else I18n.t("Pausar")
+	var action := I18n.t("Seguir") if _pause else I18n.t("Pausar")
 	_toggle.text = (I18n.t("Rever") if _done else action).to_upper()
 	_toggle.tooltip_text = _toggle.text
 	_prev.disabled = _index == 0 and _cursor == 0
@@ -503,6 +543,7 @@ func _play(index: int, sequence: Array = []) -> void:
 	if params.get("view", AppSettings.fight_view) == "octagon3d":
 		var view := FightView3D.new()
 		view.setup(_stage, _stage._org, _stage.logo)
+		view.archive_camera(_angle)
 		_display = view
 	_stage.archive_clip = true
 	_stage.intro = false

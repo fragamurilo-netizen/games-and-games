@@ -72,6 +72,7 @@ var setup_arc := 0.0
 var to_guard := 0.0
 var balance := 0.0
 var chamber := 0.0
+var round_arc := 0.0
 var shoulder_turn := 0.0
 var hip_turn := 0.0
 var check_lift := 0.0
@@ -365,6 +366,23 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 						balance = on_feet*smoothstep(0.19,0.925,phase)*(1.0-smoothstep(0.027,0.368,timing))
 						chamber = _pulse(phase,0.175,0.53,0.918)*on_feet
 						chamber += _pulse(timing,0.035,0.205,0.464)*on_feet*softness
+						# Circular de canela. A perna de base carrega antes de
+						# estender, o quadril abre antes do tórax e a canela
+						# sai por último. A linha do golpe vem do próprio lance.
+						if not straight_kick and (k.begins_with("chute_baixo") or k.begins_with("chute_alto") or k.begins_with("chute_panturrilha") or k in ["chute_corpo","chute_medio_saida","chute_costela","chute_redondo_frente","chute_diagonal"]):
+							var scale_up := 1.0 if zone == "head" else (0.84 if zone == "body" else 0.53)
+							var style := 1.0 if r.family()=="thai" else 0.68
+							var spring := scale_up * style * effort * (1.0-0.36*fatigue)
+							var preload_knee := _pulse(phase,0.0,0.23,0.52)*spring
+							round_arc = _pulse(phase,0.24,0.66,1.0)*spring
+							var rise := _pulse(phase,0.31,0.79,1.18)*spring
+							var catch := _pulse(timing,0.08,0.265,0.46)*spring*softness
+							hip += Vector2(0.106*round_arc,0.118*preload_knee-0.21*rise+0.098*catch)
+							chest += Vector2(-0.159*round_arc,0.096*preload_knee-0.184*rise+0.072*catch)
+							hip_turn += direction*(0.272*round_arc-0.093*catch)
+							shoulder_turn -= direction*(0.188*round_arc-0.113*rise)
+							shift -= side*u*(0.184*round_arc+0.084*rise)
+							slip -= side*u*0.176*rise
 						chest.x -= 0.12*balance
 						chin += Vector2(0.093,0.072)*balance
 					else:
@@ -601,12 +619,29 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			# A cabeça fica ao lado da cintura até a passagem para o
 			# solo, inclusive quando o joelho da frente toca a lona.
 			slip = turn * u * _pulse(p, 0.11, 0.35, 0.64) * 0.85
-			pelvis_turn = 0.135 * level
+			# A passada da dupla empurra pelo centro. Na simples, a
+			# cabeça fica por dentro e a bacia vira ao recolher a perna.
+			var single: bool = cue.td == "single"
+			var penetrate := _pulse(p,0.16,0.375,0.54) * lock
+			pelvis_turn = 0.135*level + turn*penetrate*(0.29 if single else 0.08)
+			twist -= turn*(0.192 if single else 0.1)*penetrate
+			shift += turn*u*(0.268 if single else 0.073)*penetrate
+			if cue.ok:
+				hip += Vector2(0.18,-0.17)*penetrate
+				chest += Vector2(0.16,-0.123)*penetrate
+			else:
+				chest += Vector2(-0.128,0.115)*penetrate
+				chin.y += 0.085*penetrate
 		else:
 			sprawl = lock * (0.75 if bool(cue.ok) else 1.0)
 			hip = Vector2(-0.208, 0.104) * sprawl
 			chest = Vector2(0.072, 0.203) * sprawl
 			slip = -turn * 0.097 * u * sprawl
+			if not cue.ok:
+				var stuff := _pulse(p,0.22,0.406,0.59) * sprawl
+				hip += Vector2(-0.24,0.134)*stuff
+				chest += Vector2(0.079,0.202)*stuff
+				pelvis_turn -= turn*0.184*stuff
 	if check_lift > 0.0:
 		hip += Vector2(-0.29,-0.075)*check_lift
 		chest += Vector2(-0.398,-0.035)*check_lift
@@ -1049,13 +1084,13 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 				# Coxa conduz, calcanhar dobra por baixo. Repetir a dobra na
 				# saída para que a perna não volte esticada como um pêndulo.
 				var knee: Vector2 = j[ld + "_kn"]
-				var bend := chamber*(0.38 if zone in ["leg","legs"] else 0.64)
+				var bend := chamber*(0.38 if zone in ["leg","legs"] else 0.64) + 0.16*round_arc
 				var thigh := Vector2(j.hip).direction_to(knee)
 				var shin_axis := knee.direction_to(ankle)
-				var goal := Vector2(r.dir,-0.39 if straight_kick else -0.18).normalized()
+				var goal := Vector2(r.dir,-0.39 if straight_kick else -0.18-0.51*round_arc).normalized()
 				var line := Vector2(-0.285*r.dir,1.0).normalized()
 				knee = j.hip + thigh.slerp(goal,bend)*r.thigh_length*u
-				var next := knee + shin_axis.slerp(line,bend)*r.shin_length*u
+				var next := knee + shin_axis.slerp(line,bend+0.12*round_arc)*r.shin_length*u
 				j[ld+"_toe"] += next-ankle
 				j[ld+"_kn"] = knee
 				j[ld+"_an"] = next

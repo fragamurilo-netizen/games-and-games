@@ -17,6 +17,8 @@ extends Control
 ## O evento chegou à tela, inclusive no avanço rápido. O contador de
 ## golpes só é atualizado na chegada ao alvo ou no fim da esquiva.
 signal event_shown(beat: Dictionary)
+## O contato foi desenhado. Um golpe no ar não envia vibração.
+signal impact_shown(beat: Dictionary, blocked: bool)
 
 const MatMotion := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
 const MatGrade := preload("res://scripts/ui/fight2d/mat_grade_2d.gdshader")
@@ -2580,7 +2582,7 @@ func _start(b: Dictionary) -> void:
 	elif type == "aperta":
 		d = (0.94 if b.get("sub", "") in FightEngine.CHOKES else 0.66) - 0.082 * float(b.get("leverage", 0.0))
 	elif type == "disputa":
-		d = 0.93 if b.attempt == "sobe" and b.partial else (0.61 if b.attempt == "trava" else 0.74)
+		d = 0.93 if b.attempt == "sobe" and b.get("partial",false) else (0.61 if b.attempt == "trava" else 0.74)
 	elif type == "solta" and b.get("exit", "") == "giro":
 		d = 0.74
 	elif type == "levanta" and spatial_view and not boxing and _prev.pos == "chao" and st.pos == "solto" and not AppSettings.reduce_motion:
@@ -3624,9 +3626,22 @@ func motion_cue() -> Dictionary:
 		"td":TD_KIND.get(b.get("td",""), ""), "ok":b.get("ok",false)}
 	if _act.has("arrival"):
 		cue["arrival"] = _act.arrival
+	if cue.type=="golpe" and not _queue.is_empty() and _queue[0].type=="golpe":
+		# A interrupção por contra-ataque pode ocorrer ainda na
+		# extensão do ombro. Guarde a saída também na reprise.
+		cue["early_return"] = _queue[0].side==actor or _queue[0].has("intercept")
 	if not boxing and st.pos == "solto" and cue.type == "golpe" and actor in [0, 1]:
 		var defender := 1 - actor
 		cue.watch = _response.anticipate(defender, rigs[defender], _duel, _strain[defender])
+		# A leitura registrada no motor pode errar. Mesmo nesse caso,
+		# antecipar a linha prevista e só depois ceder ao resultado real.
+		var guess := String(b.get("anticipate",""))
+		if guess in ["head","body","legs"]:
+			var learned: Vector4 = cue.watch
+			var choice := Vector3.RIGHT if guess=="head" else (Vector3.UP if guess=="body" else Vector3.BACK)
+			var certainty := clampf(float(b.get("commitment",0.0)),0.0,1.0)
+			var read := Vector3(learned.x,learned.y,learned.z).lerp(choice,certainty)
+			cue.watch = Vector4(read.x,read.y,read.z,lerpf(learned.w,1.0,certainty))
 	if not boxing and st.pos == "solto" and cue.type in ["","move","pausa","estudo"]:
 		# Valores em coordenadas do próprio atleta, também no contracampo.
 		cue.read_a = _response.guard[0]
@@ -6792,6 +6807,25 @@ static func _tap_distance(elapsed: float) -> float:
 	return 0.245 * stroke * (1.0 - smoothstep(0.48, 0.57, elapsed))
 
 
+## Impulsos do ajuste em ordem de transmissão. Primeiro a ponte,
+## depois a saída do quadril e a pressão da pegada. O esforço de fuga
+## não decide se houve escape. Essa decisão continua no motor.
+static func sub_response(beat: Dictionary, p: float) -> Vector3:
+	var response := String(beat.get("response",""))
+	if response not in ["ponte","escapar","apertar"]:
+		return Vector3.ZERO
+	var edge := clampf(float(beat.get("leverage",0.0)),-0.8,0.8)
+	var tension := clampf(float(beat.get("tension",0.0)),0.0,1.0)
+	var mobility := clampf(1.0-0.32*tension-0.42*edge,0.28,1.18)
+	var arch := smoothstep(0.02,0.29,p)*(1.0-smoothstep(0.36,0.81,p))
+	var out := smoothstep(0.19,0.54,p)*(1.0-smoothstep(0.62,1.0,p))
+	var grip := smoothstep(0.11,0.47,p)*(1.0-smoothstep(0.64,1.0,p))
+	if response=="apertar":
+		return Vector3(0.0,0.0,grip*(0.56+0.31*tension+0.21*edge))
+	var bridge := response=="ponte"
+	return Vector3(arch*(1.0 if bridge else 0.34),out*(0.43 if bridge else 1.0),0.0)*mobility
+
+
 ## A cena de finalização por cima da posição de chão: enquanto ela é tentada, depois de encaixada
 ## (até o escape ou a batida) e no primeiro instante do fim de luta.
 func _sub_stage(out: Array) -> void:
@@ -6873,6 +6907,7 @@ func _sub_stage(out: Array) -> void:
 	pulse *= 1.0 - release
 	var limp := smoothstep(0.15, 0.9, _end_t) if (_ended and _fin_how == "sleep") else 0.0
 	var sq: Dictionary = ev["sq"]
+	var response := sub_response(_act.b,_act.p) if type=="aperta" else Vector3.ZERO
 	for role: String in ["T", "B"]:
 		var i: int = idx[role]
 		var pose: Dictionary = ev[role]
@@ -6883,6 +6918,16 @@ func _sub_stage(out: Array) -> void:
 		pose.erase("px")
 		pose.erase("f")
 		_add(pose, sq.get("A" if role == att else "D", {}), pulse)
+		if not response.is_zero_approx():
+			# Só se arma uma ponte completa quando a defesa vem de baixo.
+			var arch := response.x*(1.0 if dfn=="B" else 0.46)
+			if role == dfn:
+				_add(pose,{"y":0.26,"torso":-8.0,"tw":14.0,"nl_k":19.0,"fl_k":13.0},arch)
+				_add(pose,{"x":-0.21,"rot":-7.0,"tw":18.0,"fl_h":-17.0,"na_e":11.0},response.y)
+			else:
+				_add(pose,{"y":0.176,"tw":8.0,"torso":-5.0},arch)
+				_add(pose,{"x":0.089,"tw":-9.5,"nl_h":11.0,"fl_k":8.0},response.y)
+				_add(pose,{"head":7.0,"torso":6.0,"na_e":10.0,"fa_e":12.0,"spine":5.0},response.z)
 		if role == dfn and not tapping and not _ended:
 			var kick := sin(_time * (7.6 if choke else 9.6)) * hold * (0.4 + fight) * (1.0 - limp)
 			_add(pose, {"nl_h": 7.0 * kick, "fl_h": -6.0 * kick, "rot": 2.5 * kick}, 1.0)
@@ -9504,12 +9549,12 @@ func _ground_contest(bot: Dictionary, top: Dictionary, p: float, b: Dictionary) 
 			if not b.get("ok",true):
 				_add(top, {"torso":17.0, "x":0.16, "head":8.0}, settle)
 		"prender":
-			var lock := 1.0 if b.partial else 0.54
+			var lock := 1.0 if b.get("partial",false) else 0.54
 			_add(bot, {"head":14.0, "y":0.17, "tw":-15.0, "na_s":16.0,
 				"nl_h":18.0, "fl_h":14.0, "fl_k":-13.0}, push)
 			_add(top, {"x":0.29, "torso":26.0, "head":12.0, "y":-0.1,
 				"tw":-18.0, "nl_h":-14.0, "fl_h":9.0}, post * lock)
-			if not b.partial:
+			if not b.get("partial",false):
 				_add(top, {"torso":-21.0, "x":-0.24, "fa_s":21.0, "fa_e":13.0}, settle)
 		"sobe":
 			_add(bot, {"rot": -21.0, "torso": 11.0, "head": 10.0, "tw": -23.0, "na_s": -42.0, "na_e": -25.0, "fl_k": 26.0, "x": -0.22}, push * force)
@@ -10063,6 +10108,18 @@ func _enter_clinch(pa: Dictionary, pd: Dictionary, ra: Rig2D, rd: Rig2D, b: Dict
 		var react := smoothstep(0.42,0.74,p) * (1.0 - smoothstep(0.81,1.0,p))
 		var held := pd if won else pa
 		var defender := rd if won else ra
+		# Abaixar o nível para passar o cotovelo. A direção do giro
+		# depende de quem conseguiu o controle. O pé oposto recebe o peso.
+		var inside_work := smoothstep(0.02,0.27,p)*(1.0-smoothstep(0.33,0.62,p))
+		var lift := smoothstep(0.24,0.53,p)*(1.0-smoothstep(0.61,0.96,p))
+		var owner := ra if won else rd
+		var drive_pose := pa if won else pd
+		var edge := clampf(absf(float(b.get("tie",0.0))),0.0,1.0)
+		_add(pa,_resolve(ra,ra.dir,{"crouch":0.19,"torso":5.5,"tw":-12.0,
+			"La_e":18.0,"Ra_s":-13.0,"Ll_k":9.0,"head":-5.0}),inside_work)
+		_add(drive_pose,_resolve(owner,owner.dir,{"x":0.09 if wall else 0.15,
+			"tw":17.0,"torso":-6.0,"spine":4.5,"head":-4.5,"Rl_pivot":0.48,
+			"La_s":14.0,"Ll_h":8.0,"Ll_k":5.0}),lift*(0.76+0.24*edge))
 		_add(held, _resolve(defender, defender.dir, {"x": -0.07 if wall else -0.26, "crouch": 0.14,
 			"Rl_h": -6.0, "Rl_k": 7.0, "Rl_pivot": 0.46, "tw": -14.0, "torso": 8.0}), react)
 		return
@@ -10991,11 +11048,17 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 		var after := maxf(0.0, p - 0.67) * float(_act.dur)
 		_add(pd, {"y": (1.0 - drop * drop) * (0.95 if throw else 0.32), "head": 22.0 * sin(PI * drop), "spine": 8.0 * sin(PI * drop)}, 1.0)
 		if after > 0.0:
-			var bounce := maxf(0.0, sin(after * 21.0)) * exp(-after * 7.0)
-			var whip := exp(-after * 8.0) * cos(after * 19.0)
+			# Compressão única e contínua na batida. O tronco absorve
+			# primeiro, a bacia devolve parte do impulso e a cabeça
+			# desacelera depois. Corpos mais pesados demoram a estabilizar.
+			var elapsed := after / clampf(float(rigs[d].inertia),0.84,1.22)
+			var fade := 1.0-smoothstep(0.89,1.0,p)
+			var load := smoothstep(0.0,0.039,elapsed)*exp(-elapsed*5.4)*fade
+			var bounce := sin(minf(PI,maxf(0.0,elapsed-0.016)*18.0))*exp(-elapsed*5.5)*fade
+			var whip := 1.42*sin(maxf(0.0,elapsed-0.012)*24.0)*exp(-elapsed*7.5)*fade
 			_add(pd, {"y": 0.26 * bounce, "head": -26.0 * whip, "spine": -9.0 * whip, "rib": -0.6 * whip,
 				"nl_h": 12.0 * bounce, "fl_h": 17.0 * bounce, "nl_k": -16.0 * whip, "fl_k": -20.0 * whip}, weight)
-			_add(pa, {"torso": 15.0 * exp(-after * 6.0), "head": 9.0 * whip, "y": 0.12 * bounce, "tw": 8.0 * whip}, weight)
+			_add(pa, {"torso": 16.0 * load, "head": 9.0 * whip, "y": 0.12 * bounce, "tw": 8.0 * whip}, weight)
 		if v3 > 0.6 and not bool(_act.get("slam", false)):
 			_act["slam"] = true
 			_shake = 0.7 if throw else 0.35
@@ -11461,6 +11524,7 @@ func _impact() -> void:
 		var standing := String(st["pos"]) != "chao"
 		var blocked := _defense(b, rd) in ["check", "cover", "parry", "block"]
 		if type == "golpe" and standing and blocked:
+			impact_shown.emit(b, true)
 			var kb0 := String(b.get("k", ""))
 			var stopped := _recoil(d, kb0, z, 0.41 + 0.58 * float(FightEngine.STRIKES.get(kb0, {}).get("pow", 0.5)), true, motion)
 			if _defense(b, rd) == "check":
@@ -11499,6 +11563,7 @@ func _impact() -> void:
 			if km in KICKS or km in SPIN_KICKS or km in ["overhand", "cruzado", "gancho", "superman"]:
 				_sound("vento", -12.0, "vento", 0.15, 0.06)
 		return
+	impact_shown.emit(b, false)
 	_damage_state(b)
 	_last_hit_at = _rec_clock
 	if z == "head" and type == "golpe":
@@ -12401,16 +12466,20 @@ func set_spatial_view(on: bool) -> void:
 		# direito do corpo: sem a troca, todo ortodoxo lutava de canhoto no 3D e vice-versa.
 		for i in 2:
 			var r: Rig2D = rigs[i]
+			var old_lead := r.lead()
 			r.southpaw = _southpaw(i) != on
-			if direct_side() < 0:
-				r.pose = r.stance()
-			elif st.pos == "solto" and _live_cam():
-				# Uma troca de câmera não interrompe um golpe, uma
-				# defesa nem levanta os dois no meio de uma disputa.
+			if old_lead != r.lead() and st.pos == "solto" and _live_cam():
+				r.swap_view_support()
+			if st.pos == "solto" and _live_cam() and (direct_side() >= 0 or not _act.is_empty()):
+				# A transmissão do espectador também pode mudar de plano
+				# no instante da batida. Espelhar a ação em curso conserva
+				# o alcance e a reação já determinados pelo lance.
 				r.pose = Rig2D.swap_sides(r.pose)
 				if not (_raw[i] as Dictionary).is_empty():
 					_raw[i] = Rig2D.swap_sides(_raw[i])
 				_pv[i] = {}
+			elif direct_side() < 0 and st.pos == "solto" and _act.is_empty():
+				r.pose = r.stance()
 	spatial_view = on
 	bounds = ArenaBowl.half_width(building, ring) - 0.5 if on else ARENA
 	for layer: Node in get_children(true):

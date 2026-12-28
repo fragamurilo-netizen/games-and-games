@@ -1,6 +1,7 @@
 extends Node
 ## godot --script res://tools/design_shots.gd -- --runner=athlete_identity_sheet --out=/tmp/identidade
 ## Grave só em pasta de dados de teste. --prova roda sem imagens em headless.
+## --recuperacao mostra os estágios por semana de uma lesão facial.
 ## --contextos registra as mudanças do mesmo atleta. --amostra limita a seis atletas.
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 const Lineup := preload("res://scripts/ui/components/lineup_portrait.gd")
@@ -88,7 +89,9 @@ func _ready() -> void:
 		fighters.append(f)
 	_check(features.size() == 24, "Traços repetidos")
 	print("24 fichas, 6 variações cada. Combinações do estúdio %d, assinaturas %d, falhas %d" % [cast.size(),features.size(),failures])
-	if "--contextos" in OS.get_cmdline_user_args():
+	if "--recuperacao" in OS.get_cmdline_user_args():
+		await _contexts(fighters, true)
+	elif "--contextos" in OS.get_cmdline_user_args():
 		await _contexts(fighters)
 	elif not "--prova" in OS.get_cmdline_user_args():
 		for page in (1 if "--amostra" in OS.get_cmdline_user_args() else 4):
@@ -165,7 +168,7 @@ func _page(fighters: Array[Fighter], page: int) -> void:
 	vp.queue_free()
 
 
-func _contexts(fighters: Array[Fighter]) -> void:
+func _contexts(fighters: Array[Fighter], recovery := false) -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1512, 1032)
 	vp.disable_3d = true
@@ -177,6 +180,8 @@ func _contexts(fighters: Array[Fighter]) -> void:
 	vp.add_child(bg)
 	var ids := [0,2,5,11]
 	var titles := ["FICHA", "CANTO A", "CANTO B", "PÓS-LUTA", "CORTE", "+14 ANOS"]
+	if recovery:
+		titles = ["ANTES", "PÓS-LUTA", "1 SEMANA", "2 SEMANAS", "3 SEMANAS", "RECUPERADO"]
 	bg.draw.connect(func():
 		for i in titles.size():
 			bg.draw_string(ThemeDB.fallback_font, Vector2(42+244*i,29),titles[i],HORIZONTAL_ALIGNMENT_CENTER,244,17,Color("#A9C0DA"))
@@ -186,13 +191,18 @@ func _contexts(fighters: Array[Fighter]) -> void:
 	for i in ids.size():
 		for k in titles.size():
 			var f := Fighter.from_dict(fighters[ids[i]].to_dict().duplicate(true))
-			match k:
-				3: f.injury = {"part":"rosto","w0":world.week,"weeks":2,"key":"corte"}
-				4: f.look.hs = 0 if int(Rig2D.from_fighter(world, f, 1.).face.style) != 0 else 3
-				5: f.birth_year -= 14
+			if recovery:
+				world.week = maxi(0, k - 1)
+				if k in [1,2,3,4]:
+					f.injury = {"part":"rosto", "w0":0, "weeks":5-k, "key":["corte","nariz","orbita","corte"][i]}
+			else:
+				match k:
+					3: f.injury = {"part":"rosto","w0":world.week,"weeks":2,"key":"corte"}
+					4: f.look.hs = 0 if int(Rig2D.from_fighter(world, f, 1.).face.style) != 0 else 3
+					5: f.birth_year -= 14
 			var p := Portrait.new()
-			p.cutout = k in [1,2]
-			p.flip = k == 2
+			p.cutout = not recovery and k in [1,2]
+			p.flip = not recovery and k == 2
 			p.position = Vector2(46 + k*244, 43 + i*246)
 			p.size = Vector2.ONE * 236
 			p.setup(Portraits.spec_of(world, f, "realista"), 236)
@@ -206,5 +216,5 @@ func _contexts(fighters: Array[Fighter]) -> void:
 	await get_tree().create_timer(0.30).timeout
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
-	_check(vp.get_texture().get_image().save_png(out_dir.path_join("contextos.png")) == OK, "Gravação de contexto")
+	_check(vp.get_texture().get_image().save_png(out_dir.path_join("recuperacao.png" if recovery else "contextos.png")) == OK, "Gravação de contexto")
 	vp.queue_free()

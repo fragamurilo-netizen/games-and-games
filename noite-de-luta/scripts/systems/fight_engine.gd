@@ -23,6 +23,10 @@ var _work_since_beat := Vector2.ZERO
 ## Por observador: compra a finta, sai girando, prensa na grade, falha ao subir.
 var _signals: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
 var _window_m := Vector3.ZERO
+const HandFight := preload("res://scripts/systems/direct_grapple.gd")
+var _hand_fight: HandFight
+var _anticipated := ""
+var _commitment := 0.0
 
 ## Golpes: precisão-base, força, atributo técnico, alvo padrão e custo de fôlego.
 const STRIKES := {
@@ -813,6 +817,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	finished = false
 	round_live = false
 	adjustments.clear()
+	_hand_fight = HandFight.new()
+	_anticipated = ""
+	_commitment = 0.0
 	weapons.clear()
 	if bool(opts.get("adjustments", false)):
 		adjustments.assign([Adjustment.new(), Adjustment.new()])
@@ -1002,6 +1009,10 @@ func begin_round() -> Array:
 	_contact = Vector3.ZERO
 	_impact_kind = "miss"
 	round_no += 1
+	_hand_fight = HandFight.new()
+	_last_strike = ""
+	_combo_i = -1
+	_combo_school = false
 	_paused_pilot = null
 	_submission = null
 	if _pilot != null:
@@ -1825,7 +1836,6 @@ func _exchange() -> void:
 	var landed_any := false
 	var missed_any := false
 	_last_strike = ""
-	s[d]["slipped"] = false
 	_combo_school = not school.is_empty()
 	var pattern := String(school.get("name", ""))
 	var known := float(_patterns[d].get(pattern, 0.0))
@@ -1883,10 +1893,22 @@ func _exchange() -> void:
 	counter_p += 0.12 * maxf(0.0, _late_risk[att])
 	# O boxeador que tirou a cabeça da linha já sai batendo (o gancho de checagem, o direto por
 	# cima); o karateca entra e sai antes de o outro responder.
-	var slipped := bool(s[d].get("slipped", false))
+	var slipped := _last_defense in ["slip", "roll"]
 	if slipped:
 		counter_p += 0.14 * _tr(d, "head_movement")
 	counter_p *= 1.0 - 0.3 * _tr(att, "blitz")
+	# Só a última defesa deixa uma janela. Um contato limpo depois de
+	# uma esquiva encerra a vantagem de ter saído da linha no início.
+	var ready := _support(d) * (1.0 - 0.31 * float(s[d].winded))
+	if _last_defense in ["slip", "roll", "parry"]:
+		counter_p += 0.13 * _savvy(d) + 0.08 * float(_unstable[att])
+	elif _last_defense in ["back", "legback", "lean"]:
+		ready *= 0.61 if dist == 0 else 0.82
+	elif _last_defense.is_empty():
+		ready *= 1.0 - 0.54 * _contact.z - 0.30 * float(s[d].shock)
+	else:
+		ready *= 1.0 - 0.28 * float(s[d].guard_load)
+	counter_p *= clampf(ready, 0.0, 1.0)
 	if rng.randf() < counter_p * (1.0 - float(s[d]["rock"])):
 		# Comprometer o peso numa série que erra permite ao rival reagir
 		# com a própria especialidade, inclusive mudando a fase da luta.
@@ -2623,6 +2645,43 @@ func _contact_quality(i: int, acc: float, roll: float, kick: bool) -> float:
 	return margin * (1.0 - base_loss * (0.26 if kick else 0.11)) * (1.0 - unsteady * (0.15 if kick else 0.075))
 
 
+## Trabalho ativo da defesa. A guarda recebe o impulso e o pivô precisa
+## frear o peso. Um golpe que já ficaria curto não força essa despesa.
+func _defense_work(d: int, defense: String) -> void:
+	var cost := 0.00048 + 0.00096 * _contact.x
+	match defense:
+		"parry": cost *= 0.58
+		"check": cost += 0.00044 * (1.0 + minf(1.0, float(s[d].legs)))
+		"back", "legback": cost = 0.00103
+		"slip", "roll", "lean": cost = 0.00074
+	if pos == "chao":
+		cost *= 0.75
+	_spend(d, cost * (1.32 - 0.32 * _support(d)))
+
+
+## A previsão só considera o golpe ANTERIOR da série e o que o adversário
+## fez em trocas concluídas. O erro de leitura descobre os outros alvos.
+func _anticipate(d: int, idx: int, counter: bool, kind: String, zone: String) -> float:
+	_anticipated = ""
+	_commitment = 0.0
+	if pos != "solto" or weapons.is_empty() or d == control_side:
+		return 0.0
+	var observer := weapons[d]
+	if idx > 0 and not counter and observer.previous >= 0:
+		var read := observer.prediction()
+		if read.y > 0.0:
+			_anticipated = ["head", "body", "legs"][int(read.x)]
+			var available := (1.0 - 0.52 * float(s[d].effort)) * (1.0 - 0.68 * float(s[d].rock))
+			var caution := 1.0 - 0.29 * float(pers[d].get("boldness", 0.5))
+			_commitment = read.y * _savvy(d) * available * caution
+			if _commitment < 0.07:
+				_anticipated = ""
+				_commitment = 0.0
+		observer.follow(Adjustment.line(zone))
+	observer.previous = -1 if counter else Weapons.family(kind, STRIKES[kind])
+	return _commitment * (-0.128 if _anticipated == zone else 0.079)
+
+
 ## O mesmo sorteio que decidiu o erro dá a reação, tanto ao vivo como na simulação.
 ## A correção pela chance de acerto devolve um valor uniforme no intervalo dos erros.
 func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
@@ -2635,12 +2694,13 @@ func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
 			return "block" if zone == "head" else "cover"
 		if direct_guard == "esquiva" and zone == "head":
 			return "roll" if kind.begins_with("gancho") else "slip"
+	var early := _commitment if zone == _anticipated else 0.0
 	var mobility := clampf(0.5 + (_at(d, "movimentacao") - _at(d, "defesa")) / 75.0 - float(s[d]["effort"]) * 0.24, 0.1, 0.95)
 	if zone == "legs":
 		var check_skill := maxf(_tr(d, "low_kicks"), _tr(d, "plum"))
 		if _pilot != null and d != control_side and pos == "solto":
 			check_skill += _pilot._striking.reads_low(self, d)
-		return "check" if float(s[d]["legs"]) < 0.7 and roll < 0.16 + check_skill * 0.68 else "legback"
+		return "check" if float(s[d]["legs"]) < 0.7 and roll < 0.16 + check_skill * 0.68 + 0.25 * early else "legback"
 	if pos == "clinch":
 		return "cover" if zone == "body" else "block"
 	if dist == 0 and not cage and roll < 0.54 * mobility:
@@ -2648,7 +2708,7 @@ func _defense_for(d: int, kind: String, zone: String, roll: float) -> String:
 	if zone == "body":
 		return "cover"
 	if STRIKES[kind]["skill"] == "maos":
-		if roll > 0.88 and kind in ["jab", "jab_passo", "jab_ascendente", "direto"]:
+		if roll > 0.88 - 0.22 * early and kind in ["jab", "jab_passo", "jab_ascendente", "direto"]:
 			return "parry"
 		if roll < 0.15 + _tr(d, "head_movement") * 0.58:
 			return "roll" if kind.begins_with("gancho") else "slip"
@@ -2791,6 +2851,7 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	# Olho fechando: o golpe que vem por aquele lado nem é visto.
 	if zone == "head":
 		acc += clampf((float(s[d]["swell"]) - 0.8) * 0.08, 0.0, 0.07)
+	acc += _anticipate(d, idx, counter, kind, zone)
 	acc += _read_line(d, zone)
 	if not adjustments.is_empty() and pos == "solto":
 		acc += adjustments[d].guard[Adjustment.line(zone)]
@@ -2838,15 +2899,12 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			_denied[att][line] = minf(1.0, _denied[att][line] + 0.67)
 		_impact(att, kind, zone, float(sp["pow"]), 0.0, defense)
 		var touched := _impact_kind == "block"
-		if touched:
-			if skill == "maos":
-				incidents.on_punch_impact(self, att, float(sp["pow"]), true)
-			incidents.on_strike(self, att, zone, skill == "maos", false)
+		if not missed_range:
+			_defense_work(d, defense)
+		var checked := 0.0
 		# Errar em cheio custa mais que encontrar a guarda.
 		if defense in ["back", "slip", "roll", "lean", "legback"]:
 			_spend(att, exertion * (0.52 if kind in ["gancho_gazela", "chute_frontal_salto"] else 0.32))
-		if defense in ["slip", "roll"]:
-			s[d]["slipped"] = true
 		if defense == "check" and zone == "legs" and rng.randf() < 0.4:
 			# Inclui as variações de passo e de base. No chute linear a
 			# perna se recolhe com menos choque que no arco de canela.
@@ -2855,11 +2913,18 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 			if narrate and commentary_rng.randf() < 0.35:
 				_log(d, "info", _say(["{a} levanta a canela e o chute baixo de {b} bate no osso.", "Chute checado por {a}: {b} volta mancando um pouco.", "{a} apara com a canela; quem sentiu foi {b}."], d))
 			s[att].sting = minf(1.0, float(s[att].sting) + 0.30 * return_load)
-			incidents.on_checked_kick(self, att, return_load)
-			if finished:
-				return false
+			checked = return_load
 		if narrate or reel != null:
 			_beat("golpe", att, {"k": kind, "z": zone, "hit": false, "ctr": counter, "def": defense})
+		# A fita mostra o golpe antes da lesão que pode encerrar a luta.
+		if touched:
+			if skill == "maos":
+				incidents.on_punch_impact(self, att, float(sp["pow"]), true)
+			incidents.on_strike(self, att, zone, skill == "maos", false)
+		if checked > 0.0:
+			incidents.on_checked_kick(self, att, checked)
+		if finished:
+			return false
 		if touched and kind in CATCHABLE and _catch_kick(d, att, false):
 			return false
 		if narrate and (commentary_rng.randf() < 0.16 or kind in ["chute_alto", "overhand"] or kind in SPINNING):
@@ -2922,11 +2987,11 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		"body":
 			var bd := dmg * (1.0 - 0.2 * _tr(d, "tough"))
 			_absorb_body(d, kind, bd, quality, false)
+			if narrate or reel != null:
+				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 			incidents.on_body(self, d, bd)
 			if finished:
 				return true
-			if narrate or reel != null:
-				_beat("golpe", att, {"k": kind, "z": zone, "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
 			if narrate and (dmg > 0.9 or commentary_rng.randf() < 0.45):
 				_log(att, "golpe" if dmg < 1.1 else "forte", _hit_text(att, kind, "body", dmg))
 			if _folds(d, kind, bd, quality):
@@ -3428,8 +3493,6 @@ func _front_headlock(o: int) -> bool:
 			w[k] = float(subs[k])
 	var sid := "guilhotina" if w.is_empty() else String(RngUtil.weighted_key(rng, w))
 	pos = "chao"
-	if narrate or reel != null:
-		_beat("pega_pescoco", o, {"sub": sid})
 	if sid == "guilhotina":
 		top = i
 		gpos = "guarda"
@@ -3438,6 +3501,8 @@ func _front_headlock(o: int) -> bool:
 		top = o
 		gpos = "meia"
 		_log(o, "fin", "%s sprawla, passa o braço por baixo e cai n%s %s!" % [f[o].short_name(), String(Styles.sub(sid).get("art", "o")), String(Styles.sub(sid)["name"])])
+	if narrate or reel != null:
+		_beat("pega_pescoco", o, {"sub": sid})
 	_sub_attempt(o, sid, true)
 	return true
 
@@ -3623,8 +3688,17 @@ func _clinch_hit(att: int, kind: String, k: int) -> bool:
 
 func _tick_clinch(dt: float) -> void:
 	_balance_clinch(dt)
-	if rng.randf() < _clinch_contest():
-		_switch_clinch(1 - tie_owner)
+	# A disputa por dentro vem antes da inversão. Se o defensor perde
+	# o braço, continua preso. Se vence, o giro ainda depende da base.
+	var outside := 1 - tie_owner
+	var contest := _clinch_contest()
+	var seek := clampf(contest * 1.8 + 0.14 * _tr(outside, "cage"), 0.12, 0.96)
+	if rng.randf() < seek:
+		if _hand_fight.pummel(self, outside):
+			var grip_ready := _hand_fight.bonus(self, outside, "dominar")
+			var rotate := 0.48 + 0.24 * grip_ready + 0.09 * _tr(outside, "throws")
+			if rng.randf() < rotate:
+				_switch_clinch(outside)
 	var dom := tie_owner
 	var grip := _grip(dom)
 	var rs: Array = round_stats.back()
@@ -3765,7 +3839,7 @@ func _tick_ground(dt: float) -> void:
 					return
 				for _k in rng.randi_range(1, 3):
 					_gnp(tp)
-					if finished:
+					if finished or _break_posture(bt):
 						return
 				if rng.randf() < 0.14:
 					_advance(tp)
@@ -3802,6 +3876,9 @@ func _tick_ground(dt: float) -> void:
 					_sub_attempt(bt, _pick_sub(bt, false))
 				else:
 					_recover(bt)
+	# Com a chave fechada só resta disputar os próximos ajustes.
+	if _submission != null or finished:
+		return
 	_spend(tp, 0.003)
 	_spend(bt, 0.005)
 	# 1.52.0: embaralhada. No MMA de verdade quase ninguém passa minutos preso por baixo: a cada
@@ -3828,6 +3905,30 @@ func _tick_ground(dt: float) -> void:
 			_beat("levanta", bt)
 			if narrate and commentary_rng.randf() < 0.6:
 				_log(bt, "info", _say(["{a} embaralha e volta a ficar de pé.", "Na troca de posição, {a} se levanta.", "{a} usa a grade e fica de pé."], bt))
+
+
+## Após anular um golpe, a guarda ativa pode puxar o braço e interromper
+## a série. A ponte custa fôlego e só prepara a tentativa de saída.
+func _break_posture(bt: int) -> bool:
+	if gpos not in ["guarda", "meia"] or _impact_kind not in ["miss", "block"]:
+		return false
+	if float(s[bt].rock) > 0.34 or float(s[bt].st) < 0.16:
+		return false
+	var chance := 0.10 + 0.23 * _tr(bt, "guard") + 0.08 * _savvy(bt)
+	chance += 0.23 * _hip_space - 0.09 * pin_edge
+	chance *= _support(bt) * (1.0 - 0.32 * float(s[bt].effort))
+	if rng.randf() >= clampf(chance, 0.03, 0.58):
+		return false
+	if not _hand_fight.posture(self, bt, "prender"):
+		return false
+	# O peso de cima encosta no peito. A mão que ia bater agora apoia.
+	_grip_load[1 - bt] = minf(1.0, float(_grip_load[1 - bt]) + 0.063)
+	_spend(1 - bt, 0.004)
+	if int(plans[bt].por_baixo) == 1:
+		_sweep(bt)
+	elif int(plans[bt].por_baixo) == 0:
+		_get_up(bt)
+	return true
 
 
 func _stand_from_top(tp: int) -> void:
@@ -3887,6 +3988,7 @@ func _gnp(tp: int, forced := "") -> void:
 			incidents.on_ground_strike(self, tp, gpos, gk)
 		var target := "body" if gk == "joelhada" and not bool(rules.get("ground_knees", false)) else "head"
 		_impact(tp, gk, target, 0.45 * (0.7 + 0.6 * posture), 0.0, defense)
+		_defense_work(bt, defense)
 		if narrate or reel != null:
 			_beat("gnp", tp, {"hit": false, "gk": gk, "posture": posture, "frame": frame, "z": target, "def": defense})
 		return
@@ -4211,16 +4313,14 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	hold.leverage = leverage
 	hold.balance = balance
 	_submission = hold
-	if _pilot == null:
-		_tick_submission(0.0, true)
 
 
-## Na simulação em lote, todos os ajustes cabem no lance que o motor já
-## reservou. Ao vivo há tempo para disputar a pegada antes de cada ajuste.
-func _tick_submission(dt: float, immediate := false) -> void:
+## O primeiro aperto leva 0,8 s. Depois cada ajuste ocupa seu próprio
+## intervalo no relógio, mesmo em uma luta sem palco ou perto do gongo.
+func _tick_submission(dt: float) -> void:
 	var hold := _submission
 	hold.wait -= dt
-	if not immediate and hold.wait > 0.000001:
+	if hold.wait > 0.000001:
 		return
 	var i := hold.attacker
 	var o := 1 - i
@@ -4234,49 +4334,66 @@ func _tick_submission(dt: float, immediate := false) -> void:
 	var balance := hold.balance
 	var hazard := hold.hazard
 	var choke := sid in CHOKES
-	var tapped := false
 	var response := hold.response
+	if _pilot == null and response.is_empty():
+		# A primeira defesa costuma ser de mãos nos estrangulamentos.
+		# Uma ponte contra a chave exige quadril e apoio. O rival pode
+		# escolher gastar a pegada no ajuste se a defesa atrasar.
+		var cover := _savvy(o) * _support(o) * (1.0 - 0.5 * float(s[o].rock))
+		var push := float(pers[i].get("boldness", 0.5)) * _support(i)
+		var reaction := rng.randf()
+		if reaction < cover * (0.65 if hold.next == 0 else 0.43):
+			response = "escapar" if choke or float(s[o].legs) > 0.7 else "ponte"
+		elif reaction > 1.0 - (0.19 + 0.57 * push) * (1.0 - 0.56 * float(_grip_load[i])):
+			response = "apertar"
 	_submission = null
 	if response == "soltar":
 		_beat("escapa", o, {"sub": sid})
 		_log(i, "chao", _say(["{a} solta o encaixe para manter a posição."], i))
 		return
-	for n in range(hold.next, squeezes):
-		var pressure := float(n + 1) / squeezes
-		var edge := float(s[i]["st"]) - float(s[o]["st"]) + 0.35 * leverage
-		var resistance := _savvy(o) * (1.0 - float(_grip_load[o])) - 0.5
-		balance = clampf(balance + 0.11 * edge - 0.14 * resistance - 0.10 * float(_grip_load[i]), -0.8, 0.8)
-		var phase := float(n) / (squeezes - 1)
-		# Uma resposta por ajuste. Tirar a mão ataca a pegada. Fazer a
-		# ponte rende espaço, mas é menos eficaz contra um estrangulamento.
-		if response == "apertar":
-			balance = minf(0.8, balance + 0.24 * _support(i))
-			hazard *= 1.18
-			_spend(i, 0.009)
-		elif response in ["ponte", "escapar"]:
-			var relief := (0.20 if choke else 0.42) if response == "ponte" else (0.39 if choke else 0.23)
-			if response == "ponte":
-				_hip_space = minf(1.0, _hip_space + 0.24)
-			hazard *= 1.0 - relief * _support(o)
-			balance = maxf(-0.8, balance - 0.21)
-			_spend(o, 0.012 if response == "ponte" else 0.008)
-		elif control_side == i:
-			hazard *= 0.71
-		elif o == control_side and direct_guard == "guarda":
-			hazard *= 0.87
-		var risk := hazard * (0.56 + 0.36 * phase + edge * 0.18 + 0.26 * balance)
-		risk *= lerpf(0.90, 1.12, phase) if choke else lerpf(1.13, 0.90, phase)
-		_grip_load[i] = minf(1.0, float(_grip_load[i]) + (0.044 if choke else 0.027))
-		_grip_load[o] = minf(1.0, float(_grip_load[o]) + (0.032 if choke else 0.046))
-		_spend(i, 0.008 + 0.005 * pressure)
-		_spend(o, 0.010 + 0.004 * maxf(0.0, balance))
-		_beat("aperta", i, {"sub": sid, "n": n + 1, "of": squeezes, "tension": pressure, "leverage": snappedf(balance, 0.01)})
-		if rng.randf() < risk:
-			tapped = true
-			break
+	var n := hold.next
+	var pressure := float(n + 1) / squeezes
+	var edge := float(s[i]["st"]) - float(s[o]["st"]) + 0.35 * leverage
+	var resistance := _savvy(o) * (1.0 - float(_grip_load[o])) - 0.5
+	balance = clampf(balance + 0.11 * edge - 0.14 * resistance - 0.10 * float(_grip_load[i]), -0.8, 0.8)
+	var phase := float(n) / (squeezes - 1)
+	# Uma resposta por ajuste. Tirar a mão ataca a pegada. Fazer a
+	# ponte rende espaço, mas é menos eficaz contra um estrangulamento.
+	if response == "apertar":
+		balance = minf(0.8, balance + 0.24 * _support(i))
+		hazard *= 1.18
+		_spend(i, 0.009)
+	elif response in ["ponte", "escapar"]:
+		var relief := (0.20 if choke else 0.42) if response == "ponte" else (0.39 if choke else 0.23)
+		if response == "ponte":
+			_hip_space = minf(1.0, _hip_space + 0.24)
+		hazard *= 1.0 - relief * _support(o)
+		balance = maxf(-0.8, balance - 0.21)
+		_spend(o, 0.012 if response == "ponte" else 0.008)
+	elif control_side == i:
+		hazard *= 0.71
+	elif o == control_side and direct_guard == "guarda":
+		hazard *= 0.87
+	var risk := hazard * (0.56 + 0.36 * phase + edge * 0.18 + 0.26 * balance)
+	risk *= lerpf(0.90, 1.12, phase) if choke else lerpf(1.13, 0.90, phase)
+	# O antebraço já fatigado perde força ao sustentar a contração.
+	# Uma chave que exige mais ajustes cobra essa perda mesmo quando
+	# o defensor também está cansado e não consegue abrir a pegada.
+	var load_fraction := float(_grip_load[i])
+	var fatigue := 1.0 - float(s[i].st)
+	var sustained := load_fraction * (0.28 + 0.16 * phase + 0.14 * fatigue)
+	risk *= 1.0 - sustained
+	_grip_load[i] = minf(1.0, float(_grip_load[i]) + (0.044 if choke else 0.027))
+	_grip_load[o] = minf(1.0, float(_grip_load[o]) + (0.032 if choke else 0.046))
+	_spend(i, 0.008 + 0.005 * pressure)
+	_spend(o, 0.010 + 0.004 * maxf(0.0, balance))
+	_beat("aperta", i, {"sub": sid, "n": n + 1, "of": squeezes, "response": response,
+			"tension": pressure, "leverage": snappedf(balance, 0.01)})
+	var tapped := rng.randf() < risk
+	if not tapped:
 		if n == 0 and narrate:
 			_log(o, "info", _say(["{b} briga com as mãos e não bate!", "{a} ajusta e aperta mais. {b} resiste!", "{b} está em apuros, mas segue lutando."], i))
-		if not immediate and n + 1 < squeezes:
+		if n + 1 < squeezes:
 			hold.next = n + 1
 			hold.wait = 0.73 if choke else 0.63
 			hold.response = ""
@@ -4564,6 +4681,9 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 			data["cadence"] = clampi(roundi(100.0 * tempo), 88, 137)
 	if type in ["golpe", "gnp"] and bool(data.get("hit", false)) and data.get("z", "head") == "head":
 		data["contact_site"] = FightDamage.location(String(data.get("k", data.get("gk", ""))), int(s[side]["total"]["head"]))
+	if type == "golpe" and not _anticipated.is_empty():
+		data["anticipate"] = _anticipated
+		data["commitment"] = snappedf(_commitment, 0.01)
 	if type == "golpe" and not _reply_from.is_empty() and bool(data.get("ctr", false)):
 		data["intercept"] = _reply_from
 	if type == "golpe" and _combo_i >= 0:

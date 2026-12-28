@@ -75,7 +75,10 @@ void fragment() {
 	float det = dot(dpx, r1);
 	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 	NORMAL = normalize(max(abs(det), 1e-9) * n - g);
-	ALBEDO = col;
+	// O conjunto principal de refletores cobre o centro do combate.
+	// A lona perde luz e esfria ao se aproximar da grade.
+	float pool = smoothstep(3.5,19.,length(p));
+	ALBEDO = col * mix(vec3(.98,.99,1.01), vec3(.55,.64,.75),pool);
 	ROUGHNESS = .814 - .11 * wide + .063 * worn - .065 * grip;
 	SPECULAR = .31 + .09 * (1. - worn);
 }

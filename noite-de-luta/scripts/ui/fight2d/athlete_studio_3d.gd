@@ -5,7 +5,7 @@ extends RefCounted
 ## carreira ou os modelos usados durante a luta.
 
 
-static func build(w: GameWorld, f: Fighter, parent: Node, side: int = -1) -> Node3D:
+static func build(w: GameWorld, f: Fighter, parent: Node, side: int = -1, gaze := 0.) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Pesagem"
 	parent.add_child(root)
@@ -17,7 +17,7 @@ static func build(w: GameWorld, f: Fighter, parent: Node, side: int = -1) -> Nod
 	var body := Human3D.make(rig, root)
 	var locks := HumanLocks.make(rig, root)
 	if side in [0, 1]:
-		preload("res://scripts/ui/fight2d/faceoff_pose_3d.gd").pose(body, rig, locks, side)
+		preload("res://scripts/ui/fight2d/faceoff_pose_3d.gd").pose(body, rig, locks, side, gaze)
 	else:
 		_stand(body, rig, locks)
 	var head: Vector3 = body.at(Body3D.B_HEAD, body.rest_pos[Body3D.B_HEAD])

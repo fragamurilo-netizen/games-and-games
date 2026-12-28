@@ -4,7 +4,7 @@ extends RefCounted
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 
 
-static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int) -> void:
+static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int, elevation := 0.) -> void:
 	var lens := 1.0 if side == 0 else -1.0
 	var style := float(r.manner.phase)
 	var turn := 0.84 + 0.080 * sin(style) + 0.020 * lens
@@ -13,7 +13,7 @@ static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int) -> void:
 	var hip := Vector3(load, (r.thigh_length + r.shin_length) * 0.957 + 0.25, -lens * load * 0.35)
 	var chest := Basis(Vector3.UP, -lens * turn) * Basis(Vector3.RIGHT, -0.036 * lens) * Basis(Vector3.BACK, -0.04)
 	var neck := hip + chest.y * r.torso_length
-	var gaze := Basis(Vector3.UP, -lens * 0.065) * Basis(Vector3.BACK, -0.086 + 0.053 * cos(style))
+	var gaze := Basis(Vector3.UP, -lens * 0.065) * Basis(Vector3.BACK, -0.064 + 0.038 * cos(style) + elevation * .68)
 	var head := neck + gaze.y * (r.neck_length + 0.5)
 	b.pose_block(Body3D.B_PELVIS, hip, pelvis)
 	b.pose_block(Body3D.B_CHEST, neck, chest)
@@ -50,5 +50,5 @@ static func pose(b: Human3D, r: Rig2D, locks: HumanLocks, side: int) -> void:
 		b.pose_limb(Body3D.side_bone(s, Body3D.P_UARM), shoulder, elbow, bend)
 		b.pose_limb(Body3D.side_bone(s, Body3D.P_FARM), elbow, wrist, bend)
 		b.pose_hand(s, Vector3(0.53 if near else 0.98, 0.0, flank), 0.0, 0.035)
-	b.settle(Vector3.INF, head + Vector3.RIGHT * 6.0)
+	b.settle(Vector3.INF, head + Vector3(cos(elevation), sin(elevation), 0.) * 6.0)
 	b.mood(0.0, 0.0, 0.12, 0.37, 0.11, 0.0)

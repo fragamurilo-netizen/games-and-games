@@ -38,7 +38,15 @@ void vertex() {
 	float fall = smoothstep(30., 52., distance_to_cage);
 	vec3 cloth = mix(vec3(.68,.84,1.), vec3(1.,.89,.83), INSTANCE_CUSTOM.y);
 	tint = COLOR.rgb * cloth * house * (1.02 + .17 * pool - .20 * fall - .20 * tele);
-	ambient = mix(vec3(.013,.021,.041), vec3(.027,.046,.083), fall) * house;
+	// Banhos intercalados nas arquibancadas. O eco da reação chega
+	// mais tarde à galeria superior. O tempo é o do lance, inclusive na pausa.
+	float delay = t - .048 * distance_to_cage;
+	float wave = smoothstep(.34,.94, reaction.y) * (.5 + .5*sin(2.6*delay + phase));
+	float sector = sin(atan(seat.z,seat.x)*9. + .41*seat.y);
+	vec3 lamp = mix(vec3(.21,.42,.82),vec3(.99,.76,.55),smoothstep(.18,.99,sector));
+	tint *= vec3(1.) + lamp * (.26 + .49 * wave + .17 * pool);
+	ambient = mix(vec3(.026,.043,.089), vec3(.055,.096,.177), fall) * house;
+	ambient += lamp * (.016 + .019*wave) * house;
 	blur = 1. + (.43 + 1.65 * tele) * smoothstep(22.,57.,distance(seat, CAMERA_POSITION_WORLD));
 	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;

@@ -103,6 +103,17 @@ void fragment() {
 		fine = mix(fine, combed, .65 * close_k);
 		lock = mix(lock, combed, .36);
 	}
+	if (detail_fibers && !beard && tie.w < .5) {
+		// Separar mechas e fios. O pente gira na coroa e segue a
+		// têmpora nas laterais. A umidade agrupa os fios nas pontas.
+		float part = mix(p.y,p.x,crown);
+		float bend = .027 * sin(9.4*part+4.9*p.z) + .023*(lock-.5);
+		float streak = hn(vec3(p.x*(1.-crown)*64.,part*3.7,(p.z+bend)*91.));
+		float clump = hn(vec3(p.x*(1.-crown)*24.,part*1.9,(p.z+bend)*27.));
+		float combed = close_k * smoothstep(.02,.14,len) * (1.-.68*wave);
+		fine = mix(fine,streak,.81 * combed);
+		lock = mix(lock,clump, (.41+.42*damp_k)*combed);
+	}
 	float height = mix(lock * .37 + .648, lock * .32 + fine * .52 + .22, close_k);
 	float k = height * (.35 + .75 * cover);
 	float keep = smoothstep(-.08, .08, k - layer * .92);
@@ -120,7 +131,7 @@ void fragment() {
 	vec3 c = tint.rgb * (.80 + mix(.45, .96, body) * (mix(fine, lock, .51) - .5)) * mix(mix(.95, mix(.42, .85, rare), smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
 	// Fio escuro não é massa preta: alguns fios pegam a luz e aparecem um a um, mais na ponta.
 	float glint = smoothstep(.54,.88,fine) * close_k * mix(.31,1.,layer);
-	c += (vec3(.048,.043,.038) + tint.rgb * .27) * glint;
+	c += (vec3(.030,.027,.024) + tint.rgb * .31) * glint;
 	// O corte da mecha sombreia a raiz, especialmente na barba longa.
 	c *= .84 + .18*smoothstep(.12,.88,layer) + .13*(lock-.5);
 	if (beard) c = mix(c, tint.rgb * (.61+.29*lock), .27);
@@ -147,6 +158,8 @@ void light() {
 	DIFFUSE_LIGHT += (nl * .75 + .25 * sl * nl) * ATTENUATION * LIGHT_COLOR / PI;
 	float s1 = pow(max(0., sl * sv - tl * tv), mix(26., 60., damp_k));
 	// O brilho leva a cor do fio: neutro e forte, o contraluz deixava o cabelo preto grisalho.
-	float sheen = s1 * (.21 + .84*gloss) * (.85 + .91*damp_k);
+	// Segundo reflexo deslocado pela orientação da cutícula.
+	float secondary = pow(max(0.,sl*sv-tl*tv-.09*abs(tl+tv-.23)),17.);
+	float sheen = (.84 * s1 + .24 * secondary) * (.14 + .96*gloss) * (.85 + .91*damp_k);
 	SPECULAR_LIGHT += (vec3(.015,.014,.013) + ALBEDO*.135) * (beard ? .74 : 1.) * sheen * nl * ATTENUATION * LIGHT_COLOR;
 }

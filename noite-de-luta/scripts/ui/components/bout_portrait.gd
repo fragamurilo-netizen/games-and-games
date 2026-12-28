@@ -16,24 +16,30 @@ static func available(w: GameWorld, a: Fighter, b: Fighter) -> bool:
 	return true
 
 
-static func mount(stage: Control, w: GameWorld, athlete: Fighter, side: int) -> void:
+static func mount(stage: Control, w: GameWorld, athlete: Fighter, side: int, rival_cm := 0) -> void:
 	var portrait = new()
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stage.add_child(portrait)
 	var spacing := 0.492 if athlete.look.has("bx_div") else 0.452
+	# O corte de busto usa a mesma escala dos pés da pesagem. A câmera
+	# mostra 4,66 das 7,65 unidades do corpo. Não alinhar as testas.
+	var cm := maxi(1, athlete.height_cm)
+	var relative := clampf(float(cm) / maxi(cm,rival_cm), .74, 1.)
+	var gaze := clampf(atan2(float(rival_cm-cm), 96.), -.25, .25) if rival_cm > 0 else 0.
 	var place := func():
 		var span := minf(stage.size.x * 0.64, stage.size.y * 1.34)
 		# A distância segue o tamanho dos punhos, inclusive em telas largas.
 		var x := stage.size.x * 0.5 + span * (-spacing if side == 0 else spacing)
-		portrait.size = Vector2.ONE * span
-		portrait.position = Vector2(x - span * 0.5, minf(0, stage.size.y - span) * 0.06)
+		portrait.size = Vector2.ONE * span * relative
+		var drop := (1. - relative) * span * 1.58
+		portrait.position = Vector2(x - portrait.size.x * .5, drop + minf(0, stage.size.y - span) * .06)
 	stage.resized.connect(place)
 	place.call()
-	portrait.ready.connect(portrait._render.bind(w,athlete,side), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	portrait.ready.connect(portrait._render.bind(w,athlete,side,gaze), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 
 
-func _render(w: GameWorld, f: Fighter, side: int) -> void:
+func _render(w: GameWorld, f: Fighter, side: int, gaze: float) -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
 	var vp := SubViewport.new()
@@ -44,7 +50,7 @@ func _render(w: GameWorld, f: Fighter, side: int) -> void:
 	vp.msaa_3d = Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
-	var actor := Studio.build(w, f, vp, side)
+	var actor := Studio.build(w, f, vp, side, gaze)
 	var cam := Camera3D.new()
 	vp.add_child(cam)
 	var env := ArenaLight.environment(2, Color("#8FB4E8"), Color("#C8CCD2"))
@@ -57,9 +63,9 @@ func _render(w: GameWorld, f: Fighter, side: int) -> void:
 	# Enquadrar a cabeça e o peito mantendo a margem acima do cabelo.
 	cam.position.y += 0.05
 	cam.fov = 9.3
-	_light(vp, Vector3(2.9,3.45,-0.8*d), Color("#FFF3E8"), 2.09)
-	_light(vp, Vector3(0.1,1.0,3*d), Color("#D1E7FF"), 0.32)
-	_light(vp, Vector3(-3,1.4,0.8*d), Color("#FF6C5E") if side == 0 else Color("#61A4FF"), 2.56)
+	_light(vp, Vector3(2.9,3.45,-0.8*d), Color("#FFF3E8"), 1.94)
+	_light(vp, Vector3(0.1,1.0,3*d), Color("#D1E7FF"), 0.45)
+	_light(vp, Vector3(-3,1.4,0.8*d), Color("#FF6C5E") if side == 0 else Color("#61A4FF"), 2.04)
 	await RenderingServer.frame_post_draw
 	if not is_instance_valid(vp) or not is_inside_tree():
 		return

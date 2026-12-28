@@ -53,7 +53,7 @@ func project_pose(points: PackedVector3Array, unit: float, actor_basis: Basis) -
 					continue
 				var blur := height * (.40 if bank == 0 else .20)
 				var width := radius * (1.94 if bank == 0 else 1.60) + blur
-				var alpha: float = bone[3] * (.29 if bank == 0 else .075)
+				var alpha: float = bone[3] * (.34 if bank == 0 else .117)
 				alpha *= radius / (radius + blur * (.95 if bank == 0 else .5))
 				if bank > 0:
 					alpha *= smoothstep(.18,1.0,height/unit)

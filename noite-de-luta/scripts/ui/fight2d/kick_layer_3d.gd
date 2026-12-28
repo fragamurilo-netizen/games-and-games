@@ -40,15 +40,23 @@ static func limb(r: Rig2D, kick: Dictionary, pair: Dictionary, ld: String, hip: 
 			height -= 0.39 if low else (0.20 if frontal else 0.31)
 			lateral *= 0.52 if frontal else 0.79
 			tuck += 0.18 if low else 0.08
+		# A abdução começa no quadril. A flexão do joelho leva
+		# o calcanhar por fora antes da extensão e solta o alvo
+		# para a solução de contato sem deslocar seu instante.
+		var arc := motion.round_arc * (1.0-motion.contact)
+		height += 0.38 * arc
+		lateral += 0.43 * arc
+		tuck -= 0.42 * arc
 		var guide := Vector3(r.dir,height,side*lateral).normalized()
 		var fold := Vector3(r.dir*tuck,-1.0,side*lateral*0.69).normalized()
 		thigh = thigh.slerp(guide,chamber * (0.79 if motion.coming else 0.64)).normalized()
-		shin = shin.slerp(fold,chamber * (0.64 if motion.coming else 0.71)).normalized()
+		var fold_gain := 0.64 if motion.coming else (0.65 if high and not frontal else 0.71)
+		shin = shin.slerp(fold,chamber*fold_gain).normalized()
 		if motion.coming:
 			# Soltar a tíbia por último, sem alterar o instante do contato.
 			var snap := motion.drive * (1.0-motion.drive) * (1.0-motion.contact)
 			var late := 0.47 if low else (0.27 if frontal else 0.69)
-			shin = shin.slerp(fold,snap*late).normalized()
+			shin = shin.slerp(fold,snap*late + 0.235*arc).normalized()
 		knee = hip + thigh*a
 		ankle = knee + shin*b
 		var instep := aim * (kick.foot as Vector3)
@@ -68,7 +76,7 @@ static func limb(r: Rig2D, kick: Dictionary, pair: Dictionary, ld: String, hip: 
 		var rise := 0.24 if frontal else (0.29 if low else 0.39)
 		var loaded := motion.balance
 		if motion.coming:
-			loaded += motion.chamber * 0.31
+			loaded += motion.chamber * 0.31 + 0.19*motion.round_arc
 		else:
 			loaded += motion.return_arc * (0.12 if low else 0.26)
 		var base := Vector3(r.dir*cos(turn),-rise,side*sin(turn)).normalized()

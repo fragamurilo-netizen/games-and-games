@@ -762,8 +762,14 @@ func _build_stage(_w: GameWorld) -> void:
 	_mount_view()
 
 
+func _impact_feedback(beat: Dictionary, blocked: bool) -> void:
+	if _pad != null and _state == "round" and not _desk_paused and not _paused and not UIManager.has_modal():
+		_pad.contact_feedback(beat,blocked)
+
+
 func _prepare_stage(w: GameWorld) -> void:
 	_stage = RoundTV.new()
+	_stage.impact_shown.connect(_impact_feedback)
 	_stage.setup(w, w.fighter(_b.a), w.fighter(_b.b))
 	_stage.set_weigh(_b.weigh if _b.status == "feita" or _exhibition != null else Career.weigh_in(w, _b))
 	# Quem provocou na coletiva chega à encarada mais perto e sem tocar as luvas.
@@ -1258,6 +1264,8 @@ func _pad_command(key: String) -> void:
 func _set_control(side: int) -> void:
 	if _stage_holder == null or not _e.round_live:
 		return
+	if UIManager.main != null:
+		UIManager.main.controller.release()
 	_play_side = side
 	if side < 0:
 		_drop_pad()
@@ -1327,6 +1335,21 @@ func _input(event: InputEvent) -> void:
 	if _pad != null:
 		if not _desk_paused and _pad.handle(event):
 			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		if _state == "recap" and event.button_index == JOY_BUTTON_START:
+			_pause_recap()
+		elif _state == "round":
+			match event.button_index:
+				JOY_BUTTON_START: _theater_action("pause")
+				JOY_BUTTON_BACK: _theater_action("view")
+				JOY_BUTTON_RIGHT_SHOULDER: _theater_action("speed")
+				JOY_BUTTON_Y: _control_menu()
+				JOY_BUTTON_X: _set_cinema(not _cinema)
+				_: return
+		else:
+			return
+		get_viewport().set_input_as_handled()
 		return
 	if _desk == null:
 		return

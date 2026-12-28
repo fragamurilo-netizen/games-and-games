@@ -79,6 +79,12 @@ func _show_read(value: float) -> void:
 	var where := String(FightEngine.GPOS_NAME.get(beat.g, "Chão")) if beat.pos == "chao" else ("Clinch" if beat.pos == "clinch" else "Em pé")
 	var line := [where + ("  ·  Grade" if beat.cage else ""), RESULTS.get(target, target), RESULTS.get(result, result.capitalize())]
 	var lines := PackedStringArray(["  /  ".join(line.filter(func(s): return s != "")), ""])
+	var expected := String(beat.get("anticipate", ""))
+	if RESULTS.has(expected) and beat.has("commitment"):
+		var outcome := I18n.t("Leu o alvo") if expected == target else I18n.t("Surpreendido")
+		lines.append("%s  ·  %s  ·  %s" % [_names[1-side], outcome, RESULTS[expected]])
+		lines.append(I18n.t("Compromisso da defesa") + "  %d%%" % roundi(float(beat.commitment) * 100.))
+		lines.append("")
 	var other: Dictionary = info.opponent
 	# O rival pode estar reagindo. Sua última decisão independente até aqui
 	# é a única comparação legítima. Nunca pedir a próxima escolha ao motor.

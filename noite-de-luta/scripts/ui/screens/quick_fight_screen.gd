@@ -6,6 +6,16 @@ const Exhibition := preload("res://scripts/systems/fight_night.gd")
 const Model := preload("res://scripts/systems/athlete_preset.gd")
 const Edit := preload("res://scripts/systems/career_edit.gd")
 
+const STATS := [
+	["Trocação",["maos","chutes","potencia","movimentacao"]],
+	["Clinch",["clinch","forca"]],
+	["Quedas",["queda","por_cima"]],
+	["Defesa de quedas",["def_queda"]],
+	["Finalização",["finalizacao","por_baixo"]],
+	["Defesa",["defesa","def_finalizacao"]],
+	["Fôlego",["cardio"]]]
+const CORNERS := [Color("#FF4157"),Color("#58ABFF")]
+
 var _pool := GameWorld.new()
 var _pair: Array[Fighter] = []
 var _division := "M70"
@@ -193,6 +203,8 @@ func refresh() -> void:
 		buttons.add_child(choose)
 	left.add_child(stats)
 	left.add_child(buttons)
+	if not params.has("night"):
+		left.add_child(UIKit.button(I18n.t("Comparar atletas"), "GhostButton", comparison, "tactics"))
 	var div := "%s  ·  %s" % [Matchmaker.division_short(_division), Fmt.kg(DataDB.division(_division).limit_kg)]
 	right.add_child(UIKit.setting(I18n.t("Categoria"), PickSheet.button(div, func():
 		PickSheet.divisions("", _division, _change_division))))
@@ -258,3 +270,64 @@ func _start() -> void:
 	var w := _match()
 	UIManager.push("fight", {"exhibition": w, "bout": w.bouts.keys()[0], "control": _side, "view": _view, "spectator": true,
 		"series": Vector2i.ZERO, "city": 1 if _ring else 0})
+
+
+func comparison() -> void:
+	var v := UIKit.vbox(13)
+	v.set_meta(&"pc_wide",true)
+	v.custom_minimum_size.x = minf(840., UILayout.viewport.x - 128.)
+	v.add_child(UIKit.section_header(I18n.t("Comparar atletas")))
+	var names := UIKit.hbox(24)
+	for i in 2:
+		var l := Page.Kit.fitted(_pair[i].short_name().to_upper(),36,CORNERS[i])
+		if i == 1:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		names.add_child(l)
+	v.add_child(names)
+	for metric:Array in STATS:
+		var row := UIKit.hbox(6)
+		var title := Page.Kit.line(I18n.t(metric[0]),18 if UILayout.viewport.x < 820 else 22,UIColors.TEXT,false)
+		title.custom_minimum_size.x = 174 if UILayout.viewport.x < 820 else 218
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		for i in 2:
+			var value := roundi(_pair[i].avg(metric[1]))
+			var label := Page.Kit.line(str(value),26,UIColors.TEXT)
+			label.custom_minimum_size.x = 40
+			var bar := Control.new()
+			bar.size_flags_horizontal = Page.Kit.WIDE
+			bar.draw.connect(func():
+				var w := bar.size.x*clampf(value*.01,0.,1.)
+				var y := (bar.size.y-10.)*.5
+				bar.draw_rect(Rect2(0,y,bar.size.x,10),Color(UIColors.MUTED,.24))
+				bar.draw_rect(Rect2(bar.size.x-w if i == 0 else 0.,y,w,10),CORNERS[i]))
+			if i == 0:
+				row.add_child(label)
+				row.add_child(bar)
+				row.add_child(title)
+			else:
+				row.add_child(bar)
+				row.add_child(label)
+		v.add_child(row)
+	var diff := _pair[0].reach_cm - _pair[1].reach_cm
+	var reach := I18n.t("Mesma envergadura.") if diff == 0 else I18n.t("%s tem %s a mais de alcance.") % [_pair[0 if diff > 0 else 1].short_name(),Fmt.height(absi(diff))]
+	v.add_child(UIKit.label(reach,"Small",true))
+	v.add_child(Page.Kit.button(I18n.t("Voltar"),UIManager.close_modal,"back",true))
+	UIManager.show_modal(v)
+
+
+func _input(event:InputEvent) -> void:
+	if params.has("night") or UIManager.current() != self or UIManager.has_modal() or GameManager.turning:
+		return
+	if not event is InputEventJoypadButton or not event.pressed:
+		return
+	match event.button_index:
+		JOY_BUTTON_X: comparison()
+		JOY_BUTTON_Y:
+			if not FightKit.BoutPortrait.available(_pool,_pair[0],_pair[1]):
+				return
+			_switch_pose(str((_pose+1)%3))
+		JOY_BUTTON_LEFT_SHOULDER: _select(0)
+		JOY_BUTTON_RIGHT_SHOULDER: _select(1)
+		JOY_BUTTON_START: _start()
+		_: return
+	get_viewport().set_input_as_handled()

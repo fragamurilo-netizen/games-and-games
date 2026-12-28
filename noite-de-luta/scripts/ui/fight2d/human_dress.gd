@@ -234,14 +234,14 @@ func teeth() -> StandardMaterial3D:
 	m.roughness = 0.54
 	m.metallic_specular = 0.14
 	var guard := not staff and r.outfit == ""
-	m.albedo_color = r.corner.lerp(Color("#9A96A1"), 0.23).darkened(0.32) if guard else Color("#A69A89")
+	m.albedo_color = r.corner.lerp(Color("#6B555C"), 0.54).darkened(0.54) if guard else Color("#A69A89")
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
 
 func tongue() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#8A3F3F")
+	m.albedo_color = Color("#592932")
 	m.roughness = 0.35
 	return m
 

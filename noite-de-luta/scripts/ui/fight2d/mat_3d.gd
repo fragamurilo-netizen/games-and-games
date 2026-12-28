@@ -526,6 +526,21 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	if ride:
 		sheet = Fins.V.mata_leao.lock
 	var nudge := _struggle(brain, t)
+	if _key != "" and type == "aperta":
+		# Aplicar a reação de quem está preso antes da solução das
+		# quatro pegadas. O atacante segue o lado da ponte sem largar.
+		var force := FightStage2D.sub_response(act.get("b",{}),p)
+		if not force.is_zero_approx():
+			var arch := force.x*(1.0 if _prey!=_top else 0.46)
+			var side := _mirror()
+			var owner := 1-_prey
+			nudge[_prey][0] += Vector3(-0.12*force.y,0.26*arch,0.27*side*force.y)*_build[_prey].u
+			nudge[_prey][1] += Vector3(side*(0.23*arch+0.22*force.y),0.07*side*force.y,0.094*arch)
+			nudge[_prey][2] += Vector3(0.0,-0.16*side*force.y,0.13*force.z)
+			nudge[owner][0] += Vector3(-0.039*force.y,0.176*arch,0.14*side*force.y)*_build[owner].u
+			nudge[owner][1] += Vector3(side*(0.093*arch+0.12*force.y),0.0,-0.11*force.z)
+			nudge[owner][2].z -= 0.12*force.z
+			nudge[owner][3] *= 1.0-clampf(force.z,0.0,1.0)
 	var blow := _blow(brain, act, type, p)
 	var cue := brain.motion_cue() if _key == "" and type == "" and (brain.direct_side() >= 0 or brain.in_replay()) else {}
 	var support: Vector2 = cue.get("ground_brace", Vector2.ZERO)

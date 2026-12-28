@@ -2,6 +2,7 @@ extends Control
 ## Raiz da interface: área segura, navegação e relayout coalescido fora do sinal de resize.
 const PCControls := preload("res://scripts/ui/pc_controls.gd")
 var desktop: PCControls
+var controller := preload("res://scripts/ui/controller_nav.gd").new()
 
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 
@@ -69,6 +70,7 @@ func _ready() -> void:
 	tb.add_theme_constant_override(&"margin_left", 24)
 	tb.add_theme_constant_override(&"margin_right", 24)
 	add_child(TouchScroll.new())
+	add_child(controller)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_shadow = _edge(Color(UIColors.BG, 0.9), Color(UIColors.BG, 0.0))
 	_fade = _edge(Color(UIColors.BG, 0.0), Color(UIColors.BG, 0.92))
@@ -484,10 +486,13 @@ var _keys_nav := false
 func _input(event: InputEvent) -> void:
 	if desktop != null and event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if event is InputEventKey or event is InputEventJoypadButton:
+	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		_keys_nav = true
 	elif event is InputEventMouseButton or event is InputEventScreenTouch:
 		_keys_nav = false
+	if controller.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	var tap: bool = (event is InputEventMouseButton and not event.pressed) or (event is InputEventScreenTouch and not event.pressed)
 	if event is InputEventMouseButton and event.pressed:
 		_press_at = event.position

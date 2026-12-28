@@ -88,11 +88,16 @@ func refresh() -> void:
 			Sfx.apply_volumes()))
 		sound.add_child(_toggle("Música real nas entradas (internet)", AppSettings.real_music, func(on: bool):
 			AppSettings.real_music = on))
-	if pc == null:
-		sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
-			AppSettings.vibration = on
+	sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
+		AppSettings.vibration = on
+		if on:
+			Sfx.vibrate(30)
+		for id in Input.get_connected_joypads():
 			if on:
-				Sfx.vibrate(30)))
+				Input.start_joy_vibration(id,.24,.34,.1)
+			else:
+				Input.stop_joy_vibration(id)))
+	sound.add_child(UIKit.button(I18n.t("Controle"),"GhostButton",preload("res://scripts/ui/controller_nav.gd").guide))
 	c.add_child(UIKit.card_panel(sound))
 
 	c.add_child(UIKit.section_header(I18n.t("Gráficos")))
