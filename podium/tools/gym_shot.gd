@@ -1,4 +1,5 @@
 extends Node
+const Bn := preload("res://scripts/athlete/bones.gd")
 ## Folha de fotos de perto da ginástica, sem o ginásio em volta (rápido, para conferir pose e mãos no aparelho).
 ## bash tools/run.sh --foto gym_shot --ev=argolas --sd=1 --n=12 --cam=2.2,0.6,3.4 [--niv=2] [--de=0 --ate=60] [--st=segura] --out=/tmp/x
 ## --mede=1 imprime a maior distância entre a palma e o aparelho em cada estado (sem precisar de foto).
@@ -62,9 +63,12 @@ func _ready() -> void:
 		if a.has("mede"):
 			for q in 2:
 				var g: Dictionary = me.a.ik.get("mao_e" if q == 0 else "mao_d", {})
-				if g.has("pos") and float(g.get("w", 1.0)) > 0.9:
+				var ar: float = float((me.d.get("lv", [0.0, 0.0]) as Array)[q]) if s.kind == "cavalo" else 0.0
+				if g.has("pos") and float(g.get("w", 1.0)) > 0.9 and ar < 0.02:
 					var dd := me.a.palm(q).distance_to(me.a.global_transform * (g["pos"] as Vector3))
 					pior[me.p.st] = maxf(float(pior.get(me.p.st, 0.0)), dd)
+					if a.has("det") and dd > float(a["det"]):
+						print("%.2f %s mao %d %.1f cm fi %.0f mx %s hx %s alvo %s %s" % [me.p.T, me.p.st, q, dd * 100.0, float(me.p.get("fi")) if s.kind == "cavalo" else rad_to_deg(float(me.p.get("th"))), str(me.p.get("mx")), str(me.d.get("hx")), str(g["pos"]), str(me.p.e.get("n", ""))])
 		var ok: bool = me.p.T >= prox and (alvo == "" or alvo.split("+").has(me.p.st))
 		if not ok or a.has("mede"):
 			continue

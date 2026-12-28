@@ -148,7 +148,7 @@ func _run(dt: float) -> void:
 			if bool(po["fim"]) and not e.has("conta"):
 				e["conta"] = 1
 				e["ok"] = grade < 4
-				_ded("Forma e amplitude", snappedf(0.05 + 0.12 * (1.0 - vq) + 0.10 * (1.0 - hab("execucao")), 0.01))
+				forma(vq)
 			if fimp:
 				_crava_saida()
 				_next()
@@ -314,7 +314,7 @@ func _larga_pos() -> void:
 		cansa = minf(1.0, cansa + 0.075 * tq * float(e.get("peso", 1.0)) * (1.3 - 0.5 * hab("forca")))
 	if kind == "argolas":
 		_ded("Cabos balançando", 0.0 if cabm < 0.12 else (0.1 if cabm < 0.24 else 0.3))
-	_ded("Forma e amplitude", snappedf(0.05 + 0.12 * (1.0 - hab("execucao")) + 0.05 * trem, 0.01))
+	forma(1.0 - trem)
 	_ev("fecha", clampf(1.0 - m / 30.0, 0.0, 1.0))
 	onde = "parada" if tipo == "parada" else "forca"
 	_next()
@@ -427,6 +427,12 @@ func ai() -> Array:
 			var ty := str(e["t"])
 			var gr := graus()
 			var fora := th * w > 0.0
+			# cada balanço que não chega corrige a mão: ninguém repete o mesmo erro cinco vezes
+			if nb > int(aip.get("nb", 1)):
+				aip["pe"] = maxf(float(aip["pe"]) * 0.5, 0.0) + 0.05
+				aip["pp"] = float(aip["pp"]) * 0.45
+				aip["pl"] = float(aip["pl"]) * 0.6
+			aip["nb"] = maxi(1, nb)
 			var alvo := float(e.get("req", 1.0)) + 0.05
 			if ty == "emb":
 				alvo = 1.03
