@@ -60,7 +60,7 @@ static func store(key: String, p: Dictionary) -> void:
 # --- No jogo -------------------------------------------------------------------------------------
 
 ## Suba quando a leitura mudar: os arquivos guardados no aparelho são refeitos.
-const VERSION := 2
+const VERSION := 3
 const MAPS := ["mapa", "pelo", "cor_fios"]
 const STUDIO_PX := 640
 
@@ -484,12 +484,19 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 	# Rosto sem barba: o escuro da bochecha e do queixo é sombra do estúdio, não pelo.
 	var chin_l := 0.0
 	var chin_n := 0
+	var chin_c := Vector3.ZERO
 	for y in range(int(H * 0.85), int(H * 0.91), 2):
 		for x in range(int(W * 0.43), int(W * 0.57), 2):
 			var a := (y * W + x) * 3
 			chin_l += px[a] * 0.3 + px[a + 1] * 0.6 + px[a + 2] * 0.1
 			chin_n += 1
+			chin_c += Vector3(px[a], px[a + 1], px[a + 2])
 	var bearded := 0.0 if female else (0.0 if shaven else 1.0 - smoothstep(0.72, 0.92, chin_l / chin_n / tl))
+	# Barba ruiva guarda a cor da pele: nela a cor não separa fio de sombra e quem decide é o escuro.
+	var tone_red := maxf(0.02, tone.x / (tone.x + tone.y + tone.z) - 0.333)
+	# Só com barba cheia: o queixo de quem está por fazer (Pereira) tem a mesma cor e fica pela metade do escuro.
+	var full := bearded * smoothstep(0.62, 0.52, chin_l / chin_n / tl)
+	var ginger := full * smoothstep(0.75, 1.05, (chin_c.x / maxf(0.01, chin_c.x + chin_c.y + chin_c.z) - 0.333) / tone_red)
 	# Luz larga só da pele: pelo, narina e olho não puxam a média.
 	var sum := PackedFloat32Array()
 	sum.resize(LW * LH * 4)
@@ -555,6 +562,8 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			var sum3 := maxf(0.01, px[a] + px[a + 1] + px[a + 2])
 			var red := (px[a] / sum3 - 0.333) / maxf(0.02, tone.x / (tone.x + tone.y + tone.z) - 0.333)
 			var hairy := maxf(smoothstep(0.80, 0.50, red), smoothstep(0.36, 0.24, l / tl) * maxf(smoothstep(0.70, 0.76, v), smoothstep(0.07, 0.05, side)))
+			var clear := maxf(ll, tl * 0.92 * smoothstep(0.62, 0.72, v))
+			hairy = maxf(hairy, ginger * smoothstep(0.16, 0.36, 1.0 - l / clear) * smoothstep(0.66, 0.73, v))
 			var hollow := smoothstep(0.055, 0.09, side) * smoothstep(0.50, 0.56, v) * smoothstep(0.86, 0.80, v) * (1.0 - hairy)
 			k *= lerpf(1.0, pow(clampf(ll / maxf(l, 0.01), 1.0, 3.0), 0.7), hollow)
 			var lum := l * k / tl
@@ -574,10 +583,15 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 			var room := smoothstep(0.75, 1.0, seen[(y * LH / H) * LW + cx * LW / W] / 9.0)
 			# A quina da testa fica na sombra ou no contraluz: ali a pele do molde segue o tom, sem mancha.
 			room *= 1.0 - smoothstep(0.105, 0.15, side) * smoothstep(0.40, 0.33, v)
+			# Em pele escura a sombra da testa começa bem antes da quina e virava uma faixa vertical de cada lado.
+			var dusk := smoothstep(0.035, 0.075, side) * smoothstep(0.42, 0.34, v) * maxf(smoothstep(0.93, 0.72, ll / tl), smoothstep(0.88, 0.66, lum)) * (1.0 - smoothstep(0.15, 0.5, h))
+			room *= 1.0 - dusk
 			face[o + 3] = int(255.0 * room * (1.0 - lost * smoothstep(0.08, 0.14, side)) * chin * (1.0 - smoothstep(0.17, 0.25, side)) * (1.0 - smoothstep(0.12, 0.38, h) * (1.0 - zone)))
 			if (x & 1) == 0 and (y & 1) == 0:
 				var q := ((y / 2) * hw + x / 2) * 2
-				var dark := 0.0 if female else smoothstep(0.16, 0.42, 1.0 - l / ll) * zone * bearded
+				# Barba cheia escurece a própria média em volta e sumia da conta (Merab). Do bigode para baixo
+				# o fio se compara com a pele limpa do rosto.
+				var dark := 0.0 if female else maxf(smoothstep(0.16, 0.42, 1.0 - l / ll), smoothstep(0.20, 0.42, 1.0 - l / clear) * full) * zone * bearded
 				# Na maçã do rosto a sombra guarda a cor da pele; o fio é mais neutro que ela.
 				var cheek := smoothstep(0.045, 0.08, side)
 				if cheek > 0.0 and dark > 0.0:

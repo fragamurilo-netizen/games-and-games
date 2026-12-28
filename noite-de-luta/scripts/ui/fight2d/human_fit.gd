@@ -12,13 +12,13 @@ const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck
 
 ## Formas que o ajuste pode mexer, com o limite de cada uma.
 const KNOBS := {
-	"shoulder-dist": 2.3, "torso-scale-horiz": 1.2, "torso-scale-depth": 1.2, "hip-waist": 0.8, "waist-circ": 1.2,
+	"shoulder-dist": 3.0, "torso-scale-horiz": 1.2, "torso-scale-depth": 1.2, "hip-waist": 0.8, "waist-circ": 1.2,
 	"hip-scale-horiz": 1.2, "hip-scale-depth": 1.0, "upperarm-scale-horiz": 1.3, "upperarm-scale-depth": 1.3,
-	"lowerarm-scale-depth": 1.0, "lowerarm-scale-horiz": 1.0, "upperleg-scale-horiz": 1.3, "upperleg-scale-depth": 1.3,
+	"lowerarm-scale-depth": 1.8, "lowerarm-scale-horiz": 1.8, "upperleg-scale-horiz": 1.3, "upperleg-scale-depth": 1.3,
 	"lowerleg-scale-horiz": 1.2, "lowerleg-scale-depth": 1.2, "neck-circ": 1.33,
 }
 ## Peso de cada medida no ajuste. O quilo da balança manda mais.
-const PULL := [5.0, 0.8, 1.2, 1.4, 2.2, 2.2, 1.8, 0.5, 1.6, 4.5]
+const PULL := [6.0, 0.8, 1.2, 1.4, 2.2, 2.2, 1.8, 0.5, 3.6, 4.5]
 
 static var _bands := {}
 static var _slopes := {}
@@ -283,16 +283,17 @@ static func targets(r: Rig2D) -> PackedFloat32Array:
 
 ## Medidas do adulto da pesquisa antropométrica ANSUR II pela altura e pelo peso: largura de ombro a
 ## ombro e circunferências, em centímetros. [média, por cm de altura, por quilo]; o ponto de partida é
-## a altura e o peso médios de cada sexo.
+## a altura e o peso médios de cada sexo. Regressão feita nos dados públicos da pesquisa (4.082 homens e
+## 1.986 mulheres): com o mesmo peso, quem é mais alto tem braço, coxa e ombro mais finos, não mais largos.
 const ADULT := {
-	"m": {"cm": 175.6, "kg": 85.5, "shoulder": [51.0, 0.08, 0.18], "arm": [35.8, 0.0, 0.21], "forearm": [31.0, 0.0, 0.12], "thigh": [62.5, 0.0, 0.35], "calf": [39.2, 0.0, 0.17]},
-	"f": {"cm": 162.9, "kg": 67.8, "shoulder": [45.0, 0.10, 0.17], "arm": [30.6, 0.0, 0.24], "forearm": [26.4, 0.0, 0.13], "thigh": [61.6, 0.0, 0.42], "calf": [37.3, 0.0, 0.17]},
+	"m": {"cm": 175.6, "kg": 85.5, "shoulder": [51.0, -0.061, 0.215], "arm": [35.8, -0.122, 0.225], "forearm": [31.0, -0.032, 0.132], "thigh": [62.5, -0.184, 0.413], "calf": [39.2, -0.068, 0.189]},
+	"f": {"cm": 162.8, "kg": 67.8, "shoulder": [45.0, -0.063, 0.244], "arm": [30.6, -0.140, 0.283], "forearm": [26.4, -0.032, 0.148], "thigh": [61.6, -0.194, 0.514], "calf": [37.3, -0.051, 0.223]},
 }
 ## Quanto um atleta pode fugir do adulto do mesmo porte, para menos e para mais. Dentro da faixa a foto, a
 ## ficha e o editor mandam; fora dela o excesso some aos poucos.
-const SPARE := {"shoulder": Vector2(0.96, 1.03), "arm": Vector2(0.95, 1.10), "forearm": Vector2(0.95, 1.09), "thigh": Vector2(0.92, 1.05), "calf": Vector2(0.92, 1.05)}
+const SPARE := {"shoulder": Vector2(0.96, 1.03), "arm": Vector2(0.95, 1.10), "forearm": Vector2(0.98, 1.09), "thigh": Vector2(0.92, 1.05), "calf": Vector2(0.92, 1.05)}
 ## Da circunferência ao raio médio da faixa medida na malha.
-const ROUND := {"arm": 1.086, "forearm": 1.07, "thigh": 1.08, "calf": 1.12}
+const ROUND := {"arm": 1.086, "forearm": 1.02, "thigh": 1.08, "calf": 1.12}
 
 
 static func adult(fem: bool, key: String, cm: float, kg: float) -> float:
@@ -315,7 +316,7 @@ static func _real(r: Rig2D, values: PackedFloat32Array) -> void:
 		values[row[0]] = _within(values[row[0]], ref, SPARE[row[1]], r.body_edits.has(row[2]))
 	# De ombro a ombro entra o deltoide: a junta fica meio braço para dentro.
 	var cap := values[4] * 1.30
-	var broad: float = adult(r.fem, "shoulder", cm, kg) / unit * 0.5
+	var broad: float = adult(r.fem, "shoulder", cm, kg) / unit * 0.5 * 0.955
 	values[0] = _within(values[0] + cap, broad, SPARE.shoulder, r.body_edits.has("shoulders")) - cap
 
 

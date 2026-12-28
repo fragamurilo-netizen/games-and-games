@@ -5788,6 +5788,8 @@ func _fit_strike(it: Dictionary) -> void:
 			_brace_teep(r, limb, jd, w)
 		else:
 			_cushion_kick(r, limb, jd, w)
+	if part == "l" and not teep and not calf.is_finite() and w > 0.02 and gr[3] in ["head", "belly"] and it.get("k") in KICKS:
+		_step_under(r, it, jd, target, tip)
 	if part == "k" and not ground and w > 0.02 and gr[3] in ["belly", "chin"]:
 		# O joelho só aproxima uma articulação. Ao erguer a coxa, muda
 		# o pé que sustenta a bacia. Recalcula após transferir o peso,
@@ -5852,6 +5854,29 @@ func _fit_strike(it: Dictionary) -> void:
 			r.pose.y += lift
 			if part == "e" and gr[3] == "head" and not keep_step:
 				_rise_to_elbow(r, who, gr, e, weight, target, limb.left(1))
+
+
+## Quem chuta um rival bem mais alto entra com o quadril por baixo: de perto a perna sobe mais em pé e a
+## canela chega à cabeça ou às costelas. Sem isso o chute de quem é 19 cm mais baixo parava no peito.
+func _step_under(r: Rig2D, it: Dictionary, jd: Dictionary, target: Vector2, tip: float) -> void:
+	var kick := String(it.k)
+	if not bool(_act.get("b", {}).get("hit", false)) or _straight_kick(kick) or kick.begins_with("chute_lateral"):
+		return
+	var gr: Array = it["gr"]
+	var w := float(it["w"])
+	var limb := String(gr[1])
+	var j := SubScenes.joints_of(r)
+	var tall := smoothstep(0.025, 0.105, float(jd.U) / float(j.U) - 1.0)
+	var left := 1.0 - smoothstep(0.0, 0.2, float(_act.get("p", 0.0)) - _contact_time(kick))
+	if tall * left <= 0.001:
+		return
+	var goal: Vector2 = jd.head if gr[3] == "head" else Vector2(jd.neck).lerp(jd.hip, 0.45)
+	var shin := Vector2(j[limb + "_kn"]).lerp(j[limb + "_an"], 0.84)
+	var short := maxf(0.0, shin.distance_to(goal) - 0.62 * float(jd.U))
+	r.pose["x"] = float(r.pose.get("x", 0.0)) + minf(0.40, short) * tall * left * w * w
+	SubScenes.apply_grab(it["who"], gr, float(it["e"]), w, tip, target)
+	if gr[3] == "belly":
+		_cushion_kick(r, limb, jd, w)
 
 
 ## Cotovelada no rosto de quem está mais ereto. A altura da bacia depende

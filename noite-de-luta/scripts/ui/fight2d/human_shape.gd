@@ -203,7 +203,7 @@ static func sculpt(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		"axilla": (.09 if r.fem else .33) + .53*profile.lean_mass + .19*profile.forte,
 		"collar": (.12 if r.fem else .39) + .46*profile.lean_mass + .18*strength,
 		"elbow": .31 + .69*strength,
-		"patella": .66 + .27*strength - .21*subcutaneous,
+		"patella": .76 + .22*strength - .14*subcutaneous,
 		"waist": waist_height,
 		"core": (.48 if r.fem else .67) * cut * profile.core * float(a.get("abdomen",1.)),
 		"flank": subcutaneous * (.59 if r.fem else 1.10) * float(a.get("abdomen",1.)),
@@ -271,6 +271,8 @@ static func _build_rings(d: HumanData) -> void:
 		var upper := _bell(z - 1.941, 1.04) * _bell(q.y - 4.77, 1.02)
 		var neck := _bell(z - 0.531, 0.38) * _bell(q.y - 5.92, 0.30)
 		var knee := _bell(z - 1.68, 0.85) * _bell(q.y + 3.69, 1.04)
+		# A patela é osso sob a pele: alisar a frente do joelho apagava o relevo dela.
+		knee *= 1.0 - 0.94 * _bell(z - 1.68, 0.42) * _bell(q.y + 3.69, 0.42) * smoothstep(0.05, 0.40, q.x)
 		# Sob o peitoral, a passagem para as costelas é contínua. Evitar
 		# a pequena depressão pontual na borda dos dois feixes inferiores.
 		var pectoral := _bell(z - 0.82, 0.86) * _bell(q.y - 3.58, 0.59) * front

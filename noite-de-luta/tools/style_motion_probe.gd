@@ -73,6 +73,14 @@ func _strike(w: GameWorld, a: Fighter, b: Fighter, school: String) -> void:
 func _feint(w: GameWorld, a: Fighter, b: Fighter) -> void:
 	a.base = "muay_thai"
 	a.base2 = ""
+	# O jeito de cada atleta escolhe entre três fintas. Percorre as três para achar a do joelho.
+	var knees := 0
+	for pick in 3:
+		knees += int(_knee_feint(w, a, b, 12.0 + 0.2 * pick))
+	check(knees == 1, "finta e pouso sem ataque")
+
+
+func _knee_feint(w: GameWorld, a: Fighter, b: Fighter, clock: float) -> bool:
 	var stage := FightStage2D.new()
 	stage.setup(w, a, b)
 	stage.intro = false
@@ -80,7 +88,7 @@ func _feint(w: GameWorld, a: Fighter, b: Fighter) -> void:
 	for i in 12:
 		stage._process(1.0 / 30.0)
 	stage.add_beat({"type":"estudo", "side":0, "pos":"solto", "g":"", "top":-1, "dist":1, "cage":false,
-		"r":1, "t":12.0})
+		"r":1, "t":clock})
 	var lifted := false
 	for tick in 40:
 		stage._process(1.0 / 30.0)
@@ -88,8 +96,9 @@ func _feint(w: GameWorld, a: Fighter, b: Fighter) -> void:
 			var ankle: Vector2 = r.joints(0.0, 0.0, 1.0)[r.lead() + "l_an"]
 			lifted = lifted or ankle.y < -0.48
 			check(not r.free[r.rear() + "l"], "apoio da finta")
-	check(lifted and not r.free[r.lead() + "l"] and stage._stat[0].a == 0, "finta e pouso sem ataque")
+	check(not r.free[r.lead() + "l"] and stage._stat[0].a == 0, "pouso da finta")
 	stage.free()
+	return lifted
 
 
 func _boxing() -> void:

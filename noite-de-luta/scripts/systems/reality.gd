@@ -17,6 +17,10 @@ extends RefCounted
 const SHOW := "A Casa da Luta"
 const MONTH := 2
 const CHOOSE_WEEKS := 3
+## Prazo vencido sem dupla livre: por quantas semanas ainda procura, já com os oito primeiros do ranking.
+const EXTRA_WEEKS := 4
+const COACH_DEPTH := 4
+const LATE_DEPTH := 8
 const PROD_COST := 1500000.0
 const EPISODE_FEE := 500000.0
 const FIGHTS_PER_EP := 2
@@ -94,6 +98,9 @@ static func week(w: GameWorld) -> void:
 		"escolha":
 			if w.week >= int(season(w)["until"]):
 				var pairs := available_options(w)
+				if pairs.is_empty() and w.week < int(season(w)["until"]) + EXTRA_WEEKS:
+					# Os anunciados se machucaram ou foram para um card. Espera outro técnico ficar livre.
+					return
 				if pairs.is_empty():
 					season(w)["st"] = "fim"
 					w.add_news("organizacao", "%s fica sem temporada. Nenhuma categoria reuniu dois técnicos livres e oito prospectos." % SHOW)
@@ -120,7 +127,7 @@ static func _open(w: GameWorld) -> void:
 
 ## As duplas possíveis: em cada categoria, o campeão (ou o primeiro) contra o melhor nome livre
 ## entre os três primeiros; rivalidade conta. Só categoria com prospectos para a chave.
-static func options(w: GameWorld) -> Array:
+static func options(w: GameWorld, depth := COACH_DEPTH) -> Array:
 	var scored: Array = []
 	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
@@ -131,7 +138,7 @@ static func options(w: GameWorld) -> Array:
 		var champ := w.fighter(int(w.champions.get(div, -1)))
 		if champ != null:
 			top.append(champ)
-		for id: int in (w.rankings.get(div, []) as Array).slice(0, 4):
+		for id: int in (w.rankings.get(div, []) as Array).slice(0, depth):
 			top.append(w.fighter(id))
 		top = top.filter(func(f: Fighter) -> bool: return _coach_free(w, f, div))
 		if top.size() < 2:
@@ -201,7 +208,9 @@ static func available_options(w: GameWorld) -> Array:
 		return []
 	var s := season(w)
 	var valid: Array = s.get("opts", []).filter(func(pair: Array) -> bool: return _viable(w, pair))
-	return options(w) if valid.is_empty() else valid
+	if not valid.is_empty():
+		return valid
+	return options(w, LATE_DEPTH if w.week >= int(s["until"]) else COACH_DEPTH)
 
 
 ## A escolha do presidente: monta a casa (chave, times) e paga a produção.

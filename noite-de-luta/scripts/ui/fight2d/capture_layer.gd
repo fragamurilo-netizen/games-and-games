@@ -378,7 +378,7 @@ static func _lean_back(pose: PackedVector3Array, kick: Dictionary) -> PackedVect
 ## O que a gravação da luta guarda deste instante, para a reprise repetir a mesma pose: a captura
 ## (peso, mãos, ossos e a sobra da emenda) e o tranco do golpe na cabeça, no tronco e na linha.
 func tape(i: int, inertia: HitInertia) -> Array:
-	var pose := [] if _out[i].is_empty() else [float(_w[i]), _strike[i], _out[i].duplicate(), _gap[i].duplicate(), float(_mid[i]), float(_firm[i]), _feet[i].duplicate(), float(_turn[i])]
+	var pose := [] if _out[i].is_empty() else [float(_w[i]), _strike[i], _out[i].duplicate(), _gap[i].duplicate(), float(_mid[i]), float(_firm[i]), _feet[i].duplicate(), float(_turn[i]), float(_give[i])]
 	return [pose, inertia.head[i], inertia.trunk[i], float(inertia.drift[i])]
 
 
@@ -407,7 +407,7 @@ static func between(a: Array, b: Array, f: float) -> Array:
 				blend[n] = before.lerp(after[n] if after.size() == 5 else Vector3.ZERO, f)
 			gap = blend
 		pose = [lerpf(pose[0], next[0], f), (pose[1] as Vector2).lerp(next[1], f), mix(pose[2], next[2], f), gap, lerpf(pose[4], next[4], f),
-			lerpf(pose[5], next[5], f), feet, lerpf(pose[7], next[7], f)]
+			lerpf(pose[5], next[5], f), feet, lerpf(pose[7], next[7], f), lerpf(_given(pose), _given(next), f)]
 	var loose: PackedVector3Array = a[4] if a.size() > 4 else PackedVector3Array()
 	var later: PackedVector3Array = b[4] if b.size() > 4 else PackedVector3Array()
 	if loose.size() == later.size():
@@ -434,7 +434,7 @@ static func turned(take: Array) -> Array:
 		var gap := PackedVector3Array()
 		for n: int in [0, 1, 2, 4, 3]:
 			gap.append((pose[3] as PackedVector3Array)[n] * Vector3(-1, 1, -1))
-		pose = [pose[0], pose[1], pose[2], gap, pose[4], pose[5], pose[6], pose[7]]
+		pose = [pose[0], pose[1], pose[2], gap, pose[4], pose[5], pose[6], pose[7], _given(pose)]
 	if not pose.is_empty() and not (pose[6] as PackedVector3Array).is_empty():
 		var feet: PackedVector3Array = (pose[6] as PackedVector3Array).duplicate()
 		for n in range(1, feet.size()):
@@ -451,6 +451,11 @@ static func turned(take: Array) -> Array:
 	return [pose, (take[1] as Vector3) * Vector3(1, -1, 1), (take[2] as Vector3) * Vector3(1, -1, 1), -float(take[3]), loose, swing]
 
 
+## Quanto o joelho cedia no quadro gravado. As fitas de antes da 4.19 não trazem o campo.
+static func _given(pose: Array) -> float:
+	return float(pose[8]) if pose.size() > 8 else 0.0
+
+
 ## A pose da reprise: a que foi ao ar, sem refazer a conta.
 func played(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, take: Array) -> Dictionary:
 	_w[i] = float(take[0])
@@ -460,6 +465,7 @@ func played(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, take: Array) -> Di
 	_firm[i] = take[5]
 	_feet[i] = take[6]
 	_turn[i] = take[7]
+	_give[i] = _given(take)
 	_fresh[i] = false
 	_step[i] = 0.0
 	_plant(r, j, _feet[i], float(_firm[i]))
