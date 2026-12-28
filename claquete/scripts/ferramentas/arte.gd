@@ -163,6 +163,49 @@ func trofeus(args: Dictionary) -> Image:
 	return grade(l, 12, w, h, Color("1a1f2a"))
 
 
+## Folha de capas e distribuição das notas: --o=capas [--genero=terror --ano=1955 --n=48 --w=150 --colunas=12 --comp=solo --so=pior]
+func capas(args: Dictionary) -> Image:
+	var m := Mundo.novo("Estúdio Alvorada", "medio", int(args.get("ano", 2027)), "BR", 7)
+	var n := int(args.get("n", 48))
+	var w := int(args.get("w", 150))
+	var gs: Array = [args.genero] if args.has("genero") else Banco.capas.generos.keys()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(args.get("semente", 5))
+	var ps := []
+	for i in n:
+		var g: String = gs[i % gs.size()]
+		var ano := int(args.get("ano", 1922 + (i * 9) % 106))
+		var ep: Array = Banco.roteiros.epocas.keys().filter(func(k): return g in Banco.roteiros.epocas[k].bom)
+		var d := Cartaz.avulsa(m, {"titulo": Nomes.titulo(rng, {"genero": g}, ano), "genero": g, "ano": ano, "semente": rng.randi(), "loc": Banco.locacoes[rng.randi() % Banco.locacoes.size()].id, "epoca": "atual" if ep.is_empty() or i % 3 else ep[rng.randi() % ep.size()]})
+		d.nomes = ["Ana Prado", "Tomás Leal", "Rui Fontes"].slice(0, i % 4)
+		if d.nomes: d.fama = 60.0
+		ps.append([d, Cartaz.leva(d, rng.randi(), 1, {"comp": args.get("comp", ""), "olho": 2})[0].e, null, null])
+	var id := WorkerThreadPool.add_group_task(func(i):
+		var x: Dictionary = Capa.monta(ps[i][1], w)
+		ps[i][2] = x.img
+		ps[i][3] = x, n, 4)
+	WorkerThreadPool.wait_for_group_task_completion(id)
+	var tab := {}
+	for x in ps:
+		var a := Cartaz.avaliar(m, x[0], x[1], x[3])
+		x.append(a.nota)
+		for q in a.itens + [["TOTAL", a.nota], ["luz", x[3].vista[0]], ["cor", x[3].vista[1]], ["centro", x[3].vista[2]]]:
+			if not tab.has(q[0]): tab[q[0]] = []
+			tab[q[0]].append(q[1])
+	for k in tab:
+		tab[k].sort()
+		print("%-14s " % k, " ".join([0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0].map(func(p): return ("%6.3f" if tab[k][-1] < 1.5 else "%6.0f") % tab[k][int(p * (n - 1))])))
+	if args.has("ordem"): ps.sort_custom(func(a, b): return a[4] > b[4])
+	return grade(ps.map(func(x):
+		var c := Image.create_empty(w + 6, int(w * 1.5) + 20, false, Image.FORMAT_RGBA8)
+		c.fill(Color("1a1f2a"))
+		c.blit_rect(x[2], Rect2i(0, 0, w, int(w * 1.5)), Vector2i(3, 0))
+		var t := Svg.new()
+		t.pinta(Letras.caminho("%d  %s %d  %s" % [x[4], x[0].genero, x[0].ano, x[1].comp], "LibreFranklin:wght=700", 0.085, Vector2(0, 0), 0.5), Color.WHITE)
+		c.blend_rect(t.imagem(w, 16, Rect2(-w / 170.0 * 0.5, -0.075, w / 170.0, 0.1)), Rect2i(0, 0, w, 16), Vector2i(3, int(w * 1.5) + 2))
+		return c), int(args.get("colunas", 12)), w + 6, int(w * 1.5) + 20)
+
+
 ## Gente real com traços conhecidos, para conferir a semelhança. --de=0 --ate=40, ou --nomes="Fulano,Sicrana"; --ano muda a idade.
 func reais(args: Dictionary) -> Image:
 	Banco.carregar()

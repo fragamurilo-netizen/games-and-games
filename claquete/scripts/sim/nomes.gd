@@ -135,6 +135,7 @@ static func lugar(rng: RandomNumberGenerator, r: Dictionary) -> Dictionary:
 		var x := _um(rng, L[r.epoca])
 		return {"em": "em " + x, "de": "de " + x, "para": "para " + x, "lugar": x}
 	var id: String = r.get("loc", "")
+	if id == "": id = Banco.locacoes[rng.randi() % Banco.locacoes.size()].id
 	var f = Banco.titulos.lugares.get(id)
 	if f == null:
 		var n: String = Banco.locacao(id).get("nome", "Lisboa")

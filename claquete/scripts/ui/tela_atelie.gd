@@ -1,6 +1,7 @@
 extends Tela
 ## Ateliê: a capa do filme numa prancheta de verdade. Dá para arrastar, girar a roda, trocar tudo e pedir provas ao departamento.
 
+const MODOS := [["gerador", "Gerador de capas"], ["folha", "Prancheta"], ["parede", "Na parede"], ["mini", "De longe"]]
 const PAINEIS := [["ideia", "Ideias"], ["comp", "Composição"], ["fundo", "Cenário"], ["gente", "Personagens"], ["simbolo", "Símbolo"], ["titulo", "Título"], ["texto", "Textos"], ["cor", "Cores"], ["fim", "Acabamento"]]
 const EXPRS := {"neutro": "Neutra", "sorriso": "Sorriso", "riso": "Riso", "charme": "Charme", "serio": "Séria", "determinado": "Decidida", "furia": "Fúria", "medo": "Medo", "grito": "Grito", "surpresa": "Surpresa", "tristeza": "Tristeza"}
 const LARG := 456.0
@@ -27,18 +28,80 @@ func _vez(x: Dictionary) -> int:
 	return {"pronto": 0, "pos": 1, "filmagem": 2, "pre": 3, "desenvolvimento": 4, "cartaz": 5}.get(x.fase, 6)
 
 
-func monta() -> Control:
+func topo() -> Control:
+	_abre()
+	return Ui.escolha(MODOS, est.ver, func(v): muda("ver", v), 15)
+
+
+## Escolhe o filme, ou a capa avulsa quando não há nenhum, e põe a capa dele na prancheta.
+func _abre() -> void:
 	var fs := _filmes()
-	if fs.is_empty(): return vazio("A prancheta espera um filme", "Compre um roteiro ou encomende uma história para começar a desenhar.", Ui.bot("Ver roteiros", func(): jogo.ir("roteiros")))
-	f = filme_em_foco(fs)
-	d = Cartaz.dados(m, f)
+	if fs.is_empty() or (est.get("filme", "") == "avulsa" and est.get("veio", "") == jogo.filme_sel):
+		if not est.has("avulsa"):
+			var sorte := Caderno._sorte()
+			var g: String = Banco.capas.generos.keys()[sorte.randi() % Banco.capas.generos.size()]
+			est.avulsa = {"titulo": Nomes.titulo(sorte, {"genero": g}, m.ano()), "genero": g, "ano": m.ano(), "semente": sorte.randi(), "loc": "", "epoca": "atual", "provas": []}
+		var a: Dictionary = est.avulsa
+		f = {"id": "avulsa", "titulo": a.titulo, "genero": a.genero, "papeis": [], "capa": {}, "capa_nota": 0.0, "data": -1, "lancado": -1, "fase": "desenvolvimento", "provas": a.provas}
+		d = Cartaz.avulsa(m, a)
+		est.filme = "avulsa"
+		est.veio = jogo.filme_sel
+	else:
+		f = filme_em_foco(fs)
+		d = Cartaz.dados(m, f)
 	var k: String = "capa|" + f.id
 	if not est.has(k):
-		est[k] = Cartaz.de(m, f).duplicate(true)
+		est[k] = (Cartaz.sugerir(d, hash(d.titulo)) if f.id == "avulsa" else Cartaz.de(m, f)).duplicate(true)
 		est["hist|" + f.id] = [est[k].duplicate(true)]
 		est["pos|" + f.id] = 0
+		if f.capa_nota <= 0.0: est.ver = "gerador"
+	if not est.has("ver"): est.ver = "folha"
 	e = est[k]
-	var esq := _coluna(fs)
+
+
+func _escolhe_filme(id: String) -> void:
+	est.filme = id
+	if id == "avulsa": est.veio = jogo.filme_sel
+	else: jogo.filme_sel = id
+	jogo.atualizar()
+
+
+func _lista_filmes() -> OptionButton:
+	var o := OptionButton.new()
+	o.clip_text = true
+	var fs := _filmes()
+	for i in fs.size():
+		o.add_item(fs[i].titulo)
+		o.set_item_metadata(i, fs[i].id)
+		if fs[i].id == f.id: o.select(i)
+	o.add_item("Capa avulsa, sem filme")
+	o.set_item_metadata(fs.size(), "avulsa")
+	if f.id == "avulsa": o.select(fs.size())
+	o.item_selected.connect(func(i): _escolhe_filme(o.get_item_metadata(i)))
+	return o
+
+
+func monta() -> Control:
+	_abre()
+	if est.ver == "gerador":
+		var g := GeradorCapas.new()
+		g.t = self
+		g.f = f
+		g.d = d
+		g.base = e
+		var kg: String = "gerador|" + f.id
+		if not est.has(kg): est[kg] = {}
+		g.g = est[kg]
+		g.cabeca = _lista_filmes
+		g.prancheta = func(x: Dictionary):
+			est.ver = "folha"
+			_guarda_hist(x.duplicate(true))
+			jogo.atualizar()
+		g.usa = func(x: Dictionary, nota: float):
+			_guarda_hist(x.duplicate(true))
+			_aprova(x, nota)
+		return g
+	var esq := _coluna()
 	var dir := _opcoes()
 	dir.custom_minimum_size.x = 512
 	dir.size_flags_horizontal = SIZE_FILL
@@ -47,25 +110,19 @@ func monta() -> Control:
 
 # ---------------------------------------------------------------- filme e avaliação
 
-func _coluna(fs: Array) -> Control:
-	var o := OptionButton.new()
-	o.clip_text = true
-	for i in fs.size():
-		o.add_item(fs[i].titulo)
-		if fs[i].id == f.id: o.select(i)
-	o.item_selected.connect(func(i): muda("filme", fs[i].id))
+func _coluna() -> Control:
 	_aval = Ui.coluna([], 9)
-	var usar := Ui.bot("Usar esta capa", _usa, true)
-	var c := Ui.coluna([o, rola("aval", _aval), usar], 12)
+	var usar := Ui.bot("Guardar como imagem", _exporta, true) if f.id == "avulsa" else Ui.bot("Usar esta capa", func(): _aprova(e, float(_nota.get("nota", 60.0))), true)
+	var c := Ui.coluna([_lista_filmes(), rola("aval", _aval), usar], 12)
 	if f.capa_nota > 0: c.add_child(Ui.rot("A capa em uso tem nota %d." % int(f.capa_nota), 13, Ui.CINZA))
 	c.custom_minimum_size.x = 268
 	c.size_flags_horizontal = SIZE_FILL
 	return c
 
 
-func _usa() -> void:
-	f.capa = e.duplicate(true)
-	f.capa_nota = float(_nota.get("nota", 60.0))
+func _aprova(x: Dictionary, nota: float) -> void:
+	f.capa = x.duplicate(true)
+	f.capa_nota = nota
 	m._obras.erase(f.id)
 	m.salvar()
 	jogo.avisar("Capa de %s aprovada, com nota %d." % [f.titulo, int(f.capa_nota)])
@@ -77,7 +134,7 @@ func _avalia() -> void:
 	if info.is_empty() or not is_instance_valid(_aval): return
 	_nota = Cartaz.avaliar(m, d, e, info)
 	Ui.limpar(_aval)
-	_aval.add_child(Ui.linha([Ui.selo(_nota.nota, 74), Ui.coluna([Ui.tit("Obra de parede" if _nota.nota >= 88 else ("Vende bem" if _nota.nota >= 72 else ("Cumpre o papel" if _nota.nota >= 55 else "Precisa de trabalho")), 26), Ui.rot("nota do departamento", 13, Ui.CINZA)], -2)], 12))
+	_aval.add_child(Ui.linha([Ui.selo(_nota.nota, 74), Ui.coluna([Ui.tit(GeradorCapas.palavra(_nota.nota), 26), Ui.rot("nota do departamento", 13, Ui.CINZA)], -2)], 12))
 	for x in _nota.itens:
 		_aval.add_child(Ui.coluna([Ui.linha([Ui.cresce(Ui.rot(x[0], 14, Ui.TINTA, true)), Ui.rot(str(int(x[1])), 14, Ui.cor_nota(x[1]), true)]), Ui.barra(x[1], Ui.cor_nota(x[1]), 5), Ui.rot(x[2], 13, Ui.CINZA, false, true)], 2))
 
@@ -96,7 +153,7 @@ func _prancheta() -> Control:
 	des.disabled = pos <= 0
 	var ref := Ui.bot_ic("avante", _volta.bind(1), "Refazer", 16)
 	ref.disabled = pos >= est["hist|" + f.id].size() - 1
-	var barra := Ui.linha([des, ref, Ui.bot("Surpreenda-me", func(): _troca(Cartaz.sugerir(d, randi()))), Ui.espaco(), Ui.escolha([["folha", "Prancheta"], ["parede", "Na parede"], ["mini", "De longe"]], modo, func(v): muda("ver", v), 14), Ui.bot_ic("salvar", _exporta, "Guardar como imagem", 17)], 6)
+	var barra := Ui.linha([des, ref, Ui.bot("Surpreenda-me", func(): _troca(Cartaz.sugerir(d, randi()))), Ui.espaco(), Ui.bot_ic("salvar", _exporta, "Guardar como imagem", 17)], 6)
 	return Ui.coluna([Ui.enche(meio), barra], 10)
 
 
@@ -219,6 +276,11 @@ func _grava() -> void:
 
 ## Troca a capa da prancheta e guarda no histórico.
 func _troca(nova: Dictionary) -> void:
+	_guarda_hist(nova)
+	refaz()
+
+
+func _guarda_hist(nova: Dictionary) -> void:
 	var k: String = "capa|" + f.id
 	var h: Array = est["hist|" + f.id]
 	var p: int = est["pos|" + f.id]
@@ -227,7 +289,6 @@ func _troca(nova: Dictionary) -> void:
 	if h.size() > 60: h.pop_front()
 	est["pos|" + f.id] = h.size() - 1
 	est[k] = nova
-	refaz()
 
 
 func _volta(q: int) -> void:
@@ -349,20 +410,16 @@ func _vitrine(campo: String, tab: Dictionary, w := 112.0) -> Control:
 
 
 func _ideias() -> Control:
-	var n := 6 + 2 * m.nivel("arte")
 	var lote: int = est.get("lote", 0)
 	var g := Ui.fluxo([], 8)
-	var estilo: int = est.get("estilo", -1)
-	var ls := [[-1, "Da época"]]
-	for i in Banco.capas.estilos.size(): ls.append([i, Banco.capas.estilos[i].nome])
-	for i in n:
-		var x := Cartaz.sugerir(d, hash([f.id, lote, i, estilo]), "", {} if estilo < 0 else Banco.capas.estilos[estilo])
+	for x in Cartaz.leva(d, hash([f.id, lote]), 9, {"olho": m.nivel("arte")}):
 		var t := TextureRect.new()
-		t.texture = Capa.textura(x, 240)
+		t.texture = Capa.textura(x.e, 240)
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.custom_minimum_size = Vector2(146, 219)
-		g.add_child(Ui.clicavel(t, func(): _troca(x), false, 4, Ui.PAINEL))
-	return Ui.coluna([Ui.linha([Ui.cresce(Ui.opcoes(ls.map(func(x): return x[1]), estilo + 1, func(i): muda("estilo", i - 1))), Ui.bot("Novas ideias", func(): muda("lote", lote + 1), true)], 8), Ui.rot("Clique numa prova para levar à prancheta. Um departamento de arte maior traz mais ideias por vez.", 13, Ui.CINZA, false, true), g], 10)
+		t.tooltip_text = x.txt
+		g.add_child(Ui.clicavel(t, func(): _troca(x.e), false, 4, Ui.PAINEL))
+	return Ui.coluna([Ui.linha([Ui.cresce(Ui.rot("Clique numa prova para trazer para a prancheta.", 13, Ui.CINZA, false, true)), Ui.bot("Outras nove", func(): muda("lote", lote + 1)), Ui.bot("Abrir o gerador", func(): est.ver = "gerador"; jogo.atualizar(), true)], 8), g], 10)
 
 
 func _gente() -> Control:

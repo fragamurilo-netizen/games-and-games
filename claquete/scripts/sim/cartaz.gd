@@ -2,7 +2,8 @@ class_name Cartaz
 extends RefCounted
 ## O lado do cartaz que interessa ao jogo: junta os dados do filme, propõe capas com a cara do gênero e da época e dá nota ao resultado.
 
-const GRUDADAS := ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "tiras", "quadrinhos", "corpo", "linha"]
+const GRUDADAS := ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "tiras", "quadrinhos", "corpo", "linha", "rasgo", "carta"]
+const FINAS := ["PoiretOne", "GreatVibes", "Caveat", "Monoton", "RockSalt", "Michroma", "SpecialElite", "Pacifico", "UnifrakturCookBold", "MetalMania"]
 const DIFICEIS := {"UnifrakturCookBold": 0.76, "RockSalt": 0.8, "Monoton": 0.78, "MetalMania": 0.8, "GreatVibes": 0.76, "Creepster": 0.9, "Caveat": 0.88, "Pacifico": 0.92, "PoiretOne": 0.86, "Limelight": 0.93}
 
 
@@ -146,7 +147,7 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 		_: e.fundo = _um(r, G.fundo)
 	if comp in ["gigante", "meio", "perfis"] and r.randf() < 0.6: e.fundo = "liso"
 	if comp in ["motivo", "letras"] and r.randf() < 0.55: e.fundo = _um(r, ["liso", "claro", "raios", "formas", "claro", "papel"] if g not in ["terror", "suspense", "policial"] else ["liso", "liso", "claro", "espiral", "rua"])
-	if comp in ["silhueta", "vista", "exposicao"] and e.fundo in ["liso", "claro", "formas", "listras", "leque", "papel", "mapa", "flores", "janela", "espiral"]:
+	if comp in ["silhueta", "vista", "exposicao", "janela"] and e.fundo in ["liso", "claro", "formas", "listras", "leque", "papel", "mapa", "flores", "janela", "espiral"]:
 		var abertos: Array = (proprios + G.fundo).filter(func(x): return x not in ["liso", "claro", "formas", "listras", "leque", "papel", "mapa", "flores", "janela", "espiral", "raios"])
 		e.fundo = _um(r, abertos) if abertos.size() else "montanhas"
 	e.h = r.randf_range(1.78, 2.05)
@@ -179,11 +180,21 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 			e.tam = 1.05
 			if e.fmt in ["pequeno", "vertical"]: e.fmt = "bloco"
 		"exposicao", "perfis": e.ty = 0.84
+		"olhos": e.ty = 0.7 if r.randf() < 0.75 else 0.17
+		"rasgo": e.ty = 0.72
+		"carta":
+			e.ty = 0.5
+			if e.fmt in ["vertical", "escada", "arco"]: e.fmt = "bloco"
+		"janela":
+			e.ty = 0.47
+			e.tam = 1.05
+			e.fmt = "bloco" if d.titulo.length() > 9 or r.randf() < 0.5 else "vertical"
 		"meio":
 			if e.fmt == "vertical" or (r.randf() < 0.35 and d.titulo.length() < 18): e.fmt = "vertical"
 			else: e.ty = 0.82
 		_: e.ty = 0.82
 	if e.fmt == "vertical" and comp not in ["meio", "gigante", "motivo", "solo"]: e.fmt = "bloco"
+	if comp == "janela" and e.fonte.get_slice(":", 0) in FINAS: e.fonte = _um(r, ["Anton", "LeagueGothic", "AbrilFatface", "Ultra"])
 	# símbolo
 	var ms: Array = motivos_de(d) + G.motivo
 	if comp == "motivo":
@@ -195,6 +206,11 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 			e.ty = 0.2
 			e.my = 1.75
 	elif comp == "quadrinhos": e.motivo = _um(r, ms)
+	elif comp == "silhueta" and r.randf() < 0.35: # figura diante de um grande disco
+		e.motivo = _um(r, ["sol", "lua"])
+		e.mt = r.randf_range(1.15, 1.6)
+		e.my = e.h - r.randf_range(0.25, 0.6)
+		e.mc = 3 if r.randf() < 0.7 else 2
 	elif comp in ["solo", "corpo"] and e.fundo in ["liso", "claro", "raios", "papel"] and r.randf() < 0.3:
 		e.motivo = _um(r, ["sol", "lua", "engrenagem", "estrela"])
 		e.mt = 1.5
@@ -203,6 +219,7 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 	e.nomes = d.nomes.slice(0, 3 if r.randf() < 0.6 else 2)
 	e.fonte2 = _um(r, ["LeagueGothic", "LeagueGothic", "BebasNeue", "LibreFranklin:wght=600"])
 	e.frase = _um(r, C.frases[g]) if r.randf() < (0.7 if not d.real else 0.0) else ""
+	if comp == "carta": e.frase = ""
 	e.ficha = d.ficha
 	e.estreia = d.estreia
 	e.estudio = d.estudio
@@ -222,6 +239,166 @@ static func melhor(m: Mundo, f: Dictionary, tentativas: int, semente: int) -> Di
 			nota = a.nota
 			bom = e
 	return {"capa": bom, "nota": nota}
+
+
+# ---------------------------------------------------------------- gerador
+
+## Partes da capa que podem ser seguradas, trocadas sozinhas ou herdadas de outra capa.
+const PARTES := {
+	"gente": ["Personagens", ["pers", "pos", "zoom", "dx", "dy"]],
+	"comp": ["Composição", ["comp", "lado", "ty", "tam", "giro", "veu"]],
+	"fundo": ["Cenário", ["fundo", "semente", "h"]],
+	"cor": ["Cores", ["pal", "cores", "trato"]],
+	"letra": ["Letra", ["fonte", "fonte2", "fmt", "efeito", "cor_t"]],
+	"simbolo": ["Símbolo", ["motivo", "mt", "mx", "my", "mc"]],
+	"fim": ["Acabamento", ["textura", "moldura"]],
+	"texto": ["Textos", ["titulo", "nomes", "frase", "ficha", "estreia", "estudio", "selos"]]}
+const ABERTOS := ["silhueta", "vista", "exposicao"]
+const FECHADOS := ["liso", "claro", "formas", "listras", "leque", "papel", "mapa", "flores", "janela", "espiral", "raios"]
+
+
+static func _herda(e: Dictionary, de_: Dictionary, partes: Array) -> void:
+	for p in partes:
+		for k in PARTES[p][1]:
+			if de_.has(k): e[k] = de_[k]
+			else: e.erase(k)
+
+
+## Desfaz combinações que não funcionam depois de misturar pedaços de capas diferentes.
+static func _acerta(e: Dictionary, d: Dictionary, r: RandomNumberGenerator, presas := []) -> void:
+	var C: Dictionary = Banco.capas
+	if int(C.composicoes[e.comp][1]) > e.pers.size(): e.comp = "motivo"
+	if e.comp == "motivo" and e.motivo == "":
+		e.motivo = _um(r, motivos_de(d) + C.generos[d.genero].motivo)
+		e.mt = r.randf_range(1.0, 1.5)
+		e.mx = 1.0
+		e.my = 1.15
+	if e.fmt == "vertical" and e.comp not in ["meio", "gigante", "motivo", "solo", "janela"]: e.fmt = "bloco"
+	if e.comp in ["letras", "janela"] and e.fmt not in ["bloco", "vertical", "pilha"]: e.fmt = "bloco"
+	if e.comp == "carta" and e.fmt in ["escada", "arco"]: e.fmt = "bloco"
+	if e.comp == "janela" and e.fonte.get_slice(":", 0) in FINAS and "letra" not in presas: e.fonte = "Anton"
+	if e.comp in ABERTOS + ["janela"] and e.fundo in FECHADOS and "fundo" not in presas:
+		var v: Array = (fundos_de(d) + C.generos[d.genero].fundo).filter(func(x): return x not in FECHADOS)
+		e.fundo = _um(r, v) if v.size() else "montanhas"
+	if e.fonte == "Monoton" and e.efeito in ["contorno", "neon", "vazado", "extrusao"]: e.efeito = "liso"
+	if e.fmt == "pequeno" and e.efeito not in ["liso", "ouro", "sombra"]: e.efeito = "liso"
+	if "cor" not in presas and e.pal in ["pb", "pb_vermelho"]: e.trato = "pb"
+	elif "cor" not in presas and e.trato == "pb": e.trato = "cinema"
+
+
+## O que dá para dizer de uma capa antes de desenhar: cores, letra e cenário do gênero, e cara da época.
+static func _palpite(d: Dictionary, e: Dictionary) -> float:
+	var C: Dictionary = Banco.capas
+	var ano := clampi(d.ano, 1920, 2027)
+	var v := 0.0
+	if d.genero in C.paletas.get(e.pal, ["", []])[2 if C.paletas.has(e.pal) else 1]: v += 1.0
+	if d.genero in C.fontes.get(e.fonte, ["", []])[1]: v += 1.0
+	if e.fundo in C.generos[d.genero].fundo or e.fundo in fundos_de(d): v += 1.0
+	for x in estilos(ano): if e.comp in x.comp and (e.efeito in x.efeito or e.fundo in x.fundo):
+		v += 1.0
+		break
+	return v
+
+
+## Uma leva de propostas bem diferentes entre si. op: estilo (ficha do estilo), comp (composição fixa), base (capa de onde vêm as
+## partes presas), segura (nomes das partes), olho (nível do departamento, que joga fora as mais fracas). Devolve [{e, txt}].
+static func leva(d: Dictionary, semente: int, quantas: int, op := {}) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = semente
+	var base: Dictionary = op.get("base", {})
+	var presas: Array = op.get("segura", []) if base else []
+	var comp: String = op.get("comp", "")
+	if "comp" in presas: comp = base.comp
+	if comp != "" and int(Banco.capas.composicoes[comp][1]) > d.pers.size(): comp = ""
+	var c := []
+	for i in quantas * 5:
+		var e := sugerir(d, r.randi(), comp, op.get("estilo", {}))
+		_herda(e, base, presas)
+		_acerta(e, d, r, presas)
+		c.append([e, 0.0, _palpite(d, e)])
+	c.sort_custom(func(a, b): return a[2] > b[2])
+	c.resize(int(quantas * (5.0 - 0.55 * clampi(op.get("olho", 1), 1, 5))))
+	# cada escolhida é a que menos lembra as que já estão na parede
+	var v := []
+	var q: Array = c.pop_front()
+	while true:
+		v.append({"e": q[0], "txt": conceito(q[0])})
+		if v.size() >= quantas or c.is_empty(): break
+		var melhor := 0
+		for i in c.size():
+			c[i][1] = maxf(c[i][1], parecidas(c[i][0], q[0])) + (0.06 if c[i][0].comp == q[0].comp else 0.0)
+			if c[i][1] - c[i][2] * 0.02 < c[melhor][1] - c[melhor][2] * 0.02: melhor = i
+		q = c.pop_at(melhor)
+	return v
+
+
+## Variações de uma capa: cada uma troca uma ou duas partes e diz o que trocou.
+static func variacoes(d: Dictionary, base: Dictionary, semente: int, quantas: int, op := {}) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = semente
+	var roda := [["cor"], ["letra"], ["fundo"], ["comp"], ["cor", "letra"], ["simbolo"], ["fundo", "cor"], ["fim", "cor"], ["comp", "letra"], ["letra", "fundo"]]
+	var livres: Array = roda.filter(func(x): return x.all(func(p): return p not in op.get("segura", [])))
+	if livres.is_empty(): livres = [["cor"]]
+	var v := [{"e": base.duplicate(true), "txt": "a original"}]
+	var i := 0
+	while v.size() < quantas and i < quantas * 6:
+		var partes: Array = livres[i % livres.size()]
+		i += 1
+		if partes == ["simbolo"] and base.motivo == "": continue
+		var novo := sugerir(d, r.randi(), "" if "comp" in partes else base.comp, op.get("estilo", {}))
+		var e := base.duplicate()
+		e.erase("chave")
+		_herda(e, novo, partes)
+		if "simbolo" in partes and e.motivo == "": e.motivo = _um(r, motivos_de(d) + Banco.capas.generos[d.genero].motivo)
+		if "comp" in partes: e.erase("pos")
+		_acerta(e, d, r, PARTES.keys().filter(func(p): return p not in partes))
+		if v.any(func(x): return _mesma(x.e, e)): continue
+		v.append({"e": e, "txt": "mudou: " + ", ".join(partes.map(func(p): return PARTES[p][0].to_lower()))})
+	return v
+
+
+## Filhas de duas capas: cada parte vem de uma ou da outra.
+static func mistura(d: Dictionary, a: Dictionary, b: Dictionary, semente: int, quantas: int) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = semente
+	var v := []
+	var ks := ["comp", "fundo", "cor", "letra", "simbolo", "fim"]
+	for i in quantas * 6:
+		if v.size() >= quantas: break
+		var e := a.duplicate()
+		var veio := ks.filter(func(_k): return r.randf() < 0.5)
+		if veio.is_empty() or veio.size() == ks.size(): continue
+		_herda(e, b, veio)
+		if "comp" in veio: _herda(e, b, ["gente"])
+		_acerta(e, d, r)
+		if _mesma(e, a) or _mesma(e, b) or v.any(func(x): return _mesma(x.e, e)): continue
+		v.append({"e": e, "txt": "da segunda: " + ", ".join(veio.map(func(k): return PARTES[k][0].to_lower()))})
+	return v
+
+
+static func _mesma(a: Dictionary, b: Dictionary) -> bool:
+	return ["comp", "fundo", "pal", "fonte", "fmt", "efeito", "motivo", "trato", "textura", "moldura"].all(func(k): return a[k] == b[k])
+
+
+## A capa em poucas palavras: composição, cenário ou símbolo, e paleta.
+static func conceito(e: Dictionary) -> String:
+	var C: Dictionary = Banco.capas
+	var v := [C.composicoes[e.comp][0]]
+	if e.comp in ["motivo", "quadrinhos"] and e.motivo != "": v.append(Motivos.NOMES.get(e.motivo, "").to_lower())
+	elif e.fundo not in ["liso", "claro"] and e.comp != "tiras": v.append(String(Fundos.NOMES.get(e.fundo, "")).to_lower())
+	v.append(C.paletas[e.pal][0].to_lower() if e.cores.size() != 4 else "cores próprias")
+	return ", ".join(v)
+
+
+## Capa avulsa, sem filme: título, gênero, ano, lugar e época inventados na hora. Serve para brincar e para testar ideias.
+static func avulsa(m: Mundo, o: Dictionary) -> Dictionary:
+	var l := Banco.locacao(o.get("loc", "")) if o.get("loc", "") != "" else {}
+	var d := {"id": "avulsa", "titulo": o.titulo, "genero": o.genero, "genero2": "", "ano": o.ano, "iso": l.get("iso", o.get("iso", m.estudio.pais)), "pais": m.estudio.pais, "epoca": o.get("epoca", "atual"), "tema": o.get("tema", ""),
+		"visual": l.get("visual", ""), "real": false, "estudio": m.estudio.nome, "nomes": [], "fama": 0.0, "ficha": [["produção", m.estudio.nome]], "selos": [], "estreia": "Em breve", "pers": []}
+	for i in 6:
+		var p := {"nome": "Personagem %d" % (i + 1), "sexo": "F" if (hash([o.semente, i]) % 2 == 0) else "M", "idade_min": 24 + i * 6, "idade_max": 34 + i * 7, "tipo": ""}
+		d.pers.append(Figurino.personagem(p, d, hash([o.semente, "gente"])).merged({"nome": p.nome}))
+	return d
 
 
 # ---------------------------------------------------------------- nota
@@ -247,14 +424,24 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	var con: float = info.get("contraste", 1.0)
 	var letra: float = info.get("letra", 0.1)
 	var fbase: String = e.fonte.get_slice(":", 0)
-	var lido := (_faixa(con, 1.25, 5.0) * 0.55 + _faixa(letra, 0.045, 0.24) * 0.45) * float(DIFICEIS.get(fbase, 1.0))
+	var lido := (_faixa(con, 1.25, 6.5) * 0.55 + _faixa(letra, 0.045, 0.3) * 0.45) * float(DIFICEIS.get(fbase, 1.0))
 	var tx := "O título se lê do outro lado da rua."
 	if con < 2.2: tx = "O título se perde no fundo. Mude a cor da letra ou reforce o véu."
 	elif letra < 0.1: tx = "O título está pequeno: some quando a capa vira miniatura."
 	elif DIFICEIS.get(fbase, 1.0) < 0.85: tx = "A letra é bonita, mas custa a ser lida de longe."
 	elif lido < 75: tx = "Dá para ler, mas o título ainda não manda na capa."
 	v.append(["Leitura", lido, tx])
-	# 2. cara do gênero
+	# 2. impacto: o que sobra da capa vista de longe
+	var vi: Array = info.get("vista", [0.2, 0.05, 0.1])
+	var im := 14.0 + _faixa(vi[0], 0.09, 0.27) * 0.42 + _faixa(vi[1], 0.01, 0.095) * 0.22 + _faixa(vi[2], 0.03, 0.2) * 0.26
+	tx = "Salta aos olhos no meio de uma parede cheia."
+	if im < 78:
+		if _faixa(vi[0], 0.09, 0.27) < 45: tx = "Vista de longe vira uma mancha só. Falta claro contra escuro."
+		elif _faixa(vi[2], 0.03, 0.2) < 35: tx = "O centro não se separa das bordas: nada chama primeiro."
+		elif _faixa(vi[1], 0.01, 0.095) < 35: tx = "As cores são parecidas demais entre si."
+		else: tx = "Prende o olhar, mas não para ninguém na calçada."
+	v.append(["Impacto", clampf(im, 5, 100), tx])
+	# 3. cara do gênero
 	var pf := fundos_de(d)
 	var pg := [100.0 if g in C.paletas.get(e.pal, ["", [], []])[2] or e.cores.size() == 4 else 35.0, 100.0 if g in C.fontes.get(e.fonte, ["", []])[1] else 35.0,
 		100.0 if e.fundo in G.fundo or e.fundo in pf else (60.0 if e.fundo in ["liso", "claro"] or e.fundo in C.paises.get(d.iso, []) else 30.0)]
@@ -267,8 +454,8 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	elif pg[1] < 50: tx = "A letra tem cara de outro tipo de filme."
 	elif pg[2] < 50: tx = "O cenário não conversa com a história."
 	v.append(["Gênero", s, tx])
-	# 3. composição
-	var co := 88.0
+	# 4. composição
+	var co := 82.0
 	tx = "O olhar entra e sai no lugar certo."
 	var t: Rect2 = info.get("titulo", Rect2())
 	var tapa := 0.0
@@ -278,7 +465,11 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 		tapa = maxf(tapa, t.intersection(q).get_area() / maxf(q.get_area(), 0.01))
 		var c: Vector2 = q.get_center()
 		if e.comp not in ["gigante", "meio"] and (c.x < 0.1 or c.x > 1.9 or c.y < 0.1 or c.y > 2.6): fora = 1.0
-	co -= tapa * 90.0 + fora * 30.0
+	var bate := 0.0
+	if e.motivo != "" and e.comp in ["motivo", "vista"]:
+		var mo := Rect2(Vector2(e.mx, e.my) - Vector2.ONE * e.mt * 0.38, Vector2.ONE * e.mt * 0.76)
+		bate = t.intersection(mo).get_area() / maxf(minf(mo.get_area(), t.get_area()), 0.01)
+	co -= tapa * 90.0 + fora * 30.0 + bate * 45.0
 	var peso: int = info.get("rostos", []).size() + (2 if e.motivo != "" else 0) + e.selos.size() + (1 if e.frase != "" else 0) + (1 if e.efeito not in ["liso", "sombra"] else 0)
 	if peso > 7: co -= (peso - 7) * 7.0
 	if e.comp in ["vista", "letras"] and e.motivo == "" and e.textura == "nenhuma": co -= 14.0
@@ -288,11 +479,12 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	if e.comp in ["exposicao", "silhueta", "motivo", "perfis"] and tapa < 0.05: co += 5.0
 	if sobe: tx = "O título está saindo da folha."
 	elif tapa > 0.18: tx = "O título cobre um rosto."
+	elif bate > 0.2: tx = "O título e o símbolo brigam pelo mesmo lugar."
 	elif fora > 0.0: tx = "Tem personagem cortado pela borda."
 	elif peso > 7: tx = "Tem coisa demais disputando atenção."
 	elif co < 78: tx = "Falta um ponto de interesse."
 	v.append(["Composição", clampf(co, 5, 100), tx])
-	# 4. época
+	# 5. época
 	var ano: int = clampi(d.ano, 1920, 2027)
 	var velho := 0.0
 	for q in [C.paletas.get(e.pal, ["", [], [], 1920, 2027]).slice(3), C.fontes.get(e.fonte, ["", [], 1920, 2027]).slice(2), C.efeitos[e.efeito].slice(1)]:
@@ -303,7 +495,7 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	if not tem: ep -= 14.0
 	tx = "É a cara do que se vê nos cinemas em %d." % int(d.ano) if ep > 80 else ("Tem um jeito fora de moda, que pode ser charme ou descuido." if ep > 50 else "Parece cartaz de outra década.")
 	v.append(["Época", clampf(ep, 5, 100), tx])
-	# 5. elenco
+	# 6. elenco
 	var fama: float = d.fama
 	var rosto: bool = e.comp in GRUDADAS
 	var el := 70.0
@@ -314,7 +506,7 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 		el = 86.0 if not rosto else 66.0
 		tx = "Sem estrela no elenco, vender a ideia foi a escolha certa." if not rosto else "O público ainda não conhece estes nomes. Uma ideia forte venderia mais."
 	v.append(["Elenco", el, tx])
-	# 6. originalidade
+	# 7. originalidade
 	var tot := 0.0
 	for k in G.comp: tot += G.comp[k]
 	var cl: float = float(G.comp.get(e.comp, 0)) / maxf(tot, 1.0)
@@ -326,8 +518,8 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	tx = "Ninguém na sala ao lado tem um cartaz assim." if orig > 78 else ("Está parecida demais com outra capa sua." if igual > 0.6 else "Segue a receita do gênero. Seguro, mas já visto.")
 	v.append(["Originalidade", clampf(orig, 5, 100), tx])
 	var nota := 0.0
-	var ps := [0.27, 0.19, 0.2, 0.09, 0.12, 0.13]
+	var ps := [0.21, 0.18, 0.12, 0.18, 0.08, 0.1, 0.13]
 	for i in v.size(): nota += v[i][1] * ps[i]
-	# um defeito grave puxa a capa inteira
-	nota = lerpf(nota, minf(v[0][1], v[2][1]), 0.18)
-	return {"nota": clampf(nota, 1, 100), "itens": v}
+	# um defeito grave puxa a capa inteira, e os últimos pontos são os mais difíceis
+	nota = lerpf(nota, minf(v[0][1], v[3][1]), 0.18)
+	return {"nota": clampf(100.0 * pow(nota / 100.0, 1.3), 1, 100), "itens": v}

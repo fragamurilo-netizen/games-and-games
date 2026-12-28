@@ -208,7 +208,10 @@ static func escolha(itens: Array, atual: Variant, acao: Callable, tam := 15, que
 	for i in itens.size():
 		var v: Variant = itens[i][0] if itens[i] is Array else i
 		var t: String = itens[i][1] if itens[i] is Array else itens[i]
-		var b := bot(t, acao.bind(v))
+		var b := bot(t, func():
+			for x in h.get_children(): marca(x, x.get_meta("valor") == v)
+			acao.call(v))
+		b.set_meta("valor", v)
 		b.add_theme_font_size_override("font_size", tam)
 		marca(b, v == atual)
 		h.add_child(b)

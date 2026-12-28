@@ -1008,6 +1008,26 @@
    "Quadros",
    2,
    "natural"
+  ],
+  "olhos": [
+   "Só os olhos",
+   1,
+   "natural"
+  ],
+  "janela": [
+   "Cena dentro da letra",
+   0,
+   "conceito"
+  ],
+  "carta": [
+   "Carta de baralho",
+   1,
+   "natural"
+  ],
+  "rasgo": [
+   "Papel rasgado",
+   1,
+   "natural"
   ]
  },
  "tratos": {
@@ -1065,7 +1085,9 @@
     "gigante": 1,
     "tiras": 1,
     "silhueta": 1,
-    "motivo": 1
+    "motivo": 1,
+    "olhos": 1,
+    "janela": 1
    }
   },
   "aventura": {
@@ -1095,7 +1117,8 @@
     "corpo": 1,
     "silhueta": 3,
     "linha": 1,
-    "motivo": 1
+    "motivo": 1,
+    "janela": 2
    }
   },
   "comedia": {
@@ -1128,7 +1151,9 @@
     "quadrinhos": 2,
     "motivo": 2,
     "solo": 1,
-    "tiras": 1
+    "tiras": 1,
+    "carta": 2,
+    "rasgo": 1
    }
   },
   "drama": {
@@ -1162,7 +1187,11 @@
     "perfis": 1,
     "vista": 1,
     "dupla": 2,
-    "letras": 1
+    "letras": 1,
+    "olhos": 1,
+    "janela": 1,
+    "carta": 1,
+    "rasgo": 2
    }
   },
   "romance": {
@@ -1191,7 +1220,9 @@
     "silhueta": 2,
     "motivo": 2,
     "gigante": 1,
-    "exposicao": 1
+    "exposicao": 1,
+    "carta": 1,
+    "rasgo": 1
    }
   },
   "suspense": {
@@ -1223,7 +1254,10 @@
     "exposicao": 2,
     "solo": 1,
     "letras": 1,
-    "dupla": 1
+    "dupla": 1,
+    "olhos": 3,
+    "carta": 2,
+    "rasgo": 2
    }
   },
   "terror": {
@@ -1251,7 +1285,9 @@
     "gigante": 2,
     "meio": 2,
     "vista": 2,
-    "solo": 1
+    "solo": 1,
+    "olhos": 3,
+    "rasgo": 1
    }
   },
   "ficcao": {
@@ -1280,7 +1316,8 @@
     "corpo": 1,
     "meio": 1,
     "trio": 1,
-    "vista": 1
+    "vista": 1,
+    "janela": 2
    }
   },
   "fantasia": {
@@ -1308,7 +1345,9 @@
     "trio": 2,
     "motivo": 2,
     "exposicao": 1,
-    "vista": 1
+    "vista": 1,
+    "janela": 1,
+    "carta": 1
    }
   },
   "musical": {
@@ -1334,7 +1373,9 @@
     "linha": 3,
     "trio": 2,
     "motivo": 2,
-    "solo": 2
+    "solo": 2,
+    "janela": 1,
+    "carta": 1
    }
   },
   "policial": {
@@ -1362,7 +1403,10 @@
     "meio": 2,
     "silhueta": 2,
     "tiras": 2,
-    "corpo": 1
+    "corpo": 1,
+    "olhos": 2,
+    "carta": 2,
+    "rasgo": 3
    }
   },
   "historico": {
@@ -1391,7 +1435,9 @@
     "corpo": 1,
     "perfis": 1,
     "vista": 1,
-    "motivo": 1
+    "motivo": 1,
+    "janela": 2,
+    "rasgo": 1
    }
   }
  },
@@ -1820,7 +1866,8 @@
     "solo": 3,
     "dupla": 3,
     "corpo": 2,
-    "motivo": 1
+    "motivo": 1,
+    "carta": 1
    },
    "textura": [
     "papel",
@@ -1858,7 +1905,8 @@
     "cabecas": 2,
     "dupla": 4,
     "solo": 2,
-    "trio": 2
+    "trio": 2,
+    "carta": 1
    },
    "textura": [
     "dobras",
@@ -1899,7 +1947,11 @@
     "letras": 2,
     "tiras": 2,
     "linha": 1,
-    "dupla": 2
+    "dupla": 2,
+    "olhos": 1,
+    "janela": 2,
+    "carta": 1,
+    "rasgo": 1
    },
    "textura": [
     "papel",
@@ -1940,7 +1992,11 @@
     "gigante": 2,
     "tiras": 2,
     "silhueta": 2,
-    "motivo": 2
+    "motivo": 2,
+    "olhos": 1,
+    "janela": 1,
+    "carta": 1,
+    "rasgo": 2
    },
    "textura": [
     "grao",
@@ -2021,7 +2077,9 @@
     "cabecas": 3,
     "meio": 2,
     "dupla": 2,
-    "tiras": 2
+    "tiras": 2,
+    "olhos": 2,
+    "rasgo": 2
    },
    "textura": [
     "nenhuma",
@@ -2057,7 +2115,10 @@
     "cabecas": 2,
     "meio": 2,
     "exposicao": 2,
-    "motivo": 2
+    "motivo": 2,
+    "olhos": 2,
+    "janela": 1,
+    "rasgo": 1
    },
    "textura": [
     "nenhuma",
@@ -2091,7 +2152,10 @@
     "exposicao": 3,
     "letras": 1,
     "gigante": 1,
-    "cabecas": 2
+    "cabecas": 2,
+    "janela": 2,
+    "carta": 2,
+    "rasgo": 1
    },
    "textura": [
     "nenhuma",

@@ -5,6 +5,7 @@ extends RefCounted
 
 const FOLHA := Rect2(0, 0, 2, 3)
 const CLAROS := ["formas", "papel", "mapa", "flores", "claro"]
+const CURTAS := ["o", "a", "os", "as", "e", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas", "ao", "à", "um", "uma", "com", "sem", "por", "para", "que", "the", "of", "and", "in", "to"]
 
 
 static func vazia() -> Dictionary:
@@ -128,6 +129,8 @@ static func lugares(comp: String, n: int, h: float) -> Array:
 		"gigante": return [[0, 1.0, 1.18, 0.96, 0, false]]
 		"meio": return [[0, 1.98, 1.22, 0.98, -8, false]]
 		"perfis": return [[1, 1.52, 1.02, 0.47, -38, false], [0, 0.48, 1.1, 0.47, 38, false]]
+		"rasgo": return [[0, 1.0, 0.98, 0.66, 12, false]]
+		"carta": return [[0, 1.0, 0.76, 0.33, 16, false]]
 		"exposicao": return [[0, 1.0, 1.05, 0.56, 32, false]]
 		"silhueta": return [[0, 1.0, h + 0.12 - 14.6 * 0.058, 0.058, 0, true]]
 	return []
@@ -167,7 +170,14 @@ static func _paineis(s: Svg, e: Dictionary, c: Array) -> Array:
 	var rostos := []
 	var qs := []
 	var n: int = maxi(1, mini(e.pers.size(), 4))
-	if e.comp == "tiras":
+	if e.comp == "olhos":
+		n = 1 if e.semente % 3 == 0 else mini(n, 2 + e.semente % 2)
+		var alt := [0.5, 0.38, 0.3][n - 1] as float
+		for i in n:
+			var y := 1.05 + (i - (n - 1) * 0.5) * (alt + 0.14)
+			var t: float = 0.05 * e.lado
+			qs.append([PackedVector2Array([Vector2(-0.1, y - alt * 0.5 + t), Vector2(2.1, y - alt * 0.5 - t), Vector2(2.1, y + alt * 0.5 - t), Vector2(-0.1, y + alt * 0.5 + t)]), Vector2(1.0, y + 0.02), [1.06, 0.92, 0.8][n - 1], i])
+	elif e.comp == "tiras":
 		for i in n:
 			var y := 0.1 + i * (2.0 / n)
 			qs.append([PackedVector2Array([Vector2(-0.1, y + 0.12), Vector2(2.1, y - 0.06), Vector2(2.1, y + 2.0 / n - 0.1), Vector2(-0.1, y + 2.0 / n + 0.08)]), Vector2(0.7 + 0.6 * (i % 2), y + 1.02 / n), 0.86 / n + 0.12, i])
@@ -185,9 +195,9 @@ static func _paineis(s: Svg, e: Dictionary, c: Array) -> Array:
 		s.recorta(d)
 		if i < e.pers.size():
 			var p: Dictionary = e.pers[i]
-			s.em(q[1] + Vector2(0, 0.06), q[2] * e.zoom)
+			s.em(q[1] + Vector2(0, 0.06 if e.comp != "olhos" else 0.0), q[2] * e.zoom)
 			var op: Dictionary = p.op.duplicate()
-			op.vira = [16, -18, 12, -10][i % 4]
+			op.vira = [16, -18, 12, -10][i % 4] if e.comp != "olhos" else [0, 14, -14][i % 3]
 			Corpo.new(s, p.f, op).busto()
 			s.fecha()
 			rostos.append(Rect2(q[1] - Vector2.ONE * q[2] * 0.8, Vector2.ONE * q[2] * 1.6))
@@ -198,7 +208,7 @@ static func _paineis(s: Svg, e: Dictionary, c: Array) -> Array:
 		s.fecha()
 		var fn := _trato(e.trato, c)
 		if fn.is_valid(): s.troca(fn, cd, dd)
-		s.traco(d, c[2] if e.comp == "quadrinhos" else c[0], 0.03)
+		if e.comp != "olhos": s.traco(d, c[2] if e.comp == "quadrinhos" else c[0], 0.03)
 	return rostos
 
 
@@ -213,9 +223,12 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	var rostos := []
 	var quem := []
 	var s := Svg.new()
-	var paineis: bool = e.comp in ["tiras", "quadrinhos"]
+	var paineis: bool = e.comp in ["tiras", "quadrinhos", "olhos"]
 	if paineis:
 		s.pinta(Svg.ret(0, 0, 2, 3), c[0])
+		if e.comp == "olhos":
+			s.pinta(Svg.ret(0, 0, 2, 3), c[0].darkened(0.35))
+			s.borrao(Vector2(1.0, 1.05), 1.5, 1.2, Color(c[1], 0.5))
 		rostos = _paineis(s, e, c)
 	else:
 		Fundos.desenha(s, e.fundo, c, e.semente, e.h)
@@ -224,8 +237,15 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	var tudo := Rect2i(0, 0, w, h)
 	var ms: bool = e.motivo != "" and not paineis
 	if ms and e.comp != "motivo" and e.comp != "exposicao": _motivo(im, e, c, w, h)
+	var cena: Image
+	if e.comp == "janela":   # a paisagem vai para dentro das letras; a folha fica lisa
+		cena = im
+		im = Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+		im.fill(folha_lisa(cena, c))
 	if e.comp == "exposicao" and e.pers.size() > 0:
 		rostos = _exposicao(im, e, c, w, h)
+	elif e.comp == "carta" and e.pers.size() > 0:
+		rostos = _carta(im, e, c, w, h)
 	elif not paineis:
 		var fn := _trato("silhueta" if e.comp == "silhueta" else e.trato, c)
 		var n := 0
@@ -249,10 +269,95 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	if ms and e.comp in ["motivo", "exposicao"]: _motivo(im, e, c, w, h)
 	var t := _titulo(e)
 	var info := {"rostos": rostos, "quem": quem, "titulo": t.caixa}
-	_letreiro(im, e, c, t, w, h, r, info)
+	if e.comp == "rasgo": _rasgo(im, c, minf(t.caixa.position.y - 0.13, 2.3), e.semente, w, h)
+	elif e.comp == "carta": _tarja(im, t.caixa, c, w, h)
+	_letreiro(im, e, c, t, w, h, r, info, cena)
 	_acaba(im, e, c, w, h, r)
+	info.vista = _vista(im)
 	info.img = im
 	return info
+
+
+## O que sobra da capa vista de longe: [contraste de luz, contraste de cor, quanto o centro se destaca das bordas].
+static func _vista(im: Image) -> Array:
+	var q: Image = im.duplicate()
+	q.resize(24, 36, Image.INTERPOLATE_LANCZOS)
+	var a := q.get_data()
+	var som := [Vector3.ZERO, Vector3.ZERO]
+	var n := [0, 0]
+	var qd := Vector3.ZERO
+	for y in 36:
+		for x in 24:
+			var i := (y * 24 + x) * 4
+			var v := Vector3(a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114, (a[i] - a[i + 1]) * 0.5, (a[i + 2] - (a[i] + a[i + 1]) * 0.5) * 0.5) / 255.0
+			var k := 0 if x > 5 and x < 18 and y > 6 and y < 26 else 1
+			som[k] += v
+			n[k] += 1
+			qd += v * v
+	var med: Vector3 = (som[0] + som[1]) / 864.0
+	var va := qd / 864.0 - med * med
+	return [sqrt(maxf(va.x, 0.0)), sqrt(maxf(va.y + va.z, 0.0)), (som[0] / n[0]).distance_to(som[1] / n[1])]
+
+
+## Cor lisa que mais contrasta com a paisagem que vai aparecer dentro das letras.
+static func folha_lisa(cena: Image, c: Array) -> Color:
+	var q: Image = cena.duplicate()
+	q.resize(1, 1, Image.INTERPOLATE_LANCZOS)
+	var b := brilho(q.get_pixel(0, 0))
+	return c[2] if contraste(b, brilho(c[2])) > contraste(b, brilho(c[0])) else c[0]
+
+
+## Carta de baralho: duas figuras, uma de cabeça para baixo, cada metade com as suas cores.
+static func _carta(im: Image, e: Dictionary, c: Array, w: int, h: int) -> Array:
+	var q: Array = _gente(e)[0]
+	var troca := [c[1].darkened(0.25), c[0], c[2], c[3]]
+	var s := Svg.new()
+	Fundos.desenha(s, e.fundo, troca, e.semente + 1, e.h)
+	var baixo := s.imagem(w, h, FOLHA, false)
+	baixo.convert(Image.FORMAT_RGBA8)
+	var outra: Dictionary = e.pers[1] if e.pers.size() > 1 else {"f": e.pers[0].f, "op": e.pers[0].op.merged({"expr": "furia"}, true)}
+	im.blend_rect(_pessoa(e.pers[0], q, w, h, _trato(e.trato, c)), Rect2i(0, 0, w, h), Vector2i.ZERO)
+	baixo.blend_rect(_pessoa(outra, q, w, h, _trato(e.trato, troca)), Rect2i(0, 0, w, h), Vector2i.ZERO)
+	baixo.rotate_180()
+	im.blit_rect(baixo, Rect2i(0, h / 2, w, h - h / 2), Vector2i(0, h / 2))
+	var r := Rect2(q[1] - 0.8 * q[3], q[2] - 0.9 * q[3], 1.6 * q[3], 2.0 * q[3])
+	return [r, Rect2(Vector2(2, 3) - r.end, r.size)]
+
+
+## Faixa lisa que atravessa a folha atrás do título.
+static func _tarja(im: Image, a: Rect2, c: Array, w: int, h: int) -> void:
+	var s := Svg.new()
+	var q := a.grow(0.1)
+	s.pinta(Svg.ret(0, q.position.y - 0.03, 2, q.size.y + 0.06), c[3])
+	s.pinta(Svg.ret(0, q.position.y, 2, q.size.y), c[0].darkened(0.2))
+	im.blend_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
+
+
+## Papel rasgado cobrindo a parte de baixo a partir de y.
+static func _rasgo(im: Image, c: Array, y: float, semente: int, w: int, h: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = semente
+	var a := PackedVector2Array()
+	var b := PackedVector2Array()
+	var t := r.randf_range(-0.13, 0.13)
+	var v := 0.0
+	for i in 41:
+		var x := -0.05 + i * 0.0525
+		v = v * 0.7 + r.randfn(0.0, 0.016)
+		var o := y + t * (x - 1.0) + v + r.randfn(0.0, 0.006)
+		a.append(Vector2(x, o - r.randf_range(0.018, 0.05)))
+		b.append(Vector2(x, o))
+	var s := Svg.new()
+	for k in [[0.05, 0.1], [0.03, 0.16], [0.012, 0.24]]:
+		var z := PackedVector2Array()
+		for q in a: z.append(q - Vector2(0, k[0]))
+		z.append_array([Vector2(2.1, 3.1), Vector2(-0.1, 3.1)])
+		s.pinta(Svg.reta(z), Color(0, 0, 0, k[1]))
+	for q in [[a, Color("fbf8f0")], [b, c[2].lerp(Color("f3ecdc"), 0.35)]]:
+		var z: PackedVector2Array = q[0].duplicate()
+		z.append_array([Vector2(2.1, 3.1), Vector2(-0.1, 3.1)])
+		s.pinta(Svg.reta(z), q[1])
+	im.blend_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
 
 
 static func _motivo(im: Image, e: Dictionary, c: Array, w: int, h: int) -> void:
@@ -321,7 +426,9 @@ static func _titulo(e: Dictionary) -> Dictionary:
 	var ks := []
 	match fmt:
 		"bloco":
-			for q in cx: ks.append(minf(larg / q.size.x, 0.62 * tam / q.size.y))
+			for q in cx: ks.append(minf(larg / q.size.x, (0.62 if e.comp != "janela" else 1.1) * tam / q.size.y))
+			# palavra de ligação sozinha na linha sai pequena, entre as que importam
+			if ls.size() > 2: for i in ls.size(): if ls[i].to_lower() in CURTAS: ks[i] = minf(ks[i], 0.15 * tam / cx[i].size.y)
 		"pequeno": ks = _iguais(cx, 1.3 * tam, 0.1 * tam)
 		"vertical": ks = _iguais(cx, 2.05 * tam, 0.3 * tam)
 		"arco": ks = _iguais(cx, 1.6 * tam, 0.36 * tam)
@@ -334,6 +441,10 @@ static func _titulo(e: Dictionary) -> Dictionary:
 	var chao := 2.9 - (0.15 if e.estreia != "" else 0.0) - (0.24 if e.ficha.size() > 0 else 0.0) - (0.06 if e.moldura in ["branca", "deco", "pelicula"] else 0.0)
 	var maximo := (chao - teto) * (0.42 if e.comp not in ["letras", "vista", "silhueta", "motivo"] else (0.72 if e.comp == "letras" else 0.5))
 	if e.comp in ["tiras", "quadrinhos"]: maximo = 0.56
+	elif e.comp == "janela": maximo = (chao - teto) * 0.84
+	elif e.comp == "rasgo": maximo = 0.62
+	elif e.comp == "carta": maximo = 0.5
+	elif e.comp == "olhos": maximo = 0.68
 	elif e.comp == "silhueta" and e.ty < 0.5: maximo = maxf(e.h - 0.9 - teto, 0.4)
 	var alt := -vao
 	for i in ls.size(): alt += cx[i].size.y * ks[i] + vao
@@ -392,10 +503,10 @@ static func _dentro(a: Rect2) -> Rect2:
 	return a.intersection(Rect2(0.02, 0.02, 1.96, 2.96))
 
 
-static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int, h: int, r: RandomNumberGenerator, info: Dictionary) -> void:
+static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int, h: int, r: RandomNumberGenerator, info: Dictionary, cena: Image = null) -> void:
 	var tudo := Rect2i(0, 0, w, h)
 	var area := _dentro(t.caixa)
-	var claro: bool = (e.fundo in CLAROS and e.comp not in ["tiras", "quadrinhos"]) or e.comp == "exposicao"
+	var claro: bool = (e.fundo in CLAROS and e.comp not in ["tiras", "quadrinhos", "olhos", "janela", "carta"]) or e.comp in ["exposicao", "rasgo"] or (cena != null and brilho(im.get_pixel(0, 0)) > 0.3)
 	var ops := [c[3], c[2], c[0], Color.WHITE] if not claro else [c[3], c[0], c[2], Color.BLACK]
 	var antes := _amostra(im, area)
 	var cor: Color = c[clampi(e.cor_t, 0, 3)] if e.cor_t >= 0 and e.cor_t < 4 else (Color.WHITE if e.cor_t == 4 else _cor(antes, ops, 3.0))
@@ -442,9 +553,33 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 	info.cor = cor
 	var s := Svg.new()
 	s.abre(t.tr)
-	_efeito(s, e, c, t, cor, brilho(cor) > 0.3)
+	if cena: for x in t.d: s.pinta(x, Color.WHITE)
+	else: _efeito(s, e, c, t, cor, brilho(cor) > 0.3)
 	s.fecha()
 	var ti := s.imagem(w, h, FOLHA, false)
+	if cena: # recorta a paisagem pelo desenho das letras
+		ti.convert(Image.FORMAT_RGBA8)
+		var a := cena.get_data()
+		var b := ti.get_data()
+		var lisa := im.get_pixel(0, 0)
+		var clara := brilho(lisa) > 0.3
+		var vai: Color = c[0] if clara else c[3]   # onde a paisagem se confunde com a folha, puxa para o outro lado
+		var ref := lisa.get_luminance() * 256.0
+		for i in range(3, a.size(), 4):
+			a[i] = b[i]
+			if b[i] == 0: continue
+			var l := (a[i - 3] * 77 + a[i - 2] * 150 + a[i - 1] * 29) / 256.0
+			var falta := clampf(1.0 - (ref - l if clara else l - ref) / 105.0, 0.0, 1.0)
+			if falta > 0.0:
+				a[i - 3] = int(lerpf(a[i - 3], vai.r8, falta * 0.9))
+				a[i - 2] = int(lerpf(a[i - 2], vai.g8, falta * 0.9))
+				a[i - 1] = int(lerpf(a[i - 1], vai.b8, falta * 0.9))
+		ti = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, a)
+		var meio: Image = cena.get_region(Rect2i(0, int(t.caixa.position.y * w * 0.5), w, maxi(1, int(t.caixa.size.y * w * 0.5))))
+		meio.resize(8, 8, Image.INTERPOLATE_LANCZOS)
+		var ct := 0.0
+		for i in 64: ct += contraste(brilho(meio.get_pixel(i % 8, i / 8)), brilho(im.get_pixel(0, 0)))
+		info.contraste = ct / 64.0
 	if e.efeito == "carimbo":
 		var a := Rect2i((t.caixa.position * w / 2.0).floor(), (t.caixa.size * w / 2.0).ceil())
 		for i in int(a.get_area() * 0.014):
