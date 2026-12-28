@@ -67,12 +67,9 @@ O APK da 4.16.0 (commit `697b25cf`) saiu pela Action **APK do Noite de Luta**, m
 
 ## Próximos passos
 
-Desenvolvimento parado nesta branch em 28/12, 13:15. O CagePulse segue na tarefa "Continuar o CagePulse do colega", que deve juntar esta branch.
+A 4.17.0 seguiu na branch `claude/project-thread-luhy0v` ([CORPO_ESTILO_4_17_0.md](CORPO_ESTILO_4_17_0.md)): ombro, base, pernas oficiais, contraluz, têmporas, cabelo raspado e estilo de cada atleta. Falta:
 
-Do pedido 6 ainda não há trabalho aqui em calções e acessórios, movimentação e estilo de luta. Pontos de partida: `scripts/generation/wardrobe.gd`, `scripts/generation/ufc_fightwear.gd` e `data/world/indumentaria_ufc.json` (roupa); `OWN` em `scripts/ui/fight2d/capture_layer.gd` (guarda e ritmo próprios de 33 atletas) e `data/world/repertorio_real.json` (golpes).
-
-1. Ombro cerca de 1,5% mais alto e base em pé mais fechada na ficha e na pesagem.
-2. Contraluz forte: risco claro ao lado da boca (Adesanya) e mancha na bochecha (Kevin Holland).
-3. Entradas do cabelo com borda reta (Jon Jones, McGregor). Bo Nickal sai careca, mas tem cabelo raspado.
-4. Tatuagens de verdade precisam de foto de corpo inteiro (`InkScan`). Da foto de busto só chegavam retalhos.
-5. Medir a leitura e a memória num celular Android.
+1. Movimentação no octógono, guarda e distância do soco (pedido de Calitos em 28/12, 13:38), na mesma branch.
+2. Cabelo de Weili Zhang (cacheado, na foto é liso) e volume alto do Merab.
+3. Tatuagens de verdade precisam de foto de corpo inteiro (`InkScan`). Da foto de busto só chegavam retalhos.
+4. Medir a leitura e a memória num celular Android.

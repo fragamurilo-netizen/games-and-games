@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 243 de 28/12/2026 — CagePulse MMA 4.17.0 (versionCode 276) — Rosto, corpo e estilo de cada atleta
+
+[O que mudou, medidas, testes e limites](CORPO_ESTILO_4_17_0.md). Base `cd862c16` da 4.16.0.
+
+- Barba, têmpora, linha do cabelo e cabelo raspado mais perto da foto. A leitura guardada no aparelho se refaz (`HumanPortrait.VERSION` 2).
+- Pernas e tronco usam o alcance de perna oficial do UFC. Ombro mais alto e base mais fechada em pé.
+- `RealStyle` traz entrada, ritual, encarada, comemoração e voz de 37 atletas, com papakha e tymaq na caminhada.
+- `contorno-membros` segue reprovando, como antes. Sem teste em aparelho físico.
+
 ## Rodada 242 de 28/12/2026 — CagePulse MMA 4.16.0 (versionCode 275) — Cabeça 3D feita a partir do retrato
 
 [Onde conferir, funcionamento, testes e limites](ROSTOS_4_16_0.md). Base `9428f98e` da 4.15.0.
