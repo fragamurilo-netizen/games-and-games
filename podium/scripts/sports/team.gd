@@ -671,6 +671,9 @@ func goal_of(s: int) -> Vector3:
 # ------------------------------------------------------------------ partida
 
 func _match() -> void:
+	after(2.4, func() -> void:
+		if live and tat.serve() and st != "fim":
+			hud.pop("%s · %s" % [name_of(foe_p()).to_upper(), Tatica.ESTILOS[tat.estilo[1]]["n"]], Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.20), 2.4))
 	tm = 0.0
 	golden = false
 	per = 0
@@ -3538,7 +3541,7 @@ func _ai_shape(dt: float) -> void:
 					if tat.serve() and own != null:
 						tat.hora_do_bote(m, dt)
 						cerca = maxf(tat.distancia(m, os), cerca if cerca > 1.0 else 0.0)
-						if pb < float(tat.P["sobe"]):
+						if pb < float(tat.defesa()["sobe"]):
 							cerca = -1.0           # defesa armada: ninguém sai atrás do portador longe da área
 					to = hold + gd * cerca if cerca > 0.0 else to
 					if kind=="futebol" and s==0 and not Ctl.bot_on and Ctl.held("y") and Ctl.held("r") and stam>0.10 and own!=null:

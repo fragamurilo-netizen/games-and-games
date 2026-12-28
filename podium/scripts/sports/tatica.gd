@@ -23,7 +23,28 @@ const PERFIL := {
 	"3x3": {"rouba": 0.60, "pac": 3.6, "minp": 1, "solta": [1.0, 2.2], "bote": [2.6, 4.4], "cerca": 1.15, "longe": 1.8, "sobe": 0.0, "conduz": 3.0, "ideal": 5.0, "arma": 0.30, "campo": 3.0},
 }
 
+## Jeito de jogar de cada seleção: multiplica (x) ou soma (m) no perfil do esporte. Só muda escolha e posição, nunca perna ou braço.
+const ESTILOS := {
+	"equilibrio": {"n": "JOGO EQUILIBRADO", "x": {}, "m": {}},
+	"posse": {"n": "TROCA DE PASSES", "x": {"solta": 0.85, "ideal": 0.85, "conduz": 0.95}, "m": {"minp": 2, "sobe": -0.05}},
+	"contra": {"n": "CONTRA-ATAQUE", "x": {"longe": 1.15, "solta": 0.90}, "m": {"sobe": 0.12}},
+	"pressao": {"n": "MARCAÇÃO NO CAMPO TODO", "x": {"longe": 0.80, "bote": 0.80}, "m": {"sobe": -0.25}},
+	"direto": {"n": "BOLA LONGA E RÁPIDA", "x": {"ideal": 1.30, "solta": 0.78, "pac": 0.75, "minp": 0.6}, "m": {"arma": -0.06}},
+	"retranca": {"n": "DEFESA FECHADA", "x": {"longe": 1.20, "bote": 1.20, "pac": 1.10}, "m": {"sobe": 0.18}},
+}
+## O que o banco pede conforme o placar e o relógio.
+const ORDEM := {
+	"": {"x": {}, "m": {}},
+	"vai": {"x": {"longe": 0.78, "bote": 0.85, "solta": 0.82, "pac": 0.70}, "m": {"sobe": -0.20, "arma": -0.04}},
+	"segura": {"x": {"longe": 1.18, "solta": 1.25, "pac": 1.30, "conduz": 0.92}, "m": {"sobe": 0.10, "minp": 2}},
+}
+
 var jogo: TeamSport
+var PS := [{}, {}]                  # o perfil de cada lado, já com o estilo e a ordem do banco
+var estilo := ["equilibrio", "equilibrio"]
+var ordem := ["", ""]
+var _rival := -9
+var _relogio := 0.0
 var P: Dictionary = {}
 var lado := -1                      # quem tem a posse
 var t := 0.0                        # segundos desta posse
@@ -43,10 +64,62 @@ func _init(g: TeamSport) -> void:
 ## O esporte usa esta cabeça? Rúgbi e flag têm a sua própria.
 func serve() -> bool:
 	var k := jogo.pitch if jogo.pitch in ["futsal", "areia"] else jogo.kind
-	if k != _k:
+	if k != _k or jogo.foe != _rival:
 		_k = k
+		_rival = jogo.foe
 		P = PERFIL.get(k, {})
+		ordem = ["", ""]
+		if not P.is_empty():
+			for s in 2:
+				var i := jogo.me if s == 0 else jogo.foe
+				estilo[s] = _jeito(jogo.people[i]) if i >= 0 and i < jogo.people.size() else "equilibrio"
+				_perfil(s)
 	return not P.is_empty()
+
+
+## A escola do país no esporte. A mesma seleção joga do mesmo jeito em todos os Jogos desta edição.
+func _jeito(p: Dictionary) -> String:
+	return ESTILOS.keys()[posmod(hash("escola|%s|%s|%d" % [p.get("pais", ""), _k, int(p.get("mundo", 1))]), ESTILOS.size())]
+
+
+func _perfil(s: int) -> void:
+	var out: Dictionary = (PERFIL[_k] as Dictionary).duplicate(true)
+	for mod: Dictionary in [ESTILOS[estilo[s]], ORDEM[ordem[s]]]:
+		for c: String in mod["x"]:
+			var f: float = mod["x"][c]
+			out[c] = [float(out[c][0]) * f, float(out[c][1]) * f] if out[c] is Array else float(out[c]) * f
+		for c: String in mod["m"]:
+			if c != "minp" or float(out["pac"]) > 0.0:
+				out[c] = float(out[c]) + float(mod["m"][c])
+	out["sobe"] = clampf(float(out["sobe"]), 0.0, 0.80)
+	PS[s] = out
+
+
+## Perfil de quem defende a posse atual.
+func defesa() -> Dictionary:
+	return PS[1 - lado] if lado >= 0 and not (PS[0] as Dictionary).is_empty() else P
+
+
+## O banco lê o placar: atrás e com pouco tempo, sobe a marcação e acelera; na frente, recua e roda a bola.
+func _banco() -> void:
+	var g := jogo
+	if g.T_all <= 0.0:
+		return
+	var foi := g.tm / g.T_all
+	for s in 2:
+		var d := int(g.pts[s]) - int(g.pts[1 - s])
+		var o := ""
+		if foi > 0.62 and d < 0:
+			o = "vai"
+		elif foi > 0.72 and d > 0:
+			o = "segura"
+		if o != ordem[s]:
+			ordem[s] = o
+			_perfil(s)
+			if o != "" and g.live:
+				g.note("banco %d %s" % [s, o])
+				if s == 1 and g.hud != null:
+					g.hud.pop("%s %s" % [g.name_of(g.foe_p()).to_upper(), "SOBE A MARCAÇÃO" if o == "vai" else "FECHA A DEFESA"], Hud.WHITE, Vector2(g.hud.W * 0.5, g.hud.H * 0.20), 1.8)
 
 
 func passo(dt: float) -> void:
@@ -56,8 +129,14 @@ func passo(dt: float) -> void:
 			t += dt
 		return
 	var s := int(g.own.data["s"])
+	_relogio -= dt
+	if _relogio <= 0.0 and not P.is_empty():
+		_relogio = 1.0
+		_banco()
 	if s != lado:
 		lado = s
+		if not (PS[s] as Dictionary).is_empty():
+			P = PS[s]
 		t = 0.0
 		t_ataque = 0.0
 		passes = 0
@@ -403,7 +482,8 @@ func distancia(m: Mover, s_atk: int) -> float:
 	if float(m.data.get("bote", 0.0)) > 0.0:
 		return 0.55
 	var pb := jogo.prog(s_atk, jogo.own.p)
-	return lerpf(float(P["longe"]), float(P["cerca"]), smoothstep(0.42, 0.80, pb))
+	var d := defesa()
+	return lerpf(float(d["longe"]), float(d["cerca"]), smoothstep(0.42, 0.80, pb))
 
 
 ## O marcador escolhe a hora do bote: bola exposta, adversário de costas ou recebendo; de frente e parado, só cerca.
@@ -419,7 +499,7 @@ func hora_do_bote(m: Mover, dt: float) -> void:
 	var o := g.own
 	var de_costas := ((m.p - o.p) * Vector3(1, 0, 1)).normalized().dot(Vector3(sin(o.yaw), 0, cos(o.yaw))) < -0.2
 	var exposta := g.own_t < 0.45 or de_costas or o.v.length() > float(g.C["run"]) * 0.95
-	var f: Array = P["bote"]
+	var f: Array = defesa()["bote"]
 	if not exposta and falta > -0.9:
 		return
 	m.data["bote_t"] = g.rng.randf_range(f[0], f[1]) * (g.byd(1.30, 1.0, 0.82) if int(m.data["s"]) == 1 else 1.0)
