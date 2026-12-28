@@ -53,6 +53,7 @@ As duas saídas devem mostrar o mesmo sorteio, resultado e vencedor. O teste usa
 ### Cenários executados durante a integração
 
 - Com as sementes 1, 2 e 3, vinte provas coletivas somaram 60 execuções. As provas de pista e piscina somaram outras 48. A bateria de repetição cobriu seis provas individuais e doze coletivas, com mais 54 execuções. Esses números incluem repetições das mesmas provas.
-- Dois processos locais completaram os 100 m e a descida livre feminina. O placar da segunda prova mostrou 30,94 s para os dois lados e empate. O teste de rede também simula resultado sem atleta, desconexão, revanche e espera do PC mais lento.
+- Dois processos locais completaram os 100 m, a descida livre feminina e o basquete masculino. O placar da descida mostrou 30,94 s para os dois lados e empate. Duas instâncias do executável de Windows concluíram o basquete com o mesmo placar de rede. O teste de rede também simula resultado sem atleta, desconexão, revanche e espera do PC mais lento.
+- O teste de cabelo encontrou 17,7% e 17,6% dos trechos amostrados a mais de 1,5 mm sob a pele no corte topo plano. Restringir a compressão lateral às pontas altas levou as duas medições a 0,0%, sem alterar os limites do teste. A grade do criador foi conferida nos dois modelos.
 - A inspeção dos quadros identificou uma câmera dentro da arquibancada depois de uma cesta. A lente agora ocupa o lado interno do aro e limita o recuo lateral de acordo com a altura de TV. O teste visual verifica a cesta e a volta à lateral nas quatro provas de basquete.
 - A verificação integral do banco comparou os 34.196 pares com o catálogo, verificou as chaves estrangeiras e a integridade do SQLite. A consulta por nome completo dentro de cada equipe retornou zero repetições.

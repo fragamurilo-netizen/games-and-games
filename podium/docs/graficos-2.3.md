@@ -64,3 +64,5 @@ O Godot de desenvolvimento encerrou algumas inicializações Vulkan com o códig
 ### Inicialização no Windows
 
 O problema de abertura também ocorreu no executável de teste com a configuração automática do pool de tarefas. A máquina expunha 16 threads ao Godot. Com o limite de quatro, seis aberturas sucessivas do mesmo executável concluíram sem erros. A versão de distribuição define `threading/worker_pool/max_threads.windows=4`. O limite afeta as tarefas paralelas do motor, inclusive a montagem dos corpos, sem mudar a frequência da simulação. A correlação ainda exige acompanhamento em outras máquinas. Os números da tabela acima antecedem esse limite.
+
+Na repetição com a configuração já embutida no executável, as seis aberturas isoladas chegaram a 120 quadros e saíram normalmente. Com dois jogos de basquete sem janela sendo executados em paralelo, uma abertura terminou com `0xC0000374` e outra excedeu 180 segundos. Também houve uma falha no Godot de desenvolvimento ao fotografar o editor, seguida de uma execução completa. A causa permanece em investigação. O limite de tarefas, por si só, não garante a estabilidade da abertura.

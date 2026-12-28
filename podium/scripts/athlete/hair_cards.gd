@@ -260,8 +260,11 @@ static func _comb(pos: PackedVector3Array, fio: PackedFloat32Array, style: Strin
 				# Comprime as pontas ao plano do corte, sem mover as raízes.
 				var plane := 0.150 + 0.010 * size + 0.002 * sin(lock) + 0.025 * v.z
 				delta.y += (plane - v.y - delta.y) * free * smoothstep(0.09, 0.14, v.y) * 0.87
-				delta.x -= free * lateral * (0.022 - 0.011 * crown)
-				delta.z -= free * 0.010 * smoothstep(0.023, 0.08, v.z)
+				# Só estreita as pontas que já ultrapassaram o alto da testa.
+				# Comprimir a base também enterrava os cachos nas têmporas.
+				var edge := free * smoothstep(0.109, 0.144, v.y)
+				delta.x -= edge * lateral * (0.022 - 0.011 * crown)
+				delta.z -= edge * 0.010 * smoothstep(0.023, 0.08, v.z)
 			"afro_lateral":
 				var side := -1.0 if part < 0.0 else 1.0
 				var swept := smoothstep(-0.081, 0.081, v.x * side)
@@ -656,8 +659,10 @@ static func _load(style: String) -> Dictionary:
 			idx[k] = t
 		e["pronto"] = {"n": n, "ref": _cut(e, "ref").to_int32_array(), "peso": _cut(e, "peso").to_float32_array(), "desl": _cut(e, "desl").to_float32_array(),
 			"uv": _vec2(_cut(e, "uv").to_float32_array()), "fio": _cut(e, "fio").to_float32_array(), "bones": bo, "weights": we, "idx": idx}
+	# Outra tarefa pode ampliar o registro com a corrente deste penteado.
+	var source: Dictionary = e["pronto"]
 	_mutex.unlock()
-	return e["pronto"]
+	return source
 
 
 ## Onde a corrente do penteado passa e quanto cada ponto das fitas a segue, medido uma vez por penteado.
