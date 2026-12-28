@@ -21,9 +21,9 @@ LARG, ALT = 320, 400
 
 def lista(quantas):
     g = json.loads((RAIZ / "build/coleta/gente.json").read_text(encoding="utf-8"))
-    g = [p for p in g if p.get("img")]
-    g.sort(key=lambda p: (-p["n"], p["id"]))
-    return [(p["id"], urllib.parse.unquote(p["img"].rsplit("/", 1)[-1]).replace("_", " ")) for p in g[:quantas]]
+    g = {p["id"]: p for p in g if p.get("img")}
+    ordem = json.loads((RAIZ / "build/coleta/ordem.json").read_text(encoding="utf-8"))   # montar_mundo.py decide quem vem primeiro
+    return [(q, urllib.parse.unquote(g[q]["img"].rsplit("/", 1)[-1]).replace("_", " ")) for q in ordem[:quantas] if q in g]
 
 
 def limpa(t):

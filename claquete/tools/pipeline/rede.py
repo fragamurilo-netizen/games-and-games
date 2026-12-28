@@ -1,5 +1,5 @@
 """Acesso educado à Wikimedia: uma requisição por vez, cache em disco, respeito ao Retry-After e retomada."""
-import hashlib, http.client, json, random, threading, time, urllib.error, urllib.parse, urllib.request
+import hashlib, http.client, json, random, re, threading, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -75,7 +75,7 @@ def sparql(consulta):
 
 def em_lotes(ids, molde, tam=200, nome=""):
     """Roda o molde com VALUES em lotes; lote que estoura o tempo é partido ao meio."""
-    ids = list(ids)
+    ids = [q for q in ids if re.fullmatch(r"Q\d+", q)]  # valor desconhecido vem como nó sem número
     fila = [ids[i:i + tam] for i in range(0, len(ids), tam)]
     feito, t0 = 0, time.time()
     while fila:

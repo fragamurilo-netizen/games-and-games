@@ -4,7 +4,7 @@
 Cada consulta fica em build/cache; interromper e rodar de novo continua de onde parou. As etapas gravam em
 build/coleta. O montar.py junta tudo em data/mundo.
 
-  python3 tools/pipeline/coletar_mundo.py [etapa ...]     etapas: gente filmes series mais_gente premios extras (padrão: todas)
+  python3 tools/pipeline/coletar_mundo.py [etapa ...]     etapas: gente filmes series mais_gente premios notas extras guardar (padrão: todas)
 """
 import json, sys, time
 from collections import defaultdict
@@ -226,6 +226,24 @@ def etapa_premios():
     gravar("premios", fora)
 
 
+def etapa_notas():
+    """Notas de crítica registradas na Wikidata: porcentagem do Rotten Tomatoes (Q105584) e nota do Metacritic (Q150248)."""
+    fora = defaultdict(dict)
+    ids = [f["id"] for n in ("filmes", "series") for f in ler(n)]
+    for l in em_lotes(ids, """SELECT ?f ?v ?by WHERE { VALUES ?f { $IDS } ?f p:P444 ?s. ?s ps:P444 ?v; pq:P447 ?by. FILTER(?by IN (wd:Q105584, wd:Q150248, wd:Q37312)) }""", 250, "notas"):
+        v = l["v"].strip()
+        try:
+            if l["by"] == "Q105584" and v.endswith("%"):
+                fora[l["f"]]["rt"] = int(float(v[:-1]))
+            elif l["by"] == "Q150248" and "/100" in v:
+                fora[l["f"]]["mc"] = int(float(v.split("/")[0]))
+            elif l["by"] == "Q37312" and "/10" in v:
+                fora[l["f"]]["pub"] = int(float(v.split("/")[0].replace(",", ".")) * 10)
+        except ValueError:
+            pass
+    gravar("notas", fora)
+
+
 def etapa_extras():
     """Ofícios, descrição curta e honrarias de cada pessoa; produtoras dos filmes; nomes de tudo que as etapas citam por número."""
     ids = [p["id"] for p in ler("gente")]
@@ -253,8 +271,17 @@ def etapa_extras():
     gravar("extras", {"gente": fora, "est": est, "nomes": nomes, "peso": pesos})
 
 
+def etapa_guardar():
+    """Cópia comprimida da coleta para o repositório: quem clonar monta os dados sem precisar da rede."""
+    import lzma
+    alvo = RAIZ / "data" / "fonte" / "coleta"
+    alvo.mkdir(parents=True, exist_ok=True)
+    for n in ("gente", "filmes", "series", "premios", "notas", "extras", "paises"):
+        (alvo / f"{n}.json.xz").write_bytes(lzma.compress((SAIDA / f"{n}.json").read_bytes(), preset=6))
+
+
 if __name__ == "__main__":
-    for e in sys.argv[1:] or ["gente", "filmes", "series", "mais_gente", "premios", "extras"]:
+    for e in sys.argv[1:] or ["gente", "filmes", "series", "mais_gente", "premios", "notas", "extras", "guardar"]:
         t = time.time()
         globals()["etapa_" + e]()
         print(f"{e} em {time.time() - t:.0f}s", flush=True)
