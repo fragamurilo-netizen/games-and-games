@@ -847,7 +847,7 @@ def main(perto=None):
             choices = []
             for rid, _ in segs_near(*q, 30.):
                 cls, pts = roads[rid]
-                if rid in dropped or cls != AVENIDA or len(pts) < 2:
+                if rid in dropped or cls not in (AVENIDA, RUA) or len(pts) < 2:
                     continue
                 for side, (a, b) in enumerate(((pts[0], pts[1]), (pts[-1], pts[-2]))):
                     if (rid, side) in used or a[3] & 6 or is_seam(rid, side, a):
@@ -866,7 +866,7 @@ def main(perto=None):
                 # renderer e na física o asfalto urbano segue o relevo local.
                 links.append([rid, side, -1, -1, [q[0], 0., q[1]]])
                 used.add((rid, side))
-                add_cells([a[:2], q], rid, HW[AVENIDA] + CALCADA[AVENIDA] + .3)
+                add_cells([a[:2], q], rid, HW[roads[rid][0]] + CALCADA[roads[rid][0]] + .3)
     # Segunda passagem sem alterar os eixos já aprovados. Encaixa o
     # retângulo real do passeio nos trechos curtos junto às fachadas.
     for a, q, cls, rid, ei, oid, j, ty in pending:

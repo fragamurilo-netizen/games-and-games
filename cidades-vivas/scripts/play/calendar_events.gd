@@ -26,9 +26,10 @@ func setup(g: Node) -> void:
 		var center := DB.v3(city.c)
 		var dist := INF
 		for a: Dictionary in data.meta.areas:
-			if a.tipo != "praca" or int(a.bairro) < 0:
+			# "bairro" conta de 1 (0 = fora de bairro), como em WorldData.building_district
+			if a.tipo != "praca" or int(a.bairro) <= 0 or int(a.bairro) > data.districts.size():
 				continue
-			var district: Dictionary = data.districts[int(a.bairro)]
+			var district: Dictionary = data.districts[int(a.bairro) - 1]
 			var point := DB.v3(a.c)
 			if district.cidade != city.nome or point.distance_to(center) >= dist:
 				continue

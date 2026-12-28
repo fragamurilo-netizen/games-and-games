@@ -6,6 +6,7 @@ extends RefCounted
 ## Roda numa thread: só lê WorldData/Vegetation e devolve arrays; a cena é montada depois.
 
 const ARCHITECTURE := preload("res://scripts/world/costa_verde/cities/architecture.gd")
+const LUGARES := preload("res://scripts/world/costa_verde/lugares_render.gd")
 const CELL := 250.0
 const FH := 3.0
 
@@ -124,10 +125,31 @@ static func build(d: WorldData, v: Vegetation, ccx: int, ccz: int) -> WorldCell:
 	return c
 
 
+## Parede invisível na divisa jogável (recorte do mapa): trechos da linha que cruzam esta célula
+## viram caixas altas. Do lado de fora o chão sobe em serra; a parede só garante que ninguém
+## passe por cima dela, a pé, de carro ou pelo túnel da rodovia.
+func _border_wall() -> void:
+	var bl := data.border
+	if bl.size() < 2:
+		return
+	var rect := Rect2(ox - 2.0, oz - 2.0, CELL + 4.0, CELL + 4.0)
+	for i in bl.size() - 1:
+		var a := bl[i]
+		var b := bl[i + 1]
+		var mid := (a + b) * 0.5
+		if not rect.has_point(mid):
+			continue
+		var d := b - a
+		var gy := data.height(mid.x, mid.y)
+		var xf := Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)), Vector3(mid.x, gy, mid.y))
+		boxes.append([xf, Vector3(1.5, 900.0, d.length() + 1.0)])
+
+
 func _run() -> void:
 	occ.resize(OCC_N * OCC_N)
 	var all_roads := data.roads_in_cell(cx, cz)
 	_terrain(all_roads)
+	_border_wall()
 	# a frente dos prédios de serviço (marquise, mastros) olha onde começa a calçada
 	_cell_roads = all_roads
 	# Muros, postes e mobiliário consultam a mesma grade de eixos do tráfego,
@@ -146,7 +168,7 @@ func _run() -> void:
 		_doors.append(Vector2(float(b["x"]) + fr.x, float(b["z"]) + fr.z))
 	for a: Dictionary in data.areas_in_cell(cx, cz):
 		var tipo := String(a["tipo"])
-		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio":
+		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio" or LUGARES.OCUPA.has(tipo):
 			_occ_rect(a["x"], a["z"], float(a["w"]) + 1.0, float(a["d"]) + 1.0, a["rot"])
 		if int(floor(float(a["x"]) / CELL)) == cx and int(floor(float(a["z"]) / CELL)) == cz:
 			_area(a)
@@ -272,7 +294,13 @@ static func _in_tunnel(tun: Array, p: Vector3) -> bool:
 		var l2 := abx * abx + abz * abz
 		if l2 < 1e-6:
 			continue
-		var k := clampf(((p.x - a.x) * abx + (p.z - a.z) * abz) / l2, 0.0, 1.0)
+		# só ao lado do trecho (com 2 m de folga nas emendas): o círculo em volta da ponta abria
+		# um buraco no chão do corte aberto logo depois da boca, e o carro caía nele
+		var raw := ((p.x - a.x) * abx + (p.z - a.z) * abz) / l2
+		var slack := 2.0 / sqrt(l2)
+		if raw < -slack or raw > 1.0 + slack:
+			continue
+		var k := clampf(raw, 0.0, 1.0)
 		var dx := p.x - a.x - abx * k
 		var dz := p.z - a.z - abz * k
 		var hw: float = t[2]
@@ -401,6 +429,8 @@ func _road(rd: Dictionary, mine: bool) -> void:
 	var profiled := cls in WorldData.PROFILED
 	var city := cls == WorldData.RUA or cls == WorldData.AVENIDA
 	var sw: float = WorldData.SIDEWALK[cls]
+	if cls == WorldData.PISTA_AVIAO:
+		LUGARES.pista(self, rd, pts, fl)
 	# ocupação (plantas não nascem no leito)
 	# As pontas de algumas vias ficam muito longe da célula. Manter também
 	# uma casa extra da grade, pois int() trunca valores negativos para zero.
@@ -564,8 +594,10 @@ func _road(rd: Dictionary, mine: bool) -> void:
 		if ((fl[i] ^ fl[i + 1]) & 2) != 0 and not profiled:
 			# trecho de chão para ponte: rampa com colisão do chão até o tabuleiro (sem isso a
 			# ponta do tabuleiro virava parede quando o barranco ficava abaixo dele)
-			var g0 := pts[i] if (fl[i] & 2) != 0 else Vector3(pts[i].x, _ground(pts[i].x, pts[i].z), pts[i].z)
-			var g1 := pts[i + 1] if (fl[i + 1] & 2) != 0 else Vector3(pts[i + 1].x, _ground(pts[i + 1].x, pts[i + 1].z), pts[i + 1].z)
+			# a ponta no chão fica 0,4 m abaixo dele: a rampa sai de dentro do relevo (com a rua
+			# inclinada de lado, a borda nivelada da caixa virava um degrau na faixa)
+			var g0 := pts[i] if (fl[i] & 2) != 0 else Vector3(pts[i].x, _ground(pts[i].x, pts[i].z) - 0.4, pts[i].z)
+			var g1 := pts[i + 1] if (fl[i + 1] & 2) != 0 else Vector3(pts[i + 1].x, _ground(pts[i + 1].x, pts[i + 1].z) - 0.4, pts[i + 1].z)
 			_seg_box(g0, g1, hw * 2.0 + 1.2, 0.05, 1.3, 0.0, 0.0)
 		if (fl[i] & 2) == 0 or (fl[i + 1] & 2) == 0:
 			continue
@@ -622,6 +654,16 @@ func _road(rd: Dictionary, mine: bool) -> void:
 		if t0 != t1:
 			var outside := i if t1 else i + 1
 			var inside := i + 1 if t1 else i
+			# rampa de colisão do asfalto de fora até o piso do túnel: a ponta de fora sai 0,4 m
+			# de dentro do chão; sem ela, a beirada do piso (5 cm acima da via, e o chão de fora
+			# uns 10 cm abaixo dela) era um degrau que o carro pegava como batida
+			if cls != WorldData.FERROVIA and _owns(pts[i].lerp(pts[i + 1], 0.5)):
+				var po := pts[outside]
+				var g_out := Vector3(po.x, minf(_ground(po.x, po.z), po.y) - 0.4, po.z)
+				if t1:
+					_seg_box(g_out, pts[inside], (hw + 2.6) * 2.0, 0.05, 1.3, 0.0, 0.0)
+				else:
+					_seg_box(pts[inside], g_out, (hw + 2.6) * 2.0, 0.05, 1.3, 0.0, 0.0)
 			if _owns(pts[outside]):
 				_portal(pts[outside], pts[inside], hw)
 	# cerca de arame na beira das estradas do campo (pasto, lavoura, cerrado)
@@ -2846,6 +2888,8 @@ func _fence(a: Vector3, b: Vector3, height: float, thick: float, col: Color, sty
 
 
 func _area(a: Dictionary) -> void:
+	if LUGARES.area(self, a):
+		return
 	var tipo := String(a["tipo"])
 	var x: float = a["x"]
 	var z: float = a["z"]

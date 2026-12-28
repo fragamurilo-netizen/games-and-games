@@ -32,16 +32,11 @@ func _ready() -> void:
 			for p: Vector3 in [pts[0], pts[pts.size() - 1]]:
 				cells[Vector2i(int(floor(p.x / WorldCell.CELL)), int(floor(p.z / WorldCell.CELL)))] = true
 		id += stride
-	# Regressões da viela de Ribeira e dos encontros de calçadas em Porto Aurora.
-	var checks := {Vector2(-4704.94, -32442.284): WorldData.RUA,
-		Vector2(1046.087, -1094.924): 20, Vector2(954.512, -941.149): 20,
-		# Canteiro entre três vias, passeio externo e viela. Cada ponto deve
-		# ter exatamente uma superfície, sem buraco nem dois pisos sobrepostos.
-		Vector2(1058.040, -1090.238): 20, Vector2(1065.631, -1090.384): 20,
-		Vector2(1045.537, -1095.667): 20, Vector2(1067.903, -1087.066): 20,
-		Vector2(-4705.389, -32401.017): 20}
-	for point: Vector2 in checks:
-		cells[Vector2i(floori(point.x / WorldCell.CELL), floori(point.y / WorldCell.CELL))] = true
+	# Os pontos fixos de antes (viela de Ribeira, canteiro do Centro Velho) eram do mapa antigo e
+	# mudam a cada nova geração. Agora o teste pega os cruzamentos da própria geração: no meio de
+	# cada cruzamento de rua ou avenida tem de haver leito e nenhum pedaço de calçada.
+	var cruz_ok := 0
+	var cruz_ruins: Array[String] = []
 	var layers := {}
 	var amostras := 0
 	var sem_leito := 0
@@ -60,9 +55,28 @@ func _ready() -> void:
 		t_build += Time.get_ticks_usec() - tb
 		var g := c.roads
 		tris_vias += g.idx.size() / 3
-		for point: Vector2 in checks:
-			if Rect2(c.ox, c.oz, WorldCell.CELL, WorldCell.CELL).has_point(point):
-				layers[point] = _layers_at(g, point)
+		var vistos := 0
+		for rd: Dictionary in d.roads_in_cell(k.x, k.y):
+			var rc := int(rd["cls"])
+			if vistos >= 4 or not (rc == WorldData.RUA or rc == WorldData.AVENIDA):
+				continue
+			var jp: PackedVector3Array = rd["pts"]
+			var jf: PackedByteArray = rd["flags"]
+			for i in jp.size():
+				if (jf[i] & WorldData.V_JUNCTION) == 0 or (jf[i] & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+					continue
+				var q := Vector2(jp[i].x, jp[i].z)
+				if not Rect2(c.ox + 12, c.oz + 12, WorldCell.CELL - 24, WorldCell.CELL - 24).has_point(q):
+					continue
+				var ls := _layers_at(g, q)
+				vistos += 1
+				if ls.is_empty() or ls.has(20):
+					if cruz_ruins.size() < 6:
+						cruz_ruins.append("cruzamento em %.0f, %.0f com camadas %s" % [q.x, q.y, str(ls)])
+					layers[q] = ls
+				else:
+					cruz_ok += 1
+				break
 		# triângulos do leito (classe < 20) num balde de BALDE metros
 		var grid := {}
 		for t in range(0, g.idx.size(), 3):
@@ -168,10 +182,11 @@ func _ready() -> void:
 	for e in exemplos:
 		print("  ", e)
 	var ok := sem_leito <= amostras / 500 and chao_por_cima <= amostras / 500 and calcada_no_leito <= tris_calcada / 50
-	for point: Vector2 in checks:
-		if layers.get(point, []) != [checks[point]]:
-			print("  Camadas inesperadas no encontro ", point, ": ", layers.get(point, []))
-			ok = false
+	print("  cruzamentos conferidos: %d bons, %d com buraco ou calçada no meio" % [cruz_ok, layers.size()])
+	for e in cruz_ruins:
+		print("  ", e)
+	if cruz_ok == 0 or layers.size() > maxi(1, (cruz_ok + layers.size()) / 50):
+		ok = false
 	d.wilds.data = null
 	print("estradas_test: ", "OK" if ok else "FALHOU")
 	get_tree().quit(0 if ok else 1)

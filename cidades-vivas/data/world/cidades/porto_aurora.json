@@ -2,6 +2,7 @@
   "_doc": "Acabamentos de Porto Aurora. A cor do esmalte volta nos azulejos das áreas de serviço. O piso de entrada se aplica às áreas comuns dos edifícios.",
   "bairros": {
     "Orla da Aurora": {"detalhe":"quina","esmalte":"#297d82","moldura":"#f2ead7","parede":"tinta_off_white","azulejo":"pastilha_verde","piso":"porcelanato_grande","entrada":"marmore_travertino"},
+    "Centro Empresarial": {"detalhe":"painel","esmalte":"#2f4d63","moldura":"#c9ccd0","parede":"tinta_cinza_claro","azulejo":"pastilha_azul","piso":"porcelanato_grande","entrada":"granito_cinza"},
     "Canto do Forte": {"detalhe":"quina","esmalte":"#294f6c","moldura":"#d2c6af","parede":"tinta_cinza_claro","azulejo":"pastilha_azul","piso":"porcelanato_madeira","entrada":"marmore_branco"},
     "Gaivotas": {"detalhe":"soco","esmalte":"#628391","moldura":"#e2dac2","parede":"tinta_azul_claro","azulejo":"azulejo_metro","piso":"taco_claro","entrada":"granito_cinza"},
     "Praia das Conchas": {"detalhe":"cunhal","esmalte":"#3a8074","moldura":"#f0e2c2","parede":"tinta_menta","azulejo":"azulejo_verde","piso":"ceramica_bege","entrada":"ladrilho_hidraulico_cinza"},

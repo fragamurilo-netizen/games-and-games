@@ -48,6 +48,8 @@ var sea_level := -0.6
 var relevo: PackedByteArray      # RGBA
 var relevo_img: Image
 var pa_rect := Rect2(-260, -260, 520, 460)
+## divisa jogável do recorte (vazia no estado inteiro): o jogo ergue parede invisível nela
+var border := PackedVector2Array()
 var pa_terrain: Terrain           # a fatia feita à mão (pode ser null)
 var map_img: Image
 
@@ -93,6 +95,9 @@ func load_all() -> bool:
 	sea_level = float(meta["nivel_mar"])
 	var pr: Array = meta.get("fatia_porto_aurora", [-260, -260, 260, 200])
 	pa_rect = Rect2(pr[0], pr[1], pr[2] - pr[0], pr[3] - pr[1])
+	border = PackedVector2Array()
+	for q: Array in meta.get("divisa", []):
+		border.append(Vector2(float(q[0]), float(q[1])))
 	districts = meta.get("bairros", [])
 	# Índice pelo distrito real do prédio. Na divisa, o pixel de 20 m pode cair no vizinho.
 	var profiles := {}

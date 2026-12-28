@@ -105,7 +105,7 @@ func _turf() -> void:
 	var total := 0
 	var spent := 0
 	var tiles := 0
-	for at: Vector2 in [Vector2(-2960, -3960), Vector2(-1380, -1500), Vector2(-4280, -6300), Vector2(-700, -200)]:
+	for at: Vector2 in [Vector2(-2960, -3960), Vector2(-3880, -3570), Vector2(-4280, -6300), Vector2(-3800, -1940)]:
 		var key := Vector2i((at / WorldCell.CELL).floor())
 		var wc := WorldCell.build(data, plants, key.x, key.y)
 		var cell := CostaVerde.Cell.new()
@@ -150,7 +150,18 @@ func _sample() -> void:
 			var key := c._biome_key(data.biome_at(u, v), data.height(u, v))
 			if not key.is_empty() and not points.has(key):
 				points[key] = Vector2i(x, z)
-	_check(points.size() == plants.biomes.size(), "bioma sem amostra")
+	# O mapa recortado (Porto Aurora e serra, 100 km²) não tem todos os biomas do estado
+	# (amazônia, cerrado, campo de altitude...). Os que faltam são avisados; o teste exige os
+	# biomas que esta paisagem precisa ter.
+	var missing := []
+	for b in plants.biomes:
+		if not points.has(b):
+			missing.append(b)
+	if not missing.is_empty():
+		print("Biomas sem amostra neste recorte: ", missing)
+	for b in ["mata", "pasto", "mangue", "areia"]:
+		if plants.biomes.has(b):
+			_check(points.has(b), "bioma %s sem amostra" % b)
 	print("Biomas amostrados: ", points.size())
 	var v_count := 0
 	var t_count := 0

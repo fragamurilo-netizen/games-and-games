@@ -40,11 +40,11 @@
    "id": "gaivotas",
    "nome": "Rua Professora Iracema Lacerda",
    "de": [
-    -100,
+    -250,
     -45
    ],
    "ate": [
-    100,
+    250,
     -45
    ],
    "faixas": [
@@ -63,11 +63,11 @@
    "id": "farol",
    "nome": "Rua do Farol Velho",
    "de": [
-    -100,
+    -250,
     -125
    ],
    "ate": [
-    100,
+    250,
     -125
    ],
    "faixas": [
@@ -87,7 +87,7 @@
    "nome": "Rua Almirante Barroso",
    "de": [
     -100,
-    -125
+    -250
    ],
    "ate": [
     -100,
@@ -133,7 +133,7 @@
    "nome": "Rua Colônia de Pescadores Z-3",
    "de": [
     35,
-    -125
+    -250
    ],
    "ate": [
     35,
@@ -157,7 +157,7 @@
    "nome": "Rua Marechal Cândido Rondon",
    "de": [
     100,
-    -125
+    -250
    ],
    "ate": [
     100,
