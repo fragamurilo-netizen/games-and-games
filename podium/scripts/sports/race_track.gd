@@ -103,6 +103,7 @@ func _setup() -> void:
 	if ev["p"].has("faixa") and not lap:
 		var r0 := _faixa()
 		vmax *= (float(r0[0]) + float(r0[1])) / (float(ev["p"]["faixa"][0]) + float(ev["p"]["faixa"][1]))
+		vmax *= float(ev["p"].get("vel", 1.0))
 	dbg_fs = OS.get_environment("QUEIMA").to_int()
 	if not relay and not lap:
 		# média do vento do dia na reta, à altura do anemômetro, com o abrigo das arquibancadas

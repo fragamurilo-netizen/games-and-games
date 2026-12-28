@@ -38,6 +38,10 @@ var menu_t := 0.0
 func _play() -> void:
 	for p: Dictionary in people:
 		marks.append([])
+	if ev["p"].has("tent"):
+		# prova de decatlo ou heptatlo: poucas tentativas, sem corte
+		cut_on = false
+		tries = int(ev["p"]["tent"])
 	if final_fmt:
 		if cut_on:
 			tries = cut_at * 2
@@ -89,6 +93,44 @@ func done(m: float, note := "") -> void:
 	_rivals_try()
 	attempt += 1
 	after(wait_len, _advance)
+
+
+## Nas combinadas só aparece quem interessa à conta geral (p["cena"], um por rodada); a marca dos outros sai na hora.
+func fora_de_cena(i: int) -> bool:
+	if not ev["p"].has("cena"):
+		return false
+	var c: Array = ev["p"]["cena"]
+	return c.is_empty() or int(c[round_n % c.size()]) != i
+
+
+## Entrada para a tentativa. Nas combinadas a transmissão corta para o atleta já ao lado da marca, sem a volta a pé.
+func entra(i: int, mark: Vector3, yaw: float, cb: Callable, via := Vector3.INF) -> void:
+	if ev["p"].has("tent"):
+		_routes.erase(i)
+		var a := ath[i]
+		a.emote_stop()
+		a.ik = {}
+		a.layers = {}
+		a.hip_offset = Vector3.ZERO
+		a.hip_turn = Quaternion.IDENTITY
+		a.position = mark + Vector3(-1.4, 0, -0.5)
+		a.rotation.y = atan2(1.4, 0.5)
+		a.play("parado", {"blend": 0.0})
+		var o := a.position + Vector3.UP * a.hip_h
+		cam.cut(o + Vector3(2.7, 1.65, 5.3), o, 43)
+		via = Vector3.INF
+	approach(i, mark, yaw, cb, via)
+
+
+## Abre mão da tentativa: poupa as pernas (combinadas).
+func passa_tentativa() -> void:
+	if not acting:
+		return
+	acting = false
+	marks[me].append(-2.0)
+	hud.pop("PASSOU A TENTATIVA: PERNAS POUPADAS", Hud.WHITE)
+	attempt += 1
+	after(0.5, _next_turn)
 
 
 ## O atleta reage à marca que acabou de sair (já anotada). m negativo: tentativa queimada.
@@ -323,4 +365,4 @@ func draw_board(h: Hud) -> void:
 	for k in marks[me].size():
 		var m := float(marks[me][k])
 		h.slab(Rect2(x - 250, 96 + k * 40, 250, 37), Color(Hud.NAVY, 0.88), 12)
-		h.text(Vector2(x - 125, 115 + k * 40), Sport.num(m, dec) + " " + unit if m >= 0.0 else "X", 25, Hud.WHITE if m >= 0.0 else Hud.CORAL, "numero")
+		h.text(Vector2(x - 125, 115 + k * 40), Sport.num(m, dec) + " " + unit if m >= 0.0 else ("X" if m > -1.5 else "passou"), 25, Hud.WHITE if m >= 0.0 else Hud.CORAL, "numero")

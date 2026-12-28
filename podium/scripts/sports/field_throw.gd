@@ -276,7 +276,7 @@ func _door(side: float) -> Vector3:
 func _begin(_n: int) -> void:
 	st = "entrada"
 	var x := -23.0 if kind == "dardo" else (-0.72 if kind == "disco" else -0.62)
-	approach(me, O + Vector3(x, 0, 0), PI / 2 if kind == "dardo" else PI * 1.5, _ready_throw, _door(-0.4))
+	entra(me, O + Vector3(x, 0, 0), PI / 2 if kind == "dardo" else PI * 1.5, _ready_throw, _door(-0.4))
 
 
 func _ready_throw() -> void:
@@ -321,6 +321,9 @@ func _ready_throw() -> void:
 	for m: Dictionary in MODES[kind]:
 		names.append(m["n"])
 		descs.append(m["d"])
+	if ev["p"].has("tent") and b > 0.0:
+		names.append("PASSAR")
+		descs.append("Fica com %s m e guarda as forças para a próxima prova." % Sport.num(b))
 	menu_open([{"t": "TÉCNICA" if kind != "dardo" else "CORRIDA", "o": names, "s": mode_i, "d": descs}], _chosen, tt)
 
 
@@ -342,6 +345,10 @@ func _new_wind() -> void:
 
 
 func _chosen(sel: Array) -> void:
+	if int(sel[0]) >= (MODES[kind] as Array).size():
+		st = "voa"
+		passa_tentativa()
+		return
 	mode_i = int(sel[0])
 	md = MODES[kind][mode_i]
 	st = "gira"
@@ -798,13 +805,16 @@ func _foul(n: String) -> void:
 # ------------------------------------------------------------------ rivais em cena
 
 func _rival_turn(i: int) -> void:
+	if fora_de_cena(i):
+		rival_done(i, rival_mark(i), 0.0)
+		return
 	st = "entrada"
 	_send_home(me)
 	item.visible = false
 	if chain != null:
 		chain.visible = false
 	var x := 0.4 if kind != "dardo" else _lead() - float(c["r"]) - 0.70
-	approach(i, O + Vector3(x, 0, 0), PI / 2, _ready_rival.bind(i), _door(-0.4))
+	entra(i, O + Vector3(x, 0, 0), PI / 2, _ready_rival.bind(i), _door(-0.4))
 
 
 func _ready_rival(i: int) -> void:

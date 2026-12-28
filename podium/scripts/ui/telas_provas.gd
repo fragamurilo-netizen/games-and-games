@@ -180,6 +180,8 @@ const PLANS := {
 		"Ataque", "Arranque mais forte. Sustentar o ritmo custa energia."],
 	"pentathlon": ["Reserva", "Poupe energia na água e na pista para estabilizar a mira.",
 		"Ritmo alto", "Force na água e na pista. Recupere o fôlego para atirar."],
+	"combined": ["Constância", "Menos risco em cada prova: marca segura e pernas para as próximas.",
+		"Ataque", "Mais velocidade e mais erro em cada prova. Um zero custa o pódio."],
 	"archery": ["Puxada suave", "Mira mais estável. Leva mais tempo para tensionar o arco.",
 		"Puxada rápida", "Arme o arco mais cedo e lide com maior oscilação."],
 	"shooting": ["Apoio firme", "Mira mais estável. Os ajustes finos demoram mais.",

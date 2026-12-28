@@ -129,7 +129,7 @@ func _setup() -> void:
 			if x > px + 0.4 and x < px + 9.4:
 				Stage.label(self, str(m), Vector3(x, 0.32, Z - 2.25), 0.34, Color.WHITE, Vector3.ZERO, "numero")
 				Stage.lines(self, [["l", x, Z - 1.6, x, Z - 1.45]], 0.05, Color.WHITE, 0.05)
-		ef = {"distancia": 1.035, "triplo": 1.24}[kind] as float
+		ef = ({"distancia": 1.035, "triplo": 1.24}[kind] as float) * float(ev["p"].get("vel", 1.0))
 		wind_base = rng.randf_range(-0.9, 1.5)
 		wind_ph = rng.randf() * TAU
 	else:
@@ -355,7 +355,7 @@ func _entry_chosen(sel: Array) -> void:
 
 
 func _next_h(h: float) -> float:
-	return snappedf(h + float(ev["p"]["passo"]) * (1.0 if h < float(span[1]) - 0.001 else 0.5), 0.01)
+	return snappedf(h + float(ev["p"]["passo"]) * (1.0 if h < float(ev["p"].get("afina", span[1])) - 0.001 else 0.5), 0.01)
 
 
 # ------------------------------------------------------------------ tentativa do jogador
@@ -366,7 +366,7 @@ func _begin(_n: int) -> void:
 	var start := -run_len + (base_off + mark_off if hz else 0.0)
 	var mark := _curve_pos(start)
 	var heading := _curve_pos(start + 0.2) - mark
-	approach(me, mark, atan2(heading.x, heading.z), _ready_run)
+	entra(me, mark, atan2(heading.x, heading.z), _ready_run)
 
 
 func _ready_run() -> void:
@@ -567,6 +567,10 @@ func _prepare(_dt: float) -> void:
 		Sfx.play("bipe_fino", 0.5)
 		s = -run_len + base_off + mark_off
 		_place_run()
+	if ev["p"].has("tent") and best(me) > 0.0 and Ctl.hit("x") and st_t > 0.3:
+		st = "espera"
+		passa_tentativa()
+		return
 	if (Ctl.hit("a") and st_t > 0.3) or st_t > 15.0:
 		st = "corre"
 		wind_v = wind_now
@@ -823,9 +827,12 @@ static func _v_for(d: float, deg: float, drop: float) -> float:
 
 
 func _rival_turn(i: int) -> void:
+	if fora_de_cena(i):
+		rival_done(i, rival_mark(i), 0.0)
+		return
 	st = "entrada"
 	_send_home(me)
-	approach(i, Vector3(BOARD - 8.0, 0, Z), PI / 2, _ready_horizontal.bind(i))
+	entra(i, Vector3(BOARD - 8.0, 0, Z), PI / 2, _ready_horizontal.bind(i))
 
 
 func _ready_horizontal(i: int) -> void:
@@ -972,7 +979,7 @@ func _flop(dt: float) -> void:
 		hold += dt
 	var hold_q := clampf(1.0 - absf(hold - 0.2) / 0.16, 0.0, 1.0)
 	# altura do quadril no ponto mais alto
-	var reach := (1.92 if not fem else 1.605) + 0.2 * phase_q + 0.13 * hold_q + 0.2 * (q - 0.5) + 0.05 * float(P()["forca"]) + byd(0.05, 0.0, -0.03)
+	var reach := (1.92 if not fem else 1.605) + 0.2 * phase_q + 0.13 * hold_q + 0.2 * (q - 0.5) + 0.05 * float(P()["forca"]) + byd(0.05, 0.0, -0.03) + float(ev["p"].get("sobe", 0.0))
 	reach += 0.26 * _extra_energy()
 	var u := fly / 0.45
 	var down := _flop_body(a, fly, reach, p0, 1.0 - s)
@@ -1148,7 +1155,7 @@ func _vault(dt: float) -> void:
 	# vara dura sem energia não dobra: devolve o atleta
 	var lack := maxf(0.0, float(pl["need"]) - last_e)
 	var dx := depth - float(POSTS[post_i])
-	var reach := (4.42 if not fem else 3.34) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6
+	var reach := (4.42 if not fem else 3.34) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6 + float(ev["p"].get("sobe", 0.0))
 	reach += 0.85 * _extra_energy()
 	var eff := reach - 1.6 * dx * dx
 	# A nota fica definida ao apertar. O empurrão se distribui pela extensão dos braços.
@@ -1213,7 +1220,7 @@ func _height_result(okk: bool) -> void:
 		Sfx.aww(0.7)
 		_field_board(me, "FALHOU", false)
 	_deixa_colchao(me, okk)
-	after(3.1, _v_next)
+	after(3.1 if not ev["p"].has("tent") else 2.3, _v_next)
 
 
 ## Quem caiu no colchão se levanta em cima dele e só então reage: ao sarrafo que ficou ou ao que caiu junto.
@@ -1294,7 +1301,11 @@ func _v_me() -> void:
 	var first := str(hs[me]["now"]) == ""
 	var o1 := ["SALTAR", "PASSAR"]
 	var d1 := ["Tenta esta altura.", "Guarda as pernas: vai direto para a próxima altura" + (", levando as %d falhas seguidas." % int(hs[me]["fh"]) if int(hs[me]["fh"]) > 0 else ".")]
-	if alone and float(hs[me]["best"]) > 0.0:
+	if ev["p"].has("tent"):
+		if float(hs[me]["best"]) > 0.0:
+			o1.append("ENCERRAR")
+			d1.append("Fica com %s m e guarda as pernas para a próxima prova." % Sport.num(float(hs[me]["best"])))
+	elif alone and float(hs[me]["best"]) > 0.0:
 		o1.append("ENCERRAR")
 		d1.append("Você já venceu. Para por aqui com a marca que tem.")
 	var rows: Array = [{"t": "NESTA ALTURA" if first else "DEPOIS DA FALHA", "o": o1, "s": 0, "d": d1}]
@@ -1341,6 +1352,11 @@ func _clears_bar(i: int) -> bool:
 
 
 func _v_rival(i: int) -> void:
+	if ev["p"].has("cena") and not (int(ev["p"]["cena"][0]) == i and str(hs[i]["now"]).count("x") == 2):
+		# combinada: só a última chance do rival direto vai ao ar
+		_score(i, _clears_bar(i))
+		after(0.0, _v_next)
+		return
 	st = "entrada"
 	_send_home(me)
 	if pole != null:
@@ -1356,12 +1372,12 @@ func _v_rival(i: int) -> void:
 	if kind == "altura":
 		rj["from"] = Vector3(BOARD - 0.3, 0, Z + rng.randf_range(-0.5, 0.5))
 		rj["lead"] = Vector3(2.75, 0, 2.75)
-		approach(i, rj["from"] - rj["lead"], PI * 0.25, _ready_vertical.bind(i))
+		entra(i, rj["from"] - rj["lead"], PI * 0.25, _ready_vertical.bind(i))
 	else:
 		rj["dp"] = float(POSTS[post_i]) + rng.randf_range(-0.1, 0.1)
 		rj["from"] = Vector3(_plant_mark(), 0, Z)
 		rj["lead"] = Vector3(4.6, 0, 0)
-		approach(i, rj["from"] - rj["lead"], PI / 2, _ready_vertical.bind(i))
+		entra(i, rj["from"] - rj["lead"], PI / 2, _ready_vertical.bind(i))
 
 
 func _ready_vertical(i: int) -> void:
@@ -1467,7 +1483,7 @@ func _v_height_end() -> void:
 		finish(_height_rows(true), 1.2)
 		return
 	if al.size() == 1 and float(hs[me]["best"]) > 0.0:
-		hud.say("SÓ VOCÊ CONTINUA", "O ouro é seu. Suba o sarrafo enquanto quiser.", Hud.GOLD, 2.2)
+		hud.say("SÓ VOCÊ CONTINUA", "Cada altura ainda vale pontos." if ev["p"].has("tent") else "O ouro é seu. Suba o sarrafo enquanto quiser.", Hud.GOLD, 2.2)
 	_v_height_start()
 
 
@@ -1591,7 +1607,7 @@ func _hud(h: Hud) -> void:
 			_board_hud(h, last_toe, false)
 		elif last_toe > 8.9:
 			h.text(Vector2(h.W * 0.5, h.H - 190), "Na última você passou direto: aperte o botão no último passo", 21, Hud.CORAL, "texto_forte", 0, 5)
-		h.hint("{left} {right} ajusta a marca  ·  {a} começa a corrida (espere o vento)", h.H - 50, 24)
+		h.hint("{left} {right} ajusta a marca  ·  {a} começa a corrida (espere o vento)" + ("  ·  {x} passa a vez" if ev["p"].has("tent") and best(me) > 0.0 else ""), h.H - 50, 24)
 		h.bar(Rect2(h.W - 348, 400, 300, 12), 1.0 - st_t / 15.0, Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Tempo para partir")
 	elif st == "rival" and not rj.is_empty():
 		var i := int(rj["i"])
