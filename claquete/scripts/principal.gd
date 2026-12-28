@@ -99,6 +99,7 @@ func iniciar(mundo: Mundo) -> void:
 	add_child(lote)
 	lote.monta(m)
 	lote.abrir.connect(func(l): ir(l))
+	lote.pessoa.connect(func(id): abrir_pessoa(id))
 	hud = Hud.novo(self)
 	_caixa_tela = Control.new()
 	_caixa_tela.set_anchors_preset(PRESET_FULL_RECT)

@@ -79,6 +79,18 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		if fs:
 			fs[-1].data = -1
 			jogo.filme_sel = fs[-1].id
+	elif alvo.begins_with("rua:"):     # reúne os contratados na rua e aproxima; o ponteiro para no primeiro
+		var k := 0
+		for id in jogo.lote.elenco:
+			var g: Figurante = jogo.lote.elenco[id].g
+			g.gx = 52.0 + (k % 5) * 2.3
+			g.gy = 52.0 + (k / 5) * 2.6
+			g.faz("parado", [45.0, 0.0, 90.0][k % 3]) if k % 4 != 3 else g.faz("anda")
+			g.rota.clear()
+			k += 1
+		jogo.lote.centra(CenaIso.tela(57, 54), float(alvo.substr(4)), true)
+		await jogo.get_tree().process_frame
+		if k: jogo.lote.passou(jogo.lote.elenco.values()[0].g.position + Vector2(0, -20))
 	elif alvo.begins_with("pessoa:"): jogo.pessoa_sel = alvo.substr(7)
 	elif alvo.begins_with("escala:"):
 		var fs := m.meus("desenvolvimento")

@@ -3,6 +3,7 @@ extends CenaIso
 ## O lote do estúdio: o centro do jogo. Cada prédio abre um sistema; o que está em produção aparece acontecendo.
 
 signal abrir(local: String)
+signal pessoa(id: String)
 
 ## chave do prédio: [x, y, local que abre, nome mostrado]
 const LUGARES := {
@@ -18,9 +19,10 @@ var sobre := ""
 var rotulo: PanelContainer
 var rot_txt: Label
 var rot_sub: Label
+var rot_foto: CenterContainer
 var avisos := {}           ## chave -> texto curto do selo
 var gente: Array[Figurante] = []
-var elenco_no_lote: Array[Figurante] = []
+var elenco := {}           ## id -> {g: Figurante, sub: o que faz e em qual obra}
 var carros := []
 var rng := RandomNumberGenerator.new()
 var nuvens := []
@@ -56,8 +58,10 @@ func monta(mundo_: Mundo) -> void:
 	rotulo.add_theme_stylebox_override("panel", Ui.caixa(Color("12151cee"), 4, 10))
 	rot_txt = Ui.rot("", 20, Ui.AMARELO, true)
 	rot_sub = Ui.rot("", 15, Color("d5dae1"))
-	rotulo.add_child(Ui.coluna([rot_txt, rot_sub], 0))
+	rot_foto = CenterContainer.new()
+	rotulo.add_child(Ui.linha([rot_foto, Ui.coluna([rot_txt, rot_sub], 0)], 10))
 	add_child(rotulo)
+	_elenco()
 	centra(tela(60, 53), 0.56, true)
 	define_hora(15.0)
 
@@ -96,6 +100,7 @@ func _predio(k: String) -> void:
 
 ## Chamado a cada semana: troca o que mudou no lote.
 func atualiza() -> void:
+	_elenco()
 	var a := str([m.meus("filmagem").map(func(f): return f.id), m.meus("cartaz").map(func(f): return f.id), int(m.estudio.prestigio / 34.0)])
 	if a == assinatura:
 		return
@@ -247,6 +252,59 @@ func _figurante() -> void:
 	_passeia(g)
 
 
+const MAX_ELENCO := 16
+
+## Quem trabalha para o estúdio anda pelo lote com o próprio rosto: direção e elenco do que está em preparo ou gravando.
+func _elenco() -> void:
+	var quem := {}
+	for fase in ["filmagem", "pre", "pos", "pronto", "desenvolvimento", "cartaz"]:
+		for f in m.meus(fase):
+			var l := [[f.equipe.direcao.id, "Dirige %s" % f.titulo]]
+			for p in f.papeis: l.append([p.ator, "%s em %s" % [p.nome, f.titulo]])
+			for x in l:
+				if x[0] != "" and not quem.has(x[0]) and quem.size() < MAX_ELENCO: quem[x[0]] = x[1]
+	for s in m.series.values():
+		if s.fase in ["encerrada", "oferta"]: continue
+		for p in s.papeis:
+			if p.ator != "" and not quem.has(p.ator) and quem.size() < MAX_ELENCO: quem[p.ator] = "%s na série %s" % [p.nome, s.titulo]
+	for id in elenco.keys():
+		if not quem.has(id):
+			_pintaveis.erase(elenco[id].g)
+			elenco[id].g.queue_free()
+			elenco.erase(id)
+	for id in quem:
+		if elenco.has(id):
+			elenco[id].sub = quem[id]
+			continue
+		var p := m.pessoa(id)
+		var fi := Figurino.ficha(p, m.ano())
+		if fi.is_empty(): continue
+		var g := Figurante.novo(fi, {"idade": Figurino.idade(p, m.ano()), "roupa": Figurino.traje(p, m.ano()), "fiel": true}, 0, 0, 60.0)
+		g.scale = Vector2(0.5, 0.5)
+		g.nome = p.nome
+		g.veloc = rng.randf_range(1.0, 1.5)
+		g.ritmo = g.veloc * 1.05
+		g.gx = rng.randf_range(18, 100)
+		g.gy = [34.9, 53.4, 63.2][rng.randi() % 3] + rng.randf_range(-0.6, 0.6)
+		var marca := Polygon2D.new()
+		var pts := PackedVector2Array()
+		for i in 10: pts.append(Vector2.from_angle(-PI / 2 + i * PI / 5) * (15.0 if i % 2 == 0 else 6.5))
+		marca.polygon = pts
+		marca.color = Ui.AMARELO
+		marca.position = Vector2(0, -(float(p.altura) / 100.0 + 0.42) * 60.0)
+		g.add_child(marca)
+		elenco[id] = {"g": anda(g), "sub": quem[id]}
+		_passeia(g)
+
+
+## Quem do elenco está debaixo do ponteiro.
+func _pega(p: Vector2) -> String:
+	for id in elenco:
+		var d: Vector2 = p - elenco[id].g.position
+		if absf(d.x) < 14.0 and d.y > -66.0 and d.y < 6.0: return id
+	return ""
+
+
 ## Passeio sem fim pelas calçadas: escolhe um trecho, às vezes para e conversa.
 func _passeia(g: Figurante) -> void:
 	var r := rng.randf()
@@ -303,7 +361,8 @@ func _acha(p: Vector2) -> String:
 
 
 func passou(p: Vector2) -> void:
-	var k := _acha(p)
+	var id := _pega(p)
+	var k := "id:" + id if id else _acha(p)
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND if k else CURSOR_ARROW
 	if k == sobre:
 		return
@@ -311,11 +370,21 @@ func passou(p: Vector2) -> void:
 		nos[sobre].self_modulate = _tinta
 	sobre = k
 	rotulo.visible = k != ""
-	if k:
+	Ui.limpar(rot_foto)
+	rot_foto.visible = id != ""
+	if id:
+		var pes := m.pessoa(id)
+		rot_foto.add_child(Retrato.novo(m, id, 72, 90))
+		rot_txt.text = pes.nome
+		rot_sub.text = elenco[id].sub
+		rot_sub.visible = true
+		rotulo.reset_size()
+	elif k:
 		nos[k].self_modulate = _tinta.lightened(0.0) * Color(1.16, 1.14, 1.08)
 		rot_txt.text = LUGARES[k][3]
 		rot_sub.text = _situacao(k)
 		rot_sub.visible = rot_sub.text != ""
+		rotulo.reset_size()
 
 
 func _situacao(k: String) -> String:
@@ -334,6 +403,10 @@ func _situacao(k: String) -> String:
 
 
 func clicou(p: Vector2) -> void:
+	var id := _pega(p)
+	if id:
+		pessoa.emit(id)
+		return
 	var k := _acha(p)
 	if k:
 		abrir.emit(LUGARES[k][2])

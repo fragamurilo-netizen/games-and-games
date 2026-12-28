@@ -17,6 +17,7 @@ var ro: Dictionary
 var fr := Vector2(1, 0)   ## frente no chão (x leste, y sul do mapa)
 var dir_ := Vector2(0, 1)
 var partes := []
+var fiel := false         ## rosto do motor completo, para quem precisa ser reconhecido
 
 
 func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
@@ -24,6 +25,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	p = ficha if ficha.has("idade") else Fisico.em(ficha, op.get("idade", 32.0))
 	esc = op.get("esc", 40.0)
 	h = float(p.altura) / 100.0
+	fiel = op.get("fiel", false)
 	larg = 1.0 + 0.22 * Fisico.gordura(p) + 0.08 * float(p.musculo)
 	pele = Fisico.cor_pele(p)
 	cabelo = Fisico.cor_cabelo(p)
@@ -254,6 +256,9 @@ func _p_cabeca(c3d: Vector3) -> void:
 	var vol: float = 1.0 + 0.55 * es.t * (1.0 - calv)
 	var esc_ := cabelo.darkened(0.28)
 	var cha: String = p.get("chapeu", "")
+	if fiel and frente > 0.2:
+		_rosto_fiel(c, q, lado)
+		return
 	s.traco(Svg.reta([c + Vector2(0, q * 0.8), c + Vector2(0, q * 1.5)], false), pele.darkened(0.25), q * 0.75)
 	if comp > 0.3:   # cabelo comprido atrás
 		var ate := q * (0.6 + comp * 0.95)
@@ -315,6 +320,21 @@ func _p_cabeca(c3d: Vector3) -> void:
 				s.pinta(Svg.curva(PackedVector2Array([c + Vector2(-q * 1.0, -q * 0.5), c + Vector2(-q * 0.88, -q * (0.6 + al)), c + Vector2(q * 0.88, -q * (0.6 + al)), c + Vector2(q * 1.0, -q * 0.5), c + Vector2(0, -q * 0.24)]), true), cc)
 				if cha in ["bone", "quepe", "capitao"] and frente > -0.4:
 					s.pinta(Svg.oval(c + Vector2(lado * q * 0.8, -q * 0.42), q * 0.8, q * 0.26), cc.darkened(0.3))
+
+
+## O mesmo rosto do retrato, em miniatura, virado para onde a pessoa anda. De costas vale o simplificado.
+func _rosto_fiel(c: Vector2, q: float, lado: float) -> void:
+	var r := Rosto.new(s, p, {"vira": lado * 42.0, "ergue": 0.0, "expr": "sorriso"})
+	var cb := Cabelo.new(r)
+	var e := q * 1.16
+	s.em(c + Vector2(0, -q * 0.06), e)
+	cb.tras()
+	s.fecha()
+	s.traco(Svg.reta([c + Vector2(0, q * 0.8), c + Vector2(0, q * 1.5)], false), pele.darkened(0.25), q * 0.8)
+	s.em(c + Vector2(0, -q * 0.06), e)
+	r.desenha()
+	cb.sombra(); cb.frente(); cb.oculos(); cb.chapeu()
+	s.fecha()
 
 
 func _adereco(pose: String, j: Dictionary, f: float) -> void:
