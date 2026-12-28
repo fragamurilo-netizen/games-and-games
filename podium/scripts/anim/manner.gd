@@ -138,6 +138,17 @@ func _signature(motion: Dictionary) -> void:
 	arc = clampf(arc + deg_to_rad(5.0) * values[7], -0.14, 0.14)
 
 
+## A caminhada gravada vem de queixo no peito. Quem anda olha uns metros à frente: o pescoço e a cabeça dividem o que falta.
+func _olha(p: Pose, w: float) -> void:
+	if w <= 0.01:
+		return
+	var tronco := p.q[0] * p.q[1] * p.q[2]
+	var baixo := asin(clampf(-(tronco * p.q[3] * p.q[4] * Vector3.BACK).y, -1.0, 1.0)) - deg_to_rad(7.0) - chin * 0.5
+	if baixo > 0.0:
+		_x(p, Bn.PESCOCO, -minf(baixo, 0.8) * 0.45 * w)
+		_x(p, Bn.CABECA, -minf(baixo, 0.8) * 0.55 * w)
+
+
 static func _x(p: Pose, b: int, a: float) -> void:
 	p.q[b] = p.q[b] * Quaternion(Vector3.RIGHT, a)
 
@@ -397,6 +408,8 @@ func step(a: Athlete, dt: float, on: bool, arms: float, run: float) -> void:
 	_x(p, Bn.PEITO, fwd * 0.55)
 	_x(p, Bn.PESCOCO, -fwd * 0.55 + chin * 0.5 * w)
 	p.q[Bn.CABECA] = p.q[Bn.CABECA] * Quaternion(Vector3.RIGHT, chin * 0.5 * w + deg_to_rad(5.0) * c) * Quaternion(Vector3.BACK, tilt * w)
+	if on and run > 0.3:
+		_olha(p, w * (1.0 - 0.55 * c) * (1.0 - smoothstep(2.4, 4.0, run)))
 	# ombros: mais ou menos giro do peito
 	var sk := 1.0 + (sway - 1.0) * w - 0.12 * c
 	p.q[Bn.PEITO] = Quaternion.IDENTITY.slerp(p.q[Bn.PEITO], clampf(sk, 0.6, 1.5))

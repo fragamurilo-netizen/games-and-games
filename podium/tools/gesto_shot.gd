@@ -129,7 +129,7 @@ func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -
 	var k := 0
 	var frames := 0
 	while k < n:
-		var want := t0 + (t1 - t0) * k / maxf(n - 1, 1)
+		var want := t0 + (t1 - t0) * pow(k / maxf(n - 1, 1), float(d.get("curva", 1.0)))
 		while tt + 1e-4 < want:
 			var dt := minf(1.0 / 60.0, want - tt)
 			if d.has("tick"):
@@ -200,6 +200,9 @@ var G := {
 	"hand_passe": {"t0": 0.0, "t1": 0.35, "tc": 0.15,
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Plays.HAND_PASS, 0.35 - 0.15 * 1.25, 0.35 - 0.15 * 1.25 + 0.44, null, 0.35, 1.25)},
 	"dardo": {"t0": 0.0, "t1": 0.8, "tc": 0.15, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Gestos.keys("dardo"), 0.0)},
+	"peso": {"t0": 0.0, "t1": 1.2, "curva": 1.8, "tc": 0.16, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Arremessos.keys("peso"), 0.0)},
+	"disco": {"t0": 0.0, "t1": 1.2, "curva": 1.8, "tc": 0.17, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Arremessos.keys("disco"), 0.0)},
+	"martelo": {"t0": 0.0, "t1": 1.2, "curva": 1.8, "tc": 0.17, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Arremessos.keys("martelo"), 0.0)},
 	"lateral": {"t0": 0.0, "t1": 0.55, "tc": 0.17,
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(TeamSport.THROW, 0.0, -1.0, null, 0.35, 1.0)},
 	"basq_arremesso": {"t0": 0.0, "t1": 1.2, "tc": 0.62, "go": _lance.bind("arremesso", 0.62, 2.0)},

@@ -335,6 +335,7 @@ func step(dt: float) -> void:
 		return
 	dt *= slow
 	pt += dt
+	Condicao.momento(float(etapa.get("peso", 0.6)), decisivo)
 	if Ctl.hit("cam") and not cam.locked:
 		TvCam.mode = (TvCam.mode + 1) % TvCam.MODES.size()
 		Save.d["opcoes"]["cam"] = TvCam.mode
