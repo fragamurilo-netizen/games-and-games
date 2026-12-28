@@ -152,6 +152,47 @@
     },
     "espada": {
      "chave": 32
+    },
+    "florete": {
+     "chave": 32
+    },
+    "sabre": {
+     "chave": 32
+    },
+    "greco": {
+     "chave": 16,
+     "bronzes": 2,
+     "repescagem": "finalistas"
+    },
+    "tenis_dm": {
+     "chave": 32
+    },
+    "tenis_df": {
+     "chave": 32
+    },
+    "tenis_mx": {
+     "chave": 16
+    },
+    "mesa_dm": {
+     "chave": 16
+    },
+    "mesa_df": {
+     "chave": 16
+    },
+    "mesa_mx": {
+     "chave": 16
+    },
+    "badminton_dm": {
+     "grupos": 4,
+     "times": 4
+    },
+    "badminton_df": {
+     "grupos": 4,
+     "times": 4
+    },
+    "badminton_mx": {
+     "grupos": 4,
+     "times": 4
     }
    },
    "fases": {

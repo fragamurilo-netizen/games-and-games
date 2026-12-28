@@ -1,5 +1,5 @@
 extends Duel
-## Judô e luta livre. Em pé: o direcional empurra e puxa o adversário, que reage com atraso; inverter a força de
+## Judô, luta livre e greco-romana. Em pé: o direcional empurra e puxa o adversário, que reage com atraso; inverter a força de
 ## repente pega a reação dele e abre o golpe (ação e reação). Direção + {a} entra no golpe daquele lado.
 ## Na defesa, {b} bloqueia e direção + {b} contragolpeia. Depois da queda há luta de solo: imobilização no judô,
 ## rolamento na luta. Passividade, saída da área, shidos e critérios de desempate seguem a regra de cada esporte.
@@ -11,6 +11,9 @@ const U0 := {"hip": Vector3(0, 0.87, 0.40), "rot": Vector3(0, 180, 0), "spine": 
 # luta: posição mais baixa, mãos na nuca e no braço
 const T0L := {"hip": Vector3(0, 0.74, -0.46), "rot": Vector3(0, 0, 0), "spine": Vector3(38, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(0.22, 1.02, 0.16), "hr": Vector3(-0.08, 1.24, 0.26), "fl": Vector3(0.24, 0.085, -0.24), "fr": Vector3(-0.22, 0.085, -0.60), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.3, 0, 1)}
 const U0L := {"hip": Vector3(0, 0.74, 0.46), "rot": Vector3(0, 180, 0), "spine": Vector3(38, 0, 0), "head": Vector3(-22, 0, 0), "hl": Vector3(-0.22, 1.02, -0.16), "hr": Vector3(0.08, 1.24, -0.26), "fl": Vector3(-0.24, 0.085, 0.24), "fr": Vector3(0.22, 0.085, 0.60), "flf": Vector3(-0.2, 0, -1), "frf": Vector3(0.3, 0, -1)}
+# greco-romana: tronco ereto, braços por dentro (underhook) e cabeça no ombro; nada da cintura para baixo
+const T0G := {"hip": Vector3(0, 0.83, -0.38), "rot": Vector3(0, 0, 0), "spine": Vector3(22, 0, 0), "head": Vector3(-6, 22, 0), "hl": Vector3(0.23, 1.08, 0.30), "hr": Vector3(-0.21, 1.22, 0.26), "fl": Vector3(0.22, 0.085, -0.22), "fr": Vector3(-0.20, 0.085, -0.56), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.3, 0, 1)}
+const U0G := {"hip": Vector3(0, 0.83, 0.38), "rot": Vector3(0, 180, 0), "spine": Vector3(22, 0, 0), "head": Vector3(-6, 22, 0), "hl": Vector3(-0.23, 1.08, -0.30), "hr": Vector3(0.21, 1.22, -0.26), "fl": Vector3(-0.22, 0.085, 0.22), "fr": Vector3(0.20, 0.085, 0.56), "flf": Vector3(-0.2, 0, -1), "frf": Vector3(0.3, 0, -1)}
 # solo do judô (imobilização lateral): quem segura deita atravessado sobre o peito de quem caiu de costas
 const J_TOP := {"hip": Vector3(-0.50, 0.30, 1.10), "rot": Vector3(74, 90, 0), "spine": Vector3(8, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.34, 0.12, 0.84), "hr": Vector3(0.30, 0.12, 1.46), "tl": Vector3(64, 16, 0), "kl": 96.0, "tr": Vector3(30, 20, 0), "kr": 48.0}
 const J_BOT := {"hip": Vector3(0, 0.14, 0.78), "rot": Vector3(-90, 180, 0), "spine": Vector3(10, 0, 0), "head": Vector3(16, 0, 0), "al": Vector3(24, 62, 0), "ar": Vector3(36, 50, 0), "el": 30.0, "er": 40.0, "tl": Vector3(34, 10, 0), "kl": 62.0, "tr": Vector3(20, 10, 0), "kr": 38.0}
@@ -24,6 +27,9 @@ const RED := Color("#d8303a")
 const BLUE := Color("#2a5ad0")
 
 var judo := true
+var greco := false
+var vivo := [1.0, 1.0]             # leves entram e reagem mais depressa; vem da massa de cada um, não da prova
+var lift: Array = []               # greco: levantamento a partir do solo
 var TH := {}                       # direção -> [nome, quadros, valor, qualidade mínima]
 var H := 0.5                       # altura da plataforma
 var AREA := 5.0                    # meia largura da área (judô) ou raio (luta)
@@ -40,6 +46,7 @@ var bal := Vector2.ZERO            # postura do rival: para onde ele está deseq
 var hold_d := Vector2.ZERO
 var hold_t := 0.0                  # há quanto tempo o jogador força na mesma direção
 const Reader := preload("res://scripts/sports/rival.gd")
+const Physique := preload("res://scripts/core/physique.gd")
 var reader := Reader.new()
 var atk := 0                       # quem ataca
 var mv: Array = []                 # golpe em curso
@@ -72,6 +79,7 @@ var top := 0
 var can_solo := false
 var osae := 0.0
 var osae_w := false
+var osae_y := false
 var esc := 0.0
 var prm := ""
 var prm_t := 0.0
@@ -175,7 +183,41 @@ func _build_moves() -> void:
 		[1.10, {"hip": Vector3(0, 0.20, 0.0), "rot": Vector3(-96, 0, 0), "spine": Vector3(-4, 0, 0), "head": Vector3(0, 0, 0), "al": Vector3(120, 10, 0), "ar": Vector3(120, 10, 0), "el": 20.0, "er": 20.0, "tl": Vector3(40, 12, 0), "kl": 70.0, "tr": Vector3(40, 12, 0), "kr": 70.0},
 			{"hip": Vector3(0, 0.16, -1.36), "rot": Vector3(270, 180, 0), "spine": Vector3(14, 0, 0), "head": Vector3(20, 0, 0), "al": Vector3(30, 66, 0), "ar": Vector3(30, 66, 0), "el": 10.0, "er": 10.0, "tl": Vector3(40, 12, 0), "kl": 50.0, "tr": Vector3(20, 12, 0), "kr": 40.0}],
 	]
-	if judo:
+	if greco:
+		# cintura: braços fechados no quadril, por cima do cinto; levanta e leva ao chão
+		var cintura := dupla.duplicate(true)
+		cintura[0] = [0.0, T0G, U0G]
+		cintura[1] = [0.24, {"hip": Vector3(0, 0.72, -0.06), "rot": Vector3(0, 0, 0), "spine": Vector3(18, 0, 0), "head": Vector3(-6, 30, 0), "hl": Vector3(0.19, 1.00, 0.42), "hr": Vector3(-0.19, 1.00, 0.42), "fl": Vector3(0.18, 0.085, 0.12), "fr": Vector3(-0.18, 0.085, -0.30), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}, dupla[1][2]]
+		# arremesso de quadril: braço e cabeça presos, o quadril entra por baixo
+		var quadril := seoi.duplicate(true)
+		quadril[0] = [0.0, T0G, U0G]
+		# arrastão: puxa o braço, o rival gira e mostra as costas; termina atrás dele
+		var arrasto := [
+			[0.0, T0G, U0G],
+			[0.28, {"hip": Vector3(-0.06, 0.76, -0.26), "rot": Vector3(0, 10, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-8, 0, 0), "hl": Vector3(0.20, 1.02, 0.22), "hr": Vector3(-0.06, 1.06, 0.26), "fl": Vector3(0.18, 0.085, 0.0), "fr": Vector3(-0.26, 0.085, -0.42), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.2, 0, 1)},
+				{"hip": Vector3(0.03, 0.82, 0.38), "rot": Vector3(6, 104, 0), "spine": Vector3(26, 0, 0), "head": Vector3(-4, 0, 0), "al": Vector3(64, 20, 0), "ar": Vector3(78, 10, 0), "el": 26.0, "er": 16.0, "tl": Vector3(14, 8, 0), "kl": 24.0, "tr": Vector3(-4, 8, 0), "kr": 22.0}],
+			[0.55, {"hip": Vector3(0, 0.70, 0.02), "rot": Vector3(4, 0, 0), "spine": Vector3(24, 0, 0), "head": Vector3(-12, 24, 0), "hl": Vector3(0.18, 0.92, 0.46), "hr": Vector3(-0.18, 0.92, 0.46), "fl": Vector3(0.24, 0.085, 0.14), "fr": Vector3(-0.24, 0.085, -0.28), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.2, 0, 1)},
+				{"hip": Vector3(0, 0.78, 0.46), "rot": Vector3(14, 6, 0), "spine": Vector3(30, 0, 0), "head": Vector3(-10, 0, 0), "al": Vector3(70, 20, 0), "ar": Vector3(70, 20, 0), "el": 40.0, "er": 40.0, "tl": Vector3(26, 10, 0), "kl": 40.0, "tr": Vector3(8, 10, 0), "kr": 34.0}],
+			[0.84, {"hip": Vector3(0, 0.50, 0.30), "rot": Vector3(34, 0, 0), "spine": Vector3(24, 0, 0), "head": Vector3(-24, 0, 0), "hl": Vector3(0.22, 0.42, 0.84), "hr": Vector3(-0.22, 0.42, 0.84), "tl": Vector3(60, 16, 0), "kl": 96.0, "tr": Vector3(52, 16, 0), "kr": 100.0},
+				{"hip": Vector3(0, 0.36, 0.80), "rot": Vector3(64, 0, 0), "spine": Vector3(8, 0, 0), "head": Vector3(-24, 0, 0), "al": Vector3(128, 24, 0), "ar": Vector3(128, 24, 0), "el": 40.0, "er": 40.0, "tl": Vector3(20, 12, 0), "kl": 40.0, "tr": Vector3(10, 12, 0), "kr": 34.0}],
+			[1.06, L_TOP, L_BOT],
+		]
+		var alto := suplex.duplicate(true)
+		alto[0] = [0.0, T0G, U0G]
+		TH = {"right": ["Queda pela cintura", cintura, 2, 0.42, "Cintura"], "left": ["Suplê", alto, 4, 0.60, "Suplê"], "up": ["Arremesso de quadril", quadril, 4, 0.55, "Quadril"], "down": ["Arrastão de braço", arrasto, 2, 0.46, "Arrastão"]}
+		# do solo: abraça por cima, arranca do tapete e projeta por trás da cabeça
+		lift = ["Levantamento", [
+			[0.0, L_TOP, L_BOT],
+			[0.42, {"hip": Vector3(0, 0.64, 0.46), "rot": Vector3(14, 0, 0), "spine": Vector3(40, 0, 0), "head": Vector3(-18, 0, 0), "hl": Vector3(0.20, 0.52, 0.86), "hr": Vector3(-0.20, 0.52, 0.86), "fl": Vector3(0.28, 0.085, 0.62), "fr": Vector3(-0.28, 0.085, 0.30), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)},
+				{"hip": Vector3(0, 0.56, 0.92), "rot": Vector3(116, 0, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-10, 0, 0), "al": Vector3(140, 30, 0), "ar": Vector3(140, 30, 0), "el": 40.0, "er": 40.0, "tl": Vector3(24, 14, 0), "kl": 50.0, "tr": Vector3(10, 14, 0), "kr": 40.0}],
+			[0.80, {"hip": Vector3(0, 0.90, 0.36), "rot": Vector3(-10, 0, 0), "spine": Vector3(-6, 0, 0), "head": Vector3(-6, 0, 0), "hl": Vector3(0.20, 1.12, 0.62), "hr": Vector3(-0.20, 1.12, 0.62), "fl": Vector3(0.26, 0.085, 0.56), "fr": Vector3(-0.26, 0.085, 0.34), "flf": Vector3(0.2, 0, 1), "frf": Vector3(-0.2, 0, 1)},
+				{"hip": Vector3(0, 1.22, 0.70), "rot": Vector3(166, 0, 0), "spine": Vector3(16, 0, 0), "head": Vector3(0, 0, 0), "al": Vector3(110, 40, 0), "ar": Vector3(110, 40, 0), "el": 30.0, "er": 30.0, "tl": Vector3(20, 16, 0), "kl": 40.0, "tr": Vector3(-6, 16, 0), "kr": 36.0}],
+			[1.10, {"hip": Vector3(0, 0.62, 0.20), "rot": Vector3(-58, 0, 0), "spine": Vector3(-28, 0, 0), "head": Vector3(-20, 0, 0), "al": Vector3(110, 0, 0), "ar": Vector3(110, 0, 0), "el": 30.0, "er": 30.0, "fl": Vector3(0.24, 0.10, 0.52), "fr": Vector3(-0.24, 0.10, 0.44), "flf": Vector3(0.1, -0.3, 1), "frf": Vector3(-0.1, -0.3, 1)},
+				{"hip": Vector3(0, 1.04, -0.36), "rot": Vector3(238, 0, 0), "spine": Vector3(20, 0, 0), "head": Vector3(20, 0, 0), "al": Vector3(80, 44, 0), "ar": Vector3(80, 44, 0), "el": 30.0, "er": 30.0, "tl": Vector3(20, 18, 0), "kl": 30.0, "tr": Vector3(30, 14, 0), "kr": 30.0}],
+			[1.36, {"hip": Vector3(0, 0.20, 0.16), "rot": Vector3(-96, 0, 0), "spine": Vector3(-4, 0, 0), "head": Vector3(0, 0, 0), "al": Vector3(120, 10, 0), "ar": Vector3(120, 10, 0), "el": 20.0, "er": 20.0, "tl": Vector3(40, 12, 0), "kl": 70.0, "tr": Vector3(40, 12, 0), "kr": 70.0},
+				{"hip": Vector3(0, 0.16, -1.10), "rot": Vector3(270, 0, 0), "spine": Vector3(14, 0, 0), "head": Vector3(20, 0, 0), "al": Vector3(30, 66, 0), "ar": Vector3(30, 66, 0), "el": 10.0, "er": 10.0, "tl": Vector3(40, 12, 0), "kl": 50.0, "tr": Vector3(20, 12, 0), "kr": 40.0}],
+		], 4, 0.0, "Levantamento"]
+	elif judo:
 		TH = {"right": ["O-soto-gari", osoto, 1, 0.45], "left": ["Seoi-nage", seoi, 1, 0.45], "up": ["Uchi-mata", uchi, 1, 0.45], "down": ["Tai-otoshi", tai, 1, 0.45]}
 	else:
 		TH = {"right": ["Queda de duas pernas", dupla, 2, 0.42, "Queda"], "left": ["Arremesso", suplex, 4, 0.60, "Arremesso"]}
@@ -205,6 +247,7 @@ func _swapped() -> void:
 
 func _setup() -> void:
 	judo = str(ev["p"]["tipo"]) == "judo"
+	greco = str(ev["p"]["tipo"]) == "greco"
 	hype_base = 0.28
 	intro_len = 5.0
 	_split()
@@ -246,7 +289,7 @@ func _setup() -> void:
 		# cantos vermelho e azul (diagonais opostas)
 		Stage.lines(self, [["f", -6.0, 4.6, -4.6, 6.0]], 0.05, RED, H + 0.012)
 		Stage.lines(self, [["f", 4.6, -6.0, 6.0, -4.6]], 0.05, BLUE, H + 0.012)
-	var nm := "JUDÔ" if judo else "LUTA LIVRE"
+	var nm := "JUDÔ" if judo else ("LUTA GRECO-ROMANA" if greco else "LUTA LIVRE")
 	var sr := PropsLutas.surround(self, ph, ph, {"title": "%s · %s" % [nm, str(ev["prova"]).to_upper()], "ca": Color("#f4f4f4") if judo else RED, "cb": Color("#2457b8") if judo else BLUE, "mesa_txt": "ARBITRAGEM"})
 	boards = sr["boards"]
 	faces = Props.arena_kit(self, hw, hd, {"rows": 16})
@@ -276,8 +319,8 @@ func _put(a: Athlete, flip: bool) -> void:
 
 ## Pegada: os dois se empurram; o corpo do rival mostra para onde ele perdeu a postura.
 func _stance(bl := 0.12) -> void:
-	var A0 := T0 if judo else T0L
-	var B0 := U0 if judo else U0L
+	var A0 := T0 if judo else (T0G if greco else T0L)
+	var B0 := U0 if judo else (U0G if greco else U0L)
 	for i in 2:
 		var a := home[0] if i == 0 else away[0]
 		_put(a, false)
@@ -332,6 +375,9 @@ func _intro_cam(u: float) -> void:
 
 
 func _match() -> void:
+	for i in 2:
+		var p := P() if i == 0 else foe_p()
+		vivo[i] = clampf(pow(80.0 / maxf(40.0, Physique.weight_kg(p["spec"], p["sexo"] == "f")), 0.17), 0.90, 1.10)
 	clock = 60.0 if judo else 45.0
 	golden = false
 	waza = [0, 0]
@@ -460,7 +506,7 @@ func _grip(dt: float) -> void:
 			hold_d = inp.normalized()
 	# reação do rival: persegue o oposto da força com atraso (ação e reação)
 	var res := lerpf(0.66, 0.92, L) * lerpf(0.5, 1.0, sta[1] / 100.0)
-	var tau := lerpf(0.56, 0.30, L) * byd(1.25, 1.0, 0.85) * (1.0 + 0.23 * grip)
+	var tau := lerpf(0.56, 0.30, L) / float(vivo[1]) * byd(1.25, 1.0, 0.85) * (1.0 + 0.23 * grip)
 	# Sente a força que já chegou à pegada. Trocar o lado depois de
 	# preparar a mesma entrada deixa o rival reagindo à força anterior.
 	tau *= _grip_delay(_dirkey(pf))
@@ -491,6 +537,8 @@ func _grip(dt: float) -> void:
 			if st != "pega":
 				return
 	_stance()
+	if st != "pega":
+		return
 	# saída da área
 	for i in 2:
 		if _edge(_body(i)) < 0.0:
@@ -564,6 +612,15 @@ func _passive(i: int) -> void:
 		_shido(i, "Passividade")
 		return
 	var nm := name_of(P() if i == 0 else foe_p())
+	if greco:
+		# passividade: um ponto para o outro, que ainda escolhe recomeçar por cima, no solo
+		shido[i] += 1
+		Sfx.play("apito", 0.4)
+		note("passividade %d" % i)
+		_score(1 - i, 1, "Passividade de " + nm)
+		if st == "pega":
+			_par_terre(1 - i)
+		return
 	if shido[i] == 0:
 		shido[i] = 1
 		hud.say("AVISO DE PASSIVIDADE", nm, Hud.WHITE, 1.4)
@@ -735,7 +792,16 @@ func _try(dt: float, L: float) -> void:
 		r_ql = clampf((0.43 if judo else 0.47) + 0.24 * L + 0.18 * commit - 0.25 * (1.0 - sta[1] / 100.0) + 0.12 * (1.0 - sta[0] / 100.0) + rng.randfn(0.0, 0.07), 0.2, 0.98)
 		var ks: Array = TH.keys()
 		r_k = ks[rng.randi() % ks.size()]
-		if not judo:
+		if greco:
+			# grande amplitude quando sobra preparo ou falta tempo; arrastão e cintura para somar aos poucos
+			var folga := r_ql - 0.60
+			r_k = reader.choose({
+				"right": 0.50 + 0.12 * reader.trait_of("agressivo") - 0.20 * reader.expects("left"),
+				"down": 0.48 + 0.16 * reader.trait_of("tecnica") + 0.25 * reader.expects("right"),
+				"left": 0.36 + 1.1 * folga + (0.15 if hold_d.x > 0.3 else 0.0),
+				"up": 0.36 + 1.0 * folga + 0.10 * reader.trait_of("tecnica"),
+			}, {"left": 1.0, "up": 0.7})
+		elif not judo:
 			var throw_chance := 0.30 + 0.18 * reader.urgency + 0.14 * (reader.trait_of("risco") - 0.5)
 			r_k = "left" if r_ql > 0.66 and rng.randf() < throw_chance else "right"
 		elif commit > 0.3:
@@ -796,7 +862,7 @@ func _pose_pair(ks: Array, tt: float, bl := 0.06) -> void:
 
 func _move(dt: float) -> void:
 	var good := ql >= float(mv[3])
-	mv_t += dt * (1.0 if good else 1.1)
+	mv_t += dt * (1.0 if good else 1.1) * vivo[atk]
 	var ks: Array = mv[1]
 	var tt := mv_t
 	if not good:
@@ -814,7 +880,7 @@ func _move(dt: float) -> void:
 			rf = Vector2.ZERO
 			if atk == 0 and not fake:
 				hud.pop("FALTOU DESEQUILÍBRIO", Hud.CORAL)
-			if not judo and mv_k == "left":
+			if not judo and (mv_k == "left" or greco and mv_k == "up"):
 				# arremesso que não sai: o outro passa para as costas
 				hud.pop("PASSOU PARA AS COSTAS", Hud.CORAL if atk == 0 else Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.3), 1.2)
 				_score(1 - atk, 2, "Passagem para as costas")
@@ -870,18 +936,19 @@ func _award() -> void:
 		can_solo = wz
 	else:
 		var g := int(mv[2])
-		if mv_k == "left" and ql > 0.95:
+		var alto: bool = mv_k in ["left", "lift"] or greco and mv_k == "up"
+		if alto and ql > 0.95:
 			hud.say("ENCOSTAMENTO!", nm, col, 2.0)
 			cheer(1.0)
 			PropsLutas.ref_sign(ref_st, "alto_e" if i == 0 else "alto_d", 2.0)
 			pts[i] += 5
 			_finish_m(i == 0, "Encostamento")
 			return
-		if mv_k == "left" and ql > 0.88:
+		if alto and ql > 0.88:
 			g = 5
 			nm += " de grande amplitude"
 		_score(i, g, nm)
-		can_solo = st != "fim" and mv_k == "right"
+		can_solo = st != "fim" and mv_k in ["right", "down"]
 
 
 func _ippon(i: int, nm: String, txt: String) -> void:
@@ -906,7 +973,7 @@ func _score(i: int, g: int, why: String) -> void:
 	PropsLutas.ref_sign(ref_st, "alto_e" if i == 0 else "alto_d", 1.5)
 	note("pontos %d +%d %s" % [i, g, why])
 	_board(true)
-	if absi(pts[0] - pts[1]) >= 10:
+	if absi(pts[0] - pts[1]) >= (8 if greco else 10):
 		_finish_m(pts[0] > pts[1], "Superioridade técnica, %d a %d" % [pts[0], pts[1]])
 
 
@@ -1080,6 +1147,32 @@ func _volta(dt: float) -> void:
 		_stance(0.3)
 
 
+func _par_terre(i: int) -> void:
+	atk = i
+	mv = TH["down"]
+	mv_k = "down"
+	bal = Vector2.ZERO
+	can_solo = true
+	hud.say("PAR TERRE", "%s recomeça por cima" % name_of(P() if i == 0 else foe_p()), Hud.GOLD if i == 0 else Hud.CORAL, 1.4)
+	_solo_begin()
+
+
+## Greco: do solo, em vez de girar, arranca o rival do tapete. Vale 4, ou 5 na grande amplitude.
+func _lift(i: int, q: float) -> void:
+	report.tally("Levantamentos", i)
+	atk = i
+	mv = lift
+	mv_k = "lift"
+	mv_t = 0.0
+	ql = q
+	fake = false
+	st = "golpe"
+	st_t = 0.0
+	s_ring = -1.0
+	Sfx.play("vento_passa", 0.5)
+	note("levantamento %d %.2f" % [i, q])
+
+
 func _solo_begin() -> void:
 	st = "solo"
 	apos_solo = true
@@ -1087,6 +1180,7 @@ func _solo_begin() -> void:
 	top = atk
 	osae = 0.0
 	osae_w = false
+	osae_y = false
 	esc = 0.0
 	prm = ""
 	prm_last = ""
@@ -1196,9 +1290,20 @@ func _solo_judo(dt: float) -> void:
 		st = "chao"
 		st_t = 0.6
 		return
-	# o relógio do jogo corre 4x: 10 s valem waza-ari, 20 s ippon
+	# o relógio do jogo corre 4x: 5 s valem yuko, 10 s waza-ari, 20 s ippon
+	if osae * 4.0 >= 5.0 and not osae_y:
+		osae_y = true
+		yuko[top] += 1
+		note("osaekomi yuko")
+		hud.pop("YUKO · 5 SEGUNDOS", Hud.GOLD if top == 0 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.30), 1.0)
+		PropsLutas.ref_sign(ref_st, "yuko_e" if top == 0 else "yuko_d", 1.0)
+		_board(true)
+		if golden:
+			_finish_m(top == 0, "Imobilização no golden score")
+			return
 	if osae * 4.0 >= 10.0 and not osae_w:
 		osae_w = true
+		yuko[top] -= 1                 # a imobilização vale a maior marca, não a soma
 		waza[top] += 1
 		note("osaekomi waza-ari")
 		if waza[top] >= 2 or golden:
@@ -1241,6 +1346,15 @@ func _solo_luta(dt: float) -> void:
 			s_ring = -1.0
 			rolls += 1
 			sta[0] = maxf(0.0, sta[0] - 8.0)
+			if greco and hit and Ctl.dir.y > 0.45:
+				# o levantamento pede mais tempo e mais fôlego: errou, perde a vez no solo
+				sta[0] = maxf(0.0, sta[0] - 12.0)
+				if e < 0.12 * Sport.ease_k() and rng.randf() > 0.10 + 0.40 * L * (sta[1] / 100.0):
+					_lift(0, clampf(0.96 - 2.2 * e + rng.randfn(0.0, 0.03), 0.55, 0.94))
+				else:
+					hud.pop("ELE COLOU NO TAPETE", Hud.CORAL)
+					_up()
+				return
 			# o rival firma a base: só o tempo perfeito passa sempre
 			if hit and e < 0.20 * Sport.ease_k() and (e < 0.07 or rng.randf() > 0.12 + 0.42 * L * (sta[1] / 100.0)):
 				perfect = perfect + 1 if e < 0.07 else 0
@@ -1269,7 +1383,10 @@ func _solo_luta(dt: float) -> void:
 				else:
 					s_ring = -0.5
 			elif rng.randf() < 0.55 + 0.4 * L:
-				_roll(who_top)
+				if greco and rng.randf() < 0.18 + 0.30 * reader.trait_of("risco") + 0.20 * maxf(0.0, reader.urgency):
+					_lift(1, clampf(0.62 + 0.28 * L + rng.randfn(0.0, 0.05), 0.55, 0.94))
+				else:
+					_roll(who_top)
 			else:
 				hud.pop("ELE NÃO CONSEGUIU GIRAR", Hud.TEAL)
 				_up()
@@ -1464,6 +1581,8 @@ func _hud_grip(h: Hud) -> void:
 		var window := (0.11 if counter else 0.22) * Sport.ease_k()
 		h.ring(ring, absf(ring - 1.0) < window, "b", "CONTRAGOLPE" if counter else "BLOQUEIO", Vector2(h.W * 0.5, h.H * 0.40))
 		h.hint("{b} bloqueia  ·  nova direção + {b} contragolpeia (arriscado)", h.H - 46, 24)
+	elif greco:
+		h.hint("Direcional empurra e puxa: inverta de repente  ·  lado + {a}: cintura, suplê, quadril ou arrastão  ·  {b} defende", h.H - 46, 22)
 	elif Ctl.aid(Ctl.Aid.ACTION) > 0.5:
 		h.hint("Inverta a direção para desequilibrar  ·  solte e toque {a} para atacar o lado aberto  ·  {b} defende", h.H - 46, 22)
 	elif judo:
@@ -1477,8 +1596,9 @@ func _hud_solo(h: Hud) -> void:
 	if judo:
 		var sec := osae * 4.0
 		h.bar(Rect2(h.W * 0.5 - 220, h.H - 150, 440, 22), sec / 20.0, Hud.GOLD if top == 0 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "")
-		_chip(h, Vector2(h.W * 0.5, h.H - 180), "OSAEKOMI  %02d s   ·   10 s waza-ari   ·   20 s ippon" % int(sec), 20, Hud.WHITE)
+		_chip(h, Vector2(h.W * 0.5, h.H - 180), "OSAEKOMI  %02d s   ·   5 s yuko   ·   10 s waza-ari   ·   20 s ippon" % int(sec), 20, Hud.WHITE)
 		h.draw_rect(Rect2(h.W * 0.5 - 2, h.H - 156, 4, 34), Hud.WHITE)
+		h.draw_rect(Rect2(h.W * 0.5 - 112, h.H - 152, 4, 26), Hud.WHITE)
 		h.bar(Rect2(h.W * 0.5 - 220, h.H - 100, 440, 12), esc, Hud.TEAL if top == 1 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "")
 		_chip(h, Vector2(h.W * 0.5 - 270, h.H - 94), "FUGA", 17, Hud.WHITE)
 		if top == 0:
@@ -1498,7 +1618,7 @@ func _hud_solo(h: Hud) -> void:
 				var window := (0.10 if reverse else 0.24) * Sport.ease_k()
 				h.ring(s_ring, absf(s_ring - 1.0) < window, "b", "REVERSÃO" if reverse else "FIRME A BASE!", c)
 		if top == 0:
-			h.hint("{a} no fechar do anel: rolamento vale 2 pontos (até dois por queda)", h.H - 46, 24)
+			h.hint("{a} no fechar do anel: rolamento vale 2 pontos (até dois por queda)" if not greco else "{a} no anel: rolamento (2)  ·  {up} + {a} no tempo exato: levantamento (4 ou 5)", h.H - 46, 24)
 		else:
 			h.hint("{b} no anel defende  ·  direção + {b} no tempo exato reverte (1 ponto)", h.H - 46, 24)
 
@@ -1525,6 +1645,8 @@ func _bot(dt: float) -> void:
 			var aim := 0.84 + 0.36 * z
 			if top == 0:
 				Ctl.bot_btn["a"] = s_ring >= aim
+				if greco and fposmod(t * 0.37, 1.0) > 0.7:
+					Ctl.bot_dir = Vector2(0, 1)
 			else:
 				Ctl.bot_btn["b"] = s_ring >= aim
 				if z > 0.8:

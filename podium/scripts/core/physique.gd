@@ -285,12 +285,17 @@ const WEIGHT_CLASSES := {
 ## Divide a diferença entre estatura e volume, preservando fibras e proporções
 ## individuais. A massa da ficha continua sendo calculada a partir do corpo.
 static func weigh_in(spec: Dictionary, event_id: String, seed_id: int) -> void:
-	if not WEIGHT_CLASSES.has(event_id):
+	# O limite vem da prova (p.kg); "mais" marca a categoria sem teto. A tabela atende as que não têm o número.
+	var limit: Dictionary = Roster.event(event_id).get("p", {})
+	if not limit.has("kg") and not WEIGHT_CLASSES.has(event_id):
 		return
 	var female: bool = spec.sexo == "f"
-	var cap := float(WEIGHT_CLASSES[event_id])
+	var cap := float(limit.get("kg", WEIGHT_CLASSES.get(event_id, 0)))
 	var fitness_draw := float(posmod(seed_id,997)) / 997.0
 	var target := cap * (1.0 - 0.052 * fitness_draw * fitness_draw)
+	if limit.get("mais", false):
+		target = cap * (1.05 + 0.20 * fitness_draw)
+		cap *= 1.4
 	var h := float(spec.altura)
 	var index := _mass_index(spec,female)
 	var adjust_h := lerpf(h,sqrt(target/index),0.28)
