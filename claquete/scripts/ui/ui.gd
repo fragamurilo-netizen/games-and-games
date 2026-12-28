@@ -43,6 +43,13 @@ static func _bolinha() -> ImageTexture:
 	return ImageTexture.create_from_image(im)
 
 
+static func _caixinha(icone: String) -> ImageTexture:
+	var s := "<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><rect x='2' y='2' width='18' height='18' rx='4' fill='%s' stroke='#7b89a3' stroke-width='1.6'/>%s</svg>" % (["#0d1016", ""] if icone == "" else ["#f7b500", "<path d='M6.5 11.5 L10 15 L16 7.5' fill='none' stroke='#14161c' stroke-width='2.6'/>"])
+	var im := Image.new()
+	im.load_svg_from_string(s, 1.0)
+	return ImageTexture.create_from_image(im)
+
+
 static func caixa(cor: Color, raio := 4, margem := 0, borda := Color.TRANSPARENT) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = cor
@@ -81,6 +88,9 @@ static func tema() -> Theme:
 		t.set_color(c, "CheckBox", TINTA)
 	for e in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		t.set_stylebox(e, "CheckBox", caixa(Color.TRANSPARENT, 4, 8))
+	for e in [["unchecked", ""], ["checked", "ok"]]:
+		t.set_icon(e[0], "CheckBox", _caixinha(e[1]))
+		t.set_icon(e[0] + "_disabled", "CheckBox", _caixinha(e[1]))
 	for b in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", b, caixa(Color.TRANSPARENT, 4, 4))
 		t.set_stylebox("grabber", b, caixa(Color("414c60"), 4, 4))

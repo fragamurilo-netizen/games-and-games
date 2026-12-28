@@ -678,7 +678,9 @@ func _andar_filme(f: Dictionary) -> void:
 		"pre", "filmagem", "pos":
 			var antes: String = f.fase
 			paga_filme(f, Producao.avancar(self, f))
-			if f.fase == "pronto": noticia("producao", "%s está pronto para lançar." % f.titulo, f.id)
+			if f.fase == "pronto":
+				if f.capa_nota <= 0.0: capa_da_casa(f)
+				noticia("producao", "%s está pronto para lançar." % f.titulo, f.id)
 			else:
 				if f.fase != antes and f.fase == "filmagem": noticia("producao", "Começam as filmagens de %s." % f.titulo, f.id)
 				var ev := Producao.sortear_evento(self, f)
@@ -686,6 +688,13 @@ func _andar_filme(f: Dictionary) -> void:
 		"pronto":
 			if f.data >= 0 and f.data <= semana: _estrear(f)
 		"cartaz": _semana_cartaz(f)
+
+
+## O departamento de arte faz algumas provas de capa e fica com a melhor.
+func capa_da_casa(f: Dictionary) -> void:
+	var c := Cartaz.melhor(self, f, 1 + nivel("arte"), hash(f.id))
+	f.capa = c.capa
+	f.capa_nota = c.nota
 
 
 func _estrear(f: Dictionary) -> void:
@@ -838,7 +847,8 @@ func _novato(papel: String) -> void:
 
 # ---------------------------------------------------------------- fechamento, metas e conquistas
 
-func _fechar_anuario(a: int) -> void:
+## Números do ano até agora (ou do ano inteiro, se já fechou).
+func resumo_ano(a: int) -> Dictionary:
 	var fs := lancados().filter(func(f): return ano0 + int(f.lancado) / 52 == a)
 	var bil := 0.0
 	var ing := 0.0
@@ -850,8 +860,12 @@ func _fechar_anuario(a: int) -> void:
 	var topo := Rivais.maiores(self, a, a, 3)
 	var pr := 0
 	for q in premiacoes: if q.ano == a: for c in q.cats: if c.meu: pr += 1
-	anuario.append({"ano": a, "filmes": fs.size(), "bilheteria": bil, "ingressos": ing, "critica": cr / fs.size() if fs else 0.0, "faturou": estudio.faturou, "gastou": estudio.gastou, "caixa": estudio.caixa, "prestigio": estudio.prestigio, "premios": pr,
-		"topo": topo.map(func(o): return [o.id, o.titulo, o.bil]), "indice": Banco.indice(a)})
+	return {"ano": a, "filmes": fs.size(), "bilheteria": bil, "ingressos": ing, "critica": cr / fs.size() if fs else 0.0, "faturou": estudio.faturou, "gastou": estudio.gastou, "caixa": estudio.caixa, "prestigio": estudio.prestigio, "premios": pr,
+		"topo": topo.map(func(o): return [o.id, o.titulo, o.bil]), "indice": Banco.indice(a)}
+
+
+func _fechar_anuario(a: int) -> void:
+	anuario.append(resumo_ano(a))
 	for t in metas:
 		if not t.get("feita", false) and _meta_cumprida(t, anuario[-1]): _paga_meta(t)
 	estudio.faturou = 0.0

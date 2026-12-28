@@ -59,7 +59,7 @@ static func cartao(m: Mundo, id: String, acao: Callable, op := {}) -> Control:
 	c.custom_minimum_size = Vector2(w, w * 1.32)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var r := Retrato.novo(m, id, w, w * 1.32)
-	r.ini = r.ini if not r.foto else ""
+	r.ini = ""
 	c.add_child(r)
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var veu := TextureRect.new()

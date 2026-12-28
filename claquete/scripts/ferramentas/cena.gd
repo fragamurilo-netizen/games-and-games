@@ -57,6 +57,11 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		var fs := m.meus(alvo.substr(6))
 		if fs: jogo.filme_sel = fs[-1].id
 		else: print("sem filme na fase ", alvo.substr(6))
+	elif alvo.begins_with("solta:"):   # filme pronto, sem data marcada
+		var fs := m.meus("pronto")
+		if fs:
+			fs[-1].data = -1
+			jogo.filme_sel = fs[-1].id
 	elif alvo.begins_with("pessoa:"): jogo.pessoa_sel = alvo.substr(7)
 	elif alvo.begins_with("escala:"):
 		var fs := m.meus("desenvolvimento")

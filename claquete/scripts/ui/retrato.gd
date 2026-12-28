@@ -39,15 +39,15 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 	return r
 
 
+## Busto sem rosto, só o contorno: marca o lugar da foto que ainda não existe.
 static func _silhueta(w: int, h: int, fem: bool) -> Image:
+	var ficha := Fisico.nova(1.0 if fem else 0.0)
+	ficha.cabelo = "medio" if fem else "lado"
 	var s := Svg.new()
-	var c := Color(0.05, 0.06, 0.09, 0.62)
-	if fem: s.pinta(Svg.curva(PackedVector2Array([Vector2(-0.8, -0.2), Vector2(-0.62, -0.92), Vector2(0, -1.14), Vector2(0.62, -0.92), Vector2(0.8, -0.2), Vector2(0.86, 0.75), Vector2(0.5, 1.2), Vector2(-0.5, 1.2), Vector2(-0.86, 0.75)]), true), c)
-	else: s.pinta(Svg.oval(Vector2(0, -0.12), 0.7, 0.92) + Svg.oval(Vector2(-0.7, -0.02), 0.1, 0.17) + Svg.oval(Vector2(0.7, -0.02), 0.1, 0.17), c)
-	var o := 1.65 if fem else 1.95
-	s.pinta(Svg.curva(PackedVector2Array([Vector2(-0.34, 0.6), Vector2(-0.36, 1.12), Vector2(-o * 0.72, 1.42), Vector2(-o, 1.9), Vector2(-o * 1.06, 4), Vector2(o * 1.06, 4), Vector2(o, 1.9), Vector2(o * 0.72, 1.42), Vector2(0.36, 1.12), Vector2(0.34, 0.6)]), true), c)
-	var alt := 3.7
-	return s.imagem(w, h, Rect2(-alt * w / h * 0.5, -1.45, alt * w / h, alt))
+	Corpo.new(s, ficha, {"idade": 35, "roupa": "blazer" if fem else "camisa"}).busto()
+	s.troca(func(_c): return Color("0c1017"))
+	var q := Corpo.quadro("busto")
+	return s.imagem(w, h, Rect2(q.get_center().x - q.size.y * w / h * 0.5, q.position.y, q.size.y * w / h, q.size.y))
 
 
 static var _grad: GradientTexture2D
@@ -80,7 +80,7 @@ func _draw() -> void:
 		k = maxf(k, size.x / t.x * 0.82)
 		draw_texture_rect(tex, Rect2(Vector2((size.x - t.x * k) * 0.5, maxf(size.y - t.y * k, size.y * 0.03)), t * k), false)
 		return
-	draw_texture_rect(tex, a, false)
+	draw_texture_rect(tex, a, false, Color.WHITE if p.get("ficticio", false) else Color(1, 1, 1, 0.62))
 	if ini != "":
 		var n := int(size.y * 0.24)
 		draw_string(Ui.titulo, Vector2(size.x * 0.08, size.y - n * 0.32), ini, HORIZONTAL_ALIGNMENT_LEFT, -1, n, Color(1, 1, 1, 0.85))
