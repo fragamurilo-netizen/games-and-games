@@ -223,11 +223,17 @@ static func edicao(ev: Dictionary, sd: int, torneio: String, ano: int) -> Array:
 	if m["edicoes"].has(chave):
 		return m["edicoes"][chave]
 	var out := []
+	var ja := {}
 	for v: Dictionary in m["vagas"]:
 		var d := _dono(ev, sd, v, ano)
 		var r := RandomNumberGenerator.new()
 		r.seed = hash("dia|%s|%s|%s|%d|%d" % [chave, ev["id"], v["cod"], v["k"], sd])
 		out.append({"cod": v["cod"], "k": v["k"], "nome": d[0], "valor": float(d[1]) + r.randfn(0.0, 0.035), "ativo": d[2]})
+		# dois homônimos do mesmo país: o segundo fica fora da disputa por medalha
+		var quem := "%s|%s" % [v["cod"], d[0]]
+		if ja.has(quem):
+			out[-1]["valor"] -= 1.0
+		ja[quem] = true
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["valor"] > b["valor"])
 	m["edicoes"][chave] = out
 	return out

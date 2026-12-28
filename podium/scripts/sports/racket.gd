@@ -1924,8 +1924,8 @@ func _ai_serve(j := 1) -> Array:
 
 
 func _risk_shift(j := 1) -> float:
-	var reader: Rival = F[j]["reader"]
-	return clampf(0.13 * reader.urgency + 0.10 * (reader.trait_of("risco") - 0.5) - 0.07 * reader.nerves(), -0.15, 0.15)
+	var quem: Rival = F[j]["reader"] if F.size() > j and F[j].has("reader") else reader
+	return clampf(0.13 * quem.urgency + 0.10 * (quem.trait_of("risco") - 0.5) - 0.07 * quem.nerves(), -0.15, 0.15)
 
 
 func _ai_strike(j := 1) -> void:
