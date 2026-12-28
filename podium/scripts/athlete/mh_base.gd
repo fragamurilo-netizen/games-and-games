@@ -66,6 +66,14 @@ static func _load() -> bool:
 		_masks[k] = PackedFloat32Array(mesh["mascaras"][k])
 	_cards = _read_json(DIR + "cartoes.json")
 	_cards.merge(_read_json(DIR + "penteados.json"))
+	# as fitas de fios (HairCards) aposentaram quase todos os cartões: só ficam na memória os que ainda se usam (25 MB a menos)
+	var uso := ["sobrancelha", "sobrancelha_fina", "cilios"]
+	for k: String in AthleteBody.HAIRS:
+		if not AthleteBody.FIOS.has(k):
+			uso.append(AthleteBody.HAIRS[k])
+	for k: String in _cards.keys():
+		if not k in uso:
+			_cards.erase(k)
 	_clothes = _read_json(DIR + "roupas.json")
 	_tindex = _read_json(DIR + "alvos.json")
 	_tbuf = FileAccess.get_file_as_bytes(DIR + "alvos.bin")

@@ -202,7 +202,7 @@ func _setup() -> void:
 	fmt_win = int(ev["p"].get("win", FMT[kind]["win"][dur]))
 	regulation = int(Save.opt("dur")) == 3
 	if regulation:
-		fmt_n = {"tenis":6,"mesa":11,"badminton":21,"squash":11}[kind]
+		fmt_n = {"tenis":6,"mesa":11,"badminton":int(Regulamento.r("badminton", "pontos", 15)),"squash":11}[kind]
 		fmt_win = {"tenis":2,"mesa":4,"badminton":2,"squash":3}[kind]
 	_split()
 	var title := "%s · %s" % [str(ev["esporte"]).to_upper(), str(ev["prova"]).to_upper()]
@@ -403,6 +403,9 @@ func _reset() -> void:
 
 func _match() -> void:
 	reader = Reader.new(foe_p(), lv(), rng.seed)
+	if regulation and kind == "tenis":
+		# até o Rio 2016 a final masculina era em melhor de cinco sets
+		fmt_win = 3 if stage == "f" and str(P()["sexo"]) == "m" and bool(Regulamento.r("tenis", "final5", false)) else 2
 	server = rng.randi() % 2
 	game_first = server
 	pts2 = [0, 0]
@@ -2059,7 +2062,7 @@ func _after_point() -> void:
 	else:
 		game_over = maxi(a,b) >= fmt_n and absi(a-b) >= 2
 		if regulation:
-			game_over = game_over or (kind == "badminton" and maxi(a,b) >= 30)
+			game_over = game_over or (kind == "badminton" and maxi(a,b) >= int(Regulamento.r("badminton", "teto", 21)))
 		else:
 			game_over = game_over or maxi(a,b) >= fmt_n + (1 if kind == "squash" else 2)
 		if kind == "mesa":
