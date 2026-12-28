@@ -4,6 +4,7 @@ extends HBoxContainer
 ## Dá para pedir outra década ou outro gênero, segurar partes da prancheta, guardar as melhores, pedir variações de uma e cruzar duas.
 
 const LARGURA := 176          ## em que as provas são desenhadas
+const CINEMA := "*cinema"   ## só as escolas de composição realista
 const NOMES_NOTA := [[88, "Obra de parede"], [72, "Vende bem"], [55, "Cumpre o papel"], [0, "Precisa de trabalho"]]
 
 var t: Tela
@@ -29,7 +30,7 @@ static func palavra(nota: float) -> String:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 18)
-	if g.is_empty(): g.merge({"levas": [], "leva": -1, "sel": {}, "estilo": "", "ano": 0, "genero": d.genero, "comp": "", "segura": [], "n": 24, "aba": "leva", "ordem": "parede", "par": {}})
+	if g.is_empty(): g.merge({"levas": [], "leva": -1, "sel": {}, "estilo": CINEMA, "ano": 0, "genero": d.genero, "comp": "", "segura": [], "n": 24, "aba": "leva", "ordem": "parede", "par": {}})
 	Fabrica.pronta.connect(_chegou)
 	if g.levas.is_empty(): _nova_leva()
 	_monta()
@@ -63,6 +64,7 @@ func _pedido() -> Dictionary:
 
 func _op() -> Dictionary:
 	var es := {}
+	if g.estilo == CINEMA: es = {"familia": "cinema"}
 	for x in Banco.capas.estilos: if x.nome == g.estilo: es = x
 	return {"estilo": es, "comp": g.comp, "base": base, "segura": g.segura, "olho": t.m.nivel("arte"), "tecnica": g.get("tecnica", "")}
 
@@ -157,9 +159,9 @@ func _comandos() -> Control:
 	c.add_child(_rotulo("Cartaz com cara de", _lista(anos.map(func(a): return [a, "%d, %s" % [t.m.ano(), "hoje" if solta else "ano do filme"] if a == 0 else "Anos %d" % a]), int(g.ano) - int(g.ano) % 10, func(v):
 		g.ano = v + 4 if v else 0
 		if solta: av.ano = g.ano if v else t.m.ano()
-		g.estilo = ""
+		if g.estilo != "": g.estilo = CINEMA
 		_gera())))
-	var ls := [["", "Vários estilos"]]
+	var ls := [[CINEMA, "Realistas de cinema"], ["", "Vários estilos"]]
 	var da_epoca := Cartaz.estilos(g.ano if g.ano else int(d.ano))
 	for x in da_epoca: ls.append([x.nome, x.nome])
 	for x in Banco.capas.estilos: if x not in da_epoca: ls.append([x.nome, x.nome + " (outra época)"])

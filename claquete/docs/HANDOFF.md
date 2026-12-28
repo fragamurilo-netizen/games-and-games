@@ -22,6 +22,7 @@ Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no 
 9. Capas ainda melhores, "10x mais possibilidades", e trailers com muito capricho.
 10. Polêmicas, casais, favores em troca de papéis e temas +18, **só com personagens inventados**, com opção de desligar no
     início da partida. Sexo só sugerido. Pedir sexo em troca de papel aparece como assédio, com denúncia e consequência.
+11. Motor 2D muito melhor, todos os artistas desenhados por ele e capas **realistas**, inspiradas nos grandes cartazes.
 
 ## Limites que continuam valendo
 
@@ -32,7 +33,7 @@ Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no 
 - Nas capas e nas cenas os personagens são genéricos ou silhuetas. Só ator inventado pelo jogo empresta o próprio rosto.
 - Nada inventado que manche gente real: crime, doença, vício, romance, morte, fala, má conduta. Só maiores de 18 anos.
 - Rede social do jogo: só contas fictícias falam. Crítica negativa fala do filme, não da pessoa.
-- Quem não tem dado de aparência fica com a silhueta neutra. Altura e peso estimados aparecem como aproximados.
+- Quem não tem dado de aparência vira um estudo a lápis (`grafite.gd`), sem cor de pele nem traço afirmado. Altura e peso estimados aparecem como aproximados.
 
 ## Estado
 
@@ -42,6 +43,8 @@ Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no 
 | Títulos no Brasil | Parcial. `python3 tools/pipeline/coletar_mundo.py titulos guardar` e depois `montar_mundo.py` completam; a Wikipédia libera poucos pedidos por minuto (mais de uma hora), e retoma do cache |
 | Simulação (`scripts/sim`) | Pronta |
 | Motor 2D de rostos, corpos, figurino, bonecos, prédios, luz e cenários (`scripts/arte`) | Pronto |
+| Rosto esculpido ponto a ponto (`relevo.gd`, `feicoes.gd`, cabelo fio a fio em `cabelo.gd`, dobras em `tecido.gd`) | Pronto. `fino: false` no `op` desliga em figura pequena, que é o que mantém a simulação rápida |
+| Capas realistas: 18 arranjos `real_*` (`capa_real.gd`), 20 paisagens `filme_*` (`paisagem.gd`), 15 escolas com `"real": true` em `data/capas.json` | Pronto; o gerador abre nelas ("Realistas de cinema") |
 | Capas: composições, escolas, símbolos, letras, paletas e técnicas de impressão; ateliê e gerador | Pronto |
 | Trailers: montagem, trilha sintetizada, frases e sala de exibição (`trailer.gd`, `toca_trailer.gd`, `som.gd`) | Pronto |
 | Olheiros e casa de talentos | Pronto; falta tela para `Olheiros.teste_aberto` |
@@ -106,4 +109,6 @@ de capa saem com título pouco legível. Séries, bastidores e festivais só for
   Traço muito fino some: `Svg` multiplica tudo por 100. Desfoque dentro de recorte vaza: use `borrao()` e `suave()`.
 - `var x :=` falha quando o valor vem de Dictionary ou de `Callable.call`. Classe nova só é vista depois de `dev.sh importar`.
 - Script rodado com `-s` não enxerga os autoloads. Dentro da árvore, use `set_anchors_and_offsets_preset`.
+- Paisagem é pintada numa folha de até 420 px em ponto flutuante e ampliada. Não passe disso: o custo é por ponto, em GDScript.
+- `Image.create_from_data` com float pede `.to_byte_array()`. Ampliar com Lanczos deixa anel claro na borda; use cúbica ou bilinear.
 - Isométrico: `((x − y) * 0,8165, (x + y) * 0,4082 − z) * escala`. Lote em 20 px por metro, bonecos em 30.

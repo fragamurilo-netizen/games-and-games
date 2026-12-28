@@ -83,8 +83,11 @@ static func banha(p: Image, nome: String, c: Array, o: Vector2, raio: float, lad
 	var sil := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, d)
 	var fe := maxf(raio * 0.085, 1.0)
 	if fe > 1.6:
-		sil.resize(maxi(4, int(w / fe)), maxi(4, int(h / fe)), Image.INTERPOLATE_BILINEAR if fe < 2.0 else Image.INTERPOLATE_TRILINEAR)
-		sil.resize(w, h, Image.INTERPOLATE_CUBIC)
+		var k := 1.0 / (fe * 0.62)
+		sil.resize(maxi(4, int(w * k)), maxi(4, int(h * k)), Image.INTERPOLATE_LANCZOS)
+		sil.resize(maxi(8, int(w * k * 0.62)), maxi(8, int(h * k * 0.62)), Image.INTERPOLATE_CUBIC)
+		sil.resize(maxi(8, int(w * k * 2.0)), maxi(8, int(h * k * 2.0)), Image.INTERPOLATE_CUBIC)
+		sil.resize(w, h, Image.INTERPOLATE_BILINEAR)
 	var sd := sil.get_data()
 	var s0 := Vector2i((fora * maxf(raio * 0.075, 1.0)).round())
 	var mx := absi(s0.x)

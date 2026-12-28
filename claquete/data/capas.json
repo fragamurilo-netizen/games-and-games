@@ -6717,7 +6717,7 @@
   },
   {
    "nome": "Pintura da era de ouro",
-   "de": 1928,
+   "de": 1920,
    "ate": 1966,
    "gen": [
     "aventura",
@@ -6726,7 +6726,12 @@
     "historico",
     "musical",
     "acao",
-    "fantasia"
+    "fantasia",
+    "comedia",
+    "ficcao",
+    "policial",
+    "suspense",
+    "terror"
    ],
    "real": true,
    "peso": 12,
@@ -6746,7 +6751,9 @@
     "real_abraco": 4,
     "real_ceu": 3,
     "real_trono": 2,
-    "real_horizonte": 1
+    "real_horizonte": 1,
+    "real_penumbra": 1,
+    "real_elenco": 1
    },
    "textura": [
     "dobras",
@@ -6787,7 +6794,7 @@
   },
   {
    "nome": "Noir fotográfico",
-   "de": 1940,
+   "de": 1931,
    "ate": 1962,
    "gen": [
     "policial",
@@ -7070,6 +7077,199 @@
     "BebasNeue",
     "Monoton",
     "Righteous"
+   ]
+  },
+  {
+   "nome": "Cartaz pintado de medo",
+   "de": 1955,
+   "ate": 1993,
+   "gen": [
+    "terror",
+    "suspense",
+    "ficcao"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_castelo",
+    "filme_floresta",
+    "filme_lago",
+    "filme_tempestade",
+    "filme_fumaca",
+    "filme_rua",
+    "filme_espaco",
+    "filme_ruinas"
+   ],
+   "comp": {
+    "real_penumbra": 4,
+    "real_olhos": 3,
+    "real_ceu": 3,
+    "real_dois": 2,
+    "real_montagem": 4,
+    "real_vidro": 2,
+    "real_agua": 2,
+    "real_trono": 2,
+    "real_imensidao": 2
+   },
+   "textura": [
+    "dobras",
+    "grao"
+   ],
+   "moldura": [
+    "branca",
+    "preta",
+    "nenhuma"
+   ],
+   "efeito": [
+    "sombra",
+    "liso",
+    "contorno",
+    "metal"
+   ],
+   "trato": [
+    "pintura",
+    "cinema"
+   ],
+   "pal": [
+    "sangue",
+    "noite",
+    "musgo",
+    "petroleo",
+    "grena",
+    "brasa"
+   ],
+   "fonte": [
+    "AbrilFatface",
+    "LeagueGothic",
+    "Anton",
+    "UnicaOne",
+    "BebasNeue",
+    "SpecialElite"
+   ]
+  },
+  {
+   "nome": "Cinema de rua dos anos 70",
+   "de": 1964,
+   "ate": 1992,
+   "gen": [
+    "policial",
+    "acao",
+    "suspense",
+    "drama"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_cidade",
+    "filme_rua",
+    "filme_ceu",
+    "filme_campo",
+    "filme_tempestade",
+    "filme_fogo"
+   ],
+   "comp": {
+    "real_montagem": 4,
+    "real_horizonte": 4,
+    "real_fotograma": 3,
+    "real_elenco": 3,
+    "real_contorno": 2,
+    "real_dois": 3,
+    "real_fuga": 2
+   },
+   "textura": [
+    "dobras",
+    "grao"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma",
+    "fina"
+   ],
+   "efeito": [
+    "liso",
+    "sombra",
+    "contorno"
+   ],
+   "trato": [
+    "pintura",
+    "natural",
+    "cinema"
+   ],
+   "pal": [
+    "anos70",
+    "sepia",
+    "poeira",
+    "mostarda",
+    "cobre",
+    "brasa",
+    "aco"
+   ],
+   "fonte": [
+    "LeagueGothic",
+    "LibreFranklin:wght=800",
+    "Anton",
+    "BebasNeue",
+    "AbrilFatface"
+   ]
+  },
+  {
+   "nome": "Comédia pintada",
+   "de": 1955,
+   "ate": 1992,
+   "gen": [
+    "comedia",
+    "musical"
+   ],
+   "real": true,
+   "peso": 12,
+   "fundo": [
+    "filme_ceu",
+    "filme_campo",
+    "filme_cidade",
+    "filme_mar",
+    "filme_palco"
+   ],
+   "comp": {
+    "real_elenco": 5,
+    "real_montagem": 4,
+    "real_dois": 3,
+    "real_branco": 3,
+    "real_trono": 2,
+    "real_abraco": 2
+   },
+   "textura": [
+    "dobras",
+    "grao",
+    "nenhuma"
+   ],
+   "moldura": [
+    "branca",
+    "nenhuma"
+   ],
+   "efeito": [
+    "sombra",
+    "contorno",
+    "extrusao",
+    "liso"
+   ],
+   "trato": [
+    "pintura",
+    "natural"
+   ],
+   "pal": [
+    "verao",
+    "tropical",
+    "technicolor",
+    "anos70",
+    "ouro",
+    "tres_tintas"
+   ],
+   "fonte": [
+    "AbrilFatface",
+    "Anton",
+    "Lobster",
+    "Righteous",
+    "LibreFranklin:wght=800"
    ]
   }
  ],

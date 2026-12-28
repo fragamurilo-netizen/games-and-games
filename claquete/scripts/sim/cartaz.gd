@@ -155,8 +155,9 @@ static func sugerir(d: Dictionary, semente: int, comp := "", estilo := {}) -> Di
 	var ano := clampi(d.ano, 1920, 2027)
 	var e := Capa.vazia()
 	var es: Dictionary = estilo
-	if es.is_empty():
+	if es.is_empty() or es.has("familia"):
 		var l := estilos(ano)
+		if es.get("familia", "") == "cinema": l = l.filter(func(x): return x.has("real") and g in x.gen)
 		var pe := {}
 		for i in l.size(): pe[str(i)] = _peso_estilo(l[i], d)
 		es = l[int(_peso(r, pe))] if l.size() else C.estilos[-1]
@@ -517,7 +518,10 @@ static func _mesma(a: Dictionary, b: Dictionary) -> bool:
 static func conceito(e: Dictionary) -> String:
 	var C: Dictionary = Banco.capas
 	var v := [C.composicoes[e.comp][0]]
-	if e.get("escola", "") != "": v = [e.escola, C.composicoes[e.comp][0].to_lower()]
+	if CapaReal.tem(e.comp):
+		var n := String(v[0]).trim_prefix("Cinema: ")
+		v = [n.left(1).to_upper() + n.substr(1)] + ([String(e.escola).to_lower()] if e.get("escola", "") != "" else [])
+	elif e.get("escola", "") != "": v = [e.escola, C.composicoes[e.comp][0].to_lower()]
 	if e.comp in ["motivo", "quadrinhos"] and e.motivo != "": v.append(Motivos.TODOS.get(e.motivo, "").to_lower())
 	elif e.fundo not in ["liso", "claro"] and e.comp != "tiras": v.append(Fundos.nome(e.fundo))
 	v.append(C.paletas[e.pal][0].to_lower() if e.cores.size() != 4 else "cores próprias")
