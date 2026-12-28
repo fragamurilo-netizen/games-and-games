@@ -89,6 +89,27 @@ func duel() -> void:
 		await get_tree().process_frame
 	g.set_process(false)
 	g._open("menu")
+	var before_book: Dictionary = Save.d.duplicate(true)
+	g.sel = TelasInicio.lugar(g, "atlas")
+	tap(KEY_ENTER)
+	check(g.state == "atlas" and g.book.team.size() == 18, "almanaque inclui titulares e reservas")
+	var first: String = g.book.key
+	g.sel = 3
+	tap(KEY_RIGHT)
+	check(g.book.index == 1 and g.book.key != first, "troca de atleta")
+	g.sel = 4
+	tap(KEY_RIGHT)
+	check(g.book.page == 1 and not g.book.skills.is_empty(), "ficha de atributos")
+	tap(KEY_ESCAPE)
+	check(g.state == "menu" and Save.d == before_book, "a consulta não grava dados")
+	g.sel = TelasInicio.lugar(g, "rede")
+	tap(KEY_ENTER)
+	check(g.state == "rede" and g.online.page == "home", "sala de duelos")
+	tap(KEY_ENTER)
+	check(g.online.page == "host" and g.online.net.link == null, "opções antes de abrir a porta")
+	tap(KEY_ESCAPE)
+	tap(KEY_ESCAPE)
+	check(g.state == "menu" and Save.d == before_book, "voltar da sala sem conexão")
 	g.sel = TelasInicio.lugar(g, "local")
 	tap(KEY_ENTER)
 	check(g.state == "lista" and g.format == g.Format.LOCAL,"acesso pelo menu")

@@ -20,6 +20,8 @@ const HAIRS := {
 }
 # penteados em fitas de fios (HairCards); os de HAIRS que não estão aqui são os cartões do MakeHuman
 const FIOS := {
+	"ivy":"social", "topo_plano":"afro", "afro_lateral":"afro", "frances":"franjinha", "quiff":"escovado",
+	"cachos_laterais":"cacheado", "chanel_a":"chanel", "shag":"medio", "camadas":"longo", "coque_leque":"coque",
 	"crop":"franjinha", "pompa":"escovado", "burst":"afro", "franja_cacheada":"cacheado", "lob":"chanel", "bixie":"medio",
 	"moicano":"escovado", "cortina":"franjinha", "mullet":"medio", "repicado":"chanel", "surf":"longo",
 	"crespo_fade":"afro", "halo":"afro", "nago_longo":"nago", "rabos_duplos":"rabo", "trancas_duplas":"tranca", "coques_duplos":"coque",
@@ -31,10 +33,12 @@ const FIOS := {
 # cabelo cortado rente, fio por fio sobre o couro (Strands): comprimento em metros
 const CUTS := {"raspado": 0.0022, "maquina": 0.0075}
 # nos cortes curtos em fios, os lados e a nuca são de máquina: os mesmos fios, por baixo das fitas do topo
-const SIDES := {"crop":0.003, "pompa":0.005, "burst":0.0028, "moicano":0.003, "cortina":0.008, "crespo_fade":0.0035, "curto1": 0.0058, "curto2": 0.0070, "curto3": 0.0085, "curto4": 0.0035, "topete": 0.0045, "degrade": 0.0055}
+const SIDES := {"ivy":0.006, "topo_plano":0.003, "frances":0.0028, "quiff":0.0035,
+	"crop":0.003, "pompa":0.005, "burst":0.0028, "moicano":0.003, "cortina":0.008, "crespo_fade":0.0035, "curto1": 0.0058, "curto2": 0.0070, "curto3": 0.0085, "curto4": 0.0035, "topete": 0.0045, "degrade": 0.0055}
 
 static var _topo: Dictionary = {}
 static var _lods: Dictionary = {}
+static var _lod_locks: Dictionary = {}
 static var _tex: Dictionary = {}
 static var _glyphs := {}
 static var _mutex := Mutex.new()
@@ -529,10 +533,19 @@ static func _arrays(pos: PackedVector3Array, nrm: PackedVector3Array, uv: Packed
 
 
 static func _lod(key: String, a: Array, fmt := -1) -> Dictionary:
+	# A primeira escalação pede a mesma topologia em várias tarefas.
+	# Uma tarefa por peça simplifica os índices. As outras aguardam só essa peça.
+	_mutex.lock()
+	if not _lod_locks.has(key):
+		_lod_locks[key] = Mutex.new()
+	var gate: Mutex = _lod_locks[key]
+	_mutex.unlock()
+	gate.lock()
 	_mutex.lock()
 	var got: Variant = _lods.get(key)
 	_mutex.unlock()
 	if got != null:
+		gate.unlock()
 		return got
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", fmt if fmt >= 0 else (FMT if a[Mesh.ARRAY_CUSTOM0] != null else 0))
@@ -545,6 +558,7 @@ static func _lod(key: String, a: Array, fmt := -1) -> Dictionary:
 	_mutex.lock()
 	_lods[key] = out
 	_mutex.unlock()
+	gate.unlock()
 	return out
 
 
@@ -608,7 +622,7 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 			if has_beard and th < 1.70:
 				# Costeleta contínua entre a barba e a máquina. No alto
 				# quem dá a textura é o pelo curto do couro cabeludo.
-				if bstyle in ["cheia", "longa", "sem_bigode", "costeleta", "caixa", "italiana"]:
+				if bstyle in ["cheia", "longa", "sem_bigode", "costeleta", "caixa", "italiana", "maxilar", "pontuda", "lenhador", "costeleta_larga"]:
 					var outer := smoothstep(0.95, 1.15, th) * (1.0 - smoothstep(1.29, 1.42, th))
 					var tail := smoothstep(-0.033, -0.005, dy) * (1.0 - smoothstep(0.019, 0.043, dy))
 					sc = maxf(sc, outer * tail * 0.93 * (1.0 - smoothstep(0.04, 0.33, mear[r])))
@@ -657,6 +671,37 @@ static func _beard_mask(style: String, x: float, y: float, th: float, jaw_h: flo
 	var jaw := maxf(cheek, maxf(chin, soul * 0.86)) * (0.63 + 0.37 * taper_neck)
 	jaw = maxf(jaw, 0.87 * burns)
 	match style:
+		"lapis":
+			# Faixa fina, desenhada no alto do lábio.
+			var line := 0.013 - 0.009 * arc + 0.002 * whisker
+			var edge := 1.0 - smoothstep(0.002, 0.004, absf(y - line))
+			return edge * (1.0 - smoothstep(width, width + 0.003, x)) * smoothstep(0.001, 0.004, x) * outline
+		"ferradura":
+			var ends := 1.0 - smoothstep(0.003, 0.007, absf(x - width + 0.002 * arc))
+			ends *= smoothstep(-0.036, -0.030, y) * (1.0 - smoothstep(0.002, 0.009, y))
+			return maxf(moustache, ends) * outline
+		"mosca":
+			return soul * smoothstep(-0.032, -0.021, y) * outline
+		"van_dyke":
+			var point := 0.005 + 0.019 * smoothstep(-0.048, -0.022, y)
+			var peak := maxf(soul, chin * (1.0 - smoothstep(point - 0.004, point + 0.002, x)))
+			return maxf(moustache, peak) * outline
+		"maxilar":
+			# Faixa fina sob a mandíbula até a linha da orelha.
+			var edge := 1.0 - smoothstep(0.005, 0.012, absf(y - neck - 0.010 - 0.004 * jaw_h))
+			return maxf(burns, edge) * outline
+		"costeleta_larga":
+			var wedge := smoothstep(0.030, 0.043, x + 0.008 * (1.0 - temple))
+			var height := -0.028 + 0.016 * temple + 0.005 * jaw_h
+			return maxf(burns, cheek * wedge * smoothstep(height - 0.006, height, y)) * outline
+		"pontuda":
+			var taper := smoothstep(0.0, 0.97, th)
+			jaw *= smoothstep(-0.048 + 0.045 * taper, -0.038 + 0.045 * taper, y)
+			jaw = maxf(jaw, burns)
+		"lenhador":
+			var high := top + 0.017 * smoothstep(0.021, 0.039, x)
+			var full := (1.0 - smoothstep(high - 0.006, high + 0.004, y)) * smoothstep(0.015, 0.028, x)
+			jaw = maxf(jaw, full)
 		"chevron":
 			# Cheio no centro, abre em V sobre os cantos do lábio.
 			var tip := smoothstep(0.003, width + 0.003, x)
@@ -1117,7 +1162,8 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	fur.set_shader_parameter("comp_barba", _beard_len(spec))
 	fur.set_shader_parameter("comp_couro", _cut_len(spec))
 	var beard_style := str(spec.get("barba_tipo", ""))
-	var sides := float({"longa":0.35, "caixa":0.84, "italiana":0.29, "ancora":0.53}.get(beard_style, 0.72))
+	var sides := float({"longa":0.35, "caixa":0.84, "italiana":0.29, "ancora":0.53,
+		"pontuda":0.21, "lenhador":0.93, "maxilar":0.66, "costeleta_larga":0.91}.get(beard_style, 0.72))
 	fur.set_shader_parameter("lados", sides)
 	fur.set_shader_parameter("chevron", 1.0 if beard_style == "chevron" else 0.0)
 	fur.set_shader_parameter("altura", float(spec.get("altura", 1.75)))

@@ -330,12 +330,16 @@ static func _marcas(ev: Dictionary, p: Dictionary, v: Dictionary, f: Dictionary,
 		if ev.has("rm"):
 			var rm := float(ev["rm"])
 			melhor = maxf(melhor, rm * 1.0005) if bool(ev.get("menor", false)) or float(g["a"]) > float(g["b"]) else minf(melhor, rm * 0.9995)
+			melhor = Recordes.past_limit(ev,p.pais,melhor)
 		f["marca"] = (Sport.num(melhor * 25.0, 0) + " em 25" if un == "pratos" else q.texto(melhor, "")) + {"m": " m", "kg": " kg", "pontos": " pontos"}.get(un, "")
 		f["marca_ano"] = auge
 		if un == "kg":
 			f["marca"] = "%d kg" % int(round(melhor))
-		var trad := DB.tradicao(ev, p["pais"])
-		f["nacional"] = int(p.get("vaga", 0)) == 0 and (r.randf() < 0.55 if trad < 0.5 else r.randf() < 0.28)
+		# Conserva a sequência antiga, sem atribuir recordes por sorteio.
+		if int(p.get("vaga", 0)) == 0:
+			r.randf()
+		var record := Recordes.nacional(ev,p.pais,true)
+		f["nacional"] = not record.is_empty() and not record.get("estimado",false) and int(record.get("ano",0)) == auge and is_equal_approx(float(record.v),melhor)
 	# posição no ranking do mundo no fim de 2027
 	f["ranking"] = _lugar(ev, _sd(p), v, "R", ANO - 1)
 	var anos := ANO - int(v["desde"])

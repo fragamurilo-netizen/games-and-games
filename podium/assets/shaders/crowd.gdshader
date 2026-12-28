@@ -87,22 +87,34 @@ void vertex() {
 	float ola = smoothstep(0.55, 0.95, sin(dot(orig.xz, vec2(0.11, 0.07)) - tm * 2.3)) * smoothstep(0.5, 0.72, base);
 	if (fanatic) { up = max(up, ola); } else { up = 0.0; clap = 0.0; }
 	float w1 = max(smoothstep(0.62, 0.72, cyc), dejected) * (1.0 - clap);
-	float beat = 0.5 + 0.5 * sin(tm * (13.0 + 4.0 * en) + ph);
-	float section = dot(floor(orig.xz / 7.0), vec2(1.5, 0.65));
-	beat = mix(beat, 0.5 + 0.5 * sin(tm * 14.0 + section + ph * 0.12), surge * 0.9);
-	float fist = 0.5 + 0.5 * sin(tm * (6.0 + 3.0 * en) + ph * 2.0);
-	vec3 a = mix(grab(v, 0, 0), grab(v, 1, 0), w1);
-	vec3 na = mix(grab(v, 0, 1), grab(v, 1, 1), w1);
-	vec3 p = mix(a, mix(grab(v, 2, 0), grab(v, 3, 0), beat), clap);
-	vec3 nn = mix(na, mix(grab(v, 2, 1), grab(v, 3, 1), beat), clap);
 	// um em cada dez assiste de pé
 	if (!foot && fanatic && rnd(INSTANCE_CUSTOM.x * 31.7 + INSTANCE_CUSTOM.w * 7.9) > 0.90) { foot = true; }
-	if (foot) {
-		p = mix(grab(v, 6, 0), grab(v, 7, 0), clap * (0.72 + 0.28 * beat));
-		nn = mix(grab(v, 6, 1), grab(v, 7, 1), clap);
+	// As decisões são iguais para todos os vértices de uma pessoa.
+	// Lê só poses de peso não nulo, inclusive durante a transição.
+	int rest = foot ? 6 : (w1 >= 1.0 ? 1 : 0);
+	vec3 p = grab(v, rest, 0);
+	vec3 nn = grab(v, rest, 1);
+	if (!foot && w1 > 0.0 && w1 < 1.0) {
+		p = mix(p, grab(v, 1, 0), w1);
+		nn = mix(nn, grab(v, 1, 1), w1);
 	}
-	p = mix(p, mix(grab(v, 4, 0), grab(v, 5, 0), fist), up);
-	nn = mix(nn, mix(grab(v, 4, 1), grab(v, 5, 1), fist), up);
+	if (clap > 0.0 && up < 1.0) {
+		float beat = 0.5 + 0.5 * sin(tm * (13.0 + 4.0 * en) + ph);
+		float section = dot(floor(orig.xz / 7.0), vec2(1.5, 0.65));
+		beat = mix(beat, 0.5 + 0.5 * sin(tm * 14.0 + section + ph * 0.12), surge * 0.9);
+		if (foot) {
+			p = mix(p, grab(v, 7, 0), clap * (0.72 + 0.28 * beat));
+			nn = mix(nn, grab(v, 7, 1), clap);
+		} else {
+			p = mix(p, mix(grab(v, 2, 0), grab(v, 3, 0), beat), clap);
+			nn = mix(nn, mix(grab(v, 2, 1), grab(v, 3, 1), beat), clap);
+		}
+	}
+	if (up > 0.0) {
+		float fist = 0.5 + 0.5 * sin(tm * (6.0 + 3.0 * en) + ph * 2.0);
+		p = mix(p, mix(grab(v, 4, 0), grab(v, 5, 0), fist), up);
+		nn = mix(nn, mix(grab(v, 4, 1), grab(v, 5, 1), fist), up);
+	}
 	float h = clamp(p.y, 0.0, 1.6);
 	// A cabeça segue o lance em relação à orientação do assento.
 	// A região em volta dos olhos acompanha o giro inteiro. O pescoço
@@ -162,8 +174,6 @@ void vertex() {
 	else if (part < 5.5) { cc = skin * vec3(0.85, 0.45, 0.42); }
 	else { cc = pal[int(rnd(cu.w * 17.0) * 11.99)] * 0.8; }
 	// camisa: cores do país (em blocos de uns 9 m, com mistura nas bordas) ou roupa comum
-	sa = roupa(cu.x, cu.w);
-	sb = roupa(cu.w + 0.31, cu.y);
 	if (team >= 0) {
 		sa = time_cor[team * 2];
 		sb = time_cor[team * 2 + 1];
@@ -172,6 +182,9 @@ void vertex() {
 		sa = mix(vec3(dot(sa, vec3(0.3, 0.6, 0.1))), sa, lav) * (0.72 + 0.2 * lav);
 		sb = mix(vec3(dot(sb, vec3(0.3, 0.6, 0.1))), sb, lav) * (0.72 + 0.2 * lav);
 		if (part > 5.5) { cc = sb * COLOR.g; }
+	} else {
+		sa = roupa(cu.x, cu.w);
+		sb = roupa(cu.w + 0.31, cu.y);
 	}
 	if (role > 1.5) {
 		sa = role > 2.5 ? vec3(0.03, 0.52, 0.47) : vec3(0.80, 0.86, 0.04);

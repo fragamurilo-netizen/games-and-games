@@ -245,6 +245,14 @@ func _shot(tl: String) -> void:
 				g.editor.pick(int(tl.get_slice(":", 5)))
 			if tl.get_slice(":", 3) == "nome":
 				g.editor.adjust(1)
+	elif st == "atlas":
+		g.book.open(g, arg if arg != "" else "fut_m")
+		g.book.page = clampi(int(tl.get_slice(":",2)),0,3)
+		g.sel = 4
+	elif st == "rede":
+		g.online.open(g)
+		if arg != "":
+			g.online.page = arg
 	elif st in ["lista", "regras"]:
 		for k in DB.sports.size():
 			if str(DB.sports[k]["id"]) == (arg if arg != "" else "100mb_f"):

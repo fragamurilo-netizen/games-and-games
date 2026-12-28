@@ -1,6 +1,14 @@
 # Podium: passagem de trabalho
 
-Atualizado em 28/12/2026. Versão **2.2.0**, com **166 provas de 53 esportes**.
+Atualizado em 28/12/2026. Versão **2.3.0**, com **166 provas de 53 esportes**.
+
+### Podium 2.3
+
+Consulte o [relatório da versão](docs/podium-2.3.md), o [criador](docs/criador-2.3.md), a [base de atletas](docs/banco-de-atletas.md), a [arbitragem](docs/bola-2.3.md), o [movimento](docs/movimento-2.3.md) e a [comparação gráfica](docs/graficos-2.3.md).
+
+- O almanaque usa a semente de `Escalacao.MUNDO`. Cada ficha é uma inscrição. O banco SQLite é um produto opcional do exportador, sem dependência no jogo.
+- `online_room.gd` e `network_duel.gd` coordenam dois processos ENet. Cada participante joga sua tentativa. A simulação não transmite a posição dos atletas entre os computadores.
+- Para repetir a verificação do código de rede, use `network_duel_test` e execute `online_game_test` com os argumentos descritos no relatório. O segundo exige dois processos.
 
 ### Podium 2.2
 

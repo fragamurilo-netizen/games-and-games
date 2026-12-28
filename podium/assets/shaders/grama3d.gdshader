@@ -7,6 +7,7 @@ render_mode cull_disabled;
 #include "grama.gdshaderinc"
 #include "turf_pressure.gdshaderinc"
 uniform float camadas = 6.0;
+uniform bool flat_patch = false;
 uniform float base_dy = 0.0;          // linhas: a malha fica um tico acima do gramado
 uniform vec4 tinta : source_color = vec4(0.0);
 uniform float vento = 1.0;
@@ -20,6 +21,23 @@ void vertex() {
 	lay = (float(INSTANCE_ID) + 1.0) / camadas;
 	VERTEX += NORMAL * (alt * lay + base_dy);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// Em plano horizontal, a área coberta por um pixel é proporcional
+	// a altura² / inclinação³. O raio mais vertical limita a menor
+	// pegada possível na imagem. Rejeitar a camada inteira antes da
+	// rasterização se nem ali uma folha puder chegar até ela.
+	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	if (flat_patch && PROJECTION_MATRIX[3][3] == 0.0 &&
+		abs(MODEL_MATRIX[0].y) + abs(MODEL_MATRIX[2].y) < 0.000001) {
+		vec2 span = abs(1.0 / vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1]));
+		vec2 tilt = abs(vec2(INV_VIEW_MATRIX[0].y, INV_VIEW_MATRIX[1].y));
+		float k = abs(INV_VIEW_MATRIX[2].y) + dot(tilt, span * (1.01 + abs(PROJECTION_MATRIX[2].xy)));
+		float height = abs(CAMERA_POSITION_WORLD.y - wp.y);
+		float area = 4.0 * height * height * span.x * span.y / (VIEWPORT_SIZE.x * VIEWPORT_SIZE.y * k * k * k);
+		float bound = 0.90 * sqrt(2.0 * area);
+		if (lay > max(turf_vis(bound, cel), longe * turf_vis(bound, 4.0 * cel))) {
+			POSITION = vec4(3.0, 3.0, 0.0, 1.0);
+		}
+	}
 }
 // Uma lâmina por célula: devolve a altura relativa do ponto dentro dela (0 raiz, 1 ponta) ou -1 se está fora.
 // Cada lâmina tem largura própria e é achatada (folha, não fio), virada para um lado sorteado; afina para a ponta e
@@ -58,7 +76,8 @@ void fragment() {
 	if (p.x > furo.x && p.x < furo.z && p.y > furo.y && p.y < furo.w) { discard; }
 	float v1 = turf_vis(px, cel);
 	float v2 = turf_vis(px, cel * 4.0) * longe;
-	if (max(v1, v2) <= 0.0) { discard; }
+	v2 *= 1.0 - 0.5 * v1;
+	if (lay > max(v1, v2)) { discard; }
 	float wear = turf_wear(p);
 	float top = 1.0 - 0.8 * wear;
 	vec2 dist_eye = p - CAMERA_POSITION_WORLD.xz;
@@ -67,18 +86,18 @@ void fragment() {
 		if (geometry_radius > 0.0) { top *= mix(0.30, 1.0, smoothstep(0.37, 0.91, length(wp - CAMERA_POSITION_WORLD) / geometry_radius)); }
 	}
 	if (masc_r.z > 0.0) { top *= texture(mascara, (p - masc_r.xy) * masc_r.zw).r; }
-	if (lay > top) { discard; }
+	if (lay > top * max(v1, v2)) { discard; }
 	// vento: rajadas que atravessam o campo e um tremor fino; a ponta anda mais que a raiz
 	float gust = 0.5 + 0.5 * sin(dot(p, vec2(0.13, 0.09)) - TIME * 1.2);
 	vec2 wd = vec2(0.8, 0.6) * (0.2 + 0.8 * gust * gust) + 0.25 * vec2(sin(TIME * 2.3 + p.x * 1.7), cos(TIME * 1.9 + p.y * 1.3));
 	vec2 bend = (wd * vento * 0.55 + dir * (st - 0.5) * 0.5) * alt * lay * lay;
 	float tone;
 	float tt = -1.0;
-	if (v1 > 0.0) { tt = blade((p - bend) / cel, top * v1, tone); }
+	if (lay <= top * v1) { tt = blade((p - bend) / cel, top * v1, tone); }
 	float cell = cel;
-	if (tt < 0.0 && v2 > 0.0) {
+	if (tt < 0.0 && lay <= top * v2) {
 		cell *= 4.0;
-		tt = blade((p - bend) / cell + 31.0, top * v2 * (1.0 - 0.5 * v1), tone);
+		tt = blade((p - bend) / cell + 31.0, top * v2, tone);
 	}
 	if (tt < 0.0) { discard; }
 	// A folha afina perto da ponta. Se ela projeta só uma fração de

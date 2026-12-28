@@ -7,6 +7,8 @@ enum Format { STANDARD, TRAINING, ELITE, SERIES, LOCAL }
 var series := preload("res://scripts/core/rivalry.gd").new()
 const FORMATS := ["Competição", "Treino", "Elite", "Rivalidade", "Duelo local"]
 var local_match := preload("res://scripts/core/local_match.gd").new()
+var online := preload("res://scripts/ui/online_room.gd").new()
+var book := preload("res://scripts/ui/athlete_book.gd").new()
 const LocalBoard := preload("res://scripts/ui/local_board.gd")
 var format := Format.STANDARD
 var lesson := -1                   # só no treino, o guia congela a prova no ponto da dúvida
@@ -142,6 +144,12 @@ func _joy(d: int, on: bool) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if state == "rede" and online.editing >= 0:
+		var field := online.editing
+		if online.key_input(e):
+			if online.editing < 0:
+				sel = field + 1
+			return
 	if state == "atletas" and editor.key_input(e):
 		return
 	Ctl.feed(e)
@@ -271,6 +279,10 @@ func _studio(st: Studio, dt: float) -> void:
 	match state:
 		"atletas":
 			view = editor.preview(st, hud, dt)
+		"atlas":
+			book.preview(st)
+			var focus := -1.83 * hud.W/maxf(1.0,hud.H)/1.778
+			view = [Vector3(focus-0.3,1.3,5.4)+o,Vector3(focus,1.01,0),29.0]
 		"titulo":
 			st.show_trio()
 			view = [Vector3(0, 0.75, 7.6 - 0.5 * smoothstep(0.0, 6.0, t)) + o, Vector3(0, 2.05, 0), 38.0]
@@ -582,7 +594,7 @@ func _rematch() -> void:
 
 func _load_event() -> void:
 	Cast.trim()
-	if ev.has("rm"):
+	if mode != "online" and ev.has("rm"):
 		ev = Recordes.vigentes(ev)
 	Sport.draw_anim = true
 	Sfx.music("")
@@ -598,7 +610,9 @@ func _load_event() -> void:
 	sport = s
 	show_matchup = false
 	show_career = false
-	state = "prova"
+	state = "espera" if mode == "online" else "prova"
+	if mode == "online":
+		online.net.loaded()
 	paused = false
 	lesson = -1
 	t = 0.0
@@ -625,6 +639,10 @@ func _compare_plan(row: Dictionary, rank: int) -> void:
 
 func _on_finished(rows: Array) -> void:
 	interview.close()
+	if mode == "online":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		online.finish(self, rows)
+		return
 	if route != null and not route.acabou:
 		_route_result(rows)
 		return
@@ -891,6 +909,8 @@ func _go(f: Callable) -> void:
 
 
 func _exit_tree() -> void:
+	online.net.close()
+	Save.end_session()
 	interview.close()
 	Mount.finish()
 	Sfx.cala()
@@ -920,6 +940,8 @@ func _process(dt: float) -> void:
 			_next.call()
 	elif fade < 0.0:
 		fade = minf(0.0, fade + dt * 3.0)
+	if online.net.link != null or mode == "online":
+		online.update(self, dt)
 	Ctl.set_layout(sport.comando() if state == "prova" and sport != null and not sport.no_ar() else "")
 	if state == "prova" and sport != null:
 		Ctl.poll(dt, paused)
@@ -1058,6 +1080,7 @@ func _pause_menu() -> void:
 				paused = true
 				in_pause = true
 				_open("opcoes")
+			"sair_rede": online._leave(self)
 			"sai": _go(func() -> void:
 				hud.clear_msgs()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1189,6 +1212,8 @@ func _menus(dt: float) -> void:
 						_open("atletas")
 					"recordes": _open("recordes")
 					"opcoes": _open("opcoes")
+					"rede": online.open(self)
+					"atlas": book.open(self)
 					"local":
 						format = Format.LOCAL
 						local_match.reset()
@@ -1196,6 +1221,11 @@ func _menus(dt: float) -> void:
 					"sair":
 						Sfx.cala()
 						get_tree().quit()
+		"rede", "espera":
+			if fade <= 0.0:
+				online.tick_menu(self,dt)
+		"atlas":
+			book.tick_menu(self,dt)
 		"vida_nova", "vida", "vida_treino", "vida_evento", "vida_tempo":
 			_vida(dt)
 		"vez":
@@ -1761,6 +1791,8 @@ func _hud(h: Hud) -> void:
 	match state:
 		"titulo": TelasInicio.title(self, h)
 		"menu": TelasInicio.menu(self, h)
+		"rede", "espera": online.draw(self,h)
+		"atlas": book.draw(self,h)
 		"atletas": editor.draw(h)
 		"pais", "pais_livre", "pais_partida", "pais_vida": TelasPais.desenha(self, h)
 		"partida": partida.desenha(self, h)
@@ -1809,6 +1841,8 @@ func _hud(h: Hud) -> void:
 				TelasVida.saldo(h, vida_saldo if mode == "carreira" else {})
 		"cerimonia": TelasJogos.podium(self, h)
 	h.al = 1.0
+	if mode == "online" and state == "prova" and not paused:
+		online.draw_live(h)
 	if notice_t > 0.0:
 		var nw := h.text_w(notice, 24, "texto_forte") + 100
 		var k := Hud.ease_out(clampf(minf(notice_t, 3.5 - notice_t) * 4.0, 0, 1))

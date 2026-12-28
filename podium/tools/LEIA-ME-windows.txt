@@ -1,4 +1,4 @@
-PODIUM - versão 2.2.0 para Windows
+PODIUM - versão 2.3.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
@@ -9,7 +9,16 @@ PODIUM - versão 2.2.0 para Windows
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
 
-O que experimentar na 2.2
+O que experimentar na 2.3
+- Almanaque reúne os perfis fictícios das 206 delegações nas 166 provas.
+  Escolha a prova, o país e o atleta. Tab percorre as páginas da ficha.
+  Jogar com a delegação abre a preparação da prova livre com esse país.
+- Em Meus atletas, escolha pé e mão dominantes separadamente. Experimente a aba
+  Movimento para editar a corrida e Contornos para ajustar a musculatura.
+- Observe o primeiro toque, o uso do pé oposto, o drible e a aproximação dos adversários.
+  No futebol, acompanhe o cartão na mão do árbitro e a posição da defesa nas cobranças.
+- A transmissão acompanha as chegadas na pista e na piscina. No estádio, confira
+  o corte da grama, as faixas na arquibancada e os respingos em dias de chuva.
 - No futebol, varie a construção pelos lados e observe o ajuste das coberturas. Um chute
   desviado pode exigir nova leitura do goleiro. A torcida reage por setor.
 - No esqui, escolha slalom gigante, super-G ou descida livre, no feminino e no masculino.
@@ -18,13 +27,22 @@ O que experimentar na 2.2
 
 Outros modos e esportes
 - Vida de atleta, no menu: uma carreira de 2025 a 2036, com treino, Mundiais e Jogos.
-- Meus atletas: dez vagas. A aba Corpo tem dez modelos com foto, e o uniforme se edita em cinco abas
+- Meus atletas: dez vagas. A aba Corpo tem dezoito modelos com foto, e o uniforme se edita em cinco abas
   (molde, gola, estampa, cores e acabamento), para um atleta ou para a delegação inteira.
 - Basquete com a camisa de cada seleção, e as placas do estádio que mostram a prova ao vivo.
 - Tênis em quadra dura, saibro e grama. Em Opções > Jogo, Piso do tênis fixa um deles.
 - Se a imagem ficar lenta, baixe a qualidade em Opções > Imagem. F3 mostra o tempo de cada quadro.
 
 Para jogar em dupla
+- Duelo online é um desafio simultâneo entre dois computadores com esta versão.
+  Quem cria a sala escolhe a prova e informa ao amigo em particular o IPv4 acessível
+  e o convite de seis dígitos. O amigo escolhe Entrar com convite. Ambos confirmam.
+  Ao terminar o carregamento, a apresentação de cinco segundos inicia a rodada.
+  Cada pessoa disputa sua própria tentativa e vê o progresso da outra. Nos coletivos,
+  o adversário em campo é a IA. Cada computador mantém suas ajudas de controle.
+  A conexão é direta por UDP 28728. O endereço local funciona na mesma rede.
+  Pela internet é preciso que o anfitrião seja alcançável. Redes com CGNAT podem
+  impedir essa conexão. Não há servidor intermediário. Use apenas com amigos.
 - Duelo local coloca duas pessoas na mesma prova, por turnos. Usem o mesmo teclado ou controle.
   Joguem com o mesmo atleta e o mesmo sorteio. Depois de cada tentativa, Tab abre as estatísticas.
   A vitória rende um ponto. Os empates são contados à parte. R no placar final inicia outra rodada.
@@ -178,6 +196,15 @@ Na lista de Prova livre, clique no modo ou use Tab, View (Xbox), Create (PlaySta
   Ao sair da série, só as vitórias em séries completas ficam salvas.
 
 Para jogar em dupla
+- Duelo online é um desafio simultâneo entre dois computadores com esta versão.
+  Quem cria a sala escolhe a prova e informa ao amigo em particular o IPv4 acessível
+  e o convite de seis dígitos. O amigo escolhe Entrar com convite. Ambos confirmam.
+  Ao terminar o carregamento, a apresentação de cinco segundos inicia a rodada.
+  Cada pessoa disputa sua própria tentativa e vê o progresso da outra. Nos coletivos,
+  o adversário em campo é a IA. Cada computador mantém suas ajudas de controle.
+  A conexão é direta por UDP 28728. O endereço local funciona na mesma rede.
+  Pela internet é preciso que o anfitrião seja alcançável. Redes com CGNAT podem
+  impedir essa conexão. Não há servidor intermediário. Use apenas com amigos.
 - Duelo local coloca duas pessoas na mesma prova, por turnos. Usem o mesmo teclado ou controle.
   Joguem com o mesmo atleta e o mesmo sorteio. Depois de cada tentativa, Tab abre as estatísticas.
   A vitória rende um ponto. Os empates são contados à parte. R no placar final inicia outra rodada.

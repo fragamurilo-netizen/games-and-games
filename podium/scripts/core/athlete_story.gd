@@ -252,6 +252,13 @@ static func story(p: Dictionary, ev: Dictionary, base: Array) -> Dictionary:
 	var skill: Array = SKILLS.get(key, ["Estuda os vídeos da equipe para decidir quando acelerar.",
 		"Repete a parte mais difícil no fim do treino.", "Conserva energia para a parte decisiva.", "Tenho um detalhe novo pra testar."])
 	var pick := _index(seed_id, key, 3)
+	if p.get("funcao","") == "goleiro":
+		skill = [
+			"Fecha o primeiro poste e se adianta para reduzir o ângulo da finalização.",
+			"Acompanha a troca de passes em passos curtos e firma o apoio antes da defesa.",
+			"Orienta a cobertura e procura o lado livre para iniciar o contra-ataque.",
+			"Vou avisar quem estiver livre nas costas da defesa."
+		]
 	var arrival := str(past[2])
 	if pick == 0 and _index(seed_id, "lembrete", 2) == 0:
 		arrival = str(skill[3])

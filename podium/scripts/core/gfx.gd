@@ -290,6 +290,8 @@ static func broadcast_grade() -> ColorRect:
 static func update_grade(grade: ShaderMaterial) -> void:
 	grade.shader = preload("res://assets/shaders/broadcast_cinema.gdshader") if profile == 2 else preload("res://assets/shaders/broadcast.gdshader")
 	grade.set_shader_parameter("look", profile)
+	grade.set_shader_parameter("detail", [0.28, 0.42, 0.19, 0.0][profile])
+	grade.set_shader_parameter("grao", 0.0 if Hud.calm else 1.0)
 
 
 func _init() -> void:

@@ -80,9 +80,13 @@ const ROLES := {
 
 
 ## Companheiros de equipe de p (mesmo país). sexos e funcoes (chaves de Atributos.FUNCOES): listas opcionais.
-static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoes: Array = []) -> Array:
+static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoes: Array = [], starters: Array = []) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(p["semente"])
+	var used := {}
+	used[Person.full(p)] = true
+	for starter: Dictionary in starters:
+		used[Person.full(starter)] = true
 	var ev := {"id": str(p.get("prova_id", ""))}
 	var mod := str(p.get("mod", Atributos.modalidade(ev)))
 	ev["mod"] = mod
@@ -95,6 +99,17 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoe
 			str(p.get("modalidade", "")), str(p.get("prova_id", "")),
 			Person.Physique.posto(mod, str(funcoes[i]) if i < funcoes.size() else "", str(sexos[i] if i < sexos.size() else p["sexo"]) == "f"))
 		q["eu"] = p["eu"]
+		# Evita homônimos no mesmo elenco. Preserva os sorteios de corpo e atributos.
+		if used.has(Person.full(q)):
+			var names := RandomNumberGenerator.new()
+			names.seed = hash("homonimo|%s|%d" % [p.semente,i])
+			for attempt in 64:
+				var pair := Person.pick_name(Person.country(p.pais),q.sexo,names)
+				q.nome = pair[0]
+				q.sobrenome = pair[1]
+				if not used.has(Person.full(q)):
+					break
+		used[Person.full(q)] = true
 		q["mundo"] = int(p.get("mundo", 1))
 		q["forca"] = p.get("forca_base", p["forca"])
 		if i < funcoes.size():

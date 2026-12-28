@@ -96,6 +96,14 @@ func _anda_lados() -> void:
 
 
 func _anda_centro(dt: float) -> void:
+	# Primeiro para, olha para o infrator e ergue o cartão. Só depois
+	# vai à posição de acompanhar a cobrança, sem correr de braço erguido.
+	if s.st == "parada" and not s.booking.is_empty() and s.t - float(s.booking.at) < s.Booking.DURATION:
+		var player: Mover = s.booking.player
+		centro.go(centro.p, 0.0)
+		centro.face = player.p
+		centro.watch = player.p + Vector3.UP * 1.55
+		return
 	var b := s.bp
 	var alvo := centro.p
 	var lado := int(s.own.data["s"]) if s.own != null else (int(s.last.data["s"]) if s.last != null else 0)

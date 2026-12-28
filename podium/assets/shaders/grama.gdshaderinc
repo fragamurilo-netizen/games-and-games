@@ -74,11 +74,16 @@ vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
 		// manchas largas de tom (adubo, sombra de nuvem passada, rega desigual) para não virar verde liso ao longe
 		c *= 0.92 + 0.16 * fb(p * 0.045 + 13.0);
 		c = mix(c, c * vec3(1.06, 1.0, 0.86), 0.5 * smoothstep(0.5, 0.8, fb(p * 0.08 + 2.0)));
-		float bl = n(p * vec2(140.0, 60.0)) * 0.6 + n(p * vec2(60.0, 150.0)) * 0.4;
-		c *= 1.0 + (bl - 0.5) * 0.95 * near + (n(p * 14.0) - 0.5) * 0.36 * mid;
+		if (near > 0.0) {
+			float bl = n(p * vec2(140.0, 60.0)) * 0.6 + n(p * vec2(60.0, 150.0)) * 0.4;
+			c *= 1.0 + (bl - 0.5) * 0.95 * near;
+		}
 		// touceiras de palmo e meio e fios claros soltos: o que ainda se distingue da câmera alta
 		c *= 1.0 + (n(p * 4.6 + 21.0) - 0.5) * 0.17;
-		c = mix(c, c * vec3(1.18, 1.08, 0.7), 0.35 * smoothstep(0.55, 0.8, fb(p * 0.9 + 4.0)) * mid);
+		if (mid > 0.0) {
+			c *= 1.0 + (n(p * 14.0) - 0.5) * 0.36 * mid;
+			c = mix(c, c * vec3(1.18, 1.08, 0.7), 0.35 * smoothstep(0.55, 0.8, fb(p * 0.9 + 4.0)) * mid);
+		}
 	}
 	if (wear > 0.0) {
 		// grama rala e amarelada; só no miolo aparece a terra, em manchas

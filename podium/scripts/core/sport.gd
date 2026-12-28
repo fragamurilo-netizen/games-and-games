@@ -369,7 +369,10 @@ func step(dt: float) -> void:
 			_intro_cam(0.35 if Hud.calm else clampf(pt / intro_len, 0, 1))
 			if leaving:
 				cam.cut(cam.pos, cam.at, cam.zoom)
-		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
+		if Save.session_rules.has("duelo_rede"):
+			if pt >= 5.0:
+				start_play()
+		elif (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
 			start_play()
 	# A transmissão e o elenco seguem, o cronômetro e o robô esperam a entrada.
 	elif phase == "play" and _entering < 0 and interval_active():
@@ -418,6 +421,8 @@ func step(dt: float) -> void:
 	_shk = cam.shake
 	if ev.get("script") in ["team", "basket"]:
 		cam.broadcast(self, dt)
+	elif ev.get("script") in ["race_track", "swim"]:
+		cam.finish_line(self, dt, ev["script"] == "swim")
 	if TvCam.mode != TvCam.FIRST or not visible_anim():
 		cam.step(dt)
 	if not visible_anim():

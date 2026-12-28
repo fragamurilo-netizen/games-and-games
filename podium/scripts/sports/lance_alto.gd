@@ -5,6 +5,7 @@ class_name LanceAlto
 
 const TEMPO := {"voleio": 0.27, "tesoura": 0.33, "bicicleta": 0.40}
 const TETO := {"campo": 19.0, "areia": 15.0, "futsal": 10.0}
+const BallStyle := preload("res://scripts/sports/ball_style.gd")
 
 
 ## Tenta começar o lance com m. Devolve true quando ele assumiu a bola.
@@ -86,7 +87,7 @@ static func _comeca(s: TeamSport, m: Mover, tipo: String, c: Vector3, rumo: Vect
 		voo.append(q[0])
 	var dir := Vector3(-rumo.z, 0, rumo.x)               # direita de quem olha para o gol
 	var lado := Vector3(c.x - m.p.x, 0, c.z - m.p.z).dot(dir)
-	var esq: bool = lado < 0.0 if absf(lado) > 0.18 else m.a.info.get("mao", "D") == "E"
+	var esq: bool = lado < 0.0 if absf(lado) > 0.18 else BallStyle.left(m)
 	var sg := 1.0 if esq else -1.0
 	var k := m.a.hip_h / 0.95
 	var local: Vector3

@@ -75,7 +75,10 @@ static func items(g: Node) -> Array:
 		["Meus atletas", "Crie, edite e escolha quem vai representar seu país nas provas", "Atletismo", "atletas"],
 		["Medalhas e recordes", "Suas medalhas, suas marcas e as campanhas que você já terminou", "recordes", "recordes"],
 		["Opções", "Dificuldade, imagem, som, controles e acessibilidade", "opcoes", "opcoes"],
-		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre", "local"], ["Sair", "Fecha o jogo. O progresso já está salvo", "sair", "sair"]]
+		["Duelo local", "Duas pessoas se alternam no mesmo controle", "livre", "local"],
+		["Duelo online", "Jogue uma prova simultânea com um amigo em outro PC", "livre", "rede"],
+		["Almanaque", "Consulte perfis, marcas e históricos de todas as delegações", "Atletismo", "atlas"],
+		["Sair", "Fecha o jogo. O progresso já está salvo", "sair", "sair"]]
 
 
 static func _vida_txt() -> String:

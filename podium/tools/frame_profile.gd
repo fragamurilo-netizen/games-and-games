@@ -127,4 +127,13 @@ func _ready() -> void:
 		report.merge(pacing(frame, report.quadro_ms.media, target if target > 0 else hz))
 	print("MEDIDA ", JSON.stringify(report))
 	Ctl.bot_on = false
+	# A última apresentação ainda usa texturas da arena. Solte a cena
+	# fora da janela cronometrada, antes de encerrar o dispositivo.
+	if draw:
+		RenderingServer.viewport_set_measure_render_time(vp, false)
+	hud.queue_free()
+	sport.queue_free()
+	Sfx.cala()
+	for i in 12:
+		await get_tree().process_frame
 	get_tree().quit()

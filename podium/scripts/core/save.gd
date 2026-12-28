@@ -79,8 +79,30 @@ static func write() -> void:
 		f.store_string(JSON.stringify(d))
 
 
+## Regras transitórias de uma sala. Não entram na gravação de progresso.
+static var session_rules := {}
+
+
 static func opt(k: String) -> Variant:
+	if session_rules.has(k):
+		return session_rules[k]
 	return d["opcoes"][k]
+
+
+static func set_session(rules: Dictionary) -> void:
+	session_rules = rules
+	_surface()
+	Regulamento.pela_opcao(int(opt("edicao")))
+
+
+static func end_session() -> void:
+	if not session_rules.is_empty():
+		set_session({})
+
+
+static func _surface() -> void:
+	FieldWeather.mode = int(opt("clima"))
+	Grass.mowing = int(opt("gramado"))
 
 
 static func apply() -> void:
@@ -108,8 +130,7 @@ static func apply() -> void:
 	Gfx.air = clampi(int(opt("ar")), 0, Gfx.AIRS.size() - 1)
 	Gfx.profile = clampi(int(opt("perfil_cor")),0,Gfx.GRADES.size()-1)
 	Borrao.nivel = clampi(int(opt("borrao")), 0, Borrao.NAMES.size() - 1)
-	FieldWeather.mode = int(opt("clima"))
-	Grass.mowing = int(opt("gramado"))
+	_surface()
 	TvCam.steady = bool(opt("estavel"))
 	TvCam.eye_angle = [62.0, 76.0, 89.0][clampi(int(opt("fov_pov")),0,2)]
 	TvCam.track_ball = bool(opt("bola_visivel"))

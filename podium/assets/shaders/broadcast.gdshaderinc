@@ -3,6 +3,7 @@
 uniform int look = 0;                                   // 0 Natural, 1 Transmissão, 2 Cinema, 3 Sem filtro
 uniform float detail : hint_range(0., 1.) = 0.26;
 uniform float grao : hint_range(0., 2.) = 1.0;           // 0 tira o grão (opção de movimento reduzido)
+global uniform float temporal_paint;
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -61,11 +62,20 @@ void fragment() {
 			// Limitar a correção onde não existe uma direção dominante.
 			pair = clamp(pair, min(c, viz), max(c, viz));
 			vec3 filtered = mix(mix(c, viz, 0.13), mix(c, pair, 0.68), direction);
-			c = mix(c, filtered, edge);
+			// O acumulador temporal já combina amostras vizinhas. Evitar
+			// uma segunda suavização forte em nomes, números e redes.
+			c = mix(c, filtered, edge * (1.0 - 0.63 * temporal_paint));
 		}
-		float weight = (1.0 - edge) * smoothstep(0.03, 0.18, mid);
-		float signal = clamp(mid - luma(viz), -min(0.04, mid - lo), min(0.04, hi - mid));
-		c += signal * weight * detail;
+		// Contraste de detalhe na direção da textura. A derivada menor
+		// cruza menos contornos. Um ponto saturado, um degrau ou uma
+		// área sem sinal não devem ganhar outro halo.
+		float weight = (1.0 - edge) * smoothstep(0.03, 0.18, mid) * smoothstep(0.003, 0.021, contrast);
+		float horizontal = abs(east - west);
+		float vertical = abs(north - south);
+		float axis = (vertical + 0.012) / (horizontal + vertical + 0.024);
+		float base = mix(north + south, west + east, axis) * 0.5;
+		float signal = clamp(mid - base, -min(0.035, mid - lo), min(0.035, hi - mid));
+		c += signal * weight * detail * (1.0 + 0.28 * temporal_paint);
 		// Só a lente de cinema difunde as altas luzes; a tela de jogo já
 		// recebe o antisserrilhado antes deste passe, sem atingir o HUD.
 		if (look == 2) {

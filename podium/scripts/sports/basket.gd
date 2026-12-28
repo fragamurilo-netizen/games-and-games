@@ -332,6 +332,7 @@ func gain(m: Mover) -> void:
 	m.data["mao"] = 0.0 if left else 1.0
 	m.data["lado"] = -1.0 if left else 1.0
 	m.data["qu"] = 0.0
+	m.data.erase("mao_t")
 	m.data.erase("court_flight")
 	m.data.erase("quica")
 	m.data.erase("gather")
@@ -426,7 +427,7 @@ func _bounce(m: Mover, f: Vector3, r: Vector3, sp: float, dt: float) -> Vector3:
 	if m.data.has("cut") and (m.data.cut.get("especial",false) or m.data.cut.get("ritmo",false)):
 		return super._bounce(m,f,r,sp,dt)
 	var speed := smoothstep(0.55,6.8,sp)
-	var period := lerpf(0.60,0.46,speed)
+	var period := lerpf(0.60,0.46,speed) * BallStyle.cadence(m)
 	var prev := float(m.data.get("qu",0.0))
 	var u := fposmod(prev + dt / period, 1.0)
 	var side := float(m.data.get("lado",1.0))
@@ -508,6 +509,8 @@ func _place_ball(dt: float) -> void:
 	if motion.is_empty() and not m.data.get("quica", false) and st == "jogo" and (m.v.length() > 1.1 or own_t > 0.85 or m.data.has("cut")):
 		m.data["quica"] = true
 	var dribbling: bool = motion.is_empty() and st == "jogo" and not m.busy() and fixo <= 0.0 and (m.data.get("quica", false) or m.data.has("cut"))
+	if dribbling:
+		m.a.bola_mao = _mao_do_drible(m)
 	if not dribbling:
 		m.data.erase("court_flight")
 	if draw_anim:
@@ -554,8 +557,8 @@ func _corpos(dt: float) -> void:
 		if o == own:
 			if bool(o.data.get("quica", false)) or o.data.has("cut"):
 				quer = Steps.de("quique")
-				o.a.bola_mao = _mao_do_drible(o)
-				o.a.baixo = clampf(_pressure(o) * 1.3, 0.0, 1.0)
+				var agility := clampf(action_skill(o, "drible"), 0.0, 1.0)
+				o.a.baixo = clampf(_pressure(o) * (0.86 + 0.54 * agility) + 0.14 * agility, 0.0, 1.0)
 		else:
 			o.posa = ""
 			# Entre lances livres e nas reposições o cobrador já libera
@@ -610,13 +613,16 @@ func _mao_do_drible(m: Mover) -> float:
 	var quer := 1.0 if float(m.data.get("mao", 1.0)) > 0.5 else -1.0
 	if m.data.has("cut") or t < float(m.data.get("mao_t", 0.0)):
 		return quer
-	m.data["mao_t"] = t + 0.45
+	var skill_hand := clampf(action_skill(m, "drible"), 0.0, 1.0)
+	m.data["mao_t"] = t + lerpf(0.58, 0.30, skill_hand) * BallStyle.cadence(m)
 	var o := _nearest(1 - int(m.data["s"]), m.p)
 	if o != null and o.dist(m.p) < 2.4:
-		var l := Basis(Vector3.UP, -m.yaw) * (o.p - m.p)
+		var l := Basis(Vector3.UP, -m.yaw) * (o.p - m.p + (o.v - m.v) * (0.12 * skill_hand))
 		if absf(l.x) > 0.35:
 			quer = 1.0 if l.x > 0.0 else -1.0
-			m.data["mao"] = 1.0 if quer > 0.0 else 0.0
+	elif o == null or o.dist(m.p) > 3.2:
+		quer = -1.0 if _canhoto(m) else 1.0
+	m.data["mao"] = 1.0 if quer > 0.0 else 0.0
 	return quer
 
 
@@ -2005,11 +2011,17 @@ func _cams() -> void:
 		var b := -signf(g.z)
 		cam.to(Vector3(2.6, 2.5, g.z + b * 8.4), g + Vector3(0, 2.2, 0), 42, 3.0)
 		return
+	if st == "cesta":
+		# Olhar o aro da frente, sempre do lado da câmera principal.
+		# A tele da TV multiplica o recuo por 1,5. Mesmo após esse
+		# ajuste a lente fica sobre a quadra, acima das cabeças.
+		var hoop := goal_of(int(shot["s"]))
+		var inward := Vector3(0.0, 0.0, -signf(hoop.z))
+		var target := hoop + Vector3.UP * 1.92 + inward * 0.42
+		var lens := target + Vector3(HW * 0.57, 1.70, 0.0) + inward * 3.36
+		cam.to(lens, target, 46.0, 5.0)
+		return
 	if not half:
-		if st == "cesta":
-			var g := goal_of(int(shot["s"]))
-			cam.to(Vector3(g.x + 4.4, 2.6, g.z + 6.4), g + Vector3(0, 2.3, 0), 40, 3.0)
-			return
 		super._cams()
 		return
 	var f := own.p if own != null else bp

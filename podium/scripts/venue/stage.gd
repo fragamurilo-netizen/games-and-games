@@ -616,6 +616,8 @@ static func _flush_chairs(parent: Node3D) -> void:
 		mi.multimesh = mm
 		mi.material_override = Build.material()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# A ferragem sob o assento sai antes do encosto e da pessoa.
+		mi.lod_bias = float(Gfx.pick([0.45, 0.56, 0.67, 0.84, 1.0]))
 		parent.add_child(mi)
 
 
@@ -725,21 +727,37 @@ static func _flush_drapes(parent: Node3D, codes: Array) -> void:
 		return
 	if codes.is_empty():
 		codes = DB.countries.slice(0, 6).map(func(c: Dictionary) -> String: return c["cod"])
+	# O desenho não precisa de um nó e um material para cada pano. O
+	# tecido é único e cada delegação partilha uma textura substituível.
+	var groups := {}
 	for i in list.size():
-		var mi := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(list[i][1], float(list[i][1]) * 0.6)
-		mi.mesh = q
-		var m := StandardMaterial3D.new()
-		var index := (i * 5 + int(absf((list[i][0] as Transform3D).origin.x))) % mini(codes.size(), 4)
-		m.albedo_texture = flag_tex(codes[index])
+		var t: Transform3D = list[i][0]
+		var index := (i * 5 + int(absf(t.origin.x))) % mini(codes.size(), 4)
+		if not groups.has(index):
+			groups[index] = []
+		groups[index].append(t.scaled_local(Vector3.ONE * float(list[i][1])))
+	var cloth := QuadMesh.new()
+	cloth.size = Vector2(1.0, 0.6)
+	cloth.subdivide_width = [3, 7, 15][quality]
+	cloth.subdivide_depth = [1, 2, 3][quality]
+	for index: int in groups:
+		var batch: Array = groups[index]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = cloth
+		mm.instance_count = batch.size()
+		for i in batch.size():
+			mm.set_instance_transform(i, batch[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.extra_cull_margin = 0.35
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/guard_rail.gdshader")
+		m.set_shader_parameter("tex", flag_tex(codes[index]))
+		m.set_shader_parameter("wind", 0.0 if Hud.calm else 1.0)
 		if index == 1:
 			_visitor_flag(parent, m)
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = 0.95
-		m.albedo_color = Color(0.8, 0.8, 0.8)
 		mi.material_override = m
-		mi.transform = list[i][0]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
 
@@ -802,7 +820,9 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		mi.multimesh = mm
 		mi.material_override = ppl[key.z][1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if foot else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.lod_bias = [0.5, 0.8, 1.2][quality]
+		# Os setores do fundo simplificam a silhueta antes dos atletas.
+		# A equipe em pé junto à pista ainda aparece nos planos fechados.
+		mi.lod_bias = float(Gfx.pick([0.50, 0.80, 1.20])) if foot else float(Gfx.pick([0.46, 0.67, 0.89, 1.06, 1.20]))
 		parent.add_child(mi)
 	# celulares acesos e flashes (só aparecem em ginásio escuro) e bandeiras de mão dos países da prova
 	if not lights.is_empty():
@@ -822,7 +842,9 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		m.shader = load("res://assets/shaders/torcida_luz.gdshader")
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = AABB(Vector3(-400, -20, -400), Vector3(800, 120, 800))
+		# Os celulares medem no máximo 34 cm. O quad de 1 m já cobre
+		# o giro de frente para a lente com essa folga na profundidade.
+		mi.extra_cull_margin = 0.20
 		parent.add_child(mi)
 	if not hands.is_empty() and not codes.is_empty():
 		var nc := mini(codes.size(), 3)

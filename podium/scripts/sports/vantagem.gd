@@ -8,7 +8,7 @@ const SOBRA := 7.0                 # metros até o companheiro que fica com a bo
 
 
 ## Falta de m em o. Devolve true quando o jogo segue.
-static func segue(s: TeamSport, m: Mover, o: Mover, hard: bool) -> bool:
+static func segue(s: TeamSport, m: Mover, o: Mover, hard: bool, severity := 0.4) -> bool:
 	if s.kind != "futebol" or s.pitch != "campo" or not s.vantagem.is_empty() or s.st != "jogo" or s.fixo > 0.0 or not Save.opt("vantagem"):
 		return false
 	var lado := int(o.data["s"])
@@ -17,7 +17,7 @@ static func segue(s: TeamSport, m: Mover, o: Mover, hard: bool) -> bool:
 	var amigo: Mover = null
 	var da := SOBRA
 	for x: Mover in s.M[lado]:
-		var d := x.dist(s.bp + x.v * 0.25)
+		var d := x.dist(s.bp - x.v * 0.25)
 		if x != o and not x.data["gk"] and not x.data.has("fora") and d < da:
 			da = d
 			amigo = x
@@ -39,7 +39,7 @@ static func segue(s: TeamSport, m: Mover, o: Mover, hard: bool) -> bool:
 	s.pend = {}
 	s.bv = r.normalized() * clampf(3.4 + r.length() * 1.15, 4.0, 10.5) + Vector3.UP * 0.3
 	s.rcv = amigo
-	s.vantagem = {"t": s.t + PRAZO, "s": lado, "pos": o.p, "m": m, "o": o, "hard": hard}
+	s.vantagem = {"t": s.t + PRAZO, "s": lado, "pos": o.p, "m": m, "o": o, "hard": hard, "severity": severity}
 	s.hud.pop("VANTAGEM", Hud.GOLD if lado == 0 else Hud.CORAL, Vector2(-1, -1), 0.9)
 	s.hype = maxf(s.hype, 0.6)
 	if not s.referee.is_empty():
@@ -57,12 +57,12 @@ static func passo(s: TeamSport) -> void:
 		s.vantagem = {}
 		Sfx.play("apito")
 		s.hud.pop("FALTA", Hud.GOLD if int(v["s"]) == 0 else Hud.CORAL)
-		s._cartao(v["m"], bool(v["hard"]))
+		s._cartao(v["m"], bool(v["hard"]), float(v.get("severity", 0.4)))
 		s.corte.falta = [v["m"], v["o"]]
 		s._restart(int(v["s"]), v["pos"], "falta")
 	elif s.t > float(v["t"]):
 		s.vantagem = {}
-		s.cartao = [v["m"], bool(v["hard"])]
+		s.cartao.append(v)
 
 
 ## Bola parada durante a vantagem: se a cobrança seria do outro time, vale a falta. Devolve [lado, lugar, tipo].
@@ -70,16 +70,14 @@ static func parou(s: TeamSport, lado: int, pos: Vector3, tipo: String) -> Array:
 	var v: Dictionary = s.vantagem
 	s.vantagem = {}
 	if not v.is_empty():
-		s.cartao = [v["m"], bool(v["hard"])]
+		s.cartao.append(v)
 		if lado != int(v["s"]) and tipo in ["lateral", "tiro", "escanteio"] and s.shot.is_empty():
 			lado = int(v["s"])
 			pos = v["pos"]
 			tipo = "falta"
 			s.corte.falta = [v["m"], v["o"]]
 			s.hud.pop("FALTA", Hud.GOLD if lado == 0 else Hud.CORAL)
-	if not s.cartao.is_empty():
-		var c: Array = s.cartao
-		s.cartao = []
-		if not (c[0] as Mover).data.has("fora"):
-			s._cartao(c[0], bool(c[1]))
+	for c: Dictionary in s.cartao:
+		s._cartao(c["m"], bool(c["hard"]), float(c.get("severity", 0.4)))
+	s.cartao.clear()
 	return [lado, pos, tipo]

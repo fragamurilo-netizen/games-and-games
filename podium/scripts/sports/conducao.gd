@@ -11,6 +11,7 @@ const ALCANCE := 0.88            # até onde o pé chega, em metros, para uma pe
 const ARMA := 0.055              # do instante em que decide ao contato: a perna sai da passada e vai à bola
 const DESCANSA := 0.14           # menor intervalo entre dois toques
 const PASSO := 0.05
+const BallStyle := preload("res://scripts/sports/ball_style.gd")
 
 
 static func vale(s: TeamSport, m: Mover) -> bool:
@@ -180,17 +181,23 @@ static func _marca(s: TeamSport, m: Mover, L: Dictionary, quando: float, _quer: 
 			var d := m.a.bone_pos(Athlete.Bn.PE_D)
 			var de := Vector2(e.x - alvo.x, e.z - alvo.z).length() - minf(e.y, 0.3) * 0.5
 			var dd := Vector2(d.x - alvo.x, d.z - alvo.z).length() - minf(d.y, 0.3) * 0.5
-			L["pe"] = "pe_e" if de < dd else "pe_d"
+			var bias := 0.07 if BallStyle.left(m) else -0.07
+			L["pe"] = "pe_e" if de < dd + bias else "pe_d"
 		else:
-			L["pe"] = "pe_e" if float(m.data.get("stride", 1.0)) > 0.0 else "pe_d"
+			L["pe"] = BallStyle.receiving_foot(m, s.bp + (L["v"] as Vector3) * quando)
 	m.data["pe_toque"] = L["pe"]
 
 
 ## O contato. A bola sai para onde o corpo vai estar no próximo toque, um palmo à frente e do lado do pé que vem.
 static func _bate(s: TeamSport, m: Mover, L: Dictionary, quer: Vector3) -> Vector3:
 	var bv: Vector3 = L["v"]
+	if str(L["pe"]).is_empty():
+		L["pe"] = BallStyle.receiving_foot(m, s.bp)
+		m.data["pe_toque"] = L["pe"]
+		m.data["toque"] = 0.09
 	var esq := str(L["pe"]) == "pe_e"
 	var tec := clampf(s.action_skill(m, "conducao"), 0.0, 1.0)
+	var weak := BallStyle.weak(m, L["pe"], tec)
 	var perto := s._pressure(m)
 	var T := periodo(s, m, quer, perto, tec)
 	var fim := corpo_em(m, quer, T)
@@ -198,8 +205,9 @@ static func _bate(s: TeamSport, m: Mover, L: Dictionary, quer: Vector3) -> Vecto
 	var f := Vector3(sin(m.yaw), 0, cos(m.yaw))
 	var rumo := v1.normalized() if v1.length() > 0.8 else (quer.normalized() if quer.length() > 0.5 else f)
 	var lado := rumo.cross(Vector3.UP)
-	# o próximo pé é o outro: a bola fica do lado dele. Com alguém em cima, vai para o lado de lá do marcador
-	var desvia := lado * (-0.10 if esq else 0.10)
+	# Um toque curto favorece o pé dominante. A pressão exige proteger do lado livre.
+	var bias := -1.0 if BallStyle.left(m) else 1.0
+	var desvia := lado * lerpf(-0.10 if esq else 0.10, bias * 0.125, 0.38 * (1.0 - perto))
 	if perto > 0.15:
 		var o := _marcador(s, m)
 		if o != null:
@@ -209,13 +217,18 @@ static func _bate(s: TeamSport, m: Mover, L: Dictionary, quer: Vector3) -> Vecto
 	var alvo: Vector3 = fim[0] + rumo * frente + desvia
 	if L.has("pesado"):
 		# primeiro toque: passe forte num pé pior espirra para o lado de onde a bola vinha
-		var erro := float(L["pesado"])
-		alvo += (L["chega"] as Vector3) * erro * 0.75 + lado * s.rng.randfn(0.0, 0.10 + erro * 0.22)
+		var behind := smoothstep(0.1, 0.9, (L["chega"] as Vector3).dot(f))
+		var erro := float(L["pesado"]) * (1.0 + 0.38 * weak + 0.23 * behind + 0.18 * perto)
+		alvo += (L["chega"] as Vector3) * erro * 0.75 + lado * s.rng.randfn(0.0, lerpf(0.115, 0.044, tec) + erro * 0.22)
 		L.erase("pesado")
 	else:
 		alvo += lado * s.rng.randfn(0.0, lerpf(0.075, 0.020, tec)) + rumo * s.rng.randfn(0.0, lerpf(0.09, 0.03, tec))
 	var d := (alvo - s.bp).slide(Vector3.UP)
 	var novo := d.normalized() * minf(_saida(d.length(), T, s.turf_drag), 4.0 + float(s.C["sprint"]) * 1.15)
+	# Sola sobre uma bola ao alcance. Em vez de empurrá-la repetidamente
+	# até o alvo, amortece quando o jogador para e o corpo terminou de frear.
+	if quer.length() < 0.5 and m.v.length() < 0.45 and d.length() < 0.20 and bv.length() < 3.8:
+		novo = Vector3.ZERO
 	# passar por dentro do corpo não vale: contorna o pé de apoio
 	var rel := (s.bp - m.p).slide(Vector3.UP)
 	var nr := novo - m.v
@@ -246,7 +259,7 @@ static func periodo(s: TeamSport, m: Mover, quer: Vector3, perto: float, tec: fl
 		vira = clampf(1.0 - (m.v / sp).dot(quer.normalized()), 0.0, 1.0)
 	var T := lerpf(0.33, 0.46, smoothstep(2.0, 7.6, sp)) * (1.0 - 0.24 * vira - 0.20 * perto)
 	T += 0.14 * smoothstep(5.6, 7.6, sp) * (1.0 - perto) * (1.0 - clampf(vira * 3.0, 0.0, 1.0))
-	return T * float({"futsal": 0.80, "areia": 0.84}.get(s.pitch, 1.0)) * lerpf(1.08, 0.94, tec) * float(m.a.fitness().reach)
+	return T * float({"futsal": 0.80, "areia": 0.84}.get(s.pitch, 1.0)) * lerpf(1.08, 0.94, tec) * float(m.a.fitness().reach) * BallStyle.cadence(m)
 
 
 ## Velocidade de saída para a bola andar d metros em T segundos.

@@ -315,6 +315,9 @@ static func intro(g: Node, h: Hud) -> void:
 			h.text(Vector2(px + pw, 62 + ph + 26), "%d de %d" % [i + 1, ps.size()], 20, Hud.WHITE, "numero", 1, 5)
 	_strategy(g, h, x, minf(555.0, h.W * 0.43))
 	h.al = 1.0
+	if g.mode == "online":
+		h.hint("Duelo online   •   Início automático em %d s" % maxi(1,ceili(5.0-g.sport.pt)))
+		return
 	if g.sport.pt > 0.4:
 		if ps.size() < 2:
 			h.hint("{ok} começar")
@@ -335,6 +338,8 @@ static func intro(g: Node, h: Hud) -> void:
 ## Opções da pausa: [nome, explicação, chave].
 static func pausa_opcoes(g: Node) -> Array:
 	var out := [["Continuar", "", "segue"]]
+	if g.mode == "online":
+		return out + [["Sair do duelo", "Encerra a conexão para os dois jogadores", "sair_rede"]]
 	if g.sport is TeamSport and Escalacao.chave(g.ev) != "" and not g.local_duel():
 		out.append(["Escalação", "Substituições, posições e formação", "escala"])
 	out.append(["Recomeçar", "A prova volta ao começo", "recomeca"])

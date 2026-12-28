@@ -74,6 +74,9 @@ static func _styling(sem: int, base: String, sex: String, sport: String) -> Arra
 const BEARDS := [["por_fazer", 0.0018], ["por_fazer", 0.0025], ["curta", 0.005], ["curta", 0.007], ["cheia", 0.011], ["cheia", 0.016],
 	["cavanhaque", 0.008], ["cavanhaque", 0.012], ["bigode", 0.007], ["queixo", 0.010], ["longa", 0.028], ["costeleta", 0.006], ["sem_bigode", 0.010],
 	["chevron", 0.009], ["balbo", 0.010], ["ancora", 0.007], ["caixa", 0.006], ["italiana", 0.014]]
+## Opções do editor fora da lista de sorteio. Mantém as sequências da geração.
+const BEARD_LENGTHS := {"lapis":0.003, "ferradura":0.007, "mosca":0.009, "van_dyke":0.015,
+	"maxilar":0.005, "costeleta_larga":0.012, "pontuda":0.026, "lenhador":0.022}
 const EYES := {
 	"eu": ["#4a2c18", "#3a2414", "#5e4a2a", "#3e5670", "#34506e", "#4a6249", "#55656f", "#65532f"],
 	"la": ["#3a2414", "#4a2c18", "#2e1c10", "#5e4a2a", "#47562f"], "me": ["#3a2414", "#4a2c18", "#5e4a2a", "#4c5a3e"],
@@ -357,12 +360,14 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	var rn := RandomNumberGenerator.new()
 	rn.seed = sem + 977
 	var mao := "E" if ra.randf() < 0.11 else "D"
+	# A preferência das pernas também pode ser cruzada. O sorteio não altera rostos nem atributos.
+	var pe := "E" if hash("perna|%s" % sem) % 100 < (65 if mao == "E" else 16) else "D"
 	var build := _build(sem, tipo, forte, key, sexo == "f", genes)
 	musculo = clampf(musculo + float(build["massa"]), 0.24, 1.0)
 	gordura = clampf(gordura + float(build["reserva"]), 0.06, 0.90)
 	var person := {
 		"nome": names[0], "sobrenome": names[1], "pais": cod, "sexo": sexo, "forca": clampf(forca, 0.3, 1.0), "eu": false,
-		"num": num, "semente": sem, "mao": mao, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo, "modalidade": forte, "prova_id": event_id,
+		"num": num, "semente": sem, "mao": mao, "pe": pe, "traco": TRACOS[ra.randi() % TRACOS.size()], "tipo": tipo, "modalidade": forte, "prova_id": event_id,
 		"spec": {
 			"sexo": sexo, "idade": idade, "altura": snappedf(altura, 0.01),
 			"musculo": musculo, "gordura": gordura, "porte": build,
