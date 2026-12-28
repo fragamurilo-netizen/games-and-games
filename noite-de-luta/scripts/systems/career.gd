@@ -635,10 +635,38 @@ static func compact_rounds(round_stats: Array) -> Array:
 	return out
 
 
+## Uma previsão de alta pode mudar depois da assinatura. Antes da pesagem
+## o presidente ainda pode trocar o atleta. Os demais cards caem pelo fluxo
+## normal. Nunca reservar outro nome às cegas se os dois estiverem lesionados.
+static func _check_injuries(w: GameWorld) -> void:
+	for ev: FightEvent in Calendar.events_in_week(w, w.week):
+		for id: int in ev.bouts.duplicate():
+			var b := w.bout(id)
+			if b == null or b.status != "marcada":
+				continue
+			for fid: int in [b.a, b.b]:
+				var f := w.fighter(fid)
+				if f == null or f.injury.is_empty():
+					continue
+				if w.is_president() and ev.tier == 2 and not ev.closed:
+					# Um peso combinado resolve a balança, mas não dá alta médica.
+					for incident: Dictionary in FightWeek.pending(w, ev):
+						if int(incident.bout) == b.id and incident.kind != "lesao":
+							incident.done = true
+							incident.outcome = "lesao"
+					if not FightWeek.has_incident(w, b.id):
+						FightWeek.injury(w, b, f, f.injury.get("name", "Lesão"), "antes da pesagem")
+				else:
+					cancel_bout(w, b, "%s continua em tratamento" % f.display_name())
+				break
+
+
 ## Fecha a semana. As lutas do jogador desta semana já têm de estar feitas (ou são simuladas
 ## aqui, se `auto` = true).
 static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	var watched := MarketWatch.snapshot(w)
+	# Também cobre uma partida antiga aberta diretamente na semana da luta.
+	_check_injuries(w)
 	var t := Time.get_ticks_usec() if prof_on else 0
 	if w.is_president():
 		# Imprevistos da semana que o presidente não decidiu saem pelo padrão antes das lutas.
@@ -787,6 +815,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	t = _lap("ligas rivais", t)
 	Matchmaker.book_cpu(w)
 	t = _lap("casar lutas (CPU)", t)
+	_check_injuries(w)
 	if w.is_president():
 		Org.delegate_fill(w)
 		FightWeek.roll(w)

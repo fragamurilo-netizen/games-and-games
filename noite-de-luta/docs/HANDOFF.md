@@ -6,7 +6,7 @@
 
 - **Motor e tática.** Alcance projetado, apoio, defesa, memória de reações, leitura das opções e evidências do intervalo em `FightEngine`, `fight_trace.gd` e `FightStudy`. Os 300 pares de `tools/corner_pairs.gd` mudam uma instrução por vez.
 - **Apresentação.** Ajustes do esqueleto 2D, movimento pareado, clinch, apoios e câmera 3D. A sonda `tools/broadcast_contact_probe.gd` verifica os dois ritmos. `athlete_identity_sheet` fotografa 24 fichas em retrato, 2D, 3D e pesagem.
-- **Carreira.** Prévia de propostas, reserva e adiamento no reality, perfis de cotoveladas no evento. `bout_recording.gd` registra aparência histórica, kit e decisões. A limpeza limita as fitas longas, sem descartar os cartões do histórico restante. Saves antigos usam a reprise curta.
+- **Carreira.** Prévia de propostas, reserva e adiamento no reality, perfis de cotoveladas no evento. A conferência médica da semana protege quem continua em tratamento. A sonda de reservas fica em `tools/clearance_booking.gd`. `bout_recording.gd` registra aparência histórica, kit e decisões. A limpeza limita as fitas longas, sem descartar os cartões do histórico restante. Saves antigos usam a reprise curta.
 - **Referência esportiva.** O novo cálculo de alcance, as decisões e a liberação de atletas mudaram os lances. Em 26 semanas, 615 lutas e impressão `b48e8742b4a324af` nos modos sequencial e paralelo.
 
 ## Rodada 227 de 27/12/2026 — CagePulse MMA 4.1.1 (versionCode 260) — Realismo da luta 3D e dos retratos

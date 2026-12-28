@@ -52,5 +52,20 @@ func _initialize() -> void:
 	var bout := Matchmaker.make_bout(w,card,banned,ready)
 	Social.apply_choice(w,banned,{"a":{"kind":"aposta","susp":16}},0)
 	check(banned.suspension == 16 and banned.bout_id < 0 and bout.status == "cancelada","Atleta seguiu escalado após suspensão")
-	print("Substituição e suspensão · erros ",errors)
+	var today := Calendar._new_event(w,w.week,0,"Retorno","Recife","BRA",4)
+	banned.suspension = 0
+	var late := Matchmaker.make_bout(w,today,banned,ready)
+	ready.injury = {"name":"Concussão","weeks":1}
+	Career._check_injuries(w)
+	check(late.status == "cancelada" and ready.bout_id < 0, "Lesão ativa na semana do evento")
+	w.week = ev.week
+	w.incidents.clear()
+	w.incidents.append({"bout":b.id,"event":ev.id,"kind":"peso","done":false})
+	group[0].injury = {"name":"Distensão","weeks":1}
+	Career._check_injuries(w)
+	Career._check_injuries(w)
+	check(FightWeek.pending(w, ev).size() == 1 and w.incidents[0].done and b.status == "marcada","Faltou opção de substituição na liga ou abriu duas vezes")
+	FightWeek.resolve_default(w,ev)
+	check(b.status == "cancelada","Lesão ignorada na virada automática")
+	print("Substituição, alta médica e suspensão · erros ",errors)
 	quit(1 if errors else 0)
