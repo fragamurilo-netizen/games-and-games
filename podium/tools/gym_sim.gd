@@ -26,6 +26,12 @@ func _ready() -> void:
 				sF += p.falls
 				sT += p.T
 				tot.append(p.d_score() + p.e_score() - p.pen + (p.a_score() if GymPerf.RITMICA.has(k) else 0.0))
+				if a.has("pior") and p.e_score() < float(a["pior"]):
+					var lst := ""
+					for d: Array in p.ded:
+						if float(d[1]) >= 0.3 or d[0] != "Forma e amplitude":
+							lst += "%s %.1f, " % [d[0], d[1]]
+					print("  %d: E %.2f %.0f s: %s" % [100 + j, p.e_score(), p.T, lst])
 				for d: Array in p.ded:
 					dd[d[0]] = float(dd.get(d[0], 0.0)) + float(d[1]) / n
 			tot.sort()
