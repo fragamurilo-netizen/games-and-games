@@ -378,6 +378,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 		model = HumanPortrait.restyle(model, shown, f.is_female())
 	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
 	r.face["portrait_key"] = shown
+	var seen_eye: Variant = HumanPortrait.pack(shown).get("iris")
+	if seen_eye is Color:
+		r.face["eye"] = HumanPortrait.iris_of(seen_eye, r.face.get("eye", seen_eye))
 	if RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty():
 		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
 		r.face["real_key"] = RealPhotos.slug(f.first, f.last)

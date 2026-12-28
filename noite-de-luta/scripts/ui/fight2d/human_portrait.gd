@@ -82,6 +82,7 @@ static func read(src: Image, pts := PackedVector2Array(), female := false, slug 
 	var out := {"camadas": field.camadas}
 	out.merge(_skin(flat, img, pts, field, female, shaven))
 	if out.has("mapa"):
+		_look(img, pts, out)
 		_hair(flat, img, pts, field, out)
 	return out
 
@@ -185,6 +186,33 @@ static func _field(flat: Image, img: Image, pts: PackedVector2Array) -> Dictiona
 					own = minf(own, (crown_c[q] - c).length())
 				var far := (c - skin).length()
 				if far > 9.0 and own < far * 0.6:
+					hair[at] = 0.9
+	# Cabelo solto ao lado do rosto: desce de onde já é cabelo enquanto a cor for a dele.
+	if crown_c.size() > 20:
+		var step := maxi(1, crown_c.size() / 60)
+		for j in range(12, PhotoLayers.NV):
+			var v := PhotoLayers.V0 + PhotoLayers.STEP * j
+			for i in PhotoLayers.NU:
+				var u := absf(PhotoLayers.U0 + PhotoLayers.STEP * i)
+				var at := j * PhotoLayers.NU + i
+				if u < (0.85 if v < 1.2 else 1.1) or hair[at] > 0.5:
+					continue
+				var above := hair[at - PhotoLayers.NU]
+				if i > 0:
+					above = maxf(above, hair[at - PhotoLayers.NU - 1])
+				if i < PhotoLayers.NU - 1:
+					above = maxf(above, hair[at - PhotoLayers.NU + 1])
+				if above < 0.5:
+					continue
+				var p := (g.o as Vector2) + Vector2(PhotoLayers.U0 + PhotoLayers.STEP * i, v).rotated(g.ang) * float(g.iod)
+				if p.x < 0.0 or p.y < 0.0 or p.x >= size.x or p.y >= size.y or (not solid and img.get_pixelv(Vector2i(p)).a < 0.5):
+					continue
+				var c: Vector3 = g.L[at]
+				var own := INF
+				for q in range(0, crown_c.size(), step):
+					own = minf(own, (crown_c[q] - c).length())
+				var far := (c - skin).length()
+				if far > 9.0 and own < far * 0.55:
 					hair[at] = 0.9
 	return {"p": hair, "o": g.o, "ang": g.ang, "iod": g.iod, "camadas": PhotoLayers.descriptors(g.L, prob, skin)}
 
@@ -342,6 +370,17 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 				if dark > 0.35 and v > 0.70 and v < 0.9 and side < 0.14:
 					beard += Vector3(px[a], px[a + 1], px[a + 2])
 					beard_n += 1.0
+	# Linha da franja: até onde o cabelo desce em cada coluna do rosto, em dm do molde.
+	var fringe := PackedFloat32Array()
+	fringe.resize(LW)
+	for x in LW:
+		var low_y := -1
+		for y in range(0, int(LH * 0.5)):
+			if fur[y * LW + x] > 0.5:
+				low_y = y
+			elif low_y >= 0:
+				break
+		fringe[x] = 8.45 - 2.5 * (low_y + 1.0) / LH if low_y >= 0 else 8.2
 	var tex := Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, face)
 	tex.generate_mipmaps()
 	# A barba é mancha contínua, não fio a fio: abrir e suavizar o campo.
@@ -349,7 +388,7 @@ static func _skin(img: Image, clean: Image, pts: PackedVector2Array, field: Dict
 	soft.resize(hw / 4, hh / 4, Image.INTERPOLATE_BILINEAR)
 	soft.resize(hw, hh, Image.INTERPOLATE_CUBIC)
 	soft.generate_mipmaps()
-	var out := {"tom": Color(tone.x, tone.y, tone.z), "mapa": ImageTexture.create_from_image(tex), "pelo": ImageTexture.create_from_image(soft)}
+	var out := {"tom": Color(tone.x, tone.y, tone.z), "mapa": ImageTexture.create_from_image(tex), "pelo": ImageTexture.create_from_image(soft), "franja": fringe}
 	if beard_n > 40.0:
 		beard /= beard_n
 		out["barba"] = Color(beard.x, beard.y, beard.z)
@@ -381,6 +420,67 @@ static func _smooth(src: PackedFloat32Array, w: int, h: int, ch: int, r: int, pa
 							b[o + c] += a[at + c]
 			a = b
 	return a
+
+
+# --- Olhar e expressão ----------------------------------------------------------------------------
+
+## Cor da íris de cada olho e a expressão de repouso, lidas nos pontos do rosto.
+static func _look(img: Image, pts: PackedVector2Array, out: Dictionary) -> void:
+	var q := func(id: int) -> Vector2: return pts[FacePoints.I[id]]
+	var iod: float = q.call(468).distance_to(q.call(473))
+	var found: Array[Vector3] = []
+	for eye: Array in [[468, 33, 133, 160, 144, 158, 153], [473, 263, 362, 387, 373, 385, 380]]:
+		var at: Vector2 = q.call(eye[0])
+		var gap: float = (q.call(eye[3]).distance_to(q.call(eye[4])) + q.call(eye[5]).distance_to(q.call(eye[6]))) * 0.5
+		# O detector erra a pupila por alguns pixels: o centro é o ponto mais escuro ali perto.
+		var best := INF
+		var c := at
+		var span := maxi(1, int(iod * 0.05))
+		for dy in range(-span, span + 1):
+			for dx in range(-span, span + 1):
+				var l := 0.0
+				for k in 9:
+					l += _px(img, at + Vector2(dx + (k % 3 - 1) * iod * 0.018, dy + (k / 3 - 1) * iod * 0.018)).get_luminance()
+				l += Vector2(dx, dy).length() / span * 0.25
+				if l < best:
+					best = l
+					c = at + Vector2(dx, dy)
+		var ring := []
+		for k in 48:
+			var a := TAU * k / 48.0
+			# Os lados da íris: em cima a pálpebra faz sombra e o reflexo do refletor cobre a cor.
+			if absf(sin(a)) > 0.62 and sin(a) < 0.0:
+				continue
+			for r: float in [0.046, 0.056, 0.066]:
+				var d := Vector2(cos(a), sin(a)) * r * iod
+				if absf(d.y) > gap * 0.42:
+					continue
+				var s := _px(img, c + d)
+				ring.append(Vector4(s.r, s.g, s.b, s.get_luminance()))
+		if ring.size() < 14:
+			continue
+		ring.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.w < b.w)
+		var sum := Vector3.ZERO
+		var lo := int(ring.size() * 0.30)
+		var hi := int(ring.size() * 0.70)
+		for k in range(lo, hi):
+			sum += Vector3(ring[k].x, ring[k].y, ring[k].z)
+		found.append(sum / (hi - lo))
+	if not found.is_empty():
+		var c := found[0] if found.size() == 1 else (found[0] + found[1]) * 0.5
+		out["iris"] = Color(c.x, c.y, c.z)
+	# Medidas em distância das pupilas, contra o rosto neutro médio das fotos oficiais.
+	var ear := 0.0
+	for e: Array in [[33, 133, 160, 144, 158, 153], [263, 362, 387, 373, 385, 380]]:
+		ear += (q.call(e[2]).distance_to(q.call(e[3])) + q.call(e[4]).distance_to(q.call(e[5]))) / (4.0 * q.call(e[0]).distance_to(q.call(e[1])))
+	var brow: float = ((q.call(33) + q.call(133) - q.call(107) - q.call(66)).length() + (q.call(263) + q.call(362) - q.call(336) - q.call(296)).length()) * 0.25 / iod
+	var mid: Vector2 = (q.call(13) + q.call(14)) * 0.5
+	var ends: Vector2 = (q.call(61) + q.call(291)) * 0.5
+	out["ar"] = Vector4(ear, brow, (mid.y - ends.y) / iod, q.call(13).distance_to(q.call(14)) / iod)
+
+
+static func _px(img: Image, p: Vector2) -> Color:
+	return img.get_pixel(clampi(int(p.x), 0, img.get_width() - 1), clampi(int(p.y), 0, img.get_height() - 1))
 
 
 # --- Cabelo --------------------------------------------------------------------------------------
@@ -521,6 +621,24 @@ static func _hair(flat: Image, img: Image, pts: PackedVector2Array, field: Dicti
 		bytes[o + 3] = clampi(int(col[o + 3] * 255.0), 0, 255)
 	var tex := Image.create_from_data(HW, HH, false, Image.FORMAT_RGBA8, bytes)
 	tex.generate_mipmaps()
+	# Queda ao lado do rosto: a altura mais baixa com cabelo de cada lado (x: lado direito dele, y: esquerdo).
+	var fall := Vector2(7.2, 7.2)
+	for y in HH:
+		var my := lerpf(HY0, HY1, (y + 0.5) / HH)
+		var a := 0.0
+		var b := 0.0
+		for x in HW:
+			var mz := lerpf(HZ, -HZ, (x + 0.5) / HW)
+			if absf(mz) > 0.62:
+				if mz > 0.0:
+					a += col[(y * HW + x) * 4 + 3]
+				else:
+					b += col[(y * HW + x) * 4 + 3]
+		if a > 3.0:
+			fall.x = minf(fall.x, my)
+		if b > 3.0:
+			fall.y = minf(fall.y, my)
+	out["queda"] = fall
 	out["cor_fios"] = ImageTexture.create_from_image(tex)
 	# Silhueta: até onde o cabelo chega em cada direção, a partir do meio da cabeça.
 	var reach := PackedFloat32Array()
@@ -708,10 +826,13 @@ static func restyle(look: Dictionary, key: String, female: bool) -> Dictionary:
 	# Black power e cacho armado enchem a foto, e a régua de comprimento se perde neles.
 	if String(got.get("nivel_atual", "")) == "volume" and float(p.get("fios", 0.0)) > 0.06:
 		got.erase("hs")
+	# Lutadora prende o cabelo para lutar: o corte da ficha fica, a foto dá a cor.
+	if female and look.has("hs"):
+		got.erase("hs")
 	# O retrato realista já nasceu da ficha: só o comprimento do cabelo pode divergir dela.
 	if p.has("forma"):
 		got.erase("bd")
-		var falls := float(HairShape.of(int(look.get("hs", 0))).get("back", 0.0)) >= 0.2 or not look.has("hs")
+		var falls := float(HairShape.of(int(p.get("corte", 0))).get("back", 0.0)) >= 0.2
 		if not falls or String(got.get("nivel", "")) == "longo":
 			got.erase("hs")
 	if OS.has_environment("RIM"): print("CORTE ", key, " ", look.get("hs"), " ", got)
@@ -725,3 +846,104 @@ static func restyle(look: Dictionary, key: String, female: bool) -> Dictionary:
 static func fiber(r: Rig2D) -> Color:
 	var p := pack(String(r.face.get("portrait_key", "")))
 	return HumanDress.fiber_unlit(p.cabelo) if p.has("cabelo") else HumanDress.hair_tone(r.hair)
+
+
+## A cor da íris para o globo 3D. Numa foto de 512 px a sombra dos cílios escurece a íris, então a
+## claridade sobe um pouco; o matiz e a saturação são os da foto. A ficha só decide o empate.
+static func iris_of(seen: Color, card: Color) -> Color:
+	var v := clampf(seen.v * 1.10, 0.13, 0.62)
+	# Íris cinza na foto pequena é reflexo do refletor: o matiz fica com a ficha e a claridade com a foto.
+	var sure := smoothstep(0.18, 0.42, seen.s)
+	var pure := Color.from_hsv(seen.h, clampf(seen.s * 1.05, 0.08, 0.72), v)
+	var known := Color.from_hsv(card.h, minf(card.s, 0.62), v)
+	return known.lerp(pure, sure)
+
+
+# --- Cortina de cabelo ---------------------------------------------------------------------------
+
+## Azimutes e alturas do casco. O azimute 0 é o nariz; a altura vai de -60 a 90 graus.
+const CASK_A := 48
+const CASK_E := 24
+const CASK_C := Vector3(0.42, 7.50, 0.0)
+
+
+## O crânio deste atleta em volta do osso da cabeça, para as mechas compridas correrem por cima dele.
+## `p` são os vértices do molde já no tamanho da luta e `origin` o osso da cabeça.
+static func cask(d: HumanData, p: PackedVector3Array, origin: Vector3, unit: float, key: String) -> void:
+	var pk := pack(key)
+	if not pk.has("franja") or not pk.has("cor_fios"):
+		return
+	var center := Vector3.ZERO
+	var near := INF
+	for q in d.tris["head"]:
+		var v: int = d.rpos[q]
+		var far := d.pos[v].distance_squared_to(Vector3(CASK_C.x, 8.45, 0.0))
+		if far < near:
+			near = far
+			center = p[v] - Vector3(0.0, 8.45 - CASK_C.y, 0.0) * unit
+	center.z = 0.0
+	var grid := PackedFloat32Array()
+	grid.resize(CASK_A * CASK_E)
+	var seen := {}
+	for q in d.tris["head"]:
+		var v: int = d.rpos[q]
+		# A orelha fica de fora: a mecha passa por cima dela.
+		if seen.has(v) or (absf(d.pos[v].z) > 0.70 and d.pos[v].y < 7.62):
+			continue
+		seen[v] = true
+		var o := p[v] - center
+		var e := asin(clampf(o.y / maxf(o.length(), 1e-4), -1.0, 1.0))
+		var i := posmod(roundi(atan2(o.z, o.x) / TAU * CASK_A), CASK_A)
+		var j := roundi((e + PI / 3.0) / (PI * 5.0 / 6.0) * (CASK_E - 1))
+		if j < 0:
+			continue
+		for di in range(-1, 2):
+			var at := j * CASK_A + posmod(i + di, CASK_A)
+			grid[at] = maxf(grid[at], o.length())
+	# Perto do cocuruto quase nenhum ângulo tem vértice: vale a altura média dele, e os buracos entre
+	# dois vértices ficam no meio dos dois.
+	var top := 0.0
+	var found := 0
+	for at in range((CASK_E - 4) * CASK_A, CASK_E * CASK_A):
+		if grid[at] > 0.0:
+			top += grid[at]
+			found += 1
+	top = top / found if found > 0 else unit * 0.95
+	for i in CASK_A:
+		grid[(CASK_E - 1) * CASK_A + i] = top
+		var above := CASK_E - 1
+		for j in range(CASK_E - 2, -1, -1):
+			if grid[j * CASK_A + i] <= 0.0:
+				continue
+			for k in range(j + 1, above):
+				grid[k * CASK_A + i] = lerpf(grid[j * CASK_A + i], grid[above * CASK_A + i], float(k - j) / (above - j))
+			above = j
+		for j in above:
+			grid[j * CASK_A + i] = grid[above * CASK_A + i]
+	# Vértice isolado não faz degrau no cabelo.
+	grid = _smooth_ring(grid)
+	pk["casco"] = {"grade": grid, "centro": center - origin, "osso": origin, "un": unit}
+
+
+static func _smooth_ring(g: PackedFloat32Array) -> PackedFloat32Array:
+	for turn in 2:
+		var out := g.duplicate()
+		for j in CASK_E:
+			for i in CASK_A:
+				var sum := 0.0
+				for d in range(-1, 2):
+					sum += g[j * CASK_A + posmod(i + d, CASK_A)] + g[clampi(j + d, 0, CASK_E - 1) * CASK_A + i]
+				out[j * CASK_A + i] = sum / 6.0
+		g = out
+	return g
+
+
+static func cask_at(c: Dictionary, az: float, el: float) -> float:
+	var g: PackedFloat32Array = c.grade
+	var x := fposmod(az / TAU * CASK_A, CASK_A)
+	var y := clampf((el + PI / 3.0) / (PI * 5.0 / 6.0) * (CASK_E - 1), 0.0, CASK_E - 1.001)
+	var i := int(x) % CASK_A
+	var j := int(y)
+	var k := (i + 1) % CASK_A
+	var t := x - floorf(x)
+	return lerpf(lerpf(g[j * CASK_A + i], g[j * CASK_A + k], t), lerpf(g[(j + 1) * CASK_A + i], g[(j + 1) * CASK_A + k], t), y - j)

@@ -109,9 +109,10 @@ func _make(r: Rig2D, parent: Node) -> void:
 	if not measured.is_empty():
 		HumanScan.apply(d, p, j, measured)
 		var span := HumanPortrait.spans(d, p)
-		if OS.has_environment("RIM"): print("SPAN ", span, " ", shown.get("queixo"), " ", shown.get("olho"))
+		if OS.has_environment("RIM"): print("SPAN ", span, " tie ", r.tie, " forma ", r.hair_shape, " ", shown.get("queixo"), " ", shown.get("olho"))
 		crown = HumanPortrait.crown(shown, 0.03 if r.bald or bool(r.hair_shape.get("buzz", false)) else float(r.hair_shape.get("top", 0.1)) * 1.15, span.y)
 		if not crown.is_empty():
+			shown["fio"] = (crown.contorno as Image).get_data().to_float32_array()
 			crown.contorno = ImageTexture.create_from_image(crown.contorno)
 			HumanPortrait.fit_crown(d, p, float(crown.alto) - span.z)
 	if r.outfit in ["", "walk"]:
@@ -120,6 +121,8 @@ func _make(r: Rig2D, parent: Node) -> void:
 		Cervical.sculpt(r,d,p,not measured.is_empty())
 	_place(r, d, p, j)
 	shape_pos = p
+	if not shown.is_empty() and float(r.hair_shape.get("back", 0.0)) >= 0.2:
+		HumanPortrait.cask(d, p, rest_pos[B_HEAD], unit, String(r.face.portrait_key))
 	shape_joints = j
 	_hinge_weights(d)
 	_skeleton(parent, d)

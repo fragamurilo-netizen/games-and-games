@@ -3,9 +3,12 @@ extends SceneTree
 ## Com --tudo faz também a prancha dos gerados (_ger.png). Sem --nomes usa dez atletas gerados e o retrato realista. --antes desliga a leitura do retrato.
 ## As fotos ficam fora do projeto.
 ## xvfb-run -a -s "-screen 0 2000x2600x24" godot --path . --resolution 1600x1600 \
-##   --script res://tools/retrato3d_sheet.gd -- --fotos=PASTA --out=/tmp/s.png --nomes=alex-pereira,... [--cell=260] [--antes]
+##   --script res://tools/retrato3d_sheet.gd -- --fotos=PASTA --out=/tmp/s.png --nomes=alex-pereira,... [--cell=260] [--antes] [--corpo]
 const Studio := preload("res://scripts/ui/fight2d/athlete_studio_3d.gd")
 const Realistic := preload("res://scripts/generation/studio_portrait.gd")
+
+
+var body := false
 
 
 func _initialize() -> void:
@@ -22,8 +25,20 @@ func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	print("MUNDO inicio ", Time.get_ticks_msec())
 	RealWorld.pending = true
-	var w := WorldGenerator.generate(2027)
+	# O mundo sorteado leva 20 s: `MUNDO` guarda uma cópia fora do projeto para as próximas pranchas.
+	var kept := OS.get_environment("MUNDO")
+	var w: GameWorld
+	if kept != "" and FileAccess.file_exists(kept):
+		w = GameWorld.from_dict(bytes_to_var(FileAccess.get_file_as_bytes(kept)))
+	else:
+		w = WorldGenerator.generate(2027)
+		if kept != "":
+			FileAccess.open(kept, FileAccess.WRITE).store_buffer(var_to_bytes(w.to_dict(false)))
 	print("MUNDO fim ", Time.get_ticks_msec())
+	if "--corpo" in OS.get_cmdline_user_args():
+		body = true
+	if "--medidas" in OS.get_cmdline_user_args():
+		_measure(w)
 	if not names.is_empty():
 		await _sheet(w, names, cell, photos, old, out)
 	if names.is_empty() or "--tudo" in OS.get_cmdline_user_args():
@@ -45,13 +60,14 @@ func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, o
 		elif RealPhotos.eligible(f, w):
 			by[RealPhotos.slug(f.first, f.last)] = f
 	var step := 4 * cell + 6
+	var across := maxi(1, root.size.x / step)
 	var n := 0
 	for key: String in names:
 		var f: Fighter = by.get(key)
 		if f == null:
 			print("sem atleta ", key)
 			continue
-		var at := Vector2(n % 2 * step, n / 2 * (cell + 4))
+		var at := Vector2(n % across * step, n / across * (cell + 4))
 		n += 1
 		var img: Image
 		var pts := PackedVector2Array()
@@ -79,7 +95,9 @@ func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, o
 			img = Image.load_from_file(photos.path_join(key + ".png"))
 		var t0 := Time.get_ticks_msec()
 		if not old:
-			var p := HumanPortrait.read(img, pts, f.is_female(), "" if drawn else key, Rig2D.from_fighter(w, f, 1.0).beard_kind <= HairShape.BD_STUBBLE)
+			var plain := Rig2D.from_fighter(w, f, 1.0)
+			var p := HumanPortrait.read(img, pts, f.is_female(), "" if drawn else key, plain.beard_kind <= HairShape.BD_STUBBLE)
+			p["corte"] = int(plain.face.get("style", 0))
 			if not form.is_empty():
 				p["forma"] = form
 			if OS.has_environment("DUMP") and p.has("mapa"):
@@ -87,7 +105,7 @@ func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, o
 				(p.pelo as Texture2D).get_image().save_png(OS.get_environment("DUMP").path_join(key + "_pelo.png"))
 			HumanPortrait.store(HumanPortrait.key_of(f, w), p)
 			var r := Rig2D.from_fighter(w, f, 1.0)
-			print(key, " leitura ", Time.get_ticks_msec() - t0, " ms fios ", p.get("fios"), " alto ", p.get("alto"), " hs ", r.face.get("style"), " careca ", r.bald, " bd ", r.face.get("beard"))
+			print(key, " leitura ", Time.get_ticks_msec() - t0, " ms fios ", p.get("fios"), " alto ", p.get("alto"), " iris ", p.get("iris"), " ar ", p.get("ar"), " hs ", r.face.get("style"), " careca ", r.bald, " bd ", r.face.get("beard"))
 		var bg := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
 		bg.fill(Color("#5A5E66"))
 		img.convert(Image.FORMAT_RGBA8)
@@ -103,10 +121,59 @@ func _sheet(w: GameWorld, names: PackedStringArray, cell: int, photos: String, o
 		pic.size = Vector2.ONE * cell
 		root.add_child(pic)
 		for i in 3:
-			_view(w, f, at + Vector2((i + 1) * cell, 0), cell, [0.0, 0.7, 1.45][i], true)
+			_view(w, f, at + Vector2((i + 1) * cell, 0), cell, [0.0, 0.7, 1.45][i], not body)
 	for i in 5:
 		await process_frame
-	root.get_texture().get_image().get_region(Rect2i(0, 0, 2 * step, ceili(n / 2.0) * (cell + 4))).save_png(out)
+	root.get_texture().get_image().get_region(Rect2i(0, 0, across * step, ceili(n / float(across)) * (cell + 4))).save_png(out)
+
+
+## Larguras da malha pronta contra o alvo da ficha, em porcentagem. Mostra média e pior caso.
+func _measure(w: GameWorld) -> void:
+	var groups := {}
+	var count := {}
+	var host := Node3D.new()
+	root.add_child(host)
+	for f: Fighter in w.fighters.values():
+		var r := Rig2D.from_fighter(w, f, 1.0, true)
+		var tag := ("medido " if r.face.get("anatomy", {}).has("medida") else "ficha ") + ("F" if r.fem else "M")
+		if int(count.get(tag, 0)) >= 14:
+			continue
+		count[tag] = int(count.get(tag, 0)) + 1
+		r.height_k = 1.0
+		var b := Human3D.make(r, host)
+		var p := b.shape_pos.duplicate()
+		var j := b.shape_joints.duplicate()
+		for i in p.size():
+			p[i] /= b.unit
+		for i in j.size():
+			j[i] /= b.unit
+		var got := HumanFit._read(r, HumanData.get_one(), p, j)
+		var want := HumanFit.targets(r)
+		var real := []
+		for k: String in ["shoulder", "chest", "waist", "hips", "arm", "thigh", "calf", "neck"]:
+			real.append(exp(AthleteAnatomy._curve(AthleteAnatomy.NEW, r.face, k, f.height_cm) + AthleteAnatomy.measured(r.face, k)))
+		var m := AthleteAnatomy.measure(r.face, f.height_cm, f.reach_cm)
+		var row := [got[0] / want[0], got[1] / want[1], got[2] / want[2], got[3] / want[3], got[4] / want[4], got[5] / want[5], got[6] / want[6], got[7] / want[7], got[8] / want[8], got[got.size() - 1],
+			got[1] / real[1], got[2] / real[2], got[3] / real[3], got[4] / real[4], got[5] / real[5], got[6] / real[6], got[7] / HumanFit.NECK / real[7],
+			(m.thigh + m.shin) / m.heads, (m.upper_arm + m.forearm) / m.heads]
+		if not groups.has(tag):
+			groups[tag] = []
+		groups[tag].append(row)
+	host.free()
+	print("MED colunas malha/alvo: ombro peito cintura quadril braco coxa panturrilha pescoco antebraco quilo | malha/foto: peito cintura quadril braco coxa panturrilha pescoco | perna braco")
+	for tag: String in groups:
+		var line := ""
+		var rows: Array = groups[tag]
+		for c in rows[0].size():
+			var a := 0.0
+			var lo := INF
+			var hi := -INF
+			for row: Array in rows:
+				a += float(row[c]) / rows.size()
+				lo = minf(lo, row[c])
+				hi = maxf(hi, row[c])
+			line += " %.2f(%.2f-%.2f)" % [a, lo, hi]
+		print("MED ", tag, " n=", rows.size(), line)
 
 
 func _view(w: GameWorld, f: Fighter, at: Vector2, cell: int, angle: float, close: bool) -> void:
@@ -144,5 +211,5 @@ func _frame(cam: Camera3D, model: Node3D, angle: float, close: bool) -> void:
 	Studio.frame(cam, model, angle, close)
 	if close:
 		var eye := Vector3.UP * (float(model.get_meta("eye_height")) - 0.06)
-		cam.fov = 7.5
+		cam.fov = 8.8
 		cam.look_at_from_position(eye + Vector3(cos(angle), 0, sin(angle)) * 8.6, eye)

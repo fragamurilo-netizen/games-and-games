@@ -18,6 +18,7 @@ uniform sampler2D fur_map : hint_default_black, filter_linear_mipmap, repeat_dis
 uniform float furred = 0.;
 uniform sampler2D hair_rim : hint_default_black, filter_linear, repeat_disable; // altura do cabelo em volta do crânio, lida no retrato
 uniform float rimmed = 0.;
+uniform float under_locks = 0.; // as mechas soltas dão o volume: a casca fica rente
 uniform float whole_fur = 0.; // a barba inteira segue o retrato, inclusive fora do rosto visto
 uniform vec4 beard_a = vec4(0.); // bochecha, costeleta, mandíbula, queixo
 uniform vec4 beard_b = vec4(0.); // bigode, mosca, pescoço, comprimento
@@ -147,6 +148,7 @@ float hair_length(vec3 p) {
 		// O contorno do retrato vale no alto e nos lados; a nuca segue o corte.
 		float around = clamp(atan(p.z, p.y - 7.35) / 4.8 + .5, 0., 1.);
 		float mine = textureLod(hair_rim, vec2(around, .5), 0.).r * .86;
+		mine = mix(mine, min(mine, .035), under_locks);
 		len = mix(len, mine, rimmed * smoothstep(6.75, 7.25, p.y));
 	}
 	if (hair_b.x > .5) len *= mix(.03, 1., smoothstep(7.25, 8.0, p.y + (hair_b.x > 2.5 ? -.12 : (hair_b.x > 1.5 ? .04 : .24))));

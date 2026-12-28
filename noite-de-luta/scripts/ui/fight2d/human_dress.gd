@@ -237,8 +237,10 @@ func head_fields(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("furred", 1.0)
 	if portrait.has("pelo"):
 		m.set_shader_parameter("whole_fur", 1.0)
-	if not r.bald and not body.crown.is_empty():
+	var bound := r.tie > 0 or int(hs.get("bun", 0)) != HairShape.BUN_NONE or int(hs.get("rows", 0)) > 0
+	if not r.bald and not body.crown.is_empty() and not bound:
 		m.set_shader_parameter("hair_rim", body.crown.contorno)
+		m.set_shader_parameter("under_locks", float(portrait.has("casco") and float(r.hair_shape.get("back", 0.0)) >= 0.2 and not bool(r.hair_shape.get("strands", false)) and int(r.hair_shape.get("bun", 0)) == 0))
 		m.set_shader_parameter("rimmed", 1.0)
 		# O retrato mostra fio onde a ficha dizia só sombra de máquina.
 		var c: Vector4 = m.get_shader_parameter("hair_c")
