@@ -403,13 +403,14 @@ GESTOS = {"cortada": cortada, "handebol_chute": handebol_chute, "handebol_passe"
 # Socos de boxeadores de verdade no lugar dos de um ator em pé: {clipe: (tomada, tempo do clipe -> tempo da captura, giro)}. A duração
 # e o instante do contato (`pico`) ficam como eram, para a luta não mudar de ritmo nem de resultado.
 SOCOS = {
-    "jab_e": ("17_10", [(0, 13.17), (.25, 13.25), (.383, 13.385), (.85, 13.66)], 14),
-    "direto_d": ("13_17", [(0, 1.50), (.40, 1.965), (.85, 2.42)], 0),
+    "jab_e": ("17_10", [(0, 13.30), (.20, 13.325), (.383, 13.39), (.85, 13.66)], 4),
+    "direto_d": ("13_17", [(0, 1.68), (.20, 1.80), (.40, 1.965), (.85, 2.42)], 0),
     "gancho_e": ("15_13", [(0, 64.15), (.417, 64.56), (.8667, 65.45)], 0),
     "cruzado_d": ("17_10", [(0, 17.72), (.383, 18.04), (.85, 18.52)], -10),
     "uper_e": ("15_13", [(0, 57.93), (.40, 58.34), (.90, 59.0)], 0),
 }
 GUARDA = ("13_17", 5.5, 8.4, 0)           # onde procurar o ciclo da guarda
+BAIXA = 22.0                              # graus que os braços da guarda descem
 
 
 def grava_clipes(pasta, ver=None):
@@ -434,6 +435,12 @@ def grava_clipes(pasta, ver=None):
     i0, i1 = best_loop(G, fk(G, pos), 0.7, 1.5)
     print("guarda: %.2f a %.2f de %s" % (a + i0 / 120, a + i1 / 120, fid))
     G, pos = G[i0:i1 + 1:2], pos[i0:i1 + 1:2]
+    # o boxeador da captura guarda as luvas na testa; no jogo elas ficam na altura do queixo e o golpe aparece no rosto
+    ang = np.radians(BAIXA)
+    desce = np.array([[1, 0, 0], [0, np.cos(ang), -np.sin(ang)], [0, np.sin(ang), np.cos(ang)]])
+    for k, o in enumerate(OURS):
+        if o in (6, 7, 8, 10, 11, 12):
+            G[:, k] = desce @ G[:, k]
     q = mat_to_quat(G)
     n = len(q)
     w = rampa(.45, 1, np.arange(n) / (n - 1))[:, None, None]
