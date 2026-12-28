@@ -10,5 +10,7 @@ dos jogos. Go só com a biblioteca padrão e `golang.org/x/image`; a tela é HTM
   `mudar()` e nunca edite o arquivo à mão.
 - `github.go` lê PRs, `pastas.go` lê Downloads e Entrada, `mcp.go` atende o ChatGPT e o Claude,
   `conectar.go` mexe nas configurações deles, `servidor.go` atende a tela.
+- `central.go` cuida da pasta única de projetos (`painel-cli central <pasta>`): cópias em `repos/`, uma worktree
+  por tarefa em `trabalho/`. Nunca desfaça nem apague trabalho dali. Projeto com `local` não ganha cópia.
 - A descrição das ferramentas em `mcp.go` entra no contexto da IA em toda conversa. Mantenha curta.
 - Os dados e as mídias do dono não entram neste repositório, que é público.

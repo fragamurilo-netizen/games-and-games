@@ -27,6 +27,10 @@ type pr struct {
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	MergedAt  *time.Time `json:"merged_at"`
+	Draft     bool       `json:"draft"`
+	Head      struct {
+		Ref string `json:"ref"`
+	} `json:"head"`
 }
 
 type arquivoPR struct {
@@ -130,7 +134,13 @@ func pedirJSON(endereco, etag string, comChave bool, destino any) (string, bool,
 
 const porPagina = 50
 
+// formatoRepo aumenta quando a leitura dos PRs passa a guardar algo novo.
+const formatoRepo = 2
+
 func (l *Loja) sincronizarRepo(cfg Repo) error {
+	if cfg.Formato < formatoRepo {
+		cfg.Ate, cfg.ETag = time.Time{}, "" // relê tudo uma vez para pegar os campos novos
+	}
 	primeira := cfg.Ate.IsZero()
 	var novos []pr
 	etagNova, mudou := "", false
@@ -188,7 +198,7 @@ func (l *Loja) sincronizarRepo(cfg Repo) error {
 		if !mudou {
 			return nil
 		}
-		r.ETag = etagNova
+		r.ETag, r.Formato = etagNova, formatoRepo
 		for i := len(novos) - 1; i >= 0; i-- {
 			p := novos[i]
 			if p.UpdatedAt.After(r.Ate) {
@@ -265,6 +275,7 @@ func (b *Banco) receberPR(r *Repo, p pr) string {
 	} else if len(e.Itens) == 0 {
 		e.Itens = itensDoTexto(p.Body)
 	}
+	e.Ramo, e.Rascunho = p.Head.Ref, p.Draft
 	e.Status, e.Data = "andamento", p.CreatedAt
 	if p.MergedAt != nil {
 		e.Status, e.Data = "entregue", *p.MergedAt

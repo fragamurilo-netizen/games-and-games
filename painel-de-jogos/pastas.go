@@ -54,6 +54,11 @@ var reChave = regexp.MustCompile(`(?i)(signing|keystore|assinatura|chave)`)
 
 var reCapturas = regexp.MustCompile(`(?i)(captura|fotos|imagens|prints|screenshots)`)
 
+func idDoCaminho(c string) string {
+	h := sha1.Sum([]byte(c))
+	return hex.EncodeToString(h[:6])
+}
+
 func acharExe(pasta string, fundo int) string {
 	itens, err := os.ReadDir(pasta)
 	if err != nil {
@@ -125,8 +130,7 @@ func (l *Loja) vasculhar(p *Pacotes) error {
 				}
 				continue
 			}
-			h := sha1.Sum([]byte(cam))
-			x := Pacote{ID: hex.EncodeToString(h[:6]), Jogo: j.ID, Versao: versao, Nome: i.Name(), Data: st.ModTime(), caminho: cam, Tam: st.Size()}
+			x := Pacote{ID: idDoCaminho(cam), Jogo: j.ID, Versao: versao, Nome: i.Name(), Data: st.ModTime(), caminho: cam, Tam: st.Size()}
 			switch {
 			case i.IsDir():
 				x.Tipo, x.Tam, x.exe = "pasta", 0, acharExe(cam, 2)
@@ -144,6 +148,11 @@ func (l *Loja) vasculhar(p *Pacotes) error {
 			achados = append(achados, x)
 		}
 	}
+	locais, err := l.lerLocais()
+	if err != nil {
+		return err
+	}
+	achados = append(achados, locais...)
 	sort.SliceStable(achados, func(a, b int) bool { return achados[a].Data.After(achados[b].Data) })
 	p.mu.Lock()
 	p.lista = achados

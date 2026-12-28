@@ -6,10 +6,10 @@ import (
 	"io"
 )
 
-// Servidor MCP por entrada e saída padrão. São só duas ferramentas, com textos
+// Servidor MCP por entrada e saída padrão. São só três ferramentas, com textos
 // curtos, porque a descrição delas entra no contexto da IA em toda conversa.
 
-const ferramentas = `[{"name":"registrar_entrega","description":"Registra no Painel de Jogos do usuário uma versão ou entrega de um jogo. Chame 1 vez, ao terminar a entrega. Cria o jogo se for novo; repetir a versão completa a existente.","inputSchema":{"type":"object","properties":{"jogo":{"type":"string"},"versao":{"type":"string"},"titulo":{"type":"string","description":"até 80 letras"},"itens":{"type":"array","items":{"type":"string"},"description":"até 6 mudanças curtas"},"midias":{"type":"array","items":{"type":"string"},"description":"caminhos locais de imagens e vídeos"},"antes":{"type":"string","description":"imagem ou vídeo de antes"},"depois":{"type":"string"},"status":{"enum":["entregue","andamento"]}},"required":["jogo","titulo"]}},{"name":"resumo_jogos","description":"Versão atual e últimas entregas dos jogos do usuário.","inputSchema":{"type":"object","properties":{"jogo":{"type":"string"},"limite":{"type":"integer"}}}}]`
+const ferramentas = `[{"name":"registrar_entrega","description":"Registra no Painel de Jogos do usuário uma versão ou entrega de um jogo. Chame 1 vez, ao terminar a entrega. Cria o jogo se for novo; repetir a versão completa a existente.","inputSchema":{"type":"object","properties":{"jogo":{"type":"string"},"versao":{"type":"string"},"titulo":{"type":"string","description":"até 80 letras"},"itens":{"type":"array","items":{"type":"string"},"description":"até 6 mudanças curtas"},"midias":{"type":"array","items":{"type":"string"},"description":"caminhos locais de imagens e vídeos"},"antes":{"type":"string","description":"imagem ou vídeo de antes"},"depois":{"type":"string"},"status":{"enum":["entregue","andamento"]}},"required":["jogo","titulo"]}},{"name":"preparar_trabalho","description":"Antes de mexer no código de um jogo ou projeto do usuário: busca a versão mais nova e devolve uma pasta só para a sua tarefa.","inputSchema":{"type":"object","properties":{"projeto":{"type":"string"},"assunto":{"type":"string","description":"2 a 4 palavras"}},"required":["projeto","assunto"]}},{"name":"resumo_jogos","description":"Versão atual e últimas entregas dos jogos do usuário.","inputSchema":{"type":"object","properties":{"jogo":{"type":"string"},"limite":{"type":"integer"}}}}]`
 
 type recado struct {
 	ID     json.RawMessage `json:"id"`
@@ -68,6 +68,11 @@ func (l *Loja) mcp(entrada io.Reader, saida io.Writer, fonte string) error {
 				if err = json.Unmarshal(p.Arguments, &ped); err == nil {
 					ped.Fonte = fonte
 					_, texto, err = l.registrar(ped)
+				}
+			case "preparar_trabalho":
+				var q struct{ Projeto, Assunto string }
+				if err = json.Unmarshal(p.Arguments, &q); err == nil {
+					texto, err = l.prepararTrabalho(q.Projeto, q.Assunto, fonte)
 				}
 			case "resumo_jogos":
 				var q struct {

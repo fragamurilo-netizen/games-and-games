@@ -278,3 +278,100 @@ func TestServidorRecusaOutrosSites(t *testing.T) {
 		t.Error(c) // aceito, mas a versão "x" não existe
 	}
 }
+
+func TestCentralPartaDaVersaoMaisNova(t *testing.T) {
+	l := lojaDeTeste(t)
+	d := t.TempDir()
+	rodar := func(pasta string, a ...string) string {
+		s, err := git(time.Minute, pasta, append([]string{"-c", "user.name=t", "-c", "user.email=t@t"}, a...)...)
+		if err != nil {
+			t.Fatal(a, err, s)
+		}
+		return s
+	}
+	origem, central := filepath.Join(d, "origem"), filepath.Join(d, "central")
+	os.MkdirAll(filepath.Join(origem, "podium"), 0o755)
+	os.WriteFile(filepath.Join(origem, "podium", "v.txt"), []byte("1"), 0o644)
+	rodar(origem, "init", "-q", "-b", "main")
+	rodar(origem, "add", ".")
+	rodar(origem, "commit", "-qm", "um")
+	rodar(origem, "checkout", "-qb", "codex/novo")
+	os.WriteFile(filepath.Join(origem, "podium", "v.txt"), []byte("2"), 0o644)
+	rodar(origem, "commit", "-qam", "dois")
+	rodar(origem, "checkout", "-q", "main")
+	repo := filepath.Join(central, "repos", "b")
+	os.MkdirAll(filepath.Join(central, "trabalho"), 0o755)
+	rodar(d, "clone", "-q", origem, repo)
+	l.mudar(func(b *Banco) error {
+		b.Central, b.Repos = central, []*Repo{{Nome: "a/b"}}
+		j := b.jogo("podium")
+		j.Repo, j.Sub = "a/b", "podium"
+		b.Entregas = append(b.Entregas,
+			&Entrega{ID: "1", Jogo: j.ID, PR: "a/b#1", Versao: "1.0", Status: "entregue", Data: time.Now()},
+			&Entrega{ID: "2", Jogo: j.ID, PR: "a/b#2", Versao: "1.1", Status: "andamento", Ramo: "codex/novo", Data: time.Now()},
+			&Entrega{ID: "3", Jogo: j.ID, PR: "a/b#3", Versao: "2.0", Status: "andamento", Ramo: "x", Rascunho: true, Data: time.Now()})
+		return nil
+	})
+	abrir := func() string {
+		s, err := l.prepararTrabalho("Podium", "Física da bola", "chatgpt")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, p, _ := strings.Cut(s, "pasta: ")
+		p, _, _ = strings.Cut(p, "\n")
+		if !strings.Contains(s, "PR #2") || !strings.Contains(s, "#3 x") || !strings.Contains(s, "codex/podium-fisica-da-bola-") {
+			t.Error(s)
+		}
+		return p
+	}
+	a, b := abrir(), abrir()
+	if v, _ := os.ReadFile(filepath.Join(a, "v.txt")); a == b || string(v) != "2" {
+		t.Errorf("%s %s %q", a, b, v)
+	}
+	// A cópia de consulta avança com o GitHub, mas não quando alguém mexeu nela.
+	consulta := filepath.Join(repo, "podium", "v.txt")
+	os.WriteFile(filepath.Join(origem, "podium", "v.txt"), []byte("3"), 0o644)
+	rodar(origem, "commit", "-qam", "três")
+	if err := l.atualizarCentral(false, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := os.ReadFile(consulta); string(v) != "3" {
+		t.Errorf("%q", v)
+	}
+	os.WriteFile(consulta, []byte("meu"), 0o644)
+	os.WriteFile(filepath.Join(origem, "podium", "v.txt"), []byte("4"), 0o644)
+	rodar(origem, "commit", "-qam", "quatro")
+	l.atualizarCentral(false, func(string) {})
+	if v, _ := os.ReadFile(consulta); string(v) != "meu" {
+		t.Errorf("perdeu trabalho: %q", v)
+	}
+}
+
+func TestProjetoLocalViraEntregaENaoGanhaCopia(t *testing.T) {
+	l := lojaDeTeste(t)
+	d := t.TempDir()
+	for _, a := range [][]string{{"init", "-q"}, {"commit", "-q", "--allow-empty", "-m", "chuva nova"}, {"commit", "-q", "--allow-empty", "-m", "poças"}} {
+		if s, err := git(time.Minute, d, append([]string{"-c", "user.name=t", "-c", "user.email=t@t"}, a...)...); err != nil {
+			t.Fatal(s, err)
+		}
+	}
+	os.WriteFile(filepath.Join(d, "novo.txt"), nil, 0o644)
+	site := t.TempDir()
+	os.WriteFile(filepath.Join(site, "Work Day-10.95.0.zip"), nil, 0o644)
+	os.WriteFile(filepath.Join(site, "outro-99.1.0.zip"), nil, 0o644)
+	l.mudar(func(b *Banco) error { b.jogo("podium").Local, b.jogo("work-day").Local = d, site; return nil })
+	for i := 0; i < 2; i++ {
+		if err := l.vasculhar(&Pacotes{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l.ler(func(b *Banco) {
+		if len(b.Entregas) != 2 || b.versaoAtual("work-day") != "10.95.0" {
+			t.Errorf("%d entregas, versão %q", len(b.Entregas), b.versaoAtual("work-day"))
+		}
+	})
+	s, err := l.prepararTrabalho("Podium", "x", "claude")
+	if err != nil || !strings.Contains(s, "pasta: "+d) || !strings.Contains(s, "sem commit") {
+		t.Error(s, err)
+	}
+}

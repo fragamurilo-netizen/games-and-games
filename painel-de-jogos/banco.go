@@ -28,22 +28,27 @@ type Jogo struct {
 	Capa      string   `json:"capa,omitempty"`
 	Apelidos  []string `json:"apelidos,omitempty"`
 	Arquivado bool     `json:"arquivado,omitempty"`
+	Repo      string   `json:"repo,omitempty"`  // dono/nome; vazio usa o do último PR
+	Sub       string   `json:"sub,omitempty"`   // pasta do projeto dentro do repositório
+	Local     string   `json:"local,omitempty"` // projeto que vive neste computador, fora do GitHub
 }
 
 type Entrega struct {
-	ID      string    `json:"id"`
-	Jogo    string    `json:"jogo"`
-	Versao  string    `json:"versao,omitempty"`
-	Titulo  string    `json:"titulo"`
-	Itens   []string  `json:"itens,omitempty"`
-	Data    time.Time `json:"data"`
-	Status  string    `json:"status"` // entregue ou andamento
-	Fonte   string    `json:"fonte"`  // github, pasta, app, claude, chatgpt
-	PR      string    `json:"pr,omitempty"`
-	Link    string    `json:"link,omitempty"`
-	NoPC    bool      `json:"no_pc,omitempty"` // a versão já foi vista numa pasta vigiada
-	Oculta  bool      `json:"oculta,omitempty"`
-	Editada bool      `json:"editada,omitempty"`
+	ID       string    `json:"id"`
+	Jogo     string    `json:"jogo"`
+	Versao   string    `json:"versao,omitempty"`
+	Titulo   string    `json:"titulo"`
+	Itens    []string  `json:"itens,omitempty"`
+	Data     time.Time `json:"data"`
+	Status   string    `json:"status"` // entregue ou andamento
+	Fonte    string    `json:"fonte"`  // github, pasta, app, claude, chatgpt
+	PR       string    `json:"pr,omitempty"`
+	Link     string    `json:"link,omitempty"`
+	Ramo     string    `json:"ramo,omitempty"`
+	Rascunho bool      `json:"rascunho,omitempty"`
+	NoPC     bool      `json:"no_pc,omitempty"` // a versão já foi vista numa pasta vigiada
+	Oculta   bool      `json:"oculta,omitempty"`
+	Editada  bool      `json:"editada,omitempty"`
 }
 
 type Midia struct {
@@ -73,8 +78,9 @@ type Repo struct {
 	JogoPadrao string    `json:"jogo_padrao,omitempty"`
 	Privado    bool      `json:"privado,omitempty"`
 	ETag       string    `json:"etag,omitempty"`
-	Ate        time.Time `json:"ate,omitzero"`   // última atualização já lida
-	Lido       time.Time `json:"lido,omitzero"`  // última consulta que deu certo
+	Ate        time.Time `json:"ate,omitzero"`  // última atualização já lida
+	Lido       time.Time `json:"lido,omitzero"` // última consulta que deu certo
+	Formato    int       `json:"formato,omitempty"`
 	Erro       string    `json:"erro,omitempty"` // última falha, em texto para a tela
 }
 
@@ -85,6 +91,7 @@ type Banco struct {
 	Comparacoes []*Comparacao   `json:"comparacoes"`
 	Repos       []*Repo         `json:"repos"`
 	Pastas      []string        `json:"pastas"`
+	Central     string          `json:"central,omitempty"`
 	Importados  map[string]bool `json:"importados,omitempty"`
 }
 

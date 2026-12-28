@@ -126,7 +126,7 @@ function mini(m, lista, grande) {
   if (grande && m.l) i.style.aspectRatio = `${m.l}/${m.a}`;
   return el("button.mid", p, i);
 }
-const nomesFonte = { chatgpt: "registrado pelo ChatGPT", claude: "registrado pelo Claude", ia: "registrado por IA", app: "escrito por você", pasta: "achado no computador" };
+const nomesFonte = { chatgpt: "registrado pelo ChatGPT", claude: "registrado pelo Claude", ia: "registrado por IA", app: "escrito por você", pasta: "achado no computador", local: "do histórico no computador" };
 function cartao(e, comJogo) {
   const j = pre.jogo[e.jogo], ms = pre.porEntrega[e.id] || [];
   return el("article.ent", { cor: j.cor },
@@ -173,7 +173,7 @@ function cabeca(j) {
   return el("section.capa", { cor: j.cor }, c && el("img", { src: "/midia/" + c.id, alt: "" }), el("div", {},
     el("h2", {}, j.nome, " ", el("span.num", {}, j.versao)), j.desc && el("p", {}, j.desc),
     el("p.num", {}, [plural(j.ents.length, "entrega", "entregas"), plural(ms, "imagem ou vídeo", "imagens e vídeos"), j.ents[0] && "última " + quando(j.ents[0].t)].filter(Boolean).join(" · ")),
-    el("div.acoes", {}, j.jogar && bt(`Jogar ${j.jogar.versao || ""}`.trim(), tentar(() => mandar("abrir", { id: j.jogar.id, modo: "jogar" }), "Abrindo o jogo…"), ".cheio"), bt("Editar jogo", () => formJogo(j)))));
+    el("div.acoes", {}, j.jogar && bt(`Jogar ${j.jogar.versao || ""}`.trim(), tentar(() => mandar("abrir", { id: j.jogar.id, modo: "jogar" }), "Abrindo o jogo…"), ".cheio"), (j.local || D.central && (j.repo || j.ents.some(e => e.pr))) && bt("Abrir código", tentar(() => mandar("abrir", { id: j.id, modo: "codigo" }))), bt("Editar jogo", () => formJogo(j)))));
 }
 function telaLinha(r, j) {
   const base = D.entregas.filter(e => (!j || e.jogo === j.id) && acha(e.texto) && !(!j && pre.jogo[e.jogo].arquivado));
@@ -263,6 +263,7 @@ function telaAjustes() {
       el("div.estado", {}, D.ligacoes.map(l => [el("b", {}, l.nome), el("span", {}, est(l))])), el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, bt("Ligar todos", ligar(true), ".cheio"), bt("Desligar", ligar(false)))),
     el("section.bloco", {}, el("h2", {}, "De onde vêm as novidades"), el("label", {}, "Pastas com versões dos jogos", el("small", {}, "Uma por linha. Versões, capturas e vídeos com o nome do jogo entram sozinhos."), pastas),
       el("b", { style: "font-size:14px" }, "Repositórios do GitHub"), linhas, el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, bt("Adicionar repositório", () => linha({})), bt("Salvar", salvar, ".cheio"), bt("Buscar novidades agora", tentar(() => mandar("sincronizar"), "Buscando…")))),
+    D.central ? el("section.bloco", {}, el("h2", {}, "Central de projetos"), el("p", {}, "O código de todos os projetos fica em ", el("b", {}, D.central), ". O painel busca o GitHub sozinho. Abra essa pasta no Codex e no Claude: cada tarefa ganha uma pasta própria, a partir da versão mais nova."), el("div", {}, bt("Abrir a central", tentar(() => mandar("abrir", { modo: "codigo" }))))) : "",
     el("section.bloco", {}, el("h2", {}, "Pasta Entrada"), el("p", {}, "Solte imagens e vídeos em Entrada, dentro da pasta do jogo. Eles vão para a galeria em segundos. Nomes com “antes” e “depois” viram comparação, e um número de versão no nome liga o arquivo à entrega."), el("div", {}, bt("Abrir a pasta Entrada", tentar(() => mandar("abrir", { modo: "entrada" }))))),
     arq.length ? el("section.bloco", {}, el("h2", {}, "Jogos arquivados"), el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, arq.map(j => bt(j.nome, () => formJogo(j))))) : "",
     el("p.meia", {}, `Painel ${D.versao}. Seus dados ficam em ${D.raiz}, com uma cópia por dia.`)];
@@ -300,9 +301,9 @@ function formEntrega(e, jogo) {
   }, e && bt("Apagar", async () => { if (await certeza("Apagar esta entrega?", "As imagens dela continuam na galeria.")) { await mandar("apagar", { tipo: "entrega", id: e.id }); carregar(); } }, ".erro.esq"));
 }
 function formJogo(j) {
-  const n = el("input", { type: "text", value: j?.nome || "", required: true }), desc = el("input", { type: "text", value: j?.desc || "" }), cor = el("input", { type: "color", value: j?.cor || "#2f6fde", style: "height:40px;width:100%;padding:3px" }), ap = el("input", { type: "text", value: (j?.apelidos || []).join(", ") }), arq = el("input", { type: "checkbox", checked: !!j?.arquivado });
-  abrirForm(j ? "Editar jogo" : "Novo jogo", [el("div.dupla", {}, el("label", {}, "Nome", n), el("label", {}, "Cor", cor)), el("label", {}, "Descrição", desc), el("label", {}, "Outros nomes", el("small", {}, "Separados por vírgula. Ajudam a reconhecer arquivos e PRs."), ap), j && el("label.ck", {}, arq, "Arquivar (some das listas, mas nada é apagado)")], async () => {
-    const r = await mandar("jogo", { id: j?.id || "", nome: n.value, desc: desc.value, cor: j || cor.value !== "#2f6fde" ? cor.value : "", apelidos: ap.value.split(","), arquivado: arq.checked, capa: j?.capa || "" });
+  const n = el("input", { type: "text", value: j?.nome || "", required: true }), desc = el("input", { type: "text", value: j?.desc || "" }), cor = el("input", { type: "color", value: j?.cor || "#2f6fde", style: "height:40px;width:100%;padding:3px" }), ap = el("input", { type: "text", value: (j?.apelidos || []).join(", ") }), loc = el("input", { type: "text", value: j?.local || "" }), rep = el("input", { type: "text", value: j?.repo || "", placeholder: "dono/repositório" }), arq = el("input", { type: "checkbox", checked: !!j?.arquivado });
+  abrirForm(j ? "Editar jogo" : "Novo jogo", [el("div.dupla", {}, el("label", {}, "Nome", n), el("label", {}, "Cor", cor)), el("label", {}, "Descrição", desc), el("label", {}, "Outros nomes", el("small", {}, "Separados por vírgula. Ajudam a reconhecer arquivos e PRs."), ap), el("label", {}, "Repositório do GitHub", rep), el("label", {}, "Pasta no computador", el("small", {}, "Só para projeto que não está no GitHub."), loc), j && el("label.ck", {}, arq, "Arquivar (some das listas, mas nada é apagado)")], async () => {
+    const r = await mandar("jogo", { id: j?.id || "", nome: n.value, desc: desc.value, cor: j || cor.value !== "#2f6fde" ? cor.value : "", apelidos: ap.value.split(","), arquivado: arq.checked, capa: j?.capa || "", repo: rep.value, sub: j?.sub || "", local: loc.value });
     await carregar(); if (!j) ir("entregas", r.id);
   }, j && [bt("Juntar com outro jogo", () => formJuntar(j), ".esq"), !j.ents.length && !D.midias.some(m => m.jogo === j.id) && bt("Apagar", async () => { if (await certeza(`Apagar ${j.nome}?`, "Ele não tem entregas nem imagens.")) { await mandar("apagar", { tipo: "jogo", id: j.id }); ir("entregas"); carregar(); } }, ".erro")]);
 }

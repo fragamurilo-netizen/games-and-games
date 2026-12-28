@@ -20,7 +20,7 @@ const nomeMCP = "painel-jogos"
 const inicioAviso, fimAviso = "<!-- painel-de-jogos -->", "<!-- /painel-de-jogos -->"
 
 const avisoIA = inicioAviso + `
-Painel de Jogos: ao entregar uma versão de um jogo do usuário neste computador, chame a ferramenta registrar_entrega (painel-jogos) uma única vez, com itens curtos e os caminhos das imagens e vídeos que você já gerou. Não crie mídia nem releia arquivos só para o painel. Para lembrar o estado de um jogo, use resumo_jogos antes de abrir documentos.
+Painel de Jogos: antes de mexer no código de um jogo ou projeto do usuário neste computador, chame preparar_trabalho e trabalhe na pasta que ela devolver; ela sempre parte da versão mais nova. Ao entregar uma versão de um jogo do usuário neste computador, chame a ferramenta registrar_entrega (painel-jogos) uma única vez, com itens curtos e os caminhos das imagens e vídeos que você já gerou. Não crie mídia nem releia arquivos só para o painel. Para lembrar o estado de um jogo, use resumo_jogos antes de abrir documentos.
 ` + fimAviso
 
 type Ligacao struct {

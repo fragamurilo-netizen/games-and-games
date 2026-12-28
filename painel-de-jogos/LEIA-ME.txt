@@ -14,8 +14,13 @@ O que se atualiza sozinho, sem IA e sem gastar créditos
     Nomes com "antes" e "depois" viram comparação.
 
 Com IA
-  O ChatGPT (Codex) e o Claude deste computador têm duas ferramentas:
-  registrar_entrega e resumo_jogos. Feche e abra os dois depois de instalar.
+  O ChatGPT (Codex) e o Claude deste computador têm três ferramentas:
+  preparar_trabalho, registrar_entrega e resumo_jogos. Feche e abra os dois depois de instalar.
+
+Central de projetos
+  Uma pasta com o código de tudo, mantida em dia pelo painel. Abra essa pasta
+  no Codex e no Claude. Cada tarefa ganha uma cópia própria, a partir da versão
+  mais nova, e uma IA não atrapalha a outra.
 
 Pelo comando
   painel-cli add "Podium" 1.9.0 "Natação nova" --itens "raia; virada" --midia foto.png

@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const versaoPainel = "1.0.1"
+const versaoPainel = "1.1.0"
 const porta = 47821
 
 var endereco = fmt.Sprintf("http://127.0.0.1:%d/", porta)
@@ -40,6 +40,9 @@ const ajuda = `Painel de Jogos
 
   painel-cli add "Jogo" 1.2.0 "Título" --itens "mudança; outra" --midia foto.png --antes a.png --depois b.png
   painel-cli resumo [jogo]
+  painel-cli central [pasta]              baixa e atualiza o código de todos os projetos
+  painel-cli trabalho "Jogo" "assunto"    pasta nova a partir da versão mais recente
+  painel-cli projeto "Nome" --repo dono/nome --sub pasta --pasta C:\\local --apelido x --desc "..."
   painel-cli abrir | atualizar | conectar | desconectar | instalar
   painel-cli mcp <chatgpt|claude>
 
@@ -89,6 +92,28 @@ func rodar(args []string) error {
 			fonte = args[0]
 		}
 		return l.mcp(os.Stdin, os.Stdout, fonte)
+	case "central":
+		dizer := func(t string) { fmt.Println(t) }
+		if len(args) > 0 {
+			err = l.criarCentral(args[0], dizer)
+		} else {
+			err = l.atualizarCentral(true, dizer)
+		}
+		if err == nil {
+			fmt.Println("central em dia")
+		}
+		return err
+	case "trabalho":
+		if len(args) < 2 {
+			return errors.New("use: painel-cli trabalho \"Jogo\" \"assunto\"")
+		}
+		t, err := l.prepararTrabalho(args[0], strings.Join(args[1:], " "), "pc")
+		if err == nil {
+			fmt.Println(t)
+		}
+		return err
+	case "projeto":
+		return projeto(l, args)
 	case "add":
 		return adicionar(l, args)
 	case "resumo":
@@ -291,5 +316,58 @@ func copiarPasta(de, para string) error {
 			return os.MkdirAll(filepath.Join(para, rel), 0o755)
 		}
 		return copiarArquivo(p, filepath.Join(para, rel))
+	})
+}
+
+// projeto cria ou ajusta um projeto. Só muda o que foi informado.
+func projeto(l *Loja, args []string) error {
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		return errors.New("use: painel-cli projeto \"Nome\" [opções]")
+	}
+	f := flag.NewFlagSet("projeto", flag.ContinueOnError)
+	var apelidos varios
+	repo, sub := f.String("repo", "", "dono/repositório"), f.String("sub", "", "pasta dentro do repositório")
+	pasta, desc := f.String("pasta", "", "pasta neste computador"), f.String("desc", "", "descrição")
+	f.Var(&apelidos, "apelido", "outro nome (pode repetir)")
+	if err := f.Parse(args[1:]); err != nil {
+		return err
+	}
+	if *repo != "" && !reRepo.MatchString(*repo) {
+		return errors.New("o repositório deve ser dono/nome")
+	}
+	if *pasta != "" && !existe(*pasta) {
+		return fmt.Errorf("pasta não encontrada: %s", *pasta)
+	}
+	return l.mudar(func(b *Banco) error {
+		j := b.jogoExato(args[0])
+		if j == nil {
+			j = b.criarJogo(args[0])
+		}
+		for _, a := range apelidos {
+			if b.jogoExato(a) == nil {
+				j.Apelidos = append(j.Apelidos, a)
+			}
+		}
+		if *desc != "" {
+			j.Desc = *desc
+		}
+		if *pasta != "" {
+			j.Local = *pasta
+		}
+		if *sub != "" {
+			j.Sub = *sub
+		}
+		if *repo != "" {
+			j.Repo = *repo
+			tem := false
+			for _, r := range b.Repos {
+				tem = tem || r.Nome == *repo
+			}
+			if !tem {
+				b.Repos = append(b.Repos, &Repo{Nome: *repo, JogoPadrao: j.ID})
+			}
+		}
+		fmt.Println("ok", j.ID)
+		return nil
 	})
 }

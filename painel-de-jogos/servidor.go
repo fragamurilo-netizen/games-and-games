@@ -146,7 +146,7 @@ func (s *Servidor) estado(w http.ResponseWriter, r *http.Request) {
 	var corpo []byte
 	err := s.l.ler(func(b *Banco) {
 		corpo, _ = json.Marshal(map[string]any{"jogos": b.Jogos, "entregas": b.Entregas, "midias": b.Midias, "comparacoes": b.Comparacoes,
-			"repos": b.Repos, "pastas": b.Pastas, "pacotes": s.p.todos(), "lendo": s.lendo.Load(), "versao": versaoPainel, "raiz": s.l.raiz, "ligacoes": s.l.ligacoes()})
+			"repos": b.Repos, "pastas": b.Pastas, "central": b.Central, "pacotes": s.p.todos(), "lendo": s.lendo.Load(), "versao": versaoPainel, "raiz": s.l.raiz, "ligacoes": s.l.ligacoes()})
 	})
 	if err != nil {
 		falhar(w, err)
@@ -370,6 +370,13 @@ func (s *Servidor) editarJogo(c []byte) (any, error) {
 			return errors.New("jogo não encontrado")
 		}
 		j.Nome, j.Desc, j.Arquivado, j.Apelidos = p.Nome, strings.TrimSpace(p.Desc), p.Arquivado, limparItens(p.Apelidos)
+		if l := strings.TrimSpace(p.Local); l != "" && l != j.Local && !existe(l) {
+			return fmt.Errorf("pasta não encontrada: %s", l)
+		}
+		j.Local, j.Repo, j.Sub = strings.TrimSpace(p.Local), strings.Trim(strings.TrimPrefix(strings.TrimSpace(p.Repo), "https://github.com/"), "/"), strings.TrimSpace(p.Sub)
+		if j.Repo != "" && !reRepo.MatchString(j.Repo) {
+			return errors.New("o repositório deve ser dono/nome")
+		}
 		if reCor.MatchString(p.Cor) {
 			j.Cor = strings.ToLower(p.Cor)
 		}
@@ -584,6 +591,26 @@ func (s *Servidor) abrir(c []byte) (any, error) {
 	if p.Modo == "entrada" {
 		return nil, abrirPasta(filepath.Join(s.l.raiz, "Entrada"))
 	}
+	if p.Modo == "codigo" {
+		dir := ""
+		s.l.ler(func(b *Banco) {
+			dir = b.Central
+			if j := b.jogo(p.ID); j != nil && j.Local != "" {
+				dir = j.Local
+			} else if j != nil && dir != "" {
+				if x := b.base(j); x.Repo != "" {
+					dir = filepath.Join(dir, "repos", nomeRepo(x.Repo), filepath.FromSlash(x.Sub))
+				}
+			}
+		})
+		for dir != "" && !existe(dir) && filepath.Dir(dir) != dir {
+			dir = filepath.Dir(dir) // a pasta pode existir só no PR aberto
+		}
+		if dir == "" {
+			return nil, errors.New("a central ainda não foi criada")
+		}
+		return nil, abrirPasta(dir)
+	}
 	x, ok := s.p.achar(p.ID)
 	if !ok || !existe(x.caminho) {
 		return nil, errors.New("essa versão não está mais na pasta")
@@ -610,6 +637,9 @@ func (s *Servidor) atualizar() {
 	}
 	s.rodada.Add(1)
 	s.l.sincronizar()
+	if err := s.l.atualizarCentral(false, func(string) {}); err != nil {
+		fmt.Fprintln(os.Stderr, "central:", err)
+	}
 }
 
 func servir(l *Loja, porta int, ficar bool) error {

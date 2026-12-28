@@ -186,6 +186,15 @@ func (l *Loja) resumo(jogo string, limite int) (string, error) {
 			return
 		}
 		fmt.Fprintf(&s, "%s %s\n", j.Nome, b.versaoAtual(j.ID))
+		if j.Local != "" {
+			fmt.Fprintf(&s, "código: %s (só neste computador)\n", j.Local)
+		} else if x := b.base(j); x.Repo != "" && b.Central != "" {
+			fmt.Fprintf(&s, "código: %s", filepath.Join(b.Central, "repos", nomeRepo(x.Repo), filepath.FromSlash(x.Sub)))
+			if x.Ramo != "" {
+				fmt.Fprintf(&s, " (mais novo em %s, PR %s)", x.Ramo, x.PR)
+			}
+			s.WriteString("\n")
+		}
 		for _, e := range b.ultimas(j.ID, limite) {
 			fmt.Fprintf(&s, "%s %s %s", e.Data.Local().Format("02/01"), e.Versao, e.Titulo)
 			if e.Status == "andamento" {
