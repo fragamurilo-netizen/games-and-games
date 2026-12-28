@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 238 de 28/12/2026 — CagePulse MMA 4.12.0 (versionCode 271) — Ritmo, uniformes e córner
+
+[Como jogar, medidas, testes e limites](RITMO_4_12_0.md). Base `83e84334` da 4.11.0.
+
+- Guarda, jab, gancho, chute circular, respiração e ponte de quadril revistos. O histórico passou de 10 para 14 contatos exatos em 14, em ambos os palcos. Corrigida a defasagem de quadro da reprise 3D. Calção duplo com forro independente, acabamentos e cós de boxe individual.
+- **CagePulse TV → Técnicas → Combinar** aceita até cinco golpes com defesa e troca de atacante. A leitura da reprise abre o treino de resposta com cópias dos atletas. A prancheta oferece plano base e duas condições em MMA e boxe profissional.
+- **Projetos da casa** no início da carreira de empresário ou presidente. Acompanhamento de oito semanas com investimento, revisão na quarta, prorrogação e histórico. A preferência do córner é local e os projetos usam o apoio já persistido na carreira.
+- O catálogo de 188 demonstrações passou nos dois palcos. A impressão sequencial e paralela ficou igual à referência. Há ressalvas sobre dobras e sobreposição no solo, duas instâncias ao encerrar a interface e divergência do estado aleatório depois de passar o mundo por JSON, também observada sem projeto. Sem teste em aparelho físico.
+
 ## Rodada 237 de 28/12/2026 — CagePulse MMA 4.11.0 (versionCode 270) — Luz, guarda e reação
 
 [Comparações, referências e testes](LUZ_4_11_0.md). Base `bdc09ac1` da 4.10.0. Em **CagePulse TV → Técnicas**, compare os dois palcos e a volta da guarda após um direto no corpo. O resultado simulado e a carreira não mudaram.

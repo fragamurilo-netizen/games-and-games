@@ -1,0 +1,72 @@
+extends "res://tools/design_shots_runner.gd"
+## godot --path . --resolution 390x844 -s res://tools/design_shots.gd -- --runner=house_projects_runner --out=/tmp/projects
+const Projects := preload("res://scripts/systems/house_projects.gd")
+
+
+func _run() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await _frames(10)
+	var w := Career.new_career("Equipe Nova Era", "", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
+	GameManager.world = w
+	UIManager.goto("hub")
+	await _shot("01_academia")
+	UIManager.push("projects")
+	await _shot("02_base")
+	var pros: Array = w.fighters.values().filter(func(f: Fighter) -> bool: return f.team_id < 0 and not f.retired and f.is_pro())
+	pros.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
+	for f: Fighter in pros.slice(2, 6):
+		f.team_id = w.user_team_id
+		f.contract = {"cut": 0.2, "fights": 5}
+	var screen := UIManager.current()
+	screen.call("_pick_mode", "preparo")
+	await _shot("03_preparo")
+	screen.call("_open_targets")
+	await _frames(17)
+	await _shot("04_atletas")
+	UIManager.close_modal()
+	var fid := String(screen.get("_target"))
+	Projects.start(w, "preparo", fid)
+	for i in 4:
+		Career.advance_week(w, true)
+	screen.refresh()
+	await _shot("05_revisao")
+	Projects.review(w, "extra")
+	for i in 6:
+		Career.advance_week(w, true)
+	screen.refresh()
+	await _shot("06_historico")
+	screen.call("_open_report", Projects.history(w)[0])
+	await _frames(18)
+	await _shot("07_resultado")
+	UIManager.close_modal()
+	UIManager.goto("menu")
+	await _frames(4)
+	w = Org.new_career("Liga Global de Combate", "LGC", "USA", Color("#B3262E"), Color("#F1F0EC"), Org.START_FUNDS[1], 2027)
+	GameManager.world = w
+	UIManager.goto("hub")
+	await _shot("08_liga")
+	UIManager.push("projects")
+	screen = UIManager.current()
+	await _shot("09_revelacao")
+	screen.call("_pick_mode", "destaque")
+	screen.call("_open_targets")
+	await _frames(17)
+	await _shot("10_categorias")
+	screen.call("_pick_target", "M70")
+	await _shot("11_destaque")
+	screen.call("_agenda", w, {}, w.week + Projects.LENGTH)
+	await _frames(17)
+	await _shot("11b_projecao")
+	UIManager.close_modal()
+	Projects.start(w, "destaque", "M70")
+	for i in 4:
+		Career.advance_week(w, true)
+	screen.refresh()
+	await _shot("12_noites")
+	UIManager.goto("hub")
+	await _shot("13_em_andamento")
+	UIManager.goto("menu")
+	await _frames(10)
+	print("PROJECTS SHOTS OK")
+	get_tree().quit()

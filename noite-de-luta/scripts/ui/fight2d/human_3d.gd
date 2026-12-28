@@ -391,6 +391,7 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 	ws.resize(n * 4)
 	cs.resize(n)
 	var coat := key == "cloth"
+	var uv := d.uv.slice(a, a + n)
 	var active := key == "body" and rig.outfit == ""
 	var relief := HumanShape.flexion() if active else PackedFloat32Array()
 	var tags := _tags(d)
@@ -414,6 +415,9 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 			c0[t + 3] = c.w
 			# Distância até o pescoço, vista de cima: desenha a gola sem depender dos triângulos.
 			var g := d.pos[q]
+			if rig.outfit == "":
+				# Coordenadas do molde, independentes das rotações dos ossos.
+				uv[i] = Vector2(g.x, g.z)
 			var back := g.x < 0.12
 			cs[i].a = clampf(absf(g.z) * 0.5, 0.0, 1.0)
 			cs[i].b = 4.0
@@ -451,7 +455,7 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_NORMAL] = nn
 	arr[Mesh.ARRAY_COLOR] = cs
-	arr[Mesh.ARRAY_TEX_UV] = d.uv.slice(a, a + n)
+	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_CUSTOM0] = c0
 	arr[Mesh.ARRAY_BONES] = bs
 	arr[Mesh.ARRAY_WEIGHTS] = ws
@@ -688,9 +692,12 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	_instance(globes, eye_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var coat := ArrayMesh.new()
 	var loose := p
-	if r.outfit in ["walk", "polo", "ref", "suit"]:
+	if r.outfit == "":
+		loose = dress.bridge(d, p)
+	elif r.outfit in ["walk", "polo", "ref", "suit"]:
 		loose = _hang(d, p, 1.0 if r.outfit == "walk" else 0.6, 0.0 if r.outfit == "walk" else -0.20)
-	coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"])), [], {}, FMT)
+	var cloth := _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"]))
+	coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dress.panels(cloth), [], {}, FMT)
 	cloth_mat = dress.cloth()
 	cloth_mesh = _instance(coat, cloth_mat)
 	if r.boxing and not staff:

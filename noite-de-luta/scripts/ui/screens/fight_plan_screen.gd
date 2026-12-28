@@ -1,4 +1,5 @@
 extends BaseScreen
+const Board := preload("res://scripts/ui/components/corner_board.gd")
 ## Semana de luta: pesagem, ficha dos dois, leitura do técnico e o plano para o primeiro round.
 
 const TargetStudy := preload("res://scripts/ui/components/target_study.gd")
@@ -102,6 +103,13 @@ func refresh() -> void:
 		_paint_tells()
 	_plan_kv = UIKit.kv("Plano", FightPlan.summary(_plan))
 	quick.add_child(_plan_kv)
+	var board := UIKit.button(I18n.t("Roteiro do córner"),"InkButton",func():
+		Board.new().open([w.fighter(b.a),w.fighter(b.b)], b.rounds,func(_i: int, draft: Dictionary):
+			plans[_plan_key] = _plan.duplicate()
+			UIManager.replace("fight", {"bout":b.id,"book":draft,"plan":_plan.duplicate(),
+				"return_to_card":bool(params.get("return_to_card",false))}),_side),"tactics")
+	board.name = "Comandar"
+	quick.add_child(board)
 	var more := UIKit.button("Fechar" if _open else "Mudar o plano e ver a pesagem", "GhostButton" if _open else "InkButton", func():
 		_open = not _open
 		refresh())

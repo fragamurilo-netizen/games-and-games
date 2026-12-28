@@ -1,4 +1,6 @@
 extends BaseScreen
+const Board := preload("res://scripts/ui/components/corner_board.gd")
+const Playbook := preload("res://scripts/systems/corner_book.gd")
 ## Transmissão, instruções de intervalo e reprises do circuito de boxe.
 ## O relógio só revela os dados que já chegaram ao ringue.
 const PC := preload("res://scripts/ui/pc_controls.gd")
@@ -50,6 +52,9 @@ var _display: Control
 var _state := "corner"
 var _round := {}
 var _plans := []
+var _book := {}
+var _decision := {}
+var _debrief: Array = []
 var _plan := "equilibrado"
 var _guard := "movel"
 var _pace := "regular"
@@ -110,6 +115,9 @@ func _rebuild() -> void:
 	_use_order("equilibrado")
 	_history.clear()
 	_inspect = 0
+	_book.clear()
+	_debrief.clear()
+	_decision.clear()
 	_manual = false
 	_metric = "attack"
 	_report = "evolution"
@@ -332,7 +340,38 @@ func _round_review(c: VBoxContainer, final: bool) -> void:
 			Report.line(c,str(pts[0]),I18n.t("Jurado %d") % (i+1),str(pts[1]))
 
 
+func _apply_board(opening := false) -> void:
+	var stats: Array = [] if opening else _round.get("stats",[])
+	var gas := 1.0 if stats.is_empty() else float(_round.stamina[0])
+	_decision = Playbook.choose(_book,stats,0,gas,_engine.round_no+1==_engine.rounds)
+	_use_order(Playbook.box_order(_decision.action,_care))
+
+
+func _open_board() -> void:
+	Board.new().open(_f, _engine.rounds-_engine.round_no, func(_side: int, draft: Dictionary):
+		_book = draft
+		_apply_board(true)
+		refresh(),0,true,_book)
+
+
 func _plan_controls(c: VBoxContainer) -> void:
+	if _engine.pro and _mode!="replay":
+		var bar := UIKit.hbox(9)
+		var coach := UIKit.button(I18n.t("Roteiro do córner" if _book.is_empty() else "Editar roteiro"),"InkButton",_open_board,"tactics")
+		coach.name = "Comandar"
+		coach.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.add_child(coach)
+		if not _book.is_empty():
+			bar.add_child(UIKit.button("Desligar","GhostButton",func():
+				_book.clear()
+				refresh()))
+		c.add_child(bar)
+		if not _book.is_empty():
+			if _order() == Playbook.box_order(_decision.action,_care):
+				c.add_child(Board.note(_decision))
+			else:
+				BoxUI._note(c,"Ajuste manual neste round. O roteiro volta no próximo intervalo.",BoxUI.GOLD)
+
 	var title := _f[0].last
 	if _engine.pro and _row.has("prep"):
 		title = I18n.t("Manual") if _changed(_order()) else I18n.t("Plano do camp")
@@ -464,6 +503,13 @@ func _next(auto := false) -> void:
 		var order := _order()
 		if auto:
 			order = Camp.next_order(_row.prep,_engine) if _row.has("prep") else ""
+		if not _book.is_empty():
+			if auto:
+				_care = Match.orders(order)[3] if not order.is_empty() else "folego"
+				_apply_board()
+				order = _order()
+			elif order != Playbook.box_order(_decision.action,_care):
+				_decision = {"reason":"Ajuste no intervalo","rule":0,"action":"manual"}
 		_manual = _changed(order)
 		pair = [order, ""]
 	elif _engine.round_no > 0:
@@ -845,6 +891,8 @@ func _on_event_shown(beat: Dictionary) -> void:
 
 
 func _store_damage() -> void:
+	if not _book.is_empty():
+		_debrief.append(Playbook.record(_round.round,0,_round.stats,_decision))
 	_reports.append(DamageMap.boxing_round(_round.beats,_round.beats.size(),int(_engine.limit)))
 	_history.append({"stats":_round.stats,"round":_round.round,"plans":_round.plans,
 		"cards":_round.cards,"stamina":_round.stamina,"damage":_round.damage,"calls":Report.instructions(_round)})
@@ -925,6 +973,8 @@ func _after_round() -> void:
 		_state = "corner"
 		if _row.has("prep") and _mode == "career" and not _manual:
 			_use_order(Camp.next_order(_row.prep,_engine))
+		if not _book.is_empty():
+			_apply_board()
 		_panel = "read" if _mode == "replay" else "plan"
 		if _mode == "career":
 			_row.plans = _plans.duplicate(true)
@@ -993,6 +1043,8 @@ func _verdict(c: VBoxContainer) -> void:
 		row.add_child(info)
 		box.add_child(row)
 		BoxUI._note(box,Report.outcome(result,_round.beats,_names()),Color.WHITE)))
+	if not _debrief.is_empty():
+		c.add_child(Board.report(_debrief,_f[0].short_name(),true))
 	if _mode == "career":
 		var f := _league.w.fighter(_league.player)
 		BoxUI.ribbon(c,"Cartel " + f.record_text(), ("Campeã" if f.is_female() else "Campeão") if _league.rank_of(f.id) == 0 else "#%d no mundo" % _league.rank_of(f.id))

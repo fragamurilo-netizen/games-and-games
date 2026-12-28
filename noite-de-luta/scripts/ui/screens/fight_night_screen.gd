@@ -1,4 +1,5 @@
 extends BaseScreen
+const Board := preload("res://scripts/ui/components/corner_board.gd")
 const Page := preload("res://scripts/ui/components/front_page.gd")
 ## A mesma tela monta o card, acompanha a noite e abre resultados e reprises.
 const Duel := preload("res://scripts/systems/distance_duel.gd")
@@ -125,6 +126,15 @@ func _new_card() -> void:
 func _select_corner(key: String) -> void:
 	_side = int(key)
 	footer().get_child(0).text = I18n.t("Assistir à luta" if _side == -1 else "Entrar na luta").to_upper()
+
+
+func _coach() -> void:
+	if _in_archive or _pick.status=="feita":
+		return
+	Board.new().open([_world.fighter(_pick.a),_world.fighter(_pick.b)],_pick.rounds,func(side: int,draft: Dictionary):
+		_was_live = true
+		UIManager.push("fight", {"exhibition":_world, "night":true, "bout":_pick.id,
+			"book":draft,"coach":side,"control":-1,"view":_view}))
 
 
 func _open() -> void:
@@ -284,6 +294,10 @@ func refresh() -> void:
 			UIKit.shrink_button(button)
 			actions.add_child(button)
 		duel.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), _select_corner))
+		if not _in_archive:
+			var coach := UIKit.button(I18n.t("Comandar o córner"),"InkButton",_coach,"tactics")
+			coach.name = "Comandar"
+			duel.add_child(coach)
 	duel.add_child(UIKit.setting(I18n.t("Câmera"), UIKit.segment([["2d","2D"],["octagon3d","3D"]], _view, func(key: String): _view = key)))
 	duel.add_child(UIKit.button(I18n.t("Demonstração") + "  ·  Lessa × Brook", "GhostButton", _demo, "play"))
 	card.add_child(Page.heading(I18n.t("Card") + "     %d / %d" % [tally.done, _event.slots], I18n.t("Comparar"), _details))

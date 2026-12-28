@@ -123,6 +123,8 @@ var _rolling := false
 var _span := 0.7
 var _hold := 1.0
 var _clock := -1.0
+var _breath := Vector2.ZERO
+var _strain := Vector2.ZERO
 var _beat := 0
 var _act_n := -1
 var _yaw := 0.0
@@ -150,6 +152,8 @@ var _tap := -1.0
 
 
 func clear() -> void:
+	_breath = Vector2.ZERO
+	_strain = Vector2.ZERO
 	_lift.clear()
 	weight = 0.0
 	live = false
@@ -687,7 +691,7 @@ func _solve(brain: FightStage2D, act: Dictionary, type: String, p: float, t: flo
 	var ride := _key == "" and _g == "costas" and _pick == 2
 	if ride:
 		sheet = Fins.V.mata_leao.lock
-	var nudge := _struggle(brain, t)
+	var nudge := _struggle(brain, t, dt)
 	if _key != "" and type == "aperta":
 		# Aplicar a reação de quem está preso antes da solução das
 		# quatro pegadas. O atacante segue o lado da ponte sem largar.
@@ -1189,8 +1193,21 @@ func _suffer(bodies: Array, t: float) -> void:
 	bodies[i] = b
 
 
+## Integrar a frequência, em vez de multiplicar o tempo total pelo cansaço
+## do último lance. Um golpe aos quatro minutos não deve saltar um ciclo.
+func _breathe(i: int, fatigue: float, dt: float) -> Vector2:
+	var w := lerpf(_strain[i],clampf(fatigue,0.,1.),1.-exp(-5.*dt))
+	_breath[i] = fposmod(_breath[i] + dt * (2.50 + .085*i + 1.9*.5*(w+_strain[i])), TAU)
+	_strain[i] = w
+	var angle := _breath[i] + 1.9*i
+	var lift := .014 + .029*w
+	# A nuca acompanha o tórax com um atraso curto. Inspiração mais
+	# rápida que a expiração na disputa de espaço.
+	return Vector2((sin(angle) + .14*sin(2.*angle))*lift,sin(angle-.39)*lift)
+
+
 ## O que nunca para: respiração, peso que muda de lado e empurrões. [deslocamento do quadril, giro do peito, giro da cabeça, mãos que largam].
-func _struggle(brain: FightStage2D, t: float) -> Array:
+func _struggle(brain: FightStage2D, t: float, dt: float) -> Array:
 	var out := [[], []]
 	var bot := 1 - _top
 	var edge := brain._pin_edge
@@ -1199,11 +1216,12 @@ func _struggle(brain: FightStage2D, t: float) -> Array:
 		var s := 2.1 * float(i) + 0.7
 		var fresh := 1.0 - 0.45 * _tired(brain, i)
 		var winded := float((brain.rigs[i] as Rig2D).winded)
-		var heave := (0.014 + 0.028 * winded) * sin(float(brain._rhythm_phase[i]) * (2.6 + winded * 1.3))
+		var heave := _breathe(i,winded,dt)
 		var hip := Vector3(_wave(t, s), 0.35 * _wave(t * 0.8, s + 5.0), _wave(t * 0.9, s + 9.0)) * 0.055 * u * fresh
 		var chest := Vector3(_wave(t * 0.9, s + 3.0), _wave(t * 0.7, s + 6.0), _wave(t, s + 8.0)) * 0.055 * fresh
-		chest.z += heave * 1.6
+		chest.z += heave.x * 1.6
 		var head := Vector3(_wave(t * 1.1, s + 1.0), _wave(t * 0.8, s + 2.0), _wave(t * 1.2, s + 4.0)) * 0.10
+		head.z += .78 * (heave.y - heave.x)
 		# As mãos largam e pegam de novo, uma de cada vez.
 		var regrip := Vector2(_shove(t, 1.9, s), _shove(t, 2.6, s + 0.41)) * fresh
 		out[i] = [hip, chest, head, regrip]
@@ -1211,20 +1229,26 @@ func _struggle(brain: FightStage2D, t: float) -> Array:
 	# Manter o mesmo lado até o fim da ponte. A fase é a da própria
 	# impulsão, inclusive no primeiro movimento depois da queda.
 	var offset := 0.37 + 0.11 * float(_salt % 7)
-	var push := _shove(t, 2.3, offset) * (1.0 - 0.5 * _tired(brain, bot)) * (1.0 - 0.4 * maxf(0.0, edge))
+	var drive := (1.0 - 0.5 * _tired(brain, bot)) * (1.0 - 0.4 * maxf(0.0, edge))
+	var push := _shove(t, 2.3, offset) * drive
+	# A ponte levanta a bacia imediatamente. O ombro de cima reage
+	# depois e o peso volta ao joelho com mais atraso sob fadiga.
+	var react := .085 + .075*_tired(brain,_top)
+	var follow := _shove(t-react,2.3,offset)*drive
+	var settle := _shove(t-react-.21,2.3,offset)*drive
 	var press := _shove(t, 2.9, 0.81) * (1.0 - 0.5 * _tired(brain, _top)) * (1.0 + 0.4 * maxf(0.0, edge))
 	var side := 1.0 if fposmod(floorf(t / 2.3 + offset), 2.0) < 1.0 else -1.0
 	var u := _build[bot].u
 	out[bot][0] += Vector3(-0.05, 0.16, 0.12 * side) * push * u
 	out[bot][1] += Vector3(0.14 * side, 0.0, 0.06) * push
-	out[_top][0] += Vector3(0.02, 0.13, 0.07 * side) * push * u + Vector3(0.07, -0.05, 0.0) * press * u
-	out[_top][1] += Vector3(0.05 * side, 0.03 * side, -0.05) * push + Vector3(0.0, 0.0, -0.07) * press
-	out[_top][2] += Vector3(0.0, 0.0, -0.10) * press
+	out[_top][0] += Vector3(.024*follow,.115*push+.04*follow-.057*settle,side*(.087*follow-.046*settle))*u + Vector3(0.07, -0.05, 0.0) * press * u
+	out[_top][1] += Vector3(.12*side,.072*side,-.087)*follow + Vector3(-.055*side,-.05*side,.058)*settle + Vector3(0.0, 0.0, -0.07) * press
+	out[_top][2] += Vector3(.048*side*(push-follow),-.083*side*follow,-.10*press+.065*settle)
 	if _key == "" and _g in ["guarda","meia","montada","lateral"]:
 		# Quem precisa postar para resistir à ponte conserva a pegada
 		# do lado carregado. Junto à grade a fuga usa mais ponte e menos
 		# deslocamento lateral, sem deslocar o par para fora da lona.
-		var brace := push * (1.0 - 0.33 * _tired(brain, _top))
+		var brace := maxf(push,follow) * (1.0 - 0.33 * _tired(brain, _top))
 		var support := 0 if side > 0.0 else 1
 		out[_top][3][support] *= 1.0 - brace
 		if brain.st.cage:

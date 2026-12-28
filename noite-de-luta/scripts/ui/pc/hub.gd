@@ -173,7 +173,14 @@ func _tasks(w: GameWorld, compact: bool) -> Control:
 	var open := Kit.text_button(I18n.t("Caixa de entrada") + "  (%d)" % inbox.size(), UIManager.push.bind("inbox"), "forward", 19)
 	open.custom_minimum_size.y = 36
 	open.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	body.add_child(open)
+	var row_links := UIKit.hbox(4)
+	row_links.add_child(open)
+	row_links.add_child(UIKit.spacer())
+	var projects := Kit.text_button(ProjectsPanel.compact_title(w), UIManager.push.bind("projects"), "tactics", 19)
+	projects.custom_minimum_size.y = 36
+	projects.tooltip_text = ProjectsPanel.summary(w)
+	row_links.add_child(projects)
+	body.add_child(row_links)
 	return Kit.panel(body, Color("#14171D"), 18)
 
 

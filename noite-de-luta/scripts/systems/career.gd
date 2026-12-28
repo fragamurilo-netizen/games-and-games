@@ -738,6 +738,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		preload("res://scripts/systems/athlete_career.gd").finish_week(w)
 	t = _lap("treino e idade", t)
 	_contracts(w)
+	preload("res://scripts/systems/house_projects.gd").week(w, week_evs)
 	t = _lap("contratos", t)
 	w.week += 1
 	preload("res://scripts/systems/form_watch.gd").publish(w)

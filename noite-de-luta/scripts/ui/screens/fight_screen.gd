@@ -1,5 +1,7 @@
 class_name FightScreen
 extends BaseScreen
+const Board := preload("res://scripts/ui/components/corner_board.gd")
+const Playbook := preload("res://scripts/systems/corner_book.gd")
 ## A luta ao vivo, como numa transmissão: o placar (round, relógio, fôlego, dano e a linha de
 ## números da luta), o palco com a luta animada e três abas embaixo: os lances narrados, os
 ## números ao vivo (round ou luta inteira) e o placar não oficial da transmissão.
@@ -75,6 +77,10 @@ var _speed := 0
 ## Batida dos 10 segundos já tocou neste round.
 var _clap_done := false
 var _plan: Dictionary = {}
+var _book := {}
+var _decision := {}
+var _debrief := []
+var _gas_at_bell := 1.0
 var _feed: VBoxContainer
 var _booth := Commentary.new()
 var _caption: Label
@@ -177,6 +183,11 @@ func _ready() -> void:
 	screen_subtitle = "%s vs %s" % [w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()]
 	_spectator = bool(params.get("spectator", false))
 	_side = -1 if _spectator else (0 if w.is_user_fighter(w.fighter(_b.a)) else 1)
+	if _exhibition != null and params.get("coach",-1) in [0,1]:
+		_side = int(params.coach)
+		_spectator = false
+	if _side>=0 and Playbook.valid(params.get("book",{}),false):
+		_book = params.book
 	_base = [FightHud.blank(), FightHud.blank()]
 	_live = [FightHud.blank(), FightHud.blank()]
 	_build_board(w)
@@ -213,6 +224,9 @@ func _ready() -> void:
 		# A toalha do seu córner é sua: o motor não joga sozinho.
 		_e.own_towel[_side] = true
 	if _side >= 0:
+		if not _book.is_empty():
+			_decision = Playbook.choose(_book,[],_side,1.,false)
+			_plan = Playbook.mma_plan(_e.plans[_side] if _plan.is_empty() else _plan,_decision.action)
 		if not _plan.is_empty():
 			_e.set_plan(_side, _plan)
 		else:
@@ -1735,6 +1749,9 @@ func _end_round() -> void:
 		_desk.visible = false
 	if not _stage_audible() and not _e.finished:
 		Sfx.play("sino_fim", -6.0)
+	if not _book.is_empty():
+		_gas_at_bell = float(_e.s[_side].st)
+		_debrief.append(Playbook.record(_e.round_no,_side,_e.round_stats.back(),_decision))
 	if not _e.finished and _e.round_no < _e.rounds:
 		_e.between_rounds()
 		# Avaliação médica acontece depois do gongo e também precisa chegar ao palco.
@@ -1962,6 +1979,11 @@ func _corner() -> void:
 	card.add_child(UIKit.label("Intervalo · fim do %dº round" % _e.round_no, "Section"))
 	var advice := FightStudy.review(_e, _side)
 	card.add_child(UIKit.label(advice.tip if advice.tip != "" else _read_for(rs, _side), "H3", true))
+	if not _book.is_empty():
+		_decision = Playbook.choose(_book,rs,_side,_gas_at_bell,_e.round_no+1==_e.rounds)
+		_plan = Playbook.mma_plan(_plan,_decision.action)
+		card.add_child(Board.note(_decision))
+		card.add_child(Board.report(_debrief,_e.f[_side].short_name()))
 	_corner_evidence(card, _side, advice)
 	var marks := Minute.marks(_e, _side)
 	if marks != null:
@@ -1969,7 +1991,8 @@ func _corner() -> void:
 	# Um minuto de banco, duas escolhas. O resto do trabalho fica para o próximo intervalo.
 	card.add_child(UIKit.label("Um minuto. Escolha duas.", "Caps"))
 	var minute := Minute.new()
-	minute.setup(_e, _side, world().team(_e.f[_side].team_id), advice)
+	minute.setup(_e, _side, world().team(_e.f[_side].team_id),
+		advice if _book.is_empty() else advice.merged({"plan":_plan},true))
 	card.add_child(minute)
 	# O plano inteiro fica guardado: quem quiser mexer em tudo abre; o resto se grita no round.
 	# Passar a leitura leva o plano do técnico, a não ser que você já tenha mexido nele à mão.
@@ -1979,7 +2002,7 @@ func _corner() -> void:
 	pc_panel.visible = false
 	var open := UIKit.button("Editar plano do próximo round", "GhostButton", Callable())
 	open.pressed.connect(func():
-		if "tatica" in minute.picks:
+		if _book.is_empty() and "tatica" in minute.picks:
 			_plan = (advice.plan as Dictionary).duplicate()
 		pc.add_child(PlanEditor.build(_plan, func(): pass, false))
 		pc_panel.visible = true
@@ -1992,6 +2015,8 @@ func _corner() -> void:
 	var foot := footer()
 	UIKit.clear(foot)
 	var delegate := UIKit.button(I18n.t("Delegar ao técnico"), "GhostButton", func():
+		if not _book.is_empty():
+			_decision = {"reason":"Delegado à equipe","rule":0,"action":"manual"}
 		_e.apply_corner(_side)
 		_plan = _e.plans[_side].duplicate()
 		_e.apply_corner(1 - _side)
@@ -1999,7 +2024,9 @@ func _corner() -> void:
 	c.add_child(delegate)
 	foot.add_child(UIKit.button("Começar o %dº round" % (_e.round_no + 1), "PrimaryButton", func():
 		if not pc_panel.visible:
-			_plan = (advice.plan as Dictionary).duplicate() if "tatica" in minute.picks else before
+			_plan = (advice.plan as Dictionary).duplicate() if _book.is_empty() and "tatica" in minute.picks else before
+		elif not _book.is_empty() and _plan!=before:
+			_decision = {"reason":"Ajuste no intervalo","rule":0,"action":"manual"}
 		_e.set_plan(_side, _plan)
 		Corner.apply(_e, _side, minute.picks)
 		_e.apply_corner(1 - _side)
@@ -2088,6 +2115,8 @@ func _finish() -> void:
 		GameManager.save_now()
 	else:
 		Exhibition.settle(w, _b, _e, res)
+		if not _debrief.is_empty() and params.get("night",false):
+			_b.result["board"] = {"side":_side,"rows":_debrief.duplicate(true)}
 	if _stage != null and String(res.get("method", "")) in ["DEC", "EMP"]:
 		var dw := int(_b.result.get("winner_id", -1))
 		_stage.decision(-1 if dw < 0 else (0 if dw == _b.a else 1))
@@ -2144,6 +2173,11 @@ func _rematch(score: Vector2i) -> void:
 	next.event(bout.event_id).elbow_profile = _exhibition.event(_b.event_id).elbow_profile
 	var pair: Array[Fighter] = [_exhibition.fighter(_b.a), _exhibition.fighter(_b.b)]
 	if Exhibition.replace_pair(next, bout, pair, _b.rounds):
+		if not _book.is_empty():
+			Board.new().open(pair,_b.rounds,func(side: int,draft: Dictionary):
+				UIManager.replace("fight", {"exhibition":next,"bout":bout.id,"control":-1,"coach":side,
+					"book":draft,"series":score,"city":params.city,"view":_view_mode}),_side,false,_book)
+			return
 		UIManager.replace("fight", {"exhibition": next, "bout": bout.id, "control": params.control,
 			"spectator": true, "series": score, "city": params.city, "view": _view_mode})
 
@@ -2165,7 +2199,7 @@ func _show_result(fresh: bool = false) -> void:
 	var has_cards := rcards.size() == 3 and not (rcards[0] as Array).is_empty()
 	var fa := w.fighter(_b.a)
 	var fb := w.fighter(_b.b)
-	var me: Fighter = null if _side < 0 else (fa if _side == 0 else fb)
+	var me: Fighter = null if _side < 0 or _exhibition!=null else (fa if _side == 0 else fb)
 	var judge_rows: Array = []
 	if dec and res.has("ballots"):
 		var votes := UIKit.card("Card", UITokens.S1)
@@ -2249,6 +2283,9 @@ func _show_result(fresh: bool = false) -> void:
 		card.add_child(UIKit.fit_font(UIKit.label(tag, "Section"), UITokens.F_CAPTION))
 		card.add_child(FightHud.legend("%s    %d" % [fa.short_name(), score.x], "%d    %s" % [score.y, fb.short_name()]))
 		card.add_child(UIKit.separator())
+	var recap: Dictionary = res.get("board",{"rows":_debrief,"side":_side})
+	if not recap.rows.is_empty():
+		card.add_child(Board.report(recap.rows, (fa if recap.side==0 else fb).short_name()))
 	card.add_child(PostKit.build(w, _b))
 	card.add_child(FightKit.result_trio(_b))
 	card.add_child(UIKit.separator())

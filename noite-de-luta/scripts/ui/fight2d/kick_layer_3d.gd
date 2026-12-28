@@ -35,8 +35,14 @@ static func limb(r: Rig2D, kick: Dictionary, pair: Dictionary, ld: String, hip: 
 		if not motion.coming:
 			# O bloqueio devolve a perna mais cedo. No vazio, o arco
 			# continua e a subida do calcanhar fica para depois.
-			var brake := 0.44 if motion.blocked else (0.24 if motion.landed else -0.14)
-			chamber = clampf(chamber + brake * motion.return_arc * (1.0-motion.contact),0.0,1.0)
+			if frontal or side_kick:
+				var brake := 0.44 if motion.blocked else (0.24 if motion.landed else -0.14)
+				chamber = clampf(chamber + brake * motion.return_arc * (1.0-motion.contact),0.0,1.0)
+			else:
+				# A tíbia começa a dobrar assim que a pressão diminui.
+				# O bloqueio já antecipou a volta na curva da câmara.
+				# Somar a ela outra devolução fazia o pé parar no ar.
+				chamber = motion.chamber * (1.0-0.26*motion.contact)
 			height -= 0.39 if low else (0.20 if frontal else 0.31)
 			lateral *= 0.52 if frontal else 0.79
 			tuck += 0.18 if low else 0.08

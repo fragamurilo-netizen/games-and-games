@@ -330,6 +330,7 @@ var steps_landed := 0
 var walk_ahead := false
 ## Vista 3D: o passo dura o que dura o de uma pessoa (a do desenho é mais curta, para a leitura de lado).
 var full_step := false
+var unweight := false
 ## Vista 3D: onde os pés pisaram na tela. O próximo passo sai daqui; o quadro atual já está fechado.
 var tread := {}
 var _frest := 0.0
@@ -1617,7 +1618,11 @@ func step_feet(dt: float) -> void:
 		var home := float(fk[sd][0])
 		# Em volume a marca na lona só some quando a perna já não pesa nada nela: trocada na metade do
 		# caminho, o pé do chute saltava de lugar num quadro.
-		if not on_ground or float(_free_w[sd]) > (0.999 if full_step else 0.5) or float(fk[sd][1]) > 1.0:
+		# A marca anterior também ancora a saída dos chutes em perfil.
+		# Reposicioná-la com metade do peso sobre a sola puxava o joelho
+		# de trás para a frente em apenas um quadro.
+		var lift_off := 0.999 if full_step or unweight else 0.5
+		if not on_ground or float(_free_w[sd]) > lift_off or float(fk[sd][1]) > 1.0:
 			feet[sd] = home
 			feet_depth[sd] = depth + stance_z(sd)
 			feet_up[sd] = 0.0

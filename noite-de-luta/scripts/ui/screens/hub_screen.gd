@@ -1,5 +1,6 @@
 extends BaseScreen
 const Headlines := preload("res://scripts/ui/components/world_headlines.gd")
+const ProjectsPanel := preload("res://scripts/ui/screens/projects_screen.gd")
 const Desk := preload("res://scripts/ui/season_desk.gd")
 var _desk_open := false
 var _desk_goal := ""
@@ -54,6 +55,7 @@ func refresh() -> void:
 		c.add_child(_lineup(w, t, mine, market_step))
 	if guide != null:
 		c.add_child(guide)
+	c.add_child(ProjectsPanel.shortcut(w))
 	c.add_child(Desk.shortcut(w, _toggle_desk, _desk_open))
 	if _desk_open:
 		var desk := Desk.new()

@@ -112,6 +112,7 @@ var _shown: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Arra
 var _pace: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _gap: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _fresh := [false, false]
+var _arm_phase := Vector2.ONE
 ## Quanto o meio dos pés está à frente do quadril, já amaciado: o quadril não dá um tranco a cada passo.
 var _mid := [0.0, 0.0]
 ## Logo depois de um corte de cena a guarda gravada já entra inteira; no meio da luta ela sempre chega aos poucos.
@@ -379,7 +380,18 @@ static func between(a: Array, b: Array, f: float) -> Array:
 				feet[n] = feet[n].lerp(there[n], f)
 		elif f > 0.5:
 			feet = there
-		pose = [lerpf(pose[0], next[0], f), (pose[1] as Vector2).lerp(next[1], f), mix(pose[2], next[2], f), next[3] if f > 0.5 else pose[3], lerpf(pose[4], next[4], f),
+		# O resíduo da passagem entre duas poses muda a cada amostra.
+		# Um degrau no meio do intervalo fica evidente em câmera lenta.
+		var gap: PackedVector3Array = pose[3]
+		var after: PackedVector3Array = next[3]
+		if gap.size() == 5 or after.size() == 5:
+			var blend := PackedVector3Array()
+			blend.resize(5)
+			for n in 5:
+				var before := gap[n] if gap.size() == 5 else Vector3.ZERO
+				blend[n] = before.lerp(after[n] if after.size() == 5 else Vector3.ZERO, f)
+			gap = blend
+		pose = [lerpf(pose[0], next[0], f), (pose[1] as Vector2).lerp(next[1], f), mix(pose[2], next[2], f), gap, lerpf(pose[4], next[4], f),
 			lerpf(pose[5], next[5], f), feet, lerpf(pose[7], next[7], f)]
 	var loose: PackedVector3Array = a[4] if a.size() > 4 else PackedVector3Array()
 	var later: PackedVector3Array = b[4] if b.size() > 4 else PackedVector3Array()
@@ -479,6 +491,22 @@ func join(i: int, part: int, to: Vector3, u: float) -> Vector3:
 			var dt := minf(0.025, float(_step[i]))
 			off += _pace[i][part].limit_length((2.9 if part > 2 else 4.3) * dt * u)
 		_gap[i][part] = off if off.length() < 1.6 * u else Vector3.ZERO
+	elif part >= 3 and _arm_phase[i] < 1.0 and _step[i] > 0.0 and _shown[i].size() == 5:
+		# Na passagem de uma guarda baixa à preparação do ataque, o
+		# cotovelo começa a conduzir. Levar parte do embalo da mão
+		# anterior e liberar a trajetória antes da extensão e do contato.
+		var dt := float(_step[i])
+		var phase := _arm_phase[i]
+		var before := _shown[i][part]
+		var aim := to + _gap[i][part] if _gap[i].size() == 5 else to
+		var drift := _pace[i][part].limit_length(4.8*dt*u)
+		var next := before + drift
+		var limit := lerpf(9.4,32.0,smoothstep(0.0,0.78,phase))*dt*u
+		var offset := next.move_toward(aim,limit)-aim
+		if offset.length_squared() > 0.000001:
+			if _gap[i].size() != 5:
+				_gap[i].resize(5)
+			_gap[i][part] += offset.limit_length(0.77*u)*(1.0-smoothstep(0.39,1.0,phase))
 	return to + _gap[i][part] if _gap[i].size() == 5 else to
 
 
@@ -791,7 +819,10 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 	var at := clampf(float(cue.get("at", 0.4)), 0.05, 0.95)
 	var name := ""
 	var elbow := ""
+	_arm_phase[i] = 1.0
 	if kind == "golpe" and mine:
+		if not r.boxing and not AppSettings.reduce_motion and cue.pos=="solto" and String(cue.code).ends_with("a") and String(cue.k) not in FightStage2D.SPINS:
+			_arm_phase[i] = clampf(p/(at*0.69),0.0,1.0)
 		name = strike_of(String(cue.k), String(cue.code), String(cue.zone))
 		if String(cue.code).ends_with("e") and String(cue.k) not in ["cotovelada_giratoria"]:
 			elbow = "gancho" if String(cue.code).begins_with("L") else "gancho_tras"
@@ -903,6 +934,8 @@ func sample(i: int, r: Rig2D, j: Dictionary, cue: Dictionary, delta: float, faci
 	if _gap[i].size() == 5:
 		for v in 5:
 			_gap[i][v] *= fade
+			if v >= 3 and _arm_phase[i]<1.0:
+				_gap[i][v] *= 1.0-smoothstep(0.48,1.0,_arm_phase[i])
 		if _gap[i][1].length_squared() + _gap[i][3].length_squared() + _gap[i][4].length_squared() < 0.00001:
 			_gap[i] = PackedVector3Array()
 	if not _rest[i].is_empty():

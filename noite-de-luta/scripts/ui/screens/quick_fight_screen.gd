@@ -1,4 +1,5 @@
 extends BaseScreen
+const Board := preload("res://scripts/ui/components/corner_board.gd")
 const Page := preload("res://scripts/ui/components/front_page.gd")
 ## Uma dupla fora da carreira. A escolha fica nesta tela e a transmissão
 ## recebe uma cópia dos dois atletas a cada nova luta.
@@ -223,6 +224,9 @@ func refresh() -> void:
 	if wide:
 		right.add_child(Page.heading(I18n.t("Controle")))
 	right.add_child(UIKit.segment([["0","Vermelho"],["1","Azul"],["-1","Assistir"]], str(_side), func(key: String): _side = int(key)))
+	var coach := UIKit.button(I18n.t("Comandar o córner"),"InkButton",_coach,"tactics")
+	coach.name = "Comandar"
+	right.add_child(coach)
 	footer().add_child(UIKit.button(I18n.t("Começar luta"), "PrimaryButton", _start))
 
 
@@ -264,6 +268,13 @@ func _match() -> GameWorld:
 	event.elbow_profile = _elbow_profile
 	Exhibition.replace_pair(w, w.bouts.values()[0], _pair, _rounds)
 	return w
+
+
+func _coach() -> void:
+	Board.new().open(_pair,_rounds,func(side: int, draft: Dictionary):
+		var w := _match()
+		UIManager.push("fight", {"exhibition":w,"bout":w.bouts.keys()[0],"control":-1,"view":_view,
+			"coach":side,"book":draft,"series":Vector2i.ZERO,"city":1 if _ring else 0}))
 
 
 func _start() -> void:

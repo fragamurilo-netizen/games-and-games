@@ -13,6 +13,7 @@ const SCREENS := {
 	"boxing_fight": "res://scripts/ui/screens/boxing_fight_screen.gd",
 	"new_career": "res://scripts/ui/screens/new_career_screen.gd",
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
+	"projects": "res://scripts/ui/screens/projects_screen.gd",
 	"hub_world": "res://scripts/ui/screens/hub_world_screen.gd",
 	"team": "res://scripts/ui/screens/team_screen.gd",
 	"academias": "res://scripts/ui/screens/academies_screen.gd",

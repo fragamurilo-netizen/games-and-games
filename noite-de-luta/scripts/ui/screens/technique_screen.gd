@@ -4,6 +4,7 @@ extends BaseScreen
 const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
 const TV := preload("res://scripts/ui/components/menu_tv.gd")
 const Book := preload("res://scripts/ui/fight2d/technique_library.gd")
+const Drill := preload("res://scripts/ui/components/strike_drill.gd")
 const SPEED := [1.0,0.5,0.25]
 const ANGLES := ["TV","Lateral","Aérea","Reversa"]
 const PHASES := {"clinch":"Clinch","solta":"Saída","queda":"Queda","puxa_guarda":"Guarda",
@@ -39,6 +40,9 @@ var _info: Label
 var _bar: Control
 var _freeze: Button
 var _armed := false
+var _drill := []
+var _from_tape := false
+var _focus_hit := 0
 var _beats := []
 var _index := 0
 var _position := 0.0
@@ -52,7 +56,23 @@ func setup(p: Dictionary) -> void:
 	fit_content = false
 	intro_enabled = false
 	_show_index = clampi(int(p.get("show",0)),0,TV.SHOWS.size()-1)
-	_pair = TV.fighters(_show_index)
+	if p.has("practice") and FightEngine.STRIKES.has(p.get("strike","")):
+		# Fichas copiadas no mundo de treino. O arquivo continua com a luta original.
+		_pair = TV.Night.create(0,1,412)
+		var bout: Bout = _pair.bouts.values()[0]
+		for i in 2:
+			var athlete := Fighter.from_dict(p.practice[i].to_dict().duplicate(true))
+			athlete.id = bout.a if i==0 else bout.b
+			athlete.team_id = -1
+			_pair.fighters[athlete.id] = athlete
+		bout.division = _pair.fighter(bout.a).division
+		_side = int(p.attacker)
+		var reply := "direto" if FightEngine.STRIKES[p.strike].zone=="legs" else "gancho_figado"
+		_drill = [{"k":p.strike,"guard":true,"other":false},{"k":reply,"guard":false,"other":true}]
+		_focus_hit = 1
+		_from_tape = true
+	else:
+		_pair = TV.fighters(_show_index)
 	_spatial = not AppSettings.no_rigs and AppSettings.fight_view == "octagon3d"
 	_items = Book.items(_family)
 	for edge in ["top","bottom","left","right"]:
@@ -72,8 +92,12 @@ func refresh() -> void:
 	var portrait := UILayout.viewport.x < 980 or UILayout.viewport.x < UILayout.viewport.y
 	var h := UIKit.hbox(18)
 	h.add_child(Kit.button(I18n.t("Voltar"),UIManager.back))
-	h.add_child(Kit.fitted(I18n.t("Técnicas").to_upper(),38))
-	h.add_child(Kit.line("CAGEPULSE  TV",19,Kit.MUTED,false,1))
+	h.add_child(Kit.fitted(I18n.t("Ensaio" if _from_tape else "Técnicas").to_upper(),38))
+	if not portrait:
+		h.add_child(Kit.line("CAGEPULSE  TV",19,Kit.MUTED,false,1))
+	var combine := Kit.button("Combinar",_edit_chain,"",true)
+	combine.name = "Combinar"
+	h.add_child(combine)
 	column.add_child(Kit.panel(UIKit.margin(h,20,10,20,10),Color("#0D0E11")))
 	var body: BoxContainer = UIKit.vbox(0) if portrait else UIKit.hbox(0)
 	column.add_child(body)
@@ -169,7 +193,26 @@ func _mount() -> void:
 	set_process(true)
 
 
+func _edit_chain() -> void:
+	var first := String(_beats.front().get("k","jab"))
+	if not first in FightEngine.STRIKES:
+		first = "jab"
+	Drill.new().open(_drill,_focus_hit,first,func(rows: Array, focus: int):
+		_drill = rows
+		_focus_hit = focus
+		_start_again())
+
+
+func _single() -> void:
+	_drill = []
+	_focus_hit = 0
+
+
 func _pick_group() -> void:
+	if not _drill.is_empty():
+		_single()
+		_start_again()
+		return
 	var groups := []
 	for id: String in Book.GROUPS:
 		groups.append([id, I18n.t(Book.GROUPS[id])+"   ·   "+str(Book.items(id).size())])
@@ -177,6 +220,7 @@ func _pick_group() -> void:
 
 
 func _change_group(id: String) -> void:
+	_single()
 	_family = id
 	_items = Book.items(id)
 	_selected = 0
@@ -184,6 +228,9 @@ func _change_group(id: String) -> void:
 
 
 func _pick_technique() -> void:
+	if not _drill.is_empty():
+		_edit_chain()
+		return
 	var entries := []
 	for row: Array in _items:
 		entries.append([row[0],row[1]])
@@ -207,13 +254,20 @@ func _choose(id: String) -> void:
 
 
 func _step_by(amount: int) -> void:
-	_selected = posmod(_selected+amount,_items.size())
+	if _drill.is_empty():
+		_selected = posmod(_selected+amount,_items.size())
+	else:
+		_focus_hit = posmod(_focus_hit+amount,_drill.size())
 	_start_again()
 
 
 func _switch_view() -> void:
+	var rearm := _armed or (_paused and _mark>0.0 and _index==_focus_hit+1 and is_equal_approx(float(_stage._act.get("p",-1.0)),_mark))
 	_spatial = not _spatial
 	_mount()
+	if rearm:
+		_armed = true
+		_labels()
 
 
 func _switch_angle() -> void:
@@ -228,7 +282,10 @@ func _switch_actor() -> void:
 
 
 func _switch_cover() -> void:
-	_guard = not _guard
+	if _drill.is_empty():
+		_guard = not _guard
+	else:
+		_drill[_focus_hit].guard = not _drill[_focus_hit].guard
 	_start_again()
 
 
@@ -247,11 +304,15 @@ func _faster() -> void:
 
 
 func _toggle() -> void:
-	_paused = not _paused
+	_set_paused(not _paused)
+	_labels()
+
+
+func _set_paused(on: bool) -> void:
+	_paused = on
 	if _display is FightView3D:
 		(_display as FightView3D).play_motion(not _paused)
 	_display.process_mode = Node.PROCESS_MODE_DISABLED if _paused else Node.PROCESS_MODE_INHERIT
-	_labels()
 
 
 func _caption(button: Button, label: String) -> void:
@@ -275,7 +336,14 @@ func _labels() -> void:
 	_camera.visible = _spatial
 	_view.size_flags_horizontal = Control.SIZE_FILL if _spatial else Kit.WIDE
 	_caption(_freeze, I18n.t("Cancelar pausa") if _armed else I18n.t("Parar no contato"))
-	var first: Dictionary = _beats.front()
+	var first: Dictionary = _beats[_focus_hit]
+	if not _drill.is_empty():
+		_caption(_category,"Voltar ao repertório")
+		_caption(_pick,String(FightEngine.STRIKE_NAMES.get(first.k,first.k)).trim_prefix("um ").trim_prefix("uma "))
+		_count.text = "%02d / %02d" % [_focus_hit+1,_beats.size()]
+		_caption(_actor,"Ataca  ·  "+_stage._fgt[first.side].short_name())
+		_caption(_cover,"Golpe limpo" if first.hit else "Bloqueio")
+		_caption(_freeze,"Cancelar pausa" if _armed else "Parar no %dº contato" % (_focus_hit+1))
 	_cover.visible = first.type == "golpe"
 	_freeze.visible = _cover.visible
 	_mark = -1.0
@@ -294,15 +362,27 @@ func _labels() -> void:
 
 func _start_again() -> void:
 	_armed = false
-	if _paused and not _beats.is_empty():
-		_toggle()
+	if _paused:
+		_set_paused(false)
+	# Recomeçar o treino não pode resolver em silêncio os golpes restantes.
+	_stage._queue.clear()
+	if _stage._act.get("type","") in ["golpe","gnp"]:
+		_stage._act = {}
 	_stage.skip()
-	_beats = Book.sequence(_family,_items[_selected][0],_side,_guard)
+	_beats = Book.sequence(_family,_items[_selected][0],_side,_guard) if _drill.is_empty() else Drill.beats(_drill,_side)
 	_index = 0
 	_position = 0.0
 	_wait = 0.35
 	_labels()
 	_return_to_base()
+
+
+func _send(beat: Dictionary) -> void:
+	var copy := beat.duplicate(true)
+	# Cada repetição começa com pernas e tronco descansados.
+	copy.body = [0.,0.]
+	copy.legs = [0.,0.]
+	_stage.add_beat(copy)
 
 
 func _return_to_base() -> void:
@@ -323,28 +403,37 @@ func _process(delta: float) -> void:
 				_position = 0.0
 				_wait = 0.36
 				_return_to_base()
+			elif not _drill.is_empty():
+				# A fila completa permite que o palco encadeie o retorno e a defesa.
+				for beat: Dictionary in _beats:
+					_send(beat)
+				_index = 1
+				_wait = 0.75
 			else:
-				_stage.add_beat(_beats[_index].duplicate(true))
+				_send(_beats[_index])
 				_index += 1
 				_wait = 0.75 if _index == _beats.size() else 0.08
 	var action := _stage._act
 	var title := "Guarda" if _index == 0 else "Recuperação"
 	if not action.is_empty():
+		if not _drill.is_empty():
+			_index = int(action.b.get("drill_step",_index))
 		var p := float(action.p)
 		if _index > 0:
 			_position = (float(_index-1)+p)/_beats.size()
 		if action.type=="golpe":
 			# O palco emite o instante exato entre quadros a 30 ou 60 Hz.
 			# A prioridade da tela deixa a malha terminar esse quadro antes da pausa.
-			if _armed and is_equal_approx(p,_mark):
+			var mark := FightStage2D._contact_time(action.b.k)
+			if _armed and _index==_focus_hit+1 and is_equal_approx(p,_mark):
 				_armed = false
 				_toggle()
-			title = "Preparação" if p < _mark-0.08 else ("Contato" if p<=_mark+0.075 else "Retorno")
+			title = "Preparação" if p < mark-0.08 else ("Contato" if p<=mark+0.075 else "Retorno")
 		else:
 			title = PHASES.get(action.type,title)
 	elif _index > 0:
 		_position = float(_index)/_beats.size()
-	_phase.text = I18n.t(title).to_upper()
+	_phase.text = (("%02d   /   " % _index) if _index>0 and not _drill.is_empty() else "") + I18n.t(title).to_upper()
 	_bar.queue_redraw()
 
 
@@ -355,4 +444,6 @@ func _timeline() -> void:
 	for i in range(1,_beats.size()):
 		_bar.draw_rect(Rect2(area.x*i/_beats.size(),0,3,area.y),Kit.INK)
 	if _mark > 0.0:
-		_bar.draw_rect(Rect2(area.x*_mark-2,0,4,area.y),Kit.WHITE)
+		for i in _beats.size():
+			var x := area.x * (i+FightStage2D._contact_time(_beats[i].k))/_beats.size()
+			_bar.draw_rect(Rect2(x-2,0,4,area.y),Kit.WHITE if i==_focus_hit else Kit.MUTED)

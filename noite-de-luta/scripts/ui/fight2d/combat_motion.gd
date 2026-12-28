@@ -406,6 +406,15 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 						# estender, o quadril abre antes do tórax e a canela
 						# sai por último. A linha do golpe vem do próprio lance.
 						if not straight_kick and (k.begins_with("chute_baixo") or k.begins_with("chute_alto") or k.begins_with("chute_panturrilha") or k in ["chute_corpo","chute_medio_saida","chute_costela","chute_redondo_frente","chute_diagonal"]):
+							# Na volta do circular, deixar o joelho acompanhar a
+							# abertura do quadril antes de recolher a tíbia. Na
+							# defesa a volta começa cedo, no erro segue o arco.
+							var low := zone in ["leg","legs"]
+							var fold_at := 0.0 if blocked else (0.021 if landed else 0.055)
+							var reset := 0.17 if low else (0.231 if linked else 0.257)
+							var fold := _pulse(timing,fold_at,reset,0.423 if low else 0.497)
+							chamber = _pulse(phase,0.19,0.54,0.95)*on_feet
+							chamber += fold*on_feet*softness*(0.86 if blocked else 0.75)
 							var scale_up := 1.0 if zone == "head" else (0.84 if zone == "body" else 0.53)
 							var style := 1.0 if r.family()=="thai" else 0.68
 							var spring := scale_up * style * effort * (1.0-0.36*fatigue)
@@ -443,7 +452,6 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 							# O bloqueio freia a tíbia antes que a bacia complete
 							# o arco. No erro ela ainda leva o peito para dentro.
 							if blocked:
-								chamber = maxf(chamber,0.923*_pulse(timing,0.008,0.139,0.357)*softness)
 								chest.x -= 0.195*rebound
 							elif not landed:
 								chest.x += 0.31*follow_leg
@@ -1317,6 +1325,9 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 				# saída para que a perna não volte esticada como um pêndulo.
 				var knee: Vector2 = j[ld + "_kn"]
 				var bend := chamber*(0.38 if zone in ["leg","legs"] else 0.64) + 0.16*round_arc
+				# O apoio esvazia primeiro. Misturar a flexão só depois
+				# de o pé perder carga, sem puxar o joelho no arranque.
+				bend *= smoothstep(0.03,0.22,float(cue.p))
 				var thigh := Vector2(j.hip).direction_to(knee)
 				var shin_axis := knee.direction_to(ankle)
 				var goal := Vector2(r.dir,-0.39 if straight_kick else -0.18-0.51*round_arc).normalized()

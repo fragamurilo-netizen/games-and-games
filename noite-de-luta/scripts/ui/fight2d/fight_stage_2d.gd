@@ -2887,6 +2887,7 @@ func _caption_for(b: Dictionary) -> void:
 # --- Quadro a quadro -----------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	_capture_frame = {}
 	if rigs.is_empty():
 		return
 	if AppSettings.reduce_motion:
@@ -3121,7 +3122,10 @@ func _process(delta: float) -> void:
 	_tick_fx(delta)
 	# Histórico em 30 amostras/s, limitado a 4,2 s; a animação segue a taxa da tela.
 	_record_tick += dt
-	if not archive_clip and (_record_tick >= 1.0 / 30.0 or _hist.is_empty()):
+	# O contato pode cair entre duas amostras, mesmo numa tela de
+	# 60 Hz. Guardar este quadro exato e reiniciar o intervalo nele.
+	var key_pose: bool = posed_at_contact and not boxing and _act.get("type") == "golpe" and st.pos == "solto"
+	if not archive_clip and (_record_tick >= 1.0 / 30.0 or _hist.is_empty() or key_pose):
 		if is_visible_in_tree():
 			_record(_record_tick)
 		_record_tick = 0.0
@@ -3698,6 +3702,8 @@ func _record(dt: float) -> void:
 	_rec_clock += dt
 	var fr := _frame(dt)
 	_hist.append(fr)
+	if spatial_view:
+		_capture_frame = fr
 	_history_seconds += dt
 	var knockout := _ended and _method in ["KO", "TKO"]
 	var window := 7.0 if knockout else 4.15
@@ -3875,6 +3881,16 @@ func _highlight(score: float) -> void:
 
 ## Pose capturada que a vista 3D mostrou por último, de cada atleta. Vai na gravação e volta na reprise.
 var capture_tape: Array = []
+var _capture_frame := {}
+
+
+## O palco registra o lance antes da apresentação espacial, na mesma
+## atualização. Completar somente a amostra que acabou de ser gravada.
+## A anterior continua imutável até a próxima amostragem do histórico.
+func finish_capture() -> void:
+	if not _capture_frame.is_empty():
+		_capture_frame["capture"] = capture_tape
+		_capture_frame = {}
 
 
 ## Começa um replay: `wins` são as tomadas, [de, até, velocidade] no relógio da gravação.
@@ -3958,6 +3974,12 @@ func _restore_damage(frame: Dictionary) -> void:
 ## pulos). Com `mirror`, o quadro é visto do outro lado do octógono, espelhado em volta de `mc`:
 ## quem estava à esquerda aparece à direita e o braço que estava perto da câmera fica longe.
 func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: bool = false, mc: float = 0.0) -> void:
+	# No instante da próxima amostra, todos os canais precisam mudar
+	# juntos, inclusive o código do golpe e a expressão do receptor.
+	if f >= 1.0 and not nxt.is_empty():
+		fr = nxt
+		nxt = {}
+		f = 0.0
 	_replay_lens_key.clear()
 	var fans: Vector2 = fr.get("fans", Vector2(float(fr.get("at", 0.0)), 0.0))
 	_replay_fans = fans.lerp(nxt.get("fans", fans), f)
@@ -4707,6 +4729,7 @@ func _animate(dt: float) -> void:
 	for r: Rig2D in rigs:
 		r.walk_ahead = stepping or String(st.pos) == "clinch"
 		r.full_step = spatial_view and standing and not boxing
+		r.unweight = standing and not boxing and _act.get("type") == "golpe"
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -5359,7 +5382,14 @@ func _clear_miss(r: Rig2D, limb: String, j: Dictionary, jd: Dictionary, face: fl
 		var bend := clampf(limit - angle, 0.0, 1.45) * near
 		goal = start + arm.rotated(-bend * face)
 	if tip.distance_squared_to(goal) > 0.000004:
-		SubScenes.apply_grab({"A": r}, ["A", limb, "D"], face, 1.0, length, goal)
+		# Na esquiva a luva só deve contornar a cabeça enquanto cruza a
+		# linha de ataque. Mantê-la no arco até o último quadro puxava o
+		# punho de volta para cima quando o adversário já estava de pé.
+		var at := _contact_time(String(_act.b.get("k", "")))
+		var offset := float(_act.p)-at
+		var weight := smoothstep(-0.28,-0.108,offset)
+		weight *= 1.0-smoothstep(0.095,minf(0.428,1.0-at),offset)
+		SubScenes.apply_grab({"A": r}, ["A", limb, "D"], face, 1.0 if r.boxing else weight, length, goal)
 
 
 ## Centro da região acolchoada da luva ou do cotovelo. A ponta da luva

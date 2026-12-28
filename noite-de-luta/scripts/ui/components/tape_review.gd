@@ -24,6 +24,7 @@ var _origin: Button
 var _next: Button
 var _patterns: Patterns
 var _details: Button
+var _train: Button
 
 
 ## Comprimento preenchido = acertos / tentativas. As barras de cada lado
@@ -145,6 +146,9 @@ func setup(beats: Array, pair: Array[Fighter], seek: Callable) -> bool:
 	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controls.add_child(_details)
 	add_child(controls)
+	_train = UIKit.button("Treinar resposta ao golpe","GhostButton",_practice.bind(pair),"tactics")
+	_train.name = "TreinarResposta"
+	add_child(_train)
 	_text = UIKit.label("", "Small", true)
 	_text.visible = false
 	add_child(_text)
@@ -156,6 +160,14 @@ func setup(beats: Array, pair: Array[Fighter], seek: Callable) -> bool:
 	_slider.set_value_no_signal(first)
 	_show_read(first)
 	return true
+
+
+## Ensaio alternativo. Nenhuma ordem ou resultado volta à gravação.
+func _practice(pair: Array[Fighter]) -> void:
+	var b: Dictionary = _beats[_ids[int(_slider.value)]]
+	if not _train.visible:
+		return
+	UIManager.push("tecnicas",{"practice":pair,"strike":b.k,"attacker":int(b.side)})
 
 
 func _toggle_details() -> void:
@@ -244,6 +256,7 @@ func _play_clip(index: int) -> void:
 func _show_read(value: float) -> void:
 	var index: int = _ids[int(value)]
 	var beat: Dictionary = _beats[index]
+	_train.visible = beat.type=="golpe" and beat.pos=="solto" and FightEngine.STRIKES.has(beat.get("k",""))
 	var info: Dictionary = beat.read
 	var side := int(beat.side)
 	var target := String(beat.get("z", ""))

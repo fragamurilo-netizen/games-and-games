@@ -1,4 +1,5 @@
 extends VBoxContainer
+const Board := preload("res://scripts/ui/components/corner_board.gd")
 ## Programa de exibição fora da carreira. Os dados da ficha, o retrato e o
 ## combate nascem da mesma dupla. Cada exibição começa com um mundo próprio.
 const Kit := preload("res://scripts/ui/pc/pc_kit.gd")
@@ -48,7 +49,11 @@ func setup(vertical: bool, current: int, save_index: Callable) -> Control:
 	add_theme_constant_override("separation",12)
 	var bar := UIKit.hbox(8)
 	bar.add_child(Kit.fitted(I18n.t("Exibição").to_upper(),27))
-	bar.add_child(Kit.line("CAGEPULSE  TV",22,Kit.MUTED,false,1))
+	if not vertical:
+		bar.add_child(Kit.line("CAGEPULSE  TV",22,Kit.MUTED,false,1))
+	var coach := Kit.button(I18n.t("Córner"),_coach,"tactics")
+	coach.name = "Comandar"
+	bar.add_child(coach)
 	var gym := Kit.button(I18n.t("Técnicas"), func(): UIManager.push("tecnicas", {"show":_selection}), "", true)
 	gym.name = "Tecnicas"
 	bar.add_child(gym)
@@ -87,6 +92,16 @@ func setup(vertical: bool, current: int, save_index: Callable) -> Control:
 	add_child(buttons)
 	_show(current)
 	return self
+
+
+func _coach() -> void:
+	var i := _selection
+	var w := fighters(i)
+	var b: Bout = w.bouts.values()[0]
+	Board.new().open([w.fighter(b.a),w.fighter(b.b)],b.rounds,func(side: int, draft: Dictionary):
+		UIManager.push("fight", {"exhibition":w,"bout":b.id,"coach":side,"book":draft,
+			"control":-1,"view":"2d" if AppSettings.no_rigs else AppSettings.fight_view,
+			"distance_duel":i==0,"city":SHOWS[i][1]}))
 
 
 func _show(i: int) -> void:

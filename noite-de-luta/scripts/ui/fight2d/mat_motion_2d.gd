@@ -188,7 +188,40 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 				frame.expression_2d = Vector4(frame.expression_2d).lerp(old.expression_2d,w)
 	elif cue.has("guard_exit") and not r.ko and r.grounded():
 		_settle(frame,r,i,cue,lens)
+	if cue.get("type")=="golpe" and int(cue.side)==i and cue.pos=="solto" and not r.boxing and not r.ko:
+		if String(cue.code).ends_with("l") and cue.k in ["chute_alto","chute_corpo","chute_baixo","chute_costela","chute_medio_saida","chute_alto_frente","chute_baixo_frente"]:
+			_roundhouse(r,frame,cue)
 	return frame
+
+
+## O joelho guia a saída do circular. O calcanhar passa dobrado por
+## baixo da coxa até a extensão. O pé não cruza a lona quando o apoio
+## muda de lado. A faixa de impacto é exclusiva da solução de contato.
+static func _roundhouse(r: Rig2D, j: Dictionary, cue: Dictionary) -> void:
+	var p := float(cue.p)
+	var phase := p / float(cue.at)
+	if phase > 0.727 and p < float(cue.at)+0.206:
+		return
+	var leg := (r.lead() if String(cue.code).begins_with("L") else r.rear())+"l"
+	var u := float(j.U)
+	var ankle: Vector2 = j[leg+"_an"]
+	var toe: Vector2 = j[leg+"_toe"]
+	var lift := _pulse(phase,0.054,0.325,0.727)
+	var lead := leg == r.lead()+"l"
+	if lift>0.0:
+		var draw := smoothstep(0.086,0.663,phase)
+		var high := 1.67 if cue.zone in ["leg","legs"] else 2.58
+		var x := lerpf(0.46 if lead else -0.79,0.83,draw)
+		var guide := Vector2(j.hip.x+x*r.dir*u,j.gy-(0.11+high*draw)*u)
+		var gain := lift * (0.49 if lead else 0.67)
+		var axis := ankle.direction_to(toe).slerp(Vector2(r.dir,draw*0.91).normalized(),gain)
+		ankle = ankle.lerp(guide,gain)
+		toe = ankle + axis*0.55*u
+	var down := maxf(0.0,maxf(ankle.y,toe.y)-j.gy)
+	if down>0.0 or lift>0.0:
+		var target := ankle-Vector2.DOWN*down
+		r._support_leg(j,leg,target,u)
+		j[leg+"_toe"] = j[leg+"_an"]+(toe-ankle)
 
 
 static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictionary, clock: float) -> Dictionary:
@@ -380,12 +413,44 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 	return j
 
 
+## A canela desacelera na guarda, o joelho ainda está alto. Recolher
+## os segmentos por rotação em torno das articulações. Usar a projeção
+## inteira do alvo até soltar a perna fazia o pé despencar na retirada.
+static func _fold_high(r: Rig2D, j: Dictionary, cue: Dictionary) -> void:
+	var past := float(cue.p)-float(cue.at)
+	var stopped := not bool(cue.hit)
+	var age := past / (0.314 if stopped else 0.362)
+	if age <= 0.0 or age >= 1.0:
+		return
+	var leg := (r.lead() if String(cue.code).begins_with("L") else r.rear())+"l"
+	var hip: Vector2 = j.hip
+	var knee: Vector2 = j[leg+"_kn"]
+	var ankle: Vector2 = j[leg+"_an"]
+	var toe: Vector2 = j[leg+"_toe"]
+	var arc := _pulse(age,0.0,0.286,1.0)
+	var down := smoothstep(0.023,0.854,age)
+	var turn := lerpf(-1.11,-0.24,down)
+	var fold := lerpf(-0.78,1.47,down)
+	var high := Vector2(r.dir*cos(turn),sin(turn))
+	var low := Vector2(r.dir*cos(fold),sin(fold))
+	var next := hip + (knee-hip).slerp(high*r.thigh_length*j.U,0.79*arc)
+	var heel := next + (ankle-knee).slerp(low*r.shin_length*j.U,0.92*arc)
+	j[leg+"_kn"] = next
+	j[leg+"_an"] = heel
+	j[leg+"_toe"] = heel + (toe-ankle).slerp(low*0.55*j.U,0.84*arc)
+
+
 ## A perspectiva do punho e a projeção do rosto ocorrem em planos
 ## diferentes. O último ajuste só fecha um golpe confirmado nas mãos.
 static func contact(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	if cue.get("type") != "golpe" or cue.pos != "solto":
 		return
 	_resolve(rigs,drawings,cue)
+	if cue.k in ["chute_alto","chute_alto_frente"] and cue.get("side",-1) in [0,1]:
+		var i := int(cue.side)
+		var r: Rig2D = rigs[i]
+		if not r.boxing and not drawings[i].is_empty() and (cue.hit or cue.get("defense","") in ["block","cover","shell"]):
+			_fold_high(r,drawings[i],cue)
 	# Uma esquiva pode cruzar a projeção em câmera lateral mesmo
 	# passando por outro plano. Não pintar contato nesse caso.
 	if not cue.hit:

@@ -430,6 +430,128 @@ func lining_limits(cut: Vector4) -> Vector2:
 	return Vector2(seat, liner)
 
 
+## Entre os dois pontos de apoio de um painel, o tecido passa por cima
+## da depressão. Mede o relevo no corpo já individualizado. Os extremos
+## do recorte, o vão das pernas e o contorno lateral ficam livres.
+func bridge(d: HumanData, p: PackedVector3Array) -> PackedVector3Array:
+	const ROWS := 42
+	var out := p.duplicate()
+	var front := PackedFloat32Array()
+	var back := PackedFloat32Array()
+	front.resize(ROWS)
+	back.resize(ROWS)
+	var span: Array = d.info.parts.cloth
+	var first := -0.81 if r.fem else -0.23
+	var cloth := d.cloth
+	var ids := d.rpos
+	var cut := shorts_cut()
+	var slack := smoothstep(0.025,0.18,cut.y)
+	var scale := float(ROWS - 1) / (0.33-first)
+	var section := PackedInt32Array()
+	for i in range(span[0],span[1]):
+		var k := ids[i]
+		var y := cloth[k].y
+		if y < first or y > 0.33 or absf(d.pos[k].z) > 1.02:
+			continue
+		var row := clampi(roundi((y-first)*scale),0,ROWS-1)
+		front[row] = maxf(front[row],p[k].x)
+		back[row] = maxf(back[row],-p[k].x)
+		section.append(k)
+	# Preencher os intervalos entre anéis antes de projetar o recorte.
+	for line in [front,back]:
+		for pass_ in 3:
+			var prev: PackedFloat32Array = line.duplicate()
+			for i in range(1,ROWS-1):
+				var mid := (prev[i-1]+prev[i+1])*.5
+				line[i] = lerpf(prev[i],mid,.58) if prev[i] > 0.0 else mid
+	for k in section:
+		var y := cloth[k].y
+		var x := d.pos[k].x
+		var z := absf(d.pos[k].z)
+		var cup := smoothstep(-0.788,-0.699,y) * (1.0-smoothstep(-0.536,-0.448,y))
+		var seat := smoothstep(-0.21,-0.04,y) * (1.0-smoothstep(0.016,0.187,y))
+		var weight := maxf(cup if x > 0.0 else 0.0, seat * (0.25+0.29*slack))
+		weight *= (1.0-smoothstep(.14,.90,z)) * smoothstep(.08,.57,absf(x))
+		if weight <= 0.0:
+			continue
+		var row := clampf((y-first)*scale,0.0,ROWS-1.001)
+		var i := floori(row)
+		var line := front if x > 0.0 else back
+		var gap := lerpf(line[i],line[i+1],row-i) - absf(p[k].x)
+		out[k].x += signf(x) * weight * clampf(gap,0.0,0.35*body.unit)
+	return out
+
+
+## Cortar os painéis antes de enviar a roupa à GPU. O molde inteiro
+## inclui mangas e calças até o pé. Preservar os triângulos da transição
+## e a margem que a bainha alcança ao frear a coxa.
+func panels(arr: Array) -> Array:
+	if r.outfit != "":
+		return arr
+	var cut := shorts_cut()
+	var layered := r.kit_cut == "duplo" and not r.boxing
+	var start := -1.01 if r.fem else cut.w - 0.01
+	var inner_stop := liner_hem(cut) + 0.024 if layered else 0.0
+	var stop := cut.x + 0.054
+	var c: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	var lining := PackedInt32Array()
+	for j in range(0, idx.size(), 3):
+		var a := idx[j] * 4
+		var b := idx[j + 1] * 4
+		var d := idx[j + 2] * 4
+		if c[a] == 2.0 and c[b] == 2.0 and c[d] == 2.0:
+			continue
+		var low := minf(c[a+1], minf(c[b+1], c[d+1]))
+		var high := maxf(c[a+1], maxf(c[b+1], c[d+1]))
+		if low <= stop and high >= start:
+			kept.append(idx[j])
+			kept.append(idx[j+1])
+			kept.append(idx[j+2])
+		if layered and high >= cut.x - 0.21 and low <= inner_stop:
+			if c[a] == 1.0 and c[b] == 1.0 and c[d] == 1.0:
+				lining.append(idx[j])
+				lining.append(idx[j+1])
+				lining.append(idx[j+2])
+	if layered:
+		# Só a aba de fora recebe a inércia do tecido livre. Mesmo
+		# esqueleto e desenho, com o canal 3 reservado para o forro.
+		var remap := {}
+		var vertices: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var tags: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		for i in lining:
+			if not remap.has(i):
+				remap[i] = vertices.size()
+				vertices.append(vertices[i])
+				normals.append(normals[i])
+				uv.append(uv[i])
+				tags.append(tags[i])
+				for k in 4:
+					var p := i*4 + k
+					c.append(3.0 if k == 0 else c[p])
+					bones.append(bones[p])
+					weights.append(weights[p])
+			kept.append(remap[i])
+		arr[Mesh.ARRAY_VERTEX] = vertices
+		arr[Mesh.ARRAY_NORMAL] = normals
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		arr[Mesh.ARRAY_COLOR] = tags
+		arr[Mesh.ARRAY_BONES] = bones
+		arr[Mesh.ARRAY_WEIGHTS] = weights
+		arr[Mesh.ARRAY_CUSTOM0] = c
+	arr[Mesh.ARRAY_INDEX] = kept
+	return arr
+
+
+static func liner_hem(cut: Vector4) -> float:
+	return minf(0.89, cut.x * Wardrobe.LINER_END / Wardrobe.BLOCKS[5].x)
+
+
 func cloth() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = CLOTH
@@ -448,6 +570,12 @@ func cloth() -> ShaderMaterial:
 		rough = lerpf(0.70, 0.34, weave.y) if r.boxing else lerpf(0.84, 0.64, weave.y)
 		shine = lerpf(0.29, 0.51, weave.y) if r.boxing else lerpf(0.16, 0.29, weave.y)
 		m.set_shader_parameter("fight_kit", true)
+		m.set_shader_parameter("cloth_type", r.kit_fabric)
+		m.set_shader_parameter("textile", weave)
+		m.set_shader_parameter("emblem", KitPrint.emblem(r.kit_title))
+		m.set_shader_parameter("patch", r.kit_label != "")
+		m.set_shader_parameter("liner", Wardrobe.lining(main))
+		m.set_shader_parameter("liner_end", liner_hem(cut) if r.kit_cut == "duplo" and not r.boxing else 0.0)
 		m.set_shader_parameter("boxing_kit", r.boxing)
 		m.set_shader_parameter("band_width", 0.16 if r.boxing else (0.112 if r.kit_cut == "thai" else 0.072))
 		m.set_shader_parameter("panel", r.kit_panel)
