@@ -6,6 +6,7 @@ extends Node3D
 
 signal opened(by: Node)
 
+const REACH_WAIT := 0.7
 const LAYER_DOOR := 8   # camada 4 ("portas")
 ## A câmera das cenas de diálogo testa a camada 12 para não atravessar a folha.
 ## O obstáculo gira com a porta aberta.
@@ -30,6 +31,8 @@ var _open := 0.0
 var _target := 0.0
 var _passing: Dictionary = {}  # id do ator autorizado -> recebeu exceção no trinco
 var _hold := 0.0
+var _opener: Node3D            # quem está com a mão na maçaneta
+var _wait := 0.0               # a folha espera a mão chegar, no máximo isto
 
 
 func setup(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate := false) -> void:
@@ -173,6 +176,9 @@ func _on_enter(body: Node) -> void:
 		return
 	if _open == 0.0 and _passing.is_empty() and body is Node3D and not is_gate:
 		swing_sign = open_side_for(body.global_position)
+		if body.get("anim") is HumanAnimator:
+			_opener = body
+			_wait = REACH_WAIT
 	_permit(body, locked)
 	set_physics_process(true)
 	opened.emit(body)
@@ -185,6 +191,19 @@ func _on_exit(body: Node) -> void:
 	_passing.erase(body.get_instance_id())
 	_hold = 0.6
 	set_physics_process(true)
+
+
+## A mão de quem abre segue a maçaneta. A folha só começa a girar quando a pessoa está ao alcance
+## dela; quem vem correndo empurra de mais longe.
+func _hand_on(delta: float) -> bool:
+	if not is_instance_valid(_opener) or _open > 0.6:
+		_opener = null
+		return true
+	var side := signf(to_local(_opener.global_position).z)
+	(_opener.get("anim") as HumanAnimator).touch(_leaf_pivot.global_transform * Vector3(width - 0.14, 1.0, 0.09 * side))
+	_wait -= delta
+	var speed: float = (_opener.get("anim") as HumanAnimator).speed
+	return _open > 0.0 or _wait <= 0.0 or absf(to_local(_opener.global_position).z) < maxf(0.5, speed * 0.38)
 
 
 func open_side_for(from_world: Vector3) -> float:
@@ -202,6 +221,8 @@ func _physics_process(delta: float) -> void:
 			_target = 0.0
 			_update_blocker()
 	var prev := _open
+	if _opener and _target > 0.0 and not _hand_on(delta):
+		return
 	_open = move_toward(_open, _target, delta * 3.2)
 	if prev != _open and _leaf_pivot:
 		var e := ease(_open, -1.8)

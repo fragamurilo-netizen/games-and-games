@@ -1,7 +1,7 @@
 extends Node
 ## Tiras de quadros dos movimentos, para conferir o visual. Cada linha é um clipe (ou uma pose do
 ## HumanAnimator, com --poses) e cada coluna um instante dele.
-## Pose: nome[:velocidade[:gesto, trabalho, carregando, senta ou levanta]].
+## Pose: nome[:velocidade[:gesto, trabalho, carregando, senta, levanta ou acorda]].
 ## xvfb-run godot --path . --rendering-driver vulkan -- --tool=preview_movimentos \
 ##   --clipes=walk,jog [--poses=em_pe,celular] [--giro=35] [--n=8] --out=/tmp/mov.png
 
@@ -58,13 +58,13 @@ func _run() -> void:
 				an.carrying = "carregando" in spec
 				if "senta" in spec:
 					an.update(0.05)
-				if "levanta" in spec:
-					an.set_pose("sentado", 0.01)
+				if "levanta" in spec or "acorda" in spec:
+					an.set_pose("dormir" if "acorda" in spec else "sentado", 0.01)
 					an.update(0.05)
 				an.set_pose(spec[0], 0.2 if "senta" in spec else 0.01)
 				if spec.size() > 1:
 					an.speed = float(spec[1])
-				if spec.size() > 2 and not spec[2] in ["trabalho", "carregando", "senta", "levanta"]:
+				if spec.size() > 2 and not spec[2] in ["trabalho", "carregando", "senta", "levanta", "acorda"]:
 					an.update(0.1)
 					an.play_action(spec[2])
 				for k in int(c * float(_args["passo"]) * 30.0) + 2:

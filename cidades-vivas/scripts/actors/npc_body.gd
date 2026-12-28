@@ -283,7 +283,7 @@ func _process(delta: float) -> void:
 ## a deixou, que espera por ela (`Person.rising`). Devolve verdadeiro enquanto isso.
 func _leave_seat(pose: String, delta: float) -> bool:
 	var p := person
-	if pose in HumanAnimator.SEATS:
+	if pose in HumanAnimator.SEATS or pose in HumanAnimator.BEDS:
 		_forget_seat()
 		_seat_pos = global_position
 		_seat_yaw = rotation.y
