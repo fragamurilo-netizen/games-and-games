@@ -21,7 +21,7 @@ const DEC := [
 	{"k": "disco", "nome": "Lançamento de disco", "curto": "Disco", "script": "field_throw", "mod": "arremesso", "abc": [12.91, 4.0, 1.1], "un": "m", "f": [39.5, 52.5], "p": {"tipo": "disco"}, "max": 54.0, "at": {"explosao": 0.5, "soltura": 0.5}, "g": 0.045, "ceu": "manha"},
 	{"k": "vara", "nome": "Salto com vara", "curto": "Vara", "script": "field_jump", "mod": "vara", "abc": [0.2797, 100.0, 1.35], "un": "cm", "f": [4.45, 5.40], "p": {"tipo": "vara", "inicio": 4.25, "passo": 0.2, "afina": 4.84}, "at": {"encaixe": 0.7, "vel_max": 0.3}, "g": 0.03, "ceu": "dia"},
 	{"k": "dardo", "nome": "Lançamento de dardo", "curto": "Dardo", "script": "field_throw", "mod": "dardo", "abc": [10.14, 7.0, 1.08], "un": "m", "f": [51.0, 71.5], "p": {"tipo": "dardo"}, "max": 76.0, "at": {"soltura": 0.75, "explosao": 0.25}, "g": 0.05, "ceu": "tarde"},
-	{"k": "1500m", "nome": "1500 m", "curto": "1500 m", "script": "race_run", "mod": "meio_fundo", "abc": [0.03768, 480.0, 1.85], "un": "s", "f": [294.0, 257.0], "p": {"tipo": "1500", "cfg": {"W": 9.0, "fim": 460.0, "momentos": 1}, "animo": 1.0}, "at": {"resistencia": 1.0}, "g": 0.0, "ceu": "noite"},
+	{"k": "1500m", "nome": "1500 m", "curto": "1500 m", "script": "race_run", "mod": "meio_fundo", "abc": [0.03768, 480.0, 1.85], "un": "s", "f": [285.0, 248.0], "p": {"tipo": "1500", "cfg": {"W": 9.0, "fim": 420.0, "momentos": 1}, "animo": 1.0}, "at": {"resistencia": 1.0}, "g": 0.0, "ceu": "noite"},
 ]
 const HEP := [
 	{"k": "100mb", "nome": "100 m com barreiras", "curto": "100 m b.", "script": "race_track", "mod": "barreiras", "abc": [9.23076, 26.7, 1.835], "un": "s", "f": [13.98, 12.78], "p": {"dist": 100, "barreiras": 10}, "at": {"ataque_barreira": 0.6, "vel_max": 0.4}, "g": 0.15, "ceu": "manha"},
@@ -30,7 +30,7 @@ const HEP := [
 	{"k": "200m", "nome": "200 m rasos", "curto": "200 m", "script": "race_track", "mod": "velocidade_curva", "abc": [4.99087, 42.5, 1.81], "un": "s", "f": [25.35, 23.05], "p": {"dist": 200}, "at": {"vel_max": 0.6, "resist_vel": 0.4}, "g": 0.26, "ceu": "noite"},
 	{"k": "distancia", "nome": "Salto em distância", "curto": "Distância", "script": "field_jump", "mod": "distancia", "abc": [0.188807, 210.0, 1.41], "un": "cm", "f": [5.88, 6.82], "p": {"tipo": "distancia"}, "at": {"impulsao": 0.6, "vel_max": 0.4}, "g": 0.05, "ceu": "manha"},
 	{"k": "dardo", "nome": "Lançamento de dardo", "curto": "Dardo", "script": "field_throw", "mod": "dardo", "abc": [15.9803, 3.8, 1.04], "un": "m", "f": [37.0, 54.5], "p": {"tipo": "dardo"}, "max": 58.0, "at": {"soltura": 0.75, "explosao": 0.25}, "g": 0.05, "ceu": "tarde"},
-	{"k": "800m", "nome": "800 m rasos", "curto": "800 m", "script": "race_run", "mod": "meio_fundo", "abc": [0.11193, 254.0, 1.88], "un": "s", "f": [141.0, 125.5], "p": {"tipo": "800", "animo": 1.0}, "at": {"resistencia": 0.8, "resist_vel": 0.2}, "g": 0.0, "ceu": "noite"},
+	{"k": "800m", "nome": "800 m rasos", "curto": "800 m", "script": "race_run", "mod": "meio_fundo", "abc": [0.11193, 254.0, 1.88], "un": "s", "f": [138.0, 122.5], "p": {"tipo": "800", "animo": 1.0}, "at": {"resistencia": 0.8, "resist_vel": 0.2}, "g": 0.0, "ceu": "noite"},
 ]
 const HELP := {
 	"race_track": ["Alterne {left} {right} no ritmo e reaja ao tiro com {a}.", "Aqui o adversário é a tabela: cada centésimo vale pontos."],

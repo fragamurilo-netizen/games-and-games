@@ -739,7 +739,7 @@ func _land() -> void:
 		fault = "BATEU NA GAIOLA"
 	elif fault == "" and absf(az) > deg_to_rad(float(c["half"])):
 		fault = "FORA DO SETOR"
-	elif fault == "" and kind == "dardo" and rad_to_deg(float(fs["att"])) > -13.0:
+	elif fault == "" and kind == "dardo" and rad_to_deg(float(fs["att"])) > (-13.0 if not ev["p"].has("tent") else -4.0):
 		fault = "O DARDO CAIU CHAPADO"
 		flat = true
 	if kind == "dardo":

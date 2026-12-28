@@ -1657,7 +1657,7 @@ func _bot(_dt: float) -> void:
 		"escolhe":
 			if menu_on() and menu_t > 0.5:
 				if str(menu[0]["t"]) == "ALTURA DE ENTRADA":
-					menu_pick([1])
+					menu_pick([1 if not ev["p"].has("tent") else 2])
 				elif kind == "vara":
 					# acerta os postes pelo último salto e só pega a vara dura quando a corrida deu
 					var po := post_i
