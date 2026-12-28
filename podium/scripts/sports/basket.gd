@@ -534,45 +534,6 @@ func _place_ball(dt: float) -> void:
 	bp = next
 
 
-## A mão dita a saída. Fora do alcance dela, a bola conserva o impulso
-## mesmo que o atleta gire. Resolve o choque no instante em que a esfera
-## toca a madeira e devolve o controle gradualmente na subida.
-func _floor_dribble(m: Mover, origin: Vector3, target: Vector3, dt: float) -> Vector3:
-	if dt <= 0.0:
-		return origin
-	var r := float(C.R)
-	var flight: Dictionary = m.data.get("court_flight", {})
-	if flight.is_empty():
-		var impulse := (target - origin) / dt
-		if impulse.y > -1.3 or target.y > r + 0.41 or origin.y < r + 0.025:
-			return target
-		var v := impulse.slide(Vector3.UP).limit_length(10.0)
-		v.y = maxf(-7.5, impulse.y)
-		flight = {"p": origin, "v": v, "age": 0.0, "hit": false}
-		m.data.court_flight = flight
-	var pos: Vector3 = flight.p
-	var vel: Vector3 = flight.v
-	var stride := dt
-	flight.age += dt
-	if not flight.hit and pos.y + vel.y * dt - 4.9 * dt * dt <= r:
-		var impact := sqrt(vel.y * vel.y + 19.6 * maxf(0.0, pos.y - r))
-		var fall := clampf((vel.y + impact) / 9.8, 0.0, dt)
-		pos += vel * fall
-		pos.y = r
-		vel *= 0.94
-		vel.y = 0.79 * impact
-		stride -= fall
-		flight.hit = true
-	pos += vel * stride + Vector3.DOWN * 4.9 * stride * stride
-	vel.y -= 9.8 * stride
-	flight.p = pos
-	flight.v = vel
-	var pickup := maxf(smoothstep(0.18, 0.28, flight.age), smoothstep(0.13, 0.44, pos.y - r) if flight.hit else 0.0)
-	if pickup >= 1.0:
-		m.data.erase("court_flight")
-	return pos.lerp(target, pickup)
-
-
 ## Mesma velocidade de domínio com ou sem o esqueleto desenhado.
 ## A troca entre recepção, quique e passe pode trazer o centro da
 ## gravação seguinte longe da mão do quadro anterior.
@@ -1703,6 +1664,10 @@ func _ai_shape(dt: float) -> void:
 	if half:
 		for m: Mover in all:
 			m.goal.z = minf(m.goal.z, -0.4)
+	if own != null and st == "jogo":
+		for m: Mover in all:
+			if m != own and not (m == ctl and int(m.data["s"]) == 0) and not m.busy() and float(m.data["scr"]) <= 0.0 and float(m.data.get("vem", -1.0)) <= t:
+				m.goal = _contorna(m, m.goal, dt)
 
 
 ## Arremesso no ar: a defesa bloqueia o caminho do rebote e os altos de quem ataca entram no garrafão.

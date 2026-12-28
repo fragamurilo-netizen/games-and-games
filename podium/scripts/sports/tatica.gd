@@ -168,6 +168,8 @@ func pensa(m: Mover) -> Dictionary:
 			quer *= 0.35 if pr < 0.75 else 1.0
 		# na armação só passe seguro; lá na frente o time arrisca
 		var risco := 1.0 if modo == "arma" else 0.62
+		if g.ginga != null:
+			risco *= 1.45            # no salão e na areia o marcador está a dois passos da linha: pede caminho mais limpo
 		if rng.randf() < quer and (float(o[2]) > risco or pr > 0.72):
 			return {"acao": "passa", "alvo": alvo, "alto": float(o[2]) < 1.0 and rng.randf() < 0.45}
 	# salão e areia: no mano a mano vale partir para cima antes de ser apertado
@@ -262,8 +264,9 @@ func opcao(m: Mover) -> Array:
 		var livre := 1.0 - g._pressure(o)
 		var ganho := g.prog(s, fim) - pm
 		var n := minf(lane, 3.0) * 0.85 + livre * 1.35 + g.rng.randf() * 0.55 - absf(d - ideal) / ideal * 0.55
-		if lane < 1.2:
-			n -= 1.1 * (1.2 - lane)
+		var limpo := 1.7 if g.ginga != null else 1.2
+		if lane < limpo:
+			n -= 1.1 * (limpo - lane)
 		if o == veio:
 			n -= 0.75                        # não fica no vai e volta com o mesmo
 		if o.data["gk"]:
