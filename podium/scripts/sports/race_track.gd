@@ -100,6 +100,9 @@ func _setup() -> void:
 		h_first = 13.0
 		h_gap = 8.5
 	vmax = 11.95 if not fem else (10.75 if hurdles == 0 else 11.15)
+	if ev["p"].has("faixa") and not lap:
+		var r0 := _faixa()
+		vmax *= (float(r0[0]) + float(r0[1])) / (float(ev["p"]["faixa"][0]) + float(ev["p"]["faixa"][1]))
 	dbg_fs = OS.get_environment("QUEIMA").to_int()
 	if not relay and not lap:
 		# média do vento do dia na reta, à altura do anemômetro, com o abrigo das arquibancadas
@@ -359,15 +362,29 @@ func _repaint_marks() -> void:
 
 # ------------------------------------------------------------------ rivais: plano
 
+## Tempo de um atleta de força 1 e de um de força 0,35 nas provas de reta e no 4x100 m.
+func _faixa() -> Array:
+	var best := {100.0: [9.72, 10.62], 110.0: [12.95, 14.1], 400.0: [37.3, 40.2]}
+	var bf := {100.0: [10.66, 11.45], 400.0: [41.8, 44.6]}
+	return [12.42, 13.5] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
+
+
 ## Tempo final de cada rival pela força e o pico de velocidade que leva a ele; o perfil muda a curva.
 func _plan_rivals() -> void:
+	for i in people.size():
+		run[i]["lk"] = [1.0, 1.0, 1.0, 1.0]
+		if relay and str(ev["sexo"]) == "x":
+			for k in 4:
+				run[i]["lk"][k] = 0.915 if str(leg_people[i][int(ordem[i][k])]["sexo"]) == "f" else 1.0
 	for i in people.size():
 		if i == me:
 			continue
 		var pw := power(i)
-		var best := {100.0: [9.72, 10.62], 110.0: [12.95, 14.1], 400.0: [37.3, 40.2]}
-		var bf := {100.0: [10.66, 11.45], 400.0: [41.8, 44.6]}
-		var r0: Array = [12.42, 13.5] if fem and hurdles > 0 else (bf if fem else best).get(dist, best[100.0])
+		var r0 := _faixa()
+		if relay and str(ev["sexo"]) == "x":
+			r0 = [39.3, 41.9]
+		if ev["p"].has("faixa"):
+			r0 = [float(ev["p"]["faixa"][1]), float(ev["p"]["faixa"][0])]
 		var tt := lerpf(r0[1], r0[0], clampf((pw - 0.35) / 0.65, 0, 1.05)) + rng.randfn(0.0, 0.07)
 		if not relay:
 			tt -= wind * 0.05 * dist / 100.0
@@ -396,6 +413,7 @@ func _curve(pk: float, r: Dictionary, tt: float, s: float) -> float:
 		var d := fposmod(s, 100.0)
 		if s > 90.0 and d < 12.0:
 			v *= 0.94
+		v *= float(r["lk"][clampi(int(s / 100.0), 0, 3)])
 	return v
 
 
@@ -691,7 +709,7 @@ func _me(dt: float) -> void:
 	if hurdles > 0:
 		top *= 0.77
 	elif relay:
-		top *= 0.925
+		top *= 0.925 * float(r["lk"][int(r["leg"])])
 	else:
 		top *= 0.988
 	if float(r["stumble"]) > 0.0:
@@ -918,7 +936,7 @@ func _my_relay(r: Dictionary, dt: float) -> void:
 		note("receptora sai, perna %d" % (k + 1))
 	if bool(r["rgo"]):
 		r["rt"] = float(r["rt"]) + dt
-		var top := vmax * 0.925 * (0.9 + 0.1 * my_q)
+		var top := vmax * 0.925 * (0.9 + 0.1 * my_q) * float(r["lk"][k])
 		if float(r["drop"]) >= 0.0:
 			r["rv"] = move_toward(float(r["rv"]), 0.0, dt * 9.0)
 		else:
@@ -1054,7 +1072,7 @@ func _rival(i: int, dt: float) -> void:
 			r["rs"] = wait
 			r["rv"] = 0.0
 		if bool(r["rgo"]):
-			r["rv"] = lerpf(float(r["rv"]), float(r["pk"]) * 0.97, 1.0 - exp(-dt / 1.05))
+			r["rv"] = lerpf(float(r["rv"]), float(r["pk"]) * 0.97 * float(r["lk"][k]), 1.0 - exp(-dt / 1.05))
 			r["rs"] = float(r["rs"]) + float(r["rv"]) * dt
 			_place(nxt, i, float(r["rs"]))
 			nxt.run_at(float(r["rv"]))
@@ -1268,7 +1286,9 @@ func _order() -> Array:
 func _end() -> void:
 	for i in people.size():
 		var r: Dictionary = run[i]
-		if float(r["done"]) < 0.0 and not bool(r["dq"]):
+		if float(r["done"]) < 0.0 and not bool(r["dq"]) and lap:
+			r["done"] = lap_eta(i)
+		elif float(r["done"]) < 0.0 and not bool(r["dq"]):
 			# quem não chegou (o jogador saiu da prova): o tempo planejado, ou o que falta na velocidade atual
 			var plan := float(r.get("alvo", 0.0)) + float(r["react"]) + rng.randfn(0.0, 0.03)
 			if gun < 0.0:

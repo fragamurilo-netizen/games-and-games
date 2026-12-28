@@ -177,7 +177,22 @@ func lap_faixa(fm: bool) -> Array:
 		return [55.6, 51.4] if fm else [49.3, 46.3]
 	if leg_m < 300.0:
 		return [22.95, 21.55] if fm else [20.60, 19.45]
+	if str(ev["sexo"]) == "x":
+		return [52.0, 48.9] if fm else [46.0, 43.9]
 	return [51.3, 48.2] if fm else [45.4, 43.3]
+
+
+## Tempo provável de quem ainda corre quando a prova é encerrada (o jogador saiu dela): o ritmo do próprio corpo.
+func lap_eta(i: int) -> float:
+	var r: Dictionary = run[i]
+	var s := float(r["s"])
+	var leg := int(r["leg"]) if relay else 0
+	var tt := maxf(0.0, gun)
+	for k in range(leg, 4 if relay else 1):
+		var c: Corpo = r["cs"][int(ordem[i][k]) if relay else 0]
+		var falta := leg_m - maxf(0.0, s - k * leg_m)
+		tt += lap_tempo(c) * falta / leg_m * (1.03 if falta < leg_m else 1.0) + (float(r["react"]) if s <= 0.0 and k == 0 else 0.0)
+	return tt + rng.randf_range(0.0, 0.35)
 
 
 ## Prova corrida a seco, na raia do meio e sem vento, com o esforço u no cruzeiro. Devolve [tempo, parciais].
@@ -333,7 +348,7 @@ func lap_leg(i: int, k: int) -> void:
 	var p: Dictionary = leg_people[i][int(ordem[i][k])] if relay else people[i]
 	var best: Array = c.get_meta("best")
 	var rit := Atributos.v(p, "ritmo" if (p.get("atr", {}) as Dictionary).has("ritmo") else "frieza")
-	var sd := byd(0.050, 0.032, 0.014) * (1.25 - 0.6 * rit) * (0.6 if leg_m < 300.0 else 1.0)
+	var sd := byd(0.050, 0.032, 0.014) * (1.25 - 0.6 * rit) * (0.6 if leg_m < 300.0 or relay else 1.0)
 	var est := athlete_plan(i) * 0.02
 	r["pl"] = lap_pilot(clampf(float(best[2]) + est + rng.randfn(0.0, sd), U_MIN, 1.0))
 	r["pl"]["best"] = best
@@ -730,7 +745,7 @@ func _lap_me(dt: float) -> void:
 ## Ataque: abre os últimos 4% da força, cobra caro em reserva e tensão. Nos 200 m, a hora é a saída da curva: o
 ## corpo solta a inclinação e a força vira velocidade (estilingue).
 func _lap_attack(r: Dictionary, c: Corpo, d: float) -> void:
-	if bool(r["kick"]):
+	if bool(r["kick"]) or d < 50.0:
 		return
 	var saida := leg_m - 2.0 * Venues.TL
 	if leg_m < 300.0:
@@ -1139,20 +1154,22 @@ func _lap_change(i: int, dt: float) -> bool:
 		if not bool(r["rgo"]):
 			if (Ctl.hit("a") and gap < 16.0) or gap < 2.2:
 				r["rgo"] = true
-				hud.pop(("SAIU CEDO" if gap > vi * 1.15 else ("BOA SAÍDA" if gap > vi * 0.6 else "SAIU TARDE")), Hud.TEAL if gap > vi * 0.6 and gap <= vi * 1.15 else Hud.GOLD)
+				hud.pop(("SAIU CEDO" if gap > vi * 1.34 else ("BOA SAÍDA" if gap > vi * 0.98 else "SAIU TARDE")), Hud.TEAL if gap > vi * 0.98 and gap <= vi * 1.34 else Hud.GOLD)
 				note("saída da perna %d a %.1f m, chegando a %.1f m/s" % [k + 1, gap, vi])
 				Sfx.play("ok", 0.4)
 				return false
 	elif not bool(r["rgo"]):
 		if not r.has("g0"):
 			var bs := Atributos.v(people[i], "bastao")
-			r["g0"] = vi * 0.86 + rng.randfn(0.0, byd(1.8, 1.2, 0.6) * (1.3 - 0.6 * bs))
-		if gap < float(r["g0"]):
+			r["g0"] = clampf(1.12 + rng.randfn(0.0, byd(0.22, 0.15, 0.07) * (1.3 - 0.6 * bs)), 0.6, 1.36)
+		if gap < float(r["g0"]) * vi:
 			r["rgo"] = true
 	if bool(r["rgo"]):
 		var nc: Corpo = r["cs"][int(ordem[i][k])]
-		var top := minf(nc.V * nc.k * 0.90, vi + 0.6 if gap > 3.0 else 99.0)
-		r["rv"] = lerpf(float(r["rv"]), top, 1.0 - exp(-dt / 1.15))
+		var top := minf(nc.V * nc.k * 0.90, vi * 0.93)      # sai olhando: ajusta a velocidade a quem chega
+		if float(r["rs"]) > z.y - 6.0:
+			top = vi * 0.55                      # o fim da zona está perto: espera quem chega
+		r["rv"] = lerpf(float(r["rv"]), top, 1.0 - exp(-dt / (1.15 if top > float(r["rv"]) else 0.5)))
 		r["rs"] = float(r["rs"]) + float(r["rv"]) * dt
 		var at_ := lap_at(i, float(r["rs"]), float(r["ry"]))
 		nx.transform = at_
@@ -1602,7 +1619,7 @@ func _lap_change_hud(h: Hud, r: Dictionary) -> void:
 		h.text(Vector2(h.W * 0.5, h.H - 280), "DISTÂNCIA %s m" % Sport.num(gap, 1), 24, Hud.TEAL if ok else Hud.WHITE, "destaque", 0, 5)
 		h.hint("{a} entrega o bastão com menos de 1,4 m", h.H - 50, 26)
 	else:
-		ok = gap < float(r["v"]) * 1.05 and gap > float(r["v"]) * 0.65
+		ok = gap < float(r["v"]) * 1.34 and gap > float(r["v"]) * 0.98
 		h.text(Vector2(h.W * 0.5, h.H - 280), "CHEGA A %s km/h  ·  %s m" % [Sport.num(float(r["v"]) * 3.6, 0), Sport.num(gap, 1)], 24, Hud.TEAL if ok else Hud.WHITE, "destaque", 0, 5)
 		h.hint("{a} faz o próximo sair: quem chega cansado pede saída mais tarde", h.H - 50, 26)
 
@@ -1640,14 +1657,14 @@ func lap_bot(_dt: float) -> void:
 		if relay:
 			if not lb.has("trocas"):
 				lb["trocas"] = rng.randi() % 3
-			if int(lb["trocas"]) > 0 and tick and lap_cur < 2:
-				Ctl.bot_dir.x = 1.0
-				if not bool(lb.get("on", false)):
-					lb["trocas"] = int(lb["trocas"]) - 1
-				lb["on"] = true
+			if int(lb["trocas"]) > 0 and lap_cur < 2:
+				if tick:
+					Ctl.bot_dir.x = 1.0
+					if not bool(lb.get("on", false)):
+						lb["trocas"] = int(lb["trocas"]) - 1
+				lb["on"] = tick
 			else:
-				lb["on"] = false
-				Ctl.bot_btn["a"] = tick and int(lb["trocas"]) == 0
+				Ctl.bot_btn["a"] = tick
 			return
 		var key := "p%d" % lap_menu_i
 		if not lb.has(key):
@@ -1670,7 +1687,7 @@ func lap_bot(_dt: float) -> void:
 		lb["leg"] = leg
 		lb["du"] = rng.randfn(0.0, 0.032)
 		lb["da"] = rng.randfn(0.0, 12.0) * leg_m / 400.0
-		lb["g"] = rng.randfn(0.0, 1.1)
+		lb["g"] = rng.randfn(0.0, 0.9)
 		lb["ps"] = rng.randf_range(0.75, 1.25)
 	var o := lap_piloto(r["pl"], d, c, leg > 0)
 	var u := clampf(float(o[0]) + (float(lb["du"]) if float(o[0]) < 1.0 else 0.0), U_MIN, 1.0)
@@ -1687,7 +1704,7 @@ func lap_bot(_dt: float) -> void:
 			Ctl.bot_btn["a"] = gap < float(lb["ps"]) and tick
 			return
 		if gap < 26.0:
-			Ctl.bot_btn["a"] = gap < float(r["v"]) * 0.88 + float(lb["g"])
+			Ctl.bot_btn["a"] = gap < float(r["v"]) * 1.14 + float(lb["g"])
 			return
 	if hurdles > 0 and int(r["h"]) < hurdles:
 		var k := int(r["h"])
