@@ -265,7 +265,7 @@ func _reset() -> void:
 		var a := home[0] if i == 0 else away[0]
 		F.append({"a": a, "pos": _marca(i), "st": "livre", "t": 0.0, "k": "", "hit": false, "hp": 100.0, "sta": 100.0, "kd": 0, "kdr": 0, "vel": Vector3.ZERO, "esq": 0.0, "contra": 0.0,
 			"think": 0.4, "mv": Vector2.ZERO, "gd": false, "gl": false, "gdt": 0.0, "low": false, "up": false, "buf": "", "buf_low": false, "combo": 0, "dk": "recuo", "plan": "", "rope": 0, "landed": 0, "corpo": 0.0, "abal": 0.0,
-			"sul": not tkd and posmod(hash("base%d" % int((P() if i == 0 else foe_p()).get("semente", 1))), 6) == 0})
+			"sul": not tkd and posmod(hash("base%d" % int(a.info.get("semente", 1))), 6) == 0})
 		a.play("guarda", {"blend": 0.1, "from": i * 0.2, "mirror": F[i]["sul"]})
 	_place()
 
@@ -566,7 +566,7 @@ func _player() -> void:
 func _dodge(i: int, kind := "recuo") -> void:
 	var f: Dictionary = F[i]
 	if f["st"] == "livre" and float(f["sta"]) > 6.0 and float(f.get("abal", 0.0)) <= 0.0:
-		if i == 0 and not tkd:
+		if i == 0:
 			reader.saw(kind, "dodge")
 		f["st"] = "esquiva"
 		f["t"] = 0.0
@@ -620,8 +620,9 @@ func _ai(dt: float) -> void:
 	var d := (f["pos"] as Vector3).distance_to(o["pos"])
 	# reação ao golpe do jogador: guarda na altura certa ou esquiva do tipo certo, conforme o nível
 	if o["st"] == "golpe" and not o["hit"] and not o.has("visto") and float(o["t"]) >= float(o.get("visible_at", 0.12)):
-		o["visto"] = 1
-		if f["st"] == "livre" and float(f.get("abal", 0.0)) <= 0.6 and rng.randf() < (0.44 + 0.50 * L if not tkd else 0.46 + 0.40 * L):
+		if f["st"] == "livre":
+			o["visto"] = 1
+		if f["st"] == "livre" and float(f.get("abal", 0.0)) <= 0.6 and rng.randf() < (0.12 + 0.85 * L if not tkd else 0.20 + 0.90 * L):
 			var m: Dictionary = AT[o["k"]]
 			var known := reader.expects(str(m["kind"]), "attack")
 			var reads := rng.randf() < lerpf(0.35 + 0.6 * L, reader.read(0.56 + 0.44 * known), 0.55)
@@ -629,7 +630,10 @@ func _ai(dt: float) -> void:
 				bx.clinche(1)
 				return
 			var retreat := (0.40 if bx == null else float(bx.E["sai"])) + 0.16 * (reader.trait_of("paciencia") - 0.5) - 0.13 * reader.urgency
-			if rng.randf() < retreat:
+			if tkd and (rng.randf() < retreat * (0.5 + 0.9 * float(dj.E["espera"])) and Vector2((f["pos"] as Vector3).x, (f["pos"] as Vector3).z).length() < lim - 1.0 if dj != null else false):
+				# o chute demora a chegar: recua no instante do contato, não quando vê o ombro
+				f["foge"] = maxf(0.0, Clips.peak(m["c"], m["l"]) / maxf(float(o.get("sp", 1.0)), 0.1) - float(o["t"]) - 0.16 + rng.randfn(0.0, lerpf(0.13, 0.03, L)))
+			elif not tkd and rng.randf() < retreat:
 				var dk := "recuo"
 				if not tkd:
 					if reads:
@@ -642,6 +646,11 @@ func _ai(dt: float) -> void:
 			elif float(f["sta"]) > 10.0:
 				f["gdt"] = 0.55 if not tkd else 1.0
 				f["gl"] = not tkd and (bool(o["low"]) if reads else reader.rng.randf() < _low_guard())
+	if f.has("foge"):
+		f["foge"] = float(f["foge"]) - dt
+		if float(f["foge"]) <= 0.0:
+			f.erase("foge")
+			_dodge(1, "recuo")
 	if o["st"] != "golpe":
 		o.erase("visto")
 	f["gd"] = float(f["gdt"]) > 0.0 and f["st"] == "livre" and float(f["sta"]) > 6.0
@@ -659,16 +668,16 @@ func _ai(dt: float) -> void:
 		f.erase("finta")
 		_finta(1)
 	# você errou no vazio: a abertura é agora
-	if o["st"] == "golpe" and o["hit"] and int(o["landed"]) < 0 and not o.has("puniu"):
+	if o["st"] == "golpe" and o["hit"] and (tkd or int(o["landed"]) < 0) and not o.has("puniu"):
 		o["puniu"] = 1
-		if rng.randf() < 0.25 + 0.55 * L:
+		if rng.randf() < 0.05 + 0.85 * L:
 			f["think"] = minf(float(f["think"]), reader.react(0.10))
 	elif o["st"] != "golpe":
 		o.erase("puniu")
 	if float(f["think"]) > 0.0 or f["st"] != "livre":
 		return
 	_read_round()
-	f["think"] = rng.randf_range(0.16, 0.52) * lerpf(1.5, 0.72, L) / (float(bx.E["ritmo"]) if bx != null else 1.0)
+	f["think"] = rng.randf_range(0.16, 0.52) * lerpf(2.0, 0.60, L) / (float(bx.E["ritmo"]) if bx != null else 1.2)
 	if bx != null and bx.quer_clinche():
 		bx.clinche(1)
 		return
@@ -694,7 +703,7 @@ func _ai(dt: float) -> void:
 	var fp: Vector3 = f["pos"]
 	if int(f["rope"]) > 0 or (tkd and Vector2(fp.x, fp.z).length() > lim - 0.9):
 		# encurralado: gira para sair
-		f["mv"] = Vector2(0.3, 1.0 if int(t * 0.5) % 2 == 0 else -1.0)
+		f["mv"] = Vector2(0.3 if not tkd else 0.9, (1.0 if int(t * 0.5) % 2 == 0 else -1.0) * (1.0 if not tkd else 0.5))
 	elif d > want + 0.1:
 		f["mv"] = Vector2(1, rng.randf_range(-0.4, 0.4))
 	elif d < want - 0.22:
@@ -707,7 +716,7 @@ func _ai(dt: float) -> void:
 	if float(f["sta"]) < 16.0 or float(f.get("abal", 0.0)) > 0.0:
 		f["mv"] = Vector2(-1, rng.randf_range(-0.8, 0.8))
 		return
-	var eager := (0.56 + 0.45 * L) * (0.36 if tkd else 1.0) * (1.2 if str(f["plan"]) == "pressionar" else 1.0)
+	var eager := (0.28 + 0.85 * L) * (0.36 if tkd else 1.0) * (1.2 if str(f["plan"]) == "pressionar" else 1.0)
 	if int(o["rope"]) > 0:
 		eager *= 1.3
 	if fase == "estuda":
@@ -987,7 +996,10 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		reader.saw(str(m["kind"]), "attack")
 		reader.saw(str(f["k"]), "move")
 		reader.saw("high" if _high(f, m) else "low", "target")
-	elif not tkd:
+	elif tkd:
+		if o["st"] != "esquiva":
+			reader.saw("fica", "dodge")
+	else:
 		reader.saw(("low" if o["gl"] else "high") if o["gd"] else "open", "guard")
 	f["landed"] = -1
 	if dist > float(m["reach"]) * (bx.alcance(i) if bx != null else 1.0) or o["st"] in ["queda", "caido"]:
@@ -998,7 +1010,8 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 	# a força do golpe é do corpo de quem bate: a dificuldade não mexe nela
 	var pw := (bx.poder(i) if bx != null else 1.12) * lerpf(0.55, 1.0, float(f["sta"]) / 100.0)
 	if o["st"] == "esquiva" and float(o["esq"]) > 0.0:
-		if tkd or _evades(o["dk"], m["kind"], low, int(o["rope"])):
+		# taekwondo: recuar reto sai do chute frontal, mas o giro alcança quem não abriu distância
+		if tkd and (str(m["kind"]) != "giro" or dist > 1.28) or not tkd and _evades(o["dk"], m["kind"], low, int(o["rope"])):
 			# o recuo simples sai do golpe mas fica longe demais para o contragolpe do boxe
 			o["contra"] = 0.75 if tkd or str(o["dk"]) != "recuo" else 0.0
 			o["think"] = minf(float(o["think"]), 0.10)
@@ -1626,12 +1639,13 @@ func _bot(_dt: float) -> void:
 	if float(f["sta"]) < 14.0:
 		Ctl.bot_dir = Vector2(-1.0, 0.3)
 		return
-	if o["st"] == "golpe" and not o["hit"]:
+	# no chute, tem o tempo de reação de uma pessoa
+	if o["st"] == "golpe" and not o["hit"] and (not tkd or float(o["t"]) > 0.25):
 		# reage a pouco mais da metade dos golpes
 		var q := int(t * 7) % 5
 		if q == 0 or q == 4 or (q == 3 and z > 0.5):
 			return
-		if q == 1 and f["st"] == "livre" and (tkd or fposmod(t * 0.37, 1.0) > 0.45):
+		if q == 1 and f["st"] == "livre" and fposmod(t * 0.37, 1.0) > 0.45:
 			# esquiva: escolhe o tipo certo quase sempre
 			Ctl.bot_btn["r"] = true
 			if not tkd:

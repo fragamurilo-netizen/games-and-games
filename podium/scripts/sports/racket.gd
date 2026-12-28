@@ -1935,7 +1935,7 @@ func _ai_serve(j := 1) -> Array:
 
 
 func _risk_shift(j := 1) -> float:
-	var reader: Rival = F[j]["reader"]
+	var reader: Rival = F[j]["reader"] if j < F.size() else self.reader
 	return clampf(0.13 * reader.urgency + 0.10 * (reader.trait_of("risco") - 0.5) - 0.07 * reader.nerves(), -0.15, 0.15)
 
 

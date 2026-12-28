@@ -47,8 +47,9 @@ func pensa(L: float) -> bool:
 	# perto da própria borda: sai girando antes de levar gam-jeom
 	if Vector2(fp.x, fp.z).length() > lim - 0.8:
 		return false
-	if sta < 20.0:
-		return false
+	if sta < 34.0:
+		f["mv"] = Vector2(-0.8, 0.5 if int(g.t * 0.6) % 2 == 0 else -0.5)      # respira fora do alcance
+		return true
 	# ganhando no fim do round: dá distância; perdendo: vai para o golpe de mais pontos
 	var saldo := int(g.pts[1]) - int(g.pts[0])
 	var fim := clampf(1.0 - float(g.clock) / 9.0, 0.0, 1.0)
@@ -63,25 +64,34 @@ func pensa(L: float) -> bool:
 		if d > float(m["reach"]) + 0.16:
 			continue
 		for up: bool in ([false, true] if k == "x" else [false]):
-			var v: float = 0.10 * (float(m["pts"]) + (1.0 if up else 0.0)) + float(E[{"a": "colete", "b": "cabeca", "x": "giro", "y": "soco"}[k]])
-			v -= float(m["sta"]) / (sta + 10.0) * 1.5
+			var v: float = 0.19 * (float(m["pts"]) + (1.0 if up else 0.0)) + float(E[{"a": "colete", "b": "cabeca", "x": "giro", "y": "soco"}[k]])
+			# sem perna o colete não marca e a guarda abre: guarda fôlego para voltar inteiro
+			var sobra := sta - float(m["sta"]) * 1.5
+			if sobra < 14.0:
+				continue
+			v -= 0.55 * clampf(1.0 - sobra / 70.0, 0.0, 1.0) * lerpf(0.5, 1.1, L)
 			if o["gd"]:
 				v -= 0.28 if float(f["contra"]) <= 0.0 else 0.0
 			if o["st"] == "golpe":
-				v += 0.26 if o["hit"] else (0.18 if k == "a" else -0.10)          # corta com a perna da frente antes de o outro soltar
+				v += 0.30 if o["hit"] else (0.06 if k == "a" else -0.38)          # corta com a perna da frente antes de o outro soltar
 			if float(f["contra"]) > 0.0:
 				v += 0.10 * float(m["pts"])
 			if borda and k in ["a", "x"]:
 				v += 0.22 * float(E["borda"])
 			v += 0.10 * fim * float(m["pts"]) * (1.0 if saldo < 0 else -0.6)
-			v += 0.15 * rd.expects("recuo", "dodge") * (1.0 if k == "x" else -0.4)
+			v += 0.30 * rd.expects("recuo", "dodge") * (1.0 if k == "x" and d < 1.35 else -0.5)
 			var id := k + ("^" if up else "")
 			op2[id] = v
 			risco[id] = {"a": 0.1, "b": 0.5, "x": 0.8, "y": 0.0}[k] + (0.2 if up else 0.0)
 	if op2.is_empty():
 		return false
-	op2["espera"] = 0.26 + 0.24 * float(E["espera"]) - 0.12 * L
+	op2["espera"] = 0.16 + 0.24 * float(E["espera"]) - 0.20 * L
 	var q := rd.choose(op2, risco)
 	if q == "espera":
 		return false
-	return g._start(1, q.left(1), false, q.ends_with("^"))
+	if not g._start(1, q.left(1), false, q.ends_with("^")):
+		return false
+	# quem recua a cada ombro que mexe leva a finta e o segundo chute
+	if float(f["contra"]) <= 0.0 and g.rng.randf() < (0.08 + 0.75 * rd.expects("recuo", "dodge")) * (0.3 + 0.8 * L):
+		f["finta"] = 1
+	return true
