@@ -6,9 +6,13 @@ extends Sport
 ## rival, é o rival quem levanta primeiro. Três árbitros dão luz branca ou vermelha; sem arranco válido não há total.
 ## Encurtado: os rivais mais distantes da vez do jogador levantam só no painel; os de perto levantam em cena.
 ##
-## O levantamento do jogador: segurar o botão na primeira puxada e soltar na posição de força, apertar de novo para
-## entrar embaixo da barra, equilibrar até os árbitros darem o sinal (ou soltar antes, arriscando as luzes) e, no
-## arremesso, escolher o estilo do segundo tempo (tesoura ou de força) e acertar o empurrão.
+## A puxada é uma conta de força: a barra tem altura, velocidade e distância do corpo. Primeira puxada (chão ao joelho),
+## transição (joelho ao quadril, onde a alavanca é ruim) e segunda puxada (extensão). Segurar o botão empurra o chão,
+## as direções trazem a barra para perto (ela foge para a frente), soltar na posição de força estende. Dali a barra sobe
+## sozinha: o pico sai da velocidade, e a janela para entrar embaixo é o tempo em que ela fica acima da altura de
+## recepção. Peso perto do limite sobe menos e deixa menos tempo. Barra longe do corpo chega torta no alto.
+## Depois, equilibrar até os árbitros darem o sinal (ou soltar antes, arriscando as luzes) e, no arremesso, escolher o
+## segundo tempo (tesoura ou de força) e acertar o empurrão; quem se levanta com sobra tem mais perna para ele.
 
 # largura da pegada: arranco 0.42, arremesso 0.27
 const START := {"hip": Vector3(0, 0.50, -0.24), "spine": Vector3(44, 0, 0), "head": Vector3(-34, 0, 0), "h": Vector2(0.235, 0.12), "fl": Vector3(0.13, 0.085, 0), "fr": Vector3(-0.13, 0.085, 0), "flf": Vector3(0.35, 0, 1), "frf": Vector3(-0.35, 0, 1), "flp": Vector3(0.5, 0, 1), "frp": Vector3(-0.5, 0, 1)}
@@ -23,6 +27,17 @@ const DIP := {"hip": Vector3(0, 0.80, 0), "spine": Vector3(0, 0, 0), "head": Vec
 const SPLIT := {"hip": Vector3(0, 0.74, 0.02), "spine": Vector3(0, 0, 0), "head": Vector3(0, 0, 0), "h": Vector2(1.77, 0.02), "sh": Vector2(24, 24), "fl": Vector3(0.14, 0.085, 0.42), "fr": Vector3(-0.14, 0.17, -0.48), "flf": Vector3(0.05, 0, 1), "frf": Vector3(-0.1, -0.7, 0.8), "flp": Vector3(0.2, 0, 1), "frp": Vector3(-0.2, -0.3, 1)}
 
 const PJ := {"hip": Vector3(0, 0.80, 0), "spine": Vector3(2, 0, 0), "head": Vector3(0, 0, 0), "h": Vector2(1.80, 0.0), "sh": Vector2(24, 24), "fl": Vector3(0.24, 0.085, 0), "fr": Vector3(-0.24, 0.085, 0), "flf": Vector3(0.5, 0, 1), "frf": Vector3(-0.5, 0, 1), "flp": Vector3(0.7, 0, 1), "frp": Vector3(-0.7, 0, 1)}
+# ---- barra na puxada, em metros de um corpo de quadril 0,95 m ----
+const Y0 := 0.235                  # barra no chão
+const YK := 0.52                   # joelho
+const YP := 0.84                   # posição de força
+const YE := 1.14                   # extensão completa
+const NEED := 1.275                # altura mínima do pico para caber embaixo
+const TS := 0.60                   # a puxada real dura um segundo; aqui corre um pouco mais devagar
+const TD := 0.20                   # tempo de cair embaixo da barra
+const S1 := 1.16                   # força sobre o peso no limite: primeira puxada, transição e extensão
+const S2 := 1.03
+const S3 := 1.56
 const SH := 0.8                    # altura do estrado
 const WIDE := Vector3(-2.2, 3.7, 7.0)
 const PY := 0.9                    # piso da plataforma (estrado + tablado de 10 cm)
@@ -45,10 +60,22 @@ var st_t := 0.0
 var cap := Vector2(150, 185)       # limite do jogador: arranco e arremesso
 var clock := 60.0
 var changes := 0
+var blefe := {}                    # rivais que já mexeram na pedida com o relógio correndo
 var chg_att := -1
 var chalk := false
 var armed := false
-var pull := 0.0
+var by := Y0                       # barra: altura, velocidade, desvio do caminho ideal (+ para a frente)
+var bv := 0.0
+var bx := 0.0
+var bxv := 0.0
+var puxa_x := 0.0                  # para onde a barra foge nesta tentativa
+var traco := PackedVector2Array()  # caminho da barra (desvio, altura)
+var vmax_b := 0.0
+var pico := 0.0
+var saiu := false                  # passou da extensão
+var ideal_t := 0.3
+var folga := 0.0                   # sobra de altura na recepção, em metros
+var vigor := 1.0                   # corpo nesta tentativa: descanso e tentativas anteriores
 var pq := 0.0
 var ring := -1.0
 var ring_q := 0.0
@@ -83,7 +110,7 @@ func _setup() -> void:
 	fem = str(ev.get("sexo", "m")) == "f"
 	var c: Array = ev["p"]["limites"]
 	var f := float(P()["forca"])
-	cap = Vector2(lerpf(c[0], c[1], f), lerpf(c[2], c[3], f))
+	cap = Vector2(lerpf(c[0], c[1], _forca_de(me, "arranco", f)), lerpf(c[2], c[3], _forca_de(me, "arremesso_peso", f)))
 	_venue()
 	for i in ath.size():
 		_park(i)
@@ -257,6 +284,11 @@ func _enter(i: int, w: int) -> void:
 	whip = 0.0
 
 
+## Força de people[i] num dos dois movimentos: a geral, puxada pelo atributo dele (um é do arranco, outro do arremesso).
+func _forca_de(i: int, k: String, f: float) -> float:
+	return clampf(f + 0.55 * (Atributos.v(people[i], k) - float(people[i]["forca"])), 0.0, 1.1)
+
+
 func _top(i: int) -> float:
 	var v: Vector2 = tops[i]
 	return v.y if ph == 1 else v.x
@@ -298,7 +330,7 @@ func _play() -> void:
 		stamp.append(999)
 		var u := power(i)
 		var k := rng.randf_range(0.985, 1.015)
-		tops.append(Vector2(lerpf(c[0], c[1], u) * k, lerpf(c[2], c[3], u) * k))
+		tops.append(Vector2(lerpf(c[0], c[1], _forca_de(i, "arranco", u)) * k, lerpf(c[2], c[3], _forca_de(i, "arremesso_peso", u)) * k))
 	tops[me] = cap
 	for i in range(lot.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -374,6 +406,19 @@ func _next() -> void:
 				cheer(1.0)
 			finish(rows, 1.6)
 		return
+	# quem está na vez também usa o relógio: sobe a pedida acima da sua e joga a vez para você, com menos descanso
+	if q.size() > 1 and int(q[1]) == me and not quick:
+		var r: int = q[0]
+		var chave := "%d_%d_%d" % [r, ph, _n(r)]
+		if not blefe.has(chave) and int(decl[me]) - int(decl[r]) <= 3 and int(decl[me]) + 1 <= int(_top(r) * 1.03):
+			blefe[chave] = true
+			if rng.randf() < 0.12 + 0.45 * float(Atributos.estilo(people[r])["ler"]):
+				decl[r] = int(decl[me]) + 1
+				hud.say("%s SOBE PARA %d KG" % [str(people[r]["sobrenome"]).to_upper(), int(decl[r])], "Passou a sua pedida: agora quem levanta é você", Hud.GOLD, 2.2)
+				note("%s sobe a pedida para %d" % [people[r]["pais"], int(decl[r])])
+				_board()
+				after(1.7, _next)
+				return
 	prev = cur
 	cur = int(q[0])
 	bar_w = maxi(bar_w, int(decl[cur]))
@@ -416,7 +461,8 @@ func _chance(i: int, w: int) -> float:
 	# oscilação na recepção pesa mais ao se aproximar do limite.
 	var load_k := float(w) / _top(i)
 	var balance := lerpf(0.025,-0.065,smoothstep(0.94,1.02,load_k)) * athlete_plan(i)
-	return clampf(0.97 + balance - maxf(0.0, load_k - 0.94) * 5.5, 0.12, 0.99)
+	var entra := 0.10 * (dom(i, "entrada_barra") - 0.6) + (0.10 * (dom(i, "frieza") - 0.6) if _n(i) == 2 else 0.0)
+	return clampf(0.97 + balance + entra - maxf(0.0, load_k - 0.94) * 5.5, 0.12, 0.99)
 
 
 func _record(i: int, w: int, ok: bool) -> void:
@@ -532,13 +578,15 @@ func _call_me() -> void:
 	st = "chamado"
 	st_t = 0.0
 	clock = 120.0 if prev == me else 60.0
+	# quem segue a si mesmo não descansou; cada tentativa deixa um pouco nas pernas
+	vigor = 1.0 - (0.012 if prev == me else 0.0) - 0.003 * (_n(me) + 3 * ph)
 	var att := ph * 3 + _n(me)
 	if att != chg_att:
 		chg_att = att
 		changes = 0
 		chalk = false
 	armed = false
-	pull = 0.0
+	_barra_zero()
 	ring = -1.0
 	lean = 0.0
 	leanv = 0.0
@@ -548,7 +596,7 @@ func _call_me() -> void:
 	seq_t = 0.0
 	_enter(me, int(decl[me]))
 	_pose(me, START)
-	hud.say("%d KG" % int(decl[me]), "%dª tentativa do %s" % [_n(me) + 1, "arremesso" if ph == 1 else "arranco"], Hud.WHITE, 1.6)
+	hud.say("%d KG" % int(decl[me]), "%dª tentativa do %s%s" % [_n(me) + 1, "arremesso" if ph == 1 else "arranco", " · sem descanso, você segue a si mesmo" if prev == me else ""], Hud.WHITE, 1.6)
 	cam.cut(Vector3(-2.6, PY + 1.0, 4.0), Vector3(0, PY + 0.7, 0), 40)
 	note("chamado %d kg" % int(decl[me]))
 
@@ -613,16 +661,88 @@ func _seq_pose() -> Dictionary:
 	return Athlete.sample_keys(seq, seq_t)
 
 
-## Meia largura da faixa de soltar a primeira puxada (em fração do curso).
+## Meia altura da faixa em que a extensão pega cheia, em metros.
 func _zone(hard: float) -> float:
-	return (1.0 + 0.19 * game_plan) * lerpf(0.17, 0.08, clampf((hard - 0.8) / 0.3, 0, 1)) * byd(1.25, 1.0, 0.85) * Sport.ease_k()
+	return (1.0 + 0.19 * game_plan) * lerpf(0.095, 0.05, clampf((hard - 0.8) / 0.3, 0, 1)) * byd(1.25, 1.0, 0.85) * Sport.ease_k()
+
+
+func _barra_zero() -> void:
+	by = Y0
+	bv = 0.0
+	bx = 0.0
+	bxv = 0.0
+	vmax_b = 0.0
+	pico = 0.0
+	saiu = false
+	traco.clear()
+	puxa_x = (1.0 if rng.randf() < 0.72 else -0.8) * rng.randf_range(0.7, 1.2)
+
+
+## Peso relativo ao que o corpo aguenta agora.
+func _carga() -> float:
+	return float(decl[me]) / maxf(1.0, _limit() * vigor)
+
+
+## Distância do corpo no caminho ideal: a barra vem para dentro até o joelho, roça a coxa e sai de leve na extensão.
+static func caminho(y: float) -> float:
+	return 0.12 - 0.045 * sin(clampf((y - Y0) / (YP - Y0), 0.0, 1.0) * PI) + 0.05 * smoothstep(YP, YE, y)
+
+
+## Barra subindo na mão do atleta: força das pernas contra o peso, por fase.
+func _sobe(h: float, forte: float) -> void:
+	bv += 9.81 * (forte / _carga() - 1.0) * h
+	if forte > 0.0:
+		bv = maxf(bv, -0.2)
+	by = maxf(Y0, by + bv * h)
+	vmax_b = maxf(vmax_b, bv)
+	traco.append(Vector2(bx, by))
+
+
+## A barra foge do corpo; as direções a trazem de volta. Quem arranca com peso perto do limite sofre mais.
+func _desvio(h: float) -> void:
+	var foge := puxa_x * (0.34 + 0.42 * _carga()) + rng.randfn(0.0, 1.6) * 0.35 + 5.0 * bx
+	bxv += (foge + Ctl.dir.x * byd(3.3, 2.9, 2.6)) * h
+	bxv *= 1.0 - 2.4 * h
+	bx = clampf(bx + bxv * h, -0.22, 0.22)
+
+
+## Soltou: a extensão define quanto a barra ainda sobe e, com isso, quanto tempo há para entrar embaixo.
+func _estende(zw: float) -> void:
+	pq = absf(by - YP) / zw
+	var hard := _carga()
+	var forte := S3 - 0.13 * clampf(pq, 0.0, 2.6) - 1.1 * maxf(0.0, absf(bx) - 0.03)
+	set_meta("forte", forte)
+	# conta à frente, sem mexer na barra: quando estende, onde é o pico e até quando dá para entrar
+	var y := by
+	var vv := bv
+	var tt := 0.0
+	while y < YE and tt < 1.2:
+		vv += 9.81 * (forte / hard - 1.0) / 240.0
+		if vv <= 0.05:
+			break
+		y += vv / 240.0
+		tt += 1.0 / 240.0
+	pico = y + maxf(0.0, vv) * maxf(0.0, vv) / 19.62
+	var need := NEED - 0.05 * (dom(me, "entrada_barra") - 0.6)
+	folga = pico - need
+	var fim := tt + maxf(0.0, vv) / 9.81 + sqrt(maxf(0.0, 2.0 * folga / 9.81)) - TD
+	var meia := maxf(0.0, (fim - tt) * 0.5) if folga > 0.0 else 0.0
+	ideal_t = maxf(0.16, tt + meia)
+	# quem erra por um triz ainda briga com a barra: 25 ms de margem
+	lim = (meia + 0.025 * byd(1.5, 1.0, 0.7) * float(folga > -0.02)) * byd(1.2, 1.0, 0.9) * (1.10 if chalk else 1.0) * Sport.ease_k() / ideal_t
+	note("extensão y %.2f v %.2f desvio %.0f cm pico %.2f folga %.0f cm janela %.0f ms" % [by, bv, bx * 100.0, pico, folga * 100.0, meia * 2000.0])
+
+
+## Uma linha com o que a barra fez, para a próxima tentativa.
+func _leitura() -> String:
+	return "pico %s m · %s m/s · %s" % [Sport.num(pico * A().hip_h / 0.95), Sport.num(vmax_b, 1), "barra no caminho" if absf(bx) < 0.03 else "%d cm %s" % [roundi(absf(bx) * 100.0), "à frente" if bx > 0.0 else "atrás"]]
 
 
 func _tick(dt: float) -> void:
 	st_t += dt
 	seq_t += dt
 	whip = maxf(0.0, whip - dt * 1.6)
-	var hard := float(decl[me]) / _limit()
+	var hard := _carga()
 	match st:
 		"pedida":
 			var ch := int(Ctl.hit("right")) - int(Ctl.hit("left")) + 5 * (int(Ctl.hit("up")) - int(Ctl.hit("down")))
@@ -666,55 +786,69 @@ func _tick(dt: float) -> void:
 			if armed and Ctl.held("a") and st_t > 0.5:
 				st = "puxa"
 				st_t = 0.0
-				pull = 0.0
+				_barra_zero()
+				hud.clear_msgs()
 				Props.board_text(tela, "relogio", "", Vector2(0.36, -0.30), 0.2)
 		"puxa":
-			if Ctl.held("a") and pull < 1.3:
-				pull += dt / lerpf(1.05, 1.7, clampf((hard - 0.7) / 0.4, 0, 1))
-				_pose(me, Athlete.sample_keys([[0.0, START], [0.62, KNEE], [1.0, POWER], [1.3, POWER]], pull))
+			var h := dt * TS
+			var zw := _zone(hard)
+			if Ctl.held("a") and by < YP + zw * 2.2 and st_t < 6.0:
+				_desvio(h)
+				_sobe(h, lerpf(0.9, S1, minf(1.0, st_t * 5.0)) if by < YK else S2)
+				# a transição custa: a alavanca é ruim, mas a barra tem de continuar subindo
+				bv = maxf(bv, 0.42 if hard < 1.09 else 0.0)
+				var r := Athlete.sample_keys([[Y0, START], [YK, KNEE], [YP, POWER], [YE, EXTEND]], by).duplicate()
+				r["h"] = Vector2(by, caminho(by) + bx)
+				_pose(me, r)
 				A().layers = {1: Vector3(sin(t * 50) * 0.5 * hard, 0, 0)}
 			else:
 				A().layers = {}
-				if pull < 0.15:
-					pull = 0.0
+				if by < Y0 + 0.05:
+					_barra_zero()
 					st = "chamado"
 					st_t = 0.2
 					return
-				var zw := _zone(hard)
-				pq = absf(pull - 1.0) / zw
-				if pull < 1.0 - zw * 2.6:
+				if by < YP - zw * 3.2:
 					_fail("PUXADA CURTA")
 					return
-				hud.pop("PUXADA PERFEITA!" if pq < 0.4 else ("BOA PUXADA" if pq <= 1.0 else ("SOLTOU CEDO" if pull < 1.0 else "SOLTOU TARDE")), Hud.GOLD if pq < 0.4 else (Hud.TEAL if pq <= 1.0 else Hud.CORAL), Vector2(hud.W * 0.5, hud.H * 0.3), 0.9)
-				lim = lerpf(0.26, 0.12, clampf((hard - 0.8) / 0.3, 0, 1)) * byd(1.3, 1.0, 0.85) * (1.12 if chalk else 1.0) * lerpf(1.05, 0.45, clampf(pq / 2.6, 0, 1)) * Sport.ease_k()
+				_estende(zw)
+				hud.pop("EXTENSÃO PERFEITA!" if pq < 0.4 else ("BOA EXTENSÃO" if pq <= 1.0 else ("ESTENDEU CEDO" if by < YP else "ESTENDEU TARDE")), Hud.GOLD if pq < 0.4 else (Hud.TEAL if pq <= 1.0 else Hud.CORAL), Vector2(hud.W * 0.5, hud.H * 0.3), 0.9)
 				st = "entra"
 				st_t = 0.0
 				ring = 0.0
-				_go([[0.0, POWER if pull > 0.8 else KNEE], [0.26, EXTEND], [0.6, EXTEND]])
 		"entra":
-			ring += dt / byd(0.62, 0.52, 0.45)
-			_pose(me, _seq_pose())
-			if Ctl.hit("a") or ring > 1.25:
+			var h2 := dt * TS
+			ring += h2 / ideal_t
+			_sobe(h2, float(get_meta("forte")) if by < YE and not saiu else 0.0)
+			saiu = saiu or by >= YE
+			if not saiu:
+				_desvio(h2 * 0.5)
+			var rp := Athlete.sample_keys([[Y0, START], [YK, KNEE], [YP, POWER], [YE, EXTEND]], minf(by, YE)).duplicate()
+			rp["h"] = Vector2(by, caminho(by) + bx)
+			_pose(me, rp)
+			if Ctl.hit("a") or ring > 1.0 + maxf(lim, 0.25) + 0.05:
 				ring_q = absf(ring - 1.0)
+				var tarde := ring > 1.0
 				ring = -1.0
-				if ring_q > lim:
-					_go([[0.0, EXTEND], [0.28, SQUAT_FR if ph == 1 else SQUAT_OH]])
+				if ring_q > lim or absf(bx) > 0.15:
+					_go([[0.0, rp], [0.28, SQUAT_FR if ph == 1 else SQUAT_OH]])
 					st = "cai"
 					st_t = 0.0
-					set_meta("motivo", "NÃO ENTROU EMBAIXO DA BARRA")
+					set_meta("motivo", ("PERDEU À FRENTE" if bx > 0.0 else "PERDEU ATRÁS") if absf(bx) > 0.15 else ("BARRA BAIXA: FALTOU PUXADA" if folga <= 0.0 else ("ENTROU TARDE" if tarde else "ENTROU ANTES DE ESTENDER")))
 				else:
 					Sfx.play("ferro", 0.5)
 					whip = 1.0
 					hud.pop("PERFEITO!" if ring_q < lim * 0.3 else "BOA!", Hud.GOLD if ring_q < lim * 0.3 else Hud.TEAL)
 					if ph == 1:
-						_go([[0.0, EXTEND], [0.30, SQUAT_FR], [0.75, SQUAT_FR], [1.7, STAND_FR], [9.0, STAND_FR]])
+						_go([[0.0, rp], [0.30, SQUAT_FR], [0.75, SQUAT_FR], [1.7, STAND_FR], [9.0, STAND_FR]])
 						st = "frente"
 					else:
-						_go([[0.0, EXTEND], [0.32, SQUAT_OH], [1.0, SQUAT_OH], [2.1, STAND_OH], [9.0, STAND_OH]])
+						_go([[0.0, rp], [0.32, SQUAT_OH], [1.0, SQUAT_OH], [2.1, STAND_OH], [9.0, STAND_OH]])
 						st = "equilibra"
 						stand_at = 2.1
 						firm = 0.0
-						lean = (0.06 + 0.3 * ring_q / lim) * (1.0 if rng.randf() < 0.5 else -1.0)
+						# a barra que chegou longe do corpo já entra balançando
+						lean = (0.06 + 0.2 * ring_q / lim + 2.6 * absf(bx)) * (1.0 if bx >= 0.0 else -1.0)
 						leanv = 0.0
 					st_t = 0.0
 		"frente":
@@ -735,7 +869,7 @@ func _tick(dt: float) -> void:
 			_pose(me, _seq_pose())
 			if (Ctl.hit("a") and st_t > 0.15) or ring > 1.25:
 				ring_q = absf(ring - 1.0)
-				lim = lerpf(0.24, 0.11, clampf((hard - 0.8) / 0.3, 0, 1)) * byd(1.3, 1.0, 0.85) * (0.7 if style == 1 else 1.0) * Sport.ease_k()
+				lim = lerpf(0.24, 0.11, clampf((hard - 0.8) / 0.3, 0, 1)) * byd(1.3, 1.0, 0.85) * (0.7 if style == 1 else 1.0) * Sport.ease_k() * clampf(0.92 + 1.6 * folga, 0.85, 1.15)
 				ring = -1.0
 				st_t = 0.0
 				if ring_q > lim:
@@ -867,7 +1001,7 @@ func _fail(why: String, keep := false) -> void:
 	else:
 		A().layers = {}
 	after(1.35, _reage.bind(me, int(decl[me]), false))
-	hud.say(why, "NÃO VALEU · %d kg" % int(decl[me]), Hud.CORAL, 2.2)
+	hud.say(why, "NÃO VALEU · %d kg%s" % [int(decl[me]), "  ·  " + _leitura() if pico > 0.0 else ""], Hud.CORAL, 2.4)
 	Sfx.aww(0.6)
 	_record(me, int(decl[me]), false)
 	if ph == 0 and _n(me) >= 3 and _best(me, 0) <= 0:
@@ -886,7 +1020,7 @@ func _good(reds: int) -> void:
 	var w := int(decl[me])
 	_record(me, w, true)
 	cheer(clampf(0.4 + (float(w) / _limit() - 0.8) * 2.5, 0.4, 1.0))
-	hud.say("%d KG" % w, "VALEU · três luzes brancas" if reds == 0 else "VALEU · duas brancas e uma vermelha", Hud.GOLD, 2.2)
+	hud.say("%d KG" % w, ("VALEU · três luzes brancas" if reds == 0 else "VALEU · duas brancas e uma vermelha") + "  ·  " + _leitura(), Hud.GOLD, 2.4)
 	after(3.2, _after_me)
 
 
@@ -1006,6 +1140,8 @@ func _hud(h: Hud) -> void:
 			h.draw_circle(Vector2(h.W * 0.5 - 70 + i * 70, 200), 27, Hud.NAVY, true, -1, true)
 			h.draw_circle(Vector2(h.W * 0.5 - 70 + i * 70, 200), 21, Color.WHITE if lights[i] else Color("#e8202c"), true, -1, true)
 	var hard := float(decl[me]) / _limit()
+	if st in ["puxa", "entra"]:
+		hard = _carga()
 	match st:
 		"pedida":
 			h.rect(Rect2(h.W * 0.5 - 230, h.H - 196, 460, 106), Color(Hud.NAVY, 0.9), 14)
@@ -1023,18 +1159,14 @@ func _hud(h: Hud) -> void:
 				tip += "  ·  {x} magnésio (gasta 8 s)"
 			h.hint(tip, h.H - 50, 24)
 		"puxa":
-			# curso da puxada, de baixo para cima, com a faixa de soltar
-			var r := Rect2(h.W * 0.68, h.H * 0.26, 30, h.H * 0.44)
-			h.rect(r.grow(5), Color(Hud.NAVY, 0.9), 10)
-			var zw := _zone(hard)
-			var yz := func(v: float) -> float: return r.end.y - r.size.y * clampf(v / 1.3, 0, 1)
-			h.rect(Rect2(r.position.x, yz.call(1.0 + zw), 30, yz.call(1.0 - zw) - yz.call(1.0 + zw)), Hud.TEAL, 4)
-			h.rect(Rect2(r.position.x, yz.call(1.0 + zw * 0.4), 30, yz.call(1.0 - zw * 0.4) - yz.call(1.0 + zw * 0.4)), Hud.GOLD, 3)
-			h.rect(Rect2(r.position.x - 8, yz.call(pull) - 4, 46, 8), Color.WHITE, 3)
-			h.text(Vector2(r.position.x + 15, r.position.y - 22), "FORÇA", 18, Hud.WHITE, "destaque", 0, 4)
-			h.hint("Solte {a} na faixa e aperte de novo para entrar embaixo da barra", h.H - 50, 24)
-		"entra", "jerk":
-			h.ring(ring, false, "a", "ENTRA!" if st == "entra" else "EMPURRA!", Vector2(h.W * 0.68, h.H * 0.45))
+			_painel_barra(h, hard)
+			h.hint("Segure {a} e mantenha a barra perto com {left}{right}  ·  solte {a} na posição de força", h.H - 50, 24)
+		"entra":
+			_painel_barra(h, hard)
+			h.ring(ring, absf(ring - 1.0) <= lim, "a", "ENTRA!", Vector2(h.W * 0.60, h.H * 0.45))
+			h.hint("{a} entra embaixo quando a barra chegar ao alto", h.H - 50, 24)
+		"jerk":
+			h.ring(ring, false, "a", "EMPURRA!", Vector2(h.W * 0.68, h.H * 0.45))
 		"frente":
 			var names := ["TESOURA", "DE FORÇA"]
 			var desc := ["Janela normal, mais balanço depois", "Janela 30% menor, firma mais depressa"]
@@ -1059,6 +1191,48 @@ func _hud(h: Hud) -> void:
 			h.text(Vector2(h.W * 0.5, h.H - 123), last_line, 26, Hud.WHITE, "destaque", 0, 0, 580)
 
 
+## A barra vista de lado: altura, caminho ideal, faixa de estender e o traço desta tentativa.
+func _painel_barra(h: Hud, hard: float) -> void:
+	var r := Rect2(h.W * 0.70, h.H * 0.27, 190, h.H * 0.48)
+	h.rect(r.grow(12), Color(Hud.NAVY, 0.88), 12)
+	h.text(Vector2(r.get_center().x, r.position.y + 6), "CAMINHO DA BARRA", 17, Hud.WHITE, "destaque")
+	var y1 := 1.5
+	var px := func(x: float, y: float) -> Vector2:
+		return Vector2(r.position.x + 78.0 + (caminho(minf(y, YE)) - 0.12 + x) * 420.0, r.end.y - 8.0 - (r.size.y - 40.0) * (y - Y0) / (y1 - Y0))
+	# corredor bom
+	var le := PackedVector2Array()
+	var ld := PackedVector2Array()
+	for k in 25:
+		var y := lerpf(Y0, y1, k / 24.0)
+		le.append(px.call(-0.03, y))
+		ld.append(px.call(0.03, y))
+	ld.reverse()
+	le.append_array(ld)
+	h.draw_colored_polygon(le, Color(Hud.TEAL, 0.28))
+	var zw := _zone(hard)
+	if st == "puxa":
+		var a: Vector2 = px.call(0.0, YP + zw)
+		var b: Vector2 = px.call(0.0, YP - zw)
+		h.draw_rect(Rect2(r.position.x, a.y, r.size.x, b.y - a.y), Color(Hud.GOLD, 0.45))
+	else:
+		var n: Vector2 = px.call(0.0, pico - folga)
+		h.draw_line(Vector2(r.position.x, n.y), Vector2(r.end.x, n.y), Hud.GOLD if folga > 0.0 else Hud.CORAL, 3.0)
+		h.text(Vector2(r.end.x - 4, n.y - 12), "altura de entrada", 14, Hud.WHITE, "texto", 1)
+	for m: Array in [[YK, "joelho"], [YP, "força"], [YE, "extensão"]]:
+		var q: Vector2 = px.call(0.0, float(m[0]))
+		h.draw_line(Vector2(r.position.x, q.y), Vector2(r.position.x + 16, q.y), Color(1, 1, 1, 0.5), 2.0)
+		h.text(Vector2(r.end.x - 4, q.y), str(m[1]), 14, Hud.DIM.lightened(0.3), "texto", 1)
+	if traco.size() > 2:
+		var l := PackedVector2Array()
+		for k in range(0, traco.size(), maxi(1, traco.size() / 60)):
+			l.append(px.call(traco[k].x, traco[k].y))
+		if l.size() > 1:
+			h.draw_polyline(l, Color(1, 1, 1, 0.75), 3.0, true)
+	var c: Vector2 = px.call(bx, by)
+	h.draw_circle(c, 11.0, Hud.WHITE if absf(bx) < 0.03 else (Hud.GOLD if absf(bx) < 0.08 else Hud.CORAL), true, -1, true)
+	h.text(Vector2(r.position.x + 4, r.end.y + 2), "%s m/s" % Sport.num(bv, 1), 19, Hud.WHITE, "numero", -1, 4)
+
+
 func _bot(_dt: float) -> void:
 	Ctl.bot_btn = {}
 	Ctl.bot_dir = Vector2.ZERO
@@ -1072,9 +1246,10 @@ func _bot(_dt: float) -> void:
 		"chamado":
 			Ctl.bot_btn["x"] = st_t > 0.3 and st_t < 0.4
 			Ctl.bot_btn["a"] = st_t > 1.0
-			bot_goal = 1.0 + rng.randfn(0.0, 0.05)
+			bot_goal = YP + rng.randfn(0.0, 0.032)
 		"puxa":
-			Ctl.bot_btn["a"] = pull < bot_goal
+			Ctl.bot_btn["a"] = by < bot_goal
+			Ctl.bot_dir.x = clampf(-(bx * 16.0 + bxv * 4.0) + rng.randfn(0.0, 0.5), -1.0, 1.0)
 		"frente":
 			Ctl.bot_btn["a"] = st_t > 2.2 and int(t * 30) % 2 == 0
 		"entra", "jerk":
