@@ -69,23 +69,9 @@ const PASS_IN := [
 ## Arremesso em suspensão: sai do pé esquerdo, o joelho direito sobe, a bola vai alta atrás da cabeça com o cotovelo
 ## acima do ombro e o tronco girado para trás; o tronco volta girando, o braço estica alto à frente e cruza o corpo
 ## depois da soltura; cai primeiro no pé de impulsão.
-const HAND_SHOT := [
-	[0.0, {"hip": Vector3(0, 0.80, 0), "rot": Vector3(4, -10, 0), "spine": Vector3(16, -10, 0), "head": Vector3(-10, 10, 0), "hl": Vector3(0.26, 1.18, 0.34), "hr": Vector3(-0.32, 1.38, 0.02), "hrp": Vector3(-1, 0.2, -0.2), "fl": Vector3(0.12, 0.085, 0.12), "fr": Vector3(-0.14, 0.20, -0.16), "flf": Vector3(0.1, 0, 1), "frf": Vector3(0, -0.8, 0.4)}],
-	[0.12, {"hip": Vector3(0, 0.95, 0), "rot": Vector3(-2, -28, 0), "spine": Vector3(-6, -24, 0), "head": Vector3(-8, 40, 0), "hl": Vector3(0.40, 1.46, 0.42), "hr": Vector3(-0.42, 1.84, -0.34), "hrp": Vector3(-1, 0.4, -0.3), "hrf": Vector3(0, 1, -0.2), "hrn": Vector3(0, 0, 1), "fl": Vector3(0.12, 0.26, -0.18), "fr": Vector3(-0.16, 0.56, 0.24), "flf": Vector3(0, -0.8, 0.5), "frf": Vector3(0, -0.6, 1), "frp": Vector3(0, 0.3, 1)}],
-	[0.26, {"hip": Vector3(0, 0.96, 0), "rot": Vector3(-2, -34, 0), "spine": Vector3(-12, -30, 4), "head": Vector3(-8, 48, 0), "hl": Vector3(0.42, 1.50, 0.40), "hr": Vector3(-0.40, 1.90, -0.44), "hrp": Vector3(-1, 0.4, -0.2), "hrf": Vector3(0, 1, -0.4), "hrn": Vector3(0, 0, 1), "fl": Vector3(0.12, 0.30, -0.16), "fr": Vector3(-0.16, 0.50, 0.22), "flf": Vector3(0, -0.8, 0.5), "frf": Vector3(0, -0.6, 1), "frp": Vector3(0, 0.3, 1)}],
-	[0.35, {"hip": Vector3(0, 0.96, 0), "rot": Vector3(6, 6, 0), "spine": Vector3(14, 8, 0), "head": Vector3(-6, -10, 0), "hl": Vector3(0.30, 1.08, 0.14), "hr": Vector3(-0.20, 2.04, 0.36), "hrp": Vector3(-1, 0.3, 0.3), "hrf": Vector3(0, 0.6, 1), "hrn": Vector3(0, -1, 0.3), "fl": Vector3(0.12, 0.30, -0.10), "fr": Vector3(-0.16, 0.42, 0.18), "flf": Vector3(0, -0.8, 0.5), "frf": Vector3(0, -0.6, 1)}],
-	[0.5, {"hip": Vector3(0, 0.93, 0.02), "rot": Vector3(10, 18, 0), "spine": Vector3(28, 18, 0), "head": Vector3(-14, -16, 0), "hl": Vector3(0.30, 1.00, 0.04), "hr": Vector3(0.10, 1.02, 0.44), "hrp": Vector3(-0.6, -0.2, 0.6), "fl": Vector3(0.12, 0.20, 0.0), "fr": Vector3(-0.15, 0.34, 0.12), "flf": Vector3(0, -0.6, 1), "frf": Vector3(0, -0.6, 1)}],
-	[0.7, {"hip": Vector3(0, 0.78, 0.04), "rot": Vector3(8, 8, 0), "spine": Vector3(24, 8, 0), "head": Vector3(-12, 0, 0), "hl": Vector3(0.34, 1.00, 0.24), "hr": Vector3(-0.20, 0.98, 0.36), "fl": Vector3(0.12, 0.085, 0.10), "fr": Vector3(-0.15, 0.20, -0.06), "flf": Vector3(0.1, 0, 1), "frf": Vector3(0, -0.6, 1)}],
-	[0.84, {"hip": Vector3(0, 0.82, 0.02), "rot": Vector3(4, 0, 0), "spine": Vector3(18, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.28, 0.98, 0.32), "hr": Vector3(-0.26, 0.98, 0.32), "fl": Vector3(0.14, 0.085, 0.10), "fr": Vector3(-0.18, 0.085, -0.04), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.1, 0, 1)}],
-]
+static var HAND_SHOT := Gestos.keys("handebol_chute")
 ## Passe de ombro com uma mão: passo à frente com o pé esquerdo, bola armada ao lado da cabeça e braço que estica.
-const HAND_PASS := [
-	[0.0, {"hip": Vector3(0, 0.84, 0), "rot": Vector3(2, -6, 0), "spine": Vector3(14, -6, 0), "head": Vector3(-10, 6, 0), "hl": Vector3(0.28, 1.12, 0.32), "hr": Vector3(-0.30, 1.22, 0.20), "fl": Vector3(0.14, 0.085, 0.14), "fr": Vector3(-0.16, 0.085, -0.12), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
-	[0.16, {"hip": Vector3(0, 0.83, 0.04), "rot": Vector3(0, -20, 0), "spine": Vector3(6, -18, 0), "head": Vector3(-8, 26, 0), "hl": Vector3(0.36, 1.30, 0.40), "hr": Vector3(-0.38, 1.58, -0.18), "hrp": Vector3(-1, 0.2, -0.3), "fl": Vector3(0.14, 0.12, 0.30), "fr": Vector3(-0.16, 0.085, -0.14), "flf": Vector3(0.1, -0.2, 1), "frf": Vector3(-0.3, 0, 1)}],
-	[0.35, {"hip": Vector3(0, 0.84, 0.10), "rot": Vector3(4, 10, 0), "spine": Vector3(14, 8, 0), "head": Vector3(-10, -6, 0), "hl": Vector3(0.30, 1.10, 0.24), "hr": Vector3(-0.18, 1.56, 0.52), "hrp": Vector3(-1, 0.2, 0.2), "hrf": Vector3(0, 0.3, 1), "hrn": Vector3(0, -0.6, 0.6), "fl": Vector3(0.14, 0.085, 0.32), "fr": Vector3(-0.16, 0.12, -0.12), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.2, -0.5, 1)}],
-	[0.5, {"hip": Vector3(0, 0.84, 0.12), "rot": Vector3(6, 14, 0), "spine": Vector3(20, 12, 0), "head": Vector3(-12, -8, 0), "hl": Vector3(0.30, 1.04, 0.22), "hr": Vector3(-0.04, 1.16, 0.52), "fl": Vector3(0.14, 0.085, 0.32), "fr": Vector3(-0.16, 0.13, -0.10), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.2, -0.5, 1)}],
-	[0.66, {"hip": Vector3(0, 0.84, 0.08), "rot": Vector3(2, 2, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-10, 0, 0), "hl": Vector3(0.28, 1.00, 0.34), "hr": Vector3(-0.26, 1.00, 0.34), "fl": Vector3(0.16, 0.085, 0.28), "fr": Vector3(-0.18, 0.085, -0.04), "flf": Vector3(0.1, 0, 1), "frf": Vector3(-0.2, 0, 1)}],
-]
+static var HAND_PASS := Gestos.keys("handebol_passe")
 
 
 ## Defesa do goleiro para o lado x (m, + é a esquerda dele) na altura y. Perto: passo lateral e mãos. Longe: impulsão

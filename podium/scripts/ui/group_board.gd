@@ -21,13 +21,19 @@ static func draw(h: Hud, d: Duel, pause := false) -> void:
 	var old := h.al
 	h.al = fade
 	var title := "GRUPO " + String.chr(65+group) if cup.groups.size()>1 else "GRUPO ÚNICO"
-	var direct := 4 if cup.groups.size()==2 else 2
+	var direct := 4 if cup.groups.size()==2 and cup.saida == "" else (1 if cup.saida == "folga" or cup.groups.size() == 16 else (4 if cup.groups.size() == 1 and cup.saida != "b3" else 2))
 	h.draw_rect(Rect2(x,y,width,step*(pool.size()+1)+80),Color(Hud.NAVY,0.96*fade))
 	h.draw_rect(Rect2(x,y,6,43),Color(Hud.GOLD,fade))
 	h.text(Vector2(x+22,y+22),title,25,Hud.GOLD,"destaque",-1)
 	var hint := "Avançam os %d primeiros" % direct
-	if cup.sport == "b3":
+	if direct == 1:
+		hint = "Só o líder avança" if cup.saida != "folga" else "1º na semi  /  2º e 3º nas quartas"
+	if cup.saida == "b3":
 		hint = "1º e 2º na semi  /  3º ao 6º na repescagem"
+	elif cup.saida == "b3x12":
+		hint = "1º e 2º nas quartas  /  3º ao 6º na repescagem"
+	elif cup.saida == "final":
+		hint = "1º e 2º decidem o ouro  /  3º e 4º, o bronze"
 	elif cup.groups.size()==3:
 		hint = "Dois por grupo + dois melhores terceiros"
 	elif cup.sport=="praia":
