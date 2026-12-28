@@ -19,6 +19,9 @@ Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no 
 7. **Decisão que vale sobre as anteriores:** nada de 3D. "Gere apenas um robusto motor de rostos e corpos procedurais";
    o resto é um 2D isométrico robusto para o estúdio, as premiações etc., e um ateliê robusto de capas.
 8. Gerador de nomes, gerador de capas e olheiros de novos talentos.
+9. Capas ainda melhores, "10x mais possibilidades", e trailers com muito capricho.
+10. Polêmicas, casais, favores em troca de papéis e temas +18, **só com personagens inventados**, com opção de desligar no
+    início da partida. Sexo só sugerido. Pedir sexo em troca de papel aparece como assédio, com denúncia e consequência.
 
 ## Limites que continuam valendo
 
@@ -35,25 +38,35 @@ Documento vivo, atualizado a cada etapa enviada ao PR 334. Quem pegar o jogo no 
 
 | Parte | Situação |
 |---|---|
-| Base mundial (`data/mundo`): cerca de 40.950 pessoas, 37.536 filmes, 11.977 séries | Pronta |
-| Títulos no Brasil | Parcial: 18 mil de 25 mil fichas lidas. `python3 tools/pipeline/coletar_mundo.py titulos guardar` completa (cerca de 1h15) |
-| Países, mapa, locações, festivais, premiações, público (`data/*.json`) | Prontos |
-| Simulação (`scripts/sim`): elenco, roteiro, produção, bilheteria, crítica, prêmios, rivais, séries, cartaz, nomes | Pronta |
-| Motor 2D de rostos, corpos, figurino, bonecos e prédios (`scripts/arte`) | Pronto; giro do rosto só até 40 graus |
-| Parecença: 890 pessoas descritas à mão, 114 medidas em foto | Pronta e aprovada; cresce com mais fotos |
-| Motor de capas, ateliê e gerador de capas (20 composições, 7 critérios de nota) | Pronto |
-| Gerador de nomes: títulos, personagens, gente e estúdio | Pronto |
-| Lugares prontos: lote, escritório, roteiros, elenco, filmagem, montagem, ateliê, bilheteria, sala de prêmios | Prontos |
-| **Olheiros** | Em andamento: só `data/olheiros.json` pronto |
-| **Séries, viagens e festivais, jornal, estatísticas, acervo** | Sem tela própria: o lugar mostra "Em obras" |
-| Quadros ilustrados das cenas (`scripts/arte/quadro.gd`) e trailer | Só o fundo |
-| Set, estreia e cerimônia em isométrico com os bonecos do elenco | Falta |
-| Menu com escolha de ano (1920 a 2027) e país | A simulação aceita; o menu ainda não oferece tudo |
+| Base mundial (`data/mundo`): 43.183 pessoas, 47.134 filmes, 11.977 séries | Pronta |
+| Títulos no Brasil | Parcial. `python3 tools/pipeline/coletar_mundo.py titulos guardar` e depois `montar_mundo.py` completam; a Wikipédia libera poucos pedidos por minuto (mais de uma hora), e retoma do cache |
+| Simulação (`scripts/sim`) | Pronta |
+| Motor 2D de rostos, corpos, figurino, bonecos, prédios, luz e cenários (`scripts/arte`) | Pronto |
+| Capas: composições, escolas, símbolos, letras, paletas e técnicas de impressão; ateliê e gerador | Pronto |
+| Trailers: montagem, trilha sintetizada, frases e sala de exibição (`trailer.gd`, `toca_trailer.gd`, `som.gd`) | Pronto |
+| Olheiros e casa de talentos | Pronto; falta tela para `Olheiros.teste_aberto` |
+| Clube Refletor (bastidores): casais, favores, crises, denúncias, censura, tom adulto | Pronto |
+| Séries: criação, piloto, venda, episódios, audiência, viradas | Pronto |
+| Viagens e festivais: 75 cartões-postais (`postal.gd`), comitiva, visitas, passaporte | Pronto |
+| Jornal da época, público e linha do tempo (`jornal.gd`, `tela_jornal.gd`) | Pronto |
+| Estatísticas (`dados.gd`, `tela_dados.gd`): rankings, casa, duelo, século, conexões | Pronto |
+| Acervo (`acervo.gd`, `tela_acervo.gd`, `data/movimentos.json`): prateleiras, 48 movimentos, sabatina, coleção, ficha de obra | Pronto |
+| Noite de estreia e noite de prêmio em isométrico (`scripts/cenas/noite*.gd`) | Pronto |
+| Menu com ano, país e nível de polêmica | Pronto |
+| Set de filmagem em isométrico com os bonecos do elenco | Falta; hoje a filmagem mostra quadros ilustrados |
 | Fotos recortadas (`tools/pipeline/fotos_mundo.py`) | 126 baixadas; falta testar `recortar` e escrever `empacotar` |
 
 Pendências pequenas: `roteiros.json` tem chaves sem uso (`culturas`, `lingua_cultura`, `complementos`, `generos.*.titulos`);
-a nota do título (`Nomes.avalia`) ainda não pesa na campanha; duas séries do jogador fecharam no prejuízo e uma foi
-renovada sete vezes com nota ruim; o prêmio local (Grande Otelo) está fácil; a busca da tela de elenco pode ir para uma thread.
+a nota do título (`Nomes.avalia`) ainda não pesa na campanha; o prêmio local (Grande Otelo) está fácil; algumas combinações
+de capa saem com título pouco legível. Séries, bastidores e festivais só foram equilibrados com o robô, não com gente jogando.
+
+## As noites
+
+- `Noite` é a base: palco `CenaIso`, coluna da direita e uma lista de passos `[segundos, função]` que anda sozinha ou no clique.
+  A simulação já decidiu tudo antes; a cena só revela. `fim()` precisa mostrar o resultado completo para quem pula.
+- `principal.gd/_camada` abre `NoiteEstreia` para a pendência `estreia` e `NoiteGala` para `festa` (que guarda `cerimonia` e `ano`).
+- O discurso é `Premios.discurso`, um por noite: equipe, público, cinema ou próximo filme.
+- Foto: `noite:estreia:3` (quarto momento), `noite:gala:2`, `noite:venceu:3:fim` (vitória montada só para a imagem).
 
 ## Olheiros: o desenho
 
@@ -67,10 +80,11 @@ renovada sete vezes com nota ruim; o prêmio local (Grande Otelo) está fácil; 
 
 ## Verificação
 
-- `bash tools/dev.sh testar` roda tudo o que o GitHub roda. Em 28/12: 250 regras sem falha e 15 telas sem erro.
+- `bash tools/dev.sh testar` roda tudo o que o GitHub roda. Um grupo por vez: `-- --tool=teste --so=regras` (dados, regras, talentos, bastidores, series, viagens, jornal, estatisticas, acervo, noites, partidas).
 - O executável de Windows é gerado e aberto aqui no Linux pelo pacote de dados. **Nunca foi testado num Windows de verdade.**
 - Para ver uma tela sem jogar: `LISTA='nome|lugar|{"aba":"x"}|alvo' bash tools/fotos.sh`. O robô joga as semanas, salva a vaga
-  e grava as imagens em `build/telas`. Alvos: `filme:FASE`, `pessoa:Q123`, `escala:p0`, `solta:x`, `rua:1.7`, `caderno:titulo`, `faz:metodo:args`.
+  e grava as imagens em `build/telas`. Alvos: `filme:FASE`, `pessoa:Q123`, `escala:p0`, `solta:x`, `rua:1.7`, `caderno:titulo`, `faz:metodo:args`, `rola:600`,
+  `fest:cannes:sessao`, `noite:estreia:3`.
 
 ## Dados e coleta
 
