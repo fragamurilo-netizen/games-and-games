@@ -38,7 +38,8 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 	else:
 		var partes: PackedStringArray = String(r.p.nome).split(" ", false)
 		r.ini = (partes[0].left(1) + (partes[-1].left(1) if partes.size() > 1 else "")).to_upper()
-		r.tex = Fabrica.textura("silhueta|%s|%d" % [r.p.sexo, int(h)], func(): return _silhueta(int(w * 1.5), int(h * 1.5), r.p.sexo == "F"))
+		var fem: bool = r.p.sexo == "F"
+		r.tex = Fabrica.textura("silhueta|%s|%d" % [r.p.sexo, int(h)], func(): return _silhueta(int(w * 1.5), int(h * 1.5), fem))
 	return r
 
 

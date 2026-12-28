@@ -203,7 +203,7 @@ static func _premiar(m: Mundo, c: Dictionary) -> void:
 		for q in quadro.cats:
 			if q.cat in ["filme", "serie_drama"]: m.noticia("premio", "%s é o grande vencedor do %s." % [q.indicados[0].titulo, c.nome])
 	if t.cats.values().any(func(l): return l.any(func(x): return x.meu)):
-		m.pendencias.append({"tipo": "festa", "titulo": c.nome, "texto": "", "quadro": 0, "opcoes": [{"t": "Continuar", "det": "", "custo": 0.0, "r": ""}]})
+		m.pendencias.append({"tipo": "festa", "titulo": c.nome, "texto": "", "cerimonia": c.id, "ano": m.ano(), "opcoes": [{"t": "Continuar", "det": "", "custo": 0.0, "r": ""}]})
 
 
 static func _ganha(m: Mundo, g: Dictionary, c: Dictionary, k: String) -> void:
@@ -234,6 +234,46 @@ static func _guarda(m: Mundo, q: Dictionary) -> void:
 		cs[x.cat if not q.get("festival", false) else "filme"] = [g.obra, g.titulo, g.pessoa, x.meu, x.no_lugar]
 	if not m.anais.has(q.cerimonia): m.anais[q.cerimonia] = {}
 	m.anais[q.cerimonia][q.ano] = cs
+
+
+## O próximo filme do estúdio que ainda não estreou, o mais adiantado.
+static func proximo_filme(m: Mundo) -> Dictionary:
+	for fase in ["pronto", "pos", "filmagem", "pre", "desenvolvimento"]: for f in m.meus(fase): return f
+	return {}
+
+
+## O que o estúdio diz ao receber o prêmio. Uma vez por noite.
+static func discurso(m: Mundo, q: Dictionary, tipo: String) -> String:
+	if q.get("discurso", "") != "": return ""
+	q.discurso = tipo
+	var c := {}
+	for x in Banco.cerimonias + Banco.festivais: if x.id == q.cerimonia: c = x
+	var peso: float = float(c.get("peso", 50)) / 100.0
+	match tipo:
+		"equipe":
+			var vistos := {}
+			for x in q.cats:
+				if not x.meu: continue
+				if m.filmes.has(x.vence):
+					var f: Dictionary = m.filmes[x.vence]
+					for k in Producao.cargos(f): vistos[Producao.quem(f, k)] = true
+				elif m.series.has(x.vence): for p in m.series[x.vence].papeis: vistos[p.ator] = true
+			vistos.erase("")
+			for id in vistos: m.mudar_relacao(id, 3.0 + 3.0 * peso)
+			return "Você leu os nomes um por um, até a orquestra desistir de interromper. %d pessoas da equipe não vão esquecer." % vistos.size()
+		"publico":
+			var n := int(m.estudio.seguidores * 0.03 * peso) + int(900 * peso)
+			m.estudio.seguidores += n
+			return "Você agradeceu a quem compra o ingresso. O trecho correu o mundo e trouxe %s admiradores." % Mundo.gente_txt(n)
+		"cinema":
+			m.estudio.prestigio = minf(100.0, m.estudio.prestigio + 0.9 * peso)
+			return "Um minuto sobre por que vale a pena fazer filmes. Os críticos anotaram, e o prestígio do estúdio subiu."
+		"proximo":
+			var f := proximo_filme(m)
+			if f.is_empty(): return ""
+			f.hype = minf(100.0, f.hype + 7.0 * peso)
+			return "Você mostrou a estatueta e disse só um título: %s. No dia seguinte, todo mundo queria saber mais." % f.titulo
+	return ""
 
 
 # ---------------------------------------------------------------- consultas
@@ -347,4 +387,4 @@ static func _festival(m: Mundo, c: Dictionary) -> void:
 	elif int(c.peso) >= 84:
 		m.noticia("festival", "%s vence o %s." % [g.titulo, c.nome])
 	if not meu.is_empty():
-		m.pendencias.append({"tipo": "festa", "titulo": c.nome, "texto": "", "quadro": 0, "opcoes": [{"t": "Continuar", "det": "", "custo": 0.0, "r": ""}]})
+		m.pendencias.append({"tipo": "festa", "titulo": c.nome, "texto": "", "cerimonia": c.id, "ano": m.ano(), "opcoes": [{"t": "Continuar", "det": "", "custo": 0.0, "r": ""}]})

@@ -389,6 +389,16 @@ def main():
     if corpo:
         print("  medidas sem dono:", ", ".join(corpo))
     grava("gente", lg)
+    # Coprodução: o primeiro país é o de quem dirige e atua, não o primeiro da lista da Wikidata.
+    for f in filmes + series:
+        ps = f.get("pais", [])
+        if len(ps) > 1:
+            conta = Counter()
+            for c, v in (("dir", 3.0), ("criador", 3.0), ("rot", 1.0), ("elenco", 0.5)):
+                for q in f.get(c, [])[:8]:
+                    if q in P:
+                        conta[bons[P[q]]["iso"]] += v
+            f["pais"] = sorted(ps, key=lambda i: (-conta[i], ps.index(i)))
     lista = lambda f, c, n=99: [P[q] for q in f.get(c, []) if q in P][:n]
     por_fama = lambda f, n: sorted([q for q in f.get("elenco", []) if q in P], key=lambda q: (-_fama_em(bons[P[q]], passos, f["ano"]), P[q]))[:n]
     mi = lambda v: round(num(v) / 1e6, 3)

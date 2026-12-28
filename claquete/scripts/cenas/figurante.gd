@@ -9,6 +9,7 @@ var ficha := {}
 var op := {}
 var gx := 0.0
 var gy := 0.0
+var gz := 0.0                ## altura do piso onde está, em metros
 var olha := 45.0
 var pose := "parado"
 var fases := 1
@@ -91,4 +92,4 @@ func _quadro() -> void:
 	if dirs.size() > 1:
 		linha = posmod(int(round(olha / 90.0)), 4)
 	region_rect = Rect2(int(fposmod(tempo, 1.0) * fases) % fases * w, linha * h, w, h)
-	offset = Vector2(-w * 0.5, -h * 0.9)
+	offset = Vector2(-w * 0.5, -h * 0.9 - gz * CenaIso.ESC / scale.y)

@@ -158,6 +158,29 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		for i in 30: if m.pendencias.is_empty(): Bastidores._acontece({"casal": "carta"}.get(alvo.substr(6), alvo.substr(6)), m)
 		if m.pendencias.is_empty(): print("sem carta de ", alvo.substr(6))
 		jogo.atualizar()
+	elif alvo.begins_with("noite:"):   # noite:estreia:4 abre a estreia do filme mais novo no quinto momento; noite:gala:2 abre a última festa com o estúdio
+		var fs := m.filmes.values().filter(func(x): return x.estudio == "jogador" and not x.get("semanas_bil", []).is_empty())
+		m.pendencias.clear()
+		if alvo.get_slice(":", 1) == "estreia": m.pendencias.append({"tipo": "estreia", "filme": fs[-1].id, "titulo": "", "texto": "", "opcoes": [{"t": "", "det": "", "custo": 0.0, "r": ""}]})
+		else:
+			var qs := m.premiacoes.filter(func(q): return q.cats.any(func(c): return c.indicados.any(func(x): return x.meu)) and q.get("festival", false) == alvo.contains("festival"))
+			var q: Dictionary = qs[0] if qs else m.premiacoes[0]
+			if alvo.contains("venceu"):    # só para a foto: o filme mais novo do estúdio leva três prêmios
+				q = q.duplicate(true)
+				q.cerimonia = "oscar"
+				m.premiacoes.push_front(q)
+				for c in q.cats:
+					if c.cat not in ["filme", "atriz", "ator", "roteiro"]: continue
+					var pes := ""
+					for x in fs[-1].papeis: if pes == "" and m.pessoa(x.ator).get("sexo", "") == {"atriz": "F", "ator": "M"}.get(c.cat, "-"): pes = x.ator
+					if c.cat in ["ator", "atriz"] and pes == "": continue
+					c.indicados.push_front({"obra": fs[-1].id, "pessoa": pes, "titulo": fs[-1].titulo, "nota": 90.0, "meu": true, "real": false})
+					c.merge({"meu": c.cat != "roteiro", "vence": fs[-1].id if c.cat != "roteiro" else c.vence, "pessoa": pes if c.cat != "roteiro" else c.pessoa}, true)
+			m.pendencias.append({"tipo": "festa", "titulo": q.nome, "texto": "", "cerimonia": q.cerimonia, "ano": q.ano, "opcoes": [{"t": "", "det": "", "custo": 0.0, "r": ""}]})
+		jogo.atualizar()
+		var no_: Noite = jogo.camada.get_child(0)
+		for i in int(alvo.get_slice(":", 2)): no_.segue()
+		if alvo.ends_with(":fim"): no_.pula()
 	elif alvo.begins_with("pessoa:"): jogo.pessoa_sel = alvo.substr(7)
 	elif alvo.begins_with("escala:"):
 		var fs := m.meus("desenvolvimento")

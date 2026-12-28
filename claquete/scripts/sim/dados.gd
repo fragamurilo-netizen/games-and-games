@@ -120,7 +120,7 @@ static func ranking(m: Mundo, quem: String, por: String, o := {}, quantos := 50)
 		match por:
 			"bil": v = q[0]
 			"n": v = q[1]
-			"media": v = q[2] / q[3] if q[3] >= minimo and q[3] * 2 >= q[1] else 0.0
+			"media": v = q[2] / q[3] if q[3] >= minimo and (q[3] * 2 >= q[1] or quem in ["paises", "generos"]) else 0.0
 			"bons": v = q[4]
 			"porfilme": v = q[0] / q[1] if q[1] >= minimo else 0.0
 			"premios": v = _premios(m, k, o) if gente else 0.0

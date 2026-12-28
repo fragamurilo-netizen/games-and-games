@@ -39,6 +39,7 @@ var anuario := []      ## um resumo por ano fechado
 var favoritos := []
 var olheiros := {}     ## equipe de olheiros, relatórios e contratos de revelação (Olheiros)
 var bastidores := {}  ## casais, favores, polêmicas e censura (Bastidores); vazio em partidas antigas
+var acervo := {}          ## notas de quem joga, lista e sabatina (Acervo)
 var jornal := {}          ## última conversa com a imprensa e última publicação (Jornal)
 var viagens := {}         ## visitas a locações e equipes na estrada (Viagens)
 var fim := ""
@@ -48,7 +49,7 @@ var _obras := {}       ## cache de obras no formato comum
 
 func _campos() -> Array:
 	return ["ano0", "semana", "contador", "estudio", "vivos", "novatos", "filmes", "series", "gerados", "tv", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
-		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "olheiros", "bastidores", "viagens", "jornal", "fim"]
+		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "olheiros", "bastidores", "viagens", "jornal", "acervo", "fim"]
 
 
 # ---------------------------------------------------------------- início, salvar e carregar
@@ -72,6 +73,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	Bastidores.comecar(m, bastidor)
 	Viagens.comecar(m)
 	Jornal.comecar(m)
+	Acervo.comecar(m)
 	m._renovar_roteiros()
 	m._novas_metas()
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
@@ -118,6 +120,7 @@ static func abrir(vaga := "auto") -> Mundo:
 	if m.bastidores.is_empty(): Bastidores.comecar(m, 0)
 	if m.viagens.is_empty(): Viagens.comecar(m)
 	if m.jornal.is_empty(): Jornal.comecar(m)
+	if m.acervo.is_empty(): Acervo.comecar(m)
 	return m
 
 

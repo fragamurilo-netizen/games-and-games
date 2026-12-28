@@ -75,7 +75,9 @@ static func cartao(m: Mundo, id: String, acao: Callable, op := {}) -> Control:
 	nome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nome.add_theme_constant_override("line_spacing", -5)
 	pe.add_child(nome)
-	pe.add_child(Ui.linha([estrelas(m.fama(id), 11), Ui.rot("%d anos" % Elenco.idade(m, id), 12, Color("d5dbe4"))], 6))
+	var foi: bool = int(p.get("morte", 0)) > 0 and m.ano() > int(p.morte)
+	var vida := "%d a %d" % [p.nasc, p.morte] if foi else "%d anos" % Elenco.idade(m, id)
+	pe.add_child(Ui.linha(([] if foi else [estrelas(m.fama(id), 11 if w >= 124 else 8)]) + [Ui.rot(vida, 12 if w >= 124 else 11, Color("d5dbe4"))], 6 if w >= 124 else 4))
 	if op.has("sub"): pe.add_child(Ui.corta(Ui.rot(op.sub, 12, Color("d5dbe4"))))
 	pe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	pe.offset_left = 8; pe.offset_right = -6; pe.offset_bottom = -6

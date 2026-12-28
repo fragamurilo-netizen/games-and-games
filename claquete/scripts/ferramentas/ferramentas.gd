@@ -51,10 +51,10 @@ func _toca(m: Mundo, semanas: int) -> void:
 		if not m.avancar(): break
 
 
-## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
+## --so=dados|regras|talentos|bastidores|series|viagens|jornal|estatisticas|acervo|noites|partidas roda só um grupo; --parte=0..3 divide os bastidores em quatro.
 func teste(so := "", parte_ := -1) -> int:
 	parte = parte_
-	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "partidas"]: if so in ["", p]: call("_" + p)
+	for p in ["dados", "regras", "talentos", "bastidores", "series", "viagens", "jornal", "estatisticas", "acervo", "noites", "partidas"]: if so in ["", p]: call("_" + p)
 	print("%d verificações, %d falhas" % [feitos, falhas])
 	return 1 if falhas else 0
 
@@ -308,6 +308,70 @@ func _estatisticas() -> void:
 	var m2 := Mundo.novo("Teste", "medio", 2027, "BR", 5)
 	var topo := Dados.ranking(m2, "filmes", "bil", {}, 3)
 	ok(topo[0].v * m2.indice() < 9000.0, "o recorde corrigido fica em patamar conhecido (%s)" % m2.dinheiro(topo[0].v * m2.indice()))
+
+
+## Acervo: movimentos, prateleiras, prêmios, coleção e sabatina.
+func _acervo() -> void:
+	for x in Banco.movimentos.movimentos:
+		ok(int(x.de) < int(x.ate) and x.txt.length() > 40 and x.regiao in Banco.movimentos.regioes, "movimento %s completo" % x.nome)
+		ok(Acervo.gente_do(x).size() >= 2, "movimento %s tem gente da base" % x.nome)
+	for ano in [1923, 1964, 2027]:
+		var m := Mundo.novo("Teste", "medio", ano, "BR", 5)
+		for x in Acervo.movimentos(m):
+			var v := Acervo.filmes_do(m, x)
+			ok(ano < 2027 or v.size() > 0, "%d: %s tem filmes" % [ano, x.nome])
+			ok(v.all(func(i): return Banco.F[i][3] <= ano and Banco.F[i][3] >= int(x.de) and Banco.F[i][3] <= int(x.ate)), "%d: %s sem filme fora da época" % [ano, x.nome])
+		for e in Acervo.estantes(m):
+			var v := Acervo.prateleira(m, e.o)
+			ok(v.all(func(id): return m.obra(id).ano <= ano), "%d: prateleira %s sem futuro" % [ano, e.nome])
+			var u := {}
+			for id in v: u[id] = true
+			ok(u.size() == v.size(), "%d: prateleira %s sem repetição" % [ano, e.nome])
+		ok(Acervo.prateleira(m, {}).size() == 14, "%d: a prateleira principal enche" % ano)
+		for s in 25:
+			var q := Acervo.sabatina(m, s)
+			ok(q.size() == Acervo.PERGUNTAS, "%d: sabatina %d tem dez perguntas (%d)" % [ano, s, q.size()])
+			for p in q:
+				var u := {}
+				for o in p.ops: u[o] = true
+				ok(u.size() == 4 and p.certa >= 0 and p.certa < 4 and "" not in p.ops, "%d: opções válidas em %s" % [ano, p.p])
+	var m := Mundo.novo("Teste", "medio", 2027, "BR", 5)
+	var ids := Acervo.prateleira(m, {"quantos": 3})
+	Acervo.querer(m, ids[0])
+	ok(ids[0] in m.acervo.quer, "filme entra na lista para ver")
+	Acervo.avaliar(m, ids[0], 4.5)
+	ok(ids[0] not in m.acervo.quer and m.acervo.notas[ids[0]] == 4.5, "a nota tira o filme da lista")
+	var antes: float = m.estudio.seguidores
+	Acervo.fecha_sabatina(m, 9)
+	ok(m.estudio.seguidores > antes and Acervo.pode_sabatina(m) == Acervo.DESCANSO, "a sabatina rende admiradores e pede descanso")
+	var pol := Acervo.prateleira(m, {"pais": "KR", "de": 2019, "ate": 2019, "quantos": 1})
+	ok(Acervo.premios(m, m.obra(pol[0])).size() >= 3, "o filme coreano de 2019 mais lembrado tem prêmios")
+
+
+## Noites de estreia e de prêmio: as duas cenas abrem, andam do começo ao fim e o discurso vale uma vez só.
+func _noites() -> void:
+	var m := Mundo.novo("Teste", "gigante", 1985, "BR", 8)
+	var robo = load("res://scripts/ferramentas/robo.gd")
+	var viu := {}
+	for i in 420:
+		for p in m.pendencias:
+			if p.tipo in ["estreia", "festa"]: viu[p.tipo] = p.duplicate()
+		if viu.size() == 2: break
+		robo._decide(m, 1.0)
+		if m.semana % 2 == 0: robo._projetos(m, 1.0)
+		if not m.avancar(): break
+	ok(viu.size() == 2, "em oito anos há estreia e festa (%s)" % str(viu.keys()))
+	if viu.has("festa"):
+		var q := NoiteGala.achar(m, viu.festa)
+		ok(q.cerimonia == viu.festa.cerimonia and q.ano == viu.festa.ano, "a festa abre o quadro certo")
+		var antes: float = m.estudio.seguidores
+		ok(Premios.discurso(m, q, "publico") != "" and m.estudio.seguidores > antes, "o discurso traz admiradores")
+		ok(Premios.discurso(m, q, "cinema") == "", "um discurso por noite")
+		q.erase("discurso")
+		for k in NoiteGala.DISCURSOS:
+			if k == "proximo" and Premios.proximo_filme(m).is_empty(): continue
+			ok(Premios.discurso(m, q, k) != "", "o discurso %s tem resposta" % k)
+			q.erase("discurso")
 
 
 ## Viagens, locações e festivais.

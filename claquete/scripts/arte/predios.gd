@@ -4,7 +4,7 @@ extends RefCounted
 
 ## chave: [largura x, profundidade y, altura] em metros, para clicar, ordenar e reservar terreno.
 const PLANTA := {"portao": [15.0, 3.0, 7.0], "escritorio": [13.0, 10.0, 18.0], "som": [22.0, 15.0, 11.0], "elenco": [12.0, 9.0, 7.5], "roteiros": [10.0, 8.0, 6.0], "pos": [12.0, 10.0, 9.0], "talentos": [12.0, 8.0, 9.0], "clube": [13.0, 8.0, 8.6], "cinema": [14.0, 12.0, 12.0],
-	"atelie": [12.0, 9.0, 8.0], "museu": [14.0, 11.0, 9.5], "banca": [3.6, 2.6, 3.2], "caixa_dagua": [6.0, 6.0, 19.0], "tv": [12.0, 10.0, 11.0], "dados": [11.0, 9.0, 9.0], "aeroporto": [14.0, 10.0, 9.0], "cenario": [18.0, 12.0, 8.0], "obra": [14.0, 10.0, 5.0]}
+	"atelie": [12.0, 9.0, 8.0], "museu": [14.0, 11.0, 9.5], "banca": [3.6, 2.6, 3.2], "caixa_dagua": [6.0, 6.0, 19.0], "tv": [12.0, 10.0, 11.0], "dados": [11.0, 9.0, 9.0], "aeroporto": [14.0, 10.0, 9.0], "palacio": [24.0, 9.0, 15.0], "cenario": [18.0, 12.0, 8.0], "obra": [14.0, 10.0, 5.0]}
 const F := "LeagueGothic"
 
 
@@ -230,6 +230,66 @@ func cinema(i: Iso, op: Dictionary) -> void:
 	i.s.fecha()
 	if i.noite:
 		i.s.forma(Svg.oval(i.p(7, 14.5), 8 * i.e, 4 * i.e), i.s.radial(i.p(7, 14.5), 8 * i.e, [[0.0, Color(1, 0.85, 0.5, 0.5)], [1.0, Color(1, 0.8, 0.4, 0.0)]]))
+
+
+## O palácio da noite de estreia, no gosto da época: colunas e leque até os anos 1950, moderno depois, vidro e painéis de luz hoje.
+func palacio(i: Iso, op: Dictionary) -> void:
+	var ano: int = op.get("ano", 2027)
+	var jeito := 0 if ano < 1962 else (1 if ano < 1996 else 2)
+	var c: Color = [Color("e2c792"), Color("c9b7a4"), Color("59647a")][jeito]
+	var forte: Color = [Color("8a1f2f"), Color("c8552f"), Color("222a3a")][jeito]
+	var luz: Color = [Color("ffd98a"), Color("ffb36b"), Color("9fd8ff")][jeito]
+	i.caixa(0, 0, 0, 24, 9, 10.5, c)
+	i.caixa(-0.25, -0.25, 10.5, 24.5, 9.5, 0.55, forte)
+	if jeito == 0:
+		for k in 3: i.caixa(6.0 + k * 1.6, 7.2, 11.05 + k * 1.15, 12.0 - k * 3.2, 1.8 - k * 0.2, 1.15, c.lightened(0.05 + k * 0.04))
+	elif jeito == 1: i.caixa(3.0, 6.6, 11.05, 18.0, 1.6, 2.6, forte)
+	else: i.caixa(0.8, 1.0, 11.05, 22.4, 7.2, 1.5, c.darkened(0.25))
+	i.na_y(0, 9, 10.5)
+	if jeito == 2:
+		for a in 12:
+			for b in 3:
+				i.r2(0.5 + a * 1.95, 0.6 + b * 2.0, 1.75, 1.8, Color("7fa3bd").darkened(0.12 * ((a * 7 + b * 3) % 4)))
+				# A marquise fica na frente destas janelas: a luz delas não pode vazar por cima.
+				if i.noite and (b < 2 or a < 1 or a > 8): i.luz2(0.5 + a * 1.95, 0.6 + b * 2.0, 1.75, 1.8 if b == 0 or a < 1 or a > 8 else 1.25, Color(luz, 0.25 + 0.16 * ((a * 5 + b) % 4)))
+	else:
+		for k in 8:
+			var x := 0.8 + k * 3.0
+			if k in [3, 4]: continue
+			i.r2(x, 0.8, 1.5, 5.2, c.darkened(0.16), 0.7 if jeito == 0 else 0.0)
+			i.r2(x + 0.18, 1.0, 1.14, 4.8, Color("5a7488") if not i.noite else Color("6b5a3a"), 0.55 if jeito == 0 else 0.0)
+			if i.noite: i.luz2(x + 0.18, 1.0, 1.14, 4.8 if k in [0, 6, 7] else 2.8, Color(luz, 0.75), 0.55 if jeito == 0 else 0.0)
+			if jeito == 0: i.r2(x + 1.95, 0.2, 0.6, 10.1, c.lightened(0.1))
+	# cartazes nas vitrines
+	for k in 4:
+		var x: float = [0.9, 3.9, 18.3, 21.3][k]
+		i.r2(x, 6.7, 1.9, 2.9, Color("2a2220")); i.r2(x + 0.15, 6.85, 1.6, 2.6, [Color("b0503a"), Color("2f6f8c"), Color("c99a3e"), Color("5c3f78")][k])
+		if i.noite: i.luz2(x + 0.15, 6.85 if k != 1 else 7.95, 1.6, 2.6 if k != 1 else 1.5, Color(1, 0.95, 0.8, 0.4))
+	# portas
+	i.r2(8.4, 6.2, 7.2, 4.3, Color("2b1a14"))
+	for k in 4:
+		i.r2(8.6 + k * 1.75, 6.5, 1.55, 4.0, Color("d9a860") if jeito < 2 else Color("8fb8cf"))
+		if i.noite: i.luz2(8.6 + k * 1.75, 7.95, 1.55, 2.55, Color(1, 0.82, 0.5, 0.75))
+	i.s.fecha()
+	# marquise com o título do filme
+	i.caixa(6.0, 9, 4.7, 12.0, 2.6, 1.9, Color("f6f0e2"))
+	i.na_y(6.0, 11.6, 6.6)
+	i.r2(0, 0, 12.0, 0.22, forte); i.r2(0, 1.68, 12.0, 0.22, forte)
+	var nome := String(op.get("letreiro", "ESTREIA HOJE")).to_upper()
+	var tam := minf(1.3, 1.3 * 11.0 / maxf(Letras.largura(nome, F, 1.3, 0.02), 0.1))
+	i.texto(nome, F, tam, 6.0, 0.95 + tam * 0.36, Color("20140f"), 0.5, false, 0.02)
+	if i.noite:
+		i.luz2(0.05, 0.24, 11.9, 1.42, Color(1, 0.94, 0.76, 0.36))
+		for k in 20: for y in [0.1, 1.8]: i.s.pinta(Svg.oval(Vector2(0.35 + k * 0.595, y) * i.e, 0.12 * i.e, 0.12 * i.e), Color(1, 0.9, 0.55))
+	i.s.fecha()
+	# letreiro alto
+	i.na_y(4.0, 9.3, 14.6)
+	var placa := String(op.get("casa", "PALÁCIO")).to_upper()
+	i.texto(placa, F, 2.1, 8.0, 2.6, luz if i.noite else forte.lightened(0.15), 0.5, true, 0.18)
+	i.s.fecha()
+	i.na_x(24, 9, 10.5)
+	for k in 3: i.r2(1.2 + k * 2.7, 1.6, 1.5, 6.6, c.darkened(0.14))
+	i.s.fecha()
 
 
 func atelie(i: Iso, _op: Dictionary) -> void:

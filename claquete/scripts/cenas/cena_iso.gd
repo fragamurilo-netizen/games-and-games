@@ -84,12 +84,12 @@ func objeto(nome: String, x: float, y: float, planta: Array, desenha: Callable, 
 	return poe("o|" + nome, faz.bind(false), x, y, planta, faz.bind(true) if com_luz else Callable())
 
 
-## Piso desenhado de uma vez: desenha(Iso) em metros do mundo.
-func piso(chave: String, desenha: Callable) -> Sprite2D:
+## Piso desenhado de uma vez: desenha(Iso) em metros do mundo. alto: folga para paredes no fundo.
+func piso(chave: String, desenha: Callable, alto := 0.0) -> Sprite2D:
 	var m := mundo
 	var esq := tela(m.position.x, m.end.y).x
 	var dir := tela(m.end.x, m.position.y).x
-	var cima := tela(m.position.x, m.position.y).y
+	var cima := tela(m.position.x, m.position.y, alto).y
 	var baixo := tela(m.end.x, m.end.y).y
 	var r := Rect2(esq, cima, dir - esq, baixo - cima).grow(8.0)
 	var sp := Sprite2D.new()

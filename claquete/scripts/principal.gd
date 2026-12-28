@@ -387,6 +387,16 @@ func _camada() -> void:
 		janela(cx)
 		return
 	var p: Dictionary = m.pendencias[0]
+	if p.tipo == "estreia" and m.filmes.has(p.filme):
+		var n := NoiteEstreia.new()
+		camada.add_child(n)
+		n.comeca(self, p)
+		return
+	if p.tipo == "festa" and not NoiteGala.achar(m, p).is_empty():
+		var n := NoiteGala.new()
+		camada.add_child(n)
+		n.comeca(self, p)
+		return
 	if p.tipo in ["bastidor", "censura"]:
 		janela(TelaBastidores.carta(self, p), 760.0)
 		return

@@ -1,0 +1,212 @@
+class_name Noite
+extends Control
+## Uma noite especial em tela cheia: o palco isométrico à esquerda, o que está acontecendo à direita, e um roteiro de passos que
+## anda sozinho ou no clique. As contas já foram feitas pela simulação: aqui só se revela o que ela decidiu.
+
+const LADO := 452.0
+
+var jogo
+var m: Mundo
+var p: Dictionary
+var cena: CenaIso
+var brilho: Brilhos
+var lado: VBoxContainer        ## o miolo da coluna da direita
+var pe: HBoxContainer          ## botões
+var passos := []               ## [[segundos até o próximo, Callable], ...]
+var no := -1
+var falta := 0.0
+var acabou := false
+var _vozes: Array[AudioStreamPlayer] = []
+
+
+func _init() -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_STOP
+
+
+func comeca(jogo_, p_: Dictionary) -> Noite:
+	jogo = jogo_
+	m = jogo.m
+	p = p_
+	var ceu := TextureRect.new()
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	var cs := ceu_cores()
+	g.gradient.set_color(0, cs[0])
+	g.gradient.set_color(1, cs[1])
+	g.fill_to = Vector2(0, 1)
+	ceu.texture = g
+	ceu.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(ceu)
+	cena = CenaIso.new()
+	cena.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(cena)
+	brilho = Brilhos.new()
+	add_child(brilho)
+	var pn := PanelContainer.new()
+	pn.add_theme_stylebox_override("panel", Ui.caixa(Color("12151c"), 0, 26))
+	pn.set_anchors_preset(PRESET_RIGHT_WIDE)
+	pn.offset_left = -LADO
+	add_child(pn)
+	lado = Ui.coluna([], 12)
+	pe = Ui.linha([], 10)
+	pn.add_child(Ui.coluna([Ui.enche(lado), pe], 14))
+	for i in 5:
+		var v := AudioStreamPlayer.new()
+		add_child(v)
+		_vozes.append(v)
+	monta()
+	segue()
+	return self
+
+
+func ceu_cores() -> Array:
+	return [Color("070a18"), Color("2a2140")]
+
+
+## Cada noite monta o palco e enche a lista de passos.
+func monta() -> void:
+	pass
+
+
+func passo(seg: float, faz: Callable) -> void:
+	passos.append([seg, faz])
+
+
+func segue() -> void:
+	if acabou: return
+	no += 1
+	if no >= passos.size():
+		fim()
+		return
+	falta = passos[no][0]
+	passos[no][1].call()
+	_botoes()
+
+
+func _botoes() -> void:
+	Ui.limpar(pe)
+	if acabou: return
+	pe.add_child(Ui.bot_ic("avante", segue, "Ir para o próximo momento", 18, "Avançar"))
+	pe.add_child(Ui.espaco())
+	pe.add_child(Ui.bot("Pular a noite", pula))
+
+
+## Vai direto ao fim. Quem monta a noite cuida para que o fim mostre tudo sozinho.
+func pula() -> void:
+	no = passos.size()
+	fim()
+
+
+func fim() -> void:
+	if acabou: return
+	acabou = true
+	Ui.limpar(pe)
+	for b in saidas(): pe.add_child(b)
+
+
+func saidas() -> Array:
+	return [Ui.espaco(), Ui.bot("Continuar", fecha, true)]
+
+
+func fecha(lugar := "") -> void:
+	jogo.avisar(m.decidir(0))
+	m.salvar()
+	jogo.atualizar()
+	if lugar != "": jogo.ir(lugar)
+
+
+func _process(dt: float) -> void:
+	if acabou or no < 0: return
+	falta -= dt
+	if falta <= 0.0: segue()
+
+
+func som(n: String, vol := -8.0, tom := 1.0) -> void:
+	for v in _vozes:
+		if v.playing: continue
+		v.stream = Som.amostra(n)
+		v.volume_db = vol
+		v.pitch_scale = tom
+		v.play()
+		return
+
+
+func acorde(notas: Array, inst := "cordas", vol := -12.0) -> void:
+	for n in notas: som(inst, vol, pow(2.0, n / 12.0))
+
+
+## Troca o miolo da coluna, com uma entrada curta.
+func mostra(c: Control, onde: Container = null) -> void:
+	if onde == null: onde = lado
+	Ui.limpar(onde)
+	onde.add_child(c)
+	c.modulate.a = 0.0
+	create_tween().tween_property(c, "modulate:a", 1.0, 0.25)
+
+
+## Número que sobe até o valor.
+func conta(l: Label, ate: float, fmt: Callable, seg := 1.6) -> void:
+	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_method(func(v): l.text = fmt.call(v), 0.0, ate, seg)
+
+
+## Ponto do chão (metros) na tela, para flash e confete.
+func na_tela(x: float, y: float, z := 0.0) -> Vector2:
+	return cena.palco.position + CenaIso.tela(x, y, z) * cena.zoom
+
+
+func enquadra(x: float, y: float, z: float, zoom: float, ja := false) -> void:
+	cena.zoom_max = 3.0
+	cena.centra(CenaIso.tela(x, y, z) + Vector2(LADO * 0.5 / zoom, 0), zoom, ja)
+
+
+## Pessoa da partida vestida para a festa. Sem aparência conhecida, devolve nulo e a cena segue sem o boneco.
+func boneco(id: String, x: float, y: float, semente := 0) -> Figurante:
+	var q := m.pessoa(id)
+	var fi := Figurino.ficha(q, m.ano())
+	if fi.is_empty(): return null
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([id, semente])
+	var g := Figurante.novo(fi, {"idade": Figurino.idade(q, m.ano()), "roupa": Figurino.gala(fi, r), "fiel": true}, x, y, 84.0)
+	g.scale = Vector2.ONE * (30.0 / 84.0)
+	g.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return cena.anda(g)
+
+
+## Gente inventada para encher a plateia: poucos moldes, muitas cópias.
+func plateia(n: int, gala: bool) -> Figurante:
+	var r := RandomNumberGenerator.new()
+	r.seed = 400 + n
+	var fi := Fisico.sortear(r)
+	var ro: String = Figurino.gala(fi, r) if gala else (["vestido", "vestido_flor", "blazer", "camisa"] if fi.fem > 0.5 else ["terno_cinza", "camisa", "sobretudo", "colete"] if m.ano() < 1967 else ["camiseta", "camisa", "moletom", "couro"])[n % 4]
+	var g := Figurante.novo(fi, {"idade": 20 + n * 3 % 38, "roupa": ro}, 0, 0, 60.0)
+	g.scale = Vector2.ONE * 0.5
+	g.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return cena.anda(g)
+
+
+## Poça de luz no chão, sempre acesa.
+func poca(x: float, y: float, raio: float, cor: Color) -> Sprite2D:
+	var s := Sprite2D.new()
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, cor)
+	g.gradient.set_color(1, Color(cor, 0.0))
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	g.width = 256
+	g.height = 256
+	s.texture = g
+	s.position = CenaIso.tela(x, y)
+	s.scale = Vector2(raio * CenaIso.ESC / 128.0, raio * CenaIso.ESC / 256.0)
+	s.material = CenaIso._soma
+	cena.chao.add_child(s)
+	return s
+
+
+func cabeca(titulo: String, sub: String) -> Control:
+	var t := Ui.tit(titulo, 40)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.max_lines_visible = 2
+	return Ui.coluna([t, Ui.rot(sub, 15, Ui.CINZA, false, true)], 0)
