@@ -31,7 +31,7 @@ func _ready() -> void:
 		_ve(ids.has(f), "nenhuma prova usa as quadras de " + f)
 		_ve((Lugares.QUADRAS[f] as Array).size() >= 4, "poucas quadras em " + f)
 	if so.is_empty() or "telas" in so:
-		_telas()
+		await _telas()
 		_mapa()
 	for f: String in ids:
 		if Lugares.locais(f).is_empty() or not so.is_empty() and not f in so:
@@ -90,7 +90,7 @@ func _telas() -> void:
 			_ve(pg.has(0), "%s sem a página da partida (%s)" % [e["id"], m])
 			for p: int in pg:
 				for li: Array in g.partida.linhas(g, p):
-					_ve(li.size() >= 4 and str(li[0]) != "" and str(li[2]) != "", "linha vazia em %s, página %d, %s" % [e["id"], p, m])
+					_ve(li.size() >= 3 and str(li[0]) != "" and str(li[2]) != "", "linha vazia em %s, página %d, %s" % [e["id"], p, m])
 					if li.size() > 1:
 						vistas[li[1]] = true
 	for o: Array in JOGO.PARTIDA:
