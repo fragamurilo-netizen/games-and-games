@@ -163,7 +163,9 @@ static func perfusion(c: Color, level: float) -> Color:
 ## cabeça do retrato para as medidas do corpo. A colisão usa o esqueleto.
 static func cranial_scale(face: Dictionary) -> float:
 	var size := float(face.get("head_k", 1.0))
-	return clampf(1.049 + 0.74 * (size - 1.0), 1.02, 1.07)
+	# A cabeça cresce menos que o resto do corpo: o baixo a tem maior em relação à altura, o alto, menor.
+	var tall := (clampf(float(face.get("stature_cm", 178.0)), 150.0, 205.0) - 178.0) / 178.0
+	return clampf(1.125 + 0.5 * (size - 1.0) - 0.28 * tall, 1.085, 1.165)
 
 
 ## A definição é visual. O controle não altera o peso nem a preparação física.

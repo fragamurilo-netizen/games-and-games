@@ -846,14 +846,14 @@ static func ink_layer(rig: Rig2D) -> Texture2D:
 	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3))])
 	if _ink_cache.has(key):
 		return _ink_cache[key]
-	var image := Image.create(1024, 1024, false, Image.FORMAT_L8)
+	var image := Image.create(1024, 1024, false, Image.FORMAT_RGB8)
 	image.fill(Color.WHITE)
 	if not Body3D.paint_ink(image, rig, pieces):
 		return null
 	# O tronco dá a volta no meio da faixa. A cópia do outro lado deixa a frente contínua.
 	image.blit_rect(image.get_region(Rect2i(256, 0, 256, 540)), Rect2i(0, 0, 256, 540), Vector2i(768, 0))
 	image.generate_mipmaps()
-	if _ink_cache.size() > 12:
+	if _ink_cache.size() > 8:
 		_ink_cache.clear()
 	_ink_cache[key] = ImageTexture.create_from_image(image)
 	return _ink_cache[key]

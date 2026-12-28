@@ -232,6 +232,7 @@ jobs:
           bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
           bash tools/ci_run.sh musica-entrada res://tools/entrance_music_test.gd
           bash tools/ci_run.sh estilo-real res://tools/estilo_real_test.gd
+          bash tools/ci_run.sh distancia-soco res://tools/distancia_soco_probe.gd
           bash tools/ci_run.sh arena-3d res://tools/arena_probe.gd
           bash tools/ci_run.sh corpo-3d res://tools/corpo_medidas_probe.gd
           bash tools/ci_run.sh rosto-3d res://tools/rosto_medidas_probe.gd

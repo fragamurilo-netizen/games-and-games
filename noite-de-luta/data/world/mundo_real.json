@@ -433,41 +433,7 @@
 					"cu": "br",
 					"chest_hair": 0.035,
 					"tt": 0,
-					"ink": {
-						"pec_l": {
-							"m": "storm_dragon",
-							"tone": 0
-						},
-						"delt_r": {
-							"m": "tribal",
-							"tone": 1,
-							"finish": 3
-						},
-						"delt_l": {
-							"m": "plume",
-							"tone": 1,
-							"turn": 2
-						},
-						"forearm_l": {
-							"m": "meander",
-							"tone": 1,
-							"finish": 3
-						},
-						"flank_r": {
-							"m": "tribal",
-							"tone": 2
-						},
-						"flank_l": {
-							"m": "snake",
-							"tone": 1,
-							"turn": 2,
-							"finish": 2
-						},
-						"pec_r": {
-							"m": "red_bolt",
-							"tone": 0
-						}
-					},
+					"ink": {"pec_l": {"m": "storm_dragon", "tone": 0}, "pec_r": {"m": "red_bolt", "tone": 0}, "delt_r": {"m": "polinesio", "tone": 1}, "forearm_r": {"m": "mural", "tone": 0}, "delt_l": {"m": "mural", "tone": 0}, "forearm_l": {"m": "meander", "tone": 1, "finish": 3}, "flank_r": {"m": "tribal", "tone": 2}, "flank_l": {"m": "snake", "tone": 1, "turn": 2, "finish": 2}, "belly": {"m": "script", "tone": 2}, "thigh_r": {"m": "mural", "tone": 0}},
 					"an_width": -0.11,
 					"an_length": 0.38,
 					"an_jaw": 0.32,
@@ -7879,26 +7845,7 @@
 					"cu": "ge",
 					"chest_hair": 0.045,
 					"tt": 0,
-					"ink": {
-						"sternum": {
-							"m": "crowned_t",
-							"tone": 0
-						},
-						"chest": {
-							"m": "pine_wings",
-							"tone": 0
-						},
-						"delt_l": {
-							"m": "tribal",
-							"tone": 1,
-							"finish": 3
-						},
-						"forearm_l": {
-							"m": "waves",
-							"tone": 1,
-							"finish": 3
-						}
-					},
+					"ink": {"sternum": {"m": "crowned_t", "tone": 0}, "pec_l": {"m": "lion", "tone": 0}, "pec_r": {"m": "tiger", "tone": 0}, "delt_l": {"m": "mural", "tone": 0}, "forearm_l": {"m": "mural", "tone": 0}, "delt_r": {"m": "pine", "tone": 1, "size": 1}, "flank_l": {"m": "script", "tone": 1, "size": 1}},
 					"an_width": -0.2,
 					"an_length": 0.33,
 					"an_jaw": 0.14,
@@ -16975,7 +16922,7 @@
 				"cultura": "br",
 				"visual": {
 					"cabelo": "Longo ondulado",
-					"pele": 4.52,
+					"pele": 3.35,
 					"olhos": "castanho-escuro",
 					"tatuagens": 0,
 					"grisalho": 0.0,
@@ -16983,7 +16930,7 @@
 					"musculo": 0.73,
 					"gordura": 0.19,
 					"trapezio": 0.43,
-					"hs": 76,
+					"hs": 279,
 					"hc": 0,
 					"bd": 0,
 					"fs": 15,
@@ -16995,8 +16942,8 @@
 					"ex": 1,
 					"bw": 12,
 					"er": 0,
-					"sk": 4.52,
-					"ms": 0.73,
+					"sk": 3.35,
+					"ms": 0.62,
 					"bf": 0.19,
 					"tr": 0.43,
 					"fm": 0.04,
@@ -17025,25 +16972,25 @@
 					"an_ears": 0.01,
 					"an_density": 0.8,
 					"an_volume": -0.37,
-					"an_shoulders": 0.44,
-					"an_upper": 0.24,
-					"an_lower": 0.56,
+					"an_shoulders": 0.05,
+					"an_upper": -0.05,
+					"an_lower": 0.15,
 					"an_neck": -0.14,
 					"an_neck_width": 0.06,
-					"an_hips": 0.38,
+					"an_hips": 0.2,
 					"an_torso": -0.07,
 					"an_arms": 0.1,
 					"an_legs": 0.02,
 					"an_abdomen": -0.14,
 					"an_waist": -0.37,
 					"an_calf_height": 0.07,
-					"an_calves": 0.52,
-					"an_quads": 0.75,
-					"an_hamstrings": 0.69,
-					"an_forearms": 0.41,
-					"an_delts": 0.67,
-					"an_biceps": 0.52,
-					"an_triceps": 0.26,
+					"an_calves": 0.0,
+					"an_quads": 0.12,
+					"an_hamstrings": 0.1,
+					"an_forearms": 0.12,
+					"an_delts": 0.12,
+					"an_biceps": 0.05,
+					"an_triceps": 0.0,
 					"an_lats": 0.21,
 					"an_cuts": 0.4,
 					"an_veins": 0.05,

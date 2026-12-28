@@ -57,6 +57,7 @@ var _stance := PackedVector3Array()
 var _swing := -1
 var _gather := -1
 var _phase := 0.0
+var _beat := 0
 var _duration := 0.0
 var _landing := Vector3.ZERO
 ## Sobra do quadril, do tronco, dos calcanhares e das coxas quando a base troca de trecho.
@@ -240,8 +241,8 @@ func step(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, stri
 		for i in 2:
 			var rest := spin.transposed() * ((toes[i] as Vector3) - root) / legs
 			var side := 1.0 if i == 0 else -1.0
-			var reach := clampf(rest.x, -0.32, -0.15) if i == 0 else clampf(rest.x, 0.28, 0.45)
-			_stance.append(Vector3(reach, 0.0, side * clampf(side * rest.z, 0.15, 0.25)))
+			var reach := clampf(rest.x, -0.37, -0.22) if i == 0 else clampf(rest.x, 0.33, 0.47)
+			_stance.append(Vector3(reach, 0.0, side * clampf(side * rest.z, 0.12, 0.19)))
 	if punch.is_empty() and _own[0] < 0.0 and _own[1] < 0.0:
 		hip += _shuffle(root, spin, legs, dt, tempo, own)
 		# Se entrar um golpe, o ponto inicial é o apoio recém-assumido,
@@ -277,7 +278,7 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		var speed := velocity.length()
 		# A mudança de peso cabe entre os apoios. Só abrir nova passada
 		# quando a base não comporta a projeção do próximo deslocamento.
-		var best := lerpf(0.135, 0.094, smoothstep(0.2, 1.2, speed))
+		var best := lerpf(0.152, 0.106, smoothstep(0.2, 1.2, speed))
 		for i in 2:
 			var toe: Vector3 = toes[i]
 			toe.y = move_toward(toe.y, 0.0, legs * dt * 1.65)
@@ -299,6 +300,9 @@ func _shuffle(root: Vector3, spin: Basis, legs: float, dt: float, tempo: float, 
 		_duration = lerpf(0.253, 0.146, smoothstep(0.12, 1.35, speed)) / clampf(tempo, 0.86, 1.16)
 		if closing:
 			_duration *= 0.88
+		# Ninguém pisa em compasso: na gravação o passo curto e o longo se alternam sem ordem.
+		_beat += 1
+		_duration *= 1.0 + 0.20 * sin(float(_beat) * 2.399)
 		_phase = 0.0
 		_held[_swing] = false
 		_left[_swing] = toes[_swing]

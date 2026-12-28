@@ -12,13 +12,13 @@ const KEYS := ["socket", "chest", "waist", "hips", "arm", "thigh", "calf", "neck
 
 ## Formas que o ajuste pode mexer, com o limite de cada uma.
 const KNOBS := {
-	"shoulder-dist": 1.51, "torso-scale-horiz": 1.2, "torso-scale-depth": 1.2, "hip-waist": 0.8, "waist-circ": 1.2,
+	"shoulder-dist": 2.3, "torso-scale-horiz": 1.2, "torso-scale-depth": 1.2, "hip-waist": 0.8, "waist-circ": 1.2,
 	"hip-scale-horiz": 1.2, "hip-scale-depth": 1.0, "upperarm-scale-horiz": 1.3, "upperarm-scale-depth": 1.3,
 	"lowerarm-scale-depth": 1.0, "lowerarm-scale-horiz": 1.0, "upperleg-scale-horiz": 1.3, "upperleg-scale-depth": 1.3,
 	"lowerleg-scale-horiz": 1.2, "lowerleg-scale-depth": 1.2, "neck-circ": 1.33,
 }
 ## Peso de cada medida no ajuste. O quilo da balança manda mais.
-const PULL := [1.4, 1.0, 1.2, 1.4, 2.2, 2.2, 1.8, 0.5, 1.6, 4.5]
+const PULL := [5.0, 0.8, 1.2, 1.4, 2.2, 2.2, 1.8, 0.5, 1.6, 4.5]
 
 static var _bands := {}
 static var _slopes := {}
@@ -199,6 +199,25 @@ static func body(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3
 		_lock.unlock()
 	for name: String in saved:
 		d.morph(p, j, name, saved[name])
+	_nape(r, d, p, j)
+
+
+## A forma do pescoço quase não engrossa a malha, e o atleta de luta tem pescoço da largura do rosto. Abre
+## em volta da coluna, do trapézio ao maxilar, sem levar queixo, orelha ou clavícula.
+static func _nape(r: Rig2D, d: HumanData, p: PackedVector3Array, j: PackedVector3Array) -> void:
+	var a: Dictionary = r.face.anatomy
+	var trap := clampf(float(r.face.get("trap", 0.35)), 0.0, 1.0)
+	var grow := ((0.05 if r.fem else 0.11) + 0.05 * trap + 0.6 * (float(a.get("neck_width", 1.0)) - 1.0))
+	grow = clampf(grow, 0.0, 0.20)
+	var spine := j[d.joint_id["neck"]].lerp(j[d.joint_id["head"]], 0.5).x
+	for i in d.pos.size():
+		var q := d.pos[i]
+		if q.y < 5.0 or q.y > 6.6 or absf(q.z) > 1.3:
+			continue
+		var w := smoothstep(5.0, 5.55, q.y) * (1.0 - smoothstep(6.10, 6.55, q.y)) * (1.0 - smoothstep(0.75, 1.25, absf(q.z)))
+		w *= 1.0 - smoothstep(5.9, 6.25, q.y) * smoothstep(0.35, 0.75, q.x)
+		p[i].z *= 1.0 + grow * w
+		p[i].x = spine + (p[i].x - spine) * (1.0 + 0.7 * grow * w)
 
 
 static func _solve(r: Rig2D, d: HumanData, p0: PackedVector3Array, j0: PackedVector3Array) -> Dictionary:
@@ -258,7 +277,54 @@ static func targets(r: Rig2D) -> PackedFloat32Array:
 	var values := PackedFloat32Array([float(m.socket_span) * 0.5, v.chest, v.waist, v.hips,
 		v.arm, v.thigh, v.calf, float(v.neck) * NECK, float(v.arm) * fore])
 	HumanShape.Build.targets(r, values)
+	_real(r, values)
 	return values
+
+
+## Medidas do adulto da pesquisa antropométrica ANSUR II pela altura e pelo peso: largura de ombro a
+## ombro e circunferências, em centímetros. [média, por cm de altura, por quilo]; o ponto de partida é
+## a altura e o peso médios de cada sexo.
+const ADULT := {
+	"m": {"cm": 175.6, "kg": 85.5, "shoulder": [51.0, 0.08, 0.18], "arm": [35.8, 0.0, 0.21], "forearm": [31.0, 0.0, 0.12], "thigh": [62.5, 0.0, 0.35], "calf": [39.2, 0.0, 0.17]},
+	"f": {"cm": 162.9, "kg": 67.8, "shoulder": [45.0, 0.10, 0.17], "arm": [30.6, 0.0, 0.24], "forearm": [26.4, 0.0, 0.13], "thigh": [61.6, 0.0, 0.42], "calf": [37.3, 0.0, 0.17]},
+}
+## Quanto um atleta pode fugir do adulto do mesmo porte, para menos e para mais. Dentro da faixa a foto, a
+## ficha e o editor mandam; fora dela o excesso some aos poucos.
+const SPARE := {"shoulder": Vector2(0.96, 1.03), "arm": Vector2(0.95, 1.10), "forearm": Vector2(0.95, 1.09), "thigh": Vector2(0.92, 1.05), "calf": Vector2(0.92, 1.05)}
+## Da circunferência ao raio médio da faixa medida na malha.
+const ROUND := {"arm": 1.086, "forearm": 1.07, "thigh": 1.08, "calf": 1.12}
+
+
+static func adult(fem: bool, key: String, cm: float, kg: float) -> float:
+	var t: Dictionary = ADULT["f" if fem else "m"]
+	var c: Array = t[key]
+	return float(c[0]) + float(c[1]) * (cm - float(t.cm)) + float(c[2]) * (kg - float(t.kg))
+
+
+## A ficha, a foto e o porte da categoria podiam somar no mesmo sentido: braço, coxa e panturrilha de um
+## homem 40 quilos mais pesado. Aqui cada medida volta para o que existe em gente daquele tamanho.
+static func _real(r: Rig2D, values: PackedFloat32Array) -> void:
+	if r.outfit not in ["", "walk"]:
+		return
+	var f := r.face
+	var cm := clampf(float(f.get("stature_cm", 178.0)), 140.0, 225.0)
+	var kg := clampf(float(f.get("weight_kg", 77.0)), 40.0, 150.0)
+	var unit := cm / AthleteAnatomy.REFERENCE_HEADS
+	for row: Array in [[4, "arm", "upper"], [5, "thigh", "lower"], [6, "calf", "calves"], [8, "forearm", "forearms"]]:
+		var ref: float = adult(r.fem, row[1], cm, kg) / (TAU * unit * float(ROUND[row[1]]))
+		values[row[0]] = _within(values[row[0]], ref, SPARE[row[1]], r.body_edits.has(row[2]))
+	# De ombro a ombro entra o deltoide: a junta fica meio braço para dentro.
+	var cap := values[4] * 1.30
+	var broad: float = adult(r.fem, "shoulder", cm, kg) / unit * 0.5
+	values[0] = _within(values[0] + cap, broad, SPARE.shoulder, r.body_edits.has("shoulders")) - cap
+
+
+## Traz `v` para a faixa em volta de `ref`, deixando passar um quinto do que sobra. O que o jogador
+## mexeu no editor passa pela metade.
+static func _within(v: float, ref: float, spare: Vector2, edited: bool) -> float:
+	var k := v / maxf(0.01, ref)
+	var kept := clampf(k, spare.x, spare.y)
+	return ref * (kept + (k - kept) * (0.5 if edited else 0.2))
 
 
 # --- Rosto -------------------------------------------------------------------------------------

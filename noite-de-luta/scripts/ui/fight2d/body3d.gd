@@ -216,7 +216,7 @@ static func paint_ink(image: Image, r: Rig2D, pieces: Array) -> bool:
 		size *= clampf(float(pc.get("scale",1.0)),0.6,1.2)
 		size *= Vector2(2,4)
 		anchor *= Vector2(2,4)
-		var art := RigInk.bake(prep, maxf(absf(size.y)*1.75,13.0),zone)
+		var art := RigInk.bake(prep, maxf(absf(size.y)*1.75,13.0),zone,RigInk.BUDGET*8)
 		if art.is_empty():
 			continue
 		var points: PackedVector2Array = art.p

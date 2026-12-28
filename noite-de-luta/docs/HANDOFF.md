@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 244 de 28/12/2026 — CagePulse MMA 4.18.0 (versionCode 277) — Corpo na medida de cada peso e luta em pé mais natural
+
+[O que mudou, medidas, fontes, testes e limites](MOVIMENTO_4_18_0.md). Base `387b649f` da 4.17.0.
+
+- Cabeça e pescoço maiores, ombros, braços e pernas presos à faixa real de cada altura e peso (`HumanFit.ADULT`).
+- Tatuagem colorida no 3D, relevo muscular mais visível e nove atletas acertados por foto de corpo.
+- Base mais longa, ritmo e balanço do tronco, e soco reto que chega quase esticado.
+- Sondas novas: `corpo_real_probe` e `distancia_soco_probe`. `contorno-membros` segue reprovando, como antes.
+- O APK que instala por cima do jogo do dono precisa do certificado `353de71e…`. A chave não está no repositório nem nos segredos.
+
 ## Rodada 243 de 28/12/2026 — CagePulse MMA 4.17.0 (versionCode 276) — Rosto, corpo e estilo de cada atleta
 
 [O que mudou, medidas, testes e limites](CORPO_ESTILO_4_17_0.md). Base `cd862c16` da 4.16.0.

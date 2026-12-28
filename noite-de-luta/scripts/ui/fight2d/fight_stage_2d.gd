@@ -5500,7 +5500,7 @@ static func _punch_reach(k: String) -> float:
 		"uppercut_circular":
 			return 0.75
 		"overhand_curto":
-			return 0.84
+			return 1.02
 		"gancho_gazela":
 			return 0.92
 		"uppercut", "uppercut_frente", "uppercut_intercepta", "uppercut_curto":
@@ -7860,7 +7860,7 @@ func _carry_root(dt: float, standing: bool) -> void:
 			want = lerpf(want, (-0.22 if fence else -0.73) * r.dir, _direct_brace.x)
 		var now: Vector2 = _root[i]
 		var next := _damped(now.x - want, now.y, 17.0, 1.0, dt)
-		var speed := clampf(now.y + clampf(next.y - now.y, -46.0 * dt, 46.0 * dt), -4.0, 4.0)
+		var speed := clampf(now.y + clampf(next.y - now.y, -32.0 * dt, 32.0 * dt), -4.0, 4.0)
 		now = Vector2(now.x + 0.5 * (now.y + speed) * dt, speed)
 		_root[i] = now
 		r.pose["x"] = now.x * r.dir
@@ -7922,8 +7922,14 @@ func _spatial_reach(k: String, zone: String) -> float:
 		return {"circular": 0.30, "frontal": 0.35, "lateral": 0.40}[filmed]
 	if not String(CONTACT[k][0]).ends_with("a"):
 		return 0.0
+	var straight := k.begins_with("jab") or k.begins_with("direto")
 	if zone != "head":
+		if straight:
+			return 1.02
 		return 0.55 if _hit_gap(k, zone) < 3.5 else 0.10
+	if straight:
+		# O reto chega quase esticado: o quadril para mais longe e o braço faz o resto do caminho.
+		return 0.46 if k.begins_with("jab") else 0.30
 	if k.begins_with("uppercut") or k.begins_with("soco"):
 		return 0.62
 	if k.begins_with("gancho") or k.begins_with("cruzado"):
