@@ -6,10 +6,19 @@ static var mode := 0
 static var _drops: Shader
 
 
+## Provas que não param com chuva: os campos, o atletismo, a estrada, o golfe, os barcos, a trilha, o hipismo, o arco e o tiro ao prato.
+## Tênis, beisebol, críquete, praia, skate, escalada e BMX param ou são adiados, e seguem no seco.
+const NA_CHUVA := ["rugby", "flag", "race_track", "race_pace", "field_throw", "field_jump", "boat_race", "slalom", "golf", "equestrian", "archery", "laser_run", "obstacle", "skeet"]
+
+
 static func intensity(ev: Dictionary, seed_id: int) -> float:
 	if ev.get("p",{}).has("modalidade"):
 		return 0.0
-	if str(ev.get("p", {}).get("tipo", "")) not in ["futebol","lacrosse","hoquei","rugby","flag"] and str(ev.get("script", "")) not in ["rugby","flag"]:
+	var tipo := str(ev.get("p", {}).get("tipo", ""))
+	var script := str(ev.get("script", ""))
+	if tipo not in ["futebol","lacrosse","hoquei","rugby","flag","mtb"] and script not in NA_CHUVA:
+		return 0.0
+	if Clima.coberto(ev):
 		return 0.0
 	if mode == 0:
 		return [0.0, 0.0, 0.43, 0.0, 0.0, 0.0, 1.0][posmod(seed_id, 7)]

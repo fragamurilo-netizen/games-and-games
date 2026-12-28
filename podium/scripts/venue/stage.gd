@@ -47,6 +47,7 @@ const TERRAS := {
 	"mar": {"alto": [["simons_town_rocks", 150.0]], "baixo": [["simons_town_rocks", 150.0]]},
 }
 static var _ceu: ShaderMaterial      # o céu da cena em montagem, para a paisagem entrar nele
+static var sol_dir := Vector3.UP     # direção do sol da cena em montagem
 static var _ceu_hora := "dia"
 static var _ceu_sd := 0
 static var _paisagem := false        # há paisagem de foto: morros e prédios modelados não entram
@@ -203,6 +204,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		if not foto.is_empty() and float(foto[1]) > 0.0:
 			d[0] = foto[1]      # a sombra no chão tem a altura do sol da foto
 		sun.rotation_degrees = Vector3(-float(d[0]), sun_yaw, 0)
+		sol_dir = sun.basis.z
 		sun.light_energy = float(d[1])
 		sun.light_color = d[2]
 		e.ssao_intensity = 2.0
@@ -387,6 +389,10 @@ const RELIEF := {
 }
 
 
+## Cor de foto por cima do tom do piso (tools/content/pack_cor.py): [mapa, metros por repetição, força]. Do nível Médio para cima.
+const CORES := {4: ["cor_areia", 2.2, 0.42], 5: ["cor_concreto", 2.4, 0.75], 6: ["cor_terra", 1.8, 0.85], 9: ["cor_mato", 2.0, 0.62], 11: ["cor_asfalto", 2.2, 0.85]}
+
+
 static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 	if _floor_shader == null:
 		_floor_shader = load("res://assets/shaders/floor.gdshader")
@@ -409,6 +415,11 @@ static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 		m.set_shader_parameter("rel_a", rl[3])
 		if rl.size() > 4:
 			m.set_shader_parameter("rel_r", rl[4])
+	if CORES.has(d[0]) and Gfx.at(Gfx.MEDIA):
+		var cf: Array = CORES[d[0]]
+		m.set_shader_parameter("cor_foto", Build.relief(cf[0]))
+		m.set_shader_parameter("cor_m", cf[1])
+		m.set_shader_parameter("cor_k", cf[2])
 	for k: String in over:
 		m.set_shader_parameter(k, over[k])
 	for k: String in ["col", "col2"]:

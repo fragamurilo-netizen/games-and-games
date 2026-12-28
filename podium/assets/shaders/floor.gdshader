@@ -13,6 +13,9 @@ uniform float rel_k = 0.0;       // força
 uniform float rel_a = 0.0;       // quanto a altura escurece
 uniform bool photo = false;
 uniform float rel_r = 0.0;       // quanto o canal B mexe na aspereza (mapas mat_*)
+uniform sampler2D cor_foto : filter_linear_mipmap_anisotropic, repeat_enable;     // cor da foto sobre a média dela (pack_cor.py)
+uniform float cor_m = 2.0;       // metros por repetição
+uniform float cor_k = 0.0;       // força, 0 a 1
 uniform float verniz = 0.0;      // madeira (3): assoalho de arena recém-encerado, reflete a cena quase como espelho (0 a 1)
 uniform float brilho = 0.0;      // lona (8): manta esportiva nova sob refletor, reflexo largo e baixo (0 a 1)
 uniform float rastelo = 0.0;     // areia (4): sulcos de rastelo, 0 a 1
@@ -302,6 +305,15 @@ void fragment() {
 		r = 0.88 - 0.35 * oleo;
 		sp = 0.3;
 	}
+	if (cor_k > 0.0) {
+		// duas amostras giradas e uma larga: a foto não se repete à vista, e a mancha grande segura o chão visto de longe
+		vec3 a1 = texture(cor_foto, p / cor_m).rgb;
+		vec3 a2 = texture(cor_foto, mat2(vec2(0.62, 0.785), vec2(-0.785, 0.62)) * p / (cor_m * 1.31) + 0.43).rgb;
+		vec3 a3 = texture(cor_foto, mat2(vec2(0.88, -0.475), vec2(0.475, 0.88)) * p / (cor_m * 7.3) + 0.17).rgb;
+		vec3 perto_c = 2.5 * pow(mix(a1, a2, smoothstep(0.38, 0.62, n(p / cor_m * 0.8 + 11.0))), vec3(2.2));
+		vec3 longe_c = 2.5 * pow(a3, vec3(2.2));
+		c *= mix(vec3(1.0), perto_c, cor_k) * mix(vec3(1.0), longe_c, cor_k * 0.55);
+	}
 	if (rel_k > 0.0 && kind != 3) {
 		vec2 u1 = p / rel_m;
 		vec2 u2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (rel_m * 1.73) + 0.37;
@@ -358,6 +370,34 @@ void fragment() {
 			float wave = sin((length(local)-age*0.4)*36.0)*(1.0-smoothstep(0.0,0.13,abs(length(local)-age*0.4)));
 			vec2 ripple = wave * local * water * low * near * (1.0-age);
 			NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(ripple.x,0.0,ripple.y,0.0)).xyz);
+		}
+	}
+	if (stadium_rain > 0.0 && (kind == 1 || kind == 5 || kind == 11 || kind == 6 || kind == 4 || kind == 10)) {
+		// cada piso bebe a água do seu jeito: o asfalto e a borracha espelham, a terra e a areia só escurecem
+		float bebe = kind == 4 ? 1.0 : (kind == 6 ? 0.8 : (kind == 5 ? 0.45 : 0.12));
+		float baixa = smoothstep(0.50, 0.66, fb(p * vec2(0.36, 0.23) + 9.0) + 0.10 * n(p * 3.1));
+		float poca = baixa * smoothstep(0.25, 0.85, stadium_rain) * (1.0 - bebe * 0.85) * smoothstep(0.85, 0.99, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y + 0.12);
+		float filme = stadium_rain * (0.65 + 0.35 * baixa);
+		c *= mix(1.0, kind == 1 ? 0.72 : (kind == 11 ? 0.50 : 0.58), filme);
+		r = mix(r, mix(0.24, 0.72, bebe), filme);
+		sp = mix(sp, 0.55, filme);
+		r = mix(r, 0.045, poca);
+		c *= 1.0 - 0.35 * poca;
+		vec3 plano_v = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+		NORMAL = normalize(mix(NORMAL, plano_v, poca * 0.92));
+		if (near > 0.0 && poca + filme * (1.0 - bebe) > 0.05) {
+			// anéis dos pingos: duas malhas de gotas fora de passo
+			vec2 onda = vec2(0.0);
+			for (int i = 0; i < 2; i++) {
+				vec2 g = p * (5.3 + 2.9 * float(i)) + float(i) * 7.7;
+				vec2 cel_g = floor(g);
+				vec2 local = fract(g) - 0.5 - (vec2(h(cel_g), h(cel_g + 5.1)) - 0.5) * 0.5;
+				float idade = fract(TIME * (1.5 + 0.7 * h(cel_g + 3.0)) + h(cel_g + 9.0));
+				float d = length(local);
+				onda += normalize(local + 1e-4) * sin((d - idade * 0.42) * 60.0) * (1.0 - smoothstep(0.0, 0.10, abs(d - idade * 0.42))) * (1.0 - idade);
+			}
+			onda *= 0.30 * near * stadium_rain * max(poca, 0.35 * filme * (1.0 - bebe));
+			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(onda.x, 0.0, onda.y, 0.0)).xyz);
 		}
 	}
 	r = clamp(r,0.05,1.0);
