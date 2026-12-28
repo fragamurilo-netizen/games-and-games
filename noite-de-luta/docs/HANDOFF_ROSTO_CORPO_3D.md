@@ -57,7 +57,12 @@ Sem `--nomes` usa dez atletas gerados com o retrato realista. `--antes` mostra o
 
 ## APK
 
-Não gere neste computador: a chave fixa só existe nos segredos do GitHub, e um APK com outra chave não instala por cima do 4.15.0. Use a Action **APK do Noite de Luta** no branch.
+O APK da 4.16.0 (commit `697b25cf`) saiu pela Action **APK do Noite de Luta**, mas com chave de teste nova (certificado `05757188…`): os segredos `NDL_KEYSTORE_*` não estão no GitHub. **Ele não instala por cima da versão atual, e desinstalar apaga a carreira.** Exporte a carreira, o boxe e o elenco antes, ou espere o APK com a chave certa.
+
+- Os seis APKs conferidos na pasta Downloads deste computador, da 3.56.0 à 4.15.0, têm o certificado `353de71e…` (CN=CagePulse MMA). É essa chave que instala por cima.
+- O certificado `9315de2c…`, citado no `HANDOFF.md`, é da chave de teste antiga, das versões 1.x a 3.2x. Não serve para as atuais.
+- O `HANDOFF.md` diz que uma chave ficou em `noite-de-luta-chave/`, nos arquivos do projeto do Claude, com um `LEIA.md`. Essa pasta não está nos arquivos do projeto atual, e não se sabe se é a chave `353de71e…`.
+- Antes de entregar, confira com `apksigner verify --print-certs`: tem de aparecer `353de71e…`.
 
 ## Próximos passos
 
