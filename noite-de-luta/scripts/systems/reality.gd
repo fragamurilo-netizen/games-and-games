@@ -24,6 +24,8 @@ const PURSE := 5000.0
 const MAX_AGE := 28
 const MAX_LOSSES := 4
 const FINALE_GAP := 3
+## A chave leva semanas: um prospecto ainda em descanso cabe nela e luta num episódio mais à frente.
+const REST_WEEKS := 4
 
 
 static func season(w: GameWorld) -> Dictionary:
@@ -105,10 +107,11 @@ static func week(w: GameWorld) -> void:
 
 ## Fevereiro: três duplas de técnicos na mesa.
 static func _open(w: GameWorld) -> void:
-	w.reality["y"] = w.year()
+	# Sem dupla nesta semana, tenta de novo até o fim do mês.
 	var opts := options(w)
 	if opts.is_empty():
 		return
+	w.reality["y"] = w.year()
 	var n := int(w.reality.get("n", 0)) + 1
 	w.reality["n"] = n
 	w.reality["s"] = {"n": n, "st": "escolha", "until": w.week + CHOOSE_WEEKS, "opts": opts}
@@ -156,7 +159,7 @@ static func prospects(w: GameWorld, div: String) -> Array:
 			continue
 		if Promotions.expanded(w) and not Promotions._outside(w, f):
 			continue
-		if not _free(w, f) or not _admissible(w,f) or w.age_of(f) > MAX_AGE or int(f.record["l"]) > MAX_LOSSES:
+		if not _free(w, f) or not _admissible(w,f,REST_WEEKS) or w.age_of(f) > MAX_AGE or int(f.record["l"]) > MAX_LOSSES:
 			continue
 		out.append(f)
 	out.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.potential > b.potential)
@@ -177,8 +180,9 @@ static func _free(w: GameWorld, f: Fighter) -> bool:
 
 ## Pode entrar na produção agora. Para os prospectos que vieram de outro
 ## card, a liberação da vaga antiga continua sob responsabilidade de choose.
-static func _admissible(w: GameWorld, f: Fighter) -> bool:
-	return f.injury.is_empty() and f.suspension <= 0 and not Doping.suspended(f) and Matchmaker.free_from(w,f) <= w.week + 1 and not Vida.blocked(f,w.week + 1)
+## `wait`: até quantas semanas de descanso ainda servem.
+static func _admissible(w: GameWorld, f: Fighter, wait := 1) -> bool:
+	return f.injury.is_empty() and f.suspension <= 0 and not Doping.suspended(f) and Matchmaker.free_from(w,f) <= w.week + wait and not Vida.blocked(f,w.week + 1)
 
 
 static func _coach_free(w: GameWorld, f: Fighter, div: String) -> bool:
@@ -236,6 +240,11 @@ static func choose(w: GameWorld, i: int, offered: Array = []) -> void:
 	var pairs: Array = []
 	for k in mini(a_side.size(), b_side.size()):
 		pairs.append([a_side[k], b_side[b_side.size() - 1 - k]])
+	# Quem já está descansado abre a temporada; os outros lutam nos episódios seguintes.
+	var rested := func(p: Array) -> int: return maxi(w.week + 1, maxi(Matchmaker.free_from(w, w.fighter(p[0])), Matchmaker.free_from(w, w.fighter(p[1]))))
+	var order: Array = range(pairs.size()).map(func(k: int) -> Array: return [rested.call(pairs[k]), k])
+	order.sort()
+	pairs = order.map(func(o2: Array) -> Array: return pairs[int(o2[1])])
 	ca.promo["rc"] = int(s["n"])
 	cb.promo["rc"] = int(s["n"])
 	s.erase("opts")

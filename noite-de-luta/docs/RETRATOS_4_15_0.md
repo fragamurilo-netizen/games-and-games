@@ -38,6 +38,10 @@ Vale para os atletas gerados em outras organizações, sem contrato e promessas.
 
 `circuit_records.gd` roda uma vez ao abrir um save anterior. Ele acrescenta lutas de circuito anteriores às já registradas a quem tem cartel curto para a idade. Nenhum resultado, sequência ou luta existente muda. Ficam de fora os atletas do jogador, os reais, os editados, os amadores, os aposentados e quem estreou dentro da carreira. O jogo guarda a cópia do save original na troca de versão.
 
+## Reality da organização
+
+Com cartéis mais longos, menos prospectos estavam descansados em fevereiro e **A Casa da Luta** podia não abrir. Agora ela tenta em todas as semanas do mês e aceita quem termina o descanso em até quatro semanas, que luta nos episódios seguintes. Resta um defeito anterior: na segunda temporada do ensaio, sem escolha do presidente, os técnicos podem ficar ocupados até o prazo e a edição é cancelada. São duas falhas de `reality_test`, a mesma quantidade da 4.14.0.
+
 ## Testes
 
 ```bash

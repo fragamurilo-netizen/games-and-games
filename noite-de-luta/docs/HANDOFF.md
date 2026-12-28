@@ -6,6 +6,7 @@
 
 - Retratos gerados com corte, pose, luz frontal e fundo medidos nas fotos oficiais do UFC. Pescoço, queixo e trapézio refeitos com a mesma luz na cabeça e no corpo. Cache 113.
 - Atletas gerados fora do UFC, sem contrato e promessas têm número de lutas compatível com a idade e o caminho. `circuit_records.gd` acerta uma vez os saves antigos, só com lutas anteriores às registradas.
+- **A Casa da Luta** tenta abrir em todo o mês de fevereiro e aceita prospecto com até quatro semanas de descanso. Duas falhas de `reality_test` na segunda temporada seguem abertas, como na 4.14.0.
 - `cartel_circuito_test` entrou na Action e a impressão de 26 semanas foi atualizada. Sem teste em aparelho Android físico.
 
 ## Rodada 240 de 28/12/2026 — CagePulse MMA 4.14.0 (versionCode 273) — Pescoço, contato e dano progressivo
