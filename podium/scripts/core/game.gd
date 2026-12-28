@@ -144,6 +144,8 @@ func _joy(d: int, on: bool) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if state == "atlas" and book.sheet.keyboard.key_input(e):
+		return
 	if state == "rede" and online.editing >= 0:
 		var field := online.editing
 		if online.key_input(e):
@@ -269,7 +271,7 @@ func _backdrop() -> void:
 ## O que o estúdio mostra em cada tela: quem está em cena, a cor da luz e o enquadramento.
 func _studio(st: Studio, dt: float) -> void:
 	st.lit = 0.0 if state == "titulo" and t < 2.2 else (0.35 if state == "titulo" else 1.0)
-	st.editing = state == "atletas"
+	st.editing = state == "atletas" or (state == "atlas" and book.sheet.active)
 	st.tint = Brand.GOLD
 	var sway := 0.0 if Hud.calm else 1.0
 	var o := Vector3(sin(t * 0.21) * 0.16, sin(t * 0.17) * 0.05, 0) * sway
@@ -282,7 +284,7 @@ func _studio(st: Studio, dt: float) -> void:
 		"atlas":
 			book.preview(st)
 			var focus := -1.83 * hud.W/maxf(1.0,hud.H)/1.778
-			view = [Vector3(focus-0.3,1.3,5.4)+o,Vector3(focus,1.01,0),29.0]
+			view = book.sheet.framing(st,hud,sel) if book.sheet.active else [Vector3(focus-0.3,1.3,5.4)+o,Vector3(focus,1.01,0),29.0]
 		"titulo":
 			st.show_trio()
 			view = [Vector3(0, 0.75, 7.6 - 0.5 * smoothstep(0.0, 6.0, t)) + o, Vector3(0, 2.05, 0), 38.0]
@@ -1666,6 +1668,7 @@ const OPTS := [
 	["Tamanho da janela", "janela_px", "l", Gfx.WINDOW_NAMES, "Imagem", "Em janela, ajusta o tamanho ao espaço do monitor. Livre permite arrastar as bordas. Tela cheia mantém a resolução do monitor."],
 	["Chamadas da arena", "arena", "b", [], "Som", "Acrescenta avisos do sistema de som local nas pausas da narração."],
 	["Volume dos efeitos", "fx", "v", [], "Som", "Bola, apito, passos e batidas."],
+	["Música do menu", "trilha", "l", Sfx.SOUNDTRACK, "Som", "Alterne entre as três faixas ou ouça apenas a sua favorita."],
 	["Volume da música", "music", "v", [], "Som", "Tema dos menus, cerimônia e provas com música."],
 	["Volume da torcida", "crowd", "v", [], "Som", "Ambiente das arquibancadas e reações do público."],
 	["Volume do locutor", "locutor", "v", [], "Som", "Voz que apresenta a prova, os lances e a cerimônia."]]
@@ -1675,6 +1678,7 @@ const PARTIDA := [
 	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa", "Regulamentar"], "Jogo", "Regulamentar usa minutos reais nos coletivos e sets completos no vôlei e nas raquetes. Na neve, soma duas descidas, exceto no super-G e na descida livre. Nas demais provas usa a duração longa."],
 	["Caminho da competição", "percurso", "l", ["Completo", "Só as últimas fases"], "Jogo", "Completo começa na primeira fase, como no programa oficial: séries, repescagem, grupos, oitavas, quartas, semifinal e final. Dá para simular uma série."],
 	["Regras de qual edição", "edicao", "l", ["Jogos Mundiais 2028", "Paris 2024", "Tóquio 2020", "Rio 2016", "Londres 2012", "Pequim 2008"], "Jogo", "Muda grupos, chaves, repescagem e pontuação. Em 2028 o badminton vai a 15 e o futebol feminino tem 16 seleções; em 2024 o judô não tem yuko; em 2008 a primeira largada queimada adverte todos. A carreira usa sempre 2028."],
+	["Sede da arena", "sede_3d", "l", Lugares.ARENAS, "Jogo", "Arquitetura e ambiente da competição. A quadra, o horário e as regras continuam independentes."],
 	["Clima em campo", "clima", "l", FieldWeather.OPTIONS, "Jogo", "Futebol, rúgbi, flag, hóquei e lacrosse. No futebol, muda também a aderência e o quique."],
 	["Gramado", "gramado", "l", Grass.MOWING, "Jogo", "No futebol, gramado baixo acelera a bola. O natural amortece o quique."],
 	["Horário do futebol", "hora", "l", ["Da partida", "Sorteado", "Dia", "Tarde", "Noite"], "Jogo", "Luz do estádio. Da partida segue a tabela da competição."],
@@ -1691,6 +1695,7 @@ const ACCESS := [
 	["Execução de gestos", "aux_exec", "l", Ctl.LEVELS, "Assistências", "Aumente para iniciar dribles e manobras com movimentos menores do analógico direito."],
 	["Tempo de reação", "aux_tempo", "l", Ctl.LEVELS, "Assistências", "Ajusta a margem para acertar a batida e encaixar ações. A janela ampliada continua disponível."],
 	["Equilíbrio", "aux_eq", "l", Ctl.LEVELS, "Assistências", "Quanto o atleta corrige a inclinação no manual e no trilho do skate ou recupera o equilíbrio no surfe."],
+	["Ritmo com um botão", "ritmo_unico", "b", [], "Ajuda para jogar", "Nas sequências alternadas, marque o ritmo com o mesmo botão. A largada e os movimentos especiais mantêm seus comandos."],
 	["Velocidade do jogo", "ritmo", "n", [1.0, 0.85, 0.7, 0.55], "Ajuda para jogar", "Deixa a disputa inteira mais lenta, sem mudar marcas nem regras."],
 	["Tempo para apertar", "janela", "l", ["Normal", "Maior", "Bem maior"], "Ajuda para jogar", "Aumenta a folga nos comandos que pedem a hora certa."],
 	["Arrancar", "alterna", "l", ["Segurar o botão", "Apertar uma vez"], "Ajuda para jogar", "Troca o botão segurado por um toque que liga e desliga."],
@@ -1746,6 +1751,8 @@ func _opt(o: Array, d: int) -> void:
 			v = float(v) + d * 0.1
 			v = 0.3 if float(v) > 2.05 else clampf(float(v), 0.3, 2.0)
 	Save.d["opcoes"][o[1]] = v
+	if o[1] == "trilha":
+		Sfx.refresh_menu()
 	Save.apply()
 	Save.write()
 	_access()

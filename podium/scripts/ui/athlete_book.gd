@@ -5,6 +5,7 @@ const Picker := preload("res://scripts/ui/event_picker.gd")
 const PAGES := ["Perfil","Atributos","Histórico","Marcas e medalhas"]
 const COUNT := 8
 var picker := Picker.new()
+var sheet := preload("res://scripts/ui/roster_sheet.gd").new()
 var team: Array = []
 var index := 0
 var page := 0
@@ -16,6 +17,7 @@ var key := ""
 
 
 func open(g: Node, id := "fut_m") -> void:
+	sheet.active = false
 	picker.setup(str(Save.d.opcoes.get("pais_livre","BRA")),id)
 	get_team()
 	page = 0
@@ -31,7 +33,7 @@ func get_team() -> void:
 func select_athlete() -> void:
 	var p: Dictionary = team[index]
 	var ev := picker.event()
-	key = "atlas|%s|%s|%d" % [ev.id,p.pais,index]
+	key = "atlas|%s|%s|%d|%s|%s" % [ev.id,p.pais,index,p.sobrenome,sheet.Collection.choice(p)]
 	profile = Person.profile(p,ev)
 	skills = Atributos.lista(p,100)
 	records = Atlas.records(ev,p.pais)
@@ -40,9 +42,13 @@ func select_athlete() -> void:
 
 func preview(st: Studio) -> void:
 	st.tint = Brand.place(picker.event().esporte)
-	if st._want != key:
+	var target := sheet.preview_key() if sheet.active else key
+	if st._want != target:
 		var ev := picker.event()
 		var p: Dictionary = team[index].duplicate(true)
+		if sheet.active:
+			p = sheet.draft.duplicate(true)
+			p.prova_uniforme = sheet.outfit
 		var kit := str(ev.get("kit","atletismo"))
 		var role := Escalacao.chave(ev)
 		var keeper := str(p.get("funcao","")) == "goleiro"
@@ -51,7 +57,7 @@ func preview(st: Studio) -> void:
 			p.spec.goleiro = keeper
 		if keeper and role not in ["areia","polo"]:
 			kit = "goleiro"
-		st.show_hero(key,p,kit)
+		st.show_hero(target,p,kit)
 
 
 func _sections() -> int:
@@ -70,11 +76,14 @@ func _flip(step: int) -> void:
 
 
 func tick_menu(g: Node, dt: float) -> void:
+	if sheet.active:
+		sheet.tick(g,self,dt)
+		return
 	if g._back():
 		g._open("menu")
 		g.sel = TelasInicio.lugar(g,"atlas")
 		return
-	g.sel = g._nav(6,g.sel)
+	g.sel = g._nav(7,g.sel)
 	var jump := int(Ctl.hit("r")) - int(Ctl.hit("l"))
 	if jump != 0:
 		picker.shift(0,10*jump)
@@ -86,6 +95,10 @@ func tick_menu(g: Node, dt: float) -> void:
 	var step := picker.direction(g,dt)
 	if step == 0 and g._ok():
 		if g.sel == 5:
+			sheet.begin(team[index])
+			g.sel = 0
+			return
+		if g.sel == 6:
 			g.format = g.Format.STANDARD
 			Save.d.opcoes.pais_livre = picker.country().cod
 			Save.write()
@@ -106,6 +119,9 @@ func tick_menu(g: Node, dt: float) -> void:
 
 
 func draw(g: Node, h: Hud) -> void:
+	if sheet.active:
+		sheet.draw(g,h,self)
+		return
 	var wide := h.W/h.H > 1.52
 	var end := h.W*0.74 if wide else h.W-Ui.M
 	if wide:
@@ -119,6 +135,7 @@ func draw(g: Node, h: Hud) -> void:
 	var part := "   %d/%d" % [offset+1,_sections()] if _sections() > 1 else ""
 	items.append(["Atleta  %d de %d" % [index+1,team.size()],profile.nome])
 	items.append(["Ficha",PAGES[page]+part])
+	items.append(["Editar elenco e uniforme",""])
 	items.append(["Jogar com a delegação",""])
 	var width := (end-Ui.M)*0.39
 	Picker.list_rows(g,h,items,5,top,width)

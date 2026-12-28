@@ -249,6 +249,13 @@ func _shot(tl: String) -> void:
 		g.book.open(g, arg if arg != "" else "fut_m")
 		g.book.page = clampi(int(tl.get_slice(":",2)),0,3)
 		g.sel = 4
+		if tl.get_slice(":",3) in ["editar","visual"]:
+			g.book.index = mini(5,g.book.team.size()-1)
+			g.book.select_athlete()
+			g.book.sheet.begin(g.book.team[g.book.index])
+			g.book.sheet.outfit = clampi(int(tl.get_slice(":",4)),0,2)
+			g.book.sheet.look_page = tl.get_slice(":",3) == "visual"
+			g.sel = 0 if g.book.sheet.look_page else 7
 	elif st == "rede":
 		g.online.open(g)
 		if arg != "":

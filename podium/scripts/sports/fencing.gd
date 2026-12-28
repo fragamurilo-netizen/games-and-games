@@ -27,6 +27,8 @@ const ARROW := {1: "▲", 0: "▶", -1: "▼"}
 
 const Reader := preload("res://scripts/sports/rival.gd")
 var reader := Reader.new()
+var pending := Ctl.Command.new()
+var windup := 0.0
 var F: Array = []
 var st := "espera"
 var st_t := 0.0
@@ -233,6 +235,8 @@ func _match() -> void:
 
 
 func _engarde() -> void:
+	pending.key = ""
+	windup = 0.0
 	_read_bout()
 	st = "guarda"
 	st_t = 0.0
@@ -381,18 +385,26 @@ static func _line_of(y: float) -> int:
 func _player() -> void:
 	var f: Dictionary = F[0]
 	f["mv"] = Ctl.dir.x
-	var ln := _line_of(Ctl.dir.y)
 	if Ctl.hit("a"):
-		_act(0, "afundo", ln)
-	elif f["st"] == "afundo" and float(f["t"]) < 0.12 and not Ctl.held("a"):
+		pending.put("afundo", Ctl.intent_direction(), t)
+	elif Ctl.hit("b"):
+		pending.put("parada", Ctl.intent_direction(), t)
+	elif Ctl.hit("x"):
+		pending.put("flecha", Ctl.intent_direction(), t)
+	if f["st"] == "afundo" and float(f["t"]) + windup < 0.12 and not Ctl.held("a"):
 		# toque curto no botão: só a finta (mostra o ataque e recolhe)
 		f["st"] = "finta"
 		report.tally("Afundos",0,-1)
 		report.tally("Fintas",0)
-	if Ctl.hit("b"):
-		_act(0, "parada", ln)
-	if Ctl.hit("x"):
-		_act(0, "flecha", ln)
+	if not pending.active(t):
+		return
+	if pending.key == "afundo" and not Ctl.held("a") and t - pending.started < 0.12:
+		pending.key = "finta"
+	if f["st"] != "livre" or (pending.key == "parada" and float(f["cool"]) > 0.0):
+		return
+	windup = t - pending.started
+	_act(0, pending.key, _line_of(pending.direction.y))
+	pending.key = ""
 
 
 func _gap() -> float:
@@ -528,12 +540,12 @@ func _move(i: int, dt: float) -> void:
 			f["ph"] = float(f["ph"]) + float(f["v"]) * s * dt * 1.9
 		"afundo":
 			var dur := float(LINES[int(f["line"])][3])
-			f["v"] = lerpf(float(f["v"]), 0.0, dt * 8.0)
+			f["v"] = float(f["v"]) * exp(-8.0 * dt)
 			f["k"] = smoothstep(0.0, 0.20, tt) if tt < 0.42 else 1.0 - smoothstep(0.42, dur, tt)
 			if tt > dur:
 				f["st"] = "livre"
 		"finta":
-			f["v"] = lerpf(float(f["v"]), 0.0, dt * 8.0)
+			f["v"] = float(f["v"]) * exp(-8.0 * dt)
 			f["k"] = 0.45 * sin(clampf(tt / 0.30, 0.0, 1.0) * PI)
 			if tt > 0.30:
 				f["st"] = "livre"
@@ -543,7 +555,7 @@ func _move(i: int, dt: float) -> void:
 			if tt > 1.15:
 				f["st"] = "livre"
 		"parada":
-			f["v"] = lerpf(float(f["v"]), -s * 0.5, dt * 8.0)
+			f["v"] = lerpf(float(f["v"]), -s * 0.5, 1.0 - exp(-8.0 * dt))
 			if tt > 0.42:
 				# parada que não achou lâmina: um instante aberto
 				f["st"] = "livre"
@@ -557,7 +569,7 @@ func _move(i: int, dt: float) -> void:
 						hud.pop("ELE CAIU NA FINTA: ATAQUE!", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.34), 1.0)
 					note("finta enganou %d" % i)
 		"presa":
-			f["v"] = lerpf(float(f["v"]), 0.0, dt * 8.0)
+			f["v"] = float(f["v"]) * exp(-8.0 * dt)
 			f["k"] = maxf(0.0, 1.0 - tt / 0.75)
 			if tt > 0.75:
 				f["st"] = "livre"
@@ -581,7 +593,26 @@ func _move(i: int, dt: float) -> void:
 
 
 func _reach_k(f: Dictionary) -> float:
-	return 0.62 + 0.90 + 1.05 * float(f["k"]) + float(LINES[int(f["line"])][1])
+	return _reach_at(f, float(f["k"]))
+
+
+func _reach_at(f: Dictionary, extension: float) -> float:
+	return 0.62 + LAMINA + 1.05 * extension + float(LINES[int(f["line"])][1])
+
+
+## Janela do aparelho. Só dá o duplo se a outra ponta também alcança
+## o alvo nesse intervalo, considerando a linha e o recuo de ambos.
+func _simultaneous(f: Dictionary, gap: float, opening: float) -> bool:
+	if f["hit"] or not f["st"] in ["afundo", "flecha"]:
+		return false
+	var lunge: bool = f["st"] == "afundo"
+	var limit := float(LINES[int(f["line"])][2]) if lunge else 0.66
+	var dt := minf(0.040, limit - float(f["t"]))
+	var time := float(f["t"]) + dt
+	if dt <= 0.0 or time < 0.12:
+		return false
+	var extended := smoothstep(0.0, 0.20, time) if lunge else smoothstep(0.08, 0.26, time) * 0.62
+	return _reach_at(f, extended) - 0.10 >= gap + opening * dt
 
 
 func _hits() -> void:
@@ -612,6 +643,7 @@ func _hits() -> void:
 					q["arco"] = 0.10
 				Fx.at(fx, Vector3((float(F[0]["x"]) + float(F[1]["x"])) * 0.5, 1.5, 0))
 				hud.pop("PAROU!" if 1 - i == 0 else "ELE PAROU!", Hud.TEAL if i == 1 else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.34), 1.1)
+				Ctl.rumble(0.34 if i == 1 else 0.08, 0.18, 0.075)
 				note("parada %d linha %d" % [1 - i, int(o["pl"])])
 			else:
 				if o["st"] == "parada" and i == 1:
@@ -620,7 +652,7 @@ func _hits() -> void:
 	if got[0] or got[1]:
 		# toque duplo se o outro também estava chegando
 		for i in 2:
-			if not got[i] and F[i]["st"] == "afundo" and not F[i]["hit"] and float(F[i]["t"]) > 0.08 and float(F[i]["t"]) < 0.30 and g < 2.5:
+			if not got[i] and _simultaneous(F[i], g, float(F[1]["v"]) - float(F[0]["v"])):
 				got[i] = true
 		if got[0] and got[1]:
 			_point(2, "TOQUE DUPLO")

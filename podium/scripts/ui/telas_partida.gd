@@ -63,6 +63,7 @@ func abre(g: Node, e: Dictionary, m := "livre") -> void:
 	pagina = 0
 	jogo = null
 	g._open("partida")
+	_chave = ""
 	_prepara(g)
 	g.sel = linhas(g).size()        # o foco começa em Jogar: quem não quer mudar nada só confirma de novo
 
@@ -75,7 +76,7 @@ func _prepara(g: Node) -> void:
 	_nota.clear()
 	for s in 2:
 		var cod := meu(g) if s == 0 else rival(g)
-		var p := Roster.person(ev, cod, Escalacao.MUNDO)
+		var p := Roster.person(ev, cod, int(g.games().sd) if modo == "jogos" else Escalacao.MUNDO)
 		p["eu"] = s == 0
 		if s == 0:
 			PlayerLooks.apply_to(p)
@@ -87,8 +88,7 @@ func _prepara(g: Node) -> void:
 		elencos[s] = Escalacao.elenco(ev, p)
 		var n: int = Escalacao.medidas(ev)[0]
 		var g0 := Escalacao.guardada(ev, cod) if s == 0 else {}
-		var o: Array = g0.get("o", [])
-		ordem[s] = o.map(func(x: Variant) -> int: return int(x)) if o.size() == elencos[s].size() else range(elencos[s].size())
+		ordem[s] = Escalacao.valid_order(g0.get("o", []),elencos[s].size())
 		forma[s] = str(g0.get("f", ""))
 		if not forma[s] in Escalacao.formas(ev):
 			forma[s] = Escalacao.costume(ev, cod) if s == 1 else ("" if Escalacao.formas(ev).is_empty() else str(Escalacao.formas(ev)[0]))
@@ -152,6 +152,8 @@ func _lugar() -> Array:
 		out.append(_opcao("clima", "Clima"))
 	if f in ["futebol", "lacrosse"] or s in ["rugby", "flag"]:
 		out.append(_opcao("gramado"))
+	if not Lugares.aberta(ev) and (f in ["futebol", "hoquei", "lacrosse", "basquete", "volei", "handebol", "futsal", "badminton", "mesa", "squash", "piscina"] or s in ["swim", "air", "routine", "fight", "grapple", "fencing", "shooting", "lifting"]):
+		out.append(_opcao("sede_3d"))
 	out.append(_opcao("publico"))
 	return out
 
@@ -247,7 +249,7 @@ func _muda(g: Node, k: String, d: int) -> void:
 	var o: Dictionary = Save.d["opcoes"]
 	match k:
 		"quadra", "local": Lugares.muda(k, Lugares.familia(ev), d)
-		"piso_tenis", "hora", "clima", "gramado", "publico", "edicao", "imped", "vantagem", "cartoes":
+		"piso_tenis", "hora", "sede_3d", "clima", "gramado", "publico", "edicao", "imped", "vantagem", "cartoes":
 			for q: Array in JOGO.PARTIDA:
 				if q[1] == k:
 					var v := posmod(int(o[k]) + d, (q[3] as Array).size() if q[2] == "l" else 2)

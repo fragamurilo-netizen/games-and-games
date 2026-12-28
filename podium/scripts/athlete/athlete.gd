@@ -3232,6 +3232,28 @@ func bone_xf(b: int) -> Transform3D:
 	return (global_transform if is_inside_tree() else Mount.world(self)) * sk.get_bone_global_pose(b)
 
 
+## O ponto de apoio embaixo do osso, com o recuo do calcanhar e o avanço
+## da polpa dos dedos. A planta do pé acompanha a rotação da articulação.
+## A altura de descanso vem do próprio molde, antes de o piso ceder.
+func sole_point(side: int, forefoot: bool) -> Vector3:
+	var b := Bn.DEDOS_PE_E + side if forefoot else (Bn.PE_E if side == 0 else Bn.PE_D)
+	var reach := (0.033 if forefoot else -0.024) * height() / 1.75
+	return bone_xf(b) * Vector3(0.0, -(gp[b] as Vector3).y, reach)
+
+
+## A superfície móvel desloca o desenho inteiro, sem mover os ossos que
+## informam o próximo contato. Evita realimentar o afundamento a cada quadro.
+func cushion_contact(depth: float, pressure: Vector4) -> void:
+	var mesh := body.get("mesh") as MeshInstance3D
+	if mesh == null:
+		return
+	mesh.position.y = -clampf(depth, 0.0, 0.018)
+	var prev: Vector4 = body.get("mat_load", Vector4.ZERO)
+	if prev.distance_squared_to(pressure) > 0.0001 or pressure == Vector4.ZERO and prev != Vector4.ZERO:
+		body["mat_load"] = pressure
+		(body["skin"] as ShaderMaterial).set_shader_parameter("mat_load", pressure)
+
+
 ## Centro da palma no mundo. s: 0 esquerda, 1 direita.
 func palm(s: int) -> Vector3:
 	var b := Bn.MAO_E if s == 0 else Bn.MAO_D

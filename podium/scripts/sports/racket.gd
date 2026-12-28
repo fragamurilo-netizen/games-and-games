@@ -1025,7 +1025,7 @@ func _tick(dt: float) -> void:
 		if Ctl.hit(k):
 			press_t = t
 			press_k = k
-			press_d = Ctl.dir
+			press_d = Ctl.intent_direction()
 			solta_t = -9.0
 		elif kind == "tenis" and k == press_k and press_t > 0.0 and solta_t < press_t and not Ctl.held(k):
 			solta_t = t
@@ -1035,7 +1035,7 @@ func _tick(dt: float) -> void:
 	if Ctl.hit("r") and kind == "squash":
 		press_t = t
 		press_k = "r"
-		press_d = Ctl.dir
+		press_d = Ctl.intent_direction()
 	# posição de espera: um toque para cima avança, um para baixo recua (enquanto a bola vai ou antes do saque do rival)
 	if kind != "squash" and ((st == "rali" and hitter == 0) or (st == "saque" and server == 1)):
 		var lim := 0 if st == "saque" and kind != "mesa" else 1

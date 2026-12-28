@@ -33,3 +33,6 @@ static func apply_to(p: Dictionary) -> void:
 	var saved := read(active(p["sexo"]))
 	if not saved.is_empty():
 		p.merge(saved.duplicate(true), true)
+		# Só os campos editados explicitamente para a prova têm precedência.
+		if p.has("prova_id") and p.has("semente") and p.has("pais"):
+			Roster.Changes.apply(p)

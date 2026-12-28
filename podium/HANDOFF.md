@@ -1,6 +1,14 @@
 # Podium: passagem de trabalho
 
-Atualizado em 28/12/2026. Versão **2.3.0**, com **166 provas de 53 esportes**.
+Atualizado em 28/12/2026. Versão **2.4.0**, com **166 provas de 53 esportes**.
+
+### Podium 2.4
+
+O [guia da 2.4](docs/podium-2.4.md) descreve o editor do Almanaque, os conjuntos, o hipismo e o som. Consulte também [controles e lutas](docs/controles-2.4.md), [atletas e ginástica](docs/atletas-2.4.md) e [sedes das competições](docs/arenas-2.4.md).
+
+A edição de referência continua em `Escalacao.MUNDO`. O editor salva diferenças de ficha sobre a semente da pessoa em `elencos`. A roupa em `colecoes` é por país e esporte. A sessão de rede ignora as alterações locais. Dados antigos recebem valores padrão. Ao alterar as fichas, rode `roster24_test`, `uniformes_test`, `atlas_test` e `portrait_test`. Confirme a prévia em `menu_shot --telas=atlas:fut_m:0:editar:1` e as sedes em `arena24_test`.
+
+Continuam pendentes a revisão artística individual de cada combinação de país e esporte e a avaliação presencial de latência e vibração com controles físicos. As vozes são da biblioteca da transmissão. Os dois instrumentais novos ficam no rodízio do menu.
 
 ### Podium 2.3
 

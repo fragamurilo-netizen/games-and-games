@@ -1,5 +1,6 @@
 class_name Stage
 extends RefCounted
+const District := preload("res://scripts/venue/district.gd")
 ## Peças comuns de cenário: luz e céu, pisos, linhas, arquibancadas com público, placas, bandeiras,
 ## árvores. Cada esporte junta o que precisa.
 
@@ -24,6 +25,9 @@ static func studio(parent: Node3D) -> void:
 
 ## Céu, sol e ambiente. kind: dia, tarde, noite, manha, interno, estudio
 static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
+	var site := Lugares.prepare(parent, kind)
+	if site != 0 and kind != "interno":
+		sun_yaw += float([0, -14, 32, -62, 18][site])
 	if not _persons.is_empty():
 		verao(false)
 	var we := WorldEnvironment.new()
@@ -68,7 +72,10 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.6
-	RenderingServer.global_shader_parameter_set("crowd_light", 0.55 if kind == "interno" else 1.0)
+	var spectators := 0.55 if kind == "interno" else 1.0
+	if kind == "noite" and site > 0:
+		spectators = 0.64
+	RenderingServer.global_shader_parameter_set("crowd_light", spectators)
 	RenderingServer.global_shader_parameter_set("quadra_luz", Vector4.ZERO)      # Lights acende quando o ginásio tem treliças
 	# [altura do sol, força, cor, luz do céu, brilho do céu, exposição]
 	var P := {
@@ -163,6 +170,10 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.set_meta("hora", kind)
 		m.set_shader_parameter("noite", 1.0 if nt else 0.0)
 		m.set_shader_parameter("cirros", 0.0 if quality < 1 else 0.6)
+		if site != 0:
+			m.set_shader_parameter("sea_layer", [0.0, 0.21, 0.58, 0.40, 0.07][site])
+			m.set_shader_parameter("city_glow", [1.0, 0.70, 0.92, 1.7, 0.26][site])
+			m.set_shader_parameter("viva", [1.25, 1.14, 1.03, 1.10, 1.31][site])
 		s.sky_material = m
 		s.radiance_size = Sky.RADIANCE_SIZE_256 if Gfx.at(Gfx.ULTRA) else Sky.RADIANCE_SIZE_128
 		s.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -184,6 +195,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.fog_depth_end = 365.0 if nt else 460.0
 		e.fog_depth_curve = 1.5
 		e.fog_density = 0.27 if nt else 0.47
+		if site != 0:
+			e.fog_density *= float([1.0, 0.92, 1.08, 1.02, 0.76][site])
 		if Gfx.at(Gfx.ULTRA):
 			# As poças, o metal e a água podem refletir elementos da própria pista.
 			e.ssr_enabled = true
@@ -789,6 +802,7 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	var by: Dictionary = {}
 	var lights: Array = []
 	var hands: Array = []
+	var site := Lugares.site_of(parent)
 	for t: Transform3D in seats:
 		var u := (t.origin.y - y0) / maxf(y1 - y0, 0.5)
 		var k := f * (1.06 + 0.42 * _empty.get_noise_2d(t.origin.x, t.origin.z + t.origin.y * 3.0)) * (1.0 - 0.22 * u * u)
@@ -840,6 +854,9 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		mi.multimesh = mm
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/torcida_luz.gdshader")
+		if site > 0:
+			m.set_shader_parameter("accent", Lugares.SEATS[site][1])
+		m.set_shader_parameter("calm", Hud.calm)
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Os celulares medem no máximo 34 cm. O quad de 1 m já cobre
@@ -938,6 +955,8 @@ static func staff(parent: Node3D, a: Vector3, b: Vector3, back: Vector3, sd := 3
 ## Arquibancada reta: a = canto esquerdo da frente, b = canto direito (vistos do público), subindo
 ## para longe do campo. Devolve os lugares.
 static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictionary = {}) -> Array:
+	var site := Lugares.site_of(parent, true)
+	o = Lugares.stands(site, o)
 	Lights.mark_out(parent, [a, b])
 	var bd := Build.new()
 	var dir := (b - a).normalized()
@@ -945,6 +964,8 @@ static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictiona
 	var out := _stand_part(bd, a, b, back, back, rows, o)
 	# pontas fechadas, estrutura de fundo e, nas grandes, segundo anel com cobertura (ArchOut)
 	out.append_array(ArchOut.stand_extra(parent, bd, a, b, back, rows, o))
+	if site != 0:
+		District.stand(parent, bd, a, b, back, rows, site)
 	var nd := bd.node(null, true)
 	parent.add_child(nd)
 	var dp := back * (rows * float(o.get("depth", 0.82)))
@@ -1313,6 +1334,13 @@ static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void
 
 ## Morros ao longe: relevo de verdade em anel, com mata, capim seco e pedra nas encostas.
 static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"), sd := 3) -> void:
+	var site := Lugares.site_of(parent, true)
+	if site != 0:
+		# A crista mais distante multiplica a altura por até três.
+		# Preservar o céu acima dos refletores na câmera de campo.
+		h = [60.0, 72.0, 19.0, 51.0, 122.0][site]
+		c1 = [c1, Color("#aa9758"), Color("#6e854c"), Color("#3c7747"), Color("#2b5650")][site]
+		sd += site * 13
 	var no := FastNoiseLite.new()
 	no.seed = sd
 	no.frequency = 0.85 / r
@@ -1372,7 +1400,12 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 	ms.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var mi := MeshInstance3D.new()
 	mi.mesh = ms
-	mi.material_override = mata_mat(c1, maxf(r * 5.0, 2400.0))
+	var haze_distance := maxf(r * 5.0, 2400.0)
+	if site > 0:
+		haze_distance = [2400.0, 1270.0, 1450.0, 1570.0, 1680.0][site]
+	mi.material_override = mata_mat(c1, haze_distance)
+	if site == Lugares.ALPS:
+		(mi.material_override as ShaderMaterial).set_shader_parameter("snow_line", 119.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 
@@ -1395,6 +1428,11 @@ static func mata_mat(c1: Color, dist: float) -> ShaderMaterial:
 ## Prédios ao longe, de formas variadas: torres com recuos, cilíndricas, lâminas com coroamento inclinado, gêmeas
 ## com passarela, torre sobre embasamento e zigurate; todos com platibanda, casa de máquinas, caixa-d'água ou antena.
 static func skyline(parent: Node3D, center: Vector3, width: float, n := 40, sd := 2, hmax := 70.0) -> void:
+	var site := Lugares.site_of(parent, true)
+	if site != 0:
+		n = [40, 16, 21, 52, 12][site]
+		hmax = [70.0, 39.0, 57.0, 98.0, 23.0][site]
+		sd += site * 7
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var b := Build.new()
@@ -1538,6 +1576,8 @@ static func truss(b: Build, a: Vector3, c: Vector3, h := 1.4, r := 0.07) -> void
 ## porte (0 pequeno, 1 médio, 2 grande), planta ("ret", "oval", "aquatico") e teto ("espacial", "arco", "forro").
 ## Sem essas três, o estilo vem da prova em cena (Arch.STYLES).
 static func arena(parent: Node3D, hw: float, hd: float, rows := 14, o: Dictionary = {}) -> void:
+	# Em ginástica e tiro as paredes são construídas antes da iluminação.
+	Lugares.prepare(parent, "interno")
 	Arch.arena(parent, hw, hd, rows, o)
 
 

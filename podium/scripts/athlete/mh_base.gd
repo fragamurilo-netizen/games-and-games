@@ -316,6 +316,8 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 	var hamstrings := float(sections.get("posterior_coxa", 0.0))
 	var soleus := float(sections.get("soleo", 0.0))
 	var calf_peak := float(sections.get("pico_panturrilha", 0.32))
+	var peak_shift := clampf(float(shape.get("pico_braco", 0.0)), -0.11, 0.11)
+	var forearm_peak := clampf(float(shape.get("pico_antebraco", 0.30)), 0.21, 0.41)
 	var shoulder_joint: Vector3 = J["l-shoulder"]
 	var trunk := (J["spine-1"] as Vector3).y
 	var neck := (J["neck"] as Vector3).y
@@ -337,12 +339,12 @@ static func fit_limbs(P: PackedVector3Array, J: Dictionary, arm_weight: PackedFl
 				var radial := Vector3(v.x - signf(v.x) * axis.x, 0, v.z - axis.z)
 				var cap := smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(0.18, 0.49, t))
 				var outer := smoothstep(-0.009, 0.020, radial.x * signf(v.x) / height)
-				var peak := 0.57 if radial.z > 0.0 else 0.43
+				var peak := (0.57 if radial.z > 0.0 else 0.43) + peak_shift
 				var belly := smoothstep(0.11, peak, t) * (1.0 - smoothstep(peak, 0.91, t))
 				var clear := 0.38 + 0.62 * outer
 				v += radial * w * (cap * deltoid * outer + belly * upper * clear)
 			if v.y < elbow.y and v.y > wrist.y:
-				v += _muscle(v, elbow, wrist, 0.30) * forearm * w
+				v += _muscle(v, elbow, wrist, forearm_peak) * forearm * w
 			if w > 0.5 and v.y < wrist.y + 0.03:
 				# encolhe em volta do punho, com a passagem para o antebraço diluída em 4 cm
 				var wr := Vector3(absf(wrist.x) * signf(v.x), wrist.y, wrist.z)

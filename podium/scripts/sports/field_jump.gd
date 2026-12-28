@@ -399,6 +399,7 @@ func _ready_run() -> void:
 	a.ik = {}
 	a.play("parado", {"blend": 0.18})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 2.6)
+	rh.single_allowed = true
 	_reset_bar()
 	_ump_pose(0)
 	hype = 0.35
@@ -1610,11 +1611,11 @@ func _hud(h: Hud) -> void:
 				_board_hud(h, _pred_toe(), true)
 			var nx := _next_strike()
 			h.ring(clampf(1.0 - maxf(0.0, -1.3 - nx) / 8.0, 0.0, 1.0), nx > -1.3, "a", "SALTE" if not armed else "VAI!", Vector2(h.W * 0.5 + 330, h.H - 232))
-			h.hint("Alterne {left} {right} (adiantar encurta o passo, atrasar alonga)  ·  {a} no último passo e segure", h.H - 50, 22)
+			h.hint(rh.cue() + " (adiantar encurta o passo, atrasar alonga)  ·  {a} no último passo e segure", h.H - 50, 22)
 		else:
 			var tgt := -0.25 if kind == "altura" else -0.3
 			h.ring(1.0 - (-s + tgt) / 8.0, absf(s - tgt) < 0.45, "a", "SALTE" if kind == "altura" else "ENCAIXE")
-			h.hint({"altura": "Alterne {left} {right} · {a} no ponto e segure meio segundo", "vara": "Alterne {left} {right} · {a} encaixa a vara, {a} de novo no alto"}[kind], h.H - 50, 24)
+			h.hint({"altura": rh.cue() + " · {a} no ponto e segure meio segundo", "vara": rh.cue() + " · {a} encaixa a vara, {a} de novo no alto"}[kind], h.H - 50, 24)
 		h.bar(Rect2(h.W - 348, 250 if not hz else 400, 300, 14), v / (11.6 if kind != "altura" else 8.4), Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Velocidade %s km/h" % Sport.num(v * 3.6, 1))
 	elif st == "voa":
 		if hz:

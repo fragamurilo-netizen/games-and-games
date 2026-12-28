@@ -293,6 +293,27 @@ static func texture(n: String) -> Texture2D:
 	return _tex[n]
 
 
+## Um único mapa de altura por nível, compartilhado por todos os atletas.
+## Esta função roda na montagem da primeira pessoa, na thread principal.
+## Lê o canal R sem conversão de cor e cria os níveis até 1 × 1 uma vez.
+static func extremity_map() -> Texture2D:
+	const PATH := "res://assets/texturas/extremidades_4k.png"
+	var width := 4096 if Gfx.at(Gfx.ALTA) else (2048 if Gfx.at(Gfx.MEDIA) else 1024)
+	var key := "extremidades_" + str(width)
+	if not _tex.has(key):
+		var source := load(PATH) as Texture2D
+		var img := source.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		img.convert(Image.FORMAT_R8)
+		if width < img.get_width():
+			img.resize(width, width, Image.INTERPOLATE_TRILINEAR)
+		img.generate_mipmaps()
+		_tex[key] = ImageTexture.create_from_image(img)
+	return _tex[key]
+
+
 ## Atlas de letras do uniforme (A-Z e 0-9, 8 colunas por 5 linhas).
 ## Alfabeto dos números e nomes: o do jogo ou o de bloco, das camisas de basquete.
 static func glyphs(bloco := false) -> Texture2D:
@@ -1114,6 +1135,9 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("meia_punho", Build.relief("tecido_canelado"))
 	skin.set_shader_parameter("folgas", Vector2(clampf(float(spec.get("folga_cima", 0.0)) * 1.5, 0.0, 1.0), clampf(float(spec.get("folga_baixo", 0.0)) * 1.5, 0.0, 1.0)))
 	skin.set_shader_parameter("pele_fina", Build.relief("pele_fina"))
+	skin.set_shader_parameter("extremity_relief", extremity_map())
+	skin.set_shader_parameter("sole_level", float(L["crotch"]))
+	skin.set_shader_parameter("ridge_offset", Vector2(sin(phase * 4.91), cos(phase * 3.71)))
 	skin.set_shader_parameter("pele_zonas", texture("pele_zonas"))
 	skin.set_shader_parameter("pele_relevo", texture("pele_relevo_f" if fem else "pele_relevo_m"))
 	skin.set_shader_parameter("musculos", texture("musculos"))
@@ -1158,6 +1182,11 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("beard", float(spec.get("barba", 0.0)) * (0.25 if close_cut else clampf(0.55 + bcomp * 75.0, 0.60, 0.98)) * shade)
 	var fur := ShaderMaterial.new()
 	fur.shader = load("res://assets/shaders/barba.gdshader")
+	# O tom segue o fio no movimento. Mechas claras isoladas ficam
+	# mais frequentes com a idade, sem mudar a tintura do editor.
+	var fiber_tone := float(portrait.get("reflexo_fios", 0.0))
+	var silver := smoothstep(26.0, 51.0, float(spec.get("idade", 25))) * (0.085 + 0.06 * fiber_tone)
+	fur.set_shader_parameter("fiber_tone", Vector2(fiber_tone, silver * 1.55))
 	fur.set_shader_parameter("farto", Gfx.pick([1.5, 1.4, 1.0]))
 	fur.set_shader_parameter("comp_barba", _beard_len(spec))
 	fur.set_shader_parameter("comp_couro", _cut_len(spec))
@@ -1177,6 +1206,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("shod", 1.0 if bool(spec.get("tenis", true)) else 0.0)
 	var fios := ShaderMaterial.new()
 	fios.shader = load("res://assets/shaders/fios.gdshader")
+	fios.set_shader_parameter("fiber_tone", Vector2(fiber_tone, silver))
 	fios.set_shader_parameter("tex", texture("cartao_fios"))
 	fios.set_shader_parameter("hair_col", hair_col)
 	fios.set_shader_parameter("root_col", root_col)

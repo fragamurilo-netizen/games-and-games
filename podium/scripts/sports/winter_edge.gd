@@ -141,7 +141,10 @@ func _integrate(h: float, steer: float, compact: bool, stop: bool) -> void:
 			incidents += 1
 			slip = 1.0
 			speed = maxf(2.35, speed * 0.61)
-		vx = -side * maxf(1.7, absf(vx) * 0.34)
+		# A borda absorve a velocidade que chega de fora da curva.
+		# Um toque de raspão não pode lançar o atleta de volta a 1,7 m/s.
+		if vx * side > 0.0:
+			vx = -vx * lerpf(0.34, 0.18, brake)
 	if next < course.gates.size():
 		var gate := course.gates[next]
 		if s >= gate.x:

@@ -240,6 +240,17 @@ func _rules() -> void:
 		F = Five.FORM
 
 
+## A visita é montada na convocação, no aquecimento e de novo nas trocas.
+## O primeiro passe já pode ter deixado na ficha a cor que devemos evitar.
+## Compare sempre as duas camisas originais antes de aplicar o contraste.
+func swap_kit(p: Dictionary) -> bool:
+	if p.get("spec", {}).has("evita"):
+		p = p.duplicate()
+		p.spec = p.spec.duplicate()
+		p.spec.erase("evita")
+	return super.swap_kit(p)
+
+
 func _side(p: Dictionary, fora: bool) -> Array:
 	kind = str(ev["p"]["tipo"])
 	_rules()

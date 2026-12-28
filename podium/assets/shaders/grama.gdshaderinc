@@ -11,6 +11,7 @@ uniform float alt = 0.0;              // altura da grama 3D em metros (0 = só t
 uniform float cel = 0.012;            // tamanho da touceira em metros
 uniform vec4 gasto[6];                // áreas gastas: x, z, raio em x, raio em z
 uniform int gasto_n = 0;
+uniform vec2 match_area = vec2(0.0);
 uniform vec4 furo = vec4(0.0);        // buraco retangular no piso (caixa de areia): x0, z0, x1, z1
 float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030) * 1.7); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
 float n(vec2 p) {
@@ -30,7 +31,10 @@ float turf_stripe(vec2 p) {
 		float b = smoothstep(0.25 - w2, 0.25 + w2, abs(fract(s2 * 0.5) - 0.5));
 		a = a + b - 2.0 * a * b;
 	}
-	return a;
+	// A câmera de campo vê simultaneamente a cor e o brilho direcional
+	// da folha. Atenuar o desvio em torno da média também reduz o salto
+	// na normal da faixa, sem mudar sua largura nem os detalhes do tufo.
+	return match_area.x > 0.0 ? mix(0.5, a, 0.62) : a;
 }
 // Quanto a grama está gasta no ponto (0 inteira, 1 terra aparecendo).
 float turf_wear(vec2 p) {
@@ -41,6 +45,22 @@ float turf_wear(vec2 p) {
 	}
 	if (w > 0.0) { w = smoothstep(0.22, 0.8, w * (0.3 + 1.1 * fb(p * 0.9 + 7.0))); }
 	return w;
+}
+// A faixa de segurança recebe o corte de contorno, contínuo, separado do
+// corte de jogo. Desgaste leve e irregular nos corredores e junto aos gols.
+vec3 match_grass(vec3 c, vec2 p, float st) {
+	if (match_area.x <= 0.0) { return c; }
+	vec2 inside = match_area - abs(p);
+	float side = min(inside.x, inside.y);
+	float margin = 1.0 - smoothstep(-0.62, -0.22, side);
+	vec3 outside = mix(col, col2, 0.35 - 0.17 * smoothstep(1.5, 2.0, -side));
+	float slope = clamp(c.g / max(mix(col, col2, mix(0.5, st, 0.63)).g, 0.01), 0.70, 1.23);
+	c = mix(c, outside * slope, margin * 0.94);
+	float run = 1.0 - smoothstep(1.0, 8.5, abs(inside.x - 4.2));
+	float goal = (1.0 - smoothstep(3.0, 7.0, abs(p.x))) * (1.0 - smoothstep(0.4, 4.4, inside.y));
+	float traffic = max(goal, 0.52 * run) * (1.0 - margin);
+	float variation = n(p * vec2(1.6, 0.35) + 42.0);
+	return c * mix(vec3(1.0), vec3(1.34, 0.91, 0.72), traffic * (0.34 + 0.66 * variation));
 }
 vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
 	vec3 c;
@@ -78,8 +98,10 @@ vec3 turf_col(vec2 p, float st, float wear, float near, float mid) {
 			float bl = n(p * vec2(140.0, 60.0)) * 0.6 + n(p * vec2(60.0, 150.0)) * 0.4;
 			c *= 1.0 + (bl - 0.5) * 0.95 * near;
 		}
-		// touceiras de palmo e meio e fios claros soltos: o que ainda se distingue da câmera alta
-		c *= 1.0 + (n(p * 4.6 + 21.0) - 0.5) * 0.17;
+		// A variação dos tufos se dissolve antes de virar ruído na câmera alta.
+		float span = max(length(dFdx(p)), length(dFdy(p)));
+		c *= 1.0 + (n(p * 4.6 + 21.0) - 0.5) * (0.17 * resolved_detail(span, 4.6));
+		c = match_grass(c, p, st);
 		if (mid > 0.0) {
 			c *= 1.0 + (n(p * 14.0) - 0.5) * 0.36 * mid;
 			c = mix(c, c * vec3(1.18, 1.08, 0.7), 0.35 * smoothstep(0.55, 0.8, fb(p * 0.9 + 4.0)) * mid);

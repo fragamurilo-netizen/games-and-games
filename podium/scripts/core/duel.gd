@@ -68,15 +68,15 @@ func _visita(p: Dictionary) -> Array:
 	var out := _side(p, true)
 	for c: Array in out:
 		if (c[0] as Dictionary).has("spec"):
-			c[0]["spec"]["evita"] = Person.col(P()["pais"], 0).to_html(false)
+			c[0]["spec"]["evita"] = Kits.cores(P())[0].to_html(false)
 	return out
 
 
 ## O adversário usa a cor que mais se afasta da nossa camisa: titular (false) ou reserva (true).
 func swap_kit(p: Dictionary) -> bool:
-	var m := Person.col(P()["pais"], 0)
+	var m := Kits.cores(P())[0]
 	var d := func(c: Color) -> float: return Vector3(c.r - m.r, c.g - m.g, c.b - m.b).length()
-	return d.call(Person.col(p["pais"], 1)) > d.call(Person.col(p["pais"], 0))
+	return d.call(Kits.cores(p, true)[0]) > d.call(Kits.cores(p)[0])
 
 
 func _casting() -> Array:

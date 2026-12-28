@@ -1,5 +1,6 @@
 class_name Roster
 extends RefCounted
+const Changes := preload("res://scripts/core/roster_changes.gd")
 ## Escolhe os países e atletas de cada prova.
 
 
@@ -61,6 +62,7 @@ static func person(ev: Dictionary, cod: String, sd: int, k := 0) -> Dictionary:
 		p["forca"] = clampf(lerpf(Person.nivel_medio(cod, str(ev.get("id", "")), str(ev.get("forte", ""))), float(p["forca"]), 0.25), 0.3, 1.0)
 	p["mundo"] = sd                      # a edição a que ele pertence: é dela que sai o passado (Historico)
 	Atributos.prepara(p, ev, sd)
+	Changes.apply(p)
 	return p
 
 
@@ -99,6 +101,15 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoe
 			str(p.get("modalidade", "")), str(p.get("prova_id", "")),
 			Person.Physique.posto(mod, str(funcoes[i]) if i < funcoes.size() else "", str(sexos[i] if i < sexos.size() else p["sexo"]) == "f"))
 		q["eu"] = p["eu"]
+		q["mundo"] = int(p.get("mundo", 1))
+		q["forca"] = p.get("forca_base", p["forca"])
+		if i < funcoes.size():
+			q["funcao"] = funcoes[i]
+			Person.Physique.role_contours(q["spec"], mod, str(funcoes[i]))
+		Atributos.prepara(q, ev, int(p["semente"]))
+		q["forca"] = p["forca"]          # a força do time é uma só; quem difere são os atributos
+		q["num"] = 2 + i * 3 + rng.randi() % 3
+		Changes.apply(q)
 		# Evita homônimos no mesmo elenco. Preserva os sorteios de corpo e atributos.
 		if used.has(Person.full(q)):
 			var names := RandomNumberGenerator.new()
@@ -110,14 +121,6 @@ static func mates(p: Dictionary, n: int, tipo: String, sexos: Array = [], funcoe
 				if not used.has(Person.full(q)):
 					break
 		used[Person.full(q)] = true
-		q["mundo"] = int(p.get("mundo", 1))
-		q["forca"] = p.get("forca_base", p["forca"])
-		if i < funcoes.size():
-			q["funcao"] = funcoes[i]
-			Person.Physique.role_contours(q["spec"], mod, str(funcoes[i]))
-		Atributos.prepara(q, ev, int(p["semente"]))
-		q["forca"] = p["forca"]          # a força do time é uma só; quem difere são os atributos
-		q["num"] = 2 + i * 3 + rng.randi() % 3
 		out.append(q)
 	return out
 

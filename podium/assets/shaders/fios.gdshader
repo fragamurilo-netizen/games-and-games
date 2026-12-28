@@ -14,6 +14,7 @@ varying float water;
 uniform float suor = 0.0;
 uniform float crespo = 0.0;
 uniform float curl = 0.0;
+uniform vec2 fiber_tone = vec2(0.0);
 uniform float nasce = 0.095;       // parte do fio em que ele sai da pele: pouco no cabelo comprido e preso, senão a testa fica careca
 // cabelo que balança (HairSim): para cada nó, três linhas do movimento a partir do repouso
 uniform int mechas = 0;
@@ -140,6 +141,11 @@ void fragment() {
 	c *= mix(0.85, 1.18, ribbon) * mix(1.0, 0.43 + 0.09 * ribbon, molha);
 	// cabelo crespo prende a luz entre os cachos: escuro por dentro, sem o tom de poeira nas pontas
 	c *= mix(1.0, mix(0.52, 0.85, smoothstep(0.03, 0.14, l)), crespo);
+	// Luz e pigmento presos ao fio. À distância, o tom médio substitui
+	// as mechas muito finas para que não cintilem durante o movimento.
+	float gray = mix(fiber_tone.y, 1.0 - step(fiber_tone.y, risco), perto);
+	c *= vec3(1.0) + vec3(0.14, 0.02, -0.10) * (ribbon - 0.5) * fiber_tone.x;
+	c = mix(c, max(c, vec3(0.29, 0.27, 0.25)), gray * (0.28 + 0.36 * fio.y));
 	tinta = c;
 	// entre as camadas o cabelo faz sombra nele mesmo
 	float fundo = mix(0.45, 1.0, smoothstep(0.0, 0.45, fio.z)) * mix(0.62, 1.0, smoothstep(0.0, 0.25, fio.y));

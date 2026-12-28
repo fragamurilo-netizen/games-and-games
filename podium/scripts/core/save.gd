@@ -10,7 +10,7 @@ static var d := {"opcoes": {"dif": 1, "quality": 2, "fps": 3, "ajuste": 0, "plac
 	"escala_3d": 0, "msaa": 0, "anisotropia": 0, "detalhe_3d": 0, "janela_px": 0,
 	"sombra": 0, "luz": 0, "reflexo": 0, "ar": 0, "sinc": 0, "limite": 6, "imped": true, "vantagem": true, "cartoes": 1, "hora": 0, "piso_tenis": 0, "publico": 1, "alvo_passe": true, "radar": true, "tv_dist": 1, "tv_alt": 1,
 	"replay": 0, "rastro": false, "cortes": true, "festa": 0, "arena": true, "locutor": 0.8,
-	"borrao": 1}, "controles": {}, "recordes": {}, "marcas": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}, "vida": {}, "uniformes": {}, "escala": {}}
+	"borrao": 1, "sede_3d": 0, "ritmo_unico": false, "trilha": 0}, "elencos": {}, "colecoes": {}, "controles": {}, "recordes": {}, "marcas": {}, "atletas": {}, "elite": {}, "series": {}, "jogos": {}, "total": {}, "historico": {}, "vida": {}, "uniformes": {}, "escala": {}}
 
 
 static var padrao: Dictionary = (d["opcoes"] as Dictionary).duplicate(true)      # para "Restaurar padrão"

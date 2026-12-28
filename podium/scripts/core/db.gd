@@ -4,6 +4,9 @@ extends Node
 var countries: Array = []
 var names := {}
 var sports: Array = []
+var collections := {}
+var uniform_styles := {}
+var sport_by_id := {}
 var rm := {}                       # recorde mundial de catálogo por prova; o que cai no jogo fica em Recordes
 var potencias := {}                # prova ou esporte: países em ordem de tradição
 var quadro := {}                   # medalhas reais somadas de cada país: {verao: [o, p, b], inverno: [...]}
@@ -16,7 +19,14 @@ func _enter_tree() -> void:
 	names = read("nomes")
 	countries = read("paises").get("paises", [])
 	sports = read("esportes").get("esportes", [])
+	collections = read("colecoes")
+	# Índice por esporte. Os trios de moldes são montados só ao vestir.
+	for filename: String in ["estilos_provas","estilos_quadras","estilos_campos"]:
+		var design := read(filename)
+		for i in design.get("esportes",[]).size():
+			uniform_styles[design.esportes[i]] = [i,design.delegacoes]
 	for e: Dictionary in sports:
+		sport_by_id[str(e.id)] = str(e.esporte)
 		if e.has("rm"):
 			rm[str(e["id"])] = float(e["rm"])
 	potencias = read("potencias")

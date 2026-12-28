@@ -341,6 +341,7 @@ func _chosen(sel: Array) -> void:
 	var n := int(md["beats"])
 	var ks := ["down", "up"] if kind == "martelo" else ["left", "right"]
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {} if i >= n else {"b": 2.0 + i, "k": ks[i % 2]}, _judge, float(md["f0"]))
+	rh.single_allowed = kind != "martelo"
 	note("gira " + str(md["n"]))
 
 
@@ -995,12 +996,12 @@ func _hud(h: Hud) -> void:
 		rh.draw(h, h.H - 128)
 		match kind:
 			"dardo":
-				h.hint("Alterne {left} {right} na corrida  ·  segure {a} antes da linha e solte no ângulo", h.H - 50, 24)
+				h.hint(rh.cue() + " na corrida  ·  segure {a} antes da linha e solte no ângulo", h.H - 50, 24)
 				h.bar(Rect2(h.W * 0.5 - 200, h.H - 200, 400, 14), clampf(1.0 + rx / 23.0, 0, 1), Hud.CORAL, Vector2(1.0 - 11.0 / 23.0, 1.0), Vector2(1.0 - 7.5 / 23.0, 1.0 - 5.0 / 23.0), "Linha  ·  comece a segurar na faixa verde")
 			"martelo":
 				h.hint("{down} com a bola embaixo, {up} com ela no alto  ·  depois {a} solta", h.H - 50, 24)
 			_:
-				h.hint("Alterne {left} {right} no ritmo  ·  depois segure {a} e solte no ângulo", h.H - 50, 24)
+				h.hint(rh.cue() + " no ritmo  ·  depois segure {a} e solte no ângulo", h.H - 50, 24)
 	elif st == "angulo":
 		h.dial(Vector2(h.W * 0.5, h.H - 90), 150, ang / 70.0, Vector2((ideal - 3.5) / 70.0, (ideal + 3.5) / 70.0), "%d°" % int(ang))
 		if kind in ["disco", "dardo"]:

@@ -102,6 +102,9 @@ func _poe_na_fila(lado: int, i: int, p: Dictionary) -> void:
 	var kit := _kit(lado, i)
 	(p["spec"] as Dictionary)["modalidade"] = s.pitch
 	(p["spec"] as Dictionary)["goleiro"] = i == 0 and s.has_gk
+	if lado == 1:
+		# Mesma restrição de contraste dos titulares em Duel._visita.
+		p.spec["evita"] = Kits.cores(s.P())[0].to_html(false)
 	fila.append({"s": lado, "i": i, "p": p, "kit": kit, "job": Cast.start([Cast.spec_of(p, Kits.make(kit[0], p, kit[1])[0])])})
 
 

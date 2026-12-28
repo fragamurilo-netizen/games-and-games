@@ -431,8 +431,13 @@ void fragment() {
 		// própria mão ou pé e não atravessa luvas, meias nem o uniforme.
 		if (abs(c1.w) > 0.35 && hw < 0.01) {
 			vec2 pressure = c1.w > 0.0 ? pegada.xy : pegada.zw;
+			pressure = max(pressure, c1.w > 0.0 ? mat_load.xy : mat_load.zw);
 			float grip = lft ? pressure.x : pressure.y;
 			float height = fingertips(c, rough, grip, px, curva, COLOR.g);
+			if (px < 0.0030) {
+				float plate = 1.0 - smoothstep(0.91, 1.12, length(nail_coords(suv, c1.w < 0.0)));
+				height += skin_ridges(c, rough, grip, px, max(COLOR.g, plate));
+			}
 			if (c1.w > 0.0) {
 				height += palm(c, grip, px);
 			}

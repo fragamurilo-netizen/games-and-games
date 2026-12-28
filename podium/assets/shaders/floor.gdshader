@@ -22,6 +22,7 @@ uniform int park = 0;
 varying vec3 wp;
 uniform int num_supports = 0;
 uniform vec4 supports[10];
+uniform vec2 support_axis[10];
 varying float compression;
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -36,11 +37,13 @@ void vertex() {
 	for (int i=0;i<num_supports;i++) {
 		vec4 pad = supports[i];
 		vec2 d = (wp.xz-pad.xy)/pad.z;
-		float q = max(0.0,1.0-dot(d,d));
+		vec2 axis = support_axis[i];
+		float across = dot(axis, d);
+		float q = max(0.0,1.0-dot(d,d)-across*across);
 		float depth = q*q*pad.w;
 		if(depth>h){
 			h = depth;
-			gradient = d*4.0*q*pad.w/pad.z;
+			gradient = (d + axis * across)*4.0*q*pad.w/pad.z;
 		}
 	}
 	compression = h;

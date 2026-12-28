@@ -141,6 +141,7 @@ func _setup() -> void:
 			_place(ath[i], i, -0.45)
 			ath[i].play("parado", {"blend": 0.0, "from": rng.randf() * 3.0})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 3.0)
+	rh.single_allowed = true
 	intro_len = 5.0
 	hype_base = 0.3
 
@@ -1327,7 +1328,7 @@ func _hud(h: Hud) -> void:
 		var span := win.y + 8.0
 		var q4 := (win.y - win.x) * 0.25
 		h.bar(Rect2(h.W * 0.5 - 200, h.H - 240, 400, 14), leg_s / span, Hud.TEAL, Vector2(win.x / span, win.y / span), Vector2((win.x + q4) / span, (win.y - q4) / span), "TRONCO BAIXO: erga na faixa")
-		h.hint("Alterne {left} {right} no ritmo  ·  {up} ergue o tronco na faixa", h.H - 50, 24)
+		h.hint(rh.cue() + " no ritmo  ·  {up} ergue o tronco na faixa", h.H - 50, 24)
 		return
 	if hurdles > 0 and int(r["h"]) < hurdles:
 		_hurdle_hud(h, r)
@@ -1336,7 +1337,7 @@ func _hud(h: Hud) -> void:
 	if relay and int(r["leg"]) < 3:
 		_relay_hud(h, r)
 		return
-	h.hint("Alterne {left} {right} no ritmo das passadas  ·  {a} projeta o peito a 1 m da linha", h.H - 50, 24)
+	h.hint(rh.cue() + " no ritmo das passadas  ·  {a} projeta o peito a 1 m da linha", h.H - 50, 24)
 
 
 func _phase_name(r: Dictionary, leg_s: float) -> String:
@@ -1409,7 +1410,7 @@ func _relay_hud(h: Hud, r: Dictionary) -> void:
 	var z0 := _zone0(k)
 	var z1 := _zone1(k)
 	if z0 - s > 26.0:
-		h.hint("Alterne {left} {right} no ritmo  ·  zona de passagem em %d m" % int(z0 - s), h.H - 50, 24)
+		h.hint(rh.cue() + " no ritmo  ·  zona de passagem em %d m" % int(z0 - s), h.H - 50, 24)
 		return
 	var rc := Rect2(h.W * 0.5 - 330, h.H - 262, 660, 40)
 	var a0 := z0 - 12.0
@@ -1434,7 +1435,7 @@ func _relay_hud(h: Hud, r: Dictionary) -> void:
 		h.text(Vector2(h.W * 0.5, h.H - 300), "DISTÂNCIA %s m" % Sport.num(d, 1), 24, Hud.TEAL if ok_a else (Hud.GOLD if ok_x else Hud.WHITE), "destaque", 0, 5)
 		h.hint("{a} passa por baixo (alcance 1,1 m)  ·  {x} por cima (1,5 m, cai mais)", h.H - 50, 24)
 	else:
-		h.hint("A receptora sai quando você pisa a marca verde  ·  alterne {left} {right}", h.H - 50, 24)
+		h.hint("A receptora sai quando você pisa a marca verde  ·  " + rh.cue(), h.H - 50, 24)
 
 
 # ------------------------------------------------------------------ robô

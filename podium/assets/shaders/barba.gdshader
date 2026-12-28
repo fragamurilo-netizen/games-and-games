@@ -8,6 +8,7 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, alpha_to_coverage;
 uniform vec3 hair_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform vec3 beard_col : source_color = vec3(0.05, 0.03, 0.02);
 uniform float dens = 0.9;
+uniform vec2 fiber_tone = vec2(0.0);
 uniform float crespo = 0.0;
 uniform float cap = 0.0;
 uniform float headband = 0.0;
@@ -187,6 +188,9 @@ void fragment() {
 	float copper = smoothstep(0.062, 0.214, hair_col.r - hair_col.g) * (1.0 - smoothstep(0.15,0.36,hair_col.b));
 	col *= mix(vec3(1.0), vec3(0.67,0.47,0.39), barba ? 0.0 : copper);
 	col = mix(col, col * vec3(1.5, 1.2, 0.95) + vec3(0.015, 0.009, 0.003), step(0.84, h1(sorte + 0.77)) * 0.6 * perto_);
+	float gray = mix(fiber_tone.y, 1.0 - step(fiber_tone.y, h1(sorte + 0.19)), perto_);
+	col *= vec3(1.0) + vec3(0.16, 0.02, -0.13) * (r - 0.5) * fiber_tone.x;
+	col = mix(col, max(col, vec3(0.26, 0.25, 0.24)), gray * 0.59);
 	ALBEDO = max(col, vec3(0.016, 0.013, 0.012)) * mix(barba ? 0.42 : 0.66, 1.26, smoothstep(0.0, 0.85, y)) * mix(1.0, 0.54, saturation);
 	if (dot(NORMAL, VIEW) < 0.0) {
 		NORMAL = -NORMAL;

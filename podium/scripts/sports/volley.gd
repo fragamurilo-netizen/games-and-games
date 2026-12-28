@@ -787,7 +787,7 @@ func _read_control() -> void:
 	press_t = t
 	press_k = "a" if key.is_empty() else key
 	directed = not flick.is_zero_approx()
-	press_d = flick if directed else Ctl.dir
+	press_d = flick if directed else Ctl.intent_direction()
 
 
 func _aim() -> Vector2:

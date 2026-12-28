@@ -68,13 +68,31 @@ VEN|ve|Venezuela|ve|#7a1230,#fcd116,#00247d|la7 af3|1|atletismo esgrima bmx peso
 DOM|do|Rep. Dominicana|cu|#002d62,#ce1126,#ffffff|af5 la5|2|atletismo boxe beisebol
 FIJ|fj|Fiji|pa|#ffffff,#002868,#6ab4e0|pa1|1|rugby
 '''
-C=[]
+# Os JSONs versionados guardam as revisões locais de nomes. As tabelas
+# antigas deste gerador continuam servindo de base para uma pasta vazia.
+def current(filename, default):
+    path = P + 'data/' + filename
+    if not os.path.isfile(path):
+        return default
+    with open(path, encoding='utf-8') as src:
+        return json.load(src)
+
+
+catalog = current('nomes.json', {})
+countries = current('paises.json', {'paises': []})['paises']
+by_code = {c['cod']: c for c in countries}
 os.makedirs(P+'assets/flags',exist_ok=True)
 for l in T.strip().split('\n'):
     c,iso,n,g,cs,ap,nv,ft=l.split('|')
-    C.append(dict(cod=c,iso=iso,nome=n,nomes=g,cores=cs.split(','),gente={x[:2]:int(x[2:] or 1) for x in ap.split()},nivel=int(nv),fortes=ft.split()))
+    local = by_code.get(c, {}).get('nomes', 'loc_' + c.lower())
+    if local in catalog:
+        g = local
+    by_code[c] = dict(cod=c,iso=iso,nome=n,nomes=g,cores=cs.split(','),gente={x[:2]:int(x[2:] or 1) for x in ap.split()},nivel=int(nv),fortes=ft.split())
     shutil.copy(f'/tmp/npm2/package/flags/4x3/{iso}.svg',P+f'assets/flags/{c}.svg')
-json.dump({'paises':C},open(P+'data/paises.json','w'),ensure_ascii=False,indent=0)
+C = list(by_code.values())
+if C != countries:
+    with open(P + 'data/paises.json', 'w', encoding='utf-8') as out:
+        json.dump({'paises': C}, out, ensure_ascii=False, indent=0)
 N={}
 def add(k,m,f,s): N[k]={'m':m.split(),'f':f.split(),'s':[x.replace('_',' ') for x in s.split()]}
 add('br','Lucas Matheus Rafael Bruno Thiago Felipe Gustavo Caio Vinícius Leandro Marcelo Diego Renan Igor Wesley André Danilo Murilo Alisson Henrique João_Pedro Everton','Ana Beatriz Larissa Camila Juliana Mariana Letícia Fernanda Gabriela Rafaela Bruna Thaís Aline Carolina Jéssica Natália Débora Luana Isabela Tainá Vitória Raíssa','Silva Santos Oliveira Souza Pereira Lima Carvalho Ferreira Ribeiro Almeida Costa Gomes Martins Rocha Barbosa Nascimento Araújo Moreira Cardoso Teixeira Freitas Batista Vieira Monteiro Moura Cavalcanti Duarte Farias')
@@ -145,5 +163,9 @@ add('pa','Jerry Waisea Semi Iosefo Kaminieli Ponipate Sireli Filipo','Vasiti Rea
 del N['ar2']
 for k,v in N.items():
     for x in 'mf': v[x]=[y.replace('_',' ') for y in v[x]]
-json.dump(N,open(P+'data/nomes.json','w'),ensure_ascii=False)
-print(len(C),len(N),[c['cod'] for c in C if c['nomes'] not in N])
+if not N.keys() <= catalog.keys():
+    for key, names in N.items():
+        catalog.setdefault(key, names)
+    with open(P + 'data/nomes.json', 'w', encoding='utf-8') as out:
+        json.dump(catalog, out, ensure_ascii=False, indent=0)
+print(len(C), len(catalog), [c['cod'] for c in C if c['nomes'] not in catalog])

@@ -62,6 +62,71 @@ const HORAS := ["Da prova", "De manhã", "De dia", "Fim de tarde", "À noite"]
 const ESTADIO := ["Da prova", "Estádio pequeno", "Estádio grande"]
 const CEU := ["", "manha", "dia", "tarde", "noite"]
 
+## A sede é só visual. Congelamos a escolha na montagem da cena, inclusive
+## nos setores que a câmera esconde ou que são montados em outro nó.
+const ARENAS := ["Da prova", "Vale de Pasadena", "Costa de Long Beach", "Baía de Tóquio", "Alpes de Innsbruck", "Clássica"]
+const PASADENA := 1
+const COAST := 2
+const TOKYO := 3
+const ALPS := 4
+const SIGNS := ["JOGOS MUNDIAIS 2028", "PASADENA", "LONG BEACH", "TÓQUIO", "INNSBRUCK"]
+const SEATS := [
+	[],
+	[Color("#9f3641"), Color("#ecb36e"), Color("#522936")],
+	[Color("#077888"), Color("#56ddd0"), Color("#0c394f")],
+	[Color("#27467d"), Color("#f3b58f"), Color("#202136")],
+	[Color("#215b51"), Color("#e6e4c7"), Color("#183438")],
+]
+
+
+static func resolve(ev: Dictionary, choice: int) -> int:
+	if choice == 5:
+		return 0
+	if choice >= PASADENA and choice <= ALPS:
+		return choice
+	var f := familia(ev)
+	if f in ["handebol", "hoquei", "lacrosse", "volei", "piscina", "polo"] or str(ev.get("script", "")) == "swim" or ev.get("id") == "nado_art":
+		return COAST
+	return PASADENA
+
+
+static func prepare(parent: Node, kind: String) -> int:
+	var root := Grass._scene(parent)
+	if not root is Sport or kind == "estudio":
+		return 0
+	if root.has_meta("arena_site"):
+		return int(root.get_meta("arena_site"))
+	var ev: Dictionary = (root as Sport).ev
+	var field := familia(ev) in ["futebol", "hoquei", "lacrosse"]
+	if not field and kind != "interno":
+		return 0
+	var choice := int(Save.d.get("opcoes", {}).get("sede_3d", 0))
+	var site := resolve(ev, choice)
+	root.set_meta("arena_site", site)
+	root.set_meta("arena_field", field)
+	return site
+
+
+static func site_of(parent: Node, field_only := false) -> int:
+	var root := Grass._scene(parent)
+	if field_only and not bool(root.get_meta("arena_field", false)):
+		return 0
+	return int(root.get_meta("arena_site", 0))
+
+
+## As laterais de Tóquio têm dois níveis. Nas outras sedes as tribunas
+## crescem sem camarotes, com marquise própria ou céu aberto.
+static func stands(site: int, o: Dictionary) -> Dictionary:
+	if site == 0:
+		return o
+	var data := o.duplicate()
+	data["seat"] = SEATS[site][0]
+	data["seat2"] = SEATS[site][1]
+	data["cobertura"] = site == TOKYO
+	data["mastros"] = site == TOKYO
+	data["fill"] = [0.86, 0.94, 0.89, 0.96, 0.84][site]
+	return data
+
 
 static func familia(ev: Dictionary) -> String:
 	var p: Dictionary = ev.get("p", {}) if ev.get("p") is Dictionary else {}

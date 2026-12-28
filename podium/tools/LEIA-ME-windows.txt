@@ -1,4 +1,4 @@
-PODIUM - versão 2.3.0 para Windows
+PODIUM - versão 2.4.0 para Windows
 
 1. Extraia o arquivo zip. O programa não tem assinatura digital.
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
@@ -9,7 +9,19 @@ PODIUM - versão 2.3.0 para Windows
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
 
-O que experimentar na 2.3
+O que experimentar na 2.4
+- No Almanaque, entre em Editar elenco e uniforme. Escolha o país, a modalidade
+  e o atleta antes de abrir a ficha. Salvar aplica a edição à prova livre padrão.
+  A escolha do conjunto vale para a seleção nesse esporte. O duelo online usa o elenco original.
+- Em Acessibilidade, ative Ritmo com um botão. Na corrida, toque a cada passada.
+  No boxe, encadeie até três golpes e cancele o próximo com a guarda.
+- Compare o gramado de Pasadena e de Long Beach em Sede da arena.
+  Veja também a Baía de Tóquio e os Alpes de Innsbruck em campos e ginásios.
+- No hipismo, acompanhe a marca de impulsão. Ela muda com a velocidade da dupla.
+- Confira os penteados e a barba de perto. No solo, observe o apoio dos pés no tablado.
+- Em Música do menu, ouça Costa do Pacífico, Reta final e o tema original.
+
+Outras opções do jogo
 - Almanaque reúne os perfis fictícios das 206 delegações nas 166 provas.
   Escolha a prova, o país e o atleta. Tab percorre as páginas da ficha.
   Jogar com a delegação abre a preparação da prova livre com esse país.
