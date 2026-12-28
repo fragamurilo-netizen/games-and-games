@@ -1343,6 +1343,8 @@ func _lap_espera(i: int, k: int, nx: Athlete, w: float, dt: float) -> void:
 			v = 0.0                        # dá a vez a quem foi chamado antes
 	if falta.length() > 0.02:
 		var p := Vector2(x, y).move_toward(alvo, v * dt)
+		if v > 0.6 and falta.length() > 0.8:
+			p += lap_afasta(nx, lap_at(i, x, y).basis) * dt
 		r["ex"] = p.x
 		r["ey"] = p.y
 	r["eg"] = lerp_angle(float(r["eg"]), g, 1.0 - exp(-dt * 6.0))
@@ -1352,6 +1354,22 @@ func _lap_espera(i: int, k: int, nx: Athlete, w: float, dt: float) -> void:
 		return
 	nx.run_at(v if v > 0.3 else 0.0)
 	nx.look = runner(i).position + Vector3(0, 1.45, 0) if k > 0 and float(r["s"]) > w - 90.0 else null
+
+
+## Quem caminha contorna os outros: velocidade de desvio na raia (para a frente, para fora).
+func lap_afasta(a: Athlete, pista: Basis) -> Vector2:
+	var out := Vector2.ZERO
+	for b in ath:
+		if b == a or not b.visible:
+			continue
+		var d := a.position - b.position
+		var l := d.length()
+		if l < 0.95 and l > 0.001:
+			d = d / l * (0.95 - l) * 5.0
+			# passa sempre pelo mesmo lado, para não travar de frente
+			d += d.cross(Vector3.UP) * 0.8
+			out += Vector2(d.dot(pista.z), -d.dot(pista.x))
+	return out.limit_length(1.6)
 
 
 ## As mãos na passagem: quem chega estende a direita, quem sai abre a esquerda para trás e olha o bastão.
@@ -1424,8 +1442,8 @@ func _lap_leaving(dt: float) -> void:
 			for o2: Dictionary in lap_out:
 				if o2 != o and int(o2["k"]) == k and not bool(o2["fim"]) and int(o2["slot"]) < int(o["slot"]) and (o2["a"] as Athlete).position.distance_to(a.position) < 0.85:
 					v = 0.0
-			var p := Vector2(s, y).move_toward(o["alvo"], v * dt)
-			o["fim"] = f.length() < 0.05
+			var p := Vector2(s, y).move_toward(o["alvo"], v * dt) + lap_afasta(a, lap_xf(rm, s, y).basis) * dt
+			o["fim"] = f.length() < 0.25
 			o["s"] = p.x
 			o["y"] = p.y
 		var vy := 0.0

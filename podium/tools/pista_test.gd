@@ -1,14 +1,28 @@
 extends Node
 ## Confere a cena das corridas de pista sem tela: quem atravessa quem, quem dá salto de um quadro para o outro e como
 ## estão os dois na hora do bastão. bash tools/run.sh pista_test --ev=4x400_x --sd=1 [--dif=1]
+## Fotos (com --foto no run.sh): --fotos=44.4,94.1 (segundos depois do tiro; menu: --menu=1) --equipes=3 --nivel=1 --out=/tmp/x
+## --vista=0 a câmera da prova; 1 de lado, 2 de frente, 3 do alto, sempre no atleta do jogador, a --dist=6 m.
 
 func _ready() -> void:
 	var a := {}
 	for s in OS.get_cmdline_user_args():
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
+	if a.has("tabela"):
+		await _tabela(a)
+		get_tree().quit()
+		return
 	Sport.draw_anim = true
-	Cast.stub = true
+	var fotos: Array = []
+	for q in str(a.get("fotos", "")).split(",", false):
+		fotos.append(float(q))
+	var tira := not fotos.is_empty() or a.has("menu")
+	Cast.stub = not tira
+	if a.has("nivel"):
+		Gfx.apply(int(a["nivel"]))
+	var out := str(a.get("out", "/tmp/pista_x"))
+	var nf := 0
 	var hud := Hud.new()
 	var ev := Roster.event(str(a.get("ev", "4x400_x")))
 	var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
@@ -18,7 +32,14 @@ func _ready() -> void:
 	hud.set_process(false)
 	var sd := int(a.get("sd", 1))
 	s.dif = int(a.get("dif", 1))
-	s.setup(ev, Roster.make(ev, "BRA", sd), hud, sd + 77)
+	var gente := Roster.make(ev, "BRA", sd)
+	if a.has("equipes"):
+		var g2: Array = gente.filter(func(q: Dictionary) -> bool: return bool(q["eu"]))
+		for q: Dictionary in gente:
+			if not bool(q["eu"]) and g2.size() < int(a["equipes"]):
+				g2.append(q)
+		gente = g2
+	s.setup(ev, gente, hud, sd + 77)
 	Cast.wait(Cast.start(s.specs()))
 	s.build()
 	Ctl.clear()
@@ -42,6 +63,21 @@ func _ready() -> void:
 	pernas.resize(s.people.size())
 	pernas.fill(0)
 	while res[0] == null and tt < float(a.get("max", 400)):
+		var gt := float(s.get("gun"))
+		if tira:
+			Sport.draw_anim = nf < fotos.size() and gt > float(fotos[nf]) - 1.2
+			hud._process(1.0 / 60.0)
+			if a.has("menu") and s.phase == "play" and s.t > 0.5:
+				await _foto("%s_menu.jpg" % out, s, hud, 0, 0.0)
+				a.erase("menu")
+				if fotos.is_empty():
+					break
+			if nf < fotos.size() and gt >= float(fotos[nf]):
+				for v in str(a.get("vista", "0")).split(","):
+					await _foto("%s_%d_v%s.jpg" % [out, nf, v], s, hud, int(v), float(a.get("dist", 5.0)))
+				nf += 1
+				if nf >= fotos.size():
+					break
 		s.advance(1.0 / 60.0, true)
 		tt += 1.0 / 60.0
 		if s.phase != "play" or str(s.get("state")) != "corrida":
@@ -83,4 +119,86 @@ func _ready() -> void:
 	for c: String in saltos:
 		print("SALTO %s: %s" % [c, ", ".join((saltos[c] as Array).slice(0, 5))])
 	print("fim aos %.0f s, atravessam %d, saltos %d" % [s.t, perto.size(), saltos.size()])
+	if tira:
+		OS.kill(OS.get_process_id())
 	get_tree().quit()
+
+
+## --tabela=1 --ev=100m,110mb --sd=1,2,3 --dif=1: joga tudo num processo só, sem estádio (SEM_CENA=1), e resume.
+func _tabela(a: Dictionary) -> void:
+	Sport.draw_anim = false
+	Cast.stub = true
+	OS.set_environment("SEM_CENA", "1")
+	for id in str(a["ev"]).split(","):
+		var ev := Roster.event(id)
+		if a.has("faixa"):
+			ev = ev.duplicate(true)
+			ev["p"]["faixa"] = [float(str(a["faixa"]).get_slice("-", 0)), float(str(a["faixa"]).get_slice("-", 1))]
+		var l := ""
+		var soma := 0.0
+		var n := 0
+		var conta := {}
+		for sd in str(a.get("sd", "1,2,3")).split(","):
+			var hud := Hud.new()
+			var s: Sport = (load("res://scripts/sports/%s.gd" % ev["script"]) as Script).new()
+			add_child(s)
+			add_child(hud)
+			hud.sport = s
+			hud.set_process(false)
+			s.dif = int(a.get("dif", 1))
+			s.setup(ev, Roster.make(ev, "BRA", int(sd)), hud, int(sd) + 77)
+			Cast.wait(Cast.start(s.specs()))
+			s.build()
+			Ctl.clear()
+			Ctl.bot_on = true
+			Ctl.bot_pad = OS.get_cmdline_user_args().has("--pad")
+			var res: Array = [null]
+			s.finished.connect(func(r: Array) -> void: res[0] = r)
+			var tt := 0.0
+			while res[0] == null and tt < 400.0:
+				s.advance(1.0 / 60.0, true)
+				tt += 1.0 / 60.0
+			if res[0] == null:
+				l += " TRAVA"
+			else:
+				var ts: Array = []
+				for i in res[0].size():
+					var r: Dictionary = res[0][i]
+					ts.append(r["txt"])
+					if r["p"]["eu"]:
+						l += "\n   sd%s %dº %s (q %.2f)" % [sd, i + 1, r["txt"], s.my_q]
+						soma += i + 1
+						n += 1
+				l += "  " + " ".join(ts)
+				for r: Dictionary in s.run:
+					for k: String in ["card", "fall"]:
+						conta[k] = int(conta.get(k, 0)) + int(float(r[k]) > 0.0)
+			hud.queue_free()
+			s.queue_free()
+			await get_tree().process_frame
+		print("%s média %.1f %s%s" % [id, soma / maxi(n, 1), str(conta), l])
+
+
+func _foto(path: String, s: Sport, hud: Hud, vista: int, dist: float) -> void:
+	var c: Camera3D = null
+	if vista > 0:
+		c = Camera3D.new()
+		add_child(c)
+		var g := (s.runner(s.me) as Athlete).transform
+		var hp := g.origin + Vector3(0, 0.95, 0)
+		var d: Vector3 = [Vector3.ZERO, -g.basis.x * 0.95 + g.basis.z * 0.3, g.basis.z + g.basis.x * 0.35, g.basis.x * 0.4 - g.basis.z * 0.5 + Vector3.UP * 1.2][vista]
+		c.position = hp + d.normalized() * dist + Vector3(0, 0.35, 0)
+		c.look_at(hp)
+		c.fov = 40
+		c.make_current()
+		hud.visible = false
+	hud.queue_redraw()
+	for i in 2:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(path, 0.9)
+	print("foto ", path, " aos ", Time.get_ticks_msec() / 1000, " s")
+	if c != null:
+		c.queue_free()
+		hud.visible = true
+		s.cam.make_current()
