@@ -144,9 +144,34 @@ static func _linha(s: Node3D) -> Node3D:
 		l.outline_size = 18
 		l.outline_modulate = Color(0.03, 0.08, 0.2, 0.85)
 		l.modulate = Color("#ffe23d")
-		l.position = Vector3(0.62, Y + 0.05, z)
+		l.position = Vector3(3.2, Y + 0.05, z)
 		l.rotation = Vector3(-PI / 2, 0, 0)
 		n.add_child(l)
 	n.visible = false
 	s.add_child(n)
 	return n
+
+
+## Contador submerso de voltas das provas de 800 e 1500 m: placa na parede da virada, abaixo da placa de toque.
+static func contador(s: Node3D) -> Array:
+	var b := Build.new()
+	var out: Array = []
+	for k in 8:
+		var z := (k - 3.5) * LANE
+		b.color(Color("#10141d"), 0.35)
+		b.box(Vector3(24.93, -1.28, z), Vector3(0.07, 0.46, 0.80))
+		b.color(Props.GOLD, 0.4)
+		b.box(Vector3(24.90, -1.53, z), Vector3(0.03, 0.03, 0.80))
+		var l := Label3D.new()
+		l.text = ""
+		l.font = load("res://assets/fonts/numero.ttf")
+		l.font_size = 96
+		l.pixel_size = 0.0042
+		l.shaded = false
+		l.modulate = Color("#ffb020")
+		l.position = Vector3(24.885, -1.27, z)
+		l.rotation = Vector3(0, -PI / 2, 0)
+		s.add_child(l)
+		out.append(l)
+	s.add_child(b.node())
+	return out

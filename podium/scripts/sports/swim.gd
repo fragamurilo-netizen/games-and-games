@@ -50,6 +50,7 @@ var warned := false
 var touch_t := -9.0                # quando a primeira mão tocou (toque de duas mãos)
 var kick_t := 9.0                  # tempo desde a última pernada submersa
 var splits: Array = []
+var contador: Array = []           # placas submersas de voltas, uma por raia
 var ref: Athlete                   # árbitro de partida
 var ref_p: Dictionary = {}
 var sb: Dictionary = {}            # placar físico
@@ -73,6 +74,13 @@ var conta_alvo := 0
 var conta_volta := 0               # braçadas nesta volta
 var braco := ""                    # último braço que puxou no crawl
 var _pensa := 0.0
+# plano de ritmo das provas de 400 m para cima
+const PLANOS := [["SAIR FORTE", "água limpa na frente, final sofrido", 1.0], ["PARCIAIS IGUAIS", "o gasto mais econômico", 0.0], ["CRESCER", "guarda o tanque e ataca no fim", -1.0]]
+var plano := 1
+var passagens: Array = []          # para cada plano, a passagem prevista de cada 50 m
+var ataque_t := 0.0                # há quanto tempo o jogador força no meio da prova
+var respondeu := false
+var ultimos := false
 # revezamento
 var rev := false
 var medley4 := false
@@ -312,6 +320,11 @@ func _setup() -> void:
 	for i in people.size():
 		lanes.append(SEED[(i - me + 8) % 8])
 	_new_round(lanes)
+	if tem_plano():
+		for k in PLANOS.size():
+			passagens.append(fis.ensaia(run[me]["c"], float(PLANOS[k][2])))
+	if total >= 800.0 and not rev:
+		contador = PropsNado.contador(self)
 	intro_len = 5.0
 
 
@@ -328,6 +341,11 @@ func _zonas() -> Array:
 	if total >= 400.0:
 		return [[65, 142], [165, 292]] if strokes.count(strokes[0]) == laps else [[65, 92], [130, 192], [230, 292]]
 	return []
+
+
+## De 400 m para cima, individual: o jogador escolhe como gastar o tanque antes da largada.
+func tem_plano() -> bool:
+	return total >= 400.0 and not rev
 
 
 func fundo() -> bool:
@@ -351,6 +369,9 @@ func _new_round(lanes: Array) -> void:
 	rapido = false
 	vel_t = 1.0
 	pula = -1
+	ataque_t = 0.0
+	respondeu = false
+	ultimos = false
 	ritmo = 0
 	vai_ate = -1.0
 	alerta = {}
@@ -366,7 +387,7 @@ func _new_round(lanes: Array) -> void:
 			# jeito de nadar a prova: sai na frente (1) ou fecha forte (-1)
 			"frente": clampf((float(e["ritmo"]) - 0.5) * 2.2 + rng.randfn(0.0, 0.25), -1.0, 1.0), "risco": float(e["risco"]), "ler": float(e["ler"]), "var": float(e["var"]),
 			"erra": (1.05 - reg) * rng.randfn(0.0, 0.10), "fase": rng.randf() * TAU, "q0": 0.0, "pensa": 0.0, "push": -1.0, "ataca": -1.0, "guarda": 0.02 if final else 0.12,
-			"base": 1.0, "cic": 0.0, "pe": -1.0, "embala": false, "toque_t": -1.0, "trocas": [], "saindo": [], "toque": 0.0}, true)
+			"base": 1.0, "cic": 0.0, "pe": -1.0, "embala": false, "toque_t": -1.0, "trocas": [], "saindo": [], "toque": 0.0, "cola": 0, "lz": 0.0, "zig": ""}, true)
 		_afina(i, r)
 		if i != me and final and rng.randf() < 0.03:
 			# de vez em quando um rival toca errado no peito ou na borboleta e é desclassificado
@@ -424,7 +445,7 @@ func _sub_plan(i: int, r: Dictionary, lap: int) -> float:
 
 
 func _lane_z(i: int) -> float:
-	return (float(run[i]["lane"]) - 3.5) * LANE
+	return (float(run[i]["lane"]) - 3.5) * LANE + float(run[i]["lz"])
 
 
 func _dir(lap: int) -> float:
@@ -499,7 +520,33 @@ func _play() -> void:
 		set_t = 30.0
 		Sfx.play("ui_ok", 0.5)
 		return
+	if tem_plano():
+		state = "plano"
+		set_t = 25.0
+		return
 	_marks()
+
+
+## Escolha do plano de ritmo, com as passagens que ele pede.
+func _escolhe_plano(dt: float) -> void:
+	set_t -= dt
+	var dx := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+	if dx != 0:
+		plano = clampi(plano + dx, 0, PLANOS.size() - 1)
+		Sfx.play("ui_move")
+	if Ctl.hit("a") or Ctl.hit("ok") or set_t <= 0.0:
+		Sfx.play("ui_ok")
+		note("plano %s, previsto %s" % [str(PLANOS[plano][0]).to_lower(), Sport.fmt_time(float(passagens[plano][-1]))])
+		_marks()
+
+
+## Segundos de atraso (+) ou de vantagem (-) para o plano na última passagem.
+func contra_plano(k := -1) -> float:
+	var sp: Array = run[me]["sp"]
+	k = sp.size() - 1 if k < 0 else k
+	if passagens.is_empty() or k < 0 or k >= (passagens[plano] as Array).size():
+		return 0.0
+	return float(sp[k]) - float(passagens[plano][k])
 
 
 # ------------------------------------------------------------------ escalação do revezamento
@@ -637,6 +684,8 @@ func _tick(dt: float) -> void:
 	match state:
 		"escala":
 			_escala(dt)
+		"plano":
+			_escolhe_plano(dt)
 		"entre":
 			set_t -= dt
 			if set_t <= 0.0:
@@ -687,7 +736,13 @@ func _corre(dt: float) -> void:
 		_passo(tt / n)
 		if state != "prova" or (rapido and not _na_zona()):
 			break
+	_resposta(dt)
 	_extras()
+	if not ultimos and total >= 800.0 and not rev and float(run[me]["s"]) >= total - 105.0:
+		# regra: aviso sonoro quando faltam duas piscinas e cinco metros
+		ultimos = true
+		Sfx.play("sino", 0.7)
+		hud.pop("ÚLTIMOS 100 m", Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.3), 1.0)
 	decisivo = smoothstep(0.75, 1.0, float(run[me]["s"]) / total)
 	hype_base = 0.4 + 0.45 * clampf(float(run[me]["s"]) / total, 0, 1)
 	var r: Dictionary = run[me]
@@ -789,6 +844,7 @@ func _trecho(dt: float) -> void:
 			Sfx.play("ui_move")
 		if Ctl.hit("y"):
 			_troca_tecnica(r)
+		_cola(r)
 		if Ctl.hit("a"):
 			pula = z
 	elif float(r["done"]) > 0.0 and fundo():
@@ -830,20 +886,64 @@ func _leitura() -> void:
 		var r: Dictionary = run[i]
 		r["esteira"] = 0.0
 		r["marola"] = 0.0
+		r["zig"] = ""
 		if r["mode"] != "nado":
 			continue
+		var puxa := [0.0, 0.0]
 		for j in run.size():
 			var o: Dictionary = run[j]
 			if absi(int(o["lane"]) - int(r["lane"])) != 1 or o["mode"] != "nado" or int(o["lap"]) != int(r["lap"]):
 				continue
 			var gap := float(o["s"]) - float(r["s"])
 			# Quem vem com a cabeça na altura do quadril do vizinho pega a esteira; ombro a ombro, a onda de proa dele.
-			r["esteira"] = maxf(float(r["esteira"]), 1.0 - smoothstep(0.0, 1.1, absf(gap - 1.7)))
-			r["marola"] = maxf(float(r["marola"]), 1.0 - smoothstep(0.0, 0.6, absf(gap - 0.55)))
+			# Colado na raia daquele lado as duas coisas aumentam; do outro lado, quase somem.
+			var lado := int(o["lane"]) - int(r["lane"])
+			var perto: float = [1.0, 1.35, 0.45][lado * int(r["cola"])]
+			var est := (1.0 - smoothstep(0.0, 1.1, absf(gap - 1.7))) * perto
+			puxa[int(lado > 0)] = est
+			if est > float(r["esteira"]):
+				r["esteira"] = est
+				r["zig"] = str(people[j]["pais"])
+			r["marola"] = maxf(float(r["marola"]), (1.0 - smoothstep(0.0, 0.6, absf(gap - 0.55))) * perto)
+		if i != me and fundo() and not rev:
+			# o rival que lê a prova encosta na raia de quem o puxa e foge da onda dos outros
+			r["cola"] = 0 if maxf(puxa[0], puxa[1]) < 0.65 - 0.4 * float(r["ler"]) else (1 if puxa[1] > puxa[0] else -1)
 		if i != me and not rapido and rev:
 			continue
 		if i != me and float(r["ataca"]) > 0.0 and float(r["s"]) >= float(r["ataca"]):
 			_ataque(i, r)
+
+
+## O jogador força no meio da prova longa: quem está perto decide se vai junto ou deixa ir.
+func _resposta(dt: float) -> void:
+	if rev or not fundo() or float(run[me]["done"]) > 0.0:
+		return
+	var r: Dictionary = run[me]
+	var forca: bool = (ritmo == 2 or float(r["s"]) < vai_ate) if rapido else (r["mode"] == "nado" and int(r["gear"]) == 1)
+	if not forca:
+		if not rapido and r["mode"] != "nado":
+			return
+		ataque_t = maxf(0.0, ataque_t - dt * 0.5)
+		if ataque_t <= 0.0:
+			respondeu = false
+		return
+	ataque_t += dt
+	if respondeu or ataque_t < 1.6 or total - float(r["s"]) < 70.0 or float(r["s"]) < 60.0:
+		return
+	respondeu = true
+	var foram: Array = []
+	for i in run.size():
+		var o: Dictionary = run[i]
+		if i == me or o["mode"] in ["fim", "bloco"] or absf(float(o["s"]) - float(r["s"])) > 3.0:
+			continue
+		var d := decide(i, {"placar": _placar(i), "resta": 1.0 - float(o["s"]) / total})
+		var sobra := float(o["W"]) - fis.w_em(float(o["s"]))
+		if vale(d, clampf(0.36 + sobra * 2.2, 0.05, 0.95), 1.0, 0.8) > 0.0:
+			o["push"] = float(o["s"]) + 70.0
+			foram.append(str(people[i]["pais"]))
+	var tx := "NINGUÉM RESPONDEU" if foram.is_empty() else "%s %s JUNTO" % [", ".join(foram.slice(0, 3)), "FOI" if foram.size() == 1 else "FORAM"]
+	hud.pop(tx, Hud.TEAL if foram.is_empty() else Hud.CORAL, Vector2(hud.W * 0.5, hud.H * 0.3), 0.8)
+	note("ataque do jogador: " + tx.to_lower())
 
 
 ## Um rival com reserva tenta quebrar o grupo no meio da prova longa.
@@ -916,6 +1016,7 @@ func _swim(i: int, dt: float) -> void:
 		_sai_do_bloco(i, r, dt)
 		return
 	r["clock"] = gun
+	r["lz"] = move_toward(float(r["lz"]), 0.45 * int(r["cola"]) if r["mode"] == "nado" else 0.0, dt * 0.30)
 	if r["mode"] == "troca":
 		_troca(i, r, dt)
 		_place(i, dt)
@@ -1008,6 +1109,8 @@ func _cruzeiro(r: Dictionary) -> float:
 ## Comando de potência do jogador fora da trilha: degrau de ritmo, ataque acompanhado e plano de técnica.
 func _potencia(r: Dictionary) -> float:
 	var a := float(r["base"]) * (1.0 + 0.045 * ritmo)
+	if tem_plano():
+		a *= NadoFis.curva_plano(float(PLANOS[plano][2]), float(r["s"]) / total)
 	if float(r["s"]) < vai_ate:
 		a *= 1.09
 	return a
@@ -1040,7 +1143,10 @@ func _split(i: int, lap: int) -> void:
 	var pos := lugar(me)
 	if not rapido:
 		Sfx.play("mergulho", 0.4, 1.2)
-		hud.pop("%d m  ·  %s  (%s)  ·  %dº" % [(lap + 1) * 50, Sport.fmt_time(tt), Sport.num(tt - (float(sp[-2]) if sp.size() > 1 else 0.0), 2), pos], Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.24), 0.9)
+		var pl := ""
+		if tem_plano():
+			pl = "  ·  plano %s%s" % ["+" if contra_plano() >= 0.0 else "-", Sport.num(absf(contra_plano()), 1)]
+		hud.pop("%d m  ·  %s  (%s)  ·  %dº%s" % [(lap + 1) * 50, Sport.fmt_time(tt), Sport.num(tt - (float(sp[-2]) if sp.size() > 1 else 0.0), 2), pos, pl], Hud.WHITE, Vector2(hud.W * 0.5, hud.H * 0.24), 0.9)
 	note("virada %d" % (lap + 1))
 
 
@@ -1141,6 +1247,8 @@ func _me_nado(r: Dictionary, dt: float) -> void:
 	r["arm"] = _potencia(r) * [0.84, 1.0, 1.20][g + 1]
 	if Ctl.hit("y"):
 		_troca_tecnica(r)
+	if fundo() and not rev and st in ["livre", "costas"]:
+		_cola(r)
 	_me_ar(r, st, dt, left)
 	fis.nada(r, dt, game_plan)
 	rh.freq = 2.0 * float(r["sr"])
@@ -1156,6 +1264,25 @@ func _me_nado(r: Dictionary, dt: float) -> void:
 		_me_wall(r, lap, left)
 	if state != "fora":
 		fis.parede(r)
+
+
+## {l} e {r}: encosta na raia do vizinho para pegar a esteira dele, ou volta ao meio.
+func _cola(r: Dictionary) -> void:
+	var dx := int(Ctl.hit("r")) - int(Ctl.hit("l"))
+	if dx == 0:
+		return
+	var c := clampi(int(r["cola"]) + dx, -1, 1)
+	var viz := int(r["lane"]) + c
+	if viz < 0 or viz > 7:
+		return
+	r["cola"] = c
+	Sfx.play("ui_move")
+	if c == 0:
+		_tell("MEIO DA RAIA", Hud.TEAL)
+		return
+	for i in run.size():
+		if int(run[i]["lane"]) == viz:
+			_tell("ENCOSTA NA RAIA %d (%s)" % [viz + 1, str(people[i]["pais"])], Hud.TEAL)
 
 
 ## {y}: a escolha de técnica de cada nado. Crawl e costas: batidas de perna. Peito: deslize. Borboleta: respiração.
@@ -1707,6 +1834,11 @@ func _extras() -> void:
 		lead = maxf(lead, float(r["s"]))
 	if dolly != null:
 		dolly.position.x = lerpf(dolly.position.x, _x(minf(lead, total)), 0.08)
+	if not contador.is_empty():
+		for r: Dictionary in run:
+			var lp := int(r["lap"])
+			if lp % 2 == 0 and float(r["s"]) - lp * 50.0 > 12.0:
+				(contador[int(r["lane"])] as Label3D).text = str(laps - lp - 1)
 	var rm := float(ev.get("rm", 0.0))
 	if wr != null and rm > 0.0 and round == rounds - 1:
 		var s := fis.recorde_em(gun, rm)
@@ -1718,8 +1850,7 @@ func _extras() -> void:
 		for n: String in ["txt-3", "txt3"]:
 			var l := wr.get_node_or_null(n) as Node3D
 			if l != null:
-				l.position.x = 0.62 * d
-				l.rotation.y = 0.0
+				l.position.x = clampf(wr.position.x + 3.2 * d, -21.9, 21.9) - wr.position.x
 
 
 # ------------------------------------------------------------------ câmeras
@@ -1744,6 +1875,8 @@ func _cams() -> void:
 	elif state == "escala":
 		# a equipe à direita, o quadro à esquerda
 		cam.to(Vector3(-20.6, 1.7, z + 1.3), Vector3(-26.4, 0.85, z + 1.55), 36, 2.5)
+	elif state == "plano":
+		cam.to(Vector3(-20.8, 2.4, z + 2.6), Vector3(-25.2, 0.2, z), 40, 2.5)
 	elif state == "prontos":
 		cam.to(Vector3(-22.3, 1.5, z + 3.7), Vector3(-25.0, 1.05, z), 44, 2.5)
 	elif rapido and tv:
@@ -1831,6 +1964,10 @@ func _bot(_dt: float) -> void:
 	var test := OS.get_environment("NADO")      # testes: "queima", "15m", "umamao", "troca"
 	if state == "escala" and t > 0.8:
 		Ctl.bot_btn["a"] = _bot_k % 2 == 0
+	if state == "plano":
+		var quer_p := 1 - roundi(game_plan)
+		Ctl.bot_dir.x = signf(quer_p - plano) if _bot_k % 4 < 2 else 0.0
+		Ctl.bot_btn["a"] = t > 0.8 and quer_p == plano and _bot_k % 2 == 0
 	if state == "prontos" and test == "queima" and set_t < 1.0:
 		Ctl.bot_btn["a"] = true
 	if state != "prova":
@@ -1841,6 +1978,12 @@ func _bot(_dt: float) -> void:
 	var d := float(r["s"]) - lap * 50.0
 	var left := 50.0 - d
 	var folga := float(r["W"]) - fis.w_em(float(r["s"]))
+	if fundo() and not rev and st in ["livre", "costas"] and _bot_k % 30 == 0 and int(r["cola"]) == 0:
+		for o: Dictionary in run:
+			var ld := int(o["lane"]) - int(r["lane"])
+			var gp := float(o["s"]) - float(r["s"])
+			if absi(ld) == 1 and gp > 0.9 and gp < 2.4:
+				Ctl.bot_btn["r" if ld > 0 else "l"] = true
 	if rapido:
 		if not alerta.is_empty():
 			Ctl.bot_dir.y = (1.0 if folga > 0.0 else -1.0) if _bot_k % 4 == 0 else 0.0
