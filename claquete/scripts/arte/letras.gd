@@ -133,3 +133,30 @@ static func quebra(texto: String, n: int) -> PackedStringArray:
 		else:
 			l[-1] = (at + " " + ps[i]).strip_edges()
 	return l
+
+
+static var _caixas := {}
+
+
+## Retângulo da tinta de verdade (não da linha), para tam 1. Base do texto em y = 0.
+static func tinta(texto: String, nome: String, espaco := 0.0) -> Rect2:
+	var k := "%s|%s|%.3f" % [texto, nome, espaco]
+	_trava.lock()
+	var pronto = _caixas.get(k)
+	_trava.unlock()
+	if pronto != null:
+		return pronto
+	var fo := forma(texto, nome, 1.0, espaco)
+	var a := Vector2(INF, INF)
+	var b := Vector2(-INF, -INF)
+	for q in fo.g:
+		for v in q[0][0]:
+			var p: Vector2 = (Vector2(v.x, v.y) + q[1]) * float(fo.k)
+			a = a.min(p)
+			b = b.max(p)
+	var r := Rect2(a, b - a) if a.x < INF else Rect2(0, -0.7, maxf(fo.w, 0.1), 0.7)
+	_trava.lock()
+	if _caixas.size() > 4000: _caixas.clear()
+	_caixas[k] = r
+	_trava.unlock()
+	return r

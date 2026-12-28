@@ -1,99 +1,149 @@
-class_name Robo
 extends RefCounted
-## Joga sozinho, com decisões sensatas de um jogador mediano. Serve ao teste de equilíbrio e ao teste de fumaça.
+## Joga sozinho para medir equilíbrio: competente, sem ser perfeito. Uso: --tool=robo --anos=10 --ano0=1974 --pais=US --porte=medio --partidas=3
 
-var m: Mundo
-var max_filmes := 2
+static func jogar(ano0: int, pais: String, porte: String, anos: int, semente: int, habil := 1.0) -> Dictionary:
+	var m := Mundo.novo("Robô", porte, ano0, pais, semente)
+	var t := Time.get_ticks_msec()
+	for s in anos * 52:
+		if m.fim != "": break
+		_decide(m, habil)
+		if s % 2 == 0: _projetos(m, habil)
+		if not m.avancar(): break
+	var ls := m.lancados()
+	var fechados := ls.filter(func(f): return f.fase == "catalogo")
+	var d := {"m": m, "ms_ano": (Time.get_ticks_msec() - t) / float(anos), "filmes": ls.size(), "lucro": fechados.filter(func(f): return m.lucro(f) > 0).size() / maxf(1.0, fechados.size()), "critica": 0.0, "publico": 0.0, "roi": 0.0, "topo": 0.0, "premios": 0}
+	var g := 0.0
+	var r := 0.0
+	for f in ls:
+		d.critica += f.critica / ls.size()
+		d.publico += f.publico_nota / ls.size()
+		d.topo = maxf(d.topo, f.bilheteria)
+		d.premios += f.premios.size()
+	for f in fechados:
+		g += f.gasto
+		r += f.receita
+	d.roi = r / maxf(0.001, g)
+	return d
 
 
-func _init(mundo: Mundo) -> void:
-	m = mundo
-
-
-func semana() -> void:
+static func _decide(m: Mundo, _habil: float) -> void:
 	while not m.pendencias.is_empty():
-		m.decidir(m.rng.randi() % m.pendencias[0].opcoes.size())
-	var ativos := m.meus().filter(func(f): return f.fase in ["desenvolvimento", "pre", "filmagem", "pos", "pronto"])
-	if ativos.size() < max_filmes and m.estudio.caixa > 6.0:
-		_comecar()
-	for f in ativos:
-		if f.fase == "desenvolvimento":
-			_montar(f)
-		elif f.fase == "pronto" and f.data < 0:
-			_lancar(f)
-	if m.estudio.caixa < 1.0 and m.limite_credito() > 5.0:
-		m.emprestar(m.limite_credito() * 0.5)
-	elif m.estudio.divida > 0 and m.estudio.caixa > m.estudio.divida * 3.0:
-		m.quitar(m.estudio.divida)
-	if m.estudio.caixa > 150.0:
-		for d in m.estudio.deps:
-			if m.custo_melhoria(d) < m.estudio.caixa * 0.08:
-				m.melhorar(d)
+		var p: Dictionary = m.pendencias[0]
+		var k := 0
+		for i in p.opcoes.size():
+			if p.opcoes[i].get("custo", 0.0) <= m.estudio.caixa * 0.2: k = i; break
+		if p.tipo == "janela": k = 0 if m.estudio.caixa < m.indice() * 30 else 1
+		if p.tipo == "campanha": k = 1 if m.estudio.caixa > p.opcoes[1].custo * 6 else 2
+		m.decidir(k)
 
 
-func verba() -> float:
-	return m.estudio.caixa * 0.42
-
-
-func _comecar() -> void:
-	var melhor := {}
-	var nota := -1.0
-	for r in m.roteiros:
-		var tam: float = verba() / float(Banco.generos[r.genero].orc)
-		var n: float = r.leitura + minf(tam, 1.0) * 30.0 + m.demanda[r.genero] * 15.0
-		if r.preco < m.estudio.caixa * 0.2 and n > nota:
-			nota = n
-			melhor = r
-	if melhor:
-		m.comprar_roteiro(melhor.id)
-
-
-func _montar(f: Dictionary) -> void:
-	var total := minf(verba(), float(Banco.generos[f.genero].orc) * 1.6)
-	f.orcamento = snappedf(total * 0.72, 0.1)
-	if f.diretor == "":
-		_contratar(f, -1, total * 0.1)
-	for i in f.papeis.size():
-		if f.papeis[i].ator == "":
-			_contratar(f, i, total * 0.16 * f.papeis[i].peso + 0.05)
-	m.sinal_verde(f)
-
-
-func _contratar(f: Dictionary, i: int, teto: float) -> void:
-	var papel: Dictionary = f.papeis[i] if i >= 0 else {}
-	var lista := []
-	for id in m.vivos:
-		var p := m.pessoa(id)
-		if (p.papel == "diretor") != (i < 0) or not Elenco.livre(m, id) or (i >= 0 and (not Elenco.serve(m, id, papel) or f.papeis.any(func(x): return x.ator == id))):
+static func _projetos(m: Mundo, habil: float) -> void:
+	var ativos := m.meus().filter(func(f): return f.fase not in ["catalogo", "cancelado", "cartaz"])
+	var custo_pais: float = 0.04 + 0.96 * Banco.custo_pais(m.estudio.pais)
+	var livre: float = m.estudio.caixa - m.comprometido() * 1.35
+	for f in ativos: if f.fase == "desenvolvimento" and f.sinopse: livre -= f.orcamento * 0.6
+	var u := m.indice() * custo_pais
+	var teto := 1 if livre < 14 * u else (2 if livre < 70 * u else (4 if livre < 300 * u else 6))
+	if ativos.size() < teto and livre > 5.0 * u:
+		var rs := m.roteiros.duplicate()
+		rs.sort_custom(func(a, b): return _nota(m, a) > _nota(m, b))
+		for r in rs:
+			if r.preco > livre * 0.12: continue
+			var f := m.comprar_roteiro(r.id)
+			f.set("robo", true)
+			break
+	for f in m.meus("desenvolvimento"):
+		if f.get("reescrita_ate", 0) > m.semana: continue
+		if f.leitura.geral < 66 and f.reescritas < 2 and habil > 0.5 and m.reescrever(f, _pior(f)): continue
+		f.formato = "mudo" if m.ano() < 1928 else ("pb" if m.ano() < 1956 else "cor")
+		var bolso: float = (m.estudio.caixa - m.comprometido() * 1.35) * (0.6 if livre < 40.0 * u else 0.42)
+		f.orcamento = minf(Producao.orc_ideal(m, f) * (0.95 if habil > 0.5 else 0.6), bolso * 0.55)
+		if f.orcamento < Producao.orc_ideal(m, f) * 0.06:
+			if m.semana - int(f.criado) > 60: m.cancelar(f)
 			continue
-		if m.negociacoes.get(id + "|" + str(f.id), {"fechada": false}).fechada:
-			continue
-		var av := Elenco.avaliar(m, id, f, papel)
-		if av.pedido > teto or not av.aceita_conversar:
-			continue
-		var enc := Elenco.encaixe(m, id, f, papel) if i >= 0 else Elenco.encaixe_direcao(m, id, f)
-		lista.append([enc + m.vivos[id].fama * 0.35, id, av.pedido])
-	lista.sort_custom(func(a, b): return a[0] > b[0])
-	if lista:
-		m.propor(f, lista[0][1], i, lista[0][2], 0.0)
+		m.escalar_tudo(f)
+		if m.motivo_sem_sinal(f) == "":
+			if m.estudio.caixa < Producao.custo_total(f) * 5.0:
+				var ss := Producao.socios(m, f)
+				if ss: f.socio = ss[-1]
+			if Producao.custo_pessoas(f) > f.orcamento * 1.2: f.orcamento = Producao.custo_pessoas(f) * 0.8
+			m.sinal_verde(f)
+		elif m.semana - int(f.criado) > 40:
+			m.cancelar(f)
+		else:
+			for c in Producao.cargos(f):
+				var id := Producao.quem(f, c)
+				if id != "" and not Elenco.conflito(m, id, m.semana, m.semana + 20).is_empty(): m.dispensar(f, c)
+	for f in m.meus("pronto"):
+		if f.data >= 0: continue
+		f.capa_nota = 60.0
+		if habil > 0.7 and f.testado.is_empty(): m.testar_publico(f)
+		var melhor := -9.0
+		var data := m.semana + 3
+		for k in range(3, 14):
+			var n := Bilheteria.calendario(f, (m.semana + k) % 52) * Bilheteria.concorrencia(m, f, m.semana + k) - k * 0.01
+			if n > melhor:
+				melhor = n
+				data = m.semana + k
+		if _lancar(m, f, data, habil): continue
+		var custo := Producao.custo_total(f)
+		var casa: bool = m.estudio.pais == "US" or f.critica > 74.0 or f.lingua == "en"
+		var alc := "mundo" if casa and m.estudio.prestigio >= 40 else ("principais" if casa and m.estudio.prestigio >= 25 else "lingua")
+		var est := "limitado" if custo < 4.0 * m.indice() else "amplo"
+		if m.ano() >= 1975 and custo > 80 * m.indice(): est = "massivo"
+		var mk := maxf(0.0, minf(custo * (0.42 if habil > 0.5 else 0.2), m.estudio.caixa * 0.4))
+		var plano := {}
+		var cs := Bilheteria.canais(m)
+		var bons := cs.filter(func(c): return f.genero in Banco.mercado.canais[c].bom)
+		if bons.is_empty(): bons = cs
+		for c in bons: plano[c] = mk / bons.size()
+		var total := m.custo_lancamento(f, plano, est, alc)
+		if total > m.estudio.caixa: m.emprestar(total - m.estudio.caixa + 0.01)
+		if total > m.estudio.caixa:
+			for c in plano: plano[c] = 0.0
+			est = "limitado"
+			alc = "casa"
+		m.agendar(f, data, est, plano, alc, "historia")
+	if m.estudio.divida > 0.0 and m.estudio.caixa > m.estudio.divida * 3.0: m.quitar(m.estudio.divida)
+	for d in m.estudio.deps:
+		if m.nivel(d) < 5 and m.custo_melhoria(d) < m.estudio.caixa * 0.06: m.melhorar(d)
 
 
-func _lancar(f: Dictionary) -> void:
-	if not f.testado:
-		m.testar_publico(f)
-	if f.teste.publico < 40 and not f.refilmou and m.custo_refilmar(f) < m.estudio.caixa * 0.2:
-		m.refilmar(f)
-		return
-	var mk: float = minf(m.estudio.caixa * 0.5, f.orcamento * 0.45 + 1.0)
-	var tipo := "massivo" if f.orcamento > 80 else ("amplo" if mk > 6.0 else "limitado")
-	var plano := {"digital": 0.0, "tv": 0.0, "imprensa": 0.0, "festival": 0.0}
-	var bons := plano.keys().filter(func(c): return f.genero in Banco.mercado.marketing[c].bom)
-	mk = maxf(0.0, minf(mk, m.estudio.caixa - float(Banco.mercado.estreias[tipo].custo)) - 0.1)
-	for c in bons:
-		plano[c] = mk / bons.size()
-	var melhor := m.semana + 2
-	for s in range(m.semana + 2, m.semana + 14):
-		if Bilheteria.temporada(s % 52).mult > Bilheteria.temporada(melhor % 52).mult:
-			melhor = s
-	if not m.agendar(f, maxi(melhor, int(f.get("livre_em", 0))), tipo, plano):
+## Compara planos pela projeção, como o jogador faz na mesa de estreia.
+static func _lancar(m: Mundo, f: Dictionary, data: int, habil: float) -> bool:
+	if habil <= 0.7: return false
+	var p := Bilheteria.melhor_plano(m, f, data, m.estudio.caixa * 0.55)
+	if p.is_empty(): return false
+	if p.saldo < m.oferta_direta(f) * 0.8 and m.ano() >= 1960:
 		m.vender_direto(f)
+		return true
+	f.set("previsto", p.total)
+	return m.agendar(f, data, p.estreia, p.plano, p.alcance, "historia")
+
+
+static func _nota(m: Mundo, r: Dictionary) -> float:
+	# História cara demais para o cofre vira filme pobre.
+	var custo: float = float(Banco.generos[r.genero].orc) * float(Banco.roteiros.epocas[r.epoca].custo) * m.indice() * Banco.custo_pais(m.estudio.pais)
+	return -34.0 * (1.0 - minf(1.0, (m.estudio.caixa - m.comprometido()) * 0.26 / custo)) + r.leitura.geral + r.leitura.comercial * 0.25 + (m.demanda[r.genero] - 1.0) * 20.0 - r.preco / m.indice() * 2.0
+
+
+static func _pior(f: Dictionary) -> String:
+	var k := "estrutura"
+	for x in ["personagens", "dialogos"]:
+		if f.leitura[x] < f.leitura[k]: k = x
+	return k
+
+
+static func rodar(o: Dictionary) -> int:
+	var ano0 := int(o.get("ano0", "2027"))
+	var pais: String = o.get("pais", "US")
+	var porte: String = o.get("porte", "medio")
+	var anos := int(o.get("anos", "8"))
+	for k in int(o.get("partidas", "2")):
+		var d := jogar(ano0, pais, porte, anos, 100 + k * 17, float(o.get("habil", "1")))
+		var m: Mundo = d.m
+		print("%d %s %-12s | %2d filmes | lucro %3d%% | retorno %.2f | crítica %4.1f público %4.1f | maior %s | prêmios %d | prestígio %d | caixa %s de %s (x%.1f corrigido) | %s| %d ms/ano" % [ano0, pais, porte, d.filmes, int(d.lucro * 100), d.roi, d.critica, d.publico, m.dinheiro(d.topo), d.premios, int(m.estudio.prestigio), m.dinheiro(m.estudio.caixa), m.dinheiro(m.historico[0].caixa),
+			m.estudio.caixa / m.historico[0].caixa * Banco.indice(ano0) / m.indice(), (m.fim + " %d " % m.ano()) if m.fim else "", int(d.ms_ano)])
+		if o.has("ver"):
+			for f in m.lancados(): print("   %-34s %-9s orc %-12s equipe %-12s gasto %-12s bil %-12s rec %-12s crít %2d púb %2d cenas %2d sem %d con %.2f prev %s %s" % [String(f.titulo).left(34), f.genero, m.dinheiro(f.orcamento), m.dinheiro(Producao.custo_pessoas(f)), m.dinheiro(f.gasto), m.dinheiro(f.bilheteria), m.dinheiro(f.receita), int(f.critica), int(f.publico_nota), int(f.comp.get("cenas", 0)), f.semanas_bil.size(), f.get("con", 0.0), m.dinheiro(f.get("previsto", 0.0)) + " " + f.estreia.left(3) + "/" + f.alcance.left(4), ",".join(f.premios.map(func(p): return p[0]))])
+	return 0

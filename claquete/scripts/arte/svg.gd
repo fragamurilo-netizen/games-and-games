@@ -175,11 +175,43 @@ func texto(w: float, h: float, vb: Rect2) -> String:
 		f(vb.position.x), f(vb.position.y), f(vb.size.x), f(vb.size.y), "".join(defs), "".join(corpo)]
 
 
-func imagem(w: int, h: int, vb: Rect2) -> Image:
+func imagem(w: int, h: int, vb: Rect2, bordas := true) -> Image:
 	var im := Image.new()
 	var e := im.load_svg_from_string(texto(w, h, vb), 1.0)
 	if e != OK:
 		push_error("SVG inválido: %d" % e)
 		return Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
-	im.fix_alpha_edges()
+	if bordas: im.fix_alpha_edges()
 	return im
+
+
+static var _cores: RegEx
+
+
+## Troca todas as cores do que já foi desenhado (a partir das posições dadas). fn(Color) -> Color.
+func troca(fn: Callable, de_corpo := 0, de_defs := 0) -> void:
+	if _cores == null:
+		_cores = RegEx.create_from_string("#[0-9a-f]{6}")
+	var mapa := {}
+	for i in range(de_corpo, corpo.size()):
+		corpo[i] = _troca(corpo[i], fn, mapa)
+	for i in range(de_defs, defs.size()):
+		defs[i] = _troca(defs[i], fn, mapa)
+	_borroes.clear()
+
+
+static func _troca(t: String, fn: Callable, mapa: Dictionary) -> String:
+	var a := _cores.search_all(t)
+	if a.is_empty():
+		return t
+	var v := PackedStringArray()
+	var ini := 0
+	for q in a:
+		var k: String = q.strings[0]
+		if not mapa.has(k):
+			mapa[k] = hexa(fn.call(Color(k)))
+		v.append(t.substr(ini, q.get_start() - ini))
+		v.append(mapa[k])
+		ini = q.get_end()
+	v.append(t.substr(ini))
+	return "".join(v)

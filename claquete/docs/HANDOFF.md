@@ -27,23 +27,26 @@ depois lê `AGENTS.md` (comandos e regras) e `docs/GDD.md` (design).
 
 ## Estado
 
+**Atenção: neste ponto o jogo não abre.** A simulação foi reescrita (v2) e as telas de `scripts/ui/tela_*.gd` ainda
+usam a API antiga. A última versão que abre é a do commit `ee40046`. As telas novas estão sendo escritas agora.
+
 | Parte | Situação |
 |---|---|
-| Versão 0.1.0 (simulação, telas, testes, exe de Windows) | Pronta e testada |
-| Coletor mundial da Wikidata (`tools/pipeline/coletar_mundo.py`) | Pronto; coleta em andamento |
-| Montador dos dados mundiais, fotos recortadas | A fazer |
-| Motor de rostos e corpos em 2D (`scripts/arte/`: `fisico`, `rosto`, `cabelo`, `pelos`, `corpo`, `boneco`) | Pronto; falta ligar às telas |
-| Peças e prédios isométricos (`iso.gd`, `predios.gd`, `letras.gd`) | Prontos, com camada da noite |
-| Mundo isométrico (lote, set, estreia, premiação, negociação) | A fazer |
-| Ateliê de capas | A fazer |
-| Séries, notas, redes, notícias, festivais, modo história, estatísticas | A fazer |
+| Base mundial (`data/mundo`): 40.954 pessoas, 37.536 filmes, 11.977 séries | Pronta (`tools/pipeline/montar_mundo.py`) |
+| Países, mapa, locações, festivais, premiações, público (`data/*.json`) | Prontos |
+| Simulação v2 (`scripts/sim`): elenco, roteiro, produção, bilheteria, crítica, prêmios, rivais, séries, cartaz | Pronta e equilibrada em 19 cenários com o robô |
+| Motor de rostos e corpos em 2D (`scripts/arte`) | Pronto; giro do rosto só até 40 graus |
+| Motor de capas (`capa.gd`, `fundos.gd`, `motivos.gd`, `data/capas.json`, `sim/cartaz.gd`) | Pronto: sugere, desenha e avalia |
+| Lote isométrico (`scripts/cenas/lote.gd`) | Pronto |
+| Telas novas, set, estreia, premiação e negociação em isométrico, ateliê | Em andamento |
+| Fotos livres recortadas (`tools/pipeline/fotos_mundo.py`) | Baixando devagar; falta recortar e empacotar |
 
 ## Como retomar a coleta
 
 `python3 tools/pipeline/coletar_mundo.py` faz tudo (gente, filmes, séries, prêmios) e grava em `build/coleta`.
 Cada resposta fica em `build/cache`; interromper e rodar de novo continua de onde parou. São fatos da Wikidata (CC0).
 As APIs da Wikipédia e do Commons recusam quase tudo a partir da nuvem (erro 429), por isso o coletor só usa SPARQL.
-`coletar.py` é o coletor antigo da 0.1 e sai quando o montador novo estiver pronto.
+`coletar.py`, `montar.py`, `data/gente.json` e `assets/fotos` são da 0.1 e saem quando as telas novas estiverem prontas.
 Prêmios com identificador a corrigir em `PREMIOS`: `goya_filme`, `dragao_azul` e `david_filme` (Q768476).
 
 ## Motor 2D em duas linhas

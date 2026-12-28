@@ -1,40 +1,373 @@
 [
- {"id":"chuva","fase":"filmagem","titulo":"Chuva sobre o set","texto":"A previsão errou e as externas de {filme} estão alagadas.","opcoes":[
-   {"t":"Esperar o tempo abrir","custo":0.02,"semanas":2,"q":0,"r":"A equipe esperou e filmou como planejado."},
-   {"t":"Reescrever as cenas para interiores","custo":0.01,"semanas":0,"q":-2,"r":"As cenas foram para o estúdio e perderam parte da escala."},
-   {"t":"Filmar na chuva","custo":0.005,"semanas":0,"q":[-4,5],"r":"Foi uma aposta. O resultado aparece na montagem."}]},
- {"id":"visao","fase":"filmagem","titulo":"A direção quer mais dias","texto":"{diretor} pede mais tempo para a sequência central de {filme}.","opcoes":[
-   {"t":"Dar os dias pedidos","custo":0.05,"semanas":2,"q":4,"rel":6,"r":"A sequência ganhou fôlego e a relação com a direção melhorou."},
-   {"t":"Dar metade","custo":0.025,"semanas":1,"q":1,"r":"Um meio-termo que ninguém amou, mas funcionou."},
-   {"t":"Manter o cronograma","custo":0,"semanas":0,"q":-2,"rel":-5,"r":"O cronograma ficou de pé. A cena ficou mais simples."}]},
- {"id":"improviso","fase":"filmagem","titulo":"Uma cena improvisada","texto":"{ator} improvisou um momento que não estava no roteiro de {filme}, e o set aplaudiu.","opcoes":[
-   {"t":"Abrir espaço para mais improviso","custo":0.01,"semanas":1,"q":[-1,5],"rel":4,"r":"O filme ficou mais solto."},
-   {"t":"Usar só essa cena","custo":0,"semanas":0,"q":1,"r":"A cena entrou no corte final."}]},
- {"id":"locacao","fase":"filmagem","titulo":"Locação perdida","texto":"A cidade que receberia {filme} cancelou a autorização de filmagem.","opcoes":[
-   {"t":"Construir o cenário em estúdio","custo":0.06,"semanas":1,"q":2,"r":"O cenário construído deu mais controle à fotografia."},
-   {"t":"Achar outra cidade","custo":0.02,"semanas":2,"q":0,"r":"A nova cidade serviu bem."},
-   {"t":"Resolver com efeitos digitais","custo":0.03,"semanas":0,"q":-2,"r":"Resolvido, com alguns planos artificiais."}]},
- {"id":"vazou","fase":"filmagem","titulo":"Fotos do set vazaram","texto":"Imagens de {filme} estão circulando na internet antes da hora.","opcoes":[
-   {"t":"Soltar um teaser oficial","custo":0.015,"semanas":0,"q":0,"hype":8,"r":"O teaser virou assunto."},
-   {"t":"Ignorar","custo":0,"semanas":0,"q":0,"hype":[-3,5],"r":"A internet decidiu sozinha o que achar."}]},
- {"id":"efeitos","fase":"pos","titulo":"Efeitos atrasados","texto":"A casa de efeitos pede socorro para entregar {filme}.","opcoes":[
-   {"t":"Contratar uma segunda empresa","custo":0.06,"semanas":0,"q":2,"r":"As duas equipes entregaram no prazo."},
-   {"t":"Dar mais tempo","custo":0.015,"semanas":3,"q":1,"r":"O prazo extra resolveu."},
-   {"t":"Cortar planos","custo":0,"semanas":0,"q":-3,"r":"O filme ficou menor do que poderia."}]},
- {"id":"corte","fase":"pos","titulo":"Duas versões na montagem","texto":"{filme} tem um corte longo e autoral e outro curto e ágil.","opcoes":[
-   {"t":"Lançar o corte longo","custo":0.01,"semanas":1,"q":0,"critica":6,"publico":-4,"rel":5,"r":"A direção comemorou. A sala de cinema vai decidir."},
-   {"t":"Lançar o corte ágil","custo":0.01,"semanas":0,"q":0,"critica":-4,"publico":6,"rel":-3,"r":"O filme ganhou ritmo de multiplex."},
-   {"t":"Buscar o meio-termo","custo":0.02,"semanas":2,"q":1,"r":"A montagem achou um equilíbrio."}]},
- {"id":"trilha","fase":"pos","titulo":"Uma canção para {filme}","texto":"Surgiu a chance de gravar uma canção original para os créditos.","opcoes":[
-   {"t":"Gravar com um grande nome","custo":0.04,"semanas":0,"q":1,"hype":6,"r":"A canção puxou o interesse pelo filme."},
-   {"t":"Gravar com um talento novo","custo":0.01,"semanas":0,"q":[0,3],"hype":2,"r":"A gravação saiu barata e com personalidade."},
-   {"t":"Ficar só com a trilha","custo":0,"semanas":0,"q":0,"r":"A trilha instrumental segurou bem."}]},
- {"id":"dubles","fase":"filmagem","generos":["acao","aventura","ficcao","policial"],"titulo":"Uma cena de ação maior","texto":"A coordenação de dublês propõe uma perseguição ambiciosa, toda prática, para {filme}.","opcoes":[
-   {"t":"Aprovar com ensaio completo","custo":0.07,"semanas":2,"q":5,"hype":4,"r":"Virou a cena de que todos vão falar."},
-   {"t":"Fazer uma versão menor","custo":0.02,"semanas":0,"q":1,"r":"Ficou eficiente."},
-   {"t":"Recusar","custo":0,"semanas":0,"q":0,"r":"O plano original foi mantido."}]},
- {"id":"susto","fase":"filmagem","generos":["terror","suspense"],"titulo":"Mostrar ou esconder","texto":"A equipe de {filme} discute quanto da ameaça deve aparecer.","opcoes":[
-   {"t":"Esconder quase tudo","custo":0,"semanas":0,"q":2,"critica":4,"publico":-2,"r":"A sugestão deixou o filme mais tenso."},
-   {"t":"Mostrar com maquiagem prática","custo":0.05,"semanas":1,"q":3,"r":"A criatura funciona de perto."},
-   {"t":"Mostrar com computação","custo":0.03,"semanas":0,"q":-1,"publico":3,"r":"O susto funciona, a textura nem tanto."}]}
+ {
+  "id": "chuva",
+  "fase": "filmagem",
+  "titulo": "Chuva sobre o set",
+  "texto": "A previsão errou e as externas de {filme} estão alagadas.",
+  "opcoes": [
+   {"t": "Esperar o tempo abrir", "custo": 0.02, "semanas": 2, "q": 0, "r": "A equipe esperou e filmou como planejado."},
+   {"t": "Levar as cenas para dentro", "custo": 0.01, "semanas": 0, "q": -2, "r": "As cenas foram para o estúdio e perderam parte da escala."},
+   {
+    "t": "Filmar na chuva",
+    "custo": 0.005,
+    "semanas": 0,
+    "q": [-4, 6],
+    "r": "Foi uma aposta. O resultado aparece na montagem."
+   }
+  ]
+ },
+ {
+  "id": "visao",
+  "fase": "filmagem",
+  "titulo": "A direção quer mais dias",
+  "texto": "{diretor} pede mais tempo para a sequência central de {filme}.",
+  "opcoes": [
+   {"t": "Dar os dias pedidos", "custo": 0.05, "semanas": 2, "q": 4, "r": "A sequência ganhou fôlego e a relação com a direção melhorou.", "rel": 6},
+   {"t": "Dar metade", "custo": 0.025, "semanas": 1, "q": 1, "r": "Um meio-termo que ninguém amou, mas funcionou."},
+   {"t": "Manter o cronograma", "custo": 0, "semanas": 0, "q": -2, "r": "O cronograma ficou de pé. A cena ficou mais simples.", "rel": -5}
+  ]
+ },
+ {
+  "id": "improviso",
+  "fase": "filmagem",
+  "titulo": "Uma cena improvisada",
+  "texto": "{ator} improvisou um momento que não estava no roteiro de {filme}, e o set aplaudiu.",
+  "opcoes": [
+   {
+    "t": "Abrir espaço para mais improviso",
+    "custo": 0.01,
+    "semanas": 1,
+    "q": [-1, 5],
+    "r": "O filme ficou mais solto.",
+    "rel_ator": 5
+   },
+   {"t": "Usar só essa cena", "custo": 0, "semanas": 0, "q": 1, "r": "A cena entrou no corte final."}
+  ]
+ },
+ {
+  "id": "locacao",
+  "fase": "filmagem",
+  "titulo": "Locação perdida",
+  "texto": "A cidade que receberia {filme} cancelou a autorização de filmagem.",
+  "opcoes": [
+   {"t": "Construir o cenário em estúdio", "custo": 0.06, "semanas": 1, "q": 2, "r": "O cenário construído deu mais controle à fotografia."},
+   {"t": "Achar outra cidade", "custo": 0.02, "semanas": 2, "q": 0, "r": "A nova cidade serviu bem."},
+   {"t": "Reescrever a sequência", "custo": 0.01, "semanas": 1, "q": -1, "r": "A história andou sem a cidade."}
+  ]
+ },
+ {
+  "id": "vazou",
+  "fase": "filmagem",
+  "titulo": "Fotos do set vazaram",
+  "texto": "Imagens de {filme} estão circulando na internet antes da hora.",
+  "opcoes": [
+   {"t": "Soltar um teaser oficial", "custo": 0.015, "semanas": 0, "q": 0, "r": "O teaser virou assunto.", "hype": 8},
+   {
+    "t": "Ignorar",
+    "custo": 0,
+    "semanas": 0,
+    "q": 0,
+    "r": "A internet decidiu sozinha o que achar.",
+    "hype": [-3, 5]
+   }
+  ],
+  "desde": 2000
+ },
+ {
+  "id": "reporter",
+  "fase": "filmagem",
+  "titulo": "Repórter no portão",
+  "texto": "Uma revista quer passar o dia no set de {filme}.",
+  "opcoes": [
+   {"t": "Abrir as portas", "custo": 0.004, "semanas": 0, "q": 0, "r": "A reportagem de capa saiu com fotos dos cenários.", "hype": 7},
+   {"t": "Só fotos posadas", "custo": 0, "semanas": 0, "q": 0, "r": "Uma página, sem segredos entregues.", "hype": 3},
+   {"t": "Recusar", "custo": 0, "semanas": 0, "q": 1, "r": "O set seguiu em paz.", "hype": -1}
+  ],
+  "ate": 2005
+ },
+ {
+  "id": "dubles",
+  "fase": "filmagem",
+  "titulo": "Uma cena de ação maior",
+  "texto": "A coordenação de dublês propõe uma perseguição ambiciosa, toda prática, para {filme}.",
+  "opcoes": [
+   {"t": "Aprovar com ensaio completo", "custo": 0.07, "semanas": 2, "q": 5, "r": "Virou a cena de que todos vão falar.", "hype": 4},
+   {"t": "Fazer uma versão menor", "custo": 0.02, "semanas": 0, "q": 1, "r": "Ficou eficiente."},
+   {"t": "Recusar", "custo": 0, "semanas": 0, "q": 0, "r": "O plano original foi mantido."}
+  ],
+  "generos": ["acao", "aventura", "ficcao", "policial"]
+ },
+ {
+  "id": "susto",
+  "fase": "filmagem",
+  "titulo": "Mostrar ou esconder",
+  "texto": "A equipe de {filme} discute quanto da ameaça deve aparecer.",
+  "opcoes": [
+   {"t": "Esconder quase tudo", "custo": 0, "semanas": 0, "q": 2, "r": "A sugestão deixou o filme mais tenso.", "critica": 4, "publico": -2},
+   {"t": "Mostrar com maquiagem prática", "custo": 0.05, "semanas": 1, "q": 3, "r": "A criatura funciona de perto."},
+   {"t": "Mostrar em um só plano", "custo": 0.02, "semanas": 0, "q": 1, "r": "Um plano rápido, e a plateia nunca esquece.", "hype": 2}
+  ],
+  "generos": ["terror", "suspense"]
+ },
+ {
+  "id": "cenario",
+  "fase": "filmagem",
+  "titulo": "O cenário ficou pequeno",
+  "texto": "O salão principal de {filme} não cabe na câmera nova.",
+  "opcoes": [
+   {"t": "Refazer maior", "custo": 0.05, "semanas": 1, "q": 3, "r": "O salão agora respira."},
+   {"t": "Trocar a lente", "custo": 0.005, "semanas": 0, "q": 0, "r": "Deu certo, com o teto quase aparecendo."},
+   {"t": "Filmar em partes", "custo": 0, "semanas": 0, "q": -2, "r": "A montagem vai ter de costurar."}
+  ]
+ },
+ {
+  "id": "animal",
+  "fase": "filmagem",
+  "titulo": "O cachorro não obedece",
+  "texto": "O cão treinado de {filme} só obedece ao figurante do fundo.",
+  "opcoes": [
+   {"t": "Dar o papel de dono ao figurante", "custo": 0, "semanas": 0, "q": 2, "r": "Nasceu a dupla mais carismática do filme.", "hype": 2},
+   {"t": "Contratar outro cão", "custo": 0.01, "semanas": 1, "q": 0, "r": "O substituto é profissional demais."},
+   {"t": "Cortar o cachorro", "custo": 0, "semanas": 0, "q": -2, "r": "O roteiro sentiu a falta dele.", "publico": -1}
+  ],
+  "generos": ["comedia", "drama", "romance", "aventura", "fantasia"]
+ },
+ {
+  "id": "noite",
+  "fase": "filmagem",
+  "titulo": "Virada na madrugada",
+  "texto": "Falta uma única cena noturna de {filme} e o sol nasce em três horas.",
+  "opcoes": [
+   {
+    "t": "Correr e filmar tudo",
+    "custo": 0.008,
+    "semanas": 0,
+    "q": [-3, 4],
+    "r": "A luz do amanhecer entrou no quadro. Sorte ou destino."
+   },
+   {"t": "Voltar amanhã", "custo": 0.025, "semanas": 1, "q": 1, "r": "Na noite seguinte saiu na primeira."},
+   {"t": "Escurecer na pós", "custo": 0.012, "semanas": 0, "q": -1, "r": "Ninguém deve reparar. Quase ninguém."}
+  ]
+ },
+ {
+  "id": "figurino",
+  "fase": "filmagem",
+  "titulo": "Quarenta casacos a mais",
+  "texto": "A oficina entregou figurinos muito melhores do que o combinado para {filme}, e a conta veio junto.",
+  "opcoes": [
+   {"t": "Pagar a diferença", "custo": 0.03, "semanas": 0, "q": 3, "r": "Cada quadro ganhou textura."},
+   {"t": "Usar só nas cenas principais", "custo": 0.012, "semanas": 0, "q": 1, "r": "O dinheiro foi para onde a câmera olha."},
+   {"t": "Devolver", "custo": 0, "semanas": 0, "q": -1, "r": "O figurino antigo voltou ao cabide."}
+  ],
+  "generos": ["historico", "fantasia", "musical", "romance", "drama"]
+ },
+ {
+  "id": "dialeto",
+  "fase": "filmagem",
+  "titulo": "O sotaque da cidade",
+  "texto": "Moradores contratados para {filme} dizem que ninguém ali fala daquele jeito.",
+  "opcoes": [
+   {"t": "Chamar um preparador de fala", "custo": 0.012, "semanas": 1, "q": 3, "r": "As falas ganharam chão.", "critica": 2},
+   {
+    "t": "Deixar que eles corrijam no set",
+    "custo": 0,
+    "semanas": 0,
+    "q": [-1, 4],
+    "r": "A cena virou conversa de verdade."
+   },
+   {"t": "Seguir como está", "custo": 0, "semanas": 0, "q": -1, "r": "Passou. Lá fora ninguém notou.", "critica": -2}
+  ]
+ },
+ {
+  "id": "ator_ideia",
+  "fase": "filmagem",
+  "titulo": "Uma ideia para o papel",
+  "texto": "{ator} sugere um passado diferente para a personagem em {filme}.",
+  "opcoes": [
+   {"t": "Reescrever duas cenas", "custo": 0.012, "semanas": 1, "q": 3, "r": "A personagem cresceu.", "rel_ator": 7},
+   {"t": "Sugerir pelo figurino e pelo olhar", "custo": 0, "semanas": 0, "q": 1, "r": "Quem prestar atenção vai entender.", "rel_ator": 3},
+   {"t": "Manter o texto", "custo": 0, "semanas": 0, "q": 0, "r": "O texto ficou de pé.", "rel_ator": -4}
+  ]
+ },
+ {
+  "id": "orcamento",
+  "fase": "filmagem",
+  "titulo": "A conta dos extras",
+  "texto": "Os figurantes de {filme} custaram o dobro do previsto nesta semana.",
+  "opcoes": [
+   {"t": "Pagar e manter a multidão", "custo": 0.03, "semanas": 0, "q": 1, "r": "A praça ficou cheia de verdade."},
+   {"t": "Repetir os mesmos figurantes", "custo": 0.005, "semanas": 0, "q": -1, "r": "Há um senhor de chapéu em todas as cenas."},
+   {
+    "t": "Trocar a multidão por um eco",
+    "custo": 0,
+    "semanas": 0,
+    "q": [-2, 2],
+    "r": "Uma escolha ousada. A rua vazia diz muito."
+   }
+  ]
+ },
+ {
+  "id": "som_novo",
+  "fase": "filmagem",
+  "titulo": "O microfone no vaso de flores",
+  "texto": "O som ainda é novidade e só pega quem fala perto do vaso em {filme}.",
+  "opcoes": [
+   {"t": "Comprar equipamento melhor", "custo": 0.05, "semanas": 1, "q": 4, "r": "As vozes saíram limpas e a câmera voltou a andar."},
+   {"t": "Prender todo mundo perto do vaso", "custo": 0, "semanas": 0, "q": -3, "r": "As cenas ficaram paradas como teatro."},
+   {"t": "Filmar mudo e gravar depois", "custo": 0.02, "semanas": 1, "q": 1, "r": "Funcionou, com alguns lábios adiantados."}
+  ],
+  "desde": 1927,
+  "ate": 1933
+ },
+ {
+  "id": "cor_cara",
+  "fase": "filmagem",
+  "titulo": "A cor pede mais luz",
+  "texto": "Filmar {filme} colorido está derretendo a maquiagem sob os refletores.",
+  "opcoes": [
+   {"t": "Alugar mais refletores e ventiladores", "custo": 0.04, "semanas": 0, "q": 3, "r": "As cores saltam da tela."},
+   {"t": "Reduzir o ritmo", "custo": 0.02, "semanas": 2, "q": 1, "r": "Mais pausas, menos suor."},
+   {"t": "Suavizar as cores", "custo": 0, "semanas": 0, "q": -1, "r": "O resultado ficou pálido."}
+  ],
+  "desde": 1935,
+  "ate": 1960
+ },
+ {
+  "id": "teste_cor",
+  "fase": "pos",
+  "titulo": "Tratamento de cor",
+  "texto": "O laboratório oferece um tratamento ousado para {filme}.",
+  "opcoes": [
+   {"t": "Assumir a paleta forte", "custo": 0.012, "semanas": 0, "q": 2, "r": "O filme ganhou uma assinatura visual.", "critica": 2},
+   {"t": "Deixar natural", "custo": 0, "semanas": 0, "q": 0, "r": "A imagem ficou limpa e discreta."}
+  ],
+  "desde": 1965
+ },
+ {
+  "id": "efeitos",
+  "fase": "pos",
+  "titulo": "Efeitos atrasados",
+  "texto": "A casa de efeitos pede socorro para entregar {filme}.",
+  "opcoes": [
+   {"t": "Contratar uma segunda empresa", "custo": 0.06, "semanas": 0, "q": 2, "r": "As duas equipes entregaram no prazo."},
+   {"t": "Dar mais tempo", "custo": 0.015, "semanas": 3, "q": 1, "r": "O prazo extra resolveu."},
+   {"t": "Cortar planos", "custo": 0, "semanas": 0, "q": -3, "r": "O filme ficou menor do que poderia."}
+  ],
+  "generos": ["acao", "aventura", "ficcao", "fantasia", "terror"],
+  "desde": 1977
+ },
+ {
+  "id": "corte",
+  "fase": "pos",
+  "titulo": "Duas versões na montagem",
+  "texto": "{filme} tem um corte longo e autoral e outro curto e ágil.",
+  "opcoes": [
+   {"t": "Lançar o corte longo", "custo": 0.01, "semanas": 1, "q": 0, "r": "A direção comemorou. A sala de cinema vai decidir.", "critica": 6, "publico": -4, "rel": 5},
+   {"t": "Lançar o corte ágil", "custo": 0.01, "semanas": 0, "q": 0, "r": "O filme ganhou ritmo.", "critica": -4, "publico": 6, "rel": -3},
+   {"t": "Buscar o meio-termo", "custo": 0.02, "semanas": 2, "q": 1, "r": "A montagem achou um equilíbrio."}
+  ]
+ },
+ {
+  "id": "trilha",
+  "fase": "pos",
+  "titulo": "Uma canção para {filme}",
+  "texto": "Surgiu a chance de gravar uma canção original para {filme}.",
+  "opcoes": [
+   {"t": "Gravar com um grande nome", "custo": 0.04, "semanas": 0, "q": 1, "r": "A canção puxou o interesse pelo filme.", "hype": 6},
+   {
+    "t": "Gravar com um talento novo",
+    "custo": 0.01,
+    "semanas": 0,
+    "q": [0, 3],
+    "r": "A gravação saiu barata e com personalidade.",
+    "hype": 2
+   },
+   {"t": "Ficar só com a trilha", "custo": 0, "semanas": 0, "q": 0, "r": "A trilha instrumental segurou bem."}
+  ],
+  "desde": 1929
+ },
+ {
+  "id": "titulo",
+  "fase": "pos",
+  "titulo": "O título não ajuda",
+  "texto": "A distribuição acha que o nome {filme} afasta gente da sala.",
+  "opcoes": [
+   {"t": "Manter o título", "custo": 0, "semanas": 0, "q": 0, "r": "O nome ficou. Agora é fazer com que gostem dele.", "critica": 1},
+   {"t": "Criar um subtítulo para fora", "custo": 0.004, "semanas": 0, "q": 0, "r": "Lá fora ele ganhou uma frase a mais.", "publico": 1, "hype": 2},
+   {"t": "Testar com o público", "custo": 0.01, "semanas": 1, "q": 0, "r": "O público entendeu o título assim que ouviu a história.", "hype": 3}
+  ]
+ },
+ {
+  "id": "censura",
+  "fase": "pos",
+  "titulo": "Classificação em jogo",
+  "texto": "A comissão pede cortes em {filme} para liberar a idade que você queria.",
+  "opcoes": [
+   {"t": "Fazer os cortes", "custo": 0.005, "semanas": 1, "q": -1, "r": "Saiu a classificação pretendida.", "publico": 3, "critica": -2},
+   {"t": "Negociar cena por cena", "custo": 0.01, "semanas": 2, "q": 0, "r": "Metade das cenas ficou.", "critica": 1},
+   {"t": "Não cortar nada", "custo": 0, "semanas": 0, "q": 1, "r": "O filme sai como a direção quis, para menos gente.", "publico": -3, "critica": 3}
+  ],
+  "generos": ["terror", "suspense", "policial", "drama", "romance", "acao"]
+ },
+ {
+  "id": "dublagem",
+  "fase": "pos",
+  "titulo": "Dublar ou legendar",
+  "texto": "Três países querem versões próprias de {filme}.",
+  "opcoes": [
+   {"t": "Dublar com capricho", "custo": 0.03, "semanas": 1, "q": 0, "r": "As versões dubladas abriram portas.", "publico": 3},
+   {"t": "Só legendas", "custo": 0.004, "semanas": 0, "q": 0, "r": "Chegou a menos salas, com o som original.", "critica": 1},
+   {"t": "Vender sem adaptar", "custo": 0, "semanas": 0, "q": 0, "r": "Os compradores deram um jeito.", "publico": -2}
+  ],
+  "desde": 1930
+ },
+ {
+  "id": "sessao_amiga",
+  "fase": "pos",
+  "titulo": "Uma sessão entre amigos",
+  "texto": "Outros diretores viram uma cópia de trabalho de {filme} e têm sugestões.",
+  "opcoes": [
+   {
+    "t": "Ouvir e mexer no segundo ato",
+    "custo": 0.012,
+    "semanas": 1,
+    "q": [1, 4],
+    "r": "O miolo do filme ficou mais firme."
+   },
+   {"t": "Agradecer e seguir", "custo": 0, "semanas": 0, "q": 0, "r": "O corte continuou como estava."}
+  ]
+ },
+ {
+  "id": "elogio",
+  "fase": "filmagem",
+  "titulo": "O corredor parou para ver",
+  "texto": "Os primeiros copiões de {filme} deixaram a sala de projeção em silêncio.",
+  "opcoes": [
+   {"t": "Mostrar um trecho à imprensa", "custo": 0.006, "semanas": 0, "q": 0, "r": "Começaram a falar do filme.", "hype": 7},
+   {"t": "Guardar o segredo", "custo": 0, "semanas": 0, "q": 1, "r": "A equipe trabalhou com brilho nos olhos."}
+  ]
+ },
+ {
+  "id": "musico",
+  "fase": "filmagem",
+  "titulo": "Música ao vivo no set",
+  "texto": "{diretor} quer uma pequena orquestra tocando durante as cenas de {filme}.",
+  "opcoes": [
+   {"t": "Contratar os músicos", "custo": 0.015, "semanas": 0, "q": 3, "r": "O elenco respirou junto com a música.", "rel": 5},
+   {"t": "Usar um toca-discos", "custo": 0, "semanas": 0, "q": 1, "r": "Deu o clima.", "rel": 1},
+   {"t": "Deixar para a pós", "custo": 0, "semanas": 0, "q": 0, "r": "O silêncio também ajuda.", "rel": -2}
+  ]
+ },
+ {
+  "id": "museu",
+  "fase": "filmagem",
+  "titulo": "Um museu empresta peças",
+  "texto": "Um museu oferece móveis de época para {filme}, com seguro caro.",
+  "opcoes": [
+   {"t": "Aceitar", "custo": 0.025, "semanas": 0, "q": 3, "r": "Os objetos contam metade da história.", "critica": 2},
+   {"t": "Copiar em madeira barata", "custo": 0.008, "semanas": 0, "q": 1, "r": "Na tela, ninguém distingue."},
+   {"t": "Recusar", "custo": 0, "semanas": 0, "q": 0, "r": "O cenário ficou como no projeto."}
+  ],
+  "generos": ["historico", "drama", "romance", "fantasia"]
+ }
 ]

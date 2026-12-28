@@ -68,31 +68,23 @@ def creditos(quantas):
         time.sleep(2)
 
 
-class Ritmo:
-    """Uma conexão só, no passo que o servidor aceitar: desacelera a cada recusa e volta a acelerar aos poucos."""
-    pausa = 1.0
-
-    def pede(self, u):
-        for i in range(8):
-            time.sleep(self.pausa)
-            req = urllib.request.Request(u, headers={"User-Agent": AGENTE, "Accept": "image/*"})
-            try:
-                with urllib.request.urlopen(req, timeout=40) as r:
-                    b = r.read()
-                self.pausa = max(0.25, self.pausa * 0.93)
-                return b
-            except urllib.error.HTTPError as e:
-                if e.code not in (429, 500, 502, 503, 504):
-                    return None
-                ra = e.headers.get("Retry-After", "")
-                self.pausa = min(20.0, self.pausa * 1.5 + 0.2)
-                time.sleep(float(ra) if ra.isdigit() else 5.0)
-            except Exception:
-                time.sleep(3)
-        raise Recusado("limite")
+class Espera(Exception):
+    """O servidor pediu para voltar depois."""
 
 
-def _baixa(ritmo, q, nome, larg):
+def _pede(u):
+    req = urllib.request.Request(u, headers={"User-Agent": AGENTE, "Accept": "image/*"})
+    try:
+        with urllib.request.urlopen(req, timeout=40) as r:
+            return r.read()
+    except urllib.error.HTTPError as e:
+        if e.code in (429, 500, 502, 503, 504):
+            ra = e.headers.get("Retry-After", "")
+            raise Espera(ra if ra.isdigit() else "10") from e
+        return None
+
+
+def _baixa(q, nome, larg):
     alvo = BUILD / "bruto" / f"{q}.jpg"
     if alvo.exists():
         return "ja"
@@ -103,12 +95,8 @@ def _baixa(ritmo, q, nome, larg):
     base, e = "https://upload.wikimedia.org/wikipedia/commons/", urllib.parse.quote(n, safe="")
     tif = n.lower().endswith((".tif", ".tiff"))
     fim = ".jpg" if tif or n.lower().endswith((".webp", ".xcf")) else ""
-    for w in [x for x in (larg, 500, 250, 0) if x <= larg]:
-        u = f"{base}thumb/{h[0]}/{h[:2]}/{e}/{'lossy-page1-' if tif else ''}{w}px-{e}{fim}" if w else f"{base}{h[0]}/{h[:2]}/{e}"
-        try:
-            b = ritmo.pede(u)
-        except Recusado:
-            return "adiado"
+    for w in (larg, 250, 0):
+        b = _pede(f"{base}thumb/{h[0]}/{h[:2]}/{e}/{'lossy-page1-' if tif else ''}{w}px-{e}{fim}" if w else f"{base}{h[0]}/{h[:2]}/{e}")
         if b is None:
             continue  # largura maior que o original: tenta a próxima
         if len(b) > 12_000_000:
@@ -121,13 +109,27 @@ def _baixa(ritmo, q, nome, larg):
 
 
 def baixar(quantas):
+    """Uma conexão só. Quando o servidor pede para esperar, espera e passa para a próxima; a recusada volta ao fim da
+    vez de 60, para o nome mais conhecido continuar vindo primeiro."""
     (BUILD / "bruto").mkdir(parents=True, exist_ok=True)
-    t0, conta, ritmo = time.time(), {}, Ritmo()
-    for i, (q, n) in enumerate(lista(quantas)):
-        r = _baixa(ritmo, q, n, 960 if i < 4000 else 500)
+    t0, conta = time.time(), {}
+    fila = [(q, n) for q, n in lista(quantas) if not (BUILD / "bruto" / f"{q}.jpg").exists()]
+    while fila:
+        q, n = fila.pop(0)
+        try:
+            r = _baixa(q, n, 500)
+            time.sleep(1.0)
+        except Espera as e:
+            r = "espera"
+            fila.insert(min(60, len(fila)), (q, n))
+            time.sleep(float(str(e)) + 0.5)
+        except Exception as e:
+            r = "erro"
+            fila.insert(min(300, len(fila)), (q, n))
+            time.sleep(5)
         conta[r] = conta.get(r, 0) + 1
-        if i % 50 == 49:
-            print(f"  fotos: {i + 1} {conta} pausa {ritmo.pausa:.1f} ({time.time() - t0:.0f}s)", flush=True)
+        if sum(conta.values()) % 20 == 0:
+            print(f"  fotos: {conta} faltam {len(fila)} ({time.time() - t0:.0f}s)", flush=True)
     print("== fotos", conta, flush=True)
 
 

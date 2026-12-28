@@ -1,0 +1,425 @@
+{
+ "criticos": [
+  {
+   "nome": "Otto Bramwell",
+   "veiculo": "Gazeta da Tela",
+   "iso": "GB",
+   "de": 1918,
+   "ate": 1952,
+   "rigor": 4,
+   "pesos": {"roteiro": 3, "direcao": 2, "elenco": 3, "visual": 1, "espetaculo": 0, "original": 1, "emocao": 2},
+   "gosta": ["drama", "historico"],
+   "evita": ["comedia", "terror"]
+  },
+  {
+   "nome": "Celeste Arnaud",
+   "veiculo": "Folhetim do Cinema",
+   "iso": "FR",
+   "de": 1920,
+   "ate": 1961,
+   "rigor": 2,
+   "pesos": {"roteiro": 2, "direcao": 3, "elenco": 2, "visual": 3, "espetaculo": 0, "original": 2, "emocao": 1},
+   "gosta": ["romance", "drama"],
+   "evita": ["acao"]
+  },
+  {
+   "nome": "Hugo Farkas",
+   "veiculo": "Notícias da Noite",
+   "iso": "HU",
+   "de": 1919,
+   "ate": 1948,
+   "rigor": -2,
+   "pesos": {"roteiro": 1, "direcao": 1, "elenco": 3, "visual": 1, "espetaculo": 3, "original": 0, "emocao": 2},
+   "gosta": ["musical", "aventura"],
+   "evita": ["suspense"]
+  },
+  {
+   "nome": "Ada Pilgrim",
+   "veiculo": "The Lantern Weekly",
+   "iso": "US",
+   "de": 1922,
+   "ate": 1964,
+   "rigor": 0,
+   "pesos": {"roteiro": 3, "direcao": 1, "elenco": 3, "visual": 1, "espetaculo": 1, "original": 1, "emocao": 2},
+   "gosta": ["comedia", "romance"],
+   "evita": ["terror"]
+  },
+  {
+   "nome": "Benedito Lousada",
+   "veiculo": "A Noite Ilustrada",
+   "iso": "BR",
+   "de": 1926,
+   "ate": 1968,
+   "rigor": 1,
+   "pesos": {"roteiro": 2, "direcao": 1, "elenco": 3, "visual": 1, "espetaculo": 1, "original": 1, "emocao": 3},
+   "gosta": ["musical", "drama"],
+   "evita": ["ficcao"]
+  },
+  {
+   "nome": "Shizue Aramaki",
+   "veiculo": "Tela e Sombra",
+   "iso": "JP",
+   "de": 1931,
+   "ate": 1974,
+   "rigor": 3,
+   "pesos": {"roteiro": 2, "direcao": 3, "elenco": 2, "visual": 3, "espetaculo": 0, "original": 1, "emocao": 2},
+   "gosta": ["historico", "drama"],
+   "evita": ["comedia"]
+  },
+  {
+   "nome": "Ruggero Stella",
+   "veiculo": "Cinema Domani",
+   "iso": "IT",
+   "de": 1940,
+   "ate": 1982,
+   "rigor": 5,
+   "pesos": {"roteiro": 2, "direcao": 3, "elenco": 2, "visual": 2, "espetaculo": 0, "original": 3, "emocao": 1},
+   "gosta": ["drama", "policial"],
+   "evita": ["musical"]
+  },
+  {
+   "nome": "Margarethe Lind",
+   "veiculo": "Lichtspiel",
+   "iso": "DE",
+   "de": 1946,
+   "ate": 1990,
+   "rigor": 4,
+   "pesos": {"roteiro": 3, "direcao": 3, "elenco": 1, "visual": 2, "espetaculo": 0, "original": 3, "emocao": 0},
+   "gosta": ["suspense", "ficcao"],
+   "evita": ["romance"]
+  },
+  {
+   "nome": "Lionel Purdy",
+   "veiculo": "Evening Reel",
+   "iso": "US",
+   "de": 1949,
+   "ate": 1994,
+   "rigor": -1,
+   "pesos": {"roteiro": 2, "direcao": 1, "elenco": 3, "visual": 1, "espetaculo": 3, "original": 0, "emocao": 2},
+   "gosta": ["acao", "aventura", "policial"],
+   "evita": ["drama"]
+  },
+  {
+   "nome": "Sybille Roux",
+   "veiculo": "Plano Aberto",
+   "iso": "FR",
+   "de": 1956,
+   "ate": 2006,
+   "rigor": 6,
+   "pesos": {"roteiro": 1, "direcao": 4, "elenco": 2, "visual": 2, "espetaculo": 0, "original": 4, "emocao": 0},
+   "gosta": ["drama", "suspense"],
+   "evita": ["aventura", "fantasia"]
+  },
+  {
+   "nome": "Ernesto Vidal",
+   "veiculo": "El Proyector",
+   "iso": "AR",
+   "de": 1950,
+   "ate": 1999,
+   "rigor": 2,
+   "pesos": {"roteiro": 3, "direcao": 2, "elenco": 3, "visual": 1, "espetaculo": 0, "original": 2, "emocao": 2},
+   "gosta": ["drama", "policial"],
+   "evita": ["fantasia"]
+  },
+  {
+   "nome": "Dorothea Quill",
+   "veiculo": "Quill on Film",
+   "iso": "US",
+   "de": 1962,
+   "ate": 2010,
+   "rigor": 3,
+   "pesos": {"roteiro": 3, "direcao": 2, "elenco": 4, "visual": 1, "espetaculo": 0, "original": 2, "emocao": 2},
+   "gosta": ["drama", "comedia"],
+   "evita": ["terror"]
+  },
+  {
+   "nome": "Raj Senapati",
+   "veiculo": "Chitra Patrika",
+   "iso": "IN",
+   "de": 1955,
+   "ate": 2004,
+   "rigor": -2,
+   "pesos": {"roteiro": 1, "direcao": 1, "elenco": 3, "visual": 2, "espetaculo": 2, "original": 0, "emocao": 4},
+   "gosta": ["musical", "romance"],
+   "evita": ["suspense"]
+  },
+  {
+   "nome": "Ivone Matarazzo",
+   "veiculo": "Caderno de Cinema",
+   "iso": "BR",
+   "de": 1967,
+   "ate": 2027,
+   "rigor": 1,
+   "pesos": {"roteiro": 3, "direcao": 2, "elenco": 3, "visual": 1, "espetaculo": 0, "original": 2, "emocao": 2},
+   "gosta": ["drama", "historico", "comedia"],
+   "evita": ["acao"]
+  },
+  {
+   "nome": "Pavel Hronek",
+   "veiculo": "Projekce",
+   "iso": "CZ",
+   "de": 1965,
+   "ate": 2015,
+   "rigor": 3,
+   "pesos": {"roteiro": 2, "direcao": 3, "elenco": 1, "visual": 2, "espetaculo": 0, "original": 4, "emocao": 0},
+   "gosta": ["fantasia", "ficcao", "drama"],
+   "evita": ["romance"]
+  },
+  {
+   "nome": "Gil Fontana",
+   "veiculo": "Domingo no Cinema",
+   "iso": "BR",
+   "de": 1974,
+   "ate": 2030,
+   "rigor": -5,
+   "pesos": {"roteiro": 1, "direcao": 0, "elenco": 3, "visual": 1, "espetaculo": 3, "original": 0, "emocao": 3},
+   "gosta": ["comedia", "aventura", "fantasia"],
+   "evita": ["historico"]
+  },
+  {
+   "nome": "Marcus Oyelaran",
+   "veiculo": "Reel Lagos",
+   "iso": "NG",
+   "de": 1980,
+   "ate": 2040,
+   "rigor": 0,
+   "pesos": {"roteiro": 2, "direcao": 1, "elenco": 3, "visual": 1, "espetaculo": 2, "original": 1, "emocao": 2},
+   "gosta": ["policial", "comedia", "drama"],
+   "evita": []
+  },
+  {
+   "nome": "Bernadette Coil",
+   "veiculo": "Midnight Aisle",
+   "iso": "US",
+   "de": 1978,
+   "ate": 2032,
+   "rigor": -2,
+   "pesos": {"roteiro": 1, "direcao": 2, "elenco": 1, "visual": 2, "espetaculo": 3, "original": 2, "emocao": 1},
+   "gosta": ["terror", "ficcao", "acao"],
+   "evita": ["historico"]
+  },
+  {
+   "nome": "Seo Dam-bi",
+   "veiculo": "Seul Critique",
+   "iso": "KR",
+   "de": 1995,
+   "ate": 2050,
+   "rigor": 3,
+   "pesos": {"roteiro": 3, "direcao": 3, "elenco": 2, "visual": 2, "espetaculo": 1, "original": 3, "emocao": 1},
+   "gosta": ["suspense", "policial", "drama"],
+   "evita": ["musical"]
+  },
+  {
+   "nome": "Tobias Rehn",
+   "veiculo": "Kino Nord",
+   "iso": "SE",
+   "de": 1988,
+   "ate": 2050,
+   "rigor": 5,
+   "pesos": {"roteiro": 3, "direcao": 3, "elenco": 2, "visual": 2, "espetaculo": 0, "original": 3, "emocao": 1},
+   "gosta": ["drama", "historico"],
+   "evita": ["acao"]
+  },
+  {
+   "nome": "Nadia Berrada",
+   "veiculo": "Écran Sud",
+   "iso": "MA",
+   "de": 1992,
+   "ate": 2050,
+   "rigor": 1,
+   "pesos": {"roteiro": 2, "direcao": 2, "elenco": 3, "visual": 2, "espetaculo": 0, "original": 2, "emocao": 3},
+   "gosta": ["drama", "romance", "aventura"],
+   "evita": []
+  },
+  {
+   "nome": "Chico Belém",
+   "veiculo": "Contraluz",
+   "iso": "BR",
+   "de": 1998,
+   "ate": 2060,
+   "rigor": 2,
+   "pesos": {"roteiro": 2, "direcao": 3, "elenco": 2, "visual": 3, "espetaculo": 0, "original": 3, "emocao": 1},
+   "gosta": ["drama", "terror", "ficcao"],
+   "evita": ["comedia"]
+  },
+  {
+   "nome": "Zoe Hartnell",
+   "veiculo": "PopcornLog",
+   "iso": "US",
+   "de": 2004,
+   "ate": 2060,
+   "rigor": -3,
+   "pesos": {"roteiro": 1, "direcao": 1, "elenco": 3, "visual": 1, "espetaculo": 4, "original": 1, "emocao": 2},
+   "gosta": ["acao", "fantasia", "ficcao", "comedia"],
+   "evita": []
+  },
+  {
+   "nome": "Kenta Mori",
+   "veiculo": "Eiga no Ato",
+   "iso": "JP",
+   "de": 2001,
+   "ate": 2060,
+   "rigor": 1,
+   "pesos": {"roteiro": 2, "direcao": 2, "elenco": 2, "visual": 3, "espetaculo": 2, "original": 2, "emocao": 1},
+   "gosta": ["fantasia", "ficcao", "terror"],
+   "evita": []
+  },
+  {
+   "nome": "Paloma Ruiz",
+   "veiculo": "La Butaca",
+   "iso": "MX",
+   "de": 2003,
+   "ate": 2060,
+   "rigor": 0,
+   "pesos": {"roteiro": 2, "direcao": 1, "elenco": 3, "visual": 1, "espetaculo": 2, "original": 1, "emocao": 3},
+   "gosta": ["terror", "comedia", "romance"],
+   "evita": []
+  },
+  {
+   "nome": "Wen Shuying",
+   "veiculo": "Cinema de Papel",
+   "iso": "CN",
+   "de": 2005,
+   "ate": 2060,
+   "rigor": 2,
+   "pesos": {"roteiro": 2, "direcao": 2, "elenco": 2, "visual": 3, "espetaculo": 2, "original": 1, "emocao": 2},
+   "gosta": ["historico", "fantasia", "romance"],
+   "evita": ["terror"]
+  },
+  {
+   "nome": "Theo Brandão",
+   "veiculo": "Sala 7",
+   "iso": "BR",
+   "de": 2010,
+   "ate": 2070,
+   "rigor": 0,
+   "pesos": {"roteiro": 3, "direcao": 2, "elenco": 2, "visual": 1, "espetaculo": 1, "original": 3, "emocao": 2},
+   "gosta": ["suspense", "comedia", "ficcao"],
+   "evita": []
+  },
+  {
+   "nome": "Agnieszka Lis",
+   "veiculo": "Kadr",
+   "iso": "PL",
+   "de": 2008,
+   "ate": 2070,
+   "rigor": 4,
+   "pesos": {"roteiro": 3, "direcao": 3, "elenco": 3, "visual": 2, "espetaculo": 0, "original": 2, "emocao": 1},
+   "gosta": ["historico", "drama", "suspense"],
+   "evita": ["fantasia"]
+  },
+  {
+   "nome": "Omar Tidjani",
+   "veiculo": "Le Projo",
+   "iso": "SN",
+   "de": 2012,
+   "ate": 2070,
+   "rigor": 0,
+   "pesos": {"roteiro": 2, "direcao": 2, "elenco": 3, "visual": 2, "espetaculo": 1, "original": 2, "emocao": 2},
+   "gosta": ["drama", "policial", "aventura"],
+   "evita": []
+  },
+  {
+   "nome": "Ivy Castellanos",
+   "veiculo": "Fila G",
+   "iso": "US",
+   "de": 2016,
+   "ate": 2070,
+   "rigor": -1,
+   "pesos": {"roteiro": 2, "direcao": 1, "elenco": 3, "visual": 2, "espetaculo": 2, "original": 2, "emocao": 2},
+   "gosta": ["terror", "romance", "musical"],
+   "evita": []
+  }
+ ],
+ "resenha": {
+  "abre": {
+   "80": ["Raro é o filme que entra na sala e muda a temperatura. {f} muda.", "{f} é daqueles que fazem a plateia ficar sentada nos créditos.", "Dá para sentir o ar parar na sala. {f} é grande cinema.", "Faz tempo que eu não saía tão contente de uma sessão.", "Guarde este título: {f}. Vão falar dele por anos.", "Um filme inteiro, sem uma cena que sobre."],
+   "65": ["{f} sabe aonde quer ir e chega.", "Bom cinema, feito por quem gosta de cinema.", "{f} não reinventa nada e nem precisa.", "Uma sessão que vale o ingresso e o ônibus.", "Há convicção em cada escolha de {f}."],
+   "48": ["{f} tem ideias boas e pressa de sobra.", "Metade de {f} é muito boa. A outra metade também existe.", "Fica no meio do caminho entre o que promete e o que entrega.", "{f} diverte, mas some da memória no estacionamento."],
+   "0": ["{f} é longo mesmo quando é curto.", "Saí da sala procurando o filme que o cartaz prometia.", "Há um bom filme escondido em {f}. Muito bem escondido.", "{f} tropeça cedo e não se levanta mais."]
+  },
+  "bom": {
+   "roteiro": ["O texto confia na inteligência de quem assiste.", "O roteiro amarra pontas que a gente nem sabia que estavam soltas.", "As falas têm gosto de conversa ouvida atrás da porta."],
+   "direcao": ["{d} filma com a calma de quem sabe onde está cada coisa.", "Cada plano de {d} tem um motivo.", "A direção de {d} transforma o comum em suspense."],
+   "elenco": ["{a} ocupa a tela como quem mora nela.", "O elenco inteiro joga junto, com {a} à frente.", "{a} encontra um gesto novo em cada cena."],
+   "visual": ["A fotografia merece moldura.", "Cenários e luz contam a parte que o texto cala.", "É um filme para ver na maior tela possível."],
+   "espetaculo": ["As grandes sequências tiram o fôlego sem perder o rumo.", "Quando {f} acelera, ninguém pisca.", "O espetáculo tem peso, poeira e consequência."],
+   "original": ["Não lembra nada que eu tenha visto, e isso é um elogio.", "Arrisca onde os outros copiam.", "Tem coragem de ser estranho."],
+   "emocao": ["O final me pegou desprevenido.", "Emociona sem pedir licença nem fazer chantagem.", "A plateia chorou. Eu disse que era alergia."]
+  },
+  "ruim": {
+   "roteiro": ["O roteiro explica tudo duas vezes.", "A história anda em círculos e chama isso de mistério.", "Falta uma cena que justifique o último ato."],
+   "direcao": ["Falta mão firme na hora de escolher o que mostrar.", "A encenação é correta e só.", "O filme muda de tom como quem troca de canal."],
+   "elenco": ["O elenco parece ter ensaiado em cidades diferentes.", "As personagens entram e saem sem deixar marca.", "Falta faísca entre os protagonistas."],
+   "visual": ["A imagem é chapada, sem hora do dia nem lugar.", "Os cenários parecem esperar a mudança.", "O visual não acompanha a ambição."],
+   "espetaculo": ["As cenas grandes parecem pequenas.", "Muito barulho e pouco perigo.", "Os efeitos chegam antes da ideia."],
+   "original": ["Já vimos este filme com outros nomes.", "Segue a receita sem provar o tempero.", "Nada aqui surpreende."],
+   "emocao": ["Falta coração onde sobra discurso.", "O filme pede lágrimas e oferece música alta.", "É difícil torcer por alguém."]
+  },
+  "cena": [
+   "A cena \"{c}\" já nasce antológica.",
+   "Só \"{c}\" já pagaria o ingresso.",
+   "Vão estudar \"{c}\" nas escolas.",
+   "Saí pensando em \"{c}\"."
+  ]
+ },
+ "eras": [
+  {"id": "cartas", "nome": "Cartas dos leitores", "ate": 1955, "icone": "jornal"},
+  {"id": "colunas", "nome": "Cartas e coluna de fãs", "ate": 1994, "icone": "jornal"},
+  {"id": "foruns", "nome": "Fóruns e listas", "ate": 2006, "icone": "globo"},
+  {"id": "rede", "nome": "Rede", "ate": 9999, "icone": "comentario"}
+ ],
+ "contas": {
+  "cartas": ["Sra. Amélia Prado, São Paulo", "Um espectador da matinê", "J. Whitcombe, Leeds", "Professora Nair, Recife", "Assíduo da fila F", "Mme. Lucienne, Lyon", "O. Fuentes, Córdoba", "Estudante anônimo, Coimbra", "T. Nakagawa, Kobe", "Leitora de Porto Alegre"],
+  "colunas": ["Fã-clube Sessão das Dez", "Marlene, Niterói", "Cineclube Lanterna", "Bruce, Ohio", "Sala de Vídeo do Edu", "Os Meninos da Última Fila", "Ana Cláudia, 15 anos", "Cineclube Kino Praha", "Kim, Busan", "Vovô Artur"],
+  "foruns": ["darthsofa", "cinefila_br", "trinitron77", "pipoca_doce", "kubrickiano", "moderador_leo", "xXprojetorXx", "laura.vhs", "seoulreel", "dvd_extra"],
+  "rede": ["@pipocafria", "@cenapos", "@letterboxeira", "@tiodocinema", "@kdramaecafe", "@fotogramas24", "@spoilerzinho", "@cadeiraG12", "@malucoporsequencia", "@cinemadequinta", "@bilheteriando", "@reelqueen", "@trailer_junkie", "@posterholic", "@mubizeiro", "@vovonocinema", "@critica_de_onibus", "@legendado_sempre"]
+ },
+ "frases": {
+  "cartas": {
+   "anuncio": ["Li que {e} prepara {f}. Já reservei a tarde de domingo.", "Que venha {f}! Nossa cidade precisa de um bom filme.", "{a} em {f}? Minha irmã desmaiou na cozinha."],
+   "bom": ["Prezada redação, vi {f} três vezes e pretendo ver a quarta.", "Meu marido, que dorme em qualquer sessão, ficou acordado em {f}.", "Há tempos não se via uma plateia aplaudir de pé como em {f}.", "Peço que informem ao cinema do bairro que queremos {f} por mais uma semana."],
+   "medio": ["{f} é agradável, embora o final peça uma explicação.", "Gostei dos figurinos de {f}. Da história, nem tanto."],
+   "ruim": ["Paguei por {f} e quero meu troco em cenas.", "O melhor de {f} foi o cinejornal antes da sessão."],
+   "premio": ["Justiça foi feita: {f} levou o prêmio.", "Viva {f}! Tocaram até sirene na praça."]
+  },
+  "colunas": {
+   "anuncio": ["Recortei a nota sobre {f} e colei no caderno.", "{a} em {f}! O fã-clube marcou reunião extraordinária.", "Alguém sabe quando {f} chega ao interior?"],
+   "bom": ["{f} lotou nossa sala por três sábados seguidos.", "Gravei a música de {f} no rádio e gastei a fita.", "Saímos de {f} discutindo até o último ônibus.", "{f} já está na lista dos dez mais do cineclube."],
+   "medio": ["{f} divide a turma: metade amou, metade foi buscar pipoca.", "Bom para uma terça-feira, {f}."],
+   "ruim": ["{f} virou piada interna do cineclube.", "Emprestei a revista com a crítica de {f} e a crítica era melhor."],
+   "premio": ["{f} ganhou! Tem festa na sede do fã-clube.", "Eu disse que {f} levava. Podem pagar a aposta."]
+  },
+  "foruns": {
+   "anuncio": ["[TÓPICO] {f}: o que sabemos até agora", "alguém tem link do trailer de {f}? minha conexão caiu em 87%", "{a} em {f} confirma que este ano vai ser bom"],
+   "bom": [
+    "acabei de voltar de {f}. sem palavras. bom, umas 4 mil, segue abaixo",
+    "{f} 9/10, só não dou 10 porque nunca dei",
+    "quero o dvd de {f} com 12 horas de extras",
+    "o plano da cena \"{c}\" em {f}. é isso. esse é o post"
+   ],
+   "medio": ["{f} é ok. o tópico já tem 40 páginas de briga", "esperava mais de {f}, mas a trilha é ótima"],
+   "ruim": ["{f} me fez sentir saudade dos trailers", "tranquem o tópico de {f} por favor"],
+   "premio": ["{f} GANHOU!!!! moderador, fixa isso", "atualizando a planilha: {f} leva mais um"]
+  },
+  "rede": {
+   "anuncio": ["{e} anunciou {f} e eu já escolhi a roupa da estreia", "{a} em {f}?? cancela tudo, eu tenho um filme pra esperar", "o primeiro cartaz de {f} saiu e meu plano de fundo agradece", "gente o elenco de {f} é uma reunião de família que eu queria ter"],
+   "bom": [
+    "{f} me destruiu e eu quero ir de novo amanhã",
+    "só quero falar da cena \"{c}\" pelo resto da minha vida",
+    "a sala inteira em silêncio no fim de {f}. arrepio",
+    "nota 5/5 pra {f} e uma estrela extra pela trilha",
+    "minha mãe de 70 anos saiu de {f} pedindo o nome da diretora de fotografia",
+    "{f} subindo no meu top do ano sem pedir licença"
+   ],
+   "medio": ["{f} é bom, mas a internet tinha me prometido uma religião", "gostei de {f}, só não sei se vou lembrar na sexta", "{f}: visual 10, final 6, pipoca 8"],
+   "ruim": ["{f} podia ter sido um e-mail", "eu e mais duas pessoas em {f}. uma era o lanterninha", "o trailer de {f} era melhor porque durava dois minutos"],
+   "premio": ["{f} LEVOU!!! acordei os vizinhos", "a cara de quem apostou contra {f} agora", "discurso lindo, prêmio justo, {f} histórico"]
+  }
+ },
+ "serie": {
+  "bom": ["o episódio desta semana de {f} me deixou sem unhas", "{f} é o melhor motivo para existir quinta-feira", "maratonei {f} e agora não sei o que fazer com a minha vida"],
+  "ruim": ["{f} perdeu o rumo e eu perdi a paciência", "larguei {f} no terceiro episódio"]
+ },
+ "marcos": {"1921": "Charlie Chaplin lança O Garoto, seu primeiro longa como diretor.", "1922": "Nosferatu, de F. W. Murnau, estreia na Alemanha.", "1923": "O letreiro Hollywoodland é instalado nas colinas de Los Angeles.", "1925": "O Encouraçado Potemkin, de Eisenstein, estreia em Moscou.", "1927": "O Cantor de Jazz abre a era do cinema falado.", "1928": "Mickey fala e assobia em O Vapor Willie.", "1929": "A Academia de Hollywood entrega os primeiros Oscars.", "1930": "Humberto Mauro prepara Ganga Bruta em Minas e no Rio.", "1931": "Limite, de Mário Peixoto, tem sua primeira exibição no Rio de Janeiro.", "1932": "Veneza cria o primeiro festival internacional de cinema.", "1933": "King Kong escala o Empire State.", "1934": "Hollywood passa a aplicar com rigor o Código Hays.", "1935": "Vaidade e Beleza é o primeiro longa no Technicolor de três cores.", "1937": "Branca de Neve prova que um desenho pode ser longa-metragem.", "1939": "E o Vento Levou e O Mágico de Oz chegam às salas no mesmo ano.", "1941": "Orson Welles lança Cidadão Kane. A Atlântida nasce no Rio.", "1945": "Roma, Cidade Aberta inaugura o neorrealismo italiano.", "1946": "O Festival de Cannes realiza sua primeira edição.", "1948": "A Suprema Corte dos Estados Unidos obriga os estúdios a vender suas salas.", "1949": "A Companhia Vera Cruz é fundada em São Bernardo do Campo.", "1950": "Rashomon apresenta Akira Kurosawa ao mundo.", "1951": "Berlim cria seu festival de cinema.", "1953": "O Manto Sagrado estreia o CinemaScope. O Cangaceiro é premiado em Cannes.", "1954": "Godzilla sai do mar em Tóquio.", "1955": "Satyajit Ray lança A Canção da Estrada.", "1959": "A nouvelle vague chega às telas com Os Incompreendidos.", "1960": "Psicose muda a forma de vender um filme: ninguém entra depois de começar.", "1962": "O Pagador de Promessas ganha a Palma de Ouro.", "1964": "Glauber Rocha leva Deus e o Diabo na Terra do Sol a Cannes.", "1966": "A Batalha de Argel vence em Veneza.", "1968": "Os Estados Unidos criam a classificação por idade. 2001 chega às telas.", "1969": "Sem Destino mostra a força do cinema independente.", "1972": "O Poderoso Chefão bate recordes de bilheteria.", "1973": "O Exorcista faz filas de dar a volta no quarteirão. Gramado cria seu festival.", "1975": "Tubarão inventa o lançamento de verão em massa.", "1976": "O videocassete VHS chega às lojas do Japão. Dona Flor bate recorde de público no Brasil.", "1977": "Star Wars muda o tamanho do sucesso.", "1980": "O home video começa a mudar a vida dos filmes depois das salas.", "1982": "E.T. vira o filme mais visto do mundo.", "1985": "Cabra Marcado para Morrer circula o mundo. Vá e Veja estreia em Moscou.", "1989": "Batman mostra o poder das campanhas de marketing.", "1991": "O Exterminador do Futuro 2 leva os efeitos digitais a outro nível.", "1993": "Jurassic Park põe dinossauros digitais ao lado do elenco.", "1994": "Pulp Fiction vence em Cannes. A Coreia do Sul começa a renovar seu cinema.", "1995": "Toy Story é o primeiro longa feito todo por computador. A Retomada começa com Carlota Joaquina.", "1997": "Titanic quebra a barreira do bilhão. O DVD chega às lojas.", "1998": "Central do Brasil ganha o Urso de Ouro em Berlim.", "1999": "A Bruxa de Blair mostra a força da internet. Matrix muda a ação.", "2001": "O Senhor dos Anéis e Harry Potter abrem a década das sagas.", "2002": "Cidade de Deus corre o mundo.", "2003": "Oldboy espalha o novo cinema coreano.", "2007": "A Netflix começa a transmitir filmes pela internet.", "2008": "Homem de Ferro inaugura um universo compartilhado de filmes.", "2009": "Avatar leva o 3D ao topo. A corrida pelas telas digitais acelera.", "2012": "Os Vingadores junta quatro franquias em um filme.", "2015": "O streaming passa a produzir longas próprios.", "2019": "Parasita vence a Palma de Ouro. Vingadores: Ultimato passa dos 2,7 bilhões.", "2020": "Parasita é o primeiro filme em língua não inglesa a ganhar o Oscar de melhor filme. A pandemia fecha as salas.", "2021": "Round 6 vira a série mais vista do mundo.", "2022": "Top Gun: Maverick traz o público de volta às salas.", "2023": "Barbie e Oppenheimer estreiam no mesmo dia. Roteiristas e atores fazem greve em Hollywood.", "2024": "Ainda Estou Aqui leva milhões de brasileiros ao cinema.", "2025": "Ainda Estou Aqui ganha o primeiro Oscar do Brasil.", "1987": "O Último Imperador filma dentro da Cidade Proibida."}
+}

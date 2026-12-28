@@ -48,6 +48,16 @@ def sorte(semente, a, b):
     return a + (b - a) * h
 
 
+def faixa(pos, degraus):
+    """Interpola a posição numa escada (posição, valor); depois do último degrau vale zero."""
+    ant = (1, degraus[0][1])
+    for n, v in degraus:
+        if pos <= n:
+            return ant[1] + (v - ant[1]) * (pos - ant[0]) / max(1, n - ant[0])
+        ant = (n, v)
+    return max(0.0, ant[1] * (1 - (pos - ant[0]) / (ant[0] * 1.0)))
+
+
 def lim(v, a=1, b=99):
     return int(round(max(a, min(b, v))))
 
@@ -57,6 +67,23 @@ def rotulo(pt, en, lusofono=False):
     ruim = lambda t: not t or "rótulo" in t.lower() or re.fullmatch(r"Q\d+", t) or len(t) > 70
     a, b = (pt, en) if lusofono else (en, pt)
     return (a if not ruim(a) else b if not ruim(b) else "").strip()
+
+
+def _entre(tab, x):
+    for (a, u), (b, v) in zip(tab, tab[1:]):
+        if x <= b:
+            return u + (v - u) * max(0.0, (x - a) / (b - a))
+    return tab[-1][1]
+
+
+def bilheteria_estimada(f):
+    """Filme sem renda registrada: estima pela projeção (quantas Wikipédias), época e país. Sai negativa para o jogo marcar como ≈."""
+    a = _entre([(1920, -0.2), (1965, -0.5), (1980, -2.6), (2000, -5.3), (2012, -8.6), (2030, -8.8)], f["ano"])
+    b = _entre([(1920, 1.35), (1965, 1.45), (1980, 1.98), (2000, 2.72), (2012, 3.65), (2030, 3.65)], f["ano"])
+    fator = {"US": 1.0, "GB": 0.45, "FR": 0.4, "IT": 0.35, "DE": 0.35, "IN": 0.6, "KR": 0.8, "JP": 0.8, "CN": 0.9, "HK": 0.7, "RU": 0.4, "ES": 0.35, "BR": 0.35}.get((f.get("pais") or ["XX"])[0], 0.25)
+    v = math.exp(a + b * math.log(max(4, f["n"]))) * 0.5 * fator
+    ind = _entre([(1905, .006), (1910, .008), (1920, .014), (1930, .02), (1940, .025), (1950, .045), (1960, .075), (1970, .11), (1980, .26), (1990, .45), (2000, .68), (2010, .86), (2020, .95), (2027, 1.0)], f["ano"])
+    return -round(max(0.0005, min(v, 140 * fator ** 0.5) * math.exp(sorte(f["id"] + "b", -0.45, 0.45)) * ind), 4)
 
 
 def generos_de(ids, nomes):
@@ -198,6 +225,7 @@ def main():
     cai = {"diretor": 5, "roteirista": 17, "compositor": 14, "fotografia": 22, "montagem": 27}
     for p in bons:
         p["f5"] = [0] * len(passos)
+        p["pos"] = {}   # melhor posição que já teve entre os contemporâneos: [no mundo, no próprio país, colegas do país]
     for papel in PAPEIS:
         eles = [p for p in bons if papel in p["pp"]]
         for i, y in enumerate(passos):
@@ -216,8 +244,23 @@ def main():
                     nome = min(max(p["n"], 3), 6 + p["peso_film"] / 5.5)
                     v.append((s ** 0.72 * (nome / 25.0) ** 0.62, p["id"], p))
             v.sort(key=lambda x: (-x[0], x[1]))
+            casa = Counter()
             for r, (_, _, p) in enumerate(v):
+                casa[p["iso"]] += 1
+                a = p["pos"].get(papel, [9999, 9999, 0])
+                p["pos"][papel] = [min(a[0], r + 1), min(a[1], casa[p["iso"]]), 0]
                 p["f5"][i] = max(p["f5"][i], lim(fama_da_posicao(r + 1) - cai.get(papel, 0), 5, 99))
+    colegas = Counter((k, p["iso"]) for p in bons for k in p["pos"])
+
+    def oficio(p):
+        """Quem chegou ao topo do ofício, no mundo ou no próprio país, sabe o que faz mesmo quando a base registra poucos prêmios."""
+        b = 0.0
+        for k, (mundo, casa, _) in p["pos"].items():
+            forca = 0.62 if k == "ator" else 1.0
+            pool = min(1.0, colegas[(k, p["iso"])] / (60 if k == "ator" else 14))
+            b = max(b, forca * faixa(mundo, [(3, 23), (10, 19), (30, 13), (80, 8), (200, 3)]), pool * faixa(casa, [(1, 17), (3, 14), (8, 10), (20, 6), (40, 2)]) * (0.8 if k == "ator" else 1.0))
+        return b
+
     # ------------------------------------------------ talento e atributos
     vence = Counter()
     idx_filme = {f["id"]: i for i, f in enumerate(filmes)}
@@ -234,6 +277,8 @@ def main():
         pr, ind = int(p.get("premios") or 0), int(p.get("ind") or 0)
         topo = max(p["f5"]) if p["f5"] else 20
         tal = 37 + 5.6 * math.log1p(pr) + 3.2 * math.log1p(ind) + 4.5 * min(3, vence[q]) ** 0.8 + 0.22 * (media - 55) + 0.2 * topo + sorte(q + "t", -4.5, 4.5)
+        b = oficio(p)
+        tal += b * max(0.25, min(1.25, 1.25 - (tal - 50) / 60))   # quem já tem nota alta pelos prêmios ganha pouco
         gp = Counter()
         for _, w, _, _, gs in tudo:
             for k, g in enumerate(gs):
@@ -317,7 +362,7 @@ def main():
     for f in filmes:
         t = rotulo(f["t"], f["en"], True)
         lf.append([int(f["id"][1:]), t, f["en"] if f["en"] and f["en"] != t else "", f["ano"], f["n"], f["nota"], [GENEROS.index(g) for g in f["g"]], ",".join(f.get("pais", [])[:4]),
-                   [P[q] for q in por_fama(f, 14)], lista(f, "dir", 4), lista(f, "rot", 4), lista(f, "mus", 2), lista(f, "foto", 2), lista(f, "mon", 2), mi(f.get("bil")), mi(f.get("custo")),
+                   [P[q] for q in por_fama(f, 14)], lista(f, "dir", 4), lista(f, "rot", 4), lista(f, "mus", 2), lista(f, "foto", 2), lista(f, "mon", 2), mi(f.get("bil")) or bilheteria_estimada(f), mi(f.get("custo")),
                    int(num(f.get("dur"))), (f.get("lin") or [""])[0], [I_es[e] for e in est.get(f["id"], []) if e in I_es][:3]])
     ls = []
     for s in series:

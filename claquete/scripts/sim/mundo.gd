@@ -1,20 +1,24 @@
 class_name Mundo
 extends RefCounted
 ## Estado vivo da partida e o relógio semanal. Não conhece tela nenhuma: a interface lê e chama métodos.
-## Dinheiro em milhões de dólares. O estado inteiro cabe em _campos() e vai para o arquivo salvo.
+## Dinheiro em milhões de dólares da época. Quem vive na base mundial só ganha registro aqui quando algo muda.
 
-const VERSAO := 1
-const ANO_ZERO := 2026  # o primeiro ano roda sozinho, para o mercado já ter filmes e recordes no começo
+const VERSAO := 2
 const PASTA := "user://partidas"
+const ANO_MIN := 1920
+const ANO_MAX := 2027
 
 var rng := RandomNumberGenerator.new()
+var ano0 := 2027
 var semana := 0
 var contador := 0
 var estudio := {}
-var rivais := {}
-var vivos := {}
-var novatos := {}
-var filmes := {}
+var vivos := {}        ## id -> estado de quem cruzou com a partida
+var novatos := {}      ## pessoas fictícias que renovam o mercado
+var filmes := {}       ## filmes do jogador
+var series := {}
+var gerados := {}      ## ano -> filmes concorrentes inventados (2027 em diante)
+var alterados := {}    ## filme real -> o que a partida mudou nele
 var roteiros := []
 var titulos := {}
 var demanda := {}
@@ -22,68 +26,63 @@ var franquias := {}
 var negociacoes := {}
 var pendencias := []
 var noticias := []
+var redes := []
 var recebiveis := []
 var historico := []
-var indicados := {}
+var temporada := {}
 var premiacoes := []
 var conquistas := {}
+var metas := []
+var anuario := []      ## um resumo por ano fechado
+var favoritos := []
 var fim := ""
-var campeao_semana := []
+
+var _obras := {}       ## cache de obras no formato comum
 
 
 func _campos() -> Array:
-	return ["semana", "contador", "estudio", "rivais", "vivos", "novatos", "filmes", "roteiros", "titulos", "demanda", "franquias",
-		"negociacoes", "pendencias", "noticias", "recebiveis", "historico", "indicados", "premiacoes", "conquistas", "fim", "campeao_semana"]
+	return ["ano0", "semana", "contador", "estudio", "vivos", "novatos", "filmes", "series", "gerados", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
+		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "conquistas", "metas", "anuario", "favoritos", "fim"]
 
 
-# ---------- início, salvar e carregar
+# ---------------------------------------------------------------- início, salvar e carregar
 
-static func novo(nome: String, inicio: String, semente := 0) -> Mundo:
+static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente := 0) -> Mundo:
 	Banco.carregar()
 	var m := Mundo.new()
 	m.rng.seed = semente if semente else int(Time.get_unix_time_from_system() * 1000.0)
-	var ini: Dictionary = Banco.mercado.inicios[inicio]
-	m.estudio = {"nome": nome, "inicio": inicio, "caixa": float(ini.caixa), "prestigio": float(ini.prestigio), "divida": 0.0, "negativo": 0,
-		"deps": {}, "faturou": 0.0, "gastou": 0.0}
-	for d in Banco.mercado.departamentos:
-		m.estudio.deps[d] = int(ini.deps)
-	for g in Banco.generos:
-		m.demanda[g] = m.rng.randf_range(0.88, 1.12)
-	for id in Banco.gente:
-		m.vivos[id] = m._vivo(float(Banco.gente[id].fama))
-	for r in Banco.mercado.rivais:
-		m.rivais[r.id] = {"id": r.id, "nome": r.nome, "caixa": float(r.caixa), "prestigio": float(r.prestigio), "foco": r.foco, "ritmo": r.ritmo, "receita_ano": 0.0}
-	for i in 44:
-		m._novo_filme_rival(m.sortear(m.rivais.keys()), true)
-	for i in 52:
-		m._semana_do_mundo()
-	m.noticias.clear()
-	m._renovar_roteiros(9)
-	m.noticia("estudio", "%s abre as portas em %s." % [nome, m.data_txt()])
+	m.ano0 = clampi(ano, ANO_MIN, ANO_MAX)
+	var ini: Dictionary = Banco.mercado.inicios[porte]
+	var i := Banco.indice(m.ano0)
+	# Dinheiro local compra o mesmo filme local: em país barato o cofre começa menor.
+	var custo: float = 0.04 + 0.96 * Banco.custo_pais(pais)
+	m.estudio = {"nome": nome, "pais": pais, "porte": porte, "caixa": float(ini.caixa) * i * custo, "prestigio": float(ini.prestigio), "divida": 0.0, "negativo": 0, "deps": {}, "faturou": 0.0, "gastou": 0.0, "fundado": m.ano0, "seguidores": 1000}
+	for d in Banco.mercado.departamentos: m.estudio.deps[d] = int(ini.deps)
+	for g in Banco.generos: m.demanda[g] = Banco.entre(Banco.generos[g].moda, m.ano0) * m.rng.randf_range(0.92, 1.08)
+	Rivais.gerar_ano(m, m.ano0)
+	Rivais.gerar_ano(m, m.ano0 + 1)
+	m._renovar_roteiros()
+	m._novas_metas()
+	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
+	m.noticia("estudio", "%s abre as portas em %s, em %d." % [nome, Banco.pais(pais), m.ano0])
 	return m
 
 
 ## Estúdio de mentira para o fundo do menu inicial.
 static func vitrine() -> Mundo:
 	var m := Mundo.new()
-	m.estudio = {"nome": "Claquete", "caixa": 1.0, "prestigio": 80.0}
+	m.estudio = {"nome": "Claquete", "caixa": 1.0, "prestigio": 80.0, "pais": "US", "deps": {}}
 	return m
-
-
-func _vivo(fama: float) -> Dictionary:
-	return {"fama": fama, "relacao": 0.0, "ocupado": 0, "aposentado": false, "filmes": [], "premios": 0, "var": 0.0}
 
 
 func salvar(vaga := "auto") -> Error:
 	DirAccess.make_dir_recursive_absolute(PASTA)
 	var d := {"versao": VERSAO, "rng_seed": rng.seed, "rng_state": rng.state}
-	for c in _campos():
-		d[c] = get(c)
+	for c in _campos(): d[c] = get(c)
 	# Grava ao lado e só então troca, para uma queda no meio não estragar a partida salva.
 	var tmp := "%s/%s.tmp" % [PASTA, vaga]
 	var a := FileAccess.open_compressed(tmp, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
-	if a == null:
-		return FileAccess.get_open_error()
+	if a == null: return FileAccess.get_open_error()
 	a.store_var(d)
 	a.close()
 	return DirAccess.rename_absolute(tmp, "%s/%s.sav" % [PASTA, vaga])
@@ -96,109 +95,61 @@ static func existe(vaga := "auto") -> bool:
 static func abrir(vaga := "auto") -> Mundo:
 	Banco.carregar()
 	var a := FileAccess.open_compressed("%s/%s.sav" % [PASTA, vaga], FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-	if a == null:
-		return null
+	if a == null: return null
 	var d = a.get_var()
-	if not d is Dictionary or int(d.get("versao", 0)) > VERSAO:
-		return null
+	if not d is Dictionary or int(d.get("versao", 0)) != VERSAO: return null
 	var m := Mundo.new()
 	for c in m._campos():
-		if d.has(c):
-			m.set(c, d[c])
+		if d.has(c): m.set(c, d[c])
 	m.rng.seed = d.rng_seed
 	m.rng.state = d.rng_state
-	# O elenco do jogo cresce entre versões: quem entrou depois aparece nas partidas antigas.
-	for id in Banco.gente:
-		if not m.vivos.has(id):
-			m.vivos[id] = m._vivo(float(Banco.gente[id].fama))
 	return m
 
 
-# ---------- consultas
-
-func pessoa(id: String) -> Dictionary:
-	if Banco.gente.has(id):
-		return Banco.gente[id]
-	if novatos.has(id):
-		return novatos[id]
-	return {"id": id, "papel": "ator", "nome": "Nome fora do elenco", "nasc": 1980, "pais": "Outro", "sexo": "X", "talento": 50, "fama": 40, "fortes": ["drama"],
-		"filmes": [], "oscars": 0, "generos": Banco.gente.values()[0].generos, "atrib": Banco.gente.values()[0].atrib, "bio": "", "bio_url": "", "foto": "", "credito": null}
-
+# ---------------------------------------------------------------- tempo e dinheiro
 
 func ano() -> int:
-	return ANO_ZERO + semana / 52
+	return ano0 + semana / 52
 
 
-func data_txt(s := -1) -> String:
-	if s < 0:
-		s = semana
-	var meses := ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
-	var dia := (s % 52) * 7
+func ano_f() -> float:
+	return ano0 + semana / 52.0
+
+
+func semana_abs(a: int, s: int) -> int:
+	return (a - ano0) * 52 + s
+
+
+func data_txt(s := -99999) -> String:
+	if s == -99999: s = semana
+	var dia := posmod(s, 52) * 7
 	var mes := mini(11, int(dia / 30.4))
-	return "%d de %s de %d" % [mini(28, int(dia - mes * 30.4) + 1), meses[mes], ANO_ZERO + s / 52]
+	return "%d de %s de %d" % [mini(28, int(dia - mes * 30.4) + 1), Elenco.MESES[mes], ano0 + int(floor(s / 52.0))]
 
 
-func sortear(lista: Array) -> Variant:
-	return lista[rng.randi() % lista.size()]
+func data_curta(s: int) -> String:
+	var dia := posmod(s, 52) * 7
+	var mes := mini(11, int(dia / 30.4))
+	return "%d %s %d" % [mini(28, int(dia - mes * 30.4) + 1), String(Elenco.MESES[mes]).left(3), ano0 + int(floor(s / 52.0))]
 
 
-func novo_id(prefixo: String) -> String:
-	contador += 1
-	return prefixo + str(contador)
-
-
-func nivel(dep: String) -> int:
-	return int(estudio.deps[dep])
-
-
-func nivel_de(dono: String, dep: String) -> int:
-	return nivel(dep) if dono == "jogador" else 3
-
-
-func prestigio(dono: String) -> float:
-	return estudio.prestigio if dono == "jogador" else rivais[dono].prestigio
-
-
-func nome_estudio(dono: String) -> String:
-	return estudio.nome if dono == "jogador" else rivais[dono].nome
-
-
-func meus(fase := "") -> Array:
-	return filmes.values().filter(func(f): return f.estudio == "jogador" and (fase == "" or f.fase == fase))
-
-
-func cartaz() -> Array:
-	return filmes.values().filter(func(f): return f.fase == "cartaz")
+func indice() -> float:
+	return Banco.indice(ano_f())
 
 
 func dinheiro(v: float) -> String:
 	var s := "-" if v < 0 else ""
 	v = absf(v)
-	if v >= 1000.0:
-		return s + "US$ " + ("%.2f bi" % (v / 1000.0)).replace(".", ",")
-	if v < 0.0005:
-		return "US$ 0"
-	if v < 1.0:
-		return s + "US$ %d mil" % int(round(v * 1000.0))
+	if v >= 1000.0: return s + "US$ " + ("%.2f bi" % (v / 1000.0)).replace(".", ",")
+	if v < 0.0005: return "US$ 0"
+	if v < 1.0: return s + "US$ %d mil" % int(round(v * 1000.0))
 	return s + "US$ " + ("%.1f mi" % v).replace(".", ",")
 
 
-func custo_fixo() -> float:
-	var t := 0.02
-	for d in estudio.deps:
-		t += 0.01 * pow(estudio.deps[d], 1.7)
-	return t
+static func gente_txt(v: float) -> String:
+	if v >= 1.0: return ("%.1f milh%s" % [v, "ão" if v < 2.0 else "ões"]).replace(".", ",")
+	return "%d mil" % int(v * 1000.0)
 
-
-func limite_credito() -> float:
-	return maxf(0.0, 15.0 + estudio.prestigio * 2.2 - estudio.divida)
-
-
-func lucro(f: Dictionary) -> float:
-	return f.receita - f.gasto
-
-
-# ---------- ações do jogador
 
 func pagar(v: float) -> void:
 	estudio.caixa -= v
@@ -210,229 +161,457 @@ func receber(v: float) -> void:
 	estudio.faturou += v
 
 
-func noticia(tipo: String, txt: String, filme := "") -> void:
-	noticias.push_front({"s": semana, "tipo": tipo, "txt": txt, "filme": filme})
-	if noticias.size() > 160:
-		noticias.resize(160)
+## Gasto e receita de um filme com sócio: cada lado entra com a sua parte.
+func paga_filme(f: Dictionary, v: float) -> void:
+	v *= 1.0 - float(f.socio.parte)
+	pagar(v)
+	f.gasto += v
+
+
+func recebe_filme(f: Dictionary, v: float) -> void:
+	v *= 1.0 - float(f.socio.fica)
+	receber(v)
+	f.receita += v
+
+
+func fatia(iso: String) -> float:
+	return Banco.fatias(ano()).get(iso, 0.0003)
+
+
+func custo_fixo() -> float:
+	var t := 0.014
+	for d in estudio.deps: t += 0.0085 * pow(estudio.deps[d], 1.75)
+	return t * indice() * (0.08 + 0.92 * Banco.custo_pais(estudio.pais))
+
+
+func limite_credito() -> float:
+	return maxf(0.0, (12.0 + estudio.prestigio * 1.9) * indice() * (0.06 + 0.94 * Banco.custo_pais(estudio.pais)) - estudio.divida)
+
+
+## O que as produções em andamento ainda vão gastar até ficarem prontas.
+func comprometido() -> float:
+	var t := 0.0
+	for f in filmes.values():
+		if f.fase not in Producao.FASES: continue
+		var parte := {"pre": 0.15, "filmagem": 0.6, "pos": 0.25}
+		var k := Producao.FASES.find(f.fase)
+		for i in range(k, 3):
+			var n: String = Producao.FASES[i]
+			var falta := 1.0 - (float(f.semana_fase) / maxf(1.0, f.prazo[n]) if i == k else 0.0)
+			t += falta * (f.orcamento * parte[n] + (Producao.custo_pessoas(f) if n == "filmagem" else 0.0)) * (1.0 - (Producao.fomento_parte(self, f) if n != "pos" else 0.0)) * (1.0 - float(f.socio.parte))
+	for s in series.values():
+		if s.fase == "producao": t += maxf(0.0, s.custo_ep * s.eps * (1.0 - s.semana_fase / maxf(4.0, s.eps * 0.5)))
+	return t
+
+
+func juros() -> float:
+	return estudio.divida * 0.09 / 52.0
+
+
+func lucro(f: Dictionary) -> float:
+	return f.receita - f.gasto
+
+
+# ---------------------------------------------------------------- consultas
+
+func pessoa(id: String) -> Dictionary:
+	if novatos.has(id): return novatos[id]
+	return Banco.pessoa(id)
+
+
+const _VAZIO := {"rel": 0.0, "df": 0.0}
+
+## Leitura do estado de alguém, sem criar registro.
+func vivo(id: String) -> Dictionary:
+	return vivos.get(id, _VAZIO)
+
+
+## Estado para alterar.
+func mexe(id: String) -> Dictionary:
+	if not vivos.has(id): vivos[id] = {"rel": 0.0, "df": 0.0, "agenda": [], "filmes": [], "premios": []}
+	return vivos[id]
+
+
+func fama(id: String) -> float:
+	if novatos.has(id): return clampf(novatos[id].fama + vivo(id).df, 1, 100)
+	var i := Banco.linha(id)
+	return clampf(Banco.famas(ano())[i] + vivo(id).df, 1.0, 100.0) if i >= 0 else 1.0
+
+
+func fama_em(id: String, iso: String) -> float:
+	var f := fama(id)
+	var p := pessoa(id)
+	if p.pais == iso:
+		if novatos.has(id): return minf(100.0, f * 1.3)
+		return clampf(maxf(f, Banco.fama_em_casa(p.i, ano()) + vivo(id).df), 1, 100)
+	return f * (1.02 if Banco.paises.get(iso, {}).get("lingua", "") == Banco.paises.get(p.pais, {}).get("lingua", "x") else 0.97)
+
+
+func nivel(dep: String) -> int:
+	return int(estudio.deps.get(dep, 1))
+
+
+func meus(fase := "") -> Array:
+	return filmes.values().filter(func(f): return fase == "" or f.fase == fase)
+
+
+func lancados() -> Array:
+	return filmes.values().filter(func(f): return f.lancado >= 0)
+
+
+func alcance_idioma(f: Dictionary) -> float:
+	var fat := Banco.fatias(ano())
+	var t := 0.0
+	for iso in Bilheteria.praca(self, f): t += fat[iso] * Bilheteria.afinidade(self, f, iso)
+	return clampf(t, 0.02, 1.5)
+
+
+## Filme ou série em formato comum, seja da base real, do jogador ou inventado.
+func obra(id: String) -> Dictionary:
+	if filmes.has(id): return _obra_minha(filmes[id])
+	if series.has(id): return Series.obra(self, series[id])
+	if id.begins_with("Q"):
+		if _obras.has(id): return _obras[id]
+		var n := int(id.substr(1))
+		if Banco.filme_de.has(n): return Rivais.real(self, Banco.filme_de[n])
+		if Banco.serie_de.has(n): return Series.real(self, Banco.serie_de[n])
+		return {}
+	for a in gerados:
+		for g in gerados[a]:
+			if g.id == id: return g
+	return {}
+
+
+func _obra_minha(f: Dictionary) -> Dictionary:
+	var l: int = f.lancado if f.lancado >= 0 else (f.data if f.data >= 0 else semana)
+	return {"id": f.id, "real": false, "meu": true, "titulo": f.titulo, "ano": ano0 + l / 52, "semana": l % 52, "semana_abs": l, "genero": f.genero, "genero2": f.genero2, "elenco": f.papeis.map(func(p): return p.ator), "diretor": f.equipe.direcao.id,
+		"critica": f.critica, "bil": f.bilheteria if f.lancado >= 0 else Bilheteria.potencial(self, f) * 0.5, "est": false, "pais": estudio.pais, "estudio": estudio.nome, "n": 20, "lingua": f.lingua, "dur": int(f.corte.get("dur", f.dur)), "custo": Producao.custo_total(f), "ret": 0.5}
+
+
+func noticia(tipo: String, txt: String, filme := "", quem := "") -> void:
+	noticias.push_front({"s": semana, "tipo": tipo, "txt": txt, "filme": filme, "quem": quem})
+	if noticias.size() > 400: noticias.resize(400)
+
+
+func postar(conta: String, txt: String, filme: String, curtidas: int, respostas: int, humor: String) -> void:
+	redes.push_front({"s": semana, "conta": conta, "txt": txt, "filme": filme, "curtidas": curtidas, "respostas": respostas, "humor": humor})
+	if redes.size() > 160: redes.resize(160)
 
 
 func mudar_relacao(id: String, v: float) -> void:
-	vivos[id].relacao = clampf(vivos[id].relacao + v, -100.0, 100.0)
+	if id == "": return
+	var e := mexe(id)
+	e.rel = clampf(e.rel + v, -100.0, 100.0)
 
+
+## Quanto mais alta a fama, mais difícil subir; a queda pesa menos para quem já é lenda.
+func soma_fama(id: String, v: float) -> void:
+	if id == "": return
+	var f := fama(id)
+	mexe(id).df += v * ((100.0 - f) / 34.0 if v > 0 else 0.55)
+
+
+func compromisso(id: String, de: int, ate: int, txt: String, filme: String) -> void:
+	var e := mexe(id)
+	e.agenda = e.agenda.filter(func(c): return c.ate >= semana and c.filme != filme)
+	e.agenda.append({"de": de, "ate": ate, "txt": txt, "filme": filme})
+
+
+func estender(id: String, filme: String, n: int) -> void:
+	for c in vivo(id).get("agenda", []):
+		if c.filme == filme: c.ate += n
+
+
+func sortear(lista: Array) -> Variant:
+	return lista[rng.randi() % lista.size()]
+
+
+func novo_id(prefixo: String) -> String:
+	contador += 1
+	return prefixo + str(contador)
+
+
+# ---------------------------------------------------------------- roteiros
 
 func comprar_roteiro(id: String) -> Dictionary:
 	for r in roteiros:
 		if r.id == id and r.preco <= estudio.caixa:
 			pagar(r.preco)
 			roteiros.erase(r)
-			var f := Producao.criar(self, r, "jogador")
+			var f := Producao.criar(self, r)
 			filmes[f.id] = f
 			return f
 	return {}
 
 
-func custo_encomenda(nivel_autor: int) -> float:
-	return [0.25, 1.0, 3.2][nivel_autor]
+## Encomenda: quem joga define a história, o texto sai em algumas semanas com a qualidade de quem escreveu.
+func custo_encomenda(autor: String) -> float:
+	var t: float = pessoa(autor).talento if autor != "" else 45.0
+	return snappedf((0.12 + pow(t / 100.0, 4.0) * 3.4) * indice(), 0.001)
 
 
-## Encomenda: o jogador define gênero, tema e título; o texto fica pronto na hora com qualidade pela equipe.
-func encomendar(titulo: String, genero: String, genero2: String, tema: String, nivel_autor: int) -> Dictionary:
-	var custo := custo_encomenda(nivel_autor)
-	if custo > estudio.caixa:
-		return {}
+func encomendar(o: Dictionary) -> Dictionary:
+	var custo := custo_encomenda(o.get("autor", ""))
+	if custo > estudio.caixa: return {}
 	pagar(custo)
-	var base: float = [48.0, 58.0, 68.0][nivel_autor] + nivel("roteiro") * 1.6 + rng.randfn(0, 7)
-	var r := Roteiro.criar(self, genero, base, {"titulo": titulo.strip_edges(), "genero2": genero2, "tema": tema})
+	var t: float = pessoa(o.autor).talento if o.get("autor", "") != "" else 45.0
+	o.base = 18.0 + t * 0.55 + nivel("roteiro") * 1.7 + rng.randfn(0, 7)
+	if o.get("autor", "") != "":
+		var g: float = pessoa(o.autor).generos[o.genero]
+		o.base += (g - 66.0) * 0.14
+		mudar_relacao(o.autor, 3.0)
+	var r := Roteiro.criar(self, o)
 	r.preco = custo
-	var f := Producao.criar(self, r, "jogador")
-	f.reescrita_ate = semana + [5, 7, 9][nivel_autor]
+	var f := Producao.criar(self, r)
+	f.reescrita_ate = semana + 4 + int(t / 20.0)
 	filmes[f.id] = f
 	return f
 
 
 func continuar_franquia(origem: Dictionary) -> Dictionary:
-	var custo := 1.5
-	if origem.sequencia or custo > estudio.caixa:
-		return {}
+	var custo := 1.2 * indice()
+	if origem.sequencia or custo > estudio.caixa: return {}
 	pagar(custo)
 	origem.sequencia = true
 	var nome: String = origem.franquia if origem.franquia != "" else origem.titulo
 	if not franquias.has(nome):
-		franquias[nome] = {"forca": (origem.publico + clampf(origem.bilheteria / maxf(1.0, origem.gasto) * 20.0, 0, 100)) / 2.0, "partes": 1}
+		franquias[nome] = {"forca": (origem.publico_nota + clampf(origem.bilheteria / maxf(0.01, origem.gasto) * 20.0, 0, 100)) / 2.0, "partes": 1, "filmes": [origem.id]}
 	var fr: Dictionary = franquias[nome]
 	fr.partes += 1
-	var r := Roteiro.criar(self, origem.genero, 54.0 + nivel("roteiro") * 1.8 + rng.randfn(0, 8),
-		{"titulo": "%s: Parte %d" % [nome, fr.partes], "genero2": origem.genero2, "tema": origem.tema, "franquia": nome, "parte": fr.partes})
+	var r := Roteiro.criar(self, {"genero": origem.genero, "genero2": origem.genero2, "temas": origem.temas, "epoca": origem.epoca, "loc": origem.loc, "publico": origem.publico, "tom": origem.tom, "lingua": origem.lingua, "autor": origem.autor, "origem": origem.origem,
+		"base": origem.q * 0.55 + 24.0 + nivel("roteiro") * 1.5 + rng.randfn(0, 7), "titulo": "%s %d" % [nome, fr.partes], "franquia": nome, "parte": fr.partes, "sexo": origem.papeis[0].sexo})
 	r.preco = custo
-	r.original = maxf(8.0, origem.original - 18.0)
-	# As personagens principais voltam; quem fez o primeiro ganha papel idêntico para ser recontratado.
-	for i in mini(2, r.papeis.size()):
-		var a: Dictionary = origem.papeis[i].duplicate()
+	# As duas personagens principais voltam; quem fez o primeiro filme pode ser chamado de novo.
+	for i in 2:
+		var a: Dictionary = origem.papeis[i].duplicate(true)
 		a.anterior = a.ator
-		a.merge({"ator": "", "cache": 0.0, "pct": 0.0, "idade_min": a.idade_min + 2, "idade_max": a.idade_max + 6}, true)
+		a.merge({"ator": "", "cache": 0.0, "pct": 0.0, "nome_cartaz": false, "bonus": 0.0, "idade_min": a.idade_min + 2, "idade_max": a.idade_max + 6}, true)
+		var velho: String = String(r.papeis[i].nome).get_slice(" ", 0)
+		var novo_: String = String(a.nome).get_slice(" ", 0)
 		r.papeis[i] = a
-	var f := Producao.criar(self, r, "jogador")
+		for k in r.sinopse.size(): r.sinopse[k] = r.sinopse[k].replace(velho, novo_)
+		for c in r.cenas: c.texto = c.texto.replace(velho, novo_)
+	var f := Producao.criar(self, r)
 	f.reescrita_ate = semana + 6
+	fr.filmes.append(f.id)
 	filmes[f.id] = f
 	return f
 
 
-func reescrever(f: Dictionary) -> bool:
+func custo_reescrita(f: Dictionary) -> float:
+	return snappedf(0.1 * indice() + f.roteiro_preco * 0.28, 0.001)
+
+
+## Reescrever com um foco: sobe a parte escolhida e às vezes desarruma outra.
+func reescrever(f: Dictionary, foco := "estrutura") -> bool:
 	var custo := custo_reescrita(f)
-	if f.get("reescritas", 0) >= 3 or custo > estudio.caixa or f.get("reescrita_ate", 0) > semana:
-		return false
-	pagar(custo)
-	f.gasto += custo
-	f.reescritas = f.get("reescritas", 0) + 1
-	f.q_roteiro = clampf(f.q_roteiro + rng.randf_range(1.0, 8.0 - f.reescritas * 1.5) + nivel("roteiro") * 0.5, 0, 97)
-	f.leitura = int(clampf(f.q_roteiro + rng.randfn(0, 7.0 - nivel("roteiro")), 5, 99))
+	if f.reescritas >= 4 or custo > estudio.caixa or f.get("reescrita_ate", 0) > semana: return false
+	paga_filme(f, custo)
+	f.reescritas += 1
+	f.partes[foco] = clampf(f.partes[foco] + rng.randf_range(3.0, 13.0 - f.reescritas * 2.0) + nivel("roteiro") * 0.9, 0, 97)
+	var outra: String = sortear(f.partes.keys())
+	if outra != foco: f.partes[outra] = clampf(f.partes[outra] - rng.randf_range(0.0, 4.5 - nivel("roteiro") * 0.7), 3, 97)
+	f.q = Roteiro.geral(f)
+	f.leitura = Roteiro.ler(self, f)
 	f.reescrita_ate = semana + 3
 	return true
 
 
-func custo_reescrita(f: Dictionary) -> float:
-	return snappedf(0.15 + f.roteiro_preco * 0.3, 0.01)
+func _renovar_roteiros() -> void:
+	roteiros = roteiros.filter(func(r): return semana - int(r.criado) < 10)
+	while roteiros.size() < 9 + nivel("roteiro"):
+		var o := {}
+		if rng.randf() < 0.3: o.base = 20.0 + estudio.prestigio * 0.18 + nivel("roteiro") * 2.0 + 30.0 * rng.randf() + 14.0
+		var r := Roteiro.criar(self, o)
+		r.criado = semana - rng.randi() % 6
+		roteiros.append(r)
 
 
-func propor(f: Dictionary, id: String, indice: int, cache: float, pct: float) -> Dictionary:
-	var papel: Dictionary = f.papeis[indice] if indice >= 0 else {}
-	var r := Elenco.propor(self, id, f, papel, cache, pct)
-	if r.r == "aceito":
-		if indice >= 0:
-			papel.merge({"ator": id, "cache": cache, "pct": pct}, true)
-		else:
-			f.merge({"diretor": id, "dir_cache": cache, "dir_pct": pct}, true)
-		if vivos[id].fama > 74:
-			f.hype += 3.0
-			noticia("elenco", "%s entra para %s, de %s." % [pessoa(id).nome, f.titulo, estudio.nome], f.id)
+# ---------------------------------------------------------------- equipe e elenco
+
+func propor(f: Dictionary, id: String, cargo: String, of: Dictionary) -> Dictionary:
+	var r := Elenco.propor(self, id, f, cargo, of)
+	if r.r == "aceito": contratar(f, id, cargo, of)
 	return r
 
 
+func contratar(f: Dictionary, id: String, cargo: String, of: Dictionary) -> void:
+	var c := Producao.contrato(f, cargo)
+	c.merge({"cache": of.cache, "pct": of.get("pct", 0.0), "bonus": of.get("bonus", 0.0)}, true)
+	if cargo.begins_with("p"): c.merge({"ator": id, "nome_cartaz": of.get("nome", false)}, true)
+	else: c.id = id
+	var e := mexe(id)
+	if not e.has("entrou_com"): e.entrou_com = fama(id)
+	if fama(id) > 70.0 or fama_em(id, estudio.pais) > 86.0:
+		f.hype += 3.0
+		noticia("elenco", "%s entra para %s, de %s." % [pessoa(id).nome, f.titulo, estudio.nome], f.id, id)
+		Critica.comentar(self, f, "anuncio", 2)
+
+
 ## Desfazer um contrato antes do sinal verde custa 10% do cachê.
-func dispensar(f: Dictionary, indice: int) -> void:
-	var id: String = f.papeis[indice].ator if indice >= 0 else f.diretor
-	var multa: float = (f.papeis[indice].cache if indice >= 0 else f.dir_cache) * 0.1
-	pagar(multa)
-	f.gasto += multa
+func dispensar(f: Dictionary, cargo: String) -> void:
+	var id := Producao.quem(f, cargo)
+	var c := Producao.contrato(f, cargo)
+	paga_filme(f, c.cache * 0.1)
 	mudar_relacao(id, -6.0)
-	if indice >= 0:
-		f.papeis[indice].merge({"ator": "", "cache": 0.0, "pct": 0.0}, true)
-	else:
-		f.merge({"diretor": "", "dir_cache": 0.0, "dir_pct": 0.0}, true)
+	c.merge({"cache": 0.0, "pct": 0.0, "bonus": 0.0}, true)
+	if cargo.begins_with("p"): c.merge({"ator": "", "nome_cartaz": false}, true)
+	else: c.id = ""
+
+
+## O departamento de elenco fecha todos os cargos vazios com os melhores nomes que cabem na verba.
+func escalar_tudo(f: Dictionary) -> Array:
+	var novos := []
+	for c in Producao.cargos(f):
+		if Producao.quem(f, c) != "": continue
+		for s in Elenco.sugerir(self, f, c, 5):
+			if Producao.gente(f).has(s[0]) and c.begins_with("p"): continue
+			contratar(f, s[0], c, {"cache": snappedf(s[2] * 1.05, 0.001), "pct": 0.0})
+			novos.append(s[0])
+			break
+	return novos
 
 
 func motivo_sem_sinal(f: Dictionary) -> String:
+	if f.get("reescrita_ate", 0) > semana: return "O roteiro fica pronto em %d semana(s)." % (f.reescrita_ate - semana)
 	var falta := Producao.falta(f)
-	if f.get("reescrita_ate", 0) > semana:
-		return "O roteiro fica pronto em %d semana(s)." % (f.reescrita_ate - semana)
-	if not falta.is_empty():
-		return "Falta contratar: " + ", ".join(falta) + "."
-	for id in f.papeis.map(func(p): return p.ator) + [f.diretor]:
-		if vivos[id].aposentado:
-			return "%s se aposentou. Dispense e escolha outro nome." % pessoa(id).nome
-	for p in f.papeis:
-		if not Elenco.livre(self, p.ator):
-			return "%s está em outra filmagem até %s." % [pessoa(p.ator).nome, data_txt(vivos[p.ator].ocupado)]
-	if not Elenco.livre(self, f.diretor):
-		return "%s está em outro filme até %s." % [pessoa(f.diretor).nome, data_txt(vivos[f.diretor].ocupado)]
+	if not falta.is_empty(): return "Falta contratar: " + ", ".join(falta.slice(0, 4)) + ("." if falta.size() <= 4 else " e mais %d." % (falta.size() - 4))
+	var p := Producao.prazos(self, f)
+	for c in Producao.cargos(f):
+		var id := Producao.quem(f, c)
+		if not Elenco.ativo(self, id): return "%s encerrou a carreira. Escolha outro nome." % pessoa(id).nome
+		if c in ["musica", "montagem"]: continue
+		var x := Elenco.conflito(self, id, semana + int(p.pre), semana + int(p.pre) + int(p.filmagem))
+		if not x.is_empty() and x.filme != f.id: return "%s está em %s até %s." % [pessoa(id).nome, x.txt, data_txt(x.ate)]
 	return ""
 
 
 func sinal_verde(f: Dictionary) -> bool:
-	if motivo_sem_sinal(f) != "":
-		return false
+	if motivo_sem_sinal(f) != "": return false
 	Producao.sinal_verde(self, f)
-	noticia("producao", "%s dá sinal verde para %s, com direção de %s." % [estudio.nome, f.titulo, pessoa(f.diretor).nome], f.id)
+	noticia("producao", "%s dá sinal verde para %s, com direção de %s." % [estudio.nome, f.titulo, pessoa(f.equipe.direcao.id).nome], f.id, f.equipe.direcao.id)
 	return true
 
 
 func cancelar(f: Dictionary) -> void:
-	for p in f.papeis:
-		if p.ator != "" and f.fase in Producao.FASES:
-			vivos[p.ator].ocupado = semana
-			mudar_relacao(p.ator, -8.0)
-	if f.diretor != "" and f.fase in Producao.FASES:
-		vivos[f.diretor].ocupado = semana
-		mudar_relacao(f.diretor, -8.0)
-	if f.fase in Producao.FASES:
+	var andando: bool = f.fase in Producao.FASES
+	for id in Producao.gente(f):
+		if andando: mudar_relacao(id, -8.0)
+		if vivos.has(id): vivos[id].agenda = vivos[id].get("agenda", []).filter(func(c): return c.filme != f.id)
+	if andando:
 		estudio.prestigio = maxf(1.0, estudio.prestigio - 2.0)
 		noticia("producao", "%s cancela %s." % [estudio.nome, f.titulo], f.id)
 	f.fase = "cancelado"
 	pendencias = pendencias.filter(func(p): return p.get("filme", "") != f.id)
 
 
+# ---------------------------------------------------------------- pós, teste e estreia
+
+## Sessão-teste: a plateia responde por segmento, com algum erro, e aponta o que incomodou.
 func testar_publico(f: Dictionary) -> void:
-	pagar(0.15)
-	f.gasto += 0.15
-	f.testado = true
-	f.teste = {"publico": int(clampf(f.publico + rng.randfn(0, 4), 1, 99)), "critica": int(clampf(f.critica + rng.randfn(0, 6), 1, 99))}
+	var custo := 0.12 * indice()
+	paga_filme(f, custo)
+	if f.fase == "pos":
+		f.comp = Producao.componentes(self, f)
+	Producao.finalizar(self, f)
+	var seg := {}
+	for s in f.seg: seg[s] = int(clampf(f.seg[s] + rng.randfn(0, 4), 1, 99))
+	f.testado = {"publico": int(clampf(f.publico_nota + rng.randfn(0, 3), 1, 99)), "critica": int(clampf(f.critica + rng.randfn(0, 5), 1, 99)), "seg": seg, "falas": _falas_teste(f), "s": semana}
 
 
-func custo_refilmar(f: Dictionary) -> float:
-	return snappedf(f.orcamento * 0.08 + 0.1, 0.01)
+func _falas_teste(f: Dictionary) -> Array:
+	var v := []
+	var g: Dictionary = Banco.generos[f.genero]
+	if f.corte.ritmo > float(g.ritmo) + 14: v.append("Achei corrido demais, não deu tempo de gostar de ninguém.")
+	if f.corte.ritmo < float(g.ritmo) - 14: v.append("Olhei o relógio duas vezes.")
+	if f.corte.dur > Producao.dur_ideal(self, f) + 14: v.append("É longo. Dá para tirar uns %d minutos." % int(f.corte.dur - Producao.dur_ideal(self, f)))
+	if f.corte.dur < Producao.dur_ideal(self, f) - 14: v.append("Acabou de repente. Queria saber mais dessa gente.")
+	var pior: Dictionary = {}
+	var melhor: Dictionary = {}
+	for c in f.cenas:
+		if not c.corte: continue
+		if pior.is_empty() or c.nota < pior.nota: pior = c
+		if melhor.is_empty() or c.nota > melhor.nota: melhor = c
+	if not melhor.is_empty(): v.append("A cena \"%s\" é a melhor do filme." % melhor.nome)
+	if not pior.is_empty() and pior.nota < 58: v.append("Não entendi por que a cena \"%s\" está ali." % pior.nome)
+	if Producao.quimica(self, f) < 0: v.append("Não acreditei no casal principal." if f.genero in ["romance", "comedia"] else "Os dois protagonistas não parecem do mesmo filme.")
+	elif Producao.quimica(self, f) > 5: v.append("Os dois protagonistas juntos são o melhor do filme.")
+	if f.corte.final == "aberto" and f.publico_nota < 70: v.append("E o final? Alguém me explica o final?")
+	return v.slice(0, 5)
 
 
-func refilmar(f: Dictionary) -> void:
-	var c := custo_refilmar(f)
-	pagar(c)
-	f.gasto += c
-	var ganho := rng.randf_range(-1.0, 8.0)
-	f.qualidade = clampf(f.qualidade + ganho, 1, 98)
-	f.publico = clampf(f.publico + ganho, 1, 99)
-	f.critica = clampf(f.critica + ganho * 0.8, 1, 99)
-	f.refilmou = true
-	f.testado = false
-	f.data = maxi(int(f.data), semana + 4) if f.data >= 0 else -1
-	f.livre_em = semana + 4
+func pode_lancar(f: Dictionary) -> bool:
+	return f.fase == "pronto" and f.data < 0
 
 
-func custo_lancamento(plano: Dictionary, estreia: String) -> float:
-	var t: float = Banco.mercado.estreias[estreia].custo
-	for c in plano:
-		t += plano[c]
+func custo_lancamento(f: Dictionary, plano: Dictionary, estreia: String, alcance: String) -> float:
+	var t: float = float(Banco.mercado.estreias[estreia].custo) * indice() * Bilheteria.tamanho_praca(self, f, alcance) + Bilheteria.ALCANCES[alcance][1] * indice() * (0.3 if estreia == "limitado" else 1.0)
+	for c in plano: t += plano[c]
 	return t
 
 
-func agendar(f: Dictionary, data: int, estreia: String, plano: Dictionary) -> bool:
-	var custo := custo_lancamento(plano, estreia)
-	if f.fase != "pronto" or f.data >= 0 or custo > estudio.caixa or data <= semana or data < int(f.get("livre_em", 0)):
-		return false
-	pagar(custo)
-	f.gasto += custo
+func agendar(f: Dictionary, data: int, estreia: String, plano: Dictionary, alcance := "mundo", gancho := "historia") -> bool:
+	var custo := custo_lancamento(f, plano, estreia, alcance)
+	if not pode_lancar(f) or custo > estudio.caixa or data <= semana or data < int(f.get("livre_em", 0)): return false
+	paga_filme(f, custo)
 	f.marketing = plano.duplicate()
 	f.estreia = estreia
+	f.alcance = alcance
+	f.gancho_campanha = gancho
 	f.data = data
+	_obras.erase(f.id)
 	noticia("estreia", "%s marca %s para %s." % [estudio.nome, f.titulo, data_txt(data)], f.id)
+	Critica.comentar(self, f, "anuncio", 2)
 	return true
 
 
-func oferta_streaming(f: Dictionary) -> float:
-	return snappedf(Producao.custo_total(f) * (0.35 + f.publico / 160.0 + Bilheteria.estrela(self, f) * 0.35), 0.1)
+## Só um festival por vez, antes da estreia. Custa a cópia, a viagem e a espera.
+func inscrever(f: Dictionary, fest: String) -> bool:
+	var custo := 0.08 * indice()
+	if custo > estudio.caixa or f.fase not in ["pos", "pronto"]: return false
+	paga_filme(f, custo)
+	f.festival = fest
+	f.fest_fase = "inscrito"
+	return true
 
 
+func oferta_direta(f: Dictionary) -> float:
+	return snappedf(Producao.custo_total(f) * (0.06 + pow(f.publico_nota / 100.0, 1.8) * 1.05 + Bilheteria.estrela(self, f) * 0.35) * (1.0 if ano() >= 2013 else 0.6), 0.001)
+
+
+## Pular as salas: TV e vídeo nas épocas deles, streaming depois de 2013.
 func vender_direto(f: Dictionary) -> void:
-	var v := oferta_streaming(f)
-	receber(v)
-	f.receita += v
-	f.streaming = sortear(Banco.mercado.plataformas)
+	var v := oferta_direta(f)
+	recebe_filme(f, v)
+	f.janela = comprador()
 	f.lancado = semana
 	f.fase = "catalogo"
-	_resenhar(f)
-	_repercutir(f, 0.8)
-	noticia("streaming", "%s vai direto para a %s." % [f.titulo, f.streaming], f.id)
+	Critica.resenhar(self, f)
+	Critica.comentar(self, f, "estreia", 3)
+	_repercutir(f, 0.7)
+	noticia("streaming", "%s vai direto para a %s." % [f.titulo, f.janela], f.id)
+
+
+func comprador() -> String:
+	var a := ano()
+	if a < 1980: return sortear(["TV aberta", "rede educativa", "sessão da tarde"])
+	if a < 2012: return sortear(["TV por assinatura", "distribuidora de vídeo", "TV aberta"])
+	return sortear(["Netflix", "Prime Video", "MUBI", "Max", "Globoplay", "Apple TV"])
+
+
+# ---------------------------------------------------------------- estúdio
+
+func custo_melhoria(dep: String) -> float:
+	return [0.0, 3.0, 9.0, 24.0, 58.0, 0.0][nivel(dep)] * indice() * (0.06 + 0.94 * Banco.custo_pais(estudio.pais))
 
 
 func melhorar(dep: String) -> bool:
 	var c := custo_melhoria(dep)
-	if nivel(dep) >= 5 or c > estudio.caixa:
-		return false
+	if nivel(dep) >= 5 or c > estudio.caixa: return false
 	pagar(c)
 	estudio.deps[dep] += 1
+	noticia("estudio", "%s amplia o setor de %s." % [estudio.nome, String(Banco.mercado.departamentos[dep].nome).to_lower()])
 	return true
-
-
-func custo_melhoria(dep: String) -> float:
-	return [0.0, 4.0, 14.0, 38.0, 85.0, 0.0][nivel(dep)]
 
 
 func emprestar(v: float) -> void:
@@ -447,427 +626,301 @@ func quitar(v: float) -> void:
 	estudio.caixa -= v
 
 
-func decidir(indice: int) -> String:
+func decidir(indice_: int) -> String:
 	var p: Dictionary = pendencias.pop_front()
-	var op: Dictionary = p.opcoes[indice]
+	var op: Dictionary = p.opcoes[indice_]
 	match p.tipo:
 		"producao":
-			pagar(op.custo)
+			paga_filme(filmes[p.filme], op.custo)
 			return Producao.aplicar_evento(self, filmes[p.filme], op)
-		"janela":
-			return _vender_janela(filmes[p.filme], op)
+		"janela": return _vender_janela(filmes[p.filme], op)
 		"campanha":
 			pagar(op.custo)
-			indicados.campanha = op.forca
+			if temporada.has(p.cerimonia): temporada[p.cerimonia].campanha = op.forca
 			return op.r
+		"serie": return Series.decidir(self, p, op)
 	return ""
 
 
-# ---------- relógio
+# ---------------------------------------------------------------- relógio
 
 ## Avança uma semana. Só anda sem decisão pendente.
 func avancar() -> bool:
-	if not pendencias.is_empty() or fim != "":
-		return false
-	_semana_do_mundo()
-	var fixo := custo_fixo()
-	pagar(fixo + estudio.divida * 0.09 / 52.0)
+	if not pendencias.is_empty() or fim != "": return false
+	semana += 1
+	if semana % 52 == 0: _virada_de_ano()
+	for f in filmes.values(): _andar_filme(f)
+	for s in series.values(): Series.semana(self, s)
+	Premios.rodar_semana(self)
+	_mundo_real()
+	for g in demanda:
+		var base := Banco.entre(Banco.generos[g].moda, ano_f())
+		demanda[g] = clampf(demanda[g] + rng.randfn(0, 0.011) + (base - demanda[g]) * 0.014, 0.3, 1.7)
+	pagar(custo_fixo() + juros())
 	for r in recebiveis:
-		receber(r.valor)
-		filmes[r.filme].receita += r.valor
+		if filmes.has(r.filme): recebe_filme(filmes[r.filme], r.valor)
+		else:
+			receber(r.valor)
+			if series.has(r.filme): series[r.filme].receita += r.valor
 		r.semanas -= 1
 	recebiveis = recebiveis.filter(func(r): return r.semanas > 0)
-	if semana % 2 == 0:
-		_renovar_roteiros(9)
+	if semana % 2 == 0: _renovar_roteiros()
 	estudio.negativo = estudio.negativo + 1 if estudio.caixa < 0 else 0
-	if estudio.negativo == 1:
-		noticia("estudio", "O caixa de %s ficou negativo. O banco dá 16 semanas para resolver." % estudio.nome)
-	elif estudio.negativo >= 16:
-		fim = "falencia"
-	if semana % 4 == 0:
-		historico.append({"s": semana, "caixa": estudio.caixa, "prestigio": estudio.prestigio})
+	if estudio.negativo == 1: noticia("estudio", "O caixa de %s ficou negativo. O banco dá 16 semanas para resolver." % estudio.nome)
+	elif estudio.negativo >= 16: fim = "falencia"
+	if semana % 4 == 0: historico.append({"s": semana, "caixa": estudio.caixa, "prestigio": estudio.prestigio})
 	_conferir_conquistas()
 	return true
 
 
-func _semana_do_mundo() -> void:
-	semana += 1
-	for f in filmes.values():
-		match f.fase:
-			"pre", "filmagem", "pos":
-				var g := Producao.avancar(self, f)
-				if f.estudio == "jogador":
-					pagar(g)
-					if f.fase == "pronto":
-						noticia("producao", "%s está pronto para lançar." % f.titulo, f.id)
-					else:
-						var ev := Producao.sortear_evento(self, f)
-						if not ev.is_empty():
-							pendencias.append(ev)
-				else:
-					rivais[f.estudio].caixa -= g
-			"pronto":
-				if f.estudio != "jogador" and f.data < 0:
-					_agendar_rival(f)
-				if f.data >= 0 and f.data <= semana:
-					_estrear(f)
-			"cartaz":
-				_semana_cartaz(f)
-	var lista := cartaz()
-	lista.sort_custom(func(a, b): return a.semanas_bil.back() > b.semanas_bil.back() if a.semanas_bil and b.semanas_bil else a.semanas_bil.size() > b.semanas_bil.size())
-	campeao_semana = lista.filter(func(f): return not f.semanas_bil.is_empty()).slice(0, 10).map(func(f): return f.id)
-	for id in rivais:
-		if rng.randf() < float(rivais[id].ritmo) / 52.0:
-			_novo_filme_rival(id)
-	for g in demanda:
-		demanda[g] = clampf(demanda[g] + rng.randfn(0, 0.012) + (1.0 - demanda[g]) * 0.012, 0.65, 1.4)
-	match semana % 52:
-		0: _virada_de_ano()
-		8: _indicar()
-		11: _premiar()
+func _andar_filme(f: Dictionary) -> void:
+	match f.fase:
+		"pre", "filmagem", "pos":
+			var antes: String = f.fase
+			paga_filme(f, Producao.avancar(self, f))
+			if f.fase == "pronto": noticia("producao", "%s está pronto para lançar." % f.titulo, f.id)
+			else:
+				if f.fase != antes and f.fase == "filmagem": noticia("producao", "Começam as filmagens de %s." % f.titulo, f.id)
+				var ev := Producao.sortear_evento(self, f)
+				if not ev.is_empty(): pendencias.append(ev)
+		"pronto":
+			if f.data >= 0 and f.data <= semana: _estrear(f)
+		"cartaz": _semana_cartaz(f)
 
 
 func _estrear(f: Dictionary) -> void:
+	Critica.resenhar(self, f)
 	Bilheteria.estrear(self, f)
 	f.lancado = semana
-	_resenhar(f)
+	_obras.erase(f.id)
 	_semana_cartaz(f)
+	Critica.comentar(self, f, "estreia", 5)
+	pendencias.append({"tipo": "estreia", "filme": f.id, "titulo": f.titulo, "texto": "", "opcoes": [{"t": "Continuar", "det": "", "custo": 0.0, "r": ""}]})
 
 
 func _semana_cartaz(f: Dictionary) -> void:
 	var renda := Bilheteria.semana(self, f)
 	var liquido: float = f.parte_semana * (1.0 - Producao.percentual(f) / 100.0)
-	f.receita += liquido
-	if f.estudio == "jogador":
-		receber(liquido)
-	else:
-		rivais[f.estudio].caixa += liquido
-	if f.cartaz_semana == 1:
-		var frase := "%s estreia com %s no mundo." % [f.titulo, dinheiro(renda)]
-		noticia("estreia", frase, f.id)
+	recebe_filme(f, liquido)
+	estudio.seguidores += int(f.publico_nota * renda / indice() * 6.0)
+	if f.cartaz_semana == 1: noticia("estreia", "%s estreia com %s." % [f.titulo, dinheiro(renda)], f.id)
+	elif f.cartaz_semana <= 4: Critica.comentar(self, f, "estreia", 1)
 	if f.saiu:
 		f.fase = "catalogo"
 		_repercutir(f, 1.0)
-		if f.estudio == "jogador":
-			_oferecer_janela(f)
-		else:
-			var v := valor_janela(f)
-			f.receita += v
-			rivais[f.estudio].caixa += v
+		_oferecer_janela(f)
 
 
-func valor_janela(f: Dictionary) -> float:
-	return f.bilheteria * 0.2 + Producao.custo_total(f) * 0.16 * f.publico / 60.0
+## Vida depois das salas: soma do que cada janela da época paga.
+func valor_janelas(f: Dictionary) -> Dictionary:
+	var a := ano_f()
+	var d := {}
+	for j in Banco.mercado.janelas:
+		if a < float(j.desde) or a > float(j.ate): continue
+		var v: float = f.bilheteria * 0.55 * Banco.entre(j.peso, a) * (0.55 + f.publico_nota / 130.0) + Producao.custo_total(f) * 0.05 * f.publico_nota / 60.0
+		if v > 0.0005 * indice(): d[j.id] = [j.nome, v]
+	return d
 
 
 func _oferecer_janela(f: Dictionary) -> void:
-	var v := valor_janela(f)
-	var pl: String = sortear(Banco.mercado.plataformas)
-	pendencias.append({"tipo": "janela", "filme": f.id, "titulo": "Depois do cinema",
-		"texto": "%s saiu de cartaz com %s de bilheteria mundial. Como explorar o filme agora?" % [f.titulo, dinheiro(f.bilheteria)],
+	var js := valor_janelas(f)
+	var v := 0.0
+	var nomes := []
+	for k in js:
+		v += js[k][1]
+		nomes.append(String(js[k][0]).to_lower())
+	if v < 0.002 * indice(): return
+	var c := comprador()
+	pendencias.append({"tipo": "janela", "filme": f.id, "titulo": "Depois das salas",
+		"texto": "%s saiu de cartaz com %s no mundo. Agora vêm %s. Como explorar o filme?" % [f.titulo, dinheiro(f.bilheteria), ", ".join(nomes)],
 		"opcoes": [
-			{"t": "Exclusividade para a " + pl, "det": dinheiro(v) + " agora", "v": v, "sem": 0, "pl": pl},
-			{"t": "Aluguel digital e TV", "det": dinheiro(v * 1.2) + " em 40 semanas", "v": v * 1.2, "sem": 40, "pl": "digital e TV"},
-			{"t": "Guardar os direitos no catálogo", "det": dinheiro(v * 1.5) + " em três anos", "v": v * 1.5, "sem": 156, "pl": "catálogo próprio"}]})
+			{"t": "Vender tudo para uma só compradora", "det": dinheiro(v) + " agora", "v": v, "sem": 0, "pl": c},
+			{"t": "Seguir cada janela no seu tempo", "det": dinheiro(v * 1.22) + " em 45 semanas", "v": v * 1.22, "sem": 45, "pl": "janelas"},
+			{"t": "Guardar os direitos no catálogo", "det": dinheiro(v * 1.6) + " em quatro anos", "v": v * 1.6, "sem": 208, "pl": "catálogo próprio"}]})
 
 
 func _vender_janela(f: Dictionary, op: Dictionary) -> String:
-	f.streaming = op.pl
+	f.janela = op.pl
 	if op.sem == 0:
-		receber(op.v)
-		f.receita += op.v
-	else:
-		recebiveis.append({"filme": f.id, "valor": op.v / op.sem, "semanas": op.sem})
+		recebe_filme(f, op.v)
+	else: recebiveis.append({"filme": f.id, "valor": op.v / op.sem, "semanas": op.sem})
 	return "Acordo fechado para %s." % f.titulo
 
 
 ## Depois da carreira do filme: fama do elenco, prestígio do estúdio, franquia e moda do gênero.
 func _repercutir(f: Dictionary, peso: float) -> void:
-	var retorno: float = f.bilheteria / maxf(1.0, Producao.custo_total(f) * 2.3)
-	var exito := clampf(log(maxf(0.08, retorno)) * 2.6, -4.0, 5.0) if f.bilheteria > 0 else 0.0
+	var retorno: float = f.bilheteria / maxf(0.001, Producao.custo_total(f) * 2.2)
+	var exito := clampf(log(maxf(0.08, retorno)) * 2.4, -4.0, 5.0) if f.bilheteria > 0 else 0.0
+	exito += clampf(log(maxf(0.01, f.bilheteria / indice() / 60.0)), -1.0, 2.2) if f.bilheteria > 0 else 0.0
 	var arte: float = (f.critica - 60.0) * 0.07
-	for p in f.papeis:
-		_subir_fama(p.ator, (exito * 0.75 + arte) * peso * maxf(0.25, p.peso), f)
-	_subir_fama(f.diretor, (exito * 0.55 + arte * 1.4) * peso, f)
+	for c in Producao.cargos(f):
+		var id := Producao.quem(f, c)
+		var w: float = maxf(0.25, f.papeis[c.substr(1).to_int()].peso) if c.begins_with("p") else (0.8 if c == "direcao" else 0.3)
+		soma_fama(id, (exito * 0.72 + arte * (1.0 if c.begins_with("p") else 1.3)) * peso * w)
+		mudar_relacao(id, clampf(exito * 1.2 + arte * 2.0, -6.0, 12.0) * maxf(0.4, w))
+		var e := mexe(id)
+		if f.id not in e.filmes: e.filmes.append(f.id)
 	var dp: float = (arte * 0.55 + exito * 0.3) * peso
-	if f.estudio == "jogador":
-		dp *= (100.0 - estudio.prestigio) / 42.0 if dp > 0 else 1.0
-		estudio.prestigio = clampf(estudio.prestigio + dp, 1.0, 100.0)
-		for p in f.papeis:
-			mudar_relacao(p.ator, clampf(exito * 1.5 + arte * 2.0, -6.0, 12.0))
-		mudar_relacao(f.diretor, clampf(exito * 1.5 + arte * 2.0, -6.0, 12.0))
-		var saldo := "deu lucro" if lucro(f) + valor_janela(f) > 0 else "não se pagou nas salas"
-		noticia("estudio", "%s fecha a carreira nos cinemas com %s e %s." % [f.titulo, dinheiro(f.bilheteria), saldo], f.id)
-	else:
-		rivais[f.estudio].prestigio = clampf(rivais[f.estudio].prestigio + dp * 0.5, 30.0, 95.0)
-	demanda[f.genero] = clampf(demanda[f.genero] + exito * 0.008, 0.65, 1.4)
+	dp *= pow((100.0 - estudio.prestigio) / 62.0, 1.5) * 0.62 if dp > 0 else 0.8 + estudio.prestigio / 250.0
+	estudio.prestigio = clampf(estudio.prestigio + dp, 1.0, 100.0)
+	if f.bilheteria > 0:
+		noticia("estudio", "%s fecha a carreira nas salas com %s e %s." % [f.titulo, dinheiro(f.bilheteria), "deu lucro" if lucro(f) > 0 else "ainda não se pagou"], f.id)
+	demanda[f.genero] = clampf(demanda[f.genero] + exito * 0.008, 0.3, 1.7)
 	if f.franquia != "" and franquias.has(f.franquia):
-		franquias[f.franquia].forca = lerpf(franquias[f.franquia].forca, clampf(f.publico + exito * 5.0, 5, 100), 0.6)
+		franquias[f.franquia].forca = lerpf(franquias[f.franquia].forca, clampf(f.publico_nota + exito * 5.0, 5, 100), 0.6)
 
 
-func _subir_fama(id: String, v: float, f: Dictionary) -> void:
-	if not vivos.has(id):
-		return
-	var e: Dictionary = vivos[id]
-	# Quanto mais alta a fama, mais difícil subir; a queda pesa menos para quem já é lenda.
-	v *= (100.0 - e.fama) / 34.0 if v > 0 else 0.55
-	e.fama = clampf(e.fama + v, 8.0, 99.0)
-	e.var = v
-	e.filmes.append(f.id)
+# ---------------------------------------------------------------- o mundo lá fora
 
+func _mundo_real() -> void:
+	var s := semana % 52
+	var a := ano()
+	if s == absi(hash("marco%d" % a)) % 44 + 3 and Banco.publico.marcos.has(str(a)):
+		noticia("historia", Banco.publico.marcos[str(a)])
+	var cal := Rivais.calendario(self, a)
+	for k in mini(24, cal.size()):
+		var o: Dictionary = cal[k]
+		if o.semana_abs == semana:
+			var quem := ""
+			if not o.elenco.is_empty(): quem = pessoa(o.elenco[0]).nome
+			var dir: String = pessoa(o.diretor).nome if o.diretor != "" else ""
+			noticia("mercado", "Estreia %s%s%s." % [o.titulo, ", de " + dir if dir else "", ", com " + quem if quem and quem != dir else ""], o.id)
+			if alterados.has(o.id): noticia("elenco", "%s chega às salas com elenco diferente do planejado." % o.titulo, o.id)
 
-func _resenhar(f: Dictionary) -> void:
-	var faixas := [
-		[80, ["Um dos grandes filmes do ano.", "Cinema em estado raro, com um elenco inspirado.", "Fica na cabeça por dias."]],
-		[65, ["Firme e bem conduzido, com momentos fortes.", "Cumpre o que promete e às vezes surpreende.", "Vale a ida ao cinema."]],
-		[50, ["Tem boas ideias, mas perde o fôlego.", "Irregular. O elenco segura as pontas.", "Agrada mais do que impressiona."]],
-		[0, ["Longo, confuso e sem alma.", "Muito dinheiro na tela e pouca história.", "Difícil defender."]]]
-	var veic: Array = Banco.mercado.veiculos.duplicate()
-	f.resenhas = []
-	for i in 3:
-		var v: String = veic.pop_at(rng.randi() % veic.size())
-		var nota := int(clampf(f.critica + rng.randfn(0, 9), 2, 100))
-		for fx in faixas:
-			if nota >= fx[0]:
-				var livres: Array = fx[1].filter(func(t): return not f.resenhas.any(func(r): return r.txt == t))
-				f.resenhas.append({"v": v, "nota": nota, "txt": sortear(livres)})
-				break
-
-
-# ---------- rivais
-
-func _novo_filme_rival(id: String, adiantado := false) -> void:
-	var rv: Dictionary = rivais[id]
-	var g: String = sortear(rv.foco) if rng.randf() < 0.72 else sortear(Banco.generos.keys())
-	var r := Roteiro.criar(self, g, 40.0 + rv.prestigio * 0.32 + rng.randfn(0, 10))
-	var f := Producao.criar(self, r, id)
-	f.orcamento = float(Banco.generos[g].orc) * clampf(exp(rng.randfn(-0.15, 0.5)), 0.3, 2.2) * clampf(rv.caixa / 500.0, 0.55, 1.15)
-	f.diretor = _escolher(f, {}, "diretor")
-	if f.diretor == "":
-		return
-	f.dir_cache = Elenco.cache_base(vivos[f.diretor].fama) * 0.5
-	for p in f.papeis:
-		p.ator = _escolher(f, p, "ator")
-		if p.ator == "":
-			return
-		p.cache = Elenco.cache_base(vivos[p.ator].fama) * p.peso * 0.8
-	Producao.sinal_verde(self, f)
-	if adiantado:
-		f.fase = sortear(Producao.FASES)
-		f.semana_fase = rng.randi() % int(f.prazo[f.fase])
-	filmes[f.id] = f
-	if vivos[f.papeis[0].ator].fama > 80:
-		noticia("elenco", "%s vai estrelar %s, da %s." % [pessoa(f.papeis[0].ator).nome, f.titulo, rv.nome], f.id)
-
-
-## Amostra o elenco livre e fica com quem serve melhor dentro do orçamento.
-func _escolher(f: Dictionary, papel: Dictionary, tipo: String) -> String:
-	var ids := vivos.keys()
-	var teto: float = f.orcamento * (0.3 * papel.get("peso", 0.6) + 0.03)
-	var melhor := ""
-	var nota := -1e9
-	var vistos := 0
-	for i in 400:
-		var id: String = ids[rng.randi() % ids.size()]
-		if pessoa(id).papel != tipo or not Elenco.livre(self, id) or (tipo == "ator" and (not Elenco.serve(self, id, papel) or f.papeis.any(func(p): return p.ator == id))):
-			continue
-		var custo: float = Elenco.cache_base(vivos[id].fama) * papel.get("peso", 0.5)
-		var n: float = Elenco.encaixe(self, id, f, papel) if tipo == "ator" else Elenco.encaixe_direcao(self, id, f)
-		n += vivos[id].fama * 0.3 - maxf(0.0, custo / teto - 1.0) * 30.0
-		if n > nota:
-			nota = n
-			melhor = id
-		vistos += 1
-		if vistos >= 14:
-			break
-	return melhor
-
-
-func _agendar_rival(f: Dictionary) -> void:
-	var mk: float = f.orcamento * rng.randf_range(0.3, 0.55) + 2.0
-	var ch := ["digital", "tv", "imprensa", "festival"]
-	var bons := ch.filter(func(c): return f.genero in Banco.mercado.marketing[c].bom)
-	for c in ch:
-		f.marketing[c] = mk * (0.7 / bons.size() if c in bons else 0.3 / maxf(1.0, 4.0 - bons.size()))
-	f.estreia = "massivo" if f.orcamento > 85.0 else ("amplo" if f.orcamento > 9.0 else "limitado")
-	f.gasto += mk
-	rivais[f.estudio].caixa -= mk
-	# Procura a melhor janela das próximas semanas olhando quem já marcou data.
-	var melhor := -1.0
-	for s in range(semana + 2, semana + 16):
-		var n: float = Bilheteria.temporada(s % 52).mult + rng.randf() * 0.25
-		for o in filmes.values():
-			if o.fase == "pronto" and o.data >= 0 and absi(o.data - s) <= 1:
-				n -= 0.12 if o.genero == f.genero else 0.06
-		if n > melhor:
-			melhor = n
-			f.data = s
-
-
-# ---------- calendário anual
 
 func _virada_de_ano() -> void:
+	var a := ano()
+	estudio.prestigio -= maxf(0.0, estudio.prestigio - 25.0) * 0.045   # a memória do público é curta
+	_fechar_anuario(a - 1)
+	Rivais.gerar_ano(self, a + 1)
+	gerados.erase(a - 12)
 	for id in vivos:
 		var e: Dictionary = vivos[id]
-		if e.aposentado:
-			continue
-		var i := Elenco.idade(self, id)
-		if e.ocupado < semana - 104:
-			e.fama = maxf(8.0, e.fama - rng.randf_range(0.0, 0.9))
-		if i > 80 and e.ocupado <= semana and rng.randf() < (i - 78) * 0.018:
-			e.aposentado = true
-			if e.fama > 70:
-				noticia("elenco", "%s anuncia aposentadoria do cinema." % pessoa(id).nome)
-	for i in 14:
-		_novato("ator" if i < 12 else "diretor")
-	for r in rivais.values():
-		r.caixa = maxf(r.caixa, 180.0)
-	# Filme antigo de rival fica só como registro leve.
-	for id in filmes.keys():
-		var f: Dictionary = filmes[id]
-		if f.estudio != "jogador" and f.fase == "catalogo" and f.lancado < semana - 156 and f.bilheteria < 300.0 and f.premios.is_empty():
-			for p in f.papeis:
-				vivos[p.ator].filmes.erase(id)
-			vivos[f.diretor].filmes.erase(id)
-			filmes.erase(id)
+		e.df *= 0.94
+		e.rel *= 0.95
+		if e.get("apos", false): continue
+		var p := pessoa(id)
+		if not p.ficticio and int(p.morte) == a:
+			if e.rel > 5 or not e.filmes.is_empty(): noticia("elenco", "%s encerra a carreira." % p.nome, "", id)
+		elif int(p.morte) == 0 and a > 2027 and a - int(p.nasc) > 80 and rng.randf() < (a - int(p.nasc) - 78) * 0.02:
+			e.apos = true
+			if not e.filmes.is_empty(): noticia("elenco", "%s encerra a carreira." % p.nome, "", id)
+	# Para o mercado não envelhecer depois que a base acaba, chegam talentos fictícios.
+	if a > 2024:
+		for i in 26: _novato(["ator", "ator", "ator", "ator", "direcao", "roteiro", "ator", "ator", "fotografia", "musica", "ator", "ator", "montagem"][i % 13])
+	_novas_metas()
 
 
-## Talento fictício que renova o mercado. Nenhum novato usa nome de gente real de propósito.
+## Talento fictício. Nomes sorteados por cultura; se coincidir com alguém da base, sorteia de novo.
 func _novato(papel: String) -> void:
 	var sexo: String = "M" if rng.randf() < 0.5 else "F"
-	var sobren := ["Amaral", "Bastos", "Castel", "Duarte", "Eklund", "Farias", "Giraud", "Hartwell", "Ishida", "Jansen", "Kowal", "Lacerda", "Mbeki", "Navarro", "Okoye", "Prado", "Quintela", "Rasmus", "Sandoval", "Tavares", "Ueda", "Valente", "Wexler", "Ximenes", "Yoon", "Zanetti"]
+	var isos := ["US", "BR", "GB", "KR", "IN", "FR", "JP", "MX", "ES", "IT", "CN", "NG", "AR", "DE", "AU", "TR", "SE", "PL", estudio.pais, estudio.pais]
+	var iso: String = sortear(isos)
+	var nome := Roteiro.nome_pessoa(self, iso, sexo)
+	for i in 8:
+		if not Banco.busca().has(Banco.simples(nome)): break
+		nome = Roteiro.nome_pessoa(self, iso, sexo)
 	var id := novo_id("n")
 	var t := int(clampf(rng.randfn(66, 11), 38, 96))
-	var fortes := []
-	while fortes.size() < 3:
-		var g: String = sortear(Banco.generos.keys())
-		if g not in fortes:
-			fortes.append(g)
 	var gen := {}
-	for g in Banco.generos:
-		gen[g] = int(clampf(t * 0.62 + rng.randf_range(-8, 8) if g not in fortes else t * 0.6 + 34 - 5 * fortes.find(g), 10, 99))
+	for g in Banco.GEN: gen[g] = int(clampf(t * 0.62 + rng.randf_range(-4, 30), 10, 99))
+	var fortes := Banco.GEN.duplicate()
+	fortes.sort_custom(func(x, y): return gen[x] > gen[y])
 	var at := {}
-	for a in (["atuacao", "carisma", "versatilidade", "humor", "fisico", "voz"] if papel == "ator" else ["visao", "elenco", "ritmo", "tecnica", "publico"]):
-		at[a] = int(clampf(t + rng.randfn(-4, 10), 15, 98))
-	var pais: String = sortear(Banco.regiao_do_pais.keys())
-	var nome := "%s %s" % [sortear(Banco.roteiros.personagens[sexo]), sortear(sobren)]
+	for k in Banco.ATRIB_ATOR + Banco.ATRIB_TEC: at[k] = int(clampf(t + rng.randfn(-4, 11), 15, 98))
 	var idade := rng.randi_range(18, 30) if papel == "ator" else rng.randi_range(25, 40)
-	novatos[id] = {"id": id, "papel": papel, "nome": nome, "nasc": ano() - idade, "pais": pais, "sexo": sexo, "talento": t, "fama": 20, "fortes": fortes,
-		"filmes": [], "oscars": 0, "generos": gen, "atrib": at, "bio": "Talento novo, criado pelo jogo. Chegou ao mercado em %d, aos %d anos." % [ano(), idade],
-		"bio_url": "", "foto": "", "credito": null, "ficticio": true}
-	vivos[id] = _vivo(rng.randf_range(14, 40))
+	var alt := int(rng.randfn(Banco.ALTURA[sexo] + int(Banco.ALTURA_PAIS.get(iso, 0)), 6))
+	novatos[id] = {"id": id, "i": -1, "nome": nome, "bits": int(Banco.PAPEIS[papel]), "sexo": sexo, "nasc": ano() - idade, "dia": rng.randi_range(1, 12) * 100 + rng.randi_range(1, 28), "morte": 0, "pais": iso, "local": "", "iso_nasc": iso,
+		"altura": alt, "altura_est": false, "peso": int(pow(alt / 100.0, 2.0) * rng.randf_range(20.0, 26.0)), "peso_est": false, "linguas": [Banco.paises[iso].lingua] + (["en"] if rng.randf() < 0.6 and Banco.paises[iso].lingua != "en" else []),
+		"talento": t, "atrib": at, "generos": gen, "fortes": fortes.slice(0, 3), "premios": [], "oficios": [], "desc": "talento novo", "ficticio": true, "fama": rng.randf_range(8, 32),
+		"bio": "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vindo de %s." % [ano(), idade, Banco.pais(iso)]}
 
 
-const CATEGORIAS := {"filme": "Melhor filme", "direcao": "Melhor direção", "ator": "Melhor ator", "atriz": "Melhor atriz", "coadjuvante": "Melhor atuação coadjuvante", "roteiro": "Melhor roteiro"}
+# ---------------------------------------------------------------- fechamento, metas e conquistas
+
+func _fechar_anuario(a: int) -> void:
+	var fs := lancados().filter(func(f): return ano0 + int(f.lancado) / 52 == a)
+	var bil := 0.0
+	var ing := 0.0
+	var cr := 0.0
+	for f in fs:
+		bil += f.bilheteria
+		ing += f.ingressos
+		cr += f.critica
+	var topo := Rivais.maiores(self, a, a, 3)
+	var pr := 0
+	for q in premiacoes: if q.ano == a: for c in q.cats: if c.meu: pr += 1
+	anuario.append({"ano": a, "filmes": fs.size(), "bilheteria": bil, "ingressos": ing, "critica": cr / fs.size() if fs else 0.0, "faturou": estudio.faturou, "gastou": estudio.gastou, "caixa": estudio.caixa, "prestigio": estudio.prestigio, "premios": pr,
+		"topo": topo.map(func(o): return [o.id, o.titulo, o.bil]), "indice": Banco.indice(a)})
+	for t in metas:
+		if not t.get("feita", false) and _meta_cumprida(t, anuario[-1]): _paga_meta(t)
+	estudio.faturou = 0.0
+	estudio.gastou = 0.0
 
 
-func _indicar() -> void:
-	var de := semana - 8 - 52
-	var base := filmes.values().filter(func(f): return f.lancado > de and f.lancado <= semana - 8 and f.critica > 0)
-	indicados = {"ano": ano() - 1, "campanha": 0.0, "cat": {}}
-	for c in CATEGORIAS:
-		var lista := []
-		for f in base:
-			var n := _nota_premio(f, c)
-			if n.nota > 0:
-				lista.append({"f": f.id, "p": n.p, "nota": n.nota + rng.randfn(0, 3.0)})
-		lista.sort_custom(func(a, b): return a.nota > b.nota)
-		indicados.cat[c] = lista.slice(0, 5)
-	var minhas := 0
-	for c in indicados.cat:
-		for i in indicados.cat[c]:
-			if filmes[i.f].estudio == "jogador":
-				minhas += 1
-	if indicados.cat.filme:
-		noticia("premio", "Saem os indicados ao Prêmio Lumen. %s lidera entre os filmes." % filmes[indicados.cat.filme[0].f].titulo)
-	if minhas:
-		estudio.prestigio = minf(100.0, estudio.prestigio + minhas * 0.5)
-		pendencias.append({"tipo": "campanha", "titulo": "Temporada de prêmios", "texto": "Seu estúdio tem %d indicaç%s ao Prêmio Lumen. Vale investir numa campanha?" % [minhas, "ão" if minhas == 1 else "ões"], "opcoes": [
-			{"t": "Campanha completa", "det": dinheiro(6.0), "custo": 6.0, "forca": 6.0, "r": "Sessões, anúncios e entrevistas por três semanas."},
-			{"t": "Campanha discreta", "det": dinheiro(1.5), "custo": 1.5, "forca": 2.5, "r": "Algumas sessões para votantes."},
-			{"t": "Deixar o filme falar", "det": "sem custo", "custo": 0.0, "forca": 0.0, "r": "Sem campanha neste ano."}]})
+func _novas_metas() -> void:
+	var n: int = {"independente": 1, "medio": 2, "gigante": 4}[estudio.porte] + (1 if estudio.prestigio > 60 else 0)
+	var i := Banco.indice(ano())
+	var esc: float = {"independente": 5.0, "medio": 40.0, "gigante": 260.0}[estudio.porte] * (0.05 + 0.95 * Banco.custo_pais(estudio.pais)) * (0.6 + estudio.prestigio / 80.0)
+	var op := [{"tipo": "filmes", "alvo": n, "txt": "Lançar %d filme%s no ano" % [n, "" if n == 1 else "s"], "pr": 1.5},
+		{"tipo": "critica", "alvo": int(clampf(58.0 + estudio.prestigio * 0.2, 58, 78)), "pr": 2.0},
+		{"tipo": "bilheteria", "alvo": snappedf(esc * i, 0.1 if esc * i > 1 else 0.01), "pr": 1.5}, {"tipo": "premio", "alvo": 1, "txt": "Ganhar um prêmio ou festival", "pr": 2.5}, {"tipo": "lucro", "alvo": 0.0, "txt": "Fechar o ano com mais receita do que despesa", "pr": 1.5}]
+	op[1].txt = "Ter média %d ou mais na crítica" % op[1].alvo
+	op[2].txt = "Somar %s nas bilheterias" % dinheiro(op[2].alvo)
+	metas = [op[0], op[1 + rng.randi() % 2], op[3 + rng.randi() % 2]]
 
 
-func _nota_premio(f: Dictionary, c: String) -> Dictionary:
-	match c:
-		"filme": return {"nota": f.critica, "p": ""}
-		"direcao": return {"nota": f.critica * 0.6 + f.get("dir_nota", 0.0) * 0.4, "p": f.diretor}
-		"roteiro": return {"nota": f.critica * 0.4 + f.q_roteiro * 0.4 + f.original * 0.2, "p": ""}
-	var melhor := {"nota": 0.0, "p": ""}
-	for p in f.papeis:
-		var princ: bool = p.peso >= 0.7
-		if p.ator == "" or princ == (c == "coadjuvante") or (c == "ator" and p.sexo != "M") or (c == "atriz" and p.sexo != "F"):
-			continue
-		var n: float = f.critica * 0.45 + Elenco.encaixe(self, p.ator, f, p) * 0.3 + pessoa(p.ator).atrib.atuacao * 0.25
-		if n > melhor.nota:
-			melhor = {"nota": n, "p": p.ator}
-	return melhor
+func _meta_cumprida(t: Dictionary, a: Dictionary) -> bool:
+	match t.tipo:
+		"filmes": return a.filmes >= t.alvo
+		"critica": return a.filmes > 0 and a.critica >= t.alvo
+		"bilheteria": return a.bilheteria >= t.alvo
+		"premio": return a.premios >= t.alvo
+		"lucro": return a.faturou > a.gastou
+	return false
 
 
-func _premiar() -> void:
-	if not indicados.has("cat"):
-		return
-	var quadro := {"ano": indicados.ano, "cat": {}}
-	for c in indicados.cat:
-		var melhor := {}
-		var nota := -1.0
-		for i in indicados.cat[c]:
-			if not filmes.has(i.f):
-				continue
-			var n: float = i.nota + rng.randfn(0, 3.5) + (indicados.campanha if filmes[i.f].estudio == "jogador" else 2.0)
-			if n > nota:
-				nota = n
-				melhor = i
-		if melhor.is_empty():
-			continue
-		var f: Dictionary = filmes[melhor.f]
-		f.premios.append(CATEGORIAS[c])
-		quadro.cat[c] = {"f": f.id, "p": melhor.p, "titulo": f.titulo, "nome": pessoa(melhor.p).nome if melhor.p != "" else "", "estudio": f.estudio}
-		if melhor.p != "":
-			vivos[melhor.p].premios += 1
-			vivos[melhor.p].fama = minf(99.0, vivos[melhor.p].fama + (99.0 - vivos[melhor.p].fama) * 0.16)
-		if f.estudio == "jogador":
-			estudio.prestigio = minf(100.0, estudio.prestigio + (4.0 if c == "filme" else 1.5))
-		else:
-			rivais[f.estudio].prestigio = minf(95.0, rivais[f.estudio].prestigio + 0.6)
-	premiacoes.push_front(quadro)
-	if quadro.cat.has("filme"):
-		noticia("premio", "%s vence o Prêmio Lumen de melhor filme." % quadro.cat.filme.titulo, quadro.cat.filme.f)
-	indicados = {}
+func _paga_meta(t: Dictionary) -> void:
+	t.feita = true
+	estudio.prestigio = minf(100.0, estudio.prestigio + t.pr * (1.05 - estudio.prestigio / 100.0))
+	noticia("estudio", "Meta cumprida: %s." % String(t.txt).to_lower())
 
 
-# ---------- mercado de roteiros e metas
-
-func _renovar_roteiros(alvo: int) -> void:
-	if roteiros.size() >= alvo:
-		roteiros.pop_front()
-		roteiros.pop_front()
-	while roteiros.size() < alvo:
-		roteiros.append(Roteiro.criar(self))
-
-
-const METAS := {
-	"estreia": "Lançar o primeiro filme", "lucro": "Ter lucro com um filme", "cem": "Passar de US$ 100 milhões de bilheteria com um filme",
-	"astro": "Contratar alguém com fama 90 ou mais", "critica": "Lançar um filme com 80 ou mais na crítica", "lumen": "Vencer o Prêmio Lumen de melhor filme",
-	"franquia": "Lançar uma continuação", "bilhao": "Passar de US$ 1 bilhão de bilheteria com um filme", "prestigio": "Chegar a 90 de prestígio"}
+const CONQUISTAS := {"primeiro": ["Luz, câmera", "Lançar o primeiro filme"], "lucro": ["No azul", "Fechar um filme com lucro"], "acerto": ["Aplausos de pé", "Nota 90 ou mais da crítica"], "publico": ["Fila na porta", "Um milhão de ingressos com um filme"],
+	"dez_mi": ["Dez milhões na sala", "Dez milhões de ingressos com um filme"], "premio": ["A primeira estatueta", "Ganhar um prêmio"], "oscar": ["E o Oscar vai para", "Ganhar o Oscar de melhor filme"], "palma": ["Tapete em Cannes", "Ganhar a Palma de Ouro"],
+	"historia": ["A história mudou", "Vencer um filme que ganhou na vida real"], "olheiro": ["Eu vi primeiro", "Contratar alguém com fama abaixo de 20 que passe de 70"], "franquia": ["Trilogia", "Chegar à parte 3 de uma franquia"], "mundo": ["Passaporte carimbado", "Filmar em cinco países"],
+	"serie": ["Horário nobre", "Ter uma série renovada"], "decada": ["Dez anos de estrada", "Manter o estúdio por dez anos"], "seculo": ["Testemunha do século", "Atravessar cinco décadas"], "antologica": ["Cena antológica", "Filmar uma cena que entra para a história"], "arte": ["Capa de colecionador", "Criar uma capa nota 90"]}
 
 
 func _conferir_conquistas() -> void:
-	for f in meus():
-		if f.lancado < 0:
-			continue
-		_meta("estreia", true)
-		_meta("lucro", f.fase == "catalogo" and lucro(f) > 0)
-		_meta("cem", f.bilheteria >= 100.0)
-		_meta("bilhao", f.bilheteria >= 1000.0)
-		_meta("critica", f.critica >= 80.0)
-		_meta("franquia", int(f.parte) > 1)
-		_meta("lumen", CATEGORIAS.filme in f.premios)
-		_meta("astro", f.papeis.any(func(p): return vivos[p.ator].fama >= 90.0))
-	_meta("prestigio", estudio.prestigio >= 90.0)
+	var ls := lancados()
+	if ls: _ganhou("primeiro")
+	for f in ls:
+		if f.fase == "catalogo" and lucro(f) > 0: _ganhou("lucro")
+		if f.critica >= 90: _ganhou("acerto")
+		if f.ingressos >= 1.0: _ganhou("publico")
+		if f.ingressos >= 10.0: _ganhou("dez_mi")
+		if f.premios: _ganhou("premio")
+		if int(f.parte) >= 3: _ganhou("franquia")
+		if f.capa_nota >= 90: _ganhou("arte")
+		if f.cenas.any(func(c): return c.antologica): _ganhou("antologica")
+	if semana % 13 == 0:
+		var isos := {}
+		for f in ls: for l in f.locais: isos[Banco.locacao(l).iso] = true
+		if isos.size() >= 5: _ganhou("mundo")
+		for id in vivos:
+			if vivos[id].get("entrou_com", 99.0) < 20.0 and fama(id) > 70.0: _ganhou("olheiro")
+		for q in premiacoes:
+			for c in q.cats:
+				if c.meu and c.mudou: _ganhou("historia")
+				if c.meu and q.cerimonia == "oscar" and c.cat == "filme": _ganhou("oscar")
+				if c.meu and q.cerimonia == "cannes": _ganhou("palma")
+		if series.values().any(func(s): return s.temporada > 1): _ganhou("serie")
+	if semana >= 520: _ganhou("decada")
+	if semana >= 2600: _ganhou("seculo")
 
 
-func _meta(id: String, ok: bool) -> void:
-	if ok and not conquistas.has(id):
-		conquistas[id] = semana
-		noticia("estudio", "Meta cumprida: %s." % METAS[id].to_lower())
+func _ganhou(k: String) -> void:
+	if conquistas.has(k): return
+	conquistas[k] = semana
+	noticia("conquista", "Conquista: %s." % CONQUISTAS[k][0])

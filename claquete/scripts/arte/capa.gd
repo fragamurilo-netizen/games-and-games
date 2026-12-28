@@ -1,0 +1,646 @@
+class_name Capa
+extends RefCounted
+## Cartazes. Uma ficha simples (dicionário) descreve a capa inteira e monta() a transforma em imagem, em qualquer tamanho e em qualquer thread.
+## Medidas em folha de 2 por 3, com y para baixo. Quem aparece no cartaz é sempre o personagem, gente inventada (ver Figurino).
+
+const FOLHA := Rect2(0, 0, 2, 3)
+const CLAROS := ["formas", "papel", "mapa", "flores", "claro"]
+
+
+static func vazia() -> Dictionary:
+	return {"pal": "noite", "cores": [], "fundo": "liso", "semente": 1, "h": 1.9, "comp": "solo", "trato": "cinema", "pers": [], "zoom": 1.0, "dx": 0.0, "dy": 0.0, "lado": 1.0,
+		"motivo": "", "mt": 0.5, "mx": 1.0, "my": 1.0, "mc": 3, "titulo": "", "fonte": "LeagueGothic", "fmt": "bloco", "efeito": "liso", "cor_t": -1, "tam": 1.0, "ty": 0.8, "giro": 0.0,
+		"fonte2": "LeagueGothic", "nomes": [], "frase": "", "ficha": [], "estreia": "", "estudio": "", "selos": [], "textura": "nenhuma", "moldura": "nenhuma", "veu": -1.0}
+
+
+static func cores(e: Dictionary) -> Array:
+	var v: Array = e.cores if e.get("cores", []).size() == 4 else Banco.capas.paletas.get(e.pal, Banco.capas.paletas.noite)[1]
+	return v.map(func(x): return Color(x))
+
+
+static func chave(e: Dictionary, w: int) -> String:
+	return "capa|%d|%x" % [w, hash(e)]
+
+
+## Textura pronta para a tela, desenhada em segundo plano.
+static func textura(e: Dictionary, w: int) -> ImageTexture:
+	return Fabrica.textura(chave(e, w), func(): return monta(e, w))
+
+
+# ---------------------------------------------------------------- cor
+
+static func duo(c: Array) -> Callable:
+	return func(q: Color) -> Color:
+		var l := smoothstep(0.02, 0.92, q.get_luminance())
+		return c[0].lerp(c[1], l * 2.0) if l < 0.5 else c[1].lerp(c[2], l * 2.0 - 1.0)
+
+
+static func _trato(nome: String, c: Array) -> Callable:
+	match nome:
+		"cinema":
+			var d := duo(c)
+			return func(q: Color) -> Color: return q.lerp(d.call(q), 0.3)
+		"duotom": return duo(c)
+		"pb": return func(q: Color) -> Color:
+			var l := smoothstep(0.0, 0.94, q.get_luminance())
+			return Color(l, l, l)
+		"serigrafia":
+			var o := c.duplicate()
+			o.sort_custom(func(a, b): return a.get_luminance() < b.get_luminance())
+			return func(q: Color) -> Color:
+				var l := q.get_luminance()
+				return o[0] if l < 0.2 else (o[1] if l < 0.4 else (o[2] if l < 0.62 else o[3]))
+		"silhueta": return func(_q: Color) -> Color: return c[0].darkened(0.45)
+	return Callable()
+
+
+static func _lin(x: float) -> float:
+	return x / 12.92 if x <= 0.04045 else pow((x + 0.055) / 1.055, 2.4)
+
+
+static func brilho(c: Color) -> float:
+	return 0.2126 * _lin(c.r) + 0.7152 * _lin(c.g) + 0.0722 * _lin(c.b)
+
+
+static func contraste(a: float, b: float) -> float:
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
+
+
+## Brilhos amostrados numa área da imagem, em ordem crescente.
+static func _amostra(im: Image, a: Rect2) -> PackedFloat32Array:
+	var k := im.get_width() / 2.0
+	var v := PackedFloat32Array()
+	for i in 14:
+		for j in 6:
+			var p := (a.position + a.size * Vector2((i + 0.5) / 14.0, (j + 0.5) / 6.0)) * k
+			v.append(brilho(im.get_pixel(clampi(int(p.x), 0, im.get_width() - 1), clampi(int(p.y), 0, im.get_height() - 1))))
+	v.sort()
+	return v
+
+
+## Contraste da cor com o pior quinto da área.
+static func _le(cor: Color, am: PackedFloat32Array) -> float:
+	var b := brilho(cor)
+	var v := PackedFloat32Array()
+	for x in am: v.append(contraste(b, x))
+	v.sort()
+	return v[am.size() / 5]
+
+
+## Parte da área em que a cor quase desaparece.
+static func _some(cor: Color, am: PackedFloat32Array) -> float:
+	var b := brilho(cor)
+	var n := 0
+	for x in am: if contraste(b, x) < 1.7: n += 1
+	return float(n) / am.size()
+
+
+## Primeira cor que passa do mínimo; se nenhuma passa, a que mais contrasta.
+static func _cor(am: PackedFloat32Array, ops: Array, minimo: float) -> Color:
+	var melhor: Color = ops[0]
+	var mc := 0.0
+	for o in ops:
+		var q := _le(o, am)
+		if q >= minimo: return o
+		if q > mc:
+			mc = q
+			melhor = o
+	return melhor
+
+
+# ---------------------------------------------------------------- composição
+
+## Onde fica cada personagem: [índice, x, y da cabeça, escala (meia cabeça), giro do rosto, corpo inteiro].
+static func lugares(comp: String, n: int, h: float) -> Array:
+	match comp:
+		"solo": return [[0, 1.0, 1.0, 0.38, 14, false]]
+		"corpo": return [[0, 1.0, 0.62, 0.124, 8, true]]
+		"dupla": return [[1, 1.4, 0.93, 0.29, -16, false], [0, 0.66, 1.06, 0.31, 16, false]]
+		"trio": return [[1, 0.42, 0.95, 0.235, 18, false], [2, 1.6, 0.92, 0.235, -18, false], [0, 1.0, 1.12, 0.33, 0, false]]
+		"linha":
+			var v := []
+			var k := 0.1 if n > 4 else 0.108
+			for i in n: v.append([i, 1.0 + (i - (n - 1) / 2.0) * (1.62 / maxf(n, 3)), 0.98 - 0.03 * (i % 2), k, (n / 2.0 - i) * 6, true])
+			return v
+		"cabecas":
+			var l := [[5, 1.0, 0.4, 0.17, 10, false], [3, 0.4, 0.62, 0.19, 20, false], [4, 1.62, 0.6, 0.19, -20, false], [1, 0.5, 1.02, 0.245, 18, false], [2, 1.52, 1.0, 0.245, -18, false], [0, 1.0, 1.3, 0.33, 6, false]]
+			return l.filter(func(x): return x[0] < n)
+		"gigante": return [[0, 1.0, 1.18, 0.96, 0, false]]
+		"meio": return [[0, 1.98, 1.22, 0.98, -8, false]]
+		"perfis": return [[1, 1.52, 1.02, 0.47, -38, false], [0, 0.48, 1.1, 0.47, 38, false]]
+		"exposicao": return [[0, 1.0, 1.05, 0.56, 32, false]]
+		"silhueta": return [[0, 1.0, h + 0.12 - 14.6 * 0.058, 0.058, 0, true]]
+	return []
+
+
+static func _gente(e: Dictionary) -> Array:
+	var v := lugares(e.comp, e.pers.size(), e.h)
+	for q in v:
+		if e.lado < 0:
+			q[1] = 2.0 - q[1]
+			q[4] = -q[4]
+		q[3] *= e.zoom
+		if e.ty < 0.4 and q[5] and e.comp != "silhueta": # título em cima: o elenco desce
+			q[2] += 0.36
+			q[3] *= 0.88
+		q[1] += e.dx
+		q[2] += e.dy
+	return v.filter(func(q): return q[0] < e.pers.size())
+
+
+static func _pessoa(p: Dictionary, q: Array, w: int, h: int, fn: Callable) -> Image:
+	var s := Svg.new()
+	var op: Dictionary = p.op.duplicate()
+	op.vira = clampf(q[4] + float(op.get("vira", 0)), -40.0, 40.0)
+	var c := Corpo.new(s, p.f, op)
+	if q[5]: c.desenha()
+	else: c.busto()
+	if fn.is_valid(): s.troca(fn)
+	return s.imagem(w, h, Rect2(-q[1] / q[3], -q[2] / q[3], 2.0 / q[3], 3.0 / q[3]), false)
+
+
+## Rostos em faixas ou em quadros, cada um com o seu recorte e a sua cor.
+static func _paineis(s: Svg, e: Dictionary, c: Array) -> Array:
+	var rostos := []
+	var qs := []
+	var n: int = maxi(1, mini(e.pers.size(), 4))
+	if e.comp == "tiras":
+		for i in n:
+			var y := 0.1 + i * (2.0 / n)
+			qs.append([PackedVector2Array([Vector2(-0.1, y + 0.12), Vector2(2.1, y - 0.06), Vector2(2.1, y + 2.0 / n - 0.1), Vector2(-0.1, y + 2.0 / n + 0.08)]), Vector2(0.7 + 0.6 * (i % 2), y + 1.02 / n), 0.86 / n + 0.12, i])
+	else:
+		var g := [[0.1, 0.1, 1.08, 0.92], [1.24, 0.1, 0.66, 0.92], [0.1, 1.08, 0.66, 0.9], [0.82, 1.08, 1.08, 0.9]]
+		for i in 4:
+			var r: Array = g[i]
+			qs.append([PackedVector2Array([Vector2(r[0], r[1]), Vector2(r[0] + r[2], r[1]), Vector2(r[0] + r[2], r[1] + r[3]), Vector2(r[0], r[1] + r[3])]), Vector2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5), 0.33, i])
+	for q in qs:
+		var i: int = q[3]
+		var d := Svg.reta(q[0])
+		s.pinta(d, [c[3], c[1], c[2], c[0].lightened(0.12)][i % 4])
+		var cd := s.corpo.size()
+		var dd := s.defs.size()
+		s.recorta(d)
+		if i < e.pers.size():
+			var p: Dictionary = e.pers[i]
+			s.em(q[1] + Vector2(0, 0.06), q[2] * e.zoom)
+			var op: Dictionary = p.op.duplicate()
+			op.vira = [16, -18, 12, -10][i % 4]
+			Corpo.new(s, p.f, op).busto()
+			s.fecha()
+			rostos.append(Rect2(q[1] - Vector2.ONE * q[2] * 0.8, Vector2.ONE * q[2] * 1.6))
+		else:
+			s.em(q[1], 0.75)
+			Motivos.desenha(s, e.motivo if e.motivo != "" else "estrela", c[0], c[2], c[1])
+			s.fecha()
+		s.fecha()
+		var fn := _trato(e.trato, c)
+		if fn.is_valid(): s.troca(fn, cd, dd)
+		s.traco(d, c[2] if e.comp == "quadrinhos" else c[0], 0.03)
+	return rostos
+
+
+# ---------------------------------------------------------------- montagem
+
+## Devolve {img, titulo (área), rostos, contraste, letra (altura da menor linha do título), nomes_c}.
+static func monta(e: Dictionary, w: int) -> Dictionary:
+	var h := int(w * 1.5)
+	var c := cores(e)
+	var r := RandomNumberGenerator.new()
+	r.seed = e.semente
+	var rostos := []
+	var s := Svg.new()
+	var paineis: bool = e.comp in ["tiras", "quadrinhos"]
+	if paineis:
+		s.pinta(Svg.ret(0, 0, 2, 3), c[0])
+		rostos = _paineis(s, e, c)
+	else:
+		Fundos.desenha(s, e.fundo, c, e.semente, e.h)
+	var im := s.imagem(w, h, FOLHA, false)
+	im.convert(Image.FORMAT_RGBA8)
+	var tudo := Rect2i(0, 0, w, h)
+	var ms: bool = e.motivo != "" and not paineis
+	if ms and e.comp != "motivo" and e.comp != "exposicao": _motivo(im, e, c, w, h)
+	if e.comp == "exposicao" and e.pers.size() > 0:
+		rostos = _exposicao(im, e, c, w, h)
+	elif not paineis:
+		var fn := _trato("silhueta" if e.comp == "silhueta" else e.trato, c)
+		var n := 0
+		var lg := _gente(e)
+		for q in lg:
+			if e.comp in ["cabecas", "trio", "dupla"] and n > 0: _mancha(im, Vector2(q[1], q[2] + q[3] * 1.4), Vector2(q[3] * 3.4, q[3] * 3.8), Color(c[0], 0.6), w, h)
+			elif e.comp == "silhueta":
+				var am := _amostra(im, Rect2(q[1] - 0.12, q[2], 0.24, q[3] * 13.0))
+				if am[am.size() / 2] < 0.16: _mancha(im, Vector2(q[1], q[2] + q[3] * 6.0), Vector2(q[3] * 9.0, q[3] * 11.0), Color(c[2] if am[-1] < 0.5 else c[3], 0.95), w, h)
+			var p := _pessoa(e.pers[q[0]], q, w, h, fn)
+			if e.trato == "recorte" and e.comp != "silhueta":
+				var b := p.duplicate()
+				b.adjust_bcs(0.0, -1.0, 1.0)
+				var gr := maxi(1, int(w * 0.011))
+				for a in 12:
+					im.blend_rect(b, tudo, Vector2i((Vector2.from_angle(TAU * a / 12.0) * gr).round()))
+			im.blend_rect(p, tudo, Vector2i.ZERO)
+			rostos.append(Rect2(q[1] - 0.8 * q[3], q[2] - 0.9 * q[3], 1.6 * q[3], 2.0 * q[3]))
+			n += 1
+	if ms and e.comp in ["motivo", "exposicao"]: _motivo(im, e, c, w, h)
+	var t := _titulo(e)
+	var info := {"rostos": rostos, "titulo": t.caixa}
+	_letreiro(im, e, c, t, w, h, r, info)
+	_acaba(im, e, c, w, h, r)
+	info.img = im
+	return info
+
+
+static func _motivo(im: Image, e: Dictionary, c: Array, w: int, h: int) -> void:
+	var s := Svg.new()
+	s.em(Vector2(e.mx, e.my), e.mt)
+	var a: Color = c[clampi(e.mc, 0, 3)]
+	Motivos.desenha(s, e.motivo, a, c[2] if e.mc != 2 else c[3], c[0])
+	s.fecha()
+	im.blend_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
+
+
+## Mancha macia que separa quem está na frente do que está atrás.
+static func _mancha(im: Image, o: Vector2, t: Vector2, cor: Color, w: int, h: int) -> void:
+	var s := Svg.new()
+	s.borrao(o, t.x, t.y, cor)
+	im.blend_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
+
+
+## Dupla exposição: a paisagem aparece dentro da pessoa.
+static func _exposicao(im: Image, e: Dictionary, c: Array, w: int, h: int) -> Array:
+	var q: Array = _gente(e)[0]
+	var g := duo([c[0], c[1], c[2]])
+	var p := _pessoa(e.pers[0], q, w, h, func(x: Color) -> Color: return g.call(x).lerp(c[2], 0.12))
+	p.convert(Image.FORMAT_RGBA8)
+	var s := Svg.new()
+	Fundos.desenha(s, "claro", c, e.semente)
+	var a := im.get_data()
+	var b := p.get_data()
+	im.blit_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
+	im.blend_rect(p, Rect2i(0, 0, w, h), Vector2i.ZERO)
+	# a cena entra por cima do corpo, leve no rosto e quase opaca embaixo
+	for y in h:
+		var v: float = (y * 2.0 / w - q[2]) / q[3]
+		var k := int(255.0 * (lerpf(0.42, 0.58, clampf(v + 1.0, 0, 1)) if v < 0.0 else lerpf(0.58, 0.97, clampf(v / 2.2, 0, 1))))
+		for i in range(y * w * 4 + 3, (y + 1) * w * 4 + 3, 4): a[i] = b[i] * k / 255
+	im.blend_rect(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, a), Rect2i(0, 0, w, h), Vector2i.ZERO)
+	return [Rect2(q[1] - 0.8 * q[3], q[2] - 0.9 * q[3], 1.6 * q[3], 2.0 * q[3])]
+
+
+# ---------------------------------------------------------------- título
+
+static func _linhas(e: Dictionary) -> PackedStringArray:
+	var t: String = e.titulo.strip_edges()
+	if e.fonte.get_slice(":", 0) not in ["Pacifico", "GreatVibes", "Caveat", "UnifrakturCookBold"]: t = t.to_upper()
+	if t == "": return PackedStringArray([" "])
+	var n := t.length()
+	match e.fmt:
+		"linha", "vertical", "pequeno": return Letras.quebra(t, 1 if n <= 22 else 2)
+		"arco": return Letras.quebra(t, 1 if n <= 16 else 2)
+		"pilha", "escada": return Letras.quebra(t, clampi(t.split(" ", false).size(), 1, 4))
+	return Letras.quebra(t, 1 if n <= 8 else (2 if n <= 20 else (3 if n <= 36 else 4)))
+
+
+## Contornos de cada linha e a área que o título ocupa, já no lugar.
+static func _titulo(e: Dictionary) -> Dictionary:
+	var ls := _linhas(e)
+	var f: String = e.fonte
+	var fmt: String = e.fmt
+	var tam: float = e.tam
+	var esp := 0.0
+	if fmt == "pequeno": esp = 0.32
+	elif fmt == "linha": esp = 0.06
+	var larg := 1.74 * minf(tam, 1.08)
+	var cx := []
+	for l in ls: cx.append(Letras.tinta(l, f, esp))
+	var ks := []
+	match fmt:
+		"bloco":
+			for q in cx: ks.append(minf(larg / q.size.x, 0.62 * tam / q.size.y))
+		"pequeno": ks = _iguais(cx, 1.3 * tam, 0.1 * tam)
+		"vertical": ks = _iguais(cx, 2.05 * tam, 0.3 * tam)
+		"arco": ks = _iguais(cx, 1.6 * tam, 0.36 * tam)
+		"caixa": ks = _iguais(cx, 1.45 * tam, 0.3 * tam)
+		"linha": ks = _iguais(cx, larg, 0.42 * tam)
+		_: ks = _iguais(cx, larg * 0.86, 0.36 * tam)
+	var vao := 0.055 * (1.0 if fmt != "pequeno" else 1.6)
+	# embaixo do título ficam a ficha técnica e a data; em cima, os nomes
+	var teto := 0.12 if e.nomes.is_empty() else (0.27 if e.moldura not in ["branca", "deco"] else 0.31)
+	var chao := 2.9 - (0.15 if e.estreia != "" else 0.0) - (0.24 if e.ficha.size() > 0 else 0.0) - (0.06 if e.moldura in ["branca", "deco", "pelicula"] else 0.0)
+	var maximo := (chao - teto) * (0.42 if e.comp not in ["letras", "vista", "silhueta", "motivo"] else (0.72 if e.comp == "letras" else 0.5))
+	if e.comp in ["tiras", "quadrinhos"]: maximo = 0.56
+	elif e.comp == "silhueta" and e.ty < 0.5: maximo = maxf(e.h - 0.9 - teto, 0.4)
+	var alt := -vao
+	for i in ls.size(): alt += cx[i].size.y * ks[i] + vao
+	if alt > maximo and fmt != "vertical":
+		var enc := (maximo - vao * (ls.size() - 1)) / (alt - vao * (ls.size() - 1))
+		for i in ks.size(): ks[i] *= enc
+		alt = maximo
+	var maior := 0.0
+	for i in ls.size(): maior = maxf(maior, cx[i].size.x * ks[i])
+	var meio := Vector2(1.0, clampf(float(e.ty) * 3.0, minf(teto + alt * 0.5, 1.5), maxf(chao - alt * 0.5, 1.5)))
+	var y := meio.y - alt * 0.5
+	var ds := []
+	var alts := []
+	var areas := []
+	for i in ls.size():
+		var q: Rect2 = cx[i]
+		var k: float = ks[i]
+		var x := meio.x - q.size.x * k * 0.5
+		if fmt == "pilha": x = 0.14
+		elif fmt == "escada": x = clampf(meio.x - maior * 0.5 + i * 0.13, 0.08, maxf(0.08, 1.92 - q.size.x * k))
+		var pos := Vector2(x - q.position.x * k, y - q.position.y * k)
+		var cur := Callable()
+		if fmt == "arco":
+			var raio := 2.3
+			var base := y + q.size.y * k
+			cur = func(v: Vector2) -> Vector2:
+				var a := (v.x - meio.x) / raio
+				var dist := raio + base - v.y
+				return Vector2(meio.x + sin(a) * dist, base + raio * 0.94 - cos(a) * dist)
+		ds.append(Letras.caminho(ls[i], f, k, pos, 0.0, esp, cur))
+		areas.append(Rect2(x, y, q.size.x * k, q.size.y * k))
+		alts.append(q.size.y * k)
+		y += q.size.y * k + vao
+	var caixa: Rect2 = areas[0]
+	for a in areas: caixa = caixa.merge(a)
+	var giro: float = e.giro
+	if fmt == "escada" and giro == 0.0: giro = -6.0
+	if fmt == "vertical":
+		var o := Vector2(0.28, 1.35)
+		caixa = Rect2(o.x - alt * 0.5, o.y - maior * 0.5, alt, maior)
+		return {"d": ds, "areas": areas, "alts": alts, "caixa": caixa, "tr": 'transform="translate(%s) rotate(-90) translate(%s)"' % [Svg.pt(o), Svg.pt(-meio)]}
+	return {"d": ds, "areas": areas, "alts": alts, "caixa": caixa, "tr": "" if giro == 0.0 else 'transform="rotate(%s %s)"' % [Svg.g(giro), Svg.pt(meio)]}
+
+
+static func _iguais(cx: Array, larg: float, alt: float) -> Array:
+	var m := 0.0
+	var a := 0.0
+	for q in cx:
+		m = maxf(m, q.size.x)
+		a = maxf(a, q.size.y)
+	var k := minf(larg / m, alt / a)
+	return cx.map(func(_q): return k)
+
+
+static func _dentro(a: Rect2) -> Rect2:
+	return a.intersection(Rect2(0.02, 0.02, 1.96, 2.96))
+
+
+static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int, h: int, r: RandomNumberGenerator, info: Dictionary) -> void:
+	var tudo := Rect2i(0, 0, w, h)
+	var area := _dentro(t.caixa)
+	var claro: bool = (e.fundo in CLAROS and e.comp not in ["tiras", "quadrinhos"]) or e.comp == "exposicao"
+	var ops := [c[3], c[2], c[0], Color.WHITE] if not claro else [c[3], c[0], c[2], Color.BLACK]
+	var antes := _amostra(im, area)
+	var cor: Color = c[clampi(e.cor_t, 0, 3)] if e.cor_t >= 0 and e.cor_t < 4 else (Color.WHITE if e.cor_t == 4 else _cor(antes, ops, 3.0))
+	# véu: garante leitura embaixo do título e da ficha técnica
+	var veu: float = e.veu
+	if veu < 0.0:
+		var gente_embaixo: bool = e.comp in ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "exposicao"]
+		veu = 0.96 if gente_embaixo else (0.0 if _le(cor, antes) > 3.4 else 0.75)
+		if e.efeito in ["faixa"] or e.fmt == "caixa": veu *= 0.7 if gente_embaixo else 0.0
+	if veu > 0.0:
+		var vs := Svg.new()
+		var vc: Color = c[2] if claro else c[0].darkened(0.25)
+		var embaixo: bool = e.ty > 0.5
+		if e.comp in ["solo", "dupla", "trio", "cabecas", "gigante", "meio", "perfis", "exposicao", "corpo", "linha"] or embaixo:
+			var y0 := clampf((area.position.y if embaixo else 2.45) - 0.5, 1.2, 2.5)
+			vs.forma(Svg.ret(0, y0, 2, 3 - y0), vs.linear(Vector2(0, y0), Vector2(0, minf(y0 + 0.75, 2.9)), [[0.0, Color(vc, 0.0)], [0.55, Color(vc, veu * 0.75)], [1.0, Color(vc, veu)]]))
+		if not embaixo and e.fmt != "vertical":
+			vs.forma(Svg.ret(0, 0, 2, area.end.y + 0.5), vs.linear(Vector2(0, 0), Vector2(0, area.end.y + 0.5), [[0.0, Color(vc, veu)], [0.6, Color(vc, veu * 0.7)], [1.0, Color(vc, 0.0)]]))
+		im.blend_rect(vs.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
+	if e.nomes.size() > 0:
+		var tn := 0.22 if e.moldura in ["branca", "deco"] else 0.17
+		var ab := _amostra(im, Rect2(0.1, tn - 0.09, 1.8, 0.11))
+		var melhor := maxf(_le(c[2], ab), _le(c[0], ab))
+		if melhor < 3.6:
+			var ns := Svg.new()
+			var ca: Color = c[0].darkened(0.3) if _le(c[2], ab) >= _le(c[0], ab) * 0.7 else c[2].lightened(0.2)
+			ns.forma(Svg.ret(0, 0, 2, 0.62), ns.linear(Vector2.ZERO, Vector2(0, 0.62), [[0.0, Color(ca, 0.85)], [0.4, Color(ca, 0.6)], [1.0, Color(ca, 0.0)]]))
+			im.blend_rect(ns.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
+	if e.ficha.size() > 0 or e.estreia != "":
+		var ab := _amostra(im, Rect2(0.2, 2.6, 1.6, 0.3))
+		if maxf(_le(c[2], ab), _le(c[0], ab)) < 4.0:
+			var ns := Svg.new()
+			var ca: Color = c[0].darkened(0.3) if _le(c[2], ab) >= _le(c[0], ab) * 0.7 else c[2].lightened(0.2)
+			ns.forma(Svg.ret(0, 2.25, 2, 0.75), ns.linear(Vector2(0, 2.25), Vector2(0, 3), [[0.0, Color(ca, 0.0)], [0.42, Color(ca, 0.75)], [1.0, Color(ca, 0.92)]]))
+			im.blend_rect(ns.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
+	var am := _amostra(im, area)
+	if e.cor_t < 0: cor = _cor(am, ops, 3.6)
+	if e.veu < 0.0 and e.efeito not in ["contorno", "faixa"] and e.fmt != "caixa" and _some(cor, am) > 0.05:
+		var o: Color = c[0].darkened(0.3) if brilho(cor) > 0.25 else c[2].lightened(0.2)
+		_mancha(im, area.get_center(), area.size * 0.95, Color(o, 0.9), w, h)
+		am = _amostra(im, area)
+	info.contraste = _le(cor, am)
+	info.letra = t.alts.min() if t.alts.size() else 0.1
+	info.cor = cor
+	var s := Svg.new()
+	s.abre(t.tr)
+	_efeito(s, e, c, t, cor, brilho(cor) > 0.3)
+	s.fecha()
+	var ti := s.imagem(w, h, FOLHA, false)
+	if e.efeito == "carimbo":
+		var a := Rect2i((t.caixa.position * w / 2.0).floor(), (t.caixa.size * w / 2.0).ceil())
+		for i in int(a.get_area() * 0.014):
+			var z := 1 + (r.randi() % 3) * w / 320
+			ti.fill_rect(Rect2i(a.position.x + r.randi() % maxi(a.size.x, 1), a.position.y + r.randi() % maxi(a.size.y, 1), z, 1 + r.randi() % maxi(z, 1)), Color(0, 0, 0, 0))
+	im.blend_rect(ti, tudo, Vector2i.ZERO)
+	# resto dos textos
+	var x := Svg.new()
+	_textos(x, im, e, c, t, info)
+	im.blend_rect(x.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
+
+
+static func _desloca(s: Svg, d: String, v: Vector2, cor: Color) -> void:
+	s.pinta(d, cor, 'transform="translate(%s)"' % Svg.pt(v))
+
+
+static func _efeito(s: Svg, e: Dictionary, c: Array, t: Dictionary, cor: Color, clara: bool) -> void:
+	var opo: Color = c[0].darkened(0.3) if clara else c[2].lightened(0.2)
+	if e.fmt == "caixa":
+		var q: Rect2 = t.caixa.grow(0.085)
+		s.pinta(Svg.ret(q.position.x, q.position.y, q.size.x, q.size.y), opo)
+		s.traco(Svg.ret(q.position.x + 0.025, q.position.y + 0.025, q.size.x - 0.05, q.size.y - 0.05), cor, 0.012)
+	for i in t.d.size():
+		var d: String = t.d[i]
+		var a: float = t.alts[i]
+		var q: Rect2 = t.areas[i]
+		match e.efeito:
+			"sombra":
+				_desloca(s, d, Vector2(a * 0.055, a * 0.06), Color(opo, 0.85))
+				s.pinta(d, cor)
+			"contorno":
+				s.traco(d, opo, minf(a * 0.15, 0.07))
+				s.pinta(d, cor)
+			"vazado": s.traco(d, cor, clampf(a * 0.045, 0.01, 0.022))
+			"extrusao":
+				for k in range(9, 0, -1): _desloca(s, d, Vector2(-a * 0.014, a * 0.018) * k, opo.lerp(c[1], 0.25) if k > 1 else opo)
+				s.pinta(d, cor)
+			"faixa":
+				s.pinta(Svg.reta(PackedVector2Array([Vector2(-0.1, q.position.y - 0.035), Vector2(2.1, q.position.y - 0.035), Vector2(2.1, q.end.y + 0.035), Vector2(-0.1, q.end.y + 0.035)])), opo if i % 2 == 0 else opo.lerp(c[1], 0.4))
+				s.pinta(d, cor)
+			"duas": s.pinta(d, cor if i % 2 == 0 else (Color.WHITE if clara else c[0]).lerp(c[2] if clara else c[1], 0.6))
+			"neon":
+				var g: Color = c[3] if clara else c[2]
+				for k in [[0.34, 0.1], [0.2, 0.16], [0.1, 0.35]]: s.traco(d, Color(g, k[1]), a * k[0])
+				s.traco(d, g.lightened(0.25), clampf(a * 0.075, 0.014, 0.035))
+				s.traco(d, Color(1, 1, 1, 0.95), clampf(a * 0.028, 0.006, 0.013))
+			"ouro", "metal", "fogo", "gelo":
+				var p: Array = {"ouro": [Color("fff1b8"), Color("d9a53a"), Color("8a5a17"), Color("f3cf6d")], "metal": [Color("f5f8fb"), Color("8c98a6"), Color("39424e"), Color("d5dde6")],
+					"fogo": [Color("fff3b0"), Color("ffb52e"), Color("d9321a"), Color("7d0f12")], "gelo": [Color("ffffff"), Color("bfe6f7"), Color("5aa9d0"), Color("e2f6ff")]}[e.efeito]
+				s.traco(d, Color(p[2].darkened(0.65), 0.95), minf(a * 0.09, 0.05))
+				s.forma(d, s.linear(Vector2(0, q.position.y), Vector2(0, q.end.y), [[0.0, p[0]], [0.46, p[1]], [0.54, p[2]], [1.0, p[3]]]))
+			_: s.pinta(d, cor)
+
+
+static func _cabe(s: Svg, txt: String, f: String, tam: float, pos: Vector2, larg: float, cor: Color, espaco := 0.0) -> float:
+	if txt == "": return 0.0
+	var q := Letras.largura(txt, f, tam, espaco)
+	if q > larg: tam *= larg / q
+	s.pinta(Letras.caminho(txt, f, tam, pos, 0.5, espaco), cor)
+	return minf(q, larg)
+
+
+static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, info: Dictionary) -> void:
+	var f2: String = e.fonte2
+	var ops := [c[2], Color.WHITE, c[0], Color.BLACK]
+	var tit: Rect2 = t.caixa
+	var usa := [] # áreas já ocupadas por texto
+	# nomes do elenco
+	var topo := 0.17
+	if e.moldura in ["branca", "deco"]: topo = 0.22
+	var n: int = mini(e.nomes.size(), 4)
+	if n > 0:
+		var cn := _cor(_amostra(im, Rect2(0.1, topo - 0.09, 1.8, 0.11)), ops, 3.5)
+		var tam := 0.115 if n <= 2 else 0.098
+		var cel := 1.76 / n
+		for i in n: tam = minf(tam, tam * (cel - 0.07) / maxf(Letras.largura(e.nomes[i].to_upper(), f2, tam, 0.05), 0.01)) if Letras.largura(e.nomes[i].to_upper(), f2, tam, 0.05) > cel - 0.07 else tam
+		for i in n: s.pinta(Letras.caminho(e.nomes[i].to_upper(), f2, tam, Vector2(0.12 + cel * (i + 0.5), topo), 0.5, 0.05), cn)
+		info.nomes_tam = tam
+		usa.append(Rect2(0.1, topo - 0.1, 1.8, 0.12))
+	# frase
+	if e.frase != "":
+		var yf := tit.position.y - 0.07 if e.ty > 0.5 and e.fmt != "vertical" else 2.46
+		if e.ty < 0.4 and e.fmt != "vertical" and e.comp in ["silhueta", "vista", "motivo"]: yf = tit.end.y + 0.13
+		if e.efeito in ["faixa", "contorno", "neon"] or e.fmt == "caixa": yf -= 0.06
+		var cf := _cor(_amostra(im, Rect2(0.2, yf - 0.07, 1.6, 0.09)), ops, 3.5)
+		_cabe(s, e.frase, "LibreFranklin:wght=500", 0.062, Vector2(1, yf), 1.6, cf, 0.02)
+	# selos de festival
+	if e.selos.size() > 0:
+		var m: int = mini(e.selos.size(), 3)
+		var ys := 0.4 if e.ty > 0.5 else 2.28
+		for i in m: _selo(s, Vector2(1.0 + (i - (m - 1) / 2.0) * 0.58, ys), e.selos[i], _cor(_amostra(im, Rect2(0.3, ys - 0.1, 1.4, 0.2)), ops, 3.0))
+	# ficha técnica e estreia
+	var base := 2.9 if e.moldura not in ["branca", "deco", "pelicula"] else 2.85
+	if e.fmt != "vertical" and tit.end.y > 2.62: base = 0.0
+	if base > 0.0:
+		var ce := _cor(_amostra(im, Rect2(0.2, base - 0.1, 1.6, 0.12)), [c[3], c[2], c[0], Color.WHITE], 3.2)
+		if e.estreia != "":
+			_cabe(s, e.estreia.to_upper(), f2, 0.105, Vector2(1, base), 1.6, ce, 0.08)
+			base -= 0.13
+		if e.ficha.size() > 0:
+			var espaco: float = base - (tit.end.y if e.ty > 0.5 and e.fmt != "vertical" else 2.4) - 0.04
+			_ficha(s, e.ficha, base, minf(espaco, 0.27), _cor(_amostra(im, Rect2(0.2, base - 0.18, 1.6, 0.18)), ops, 3.5))
+
+
+## Bloco condensado de créditos: rótulos miúdos, nomes altos.
+static func _ficha(s: Svg, itens: Array, base: float, alt: float, cor: Color) -> void:
+	if alt < 0.07: return
+	var f := "LeagueGothic:wdth=75"
+	var k := 0.074
+	var ls := [[]]
+	var x := 0.0
+	for q in itens:
+		var a := Letras.largura(q[0].to_upper(), f, k * 0.62, 0.04)
+		var b := Letras.largura(q[1].to_upper(), f, k, 0.04)
+		if x + a + b > 1.62 and x > 0.0:
+			ls.append([])
+			x = 0.0
+		ls[-1].append([q[0].to_upper(), q[1].to_upper(), a, b])
+		x += a + b + 0.055
+	while ls.size() * k * 1.16 > alt and ls.size() > 1: ls.pop_back()
+	for i in ls.size():
+		var tot := -0.04
+		for q in ls[i]: tot += q[2] + q[3] + 0.055
+		var px := 1.0 - tot * 0.5
+		var y := base - (ls.size() - 1 - i) * k * 1.16
+		for q in ls[i]:
+			s.pinta(Letras.caminho(q[0], f, k * 0.62, Vector2(px, y), 0.0, 0.04), Color(cor, 0.85))
+			px += q[2] + 0.015
+			s.pinta(Letras.caminho(q[1], f, k, Vector2(px, y), 0.0, 0.04), cor)
+			px += q[3] + 0.04
+
+
+## Louros de festival com o texto no meio. txt: "MELHOR FILME|FESTIVAL|2027".
+static func _selo(s: Svg, o: Vector2, txt: String, cor: Color) -> void:
+	for l in [-1.0, 1.0]:
+		for i in 7:
+			var a := lerpf(1.35, -0.75, i / 6.0)
+			var p := o + Vector2(l * cos(a) * 0.245, sin(a) * 0.17)
+			s.corpo.append('<path d="%s" fill="%s" transform="rotate(%s %s)"/>' % [Svg.oval(p, 0.012, 0.034), Svg.hexa(cor), Svg.g(rad_to_deg(a) * l + l * 25.0), Svg.pt(p)])
+	var ls := txt.to_upper().split("|")
+	for i in ls.size(): _cabe(s, ls[i], "LeagueGothic", 0.066 if i == 0 else 0.05, o + Vector2(0, (i - (ls.size() - 1) / 2.0) * 0.062 + 0.02), 0.39, cor, 0.03)
+
+
+# ---------------------------------------------------------------- acabamento
+
+static func _acaba(im: Image, e: Dictionary, c: Array, w: int, h: int, r: RandomNumberGenerator) -> void:
+	var tudo := Rect2i(0, 0, w, h)
+	var s := Svg.new()
+	match e.moldura:
+		"branca": s.forma(Svg.ret(-0.1, -0.1, 2.2, 3.2) + Svg.ret(0.075, 0.075, 1.85, 2.85), Svg.hexa(Color("f4f0e6")), 1.0, 'fill-rule="evenodd"')
+		"fina": s.traco(Svg.ret(0.055, 0.055, 1.89, 2.89), c[2], 0.012)
+		"deco":
+			s.traco(Svg.ret(0.06, 0.06, 1.88, 2.88), c[2], 0.022)
+			s.traco(Svg.ret(0.1, 0.1, 1.8, 2.8), c[2], 0.008)
+			for q in [[0.06, 0.06, 1, 1], [1.94, 0.06, -1, 1], [0.06, 2.94, 1, -1], [1.94, 2.94, -1, -1]]:
+				for k in 3: s.traco(Svg.reta(PackedVector2Array([Vector2(q[0] + q[2] * (0.1 + k * 0.05), q[1]), Vector2(q[0] + q[2] * (0.1 + k * 0.05), q[1] + q[3] * (0.2 - k * 0.05)), Vector2(q[0], q[1] + q[3] * (0.2 - k * 0.05))]), false), c[2], 0.01)
+		"pelicula":
+			for x in [0.0, 1.88]:
+				s.pinta(Svg.ret(x, 0, 0.12, 3), Color("0c0c0e"))
+				for i in 16: s.pinta(Svg.ret(x + 0.03, 0.05 + i * 0.188, 0.06, 0.09, 0.015), Color("f1ede2"))
+	match e.textura:
+		"papel":
+			for i in 7: s.borrao(Vector2(r.randf() * 2, r.randf() * 3), r.randf_range(0.2, 0.7), r.randf_range(0.2, 0.6), Color(Color("7a5a30"), r.randf_range(0.05, 0.14)), r.randf() * 180)
+			for q in [[1.0, -0.05, 1.5, 0.25], [1.0, 3.05, 1.5, 0.25], [-0.05, 1.5, 0.2, 2.0], [2.05, 1.5, 0.2, 2.0]]: s.borrao(Vector2(q[0], q[1]), q[2], q[3], Color(Color("4a3216"), 0.4))
+		"dobras":
+			for y in [0.75, 1.5, 2.25]:
+				s.forma(Svg.ret(0, y - 0.03, 2, 0.06), s.linear(Vector2(0, y - 0.03), Vector2(0, y + 0.03), [[0.0, Color(0, 0, 0, 0)], [0.45, Color(0, 0, 0, 0.2)], [0.5, Color(1, 1, 1, 0.4)], [0.62, Color(1, 1, 1, 0.1)], [1.0, Color(1, 1, 1, 0)]]))
+			s.forma(Svg.ret(0.97, 0, 0.06, 3), s.linear(Vector2(0.97, 0), Vector2(1.03, 0), [[0.0, Color(0, 0, 0, 0)], [0.45, Color(0, 0, 0, 0.18)], [0.5, Color(1, 1, 1, 0.38)], [0.62, Color(1, 1, 1, 0.08)], [1.0, Color(1, 1, 1, 0)]]))
+			for q in 26: s.pinta(Svg.oval(Vector2(r.randfn(1.0, 0.02) if q % 2 else r.randf() * 2, r.randf() * 3 if q % 2 else [0.75, 1.5, 2.25][q % 3] + r.randfn(0, 0.01)), r.randf_range(0.004, 0.012), r.randf_range(0.004, 0.01)), Color("f1ebdd", 0.8))
+		"riscos":
+			for i in 40:
+				var x := r.randf() * 2
+				var y := r.randf() * 3
+				s.traco(Svg.reta(PackedVector2Array([Vector2(x, y), Vector2(x + r.randfn(0, 0.02), y + r.randf_range(0.05, 0.7))]), false), Color(1, 1, 1, r.randf_range(0.1, 0.4)), r.randf_range(0.004, 0.009))
+		"pontos":
+			var d := ""
+			for i in 60:
+				for j in 40: d += Svg.oval(Vector2(j * 0.05 + (0.025 if i % 2 else 0.0), i * 0.05), 0.009, 0.009)
+			s.pinta(d, Color(c[0], 0.32))
+	if not s.corpo.is_empty(): im.blend_rect(s.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
+	if e.textura in ["grao", "papel", "riscos"]:
+		var g := _grao()
+		for y in range(0, h, 256):
+			for x in range(0, w, 256): im.blend_rect(g, Rect2i(0, 0, 256, 256), Vector2i(x, y))
+
+
+static var _ruido: Image
+static var _trava := Mutex.new()
+
+
+static func _grao() -> Image:
+	_trava.lock()
+	if _ruido == null:
+		var r := RandomNumberGenerator.new()
+		r.seed = 4
+		var a := PackedByteArray()
+		a.resize(256 * 256 * 4)
+		for i in 256 * 256:
+			var v := 255 if r.randf() < 0.5 else 0
+			a[i * 4] = v; a[i * 4 + 1] = v; a[i * 4 + 2] = v
+			a[i * 4 + 3] = int(absf(r.randfn(0, 8)))
+		_ruido = Image.create_from_data(256, 256, false, Image.FORMAT_RGBA8, a)
+	_trava.unlock()
+	return _ruido

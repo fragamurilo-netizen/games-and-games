@@ -1,0 +1,76 @@
+class_name Figurino
+extends RefCounted
+## Veste os personagens: a aparência de cada papel no cartaz e no set, sempre a mesma para o mesmo papel.
+## Personagem é gente inventada. Só ator inventado empresta o próprio rosto; ator real entra com aparência sorteada pelo papel.
+
+const REGIAO := {"US": "america_norte", "CA": "america_norte", "AU": "norte_europa", "NZ": "norte_europa", "JP": "leste_asia", "KR": "leste_asia", "CN": "leste_asia", "HK": "leste_asia", "TW": "leste_asia", "KP": "leste_asia", "MN": "leste_asia",
+	"MO": "leste_asia", "TH": "sudeste_asia", "VN": "sudeste_asia", "PH": "sudeste_asia", "MY": "sudeste_asia", "SG": "sudeste_asia", "ID": "sudeste_asia", "KH": "sudeste_asia", "LA": "sudeste_asia", "MM": "sudeste_asia", "BN": "sudeste_asia",
+	"IN": "sul_asia", "PK": "sul_asia", "BD": "sul_asia", "LK": "sul_asia", "NP": "sul_asia", "BT": "sul_asia", "AF": "sul_asia", "EG": "oriente_medio", "MA": "oriente_medio", "SA": "oriente_medio", "AE": "oriente_medio", "IR": "oriente_medio",
+	"IL": "oriente_medio", "TR": "oriente_medio", "IQ": "oriente_medio", "SY": "oriente_medio", "LB": "oriente_medio", "JO": "oriente_medio", "DZ": "oriente_medio", "TN": "oriente_medio", "LY": "oriente_medio", "PS": "oriente_medio", "YE": "oriente_medio",
+	"KW": "oriente_medio", "QA": "oriente_medio", "AM": "oriente_medio", "AZ": "oriente_medio", "GE": "oriente_medio", "IT": "sul_europa", "ES": "sul_europa", "PT": "sul_europa", "GR": "sul_europa", "FR": "sul_europa", "RO": "sul_europa", "BG": "sul_europa",
+	"RS": "sul_europa", "HR": "sul_europa", "MT": "sul_europa", "CY": "sul_europa", "AL": "sul_europa", "BA": "sul_europa", "MK": "sul_europa"}
+const AFRICA := ["NG", "KE", "ZA", "GH", "SN", "ET", "TZ", "UG", "CM", "CI", "ML", "AO", "MZ", "ZW", "RW", "CD", "CG", "BF", "NE", "TD", "SD", "SS", "SO", "GA", "BJ", "TG", "ZM", "MW", "NA", "BW", "LR", "SL", "GN", "GM", "GW", "CV", "JM", "HT", "TT", "BB"]
+const LATINA := ["BR", "MX", "AR", "CL", "CO", "PE", "VE", "UY", "CU", "DO", "EC", "BO", "PY", "GT", "HN", "SV", "NI", "CR", "PA", "PR"]
+const EPOCA := {
+	"antiguidade": [["toga", "tunica", "armadura", "tunica"], ["toga", "manto"]], "medieval": [["tunica", "armadura", "manto", "rei"], ["epoca_f", "manto"]], "colonial": [["epoca_m", "tunica", "epoca_m"], ["epoca_f"]],
+	"sec19": [["colete", "epoca_m", "terno_risca", "sobretudo"], ["epoca_f"]], "guerra1": [["soldado", "oficial", "sobretudo", "colete"], ["epoca_f", "medico"]], "entreguerras": [["terno_risca", "detetive", "smoking", "colete"], ["melindrosa", "gala_preto", "gala_ouro"]],
+	"guerra2": [["soldado", "oficial", "sobretudo", "terno_cinza"], ["vestido", "medico", "vestido_flor"]], "anos50": [["terno_cinza", "camisa", "couro", "polo"], ["vestido", "vestido_flor", "gala_azul"]], "anos70": [["couro", "xadrez", "blazer", "camisa"], ["vestido_flor", "blazer", "camisa"]],
+	"anos80": [["couro", "moletom", "blazer", "camiseta"], ["blazer", "couro", "camiseta", "gala_azul"]], "futuro": [["tatico", "couro", "espacial", "sobretudo"], ["tatico", "heroina", "couro"]], "espaco": [["espacial", "tatico", "heroi"], ["espacial", "heroina", "tatico"]],
+	"fabula": [["manto", "tunica", "armadura", "rei"], ["manto", "epoca_f", "gala_prata"]]}
+const HOJE := {
+	"acao": [["couro", "tatico", "regata", "camiseta"], ["couro", "tatico", "regata", "heroina"]], "aventura": [["colete", "camisa", "couro", "xadrez"], ["colete", "camisa", "regata"]], "comedia": [["polo", "xadrez", "camiseta", "terno_cinza"], ["vestido_flor", "camiseta", "blazer"]],
+	"drama": [["camisa", "sobretudo", "moletom", "terno"], ["camisa", "sobretudo", "vestido", "blazer"]], "romance": [["camisa", "blazer", "polo", "terno_cinza"], ["vestido", "vestido_flor", "gala"]], "suspense": [["terno", "sobretudo", "couro", "camisa"], ["blazer", "sobretudo", "gala_preto"]],
+	"terror": [["moletom", "xadrez", "camisa"], ["camiseta", "vestido", "moletom"]], "ficcao": [["espacial", "tatico", "heroi", "couro"], ["espacial", "tatico", "heroina"]], "fantasia": [["manto", "armadura", "tunica"], ["manto", "epoca_f", "gala_prata"]],
+	"musical": [["smoking", "smoking_branco", "terno_risca", "colete"], ["gala_ouro", "gala", "melindrosa", "gala_azul"]], "policial": [["detetive", "terno", "policial", "couro"], ["executiva", "policial", "couro", "gala_preto"]], "historico": [["epoca_m", "oficial", "sobretudo"], ["epoca_f", "vestido"]]}
+const EXPR := {"acao": ["determinado", "serio", "furia"], "aventura": ["determinado", "sorriso", "charme"], "comedia": ["riso", "surpresa", "charme", "sorriso"], "drama": ["serio", "tristeza", "neutro"], "romance": ["charme", "sorriso", "neutro"], "suspense": ["serio", "determinado", "medo"],
+	"terror": ["medo", "grito", "serio"], "ficcao": ["determinado", "serio", "surpresa"], "fantasia": ["determinado", "sorriso", "serio"], "musical": ["riso", "sorriso", "charme"], "policial": ["serio", "determinado", "charme"], "historico": ["serio", "determinado", "tristeza"]}
+const POSE := {"acao": ["heroi", "cruzados", "sentinela"], "aventura": ["uma_mao", "heroi", "aponta"], "comedia": ["mostra", "cruzados", "aceno", "cintura"], "drama": ["parado", "queixo", "relaxado"], "romance": ["relaxado", "parado", "uma_mao"], "suspense": ["relaxado", "cruzados", "sentinela"],
+	"terror": ["parado", "sentinela"], "ficcao": ["heroi", "cruzados", "parado"], "fantasia": ["heroi", "sentinela", "uma_mao"], "musical": ["danca", "vitoria", "cintura", "aceno"], "policial": ["cruzados", "relaxado", "sentinela"], "historico": ["parado", "sentinela", "uma_mao"]}
+
+
+static func regiao(iso: String) -> String:
+	if iso in AFRICA: return "africa"
+	if iso in LATINA: return "america_latina"
+	return REGIAO.get(iso, "norte_europa")
+
+
+static func roupa(genero: String, epoca: String, fem: bool, iso: String, rng: RandomNumberGenerator, tema := "") -> String:
+	var j := 1 if fem else 0
+	if tema == "esporte" and rng.randf() < 0.6: return "esporte"
+	if epoca in ["medieval", "colonial", "sec19", "antiguidade"]:
+		match iso:
+			"JP": return "quimono"
+			"KR": return "hanbok" if fem else "hanbok_m"
+			"IN": return "sari" if fem else "sherwani"
+			"CN", "TW", "HK": return "quimono" if fem else "manto"
+			"US", "MX": if epoca == "sec19" and genero in ["acao", "aventura", "drama", "policial"]: return "epoca_f" if fem else "cowboy"
+			"BR": if epoca == "sec19" and genero in ["acao", "aventura"] and not fem: return "cangaceiro"
+	elif iso == "IN" and genero in ["romance", "musical", "drama"] and rng.randf() < 0.6: return "sari" if fem else "sherwani"
+	var l: Array = EPOCA.get(epoca, HOJE.get(genero, HOJE.drama))[j]
+	return l[rng.randi() % l.size()]
+
+
+## Ficha e modo de desenhar um papel. papel: {nome, sexo, idade_min, idade_max, tipo}. d: {genero, epoca, iso, tema}.
+static func personagem(papel: Dictionary, d: Dictionary, semente: int, ficha := {}) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([semente, papel.get("nome", "")])
+	var fem: bool = papel.get("sexo", "M") == "F"
+	var g: String = d.get("genero", "drama")
+	var idade := (float(papel.get("idade_min", 28)) + float(papel.get("idade_max", 40))) * 0.5
+	if ficha.is_empty():
+		ficha = Fisico.sortear(rng, {"fem": 1.0 if fem else 0.0, "regiao": regiao(d.get("iso", "US"))})
+	var vilao: bool = papel.get("tipo", "") == "antagonista"
+	return {"f": ficha, "op": {"idade": snappedf(clampf(idade, 18, 90), 1.0), "roupa": roupa(g, d.get("epoca", "atual"), fem, d.get("iso", "US"), rng, d.get("tema", "")), "expr": "serio" if vilao else EXPR[g][rng.randi() % EXPR[g].size()], "pose": POSE[g][rng.randi() % POSE[g].size()]}}
+
+
+## Traje de gala para tapete vermelho e premiação.
+static func gala(ficha: Dictionary, rng: RandomNumberGenerator) -> String:
+	var l: Array = ["gala", "gala_preto", "gala_ouro", "gala_azul", "gala_prata"] if float(ficha.fem) > 0.5 else ["smoking", "smoking", "smoking_branco", "terno"]
+	return l[rng.randi() % l.size()]
+
+
+## Aparência de alguém inventado pelo jogo, sempre a mesma para a mesma pessoa.
+static func ficticia(p: Dictionary) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(p.id)
+	return Fisico.sortear(rng, {"fem": 1.0 if p.sexo == "F" else 0.0, "regiao": regiao(p.pais), "altura": float(p.altura), "peso": float(p.peso)})

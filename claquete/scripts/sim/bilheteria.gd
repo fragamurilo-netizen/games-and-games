@@ -1,6 +1,10 @@
 class_name Bilheteria
 extends RefCounted
-## Estreia e carreira nas salas, semana a semana e por região. Valores em milhões de dólares.
+## Estreia e carreira nas salas, semana a semana e país a país. Valores em milhões de dólares da época.
+
+const ALCANCES := {"casa": ["Só no país", 0.0, 0], "lingua": ["Países da mesma língua", 0.25, 0], "principais": ["Vinte maiores mercados", 0.9, 25], "mundo": ["Mundo inteiro", 2.2, 40]}
+const GANCHOS := {"historia": ["A história", "O trailer conta uma premissa irresistível."], "elenco": ["O elenco", "Os nomes vêm antes de tudo."], "espetaculo": ["O espetáculo", "As maiores imagens, em três minutos."],
+	"misterio": ["O mistério", "Mostra pouco e deixa a pergunta no ar."], "critica": ["Os elogios", "Frases de críticos e louros de festival."]}
 
 
 static func temporada(semana_do_ano: int) -> Dictionary:
@@ -10,109 +14,292 @@ static func temporada(semana_do_ano: int) -> Dictionary:
 	return Banco.mercado.temporadas[0]
 
 
+## Crises, guerras e pandemia: o que as salas perdem naquele país e momento.
+static func choque(ano: float, iso: String) -> float:
+	var v := 1.0
+	for c in Banco.mercado.choques:
+		if ano >= float(c.de) and ano < float(c.ate) and (not c.has("paises") or iso in c.paises): v *= float(c.mult)
+	return v
+
+
+static func canais(m: Mundo) -> Array:
+	return Banco.mercado.canais.keys().filter(func(c): return m.ano() >= int(Banco.mercado.canais[c].desde) and m.ano() <= int(Banco.mercado.canais[c].ate))
+
+
+## Força do gancho escolhido para a campanha, de 0,8 a 1,25.
+static func forca_gancho(m: Mundo, f: Dictionary) -> float:
+	var v := 50.0
+	match f.gancho_campanha:
+		"historia": v = f.partes.comercial * 0.6 + f.partes.original * 0.4
+		"elenco": v = estrela(m, f) * 118.0
+		"espetaculo": v = f.comp.get("efeitos", 50.0) * 0.5 + f.comp.get("arte", 50.0) * 0.5 - (0.0 if float(Banco.generos[f.genero].orc) > 60 else 22.0)
+		"misterio": v = f.partes.original * 0.7 + (26.0 if f.genero in ["suspense", "terror", "ficcao", "policial"] else 6.0)
+		"critica": v = f.critica + 4.0 * f.premios.size() - 8.0
+	return clampf(0.72 + v / 170.0, 0.78, 1.28)
+
+
+## Quanto cada dólar rende naquele canal, para este filme e esta época.
+static func rende(m: Mundo, f: Dictionary, canal: String) -> float:
+	var c: Dictionary = Banco.mercado.canais[canal]
+	var v := (1.25 if f.genero in c.bom else 0.82) * Banco.entre(c.forca, m.ano_f())
+	if canal == "turne_elenco": v *= 0.45 + estrela(m, f)
+	if canal == "cartazes": v *= 0.7 + f.capa_nota / 130.0
+	return v
+
+
 ## Quanto do público sabe que o filme existe, de 0 a 1.
-static func conhecimento(m, f: Dictionary) -> float:
+static func conhecimento(m: Mundo, f: Dictionary) -> float:
 	var efetivo := 0.0
-	for canal in f.marketing:
-		var c: Dictionary = Banco.mercado.marketing[canal]
-		var rende: float = 1.25 if f.genero in c.bom else 0.8
-		if canal == "imprensa":
-			rende *= 0.6 + estrela(m, f) * 0.7
-		efetivo += f.marketing[canal] * rende
-	efetivo *= 1.0 + 0.08 * (m.nivel_de(f.estudio, "marketing") - 1)
-	# Estreia pequena fala com um público definido: cada dólar rende mais, com teto menor.
-	efetivo *= float(Banco.mercado.estreias[f.estreia].foco)
-	return clampf(0.05 + 0.95 * (1.0 - exp(-pow(efetivo, 0.8) / 11.0)) + f.hype / 220.0, 0.02, 1.0)
+	for canal in f.marketing: efetivo += maxf(0.0, f.marketing[canal]) / m.indice() * rende(m, f, canal)
+	efetivo *= (1.0 + 0.08 * (m.nivel("marketing") - 1)) * forca_gancho(m, f) * (0.9 + f.capa_nota / 420.0)
+	# Estreia pequena fala com um público definido: cada dólar rende mais, com teto menor. Mercado de casa custa menos.
+	efetivo *= float(Banco.mercado.estreias[f.estreia].foco) / sqrt(maxf(0.012, _fatia_praca(m, f, f.alcance)))
+	return clampf(0.05 + 0.95 * (1.0 - exp(-pow(efetivo, 0.8) / 16.0)) + f.hype / 300.0, 0.02, 1.0)
 
 
-## Força do elenco para levar gente ao cinema, de 0 a 1.
-static func estrela(m, f: Dictionary, regiao := "") -> float:
+## Força do elenco para levar gente ao cinema, de 0 a 1. Com país, usa a fama que cada um tem ali.
+static func estrela(m: Mundo, f: Dictionary, iso := "") -> float:
 	var s := 0.0
 	var peso := 0.0
 	for p in f.papeis:
-		if p.ator == "":
-			continue
-		var fama: float = m.vivos[p.ator].fama
-		if regiao != "":
-			fama = minf(100.0, fama * (1.14 if Banco.regiao_do_pais.get(m.pessoa(p.ator).pais, "") == regiao else 0.97))
-		s += pow(fama / 100.0, 2.4) * p.peso
+		if p.ator == "": continue
+		var fama := m.fama(p.ator) if iso == "" else m.fama_em(p.ator, iso)
+		s += pow(fama / 100.0, 2.4) * p.peso * (1.12 if p.get("nome_cartaz", false) else 1.0)
 		peso += p.peso
-	var e: float = s / maxf(0.01, peso)
-	if f.diretor != "":
-		e = e * 0.85 + pow(m.vivos[f.diretor].fama / 100.0, 2.4) * 0.15
+	var e := s / maxf(0.01, peso)
+	var d: String = f.equipe.direcao.id
+	if d != "": e = e * 0.85 + pow((m.fama(d) if iso == "" else m.fama_em(d, iso)) / 100.0, 2.4) * 0.15
 	return clampf(e, 0.0, 1.0)
 
 
-static func concorrencia(m, f: Dictionary) -> float:
+## Filme em outra língua precisa de motivo para viajar: crítica, prêmio, astro e prestígio.
+static func projecao(m: Mundo, f: Dictionary) -> float:
+	return clampf((f.critica - 58.0) / 70.0 + m.estudio.prestigio / 300.0 + estrela(m, f) * 0.35 + f.premios.size() * 0.08 + (float(Banco.generos[f.genero].exporta) - 0.8) * 0.4, 0.04, 0.9)
+
+
+static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
+	var casa: String = m.estudio.pais
+	var p: Dictionary = Banco.paises[iso]
+	var exp_: float = Banco.generos[f.genero].exporta
+	var a := 0.0
+	# Quanto menor o mercado, mais o filme de casa pesa diante do importado.
+	if iso == casa: a = clampf(1.55 * pow(0.265 / maxf(0.0008, m.fatia(iso)), 0.7), 1.55, 15.0) * {"GB": 0.72, "CN": 1.2}.get(iso, 1.0) * (1.0 if iso == "US" else Banco.entre(Banco.mercado.cinema_de_casa, m.ano_f()))
+	elif f.formato == "mudo": a = 0.62
+	elif p.get("lingua", "") == f.lingua: a = 1.15
+	elif f.lingua == "en": a = 0.62 + 0.36 * exp_
+	else: a = (0.07 + 0.62 * projecao(m, f)) * exp_
+	if casa != "US" and iso != casa and f.lingua == "en": a *= 0.55 + 0.45 * clampf(m.estudio.prestigio / 60.0 + estrela(m, f) * 0.6, 0.0, 1.0)
+	a *= float(p.get("gosta", {}).get(f.genero, 1.0))
+	if f.locais.any(func(l): return Banco.locacao(l).iso == iso): a *= 1.12
+	if iso != casa and f.socio.iso == iso: a *= 1.35
+	for x in Banco.mercado.fechados:
+		if x.pais == iso and iso != casa and m.ano() >= int(x.de) and m.ano() < int(x.ate): a *= float(x.mult)
+	return a
+
+
+## Parte do mercado mundial que a distribuição alcança, de 0 a 1.
+static func _fatia_praca(m: Mundo, f: Dictionary, alcance: String) -> float:
+	if alcance == "mundo": return 1.0
+	if alcance == "casa": return m.fatia(m.estudio.pais)
+	var g := {"alcance": alcance, "lingua": f.lingua}
+	var t := 0.0
+	for iso in praca(m, g): t += m.fatia(iso)
+	return t
+
+
+## Custo e capacidade de um lançamento crescem com o tamanho da praça.
+static func tamanho_praca(m: Mundo, f: Dictionary, alcance: String) -> float:
+	return minf(1.0, 0.02 + 1.35 * _fatia_praca(m, f, alcance))
+
+
+## Poucas salas lotam: a semana de estreia não passa da capacidade do circuito.
+static func _cabe(m: Mundo, f: Dictionary, renda: float) -> float:
+	var teto: float = float(Banco.mercado.estreias[f.estreia].cabe) * m.indice() * tamanho_praca(m, f, f.alcance)
+	return teto * (1.0 - exp(-renda / teto))
+
+
+## Países em que o filme abre, conforme a distribuição escolhida.
+static func praca(m: Mundo, f: Dictionary) -> Array:
+	var fat := Banco.fatias(m.ano())
+	var isos: Array = fat.keys().filter(func(i): return fat[i] > 0.0002)
+	match f.alcance:
+		"casa": return [m.estudio.pais]
+		"lingua": return isos.filter(func(i): return i == m.estudio.pais or Banco.paises[i].lingua == f.lingua)
+		"principais":
+			isos.sort_custom(func(a, b): return fat[a] > fat[b])
+			var v := isos.slice(0, 20)
+			if m.estudio.pais not in v: v.append(m.estudio.pais)
+			return v
+	return isos
+
+
+## Público possível no mundo se todos soubessem do filme e todos os países fossem iguais.
+static func potencial(m: Mundo, f: Dictionary) -> float:
+	var g: Dictionary = Banco.generos[f.genero]
+	var alcance := float(g.alcance)
+	if f.genero2 != "": alcance = alcance * 0.85 + float(Banco.generos[f.genero2].alcance) * 0.15
+	var escala := clampf(pow(f.orcamento / orc_mundial(m, f), 0.34), 0.3, 1.45)
+	var apelo: float = 0.12 + pow((f.partes.comercial * 0.38 + f.publico_nota * 0.62) / 100.0, 1.5) * 1.42
+	var astro := 0.6 + estrela(m, f) * 0.8
+	var franquia := 1.0
+	if f.franquia != "" and m.franquias.has(f.franquia) and int(f.parte) > 1:
+		franquia = 1.0 + clampf((m.franquias[f.franquia].forca - 45.0) / 90.0, -0.15, 0.6)
+	var fm: Dictionary = Banco.mercado.formatos[f.formato]
+	var formato := Banco.entre(fm.alcance, m.ano_f())
+	if fm.has("bom") and f.genero not in fm.bom: formato = 1.0
+	if f.tecnica != "live": formato *= 1.22 if f.publico in ["livre", "12"] else 0.7
+	return alcance * m.indice() * escala * apelo * astro * franquia * formato * m.demanda[f.genero] * float(Banco.roteiros.publicos[f.publico].alcance) * (0.86 + f.capa_nota / 420.0) * f.acaso * Banco.entre(Banco.mercado.frequencia, m.ano_f())
+
+
+## O tamanho que o público compara é o do valor na tela, não o preço local: filmar barato em outro país rende mais imagem.
+static func orc_mundial(m: Mundo, f: Dictionary) -> float:
+	return maxf(0.0001, Producao.orc_ideal(m, f))
+
+
+static func concorrencia(m: Mundo, f: Dictionary, semana: int) -> float:
 	var pressao := 0.0
-	for o in m.cartaz():
-		if o.id == f.id or o.cartaz_semana > 2:
-			continue
-		var forca: float = clampf(o.potencial / 260.0, 0.0, 1.0)
-		pressao += forca * (0.34 if o.genero == f.genero else 0.17)
+	for o in Rivais.proximos(m, semana, 2):
+		if o.id == f.id: continue
+		var forca := clampf(o.bil / m.indice() / 420.0, 0.0, 1.3)
+		pressao += forca * (0.3 if o.genero == f.genero else 0.13) * (1.0 if o.semana_abs <= semana else 0.55)
 	return 1.0 / (1.0 + pressao)
 
 
-## Público possível no mundo se todos soubessem do filme.
-static func potencial(m, f: Dictionary) -> float:
-	var g: Dictionary = Banco.generos[f.genero]
-	var alcance: float = g.alcance
-	if f.genero2 != "":
-		alcance = alcance * 0.85 + Banco.generos[f.genero2].alcance * 0.15
-	var escala: float = clampf(pow(f.orcamento / float(g.orc), 0.32), 0.38, 1.4)
-	var apelo: float = 0.12 + pow((f.comercial * 0.4 + f.publico * 0.6) / 100.0, 1.4) * 1.3
-	var astro := 0.6 + estrela(m, f) * 0.75
-	var franquia := 1.0
-	if f.franquia != "" and m.franquias.has(f.franquia):
-		var fr: Dictionary = m.franquias[f.franquia]
-		franquia = 1.0 + clampf((fr.forca - 45.0) / 90.0, -0.15, 0.6) if int(f.parte) > 1 else 1.0
-	return alcance * escala * apelo * astro * franquia * m.demanda[f.genero] * f.acaso
-
-
-static func estrear(m, f: Dictionary) -> void:
+static func estrear(m: Mundo, f: Dictionary) -> void:
 	var e: Dictionary = Banco.mercado.estreias[f.estreia]
 	f.potencial = potencial(m, f)
-	var con := conhecimento(m, f)
-	var sem: int = m.semana % 52
-	var t: float = temporada(sem).mult
-	if f.genero == "terror" and sem >= 39 and sem <= 43:
-		t *= 1.3
-	if f.genero in ["fantasia", "aventura", "musical"] and sem >= 46:
-		t *= 1.08
-	var abertura: float = f.potencial * con * float(e.teto) * t * concorrencia(m, f)
+	f.con = conhecimento(m, f)
+	var t := calendario(f, m.semana % 52)
+	f.conc = concorrencia(m, f, m.semana)
+	f.abertura_forca = f.potencial * f.con * float(e.teto) * t * f.conc
+	f.pracas = {}
+	var est := maxf(0.05, estrela(m, f))
+	var fat := Banco.fatias(m.ano())
+	var soma := 0.0
+	for iso in praca(m, f):
+		var local := estrela(m, f, iso) / est
+		var v: float = fat[iso] * afinidade(m, f, iso) * clampf(0.55 + 0.45 * local, 0.7, 1.7) * choque(m.ano_f(), iso)
+		if v > 0.00004:
+			f.pracas[iso] = v
+			soma += v
+	if soma > 0.0: f.abertura_forca = _cabe(m, f, f.abertura_forca * soma) / soma
 	f.cartaz_semana = 0
 	f.salas = int(e.salas)
 	f.bilheteria = 0.0
 	f.receita_salas = 0.0
-	f.por_regiao = {}
+	f.por_pais = {}
 	f.semanas_bil = []
-	f.abertura_forca = abertura
-	f.con = con
 	f.fase = "cartaz"
 
 
+## O que o estúdio enxerga da recepção antes da estreia: a leitura da casa, com erro que a sessão-teste diminui.
+static func leitura(m: Mundo, f: Dictionary) -> Dictionary:
+	var margem := (13.0 - 1.6 * m.nivel("marketing")) * (0.35 if not f.testado.is_empty() else 1.0)
+	var h := hash(f.id + f.titulo)
+	var e1 := (absi(h) % 1000) / 500.0 - 1.0
+	var e2 := (absi(h / 1000) % 1000) / 500.0 - 1.0
+	return {"publico": clampf(f.publico_nota + e1 * margem * 0.8, 5, 98), "critica": clampf(f.critica + e2 * margem * 0.8, 5, 98), "margem": margem}
+
+
+## Projeção da carreira com um plano de lançamento. Serve à mesa de estreia e ao robô de equilíbrio.
+static func prever(m: Mundo, f: Dictionary, data: int, estreia: String, plano: Dictionary, alcance: String, gancho := "historia", visto := {}) -> Dictionary:
+	var g := f.duplicate(false)
+	if visto.is_empty(): visto = leitura(m, f)
+	g.merge({"critica": visto.critica, "publico_nota": visto.publico, "marketing": plano, "estreia": estreia, "alcance": alcance, "gancho_campanha": gancho, "acaso": 1.0}, true)
+	var fat := Banco.fatias(m.ano())
+	var est := maxf(0.05, estrela(m, g))
+	var soma := 0.0
+	var parte := 0.0
+	var por := {}
+	for iso in praca(m, g):
+		var v: float = fat[iso] * afinidade(m, g, iso) * clampf(0.55 + 0.45 * estrela(m, g, iso) / est, 0.7, 1.7) * choque(m.ano_f(), iso)
+		por[iso] = v
+		soma += v
+		parte += v * (0.5 if iso == m.estudio.pais else (0.27 if iso == "CN" else 0.4))
+	var con := conhecimento(m, g)
+	var ab: float = potencial(m, g) * con * float(Banco.mercado.estreias[estreia].teto) * calendario(f, data % 52) * concorrencia(m, f, data) * (1.0 if m.ano() >= 1975 else 0.62)
+	if soma > 0.0: ab = _cabe(m, g, ab * soma) / soma
+	var retem := retencao(m, g)
+	var mult := 0.0
+	for k in (18 if m.ano() >= 1985 else 30):
+		var w := pow(retem, k) * (1.0 - 0.012 * k)
+		mult += w
+		if k >= 3 and w < 0.03: break
+	g.bilheteria = ab * soma * mult
+	var depois := 0.0
+	var js := m.valor_janelas(g)
+	for k in js: depois += js[k][1]
+	var custo := m.custo_lancamento(f, plano, estreia, alcance)
+	var volta := ab * parte * mult * (1.0 - Producao.percentual(f) / 100.0)
+	return {"con": con, "abertura": ab * soma, "total": g.bilheteria, "volta": volta, "janelas": depois, "custo": custo, "saldo": volta + depois * 1.1 - custo, "por": por, "margem": 0.16 + visto.margem / 38.0}
+
+
+## O plano que o setor de marketing sugere: a melhor projeção entre circuitos, praças e verbas que cabem no bolso.
+static func melhor_plano(m: Mundo, f: Dictionary, data: int, bolso: float, visto := {}) -> Dictionary:
+	var bons := canais(m)
+	bons.sort_custom(func(a, b): return rende(m, f, a) > rende(m, f, b))
+	bons = bons.slice(0, 2)
+	if visto.is_empty(): visto = leitura(m, f)
+	var base := Producao.custo_total(f)
+	var melhor := {}
+	for est in Banco.mercado.estreias:
+		var e: Dictionary = Banco.mercado.estreias[est]
+		if m.ano() < int(e.desde) or m.ano() > int(e.ate): continue
+		for alc in ALCANCES:
+			if m.estudio.prestigio < ALCANCES[alc][2]: continue
+			for k in [0.08, 0.2, 0.42, 0.75]:
+				var plano := {}
+				for c in bons: plano[c] = snappedf(base * k / bons.size(), 0.0001)
+				if m.custo_lancamento(f, plano, est, alc) > bolso: continue
+				var p := prever(m, f, data, est, plano, alc, "historia", visto)
+				if melhor.is_empty() or p.saldo > melhor.saldo:
+					melhor = p
+					melhor.merge({"estreia": est, "alcance": alc, "plano": plano, "verba": k})
+	return melhor
+
+
+## Quanto a época do ano ajuda este filme.
+static func calendario(f: Dictionary, sem: int) -> float:
+	var t := float(temporada(sem).mult)
+	if f.genero == "terror" and sem >= 39 and sem <= 43: t *= 1.3
+	if f.genero in ["fantasia", "aventura", "musical"] and sem >= 46: t *= 1.08
+	return t
+
+
+## Fração do público que volta a encher a sala na semana seguinte.
+static func retencao(m: Mundo, f: Dictionary) -> float:
+	return pernas(f) if m.ano() >= 1975 else lerpf(pernas(f), 0.86, 0.35)   # antes da estreia em massa os filmes rodavam meses
+
+
+static func pernas(f: Dictionary) -> float:
+	var boca: float = (f.publico_nota * 0.7 + f.critica * 0.3 - 58.0) / 100.0
+	return clampf(float(Banco.generos[f.genero].pernas) + boca * 0.78 + float(Banco.mercado.estreias[f.estreia].pernas), 0.2, 0.88)
+
+
 ## Uma semana em cartaz. Devolve a renda bruta; o Mundo credita a parte do estúdio.
-static func semana(m, f: Dictionary) -> float:
-	var g: Dictionary = Banco.generos[f.genero]
+static func semana(m: Mundo, f: Dictionary) -> float:
 	var e: Dictionary = Banco.mercado.estreias[f.estreia]
-	var boca: float = (f.publico * 0.7 + f.critica * 0.3 - 58.0) / 100.0
-	var retem: float = clampf(float(g.pernas) + boca * 0.75 + float(e.pernas), 0.2, 0.86)
-	var forca: float = f.abertura_forca * pow(retem, f.cartaz_semana) * (1.0 - 0.012 * f.cartaz_semana)
+	var retem := retencao(m, f)
+	var forca: float = f.abertura_forca * (1.0 if m.ano() >= 1975 else 0.62) * pow(retem, f.cartaz_semana) * (1.0 - 0.012 * f.cartaz_semana)
 	var total := 0.0
 	var parte := 0.0
-	for r in Banco.mercado.regioes:
-		var reg: Dictionary = Banco.mercado.regioes[r]
-		var local: float = estrela(m, f, r) / maxf(0.05, estrela(m, f))
-		var renda: float = forca * float(reg.fatia) * clampf(0.55 + 0.45 * local, 0.7, 1.45) * m.rng.randf_range(0.95, 1.05)
-		f.por_regiao[r] = f.por_regiao.get(r, 0.0) + renda
+	for iso in f.pracas:
+		var renda: float = forca * f.pracas[iso] * m.rng.randf_range(0.94, 1.06)
+		f.por_pais[iso] = f.por_pais.get(iso, 0.0) + renda
 		total += renda
-		parte += renda * float(reg.parte)
+		parte += renda * (0.5 if iso == m.estudio.pais else (0.27 if iso == "CN" else 0.4))
 	f.bilheteria += total
 	f.receita_salas += parte
+	f.ingressos += total / maxf(0.01, preco_ingresso(m.ano_f()))
 	f.semanas_bil.append(total)
 	f.cartaz_semana += 1
 	f.salas = int(e.salas * pow(minf(1.0, retem + 0.22), f.cartaz_semana))
-	if f.cartaz_semana >= 4 and (total < maxf(0.05, f.semanas_bil[0] * 0.03) or f.cartaz_semana >= 18):
+	if f.cartaz_semana >= 4 and (total < maxf(0.02 * m.indice(), f.semanas_bil[0] * 0.03) or f.cartaz_semana >= (18 if m.ano() >= 1985 else 30)):
 		f.saiu = true
 	f.parte_semana = parte
 	return total
+
+
+## Preço médio do ingresso no mundo, em dólares (para estimar público).
+static func preco_ingresso(ano: float) -> float:
+	return Banco.entre([[1915, 0.09], [1930, 0.22], [1948, 0.38], [1960, 0.6], [1970, 1.2], [1980, 2.2], [1990, 3.6], [2000, 4.6], [2010, 5.9], [2020, 6.6], [2027, 7.4], [2060, 12.0]], ano)
