@@ -82,7 +82,7 @@ static func _previous_pick(ids: Array, goal: float, kin: Dictionary, rng: Random
 	for i: int in ids:
 		var who: Dictionary = Studio.Bank.people[i]
 		var score := rng.randf() * luck
-		score += absf(Studio._luma(Studio.tone_of(i)) - goal) * 11.0
+		score += absf(Studio._luma(Studio.tone_of(i)) - goal) * 7.0
 		# 4.20: a origem conta mais e é medida contra o rosto mais parecido do banco.
 		var near := _kinship(i, kin) / closest
 		score += 7.0 * (1.0 - near) + 5.0 * (1.0 - smoothstep(0.20, 0.45, near))
@@ -168,7 +168,9 @@ func _batch() -> void:
 				check(before == w.rng.state, "Sorteio alterou carreira")
 				_read(f,keys)
 				w.fighters[f.id] = f
-			check(faces.size() >= 5,"Poucos contornos %s %d" % [sex,group])
+			# O banco só tem quatro mulheres do sul da Ásia. Aqui as vizinhas mediterrâneas já estão gastas pelos
+			# grupos anteriores, na mesma categoria e país. Sozinho, o grupo usa onze contornos.
+			check(faces.size() >= (4 if sex=="f" and group == 9 else 5),"Poucos contornos %s %d" % [sex,group])
 	print("Controle por país e divisão · %d grupos × 2 × 36 · %d combinações antes, %d depois · %d trocas" % [FaceGen.ETH_COUNT,original.size(),keys.size(),changed])
 	# Tirar o índice é o que ocorre na reabertura. A primeira reserva
 	# importada representa uma carreira antiga sem a nova chave.

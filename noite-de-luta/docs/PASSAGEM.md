@@ -1,6 +1,6 @@
 # Passagem do CagePulse MMA para quem continuar
 
-Atualizada em 28/12/2026, 18h55 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), as notas desta versão em [CARTAZES_ENCARADA_4_21_0.md](CARTAZES_ENCARADA_4_21_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
+Atualizada em 28/12/2026, 19h50 (Brasília). Leia este arquivo primeiro. O histórico por versão está no [HANDOFF.md](HANDOFF.md), as notas desta versão em [CARTAZES_ENCARADA_4_21_0.md](CARTAZES_ENCARADA_4_21_0.md) e as regras em [../AGENTS.md](../AGENTS.md).
 
 ## Onde está
 
@@ -8,7 +8,7 @@ Atualizada em 28/12/2026, 18h55 (Brasília). Leia este arquivo primeiro. O hist�
 |---|---|
 | Branch | `claude/project-thread-luhy0v` |
 | PR | [#336](https://github.com/fragamurilo-netizen/games-and-games/pull/336). Já contém a 4.19 e a 4.20 (PR #337) |
-| Versão no projeto | 4.21.0, código 281, **em andamento** |
+| Versão no projeto | 4.21.1, código 282. Código fechado, falta entregar o APK |
 | Último APK entregue ao dono | 4.20.0 (280), assinado com a chave dele |
 
 ## Pedidos do dono para a 4.21, nas palavras dele (28/12)
@@ -22,31 +22,22 @@ Atualizada em 28/12/2026, 18h55 (Brasília). Leia este arquivo primeiro. O hist�
 
 ## Estado de cada pedido
 
-| Pedido | Estado | Arquivos |
-|---|---|---|
-| 1, luta | Pronto. `arcos`, `contato-3d` a 60 e a 30 quadros e `stance_broadcast` sem falhas | `capture_layer.gd`, `strike_contact_3d.gd`, `fight_view_3d.gd`, `guard_read.gd` (`home`), `mat_motion_2d.gd` |
-| 1, `rebolado` | Falta: "sobe e desce" empata no limite (0,52). Baixe `RHYTHM_DIP` de 0,046 para cerca de 0,042 | `capture_layer.gd` |
-| 1, elite | Empresário passou no portão de dez anos (82,8 no ano 1, 81,0 no ano 10). Falta rodar `--role=presidente` | `promotions.gd` (`_call_elite`, `ELITE_ROOM`) |
-| 2 | Pronto. Falta suavizar a projeção do dossiê: um atleta de 18 anos sobe de 54 a 87 em três anos (baixe `pull`) | `fight_splits.gd`, `scout_dossier.gd`, `stat_map.gd`, `scout_charts.gd`, `fighter_stats_screen.gd`, `scout_desk_kit.gd` |
-| 3 e 4 | Nove composições prontas com atletas 3D. Falta usar os mesmos atletas no topo da página do evento | `scripts/ui/night_art/` |
-| 5 | A cena roda do começo ao fim. Falta acabamento (abaixo) e o botão na página do evento | `scripts/ui/faceoff/` |
-| 6 | Falta. Só depois dos testes | seção APK |
+| Pedido | Estado |
+|---|---|
+| 1, luta e elite | Pronto. `rebolado` com as dez medidas dentro do limite e portão de dez anos aprovado nos dois papéis no GitHub |
+| 2, estatísticas e scouting | Pronto |
+| 3 e 4, cartazes com atletas 3D | Pronto, inclusive no topo da página do evento |
+| 5, encarada | Pronta, com botão na página do evento. Conferida em imagem |
+| 6, APK | Falta |
 
-### Encarada: o que falta
+Da 4.20, continua aberto: **fotos de atletas que o dono citou**. Não foram achadas no PC nem na biblioteca do projeto. Ele precisa reenviar.
 
-- Punhos da pose final tapam o rosto: baixe e abra o alvo de `Arm.FIST` em `faceoff_actor.gd`.
-- Nos planos por cima do ombro aparece a borda do painel: alargue a parede em `_build_set`.
-- O dirigente fica meio escondido e parado. O preto atrás precisa de mais luz.
-- Botão "Ver encarada" ao lado de "Ver cartaz" em `event_poster.gd` (`_full`), chamando `FaceoffFilm.open(w, ev, luta principal)`.
+Limites conhecidos: tatuagens de verdade pedem foto de corpo inteiro, ombros seguem de 2 a 5 cm acima da tabela, e nada foi medido em celular.
 
 ## Próximo passo exato
 
-1. Feche o que falta acima.
-2. Rode a bateria inteira, `elencos_runner`, `fighter_stats_runner`, `scout_desk_runner`, `cartazes_shots_runner`, os saves antigos e o portão de dez anos nos dois papéis.
-3. Regrave `tests/mundo_26sem.txt` com `--write`: `_call_elite` muda o mundo.
-4. `godot --headless --path . --import` e `python3 tools/gen_screen_warmup.py`, porque há classes e shaders novos. Os `.import` alterados ficam fora do commit.
-5. Complete as notas da 4.21, a rodada 247 do `HANDOFF.md` e o texto do PR #336.
-6. Gere, assine, confira e entregue o APK.
+1. Confira se os testes do PR #336 passaram no commit mais novo. Na 4.21.0 só reprovaram `ufc_fightwear` e `indice-de-rostos`, corrigidos na 4.21.1.
+2. Gere, assine, confira e entregue o APK (seção APK) e registre a entrega no Painel de Jogos.
 
 ## Conferir em imagem
 

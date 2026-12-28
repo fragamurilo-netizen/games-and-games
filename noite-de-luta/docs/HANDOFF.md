@@ -2,6 +2,15 @@
 
 **Vai continuar o trabalho agora? Comece pela [PASSAGEM.md](PASSAGEM.md):** estado da 4.21, pendências e próximo passo.
 
+## Rodada 248 de 28/12/2026 — CagePulse MMA 4.21.1 (versionCode 282) — Rostos dos saves antigos e fechamento da 4.21
+
+Base `af211ab7` da 4.21.0.
+
+- Atleta sem `studio_cast` no save volta a usar a conta de rosto de antes da 4.20 (`StudioPortrait.casting`, `old`). A mudança de etnias podia trocar a cara dele. `Portraits.VERSION` 115.
+- Sul da Ásia aceita rosto mediterrâneo como segunda opção, porque o banco só tem quatro mulheres da região.
+- Encarada: o painel dobra nas pontas, e o fim do cenário não aparece mais por cima do ombro.
+- Provas de uniforme e de elenco de rostos atualizadas para o que a 4.18 e a 4.20 mudaram de propósito. `tests/mundo_26sem.txt` regravado: origens dos países e `_call_elite` mudam o mundo.
+
 ## Rodada 247 de 28/12/2026 — CagePulse MMA 4.21.0 (versionCode 281) — Cartazes 3D, encarada filmada, estatísticas e scouting
 
 [O que mudou](CARTAZES_ENCARADA_4_21_0.md). Base `bc9ee4c8` da 4.20.0. **Em andamento: veja o que falta na [PASSAGEM.md](PASSAGEM.md).**

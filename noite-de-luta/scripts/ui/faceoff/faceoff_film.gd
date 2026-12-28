@@ -174,6 +174,20 @@ func _build_set(level: int) -> void:
 	led.albedo_texture = _panel()
 	led.albedo_color = Color(0.80, 0.80, 0.80)
 	_mesh(root, wall, led, Vector3(0, 2.55, -2.3))
+	# O painel dobra para a frente nas pontas: por cima do ombro não aparece mais o fim do cenário.
+	for side: float in [-1.0, 1.0]:
+		var wing := MeshInstance3D.new()
+		var sheet := QuadMesh.new()
+		sheet.size = Vector2(9.0, 5.0)
+		wing.mesh = sheet
+		var dim := led.duplicate() as StandardMaterial3D
+		dim.albedo_color = Color(0.50, 0.50, 0.52)
+		dim.uv1_scale = Vector3(0.42, 1.0, 1.0)
+		dim.uv1_offset = Vector3(0.0 if side < 0.0 else 0.58, 0.0, 0.0)
+		wing.material_override = dim
+		wing.rotation.y = -side * deg_to_rad(62.0)
+		wing.position = Vector3(side * (8.48 + 4.5 * cos(deg_to_rad(62.0))), 2.55, -2.3 + 4.5 * sin(deg_to_rad(62.0)))
+		root.add_child(wing)
 	var strip := StandardMaterial3D.new()
 	strip.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for i in 2:
