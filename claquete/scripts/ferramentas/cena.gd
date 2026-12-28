@@ -168,7 +168,8 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		if d is Dictionary: jogo.estado(lugar).merge(d, true)
 		jogo._abre(lugar)
 	if alvo.begins_with("caderno:"):
-		var f: Dictionary = m.meus("desenvolvimento")[0]
+		var ds := m.meus("desenvolvimento")
+		var f: Dictionary = ds[0] if ds else m.comprar_roteiro(m.roteiros[0].id)
 		if alvo.ends_with("gente"): Caderno.gente(jogo, {"iso": "KR", "sexo": "F", "idade": 30, "atual": f.papeis[0].nome}, func(_n, _i): pass)
 		else:
 			jogo.estado("caderno").favoritos = ["Cais sem Nome", "Garoa"]
