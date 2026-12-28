@@ -320,6 +320,31 @@ func pais(iso: String) -> String:
 	return paises.get(iso, {}).get("nome", "Outro país")
 
 
+const _O := ["BR", "CA", "GB", "JP", "CL", "PE", "UY", "EC", "MX", "PY", "IR", "IQ", "EG", "LK", "VN", "KE", "PK", "KH", "TD", "SS", "SD", "TG", "ZW", "BJ", "CG", "GA", "SR", "AZ", "KZ", "UZ", "KG", "TJ", "TM", "AF", "NE", "SN", "ML", "BT", "NP", "LB", "KW", "QA", "BH", "YE", "TL", "MW", "PA", "HT", "XK", "BI", "LS", "VA", "EH", "CK", "ME", "LA", "CD", "KW"]
+const _OS := ["US", "NL", "AE", "CM"]
+const _AS := ["PH", "BS", "MV", "MH", "SB", "FK", "FO", "KY", "VI", "VG", "BM", "SC", "KM"]
+const _SEM := ["CU", "AO", "MG", "UG", "RW", "BD", "HK", "TW", "SG", "IL", "PT", "MA", "MZ", "CV", "MT", "MC", "HN", "SV", "GH", "ZZ", "AD", "BW", "BY", "CY", "DM", "FJ", "GD", "WS", "ST", "GP", "MO", "GU", "AG", "TO", "PW", "BF", "TT", "BB", "DJ"]
+
+## "no Brasil", "na Coreia do Sul", "nos Estados Unidos", "em Portugal".
+func no_pais(iso: String) -> String:
+	var n := pais(iso)
+	if iso in _O: return "no " + n
+	if iso in _OS: return "nos " + n
+	if iso in _AS: return "nas " + n
+	if iso in _SEM or not (n.get_slice(" ", 0).ends_with("a") or n.get_slice(" ", 0) in ["Guiné", "Papua-Nova", "RD", "Trinidad"]): return "em " + n
+	return "na " + n
+
+
+func do_pais(iso: String) -> String:
+	var t := no_pais(iso)
+	return "de" + t.substr(2) if t.begins_with("em ") else "d" + t.substr(1)
+
+
+func ao_pais(iso: String) -> String:
+	var t := no_pais(iso)
+	return "para" + t.substr(2) if t.begins_with("em ") else "para " + t.substr(1)
+
+
 func lingua(cod: String) -> String:
 	return linguas.get(cod, cod)
 

@@ -121,11 +121,14 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 
 
 static func foto(jogo: Node, nome: String, seg := 0.6) -> void:
-	for i in 4: await jogo.get_tree().process_frame
+	# Sem placa de vídeo, desenhar quadro que ninguém guarda é o que mais demora: a tela só volta a ser pintada no fim.
 	var t0 := Time.get_ticks_msec()
+	RenderingServer.render_loop_enabled = false
+	for i in 4: await jogo.get_tree().process_frame
 	while Fabrica.ocupada() and Time.get_ticks_msec() - t0 < 40000: await jogo.get_tree().process_frame
 	await jogo.get_tree().create_timer(seg).timeout
-	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = true
+	for i in 3: await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(pasta)
 	jogo.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [pasta, nome])
 	print("foto ", nome, " ", Time.get_ticks_msec() - t0, " ms")

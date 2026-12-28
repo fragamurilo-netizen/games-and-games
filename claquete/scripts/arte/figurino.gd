@@ -73,7 +73,7 @@ static func gala(ficha: Dictionary, rng: RandomNumberGenerator) -> String:
 ## Na época da foto medida usa o cabelo dela; em outras épocas, o penteado escrito na curadoria.
 static func ficha(p: Dictionary, ano := 2027) -> Dictionary:
 	if p.is_empty(): return {}
-	if p.get("ficticio", false): return ficticia(p)
+	if p.get("ficticio", false): return ficticia(p, ano)
 	var t: Dictionary = Banco.rostos.get(String(p.id).substr(1), {})
 	if t.is_empty(): return {}
 	var f := Fisico.nova(1.0 if p.sexo == "F" else 0.0)
@@ -106,7 +106,13 @@ static func traje(p: Dictionary, ano: int) -> String:
 
 
 ## Aparência de alguém inventado pelo jogo, sempre a mesma para a mesma pessoa.
-static func ficticia(p: Dictionary) -> Dictionary:
+static func ficticia(p: Dictionary, ano := 2027) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(p.id)
-	return Fisico.sortear(rng, {"fem": 1.0 if p.sexo == "F" else 0.0, "regiao": regiao(p.pais), "altura": float(p.altura), "peso": float(p.peso)})
+	var f := Fisico.sortear(rng, {"fem": 1.0 if p.sexo == "F" else 0.0, "regiao": regiao(p.pais), "altura": float(p.altura), "peso": float(p.peso)})
+	# O penteado é o da década em que a pessoa aparece: em 1950 ninguém posa com corte de 2020.
+	var e: Dictionary = Cabelo.ESTILOS.get(f.cabelo, {"e": [0, 3000]})
+	if ano < int(e.e[0]) or ano > int(e.e[1]):
+		rng.seed = hash([p.id, ano / 10])
+		f.cabelo = Cabelo.sortear(rng, float(f.fem), int(f.textura), ano)
+	return f

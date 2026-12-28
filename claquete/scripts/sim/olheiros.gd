@@ -198,7 +198,7 @@ static func semana(m: Mundo) -> void:
 		if m.semana >= int(mi.fim):
 			s.ultima = mi
 			s.missao = {}
-			m.noticia("olheiro", "%s volta %s com %s." % [s.nome, "da busca em " + Banco.pais(mi.iso), "%d %s na mala" % [mi.achou, "nome" if mi.achou == 1 else "nomes"] if mi.achou else "a mala vazia"])
+			m.noticia("olheiro", "%s volta %s com %s." % [s.nome, "da busca " + Banco.no_pais(mi.iso), "%d %s na mala" % [mi.achou, "nome" if mi.achou == 1 else "nomes"] if mi.achou else "a mala vazia"])
 	for id in m.olheiros.casa.keys(): _semana_casa(m, id)
 	for r in m.olheiros.relatorios:
 		if r.estado in ["novo", "guardado"] and m.semana >= int(r.ate): _some(m, r)
@@ -255,7 +255,7 @@ static func _achar(m: Mundo, s: Dictionary, mi: Dictionary) -> void:
 	s.achados += 1
 	s.olho = minf(97.0, s.olho + 0.18)
 	s.faro = minf(97.0, s.faro + 0.12)
-	m.noticia("olheiro", "%s manda um relatório de %s: %s, %d anos." % [s.nome, Banco.pais(mi.iso), m.pessoa(id).nome, Elenco.idade(m, id)], "", id)
+	m.noticia("olheiro", "%s manda um relatório %s: %s, %d anos." % [s.nome, Banco.do_pais(mi.iso), m.pessoa(id).nome, Elenco.idade(m, id)], "", id)
 	r.ate = m.semana + m.rng.randi_range(14, 30)
 
 

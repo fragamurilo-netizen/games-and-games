@@ -434,35 +434,35 @@
    0
   ],
   "certeiro": [
-   "Certeiro",
+   "Tiro certo",
    "Erra pouco, mas demora a se decidir.",
    0,
    12,
    -6
   ],
   "garimpeiro": [
-   "Garimpeiro",
+   "De garimpo",
    "Acha gente onde ninguém procura. A avaliação é por sua conta.",
    0,
    -10,
    14
   ],
   "viajado": [
-   "Bem relacionado",
+   "Muitos contatos",
    "Conhece alguém em toda cidade.",
    0,
    0,
    0
   ],
   "palco": [
-   "Da velha guarda",
+   "Velha guarda",
    "Só confia no que viu num palco.",
    -2,
    5,
    2
   ],
   "moderno": [
-   "Antenado",
+   "De olho no novo",
    "Descobre primeiro o que todo mundo vai ver depois.",
    3,
    -3,

@@ -141,7 +141,7 @@ static func socios(m: Mundo, f: Dictionary) -> Array:
 		v.append({"nome": perto[h % perto.size()][0] if perto and m.ano() >= 1990 else "Distribuidora nacional", "iso": m.estudio.pais, "parte": 0.25, "fica": 0.27, "txt": "Paga um quarto de tudo e distribui no país."})
 	if nota >= 54.0 and longe:
 		var e: Array = longe[(h / 7) % longe.size()]
-		v.append({"nome": e[0] if m.ano() >= 1990 else "Coprodutora de " + Banco.pais(e[1]), "iso": e[1], "parte": 0.4, "fica": 0.42, "txt": "Coprodução: o filme estreia mais forte em %s." % Banco.pais(e[1])})
+		v.append({"nome": e[0] if m.ano() >= 1990 else "Coprodutora " + Banco.do_pais(e[1]), "iso": e[1], "parte": 0.4, "fica": 0.42, "txt": "Coprodução: o filme estreia mais forte em %s." % Banco.pais(e[1])})
 	if nota >= 50.0:
 		v.append({"nome": "Fundo de investidores", "iso": "", "parte": 0.5, "fica": 0.54, "txt": "Metade do risco sai do seu cofre. Mais da metade do ganho também."})
 	return v

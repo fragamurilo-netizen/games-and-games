@@ -71,7 +71,7 @@ static func _perfil(t: Tela, id: String) -> Control:
 	var ks: Array = Banco.ATRIB_ATOR if ator else Banco.ATRIB_TEC
 	var vis := Elenco.talento_visto(m, id)
 	var at := Ui.coluna([], 7)
-	for k in ks: at.add_child(Ui.medidor(Banco.NOME_ATRIB[k], Elenco.atrib(m, id, k), 112))
+	for k in ks: at.add_child(Ui.medidor(Banco.NOME_ATRIB[k], Elenco.atrib_visto(m, id, k), 112))
 	at.add_child(Ui.linha([Ui.larg(Ui.rot("Talento", 16, Ui.TINTA, true), 112), Ui.rot("%d" % int(vis.v) if vis.margem < 1 else "entre %d e %d" % [vis.v - vis.margem, minf(99, vis.v + vis.margem)], 16, Ui.cor_nota(vis.v), true)]))
 	var gs := []
 	var ord: Array = Banco.GEN.duplicate()

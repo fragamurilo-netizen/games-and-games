@@ -63,6 +63,9 @@ func _avisos() -> Array:
 		elif f.fase == "pronto" and f.data < 0: v.append(["bilhete", "%s está pronto e sem data de estreia." % f.titulo, func(): jogo.filme_sel = f.id; jogo.ir("mercado"), Ui.RUIM])
 	for s in m.series.values():
 		if s.fase == "projeto" or s.fase == "desenvolvimento": v.append(["tv", "%s precisa de elenco e de um canal." % s.titulo, jogo.abrir_obra.bind(s.id), Ui.MEDIO])
+	var novos: Array = m.olheiros.relatorios.filter(func(r): return r.estado == "novo")
+	if novos: v.append(["binoculo", "%d relatório%s de olheiro para ler." % [novos.size(), "s" if novos.size() > 1 else ""], func(): jogo.estado("olheiros").aba = "caderno"; jogo.ir("olheiros"), Ui.MEDIO])
+	for s in m.olheiros.equipe: if s.missao.is_empty(): v.append(["binoculo", "%s está sem busca marcada." % s.nome, func(): jogo.estado("olheiros").merge({"aba": "buscas", "olheiro": s.id}, true); jogo.ir("olheiros"), Ui.CINZA])
 	if m.meus("desenvolvimento").is_empty() and m.meus().filter(func(f): return f.fase in Producao.FASES).size() < 2: v.append(["lapis", "Nenhuma história em desenvolvimento. Há %d roteiros à venda." % m.roteiros.size(), func(): jogo.ir("roteiros"), Ui.MEDIO])
 	if m.estudio.caixa < m.custo_fixo() * 10: v.append(["dinheiro", "O caixa cobre só %d semanas de estrutura." % int(maxf(0.0, m.estudio.caixa) / m.custo_fixo()), func(): muda("aba", "contas"), Ui.RUIM])
 	return v

@@ -20,7 +20,7 @@ static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 		var fi := {}
 		if p.ator != "":
 			var q := m.pessoa(p.ator)
-			if q.get("ficticio", false): fi = Figurino.ficticia(q)
+			if q.get("ficticio", false): fi = Figurino.ficticia(q, m.ano())
 		d.pers.append(Figurino.personagem(p, d, hash(f.id), fi).merged({"nome": p.nome}))
 	for p in ps:
 		if p.ator == "": continue

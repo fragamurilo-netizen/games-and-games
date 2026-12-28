@@ -19,7 +19,7 @@ static func dados(m: Mundo, f: Dictionary, k: int) -> Dictionary:
 	for i in c.quem:
 		var p: Dictionary = f.papeis[i]
 		var ficha := {}
-		if p.ator != "" and m.pessoa(p.ator).get("ficticio", false): ficha = Figurino.ficticia(m.pessoa(p.ator))
+		if p.ator != "" and m.pessoa(p.ator).get("ficticio", false): ficha = Figurino.ficticia(m.pessoa(p.ator), m.ano())
 		pers.append(Figurino.personagem(p, {"genero": f.genero, "epoca": f.epoca, "iso": iso, "tema": f.temas[0] if f.temas else ""}, hash(f.id), ficha))
 	return {"set": c.set, "tipo": c.tipo, "noite": c.noite, "ext": c.ext, "pers": pers, "semente": hash([f.id, k]), "genero": f.genero, "epoca": f.epoca, "pb": f.formato in ["mudo", "pb"], "iso": iso}
 

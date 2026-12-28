@@ -471,7 +471,7 @@ static func biografia(m: Mundo, id: String) -> String:
 	var t := []
 	var onde := ""
 	if p.local != "": onde = " em %s" % p.local
-	if p.iso_nasc != "" and Banco.pais(p.iso_nasc) != p.local: onde += (", " if onde else " em ") + Banco.pais(p.iso_nasc)
+	if p.iso_nasc != "" and Banco.pais(p.iso_nasc) != p.local: onde += ", " + Banco.pais(p.iso_nasc) if onde else " " + Banco.no_pais(p.iso_nasc)
 	var quando := "em %d" % p.nasc
 	if int(p.dia) > 0: quando = "em %d de %s de %d" % [int(p.dia) % 100, MESES[int(p.dia) / 100 - 1], p.nasc]
 	t.append("%s nasceu%s, %s." % [p.nome, onde, quando])

@@ -3,7 +3,7 @@ extends RefCounted
 ## Os prédios do lote. Cada um desenha com as peças do Iso, a partir do canto do fundo (0,0). Nível muda tamanho e capricho.
 
 ## chave: [largura x, profundidade y, altura] em metros, para clicar, ordenar e reservar terreno.
-const PLANTA := {"portao": [15.0, 3.0, 7.0], "escritorio": [13.0, 10.0, 18.0], "som": [22.0, 15.0, 11.0], "elenco": [12.0, 9.0, 7.5], "roteiros": [10.0, 8.0, 6.0], "pos": [12.0, 10.0, 9.0], "cinema": [14.0, 12.0, 12.0],
+const PLANTA := {"portao": [15.0, 3.0, 7.0], "escritorio": [13.0, 10.0, 18.0], "som": [22.0, 15.0, 11.0], "elenco": [12.0, 9.0, 7.5], "roteiros": [10.0, 8.0, 6.0], "pos": [12.0, 10.0, 9.0], "talentos": [12.0, 8.0, 9.0], "cinema": [14.0, 12.0, 12.0],
 	"atelie": [12.0, 9.0, 8.0], "museu": [14.0, 11.0, 9.5], "banca": [3.6, 2.6, 3.2], "caixa_dagua": [6.0, 6.0, 19.0], "tv": [12.0, 10.0, 11.0], "dados": [11.0, 9.0, 9.0], "aeroporto": [14.0, 10.0, 9.0], "cenario": [18.0, 12.0, 8.0], "obra": [14.0, 10.0, 5.0]}
 const F := "LeagueGothic"
 
@@ -130,6 +130,31 @@ func roteiros(i: Iso, _op: Dictionary) -> void:
 	i.caixa(6.8, 1.2, 4.6, 1.0, 1.0, 2.3, Color("9d5a40"))
 	i.caixa(0.6, 9.4, 0, 0.14, 0.14, 1.9, Color("6b4527")); i.caixa(4.2, 9.4, 0, 0.14, 0.14, 1.9, Color("6b4527")); i.caixa(0.5, 9.45, 1.0, 3.9, 0.1, 1.1, Color("6b4527"))
 	i.na_y(0.5, 9.55, 2.1); i.texto("ROTEIROS", F, 0.85, 1.95, 0.88, Color("ffe9b8"), 0.5, true); i.s.fecha()
+
+
+## Teatrinho de audições: marquise com lâmpadas, cortina na entrada e a estrela no alto.
+func talentos(i: Iso, _op: Dictionary) -> void:
+	var c := Color("d9a3ae")
+	var vinho := Color("7c1f38")
+	i.caixa(0, 0, 0, 12, 8, 5.2, c); i.caixa(-0.25, -0.25, 5.2, 12.5, 8.5, 0.5, vinho)
+	i.caixa(2.6, 6.6, 5.7, 6.8, 1.0, 1.9, c.lightened(0.1)); i.caixa(2.4, 6.5, 7.6, 7.2, 1.2, 0.35, vinho)
+	i.na_y(2.6, 7.6, 7.6)
+	i.s.pinta(Bandeira.estrela(Vector2(3.4, 0.98), 0.78), Color("ffd766"))
+	i.s.fecha()
+	i.na_y(0, 8, 5.2)
+	i.r2(3.6, 1.7, 4.8, 3.5, Color("2a1018"))
+	for k in 8: i.r2(3.6 + k * 0.6, 1.7, 0.34, 3.5 - absf(k - 3.5) * 0.12, Color("a02742") if k % 2 else Color("8b1e37"))
+	i.r2(5.5, 2.5, 1.0, 2.7, Color("ffdf9c", 0.85))
+	for k in 2: i.r2(0.8 + k * 9.0, 1.5, 1.5, 2.3, Color("f3e6cf")); i.r2(0.95 + k * 9.0, 1.65, 1.2, 1.65, [Color("3f6f86"), Color("c98a35")][k])
+	i.s.fecha()
+	i.caixa(2.4, 8.0, 3.4, 7.2, 1.7, 1.05, vinho)
+	i.na_y(2.4, 9.7, 4.45)
+	i.placa("TALENTOS", F, 0.92, 3.6, 0.1, Color("fff1cf"), Color("7c1f38"))
+	for k in 13: i.luz2(0.25 + k * 0.555, 0.9, 0.16, 0.16, Color("ffe08a"), 0.08)
+	i.s.fecha()
+	i.na_x(12, 8, 5.2)
+	for k in 3: i.janela(0.9 + k * 2.4, 1.5, 1.4, 1.9, k != 1)
+	i.s.fecha()
 
 
 func pos(i: Iso, _op: Dictionary) -> void:

@@ -219,7 +219,7 @@ func _evento(c: Dictionary) -> Control:
 	tr.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var esq := Ui.coluna([pal, Ui.linha([Bandeira.no(c.iso, 16), Ui.tit(c.nome, 32 if c.nome.length() < 22 else 26)], 10), Pecas.estrelas(float(c.peso), 16)], 6)
 	esq.add_child(Ui.rot(("%s. " % c.premio if fest else "") + ("É nesta semana." if _falta(c) == 0 else "Em %s, %s." % [Mundo.semanas_txt(_falta(c)), m.data_curta(m.semana + _falta(c))]) + " Desde %d." % int(c.desde), 15, Ui.CINZA, false, true))
-	if not fest and c.so != "": esq.add_child(Ui.rot("Só para filmes %s." % ("do país" if c.so == m.estudio.pais else "feitos em " + Banco.pais(c.so)), 15, Ui.CINZA if c.so == m.estudio.pais else Ui.MEDIO, false, true))
+	if not fest and c.so != "": esq.add_child(Ui.rot("Só para filmes %s." % ("do país" if c.so == m.estudio.pais else "feitos " + Banco.no_pais(c.so)), 15, Ui.CINZA if c.so == m.estudio.pais else Ui.MEDIO, false, true))
 	if fest:
 		esq.add_child(Ui.rot("O júri costuma gostar de %s." % ", ".join(c.bom.map(func(g): return Banco.genero(g).to_lower())), 15, Ui.CINZA, false, true))
 		esq.add_child(Ui.bot("Ver no mapa", func():

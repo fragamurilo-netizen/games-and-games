@@ -10,7 +10,7 @@ const LUGARES := {
 	"escritorio": [5, 13, "escritorio", "Escritório"], "museu": [24, 12, "premios", "Sala de prêmios"], "cinema": [43, 11, "mercado", "Bilheteria"],
 	"dados": [71, 15, "dados", "Estatísticas"], "tv": [87, 14, "series", "Séries"], "aeroporto": [104, 14, "viagens", "Viagens e festivais"],
 	"som1": [4, 37, "filmes", "Estúdio 1"], "som2": [32, 37, "filmes", "Estúdio 2"], "som3": [70, 37, "filmes", "Estúdio 3"], "cenario": [97, 39, "filmes", "Cidade cenográfica"],
-	"roteiros": [6, 69, "roteiros", "Casa dos roteiros"], "elenco": [22, 68, "elenco", "Elenco"], "atelie": [40, 68, "atelie", "Ateliê de capas"], "pos": [71, 67, "montagem", "Montagem"],
+	"roteiros": [6, 69, "roteiros", "Casa dos roteiros"], "elenco": [22, 68, "elenco", "Elenco"], "atelie": [40, 68, "atelie", "Ateliê de capas"], "pos": [71, 67, "montagem", "Montagem"], "talentos": [87.5, 69.6, "olheiros", "Casa de talentos"],
 	"caixa_dagua": [111, 66, "", "Caixa-d'água"], "banca": [48, 88, "jornal", "Jornal e redes"], "portao": [55.5, 96, "", "Portão"]}
 
 var m: Mundo
@@ -398,6 +398,9 @@ func _situacao(k: String) -> String:
 		"cinema":
 			var c := m.meus("cartaz")
 			return "%d filme%s seu%s em cartaz" % [c.size(), "s" if c.size() > 1 else "", "s" if c.size() > 1 else ""] if c.size() else "Nenhum filme seu em cartaz"
+		"talentos":
+			var novos: int = m.olheiros.relatorios.filter(func(r): return r.estado == "novo").size()
+			return "%d relatório%s para ler" % [novos, "s" if novos > 1 else ""] if novos else ("%d olheiro%s na estrada" % [m.olheiros.equipe.filter(func(s): return not s.missao.is_empty()).size(), "" if m.olheiros.equipe.filter(func(s): return not s.missao.is_empty()).size() == 1 else "s"])
 		"pos": return "%d em pós-produção" % m.meus("pos").size()
 	return ""
 

@@ -104,9 +104,25 @@ static func _projetos(m: Mundo, habil: float) -> void:
 			est = "limitado"
 			alc = "casa"
 		m.agendar(f, data, est, plano, alc, "historia")
+	_talentos(m)
 	if m.estudio.divida > 0.0 and m.estudio.caixa > m.estudio.divida * 3.0: m.quitar(m.estudio.divida)
 	for d in m.estudio.deps:
 		if m.nivel(d) < 5 and m.custo_melhoria(d) < m.estudio.caixa * 0.06: m.melhorar(d)
+
+
+## Mantém os olheiros na estrada e assina com os melhores nomes que couberem na casa.
+static func _talentos(m: Mundo) -> void:
+	for s in m.olheiros.equipe:
+		if s.missao.is_empty() and m.rng.randf() < 0.3:
+			var fs := Olheiros.fontes(m.ano(), "ator")
+			Olheiros.enviar(m, s.id, {"iso": m.sortear(s.contatos), "fonte": m.sortear(fs), "papel": "ator", "semanas": 12})
+	for r in m.olheiros.relatorios.slice(0, 12):
+		if r.estado != "novo" or r.v < 74.0 or m.olheiros.casa.size() >= Olheiros.vagas(m): continue
+		var q := Olheiros.pedido(m, r.quem, 3)
+		if q.luvas > m.estudio.caixa * 0.03 or q.interesse < Olheiros.INTERESSE_MIN: r.estado = "guardado"; continue
+		Olheiros.testar(m, r.quem)
+		if Elenco.talento_visto(m, r.quem).v > 72.0 and Olheiros.assinar(m, r.quem, {"anos": 3, "salario": q.salario}).r == "assinado": Olheiros.matricular(m, r.quem, "atuacao")
+		else: r.estado = "guardado"
 
 
 ## Compara planos pela projeção, como o jogador faz na mesa de estreia.

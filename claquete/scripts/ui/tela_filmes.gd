@@ -182,7 +182,7 @@ func _contas() -> Control:
 	var it := [["Produção", f.orcamento, Grafico.SERIE[0]], ["Elenco e direção", Producao.custo_pessoas(f), Grafico.SERIE[1]], ["Roteiro", f.roteiro_preco, Grafico.SERIE[2]]]
 	var fo := Producao.fomento_parte(m, f)
 	var c := Ui.coluna([Grafico.barras(it, {"fmt": func(v): return m.dinheiro(v), "num": 96, "nome": 124})], 6)
-	if fo > 0: c.add_child(Pecas.corpo_icone("ok", "O incentivo de %s cobre %d%% da filmagem." % [Banco.pais(m.estudio.pais), int(fo * 100)], Ui.BOM))
+	if fo > 0: c.add_child(Pecas.corpo_icone("ok", "O incentivo %s cobre %d%% da filmagem." % [Banco.do_pais(m.estudio.pais), int(fo * 100)], Ui.BOM))
 	if Producao.percentual(f) > 0: c.add_child(Ui.rot("%s%% da receita das salas prometida a quem trabalha no filme." % str(snappedf(Producao.percentual(f), 0.1)).replace(".", ","), 14, Ui.CINZA, false, true))
 	return c
 

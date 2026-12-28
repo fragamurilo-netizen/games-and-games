@@ -69,7 +69,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	m._renovar_roteiros()
 	m._novas_metas()
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
-	m.noticia("estudio", "%s abre as portas em %s, em %d." % [nome, Banco.pais(pais), m.ano0])
+	m.noticia("estudio", "%s abre as portas %s, em %d." % [nome, Banco.no_pais(pais), m.ano0])
 	return m
 
 
@@ -147,7 +147,10 @@ func dinheiro(v: float) -> String:
 	var s := "-" if v < 0 else ""
 	v = absf(v)
 	if v >= 1000.0: return s + "US$ " + ("%.2f bi" % (v / 1000.0)).replace(".", ",")
-	if v < 0.0005: return "US$ 0"
+	if v < 0.000005: return "US$ 0"
+	if v < 0.01:
+		var d := int(round(v * 100000.0)) * 10
+		return s + "US$ " + (str(d) if d < 1000 else "%d.%03d" % [d / 1000, d % 1000])
 	if v < 1.0: return s + "US$ %d mil" % int(round(v * 1000.0))
 	return s + "US$ " + ("%.1f mi" % v).replace(".", ",")
 
@@ -881,7 +884,7 @@ func novo_talento(papel: String, iso: String, sexo: String, idade: int, media :=
 	return {"id": "", "i": -1, "nome": nome, "bits": int(Banco.PAPEIS[papel]), "sexo": sexo, "nasc": ano() - idade, "dia": rng.randi_range(1, 12) * 100 + rng.randi_range(1, 28), "morte": 0, "pais": iso, "local": "", "iso_nasc": iso,
 		"altura": alt, "altura_est": false, "peso": int(pow(alt / 100.0, 2.0) * rng.randf_range(20.0, 26.0)), "peso_est": false, "linguas": [lingua] + (["en"] if rng.randf() < 0.45 and lingua != "en" else []),
 		"talento": t, "atrib": at, "generos": gen, "fortes": fortes.slice(0, 3), "premios": [], "oficios": [], "desc": "talento novo", "ficticio": true, "fama": rng.randf_range(3, 9),
-		"bio": "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vindo de %s." % [ano(), idade, Banco.pais(iso)] if sexo == "M" else "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vinda de %s." % [ano(), idade, Banco.pais(iso)]}
+		"bio": "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vindo %s." % [ano(), idade, Banco.do_pais(iso)] if sexo == "M" else "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vinda %s." % [ano(), idade, Banco.do_pais(iso)]}
 
 
 # ---------------------------------------------------------------- fechamento, metas e conquistas
