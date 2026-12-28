@@ -22,6 +22,10 @@ Central de projetos
   no Codex e no Claude. Cada tarefa ganha uma cópia própria, a partir da versão
   mais nova, e uma IA não atrapalha a outra.
 
+Pastas que você já tem
+  Em Editar jogo, ligue as pastas de cada projeto. O painel mostra o branch e o
+  que ainda não foi enviado, e avisa o Codex e o Claude. Ele nunca mexe nelas.
+
 Pelo comando
   painel-cli add "Podium" 1.9.0 "Natação nova" --itens "raia; virada" --midia foto.png
   painel-cli resumo

@@ -28,9 +28,10 @@ type Jogo struct {
 	Capa      string   `json:"capa,omitempty"`
 	Apelidos  []string `json:"apelidos,omitempty"`
 	Arquivado bool     `json:"arquivado,omitempty"`
-	Repo      string   `json:"repo,omitempty"`  // dono/nome; vazio usa o do último PR
-	Sub       string   `json:"sub,omitempty"`   // pasta do projeto dentro do repositório
-	Local     string   `json:"local,omitempty"` // projeto que vive neste computador, fora do GitHub
+	Repo      string   `json:"repo,omitempty"`   // dono/nome; vazio usa o do último PR
+	Sub       string   `json:"sub,omitempty"`    // pasta do projeto dentro do repositório
+	Local     string   `json:"local,omitempty"`  // projeto que vive neste computador, fora do GitHub
+	Copias    []string `json:"copias,omitempty"` // pastas que o dono já tem de um projeto do GitHub
 }
 
 type Entrega struct {
@@ -92,6 +93,7 @@ type Banco struct {
 	Repos       []*Repo         `json:"repos"`
 	Pastas      []string        `json:"pastas"`
 	Central     string          `json:"central,omitempty"`
+	Formato     int             `json:"formato,omitempty"`
 	Importados  map[string]bool `json:"importados,omitempty"`
 }
 
@@ -142,8 +144,71 @@ func (l *Loja) carregar() error {
 	if b.Importados == nil {
 		b.Importados = map[string]bool{}
 	}
+	l.reporEnderecos(b)
 	l.b, l.carim = b, c
 	return nil
+}
+
+// Enderecos guarda à parte onde está cada projeto. Uma IA aberta há dias pode usar
+// um painel antigo, que apaga do painel.json os campos que não conhece.
+type Enderecos struct {
+	Central string
+	Jogos   map[string]Endereco
+}
+
+type Endereco struct {
+	Repo, Sub, Local string
+	Copias           []string
+}
+
+const formatoBanco = 1
+
+func (l *Loja) arquivoEnderecos() string { return filepath.Join(l.raiz, "dados", "enderecos.json") }
+
+// reporEnderecos só age quando falta o formato, sinal de que um painel antigo gravou.
+func (l *Loja) reporEnderecos(b *Banco) {
+	if b.Formato >= formatoBanco {
+		return
+	}
+	b.Formato = formatoBanco
+	d, err := os.ReadFile(l.arquivoEnderecos())
+	var e Enderecos
+	if err != nil || json.Unmarshal(d, &e) != nil {
+		return
+	}
+	if b.Central == "" {
+		b.Central = e.Central
+	}
+	for _, j := range b.Jogos {
+		x := e.Jogos[j.ID]
+		if j.Repo == "" && j.Sub == "" && j.Local == "" {
+			j.Repo, j.Sub, j.Local = x.Repo, x.Sub, x.Local
+		}
+		if len(j.Copias) == 0 {
+			j.Copias = x.Copias
+		}
+	}
+}
+
+func (l *Loja) guardarEnderecos() error {
+	e := Enderecos{Central: l.b.Central, Jogos: map[string]Endereco{}}
+	for _, j := range l.b.Jogos {
+		if j.Repo != "" || j.Sub != "" || j.Local != "" || len(j.Copias) > 0 {
+			e.Jogos[j.ID] = Endereco{j.Repo, j.Sub, j.Local, j.Copias}
+		}
+	}
+	d, err := json.MarshalIndent(e, "", " ")
+	if err != nil {
+		return err
+	}
+	p := l.arquivoEnderecos()
+	if velho, _ := os.ReadFile(p); string(velho) == string(d) {
+		return nil
+	}
+	if err := os.WriteFile(p+".novo", d, 0o644); err != nil {
+		return err
+	}
+	return trocar(p+".novo", p)
 }
 
 // ler entrega o banco atual para f, que não pode guardar nem alterar nada dele.
@@ -176,6 +241,10 @@ func (l *Loja) mudar(f func(*Banco) error) error {
 		if errors.Is(err, semMudanca) {
 			return nil
 		}
+		return err
+	}
+	if err := l.guardarEnderecos(); err != nil {
+		l.b = nil
 		return err
 	}
 	l.copiaDoDia()

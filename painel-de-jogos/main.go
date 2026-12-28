@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const versaoPainel = "1.2.0"
+const versaoPainel = "1.3.0"
 const porta = 47821
 
 var endereco = fmt.Sprintf("http://127.0.0.1:%d/", porta)
@@ -42,7 +42,7 @@ const ajuda = `Painel de Jogos
   painel-cli resumo [jogo]
   painel-cli central [pasta]              baixa e atualiza o código de todos os projetos
   painel-cli trabalho "Jogo" "assunto"    pasta nova a partir da versão mais recente
-  painel-cli projeto "Nome" --repo dono/nome --sub pasta --pasta C:\\local --apelido x --desc "..."
+  painel-cli projeto "Nome" --repo dono/nome --sub pasta --pasta C:\\local --copia C:\\clone --apelido x --desc "..."
   painel-cli abrir | atualizar | conectar | desconectar | instalar
   painel-cli mcp <chatgpt|claude>
 
@@ -97,6 +97,11 @@ func rodar(args []string) error {
 		if len(args) > 0 {
 			err = l.criarCentral(args[0], dizer)
 		} else {
+			central := ""
+			l.ler(func(b *Banco) { central = b.Central })
+			if central == "" || !existe(central) {
+				return errors.New("nenhuma central configurada; use: painel-cli central <pasta>")
+			}
 			err = l.atualizarCentral(true, dizer)
 		}
 		if err == nil {
@@ -331,10 +336,11 @@ func projeto(l *Loja, args []string) error {
 		return errors.New("use: painel-cli projeto \"Nome\" [opções]")
 	}
 	f := flag.NewFlagSet("projeto", flag.ContinueOnError)
-	var apelidos varios
+	var apelidos, copias varios
 	repo, sub := f.String("repo", "", "dono/repositório"), f.String("sub", "", "pasta dentro do repositório")
-	pasta, desc := f.String("pasta", "", "pasta neste computador"), f.String("desc", "", "descrição")
+	pasta, desc := f.String("pasta", "", "pasta de projeto fora do GitHub"), f.String("desc", "", "descrição")
 	f.Var(&apelidos, "apelido", "outro nome (pode repetir)")
+	f.Var(&copias, "copia", "pasta que você já tem de um projeto do GitHub (pode repetir)")
 	if err := f.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -343,6 +349,11 @@ func projeto(l *Loja, args []string) error {
 	}
 	if *pasta != "" && !existe(*pasta) {
 		return fmt.Errorf("pasta não encontrada: %s", *pasta)
+	}
+	for _, c := range copias {
+		if !existe(c) {
+			return fmt.Errorf("pasta não encontrada: %s", c)
+		}
 	}
 	return l.mudar(func(b *Banco) error {
 		j := b.jogoExato(args[0])
@@ -353,6 +364,9 @@ func projeto(l *Loja, args []string) error {
 			if b.jogoExato(a) == nil {
 				j.Apelidos = append(j.Apelidos, a)
 			}
+		}
+		for _, c := range copias {
+			j.ligarPasta(c)
 		}
 		if *desc != "" {
 			j.Desc = *desc

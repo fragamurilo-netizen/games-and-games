@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -29,6 +30,7 @@ type Servidor struct {
 	ultima atomic.Int64 // quando a última tela fechou
 	rodada atomic.Int64 // muda quando a lista de pacotes é refeita
 	lendo  atomic.Bool
+	copias atomic.Value // map[string]string: pasta e situação dela
 	sair   chan struct{}
 }
 
@@ -146,7 +148,7 @@ func (s *Servidor) estado(w http.ResponseWriter, r *http.Request) {
 	var corpo []byte
 	err := s.l.ler(func(b *Banco) {
 		corpo, _ = json.Marshal(map[string]any{"jogos": b.Jogos, "entregas": b.Entregas, "midias": b.Midias, "comparacoes": b.Comparacoes,
-			"repos": b.Repos, "pastas": b.Pastas, "central": b.Central, "pacotes": s.p.todos(), "lendo": s.lendo.Load(), "versao": versaoPainel, "raiz": s.l.raiz, "ligacoes": s.l.ligacoes()})
+			"repos": b.Repos, "pastas": b.Pastas, "central": b.Central, "pacotes": s.p.todos(), "lendo": s.lendo.Load(), "copias": s.copias.Load(), "versao": versaoPainel, "raiz": s.l.raiz, "ligacoes": s.l.ligacoes()})
 	})
 	if err != nil {
 		falhar(w, err)
@@ -374,6 +376,16 @@ func (s *Servidor) editarJogo(c []byte) (any, error) {
 			return fmt.Errorf("pasta não encontrada: %s", l)
 		}
 		j.Local, j.Repo, j.Sub = strings.TrimSpace(p.Local), strings.Trim(strings.TrimPrefix(strings.TrimSpace(p.Repo), "https://github.com/"), "/"), strings.TrimSpace(p.Sub)
+		novas := limparItens(p.Copias)
+		for _, c := range novas {
+			if !existe(c) && !slices.Contains(j.Copias, c) {
+				return fmt.Errorf("pasta não encontrada: %s", c)
+			}
+		}
+		j.Copias = nil
+		for _, c := range novas {
+			j.ligarPasta(c)
+		}
 		if j.Repo != "" && !reRepo.MatchString(j.Repo) {
 			return errors.New("o repositório deve ser dono/nome")
 		}
@@ -420,6 +432,14 @@ func (s *Servidor) juntar(c []byte) (any, error) {
 			}
 		}
 		para.Apelidos = append(append(para.Apelidos, de.Nome), de.Apelidos...)
+		if para.Repo == "" && para.Local == "" {
+			para.Repo, para.Sub, para.Local = de.Repo, de.Sub, de.Local
+		} else if de.Local != "" {
+			para.ligarPasta(de.Local)
+		}
+		for _, c := range de.Copias {
+			para.ligarPasta(c)
+		}
 		if para.Capa == "" {
 			para.Capa = de.Capa
 		}
@@ -584,12 +604,24 @@ func (s *Servidor) ajustes(c []byte) (any, error) {
 }
 
 func (s *Servidor) abrir(c []byte) (any, error) {
-	var p struct{ ID, Modo string }
+	var p struct{ ID, Modo, Pasta string }
 	if err := json.Unmarshal(c, &p); err != nil {
 		return nil, err
 	}
 	if p.Modo == "entrada" {
 		return nil, abrirPasta(filepath.Join(s.l.raiz, "Entrada"))
+	}
+	if p.Modo == "copia" {
+		ok := false
+		s.l.ler(func(b *Banco) {
+			if j := b.jogo(p.ID); j != nil {
+				ok = slices.Contains(j.Copias, p.Pasta)
+			}
+		})
+		if !ok || !existe(p.Pasta) {
+			return nil, errors.New("pasta não encontrada")
+		}
+		return nil, abrirPasta(p.Pasta)
 	}
 	if p.Modo == "codigo" {
 		dir := ""
@@ -635,6 +667,16 @@ func (s *Servidor) atualizar() {
 	if err := s.l.vasculhar(s.p); err != nil {
 		fmt.Fprintln(os.Stderr, "pastas:", err)
 	}
+	s.rodada.Add(1)
+	var pastas []string
+	s.l.ler(func(b *Banco) {
+		for _, j := range b.Jogos {
+			if !j.Arquivado {
+				pastas = append(pastas, j.Copias...)
+			}
+		}
+	})
+	s.copias.Store(situacoes(pastas))
 	s.rodada.Add(1)
 	s.l.sincronizar()
 	if err := s.l.atualizarCentral(false, func(string) {}); err != nil {

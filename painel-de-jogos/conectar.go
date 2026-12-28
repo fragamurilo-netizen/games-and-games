@@ -27,7 +27,7 @@ func (l *Loja) aviso() string {
 		}
 	})
 	return inicioAviso + `
-Painel de Jogos: antes de mexer no código de um jogo ou projeto do usuário neste computador, chame preparar_trabalho e trabalhe na pasta que ela devolver; ela sempre parte da versão mais nova. Ao entregar uma versão de um jogo do usuário neste computador, chame a ferramenta registrar_entrega (painel-jogos) uma única vez, com itens curtos e os caminhos das imagens e vídeos que você já gerou. Não crie mídia nem releia arquivos só para o painel. Para lembrar o estado de um jogo, use resumo_jogos antes de abrir documentos; ela mostra também o que a outra IA entregou.` + onde + "\n" + fimAviso
+Painel de Jogos: antes de mexer no código de um jogo ou projeto do usuário neste computador, chame preparar_trabalho e trabalhe na pasta que ela devolver; ela sempre parte da versão mais nova. Ao entregar uma versão de um jogo do usuário neste computador, chame a ferramenta registrar_entrega (painel-jogos) uma única vez, com itens curtos, a pasta do projeto e os caminhos das imagens e vídeos que você já gerou. Não crie mídia nem releia arquivos só para o painel. Para lembrar o estado de um jogo, use resumo_jogos antes de abrir documentos; ela mostra também o que a outra IA entregou.` + onde + "\n" + fimAviso
 }
 
 type Ligacao struct {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -19,8 +20,11 @@ type Pedido struct {
 	Depois string   `json:"depois"`
 	Status string   `json:"status"`
 	Data   string   `json:"data"`
+	Pasta  string   `json:"pasta"`
 	Fonte  string   `json:"-"`
 }
+
+var reVersaoSo = regexp.MustCompile(`^\d+(\.\d+)*[A-Za-z0-9.+-]*$`)
 
 func limparItens(itens []string) (r []string) {
 	for _, i := range itens {
@@ -63,6 +67,15 @@ func (l *Loja) registrar(p Pedido) (string, string, error) {
 	if p.Jogo == "" || p.Titulo == "" {
 		return "", "", fmt.Errorf("faltou o jogo ou o título")
 	}
+	aviso := ""
+	if p.Versao != "" && !reVersaoSo.MatchString(p.Versao) {
+		aviso, p.Versao = " (versão ignorada: use só o número, como 1.2.0)", ""
+	}
+	if p.Pasta = strings.TrimSpace(p.Pasta); p.Pasta != "" {
+		if st, err := os.Stat(p.Pasta); err != nil || !st.IsDir() || !filepath.IsAbs(p.Pasta) {
+			return "", "", fmt.Errorf("pasta não encontrada: %s", p.Pasta)
+		}
+	}
 	if p.Status == "" {
 		p.Status = "entregue"
 	}
@@ -91,7 +104,7 @@ func (l *Loja) registrar(p Pedido) (string, string, error) {
 		arquivos = append(arquivos, a)
 	}
 
-	aviso, jogoID := "", ""
+	jogoID := ""
 	if err := l.mudar(func(b *Banco) error {
 		j := b.jogoExato(p.Jogo)
 		if j != nil {
@@ -99,7 +112,8 @@ func (l *Loja) registrar(p Pedido) (string, string, error) {
 			return semMudanca
 		}
 		j = b.criarJogo(p.Jogo)
-		jogoID, aviso = j.ID, " (jogo novo criado: "+j.Nome+")"
+		jogoID = j.ID
+		aviso += " (jogo novo criado: " + j.Nome + ")"
 		return nil
 	}); err != nil {
 		return "", "", err
@@ -119,6 +133,13 @@ func (l *Loja) registrar(p Pedido) (string, string, error) {
 
 	id := ""
 	err = l.mudar(func(b *Banco) error {
+		if j := b.jogo(jogoID); j != nil && p.Pasta != "" && !dentro(p.Pasta, b.Central) {
+			if b.base(j).Repo == "" && j.Local == "" {
+				j.Local = p.Pasta
+			} else {
+				j.ligarPasta(p.Pasta)
+			}
+		}
 		e := b.daVersao(jogoID, p.Versao)
 		if e == nil {
 			e = &Entrega{ID: novoID(), Jogo: jogoID, Versao: p.Versao, Data: data}
@@ -194,6 +215,9 @@ func (l *Loja) resumo(jogo string, limite int) (string, error) {
 				fmt.Fprintf(&s, " (mais novo em %s, PR %s)", x.Ramo, x.PR)
 			}
 			s.WriteString("\n")
+		}
+		if len(j.Copias) > 0 {
+			s.WriteString("pastas que o usuário já tinha: " + strings.Join(j.Copias, "; ") + "\n")
 		}
 		for _, e := range b.ultimas(j.ID, limite) {
 			s.WriteString(linhaEntrega(e) + "\n")

@@ -439,3 +439,52 @@ func TestTrocarProgramaComVelhoPreso(t *testing.T) {
 		t.Errorf("%q", v)
 	}
 }
+
+func TestPainelAntigoNaoApagaEnderecos(t *testing.T) {
+	l := lojaDeTeste(t)
+	d := t.TempDir()
+	l.mudar(func(b *Banco) error {
+		b.Central = d
+		b.jogo("podium").Repo = "a/b"
+		b.jogo("podium").ligarPasta(d)
+		return nil
+	})
+	// O painel antigo regrava o arquivo sem os campos que não conhece.
+	os.WriteFile(l.arquivo(), []byte(`{"jogos":[{"id":"podium","nome":"Podium","cor":"#000000"}]}`), 0o644)
+	n, _ := abrirLoja(l.raiz)
+	n.mudar(func(b *Banco) error { b.jogo("podium").Desc = "x"; return nil })
+	d2, _ := os.ReadFile(l.arquivo())
+	if s := string(d2); !strings.Contains(s, `"a/b"`) || !strings.Contains(s, "copias") || !strings.Contains(s, "central") {
+		t.Error(s)
+	}
+	// Apagar de propósito continua valendo.
+	n.mudar(func(b *Banco) error { b.jogo("podium").Repo = ""; return nil })
+	l.ler(func(b *Banco) {
+		if b.jogo("podium").Repo != "" {
+			t.Error("voltou sozinho")
+		}
+	})
+}
+
+func TestEntregaLigaPasta(t *testing.T) {
+	l := lojaDeTeste(t)
+	d := t.TempDir()
+	for i, nome := range []string{"Podium", "Podium", "Jogo Futuro"} {
+		if i == 1 {
+			l.mudar(func(b *Banco) error { b.jogo("podium").Repo = "a/b"; b.jogo("podium").Local = ""; return nil })
+		}
+		_, s, err := l.registrar(Pedido{Jogo: nome, Versao: "27/12 21h46 · T1", Titulo: "x", Pasta: d})
+		if err != nil || !strings.Contains(s, "versão ignorada") {
+			t.Fatal(s, err)
+		}
+	}
+	l.ler(func(b *Banco) {
+		p, f := b.jogo("podium"), b.jogo("jogo-futuro")
+		if len(p.Copias) != 1 || p.Local != "" || f.Local != d || f.Copias != nil {
+			t.Errorf("%+v %+v", p, f)
+		}
+	})
+	if s := textoCopias([]string{d}); !strings.Contains(s, "sem histórico") {
+		t.Error(s)
+	}
+}

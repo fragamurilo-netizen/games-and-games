@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -173,6 +174,9 @@ func (l *Loja) escreverIndice(central string) {
 				}
 			}
 			fmt.Fprintf(&s, "- **%s** %s: %s\n", j.Nome, versao, onde)
+			for _, c := range j.Copias {
+				s.WriteString("  - pasta que já existia: `" + c + "`\n")
+			}
 			if u := b.ultimas(j.ID, 1); len(u) > 0 {
 				s.WriteString("  - última: " + linhaEntrega(u[0]) + "\n")
 			}
@@ -278,6 +282,7 @@ func (l *Loja) prepararTrabalho(projeto, assunto, fonte string) (string, error) 
 	var base Base
 	central, nome, id, local, versao, recentes := "", "", "", "", "", ""
 	enviados := map[string]bool{}
+	var copias []string
 	l.ler(func(b *Banco) {
 		for _, e := range b.Entregas {
 			enviados[e.Ramo] = true
@@ -289,6 +294,7 @@ func (l *Loja) prepararTrabalho(projeto, assunto, fonte string) (string, error) 
 		}
 		if j != nil {
 			nome, id, base, local, versao = j.Nome, j.ID, b.base(j), j.Local, b.versaoAtual(j.ID)
+			copias = append(copias, j.Copias...)
 			for _, e := range b.ultimas(j.ID, 3) {
 				recentes += "\n- " + linhaEntrega(e)
 			}
@@ -364,7 +370,80 @@ func (l *Loja) prepararTrabalho(projeto, assunto, fonte string) (string, error) 
 	if len(base.Rascunhos) > 0 {
 		r += "\nrascunhos em andamento: " + strings.Join(base.Rascunhos, ", ")
 	}
-	return r + recentes + outros + aviso, nil
+	return r + recentes + outros + textoCopias(copias) + aviso, nil
+}
+
+// dentro diz se p fica em pasta.
+func dentro(p, pasta string) bool {
+	if pasta == "" {
+		return false
+	}
+	r, err := filepath.Rel(pasta, p)
+	return err == nil && r != ".." && !strings.HasPrefix(r, ".."+string(filepath.Separator))
+}
+
+// ligarPasta acrescenta uma pasta que o dono já tem, sem repetir.
+func (j *Jogo) ligarPasta(p string) {
+	p = filepath.Clean(p)
+	for _, c := range append([]string{j.Local}, j.Copias...) {
+		if strings.EqualFold(c, p) {
+			return
+		}
+	}
+	j.Copias = append(j.Copias, p)
+}
+
+// situacao descreve uma pasta do dono sem mexer nela: branch, commits que o GitHub
+// não tem e arquivos mudados.
+func situacao(pasta string) string {
+	if !existe(pasta) {
+		return "pasta não encontrada"
+	}
+	ramo, err := git(20*time.Second, pasta, "rev-parse", "--abbrev-ref", "HEAD")
+	if err != nil {
+		return "sem histórico do git"
+	}
+	r := []string{"branch " + ramo}
+	if n, err := git(30*time.Second, pasta, "rev-list", "--count", "HEAD", "--not", "--remotes"); err == nil && n != "0" {
+		r = append(r, "commits não enviados: "+n)
+	}
+	// Sem travas opcionais, para não atrapalhar quem estiver usando a pasta.
+	if s, err := git(45*time.Second, pasta, "--no-optional-locks", "status", "--porcelain", "--", "."); err == nil && s != "" {
+		r = append(r, fmt.Sprintf("arquivos mudados: %d", strings.Count(s, "\n")+1))
+	}
+	return strings.Join(r, ", ")
+}
+
+func situacoes(pastas []string) map[string]string {
+	r := map[string]string{}
+	var mu sync.Mutex
+	var g sync.WaitGroup
+	vez := make(chan struct{}, 3)
+	for _, p := range pastas {
+		g.Add(1)
+		go func() {
+			defer g.Done()
+			vez <- struct{}{}
+			s := situacao(p)
+			<-vez
+			mu.Lock()
+			r[p] = s
+			mu.Unlock()
+		}()
+	}
+	g.Wait()
+	return r
+}
+
+func textoCopias(pastas []string) string {
+	if len(pastas) == 0 {
+		return ""
+	}
+	s, r := situacoes(pastas), "\npastas que o usuário já tinha (podem ter trabalho que falta aqui; consulte e não altere sem pedido):"
+	for _, p := range pastas {
+		r += "\n- " + p + ": " + s[p]
+	}
+	return r
 }
 
 // naoEnviados cita as cópias do mesmo projeto com trabalho que o GitHub ainda não
