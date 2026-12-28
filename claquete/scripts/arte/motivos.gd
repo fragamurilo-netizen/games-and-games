@@ -8,7 +8,14 @@ const NOMES := {"lua": "Lua", "sol": "Sol", "coracao": "Coração", "coracao_par
 	"planeta": "Planeta", "raio": "Raio", "peixe": "Peixe", "labirinto": "Labirinto", "balao": "Balão", "digital": "Impressão digital", "engrenagem": "Engrenagem", "estrela": "Estrela", "claquete": "Claquete", "escada": "Escada", "porta": "Porta entreaberta", "taca": "Taça", "chapeu": "Chapéu"}
 
 
+## Todos os símbolos, os daqui e os de MotivosMais.
+static var TODOS := NOMES.merged(MotivosMais.NOMES)
+
+
 static func desenha(s: Svg, nome: String, a: Color, b: Color, e: Color) -> void:
+	if MotivosMais.NOMES.has(nome):
+		MotivosMais.desenha(s, nome, a, b, e)
+		return
 	var v := func(x: float, y: float) -> Vector2: return Vector2(x, y)
 	match nome:
 		"lua": s.pinta(Svg.curva(PackedVector2Array([v.call(0.15, -0.5), v.call(-0.3, -0.35), v.call(-0.45, 0.02), v.call(-0.28, 0.38), v.call(0.18, 0.5), v.call(0.18, 0.5), v.call(-0.06, 0.24), v.call(-0.12, 0.0), v.call(-0.04, -0.28), v.call(0.15, -0.5)]), true), a)

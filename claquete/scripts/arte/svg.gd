@@ -40,6 +40,7 @@ static func curva(p: PackedVector2Array, fechada := false, t := 0.1667) -> Strin
 		var b := p[i]
 		var c := p[(i + 1) % m]
 		var d := p[(i + 2) % m] if fechada or i < m - 2 else p[m - 1]
+		if b.is_equal_approx(c): continue
 		s.append("C" + pt(b + (c - a) * t) + " " + pt(c - (d - b) * t) + " " + pt(c))
 	if fechada:
 		s.append("Z")

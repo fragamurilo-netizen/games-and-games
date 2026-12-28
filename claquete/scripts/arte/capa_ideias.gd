@@ -12,7 +12,7 @@ const TITULO := {"grade": [0.855, 0.4, "bloco"], "estilhaco": [0.82, 0.5, "bloco
 	"reflexo": [0.17, 0.42, "bloco"], "metades": [0.83, 0.5, "bloco"], "fatias": [0.84, 0.46, "bloco"], "queda": [0.84, 0.46, "bloco"], "costas": [0.84, 0.46, "bloco"], "carrossel": [0.5, 0.62, "bloco"], "plateia": [0.3, 0.6, "bloco"],
 	"jornal": [0.285, 0.42, "bloco"], "ficha_policial": [0.8, 0.44, "bloco"], "selo": [0.86, 0.4, "bloco"], "taro": [0.875, 0.3, "linha"], "fosforo": [0.79, 0.4, "bloco"], "hq": [0.2, 0.5, "bloco"], "tv": [0.83, 0.46, "bloco"], "espia": [0.85, 0.42, "bloco"], "binoculo": [0.8, 0.5, "bloco"],
 	"vhs": [0.8, 0.5, "bloco"], "cordel": [0.17, 0.36, "bloco"], "tipos": [0.44, 1.75, "bloco"], "repete": [0.5, 0.42, "linha"], "padrao": [0.84, 0.42, "bloco"], "cabeca": [0.86, 0.4, "bloco"], "mascarado": [0.84, 0.46, "bloco"], "alvo": [0.85, 0.42, "bloco"], "colagem": [0.84, 0.46, "bloco"]}
-const SOLIDOS := ["coracao", "estrela", "caveira", "gato", "mao", "chapeu", "xicara", "corvo", "borboleta", "lua", "sol", "violao", "maleta", "balao", "peixe", "coroa"]
+const SOLIDOS := ["coracao", "estrela", "caveira", "gato", "mao", "chapeu", "xicara", "corvo", "borboleta", "lua", "sol", "violao", "maleta", "balao", "peixe", "coroa", "folha", "gota", "chama", "casa", "coruja", "fantasma", "elmo", "escudo", "cogumelo", "garrafa", "sino", "baleia", "pena", "capacete", "lampada", "abobora", "luva", "elefante", "nuvem", "cavalo", "lobo", "tigre"]
 const ROMANOS := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"]
 
 
@@ -225,7 +225,13 @@ static func fundo(im: Image, e: Dictionary, c: Array, w: int, h: int) -> void:
 			s.em(Vector2(1.0 - 0.55 * e.lado, 0.98), 0.42)
 			Motivos.desenha(s, "sol" if e.semente % 2 else "lua", c[3], p[0], ti)
 			s.fecha()
-			for x in [0.3, 1.7]:   # mandacaru
+			var cena := int(e.semente) / 11 % 4
+			if cena:
+				for x in [0.32, 1.68]:
+					s.em(Vector2(x, 2.06 if cena != 3 else 2.12), 0.62, 0.0, x > 1.0)
+					Motivos.desenha(s, ["", "casa", "palmeira", "barco"][cena], ti if cena != 1 else c[3], p[0], ti)
+					s.fecha()
+			for x in [0.3, 1.7] if cena == 0 else []:   # mandacaru
 				var y0 := 2.42
 				s.traco(Svg.reta(PackedVector2Array([Vector2(x, y0), Vector2(x, y0 - 0.85)]), false), ti, 0.1)
 				for l in [-1.0, 1.0]: s.traco(Svg.curva(PackedVector2Array([Vector2(x, y0 - 0.35 - 0.1 * l), Vector2(x + l * 0.17, y0 - 0.38 - 0.1 * l), Vector2(x + l * 0.18, y0 - 0.68 - 0.08 * l)])), ti, 0.075)
@@ -296,8 +302,16 @@ static func _tipos(s: Svg, e: Dictionary, c: Array, p: Array, r: RandomNumberGen
 		cx.append([f, q, esc])
 		alts.append(q.size.y * esc)
 		tot += alts[-1] + 0.11
+	var sobra := 2.05 - tot   # título curto deixa lugar para um símbolo embaixo
+	var com: bool = e.motivo != "" and sobra > 0.75
 	var folga := minf(1.0, 2.0 / tot)
-	var y := 0.34 + (2.0 - tot * folga) * 0.5
+	var y := 0.36 if com else 0.34 + (2.0 - tot * folga) * 0.5
+	if com:
+		var lado := minf(sobra - 0.1, 1.25)
+		s.em(Vector2(1.0, 0.36 + tot + sobra * 0.5), lado)
+		Motivos.desenha(s, e.motivo, c[3], p[0] if p[0].get_luminance() > 0.35 else c[2], p[1])
+		s.fecha()
+		for l in [-1.0, 1.0]: for i in 5: s.pinta(Svg.ret(1.0 + l * (lado * 0.5 + 0.16) - (0.0 if l > 0 else 0.5), 0.36 + tot + sobra * 0.5 - 0.1 + i * 0.05, 0.5, 0.012), p[1])
 	for i in ls.size():
 		var q: Rect2 = cx[i][1]
 		var esc: float = cx[i][2] * folga

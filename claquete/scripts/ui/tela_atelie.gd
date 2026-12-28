@@ -513,7 +513,7 @@ func _simbolo() -> Control:
 	c.add_child(cs)
 	var g := Ui.fluxo([], 6)
 	g.add_child(Ui.clicavel(Ui.coluna([_quadrado("", co), Ui.larg(Ui.rot("Nenhum", 12), 76)], 2), _poe.bind("motivo", ""), e.motivo == "", 4, Ui.PAINEL))
-	var tab := _primeiro(Motivos.NOMES, Cartaz.motivos_de(d) + Banco.capas.generos[f.genero].motivo)
+	var tab := _primeiro(Motivos.TODOS, Cartaz.motivos_de(d) + Banco.capas.generos[f.genero].motivo)
 	for k in tab: g.add_child(Ui.clicavel(Ui.coluna([_quadrado(k, co), Ui.larg(Ui.corta(Ui.rot(tab[k], 12)), 76)], 2), _poe.bind("motivo", k), e.motivo == k, 4, Ui.PAINEL))
 	c.add_child(g)
 	return c
@@ -642,6 +642,10 @@ func _cores() -> Control:
 		l.add_child(Ui.coluna([b, Ui.rot(["Escuro", "Meio", "Claro", "Destaque"][i], 12, Ui.CINZA)], 2))
 	c.add_child(Ui.rot("Suas quatro cores", 14, Ui.CINZA))
 	c.add_child(l)
+	c.add_child(Ui.bot("Sortear quatro cores em harmonia", func():
+		var r := RandomNumberGenerator.new()
+		r.randomize()
+		_poe("cores", Capa.harmonia(r))))
 	c.add_child(Ui.rot("Paletas prontas", 14, Ui.CINZA))
 	var bons := Cartaz.combinam(Banco.capas.paletas, f.genero, m.ano(), 2, 3)
 	var g := Ui.grade(3, [], 6)
@@ -665,7 +669,7 @@ func _luz() -> Control:
 
 
 func _acabamento() -> Control:
-	var c := Ui.coluna([Ui.bot("Espelhar a composição", func(): _poe("lado", -e.lado)), Ui.rot("Tratamento das figuras", 14, Ui.CINZA), _vitrine("trato", Banco.capas.tratos), Ui.rot("Textura do papel", 14, Ui.CINZA), _vitrine("textura", Banco.capas.texturas), Ui.rot("Moldura", 14, Ui.CINZA), _vitrine("moldura", Banco.capas.molduras)], 10)
+	var c := Ui.coluna([Ui.bot("Espelhar a composição", func(): _poe("lado", -e.lado)), Ui.rot("Técnica de impressão", 14, Ui.CINZA), _vitrine("tecnica", Impressao.NOMES), Ui.rot("Tratamento das figuras", 14, Ui.CINZA), _vitrine("trato", Banco.capas.tratos), Ui.rot("Textura do papel", 14, Ui.CINZA), _vitrine("textura", Banco.capas.texturas), Ui.rot("Moldura", 14, Ui.CINZA), _vitrine("moldura", Banco.capas.molduras)], 10)
 	return c
 
 

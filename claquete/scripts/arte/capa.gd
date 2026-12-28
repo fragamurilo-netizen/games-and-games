@@ -14,7 +14,7 @@ const CURTAS := ["o", "a", "os", "as", "e", "de", "do", "da", "dos", "das", "em"
 static func vazia() -> Dictionary:
 	return {"pal": "noite", "cores": [], "fundo": "liso", "semente": 1, "h": 1.9, "comp": "solo", "trato": "cinema", "pers": [], "zoom": 1.0, "dx": 0.0, "dy": 0.0, "lado": 1.0,
 		"motivo": "", "mt": 0.5, "mx": 1.0, "my": 1.0, "mc": 3, "titulo": "", "fonte": "LeagueGothic", "fmt": "bloco", "efeito": "liso", "cor_t": -1, "tam": 1.0, "ty": 0.8, "giro": 0.0,
-		"fonte2": "LeagueGothic", "nomes": [], "frase": "", "ficha": [], "estreia": "", "estudio": "", "selos": [], "textura": "nenhuma", "moldura": "nenhuma", "veu": -1.0, "luz": "nenhuma", "clima": "", "tecnica": ""}
+		"fonte2": "LeagueGothic", "nomes": [], "frase": "", "ficha": [], "estreia": "", "estudio": "", "selos": [], "textura": "nenhuma", "moldura": "nenhuma", "veu": -1.0, "luz": "nenhuma", "clima": "", "tecnica": "", "escola": ""}
 
 
 static func cores(e: Dictionary) -> Array:
@@ -27,6 +27,15 @@ static func chave(e: Dictionary, w: int) -> String:
 
 
 ## Textura pronta para a tela, desenhada em segundo plano.
+## Quatro cores novas em harmonia: escuro, meio, claro e destaque. O destaque vem de um ponto oposto, vizinho ou em triângulo na roda.
+static func harmonia(r: RandomNumberGenerator) -> Array:
+	var h := r.randf()
+	var salto: float = [0.5, 0.42, 0.58, 0.333, 0.667, 0.08, -0.08][r.randi() % 7]
+	var v := [Color.from_ok_hsl(h, r.randf_range(0.35, 0.8), r.randf_range(0.07, 0.16)), Color.from_ok_hsl(fposmod(h + r.randf_range(-0.06, 0.06), 1.0), r.randf_range(0.4, 0.85), r.randf_range(0.38, 0.56)),
+		Color.from_ok_hsl(fposmod(h + salto * 0.5, 1.0), r.randf_range(0.25, 0.7), r.randf_range(0.91, 0.96)), Color.from_ok_hsl(fposmod(h + salto, 1.0), r.randf_range(0.8, 1.0), r.randf_range(0.56, 0.72))]
+	return v.map(func(x): return x.to_html(false))
+
+
 static func textura(e: Dictionary, w: int) -> ImageTexture:
 	return Fabrica.textura(chave(e, w), func(): return monta(e, w))
 
@@ -248,7 +257,7 @@ static func monta(e: Dictionary, w: int) -> Dictionary:
 	var im := s.imagem(w, h, FOLHA, false)
 	im.convert(Image.FORMAT_RGBA8)
 	var tudo := Rect2i(0, 0, w, h)
-	var ms: bool = e.motivo != "" and not paineis and e.comp not in CapaIdeias.COM_MOTIVO
+	var ms: bool = e.motivo != "" and not ideia and not paineis
 	if ideia and not paineis: CapaIdeias.fundo(im, e, c, w, h)
 	if ms and e.comp != "motivo" and e.comp != "exposicao": _motivo(im, e, c, w, h)
 	var luz: String = e.get("luz", "nenhuma")
@@ -726,7 +735,7 @@ static func _letreiro(im: Image, e: Dictionary, c: Array, t: Dictionary, w: int,
 		return
 	var am := _amostra(im, area)
 	if e.cor_t < 0: cor = _cor(am, ops, 3.6)
-	if e.comp != "tipos" and e.veu < 0.0 and e.efeito not in ["contorno", "faixa"] and e.fmt != "caixa" and _some(cor, am) > 0.05:
+	if e.comp != "tipos" and e.veu < 0.0 and e.efeito not in ["contorno", "faixa", "dupla", "tijolo"] and e.fmt != "caixa" and _some(cor, am) > 0.05:
 		var o: Color = c[0].darkened(0.3) if brilho(cor) > 0.25 else c[2].lightened(0.2)
 		_mancha(im, area.get_center(), area.size * 0.95, Color(o, 0.9), w, h)
 		am = _amostra(im, area)
@@ -814,6 +823,56 @@ static func _efeito(s: Svg, e: Dictionary, c: Array, t: Dictionary, cor: Color, 
 					"fogo": [Color("fff3b0"), Color("ffb52e"), Color("d9321a"), Color("7d0f12")], "gelo": [Color("ffffff"), Color("bfe6f7"), Color("5aa9d0"), Color("e2f6ff")]}[e.efeito]
 				s.traco(d, Color(p[2].darkened(0.65), 0.95), minf(a * 0.09, 0.05))
 				s.forma(d, s.linear(Vector2(0, q.position.y), Vector2(0, q.end.y), [[0.0, p[0]], [0.46, p[1]], [0.54, p[2]], [1.0, p[3]]]))
+			"cromo":
+				s.traco(d, Color("0a1030"), minf(a * 0.13, 0.065))
+				s.traco(d, Color("dfe9ff"), minf(a * 0.05, 0.024))
+				s.forma(d, s.linear(Vector2(0, q.position.y), Vector2(0, q.end.y), [[0.0, Color("2b57c9")], [0.3, Color("9fd0ff")], [0.47, Color("ffffff")], [0.5, Color("3a1a3a")], [0.62, Color("8a3a6a")], [0.82, Color("ffb35c")], [1.0, Color("fff3c0")]]))
+			"longa":
+				for k in range(22, 0, -1): _desloca(s, d, Vector2(a, a) * 0.032 * k, c[1].darkened(0.2) if clara else c[1].lightened(0.25))
+				s.pinta(d, cor)
+			"fio":
+				s.pinta(d, cor)
+				s.recorta(d)
+				s.traco(d, opo, a * 0.13)
+				s.traco(d, cor, a * 0.07)
+				s.fecha()
+			"degrade":
+				_desloca(s, d, Vector2(a * 0.03, a * 0.035), Color(opo, 0.7))
+				s.forma(d, s.linear(Vector2(0, t.caixa.position.y), Vector2(0, t.caixa.end.y), [[0.0, cor], [0.35, cor], [1.0, (c[3] as Color).lerp(cor, 0.12)]]))
+			"papel":
+				for k in [[0.05, 0.12], [0.032, 0.18], [0.018, 0.25]]: _desloca(s, d, Vector2(a * k[0], a * k[0] * 1.5), Color(0, 0, 0, k[1]))
+				s.pinta(d, cor if i % 2 == 0 or absf(brilho(c[3]) - brilho(cor)) > 0.35 else c[3])
+				s.traco(d, Color(1, 1, 1, 0.3), 0.004)
+			"giz":
+				for k in 5: s.traco(d, Color(cor, 0.75), 0.007 + 0.003 * (k % 2), 'transform="translate(%s) rotate(%s %s)"' % [Svg.pt(Vector2(sin(k * 2.3 + i), cos(k * 3.1 + i)) * a * 0.028), Svg.g(sin(k * 1.7 + i) * 0.7), Svg.pt(q.get_center())])
+				s.pinta(d, Color(cor, 0.35))
+			"pontilhado":
+				_desloca(s, d, Vector2(a * 0.045, a * 0.05), Color(c[3].darkened(0.45), 0.95))
+				s.pinta(d, opo.lerp(c[3], 0.55) if not clara else c[3].darkened(0.25))
+				s.traco(d, opo, clampf(a * 0.07, 0.012, 0.04))
+				var passo := clampf(a * 0.13, 0.03, 0.07)
+				s.traco(d, Color("fff4c4"), clampf(a * 0.055, 0.01, 0.028), 'stroke-dasharray="0.1 %s"' % Svg.f(passo))
+			"fantasma":
+				_desloca(s, d, Vector2(-a * 0.06, a * 0.02), Color(c[3], 0.85))
+				_desloca(s, d, Vector2(a * 0.055, -a * 0.025), Color(c[1].lightened(0.15), 0.8))
+				s.pinta(d, cor)
+			"tijolo":
+				s.pinta(Svg.ret(q.position.x - a * 0.16, q.position.y - a * 0.13, q.size.x + a * 0.32, q.size.y + a * 0.26), opo)
+				s.pinta(d, cor)
+			"aceso":
+				for k in [[0.6, 0.05], [0.4, 0.08], [0.24, 0.12], [0.12, 0.2]]: s.traco(d, Color(c[3], k[1]), a * k[0])
+				s.pinta(d, cor.lerp(Color.WHITE if clara else cor, 0.5))
+			"listrado":
+				_desloca(s, d, Vector2(a * 0.04, a * 0.045), Color(opo, 0.8))
+				s.pinta(d, cor)
+				s.recorta(d)
+				for k in 5: s.pinta(Svg.ret(q.position.x - 0.1, q.position.y + q.size.y * (0.42 + k * 0.125), q.size.x + 0.2, q.size.y * (0.02 + k * 0.016)), opo)
+				s.fecha()
+			"dupla":
+				s.traco(d, opo, minf(a * 0.3, 0.13))
+				s.traco(d, c[3] if absf(brilho(c[3]) - brilho(cor)) > 0.12 else c[1], minf(a * 0.2, 0.088))
+				s.traco(d, opo, minf(a * 0.09, 0.04))
+				s.pinta(d, cor)
 			_: s.pinta(d, cor)
 
 
@@ -832,7 +891,8 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 	var usa := [] # áreas já ocupadas por texto
 	# nomes do elenco
 	var topo := 0.17
-	if e.moldura in ["branca", "deco"]: topo = 0.22
+	if e.moldura in ["branca", "deco", "preta", "ferrovia", "losangos", "cinta", "ondas"]: topo = 0.23
+	elif e.moldura in ["arco", "cantos", "dupla", "estrelas"]: topo = 0.25 if e.moldura != "arco" else 0.36
 	var n: int = mini(e.nomes.size(), 4)
 	if n > 0:
 		var cn := _cor(_amostra(im, Rect2(0.1, topo - 0.09, 1.8, 0.11)), ops, 3.5)
@@ -846,7 +906,7 @@ static func _textos(s: Svg, im: Image, e: Dictionary, c: Array, t: Dictionary, i
 	if e.frase != "":
 		var yf := tit.position.y - 0.07 if e.ty > 0.5 and e.fmt != "vertical" else 2.46
 		if e.ty < 0.4 and e.fmt != "vertical" and e.comp in ["silhueta", "vista", "motivo"]: yf = tit.end.y + 0.13
-		if e.efeito in ["faixa", "contorno", "neon"] or e.fmt == "caixa": yf -= 0.06
+		if e.efeito in ["faixa", "contorno", "neon", "dupla", "tijolo"] or e.fmt == "caixa": yf -= 0.06
 		if (e.comp in ["epico", "porta", "sombra", "circulo"] or CapaIdeias.tem(e.comp)) and e.ty > 0.5: yf = tit.end.y + 0.1   # em cima do título está a cena
 		elif e.fmt == "arco" and e.ty > 0.5: yf -= 0.05 + tit.size.y * 0.12
 		var cf := _cor(_amostra(im, Rect2(0.2, yf - 0.07, 1.6, 0.09)), ops, 3.5)
@@ -922,6 +982,51 @@ static func _acaba(im: Image, e: Dictionary, c: Array, w: int, h: int, r: Random
 			s.traco(Svg.ret(0.1, 0.1, 1.8, 2.8), c[2], 0.008)
 			for q in [[0.06, 0.06, 1, 1], [1.94, 0.06, -1, 1], [0.06, 2.94, 1, -1], [1.94, 2.94, -1, -1]]:
 				for k in 3: s.traco(Svg.reta(PackedVector2Array([Vector2(q[0] + q[2] * (0.1 + k * 0.05), q[1]), Vector2(q[0] + q[2] * (0.1 + k * 0.05), q[1] + q[3] * (0.2 - k * 0.05)), Vector2(q[0], q[1] + q[3] * (0.2 - k * 0.05))]), false), c[2], 0.01)
+		"dupla":
+			s.traco(Svg.ret(0.05, 0.05, 1.9, 2.9), c[2], 0.02)
+			s.traco(Svg.ret(0.085, 0.085, 1.83, 2.83), c[2], 0.006)
+		"preta": s.pinta(Svg.ret(-0.1, -0.1, 2.2, 3.2) + Svg.ret(0.075, 0.075, 1.85, 2.85), Color("0c0c0e"), 'fill-rule="evenodd"')
+		"ferrovia":
+			s.pinta(Svg.ret(-0.1, -0.1, 2.2, 3.2) + Svg.ret(0.11, 0.11, 1.78, 2.78), c[0], 'fill-rule="evenodd"')
+			for k in 16:
+				var x := 0.115 + k * 0.111
+				for y in [0.025, 2.915]: s.traco(Svg.reta(PackedVector2Array([Vector2(x, y + 0.06), Vector2(x, y), Vector2(x + 0.08, y), Vector2(x + 0.08, y + 0.06), Vector2(x + 0.035, y + 0.06), Vector2(x + 0.035, y + 0.03)]), false), c[2], 0.01)
+			for k in 25:
+				var y := 0.115 + k * 0.111
+				for x in [0.025, 1.915]: s.traco(Svg.reta(PackedVector2Array([Vector2(x + 0.06, y), Vector2(x, y), Vector2(x, y + 0.08), Vector2(x + 0.06, y + 0.08), Vector2(x + 0.06, y + 0.035), Vector2(x + 0.03, y + 0.035)]), false), c[2], 0.01)
+		"cinta":
+			for y in [0.0, 2.93]: s.pinta(Svg.ret(0, y, 2, 0.07), c[3])
+			for y in [0.082, 2.906]: s.pinta(Svg.ret(0, y, 2, 0.012), c[3])
+		"ondas":
+			var o := ""
+			for k in 21: for y in [0.0, 3.0]: o += Svg.oval(Vector2(k * 0.1, y), 0.056, 0.056)
+			for k in 31: for x in [0.0, 2.0]: o += Svg.oval(Vector2(x, k * 0.1), 0.056, 0.056)
+			s.pinta(o, Color("f4f0e6"))
+			s.traco(Svg.ret(0.09, 0.09, 1.82, 2.82), c[2], 0.008)
+		"cantos":
+			for q in [[0.06, 0.06, 1, 1], [1.94, 0.06, -1, 1], [0.06, 2.94, 1, -1], [1.94, 2.94, -1, -1]]:
+				s.traco(Svg.reta(PackedVector2Array([Vector2(q[0] + q[2] * 0.36, q[1]), Vector2(q[0], q[1]), Vector2(q[0], q[1] + q[3] * 0.36)]), false), c[2], 0.018)
+				s.traco(Svg.curva(PackedVector2Array([Vector2(q[0] + q[2] * 0.3, q[1] + q[3] * 0.03), Vector2(q[0] + q[2] * 0.12, q[1] + q[3] * 0.05), Vector2(q[0] + q[2] * 0.12, q[1] + q[3] * 0.12), Vector2(q[0] + q[2] * 0.05, q[1] + q[3] * 0.12), Vector2(q[0] + q[2] * 0.03, q[1] + q[3] * 0.3)])), c[2], 0.009)
+				s.pinta(Svg.oval(Vector2(q[0] + q[2] * 0.08, q[1] + q[3] * 0.08), 0.022, 0.022), c[2])
+		"arco":
+			var a := PackedVector2Array([Vector2(0.09, 2.92)])
+			for k in 25: a.append(Vector2(1.0 - cos(PI * k / 24.0) * 0.91, 0.6 - sin(PI * k / 24.0) * 0.52))
+			a.append(Vector2(1.91, 2.92))
+			s.pinta(Svg.ret(-0.1, -0.1, 2.2, 3.2) + Svg.reta(a), c[2], 'fill-rule="evenodd"')
+			s.traco(Svg.reta(a), c[0], 0.016)
+		"estrelas":
+			for k in 11: for y in [0.055, 2.945]:
+				s.pinta(Svg.reta(PackedVector2Array(range(10).map(func(j): return Vector2(0.1 + k * 0.18, y) + Vector2.from_angle(-PI / 2 + TAU * j / 10.0) * (0.04 if j % 2 == 0 else 0.017)))), c[3])
+		"fita_crepe":
+			for q in [[0.12, 0.1, -42.0], [1.88, 0.1, 42.0], [0.12, 2.9, 42.0], [1.88, 2.9, -42.0]]:
+				s.em(Vector2(q[0], q[1]), 1.0, q[2])
+				s.pinta(Svg.reta(PackedVector2Array([Vector2(-0.22, -0.06), Vector2(0.22, -0.07), Vector2(0.21, -0.03), Vector2(0.23, 0.0), Vector2(0.21, 0.03), Vector2(0.22, 0.06), Vector2(-0.22, 0.07), Vector2(-0.21, 0.02), Vector2(-0.23, -0.01)])), Color("e8d9a6", 0.88))
+				s.pinta(Svg.ret(-0.21, -0.02, 0.42, 0.025), Color(1, 1, 1, 0.18))
+				s.fecha()
+		"losangos":
+			s.traco(Svg.ret(0.09, 0.09, 1.82, 2.82), c[2], 0.008)
+			for k in 19: for y in [0.045, 2.955]: s.pinta(Svg.reta(PackedVector2Array([Vector2(0.1 + k * 0.1 - 0.035, y), Vector2(0.1 + k * 0.1, y - 0.03), Vector2(0.1 + k * 0.1 + 0.035, y), Vector2(0.1 + k * 0.1, y + 0.03)])), c[2] if k % 2 else c[3])
+			for k in 28: for x in [0.045, 1.955]: s.pinta(Svg.reta(PackedVector2Array([Vector2(x - 0.03, 0.15 + k * 0.1), Vector2(x, 0.115 + k * 0.1), Vector2(x + 0.03, 0.15 + k * 0.1), Vector2(x, 0.185 + k * 0.1)])), c[2] if k % 2 else c[3])
 		"pelicula":
 			for x in [0.0, 1.88]:
 				s.pinta(Svg.ret(x, 0, 0.12, 3), Color("0c0c0e"))
@@ -940,13 +1045,73 @@ static func _acaba(im: Image, e: Dictionary, c: Array, w: int, h: int, r: Random
 				var x := r.randf() * 2
 				var y := r.randf() * 3
 				s.traco(Svg.reta(PackedVector2Array([Vector2(x, y), Vector2(x + r.randfn(0, 0.02), y + r.randf_range(0.05, 0.7))]), false), Color(1, 1, 1, r.randf_range(0.1, 0.4)), r.randf_range(0.004, 0.009))
+		"tecido":
+			var d := ""
+			var d2 := ""
+			for i in 150: d += Svg.ret(0, i * 0.02, 2, 0.006)
+			for i in 100: d2 += Svg.ret(i * 0.02, 0, 0.006, 3)
+			s.pinta(d, Color(0, 0, 0, 0.16))
+			s.pinta(d2, Color(1, 1, 1, 0.12))
+		"madeira":
+			for i in 46:
+				var y := i * 0.066 + r.randfn(0, 0.012)
+				var v := PackedVector2Array()
+				for k in 7: v.append(Vector2(k * 0.35 - 0.05, y + r.randfn(0, 0.013)))
+				s.traco(Svg.curva(v), Color(Color("2c1808"), r.randf_range(0.06, 0.24)), r.randf_range(0.004, 0.016))
+			for i in 3: s.pinta(Svg.ret(0, 0.75 * (i + 1), 2, 0.012), Color(0, 0, 0, 0.35))
+		"respingo":
+			for i in 70:
+				var q := Vector2(r.randf() * 2, r.randf() * 3)
+				var k := absf(r.randfn(0, 0.014)) + 0.003
+				s.pinta(Svg.oval(q, k, k), Color([c[3], c[0], c[2]][i % 3], 0.75))
+			for i in 4:
+				var q := Vector2(r.randf() * 2, r.randf() * 3)
+				s.pinta(Svg.oval(q, 0.045, 0.045), Color(c[3], 0.7))
+				for k in 7: s.pinta(Svg.oval(q + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.06, 0.13), 0.011, 0.011), Color(c[3], 0.7))
+		"umidade":
+			for i in 4:
+				var q := Vector2(r.randf() * 2, r.randf() * 3)
+				var k := r.randf_range(0.2, 0.55)
+				var v := PackedVector2Array()
+				for j in 11: v.append(q + Vector2.from_angle(TAU * j / 11.0) * k * r.randf_range(0.8, 1.15))
+				s.pinta(Svg.curva(v, true), Color(Color("8a6330"), 0.1))
+				s.traco(Svg.curva(v, true), Color(Color("6b4518"), 0.28), 0.014)
+			s.borrao(Vector2(1.0, 3.0), 1.5, 0.4, Color(Color("4a3216"), 0.4))
+		"muro":
+			for y in 20: for x in 6:
+				var ox := (0.18 if y % 2 else 0.0) + x * 0.36
+				s.traco(Svg.ret(ox - 0.18, y * 0.152, 0.36, 0.152), Color(0, 0, 0, 0.12), 0.012)
+			for i in 9:
+				var x := r.randf() * 2
+				var y := r.randf() * 2.6
+				s.traco(Svg.curva(PackedVector2Array([Vector2(x, y), Vector2(x + r.randfn(0, 0.05), y + 0.2), Vector2(x + r.randfn(0, 0.08), y + r.randf_range(0.3, 0.6))])), Color(1, 1, 1, 0.16), r.randf_range(0.01, 0.03))
+				s.traco(Svg.curva(PackedVector2Array([Vector2(x + 0.02, y), Vector2(x + 0.02 + r.randfn(0, 0.05), y + 0.2), Vector2(x + r.randfn(0, 0.08), y + 0.5)])), Color(0, 0, 0, 0.18), 0.01)
+		"tramas":
+			var d := ""
+			for i in 125: d += Svg.ret(0, i * 0.024, 2, 0.01)
+			s.pinta(d, Color(0, 0, 0, 0.22))
+			for i in 3: s.pinta(Svg.ret(0, r.randf() * 2.9, 2, r.randf_range(0.02, 0.06)), Color(1, 1, 1, 0.09))
+		"gasta":
+			var cp := Color("efe7d5")
+			for q in [[0.0, 0.0], [2.0, 0.0], [0.0, 3.0], [2.0, 3.0]]:
+				var v := PackedVector2Array([Vector2(q[0], q[1])])
+				var kx := 1.0 if q[0] < 1 else -1.0
+				var ky := 1.0 if q[1] < 1 else -1.0
+				var tam := r.randf_range(0.08, 0.2)
+				for j in 6: v.append(Vector2(q[0] + kx * tam * (1.0 - j / 5.0) + kx * r.randf() * 0.02, q[1] + ky * tam * j / 5.0 + ky * r.randf() * 0.02))
+				s.pinta(Svg.reta(v), cp)
+			for i in 90:
+				var b := r.randi() % 4
+				var q: Vector2 = [Vector2(r.randf() * 2, 0), Vector2(r.randf() * 2, 3), Vector2(0, r.randf() * 3), Vector2(2, r.randf() * 3)][b]
+				s.pinta(Svg.oval(q, r.randf_range(0.004, 0.022), r.randf_range(0.004, 0.022)), cp)
+			for i in 30: s.traco(Svg.reta(PackedVector2Array([Vector2(r.randf() * 2, r.randf() * 3), Vector2(r.randf() * 2, r.randf() * 3)]).slice(0, 2), false), Color(cp, 0.05), 0.004)
 		"pontos":
 			var d := ""
 			for i in 60:
 				for j in 40: d += Svg.oval(Vector2(j * 0.05 + (0.025 if i % 2 else 0.0), i * 0.05), 0.009, 0.009)
 			s.pinta(d, Color(c[0], 0.32))
 	if not s.corpo.is_empty(): im.blend_rect(s.imagem(w, h, FOLHA, false), tudo, Vector2i.ZERO)
-	if e.textura in ["grao", "papel", "riscos"]:
+	if e.textura in ["grao", "papel", "riscos", "umidade", "gasta", "muro"]:
 		var g := _grao()
 		for y in range(0, h, 256):
 			for x in range(0, w, 256): im.blend_rect(g, Rect2i(0, 0, 256, 256), Vector2i(x, y))

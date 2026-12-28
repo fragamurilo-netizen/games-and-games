@@ -187,6 +187,30 @@ func cenas(args: Dictionary) -> Image:
 	return grade(v, int(args.get("colunas", 6)), w + 4, int(w * 9 / 16.0) + 4, Color("000000"))
 
 
+## Todos os símbolos (--o=simbolos) ou todas as letras (--o=letras) numa folha.
+func simbolos(_args: Dictionary) -> Image:
+	var v := []
+	for k in Motivos.TODOS:
+		var s := Svg.new()
+		s.pinta(Svg.ret(-0.75, -0.75, 1.5, 1.7), Color("20303c"))
+		Motivos.desenha(s, k, Color("f28a2e"), Color("f7d9a6"), Color("0d1b2a"))
+		s.pinta(Letras.caminho(k, "LibreFranklin:wght=600", 0.13, Vector2(0, 0.88), 0.5), Color.WHITE)
+		v.append(s.imagem(120, 136, Rect2(-0.75, -0.75, 1.5, 1.7), false))
+	return grade(v, 16, 124, 140)
+
+
+func letras(args: Dictionary) -> Image:
+	Banco.carregar()
+	var v := []
+	for k in Banco.capas.fontes:
+		var s := Svg.new()
+		s.pinta(Svg.ret(-2.4, -0.7, 4.8, 1.2), Color("20303c"))
+		Capa._cabe(s, args.get("texto", "Coração de Ação"), k, 0.55, Vector2.ZERO, 4.4, Color("f7d9a6"))
+		s.pinta(Letras.caminho(k, "LibreFranklin:wght=600", 0.17, Vector2(0, 0.4), 0.5), Color.WHITE)
+		v.append(s.imagem(300, 75, Rect2(-2.4, -0.7, 4.8, 1.2), false))
+	return grade(v, 6, 304, 79)
+
+
 ## Folha de capas e distribuição das notas: --o=capas [--genero=terror --ano=1955 --n=48 --w=150 --colunas=12 --comp=solo --so=pior]
 func capas(args: Dictionary) -> Image:
 	var m := Mundo.novo("Estúdio Alvorada", "medio", int(args.get("ano", 2027)), "BR", 7)
@@ -205,11 +229,16 @@ func capas(args: Dictionary) -> Image:
 		if d.nomes: d.fama = 60.0
 		ps.append([d, Cartaz.leva(d, rng.randi(), 1, {"comp": args.get("comp", ""), "olho": 2})[0].e, null, null])
 		if args.has("varia"):   # percorre uma tabela inteira: --varia=tecnica, fundo, motivo, pal, comp, moldura...
-			var tab: Dictionary = {"tecnica": Impressao.NOMES, "fundo": Fundos.NOMES, "motivo": Motivos.NOMES, "pal": Banco.capas.paletas, "comp": Banco.capas.composicoes, "moldura": Banco.capas.molduras, "textura": Banco.capas.texturas, "efeito": Banco.capas.efeitos, "fonte": Banco.capas.fontes}[args.varia]
+			var tab: Dictionary = {"tecnica": Impressao.NOMES, "fundo": Fundos.NOMES, "motivo": Motivos.TODOS, "pal": Banco.capas.paletas, "comp": Banco.capas.composicoes, "moldura": Banco.capas.molduras, "textura": Banco.capas.texturas, "efeito": Banco.capas.efeitos, "fonte": Banco.capas.fontes, "estilo": Banco.capas.estilos.reduce(func(q, x): q[x.nome] = x; return q, {})}[args.varia]
 			var ks: Array = tab.keys()
 			var k: String = ks[(i + int(args.get("salta", 0))) % ks.size()]
 			var e: Dictionary = ps[-1][1]
-			if args.varia == "comp": e = Cartaz.leva(d, rng.randi(), 1, {"comp": k})[0].e
+			if args.varia == "estilo":
+				d.ano = clampi(d.ano, tab[k].de, tab[k].ate)
+				if tab[k].has("gen"): d.genero = tab[k].gen[rng.randi() % tab[k].gen.size()]
+				if tab[k].has("iso"): d.iso = tab[k].iso[0]
+				e = Cartaz.leva(d, rng.randi(), 1, {"estilo": tab[k], "olho": 4})[0].e
+			elif args.varia == "comp": e = Cartaz.leva(d, rng.randi(), 1, {"comp": k})[0].e
 			else: e[args.varia] = k
 			if args.varia == "motivo": e.merge({"comp": "motivo", "mt": 1.3, "mx": 1.0, "my": 1.1, "mc": 3, "ty": 0.82}, true)
 			if args.varia == "fundo": e.merge({"comp": "vista", "motivo": ""}, true)
