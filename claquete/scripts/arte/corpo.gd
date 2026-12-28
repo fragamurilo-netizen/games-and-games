@@ -1,0 +1,720 @@
+class_name Corpo
+extends RefCounted
+## Corpo inteiro de frente, na proporção da altura, do peso, do sexo e da idade, vestido e em pose.
+## Mesma unidade do rosto (meia cabeça). O busto dos cartões é o mesmo desenho com outro enquadramento.
+
+## Braços: [ombro, cotovelo] em graus. 0 pende ao lado do corpo; ombro positivo abre, cotovelo positivo dobra para dentro.
+## be e bd são os braços do lado esquerdo e direito de quem olha; pe e pd, as pernas [quadril, joelho].
+const POSES := {
+	"parado": {"be": [9, 8], "bd": [9, 8], "pe": [3, 0], "pd": [3, 0]},
+	"relaxado": {"be": [8, 10], "bd": [26, 78], "pe": [2, 0], "pd": [8, 4]},
+	"cintura": {"be": [42, 86], "bd": [42, 86], "pe": [5, 0], "pd": [5, 0]},
+	"uma_mao": {"be": [8, 6], "bd": [42, 86], "pe": [1, 0], "pd": [9, 6]},
+	"heroi": {"be": [27, 18], "bd": [27, 18], "pe": [10, 0], "pd": [10, 0], "punho": true},
+	"cruzados": {"be": [16, 112], "bd": [16, 104], "pe": [4, 0], "pd": [4, 0], "punho": true},
+	"aceno": {"be": [8, 6], "bd": [128, -34], "pe": [3, 0], "pd": [3, 0], "palma": 1},
+	"trofeu": {"be": [8, 8], "bd": [150, -14], "pe": [3, 0], "pd": [3, 0], "punho": true},
+	"vitoria": {"be": [148, -12], "bd": [148, -12], "pe": [6, 0], "pd": [6, 0], "punho": true},
+	"mostra": {"be": [22, 108], "bd": [22, 108], "pe": [3, 0], "pd": [3, 0]},
+	"aponta": {"be": [8, 8], "bd": [82, 4], "pe": [6, 0], "pd": [4, 0]},
+	"queixo": {"be": [12, 98], "bd": [24, 148], "pe": [3, 0], "pd": [6, 2]},
+	"danca": {"be": [118, 60], "bd": [64, -30], "pe": [12, 6], "pd": [2, 0]},
+	"abraco": {"be": [54, 60], "bd": [54, 60], "pe": [3, 0], "pd": [3, 0]},
+	"sentinela": {"be": [10, 10], "bd": [34, 86], "pe": [8, 0], "pd": [8, 0], "punho": true},
+}
+
+## Figurinos: peça do tronco, cores e o resto. c1 principal, c2 segunda, c3 detalhe.
+const ROUPAS := {
+	"camiseta": {"t": "camiseta", "c1": "e9e6e0", "perna": "calca", "c2": "3a4d66"},
+	"polo": {"t": "polo", "c1": "35684f", "perna": "calca", "c2": "c9b48a"},
+	"camisa": {"t": "camisa", "c1": "dfe8ee", "perna": "calca", "c2": "2b3038"},
+	"xadrez": {"t": "camisa", "c1": "a83a32", "estampa": "xadrez", "perna": "calca", "c2": "35486b"},
+	"moletom": {"t": "moletom", "c1": "6b7480", "perna": "calca", "c2": "2d333b"},
+	"terno": {"t": "terno", "c1": "2a3140", "c2": "2a3140", "c3": "8c2230", "perna": "calca"},
+	"terno_cinza": {"t": "terno", "c1": "6c737b", "c2": "6c737b", "c3": "24405e", "perna": "calca"},
+	"terno_risca": {"t": "terno", "c1": "25262b", "c2": "25262b", "c3": "b08a3c", "estampa": "risca", "perna": "calca"},
+	"smoking": {"t": "smoking", "c1": "15161a", "c2": "15161a", "perna": "calca"},
+	"smoking_branco": {"t": "smoking", "c1": "ece7da", "c2": "15161a", "perna": "calca"},
+	"blazer": {"t": "blazer", "c1": "7a2f3f", "c2": "1f2126", "c3": "f0ebe2", "perna": "calca"},
+	"couro": {"t": "couro", "c1": "221e1d", "c2": "39465a", "c3": "e6e2da", "perna": "calca"},
+	"sobretudo": {"t": "sobretudo", "c1": "a98f66", "c2": "3b3a3c", "c3": "e6e2da", "perna": "calca"},
+	"colete": {"t": "colete", "c1": "4a3626", "c2": "3b322b", "c3": "e9e2d2", "perna": "calca"},
+	"regata": {"t": "regata", "c1": "d8d4cc", "perna": "calca", "c2": "4b5443"},
+	"gala": {"t": "gala", "c1": "8f1230", "decote": "coracao", "perna": "longa"},
+	"gala_preto": {"t": "gala", "c1": "17171c", "decote": "alta", "perna": "longa", "brilho": 1.0},
+	"gala_ouro": {"t": "gala", "c1": "c59b45", "decote": "ombro", "perna": "longa", "brilho": 1.0},
+	"gala_azul": {"t": "gala", "c1": "28508c", "decote": "v", "perna": "longa"},
+	"gala_prata": {"t": "gala", "c1": "b9c2cb", "decote": "coracao", "perna": "longa", "brilho": 1.0},
+	"vestido": {"t": "vestido", "c1": "c4574a", "decote": "u", "perna": "media"},
+	"vestido_flor": {"t": "vestido", "c1": "e8d9b8", "decote": "u", "perna": "media", "estampa": "flor"},
+	"melindrosa": {"t": "vestido", "c1": "2f2a3c", "decote": "v", "perna": "franja", "brilho": 0.8},
+	"epoca_f": {"t": "epoca", "c1": "6f7f6a", "c2": "e8dcc0", "decote": "quadrado", "perna": "armada"},
+	"epoca_m": {"t": "sobretudo", "c1": "3f4a5c", "c2": "2a2724", "c3": "f0eadc", "lenco": true, "perna": "calca"},
+	"cowboy": {"t": "colete", "c1": "6b4527", "c2": "3f4d63", "c3": "c9b48a", "bandana": "a3302a", "perna": "calca", "cinto": true},
+	"cangaceiro": {"t": "camisa", "c1": "a98d5c", "c2": "8d7449", "bandana": "b8402f", "cruz": true, "perna": "calca", "cinto": true},
+	"soldado": {"t": "farda", "c1": "566045", "c2": "566045", "perna": "calca", "cinto": true},
+	"oficial": {"t": "farda", "c1": "24344f", "c2": "24344f", "c3": "d9b24c", "perna": "calca", "cinto": true},
+	"policial": {"t": "farda", "c1": "1f2a3d", "c2": "1b2433", "c3": "cfd6dd", "perna": "calca", "cinto": true},
+	"armadura": {"t": "armadura", "c1": "9aa4ae", "c2": "5a4a3c", "c3": "7d1f28", "perna": "calca", "capa": "7d1f28"},
+	"heroi": {"t": "heroi", "c1": "21458f", "c2": "21458f", "c3": "d8a52c", "perna": "justa", "capa": "b0202c"},
+	"heroina": {"t": "heroi", "c1": "7a1f4d", "c2": "2a2233", "c3": "e5c04e", "perna": "justa"},
+	"espacial": {"t": "espacial", "c1": "dfe3e6", "c2": "dfe3e6", "c3": "d2691e", "perna": "calca"},
+	"tatico": {"t": "tatico", "c1": "2c3136", "c2": "24282c", "perna": "calca", "cinto": true},
+	"quimono": {"t": "quimono", "c1": "3b4a78", "c2": "c0392f", "estampa": "flor", "perna": "longa"},
+	"hanbok": {"t": "quimono", "c1": "e9a8b5", "c2": "b0304a", "perna": "armada", "saia": "3f7f8c"},
+	"hanbok_m": {"t": "quimono", "c1": "4d6f91", "c2": "e6e0d2", "perna": "calca"},
+	"sari": {"t": "sari", "c1": "c2325a", "c2": "e2a52f", "perna": "longa"},
+	"sherwani": {"t": "farda", "c1": "8f2438", "c2": "e9dfc8", "c3": "e2b64c", "perna": "calca", "longo": true},
+	"toga": {"t": "toga", "c1": "ece6d8", "c2": "8c2230", "perna": "longa"},
+	"tunica": {"t": "tunica", "c1": "8a7550", "c2": "5b4630", "perna": "calca", "cinto": true},
+	"manto": {"t": "tunica", "c1": "3f3752", "c2": "8d7db0", "perna": "longa", "capa": "2b2540"},
+	"rei": {"t": "tunica", "c1": "7a1626", "c2": "e2b64c", "perna": "calca", "capa": "8c1c2c", "arminho": true},
+	"medico": {"t": "jaleco", "c1": "f1f3f4", "c2": "3b4654", "c3": "6fa3b5", "perna": "calca"},
+	"esporte": {"t": "esporte", "c1": "f2c230", "c2": "23508f", "c3": "1f7a45", "perna": "short"},
+	"detetive": {"t": "sobretudo", "c1": "6d6456", "c2": "2f2c2b", "c3": "d9d5cb", "perna": "calca"},
+	"chef": {"t": "farda", "c1": "f1efe9", "c2": "2b2d31", "c3": "d0ccc2", "perna": "calca"},
+	"executiva": {"t": "blazer", "c1": "2d3a4f", "c2": "2d3a4f", "c3": "efe9df", "perna": "lapis"},
+}
+
+const DESCE := 0.14  ## quanto a cabeça encaixa no pescoço
+
+var s: Svg
+var p: Dictionary
+var r: Rosto
+var cab: Cabelo
+var pose: Dictionary
+var ro: Dictionary
+var tot := 15.0
+var alt := 13.0
+var fem := 0.0
+var gord := 0.0
+var mus := 0.0
+var so := 1.9
+var ch := 1.4
+var ci := 1.2
+var qu := 1.3
+var pc := 0.4
+var luz := -1.0
+var c1: Color
+var c2: Color
+var c3: Color
+
+
+func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
+	s = folha
+	r = Rosto.new(s, ficha, op)
+	p = r.p
+	cab = Cabelo.new(r, op.get("cabelo", ""))
+	luz = r.luz
+	var ps = op.get("pose", "parado")
+	pose = POSES.get(ps, POSES.parado) if ps is String else ps
+	var rp = op.get("roupa", "terno" if p.fem < 0.5 else "vestido")
+	ro = (ROUPAS.get(rp, ROUPAS.camiseta) if rp is String else rp).duplicate()
+	ro.merge(op.get("cores", {}), true)
+	c1 = Color(ro.get("c1", "888888")); c2 = Color(ro.get("c2", "333333")); c3 = Color(ro.get("c3", "e8e2d6"))
+	fem = p.fem; gord = Fisico.gordura(p); mus = p.musculo
+	tot = float(p.altura) / cm()
+	alt = tot - 2.0
+	so = lerpf(1.98, 1.66, fem) * (1.0 + 0.06 * gord) + 0.14 * mus
+	ch = lerpf(1.46, 1.24, fem) * (1.0 + 0.2 * gord + 0.07 * mus)
+	ci = lerpf(1.2, 0.96, fem) * (1.0 + 0.42 * gord)
+	qu = lerpf(1.24, 1.4, fem) * (1.0 + 0.24 * gord)
+	pc = lerpf(0.47, 0.36, fem) * (1.0 + 0.14 * gord + 0.18 * mus)
+
+
+## Centímetros por unidade de desenho.
+func cm() -> float:
+	return (22.6 + (float(p.altura) - 170.0) * 0.035) * 0.5
+
+
+func y(k: float) -> float:
+	return 1.0 + alt * k
+
+
+func desenha() -> void:
+	_tras()
+	_pernas()
+	_pescoco()
+	_tronco()
+	_cabeca()
+	_bracos()
+
+
+## Só da cintura para cima, com o braço atrás da borda do quadro: cartões e cartazes.
+func busto() -> void:
+	_tras()
+	_pescoco()
+	_bracos()
+	_tronco()
+	_cabeca()
+
+
+func _cabeca() -> void:
+	s.em(Vector2(0, DESCE))
+	r.desenha()
+	cab.sombra()
+	cab.frente()
+	cab.oculos()
+	cab.chapeu()
+	s.fecha()
+
+
+func _tras() -> void:
+	if ro.has("capa"):
+		_capa_tras()
+	s.em(Vector2(0, DESCE))
+	cab.tras()
+	s.fecha()
+
+
+func esc(c: Color, k: float, a := 1.0) -> Color:
+	return Color(c.r * (1 - k), c.g * (1 - k), c.b * (1 - k * 0.92), a)
+
+
+func cla(c: Color, k: float, a := 1.0) -> Color:
+	return Color(c.lerp(Color(1, 0.98, 0.93), k), a)
+
+
+func _pano(c: Color, x: float) -> String:
+	var k := lerpf(1.0, 0.55, c.get_luminance())
+	return s.linear(Vector2(x * luz, 0), Vector2(-x * luz, 0.6), [[0.0, cla(c, 0.13)], [0.35, c], [0.75, esc(c, 0.24 * k)], [1.0, esc(c, 0.42 * k)]])
+
+
+func _pescoco() -> void:
+	var pc2 := pc * 1.12
+	var sx := r.sy * 0.18
+	var d := Svg.curva(PackedVector2Array([Vector2(-pc + sx, 0.45), Vector2(-pc + sx * 0.6, 1.1), Vector2(-pc2, 1.42), Vector2(-pc2 - 0.5, 1.72), Vector2(-so + 0.2, 1.95), Vector2(-ch, 2.6), Vector2(-ch * 0.9, 3.4),
+		Vector2(ch * 0.9, 3.4), Vector2(ch, 2.6), Vector2(so - 0.2, 1.95), Vector2(pc2 + 0.5, 1.72), Vector2(pc2, 1.42), Vector2(pc + sx * 0.6, 1.1), Vector2(pc + sx, 0.45)]), true)
+	s.forma(d, s.linear(Vector2(-so * -luz * -1, 1.5), Vector2(so * -luz, 1.7), [[0.0, r.claro(0.06)], [0.4, r.pele], [1.0, r.sombra(0.5)]]))
+	s.recorta(d)
+	s.borrao(Vector2(sx * 2 - luz * 0.05, 0.98), pc * 1.9, 0.62, r.sombra(1.0, 0.85))
+	s.borrao(Vector2(-luz * 0.3, 1.2), pc * 0.8, 0.6, r.sombra(0.95, 0.3))
+	for l in [-1.0, 1.0]:  # esternoclido e clavícula
+		s.traco(Svg.curva(PackedVector2Array([Vector2(l * pc * 0.75 + sx, 0.95), Vector2(l * pc * 0.5, 1.4), Vector2(l * 0.11, 1.76)])), r.sombra(0.8, 0.22 + 0.25 * p.velho), 0.05)
+		s.traco(Svg.curva(PackedVector2Array([Vector2(l * 0.16, 1.82), Vector2(l * 0.7, 1.75), Vector2(l * (so - 0.5), 1.74)])), r.sombra(0.8, 0.32), 0.045)
+	if p.velho > 0.5:
+		for i in 2:
+			s.traco(Svg.curva(PackedVector2Array([Vector2(-pc * 0.7, 1.12 + i * 0.16), Vector2(0, 1.18 + i * 0.17), Vector2(pc * 0.7, 1.12 + i * 0.16)])), r.sombra(0.95, 0.3), 0.025)
+	if gord > 0.4:
+		s.fecha()
+		s.forma(Svg.oval(Vector2(sx * 1.6, 0.93), 0.44 + 0.1 * gord, 0.2 + 0.09 * gord), s.linear(Vector2(0, 0.8), Vector2(0, 1.2), [[0.0, r.sombra(0.6)], [0.7, r.sombra(0.12)], [1.0, r.sombra(0.4)]]))
+		return
+	s.fecha()
+
+
+## Metade direita do contorno do tronco, do pescoço à barra. Folga alarga; barra é a fração da altura.
+func _lado(folga: float, barra: float, gola := 0.12, ombro := 0.0) -> PackedVector2Array:
+	var x := PackedVector2Array([Vector2(pc + gola, 1.36), Vector2(pc + 0.42 + gola, 1.6), Vector2(so - 0.22 + ombro, 1.8 - ombro * 0.3), Vector2(so + ombro, 2.12)])
+	x.append(Vector2(ch + folga + 0.06, y(0.135)))
+	x.append(Vector2(lerpf(ch, ci, 0.42) + folga + 0.05 * fem, y(0.2)))
+	x.append(Vector2(ci + folga, y(0.285)))
+	if barra > 0.33:
+		x.append(Vector2(lerpf(ci, qu, 0.75) + folga, y(0.35)))
+	if barra > 0.4:
+		x.append(Vector2(qu + folga, y(0.4)))
+	if barra > 0.405:
+		x.append(Vector2(qu + folga * 1.4 + (barra - 0.4) * 1.2, y(barra)))
+	return x
+
+
+func _corpo_de(lado: PackedVector2Array, gola_y := 1.5) -> String:
+	var pts := lado.duplicate()
+	var fim := lado[-1]
+	pts.append(Vector2(fim.x * 0.5, fim.y + 0.1))
+	for i in range(lado.size() - 1, -1, -1):
+		pts.append(Vector2(-lado[i].x, lado[i].y))
+	pts.append(Vector2(-pc * 0.6, gola_y)); pts.append(Vector2(0, gola_y + 0.12)); pts.append(Vector2(pc * 0.6, gola_y))
+	return Svg.curva(pts, true, 0.13)
+
+
+func _dobras(c: Color, forca := 1.0) -> void:
+	for l in [-1.0, 1.0]:
+		s.traco(Svg.curva(PackedVector2Array([Vector2(l * ch * 0.98, y(0.14)), Vector2(l * ch * 0.7, y(0.17)), Vector2(l * ch * 0.42, y(0.178))])), esc(c, 0.5, 0.35 * forca), 0.05)
+		s.traco(Svg.curva(PackedVector2Array([Vector2(l * ci * 0.95, y(0.27)), Vector2(l * ci * 0.6, y(0.29)), Vector2(l * ci * 0.25, y(0.284))])), esc(c, 0.5, 0.3 * forca), 0.045)
+		s.traco(Svg.curva(PackedVector2Array([Vector2(l * ci * 1.0, y(0.31)), Vector2(l * ci * 0.55, y(0.325))])), esc(c, 0.5, 0.25 * forca), 0.04)
+	if fem > 0.5:
+		s.borrao(Vector2(-luz * ch * 0.45, y(0.172)), ch * 0.5, 0.42, esc(c, 0.5, 0.3 * forca))
+		s.borrao(Vector2(luz * ch * 0.42, y(0.145)), ch * 0.4, 0.36, cla(c, 0.4, 0.28 * forca))
+	s.borrao(Vector2(-luz * (ch * 0.95), y(0.22)), 0.55, 2.6, esc(c, 0.6, 0.35 * forca))
+
+
+func _estampa(area: Rect2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	match ro.get("estampa", ""):
+		"xadrez":
+			var x := area.position.x
+			while x < area.end.x:
+				s.traco(Svg.reta([Vector2(x, area.position.y), Vector2(x, area.end.y)], false), Color(0, 0, 0, 0.32), 0.16); x += 0.46
+			var yy := area.position.y
+			while yy < area.end.y:
+				s.traco(Svg.reta([Vector2(area.position.x, yy), Vector2(area.end.x, yy)], false), Color(0, 0, 0, 0.26), 0.16)
+				s.traco(Svg.reta([Vector2(area.position.x, yy + 0.2), Vector2(area.end.x, yy + 0.2)], false), Color(1, 1, 1, 0.22), 0.035); yy += 0.46
+		"risca":
+			var x := area.position.x
+			while x < area.end.x:
+				s.traco(Svg.reta([Vector2(x, area.position.y), Vector2(x * 0.96, area.end.y)], false), Color(1, 1, 1, 0.2), 0.03); x += 0.2
+		"flor":
+			for i in int(area.size.x * area.size.y * 1.1):
+				var c := area.position + Vector2(rng.randf(), rng.randf()) * area.size
+				var t := Color(["d9455a", "e9a13b", "f4efe4", "4f7f6a"][i % 4])
+				for k in 5:
+					s.pinta(Svg.oval(c + Vector2.from_angle(k * TAU / 5) * 0.07, 0.055, 0.055), Color(t, 0.85))
+				s.pinta(Svg.oval(c, 0.04, 0.04), Color("f3d27a"))
+
+
+func _brilho(d: String, area: Rect2, k: float) -> void:
+	if k <= 0.0:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	s.recorta(d)
+	for i in int(area.size.x * area.size.y * 9 * k):
+		var c := area.position + Vector2(rng.randf(), rng.randf()) * area.size
+		var q := rng.randf_range(0.012, 0.04)
+		s.pinta(Svg.oval(c, q, q), Color(1, 1, 0.94, rng.randf_range(0.25, 0.9)))
+	s.fecha()
+
+
+func _peca(folga: float, barra: float, cor: Color, gola_y := 1.5, gola := 0.12, ombro := 0.0, dobra := 1.0) -> String:
+	var d := _corpo_de(_lado(folga, barra, gola, ombro), gola_y)
+	s.forma(d, _pano(cor, ch * 1.2))
+	s.recorta(d)
+	_estampa(Rect2(-so, 1.3, so * 2, y(barra) - 1.2))
+	_dobras(cor, dobra)
+	s.fecha()
+	return d
+
+
+## Abertura em V que mostra o que está por baixo.
+func _vao(ate: float, larg: float, cor: Color) -> void:
+	s.pinta(Svg.curva(PackedVector2Array([Vector2(-pc - larg, 1.4), Vector2(-pc * 0.7 - larg * 0.4, 1.9), Vector2(0, y(ate)), Vector2(0, y(ate)), Vector2(pc * 0.7 + larg * 0.4, 1.9), Vector2(pc + larg, 1.4), Vector2(0, 1.62)]), true), cor)
+
+
+func _lapela(cor: Color, ate: float, larg: float) -> void:
+	for l in [-1.0, 1.0]:
+		var d := Svg.reta([Vector2(l * (pc + 0.08), 1.32), Vector2(l * (pc + 0.36), 1.55), Vector2(l * (0.72 + larg), 2.3), Vector2(l * (0.6 + larg), 2.42), Vector2(l * (0.74 + larg), 2.56), Vector2(l * 0.04, y(ate)), Vector2(l * (pc * 0.62), 2.0)])
+		s.forma(d, s.linear(Vector2(l * 0.2, 0), Vector2(l * 1.1, 0), [[0.0, esc(cor, 0.12)], [1.0, cla(cor, 0.1)]]))
+		s.traco(d, esc(cor, 0.65, 0.7), 0.03)
+
+
+func _gola_camisa(cor: Color, aberta := false) -> void:
+	for l in [-1.0, 1.0]:
+		var ponta := Vector2(l * (0.62 if aberta else 0.42), 2.02 if aberta else 1.96)
+		s.pinta(Svg.reta([Vector2(l * (pc + 0.05), 1.22), Vector2(l * (pc + 0.2), 1.56), ponta, Vector2(l * (0.2 if aberta else 0.03), 1.72), Vector2(l * (pc * 0.72), 1.42)]), cla(cor, 0.2))
+		s.traco(Svg.reta([Vector2(l * (pc + 0.2), 1.56), ponta, Vector2(l * (0.2 if aberta else 0.03), 1.72)], false), esc(cor, 0.5, 0.6), 0.025)
+
+
+func _gravata(cor: Color) -> void:
+	s.pinta(Svg.reta([Vector2(-0.13, 1.68), Vector2(0.13, 1.68), Vector2(0.09, 1.93), Vector2(-0.09, 1.93)]), cla(cor, 0.12))
+	var d := Svg.reta([Vector2(-0.09, 1.93), Vector2(0.09, 1.93), Vector2(0.21, y(0.24)), Vector2(0, y(0.262)), Vector2(-0.21, y(0.24))])
+	s.forma(d, s.linear(Vector2(-0.2, 0), Vector2(0.2, 0), [[0.0, cla(cor, 0.15)], [0.5, cor], [1.0, esc(cor, 0.35)]]))
+
+
+func _borboleta(cor: Color) -> void:
+	for l in [-1.0, 1.0]:
+		s.pinta(Svg.curva(PackedVector2Array([Vector2(l * 0.04, 1.74), Vector2(l * 0.36, 1.6), Vector2(l * 0.4, 1.76), Vector2(l * 0.36, 1.92), Vector2(l * 0.04, 1.78)]), true), cla(cor, 0.12))
+	s.pinta(Svg.ret(-0.07, 1.68, 0.14, 0.17, 0.03), cla(cor, 0.24))
+
+
+func _botoes(x: float, de: float, ate: float, n: int, cor: Color, q := 0.045) -> void:
+	for i in n:
+		s.pinta(Svg.oval(Vector2(x, lerpf(de, ate, i / maxf(n - 1, 1))), q, q), cor)
+
+
+func _tronco() -> void:
+	var yq := y(0.4)
+	match ro.t:
+		"camiseta", "esporte":
+			var d := _peca(0.1, 0.42, c1, 1.66)
+			s.traco(Svg.curva(PackedVector2Array([Vector2(-pc - 0.13, 1.37), Vector2(-pc * 0.55, 1.7), Vector2(0, 1.82), Vector2(pc * 0.55, 1.7), Vector2(pc + 0.13, 1.37)])), esc(c3 if ro.t == "esporte" else c1, 0.2), 0.09)
+			if ro.t == "esporte":
+				s.recorta(d)
+				s.pinta(Svg.oval(Vector2(ch * 0.5, y(0.13)), 0.2, 0.24), c3)
+				s.fecha()
+		"regata":
+			var l := _lado(0.02, 0.42, 0.34)
+			l[2] = Vector2(so - 0.62, 1.78); l[3] = Vector2(ch * 0.86, 2.5)
+			var d := _corpo_de(l, 2.1)
+			s.forma(d, _pano(c1, ch))
+			s.recorta(d); _dobras(c1); s.fecha()
+		"polo", "camisa":
+			_peca(0.13, 0.42, c1, 1.5)
+			var peito := Color(r.pele)
+			s.pinta(Svg.reta([Vector2(-0.22, 1.5), Vector2(0.22, 1.5), Vector2(0.03, 2.25 if not ro.has("bandana") else 1.8)]), esc(peito, 0.12))
+			s.traco(Svg.reta([Vector2(0, 2.1), Vector2(0.02, yq + 0.2)], false), esc(c1, 0.5, 0.55), 0.03)
+			_botoes(0.06, 2.35, yq - 0.2, 6 if ro.t == "camisa" else 2, cla(c1, 0.5))
+			_gola_camisa(c1, true)
+		"moletom":
+			_peca(0.22, 0.42, c1, 1.6, 0.2)
+			s.forma(Svg.curva(PackedVector2Array([Vector2(-pc - 0.3, 1.18), Vector2(-pc - 0.42, 1.55), Vector2(-0.4, 1.95), Vector2(0, 2.08), Vector2(0.4, 1.95), Vector2(pc + 0.42, 1.55), Vector2(pc + 0.3, 1.18), Vector2(pc * 0.8, 1.55), Vector2(0, 1.78), Vector2(-pc * 0.8, 1.55)]), true), _pano(cla(c1, 0.06), 1.0))
+			for l in [-1.0, 1.0]:
+				s.traco(Svg.curva(PackedVector2Array([Vector2(l * 0.2, 2.0), Vector2(l * 0.24, 2.5), Vector2(l * 0.2, 2.95)])), cla(c1, 0.6), 0.045)
+			s.traco(Svg.reta([Vector2(-ci * 0.7, yq), Vector2(-ci * 0.5, y(0.31)), Vector2(ci * 0.5, y(0.31)), Vector2(ci * 0.7, yq)], false), esc(c1, 0.45, 0.5), 0.04)
+		"terno", "smoking", "blazer":
+			_peca(0.0, 0.3, c3 if ro.t == "blazer" else Color("f3f1ec"), 1.5)
+			if ro.t == "blazer":
+				_vao(0.09, 0.0, r.sombra(0.05))
+			else:
+				_gola_camisa(Color("f3f1ec"))
+			if ro.t == "terno":
+				_gravata(c3)
+			var larg := 0.16
+			for l in [-1.0, 1.0]:
+				var x := _lado(0.17, 0.455, 0.14, 0.12)
+				var pts := PackedVector2Array()
+				for v in x:
+					pts.append(Vector2(v.x * l, v.y))
+				pts.append(Vector2(l * 0.22, x[-1].y + 0.08)); pts.append(Vector2(l * -0.06, y(0.37))); pts.append(Vector2(l * -0.05, y(0.285))); pts.append(Vector2(l * 0.3, y(0.16))); pts.append(Vector2(l * pc * 0.9, 1.8))
+				var d := Svg.curva(pts, true, 0.12)
+				s.forma(d, _pano(c1, ch * 1.25))
+				s.recorta(d); _estampa(Rect2(-so - 0.3, 1.3, so * 2 + 0.6, yq + 0.5)); _dobras(c1, 0.8); s.fecha()
+				s.traco(Svg.curva(pts), esc(c1, 0.6, 0.55), 0.03)
+				s.traco(Svg.reta([Vector2(l * ci * 0.45, y(0.335)), Vector2(l * ci * 0.92, y(0.328))], false), esc(c1, 0.6, 0.6), 0.05)
+			_lapela(Color("22232a") if ro.t == "smoking" and c1.get_luminance() < 0.4 else cla(c1, 0.05), 0.262, larg)
+			_botoes(0.02, y(0.278), y(0.315), 2, esc(c1, 0.55), 0.06)
+			if ro.t == "smoking":
+				_borboleta(Color("101114"))
+			s.pinta(Svg.reta([Vector2(ch * 0.42, y(0.115)), Vector2(ch * 0.7, y(0.112)), Vector2(ch * 0.62, y(0.1)), Vector2(ch * 0.54, y(0.107)), Vector2(ch * 0.47, y(0.098))]), Color("f3f1ec"))
+		"colete":
+			_peca(0.12, 0.4, c3, 1.5)
+			_gola_camisa(c3, true)
+			var d := ""
+			for l in [-1.0, 1.0]:
+				var pts := PackedVector2Array([Vector2(l * (pc + 0.4), 1.6), Vector2(l * (so - 0.5), 1.8), Vector2(l * (ch * 0.82), 2.6), Vector2(l * (ch + 0.14), y(0.16)), Vector2(l * (ci + 0.17), y(0.285)), Vector2(l * (qu + 0.02), y(0.35)), Vector2(l * 0.35, y(0.385)), Vector2(l * 0.02, y(0.35)), Vector2(l * 0.02, y(0.22)), Vector2(l * 0.4, 2.2)])
+				d = Svg.curva(pts, true, 0.11)
+				s.forma(d, _pano(c1, ch))
+				s.traco(d, esc(c1, 0.6, 0.6), 0.03)
+			_botoes(0.09, y(0.23), y(0.34), 5, Color("c9a44c"))
+		"couro", "sobretudo", "jaleco":
+			_peca(0.02, 0.4, c3, 1.6)
+			if ro.has("lenco"):
+				s.forma(Svg.curva(PackedVector2Array([Vector2(-pc - 0.1, 1.2), Vector2(-0.35, 1.7), Vector2(-0.22, 2.3), Vector2(0, 2.6), Vector2(0.26, 2.25), Vector2(0.35, 1.7), Vector2(pc + 0.1, 1.2), Vector2(0, 1.6)]), true), _pano(Color("f3f0e8"), 0.5))
+			var barra: float = {"couro": 0.36, "sobretudo": 0.68, "jaleco": 0.6}[ro.t]
+			for l in [-1.0, 1.0]:
+				var x := _lado(0.24, barra, 0.2, 0.12)
+				var pts := PackedVector2Array()
+				for v in x:
+					pts.append(Vector2(v.x * l, v.y))
+				var ab := 0.42 if ro.t == "couro" else 0.24
+				pts.append(Vector2(l * ab, x[-1].y)); pts.append(Vector2(l * ab * 0.9, y(0.3))); pts.append(Vector2(l * ab * 1.2, 2.3)); pts.append(Vector2(l * pc * 1.05, 1.6))
+				var d := Svg.curva(pts, true, 0.12)
+				s.forma(d, _pano(c1, ch * 1.3))
+				s.recorta(d); _dobras(c1, 1.0)
+				if ro.t == "couro":
+					for k in 5:
+						s.borrao(Vector2(l * ch * (0.5 + 0.1 * k), y(0.1 + 0.055 * k)), 0.12, 0.45, Color(1, 1, 1, 0.16), 24 * l)
+				s.fecha()
+				s.traco(Svg.curva(pts), esc(c1, 0.7, 0.6), 0.035)
+				var gl := Svg.reta([Vector2(l * (pc + 0.12), 1.12), Vector2(l * (pc + 0.5), 1.5), Vector2(l * 1.05, 2.15), Vector2(l * 0.78, 2.5), Vector2(l * 0.4, 2.05), Vector2(l * pc * 0.95, 1.55)])
+				s.pinta(gl, cla(c1, 0.09)); s.traco(gl, esc(c1, 0.6, 0.7), 0.03)
+			if ro.t == "sobretudo":
+				s.pinta(Svg.curva(PackedVector2Array([Vector2(-ci - 0.28, y(0.278)), Vector2(0, y(0.29)), Vector2(ci + 0.28, y(0.278)), Vector2(ci + 0.28, y(0.304)), Vector2(0, y(0.318)), Vector2(-ci - 0.28, y(0.304))]), true), esc(c1, 0.22))
+				s.traco(Svg.ret(-0.16, y(0.283), 0.34, 0.42, 0.04), Color("b9a27a"), 0.05)
+			elif ro.t == "jaleco":
+				s.traco(Svg.curva(PackedVector2Array([Vector2(-pc - 0.1, 1.4), Vector2(-0.5, 2.4), Vector2(-0.3, 3.1)])), Color("20262c"), 0.07)
+				s.traco(Svg.curva(PackedVector2Array([Vector2(pc + 0.1, 1.4), Vector2(0.5, 2.4), Vector2(0.42, 2.9)])), Color("20262c"), 0.07)
+				s.pinta(Svg.oval(Vector2(-0.3, 3.16), 0.12, 0.12), Color("aab3ba"))
+			else:
+				s.traco(Svg.reta([Vector2(0.42, 2.3), Vector2(0.4, y(0.35))], false), Color("b7bcc0"), 0.045, 'stroke-dasharray="5 4"')
+		"farda", "tatico":
+			var barra := 0.66 if ro.has("longo") else 0.44
+			_peca(0.13, barra, c1, 1.42, 0.1, 0.08)
+			s.pinta(Svg.reta([Vector2(-pc - 0.14, 1.16), Vector2(pc + 0.14, 1.16), Vector2(pc + 0.18, 1.56), Vector2(0.04, 1.78), Vector2(-0.04, 1.78), Vector2(-pc - 0.18, 1.56)]), cla(c1, 0.06))
+			s.traco(Svg.reta([Vector2(0, 1.78), Vector2(0, y(barra))], false), esc(c1, 0.6, 0.6), 0.035)
+			_botoes(0.09, 2.1, y(0.37), 5, c3 if ro.has("c3") else esc(c1, 0.4), 0.055)
+			if ro.t == "farda" and not ro.has("longo"):
+				for l in [-1.0, 1.0]:
+					s.pinta(Svg.ret(l * ch * 0.5 - 0.27, y(0.128), 0.54, 0.5, 0.05), esc(c1, 0.1))
+					s.traco(Svg.reta([Vector2(l * ch * 0.5 - 0.27, y(0.14)), Vector2(l * ch * 0.5, y(0.148)), Vector2(l * ch * 0.5 + 0.27, y(0.14))], false), esc(c1, 0.5, 0.6), 0.03)
+					s.pinta(Svg.reta([Vector2(l * (so - 0.72), 1.62), Vector2(l * (so + 0.02), 1.86), Vector2(l * (so - 0.05), 2.02), Vector2(l * (so - 0.76), 1.76)]), c3 if ro.has("c3") else esc(c1, 0.2))
+				if ro.has("c3"):
+					for i in 3:
+						s.pinta(Svg.ret(-ch * 0.5 - 0.24 + i * 0.17, y(0.105), 0.14, 0.12), Color(["c0392f", "2f5fb3", "e3bd55"][i]))
+			elif ro.t == "tatico":
+				var d := Svg.curva(PackedVector2Array([Vector2(-0.85, 1.72), Vector2(-ch * 0.92, 2.6), Vector2(-ci - 0.05, y(0.29)), Vector2(ci + 0.05, y(0.29)), Vector2(ch * 0.92, 2.6), Vector2(0.85, 1.72), Vector2(0.5, 2.15), Vector2(-0.5, 2.15)]), true, 0.1)
+				s.forma(d, _pano(esc(c1, 0.3), ch)); s.traco(d, esc(c1, 0.8, 0.8), 0.04)
+				for i in 4:
+					s.pinta(Svg.ret(-ci * 0.85 + i * ci * 0.44, y(0.235), ci * 0.38, 0.62, 0.05), esc(c1, 0.1)); s.traco(Svg.reta([Vector2(-ci * 0.85 + i * ci * 0.44, y(0.25)), Vector2(-ci * 0.85 + i * ci * 0.44 + ci * 0.38, y(0.25))], false), esc(c1, 0.6), 0.04)
+		"armadura":
+			_peca(0.05, 0.42, c2, 1.5)
+			var d := Svg.curva(PackedVector2Array([Vector2(-pc - 0.2, 1.4), Vector2(-so + 0.35, 1.8), Vector2(-ch - 0.12, 2.6), Vector2(-ci - 0.12, y(0.27)), Vector2(0, y(0.31)), Vector2(ci + 0.12, y(0.27)), Vector2(ch + 0.12, 2.6), Vector2(so - 0.35, 1.8), Vector2(pc + 0.2, 1.4), Vector2(0, 1.75)]), true, 0.13)
+			s.forma(d, s.linear(Vector2(-ch * -luz * -1, 1.5), Vector2(ch * -luz, 3.5), [[0.0, cla(c1, 0.35)], [0.3, c1], [0.5, cla(c1, 0.55)], [0.62, c1], [1.0, esc(c1, 0.55)]]))
+			s.traco(d, esc(c1, 0.65), 0.04)
+			s.traco(Svg.curva(PackedVector2Array([Vector2(0, 1.8), Vector2(0.03, 3.0), Vector2(0, y(0.3))])), esc(c1, 0.4, 0.7), 0.04)
+			for l in [-1.0, 1.0]:
+				s.traco(Svg.curva(PackedVector2Array([Vector2(l * ch * 0.95, 2.7), Vector2(l * ch * 0.5, y(0.17)), Vector2(0, y(0.155))])), esc(c1, 0.45, 0.6), 0.035)
+			for i in 5:
+				s.pinta(Svg.reta([Vector2(-qu + i * qu * 0.42, y(0.31)), Vector2(-qu + i * qu * 0.42 + qu * 0.38, y(0.31)), Vector2(-qu + i * qu * 0.42 + qu * 0.36, y(0.42)), Vector2(-qu + i * qu * 0.42 + 0.02, y(0.42))]), esc(c2, 0.1 * (i % 2)))
+		"heroi":
+			var d := _peca(-0.03, 0.42, c1, 1.42, 0.05, 0.03, 0.7)
+			s.recorta(d)
+			for l in [-1.0, 1.0]:
+				s.pinta(Svg.curva(PackedVector2Array([Vector2(l * (so + 0.2), 1.6), Vector2(l * ch * 0.55, 2.6), Vector2(l * ci * 0.75, y(0.29)), Vector2(l * qu, y(0.42)), Vector2(l * (qu + 1.0), y(0.42)), Vector2(l * (so + 1.0), 1.6)]), true), esc(c2, 0.3))
+				s.traco(Svg.curva(PackedVector2Array([Vector2(l * ch * 0.9, 2.55), Vector2(l * ch * 0.5, y(0.158)), Vector2(l * 0.08, y(0.15))])), esc(c1, 0.5, 0.45), 0.05)
+			for i in 3:
+				s.traco(Svg.curva(PackedVector2Array([Vector2(-0.42, y(0.2 + i * 0.03)), Vector2(0, y(0.205 + i * 0.03)), Vector2(0.42, y(0.2 + i * 0.03))])), esc(c1, 0.5, 0.35), 0.04)
+			s.fecha()
+			s.pinta(Svg.reta([Vector2(-0.62, 2.3), Vector2(0.62, 2.3), Vector2(0.42, 2.72), Vector2(0, 3.12), Vector2(-0.42, 2.72)]), c3)
+			s.pinta(Svg.reta([Vector2(0.06, 2.4), Vector2(-0.26, 2.74), Vector2(-0.03, 2.74), Vector2(-0.12, 3.0), Vector2(0.26, 2.62), Vector2(0.02, 2.62)]), c1)
+			s.pinta(Svg.curva(PackedVector2Array([Vector2(-ci - 0.05, y(0.31)), Vector2(0, y(0.33)), Vector2(ci + 0.05, y(0.31)), Vector2(ci + 0.08, y(0.332)), Vector2(0, y(0.352)), Vector2(-ci - 0.08, y(0.332))]), true), c3)
+		"espacial":
+			_peca(0.34, 0.44, c1, 1.42, 0.3, 0.2)
+			s.traco(Svg.oval(Vector2(0, 1.52), pc + 0.62, 0.34), esc(c1, 0.25), 0.2)
+			s.pinta(Svg.ret(-0.75, y(0.14), 1.5, 1.25, 0.12), esc(c1, 0.16))
+			for i in 6:
+				s.pinta(Svg.oval(Vector2(-0.5 + (i % 3) * 0.32, y(0.165) + (i / 3) * 0.36), 0.09, 0.09), Color(["c0392f", "e3bd55", "3b8a63", "2f5fb3", "d8dde2", "d2691e"][i]))
+			s.pinta(Svg.ret(0.42, y(0.155), 0.22, 0.7, 0.04), Color("20262c"))
+			for l in [-1.0, 1.0]:
+				s.traco(Svg.curva(PackedVector2Array([Vector2(l * 0.7, y(0.19)), Vector2(l * 1.2, y(0.21)), Vector2(l * 1.15, y(0.13))])), c3, 0.12)
+		"quimono":
+			_peca(0.16, 0.42, c1, 1.7, 0.1)
+			_vao(0.08, 0.02, r.sombra(0.05))
+			for l in [1.0, -1.0]:
+				s.pinta(Svg.reta([Vector2(l * (pc + 0.05), 1.3), Vector2(l * (pc + 0.36), 1.42), Vector2(-l * 0.32, y(0.255)), Vector2(-l * 0.62, y(0.255))]), c2 if l < 0 else cla(c2, 0.3))
+			s.forma(Svg.curva(PackedVector2Array([Vector2(-ci - 0.2, y(0.235)), Vector2(0, y(0.25)), Vector2(ci + 0.2, y(0.235)), Vector2(ci + 0.22, y(0.31)), Vector2(0, y(0.325)), Vector2(-ci - 0.22, y(0.31))]), true), _pano(c2, ci))
+			s.traco(Svg.curva(PackedVector2Array([Vector2(-ci - 0.2, y(0.27)), Vector2(0, y(0.286)), Vector2(ci + 0.2, y(0.27))])), Color("f0e6cc"), 0.07)
+		"sari":
+			_peca(0.0, 0.24, esc(c1, 0.25), 1.95, 0.3)
+			s.forma(Svg.curva(PackedVector2Array([Vector2(-ci, y(0.24)), Vector2(ci, y(0.24)), Vector2(ci + 0.02, y(0.29)), Vector2(-ci - 0.02, y(0.29))]), true), s.linear(Vector2(-ci, 0), Vector2(ci, 0), [[0.0, r.pele], [1.0, r.sombra(0.4)]]))
+			var d := Svg.curva(PackedVector2Array([Vector2(so - 0.45, 1.66), Vector2(so + 0.02, 1.95), Vector2(ch * 0.7, 3.2), Vector2(0.1, y(0.25)), Vector2(-ci * 0.8, y(0.33)), Vector2(-qu - 0.12, y(0.41)), Vector2(-qu - 0.1, y(0.34)), Vector2(-ci - 0.08, y(0.26)), Vector2(-ch * 0.6, y(0.17)), Vector2(0.4, 2.1)]), true, 0.13)
+			s.forma(d, _pano(c1, ch)); s.traco(Svg.curva(PackedVector2Array([Vector2(so + 0.02, 1.95), Vector2(ch * 0.7, 3.2), Vector2(0.1, y(0.25)), Vector2(-ci * 0.8, y(0.33)), Vector2(-qu - 0.1, y(0.41))])), c2, 0.16)
+		"toga", "tunica":
+			var d := _peca(0.18, 0.62 if ro.t == "tunica" else 0.44, c1, 1.72, 0.14)
+			if ro.t == "toga":
+				var f := Svg.curva(PackedVector2Array([Vector2(so - 0.7, 1.5), Vector2(so + 0.1, 1.95), Vector2(ch + 0.2, 3.4), Vector2(ci + 0.2, y(0.32)), Vector2(-qu - 0.2, y(0.42)), Vector2(-ci - 0.2, y(0.27)), Vector2(-0.2, 2.7)]), true, 0.13)
+				s.forma(f, _pano(cla(c1, 0.12), ch))
+				for i in 6:
+					s.traco(Svg.curva(PackedVector2Array([Vector2(so - 0.6 + i * 0.1, 1.7), Vector2(0.5 - i * 0.05, y(0.16 + i * 0.03)), Vector2(-ci, y(0.27 + i * 0.026))])), esc(c1, 0.45, 0.4), 0.04)
+				s.traco(Svg.curva(PackedVector2Array([Vector2(so - 0.7, 1.5), Vector2(-0.2, 2.7), Vector2(-ci - 0.2, y(0.27))])), c2, 0.14)
+			else:
+				s.traco(Svg.curva(PackedVector2Array([Vector2(-pc - 0.12, 1.42), Vector2(-0.24, 1.8), Vector2(0, 2.3), Vector2(0, 2.3), Vector2(0.24, 1.8), Vector2(pc + 0.12, 1.42)])), c2, 0.13)
+				s.traco(Svg.curva(PackedVector2Array([Vector2(-qu - 0.2, y(0.612)), Vector2(0, y(0.628)), Vector2(qu + 0.2, y(0.612))])), c2, 0.14)
+		"gala", "vestido", "epoca":
+			var dec: String = ro.get("decote", "u")
+			var l := _lado(0.02, 0.4, 0.3)
+			var topo := 2.5
+			var meio := PackedVector2Array()
+			match dec:
+				"coracao": meio = PackedVector2Array([Vector2(ch * 0.97, 2.5), Vector2(ch * 0.55, 2.28), Vector2(0.03, 2.6)])
+				"ombro": meio = PackedVector2Array([Vector2(ch * 0.98, 2.3), Vector2(ch * 0.4, 2.28), Vector2(-0.4, 2.0)])
+				"v": meio = PackedVector2Array([Vector2(so - 0.72, 1.72), Vector2(pc + 0.32, 1.66), Vector2(0.02, 2.75)])
+				"alta": meio = PackedVector2Array([Vector2(so - 0.75, 1.75), Vector2(pc + 0.06, 1.5), Vector2(pc * 0.98, 1.16), Vector2(0.02, 1.4)])
+				"quadrado": meio = PackedVector2Array([Vector2(so - 0.35, 1.86), Vector2(pc + 0.52, 1.72), Vector2(pc + 0.42, 2.42), Vector2(pc + 0.42, 2.42), Vector2(0.02, 2.46)])
+				_: meio = PackedVector2Array([Vector2(so - 0.62, 1.74), Vector2(pc + 0.4, 1.62), Vector2(pc * 0.9, 2.1), Vector2(0.02, 2.32)])
+			var pts := PackedVector2Array()
+			for i in range(4, l.size()):
+				pts.append(l[i])
+			pts.append(Vector2(0, l[-1].y + 0.12))
+			for i in range(l.size() - 1, 3, -1):
+				pts.append(Vector2(-l[i].x, l[i].y))
+			if dec == "ombro":
+				pts.append(Vector2(-so + 0.12, 1.95)); pts.append(Vector2(-pc - 0.4, 1.6)); pts.append(Vector2(0.1, 2.12))
+			else:
+				for v in meio:
+					pts.append(Vector2(-v.x, v.y))
+			for i in range(meio.size() - (2 if dec != "ombro" else 1), -1, -1):
+				if dec == "ombro" and i > 1:
+					continue
+				pts.append(meio[i])
+			var d := Svg.curva(pts, true, 0.13)
+			s.forma(d, _pano(c1, ch * 1.1))
+			s.recorta(d); _estampa(Rect2(-ch - 0.3, 1.4, ch * 2 + 0.6, yq)); _dobras(c1); s.fecha()
+			_brilho(d, Rect2(-ch, 1.4, ch * 2, yq - 1.2), ro.get("brilho", 0.0))
+			if ro.t == "epoca":
+				s.pinta(Svg.reta([Vector2(-0.42, 2.44), Vector2(0.42, 2.44), Vector2(0.14, y(0.31)), Vector2(-0.14, y(0.31))]), c2)
+				for i in 6:
+					var yy := lerpf(2.6, y(0.28), i / 5.0)
+					var q := lerpf(0.36, 0.13, i / 5.0)
+					s.traco(Svg.reta([Vector2(-q, yy), Vector2(q, yy + 0.16)], false), esc(c1, 0.3), 0.035); s.traco(Svg.reta([Vector2(q, yy), Vector2(-q, yy + 0.16)], false), esc(c1, 0.3), 0.035)
+			if ro.t == "gala" and dec != "alta":
+				for i in 9:
+					var a := lerpf(-1.0, 1.0, i / 8.0)
+					s.pinta(Svg.oval(Vector2(a * (pc + 0.08), 1.62 + 0.24 * (1 - a * a)), 0.045, 0.045), Color("eef4f7"))
+	if ro.has("bandana"):
+		var b := Color(ro.bandana)
+		s.forma(Svg.curva(PackedVector2Array([Vector2(-pc - 0.12, 1.18), Vector2(-pc - 0.2, 1.52), Vector2(-0.3, 1.95), Vector2(0, 2.35), Vector2(0.3, 1.95), Vector2(pc + 0.2, 1.52), Vector2(pc + 0.12, 1.18), Vector2(0, 1.5)]), true), _pano(b, 0.6))
+		for i in 7:
+			s.pinta(Svg.oval(Vector2(-0.42 + i * 0.14, 1.66 + 0.1 * (i % 3)), 0.028, 0.028), Color("f3ece0"))
+	if ro.has("cruz"):
+		for l in [-1.0, 1.0]:
+			s.traco(Svg.curva(PackedVector2Array([Vector2(l * (so - 0.55), 1.72), Vector2(l * 0.1, y(0.18)), Vector2(-l * ci, y(0.3))])), Color("6b4527"), 0.26)
+			for i in 6:
+				var c := Vector2(l * (so - 0.55), 1.85).lerp(Vector2(-l * ci, y(0.3)), (i + 0.5) / 6.0)
+				s.pinta(Svg.oval(c, 0.06, 0.06), Color("e3bd55"))
+	if ro.has("cinto"):
+		s.pinta(Svg.curva(PackedVector2Array([Vector2(-ci - 0.16, y(0.312)), Vector2(0, y(0.326)), Vector2(ci + 0.16, y(0.312)), Vector2(ci + 0.18, y(0.338)), Vector2(0, y(0.352)), Vector2(-ci - 0.18, y(0.338))]), true), Color("2b1d14"))
+		s.traco(Svg.ret(-0.17, y(0.318), 0.34, 0.36, 0.04), Color("d9b24c"), 0.06)
+	if ro.has("capa"):
+		var c := Color(ro.capa)
+		for l in [-1.0, 1.0]:
+			s.forma(Svg.curva(PackedVector2Array([Vector2(l * (pc + 0.05), 1.32), Vector2(l * (so - 0.3), 1.62), Vector2(l * (so + 0.16), 2.05), Vector2(l * (so - 0.2), 2.3), Vector2(l * 0.9, 1.98), Vector2(l * 0.35, 1.86)]), true), _pano(Color("efe9da") if ro.has("arminho") else c, so))
+			s.pinta(Svg.oval(Vector2(l * 0.42, 1.86), 0.11, 0.11), Color("e3bd55"))
+
+
+func _capa_tras() -> void:
+	var c := Color(ro.capa)
+	var d := Svg.curva(PackedVector2Array([Vector2(-so + 0.3, 1.6), Vector2(-so - 0.55, 3.2), Vector2(-so - 1.0, y(0.5)), Vector2(-so - 1.25, y(0.88)), Vector2(-0.8, y(0.92)), Vector2(0.7, y(0.9)), Vector2(so + 1.35, y(0.87)), Vector2(so + 1.0, y(0.5)), Vector2(so + 0.55, 3.2), Vector2(so - 0.3, 1.6)]), true)
+	s.forma(d, s.linear(Vector2(-so - 1, 0), Vector2(so + 1, 0), [[0.0, c], [0.3, esc(c, 0.45)], [0.7, esc(c, 0.5)], [1.0, esc(c, 0.2)]]))
+	for i in 7:
+		var x := lerpf(-so - 0.6, so + 0.6, i / 6.0)
+		s.traco(Svg.curva(PackedVector2Array([Vector2(x * 0.6, 2.2), Vector2(x * 0.95, y(0.45)), Vector2(x * 1.15, y(0.86))])), esc(c, 0.65, 0.5), 0.07)
+
+
+func _dir(l: float, ang: float) -> Vector2:
+	return Vector2(l * sin(deg_to_rad(ang)), cos(deg_to_rad(ang)))
+
+
+func _pernas() -> void:
+	var tipo: String = ro.perna
+	var qy := y(0.415)
+	var coxa := lerpf(0.64, 0.66, fem) * (1.0 + 0.28 * gord + 0.14 * mus)
+	var pele := s.linear(Vector2(-qu, 0), Vector2(qu, 0), [[0.0, r.pele], [1.0, r.sombra(0.35)]])
+	var sapato := Color(ro.get("sapato", "1d1a19"))
+	var salto: bool = fem > 0.5 and tipo in ["longa", "media", "franja", "lapis", "armada"]
+	for l in [-1.0, 1.0]:
+		var q: Array = pose.get("pe" if l < 0 else "pd", [3, 0])
+		var a := Vector2(l * (qu - coxa * 0.98), qy)
+		var b := a + _dir(l, q[0] - 3.4) * alt * 0.285
+		var c := b + _dir(l, q[0] - 3.0 - q[1]) * alt * 0.245
+		var linha := PackedVector2Array([a - Vector2(0, 0.25), a.lerp(b, 0.35), a.lerp(b, 0.72), b, b.lerp(c, 0.3), b.lerp(c, 0.7), c])
+		var g := 1.0 + 0.16 * gord
+		if tipo in ["short", "media", "franja", "lapis"]:
+			s.forma(Svg.fita(linha, PackedFloat32Array([coxa * 2, coxa * 2, coxa * 1.62, 0.76 * g, 0.86 * g, 0.62 * g, 0.44])), pele)
+			s.traco(Svg.curva(PackedVector2Array([b + Vector2(-0.2, -0.1), b + Vector2(0, 0.12), b + Vector2(0.2, -0.1)])), r.sombra(0.8, 0.35), 0.04)
+		# Pé.
+		var pe := c + Vector2(0, 0.12)
+		var ponta := Vector2(pe.x + l * 0.3, tot - 1.0)
+		if salto:
+			s.pinta(Svg.curva(PackedVector2Array([pe + Vector2(-0.2, 0), pe + Vector2(0.2, 0), ponta + Vector2(0.14, -0.14), ponta + Vector2(0, 0.02), ponta + Vector2(-0.18, -0.12)]), true), Color(ro.get("sapato", c1.darkened(0.25).to_html(false))))
+		else:
+			s.forma(Svg.curva(PackedVector2Array([pe + Vector2(-0.24, -0.1), pe + Vector2(0.24, -0.1), Vector2(pe.x + 0.28 + l * 0.18, tot - 1.28), Vector2(pe.x + 0.32 + l * 0.26, tot - 1.03), Vector2(pe.x - 0.32 + l * 0.26, tot - 1.03), Vector2(pe.x - 0.28 + l * 0.1, tot - 1.28)]), true),
+				s.linear(Vector2(0, tot - 1.7), Vector2(0, tot - 1.0), [[0.0, cla(sapato, 0.16)], [1.0, esc(sapato, 0.4)]]))
+		if tipo in ["calca", "justa", "short"]:
+			var w := PackedFloat32Array([coxa * 2.1, coxa * 2.12, coxa * 1.75, 0.98 * g, 0.94 * g, 0.84, 0.8]) if tipo != "justa" else PackedFloat32Array([coxa * 2, coxa * 2, coxa * 1.62, 0.78 * g, 0.88 * g, 0.64 * g, 0.48])
+			var li := linha
+			if tipo == "short":
+				li = PackedVector2Array([linha[0], linha[1], a.lerp(b, 0.62), a.lerp(b, 0.86)]); w = PackedFloat32Array([coxa * 2.1, coxa * 2.2, coxa * 2.1, coxa * 2.1])
+			var d := Svg.fita(li, w)
+			s.forma(d, s.linear(a + Vector2(-0.7 * -luz * -1, 0), a + Vector2(0.7 * -luz, 0.2), [[0.0, cla(c2, 0.12)], [0.45, c2], [1.0, esc(c2, 0.42)]]))
+			s.recorta(d)
+			for i in 3:
+				s.traco(Svg.curva(PackedVector2Array([b + Vector2(-0.45, -0.25 + i * 0.22), b + Vector2(0, -0.1 + i * 0.22), b + Vector2(0.45, -0.22 + i * 0.22)])), esc(c2, 0.55, 0.3), 0.04)
+			s.fecha()
+	if tipo in ["calca", "justa", "short"]:
+		s.forma(Svg.reta([Vector2(-qu * 0.97, y(0.355)), Vector2(qu * 0.97, y(0.355)), Vector2(qu + 0.04, qy + 0.1), Vector2(qu * 0.9, qy + 0.5), Vector2(0.1, qy + 0.75), Vector2(-0.1, qy + 0.75), Vector2(-qu * 0.9, qy + 0.5), Vector2(-qu - 0.04, qy + 0.1)]), _pano(c2, qu))
+		s.traco(Svg.curva(PackedVector2Array([Vector2(0, y(0.38)), Vector2(0.05, qy + 0.3), Vector2(0, qy + 0.75)])), esc(c2, 0.6, 0.6), 0.04)
+	else:
+		var cor := Color(ro.saia) if ro.has("saia") else (c2 if ro.t in ["blazer"] else c1)
+		var fim: float = {"longa": 0.965, "media": 0.68, "franja": 0.62, "lapis": 0.68, "armada": 0.97}[tipo]
+		var w: float = {"longa": 1.5, "media": 2.0, "franja": 1.45, "lapis": 0.92, "armada": 4.1}[tipo] * (1.0 + 0.12 * gord)
+		var ini := y(0.285)
+		var d := Svg.curva(PackedVector2Array([Vector2(-ci - 0.02, ini), Vector2(ci + 0.02, ini), Vector2(qu + (0.12 if tipo != "armada" else 1.2), y(0.4)), Vector2(lerpf(qu, w, 0.55 if tipo != "armada" else 0.85), y(lerpf(0.4, fim, 0.55))), Vector2(w, y(fim)), Vector2(w * 0.4, y(fim) + 0.16), Vector2(-w * 0.4, y(fim) + 0.12), Vector2(-w, y(fim)),
+			Vector2(-lerpf(qu, w, 0.55 if tipo != "armada" else 0.85), y(lerpf(0.4, fim, 0.55))), Vector2(-qu - (0.12 if tipo != "armada" else 1.2), y(0.4))]), true, 0.14)
+		s.forma(d, _pano(cor, w))
+		s.recorta(d)
+		_estampa(Rect2(-w, ini, w * 2, y(fim) - ini))
+		for i in 9:
+			var t := lerpf(-0.9, 0.9, i / 8.0)
+			s.traco(Svg.curva(PackedVector2Array([Vector2(t * ci, y(0.31)), Vector2(t * lerpf(qu, w, 0.4), y(lerpf(0.4, fim, 0.4))), Vector2(t * w * 1.02, y(fim) + 0.1)])), esc(cor, 0.55, 0.34) if i % 2 else cla(cor, 0.4, 0.2), 0.08)
+		s.fecha()
+		_brilho(d, Rect2(-w, ini, w * 2, y(fim) - ini), ro.get("brilho", 0.0) * 0.7)
+		if tipo == "franja":
+			for i in 34:
+				var x := lerpf(-w, w, i / 33.0)
+				s.traco(Svg.reta([Vector2(x * 0.98, y(fim) - 0.1), Vector2(x * 1.03, y(fim) + 0.62)], false), cla(cor, 0.35), 0.035)
+
+
+func _mao(p0: Vector2, dir: Vector2, l: float, punho: bool, palma := false) -> void:
+	var n := Vector2(-dir.y, dir.x) * -l
+	var q := lerpf(1.0, 0.86, fem)
+	var cor := s.linear(p0 + n * 0.3, p0 - n * 0.3, [[0.0, r.pele], [1.0, r.sombra(0.35)]])
+	if punho:
+		var c := p0 + dir * 0.36 * q
+		s.forma(Svg.curva(PackedVector2Array([p0 - n * 0.2 * q, c - n * 0.36 * q - dir * 0.05, c - n * 0.32 * q + dir * 0.32 * q, c + n * 0.28 * q + dir * 0.34 * q, c + n * 0.34 * q, p0 + n * 0.2 * q]), true), cor)
+		for i in 3:
+			var a := c - n * (0.18 - i * 0.18) * q + dir * 0.06
+			s.traco(Svg.reta([a, a + dir * 0.24 * q], false), r.sombra(1.0, 0.45), 0.03)
+		s.traco(Svg.curva(PackedVector2Array([c + n * 0.3 * q, c + n * 0.08 * q + dir * 0.1, c - n * 0.1 * q + dir * 0.02])), r.sombra(1.0, 0.5), 0.04)
+		return
+	var c := p0 + dir * 0.52 * q
+	s.forma(Svg.curva(PackedVector2Array([p0 - n * 0.18 * q, c - n * 0.31 * q, c - n * 0.28 * q + dir * 0.18, c + n * 0.28 * q + dir * 0.18, c + n * 0.31 * q, p0 + n * 0.18 * q]), true), cor)
+	for i in 4:
+		var x := lerpf(-0.21, 0.21, i / 3.0) * q
+		var abre := x * (0.9 if palma else 0.25)
+		var comp: float = [0.62, 0.72, 0.68, 0.52][i] * q
+		var a := c + n * x + dir * 0.1
+		s.forma(Svg.fita(PackedVector2Array([a, a + (dir * 0.5 + n * abre * 0.5) * comp, a + (dir + n * abre) * comp]), PackedFloat32Array([0.16 * q, 0.15 * q, 0.1 * q])), cor)
+		if i > 0:
+			s.traco(Svg.reta([a - n * 0.075 * q + dir * 0.02, a - n * 0.075 * q + dir * 0.4 * comp], false), r.sombra(1.0, 0.4), 0.022)
+	var pol := p0 + dir * 0.28 * q + n * 0.22 * q
+	s.forma(Svg.fita(PackedVector2Array([pol, pol + dir * 0.28 * q + n * (0.3 if palma else 0.14) * q, pol + dir * 0.52 * q + n * (0.42 if palma else 0.12) * q]), PackedFloat32Array([0.2 * q, 0.17 * q, 0.1 * q])), cor)
+
+
+func _bracos() -> void:
+	var sem: bool = ro.t in ["gala", "vestido", "regata"]
+	var curta: bool = ro.t in ["camiseta", "polo", "esporte", "sari"]
+	var larga: bool = ro.t in ["quimono", "manto"]
+	var pele_ := s.linear(Vector2(-so, 0), Vector2(so, 0), [[0.0, r.pele], [1.0, r.sombra(0.3)]])
+	var br := lerpf(0.37, 0.28, fem) * (1.0 + 0.3 * gord + 0.35 * mus)
+	var ante := lerpf(0.29, 0.22, fem) * (1.0 + 0.2 * gord + 0.18 * mus)
+	var pulso := lerpf(0.185, 0.145, fem)
+	var manga := c1
+	if ro.t == "colete":
+		manga = c3
+	elif ro.t == "armadura":
+		manga = c2
+	var folga: float = {"terno": 0.12, "smoking": 0.12, "blazer": 0.1, "sobretudo": 0.18, "couro": 0.15, "jaleco": 0.15, "moletom": 0.18, "espacial": 0.3, "quimono": 0.24, "farda": 0.1, "tatico": 0.08, "heroi": 0.0, "epoca": 0.14, "tunica": 0.18, "toga": 0.1}.get(ro.t, 0.08)
+	for l in [-1.0, 1.0]:
+		var ang: Array = pose.get("be" if l < 0 else "bd", [9, 8])
+		var o := Vector2(l * (so - br * 1.04), 2.12)
+		var b := o + _dir(l, ang[0]) * tot * 0.168
+		var c := b + _dir(l, ang[0] - ang[1]) * tot * 0.148
+		var topo := o - _dir(l, minf(ang[0], 60.0)) * br * 0.62
+		var linha := PackedVector2Array([topo, o - _dir(l, ang[0]) * br * 0.3, o.lerp(b, 0.12), o.lerp(b, 0.45), b, b.lerp(c, 0.4), c])
+		s.forma(Svg.fita(linha, PackedFloat32Array([br * 0.5, br * 1.6, br * 2.0, br * 2.0, ante * 1.9, ante * 2.05, pulso * 2])), pele_)
+		_mao(c - (c - b).normalized() * 0.04, (c - b).normalized(), l, pose.get("punho", false), pose.get("palma", 0) == l)
+		if sem:
+			if ro.t == "regata":
+				s.borrao(o.lerp(b, 0.4) + Vector2(l * 0.02, 0), br * 0.6, 0.5, r.claro(0.4, 0.25))
+			continue
+		var li := linha
+		var f2 := folga * 2.0
+		var w := PackedFloat32Array([br * 0.6, br * 1.7 + folga, br * 2.05 + f2, br * 2.05 + f2, ante * 2.0 + f2, ante * 2.0 + f2, pulso * 2 + folga * 1.6 + 0.08])
+		li[0] = topo - _dir(l, minf(ang[0], 60.0)) * folga * 0.5
+		if curta:
+			li = PackedVector2Array([li[0], linha[1], linha[2], o.lerp(b, 0.4), o.lerp(b, 0.72)]); w = PackedFloat32Array([br * 0.6, br * 1.7 + 0.08, br * 2.05 + 0.14, br * 2.1 + 0.2, br * 2.0 + 0.3])
+		elif larga:
+			w = PackedFloat32Array([br * 0.6, br * 1.8 + 0.1, br * 2 + 0.3, br * 2 + 0.55, ante * 2 + 0.95, ante * 2 + 1.25, pulso * 2 + 1.35])
+			li[6] = b.lerp(c, 0.94)
+		else:
+			li[6] = b.lerp(c, 0.97)
+		var d := Svg.fita(li, w)
+		var nrm := Vector2(1, 0) * (br + folga)
+		s.forma(d, s.linear(o + nrm * luz, o - nrm * luz, [[0.0, cla(manga, 0.16)], [0.45, manga], [1.0, esc(manga, 0.4)]]))
+		s.recorta(d)
+		_estampa(Rect2(minf(o.x, minf(b.x, c.x)) - 0.6, minf(o.y, minf(b.y, c.y)) - 0.6, absf(o.x - b.x) + absf(b.x - c.x) + 1.3, tot * 0.33))
+		if not curta:
+			for i in 4:
+				var q := b + (b - o).normalized() * (i - 1.6) * 0.22
+				var t := (b - o).normalized().orthogonal() * (ante + folga)
+				s.traco(Svg.curva(PackedVector2Array([q - t, q + (b - o).normalized() * 0.1, q + t])), esc(manga, 0.55, 0.32), 0.045)
+		s.fecha()
+		s.traco(d, esc(manga, 0.65, 0.4), 0.03)
+		var fim := (c - b).normalized()
+		if ro.t in ["terno", "smoking"]:
+			var t := fim.orthogonal() * (pulso + 0.1)
+			s.traco(Svg.reta([li[6] - t + fim * 0.03, li[6] + t + fim * 0.03], false), Color("f3f1ec"), 0.1)
+		elif ro.t in ["armadura"]:
+			s.forma(Svg.curva(PackedVector2Array([Vector2(l * (so - 0.72), 1.62), Vector2(l * (so + 0.1), 1.62), Vector2(l * (so + 0.4), 2.2), Vector2(l * (so + 0.2), 2.75), Vector2(l * (so - 0.55), 2.5)]), true), s.linear(Vector2(l * (so - 0.7), 1.6), Vector2(l * (so + 0.4), 2.7), [[0.0, cla(c1, 0.5)], [0.5, c1], [1.0, esc(c1, 0.5)]]))
+			s.forma(Svg.fita(PackedVector2Array([b.lerp(c, 0.15), b.lerp(c, 0.5), b.lerp(c, 0.95)]), PackedFloat32Array([ante * 2.3, ante * 2.3, pulso * 2.7])), s.linear(b + Vector2(-0.4, 0), b + Vector2(0.4, 0), [[0.0, cla(c1, 0.4)], [0.5, c1], [1.0, esc(c1, 0.5)]]))
+		elif ro.t == "heroi" or ro.t == "espacial":
+			s.forma(Svg.fita(PackedVector2Array([b.lerp(c, 0.45), b.lerp(c, 0.75), b.lerp(c, 1.02)]), PackedFloat32Array([ante * 2.3 + folga, ante * 2.1 + folga, pulso * 2.6 + folga])), _pano(c3, 1.5))
+
+## Enquadramentos prontos. busto: cartão; meio: cartaz; inteiro: ficha com régua.
+static func quadro(tipo: String, tot_ := 15.4) -> Rect2:
+	match tipo:
+		"rosto": return Rect2(-1.35, -1.55, 2.7, 3.24)
+		"busto": return Rect2(-2.1, -1.75, 4.2, 5.04)
+		"meio": return Rect2(-3.2, -1.8, 6.4, 9.0)
+	return Rect2(-3.4, -1.9, 6.8, tot_ + 1.4)

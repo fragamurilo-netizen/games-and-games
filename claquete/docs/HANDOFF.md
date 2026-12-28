@@ -32,7 +32,8 @@ depois lê `AGENTS.md` (comandos e regras) e `docs/GDD.md` (design).
 | Versão 0.1.0 (simulação, telas, testes, exe de Windows) | Pronta e testada |
 | Coletor mundial da Wikidata (`tools/pipeline/coletar_mundo.py`) | Pronto; coleta em andamento |
 | Montador dos dados mundiais, fotos recortadas | A fazer |
-| Motor de rostos e corpos em 2D | Em andamento |
+| Motor de rostos e corpos em 2D (`scripts/arte/`: `fisico`, `rosto`, `cabelo`, `pelos`, `corpo`, `boneco`) | Pronto; falta ligar às telas |
+| Peças e prédios isométricos (`iso.gd`, `predios.gd`, `letras.gd`) | Prontos, com camada da noite |
 | Mundo isométrico (lote, set, estreia, premiação, negociação) | A fazer |
 | Ateliê de capas | A fazer |
 | Séries, notas, redes, notícias, festivais, modo história, estatísticas | A fazer |
@@ -45,7 +46,17 @@ As APIs da Wikipédia e do Commons recusam quase tudo a partir da nuvem (erro 42
 `coletar.py` é o coletor antigo da 0.1 e sai quando o montador novo estiver pronto.
 Prêmios com identificador a corrigir em `PREMIOS`: `goya_filme`, `dragao_azul` e `david_filme` (Q768476).
 
+## Motor 2D em duas linhas
+
+`Fisico.sortear()` cria uma ficha física; `Fisico.em(ficha, idade)` envelhece; `Rosto` + `Cabelo` desenham a cabeça em
+qualquer ângulo; `Corpo` desenha corpo inteiro ou busto com pose e figurino; `Boneco` faz o personagem isométrico em
+8 direções. `Predios.imagem(nome, escala, opções, noite)` devolve o prédio e sua camada de luzes. Para ver tudo sem
+abrir o jogo: `godot --headless --path . -- --tool=arte --o=rostos,bustos,corpos,bonecos,predios` grava em `build/arte`.
+
 ## Achados técnicos
+
+- O ThorVG some com traço mais fino que uns 0,03 na unidade do arquivo: por isso `Svg` multiplica toda medida por 100.
+- Desfoque dentro de recorte vaza; use `borrao()` e `suave()`. Opacidade de grupo vale por forma, não pelo conjunto.
 
 - `Image.load_svg_from_string` (ThorVG) desenha sem tela: degradês, `clipPath`, desfoque (`feGaussianBlur`) e grupos
   com escala funcionam; `mask`, `mix-blend-mode` e `text` não.

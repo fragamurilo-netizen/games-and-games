@@ -1,5 +1,5 @@
 """Acesso educado à Wikimedia: uma requisição por vez, cache em disco, respeito ao Retry-After e retomada."""
-import hashlib, json, random, threading, time, urllib.error, urllib.parse, urllib.request
+import hashlib, http.client, json, random, threading, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -13,7 +13,7 @@ class Recusado(Exception):
 
 
 def _pedir(url, corpo=None, aceita="application/json", tentativas=8, limite=75, teto_espera=60):
-    espera = 2.0
+    espera, cortes = 2.0, 0
     for i in range(tentativas):
         req = urllib.request.Request(url, data=corpo, headers={"User-Agent": AGENTE, "Accept": aceita})
         try:
@@ -29,6 +29,11 @@ def _pedir(url, corpo=None, aceita="application/json", tentativas=8, limite=75, 
             ra = e.headers.get("Retry-After", "")
             pausa = float(ra) if ra.isdigit() else espera
             time.sleep(min(max(pausa, 1.0), teto_espera) + random.random())
+        except http.client.HTTPException as e:
+            cortes += 1  # o servidor corta a resposta no meio quando a consulta passa do tempo
+            if cortes >= 2:
+                raise Recusado("tempo") from e
+            time.sleep(espera)
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             time.sleep(espera)
         espera = min(espera * 1.7, teto_espera)
@@ -57,7 +62,10 @@ def sparql(consulta):
 
     def buscar():
         b = _pedir(SPARQL, urllib.parse.urlencode({"query": consulta, "format": "json"}).encode(), "application/sparql-results+json")
-        json.loads(b)  # resposta cortada no meio não pode entrar no cache
+        try:
+            json.loads(b)  # resposta cortada no meio não pode entrar no cache
+        except ValueError as e:
+            raise Recusado("tempo") from e
         time.sleep(0.2)
         return b
     d = json.loads(guardado("sparql|" + consulta, buscar))

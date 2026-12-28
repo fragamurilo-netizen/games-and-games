@@ -16,6 +16,7 @@ func rodar(nome: String, args: Dictionary, raiz: Node) -> int:
 	match nome:
 		"teste": return teste()
 		"balanco": return balanco(args)
+		"arte": return load("res://scripts/ferramentas/arte.gd").new().rodar(args)
 		"fotos": return await load("res://scripts/ferramentas/fotos.gd").new().rodar(raiz, args)
 	print("Ferramenta desconhecida: ", nome)
 	return 2

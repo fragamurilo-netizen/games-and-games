@@ -75,16 +75,26 @@ def etapa_gente():
             print(f"  países {i}/{len(lista)}: {len(papel)} pessoas", flush=True)
     for ini in list(range(1860, 1930, 10)) + list(range(1930, 2009, 4)):  # nomes muito conhecidos, de qualquer lugar
         fim = ini + (10 if ini < 1930 else 4)
-        for l in sparql(f"""SELECT DISTINCT ?p ?n WHERE {{ VALUES ?o {{ {ATUACAO} }} ?p wdt:P106 ?o; wikibase:sitelinks ?n; wdt:P569 ?d.
-          FILTER(?n >= 27) FILTER(?d >= "{ini}-01-01T00:00:00Z"^^xsd:dateTime && ?d < "{fim}-01-01T00:00:00Z"^^xsd:dateTime) }}"""):
-            papel[l["p"]].add("ator")
-            fama[l["p"]] = int(l["n"])
+        for corte in (27, 34, 45):
+            try:
+                for l in sparql(f"""SELECT DISTINCT ?p ?n WHERE {{ VALUES ?o {{ {ATUACAO} }} ?p wdt:P106 ?o; wikibase:sitelinks ?n; wdt:P569 ?d.
+                  FILTER(?n >= {corte}) FILTER(?d >= "{ini}-01-01T00:00:00Z"^^xsd:dateTime && ?d < "{fim}-01-01T00:00:00Z"^^xsd:dateTime) }}"""):
+                    papel[l["p"]].add("ator")
+                    fama[l["p"]] = int(l["n"])
+                break
+            except Recusado:
+                print("  tempo esgotado", ini, corte, flush=True)
     print("  atores candidatos:", len(papel), flush=True)
     for nome, (oc, _, total, minimo, quota) in EQUIPE.items():
         antes = sum(nome in v for v in papel.values())
-        for l in sparql(f"SELECT ?p ?n WHERE {{ ?p wdt:P106 wd:{oc}; wikibase:sitelinks ?n. FILTER(?n >= {minimo}) }} ORDER BY DESC(?n) LIMIT {total}"):
-            papel[l["p"]].add(nome)
-            fama[l["p"]] = int(l["n"])
+        for corte in (minimo, minimo + 8, minimo + 20):
+            try:
+                for l in sparql(f"SELECT ?p ?n WHERE {{ ?p wdt:P106 wd:{oc}; wikibase:sitelinks ?n. FILTER(?n >= {corte}) }} ORDER BY DESC(?n) LIMIT {total}"):
+                    papel[l["p"]].add(nome)
+                    fama[l["p"]] = int(l["n"])
+                break
+            except Recusado:
+                print("  tempo esgotado", nome, corte, flush=True)
         for c in lista:
             try:
                 for l in sparql(f"SELECT ?p ?n WHERE {{ ?p wdt:P27 wd:{c}; wdt:P106 wd:{oc}; wikibase:sitelinks ?n. FILTER(?n >= 4) }} ORDER BY DESC(?n) LIMIT {quota * (6 if c in COTAS else 1)}"):
@@ -174,7 +184,9 @@ def etapa_series():
 PREMIOS = {"oscar_filme": "Q102427", "oscar_direcao": "Q103360", "oscar_ator": "Q103916", "oscar_atriz": "Q103618", "oscar_ator_coad": "Q106291", "oscar_atriz_coad": "Q106301",
            "oscar_roteiro_orig": "Q41417", "oscar_roteiro_adap": "Q107258", "oscar_fotografia": "Q131520", "oscar_trilha": "Q488651", "oscar_internacional": "Q105304", "oscar_animacao": "Q106800",
            "cannes_palma": "Q179808", "veneza_leao": "Q209459", "berlim_urso": "Q154590", "globo_drama": "Q1011509", "bafta_filme": "Q139184", "cesar_filme": "Q24241",
-           "goya_filme": "Q1050451", "dragao_azul": "Q4930004", "david_filme": "Q2298601"}
+           "david_filme": "Q768476", "globo_comedia": "Q670282",
+           "oscar_montagem": "Q281939", "oscar_efeitos": "Q393686", "oscar_figurino": "Q277536", "oscar_arte": "Q277751",
+           "emmy_drama": "Q989438", "emmy_ator_drama": "Q989439", "emmy_atriz_drama": "Q989445"}
 
 
 def etapa_premios():
