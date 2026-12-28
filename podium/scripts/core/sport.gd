@@ -486,6 +486,11 @@ func index_of(p: Dictionary) -> int:
 	return -1
 
 
+## A marca de people[i] pode ser recorde? (vento, por exemplo)
+func vale_recorde(_i: int) -> bool:
+	return true
+
+
 ## Encerra a disputa. rows do melhor para o pior: {p, valor, txt}.
 func finish(rows: Array, wait := 2.5) -> void:
 	if phase == "fim":

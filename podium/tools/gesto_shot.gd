@@ -4,6 +4,7 @@ extends Node
 ## Cada gesto é disparado do mesmo jeito que o esporte dispara (mesmo clipe ou trilha, mesma velocidade e tempo do
 ## contato). Os instantes vão de "t0" a "t1" do gesto; a bola (quando há) fica no ponto do contato.
 ## A linha amarela do quadro é o instante do contato.
+## --q=0 usa céu liso e qualidade baixa: 54 quadros em 40 s sem placa de vídeo, em vez de quatro minutos.
 
 const SPEC := {"sexo": "m", "altura": 1.84, "musculo": 0.8, "gordura": 0.25, "cabelo": "curto2", "pele": "#b87a50"}
 const KIT := {"top_sleeve": -1.0, "top_hem": -0.3, "top_col": Color("#0a8f3c"), "bot_leg": 0.3, "bot_col": Color("#1540a0"), "sock": 0.15}
@@ -19,10 +20,15 @@ func _ready() -> void:
 	for s in OS.get_cmdline_user_args():
 		if "=" in s:
 			args[s.trim_prefix("--").get_slice("=", 0)] = s.get_slice("=", 1)
+	if args.has("q"):
+		Gfx.apply(int(args["q"]))      # 0 a 4: com 0 a grade sai várias vezes mais depressa
 	AthleteBody.warm_up()
 	w = Node3D.new()
 	add_child(w)
-	Stage.studio(w)
+	if args.has("q"):
+		_simples()
+	else:
+		Stage.studio(w)
 	var fl := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(30, 30)
@@ -66,6 +72,25 @@ func _ready() -> void:
 	out.save_jpg(str(args["out"]), 0.88)
 	print("grade em ", args["out"])
 	OS.kill(OS.get_process_id())
+
+
+## Cena barata: sem o céu de nuvens, que é quase todo o custo do estúdio na placa de vídeo por software.
+func _simples() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	we.environment = e
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.52, 0.62, 0.74)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.72, 0.79, 0.9)
+	e.ambient_light_energy = 0.65
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	w.add_child(we)
+	var sol := DirectionalLight3D.new()
+	sol.rotation_degrees = Vector3(-42, 30, 0)
+	sol.light_energy = 1.9
+	sol.shadow_enabled = true
+	w.add_child(sol)
 
 
 func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -> Array:
@@ -135,9 +160,10 @@ func _row(g: String, d: Dictionary, n: int, cam: Camera3D, lado: int, cw: int) -
 			fr.fill_rect(Rect2i(0, 0, cw, 4), Color(0.2, 0.6, 1))
 		shots.append(fr)
 		k += 1
-	a.queue_free()
+	# fica escondido, e não solto: soltar o último corpo joga fora os shaders prontos, e a linha seguinte paga 15 s de novo
+	a.visible = false
 	if st.has("u"):
-		(st["u"] as Node).queue_free()
+		(st["u"] as Node3D).visible = false
 		(st["g"] as Node).free()
 	await get_tree().process_frame
 	print(g, ": ", frames, " quadros")
@@ -173,6 +199,7 @@ var G := {
 			(s["m"] as Mover).act(Plays.HAND_SHOT, 0.35 - 0.29 * 1.1, 0.35 - 0.29 * 1.1 + 0.79, null, 0.35, 1.1)},
 	"hand_passe": {"t0": 0.0, "t1": 0.35, "tc": 0.15,
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Plays.HAND_PASS, 0.35 - 0.15 * 1.25, 0.35 - 0.15 * 1.25 + 0.44, null, 0.35, 1.25)},
+	"dardo": {"t0": 0.0, "t1": 0.8, "tc": 0.15, "go": func(s: Dictionary) -> void: (s["m"] as Mover).act(Gestos.keys("dardo"), 0.0)},
 	"lateral": {"t0": 0.0, "t1": 0.55, "tc": 0.17,
 		"go": func(s: Dictionary) -> void: (s["m"] as Mover).act(TeamSport.THROW, 0.0, -1.0, null, 0.35, 1.0)},
 	"basq_arremesso": {"t0": 0.0, "t1": 1.2, "tc": 0.62, "go": _lance.bind("arremesso", 0.62, 2.0)},
@@ -190,7 +217,7 @@ var G := {
 	"volei_saque": {"t0": 0.0, "t1": 1.3, "tc": 0.52, "cy": 0.3,
 		"go": func(s: Dictionary) -> void:
 			(s["m"] as Mover).hands = 1
-			(s["m"] as Mover).act(Volley.SPIKE, 0.0, 0.9, null, 0.35, 0.35 / 0.52)
+			(s["m"] as Mover).act(Volley._bounded(Gestos.keys("cortada")), 0.0, 0.9, null, 0.35, 0.35 / 0.52)
 			(s["m"] as Mover).leap(0.38, 0.52)},
 	"cortada": {"bola": Vector3(-0.2, 3.05, 0.45), "t0": 0.0, "t1": 1.3, "tc": 0.5, "cy": 0.4,
 		"go": func(s: Dictionary) -> void:
@@ -198,7 +225,7 @@ var G := {
 			m.hands = 1
 			m.ct_off = [Vector3.ZERO, Vector3(0, -0.10, -0.06)]
 			m.leap(0.62, 0.5)
-			m.act(Volley.SPIKE, 0.0, 0.9, Vector3(-0.2, 3.05, 0.45), 0.35, 0.35 / 0.5)},
+			m.act(Volley._bounded(Gestos.keys("cortada")), 0.0, 0.9, Vector3(-0.2, 3.05, 0.45), 0.35, 0.35 / 0.5)},
 	"manchete": {"bola": Vector3(0, 0.62, 0.62), "t0": 0.0, "t1": 0.8, "tc": 0.35, "stance": "baixa",
 		"go": func(s: Dictionary) -> void:
 			var m: Mover = s["m"]

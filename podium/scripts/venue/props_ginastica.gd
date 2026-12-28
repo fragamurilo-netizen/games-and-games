@@ -195,7 +195,7 @@ static func vault(b: Build, t: Transform3D, run := 16.0, h := 1.25) -> void:
 	b.at(old)
 
 
-## Cavalo com alças.
+## Cavalo com alças: 1,60 m de comprimento, tampo a 1,15 m do piso, alças de 12 cm a 42 cm uma da outra.
 static func pommel(b: Build, t: Transform3D) -> void:
 	var old := b.xf
 	b.at(t)
@@ -203,34 +203,68 @@ static func pommel(b: Build, t: Transform3D) -> void:
 	b.color(Color("#30364f"), 0.5).mat("metal_pintado")
 	b.box(Vector3(0, 0.13, 0), Vector3(0.9, 0.06, 0.7))
 	b.color(STEEL, 0.3).mat("cromado")
-	b.cyl(Vector3(0, 0.16, 0), Vector3(0, 0.98, 0), 0.07, 12)
+	b.cyl(Vector3(0, 0.16, 0), Vector3(0, 0.86, 0), 0.07, 14)
 	b.color(SUEDE.darkened(0.1), 0.8).mat("couro")
-	b.tube([Vector3(-0.8, 1.11, 0), Vector3(-0.72, 1.11, 0), Vector3(0.72, 1.11, 0), Vector3(0.8, 1.11, 0)], [0.12, 0.175, 0.175, 0.12], 12)
+	b.tube([Vector3(-0.8, 0.975, 0), Vector3(-0.77, 0.975, 0), Vector3(-0.70, 0.975, 0), Vector3(0.70, 0.975, 0), Vector3(0.77, 0.975, 0), Vector3(0.8, 0.975, 0)], [0.10, 0.155, 0.175, 0.175, 0.155, 0.10], 18)
+	b.color(Color("#d8d2c2"), 0.7).mat("lona")
+	for x: float in [-0.36, 0.36]:
+		b.ring(Vector3(x, 0.975, 0), 0.1752, 0.004, Vector3(1, 0, 0), 28, 6)
 	b.color(Color("#e8e2d0"), 0.5).mat("plastico")
-	for x: float in [-0.22, 0.22]:
-		b.tube([Vector3(x, 1.27, -0.14), Vector3(x, 1.4, -0.12), Vector3(x, 1.41, 0.0), Vector3(x, 1.4, 0.12), Vector3(x, 1.27, 0.14)], 0.017, 8)
+	for x: float in [-0.21, 0.21]:
+		b.tube([Vector3(x, 1.12, -0.145), Vector3(x, 1.235, -0.13), Vector3(x, 1.268, -0.085), Vector3(x, 1.27, 0.0), Vector3(x, 1.268, 0.085), Vector3(x, 1.235, 0.13), Vector3(x, 1.12, 0.145)], 0.017, 10)
 	b.at(old)
 
 
-## Argolas: pórtico de 5,75 m, cabos e argolas a 2,80 m.
-static func rings(b: Build, t: Transform3D) -> void:
+## Argolas: pórtico de 5,80 m; argolas a 2,80 m do piso (3 m de cabo). com = falso deixa só o pórtico, para a prova em que
+## os cabos se mexem (ring_unit).
+static func rings(b: Build, t: Transform3D, com := true) -> void:
 	var old := b.xf
 	b.at(t)
-	mat(b, Vector3.ZERO, 2.4, 6.0, 0.2)
+	if com:
+		mat(b, Vector3.ZERO, 2.4, 6.0, 0.2)
 	b.color(STEEL, 0.3).mat("cromado")
 	for x: float in [-1.45, 1.45]:
-		b.cyl(Vector3(x, 0, 0), Vector3(x, 5.6, 0), 0.045, 10)
+		b.cyl(Vector3(x, 0, 0), Vector3(x, 5.62, 0), 0.045, 12)
 		b.box(Vector3(x, 0.03, 0), Vector3(0.4, 0.06, 1.2))
 		_cables(b, x, 5.4, 0.0, 3.2)
-	b.tube([Vector3(-1.45, 5.6, 0), Vector3(-1.2, 5.78, 0), Vector3(1.2, 5.78, 0), Vector3(1.45, 5.6, 0)], 0.045, 10)
+	b.tube([Vector3(-1.45, 5.62, 0), Vector3(-1.2, 5.82, 0), Vector3(1.2, 5.82, 0), Vector3(1.45, 5.62, 0)], 0.045, 12)
 	for x: float in [-0.25, 0.25]:
-		b.color(Color("#9aa0b4"), 0.4).mat("galvanizado")
-		b.cyl(Vector3(x, 5.78, 0), Vector3(x, 3.5, 0), 0.005, 5)
-		b.color(Color("#e8e2d0"), 0.7).mat("lona")
-		b.box(Vector3(x, 3.2, 0), Vector3(0.035, 0.6, 0.006))
-		b.color(WOOD, 0.4).mat("madeira")
-		b.ring(Vector3(x, 2.8, 0), 0.105, 0.014, Vector3(1, 0, 0), 18, 8)
+		b.color(Color("#30364f"), 0.4).mat("metal_pintado")
+		b.cyl(Vector3(x, 5.80, 0), Vector3(x, 5.70, 0), 0.03, 10)
+		if com:
+			_argola(b, Vector3(x, 5.8, 0), 3.0)
 	b.at(old)
+
+
+## Um cabo com a fita de couro e a argola de madeira, da ponta de cima (topo) para baixo; o fundo da argola fica a L.
+static func _argola(b: Build, topo: Vector3, L: float) -> void:
+	b.color(Color("#9aa0b4"), 0.4).mat("galvanizado")
+	b.cyl(topo, topo + Vector3(0, -(L - 0.86), 0), 0.005, 6)
+	b.cyl(topo + Vector3(0, -(L - 0.90), 0), topo + Vector3(0, -(L - 0.82), 0), 0.013, 8)
+	b.color(Color("#e8e2d0"), 0.7).mat("lona")
+	b.box(topo + Vector3(0, -(L - 0.52), 0), Vector3(0.006, 0.66, 0.035))
+	b.color(WOOD, 0.4).mat("madeira")
+	b.ring(topo + Vector3(0, -(L - 0.104), 0), 0.104, 0.014, Vector3(1, 0, 0), 28, 10)
+
+
+## Cabo com argola que se mexe. Mire com ring_aim.
+static func ring_unit(pai: Node, topo: Vector3, L := 3.0) -> Node3D:
+	var b := Build.new()
+	_argola(b, Vector3.ZERO, L)
+	var n: Node3D = b.node()
+	n.position = topo
+	n.set_meta("L", L)
+	pai.add_child(n)
+	return n
+
+
+## Aponta o cabo para a mão. eixo = direção da barra dentro da palma: a argola gira no cabo para acompanhar.
+static func ring_aim(n: Node3D, topo: Vector3, mao: Vector3, eixo := Vector3(0, 0, 1)) -> void:
+	var v := topo - mao
+	var y := v.normalized()
+	var x := y.cross(eixo)
+	x = x.normalized() if x.length() > 0.25 else y.cross(Vector3(0, 0, 1)).normalized()
+	n.transform = Transform3D(Basis(x, y * (v.length() / float(n.get_meta("L"))), x.cross(y)), topo)
 
 
 ## Paralelas simétricas: barras de 3,5 m a 2,0 m do piso.

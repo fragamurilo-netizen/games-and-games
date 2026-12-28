@@ -20,14 +20,21 @@ static func make(ev: Dictionary, mine: String, sd: int, custom := {}) -> Array:
 		if c["cod"] == mine:
 			continue
 		var w := float(c["nivel"]) * 0.8 + 9.0 * DB.tradicao(ev, c["cod"]) + rng.randf() * 2.0
-		pool.append([w * rng.randf_range(0.55, 1.0), c["cod"]])
+		pool.append([w * rng.randf_range(0.55, 1.0), c["cod"], 0])
+	# nas chaves individuais um país de tradição leva mais de um atleta, até a cota da federação
+	if ev.has("chave"):
+		for k in range(1, Regulamento.cota(ev)):
+			for c: Dictionary in DB.countries:
+				var trad := DB.tradicao(ev, c["cod"])
+				if trad > 0.55:
+					pool.append([(float(c["nivel"]) * 0.8 + 9.0 * trad + rng.randf() * 2.0) * rng.randf_range(0.55, 1.0) * (1.0 - 0.22 * k), c["cod"], k])
 	pool.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var out: Array = [person(ev, mine, sd)]
 	out[0]["eu"] = true
 	if not custom.is_empty():
 		out[0].merge(custom, true)
 	for i in mini(n - 1, pool.size()):
-		out.append(person(ev, pool[i][1], sd))
+		out.append(person(ev, pool[i][1], sd, pool[i][2]))
 	if ev.get("time", false):
 		for p: Dictionary in out:
 			p["time"] = Person.country(p["pais"])["nome"]

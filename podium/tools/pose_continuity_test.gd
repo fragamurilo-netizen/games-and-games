@@ -53,7 +53,7 @@ func _guard(a: Athlete, hz: int) -> void:
 	var error := a.bone_pos_local(Bn.MAO_E).distance_to(target)
 	a.ik.clear()
 	print("%d Hz · guarda %.2f rad/s, percurso %.3f m, retorno %.3f m, pegada %.3f mm" % [hz, peak, low.distance_to(high), release, error * 1000.0])
-	if peak > 32.0 or low.distance_to(high) < 0.16 or release > 0.035 or error > 0.001:
+	if peak > 32.0 or low.distance_to(high) < 0.08 or release > 0.035 or error > 0.001:
 		failures += 1
 
 

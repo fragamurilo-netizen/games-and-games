@@ -7,7 +7,8 @@ func _ready() -> void:
 		if "=" in s:
 			a[s.get_slice("=", 0).trim_prefix("--")] = s.get_slice("=", 1)
 	var n := int(a.get("n", 150))
-	for k: String in str(a.get("k", "solo,trave,barra,paralelas,fita,nado")).split(","):
+	GymPerf.masc = a.has("masc")
+	for k: String in str(a.get("k", "solo,trave,barra,paralelas,fita,nado,argolas,cavalo,simetricas,mesa,arco,bola,macas")).split(","):
 		for sk: float in [0.5, 0.65, 0.8, 0.92]:
 			var r := RandomNumberGenerator.new()
 			r.seed = 5
@@ -18,13 +19,13 @@ func _ready() -> void:
 			var tot: Array = []
 			var dd := {}
 			for j in n:
-				var p := GymPerf.new(k, GymPerf.ai_picks(k, sk, r), 100 + j, 1.0, sk)
+				var p := GymPerf.make(k, GymPerf.ai_picks(k, sk, r), 100 + j, 1.0, sk, a.has("curta"))
 				p.run_ai()
 				sD += p.d_score()
 				sE += p.e_score()
 				sF += p.falls
 				sT += p.T
-				tot.append(p.d_score() + p.e_score() - p.pen)
+				tot.append(p.d_score() + p.e_score() - p.pen + (p.a_score() if GymPerf.RITMICA.has(k) else 0.0))
 				for d: Array in p.ded:
 					dd[d[0]] = float(dd.get(d[0], 0.0)) + float(d[1]) / n
 			tot.sort()

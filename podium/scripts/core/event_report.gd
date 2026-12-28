@@ -226,7 +226,7 @@ func individual(s: Node, results: Array) -> Array:
 		rows.append(["Velocidade média", Sport.num(3.6*distance/float(mine["valor"]),1) + " km/h"])
 	if s.attempt_splits.size() > 0:
 		var count: int = s.attempt_splits.size()
-		var spacing := 25 if s.relay else 10
+		var spacing: int = s.split_step if "split_step" in s else (25 if s.relay else 10)
 		for i in mini(3,count):
 			var index := roundi(float(i) * (count - 1) / 2.0) if count > 2 else i
 			rows.append(["Parcial aos %d m" % ((index + 1) * spacing), duration(s.attempt_splits[index])])
