@@ -58,6 +58,7 @@ var armed := false
 var toe := 0.0                     # onde o pé de impulso caiu em relação à borda da tábua
 var last_toe := 8.5                # da tentativa anterior (8.5 = ainda não saltou, 9 = passou direto)
 var fault := ""
+var _ventadas := {}               # marcas do jogador feitas com vento acima de 2,0
 var wind_v := 0.0                  # vento na corrida (m/s; positivo = a favor)
 var wind_now := 0.0
 var wind_ph := 0.0
@@ -784,6 +785,9 @@ func _jump(dt: float) -> void:
 		info += " · vento %s" % _wind_txt(wind_v)
 		if wind_v > 2.0:
 			info += " (acima de 2,0: não vale recorde)"
+			_ventadas["%.2f" % d] = true
+		elif _ventadas.has("%.2f" % d):
+			_ventadas.erase("%.2f" % d)
 		note("queda %.2f %s %s" % [d, fault, info])
 		if fault != "":
 			_ump_pose(-1)
@@ -1683,3 +1687,8 @@ func _bot(_dt: float) -> void:
 						Ctl.bot_btn["a"] = fly > fly_len - 0.065 + bot_e * 0.02
 				"altura": Ctl.bot_btn["a"] = hold < 0.19 + bot_e * 0.03
 				"vara": Ctl.bot_btn["a"] = fly / 1.45 > 0.7 + bot_e * 0.04 and not step2
+
+
+## A marca com vento acima de 2,0 m/s vale para a medalha, não para o recorde.
+func vale_recorde(i: int) -> bool:
+	return i != me or not _ventadas.has("%.2f" % best(me))

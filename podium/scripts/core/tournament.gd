@@ -2,12 +2,7 @@ class_name Tournament
 extends RefCounted
 ## Calendário de seleções. Uma rodada inteira avança por vez. O sorteio dos
 ## outros jogos não altera a semente que governa a bola e os adversários.
-const POOLS := {"fut_m":[4,4], "fut_f":[3,4], "basq":[3,4], "volei":[3,4],
-	"hand":[2,6], "hoq":[2,6], "polo_m":[2,6], "polo_f":[2,5],
-	"b3":[1,8], "rug":[3,4], "praia":[6,4], "futsal":[4,4], "areia":[4,4],
-	"lax":[2,3], "flag":[2,3], "beisebol":[2,3], "softbol":[2,3], "cricket":[2,3], "badminton":[16,3]}
-## Chaves de eliminação direta, com o tamanho de cada esporte. Os cabeças de chave só se cruzam nas últimas fases.
-const CHAVES := {"tenis":64, "mesa":64, "squash":32, "boxe":32, "tkd":16, "judo":32, "luta":16, "espada":32}
+## O tamanho dos grupos e das chaves, a saída para o mata-mata e a repescagem vêm da edição (data/regulamentos.json).
 const VOLTAS := {64:"r1", 32:"r2", 16:"o", 8:"q", 4:"s"}
 
 var sport: String
@@ -28,22 +23,27 @@ var rng := RandomNumberGenerator.new()
 var _bye := []
 var _out := []
 var _bronze := []
+var saida := ""                    # como os grupos viram mata-mata
+var bronzes := 1
+var repescagem := ""               # "", "quartas" (judô) ou "finalistas" (luta e taekwondo)
+var _passos := {}                  # fase -> [vencedores, perdedores] de cada confronto, na ordem da chave
+var _bronzes := []                 # confrontos que valem bronze, à espera da repescagem
 
 
 static func configure(ev: Dictionary) -> Dictionary:
-	var id := str(ev.id)
-	var shape: Array = POOLS.get(id, POOLS.get(id.get_slice("_",0), []))
-	var chave := int(CHAVES.get(id.get_slice("_",0), 0)) if str(ev.get("script", "")) != "air" else 0
-	if chave > 0:
-		var direto := ev.duplicate(true)
-		direto.n = mini(chave, 1 << int(log(DB.countries.size()) / log(2.0)))
-		direto.chave = direto.n
-		return direto
-	if shape.is_empty():
+	var f := Regulamento.torneio(ev)
+	if f.is_empty():
 		return ev
 	var event := ev.duplicate(true)
-	event.n = int(shape[0])*int(shape[1])
-	event.pools = int(shape[0])
+	if f.has("chave"):
+		event.n = mini(int(f.chave), 1 << int(log(DB.countries.size()) / log(2.0)))
+		event.chave = event.n
+	else:
+		event.n = int(f.grupos)*int(f.times)
+		event.pools = int(f.grupos)
+	event.saida = str(f.get("saida", ""))
+	event.bronzes = int(f.get("bronzes", 1))
+	event.repescagem = str(f.get("repescagem", ""))
 	return event
 
 
@@ -52,6 +52,9 @@ func start(event: Dictionary, people: Array, player: int) -> void:
 	me = player
 	duration = clampi(int(Save.opt("dur")),0,3)
 	teams = people
+	saida = str(event.get("saida", ""))
+	bronzes = int(event.get("bronzes", 1))
+	repescagem = str(event.get("repescagem", ""))
 	rng.seed = hash("%s:%s" % [event.id, teams[me].semente])
 	if event.has("chave"):
 		_monta_chave()
@@ -254,33 +257,85 @@ func _play_day(a: int,b: int,won: bool) -> void:
 		else:
 			_qualify()
 		return
-	if stage == "s":
-		_bronze = losers
-		fixtures = [winners]
-		stage = "f"
-	elif stage == "f" and sport == "boxe":
-		# no boxe quem perde a semifinal já é bronze, os dois
-		ranked = winners+losers+_bronze+_out
-		stage = ""
-		fixtures = []
-	elif stage == "f":
-		ranked = winners+losers
-		fixtures = [_bronze]
-		stage = "b"
-	elif stage == "b":
-		ranked += winners+losers+_out
-		stage = ""
-		fixtures = []
-	else:
-		losers.sort_custom(better)
-		_out = losers + _out
-		if stage == "p":
-			_seed(_bye + winners)
-		else:
+	_passos[stage] = [winners, losers]
+	match stage:
+		"s":
+			_bronze = losers
+			if repescagem != "":
+				_chama_repescagem()
+				return
+			stage = "f"
+			fixtures = [winners]
+		"f":
+			ranked = winners+losers
+			if bronzes == 2:
+				# sem disputa (boxe), os dois semifinalistas são bronze; com repescagem, já lutaram por ele
+				_encerra(_bronze)
+				return
+			fixtures = [_bronze]
+			stage = "b"
+		"b":
+			if repescagem != "":
+				_bronze = winners+losers
+				stage = "f"
+				fixtures = [_passos["s"][0]]
+				return
+			ranked += winners+losers
+			_encerra([])
+		"p":
+			if repescagem != "":
+				for x: int in losers:
+					_out.push_front(x)
+				# quem sai da repescagem enfrenta um semifinalista vencido: no judô, o da outra metade
+				stage = "b"
+				var sf: Array = _passos["s"][1]
+				fixtures = [[winners[0], sf[1 if repescagem == "quartas" else 0]], [winners[1], sf[0 if repescagem == "quartas" else 1]]]
+				return
+			losers.sort_custom(better)
+			_out = losers + _out
+			var cabecas := _bye
+			_bye = []
+			_seed(cabecas + winners)
+		_:
+			if stage == "q" and repescagem == "quartas":
+				pass                         # os quatro ainda voltam pela repescagem
+			else:
+				var saem := losers.duplicate()
+				saem.sort_custom(better)
+				_out = saem + _out
+			if not _bye.is_empty():
+				# folga: os líderes entram na semifinal, cada um do lado oposto ao seu grupo
+				stage = "s"
+				fixtures = [[_bye[0], winners[1]], [_bye[1], winners[0]]]
+				_bye = []
+				return
 			stage = VOLTAS[winners.size()]
 			fixtures = []
 			for i in range(0,winners.size(),2):
 				fixtures.append([winners[i],winners[i+1]])
+
+
+func _encerra(meio: Array) -> void:
+	ranked = ranked + meio + _out
+	stage = ""
+	fixtures = []
+
+
+## Segunda chance. No judô voltam os quatro derrotados nas quartas; na luta e no taekwondo, quem perdeu para um finalista.
+func _chama_repescagem() -> void:
+	stage = "p"
+	fixtures = []
+	if repescagem == "quartas":
+		var q: Array = _passos["q"][1]
+		fixtures = [[q[0], q[1]], [q[2], q[3]]]
+		return
+	for finalista: int in _passos["s"][0]:
+		var vitimas := []
+		for fase: String in ["o", "q"]:
+			vitimas.append(int(_passos[fase][1][(_passos[fase][0] as Array).find(finalista)]))
+		for x: int in vitimas:
+			_out.erase(x)
+		fixtures.append(vitimas)
 
 
 func _qualify() -> void:
@@ -291,21 +346,43 @@ func _qualify() -> void:
 			line.append(pool[place])
 		line.sort_custom(better)
 		seeds += line
-	if sport in ["b3","praia"]:
-		var direct := 2 if sport == "b3" else 14
-		_bye = seeds.slice(0,direct)
-		_out = seeds.slice(direct+4)
-		stage = "p"
-		fixtures = [[seeds[direct],seeds[direct+3]], [seeds[direct+1],seeds[direct+2]]]
-		return
+	match saida:
+		"b3", "praia":
+			var direct := 2 if saida == "b3" else 14
+			_bye = seeds.slice(0,direct)
+			_out = seeds.slice(direct+4)
+			stage = "p"
+			fixtures = [[seeds[direct],seeds[direct+3]], [seeds[direct+1],seeds[direct+2]]]
+			return
+		"b3x12":
+			# primeiro e segundo esperam nas quartas; terceiro pega o sexto do outro grupo, quarto pega o quinto
+			_bye = seeds.slice(0,4)
+			_out = []
+			stage = "p"
+			var a: Array = groups[0]
+			var b: Array = groups[1]
+			fixtures = [[a[2],b[5]], [b[2],a[5]], [a[3],b[4]], [b[3],a[4]]]
+			return
+		"semi":
+			_out = seeds.slice(4)
+			stage = "s"
+			fixtures = [[groups[0][0], groups[1][1]], [groups[1][0], groups[0][1]]] if groups.size() == 2 else [[seeds[0], seeds[3]], [seeds[1], seeds[2]]]
+			return
+		"final":
+			_out = seeds.slice(4)
+			_bronze = [seeds[2], seeds[3]]
+			stage = "f"
+			fixtures = [[seeds[0], seeds[1]]]
+			return
+		"folga":
+			_bye = [groups[0][0], groups[1][0]]
+			_out = []
+			stage = "q"
+			fixtures = [[groups[0][1], groups[1][2]], [groups[1][1], groups[0][2]]]
+			return
 	if groups.size() == 16:
 		_out = seeds.slice(16)
 		_seed(seeds.slice(0, 16))
-		return
-	if groups.size() == 2 and groups[0].size() == 3:
-		_out = seeds.slice(4)
-		stage = "s"
-		fixtures = [[groups[0][0], groups[1][1]], [groups[1][0], groups[0][1]]]
 		return
 	_out = seeds.slice(8)
 	if groups.size() == 2:
@@ -325,14 +402,18 @@ func _qualify() -> void:
 ## Cabeças de chave em metades opostas. Evita reencontro já na estreia.
 func _seed(seeds: Array) -> void:
 	stage = {4:"s",8:"q",16:"o"}[seeds.size()]
-	if sport == "b3":
+	if seeds.size() == 4:
 		fixtures = [[seeds[0],seeds[3]],[seeds[1],seeds[2]]]
 		return
 	var half := seeds.size() >> 1
 	var bottom := seeds.slice(half)
 	bottom.reverse()
 	fixtures = []
-	_pair(seeds.slice(0,half),bottom)
+	if not _pair(seeds.slice(0,half),bottom):
+		# todos os que sobraram vieram do mesmo grupo: aí o reencontro é inevitável
+		fixtures = []
+		for i in half:
+			fixtures.append([seeds[i], bottom[i]])
 	var order := [0,3,1,2] if half == 4 else [0,7,3,4,1,6,2,5]
 	var matches := fixtures
 	fixtures = []

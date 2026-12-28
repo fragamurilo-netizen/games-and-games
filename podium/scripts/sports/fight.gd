@@ -41,6 +41,7 @@ var cards := [0, 0]                # boxe: juízes a favor de cada um até aqui
 var judges: Array = []             # boxe: soma de cada um dos cinco juízes [[a, b], ...]
 var last_cards: Array = []         # cartões do round que acabou
 var round_pts := [0.0, 0.0]
+var soma := bool(Regulamento.r("taekwondo", "soma", false))      # até Tóquio 2020 os pontos dos três rounds somavam
 var rw := [0, 0]                   # taekwondo: rounds vencidos
 var gj := [0, 0]                   # taekwondo: gam-jeom no round
 var tech := [[0, 0, 0, 0], [0, 0, 0, 0]]   # taekwondo: pontos de giro, cabeça, colete e acertos (desempate)
@@ -346,7 +347,7 @@ func _round() -> void:
 	round_pts = [0.0, 0.0]
 	gj = [0, 0]
 	tech = [[0, 0, 0, 0], [0, 0, 0, 0]]
-	if tkd:
+	if tkd and not (soma and rnd > 1):
 		pts = [0, 0]
 	st = "luta"
 	st_t = 0.0
@@ -1173,11 +1174,14 @@ func _end_round(forced := -1) -> void:
 		note("round %d para %d (%d a %d) %s" % [rnd, w, pts[0], pts[1], why])
 		var txt := "%d a %d%s" % [pts[0], pts[1], "" if why == "" else " · " + why]
 		_board()
-		if rw[w] >= 2:
+		if soma and rnd < 3 and forced < 0:
+			hud.say("FIM DO ROUND %d" % rnd, "%d a %d · os pontos seguem para o próximo" % [pts[0], pts[1]], Hud.GOLD if w == 0 else Hud.CORAL, 2.0)
+			return
+		if rw[w] >= 2 or soma:
 			st = "fim"
 			_win_pose(w)
 			PropsLutas.ref_sign(ref_st, "alto_e" if w == 0 else "alto_d", 2.5)
-			over(w == 0, "%d rounds a %d" % [rw[0], rw[1]])
+			over(w == 0, "%d a %d" % [pts[0], pts[1]] if soma else "%d rounds a %d" % [rw[0], rw[1]])
 			return
 		hud.say("ROUND %d PARA %s" % [rnd, name_of(P() if w == 0 else foe_p()).to_upper()], txt, Hud.GOLD if w == 0 else Hud.CORAL, 2.0)
 		PropsLutas.ref_sign(ref_st, "alto_e" if w == 0 else "alto_d", 1.6)
