@@ -54,7 +54,9 @@ static func roupa(genero: String, epoca: String, fem: bool, iso: String, rng: Ra
 			"BR": if epoca == "sec19" and genero in ["acao", "aventura"] and not fem: return "cangaceiro"
 	elif iso == "IN" and genero in ["romance", "musical", "drama"] and rng.randf() < 0.6: return "sari" if fem else "sherwani"
 	var l: Array = EPOCA.get(epoca, HOJE.get(genero, HOJE.drama))[j]
-	return l[rng.randi() % l.size()]
+	var veste: String = l[rng.randi() % l.size()]
+	if veste in ["heroi", "heroina", "espacial"] and genero not in ["acao", "ficcao", "fantasia", "aventura", "comedia"]: return "sobretudo" if not fem else "blazer"   # uniforme de herói não combina com drama
+	return veste
 
 
 ## Ficha e modo de desenhar um papel. papel: {nome, sexo, idade_min, idade_max, tipo}. d: {genero, epoca, iso, tema}.

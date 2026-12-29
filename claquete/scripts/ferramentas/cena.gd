@@ -54,7 +54,7 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 	var tr: Dictionary = f.get("copia", {}) if args.has("copia") else Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "promessa": args.get("promessa", "fiel"), "semente": int(args.get("semente", 1)), "revela": 1})
 	if args.has("estilo"): tr = Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "semente": int(args.get("semente", 1)), "estilo": args.estilo})
 	if args.has("editado") and not f.get("trailer",{}).is_empty(): tr=f.trailer
-	if tr.is_empty(): tr = Producao.Negativo.copia(m, f)
+	if tr.is_empty() or args.get("copia", "") == "nova": tr = Producao.Negativo.copia(m, f)
 	if tr.is_empty(): return
 	print("%s, %s: %d cortes, %.1f s, nota %d %s" % [f.titulo, f.genero, tr.cortes.size(), Trailer.duracao(tr.cortes), int(tr.get("nota", f.qualidade)), tr.get("itens", []).map(func(x): return "%s %d" % [x[0], int(x[1])])])
 	var x := TocaTrailer.novo(m, f, tr, {"cheio": true})

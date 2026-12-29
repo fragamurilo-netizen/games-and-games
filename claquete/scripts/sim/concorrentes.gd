@@ -70,7 +70,7 @@ static func comecar(m: Mundo) -> void:
 		fora.erase(m.estudio.pais)
 		_mistura(m, fora)
 		for i in QUANTAS:
-			var iso: String = m.estudio.pais if i < 4 else fora[i]
+			var iso: String = m.estudio.pais if i < 4 else fora[i % fora.size()]
 			var c := _fundar(m, ts[i], iso, m.ano0 - m.rng.randi_range(2, clampi(m.ano0 - 1908, 4, 46)))
 			# Já existem quando a partida começa: há um filme quase pronto e outro no papel.
 			_pautar(m, c, m.rng.randi_range(4, 17))

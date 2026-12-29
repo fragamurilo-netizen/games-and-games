@@ -337,7 +337,9 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 	else: _elenco(gente, d, marcas, c, luz, lado)
 	var fr := Svg.new()
 	var perto: bool = d.plano in ["janela", "fresta", "espelho", "carro"]
-	if perto: _moldura(fr, d, c, r, lado)
+	# O espelho, a janela e a porta ficam do lado de quem está em foco, não do lado da luz.
+	var lm := (1.0 if int(d.foco) % 2 else -1.0) if d.pers.size() > 1 else lado
+	if perto: _moldura(fr, d, c, r, lm)
 	elif d.plano in ["geral", "contra", "vazio"]: Cenarios.frente(fr, d.set, c, r, lado)
 	if d.get("luz", "") == "projetor" and d.plano != "detalhe" and not d.get("cinema", false):
 		var o := Vector2(0.02, 1.17)
@@ -349,7 +351,7 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 	if d.plano == "espelho" and d.pers.size():
 		# quem se olha, de costas e fora de foco, na beira da câmera
 		var vulto := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
-		_elenco(vulto, d, [[marcas[0][0], 1.0 - 0.62 * lado, 1.5, 0.4, 0.0, false, true, marcas[0][7]]], c, luz, lado)
+		_elenco(vulto, d, [[marcas[0][0], 1.0 - 0.62 * lm, 1.5, 0.4, 0.0, false, true, marcas[0][7]]], c, luz, lado)
 		if w > 200: Luz.desfoca(vulto, 0.014)
 		fre.blend_rect(vulto, tudo, Vector2i.ZERO)
 	if w > 200 and not perto and not fr.corpo.is_empty(): Luz.desfoca(fre, 0.022)

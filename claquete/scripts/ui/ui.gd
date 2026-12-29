@@ -75,8 +75,13 @@ static func contraste(a: Color, b: Color) -> float:
 
 ## No modo claro, escurece a cor do texto até dar para ler sobre fundo claro. O tom continua o mesmo.
 static func legivel(c: Color) -> Color:
-	if not claro or c.a < 0.05: return c
+	if c.a < 0.05: return c
 	var r := c
+	if not claro:   # no escuro a letra colorida clareia até dar leitura
+		for i in 14:
+			if luz(r) >= 0.24: break
+			r = Color.from_hsv(r.h, r.s * 0.93, minf(1.0, r.v * 1.08 + 0.02), r.a)
+		return r
 	for i in 14:
 		if luz(r) <= 0.168: break
 		r = Color.from_hsv(r.h, minf(1.0, r.s * 1.06 + (0.05 if r.s > 0.08 else 0.0)), r.v * 0.9, r.a)

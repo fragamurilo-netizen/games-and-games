@@ -177,24 +177,116 @@ static func _cobrir(v: Array, k: int, c: Dictionary, t: Dictionary, a: String, d
 	var outro := (foco + 1) % n
 	var avanca := "esq" if foco % 2 else "dir"
 	var insere: bool = c.get("funcao", "") in ["pista", "desvio"] and entrada <= 3 and not c.get("guardar", false) and not t.quadro.get("projecao", false)
+	# Cena longa começa pelo lugar: a câmera chega antes da conversa.
+	if dur >= 13.0:
+		var chega := _chegada(c, t, a, v)
+		if chega != "":
+			var d0 := dur * 0.16
+			_plano(v, k, t, chega, d0, primeiro, parte, entrada, som, imagens)
+			v[-1].locutor = -1
+			v[-1].mov = ["dir", "esq", "afasta", "sobe"][absi(int(t.quadro.semente)) % 4] if t.ano >= 1930 else "fixo"
+			dur -= d0
+			entrada += d0
+			som = "ponte"
+			primeiro = ""
 	var d1 := dur * (0.32 if primeiro != "" or a == "detalhe" else 0.235)
 	var d2 := dur * (0.2 if insere else 0.245)
 	var d3 := dur - d1 - d2
 	_plano(v, k, t, a, d1, primeiro, parte, entrada, som, imagens)
 	v[-1].locutor = -1
 	if a in ["geral", "dois", "medio"]: v[-1].mov = avanca
-	var insert := "detalhe" if insere else ("ombro" if n > 1 else "medio")
-	if insert == a: insert = "close" if n > 1 else "geral"
+	var perto := _de_perto(c, t, a, v)
+	var insert := "detalhe" if insere else _de_apoio(c, t, a, perto, v)
 	var reacao_depois: bool = not insere and c.get("funcao", "") in ["pacto", "perda", "resposta", "verdade"]
 	if reacao_depois:
-		_plano(v, k, t, "close" if a != "close" else "medio", d3, fala, parte, entrada + d1, "ponte", imagens)
+		_plano(v, k, t, perto, d3, fala, parte, entrada + d1, "ponte", imagens)
 		_plano(v, k, t, insert if n > 1 else "geral", d2, "", parte, entrada + d1 + d3, "ponte", imagens)
 		v[-1].foco = outro
 		v[-1].mov = "afasta" if n == 1 else "fixo"
 	else:
 		_plano(v, k, t, insert, d2, "", parte, entrada + d1, "ponte", imagens)
 		if not insere: v[-1].foco = outro
-		_plano(v, k, t, "close" if a != "close" else "medio", d3, fala, parte, entrada + d1 + d2, "ponte", imagens)
+		_plano(v, k, t, perto, d3, fala, parte, entrada + d1 + d2, "ponte", imagens)
+
+
+## O plano que abre a cena longa: o lugar visto de longe, as costas de quem chega ou o vidro da janela.
+static func _chegada(c: Dictionary, t: Dictionary, a: String, v: Array) -> String:
+	var ja := _recentes(v, 5)
+	for p in [["longe", "costas", "vazio"], ["costas", "longe", "vazio"], ["janela", "vazio", "longe"], ["vazio", "longe", "costas"]][absi(int(t.quadro.semente)) / 3 % 4]:
+		if p != a and p not in ja and Quadro.cabe(p, c, t.quadro.get("epoca", "atual")): return p
+	return ""
+
+
+## Enquadramentos usados há pouco: repetir o mesmo olhar toda cena cansa.
+static func _recentes(v: Array, n: int) -> Array:
+	return v.slice(-n).filter(func(x): return x.t == "quadro").map(func(x): return x.plano)
+
+
+## O plano da fala: close quase sempre; no susto, na revelação e no auge a câmera chega aos olhos, à fresta ou ao espelho.
+static func _de_perto(c: Dictionary, t: Dictionary, a: String, feito: Array) -> String:
+	var ja := _recentes(feito, 8)
+	ja.erase("close")
+	var h := absi(int(t.quadro.semente)) / 7
+	var v: Array = {"susto": ["olhos", "fresta"], "tensao": ["fresta", "olhos", "close"], "revelacao": ["olhos", "espelho", "close"], "emocao": ["close", "espelho", "olhos", "janela"], "romance": ["close", "olhos", "janela"],
+		"confronto": ["close", "olhos", "baixo"], "acao": ["baixo", "close"], "luta": ["baixo", "olhos"], "perseguicao": ["carro", "baixo", "close"]}.get(c.tipo, ["close", "close", "janela", "baixo"])
+	for i in v.size():
+		var p: String = v[(h + i) % v.size()]
+		if p != a and p not in ja and Quadro.cabe(p, c, t.quadro.get("epoca", "atual")) and not (p == "carro" and t.quadro.pers.any(func(q): return float(q.op.get("idade", 30)) < 18.0)): return p
+	return "close" if a != "close" else "medio"
+
+
+## O plano entre um e outro: quem escuta, o grupo inteiro, o carro em movimento.
+static func _de_apoio(c: Dictionary, t: Dictionary, a: String, perto: String, feito: Array) -> String:
+	var ja := _recentes(feito, 4)
+	ja.erase("ombro")
+	var n: int = t.quadro.pers.size()
+	var h := absi(int(t.quadro.semente)) / 11
+	var v := ["ombro", "ombro", "grupo", "dois"] if n > 2 else (["ombro", "ombro", "dois", "costas"] if n > 1 else ["medio", "costas", "janela", "espelho"])
+	for i in v.size():
+		var p: String = v[(h + i) % v.size()]
+		if p not in [a, perto] and p not in ja and Quadro.cabe(p, c, t.quadro.get("epoca", "atual")): return p
+	return "geral" if a != "geral" else "close"
+
+
+## Emendas entre cenas, do jeito de cada época, e tela dividida no auge dos filmes de movimento.
+static func _emendas(v: Array, capitulos: Array, genero: String, ano: int, corrido: bool) -> void:
+	var inicio := {}
+	for i in capitulos.size(): inicio[capitulos[i][0]] = i
+	var antes := ""
+	for i in v.size():
+		var c: Dictionary = v[i]
+		if c.t != "quadro": continue
+		if inicio.has(i):
+			var h := absi(int(c.sem)) / 5 % 6
+			if c.get("som", "") == "ponte": c.trans = "corte"
+			elif ano < 1930: c.trans = "iris" if h < 3 or inicio[i] == 0 else "fade"
+			elif inicio[i] == 0 or c.parte != antes: c.trans = "fade"
+			elif ano < 1962: c.trans = "cortina" if h < 2 and genero in ["aventura", "comedia", "acao", "historico", "fantasia"] else ("fade" if h == 2 else "corte")
+			elif genero in ["acao", "comedia", "policial"] and h == 0: c.trans = "chicote"
+			elif genero in ["terror", "suspense", "ficcao"] and h == 0 and ano >= 1999: c.trans = "falha"
+			elif h == 1 and ano in range(1968, 1999): c.trans = "queima"
+			else: c.trans = "corte"
+		antes = c.parte
+	if ano < 1966 or not corrido or genero not in ["acao", "policial", "musical", "comedia", "aventura", "ficcao"]: return
+	var auge := range(v.size()).filter(func(i): return v[i].t == "quadro" and v[i].parte == "climax" and v[i].legenda == "" and v[i].dur >= 2.0)
+	if auge.is_empty(): return
+	var x: Dictionary = v[auge[0]]
+	var q := {}
+	for c in v: if c.t == "quadro" and c.fonte == x.fonte and c.plano != x.plano: q = c
+	if q: x.junto = [{"cena": q.cena, "plano": q.plano, "foco": q.foco, "sem": q.sem, "fonte": q.fonte, "mov": "sobe"}]
+
+
+## Letreiros do fim, na ordem de um filme de verdade.
+static func _letreiros(m: Mundo, f: Dictionary, studio: String) -> Array:
+	var v := [[m.pessoa(f.equipe.direcao.id).get("nome", studio), "Direção", 3.0]]
+	var autor: String = m.pessoa(f.get("autor", "")).get("nome", "")
+	if autor: v.append([autor, "Roteiro", 1.7])
+	var ps: Array = f.papeis.filter(func(p): return p.ator != "")
+	for p in ps.slice(0, 4): v.append([m.pessoa(p.ator).get("nome", ""), p.nome, 1.7])
+	for q in [["fotografia", "Fotografia"], ["musica", "Música"], ["montagem", "Montagem"]]:
+		var nome: String = m.pessoa(f.equipe[q[0]].id).get("nome", "")
+		if nome: v.append([nome, q[1], 1.4])
+	return v.filter(func(x): return x[0] != "")
 
 
 ## A edição condensada nasce do mesmo material da ilha. Para variar a duração sem retimar entradas,
@@ -260,13 +352,16 @@ static func copia(m: Mundo, f: Dictionary) -> Dictionary:
 			_plano(v, k, segundo, b, dur * 0.42, fala, parte, 0, som, imagens)
 	if retida: _plano(v, retida.k, retida.t, "detalhe", 4.2, "", "fim", 0, "pausa", imagens)
 	if imagens.is_empty(): return {}
-	var diretor: String = m.pessoa(f.equipe.direcao.id).get("nome", studio)
-	v.append(Trailer._corte("credito", 3.4, "fim", {"txt": diretor, "sub": "Direção"}))
+	var letreiros := _letreiros(m, f, studio)
+	for i in letreiros.size(): v.append(Trailer._corte("credito", letreiros[i][2], "fim", {"txt": letreiros[i][0], "sub": letreiros[i][1], "trans": "fade" if i == 0 else "corte"}))
 	v.append(Trailer._corte("preto", 1.2, "fim"))
-	var duracao_planos := Trailer.duracao(v) - 11.0
-	var escala := clampf((1.0 + (50.0 - float(f.corte.ritmo)) * 0.003) * duracao_planos * (0.79 if cobrir else 1.0), 79.1, 168.9) / duracao_planos
+	var fixos := 0.0
+	for p in v: if p.t != "quadro": fixos += p.dur
+	var duracao_planos := Trailer.duracao(v) - fixos
+	var escala := clampf((1.0 + (50.0 - float(f.corte.ritmo)) * 0.003) * duracao_planos * (0.79 if cobrir else 1.0), 79.1, 178.0 - fixos) / duracao_planos
 	for p in v:
 		if p.t == "quadro": p.dur *= escala
+	if cobrir: _emendas(v, capitulos, f.genero, ano, f.corte.ritmo >= 45)
 	var tr := {"versao": VERSAO, "filme": true, "titulo": f.titulo, "ano": ano, "semana": m.semana, "genero": f.genero,
 		"promessa": "fiel", "imagens": imagens, "cortes": v, "capitulos": capitulos, "ritmo": f.corte.ritmo,
 		"marca": marca, "plateia": int(f.get("testado", {}).get("publico", -1)), "formato": f.formato, "capa": Cartaz.de(m, f).duplicate(true), "edicao": f.corte.get("edicao", "sala")}

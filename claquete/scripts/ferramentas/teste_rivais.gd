@@ -13,6 +13,9 @@ static func rodar(t: Variant) -> void:
 	for c in cs:
 		for id in c.carteira:
 			for q in a.obra(id).elenco: if a.pessoa(q).nasc > 0 and a.obra(id).ano - a.pessoa(q).nasc < 18 and not a.pessoa(q).ficticio: ok.call(false, "menor real no elenco de %s" % id)
+	for v in [[1925, "US"], [1950, "BR"], [1974, "US"], [1999, "KR"], [2027, "BR"]]:   # toda época e todo país abrem com as seis casas
+		var e := Mundo.novo("Vaga-lume", "medio", v[0], v[1], 900 + v[0], 2)
+		ok.call(Concorrentes.casas(e).size() == Concorrentes.QUANTAS, "%d, %s: seis casas rivais" % [v[0], v[1]])
 	# duas partidas iguais andam iguais
 	var b := Mundo.novo("Vaga-lume", "independente", 2012, "US", 4242, 2)
 	for i in 30:

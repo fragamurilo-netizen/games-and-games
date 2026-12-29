@@ -114,8 +114,10 @@ static func _pedir(m: Mundo, por: Dictionary, fatias: Dictionary, o: Dictionary,
 		var pedidos := maxi(0, ceili(alvo * 1000000.0 / LUGARES * float(hora[2])))
 		p.fila.append({"o": o, "meu": meu, "demanda": demanda, "pedidos": pedidos, "preco": preco})
 		p.pedidos += pedidos
-		p.procura += demanda
-		p.generos[o.genero] = float(p.generos.get(o.genero, 0.0)) + demanda
+		# As casas inventadas ficam com parte do público que já era de outros filmes: não somam tudo à concorrência.
+		var pesa := demanda * (0.45 if o.has("sorte") else 1.0)
+		p.procura += pesa
+		p.generos[o.genero] = float(p.generos.get(o.genero, 0.0)) + pesa
 	# Uma praça sem sessões não carrega a arrecadação da semana passada.
 	o.em_sala = {}
 

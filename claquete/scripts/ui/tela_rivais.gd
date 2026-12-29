@@ -185,7 +185,7 @@ func _agenda() -> Control:
 		l.add_child(Ui.larg(Ui.coluna([Ui.rot(m.data_curta(s), 15, Ui.AMARELO if meu else Ui.TINTA, true), Ui.rot("em " + Mundo.semanas_txt(s - m.semana), 13, Ui.CINZA)], 0), 116))
 		if fs.is_empty(): l.add_child(Ui.rot("Livre", 15, Ui.BOM))
 		for o in fs.slice(0, 5):
-			var item := Ui.linha([Poster.novo(m, o, 40), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(o.titulo, 14, Ui.AMARELO if o.meu else Ui.TINTA, true)), Ui.corta(Ui.rot(o.estudio, 13, Ui.CINZA)), Ui.corta(Ui.rot(Banco.genero(o.genero), 13, Pecas.cor_genero(o.genero)))], 0))], 8)
+			var item := Ui.linha([Poster.novo(m, o, 40), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(o.titulo, 14, Ui.AMARELO if o.meu else Ui.TINTA, true)), Ui.corta(Ui.rot(o.estudio, 13, Ui.CINZA)), Ui.corta(Ui.rot(Banco.genero(o.genero), 13, Ui.legivel(Pecas.cor_genero(o.genero))))], 0))], 8)
 			l.add_child(Ui.larg(Ui.clicavel(item, jogo.abrir_obra.bind(o.id), o.meu, 5, Ui.PAINEL2), 214))
 		if fs.size() > 5: l.add_child(Ui.rot("+%d" % (fs.size() - 5), 15, Ui.CINZA))
 		v.add_child(Ui.painel(l, 8))
