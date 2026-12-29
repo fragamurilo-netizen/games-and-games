@@ -119,6 +119,15 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 		return ["aprox", "aprox", "afasta", "dir", "esq", "sobe"][r.randi() % 6]
 	var fr: Array = Banco.trailers.frases[g]
 	var falas: Array = fr[r.randi() % fr.size()].map(func(x): return _nomes(f, x))
+	# Um gancho do próprio roteiro. Só cita uma tomada que o jogador liberou.
+	if tr.promessa == "fiel":
+		var ganchos := []
+		for k in ks:
+			var cena: Dictionary = f.cenas[k]
+			if cena.get("segredo", false) or cena.get("entrada", 0) > 3 or cena.get("funcao", "") not in ["pergunta", "pista", "pacto"]: continue
+			var frase := str(Producao.Negativo.tomada(cena).get("fala", "")).strip_edges()
+			if frase.length() >= 8 and frase.length() <= 58 and frase not in ganchos: ganchos.append(frase)
+		for i in mini(ganchos.size(), falas.size()): falas[i] = ganchos[i]
 	var gritos: Array = Banco.trailers.gritos[g]
 	var troca: String = {"mudo": "iris", "classico": "cortina", "moderno": "corte", "video": "fade", "atual": "preto"}[e]
 	var le := func(s: float) -> float: return maxf(2.0, roundf(s / b))   # tempo de leitura, em batidas inteiras
@@ -152,13 +161,13 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 		var antes: Array = m.lancados().filter(func(x): return x.id != f.id and x.critica >= 70.0)
 		antes.sort_custom(func(x, y): return x.bilheteria > y.bilheteria)
 		if antes.size() and not curto: cred.push_front(["Do estúdio de", antes[0].titulo])
-	var passos: Array = [[3, 2], [2, 2, 2], [2, 1, 2], [2, 1, 1, 1], [1, 1, 1, 1]] if longo else ([[2, 1]] if curto else [[3, 2], [2, 2], [2, 1, 1], [1, 1, 1]])
+	var passos: Array = [[3, 2], [2, 2, 2], [2, 1, 2], [2, 1, 1, 1], [1, 1, 1, 1]] if longo else ([[3, 2], [2, 2], [2, 1]] if curto else [[3, 2], [2, 2], [2, 1, 1], [1, 1, 1]])
 	for i in passos.size():
 		for x in passos[i]: v.append(_corte("quadro", b * x, "sobe", pega.call(fortes if r.randf() < 0.65 else ks, ["medio", "dois", "geral", "ombro", "close", "contra", "detalhe"]).merged({"mov": mov.call("sobe"), "trans": "cortina" if e == "classico" and r.randf() < 0.3 else "corte"})))
 		if i < cred.size(): v.append(_corte("credito", b * le.call(1.7 if ano < 1980 else 1.35), "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
 	for i in range(passos.size(), cred.size()): v.append(_corte("credito", b * le.call(1.35), "sobe", {"txt": cred[i][1], "sub": cred[i][0]}))
 	# clímax: rajada
-	var rajada := 6 if curto else (18 if longo else 12)
+	var rajada := 5 if curto else (18 if longo else 12)
 	if ano < 1965: rajada = rajada / 2
 	for i in rajada:
 		var meio: bool = ano >= 1965 and (i % 4 > 1 or i > rajada * 0.6)

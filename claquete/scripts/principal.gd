@@ -79,6 +79,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	elif e.keycode == KEY_F1:
 		guia()
+	elif e.keycode == KEY_F3:
+		Camarim.abrir(self)
 	elif e.keycode == KEY_F2:
 		ir("cinemateca")
 	elif e.keycode == KEY_SPACE:
@@ -177,6 +179,10 @@ func _mostra(t: String) -> void:
 
 ## Volta para onde a pessoa estava; sem histórico, para o lote.
 func voltar() -> void:
+	if local == "elenco" and pessoa_sel != "" and estado("elenco").get("oficio") == "camarim" and not escalando:
+		pessoa_sel = ""
+		atualizar()
+		return
 	if _historia.is_empty():
 		fechar()
 		return
@@ -221,6 +227,7 @@ func abrir_obra(id: String) -> void:
 
 
 func abrir_pessoa(id: String) -> void:
+	if local != "elenco": estado("elenco").ficha = "retrato"
 	pessoa_sel = id
 	_abre("elenco")
 

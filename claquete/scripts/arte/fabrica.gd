@@ -110,14 +110,21 @@ func _enxuga() -> void:
 func busto(ficha: Dictionary, op: Dictionary, w: int, h: int, tipo := "busto") -> ImageTexture:
 	return textura("b|%s%s|%s|%d|%d|%s" % [hash(ficha), "f" if ficha.has("linhas") else "", str(op), w, h, tipo], func():
 		var s := Svg.new()
-		var c := Corpo.new(s, ficha, op)
+		var q := Corpo.quadro(tipo, 16.4)
+		var dir := op.duplicate()
+		if ficha.has("assimetria") and tipo == "retrato":
+			Figurino.Identidade.posar(ficha, dir)
+			q = Rect2(-1.48, -1.41, 2.96, 3.73)
+		var esc := maxf(w / q.size.x, h / q.size.y)
+		var vb := Rect2(-w / esc * 0.5, q.position.y, w / esc, h / esc)
+		if dir.has("fundo"): Figurino.Identidade.fundo(s, dir, vb)
+		var c := Corpo.new(s, ficha, dir)
 		if tipo == "inteiro":
 			c.desenha()
 		else:
 			c.busto()
-		var q := Corpo.quadro(tipo, 16.4)
-		var esc := maxf(w / q.size.x, h / q.size.y)
-		var vb := Rect2(-w / esc * 0.5, q.position.y, w / esc, h / esc)
+		if dir.has("fundo"):
+			s.forma(Svg.ret(vb.position.x, vb.position.y, vb.size.x, vb.size.y), s.linear(Vector2(0, 0.92), Vector2(0, vb.end.y), [[0, Color(0.035, 0.04, 0.08, 0)], [1, Color(0.035, 0.04, 0.08, 0.52)]]))
 		if ficha.has("esboco"): Grafite.risca(s, vb)
 		return s.imagem(w, h, vb))
 

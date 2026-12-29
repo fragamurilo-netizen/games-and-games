@@ -1,10 +1,13 @@
-CLAQUETE   |   1.0.0   •   Windows x64
+CLAQUETE   |   1.1.0   •   Windows x64
 
 Extraia o arquivo inteiro para uma pasta e abra Claquete.exe.
 O jogo funciona sem internet. Os valores usam dólares da época.
 
 PRIMEIRA SESSÃO
 
+• Dentro de uma partida, pressione F3 para entrar no Camarim. Abra a ficha de um intérprete fictício e use Prova de câmera para comparar idade, luz, ângulo e expressão. Na aba Conversa, ouça o que ele procura antes de oferecer um trabalho.
+• Para cumprir uma promessa, inicie a produção do filme ou do piloto com a pessoa escalada. São 16 semanas para um lugar no elenco e 26 para o papel principal.
+• Em Montagem, alterne entre Cobertura automática e Planos originais antes de fechar o corte.
 • Em “Criar minha carreira”, faça seu perfil, compare sedes e escolha o capital. Comece em uma sala alugada para ter só uma vaga fixa, ou use a produtora independente para contar com mais caixa.
 • Em “Jogar O Último Rolo”, revise o início em Porto Alegre. Você decide se vai produzir o suspense, mudar a ideia ou arquivá-la. Comece entrevistando os três candidatos. O tempo fica parado enquanto você decide.
 • Na Diretoria, escolha uma ideia no Caderno. Abra Reunião para comparar três planos. Detalhes do roteiro e ajustes na seleção continuam editáveis até a confirmação.

@@ -85,6 +85,11 @@ static func rodar(t: Variant) -> void:
 	var fita := Negativo.copia(m, f)
 	ok.call(m.rng.state == antes and fita.seg >= 90 and fita.seg <= 180, "cópia de 90 a 180 s sem consumir sorte")
 	ok.call(fita.imagens.has(c.tomadas[0].id) and fita.imagens.has(c.tomadas[1].id), "dois planos no negativo")
+	var sem_cobertura := f.duplicate(true)
+	sem_cobertura.corte.cobertura_auto = false
+	var original := Negativo.copia(m, sem_cobertura)
+	ok.call(fita.cortes.size() > original.cortes.size() and fita.imagens == original.imagens and fita.capitulos.size() == original.capitulos.size(), "a cobertura reaproveita as tomadas e mantém os capítulos")
+	ok.call(fita.cortes.any(func(x): return x.t == "quadro" and x.foco != x.locutor and x.locutor >= 0), "há contraplano de quem ouve")
 	var dupla := {"foco": 0, "dur": 4.5}
 	var falou := false
 	for i in 80:

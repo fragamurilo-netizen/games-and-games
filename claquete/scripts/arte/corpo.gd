@@ -92,6 +92,8 @@ var tot := 15.0
 var alt := 13.0
 var fem := 0.0
 var gord := 0.0
+var pende := 0.0
+var ombros := 0.0
 var mus := 0.0
 var so := 1.9
 var ch := 1.4
@@ -110,6 +112,8 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	p = r.p
 	cab = Cabelo.new(r, op.get("cabelo", ""))
 	luz = r.luz
+	pende = op.get("pende", 0.0)
+	ombros = op.get("ombros", 0.0)
 	var ps = op.get("pose", "parado")
 	pose = POSES.get(ps, POSES.parado) if ps is String else ps
 	var rp = op.get("roupa", "terno" if p.fem < 0.5 else "vestido")
@@ -124,6 +128,12 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	ci = lerpf(1.2, 0.96, fem) * (1.0 + 0.42 * gord)
 	qu = lerpf(1.24, 1.4, fem) * (1.0 + 0.24 * gord)
 	pc = lerpf(0.47, 0.36, fem) * (1.0 + 0.14 * gord + 0.18 * mus)
+	var forma: Vector3 = p.get("compleicao", Vector3.ZERO)
+	so *= 1.0 + 0.105 * forma.x
+	ch *= 1.0 + 0.065 * forma.x + 0.035 * forma.y
+	ci *= 1.0 + 0.10 * forma.y
+	qu *= 1.0 + 0.095 * forma.z
+	pc *= 1.0 + 0.08 * forma.x + 0.045 * forma.y
 
 
 ## Quantas unidades abaixo dos olhos ficam as solas de quem tem esta altura.
@@ -152,14 +162,18 @@ func desenha() -> void:
 ## Só da cintura para cima, com o braço atrás da borda do quadro: cartões e cartazes.
 func busto() -> void:
 	_tras()
+	if ombros != 0.0:
+		s.em(Vector2(0, 1.06), 1.0, ombros)
+		s.em(Vector2(0, -1.06))
 	_pescoco()
 	_bracos()
 	_tronco()
+	if ombros != 0.0: s.fecha(2)
 	_cabeca()
 
 
 func _cabeca() -> void:
-	s.em(Vector2(0, DESCE))
+	s.em(Vector2(deg_to_rad(pende) * 0.72, DESCE), 1.0, pende)
 	r.desenha()
 	cab.sombra()
 	cab.frente()
@@ -171,7 +185,7 @@ func _cabeca() -> void:
 func _tras() -> void:
 	if ro.has("capa"):
 		_capa_tras()
-	s.em(Vector2(0, DESCE))
+	s.em(Vector2(deg_to_rad(pende) * 0.72, DESCE), 1.0, pende)
 	cab.tras()
 	s.fecha()
 

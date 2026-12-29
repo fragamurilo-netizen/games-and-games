@@ -169,6 +169,34 @@ static func _plano(v: Array, k: int, t: Dictionary, plano: String, dur: float, l
 	v.append(Trailer._corte("quadro", dur, parte, op))
 
 
+## Monta em cima de um único negativo. A mão e o locutor continuam os da tomada
+## mesmo se a câmera estiver observando quem ouve. A reação manual A+B tem prioridade.
+static func _cobrir(v: Array, k: int, c: Dictionary, t: Dictionary, a: String, dur: float, primeiro: String, fala: String, parte: String, entrada: float, som: String, imagens: Dictionary) -> void:
+	var n: int = t.quadro.pers.size()
+	var foco := int(t.quadro.foco)
+	var outro := (foco + 1) % n
+	var avanca := "esq" if foco % 2 else "dir"
+	var insere: bool = c.get("funcao", "") in ["pista", "desvio"] and entrada <= 3 and not c.get("guardar", false) and not t.quadro.get("projecao", false)
+	var d1 := dur * (0.32 if primeiro != "" or a == "detalhe" else 0.235)
+	var d2 := dur * (0.2 if insere else 0.245)
+	var d3 := dur - d1 - d2
+	_plano(v, k, t, a, d1, primeiro, parte, entrada, som, imagens)
+	v[-1].locutor = -1
+	if a in ["geral", "dois", "medio"]: v[-1].mov = avanca
+	var insert := "detalhe" if insere else ("ombro" if n > 1 else "medio")
+	if insert == a: insert = "close" if n > 1 else "geral"
+	var reacao_depois: bool = not insere and c.get("funcao", "") in ["pacto", "perda", "resposta", "verdade"]
+	if reacao_depois:
+		_plano(v, k, t, "close" if a != "close" else "medio", d3, fala, parte, entrada + d1, "ponte", imagens)
+		_plano(v, k, t, insert if n > 1 else "geral", d2, "", parte, entrada + d1 + d3, "ponte", imagens)
+		v[-1].foco = outro
+		v[-1].mov = "afasta" if n == 1 else "fixo"
+	else:
+		_plano(v, k, t, insert, d2, "", parte, entrada + d1, "ponte", imagens)
+		if not insere: v[-1].foco = outro
+		_plano(v, k, t, "close" if a != "close" else "medio", d3, fala, parte, entrada + d1 + d2, "ponte", imagens)
+
+
 ## A edição condensada nasce do mesmo material da ilha. Para variar a duração sem retimar entradas,
 ## toda a sequência é projetada a uma velocidade comum, respeitando os intervalos entre os planos.
 static func copia(m: Mundo, f: Dictionary) -> Dictionary:
@@ -182,6 +210,7 @@ static func copia(m: Mundo, f: Dictionary) -> Dictionary:
 	var lista := ordem(f)
 	var retida := {}
 	var capitulos := []
+	var cobrir: bool = f.corte.get("cobertura_auto", true)
 	for k in lista:
 		var c: Dictionary = f.cenas[k]
 		if c.filmada < 0: continue
@@ -221,7 +250,9 @@ static func copia(m: Mundo, f: Dictionary) -> Dictionary:
 		var segundo := tomada(c, int(c.reacao)) if int(c.get("reacao", -1)) >= 0 else {}
 		if segundo: b = segundo.quadro.plano
 		else: segundo = t
-		if a == b and segundo.id == t.id:
+		if cobrir and a == b and segundo.id == t.id and dur >= 9.0 and a not in ["vazio", "contra"] and t.quadro.pers.size() > 0 and not (c.get("funcao", "") == "pista" and entrada > 3):
+			_cobrir(v, k, c, t, a, dur, primeiro, fala, parte, entrada, som, imagens)
+		elif a == b and segundo.id == t.id:
 			_plano(v, k, t, a, dur, primeiro, parte, entrada, som, imagens)
 			v[-1].resposta = fala
 		else:
@@ -233,7 +264,7 @@ static func copia(m: Mundo, f: Dictionary) -> Dictionary:
 	v.append(Trailer._corte("credito", 3.4, "fim", {"txt": diretor, "sub": "Direção"}))
 	v.append(Trailer._corte("preto", 1.2, "fim"))
 	var duracao_planos := Trailer.duracao(v) - 11.0
-	var escala := clampf((1.0 + (50.0 - float(f.corte.ritmo)) * 0.003) * duracao_planos, 79.1, 168.9) / duracao_planos
+	var escala := clampf((1.0 + (50.0 - float(f.corte.ritmo)) * 0.003) * duracao_planos * (0.79 if cobrir else 1.0), 79.1, 168.9) / duracao_planos
 	for p in v:
 		if p.t == "quadro": p.dur *= escala
 	var tr := {"versao": VERSAO, "filme": true, "titulo": f.titulo, "ano": ano, "semana": m.semana, "genero": f.genero,

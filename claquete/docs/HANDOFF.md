@@ -1,6 +1,13 @@
 # Handoff do Claquete
 
-Versão 1.0.0, 28/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a história e inclui a pasta do jogo e sua verificação. Não foi feito merge. As orientações de desenvolvimento estão em `AGENTS.md`. Consulte também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.1.0, 28/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a história e inclui a pasta do jogo e sua verificação. Não foi feito merge. As orientações de desenvolvimento estão em `AGENTS.md`. Consulte também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+
+## Novidades da 1.1
+
+- F3 abre o Camarim da partida. Em uma ficha fictícia, compare iluminação, ângulos e idades na **Prova de câmera**. Veja também as abas de conversa, carreira, filmografia e prêmios. Teste uma promessa, salve, recarregue e inicie um piloto ou filme com o papel combinado.
+- A identidade visual vem de `arte/identidade.gd` e do motor de desenho. `arte/interpretacao.gd` articula o corpo durante a cena e `arte/sala_cinema.gd` desenha a sala. Não há fotos sintéticas. As fotos documentais já existentes mantêm os créditos originais.
+- `sim/trajetoria.gd` cuida do histórico, da reputação, dos compromissos e do memorial. O teste de migração abriu uma partida da 1.0. Guarde uma cópia antes de gravar com a nova versão. A migração inversa não foi testada.
+- Para reproduzir a validação, execute `bash tools/dev.sh testar` e `bash tools/dev.sh windows` com Godot 4.7.2. Os grupos `trajetoria` e `direcao` exercitam carreira e montagem. A partida automática do independente brasileiro de 2027 ficou sem lançamentos no ensaio de três anos com uma semente. Revisar a escolha de roteiro e os custos de entrada antes de tirar conclusões de equilíbrio. A execução nativa do pacote no Windows continua pendente.
 
 ## Por onde começar
 

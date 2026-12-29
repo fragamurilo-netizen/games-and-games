@@ -94,7 +94,7 @@ static func em(f: Dictionary, idade: float) -> Dictionary:
 	var g := f.duplicate()
 	g.idade = idade
 	var velho := clampf((idade - 28.0) / 52.0, 0.0, 1.25)
-	g.velho = velho
+	g.velho = minf(1.25, velho * float(f.get("desgaste", 1.0)))
 	g.jovem = clampf((26.0 - idade) / 8.0, 0.0, 1.0)
 	g.gris = clampf((idade - float(f.gris_ini)) / 26.0 * float(f.gris_vel), 0.0, 1.0)
 	g.calv = clampf((idade - float(f.calv_ini)) / 30.0 * float(f.calv_vel), 0.0, 1.0)

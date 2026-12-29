@@ -267,6 +267,7 @@ static func _guarda(m: Mundo, q: Dictionary) -> void:
 	if m.premiacoes.size() > 260: m.premiacoes.resize(260)
 	var cs := {}
 	for x in q.cats:
+		Trajetoria.premio(m, q, x)
 		var g: Dictionary = x.indicados.filter(func(i): return i.obra == x.vence)[0]
 		cs[x.cat if not q.get("festival", false) else "filme"] = [g.obra, g.titulo, g.pessoa, x.meu, x.no_lugar]
 	if not m.anais.has(q.cerimonia): m.anais[q.cerimonia] = {}

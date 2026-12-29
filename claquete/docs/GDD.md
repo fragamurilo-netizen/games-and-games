@@ -1,7 +1,17 @@
 # Claquete: documento de design
 
 Nome provisório. Simulador do mundo do cinema para PC, em Godot 4.7.2, um jogador, em português do Brasil.
-Revisão 1.0.0 de 28/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+Revisão 1.1.0 de 28/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+
+## 1.1 · O elenco dentro e fora de cena
+
+**Identidade.** A semente de cada artista fictício orienta a anatomia do rosto e as proporções corporais. As camadas do desenho 2D respondem à idade, à expressão, à luz e ao ponto de vista. A prova no Camarim permite comparar o mesmo rosto em três idades, sem avançar o calendário. O jogo desenha os intérpretes diretamente, sem retratos gerados por IA.
+
+**Carreira.** A companhia inicial reúne 24 intérpretes. Quem já trabalhou pode trazer um histórico fictício compatível com a época, com filmes, séries e papéis. A crítica e a recepção popular afetam indicadores distintos do artista e o valor da negociação. A ficha reúne também indicações, vitórias e uma cronologia. O memorial preserva o legado. A mortalidade simulada se restringe aos artistas fictícios elegíveis e poupa o fundador e os que estão em produção. Para o elenco histórico, o calendário respeita o ano registrado.
+
+**Conversa.** O jogador escuta ambições, conversa sobre papéis e decide que compromisso pode assumir. Uma promessa vale por 16 semanas para entrar no elenco e por 26 para protagonizar. O início de um filme ou piloto com o papel combinado cumpre a promessa. Uma simples reserva de agenda é insuficiente. A relação e o histórico guardam as consequências.
+
+**Exibição.** A interpretação articula ombros, cotovelos, mãos, cabeça e tronco. A expressão acompanha as falas e a escuta. A cobertura automática intercala reações e detalhes na cena. Em Montagem, o jogador pode manter os planos originais. O trailer reaproveita trechos da obra e preserva a revelação.
 
 ## 1.0 · A vida fora do próprio estúdio
 

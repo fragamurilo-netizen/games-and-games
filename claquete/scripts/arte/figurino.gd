@@ -3,6 +3,7 @@ extends RefCounted
 ## Veste os personagens: a aparência de cada papel no cartaz e no set, sempre a mesma para o mesmo papel.
 ## Personagem é gente inventada. Só ator inventado empresta o próprio rosto; ator real entra com aparência sorteada pelo papel.
 
+const Identidade := preload("res://scripts/arte/identidade.gd")
 const REGIAO := {"US": "america_norte", "CA": "america_norte", "AU": "norte_europa", "NZ": "norte_europa", "JP": "leste_asia", "KR": "leste_asia", "CN": "leste_asia", "HK": "leste_asia", "TW": "leste_asia", "KP": "leste_asia", "MN": "leste_asia",
 	"MO": "leste_asia", "TH": "sudeste_asia", "VN": "sudeste_asia", "PH": "sudeste_asia", "MY": "sudeste_asia", "SG": "sudeste_asia", "ID": "sudeste_asia", "KH": "sudeste_asia", "LA": "sudeste_asia", "MM": "sudeste_asia", "BN": "sudeste_asia",
 	"IN": "sul_asia", "PK": "sul_asia", "BD": "sul_asia", "LK": "sul_asia", "NP": "sul_asia", "BT": "sul_asia", "AF": "sul_asia", "EG": "oriente_medio", "MA": "oriente_medio", "SA": "oriente_medio", "AE": "oriente_medio", "IR": "oriente_medio",
@@ -123,7 +124,7 @@ static func _enfatizar(f: Dictionary, t: Dictionary) -> void:
 ## Idade em que a pessoa aparece desenhada. Quem já morreu fica na idade em que era conhecido.
 static func idade(p: Dictionary, ano: int) -> int:
 	var morte := int(p.morte)
-	if morte > 0 and ano >= morte: return clampi(mini(48, morte - int(p.nasc)), 18, 95)
+	if morte > 0 and ano >= morte: return clampi(morte - int(p.nasc), 18, 95 if p.get("ficticio", false) else 48)
 	return clampi(ano - int(p.nasc), 18, 95)
 
 
@@ -135,15 +136,16 @@ static func traje(p: Dictionary, ano: int) -> String:
 		l = ["melindrosa", "vestido", "gala_prata", "vestido_flor"] if ano < 1932 else (["vestido", "vestido_flor", "gala", "gala_prata", "blazer", "gala_azul"] if ano < 1967 else ["blazer", "vestido", "camisa", "gala_preto", "couro", "vestido_flor", "gala_azul", "blazer", "gala_ouro", "camiseta"])
 	else:
 		l = ["terno", "terno_risca", "smoking", "colete", "terno_cinza"] if ano < 1967 else ["camisa", "terno", "blazer", "couro", "polo", "terno_cinza", "camiseta", "smoking", "blazer", "camisa"]
-	return l[absi(hash(p.id)) % l.size()]
+	return l[absi(int(p.get("visual", hash(p.id)))) % l.size()]
 
 
 ## Aparência de alguém inventado pelo jogo, sempre a mesma para a mesma pessoa.
 static func ficticia(p: Dictionary, ano := 2027) -> Dictionary:
 	if p.has("ficha_propria"): return p.ficha_propria.duplicate(true)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(p.id)
+	rng.seed = int(p.get("visual", hash(p.id)))
 	var f := Fisico.sortear(rng, {"fem": 1.0 if p.sexo == "F" else 0.0, "regiao": regiao(p.pais), "altura": float(p.altura), "peso": float(p.peso)})
+	Identidade.formar(f)
 	# O penteado é o da década em que a pessoa aparece: em 1950 ninguém posa com corte de 2020.
 	var e: Dictionary = Cabelo.ESTILOS.get(f.cabelo, {"e": [0, 3000]})
 	if ano < int(e.e[0]) or ano > int(e.e[1]):

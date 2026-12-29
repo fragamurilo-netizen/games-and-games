@@ -12,11 +12,13 @@ func topo() -> Control:
 		return FichaPessoa.topo(self, jogo.pessoa_sel)
 	if jogo.escalando:
 		return Ui.linha([Ui.bot("Parar de procurar", func(): jogo.escalando = {}; jogo.atualizar())])
+	if est.get("oficio", "") == "camarim": return Camarim.topo(self)
 	return abas("oficio", OFICIOS, "ator")
 
 
 func monta() -> Control:
 	if jogo.pessoa_sel != "" and m.pessoa(jogo.pessoa_sel): return FichaPessoa.monta(self, jogo.pessoa_sel)
+	if not jogo.escalando and est.get("oficio", "") == "camarim": return Camarim.listar(self)
 	return _busca()
 
 
@@ -60,7 +62,7 @@ func _fortes(p: Dictionary) -> String:
 
 
 func _pedido(f: Dictionary, cargo: String) -> Dictionary:
-	var o := {"cargo": cargo, "quantos": est.get("quantos", POR_VEZ), "texto": est.get("texto", ""), "pais": est.get("pais", ""), "lingua": est.get("lingua", ""), "genero": est.get("genero", ""), "sexo": est.get("sexo", ""),
+	var o := {"ficcao": est.get("ficcao", false), "cargo": cargo, "quantos": est.get("quantos", POR_VEZ), "texto": est.get("texto", ""), "pais": est.get("pais", ""), "lingua": est.get("lingua", ""), "genero": est.get("genero", ""), "sexo": est.get("sexo", ""),
 		"idade_min": est.get("i0", 18), "idade_max": est.get("i1", 100), "fama_min": float(est.get("f0", 0)), "fama_max": float(est.get("f1", 100)), "ordem": est.get("ordem", "fama"), "livre": est.get("livre", true) and not f.is_empty()}
 	if f:
 		o.filme = f
@@ -76,6 +78,12 @@ func _pedido(f: Dictionary, cargo: String) -> Dictionary:
 
 func _filtros(f: Dictionary, cargo: String) -> Control:
 	var c := Ui.coluna([], 9)
+	if not f: c.add_child(Ui.bot("Camarim   ·   F3", Camarim.abrir.bind(jogo), true))
+	var fic := CheckBox.new()
+	fic.text = "Só artistas fictícios"
+	fic.button_pressed = est.get("ficcao", false)
+	fic.toggled.connect(func(v): _filtra("ficcao", v))
+	c.add_child(fic)
 	var tx := LineEdit.new()
 	tx.placeholder_text = "Buscar pelo nome"
 	tx.text = est.get("texto", "")
@@ -113,7 +121,7 @@ func _filtros(f: Dictionary, cargo: String) -> Control:
 		b2.toggled.connect(func(v): _filtra("livre", v))
 		c.add_child(b2)
 	c.add_child(Ui.bot("Limpar filtros", func():
-		for k in ["texto", "pais", "lingua", "genero", "sexo", "i0", "i1", "f0", "f1", "fora_idade", "livre", "quantos"]: est.erase(k)
+		for k in ["ficcao", "texto", "pais", "lingua", "genero", "sexo", "i0", "i1", "f0", "f1", "fora_idade", "livre", "quantos"]: est.erase(k)
 		refaz()))
 	return rola("filtros", c)
 

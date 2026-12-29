@@ -282,6 +282,7 @@ static func assumir(m: Mundo, s: Dictionary, produzir: bool, papel: int) -> Stri
 
 static func impedimento_piloto(m: Mundo, s: Dictionary) -> String:
 	if s.fase != "desenvolvimento": return "O piloto já entrou em produção."
+	if s.papeis.any(func(p): return p.ator != "" and not Elenco.ativo(m, p.ator)): return "Substitua quem já encerrou a carreira."
 	if not funcoes(s): return ""
 	if not m.fundador: return "A carreira não está disponível."
 	if produz(s) and m.fundador.gestao != "direta": return "Delegue a produção antes de gravar."
@@ -362,6 +363,7 @@ static func gravar_piloto(m: Mundo, s: Dictionary) -> bool:
 	for p in s.papeis:
 		p.erase("suplente")
 		if p.ator == Fundador.ID: p.cache = 0.0
+	Trajetoria.gravar(m, s)
 	_reservar(m, s, m.semana, 5, "Piloto")
 	m.pagar(c)
 	s.gasto += c
@@ -663,12 +665,13 @@ static func _episodio(m: Mundo, s: Dictionary) -> void:
 
 
 static func _fim_de_temporada(m: Mundo, s: Dictionary, t: Dictionary, base: float) -> void:
-	if t.has("sai") and s.papeis.size() > 2: s.papeis.remove_at(int(t.sai))
-	for p in s.papeis:
+	for p in t.get("papeis", s.papeis):
+		Trajetoria.publicado(m, p.ator, "tv/%s/%d" % [s.id, t.n], s.id, "%s · T%d" % [s.titulo, t.n], t.critica, t.publico, log(maxf(0.1, t.media / 6.0)), maxf(0.35, p.peso))
 		m.soma_fama(p.ator, clampf((t.publico - 56.0) * 0.06 + log(maxf(0.1, t.media / 6.0)) * 1.2, -1.5, 5.0) * maxf(0.3, p.peso))
 		if p.ator != Fundador.ID: m.mudar_relacao(p.ator, 3.0)
 		var e := m.mexe(p.ator)
 		if s.id not in e.filmes: e.filmes.append(s.id)
+	if t.has("sai") and s.papeis.size() > 2: s.papeis.remove_at(int(t.sai))
 	m.estudio.prestigio = clampf(m.estudio.prestigio + (t.critica - 58.0) * 0.045 * (1.1 - m.estudio.prestigio / 110.0), 1, 100)
 	if s.formato in ["minisserie", "dorama"] or s.get("final_encomendado", false):
 		s.fase = "encerrada"

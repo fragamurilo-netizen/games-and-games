@@ -325,6 +325,7 @@ static func _limpa(m: Mundo) -> void:
 		var p: Dictionary = m.novatos[id]
 		if not p.get("de_olheiro", false) or guarda.has(id) or m.olheiros.casa.has(id) or m.favoritos.has(id): continue
 		var e := m.vivo(id)
+		if e.has("conversas") or e.has("trajeto") or p.morte != 0: continue
 		if m.semana - int(e.get("achado", 0)) < 104 or not e.get("filmes", []).is_empty() or not e.get("agenda", []).filter(func(c): return c.ate > m.semana).is_empty(): continue
 		m.novatos.erase(id)
 		m.vivos.erase(id)
@@ -335,6 +336,7 @@ static func _limpa(m: Mundo) -> void:
 
 ## Teste de câmera: a dúvida cai para um terço e a leitura encosta no valor de verdade.
 static func testar(m: Mundo, id: String) -> bool:
+	if not Elenco.ativo(m, id): return false
 	var custo := custo_teste(m)
 	if m.vivo(id).get("testado", false) or custo > m.estudio.caixa: return false
 	m.pagar(custo)
@@ -405,6 +407,7 @@ static func pedido(m: Mundo, id: String, anos: int) -> Dictionary:
 
 ## of: {anos, salario}. Resposta: "assinado", "recusado" ou "cheio".
 static func assinar(m: Mundo, id: String, of: Dictionary) -> Dictionary:
+	if not Elenco.ativo(m, id): return {"r": "recusado", "txt": "Fora de atividade."}
 	if m.olheiros.casa.has(id): return {"r": "recusado", "txt": "Já é da casa."}
 	if m.olheiros.casa.size() >= vagas(m): return {"r": "cheio", "txt": "A casa está cheia. Amplie o setor de elenco ou libere alguém."}
 	if m.semana < int(m.vivo(id).get("sem_conversa", -1)): return {"r": "recusado", "txt": "Pediu um tempo antes de conversar de novo."}

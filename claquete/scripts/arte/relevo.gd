@@ -11,6 +11,7 @@ const AREA := Rect2(-0.92, -1.08, 1.84, 2.24)
 
 ## Luzes de cena: [direção da principal (x é multiplicado pelo lado da luz), força, cor, preenchimento, cor, contraluz, cor]
 const CENAS := {
+	"retrato": [Vector3(0.74, -0.42, 0.62), 0.96, "fff0e3", 0.25, "c3d4e8", 0.40, "ffd4a7"],
 	"estudio": [Vector3(0.52, -0.5, 0.7), 0.88, "fff4e6", 0.29, "f0ebf0", 0.16, "ffffff"],
 	"drama": [Vector3(0.82, -0.42, 0.4), 1.08, "ffe6c4", 0.13, "8fa6cc", 0.42, "a8c6f0"],
 	"noite": [Vector3(0.7, -0.35, 0.5), 0.8, "bcd2ff", 0.13, "3f4f8a", 0.55, "ff9a5a"],
@@ -346,7 +347,7 @@ func pinta(cena := "estudio") -> Image:
 			al[q * 3] = c.r
 			al[q * 3 + 1] = c.g
 			al[q * 3 + 2] = c.b
-			br[q] = (1.0 - smoothstep(0.72, 0.9, ys[q])) * (0.5 + 0.8 * _g(x, y, 0.0, 0.0, 0.3, 0.6) + 0.5 * _g(x, y, 0.42, 0.14, 0.2, 0.14))
+			br[q] = float(p.get("brilho", 1.0)) * (1.0 - smoothstep(0.72, 0.9, ys[q])) * (0.5 + 0.8 * _g(x, y, 0.0, 0.0, 0.3, 0.6) + 0.5 * _g(x, y, 0.42, 0.14, 0.2, 0.14))
 		# A lateral da cabeça: do fim do mapa até o contorno a pele vira num quarto de círculo.
 		for l in [-1, 1]:
 			var fim := maxi(a0[j], 0) if l < 0 else mini(a1[j], W - 1)

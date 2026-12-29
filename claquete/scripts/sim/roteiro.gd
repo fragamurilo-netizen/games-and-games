@@ -337,9 +337,9 @@ const ARCOS := {
 	"projetor": [
 		["pergunta", "Última sessão. Amanhã derrubam o cinema.", [], "despedida"],
 		["pista", "Essa emenda é do meu pai. Ele cortava na diagonal.", ["despedida"], "pista"],
-		["pacto", "Antes de entregar as chaves, vamos ver o que ele cortou.", ["pista"], "promessa"],
+		["pacto", "E se a gente visse o que ele cortou?", ["pista"], "promessa"],
 		["desvio", "Uma lata sem título. Por que estava atrás da tela?", ["promessa"], "achado"],
-		["perda", "Temos só mais uns minutos de luz.", ["promessa"], "perigo"],
+		["perda", "Vão cortar a luz. Se quiser ver, tem que ser agora.", ["promessa"], "perigo"],
 		["reacao", "Espera. Eu conheço essa pessoa.", ["pista"], "prova"],
 		["verdade", "Minha mãe operava a câmera. E diziam que ela nunca pôs os pés aqui.", ["prova"], "verdade"],
 		["resposta", "O cinema fechou. Na cópia da família, deixei a emenda à vista.", ["verdade"], "escolha"]],
@@ -382,7 +382,9 @@ static func construir_arco(f: Dictionary) -> void:
 		if arco == "projetor":
 			c.merge({"set": LUGARES_PROJETOR[j], "nome": CINEMA[j], "ext": j == 7, "noite": true, "tipo": ["emocao", "tensao", "dialogo", "revelacao", "tensao", "emocao", "revelacao", "emocao"][j],
 				"quem": [0] if j in [0, 7] else [0, 1], "multidao": false}, true)
-			if not c.get("autoral", false): c.texto = e[1]
+			if not c.get("autoral", false):
+				c.texto = e[1]
+				c.pov = 1 if j in [2, 4] else 0
 		c.merge({"funcao": e[0], "fala": e[1], "requer": e[2].duplicate(), "entrega": e[3],
 			"versao": 1, "segredo": j >= 5, "objeto": f.objeto, "pov": 0, "mao": 1,
 			"relacao": [0, 1, 2, 0, -3, 1, 2, 0][j]})

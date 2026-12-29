@@ -15,7 +15,8 @@ const CURVA := {
 # ---------------------------------------------------------------- estado
 
 static func idade(m: Mundo, id: String) -> int:
-	return m.ano() - int(m.pessoa(id).nasc)
+	var a := Trajetoria.morte(m, id)
+	return (a if a > 0 else m.ano()) - int(m.pessoa(id).nasc)
 
 
 static func atrib(m: Mundo, id: String, k: String) -> float:
@@ -200,7 +201,10 @@ static func preco(m: Mundo, id: String) -> float:
 	var mundo := 20.0 * exp((fama - 95.0) / 10.7)
 	var iso: String = m.pessoa(id).pais
 	var casa := 3.4 * exp((m.fama_em(id, iso) - 96.0) / 12.0) * sqrt(m.fatia(iso) / 0.26) * float(Banco.paises.get(iso, {}).get("custo", 0.4))
-	return maxf(0.012, maxf(mundo, casa)) * (0.72 + pow(float(m.pessoa(id).talento) / 100.0, 3.0) * 0.55) * m.indice()
+	var adicional := 1.0
+	if m.vivo(id).has("trajeto"):
+		adicional += clampf((Trajetoria.popularidade(m, id) - fama) * 0.007 + float(m.vivo(id).get("oficio", 0)) * 0.003, -0.18, 0.28)
+	return adicional * maxf(0.012, maxf(mundo, casa)) * (0.72 + pow(float(m.pessoa(id).talento) / 100.0, 3.0) * 0.55) * m.indice()
 
 
 static func peso_cargo(f: Dictionary, cargo: String) -> float:
@@ -249,6 +253,11 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 	i += pres
 	if estatura > 66.0 and m.estudio.prestigio < estatura - 24.0: motivos.append("- O estúdio ainda é pequeno para o nome")
 	elif pres > 6: motivos.append("+ O estúdio tem prestígio")
+	if ator and m.trajetos.get("prazos", {}).has(id):
+		var principal: bool = m.trajetos.prazos[id].tipo == "principal"
+		var serve_papel: bool = not principal or cargo == "p0"
+		i += 8.0 if serve_papel else -12.0
+		motivos.append("+ É o papel que você prometeu" if serve_papel else "- Você prometeu o primeiro papel")
 	i += v.rel * 0.35 + m.nivel("elenco") * 2.0
 	if m.fundador:
 		if m.fundador.origem == "agente" or m.fundador.contato == "Agentes":
@@ -315,6 +324,9 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 		if nao:
 			i = -100.0
 			motivos.append("- " + nao)
+	if not ativo(m, id):
+		i = 0
+		motivos.append("- Fora de atividade")
 	i = clampf(i, 0.0, 100.0)
 	var pedido := preco(m, id) * peso * clampf(1.75 - i / 88.0, 0.72, 1.5) * (1.0 - 0.025 * (m.nivel("elenco") - 1))
 	if "dinheiro" in gosto: pedido *= 1.06
@@ -339,6 +351,7 @@ static func valor_oferta(m: Mundo, id: String, f: Dictionary, of: Dictionary, pe
 
 ## Resposta: "aceito", "contra" (com novo pedido) ou "encerrado".
 static func propor(m: Mundo, id: String, f: Dictionary, cargo: String, of: Dictionary) -> Dictionary:
+	if not ativo(m, id): return {"r": "encerrado", "txt": "Fora de atividade."}
 	var ch := "%s|%s" % [id, f.id]
 	var n: Dictionary = m.negociacoes.get(ch, {"rodada": 0, "fechada": false, "ofertas": []})
 	if n.fechada:
@@ -421,7 +434,7 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 	var ordem: String = o.get("ordem", "fama")
 	var filme: Dictionary = o.get("filme", {})
 	var cand := []   # [nota, id]
-	var so_inventados := filme.has("adulto") and Censura.sensual(filme) and (cargo.begins_with("p") or cargo == "direcao")
+	var so_inventados: bool = o.get("ficcao", false) or filme.has("adulto") and Censura.sensual(filme) and (cargo.begins_with("p") or cargo == "direcao")
 	var gf := Banco.GEN.find(filme.get("genero", "")) if filme else -1
 	var disponiveis := PackedInt32Array() if so_inventados else _elegiveis(ano, bit, lin)
 	for i in disponiveis:
@@ -460,7 +473,8 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 		if (bit and (int(p.bits) & bit) == 0) or (sexo != "" and p.sexo != sexo) or (pais != "" and p.pais != pais) or (texto != "" and not Banco.simples(p.nome).contains(texto)): continue
 		var a := ano - int(p.nasc)
 		var fm2 := m.fama(id)
-		if fm2 < 15.0 and texto == "" and not m.vivo(id).has("achado"): continue
+		if not ativo(m, id): continue
+		if fm2 < 15.0 and not o.get("ficcao", false) and texto == "" and not m.vivo(id).has("achado"): continue
 		if a < i0 or a > i1 or fm2 < f0 or fm2 > f1 or m.vivo(id).get("apos", false) or (lin != "" and lin not in p.linguas) or (gen >= 0 and int(p.generos[Banco.GEN[gen]]) < 62): continue
 		cand.append([p.talento * 0.7 + 20.0 if ordem == "encaixe" else (p.talento - fm2 * 0.55 if ordem == "promessa" else (fm2 if ordem != "barato" else -fm2)), id])
 	if ordem == "nome":
@@ -529,6 +543,7 @@ static func carreira(m: Mundo, id: String) -> Array:
 	# Inclui papéis menores e filmes em cartaz. A fama só é atualizada no
 	# balanço do rival, mas a obra já entrou em circulação na estreia.
 	var extras := {}
+	for anterior in m.pessoa(id).get("passado", []): extras[anterior] = true
 	var producoes := {}
 	var atuacoes := {}
 	if id == Fundador.ID:
@@ -537,6 +552,15 @@ static func carreira(m: Mundo, id: String) -> Array:
 			extras[obra.id] = true
 			if "Produção" in obra.funcoes: producoes[obra.id] = true
 			if obra.funcoes.any(func(x): return x.begins_with("Atuação")): atuacoes[obra.id] = true
+	for serie in m.series.values():
+		for temp in serie.temporadas:
+			if temp.get("papeis", []).any(func(p): return p.ator == id):
+				extras[serie.id] = true
+				atuacoes[serie.id] = true
+				break
+	for lista in m.tv.values():
+		for ob in lista:
+			if ob.semana_abs <= m.semana and (ob.diretor == id or id in ob.elenco): extras[ob.id] = true
 	for fid in m.vivo(id).get("filmes", []): extras[fid] = true
 	for safra in m.gerados.values():
 		for o in safra:
@@ -553,7 +577,7 @@ static func carreira(m: Mundo, id: String) -> Array:
 			if meu.autor == id: bits |= 4
 			for cargo in ["musica", "fotografia", "montagem"]:
 				if meu.equipe[cargo].id == id: bits |= int(Banco.PAPEIS[cargo])
-		v.append({"id": fid, "titulo": f.titulo, "ano": f.ano, "bits": bits, "producao": producoes.has(fid), "nota": int(f.critica), "bil": f.bil, "est": f.est, "real": f.real})
+		v.append({"id": fid, "serie": f.get("serie", false), "titulo": f.titulo, "ano": f.ano, "bits": bits, "producao": producoes.has(fid), "nota": int(f.critica), "bil": f.bil, "est": f.est, "real": f.real})
 	v.sort_custom(func(a, b): return a.ano > b.ano)
 	return v
 
@@ -565,7 +589,7 @@ const MESES := ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "jul
 static func biografia(m: Mundo, id: String) -> String:
 	var p := m.pessoa(id)
 	if p.get("ficticio", false):
-		return String(p.bio)
+		return String(p.bio) if id == Fundador.ID or not (int(p.bits) & 1) else Trajetoria.historia(m, id)
 	var fem: bool = p.sexo == "F"
 	var t := []
 	var onde := ""
@@ -598,12 +622,12 @@ static func biografia(m: Mundo, id: String) -> String:
 	var of := []
 	for o in p.oficios: of.append(Banco.nomes.oficios[int(o)])
 	if not of.is_empty(): t.append("Também trabalha como %s." % ", ".join(of.slice(0, 3)))
-	if int(p.morte) > 0 and m.ano() >= int(p.morte): t.append("Encerrou a carreira em %d." % p.morte)
+	if int(p.morte) > 0 and m.ano() >= int(p.morte): t.append("Morreu em %d." % p.morte)
 	return " ".join(t)
 
 
 static func premios_ate(m: Mundo, id: String) -> Array:
-	var v := []
+	var v: Array = m.pessoa(id).get("louros", []).duplicate(true)
 	for x in m.pessoa(id).premios:
 		var a := int(x[1])
 		if a > m.ano() or (a == 0 and m.ano() < 2020): continue

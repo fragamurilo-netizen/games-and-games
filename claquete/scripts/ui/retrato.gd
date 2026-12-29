@@ -9,6 +9,10 @@ var tex: Texture2D
 var cor := Color.WHITE
 var foto := false
 var esboco := false
+var _prova := false
+var _gestos := []
+var _tempo := 0.0
+var _ritmo := 0.0
 
 
 ## op: expr, roupa, cor, boneco (desenho mesmo havendo foto), ano (em vez do ano da partida)
@@ -29,6 +33,7 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 	if q.size():
 		r.foto = true
 		r.tex = Fabrica.textura("foto|" + r.p.id, func(): return Banco.foto(q))
+		if r.tex.get_width() < 8: Fabrica.pronta.connect(r._foto_pronta)
 		r.mouse_filter = Control.MOUSE_FILTER_PASS
 		r.tooltip_text = "Foto de %s · %s\nWikimedia Commons · recorte do fundo\n%s" % [q[3], q[4], q[5]]
 	else:
@@ -36,8 +41,41 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 		if r.esboco:
 			r.mouse_filter = Control.MOUSE_FILTER_PASS
 			r.tooltip_text = "Estudo a lápis: a base não tem a aparência desta pessoa."
-		r.tex = Fabrica.busto(ficha, {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", Figurino.traje(r.p, ano)), "expr": op.get("expr", ["sorriso", "neutro", "charme"][absi(hash(r.p.id)) / 7 % 3])}, int(w * 1.5), int(h * 1.5), op.get("quadro", "retrato"))
+		var estilo := {"idade": Figurino.idade(r.p, ano), "roupa": op.get("roupa", Figurino.traje(r.p, ano)), "expr": op.get("expr", ["sorriso", "neutro", "charme", "serio"][absi(hash(r.p.id)) / 7 % 4])}
+		for k in ["giro_teste", "luz_teste"]:
+			if op.has(k): estilo[k] = op[k]
+		r._prova = op.has("luz_teste")
+		var zoom := 1.5 if w < 150 else 1.85
+		r.tex = Fabrica.busto(ficha, estilo, int(w * zoom), int(h * zoom), op.get("quadro", "retrato"))
+		if op.get("conversa", false) and r.p.get("ficticio", false):
+			r._ritmo = 3.45 + float(ficha.semente % 13) / 12.0
+			r._gestos = [r.tex]
+			for e in [{"pisca": 1.0}, {"abre": 0.27, "sobr": 0.06}, {"abre": 0.48, "sobr": 0.17}, {"cenho": -0.4, "sorriso": 0.09}]:
+				r._gestos.append(Fabrica.busto(ficha, estilo.merged({"expr": e}, true), int(w * zoom), int(h * zoom), "retrato"))
+	r.set_process(not r._gestos.is_empty())
 	return r
+
+
+## Expressões redesenhadas pelo motor, sem deformar a textura.
+func _process(delta: float) -> void:
+	if _gestos.is_empty() or not is_visible_in_tree(): return
+	if _tempo == 0.0 and _gestos.any(func(x): return x.get_width() < 8): return
+	_tempo += delta
+	var i := 0
+	if _tempo < 3.4:
+		var fase := sin(_tempo * 21.0) + 0.6 * sin(_tempo * 11.0)
+		if fase > -0.12 and fmod(_tempo, 1.86) < 1.3: i = 2 if fase < 0.82 else 3
+	elif fmod(_tempo, _ritmo * 2.0) > _ritmo: i = 4
+	if fposmod(_tempo + 1.9, _ritmo) < 0.125: i = 1
+	if tex != _gestos[i]:
+		tex = _gestos[i]
+		queue_redraw()
+
+
+func _foto_pronta(chave: String) -> void:
+	if chave != "foto|" + str(p.id): return
+	Fabrica.pronta.disconnect(_foto_pronta)
+	queue_redraw()
 
 
 static var _grad: GradientTexture2D
@@ -62,6 +100,11 @@ func _draw() -> void:
 	draw_rect(a, Grafite.PAPEL if esboco else cor)
 	if not esboco: draw_texture_rect(_fundo(), a, false)
 	if tex == null: return
+	if _prova and tex.get_width() > 8:
+		var t := tex.get_size()
+		var dim := t * maxf(size.x / t.x, size.y / t.y)
+		draw_texture_rect(tex, Rect2((size - dim) * Vector2(0.5, 0.23), dim), false)
+		return
 	if foto:
 		# encosta embaixo, sem distorcer
 		var t := tex.get_size()

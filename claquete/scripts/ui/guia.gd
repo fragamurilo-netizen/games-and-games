@@ -48,7 +48,7 @@ static func abrir(j) -> void:
 	var barra := Ui.rola(opcoes)
 	barra.custom_minimum_size.y = 390
 	var coluna := Ui.coluna([Ui.rot("GUIA DA SEMANA    /    " + j.m.data_txt().to_upper(), 14, AGUA, true),
-		Ui.tit("O que fazer agora?", 39, CREME), barra, Ui.rot("Espaço   Pausar      1 a 3   Velocidade      4   Até a decisão      F2   Cinemateca      Esc   Voltar", 14, Ui.CINZA),
+		Ui.tit("O que fazer agora?", 39, CREME), barra, Ui.rot("Espaço   Pausar      1 a 3   Velocidade      4   Até a decisão      F2   Cinemateca      F3   Camarim      Esc   Voltar", 14, Ui.CINZA),
 		Ui.bot("Voltar à partida", j._fecha_camada)], 11)
 	j.janela(coluna, 772, true)
 

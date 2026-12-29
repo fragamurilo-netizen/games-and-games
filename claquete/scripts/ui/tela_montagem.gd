@@ -22,6 +22,14 @@ func monta() -> Control:
 		lado.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, x, 44), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(x.titulo, 15, Ui.TINTA, true)), Ui.rot("Pronto" if x.fase == "pronto" else "Fecha em %d sem." % maxi(1, int(x.prazo.pos) - int(x.semana_fase)), 13, Ui.BOM if x.fase == "pronto" else Ui.MEDIO)], 0))], 10), func(): muda("filme", x.id), x.id == f.id, 6, Ui.PAINEL))
 	var aba := Ui.linha([abas("ver", [["corte", "Montagem"], ["ritmo", "Ritmo e teste"], ["trailer", "Trailer"]], "corte"), Ui.espaco(), Ui.bot("Assistir ao filme", func(): FilmeSet.assistir(self, f), true)])
 	if est.ver == "trailer": return dividir(rola("fs", lado), Ui.coluna([aba, SalaTrailer.monta(self, f)], 12), 236)
+	if _pode() and est.ver == "corte":
+		var auto: bool = f.corte.get("cobertura_auto", true)
+		var opcao := Ui.bot("Cobertura automática" if auto else "Planos originais", func():
+			f.corte.cobertura_auto = not auto
+			_guardar())
+		opcao.tooltip_text = "Alterne entre os planos escolhidos e uma montagem com reações e detalhes da mesma tomada. Cortes com duas tomadas ficam como você montou."
+		aba.add_child(opcao)
+		aba.move_child(opcao, aba.get_child_count() - 2)
 	var painel := Ui.linha([Ui.enche(_mesa(), 1.0), Ui.enche(_plateia(), 1.15)], 26) if est.ver == "ritmo" else _ilha()
 	return dividir(rola("fs", lado), Ui.coluna([aba, _visor(), _pelicula(), Ui.enche(painel)], 10), 216)
 

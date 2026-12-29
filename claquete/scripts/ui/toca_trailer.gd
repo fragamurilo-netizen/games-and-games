@@ -323,7 +323,9 @@ func _recolhe() -> void:
 		if r is Dictionary:
 			for q in r: if r[q] is Image: r[q] = ImageTexture.create_from_image(r[q])
 			for ator in r.get("atores", []):
-				for modo in ["", "fala", "pisca", "escuta"]:
+				for parte in ator.get("partes", {}).values():
+					parte.img = ImageTexture.create_from_image(parte.img)
+				for modo in Interpretacao.ROSTOS:
 					if ator.has(modo): ator[modo].img = ImageTexture.create_from_image(ator[modo].img)
 			_tex[k] = r
 		elif r is Image: _tex[k] = ImageTexture.create_from_image(r)
@@ -505,10 +507,16 @@ func _pinta(no: Control, k: int) -> void:
 		var x = _tex.get(chave(c))
 		if x:
 			_camada(no, x.fundo, c, s, u, 0.55, q)
+			_luz_ambiente(no, x, q, s, u, c)
 			if not _reduz and x.get("ar", "") == "luzes": _clima(no, "luzes", s, q, k)
 			_camada(no, x.gente, c, s, u, 1.0, q)
 			for ator in x.get("atores", []): _interpreta(no, ator, c, s, u, q)
 			_camada(no, x.frente, c, s, u, 2.1, q)
+			if x.projetando and not _reduz:
+				no.draw_rect(Rect2(Vector2.ZERO, q), Color(0.42, 0.26, 0.11, 0.09 + 0.053 * sin(17.0 * s)))
+				for j in 3:
+					var x1 := q.x * (0.18 + j * 0.26 + 0.002 * sin(13.1 * s + j))
+					no.draw_line(Vector2(x1, 0), Vector2(x1 + 2, q.y), Color(1.0, 0.95, 0.79, 0.13), 1.5)
 			if not _reduz and x.get("ar", "") not in ["", "luzes"]: _clima(no, x.ar, s, q, k)
 			if not _reduz and era == "moderno" and k % 4 == 1: _mancha(no, q * Vector2(1.02 - 0.3 * u, 0.2 + 0.3 * u), q.y * 0.9, Color(1.0, 0.45, 0.12, 0.42 * sin(PI * minf(u, 1.0))))
 		if c.txt != "":
@@ -575,7 +583,21 @@ static func expressao(ator: Dictionary, c: Dictionary, s: float) -> String:
 	return ""
 
 
+func _luz_ambiente(no: Control, x: Dictionary, q: Vector2, s: float, u: float, c: Dictionary) -> void:
+	var r := Rect2(Vector2.ZERO, q)
+	if x.luz == "fria": no.draw_rect(r, Color(0.01, 0.18, 0.32, 0.24))
+	if x.luz == "quente": no.draw_rect(r, Color(0.56, 0.2, 0.04, 0.12))
+	if _reduz: return
+	if x.luz == "projetor" and not x.projetando:
+		var fonte := Vector2(0.50, 0.42) if x.cabine else Vector2(0.025, 0.24)
+		var centro := _visor(c, s, u, 0.55, q)
+		_mancha(no, centro.position + centro.size * fonte, q.y * 0.43, Color(0.7, 0.85, 1.0, 0.15 + 0.044 * sin(s * 19.0)))
+
+
 func _interpreta(no: Control, ator: Dictionary, c: Dictionary, s: float, u: float, q: Vector2) -> void:
+	if ator.has("partes"):
+		Interpretacao.desenhar(no, ator, c, s, _visor(c, s, u, 1.0, q), _reduz)
+		return
 	var modo := expressao(ator, c, s) if not _reduz else ""
 	var folha: Dictionary = ator.get(modo, ator[""])
 	var respira := sin(s * (1.4 + float(ator.ritmo)) + 7.0 * float(ator.ritmo))
@@ -675,6 +697,14 @@ static func _suaviza(u: float) -> float:
 
 
 func _camada(no: Control, tx: Texture2D, c: Dictionary, s: float, u: float, fundo: float, q: Vector2, recorte := Rect2()) -> void:
+	var rect := _visor(c, s, u, fundo, q)
+	if recorte.has_area():
+		var escala := rect.size / Vector2(_tela_larg, roundf(_tela_larg * 9.0 / 16.0))
+		rect = Rect2(rect.position + recorte.position * escala, recorte.size * escala)
+	no.draw_texture_rect(tx, rect, false)
+
+
+func _visor(c: Dictionary, s: float, u: float, fundo: float, q: Vector2) -> Rect2:
 	var k := _suaviza(clampf(u, 0.0, 1.1))
 	var z := 1.05
 	var d := Vector2.ZERO
@@ -691,16 +721,13 @@ func _camada(no: Control, tx: Texture2D, c: Dictionary, s: float, u: float, fund
 			d = Vector2(_ruido.get_noise_2d(s * 420.0, 3.0), _ruido.get_noise_2d(7.0, s * 420.0)) * 0.028 * (0.6 + 0.4 * fundo)
 	if c.mov in ["dir", "esq", "sobe", "desce"]: z = 1.03 + 0.1 * fundo
 	# o quadro é 16:9 e cobre a tela inteira, seja ela larga ou quadrada
+	if c.mov == "fixo" and fundo > 0.8: z += 0.018 * k
 	if _reduz:
 		z = 1.0
 		d = Vector2.ZERO
 	var base := maxf(q.x, q.y * 16.0 / 9.0)
 	var tam := Vector2(base, base * 9.0 / 16.0) * z
-	var rect := Rect2(q * 0.5 - tam * 0.5 + d * base, tam)
-	if recorte.has_area():
-		var escala := tam / Vector2(_tela_larg, roundf(_tela_larg * 9.0 / 16.0))
-		rect = Rect2(rect.position + recorte.position * escala, recorte.size * escala)
-	no.draw_texture_rect(tx, rect, false)
+	return Rect2(q * 0.5 - tam * 0.5 + d * base, tam)
 
 
 func _iris(no: Control, q: Vector2, raio: float) -> void:

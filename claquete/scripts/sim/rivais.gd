@@ -536,6 +536,7 @@ static func _fechar_semana(m: Mundo, o: Dictionary) -> void:
 		c.relacoes[id] = clampi(c.relacoes.get(id, 0) + (2 if mult > 1.0 else -1), -8, 8)
 		var v := m.mexe(id)
 		if o.id not in v.filmes: v.filmes.append(o.id)
+		if m.novatos.has(id): Trajetoria.publicado(m, id, "rival/" + o.id, o.id, o.titulo, o.critica, o.get("publico_nota", 55), clampf((mult - 1) * 3, -4, 6), 0.75)
 		m.soma_fama(id, clampf((o.critica - 60.0) * 0.02 + (mult - 1.0) * 0.6, -1.0, 3.0))
 
 

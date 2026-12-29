@@ -18,6 +18,7 @@ var fundador: Dictionary = {}
 var diretoria: Dictionary = {}
 var mercado_vivo: Dictionary = {}
 var vivos := {}        ## id -> estado de quem cruzou com a partida
+var trajetos := {}
 var novatos := {}      ## pessoas fictícias que renovam o mercado
 var filmes := {}       ## filmes do jogador
 var series := {}
@@ -53,7 +54,7 @@ var _agenda_rivais := {}  ## participações por pessoa, só para a safra em pro
 
 
 func _campos() -> Array:
-	return ["ano0", "semana", "contador", "estudio", "fundador", "diretoria", "mercado_vivo", "vivos", "novatos", "filmes", "series", "gerados", "tv", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
+	return ["ano0", "semana", "contador", "estudio", "fundador", "diretoria", "mercado_vivo", "vivos", "trajetos", "novatos", "filmes", "series", "gerados", "tv", "alterados", "roteiros", "titulos", "demanda", "franquias", "negociacoes", "pendencias",
 		"noticias", "redes", "recebiveis", "historico", "temporada", "premiacoes", "anais", "conquistas", "metas", "anuario", "favoritos", "olheiros", "bastidores", "viagens", "jornal", "acervo", "fim"]
 
 
@@ -86,6 +87,7 @@ static func novo(nome: String, porte: String, ano := 2027, pais := "BR", semente
 	Rivais.preparar_semana(m)
 	m._renovar_roteiros()
 	m._novas_metas()
+	Trajetoria.preparar(m)
 	m.historico.append({"s": 0, "caixa": m.estudio.caixa, "prestigio": m.estudio.prestigio})
 	m.noticia("estudio", "%s abre as portas %s, em %d." % [nome, Banco.no_pais(pais), m.ano0])
 	return m
@@ -156,6 +158,7 @@ static func abrir(vaga := "auto") -> Mundo:
 			for g in lista: m._obras[g.id] = g
 	Rivais.migrar(m)
 	Fundador.preparar(m)
+	Trajetoria.preparar(m)
 	return m
 
 
@@ -338,6 +341,7 @@ func obra(id: String) -> Dictionary:
 		if Banco.filme_de.has(n): return Rivais.real(self, Banco.filme_de[n])
 		if Banco.serie_de.has(n): return Series.real(self, Banco.serie_de[n])
 		return {}
+	if id.begins_with("acervo_"): return trajetos.get("arquivo", {}).get(id, {})
 	return _obras.get(id, {})
 
 
@@ -582,6 +586,7 @@ func motivo_sem_sinal(f: Dictionary) -> String:
 func sinal_verde(f: Dictionary) -> bool:
 	if motivo_sem_sinal(f) != "": return false
 	Producao.sinal_verde(self, f)
+	Trajetoria.gravar(self, f)
 	f.marca = estudio.get("marca", {"nome": estudio.nome, "pais": estudio.pais}).duplicate(true)
 	for p in diretoria.equipe:
 		if p.inicio <= semana and (p.obra == "" or p.obra == f.id): p.projetos.append(f.id)
@@ -776,6 +781,7 @@ func decidir(indice_: int) -> String:
 func avancar() -> bool:
 	if not pendencias.is_empty() or fim != "": return false
 	semana += 1
+	Trajetoria.semana(self)
 	if semana % 52 == 0: _virada_de_ano()
 	Rivais.preparar_semana(self)
 	for f in filmes.values(): _andar_filme(f)
@@ -906,6 +912,7 @@ func _repercutir(f: Dictionary, peso: float) -> void:
 	var retorno: float = f.bilheteria / maxf(0.001, Producao.custo_total(f) * 2.2)
 	var exito := clampf(log(maxf(0.08, retorno)) * 2.4, -4.0, 5.0) if f.bilheteria > 0 else 0.0
 	exito += clampf(log(maxf(0.01, f.bilheteria / indice() / 60.0)), -1.0, 2.2) if f.bilheteria > 0 else 0.0
+	Trajetoria.filme(self, f, exito)
 	var arte: float = (f.critica - 60.0) * 0.07
 	for c in Producao.cargos(f):
 		var id := Producao.quem(f, c)
@@ -946,6 +953,7 @@ func _virada_de_ano() -> void:
 	var a := ano()
 	estudio.prestigio -= maxf(0.0, estudio.prestigio - 25.0) * 0.045   # a memória do público é curta
 	_fechar_anuario(a - 1)
+	Trajetoria.virar_ano(self)
 	Rivais.gerar_ano(self, a + 1)
 	Series.gerar_ano(self, a)
 	for g in tv.get(a - 16, []): _obras.erase(g.id)
@@ -958,7 +966,7 @@ func _virada_de_ano() -> void:
 		if e.get("apos", false): continue
 		var p := pessoa(id)
 		if not p.ficticio and int(p.morte) == a:
-			if e.rel > 5 or not e.filmes.is_empty(): noticia("elenco", "%s encerra a carreira." % p.nome, "", id)
+			if e.rel > 5 or not e.filmes.is_empty() or id in favoritos: noticia("elenco", "%s · %d a %d. A filmografia está no memorial." % [p.nome, p.nasc, a], "", id)
 		elif int(p.morte) == 0 and a > 2027 and a - int(p.nasc) > 80 and rng.randf() < (a - int(p.nasc) - 78) * 0.02:
 			e.apos = true
 			if not e.filmes.is_empty(): noticia("elenco", "%s encerra a carreira." % p.nome, "", id)
@@ -989,8 +997,8 @@ func novo_talento(papel: String, iso: String, sexo: String, idade: int, media :=
 	for k in Banco.ATRIB_ATOR + Banco.ATRIB_TEC: at[k] = int(clampf(t + rng.randfn(-4, 10) + float(puxa.get(k, 0)), 12, 98))
 	var alt := int(rng.randfn(Banco.ALTURA[sexo] + int(Banco.ALTURA_PAIS.get(iso, 0)), 6))
 	var lingua: String = Banco.paises.get(iso, {}).get("lingua", "en")
-	return {"id": "", "i": -1, "nome": nome, "bits": int(Banco.PAPEIS[papel]), "sexo": sexo, "nasc": ano() - idade, "dia": rng.randi_range(1, 12) * 100 + rng.randi_range(1, 28), "morte": 0, "pais": iso, "local": "", "iso_nasc": iso,
-		"altura": alt, "altura_est": false, "peso": int(pow(alt / 100.0, 2.0) * rng.randf_range(20.0, 26.0)), "peso_est": false, "linguas": [lingua] + (["en"] if rng.randf() < 0.45 and lingua != "en" else []),
+	return {"id": "", "i": -1, "visual": hash([rng.state, nome, iso]), "nome": nome, "bits": int(Banco.PAPEIS[papel]), "sexo": sexo, "nasc": ano() - idade, "dia": rng.randi_range(1, 12) * 100 + rng.randi_range(1, 28), "morte": 0, "pais": iso, "local": "", "iso_nasc": iso,
+		"altura": alt, "altura_est": false, "peso": int(pow(alt / 100.0, 2.0) * lerpf(18.8, 29.4, pow(rng.randf(), 1.35))), "peso_est": false, "linguas": [lingua] + (["en"] if rng.randf() < 0.45 and lingua != "en" else []),
 		"talento": t, "atrib": at, "generos": gen, "fortes": fortes.slice(0, 3), "premios": [], "oficios": [], "desc": "talento novo", "ficticio": true, "fama": rng.randf_range(3, 9),
 		"bio": "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vindo %s." % [ano(), idade, Banco.do_pais(iso)] if sexo == "M" else "Personagem do jogo. Chegou ao mercado em %d, com %d anos, vinda %s." % [ano(), idade, Banco.do_pais(iso)]}
 

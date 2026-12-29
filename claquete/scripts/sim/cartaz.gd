@@ -29,6 +29,7 @@ static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 			var q := m.pessoa(p.ator)
 			if q.get("ficticio", false): fi = Figurino.ficticia(q, m.ano())
 		d.pers.append(Figurino.personagem(p, d, hash(f.id), fi).merged({"nome": p.nome}))
+		if fi: d.pers[-1].op.idade = Figurino.idade(m.pessoa(p.ator), m.ano0 + int(f.get("filmado", m.semana)) / 52)
 	for p in ps:
 		if p.ator == "": continue
 		if p.nome_cartaz or p.peso >= 0.4: d.nomes.append(m.pessoa(p.ator).nome)
@@ -59,6 +60,11 @@ static func dados_obra(m: Mundo, o: Dictionary) -> Dictionary:
 	if o.get("diretor", "") != "": d.ficha.append(["Criação" if o.get("serie", false) else "Um filme de", m.pessoa(o.diretor).nome])
 	if d.estudio != "": d.ficha.append(["produção", d.estudio])
 	d.pers = [Figurino.personagem({"nome": o.titulo, "sexo": "F" if hash(o.id) % 5 < 2 else "M", "idade_min": 28, "idade_max": 40}, d, hash(o.id))]
+	if o.get("anterior", false) and o.elenco:
+		var pessoa := m.pessoa(o.elenco[0])
+		if pessoa.get("ficticio", false):
+			var idade := Figurino.idade(pessoa, o.ano)
+			d.pers = [Figurino.personagem({"nome": o.papel, "sexo": pessoa.sexo, "idade_min": idade, "idade_max": idade}, d, hash(o.id), Figurino.ficticia(pessoa, o.ano))]
 	return d
 
 
