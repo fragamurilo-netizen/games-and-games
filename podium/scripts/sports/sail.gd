@@ -147,7 +147,7 @@ func _world() -> void:
 	var far := Node3D.new()
 	add_child(far)
 	far.position = Vector3(0, -6, D * 0.5)
-	Stage.hills(far, 900.0, 150.0, Color("#5f7f66"), 11)
+	Stage.hills(far, 900.0, 150.0, Color("#5f7f66"), 11, "mar")
 	Stage.skyline(self, Vector3(560, 0, D * 0.3), 420, 46, 6)
 	Stage.ground(self, "areia", Vector2(60, 900), Vector3(500, 0.3, D * 0.3))
 	var b := Build.new()

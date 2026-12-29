@@ -248,7 +248,7 @@ func _copo_leve(b: Build, i: int) -> void:
 
 
 func _equip(a: Athlete, i: int) -> void:
-	Gear.helmet(a, "esgrima")
+	Protecao.mascara_esgrima(a, arma)
 	var b := Build.new()
 	if arma == "espada":
 		_copo_espada(b, i)

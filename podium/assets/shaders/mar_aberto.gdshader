@@ -3,6 +3,8 @@ render_mode cull_back, depth_draw_always, specular_schlick_ggx, diffuse_burley;
 // Mar aberto e lago: ondas somadas (as mesmas contas de Sea.h na CPU), a marola do vento por cima
 // (mar simulado, gravado em 48 quadros), rajadas que escurecem a água, transparência com absorção por cor,
 // carneiros só onde a crista fica íngreme e espuma guardada num mapa circular, levada pela corrente.
+global uniform float stadium_rain;
+#include "chuva.gdshaderinc"
 uniform vec4 ondas[7];             // kx, kz, amplitude, frequência
 uniform vec4 rajadas[8];           // x, z, raio, força (+ rajada, - calmaria)
 uniform vec3 fundo : source_color = vec3(0.012, 0.085, 0.14);
@@ -292,11 +294,16 @@ void fragment() {
 	float cheio = 1.0 - dot(passa, vec3(0.2, 0.5, 0.3));
 	vec2 ir = (t1.ba - 0.5) * 1.1 + (t2.ba - 0.5) * 1.2;
 	vec3 nf = normalize(vec3(-g.x - ir.x, 1.0, -g.y - ir.y));
+	float pinga = stadium_rain * (1.0 - smoothstep(0.012, 0.055, px));
+	if (pinga > 0.01) {
+		vec2 an = chuva_aneis(wp.xz, TIME, 0.25 + 0.65 * stadium_rain, 4.6) * 0.34 * pinga;
+		nw = normalize(nw + vec3(an.x, 0.0, an.y));
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(nw, nf, F)), 0.0)).xyz);
 	float grao = 0.70 + 0.30 * smoothstep(0.25, 0.75, t1.r * 0.5 + t2.r * 0.5);
 	ALBEDO = mix(c * cheio * (1.0 - refletida), cor_espuma * 0.86 * grao, F);
 	EMISSION = (baixo * passa * (1.0 - refletida) + raso * (0.30 * fino * pow(1.0 - nv, 2.0) + 0.05 * sobe)) * (1.0 - F);
-	ROUGHNESS = mix(clamp(0.045 + perdido * 1.9 + px * 0.004 + 0.06 * max(raj, 0.0), 0.04, 0.36), 0.88, F);
+	ROUGHNESS = mix(clamp(0.045 + 0.10 * stadium_rain * smoothstep(0.012, 0.09, px) + perdido * 1.9 + px * 0.004 + 0.06 * max(raj, 0.0), 0.04, 0.36), 0.88, F);
 	SPECULAR = mix(0.36, 0.15, F);
 	METALLIC = 0.0;
 	BACKLIGHT = vec3(0.18) * F;

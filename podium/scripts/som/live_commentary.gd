@@ -92,9 +92,37 @@ func line(s: Node) -> String:
 		return ""
 	if not opened and response == "" and s.t > 0.45 and s.t < 12.0:
 		return str({"race_run": "race_pace", "track_cycling": "race_pace", "track_team": "race_pace", "track_bunch": "race_pace", "road_race": "race_pace", "time_trial": "race_pace", "combined": "pentathlon", "gym_geral": "routine"}.get(sc, sc))
+	if response == "" and s.t > 6.0:
+		var dia := tempo(s, sc)
+		if dia != "":
+			return dia
 	if response == "" and s.t > 14.0 and EXTRA.has(sc) and not said.has(EXTRA[sc]):
 		return EXTRA[sc]
 	return response
+
+
+## Uma fala por prova sobre o dia, só quando ele foge do comum e ao ar livre. Lê Clima e o vento da reta, sem sortear.
+func tempo(s: Node, sc: String) -> String:
+	if bool(Clima.hoje.get("coberto", true)) or seen.has("tempo"):
+		return ""
+	if sc == "race_track" and s.t > 6.0 and not s.relay and s.dist <= 200.0:
+		seen["tempo"] = true
+		if s.wind > 2.0:
+			return "vento_ilegal"
+		return "vento_favor" if s.wind > 1.2 else ("vento_contra" if s.wind < -1.0 else "")
+	if s.t < 20.0:
+		return ""
+	seen["tempo"] = true
+	var c := Clima.hoje
+	if float(c["chuva"]) > 0.7:
+		return "tempo_chuva_agua" if sc in ["boat_race", "slalom", "sail"] else "tempo_chuva"
+	if float(c["chuva"]) > 0.0:
+		return "tempo_garoa"
+	if float(c["vento"]) > 3.6:
+		return "tempo_vento"
+	if float(c["temp"]) >= 30.5:
+		return "abafado" if float(c["umid"]) > 0.66 else "tempo_calor"
+	return "tempo_frio" if float(c["temp"]) < 9.0 and sc != "winter" else ""
 
 
 func race(s: Node, sc: String) -> String:

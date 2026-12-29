@@ -143,6 +143,7 @@ func athlete_of(i: int) -> Athlete:
 
 ## Barcos e a torre dos juízes.
 func _scenery() -> void:
+	Stage.paisagem("mar", deg_to_rad(-239.0), 0.0)
 	var b := Build.new()
 	for q: Array in [[Vector3(75, 0, -88), 0.4, "#f4f4f6"], [Vector3(98, 0, -100), -0.3, "#ff5a4e"], [Vector3(60, 0, -72), 1.2, "#ffc83d"], [Vector3(118, 0, -84), 0.1, "#17c3b2"]]:
 		b.at(Transform3D(Basis(Vector3.UP, float(q[1])), q[0]))

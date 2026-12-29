@@ -83,6 +83,8 @@ var rng := RandomNumberGenerator.new()
 
 static func de(e: Dictionary) -> Array:
 	var id := str(e["id"])
+	if e.get("p", {}).get("eq", false):
+		return []                      # equipes mistas: classificação e final já estão dentro da prova
 	var da_edicao := Regulamento.fases(e)
 	if not da_edicao.is_empty():
 		return da_edicao

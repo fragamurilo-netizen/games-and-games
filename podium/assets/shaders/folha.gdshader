@@ -5,6 +5,7 @@ render_mode cull_disabled, depth_prepass_alpha, alpha_to_coverage;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float lado = 1024.0;     // pixels da textura: o recorte não rareia nos níveis de longe
 uniform float viva = 1.0;        // 0 deixa a folhagem seca
+uniform float escuro = 1.0;      // a palma de verdade reflete pouco: sem isto o coqueiro parecia de plástico
 varying float tom;
 varying float haste;
 void vertex() {
@@ -30,11 +31,12 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.16;
 	ALPHA_ANTIALIASING_EDGE = 0.40;
 	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
-	vec3 c = pow(COLOR.rgb, vec3(2.2)) * t.rgb * 2.9;
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * t.rgb * 2.9;
 	c *= mix(vec3(0.80, 0.92, 0.82), vec3(1.18, 1.06, 0.88), tom);
 	float g = dot(c, vec3(0.25, 0.65, 0.10));
 	c = mix(vec3(g), c, 0.88);
 	c = mix(g * vec3(1.45, 1.02, 0.52), c, viva);
+	c = mix(vec3(dot(c, vec3(0.25, 0.65, 0.10))), c, mix(0.55, 1.0, escuro)) * escuro;
 	float luz = UV2.x * UV2.x * 0.55 + UV2.x * 0.45;
 	ALBEDO = c * mix(0.20, 1.0, luz);      // miolo da copa mais escuro
 	AO = mix(0.35, 1.0, luz);

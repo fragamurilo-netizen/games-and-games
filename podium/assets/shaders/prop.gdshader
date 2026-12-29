@@ -7,6 +7,8 @@ render_mode cull_disabled;
 #include "salao.gdshaderinc"
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float gloss = 0.0;
+global uniform float stadium_rain;
+uniform float fora = 0.0;          // 1 ao ar livre (Stage.sky): parede tem escorrido de chuva, reboco desigual e, no dia de chuva, molha
 uniform int q = 2;                 // qualidade: 0 sem mapas, 1 mapas, 2 mapas e desgaste
 uniform sampler2DArray mats : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 wp;
@@ -89,7 +91,7 @@ void fragment() {
 	int ax = int(fract(UV.y + 0.01) * 4.0);
 	vec4 A = MA[id];
 	vec4 B = MB[id];
-	vec3 c = pow(COLOR.rgb, vec3(2.2)) * tint.rgb;
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * tint.rgb;
 	float r = clamp((B.w >= 0.0 ? B.w : COLOR.a) - gloss, 0.04, 1.0);
 	float metal = A.w;
 	float spec = B.z;
@@ -183,6 +185,33 @@ void fragment() {
 		// brilho leve da quina (toda aresta real é um pouco arredondada e pega luz)
 		c *= 1.0 + 0.06 * edge;
 		NORMAL = normalize(NORMAL + (nm0 * pert.x + nm1 * pert.y + nm2 * pert.z));
+	}
+	if (fora > 0.5 && id != 15) {
+		vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		float pe = 1.0 - smoothstep(0.25, 0.6, abs(nw.y));
+		if (q >= 1 && (id <= 1 || id == 12) && r > 0.55) {
+			// reboco e concreto de rua: manchas de palmos a metros, escorridos que descem das beiradas e pé de parede escuro
+			float alto = smoothstep(1.6, 3.4, wp.y);
+			vec2 u = vec2(abs(nw.x) > abs(nw.z) ? wp.z : wp.x, wp.y);
+			float larga = n3(vec3(u * 0.23, 4.0)) * 0.55 + n3(vec3(u * 0.9, 9.0)) * 0.30 + n3(vec3(u * 3.7, 2.0)) * 0.15;
+			float fio = n3(vec3(u.x * 5.1, u.y * 0.16, 7.0)) * 0.6 + n3(vec3(u.x * 13.0, u.y * 0.34, 3.0)) * 0.4;
+			fio = smoothstep(0.52, 0.80, fio) * smoothstep(0.30, 0.62, larga);
+			float k = pe * alto;
+			c *= mix(1.0, 0.80 + 0.40 * larga, 0.75 * k);
+			c = mix(c, c * vec3(0.60, 0.58, 0.54), fio * 0.55 * k);
+			// tinta descascada mostra o reboco por baixo
+			float casca = smoothstep(0.70, 0.76, n3(vec3(u * 1.3, 21.0)) * 0.7 + n3(vec3(u * 6.1, 5.0)) * 0.3);
+			c = mix(c, vec3(0.33, 0.31, 0.28), casca * 0.40 * k);
+			c *= 1.0 - 0.30 * pe * (1.0 - smoothstep(0.0, 0.9, wp.y)) * step(0.0, wp.y);
+		}
+		if (stadium_rain > 0.0) {
+			// de cima molha tudo; de lado, a parede escurece em faixas
+			float molha = stadium_rain * mix(0.95 * step(0.0, nw.y), 0.55, pe);
+			float poroso = smoothstep(0.35, 0.8, r) * (1.0 - metal);
+			c *= 1.0 - 0.34 * molha * poroso;
+			r = mix(r, min(r, 0.22 + 0.25 * poroso), molha);
+			spec = mix(spec, max(spec, 0.5), molha);
+		}
 	}
 	if (id == 15) {
 		// tela de LED: pontos acesos numa placa preta; de longe vira a média

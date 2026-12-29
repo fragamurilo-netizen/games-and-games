@@ -251,7 +251,7 @@ func _field() -> void:
 		var m := Mover.new(a, sp[i], -PI / 2)
 		m.stance = "baixa" if i in [2, 3, 4, 7] else "base"
 		m.data["i"] = i
-		m.data["vel"] = vrun + (0.5 if i > 5 else 0.0) + (lv() - 0.7 if ours() else 0.0)
+		m.data["vel"] = vrun + (0.5 if i > 5 else 0.0) + (minf(0.0, lv() - 0.7) if ours() else 0.0)
 		m.face = Vector3.ZERO
 		D.append(m)
 
@@ -445,7 +445,7 @@ func _release() -> void:
 	var sc := 0.0
 	if ours():
 		sc = absf(float(pit["scat"])) * 2.2 + lerpf(0.10, 0.03, lv())
-		spd *= lerpf(0.94, 1.03, lv())
+		spd *= lerpf(0.94, 1.0, minf(1.0, lv())) * Atributos.k(foe_p(), "velocidade_bola", 0.03)
 		noball = rng.randf() < lerpf(0.03, 0.008, lv())
 	else:
 		var e := absf(ptd - wind_rel) if ptd >= 0.0 else 0.5

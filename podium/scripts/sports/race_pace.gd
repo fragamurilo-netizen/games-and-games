@@ -178,7 +178,7 @@ func _open_world(sk: String) -> void:
 	var h := Node3D.new()
 	add_child(h)
 	h.position = Vector3(600, -2, 0)
-	Stage.hills(h, 900.0, 130.0, Color("#6f8f66"), 5)
+	Stage.hills(h, 900.0, 130.0, Color("#6f8f66"), 5, "vale")
 
 
 func _sea() -> void:
@@ -190,7 +190,7 @@ func _sea() -> void:
 	sea.mat.set_shader_parameter("costa_z", -8.5)
 	Stage.ground(self, "areia", Vector2(2600, 26), Vector3(300, 0.12, -20))
 	Stage.ground(self, "mato", Vector2(2600, 700), Vector3(300, 0.1, -380))
-	Stage.hills(self, 700.0, 110.0, Color("#6f8f66"), 7)
+	Stage.hills(self, 700.0, 110.0, Color("#6f8f66"), 7, "mar", PI * 0.17)
 	if kind == "aguas":
 		Stage.stand(self, Vector3(-60, 0.2, -32), Vector3(60, 0.2, -32), 12, {"inv": true})
 		var t: Array = []
@@ -720,7 +720,7 @@ func _place(i: int, dt: float) -> void:
 				(r["bike"] as Node3D).visible = false
 				(r["hel"] as Node3D).visible = false
 			r["ph"] += dt * (0.62 + 0.22 * float(r["eff"]) + 0.2 * float(r.get("sprint", 0.0)))
-			n.position.y = (sea.h(n.position.x, n.position.z) + 0.04 if sea != null else 0.03 + sin(gun * 1.6 + i) * 0.04)
+			n.position.y = (sea.h(n.position.x, n.position.z) - 0.045 if sea != null else -0.045 + sin(gun * 1.6 + i) * 0.03)
 			if sea != null and v > 0.8 and (i == me or i % 2 == 0):
 				sea.foam(t * Vector3(0, 0, -0.9), 0.8, 0.5)
 			var ph := float(r["ph"])

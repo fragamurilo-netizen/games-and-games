@@ -1560,8 +1560,9 @@ func _marcos() -> void:
 		for o: Dictionary in run:
 			if float(o["done"]) > 0.0:
 				first = minf(first, float(o["done"]))
+		var d := {"t": Sport.fmt_time(maxf(minf(gun, first), 0.0), 2 if first < 1.0e8 else 1), "parado": first < 1.0e8, "titulo": str(ev["prova"]).to_upper(), "sub": ""}
 		for c in clock:
-			c.muda({"t": Sport.fmt_time(maxf(minf(gun, first), 0.0), 1), "parado": first < 1.0e8, "titulo": str(ev["prova"]).to_upper(), "sub": ""})
+			c.muda(d)
 
 
 func _torcida() -> void:

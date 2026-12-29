@@ -1762,7 +1762,7 @@ func _place(i: int, dt: float) -> void:
 					r.erase("toca")
 			rig = NadoPose.medida(rig, e)
 			# postura: com o tanque vazio o quadril e as pernas afundam
-			var peso := smoothstep(0.72, 1.0, float(r["L"]))
+			var peso := smoothstep(0.72, 1.0, (1.0 - float(r["W"])))
 			if peso > 0.0 and rig.has("rot"):
 				rig["rot"] = (rig["rot"] as Vector3) + Vector3(-7.0 * peso if not dorsal else 6.0 * peso, 0, 0)
 			a.set_rig(rig, 0.3)

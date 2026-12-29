@@ -250,7 +250,7 @@ static func regatta(w: Node3D, L: float, lane: float, sky := "manha", o: Diction
 		t.append(Vector3(x, 0.35, z))
 	Stage.trees(w, t.slice(0, 150), "arvore", 3)
 	Stage.trees(w, t.slice(150), "pinheiro", 4)
-	Stage.hills(w, 520.0, 95.0, Color("#6f8f66"), 8)
+	Stage.hills(w, 520.0, 95.0, Color("#6f8f66"), 8, "serra")
 	var cd := ["BRA", "USA", "JPN", "GBR", "GER", "FRA", "AUS", "ITA", "CAN", "CHN"]
 	Stage.flags(w, Vector3(14, 0.4, -bank - 1.0), Vector3(4, 0, 0), cd, 8.0)
 	return {"agua": wm, "lancha": lancha, "luz": luz, "botas": botas, "placar": placar}
@@ -741,8 +741,8 @@ static func diamond(w: Node3D, o: Dictionary, sky := "dia") -> void:
 	city.position = Vector3(460, 0, -110)
 	city.rotation.y = PI / 2
 	w.add_child(city)
-	Stage.skyline(city, Vector3.ZERO, 360.0, 34, 5)
 	Stage.hills(w, 640, 80)
+	Stage.skyline(city, Vector3.ZERO, 360.0, 34, 5)
 	# atrás das arquibancadas da casa: rua de acesso com postes e estacionamento
 	ArchOut.street(w, Vector3(-bs - 34.0, 0, -bs - 30.0), Vector3(-bs - 34.0, 0, bs + 30.0), 4)
 	ArchOut.parking(w, Vector3(-bs - 72.0, 0, 0), Vector2(58, 110), 0.0, 8)

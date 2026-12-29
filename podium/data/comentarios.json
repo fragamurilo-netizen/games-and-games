@@ -158,5 +158,16 @@
   "analise_replay_hoop": "Repara no espaço que se abre perto da cesta.",
   "analise_back_tie": "Com o placar igual, eu tentaria acelerar a saída.",
   "analise_back_down": "Quem tá atrás vai precisar arriscar mais.",
-  "analise_rim": "A disputa pelo rebote começa antes de a bola cair."
+  "analise_rim": "A disputa pelo rebote começa antes de a bola cair.",
+  "lance_tempo_chuva": "A chuva aperta, e o piso molhado muda a prova.",
+  "lance_tempo_chuva_agua": "Chove forte sobre a água, e a raia fica mais pesada.",
+  "lance_tempo_garoa": "Cai uma garoa fina, e o chão já está úmido.",
+  "lance_tempo_calor": "Faz muito calor. Quem souber dosar vai chegar inteiro.",
+  "lance_tempo_frio": "O frio pede cuidado com a musculatura.",
+  "lance_tempo_vento": "O vento está forte, e isso muda a conta de todo mundo.",
+  "lance_vento_favor": "O vento sopra a favor, e ajuda a velocidade.",
+  "lance_vento_contra": "Vento contra na reta! É preciso mais força.",
+  "lance_vento_ilegal": "O vento passou do limite. Tempo bom hoje não vale recorde.",
+  "lance_foto_imagem": "Na foto de chegada, cada linha é um corpo cruzando.",
+  "lance_abafado": "O ar abafado cansa mais a cada minuto."
 }

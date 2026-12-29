@@ -129,6 +129,7 @@ const SKILLS := {
 	"disco": ["Conduz o giro com o quadril e mantém o braço longo.", "Acelera dentro do círculo sem encurtar a trajetória do disco.", "Solta o disco pela ponta do indicador para estabilizar o voo.", "Meu quadril chega antes. O braço vem buscar."],
 	"martelo": ["Ganha velocidade a cada giro sem encolher os braços.", "Procura manter os dois pés em contato com o chão por mais tempo.", "Acompanha o ponto baixo do martelo para acertar a aceleração.", "Se eu puxar com os braços, perco o raio do giro."],
 	"dardo": ["Trava a perna da frente para projetar o braço por cima do ombro.", "Leva o dardo para trás sem perder a velocidade nas passadas cruzadas.", "Orienta a ponta do dardo pelo vento antes da corrida.", "A perna da frente tem que aguentar a corrida toda."],
+	"fossa": ["Olha para longe da casa e espera o prato aparecer.", "Atira cedo, antes que o prato abra o ângulo.", "Repete a mesma montagem da arma em cada posto.", "Eu chamo o prato só quando a cabeça está quieta."],
 	"50livre": ["Sai da fase submersa direto para a primeira braçada.", "Reduz as respirações para manter a cabeça baixa até a chegada.", "Calcula a última braçada para tocar a borda em extensão.", "Quero levar a velocidade do mergulho pra superfície."],
 	"100costas": ["Conta as braçadas a partir das bandeirolas para preparar a virada.", "Roda os ombros sem deixar a cabeça oscilar.", "Usa a ondulação depois da parede para recuperar velocidade.", "Das bandeirinhas até a parede, eu sei a conta."],
 	"100peito": ["Aproxima os calcanhares sem abrir demais os joelhos na pernada.", "Projeta os braços no instante em que baixa a cabeça.", "Encurta o deslize quando aumenta a frequência no fim.", "Quero sentir a água na parte de dentro dos pés."],
@@ -268,6 +269,8 @@ static func discipline(p: Dictionary, ev: Dictionary) -> String:
 	var base := id.trim_suffix("_m").trim_suffix("_f")
 	if SKILLS.has(base):
 		return base
+	if SKILLS.has(id):
+		return id
 	match base:
 		"4x100_x": return "4x100"
 		"4x400_x": return "4x400"

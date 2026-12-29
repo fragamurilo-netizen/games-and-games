@@ -39,6 +39,7 @@ var _fora := PackedInt32Array()     # pares [do vértice, até o vértice)
 const SOMBRA_SIMPLES := 18000       # vértices a partir dos quais a peça ganha malha de sombra própria
 const SOMBRA_FINA := 0.05           # peça mais fina que isto não faz sombra que se veja a dezenas de metros
 
+static var fora := 0.0              # 1 em cena ao ar livre (Stage.sky)
 static var _mat: ShaderMaterial
 static var _glass: ShaderMaterial
 static var _tex: Dictionary = {}
@@ -73,10 +74,12 @@ static func relief(n: String) -> Texture2D:
 
 
 static func _img(n: String) -> Image:
-	var img := (load("res://assets/texturas/%s.png" % n) as Texture2D).get_image()
+	var img := (load("res://assets/texturas/%s.%s" % [n, "webp" if n.begins_with("cor_") else "png"]) as Texture2D).get_image()
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
+	if n.begins_with("cor_") and not Gfx.at(Gfx.ULTRA):
+		img.resize(1024, 1024, Image.INTERPOLATE_BILINEAR)      # 2K só no Ultra e no Cinematográfico
 	# os níveis mais baixos poupam memória de vídeo com a metade do lado
 	if Gfx.level < Gfx.ALTA and img.get_width() >= 1024 and not n.begins_with("foto_"):
 		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_LANCZOS)
@@ -98,12 +101,14 @@ static func mats() -> Texture2DArray:
 static func material(tint := Color.WHITE) -> ShaderMaterial:
 	if tint == Color.WHITE and _mat != null:
 		_mat.set_shader_parameter("q", Stage.quality)
+		_mat.set_shader_parameter("fora", fora)
 		return _mat
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/prop.gdshader")
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("mats", mats())
 	m.set_shader_parameter("q", Stage.quality)
+	m.set_shader_parameter("fora", fora)
 	if tint == Color.WHITE:
 		_mat = m
 	return m
