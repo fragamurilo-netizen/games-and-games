@@ -52,7 +52,7 @@ func _setup() -> void:
 			c.cp *= 1.12
 		else:
 			c.corpo("fundista", fem, _meio(dom(i, "sprint")), _meio(dom(i, "resistencia")), _meio(dom(i, "potencia")))
-			c.escala = 2.6
+			c.escala = 1.8
 		c.dev *= 1.0 + 0.03 * athlete_plan(i)
 		r["i"] = i
 		r["w0"] = c.w1
@@ -138,7 +138,7 @@ func _poe_na_largada(nome: String) -> void:
 		else:
 			c.s = -8.0 - floorf(k / 2.0) * 2.5 - 1.1 * (k % 2)
 			c.x = 0.6 if k % 2 == 0 else 1.65
-			c.v = 11.0
+			c.v = 13.0
 			c.w1 = float(r["w0"]) * (1.0 - 0.045 * qual * (1.35 - dom(i, "resistencia")))
 			c.w = c.w1
 		c.lado = 0.0
@@ -546,7 +546,7 @@ func _plano(r: Dictionary) -> void:
 	r["arma"] = lerpf(230.0, 430.0, clampf(0.55 * dom(i, "posicao") + 0.35 * float(d["agr"]) + rng.randfn(0.0, 0.16), 0.0, 1.0)) * (1.5 if kei else 1.0)
 	r["passa"] = lerpf(48.0, 90.0, clampf(dom(i, "vacuo") + rng.randfn(0.0, 0.16), 0.0, 1.0))
 	r["reage"] = lerpf(0.60, 0.18, clampf(0.5 * float(d["ler"]) + 0.5 * dom(i, "posicao"), 0.0, 1.0)) * byd(1.35, 1.0, 0.82)
-	r["turno"] = rng.randf_range(60.0, 150.0) * (0.6 + float(d["agr"]))
+	r["turno"] = rng.randf_range(110.0, 240.0) * (0.6 + float(d["agr"]))
 	r["puxou"] = 0.0
 	r["rende"] = false
 	r["foi"] = false
@@ -659,7 +659,7 @@ func _passo_da_prova(d: float, resta: float) -> float:
 	var f := 0.93 if fem else 1.0
 	if kei:
 		return lerpf(13.6, 17.2, smoothstep(700.0, 260.0, resta)) * f
-	return (13.7 + 1.0 * smoothstep(260.0, 120.0, d) + 0.6 * smoothstep(600.0, 200.0, resta)) * f
+	return (13.3 + 1.0 * smoothstep(260.0, 120.0, d) + 0.8 * smoothstep(600.0, 200.0, resta)) * f
 
 
 ## Roda de quem está à frente; na ponta puxa o seu turno e abre para cima.
@@ -669,10 +669,10 @@ func _na_fila(r: Dictionary, frente: Dictionary, passo: float, dt: float) -> voi
 	if bool(r["rende"]):
 		# escorrega para trás por fora até achar vaga
 		var vp := _v_ponta()
-		_mantem(r, vp - 1.5, 0.5)
-		_vai_para(r, 1.75, 1.4)
+		_mantem(r, vp - 0.9, 0.5)
+		_vai_para(r, 1.65, 1.4)
 		r["rt"] = float(r.get("rt", 0.0)) + dt
-		if int(pos[i]) >= ativos.size() - 1 or float(r["rt"]) > 2.0 and not _ocupada(i, 0.5, 2.6, 2.3):
+		if int(pos[i]) >= ativos.size() - 1 or float(r["rt"]) > 1.2 and not _ocupada(i, 0.45, 2.7, 2.3):
 			r["rende"] = false
 			r["puxou"] = 0.0
 		return
