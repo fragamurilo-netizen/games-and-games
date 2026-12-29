@@ -8,6 +8,8 @@ const HALF := 0.85                 # meia largura da porta
 
 var c: Curve3D
 var L := 200.0
+var chao := -4.6                   # altura do terreno em volta: tem de ficar abaixo do fundo do canal na chegada
+var vazao := 1.0                   # volume de água do dia: a corrente inteira anda mais ou menos
 var frames: Array[Transform3D] = []
 var drops: Array = []              # [s, x da língua, altura]
 var blocks: Array = []             # [s, lado, quanto entra no canal]
@@ -78,7 +80,7 @@ func flow(s: float, x: float) -> Vector2:
 		if absf(u) < 5.0 and float(b[2]) <= HW:
 			side -= float(b[1]) * 1.5 * exp(-pow((u + 1.2) / 1.7, 2.0)) * smoothstep(-1.0, 3.5, x * float(b[1]))
 	var e := eddy(s, x)
-	return Vector2(lerpf(v, -0.85, e), lerpf(side, 0.0, e))
+	return Vector2(lerpf(v, -0.85, e), lerpf(side, 0.0, e)) * vazao
 
 
 ## Onda parada de rio: crista fina, cava larga.
@@ -279,7 +281,7 @@ func scenery(rg: RandomNumberGenerator, out_y := 0.9) -> void:
 	no.fractal_octaves = 3
 	var talude := func(s: float, v: float, x: float) -> float:
 		var q := point(s, x, 0.0)
-		return lerpf(level(s) + out_y, -4.6, smoothstep(0.12, 1.0, v)) + 0.42 * no.get_noise_2d(q.x, q.z) * smoothstep(0.06, 0.30, v) * (1.0 - 0.8 * smoothstep(0.85, 1.0, v))
+		return lerpf(level(s) + out_y, chao, smoothstep(0.12, 1.0, v)) + 0.42 * no.get_noise_2d(q.x, q.z) * smoothstep(0.06, 0.30, v) * (1.0 - 0.8 * smoothstep(0.85, 1.0, v))
 	var top := func(s: float) -> float: return level(s) + out_y
 	for sg: float in [-1.0, 1.0]:
 		var x0 := sg * HW

@@ -177,6 +177,36 @@ static func canoa(a: Athlete, ph: float, lado: float, j := 0.0) -> Dictionary:
 	return r
 
 
+## Canoa de slalom: os dois joelhos no fundo, sentado nos calcanhares, saia fechada na cintura. cruza 0..1: a pá passa
+## por cima do convés e entra do outro lado sem trocar as mãos. lado +1 rema à esquerda.
+static func canoa_slalom(a: Athlete, ph: float, lado: float, amp := 1.0, cruza := 0.0) -> Dictionary:
+	var k := a.hip_h / 0.95
+	var puxa := smoothstep(0.0, 1.0, clampf(ph / 0.45, 0, 1))
+	var volta := smoothstep(0.0, 1.0, clampf((ph - 0.52) / 0.48, 0, 1))
+	var d := puxa if ph < 0.52 else 1.0 - volta
+	var fora := 0.0 if ph < 0.45 else sin(PI * clampf((ph - 0.45) / 0.55, 0.0, 1.0))
+	var pa := Vector3(lerpf(0.52 + 0.14 * fora, -0.50, cruza) * lado, lerpf(-0.34, -0.26, d) + 0.55 * fora + 0.05 * cruza, lerpf(lerpf(0.55, 1.05, amp), 0.05 + 0.35 * cruza, d))
+	var alto := Vector3(lerpf(lerpf(0.16, 0.24, d), 0.10, cruza) * lado, lerpf(1.10, 0.98, d) * k + 0.08 * fora, lerpf(0.50, 0.30, d) * k)
+	var eixo := (pa - alto).normalized()
+	var baixo := alto + eixo * 0.60 * k
+	var cima := "hr" if lado > 0.0 else "hl"
+	var baix := "hl" if lado > 0.0 else "hr"
+	var gira := lerpf(-24.0 * lerpf(1.0, -0.4, d) * amp, 34.0, cruza) * lado
+	var r := {"hip": Vector3(0, 0.33 * k, -0.06), "rot": Vector3(lerpf(20, 8, d), 0, 0), "spine": Vector3(lerpf(18, 6, d) * amp, gira, -7.0 * lado * (1.0 - 2.0 * cruza)), "head": Vector3(lerpf(-24, -10, d), -gira * 0.7, 0)}
+	r[cima] = alto
+	r[baix] = baixo
+	r[cima + "p"] = Vector3(-0.8 * lado, 0.1, -0.4)
+	r[baix + "p"] = Vector3(0.7 * lado, -0.4, -0.5)
+	for sg: float in [1.0, -1.0]:
+		var l := "fl" if sg > 0.0 else "fr"
+		r[l] = Vector3(0.10 * sg, 0.12, -0.34 * k)
+		r[l + "p"] = Vector3(0.45 * sg, -0.6, 1.0)
+		r[l + "f"] = Vector3(0, -0.9, -0.4)
+	r["pad_t"] = alto
+	r["pad_b"] = pa
+	return r
+
+
 ## Remo da canoa: origem na mão de cima, pá em -Y, punho em T.
 static func pagaia() -> Node3D:
 	var b := Build.new()
@@ -189,6 +219,17 @@ static func pagaia() -> Node3D:
 	b.color(Color("#17191f"), 0.4).mat("polido")
 	b.rbox(Vector3(0, -1.16, 0), Vector3(0.06, 0.10, 0.018), 0.006)
 	return b.node()
+
+
+## O mesmo, preso às palmas de verdade: o corpo chega à pose com um atraso, e o remo tem de ir com as mãos. cima: 0 esquerda, 1 direita.
+static func pagaia_nas_maos(a: Athlete, no: Node3D, cima: int) -> Transform3D:
+	var inv := no.global_transform.affine_inverse()
+	var t := inv * a.palm(cima)
+	var y := (t - inv * a.palm(1 - cima)).normalized()
+	var x := Vector3.RIGHT
+	var z := x.cross(y).normalized()
+	x = y.cross(z).normalized()
+	return Transform3D(Basis(x, y, z), t)
 
 
 static func lugar_pagaia(r: Dictionary) -> Transform3D:

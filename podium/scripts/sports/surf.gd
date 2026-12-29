@@ -112,6 +112,15 @@ func _setup() -> void:
 		_place(c, 0.0)
 
 
+## Os surfistas apontam uns para os outros: sem desfazer os pares, eles ficariam na memória depois da prova.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for r in riders:
+			r.par = null
+			r.g = null
+			r.o = null
+
+
 func _casting() -> Array:
 	if rival < 0:
 		# o rival da bateria: alguém de nível parecido
@@ -332,6 +341,8 @@ func ficou_de_pe(r: Surfista) -> void:
 
 
 func entrou_no_tubo(r: Surfista) -> void:
+	if OS.has_environment("RASTRO"):
+		print("RASTRO %.1f %s TUBO" % [t, people[r.i]["pais"]])
 	if r.i == me:
 		hud.pop("NO TUBO", Hud.TEAL)
 		Sfx.cheer(0.5)
@@ -434,6 +445,8 @@ func _place(c: Cena, dt: float) -> void:
 	var d := r.d
 	if c.modo != r.modo:
 		c.modo = r.modo
+		if OS.has_environment("RASTRO"):
+			print("RASTRO %.1f %s %s praia %s" % [t, people[r.i]["pais"], r.modo, praia])
 		if r.modo == "senta":
 			c.up = Vector3.UP
 	c.sat = 1.0 if r.modo in ["caldo", "senta", "entra"] else maxf(0.28, c.sat - dt * 0.021)
@@ -455,6 +468,9 @@ func _place(c: Cena, dt: float) -> void:
 	if n.y < 0.0 and r.col > r.topo - 2.0:
 		n = -n
 	n = n.lerp(Vector3.UP, 0.30).normalized()
+	if n.y < 0.52:
+		# no alto da parede oca a borda entra na água e o corpo fica de pé: ninguém surfa deitado
+		n = Vector3(n.x, 0.52 * Vector2(n.x, n.z).length() / 0.854, n.z).normalized()
 	var pos: Vector3 = q["pos"]
 	if r.modo == "ar":
 		var u := clampf(r.ar_t / r.ar_dur, 0.0, 1.0)
@@ -473,7 +489,7 @@ func _place(c: Cena, dt: float) -> void:
 	c.fw = _vira(c.fw, dir, dt * 16.0) if dt > 0.0 else dir
 	# inclina no trilho conforme a força da curva
 	var bank := atan2(r.v * r.om, maxf(r.carga, 8.0) * 1.1) if r.modo == "onda" else 0.25 * signf(r.vrot)
-	c.lean = lerpf(c.lean, clampf(bank, -0.85, 0.85), 1.0 - exp(-dt * 10.0))
+	c.lean = lerpf(c.lean, clampf(bank, -0.85, 0.85) * clampf(c.up.y * 1.5, 0.3, 1.0), 1.0 - exp(-dt * 10.0))
 	c.torce = lerpf(c.torce, clampf(r.om * 0.35, -1.0, 1.0), 1.0 - exp(-dt * 9.0))
 	_basis(c, pos, 0.02)
 	if draw_anim:
@@ -582,7 +598,13 @@ func _basis(c: Cena, p: Vector3, lift: float) -> void:
 	var z := (c.fw - c.up * c.fw.dot(c.up)).normalized()
 	var b := Basis(c.up.cross(z).normalized(), c.up, z).orthonormalized()
 	if c.r.modo in ["onda", "ar", "volta"]:
-		b = b * Basis(Vector3(0, 0, 1), -c.lean * c.r.d)
+		# parede inclinada mais a inclinação da curva não podem somar um corpo deitado
+		var q := c.lean
+		for _k in 8:
+			if c.r.modo != "onda" or (b * Basis(Vector3.BACK, -q * c.r.d)).y.y > 0.46:
+				break
+			q -= 0.16 * signf(q) if absf(q) > 0.16 else q
+		b = b * Basis(Vector3(0, 0, 1), -q * c.r.d)
 	c.board.transform = Transform3D(b, p + c.up * lift)
 	c.a.transform = Transform3D(b, p + c.up * (lift + 0.05))
 

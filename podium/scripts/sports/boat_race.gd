@@ -20,6 +20,10 @@ const EV_BUOY := 16
 const EV_TIP := 32
 const EV_SHORT := 64
 const EV_J := 128
+## Canoa: quanto a remada de um lado gira a proa, quanto a virada em J traz de volta (rad/s) e o rumo que o casco segura.
+const GIRO_CANOA := 0.032
+const LEME_J := 0.46
+const QUILHA := 0.75
 
 var classe := "skiff"
 var cl: Dictionary = {}            # números do barco (boat_crew.gd)
@@ -424,11 +428,11 @@ func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float, load_k := 0.0
 					acc = F0 * float(r["k"]) * fat * float(r["pf"]) * (1.15 if r["pw"] else 1.0) * stroke
 					E -= gasto * (stop - start) * (1.5 if r["pw"] else 1.0)
 					if can and u <= 1.0:
-						r["h"] = float(r["h"]) - float(r["lado"]) * 0.050 * dt / td * float(r["pf"])      # remar de um lado vira a proa para o outro
+						r["h"] = float(r["h"]) - float(r["lado"]) * GIRO_CANOA * minf(1.0, stop - start) * float(r["pf"])      # remar de um lado vira a proa para o outro
 						r["lw"] = float(r["lw"]) * (1.0 - 5.0 * dt) - float(r["lean"]) * 40.0 * dt                    # a pá na água também apoia
 				if can and u > 1.1 and u <= 1.75:
 					# virada em J: a pá fica de leme e traz a proa de volta
-					r["h"] = float(r["h"]) + float(r["lado"]) * 0.26 * dt
+					r["h"] = float(r["h"]) + float(r["lado"]) * LEME_J * dt
 					r["j"] = 1.0
 					v -= v * 0.10 * dt
 				elif u > 1.1:
@@ -471,7 +475,7 @@ func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float, load_k := 0.0
 				ut = rmin
 			r["lw"] = lw
 			r["lean"] = lean
-			r["h"] = float(r["h"]) * (1.0 - 0.35 * dt)
+			r["h"] = float(r["h"]) * (1.0 - QUILHA * dt)
 			r["j"] = maxf(0.0, float(r["j"]) - dt * 4.0) if st == "rec" else float(r["j"])
 		else:
 			var steer := clampf(float(inp["steer"]), -1, 1)
@@ -492,7 +496,8 @@ func _phys(r: Dictionary, dt: float, inp: Dictionary, wind: float, load_k := 0.0
 		r["h"] = float(r["h"]) + lm * float(cl["leme"]) * dt
 		if absf(lm) > 0.1:
 			acc *= 0.96
-	r["y"] = float(r["y"]) + (v * sin(float(r["h"])) + wind * (0.5 if kay or can else 0.7) / sqrt(float(trip))) * dt
+	r["vento"] = wind
+	r["y"] = float(r["y"]) + (v * sin(float(r["h"])) + wind * (0.5 if kay else (0.26 if can else 0.7)) / sqrt(float(trip))) * dt
 	r["cool"] = float(r["cool"]) - dt
 	if absf(float(r["y"])) > lim:
 		var sg := signf(float(r["y"]))
@@ -547,9 +552,14 @@ func _ai(r: Dictionary) -> Dictionary:
 			"rec":
 				if not bool(r["go"]) and float(r["tm"]) >= float(r["due"]) and float(r["ut"]) > rmin + 0.02:
 					r["go"] = true
-					var torto := 0.0 if not can else (y / lim * 0.6 + float(r["h"]) * 9.0) * -float(r["lado"])
-					if can and (sim and int(r["n"]) % 3 == 2 or not sim and torto > 0.16):
-						r["rel"] = 1.32 if sim else clampf(1.15 + torto * 0.45, 1.15, 1.65)      # J quando a proa foge
+					# canoa: quanto de J falta para a proa apontar para o meio da raia, já contando o vento e o giro desta remada
+					var vb := maxf(float(r["v"]), 1.5)
+					var alvo := -(y * 0.22 + float(r.get("vento", 0.0)) * 0.26 * sk) / vb
+					var tj := 0.0 if not can else ((alvo - float(r["h"])) * float(r["lado"]) + GIRO_CANOA) / LEME_J
+					if can and not sim:
+						tj *= 1.0 + rng.randfn(0.0, 0.5 * (1.0 - sk))
+					if can and tj > 0.035:
+						r["rel"] = clampf(1.1 + tj / td, 1.15, 1.70)
 					else:
 						r["rel"] = 0.97 if sim else clampf(0.97 + rng.randfn(0.0, 0.16 * (1.0 - sk)), 0.6, 1.4)
 					r["due"] = (float(r["tm"]) if int(r["n"]) == 0 else maxf(float(r["due"]), float(r["tm"]) - cyc)) + cyc * (1.0 if sim else 1.0 + rng.randfn(0.0, 0.05 * (1.0 - sk)))
@@ -661,7 +671,7 @@ func _rema(i: int, r: Dictionary, k: int, a: Athlete, atraso: float) -> void:
 				Reage.desanimo(rigc, ft)
 		a.set_rig(rigc, 0.2)
 		a.grip = [1.0, 1.0]
-		(r["pads"][k] as Node3D).transform = Transform3D(Basis.IDENTITY, a.position) * Tripula.lugar_pagaia(rigc)
+		(r["pads"][k] as Node3D).transform = Tripula.pagaia_nas_maos(a, r["node"], 0 if float(r["lado"]) > 0.0 else 1) if a.is_inside_tree() else Transform3D(Basis.IDENTITY, a.position) * Tripula.lugar_pagaia(rigc)
 		return
 	# a pá entra e sai da água em dois ou três quadros, e só fica em pé de novo no fim da volta
 	if k == 0:
@@ -1166,7 +1176,7 @@ func _hud(h: Hud) -> void:
 				var x := br.position.x + br.size.x * (60.0 / float(m) - td) / span
 				h.draw_rect(Rect2(x - 2, br.position.y - 4, 4, br.size.y + 8), Hud.GOLD)
 				h.text(Vector2(x, br.end.y + 18), str(m), 19, Hud.GOLD if m == ({"skiff": 34, "duplo": 38, "oito": 42}.get(classe, 60)) else Hud.DIM, "numero")
-			h.text(Vector2(br.end.x, br.end.y + 18), "VOLTA: aperte na voga que quiser", 17, Hud.DIM, "texto_forte", 1)
+			h.text(Vector2(br.end.x, br.end.y + 18), "VOLTA: escolha a voga", 17, Hud.DIM, "texto_forte", 1)
 			h.draw_rect(Rect2(br.position.x + br.size.x * v - 3, br.position.y - 7, 6, br.size.y + 14), Hud.WHITE)
 		if can:
 			h.dial(Vector2(180, h.H - 96), 120, 0.5 + 0.5 * clampf(float(r["lean"]), -1, 1), Vector2(0.28, 0.72), "Equilíbrio")
