@@ -39,7 +39,9 @@ static func light(parent: Node3D, env: Environment, sun: DirectionalLight3D, sky
 		sun.shadow_blur += 1.1 * rain
 		sun.light_color = sun.light_color.lerp(Color("#dfeaff"), rain * 0.68)
 		env.fog_depth_end = lerpf(env.fog_depth_end,147.0,rain)
-		env.fog_light_color = env.fog_light_color.lerp(Color("#39425a") if night else Color("#9daabd"),rain)
+		env.fog_light_color = env.fog_light_color.lerp(Color("#39425a") if night else Color("#8d8c91"),rain)
+		if not night:
+			env.fog_aerial_perspective = lerpf(env.fog_aerial_perspective, 0.25, rain)      # arquibancada, árvore e serra somem na mesma cor
 		env.fog_density += 0.15 * rain
 		env.fog_sun_scatter *= 1.0 - 0.65 * rain
 		env.ambient_light_energy *= 1.0 + 0.45 * rain
@@ -47,7 +49,7 @@ static func light(parent: Node3D, env: Environment, sun: DirectionalLight3D, sky
 		# usa os projetores de estádio, sem simular um segundo sol.
 		if not night and Gfx.at(Gfx.ALTA):
 			sun.light_angular_distance = lerpf(sun.light_angular_distance, 1.08, rain)
-			sun.light_specular *= 1.0 - rain * 0.37
+			sun.light_specular *= maxf(0.0, 1.0 - rain * 1.6)       # sem disco de sol não há rastro de brilho na água
 			env.fog_depth_begin = lerpf(env.fog_depth_begin, 7.5, rain)
 		env.tonemap_exposure *= 1.0 + 0.14 * rain
 		if Sport.draw_anim:

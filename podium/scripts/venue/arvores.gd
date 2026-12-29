@@ -21,6 +21,20 @@ static var _casca := {}
 static var _atlas := {}
 
 
+static var _dona := ""
+
+
+## Solta as fotos de árvore da prova anterior. Repetir a mesma prova aproveita as que já estão prontas.
+static func troca(dona: String) -> void:
+	if dona == _dona:
+		return
+	_dona = dona
+	_atlas.clear()
+	for k: String in _folha.keys():
+		if k.begins_with("arv_"):
+			_folha.erase(k)
+
+
 static func planta(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void:
 	if pts.is_empty():
 		return
