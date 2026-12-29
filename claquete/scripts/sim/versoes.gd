@@ -68,8 +68,6 @@ static func campanha(d: Dictionary, base: Dictionary, semente: int, ano: int) ->
 	mi.fundo = ["liso", "claro"][r.randi() % 2]
 	mi.nomes = []
 	mi.moldura = "nenhuma"
-	mi.fmt = "bloco"
-	mi.ty = 0.8
 	v.append({"e": mi, "txt": NOMES.simbolo})
 	var idade: int = ano - int(d.ano)
 	if idade >= 10:
@@ -92,6 +90,8 @@ static func _veste(d: Dictionary, base: Dictionary, r: RandomNumberGenerator, co
 	var e := Cartaz.sugerir(d, r.randi(), comp)
 	for k in ["pal", "cores", "trato", "fonte", "fonte2", "efeito", "titulo", "estreia", "estudio"]: if base.has(k): e[k] = base[k].duplicate() if base[k] is Array else base[k]
 	Cartaz._acerta(e, d, r)
+	if comp == "motivo":   # o símbolo manda: título em baixo, sem encostar nele
+		e.merge({"fmt": "bloco", "ty": 0.83, "tam": 0.62, "mx": 1.0, "my": 0.86, "mt": 1.0, "giro": 0.0}, true)
 	return e
 
 

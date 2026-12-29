@@ -293,7 +293,7 @@ static func cena(im: Image, e: Dictionary, c: Array, qs: Array, amb: String, r: 
 		"au_domino":
 			im.fill(P[0])
 			s.forma(Svg.ret(0, 1.35, 2, 1.7), s.linear(Vector2(0, 1.35), Vector2(0, 3), [[0.0, P[0].darkened(0.3)], [0.4, P[0].darkened(0.08)], [1.0, P[0]]]))
-			if e.lado < 0.0: s.abre('transform="translate(2,0) scale(-1,1)"')
+			if e.lado < 0.0: s.em(Vector2(2, 0), 1.0, 0.0, true)
 			for i in 9:
 				var t := i / 8.0
 				var k := lerpf(0.14, 0.66, t * t * 0.6 + t * 0.4)
