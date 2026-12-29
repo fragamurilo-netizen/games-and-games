@@ -37,7 +37,7 @@ func _setup() -> void:
 		var cor := Person.col(people[i]["pais"], 0)
 		var r := ciclista(ath[i], cor, cor if i % 2 else Color.WHITE)
 		var c: Ciclo = r["c"]
-		c.corpo("velocista", fem, dom(i, "sprint"), dom(i, "resist_vel"), dom(i, "aceleracao"))
+		c.corpo("velocista", fem, _meio(dom(i, "sprint")), _meio(dom(i, "resist_vel")), _meio(dom(i, "aceleracao")))
 		# marcha: relação leve arranca antes, pesada rende na reta
 		c.dev *= 1.0 + 0.035 * athlete_plan(i)
 		c.s = -float(i) * 2.3 - 1.0
@@ -45,6 +45,11 @@ func _setup() -> void:
 		r["i"] = i
 		tempos.append(99.0)
 		_veste(r, 0.0)
+
+
+## Numa chave de velocistas as pernas são parecidas: decide quem lança na hora e na linha certas.
+static func _meio(x: float) -> float:
+	return 0.70 + (x - 0.70) * 0.45
 
 
 func _play() -> void:
@@ -82,12 +87,12 @@ func _prepara_200() -> void:
 ## O rival faz a mesma tomada de tempo com as mesmas contas: muda a hora do mergulho e o capricho na linha.
 func _lancado_sim(i: int) -> float:
 	var c := Ciclo.new()
-	c.corpo("velocista", fem, dom(i, "sprint"), dom(i, "resist_vel"), dom(i, "aceleracao"))
+	c.corpo("velocista", fem, _meio(dom(i, "sprint")), _meio(dom(i, "resist_vel")), _meio(dom(i, "aceleracao")))
 	c.dev *= 1.0 + 0.035 * athlete_plan(i)
 	var capricho := clampf(dom(i, "posicao"), 0.2, 1.05)
-	var ini := 318.0 + rng.randfn(0.0, 26.0 * (1.25 - capricho))
-	var merg := 228.0 + rng.randfn(0.0, 17.0 * (1.25 - capricho))
-	var fio := 0.28 + absf(rng.randfn(0.0, 0.75 * (1.2 - capricho)))
+	var ini := 318.0 + rng.randfn(0.0, 48.0 * (1.25 - capricho))
+	var merg := 228.0 + rng.randfn(0.0, 34.0 * (1.25 - capricho))
+	var fio := 0.32 + absf(rng.randfn(0.0, 1.3 * (1.2 - capricho)))
 	c.s = -450.0
 	c.x = 4.0
 	c.v = 9.0

@@ -185,5 +185,30 @@ func _desenha_mapa(h: Hud, c: Vector2, raio: float, pontos: Array, marca := -1.0
 		h.draw_circle(c + Vector2(o.x, o.z) / 47.0 * raio, q[2], q[1], true, -1, true)
 
 
+## Só cabem n linhas no quadro: quem joga aparece sempre, com a colocação certa.
+static func _recorta(rows: Array, n: int) -> Array:
+	for k in rows.size():
+		if not (rows[k] as Dictionary).has("pos"):
+			rows[k]["pos"] = k + 1
+	for k in range(n, rows.size()):
+		if bool(rows[k]["p"].get("eu", false)):
+			return rows.slice(0, n - 1) + [rows[k]]
+	return rows.slice(0, n)
+
+
+## No meio do pelotão: a seta dourada em cima de quem você conduz.
+func _seta(h: Hud) -> void:
+	var n: Node3D = gr[me]["n"]
+	var p := n.global_position + n.global_transform.basis.y * 1.95
+	if cam.is_position_behind(p):
+		return
+	var q := cam.unproject_position(p) * (Vector2(h.W, h.H) / h.get_viewport_rect().size)
+	if q.y > h.H - 190.0:
+		return
+	var y := q.y + 3.0 * sin(t * 4.0)
+	h.draw_colored_polygon(PackedVector2Array([Vector2(q.x - 14, y - 17), Vector2(q.x + 14, y - 17), Vector2(q.x, y + 3)]), Hud.NAVY)
+	h.draw_colored_polygon(PackedVector2Array([Vector2(q.x - 9.5, y - 14.5), Vector2(q.x + 9.5, y - 14.5), Vector2(q.x, y - 0.5)]), Hud.GOLD)
+
+
 func _ronco(v: float) -> void:
 	Sfx.loop("roda", clampf(0.05 + 0.022 * v, 0.0, 0.5) if v > 0.5 else 0.0, 0.6 + 0.03 * v)
