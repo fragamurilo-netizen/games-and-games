@@ -186,6 +186,8 @@ const PLANS := {
 		"Relação pesada", "Mais velocidade na chegada. Demora para embalar."],
 	"time_trial": ["Motor constante", "Sustenta mais potência, com reserva menor para as rampas.",
 		"Reserva maior", "Mais fôlego para subidas e retomadas. Sustenta um pouco menos."],
+	"road_race": ["Motor constante", "Sustenta mais potência no plano, com menos reserva para atacar.",
+		"Reserva maior", "Ataques e sprint mais longos. Sustenta um pouco menos."],
 	"pentathlon": ["Reserva", "Poupe energia na água e na pista para estabilizar a mira.",
 		"Ritmo alto", "Force na água e na pista. Recupere o fôlego para atirar."],
 	"combined": ["Constância", "Menos risco em cada prova: marca segura e pernas para as próximas.",

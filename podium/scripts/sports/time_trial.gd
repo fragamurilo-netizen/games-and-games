@@ -15,6 +15,8 @@ var kurva := PackedFloat32Array()  # curvatura a cada metro (+ direita)
 var rampa := PackedFloat32Array()
 var alt := PackedFloat32Array()
 var rumo: Array = []               # direção a cada metro
+var extensor := true               # bicicleta de contrarrelógio
+var valem := TT                    # quanto cada segundo daqui vale na prova
 var curvas: Array = []             # [{a, b, k, sg}] trechos em curva
 var larga: Array = []              # ordem de largada
 var chegou := 0
@@ -203,7 +205,7 @@ func _vento(s: float, tt := 0.0) -> float:
 func _xf(s: float, x: float) -> Transform3D:
 	var t := Venues.road_xf(rota, 30.0 + s)
 	t.origin -= t.basis.x * x
-	if s < RAMPA:
+	if s < RAMPA and extensor:
 		t.origin.y += 1.15 * (1.0 - smoothstep(0.6, RAMPA, s))
 	return t
 
@@ -321,24 +323,10 @@ func _adere(r: Dictionary) -> float:
 	return 0.70 * lerpf(1.0, clampf(Clima.pega("asfalto"), 0.5, 1.0), 1.0) * lerpf(0.62, 1.0, float(r["base"])) * G * (0.96 + 0.08 * dom(int(r["i"]), "descida"))
 
 
-## m: {pot, freia, lado, base, pe}
-func _anda(r: Dictionary, dt: float, m: Dictionary) -> void:
+## No contrarrelógio a roda dos outros é proibida: abriga, mas quem insiste é punido.
+func _abrigos(r: Dictionary, dt: float, chegada: bool) -> void:
 	var c: Ciclo = r["c"]
 	var i := int(r["i"])
-	if float(r["t"]) < 0.0:
-		r["t"] = 0.0
-		c.v = 0.4
-	r["t"] = float(r["t"]) + dt
-	var chegada := float(r["fim"]) >= 0.0
-	var antes := c.s
-	r["base"] = move_toward(float(r["base"]), 1.0 if float(m["base"]) > 0.5 or float(m["pe"]) > 0.5 or c.v < 7.0 else 0.0, dt * 3.2)
-	r["sprint"] = float(m["pe"])
-	if OS.has_environment("DBGV"):
-		r["tb"] = float(r.get("tb", 0.0)) + dt * float(m["base"])
-		r["tf"] = float(r.get("tf", 0.0)) + dt * float(float(m["freia"]) > 0.0)
-	var b := float(r["base"])
-	c.cda = float(r["cda"]) * (1.0 + 0.30 * b + 0.18 * float(m["pe"]))
-	c.dev = clampf(c.v / 1.52, 2.4, 9.8)
 	c.abrigo = 0.0
 	# roda proibida
 	var na_roda := false
@@ -363,6 +351,27 @@ func _anda(r: Dictionary, dt: float, m: Dictionary) -> void:
 			if i == me:
 				hud.pop("PUNIÇÃO: +20 s", Hud.CORAL)
 				note("punição por andar na roda")
+
+
+## m: {pot, freia, lado, base, pe}
+func _anda(r: Dictionary, dt: float, m: Dictionary) -> void:
+	var c: Ciclo = r["c"]
+	var i := int(r["i"])
+	if float(r["t"]) < 0.0:
+		r["t"] = 0.0
+		c.v = 0.4
+	r["t"] = float(r["t"]) + dt
+	var chegada := float(r["fim"]) >= 0.0
+	var antes := c.s
+	r["base"] = move_toward(float(r["base"]), 1.0 if float(m["base"]) > 0.5 or float(m["pe"]) > 0.5 or c.v < 7.0 else 0.0, dt * 3.2)
+	r["sprint"] = float(m["pe"])
+	if OS.has_environment("DBGV"):
+		r["tb"] = float(r.get("tb", 0.0)) + dt * float(m["base"])
+		r["tf"] = float(r.get("tf", 0.0)) + dt * float(float(m["freia"]) > 0.0)
+	var b := float(r["base"])
+	c.cda = float(r["cda"]) * (1.0 + (0.30 * b if extensor else 0.0) + 0.18 * float(m["pe"]))
+	c.dev = clampf(c.v / 1.52, 2.4, 9.8)
+	_abrigos(r, dt, chegada)
 	if float(r["cai"]) > 0.0:
 		# raspou no fardo: perde o embalo e recomeça
 		r["cai"] = float(r["cai"]) - dt
@@ -564,13 +573,16 @@ func _onde(r: Dictionary, dt: float) -> void:
 	var inc := -atan(clampf(float(r["ax"]), -8.0, 8.0) / G)
 	if float(r["cai"]) > 0.0:
 		inc += 0.5 * sin(PI * float(r["cai"])) * signf(c.x)
+	if float(r["fim_t"]) < 0.0 and extensor == false and c.v > 14.5 and c.pot < 30.0 and _incl(c.s) < -0.02:
+		fase = Rider.coast(fase, dt)
+		r["ph"] = fase
 	n.transform = Transform3D(t.basis * Basis(Vector3.UP, clampf(-c.lado / maxf(c.v, 4.0), -0.25, 0.25)) * Basis(Vector3.BACK, -inc + st * 0.075 * sin(TAU * fase)), t.origin)
 	if not Sport.draw_anim:
 		return
 	var a: Athlete = r["a"]
 	var b := float(r["base"])
-	var rig := Rider.cycle(a, fase, r["modelo"], st * 0.6, 0.72)
-	var clip := (1.0 - b) * (1.0 - smoothstep(0.05, 0.6, st)) * smoothstep(2.0, 6.0, c.v)
+	var rig := Rider.cycle(a, fase, r["modelo"], st * 0.6, 0.72 if extensor else lerpf(0.30, 0.86, smoothstep(10.0, 15.0, c.v)))
+	var clip := 0.0 if not extensor else (1.0 - b) * (1.0 - smoothstep(0.05, 0.6, st)) * smoothstep(2.0, 6.0, c.v)
 	if clip > 0.0:
 		Rider.clipe(a, rig, r["modelo"], clip)
 	if float(r["fim_t"]) >= 0.0:
