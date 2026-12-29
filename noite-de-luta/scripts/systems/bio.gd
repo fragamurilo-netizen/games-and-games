@@ -240,6 +240,14 @@ static func timeline(w: GameWorld, f: Fighter) -> Array:
 	# A vida fora do octógono (casamento, filho, faixa, a volta...) entra na mesma linha do tempo.
 	for e: Array in Vida.log_of(f):
 		out.append({"week": int(e[0]), "year": int(GameWorld.date_of(int(e[0]))["year"]), "title": String(e[2]), "text": String(e[3]), "tone": String(e[4])})
+	# As viradas da carreira (Fase) e o dia em que virou a sensação.
+	for e2: Array in Fase.arc(f).slice(maxi(0, Fase.arc(f).size() - 6)):
+		var k := String(e2[1])
+		out.append({"week": int(e2[0]), "year": int(GameWorld.date_of(int(e2[0]))["year"]), "title": Fase.name_of(f, k),
+			"text": Fase.cause_text(w, f, k, String(e2[2]), int(e2[4]) if e2.size() > 4 else -1), "tone": "good" if int(Fase.KINDS[k]["tone"]) > 0 else "bad"})
+	if f.vida.has("sens"):
+		var since := int(f.vida.sens.s)
+		out.append({"week": since, "year": int(GameWorld.date_of(since)["year"]), "title": "A sensação", "text": "O nome mais comentado da categoria.", "tone": "good"})
 	if all.is_empty():
 		return out
 	var add := func(h: Dictionary, title: String, text: String, tone: String) -> void:

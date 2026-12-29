@@ -26,6 +26,8 @@ const HOLD_MIN := 10
 const HOLD_MAX := 20
 
 const DECISION := "vida"
+## Notas de vida pessoal por semana.
+const LIFE_NEWS := 6
 
 
 static func _rng(w: GameWorld, f_id: int, salt: String) -> RandomNumberGenerator:
@@ -59,11 +61,16 @@ static func record(w: GameWorld, f: Fighter, kind: String, title: String, text: 
 	if lg.size() > LOG_KEEP:
 		lg = lg.slice(lg.size() - LOG_KEEP)
 	f.vida["log"] = lg
-	var line := "%s: %s" % [f.display_name(), text]
+	Fase.life(w, f, kind)
+	var line := "%s: %s" % [f.display_name(), Pauta.local(text.substr(0, 1).to_lower() + text.substr(1))]
 	if w.is_user_fighter(f):
 		w.add_news("equipe", line, [f.id], true)
 	elif notable(w, f):
-		w.add_news("vida", line, [f.id], important)
+		# Só quem tem nome vira nota, e poucas por semana: a vida de todo mundo enchia o jornal.
+		var rk := w.rank_of(f)
+		var known := important or w.is_followed(f) or f.titles_won > 0 or f.popularity >= 45.0 or (rk >= 0 and rk <= 15)
+		if known and (important or w.is_followed(f) or w.news.filter(func(n: Dictionary) -> bool: return int(n.week) == w.week and String(n.kind) == "vida").size() < LIFE_NEWS):
+			w.add_news("vida", line, [f.id], important)
 		var lst: Array = w.site.get("life", [])
 		lst.append([f.id, kind, text])
 		w.site["life"] = lst.slice(maxi(0, lst.size() - 30))
@@ -194,7 +201,7 @@ static func _bout_soon(w: GameWorld, f: Fighter, weeks: int) -> Bout:
 static func _wedding(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
 	f.vida["wed"] = w.week
 	Morale.bump(w, f, 8.0, "Casamento")
-	var where := Bio.hometown(f)
+	var where := f.city if f.city != "" else Bio.hometown(f)
 	var t := _pick(r, ["Casou em %s, numa festa para a família e a equipe." % where, "Subiu ao altar em %s. A equipe inteira foi." % where,
 		"Casou no civil e prometeu a festa para depois da próxima luta."])
 	record(w, f, "casamento", "Casamento", t, "good")
@@ -314,7 +321,7 @@ static func _viral(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
 static func _charity(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
 	Repute.add(w, f, 6.0, 2.0, "projeto social")
 	Fame.add(w, f, 1.0)
-	var home := Bio.hometown(f)
+	var home := f.city if f.city != "" else Bio.hometown(f)
 	var t := _pick(r, ["Abriu um projeto social de luta para crianças em %s." % home,
 		"Leiloou as luvas da última luta e doou tudo para um hospital de %s." % home,
 		"Passou o fim de semana dando aula de graça na periferia de %s." % home])
@@ -344,7 +351,7 @@ static func _abroad(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
 
 
 static func _sponsor(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
-	var brand := _pick(r, ["material esportivo", "bebida energética", "suplementos", "relógios", "aplicativo de apostas", "uma rede de academias", "carros"])
+	var brand := _pick(r, ["material esportivo", "bebida energética", "suplementos", "relógios", "aplicativo de apostas", "tênis", "carros"])
 	Fame.add(w, f, 2.0)
 	Morale.bump(w, f, 4.0, "Patrocínio novo")
 	var t := "Fechou patrocínio com uma marca de %s." % brand
@@ -432,7 +439,7 @@ static func _holdout(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void
 static func _own_gym(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
 	var name := _pick(r, ["%s Fight Team", "Academia %s", "%s MMA", "Team %s"]) % f.last
 	f.vida["gym"] = name
-	record(w, f, "academia", "Academia própria", "Abriu a %s em %s. Por enquanto, continua lutando." % [name, Bio.hometown(f)], "good")
+	record(w, f, "academia", "Academia própria", "Abriu a %s em %s. Por enquanto, continua lutando." % [name, f.city if f.city != "" else Bio.hometown(f)], "good")
 
 
 static func _college(w: GameWorld, f: Fighter, r: RandomNumberGenerator) -> void:
@@ -980,11 +987,11 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int, champ_before: int
 static func corner_line(w: GameWorld, f: Fighter) -> String:
 	for s: Fighter in siblings(w, f):
 		if not s.retired and s.is_pro():
-			return "No córner, %s, %s e companheiro de treino." % [s.display_name(), "irmã" if s.is_female() else "irmão"]
+			return "No córner, %s, %s." % [s.display_name(), "irmã e companheira de treino" if s.is_female() else "irmão e companheiro de treino"]
 	var mates := teammates(w, f)
 	var coach := head_coach(w, w.team(f.team_id))
 	if not mates.is_empty() and (mates[0] as Fighter).popularity >= 40.0:
-		return "No córner, o treinador %s e %s, companheiro de equipe." % [coach, (mates[0] as Fighter).display_name()] if coach != "" else "No córner, %s, companheiro de equipe." % (mates[0] as Fighter).display_name()
+		return "No córner, o treinador %s e %s, %s de equipe." % [coach, (mates[0] as Fighter).display_name(), "companheira" if (mates[0] as Fighter).is_female() else "companheiro"] if coach != "" else "No córner, %s, %s de equipe." % [(mates[0] as Fighter).display_name(), "companheira" if (mates[0] as Fighter).is_female() else "companheiro"]
 	if coach != "":
 		return "No córner, o treinador %s." % coach
 	return ""

@@ -57,6 +57,10 @@ func refresh() -> void:
 		elif Morale.tone(f) >= 2:
 			mood = Morale.label(f).to_lower()
 			mood_col = UIColors.GREEN
+		elif Fase.kind(f) != "":
+			var phase := CareerMoment.tag(f)
+			mood = String(phase[0])
+			mood_col = phase[1]
 		var rec := f.record_text() if f.is_pro() else "estreante"
 		var line := "%s · %s · %s" % [div, rec, String(st[0])]
 		# Com luta marcada a linha fica curta (adversário e prazo), senão não cabe no celular.

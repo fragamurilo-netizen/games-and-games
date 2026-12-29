@@ -13,7 +13,7 @@ const HATS := {"carreira": "Perfil da semana", "coletiva": "Coletiva", "perfil":
 	"marco": "Marco", "olheiro": "Olheiro", "mercado": "Mercado", "rivalidade": "Rivalidade", "tv": "Contrato de TV", "premio": "Prêmios",
 	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Cidade", "conquista": "Conquista",
 	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "liga": "Outras ligas", "dinheiro": "Dinheiro", "contrato": "Contrato",
-	"antidoping": "Antidoping"}
+	"antidoping": "Antidoping", "queixa": "Reclamação"}
 const GOSSIP_HATS := {"fato": "Curiosidade", "fofoca": "Fofoca", "enquete": "Enquete"}
 const TABS := [["capa", "Capa"], ["noticias", "Notícias"], ["videos", "Vídeos"], ["entrevistas", "Entrevistas"], ["fotos", "Fotos"],
 	["materias", "Matérias"], ["redes", "Redes"], ["p4p", "Peso por peso"], ["ligas", "Outras ligas"],

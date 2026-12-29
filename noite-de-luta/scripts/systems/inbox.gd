@@ -37,7 +37,7 @@ const NEWS_TITLES := {
 	"equipe": "Sua academia", "organizacao": "Sua organização", "olheiro": "Relatório do olheiro", "marco": "Marco de carreira",
 	"cinturao": "Cinturão", "rivalidade": "Rivalidade", "resultado": "Resultado", "tv": "Contrato de TV", "premio": "Prêmios do ano",
 	"hall": "Hall da Fama", "aposentadoria": "Aposentadoria", "categoria": "Troca de categoria", "mercado": "Mercado",
-	"meta": "Meta da temporada", "conquista": "Conquista", "retorno": "Retorno ao UFC",
+	"meta": "Meta da temporada", "conquista": "Conquista", "retorno": "Retorno ao UFC", "queixa": "Cobrança em público",
 }
 ## Notícias que já viram pendência (não repetir como aviso).
 const NEWS_SKIP := ["O contrato de ", "está infeliz na equipe", "Três propostas estão na mesa", "A organização precisa decidir"]
@@ -259,6 +259,9 @@ static func _manager(w: GameWorld) -> Array:
 	for d: Dictionary in w.decisions:
 		var left := int(d["due"]) - w.week
 		var fid := int(d["f"])
+		if String(d["k"]) == "pedido":
+			out.append(_request(w, d))
+			continue
 		out.append(_c("dec:%d" % int(d["id"]), "decisao", Decisions.sender(w, d), String(d["t"]),
 			"%s %s" % [String(d["x"]), Decisions.due_text(w, d)], [fid] if fid >= 0 else [], "decision", {"id": int(d["id"])}, 94 if left <= 0 else 84))
 	if mine.is_empty() and not by["contratacoes"]:
@@ -301,8 +304,8 @@ static func _manager(w: GameWorld) -> Array:
 				"Uma meta para os próximos doze meses. Com o plano em dia a moral sobe; cumprir rende fama e ajuda a renovar.", [f.id], "fighter", {"id": f.id}, 22))
 		if Matchmaker.shot_promised(w, f):
 			var champ := w.fighter(int(w.champions.get(f.division, -1)))
-			out.append(_c("shot:%d" % f.id, "cinturao", "Liga", "%s é o próximo na fila do cinturão" % f.short_name(),
-				"A liga sinalizou a disputa contra %s. Vale esperar a proposta em vez de aceitar outra luta." % (champ.short_name() if champ != null else "o campeão"),
+			out.append(_c("shot:%d" % f.id, "cinturao", "Liga", ("%s é a próxima na fila do cinturão" if f.is_female() else "%s é o próximo na fila do cinturão") % f.short_name(),
+				"A liga sinalizou a disputa contra %s. Vale esperar a proposta em vez de aceitar outra luta." % (champ.short_name() if champ != null else ("a campeã" if f.is_female() else "o campeão")),
 				[f.id], "fighter", {"id": f.id}, 45))
 		var idle := w.week - f.last_fight_week
 		# Terminou (ou está terminando) o descanso: já pode marcar a próxima luta.
@@ -398,8 +401,23 @@ static func _season(w: GameWorld, out: Array) -> void:
 
 # --- Presidente ----------------------------------------------------------------------------
 
+## O pedido de um atleta (Pedidos): a fala dele, a situação e o prazo. Só para o Adiantar na última
+## semana; antes disso espera na caixa.
+static func _request(w: GameWorld, d: Dictionary) -> Dictionary:
+	var last := int(d["due"]) <= w.week
+	var ids := [int(d["f"])]
+	var a: Dictionary = d.get("a", {})
+	if int(a.get("o", -1)) >= 0:
+		ids.append(int(a["o"]))
+	return _c("dec:%d" % int(d["id"]), "decisao", Decisions.sender(w, d), String(d["t"]),
+		"“%s” %s %s" % [String(a.get("q", "")), String(d["x"]), Decisions.due_text(w, d)], ids, "decision", {"id": int(d["id"])}, 88 if last else 58)
+
+
 static func _president(w: GameWorld) -> Array:
 	var out: Array = []
+	for d: Dictionary in w.decisions:
+		if String(d["k"]) == "pedido":
+			out.append(_request(w, d))
 	var t := w.user_team()
 	var night := Org.night_this_week(w)
 	var urgent := FightWeek.pending(w)
@@ -516,12 +534,14 @@ static func _import_news(w: GameWorld) -> int:
 			elif kind == "tv":
 				cat = "tv"
 				from = String(TVDeal.partner_of(w).get("name", "TV"))
-			elif bool(n.get("important", false)) and kind in ["cinturao", "rivalidade", "aposentadoria"]:
+			elif bool(n.get("important", false)) and kind in ["cinturao", "rivalidade", "aposentadoria", "queixa"]:
 				cat = "cinturao" if kind == "cinturao" else "mundo"
 		else:
 			if kind == "equipe":
 				cat = "equipe"
 				from = "Academia"
+			elif mine and kind == "queixa":
+				cat = "equipe"
 			elif mine and kind in ["marco", "cinturao", "rivalidade", "resultado", "categoria", "aposentadoria"]:
 				cat = "cinturao" if kind == "cinturao" else "luta"
 		if cat == "":

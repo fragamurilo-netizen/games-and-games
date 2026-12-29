@@ -694,6 +694,9 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		cards.insert(1, UIKit.button("Conversar sobre categoria e título", "GhostButton", _talk_weight.bind(w, f), "users"))
 	if w.is_president() and w.plays_ufc() and Promotions.expanded(w) and not f.retired and Promotions.on_roster(w,f):
 		cards.push_front(UIKit.menu_row("users", I18n.t("Contrato com o UFC"), I18n.t("Ver situação e decisões"), UIManager.push.bind("talentos", {"id":f.id})))
+	var moment := CareerMoment.card(w, f, refresh)
+	if moment != null:
+		cards.insert(1, moment)
 	if not f.retired:
 		var comeback := DivisionDesk.return_card(w, f)
 		if comeback != null:
