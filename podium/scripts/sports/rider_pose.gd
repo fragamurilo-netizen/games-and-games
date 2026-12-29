@@ -91,3 +91,47 @@ static func cycle(a: Athlete, phase: float, kind: String, stand: float, aero: fl
 		r[hand + "n"] = frame * Vector3(-sign_x * (0.18 if trail else 0.67), -0.92, -0.32)
 		a.grip[i] = 0.82 if trail else 0.77
 	return r
+
+
+# ------------------------------------------------------------------ pista e contrarrelógio
+
+## Os dois braços do extensor e os apoios de antebraço, no espaço da bicicleta.
+static func extensor(kind: String) -> Node3D:
+	var bar: Vector3 = Gear.BIKES[kind]["bar"]
+	var g := Build.new()
+	g.color(Color("#17191f"), 0.35)
+	for s: float in [-1.0, 1.0]:
+		g.tube([Vector3(0.085 * s, bar.y + 0.075, bar.z - 0.09), Vector3(0.06 * s, bar.y + 0.09, bar.z + 0.10), Vector3(0.045 * s, bar.y + 0.13, bar.z + 0.30)], 0.011, 8)
+		g.cyl(Vector3(0.085 * s, bar.y + 0.045, bar.z - 0.06), Vector3(0.085 * s, bar.y + 0.085, bar.z - 0.06), 0.012, 8)
+	g.color(Color("#2a2d35"), 0.85).mat("espuma")
+	for s: float in [-1.0, 1.0]:
+		g.box(Vector3(0.095 * s, bar.y + 0.094, bar.z - 0.07), Vector3(0.095, 0.018, 0.12), Basis.IDENTITY, 0.008)
+	var n := g.node()
+	n.name = "Extensor"
+	return n
+
+
+## Antebraços nos apoios, mãos juntas na ponta do extensor, cabeça baixa entre os ombros. k: 0 a 1.
+static func clipe(a: Athlete, r: Dictionary, kind: String, k: float) -> void:
+	var bar: Vector3 = Gear.BIKES[kind]["bar"]
+	r["rot"] = (r["rot"] as Vector3) + Vector3(5.0 * k, 0, 0)
+	r["head"] = (r["head"] as Vector3) + Vector3(-3.0 * k, 0, 0)
+	for i in 2:
+		var sx := 1.0 if i == 0 else -1.0
+		var h := "hl" if i == 0 else "hr"
+		r[h] = (r[h] as Vector3).lerp(Vector3(0.050 * sx, bar.y + 0.135, bar.z + 0.235), k)
+		r[h + "p"] = (r[h + "p"] as Vector3).lerp(Vector3(0.22 * sx, -1.0, -0.25), k)
+		r[h + "f"] = (r[h + "f"] as Vector3).lerp(Vector3(-0.05 * sx, 0.18, 1.0), k)
+		r[h + "n"] = (r[h + "n"] as Vector3).lerp(Vector3(-sx, -0.12, 0.0), k)
+		a.grip[i] = lerpf(a.grip[i], 0.86, k)
+
+
+## As mãos seguem o guidão virado.
+static func vira(r: Dictionary, kind: String, ang: float) -> void:
+	var e := Gear.eixo_direcao(kind)
+	var o: Vector3 = e[0]
+	var b := Basis(e[1] as Vector3, ang)
+	for h: String in ["hl", "hr"]:
+		r[h] = o + b * ((r[h] as Vector3) - o)
+		r[h + "f"] = b * (r[h + "f"] as Vector3)
+		r[h + "n"] = b * (r[h + "n"] as Vector3)
