@@ -614,6 +614,8 @@ func _start_serie() -> void:
 		if rv_v.rib != null:
 			rv_v.rib.stick.visible = false
 			rv_v.rib.mesh.clear_surfaces()
+		if kind in ["arco", "bola", "macas"]:
+			mod.call("guarda", rv_v)
 	me_v.p = GymPerf.make(kind, picks, rng.randi(), wk, bot_skill, curta)
 	me_v.p.amplitude = game_plan
 	me_v.p.dm = _dominio(me, bot_skill if Ctl.bot_on else clampf(0.42 + 0.5 * power(me), 0.3, 0.96))
