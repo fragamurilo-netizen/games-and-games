@@ -75,16 +75,21 @@ static func contraste(a: Color, b: Color) -> float:
 
 ## No modo claro, escurece a cor do texto até dar para ler sobre fundo claro. O tom continua o mesmo.
 static func legivel(c: Color) -> Color:
-	if c.a < 0.05: return c
+	if not claro or c.a < 0.05: return c
 	var r := c
-	if not claro:   # no escuro a letra colorida clareia até dar leitura
-		for i in 14:
-			if luz(r) >= 0.24: break
-			r = Color.from_hsv(r.h, r.s * 0.93, minf(1.0, r.v * 1.08 + 0.02), r.a)
-		return r
 	for i in 14:
 		if luz(r) <= 0.168: break
 		r = Color.from_hsv(r.h, minf(1.0, r.s * 1.06 + (0.05 if r.s > 0.08 else 0.0)), r.v * 0.9, r.a)
+	return r
+
+
+## Letra colorida sobre painel, nunca sobre papel: escurece no modo claro e clareia no escuro.
+static func sobre_painel(c: Color) -> Color:
+	if claro: return legivel(c)
+	var r := c
+	for i in 14:
+		if luz(r) >= 0.24: break
+		r = Color.from_hsv(r.h, r.s * 0.93, minf(1.0, r.v * 1.08 + 0.02), r.a)
 	return r
 
 
@@ -192,6 +197,7 @@ static func tema() -> Theme:
 	t.set_constant("v_separation", "GridContainer", 10)
 	t.set_stylebox("panel", "TooltipPanel", caixa(PAINEL, 4, 9, BORDA))
 	t.set_color("font_color", "TooltipLabel", TINTA)
+	for e in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: t.set_color(e, "LinkButton", CINZA if e == "font_color" else TINTA)
 	t.set_font_size("font_size", "TooltipLabel", 15)
 	t.set_stylebox("slider", "HSlider", caixa(CAMPO, 3, 3))
 	t.set_stylebox("grabber_area", "HSlider", caixa(Color("c2941a"), 3, 3))

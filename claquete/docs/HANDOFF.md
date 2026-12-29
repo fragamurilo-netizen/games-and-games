@@ -6,7 +6,7 @@ Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que j�
 
 | O que entrou | Onde fica |
 |---|---|
-| Menu do lado, barra única no alto, busca geral (Ctrl+K), modo claro e escuro | `ui/hud.gd`, `ui/procura.gd`, cores em `ui/ui.gd` (`Ui.legivel` acerta letra colorida nos dois modos) |
+| Menu do lado, barra única no alto, busca geral (Ctrl+K), modo claro e escuro | `ui/hud.gd`, `ui/procura.gd`, cores em `ui/ui.gd` (`Ui.sobre_painel` acerta letra colorida nos dois modos) |
 | Lia, a assistente: próximo passo, faz por você, cuida de áreas, entende pedido escrito | `sim/assistente.gd`, `ui/painel_lia.gd` |
 | Sortear estúdio, fundador, nomes de personagem e roteiro inteiro, com travas por peça | `sim/sorteio.gd`, aba **Sortear uma ideia** em Roteiros |
 | Notas no estilo Rotten Tomatoes. Filme real mostra só números; a frase de consenso é só para filme da partida | `sim/tomate.gd`, `ui/tomatometro.gd` |

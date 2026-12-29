@@ -373,6 +373,7 @@ func noticia(tipo: String, txt: String, filme := "", quem := "") -> void:
 
 
 func postar(conta: String, txt: String, filme: String, curtidas: int, respostas: int, humor: String) -> void:
+	for x in redes.slice(0, 40): if x.s == semana and x.txt == txt: return   # a mesma frase não sai de duas contas na mesma semana
 	redes.push_front({"s": semana, "conta": conta, "txt": txt, "filme": filme, "curtidas": curtidas, "respostas": respostas, "humor": humor})
 	if redes.size() > 160: redes.resize(160)
 
@@ -981,7 +982,8 @@ func _virada_de_ano() -> void:
 			if e.rel > 5 or not e.filmes.is_empty() or id in favoritos: noticia("elenco", "%s · %d a %d. A filmografia está no memorial." % [p.nome, p.nasc, a], "", id)
 		elif int(p.morte) == 0 and a > 2027 and a - int(p.nasc) > 80 and rng.randf() < (a - int(p.nasc) - 78) * 0.02:
 			e.apos = true
-			if not e.filmes.is_empty(): noticia("elenco", "%s encerra a carreira." % p.nome, "", id)
+			# gente real só deixa de aceitar papéis: nenhuma manchete inventada sobre a vida dela
+			if p.ficticio and not e.filmes.is_empty(): noticia("elenco", "%s encerra a carreira." % p.nome, "", id)
 	# Para o mercado não envelhecer depois que a base acaba, chegam talentos fictícios.
 	if a > 2024:
 		for i in 26: _novato(["ator", "ator", "ator", "ator", "direcao", "roteiro", "ator", "ator", "fotografia", "musica", "ator", "ator", "montagem"][i % 13])

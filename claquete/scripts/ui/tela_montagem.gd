@@ -55,7 +55,12 @@ static func _dur(min_: float) -> String:
 
 
 ## Cada miniatura representa uma cena. A ordem segue a edição em uso.
+## A película é escura nos dois modos.
 func _pelicula() -> Control:
+	return Ui.no_escuro(_tira)
+
+
+func _tira() -> Control:
 	var l := Ui.linha([], 3)
 	for i in Negativo.ordem(f, true):
 		var c: Dictionary = f.cenas[i]
@@ -63,13 +68,16 @@ func _pelicula() -> Control:
 		q.texture = Quadro.textura(m, f, i, 320)
 		q.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		q.custom_minimum_size = Vector2(68, 62)
-		var col := Ui.coluna([q, Ui.linha([Ui.corta(Ui.fixa(Ui.rot(c.nome, 13, Ui.TINTA, true))), Ui.fixa(Ui.rot(str(int(c.nota)), 15, Ui.TINTA, true), Ui.cor_nota(c.nota).lightened(0.45 if Ui.claro else 0.0))], 4)], 3)
+		var col := Ui.coluna([q, Ui.linha([Ui.corta(Ui.fixa(Ui.rot(c.nome, 13, Ui.TINTA, true))), Ui.fixa(Ui.rot(str(int(c.nota)), 15, Ui.TINTA, true), Ui.cor_nota(c.nota))], 4)], 3)
 		var p := Ui.clicavel(col, func(): muda("fotograma", i), i == _selecionada(), 4, Color("0c0e13"))
 		Ui.cresce(p, Negativo.duracao(c) / 16.0)
 		p.tooltip_text = "%s · %.1f s\n%s" % [c.nome, Negativo.duracao(c), c.texto]
 		if not c.corte: p.modulate = Color(1, 1, 1, 0.38)
 		l.add_child(p)
-	return Ui.coluna([_furos(), l, _furos()], 0)
+	var fundo := PanelContainer.new()
+	fundo.add_theme_stylebox_override("panel", Ui.caixa(Color("0c0e13"), 0, 0))
+	fundo.add_child(l)
+	return Ui.coluna([_furos(), fundo, _furos()], 0)
 
 
 func _furos() -> Control:

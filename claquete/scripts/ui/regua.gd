@@ -61,5 +61,5 @@ func _draw() -> void:
 		draw_texture_rect(g.tex, Rect2(Vector2(x - t.x * 0.5, h - t.y), t), false, Color.WHITE)
 		var y: float = h - g.altura * k
 		draw_line(Vector2(x - 26, y), Vector2(x + 26, y), g.cor, 2)
-		draw_string(Ui.forte, Vector2(x - passo * 0.5, y - 5), "%s%d,%02d m" % ["~" if g.est else "", int(g.altura) / 100, int(g.altura) % 100], HORIZONTAL_ALIGNMENT_CENTER, passo, 13, g.cor.lightened(0.25))
+		draw_string(Ui.forte, Vector2(x - passo * 0.5, y - 5), "%s%d,%02d m" % ["~" if g.est else "", int(g.altura) / 100, int(g.altura) % 100], HORIZONTAL_ALIGNMENT_CENTER, passo, 13, g.cor.darkened(0.45) if Ui.claro else g.cor.lightened(0.25))
 		draw_string(Ui.texto, Vector2(x - passo * 0.5 + 2, size.y - 7), String(g.nome).split(" ")[0] if passo < 110 else g.nome, HORIZONTAL_ALIGNMENT_CENTER, passo - 4, 13, Ui.TINTA)

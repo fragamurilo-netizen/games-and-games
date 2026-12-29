@@ -92,9 +92,9 @@ static func _fundar(m: Mundo, t: String, iso: String, ano: int) -> Dictionary:
 	var T: Dictionary = TEMPERS[t]
 	var nome := ""
 	var usados: Array = m.mercado_vivo.get("casas", {}).values().map(func(c): return c.nome) + [m.estudio.nome]
-	for k in 12:
+	for k in 30:
 		nome = Nomes.estudio(m.rng, iso)
-		if nome not in usados: break
+		if not usados.any(func(u): return _parecem(u, nome)): break
 	var marca := {}
 	Sorteio.marca(m.rng, marca)
 	var forte: float = m.rng.randf_range(0.7, 1.35)
@@ -111,11 +111,23 @@ static func _fundar(m: Mundo, t: String, iso: String, ano: int) -> Dictionary:
 	return c
 
 
+## Duas casas com a mesma palavra forte no nome confundem quem joga.
+static func _parecem(a: String, b: String) -> bool:
+	var x := Banco.simples(a).split(" ")
+	for p in Banco.simples(b).split(" "):
+		if p.length() > 3 and p in x and p not in ["filmes", "films", "film", "casa", "studio", "studios", "estudio", "estudios", "pictures", "cinema", "cine", "producoes", "produtora", "productions", "entertainment", "company"]: return true
+	return a == b
+
+
 static func _novo_chefe(m: Mundo, c: Dictionary) -> Dictionary:
 	var d := dados(m)
 	d.conta += 1
 	var p := m.novo_talento("roteiro", c.pais, "F" if m.rng.randf() < (0.18 if m.ano() < 1970 else 0.48) else "M", m.rng.randi_range(36, 64))
 	p.id = "chefe_%d" % d.conta
+	var familias: Array = m.mercado_vivo.get("casas", {}).values().filter(func(k): return k.has("chefe")).map(func(k): return Nomes.sobrenome(k.chefe.nome, k.pais))
+	for k in 12:
+		if Nomes.sobrenome(p.nome, c.pais) not in familias: break
+		p.nome = Nomes.pessoa(m.rng, c.pais, p.sexo, p.nasc)
 	var formal: Array = (["executiva", "blazer", "blazer"] if m.ano() >= 1960 else ["vestido", "blazer"] if m.ano() >= 1932 else ["vestido"]) if p.sexo == "F" else ["terno", "terno_cinza", "terno_risca", "colete" if m.ano() < 1970 else "blazer"]
 	p.roupa = m.sortear(formal)
 	p.cargo = "Comanda " + c.nome

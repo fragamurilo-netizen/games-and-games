@@ -42,7 +42,7 @@ falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
 - Mirins e adolescentes são sempre inventados. Romance, escândalo, assédio, favores e temas +18 só a partir dos 18 anos:
   passe por `Mirins` e rode o grupo `mirins` ao criar sistema que mexa com pessoas.
 - Casas rivais e chefes são inventados e só falam de filmes da partida. Filme real mostra números, nunca crítica inventada.
-- Letra colorida passa por `Ui.legivel`, que acerta a leitura no claro e no escuro.
+- Letra colorida sobre painel passa por `Ui.sobre_painel`, que acerta a leitura no claro e no escuro. Sobre papel, use a tinta escura.
 - O jogo é pessoal e não será vendido: prêmios, filmes e séries reais podem aparecer com o nome verdadeiro.
 - Telas de jogo, não painel: papel, película, cortiça, letreiro. Amarelo só no comando principal.
 - Não versione `.godot/`, `*.import` nem `build/`.

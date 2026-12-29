@@ -93,7 +93,7 @@ func _escolhe_resenhas() -> Array:
 func _chega_carro() -> void:
 	mostra(Ui.linha([Poster.novo(m, f, 188), Ui.cresce(Ui.coluna([
 		Ui.rot(_lotacao(), 18, Ui.TINTA, true, true),
-		Pecas.leitura("Expectativa", f.hype, 0.0),
+		Ui.medidor("Expectativa", f.hype, 86),
 		Ui.rot("A cidade parou para ver quem vem. O elenco chega primeiro, a crítica sai logo depois da sessão.", 15, Ui.CINZA, false, true)], 12))], 18), corpo)
 	acorde([0, 7, 12], "metais", -14.0)
 	carro.position = CenaIso.tela(-10, 26.2)
