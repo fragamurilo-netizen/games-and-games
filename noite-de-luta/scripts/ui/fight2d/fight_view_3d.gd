@@ -1507,8 +1507,18 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				wr = chain[2]
 		if not is_ref and not f.walking and not r.ko and not bool(pair.get("grapple",false)):
 			var guard := _tucked(r,motion,sd,s0,el,wr,head,(1.0 if near else -1.0),Uh)
-			el = guard[0].lerp(el, taken)
-			wr = guard[1].lerp(wr, taken)
+			# Acabou a luta: o braço que passa da altura do rosto é comemoração, e não guarda.
+			var over := brain._ended and brain.replay.is_empty()
+			var cheer := smoothstep(-0.25, 0.45, (wr.y - head.y) / Uh) if over else 0.0
+			if cheer > 0.0:
+				# Os braços abrem em V, com o rosto livre entre eles.
+				var wide := wr + Vector3.BACK * (1.0 if near else -1.0) * Uh * 0.78 * cheer
+				el = _joint_ik(s0, el + (wide - wr) * 0.7, wide, r.upper_arm * Uh * r.reach_k, r.forearm * Uh * r.reach_k)
+				wr = wide
+			if over and brain._ann <= 0.0 and String(r.manner.cele) == "guerra" and brain._winner in [0, 1] and brain.rigs[brain._winner] == r:
+				cheer = maxf(cheer, smoothstep(0.1, 0.5, brain._celebration_time()))
+			el = guard[0].lerp(el, maxf(taken, cheer))
+			wr = guard[1].lerp(wr, maxf(taken, cheer))
 			if motion != null and motion.upright > 0.45:
 				var fitted := StrikeContact.fit_guard(r, motion, sd.left(1), s0, el, wr, head)
 				var standing := smoothstep(0.45, 0.91, motion.upright)
@@ -2623,6 +2633,13 @@ func _stage_cast() -> void:
 	if brain._ann >= 3.33 and brain._ann < 6.3 and brain._winner in [0,1] and brain._ended:
 		_scene = "vitoria"
 		_subjects = [_figs[brain._winner]]
+	if live and brain._ref_rushes() and brain._method != "FIN" and not AppSettings.reduce_motion:
+		# A parada cabe inteira no quadro, com o árbitro. Depois a transmissão corta para quem venceu.
+		if brain._celebration_time() > 0.62 and _figs.size() == 2:
+			_scene = "festa"
+			_subjects = [_figs[brain._winner]]
+		elif brain._end_t > brain._stop_time() - 0.35 and not _ref_fig.is_empty() and _ref_fig.has("ground"):
+			_subjects = [_figs[0], _figs[1], _ref_fig]
 	if brain.promoter != null and brain._ann >= 0.0 and brain._ann < 7.2:
 		var official := _guest(brain.promoter, -1.0)
 		if brain._ann_belt and brain._winner in [0,1] and brain._ann < 3.03:
@@ -2743,16 +2760,19 @@ var _struck := 1 ## quem recebeu o golpe do replay
 ## relação à linha entre os dois, por quantos segundos fica no ar e quanto a mão do operador treme.
 ## `aberto` é a câmera principal, no tripé atrás da grade; as outras trabalham na beira da jaula, no ombro
 ## de um atleta ou na grua.
+## `tall` é o ângulo com o celular em pé: de lado a dupla só cabe pequena, em diagonal ela enche o quadro.
+## `clear` é quanto espaço, em U, sobra entre os dois quadris na imagem: a câmera nunca gira além disso.
+## `crop` corta até o joelho, como a câmera da beira da jaula (some quando alguém chuta ou derruba).
 const LIVE := {
-	"aberto": {"fov": 24.0, "pitch": 8.7, "fill": 0.875, "side": 0.16, "hold": 7.4, "hand": 0.0},
-	"lateral": {"fov": 26.0, "pitch": 5.4, "fill": 0.916, "side": 0.44, "hold": 5.0, "hand": 1.0},
-	"fechado": {"fov": 25.0, "pitch": 3.4, "fill": 0.945, "side": 0.60, "hold": 4.4, "hand": 1.0},
-	"ombro": {"fov": 33.0, "pitch": 4.6, "fill": 0.93, "side": 0.86, "hold": 3.2, "hand": 1.2},
-	"grua": {"fov": 29.0, "pitch": 21.0, "fill": 0.76, "side": 0.26, "hold": 4.6, "hand": 0.0},
-	"pegada": {"fov": 23.0, "pitch": 3.6, "fill": 0.90, "side": 0.28, "hold": 4.4, "hand": 0.9},
+	"aberto": {"fov": 24.0, "pitch": 8.7, "fill": 0.875, "side": 0.22, "tall": 0.62, "clear": 2.9, "crop": 0.0, "hold": 6.2, "hand": 0.0},
+	"lateral": {"fov": 26.0, "pitch": 5.4, "fill": 0.916, "side": 0.52, "tall": 0.84, "clear": 2.5, "crop": 0.35, "hold": 4.6, "hand": 1.0},
+	"fechado": {"fov": 25.0, "pitch": 3.6, "fill": 0.945, "side": 0.70, "tall": 0.94, "clear": 2.4, "crop": 1.0, "hold": 4.2, "hand": 1.0},
+	"ombro": {"fov": 33.0, "pitch": 7.4, "fill": 0.93, "side": 1.06, "tall": 1.14, "clear": 1.85, "crop": 1.0, "hold": 3.8, "hand": 1.2},
+	"grua": {"fov": 29.0, "pitch": 21.0, "fill": 0.76, "side": 0.30, "tall": 0.56, "clear": 2.7, "crop": 0.0, "hold": 4.6, "hand": 0.0},
+	"pegada": {"fov": 23.0, "pitch": 5.0, "fill": 0.90, "side": 0.40, "tall": 0.52, "clear": 1.2, "crop": 0.8, "hold": 4.4, "hand": 0.9},
 }
-## Uma transmissão volta sempre para a câmera principal. O plano do ombro e a grua são tempero.
-const ROTATION := ["lateral", "aberto", "fechado", "aberto", "lateral", "aberto", "grua", "aberto"]
+## Uma transmissão volta sempre para a câmera principal. Entre uma volta e outra, a beira da jaula e o ombro.
+const ROTATION := ["lateral", "aberto", "ombro", "aberto", "fechado", "aberto", "ombro", "lateral", "aberto", "grua"]
 ## Dois planos seguidos precisam de ângulos bem diferentes; com menos que isto o corte parece um tranco.
 const CUT_ANGLE := 0.42
 ## Rumo da câmera nesta tomada, em relação à linha entre os dois, e quanto a dupla gira sem ela acompanhar.
@@ -2761,6 +2781,9 @@ var _pair_yaw := 0.0
 var _live_yaw := 9.0
 ## Aproxima a câmera da perpendicular durante a disputa de pegadas.
 var _tight := 0.0
+## Quanto a câmera pode girar agora sem um corpo tapar o outro, e quanto deste plano corta nos joelhos.
+var _arc := 0.5
+var _crop := 0.0
 ## Quanto a grua já desceu. Quando a troca começa ela termina a descida depressa: golpe não se mostra de longe.
 var _crane := 0.0
 var _tied_for := 0.0
@@ -2770,7 +2793,9 @@ func _pick_shot() -> String:
 	var pos := String(brain.st.get("pos", "solto"))
 	_shot_n += 1
 	if pos == "chao":
-		return String(["cima", "fechado", "aberto", "cima", "lateral"][_shot_n % 5])
+		# Sentados na tela a câmera fica na altura deles. De cima só se via o topo das cabeças.
+		var seated := _floor._walled and _floor._leaning()
+		return String((["fechado", "lateral", "fechado", "aberto"] if seated else ["fechado", "cima", "lateral", "aberto", "cima"])[_shot_n % (4 if seated else 5)])
 	if pos == "clinch" and _tied_for > 1.5 and _shot != "pegada":
 		return "pegada"
 	var next := String(ROTATION[_shot_n % ROTATION.size()])
@@ -2781,6 +2806,18 @@ func _pick_shot() -> String:
 	if next == "ombro" and (pos != "solto" or _apart() < 4.4):
 		next = "aberto" if _shot != "aberto" else "lateral"
 	return next
+
+
+## De 0 (deitado, tela larga) a 1 (celular em pé).
+func _tallness() -> float:
+	return 1.0 - smoothstep(0.62, 1.15, float(_vp.size.x) / maxf(1.0, float(_vp.size.y)))
+
+
+## O maior ângulo em volta da dupla em que os dois ainda aparecem separados.
+func _clear_arc(lens: Dictionary) -> float:
+	var gap := maxf(0.1, _apart())
+	var body := 0.5 * (float(_figs[0].rig.height_k) + float(_figs[1].rig.height_k))
+	return acos(clampf(float(lens.clear) * body / gap, 0.40, 0.96))
 
 
 func _apart() -> float:
@@ -2800,7 +2837,8 @@ func _across() -> float:
 ## De que lado da dupla entra a câmera desta tomada: longe do ângulo anterior, com o árbitro fora de cima
 ## dos dois e, no desempate, de frente para os rostos.
 func _pick_side(shot: String) -> float:
-	var want := float((LIVE[shot] as Dictionary).side)
+	var lens: Dictionary = LIVE[shot]
+	var want := minf(lerpf(float(lens.side), float(lens.tall), _tallness()), _clear_arc(lens))
 	var mid: Vector3 = (_figs[0].frame_hip + _figs[1].frame_hip) * 0.5
 	var best := want
 	var top := -INF
@@ -2883,6 +2921,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		_pair_yaw = _across()
 		_tight = 1.0 if _shot == "pegada" else 0.0
 		_crane = 0.0
+		_arc = _clear_arc(lens)
 	else:
 		# A dupla gira em volta dela mesma e o operador anda junto, devagar, para um não tapar o outro.
 		_pair_yaw = lerpf(_pair_yaw, _across(), 1.0 - exp(-0.85 * delta))
@@ -2890,6 +2929,13 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	# Abrir o ângulo desde a entrada, antes da mudança de nível.
 	var holding: bool = brain.st.pos == "clinch" or brain._act.get("type", "") in ["clinch", "queda", "mat_return"]
 	_tight = move_toward(_tight, 1.0 if holding else 0.0, delta * (2.8 if holding else 1.5))
+	# A dupla encurta para bater e volta: o operador contorna devagar, sem chicotear a cada soco.
+	_arc = lerpf(_arc, _clear_arc(lens), 1.0 - exp(-(1.5 if _clear_arc(lens) < _arc else 0.7) * delta))
+	# Pé que sobe ou corpo que cai precisa aparecer inteiro: o corte nos joelhos abre antes.
+	var act := String(brain._act.get("type", ""))
+	var low: bool = act in ["queda", "mat_return", "kd", "puxa_guarda"] or act == "golpe" and _foot_strike(String(brain._act.get("b", {}).get("k", "")))
+	var crop := 0.0 if low or safe or still or brain.direct_side() >= 0 else float(lens.crop)
+	_crop = crop if cut else move_toward(_crop, crop, delta * (4.5 if crop < _crop else 0.7))
 	if _shot == "grua" and not still:
 		var trading: bool = String(brain._act.get("type", "")) in ["golpe", "queda", "kd"]
 		_crane = move_toward(_crane, 1.0, delta * (1.5 if trading else 0.21))
@@ -2915,7 +2961,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	if not still and brain.direct_side() < 0:
 		# Evitar sobreposição no eixo de ataque. Ângulos por trás da
 		# guarda ficam na reprise, quando o contato já foi mostrado.
-		var angle := lerpf(0.47, 0.23, _tight)
+		var angle := lerpf(_arc, minf(_arc, lerpf(0.34, 0.50, _tallness())), _tight)
 		yaw = _pair_yaw + clampf(yaw - _pair_yaw, -angle, angle)
 		pitch = lerpf(pitch, deg_to_rad(12.0), _tight)
 	_live_yaw = yaw
@@ -2929,6 +2975,7 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		var h := float(f.rig.height_k)
 		crown = maxf(crown, float(f.frame_head.y) + 0.64*h)
 		floor_y = minf(floor_y, minf(f.nl_foot.y, f.fl_foot.y))
+	floor_y += _crop * 0.24 * (crown - floor_y)
 	aim.y = (crown + floor_y) * 0.5
 	if brain._score_visible() and not brain.theater:
 		aim.y -= (crown - floor_y) * 0.028
@@ -2959,6 +3006,8 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 	for f: Dictionary in _figs:
 		for key: String in FRAME_RADII:
 			var spot: Vector3 = f[key]
+			if _crop > 0.0 and key.ends_with("_foot"):
+				spot = spot.lerp(f.frame_hip, 0.52 * _crop)
 			var p := spot - _cam_look
 			var radius := float(FRAME_RADII[key]) * float(f.rig.height_k)
 			var height := (absf(p.dot(up)) + radius) / fill
@@ -2978,6 +3027,10 @@ func _follow_pair(delta: float, cut: bool, aspect: float) -> void:
 		var ease := 1.0 - exp(-(5.6 if _shot == "grua" else 3.0)*delta)
 		_live_distance = maxf(distance,lerpf(_live_distance,_tracking_zoom,ease))
 	_cam_pos = _above_crowd(_cam_look + axis * _live_distance)
+
+
+static func _foot_strike(k: String) -> bool:
+	return k.contains("chute") or k.contains("joelhada") or k.contains("rasteira")
 
 
 ## O balanço da câmera no ombro do operador, na beira da grade. Três ondas lentas que não se repetem juntas.
@@ -3134,7 +3187,7 @@ func _direct(delta: float) -> void:
 	var rep := brain.in_replay()
 	var box := _bbox()
 	var want := _shot
-	if _scene in ["azul","vermelho","vitoria","medico","round"]:
+	if _scene in ["azul","vermelho","vitoria","festa","medico","round"]:
 		want = "fechado"
 	elif _scene in ["locutor", "entrevista", "intervalo", "revista", "leitura", "instrucoes"]:
 		want = "lateral"
@@ -3161,7 +3214,7 @@ func _direct(delta: float) -> void:
 		_down_for = 0.0 if falling or String(brain.st.get("pos", "solto")) != "chao" else _down_for + delta
 		var ground := String(brain.st.get("pos", "solto")) == "chao" and (_down_for > DOWN_HOLD or _last_ground)
 		if ground and not _last_ground and not kd and box.size.y < 7.0:
-			want = "cima"
+			want = "fechado" if _floor._walled else "cima"
 			_shot_left = 3.55
 		elif (_shot_left <= 0.0 and lull) or (_shot == "cima" and not ground) or _shot.begins_with("replay"):
 			want = _pick_shot()
@@ -3210,7 +3263,7 @@ func _direct(delta: float) -> void:
 	var pitch := deg_to_rad(27.0 if detail else float(sp["pitch"]))
 	# O locutor, a entrada e o anúncio de cada canto têm planos separados.
 	# Afastar na passagem do nome para a ficha mostra a arena antes do toque.
-	var portrait := _scene in ["azul","vermelho","locutor","vitoria"]
+	var portrait := _scene in ["azul","vermelho","locutor","vitoria","festa"]
 	var framed_height := 0.0
 	if portrait:
 		var star: Dictionary = _subjects[0]
@@ -3230,6 +3283,10 @@ func _direct(delta: float) -> void:
 			yaw = -r.dir * (0.34 - 0.19*movement)
 			# Guardar tanto a luva quanto a placa do cinturão acima do resultado.
 			framed_height = (8.86-0.31*movement if brain._ann_belt else 8.16-0.94*movement) * r.height_k
+		elif _scene == "festa":
+			# Da beira da grade, na frente dele: corpo inteiro na corrida, fechando quando ele para.
+			yaw = r.dir * (1.12 - 0.16 * movement)
+			framed_height = (11.2 - 2.4 * movement) * r.height_k
 		else:
 			yaw = r.dir * (0.83+0.16*movement)
 			framed_height = (6.8-1.6*movement) * r.height_k
@@ -3237,6 +3294,8 @@ func _direct(delta: float) -> void:
 		var headroom := 0.105 if _scene == "vitoria" else 0.207
 		if _scene == "locutor":
 			headroom = 0.201 - 0.11*smoothstep(1.38,2.1,brain._loc_t)
+		if _scene == "festa":
+			headroom = 0.12
 		if _scene == "vitoria" and brain._ann_belt:
 			headroom = 0.152
 		c = hp + Vector3(0.12*r.dir,-framed_height*headroom,0.0)
@@ -3389,11 +3448,16 @@ func _aim(delta: float) -> void:
 	var cflat := Vector3(_cam_pos.x, 0, _cam_pos.z)
 	var lflat := Vector3(_cam_look.x, 0, _cam_look.z)
 	var outside := cflat.length() > _oct * 0.8
+	# Quem está encostado na tela é filmado através dela. Sem o arame, o corpo parecia apoiado no ar.
+	var pressed := not brain.ring and brain.replay.is_empty() and bool(brain.st.get("cage", false)) and String(brain.st.get("pos", "")) in ["clinch", "chao"] and not brain._ended
 	for fs: Array in _fence:
 		var ctr: Vector3 = fs[1]
 		# Teste no plano da própria grade evita mostrar a coluna em primeiro
 		# plano quando a luta encosta numa lateral ou no canto do ringue.
 		var hide := outside and cflat.dot(ctr.normalized()) > _oct * 0.79 and ctr.dot(cflat-lflat) > 0.0 and _cam_pos.y < FENCE_H + 6.0
+		# Só o arame fica. O poste e o acolchoado saem da frente da lente.
+		var mesh_stays := hide and pressed and (fs[0][0] as MeshInstance3D).mesh is QuadMesh and lflat.dot(ctr.normalized()) > _oct - 6.0
 		for m: Node3D in fs[0]:
-			if m.visible == hide:
-				m.visible = not hide
+			var gone: bool = hide and not (mesh_stays and m == fs[0][0])
+			if m.visible == gone:
+				m.visible = not gone
