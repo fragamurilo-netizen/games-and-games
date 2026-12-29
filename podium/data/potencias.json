@@ -3224,5 +3224,7 @@
 "vel_equipe_m": ["NED", "GBR", "AUS", "FRA", "JPN", "GER", "NZL", "POL", "CAN", "COL", "CHN", "SUR", "ISR"],
 "vel_equipe_f": ["GBR", "NZL", "GER", "NED", "CHN", "AUS", "MEX", "POL", "CAN", "JPN", "FRA", "COL"],
 "vel_pista_m": ["NED", "GBR", "AUS", "JPN", "FRA", "GER", "NZL", "COL", "TTO", "ISR", "POL", "SUR", "CAN"],
-"vel_pista_f": ["GBR", "NZL", "GER", "NED", "AUS", "JPN", "FRA", "CAN", "CHN", "MEX", "COL", "POL", "UKR"]
+"vel_pista_f": ["GBR", "NZL", "GER", "NED", "AUS", "JPN", "FRA", "CAN", "CHN", "MEX", "COL", "POL", "UKR"],
+"omnium_m": ["FRA", "POR", "GBR", "BEL", "NED", "ITA", "NZL", "JPN", "DEN", "ESP", "USA", "AUS"],
+"omnium_f": ["USA", "GBR", "NED", "NZL", "AUS", "BEL", "FRA", "ITA", "POL", "NOR", "DEN", "CAN"]
 }

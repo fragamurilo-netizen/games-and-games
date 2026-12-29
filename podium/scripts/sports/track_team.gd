@@ -604,7 +604,7 @@ func _cams() -> void:
 		return
 	var tras := minf(f.s - u.s, 9.0)
 	var vira := float(e.fora >= 0)
-	_persegue(f.s - tras, 0.9 + 0.6 * vira, 7.0 + 1.2 * vira, 3.0 + 0.4 * vira, tras + 7.0, 47.0, 5.0)
+	_persegue(f.s - tras, 1.3 + 0.6 * vira, 7.2 + 1.0 * vira, 3.5 + 0.4 * vira, tras * 0.5 + 2.5, 45.0, 6.0)
 
 
 func _hud(h: Hud) -> void:
