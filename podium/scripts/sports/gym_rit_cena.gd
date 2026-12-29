@@ -691,7 +691,7 @@ static func painel(s: Routine, h: Hud, p: GymRit) -> void:
 				h.draw_circle(c, 34, Color(Hud.NAVY, 0.85), true, -1, true)
 				h.draw_arc(c, 34.0 + 70.0 * clampf(f / maxf(0.3, float(m["T"])), 0.0, 1.0), 0, TAU, 40, Hud.GOLD if ok else Hud.WHITE, 5.0 if ok else 3.0, true)
 				h.arrow(c, "◀" if q == 0 else "▶", 16, Hud.GOLD if ok else Hud.WHITE)
-			h.text(Vector2(cx, h.H - 220), "%d/%d" % [p.volta, int(e["vz"])], 30, Hud.WHITE, "numero")
+			h.text(Vector2(cx, h.H - 112), "%d/%d" % [p.volta, int(e["vz"])], 30, Hud.WHITE, "numero")
 			h.hint("{left} e {right} quando cada maça volta à mão: a pegada cedo joga mais alto, a atrasada mais baixo", h.H - 50, 21)
 
 
