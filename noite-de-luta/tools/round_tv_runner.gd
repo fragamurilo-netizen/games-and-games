@@ -109,7 +109,7 @@ func _run() -> void:
 	var seen := 0.0
 	for clip: Dictionary in stage.clips:
 		print(clip.beat.type, " ", clip.beat.t, " | ", clip.frames.size(), " amostras")
-		_check(clip.beat.r == 1 and fs._e.beats.has(clip.beat), "Lance fora da transmissão")
+		_check(clip.beat.r == 1 and fs._e.beats.any(func(b: Dictionary) -> bool: return b.id == clip.beat.id), "Lance fora da transmissão")
 		_check(clip.start >= seen and clip.finish > clip.start and clip.finish <= stage._rec_clock, "Amostras fora da ordem")
 		seen = clip.finish
 	_check(stage.clips.size() <= 3 - fs._speed, "A velocidade rápida deveria reduzir a montagem")
