@@ -984,7 +984,7 @@ func _hud(h: Hud) -> void:
 	if c1:
 		var ld := float(r["lado"])
 		var cego: bool = gi < rp.gates.size() and int(rp.gates[gi]["d"]) < 0 and signf(float(rp.gates[gi]["x"])) != ld
-		h.text(Vector2(h.W * 0.5, h.H - 150), "TROCANDO DE MÃO" if float(r["troca"]) > 0.0 else ("REMO À DIREITA" if ld > 0.0 else "REMO À ESQUERDA") + ("  ·  porta no lado cego" if cego else ""), 24, Hud.CORAL if cego else Hud.WHITE, "destaque")
+		h.text(Vector2(h.W * 0.5, h.H - 172), "TROCANDO DE MÃO" if float(r["troca"]) > 0.0 else ("REMO À DIREITA" if ld > 0.0 else "REMO À ESQUERDA") + ("  ·  porta no lado cego" if cego else ""), 24, Hud.CORAL if cego else Hud.WHITE, "destaque")
 
 
 func _bot(_dt: float) -> void:
@@ -999,4 +999,4 @@ func _bot(_dt: float) -> void:
 			var falta := float(rp.gates[g]["s"]) - float(run[0]["s"])
 			Ctl.bot_btn["x"] = falta > 3.0 and falta < 11.0 and not Ctl.held("x")
 	Ctl.bot_dir = Vector2(w.y, -w.x)
-	Ctl.bot_btn["a"] = float(run[0]["E"]) > 0.4 or Ctl.held("a") and float(run[0]["E"]) > 0.08
+	Ctl.bot_btn["a"] = float(run[0]["E"]) > float(run[0]["reserva"]) or float(run[0]["s"]) > END - 30.0

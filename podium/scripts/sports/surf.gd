@@ -332,6 +332,8 @@ func ficou_de_pe(r: Surfista) -> void:
 
 
 func entrou_no_tubo(r: Surfista) -> void:
+	if OS.has_environment("RASTRO"):
+		print("RASTRO %.1f %s TUBO" % [t, people[r.i]["pais"]])
 	if r.i == me:
 		hud.pop("NO TUBO", Hud.TEAL)
 		Sfx.cheer(0.5)
@@ -434,6 +436,8 @@ func _place(c: Cena, dt: float) -> void:
 	var d := r.d
 	if c.modo != r.modo:
 		c.modo = r.modo
+		if OS.has_environment("RASTRO"):
+			print("RASTRO %.1f %s %s praia %s" % [t, people[r.i]["pais"], r.modo, praia])
 		if r.modo == "senta":
 			c.up = Vector3.UP
 	c.sat = 1.0 if r.modo in ["caldo", "senta", "entra"] else maxf(0.28, c.sat - dt * 0.021)
