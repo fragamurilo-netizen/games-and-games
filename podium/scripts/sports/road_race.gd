@@ -514,8 +514,8 @@ func _hud(h: Hud) -> void:
 			h.text(Vector2(h.W * 0.5, 178), "CURVA %s%s: ATÉ %d km/h" % ["À DIREITA" if float(q["sg"]) > 0.0 else "À ESQUERDA", " EM %d m" % int(d) if d > 0.0 else "", int(vb)], 29, Hud.CORAL if c.v * 3.6 > vb else Hud.GOLD, "destaque", 0, 6)
 		break
 	var y := h.H - 138.0
-	var x := h.W * 0.5 - 400.0
-	h.slab(Rect2(x - 30, y - 34, 860, 78), Color(Hud.NAVY, 0.84), 20)
+	var x := h.W * 0.5 - 415.0
+	h.slab(Rect2(x - 30, y - 34, 890, 78), Color(Hud.NAVY, 0.84), 20)
 	h.bar(Rect2(x, y + 8, 220, 20), c.folego(), Hud.TEAL if c.folego() > 0.30 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Pernas")
 	h.text(Vector2(x + 306, y + 12), "%d" % int(c.v * 3.6), 46, Hud.WHITE, "numero")
 	h.text(Vector2(x + 352, y + 20), "km/h", 19, Hud.DIM.lightened(0.3), "texto_forte", -1)

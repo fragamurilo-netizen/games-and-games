@@ -601,7 +601,7 @@ func _camera() -> void:
 	var c: Ciclo = gr[me]["c"]
 	if state == "rampa":
 		var b := _xf(0.0, 0.0)
-		cam.to(b * Vector3(-1.9, 1.75, -4.6), b * Vector3(0.1, 0.7, 5.0), 48, 3.0)
+		cam.to(b * Vector3(0.55, 1.95, -4.5), b * Vector3(-0.1, 0.55, 5.0), 50, 3.0)
 		return
 	if state in ["acelera", "fim"]:
 		var b := _xf(L, 0.0)
@@ -649,8 +649,8 @@ func _hud(h: Hud) -> void:
 				h.text(Vector2(h.W * 0.5, 210), "extensor até %d km/h   ·   mãos na base até %d km/h" % [int(va), int(vb)], 21, Hud.WHITE, "texto_forte", 0, 6)
 		break
 	var y := h.H - 138.0
-	var x := h.W * 0.5 - 400.0
-	h.slab(Rect2(x - 30, y - 34, 860, 78), Color(Hud.NAVY, 0.84), 20)
+	var x := h.W * 0.5 - 415.0
+	h.slab(Rect2(x - 30, y - 34, 890, 78), Color(Hud.NAVY, 0.84), 20)
 	h.bar(Rect2(x, y + 8, 200, 20), c.folego(), Hud.TEAL if c.folego() > 0.30 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Reserva")
 	var pw := c.pot
 	h.bar(Rect2(x + 240, y + 8, 220, 20), pw / (c.cp * 1.9), Hud.GOLD, Vector2(0.50, 0.60), Vector2(-1, -1), "Potência  %d W" % int(pw))
@@ -670,21 +670,25 @@ func _perfil(h: Hud) -> void:
 	h.slab(Rect2(x0 - 22, 40, w + 44, 104), Color(Hud.NAVY, 0.84), 18)
 	var n := 70
 	var ant := Vector2.ZERO
+	var topo := 20.0
+	for y: float in alt:
+		topo = maxf(topo, y)
+	var ky := 62.0 / topo
 	for k in n + 1:
 		var s := L * k / n
-		var p := Vector2(x0 + w * k / n, y0 - alt[clampi(int(s), 0, alt.size() - 1)] * 3.0)
+		var p := Vector2(x0 + w * k / n, y0 - alt[clampi(int(s), 0, alt.size() - 1)] * ky)
 		if k > 0:
 			var v := _vento(s)
 			var col := Hud.WHITE.lerp(Hud.TEAL if v > 0.0 else Hud.CORAL, clampf(absf(v) / 2.2, 0.0, 1.0))
 			h.draw_line(ant, p, col, 4.0, true)
 		ant = p
-	for k in PARC.size():
+	for k in PARC.size() if extensor else 0:
 		var px := x0 + w * float(PARC[k])
 		h.draw_line(Vector2(px, y0 + 6), Vector2(px, y0 + 16), Hud.GOLD, 2.0)
 	for r: Dictionary in gr:
 		if float(r["t"]) >= 0.0 and float(r["fim"]) < 0.0:
 			var s := clampf((r["c"] as Ciclo).s, 0.0, L)
-			var p := Vector2(x0 + w * s / L, y0 - alt[clampi(int(s), 0, alt.size() - 1)] * 3.0)
+			var p := Vector2(x0 + w * s / L, y0 - alt[clampi(int(s), 0, alt.size() - 1)] * ky)
 			var eu: bool = int(r["i"]) == me
 			h.draw_circle(p, 9.0 if eu else 6.0, Hud.NAVY, true, -1, true)
 			h.draw_circle(p, 7.0 if eu else 4.5, Hud.GOLD if eu else Person.col(people[r["i"]]["pais"], 0), true, -1, true)
