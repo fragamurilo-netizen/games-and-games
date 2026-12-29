@@ -1,14 +1,49 @@
 """Gera as listas de `0_rostos_novos.py`, `0_corpos_novos.py` e `20_gente.py` (RealVisXL V5 Lightning).
 
-Uso: gerar.py lista.json pasta [ids] | gerar.py lista.json pasta parte=3/16 [ate=segundos]
+Uso: gerar.py lista.json pasta [ids] | gerar.py lista.json pasta parte=3/16 [ate=segundos] [molde=0.9]
 """
 import gc
 import json
 import os
+import random
 import sys
 import time
 import torch
-from diffusers import AutoencoderKL, DPMSolverMultistepScheduler, StableDiffusionXLPipeline
+from diffusers import AutoencoderKL, DPMSolverMultistepScheduler, StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
+from PIL import Image, ImageDraw, ImageFilter
+
+
+def vulto(j):
+    """Mancha borrada de cabeça e ombros no enquadramento da foto oficial. Só segura o tamanho e o lugar da pessoa:
+    com 90% de ruído por cima, rosto, cabelo e porte continuam a sair do texto e da semente."""
+    n, fem = 1024, j["fem"]
+    im = Image.new("RGB", (n, n), (52, 52, 55))
+    d = ImageDraw.Draw(im)
+    t = min(.80, max(.24, j["tom"])) * 205
+    pele = tuple(int(min(235, t * k)) for k in (1.24, .91, .76))
+    sombra = tuple(int(c * .55) for c in pele)
+    r = random.Random(j["seed"])
+    # Cada um com o seu crânio e os seus ombros: a mancha igual para todos deixaria as silhuetas parecidas.
+    rosto, alto, cai, meio = r.uniform(.94, 1.06), r.uniform(-16, 16), r.uniform(-26, 26), r.uniform(-8, 8)
+    larga = (1.0 + max(-.05, min(.12, (j["kg"] - 77) / 350)) if not fem else .93) * r.uniform(.96, 1.05)
+    x = lambda v: 512 + meio + (v - 512) * larga
+    f = lambda v: 512 + meio + (v - 512) * rosto
+    d.polygon([(x(395), 640), (x(629), 640), (x(650), 775 + cai / 2), (x(860), 850 + cai), (x(990), 905 + cai), (1024, 1024), (0, 1024), (x(34), 905 + cai), (x(164), 850 + cai),
+               (x(374), 775 + cai / 2)], fill=sombra)
+    d.polygon([(x(330), 860 + cai), (x(694), 860 + cai), (x(960), 930 + cai), (1000, 1024), (24, 1024), (x(64), 930 + cai)], fill=pele)
+    if fem:
+        d.rectangle([250, 930, 330, 1024], fill=(24, 24, 26))
+        d.rectangle([694, 930, 774, 1024], fill=(24, 24, 26))
+    fio = {"blonde": (150, 118, 76), "ginger red": (120, 62, 34), "gray": (120, 120, 120)}.get(j["cor"], (34, 27, 24))
+    if j["corte"] != "careca":
+        d.ellipse([f(318), 78 - alto, f(706), 560], fill=fio)
+    d.ellipse([f(336), (100 if j["corte"] == "careca" else 175) - alto, f(688), 735 + alto], fill=pele)
+    d.ellipse([f(314), 370, f(346), 480], fill=sombra)
+    d.ellipse([f(678), 370, f(710), 480], fill=sombra)
+    for e in (423, 601):
+        d.ellipse([meio + e - 38, 372, meio + e + 38, 402], fill=sombra)
+    d.ellipse([meio + 452, 590, meio + 572, 622], fill=tuple(int(c * k) for c, k in zip(pele, (.80, .62, .60))))
+    return im.filter(ImageFilter.GaussianBlur(9))
 
 
 def main():
@@ -35,9 +70,12 @@ def main():
     gc.collect()
     vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=B)
     extra = {"text_encoder": None, "text_encoder_2": None, "tokenizer": None, "tokenizer_2": None}
-    p = StableDiffusionXLPipeline.from_pretrained(
+    molde = "molde" in op
+    p = (StableDiffusionXLImg2ImgPipeline if molde else StableDiffusionXLPipeline).from_pretrained(
         BASE, variant="fp16", vae=vae, torch_dtype=B, add_watermarker=False, **extra)
-    p.scheduler = DPMSolverMultistepScheduler.from_config(p.scheduler.config, algorithm_type="sde-dpmsolver++", use_karras_sigmas=True)
+    # O último passo em Euler limpa o ruído que sobrava e dava cara de pintura. Com nove passos a pele sai de foto.
+    p.scheduler = DPMSolverMultistepScheduler.from_config(p.scheduler.config, algorithm_type="sde-dpmsolver++", use_karras_sigmas=True,
+                                                               euler_at_final=True)
     for m in (p.unet, p.vae):
         m.to(memory_format=torch.channels_last)
     if B == torch.float32:
@@ -50,7 +88,8 @@ def main():
             print("parou no tempo", flush=True)
             break
         a, na, b, nb = texto.pop(j["id"])
-        p(prompt_embeds=a, negative_prompt_embeds=na, pooled_prompt_embeds=b, negative_pooled_prompt_embeds=nb, width=j["w"], height=j["h"],
+        quadro = {"image": vulto(j), "strength": float(op["molde"])} if molde else {"width": j["w"], "height": j["h"]}
+        p(prompt_embeds=a, negative_prompt_embeds=na, pooled_prompt_embeds=b, negative_pooled_prompt_embeds=nb, **quadro,
           num_inference_steps=j["s"], guidance_scale=j.get("g", 1.0), generator=torch.Generator().manual_seed(j["seed"])
           ).images[0].save(f"{sys.argv[2]}/{j['id']}.png")
         print(j["id"], round(time.time() - t, 1), flush=True)

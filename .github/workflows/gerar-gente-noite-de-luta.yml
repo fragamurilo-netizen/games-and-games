@@ -14,7 +14,7 @@ concurrency:
 jobs:
   gente:
     runs-on: ubuntu-24.04
-    timeout-minutes: 200
+    timeout-minutes: 215
     strategy:
       fail-fast: false
       max-parallel: 14
@@ -32,7 +32,7 @@ jobs:
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q diffusers transformers accelerate safetensors pillow
       - run: |
-          python noite-de-luta/tools/retratos_hd/gerar.py noite-de-luta/tools/retratos_hd/gente_pedidos.json gente parte=${{ matrix.parte }}/14 ate=9600
+          python noite-de-luta/tools/retratos_hd/gerar.py noite-de-luta/tools/retratos_hd/gente_pedidos.json gente parte=${{ matrix.parte }}/14 ate=10500 molde=0.9
           python - <<'PY'
           import glob, os
           from PIL import Image

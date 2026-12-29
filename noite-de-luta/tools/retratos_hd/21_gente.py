@@ -1,0 +1,265 @@
+"""Banco de pessoas inteiras (4.22): mede e recorta cada foto da lista de 20_gente.py.
+
+Uso: 21_gente.py medir PASTA_DAS_FOTOS OBRA
+Grava OBRA/{id}.png (quadro oficial de 640 px, com recorte), {id}_m.png (pele, roupa e pelos) e {id}.json.
+Foto sem rosto de frente, de boca aberta ou de olho fechado fica com o motivo em `fora`.
+
+Uso: 21_gente.py empacotar OBRA [banco.json]
+Junta em data/retratos quem está em gente_banco.json, na ordem do arquivo. A posição nele é o número da pessoa
+nos saves: nome novo entra no fim e ninguém sai da lista. Quem não deve mais ser sorteado recebe "fora": true.
+"""
+import glob
+import io
+import json
+import os
+import sys
+import cv2
+import mediapipe as mp
+import numpy as np
+import torch
+from PIL import Image
+from mediapipe.tasks.python import BaseOptions, vision
+from pymatting import estimate_alpha_cf, estimate_foreground_ml
+from transformers import SegformerForSemanticSegmentation
+import malha
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+M = os.environ.get("MODELOS", "/opt/m")
+LADO, MASC, Q = 640, 160, 80
+TETO = 24 * 1024 * 1024
+# Quadro da foto oficial na régua da cabeça média (1024): canto e lado.
+QX, QY, QL = -61.44, -21.81, 1146.7
+PELE = (1, 2, 8, 9, 17)
+CABELO, ROUPA, CHAPEU = 13, 18, 14
+
+
+def molde():
+    ix = json.load(open(f"{AQUI}/../../data/retratos/rostos.json"))
+    b = open(f"{AQUI}/../../data/retratos/molde.bin", "rb").read()
+    a, n = ix["molde"]["canon"]
+    c = np.frombuffer(b[a:a + n], np.float32).reshape(-1, 2)
+    m = malha.Malha.__new__(malha.Malha)
+    m.media, m.extra_media, m.fora, m.canon, m.n = c[:478], c[478:488], c[488:], c, len(c)
+    return m
+
+
+def extras(orelha, pele, p):
+    """Topo, borda e lóbulo de cada orelha e a largura do pescoço em duas alturas, como em 2_marcos.py."""
+    out, meio, L = [], p[malha.OVAL, 0].mean(), malha.LADO
+    for lado in (-1, 1):
+        m = orelha.copy()
+        if lado < 0:
+            m[:, int(meio):] = False
+        else:
+            m[:, :int(meio)] = False
+        n, r, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8))
+        if n < 2 or st[1:, 4].max() < 900:
+            out += [(np.nan, np.nan)] * 3
+            continue
+        k = 1 + st[1:, 4].argmax()
+        y, x = np.nonzero(r == k)
+        h = y.max() - y.min()
+        topo, base = y < y.min() + 0.12 * h, y > y.max() - 0.12 * h
+        fora = np.percentile(x, 1.5 if lado < 0 else 98.5)
+        out += [(x[topo].mean(), y.min()), (fora, y[np.abs(x - fora) < 5].mean()), (x[base].mean(), y.max())]
+    for dy in (34, 78):
+        yy = int(min(L - 2, p[152, 1] + dy))
+        x = np.nonzero(pele[yy])[0]
+        out += [(x.min(), yy), (x.max(), yy)] if len(x) > 60 else [(np.nan, np.nan)] * 2
+    return np.array(out, np.float32)
+
+
+def rede():
+    net = SegformerForSemanticSegmentation.from_pretrained("jonathandinu/face-parsing").eval()
+    md, dv = np.array([.485, .456, .406], np.float32), np.array([.229, .224, .225], np.float32)
+
+    def f(img):
+        x = cv2.resize(img, (512, 512), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.float32) / 255
+        with torch.inference_mode():
+            y = net(torch.from_numpy(((x - md) / dv).transpose(2, 0, 1))[None].float()).logits
+            y = torch.nn.functional.interpolate(y, img.shape[:2], mode="bilinear")[0].softmax(0)
+        return y.numpy()
+    return f
+
+
+def elipse(n):
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * n + 1,) * 2)
+
+
+def recorte(im, pessoa, cabelo):
+    """Alfa e cor sem o fundo cinza. A borda da pele é estreita; a do cabelo tem mais folga."""
+    H, W = im.shape[:2]
+    meio = cv2.resize(im, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    q = cv2.resize(pessoa, (W // 2, H // 2))
+    c = cv2.dilate((cv2.resize(cabelo, (W // 2, H // 2)) > .3).astype(np.uint8), elipse(9)) > 0
+    tri = np.full(q.shape, .5)
+    tri[cv2.erode((q > .86).astype(np.uint8), elipse(3)) > 0] = 1
+    tri[(cv2.erode((q > .86).astype(np.uint8), elipse(8)) == 0) & c] = .5
+    tri[(cv2.erode((q < .16).astype(np.uint8), elipse(4)) > 0) & ~c] = 0
+    tri[cv2.erode((q < .16).astype(np.uint8), elipse(11)) > 0] = 0
+    a = estimate_alpha_cf(meio / 255., tri, laplacian_kwargs={"epsilon": 1e-6})
+    a = cv2.resize(np.clip((a - .05) / .90, 0, 1), (W, H), interpolation=cv2.INTER_CUBIC).clip(0, 1)
+    return estimate_foreground_ml(im / 255., a.astype(np.float64)).clip(0, 1), a
+
+
+def mede(im, rosto, selfie, parse, m):
+    H, W = im.shape[:2]
+    foto = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(im[..., ::-1]))
+    r = rosto.detect(foto)
+    if not r.face_landmarks:
+        return {"fora": "sem rosto"}, None, None
+    p = np.array([[q.x * W, q.y * H, q.z * W] for q in r.face_landmarks[0]], np.float32)
+    b = {c.category_name: c.score for c in r.face_blendshapes[0]}
+    giro = (p[1, 0] - (p[234, 0] + p[454, 0]) / 2) / np.ptp(p[[234, 454], 0])
+    boca = float(np.hypot(*(p[13] - p[14])[:2]) / np.hypot(*(p[61] - p[291])[:2]))
+    d = {"giro": round(float(giro), 3), "boca": round(boca, 3), "piscar": round(max(b["eyeBlinkLeft"], b["eyeBlinkRight"]), 2),
+         "riso": round((b["mouthSmileLeft"] + b["mouthSmileRight"]) / 2, 2)}
+    if abs(giro) > .085:
+        d["fora"] = "de lado"
+    elif boca > .09:
+        d["fora"] = "boca aberta"
+    elif d["piscar"] > .62:
+        d["fora"] = "olho fechado"
+    q, A = malha.alinha(p)
+    # A foto tem de cobrir o quadro embaixo e dos lados. Se falta, a pessoa fica um pouco mais perto.
+    z = 1.0
+    cant = np.array([[0, 0], [W, H]], np.float32) @ A[:, :2].T + A[:, 2]
+    topo = np.array([512.0, 190.0])
+    z = max(z, (QY + QL - topo[1]) / (cant[1, 1] - topo[1]), (topo[0] - QX) / (topo[0] - cant[0, 0]), (QX + QL - topo[0]) / (cant[1, 0] - topo[0]))
+    d["perto"] = round(float(z), 3)
+    if z > 1.13:
+        d["fora"] = d.get("fora", "enquadramento")
+    z = z * 1.002 if z > 1.0 else z
+    A = np.hstack([A[:, :2] * z, (z * A[:, 2] + (1 - z) * topo)[:, None]]).astype(np.float32)
+    q[:, :2] = q[:, :2] * z + (1 - z) * topo
+    s = selfie.segment(foto).confidence_masks
+    s = np.stack([x.numpy_view().squeeze() for x in s])
+    y = parse(im)
+    cab = np.maximum(y[CABELO], s[1] * (1 - y[list(PELE)].sum(0)))
+    g, a = recorte(im, 1 - s[0], cab)
+    L = malha.LADO
+    leva = lambda x, B, n, i=cv2.INTER_AREA: cv2.warpAffine(x, B, (n, n), flags=cv2.INTER_LINEAR if i == cv2.INTER_AREA else i, borderMode=cv2.BORDER_REPLICATE)
+    seg = leva(y.argmax(0).astype(np.uint8), A, L, cv2.INTER_NEAREST)
+    pele_l = np.isin(seg, PELE) | (leva(s[2] + s[3], A, L) > .5)
+    e = extras(np.isin(seg, (8, 9)), pele_l & (leva(a.astype(np.float32), A, L) > .5), q)
+    vaz = np.isnan(e[:, 0])
+    # Orelha ou pescoço escondido: vai para onde a cabeça média, posta nesta, os teria.
+    if vaz.any():
+        T, _ = cv2.estimateAffinePartial2D(m.media[malha.OVAL, :2], q[malha.OVAL, :2])
+        e[vaz] = (m.extra_media @ T[:, :2].T + T[:, 2])[vaz]
+    forma = m.forma(q, e)
+    k = LADO / QL
+    F = np.hstack([A[:, :2] * k, (k * (A[:, 2] - (QX, QY)))[:, None]]).astype(np.float32)
+    esc = float(np.hypot(*F[0, :2]))
+    pre = lambda x: cv2.GaussianBlur(x, (0, 0), .42 / esc) if esc < .8 else x
+    cor = leva(pre((g * a[..., None]).astype(np.float32)), F, LADO, cv2.INTER_CUBIC)
+    alfa = leva(pre(a.astype(np.float32)), F, LADO, cv2.INTER_CUBIC).clip(0, 1)
+    cor = (cor / np.maximum(alfa, .004)[..., None]).clip(0, 1)
+    # Fora do recorte a cor continua a da borda: o WebP e a redução não puxam cinza para dentro.
+    cheio = leva(g.astype(np.float32), F, LADO, cv2.INTER_LINEAR)
+    cor = np.where(alfa[..., None] > .02, cor, cheio)
+    canal = lambda x: leva(cv2.GaussianBlur(x.astype(np.float32), (0, 0), 1.6), F, LADO).clip(0, 1)
+    pele, roupa, pelos = canal(s[2] + s[3]), canal(np.maximum(s[4], y[ROUPA] * (1 - s[2]))), canal(cab)
+    d["chapeu"] = round(float(canal(y[CHAPEU]).mean() * 100), 2)
+    # Barba: pixel bem mais escuro que a pele no terço de baixo.
+    pf = (forma - (QX, QY)) * k
+    lab = cv2.cvtColor(cor.astype(np.float32), cv2.COLOR_BGR2LAB)
+    boc = np.zeros((LADO, LADO), np.uint8)
+    for lista in ((50, 101, 205, 187, 147, 123, 117), (280, 330, 425, 411, 376, 352, 346), (9, 107, 109, 10, 338, 336)):
+        cv2.fillConvexPoly(boc, cv2.convexHull(pf[list(lista)].astype(np.int32)), 1)
+    boc = (boc > 0) & (pelos < .15)
+    ref = np.median(cor[boc], 0)
+    lr = np.median(lab[boc, 0])
+    baixo = np.zeros((LADO, LADO), np.uint8)
+    cont = [234, 227, 205, 98, 2, 327, 425, 447, 454, 361, 397, 378, 152, 149, 172, 132]
+    cv2.fillPoly(baixo, [pf[cont].astype(np.int32)], 1)
+    labio = np.zeros_like(baixo)
+    cv2.fillPoly(labio, [pf[[61, 40, 37, 0, 267, 270, 291, 321, 314, 17, 84, 91]].astype(np.int32)], 1)
+    esq = np.clip((lr - 9 - lab[..., 0]) / 20, 0, 1) * cv2.GaussianBlur(baixo.astype(np.float32), (0, 0), 4) * (1 - cv2.GaussianBlur(labio.astype(np.float32), (0, 0), 2))
+    d["barba_medida"] = round(float(esq[baixo > 0].mean()), 3)
+    fios = pelos > .8
+    d["fio"] = [round(float(x), 4) for x in (np.median(cor[fios], 0) if fios.sum() > 900 else ref * .3)[::-1]]
+    d["cabelo_area"] = round(float((pelos * alfa).mean()), 4)
+    d["tom"] = [round(float(x), 4) for x in ref[::-1]]
+    d["roupa"] = round(float((roupa * alfa).mean()), 4)
+    mascara = np.dstack([np.maximum(pelos, esq), roupa, pele])
+    im_a = np.dstack([cor, alfa])
+    d["forma"] = np.round(forma * 16).astype(int).ravel().tolist()
+    # Rosto para comparar duas pessoas: cinco pontos da foto original.
+    d["cinco"] = [[float(v) for v in (p[468:473, :2].mean(0) if i == 0 else p[473:478, :2].mean(0) if i == 1 else p[i, :2])] for i in (0, 1, 1, 61, 291)]
+    d["cinco"][2] = [float(v) for v in p[1, :2]]
+    return d, (im_a * 255).round().astype(np.uint8), (mascara * 255).round().astype(np.uint8)
+
+
+def medir(fotos, obra):
+    torch.set_num_threads(2)
+    os.makedirs(obra, exist_ok=True)
+    rosto = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
+        base_options=BaseOptions(f"{M}/face_landmarker.task"), output_face_blendshapes=True))
+    selfie = vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(
+        base_options=BaseOptions(f"{M}/selfie.tflite"), output_confidence_masks=True))
+    parse, m = rede(), molde()
+    sf = cv2.FaceRecognizerSF.create(f"{M}/sface/sface.onnx", "")
+    for f in sorted(glob.glob(f"{fotos}/*.png") + glob.glob(f"{fotos}/*.jpg")):
+        i = os.path.basename(f)[:-4]
+        if os.path.exists(f"{obra}/{i}.json"):
+            continue
+        im = cv2.imread(f)
+        if im is None:
+            continue
+        d, foto, masc = mede(im, rosto, selfie, parse, m)
+        if foto is not None:
+            c = d.pop("cinco")
+            # A caixa não entra na conta, só os cinco pontos (olho, olho, nariz, cantos da boca).
+            face = np.array([[0, 0, 1, 1] + [v for q in c for v in q] + [1]], np.float32)
+            d["quem"] = [round(float(v), 4) for v in cv2.normalize(sf.feature(sf.alignCrop(im, face)), None).ravel()]
+            cv2.imwrite(f"{obra}/{i}.png", foto)
+            cv2.imwrite(f"{obra}/{i}_m.png", masc)
+        json.dump(d, open(f"{obra}/{i}.json", "w"))
+        print(i, d.get("fora", "ok"), d.get("perto"), flush=True)
+
+
+def webp(im, q, qa=100):
+    b = io.BytesIO()
+    Image.fromarray(im).save(b, "WEBP", quality=q, alpha_quality=qa, method=6, exact=False)
+    return b.getvalue()
+
+
+def empacotar(obra, banco=f"{AQUI}/gente_banco.json", saida=f"{AQUI}/../../data/retratos"):
+    pedidos = {j["id"]: j for j in json.load(open(f"{AQUI}/gente_pedidos.json"))}
+    pessoas, formas, partes, tam = [], [], [[]], 0
+    for item in json.load(open(banco)):
+        j = {**pedidos[item["id"].rstrip("abcdxyz")], **item}
+        d = json.load(open(f"{obra}/{item['id']}.json"))
+        im = cv2.imread(f"{obra}/{item['id']}.png", cv2.IMREAD_UNCHANGED)[..., [2, 1, 0, 3]]
+        ms = cv2.imread(f"{obra}/{item['id']}_m.png")[..., ::-1]
+        # Os três canais da máscara viram pelos, roupa e pele, nesta ordem.
+        ms = cv2.resize(ms[..., ::-1], (MASC, MASC), interpolation=cv2.INTER_AREA)
+        if j["fem"] or j["barba"] in ("limpo", "sombra"):
+            y = int(MASC * .5)
+            ms[y:, :, 0] = np.where(ms[y:, :, 2] > 90, 0, ms[y:, :, 0])
+        onde = []
+        for b in (webp(im, Q, 90), webp(ms, 70)):
+            if tam + len(b) > TETO:
+                partes.append([])
+                tam = 0
+            onde.append([len(partes) - 1, tam, len(b)])
+            partes[-1].append(b)
+            tam += len(b)
+        w = {"id": item["id"], "fem": bool(j["fem"]), "eth": j["eth"], "nat": j["nat"], "idade": j["idade"], "corte": j["corte"], "barba": j["barba"], "cor": j["cor"],
+             "kg": j["kg"], "tom": d["tom"], "fio": d["fio"], "foto": onde[0], "marca": onde[1]}
+        if item.get("fora"):
+            w["fora"] = True
+        pessoas.append(w)
+        formas.append(np.array(d["forma"], np.int16))
+    for f in glob.glob(f"{saida}/gente_[0-9]*.bin"):
+        os.remove(f)
+    for k, b in enumerate(partes):
+        open(f"{saida}/gente_{k}.bin", "wb").write(b"".join(b))
+    open(f"{saida}/gente_formas.bin", "wb").write(np.array(formas, "<i2").tobytes())
+    json.dump({"lado": LADO, "pessoas": pessoas}, open(f"{saida}/gente.json", "w"), separators=(",", ":"), ensure_ascii=False)
+    print(len(pessoas), "pessoas", round(sum(len(b) for p in partes for b in p) / 1e6, 1), "MB")
+
+
+if __name__ == "__main__":
+    {"medir": medir, "empacotar": empacotar}[sys.argv[1]](*sys.argv[2:])

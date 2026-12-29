@@ -169,7 +169,7 @@ def pedido(k, d, fem):
     partes = [f"{idade} year old {gente} {'woman' if fem else 'man'}", "MMA fighter", pele(d["tone"], e), cabelo, barba, porte, *marcas]
     p = "RAW photo, headshot of a " + ", ".join(x for x in partes if x)
     p += f", {'black sports bra, bare shoulders and arms visible' if fem else 'shirtless, bare shoulders, arms and chest visible'}, {jeito}, facing camera, plain dark gray backdrop, soft light, skin pores"
-    return {"id": f"{'f' if fem else 'g'}{k:04d}", "p": p, "w": 1024, "h": 1088, "s": 6, "seed": 42200 + k + (50000 if fem else 0), "fem": fem, "eth": e, "idade": idade,
+    return {"id": f"{'f' if fem else 'g'}{k:04d}", "p": p, "w": 1024, "h": 1024, "s": 9, "seed": 42200 + k + (50000 if fem else 0), "fem": fem, "eth": e, "idade": idade,
             "corte": corte, "barba": d["beard"], "cor": cor, "kg": kg, "tom": round(d["tone"], 3), "povo": gente, "nat": d["nat"]}
 
 
