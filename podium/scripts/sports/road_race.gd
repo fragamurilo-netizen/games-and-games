@@ -504,6 +504,7 @@ func _hud(h: Hud) -> void:
 	h.board("Chegada" if not chegada.is_empty() else "Na estrada", rows, 48.0, 48.0, 6, 320.0)
 	if float(r["fim"]) >= 0.0:
 		return
+	_seta(h)
 	for q: Dictionary in curvas:
 		if c.s > float(q["b"]):
 			continue

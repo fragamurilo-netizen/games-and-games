@@ -778,6 +778,7 @@ func _hud(h: Hud) -> void:
 	_classe(h)
 	if state != "prova" or bool(gr[me]["fora"]):
 		return
+	_seta(h)
 	var pontos: Array = []
 	for i: int in ativos:
 		if i != me:
