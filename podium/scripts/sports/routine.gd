@@ -118,10 +118,10 @@ func _setup() -> void:
 	for n in GymPerf.slots(kind).size():
 		picks.append(clampi(int(ev["p"].get("plano", 1)), 0, 2))
 	sel = _abertos()[0]
-	# no individual geral o robô tem a mão que o atleta dele tem naquele aparelho
 	var mao := RandomNumberGenerator.new()
 	mao.seed = hash("%s|%d" % [ev["id"], int(rng.seed)])
-	bot_skill = 0.79 + 0.11 * mao.randf() if not curta else clampf(0.42 + 0.5 * power(me) + rng.randfn(0.0, 0.04), 0.3, 0.96)
+	# no individual geral, o cansaço e o aquecimento mexem com a mão do robô como mexem com as janelas do jogador
+	bot_skill = 0.79 + 0.11 * mao.randf() + 0.5 * (float(ev["p"].get("folga", 1.0)) - 1.0)
 	for j in GymPerf.juizes(kind):
 		rigor.append(rng.randfn(0.0, 0.07))
 	if kind == "nado":
