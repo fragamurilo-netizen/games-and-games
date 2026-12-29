@@ -12,9 +12,10 @@ static func criar(m: Mundo, exemplo := false) -> Dictionary:
 		"loc": "", "motivo": "", "teto": Diretoria.escala(m) * (0.11 if m.estudio.get("sala", false) else 4.0), "versoes": [], "escolhida": -1, "filme": "", "origens": [], "volta": -1}
 	for k in CAMPOS: i[k] = ""
 	if exemplo:
-		i.merge({"titulo": "O Último Rolo", "genero": "suspense", "loc": "poa", "lingua": "pt", "motivo": "projetor",
-			"premissa": "Na última sessão de um cinema de Porto Alegre, uma projecionista encontra uma gravação que contradiz a memória da família.",
-			"sinopse": "Inês prepara a última sessão. Entre os rolos, há uma lata com a data da enchente.\nNa projeção, o pai que diz ter partido naquela noite aparece comprando dois ingressos.\nInês precisa decidir se deixa a fita correr até o último quadro.",
+		var poa: bool = m.estudio.pais == "BR"
+		i.merge({"titulo": "O Último Rolo", "genero": "suspense", "loc": "poa" if poa else "la", "lingua": "pt" if poa else "en", "motivo": "projetor",
+			"premissa": "Na última sessão de um cinema de %s, uma projecionista encontra uma gravação que contradiz a memória da família." % ("Porto Alegre" if poa else "Los Angeles"),
+			"sinopse": "Inês prepara a última sessão. Entre os rolos, há uma lata com a data " + ("da enchente" if poa else "do terremoto") + ".\nNa projeção, o pai que diz ter partido naquela noite aparece comprando dois ingressos.\nInês precisa decidir se deixa a fita correr até o último quadro.",
 			"personagens": "Inês\nVicente\nRaul\nLúcia", "clima": "Suspense íntimo, poeira no feixe de luz e ruído do projetor.", "limites": "O público precisa enxergar a reação de Inês antes da revelação."}, true)
 	m.diretoria.ideias.push_front(i)
 	m.diretoria.selecionada = i.id

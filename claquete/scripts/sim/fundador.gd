@@ -35,17 +35,18 @@ static func pontos(d: Dictionary) -> int:
 	return n
 
 
-static func opcoes(iso := "BR", ano := 2027) -> Dictionary:
+static func opcoes(iso := "US", ano := 2027) -> Dictionary:
 	var cidade := Sedes.inicial(iso)
 	var ficha := Fisico.nova(0.85)
 	for k in Constituicao.MEDIDAS: ficha[k]=0.0
 	ficha.merge({"cabelo": "medio" if ano >= 1960 else "coque", "pele": 0.39, "oculos": "redondo", "olhos": "mel", "sob_arco": 0.5,
 		"nariz_larg": 0.25, "boca_larg": 0.25, "batom": 0.45, "brinco": 1, "semente": 678733}, true)
-	return {"civil": "Marta Ribeiro", "artistico": "Marta Ribeiro", "pronomes": "ela/dela", "idade": 31, "nacionalidade": iso,
+	var nome := "Marta Ribeiro" if iso in ["BR", "PT"] else "Martha Rivers"
+	return {"civil": nome, "artistico": nome, "pronomes": "ela/dela", "idade": 31, "nacionalidade": iso,
 		"residencia": iso, "moradia": cidade, "linguas": Sedes.idiomas(cidade) if cidade else ["pt"], "formacao": "Autodidata",
 		"origem": "cinefilo", "profissao": ORIGENS.cinefilo[1], "historia": "", "ambicao": "Dirigir meu primeiro longa",
 		"ficha": ficha, "roupa": "esporte_fino" if ano >= 2001 else ("blazer" if ano >= 1950 else "colete"), "experiencia": sugestao("cinefilo"), "contato": "Mostras",
-		"mentor": "Rosa Vidal", "historia_alternativa": true, "cidade": cidade, "sala": true, "capital": "proprio",
+		"mentor": "Rosa Vidal" if iso in ["BR", "PT"] else "Rose Whitman", "historia_alternativa": true, "cidade": cidade, "sala": true, "capital": "proprio",
 		"lema": "Histórias de perto", "editorial": "Revelar talentos locais", "simbolo": 0, "cores": ["142736", "f1ddbf"], "vinheta": 0}
 
 

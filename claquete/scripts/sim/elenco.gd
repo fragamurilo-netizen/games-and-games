@@ -304,7 +304,11 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 	if casa:
 		i += 26.0
 		motivos.append("+ É da casa: cachê travado em contrato")
-	if f.franquia != "" and int(f.parte) > 1: i -= 3.0
+	if f.franquia != "" and int(f.parte) > 1:
+		if cargo.begins_with("p") and f.papeis[cargo.substr(1).to_int()].get("anterior", "") == id:
+			i += 14.0
+			motivos.append("+ O papel já é dessa pessoa")
+		else: i -= 3.0
 	if f.publico == "18" and fama > 80: i -= 3.0
 	var ar := Bastidores.peso_convite(m)
 	i += ar
@@ -522,6 +526,12 @@ static func sugerir(m: Mundo, f: Dictionary, cargo: String, quantos := 6) -> Arr
 			var e := encaixe_visto(m, id, f, cargo)
 			v.append([id, e, av.pedido, av.interesse, e + m.fama(id) * 0.12 - maxf(0.0, av.pedido / teto - 1.0) * 26.0])
 		if v.size() >= quantos: break
+	# quem fez o personagem no filme anterior abre a lista
+	var antes: String = papel.get("anterior", "")
+	if antes != "" and ativo(m, antes):
+		v = v.filter(func(x): return x[0] != antes)
+		var av := avaliar(m, antes, f, cargo)
+		if av.aceita: v.append([antes, encaixe_visto(m, antes, f, cargo), av.pedido, av.interesse, 999.0])
 	v.sort_custom(func(a, b): return a[4] > b[4])
 	return v.slice(0, quantos)
 

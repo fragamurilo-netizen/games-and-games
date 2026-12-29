@@ -5,8 +5,8 @@ var jogo
 var fundo: Lote
 var hora := 19.4
 var opt := {}
-var onde := {"ano": 2027, "cidade": "poa", "iso": "BR", "pinos": []}
-var criacao := {"estudio": "Estúdio Alvorada", "porte": "medio", "bastidor": 2, "semente": ""}
+var onde := {"ano": 2027, "cidade": "la", "iso": "US", "pinos": []}
+var criacao := {"estudio": "Alvorada Pictures", "porte": "medio", "bastidor": 2, "semente": ""}
 var editor := {}
 var anterior := {}
 var sorteado := false
@@ -196,10 +196,10 @@ func _sortear_tudo() -> void:
 
 func _exemplo() -> void:
 	anterior = {"onde": onde, "opt": opt, "editor": editor, "criacao": criacao}
-	onde = {"ano": 2012, "cidade": "poa", "iso": "BR", "pinos": []}
-	criacao = {"estudio": "Usina Filmes", "porte": "independente", "bastidor": 0, "semente": "713"}
+	onde = {"ano": 2012, "cidade": "la", "iso": "US", "pinos": []}
+	criacao = {"estudio": "Echo Park Films", "porte": "independente", "bastidor": 0, "semente": "713"}
 	editor = {"iniciado": true}
-	opt = Fundador.opcoes("BR", 2012)
+	opt = Fundador.opcoes("US", 2012)
 	opt.sala = false
 	opt.ambicao = "Levar O Último Rolo aos cinemas"
 	etapa(4)

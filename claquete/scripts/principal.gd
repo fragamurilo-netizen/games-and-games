@@ -140,7 +140,7 @@ func mostrar_menu() -> void:
 	add_child(load("res://scripts/ui/menu.gd").new().com(self))
 
 
-func comecar(nome: String, porte: String, ano := 2027, pais := "BR", semente := 0, bastidor := 2, op: Dictionary = {}) -> void:
+func comecar(nome: String, porte: String, ano := 2027, pais := "US", semente := 0, bastidor := 2, op: Dictionary = {}) -> void:
 	iniciar(Mundo.novo(nome.strip_edges(), porte, ano, pais, semente, bastidor, op))
 	if not op.is_empty(): ir("diretoria")
 

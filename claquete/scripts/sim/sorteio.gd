@@ -60,7 +60,7 @@ static func fundador(rng: RandomNumberGenerator, iso: String, ano: int, cidade :
 static func estudio(rng: RandomNumberGenerator, travas := {}) -> Dictionary:
 	var ano: int = travas.get("ano", 2027 if rng.randf() < 0.35 else _de(rng, [1920, 1927, 1934, 1939, 1946, 1952, 1959, 1965, 1972, 1977, 1984, 1991, 1994, 1999, 2004, 2008, 2012, 2016, 2020]))
 	var ks: Array = Sedes.CIDADES.filter(func(c): return Sedes.cidades().has(c))
-	var cidade: String = travas.get("cidade", _de(rng, ks))
+	var cidade: String = travas.get("cidade", "la" if rng.randf() < 0.3 else ("ny" if rng.randf() < 0.3 else _de(rng, ks)))
 	var iso: String = Sedes.cidades()[cidade].iso
 	var d := fundador(rng, iso, ano, cidade)
 	marca(rng, d)

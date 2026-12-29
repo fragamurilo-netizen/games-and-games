@@ -314,7 +314,7 @@ func _aconselha() -> void:
 	var col := Ui.coluna([Ui.rot("PRÓXIMO PASSO" if t else "TUDO EM DIA", 12, Ui.APAGADO, true), Ui.larg(Ui.rot(t.get("titulo", "O estúdio está andando"), 18, Ui.TINTA, true, true), 292), tx, Ui.margem(bs, 0, 6, 0, 0)], 3)
 	conselho.add_child(col)
 	conselho.size = Vector2.ZERO
-	get_tree().process_frame.connect(conselho.reset_size, CONNECT_ONE_SHOT)
+	if not get_tree().process_frame.is_connected(conselho.reset_size): get_tree().process_frame.connect(conselho.reset_size, CONNECT_ONE_SHOT)
 
 
 ## Letreiro de notícias que corre no pé da tela.

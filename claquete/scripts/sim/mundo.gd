@@ -448,36 +448,9 @@ func encomendar(o: Dictionary) -> Dictionary:
 
 
 func continuar_franquia(origem: Dictionary) -> Dictionary:
-	var custo := 1.2 * indice()
-	if origem.get("empresa_anterior", false) or origem.sequencia or custo > estudio.caixa: return {}
-	pagar(custo)
-	origem.sequencia = true
-	var nome: String = origem.franquia if origem.franquia != "" else origem.titulo
-	if not franquias.has(nome):
-		franquias[nome] = {"forca": (origem.publico_nota + clampf(origem.bilheteria / maxf(0.01, origem.gasto) * 20.0, 0, 100)) / 2.0, "partes": 1, "filmes": [origem.id]}
-	var fr: Dictionary = franquias[nome]
-	fr.partes += 1
-	var r := Roteiro.criar(self, {"genero": origem.genero, "genero2": origem.genero2, "temas": origem.temas, "epoca": origem.epoca, "loc": origem.loc, "publico": origem.publico, "tom": origem.tom, "lingua": origem.lingua, "autor": origem.autor, "origem": origem.origem,
-		"base": origem.q * 0.55 + 24.0 + nivel("roteiro") * 1.5 + rng.randfn(0, 7), "titulo": "%s %d" % [nome, fr.partes], "franquia": nome, "parte": fr.partes, "sexo": origem.papeis[0].sexo})
-	r.preco = custo
-	# As duas personagens principais voltam; quem fez o primeiro filme pode ser chamado de novo.
-	for i in 2:
-		var a: Dictionary = origem.papeis[i].duplicate(true)
-		a.anterior = a.ator
-		a.merge({"ator": "", "cache": 0.0, "pct": 0.0, "nome_cartaz": false, "bonus": 0.0, "idade_min": a.idade_min + 2, "idade_max": a.idade_max + 6}, true)
-		var velho: String = Nomes.chama(r.papeis[i])
-		var novo_: String = Nomes.chama(a)
-		r.papeis[i] = a
-		for k in r.sinopse.size(): r.sinopse[k] = r.sinopse[k].replace(velho, novo_)
-		for c in r.cenas: c.texto = c.texto.replace(velho, novo_)
-	var f := Producao.criar(self, r)
-	f.reescrita_ate = semana + 6
-	fr.filmes.append(f.id)
-	filmes[f.id] = f
-	return f
+	return Franquias.criar(self, origem, "sequencia", {"titulo": "%s %d" % [Franquias.nome(origem), int(Franquias.de(self, origem).get("partes", 1)) + 1]})
 
 
-## Troca o título antes da estreia. A capa acompanha quando ainda leva o nome antigo.
 func renomear(f: Dictionary, t: String) -> void:
 	t = t.strip_edges()
 	if t == "" or f.fase in ["cartaz", "catalogo"]: return
@@ -822,6 +795,7 @@ func avancar() -> bool:
 	if semana % 4 == 0: historico.append({"s": semana, "caixa": estudio.caixa, "prestigio": estudio.prestigio})
 	_conferir_conquistas()
 	Tomate.semana(self)
+	Franquias.semana(self)
 	Assistente.semana(self)
 	return true
 
@@ -938,8 +912,7 @@ func _repercutir(f: Dictionary, peso: float) -> void:
 	if f.bilheteria > 0:
 		noticia("estudio", "%s fecha a carreira nas salas com %s e %s." % [f.titulo, dinheiro(f.bilheteria), "deu lucro" if lucro(f) > 0 else "ainda não se pagou"], f.id)
 	demanda[f.genero] = clampf(demanda[f.genero] + exito * 0.008, 0.3, 1.7)
-	if f.franquia != "" and franquias.has(f.franquia):
-		franquias[f.franquia].forca = lerpf(franquias[f.franquia].forca, clampf(f.publico_nota + exito * 5.0, 5, 100), 0.6)
+	Franquias.encerrou(self, f, exito)
 
 
 # ---------------------------------------------------------------- o mundo lá fora

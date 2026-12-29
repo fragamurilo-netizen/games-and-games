@@ -5,14 +5,14 @@ const TONS := ["Sombrio", "Sério", "Equilibrado", "Leve", "Solar"]
 
 
 func topo() -> Control:
-	return abas("aba", [["venda", "À venda (%d)" % m.roteiros.size()], ["surpresa", "Sortear uma ideia"], ["encomenda", "Montar do zero"], ["franquias", "Continuações"]], "venda")
+	return abas("aba", [["venda", "À venda (%d)" % m.roteiros.size()], ["surpresa", "Sortear uma ideia"], ["encomenda", "Montar do zero"], ["franquias", "Franquias e sagas"]], "venda")
 
 
 func monta() -> Control:
 	match est.get("aba", "venda"):
 		"encomenda": return _encomenda()
 		"surpresa": return _surpresa()
-		"franquias": return _franquias()
+		"franquias": return Sagas.monta(self)
 	return _venda()
 
 
@@ -267,22 +267,3 @@ func _surpresa() -> Control:
 	for id in ks.slice(0, 14): ls.add_child(Pecas.pessoa(m, id, jogo, "forte em " + Banco.genero(m.pessoa(id).fortes[0]).to_lower() if m.pessoa(id).fortes else "", Ui.rot(m.dinheiro(m.custo_encomenda(id)), 14, Ui.CINZA), 40.0, est.autor == id, muda.bind("autor", id)))
 	lado.add_child(rola("quem", ls))
 	return Ui.linha([lateral(esq, 330), Ui.enche(rola("proposta", Ui.margem(Pecas.folha(c, 30), 6, 4, 10, 12))), lateral(lado, 300)], 16)
-
-
-# ---------------------------------------------------------------- continuações
-
-func _franquias() -> Control:
-	var fs := m.lancados().filter(func(f): return not f.get("empresa_anterior", false) and not f.sequencia and f.fase == "catalogo")
-	if fs.is_empty(): return vazio("Nada para continuar ainda", "Quando um filme seu sair de cartaz, a continuação pode ser encomendada aqui.")
-	fs.sort_custom(func(a, b): return a.bilheteria > b.bilheteria)
-	var g := Ui.fluxo([], 16)
-	for f in fs:
-		var forca: float = (f.publico_nota + clampf(f.bilheteria / maxf(0.01, f.gasto) * 20.0, 0, 100)) / 2.0
-		var b := Ui.bot("Escrever a parte %d por %s" % [int(f.parte) + 1, m.dinheiro(1.2 * m.indice())], func():
-			var n := m.continuar_franquia(f)
-			if n: jogo.abrir_filme(n.id))
-		b.disabled = 1.2 * m.indice() > m.estudio.caixa
-		var c := Ui.coluna([Ui.corta(Ui.tit(f.titulo, 28)), Ui.rot("%s nas salas" % m.dinheiro(f.bilheteria), 15, Ui.CINZA), Ui.medidor("Público", f.publico_nota, 80), Ui.medidor("Vontade", forca, 80), Ui.rot("A continuação já nasce conhecida, com menos surpresa." if forca > 50 else "Pouca gente pediu mais uma parte.", 14, Ui.CINZA, false, true), b], 6)
-		c.custom_minimum_size.x = 290
-		g.add_child(Ui.painel(Ui.linha([Poster.novo(m, f, 132), c], 16), 14))
-	return rola("fr", g)

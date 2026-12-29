@@ -73,7 +73,8 @@ static func de(m: Mundo, o: Dictionary) -> Dictionary:
 	if o.has("papeis"):
 		if not o.capa.is_empty(): return o.capa
 		var d := dados(m, o)
-		return sugerir(d, hash(o.id))
+		var saga := Franquias.capa(m, o, d)
+		return saga if saga else sugerir(d, hash(o.id))
 	if m.filmes.has(o.id): return de(m, m.filmes[o.id])
 	return AcervoArte.catalogo(dados_obra(m, o), o)
 
@@ -432,6 +433,26 @@ static func _herda(e: Dictionary, de_: Dictionary, partes: Array) -> void:
 		for k in PARTES[p][1]:
 			if de_.has(k): e[k] = de_[k].duplicate(true) if de_[k] is Dictionary or de_[k] is Array else de_[k]
 			else: e.erase(k)
+
+
+## Capa de uma saga: a letra, a moldura e o acabamento são os do primeiro; a cor gira e a ideia varia dentro da mesma escola.
+static func da_colecao(d: Dictionary, base: Dictionary, semente: int, parte: int, laco := "") -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = semente
+	var es := escola(base)
+	var irma: String = base.get("comp", "") if int(Banco.capas.composicoes.get(base.get("comp", ""), ["", 0, ""])[1]) <= d.pers.size() else ""
+	if laco in ["derivado", "encontro"] or r.randf() < 0.35: irma = ""
+	var e := sugerir(d, semente, irma, es if irma == "" or irma in es.get("comp", {}) else {})
+	for k in ["fonte", "efeito", "escola", "moldura", "textura", "trato", "tecnica"] + (["fmt", "ty", "tam", "fonte2"] if e.comp == base.get("comp", "") else []):
+		if base.has(k): e[k] = base[k]
+	# cor do capítulo: a mesma família, girada em volta do círculo
+	var c := Capa.cores(base)
+	var giro := fmod((parte - 1) * 0.19 + (0.5 if laco == "derivado" else 0.0), 1.0)
+	e.cores = c.map(func(x: Color) -> String:
+		var y := Color.from_hsv(fposmod(x.h + giro, 1.0), x.s, x.v)
+		return (y if x.s > 0.12 else x).to_html(false))
+	_acerta(e, d, r)
+	return e
 
 
 ## Desfaz combinações que não funcionam depois de misturar pedaços de capas diferentes.

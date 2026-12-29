@@ -203,9 +203,7 @@ static func potencial(m: Mundo, f: Dictionary) -> float:
 	var escala := clampf(pow(f.orcamento / orc_mundial(m, f), 0.34), 0.3, 1.45)
 	var apelo: float = 0.12 + pow((f.partes.comercial * 0.38 + f.publico_nota * 0.62) / 100.0, 1.5) * 1.42
 	var astro := 0.6 + estrela(m, f) * 0.8
-	var franquia := 1.0
-	if f.franquia != "" and m.franquias.has(f.franquia) and int(f.parte) > 1:
-		franquia = 1.0 + clampf((m.franquias[f.franquia].forca - 45.0) / 90.0, -0.15, 0.6)
+	var franquia: float = Franquias.apelo(m, f).x
 	var fm: Dictionary = Banco.mercado.formatos[f.formato]
 	var formato := Banco.entre(fm.alcance, m.ano_f())
 	if fm.has("bom") and f.genero not in fm.bom: formato = 1.0

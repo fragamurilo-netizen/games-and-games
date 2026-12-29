@@ -487,7 +487,7 @@ static func _financiar(m: Mundo, o: Dictionary) -> void:
 	if memoria and c.estrategia == "franquias" and (memoria.retorno > 1.05 or memoria.parte > 1) and m.rng.randf() < 0.65:
 		o.parte = memoria.parte + 1
 		o.raiz = memoria.raiz
-		o.titulo = "%s %d" % [o.raiz, o.parte]
+		o.titulo = Franquias.titulo_rival(o.raiz, o.parte, o.genero, o.id)
 		o.critica = maxf(5, o.critica - mini(20, (o.parte - 1) * 4))
 		_registrar(m, c, o, "Continuação encomendada")
 	elif o.pais == m.estudio.pais and o.semana_abs - m.semana > 6 and m.rng.randf() < 0.4:

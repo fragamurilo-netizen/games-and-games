@@ -142,6 +142,17 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		var vaga := Diretoria.abrir_vaga(m, "executivo")
 		for p in vaga.lista: Diretoria.entrevistar(m, p, ideia, true)
 		jogo.estado("diretoria").vaga = vaga.id
+	elif alvo == "saga":   # uma franquia de mentira, já lançada, para fotografar
+		var v := m.lancados().filter(func(x): return x.fase == "catalogo")
+		v.sort_custom(func(a, b): return a.publico_nota > b.publico_nota)
+		m.estudio.caixa += 900.0
+		var f: Dictionary = v[0]
+		Franquias.anunciar(m, f)
+		for tipo in ["preludio", "derivado", "sequencia"]:
+			var n := Franquias.criar(m, f, tipo, {"titulo": Franquias.titulos(m, f, tipo)[1 if tipo == "sequencia" else 0]})
+			n.merge({"fase": "catalogo", "lancado": m.semana - 20, "critica": 71.0, "publico_nota": 74.0, "bilheteria": 90.0, "gasto": 30.0}, true)
+			if tipo == "sequencia": f = n
+		jogo.estado("roteiros").merge({"aba": "franquias", "saga": Franquias.nome(f), "saga_filme": f.id, "saga_tipo": "derivado"}, true)
 	elif alvo.begins_with("filme:"):
 		var fs := m.meus(alvo.substr(6))
 		if fs: jogo.filme_sel = fs[-1].id
