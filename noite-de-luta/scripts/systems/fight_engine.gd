@@ -501,6 +501,8 @@ var mods: Array = [{}, {}]
 var _round_events: Array = []
 var ground_idle := 0.0
 var ground_warned := false
+## Segundos de clinch sem trabalho. O árbitro separa quando passa da paciência dele.
+var clinch_idle := 0.0
 var round_live := false
 var _last_strike := ""
 var _last_defense := ""
@@ -1056,6 +1058,7 @@ func begin_round() -> Array:
 	mover = 0
 	ground_idle = 0.0
 	ground_warned = false
+	clinch_idle = 0.0
 	_last_feint_comment = -99.0
 	_round_events = []
 	var rs: Array = [_blank_stats(), _blank_stats()]
@@ -1133,7 +1136,9 @@ func _advance_round() -> bool:
 		elif pos == "solto":
 			_tick_standing(dt)
 		else:
+			var landed := _ground_actions()
 			_tick_clinch(dt)
+			_watch_clinch(dt, landed != _ground_actions())
 		if incidents.active[0] or incidents.active[1]:
 			incidents.tick(self, dt)
 		if incidents.pending():
@@ -1145,6 +1150,8 @@ func _advance_round() -> bool:
 		if pos != "chao":
 			ground_idle = 0.0
 			ground_warned = false
+		if pos != "clinch":
+			clinch_idle = 0.0
 		if pos != "solto":
 			_lane_speed = 0.0
 		# No controle o passo é menor que uma troca. Chamar o médico a cada
@@ -3717,6 +3724,12 @@ func _catch_kick(d: int, att: int, landed: bool) -> bool:
 	return true
 
 
+## Quanto quem controla a pegada empurra rumo à tela, por segundo.
+const WALK_TO_FENCE := 0.085
+## Sem a tela nas costas de ninguém falta apoio para segurar: soltar é mais fácil.
+const OPEN_MAT_BREAK := 0.12
+
+
 ## Uma pegada no centro não vale controle de grade. Caminhar com
 ## o adversário requer base e gasta a pegada, mesmo quando ele resiste.
 func _press_tie(i: int, step: float) -> void:
@@ -3806,8 +3819,9 @@ func _balance_clinch(dt: float) -> void:
 	leverage += _edge(dom, 0.16 * _mass_edge + 0.06 * _span_edge)
 	leverage += (0.22 if cage else 0.0) + 0.12 * _tr(dom, "throws")
 	tie_edge = lerpf(tie_edge, clampf(leverage, -1.0, 1.0), minf(dt / 12.0, 1.0))
-	if not adjustments.is_empty() and dom != control_side and int(plans[dom].distancia) == 2:
-		_press_tie(dom, 0.025 * dt)
+	if not adjustments.is_empty() and dom != control_side:
+		# Quem ganha a pegada anda com o outro até a grade. No meio da lona o clinch dura pouco.
+		_press_tie(dom, WALK_TO_FENCE * dt * (1.0 if int(plans[dom].distancia) == 2 else 0.62))
 	# Quem amarrou balançado limpa a cabeça enquanto segura; quem está caçando quer espaço para bater.
 	for i in 2:
 		if float(s[i]["rock"]) > 0.0:
@@ -3842,6 +3856,8 @@ func _break_chance(i: int, dom: int, grip: String) -> float:
 		pb *= (0.70 if grip in ["grade", "cintura"] else 0.88) * (1.0 - 0.36 * tie_edge)
 	if i != dom and cage and not adjustments.is_empty():
 		pb += 0.045 * (_expect(i, 2) - _expect(dom, 1))
+	if not cage and not ring and not adjustments.is_empty():
+		pb += OPEN_MAT_BREAK
 	pb += 0.068 * (float(_grip_load[1-i]) - float(_grip_load[i]))
 	pb -= 0.05 * float(s[i].effort) + 0.04 * minf(1.0, float(s[i].legs))
 	return clampf(pb, 0.025, 0.76)
@@ -3961,6 +3977,24 @@ func _ground_actions() -> int:
 	for st: Dictionary in round_stats.back():
 		count += int(st["sig_land"]) + int(st["sub_att"]) + int(st["td"])
 	return count
+
+
+## Clinch parado na grade também acaba na voz do árbitro. Quem bate e tenta a queda ganha tempo.
+func _watch_clinch(dt: float, active: bool) -> void:
+	if adjustments.is_empty() or finished or pos != "clinch" or t >= ROUND_S:
+		return
+	clinch_idle = maxf(0.0, clinch_idle + (dt if not active else -0.35 * dt))
+	if clinch_idle < 24.0 / ref_stop:
+		return
+	clinch_idle = 0.0
+	var held := tie_owner
+	pos = "solto"
+	dist = 1
+	space = move_toward(space, 0.0, 0.30)
+	cage = not ring and absf(space) > 0.83
+	if narrate or reel != null:
+		_beat("solta", held, {"referee": true})
+	_log(-1, "info", "Pouca ação no clinch, o árbitro separa os dois.")
 
 
 ## O aviso dá aos dois uma oportunidade de trabalhar antes da separação.

@@ -1508,13 +1508,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if not is_ref and not f.walking and not r.ko and not bool(pair.get("grapple",false)):
 			var guard := _tucked(r,motion,sd,s0,el,wr,head,(1.0 if near else -1.0),Uh)
 			# Acabou a luta: o braço que passa da altura do rosto é comemoração, e não guarda.
-			var cheer := smoothstep(-0.25, 0.45, (wr.y - head.y) / Uh) if brain._ended else 0.0
+			var over := brain._ended and brain.replay.is_empty()
+			var cheer := smoothstep(-0.25, 0.45, (wr.y - head.y) / Uh) if over else 0.0
 			if cheer > 0.0:
 				# Os braços abrem em V, com o rosto livre entre eles.
 				var wide := wr + Vector3.BACK * (1.0 if near else -1.0) * Uh * 0.78 * cheer
 				el = _joint_ik(s0, el + (wide - wr) * 0.7, wide, r.upper_arm * Uh * r.reach_k, r.forearm * Uh * r.reach_k)
 				wr = wide
-			if brain._ended and brain._ann <= 0.0 and String(r.manner.cele) == "guerra" and brain._winner in [0, 1] and brain.rigs[brain._winner] == r:
+			if over and brain._ann <= 0.0 and String(r.manner.cele) == "guerra" and brain._winner in [0, 1] and brain.rigs[brain._winner] == r:
 				cheer = maxf(cheer, smoothstep(0.1, 0.5, brain._celebration_time()))
 			el = guard[0].lerp(el, maxf(taken, cheer))
 			wr = guard[1].lerp(wr, maxf(taken, cheer))
@@ -2792,7 +2793,9 @@ func _pick_shot() -> String:
 	var pos := String(brain.st.get("pos", "solto"))
 	_shot_n += 1
 	if pos == "chao":
-		return String(["cima", "fechado", "aberto", "cima", "lateral"][_shot_n % 5])
+		# Sentados na tela a câmera fica na altura deles. De cima só se via o topo das cabeças.
+		var seated := _floor._walled and _floor._leaning()
+		return String((["fechado", "lateral", "fechado", "aberto"] if seated else ["fechado", "cima", "lateral", "aberto", "cima"])[_shot_n % (4 if seated else 5)])
 	if pos == "clinch" and _tied_for > 1.5 and _shot != "pegada":
 		return "pegada"
 	var next := String(ROTATION[_shot_n % ROTATION.size()])
@@ -3211,7 +3214,7 @@ func _direct(delta: float) -> void:
 		_down_for = 0.0 if falling or String(brain.st.get("pos", "solto")) != "chao" else _down_for + delta
 		var ground := String(brain.st.get("pos", "solto")) == "chao" and (_down_for > DOWN_HOLD or _last_ground)
 		if ground and not _last_ground and not kd and box.size.y < 7.0:
-			want = "cima"
+			want = "fechado" if _floor._walled else "cima"
 			_shot_left = 3.55
 		elif (_shot_left <= 0.0 and lull) or (_shot == "cima" and not ground) or _shot.begins_with("replay"):
 			want = _pick_shot()
@@ -3445,11 +3448,16 @@ func _aim(delta: float) -> void:
 	var cflat := Vector3(_cam_pos.x, 0, _cam_pos.z)
 	var lflat := Vector3(_cam_look.x, 0, _cam_look.z)
 	var outside := cflat.length() > _oct * 0.8
+	# Quem está encostado na tela é filmado através dela. Sem o arame, o corpo parecia apoiado no ar.
+	var pressed := not brain.ring and brain.replay.is_empty() and bool(brain.st.get("cage", false)) and String(brain.st.get("pos", "")) in ["clinch", "chao"] and not brain._ended
 	for fs: Array in _fence:
 		var ctr: Vector3 = fs[1]
 		# Teste no plano da própria grade evita mostrar a coluna em primeiro
 		# plano quando a luta encosta numa lateral ou no canto do ringue.
 		var hide := outside and cflat.dot(ctr.normalized()) > _oct * 0.79 and ctr.dot(cflat-lflat) > 0.0 and _cam_pos.y < FENCE_H + 6.0
+		# Só o arame fica. O poste e o acolchoado saem da frente da lente.
+		var mesh_stays := hide and pressed and (fs[0][0] as MeshInstance3D).mesh is QuadMesh and lflat.dot(ctr.normalized()) > _oct - 6.0
 		for m: Node3D in fs[0]:
-			if m.visible == hide:
-				m.visible = not hide
+			var gone: bool = hide and not (mesh_stays and m == fs[0][0])
+			if m.visible == gone:
+				m.visible = not gone

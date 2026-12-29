@@ -305,6 +305,22 @@ func _cases() -> Dictionary:
 			_b("golpe", 0, "clinch::-1:cage", {"k": "joelhada", "z": "body", "hit": true, "dmg": 0.9}), {"wait": 1.0},
 			_b("golpe", 0, "clinch::-1:cage", {"k": "cotovelada", "z": "head", "hit": true, "dmg": 0.8}), {"wait": 1.5},
 		],
+		# Prensado: o mesmo clinch já com a pegada, da chegada na tela aos golpes curtos.
+		"parede": [
+			_b("clinch", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "tie": 0.8, "space": 0.96}), {"wait": 3.6},
+			_b("golpe", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "k": "joelhada_coxa", "z": "leg", "hit": true, "dmg": 0.3, "space": 0.96}), {"wait": 0.8},
+			_b("golpe", 1, "clinch::-1:cage", {"control": 0, "grip": "grade", "k": "cotovelada", "z": "head", "hit": true, "dmg": 0.5, "space": 0.96}), {"wait": 0.9},
+			_b("golpe", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "k": "soco_curto", "z": "body", "hit": true, "dmg": 0.4, "space": 0.96}), {"wait": 0.9},
+		],
+		# Queda na grade e o trabalho dali: sentado na tela, golpes, meia-guarda e a volta em pé.
+		"chao_grade": [
+			_b("clinch", 0, "clinch::-1:cage", {"control": 0, "grip": "grade", "tie": 0.8, "space": 0.96}), {"wait": 2.6},
+			_b("queda", 0, "chao:guarda:0:cage", {"td": "duas_pernas", "ok": true, "space": 0.96}), {"wait": 4.0},
+			_b("gnp", 0, "chao:guarda:0:cage", {"gk": "soco", "hit": true, "dmg": 0.6, "z": "head", "space": 0.96}), {"wait": 0.4},
+			_b("gnp", 0, "chao:guarda:0:cage", {"gk": "martelo", "hit": true, "dmg": 0.6, "z": "head", "space": 0.96}), {"wait": 3.2},
+			_b("passa", 0, "chao:meia:0:cage", {"space": 0.96}), {"wait": 4.0},
+			_b("levanta", 1, "solto::-1:cage", {"space": 0.9}), {"wait": 0.8},
+		],
 		"tranco": [
 			_b("golpe", 0, S, {"k": "gancho", "z": "head", "hit": true, "dmg": 1.2, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},
 			_b("golpe", 0, S, {"k": "uppercut", "z": "head", "hit": true, "dmg": 1.2, "impulse": 0.85, "quality": 0.95}), {"wait": 0.8},

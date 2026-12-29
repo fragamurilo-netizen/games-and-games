@@ -2843,6 +2843,7 @@ func _start(b: Dictionary) -> void:
 				if not boxing:
 					# A transmissão fica ao vivo até o árbitro separar e quem venceu sair comemorando.
 					_act["dur"] = maxf(float(_act["dur"]), _stop_time() + LIVE_AFTER)
+				if not boxing or not _fall.is_empty():
 					# A queda ao vivo anda quase no tempo real (a câmera lenta fica para o replay): só o
 					# instante do golpe desacelera.
 					_slowmo = 0.35
@@ -2865,6 +2866,9 @@ func _start(b: Dictionary) -> void:
 				_begin_sub(b)
 				_sub["lock"] = true
 			_hype = maxf(_hype, 0.75 + 0.1 * float(b.get("n", 1)))
+		"solta":
+			if bool(b.get("referee", false)):
+				_say("Pouca ação no clinch, o árbitro separa os dois.", 1.8)
 		"clinch":
 			if bool(b.get("switch", false)):
 				_say("INVERSÃO NA GRADE" if _grip == "grade" else "TROCOU A PEGADA", 0.8)
@@ -4610,7 +4614,7 @@ func _animate_ref(dt: float) -> void:
 	elif type == "aviso":
 		tx = mid + off * 0.68
 		p.merge({"crouch": 0.42, "torso": 26.0, "na_s": 65.0 + 16.0 * sin(pa * TAU), "na_e": 24.0}, true)
-	elif type == "solta" or (type == "falta" and _foul_stops(_act["b"])) or (type == "levanta" and _act["b"].get("referee", false)):
+	elif (type == "solta" and _act.get("b", {}).get("referee", false)) or (type == "falta" and _foul_stops(_act["b"])) or (type == "levanta" and _act["b"].get("referee", false)):
 		tx = mid
 		p.merge({"na_s": 92.0, "na_e": 6.0, "fa_s": 86.0, "fa_e": 10.0}, true)
 	elif type == "kd":
@@ -4656,7 +4660,7 @@ func _animate_ref(dt: float) -> void:
 		ref.pose = Rig2D.swap_sides(ref.pose)
 		ref.reset_feet()
 	p["crouch"] = float(p.get("crouch", 0.0)) + 0.03 * sin(_time * 3.0) * (1.0 - _ref_kneel)
-	var intervention := type in ["solta", "falta", "kd", "medico", "gnp", "aperta"] or (_ended and _ann < 0.0)
+	var intervention := (type == "solta" and bool(_act.get("b", {}).get("referee", false))) or type in ["falta", "kd", "medico", "gnp", "aperta"] or (_ended and _ann < 0.0)
 	ref.gesture = lerpf(ref.gesture, 1.0 if intervention else 0.16, 1.0 - exp(-11.0 * dt))
 	ref.blink = _blink_at(ref)
 	if not _ended and pos == "solto" and _intro_p() < 0.0 and not intervention:
@@ -7788,6 +7792,9 @@ func _base(s: Dictionary) -> Array:
 			_add(p, {"na_s": -9.0, "fa_s": -13.0, "head": 5.0, "crouch": 0.08}, grip_fatigue)
 		if _plum >= 0:
 			gap = 2.85
+		var pinned := _pin_to_wall(poses, s)
+		if pinned > 0.0:
+			gap = lerpf(gap, PIN_GAP, pinned)
 		# Cabeça baixa na altura do pescoço do outro (o preso no clinch tailandês, quem empurra na
 		# grade): o centro dela fica meia cabeça à frente do peito do outro. Antes, no clinch
 		# tailandês, ela entrava no pescoço de quem segurava e sumia atrás do peito dele.
@@ -7799,6 +7806,9 @@ func _base(s: Dictionary) -> Array:
 			var head_f := (ji["head"] as Vector2).x * ri.dir + float((poses[i] as Dictionary).get("x", 0.0))
 			var neck_f := (jo["neck"] as Vector2).x * ro.dir + float((poses[1 - i] as Dictionary).get("x", 0.0))
 			var low_w := smoothstep(-0.6, -0.2, (ji["head"] as Vector2).y - (jo["neck"] as Vector2).y)
+			if spatial_view:
+				# Em volume a cabeça passa ao lado do pescoço do outro (`close_contact_3d.gd`), sem abrir os quadris.
+				low_w *= 1.0 - 0.9 * pinned
 			gap = maxf(gap, lerpf(gap, head_f + neck_f + 0.5, low_w))
 	elif not manual:
 		gap += sin(_time * 0.9) * 0.25
@@ -10897,6 +10907,35 @@ static func _tie_cycle(t: float, grip: String, defender: bool, fatigue: float) -
 	var drive := smoothstep(0.115,0.37,phase) * (1.0 - smoothstep(0.46,0.77,phase))
 	var turn := smoothstep(0.29,0.51,phase) * (1.0 - smoothstep(0.59,0.91,phase))
 	return Vector3(plant,drive,turn) * (1.0 - 0.56 * clampf(fatigue,0.0,1.0))
+
+
+## Clinch na grade, como na transmissão: quem é empurrado fica de costas inteiras na tela, em pé, os pés um
+## palmo à frente do quadril; quem empurra cola peito e quadril, a cabeça do lado do queixo do outro,
+## uma perna entre as dele e a outra atrás fazendo força.
+const PIN_GAP := 2.02
+
+
+func _pin_to_wall(poses: Array, s: Dictionary) -> float:
+	if ring or not bool(s.get("cage", false)) or _plum >= 0:
+		return 0.0
+	var d := 1 if _cage_side > 0.0 else 0
+	var r: Rig2D = rigs[d]
+	var w := 1.0 - smoothstep(1.1, 3.0, (bounds - r.px * _cage_side) / r.height_k)
+	if w <= 0.0:
+		return 0.0
+	var a: Rig2D = rigs[1 - d]
+	var heave := 0.5 + 0.5 * sin(_time * 2.3)
+	var tired := float(_strain[d])
+	_lean_to(poses[d], {"crouch": 0.13 + 0.05 * heave, "torso": -6.0 + 2.0 * heave, "spine": -3.0, "head": 7.0 + 6.0 * tired, "tw": 6.0, "x": 0.0,
+		r.lead() + "l_h": 21.0, r.lead() + "l_k": 20.0, r.rear() + "l_h": 9.0, r.rear() + "l_k": 14.0}, 0.86 * w)
+	_lean_to(poses[1 - d], {"crouch": 0.20 + 0.05 * heave, "torso": 17.0 + 4.0 * heave, "spine": 4.0, "head": -3.0, "tw": 12.0, "x": 0.05 * heave,
+		a.lead() + "l_h": 30.0, a.lead() + "l_k": 34.0, a.rear() + "l_h": -21.0, a.rear() + "l_k": 17.0}, 0.86 * w)
+	return w
+
+
+static func _lean_to(p: Dictionary, goal: Dictionary, w: float) -> void:
+	for k: String in goal:
+		p[k] = lerpf(float(p.get(k, 0.0)), float(goal[k]), w)
 
 
 func _wall_load(defender: Rig2D) -> float:
