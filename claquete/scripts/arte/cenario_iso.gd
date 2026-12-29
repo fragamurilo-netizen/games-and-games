@@ -32,8 +32,8 @@ const SETS := {
 	"banheiro": {"parede": "8fb0ad", "piso": "xadrez", "a": [["espelho", 0.8], ["espelho", 3.0], ["porta", 6.4]], "b": [["janela", 2.6]], "m": [["pia", 0.8, 0.1, "e6e3da"], ["pia", 3.0, 0.1, "e6e3da"]]},
 	"cofre": {"parede": "7f8890", "piso": "azulejo", "a": [["cofre", 3.2], ["gavetas", 0.4], ["gavetas", 6.6]], "b": [["gavetas", 1.6]], "m": [["mesa", 6.0, 1.8], ["malas", 1.4, 1.6]]},
 	"nave": {"parede": "4d5966", "piso": "metal", "a": [["visor", 2.4], ["painel", 0.2], ["painel", 6.8]], "b": [["painel", 1.4]], "m": [["console", 3.0, 0.8], ["console", 0.3, 2.8], ["poltrona", 4.0, 2.2, "3a4654"], ["console", 6.2, 0.8]]},
-	"palco": {"parede": "6b1624", "piso": "tabua", "a": [["cortina", 0.1], ["cortina", 2.3], ["cortina", 4.5], ["cortina", 6.7]], "b": [["cortina", 0.0], ["cortina", 2.1], ["cortina", 4.6]], "m": [["piano", 6.6, 0.9]]},
-	"teatro": {"parede": "5a1f38", "piso": "tabua", "a": [["cortina", 0.1], ["cortina", 2.3], ["cortina", 4.5], ["cortina", 6.7]], "b": [["cortina", 0.0], ["cortina", 2.1], ["cortina", 4.6]], "m": [["coluna", 0.4, 0.4], ["coluna", 7.6, 0.4]]},
+	"palco": {"parede": "6b1624", "piso": "tabua", "a": [["cortina", 0.1], ["cortina", 2.3], ["cortina", 4.5], ["cortina", 6.7]], "b": [["cortina", 0.0], ["cortina", 2.1], ["cortina", 4.3]], "m": [["piano", 6.6, 0.9]]},
+	"teatro": {"parede": "5a1f38", "piso": "tabua", "a": [["cortina", 0.1], ["cortina", 2.3], ["cortina", 4.5], ["cortina", 6.7]], "b": [["cortina", 0.0], ["cortina", 2.1], ["cortina", 4.3]], "m": [["coluna", 0.4, 0.4], ["coluna", 7.6, 0.4]]},
 	"rua": {"parede": "9a5a44", "alto": 6.6, "piso": "asfalto", "a": [["vitrine", 0.6], ["porta", 3.8], ["vitrine", 5.6]], "b": [["vitrine", 1.6]], "m": [["poste", 0.9, 1.6], ["carro", 5.2, 0.5, "35588c"], ["poste", 8.6, 1.4]]},
 	"patio": {"parede": "d8c49a", "alto": 4.4, "piso": "terra", "a": [["janela", 1.2], ["porta", 4.2], ["janela", 6.4]], "b": [["janela", 2.6]], "m": [["varal", 0.6, 1.4], ["planta", 3.6, 0.4], ["banco", 6.4, 0.7], ["arvore", 7.8, 1.6], ["barril", 0.3, 0.3]]},
 	"mercado": {"parede": "c08a5a", "alto": 4.6, "piso": "pedra", "a": [["arco", 0.8], ["arco", 3.6], ["arco", 6.4]], "b": [["janela", 2.6]], "m": [["barraca", 0.4, 0.8, "b8402f"], ["barraca", 3.4, 0.6, "35684f"], ["barraca", 6.2, 0.8, "c59b45"], ["caixote", 0.5, 3.4]]},
@@ -52,6 +52,7 @@ var claro := false
 var digital := false
 var mundo: Rect2
 var marcas := []
+var trilho := true
 
 
 func _init(d_: Dictionary, op: Dictionary) -> void:
@@ -63,6 +64,7 @@ func _init(d_: Dictionary, op: Dictionary) -> void:
 	digital = op.digital
 	mundo = op.mundo
 	marcas = op.marcas
+	trilho = op.get("trilho", true)
 
 
 static func cor_do_chao(d: Dictionary) -> Color:
@@ -104,8 +106,8 @@ func chao(i: Iso) -> void:
 	# marcas de fita onde o elenco para
 	for q in marcas: for w in [[-0.16, -0.16, 0.16, 0.16], [-0.16, 0.16, 0.16, -0.16]]: i.s.traco(Svg.reta([i.p(q.x + w[0], q.y + w[1], 0.02), i.p(q.x + w[2], q.y + w[3], 0.02)], false), Color("e9503a") if not digital else Color("f5f7f2"), 0.05 * i.e)
 	# trilhos da câmera
-	for y in [12.62, 13.5]: i.s.traco(Svg.reta([i.p(6.2, y, 0.06), i.p(13.4, y, 0.06)], false), Color("aab3ba"), 0.09 * i.e)
-	for x in 13: i.s.traco(Svg.reta([i.p(6.4 + x * 0.57, 12.45, 0.03), i.p(6.4 + x * 0.57, 13.67, 0.03)], false), Color("6b4d31"), 0.12 * i.e)
+	if trilho: for y in [12.62, 13.5]: i.s.traco(Svg.reta([i.p(6.2, y, 0.06), i.p(13.4, y, 0.06)], false), Color("aab3ba"), 0.09 * i.e)
+	if trilho: for x in 13: i.s.traco(Svg.reta([i.p(6.4 + x * 0.57, 12.45, 0.03), i.p(6.4 + x * 0.57, 13.67, 0.03)], false), Color("6b4d31"), 0.12 * i.e)
 	if not claro:
 		var o := i.p(MEIO.x, MEIO.y); var raio := 13.0 * i.e
 		var esc := Color("05070d") if not noite else Color("060b1c")

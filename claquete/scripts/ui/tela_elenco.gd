@@ -181,4 +181,14 @@ func _faixa(f: Dictionary, cargo: String) -> Control:
 		tx.add_child(Pecas.maquina("Para %s, %s." % [f.titulo, Banco.genero(f.genero).to_lower()], 15))
 	tx.add_child(Pecas.maquina("O número no cartão é o encaixe: quanto mais alto, melhor para este filme.", 13, Pecas.CINZA_PAPEL))
 	Ui.cresce(tx)
-	return Pecas.folha(Ui.linha([Poster.novo(m, f, 52), tx, Pecas.bot_papel("Voltar ao filme", func(): jogo.escalando = {}; jogo.abrir_filme(f.id))], 16), 12)
+	var bs := Ui.coluna([], 6)
+	if cargo.begins_with("p"):
+		var ja: Dictionary = f.get("testes", {}).get(cargo, {})
+		var novo: bool = ja.is_empty() or m.semana - int(ja.s) >= 6
+		var custo := Olheiros.custo_aberto(m)
+		var b := Pecas.bot_papel("Teste aberto, %s" % m.dinheiro(custo) if novo else "Rever o teste aberto", func(): jogo.noite(NoiteTeste.new(), {"filme": f.id, "cargo": cargo, "ids": Olheiros.teste_aberto(m, f, cargo)}))
+		b.tooltip_text = "Oito pessoas pouco conhecidas sobem ao palco e disputam o papel"
+		b.disabled = novo and custo > m.estudio.caixa
+		bs.add_child(b)
+	bs.add_child(Pecas.bot_papel("Voltar ao filme", func(): jogo.escalando = {}; jogo.abrir_filme(f.id)))
+	return Pecas.folha(Ui.linha([Poster.novo(m, f, 52), tx, bs], 16), 12)

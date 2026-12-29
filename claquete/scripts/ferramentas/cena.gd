@@ -135,6 +135,18 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		if CenarioIso.SETS.has(pd[1]): f.cenas[0].merge({"set": pd[1], "ext": not CenarioIso.SETS[pd[1]].has("parede") or CenarioIso.SETS[pd[1]].has("alto"), "noite": pd.size() > 4, "filmada": -1, "abordagem": pd[3] if pd.size() > 3 and pd[3] != "pre" else "texto"}, true)
 		jogo.estado("filmes").merge({"aba": "set", "cena_" + f.id: 0}, true)
 		jogo.filme_sel = f.id
+	elif alvo.begins_with("aberto:"):  # aberto:3 ou aberto:fim: teste aberto para o papel principal de um filme novo
+		var r := Roteiro.criar(m, {"genero": "drama"})
+		r.preco = 0.0
+		m.roteiros.append(r)
+		var f := m.comprar_roteiro(r.id)
+		f.equipe.direcao.id = Elenco.sugerir(m, f, "direcao", 1)[0][0]
+		var n := NoiteTeste.new()
+		jogo.noite(n, {"filme": f.id, "cargo": "p0", "ids": Olheiros.teste_aberto(m, f, "p0")})
+		for i in (0 if alvo.ends_with("fim") else int(alvo.substr(7))): n.segue()
+		if alvo.ends_with("fim"): n.pula()
+		n.falta = 99.0
+		seg = 5.0
 	elif alvo.begins_with("solta:"):   # filme pronto, sem data marcada
 		var fs := m.meus("pronto")
 		if fs:

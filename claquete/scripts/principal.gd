@@ -365,6 +365,16 @@ func _fecha_camada() -> void:
 	_camada()
 
 
+## Abre uma noite em tela cheia que não veio de uma decisão pendente.
+func noite(n: Noite, p: Dictionary) -> void:
+	atualizar()
+	Ui.limpar(camada)
+	camada.visible = true
+	camada.set_meta("fecha", true)
+	camada.add_child(n)
+	n.comeca(self, p)
+
+
 func menu_pausa() -> void:
 	define_veloc(0)
 	janela(Ui.coluna([Ui.tit("Pausa", 44), Ui.bot("Continuar", _fecha_camada, true),

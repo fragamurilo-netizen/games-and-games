@@ -16,6 +16,7 @@ var passos := []               ## [[segundos até o próximo, Callable], ...]
 var no := -1
 var falta := 0.0
 var acabou := false
+var pular := "Pular a noite"
 var _vozes: Array[AudioStreamPlayer] = []
 
 
@@ -89,7 +90,7 @@ func _botoes() -> void:
 	if acabou: return
 	pe.add_child(Ui.bot_ic("avante", segue, "Ir para o próximo momento", 18, "Avançar"))
 	pe.add_child(Ui.espaco())
-	pe.add_child(Ui.bot("Pular a noite", pula))
+	pe.add_child(Ui.bot(pular, pula))
 
 
 ## Vai direto ao fim. Quem monta a noite cuida para que o fim mostre tudo sozinho.
