@@ -1,0 +1,48 @@
+name: Gerar gente do CagePulse
+# Só para refazer o banco de pessoas (tools/retratos_hd/LEIAME.md). Divide a lista em partes, porque
+# cada foto leva perto de um minuto num processador comum. Nada daqui roda no PR nem na publicação.
+on:
+  push:
+    branches: ['claude/project-thread-ujz6ex']
+    paths: ['noite-de-luta/tools/retratos_hd/gente_pedidos.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gerar-gente-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  gente:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: noite-de-luta/tools/retratos_hd
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q diffusers transformers accelerate safetensors pillow
+      - run: |
+          python noite-de-luta/tools/retratos_hd/gerar.py noite-de-luta/tools/retratos_hd/gente_pedidos.json gente parte=${{ matrix.parte }}/14 ate=9600
+          python - <<'PY'
+          import glob, os
+          from PIL import Image
+          for f in glob.glob("gente/*.png"):
+              Image.open(f).save(f[:-4] + ".jpg", quality=95, subsampling=0)
+              os.remove(f)
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gente-${{ matrix.parte }}
+          path: gente
+          retention-days: 5
