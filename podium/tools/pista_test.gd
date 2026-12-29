@@ -244,13 +244,17 @@ func _combinada(s: Sport, hud: Hud, fotos: Array, out: String, a: Dictionary) ->
 		var ja := false
 		match q.left(1):
 			"c": ja = modo == "placar" and int(s.get("stage")) == k and float(s.get("mode_t")) > 0.35
-			"i": ja = int(s.get("stage")) == k and modo == "etapa" and c.phase == "intro" and c.pt > 1.0
+			"i": ja = int(s.get("stage")) == k and modo == "etapa" and c.phase == "intro" and c.pt > 0.25
 			"f": ja = modo == "fim" and float(s.get("mode_t")) > 1.0
 			"r":
 				if int(s.get("stage")) == k and modo == "etapa" and c.phase == "play" and c.get("run") is Array and not (c.get("run") as Array).is_empty():
 					var rr: Dictionary = c.run[c.me]
 					ja = float(rr.get("s", rr.get("d", 0.0))) >= float(q.get_slice(":", 1))
 			"t": ja = int(s.get("stage")) == k and modo == "etapa" and c.phase == "play" and c.t >= float(q.get_slice(":", 1))
+		if q.left(1) != "f" and int(s.get("stage")) > k:
+			print("perdeu a foto ", q)
+			nf += 1
+			continue
 		Sport.draw_anim = k == int(s.get("stage")) and not a.has("sem3d")
 		if ja:
 			Sport.draw_anim = true
@@ -283,6 +287,8 @@ func _hora(s: Sport, q: String, gt: float, antes: float) -> bool:
 		"m":
 			var lugar := float(r["s"]) if r.has("s") else float(r["d"]) + float(s.get("off"))
 			return lugar >= x - v * antes
+		"d":          # distância de verdade, com a imagem em tempo real (a pista desenhada anda deslocada no miolo)
+			return float(s.get("W")) <= 1.0 and float(r["d"]) >= x - v * antes
 		"x":
 			if int(r["leg"]) >= int(x):
 				return true

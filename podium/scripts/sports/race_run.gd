@@ -1457,8 +1457,13 @@ func _corta(por: String) -> void:
 				mesa.visible = true
 				mesa.transform = _xf(q + off, 0.0)
 	corte_t = 1.5
-	var c := _xf(d + off, float(r["x"]))
-	cam.cut(c * Vector3(-3.4, 2.1, 9.5), c * Vector3(0.4, 1.0, 0), 40)
+	cam.cut(_da_rua(d + off + 9.5, float(r["x"]), 2.1), _xf(d + off, float(r["x"])) * Vector3(0.4, 1.0, 0), 40)
+
+
+## Câmera de frente na estrada: do lado livre da rua e nunca atrás da grade, onde a cabeça do público tapava a prova.
+func _da_rua(d: float, x: float, alto: float) -> Vector3:
+	var lado := x - 2.4 if x > (_lo() + _hi()) * 0.5 else x + 2.4
+	return _xf(d, clampf(lado, _lo(), _hi())) * Vector3(0, alto, 0)
 
 
 ## Desloca a pista desenhada. Quando a diferença fecha uma volta inteira, a imagem e a distância real coincidem de novo.
@@ -1698,7 +1703,7 @@ func _cams(dt: float) -> void:
 		if corte_t <= 0.0:
 			cam.cut(c * Vector3(-1.5, 2.9, -6.0), c * Vector3(0.2, 0.9, 5.0), 48)
 			return
-		cam.to(c * Vector3(-3.0, 1.9, 8.0), c * Vector3(0.4, 1.0, 0), 40, 6.0)
+		cam.to(_da_rua(float(r["d"]) + off + 8.0, float(r["x"]), 1.9), c * Vector3(0.4, 1.0, 0), 40, 6.0)
 		return
 	var sp := float(r["sprint"])
 	cam.to(c * Vector3(-1.5, 2.9, -6.0), c * Vector3(0.2, 0.9, 5.0), 48 + 6 * sp, 6.0)
@@ -1759,7 +1764,10 @@ func _hud(h: Hud) -> void:
 		h.slab(Rect2(h.W * 0.5 - 210, 40, 420, 44), Color(Hud.NAVY, 0.86), 14)
 		h.text(Vector2(h.W * 0.5, 62), s, 23, Hud.GOLD, "destaque")
 	elif manchete_t > 0.0:
-		h.text(Vector2(h.W * 0.5, 74), manchete, 34, Color(Hud.WHITE, clampf(manchete_t * 2.0, 0.0, 1.0)), "destaque", 0, 6)
+		var ma := clampf(manchete_t * 2.0, 0.0, 1.0)
+		var mw := h.text_w(manchete, 32, "destaque") + 56.0
+		h.slab(Rect2(h.W * 0.5 - mw * 0.5, 50, mw, 48), Color(Hud.NAVY, 0.84 * ma), 14)
+		h.text(Vector2(h.W * 0.5, 75), manchete, 32, Color(Hud.WHITE, ma), "destaque", 0)
 	_avisos(h, r)
 	h.hint(_dica(), h.H - 34, 22)
 
@@ -1835,7 +1843,9 @@ func _avisos(h: Hud, r: Dictionary) -> void:
 		s = "POR FORA NA CURVA: +%s m POR VOLTA" % Sport.num(TAU * float(r["x"]), 0)
 		cor = Hud.GOLD
 	if s != "":
-		h.text(Vector2(h.W * 0.5, y), s, 25, cor, "destaque", 0, 6)
+		var lw := h.text_w(s, 24, "destaque") + 40.0
+		h.slab(Rect2(h.W * 0.5 - lw * 0.5, y - 20, lw, 38), Color(Hud.NAVY, 0.82), 12)
+		h.text(Vector2(h.W * 0.5, y), s, 24, cor, "destaque", 0)
 
 
 ## Reserva, esforço com as zonas e lactato. O traço dourado é o ritmo que ainda cabe até a chegada.
