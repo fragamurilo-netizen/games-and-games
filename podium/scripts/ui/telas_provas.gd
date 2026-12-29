@@ -7,6 +7,21 @@ const INK := Brand.INK
 const SEX := {"m": "masculino", "f": "feminino", "x": "misto"}
 
 
+## Como jogar, com os botões que valem dentro da prova (na mira, os gatilhos).
+static func _help(g: Node, h: Hud, e: Dictionary, p: Vector2, w: float, room: float) -> void:
+	var was := Ctl.aiming
+	Ctl.aiming = bool(e.get("mouse", false))
+	g._help_box(h, p, e["ajuda"], w, room)
+	Ctl.aiming = was
+
+
+## Contagem curta ao sair da pausa.
+static func resume(g: Node, h: Hud) -> void:
+	var u: float = g.resume_t / g.RESUME * 3.0
+	var k := 1.0 if Hud.calm else 1.0 + 0.25 * fposmod(u, 1.0)
+	h.text(Vector2(h.W * 0.5, h.H * 0.44), str(clampi(ceili(u), 1, 3)), 130.0 * k, Hud.WHITE, "cartaz", 0, 12)
+
+
 static func list(g: Node, h: Hud) -> void:
 	Ui.veil(h, h.W * 0.60)
 	h.grad(Rect2(h.W - 660, 0, 260, h.H), Color(INK, 0), Color(INK, 0.84))
@@ -59,7 +74,7 @@ static func list(g: Node, h: Hud) -> void:
 			h.text(Vector2(x, y), ["Na competição oficial", "Neste jogo"][k], 19, Hud.GOLD, "texto_forte", -1)
 			y += 26.0 + g._help_line(h, Vector2(x, y + 18), str(rg[k]), pw, 19.0) + 16.0
 	else:
-		g._help_box(h, Vector2(x, 160), e["ajuda"], pw, room)
+		_help(g, h, e, Vector2(x, 160), pw, room)
 	var y := foot_y + 14.0
 	h.draw_rect(Rect2(x, y - 12, pw, 1), Color(1, 1, 1, 0.2))
 	var ls: Array = []
@@ -79,7 +94,7 @@ static func list(g: Node, h: Hud) -> void:
 	h.flag(cod, Rect2(x + 14, pr.position.y + 11, 43, 32))
 	h.text(Vector2(x + 72, pr.get_center().y + 1), Person.country(cod)["nome"], 24, Hud.WHITE, "texto_forte", -1, 0, pw - 130)
 	h.key(Vector2(x + pw - 14 - h.key_w("x", 30), pr.get_center().y), "x", 30)
-	Ui.foot(h, "{ok} disputa     {left}{right} esporte     {x} país     {y} " + ("controles" if g._regras else "regras") + "     {back} volta")
+	Ui.foot(h, "{ok} disputa     {left}{right} esporte     {l}{r} pula     {x} país     {y} " + ("controles" if g._regras else "regras") + "     {back} volta")
 
 
 ## Faixa de esportes: o escolhido no meio do nome, os vizinhos em ícone.
@@ -121,7 +136,7 @@ static func loading(g: Node, h: Hud) -> void:
 	h.text(Vector2(M, 156), ev["prova"], 66, Hud.WHITE, "cartaz", -1, 0, h.W - 2 * M)
 	var y := 222.0
 	h.text(Vector2(M, y), "Como jogar", 21, Hud.GOLD, "texto_forte", -1)
-	g._help_box(h, Vector2(M, y + 24), ev["ajuda"], w, h.H - y - 215.0)
+	_help(g, h, ev, Vector2(M, y + 24), w, h.H - y - 215.0)
 	var rg: Array = g.rules().get(str(ev["esporte"]), [])
 	if rg.size() > 0:
 		h.text(Vector2(M, h.H - 168), "Na competição oficial", 21, Hud.GOLD, "texto_forte", -1)
@@ -200,4 +215,4 @@ static func pause(g: Node, h: Hud) -> void:
 	h.icon(ev["esporte"], Vector2(x + 20, 110), 40, Brand.place(ev["esporte"]).lightened(0.25))
 	h.text(Vector2(x + 56, 111), "Como jogar", 28, Hud.WHITE, "destaque", -1)
 	g._help_box(h, Vector2(x, 150), ev["ajuda"], pw, h.H - 300)
-	Ui.foot(h, "{ok} escolhe     {start} continua")
+	Ui.foot(h, "{ok} escolhe     {start} continua" + ("" if g.sport == null or g.sport.cam.locked else "     {cam} câmera, durante a prova"))

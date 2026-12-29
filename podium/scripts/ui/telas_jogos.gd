@@ -242,7 +242,7 @@ static func result(g: Node, h: Hud) -> void:
 		if g.flash_rec:
 			h.text(Vector2(h.W - M, h.H - 118), "Novo recorde pessoal", 32, Hud.WHITE, "destaque", 1, 7)
 	h.al = 1.0
-	Ui.foot(h, "{ok} continua")
+	Ui.foot(h, "{ok} continua" + ("     {x} disputa de novo" if g.mode == "livre" else ""))
 
 
 static func podium(g: Node, h: Hud) -> void:

@@ -40,6 +40,8 @@ var ctab := 0                      # aba da carreira: medalhas, recordes, campan
 var in_pause := false              # opções abertas no meio de uma prova
 var notice := ""                   # aviso de controle ligado ou desligado
 var notice_t := 0.0
+var resume_t := 0.0                # contagem para voltar da pausa
+const RESUME := 1.35
 
 
 func _ready() -> void:
@@ -68,6 +70,11 @@ func _ready() -> void:
 	_access()
 	_menu_sound()
 	Input.joy_connection_changed.connect(_joy)
+	Input.ignore_joypad_on_unfocused_application = true
+	if not Input.get_connected_joypads().is_empty():
+		# com um controle já ligado, a abertura mostra os botões dele
+		Ctl.dev = Input.get_connected_joypads()[0]
+		Ctl.pad = true
 
 
 ## Filtro de cores e tamanho da interface, conforme as opções de acessibilidade.
@@ -81,14 +88,47 @@ func _joy(d: int, on: bool) -> void:
 	notice = "Controle ligado: " + Input.get_joy_name(d) if on else "Controle desligado"
 	notice_t = 3.5
 	if on:
-		Ctl.dev = d
+		# um segundo controle não toma o lugar do que está em uso; basta apertar um botão nele para trocar
+		if not Ctl.dev in Input.get_connected_joypads():
+			Ctl.dev = d
+		if state != "prova":
+			Ctl.pad = true
 	elif d == Ctl.dev:
 		var l := Input.get_connected_joypads()
 		if not l.is_empty():
 			Ctl.dev = l[0]
-		if Ctl.pad and state == "prova" and sport != null and not paused:
-			paused = true
-			psel = 0
+		if Ctl.pad:
+			notice = "Controle desligado. Ligue de novo ou siga pelo teclado"
+			notice_t = 6.0
+			_pause()
+
+
+## Pausa a prova em andamento e guarda o que estava apertado.
+func _pause() -> void:
+	if state != "prova" or sport == null or paused or fade > 0.0:
+		return
+	paused = true
+	psel = 0
+	resume_t = 0.0
+	Ctl.freeze()
+	Ctl.rumble_stop()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Volta à prova. No meio da disputa há uma contagem curta para as mãos voltarem ao lugar.
+func _resume() -> void:
+	paused = false
+	Ctl.mute()
+	_grab_mouse()
+	if sport != null and sport.phase == "play":
+		resume_t = RESUME
+	else:
+		Ctl.thaw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not Ctl.bot_on:
+		_pause()
 
 
 func _input(e: InputEvent) -> void:
@@ -284,6 +324,7 @@ func _load_event() -> void:
 	sport = s
 	state = "prova"
 	paused = false
+	resume_t = 0.0
 	t = 0.0
 	Ctl.clear()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if ev.get("mouse", false) else Input.MOUSE_MODE_VISIBLE
@@ -469,17 +510,26 @@ func _process(dt: float) -> void:
 	if state == "prova" and sport != null:
 		Ctl.poll(dt)
 		if Ctl.hit("start"):
-			paused = not paused
-			psel = 0
 			Sfx.play("ui_ok")
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused or not ev.get("mouse", false) else Input.MOUSE_MODE_CAPTURED
+			if paused:
+				_resume()
+			else:
+				_pause()
 		elif paused:
+			_pulse(dt)
 			_pause_menu()
-		elif sport != null:
+		elif fade > 0.0:
+			pass                       # a tela já está trocando
+		elif resume_t > 0.0:
+			resume_t -= dt
+			if resume_t <= 0.0:
+				Ctl.thaw()
+		else:
 			sport.step(dt * float(Save.opt("ritmo")))
 	else:
 		if state != "carrega":
 			Ctl.poll(dt)
+		_pulse(dt)
 		_menus(dt)
 	_clicked = false
 	_wheel = 0
@@ -488,12 +538,13 @@ func _process(dt: float) -> void:
 func _pause_menu() -> void:
 	psel = _nav(TelasProvas.PAUSE.size(), psel)
 	if Ctl.hit("back") and not Ctl.hit("start"):
-		paused = false
-		_grab_mouse()
+		_resume()
 	elif _ok("p"):
+		if psel == 0:
+			_resume()
+			return
 		paused = false
 		match psel:
-			0: _grab_mouse()
 			1: _go(func() -> void:
 				_clear_scene()
 				state = "carrega"
@@ -503,6 +554,7 @@ func _pause_menu() -> void:
 				in_pause = true
 				_open("opcoes")
 			3: _go(func() -> void:
+				Ctl.clear()
 				hud.clear_msgs()
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				state = "programa" if mode == "jogos" else "lista"
@@ -533,32 +585,82 @@ func _leave_opts() -> void:
 
 
 var _rep := 0.0
+var _go4 := {}                     # direções que valem um passo neste quadro
+## Passo das direções nos menus: um ao apertar e, segurando, repetição que acelera. Na diagonal vale o eixo mais forte.
+func _pulse(dt: float) -> void:
+	_go4 = {}
+	var k := ""
+	if absf(Ctl.dir.x) > absf(Ctl.dir.y):
+		k = "right" if Ctl.held("right") else ("left" if Ctl.held("left") else "")
+	else:
+		k = "down" if Ctl.held("down") else ("up" if Ctl.held("up") else "")
+	if k == "" or k != _rep_k:
+		_rep_n = 0
+		_rep = 0.38
+		if k != "" and (_rep_k == "" or Ctl.hit(k)):
+			_go4[k] = true
+	else:
+		_rep -= dt
+		if _rep <= 0.0:
+			_go4[k] = true
+			_rep_n += 1
+			_rep = 0.11 if _rep_n < 6 else 0.055
+	_rep_k = k
+
+
+var _rep_k := ""
+var _rep_n := 0
+func _step(a: String, b: String) -> int:
+	return int(_go4.has(b)) - int(_go4.has(a))
+
+
 func _nav(n: int, cur: int, cols := 1) -> int:
-	var c := cur
-	_rep -= 1.0 / 60.0
-	var mv := Vector2i.ZERO
-	for k: Array in [["up", 0, -1], ["down", 0, 1], ["left", -1, 0], ["right", 1, 0]]:
-		if Ctl.hit(k[0]):
-			mv = Vector2i(k[1], k[2])
-			_rep = 0.4
-		elif Ctl.held(k[0]) and _rep <= 0.0:
-			mv = Vector2i(k[1], k[2])
-			_rep = 0.09
-	if mv.y != 0:
-		c += mv.y * cols
-	if mv.x != 0 and cols > 1:
-		c += mv.x
 	if n <= 0:
 		return 0
+	var c := cur + _step("up", "down") * cols
+	if cols > 1:
+		c += _step("left", "right")
 	if c < 0:
-		c = cur if cols > 1 else n - 1
+		c = cur if cols > 1 else (n - 1 if _rep_n == 0 else 0)
 	elif c >= n:
-		c = cur if cols > 1 else 0
+		if cols > 1:
+			c = n - 1 if cur / cols < (n - 1) / cols else cur
+		else:
+			c = 0 if _rep_n == 0 else n - 1      # segurando, a lista para na ponta em vez de dar a volta
 	if _hover.is_valid_int() and int(_hover) < n and _hover_new:
 		c = int(_hover)
 	if c != cur:
 		Sfx.play("ui_move")
 	return c
+
+
+## Ombros: pulam uma página nas listas longas.
+func _page(n: int, cur: int, by: int) -> int:
+	var d := int(Ctl.hit("r")) - int(Ctl.hit("l"))
+	if d == 0 or n <= 0:
+		return cur
+	var c := clampi(cur + d * by, 0, n - 1)
+	if c != cur:
+		Sfx.play("ui_move")
+	return c
+
+
+## Ombros nas opções: primeira linha da seção vizinha.
+func _section(L: Array, n: int, cur: int) -> int:
+	var d := int(Ctl.hit("r")) - int(Ctl.hit("l"))
+	if d == 0:
+		return cur
+	var st: Array = []
+	for i in L.size():
+		if i == 0 or L[i][4] != L[i - 1][4]:
+			st.append(i)
+	st.append(L.size())
+	var at := 0
+	for i in st.size():
+		if cur >= int(st[i]):
+			at = i
+	Sfx.play("ui_move")
+	return mini(int(st[posmod(at + d, st.size())]), n - 1)
 
 
 var _hover_new := false
@@ -602,9 +704,11 @@ func _menus(dt: float) -> void:
 			back_cam.step(dt)
 		elif back is Studio:
 			_studio(back, dt)
+	if fade > 0.0:
+		return                         # a tela já está trocando: apertar de novo não repete a escolha
 	match state:
 		"titulo":
-			if t > 0.6 and (_ok() or _clicked):
+			if t > 0.6 and (_ok() or _clicked or Ctl.hit("start")):
 				state = "menu"
 				sel = 0
 				t = 0.0
@@ -665,9 +769,9 @@ func _menus(dt: float) -> void:
 				_open("menu")
 		"lista":
 			var l := list()
-			sel = _nav(l.size(), sel)
+			sel = _page(l.size(), _nav(l.size(), sel), 8)
 			sel = clampi(sel + _wheel, 0, l.size() - 1)
-			var hop := int(Ctl.hit("right") or (_clicked and _hover == "prox")) - int(Ctl.hit("left") or (_clicked and _hover == "ant"))
+			var hop := _step("left", "right") + int(_clicked and _hover == "prox") - int(_clicked and _hover == "ant")
 			if hop != 0 or (_clicked and _hover.begins_with("esp:")):
 				var fs := filters()
 				filter = fs[posmod(fs.find(filter) + hop, fs.size())] if hop != 0 else _hover.substr(4)
@@ -688,7 +792,7 @@ func _menus(dt: float) -> void:
 				else:
 					open_event(l[sel], "livre")
 		"recordes":
-			var hop := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+			var hop := clampi(_step("left", "right") + int(Ctl.hit("r")) - int(Ctl.hit("l")), -1, 1)
 			if hop != 0 or (_clicked and _hover.begins_with("aba")):
 				ctab = posmod(ctab + hop, TelasJogos.TABS.size()) if hop != 0 else int(_hover.substr(3))
 				sel = 0
@@ -702,8 +806,9 @@ func _menus(dt: float) -> void:
 		"opcoes", "acesso":
 			var L: Array = OPTS if state == "opcoes" else ACCESS
 			var bt: Array = ["controles", "acesso", "creditos", "sai"] if state == "opcoes" else ["opcoes"]
-			sel = _nav(L.size() + bt.size(), sel)
-			var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+			sel = _section(L, L.size() + bt.size(), _nav(L.size() + bt.size(), sel))
+			var d := _step("left", "right")
+			var turn := d == 0         # confirmar e clicar dão a volta; as direções param no fim da barra
 			if _clicked and _hover.is_valid_int():
 				d = 1
 				sel = int(_hover)
@@ -714,7 +819,7 @@ func _menus(dt: float) -> void:
 				elif _back():
 					to = bt[-1]
 			elif d != 0 or Ctl.hit("ok"):
-				_opt(L[sel], d if d != 0 else 1)
+				_opt(L[sel], d if d != 0 else 1, turn)
 			elif _back():
 				to = bt[-1]
 			if to == "sai":
@@ -727,7 +832,9 @@ func _menus(dt: float) -> void:
 			if _ok() or _back() or (_clicked and t > 0.4):
 				_open("opcoes")
 		"resultado":
-			if t > 0.8 and (_ok() or _clicked):
+			if mode == "livre" and t > 0.8 and Ctl.hit("x"):
+				open_event(ev, mode)
+			elif t > 0.8 and (_ok() or _clicked or Ctl.hit("start")):
 				var pos := 99
 				for i in results.size():
 					if results[i]["p"]["eu"]:
@@ -737,7 +844,7 @@ func _menus(dt: float) -> void:
 				else:
 					_leave_event()
 		"cerimonia":
-			if t > 1.5 and (_ok() or _clicked or _back()):
+			if t > 1.5 and (_ok() or _clicked or _back() or Ctl.hit("start")):
 				_leave_event()
 
 
@@ -792,7 +899,7 @@ func filters() -> Array:
 const OPTS := [
 	["Dificuldade", "dif", "l", ["Fácil", "Normal", "Difícil"], "Jogo", "Força dos adversários e folga nos acertos. Vale a partir da próxima prova."],
 	["Duração das partidas", "dur", "l", ["Curta", "Normal", "Longa"], "Jogo", "Tamanho dos tempos, sets e entradas nos esportes de confronto."],
-	["Câmera", "cam", "l", ["TV", "Próxima", "Alta", "No atleta"], "Jogo", "Vista usada durante a disputa. Também dá para trocar no meio da prova."],
+	["Câmera", "cam", "l", ["TV", "Próxima", "Alta", "No atleta"], "Jogo", "Vista usada durante a disputa. Também dá para trocar no meio da prova, com View, Create ou - no controle e V no teclado."],
 	["Sensibilidade do mouse", "mouse", "m", [], "Jogo", "Velocidade da mira nas provas de pontaria."],
 	["Comandos na tela", "dicas", "l", ["Sempre", "Automático", "Nunca"], "Placar", "No automático, a linha de comandos se recolhe depois de alguns segundos e volta quando o comando muda."],
 	["Classificação na prova", "quadro", "l", ["Completa", "Três primeiros e você", "Escondida"], "Placar", "Quanto da lista de posições fica na tela durante a disputa."],
@@ -817,7 +924,7 @@ const ACCESS := [
 	["Ler menus e avisos em voz alta", "voz", "b", [], "Ver e ouvir", "Usa a voz do sistema para ler a opção escolhida e os avisos da prova."]]
 
 
-func _opt(o: Array, d: int) -> void:
+func _opt(o: Array, d: int, turn := true) -> void:
 	var v: Variant = Save.opt(o[1])
 	match o[2]:
 		"l":
@@ -832,10 +939,10 @@ func _opt(o: Array, d: int) -> void:
 		"b": v = not bool(v)
 		"v":
 			v = float(v) + d * 0.1
-			v = 0.0 if float(v) > 1.05 else clampf(float(v), 0.0, 1.0)
+			v = 0.0 if float(v) > 1.05 and turn else clampf(float(v), 0.0, 1.0)
 		"m":
 			v = float(v) + d * 0.1
-			v = 0.3 if float(v) > 2.05 else clampf(float(v), 0.3, 2.0)
+			v = 0.3 if float(v) > 2.05 and turn else clampf(float(v), 0.3, 2.0)
 	Save.d["opcoes"][o[1]] = v
 	Save.apply()
 	Save.write()
@@ -869,6 +976,8 @@ func _hud(h: Hud) -> void:
 		"controles": TelasInicio.pads(self, h)
 		"carrega": TelasProvas.loading(self, h)
 		"prova":
+			if resume_t > 0.0:
+				TelasProvas.resume(self, h)
 			if paused:
 				TelasProvas.pause(self, h)
 			elif sport != null:
@@ -912,7 +1021,8 @@ static func mark(e: Dictionary, v: float) -> String:
 ## Textos de ajuda numa caixa: a letra diminui até tudo caber em `room` de altura. O tamanho achado fica guardado.
 var _fit := {}
 func _help_box(h: Hud, p: Vector2, lines: Array, w: float, room: float) -> void:
-	var id := "%d %d %.1f %s" % [w, room, h.text_w("M", 22.0, "texto"), "|".join(lines)]
+	# os botões têm largura diferente em cada aparelho: a medida vale só para o que está em uso
+	var id := "%d %d %.1f %s %s %s" % [w, room, h.text_w("M", 22.0, "texto"), Ctl.brand() if Ctl.pad else -1, Ctl.aiming, "|".join(lines)]
 	if not _fit.has(id):
 		var sz := 23.0
 		var tall := INF
@@ -974,6 +1084,9 @@ const ACT_NAMES := {"a": "Ação principal", "b": "Segunda ação", "x": "Tercei
 ## Tela de controles: troca de teclas e botões, vibração, alavancas.
 func _controls() -> void:
 	if not Ctl.bind.is_empty():
+		if Ctl.bind_left() <= 0.0:
+			Ctl.cancel_bind()
+			Sfx.play("ui_volta")
 		return
 	if Ctl.bound != "":
 		Ctl.bound = ""
@@ -984,7 +1097,8 @@ func _controls() -> void:
 		return
 	var na := Ctl.ACTIONS.size()
 	sel = _nav(na + PAD_OPTS.size() + 2, sel)
-	var d := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+	var d := _step("left", "right")
+	var turn := d == 0
 	if sel < na:
 		if d != 0 and pcol != clampi(pcol + d, 0, 1):
 			pcol = clampi(pcol + d, 0, 1)
@@ -992,7 +1106,7 @@ func _controls() -> void:
 		if _clicked and _hover == str(sel):
 			pcol = 1 if _mouse.x > (float(TelasInicio.pad_cols(hud)[0]) + float(TelasInicio.pad_cols(hud)[1])) * 0.5 else 0
 		if _ok():
-			Ctl.bind = {"act": Ctl.ACTIONS[sel], "pad": pcol == 1}
+			Ctl.start_bind(Ctl.ACTIONS[sel], pcol == 1)
 	elif sel < na + PAD_OPTS.size():
 		var o: Array = PAD_OPTS[sel - na]
 		if _clicked and _hover == str(sel):
@@ -1003,9 +1117,9 @@ func _controls() -> void:
 			var v: Variant = Save.opt(o[1])
 			match str(o[2]):
 				"b": v = not bool(v)
-				"v": v = 0.0 if float(v) + d * 0.1 > 1.05 else clampf(float(v) + d * 0.1, 0.0, 1.0)
-				"m": v = 0.3 if float(v) + d * 0.1 > 2.05 else clampf(float(v) + d * 0.1, 0.3, 2.0)
-				"z": v = 0.05 if float(v) + d * 0.03 > 0.42 else clampf(float(v) + d * 0.03, 0.05, 0.41)
+				"v": v = 0.0 if float(v) + d * 0.1 > 1.05 and turn else clampf(float(v) + d * 0.1, 0.0, 1.0)
+				"m": v = 0.3 if float(v) + d * 0.1 > 2.05 and turn else clampf(float(v) + d * 0.1, 0.3, 2.0)
+				"z": v = 0.05 if float(v) + d * 0.03 > 0.42 and turn else clampf(float(v) + d * 0.03, 0.05, 0.41)
 				"i": v = posmod(int(v) + d, 4)
 			Save.d["opcoes"][o[1]] = v
 			Save.apply()

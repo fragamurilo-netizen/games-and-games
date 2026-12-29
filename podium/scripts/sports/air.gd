@@ -2158,7 +2158,7 @@ func _bed_hud(h: Hud, c: Act, f: Fly) -> void:
 	h.text(Vector2(ctr.x, m.position.y - 22), "LONA", 18, Hud.WHITE, "texto_forte", 0, 5)
 	match c.st:
 		"aquece":
-			h.hint("Preparação: {a} no fundo da lona dá altura. As setas trazem de volta para o centro.", h.H - 50, 22)
+			h.hint("Preparação: {a} no fundo da lona dá altura. {dir} traz de volta para o centro.", h.H - 50, 22)
 		"lona":
 			if c.ring >= 0.0 and c.qpress < 0.0:
 				h.ring(c.ring, absf(c.ring - 1.0) < 0.08, "a", "EMPURRA!", Vector2(h.W * 0.72, h.H * 0.5))
@@ -2167,7 +2167,7 @@ func _bed_hud(h: Hud, c: Act, f: Fly) -> void:
 			if f != null and f.live:
 				_fly_hud(h, c, f, h.H - 50)
 				if not (f.rip_on and f.opened):
-					h.hint("Setas: o círculo dourado mostra onde vai cair", h.H - 84, 20)
+					h.hint("{dir}: o círculo dourado mostra onde vai cair", h.H - 84, 20)
 
 
 func _vault_hud(h: Hud, c: Act, f: Fly) -> void:

@@ -945,7 +945,7 @@ func _play() -> void:
 	state = "percurso"
 	clock = 0.0
 	if kind == "adestramento":
-		hud.say(str(moves[0]["nome"]).to_upper(), "Aperte as teclas no ritmo dos cascos", Hud.WHITE, 1.8)
+		hud.say(str(moves[0]["nome"]).to_upper(), "Aperte os comandos no ritmo dos cascos", Hud.WHITE, 1.8)
 	else:
 		hud.say("VALENDO", "%d obstáculos · tempo concedido %d s" % [fences.size(), int(allowed)], Hud.WHITE, 1.8)
 		v = 3.0
@@ -1015,7 +1015,7 @@ func _hud(h: Hud) -> void:
 				if float(marks[i]) >= 0.0:
 					h.rect(Rect2(x + (i % 6) * 50, 150 + (i / 6) * 42, 46, 38), Color(Hud.NAVY2, 0.9), 4)
 					h.text(Vector2(x + (i % 6) * 50 + 23, 169 + (i / 6) * 42), Sport.num(marks[i], 1), 22, Hud.GOLD if float(marks[i]) >= 8.0 else Hud.WHITE, "numero")
-			h.hint("Aperte a tecla de cada nota quando ela chegar à linha: é o ritmo dos cascos", h.H - 50, 24)
+			h.hint("Aperte o comando de cada nota quando ela chegar à linha: é o ritmo dos cascos", h.H - 50, 24)
 		return
 	h.clock(Sport.fmt_time(clock, 1), "tempo concedido %d s" % int(allowed))
 	var x2 := h.W - 348.0

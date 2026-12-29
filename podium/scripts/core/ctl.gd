@@ -33,6 +33,7 @@ static var pad := false            # último aparelho usado foi o controle
 static var bot_on := false
 static var bot_dir := Vector2.ZERO
 static var bot_btn := {}
+static var bot_real := false      # o robô joga, mas a leitura vem do controle de verdade (tools/pad_play.gd)
 static var bot_aim := Vector2.ZERO
 static var mouse_sens := 1.0
 static var stick_sens := 1.0
@@ -47,6 +48,7 @@ static var bind := {}              # troca de botão em andamento: {act, pad}
 static var bound := ""             # ação que acabou de ser trocada
 static var toggle := false         # arrancar liga e desliga em vez de segurar
 static var auto_run := false       # corre sozinho quando a direção está no máximo
+static var aiming := false         # prova de mira: gatilho direito dispara e o esquerdo faz a segunda ação
 static var _tog := {"r": false, "l": false}
 static var _raw := {"r": false, "l": false}
 static var _hold := false          # espera soltar tudo antes de ler de novo
@@ -54,6 +56,12 @@ static var _now := {}
 static var _prev := {}
 static var _mouse := Vector2.ZERO
 static var _click := false
+static var _mute := {}             # botões ignorados até serem soltos
+static var _frozen := {}           # o que estava apertado quando a prova pausou
+static var _dirs := {}             # direções ligadas (ligam em 0,5 e só desligam em 0,35)
+static var _trig := {}             # gatilhos ligados
+static var _rum := [0.0, 0]        # vibração em curso: [força, até quando]
+static var _brand := ["", 0]
 
 
 static func defaults() -> void:
@@ -87,6 +95,18 @@ static func brand() -> int:
 	if icons > 0:
 		return icons - 1
 	var n := Input.get_joy_name(dev).to_lower()
+	if n != _brand[0]:
+		_brand = [n, _find_brand(n)]
+	return _brand[1]
+
+
+static func _find_brand(n: String) -> int:
+	# pelo fabricante primeiro: muitos controles se apresentam só como "Wireless Controller"
+	match str(Input.get_joy_info(dev).get("vendor_id", "")).to_lower().trim_prefix("0x"):
+		"1356", "054c": return 1
+		"1406", "057e": return 2
+	if n == "wireless controller":
+		return 1
 	for w: String in ["ps3", "ps4", "ps5", "dualshock", "dualsense", "sony", "playstation"]:
 		if w in n:
 			return 1
@@ -103,7 +123,18 @@ static func pad_name() -> String:
 ## Vibração: motor fino, motor forte, duração.
 static func rumble(weak: float, strong: float, sec: float) -> void:
 	if pad and not bot_on and vibra > 0.0:
+		# um toque leve não corta uma pancada que ainda está vibrando
+		var now := Time.get_ticks_msec()
+		var f := maxf(weak * 0.6, strong)
+		if now < int(_rum[1]) and f < float(_rum[0]):
+			return
+		_rum = [f, now + int(sec * 1000.0)]
 		Input.start_joy_vibration(dev, clampf(weak * vibra, 0, 1), clampf(strong * vibra, 0, 1), sec)
+
+
+static func rumble_stop() -> void:
+	_rum = [0.0, 0]
+	Input.stop_joy_vibration(dev)
 
 
 ## Eventos crus: mouse, aparelho em uso e troca de botões. Chamado pelo jogo.
@@ -125,6 +156,21 @@ static func feed(e: InputEvent) -> void:
 		dev = e.device
 
 
+const BIND_T := 6.0
+## Começa a troca de um botão. Desiste sozinha depois de alguns segundos, para ninguém ficar preso na tela.
+static func start_bind(act: String, on_pad: bool) -> void:
+	bind = {"act": act, "pad": on_pad, "t": Time.get_ticks_msec()}
+
+
+static func bind_left() -> float:
+	return maxf(0.0, BIND_T - (Time.get_ticks_msec() - int(bind.get("t", 0))) / 1000.0)
+
+
+static func cancel_bind() -> void:
+	bind = {}
+	_hold = true
+
+
 ## Próxima tecla ou botão apertado passa a valer para a ação; se já era de outra, as duas trocam.
 static func _feed_bind(e: InputEvent) -> void:
 	var act: String = bind["act"]
@@ -132,8 +178,7 @@ static func _feed_bind(e: InputEvent) -> void:
 		var c := (e as InputEventKey).physical_keycode
 		if bind["pad"] or c == KEY_ESCAPE:
 			if c == KEY_ESCAPE:
-				bind = {}
-				_hold = true
+				cancel_bind()
 			return
 		for k: String in ACTIONS:
 			if k != act and c in keys[k]:
@@ -148,6 +193,9 @@ static func _feed_bind(e: InputEvent) -> void:
 			if k != act and pads[k] == c:
 				pads[k] = pads[act]
 		pads[act] = c
+	elif not bind["pad"] and e is InputEventJoypadButton and e.is_pressed():
+		cancel_bind()      # quem está só com o controle consegue sair da troca de tecla
+		return
 	else:
 		return
 	bound = act
@@ -157,8 +205,30 @@ static func _feed_bind(e: InputEvent) -> void:
 
 static func _pad_on(b: int) -> bool:
 	if b == LT or b == RT:
-		return Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_LEFT if b == LT else JOY_AXIS_TRIGGER_RIGHT) > 0.45
+		var v := Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_LEFT if b == LT else JOY_AXIS_TRIGGER_RIGHT)
+		_trig[b] = v > (0.28 if _trig.get(b, false) else 0.45)
+		return _trig[b]
 	return Input.is_joy_button_pressed(dev, b as JoyButton)
+
+
+## Botões de confirmar e voltar: no Nintendo o A fica à direita, e é ele que confirma.
+static func ok_btn() -> int:
+	return JOY_BUTTON_B if brand() == 2 else JOY_BUTTON_A
+
+
+static func back_btn() -> int:
+	return JOY_BUTTON_A if brand() == 2 else JOY_BUTTON_B
+
+
+## Ombro (e o gatilho do mesmo lado, enquanto estiver livre).
+static func _shoulder(k: String) -> bool:
+	var g := LT if k == "l" else RT
+	return _pad_on(pads[k]) or (not g in pads.values() and _pad_on(g))
+
+
+## Alavanca sem tratamento, para a tela de teste: 0 esquerda, 1 direita.
+static func raw_stick(i: int) -> Vector2:
+	return Vector2(Input.get_joy_axis(dev, (JOY_AXIS_LEFT_X if i == 0 else JOY_AXIS_RIGHT_X)), Input.get_joy_axis(dev, (JOY_AXIS_LEFT_Y if i == 0 else JOY_AXIS_RIGHT_Y)))
 
 
 ## Alavanca com zona morta redonda e resposta suave.
@@ -175,7 +245,7 @@ static func poll(dt := 1.0 / 60.0) -> void:
 		defaults()
 	_prev = _now
 	_now = {}
-	if bot_on:
+	if bot_on and not bot_real:
 		dir = bot_dir.limit_length(1.0)
 		aim = bot_aim
 		for k: String in bot_btn:
@@ -184,19 +254,24 @@ static func poll(dt := 1.0 / 60.0) -> void:
 		var d := Vector2.ZERO
 		d.x = float(_key([KEY_RIGHT, KEY_D])) - float(_key([KEY_LEFT, KEY_A]))
 		d.y = float(_key([KEY_UP, KEY_W])) - float(_key([KEY_DOWN, KEY_S]))
+		var da := d                    # direção que também move a mira
 		if d == Vector2.ZERO:
 			var ls := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
-			d = Vector2(ls.x, -ls.y)
-			d.x += float(_pad_on(JOY_BUTTON_DPAD_RIGHT)) - float(_pad_on(JOY_BUTTON_DPAD_LEFT))
-			d.y += float(_pad_on(JOY_BUTTON_DPAD_UP)) - float(_pad_on(JOY_BUTTON_DPAD_DOWN))
+			var dp := Vector2(float(_pad_on(JOY_BUTTON_DPAD_RIGHT)) - float(_pad_on(JOY_BUTTON_DPAD_LEFT)), float(_pad_on(JOY_BUTTON_DPAD_UP)) - float(_pad_on(JOY_BUTTON_DPAD_DOWN)))
+			d = Vector2(ls.x, -ls.y) + dp
+			# na mira, a alavanca começa devagar e o direcional faz o ajuste fino
+			da = Vector2(ls.x, -ls.y) * (0.35 + 0.65 * ls.length()) + dp * 0.22
 		dir = d.limit_length(1.0)
+		da = da.limit_length(1.0)
 		for k: String in ACTIONS:
 			_now[k] = _key(keys[k]) or _pad_on(pads[k])
 		# os gatilhos repetem os botões de ombro enquanto estiverem livres
-		if not LT in pads.values():
-			_now["l"] = _now["l"] or _pad_on(LT)
-		if not RT in pads.values():
-			_now["r"] = _now["r"] or _pad_on(RT)
+		_now["l"] = _now["l"] or _shoulder("l")
+		_now["r"] = _now["r"] or _shoulder("r")
+		if aiming:
+			# mirar com o polegar e disparar com o indicador, sem largar a alavanca
+			_now["a"] = _now["a"] or _shoulder("r")
+			_now["b"] = _now["b"] or _shoulder("l")
 		for k: String in ["r", "l"]:
 			var on: bool = _now[k]
 			if toggle:
@@ -208,20 +283,28 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			_raw[k] = on
 		if auto_run and dir.length() > 0.95:
 			_now["r"] = true
-		_now["cam"] = _key([KEY_V]) or _pad_on(JOY_BUTTON_RIGHT_STICK)
-		_now["ok"] = _key([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) or _pad_on(JOY_BUTTON_A)
-		_now["back"] = _key([KEY_ESCAPE, KEY_BACKSPACE]) or _pad_on(JOY_BUTTON_B)
+		_now["cam"] = _key([KEY_V])
+		for c: int in ([JOY_BUTTON_BACK] if aiming else [JOY_BUTTON_BACK, JOY_BUTTON_RIGHT_STICK]):
+			if not c in pads.values() and _pad_on(c):
+				_now["cam"] = true
+		_now["ok"] = _key([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) or _pad_on(ok_btn())
+		_now["back"] = _key([KEY_ESCAPE, KEY_BACKSPACE]) or _pad_on(back_btn())
 		if _click:
 			_now["a"] = true
 		var rs := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
 		rs = rs * (0.35 + 0.65 * rs.length()) * stick_sens
-		var st := (rs + Vector2(dir.x, -dir.y) * (stick_sens if pad else 1.0)) * dt * 0.9
+		var st := (rs + Vector2(da.x, -da.y) * (stick_sens if pad else 1.0)) * dt * 0.9
 		aim = _mouse * 0.0022 * mouse_sens + (Vector2(st.x, -st.y) if invert and pad else st)
 		_mouse = Vector2.ZERO
-	_now["left"] = dir.x < -0.5
-	_now["right"] = dir.x > 0.5
-	_now["up"] = dir.y > 0.5
-	_now["down"] = dir.y < -0.5
+	for q: Array in [["left", -dir.x], ["right", dir.x], ["up", dir.y], ["down", -dir.y]]:
+		# folga entre ligar e desligar: a alavanca parada perto do limite não repete o comando
+		_dirs[q[0]] = float(q[1]) > (0.35 if pad and _dirs.get(q[0], false) else 0.5)
+		_now[q[0]] = _dirs[q[0]]
+	for k: String in _mute.keys():
+		if _now.get(k, false):
+			_now[k] = false
+		else:
+			_mute.erase(k)
 	if _hold:
 		var any := false
 		for k: String in _now:
@@ -232,7 +315,32 @@ static func poll(dt := 1.0 / 60.0) -> void:
 			_hold = false
 
 
+## Ignora o que está apertado agora até ser solto: o botão que escolheu no menu não vira comando da prova.
+static func mute() -> void:
+	for k: String in _now:
+		if _now[k] and not _frozen.get(k, false):
+			_mute[k] = true
+			_now[k] = false
+
+
+## Guarda o que estava apertado quando a prova pausou.
+static func freeze() -> void:
+	if _frozen.is_empty():
+		_frozen = _now.duplicate()
+		_frozen["start"] = false
+
+
+## Volta da pausa: quem ainda segura (ou voltou a segurar) continua de onde parou; quem soltou, solta agora.
+static func thaw() -> void:
+	for k: String in _frozen:
+		_now[k] = _frozen[k] or _now.get(k, false)
+	_frozen = {}
+
+
 static func clear() -> void:
+	_mute = {}
+	_frozen = {}
+	_dirs = {}
 	_now = {}
 	_prev = {}
 	bot_btn = {}
@@ -270,6 +378,21 @@ static func key_name(c: int) -> String:
 	return OS.get_keycode_string(q if q != 0 else c)
 
 
+## Escala da mira: uma para o mouse, outra para a alavanca. O robô mira direto.
+static func aim_k(mouse_k: float, pad_k: float) -> float:
+	if bot_on and not bot_real:
+		return 1.0
+	return pad_k if pad else mouse_k
+
+
+## Botão do controle que mostra uma ação. Na mira, os gatilhos, se o jogador não escolheu outro botão.
+static func _pad_for(b: String) -> int:
+	if aiming and (b == "l" or pads.get(b, -1) == PADS.get(b, -2)) and b in ["a", "b", "l"]:
+		var g := RT if b == "a" else LT
+		return g if not g in pads.values() else int(pads["r" if b == "a" else "l"])
+	return int(pads[b])
+
+
 ## Como desenhar um comando: tipo (tecla, face, ombro, seta, alavanca), texto e cor.
 static func glyph(b: String) -> Dictionary:
 	if keys.is_empty():
@@ -278,11 +401,15 @@ static func glyph(b: String) -> Dictionary:
 	if ar.has(b):
 		return {"k": "seta", "t": ar[b]}
 	if not pad:
-		var t: String = {"ok": "Enter", "back": "Esc", "dir": "WASD", "mouse": "Mouse"}.get(b, "")
+		var t: String = {"ok": "Enter", "back": "Esc", "dir": "WASD", "mouse": "Mouse", "cam": "V"}.get(b, "")
 		return {"k": "tecla", "t": t if t != "" else key_name(keys[b][0])}
 	if b == "dir" or b == "mouse":
 		return {"k": "alavanca", "t": "L" if b == "dir" else "R"}
-	return pad_glyph(JOY_BUTTON_A if b == "ok" else (JOY_BUTTON_B if b == "back" else int(pads[b])))
+	match b:
+		"ok": return pad_glyph(ok_btn())
+		"back": return pad_glyph(back_btn())
+		"cam": return pad_glyph(JOY_BUTTON_BACK)
+	return pad_glyph(_pad_for(b))
 
 
 static func pad_glyph(c: int) -> Dictionary:

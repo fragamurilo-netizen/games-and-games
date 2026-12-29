@@ -361,6 +361,8 @@ func _aim(dt: float) -> void:
 	if not fire:
 		draw = move_toward(draw, 1.0 if hold else 0.0, dt * (1.5 if hold else 2.6))
 	if draw >= 1.0 or fire:
+		if anc < 0.9 / Sport.ease_k() and anc + dt >= 0.9 / Sport.ease_k():
+			Ctl.rumble(0.35, 0.0, 0.06)      # ancorou: já pode soltar
 		anc += dt
 		arm = maxf(0.0, arm - dt * 0.085)
 	else:
@@ -380,7 +382,7 @@ func _aim(dt: float) -> void:
 	var amp := 1.75 * (2.2 - 1.2 * draw) * settle * (1.0 + tired) * (0.6 if holding else 1.0) * k
 	var jit := 0.25 + tired * 0.9
 	sway = Vector2(sin(swt * 1.31) + 0.6 * sin(swt * 2.73 + 1.0) + jit * sin(swt * 9.1), sin(swt * 1.07 + 2.0) + 0.6 * sin(swt * 2.31) + jit * sin(swt * 8.3 + 1.0)) * amp
-	aimp += Vector2(Ctl.aim.x, -Ctl.aim.y) * (9.0 if not Ctl.bot_on else 1.0)
+	aimp += Vector2(Ctl.aim.x, -Ctl.aim.y) * Ctl.aim_k(9.0, 9.0)
 	aimp = aimp.limit_length(13.0)
 	bows[me]["draw"] = draw
 	_rig(me, draw)
@@ -425,6 +427,8 @@ func _release(who: int) -> void:
 	st = "voo"
 	st_t = 0.0
 	fly_who = who
+	if who == 0:
+		Ctl.rumble(0.45, 0.35, 0.10)
 	var i := me if who == 0 else opp
 	var a := ath[i]
 	(bows[i]["arrow"] as Node3D).visible = false

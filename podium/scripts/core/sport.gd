@@ -52,6 +52,10 @@ func setup(p_ev: Dictionary, p_people: Array, p_hud: Hud, sd := 0) -> void:
 	cam.follow = _chase
 
 
+func _exit_tree() -> void:
+	Ctl.aiming = false
+
+
 ## Uniforme de cada atleta: [[pessoa, tipo, fora?], ...]. Padrão: um corpo por pessoa.
 func _casting() -> Array:
 	var out: Array = []
@@ -69,6 +73,7 @@ func specs() -> Array:
 
 ## Monta tudo na cena (corpos já prontos em Cast).
 func build() -> void:
+	Ctl.aiming = bool(ev.get("mouse", false))
 	for c: Array in _casting():
 		var a := Cast.make(c[0], c[1], c.size() > 2 and c[2])
 		add_child(a)
@@ -218,6 +223,8 @@ func start_play() -> void:
 	for a in ath:
 		a.emote_stop()
 	Ctl.poll()
+	if not Ctl.bot_on:
+		Ctl.mute()        # o botão que começou a prova só volta a valer depois de solto
 	_play()
 
 

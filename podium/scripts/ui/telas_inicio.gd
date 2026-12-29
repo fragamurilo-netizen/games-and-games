@@ -158,7 +158,7 @@ static func options(g: Node, h: Hud, title: String, ic: String, L: Array, bt: Ar
 	h.icon(SECT.get(sec, "opcoes"), Vector2(x + 40, top + 50), 80, Hud.GOLD)
 	h.text(Vector2(x, top + 128), L[g.sel][0] if on_opt else bt[g.sel - L.size()], 32, Hud.WHITE, "destaque", -1, 0, pw)
 	h.para(Vector2(x, top + 156), L[g.sel][5] if on_opt else BT_TXT.get(bt[g.sel - L.size()], ""), 22, pw, Hud.DIM.lightened(0.2))
-	Ui.foot(h, "{left}{right} muda     {back} volta")
+	Ui.foot(h, "{up}{down} escolhe     {left}{right} muda     {l}{r} seção     {back} volta")
 	var say: String = "%s, %s" % [L[g.sel][0], g.opt_text(L[g.sel])] if on_opt else str(bt[g.sel - L.size()])
 	if say != g._said:
 		g._said = say
@@ -201,8 +201,10 @@ static func pads(g: Node, h: Hud) -> void:
 	var na := Ctl.ACTIONS.size()
 	var np: int = g.PAD_OPTS.size()
 	var rh := clampf((h.H - top - 190.0) / (na + np), 38.0, 46.0)
-	var w := minf(980.0, h.W - 2 * M)
+	var w := pad_w(h)
 	var cx: Array = pad_cols(h)
+	if h.W - 2 * M - w > 300.0:
+		_pad_test(h, Rect2(M + w + 50, top, h.W - 2 * M - w - 50, h.H - top - 120.0))
 	h.text(Vector2(cx[0], top + 6), "Teclado", 20, Hud.GOLD, "texto_forte")
 	h.text(Vector2(cx[1], top + 6), "Controle", 20, Hud.GOLD, "texto_forte")
 	var gap := 12.0
@@ -229,7 +231,7 @@ static func pads(g: Node, h: Hud) -> void:
 				if on and k == g.pcol:
 					h.frame(Rect2(p.x - 88, r.position.y + 2, 176, r.size.y - 4), INK, 2, 8)
 				if Ctl.bind.get("act", "") == act and k == g.pcol:
-					h.text(p, "aperte...", 21, INK, "texto_forte")
+					h.text(p, "aperte... %d" % ceili(Ctl.bind_left()), 21, INK, "texto_forte")
 					continue
 				var gl := {"k": "tecla", "t": Ctl.key_name(Ctl.keys[act][0])} if k == 0 else Ctl.pad_glyph(int(Ctl.pads[act]))
 				h.glyph(p - Vector2(h.glyph_w(gl, 28) * 0.5, 0), gl, 28)
@@ -248,11 +250,40 @@ static func pads(g: Node, h: Hud) -> void:
 	if by + 50.0 < h.H - 70.0:
 		Ui.button(h, Rect2(M - 20, by, 300, 50), "Restaurar padrão", sel == e, str(e))
 		Ui.button(h, Rect2(M + 296, by, 190, 50), "Voltar", sel == e + 1, str(e + 1))
-	Ui.foot(h, "{ok} troca o botão     {left}{right} muda     {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle" if g.pcol == 1 else "Aperte a tecla nova. Esc cancela"))
+	Ui.foot(h, "{ok} troca o botão     {left}{right} muda     {back} volta" if Ctl.bind.is_empty() else ("Aperte o botão novo no controle, ou espere para cancelar" if g.pcol == 1 else ("Aperte a tecla nova no teclado. Qualquer botão do controle cancela" if Ctl.pad else "Aperte a tecla nova. Esc cancela")))
+
+
+static func pad_w(h: Hud) -> float:
+	return minf(980.0, h.W - 2 * M - (370.0 if h.W > 1240.0 else 0.0))
+
+
+## Teste ao vivo: as duas alavancas com a zona morta marcada, e cada comando acende quando chega ao jogo.
+static func _pad_test(h: Hud, r: Rect2) -> void:
+	h.rect(r, Color(1, 1, 1, 0.06), 24)
+	var cx := r.get_center().x
+	h.text(Vector2(cx, r.position.y + 32), "Teste do controle", 24, Hud.WHITE, "destaque")
+	var rad := minf(r.size.x * 0.17, r.size.y * 0.15)
+	var y := r.position.y + 76.0 + rad
+	for i in 2:
+		var c := Vector2(cx + (i * 2 - 1) * r.size.x * 0.24, y)
+		var v := Ctl.raw_stick(i).limit_length(1.0)
+		h.draw_circle(c, rad, Color(INK, 0.7), true, -1, true)
+		h.draw_arc(c, rad, 0, TAU, 48, Color(1, 1, 1, 0.4), 2.0, true)
+		h.draw_circle(c, rad * Ctl.dead, Color(1, 1, 1, 0.16), true, -1, true)
+		h.draw_circle(c + v * rad, rad * 0.13, Hud.GOLD if v.length() > Ctl.dead else Hud.CHALK, true, -1, true)
+		h.text(Vector2(c.x, y + rad + 24), ["Alavanca esquerda", "Alavanca direita"][i], 17, Hud.DIM.lightened(0.2), "texto", 0, 0, r.size.x * 0.46)
+	y += rad + 72.0
+	var acts := ["a", "b", "x", "y", "l", "r", "start", "cam"]
+	var cw := (r.size.x - 40.0) / 4.0
+	for i in acts.size():
+		var gl := Ctl.pad_glyph(int(Ctl.pads[acts[i]]) if acts[i] != "cam" else JOY_BUTTON_BACK)
+		h.glyph(Vector2(r.position.x + 20 + cw * (i % 4 + 0.5) - h.glyph_w(gl, 34) * 0.5, y + (i / 4) * 54.0), gl, 34, Ctl.pad and Ctl.held(acts[i]))
+	if y + 110.0 < r.end.y:
+		h.para(Vector2(r.position.x + 20, y + 84.0), "A bolinha parada fora do centro claro pede uma zona morta maior.", 17, r.size.x - 40, Hud.DIM.lightened(0.2))
 
 
 static func pad_cols(h: Hud) -> Array:
-	var w := minf(980.0, h.W - 2 * M)
+	var w := pad_w(h)
 	return [M + w * 0.56, M + w * 0.82]
 
 

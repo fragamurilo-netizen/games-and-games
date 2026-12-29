@@ -10,6 +10,9 @@ static var captions := false       # legendas para quem não ouve
 const CAP := {"apito": "Apito", "trave": "Bola na trave", "tiro": "Tiro de largada", "sino": "Sino", "bipe": "Bipe", "bipe_fino": "Bipe agudo", "buzina": "Buzina", "vibra": "Torcida vibra", "lamento": "Torcida lamenta",
 	"queda": "Queda", "rede": "Bola na rede", "erro": "Erro", "recorde": "Recorde", "raquete": "Batida na bola", "galope": "Galope", "mergulho": "Mergulho", "soco": "Golpe"}
 
+## Sons de arbitragem que também se sentem no controle: motor fino, motor forte, duração.
+const HAP := {"tiro": [0.6, 0.8, 0.20], "buzina": [0.3, 0.5, 0.30], "sino": [0.4, 0.2, 0.18], "apito": [0.35, 0.0, 0.12], "recorde": [0.6, 0.6, 0.6]}
+
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 var _loops := {}
@@ -59,6 +62,8 @@ static func play(n: String, vol := 1.0, pitch := 1.0) -> void:
 	I._last[n] = now
 	if captions and CAP.has(n):
 		I.get_tree().call_group("legendas", "caption", CAP[n])
+	if HAP.has(n) and vol > 0.3:
+		Ctl.rumble(HAP[n][0], HAP[n][1], HAP[n][2])
 	var p := I._pool[I._next]
 	I._next = (I._next + 1) % I._pool.size()
 	p.stream = I._get_stream(n)
