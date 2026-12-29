@@ -141,7 +141,7 @@ static func roda(dist: float, desvio: float) -> float:
 	if dist <= 0.9:
 		return 0.0
 	var g := maxf(0.0, dist - BICI)
-	return 0.44 * exp(-g / 9.0) * smoothstep(0.9, 1.7, dist) * (1.0 - smoothstep(0.25, 1.05, desvio))
+	return minf(0.42, 0.48 * exp(-g / 11.0)) * smoothstep(0.9, 1.7, dist) * (1.0 - smoothstep(0.25, 1.05, desvio))
 
 
 ## Ângulo do quadro em relação à pista: deitado para dentro pela velocidade, em pé quando quase para.

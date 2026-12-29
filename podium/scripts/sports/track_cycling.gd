@@ -691,7 +691,7 @@ func _bot(_dt: float) -> void:
 	if tudo and quer > 5000.0:
 		Ctl.bot_btn["a"] = true
 	elif quer > c.pede(c.v) + 25.0:
-		Ctl.bot_dir.y = clampf(((quer / c.cp) - 0.4) / 3.4, 0.18, 1.0)
+		Ctl.bot_dir.y = clampf(((quer / c.cp) - 0.4) / 3.4, 0.18, 1.0) if c.v > 4.0 else 1.0
 	elif quer < c.pede(c.v) - 25.0 or quer <= 0.0 and c.v > 0.1:
 		Ctl.bot_dir.y = -0.7 if c.v > 0.5 else 0.0
 	Ctl.bot_dir.x = clampf((float(ghost["lado"]) + (lado - float(ghost["lado"])) * 5.0) / maxf(lateral(c.v), 0.1), -1, 1)
