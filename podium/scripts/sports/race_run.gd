@@ -89,6 +89,8 @@ var _agua_n := 0
 var desc := 0.0                    # passada fora do ponto antes da barreira (-0,5 a 0,5)
 var arma := ""                     # jeito pedido para a próxima barreira: passa, pe, voo
 var arma_e := 9.0
+var tarde_j := -1                  # barreira já alcançada, à espera de um toque atrasado
+var tarde_b := 0.0
 # estrada
 var curso: Curve3D                 # rua da maratona
 var postos: Array[float] = []      # postos de água, em metros da prova
@@ -203,7 +205,7 @@ func _dm(i: int, k: String) -> float:
 		for j in people.size():
 			if j != me:
 				m += dom(j, k) / maxi(1, people.size() - 1)
-		v = lerpf(v, m + (0.06 + 0.007 * (people.size() - 8) if kind != "marcha" else 0.0), 0.7)
+		v = lerpf(v, m + (0.06 + 0.004 * (people.size() - 8) + (0.03 if obs else 0.0) if kind != "marcha" else 0.0), 0.7)
 	return clampf(v - 0.75, -0.40, 0.32)
 
 
@@ -480,7 +482,7 @@ func _sim(h: float) -> void:
 
 func _corre(r: Dictionary, k: int, h: float) -> void:
 	var i := int(r["i"])
-	var d := _D[i]
+	var d := float(r["d"])              # _D guarda 32 bits: arredondado, ele passava duas vezes pela mesma barreira ou posto
 	var x := _X[i]
 	var v := _V[i]
 	if float(r["done"]) > 0.0 or bool(r["out"]):
@@ -876,9 +878,21 @@ func _barreiras(r: Dictionary, antes: float) -> void:
 	var s1 := d - D0
 	var s0 := antes - D0
 	var v0 := floorf(maxf(s1, 0.0) / LO)
+	var eu := int(r["i"]) == me
+	if eu and tarde_j >= 0:
+		# um toque atrasado em até 40 cm ainda vale: a janela é igual dos dois lados do ponto certo
+		if arma != "" or s1 - tarde_b > 0.40:
+			var j := tarde_j
+			tarde_j = -1
+			_salta(r, j)
+		return
 	for j in BO.size():
 		var b := BO[j] + v0 * LO - TK
 		if s0 < b and s1 >= b and b + TK < 7.0 * LO:
+			if eu and W <= 1.0 and arma == "":
+				tarde_j = j
+				tarde_b = b
+				return
 			_salta(r, j)
 			return
 
@@ -948,6 +962,8 @@ func _aproxima(r: Dictionary, dt: float) -> bool:
 	if g > 14.0:
 		if g < 18.0:
 			desc = 0.0
+		if tarde_j < 0:
+			arma = ""           # o toque de uma barreira não serve para a seguinte
 		return false
 	if desc == 0.0:
 		# a passada chega onde chega; vir embalado ou no meio do pelotão piora o acerto
