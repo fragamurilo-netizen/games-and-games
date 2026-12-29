@@ -40,7 +40,7 @@ func portao(i: Iso, op: Dictionary) -> void:
 		i.na_y(x, 2.6, 5.0); i.r2(0.7, 0.8, 1.4, 3.2, Color("4a0f1c")); i.s.fecha()
 	i.caixa(2.8, 1.0, 4.1, 9.4, 1.0, 1.9, Color("4a0f1c"))
 	i.na_y(2.8, 2.0, 6.0)
-	var nome := String(op.get("nome", "CLAQUETE")).to_upper()
+	var nome := String(op.get("nome", "FILMDOM")).to_upper()
 	var tam := minf(1.35, 1.35 * 8.6 / maxf(Letras.largura(nome, F, 1.35, 0.03), 0.1))
 	i.texto(nome, F, tam, 4.7, 0.98 + tam * 0.36, Color("f5c542"), 0.5, true, 0.03)
 	i.s.fecha()

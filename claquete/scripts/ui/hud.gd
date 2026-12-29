@@ -24,6 +24,7 @@ var fita_caixa: Control
 var letreiro: Letreiro
 var baixo: VBoxContainer
 var menu: PanelContainer
+var sombra: Control
 var _ult_caixa := 0.0
 var _assinatura := ""
 
@@ -61,14 +62,20 @@ func _ready() -> void:
 	letreiro = Letreiro.new()
 	letreiro.jogo = jogo
 	baixo.add_child(letreiro)
+	sombra = Control.new()
+	sombra.mouse_filter = MOUSE_FILTER_IGNORE
+	sombra.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	sombra.draw.connect(_sombreia)
+	add_child(sombra)
 	var topo := PanelContainer.new()
 	var s := Ui.caixa(Ui.BARRA, 0)
-	s.border_width_bottom = 1
-	s.border_color = Ui.LINHA
+	s.border_width_bottom = 2
+	s.border_color = Color("9a6a20") if not Ui.claro else Color("d9b36a")
 	topo.add_theme_stylebox_override("panel", s)
+	topo.material = Telao.vidro()
 	topo.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
 	topo.custom_minimum_size.y = ALTO
-	topo.add_child(Ui.margem(Ui.linha([_estudio(), Ui.espaco(), _relogio(), Ui.espaco(), _dinheiro(), _comandos()], 16), 14, 5, 14, 5))
+	topo.add_child(Ui.margem(Ui.linha([_estudio(), Ui.espaco(), _relogio(), Ui.espaco(), _dinheiro(), _comandos()], 16), 12, 5, 14, 6))
 	add_child(topo)
 	menu = PanelContainer.new()
 	menu.set_anchors_and_offsets_preset(PRESET_LEFT_WIDE)
@@ -78,10 +85,33 @@ func _ready() -> void:
 	sm.border_width_right = 1
 	sm.border_color = Ui.LINHA
 	menu.add_theme_stylebox_override("panel", sm)
+	menu.material = Telao.vidro()
 	add_child(menu)
 	conselho.position = Vector2(lado() + 16, ALTO + 14)
 	_ult_caixa = m.estudio.caixa
 	atualiza()
+
+
+## Sombra que a moldura joga sobre a tela: dá a ela a espessura de um letreiro.
+func _sombreia() -> void:
+	var c := Color(0, 0, 0, 0.34 if not Ui.claro else 0.13)
+	var z := Color(0, 0, 0, 0)
+	var w := sombra.size.x
+	var l := lado()
+	sombra.draw_polygon(PackedVector2Array([Vector2(l, ALTO), Vector2(w, ALTO), Vector2(w, ALTO + 12), Vector2(l, ALTO + 12)]), PackedColorArray([c, c, z, z]))
+	sombra.draw_polygon(PackedVector2Array([Vector2(l, ALTO), Vector2(l + 10, ALTO), Vector2(l + 10, sombra.size.y), Vector2(l, sombra.size.y)]), PackedColorArray([c, z, z, c]))
+
+
+## Placa rebaixada da moldura, onde ficam a data e o caixa.
+static func visor(filho: Control, margem_x := 12) -> PanelContainer:
+	var s := Ui.caixa(Color(Ui.CAMPO, 0.78 if not Ui.claro else 0.9), 5, 4, Color(Ui.AMARELO, 0.20) if not Ui.claro else Ui.LINHA)
+	s.content_margin_left = margem_x; s.content_margin_right = margem_x
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", s)
+	p.size_flags_vertical = SIZE_SHRINK_CENTER
+	p.custom_minimum_size.y = 48
+	p.add_child(filho)
+	return p
 
 
 ## Nome e prestígio. O clique abre o escritório.
@@ -108,18 +138,21 @@ func _estudio() -> Control:
 
 
 func _relogio() -> Control:
-	data_l = Ui.tit("", 27)
-	temp_l = Ui.rot("", 13, Ui.CINZA)
+	data_l = Ui.tit("", 26)
+	temp_l = Ui.rot("", 12, Ui.CINZA)
 	barra_s = Ui.barra(0, Ui.AMARELO, 4)
-	var esq := Ui.coluna([Ui.linha([data_l, temp_l], 10), barra_s], 1)
-	esq.custom_minimum_size.x = 330
+	temp_l.size_flags_vertical = SIZE_SHRINK_END
+	Ui.corta(temp_l)
+	Ui.ao_lado(temp_l)
+	var esq := Ui.coluna([Ui.linha([data_l, Ui.cresce(Ui.margem(temp_l, 0, 0, 0, 4))], 12), barra_s], 1)
+	esq.custom_minimum_size.x = 324
 	esq.alignment = BoxContainer.ALIGNMENT_CENTER
-	var l := Ui.linha([esq], 5)
+	var marcha := Ui.linha([], 3)
 	for x in [["pausa", 0, "Pausar (espaço)"], ["play", 1, "Velocidade normal (1)"], ["rapido", 2, "Rápido (2)"], ["turbo", 3, "Muito rápido (3)"]]:
 		var b := Ui.bot_ic(x[0], func(): jogo.define_veloc(x[1]), x[2], 18)
 		bot_vel.append(b)
-		l.add_child(b)
-	l.add_child(Ui.bot_ic("pular", func(): jogo.pular(), "Avançar até acontecer algo importante (4)", 18, "Avançar"))
+		marcha.add_child(b)
+	var l := Ui.linha([visor(esq, 14), visor(marcha, 4), Ui.bot_ic("pular", func(): jogo.pular(), "Avançar até acontecer algo importante (4)", 18, "Avançar")], 6)
 	var ate := MenuButton.new()
 	ate.flat = false
 	ate.icon = Icone.tex("desce", 12, Ui.TINTA)
@@ -142,16 +175,16 @@ func _relogio() -> Control:
 
 
 func _dinheiro() -> Control:
-	caixa_l = Ui.tit("", 29)
+	caixa_l = Ui.tit("", 27)
 	saldo_l = Ui.rot("", 13, Ui.CINZA)
 	var c := Ui.coluna([Ui.ao_lado(caixa_l), Ui.ao_lado(saldo_l)], -5)
 	c.custom_minimum_size.x = 150
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	var b := Ui.clicavel(c, func():
 		jogo.estado("escritorio").aba = "contas"
-		jogo.ir("escritorio"), false, 3)
+		jogo.ir("escritorio"), false, 1)
 	b.tooltip_text = "Ver as contas do estúdio"
-	return b
+	return visor(b, 8)
 
 
 func _comandos() -> Control:
@@ -169,37 +202,95 @@ func _comandos() -> Control:
 func _menu() -> void:
 	Ui.limpar(menu)
 	var curto := lado() == LADO_CURTO
-	var c := Ui.coluna([_item("", ["Lote do estúdio", "", ""], "lote", curto)], 0)
+	var c := Ui.coluna([Item.novo("lote", "Lote do estúdio", Ui.AMARELO, jogo.local == "", curto, 0, func(): jogo.fechar())], 0)
 	var avisos := Assistente.avisos(m)
 	for g in jogo.GRUPOS:
 		if curto: c.add_child(Ui.margem(Ui.separador(), 8, 4, 8, 4))
-		else: c.add_child(Ui.margem(Ui.rot(g[0], 12, Ui.APAGADO, true), 12, 3, 0, 0))
-		for k in g[1]: c.add_child(_item(k, jogo.CURTOS[k], jogo.LUGARES[k][4], curto, int(avisos.get(k, 0))))
+		else: c.add_child(Ui.margem(Ui.sobretitulo(g[0], Ui.APAGADO, 11), 12, 5, 0, 0))
+		for k in g[1]:
+			c.add_child(Item.novo(jogo.LUGARES[k][4], jogo.CURTOS[k][0], jogo.LUGARES[k][1], jogo.local == k, curto, int(avisos.get(k, 0)), jogo.ir.bind(k)))
 	c.add_child(Ui.enche(Ui.espaco()))
-	c.add_child(_botao_menu("avante" if curto else "voltar", "Recolher o menu", curto, func():
+	c.add_child(Item.novo("avante" if curto else "voltar", "Recolher o menu" if not curto else "Abrir o menu", Ui.CINZA, false, curto, 0, func():
 		jogo._preferencia("menu_curto", not curto)
 		jogo.remonta()))
-	menu.add_child(Ui.margem(c, 6, 6, 6, 6))
+	menu.add_child(Ui.margem(c, 0, 5, 0, 5))
 
 
-func _item(k: String, nomes: Array, icone: String, curto: bool, n := 0) -> Control:
-	var sim: bool = jogo.local == k
-	var cor: Color = jogo.LUGARES[k][1] if k != "" else Ui.AMARELO
-	var p := _botao_menu(icone, nomes[0], curto, func():
-		if k == "": jogo.fechar()
-		else: jogo.ir(k), sim, cor, n)
-	return p
+## Um lugar no menu: a cor dele acende da esquerda para a direita quando está aberto ou sob o ponteiro.
+class Item extends Control:
+	var icone := ""
+	var txt := ""
+	var cor := Color.WHITE
+	var sim := false
+	var curto := false
+	var n := 0
+	var acao := Callable()
+	var _luz := 0.0
+	var _alvo := 0.0
 
+	static func novo(icone_: String, txt_: String, cor_: Color, sim_: bool, curto_: bool, n_: int, acao_: Callable) -> Item:
+		var i := Item.new()
+		i.icone = icone_; i.txt = txt_; i.cor = cor_; i.sim = sim_; i.curto = curto_; i.n = n_; i.acao = acao_
+		i.custom_minimum_size.y = 31
+		i.size_flags_horizontal = SIZE_EXPAND_FILL
+		i.focus_mode = FOCUS_ALL
+		i.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		i.tooltip_text = txt_ + ("  ·  %d à espera" % n_ if n_ else "")
+		i._luz = 1.0 if sim_ else 0.0
+		i._alvo = i._luz
+		i.set_process(false)
+		return i
 
-func _botao_menu(icone: String, txt: String, curto: bool, acao: Callable, sim := false, cor := Ui.AMARELO, n := 0) -> Control:
-	var l := Ui.linha([Icone.no(icone, 19, (cor.lightened(0.15) if not Ui.claro else cor) if sim else Ui.CINZA)], 10)
-	if curto: l.alignment = BoxContainer.ALIGNMENT_CENTER
-	else: l.add_child(Ui.corta(Ui.rot(txt, 15, Ui.TINTA if sim else Ui.CINZA, sim)))
-	if n > 0 and not curto: l.add_child(Ui.etiqueta(str(n), Ui.AMARELO, Ui.ESCURO, 11))
-	var b := Ui.clicavel(l, acao, false, 6, Color(cor, 0.2) if sim else Color.TRANSPARENT)
-	b.custom_minimum_size.y = 32
-	b.tooltip_text = txt + ("  ·  %d à espera" % n if n else "")
-	return b
+	func _ready() -> void:
+		mouse_entered.connect(_acende.bind(true))
+		mouse_exited.connect(_acende.bind(false))
+		focus_entered.connect(_acende.bind(true))
+		focus_exited.connect(_acende.bind(false))
+
+	func _acende(liga: bool) -> void:
+		_alvo = 1.0 if sim else (0.62 if liga or has_focus() else 0.0)
+		if Ui.calmo: _luz = _alvo
+		set_process(true)
+
+	func _process(dt: float) -> void:
+		_luz = move_toward(_luz, _alvo, dt * 7.0)
+		queue_redraw()
+		if _luz == _alvo: set_process(false)
+
+	func _gui_input(e: InputEvent) -> void:
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or e.is_action_pressed("ui_accept"):
+			accept_event()
+			acao.call()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var forte := Ui.sobre_painel(cor)
+		if _luz > 0.01:
+			var a := Color(cor, (0.46 if sim else 0.30) * _luz)
+			var z := Color(cor, 0.03 * _luz)
+			draw_polygon(PackedVector2Array([Vector2(0, 1), Vector2(w, 1), Vector2(w, h - 1), Vector2(0, h - 1)]), PackedColorArray([a, z, z, a]))
+			draw_rect(Rect2(0, h * 0.5 - h * 0.36 * _luz, 3, h * 0.72 * _luz), forte)
+		var x := (w - 19.0) * 0.5 if curto else 14.0 + 3.0 * _luz
+		var tinta := Ui.CINZA.lerp(Ui.TINTA, _luz)
+		draw_texture_rect(Icone.tex(icone, 19, forte if sim else Ui.CINZA.lerp(forte, 0.35 + _luz * 0.65)), Rect2(x, (h - 19.0) * 0.5, 19, 19), false)
+		if curto:
+			if n > 0: draw_circle(Vector2(w - 13, 8), 4.5, Ui.AMARELO, true, -1.0, true)
+			return
+		var f: Font = Ui.forte if sim else Ui.texto
+		draw_string(f, Vector2(x + 30.0, h * 0.5 + 5.5), txt, HORIZONTAL_ALIGNMENT_LEFT, w - x - 34.0 - (30.0 if n > 0 else 0.0), 15, tinta)
+		if n > 0:
+			var t := str(n)
+			var tw: float = maxf(19.0, Ui.forte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 11.0)
+			var r := Rect2(w - tw - 11.0, h * 0.5 - 9.0, tw, 18.0)
+			draw_style_box(_bola(), r)
+			draw_string(Ui.forte, Vector2(r.position.x, r.position.y + 13.5), t, HORIZONTAL_ALIGNMENT_CENTER, tw, 12, Ui.ESCURO)
+
+	static var _bl: StyleBoxFlat
+	static func _bola() -> StyleBoxFlat:
+		if _bl == null:
+			_bl = Ui.caixa(Ui.AMARELO, 6)
+		return _bl
 
 
 ## Buracos da película, em cima e embaixo dos quadros.
@@ -230,7 +321,7 @@ func marca_veloc(v: int) -> void:
 	for i in bot_vel.size():
 		var sim := i == v
 		for e in ["normal", "hover"]:
-			var s: StyleBoxFlat = Ui.caixa(Ui.AMARELO if sim else (Ui.BOTAO if e == "normal" else Ui.SOBRE), 4, 8, Ui.AMARELO if sim else Ui.BORDA)
+			var s: StyleBoxFlat = Ui.caixa(Ui.AMARELO if sim else (Color.TRANSPARENT if e == "normal" else Ui.SOBRE), 3, 8)
 			bot_vel[i].add_theme_stylebox_override(e, s)
 		bot_vel[i].icon = Icone.tex(["pausa", "play", "rapido", "turbo"][i], 18, Ui.ESCURO if sim else Ui.TINTA)
 

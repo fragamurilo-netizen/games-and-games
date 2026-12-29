@@ -30,6 +30,8 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			if args.has("zoom"): c.centra(CenaIso.tela(float(args.get("x", 58)), float(args.get("y", 50))), float(args.zoom), true)
 			await foto(jogo, args.get("nome", "lote"), float(args.get("seg", 1.2)))
 		"trailer": await _trailer(jogo, args)
+		"marcas": await _marcas(jogo, args)
+		"abertura": await _abertura(jogo, args)
 		"jogo":
 			var m := partida(args)
 			while not m.pendencias.is_empty() and not args.has("decisao"): m.decidir(0)
@@ -38,6 +40,68 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 				var q := x.split("|")
 				await _uma(jogo, q[0], q[1] if q.size() > 1 else "", q[2] if q.size() > 2 else "", q[3] if q.size() > 3 else "", float(args.get("seg", 0.5)))
 	return 0
+
+
+## Quadros das aberturas animadas: --o=abertura [--qual=farol,neon] [--em=1.0,2.2,3.2,4.4]
+func _abertura(jogo: Node, args: Dictionary) -> void:
+	Ui.limpar(jogo)
+	var ids: Array = String(args.get("qual", ",".join(PackedStringArray(Abertura.LISTA.keys())))).split(",")
+	var em: Array = String(args.get("em", "0.9,1.9,2.7,4.4")).split(",")
+	var g := Ui.grade(em.size(), [], 4)
+	jogo.add_child(g)
+	var w := (1600.0 - 4.0 * em.size()) / em.size()
+	for i in ids.size():
+		var r := RandomNumberGenerator.new()
+		r.seed = int(args.get("semente", 5)) + i
+		var d := Marca.sortear(r, args.get("nome", ["Lagoa Azul", "Farol Filmes", "Casa do Vento", "Estúdio Alvorada", "Pássaro Preto"][i % 5]), "Histórias de perto")
+		if args.has("material"): d.material = args.material
+		if args.has("simbolo"): d.simbolo = args.simbolo
+		d.abertura = ids[i]
+		for t in em:
+			var a := Abertura.nova(d, false)
+			a.custom_minimum_size = Vector2(w, w * 9.0 / 16.0)
+			a.tocando = false
+			a.t = float(t)
+			g.add_child(a)
+	await foto(jogo, args.get("nome_foto", "abertura"), 0.5)
+
+
+## Folhas de prova do ateliê: --o=marcas --folha=simbolos|molduras|letras|materiais|arranjos|sorteio
+func _marcas(jogo: Node, args: Dictionary) -> void:
+	for folha in String(args.get("folha", "simbolos,molduras,letras,materiais,arranjos,sorteio")).split(","):
+		Ui.limpar(jogo)
+		var base := ColorRect.new()
+		base.color = Color("1b1217")
+		base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		jogo.add_child(base)
+		var ls := []
+		match folha:
+			"simbolos": for k in Marca.SIMBOLOS: if k != "": ls.append([Marca.SIMBOLOS[k][0], {"nome": "Lagoa Azul", "simbolo": k, "moldura": "", "cores": ["241a22", "ffe9c4", "f7a13a"], "material": args.get("material", "chapado")}, "simbolo"])
+			"molduras": for k in Marca.MOLDURAS: ls.append([Marca.MOLDURAS[k], {"nome": "Lagoa Azul", "simbolo": "coruja", "moldura": k, "cores": ["241a22", "ffe9c4", "f7a13a"], "material": args.get("material", "chapado")}, "simbolo"])
+			"letras": for k in Marca.LETRAS: ls.append([Marca.LETRAS[k][0], {"nome": args.get("nome", "Casa do Vento"), "arranjo": "so_letras", "letra": k, "cores": ["241a22", "ffe9c4", "f7a13a"]}, ""])
+			"materiais": for k in Lustro.MATERIAIS: ls.append([Lustro.MATERIAIS[k][0], {"nome": "Lagoa Azul", "lema": "Histórias de perto", "simbolo": args.get("simbolo", "farol"), "moldura": args.get("moldura", "anel"), "letra": "righteous", "cores": ["241a22", "ffe9c4", "f7a13a"], "material": k, "efeito": args.get("efeito", "")}, ""])
+			"arranjos":
+				for e in ["", "sombra", "halo", "contorno"]: for k in Marca.ARRANJOS: ls.append([Marca.ARRANJOS[k], {"nome": "Estúdio Alvorada", "lema": "Histórias de perto", "simbolo": "sol", "moldura": "anel" if k != "selo" else "", "letra": "limelight", "arranjo": k, "cores": ["241a22", "ffe9c4", "f7a13a"], "material": "ouro" if e == "" else "chapado", "efeito": e, "desde": 1932}, ""])
+			_:
+				var r := RandomNumberGenerator.new()
+				r.seed = int(args.get("semente", 3))
+				for i in 30: ls.append(["", Marca.sortear(r, Nomes.estudio(r, ["BR", "US", "FR", "JP", "IN"][i % 5]), "Desde a primeira sessão" if i % 3 == 0 else ""), ""])
+		var col: int = {"simbolos": 9, "molduras": 7, "letras": 7, "materiais": 5, "arranjos": 7}.get(folha, 6)
+		var g := Ui.grade(col, [], 8)
+		var alto := (900.0 - 16.0) / ceilf(ls.size() / float(col)) - 8.0
+		for x in ls:
+			var d := Marca.completa(x[1])
+			var p := PanelContainer.new()
+			p.add_theme_stylebox_override("panel", Ui.caixa(Color(d.cores[0]), 4, 8))
+			var e := Emblema.novo(d, false, x[2])
+			p.custom_minimum_size = Vector2((1600.0 - 16.0) / col - 8.0, alto)
+			p.add_child(e)
+			if x[0] != "": p.add_child(Ui.fixa(Ui.rot(x[0], 11), Color(Color(d.cores[1]), 0.7)))
+			if x[0] != "": p.get_child(1).size_flags_vertical = Control.SIZE_SHRINK_END
+			g.add_child(p)
+		g.position = Vector2(8, 8)
+		jogo.add_child(g)
+		await foto(jogo, "marcas_" + folha, 0.4)
 
 
 ## --o=trailer --vaga=x [--genero=terror --seg=60 --promessa=fiel --semente=3 --fotos=2.0]: projeta o trailer de um filme da

@@ -166,7 +166,7 @@ func predios(args: Dictionary) -> Image:
 	im.fill(Color("1c2740") if noite else Color("aebd9a"))
 	var x := 0; var y := 0; var alt := 0
 	for n in String(args.get("quais", ",".join(Predios.PLANTA.keys()))).split(","):
-		var r := Predios.imagem(n, 15.0, {"nome": "Claquete", "letreiro": "A Noite do Farol", "tipo": args.get("tipo", "faroeste")}, noite)
+		var r := Predios.imagem(n, 15.0, {"nome": "Filmdom", "letreiro": "A Noite do Farol", "tipo": args.get("tipo", "faroeste")}, noite)
 		var g: Image = r.img
 		if x + g.get_width() > 1600:
 			x = 0; y += alt; alt = 0

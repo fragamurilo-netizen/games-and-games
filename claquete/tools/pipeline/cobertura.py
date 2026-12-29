@@ -23,7 +23,7 @@ decadas = [Counter(x[3]//10*10 for x in tab) for tab in (f,s)]
 fonte = [Counter(fontes.get("Q"+str(x[0]),[0])[0] for x in tab) for tab in (f,s)]
 lidas = sum(bool(len(a) > 3 and a[3]) for a in t.values())
 artigos = sum(bool(a[1]) for a in t.values())
-doc = ["# Cobertura do acervo do Claquete", "",
+doc = ["# Cobertura do acervo do Filmdom", "",
        f"O jogo contém {len(g):,} profissionais, {len(f):,} filmes e {len(s):,} séries. Há {len(rostos):,} fichas de traços para o desenho das pessoas.".replace(",",".").replace("profissionais.","profissionais,"),
        "", f"Das {artigos} obras com artigo em português, {lidas} tiveram a abertura consultada ou já traziam título extraído. Algumas páginas não identificam o nome brasileiro. A ausência de título confirmado preserva o nome disponível e os demais rótulos pesquisáveis.",
        "", "| Fonte do título exibido | Filmes | Séries |","|---|---:|---:|"]

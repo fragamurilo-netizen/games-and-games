@@ -53,6 +53,7 @@ const CURTOS := {
 var m: Mundo
 var lote: Lote
 var hud: Hud
+var telao: Telao           ## cenário pintado do lugar aberto
 var lia: PainelLia         ## gaveta da assistente
 var local := ""            ## lugar aberto; vazio quando está no lote
 var filme_sel := ""
@@ -69,6 +70,7 @@ var relogio := 0.0
 var pulando := 0
 var _caixa_tela: Control
 var _aviso_tween: Tween
+var _entrada: Tween
 var _historia := []
 
 
@@ -83,6 +85,7 @@ func _ready() -> void:
 	if args.has("tool"):
 		get_tree().quit(await load("res://scripts/ferramentas/ferramentas.gd").new().rodar(args.tool, args, self))
 		return
+	var vieram := Mudanca.ao_abrir()
 	if prefs.load(PREFS) != OK: prefs.clear()
 	_aplicar_preferencias()
 	aplica_modo()
@@ -184,6 +187,9 @@ func iniciar(mundo: Mundo) -> void:
 	lote.abrir.connect(func(l): ir(l))
 	lote.pessoa.connect(func(id): abrir_pessoa(id))
 	hud = Hud.novo(self)
+	telao = Telao.novo()
+	telao.visible = false
+	add_child(telao)
 	_caixa_tela = Control.new()
 	_caixa_tela.set_anchors_preset(PRESET_FULL_RECT)
 	_caixa_tela.visible = false
@@ -235,9 +241,17 @@ func _mostra(t: String) -> void:
 	if t in ["diretoria", "fundador", "escritorio", "roteiros", "elenco", "montagem", "atelie", "cinemateca"]: define_veloc(0)
 	local = t
 	_monta_tela()
-	if novo and not Ui.calmo:
-		_caixa_tela.modulate.a = 0.0
-		create_tween().tween_property(_caixa_tela, "modulate:a", 1.0, 0.16)
+	if novo and not Ui.calmo: _entra()
+
+
+## A tela do lugar sobe um pouco e aparece, enquanto o cenário de trás se funde com o de antes.
+func _entra() -> void:
+	if _entrada and _entrada.is_valid(): _entrada.kill()
+	_caixa_tela.modulate.a = 0.0
+	_caixa_tela.position.y = 14.0
+	_entrada = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_entrada.tween_property(_caixa_tela, "modulate:a", 1.0, 0.22)
+	_entrada.tween_property(_caixa_tela, "position:y", 0.0, 0.32)
 
 
 ## Volta para onde a pessoa estava; sem histórico, para o lote.
@@ -264,6 +278,7 @@ func fechar() -> void:
 	Ui.limpar(_caixa_tela)
 	tela_no = null
 	_caixa_tela.visible = false
+	telao.esconde()
 	lote.visible = true
 	lote.centra(CenaIso.tela(60, 53), 0.56)
 	atualizar()
@@ -314,10 +329,13 @@ func _monta_tela() -> void:
 	var rol: Dictionary = tela_no.rolagens() if mesma else {}
 	Ui.limpar(_caixa_tela)
 	_caixa_tela.visible = true
-	var fundo := ColorRect.new()
-	fundo.color = Ui.FUNDO
-	fundo.set_anchors_preset(PRESET_FULL_RECT)
-	_caixa_tela.add_child(fundo)
+	telao.com_epoca = Opcoes.ler(self, "epoca")
+	telao.mostra(local, m.ano())
+	if not telao.visible:   # lugar que ainda não tem pintura
+		var fundo := ColorRect.new()
+		fundo.color = Ui.FUNDO
+		fundo.set_anchors_preset(PRESET_FULL_RECT)
+		_caixa_tela.add_child(fundo)
 	var arq := "res://scripts/ui/%s.gd" % l[2]
 	tela_no = load(arq).new() if ResourceLoader.exists(arq) else Tela.new()
 	tela_no.jogo = self
@@ -325,16 +343,14 @@ func _monta_tela() -> void:
 	tela_no.est = estado(local)
 	tela_no.set_meta("lugar", local)
 	Ui.enche(tela_no)
-	var volta := Ui.bot_ic("voltar", voltar, "Voltar para %s (Esc)" % ("a tela anterior" if _historia.size() else "o lote do estúdio"), 18)
-	var frase := Ui.corta(Ui.rot(CURTOS[local][1], 15, Ui.CINZA))
-	frase.size_flags_vertical = SIZE_SHRINK_END
-	var cab := Ui.linha([volta, Ui.tit(CURTOS[local][0], 34), Ui.cresce(Ui.margem(frase, 4, 0, 0, 5)), tela_no.atalhos()], 12)
+	var alto := Ui.coluna([_cabecalho()], 6)
 	var extra: Control = tela_no.cabeca()
-	var alto := Ui.coluna([cab], 4)
 	if extra: alto.add_child(extra)
 	corpo = MarginContainer.new()
 	Ui.enche(corpo)
-	var tudo := Ui.coluna([Ui.margem(alto, 20, 10, 20, 8), Ui.enche(Ui.margem(corpo, 20, 4, 20, 14))], 0)
+	var cab := Ui.margem(alto, 22, 13, 20, 9)
+	cab.resized.connect(func(): telao.define_topo(Hud.ALTO + cab.size.y))
+	var tudo := Ui.coluna([cab, Ui.enche(Ui.margem(corpo, 20, 6, 20, 14))], 0)
 	tudo.set_anchors_preset(PRESET_FULL_RECT)
 	tudo.offset_top = Hud.ALTO
 	tudo.offset_left = hud.lado()
@@ -346,6 +362,17 @@ func _monta_tela() -> void:
 	hud.atualiza()
 	lia.atualiza()
 	_camada()
+
+
+## Alto do lugar, sobre o cenário nítido: a etapa a que ele pertence, o nome em letra de cartaz e para que serve.
+func _cabecalho() -> Control:
+	var volta := Ui.bot_ic("voltar", voltar, "Voltar para %s (Esc)" % ("a tela anterior" if _historia.size() else "o lote do estúdio"), 20)
+	var grupo := ""
+	for g in GRUPOS: if local in g[1]: grupo = g[0]
+	var nome := Ui.sombreia(Ui.tit(CURTOS[local][0], 46))
+	var frase := Ui.sombreia(Ui.corta(Ui.rot(CURTOS[local][1], 16, Ui.TINTA)))
+	frase.size_flags_vertical = SIZE_SHRINK_END
+	return Ui.linha([volta, Ui.coluna([Ui.sombreia(Ui.sobretitulo(grupo, Ui.destaque)), nome], -7), Ui.cresce(Ui.margem(frase, 6, 0, 0, 8)), tela_no.atalhos()], 14)
 
 
 func avisar(t: String) -> void:

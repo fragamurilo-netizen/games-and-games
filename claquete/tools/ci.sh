@@ -30,7 +30,7 @@ grupo() {
 trap 'rm -rf "$log"' EXIT
 echo "== Vagas"
 mkdir -p "$log/vagas"
-if ! XDG_DATA_HOME="$log/vagas" CLAQUETE_TESTE_VAGAS="$log/vagas" timeout 120s godot --headless --path . -- --tool=vagas > "$log/vagas.log" 2>&1 || grep -qE 'SCRIPT ERROR|^ERROR:|FALHOU' "$log/vagas.log" || ! grep -q ' 0 falhas' "$log/vagas.log"; then
+if ! XDG_DATA_HOME="$log/vagas" FILMDOM_TESTE_VAGAS="$log/vagas" timeout 120s godot --headless --path . -- --tool=vagas > "$log/vagas.log" 2>&1 || grep -qE 'SCRIPT ERROR|^ERROR:|FALHOU' "$log/vagas.log" || ! grep -q ' 0 falhas' "$log/vagas.log"; then
   cat "$log/vagas.log"
   exit 1
 fi

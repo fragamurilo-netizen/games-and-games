@@ -38,6 +38,9 @@ func _exit_tree() -> void:
 	Som.limpa()
 	TocaTrailer._guarda.clear()
 	TocaTrailer._bola = null
+	Telao.limpa()
+	Ui.limpa()
+	Lustro.limpa()
 
 
 ## desenho() -> Image, ou Dictionary {img, ...} quando há dados junto. Roda em outra thread.

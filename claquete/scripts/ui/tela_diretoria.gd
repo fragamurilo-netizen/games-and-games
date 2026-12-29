@@ -434,7 +434,7 @@ func _csv() -> void:
 	box.access = FileDialog.ACCESS_FILESYSTEM
 	box.add_filter("*.csv", "Tabela de produções")
 	box.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
-	box.current_file = "Claquete-%d.csv" % m.ano()
+	box.current_file = "Filmdom-%d.csv" % m.ano()
 	box.file_selected.connect(func(path):
 		jogo.avisar("Arquivo exportado." if Licencas.csv(m, path) == OK else "Não foi possível gravar o arquivo.")
 		box.queue_free())

@@ -74,7 +74,7 @@ func _retomar(nome: String, esperado: Dictionary, anterior: Dictionary) -> void:
 
 func rodar(raiz: Node) -> int:
 	# A ferramenta não pode gravar uma vaga pessoal. O CI passa a mesma pasta temporária nas duas variáveis.
-	var pasta := OS.get_environment("CLAQUETE_TESTE_VAGAS")
+	var pasta := OS.get_environment("FILMDOM_TESTE_VAGAS")
 	if pasta.is_empty() or pasta != OS.get_environment("XDG_DATA_HOME") or not ProjectSettings.globalize_path("user://").begins_with(pasta.path_join("godot/")) or DirAccess.dir_exists_absolute(Mundo.PASTA):
 		print("FALHOU: use uma pasta XDG_DATA_HOME nova, exclusiva do teste de vagas.")
 		return 1

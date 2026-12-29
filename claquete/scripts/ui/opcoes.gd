@@ -3,7 +3,7 @@ extends RefCounted
 ## Preferências de quem joga. Valem para todas as partidas e ficam em user://preferencias.cfg.
 
 ## chave: valor de fábrica
-const PADRAO := {"volume": 100, "cheia": false, "escala": 100, "claro": false, "pausar": true, "quadros": 60, "calmo": false, "menu_curto": false,
+const PADRAO := {"volume": 100, "cheia": false, "escala": 100, "claro": false, "pausar": true, "quadros": 60, "calmo": false, "menu_curto": false, "epoca": true,
 	"ritmo": 100, "pausa_fase": false, "pausa_vermelho": true, "pausa_foco": false, "seguir": false, "noites": "todas", "ate": 12,
 	"confirmar": true, "limite": 10, "estilo_elenco": "equilibrio", "salvar": 2, "copias": true, "mudo_foco": false}
 const ABAS := [["tela", "Tela e som"], ["tempo", "Tempo"], ["ajuda", "Ajuda"], ["salvar", "Salvamento"], ["teclas", "Teclas"]]
@@ -53,10 +53,16 @@ static func _escolhe(j, c: Control, nome: String, txt: String, k: String, itens:
 
 
 static func _liga(j, c: Control, nome: String, txt: String, k: String) -> void:
+	_linha(c, nome, txt, _chave(j, k))
+
+
+static func _chave(j, k: String, depois := Callable()) -> CheckButton:
 	var b := CheckButton.new()
 	b.button_pressed = ler(j, k)
-	b.toggled.connect(func(v): j._preferencia(k, v))
-	_linha(c, nome, txt, b)
+	b.toggled.connect(func(v):
+		j._preferencia(k, v)
+		if depois.is_valid(): depois.call())
+	return b
 
 
 static func _tela(j, c: Control) -> void:
@@ -68,6 +74,7 @@ static func _tela(j, c: Control) -> void:
 	_escolhe(j, c, "Exibição", "F11 troca a qualquer hora.", "cheia", [[false, "Janela"], [true, "Tela cheia"]])
 	_escolhe(j, c, "Quadros por segundo", "Menos quadros gastam menos bateria.", "quadros", [[30, "30"], [60, "60"], [120, "120"], [0, "Sem limite"]])
 	_liga(j, c, "Menos movimento", "Corta transições e deixa os retratos parados.", "calmo")
+	_linha(c, "Película da época", "A cor dos cenários muda com a década: prateada nos anos 20, desbotada nos 70.", _chave(j, "epoca", func(): if j.m: j.atualizar()))
 	_liga(j, c, "Menu lateral só com ícones", "Sobra mais espaço para a tela.", "menu_curto")
 	c.add_child(Ui.separador())
 	var v := int(ler(j, "volume"))

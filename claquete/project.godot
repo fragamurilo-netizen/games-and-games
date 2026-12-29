@@ -1,14 +1,17 @@
-; Claquete: simulador do mundo do cinema para PC.
+; Filmdom: simulador do mundo do cinema para PC. A pasta guarda o primeiro nome do projeto, Claquete.
 config_version=5
 
 [application]
 
-config/name="Claquete"
+config/name="Filmdom"
 config/description="Monte um estúdio, negocie com os grandes nomes do cinema e dispute a bilheteria mundial."
-config/version="1.3.0"
+config/version="1.4.0"
 run/main_scene="res://scenes/principal.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://assets/marca/icone.png"
+boot_splash/bg_color=Color(0.051, 0.031, 0.039, 1)
+boot_splash/image="res://assets/marca/abertura.png"
+boot_splash/minimum_display_time=300
 run/low_processor_mode=true
 
 [autoload]
@@ -33,7 +36,7 @@ window/stretch/aspect="expand"
 
 renderer/rendering_method="gl_compatibility"
 textures/canvas_textures/default_texture_filter=1
-environment/defaults/default_clear_color=Color(0.93, 0.94, 0.95, 1)
+environment/defaults/default_clear_color=Color(0.051, 0.031, 0.039, 1)
 
 [threading]
 

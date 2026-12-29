@@ -5,15 +5,15 @@ extends RefCounted
 ## sup("1a2b3c") quando a superfície tem cor própria. Texto passa por legivel(), que garante leitura no modo claro.
 ## Texto sobre foto, capa ou objeto escuro usa fixa(), porque o que está atrás não muda com o modo.
 
-const ESCURO := Color("15161a")                ## tinta sobre amarelo e sobre cor clara, igual nos dois modos
-const CLARO := Color("f4f3ef")                 ## tinta sobre foto e objeto escuro, igual nos dois modos
-const AMARELO := Color("f5b700")
-const VINHO := Color("6b1a2b")
+const ESCURO := Color("1b1014")                ## tinta sobre amarelo e sobre cor clara, igual nos dois modos
+const CLARO := Color("fbf4e8")                 ## tinta sobre foto e objeto escuro, igual nos dois modos
+const AMARELO := Color("f7b93a")
+const VINHO := Color("7a1b2c")
 const MODOS := {
-	"escuro": {"FUNDO": "141519", "BARRA": "1a1c21", "PAINEL": "1f2127", "PAINEL2": "2a2d35", "LINHA": "363a44", "BORDA": "474c58", "CAMPO": "0f1013", "BOTAO": "2c3038", "SOBRE": "3b404b",
-		"TINTA": "f1f0ed", "CINZA": "aeb2bc", "APAGADO": "7f8490", "VINHO2": "f08a9b", "BOM": "5fcf8e", "MEDIO": "f0c04a", "RUIM": "ff8375", "MAR": "16191f", "TERRA": "333945"},
-	"claro": {"FUNDO": "e9ebef", "BARRA": "ffffff", "PAINEL": "ffffff", "PAINEL2": "f1f3f6", "LINHA": "d6dae1", "BORDA": "b9bfca", "CAMPO": "ffffff", "BOTAO": "ffffff", "SOBRE": "dfe4ec",
-		"TINTA": "191b21", "CINZA": "545a67", "APAGADO": "737987", "VINHO2": "a8263f", "BOM": "157a45", "MEDIO": "946000", "RUIM": "c0321f", "MAR": "d5e2ec", "TERRA": "a9b6c3"}}
+	"escuro": {"FUNDO": "140d11", "BARRA": "1b1217", "PAINEL": "231820", "PAINEL2": "31232c", "LINHA": "46333e", "BORDA": "604956", "CAMPO": "0f0a0d", "BOTAO": "38272f", "SOBRE": "4d3843",
+		"TINTA": "f9f1e6", "CINZA": "c5b7b3", "APAGADO": "978682", "VINHO2": "f58fa0", "BOM": "63d192", "MEDIO": "f6c356", "RUIM": "ff8a78", "MAR": "17171f", "TERRA": "43363f"},
+	"claro": {"FUNDO": "efe6d8", "BARRA": "fffaf2", "PAINEL": "fffaf2", "PAINEL2": "f6ecdd", "LINHA": "e2d4c0", "BORDA": "c6b399", "CAMPO": "fffefb", "BOTAO": "fffdf8", "SOBRE": "f1e1c8",
+		"TINTA": "24161b", "CINZA": "5e4e4f", "APAGADO": "7a6866", "VINHO2": "a8263f", "BOM": "157a45", "MEDIO": "8c5a00", "RUIM": "b92c1b", "MAR": "d3e1e8", "TERRA": "b3a896"}}
 
 static var claro := false
 static var calmo := false          ## menos movimento: sem transições nem retratos que falam
@@ -41,7 +41,10 @@ static var destaque := AMARELO
 static var texto: FontVariation
 static var forte: FontVariation
 static var titulo: Font
+static var miudo: FontVariation          ## caixa alta espaçada, para o nome do grupo e os rótulos pequenos
 static var _temas := {false: null, true: null}
+static var _ouros := {}
+static var _brilho: ShaderMaterial
 
 
 static func modo(claro_: bool) -> bool:
@@ -125,10 +128,45 @@ static func _bolinha() -> ImageTexture:
 
 
 static func _caixinha(icone: String) -> ImageTexture:
-	var s := "<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><rect x='2' y='2' width='18' height='18' rx='4' fill='%s' stroke='#7f8490' stroke-width='1.6'/>%s</svg>" % (["#0d1016", ""] if icone == "" else ["#f7b500", "<path d='M6.5 11.5 L10 15 L16 7.5' fill='none' stroke='#14161c' stroke-width='2.6'/>"])
+	var s := "<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><rect x='2' y='2' width='18' height='18' rx='4' fill='%s' stroke='%s' stroke-width='1.6'/>%s</svg>" % ([Svg.hexa(CAMPO), Svg.hexa(APAGADO), ""] if icone == "" else ["#f7b93a", "#8a5a12", "<path d='M6.5 11.5 L10 15 L16 7.5' fill='none' stroke='#1b1014' stroke-width='2.6'/>"])
 	var im := Image.new()
 	im.load_svg_from_string(s, 1.0)
 	return ImageTexture.create_from_image(im)
+
+
+## Relevo do botão principal: placa dourada, desenhada uma vez e esticada pelas bordas.
+static func ouro(estado := "normal") -> StyleBoxTexture:
+	if not _ouros.has(estado):
+		var cores: Array = {"normal": ["#ffe49a", "#f9bd3f", "#e5981a"], "hover": ["#fff2c4", "#ffd061", "#f2ab2c"], "pressed": ["#d98f17", "#eaa62a", "#f3b947"], "disabled": ["#8a7a5c", "#75664a", "#64573f"]}[estado]
+		var im := Image.new()
+		im.load_svg_from_string("""<svg xmlns='http://www.w3.org/2000/svg' width='64' height='44'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%s'/><stop offset='0.48' stop-color='%s'/><stop offset='1' stop-color='%s'/></linearGradient></defs>
+<rect x='1' y='2.500' width='62' height='41' rx='9' fill='#000000' fill-opacity='0.35'/><rect x='1' y='1' width='62' height='40.500' rx='9' fill='#6b4306'/><rect x='2' y='2' width='60' height='38.500' rx='8' fill='url(#g)'/>
+<path d='M9 3.200 H55' stroke='#ffffff' stroke-opacity='%s' stroke-width='1.400' stroke-linecap='round'/></svg>""" % (cores + ["0.75" if estado in ["normal", "hover"] else "0.12"]), 2.0)
+		im.fix_alpha_edges()
+		var tx := ImageTexture.create_from_image(im)
+		tx.set_size_override(Vector2i(64, 44))   # guarda o dobro de pontos, mede como se fosse simples
+		_ouros[estado] = tx
+	var s := StyleBoxTexture.new()
+	s.texture = _ouros[estado]
+	s.set_texture_margin_all(12)
+	s.content_margin_left = 19; s.content_margin_right = 19
+	s.content_margin_top = 9; s.content_margin_bottom = 10
+	return s
+
+
+## Luz de cima nas peças cheias de uma cor só: barras, etiquetas e selos ganham volume sem virar imagem.
+static func brilho() -> ShaderMaterial:
+	if _brilho == null:
+		_brilho = ShaderMaterial.new()
+		_brilho.shader = Shader.new()
+		_brilho.shader.code = "shader_type canvas_item; void fragment() { COLOR.rgb = clamp(COLOR.rgb * mix(1.20, 0.84, UV.y) + 0.035 * (1.0 - UV.y), 0.0, 1.0); }"
+	return _brilho
+
+
+## Solta o que o motor de imagem precisa fechar antes de o jogo sair.
+static func limpa() -> void:
+	_ouros.clear()
+	_brilho = null
 
 
 static func caixa(cor: Color, raio := 4, margem := 0, borda := Color.TRANSPARENT) -> StyleBoxFlat:
@@ -147,6 +185,8 @@ static func tema() -> Theme:
 	texto = fonte_peso(430)
 	forte = fonte_peso(680)
 	titulo = load("res://assets/fontes/LeagueGothic.ttf")
+	miudo = fonte_peso(760)
+	miudo.spacing_glyph = 2
 	var t := Theme.new()
 	t.default_font = texto
 	t.default_font_size = 16
@@ -154,10 +194,14 @@ static func tema() -> Theme:
 	for tipo in ["Button", "OptionButton", "MenuButton"]:
 		t.set_font("font", tipo, forte)
 		var n := caixa(BOTAO, 4, 8, BORDA)
+		n.border_blend = false
+		n.shadow_color = Color(0, 0, 0, 0.28 if not claro else 0.10)
+		n.shadow_size = 2
+		n.shadow_offset = Vector2(0, 1.5)
 		n.content_margin_left = 14; n.content_margin_right = 14
-		var h: StyleBoxFlat = n.duplicate(); h.bg_color = SOBRE; h.border_color = APAGADO
-		var p: StyleBoxFlat = n.duplicate(); p.bg_color = LINHA
-		var d: StyleBoxFlat = n.duplicate(); d.bg_color = Color(BOTAO, 0.45); d.border_color = LINHA
+		var h: StyleBoxFlat = n.duplicate(); h.bg_color = SOBRE; h.border_color = Color(AMARELO, 0.75) if not claro else Color("c98a1c")
+		var p: StyleBoxFlat = n.duplicate(); p.bg_color = LINHA; p.shadow_size = 0
+		var d: StyleBoxFlat = n.duplicate(); d.bg_color = Color(BOTAO, 0.45); d.border_color = LINHA; d.shadow_size = 0
 		var foco := caixa(Color.TRANSPARENT, 4, 0, AMARELO); foco.draw_center = false; foco.set_border_width_all(2)
 		t.set_stylebox("normal", tipo, n); t.set_stylebox("hover", tipo, h); t.set_stylebox("pressed", tipo, p)
 		t.set_stylebox("disabled", tipo, d); t.set_stylebox("focus", tipo, foco)
@@ -229,6 +273,22 @@ static func tit(txt: String, tam := 38, cor := TINTA) -> Label:
 	return l
 
 
+## Nome da etapa ou rótulo pequeno em caixa alta espaçada.
+static func sobretitulo(txt: String, cor := CINZA, tam := 13) -> Label:
+	var l := rot(txt.to_upper(), tam, sobre_painel(cor))
+	l.add_theme_font_override("font", miudo)
+	return l
+
+
+## Sombra macia para texto que fica direto sobre o cenário.
+static func sombreia(l: Label) -> Label:
+	l.add_theme_color_override("font_shadow_color", Color(1.0, 0.97, 0.92, 0.75) if claro else Color(0.04, 0.01, 0.02, 0.62))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 1 if claro else 2)
+	l.add_theme_constant_override("shadow_outline_size", 5)
+	return l
+
+
 static func corta(l: Label) -> Label:
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -261,10 +321,8 @@ static func bot(txt: String, acao: Callable, principal := false) -> Button:
 	b.pressed.connect(acao)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if principal:
-		for e in [["normal", AMARELO], ["hover", Color("ffcf45")], ["pressed", Color("dba400")]]:
-			var s := caixa(e[1], 4, 9)
-			s.content_margin_left = 18; s.content_margin_right = 18
-			b.add_theme_stylebox_override(e[0], s)
+		for e in ["normal", "hover", "pressed", "disabled"]: b.add_theme_stylebox_override(e, ouro(e))
+		b.add_theme_color_override("font_disabled_color", Color(ESCURO, 0.7))
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(c, ESCURO)
 	return b
@@ -308,13 +366,13 @@ static func guias(itens: Array, atual: Variant, acao: Callable) -> HBoxContainer
 		b.set_meta("valor", x[0])
 		b.add_theme_font_size_override("font_size", 16)
 		for e in ["normal", "hover", "pressed"]:
-			var s := caixa(Color.TRANSPARENT if e == "normal" else Color(SOBRE, 0.7), 4, 7)
-			s.content_margin_left = 14; s.content_margin_right = 14
+			var s := caixa(Color(PAINEL if claro else destaque.darkened(0.55), 0.9 if claro else 0.62) if sim else (Color(BARRA, 0.66) if e == "normal" else Color(SOBRE, 0.92)), 5, 7)
+			s.content_margin_left = 15; s.content_margin_right = 15
 			s.corner_radius_bottom_left = 0; s.corner_radius_bottom_right = 0
 			s.border_width_bottom = 3
-			s.border_color = destaque if sim else Color.TRANSPARENT
+			s.border_color = destaque if sim else Color(destaque, 0.0 if e == "normal" else 0.4)
 			b.add_theme_stylebox_override(e, s)
-		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(k, TINTA if sim or k != "font_color" else CINZA)
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(k, TINTA if sim or k != "font_color" else CINZA.lerp(TINTA, 0.35))
 		if sim: b.add_theme_font_override("font", forte)
 		h.add_child(b)
 	return h
@@ -405,9 +463,20 @@ static func margem(filho: Control, l := 10, t := -1, r := -1, b := -1) -> Margin
 
 static func painel(filho: Control, margem_ := 16, cor := PAINEL) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", caixa(cor, 5, margem_))
+	p.add_theme_stylebox_override("panel", caixa(cor, 6, margem_, moldura()))
+	if vidrado(cor): p.material = Telao.vidro()
 	p.add_child(filho)
 	return p
+
+
+## Papel e cartão não deixam passar luz: só os painéis da cor do modo viram vidro.
+static func vidrado(c: Color) -> bool:
+	return c.a > 0.5 and (c in [PAINEL, PAINEL2, BARRA] if claro else luz(c) < 0.045)
+
+
+## Contorno discreto dos painéis: luz sobre o escuro, linha de papel no claro.
+static func moldura() -> Color:
+	return LINHA if claro else Color(1.0, 0.93, 0.85, 0.075)
 
 
 static func rola(filho: Control) -> ScrollContainer:
@@ -458,6 +527,7 @@ static func barra(v: float, cor := Color.TRANSPARENT, alt := 8.0) -> ProgressBar
 	b.custom_minimum_size = Vector2(50, alt)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.add_theme_stylebox_override("fill", caixa(cor_nota(v) if cor.a == 0 else cor, 3))
+	b.material = brilho()
 	cresce(b)
 	return b
 
@@ -476,6 +546,7 @@ static func selo(v: float, tam := 40, vazio := false) -> PanelContainer:
 	var c := cor_nota(v)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", caixa((c.lerp(Color.WHITE, 0.84) if claro else c.darkened(0.62)) if not vazio else PAINEL2, 6, 0, c if not vazio else LINHA))
+	p.material = brilho()
 	p.custom_minimum_size = Vector2(tam, tam)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -513,6 +584,7 @@ static func clicavel(filho: Control, acao: Callable, marcado := false, margem_ :
 	var normal := caixa(Color(destaque, 0.22) if marcado else base, 4, margem_, Color(destaque, 0.8) if marcado else Color.TRANSPARENT)
 	var sobre := caixa(Color(destaque, 0.3) if marcado else SOBRE, 4, margem_, Color(destaque, 0.8) if marcado else Color.TRANSPARENT)
 	p.add_theme_stylebox_override("panel", normal)
+	if not marcado and vidrado(base): p.material = Telao.vidro()
 	p.add_child(filho)
 	p.focus_mode = Control.FOCUS_ALL
 	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
