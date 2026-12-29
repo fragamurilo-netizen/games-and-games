@@ -88,6 +88,9 @@ static func marca(rng: RandomNumberGenerator, d: Dictionary) -> void:
 	d.vinheta = rng.randi() % Vinheta.MOVIMENTOS.size()
 	d.cores = _de(rng, Vinheta.PALETAS).duplicate()
 	d.selo = _de(rng, Selo.MANIFESTOS.keys())
+	var g := Logotipo.sortear(novo_dado(maxi(1, absi(hash([d.lema, d.editorial, d.simbolo, d.vinheta, d.cores, d.selo])))))   # dado à parte: o resto do sorteio não muda
+	d.cores = g.cores
+	d.logo = g.logo
 
 
 # ---------------------------------------------------------------- roteiro proposto

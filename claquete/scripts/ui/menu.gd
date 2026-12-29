@@ -107,7 +107,7 @@ func etapa(n: int) -> void:
 	match n:
 		1: dado = Ui.bot_ic("dado", func():
 			var novo := Sorteio.fundador(Sorteio.novo_dado(), onde.iso, onde.ano, onde.cidade)
-			for k in ["lema", "editorial", "simbolo", "cores", "vinheta", "capital", "selo"]: novo[k] = opt.get(k, "")
+			for k in ["lema", "editorial", "simbolo", "cores", "vinheta", "capital", "selo", "logo"]: novo[k] = opt.get(k, "")
 			opt = novo
 			etapa(1), "Outra pessoa, com outro rosto e outro passado", 18, "Sortear a pessoa")
 		2: dado = Ui.bot_ic("dado", func():
@@ -254,34 +254,30 @@ func _estudio() -> Control:
 	var tipos := Fundador.CAPITAIS.keys()
 	var porte := _porte()
 	var capital := EditorFundador.opcao(opt, "capital", tipos, Fundador.CAPITAIS.values(), _resumo)
-	var cor := Ui.fluxo([], 8)
-	for i in Vinheta.PALETAS.size():
-		var pal: Array = Vinheta.PALETAS[i]
-		var b := Ui.bot("Aa", func(): opt.cores = pal.duplicate(); _marca())
-		b.custom_minimum_size = Vector2(54, 39)
-		for estado in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(estado, Ui.caixa(Color(pal[0]), 3, 4, Ui.LINHA if estado == "normal" else Ui.TINTA))
-			b.add_theme_color_override("font_color" if estado == "normal" else "font_" + estado + "_color", Color(pal[1]))
-		cor.add_child(b)
 	cartela = Vinheta.nova(Fundador.marca(opt, criacao.estudio, onde.iso))
 	cartela.custom_minimum_size.y = 235
 	previa = Ui.coluna([], 9)
-	var titulo := Ui.linha([Ui.tit("Abertura de cada filme", 28, AGUA), Ui.espaco(), Ui.bot_ic("repetir", cartela.repetir, "Repetir a vinheta")])
+	var titulo := Ui.linha([Ui.tit("Abertura de cada filme", 28, AGUA), Ui.espaco(), Ui.bot_ic("play", func(): cartela.som = true; cartela.repetir(), "Ver a abertura com som", 18, "Ver com som")])
 	var dir := Ui.coluna([titulo, Ui.enche(cartela), Ui.rola(previa)], 13)
 	var v := Ui.coluna([Ui.tit("Que empresa vou construir?", 36, AMENDOIM), EditorFundador.item("Nome do estúdio", _editor_nome()),
 		Ui.linha([EditorFundador.item("Espaço e estrutura", porte), EditorFundador.item("Origem do capital", capital)]),
 		EditorFundador.item("Selo da casa · que filmes só ela faria", _selo()),
 		EditorFundador.item("Linha editorial", EditorFundador.campo(opt, "editorial", 160)),
 		EditorFundador.item("Lema nos créditos", EditorFundador.campo(opt, "lema", 56, _marca)),
-		Ui.linha([EditorFundador.item("Logotipo", EditorFundador.opcao(opt, "simbolo", [0,1,2,3], Vinheta.SIMBOLOS, _marca)),
-			EditorFundador.item("Vinheta", EditorFundador.opcao(opt, "vinheta", [0,1,2], Vinheta.MOVIMENTOS, _marca))]),
-		EditorFundador.item("Cores do estúdio", cor), Ui.separador(),
+		EditorFundador.item("Logotipo e abertura", Ui.linha([Ui.bot_ic("varinha", _logotipo, "Símbolo, letras, material, fundo, entrada, efeitos e som", 18, "Abrir o ateliê do logotipo"),
+			Ui.bot_ic("dado", func(): opt.merge(Logotipo.sortear(Sorteio.novo_dado()), true); _marca(), "Outro logotipo, com outras cores", 18, "Sortear logotipo"), Ui.espaco()], 8)), Ui.separador(),
 		EditorFundador.item("Clube Refletor · só personagens fictícios", _bastidores()),
 		Ui.linha([EditorFundador.item("Agenda histórica", EditorFundador.opcao(opt, "historia_alternativa", [true,false], ["História alternativa", "Preservar marcos"])),
 			EditorFundador.item("Semente da partida", EditorFundador.campo(criacao, "semente", 15, Callable(), "Automática"))]),
 		Ui.rot("No modo alternativo, uma contratação pode mudar o elenco histórico. Em ambos os modos, a carreira continua depois de 2027.", 15, Ui.CINZA, false, true)], 12)
 	_resumo()
 	return Ui.linha([Ui.rola(v), Ui.enche(Ui.painel(dir, 16, Ui.PAINEL))], 21)
+
+
+func _logotipo() -> void:
+	AtelieMarca.abre(jogo, Fundador.marca(opt, criacao.estudio, onde.iso), func(d):
+		opt.merge({"cores": d.cores, "logo": d.logo, "lema": d.lema}, true)
+		etapa(3))
 
 
 func _marca() -> void:

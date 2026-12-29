@@ -483,6 +483,11 @@ func avancar(maximo: int) -> void:
 # ---------- camada de cima: decisões, menu e fim
 
 func janela(conteudo: Control, largura := 640.0, fecha := false) -> void:
+	if m == null:   # o menu inicial não tem a camada da partida
+		if not is_instance_valid(camada) or not camada.is_inside_tree():
+			camada = Control.new()
+			camada.set_anchors_preset(PRESET_FULL_RECT)
+			add_child(camada)
 	Ui.limpar(camada)
 	camada.visible = true
 	if fecha: camada.set_meta("fecha", true)
@@ -590,11 +595,6 @@ func _preferencia(k: String, v: Variant) -> void:
 
 
 func opcoes(aba := "tela") -> void:
-	if m == null:   # aberta do menu inicial, que não tem a camada da partida
-		if not is_instance_valid(camada) or not camada.is_inside_tree():
-			camada = Control.new()
-			camada.set_anchors_preset(PRESET_FULL_RECT)
-			add_child(camada)
 	Opcoes.abre(self, aba)
 
 

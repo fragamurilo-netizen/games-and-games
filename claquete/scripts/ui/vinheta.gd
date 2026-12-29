@@ -8,6 +8,10 @@ const PALETAS := [["142736", "f1ddbf"], ["542339", "f9d9a8"], ["214e42", "d8f0b5
 	["192536", "81dfdf"], ["371f43", "fac7db"], ["171717", "f2efe8"], ["171e38", "ff967e"]]
 var marca := {}
 var tempo := 0.0
+var som := false          ## toca a abertura escolhida ao repetir
+var fica := 2.5           ## quanto dura a animação desta marca
+var _notas := []
+var _vozes: Array[AudioStreamPlayer] = []
 
 
 static func nova(d: Dictionary, animada := true) -> Vinheta:
@@ -16,20 +20,49 @@ static func nova(d: Dictionary, animada := true) -> Vinheta:
 	c.custom_minimum_size = Vector2(176, 100)
 	c.clip_contents = true
 	c.mouse_filter = MOUSE_FILTER_IGNORE
-	c.tempo = 0.0 if animada else 2.5
-	c.set_process(animada)
+	c.fica = duracao(d)
+	c.tempo = 0.0 if animada and not Ui.calmo else c.fica
+	c.set_process(animada or not d.get("logo", {}).is_empty())
 	return c
 
 
+static func duracao(d: Dictionary) -> float:
+	return Logotipo.DUR if not d.get("logo", {}).is_empty() else 2.5
+
+
 func repetir() -> void:
-	tempo = 0.0
+	fica = duracao(marca)
+	tempo = fica if Ui.calmo else 0.0
+	_notas = Logotipo.TOQUES.get(marca.get("logo", {}).get("toque", ""), ["", []])[1].duplicate() if som else []
+	for v in _vozes: v.stop()
 	set_process(true)
+	queue_redraw()
 
 
 func _process(dt: float) -> void:
-	tempo = minf(2.5, tempo + dt)
+	var tem: bool = not marca.get("logo", {}).is_empty()
+	if tem and is_visible_in_tree() and size.x > 4 and not Logotipo.pronto(marca, size.x):   # o relógio espera as letras ficarem prontas
+		queue_redraw()
+		return
+	tempo = minf(fica, tempo + minf(dt, 0.1))
+	while _notas and _notas[0][0] <= tempo: _nota(_notas.pop_front())
 	queue_redraw()
-	if tempo >= 2.5: set_process(false)
+	if tempo >= fica: set_process(false)
+
+
+func _nota(q: Array) -> void:
+	var v: AudioStreamPlayer = null
+	for x in _vozes: if not x.playing: v = x
+	if v == null:
+		if _vozes.size() >= 10: return
+		v = AudioStreamPlayer.new()
+		add_child(v)
+		_vozes.append(v)
+	v.stream = Som.amostra(q[1])
+	v.pitch_scale = pow(2.0, float(q[2]) / 12.0)
+	v.volume_db = linear_to_db(float(q[3]) * 0.55)
+	v.play()
+	if q[1] in ["projetor", "drone"]: get_tree().create_timer(1.4).timeout.connect(v.stop)
 
 
 func _draw() -> void:
@@ -37,6 +70,9 @@ func _draw() -> void:
 
 
 static func desenha(c: Control, d: Dictionary, a: Rect2, t := 2.5) -> void:
+	if not d.get("logo", {}).is_empty():
+		Logotipo.desenha(c, d, a, t)
+		return
 	var cor: Array = d.get("cores", PALETAS[0])
 	var fundo := Color(cor[0])
 	c.draw_rect(a, fundo)

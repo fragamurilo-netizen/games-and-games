@@ -161,6 +161,7 @@ func _conforto() -> void:
 	Opcoes.guarda(jogo)
 	print("    cópia da semana em %d ms" % (Time.get_ticks_msec() - ini))
 	await _visual()
+	await _marca()
 
 
 ## Mudar o visual no meio da carreira: modelo, setas, cor, desfazer, refazer e confirmar.
@@ -195,3 +196,28 @@ func _visual() -> void:
 	ok(m.fundador.ficha.olhos != "4c7fa8", "nada muda antes de confirmar")
 	await clica(botoes(jogo.camada, "Usar este visual")[0])
 	ok(m.fundador.ficha.olhos == "4c7fa8" and m.pessoa(Fundador.ID).ficha_propria.chapeu == "bone" and not jogo.camada.visible, "confirmar vale para a carreira")
+
+
+## Ateliê do logotipo: abas, cadeado, sorteio, desfazer e confirmar, pela tela do selo.
+func _marca() -> void:
+	var m: Mundo = jogo.m
+	jogo.ir("selo")
+	jogo.atualizar()
+	await passa()
+	await clica(botoes(jogo, "Mudar o logotipo")[0])
+	var at: AtelieMarca = jogo.camada.find_children("*", "AtelieMarca", true, false)[0]
+	for i in AtelieMarca.ABAS.size():
+		await clica(botoes(at, AtelieMarca.ABAS[i]).filter(func(b): return typeof(b.get_meta("valor", "")) == TYPE_INT and b.get_meta("valor") == i)[0])
+		ok(int(at.est.aba) == i and at.atual.get_child_count() > 0, "abre " + AtelieMarca.ABAS[i])
+	var era: Dictionary = at.d.duplicate(true)
+	await clica(botoes(at, "Letras")[0])
+	ok(at.presos.get("fonte", false), "o cadeado das letras prende")
+	await clica(botoes(at, "Sortear")[0])
+	ok(at.d.logo.fonte == era.logo.fonte and hash(at.d.logo) != hash(era.logo), "sortear troca o resto e respeita o cadeado")
+	await clica(at.b_desfaz)
+	ok(hash(at.d) == hash(era), "desfazer volta à marca de antes")
+	await clica(at.b_refaz)
+	var nova: Dictionary = at.d.duplicate(true)
+	ok(hash(m.estudio.get("marca", {}).get("logo", {})) != hash(nova.logo), "nada muda antes de confirmar")
+	await clica(botoes(jogo.camada, "Usar esta marca")[0])
+	ok(m.estudio.marca.logo.simbolo == nova.logo.simbolo and not jogo.camada.visible, "confirmar troca a marca da casa")

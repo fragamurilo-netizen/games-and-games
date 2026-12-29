@@ -101,7 +101,7 @@ static func _fundar(m: Mundo, t: String, iso: String, ano: int) -> Dictionary:
 	var base: float = m.indice() * (0.08 + Banco.custo_pais(iso)) * lerpf(110.0, 230.0, clampf(T.escala, 0.0, 1.0)) * forte
 	var c := {"id": id, "nome": nome, "pais": iso, "temper": t, "estrategia": T.estrategia, "caixa": base, "divida": 0.0, "inicial": base,
 		"catalogo": [], "carteira": {}, "relacoes": {}, "memoria": {}, "ultimos": [], "anterior": [], "series": [], "fundado": ano,
-		"marca": {"nome": nome, "pais": iso, "lema": marca.lema, "simbolo": marca.simbolo, "cores": marca.cores, "vinheta": marca.vinheta},
+		"marca": {"nome": nome, "pais": iso, "lema": marca.lema, "simbolo": marca.simbolo, "cores": marca.cores, "vinheta": marca.vinheta, "logo": marca.logo},
 		"prestigio": clampf(m.rng.randfn(46.0 + T.nota * 2.0, 9.0), 14.0, 86.0), "proxima": m.semana + m.rng.randi_range(8, 24), "renda_anterior": 0.0,
 		"bil": 0.0, "ingressos": 0.0, "investiu": 0.0, "reprises": 0.0, "juros": 0.0, "lancados": 0, "disputas": 0,
 		"rixa": m.rng.randf_range(12.0, 34.0) + float(T.briga) * 14.0, "respeito": clampf(m.estudio.prestigio * 0.7 + m.rng.randf_range(0.0, 20.0), 5.0, 70.0), "eu": 0, "eles": 0, "falou": -99, "historia": []}

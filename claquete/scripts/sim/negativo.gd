@@ -295,7 +295,7 @@ static func copia(m: Mundo, f: Dictionary) -> Dictionary:
 	var v := []
 	var imagens := {}
 	var ano := m.ano0 + int(f.get("filmado", m.semana)) / 52
-	var marca: Dictionary = f.get("marca", {"nome": m.estudio.nome}).duplicate(true)
+	var marca: Dictionary = Trailer.marca_de(m, f).duplicate(true)
 	var studio := str(marca.get("nome", m.estudio.nome))
 	v.append(Trailer._corte("estudio", 2.8, "abre", {"txt": studio}))
 	v.append(Trailer._corte("titulo", 3.6, "abre"))

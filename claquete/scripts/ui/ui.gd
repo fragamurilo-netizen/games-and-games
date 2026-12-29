@@ -258,7 +258,7 @@ static func dado(rotulo: String, valor: String, cor := TINTA, tam := 18, largura
 static func bot(txt: String, acao: Callable, principal := false) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.pressed.connect(acao)
+	if acao.is_valid(): b.pressed.connect(acao)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if principal:
 		for e in [["normal", AMARELO], ["hover", Color("ffcf45")], ["pressed", Color("dba400")]]:

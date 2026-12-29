@@ -77,6 +77,7 @@ const COM_TEXTO := ["cartela", "credito", "titulo", "data", "estudio", "louros",
 var m: Mundo
 var f: Dictionary
 var tr: Dictionary
+var marca := {}
 var cheio := false
 var t := 0.0
 var tocando := false
@@ -141,7 +142,8 @@ static func novo(mundo: Mundo, filme: Dictionary, trailer: Dictionary, op := {})
 	x._copia_cortada=censura.get("versao","")=="cortada" and int(censura.get("diretor",-1))<0
 	x._genero = trailer.genero if trailer.has("genero") else Trailer.genero(filme, trailer.promessa)
 	x._formato = trailer.get("formato", filme.formato)
-	x._estudio = trailer.get("marca", {}).get("nome", mundo.estudio.nome)
+	x.marca = trailer.marca if trailer.has("marca") else Trailer.marca_de(mundo, filme)
+	x._estudio = x.marca.get("nome", mundo.estudio.nome)
 	x.tr = trailer
 	x.cheio = op.get("cheio", false)
 	x._parado = op.get("parado", false)
@@ -414,6 +416,12 @@ func _som() -> void:
 			# O título da cópia abre a sessão. O do trailer encerra a subida da trilha.
 			if c.t == "titulo": c.t = "cartela"
 	_notas = Som.partitura(mapa, Trailer.musica(f, tr), era)
+	var toque: Array = Logotipo.TOQUES.get(marca.get("logo", {}).get("toque", ""), ["", []])[1]
+	if toque and era != "mudo" and cortes and cortes[0].t == "estudio":   # a abertura da casa toca por cima do começo da trilha
+		var k := minf(1.0, cortes[0].dur / 3.0)
+		for x in ["simbolo", "nome"]: Logotipo.camada(marca, x, 512)   # já pede as letras, para estarem prontas no primeiro quadro
+		_notas = toque.filter(func(q): return q[1] not in ["projetor", "drone"]).map(func(q): return [q[0] * k, q[1], q[2], q[3] * 0.7]) + _notas.filter(func(q): return q[0] > cortes[0].dur * 0.7)
+		_notas.sort_custom(func(a, b): return a[0] < b[0])
 	if tr.get("filme", false):
 		var notas := []
 		var i := 0
@@ -525,7 +533,7 @@ func _process(dt: float) -> void:
 	if c.has("resposta") and (letra == "" or (c.resposta != "" and t - ini[k] >= float(c.dur) * 0.47)): letra = c.resposta
 	_legenda.text = letra if _legendas else ""
 	_efeitos_de_lente(c, t - ini[k])
-	(_b.material as ShaderMaterial).set_shader_parameter("faixa", ((t - ini[_atual]) / c.dur * 1.9 - 0.45) if c.t in ["titulo", "estudio"] and era != "mudo" and not _reduz else -1.0)
+	(_b.material as ShaderMaterial).set_shader_parameter("faixa", ((t - ini[_atual]) / c.dur * 1.9 - 0.45) if (c.t == "titulo" or c.t == "estudio" and marca.get("logo", {}).is_empty()) and era != "mudo" and not _reduz else -1.0)
 	_a.queue_redraw()
 	_b.queue_redraw()
 	if _barra.visible: _linha.queue_redraw()
@@ -611,8 +619,8 @@ func _pinta(no: Control, k: int) -> void:
 			if l:
 				var e := 1.0 + 0.7 * pow(1.0 - clampf(s / 0.22, 0.0, 1.0), 2.0)
 				no.draw_texture_rect(l, _meio(q, e), false, Color(1, 1, 1, clampf(s / 0.12, 0, 1)))
-	elif c.t == "estudio" and tr.get("marca", {}).has("simbolo"):
-		Vinheta.desenha(no, tr.marca, Rect2(Vector2.ZERO, q), 2.5 if _reduz else s)
+	elif c.t == "estudio" and marca.has("simbolo"):
+		Vinheta.desenha(no, marca, Rect2(Vector2.ZERO, q), Vinheta.duracao(marca) if _reduz else s * maxf(1.0, 3.0 / maxf(c.dur, 0.5)))
 	elif c.t != "preto":
 		if era != "mudo" and c.t not in ["estudio", "classifica"]: _atras(no, k, s, u, q)
 		var l: Texture2D = _tex.get(chave_txt(c))

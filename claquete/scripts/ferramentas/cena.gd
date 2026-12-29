@@ -24,6 +24,12 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			for k in ["aba", "tipo"]:
 				if args.has(k): menu.editor[k] = int(args[k])
 			if args.has("etapa"): menu.etapa(int(args.etapa))
+			if args.has("atelie"):
+				if args.has("logo"): menu.opt.merge(Logotipo.modelo(args.logo), true)
+				menu._logotipo()
+				var at: AtelieMarca = jogo.camada.find_children("*", "AtelieMarca", true, false)[0]
+				at.est.aba = int(args.atelie)
+				at._monta()
 			await foto(jogo, args.get("nome", "menu"), float(args.get("seg", 1.2)))
 		"lote":
 			var m := partida(args)
@@ -34,6 +40,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 			if args.has("zoom"): c.centra(CenaIso.tela(float(args.get("x", 58)), float(args.get("y", 50))), float(args.zoom), true)
 			await foto(jogo, args.get("nome", "lote"), float(args.get("seg", 1.2)))
 		"trailer": await _trailer(jogo, args)
+		"logos": await _logos(jogo, args)
 		"jogo":
 			var m := partida(args)
 			while not m.pendencias.is_empty() and not args.has("decisao"): m.decidir(0)
@@ -49,12 +56,14 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 func _trailer(jogo: Node, args: Dictionary) -> void:
 	var m := partida(args)
 	jogo.m = m
+	if args.has("logo"): Fundador.trocar_marca(m, Logotipo.modelo(String(args.logo).replace("_", " ")).merged({"lema": "Histórias de perto"}))
 	var fs: Array = m.filmes.values().filter(func(x): return x.estudio == "jogador" and Trailer.pode(x) and (not args.has("genero") or x.genero == args.genero))
 	if fs.is_empty():
 		print("nenhum filme filmado nesta partida")
 		return
 	fs.sort_custom(func(a, b): return a.qualidade > b.qualidade)
 	var f: Dictionary = fs[int(args.get("filme", 0)) % fs.size()]
+	if args.has("logo"): f.marca = m.estudio.marca.duplicate(true)
 	var tr: Dictionary = f.get("copia", {}) if args.has("copia") else Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "promessa": args.get("promessa", "fiel"), "semente": int(args.get("semente", 1)), "revela": 1})
 	if args.has("estilo"): tr = Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "semente": int(args.get("semente", 1)), "estilo": args.estilo})
 	if args.has("editado") and not f.get("trailer",{}).is_empty(): tr=f.trailer
@@ -408,3 +417,41 @@ static func _confere(jogo: Node, nome: String, im: Image) -> void:
 		var k := (maxf(cor, fundo) + 0.05) / (minf(cor, fundo) + 0.05)
 		if k < 3.0: ruins["contraste %.1f: %s" % [k, l.text.left(40).replace("\n", " ")]] = true
 	for x in ruins.keys().slice(0, 8): print("aviso ", nome, " ", x)
+
+
+## Provas do logotipo: --o=logos [--quais=modelos|simbolos|materiais|fundos|entradas|arranjos|molduras|fontes|sorteio] [--t=9]
+func _logos(jogo: Node, args: Dictionary) -> void:
+	var o: String = args.get("quais", "modelos")
+	var base := Logotipo.modelo(args.get("base", "Superprodução"))
+	var v := []
+	var nome: String = args.get("titulo", "Echo Park Films")
+	var tempo := float(args.get("t", 9.0))
+	match o:
+		"modelos": for x in Logotipo.MODELOS: v.append([x[0], Logotipo.modelo(x[0]), tempo])
+		"sorteio":
+			var r := RandomNumberGenerator.new()
+			r.seed = int(args.get("semente", 1))
+			for i in 20: v.append([str(i), Logotipo.sortear(r), tempo])
+		"tempo": for i in 20: v.append(["%.1f" % (i * 0.2), base, i * 0.2])
+		_:
+			var k: String = {"simbolos": "simbolo", "materiais": "material", "fundos": "fundo", "entradas": "entrada", "arranjos": "arranjo", "molduras": "moldura", "fontes": "fonte", "efeitos": "efeitos"}[o]
+			var lista: Array = {"simbolos": Logotipo.simbolos(), "materiais": Logotipo.MATERIAIS, "fundos": Logotipo.FUNDOS, "entradas": Logotipo.ENTRADAS, "arranjos": Logotipo.ARRANJOS, "molduras": Logotipo.MOLDURAS, "fontes": Logotipo.FONTES, "efeitos": Logotipo.EFEITOS}[o].keys()
+			for x in lista.slice(int(args.get("de", 0)), int(args.get("de", 0)) + 25):
+				var d: Dictionary = base.duplicate(true)
+				d.logo[k] = [x] if k == "efeitos" else x
+				v.append([x, d, tempo])
+	var g := Ui.grade(5, [], 6)
+	for x in v:
+		var m: Dictionary = x[1].merged({"nome": nome, "lema": "Histórias de perto"})
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(312, 170)
+		c.clip_contents = true
+		c.draw.connect(func(): Logotipo.desenha(c, m, Rect2(0, 0, 312, 170), x[2]); c.draw_string(Ui.texto, Vector2(4, 12), x[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.GRAY))
+		g.add_child(c)
+	jogo.add_child(Ui.painel(g, 6, Color.BLACK))
+	var ini := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - ini < 60000 and (Fabrica.ocupada() or Time.get_ticks_msec() - ini < 1500):
+		await jogo.get_tree().process_frame
+		for c in g.get_children(): c.queue_redraw()
+	print("logos em %d ms" % (Time.get_ticks_msec() - ini))
+	await foto(jogo, args.get("nome", "logos"), 0.3)

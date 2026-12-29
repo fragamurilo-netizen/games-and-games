@@ -56,7 +56,7 @@ static func opcoes(iso := "US", ano := 2027) -> Dictionary:
 		"origem": "cinefilo", "profissao": ORIGENS.cinefilo[1], "historia": "", "ambicao": "Dirigir meu primeiro longa",
 		"ficha": ficha, "roupa": "esporte_fino" if ano >= 2001 else ("blazer" if ano >= 1950 else "colete"), "experiencia": sugestao("cinefilo"), "jeito": [], "contato": "Mostras",
 		"mentor": "Rosa Vidal" if iso in ["BR", "PT"] else "Rose Whitman", "historia_alternativa": true, "cidade": cidade, "sala": true, "capital": "proprio",
-		"lema": "Histórias de perto", "editorial": "Revelar talentos locais", "simbolo": 0, "cores": ["142736", "f1ddbf"], "vinheta": 0}
+		"lema": "Histórias de perto", "editorial": "Revelar talentos locais", "simbolo": 0, "cores": Logotipo.modelo("Era de ouro").cores, "vinheta": 0, "logo": Logotipo.modelo("Era de ouro").logo}
 
 
 static func nivel(m: Mundo, k: String) -> int:
@@ -175,7 +175,18 @@ static func obra_externa(m: Mundo, id: String) -> Dictionary:
 
 
 static func marca(d: Dictionary, nome: String, iso: String) -> Dictionary:
-	return {"nome": nome, "pais": iso, "lema": d.lema, "simbolo": d.simbolo, "vinheta": d.vinheta, "cores": d.cores.duplicate()}
+	return {"nome": nome, "pais": iso, "lema": d.lema, "simbolo": d.simbolo, "vinheta": d.vinheta, "cores": d.cores.duplicate(), "logo": d.get("logo", {}).duplicate(true)}
+
+
+## Marca nova no meio da vida da casa. Filme já feito guarda a marca que tinha.
+static func trocar_marca(m: Mundo, d: Dictionary) -> void:
+	var e := m.estudio
+	var nova: Dictionary = e.get("marca", {"nome": e.nome, "pais": e.pais}).duplicate(true)
+	nova.merge({"cores": d.cores.duplicate(), "logo": d.logo.duplicate(true), "lema": d.lema, "simbolo": nova.get("simbolo", 0), "vinheta": nova.get("vinheta", 0)}, true)
+	if hash(nova) == hash(e.get("marca", {})): return
+	e.marca = nova
+	if m.fundador: m.fundador.merge({"cores": d.cores.duplicate(), "logo": d.logo.duplicate(true), "lema": d.lema}, true)
+	m.noticia("estudio", "%s apresenta a marca nova, que estreia na abertura do próximo filme." % e.nome)
 
 
 ## A ficha não gasta sorteios. O gênero neutro separa a criação pessoal dos romances aleatórios do clube.

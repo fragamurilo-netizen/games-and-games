@@ -499,9 +499,15 @@ static func disponiveis(f: Dictionary) -> Array:
 	return PECAS.keys().filter(func(k): return not f.get("campanha_video", []).any(func(x): return x.peca == k))
 
 
+## A marca que abre o filme: a que ele guardou na estreia ou, antes disso, a que a casa usa hoje.
+static func marca_de(m: Mundo, f: Dictionary) -> Dictionary:
+	if f.has("marca"): return f.marca
+	return m.estudio.get("marca", {"nome": m.estudio.nome}) if f.get("estudio", "jogador") == "jogador" else {"nome": str(f.get("estudio", ""))}
+
+
 static func congelar(m: Mundo, f: Dictionary, tr: Dictionary) -> void:
 	tr.imagens = {}
-	tr.marca = f.get("marca", {"nome": m.estudio.nome}).duplicate(true)
+	tr.marca = marca_de(m, f).duplicate(true)
 	tr.titulo = f.titulo
 	tr.capa = Cartaz.de(m, f).duplicate(true)
 	tr.versao = 1
