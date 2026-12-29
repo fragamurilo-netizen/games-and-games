@@ -1,0 +1,61 @@
+{
+ "id": "saquarema",
+ "nome": "Praia de Itaúna",
+ "lugar": "Saquarema, Rio de Janeiro",
+ "lado": 1,
+ "altura": 2.4,
+ "periodo": 12,
+ "vento": 2,
+ "z_pico": -85,
+ "corrida": 6.4,
+ "corrida_tras": 7.5,
+ "alcance": 105,
+ "alcance_tras": 70,
+ "arredonda": 9,
+ "tipo": 1.55,
+ "tubos": [
+  [
+   35,
+   16,
+   2.2
+  ]
+ ],
+ "secoes": [
+  [
+   55,
+   -0.3,
+   9
+  ],
+  [
+   80,
+   -0.3,
+   8
+  ]
+ ],
+ "variacao": 0.65,
+ "tubo_dura": 1.9,
+ "declive": 0.03,
+ "gama": 0.88,
+ "plato": 0.2,
+ "coral": 0,
+ "areia_declive": 0.075,
+ "areia_topo": 3.0,
+ "areia_tinta": [
+  1.81,
+  1.68,
+  1.46
+ ],
+ "obliquo": 0.03,
+ "agua": {
+  "absorve": [
+   0.4,
+   0.075,
+   0.075
+  ],
+  "espalha": [
+   0.0045,
+   0.0165,
+   0.015
+  ]
+ }
+}

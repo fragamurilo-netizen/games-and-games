@@ -1,0 +1,55 @@
+{
+ "id": "noronha",
+ "nome": "Cacimba do Padre",
+ "lugar": "Fernando de Noronha, Pernambuco",
+ "lado": -1,
+ "altura": 2.3,
+ "periodo": 13,
+ "vento": 4,
+ "z_pico": -70,
+ "corrida": 7.4,
+ "corrida_tras": 8.0,
+ "alcance": 80,
+ "alcance_tras": 75,
+ "arredonda": 6,
+ "tipo": 2.3,
+ "tubos": [
+  [
+   20,
+   16,
+   2.8
+  ],
+  [
+   -20,
+   14,
+   2.7
+  ]
+ ],
+ "secoes": [],
+ "variacao": 0.4,
+ "tubo_dura": 2.2,
+ "declive": 0.05,
+ "gama": 1.1,
+ "plato": 0.35,
+ "coral": 0.3,
+ "areia_declive": 0.1,
+ "areia_topo": 3.6,
+ "areia_tinta": [
+  1.79,
+  1.59,
+  1.29
+ ],
+ "obliquo": 0.0,
+ "agua": {
+  "absorve": [
+   0.27,
+   0.036,
+   0.026
+  ],
+  "espalha": [
+   0.002,
+   0.0185,
+   0.027
+  ]
+ }
+}

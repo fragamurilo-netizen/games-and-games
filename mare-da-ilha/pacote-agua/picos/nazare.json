@@ -1,0 +1,46 @@
+{
+ "id": "nazare",
+ "nome": "Praia do Norte",
+ "lugar": "Nazaré, Portugal",
+ "lado": 1,
+ "altura": 17.0,
+ "periodo": 18,
+ "vento": 4,
+ "z_pico": -230,
+ "corrida": 11.5,
+ "corrida_tras": 13,
+ "alcance": 300,
+ "alcance_tras": 200,
+ "arredonda": 26,
+ "tipo": 1.05,
+ "tubos": [],
+ "secoes": [],
+ "variacao": 0.8,
+ "tubo_dura": 2.6,
+ "declive": 0.05,
+ "gama": 1.0,
+ "plato": 0.1,
+ "coral": 0,
+ "areia_declive": 0.06,
+ "areia_topo": 5.0,
+ "areia_tinta": [
+  1.55,
+  1.42,
+  1.18
+ ],
+ "obliquo": 0.0,
+ "passo_x": 2.0,
+ "mexido": 0.45,
+ "agua": {
+  "absorve": [
+   0.45,
+   0.095,
+   0.085
+  ],
+  "espalha": [
+   0.004,
+   0.0125,
+   0.0125
+  ]
+ }
+}

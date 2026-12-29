@@ -1,0 +1,61 @@
+{
+ "id": "uluwatu",
+ "nome": "Uluwatu",
+ "lugar": "Bali, Indonésia",
+ "lado": 1,
+ "altura": 2.6,
+ "periodo": 15,
+ "vento": 4,
+ "z_pico": -90,
+ "corrida": 8.0,
+ "corrida_tras": 12,
+ "alcance": 220,
+ "alcance_tras": 45,
+ "arredonda": 8,
+ "tipo": 1.95,
+ "tubos": [
+  [
+   60,
+   24,
+   2.5
+  ],
+  [
+   140,
+   26,
+   2.7
+  ]
+ ],
+ "secoes": [
+  [
+   100,
+   -0.2,
+   12
+  ]
+ ],
+ "variacao": 0.35,
+ "tubo_dura": 2.3,
+ "declive": 0.09,
+ "gama": 1.05,
+ "plato": 0.7,
+ "coral": 0.85,
+ "areia_declive": 0.11,
+ "areia_topo": 2.6,
+ "areia_tinta": [
+  1.79,
+  1.66,
+  1.4
+ ],
+ "obliquo": 0.05,
+ "agua": {
+  "absorve": [
+   0.31,
+   0.048,
+   0.034
+  ],
+  "espalha": [
+   0.002,
+   0.017,
+   0.022
+  ]
+ }
+}

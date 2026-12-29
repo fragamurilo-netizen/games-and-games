@@ -1,0 +1,66 @@
+{
+ "id": "snapper",
+ "nome": "Snapper Rocks",
+ "lugar": "Gold Coast, Austrália",
+ "lado": -1,
+ "altura": 2.0,
+ "periodo": 12,
+ "vento": 3,
+ "z_pico": -60,
+ "corrida": 7.2,
+ "corrida_tras": 14,
+ "alcance": 245,
+ "alcance_tras": 30,
+ "arredonda": 6,
+ "tipo": 1.95,
+ "tubos": [
+  [
+   25,
+   18,
+   2.6
+  ],
+  [
+   120,
+   24,
+   2.4
+  ]
+ ],
+ "secoes": [
+  [
+   80,
+   -0.2,
+   12
+  ],
+  [
+   170,
+   -0.2,
+   12
+  ]
+ ],
+ "variacao": 0.3,
+ "tubo_dura": 2.1,
+ "declive": 0.035,
+ "gama": 0.92,
+ "plato": 0.25,
+ "coral": 0.1,
+ "areia_declive": 0.07,
+ "areia_topo": 3.2,
+ "areia_tinta": [
+  1.75,
+  1.62,
+  1.42
+ ],
+ "obliquo": 0.08,
+ "agua": {
+  "absorve": [
+   0.34,
+   0.055,
+   0.045
+  ],
+  "espalha": [
+   0.0035,
+   0.019,
+   0.0205
+  ]
+ }
+}
