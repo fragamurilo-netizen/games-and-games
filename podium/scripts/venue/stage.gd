@@ -101,6 +101,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		verao(false)
 	_ceu = null
 	_paisagem = false
+	if parent is Sport:
+		Arvores.troca(str((parent as Sport).ev.get("id", "")))
 	Build.fora = 0.0 if kind in ["interno", "estudio"] else 1.0
 	Build.material()
 	var we := WorldEnvironment.new()
