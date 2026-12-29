@@ -5,12 +5,13 @@ const TONS := ["Sombrio", "Sério", "Equilibrado", "Leve", "Solar"]
 
 
 func topo() -> Control:
-	return abas("aba", [["venda", "À venda (%d)" % m.roteiros.size()], ["encomenda", "Encomendar uma história"], ["franquias", "Continuações"]], "venda")
+	return abas("aba", [["venda", "À venda (%d)" % m.roteiros.size()], ["surpresa", "Sortear uma ideia"], ["encomenda", "Montar do zero"], ["franquias", "Continuações"]], "venda")
 
 
 func monta() -> Control:
 	match est.get("aba", "venda"):
 		"encomenda": return _encomenda()
+		"surpresa": return _surpresa()
 		"franquias": return _franquias()
 	return _venda()
 
@@ -184,6 +185,88 @@ func _pedido(o: Dictionary) -> Control:
 	var x := Ui.coluna([Pecas.folha(c, 20), b, Ui.tit("Quem escreve", 24, Ui.destaque.lightened(0.3)), busca, rola("autores", lista)], 12)
 	x.custom_minimum_size.x = 440
 	return x
+
+
+# ---------------------------------------------------------------- ideia sorteada
+
+## Uma proposta inteira na mesa. Cada peça tem cadeado e dado: guarda o que agradou e sorteia o resto.
+func _surpresa() -> Control:
+	var travas: Array = est.get_or_add("travas", [])
+	if not est.has("ideia") or est.get("ideia_ano", 0) != m.ano():
+		est.ideia = Sorteio.ideia(m)
+		est.ideia_ano = m.ano()
+	var r: Dictionary = est.ideia
+	var guarda := func(novo: Dictionary):
+		est.get_or_add("ideias", []).push_front(r.duplicate(true))
+		if est.ideias.size() > 12: est.ideias.resize(12)
+		est.ideia = novo
+		refaz()
+	var valores := {"genero": Banco.genero(r.genero), "genero2": Banco.genero(r.genero2) if r.genero2 else "Nenhum", "temas": ", ".join(r.temas.map(func(t): return Banco.roteiros.temas[t].nome)), "epoca": Banco.roteiros.epocas[r.epoca].nome,
+		"loc": Banco.locacao(r.loc).get("nome", ""), "tom": TONS[clampi(int(r.tom / 20.0), 0, 4)], "publico": Banco.roteiros.publicos[r.publico].nome, "papeis": "%d papéis, com %s à frente" % [r.papeis.size(), Nomes.chama(r.papeis[0])], "enredo": r.gancho, "titulo": r.titulo}
+	var pcs := Ui.coluna([], 5)
+	for x in Sorteio.PECAS:
+		var k: String = x[0]
+		var preso: bool = k in travas
+		var cad := Ui.bot_ic("cadeado", func():
+			if preso: travas.erase(k)
+			else: travas.append(k)
+			refaz(), "Soltar" if preso else "Prender: não muda no próximo sorteio", 15)
+		Ui.marca(cad, preso)
+		cad.icon = Icone.tex("cadeado", 15, Ui.ESCURO if preso else Ui.APAGADO)
+		var dado := Ui.bot_ic("dado", func(): guarda.call(Sorteio.peca(m, r.duplicate(true), k)), "Sortear só isto", 16)
+		var tx := Ui.coluna([Ui.rot(x[1], 13, Ui.CINZA), Ui.corta(Ui.rot(valores[k], 16, Ui.TINTA, true))], 0)
+		tx.tooltip_text = valores[k]
+		pcs.add_child(Ui.painel(Ui.linha([Ui.cresce(tx), cad, dado], 5), 8))
+	var antigas: Array = est.get("ideias", [])
+	var volta := Ui.bot_ic("voltar", func():
+		est.ideia = antigas.pop_front()
+		refaz(), "Voltar à ideia anterior", 16)
+	volta.disabled = antigas.is_empty()
+	var esq := Ui.coluna([Ui.linha([Ui.cresce(Ui.bot_ic("dado", func(): guarda.call(Sorteio.ideia(m, r, travas)), "Sorteia tudo o que não está preso", 22, "Sortear tudo" if travas.is_empty() else "Sortear o resto")), volta], 6), rola("pecas", pcs)], 10)
+	Ui.marca(esq.get_child(0).get_child(0), true)
+	# a proposta no papel
+	var P := Pecas
+	var c := Ui.coluna([P.maquina_forte(String(r.titulo).to_upper(), 30, P.TINTA_PAPEL, true), P.maquina("Proposta de %s, %s." % [P.generos(r).to_lower(), FolhaRoteiro._dur(r.dur)], 15, P.CINZA_PAPEL), P.maquina(r.premissa, 18)], 10)
+	c.add_child(FolhaRoteiro._titulo("Três atos"))
+	for i in 3: c.add_child(FolhaRoteiro._par(Ui.larg(P.maquina_forte(["I", "II", "III"][i], 17, P.CINZA_PAPEL), 30), P.maquina(r.sinopse[i], 16)))
+	var t_g := Ui.linha([Ui.cresce(P.maquina_forte("PERSONAGENS", 15, Color("8a3b2a"))), P.bot_papel("Sortear todos os nomes", func():
+		var n := r.duplicate(true)
+		Sorteio.nomes_novos(m, n)
+		guarda.call(n))])
+	c.add_child(t_g)
+	for i in r.papeis.size():
+		var p: Dictionary = r.papeis[i]
+		var tr := ", ".join(p.tracos.map(func(t): return String(Banco.roteiros.tracos[t].nome).to_lower()))
+		var d := P.bot_papel("", func():
+			var n := r.duplicate(true)
+			Sorteio.nome_novo(m, n, i)
+			guarda.call(n))
+		d.icon = Icone.tex("dado", 14, P.TINTA_PAPEL)
+		d.tooltip_text = "Outro nome"
+		var lap := P.bot_papel("", func(): Caderno.gente(jogo, {"iso": p.get("iso", r.pais), "sexo": p.sexo, "epoca": r.epoca, "idade": (int(p.idade_min) + int(p.idade_max)) / 2, "atual": p.nome}, func(nome, iso): m.batizar(r, i, nome, iso); refaz()))
+		lap.icon = Icone.tex("lapis", 14, P.TINTA_PAPEL)
+		lap.tooltip_text = "Escrever o nome"
+		c.add_child(Ui.linha([Bandeira.no(p.iso, 13), Ui.larg(P.maquina_forte(p.nome, 16), 200), Ui.cresce(P.maquina("%s, %d a %d anos, %s." % [Roteiro.TIPOS_PAPEL[p.tipo], p.idade_min, p.idade_max, tr], 14, P.CINZA_PAPEL)), d, lap], 7))
+	c.add_child(FolhaRoteiro._titulo("Cenas que definem o filme"))
+	for k in r.cenas.size(): c.add_child(FolhaRoteiro._par(Ui.larg(P.maquina_forte("%d." % (k + 1), 15, P.CINZA_PAPEL), 26), P.maquina("%s. %s" % [r.cenas[k].nome, r.cenas[k].texto], 14)))
+	# quem escreve e quanto custa
+	est.autor = est.get("autor", "")
+	var custo := m.custo_encomenda(est.autor)
+	var b := Ui.bot("Escrever por " + m.dinheiro(custo), func():
+		var f := m.encomendar({"genero": r.genero, "genero2": r.genero2, "temas": r.temas, "epoca": r.epoca, "loc": r.loc, "tom": r.tom, "publico": r.publico, "sexo": r.papeis[0].sexo, "titulo": r.titulo, "autor": est.autor, "origem": "original", "proposta": r.duplicate(true)})
+		if f:
+			for k in ["ideia", "ideias", "travas"]: est.erase(k)
+			jogo.avisar("%s chega pronto em %d semanas." % [f.titulo, f.reescrita_ate - m.semana])
+			jogo.abrir_filme(f.id), true)
+	b.disabled = custo > m.estudio.caixa
+	var g: Dictionary = {"genero": r.genero, "genero2": r.genero2, "epoca": r.epoca, "formato": Producao.formato_padrao(m), "tecnica": "live", "locais": []}
+	var lado := Ui.coluna([b, Pecas.numero(m.dinheiro(Producao.orc_ideal(m, g)), "verba que conta bem esta história", Ui.TINTA, 34), Ui.rot("Quem escreve", 16, Ui.TINTA, true)], 10)
+	var ks: Array = Elenco.procurar(m, {"cargo": "roteiro", "lingua": r.lingua, "ordem": "fama", "quantos": 40})
+	ks.sort_custom(func(x, y): return m.pessoa(x).generos[r.genero] + m.pessoa(x).talento > m.pessoa(y).generos[r.genero] + m.pessoa(y).talento)
+	var ls := Ui.coluna([Ui.clicavel(Ui.linha([Ui.cresce(Ui.rot("Sala de roteiristas da casa", 15, Ui.TINTA, true)), Ui.rot(m.dinheiro(m.custo_encomenda("")), 14, Ui.CINZA)]), func(): muda("autor", ""), est.autor == "")], 2)
+	for id in ks.slice(0, 14): ls.add_child(Pecas.pessoa(m, id, jogo, "forte em " + Banco.genero(m.pessoa(id).fortes[0]).to_lower() if m.pessoa(id).fortes else "", Ui.rot(m.dinheiro(m.custo_encomenda(id)), 14, Ui.CINZA), 40.0, est.autor == id, muda.bind("autor", id)))
+	lado.add_child(rola("quem", ls))
+	return Ui.linha([lateral(esq, 330), Ui.enche(rola("proposta", Ui.margem(Pecas.folha(c, 30), 6, 4, 10, 12))), lateral(lado, 300)], 16)
 
 
 # ---------------------------------------------------------------- continuações

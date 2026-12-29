@@ -123,9 +123,9 @@ func _edicao() -> Control:
 	sb.shadow_size = 12
 	folha.add_theme_stylebox_override("panel", sb)
 	folha.add_child(Ui.margem(corpo_, 34 if modo in ["papel", "cor"] else 0, 22 if modo in ["papel", "cor"] else 0))
-	folha.custom_minimum_size.x = 1130
+	folha.custom_minimum_size.x = 940
 	folha.size_flags_horizontal = SIZE_SHRINK_CENTER
-	return Ui.linha([Ui.enche(rola("edicao|%d" % ss[i], Ui.margem(folha, 8, 6))), lateral(_lado(ss, i), 330)], 16)
+	return Ui.linha([Ui.enche(rola("edicao|%d" % ss[i], Ui.margem(folha, 8, 6))), lateral(_lado(ss, i), 300)], 16)
 
 
 func _lado(ss: Array, i: int) -> Control:
@@ -200,7 +200,7 @@ func _papel(ed: Dictionary, tit: Dictionary) -> Control:
 	grupos[2].add_child(_gosto(ed))
 	grupos[2].add_child(_cinemas(ed))
 	for i in 3:
-		grupos[i].custom_minimum_size.x = 326
+		grupos[i].custom_minimum_size.x = 270
 		cols.add_child(Ui.cresce(grupos[i]))
 		if i < 2:
 			var v := ColorRect.new()
@@ -358,7 +358,7 @@ func _portal(ed: Dictionary, tit: Dictionary) -> Control:
 		dir.add_child(Ui.linha([Ui.larg(_txt(Banco.genero(x[0]), 13, TINTA, "", false), 96), br, _txt("%d%%" % int(round(100 * x[1] / tot)), 12, APAGADA, "", false)], 6))
 	dir.add_child(_barra_portal("Vem aí"))
 	for o in Rivais.proximos(m, ed.s + 5, 4).filter(func(o): return o.semana_abs > ed.s).slice(0, 5): dir.add_child(_toque(Ui.linha([Poster.novo(m, o, 34), Ui.cresce(Ui.coluna([_txt(o.titulo, 13, azul), _txt(m.data_curta(o.semana_abs), 12, APAGADA, "", false)], 0))], 8), {"filme": o.id, "quem": ""}))
-	dir.custom_minimum_size.x = 300
+	dir.custom_minimum_size.x = 250
 	c.add_child(Ui.margem(Ui.linha([Ui.cresce(esq), dir], 22), 20, 16))
 	c.add_child(Ui.margem(Ui.ao_lado(_txt("Melhor visualizado em 800 x 600", 12, APAGADA, "VT323", false), HORIZONTAL_ALIGNMENT_CENTER), 8, 8))
 	return c
@@ -396,7 +396,7 @@ func _site(ed: Dictionary, tit: Dictionary) -> Control:
 		var ft := _foto(d.arte, 330.0 if larga else 88.0, 132.0 if not larga else 186.0)
 		var it: Control = tx
 		if ft: it = Ui.coluna([ft, tx], 8) if larga else Ui.linha([ft, Ui.cresce(tx)], 12)
-		it.custom_minimum_size.x = 332
+		it.custom_minimum_size.x = 280
 		g.add_child(_toque(Ui.cresce(it), d))
 	for a in Jornal.anuncios(ed.ano, hash(ed.s) + 1, (3 - g.get_child_count() % 3) % 3):
 		var an := _anuncio(a, 332.0)
@@ -420,7 +420,7 @@ func _site(ed: Dictionary, tit: Dictionary) -> Control:
 		alta.add_child(Ui.linha([Ui.cresce(_txt(Banco.genero(x[0]), 15, TINTA, "LibreFranklin", false)), _txt("%+d%%" % int(round((x[1] - 1.0) * 100)), 15, Color("1d7a4a") if sobe else verm, "LibreFranklin", false)]))
 	var ans := Jornal.anuncios(ed.ano, hash(ed.s), 1)
 	if ans.size(): alta.add_child(_anuncio(ans[0], 320.0))
-	alta.custom_minimum_size.x = 330
+	alta.custom_minimum_size.x = 290
 	c.add_child(_fio(Color(TINTA, 0.15)))
 	c.add_child(Ui.linha([Ui.cresce(par), alta], 40))
 	return Ui.margem(c, 34, 22)

@@ -69,6 +69,7 @@ func _cor(iso: String) -> Color:
 	if cores.has(iso): return cores[iso]
 	if valores.has(iso):
 		var v := clampf(valores[iso], 0.0, 1.0) * 4.0
+		if Ui.claro: v = 4.0 - v   # no modo claro, mais forte é mais escuro
 		return Grafico.RAMPA[int(v)].lerp(Grafico.RAMPA[mini(int(v) + 1, 4)], v - int(v))
 	return Ui.TERRA
 

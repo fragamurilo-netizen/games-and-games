@@ -63,7 +63,7 @@ func _pelicula() -> Control:
 		q.texture = Quadro.textura(m, f, i, 320)
 		q.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		q.custom_minimum_size = Vector2(68, 62)
-		var col := Ui.coluna([q, Ui.linha([Ui.corta(Ui.rot(c.nome, 13, Ui.TINTA if c.corte else Ui.APAGADO, true)), Ui.rot(str(int(c.nota)), 15, Ui.cor_nota(c.nota), true)], 4)], 3)
+		var col := Ui.coluna([q, Ui.linha([Ui.corta(Ui.fixa(Ui.rot(c.nome, 13, Ui.TINTA, true))), Ui.fixa(Ui.rot(str(int(c.nota)), 15, Ui.TINTA, true), Ui.cor_nota(c.nota).lightened(0.45 if Ui.claro else 0.0))], 4)], 3)
 		var p := Ui.clicavel(col, func(): muda("fotograma", i), i == _selecionada(), 4, Color("0c0e13"))
 		Ui.cresce(p, Negativo.duracao(c) / 16.0)
 		p.tooltip_text = "%s · %.1f s\n%s" % [c.nome, Negativo.duracao(c), c.texto]

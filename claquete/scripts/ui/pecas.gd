@@ -88,7 +88,7 @@ static func cartao(m: Mundo, id: String, acao: Callable, op := {}) -> Control:
 	if op.has("nota"):
 		var s := Ui.selo(op.nota, 32)
 		s.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		s.position = Vector2(w - 38, 6)
+		s.offset_left = -38; s.offset_right = -6; s.offset_top = 6; s.offset_bottom = 38
 		c.add_child(s)
 	return Ui.clicavel(c, acao, op.get("marcado", false), 3, Ui.BOTAO)
 

@@ -158,7 +158,7 @@ func _degrau(quem: String, por: String, x: Dictionary, i: int) -> Control:
 	c.add_child(nome)
 	c.add_child(Ui.ao_lado(Ui.rot(x.sub + ("  ·  estimativa" if x.est else ""), 13, Ui.CINZA), HORIZONTAL_ALIGNMENT_CENTER))
 	var bl := PanelContainer.new()
-	var sb := Ui.caixa(OURO[i].darkened(0.62), 4, 8, OURO[i])
+	var sb := Ui.caixa(OURO[i].lerp(Color.WHITE, 0.78) if Ui.claro else OURO[i].darkened(0.62), 4, 8, OURO[i])
 	sb.set_border_width_all(0)
 	sb.border_width_top = 4
 	bl.add_theme_stylebox_override("panel", sb)

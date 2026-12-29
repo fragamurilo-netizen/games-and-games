@@ -267,11 +267,12 @@ func _calor() -> void:
 		_letra(Vector2(esq - 10, (i + 0.5) * cel.y + 5), op.linhas[i], Ui.TINTA, 14, 1.0)
 		for k in nc:
 			var q := clampf(v[i][k] / topo, 0.0, 1.0) * 3.999
-			var cor: Color = RAMPA[int(q)].lerp(RAMPA[int(q) + 1], q - int(q))
+			var e := 3.999 - q if Ui.claro else q
+			var cor: Color = RAMPA[int(e)].lerp(RAMPA[int(e) + 1], e - int(e))
 			if q < 0.4: cor = Ui.PAINEL2.lerp(cor, q / 0.4)
 			var r := Rect2(_a.position + Vector2(k, i) * cel + Vector2(1, 1), cel - Vector2(2, 2))
 			draw_rect(r, cor)
-			if cel.x > 44.0 and v[i][k] > 0.0: _letra(r.get_center() + Vector2(0, 5), _fy.call(v[i][k]), Color("10151d") if q > 1.55 else Ui.TINTA, 13, 0.5)
+			if cel.x > 44.0 and v[i][k] > 0.0: _letra(r.get_center() + Vector2(0, 5), _fy.call(v[i][k]), Color("10151d") if Ui.luz(cor) > 0.2 else Ui.CLARO, 13, 0.5)
 			if alvo == Vector2i(k, i): draw_rect(r, Ui.AMARELO, false, 2.0)
 	for k in nc: _letra(Vector2(_a.position.x + (k + 0.5) * cel.x, size.y - 5), op.colunas[k], Ui.CINZA, 13, 0.5)
 	if alvo.x >= 0: _dica(get_local_mouse_position(), [[op.linhas[alvo.y] + ", " + op.colunas[alvo.x]], [_fy.call(v[alvo.y][alvo.x])]])

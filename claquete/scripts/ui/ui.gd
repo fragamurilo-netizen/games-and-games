@@ -40,7 +40,7 @@ static var destaque := AMARELO
 static var texto: FontVariation
 static var forte: FontVariation
 static var titulo: Font
-static var _tema: Theme
+static var _temas := {false: null, true: null}
 
 
 static func modo(claro_: bool) -> bool:
@@ -49,8 +49,16 @@ static func modo(claro_: bool) -> bool:
 	FUNDO = Color(c.FUNDO); BARRA = Color(c.BARRA); PAINEL = Color(c.PAINEL); PAINEL2 = Color(c.PAINEL2); LINHA = Color(c.LINHA); BORDA = Color(c.BORDA)
 	CAMPO = Color(c.CAMPO); BOTAO = Color(c.BOTAO); SOBRE = Color(c.SOBRE); TINTA = Color(c.TINTA); CINZA = Color(c.CINZA); APAGADO = Color(c.APAGADO)
 	VINHO2 = Color(c.VINHO2); BOM = Color(c.BOM); MEDIO = Color(c.MEDIO); RUIM = Color(c.RUIM); MAR = Color(c.MAR); TERRA = Color(c.TERRA)
-	_tema = null
 	return true
+
+
+## Monta alguma coisa sempre no modo escuro: noites de gala, películas, painéis que fazem parte da cena.
+static func no_escuro(fn: Callable) -> Variant:
+	var antes := claro
+	if antes: modo(false)
+	var r: Variant = fn.call()
+	if antes: modo(true)
+	return r
 
 
 static func luz(c: Color) -> float:
@@ -124,8 +132,7 @@ static func caixa(cor: Color, raio := 4, margem := 0, borda := Color.TRANSPARENT
 
 
 static func tema() -> Theme:
-	if _tema:
-		return _tema
+	if _temas[claro]: return _temas[claro]
 	texto = fonte_peso(430)
 	forte = fonte_peso(680)
 	titulo = load("res://assets/fontes/LeagueGothic.ttf")
@@ -184,7 +191,7 @@ static func tema() -> Theme:
 	t.set_stylebox("slider", "HSlider", caixa(CAMPO, 3, 3))
 	t.set_stylebox("grabber_area", "HSlider", caixa(Color("c2941a"), 3, 3))
 	t.set_stylebox("grabber_area_highlight", "HSlider", caixa(AMARELO, 3, 3))
-	_tema = t
+	_temas[claro] = t
 	return t
 
 

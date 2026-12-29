@@ -35,7 +35,7 @@ func _sede(mp: Mapa) -> void:
 ## Cartão-postal com moldura branca e o nome do lugar escrito em cima.
 static func cartao(id: String, nome: String, w: float, iso := "", tam := 0, ano := 2027) -> Control:
 	var im := Postal.no(id, w, ano)
-	var l := Pecas.fonte(Ui.rot(nome, 12, Color.WHITE), "Lobster")
+	var l := Ui.fixa(Pecas.fonte(Ui.rot(nome, 12), "Lobster"), Color.WHITE)
 	var px := tam if tam else int(w * 0.13)
 	while px > 11 and l.get_theme_font("font").get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > w - 20: px -= 1
 	l.add_theme_font_size_override("font_size", px)

@@ -436,6 +436,9 @@ func encomendar(o: Dictionary) -> Dictionary:
 		o.base += (g - 66.0) * 0.14
 		mudar_relacao(o.autor, 3.0)
 	var r := Roteiro.criar(self, o)
+	if o.has("proposta"):   # a história já foi sorteada e aprovada; quem escreve decide a qualidade
+		for k in ["papeis", "premissa", "sinopse", "gancho", "cenas", "dur", "titulo"]: r[k] = o.proposta[k].duplicate(true) if o.proposta[k] is Array else o.proposta[k]
+		titulos[r.titulo] = true
 	r.preco = custo
 	var f := Producao.criar(self, r)
 	f.reescrita_ate = semana + 4 + int(t / 20.0)

@@ -21,11 +21,16 @@ var _vozes: Array[AudioStreamPlayer] = []
 
 
 func _init() -> void:
+	theme = Ui.no_escuro(Ui.tema)
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 
 
 func comeca(jogo_, p_: Dictionary) -> Noite:
+	return Ui.no_escuro(_abre_noite.bind(jogo_, p_))
+
+
+func _abre_noite(jogo_, p_: Dictionary) -> Noite:
 	jogo = jogo_
 	m = jogo.m
 	p = p_
@@ -81,16 +86,17 @@ func segue() -> void:
 		fim()
 		return
 	falta = passos[no][0]
-	passos[no][1].call()
+	Ui.no_escuro(passos[no][1])
 	_botoes()
 
 
 func _botoes() -> void:
 	Ui.limpar(pe)
 	if acabou: return
-	pe.add_child(Ui.bot_ic("avante", segue, "Ir para o próximo momento", 18, "Avançar"))
-	pe.add_child(Ui.espaco())
-	pe.add_child(Ui.bot(pular, pula))
+	Ui.no_escuro(func():
+		pe.add_child(Ui.bot_ic("avante", segue, "Ir para o próximo momento", 18, "Avançar"))
+		pe.add_child(Ui.espaco())
+		pe.add_child(Ui.bot(pular, pula)))
 
 
 ## Vai direto ao fim. Quem monta a noite cuida para que o fim mostre tudo sozinho.
@@ -103,7 +109,7 @@ func fim() -> void:
 	if acabou: return
 	acabou = true
 	Ui.limpar(pe)
-	for b in saidas(): pe.add_child(b)
+	Ui.no_escuro(func(): for b in saidas(): pe.add_child(b))
 
 
 func saidas() -> Array:

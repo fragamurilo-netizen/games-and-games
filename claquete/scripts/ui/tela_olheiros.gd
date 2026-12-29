@@ -214,7 +214,7 @@ func _caderno() -> Control:
 	Pecas.enche_fila(g, 118.0)
 	var esq := Ui.coluna([Ui.linha([abas("ver", [["abertos", "Em aberto"], ["assinado", "Da casa"], ["perdido", "Perdidos"], ["todos", "Todos"]], "abertos")]), Ui.linha([Ui.rot("Ordenar", 13, Ui.CINZA), abas("ordem", [["data", "Chegada"], ["v", "Futuro"], ["idade", "Mais jovens"]], "data")], 8)], 8)
 	esq.add_child(rola("relatorios", g) if rs else Ui.rot("Nada por aqui.", 15, Ui.CINZA))
-	return dividir(esq, _folha(sel) if sel else vazio("Nada por aqui", "Troque o filtro ao lado."), 420)
+	return dividir(esq, _folha(sel) if sel else vazio("Nada por aqui", "Troque o filtro ao lado."), 300)
 
 
 func _cartao(r: Dictionary, marcado: bool) -> Control:
@@ -332,7 +332,7 @@ static func _carimbo(txt: String, cor: Color) -> Control:
 ## O que fazer com o relatório, ao lado da folha.
 func _acoes(r: Dictionary, id: String) -> Control:
 	var c := Ui.coluna([], 14)
-	Ui.larg(c, 300)
+	Ui.larg(c, 262)
 	c.size_flags_horizontal = Control.SIZE_FILL
 	if r.estado in ["novo", "guardado"]:
 		c.add_child(Pecas.corpo_icone("relogio", "Outro estúdio pode chegar antes de %s" % m.data_curta(r.ate) if m.novatos.has(id) else "O relatório vale até %s" % m.data_curta(r.ate), Ui.MEDIO, 14))

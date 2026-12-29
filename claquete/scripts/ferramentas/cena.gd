@@ -18,6 +18,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 	match String(args.get("o", "jogo")):
 		"menu":
 			jogo.mostrar_menu()
+			if args.has("sorteio"): jogo.get_child(-1)._sortear_tudo()
 			if args.has("etapa"): jogo.get_child(-1).etapa(int(args.etapa))
 			await foto(jogo, args.get("nome", "menu"), float(args.get("seg", 1.2)))
 		"lote":

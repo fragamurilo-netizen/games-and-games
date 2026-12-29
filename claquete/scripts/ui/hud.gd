@@ -311,9 +311,10 @@ func _aconselha() -> void:
 	var bs := Ui.linha([], 8)
 	if t: bs.add_child(Ui.bot(t.ir if t.faz == "" else "Resolver", func(): jogo.lia._ir(t.lugar, t.get("aba", ""), t.filme, t.get("sel", "")), true))
 	if ts.size() > 1 or t.get("faz", "") != "": bs.add_child(Ui.bot("Ver com a Lia" if ts.size() < 2 else "Mais %d com a Lia" % (ts.size() - 1), func(): jogo.assistente()))
-	var col := Ui.coluna([Ui.rot("PRÓXIMO PASSO" if t else "TUDO EM DIA", 12, Ui.APAGADO, true), Ui.rot(t.get("titulo", "O estúdio está andando"), 18, Ui.TINTA, true, true), tx, Ui.margem(bs, 0, 6, 0, 0)], 3)
+	var col := Ui.coluna([Ui.rot("PRÓXIMO PASSO" if t else "TUDO EM DIA", 12, Ui.APAGADO, true), Ui.larg(Ui.rot(t.get("titulo", "O estúdio está andando"), 18, Ui.TINTA, true, true), 292), tx, Ui.margem(bs, 0, 6, 0, 0)], 3)
 	conselho.add_child(col)
 	conselho.size = Vector2.ZERO
+	get_tree().process_frame.connect(conselho.reset_size, CONNECT_ONE_SHOT)
 
 
 ## Letreiro de notícias que corre no pé da tela.

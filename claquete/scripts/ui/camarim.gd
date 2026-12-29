@@ -2,7 +2,8 @@ class_name Camarim
 extends RefCounted
 ## A mesa de elenco tem quatro listas e uma página por intérprete.
 const CREME := Color("f0e3c7")
-const PAPEL := Color("25252b")
+static var PAPEL: Color:
+	get: return Ui.sup("25252b")
 const COBRE := Color("e5b88d")
 const ABAS := [["companhia", "Em atividade"], ["prazos", "Compromissos"], ["contatos", "Conversas"], ["memorial", "Memorial"]]
 
@@ -169,12 +170,12 @@ static func prova(t: Tela, id: String) -> Control:
 		if modo == "idade": opt.ano = int(p.nasc) + idades[i]
 		if modo == "giro": opt.giro_teste = [-27, 0, 27][i]
 		if modo == "expressoes": opt.expr = ["surpresa", "tristeza", "riso"][i]
-		var figura := Retrato.novo(m, id, 232, 265, opt)
+		var figura := Retrato.novo(m, id, 206, 236, opt)
 		figura.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		figura.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var item := Ui.coluna([figura, Ui.rot("0%d     %s" % [i + 1, nomes[i]], 16, CREME, true)], 8)
 		quadros.add_child(Ui.enche(item))
-	quadros.custom_minimum_size.y = 344
+	quadros.custom_minimum_size.y = 312
 	raiz.add_child(quadros)
 	var visto := Elenco.talento_visto(m, id)
 	var lo := maxi(1, roundi(visto.v) - int(visto.margem))

@@ -9,6 +9,7 @@ var onde := {"ano": 2027, "cidade": "poa", "iso": "BR", "pinos": []}
 var criacao := {"estudio": "Estúdio Alvorada", "porte": "medio", "bastidor": 2, "semente": ""}
 var editor := {}
 var anterior := {}
+var sorteado := false
 var vaga_aberta := "auto"
 var pagina: MarginContainer
 var atual := 0
@@ -68,6 +69,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		match e.keycode:
 			KEY_N: _criar()
 			KEY_R: _exemplo()
+			KEY_S: _sortear_tudo()
 			KEY_C:
 				if not Mundo.existe(): return
 				_continuar()
@@ -101,8 +103,26 @@ func etapa(n: int) -> void:
 	local = Ui.rot("", 16, AGUA, true)
 	_local()
 	var proximo := Ui.bot("Avançar   ›" if n < 4 else "Abrir o estúdio", etapa.bind(n + 1) if n < 4 else _abrir, true)
-	var rodape := Ui.linha([Ui.bot_ic("voltar", etapa.bind(n - 1), "Esc", 17, "Voltar"), local, aviso, Ui.rot("1 a 4   ·   Etapas       Esc   ·   Voltar", 14, Ui.CINZA), proximo], 18)
-	var caixa := Ui.painel(Ui.coluna([cab, Ui.faixa(Color("b5c5bd"), 10), Ui.enche(centro), Ui.separador(), rodape], 15), 24, Color(Ui.FUNDO, 0.965))
+	var dado: Control = Ui.espaco()
+	match n:
+		1: dado = Ui.bot_ic("dado", func():
+			var novo := Sorteio.fundador(Sorteio.novo_dado(), onde.iso, onde.ano, onde.cidade)
+			for k in ["lema", "editorial", "simbolo", "cores", "vinheta", "capital"]: novo[k] = opt[k]
+			opt = novo
+			etapa(1), "Outra pessoa, com outro rosto e outro passado", 18, "Sortear a pessoa")
+		2: dado = Ui.bot_ic("dado", func():
+			var s := Sorteio.estudio(Sorteio.novo_dado())
+			onde = s.onde
+			etapa(2), "Outra cidade e outra época", 18, "Sortear cidade e ano")
+		3: dado = Ui.bot_ic("dado", func():
+			var rng := Sorteio.novo_dado()
+			Sorteio.marca(rng, opt)
+			criacao.estudio = Nomes.estudio(rng, onde.iso).left(36)
+			etapa(3), "Nome, lema, linha editorial, símbolo e cores", 18, "Sortear a marca")
+		4: if sorteado: dado = Ui.bot_ic("dado", _sortear_tudo, "Outro estúdio, do zero", 18, "Sortear tudo de novo")
+	dado.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	var rodape := Ui.linha([Ui.bot_ic("voltar", etapa.bind(n - 1), "Esc", 17, "Voltar"), dado, local, aviso, Ui.rot("1 a 4   ·   Etapas       Esc   ·   Voltar", 14, Ui.CINZA), proximo], 18)
+	var caixa := Ui.painel(Ui.coluna([cab, Ui.separador(), Ui.enche(centro), Ui.separador(), rodape], 15), 24, Color(Ui.FUNDO, 0.965))
 	pagina.add_child(Ui.margem(caixa, 63, 32, 63, 32))
 
 
@@ -121,15 +141,16 @@ func _inicio() -> Control:
 		criacao = anterior.criacao
 		editor = anterior.editor
 		anterior = {}
-	var marca := Ui.coluna([Ui.tit("CLAQUETE", 186, AMENDOIM), Ui.rot("O cinema do mundo inteiro, de 1920 até o futuro.", 21),
-		Ui.rot("Funde um estúdio, produza e atue nos seus filmes.", 21), Ui.espaco(12), Ui.rot("VERSÃO  1.0     /     F1   GUIA DA SEMANA      F11   TELA CHEIA", 14, AGUA, true), Ui.espaco(40),
-		Ui.rot("PORTO ALEGRE    /    2012", 16, AGUA, true),
-		Ui.espaco(10), Ui.linha([Ui.bot("Jogar O Último Rolo", _exemplo, true), Ui.espaco()]),
-		Ui.espaco(8), Ui.rot("Uma ideia no caderno e três finalistas para entrevistar.", 16, AMENDOIM),
-		Ui.espaco(30), Ui.rot("N   ·   Nova carreira      R   ·   O Último Rolo" + ("      C   ·   Continuar" if Mundo.existe() else ""), 15, AGUA)], 0)
+	var marca: Control = Ui.no_escuro(func():
+		return Ui.coluna([Ui.tit("CLAQUETE", 186, AMENDOIM), Ui.rot("O cinema do mundo inteiro, de 1920 até o futuro.", 21),
+			Ui.rot("Funde um estúdio, produza e atue nos seus filmes.", 21), Ui.espaco(12), Ui.rot("VERSÃO  %s     /     F1   GUIA DA SEMANA      F11   TELA CHEIA" % ProjectSettings.get_setting("application/config/version"), 14, AGUA, true), Ui.espaco(40),
+			Ui.rot("PORTO ALEGRE    /    2012", 16, AGUA, true),
+			Ui.espaco(10), Ui.linha([Ui.bot("Jogar O Último Rolo", _exemplo, true), Ui.espaco()]),
+			Ui.espaco(8), Ui.rot("Uma ideia no caderno e três finalistas para entrevistar.", 16, AMENDOIM),
+			Ui.espaco(30), Ui.rot("N   ·   Nova carreira      S   ·   Sortear tudo      R   ·   O Último Rolo" + ("      C   ·   Continuar" if Mundo.existe() else ""), 15, AGUA)], 0))
 	marca.alignment = BoxContainer.ALIGNMENT_CENTER
 	var v := Ui.coluna([Ui.tit("Nova carreira", 44), Ui.rot("Quem vai assinar os seus filmes?", 17, AGUA, true),
-		Ui.bot("Criar minha carreira", _criar, true), Ui.espaco(4), Ui.separador(), Ui.tit("Entrada rápida", 28, AMENDOIM),
+		Ui.bot("Criar minha carreira", _criar, true), Ui.bot_ic("dado", _sortear_tudo, "Fundador, cidade, época, nome, cores e lema. Dá para sortear de novo antes de assinar.", 20, "Sortear um estúdio inteiro"), Ui.espaco(4), Ui.separador(), Ui.tit("Entrada rápida", 28, AMENDOIM),
 		Ui.rot("Comece com um perfil pronto ou ajuste as escolhas antes de assinar.", 15, Ui.CINZA, false, true),
 		_editor_nome(), _porte(), _bastidores(), Ui.bot("Revisar e começar", etapa.bind(4))], 12)
 	var pastas := []
@@ -144,11 +165,33 @@ func _inicio() -> Control:
 		var sel := Ui.opcoes(nomes, 0, func(k): vaga_aberta = pastas[k])
 		v.add_child(Ui.linha([Ui.cresce(sel), Ui.bot_ic("play", _continuar, "Abrir esta partida", 18, "Continuar")]))
 	v.add_child(aviso)
-	var p := Ui.painel(Ui.coluna([Ui.faixa(Ui.TINTA, 14), Ui.margem(v, 25, 13, 25, 12)], 0), 0, Color(Ui.PAINEL, 0.97))
+	var p := Ui.painel(Ui.margem(v, 25, 20, 25, 16), 0, Color(Ui.PAINEL, 0.97))
 	p.custom_minimum_size.x = 478
 	var centro := CenterContainer.new()
 	centro.add_child(Ui.linha([marca, p], 118))
-	return centro
+	var modo := Ui.bot_ic("sol" if Ui.claro else "lua", func():
+		jogo.troca_modo()
+		theme = Ui.tema()
+		etapa(0), "Modo claro ou escuro", 20)
+	modo.size_flags_horizontal = SIZE_SHRINK_END
+	modo.size_flags_vertical = SIZE_SHRINK_BEGIN
+	var tudo := MarginContainer.new()
+	tudo.add_child(centro)
+	tudo.add_child(Ui.margem(modo, 24, 24))
+	tudo.get_child(1).mouse_filter = MOUSE_FILTER_IGNORE
+	return tudo
+
+
+## Uma partida nova inteira no dado. Cai na última etapa, onde dá para sortear de novo ou ajustar.
+func _sortear_tudo() -> void:
+	var s := Sorteio.estudio(Sorteio.novo_dado(), {"bastidor": criacao.bastidor})
+	anterior = {}
+	onde = s.onde
+	opt = s.opt
+	criacao = s.criacao
+	editor = {"iniciado": true}
+	sorteado = true
+	etapa(4)
 
 
 func _exemplo() -> void:
@@ -184,7 +227,7 @@ func _editor_nome() -> Control:
 	var nome := EditorFundador.campo(criacao, "estudio", 36, _marca, "Nome do estúdio")
 	var dado := Ui.bot_ic("dado", func():
 		var gerador := Mundo.new()
-		gerador.rng.seed = hash([criacao.estudio, onde.cidade])
+		gerador.rng.randomize()
 		criacao.estudio = Nomes.estudio(gerador.rng, onde.iso).left(36)
 		nome.text = criacao.estudio
 		_marca(), "Sortear nome")

@@ -205,7 +205,7 @@ func _linha_tempo(p: Dictionary, onde := -1.0) -> Control:
 		for i in 3:
 			var w: float = (c.size.x - 4.0) * float(p[Producao.FASES[i]]) / tot
 			c.draw_style_box(Ui.caixa(Color(["3f5f7a", "9a6a1c", "6a4a86"][i]), 3), Rect2(x, 0, w - 2, 26))
-			c.draw_string(Ui.forte, Vector2(x + 8, 18), "%d sem." % int(p[Producao.FASES[i]]), HORIZONTAL_ALIGNMENT_LEFT, w - 10, 13, Ui.TINTA)
+			c.draw_string(Ui.forte, Vector2(x + 8, 18), "%d sem." % int(p[Producao.FASES[i]]), HORIZONTAL_ALIGNMENT_LEFT, w - 10, 13, Ui.CLARO)
 			c.draw_string(Ui.texto, Vector2(x + 2, 42), Producao.NOME_FASE[Producao.FASES[i]], HORIZONTAL_ALIGNMENT_LEFT, w, 13, Ui.CINZA)
 			x += w
 		if onde >= 0.0:
@@ -254,6 +254,7 @@ func _equipe() -> Control:
 	if pode:
 		var falta := Producao.falta(f)
 		col.add_child(Ui.linha([Ui.cresce(Ui.rot("Clique num cargo para procurar alguém e negociar." if falta else "Equipe fechada. Dá para trocar pagando 10% do cachê.", 15, Ui.CINZA)),
+			Ui.bot_ic("dado", func(): Sorteio.nomes_novos(m, f); m.salvar(); jogo.atualizar(), "Batizar todas as personagens de novo", 17, "Sortear nomes"),
 			Ui.bot("Deixar o departamento fechar o resto", faz("O departamento de elenco fechou os cargos que faltavam.", func(): m.escalar_tudo(f)))]))
 	col.add_child(rola("vagas", g))
 	if f.papeis[0].ator and f.papeis[1].ator:

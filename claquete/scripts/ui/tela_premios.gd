@@ -72,7 +72,7 @@ func _prateleira(cs: Array, por: Dictionary) -> Control:
 		tr.size_flags_horizontal = SIZE_FILL
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if futuro: tr.modulate = Color(1, 1, 1, 0.35)
-		var nome := Ui.ao_lado(Ui.corta(Ui.rot(curto(c) + (" ×%d" % g.size() if g.size() > 1 else ""), 13, Color("ffd98a") if g else Color("9c8672"), not g.is_empty())), HORIZONTAL_ALIGNMENT_CENTER)
+		var nome := Ui.fixa(Ui.ao_lado(Ui.corta(Ui.rot(curto(c) + (" ×%d" % g.size() if g.size() > 1 else ""), 13, Ui.TINTA, not g.is_empty())), HORIZONTAL_ALIGNMENT_CENTER), Color("ffd98a") if g else Color("b39c86"))
 		var cel := Ui.coluna([Ui.margem(tr, 0, 6, 0, 0), nome], 5)
 		nome.custom_minimum_size.y = 26
 		nome.vertical_alignment = VERTICAL_ALIGNMENT_TOP
