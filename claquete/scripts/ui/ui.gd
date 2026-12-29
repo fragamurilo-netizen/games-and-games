@@ -579,6 +579,21 @@ static func sinal(v: float, sufixo := "") -> String:
 # ---------------------------------------------------------------- clique
 
 ## Linha inteira clicável, com fundo no passar do mouse. O conteúdo não captura o clique.
+## Etiquetas curtas do que ajuda e do que atrapalha: [[texto, é bom, frase inteira], …].
+static func efeitos(lista: Array, tam := 12, sep := 4) -> HFlowContainer:
+	var f := fluxo([], sep)
+	for x in lista:
+		var cor: Color = BOM if x[1] else RUIM
+		var s := caixa(Color(cor, 0.16), 3, 1)
+		s.content_margin_left = 6; s.content_margin_right = 6
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", s)
+		p.add_child(rot(x[0], tam, sobre_painel(cor), true))
+		if x.size() > 2: p.tooltip_text = x[2]
+		f.add_child(p)
+	return f
+
+
 static func clicavel(filho: Control, acao: Callable, marcado := false, margem_ := 7, base := Color.TRANSPARENT) -> PanelContainer:
 	var p := PanelContainer.new()
 	var normal := caixa(Color(destaque, 0.22) if marcado else base, 4, margem_, Color(destaque, 0.8) if marcado else Color.TRANSPARENT)

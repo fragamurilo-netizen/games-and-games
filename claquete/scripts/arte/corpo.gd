@@ -907,8 +907,11 @@ func _bracos() -> void:
 static func quadro(tipo: String, tot_ := 15.4) -> Rect2:
 	match tipo:
 		"rosto": return Rect2(-1.35, -1.55, 2.7, 3.24)
+		"cara": return Rect2(-1.12, -1.26, 2.24, 2.52)     # miniatura: só a cabeça, sem ar em volta
+		"peito": return Rect2(-1.95, -1.32, 3.9, 3.6)      # miniatura deitada: cabeça, ombros e a gola da roupa
 		"busto": return Rect2(-2.1, -1.75, 4.2, 5.04)
 		"retrato": return Rect2(-1.66, -1.55, 3.32, 4.15)
 		"cartao": return Rect2(-1.6, -1.45, 3.2, 4.5)   # com o nome por cima do peito
 		"meio": return Rect2(-3.2, -1.8, 6.4, 9.0)
+		"roupa": return Rect2(-2.5, -1.3, 5.0, 6.9)       # miniatura em pé: da cabeça ao quadril, com a roupa inteira de cima
 	return Rect2(-3.4, -1.9, 6.8, tot_ + 1.4)

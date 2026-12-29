@@ -26,6 +26,9 @@ const EFEITOS := {
 	"reputacao": ["Reputação cresce %s mais devagar", "Reputação cresce %s mais rápido", true, true],
 	"imprevisto": ["Imprevistos %s mais raros", "Imprevistos %s mais frequentes", false, true]}
 
+const CURTOS := {"cache": "Cachês", "amizade": "Amizades", "magoa": "Mágoas", "rixa": "Rixas", "prazo": "Prazo", "cena": "Cenas", "erro": "Erro de olheiro", "novato": "Novatos", "famoso": "Famosos", "campanha": "Campanhas",
+	"sorte": "Surpresa", "credito": "Crédito", "custo": "Custo do set", "roteiro": "Textos", "festival": "Festivais", "reputacao": "Reputação", "imprevisto": "Imprevistos"}
+
 ## chave: [nome, ícone, frase, efeitos, traço que não combina]
 const TRACOS := {
 	"perfeccionismo": ["Perfeccionismo", "lapis", "A tomada boa é sempre a próxima.", {"cena": 3.0, "prazo": 0.10, "custo": 0.04}, ""],
@@ -145,6 +148,38 @@ static func frases(ef: Dictionary) -> Array:
 		if k == "sorte": bom = true
 		(bons if bom else maus).append([(E[1] if v > 0 else E[0]) % n, bom])
 	return bons + maus
+
+
+## O mesmo em etiquetas: [[texto curto, é bom, frase inteira], …].
+static func curtas(ef: Dictionary) -> Array:
+	var bons := []
+	var maus := []
+	for k in EFEITOS:
+		var v: float = ef.get(k, 0.0)
+		if absf(v) < 0.004: continue
+		var n := "%d%%" % roundi(absf(v) * 100.0) if EFEITOS[k][3] else str(snappedf(absf(v), 0.5)).trim_suffix(".0").replace(".", ",")
+		var f: Array = frases({k: v})[0]
+		(bons if f[1] else maus).append(["%s %s%s" % [CURTOS[k], "+" if v > 0 else "−", n], f[1], f[0]])
+	return bons + maus
+
+
+static func heranca_curta(op: Array) -> Array:
+	if op.is_empty(): return []
+	var x: Dictionary = op[2]
+	var r := []
+	if x.has("dom"): r.append(["+1 " + Fundador.COMPETENCIAS[x.dom], true])
+	var i: Dictionary = x.get("ini", {})
+	if i.has("reputacao"): r.append(["Reputação %s%d" % ["+" if i.reputacao > 0 else "−", absi(i.reputacao)], i.reputacao > 0])
+	if i.has("seguidores"): r.append(["Leitores fiéis", true])
+	if i.has("prestigio"): r.append(["Prestígio +%d" % i.prestigio, true])
+	if i.has("patrimonio"): r.append(["Patrimônio +%d%%" % roundi(i.patrimonio * 100.0), true])
+	if i.has("rival"): r.append(["Um desafeto", false])
+	if i.has("gaveta"): r.append(["Um roteiro pronto", true])
+	if i.has("dupla"): r.append(["Alguém de confiança", true])
+	if i.has("lingua"): r.append(["Mais um idioma", true])
+	var inteiras := heranca(op)
+	for q in r.size(): r[q].append(inteiras[q][0])
+	return r + curtas(x.get("ef", {}))
 
 
 ## O que um capítulo deixou, em palavras.

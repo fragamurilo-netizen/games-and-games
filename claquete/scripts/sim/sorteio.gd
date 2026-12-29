@@ -39,20 +39,25 @@ static func fundador(rng: RandomNumberGenerator, iso: String, ano: int, cidade :
 	d.cidade = Sedes.inicial(iso, cidade)
 	d.moradia = d.cidade
 	d.linguas = Sedes.idiomas(d.cidade)
-	d.origem = _de(rng, Fundador.ORIGENS.keys())
-	d.profissao = Fundador.ORIGENS[d.origem][1]
-	d.contato = Fundador.ORIGENS[d.origem][3]
-	d.experiencia = Fundador.sugestao(d.origem)
+	# Parte de um tipo pronto e troca um traço e um capítulo, para duas pessoas do mesmo tipo não saírem iguais.
+	Vivencia.veste(d, _de(rng, Vivencia.ARQUETIPOS.keys()), ano)
+	d.tracos.remove_at(rng.randi() % d.tracos.size())
+	for i in 8:
+		if d.tracos.size() >= 2 + rng.randi() % 2: break
+		var t: String = _de(rng, Vivencia.TRACOS.keys())
+		if t not in d.tracos: Vivencia.troca_traco(d, t)
+	var c: String = _de(rng, Vivencia.CAPITULOS.keys())
+	d.capitulos[c] = _de(rng, Vivencia.CAPITULOS[c][2].keys())
+	d.assinatura = _de(rng, Vivencia.ASSINATURAS.keys())
 	d.formacao = _de(rng, FORMACOES)
 	d.historia = _de(rng, HISTORIAS)
-	d.ambicao = _de(rng, AMBICOES)
 	d.mentor = Nomes.pessoa(rng, iso, "F" if rng.randf() < 0.5 else "M", ano - d.idade - 28)
 	var f := Fisico.sortear(rng, {"fem": 1.0 if sexo == "F" else 0.0, "regiao": Figurino.regiao(iso), "ano": ano})
 	for k in Constituicao.MEDIDAS: f[k] = f.get(k, 0.0)
 	f.oculos = _de(rng, ["", "", "", "redondo"])
 	d.ficha = f
 	var roupas := EditorFundador.roupas_de(ano)
-	d.roupa = _de(rng, roupas)
+	if rng.randf() < 0.5: d.roupa = _de(rng, roupas)
 	return d
 
 

@@ -6,7 +6,8 @@ const FIM := 5
 const TELA_CINEMA := Rect2(446, 98, 1028, 578)      ## a tela pintada na sala de cinema
 const PLACA := Rect2(566, 204, 788, 128)            ## a placa vazia do portão
 ## [nome, cenário, pergunta da etapa]
-const ETAPAS := [["Quem sou", "camarim", "Quem vai assinar os seus filmes?"], ["A sede", "mapa", "Em que cidade e em que ano a história começa?"], ["A empresa", "diretoria", "Com que dinheiro, com que tamanho e com que regras?"],
+const ESPELHO := Rect2(130, 150, 740, 620)          ## o vidro do espelho do camarim
+const ETAPAS := [["Quem sou", "espelho", "Quem vai assinar os seus filmes?"], ["A sede", "mapa", "Em que cidade e em que ano a história começa?"], ["A empresa", "diretoria", "Com que dinheiro, com que tamanho e com que regras?"],
 	["A marca", "projecao", "O que aparece na tela antes de todo filme seu?"], ["A estreia", "portao", "Confira tudo e abra as portas."]]
 const VAGAS := [["auto", "Automática", "A carreira em andamento. O jogo grava aqui sozinho."], ["anterior", "Carreira anterior", "A que estava aberta antes desta."],
 	["manual1", "Arquivo 1", "Cópia que você guardou na pausa."], ["manual2", "Arquivo 2", "Cópia que você guardou na pausa."], ["manual3", "Arquivo 3", "Cópia que você guardou na pausa."]]
@@ -57,6 +58,7 @@ func _ready() -> void:
 	resized.connect(_encaixa)
 	_encaixa()
 	opt = Fundador.opcoes()
+	Vivencia.veste(opt, "cineclube", onde.ano)
 	Marca.vestir(opt)
 	etapa(0)
 	if not Ui.calmo and DisplayServer.get_name() != "headless": _abre_olho()
@@ -591,7 +593,51 @@ func _local() -> void:
 # ---------------------------------------------------------------- 1. quem sou
 
 func _quem() -> void:
-	_painel_em(EditorFundador.novo(opt, onde.ano, editor), 40, 84, -40, -84)
+	var q := Espelho.novo(opt, onde.ano)
+	q.passo = editor.get("passo", 0)
+	_na_pintura(q, ESPELHO)
+	# a plaquinha de latão na moldura
+	var nome := Ui.corta(Ui.ao_lado(Ui.tit("", 33, Color("2b1708")), HORIZONTAL_ALIGNMENT_CENTER))
+	var linha := Ui.corta(Ui.ao_lado(Ui.rot("", 14, Color("4a2c10"), true), HORIZONTAL_ALIGNMENT_CENTER))
+	var placa := PanelContainer.new()
+	var s := Ui.caixa(Color("e6bd68"), 5, 6, Color("7a4f16"))
+	s.set_border_width_all(2)
+	s.shadow_color = Color(0, 0, 0, 0.5)
+	s.shadow_size = 9
+	placa.add_theme_stylebox_override("panel", s)
+	placa.add_child(Ui.margem(Ui.coluna([nome, linha], -3), 14, 0, 14, 2))
+	placa.draw.connect(func():
+		for x in [9.0, placa.size.x - 9.0]:
+			placa.draw_circle(Vector2(x, placa.size.y * 0.5), 3.4, Color("8a5a1c"))
+			placa.draw_line(Vector2(x - 2.2, placa.size.y * 0.5 - 2.2), Vector2(x + 2.2, placa.size.y * 0.5 + 2.2), Color("4a2c10"), 1.2))
+	_na_pintura(placa, Rect2(265, 782, 470, 86))
+	var escreve := func():
+		nome.text = opt.artistico.strip_edges() if opt.artistico.strip_edges() else opt.civil
+		linha.text = "%d anos em %d   ·   %s" % [q.idade(), onde.ano + q.passo * 20, Vivencia.ARQUETIPOS[opt.arquetipo][0] if Vivencia.ARQUETIPOS.has(opt.get("arquetipo", "")) else opt.profissao]
+	escreve.call()
+	var barra := HBoxContainer.new()
+	barra.alignment = BoxContainer.ALIGNMENT_CENTER
+	barra.add_theme_constant_override("separation", 14)
+	barra.add_child(Ui.escolha(["Agora", "+20 anos", "+40 anos"], q.passo, func(i):
+		editor.passo = i
+		q.passo = i
+		q.mostra()
+		escreve.call(), 14))
+	var vista := Ui.bot_ic("olho", func():
+		q.inteiro = not q.inteiro
+		q.mostra(), "Alterna o rosto e o corpo inteiro", 16, "Rosto ou corpo")
+	vista.add_theme_font_size_override("font_size", 14)
+	barra.add_child(vista)
+	_na_pintura(barra, Rect2(180, 896, 640, 52))
+	var ed := EditorFundador.novo(opt, onde.ano, editor)
+	ed.mudou.connect(func():
+		q.mostra()
+		escreve.call())
+	ed.olha.connect(func(tudo):
+		if q.inteiro != tudo:
+			q.inteiro = tudo
+			q.mostra())
+	_painel_em(ed, 748, 78, -20, -80, 18)
 
 
 # ---------------------------------------------------------------- 2. a sede

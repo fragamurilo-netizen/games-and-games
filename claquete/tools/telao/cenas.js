@@ -457,20 +457,42 @@ CENAS.acervo = P => {
 
 // ---------------------------------------------------------------- CRIAÇÃO DA CARREIRA
 
-CENAS.camarim = P => {
+// vaso de rosas do camarim: base no meio, altura em escala
+const flores = (P, vx, vy, e) => {
+  P.poli([[vx - 44 * e, vy - 40 * e], [vx + 44 * e, vy - 40 * e], [vx + 30 * e, vy + 92 * e], [vx - 30 * e, vy + 92 * e]], P.linear(vx - 44 * e, 0, vx + 44 * e, 0, [[0, '#d8f0f0', 0.85], [0.4, '#8ab4b8', 0.7], [1, '#3a5a60', 0.85]]));
+  for (let i = 0; i < 13; i++) { const a = -Math.PI * (0.12 + 0.76 * P.r()), l = P.n(70, 180) * e, a0 = vx + Math.cos(a) * l * 0.7, b0 = vy - 44 * e + Math.sin(a) * l; P.traco([[vx, vy], [a0, b0]], '#3f6b43', 4 * e); for (let k = 0; k < 6; k++) P.oval(a0 + Math.cos(k * TAU / 6) * 11 * e, b0 + Math.sin(k * TAU / 6) * 11 * e, 14 * e, 14 * e, k % 2 ? '#d8344a' : '#b01f38'); P.oval(a0, b0, 8 * e, 8 * e, '#7a0f22'); }
+};
+// arara de figurino: cabides com roupas de cor, do chão ao cano
+const arara = (P, x, y, w, h) => {
+  P.camada(p => p.ret(x - 40, y + 20, w + 80, h, cor('#000000', 0.45)), { borrao: 40 });
+  for (const q of [x, x + w]) { P.traco([[q, y], [q, y + h]], '#c99a5c', 12); P.traco([[q - 3, y], [q - 3, y + h]], cor('#fff3d4', 0.5), 3); }
+  P.traco([[x - 20, y], [x + w + 20, y]], '#d9b680', 14); P.traco([[x - 20, y - 4], [x + w + 20, y - 4]], cor('#ffffff', 0.5), 3);
+  const cores = ['#c2405a', '#e8b84a', '#2f6b72', '#e9dcc3', '#33517a', '#7a4a8a', '#a8432f', '#4a6b3a', '#1f2a44', '#d98a5a', '#8a2a4a', '#5a7a8a'];
+  for (let i = 0; i < 12; i++) { const c = cores[i % cores.length], q = x + 48 + i * (w - 96) / 11, l = P.n(44, 62), a = P.n(330, 520), t = y + 46; P.anel(q, y + 14, 10, 14, '#e6e9ee', 3); P.traco([[q - l * 0.8, t + 20], [q, t - 14], [q + l * 0.8, t + 20]], '#d8c39a', 6);
+    P.poli([[q - 14, t + 2], [q + 14, t + 2], [q + l, t + 34], [q + l * 0.86, t + a], [q - l * 0.86, t + a], [q - l, t + 34]], P.linear(q - l, 0, q + l, 0, [[0, escuro(c, 0.35)], [0.35, claro(c, 0.16)], [0.7, c], [1, escuro(c, 0.5)]]));
+    for (let k = -1; k <= 1; k++) P.traco([[q + k * l * 0.4, t + 60], [q + k * l * 0.46, t + a - 6]], cor(escuro(c, 0.6), 0.5), 4); if (i % 3 === 0) for (let k = 0; k < 5; k++) P.oval(q, t + 60 + k * 46, 4, 4, claro(c, 0.6)); }
+};
+const camarim = (P, o) => {
   // espelho de camarim aceso, visto da cadeira: é aqui que a pessoa do jogo ganha rosto
   P.ret(0, 0, P.w, P.h, P.linear(0, 0, 0, P.h, [[0, '#2a1016'], [0.6, '#5a2430'], [1, '#160709']])); for (let i = 0; i < 28; i++) for (let j = 0; j < 12; j++) { const a = i * 70 + (j % 2) * 35, b = j * 66; P.oval(a, b, 9, 15, cor('#e8a06a', 0.09)); P.oval(a, b - 14, 4, 8, cor('#e8a06a', 0.08)); }
-  const ex = 960, ey = 356, ew = 1180, eh = 600, x = ex - ew / 2, y = ey - eh / 2; P.camada(p => p.redondo(x - 50, y - 40, ew + 100, eh + 110, 30, cor('#000000', 0.8)), { borrao: 34 }); P.redondo(x - 62, y - 62, ew + 124, eh + 124, 26, P.linear(0, y - 62, 0, y + eh + 62, [[0, '#f3dcb0'], [0.5, '#c99a5c'], [1, '#6b4322']])); P.redondo(x - 50, y - 50, ew + 100, eh + 100, 20, P.linear(0, y - 50, 0, y + eh + 50, [[0, '#fff3d4'], [1, '#d9b680']]));
-  const g = P.x; g.save(); g.beginPath(); g.roundRect(x, y, ew, eh, 10); g.clip(); P.ret(x, y, ew, eh, P.linear(x, y, x + ew, y + eh, [[0, '#6a4a50'], [0.5, '#3a2228'], [1, '#22141a']])); P.camada(p => { p.cortina(x - 20, y - 10, 330, eh + 20, '#7a2438', { dobras: 6 }); p.cortina(x + ew - 280, y - 10, 320, eh + 20, '#7a2438', { dobras: 6 }); for (let i = 0; i < 9; i++) { const c = p.um(['#e8b84a', '#2f6b72', '#c2405a', '#e9dcc3', '#33517a', '#7a4a8a']), q = x + 360 + i * 52; p.poli([[q, y + 160], [q + 40, y + 160], [q + 50, y + 520], [q - 8, y + 520]], p.linear(q, 0, q + 40, 0, [[0, claro(c, 0.2)], [1, escuro(c, 0.4)]])); } p.ret(x + 330, y + 144, 520, 9, '#e6e9ee'); p.luz(x + ew * 0.5, y + 60, 460, '#ffd9a0', 0.7); }, { borrao: 10 }); P.poli([[x, y], [x + ew * 0.32, y], [x + ew * 0.1, y + eh], [x, y + eh]], cor('#ffffff', 0.07)); P.poli([[x + ew * 0.5, y], [x + ew * 0.58, y], [x + ew * 0.36, y + eh], [x + ew * 0.28, y + eh]], cor('#ffffff', 0.05)); g.restore();
+  const { ex, ey, ew, eh, ba } = o, x = ex - ew / 2, y = ey - eh / 2; P.camada(p => p.redondo(x - 50, y - 40, ew + 100, eh + 110, 30, cor('#000000', 0.8)), { borrao: 34 }); P.redondo(x - 62, y - 62, ew + 124, eh + 124, 26, P.linear(0, y - 62, 0, y + eh + 62, [[0, '#f3dcb0'], [0.5, '#c99a5c'], [1, '#6b4322']])); P.redondo(x - 50, y - 50, ew + 100, eh + 100, 20, P.linear(0, y - 50, 0, y + eh + 50, [[0, '#fff3d4'], [1, '#d9b680']]));
+  const g = P.x; g.save(); g.beginPath(); g.roundRect(x, y, ew, eh, 10); g.clip(); P.ret(x, y, ew, eh, P.linear(x, y, x + ew, y + eh, [[0, '#6a4a50'], [0.5, '#3a2228'], [1, '#22141a']])); P.camada(p => { p.cortina(x - 20, y - 10, o.cria ? 210 : 330, eh + 20, '#7a2438', { dobras: 6 }); p.cortina(x + ew - (o.cria ? 180 : 280), y - 10, o.cria ? 210 : 320, eh + 20, '#7a2438', { dobras: 6 }); for (let i = 0; i < 9; i++) { const c = p.um(['#e8b84a', '#2f6b72', '#c2405a', '#e9dcc3', '#33517a', '#7a4a8a']), q = x + (o.cria ? 170 : 360) + i * (o.cria ? 46 : 52); p.poli([[q, y + 160], [q + 40, y + 160], [q + 50, y + 520], [q - 8, y + 520]], p.linear(q, 0, q + 40, 0, [[0, claro(c, 0.2)], [1, escuro(c, 0.4)]])); } p.ret(x + (o.cria ? 150 : 330), y + 144, o.cria ? 450 : 520, 9, '#e6e9ee'); p.luz(x + ew * 0.5, y + 60, 460, '#ffd9a0', 0.7); }, { borrao: 10 }); P.poli([[x, y], [x + ew * 0.32, y], [x + ew * 0.1, y + eh], [x, y + eh]], cor('#ffffff', 0.07)); P.poli([[x + ew * 0.5, y], [x + ew * 0.58, y], [x + ew * 0.36, y + eh], [x + ew * 0.28, y + eh]], cor('#ffffff', 0.05)); g.restore();
   P.lampadas = []; const lamp = (a, b) => { P.lampada(a, b, 17, '#ffd48a'); P.anel(a, b, 19, 19, '#b88a4a', 3); }; for (let i = 0; i <= 10; i++) lamp(x - 26 + i * (ew + 52) / 10, y - 26); for (let i = 1; i <= 6; i++) { lamp(x - 26, y - 26 + i * (eh + 40) / 6.4); lamp(x + ew + 26, y - 26 + i * (eh + 40) / 6.4); }
-  for (const [a, b, l, c] of [[180, 180, 120, null], [206, 372, 96, null], [1628, 160, 118, null], [1650, 360, 92, null]]) P.cartaz(a, b, l, l * 1.42, { moldura: '#c9983f' });
+  if (o.cria) { arara(P, 1010, 250, 860, 690); }
+  else for (const [a, b, l, c] of [[180, 180, 120, null], [206, 372, 96, null], [1628, 160, 118, null], [1650, 360, 92, null]]) P.cartaz(a, b, l, l * 1.42, { moldura: '#c9983f' });
   // bancada com maquiagem, flores, bilhetes e a máscara
-  P.ret(0, 760, P.w, 320, P.linear(0, 760, 0, 1080, [[0, '#f0c890'], [0.05, '#b07a48'], [0.4, '#5a3320'], [1, '#1c0d09']])); P.ret(0, 757, P.w, 5, cor('#fff3d4', 0.8)); P.reflexo(764, 200, 0.24, 9, 'screen', 0.6);
+  P.ret(0, ba, P.w, 1080 - ba, P.linear(0, ba, 0, 1080, [[0, '#f0c890'], [0.05, '#b07a48'], [0.4, '#5a3320'], [1, '#1c0d09']])); P.ret(0, ba - 3, P.w, 5, cor('#fff3d4', 0.8)); P.reflexo(ba + 4, 1080 - ba - 120, 0.24, 9, 'screen', 0.6);
+  if (o.cria) { flores(P, 62, ba - 20, 0.8); P.camada(p => p.redondo(200, 1010, 620, 200, 80, p.linear(0, 1010, 0, 1080, [[0, '#7a2438'], [1, '#22080f']])), { borrao: 5 }); }
+  else {
   for (let i = 0; i < 7; i++) { const q = 250 + i * 54, a = P.n(44, 108), c = P.um(['#d1453a', '#e8b84a', '#f1e4cc', '#c46a86', '#2fa79f', '#2a1a22']); P.camada(p => p.oval(q + 18, 830, 26, 7, cor('#000000', 0.5)), { borrao: 5 }); P.redondo(q, 828 - a, 36, a, 6, P.linear(q, 0, q + 36, 0, [[0, claro(c, 0.45)], [0.5, c], [1, escuro(c, 0.5)]])); P.redondo(q + 7, 828 - a - 16, 22, 20, 4, P.linear(q, 0, q + 30, 0, [[0, '#fff0c0'], [1, '#8a6426']])); } for (const [a, b, c] of [[700, 850, '#d86a7a'], [790, 868, '#e8a07a'], [880, 850, '#b0506a']]) { P.oval(a, b + 8, 44, 13, cor('#000000', 0.45)); P.oval(a, b, 42, 13, '#2a1a22'); P.oval(a, b - 3, 34, 10, c); P.oval(a - 9, b - 5, 12, 3, cor('#ffffff', 0.4)); } P.traco([[960, 868], [1080, 830]], '#7a4a2a', 9); P.oval(1096, 824, 32, 17, '#f0c0b0', -0.35);
   const vx = 1420; P.poli([[vx - 44, 720], [vx + 44, 720], [vx + 30, 852], [vx - 30, 852]], P.linear(vx - 44, 0, vx + 44, 0, [[0, '#d8f0f0', 0.85], [0.4, '#8ab4b8', 0.7], [1, '#3a5a60', 0.85]])); for (let i = 0; i < 15; i++) { const a = -Math.PI * (0.1 + 0.8 * P.r()), l = P.n(70, 190), a0 = vx + Math.cos(a) * l * 0.8, b0 = 716 + Math.sin(a) * l; P.traco([[vx, 760], [a0, b0]], '#3f6b43', 4); for (let k = 0; k < 6; k++) P.oval(a0 + Math.cos(k * TAU / 6) * 11, b0 + Math.sin(k * TAU / 6) * 11, 14, 14, k % 2 ? '#d8344a' : '#b01f38'); P.oval(a0, b0, 8, 8, '#7a0f22'); }
   const g2 = P.x; g2.save(); g2.translate(1620, 836); g2.rotate(0.08); P.ret(-86, -56, 172, 112, cor('#000000', 0.4)); P.ret(-90, -62, 172, 112, '#fbf1da'); P.texto('Boa estreia!', -4, 6, 30, 'Pacifico', '#8f1d2c', { giro: -0.05 }); g2.restore(); P.camada(p => p.redondo(660, 985, 600, 300, 90, p.linear(0, 985, 0, 1080, [[0, '#7a2438'], [1, '#22080f']])), { borrao: 5 });
+  }
   P.luz(ex, y, 1100, '#ffc87a', 0.36, 520); P.poeira(120, 200, 60, 1700, 760, '#fff0d4', 0.5); P.banho('#ffb070', 0.14); P.vinheta(0.62, 0.5, 0.36, 0.8);
 };
+CENAS.camarim = P => camarim(P, { ex: 960, ey: 356, ew: 1180, eh: 600, ba: 760 });
+// o mesmo camarim com o espelho em pé, à esquerda: é nele que a pessoa do jogo ganha rosto na criação
+CENAS.espelho = P => camarim(P, { ex: 500, ey: 460, ew: 740, eh: 620, ba: 846, cria: true });
 
 CENAS.mapa = P => {
   // mesa de viagem vista de cima do ombro: mapa-múndi na parede, globo, bússola e passagens
