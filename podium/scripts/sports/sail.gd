@@ -702,6 +702,14 @@ func _cede(i: int, j: int) -> String:
 		return "quem paga punição sai do caminho"
 	if float(o["giro"]) > 0.0:
 		return ""
+	if bool(r["escapou"]) != bool(o["escapou"]) and gun > 0.0:
+		return "quem volta para a linha dá passagem" if bool(r["escapou"]) else ""
+	# regra 13: passou a proa pelo vento, sai da frente até firmar no novo bordo
+	var limite := deg_to_rad(float(Q["up"]) - 12.0)
+	var vira_r := absf(float(r["a"])) < limite and float(r["v"]) > 0.8
+	var vira_o := absf(float(o["a"])) < limite and float(o["v"]) > 0.8
+	if vira_r != vira_o:
+		return "quem vira de bordo dá passagem" if vira_r else ""
 	var d: Vector2 = (r["p"] as Vector2) - (o["p"] as Vector2)
 	var mesmo := signf(float(r["a"])) == signf(float(o["a"]))
 	var comp := float(Q["r"]) * 1.7                  # um barco de comprimento
