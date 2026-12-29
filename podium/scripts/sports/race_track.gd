@@ -1200,8 +1200,8 @@ func _rival_hurdle(i: int, r: Dictionary) -> void:
 		if not r.has("quer"):
 			var rb := Atributos.v(people[i], "ritmo_barreira")
 			# quem vem de uma batida chega sem as três passadas certas
-			var torto := 1.6 if bool(r["hard"]) else 1.0
-			r["quer"] = rng.randfn(0.0, byd(0.36, 0.27, 0.17) * (1.4 - 0.65 * rb) * torto)
+			var torto := 1.25 if bool(r["hard"]) else 1.0
+			r["quer"] = rng.randfn(0.0, byd(0.32, 0.26, 0.17) * (1.4 - 0.65 * rb) * torto)
 			r["wrong"] = bool(r["hard"]) and rng.randf() < 0.3
 			r["alto"] = rng.randf() < 0.08
 		if hs - s <= H_TAKE + float(r["quer"]):
