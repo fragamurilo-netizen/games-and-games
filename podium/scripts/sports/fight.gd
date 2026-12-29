@@ -1054,7 +1054,7 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 	axis = axis.normalized()
 	var facing := (f.get("axis", axis) as Vector3).dot(axis)
 	var arc := 0.73 if str(m["kind"]) in ["gancho", "giro"] else 0.89
-	if dist > float(f.get("reach", m["reach"])) * (bx.alcance(i) if bx != null else 1.0) or facing < arc or o["st"] in ["queda", "caido"]:
+	if dist > float(f.get("reach", m["reach"])) or facing < arc or o["st"] in ["queda", "caido"]:
 		f["buf"] = ""
 		return
 	var low: bool = f["low"]
@@ -1635,7 +1635,7 @@ func _hud(h: Hud) -> void:
 		elif me["st"] == "golpe" and int(me["combo"]) < 2:
 			h.hint("Emende  ·  {a} jab  ·  {b} direto  ·  {x} gancho  ·  {y} uper  ·  +{down} corpo  ·  {l} cancela o próximo", h.H - 46, 22)
 		else:
-			h.hint("{a} jab {b} direto {x} gancho {y} uper · +{down} ao corpo · {l} guarda (+{down} baixa) · {r} recua, +{up} pêndulo, +{down} mergulho · {l} no golpe finta · {l}+{r} agarra", h.H - 46, 19)
+			h.hint("{a} jab {b} direto {x} gancho {y} uper · +{down} ao corpo · {l} guarda (+{down} baixa) · {r} esquiva · {l} no golpe finta · {l}+{r} agarra", h.H - 46, 19)
 			if clock > RL - 5.0 and rnd == 1:
 				_chip(h, Vector2(h.W * 0.5, 214), "%s · %s%s" % [bx.E["n"], bx.E["f"], " · canhoto" if F[1]["sul"] and str(foe_p()["sexo"]) == "m" else (" · canhota" if F[1]["sul"] else "")], 20, Hud.GOLD)
 

@@ -23,11 +23,6 @@ const PERFIL := {
 	"3x3": {"rouba": 0.60, "pac": 3.6, "minp": 1, "solta": [1.0, 2.2], "bote": [2.6, 4.4], "cerca": 1.15, "longe": 1.8, "sobe": 0.0, "conduz": 3.0, "ideal": 5.0, "arma": 0.30, "campo": 3.0},
 }
 
-const FootballStrategy := preload("res://scripts/sports/football_strategy.gd")
-
-var plans: Array[FootballStrategy] = []
-var monitor: Callable   # diagnóstico opcional, sem relógio no caminho normal
-
 ## Jeito de jogar de cada seleção: multiplica (x) ou soma (m) no perfil do esporte. Só muda escolha e posição, nunca perna ou braço.
 const ESTILOS := {
 	"equilibrio": {"n": "JOGO EQUILIBRADO", "x": {}, "m": {}},
@@ -44,7 +39,11 @@ const ORDEM := {
 	"segura": {"x": {"longe": 1.18, "solta": 1.25, "pac": 1.30, "conduz": 0.92}, "m": {"sobe": 0.10, "minp": 2}},
 }
 
+const FootballStrategy := preload("res://scripts/sports/football_strategy.gd")
+
 var jogo: TeamSport
+var plans: Array[FootballStrategy] = []
+var monitor: Callable   # diagnóstico opcional, sem relógio no caminho normal
 var PS := [{}, {}]                  # o perfil de cada lado, já com o estilo e a ordem do banco
 var estilo := ["equilibrio", "equilibrio"]
 var ordem := ["", ""]
@@ -99,6 +98,8 @@ func serve() -> bool:
 
 ## A escola do país no esporte. A mesma seleção joga do mesmo jeito em todos os Jogos desta edição.
 func _jeito(p: Dictionary) -> String:
+	if jogo.kind == "futebol" and jogo.pitch == "campo":
+		return "equilibrio"           # no campo quem dá o estilo é a comissão (FootballStrategy)
 	return ESTILOS.keys()[posmod(hash("escola|%s|%s|%d" % [p.get("pais", ""), _k, int(p.get("mundo", 1))]), ESTILOS.size())]
 
 
