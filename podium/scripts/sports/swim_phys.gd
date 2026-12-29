@@ -456,6 +456,40 @@ func _simula(cs: Array, guarda_curva: bool) -> float:
 	return float(r["done"])
 
 
+## Ensaio de um plano de ritmo com o corpo c: devolve as passagens de cada 50 m. frente: 1 sai forte, -1 cresce.
+func ensaia(c: Dictionary, frente: float, q := 0.86) -> Array:
+	var r := novo(c)
+	r["q"] = q
+	r["tq"] = 0.82
+	r["tp"] = 0.82
+	r["kick"] = 1 if total <= 400.0 else 0
+	r["kp"] = 0.8 * kp_prova()
+	r["sub_at"] = plano_sub(0, 0.76)
+	r["v_med"] = total / curva_t
+	r["mode"] = "voo"
+	var tt := 0.68
+	var dt := 1.0 / 20.0
+	var base := 0.0
+	while str(r["mode"]) != "fim" and tt < 1500.0:
+		tt += dt
+		r["clock"] = tt
+		if base <= 0.0 and str(r["mode"]) == "nado":
+			base = clampf(orcamento(r, 0.03), 0.6, 0.90 * teto(r))
+		r["arm"] = maxf(0.6, base) * curva_plano(frente, float(r["s"]) / total)
+		var lap0 := int(r["lap"])
+		anda(r, dt)
+		if int(r["lap"]) != lap0:
+			r["sub_at"] = plano_sub(int(r["lap"]), 0.76)
+			if float(r["s"]) > total - 101.0:
+				r["kick"] = 2
+	return (r["sp"] as Array).duplicate()
+
+
+## Quanto da potência de cruzeiro se gasta em cada ponto da prova (média 1).
+static func curva_plano(frente: float, u: float) -> float:
+	return 1.0 + 0.075 * frente * (1.0 - 2.0 * clampf(u, 0.0, 1.0))
+
+
 static var _feitas := {}           # a mesma prova não se acerta duas vezes
 
 ## Acerta o nível da prova: a referência, em ritmo constante, faz o tempo alvo.
