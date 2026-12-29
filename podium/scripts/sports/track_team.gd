@@ -79,7 +79,7 @@ func _casting() -> Array:
 
 
 func _val(i: int, p: Dictionary, k: String) -> float:
-	return clampf(Atributos.v(p, k) + (0.0 if i == me else [-0.17, -0.06, 0.08][dif]), 0.05, 1.1)
+	return clampf(Atributos.v(p, k) + (0.0 if i == me else [-0.30, -0.06, 0.08][dif]), 0.05, 1.1)
 
 
 func athlete_of(i: int) -> Athlete:
@@ -677,7 +677,7 @@ func _dicas_pers(h: Hud, e: RefCounted, _tot: int) -> void:
 		var u: Ciclo = e.c[e.fila[e.fila.size() - 1]]
 		var d: float = u.s - (e.c[e.fora] as Ciclo).s
 		var alvo := clampf(1.0 - (1.55 - d) / 7.0, 0.0, 1.3)
-		h.ring(alvo, d > 0.8 and d < 2.5, "a", "Desce na roda")
+		_anel(h, alvo, d > 0.8 and d < 2.5, "a", "DESCE NA RODA")
 	elif e.fora < 0:
 		var q := fposmod((e.c[e.ponta()] as Ciclo).s, VOLTA * 0.5)
 		if q < 45.0 and e.puxada > 60.0:
@@ -689,12 +689,19 @@ func _dicas_vel(h: Hud, e: RefCounted) -> void:
 	var falta: float = (e.ponta() + 1) * VOLTA - e.feito(e.ponta())
 	if e.fila.size() > 1:
 		if falta < 46.0:
-			h.ring(1.0 - falta / 46.0 if falta > 0.0 else 1.0, falta <= 0.0 or pedido_abre, "b", "Abre depois da linha" if falta > 0.0 else "ABRE!")
+			_anel(h, 1.0 - falta / 46.0 if falta > 0.0 else 1.0, falta <= 0.0 or pedido_abre, "b", "ABRE DEPOIS DA LINHA" if falta > 0.0 else "ABRE!")
 		elif falta < 125.0 and not e.ataque:
 			h.text(Vector2(h.W * 0.5, h.H - 208), "{0} m para a linha".format([int(falta)]), 25, Hud.GOLD, "destaque", 0, 6)
 		h.hint(("solte {a} para sentar   ·   " if e.ponta() == 0 and rel < 11.0 else "{a} o de trás embala   ·   ") + "{up}{down} distância da roda   ·   {b} abre na linha   ·   {left}{right} linha", h.H - 46, 23)
 	else:
 		h.hint("{left}{right} segure a linha preta até a chegada", h.H - 46, 23)
+
+
+## O anel fica ao lado dos ciclistas, para não cobrir a fila.
+func _anel(h: Hud, u: float, ok: bool, b: String, txt: String) -> void:
+	var c := Vector2(h.W * 0.78, h.H - 330.0)
+	h.ring(u, ok, b, "", c)
+	h.text(c + Vector2(0, 162), txt, 25, Hud.TEAL if ok else Hud.WHITE, "destaque", 0, 6)
 
 
 func _quadro(h: Hud) -> void:
