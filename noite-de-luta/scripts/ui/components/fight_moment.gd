@@ -16,10 +16,11 @@ var _buttons: Array[Button] = []
 var _done := false
 
 
-## `leave`: texto de quem não quer decidir ("" quando as opções já dizem tudo).
-func setup(moment: Dictionary, when: String, leave: String, accent: Color) -> void:
+## `leave`: texto de quem não quer decidir ("" quando as opções já dizem tudo). `wide` 1 força as opções
+## lado a lado: no boxe em tela cheia a imagem deita mesmo com o celular em pé.
+func setup(moment: Dictionary, when: String, leave: String, accent: Color, wide := -1) -> void:
 	picks = moment.picks
-	_wide = UILayout.is_landscape()
+	_wide = UILayout.is_landscape() if wide < 0 else wide == 1
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_panel = PanelContainer.new()

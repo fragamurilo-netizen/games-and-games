@@ -46,7 +46,7 @@ func _shot(name: String) -> void:
 
 
 func _check(ok: bool, what: String) -> void:
-	print("ok   " if ok else "ERRO ", what)
+	print("ok   " if ok else "ERRO ", what, "  (%.0f s)" % (Time.get_ticks_msec() / 1000.0))
 	if not ok:
 		_bad += 1
 		push_error(what)

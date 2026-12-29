@@ -14,6 +14,11 @@ var heard := []
 var closing := [false,false]
 var survival := [false,false]
 var pressure := [false,false]
+## Até quando vale a arrancada pedida num momento decisivo (`BoxingMatch.MOMENTS`) e quanto ela
+## soma à força do golpe.
+var surge := [-1.0,-1.0]
+var drive := [0.0,0.0]
+var _now := 0.0
 var _read := [{},{}]
 var _habits := [0.0,0.0]
 var _held := [0,0]
@@ -48,6 +53,8 @@ func start(pair: Array, left: Array, right: Array) -> void:
 		closing[i] = false
 		survival[i] = false
 		pressure[i] = false
+		surge[i] = -1.0
+	_now = 0.0
 
 
 func read(i: int, pair: Array, n: int, rounds: int, trend: int) -> Array:
@@ -112,6 +119,7 @@ func read(i: int, pair: Array, n: int, rounds: int, trend: int) -> Array:
 ## As condições se atualizam antes de cada troca. Uma instrução defensiva
 ## permanece por alguns segundos depois de o pugilista recuperar a base.
 func listen(seconds: float) -> void:
+	_now = seconds
 	for i in 2:
 		var call: Dictionary = voices[i]
 		if call.is_empty() or call.at > seconds:
@@ -124,8 +132,26 @@ func listen(seconds: float) -> void:
 			"pare": plans[i] = ["","","","","livre","amarrar","salvar","toque"]
 			"baixo": plans[i] = ["","","","","tronco","cerco","livre","livre"]
 			"agora": plans[i] = ["","","","","livre","cerco","roubar","peso"]
+			"acabar":
+				plans[i] = ["","","","","livre","cerco","ferir","peso"]
+				surge[i] = seconds + 34.0
+				drive[i] = 0.34
+			"trocar":
+				# Troca franca: o rival aceita, e os dois batem mais.
+				plans[i] = ["","","","","livre","cerco","ferir","peso"]
+				surge = [seconds + 26.0,seconds + 26.0]
+				drive[i] = 0.95
+				drive[1-i] = 0.2
+			"aposta":
+				plans[i] = ["","","","","livre","cerco","roubar","peso"]
+				surge[i] = seconds + 75.0
+				drive[i] = 0.95
 		heard.append({"side":i,"key":call.key})
 		voices[i] = {}
+
+
+func surging(i: int) -> bool:
+	return surge[i] > _now
 
 
 func situation(pair: Array, left: float) -> void:
@@ -134,10 +160,10 @@ func situation(pair: Array, left: float) -> void:
 		var d = pair[1-i]
 		var trigger: String = plans[i][6]
 		var vulnerable := float(a.shock) > (0.17 if survival[i] else 0.38) or float(a.winded) > 0.29
-		survival[i] = trigger == "salvar" and vulnerable
+		survival[i] = trigger == "salvar" and vulnerable and not surging(i)
 		closing[i] = trigger == "roubar" and left <= 30.0 and a.stamina > 0.14 and a.shock < 0.4
 		pressure[i] = (trigger == "ferir" and (d.shock >= 0.32 or d.winded > 0.28)
-			and a.shock < 0.30 and a.stamina > 0.16)
+			and a.shock < 0.30 and a.stamina > 0.16) or surging(i)
 		if closing[i] or pressure[i] or survival[i]:
 			a.stats.rush += 1
 
@@ -323,6 +349,11 @@ func precision(i: int, a, d, kind: String, body: bool, step: int, dist: int, cou
 	elif step == 1 and jab and plans[i][4] == "duplo":
 		gain += 0.036 * a.craft
 	gain -= 0.049 * a.winded + 0.032 * a.body
+	# Quem arranca acerta mais e também fica mais fácil de acertar.
+	if surging(i):
+		gain += 0.08
+	if surging(1-i):
+		gain += 0.05
 	return gain
 
 
@@ -332,6 +363,8 @@ func strength(i: int, a, jab: bool, dist: int) -> float:
 		adjustment += (0.07 if jab else 0.16) * legs(a,i)
 	elif plans[i][7] == "toque":
 		adjustment -= 0.16
+	if surging(i):
+		adjustment += float(drive[i])
 	if jab and dist == 2:
 		adjustment *= 0.77
 	return adjustment * (1.0 - 0.09 * a.winded)
