@@ -102,6 +102,20 @@ const SKILLS := {
 	"disco": ["Conduz o giro com o quadril e mantém o braço longo.", "Acelera dentro do círculo sem encurtar a trajetória do disco.", "Solta o disco pela ponta do indicador para estabilizar o voo.", "Meu quadril chega antes. O braço vem buscar."],
 	"martelo": ["Ganha velocidade a cada giro sem encolher os braços.", "Procura manter os dois pés em contato com o chão por mais tempo.", "Acompanha o ponto baixo do martelo para acertar a aceleração.", "Se eu puxar com os braços, perco o raio do giro."],
 	"dardo": ["Trava a perna da frente para projetar o braço por cima do ombro.", "Leva o dardo para trás sem perder a velocidade nas passadas cruzadas.", "Orienta a ponta do dardo pelo vento antes da corrida.", "A perna da frente tem que aguentar a corrida toda."],
+	"200m": ["Sai da curva já com o corpo ereto e usa o embalo na reta.", "Corre rente à linha de dentro sem pisar nela.", "Segura o relaxamento dos ombros quando a reta aperta.", "A curva me dá velocidade. A reta cobra."],
+	"400m": ["Divide a volta em quatro partes e conhece o tempo de cada uma.", "Solta a passada na reta oposta para chegar inteiro à segunda curva.", "Mantém os joelhos altos quando as pernas começam a pesar.", "Nos últimos cem, ninguém acelera. Eu só freio menos."],
+	"400mb": ["Conta as passadas entre as barreiras desde o primeiro bloco.", "Ataca com as duas pernas para não perder o ritmo quando o vento muda.", "Troca de quinze para dezesseis passadas sem encurtar antes da barreira.", "Eu corro contra o meu número de passadas."],
+	"4x400": ["Recebe o bastão olhando para trás e já escolhe por onde passar.", "Toma a raia de dentro na reta oposta antes da curva.", "Guarda uma última marcha para a reta em que o time espera.", "Quando o bastão chega, a prova é de quatro."],
+	"1500m": ["Fica no segundo lugar por fora, com espaço para sair.", "Sente a mudança de ritmo antes de ouvir o sino.", "Corre a última volta em progressão, sem um arranque só.", "Quem fica preso por dentro perde sem estar cansado."],
+	"5000m": ["Repete voltas quase iguais e deixa os outros gastarem com o vento.", "Responde às acelerações em cinquenta metros, sem salto.", "Escolhe a hora do ataque pela respiração dos rivais.", "Eu espero até doer nos outros também."],
+	"10000m": ["Corre por dentro para não somar metros a cada curva.", "Mantém a mesma passada nas vinte e cinco voltas.", "Guarda a mudança de ritmo para os últimos dois quilômetros.", "Vinte voltas são paciência. As outras cinco, coragem."],
+	"3000obs": ["Pisa no obstáculo do fosso e cai longe, com um pé só na água.", "Passa os obstáculos secos como barreira, sem apoiar.", "Procura espaço antes de cada obstáculo para enxergar a distância.", "O fosso não cansa tanto. O que cansa é sair dele."],
+	"400livre": ["Pega um ritmo de braçada na primeira virada e quase não sai dele.", "Respira para o lado do rival quando a prova começa a abrir.", "Acelera a pernada só nas últimas duas voltas.", "Eu nado as minhas parciais. O placar vem depois."],
+	"4x100livre": ["Lê a chegada do colega e sai com o corpo já em movimento.", "Toca a borda sem deslizar para entregar a prova na hora.", "Aproveita a esteira da raia ao lado na primeira volta.", "Pelo time, eu nado um pouco além do que treino."],
+	"argolas": ["Para a oscilação das cordas antes de abrir a cruz.", "Gira os ombros sem deixar as argolas se afastarem.", "Segura dois segundos inteiros em cada posição de força.", "Se a argola treme, o árbitro vê. Eu vejo antes."],
+	"cavalo": ["Mantém o quadril alto para as pernas não rasparem no couro.", "Muda de apoio entre as alças sem quebrar o ritmo do giro.", "Percorre o cavalo de ponta a ponta sem parar.", "Aqui não dá para descansar em lugar nenhum."],
+	"paralelas_m": ["Solta as duas barras no alto e volta com os braços estendidos.", "Usa o balanço por baixo para subir à parada de mãos.", "Fecha a série cravando a saída ao lado do aparelho.", "Eu procuro a parada e só depois o próximo elemento."],
+	"fossa": ["Olha para longe da casa e espera o prato aparecer.", "Atira cedo, antes que o prato abra o ângulo.", "Repete a mesma montagem da arma em cada posto.", "Eu chamo o prato só quando a cabeça está quieta."],
 	"50livre": ["Sai da fase submersa direto para a primeira braçada.", "Reduz as respirações para manter a cabeça baixa até a chegada.", "Calcula a última braçada para tocar a borda em extensão.", "Quero levar a velocidade do mergulho pra superfície."],
 	"100costas": ["Conta as braçadas a partir das bandeirolas para preparar a virada.", "Roda os ombros sem deixar a cabeça oscilar.", "Usa a ondulação depois da parede para recuperar velocidade.", "Das bandeirinhas até a parede, eu sei a conta."],
 	"100peito": ["Aproxima os calcanhares sem abrir demais os joelhos na pernada.", "Projeta os braços no instante em que baixa a cabeça.", "Encurta o deslize quando aumenta a frequência no fim.", "Quero sentir a água na parte de dentro dos pés."],
@@ -238,6 +252,17 @@ static func discipline(p: Dictionary, ev: Dictionary) -> String:
 	var base := id.trim_suffix("_m").trim_suffix("_f")
 	if SKILLS.has(base):
 		return base
+	if SKILLS.has(id):
+		return id
+	if base.begins_with("4x"):
+		return "4x400" if base.begins_with("4x400") else ("4x100" if base.begins_with("4x100_") else "4x100livre")
+	for nado: String in ["costas", "peito", "borboleta"]:
+		if base.ends_with(nado):
+			return "100" + nado
+	if base.ends_with("medley"):
+		return "200medley"
+	if base.ends_with("livre"):
+		return "50livre" if base == "100livre" else "400livre"
 	# duplas e equipes mistas têm técnica própria; as categorias de peso herdam a do esporte
 	var raiz := id.get_slice("_", 0)
 	if id.ends_with("_dm") or id.ends_with("_df") or (id.ends_with("_mx") and raiz in ["tenis", "mesa", "badminton"]):

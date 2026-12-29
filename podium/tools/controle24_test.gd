@@ -143,7 +143,7 @@ func _ring() -> void:
 	_check(is_equal_approx(player.pos.distance_to(rival.pos), 0.72), "distância de contato")
 	_check(maxf(rival.pos.x, rival.pos.z) <= game.lim + 0.00001, "ninguém ultrapassa o canto")
 	_check((player.vel - rival.vel).length() < 0.0001, "absorve aproximação")
-	player.merge({"st": "golpe", "hit": false, "t": 0.06, "sp": 1.0, "combo": 0, "buf": ""}, true)
+	player.merge({"st": "golpe", "k": "a", "hit": false, "t": 0.06, "sp": 1.0, "combo": 0, "buf": ""}, true)
 	_tap([KEY_K, KEY_DOWN])
 	game._player()
 	_check(player.buf == "", "não emenda antes da abertura")

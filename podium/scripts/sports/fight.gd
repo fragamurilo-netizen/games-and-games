@@ -477,6 +477,7 @@ func _finta(i: int) -> bool:
 	if ct > Clips.peak(m["c"], m["l"]) * 0.62:
 		return false
 	f["st"] = "livre"
+	f["buf"] = ""
 	f["sta"] = minf(100.0, float(f["sta"]) + float(m["sta"]) * 0.7)
 	(f["a"] as Athlete).layers = {}
 	(f["a"] as Athlete).hip_offset = Vector3.ZERO
