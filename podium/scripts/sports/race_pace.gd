@@ -719,7 +719,7 @@ func _place(i: int, dt: float) -> void:
 				(r["bike"] as Node3D).visible = false
 				(r["hel"] as Node3D).visible = false
 			r["ph"] += dt * (0.62 + 0.22 * float(r["eff"]) + 0.2 * float(r.get("sprint", 0.0)))
-			n.position.y = (sea.h(n.position.x, n.position.z) + 0.04 if sea != null else 0.03 + sin(gun * 1.6 + i) * 0.04)
+			n.position.y = (sea.h(n.position.x, n.position.z) - 0.045 if sea != null else -0.045 + sin(gun * 1.6 + i) * 0.03)
 			if sea != null and v > 0.8 and (i == me or i % 2 == 0):
 				sea.foam(t * Vector3(0, 0, -0.9), 0.8, 0.5)
 			var ph := float(r["ph"])

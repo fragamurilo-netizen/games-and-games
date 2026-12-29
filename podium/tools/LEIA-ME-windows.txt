@@ -4,7 +4,7 @@ PODIUM - versão 2.5.0 para Windows
 2. Verifique a origem do pacote e confira o SHA-256 de Podium.exe com o arquivo SHA256.txt.
    Siga as orientações de segurança do Windows ao abrir Podium.exe.
    A primeira abertura demora mais, enquanto a placa de vídeo prepara os materiais.
-3. No menu, "Prova livre" abre qualquer uma das 166 provas direto. Na lista, Q mostra as regras de cada esporte.
+3. No menu, "Prova livre" abre qualquer uma das 286 provas direto. Na lista, Q mostra as regras de cada esporte.
 
 Controles no teclado: WASD anda, Espaço é a ação principal, E, Q e Shift são as outras, C arranca, Esc pausa.
 Controles Xbox, PlayStation e Nintendo funcionam. Os botões podem ser trocados em Opções > Controles.
@@ -36,7 +36,7 @@ Outros recursos
 - Em Música do menu, ouça Costa do Pacífico, Reta final e o tema original.
 
 Outras opções do jogo
-- Almanaque reúne os perfis fictícios das 206 delegações nas 166 provas.
+- Almanaque reúne os perfis fictícios das 206 delegações nas 286 provas.
   Escolha a prova, o país e o atleta. Tab percorre as páginas da ficha.
   Jogar com a delegação abre a preparação da prova livre com esse país.
 - Em Meus atletas, escolha pé e mão dominantes separadamente. Experimente a aba
