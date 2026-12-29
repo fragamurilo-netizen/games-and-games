@@ -105,14 +105,15 @@ var _dbg_t := {}                   # segundos de jogo por motivo (só para DBG)
 
 func _setup() -> void:
 	kind = str(ev["p"].get("tipo", "800"))
-	C = CFG[kind]
+	C = CFG[kind].duplicate()
+	C.merge(ev["p"].get("cfg", {}), true)      # as combinadas correm os 1500 m com o miolo acelerado
 	fem = str(ev["sexo"]) == "f"
 	L = float(C["L"])
 	estrada = kind in ["marcha", "maratona"]
 	obs = kind == "3000obs"
 	Vr = L / (float(C["T"]) * (KF if fem else 1.0))
 	stages = [{"modo": "run", "L": L}]
-	animo = rng.randf()
+	animo = float(ev["p"].get("animo", rng.randf()))      # nas combinadas ninguém corre para ganhar a prova: corre contra o relógio
 	_local()
 	var n := people.size()
 	_D.resize(n)
@@ -294,7 +295,7 @@ func _largada() -> void:
 func _agenda() -> void:
 	if not C.has("W"):
 		return
-	vivo = {"3000obs": 40.0, "5000": 24.0, "10000": 20.0, "marcha": 17.0, "maratona": 17.0}[kind]
+	vivo = {"3000obs": 40.0, "5000": 24.0, "10000": 20.0, "marcha": 17.0, "maratona": 17.0}.get(kind, 24.0)
 	var n := int(C["momentos"])
 	var a := 0.10 * L
 	var b := L - float(C["fim"]) * 1.3

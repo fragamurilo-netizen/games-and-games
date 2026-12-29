@@ -9,6 +9,7 @@ const TrackCycle := preload("res://scripts/sports/race_track.gd")
 const Z := 29.5                    # corredor no gramado, paralelo à reta
 const BOARD := 16.0                # x da tábua ou do ponto de impulso
 const HOLD_W := 0.3                # segundos de botão segurado que abrem o ângulo
+const TRIPLO_M := 1.222             # rendimento do impulso no triplo masculino
 const POLES := [
 	{"n": "MOLE", "d": "Dobra com qualquer corrida, mas devolve menos: teto mais baixo.", "bonus": -0.14, "need": 0.0, "deep": 0.12},
 	{"n": "MÉDIA", "d": "Equilíbrio entre facilidade e altura.", "bonus": 0.0, "need": 0.5, "deep": 0.0},
@@ -92,6 +93,7 @@ var touched := false
 var passed_now := false
 var judged := false
 var box := Vector3.ZERO
+var dz := {}                       # salto de desempate: {l: quem disputa, fila, k: rodada, ok: quem passou}
 
 
 func _setup() -> void:
@@ -130,7 +132,7 @@ func _setup() -> void:
 			if x > px + 0.4 and x < px + 9.4:
 				Stage.label(self, str(m), Vector3(x, 0.32, Z - 2.25), 0.34, Color.WHITE, Vector3.ZERO, "numero")
 				Stage.lines(self, [["l", x, Z - 1.6, x, Z - 1.45]], 0.05, Color.WHITE, 0.05)
-		ef = {"distancia": 1.035, "triplo": 1.24}[kind] as float
+		ef = ({"distancia": 1.035, "triplo": 1.24 if fem else TRIPLO_M}[kind] as float) * float(ev["p"].get("vel", 1.0))
 		wind_base = rng.randf_range(-0.9, 1.5)
 		wind_ph = rng.randf() * TAU
 	else:
@@ -358,7 +360,7 @@ func _entry_chosen(sel: Array) -> void:
 
 
 func _next_h(h: float) -> float:
-	return snappedf(h + float(ev["p"]["passo"]) * (1.0 if h < float(span[1]) - 0.001 else 0.5), 0.01)
+	return snappedf(h + float(ev["p"]["passo"]) * (1.0 if h < float(ev["p"].get("afina", span[1])) - 0.001 else 0.5), 0.01)
 
 
 # ------------------------------------------------------------------ tentativa do jogador
@@ -369,7 +371,7 @@ func _begin(_n: int) -> void:
 	var start := -run_len + (base_off + mark_off if hz else 0.0)
 	var mark := _curve_pos(start)
 	var heading := _curve_pos(start + 0.2) - mark
-	approach(me, mark, atan2(heading.x, heading.z), _ready_run)
+	entra(me, mark, atan2(heading.x, heading.z), _ready_run)
 
 
 func _ready_run() -> void:
@@ -412,7 +414,7 @@ func _ready_run() -> void:
 	else:
 		st = "corre"
 		Sfx.play("palmas_ritmo", 0.5)
-		_field_board(me, "%dª TENTATIVA" % (str(hs[me]["now"]).count("x") + 1))
+		_field_board(me, "DESEMPATE" if not dz.is_empty() else "%dª TENTATIVA" % (str(hs[me]["now"]).count("x") + 1))
 	_place_run()
 	bot_e = rng.randfn(0.0, 1.0)
 
@@ -470,7 +472,12 @@ func _extra_energy() -> float:
 
 func top_speed() -> float:
 	var m := {"distancia": 10.9, "triplo": 10.6, "altura": 7.9, "vara": 9.9}[kind] as float
-	return m * _stride_factor() * _fk() * (0.66 + 0.34 * q) * (0.985 + 0.03 * float(P()["forca"])) * (1.0 + 0.004 * wind_v)
+	return m * _stride_factor() * _fk() * (0.66 + 0.34 * q) * _perna() * (1.0 + 0.004 * wind_v)
+
+
+## O que os atributos dão à corrida: velocidade de base e mecânica da corrida de aproximação.
+func _perna() -> float:
+	return 0.985 + 0.015 * (dom(me, "vel_max") + dom(me, "corrida_salto"))
 
 
 func _freq(vv: float) -> float:
@@ -486,7 +493,7 @@ func _calib_run() -> float:
 	var best := -99.0
 	var top := 10.9 if kind == "distancia" else 10.6
 	for n in 2400:
-		var ts := top * _fk() * (0.66 + 0.34 * qq) * (0.985 + 0.03 * float(P()["forca"]))
+		var ts := top * _fk() * (0.66 + 0.34 * qq) * _perna()
 		vv = lerpf(vv, ts, 1.0 - exp(-0.95 / 120.0))
 		var f := _freq(vv)
 		var was := floorf(pos)
@@ -590,6 +597,10 @@ func _prepare(_dt: float) -> void:
 		Sfx.play("bipe_fino", 0.5)
 		s = -run_len + base_off + mark_off
 		_place_run()
+	if ev["p"].has("tent") and best(me) > 0.0 and Ctl.hit("x") and st_t > 0.3:
+		st = "espera"
+		passa_tentativa()
+		return
 	if (Ctl.hit("a") and st_t > 0.3) or st_t > 15.0:
 		st = "corre"
 		wind_v = wind_now
@@ -874,9 +885,12 @@ static func _v_for(d: float, deg: float, drop: float) -> float:
 
 
 func _rival_turn(i: int) -> void:
+	if fora_de_cena(i):
+		rival_done(i, rival_mark(i), 0.0)
+		return
 	st = "entrada"
 	_send_home(me)
-	approach(i, Vector3(BOARD - 8.0, 0, Z), PI / 2, _ready_horizontal.bind(i))
+	entra(i, Vector3(BOARD - 8.0, 0, Z), PI / 2, _ready_horizontal.bind(i))
 
 
 func _ready_horizontal(i: int) -> void:
@@ -1033,7 +1047,7 @@ func _flop(dt: float) -> void:
 		hold += dt
 	var hold_q := clampf(1.0 - absf(hold - 0.2) / 0.16, 0.0, 1.0)
 	# altura do quadril no ponto mais alto
-	var reach := (1.92 if not fem else 1.605) + 0.2 * phase_q + 0.13 * hold_q + 0.2 * (q - 0.5) + 0.05 * float(P()["forca"]) + byd(0.05, 0.0, -0.03)
+	var reach := (1.92 if not fem else 1.605) + 0.2 * phase_q + 0.13 * hold_q + 0.2 * (q - 0.5) + 0.025 * (dom(me, "impulsao") + dom(me, "arqueio")) + byd(0.05, 0.0, -0.03) + float(ev["p"].get("sobe", 0.0))
 	reach += 0.26 * _extra_energy()
 	var u := fly / 0.45
 	var down := _flop_body(a, fly, reach, p0, 1.0 - s)
@@ -1209,7 +1223,7 @@ func _vault(dt: float) -> void:
 	# vara dura sem energia não dobra: devolve o atleta
 	var lack := maxf(0.0, float(pl["need"]) - last_e)
 	var dx := depth - float(POSTS[post_i])
-	var reach := (4.42 if not fem else 3.34) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.12 * float(P()["forca"]) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6
+	var reach := (4.47 if not fem else 3.38) + 0.55 * phase_q + 1.0 * (q - 0.5) + 0.42 * hq + 0.06 * (dom(me, "encaixe") + dom(me, "inversao")) + byd(0.12, 0.0, -0.08) + float(pl["bonus"]) - lack * 2.6 + float(ev["p"].get("sobe", 0.0))
 	reach += 0.85 * _extra_energy()
 	var eff := reach - 1.6 * dx * dx
 	# A nota fica definida ao apertar. O empurrão se distribui pela extensão dos braços.
@@ -1241,8 +1255,99 @@ func _miss(n: String) -> void:
 	_height_result(false)
 
 
+## Fim das alturas. Empate no ouro depois de contar as falhas: salto de desempate, uma tentativa por altura, a partir da
+## próxima acima da que todos passaram; sobe se mais de um passa, desce se todos caem (2 cm na altura, 5 na vara).
+func _fecha_alturas(wait: float) -> void:
+	var rows := _height_rows(true)
+	if OS.has_environment("EMPATE"):
+		# conferência: o jogador empata com o líder
+		var lider: Dictionary = hs[index_of(rows[0]["p"])]
+		for k: String in ["best", "fb", "ft"]:
+			hs[me][k] = lider[k]
+		rows = _height_rows(true)
+	var top := float(rows[0]["valor"])
+	var l: Array = []
+	if top > 0.0 and not ev["p"].has("tent") and bool((ev.get("fase", {}) as Dictionary).get("final", true)):
+		for x: Dictionary in rows:
+			if absf(float(x["valor"]) - top) < 0.0000005:
+				l.append(index_of(x["p"]))
+	if l.size() < 2:
+		finish(rows, wait)
+		return
+	bar_h = _next_h(float(hs[int(l[0])]["best"]))
+	dz = {"l": l, "k": 0, "ok": {}, "fila": l.duplicate()}
+	var nomes := " e ".join(l.map(func(i: int) -> String: return "você" if i == me else str(people[i]["sobrenome"])))
+	note("desempate entre %s em %.2f" % [nomes, bar_h])
+	if not l.has(me):
+		# decidido longe do jogador
+		while (dz["l"] as Array).size() > 1:
+			for i: int in dz["l"]:
+				dz["ok"][i] = _clears_bar(i)
+			_dz_conta()
+		var v: int = dz["l"][0]
+		hud.say("OURO NO DESEMPATE", "%s passa %s m e vence %s" % [str(people[v]["sobrenome"]), Sport.num(bar_h), nomes], Hud.GOLD, 3.0)
+		finish(_height_rows(true), wait + 1.8)
+		return
+	st = "espera"
+	hud.say("EMPATE NO OURO", "Desempate em %s m: uma tentativa por altura" % Sport.num(bar_h), Hud.GOLD, 2.8)
+	cheer(0.8)
+	after(2.8, _dz_next)
+
+
+func _dz_next() -> void:
+	if phase != "play":
+		return
+	var f: Array = dz["fila"]
+	if f.is_empty():
+		_dz_conta()
+		var l: Array = dz["l"]
+		if l.size() == 1:
+			var v: int = l[0]
+			if v == me:
+				cheer(1.0)
+			hud.say("OURO NO DESEMPATE", "Você vence na altura de decisão!" if v == me else "%s fica com o ouro" % str(people[v]["sobrenome"]), Hud.GOLD, 2.6)
+			finish(_height_rows(true), 2.6)
+			return
+		hud.say("CONTINUA EMPATADO", "Sarrafo em %s m" % Sport.num(bar_h), Hud.WHITE, 1.8)
+		_reset_bar()
+		after(1.6, _dz_next)
+		return
+	var i: int = f.pop_front()
+	_reset_bar()
+	if i == me:
+		_v_me()
+	else:
+		_v_rival(i)
+
+
+## Fecha uma altura do desempate: quem passou segue, e o sarrafo sobe ou desce.
+func _dz_conta() -> void:
+	var passou: Array = []
+	for i: int in dz["l"]:
+		if bool(dz["ok"].get(i, false)):
+			passou.append(i)
+	dz["k"] = int(dz["k"]) + 1
+	var passo := 0.02 if kind == "altura" else 0.05
+	if passou.size() > 0:
+		for i: int in passou:
+			hs[i]["je"] = int(dz["k"])
+		dz["l"] = passou
+	elif int(dz["k"]) > 9:
+		# ninguém passa há muito tempo: fica com quem saltou melhor no dia
+		(dz["l"] as Array).sort_custom(func(a: int, b: int) -> bool: return float(hs[a]["alc"]) > float(hs[b]["alc"]))
+		hs[dz["l"][0]]["je"] = int(dz["k"])
+		dz["l"] = [dz["l"][0]]
+	if (dz["l"] as Array).size() > 1:
+		bar_h = snappedf(bar_h + (passo if passou.size() > 0 else -passo), 0.01)
+	dz["ok"] = {}
+	dz["fila"] = (dz["l"] as Array).duplicate()
+
+
 ## Conta o resultado de uma tentativa de alguém na altura atual.
 func _score(i: int, okk: bool) -> void:
+	if not dz.is_empty():
+		dz["ok"][i] = okk
+		return
 	var h: Dictionary = hs[i]
 	if okk:
 		h["fb"] = str(h["now"]).count("x")
@@ -1270,11 +1375,11 @@ func _height_result(okk: bool) -> void:
 		_field_board(me, "PASSOU")
 	else:
 		if hud._msgs.is_empty():
-			hud.say("TOCOU E CAIU" if touched else "DERRUBOU", "%dª falha seguida%s" % [int(hs[me]["fh"]), " · fim da prova para você" if bool(hs[me]["out"]) else ""], Hud.CORAL, 2.0)
+			hud.say("TOCOU E CAIU" if touched else "DERRUBOU", ("%dª falha seguida%s" % [int(hs[me]["fh"]), " · fim da prova para você" if bool(hs[me]["out"]) else ""]) if dz.is_empty() else "Agora é torcer contra", Hud.CORAL, 2.0)
 		Sfx.aww(0.7)
 		_field_board(me, "FALHOU", false)
 	_deixa_colchao(me, okk)
-	after(3.1, _v_next)
+	after(3.1 if not ev["p"].has("tent") else 2.3, _v_next)
 
 
 ## Quem caiu no colchão se levanta em cima dele e só então reage: ao sarrafo que ficou ou ao que caiu junto.
@@ -1320,6 +1425,9 @@ func _v_round_start() -> void:
 func _v_next() -> void:
 	if phase != "play":
 		return
+	if not dz.is_empty():
+		_dz_next()
+		return
 	if vq.is_empty():
 		v_round += 1
 		var more := false
@@ -1355,10 +1463,17 @@ func _v_me() -> void:
 	var first := str(hs[me]["now"]) == ""
 	var o1 := ["SALTAR", "PASSAR"]
 	var d1 := ["Tenta esta altura.", "Guarda as pernas: vai direto para a próxima altura" + (", levando as %d falhas seguidas." % int(hs[me]["fh"]) if int(hs[me]["fh"]) > 0 else ".")]
-	if alone and float(hs[me]["best"]) > 0.0:
+	if ev["p"].has("tent"):
+		if float(hs[me]["best"]) > 0.0:
+			o1.append("ENCERRAR")
+			d1.append("Fica com %s m e guarda as pernas para a próxima prova." % Sport.num(float(hs[me]["best"])))
+	elif alone and float(hs[me]["best"]) > 0.0:
 		o1.append("ENCERRAR")
 		d1.append("Você já venceu. Para por aqui com a marca que tem.")
-	var rows: Array = [{"t": "NESTA ALTURA" if first else "DEPOIS DA FALHA", "o": o1, "s": 0, "d": d1}]
+	if not dz.is_empty():
+		o1 = ["SALTAR"]
+		d1 = ["Uma tentativa só. Quem passar sozinho leva o ouro."]
+	var rows: Array = [{"t": "DESEMPATE" if not dz.is_empty() else ("NESTA ALTURA" if first else "DEPOIS DA FALHA"), "o": o1, "s": 0, "d": d1}]
 	if kind == "vara":
 		var pn: Array = []
 		var pd: Array = []
@@ -1368,7 +1483,7 @@ func _v_me() -> void:
 		rows.append({"t": "VARA", "o": pn, "s": pole_i, "d": pd})
 		rows.append({"t": "POSTES", "o": ["PERTO · 40 cm", "MEIO · 60 cm", "LONGE · 80 cm"], "s": post_i,
 			"d": ["Para quem chega curto: o ponto alto fica logo depois da caixa.", "Posição padrão.", "Para quem entra fundo: encaixe tardio, vara mole ou corrida forte."]})
-	menu_open(rows, _v_chosen, "%s m  ·  FALHAS SEGUIDAS %d DE 3" % [Sport.num(bar_h), int(hs[me]["fh"])])
+	menu_open(rows, _v_chosen, "%s m  ·  VALE O OURO" % Sport.num(bar_h) if not dz.is_empty() else "%s m  ·  FALHAS SEGUIDAS %d DE 3" % [Sport.num(bar_h), int(hs[me]["fh"])])
 
 
 func _v_chosen(sel: Array) -> void:
@@ -1398,10 +1513,25 @@ func _v_chosen(sel: Array) -> void:
 ## nas barras fáceis, mas pode salvar um salto acima da melhor marca.
 func _clears_bar(i: int) -> bool:
 	var spread := (0.022 if kind == "altura" else 0.06) * (1.0 + 0.23 * athlete_plan(i))
-	return rng.randf() < 1.0 / (1.0 + exp((bar_h - float(hs[i]["alc"])) / spread))
+	# terceira tentativa ou desempate: a frieza entra na conta
+	decisivo = 1.0 if int(hs[i]["fh"]) >= 2 or not dz.is_empty() else 0.4
+	var alc: float = float(hs[i]["alc"]) - (0.02 if kind == "altura" else 0.06) * (1.0 - nervo(i)) * 8.0 - spread * 0.25 * float(dz.get("k", 0))
+	return rng.randf() < 1.0 / (1.0 + exp((bar_h - alc) / spread))
 
 
 func _v_rival(i: int) -> void:
+	if ev["p"].has("cena") and not (int(ev["p"]["cena"][0]) == i and str(hs[i]["now"]).count("x") == 2):
+		# combinada: só a última chance do rival direto vai ao ar
+		_score(i, _clears_bar(i))
+		after(0.0, _v_next)
+		return
+	if dz.is_empty() and v_round == 0 and not ev["p"].has("cena") and bar_h < float(hs[i]["alc"]) - (0.045 if kind == "altura" else 0.14):
+		# altura folgada para ele: sai só no placar, como na transmissão
+		var foi := _clears_bar(i)
+		_score(i, foi)
+		hud.pop("%s %s  %s  %s" % [people[i]["pais"], people[i]["sobrenome"], Sport.num(bar_h), "O" if foi else "X"], Hud.WHITE if foi else Hud.CORAL)
+		after(0.45, _v_next)
+		return
 	st = "entrada"
 	_send_home(me)
 	if pole != null:
@@ -1417,18 +1547,18 @@ func _v_rival(i: int) -> void:
 	if kind == "altura":
 		rj["from"] = Vector3(BOARD - 0.3, 0, Z + rng.randf_range(-0.5, 0.5))
 		rj["lead"] = Vector3(2.75, 0, 2.75)
-		approach(i, rj["from"] - rj["lead"], PI * 0.25, _ready_vertical.bind(i))
+		entra(i, rj["from"] - rj["lead"], PI * 0.25, _ready_vertical.bind(i))
 	else:
 		rj["dp"] = float(POSTS[post_i]) + rng.randf_range(-0.1, 0.1)
 		rj["from"] = Vector3(_plant_mark(), 0, Z)
 		rj["lead"] = Vector3(4.6, 0, 0)
-		approach(i, rj["from"] - rj["lead"], PI / 2, _ready_vertical.bind(i))
+		entra(i, rj["from"] - rj["lead"], PI / 2, _ready_vertical.bind(i))
 
 
 func _ready_vertical(i: int) -> void:
 	st = "rival"
 	var okk := bool(rj["ok"])
-	_field_board(i, "%dª TENTATIVA" % (str(hs[i]["now"]).count("x") + 1))
+	_field_board(i, "DESEMPATE" if not dz.is_empty() else "%dª TENTATIVA" % (str(hs[i]["now"]).count("x") + 1))
 	note("rival %s %.2f %s" % [people[i]["pais"], bar_h, "o" if okk else "x"])
 
 
@@ -1479,7 +1609,7 @@ func _rival_v_step(dt: float) -> void:
 	_ump_pose(1 if okk else -1)
 	_field_board(i, "PASSOU" if okk else "FALHOU", okk)
 	var nm := "%s %s" % [people[i]["pais"], people[i]["sobrenome"]]
-	hud.pop("%s  %s  %s" % [nm, Sport.num(bar_h), "O" if okk else ("X · ELIMINADO" if bool(hs[i]["out"]) else "X")], Hud.WHITE if okk else Hud.CORAL)
+	hud.pop("%s  %s  %s" % [nm, Sport.num(bar_h), "O" if okk else ("X · ELIMINADO" if bool(hs[i]["out"]) and dz.is_empty() else "X")], Hud.WHITE if okk else Hud.CORAL)
 	var fast := Ctl.held("a")
 	if fast:
 		after(0.15, func() -> void:
@@ -1515,20 +1645,20 @@ func _sim_rest() -> void:
 func _v_height_end() -> void:
 	var al := _alive()
 	if al.is_empty():
-		finish(_height_rows(true), 1.2)
+		_fecha_alturas(1.2)
 		return
 	if not al.has(me):
 		# o jogador saiu: os outros decidem as medalhas sem ele ver
 		bar_h = _next_h(bar_h)
 		_sim_rest()
-		finish(_height_rows(true), 1.6)
+		_fecha_alturas(1.6)
 		return
 	bar_h = _next_h(bar_h)
 	if ev.has("rm") and bar_h > float(ev["rm"]) + float(ev["p"]["passo"]) * 2.0:
-		finish(_height_rows(true), 1.2)
+		_fecha_alturas(1.2)
 		return
 	if al.size() == 1 and float(hs[me]["best"]) > 0.0:
-		hud.say("SÓ VOCÊ CONTINUA", "O ouro é seu. Suba o sarrafo enquanto quiser.", Hud.GOLD, 2.2)
+		hud.say("SÓ VOCÊ CONTINUA", "Cada altura ainda vale pontos." if ev["p"].has("tent") else "O ouro é seu. Suba o sarrafo enquanto quiser.", Hud.GOLD, 2.2)
 	_v_height_start()
 
 
@@ -1547,7 +1677,7 @@ func _height_rows(final := false) -> Array:
 				txt += "  " + str(h["now"])
 			if bool(h["out"]):
 				txt += "  fora"
-		rows.append({"p": people[i], "valor": b - int(h["fb"]) * 0.0001 - int(h["ft"]) * 0.000001, "txt": txt})
+		rows.append({"p": people[i], "valor": b - int(h["fb"]) * 0.0001 - int(h["ft"]) * 0.000001 + int(h.get("je", 0)) * 0.00000001, "txt": txt})
 	return Sport.rank(rows)
 
 
@@ -1633,7 +1763,7 @@ func _hud(h: Hud) -> void:
 		return
 	if not hz:
 		h.board(str(ev["prova"]), _height_rows(), 48.0, 48.0, 8, 430.0)
-		h.clock(Sport.num(bar_h) + " m", "Falhas seguidas: %d de 3" % (int(hs[me]["fh"]) if me < hs.size() else 0))
+		h.clock(Sport.num(bar_h) + " m", "DESEMPATE · uma tentativa" if not dz.is_empty() else "Falhas seguidas: %d de 3" % (int(hs[me]["fh"]) if me < hs.size() else 0))
 	else:
 		draw_board(h)
 	if st == "entrada":
@@ -1652,7 +1782,7 @@ func _hud(h: Hud) -> void:
 			_board_hud(h, last_toe, false)
 		elif last_toe > 8.9:
 			h.text(Vector2(h.W * 0.5, h.H - 190), "Na última você passou direto: aperte o botão no último passo", 21, Hud.CORAL, "texto_forte", 0, 5)
-		h.hint("{left} {right} ajusta a marca  ·  {a} começa a corrida (espere o vento)", h.H - 50, 24)
+		h.hint("{left} {right} ajusta a marca  ·  {a} começa a corrida (espere o vento)" + ("  ·  {x} passa a vez" if ev["p"].has("tent") and best(me) > 0.0 else ""), h.H - 50, 24)
 		h.bar(Rect2(h.W - 348, 400, 300, 12), 1.0 - st_t / 15.0, Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Tempo para partir")
 	elif st == "rival" and not rj.is_empty():
 		var i := int(rj["i"])
@@ -1660,7 +1790,7 @@ func _hud(h: Hud) -> void:
 			_wind_hud(h, wind_v)
 			h.name_card(people[i], "", "Tentativa %d · %dº lugar" % [round_n + 1, place_of(i)])
 		else:
-			h.name_card(people[i], Sport.num(bar_h), "%dª tentativa nesta altura" % (str(hs[i]["now"]).count("x") + 1))
+			h.name_card(people[i], Sport.num(bar_h), "Desempate pelo ouro" if not dz.is_empty() else "%dª tentativa nesta altura" % (str(hs[i]["now"]).count("x") + 1))
 		h.hint("Segure {a} para acelerar os rivais", h.H - 50, 22)
 	elif st == "corre":
 		rh.draw(h, h.H - 128)
@@ -1702,7 +1832,7 @@ func _bot(_dt: float) -> void:
 		"escolhe":
 			if menu_on() and menu_t > 0.5:
 				if str(menu[0]["t"]) == "ALTURA DE ENTRADA":
-					menu_pick([1])
+					menu_pick([1 if not ev["p"].has("tent") else 2])
 				elif kind == "vara":
 					# acerta os postes pelo último salto e só pega a vara dura quando a corrida deu
 					var po := post_i

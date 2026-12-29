@@ -269,7 +269,7 @@ func _door(side: float) -> Vector3:
 func _begin(_n: int) -> void:
 	st = "entrada"
 	var x := -23.0 if kind == "dardo" else (-0.72 if kind == "disco" else -0.62)
-	approach(me, O + Vector3(x, 0, 0), PI / 2 if kind == "dardo" else PI * 1.5, _ready_throw, _door(-0.4))
+	entra(me, O + Vector3(x, 0, 0), PI / 2 if kind == "dardo" else PI * 1.5, _ready_throw, _door(-0.4))
 
 
 func _ready_throw() -> void:
@@ -314,6 +314,9 @@ func _ready_throw() -> void:
 	for m: Dictionary in MODES[kind]:
 		names.append(m["n"])
 		descs.append(m["d"])
+	if ev["p"].has("tent") and b > 0.0:
+		names.append("PASSAR")
+		descs.append("Fica com %s m e guarda as forças para a próxima prova." % Sport.num(b))
 	menu_open([{"t": "TÉCNICA" if kind != "dardo" else "CORRIDA", "o": names, "s": mode_i, "d": descs}], _chosen, tt)
 
 
@@ -335,6 +338,10 @@ func _new_wind() -> void:
 
 
 func _chosen(sel: Array) -> void:
+	if int(sel[0]) >= (MODES[kind] as Array).size():
+		st = "voa"
+		passa_tentativa()
+		return
 	mode_i = int(sel[0])
 	md = MODES[kind][mode_i]
 	st = "gira"
@@ -516,7 +523,7 @@ func _release() -> void:
 		ang = 12.0
 	var e := absf(ang - ideal)
 	var k := clampf(q, 0.0, 1.0)
-	var v := vmax * float(md["vk"]) * (0.82 + 0.16 * k) * (0.99 + 0.02 * float(P()["forca"])) * byd(1.012, 1.0, 0.994)
+	var v := vmax * float(md["vk"]) * (0.82 + 0.16 * k) * (0.99 + 0.01 * (dom(me, "explosao") + dom(me, "forca" if kind != "dardo" else "corrida_salto"))) * byd(1.012, 1.0, 0.994)
 	if kind == "dardo":
 		v *= 0.93 + 0.07 * clampf(rv / (7.2 * (0.88 if fem else 1.0)), 0.0, 1.0)
 		if rx + _stop_dist() > 0.0:
@@ -525,7 +532,7 @@ func _release() -> void:
 		var ae := 0.0
 		for i in range(maxi(0, errs.size() - 2), errs.size()):
 			ae += float(errs[i]) * 0.5
-		dir_err = (-ae * 2.1 + rng.randfn(0.0, 0.015 + 0.09 * (1.0 - k))) * float(md["dir"]) / Sport.ease_k()
+		dir_err = (-ae * 2.1 + rng.randfn(0.0, (0.015 + 0.09 * (1.0 - k)) * (1.4 - 0.6 * dom(me, "soltura")))) * float(md["dir"]) / Sport.ease_k()
 		hud.pop("%d° " % int(ang) + ("PERFEITO" if e < 2.5 else ("BOM" if e < 6.0 else ("ALTO DEMAIS" if ang > ideal else "BAIXO DEMAIS"))), Hud.TEAL if e < 2.5 else (Hud.GOLD if e < 6 else Hud.CORAL))
 	else:
 		var de := absf(rad_to_deg(dir_err * (1.0 + 0.32 * game_plan)))
@@ -553,7 +560,7 @@ func _release() -> void:
 	dist = 0.0
 	last_az = dir_err
 	bal = 0
-	bal_w = (0.13 if kind == "peso" else 0.15) * float(md.get("bal", 1.0)) * Sport.ease_k() * (0.75 + 0.5 * k)
+	bal_w = (0.13 if kind == "peso" else 0.15) * float(md.get("bal", 1.0)) * Sport.ease_k() * (0.75 + 0.5 * k) * (0.85 + 0.22 * dom(me, "base"))
 	item.reparent(self)
 	if chain != null and is_instance_valid(chain):
 		chain.visible = true
@@ -788,7 +795,7 @@ func _land() -> void:
 		fault = "BATEU NA GAIOLA"
 	elif fault == "" and absf(az) > deg_to_rad(float(c["half"])):
 		fault = "FORA DO SETOR"
-	elif fault == "" and kind == "dardo" and rad_to_deg(float(fs["att"])) > -13.0:
+	elif fault == "" and kind == "dardo" and rad_to_deg(float(fs["att"])) > (-13.0 if not ev["p"].has("tent") else -4.0):
 		fault = "O DARDO CAIU CHAPADO"
 		flat = true
 	if kind == "dardo":
@@ -854,13 +861,16 @@ func _foul(n: String) -> void:
 # ------------------------------------------------------------------ rivais em cena
 
 func _rival_turn(i: int) -> void:
+	if fora_de_cena(i):
+		rival_done(i, rival_mark(i), 0.0)
+		return
 	st = "entrada"
 	_send_home(me)
 	item.visible = false
 	if chain != null:
 		chain.visible = false
 	var x := 0.4 if kind != "dardo" else _lead() - float(c["r"]) - 0.70
-	approach(i, O + Vector3(x, 0, 0), PI / 2, _ready_rival.bind(i), _door(-0.4))
+	entra(i, O + Vector3(x, 0, 0), PI / 2, _ready_rival.bind(i), _door(-0.4))
 
 
 func _ready_rival(i: int) -> void:

@@ -276,7 +276,7 @@ static func corpo_modelo(spec: Dictionary, id: String) -> void:
 
 
 const WEIGHT_CLASSES := {
-	"peso_m":94, "peso_f":69, "boxe_m":80, "boxe_f":60, "tkd_m":68,
+	"peso_m":94, "peso_f":69, "peso65_m":65, "peso110_m":135, "peso53_f":53, "peso86_f":108, "boxe_m":80, "boxe_f":60, "tkd_m":68,
 	"tkd":57, "judo_m":90, "judo_f":57, "luta":86, "luta_f":62,
 }
 
