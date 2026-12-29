@@ -3459,9 +3459,12 @@ func _ko_scene(att: int, kind: String, shock: float) -> Dictionary:
 	elif shock < 1.75 and folding > 0.64:
 		fall = "cara" if mover == d and movement == "cortar" else "desaba"
 	var walk := shock >= 1.9 and pos == "solto" and not cage
+	# Quem derruba vai atrás até o árbitro tirar. Quanto mais apagado o outro caiu, menos golpes
+	# entram; o árbitro que deixa trabalhar demora mais a chegar.
 	var follow := 0
-	if not walk and shock < 1.65 and ref_stop < 1.06:
-		follow = int(shock < 1.34 and _killer(att) > 0.84)
+	if not walk:
+		var eager := _killer(att) * lerpf(1.25, 0.5, smoothstep(1.2, 1.9, shock)) / maxf(0.5, ref_stop)
+		follow = clampi(int(eager * 2.7), 0, 4)
 	return {"ko": fall, "follow": follow, "walk": walk, "shock": shock,
 		"imbalance": _contact.z, "impulse": _contact.x, "base_loss": clampf(folding, 0.0, 1.0)}
 

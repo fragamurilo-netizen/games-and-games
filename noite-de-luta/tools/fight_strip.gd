@@ -32,12 +32,12 @@ func _b(type: String, side: int, pos: String, data: Dictionary = {}) -> Dictiona
 	return b
 
 
-func _ko_case(style: String, k: String, m: String = "KO") -> Array:
+func _ko_case(style: String, k: String, m: String = "KO", more := {}) -> Array:
 	var z := "body" if style == "corpo" else ("leg" if style == "perna" else "head")
 	return [
 		_b("golpe", 0, "solto", {"k": "jab", "z": "head", "hit": true, "dmg": 0.4}),
 		_b("golpe", 0, "solto", {"k": k, "z": z, "hit": true, "dmg": 2.0, "dist": 2, "rock": [0.0, 0.8]}),
-		_b("fim", 0, "solto", {"m": m, "ko": style}),
+		_b("fim", 0, "solto", {"m": m, "ko": style}.merged(more)),
 	]
 
 
@@ -385,6 +385,9 @@ func _cases() -> Dictionary:
 		"ko_apaga": _ko_case("apaga", "chute_alto"),
 		"ko_corpo": _ko_case("corpo", "chute_corpo"),
 		"ko_perna": _ko_case("perna", "chute_baixo"),
+		"ko_segue": _ko_case("costas", "cruzado", "KO", {"follow": 3, "shock": 1.2}),
+		"ko_segue_cara": _ko_case("cara", "overhand", "KO", {"follow": 2, "shock": 1.3}),
+		"ko_saida": _ko_case("apaga", "direto", "KO", {"walk": true, "shock": 2.0}),
 		"ko_em_pe": _ko_case("em_pe", "gancho", "TKO"),
 		# Queda sem nocaute pelo golpe no corpo e pela perna, de volta em pé.
 		"kd_corpo": [_b("golpe", 0, S, {"k": "gancho_figado", "z": "body", "hit": true, "dmg": 1.2}), _b("kd", 0, S, {"k": "gancho_figado", "z": "body", "next_guard": ""}), {"wait": 0.8}],
@@ -638,6 +641,10 @@ func _initialize() -> void:
 			for r: Rig2D in st.rigs:
 				r.wear.blood = Vector4(level, level * 0.85, level * 0.7, level * 0.8)
 				r.glove_blood = level * 0.7
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--festa="):
+			for r: Rig2D in st.rigs:
+				r.manner["cele"] = arg.get_slice("=", 1)
 	if "--normal" in OS.get_cmdline_user_args():
 		st.time_scale = AppSettings.FIGHT_MOTION[0]
 	if "--espelho" in OS.get_cmdline_user_args() and org_arg in ["ufc", "pfl", "one"]:
