@@ -60,11 +60,14 @@ func _run(id: String) -> void:
 		var possessed := float(s.stats.posse[0])
 		var released := false
 		var first_press := INF
+		var toque := false
 		for frame in 540:
 			if controller == "manual" and s.own != null and s.pend.is_empty():
 				var pad := InputEventJoypadButton.new()
 				pad.button_index = Ctl.button("a")
-				pad.pressed = true
+				# um toque: aperta num quadro e solta no seguinte. O passe sai ao soltar, com a força do tempo apertado
+				toque = not toque
+				pad.pressed = toque
 				Ctl.feed(pad)
 			_frame(s)
 			if not s.pend.is_empty():
@@ -80,7 +83,7 @@ func _run(id: String) -> void:
 		_frame(s)
 		_check(is_equal_approx(s.tm, before + DT), id + " · relógio após o toque " + controller)
 		if controller == "manual":
-			_check(first_press < DT * 1.5, id + " · primeira leitura do botão")
+			_check(first_press < DT * 2.5, id + " · primeira leitura do botão")
 		elif controller == "sem comando":
 			_check(first_press >= 3.95, id + " · espera pelo comando")
 	Ctl.clear()

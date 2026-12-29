@@ -42,7 +42,7 @@ static func _placar(h: Hud, s: Sport) -> void:
 		var y := Y + i * (LH + 2.0)
 		h.flag(p["pais"], Rect2(X + 14, y + 11, 38, 26))
 		var saca: bool = int(s.get("server")) == i and not acabou
-		var nome := str(p.get("sobrenome", p.get("time", "")))
+		var nome: String = s.nome_lado(i)
 		h.text(Vector2(X + 64, y + 22), nome, 25, Hud.WHITE, "titulo", -1, 0, NOME - 96)
 		if saca:
 			h.draw_circle(Vector2(X + NOME - 18, y + 24), 6.0, Color(Hud.GOLD, h.al), true, -1, true)
@@ -87,16 +87,16 @@ static func _etiqueta(h: Hud, p: Vector2, txt: String, cor: Color) -> void:
 
 ## Nome, velocidade e tempo do golpe, em cima de quem bateu.
 static func _golpes(h: Hud, s: Sport) -> void:
-	for i in 2:
+	for i: int in (s.get("F") as Array).size():
 		var idade: float = s.t - float(s.get("last_t")[i])
 		var nm := str(s.get("last_name")[i])
-		if idade > 1.25 or nm == "" or idade < 0.0:
+		if idade > 1.25 or nm == "" or idade < 0.0 or i > 1 and int(s.get("hitter")) != i:
 			continue
 		var K: Dictionary = s.get("K")["tenis"]
 		if not K.has(nm):
 			continue
 		var a: Athlete = s.get("F")[i]["a"]
-		var c := tela(s, h, a.global_position + Vector3(0, 2.25 if i == 0 else 2.5, 0))
+		var c := tela(s, h, a.global_position + Vector3(0, 2.25 if i % 2 == 0 else 2.5, 0))
 		c.y = maxf(c.y - 14.0 * Hud.ease_out(clampf(idade / 0.4, 0.0, 1.0)), 150.0)
 		c.x = clampf(c.x, 190.0, h.W - 190.0)
 		var al0 := h.al
@@ -115,7 +115,7 @@ static func _golpes(h: Hud, s: Sport) -> void:
 ## A hora de bater: um anel que fecha em volta do ponto onde a raquete vai encontrar a bola, e o arco da carga por fora.
 static func _hora(h: Hud, s: Sport) -> void:
 	var st: String = s.get("st")
-	if st == "saque" and int(s.get("server")) == 0:
+	if st == "saque" and int(s.get("srv_i")) == 0:
 		var u: float = s.get("serve_u")
 		if u <= 0.0:
 			return
@@ -123,7 +123,7 @@ static func _hora(h: Hud, s: Sport) -> void:
 		c.y = maxf(c.y, 210.0)
 		var ped: Array = s.get("saque_ped")
 		_anel(h, c, clampf(1.0 - (1.0 - u) * 1.9, 0.0, 1.4), absf(u - 1.0) < 0.05, 0.0, not ped.is_empty(), "")
-	elif st == "rali" and int(s.get("hitter")) == 1 and int(s.get("ih")) >= 0 and not s.get("missed"):
+	elif st == "rali" and int(s.get("hitter")) % 2 == 1 and int(s.get("rcv")) == 0 and int(s.get("ih")) >= 0 and not s.get("missed"):
 		var u: float = s.get("ring_u")
 		if u <= 0.0:
 			return

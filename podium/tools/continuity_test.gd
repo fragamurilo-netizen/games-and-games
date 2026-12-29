@@ -1,6 +1,7 @@
 extends Node
 ## Mede a bacia no mundo e os giros locais a cada passo, inclusive na largada.
-## --ev=100m,volei_f --max=12 --sd=1 [--trace] [--full] [--lod] [--strict]
+## --ev=100m,volei_f --max=12 --sd=1 [--trace] [--full] [--lod] [--strict] [--restarts]
+## --restarts mantém a bola ao alto e as reposições completas mesmo com o robô.
 ## Um pico é uma indicação para revisão. Uma troca de área, por exemplo,
 ## também entra na contagem e precisa ser confrontada com a câmera.
 const BONES := [0, 2, 4, 6, 7, 10, 11, 13, 14, 16, 17]
@@ -16,6 +17,7 @@ func _ready() -> void:
 	trace = opt.has("trace")
 	strict = opt.has("strict")
 	Sport.draw_anim = true
+	Reposicao.force = opt.has("restarts")
 	Cast.stub = not opt.has("full")
 	Athlete.lod = opt.has("lod")
 	for id in str(opt.get("ev", "100m")).split(",", false):
@@ -36,11 +38,12 @@ func _sample(id: String, sd: int, duration: float) -> void:
 	add_child(hud)
 	hud.sport = sport
 	hud.set_process(false)
+	# Preparar a quadra e começar a partida com o mesmo tipo de saída.
+	Ctl.clear()
+	Ctl.bot_on = true
 	sport.setup(ev, Roster.make(ev, "BRA", sd), hud, sd + 77)
 	Cast.wait(Cast.start(sport.specs()))
 	sport.build()
-	Ctl.clear()
-	Ctl.bot_on = true
 	var prev := {}
 	var stats := {"id":id, "sd":sd, "samples":0, "meters":0.0, "jumps":0, "on_cut":0, "live_peak":0.0, "half":0, "rot":0, "snap":0, "deg":0.0, "opening":0, "bad":0}
 	var frames := 0

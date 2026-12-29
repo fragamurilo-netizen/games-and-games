@@ -1,5 +1,6 @@
 class_name Stage
 extends RefCounted
+const District := preload("res://scripts/venue/district.gd")
 ## Peças comuns de cenário: luz e céu, pisos, linhas, arquibancadas com público, placas, bandeiras,
 ## árvores. Cada esporte junta o que precisa.
 
@@ -24,6 +25,9 @@ static func studio(parent: Node3D) -> void:
 
 ## Céu, sol e ambiente. kind: dia, tarde, noite, manha, interno, estudio
 static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
+	var site := Lugares.prepare(parent, kind)
+	if site != 0 and kind != "interno":
+		sun_yaw += float([0, -14, 32, -62, 18][site])
 	if not _persons.is_empty():
 		verao(false)
 	var we := WorldEnvironment.new()
@@ -64,15 +68,20 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.adjustment_contrast = 1.0
 	var sun := DirectionalLight3D.new()
 	var bounce: DirectionalLight3D
+	var shadow_level := Gfx.shadow_level()
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if shadow_level >= Gfx.ALTA else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.6
-	RenderingServer.global_shader_parameter_set("crowd_light", 0.55 if kind == "interno" else 1.0)
+	var spectators := 0.55 if kind == "interno" else 1.0
+	if kind == "noite":
+		spectators = 0.64
+	parent.set_meta("crowd_phones", spectators < 0.8)
+	RenderingServer.global_shader_parameter_set("crowd_light", spectators)
 	RenderingServer.global_shader_parameter_set("quadra_luz", Vector4.ZERO)      # Lights acende quando o ginásio tem treliças
 	# [altura do sol, força, cor, luz do céu, brilho do céu, exposição]
 	var P := {
-		"dia": [50.0, 2.75, Color(1, 0.945, 0.86), 1.0, 0.50, 0.98],
+		"dia": [44.0, 3.25, Color(1, 0.935, 0.835), 0.84, 0.50, 0.95],
 		"manha": [28.0, 2.75, Color(1, 0.87, 0.70), 1.0, 0.50, 1.02],
 		"tarde": [17.0, 2.9, Color(1, 0.74, 0.47), 1.0, 0.50, 1.06],
 		"noite": [58.0, 2.3, Color(0.93, 0.96, 1.0), 0.6, 0.0, 0.92],
@@ -121,14 +130,10 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		var nt := kind == "noite"
 		sun.shadow_blur = 0.9
 		# Do nível Alto para cima o sol tem tamanho: a sombra nasce nítida no pé e se desfaz com a distância.
-		sun.light_angular_distance = 0.53 if Gfx.at(Gfx.ALTA) and not nt else 0.0
+		sun.light_angular_distance = 0.53 if shadow_level >= Gfx.ALTA and not nt else 0.0
 		sun.shadow_opacity = 0.87 if not nt else 0.72
 		sun.light_specular = 0.96 if not nt else 0.60
 		sun.directional_shadow_max_distance = float(Gfx.pick([80.0, 90.0, 110.0, 180.0, 260.0]))
-		sun.directional_shadow_blend_splits = Gfx.at(Gfx.ALTA)
-		sun.directional_shadow_split_1 = 0.045 if quality >= 2 else 0.07
-		sun.directional_shadow_split_2 = 0.18
-		sun.directional_shadow_split_3 = 0.42
 		sun.rotation_degrees = Vector3(-float(d[0]), sun_yaw, 0)
 		sun.light_energy = float(d[1])
 		sun.light_color = d[2]
@@ -143,7 +148,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 			bounce.rotation_degrees = Vector3(24, sun_yaw + 155.0, 0)
 			bounce.light_color = Color(0.89, 0.93, 1.0) if kind == "dia" else Color(1.0, 0.88, 0.78)
-			bounce.light_energy = 0.46 if kind == "dia" else 0.50
+			bounce.light_energy = 0.68 if kind == "dia" else 0.66
 			bounce.light_specular = 0.0
 			bounce.light_volumetric_fog_energy = 0.0
 			parent.add_child(bounce)
@@ -163,6 +168,10 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.set_meta("hora", kind)
 		m.set_shader_parameter("noite", 1.0 if nt else 0.0)
 		m.set_shader_parameter("cirros", 0.0 if quality < 1 else 0.6)
+		if site != 0:
+			m.set_shader_parameter("sea_layer", [0.0, 0.21, 0.58, 0.40, 0.07][site])
+			m.set_shader_parameter("city_glow", [1.0, 0.70, 0.92, 1.7, 0.26][site])
+			m.set_shader_parameter("viva", [1.25, 1.14, 1.03, 1.10, 1.31][site])
 		s.sky_material = m
 		s.radiance_size = Sky.RADIANCE_SIZE_256 if Gfx.at(Gfx.ULTRA) else Sky.RADIANCE_SIZE_128
 		s.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -184,6 +193,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.fog_depth_end = 365.0 if nt else 460.0
 		e.fog_depth_curve = 1.5
 		e.fog_density = 0.27 if nt else 0.47
+		if site != 0:
+			e.fog_density *= float([1.0, 0.92, 1.08, 1.02, 0.76][site])
 		if Gfx.at(Gfx.ULTRA):
 			# As poças, o metal e a água podem refletir elementos da própria pista.
 			e.ssr_enabled = true
@@ -205,23 +216,15 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	# Preserva o detalhe das áreas claras no sol e nos holofotes do salão.
 	var indoor := kind == "interno"
 	var dark := kind == "noite"
-	e.tonemap_agx_white = 10.0 if indoor or dark else 12.0
-	e.tonemap_agx_contrast = 1.24 if indoor or dark else 1.265
-	e.tonemap_exposure *= 1.07 if indoor or dark else 1.04
+	e.tonemap_agx_white = 8.0 if indoor or dark else 7.0
+	e.tonemap_agx_contrast = 1.32 if indoor or dark else 1.42
+	e.tonemap_exposure *= 1.10 if indoor or dark else 1.16
 	# Iluminação vertical para o plano de jogo. O refletor secundário
 	# já existente ilumina os rostos de perfil sob o banco principal.
 	if not indoor and not dark and kind != "estudio":
 		e.ambient_light_energy *= 1.12
+	_shadow_fit(sun, shadow_level, indoor, dark)
 	if Gfx.at(Gfx.ALTA):
-		# Reservar resolução para dedos e sola, sem perder a lateral oposta.
-		var reach := sun.directional_shadow_max_distance
-		sun.directional_shadow_split_1 = clampf((5.9 if indoor else 7.8)/reach,0.032,0.11)
-		sun.directional_shadow_split_2 = clampf((16.0 if indoor else 23.0)/reach,0.11,0.26)
-		sun.directional_shadow_split_3 = 0.47 if reach < 140.0 else 0.37
-		sun.directional_shadow_fade_start = 0.84
-		sun.shadow_normal_bias = 0.59 if Gfx.at(Gfx.ULTRA) else 0.69
-		sun.shadow_bias = 0.023 if Gfx.at(Gfx.ULTRA) else 0.031
-		sun.shadow_blur = 1.86 if indoor else clampf(sun.shadow_blur,1.1,2.0)
 		e.ssao_radius = 0.22 if indoor else 0.23
 		e.ssao_intensity = 1.55 if indoor else 1.52
 		e.ssao_sharpness = 0.62
@@ -234,7 +237,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		if dark:
 			# Dois bancos de projetores. A luz de recorte fria vem da
 			# arquibancada oposta, com uma sombra mais difusa no campo.
-			sun.light_angular_distance = 1.28
+			# Na qualidade Alta há poucas amostras de sombra: um refletor largo sairia pontilhado.
+			sun.light_angular_distance = 1.28 if shadow_level >= Gfx.ULTRA else (0.42 if shadow_level >= Gfx.ALTA else 0.0)
 			sun.light_energy *= 0.89
 			sun.light_color = Color(1.0, 0.965, 0.91)
 			var bank := DirectionalLight3D.new()
@@ -246,7 +250,7 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 			# A segunda fileira recorta a camisa e projeta uma sombra
 			# de menor contraste no lado oposto. Limitar o alcance à área
 			# em jogo preserva a resolução das duas cascatas.
-			bank.shadow_enabled = Gfx.at(Gfx.ULTRA)
+			bank.shadow_enabled = shadow_level >= Gfx.ULTRA
 			if bank.shadow_enabled:
 				bank.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 				bank.directional_shadow_max_distance = 62.0
@@ -268,6 +272,28 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	parent.add_child(sun)
 	Lights.make(parent, sun, e, indoor).bounce = bounce
 	return {"env": e, "sun": sun}
+
+
+## Reservar duas cascatas para os detalhes de perto e o plano médio.
+## Na terceira, manter o meio-campo e a área no mesmo mapa durante a
+## panorâmica. Os limites são fixos por cenário para não pulsar com o zoom.
+static func _shadow_fit(sun: DirectionalLight3D, level: int, indoor: bool, night: bool) -> void:
+	var reach := sun.directional_shadow_max_distance
+	sun.directional_shadow_fade_start = 0.86
+	sun.directional_shadow_blend_splits = level >= Gfx.MEDIA
+	if level < Gfx.ALTA:
+		sun.directional_shadow_split_1 = clampf((16.0 if indoor else 25.0) / reach, 0.16, 0.34)
+		sun.light_angular_distance = 0.0
+		sun.shadow_blur = 2.2 if indoor else 1.4
+		return
+	sun.directional_shadow_split_1 = clampf((5.9 if indoor else 8.6)/reach,0.032,0.11)
+	sun.directional_shadow_split_2 = clampf((16.0 if indoor else 26.0)/reach,0.115,0.30)
+	sun.directional_shadow_split_3 = clampf((44.0 if indoor else 64.0)/reach,0.35,0.61)
+	# O viés em unidades de texel é maior no mapa de 4K. A folga
+	# mantém os apoios presos ao piso sob o sol baixo de fim de tarde.
+	sun.shadow_normal_bias = 0.52 if level >= Gfx.ULTRA else 0.60
+	sun.shadow_bias = 0.021 if level >= Gfx.ULTRA else 0.028
+	sun.shadow_blur = 1.86 if indoor else clampf(sun.shadow_blur,1.34 if night else 1.08,2.0)
 
 
 # ------------------------------------------------------------------ pisos e linhas
@@ -298,6 +324,8 @@ static func floor_mat(kind: String, over: Dictionary = {}) -> ShaderMaterial:
 	m.set_shader_parameter("kind", d[0])
 	m.set_shader_parameter("col", Color.html(d[1]))
 	m.set_shader_parameter("col2", Color.html(d[2]))
+	if d[0] == 2:
+		m.set_shader_parameter("field_noise", Grass.field_noise())
 	if RELIEF.has(d[0]):
 		var rl: Array = RELIEF[d[0]]
 		var relief: String = rl[0]
@@ -565,7 +593,23 @@ static func _chair_mesh() -> ArrayMesh:
 			b.quad(Vector3(0.22, p.y - 0.02, p.x - 0.01), Vector3(0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, p.y - 0.02, p.x - 0.01))
 		b.color(Color(0.35, 0.36, 0.40), 0.5)
 		b.box(Vector3(0, -0.14, -0.05), Vector3(0.05, 0.32, 0.06))
-		_chair = b.mesh()
+		# de longe: assento e encosto lisos com o pé; mais longe ainda, só as duas chapas
+		var longe := []
+		for k in 2:
+			var c := Build.new()
+			c.sharp = true
+			c.color(Color.WHITE, 0.45)
+			for i: Array in ([[0, 2], [2, 3], [3, 5]] if k == 0 else [[0, 3], [3, 5]]):
+				var p: Vector2 = pr[i[0]]
+				var q: Vector2 = pr[i[1]]
+				c.quad(Vector3(-0.22, p.y, p.x), Vector3(-0.22, q.y, q.x), Vector3(0.22, q.y, q.x), Vector3(0.22, p.y, p.x))
+				if k == 0:
+					c.quad(Vector3(0.22, p.y - 0.02, p.x - 0.01), Vector3(0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, q.y - 0.02, q.x - 0.02), Vector3(-0.22, p.y - 0.02, p.x - 0.01))
+			if k == 0:
+				c.color(Color(0.35, 0.36, 0.40), 0.5)
+				c.box(Vector3(0, -0.14, -0.05), Vector3(0.05, 0.32, 0.06))
+			longe.append([c.mesh(), 0.012 if k == 0 else 0.06])
+		_chair = Build.com_longe(b.mesh(), longe)
 	return _chair
 
 
@@ -599,6 +643,8 @@ static func _flush_chairs(parent: Node3D) -> void:
 		mi.multimesh = mm
 		mi.material_override = Build.material()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# A ferragem sob o assento sai antes do encosto e da pessoa.
+		mi.lod_bias = float(Gfx.pick([0.45, 0.56, 0.67, 0.84, 1.0]))
 		parent.add_child(mi)
 
 
@@ -606,6 +652,9 @@ static func _flush_chairs(parent: Node3D) -> void:
 static func nations(parent: Node) -> Array:
 	var out: Array = []
 	var sp := Grass._scene(parent)
+	# Em campo há só dois países, mesmo se a chave inteira está em people.
+	if sp is TeamSport and sp.kind == "futebol" and sp.pitch == "campo" and sp.me >= 0 and sp.foe >= 0 and sp.people.size() > maxi(sp.me, sp.foe):
+		return [str(sp.P().pais), str(sp.foe_p().pais)]
 	if sp is Sport:
 		for turn in 2:
 			for p: Variant in (sp as Sport).people:
@@ -631,6 +680,40 @@ static func _dress(codes: Array) -> void:
 	for q: Array in _people():
 		(q[1] as ShaderMaterial).set_shader_parameter("time_cor", cols)
 		(q[1] as ShaderMaterial).set_shader_parameter("times", n)
+		(q[1] as ShaderMaterial).set_shader_parameter("support", 0.0)
+		(q[1] as ShaderMaterial).set_shader_parameter("calm", Hud.calm)
+
+
+## Muda o uniforme e as bandeiras de mão e guarda-corpo na troca de
+## adversário. Os materiais das bandeiras duram apenas a cena atual.
+static func football_stands(g: TeamSport) -> void:
+	if _persons.is_empty() or publico <= 0.0:
+		return
+	var codes := nations(g)
+	if codes.size() != 2:
+		return
+	_dress(codes)
+	var visitor := flag_tex(codes[1])
+	for material: Material in g.get_meta("visitor_flags", []):
+		if material is StandardMaterial3D:
+			material.albedo_texture = visitor
+		elif material is ShaderMaterial:
+			material.set_shader_parameter("tex", visitor)
+
+
+static func _visitor_flag(parent: Node, material: Material) -> void:
+	var scene := Grass._scene(parent)
+	if scene is TeamSport and scene.kind == "futebol" and scene.pitch == "campo":
+		if not scene.has_meta("visitor_flags"):
+			scene.set_meta("visitor_flags", [])
+		var flags_: Array = scene.get_meta("visitor_flags")
+		flags_.append(material)
+
+
+## Atualiza os oito materiais somente na mudança de lance.
+static func crowd_support(value: float) -> void:
+	for q: Array in _persons:
+		(q[1] as ShaderMaterial).set_shader_parameter("support", value)
 
 
 ## Roupa de praia na torcida e em volta: bermuda, regata, biquíni e pé no chão. O céu de cada prova desliga.
@@ -672,18 +755,37 @@ static func _flush_drapes(parent: Node3D, codes: Array) -> void:
 		return
 	if codes.is_empty():
 		codes = DB.countries.slice(0, 6).map(func(c: Dictionary) -> String: return c["cod"])
+	# O desenho não precisa de um nó e um material para cada pano. O
+	# tecido é único e cada delegação partilha uma textura substituível.
+	var groups := {}
 	for i in list.size():
-		var mi := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(list[i][1], float(list[i][1]) * 0.6)
-		mi.mesh = q
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = flag_tex(codes[(i * 5 + int(absf((list[i][0] as Transform3D).origin.x))) % mini(codes.size(), 4)])
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = 0.95
-		m.albedo_color = Color(0.8, 0.8, 0.8)
+		var t: Transform3D = list[i][0]
+		var index := (i * 5 + int(absf(t.origin.x))) % mini(codes.size(), 4)
+		if not groups.has(index):
+			groups[index] = []
+		groups[index].append(t.scaled_local(Vector3.ONE * float(list[i][1])))
+	var cloth := QuadMesh.new()
+	cloth.size = Vector2(1.0, 0.6)
+	cloth.subdivide_width = [3, 7, 15][quality]
+	cloth.subdivide_depth = [1, 2, 3][quality]
+	for index: int in groups:
+		var batch: Array = groups[index]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = cloth
+		mm.instance_count = batch.size()
+		for i in batch.size():
+			mm.set_instance_transform(i, batch[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.extra_cull_margin = 0.35
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/guard_rail.gdshader")
+		m.set_shader_parameter("tex", flag_tex(codes[index]))
+		m.set_shader_parameter("wind", 0.0 if Hud.calm else 1.0)
+		if index == 1:
+			_visitor_flag(parent, m)
 		mi.material_override = m
-		mi.transform = list[i][0]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
 
@@ -697,9 +799,11 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	_flush_chairs(parent)
 	var codes := nations(parent) if Sport.draw_anim else []
 	_flush_drapes(parent, codes)
-	if not Sport.draw_anim:
+	if not Sport.draw_anim or seats.is_empty():
 		return
 	_dress(codes)
+	if publico <= 0.0 or fill <= 0.0:
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var f: float = minf(0.985, fill * publico) * float([0.45, 0.75, 1.0][quality])
@@ -715,6 +819,8 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 	var by: Dictionary = {}
 	var lights: Array = []
 	var hands: Array = []
+	var site := Lugares.site_of(parent)
+	var phones := bool(Grass._scene(parent).get_meta("crowd_phones", true))
 	for t: Transform3D in seats:
 		var u := (t.origin.y - y0) / maxf(y1 - y0, 0.5)
 		var k := f * (1.06 + 0.42 * _empty.get_noise_2d(t.origin.x, t.origin.z + t.origin.y * 3.0)) * (1.0 - 0.22 * u * u)
@@ -729,7 +835,8 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		if not foot and quality >= 1:
 			var e := rng.randf()
 			if e < 0.05:
-				lights.append([t, e < 0.03])
+				if phones and (not Hud.calm or e >= 0.03):
+					lights.append([t, e < 0.03])
 			elif e < 0.064:
 				hands.append(t)
 	var ppl := _people()
@@ -746,10 +853,15 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		mi.multimesh = mm
 		mi.material_override = ppl[key.z][1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if foot else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.lod_bias = [0.5, 0.8, 1.2][quality]
+		# Os setores do fundo simplificam a silhueta antes dos atletas.
+		# A equipe em pé junto à pista ainda aparece nos planos fechados.
+		mi.lod_bias = float(Gfx.pick([0.50, 0.80, 1.20])) if foot else float(Gfx.pick([0.46, 0.67, 0.89, 1.06, 1.20]))
 		parent.add_child(mi)
-	# celulares acesos e flashes (só aparecem em ginásio escuro) e bandeiras de mão dos países da prova
+	# Os celulares só entram nos ginásios e jogos noturnos. Uma semente
+	# separada deixa o balanço das bandeiras igual com ou sem flashes.
 	if not lights.is_empty():
+		var lamp_rng := RandomNumberGenerator.new()
+		lamp_rng.seed = 57669 + sd
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
@@ -758,15 +870,20 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 		mm.instance_count = lights.size()
 		for i in lights.size():
 			var t: Transform3D = lights[i][0]
-			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, t * Vector3(rng.randf_range(-0.12, 0.12), 0.62, 0.30)))
-			mm.set_instance_custom_data(i, Color(rng.randf(), 1.0 if lights[i][1] else 0.0, rng.randf(), rng.randf_range(0.5, 1.0)))
+			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, t * Vector3(lamp_rng.randf_range(-0.12, 0.12), 0.62, 0.30)))
+			mm.set_instance_custom_data(i, Color(lamp_rng.randf(), 1.0 if lights[i][1] else 0.0, lamp_rng.randf(), lamp_rng.randf_range(0.5, 1.0)))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/torcida_luz.gdshader")
+		if site > 0:
+			m.set_shader_parameter("accent", Lugares.SEATS[site][1])
+		m.set_shader_parameter("calm", Hud.calm)
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = AABB(Vector3(-400, -20, -400), Vector3(800, 120, 800))
+		# Os celulares medem no máximo 34 cm. O quad de 1 m já cobre
+		# o giro de frente para a lente com essa folga na profundidade.
+		mi.extra_cull_margin = 0.20
 		parent.add_child(mi)
 	if not hands.is_empty() and not codes.is_empty():
 		var nc := mini(codes.size(), 3)
@@ -792,7 +909,10 @@ static func crowd(parent: Node3D, seats: Array, fill := 0.86, sd := 7, foot := f
 			mi.multimesh = mm
 			var m := ShaderMaterial.new()
 			m.shader = load("res://assets/shaders/bandeirinha.gdshader")
+			m.set_shader_parameter("calm", Hud.calm)
 			m.set_shader_parameter("tex", flag_tex(codes[c]))
+			if c == 1:
+				_visitor_flag(parent, m)
 			mi.material_override = m
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(mi)
@@ -844,11 +964,20 @@ static func staff(parent: Node3D, a: Vector3, b: Vector3, back: Vector3, sd := 3
 				bd.cyl(q + Vector3.UP * 0.30, q + Vector3.UP * 0.33, 0.016, 6)
 				bd.color(Color("#e8f4ff"), 0.3)
 	parent.add_child(bd.node())
+	# Agrupar por modelo dentro da mesma lateral, preservando as posições
+	# e os tons originais. O colete continua identificado por pessoa.
+	var groups := {}
 	for w: Array in who:
 		var k := rng.randi() % ppl.size()
-		var mm := audience_instances(ppl[k][0], 1)
-		mm.set_instance_transform(0, w[0])
-		mm.set_instance_custom_data(0, Color(rng.randf(), w[1], pow(rng.randf(), 1.5), rng.randf()))
+		if not groups.has(k):
+			groups[k] = []
+		groups[k].append([w[0], Color(rng.randf(), w[1], pow(rng.randf(), 1.5), rng.randf())])
+	for k: int in groups:
+		var group: Array = groups[k]
+		var mm := audience_instances(ppl[k][0], group.size())
+		for i in group.size():
+			mm.set_instance_transform(i, group[i][0])
+			mm.set_instance_custom_data(i, group[i][1])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = ppl[k][1]
@@ -858,6 +987,8 @@ static func staff(parent: Node3D, a: Vector3, b: Vector3, back: Vector3, sd := 3
 ## Arquibancada reta: a = canto esquerdo da frente, b = canto direito (vistos do público), subindo
 ## para longe do campo. Devolve os lugares.
 static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictionary = {}) -> Array:
+	var site := Lugares.site_of(parent, true)
+	o = Lugares.stands(site, o)
 	Lights.mark_out(parent, [a, b])
 	var bd := Build.new()
 	var dir := (b - a).normalized()
@@ -865,6 +996,8 @@ static func stand(parent: Node3D, a: Vector3, b: Vector3, rows: int, o: Dictiona
 	var out := _stand_part(bd, a, b, back, back, rows, o)
 	# pontas fechadas, estrutura de fundo e, nas grandes, segundo anel com cobertura (ArchOut)
 	out.append_array(ArchOut.stand_extra(parent, bd, a, b, back, rows, o))
+	if site != 0:
+		District.stand(parent, bd, a, b, back, rows, site)
 	var nd := bd.node(null, true)
 	parent.add_child(nd)
 	var dp := back * (rows * float(o.get("depth", 0.82)))
@@ -1097,63 +1230,95 @@ static func bowl(parent: Node3D, L: float, R: float, rows: int, o: Dictionary = 
 	ArchOut.bowl(parent, L, R, rows, o)
 
 
-## Placas de LED da identidade dos jogos ao longo de uma linha (placa_led.gdshader): módulos com emenda, brilho
-## próprio e troca de anúncio. two: placa vista dos dois lados (sem caixa atrás).
-static func boards(parent: Node3D, a: Vector3, b: Vector3, h := 0.9, row := 0, two := false) -> void:
-	if _boards == null:
+## Material das placas de LED, um só para o jogo inteiro (as faixas das arquibancadas usam o mesmo).
+static func board_mat() -> ShaderMaterial:
+	if _board_mat == null:
 		var img := MhBase._image("res://assets/ui/placas.png")
+		img.generate_mipmaps()
 		_boards = ImageTexture.create_from_image(img)
 		_board_mat = ShaderMaterial.new()
 		_board_mat.shader = load("res://assets/shaders/placa_led.gdshader")
 		_board_mat.set_shader_parameter("tex", _boards)
-		_board_mat.set_shader_parameter("ads",load("res://assets/marcas/arena.svg"))
+		_board_mat.set_shader_parameter("ads", load("res://assets/marcas/arena.svg"))
+	return _board_mat
+
+
+## Placas de LED da identidade dos jogos ao longo de uma linha (placa_led.gdshader): gabinetes de alumínio com emenda,
+## perfil de cima, rodapé e mão-francesa atrás; brilho próprio e troca de anúncio. A imagem olha para (b - a) x cima:
+## quem vai de a para b tem o público da placa à direita. two: placa vista dos dois lados.
+static func boards(parent: Node3D, a: Vector3, b: Vector3, h := 0.9, row := 0, two := false) -> void:
 	var L := a.distance_to(b)
+	if L < 0.05:
+		return
 	var unit := h * 16.0
-	var n := maxi(1, int(ceilf(L / unit)))
+	var n := maxi(1, int(ceilf(L / unit - 0.001)))
+	var d := (b - a) / L
+	var frente := d.cross(Vector3.UP)
+	var pe := 0.045 if h > 0.6 else 0.02           # a tela não encosta no chão
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var d := (b - a) / L
-	var nrm := d.cross(Vector3.UP) * -1.0
-	var dark := Color(1, 1, 1, 0)
-	for i in n:
-		var x0 := i * unit
-		var x1 := minf((i + 1) * unit, L)
-		var rw := (row + i) % 4
-		var u1 := (x1 - x0) / unit
-		var v0 := (rw + 0.02) / 4.0
-		var v1 := (rw + 0.98) / 4.0
-		var p := [a + d * x0, a + d * x1, a + d * x1 + Vector3.UP * h, a + d * x0 + Vector3.UP * h]
-		var uv := [Vector2(0, v1), Vector2(u1, v1), Vector2(u1, v0), Vector2(0, v0)]
-		var mt := [Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, h), Vector2(x0, h)]
-		for k: int in [0, 2, 1, 0, 3, 2]:
-			st.set_color(Color.WHITE)
-			st.set_normal(nrm)
-			st.set_uv(uv[k])
-			st.set_uv2(mt[k])
-			st.add_vertex(p[k])
-		if two:
-			# O verso precisa de triângulos próprios e de leitura da esquerda para a direita.
-			for k: int in [0,1,2,0,2,3]:
+	for lado in (2 if two else 1):
+		var nrm := frente if lado == 0 else -frente
+		var o := a if lado == 0 else b
+		var e := d if lado == 0 else -d
+		var solta := nrm * (0.052 if two else 0.0)
+		for i in n:
+			var x0 := i * unit
+			var x1 := minf((i + 1) * unit, L)
+			var u1 := (x1 - x0) / unit
+			var rw := float(posmod(row + i + lado * 5, 12))
+			var p := [o + e * x0 + Vector3.UP * pe, o + e * x1 + Vector3.UP * pe, o + e * x1 + Vector3.UP * h, o + e * x0 + Vector3.UP * h]
+			var uv := [Vector2(0, rw + 0.999), Vector2(u1, rw + 0.999), Vector2(u1, rw + 0.001), Vector2(0, rw + 0.001)]
+			var mt := [Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, h - pe), Vector2(x0, h - pe)]
+			for k: int in [0, 2, 1, 0, 3, 2]:
 				st.set_color(Color.WHITE)
-				st.set_normal(-nrm)
-				st.set_uv(Vector2(u1-uv[k].x,uv[k].y))
+				st.set_normal(nrm)
+				st.set_uv(uv[k])
 				st.set_uv2(mt[k])
-				st.add_vertex(p[k])
-			continue
-		# caixa: costas, tampa de cima e os dois topos
-		var bk := -nrm * 0.07
-		var q := [p[0] + bk, p[1] + bk, p[2] + bk, p[3] + bk]
-		for f: Array in [[q[0], q[1], q[2], q[3], -nrm], [p[3], p[2], q[2], q[3], Vector3.UP], [p[0], q[0], q[3], p[3], -d], [q[1], p[1], p[2], q[2], d]]:
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				st.set_color(dark)
-				st.set_normal(f[4])
-				st.set_uv(Vector2.ZERO)
-				st.set_uv2(Vector2.ZERO)
-				st.add_vertex(f[k])
+				st.add_vertex(p[k] + solta)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = _board_mat
+	mi.material_override = board_mat()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+	_board_frame(parent, a, d, frente, L, h, two)
+
+
+## A armação das placas. O gabinete padrão tem 96 cm; a mão-francesa entra a cada dois, só em placa apoiada no chão.
+static func _board_frame(parent: Node3D, a: Vector3, d: Vector3, frente: Vector3, L: float, h: float, two: bool) -> void:
+	var f := Build.new()
+	var bas := Basis(d, Vector3.UP, frente)
+	var meio := a + d * L * 0.5
+	var fundo := 0.10
+	var eixo := 0.0 if two else -fundo * 0.5 - 0.003
+	var at := func(x: float, y: float, z: float) -> Vector3: return a + d * x + Vector3.UP * y + frente * z
+	f.color(Color("#15181d"), 0.5).mat("metal_pintado")
+	f.box(meio + Vector3.UP * (h * 0.5 + 0.01) + frente * eixo, Vector3(L, h - 0.03, fundo), bas)
+	f.color(Color("#aeb4bb"), 0.34).mat("metal_escovado")
+	f.box(meio + Vector3.UP * (h + 0.012) + frente * (eixo + 0.004), Vector3(L + 0.02, 0.028, fundo + 0.022), bas)
+	f.color(Color("#0c0d10"), 0.85).mat("borracha")
+	f.box(meio + Vector3.UP * 0.021 + frente * (eixo + 0.004), Vector3(L, 0.042, fundo + 0.016), bas)
+	if quality >= 1:
+		var n := maxi(1, int(roundf(L / 0.96)))
+		var passo := L / n
+		f.color(Color("#8f969e"), 0.36).mat("metal_escovado")
+		for x: float in [0.0, L]:
+			f.box(at.call(x, h * 0.5, eixo + 0.004), Vector3(0.018, h, fundo + 0.020), bas)
+		if not two:
+			for i in n + 1:
+				# travessa do gabinete e trava rápida
+				f.box(at.call(i * passo, h * 0.5, -fundo - 0.009), Vector3(0.036, h - 0.06, 0.014), bas)
+			if quality >= 2:
+				f.color(Color("#0a0b0d"), 0.6).mat("plastico")
+				for i in n:
+					f.rbox(at.call((i + 0.5) * passo, h * 0.54, -fundo - 0.016), Vector3(0.40, h * 0.30, 0.030), 0.008, bas)
+				if a.y < 0.10:
+					f.color(Color("#8f969e"), 0.4).mat("metal_pintado")
+					for i in range(0, n + 1, 2):
+						var x := clampf(i * passo, 0.05, L - 0.05)
+						f.beam(at.call(x, h * 0.82, -fundo - 0.01), at.call(x, 0.02, -fundo - 0.40), 0.028, 0.028, d)
+						f.box(at.call(x, 0.010, -fundo - 0.23), Vector3(0.07, 0.018, 0.46), bas)
+	parent.add_child(f.node())
 
 
 static var _board_mat: ShaderMaterial
@@ -1201,6 +1366,13 @@ static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void
 
 ## Morros ao longe: relevo de verdade em anel, com mata, capim seco e pedra nas encostas.
 static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"), sd := 3) -> void:
+	var site := Lugares.site_of(parent, true)
+	if site != 0:
+		# A crista mais distante multiplica a altura por até três.
+		# Preservar o céu acima dos refletores na câmera de campo.
+		h = [60.0, 72.0, 19.0, 51.0, 122.0][site]
+		c1 = [c1, Color("#aa9758"), Color("#6e854c"), Color("#3c7747"), Color("#2b5650")][site]
+		sd += site * 13
 	var no := FastNoiseLite.new()
 	no.seed = sd
 	no.frequency = 0.85 / r
@@ -1260,7 +1432,12 @@ static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"),
 	ms.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var mi := MeshInstance3D.new()
 	mi.mesh = ms
-	mi.material_override = mata_mat(c1, maxf(r * 5.0, 2400.0))
+	var haze_distance := maxf(r * 5.0, 2400.0)
+	if site > 0:
+		haze_distance = [2400.0, 1270.0, 1450.0, 1570.0, 1680.0][site]
+	mi.material_override = mata_mat(c1, haze_distance)
+	if site == Lugares.ALPS:
+		(mi.material_override as ShaderMaterial).set_shader_parameter("snow_line", 119.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 
@@ -1283,6 +1460,11 @@ static func mata_mat(c1: Color, dist: float) -> ShaderMaterial:
 ## Prédios ao longe, de formas variadas: torres com recuos, cilíndricas, lâminas com coroamento inclinado, gêmeas
 ## com passarela, torre sobre embasamento e zigurate; todos com platibanda, casa de máquinas, caixa-d'água ou antena.
 static func skyline(parent: Node3D, center: Vector3, width: float, n := 40, sd := 2, hmax := 70.0) -> void:
+	var site := Lugares.site_of(parent, true)
+	if site != 0:
+		n = [40, 16, 21, 52, 12][site]
+		hmax = [70.0, 39.0, 57.0, 98.0, 23.0][site]
+		sd += site * 7
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var b := Build.new()
@@ -1426,6 +1608,8 @@ static func truss(b: Build, a: Vector3, c: Vector3, h := 1.4, r := 0.07) -> void
 ## porte (0 pequeno, 1 médio, 2 grande), planta ("ret", "oval", "aquatico") e teto ("espacial", "arco", "forro").
 ## Sem essas três, o estilo vem da prova em cena (Arch.STYLES).
 static func arena(parent: Node3D, hw: float, hd: float, rows := 14, o: Dictionary = {}) -> void:
+	# Em ginástica e tiro as paredes são construídas antes da iluminação.
+	Lugares.prepare(parent, "interno")
 	Arch.arena(parent, hw, hd, rows, o)
 
 

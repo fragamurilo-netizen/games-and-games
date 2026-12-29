@@ -34,6 +34,7 @@ var starter: Athlete
 var starter_st := {}
 var starter_pos := Vector3.ZERO
 var starter_look := Vector3.ZERO
+var nomes: PainelLed               # a faixa com os nomes atrás dos blocos
 var dolly: Node3D
 var pf_said := false
 var recall_who := -1
@@ -145,6 +146,7 @@ func _setup() -> void:
 				ath[i].position -= ath[i].basis.z * 0.45
 			ath[i].play("parado", {"blend": 0.0, "from": rng.randf() * 3.0})
 	rh = Rhythm.new(func(i: int) -> Dictionary: return {"b": 1.0 + i, "k": "left" if i % 2 == 0 else "right"}, _judge, 3.0)
+	rh.single_allowed = true
 	intro_len = 5.0
 	hype_base = 0.3
 
@@ -272,8 +274,12 @@ func _furniture() -> void:
 	# chegada: câmeras de foto-finish dos dois lados da linha, quadro de tempo, câmera de TV
 	PropsPista.photo_cam(b, Transform3D(Basis(Vector3.UP, PI), Vector3(fx, 0, outer + 2.6)), 3.6)
 	PropsPista.photo_cam(b, Transform3D(Basis.IDENTITY, Vector3(fx, 0, Venues.TR - 2.4)), 2.6)
-	clock = PropsPista.finish_clock(self, Props.facing(Vector3(fx + 4.5, 0, outer + 2.2), Vector3(fx - 30, 0, outer - 4)))
-	Props.board_text(clock, "s", ("VENTO " + _wind_txt()) if not relay and not lap else "", Vector2(-0.28, -0.3), 0.18, Color("#c9d3e0"))
+	clock = PropsPista.finish_clock(self, Props.facing(Vector3(fx + 4.5, 0, outer + 1.45), Vector3(fx - 30, 0, outer - 4)))
+	_clock()
+	if not relay and not lap:
+		# atrás dos blocos, de frente para a chegada: raia 8 à esquerda de quem lê
+		nomes = PropsPista.start_screen(self, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(Venues.TL - dist - 4.6, 0, Venues.TR + 4 * Venues.LANE)), 8 * Venues.LANE)
+		_start_names()
 	Props.camera_crew(self, Props.facing(Vector3(fx + 14, 0, Venues.TR - 3.5), Vector3(fx - 10, 0, Venues.TR + 4)), 0.0)
 	# juízes da chegada numa arquibancadinha no gramado, alinhada com a linha
 	var jt := Props.facing(Vector3(fx + 1.0, 0, Venues.TR - 7.5), Vector3(fx + 1.0, 0, Venues.TR + 10))
@@ -339,7 +345,7 @@ func _furniture() -> void:
 	Props.people(self, zs, false, 47)
 	add_child(b.node())
 	# o juiz de partida é um atleta com uniforme de árbitro (gestos de verdade)
-	var rp := PropsLutas.ref_person(int(rng.randi() % 7))
+	var rp := PropsLutas.ref_person(int(rng.randi() % 7), "partida")
 	starter = Cast.make(rp, "arbitro")
 	add_child(starter)
 	starter.set_process(false)
@@ -1138,6 +1144,18 @@ func _photo_check() -> void:
 			return
 
 
+## No ciclo CMU 09_01 o antepé passa sob o quadril perto dos
+## quadros 5 e 27 de 44. O passo marca esse instante do apoio.
+static func sync_stride(a: Athlete, beat: float, dt: float) -> void:
+	if a.mode != 0 or a.clip != "corrida":
+		return
+	var period := Clips.length(a.clip)
+	var contact := fposmod(beat * 0.5 + 5.0 / 44.0, 1.0) * period
+	# tick integra também o tempo pendente quando pula quadros de
+	# animação. Conservar a velocidade preserva o gesto individual.
+	a.clip_t = fposmod(contact - (dt + a._owed) * a.speed, period)
+
+
 func _animate(i: int, dt: float) -> void:
 	var r: Dictionary = run[i]
 	if relay:
@@ -1177,8 +1195,7 @@ func _animate(i: int, dt: float) -> void:
 		a.play("corrida", {"blend": 0.12})
 	a.run_at(v)
 	if i == me and a.clip == "corrida" and float(r["done"]) < 0.0:
-		a.speed = 0.0
-		a.clip_t = fposmod(rh.pos * 0.5 + 0.18, 1.0) * Clips.length("corrida")
+		sync_stride(a, rh.pos, dt)
 	# tronco: baixo na saída, sobe na transição (no jogador, quando ele ergue), mergulho na linha
 	var leg_s := float(r["s"]) - (int(r["leg"]) * 100.0 if relay else 0.0)
 	var lean: float
@@ -1259,6 +1276,22 @@ func _cams(dt: float) -> void:
 	cam.to(c.origin + f * lerpf(5.0, 6.4, u) - side * lerpf(4.0, 5.0, u) + Vector3(0, lerpf(1.5, 2.6, u), 0), c.origin + f * lerpf(0.0, 1.6, u) + Vector3(0, 0.95, 0) + side * 0.8, 42, 6.0)
 
 
+## Os nomes na faixa da largada; depois da prova, com os tempos.
+func _start_names() -> void:
+	if nomes == null:
+		return
+	var rs: Array = []
+	for L in range(8, 0, -1):
+		var r := {"raia": L, "cod": "", "nome": ""}
+		for i in people.size():
+			if lane_of(i) == L - 1:
+				r = {"raia": L, "cod": str(people[i]["pais"]), "nome": str(people[i]["sobrenome"]).to_upper(), "eu": i == me}
+				if i < run.size() and float(run[i]["done"]) > 0.0 and not bool(run[i]["dq"]):
+					r["txt"] = Sport.fmt_time(float(run[i]["done"]), 2)
+		rs.append(r)
+	nomes.muda({"raias": rs})
+
+
 ## Relógio da chegada: corre até o primeiro cruzar e para no tempo do vencedor.
 func _clock() -> void:
 	if clock.is_empty():
@@ -1267,7 +1300,9 @@ func _clock() -> void:
 	for r: Dictionary in run:
 		if float(r["done"]) > 0.0:
 			first = minf(first, float(r["done"]))
-	Props.board_text(clock, "t", Sport.fmt_time(minf(gun, first), 2), Vector2(0.08, -0.04), 0.62, Color("#58e08a") if first < 1.0e8 else Color("#ffd23d"))
+	var d := {"t": Sport.fmt_time(maxf(minf(gun, first), 0.0), 2 if first < 1.0e8 else 1), "parado": first < 1.0e8, "titulo": str(ev["prova"]).to_upper(), "sub": ("VENTO " + _wind_txt()) if not relay and not lap else ""}
+	for c in clock:
+		c.muda(d)
 
 
 func _order() -> Array:
@@ -1291,6 +1326,7 @@ func _order() -> Array:
 
 
 func _end() -> void:
+	_start_names.call_deferred()
 	for i in people.size():
 		var r: Dictionary = run[i]
 		if float(r["done"]) < 0.0 and not bool(r["dq"]) and lap:
@@ -1368,7 +1404,7 @@ func _hud(h: Hud) -> void:
 		var span := win.y + 8.0
 		var q4 := (win.y - win.x) * 0.25
 		h.bar(Rect2(h.W * 0.5 - 200, h.H - 240, 400, 14), leg_s / span, Hud.TEAL, Vector2(win.x / span, win.y / span), Vector2((win.x + q4) / span, (win.y - q4) / span), "TRONCO BAIXO: erga na faixa")
-		h.hint("Alterne {left} {right} no ritmo  ·  {up} ergue o tronco na faixa", h.H - 50, 24)
+		h.hint(rh.cue() + " no ritmo  ·  {up} ergue o tronco na faixa", h.H - 50, 24)
 		return
 	if hurdles > 0 and int(r["h"]) < hurdles:
 		_hurdle_hud(h, r)
@@ -1377,7 +1413,7 @@ func _hud(h: Hud) -> void:
 	if relay and int(r["leg"]) < 3:
 		_relay_hud(h, r)
 		return
-	h.hint("Alterne {left} {right} no ritmo das passadas  ·  {a} projeta o peito a 1 m da linha", h.H - 50, 24)
+	h.hint(rh.cue() + " no ritmo das passadas  ·  {a} projeta o peito a 1 m da linha", h.H - 50, 24)
 
 
 func _phase_name(r: Dictionary, leg_s: float) -> String:
@@ -1450,7 +1486,7 @@ func _relay_hud(h: Hud, r: Dictionary) -> void:
 	var z0 := _zone0(k)
 	var z1 := _zone1(k)
 	if z0 - s > 26.0:
-		h.hint("Alterne {left} {right} no ritmo  ·  zona de passagem em %d m" % int(z0 - s), h.H - 50, 24)
+		h.hint(rh.cue() + " no ritmo  ·  zona de passagem em %d m" % int(z0 - s), h.H - 50, 24)
 		return
 	var rc := Rect2(h.W * 0.5 - 330, h.H - 262, 660, 40)
 	var a0 := z0 - 12.0
@@ -1475,7 +1511,7 @@ func _relay_hud(h: Hud, r: Dictionary) -> void:
 		h.text(Vector2(h.W * 0.5, h.H - 300), "DISTÂNCIA %s m" % Sport.num(d, 1), 24, Hud.TEAL if ok_a else (Hud.GOLD if ok_x else Hud.WHITE), "destaque", 0, 5)
 		h.hint("{a} passa por baixo (alcance 1,1 m)  ·  {x} por cima (1,5 m, cai mais)", h.H - 50, 24)
 	else:
-		h.hint("A receptora sai quando você pisa a marca verde  ·  alterne {left} {right}", h.H - 50, 24)
+		h.hint("A receptora sai quando você pisa a marca verde  ·  " + rh.cue(), h.H - 50, 24)
 
 
 # ------------------------------------------------------------------ robô

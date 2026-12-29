@@ -1,6 +1,49 @@
 # Podium: passagem de trabalho
 
-Atualizado em 27/12/2026. Versão **2.0.0 em construção** na branch `claude/podium-2.0`, sobre a 1.8.0 em `a17297ef`. **160 provas de 53 esportes**, masculino e feminino.
+Atualizado em 28/12/2026. Versão **2.5.0**, com **166 provas de 53 esportes**.
+
+### Podium 2.5
+
+Consulte [elencos, uniformes e replay](docs/podium-2.5.md), [poses e comemorações](docs/poses-2.5.md), [corpos e cabelos](docs/corpos-2.5.md) e [luz e campo](docs/render-2.5.md). O Almanaque exibe o atleta da edição e permite escolher a pose. A especialidade deriva dos atributos atuais. A partida ao vivo continua independente da reprodução.
+
+Consulte [escalação e linhas do futebol](docs/setores-2.5.md), [superfícies](docs/superficies-2.5.md) e [referências por modalidade](docs/referencias-2.5.md). O Comitê guarda as escolhas na campanha dos Jogos. A preparação acompanha a prova e preserva os dados do Almanaque e dos duelos.
+
+Os testes da 2.5 estão no primeiro grupo de `tools/ci.sh`. Use menu_shot --telas=atlas:fut_m:0:pose:1:5,atlas:100m_f:0:pose:2 para verificar o olhar e os braços cruzados.
+
+### Podium 2.4
+
+O [guia da 2.4](docs/podium-2.4.md) descreve o editor do Almanaque, os conjuntos, o hipismo e o som. Consulte também [controles e lutas](docs/controles-2.4.md), [atletas e ginástica](docs/atletas-2.4.md) e [sedes das competições](docs/arenas-2.4.md).
+
+A edição de referência continua em `Escalacao.MUNDO`. O editor salva diferenças de ficha sobre a semente da pessoa em `elencos`. A roupa em `colecoes` é por país e esporte. A sessão de rede ignora as alterações locais. Dados antigos recebem valores padrão. Ao alterar as fichas, rode `roster24_test`, `uniformes_test`, `atlas_test` e `portrait_test`. Confirme a prévia em `menu_shot --telas=atlas:fut_m:0:editar:1` e as sedes em `arena24_test`.
+
+Continuam pendentes a revisão artística individual de cada combinação de país e esporte e a avaliação presencial de latência e vibração com controles físicos. As vozes são da biblioteca da transmissão. Os dois instrumentais novos ficam no rodízio do menu.
+
+### Podium 2.3
+
+Consulte o [relatório da versão](docs/podium-2.3.md), o [criador](docs/criador-2.3.md), a [base de atletas](docs/banco-de-atletas.md), a [arbitragem](docs/bola-2.3.md), o [movimento](docs/movimento-2.3.md) e a [comparação gráfica](docs/graficos-2.3.md).
+
+- O almanaque usa a semente de `Escalacao.MUNDO`. Cada ficha é uma inscrição. O banco SQLite é um produto opcional do exportador, sem dependência no jogo.
+- `online_room.gd` e `network_duel.gd` coordenam dois processos ENet. Cada participante joga sua tentativa. A simulação não transmite a posição dos atletas entre os computadores.
+- Para repetir a verificação do código de rede, use `network_duel_test` e execute `online_game_test` com os argumentos descritos no relatório. O segundo exige dois processos.
+
+### Podium 2.2
+
+Comece pelo [relatório da versão](docs/podium-2.2.md). Ele reúne a auditoria, as medições de campo e as limitações. As notas da 2.1 abaixo descrevem a base anterior.
+
+- No futebol de campo, `Tatica.start_match` inicia a memória de cada comissão. `Tatica.zera` reinicia só a posse. Para medir o portador e a reação da arquibancada, veja [IA e torcida](docs/ia-e-torcida.md).
+- A trajetória continua em `TeamSport`. `FootballBlock` testa o caminho percorrido contra o corpo móvel. A leitura após desvio preserva o tempo de uma defesa já iniciada. A arrancada do receptor considera também o espaço à frente.
+- O giro livre e o pé de apoio usam `Mover` e `Apoios`. Há [ensaios de giro, rosto e proporções](docs/movimento-atletas.md). A pose de cada esporte continua no sistema existente.
+- Slalom gigante, super-G e descida livre usam o mesmo traçado procedural em `winter_line.gd`. O perfil de neve e as balizas precisam ser atualizados juntos na segunda descida.
+- Para repetir a medição de 600 quadros, use [o diagnóstico de imagem](docs/diagnostico-imagem.md). Meça o jogo nativo antes de testar reconstrução. F3 mostra o custo durante a partida.
+
+### Podium 2.1
+
+O [guia da versão](docs/podium-2.1.md) lista o que entrou, as medidas e o que falta.
+
+- `Conducao` é dona da bola no pé: entre os toques ela é um corpo solto (`m.data["leva"]`) e o corpo vai até ela. Não grude a bola no atleta em `_place_ball`.
+- `Lugares` guarda quadras e lugares por família de esporte em `Save.d["opcoes"]["quadra"]` e `["local"]`. Quadra nova entra em `QUADRAS`, e `lugares_test` monta todas.
+- Opção de partida nova vai para as páginas de `telas_partida.gd`, nunca para a pausa.
+- Teste que mede mão ou pé na bola de longe precisa de `Athlete.lod = false`, porque a pose distante é calculada em ritmo menor.
 
 ### Podium 2.0
 
@@ -9,6 +52,15 @@ O [guia da versão](docs/podium-2.0.md) lista o que entrou.
 - Tamanho de grupos e chaves, saída para o mata-mata, repescagem, fases, cotas e pontuação vêm de `data/regulamentos.json`. Cada edição guarda só o que muda em relação à anterior. No código: `Regulamento.r(modalidade, chave, padrão)`, `torneio(ev)`, `fases(ev)` e `cota(ev)`. Prova nova de confronto precisa de uma linha em `torneios`.
 - `Recordes` responde pelos recordes mundial, dos Jogos e nacional. O esporte com restrição de vento sobrescreve `vale_recorde(i)`. Durante a prova, `ev["rm"]` e `ev["rj"]` são as marcas em vigor; `DB.rm` é o catálogo.
 - `Cast` solta os corpos depois de montar e guarda poucos entre provas, conforme a memória do computador. `tools/desempenho.gd` mede.
+
+### Podium 1.8.1
+
+O [guia da versão](docs/podium-1.8.1.md) lista o que mudou, os arquivos de cada parte, os comandos de conferência e o que falta medir em placa de vídeo.
+
+- `Reposicao` conduz a bola parada por etapas (buscar, levar, pôr, autorizar, cobrar). `ReposicaoCesta` faz o mesmo no basquete, com `alto()` para a bola ao alto. Esporte novo de bola deve passar por ela em vez de teleportar a bola.
+- `MaoNaBola` e `MaoNoArremesso` ajustam a pose depois do movimento, no mesmo quadro. Mexeu na ordem de `_place_ball`: rode `volei_toque_test` e `basquete_etapas_test`.
+- `Save.conhece_placa` só troca a qualidade na primeira vez ou quando a placa muda. A escolha feita em Opções fica.
+- Na queda, `_settle` só age em quem está acordado (`awake`). Nocaute continua como caiu.
 
 ### Podium 1.8.0
 
@@ -22,6 +74,9 @@ O [guia da versão](docs/podium-1.8.md) lista o que mudou em corpos, uniformes, 
 - `GestoJuiz` tem a pose de cada sinal. `PropsLutas.ref_frase` encadeia vários; o futebol usa os mesmos em `arbitragem.gd`.
 - `morro.gdshader` não recebe a névoa da prova (`fog_disabled`) e calcula a própria bruma.
 - `Jardim` prende folhas e flores ao mesmo `Build` da peça, pela superfície `Build.verde`.
+- Placa de LED: quem anda de `a` para `b` em `Stage.boards` tem a disputa à direita; na ordem contrária, ela acende para a arquibancada e fica preta na transmissão. Tela com texto ao vivo é `PainelLed`; recado nas placas é `placas.mostra`.
+- `Molde` guarda as escolhas de uniforme e `Kits.make` chama `forma` antes das medidas e `acaba` depois. `Garment.encosta` traz a peça até a pele de cada corpo: molde novo precisa passar por ele.
+- `Percurso` monta as fases de uma prova, `Historico` decide as edições passadas e `VidaAtleta` guarda a carreira. A ficha só lê o que eles dizem.
 - A gola, a cava e a barra da roupa e a borda das folhas usam `alpha_to_coverage`: só ficam lisas com MSAA ligado (qualidade Média para cima) ou com TAA.
 
 ### Podium 1.7.0

@@ -10,7 +10,7 @@ import os
 import numpy as np
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "animais")
-H = 0.0165
+H = 0.0125
 
 # nome, pai, posição, ponta (para os pesos), raio de influência
 BONES = [
@@ -74,13 +74,28 @@ def field(P):
         k = smin(k, c((0.066 * x, 1.862, 1.352), (0.060 * x, 1.835, 1.372), 0.030, 0.026), 0.035)            # arcada do olho
         k = smin(k, c((0.030 * x, 1.522, 1.592), (0.034 * x, 1.500, 1.590), 0.026, 0.022), 0.02)             # narina
     d = smin(d, k, 0.055)
+    # Interior da narina com rebordo e vinco dos lábios. As peças
+    # seguem a mesma pele da cabeça, inclusive ao recolher o pescoço.
+    for side in (-1, 1):
+        nostril = c((side * 0.055, 1.521, 1.625), (side * 0.036, 1.507, 1.592), 0.016, 0.012)
+        d = -smin(-d, nostril, 0.005)
+        lip = c((side * 0.073, 1.492, 1.555), (side * 0.054, 1.518, 1.490), 0.014, 0.009)
+        d = -smin(-d, lip, 0.006)
+        # O globo fica abrigado pelos arcos das pálpebras.
+        d = smin(d, c((side * 0.084, 1.848, 1.355), (side * 0.085, 1.844, 1.373), 0.018, 0.015), 0.007)
+        d = smin(d, c((side * 0.085, 1.868, 1.350), (side * 0.080, 1.856, 1.384), 0.009, 0.006), 0.006)
     for x in (1, -1):
         e = c((0.050 * x, 1.995, 1.185), (0.062 * x, 2.070, 1.190), 0.030, 0.029, sx=0.8)
         e = smin(e, c((0.062 * x, 2.070, 1.190), (0.058 * x, 2.150, 1.205), 0.027, 0.010, sx=0.8), 0.02)
-        d = smin(d, e, 0.022)
+        bowl = c((0.059 * x, 2.041, 1.212), (0.061 * x, 2.132, 1.219), 0.018, 0.011, sx=0.78)
+        d = smin(d, -smin(-e, bowl, 0.006), 0.022)
     for x in (1, -1):
         X = lambda v: v * x
         # espádua e braço
+        d = smin(d, c((X(0.216), 1.372, 0.424), (X(0.231), 1.088, 0.540), 0.075, 0.052), 0.040)
+        # Vasto lateral, glúteo e semitendinoso convergem na perna traseira.
+        d = smin(d, c((X(0.191), 1.404, -0.589), (X(0.197), 1.173, -0.573), 0.097, 0.087), 0.044)
+        d = smin(d, c((X(0.188), 1.262, -0.763), (X(0.165), 0.932, -0.695), 0.091, 0.047), 0.044)
         d = smin(d, c((X(0.125), 1.46, 0.43), (X(0.185), 1.14, 0.62), 0.115, 0.115), 0.12)
         d = smin(d, c((X(0.180), 1.13, 0.60), (X(0.175), 0.99, 0.49), 0.110, 0.092), 0.09)
         f = c((X(0.172), 1.00, 0.505), (X(0.160), 0.74, 0.525), 0.094, 0.066, sx=0.9)
@@ -206,17 +221,18 @@ def hair():
                 for q in (0, 1):
                     T.extend([(a + q, a + q + 3, a + q + 4), (a + q, a + q + 4, a + q + 1)])
 
-    for i in range(64):
+    for i in range(122):
         an = rg.uniform(0, 2 * np.pi)
         rr = np.sqrt(rg.uniform(0.05, 1))
         L = rg.uniform(0.80, 1.0)
         pts = []
-        for u in np.linspace(0, 1, 9):
+        for u in np.linspace(0, 1, 13):
             y = 1.44 - u * L
             z = -0.93 - 0.115 * np.sin(np.clip(u * 2.4, 0, np.pi / 2)) + 0.02 * u
             sp = (0.022 + 0.075 * np.sin(np.pi * min(u * 0.9 + 0.05, 1)) ** 1.2) * rr
-            pts.append(np.array([np.cos(an) * sp * 0.8, y, z + np.sin(an) * sp]))
-        ribbon(pts, rg.uniform(0.010, 0.017), np.array([np.cos(an + np.pi / 2), 0, np.sin(an + np.pi / 2)]), i * 0.0156)
+            wave = 0.010 * u * np.sin(11.0 * u + an)
+            pts.append(np.array([np.cos(an) * sp * 0.8 + wave, y, z + np.sin(an) * sp - 0.55 * wave]))
+        ribbon(pts, rg.uniform(0.005, 0.012), np.array([np.cos(an + np.pi / 2), 0, np.sin(an + np.pi / 2)]), i / 122.0)
 
     def blob(c, r, ph):
         base = len(V)

@@ -10,7 +10,7 @@ const AthleteShot = preload("res://scripts/cine/athlete_shot.gd")
 const ENTRADA := 0.98
 const REACAO := 2.06
 static var force := false          # testes: liga mesmo com o robô jogando
-const FECHO := 0.42                # tempo até a vinheta cobrir a tela (o corte é aí)
+const FECHO := 0.55                # tempo até a vinheta cobrir a tela (o corte é aí)
 
 ## Como cada esporte aparece no replay. O que falta vem de PADRAO.
 ##  ja: tensão mínima do lance para replay na hora (9 = só no fim)   esp: segundos de prova entre o lance e o replay
@@ -28,7 +28,7 @@ const CFG := {
 	"race_pace": {"antes": 3.0, "depois": 0.8, "h": 4.2, "foco": "vencedor", "gira": 0.2, "ang": [[172.0, 5.0, 0.9, 0.4], [14.0, 9.0, 0.85, 1.0]]},
 	"dirt": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[30.0, 6.0, 0.9, 0.4], [-25.0, 10.0, 0.9, 1.0]]},
 	"slalom": {"antes": 3.0, "depois": 0.8, "h": 4.2, "ang": [[25.0, 10.0, 0.9, 0.5], [-25.0, 14.0, 0.9, 1.0]]},
-	"team": {"ja": 0.9, "esp": 4.7, "antes": 3.4, "depois": 0.9, "h": 5.0, "foco": "cena", "ang": [[34.0, 9.0, 0.75, 0.8], [-40.0, 5.0, 0.65, 0.9]]},
+	"team": {"ja": 0.9, "esp": 4.7, "antes": 4.6, "depois": 1.7, "h": 5.0, "foco": "cena", "ang": [[34.0, 9.0, 0.75, 0.8], [-40.0, 5.0, 0.65, 0.9]]},
 	"basket": {"antes": 2.6, "depois": 0.9, "h": 5.2, "foco": "cena", "ang": [[34.0, 7.0, 0.8, 0.7], [-36.0, 12.0, 0.75, 0.9]]},
 	"rugby": {"ja": 0.8, "esp": 1.6, "antes": 3.4, "depois": 1.0, "h": 5.0, "foco": "cena"},
 	"flag": {"ja": 1.0, "esp": 1.6, "antes": 3.4, "depois": 1.0, "h": 5.0, "foco": "cena"},
@@ -94,6 +94,7 @@ var entrada: Entrada              # times em fila ou finalistas nas raias
 var _ent := false
 var festa: Festa                  # comemoração do fim
 var _aberta := false
+var solta: FestaLivre              # o vencedor na mão de quem joga
 var rastro: Rastro                 # caminho da bola no replay em andamento
 var _para := -1.0                  # quanto falta da parada no instante do toque
 var resumo := false                # os replays do intervalo levam a vinheta de melhores momentos
@@ -169,7 +170,9 @@ func record(dt: float) -> void:
 		if rep.clock >= float(m["tm"]) + float(cfg["depois"]):
 			_marks.remove_at(i)
 			_keep(m)
-	if not _cue.is_empty() and rep.clock >= float(_cue["t"]) and _wipe < 0.0:
+	if not _cue.is_empty() and rep.clock >= float(_cue["t"]) + 14.0:
+		_cue = {}                       # o jogo não parou: o lance fica para o intervalo
+	if not _cue.is_empty() and rep.clock >= float(_cue["t"]) and _wipe < 0.0 and sport.cabe_replay():
 		var m: Dictionary = _cue
 		_cue = {}
 		if sport.phase == "play" and m.has("c") and Replay.usable(m["c"]):
@@ -192,9 +195,14 @@ func moment(v: float, quem: Athlete = null, action := "") -> void:
 	if not _marks.is_empty() and float(_marks[-1]["tm"]) == float(m["tm"]):
 		return
 	_marks.append(m)
-	if nivel() == 0 and v >= float(cfg["ja"]) and _cue.is_empty() and _since > float(cfg["pausa"]):
+	if nivel() == 0 and v >= float(cfg["ja"]) and _cue.is_empty() and (_since > float(cfg["pausa"]) or v >= 0.97 and sport is TeamSport):
 		_cue = m
 		m["t"] = rep.clock + maxf(float(cfg["esp"]), float(cfg["depois"]) + 0.05)
+
+
+## Há um replay na fila esperando o jogo parar?
+func na_fila() -> bool:
+	return not _cue.is_empty() and on()
 
 
 ## Os corpos em cena mudaram (novo adversário): o que estava gravado não serve mais.
@@ -301,7 +309,7 @@ func hold(dt: float) -> bool:
 		"vencedor": _step_vencedor(dt)
 		"volta":
 			# a vinheta acaba de abrir antes de a prova andar
-			if _t > 0.38:
+			if _t > 0.5:
 				estado = ""
 				return false
 			sport.cam.step(dt)
@@ -370,24 +378,66 @@ func _planos(m: Dictionary, n: int) -> Array:
 		var g: Array = ang[i]
 		var s := {"c": c, "tm": tm, "who": who, "az": deg_to_rad(float(g[0])), "el": deg_to_rad(float(g[1])), "k": float(g[2]), "track": float(g[3]), "h": float(cfg["h"])}
 		if i == 0:
-			s.merge({"t0": t0, "t1": t1, "v": 0.7, "vs": 0.4, "w": 0.5})
+			s.merge({"t0": t0, "t1": t1, "v": 0.76, "vs": 0.36, "w": 0.6})
 		else:
-			s.merge({"t0": maxf(t0, tm - 1.1), "t1": minf(t1, tm + 0.55), "v": 0.38, "vs": 0.2, "w": 0.35, "h": float(cfg["h"]) * 0.72})
+			s.merge({"t0": maxf(t0, tm - 1.3), "t1": minf(t1, tm + 0.85), "v": 0.36, "vs": 0.2, "w": 0.45, "h": float(cfg["h"]) * 0.72})
+		_direct(s,str(sport.ev.get("script","")),i)
+		if who != null:
+			s["specialty"] = Atributos.Specialty.describe(who.info)
 		if m.get("action","") == "save":
 			# Primeiro plano mostra o chute. O contraplano reduz a velocidade
 			# sobre as mãos sem perder o goleiro do enquadramento.
 			s["call"] = "replay_save"
+			s["angle"] = "DEFESA" if i == 0 else "REAÇÃO"
 			s["contact"] = true
 			s["h"] = 6.6 if i == 0 else 3.3
 			s["el"] = deg_to_rad(17.0 if i == 0 else 8.0)
 			s["track"] = 0.92
 			s["vs"] = 0.38 if i == 0 else 0.17
-		elif i == 0 and sport is TeamSport and f[0].has("ball"):
+		elif i == 0 and sport is TeamSport and f[0].has("ball") and f[-1].has("ball"):
 			var travel := (f[0].ball as Vector3).distance_to(f[-1].ball)
 			if travel > 8.0:
 				s["call"] = "replay_pass"
+				s["angle"] = "JOGADA"
+				s["h"] = clampf(4.8 + travel*0.11,float(cfg.h),8.6)
+				s["el"] = maxf(float(s.el),deg_to_rad(15.0))
+				s["track"] = 0.94
 		out.append(s)
 	return out
+
+
+## O primeiro plano dá contexto. A segunda passagem isola o gesto.
+## O instante decisivo continua sendo o registrado pela própria prova.
+static func _direct(s: Dictionary, kind: String, angle: int) -> void:
+	var detail := angle > 0
+	s["angle"] = "DETALHE" if detail else "GERAL"
+	match kind:
+		"race_track","race_pace","swim","boat_race","climb_speed":
+			s.angle = "CHEGADA" if not detail else "DETALHE"
+			s.w = 0.29 if detail else 0.43
+			s.v = 0.49 if detail else 0.88
+			s.vs = 0.16 if detail else 0.31
+			if detail:
+				s.track = 1.0
+				s.h = maxf(2.25,float(s.h)*0.86)
+		"fight","grapple","fencing","racket","field_throw","golf","archery","shooting","skeet":
+			s.angle = "GESTO" if detail else "AÇÃO"
+			s.w = 0.22 if detail else 0.32
+			s.vs = 0.14 if detail else 0.29
+			s.v = 0.47 if detail else 0.82
+		"air","routine","field_jump","equestrian","skate","surf","lifting":
+			s.angle = "TÉCNICA" if detail else "SEQUÊNCIA"
+			s.w = 0.44 if detail else 0.63
+			s.vs = 0.23 if detail else 0.42
+			s.track = maxf(0.87,float(s.track)) if kind != "lifting" else s.track
+			# Reserva o espaço do aparelho e das extremidades.
+			s.h = maxf(float(s.h),3.6 if kind == "equestrian" else 2.82)
+		"basket","volley","rugby","team","flag","baseball","cricket":
+			s.angle = "DETALHE" if detail else "JOGADA"
+			s.w = 0.32 if detail else 0.47
+			s.v = 0.44 if detail else 0.87
+			s.vs = 0.18 if detail else 0.37
+			s.track = maxf(float(s.track),0.88)
 
 
 func _rola(sh: Array) -> void:
@@ -519,12 +569,12 @@ func _foco(s: Dictionary, t: float) -> Vector3:
 		var sample := Replay.look_at(s["c"], q)
 		var p: Vector3 = sample[0]
 		if s["who"] != null and is_instance_valid(s["who"]):
-			var h: Variant = rep.hip(s["c"], (s["who"] as Athlete).sk, q)
+			var h: Variant = rep.hip(s["c"], (s["who"] as Athlete).sk, q, sample[3])
 			if h != null:
 				p = (h as Vector3) + Vector3(0, 0.12, 0)
 		var frame: Dictionary = s.c.f[sample[3]]
 		if frame.has("ball"):
-			var delta := (frame.ball as Vector3) - p
+			var delta := Replay.ball_at(s.c,sample[3],q) - p
 			if s.get("contact",false):
 				# Leitura da trajetória gravada, inclusive se o jogador retroceder.
 				var near := 1.0-smoothstep(0.05,0.45,absf(q-float(s.tm)))
@@ -672,6 +722,8 @@ func _acaba() -> void:
 	if _fim:
 		_vencedor()
 		return
+	if not resumo:
+		sport.depois_do_replay()
 	resumo = false
 	estado = "volta"
 	_t = 0.0
@@ -704,6 +756,10 @@ func _vencedor() -> void:
 	_aberta = false
 	if not Hud.calm:
 		festa.begin(sport, w)
+	solta = null
+	if not Hud.calm and FestaLivre.cabe(sport, w, lugar):
+		solta = FestaLivre.new()
+		solta.begin(sport, w)
 	Sfx.vinheta("vencedor")
 	if lugar == 1:
 		Locutor.bridge("winner")
@@ -797,6 +853,18 @@ func _step_vencedor(dt: float) -> void:
 		festa.step(_t, dt)
 	_vivos(dt)
 	var w := campeao()
+	if w != null and solta != null and _t > 0.6 and (solta.ativo or _wipe < 0.0):
+		if not solta.ativo and festa != null and festa.conjunto() and not _aberta and (Ctl.dir.length() > 0.4 or FestaLivre.BOTOES.keys().any(func(b: String) -> bool: return Ctl.hit(b))):
+			_aberta = true
+			festa.abre(w)
+		if solta.step(rcam, dt):
+			festa = null
+			solta.camera(rcam, dt)
+			Sfx.crowd(0.95)
+			Stage.hype(1.0)
+			if solta.fim() or _pulou():
+				_encerra()
+			return
 	if w != null and not (festa != null and festa.camera(rcam, _t, dt)):
 		if festa != null and festa.conjunto() and not _aberta:
 			_aberta = true

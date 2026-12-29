@@ -28,6 +28,8 @@ const BLUE := Color("#2a5ad0")
 const RingRopes := preload("res://scripts/venue/ring_ropes.gd")
 const Reader := preload("res://scripts/sports/rival.gd")
 var reader := Reader.new()
+var pending := Ctl.Command.new()
+var combo_epoch := -1
 var ropes: RingRopes
 var tkd := false
 var AT: Dictionary = BOX
@@ -64,7 +66,7 @@ var cam_side := 1.0               # de que lado do par a câmera fica (troca par
 
 func _extra() -> Array:
 	if ref_p.is_empty():
-		ref_p = PropsLutas.ref_person(int(rng.seed % 89))
+		ref_p = PropsLutas.ref_person(int(rng.seed % 89), "paleta" if str(ev["p"]["tipo"]) == "tkd" else "boxe")
 	return [[ref_p, "arbitro"]]
 
 
@@ -340,6 +342,7 @@ func _match() -> void:
 
 
 func _round() -> void:
+	pending.key = ""
 	if rnd > 0:
 		reader.forget(0.72)
 	rnd += 1
@@ -442,6 +445,14 @@ func _start(i: int, k: String, low := false, up := false, combo := 0) -> bool:
 		return false
 	var m: Dictionary = AT[k]
 	f["st"] = "golpe"
+	# A passada já iniciada pesa na entrada. Trocar de lado depois que o
+	# golpe saiu cria um ângulo que o atacante não corrige por inteiro.
+	var delta: Vector3 = F[1 - i]["pos"] - f["pos"]
+	delta.y = 0.0
+	var axis := delta.normalized()
+	f["axis"] = axis
+	f["entry"] = clampf((f["vel"] as Vector3).dot(axis), -1.2, 1.5)
+	f["reach"] = float(m["reach"]) * float((f["a"] as Athlete).fitness()["reach"])
 	f["k"] = k
 	f.erase("jab_target")
 	f["t"] = 0.0
@@ -480,7 +491,10 @@ func _player() -> void:
 	var f: Dictionary = F[0]
 	f["mv"] = Vector2(Ctl.dir.x, Ctl.dir.y)
 	var low := Ctl.dir.y < -0.5
-	var up := Ctl.dir.y > 0.5
+	if combo_epoch != Ctl.input_epoch or Ctl.hit("l"):
+		f["buf"] = ""
+		pending.key = ""
+		combo_epoch = Ctl.input_epoch
 	var want_gd: bool = Ctl.held("l") and f["st"] == "livre" and float(f["sta"]) > 6.0
 	if want_gd and Ctl.hit("l") and float(f.get("parry_cd",0.0)) <= 0.0:
 		f["parry"] = byd(0.21, 0.155, 0.12)
@@ -490,18 +504,33 @@ func _player() -> void:
 	if want_gd and not tkd:
 		# com a guarda levantada o direcional vertical escolhe a altura, não anda de lado
 		f["mv"] = Vector2(Ctl.dir.x, 0.0)
-	for k: String in ["a", "b", "x", "y"]:
-		if Ctl.hit(k):
-			if f["st"] == "golpe" and (f["hit"] or float(f["t"]) * float(f["sp"]) > 0.13) and int(f["combo"]) < 2 and not tkd:
-				f["buf"] = k
-				f["buf_low"] = low
-			else:
-				_start(0, k, low, up)
 	if not Ctl.flick.is_zero_approx():
 		var slip := "recuo" if tkd or Ctl.flick.x < -0.55 else ("mergulho" if Ctl.flick.y < -0.5 else "pendulo")
-		_dodge(0, slip)
+		pending.put(slip, Ctl.flick, t)
 	elif Ctl.hit("r"):
-		_dodge(0, "recuo" if tkd else ("mergulho" if low else ("pendulo" if up else "recuo")))
+		var side := Ctl.intent_direction()
+		pending.put("recuo" if tkd else ("mergulho" if side.y < -0.5 else ("pendulo" if side.y > 0.5 else "recuo")), side, t)
+	else:
+		for k: String in ["a", "b", "x", "y"]:
+			if Ctl.hit(k):
+				pending.put(k, Ctl.intent_direction(), t)
+				break
+	if not pending.active(t):
+		return
+	var action := pending.key
+	var down := pending.direction.y < -0.5
+	if not AT.has(action):
+		f["buf"] = ""
+		if f["st"] == "livre":
+			_dodge(0, action)
+			pending.key = ""
+	elif f["st"] == "livre":
+		_start(0, action, down, pending.direction.y > 0.5)
+		pending.key = ""
+	elif f["st"] == "golpe" and not tkd and int(f["combo"]) < 2 and (f["hit"] or float(f["t"]) * float(f["sp"]) > 0.13):
+		f["buf"] = action
+		f["buf_low"] = down
+		pending.key = ""
 
 
 ## Esquiva. Boxe: recuo (sai de tudo, menos nas cordas), pêndulo (sai dos golpes retos), mergulho (sai dos golpes
@@ -510,6 +539,8 @@ func _dodge(i: int, kind := "recuo") -> void:
 	var f: Dictionary = F[i]
 	if f["st"] == "livre" and float(f["sta"]) > 6.0:
 		f["st"] = "esquiva"
+		f["gd"] = false
+		f["parry"] = 0.0
 		f["t"] = 0.0
 		f["esq"] = 0.36 * (1.3 if str(f["plan"]) == "contra" else 1.0)
 		f["dk"] = kind
@@ -659,6 +690,8 @@ func _step_f(i: int, dt: float) -> void:
 	var u := d3.normalized()
 	var side := Vector3(-u.z, 0, u.x)
 	var pos: Vector3 = f["pos"]
+	if f["st"] != "livre":
+		f["vel"] = (f["vel"] as Vector3) * exp(-dt * 11.0)
 	if f.has("empurrao"):
 		# A reação começa no contato. O deslocamento do chute se distribui
 		# pelos passos seguintes, perdendo velocidade em vez de saltar 30 cm.
@@ -713,7 +746,7 @@ func _step_f(i: int, dt: float) -> void:
 			var high := _high(f, m)
 			var tgt := op.bone_pos(4) + Vector3(0, 0.08, 0) if high else op.bone_pos(2)
 			tgt -= u * (0.13 if str(m["l"]).begins_with("mao") else 0.18)
-			if tkd and dist < float(m["reach"]) + 0.25 and str(m["l"]).begins_with("mao"):
+			if tkd and dist < float(f.get("reach", m["reach"])) + 0.25 and str(m["l"]).begins_with("mao"):
 				a.ik = {m["l"]: {"pos": a.to_local(tgt), "w": smoothstep(0, 1, w)}}
 			# o soco sai do quadril: o tronco gira para o lado do braço que bate e volta (só a pose)
 			var tw := 0.0
@@ -723,12 +756,15 @@ func _step_f(i: int, dt: float) -> void:
 			if f["low"]:
 				a.layers[1] = Vector3(14.0 * w, tw * 0.45, 0)
 				a.hip_offset = Vector3(0, -0.10 * w, 0)
-			if ct < pk:
-				pos += u * dt * (0.9 if dist > 0.85 else 0.0)
+			if ct < pk and dist > 0.85:
+				var axis: Vector3 = f.get("axis", u)
+				var step := (0.90 + 0.20 * float(f.get("entry", 0.0))) * dt
+				pos += axis.lerp(u, 0.30) * minf(step, dist - 0.85)
 			if not f["hit"] and ct >= pk - 0.03:
 				f["hit"] = true
 				f["landed"] = 0
-				_impact(i, m, dist)
+				f["pos"] = pos
+				_impact(i, m, pos.distance_to(o["pos"]))
 			if f["st"] == "golpe":
 				# combinação: o próximo golpe sai antes de o braço voltar
 				if str(f["buf"]) != "" and f["hit"] and ct >= float(m["end"]) * 0.80 and float(f["sta"]) > 8.0:
@@ -807,10 +843,20 @@ func _sep() -> void:
 	var d: Vector3 = (F[1]["pos"] as Vector3) - (F[0]["pos"] as Vector3)
 	var m := 0.72 if not tkd else 0.8
 	if d.length() < m:
-		var k := (m - d.length()) * 0.5
-		var u := d.normalized() if d.length() > 0.01 else Vector3(1, 0, 0)
-		F[0]["pos"] = (F[0]["pos"] as Vector3) - u * k
-		F[1]["pos"] = (F[1]["pos"] as Vector3) + u * k
+		var u := d.normalized() if d.length_squared() > 0.000001 else Vector3.RIGHT
+		var half_span := u * (0.5 * m)
+		var center: Vector3 = F[0]["pos"] + d * 0.5
+		# Contra as cordas quem está dentro recua a distância que o
+		# encurralado não pode ceder. No taekwondo a saída é uma infração.
+		if not tkd:
+			center.x = clampf(center.x, -lim + absf(half_span.x), lim - absf(half_span.x))
+			center.z = clampf(center.z, -lim + absf(half_span.z), lim - absf(half_span.z))
+		F[0]["pos"] = center - half_span
+		F[1]["pos"] = center + half_span
+		var closing := (F[0]["vel"] as Vector3).dot(u) - (F[1]["vel"] as Vector3).dot(u)
+		if closing > 0.0:
+			F[0]["vel"] -= u * (0.5 * closing)
+			F[1]["vel"] += u * (0.5 * closing)
 
 
 ## Superfície de contato medida no rosto de cada oponente. A esquiva
@@ -852,7 +898,7 @@ func _after_pose(_dt: float) -> void:
 		var a: Athlete = f["a"]
 		var b: Athlete = o["a"]
 		var distance := a.position.distance_to(b.position)
-		var reach := float(m["reach"])
+		var reach := float(f.get("reach", m["reach"]))
 		if jab:
 			# A luva começa a se alinhar na aproximação, ainda no ar.
 			# Na distância de contato o alinhamento já é integral.
@@ -895,12 +941,20 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 	elif not tkd:
 		reader.saw(("low" if o["gl"] else "high") if o["gd"] else "open", "guard")
 	f["landed"] = -1
-	if dist > float(m["reach"]) or o["st"] in ["queda", "caido"]:
+	var axis: Vector3 = (o["pos"] as Vector3) - (f["pos"] as Vector3)
+	axis.y = 0.0
+	axis = axis.normalized()
+	var facing := (f.get("axis", axis) as Vector3).dot(axis)
+	var arc := 0.73 if str(m["kind"]) in ["gancho", "giro"] else 0.89
+	if dist > float(f.get("reach", m["reach"])) or facing < arc or o["st"] in ["queda", "caido"]:
 		f["buf"] = ""
 		return
 	var low: bool = f["low"]
 	var high := _high(f, m)
 	var pw := lerpf(0.8, 1.15, float(P()["forca"]) if i == 0 else lv()) * (byd(1.25, 1.0, 0.9) if i == 0 else byd(0.78, 1.12 if tkd else 1.27, 1.25 if tkd else 1.42)) * lerpf(0.55, 1.0, float(f["sta"]) / 100.0)
+	var closing := float(f.get("entry", 0.0)) - (o["vel"] as Vector3).dot(axis)
+	pw *= clampf(1.0 + closing * 0.06, 0.88, 1.12) * lerpf(0.7, 1.0, smoothstep(arc, 1.0, facing))
+	pw *= float((f["a"] as Athlete).fitness()["power"])
 	if o["st"] == "esquiva" and float(o["esq"]) > 0.0:
 		if tkd or _evades(o["dk"], m["kind"], low, int(o["rope"])):
 			# o recuo simples sai do golpe mas fica longe demais para o contragolpe do boxe
@@ -908,6 +962,7 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 			o["think"] = minf(float(o["think"]), 0.10)
 			if i == 1:
 				hud.pop("ESQUIVOU!", Hud.TEAL)
+				Ctl.rumble(0.18, 0.0, 0.055)
 			f["buf"] = ""
 			note("esquiva %d %s" % [1 - i, o["dk"]])
 			return
@@ -958,6 +1013,14 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 		report.tally("Golpes defendidos", 1 - i)
 	Sfx.play("soco", 0.9 if full else 0.4, rng.randf_range(0.9, 1.15) * (0.85 if float(m["dmg"]) > 8 else 1.0))
 	Fx.at(fx, hp if tkd else _target(oa, high, m["kind"], blocked))
+	# Transfere impulso na linha do contato. Guarda e base firme amortecem.
+	var drive := clampf(pw, 0.25, 1.4) / float(oa.fitness()["balance"])
+	var push := (0.013 + 0.005 * float(m["dmg"])) * drive
+	if tkd:
+		push = clampf(0.30 * drive, 0.10, 0.39) * (1.0 if str(m["l"]).begins_with("pe") else 0.3)
+	o["empurrao"] = (o.get("empurrao", Vector3.ZERO) as Vector3) + axis * push
+	if full:
+		Ctl.rumble(0.32 if i == 0 else 0.10, (0.16 if i == 0 else 0.38) * drive, 0.085)
 	if tkd:
 		if full:
 			var g := int(m["pts"]) + (1 if f["up"] else 0)
@@ -968,9 +1031,6 @@ func _impact(i: int, m: Dictionary, dist: float) -> void:
 			cheer(0.25 + 0.15 * g)
 			PropsLutas.ref_sign(ref_st, "alto_e" if i == 0 else "alto_d", 0.8)
 			note("tkd %d +%d%s" % [i, g, " contra" if counter else ""])
-		# o chute empurra: dá para levar o rival até a borda
-		var push := ((o["pos"] as Vector3) - (f["pos"] as Vector3)).normalized() * (0.30 if full else 0.16) * (1.0 if str(m["l"]).begins_with("pe") else 0.3)
-		o["empurrao"] = (o.get("empurrao", Vector3.ZERO) as Vector3) + push
 	else:
 		# luta olímpica se decide nos pontos: a queda vem do golpe limpo em cima de quem já está balançado
 		var dm := float(m["dmg"]) * pw * 0.64
@@ -1444,10 +1504,19 @@ func _hud(h: Hud) -> void:
 	elif st == "canto":
 		_hud_corner(h)
 	elif st == "luta":
-		if tkd:
+		var me: Dictionary = F[0]
+		if float(me["contra"]) > 0.0 and me["st"] == "livre":
+			h.hint("Responda agora  ·  {a} colete  ·  {b} cabeça  ·  {x} giro" if tkd else "Responda agora  ·  {a} jab  ·  {b} direto  ·  {x} gancho", h.H - 46, 23)
+		elif float(me["sta"]) < 10.0:
+			h.hint("Recue e solte a guarda para recuperar o fôlego", h.H - 46, 23)
+		elif me["gd"]:
+			h.hint("{l} defesa  ·  {r} recua  ·  {a} chute  ·  {y} soco" if tkd else "{l} guarda alta  ·  +{down} guarda baixa  ·  {r} recuo  ·  +{up} pêndulo  ·  +{down} mergulho", h.H - 46, 22)
+		elif tkd:
 			h.hint("{a} colete 2  {b} cabeça 3  {x} giro 4 (+{up}: cabeça 5)  {y} soco 1  {l} defesa  {r} recua e contra-ataca", h.H - 46, 22)
+		elif me["st"] == "golpe" and int(me["combo"]) < 2:
+			h.hint("Emende  ·  {a} jab  ·  {b} direto  ·  {x} gancho  ·  {y} uper  ·  +{down} corpo  ·  {l} cancela o próximo", h.H - 46, 22)
 		else:
-			h.hint("{a} jab {b} direto {x} gancho {y} uper · +{down} ao corpo · {l} guarda (+{down} baixa) · {r} recua, +{up} pêndulo, +{down} mergulho", h.H - 46, 21)
+			h.hint("{a} jab  ·  {b} direto  ·  {x} gancho  ·  {y} uper  ·  +{down} corpo  ·  {l} guarda  ·  {r} esquiva", h.H - 46, 22)
 
 
 func _chip(h: Hud, p: Vector2, txt: String, sz: float, col: Color) -> void:

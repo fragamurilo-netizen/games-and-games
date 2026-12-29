@@ -115,6 +115,7 @@ func _casting() -> Array:
 		out = super()
 	if ref_p.is_empty():
 		ref_p = Person.create("USA", "f", "tecnico", rng)
+		ref_p["juiz"] = "natacao"
 	out.append([ref_p, "arbitro"])
 	return out
 
@@ -568,6 +569,7 @@ func _new_rhythm(lap: int) -> void:
 		gen = func(i: int) -> Dictionary:
 			return {"b": 1.0 + 2.0 * (i / 2) + (0.96 * NadoFis.ativo(float(run[me]["sr"])) if i % 2 else 0.0), "k": pat[i % 2]}
 	rh = NadoTrilha.new(gen, _judge, 2.0 * float(run[me]["sr"]) if not run.is_empty() else 1.6)
+	rh.single_allowed = st in ["livre", "costas"]
 	rh.used = pat
 	rh.window = 0.2 * Sport.ease_k()
 	rh.perfect = 0.065 * Sport.ease_k()
@@ -1493,7 +1495,17 @@ func _place(i: int, dt: float) -> void:
 					rig["kr"] = rig["kl"]
 				a.set_rig(rig, 0.2)
 			else:
+				# A onda passa do tronco ao pé. A amplitude acompanha a
+				# qualidade das pernadas, inclusive quando se deixa de bater.
+				var amplitude := clampf(float(r["kp"]), 0.0, 1.0)
 				var kick := Moves.golfinho(mt * 2.3, dorsal)
+				kick.rot.x = lerpf(-90.0 if dorsal else 90.0, kick.rot.x, amplitude)
+				kick.spine.x *= amplitude
+				kick.head.x *= amplitude
+				kick.tl.x *= amplitude
+				kick.tr = kick.tl
+				kick.kl = lerpf(4.0, float(kick.kl), amplitude)
+				kick.kr = kick.kl
 				if dorsal:
 					kick.rot.y = 0.0
 				a.set_rig(kick, 0.2)
@@ -1504,7 +1516,6 @@ func _place(i: int, dt: float) -> void:
 			var left := float(lap + 1) * 50.0 - float(r["s"])
 			var reach := 1.0 - smoothstep(0.25, 1.85, left)
 			x -= _dir(lap) * reach * (0.52 if lap + 1 < laps and r["mode"] == "nado" else 0.45)
-			a.position = Vector3(x, move_toward(a.position.y, Y - 0.07, 2.3 * dt), z)
 			a.rotation.y = fwd
 			# nas voltas aceleradas o relógio corre, mas os braços não viram hélice
 			if rapido:
@@ -1512,13 +1523,20 @@ func _place(i: int, dt: float) -> void:
 			else:
 				r["ph_v"] = r["ph"]
 			var ph := float(r["ph_v"])
+			# o corpo sobe no empurrão, afunda com o cansaço e balança de lado no crawl e no costas
+			var lift := 0.025 * clampf(NadoFis.forma(st, fposmod(ph, 1.0), NadoFis.ativo(float(r["sr"]))) - 1.0, -1.0, 1.6)
+			var side := 0.0
+			if st in ["livre", "costas"]:
+				side = (0.024 + 0.020 * float(r["L"])) * sin(TAU * (ph + 0.13)) * (1.0 - reach)
+			var alto := Y - 0.045 + lift - 0.021 * float(r["L"])
+			a.position = Vector3(x, lerpf(a.position.y, alto, 1.0 - exp(-dt * 8.0)), z + side)
 			var rig: Dictionary
 			match st:
 				"livre":
 					var br := sin(PI * clampf(1.0 - float(r["bt"]) / 0.42, 0, 1))
-					rig = Moves.crawl(ph + 0.3, [0.55, 0.8, 1.1][int(r["kick"])], br)
-					if float(r.get("lado_r", 1.0)) < 0.0 and br > 0.0:
-						rig["head"] = (rig["head"] as Vector3) * Vector3(1, -1, 1)
+					rig = Moves.crawl(ph + 0.3, [0.55, 0.8, 1.1][int(r["kick"])], br * float(r.get("lado_r", 1.0)))
+					rig.roll = float(rig.roll) + float(r.get("lado_r", 1.0)) * br * 8.0
+					rig.head.x -= br * 4.0
 				"costas":
 					rig = Moves.costas(ph + 0.4)
 					rig.rot.y = 0.0
@@ -1610,6 +1628,9 @@ func _after_pose(dt: float) -> void:
 				water.bate(Vector3(hands.x,Y,p.z),0.46,0.13)
 		if r["mode"] == "nado":
 			_stroke_contact(i, r, dr, dt)
+		elif r["mode"] == "sub":
+			var tail := ath[i].bone_pos(Bn.RAIZ)
+			water.submerged(tail, Vector3(dr * float(r["v"]), 0, 0), float(r["kp"]), dt)
 		elif era == "nado":
 			r.erase("apoios")
 			(fx[i] as GPUParticles3D).amount_ratio = 1.0

@@ -23,7 +23,6 @@ const SLIDE := {"hip": Vector3(0, 0.17, -0.25), "rot": Vector3(-52, 0, 12), "spi
 	"fl": Vector3(0.10, 0.20, 0.66), "fr": Vector3(-0.14, 0.16, 0.10), "flp": Vector3(0.2, 1, 0.2), "frp": Vector3(-0.8, 0.5, 0.4), "flf": Vector3(0, 0.8, 0.6), "frf": Vector3(0.6, 0.2, 0.7)}
 
 var ball: MeshInstance3D
-var trail: Trail
 var fx: GPUParticles3D
 var bp := Vector3.ZERO
 var ball_kind := "beisebol"
@@ -97,8 +96,6 @@ func _ball_setup(kind: String) -> void:
 	ball_kind = "criquete" if kind == "cricket" else kind
 	ball = Gear.ball(kind, 1.25)
 	add_child(ball)
-	trail = Trail.new(0.07, Color(1, 1, 1, 0.6), 22)
-	add_child(trail)
 	fx = Fx.burst(self, "poeira", 26)
 
 
@@ -233,7 +230,6 @@ func _defend(dt: float) -> void:
 		press = lt
 	if holder == null and thr.is_empty():
 		_put_ball(at(lt), 9.0)
-		trail.push(bp, cam.global_position)
 		if absf(lt - land) < dt * 0.6:
 			Sfx.play("quique", 0.5, 0.8)
 			Fx.at(fx, Vector3(bp.x, 0.03, bp.z))
@@ -267,7 +263,6 @@ func _defend(dt: float) -> void:
 			pend = {}
 			thr["a"] = hand(holder)
 			holder = null
-			trail.clear()
 	elif not thr.is_empty():
 		thr["t"] = float(thr["t"]) + dt
 		var T: float = thr["T"]
@@ -279,7 +274,6 @@ func _defend(dt: float) -> void:
 		else:
 			var hgt := 9.81 * T * T / 8.0 * 0.85
 			_put_ball(a.lerp(b, u) + Vector3.UP * hgt * 4.0 * u * (1.0 - u), 9.0)
-			trail.push(bp, cam.global_position)
 			var cm: Mover = thr["m"]
 			if T - float(thr["t"]) < 0.35 and not cm.busy():
 				cm.face = a
@@ -331,7 +325,6 @@ func _try(m: Mover) -> void:
 	if ours():
 		hold_t = lerpf(0.95, 0.6, lv()) + (0.75 if take["dive"] else 0.0)
 	Sfx.play("soco", 0.4, 1.5)
-	trail.clear()
 	if take["dive"]:
 		cheer(0.7)
 		hud.pop("MERGULHO!", Hud.GOLD)

@@ -77,15 +77,17 @@ static func chapeu(s: TeamSport, m: Mover, direcao: Vector3) -> void:
 	var alto := clampf(2.35 + 0.10 * d, 2.35, 2.75)
 	var vy := sqrt(2.0 * 9.8 * (alto - s.bp.y))
 	var T := 2.0 * vy / 9.8
-	s.bv = dir * clampf((d + 2.4) / T, 2.8, 4.6) + Vector3.UP * vy
-	s.bspin = Vector3.UP.cross(dir) * -0.5
+	# conta da bola, não do corpo: quanto mais adiantada, mais em pé a cavada sai para ainda subir antes do marcador
+	var adianta := (s.bp - m.p).slide(Vector3.UP).dot(dir)
+	s.bv = dir * clampf((d + 2.4 - adianta * 1.6) / T, 1.9, 4.6) + Vector3.UP * vy
+	s.bspin = Vector3.UP.cross(dir) * -14.0
 	m.act(Plays.PASS_IN, 0.26, 0.48, null, 0.35, 1.35)
 	m.data["cool"] = 0.8
 	m.data["burst"] = 0.75
 	m.data["run"] = 0.8
 	s._let_go(m)
 	s.rcv = m
-	s.receive_at = m.p + dir * (d + 2.4)
+	s.receive_at = (s.bp + s.bv * T).slide(Vector3.UP)
 	s.lock = 0.42
 	if perto != null:
 		perto.data["roll"] = s.shots

@@ -514,14 +514,19 @@ func _arm_push(point: Vector3, extra: float) -> Vector3:
 
 
 func _depth(x: float, y: float) -> float:
-	var f := clampf((x / gx + 1.0) * 0.5, 0.0, 0.9999) * (COLS - 1)
-	var g := (y - gy0) / (gy1 - gy0)
+	return back_depth(x, y, gx, gy0, gy1, grid)
+
+
+## O volume usado pela malha em repouso também orienta as colisões em movimento.
+static func back_depth(x: float, y: float, width: float, bottom: float, top: float, samples: PackedFloat32Array) -> float:
+	var f := clampf((x / width + 1.0) * 0.5, 0.0, 0.9999) * (COLS - 1)
+	var g := (y - bottom) / (top - bottom)
 	var r := clampf(g, 0.0, 0.9999) * (ROWS - 1)
 	var c0 := int(f)
 	var r0 := int(r)
 	var i := r0 * COLS + c0
 	f -= c0
-	return lerpf(lerpf(grid[i], grid[i + 1], f), lerpf(grid[i + COLS], grid[i + COLS + 1], f), r - r0) + maxf(g - 1.0, 0.0) * 0.5
+	return lerpf(lerpf(samples[i], samples[i + 1], f), lerpf(samples[i + COLS], samples[i + COLS + 1], f), r - r0) + maxf(g - 1.0, 0.0) * 0.5
 
 
 ## Leva a corrente para o shader: para cada ponto, o movimento do repouso até onde ele está, no espaço do esqueleto.

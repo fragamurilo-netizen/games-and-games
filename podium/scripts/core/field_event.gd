@@ -27,6 +27,7 @@ var round_n := 0
 var now_i := -1                    # quem está tentando agora
 var cut_done := false
 var cut_on := true                 # false: rodadas em ordem, sem corte (tries fica como o esporte definiu)
+var telas: Array[PainelLed] = []   # as duas faces do placar de campo
 # ---- escolha antes da tentativa (opcional) ----
 var menu: Array = []               # linhas {t: título, o: [opções], s: escolhida, d: [explicações]}
 var menu_row := 0
@@ -228,6 +229,41 @@ func place_of(i: int) -> int:
 		if int(st[k]["i"]) == i:
 			return k + 1
 	return st.size()
+
+
+## Placar de LED do gramado: quem tenta, as marcas da série, a colocação e o vento. mark é a marca que acabou de sair
+## (ainda pode não estar em marks); vazia enquanto o atleta se prepara. extra troca qualquer campo (salto com barra).
+func mostra_campo(i: int, mark: String, good := true, extra := {}) -> void:
+	if telas.is_empty():
+		return
+	var d := {"titulo": str(ev["prova"]).to_upper(), "fase": fase_txt("FINAL")}
+	if i >= 0:
+		var p: Dictionary = people[i]
+		var minhas: Array = marks[i].duplicate() if i < marks.size() else []
+		var saiu := mark != "" and (not good or mark.replace(",", ".").is_valid_float())
+		if saiu and minhas.size() <= round_n:
+			minhas.append(mark.replace(",", ".").to_float() if good else -1.0)
+		var txt: Array = []
+		var boas: Array = []
+		var melhor := -1.0
+		for m: Variant in minhas:
+			var v := float(m)
+			txt.append(Sport.num(v, dec) if v >= 0.0 else "X")
+			boas.append(v >= 0.0)
+			melhor = maxf(melhor, v)
+		var pos := 0
+		if melhor >= 0.0:
+			pos = 1
+			for k in people.size():
+				if k != i and k < marks.size() and best(k) > melhor:
+					pos += 1
+		var rm := float(ev.get("rm", 1.0e9))
+		d.merge({"cod": str(p["pais"]), "nome": str(p["sobrenome"]).to_upper(), "num": str(int(p.get("num", i + 1)) + 100), "tent": round_n, "total": tries, "marcas": txt, "boas": boas,
+			"marca": mark if saiu else (Sport.num(melhor, dec) if melhor >= 0.0 else "—"), "boa": good, "pos": pos,
+			"recorde": saiu and good and unit == "m" and mark.replace(",", ".").to_float() > rm}, true)
+	d.merge(extra, true)
+	for t in telas:
+		t.muda(d)
 
 
 # ------------------------------------------------------------------ escolha antes da tentativa

@@ -38,7 +38,7 @@ var wind := 0.0
 var h_first := 13.72               # 110 m; nos 100 m femininos são 13,00 e 8,50
 var h_gap := 9.14
 var pick := 1
-var clock: Dictionary = {}
+var clock: Array[PainelLed] = []   # as duas faces do relógio da chegada
 var pf_t := 0.0
 var ordem: Array = []              # ordem das pernas: ordem[i][perna] = quem do time
 var split_step := 10               # metros entre as parciais guardadas

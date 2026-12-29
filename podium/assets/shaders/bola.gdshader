@@ -204,11 +204,25 @@ void fragment() {
 		seam *= 1.0-0.70*thread;
 		col = mix(col,vec3(0.81,0.79,0.72),0.52*thread);
 	}
+	// Acabamento dos painéis sintéticos. A película fica solidária
+	// ao giro da bola e some antes de ser menor que um pixel.
+	float surface = (1.0-smoothstep(0.005,0.022,aa))*(1.0-max(ink,seam));
+	if (surface > 0.0 && (tipo == 0 || tipo == 1 || tipo == 2 || tipo == 8 || tipo == 20)) {
+		vec3 bias = n*vec3(33.0,43.0,37.0);
+		float leather = n3(bias*1.7)-0.5;
+		float emboss = surface*(0.64*leather+0.36*(n3(bias+2.4)-0.5));
+		relief += 0.0034*emboss;
+		rough += 0.17*emboss;
+		col *= 1.0+0.128*emboss;
+	}
 	col = mix(col, col * 0.28, seam);
 	if (stadium_rain > 0.0){
 		float wet = stadium_rain*(0.35+0.65*smoothstep(0.22,0.70,n3(n*17.0)));
 		col *= 1.0-0.11*wet;
-		rough = mix(rough,0.135,wet);
+		float beads = surface*wet*smoothstep(0.67,0.92,n3(n*49.0+3.7));
+		relief += 0.0036*beads;
+		rough = mix(rough,0.165,wet);
+		rough = mix(rough,0.102,beads);
 		CLEARCOAT = wet*0.45;
 		CLEARCOAT_ROUGHNESS = 0.155;
 	}

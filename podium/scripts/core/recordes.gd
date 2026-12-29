@@ -46,11 +46,11 @@ static func dos_jogos(ev: Dictionary) -> Dictionary:
 	return {} if o.is_empty() else {"v": float(o[0]), "ano": int(o[1])}
 
 
-static func nacional(ev: Dictionary, cod: String) -> Dictionary:
+static func nacional(ev: Dictionary, cod: String, catalog := false) -> Dictionary:
 	if not ev.has("rm"):
 		return {}
 	var id := str(ev["id"])
-	var g := _guardado("RN", cod + "|" + id)
+	var g := {} if catalog else _guardado("RN", cod + "|" + id)
 	if not g.is_empty():
 		return g
 	_oficiais()
@@ -66,7 +66,17 @@ static func nacional(ev: Dictionary, cod: String) -> Dictionary:
 	return {"v": snappedf(rm * (1.0 + atras if bool(ev.get("menor", false)) else 1.0 - atras), passo), "estimado": true}
 
 
-## Texto do recorde nacional para as telas; o til avisa que é estimativa.
+## A carreira anterior aos Jogos deve respeitar a referência do país.
+## Não se aplica a tentativas ao vivo, que podem quebrar qualquer uma das marcas.
+static func past_limit(ev: Dictionary, cod: String, value: float) -> float:
+	var ref := nacional(ev, cod, true)
+	if ref.is_empty():
+		return value
+	var border := float(ref.v)
+	return maxf(border,value) if ev.get("menor", false) else minf(border,value)
+
+
+## Texto do recorde nacional para as telas. O til avisa que é estimativa.
 static func nacional_txt(g: Node, ev: Dictionary, cod: String) -> String:
 	var n := nacional(ev, cod)
 	return ("~ " if n.has("estimado") else "") + str(g.mark(ev, float(n["v"])))

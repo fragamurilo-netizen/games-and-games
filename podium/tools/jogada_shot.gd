@@ -95,9 +95,9 @@ func _ready() -> void:
 				s.pend = {"m": m, "t": Basket.SOLTA, "f": func() -> void: s._launch(m, 0.9, 1.0)}
 			"passe", "passe_corre": s._pass(m, alvo)
 			"giro":
-				Ctl._now["r"] = true
+				Ctl._now["m"] = true
 				s._cut(m, d.cross(Vector3.UP))
-				Ctl._now["r"] = false
+				Ctl._now["m"] = false
 			"troca": s._cut(m, d.cross(Vector3.UP) * (1.0 if float(m.data.get("lado", 1.0)) < 0.0 else -1.0))
 			"finta": s._cut(m, d, true)
 		var tt := 0.0

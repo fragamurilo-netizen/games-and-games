@@ -33,6 +33,9 @@ var _mus: Array[AudioStreamPlayer] = []
 var _mus_i := 0
 var _mus_k := [0.0, 0.0]           # quanto de cada tocador de música se ouve (troca cruzada)
 var _music_name := ""
+const SOUNDTRACK := ["Rodízio", "Costa do Pacífico", "Reta final", "Tema original"]
+const TRACKS := ["pacifico", "retas", "tema"]
+var _track := 0
 var _music_vol := 1.0
 var _espera := 0.0                 # o tema só entra depois da assinatura da marca
 static var _assinou := false
@@ -72,6 +75,7 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		p.bus = Mesa.bus("Musica")
 		add_child(p)
+		p.finished.connect(_track_ended.bind(i))
 		_mus.append(p)
 	_sting = AudioStreamPlayer.new()
 	_sting.bus = Mesa.bus("Musica")
@@ -96,9 +100,9 @@ func _get_stream(n: String, loop := false) -> AudioStream:
 		var s: AudioStreamOggVorbis = load(path) if ResourceLoader.exists(path) else null
 		if s == null:
 			push_warning("som que não existe: " + n)
-		elif loop:
+		elif s.loop != loop:
 			s = s.duplicate()
-			s.loop = true
+			s.loop = loop
 		_cache[k] = s
 	return _cache[k]
 
@@ -252,7 +256,13 @@ static func music(n: String, vol := 1.0) -> void:
 		return
 	I._mus_i = 1 - I._mus_i
 	var p := I._mus[I._mus_i]
-	p.stream = I._get_stream(n, true)
+	if n == "tema":
+		var choice := clampi(int(Save.opt("trilha")), 0, TRACKS.size())
+		if choice > 0:
+			I._track = choice - 1
+		p.stream = I._get_stream(TRACKS[I._track], false)
+	else:
+		p.stream = I._get_stream(n, true)
 	I._mus_k[I._mus_i] = 0.0
 	if n == "tema" and not _assinou:
 		_assinou = true
@@ -260,6 +270,23 @@ static func music(n: String, vol := 1.0) -> void:
 		I._espera = 3.6
 	else:
 		p.play()
+
+
+func _track_ended(i: int) -> void:
+	if i != _mus_i or _music_name != "tema":
+		return
+	var choice := clampi(int(Save.opt("trilha")), 0, TRACKS.size())
+	_track = posmod(_track + 1, TRACKS.size()) if choice == 0 else choice - 1
+	_mus[i].stream = _get_stream(TRACKS[_track])
+	_mus_k[i] = 0.0
+	_mus[i].play()
+
+
+static func refresh_menu() -> void:
+	if _live() and I._music_name == "tema":
+		I._music_name = ""
+		I._espera = 0.0
+		music("tema", I._music_vol)
 
 
 static func crowd(level: float) -> void:
@@ -357,7 +384,9 @@ func _process(dt: float) -> void:
 		if _espera <= 0.0 and _music_name != "":
 			_mus[_mus_i].play()
 	# Entrada rápida da vinheta, recuperação gradual do nível da música.
-	_duck = lerpf(_duck, 0.30 if _sting.playing else 1.0, 1.0 - exp(-dt * (29.0 if _sting.playing else 3.0)))
+	var talking := locutor != null and locutor._p != null and locutor._p.playing and Locutor.volume > 0.01
+	var level := 0.30 if _sting.playing else (0.55 if talking else 1.0)
+	_duck = lerpf(_duck, level, 1.0 - exp(-dt * (25.0 if level < _duck else 3.0)))
 	Mesa.passo(dt)
 	plateia.passo(dt)
 	if not parado:

@@ -12,6 +12,7 @@ extends Node
 ## --grupos ativa a fase classificatória. --dur=3 usa tempos e sets regulamentares.
 ## --fase=0 joga a prova naquela fase do caminho completo (0 é a primeira; 9 é a final) e mostra quem passou.
 ## --hora=dia|tarde|noite escolhe o horário dos campos abertos.
+## --quadra=N e --lugar=N escolhem as cores do piso e o lugar (Lugares), na ordem da tela da partida.
 ## --borrao=0..2 escolhe o desfoque de movimento; --parado tira a foto sem ele.
 var hud: Hud
 var _agora: Sport = null
@@ -60,6 +61,9 @@ func _run(id: String, a: Dictionary) -> bool:
 	if a.has("hora"):
 		ev = ev.duplicate(true)
 		ev["p"]["hora"] = a["hora"]
+	for q: Array in [["quadra", "quadra"], ["lugar", "local"]]:
+		if a.has(q[0]):
+			Save.d["opcoes"][q[1]] = {Lugares.familia(ev): int(a[q[0]])}
 	var shots: Array = []
 	for s in str(a.get("fotos", "")).split(",", false):
 		shots.append(float(s))

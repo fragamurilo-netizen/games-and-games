@@ -301,5 +301,18 @@ func choose(s: Node, now: float, busy: bool) -> String:
 	if key == s.ev["script"] or key == "center" or (s.ev["script"] == "winter" and key == "slalom"):
 		opened = true
 	said[key] = now
-	next = now + (4.4 if key in ["dive","race_track","swim"] else 5.8)
+	# Provas de precisão pedem silêncio durante a concentração.
+	# Nos confrontos a fala volta mais cedo sob pressão.
+	var space := 5.8
+	if sc_is_precision(str(s.ev.script)):
+		space = 8.2
+	elif key in ["dive","race_track","swim"]:
+		space = 4.4
+	elif s is Sport:
+		space -= clampf(s.hype,0.0,1.0) * 1.45
+	next = now + space
 	return "lance_" + key
+
+
+static func sc_is_precision(sc: String) -> bool:
+	return sc in ["archery","shooting","golf","skeet"]

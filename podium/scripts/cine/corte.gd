@@ -15,6 +15,7 @@ var rotulo := ""
 var t := -1.0                      # tempo no ar; negativo: nada no ar
 var dur := 0.0
 var falta: Array = []              # [quem fez, quem sofreu] da última falta
+var _card := {}
 var _parada := {}                  # a cobrança já examinada
 var _marca := 0.0                  # quando entra
 var _ultimo := -99.0
@@ -50,7 +51,7 @@ func step(s: TeamSport) -> bool:
 			return false
 		# com o cobrador já em cima da bola não dá tempo
 		var tk: Mover = s.kick["m"]
-		if s.kick.has("pos") and str(s.kick["tipo"]) in ["tiro", "lateral"] and tk.dist(s.kick["pos"]) < 5.0:
+		if _card.is_empty() and s.kick.has("pos") and str(s.kick["tipo"]) in ["tiro", "lateral"] and tk.dist(s.kick["pos"]) < 5.0:
 			quem = null
 			tecnico = null
 			return false
@@ -67,11 +68,17 @@ func _pode(s: TeamSport) -> bool:
 	return s.draw_anim and s.phase == "play" and s.live and TvCam.mode == 0 and bool(Save.opt("cortes")) and not TvCam.track_ball and not Hud.calm and not s.cam.subjective
 
 
+## O letreiro do plano substitui o aviso central durante a advertência.
+func covers_booking(s: TeamSport) -> bool:
+	return is_instance_valid(s.official) and not no_ar() and _pode(s)
+
+
 ## Plano pedido pela modalidade (o cobrador do lance livre, por exemplo).
 func mostra(s: TeamSport, m: Mover, motivo: String, d: float) -> void:
 	if not _pode(s) or no_ar():
 		return
 	quem = m
+	_card.clear()
 	tecnico = null
 	rotulo = motivo
 	dur = d
@@ -80,22 +87,32 @@ func mostra(s: TeamSport, m: Mover, motivo: String, d: float) -> void:
 
 func _escolhe(s: TeamSport) -> void:
 	quem = null
+	_card.clear()
 	tecnico = null
 	rotulo = ""
 	var tipo := str(s.kick.get("tipo", ""))
 	var lado := int(s.kick["s"])
 	_marca = 1.40 if s.kick.has("espera") else 0.75
 	dur = 1.55
-	if tipo in ["falta", "penalti"] and falta.size() == 2:
+	if not s.booking.is_empty() and s.t - float(s.booking.at) < 0.55 and is_instance_valid(s.official):
+		# O plano mostra o juiz com o cartão erguido. O letreiro identifica
+		# quem cometeu a infração, inclusive após uma vantagem.
+		_card = s.booking.duplicate()
+		tecnico = s.official
+		rotulo = "SEGUNDO AMARELO" if _card.red else "CARTÃO AMARELO"
+		_marca = 0.24
+		dur = 1.38
+	elif tipo == "penalti" and s.kind == "futebol":
+		quem = s.kick.m
+		rotulo = "VAI BATER O PÊNALTI"
+		_marca = 0.58
+		dur = 1.55
+	elif tipo in ["falta", "penalti"] and falta.size() == 2:
 		var autor: Mover = falta[0]
 		_marca = 0.95
 		if autor.data.has("fora"):
 			return
-		if autor.data.has("amarelo") and not autor.data.has("visto"):
-			autor.data["visto"] = true
-			quem = autor
-			rotulo = "CARTÃO AMARELO"
-		elif tipo == "penalti":
+		if tipo == "penalti":
 			quem = autor
 			rotulo = "FEZ A FALTA"
 		elif s.t - _ultimo > FOLGA:
@@ -110,6 +127,10 @@ func _escolhe(s: TeamSport) -> void:
 	elif tipo == "escanteio" and s.last != null and s.last.data["gk"]:
 		quem = s.last
 		rotulo = "FEZ A DEFESA"
+	elif tipo == "escanteio" and s.kind == "futebol":
+		quem = s.kick.m
+		rotulo = "VAI COBRAR O ESCANTEIO"
+		dur = 1.15
 	elif tipo == "lateral" and _rg.randf() < 0.35:
 		for g: Dictionary in s.staff:
 			if int(g["s"]) == (0 if _rg.randf() < 0.6 else 1):
@@ -180,19 +201,23 @@ func _lente(a: Athlete, f: Vector3, g: float) -> Vector3:
 
 func _quadro(s: TeamSport, k: float) -> void:
 	var a := quem.a if quem != null else tecnico
-	_mira = _mira.lerp(_rosto(a), k)
+	_mira = _mira.lerp(_rosto(a), k if _card.is_empty() else minf(k * 2.0, 1.0))
 	var f := _mira
+	if not _card.is_empty():
+		f += Vector3.UP * 0.31
+		if _card.red and s.t - float(_card.at) >= 0.72:
+			rotulo = "CARTÃO VERMELHO"
 	var g := _ang + (t / maxf(dur, 0.1) - 0.5) * 0.10
 	var p := _lente(a, f, g)
 	# da cintura para cima, com folga sobre a cabeça
-	var z := rad_to_deg(2.0 * atan(0.62 / _dist))
+	var z := rad_to_deg(2.0 * atan((0.62 if _card.is_empty() else 0.80) / _dist))
 	s.cam.foco = p.distance_to(f)
 	s.cam.abertura = 1.35
 	var alvo := f - Vector3(0, a.height() * 0.08, 0)
 	if k >= 1.0:
 		s.cam.cut(p, alvo, z)
 	else:
-		s.cam.to(p, alvo, z, 5.0)
+		s.cam.to(p, alvo, z, 5.0 if _card.is_empty() else 13.0)
 
 
 ## Nome embaixo da imagem, com o motivo do plano.
@@ -203,18 +228,27 @@ func hud(s: TeamSport, h: Hud) -> void:
 	var a := quem.a if quem != null else tecnico
 	var lado := int(quem.data["s"]) if quem != null else (0 if s.staff.any(func(g: Dictionary) -> bool: return g["a"] == a and int(g["s"]) == 0) else 1)
 	var i: Dictionary = s._ficha_de(quem) if quem != null else a.info
+	if not _card.is_empty():
+		i = _card.info
+		lado = int(_card.player.data.s)
 	var nome := str(i.get("sobrenome", "")).to_upper()
 	if quem != null and str(i.get("num", "")) != "":
 		nome = "%s  %s" % [str(i["num"]), nome]
 	var pais := str((s.P() if lado == 0 else s.foe_p())["pais"])
 	if nome.strip_edges() == "":
 		nome = str((s.P() if lado == 0 else s.foe_p()).get("nome", pais)).to_upper()
-	var w := maxf(h.text_w(nome, 36, "destaque"), h.text_w(rotulo, 20, "texto_forte")) + 118.0
+	var reason := rotulo
+	var ink := Hud.CHALK
+	if not _card.is_empty():
+		if s.kick.get("tipo") == "penalti":
+			reason = "PÊNALTI · " + reason
+		ink = Hud.CORAL if rotulo == "CARTÃO VERMELHO" else Hud.GOLD
+	var w := maxf(h.text_w(nome, 36, "destaque"), h.text_w(reason, 20, "texto_forte")) + 118.0
 	var o := Vector2(64.0 - (1.0 - u) * 50.0, h.H - 188.0)
 	h.al = u
 	h.slab(Rect2(o, Vector2(w, 84)), Color(Hud.NAVY, 0.93), 16)
 	h.draw_rect(Rect2(o, Vector2(6, 84)), Color(Hud.GOLD if lado == 0 else Hud.TEAL, u))
 	h.flag(pais, Rect2(o + Vector2(24, 24), Vector2(50, 36)))
 	h.text(o + Vector2(92, 32), nome, 36, Hud.WHITE, "destaque", -1)
-	h.text(o + Vector2(92, 64), rotulo, 20, Hud.GOLD if rotulo == "CARTÃO AMARELO" else Hud.CHALK, "texto_forte", -1)
+	h.text(o + Vector2(92, 64), reason, 20, ink, "texto_forte", -1)
 	h.al = 1.0

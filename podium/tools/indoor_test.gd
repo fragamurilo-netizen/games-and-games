@@ -96,7 +96,7 @@ func _ready() -> void:
 	football.hud.free()
 	football.free()
 	Ctl.clear()
-	Ctl._now = {"r":true}
+	Ctl._now = {"m":true}
 	for name: String in ["basquete","3x3","futebol"]:
 		var sport: TeamSport = TeamSport.new() if name=="futebol" else Basket.new()
 		sport.kind = name

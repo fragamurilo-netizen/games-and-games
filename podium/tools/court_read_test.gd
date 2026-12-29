@@ -115,8 +115,6 @@ func _block() -> void:
 	v.ev = {"sexo": "m"}
 	v.people = [{"forca": 0.8}, {"forca": 0.85}]
 	v.hud = Hud.new()
-	v.trail = Trail.new()
-	v.add_child(v.trail)
 	var attacker := Mover.new(Athlete.new(), Vector3(0.0, 0, 0.8))
 	var blocker := Mover.new(Athlete.new(), Vector3(0.0, 0, -0.55))
 	v.M = [[attacker], [blocker]]

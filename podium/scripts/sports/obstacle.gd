@@ -168,10 +168,15 @@ func _one(k: int, dt: float) -> void:
 func _run(k: int, r: Dictionary, a: Athlete, dt: float, mine: bool) -> void:
 	# passadas: alternar esquerda e direita enche a força da corrida
 	if mine:
-		for key: String in ["left", "right"]:
-			if Ctl.hit(key):
-				r["drive"] = clampf(float(r["drive"]) + (0.25 if key != str(r["last"]) else -0.12), 0.0, 1.0)
-				r["last"] = key
+		if Rhythm.one_button():
+			if Rhythm.pulse():
+				r["drive"] = minf(1.0, float(r["drive"]) + 0.25)
+				r["last"] = "right" if r["last"] == "left" else "left"
+		else:
+			for key: String in ["left", "right"]:
+				if Ctl.hit(key):
+					r["drive"] = clampf(float(r["drive"]) + (0.25 if key != str(r["last"]) else -0.12), 0.0, 1.0)
+					r["last"] = key
 		r["drive"] = float(r["drive"]) * exp(-1.2 * dt)
 	else:
 		r["drive"] = move_toward(float(r["drive"]), 0.62 + 0.36 * float(r["skill"]), dt * 1.5)
@@ -305,15 +310,16 @@ func _bars(r: Dictionary, a: Athlete, dt: float, mine: bool) -> void:
 	var k := int(r["k"])
 	var adv := false
 	if mine:
-		var want := "right" if k % 2 == 0 else "left"
-		for key: String in ["left", "right"]:
-			if Ctl.hit(key) and float(r["tap"]) <= 0.0 and float(r["t"]) > 0.25:
-				if key == want:
-					adv = true
-				else:
-					r["tap"] = 0.5
-					hud.pop("ESCORREGOU", Hud.CORAL)
-					Sfx.play("erro", 0.4)
+		if float(r["tap"]) <= 0.0 and float(r["t"]) > 0.25:
+			var want := "right" if k % 2 == 0 else "left"
+			if Rhythm.one_button():
+				adv = Rhythm.pulse()
+			elif Ctl.hit(want):
+				adv = true
+			elif Ctl.hit("right") or Ctl.hit("left"):
+				r["tap"] = 0.5
+				hud.pop("ESCORREGOU", Hud.CORAL)
+				Sfx.play("erro", 0.4)
 	elif float(r["tap"]) <= 0.0 and float(r["t"]) > 0.25:
 		adv = true
 	if adv:
@@ -488,7 +494,7 @@ func _hud(h: Hud) -> void:
 	match str(r["mode"]):
 		"run":
 			h.bar(Rect2(h.W * 0.5 - 220, h.H - 130, 440, 16), float(r["drive"]), Hud.TEAL, Vector2(0.75, 1.0), Vector2(-1, -1), "Corrida")
-			var tip := "Alterne {left} {right} para correr"
+			var tip := "Toque {r} para correr" if Rhythm.one_button() else "Alterne {left} {right} para correr"
 			if int(r["seg"]) < OB.size():
 				var o: Dictionary = OB[int(r["seg"])]
 				var gap := float(o["z"]) - float(r["z"])
@@ -506,8 +512,8 @@ func _hud(h: Hud) -> void:
 			var want := "right" if int(r["k"]) % 2 == 0 else "left"
 			var c := Vector2(h.W * 0.5, h.H - 220)
 			h.draw_circle(c, 40, Color(Hud.NAVY, 0.7), true, -1, true)
-			h.in_circle(c, want, 26, Hud.GOLD if float(r["tap"]) <= 0.0 else Color(1, 1, 1, 0.4), 70)
-			h.hint("Barras: alterne {right} {left}, uma mão de cada vez", h.H - 50, 24)
+			h.in_circle(c, "r" if Rhythm.one_button() else want, 26, Hud.GOLD if float(r["tap"]) <= 0.0 else Color(1, 1, 1, 0.4), 70)
+			h.hint("Toque {r} em cada barra" if Rhythm.one_button() else "Alterne {right} {left}, uma mão de cada vez", h.H - 50, 24)
 		"trave":
 			var w := 360.0
 			var c2 := Vector2(h.W * 0.5, h.H - 200)

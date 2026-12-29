@@ -12,7 +12,8 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 
 ### Basquete
 - Ponte aérea, flutuante, passo europeu, mão quente, corta-luz e jogadas desenhadas no **pedido de tempo** (botão Y com a bola parada).
-- Bola de doze gomos em laranja e creme, tênis de solado esculpido com placa de carbono, nome do país no peito, sobrenome nas costas e números maiores.
+- Bola de doze gomos em laranja e creme, tênis de solado esculpido com placa de carbono.
+- **Camisa por seleção**: 18 delegações com as próprias cores de casa e de fora e um de cinco desenhos de lateral, que seguem do calção à cava. Letras em bloco de cantos cortados, nome da seleção na língua dela, sobrenome em arco nas costas e debrum canelado que fecha em V.
 
 ### Vôlei e praia
 - A bola voa com arrasto, giro e flutuação. Embalo, tempo técnico com conselho do treinador, desafio de vídeo e radar de saque.
@@ -92,6 +93,19 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 - Pescoço, mão e pé bons, comemoração favorita e **modelo pronto** para qualquer um dos esportes.
 - Desfazer e refazer, duplicar e apagar ficha, dez vagas. A alavanca direita e a roda do mouse giram e aproximam.
 
+### Uniformes
+- Editor em cinco abas: molde, gola e manga, estampa, cores e acabamento, com fotos na grade. Vale para um atleta ou para a delegação inteira. No basquete dá para trocar a lateral, e em qualquer camisa o tipo de letra.
+- Dez modelos de corpo com foto e a aba **Medidas**, com músculo, gordura e definição à parte.
+
+### Competição e carreira
+- A prova começa na primeira fase e vai até a final, como no programa oficial, com 206 delegações e a tradição de cada país em cada esporte.
+- **Vida de atleta**: carreira de 2025 a 2036 com Mundiais e Jogos, de verão e de inverno.
+- Biografia, medalhas e recordes de cada atleta, tirados das mesmas edições passadas: dois rivais nunca contam a mesma final de jeitos diferentes.
+
+### Placas e telas do estádio
+- Placas de LED com oito artes do evento e dois patrocinadores inventados. Trocam ao vivo: a prova e as bandeiras de quem compete, o gol e o pódio.
+- No atletismo, placar de campo de duas faces com bandeira, tentativa, marca e colocação; relógio de chegada amarelo; nome de cada raia atrás dos blocos.
+
 ### Opções
 - Seções no alto (botões de ombro) e todos os valores da opção à direita, prontos para clicar. **Restaurar padrão** em Opções e em Acessibilidade.
 - Jogo: horário do futebol, impedimento, lei da vantagem e cartões. Transmissão: distância e altura da câmera. Placar: quem recebe o passe e mapa do campo. Imagem: sombras, luz indireta (com iluminação global SDFGI ao ar livre), reflexos, névoa, público, limite de quadros e sincronia vertical.
@@ -133,6 +147,12 @@ Corpos, uniformes, cabelo, água, bolas, redes, vôlei, skate, BMX, futebol, bas
 | Pisos do tênis | `PISOS` e `_desliza` em `scripts/sports/racket.gd`, `assets/shaders/quadra_tenis.gdshader` |
 | Mascotes | `scripts/venue/mascote.gd`, malhas de `tools/mascotes.py`, `assets/shaders/pelucia.gdshader` |
 | Nomes na camisa | `scripts/core/letreiro.gd` |
+| Uniforme de basquete por seleção | `scripts/core/camisa_basquete.gd`, `assets/shaders/kit_basket.gdshaderinc`, letras de `tools/content/gerar_letras_bloco.py` |
+| Escolhas do uniforme | `scripts/core/molde.gd` |
+| Roupa encostada na pele | `Garment.encosta` em `scripts/athlete/garment.gd` |
+| Placas de LED e recado ao vivo | `Stage.boards`, `scripts/venue/placas_vivas.gd`, artes de `tools/content/gerar_placas.py` |
+| Telas com texto | `scripts/venue/painel_led.gd` |
+| Fases, histórico e carreira | `scripts/core/percurso.gd`, `historico.gd`, `vida_atleta.gd` |
 | Retratos dos cortes | `tools/fotos_cabelo.gd` → `assets/ui/cortes/` |
 | Opções de imagem | `scripts/core/gfx.gd` (`tune`) |
 | Praia, campo, cidade, árvores, lagos | `scripts/venue/praia.gd`, `entorno.gd`, `arvores.gd`, `lago.gd` |

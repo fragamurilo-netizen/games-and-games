@@ -68,7 +68,9 @@ static func chair(b: Build, t: Transform3D, col := NAVY) -> Transform3D:
 	b.color(col.lightened(0.35), 0.8)
 	b.seam([Vector3(-0.185, 0.481, 0.175), Vector3(0.185, 0.481, 0.175), Vector3(0.185, 0.481, -0.175), Vector3(-0.185, 0.481, -0.175), Vector3(-0.185, 0.481, 0.175)], Vector3.UP, 0.014)
 	b.at(o)
-	return t * Transform3D(Basis.IDENTITY, Vector3(0, 0.12, -0.02))
+	# A pose sentada usa a âncora da arquibancada, 3 cm abaixo da
+	# superfície. Aqui a almofada fica a 48 cm do piso.
+	return t * Transform3D(Basis.IDENTITY, Vector3(0, 0.45, -0.02))
 
 
 ## Monitor de mesa (tela virada para -Z da peça) com base, e teclado à frente. p = ponto na mesa.

@@ -35,17 +35,22 @@ void fragment() {
 	// casco
 	float hoof = 1.0 - smoothstep(0.084, 0.092, p.y);
 	c = mix(c, mix(vec3(0.050, 0.042, 0.036), vec3(0.30, 0.24, 0.18), step(0.02, mh)) * (0.8 + 0.4 * n3(vec3(p.x * 8.0, p.y * 160.0, p.z * 8.0))), hoof);
-	// olho
-	float eye = 1.0 - smoothstep(0.0165, 0.0195, distance(vec3(abs(p.x), p.y * 1.15, p.z), vec3(0.090, 1.846 * 1.15, 1.366)));
-	c = mix(c, vec3(0.012, 0.008, 0.006), eye);
-	float nos = 1.0 - smoothstep(0.012, 0.018, distance(vec3(abs(p.x), p.y, p.z), vec3(0.048, 1.507, 1.604)));
-	c = mix(c, vec3(0.02, 0.012, 0.012), nos);
+	// Íris em âmbar, pupila horizontal e linha úmida da pálpebra.
+	vec3 side = vec3(abs(p.x), p.yz);
+	vec3 orb = side - vec3(0.090, 1.846, 1.366);
+	float radial = length(orb * vec3(0.55, 1.32, 1.0));
+	float eye = (1.0 - smoothstep(0.017, 0.020, radial)) * smoothstep(0.062, 0.076, side.x);
+	float pupil = 1.0 - smoothstep(0.008, 0.011, length(orb.zy * vec2(0.88, 2.9)));
+	vec3 iris = mix(vec3(0.088, 0.039, 0.012), vec3(0.006, 0.003, 0.002), max(pupil, smoothstep(0.012, 0.017, radial)));
+	c = mix(c, iris, eye);
+	float nos = 1.0 - smoothstep(0.013, 0.022, distance(side, vec3(0.042, 1.511, 1.602)));
+	c = mix(c, vec3(0.009, 0.004, 0.004), nos);
 	ALBEDO = c;
 	// fio curto: relevo fino no sentido do corpo
 	float far = clamp(1.0 - fwidth(p.z) * 90.0, 0.0, 1.0);
 	float fio = n3(vec3(p.x * 260.0, p.y * 90.0 + p.z * 260.0, p.z * 40.0)) - 0.5;
 	NORMAL = normalize(NORMAL + (vec3(fio, -fio, fio) * 0.16 * far + (n3(p * 22.0) - 0.5) * 0.10) * (1.0 - hoof) * (1.0 - eye));
-	ROUGHNESS = mix(mix(0.50 - suor * 0.14, 0.42, hoof), 0.06, eye);
+	ROUGHNESS = mix(mix(0.50 - suor * 0.14 - 0.14 * nos, 0.42, hoof), 0.06, eye);
 	SPECULAR = mix(0.42, 0.7, eye);
 	RIM = 0.18 * (1.0 - hoof);
 	RIM_TINT = 0.7;

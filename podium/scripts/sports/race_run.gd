@@ -76,7 +76,7 @@ var resp_t := 0.0                  # tempo de resposta a um ataque
 var preso := 0.0
 var manual_x := 0.0
 var _presses := {}
-var clock := {}
+var clock: Array[PainelLed] = []
 var obs := false                   # 3000 m com obstáculos
 var BO: Array[float] = []          # barreiras, em metros depois da linha de chegada
 var agua: Array[GPUParticles3D] = []
@@ -1189,7 +1189,8 @@ func _marcos() -> void:
 		for o: Dictionary in run:
 			if float(o["done"]) > 0.0:
 				first = minf(first, float(o["done"]))
-		Props.board_text(clock, "t", Sport.fmt_time(minf(gun, first), 1), Vector2(0.08, -0.04), 0.62, Color("#58e08a") if first < 1.0e8 else Color("#ffd23d"))
+		for c in clock:
+			c.muda({"t": Sport.fmt_time(maxf(minf(gun, first), 0.0), 1), "parado": first < 1.0e8, "titulo": str(ev["prova"]).to_upper(), "sub": ""})
 
 
 func _torcida() -> void:

@@ -7,6 +7,9 @@ extends FieldEvent
 const CREST := 98.0                # colunas da parede: crista, meio e cavado
 const TROUGH := 196.0
 const STANCE := {"hip": Vector3(0, 0.72, 0), "rot": Vector3(0, 78, 0), "spine": Vector3(22, -26, 0), "head": Vector3(-8, -40, 0), "hl": Vector3(0.30, 1.05, 0.62), "hr": Vector3(-0.30, 1.12, -0.52),
+	"hlp": Vector3(0.26,-0.78,-0.55), "hrp": Vector3(-0.65,-0.64,0.30),
+	"hlf": Vector3(0.56,-0.20,0.78), "hrf": Vector3(0.14,-0.22,-0.9),
+	"hln": Vector3.DOWN, "hrn": Vector3.DOWN,
 	"fl": Vector3(0.02, 0.10, 0.42), "fr": Vector3(0.0, 0.10, -0.42), "flf": Vector3(0.9, 0, 0.45), "frf": Vector3(1, 0, 0.05), "flp": Vector3(0.9, 0.2, 0.6), "frp": Vector3(0.9, 0.2, -0.3)}
 
 var s: AguaSurf
@@ -31,6 +34,7 @@ var air_v := 0.0
 var spin := 0.0
 var lean := 0.0
 var pop_q := 0.0
+var paddle_phase := 0.0
 var up := Vector3.UP
 var fw := Vector3.RIGHT
 var last_score := 0.0
@@ -426,15 +430,13 @@ func _place(dt: float) -> void:
 		# de bruços na prancha, remando para a areia
 		var y := s.mar.altura_em(x, p.z)
 		p = Vector3(x, maxf(y, p.y), p.z)
-		up = up.slerp(Vector3.UP.lerp(n, 0.5).normalized(), 0.2)
+		up = up.slerp(Vector3.UP.lerp(n, 0.5).normalized(), 1.0 - exp(-13.4 * dt)) if dt > 0.0 else Vector3.UP.lerp(n, 0.5).normalized()
 		fw = Vector3(d * 0.35, 0, 1).normalized()
 		_basis(p, dt, 0.05)
 		if draw_anim:
-			var c := Moves.crawl(mt * 1.1, 0.4)
-			c["rot"] = Vector3(78, 0, 0)
-			c["hip"] = Vector3(0, 0.20, -0.25)
-			c["head"] = Vector3(-50, 0, 0)
-			a.set_rig(c, 0.2)
+			paddle_phase = mt * 1.1
+			a.grip = [0.09,0.09]
+			a.set_rig(paddle_rig(paddle_phase,a.hip_h / 0.95), 0.2)
 		return
 	if mode == "caiu" and mt > 1.5 and draw_anim:
 		# volta à tona ao lado da prancha, tira a água do rosto e fica boiando
@@ -485,6 +487,81 @@ func _basis(p: Vector3, _dt: float, lift: float) -> void:
 	a.transform = Transform3D(b, p + up * (lift + 0.05))
 
 
+## Ancoragem no convés. O tronco fica apoiado e os braços contornam
+## as bordas, sem a rotação do corpo nem a pernada do nado livre.
+static func paddle_rig(phase: float, k: float) -> Dictionary:
+	var r := {"hip":Vector3(0,0.145,-0.22)*k, "rot":Vector3(85,0,0),
+		"spine":Vector3(-18,0,6.0*sin(TAU*phase)), "head":Vector3(-37,0,0)}
+	for i in 2:
+		var side := 1.0 if i == 0 else -1.0
+		var h := "hl" if i == 0 else "hr"
+		var f := "fl" if i == 0 else "fr"
+		var u := TAU * (phase + i*0.5)
+		var pull := sin(u)
+		var reach := cos(u)
+		var over := maxf(0.0,-pull)
+		r[h] = Vector3(side*(0.305+0.10*over),0.015-0.32*pull,(0.29+0.46*reach)*k)
+		r[h+"p"] = Vector3(side*0.80,0.32 + 0.80*over,-0.42)
+		r[h+"f"] = Vector3(0.15*side,-0.6-0.42*pull,0.70+0.22*reach)
+		r[h+"n"] = Vector3(0.0,-1.0,-0.35)
+		r[f] = Vector3(0.09*side,0.10,-1.15)*k
+		r[f+"p"] = Vector3(0.14,-0.86,side*0.12)
+		r[f+"f"] = Vector3(0,-0.50,-1.0)
+		r[f+"n"] = Vector3(0,1.0,-0.50)
+	return r
+
+
+## A remada termina com as palmas nos bordos. A perna de trás
+## encurta antes da dianteira. O relógio é o da onda, sem atrasar
+## o controle da prancha nem repetir a subida na volta de um aéreo.
+static func pop_rig(phase: float, k: float, u: float, standing: Dictionary) -> Dictionary:
+	if u >= 1.0:
+		return standing
+	var r := paddle_rig(phase,k)
+	# Levantar primeiro o peito. A rotação lateral espera até que
+	# a mão de trás esteja prestes a perder o apoio.
+	var press := smoothstep(0.23,0.78,u)
+	var turn := smoothstep(0.46,0.91,u)
+	var rise := smoothstep(0.63,1.0,u)
+	var hip := Vector3(0.0,0.145+0.34*press,-0.22+0.18*press)*k
+	r.hip = hip.lerp(standing.hip,rise)
+	r.rot = Vector3(85.0-30.0*press,0,0).lerp(standing.rot,turn)
+	r.spine = (r.spine as Vector3).lerp(standing.spine,turn)
+	r.head = (r.head as Vector3).lerp(standing.head,turn)
+	for i in 2:
+		var side := 1.0 if i == 0 else -1.0
+		var h := "hl" if i == 0 else "hr"
+		var f := "fl" if i == 0 else "fr"
+		var plant := smoothstep(0.0,0.27,u)
+		var release := smoothstep(0.49+0.015*i,0.82+0.025*i,u)
+		var palm := Vector3(0.181*side,0.034,0.165*k)
+		var arm: Vector3 = r[h]
+		# Retirar a mão da água antes de atravessar a borda da prancha.
+		arm.y = lerpf(arm.y,palm.y,smoothstep(0.0,0.16,u)) + 0.09*sin(PI*plant)
+		arm.x = lerpf(arm.x,palm.x,smoothstep(0.11,0.27,u))
+		arm.z = lerpf(arm.z,palm.z,plant)
+		r[h] = arm.lerp(standing[h],release) + Vector3(side*0.16,0,0)*sin(PI*release)
+		r[h+"p"] = (r[h+"p"] as Vector3).lerp(Vector3(side*0.86,0.08,-0.8),plant).lerp(standing[h+"p"],release)
+		var fingers := (r[h+"f"] as Vector3).lerp(Vector3(side*0.10,0,1),plant)
+		var end: Vector3 = standing[h+"f"]
+		# Ao abrir os braços a mão traseira gira pela lateral, evitando
+		# atravessar a prancha com os dedos ou inverter o punho.
+		var angle := lerpf(atan2(fingers.x,fingers.z),atan2(end.x,end.z)-TAU*i,release)
+		r[h+"f"] = Vector3(sin(angle),lerpf(fingers.y/Vector2(fingers.x,fingers.z).length(),end.y/Vector2(end.x,end.z).length(),release),cos(angle))
+		r[h+"n"] = (r[h+"n"] as Vector3).lerp(Vector3.DOWN,plant)
+		var step := smoothstep(0.38-0.075*i,0.78-0.14*i,u)
+		var foot: Vector3 = r[f]
+		var swing := sin(PI*step)
+		foot = foot.lerp(standing[f],step) + Vector3(0.08*side,0.16,0)*swing*k
+		r[f] = foot
+		r[f+"p"] = (r[f+"p"] as Vector3).lerp(standing[f+"p"],smoothstep(0.24,0.61,u))
+		var yaw := (standing[f+"f"] as Vector3).signed_angle_to(Vector3.BACK,Vector3.UP)
+		var orientation := Basis(Vector3.UP,-yaw*step) * Basis(Vector3.RIGHT,2.678*(1.0-step))
+		r[f+"f"] = orientation.z
+		r[f+"n"] = -orientation.y
+	return r
+
+
 func _stance(a: Athlete, _dt: float) -> void:
 	var r := STANCE.duplicate()
 	var k := a.hip_h / 0.95
@@ -515,6 +592,12 @@ func _stance(a: Athlete, _dt: float) -> void:
 	# onda para a direita: o surfista fica de frente para a parede do outro lado
 	if s.mar.lado < 0:
 		r["rot"] = Vector3(0, 102, 0)
+	if mode == "onda" and ride < 0.80:
+		var u := ride / lerpf(0.80,0.63,pop_q)
+		if u < 1.0:
+			r = pop_rig(paddle_phase,k,u,r)
+			var grip := 0.20*smoothstep(0.55,0.9,u)
+			a.grip = [grip,grip]
 	a.set_rig(r, 0.18)
 
 

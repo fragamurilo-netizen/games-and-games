@@ -47,13 +47,13 @@ static func ponto(s: float, x: float) -> Transform3D:
 
 
 ## Chegada: foto-finish, relógio, juízes na arquibancadinha, sino e câmera. Devolve o relógio.
-static func chegada(w: Node3D) -> Dictionary:
+static func chegada(w: Node3D) -> Array[PainelLed]:
 	var b := Build.new()
 	var outer := Venues.TR + 8 * Venues.LANE
 	var fx := Venues.TL
 	PropsPista.photo_cam(b, Transform3D(Basis(Vector3.UP, PI), Vector3(fx, 0, outer + 2.6)), 3.6)
 	PropsPista.photo_cam(b, Transform3D(Basis.IDENTITY, Vector3(fx, 0, Venues.TR - 2.4)), 2.6)
-	var clock := PropsPista.finish_clock(w, Props.facing(Vector3(fx + 4.5, 0, outer + 2.2), Vector3(fx - 30, 0, outer - 4)))
+	var clock := PropsPista.finish_clock(w, Props.facing(Vector3(fx + 4.5, 0, outer + 1.45), Vector3(fx - 30, 0, outer - 4)))
 	Props.camera_crew(w, Props.facing(Vector3(fx + 14, 0, Venues.TR - 3.5), Vector3(fx - 10, 0, Venues.TR + 4)), 0.0)
 	var jt := Props.facing(Vector3(fx + 1.0, 0, Venues.TR - 7.5), Vector3(fx + 1.0, 0, Venues.TR + 10))
 	Props.steps(b, jt, 4.2, 1.1, 4, Color("#2d3a63"))
