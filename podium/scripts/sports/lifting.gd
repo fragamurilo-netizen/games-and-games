@@ -641,6 +641,10 @@ func _pose(i: int, r0: Dictionary) -> void:
 	if ph == 1 and st in ["equilibra", "rival", "cai"]:
 		h.y += 0.10 * sin(PI * clampf((h.x - 1.44) / 0.33, 0.0, 1.0))
 	var c := Vector3(ln * 0.10, h.x * k, h.y)
+	# braço travado: no alto, a altura da barra é a que o corpo deste atleta alcança com o cotovelo esticado
+	var trava := alto
+	if ph == 0:
+		trava = smoothstep(26.0, 30.8, -(r.get("sh", Vector2.ZERO) as Vector2).x)
 	for n: String in ["hip", "fl", "fr"]:
 		r[n] = (r[n] as Vector3) * k
 	r["hip"] = (r["hip"] as Vector3) + Vector3(ln * 0.05, 0, 0)
@@ -650,6 +654,8 @@ func _pose(i: int, r0: Dictionary) -> void:
 	r["hip"] = (r["hip"] as Vector3) + Vector3(0, -0.030, -0.025) * baixo * k
 	r["spine"] = (r["spine"] as Vector3) + Vector3(9.0 * baixo, 0, -ln * 8.0)
 	var tilt := ln * 0.10
+	if trava > 0.0:
+		c.y = lerpf(c.y, _alcance(a, r, w, c.z), trava)
 	r["hl"] = c + Vector3(w, tilt * w, 0)
 	r["hr"] = c + Vector3(-w, -tilt * w, 0)
 	var suporte: Vector3 = r.get("hp", Vector3(0.35, -0.3, 1.0))
@@ -690,6 +696,23 @@ func _pose(i: int, r0: Dictionary) -> void:
 		var flex := (0.010 if h.x > 0.4 else 0.0) * float(bar_w) / (140.0 if fem else 220.0) + sin(t * 17.0) * whip * 0.03
 		(bn.get_node("R") as Node3D).rotation.z = -flex
 		(bn.get_node("L") as Node3D).rotation.z = flex
+
+
+## Altura da barra, no espaço do atleta, com os cotovelos quase esticados nesta posição de tronco e pernas.
+static func _alcance(a: Athlete, r: Dictionary, w: float, z: float) -> float:
+	const Bn := Athlete.Bn
+	var solto := {"hip": r["hip"], "spine": r["spine"], "sh": Vector2(-31, -31), "al": Vector3(180, 0, 0), "ar": Vector3(180, 0, 0)}
+	var p := Pose.new()
+	a.solve_rig(solto, p)
+	var antes := a.pose
+	a.pose = p
+	var f := a.fk(p.hip * a.hip_h, p.q[0])
+	a.pose = antes
+	var o: Vector3 = ((f["P"] as PackedVector3Array)[Bn.BRACO_E] + (f["P"] as PackedVector3Array)[Bn.BRACO_D]) * 0.5
+	var lado := absf((f["P"] as PackedVector3Array)[Bn.BRACO_E].x - o.x)
+	var braco: float = (a.gp[Bn.ANTEBRACO_E] - a.gp[Bn.BRACO_E]).length() + (a.gp[Bn.MAO_E] - a.gp[Bn.ANTEBRACO_E]).length()
+	braco *= 0.988
+	return o.y + sqrt(maxf(0.01, braco * braco - pow(w - lado, 2.0) - pow(z - o.z, 2.0))) + (0.078 + 0.13 * (0.42 - w)) * a.hip_h
 
 
 func _go(list: Array) -> void:
@@ -1149,7 +1172,7 @@ func _cams() -> void:
 		"chamado":
 			cam.to(o + Vector3(-1.9, 0.95, 3.0), o + Vector3(0.35, 0.65, 0), 40, 3.0)
 		"puxa":
-			cam.to(o + Vector3(-1.5, 0.8, 2.5), o + Vector3(0.3, 0.6, 0), 40, 3.0)
+			cam.to(o + Vector3(-1.6, 0.95, 2.85), o + Vector3(0.3, 0.80, 0), 42, 3.0)
 		"entra", "jerk", "frente":
 			cam.to(o + Vector3(-1.4, 1.0, 3.5), o + Vector3(0.2, 1.0, 0), 44, 5.0)
 		"equilibra":
