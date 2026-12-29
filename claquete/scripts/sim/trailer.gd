@@ -210,6 +210,13 @@ static func montar(m: Mundo, f: Dictionary, op := {}) -> Dictionary:
 	if tr.peca == "principal" and ano >= 1970: v.push_front(_corte("classifica", 2.0, "abre", {"txt": _idade(f), "sub": "Verifique a classificação indicativa do filme."}))
 	# acerta a duração pedida esticando só os planos longos
 	var sobra: float = tr.seg - duracao(v)
+	# música lenta estoura o tempo: saem planos do meio, um sim e outro não, sem tirar frase nem nome
+	while sobra < -tr.seg * 0.06:
+		var saem: Array = range(v.size()).filter(func(i): return v[i].t == "quadro" and v[i].parte in ["sobe", "climax"] and not v[i].has("junto"))
+		if saem.size() < 7: break
+		var i: int = saem[(int(-sobra * 10.0) + saem.size() / 2) % saem.size()]
+		sobra += v[i].dur
+		v.remove_at(i)
 	var estica: Array = v.filter(func(x): return x.t == "quadro" and x.parte in ["abre", "sobe"] and x.dur >= b * 1.9)
 	if sobra > b and estica.size():
 		var cada := floorf(sobra / b / estica.size())
