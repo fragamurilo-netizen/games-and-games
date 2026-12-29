@@ -216,6 +216,7 @@ func _boat(i: int) -> Dictionary:
 	var s := MeshInstance3D.new()
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/vela.gdshader")
+	m.render_priority = 2        # o pano é translúcido: sem isto o mar, também translúcido, apagava a parte abaixo do horizonte
 	m.set_shader_parameter("bandeira", Stage.flag_tex(cod))
 	s.material_override = m
 	rig.add_child(s)
@@ -243,6 +244,7 @@ func _boat(i: int) -> Dictionary:
 			pano.position = q[0]
 			var mp := ShaderMaterial.new()
 			mp.shader = m.shader
+			mp.render_priority = 2
 			mp.set_shader_parameter("cor", q[5])
 			mp.set_shader_parameter("cor2", q[6])
 			mp.set_shader_parameter("quadro", Vector4(0, 0, 0, 0) if velas.is_empty() else Vector4(0.24, 0.30, 0.76, 0.56))

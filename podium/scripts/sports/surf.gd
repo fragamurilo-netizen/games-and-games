@@ -598,7 +598,13 @@ func _basis(c: Cena, p: Vector3, lift: float) -> void:
 	var z := (c.fw - c.up * c.fw.dot(c.up)).normalized()
 	var b := Basis(c.up.cross(z).normalized(), c.up, z).orthonormalized()
 	if c.r.modo in ["onda", "ar", "volta"]:
-		b = b * Basis(Vector3(0, 0, 1), -c.lean * c.r.d)
+		# parede inclinada mais a inclinação da curva não podem somar um corpo deitado
+		var q := c.lean
+		for _k in 8:
+			if c.r.modo != "onda" or (b * Basis(Vector3.BACK, -q * c.r.d)).y.y > 0.46:
+				break
+			q -= 0.16 * signf(q) if absf(q) > 0.16 else q
+		b = b * Basis(Vector3(0, 0, 1), -q * c.r.d)
 	c.board.transform = Transform3D(b, p + c.up * lift)
 	c.a.transform = Transform3D(b, p + c.up * (lift + 0.05))
 
