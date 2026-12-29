@@ -2,7 +2,7 @@ class_name Bilheteria
 extends RefCounted
 ## Estreia e carreira nas salas, semana a semana e país a país. Valores em milhões de dólares da época.
 
-const ALCANCES := {"casa": ["Só no país", 0.0, 0], "lingua": ["Países da mesma língua", 0.25, 0], "principais": ["Vinte maiores mercados", 0.9, 25], "mundo": ["Mundo inteiro", 2.2, 40]}
+const ALCANCES := {"casa": ["Um só país", 0.0, 0], "lingua": ["Países da mesma língua", 0.25, 0], "principais": ["Vinte maiores mercados", 0.9, 25], "mundo": ["Mundo inteiro", 2.2, 40]}
 const GANCHOS := {"historia": ["A história", "O trailer conta uma premissa irresistível."], "elenco": ["O elenco", "Os nomes vêm antes de tudo."], "espetaculo": ["O espetáculo", "As maiores imagens, em três minutos."],
 	"misterio": ["O mistério", "Mostra pouco e deixa a pergunta no ar."], "critica": ["Os elogios", "Frases de críticos e louros de festival."]}
 
@@ -55,6 +55,11 @@ static func conhecimento(m: Mundo, f: Dictionary) -> float:
 	efetivo *= (1.0 + 0.08 * (m.nivel("marketing") - 1)) * forca_gancho(m, f) * (0.9 + f.capa_nota / 420.0)
 	# Estreia pequena fala com um público definido: cada dólar rende mais, com teto menor. Mercado de casa custa menos.
 	efetivo *= float(Banco.mercado.estreias[f.estreia].foco) / sqrt(maxf(0.012, _fatia_praca(m, f, f.alcance)))
+	# A lembrança altera a descoberta uma única vez, limitada a 5%.
+	var lembranca := float(f.lembranca) if f.has("lembranca") else float(Nomes.avalia(m, f.titulo, f).v)
+	efetivo *= clampf(1.0 + (lembranca - 60.0) * 0.0014, 0.95, 1.05)
+	var tr := Trailer.publicado(f)
+	if tr.has("conversao"): efetivo *= clampf(0.94 + tr.conversao * 0.65, 0.94, 1.11)
 	return clampf(0.05 + 0.95 * (1.0 - exp(-pow(efetivo, 0.8) / 16.0)) + f.hype / 300.0, 0.02, 1.0)
 
 
@@ -94,6 +99,7 @@ static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
 	if f.locais.any(func(l): return Banco.locacao(l).iso == iso): a *= 1.12
 	if iso != casa and f.socio.iso == iso: a *= 1.35
 	if iso in f.get("vendas", []): a *= 1.12
+	if iso != casa and Sedes.presente(m, iso): a *= 1.05
 	if f.has("adulto"): a *= Censura.porta(m, f, iso)
 	for x in Banco.mercado.fechados:
 		if x.pais == iso and iso != casa and m.ano() >= int(x.de) and m.ano() < int(x.ate): a *= float(x.mult)
@@ -103,7 +109,7 @@ static func afinidade(m: Mundo, f: Dictionary, iso: String) -> float:
 ## Parte do mercado mundial que a distribuição alcança, de 0 a 1.
 static func _fatia_praca(m: Mundo, f: Dictionary, alcance: String) -> float:
 	if alcance == "mundo": return 1.0
-	if alcance == "casa": return m.fatia(m.estudio.pais)
+	if alcance == "casa": return m.fatia(f.get("mercado_estreia", m.estudio.pais))
 	var g := {"alcance": alcance, "lingua": f.lingua}
 	var t := 0.0
 	for iso in praca(m, g): t += m.fatia(iso)
@@ -126,7 +132,7 @@ static func praca(m: Mundo, f: Dictionary) -> Array:
 	var fat := Banco.fatias(m.ano())
 	var isos: Array = fat.keys().filter(func(i): return fat[i] > 0.0002)
 	match f.alcance:
-		"casa": return [m.estudio.pais]
+		"casa": return [f.get("mercado_estreia", m.estudio.pais)]
 		"lingua": return isos.filter(func(i): return i == m.estudio.pais or Banco.paises[i].lingua == f.lingua)
 		"principais":
 			isos.sort_custom(func(a, b): return fat[a] > fat[b])
@@ -163,7 +169,8 @@ static func concorrencia(m: Mundo, f: Dictionary, semana: int) -> float:
 	var pressao := 0.0
 	for o in Rivais.proximos(m, semana, 2):
 		if o.id == f.id: continue
-		var forca := clampf(o.bil / m.indice() / 420.0, 0.0, 1.3)
+		if f.alcance == "casa" and o.pais != f.get("mercado_estreia", m.estudio.pais) and o.pais != "US": continue
+		var forca := clampf(o.get("escala", o.get("custo", 0.0)) / m.indice() / 125.0, 0.0, 1.3)
 		pressao += forca * (0.3 if o.genero == f.genero else 0.13) * (1.0 if o.semana_abs <= semana else 0.55)
 	return 1.0 / (1.0 + pressao)
 
@@ -174,14 +181,17 @@ static func estrear(m: Mundo, f: Dictionary) -> void:
 	f.con = conhecimento(m, f)
 	var t := calendario(f, m.semana % 52)
 	f.conc = concorrencia(m, f, m.semana)
-	f.abertura_forca = f.potencial * f.con * float(e.teto) * t * f.conc
+	# A concorrência acima é só uma projeção. Na simulação a grade será
+	# disputada uma vez, em cada mercado que de fato recebeu o filme.
+	f.abertura_forca = f.potencial * f.con * float(e.teto) * t
+	f.origem_salas = m.estudio.pais
 	f.pracas = {}
 	var est := maxf(0.05, estrela(m, f))
 	var fat := Banco.fatias(m.ano())
 	var soma := 0.0
 	for iso in praca(m, f):
 		var local := estrela(m, f, iso) / est
-		var v: float = fat[iso] * afinidade(m, f, iso) * clampf(0.55 + 0.45 * local, 0.7, 1.7) * choque(m.ano_f(), iso)
+		var v: float = fat[iso] * afinidade(m, f, iso) * clampf(0.55 + 0.45 * local, 0.7, 1.7)
 		if v > 0.00004:
 			f.pracas[iso] = v
 			soma += v
@@ -220,7 +230,10 @@ static func prever(m: Mundo, f: Dictionary, data: int, estreia: String, plano: D
 		soma += v
 		parte += v * (0.5 if iso == m.estudio.pais else (0.27 if iso == "CN" else 0.4))
 	var con := conhecimento(m, g)
-	var ab: float = potencial(m, g) * con * float(Banco.mercado.estreias[estreia].teto) * calendario(f, data % 52) * concorrencia(m, f, data) * (1.0 if m.ano() >= 1975 else 0.62)
+	var ab: float = potencial(m, g) * con * float(Banco.mercado.estreias[estreia].teto) * calendario(f, data % 52) * concorrencia(m, g, data) * (1.0 if m.ano() >= 1975 else 0.62)
+	var hora: Array = Rivais.Circuito.HORAS[g.get("horario", "normal")]
+	ab *= pow(float(g.get("preco_rel", 1.0)) * hora[1], -0.27)
+	ab *= Rivais.Circuito.horario(g)
 	if soma > 0.0: ab = _cabe(m, g, ab * soma) / soma
 	var retem := retencao(m, g)
 	var mult := 0.0
@@ -233,7 +246,9 @@ static func prever(m: Mundo, f: Dictionary, data: int, estreia: String, plano: D
 	var js := m.valor_janelas(g)
 	for k in js: depois += js[k][1]
 	var custo := m.custo_lancamento(f, plano, estreia, alcance)
-	var volta := ab * parte * mult * (1.0 - Producao.percentual(f) / 100.0)
+	var volta: float = ab * parte * mult * (1.0 - Producao.percentual(f) / 100.0) * (1.0 - f.socio.fica)
+	depois *= 1.0 - float(f.socio.fica)
+	custo *= 1.0 - float(f.socio.parte)
 	return {"con": con, "abertura": ab * soma, "total": g.bilheteria, "volta": volta, "janelas": depois, "custo": custo, "saldo": volta + depois * 1.1 - custo, "por": por, "margem": 0.16 + visto.margem / 38.0}
 
 
@@ -279,28 +294,43 @@ static func pernas(f: Dictionary) -> float:
 	return clampf(float(Banco.generos[f.genero].pernas) + boca * 0.78 + float(Banco.mercado.estreias[f.estreia].pernas), 0.2, 0.88)
 
 
-## Uma semana em cartaz. Devolve a renda bruta; o Mundo credita a parte do estúdio.
+## Separa cada desconto sobre os ingressos. O repasse abaixo já vem
+## líquido de exibição, distribuição e imposto modelado. Mundo desconta
+## participações e coprodução uma única vez, na entrada efetiva do caixa.
 static func semana(m: Mundo, f: Dictionary) -> float:
-	var e: Dictionary = Banco.mercado.estreias[f.estreia]
-	var retem := retencao(m, f)
-	var forca: float = f.abertura_forca * (1.0 if m.ano() >= 1975 else 0.62) * pow(retem, f.cartaz_semana) * (1.0 - 0.012 * f.cartaz_semana)
-	var total := 0.0
-	var parte := 0.0
-	for iso in f.pracas:
-		var renda: float = forca * f.pracas[iso] * m.rng.randf_range(0.94, 1.06)
-		f.por_pais[iso] = f.por_pais.get(iso, 0.0) + renda
-		total += renda
-		parte += renda * (0.5 if iso == m.estudio.pais else (0.27 if iso == "CN" else 0.4))
-	f.bilheteria += total
-	f.receita_salas += parte
-	f.ingressos += total / maxf(0.01, preco_ingresso(m.ano_f()))
-	f.semanas_bil.append(total)
+	var bruto := 0.0
+	var repasse := 0.0
+	var ingressos := 0.0
+	var sessoes := 0
+	var locais := {}
+	for iso in f.get("em_sala", {}):
+		var sala: Dictionary = f.em_sala[iso]
+		f.por_pais[iso] = f.por_pais.get(iso, 0.0) + sala.bruta
+		bruto += sala.bruta
+		ingressos += sala.ingressos
+		sessoes += sala.sessoes
+		repasse += sala.bruta * (0.50 if iso == f.get("origem_salas", m.estudio.pais) else (0.27 if iso == "CN" else 0.40))
+		locais[iso] = [sala.sessoes, sala.ingressos, sala.bruta]
+	var exibidor := bruto * 0.45
+	var imposto := bruto * 0.03
+	var distribuicao := bruto - repasse - exibidor - imposto
+	var participacoes := repasse * Producao.percentual(f) / 100.0
+	var socio: float = (repasse - participacoes) * f.socio.fica
+	var caixa := repasse - participacoes - socio
+	f.ingressos += ingressos
+	f.bilheteria += bruto
+	f.receita_salas += repasse
+	f.semanas_bil.append(bruto)
+	f.salas = ceili(float(sessoes) / Rivais.Circuito.POR_SALA)
+	f.get_or_add("extrato_salas", []).append({"semana": m.semana, "bruta": bruto, "exibidor": exibidor,
+		"distribuicao": distribuicao, "imposto": imposto, "participacoes": participacoes, "coproducao": socio,
+		"caixa": caixa, "sessoes": sessoes, "salas": f.salas, "ingressos": ingressos,
+		"ocupacao": ingressos * 1000000.0 / maxf(1, sessoes * Rivais.Circuito.LUGARES), "locais": locais})
 	f.cartaz_semana += 1
-	f.salas = int(e.salas * pow(minf(1.0, retem + 0.22), f.cartaz_semana))
-	if f.cartaz_semana >= 4 and (total < maxf(0.02 * m.indice(), f.semanas_bil[0] * 0.03) or f.cartaz_semana >= (18 if m.ano() >= 1985 else 30)):
+	if f.cartaz_semana >= 4 and (bruto < maxf(0.02 * m.indice(), f.semanas_bil[0] * 0.03) or f.cartaz_semana >= (18 if m.ano() >= 1985 else 30)):
 		f.saiu = true
-	f.parte_semana = parte
-	return total
+	f.parte_semana = repasse
+	return bruto
 
 
 ## Preço médio do ingresso no mundo, em dólares (para estimar público).

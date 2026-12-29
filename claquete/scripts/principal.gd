@@ -4,6 +4,8 @@ extends Control
 const SEG_SEMANA := [0.0, 9.0, 3.6, 1.1]   ## duração de uma semana em cada velocidade
 ## lugar: [nome, cor, script da tela, prédio do lote, ícone]
 const LUGARES := {
+	"fundador": ["Minha carreira", Color("cfaa59"), "tela_fundador", "escritorio", "pessoas"],
+	"diretoria": ["Diretoria", Color("d29f50"), "tela_diretoria", "escritorio", "lapis"],
 	"escritorio": ["Escritório", Color("c9a24a"), "tela_escritorio", "escritorio", "casa"], "roteiros": ["Casa dos roteiros", Color("d2714a"), "tela_roteiros", "roteiros", "lapis"],
 	"elenco": ["Elenco e equipe", Color("2fa79f"), "tela_elenco", "elenco", "pessoas"], "filmes": ["Estúdios de filmagem", Color("d9a441"), "tela_filmes", "som1", "claquete"],
 	"olheiros": ["Casa de talentos", Color("e0739b"), "tela_olheiros", "talentos", "binoculo"], "bastidores": ["Clube Refletor", Color("d8486f"), "tela_bastidores", "clube", "mascara"],
@@ -63,6 +65,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		else: menu_pausa()
 	elif camada.visible:
 		return
+	elif get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit:
+		return
 	elif e.keycode == KEY_SPACE:
 		define_veloc(0 if veloc > 0 else 1)
 	elif e.keycode >= KEY_1 and e.keycode <= KEY_3:
@@ -85,8 +89,9 @@ func mostrar_menu() -> void:
 	add_child(load("res://scripts/ui/menu.gd").new().com(self))
 
 
-func comecar(nome: String, porte: String, ano := 2027, pais := "BR", semente := 0, bastidor := 2) -> void:
-	iniciar(Mundo.novo(nome.strip_edges(), porte, ano, pais, semente, bastidor))
+func comecar(nome: String, porte: String, ano := 2027, pais := "BR", semente := 0, bastidor := 2, op: Dictionary = {}) -> void:
+	iniciar(Mundo.novo(nome.strip_edges(), porte, ano, pais, semente, bastidor, op))
+	if not op.is_empty(): ir("diretoria")
 
 
 func iniciar(mundo: Mundo) -> void:
@@ -128,6 +133,9 @@ func iniciar(mundo: Mundo) -> void:
 # ---------- navegação
 
 func ir(t: String) -> void:
+	if t == "palcos":
+		estado("fundador").aba = "palcos"
+		t = "fundador"
 	if not LUGARES.has(t): return
 	if t != "elenco": escalando = {}
 	_abre(t)
@@ -145,6 +153,7 @@ func _mostra(t: String) -> void:
 		define_veloc(0)
 		var p: String = LUGARES[t][3]
 		lote.centra(CenaIso.tela(Lote.LUGARES[p][0] + 9.0, Lote.LUGARES[p][1] + 7.0), 1.15)
+	if t in ["diretoria", "fundador", "escritorio", "roteiros", "elenco", "montagem", "atelie"]: define_veloc(0)
 	local = t
 	_monta_tela()
 	if novo:
@@ -230,6 +239,7 @@ func _monta_tela() -> void:
 	Ui.enche(tela_no)
 	var atalhos := Ui.linha([], 4)
 	for k in LUGARES:
+		if k in ["fundador", "diretoria"]: continue
 		var b := Ui.bot_ic(LUGARES[k][4], ir.bind(k), LUGARES[k][0], 17)
 		if k == local: Ui.marca(b, true)
 		atalhos.add_child(b)
@@ -237,7 +247,20 @@ func _monta_tela() -> void:
 	var extra: Control = tela_no.topo()
 	if extra: cab.add_child(extra)
 	cab.add_child(Ui.espaco())
+	var ir_para := MenuButton.new()
+	ir_para.text = "Ir para…"
+	var menu := ir_para.get_popup()
+	for k in LUGARES: menu.add_item(LUGARES[k][0])
+	menu.index_pressed.connect(func(idx): ir(LUGARES.keys()[idx]))
+	cab.add_child(ir_para)
 	cab.add_child(atalhos)
+	atalhos.visible = false
+	cab.resized.connect(func():
+		if not is_instance_valid(cab): return
+		var livre := cab.size.x - cab.get_combined_minimum_size().x
+		if atalhos.visible: livre += atalhos.get_combined_minimum_size().x + 14
+		atalhos.visible = livre >= atalhos.get_combined_minimum_size().x + 14
+	)
 	cab.add_child(Ui.bot_ic("voltar", voltar, "Voltar (Esc)", 18, "Voltar" if _historia.size() else "Lote"))
 	corpo = MarginContainer.new()
 	Ui.enche(corpo)

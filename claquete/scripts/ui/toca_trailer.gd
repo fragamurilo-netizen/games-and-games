@@ -7,6 +7,7 @@ signal acabou
 signal fechar
 signal mudou_corte(k: int)
 
+const Ambiente := preload("res://scripts/arte/atuacao_som.gd")
 const VOZES := 26
 const LARGURA := 1024
 const OLHAR := {   ## como a cópia envelheceu em cada época
@@ -86,12 +87,30 @@ var _ruido := FastNoiseLite.new()
 var _volume := 1.0
 var _paleta := []
 var _titulo := ""
+var _legenda: Label
+var _tempo: Label
+var _capitulos: OptionButton
+var _reduz := false
+var _legendas := true
+var _tela_larg := 0
+var _sala: AudioStreamPlayer
+var _ambiente := ""
+var _genero := ""
+var _estudio := ""
+var _formato := ""
+var pico_db := -200.0
+var _catalogo := {}
+var _pedidos_iniciados := {}
+var _cancelado := false
 
 
 static func novo(mundo: Mundo, filme: Dictionary, trailer: Dictionary, op := {}) -> TocaTrailer:
 	var x := TocaTrailer.new()
 	x.m = mundo
 	x.f = filme
+	x._genero = trailer.genero if trailer.has("genero") else Trailer.genero(filme, trailer.promessa)
+	x._formato = trailer.get("formato", filme.formato)
+	x._estudio = trailer.get("marca", {}).get("nome", mundo.estudio.nome)
 	x.tr = trailer
 	x.cheio = op.get("cheio", false)
 	x._parado = op.get("parado", false)
@@ -115,6 +134,7 @@ func _ready() -> void:
 	clip_contents = true
 	era = Trailer.era(int(tr.get("ano", m.ano())))
 	formato = Trailer.formato(int(tr.get("ano", m.ano())))
+	_tela_larg = LARGURA if cheio else 560
 	cortes = tr.cortes
 	total = Trailer.duracao(cortes)
 	var s := 0.0
@@ -149,9 +169,16 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	for q in OLHAR[era]: mat.set_shader_parameter(q, OLHAR[era][q])
-	if f.formato in ["pb", "mudo"]: mat.set_shader_parameter("pb", 1.0)
+	if _formato in ["pb", "mudo"]: mat.set_shader_parameter("pb", 1.0)
 	_pelicula.material = mat
 	_quadro.add_child(_pelicula)
+	_legenda = Ui.rot("", 22, Color.WHITE, true, true)
+	_legenda.mouse_filter = MOUSE_FILTER_IGNORE
+	_legenda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_legenda.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_legenda.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	_legenda.add_theme_constant_override("outline_size", 7)
+	_quadro.add_child(_legenda)
 	_barra = _comandos()
 	add_child(_barra)
 	resized.connect(_arruma)
@@ -161,6 +188,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_trava.lock()
+	_cancelado = true
+	_trava.unlock()
 	for x in _tarefas: WorkerThreadPool.wait_for_task_completion(x)
 	_tarefas.clear()
 
@@ -175,6 +205,9 @@ func _arruma() -> void:
 	for x in [_a, _b, _guia, _pelicula]:
 		x.position = Vector2.ZERO
 		x.size = q
+	_legenda.position = Vector2(q.x * 0.1, q.y * 0.54)
+	_legenda.size = Vector2(q.x * 0.8, q.y * 0.36)
+	_legenda.add_theme_font_size_override("font_size", clampi(int(q.x / 54), 16, 32))
 	_barra.position = Vector2(0, size.y - 40)
 	_barra.size = Vector2(size.x, 40)
 
@@ -186,40 +219,73 @@ func _draw() -> void:
 # ---------------------------------------------------------------- preparação
 
 func _cores() -> Array:
-	if _paleta.is_empty(): _paleta = Quadro.cores({"genero": Trailer.genero(f, tr.promessa), "noite": true, "ext": false, "pb": f.formato in ["mudo", "pb"]})
+	if _paleta.is_empty(): _paleta = Quadro.cores({"genero": _genero, "noite": true, "ext": false, "pb": _formato in ["mudo", "pb"]})
 	return _paleta
 
 
 ## Um pedido por imagem diferente; quem repete usa a mesma.
 func _prepara() -> void:
-	var capa := Cartaz.de(m, f)
-	if _guarda_de != f.id:
+	var capa: Dictionary = tr.capa if tr.has("capa") else Cartaz.de(m, f)
+	var largura := _tela_larg
+	# Uma sessão possui apenas o seu próprio lote de texturas. Chaves incluem a tomada e a cópia,
+	# evitando que ensaiar um novo plano altere o teaser já lançado.
+	var chave_lote := "%s|%d|%x" % [f.id, largura, hash([tr.get("imagens", {}), capa, _estudio, _genero, era, tr.get("plateia", -1)])]
+	if _guarda_de != chave_lote:
 		_guarda = {}
-		_guarda_de = f.id
+		_guarda_de = chave_lote
 	_tex = _guarda
+	_titulo = "t|titulo||%x" % hash(capa)
 	for c in cortes:
-		c = c as Dictionary
 		var k := chave(c)
-		if c.t == "quadro" and c.cena >= 0:
-			if not _pedidos.has(k):
-				var d := Quadro.dados(m, f, c.cena, {"plano": c.plano, "foco": c.foco, "semente": c.sem, "adereco": Banco.trailers.adereco.get(f.cenas[c.cena].set, "")})
-				d.vivo = era != "mudo" or d.plano == "close"
-				_pedidos[k] = func(): return Quadro.camadas(d, LARGURA)
+		if c.t == "quadro" and c.cena >= 0 and not _pedidos.has(k):
+			var d: Dictionary
+			if tr.get("imagens", {}).has(c.get("fonte", "")):
+				d = Quadro.enquadrar(tr.imagens[c.fonte], c)
+			else:
+				d = Quadro.dados(m, f, c.cena, {"plano": c.plano, "foco": c.foco, "semente": c.sem})
+				if d.adereco == "": d.adereco = Banco.trailers.adereco.get(d.set, "chave")
+			d.vivo = true
+			_pedidos[k] = func(): return Quadro.camadas(d, largura)
 		if c.t in ["cartela", "credito", "titulo", "data", "estudio"] or (c.t == "quadro" and c.txt != ""):
 			var kt := chave_txt(c)
 			if not _pedidos.has(kt):
-				var d := {"t": c.t, "txt": c.txt, "sub": c.sub, "era": era, "genero": Trailer.genero(f, tr.promessa), "cores": _cores(), "capa": capa, "estudio": m.estudio.nome, "sobre": c.t == "quadro", "pb": f.formato in ["mudo", "pb"]}
+				var d := {"t": c.t, "txt": c.txt, "sub": c.sub, "era": era, "genero": _genero, "cores": _cores(), "capa": capa, "estudio": _estudio, "sobre": c.t == "quadro", "pb": _formato in ["mudo", "pb"]}
 				var fo := formato
-				_pedidos[kt] = func(): return Cartela.desenha(d, LARGURA, fo)
+				_pedidos[kt] = func(): return Cartela.desenha(d, largura, fo)
 	for n in Som.NOTAS: _pedidos["som|" + n] = func(): return Som.amostra(n)
-	_pedidos.erase("t|titulo||")   # a letra muda com a capa
-	for c in cortes: if c.t == "titulo": _pedidos["t|titulo||%x" % hash(capa)] = func(): return Cartela.desenha({"t": "titulo", "txt": "", "sub": "", "era": era, "genero": f.genero, "cores": _cores(), "capa": capa, "estudio": m.estudio.nome, "sobre": false, "pb": f.formato in ["mudo", "pb"]}, LARGURA, formato)
-	_titulo = "t|titulo||%x" % hash(capa)
+	if tr.get("filme", false):
+		var sem := hash(f.id)
+		var nota := float(tr.get("plateia", -1.0))
+		for n in ["sala", "vento", "plateia"]:
+			if n == "plateia" and nota < 0: continue
+			_pedidos["som|" + n] = func(): return Ambiente.ambiente(n, sem, nota)
 	_cores()
+	# O monitor pede só o plano selecionado. A sessão completa carrega o restante ao dar play.
+	_catalogo = _pedidos
+	_pedidos = {}
+	for k in _tex.keys():
+		if not _catalogo.has(k): _tex.erase(k)
+	_pedir()
+
+
+func _pedir() -> void:
+	if _parado:
+		var i := 0
+		while i + 1 < ini.size() and ini[i + 1] <= t: i += 1
+		for k in [chave(cortes[i]), chave_txt(cortes[i])]:
+			if _catalogo.has(k): _pedidos[k] = true
+	else:
+		for k in _catalogo: _pedidos[k] = true
 	for k in _pedidos.keys():
-		if _tex.has(k): continue
+		if _tex.has(k) or _pedidos_iniciados.has(k): continue
+		_pedidos_iniciados[k] = true
+		var funcao: Callable = _catalogo[k]
 		_tarefas.append(WorkerThreadPool.add_task(func():
-			var r = _pedidos[k].call()
+			_trava.lock()
+			var parar := _cancelado
+			_trava.unlock()
+			if parar: return
+			var r = funcao.call()
 			_trava.lock()
 			_feito[k] = r
 			_trava.unlock()))
@@ -232,7 +298,10 @@ func _falta() -> int:
 
 
 func chave(c: Dictionary) -> String:
-	return "q|%d|%s|%d|%d" % [c.cena, c.plano, c.foco, c.sem]
+	var fonte: String = c.get("fonte", "")
+	if fonte == "" and c.t == "quadro" and c.cena >= 0:
+		fonte = Producao.Negativo.tomada(f.cenas[c.cena]).get("id", "")
+	return "q|%s|%d|%s|%d|%d" % [fonte, c.cena, c.plano, c.foco, c.sem]
 
 
 func chave_txt(c: Dictionary) -> String:
@@ -248,6 +317,9 @@ func _recolhe() -> void:
 		var r = v[k]
 		if r is Dictionary:
 			for q in r: if r[q] is Image: r[q] = ImageTexture.create_from_image(r[q])
+			for ator in r.get("atores", []):
+				for modo in ["", "fala", "pisca", "escuta"]:
+					if ator.has(modo): ator[modo].img = ImageTexture.create_from_image(ator[modo].img)
 			_tex[k] = r
 		elif r is Image: _tex[k] = ImageTexture.create_from_image(r)
 		else: _tex[k] = r
@@ -272,10 +344,31 @@ func _som() -> void:
 	_projetor = AudioStreamPlayer.new()
 	_projetor.bus = "Trailer"
 	add_child(_projetor)
-	_notas = Som.partitura(cortes, Trailer.musica(f, tr), era)
+	_sala = AudioStreamPlayer.new()
+	_sala.bus = "Trailer"
+	add_child(_sala)
+	var mapa := cortes
+	if tr.get("filme", false):
+		mapa = cortes.duplicate(true)
+		for c in mapa:
+			# O título da cópia abre a sessão. O do trailer encerra a subida da trilha.
+			if c.t == "titulo": c.t = "cartela"
+	_notas = Som.partitura(mapa, Trailer.musica(f, tr), era)
+	if tr.get("filme", false):
+		var notas := []
+		var i := 0
+		for q in _notas:
+			while i + 1 < ini.size() and ini[i + 1] <= q[0]: i += 1
+			var p: Dictionary = cortes[i]
+			var fim: float = ini[i] + p.dur
+			if p.get("som", "") == "pausa" and q[0] > fim - 1.5: continue
+			q[3] *= 0.35 if p.t == "quadro" else 0.56
+			notas.append(q)
+		_notas = notas
 
 
 func _nota(q: Array) -> void:
+	if _volume <= 0.0: return
 	var a: AudioStream = _tex.get("som|" + q[1])
 	if a == null: return
 	var v: AudioStreamPlayer = _vozes[0]
@@ -293,20 +386,37 @@ func _nota(q: Array) -> void:
 # ---------------------------------------------------------------- andamento
 
 func toca() -> void:
+	if _parado:
+		_parado = false
+		_pedir()
+		if _falta():
+			pronto = false
+			_guia.visible = true
+			return
 	if t >= total: volta(0.0)
 	tocando = true
+	if pronto: _ambiencia()
 
 
 func pausa() -> void:
 	tocando = false
+	_projetor.stream_paused = true
+	_sala.stream_paused = true
 	for v in _vozes: v.stop()
 
 
 func volta(para: float) -> void:
 	t = clampf(para, 0.0, total)
+	if _parado:
+		_pedir()
+		if _falta():
+			pronto = false
+			_guia.visible = true
 	_n = 0
 	while _n < _notas.size() and _notas[_n][0] < t - 0.001: _n += 1
 	for v in _vozes: v.stop()
+	_sala.stop()
+	_ambiente = ""
 	_atual = -1
 
 
@@ -318,10 +428,6 @@ func _process(dt: float) -> void:
 		if _falta() > 0 or (_espera < 2.0 and not _parado): return
 		pronto = true
 		_guia.visible = false
-		if era in ["mudo", "classico"]:
-			_projetor.stream = _tex["som|projetor"]
-			_projetor.volume_db = linear_to_db(0.10 if era == "mudo" else 0.035)
-			_projetor.play()
 		volta(t)
 		tocando = not _parado
 		return
@@ -334,6 +440,8 @@ func _process(dt: float) -> void:
 			t = total
 			tocando = false
 			_projetor.stop()
+			_sala.stop()
+			for voz in _vozes: voz.stop()
 			acabou.emit()
 	var k := 0
 	while k < cortes.size() - 1 and ini[k + 1] <= t: k += 1
@@ -341,10 +449,21 @@ func _process(dt: float) -> void:
 	if k != _visto:
 		_visto = k
 		mudou_corte.emit(k)
+		if _capitulos:
+			for i in tr.capitulos.size():
+				if tr.capitulos[i][0] <= k: _capitulos.select(i)
+	if _tempo: _tempo.text = "%d:%02d  /  %d:%02d" % [int(t) / 60, int(t) % 60, int(total) / 60, int(total) % 60]
+	if tocando:
+		_ambiencia()
+		var id := AudioServer.get_bus_index("Trailer")
+		if id >= 0: pico_db = maxf(pico_db, AudioServer.get_bus_peak_volume_left_db(id, 0))
 	_transita()
-	(_pelicula.material as ShaderMaterial).set_shader_parameter("t", t)
+	(_pelicula.material as ShaderMaterial).set_shader_parameter("t", 0.0 if _reduz else t)
 	var c: Dictionary = cortes[_atual]
-	(_b.material as ShaderMaterial).set_shader_parameter("faixa", ((t - ini[_atual]) / c.dur * 1.9 - 0.45) if c.t in ["titulo", "estudio"] and era != "mudo" else -1.0)
+	var letra := str(c.get("legenda", ""))
+	if c.has("resposta") and (letra == "" or (c.resposta != "" and t - ini[k] >= float(c.dur) * 0.47)): letra = c.resposta
+	_legenda.text = letra if _legendas else ""
+	(_b.material as ShaderMaterial).set_shader_parameter("faixa", ((t - ini[_atual]) / c.dur * 1.9 - 0.45) if c.t in ["titulo", "estudio"] and era != "mudo" and not _reduz else -1.0)
 	_a.queue_redraw()
 	_b.queue_redraw()
 	if _barra.visible: _linha.queue_redraw()
@@ -381,16 +500,19 @@ func _pinta(no: Control, k: int) -> void:
 		var x = _tex.get(chave(c))
 		if x:
 			_camada(no, x.fundo, c, s, u, 0.55, q)
-			if x.get("ar", "") == "luzes": _clima(no, "luzes", s, q, k)
-			_camada(no, x[_rosto(x, c, s, k)], c, s, u, 1.0, q)
+			if not _reduz and x.get("ar", "") == "luzes": _clima(no, "luzes", s, q, k)
+			_camada(no, x.gente, c, s, u, 1.0, q)
+			for ator in x.get("atores", []): _interpreta(no, ator, c, s, u, q)
 			_camada(no, x.frente, c, s, u, 2.1, q)
-			if x.get("ar", "") not in ["", "luzes"]: _clima(no, x.ar, s, q, k)
-			if era == "moderno" and k % 4 == 1: _mancha(no, q * Vector2(1.02 - 0.3 * u, 0.2 + 0.3 * u), q.y * 0.9, Color(1.0, 0.45, 0.12, 0.42 * sin(PI * minf(u, 1.0))))
+			if not _reduz and x.get("ar", "") not in ["", "luzes"]: _clima(no, x.ar, s, q, k)
+			if not _reduz and era == "moderno" and k % 4 == 1: _mancha(no, q * Vector2(1.02 - 0.3 * u, 0.2 + 0.3 * u), q.y * 0.9, Color(1.0, 0.45, 0.12, 0.42 * sin(PI * minf(u, 1.0))))
 		if c.txt != "":
 			var l: Texture2D = _tex.get(chave_txt(c))
 			if l:
 				var e := 1.0 + 0.7 * pow(1.0 - clampf(s / 0.22, 0.0, 1.0), 2.0)
 				no.draw_texture_rect(l, _meio(q, e), false, Color(1, 1, 1, clampf(s / 0.12, 0, 1)))
+	elif c.t == "estudio" and tr.get("marca", {}).has("simbolo"):
+		Vinheta.desenha(no, tr.marca, Rect2(Vector2.ZERO, q), 2.5 if _reduz else s)
 	elif c.t != "preto":
 		if era != "mudo" and c.t != "estudio": _atras(no, k, s, u, q)
 		var l: Texture2D = _tex.get(chave_txt(c))
@@ -399,10 +521,11 @@ func _pinta(no: Control, k: int) -> void:
 			match c.t:
 				"estudio": no.draw_texture_rect(l, _meio(q, 1.0 + 0.06 * u), false, Color(1, 1, 1, clampf(s / 0.8, 0, 1) * some))
 				"titulo":
-					var soco := 1.0 + (0.5 * pow(1.0 - clampf(s / 0.18, 0.0, 1.0), 2.0) if era in ["atual", "video", "moderno"] else 0.0)
+					var soco := 1.0 + (0.5 * pow(1.0 - clampf(s / 0.18, 0.0, 1.0), 2.0) if era in ["atual", "video", "moderno"] and not _reduz else 0.0)
 					no.draw_texture_rect(l, _meio(q, soco * (0.94 + 0.09 * u)), false, Color(1, 1, 1, clampf(s / 0.1, 0, 1)))
-					if era in ["atual", "video"]: no.draw_rect(Rect2(Vector2.ZERO, q), Color(1, 1, 1, 0.75 * pow(1.0 - clampf(s / 0.3, 0.0, 1.0), 2.0)))
+					if not _reduz and era in ["atual", "video"]: no.draw_rect(Rect2(Vector2.ZERO, q), Color(1, 1, 1, 0.75 * pow(1.0 - clampf(s / 0.3, 0.0, 1.0), 2.0)))
 				_: no.draw_texture_rect(l, _meio(q, (0.96 + 0.07 * u) if era != "mudo" else 1.0), false, Color(1, 1, 1, clampf(s / (0.35 if era != "atual" else 0.18), 0, 1) * some))
+	if _reduz: return
 	match c.trans:
 		"flash":
 			if s < 0.22: no.draw_rect(Rect2(Vector2.ZERO, q), Color(1, 1, 1, 0.85 * (1.0 - s / 0.22)))
@@ -432,17 +555,55 @@ func _atras(no: Control, k: int, s: float, u: float, q: Vector2) -> void:
 		var forca: float = {"classico": 0.42, "moderno": 0.3, "video": 0.3}.get(era, 0.24) * clampf(s / 0.4, 0.0, 1.0)
 		var tam := Vector2(maxf(q.x, q.y * 16.0 / 9.0), maxf(q.x, q.y * 16.0 / 9.0) * 9.0 / 16.0) * (1.25 - 0.1 * u)
 		no.draw_texture_rect(tx, Rect2(q * 0.5 - tam * 0.5, tam), false, Color(forca, forca, forca * 1.05))
-	_clima(no, {"acao": "brasas", "terror": "nevoa", "suspense": "nevoa", "policial": "nevoa", "romance": "luzes", "musical": "luzes"}.get(Trailer.genero(f, tr.promessa), "po"), s, q, k, 0.6)
+	_clima(no, {"acao": "brasas", "terror": "nevoa", "suspense": "nevoa", "policial": "nevoa", "romance": "luzes", "musical": "luzes"}.get(_genero, "po"), s, q, k, 0.6)
 
 
-## Quem está falando mexe a boca; todo mundo pisca de vez em quando.
-func _rosto(x: Dictionary, c: Dictionary, s: float, k: int) -> String:
-	if not x.has("fala"): return "gente"
-	var a := fmod(s + k * 0.37, 2.6)
-	if a > 1.1 and a < 1.24: return "pisca"
-	var tipo: String = f.cenas[c.cena].tipo
-	if c.dur < 0.8 or tipo in ["tensao", "emocao"]: return "gente"
-	return "fala" if _ruido.get_noise_2d(s * 520.0, k * 40.0) > 0.0 and fmod(s, 2.2) < 1.7 else "gente"
+## O relógio vem da película. Buscar o mesmo segundo produz a mesma piscada mesmo após salvar.
+static func expressao(ator: Dictionary, c: Dictionary, s: float) -> String:
+	var a := s + float(c.get("origem", 0.0))
+	if fposmod(a + 4.2 * float(ator.ritmo), 2.6 + float(ator.ritmo)) < 0.12: return "pisca"
+	var fala: bool = int(ator.papel) == int(c.get("locutor", c.foco))
+	var comeca: float = float(c.dur) * 0.47 if c.get("resposta", "") != "" and c.get("legenda", "") != "" else 0.26
+	if c.dur > 0.8 and fala and s > comeca and s < c.dur - 0.36 and fmod(a, 2.5) < 1.84:
+		return "fala" if sin(a * 25.0) + 0.46 * cos(a * 9.0) > 0.0 else ""
+	if not fala and fmod(a + float(ator.ritmo), 4.0) > 2.45: return "escuta"
+	return ""
+
+
+func _interpreta(no: Control, ator: Dictionary, c: Dictionary, s: float, u: float, q: Vector2) -> void:
+	var modo := expressao(ator, c, s) if not _reduz else ""
+	var folha: Dictionary = ator.get(modo, ator[""])
+	var respira := sin(s * (1.4 + float(ator.ritmo)) + 7.0 * float(ator.ritmo))
+	if c.plano in ["geral", "contra"] or _reduz: respira = 0.0
+	var r: Rect2 = folha.rect
+	r.position.y += respira * 1.6
+	_camada(no, folha.img, c, s, u, 1.0, q, r)
+
+
+func _ambiencia() -> void:
+	if era in ["mudo", "classico"]:
+		if not _projetor.playing:
+			_projetor.stream = _tex["som|projetor"]
+			_projetor.play()
+		_projetor.volume_db = linear_to_db(maxf(0.00001, _volume * (0.09 if era == "mudo" else 0.03)))
+		_projetor.stream_paused = false
+	if not tr.get("filme", false) or _atual < 0 or _formato == "mudo": return
+	var p: Dictionary = cortes[_atual]
+	var q: Dictionary = tr.imagens.get(p.get("fonte", ""), {})
+	var tipo := "projetor" if q.get("luz", "") == "projetor" else ("vento" if q.get("ext", false) else "sala")
+	if p.t == "preto": tipo = ""
+	if p.t == "credito" and _tex.has("som|plateia"): tipo = "plateia"
+	if _atual > 0 and t - ini[_atual] < 0.9 and cortes[_atual - 1].get("som", "") == "ponte" and _ambiente != "": tipo = _ambiente
+	if tipo != _ambiente:
+		_ambiente = tipo
+		_sala.stop()
+		if tipo != "":
+			_sala.stream = _tex["som|" + tipo]
+			_sala.pitch_scale = 0.93 if era == "classico" else 1.0
+			_sala.play()
+	_sala.stream_paused = false
+	var silencio := smoothstep(0.14, 1.15, ini[_atual] + float(p.dur) - t) if p.get("som", "") == "pausa" else 1.0
+	_sala.volume_db = linear_to_db(maxf(0.00001, _volume * (0.095 if tipo == "projetor" else (0.22 if tipo == "plateia" else 0.12)) * silencio))
 
 
 static var _bola: GradientTexture2D
@@ -470,7 +631,7 @@ func _mancha(no: Control, o: Vector2, r: float, cor: Color) -> void:
 ## Poeira, brasas, neve, chuva, névoa e luzes desfocadas, em movimento.
 func _clima(no: Control, nome: String, s: float, q: Vector2, k: int, forca := 1.0) -> void:
 	var c := _cores()
-	var pb: bool = f.formato in ["mudo", "pb"]
+	var pb: bool = _formato in ["mudo", "pb"]
 	var al := func(i: int, j: int) -> float: return float(hash([k, i, j]) % 9973) / 9973.0
 	var vento := 1.0 if k % 2 == 0 else -1.0
 	for i in {"po": 46, "brasas": 54, "neve": 110, "chuva": 120, "nevoa": 11, "luzes": 15}[nome]:
@@ -508,7 +669,7 @@ static func _suaviza(u: float) -> float:
 	return u * u * (3.0 - 2.0 * u) * 0.55 + u * 0.45
 
 
-func _camada(no: Control, tx: Texture2D, c: Dictionary, s: float, u: float, fundo: float, q: Vector2) -> void:
+func _camada(no: Control, tx: Texture2D, c: Dictionary, s: float, u: float, fundo: float, q: Vector2, recorte := Rect2()) -> void:
 	var k := _suaviza(clampf(u, 0.0, 1.1))
 	var z := 1.05
 	var d := Vector2.ZERO
@@ -525,9 +686,16 @@ func _camada(no: Control, tx: Texture2D, c: Dictionary, s: float, u: float, fund
 			d = Vector2(_ruido.get_noise_2d(s * 420.0, 3.0), _ruido.get_noise_2d(7.0, s * 420.0)) * 0.028 * (0.6 + 0.4 * fundo)
 	if c.mov in ["dir", "esq", "sobe", "desce"]: z = 1.03 + 0.1 * fundo
 	# o quadro é 16:9 e cobre a tela inteira, seja ela larga ou quadrada
+	if _reduz:
+		z = 1.0
+		d = Vector2.ZERO
 	var base := maxf(q.x, q.y * 16.0 / 9.0)
 	var tam := Vector2(base, base * 9.0 / 16.0) * z
-	no.draw_texture_rect(tx, Rect2(q * 0.5 - tam * 0.5 + d * base, tam), false)
+	var rect := Rect2(q * 0.5 - tam * 0.5 + d * base, tam)
+	if recorte.has_area():
+		var escala := tam / Vector2(_tela_larg, roundf(_tela_larg * 9.0 / 16.0))
+		rect = Rect2(rect.position + recorte.position * escala, recorte.size * escala)
+	no.draw_texture_rect(tx, rect, false)
 
 
 func _iris(no: Control, q: Vector2, raio: float) -> void:
@@ -586,7 +754,25 @@ func _comandos() -> Control:
 	som.custom_minimum_size.x = 90
 	som.size_flags_vertical = SIZE_SHRINK_CENTER
 	som.tooltip_text = "Volume"
-	som.value_changed.connect(func(v): _volume = v)
+	som.value_changed.connect(func(v):
+		for voz in _vozes:
+			if voz.playing: voz.stop()
+		_volume = v)
+	if cheio:
+		_tempo = Ui.rot("", 14, Ui.CINZA)
+		l.add_child(_tempo)
+		if tr.get("capitulos", []):
+			_capitulos = Ui.opcoes(tr.capitulos.map(func(x): return x[1]), 0, func(i): volta(ini[tr.capitulos[i][0]]))
+			_capitulos.clip_text = true
+			_capitulos.custom_minimum_size.x = 178
+			l.add_child(_capitulos)
+			var sub := Ui.bot("Legendas", func(): _legendas = not _legendas)
+			sub.toggle_mode = true
+			sub.button_pressed = true
+			l.add_child(sub)
+		var mov := Ui.bot("Reduzir movimento", func(): _reduz = not _reduz)
+		mov.toggle_mode = true
+		l.add_child(mov)
 	l.add_child(som)
 	if cheio: l.add_child(Ui.bot("Fechar", func(): fechar.emit()))
 	return Ui.margem(l, 12, 2, 12, 4)
@@ -600,4 +786,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if not cheio or not e.is_pressed(): return
 	if e.keycode == KEY_ESCAPE: fechar.emit()
 	elif e.keycode == KEY_SPACE and pronto: pausa() if tocando else toca()
+	elif e.keycode == KEY_LEFT: volta(t - 5.0)
+	elif e.keycode == KEY_RIGHT: volta(t + 5.0)
+	elif e.keycode == KEY_HOME: volta(0.0)
 	get_viewport().set_input_as_handled()

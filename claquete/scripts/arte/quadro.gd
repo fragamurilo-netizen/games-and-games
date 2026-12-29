@@ -27,14 +27,39 @@ static func chave(d: Dictionary, w: int) -> String:
 ## Tudo o que o desenho precisa, separado do Mundo para rodar em outra thread. op: {plano, foco, semente}.
 static func dados(m: Mundo, f: Dictionary, k: int, op := {}) -> Dictionary:
 	var c: Dictionary = f.cenas[k]
+	var t := Producao.Negativo.tomada(c, int(op.get("tomada", -1)))
+	if not t.is_empty() and not op.get("livre", false) and int(c.filmada) >= 0:
+		return enquadrar(t.quadro, op)
+	var d := base(m, f, k, op)
+	if c.has("direcao") or c.has("funcao"):
+		d.merge(Producao.Negativo.direcao(c), true)
+		d.adereco = c.get("objeto", "chave")
+		d.projecao = f.get("arco", "") == "projetor" and c.get("funcao", "") in ["reacao", "verdade"]
+		d.portador = c.get("funcao", "") in ["pista", "reacao"]
+		if d.plano == "cobertura": d.plano = "close"
+	return enquadrar(d, op)
+
+
+static func enquadrar(d: Dictionary, op: Dictionary) -> Dictionary:
+	var q := d.duplicate()
+	for k in ["plano", "foco", "luz", "marca", "camera", "lente", "intencao", "adereco", "mao"]:
+		if op.has(k) and str(op[k]) != "": q[k] = op[k]
+	if q.pers.is_empty() and q.plano != "detalhe": q.plano = "vazio"
+	if q.plano == "dois" and q.pers.size() < 2: q.plano = "medio"
+	return q
+
+
+static func base(m: Mundo, f: Dictionary, k: int, op := {}) -> Dictionary:
+	var ano := int(op.get("ano", m.ano()))
+	var c: Dictionary = f.cenas[k]
 	var pers := []
 	var loc := Banco.locacao(f.loc)
 	var iso: String = loc.get("iso", m.estudio.pais)
 	for i in c.quem:
 		var p: Dictionary = f.papeis[i]
 		var ficha := {}
-		if p.ator != "" and m.pessoa(p.ator).get("ficticio", false): ficha = Figurino.ficticia(m.pessoa(p.ator), m.ano())
-		pers.append(Figurino.personagem(p, {"genero": f.genero, "epoca": f.epoca, "iso": iso, "tema": f.temas[0] if f.temas else "", "ano": m.ano()}, hash(f.id), ficha).merged({"mal": p.get("tipo", "") == "antagonista"}))
+		if p.ator != "" and m.pessoa(p.ator).get("ficticio", false): ficha = Figurino.ficticia(m.pessoa(p.ator), ano)
+		pers.append(Figurino.personagem(p, {"genero": f.genero, "epoca": f.epoca, "iso": iso, "tema": f.temas[0] if f.temas else "", "ano": ano}, hash(f.id), ficha).merged({"mal": p.get("tipo", "") == "antagonista"}))
 	var fundos: Array = Cartaz.fundos_de({"epoca": f.epoca, "visual": loc.get("visual", ""), "tema": f.temas[0] if f.temas else ""}) + Banco.capas.generos[f.genero].fundo
 	fundos = fundos.filter(func(x): return x not in Cartaz.FECHADOS and x not in ["rua", "palco", "nave", "chuva", "fogo", "trincheira", "arena", "grade", "xadrez"])
 	var sem: int = op.get("semente", 0)
@@ -57,6 +82,10 @@ static func cores(d: Dictionary) -> Array:
 	if d.noite:
 		c = [c[0].darkened(0.28), c[1].lerp(Color("24385f"), 0.35).darkened(0.25), c[2].darkened(0.06), c[3]]
 	elif d.ext: c = [c[0].lerp(c[1], 0.3), c[1].lerp(c[2], 0.3), c[2].lightened(0.15), c[3]]
+	match d.get("luz", ""):
+		"quente": c = [c[0].lerp(Color("361624"), 0.4), c[1].lerp(Color("a55e3c"), 0.6), Color("ffe0a6"), Color("fc9053")]
+		"fria": c = [c[0].lerp(Color("07152c"), 0.62), c[1].lerp(Color("296187"), 0.58), Color("bfdbea"), Color("a2b9fa")]
+		"projetor": c = [Color("081217"), Color("224347"), Color("fff3ca"), Color("e5915b")]
 	if d.pb: c = c.map(func(x): return Luz._cinza(x))
 	return c
 
@@ -78,7 +107,9 @@ static func marca(d: Dictionary) -> Array:
 	var ps: Array = d.pers
 	var n := ps.size()
 	var foco: int = clampi(d.foco, 0, maxi(0, n - 1))
-	var lado := 1.0 if d.semente % 2 == 0 else -1.0
+	# Eixo fixo entre os interlocutores inclusive quando o foco passa ao outro.
+	var lado := (1.0 if foco % 2 else -1.0) if n > 1 else (1.0 if d.semente % 2 == 0 else -1.0)
+	if d.plano == "dois": lado = -lado
 	var v := []
 	match d.plano:
 		"geral", "contra":
@@ -98,7 +129,30 @@ static func marca(d: Dictionary) -> Array:
 			v.append([ps[foco], 1.0 + 0.24 * lado, 1.36, 0.21, -24.0 * lado, true, false])
 			if n > 1: v.append([ps[(foco + 1) % n], 1.0 - 0.72 * lado, 1.52, 0.42, 0.0, false, true])
 		"close": v.append([ps[foco], 1.0 + 0.2 * lado, 1.44, 0.4, -15.0 * lado, false, false])
+	for q in v:
+		q.append(ps.find(q[0]))
+		var lente := clampf(sqrt(float(d.get("lente", 50)) / 50.0), 0.78, 1.26)
+		var geral: bool = d.plano in ["geral", "contra"]
+		var afastar := float(d.get("marca", 0)) * 0.08
+		q[1] = 1.0 + (float(q[1]) - 1.0) * (1.0 + afastar) - float(d.get("camera", 0)) * 0.105
+		if n == 1: q[1] += afastar
+		if geral: q[2] -= Corpo.solas(q[0].f.altura) * q[3] * (lente - 1.0)
+		q[3] *= lente
 	return v
+
+
+## A mão e o objeto partilham a mesma junta. Desenha a pega por baixo dos dedos.
+class Interprete extends Corpo:
+	var objeto := ""
+	var mao := 1.0
+
+	func _mao(p0: Vector2, dir: Vector2, l: float, punho: bool, palma := false) -> void:
+		if objeto != "" and l == mao:
+			s.em(p0 + dir * 0.33 + Vector2(0, -0.4), 1.4 if objeto == "rolo" else 1.1, 8.0 * l)
+			Motivos.desenha(s, objeto, Color("af8551"), Color("f9e5b0"), Color("171922"))
+			s.fecha()
+			super(p0, dir, l, true, false)
+		else: super(p0, dir, l, punho, palma)
 
 
 ## jeito: "" como a cena pede, "fala" mexe a boca, "pisca" fecha os olhos.
@@ -110,16 +164,31 @@ static func _figura(s: Svg, d: Dictionary, q: Array, i: int, jeito := "", w := 4
 	op.vira = clampf(q[4], -40.0, 40.0)
 	var ex: Array = EXPR.get(d.tipo, ["serio", "neutro"])
 	op.expr = ex[i % 2] if not q[0].get("mal", false) else ("charme" if d.semente % 3 == 0 else "serio")
-	if jeito != "":
-		var e: Dictionary = Fisico.EXPRESSOES.get(op.expr, {}).duplicate()
-		var ab: float = e.get("abre", 0.0)
-		if jeito == "fala": e.abre = ab - 0.3 if ab > 0.3 else ab + 0.34
-		else: e.merge({"pisca": 1.0, "arregala": 0.0}, true)
-		op.expr = e
+	var e: Dictionary = Fisico.EXPRESSOES.get(op.expr, {}).duplicate()
+	var peso: float = {"contida": 0.62, "aberta": 1.28, "hesita": 0.82}.get(d.get("intencao", ""), 1.0)
+	for k in ["abre", "cenho", "arregala", "sorriso", "pisca"]:
+		if e.has(k): e[k] = float(e[k]) * peso
+	var mira := signf(q[4])
+	e.olhar = Vector2(0.58 * mira, 0.0)
+	match jeito:
+		"fala": e.abre = clampf(0.33 * peso + float(e.get("abre", 0)) * 0.45, 0.14, 0.84)
+		"pisca": e.merge({"pisca": 1.0, "arregala": 0.0}, true)
+		"escuta":
+			e.merge({"abre": 0.02, "cenho": -0.56 * peso, "arregala": 0.38 * peso, "olhar": Vector2(0.86 * mira, -0.2)}, true)
+			op.vira += 3.5 * mira
+		_: e.abre = minf(0.09, float(e.get("abre", 0.0)))
+	op.expr = e
 	var ps: Array = POSE.get(d.tipo, POSE.dialogo)
 	op.pose = ps[(i + d.semente) % ps.size()]
 	if d.plano in ["medio", "dois", "ombro"] and op.pose in ["corre", "vitoria", "danca", "aponta", "aceno", "abraco"]: op.pose = "guarda" if d.tipo in ["luta", "acao"] else "parado"
-	var c := Corpo.new(s, q[0].f, op)
+	var segura: bool = d.get("portador", false) and q[7] == int(d.foco)
+	if segura:
+		op.pose = {"be": [18, 148] if int(d.mao) < 0 else [8, 8], "bd": [18, 148] if int(d.mao) > 0 else [8, 8], "pe": [3, 0], "pd": [7, 4]}
+	elif jeito == "escuta" and d.plano in ["dois", "medio"] and op.pose == "parado": op.pose = "relaxado"
+	var c := Interprete.new(s, q[0].f, op)
+	if segura:
+		c.mao = float(d.mao)
+		c.objeto = d.adereco
 	if q[5]: c.desenha()
 	else: c.busto()
 
@@ -149,9 +218,23 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 	if d.plano == "detalhe":
 		var g := Svg.new()
 		g.borrao(Vector2(1.0, 1.82), 0.4, 0.05, Color(0, 0, 0, 0.6))
-		g.em(Vector2(1.0, 1.46), 0.78, -5.0 * lado)
-		Motivos.desenha(g, d.adereco if d.adereco != "" else "relogio", c[3], c[2], c[0])
-		g.fecha()
+		if d.get("projecao", false):
+			# Dentro do quadro, uma cinegrafista ilustrada no negativo revelado.
+			g.pinta(Svg.ret(0.38, 1.05, 1.24, 0.8), c[2])
+			g.recorta(Svg.ret(0.38, 1.05, 1.24, 0.8))
+			g.pinta(Svg.oval(Vector2(0.83, 1.38), 0.15, 0.19), c[0])
+			g.pinta(Svg.oval(Vector2(0.69, 1.27), 0.09, 0.09), c[0])
+			g.pinta(Svg.oval(Vector2(0.83, 1.79), 0.34, 0.3), c[0])
+			g.em(Vector2(1.14, 1.44), 0.48)
+			Motivos.desenha(g, "camera", c[0], c[1], c[0])
+			g.fecha()
+			g.fecha()
+			for x in [0.42, 1.51]:
+				for i in 7: g.pinta(Svg.ret(x, 1.1 + 0.105 * i, 0.06, 0.045), c[1])
+		else:
+			g.em(Vector2(1.0, 1.46), 0.78, -5.0 * lado)
+			Motivos.desenha(g, d.adereco if d.adereco != "" else "relogio", c[3], c[2], c[0])
+			g.fecha()
 		if d.pb: g.troca(func(x: Color) -> Color: return Luz._cinza(x))
 		gente = g.imagem(w, h, CAIXA, false)
 		gente.convert(Image.FORMAT_RGBA8)
@@ -167,19 +250,33 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 		if q[5] and d.plano in ["geral", "contra"]: sombras.borrao(Vector2(q[1] + 0.03 * lado, q[2] + (Corpo.solas(q[0].f.altura) + 0.02) * q[3]), 0.16, 0.022, Color(0, 0, 0, 0.6))
 	if not sombras.corpo.is_empty(): gente.blend_rect(sombras.imagem(w, h, CAIXA, false), tudo, Vector2i.ZERO)
 	var vivos := {}
-	if d.get("vivo", false) and d.plano in ["close", "dois", "ombro", "medio"]:
-		for j in ["fala", "pisca"]:
-			vivos[j] = gente.duplicate()
-			_elenco(vivos[j], d, marcas, c, luz, lado, j)
-	_elenco(gente, d, marcas, c, luz, lado)
+	if d.get("vivo", false) and d.plano not in ["detalhe", "vazio"]:
+		# Cada pessoa é um recorte independente. As expressões reutilizam só a caixa que muda,
+		# sem alocar quatro telas transparentes por figurante.
+		vivos.atores = []
+		for i in marcas.size():
+			var q: Array = marcas[i]
+			var ator := {"papel": q[7], "sombra": q[6], "ritmo": float(q[0].f.semente % 17) / 17.0}
+			for jeito in (["", "fala", "pisca", "escuta"] if not q[6] and d.plano != "geral" else [""]):
+				var folha := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+				_elenco(folha, d, [q], c, luz, lado, jeito, i)
+				var rect := folha.get_used_rect()
+				if rect.has_area(): ator[jeito] = {"img": folha.get_region(rect), "rect": Rect2(rect)}
+			if ator.has(""): vivos.atores.append(ator)
+	else: _elenco(gente, d, marcas, c, luz, lado)
 	var fr := Svg.new()
 	if d.plano in ["geral", "contra", "vazio"]: Cenarios.frente(fr, d.set, c, r, lado)
+	if d.get("luz", "") == "projetor" and d.plano != "detalhe":
+		var o := Vector2(0.02, 1.17)
+		fr.forma(Svg.reta(PackedVector2Array([o, Vector2(2, 1.08), Vector2(2, 1.97)])), fr.linear(o, Vector2(2, 1.56), [[0.0, Color(c[2], 0.66)], [1.0, Color(c[2], 0.01)]]))
+		fr.borrao(o, 0.47, 0.22, Color(c[2], 0.74))
 	var fre := fr.imagem(w, h, CAIXA, false)
 	fre.convert(Image.FORMAT_RGBA8)
 	if w > 200 and not fr.corpo.is_empty(): Luz.desfoca(fre, 0.022)
 	var ar: String = {"neve": "neve", "terror": "nevoa", "acao": "brasas", "fantasia": "po", "romance": "luzes", "musical": "luzes", "ficcao": "po", "policial": "nevoa", "historico": "po", "aventura": "po", "drama": "po", "suspense": "nevoa"}.get("neve" if d.fundo == "neve" and d.set == "horizonte" else d.genero, "")
 	if d.tipo == "emocao" and d.set == "rua": ar = "chuva"
 	if not (d.noite or ar == "neve" or d.semente % 3 == 0) or d.plano == "detalhe": ar = ""
+	if d.get("luz", "") == "projetor": ar = "nevoa"
 	if ar != "" and not d.get("vivo", false):
 		var a := Svg.new()
 		Luz.clima(a, ar, c, r, CAIXA, lado)
@@ -189,14 +286,14 @@ static func camadas(d: Dictionary, w: int) -> Dictionary:
 
 
 ## Desenha e ilumina cada pessoa da cena por cima da folha dada.
-static func _elenco(gente: Image, d: Dictionary, marcas: Array, c: Array, luz: String, lado: float, jeito := "") -> void:
+static func _elenco(gente: Image, d: Dictionary, marcas: Array, c: Array, luz: String, lado: float, jeito := "", indice := 0) -> void:
 	var w := gente.get_width()
 	var h := gente.get_height()
 	for i in marcas.size():
 		var q: Array = marcas[i]
 		var g := Svg.new()
 		var de_: float = lado if d.plano != "dois" else signf(1.0 - q[1])
-		_figura(g, d, q, i, jeito, w, luz, de_)
+		_figura(g, d, q, i + indice, jeito, w, luz, de_)
 		if q[6]: g.troca(func(_x: Color) -> Color: return c[0].darkened(0.55))
 		elif d.pb: g.troca(func(x: Color) -> Color: return Luz._cinza(x))
 		else: g.troca(func(x: Color) -> Color: return x.lerp(x * c[2], 0.3).lerp(c[1], 0.06))

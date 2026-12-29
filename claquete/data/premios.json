@@ -48,6 +48,7 @@
 },
 {
 "id":"filmfare",
+"calibrar":true,
 "nome":"Filmfare Awards",
 "iso":"IN",
 "desde":1954,
@@ -67,6 +68,7 @@
 },
 {
 "id":"goya",
+"calibrar":true,
 "nome":"Prêmio Goya",
 "iso":"ES",
 "desde":1987,
@@ -109,6 +111,7 @@
 },
 {
 "id":"cesar",
+"calibrar":true,
 "nome":"Prêmio César",
 "iso":"FR",
 "desde":1976,
@@ -183,6 +186,7 @@
 },
 {
 "id":"jap",
+"calibrar":true,
 "nome":"Prêmio da Academia do Japão",
 "iso":"JP",
 "desde":1978,
@@ -201,6 +205,7 @@
 },
 {
 "id":"hkfa",
+"calibrar":true,
 "nome":"Hong Kong Film Awards",
 "iso":"HK",
 "desde":1982,
@@ -219,6 +224,7 @@
 },
 {
 "id":"david",
+"calibrar":true,
 "nome":"David di Donatello",
 "iso":"IT",
 "desde":1956,
@@ -240,6 +246,7 @@
 },
 {
 "id":"otelo",
+"calibrar":true,
 "nome":"Prêmio Grande Otelo",
 "iso":"BR",
 "desde":2000,
@@ -261,6 +268,7 @@
 },
 {
 "id":"ariel",
+"calibrar":true,
 "nome":"Prêmio Ariel",
 "iso":"MX",
 "desde":1947,
@@ -301,6 +309,7 @@
 },
 {
 "id":"galo",
+"calibrar":true,
 "nome":"Galo de Ouro",
 "iso":"CN",
 "desde":1981,
@@ -319,6 +328,7 @@
 },
 {
 "id":"dragao",
+"calibrar":true,
 "nome":"Blue Dragon Film Awards",
 "iso":"KR",
 "desde":1963,

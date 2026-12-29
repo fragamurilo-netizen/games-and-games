@@ -15,6 +15,7 @@ func rodar(jogo: Node, args: Dictionary) -> int:
 	match String(args.get("o", "jogo")):
 		"menu":
 			jogo.mostrar_menu()
+			if args.has("etapa"): jogo.get_child(-1).etapa(int(args.etapa))
 			await foto(jogo, args.get("nome", "menu"), float(args.get("seg", 1.2)))
 		"lote":
 			var m := partida(args)
@@ -46,8 +47,10 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 		return
 	fs.sort_custom(func(a, b): return a.qualidade > b.qualidade)
 	var f: Dictionary = fs[int(args.get("filme", 0)) % fs.size()]
-	var tr := Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "promessa": args.get("promessa", "fiel"), "semente": int(args.get("semente", 1)), "revela": 1})
-	print("%s, %s: %d cortes, %.1f s, nota %d %s" % [f.titulo, f.genero, tr.cortes.size(), Trailer.duracao(tr.cortes), int(tr.nota), tr.itens.map(func(x): return "%s %d" % [x[0], int(x[1])])])
+	var tr: Dictionary = f.get("copia", {}) if args.has("copia") else Trailer.montar(m, f, {"seg": int(args.get("seg", 60)), "promessa": args.get("promessa", "fiel"), "semente": int(args.get("semente", 1)), "revela": 1})
+	if tr.is_empty(): tr = Producao.Negativo.copia(m, f)
+	if tr.is_empty(): return
+	print("%s, %s: %d cortes, %.1f s, nota %d %s" % [f.titulo, f.genero, tr.cortes.size(), Trailer.duracao(tr.cortes), int(tr.get("nota", f.qualidade)), tr.get("itens", []).map(func(x): return "%s %d" % [x[0], int(x[1])])])
 	var x := TocaTrailer.novo(m, f, tr, {"cheio": true})
 	jogo.add_child(x)
 	x.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -58,6 +61,7 @@ func _trailer(jogo: Node, args: Dictionary) -> void:
 			OS.delay_msec(20)
 		x._espera = 9.0
 		await x.acabou
+		print("Pico do barramento Trailer %.2f dB · medição digital, sem validação auditiva" % x.pico_db)
 		return
 	while not x.pronto: await jogo.get_tree().process_frame
 	x.set_process(false)
@@ -116,7 +120,16 @@ static func _series(m: Mundo, args: Dictionary) -> void:
 
 func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, seg: float) -> void:
 	var m: Mundo = jogo.m
-	if alvo.begins_with("filme:"):
+	if alvo == "carreira":
+		if not m.fundador:
+			var op := Fundador.opcoes(m.estudio.pais, m.ano())
+			op.cidade = "poa"
+			Fundador.comecar(m, op, true)
+		var ideia := Pauta.criar(m, true)
+		var vaga := Diretoria.abrir_vaga(m, "executivo")
+		for p in vaga.lista: Diretoria.entrevistar(m, p, ideia, true)
+		jogo.estado("diretoria").vaga = vaga.id
+	elif alvo.begins_with("filme:"):
 		var fs := m.meus(alvo.substr(6))
 		if fs: jogo.filme_sel = fs[-1].id
 		else: print("sem filme na fase ", alvo.substr(6))
@@ -143,8 +156,12 @@ func _uma(jogo: Node, nome: String, lugar: String, est: String, alvo: String, se
 		f.equipe.direcao.id = Elenco.sugerir(m, f, "direcao", 1)[0][0]
 		var n := NoiteTeste.new()
 		jogo.noite(n, {"filme": f.id, "cargo": "p0", "ids": Olheiros.teste_aberto(m, f, "p0")})
-		for i in (0 if alvo.ends_with("fim") else int(alvo.substr(7))): n.segue()
-		if alvo.ends_with("fim"): n.pula()
+		if alvo.ends_with("dupla"):
+			n.pula()
+			if n.ids: n._ler(n.ids[0])
+		elif alvo.ends_with("fim"): n.pula()
+		else:
+			for i in int(alvo.substr(7)): n.segue()
 		n.falta = 99.0
 		seg = 5.0
 	elif alvo.begins_with("solta:"):   # filme pronto, sem data marcada

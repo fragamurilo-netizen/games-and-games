@@ -6,6 +6,7 @@ signal abrir(local: String)
 signal pessoa(id: String)
 
 ## chave do prédio: [x, y, local que abre, nome mostrado]
+const Palcos := preload("res://scripts/sim/palcos.gd")
 const LUGARES := {
 	"escritorio": [5, 13, "escritorio", "Escritório"], "museu": [24, 12, "premios", "Sala de prêmios"], "cinema": [43, 11, "mercado", "Bilheteria"],
 	"dados": [71, 15, "dados", "Estatísticas"], "tv": [87, 14, "series", "Séries"], "aeroporto": [104, 14, "viagens", "Viagens e festivais"],
@@ -62,6 +63,7 @@ func monta(mundo_: Mundo) -> void:
 	rotulo.add_child(Ui.linha([rot_foto, Ui.coluna([rot_txt, rot_sub], 0)], 10))
 	add_child(rotulo)
 	_elenco()
+	_turnos()
 	centra(tela(60, 53), 0.56, true)
 	define_hora(15.0)
 
@@ -73,7 +75,17 @@ func _tipo(k: String) -> String:
 func _opcoes(k: String) -> Dictionary:
 	if k.begins_with("som"):
 		var n := int(k.right(1))
-		return {"n": n, "telhado": ["8a3b3f", "3f5f7a", "7a6a3a"][n - 1], "gravando": n <= m.meus("filmagem").size()}
+		var op := {"n": n, "telhado": ["8a3b3f", "3f5f7a", "7a6a3a"][n - 1], "gravando": n <= m.meus("filmagem").size()}
+		if m.fundador:
+			var p := Palcos.palco(m, n)
+			var uso := Palcos.reserva(m, n)
+			op.gravando = uso.get("etapa", "") == "filmagem"
+			op.terreno = not p
+			op.obra = p and p.libera > m.semana and not p.revisao
+			if p and p.tipo == "galpao": op.cor = "99adb6"
+			if p and (p.uso >= 40 or p.revisao): op.telhado = "595c67"
+			if p and p.obras: op.placa = p.obras[0].titulo.left(15)
+		return op
 	match k:
 		"portao": return {"nome": m.estudio.nome}
 		"caixa_dagua": return {"sigla": String(m.estudio.nome).split(" ")[-1].left(1)}
@@ -94,18 +106,48 @@ func _predio(k: String) -> void:
 		_pintaveis.erase(nos[k])
 		nos[k].queue_free()
 	var l: Array = LUGARES[k]
-	nos[k] = predio(_tipo(k), l[0], l[1], _opcoes(k))
+	var op := _opcoes(k)
+	if m.fundador and k.begins_with("som"):
+		nos[k] = objeto("lote|%s" % str(op), l[0], l[1], Predios.PLANTA.som, _fachada(op), true)
+	else:
+		nos[k] = predio(_tipo(k), l[0], l[1], op)
 	nos[k].self_modulate = _tinta
+
+
+## Os projetistas usam medidas da planta. Só os dados de desenho seguem para a fábrica em segundo plano.
+static func _fachada(op: Dictionary) -> Callable:
+	return func(i: Iso):
+		if op.terreno or op.obra:
+			i.topo(0, 0, 22, 15, 0.04, Color("b89c78" if op.obra else "9dab80"))
+			if op.obra: Predios.desenha(i, "obra")
+			else:
+				i.arvore(1.5, 6.5, 1.15)
+				i.arvore(5.8, 2.1, 0.85)
+				for k in 4: i.caixote(4.5 + k, 11, 0.88)
+			for x in [13.3, 19.4]: i.caixa(x, 13.8, 0, 0.18, 0.18, 3.5, Color("734c32"))
+			i.caixa(12.7, 14, 1.6, 7.5, 0.2, 2.65, Color("203442"))
+			i.na_y(12.7, 14.2, 4.25)
+			i.texto("EM OBRA" if op.obra else "DISPONÍVEL", Predios.F, 1.2, 3.75, 1.5, Color("efe6d2"))
+			i.s.fecha()
+		else:
+			Predios.desenha(i, "som", op)
+			if op.has("placa"):
+				i.na_y(0, 15, 6.6)
+				i.r2(14.28, 1.0, 5.85, 4.04, Color("263c4d"))
+				i.texto("FILMADO AQUI", Predios.F, 0.7, 17.2, 2.6, Color("95dbca"))
+				i.texto(op.placa.to_upper(), Predios.F, 0.64, 17.2, 3.68, Color("fff0cb"))
+				i.s.fecha()
 
 
 ## Chamado a cada semana: troca o que mudou no lote.
 func atualiza() -> void:
 	_elenco()
-	var a := str([m.meus("filmagem").map(func(f): return f.id), m.meus("cartaz").map(func(f): return f.id), int(m.estudio.prestigio / 34.0)])
+	var a := str([m.estudio.nome, [_opcoes("som1"), _opcoes("som2"), _opcoes("som3")], m.meus("pre").map(func(f): return f.id), m.meus("filmagem").map(func(f): return f.id), m.meus("cartaz").map(func(f): return f.id), int(m.estudio.prestigio / 34.0)])
 	if a == assinatura:
 		return
 	assinatura = a
-	for k in ["som1", "som2", "som3", "cenario", "cinema", "escritorio"]:
+	_turnos()
+	for k in ["som1", "som2", "som3", "cenario", "cinema", "escritorio", "portao", "caixa_dagua"]:
 		_predio(k)
 
 
@@ -257,6 +299,7 @@ const MAX_ELENCO := 16
 ## Quem trabalha para o estúdio anda pelo lote com o próprio rosto: direção e elenco do que está em preparo ou gravando.
 func _elenco() -> void:
 	var quem := {}
+	if m.fundador: quem[Fundador.ID] = "Minha carreira · " + m.estudio.nome
 	for fase in ["filmagem", "pre", "pos", "pronto", "desenvolvimento", "cartaz"]:
 		for f in m.meus(fase):
 			var l := [[f.equipe.direcao.id, "Dirige %s" % f.titulo]]
@@ -268,7 +311,7 @@ func _elenco() -> void:
 		for p in s.papeis:
 			if p.ator != "" and not quem.has(p.ator) and quem.size() < MAX_ELENCO: quem[p.ator] = "%s na série %s" % [p.nome, s.titulo]
 	for id in elenco.keys():
-		if not quem.has(id):
+		if not quem.has(id) or (id == Fundador.ID and elenco[id].get("ano", 0) != m.ano()):
 			_pintaveis.erase(elenco[id].g)
 			elenco[id].g.queue_free()
 			elenco.erase(id)
@@ -286,14 +329,17 @@ func _elenco() -> void:
 		g.ritmo = g.veloc * 1.05
 		g.gx = rng.randf_range(18, 100)
 		g.gy = [34.9, 53.4, 63.2][rng.randi() % 3] + rng.randf_range(-0.6, 0.6)
+		if id == Fundador.ID:
+			g.gx = 15.0
+			g.gy = 24.6
 		var marca := Polygon2D.new()
 		var pts := PackedVector2Array()
 		for i in 10: pts.append(Vector2.from_angle(-PI / 2 + i * PI / 5) * (15.0 if i % 2 == 0 else 6.5))
 		marca.polygon = pts
-		marca.color = Ui.AMARELO
+		marca.color = Color("91edcf") if id == Fundador.ID else Ui.AMARELO
 		marca.position = Vector2(0, -(float(p.altura) / 100.0 + 0.42) * 60.0)
 		g.add_child(marca)
-		elenco[id] = {"g": anda(g), "sub": quem[id]}
+		elenco[id] = {"g": anda(g), "sub": quem[id], "ano": m.ano()}
 		_passeia(g)
 
 
@@ -307,6 +353,7 @@ func _pega(p: Vector2) -> String:
 
 ## Passeio sem fim pelas calçadas: escolhe um trecho, às vezes para e conversa.
 func _passeia(g: Figurante) -> void:
+	if g.has_meta("turno"): return
 	var r := rng.randf()
 	if r < 0.16:
 		g.faz(["parado", "fala", "prancheta"][rng.randi() % 3], [45.0, 0.0, 90.0, 135.0][rng.randi() % 4])
@@ -390,6 +437,7 @@ func passou(p: Vector2) -> void:
 func _situacao(k: String) -> String:
 	match k:
 		"som1", "som2", "som3":
+			if m.fundador: return Palcos.situacao(m, int(k.right(1)))
 			var fs := m.meus("filmagem")
 			var n := int(k.right(1)) - 1
 			return "Filmando %s" % fs[n].titulo if n < fs.size() else "Livre"
@@ -411,9 +459,56 @@ func _situacao(k: String) -> String:
 
 func clicou(p: Vector2) -> void:
 	var id := _pega(p)
+	if id == Fundador.ID:
+		abrir.emit("fundador")
+		return
 	if id:
 		pessoa.emit(id)
 		return
 	var k := _acha(p)
-	if k:
+	if k.begins_with("som") and m.fundador:
+		abrir.emit("palcos")
+	elif k:
 		abrir.emit(LUGARES[k][2])
+
+
+## Reaproveita a figuração do lote. Os membros de cada dupla alternam a carga de equipamento.
+func _turnos() -> void:
+	if not m.fundador: return
+	var postos := {}
+	if m.meus("cartaz"):
+		for i in 8:
+			postos[i] = [Vector2(49.3 + i * 0.88, 23.9 + float(i % 2) * 0.35), "acena" if i == 0 else "fala", 180]
+	for p in Palcos.lista(m):
+		var r := Palcos.reserva(m, p.n)
+		if not r: continue
+		var n: int = 8 + (p.n - 1) * 4
+		var x: float = LUGARES["som%d" % p.n][0] + 4.2
+		postos[n] = [Vector2(x - 1.2, 53.0), "claquete" if r.etapa == "filmagem" else "prancheta", 0]
+		postos[n + 1] = [Vector2(x, 53.1), "fala", 180]
+		postos[n + 2] = [Vector2(x + 1.5, 53.5), "carrega", 0]
+		postos[n + 3] = [Vector2(x + 6.5, 54.0), "anda", 180]
+	for i in 20:
+		var g := gente[i]
+		if not postos.has(i):
+			if g.has_meta("turno"):
+				g.remove_meta("turno")
+				g.rota.clear()
+				_passeia(g)
+			continue
+		var posto: Array = postos[i]
+		if g.get_meta("turno", []) == posto: continue
+		g.set_meta("turno", posto)
+		g.rota.clear()
+		g.gx = posto[0].x
+		g.gy = posto[0].y
+		if posto[1] in ["anda", "carrega"]: _troca(g, posto)
+		else: g.faz(posto[1], posto[2])
+
+
+func _troca(g: Figurante, posto: Array) -> void:
+	if g.get_meta("turno", []) != posto: return
+	var a: Vector2 = posto[0]
+	var b := a + Vector2(5 if posto[2] == 0 else -5, 0)
+	var destino := a if absf(g.gx - b.x) < 0.01 else b
+	g.vai([destino], "carrega" if destino.x > g.gx else "anda", _troca.bind(g, posto))

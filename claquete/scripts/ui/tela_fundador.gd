@@ -1,0 +1,347 @@
+extends Tela
+## A pasta acompanha o fundador. Ações com movimento de dinheiro só ocorrem após uma escolha explícita.
+
+const Palcos := preload("res://scripts/sim/palcos.gd")
+const AGUA := EditorFundador.AGUA
+const MARFIM := EditorFundador.MARFIM
+const ABAS := [["perfil", "Perfil"], ["agenda", "Meus filmes"], ["patrimonio", "Patrimônio"], ["sociedade", "Sócios"],
+	["rede", "Sedes"], ["palcos", "Palcos"], ["legado", "Legado"]]
+var opcoes_rede: VBoxContainer
+
+
+func topo() -> Control:
+	if not m.fundador: return null
+	return abas("aba", ABAS, "perfil")
+
+
+func monta() -> Control:
+	if not m.fundador: return _migrar()
+	match est.get("aba", "perfil"):
+		"agenda": return _agenda()
+		"patrimonio": return _contas()
+		"sociedade": return _socios()
+		"rede": return _rede()
+		"palcos": return _palcos()
+		"legado": return _legado()
+	return _perfil()
+
+
+func _ir(k: String) -> void:
+	est.aba = k
+	jogo.atualizar()
+
+
+func _responder(erro: String, feito := "Alteração registrada.") -> void:
+	if erro:
+		jogo.avisar(erro)
+		return
+	jogo.atualizar()
+	jogo.avisar(feito)
+
+
+func _texto(txt: String, cor := Ui.CINZA) -> Label:
+	return Ui.rot(txt, 16, cor, false, true)
+
+
+func _valor(t: String, v: float, cor := Ui.TINTA) -> Control:
+	return Ui.linha([_texto(t), Ui.rot(m.dinheiro(v), 17, cor, true)])
+
+
+func _migrar() -> Control:
+	if not est.has("rascunho"): est.rascunho = Fundador.opcoes(m.estudio.pais, m.ano())
+	var c := EditorFundador.novo(est.rascunho, m.ano(), est.get_or_add("editor", {}))
+	var registrar := Ui.bot("Registrar minha carreira", func():
+		if not est.rascunho.civil.strip_edges():
+			jogo.avisar("Preencha o nome civil.")
+			return
+		Fundador.comecar(m, est.rascunho, true)
+		est.erase("rascunho")
+		_ir("perfil"), true)
+	return Ui.coluna([Ui.enche(c), Ui.separador(), Ui.linha([_texto("Seu estúdio, caixa, equipe e histórico continuam iguais. O registro é gratuito e não altera a partida até você confirmar.", AGUA), registrar])], 13)
+
+
+func _perfil() -> Control:
+	var d := m.fundador
+	var foto := EditorFundador.estudo(d, Figurino.idade(m.pessoa(Fundador.ID), m.ano()))
+	var esquerda := Ui.coluna([Ui.enche(foto), Ui.corta(Ui.tit(d.nome, 40, MARFIM)),
+		_texto("%s   ·   %d anos   ·   %s" % [d.civil, m.ano() - d.nasc, d.pronomes], Ui.TINTA),
+		Ui.fluxo([Ui.bot("Meus filmes", _ir.bind("agenda"), true), Ui.bot("Diretoria", jogo.ir.bind("diretoria")), Ui.bot("Minha ficha", jogo.abrir_pessoa.bind(Fundador.ID))])], 11)
+	var direita := Ui.coluna([Ui.rot("MINHA HISTÓRIA   /   " + m.data_curta(d.desde).to_upper(), 14, AGUA, true),
+		Ui.corta(Ui.tit(m.estudio.nome, 37)), _texto(m.estudio.editorial, MARFIM), Ui.separador(),
+		_texto("Nacionalidade · %s      Residência · %s      Sede · %s" % [Banco.pais(d.nacionalidade), Sedes.nome(d.moradia), Sedes.nome(m.estudio.cidade)], Ui.TINTA),
+		_texto("%s · %s · %s" % [d.profissao, d.formacao, ", ".join(d.linguas.map(func(l): return Banco.lingua(l)))]),
+		_texto(d.ambicao, AGUA)], 12)
+	if d.historia: direita.add_child(_texto(d.historia, Ui.TINTA))
+	direita.add_child(Ui.linha([Ui.dado("Patrimônio líquido em caixa", m.dinheiro(d.patrimonio)), Ui.dado("Participação", _pct(d.participacao)),
+		Ui.dado("Reputação pessoal", "%d de 100" % d.reputacao), Ui.dado("Obras", str(d.filmografia.size()))], 24))
+	direita.add_child(Ui.separador())
+	var habilidades := Ui.grade(2, [], 18)
+	for k in Fundador.COMPETENCIAS:
+		var linha := Ui.coluna([_texto("%s   %d/5" % [Fundador.COMPETENCIAS[k], d.experiencia[k]], Ui.TINTA),
+			Ui.barra(20 * d.experiencia[k], AGUA), Ui.rot(EditorFundador.DICAS[k], 14, Ui.CINZA, false, true)], 4)
+		habilidades.add_child(Ui.cresce(linha))
+	direita.add_child(habilidades)
+	direita.add_child(Ui.rot("MINHA REDE   /   " + d.contato.to_upper(), 14, AGUA, true))
+	for grupo in [["Mentoria", d.mentores], ["Amizades", d.amizades.keys().map(func(id): return m.pessoa(id).get("nome", id))],
+		["Rivalidades", d.rivais.keys().map(func(id): return m.pessoa(id).get("nome", id))]]:
+		direita.add_child(_texto("%s · %s" % [grupo[0], ", ".join(grupo[1]) if grupo[1] else "Ninguém por enquanto"]))
+	return Ui.linha([Ui.enche(Ui.painel(esquerda, 17), 0.91), Ui.enche(rola("perfil", direita), 1.2)], 23)
+
+
+func _agenda() -> Control:
+	var d := m.fundador
+	var ativos := m.meus("desenvolvimento")
+	var a := Ui.coluna([Ui.tit("Minha agenda", 34, MARFIM), _texto("Assumir direção ou atuação dispensa o cachê. O calendário fica reservado até a montagem. Para acumular as duas funções, delegue a produção.")], 13)
+	var hoje := Elenco.agenda(m, Fundador.ID)
+	for x in hoje: a.add_child(_texto("%s a %s   ·   %s" % [m.data_curta(x.de), m.data_curta(x.ate), x.txt], AGUA))
+	if not hoje: a.add_child(_texto("Agenda livre para o próximo filme.", AGUA))
+	a.add_child(Ui.bot("Escrever no caderno", func(): jogo.estado("diretoria").aba = "ideias"; jogo.ir("diretoria"), true))
+	a.add_child(_texto("Aprove uma ideia sem contratar outro autor para assinar o roteiro."))
+	a.add_child(Ui.bot("Consultar palcos", _ir.bind("palcos")))
+	var direita := Ui.coluna([Ui.tit("Em desenvolvimento", 34, MARFIM)], 12)
+	if not ativos: direita.add_child(_texto("As funções disponíveis aparecem assim que você aprovar uma ideia ou adquirir um roteiro."))
+	for f in ativos:
+		var produtor: bool = f.get("produtor", Fundador.ID if d.gestao == "direta" else "") == Fundador.ID
+		var l := Ui.coluna([Ui.corta(Ui.tit(f.titulo, 31)), _texto("Roteiro · %s" % m.pessoa(f.autor).get("nome", "Equipe de criação"), AGUA),
+			_texto(Fundador.apontamento(m, f))], 9)
+		var botoes := Ui.fluxo([Ui.bot("Abrir filme", jogo.abrir_filme.bind(f.id))])
+		var delegar := "Delegar produção · %s" % m.dinheiro(Fundador.custo_delegar(m, f)) if produtor else "Assumir produção"
+		botoes.add_child(Ui.bot(delegar, _funcao.bind(f, "producao")))
+		for k in Producao.cargos(f):
+			if k != "direcao" and not k.begins_with("p"): continue
+			var id := Producao.quem(f, k)
+			if id and id != Fundador.ID: continue
+			var nome := Producao.nome_cargo(f, k)
+			var t := "Dirigir" if k == "direcao" else "Atuar · " + nome
+			if id: t = "Sair · " + nome
+			var b := Ui.bot(t.left(40), _funcao.bind(f, k))
+			b.tooltip_text = "%s · Encaixe estimado %d/99" % [t, Elenco.encaixe(m, Fundador.ID, f, k)]
+			botoes.add_child(b)
+		l.add_child(botoes)
+		var veto := Fundador.veto(m, f)
+		if veto: l.add_child(_texto(veto, Ui.VINHO2))
+		direita.add_child(Ui.painel(l, 15))
+	a.add_child(Ui.separador())
+	for f in m.filmes.values():
+		if f.fase not in Producao.FASES + ["pronto"] or not f.get("foto_equipe", []): continue
+		a.add_child(_foto_equipe(f))
+	a.add_child(Ui.tit("Filmografia", 30, MARFIM))
+	for obra in d.filmografia.slice(0, est.get("mostrar", 16)):
+		var f: Dictionary = m.filmes.get(obra.id, {})
+		if f.get("foto_equipe", []): a.add_child(_foto_equipe(f))
+		a.add_child(Ui.clicavel(Ui.coluna([_texto("%s · %s" % [m.data_curta(obra.s), obra.estudio]), _texto(obra.titulo, Ui.TINTA),
+			_texto(", ".join(obra.funcoes), AGUA)]), jogo.abrir_filme.bind(obra.id), false, 12, Ui.PAINEL))
+	if d.filmografia.size() > est.get("mostrar", 16): a.add_child(Ui.bot("Mostrar mais", func(): muda("mostrar", est.get("mostrar", 16) + 16)))
+	if not d.filmografia: a.add_child(_texto("Aqui ficam os créditos das obras que você lançou."))
+	return Ui.linha([Ui.enche(rola("agenda", a), 0.72), Ui.enche(rola("papeis", direita), 1.25)], 24)
+
+
+func _foto_equipe(f: Dictionary) -> Control:
+	var fotos := Ui.fluxo([], 4)
+	var nomes := []
+	for p in f.foto_equipe:
+		fotos.add_child(Retrato.novo(m, p, 71, 88, {"ano": f.ano_equipe, "boneco": true}))
+		nomes.append(p.nome)
+	return Ui.painel(Ui.coluna([_texto("Equipe · %d · %s" % [f.ano_equipe, f.titulo], AGUA), fotos, _texto(", ".join(nomes))], 8), 10, Color("192731"))
+
+
+func _funcao(f: Dictionary, cargo: String) -> void:
+	_responder(Fundador.assumir(m, f, cargo), "Equipe do filme atualizada.")
+
+
+func _movimento(titulo: String, maximo: float, acao: Callable, fracao: float) -> Control:
+	var valor := Ui.larg(Ui.rot(m.dinheiro(maximo * fracao), 17, AGUA, true), 130)
+	var s := Ui.desliza(roundi(fracao * 100), 0, 100, 1, func(n): valor.text = m.dinheiro(maximo * n / 100.0))
+	var confirmar := Ui.bot("Confirmar", func(): _responder(acao.call(m, maximo * s.value / 100.0)))
+	confirmar.disabled = maximo <= 0
+	return Ui.painel(Ui.coluna([_texto(titulo, Ui.TINTA), Ui.linha([s, valor, confirmar])]), 15)
+
+
+func _contas() -> Control:
+	var d := m.fundador
+	var teto := Fundador.teto_salario(m)
+	var esq := Ui.coluna([Ui.tit("Patrimônio pessoal", 36, MARFIM),
+		_valor("Saldo em dinheiro", d.patrimonio, AGUA), _valor("Ações · estimativa", Fundador.avaliacao(m) * d.participacao / 100.0),
+		_valor("Pró-labore por semana", d.salario), _valor("Remuneração recebida", d.pagos), _valor("Dividendos recebidos", d.dividendos), Ui.separador(),
+		_movimento("Definir pró-labore semanal", teto, Fundador.salario, d.salario / teto),
+		_movimento("Aportar dinheiro pessoal na produtora", d.patrimonio, Fundador.reinvestir, 0.25),
+		_movimento("Distribuir lucro entre todos os sócios", Fundador.distribuivel(m), Fundador.distribuir, 0.25),
+		_texto("A distribuição divide o lucro pelas ações. O aporte entra no caixa como capital. Não há transferência automática para pagar dívidas da empresa."),
+		Ui.bot("Negociar ações", _ir.bind("sociedade"))], 12)
+	var dir := Ui.coluna([Ui.tit("Extrato da carreira", 36, MARFIM), _texto("Valores nominais. As colunas distinguem seu saldo e o caixa da empresa.")], 11)
+	for x in d.diario.slice(0, est.get("quantos", 36)):
+		var l := Ui.coluna([Ui.rot(m.data_curta(x.s) + "    /    " + x.estudio, 14, Ui.CINZA, false, true), _texto(x.txt, Ui.TINTA)], 4)
+		for parte in [["Pessoal", x.pessoal], ["Empresa", x.empresa]]:
+			if parte[1] != 0: l.add_child(_valor(parte[0], parte[1], Ui.BOM if parte[1] > 0 else Ui.RUIM))
+		dir.add_child(Ui.painel(l, 11, Ui.PAINEL))
+	if d.diario.size() > est.get("quantos", 36): dir.add_child(Ui.bot("Mostrar mais", func(): muda("quantos", est.get("quantos", 36) + 36)))
+	return Ui.linha([rola("contas", esq), rola("extrato", dir)], 24)
+
+
+func _pct(v: float) -> String:
+	return ("%.2f%%" % v).replace(".00%", "%").replace(".", ",")
+
+
+func _socios() -> Control:
+	var d := m.fundador
+	var e := m.estudio
+	var corpo := Ui.coluna([Ui.tit("Conselho de sócios", 36, MARFIM),
+		Ui.linha([Ui.dado("Participação", _pct(d.participacao)), Ui.dado("Direitos de voto", _pct(d.votos)),
+			Ui.dado("Outros sócios", _pct(100 - d.participacao))], 34), Ui.barra(d.votos, AGUA, 12),
+		_texto("Você tem a maioria dos votos." if d.votos > 50 else "O conselho tem o controle. Você pode dirigir e recomprar ações.", AGUA),
+		_texto("Com sócios, o conselho limita o custo próprio de um filme a 80% do caixa livre. Se você ficar com metade dos votos ou menos, o limite cai a 55% e a gestão passa ao conselho."),
+		Ui.separador(), _texto(Fundador.CAPITAIS[e.capital].to_upper(), AGUA),
+		_valor("Caixa da produtora", e.caixa), _valor("Dívida da produtora", e.divida), _valor("Crédito inicial em aberto", e.principal),
+		_valor("Amortização semanal · %d restantes" % e.parcelas, Fundador.parcela(m)), _valor("Juros desta semana", m.juros()),
+		_valor("Valor estimado da empresa", Fundador.avaliacao(m), AGUA), _texto("Estimativa baseada no caixa livre menos dívidas e mais 85% das receitas futuras contratadas."),
+		Ui.bot("Abrir balanço", func(): jogo.estado("escritorio").aba = "contas"; jogo.ir("escritorio"))], 13)
+	var negocios := Ui.coluna([Ui.tit("Propostas", 36, MARFIM), _texto("A emissão põe dinheiro na empresa e dilui as ações atuais. A venda põe dinheiro na conta pessoal. Recomprar custa 10% a mais.")], 12)
+	for par in [["emitir", 30.0, "Emitir novas ações"], ["vender", minf(d.participacao, 20.0), "Vender participação"],
+		["comprar", minf(100.0 - d.participacao, 20), "Recomprar ações"], ["vender", d.participacao, "Vender tudo"]]:
+		if par[1] <= 0 or (par[0] == "emitir" and d.votos <= 50): continue
+		var v := Fundador.valor_cotas(m, par[1], par[0])
+		var depois: float = d.participacao + (par[1] if par[0] == "comprar" else -par[1])
+		if par[0] == "emitir": depois = d.participacao * (1.0 - par[1] / 100.0)
+		var t := "%s · %s" % [par[2], _pct(par[1])]
+		var aviso := "Você ficará com %s das ações e dos votos." % _pct(depois)
+		if d.votos > 50 and depois <= 50: aviso += " A maioria passa ao conselho e seu pró-labore termina."
+		var b := Ui.bot(t, func(): _negociar(par, t, aviso, v))
+		negocios.add_child(Ui.painel(Ui.coluna([_valor("Empresa recebe" if par[0] == "emitir" else ("Você paga" if par[0] == "comprar" else "Você recebe"), v),
+			_texto(aviso, Ui.VINHO2 if depois <= 50 else AGUA), b]), 15))
+	return Ui.linha([rola("socios", corpo), rola("negocios", negocios)], 24)
+
+
+func _negociar(par: Array, t: String, aviso: String, v: float) -> void:
+	var confirma := Ui.bot("Assinar", func():
+		jogo._fecha_camada()
+		_responder(Fundador.cotas(m, par[1], par[0]), "Participação alterada."), true)
+	jogo.janela(Ui.coluna([Ui.tit(t, 33), _texto("Valor da operação · %s" % m.dinheiro(v), AGUA), _texto(aviso),
+		Ui.linha([Ui.bot("Cancelar", jogo._fecha_camada), Ui.espaco(), confirma])], 14), 610, true)
+
+
+func _rede() -> Control:
+	var e := m.estudio
+	var rede: Dictionary = est.get_or_add("rede", {"ano": m.ano(), "cidade": e.cidade, "iso": e.pais, "pinos": []})
+	rede.ano = m.ano()
+	opcoes_rede = Ui.coluna([], 8)
+	var mapa := EscolheSede.nova(rede, _operacoes, true)
+	return Ui.coluna([Ui.enche(mapa), Ui.separador(), opcoes_rede], 10)
+
+
+func _operacoes() -> void:
+	Ui.limpar(opcoes_rede)
+	var id: String = est.rede.cidade
+	var e := m.estudio
+	var l := Ui.fluxo([], 8)
+	var filiais: Array = e.filiais.map(Sedes.nome)
+	var parceiros: Array = e.parceiros.map(func(iso): return Banco.pais(iso))
+	var estado := "Sede · %s    /    Filiais · %s    /    Parceiros · %s" % [Sedes.nome(e.cidade),
+		", ".join(filiais) if filiais else "nenhuma", ", ".join(parceiros) if parceiros else "nenhum"]
+	opcoes_rede.add_child(_texto(estado, AGUA))
+	for t in [["sede", "Transferir sede"], ["filial", "Abrir filial"], ["parceria", "Firmar parceria"], ["fechar", "Fechar filial"]]:
+		if id == e.cidade or (t[0] == "fechar" and id not in e.filiais) or (t[0] == "filial" and id in e.filiais): continue
+		if t[0] == "parceria" and Sedes.presente(m, Sedes.cidades()[id].iso): continue
+		var custo := Sedes.custo_rede(m, id, t[0])
+		l.add_child(Ui.bot("%s · %s" % [t[1], m.dinheiro(custo)], func(): _responder(Sedes.instalar(m, id, t[0]), "Rede da produtora atualizada.")))
+	if id != m.fundador.moradia:
+		l.add_child(Ui.bot("Mudar minha residência", func():
+			m.fundador.residencia = Sedes.cidades()[id].iso
+			m.fundador.moradia = id
+			Fundador.registrar(m, "Nova residência em " + Sedes.nome(id), 0, 0, false)
+			_responder("", "Residência atualizada. A sede continua no mesmo lugar.")))
+	opcoes_rede.add_child(l)
+	opcoes_rede.add_child(_texto("Selecione uma cidade para ver os custos. Cada filial soma aluguel semanal. Parceiros ajudam na distribuição e oferecem coprodução. A sede anterior mantém uma parceria no país."))
+
+
+func _legado() -> Control:
+	var d := m.fundador
+	var quem: String = {"direta": d.nome, "sucessao": d.sucessor, "conselho": "Conselho de sócios"}[d.gestao]
+	var esq := Ui.coluna([Ui.tit("Sucessão", 36, MARFIM), _texto("Gestão atual · " + quem, AGUA), _texto("Entregar a gestão encerra seu pró-labore. Você mantém as ações, pode dirigir e atuar. Com a maioria dos votos, também pode voltar à presidência.")], 14)
+	if not d.sucessor:
+		if not est.has("sucessor"): est.sucessor = ""
+		var bot := Ui.bot("Iniciar formação", func(): _responder(Fundador.formar(m, est.sucessor), "Formação iniciada."), true)
+		esq.add_child(EditorFundador.item("Sucessor ou sucessora · pessoa fictícia adulta", EditorFundador.campo(est, "sucessor", 48)))
+		esq.add_child(_texto("A formação leva %s e custa %s." % [Mundo.semanas_txt(Fundador.duracao_formacao(m)), m.dinheiro(Fundador.custo_formacao(m))]))
+		esq.add_child(bot)
+	elif d.formacao_ate > m.semana:
+		esq.add_child(_texto("%s termina a preparação em %s." % [d.sucessor, m.data_curta(d.formacao_ate)], AGUA))
+	elif d.gestao == "direta":
+		esq.add_child(_texto("O novo mandato custa %s por semana." % m.dinheiro(0.0025 * m.indice())))
+		esq.add_child(Ui.bot("Entregar gestão a " + String(d.sucessor).left(32), func(): _responder(Fundador.transferir(m), "Gestão entregue."), true))
+	if d.gestao != "direta" and d.votos > 50: esq.add_child(Ui.bot("Retomar a gestão", func(): _responder(Fundador.transferir(m, true), "Você voltou à presidência.")))
+	var dir := Ui.coluna([Ui.tit("Outra produtora", 36, MARFIM),
+		_texto("Abra outra sala na mesma cidade com %s da sua conta. A antiga empresa fica no histórico. A filmografia e as ideias continuam com você." % m.dinheiro(Fundador.capital_inicial("independente", m.ano(), m.estudio.pais, true)))], 13)
+	var motivo := Fundador.restricao_nova(m)
+	if motivo: dir.add_child(_texto(motivo, Ui.VINHO2))
+	else:
+		if not est.has("empresa"): est.empresa = ""
+		dir.add_child(EditorFundador.item("Nova produtora", EditorFundador.campo(est, "empresa", 36)))
+		dir.add_child(Ui.bot("Investir e abrir a produtora", func():
+			var erro := Fundador.recomecar(m, est.empresa)
+			if not erro:
+				jogo.estado("diretoria").clear()
+				jogo.estado("escritorio").clear()
+			_responder(erro, "Nova produtora aberta.")))
+	dir.add_child(Ui.bot("Negociar participação", _ir.bind("sociedade")))
+	for x in d.empresas:
+		dir.add_child(Ui.painel(Ui.coluna([Ui.corta(Ui.tit(x.nome, 31)), _texto("%d a %s · %s" % [x.inicio, m.data_curta(x.s), Sedes.nome(x.cidade)], AGUA),
+			_texto("Gestão na saída · " + x.gestao), _valor("Caixa na saída", x.saldo)])))
+	return Ui.linha([rola("sucessao", esq), rola("empresas", dir)], 24)
+
+
+func _palcos() -> Control:
+	var esq := Ui.coluna([Ui.tit("Agenda do lote", 35, MARFIM),
+		_texto("A reserva vai do sinal verde ao fim da rodagem. Um atraso prolonga a ocupação. O palco fecha para revisão ao fim de 40 semanas de uso cumulativo.")], 12)
+	for p in Palcos.lista(m):
+		var r := Palcos.reserva(m, p.n)
+		var q := Palcos.acustica(p)
+		var card := Ui.coluna([Ui.tit("0%d   /   %s" % [p.n, Palcos.TIPOS[p.tipo]], 28),
+			_texto(Palcos.situacao(m, p.n), AGUA if p.uso < 40 else Ui.VINHO2), Ui.barra(q, AGUA),
+			_texto("Acústica %d/100   ·   %d semanas de uso" % [q, p.uso])], 8)
+		if p.n != 1: card.add_child(_valor("Custo semanal", Palcos.semanal(m, p.tipo)))
+		if r: card.add_child(Ui.bot("Acompanhar produção", jogo.abrir_filme.bind(r.id)))
+		elif p.libera <= m.semana:
+			if p.uso > 0: card.add_child(Ui.bot("Revisar por 2 semanas · " + m.dinheiro(Palcos.custo(m, "revisar")), _gerir.bind("revisar", p.n)))
+			if p.tipo == "galpao": card.add_child(Ui.bot("Devolver galpão", _gerir.bind("devolver", p.n)))
+		for x in p.obras.slice(0, 3):
+			card.add_child(_texto("%s   ·   %s" % [m.data_curta(x.s), x.titulo]))
+		esq.add_child(Ui.painel(card, 14))
+	if Palcos.lista(m).size() < Palcos.MAXIMO:
+		for par in [["proprio", "Construir palco", "Fica pronto em seis semanas"], ["galpao", "Alugar galpão", "Disponível imediatamente"]]:
+			esq.add_child(Ui.coluna([Ui.bot("%s · %s" % [par[1], m.dinheiro(Palcos.custo(m, par[0]))], _gerir.bind(par[0], 0)),
+				_texto("%s. Acústica %d/100 e custo semanal de %s." % [par[2], Palcos.ACUSTICA[par[0]], m.dinheiro(Palcos.semanal(m, par[0]))])], 5))
+	else: esq.add_child(_texto("O lote chegou à capacidade de três palcos."))
+	var dir := Ui.coluna([Ui.tit("Próximas reservas", 35, MARFIM),
+		_texto("A escolha fica no plano até o sinal verde. O automático procura a melhor acústica disponível. A partir de 1927, o som influencia os filmes de ação ao vivo.")], 12)
+	var disponiveis := m.meus("desenvolvimento")
+	for f in disponiveis:
+		var ids := [-1]
+		var nomes := ["Automático"]
+		for p in Palcos.lista(m):
+			ids.append(p.n)
+			nomes.append("Palco %d" % p.n)
+		if f.tecnica == "live":
+			ids.append(0)
+			nomes.append("Rodagem externa")
+		var pref: int = f.get("preferencia_palco", -1)
+		if pref not in ids:
+			ids.append(pref)
+			nomes.append("Espaço indisponível")
+		var escolha := Ui.opcoes(nomes, ids.find(pref), func(i): f.preferencia_palco = ids[i]; jogo.atualizar())
+		var a := Palcos.planejar(m, f)
+		var card := Ui.coluna([Ui.corta(Ui.tit(f.titulo, 28)), escolha], 9)
+		if a.veto: card.add_child(_texto(a.veto, Ui.VINHO2))
+		else:
+			var prazo := Producao.prazos(m, f)
+			var lugar := "Palco %d" % a.n if a.n > 0 else "Externa"
+			card.add_child(_texto("%s   ·   %s de preparação e rodagem   ·   acústica %d/100" % [lugar, Mundo.semanas_txt(prazo.pre + prazo.filmagem), a.acustica], AGUA))
+			if a.n == 0: card.add_child(_valor("Sua parte no custo extra", a.custo * (1.0 - f.socio.parte)))
+		card.add_child(Ui.bot("Abrir filme", jogo.abrir_filme.bind(f.id)))
+		dir.add_child(Ui.painel(card, 15))
+	if not disponiveis: dir.add_child(_texto("Nenhum filme em desenvolvimento. Aprove uma ideia ou compre um roteiro para planejar o uso do lote.", AGUA))
+	dir.add_child(Ui.bot("Assumir ou delegar a produção", _ir.bind("agenda")))
+	return Ui.linha([rola("palcos", esq), rola("reservas", dir)], 24)
+
+
+func _gerir(op: String, n: int) -> void:
+	_responder(Palcos.gerir(m, op, n), "Agenda do lote atualizada.")

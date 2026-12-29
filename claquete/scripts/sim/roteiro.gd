@@ -1,6 +1,6 @@
 class_name Roteiro
 extends RefCounted
-## Gera roteiros: título, enredo em três atos, papéis com exigências próprias, oito cenas-chave e cinco qualidades
+## Gera roteiros: título, enredo em três atos, papéis com exigências próprias, cenas-chave e cinco qualidades
 ## que o jogador só conhece por leitura.
 
 const PARTES := {"estrutura": "Estrutura", "personagens": "Personagens", "dialogos": "Diálogos", "original": "Originalidade", "comercial": "Apelo comercial"}
@@ -59,6 +59,7 @@ static func criar(m: Mundo, o := {}) -> Dictionary:
 	r.papeis = _papeis(m, r, sexo, l.get("iso", pais))
 	_enredo(m, r, sexo)
 	if r.titulo == "": r.titulo = titulo(m, r)
+	if o.has("motivo"): r.motivo = o.motivo
 	r.q = geral(r)
 	r.preco = snappedf((0.05 + pow(r.q / 100.0, 3.2) * 3.6 * (0.55 + tal / 130.0) * m.rng.randf_range(0.7, 1.3)) * m.indice(), 0.001)
 	r.leitura = ler(m, r)
@@ -271,7 +272,9 @@ static func cenas(m: Mundo, r: Dictionary) -> Array:
 	var ep := int(Banco.roteiros.epocas[r.epoca].ano)
 	if ep != 0 and ep < 1905 or r.epoca == "fabula":
 		for id in ["declaracao", "perseguicao", "bar_briga", "final_delegacia", "interrogatorio", "abertura_humor"]: usadas[id] = true
-	for slot in [0, 1, 2, 3, 3, 4, 5, 6]:
+	var slots := [0, 1, 2, 3, 4, 5, 6]
+	if r.dur >= 95 or r.genero in ["romance", "suspense", "comedia"]: slots.insert(3, 3)
+	for slot in slots:
 		var op: Array = Banco.roteiros.cenas.filter(func(c): return r.genero in c.generos and float(slot) in c.slot and not usadas.has(c.id))
 		if op.is_empty() and r.genero2 != "": op = Banco.roteiros.cenas.filter(func(c): return r.genero2 in c.generos and float(slot) in c.slot and not usadas.has(c.id))
 		if op.is_empty(): op = Banco.roteiros.cenas.filter(func(c): return float(slot) in c.slot and not usadas.has(c.id))
@@ -290,3 +293,109 @@ static func montar_cena(r: Dictionary, c: Dictionary, slot: int) -> Dictionary:
 		if idx.has(q): quem.append(idx[q])
 	return {"id": c.id, "nome": c.nome, "texto": String(c.texto).format(nomes), "tipo": c.tipo, "set": c.set, "noite": c.noite, "ext": c.ext, "quem": quem, "multidao": "X" in c.quem, "slot": slot,
 		"abordagem": "", "sua": false, "nota": 0.0, "filmada": -1, "corte": true, "antologica": false}
+
+
+## Os acontecimentos estão na cena, não na posição dela na montagem. Permite tirar a pista, mudar
+## a ordem e contar a mesma história do outro lado da mesa sem trocar a identidade dos planos.
+const ARCOS := {
+	"investigacao": [
+		["pergunta", "Quem deixou a chave aqui?", [], "dúvida"],
+		["pista", "Uma das pontas está quebrada.", ["dúvida"], "pista"],
+		["pacto", "Se a gente achar a porta, abre junto.", ["pista"], "promessa"],
+		["desvio", "A fechadura foi trocada de madrugada.", ["promessa"], "suspeita"],
+		["perda", "Alguém chegou aqui antes de nós.", ["suspeita"], "perigo"],
+		["reacao", "A ponta que faltava está do lado de dentro.", ["pista"], "prova"],
+		["verdade", "A porta nunca esteve trancada. Alguém a segurava.", ["prova"], "verdade"],
+		["resposta", "Desta vez, a chave fica comigo.", ["verdade"], "escolha"]],
+	"comedia": [
+		["pergunta", "Todo mundo conhece a minha assinatura.", [], "dúvida"],
+		["pista", "Nunca assino sem fazer essa voltinha.", [], "preparo"],
+		["pacto", "Você assina por mim. Só desta vez.", ["preparo"], "promessa"],
+		["desvio", "Ensaiamos até a mão doer.", ["promessa"], "ensaio"],
+		["perda", "Agora estão pedindo um autógrafo.", ["promessa"], "aperto"],
+		["reacao", "Posso dar uma olhada antes?", ["preparo"], "espera"],
+		["verdade", "Faltou a voltinha. Eu também esqueço.", ["preparo", "espera"], "surpresa"],
+		["resposta", "Dois autógrafos pelo preço de um!", ["surpresa"], "escolha"]],
+	"romance": [
+		["pergunta", "Você sempre reserva dois lugares?", [], "encontro"],
+		["pista", "O outro era seu, se quisesse voltar.", ["encontro"], "aproximação"],
+		["pacto", "Amanhã, na mesma hora.", ["aproximação"], "promessa"],
+		["desvio", "Pela primeira vez, o tempo não passa.", ["promessa"], "saudade"],
+		["perda", "Você vendeu os dois lugares sem me contar.", ["promessa"], "ruptura"],
+		["reacao", "Guardei o recibo. Veja a data.", ["ruptura"], "dúvida"],
+		["verdade", "Comprei duas passagens com o dinheiro.", ["ruptura", "dúvida"], "convite"],
+		["resposta", "Você escolhe a janela. Eu escolho o destino.", ["convite"], "escolha"]],
+	"aventura": [
+		["pergunta", "E se não houver caminho de volta?", [], "risco"],
+		["pista", "Três marcas indicam a passagem.", ["risco"], "pista"],
+		["pacto", "Ninguém fica para trás.", ["risco"], "promessa"],
+		["desvio", "Perdemos o mapa na travessia.", ["promessa"], "perda"],
+		["perda", "Não chegaremos a tempo por esse caminho.", ["promessa"], "perigo"],
+		["reacao", "As mesmas três marcas. Estávamos andando em círculos.", ["pista"], "atalho"],
+		["verdade", "A passagem atravessa o lugar de onde partimos.", ["atalho"], "saída"],
+		["resposta", "Voltamos por quem ainda faltava.", ["promessa", "saída"], "escolha"]],
+	"projetor": [
+		["pergunta", "Última sessão. Amanhã derrubam o cinema.", [], "despedida"],
+		["pista", "Essa emenda é do meu pai. Ele cortava na diagonal.", ["despedida"], "pista"],
+		["pacto", "Antes de entregar as chaves, vamos ver o que ele cortou.", ["pista"], "promessa"],
+		["desvio", "Uma lata sem título. Por que estava atrás da tela?", ["promessa"], "achado"],
+		["perda", "Temos só mais uns minutos de luz.", ["promessa"], "perigo"],
+		["reacao", "Espera. Eu conheço essa pessoa.", ["pista"], "prova"],
+		["verdade", "Minha mãe operava a câmera. E diziam que ela nunca pôs os pés aqui.", ["prova"], "verdade"],
+		["resposta", "O cinema fechou. Na cópia da família, deixei a emenda à vista.", ["verdade"], "escolha"]],
+	"familia": [
+		["pergunta", "Trouxe de volta o que ficou da casa.", [], "perda"],
+		["pista", "Atrás da carta há um segundo endereço.", ["perda"], "pista"],
+		["pacto", "Vamos ler juntos, como antes.", ["perda"], "promessa"],
+		["desvio", "Reconheço a letra até de olhos fechados.", ["promessa"], "lembrança"],
+		["perda", "É tarde para pedir desculpas?", ["promessa"], "mágoa"],
+		["reacao", "O endereço é o nosso. Olhe de novo.", ["pista"], "descoberta"],
+		["verdade", "A carta era para nós. Esperou anos na gaveta.", ["descoberta"], "verdade"],
+		["resposta", "Escrevemos a resposta mesmo assim.", ["verdade"], "escolha"]]
+}
+const FIM := {"aberto": "Ninguém viu o que fiz depois.", "amargo": "Era tarde demais. Voltei só.", "feliz": "Quando voltei, todos esperavam por mim."}
+const LUGARES_PROJETOR := ["teatro", "camarim", "corredor", "porao", "corredor", "teatro", "teatro", "rua"]
+const CINEMA := ["A última sessão", "A emenda", "O acordo", "A lata esquecida", "As luzes", "O reconhecimento", "O outro lado da câmera", "A cópia da família"]
+
+
+static func construir_arco(f: Dictionary) -> void:
+	var arco: String = {"romance": "romance", "comedia": "comedia", "drama": "familia", "historico": "familia", "musical": "familia", "policial": "investigacao", "suspense": "investigacao", "terror": "investigacao"}.get(f.genero, "aventura")
+	if f.get("motivo", "") == "projetor": arco = "projetor"
+	f.arco = arco
+	f.objeto = {"romance": "ingresso", "comedia": "pena", "projetor": "rolo", "familia": "carta", "investigacao": "chave", "aventura": "bussola"}[arco]
+	var desejos := ["descobrir quem deixou a pista", "cumprir a promessa", "impedir a descoberta", "guardar o segredo", "provar que merece confiança", "reunir o grupo", "negociar a saída"]
+	match arco:
+		"projetor": desejos[0] = "recuperar a memória da família"
+		"romance": desejos[0] = "convidar a outra pessoa para voltar"
+		"comedia": desejos[0] = "não ser reconhecido pela assinatura"
+		"aventura": desejos[0] = "achar uma saída para o grupo"
+		"familia": desejos[0] = "reunir a família antes de vender a casa"
+	for i in f.papeis.size(): f.papeis[i].desejo = desejos[i % desejos.size()]
+	var meio := 0
+	for c in f.cenas:
+		var slot := int(c.slot)
+		var j := slot if slot < 3 else slot + 1
+		if slot == 3:
+			j = 3 + mini(1, meio)
+			meio += 1
+		var e: Array = ARCOS[arco][j]
+		if arco == "projetor":
+			c.merge({"set": LUGARES_PROJETOR[j], "nome": CINEMA[j], "ext": j == 7, "noite": true, "tipo": ["emocao", "tensao", "dialogo", "revelacao", "tensao", "emocao", "revelacao", "emocao"][j],
+				"quem": [0] if j in [0, 7] else [0, 1], "multidao": false}, true)
+			if not c.get("autoral", false): c.texto = e[1]
+		c.merge({"funcao": e[0], "fala": e[1], "requer": e[2].duplicate(), "entrega": e[3],
+			"versao": 1, "segredo": j >= 5, "objeto": f.objeto, "pov": 0, "mao": 1,
+			"relacao": [0, 1, 2, 0, -3, 1, 2, 0][j]})
+		if c.quem.is_empty(): c.quem = [0]
+		c.sabe = c.quem.duplicate()
+		if j in [1, 5]: c.sabe = [c.quem[0]]
+
+
+static func reescrever_cena(f: Dictionary, k: int, texto: String, fala: String, pov: int) -> bool:
+	if f.fase not in ["desenvolvimento", "pre", "filmagem"] or k < 0 or k >= f.cenas.size(): return false
+	var c: Dictionary = f.cenas[k]
+	if c.filmada >= 0 or texto.strip_edges().is_empty() or pov < 0 or pov >= c.quem.size(): return false
+	c.merge({"texto": texto.strip_edges(), "fala": fala.strip_edges(), "autoral": true, "pov": pov, "versao": int(c.get("versao", 1)) + 1}, true)
+	c.sabe = [c.quem[pov]]
+	c.direcao = c.get("direcao", {}).merged({"foco": pov}, true)
+	return true

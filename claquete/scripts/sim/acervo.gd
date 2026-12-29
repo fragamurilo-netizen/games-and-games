@@ -58,8 +58,7 @@ static func filmes_do(m: Mundo, x: Dictionary) -> Array:
 
 
 static func _saiu(m: Mundo, i: int) -> bool:
-	var a := int(Banco.F[i][3])
-	return a < m.ano() or (a == m.ano() and m.semana_abs(a, Rivais.semana_de(i)) <= m.semana)
+	return Rivais.estreia_real(m, i) <= m.semana
 
 
 ## Movimentos de que um filme real faz parte.

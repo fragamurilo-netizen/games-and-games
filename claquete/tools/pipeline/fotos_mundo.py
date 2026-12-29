@@ -178,6 +178,7 @@ def _um(q):
     g = _um.__dict__
     if "olho" not in g:
         import onnxruntime as ort
+        ort.disable_telemetry_events()
         g["olho"] = Olho(ort, np, cv2)
         so = ort.SessionOptions(); so.intra_op_num_threads = 1
         g["rede"] = ort.InferenceSession(str(MODELOS / "u2net_human_seg.onnx"), so, providers=["CPUExecutionProvider"])
@@ -280,6 +281,50 @@ def recortar(quantas):
     for r in d.values():
         c[r.get("erro", "ok")] = c.get(r.get("erro", "ok"), 0) + 1
     print("== recortes", c, flush=True)
+
+
+
+def permissao(lic):
+    if lic == "CC0":
+        return "https://creativecommons.org/publicdomain/zero/1.0/"
+    if lic == "Public domain":
+        return "https://creativecommons.org/publicdomain/mark/1.0/"
+    r = re.fullmatch(r"CC (BY(?:-SA)?) (1\.0|2\.0|2\.5|3\.0|4\.0)", lic)
+    return f"https://creativecommons.org/licenses/{r[1].lower()}/{r[2]}/" if r else ""
+
+
+def empacotar(quantas):
+    """A leitura no jogo é local. O índice delimita os WebP e guarda os créditos de cada corte."""
+    creditos = json.loads(CREDITOS.read_text(encoding="utf-8"))
+    cortes = json.loads(FICHA.read_text(encoding="utf-8"))
+    indice = {}
+    pacotes = []
+    # Se um pacote já está publicado, não o substitui por uma coleta incompleta.
+    dest = RAIZ / "data/mundo/fotos.json"
+    anterior = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else {}
+    for q, nome in lista(quantas):
+        c = creditos.get(q)
+        arq = BUILD / "recorte" / f"{q}.webp"
+        if not c or c["arq"] != nome or q not in cortes or "erro" in cortes[q] or not arq.exists():
+            continue
+        lic = permissao(c["lic"])
+        if not lic or not c["autor"] or c["autor"] == "Autoria não informada":
+            continue
+        dados = arq.read_bytes()
+        if not (dados.startswith(b"RIFF") and dados[8:12] == b"WEBP"):
+            raise ValueError(f"WebP inválido em {arq}")
+        if not pacotes or len(pacotes[-1]) + len(dados) > 320 * 1024:
+            pacotes.append(bytearray())
+        url = "https://commons.wikimedia.org/wiki/File:" + urllib.parse.quote(nome.replace(" ", "_"))
+        indice[q[1:]] = [f"perfis-{len(pacotes):03}", len(pacotes[-1]), len(dados), c["autor"], c["lic"], url, lic]
+        pacotes[-1].extend(dados)
+    if set(anterior) - set(indice):
+        raise ValueError("A coleta ainda não cobre todos os perfis já publicados. O pacote anterior foi preservado.")
+    SAIDA.mkdir(exist_ok=True, parents=True)
+    for i, pacote in enumerate(pacotes, 1):
+        (SAIDA / f"perfis-{i:03}.bin").write_bytes(pacote)
+    dest.write_text(json.dumps(indice, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"== {len(indice)} fotos individuais em {len(pacotes)} pacotes com créditos e origem")
 
 
 if __name__ == "__main__":

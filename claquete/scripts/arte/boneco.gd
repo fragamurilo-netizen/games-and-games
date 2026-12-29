@@ -176,6 +176,8 @@ func desenha(pose := "parado", fase := 0.0, graus := 45.0, sombra := true) -> vo
 			"cabeca": _p_cabeca(q[2])
 			"capa": _p_capa(q[2])
 			"feito": q[2].call()
+	# Os desenhos dos adereços capturam o próprio Boneco. Solte os Callables depois do último traço.
+	partes.clear()
 
 
 func _v(v: Vector3) -> Vector3:

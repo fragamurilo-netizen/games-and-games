@@ -1,6 +1,7 @@
 extends Tela
 ## Ilha de edição: a ordem das cenas na película, o ritmo, a duração, o final e a sessão-teste com plateia.
 
+const Negativo := preload("res://scripts/sim/negativo.gd")
 var f := {}
 
 
@@ -13,13 +14,16 @@ func monta() -> Control:
 	if fs.is_empty():
 		return vazio("A ilha está vazia", "O material chega aqui quando as filmagens terminam.", Ui.bot("Ver os filmes", func(): jogo.ir("filmes")))
 	f = filme_em_foco(fs)
-	if f.corte.is_empty(): f.corte = Producao.corte_padrao(m, f)
+	if f.corte.is_empty():
+		# Fallback de save anterior ao corte da equipe. Consultar a ilha não consome a semente.
+		f.corte = {"ritmo": Banco.generos[f.genero].ritmo, "dur": f.dur, "final": "roteiro", "seu": false}
 	var lado := Ui.coluna([], 6)
 	for x in fs:
 		lado.add_child(Ui.clicavel(Ui.linha([Poster.novo(m, x, 44), Ui.cresce(Ui.coluna([Ui.corta(Ui.rot(x.titulo, 15, Ui.TINTA, true)), Ui.rot("Pronto" if x.fase == "pronto" else "Fecha em %d sem." % maxi(1, int(x.prazo.pos) - int(x.semana_fase)), 13, Ui.BOM if x.fase == "pronto" else Ui.MEDIO)], 0))], 10), func(): muda("filme", x.id), x.id == f.id, 6, Ui.PAINEL))
-	var aba := Ui.linha([abas("ver", [["corte", "O corte do filme"], ["trailer", "O trailer"]], "corte")])
+	var aba := Ui.linha([abas("ver", [["corte", "Montagem"], ["ritmo", "Ritmo e teste"], ["trailer", "Trailer"]], "corte"), Ui.espaco(), Ui.bot("Assistir ao filme", func(): FilmeSet.assistir(self, f), true)])
 	if est.ver == "trailer": return dividir(rola("fs", lado), Ui.coluna([aba, SalaTrailer.monta(self, f)], 12), 236)
-	return dividir(rola("fs", lado), Ui.coluna([aba, _visor(), _pelicula(), Ui.enche(Ui.linha([Ui.enche(_mesa(), 1.0), Ui.enche(_plateia(), 1.15)], 26))], 14), 236)
+	var painel := Ui.linha([Ui.enche(_mesa(), 1.0), Ui.enche(_plateia(), 1.15)], 26) if est.ver == "ritmo" else _ilha()
+	return dividir(rola("fs", lado), Ui.coluna([aba, _visor(), _pelicula(), Ui.enche(painel)], 10), 216)
 
 
 func _pode() -> bool:
@@ -31,34 +35,28 @@ func _visor() -> Control:
 	var mg := 12.0 - 2.0 * m.nivel("pos")
 	var tot := 0
 	for c in f.cenas: if c.corte: tot += 1
-	var tx := Ui.coluna([Ui.tit(f.titulo, 44), Ui.rot("%s. Montagem de %s." % [Pecas.generos(f), m.pessoa(f.equipe.montagem.id).get("nome", "equipe da casa")], 15, Ui.CINZA)], 0)
+	var tx := Ui.coluna([Ui.corta(Ui.tit(f.titulo, 36)), Ui.corta(Ui.rot("%s. Montagem de %s." % [Pecas.generos(f), m.pessoa(f.equipe.montagem.id).get("nome", "equipe da casa")], 15, Ui.CINZA))], 0)
 	Ui.cresce(tx)
-	return Ui.linha([tx, Pecas.numero(_dur(f.corte.dur), "duração", Ui.TINTA, 44), Pecas.numero("%d de 8" % tot, "cenas-chave", Ui.TINTA, 44), Pecas.numero("%d a %d" % [maxf(1, no - mg), minf(99, no + mg)], "nota do corte", Ui.cor_nota(no), 44)], 34)
+	return Ui.linha([tx, Pecas.numero(_dur(f.corte.dur), "duração", Ui.TINTA, 44), Pecas.numero("%d de %d" % [tot, f.cenas.size()], "cenas-chave", Ui.TINTA, 44), Pecas.numero("%d a %d" % [maxf(1, no - mg), minf(99, no + mg)], "nota do corte", Ui.cor_nota(no), 44)], 34)
 
 
 static func _dur(min_: float) -> String:
 	return "%dh%02d" % [int(min_) / 60, int(min_) % 60]
 
 
-## A película com as oito cenas. Clicar tira ou devolve a cena ao filme.
+## Cada miniatura representa uma cena. A ordem segue a edição em uso.
 func _pelicula() -> Control:
 	var l := Ui.linha([], 3)
-	for i in f.cenas.size():
+	for i in Negativo.ordem(f, true):
 		var c: Dictionary = f.cenas[i]
 		var q := TextureRect.new()
 		q.texture = Quadro.textura(m, f, i, 320)
 		q.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		q.custom_minimum_size = Vector2(110, 82)
+		q.custom_minimum_size = Vector2(68, 62)
 		var col := Ui.coluna([q, Ui.linha([Ui.corta(Ui.rot(c.nome, 13, Ui.TINTA if c.corte else Ui.APAGADO, true)), Ui.rot(str(int(c.nota)), 15, Ui.cor_nota(c.nota), true)], 4)], 3)
-		var troca := func():
-			if not _pode(): return
-			c.corte = not c.corte
-			f.corte.seu = true
-			m.salvar()
-			refaz()
-		var p := Ui.clicavel(col, troca, false, 5, Color("0c0e13"))
-		Ui.cresce(p, 1.35 if c.slot == 5 else (1.15 if c.slot in [0, 6] else 1.0))
-		p.tooltip_text = "%s\n%s" % [c.texto, "Clique para %s" % ("tirar do filme" if c.corte else "devolver ao filme")] if _pode() else c.texto
+		var p := Ui.clicavel(col, func(): muda("fotograma", i), i == _selecionada(), 4, Color("0c0e13"))
+		Ui.cresce(p, Negativo.duracao(c) / 16.0)
+		p.tooltip_text = "%s · %.1f s\n%s" % [c.nome, Negativo.duracao(c), c.texto]
 		if not c.corte: p.modulate = Color(1, 1, 1, 0.38)
 		l.add_child(p)
 	return Ui.coluna([_furos(), l, _furos()], 0)
@@ -177,3 +175,88 @@ func _sala(t: Dictionary) -> Control:
 			c.draw_circle(Vector2(x, y + 16 * e), 9.5 * e, cor.darkened(0.35), true, -1, true)
 			c.draw_style_box(Ui.caixa(Color("5b1a29").lerp(Color("8c2a3d"), g[0] / 6.0), 4), Rect2(x - 11 * e, y + 13 * e, 22 * e, 13 * e)))
 	return c
+
+
+func _selecionada() -> int:
+	return clampi(int(est.get("fotograma", 0)), 0, f.cenas.size() - 1)
+
+
+func _guardar() -> void:
+	f.corte.seu = true
+	m.salvar()
+	refaz()
+
+
+func _ilha() -> Control:
+	var k := _selecionada()
+	var c: Dictionary = f.cenas[k]
+	var cont := Negativo.continuidade(f)
+	var janela := Ui.coluna([Ui.corta(Ui.tit(c.nome, 26)), Ui.enche(FilmeSet.visor(self, f, k, 610)), Ui.rot(c.texto, 14, Ui.TINTA, false, true)], 7)
+	if c.corte:
+		var dados: Dictionary = cont.cenas[k]
+		janela.add_child(Ui.rot("Minuto %d · relação %+d" % [dados.min, dados.relacao], 15, Ui.CINZA))
+		if c.has("entrega"):
+			var nomes: Array = c.get("sabe", []).map(func(i): return Nomes.chama(f.papeis[i]))
+			janela.add_child(Ui.rot("%s · %s" % [", ".join(nomes), c.entrega], 14, Ui.CINZA, false, true))
+		janela.add_child(Ui.bot("Assistir a partir daqui", func(): FilmeSet.assistir(self, f, "", k)))
+	else: janela.add_child(Ui.rot("Fora do corte", 14, Ui.MEDIO))
+	var ed := Ui.coluna([], 7)
+	ed.add_child(Ui.rot("Mesa de corte · %.1f s" % Negativo.duracao(c), 16, Ui.TINTA, true))
+	if _pode():
+		var tira := Ui.bot("Retirar cena" if c.corte else "Incluir cena", func():
+			c.corte = not c.corte
+			_guardar())
+		tira.disabled = c.corte and Negativo.ordem(f).size() <= 1
+		var mover := func(n: int):
+			if Negativo.mover(f, k, n): _guardar()
+		ed.add_child(Ui.linha([Ui.bot_ic("voltar", mover.bind(-1), "Mover antes"), Ui.bot_ic("avante", mover.bind(1), "Mover depois"), tira], 6))
+		for ponta in ["entrada", "saida"]:
+			var pontos := [0, 1, 2, 3, 4]
+			var escolha := Ui.opcoes(pontos.map(func(x): return "%d s" % x if x else "Sem corte"), int(c.get(ponta, 0)), func(i):
+				c[ponta] = pontos[i]
+				_guardar())
+			ed.add_child(Ui.linha([Ui.larg(Ui.rot("Aparar início" if ponta == "entrada" else "Aparar fim", 14, Ui.CINZA), 94), Ui.cresce(escolha)]))
+		ed.add_child(Ui.opcoes(Negativo.SOM.values(), Negativo.SOM.keys().find(c.get("som", "seco")), func(i):
+			c.som = Negativo.SOM.keys()[i]
+			_guardar()))
+		if c.get("funcao", "") == "reacao" and Negativo.tomada(c).get("direcao", {}).get("plano", "") in ["detalhe", "cobertura"]:
+			ed.add_child(Ui.bot("Revelar cedo" if c.get("guardar", false) else "Guardar para o clímax", func():
+				c.guardar = not c.get("guardar", false)
+				_guardar()))
+	else: ed.add_child(Ui.rot("Cópia fechada", 14, Ui.CINZA))
+	ed.add_child(FilmeCenas.tomadas(self, f, k, _pode()))
+	var notas := Ui.coluna([], 8)
+	notas.add_child(Ui.rot("Continuidade", 16, Ui.TINTA, true))
+	for aviso in cont.avisos:
+		notas.add_child(Ui.clicavel(Ui.rot("%d min · %s" % [aviso.min, aviso.texto], 14, Ui.MEDIO, false, true), func(): muda("fotograma", aviso.cena), false, 5, Ui.PAINEL))
+	if not cont.avisos: notas.add_child(Ui.rot("As pistas têm explicação neste corte.", 14, Ui.BOM, false, true))
+	var op := Negativo.conserto(f)
+	if op:
+		notas.add_child(Ui.rot(op.txt, 14, Ui.CINZA, false, true))
+		var custo: float = op.custo * (1.0 - float(f.socio.parte))
+		var b := Ui.bot("Corrigir por %s" % m.dinheiro(custo), func():
+			if Negativo.reparar(m, f): _guardar())
+		b.disabled = custo > m.estudio.caixa
+		notas.add_child(b)
+	notas.add_child(Ui.separador())
+	_vozes(notas)
+	return Ui.linha([Ui.enche(janela, 1.35), Ui.enche(rola("edicao", ed), 1.05), Ui.enche(rola("continuidade", notas))], 16)
+
+
+func _vozes(notas: Control) -> void:
+	notas.add_child(Ui.rot("Versões", 16, Ui.TINTA, true))
+	for nome in Negativo.EDICOES:
+		var salva: Dictionary = f.get("versoes", {}).get(nome, {})
+		var titulo: String = Negativo.EDICOES[nome]
+		notas.add_child(Ui.rot(titulo + (" · %s · %d alertas" % [_dur(salva.corte.dur), salva.avisos] if salva else ""), 14, Ui.CINZA, false, true))
+		var l := Ui.fluxo([], 4)
+		if _pode():
+			l.add_child(Ui.bot("Atualizar" if salva else "Guardar", func():
+				if Negativo.guardar(f, nome): _guardar()))
+			if salva:
+				l.add_child(Ui.bot("Usar", func():
+					if Negativo.restaurar(f, nome): _guardar()))
+		if salva: l.add_child(Ui.bot_ic("play", func(): FilmeSet.assistir(self, f, nome), "Assistir " + titulo.to_lower()))
+		notas.add_child(l)
+	notas.add_child(Ui.rot("Vai para a estreia o corte em uso quando a pós terminar. As duas versões ficam guardadas.", 13, Ui.CINZA, false, true))
+	notas.add_child(Ui.bot("Ver sessão-teste", func(): muda("ver", "ritmo")))

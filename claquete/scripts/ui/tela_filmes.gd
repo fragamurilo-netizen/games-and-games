@@ -112,7 +112,7 @@ func _geral() -> Control:
 		["camera", "Equipe técnica", "%d de 3 contratados" % tec, tec == 3, "equipe"],
 		["dinheiro", "Verba", "%s, %d%% do que a história pede" % [m.dinheiro(f.orcamento), int(k * 100)], k >= 0.5, "verba"],
 		["globo", "Locações", ", ".join(f.locais.map(func(l): return Banco.locacao(l).nome)) if f.locais else "Tudo em estúdio", true, "locais"],
-		["claquete", "Storyboard", "%d de 8 cenas planejadas por você" % plan, true, "cenas"],
+		["claquete", "Storyboard", "%d de %d cenas planejadas por você" % [plan, f.cenas.size()], true, "cenas"],
 		["aperto", "Sócios", "%s paga %d%%" % [f.socio.nome, int(f.socio.parte * 100)] if f.socio.nome else "O estúdio paga sozinho", true, "verba"]]:
 		var tx := Ui.coluna([Ui.rot(x[1], 16, Ui.TINTA, true), Ui.corta(Ui.rot(x[2], 14, Ui.CINZA))], 0)
 		Ui.cresce(tx)

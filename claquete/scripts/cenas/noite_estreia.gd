@@ -72,6 +72,8 @@ func _convidados() -> Array:
 		if a != "" and not v.any(func(x): return x[0] == a) and not _ausente(a): v.append([a, "Vive %s" % f.papeis[i].nome])
 	var d: String = f.equipe.direcao.id
 	if d != "" and not v.any(func(x): return x[0] == d) and not _ausente(d): v.push_front([d, "Direção"])
+	if m.fundador and not v.any(func(x): return x[0] == Fundador.ID):
+		v.push_front([Fundador.ID, "Produção" if f.get("produtor", "") == Fundador.ID else "Fundação do estúdio"])
 	return v
 
 

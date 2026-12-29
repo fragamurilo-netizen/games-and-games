@@ -18,6 +18,7 @@ static func dados(m: Mundo, f: Dictionary) -> Dictionary:
 	var l := Banco.locacao(f.loc)
 	var d := {"id": f.id, "titulo": f.titulo, "genero": f.genero, "genero2": f.genero2, "ano": m.ano(), "iso": l.get("iso", f.pais), "pais": f.pais, "epoca": f.epoca, "tema": f.temas[0] if f.temas.size() else "", "visual": l.get("visual", "cidade"), "loc": f.loc,
 		"real": false, "estudio": m.estudio.nome, "nomes": [], "fama": 0.0, "ficha": [], "selos": []}
+	d.objeto = f.get("objeto", "")
 	var ps: Array = f.papeis.duplicate()
 	ps.sort_custom(func(a, b): return (a.peso + (0.5 if a.nome_cartaz else 0.0)) > (b.peso + (0.5 if b.nome_cartaz else 0.0)))
 	d.pers = []
@@ -375,11 +376,11 @@ static func melhor(m: Mundo, f: Dictionary, tentativas: int, semente: int) -> Di
 ## Partes da capa que podem ser seguradas, trocadas sozinhas ou herdadas de outra capa.
 const PARTES := {
 	"gente": ["Personagens", ["pers", "pos", "zoom", "dx", "dy"]],
-	"comp": ["Composição", ["comp", "lado", "ty", "tam", "giro", "veu"]],
+	"comp": ["Composição", ["comp", "lado", "ty", "tam", "giro", "veu", "alinhar"]],
 	"fundo": ["Cenário", ["fundo", "semente", "h"]],
 	"cor": ["Cores", ["pal", "cores", "trato"]],
 	"letra": ["Letra", ["fonte", "fonte2", "fmt", "efeito", "cor_t"]],
-	"simbolo": ["Símbolo", ["motivo", "mt", "mx", "my", "mc"]],
+	"simbolo": ["Símbolo", ["motivo", "mt", "mx", "my", "mc", "ideia_visual", "perspectiva", "mistura", "recorte"]],
 	"luz": ["Luz e clima", ["luz", "clima"]],
 	"fim": ["Acabamento", ["tecnica", "textura", "moldura", "escola"]],
 	"texto": ["Textos", ["titulo", "nomes", "frase", "ficha", "estreia", "estudio", "selos"]]}
@@ -390,7 +391,7 @@ const FECHADOS := ["liso", "claro", "formas", "listras", "leque", "papel", "mapa
 static func _herda(e: Dictionary, de_: Dictionary, partes: Array) -> void:
 	for p in partes:
 		for k in PARTES[p][1]:
-			if de_.has(k): e[k] = de_[k]
+			if de_.has(k): e[k] = de_[k].duplicate(true) if de_[k] is Dictionary or de_[k] is Array else de_[k]
 			else: e.erase(k)
 
 
@@ -454,6 +455,7 @@ static func leva(d: Dictionary, semente: int, quantas: int, op := {}) -> Array:
 		_herda(e, base, presas)
 		if op.get("tecnica", "") != "": e.tecnica = op.tecnica
 		_acerta(e, d, r, presas)
+		_herda(e, base, presas)
 		c.append([e, 0.0, _palpite(d, e)])
 	c.sort_custom(func(a, b): return a[2] > b[2])
 	c.resize(int(quantas * (5.0 - 0.55 * clampi(op.get("olho", 1), 1, 5))))
@@ -477,7 +479,7 @@ static func variacoes(d: Dictionary, base: Dictionary, semente: int, quantas: in
 	r.seed = semente
 	var roda := [["cor"], ["letra"], ["fundo"], ["comp"], ["cor", "letra"], ["simbolo"], ["fundo", "cor"], ["fim", "cor"], ["comp", "letra"], ["letra", "fundo"]]
 	var livres: Array = roda.filter(func(x): return x.all(func(p): return p not in op.get("segura", [])))
-	if livres.is_empty(): livres = [["cor"]]
+	if livres.is_empty(): return [{"e": base.duplicate(true), "txt": "Libere uma camada para variar"}]
 	var v := [{"e": base.duplicate(true), "txt": "a original"}]
 	var i := 0
 	while v.size() < quantas and i < quantas * 6:
@@ -491,6 +493,7 @@ static func variacoes(d: Dictionary, base: Dictionary, semente: int, quantas: in
 		if "simbolo" in partes and e.motivo == "": e.motivo = _um(r, motivos_de(d) + Banco.capas.generos[d.genero].motivo)
 		if "comp" in partes: e.erase("pos")
 		_acerta(e, d, r, PARTES.keys().filter(func(p): return p not in partes))
+		_herda(e, base, op.get("segura", []))
 		if v.any(func(x): return _mesma(x.e, e)): continue
 		v.append({"e": e, "txt": "mudou: " + ", ".join(partes.map(func(p): return PARTES[p][0].to_lower()))})
 	return v
@@ -521,6 +524,8 @@ static func _mesma(a: Dictionary, b: Dictionary) -> bool:
 
 ## A capa em poucas palavras: composição, cenário ou símbolo, e paleta.
 static func conceito(e: Dictionary) -> String:
+	if e.comp == "motivo" and e.get("ideia_visual", "") in Capa.Ensaio.NOMES:
+		return "%s · %s" % [Capa.Ensaio.NOMES[e.ideia_visual], Motivos.TODOS.get(e.motivo, "símbolo").to_lower()]
 	var C: Dictionary = Banco.capas
 	var v := [C.composicoes[e.comp][0]]
 	if CapaReal.tem(e.comp):
@@ -668,3 +673,106 @@ static func avaliar(m: Mundo, d: Dictionary, e: Dictionary, info: Dictionary) ->
 	# um defeito grave puxa a capa inteira, e os últimos pontos são os mais difíceis
 	nota = lerpf(nota, minf(v[0][1], v[3][1]), 0.18)
 	return {"nota": clampf(100.0 * pow(nota / 100.0, 1.3), 1, 100), "itens": v}
+
+
+## O elemento de cena persiste em todos os formatos, inclusive se o título mudar.
+static func ideias(d: Dictionary, base := {}, presas := []) -> Array:
+	var v := []
+	var objeto: String = d.get("objeto", "")
+	if objeto not in Motivos.TODOS: objeto = Banco.capas.generos[d.genero].motivo[0]
+	for k in Capa.Ensaio.NOMES:
+		var e := Capa.vazia()
+		var i := v.size()
+		for j in ["pers", "titulo", "nomes", "estudio", "ficha", "selos", "estreia"]:
+			e[j] = d.get(j, e[j])
+		e.merge({"ideia_visual": k, "motivo": objeto, "comp": "motivo", "cores": Capa.Ensaio.PALETAS[i].duplicate(),
+			"semente": hash([d.id, k]), "fonte": ["Anton", "AbrilFatface", "LeagueGothic"][i], "ty": 0.751,
+			"tam": 0.86, "mt": 0.914, "my": 1.08, "cor_t": 2, "veu": 0.0}, true)
+		if base: _herda(e, base, presas)
+		if v.any(func(x): return x.e == e): continue
+		v.append({"e": e.duplicate(true), "txt": conceito(e)})
+	return v
+
+
+const SEGURA := Rect2(0.055, 0.08, 1.89, 2.84)
+const AVISOS := {"fora": "Título fora da margem", "contraste": "Letra sem contraste", "rosto": "Letra sobre o rosto", "mini": "Letra miúda na vitrine", "repete": "Composição repetida"}
+
+
+static func assinatura(e: Dictionary) -> int:
+	return hash([e.comp, e.get("ideia_visual", ""), e.fundo, e.motivo, e.fmt, e.lado, e.ty > 0.5, e.get("pos", {})])
+
+
+## Confere a área efetiva da letra, mesmo em escada e após o giro.
+static func conferir(e: Dictionary, info: Dictionary, repetiu := false) -> Array:
+	var a: Rect2 = info.get("titulo", Rect2())
+	var giro := -6.0 if e.fmt == "escada" and e.giro == 0.0 else float(e.giro)
+	if giro != 0 and e.fmt != "vertical":
+		var r := Vector2.RIGHT.rotated(deg_to_rad(giro)).abs()
+		var lado := r * a.size.x + Vector2(r.y, r.x) * a.size.y
+		a = Rect2(a.get_center() - lado * 0.5, lado)
+	var v := []
+	if not SEGURA.encloses(a): v.append("fora")
+	if info.get("contraste", 0) < 2.7: v.append("contraste")
+	if float(info.get("letra", 0)) * 52.0 < (6.5 if e.fonte.get_slice(":", 0) in FINAS else 4.6): v.append("mini")
+	for q in info.get("rostos", []):
+		if a.intersection(q).get_area() > 0.16 * maxf(0.001, q.get_area()):
+			v.append("rosto")
+			break
+	if repetiu: v.append("repete")
+	return v
+
+
+## Nunca muda o texto, o elenco ou uma trava. Refaz a prova depois para expor conflitos restantes.
+static func corrigir(e: Dictionary, info: Dictionary, travas := [], repetiu := false, em_cima := false) -> Dictionary:
+	var avisos := conferir(e, info, repetiu)
+	var x := e.duplicate(true)
+	if avisos.is_empty(): return x
+	if "letra" not in travas:
+		x.fmt = "bloco"
+		x.cor_t = -1
+		if "mini" in avisos: x.fonte = "Anton"
+		if "contraste" in avisos: x.efeito = "faixa"
+	if "comp" not in travas:
+		x.giro = 0.0
+		x.tam = 0.95
+		x.alinhar = ""
+		x.veu = -1.0
+		var alto := 0.0
+		var baixo := 0.0
+		for a in info.get("rostos", []):
+			alto += a.intersection(Rect2(0, 0.18, 2, 0.83)).get_area()
+			baixo += a.intersection(Rect2(0, 1.75, 2, 0.83)).get_area()
+		x.ty = 0.15 if em_cima or alto < baixo else 0.805
+		if repetiu: x.lado *= -1
+	if "mini" in avisos and "letra" not in travas:
+		var melhor := -1.0
+		var y := x.duplicate()
+		for fonte in ["LeagueGothic", "Anton", "Staatliches"]:
+			for fmt in ["bloco", "linha"]:
+				y.fonte = fonte
+				y.fmt = fmt
+				var altura := float(Capa._titulo(y).alts.min())
+				if altura > melhor:
+					melhor = altura
+					x.fonte = fonte
+					x.fmt = fmt
+	_herda(x, e, travas)
+	return x
+
+
+static func formatos(ano: int) -> Dictionary:
+	var v := {"cinema": ["Cinema", 2.0 / 3.0], "festival": ["Festival", 0.75]}
+	if ano >= 1976: v.video = ["Vídeo doméstico", 1.0]
+	if ano >= 2007: v.streaming = ["Streaming", 16.0 / 9.0]
+	return v
+
+
+static func familia(e: Dictionary, ano: int, iso: String, titulo: String, travas := []) -> Array:
+	var v := []
+	for k in formatos(ano):
+		var x := e.duplicate(true)
+		if "texto" not in travas:
+			if not titulo.strip_edges().is_empty(): x.titulo = titulo.strip_edges()
+			if k != "cinema": x.estreia = {"festival": "Em exibição", "video": "Edição para colecionadores", "streaming": "Assista agora"}[k]
+		v.append({"e": x, "ano": ano, "iso": iso, "midia": k, "nome": formatos(ano)[k][0], "aspecto": formatos(ano)[k][1]})
+	return v

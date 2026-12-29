@@ -13,6 +13,7 @@ var m: Mundo
 var f: Dictionary
 var k := 0
 var c: Dictionary
+var opcoes := {}
 var jogo
 var estado := -1
 var falta := 0.0
@@ -39,6 +40,7 @@ static func novo(jogo_, f_: Dictionary, k_: int) -> SetIso:
 	x.f = f_
 	x.k = k_
 	x.c = f_.cenas[k_]
+	x.opcoes = Producao.Negativo.direcao(x.c)
 	x._monta()
 	return x
 
@@ -46,6 +48,7 @@ static func novo(jogo_, f_: Dictionary, k_: int) -> SetIso:
 func _monta() -> void:
 	dens = 2.4
 	_r.seed = hash([f.id, k])
+	_meio.x += 0.45 * opcoes.marca
 	fora = c.ext and not _digital()
 	claro = fora and not c.noite
 	mundo = Rect2(-4, -4, 27, 25) if fora else Rect2(0, 0, 23, 20)
@@ -59,7 +62,7 @@ func _monta() -> void:
 	add_child(fundo)
 	move_child(fundo, 0)
 	var des := CenarioIso.new(d, {"set": c.set, "noite": c.noite, "fora": fora, "claro": claro, "digital": _digital(), "mundo": mundo, "marcas": _marcas()})
-	piso("set|%s|%s|%s|%s" % [c.set, c.noite, fora, _digital()], func(i: Iso): des.chao(i), 9.5)
+	piso("set|%s|%s|%s|%s|%d|%d" % [c.set, c.noite, fora, _digital(), opcoes.marca, c.quem.size()], func(i: Iso): des.chao(i), 9.5)
 	if not _digital():
 		for q in d.m: _movel(q[0], O.x + q[1], O.y + q[2], q[3] if q.size() > 3 else {"arvore": "4f7d4a", "caixote": "a57b48"}.get(q[0], "7c3a35"))
 	else:
@@ -68,7 +71,8 @@ func _monta() -> void:
 	_equipamento()
 	_elenco()
 	_gente()
-	if not claro: _luzes_do_set()
+	if not claro or opcoes.luz != "natural": _luzes_do_set()
+	if opcoes.luz == "projetor": _projetor()
 	_painel()
 	_proximo()
 
@@ -110,13 +114,13 @@ func _marcas() -> Array:
 func _elenco() -> void:
 	if f.fase == "pre": return
 	var pr := _marcas()
-	var dados := Quadro.dados(m, f, k)
+	var dados := Quadro.dados(m, f, k, {"livre": true})
 	for i in c.quem.size():
 		var papel: Dictionary = f.papeis[c.quem[i]]
 		var trajes: Dictionary = dados.pers[i]
 		var q := m.pessoa(papel.ator)
-		var fi: Dictionary = Figurino.ficha(q, m.ano()) if not q.is_empty() else trajes.f
-		var op := {"idade": Figurino.idade(q, m.ano()) if not q.is_empty() else trajes.op.idade, "roupa": trajes.op.roupa, "cores": trajes.op.cores, "fiel": true}
+		var fi: Dictionary = trajes.f
+		var op := {"idade": trajes.op.idade, "roupa": trajes.op.roupa, "cores": trajes.op.cores, "fiel": true}
 		var g := _poe_gente(fi, op, pr[i], 84.0, q.get("nome", papel.nome), "%s, %s" % [papel.nome, papel.get("funcao", "elenco")] if papel.has("funcao") else "No papel de %s" % papel.nome, papel.ator)
 		atores.append(g)
 
@@ -146,7 +150,12 @@ func _tecnico(n: int, o: Vector2, papel: String, pose := "parado", graus := 270.
 func _chefe(fn: String, o: Vector2, papel: String, graus: float) -> Figurante:
 	var id: String = f.equipe.get(fn, {}).get("id", "")
 	var q := m.pessoa(id)
-	if q.is_empty(): return _tecnico(hash(fn) % 50, o, papel, "parado", graus)
+	if not q.get("ficticio", false):
+		var duplo := _tecnico(hash(fn) % 50, o, papel, "parado", graus)
+		duplo.nome = q.get("nome", papel)
+		duplo.set_meta("id", id)
+		duplo.set_meta("papel", papel + " · representação ilustrada")
+		return duplo
 	var fi := Figurino.ficha(q, m.ano())
 	var g := _poe_gente(fi, {"idade": Figurino.idade(q, m.ano()), "roupa": Figurino.traje(q, m.ano()), "fiel": true}, o, 84.0, q.nome, papel, id)
 	g.faz("parado", graus)
@@ -157,7 +166,7 @@ func _gente() -> void:
 	var ano := m.ano()
 	equipe.direcao = _chefe("direcao", Vector2(6.0, 11.5), "Direção", 315.0)
 	equipe.foto = _chefe("fotografia", Vector2(11.4, 14.3), "Direção de fotografia", 315.0)
-	equipe.camera = _tecnico(3, Vector2(9.9, 14.4), "Operação de câmera", "parado", 270.0)
+	equipe.camera = _tecnico(3, Vector2(9.9 + opcoes.camera, 14.4), "Operação de câmera", "parado", 270.0)
 	equipe.claquete = _tecnico(8, Vector2(13.6, 12.7), "Claquete", "claquete", 90.0)
 	equipe.continuista = _tecnico(12, Vector2(5.3, 13.9), "Continuidade", "prancheta", 45.0)
 	equipe.maquiagem = _tecnico(16, Vector2(16.2, 9.2), "Maquiagem e cabelo", "parado", 90.0)
@@ -182,7 +191,7 @@ func _roupa_figurante(i: int) -> String:
 func _equipamento() -> void:
 	var ano := m.ano()
 	if c.abordagem == "grandioso": _movel("grua", 9.0, 9.9 + 1.4)
-	if c.abordagem not in ["camera_mao", "plano_sequencia"] or ano < 1955: _camera = _movel("camera", 9.3, 12.2)
+	if c.abordagem not in ["camera_mao", "plano_sequencia"] or ano < 1955: _camera = _movel("camera", 9.3 + opcoes.camera, 12.2 - (float(opcoes.lente) - 50.0) * 0.013)
 	if _camera: _trilho = _camera.position
 	_movel("cadeira_direcao", 5.6, 10.9)
 	_movel("estojos", 17.6, 13.4)
@@ -208,6 +217,7 @@ func _equipamento() -> void:
 ## Fachos do refletor até o cenário, somados à imagem.
 func _luzes_do_set() -> void:
 	var quente := Color(1.0, 0.86, 0.6) if not c.noite else Color(0.62, 0.76, 1.0)
+	quente = {"quente": Color("ffbf72"), "fria": Color("83c6ff"), "projetor": Color("fff2c2")}.get(opcoes.luz, quente)
 	for q in [[14.4, 4.6, 0.0], [6.4, 12.9, 0.0], [15.4, 7.6, 0.0], [2.0, 0.7, 7.0], [11.0, 0.7, 7.0]]:
 		if q[2] > 0.0 and fora: continue
 		var de := tela(q[0] + 0.65, q[1] + 0.65, 3.35 if q[2] == 0.0 else q[2])
@@ -261,7 +271,7 @@ func _proximo() -> void:
 			if _camera:
 				var x := 1.9 if tomada % 2 else 0.0
 				create_tween().tween_property(_camera, "position", _trilho + tela(x, 0), 8.0)
-				equipe.camera.vai([Vector2(9.9 + x, 14.4)] as Array[Vector2], "parado")
+				equipe.camera.vai([Vector2(9.9 + x + opcoes.camera, 14.4)] as Array[Vector2], "parado")
 			else:
 				equipe.camera.vai([Vector2(8.0, 11.0), Vector2(12.4, 10.4), Vector2(9.0, 11.2)] as Array[Vector2], "camera", func(): equipe.camera.faz("camera", 270.0))
 				equipe.camera.veloc = 0.7
@@ -294,7 +304,7 @@ func _acao() -> void:
 		var g := atores[i]
 		var o: Vector2 = g.get_meta("casa")
 		var de_frente := 45.0 if atores.size() == 1 else (0.0 if i % 2 == 0 else 90.0)
-		g.ritmo = _r.randf_range(1.1, 1.7)
+		g.ritmo = _r.randf_range(1.1, 1.7) * opcoes.ritmo * (1.2 if opcoes.intencao == "aberta" else 0.94)
 		match c.tipo:
 			"acao", "perseguicao": g.vai([o + Vector2(2.4, 0.5), o + Vector2(-2.6, 0.9), o + Vector2(2.0, 0.2), o] as Array[Vector2], "corre", g.faz.bind("fala", 45.0))
 			"luta": g.faz("luta", 0.0 if i % 2 == 0 else 180.0)
@@ -304,7 +314,7 @@ func _acao() -> void:
 			"tensao": g.vai([o + Vector2(-1.8, 0.2), o + Vector2(1.2, 0.8)] as Array[Vector2], "anda", g.faz.bind("parado", 45.0)); g.veloc = 0.6
 			"espetaculo": g.faz(["acena", "celebra"][i % 2], 45.0)
 			"emocao": g.faz("reza" if i == 0 else "parado", 45.0)
-			_: g.faz("fala" if i < 2 else "parado", de_frente)
+			_: g.faz("fala" if i == opcoes.foco else "parado", de_frente)
 
 
 func _process(dt: float) -> void:
@@ -378,3 +388,29 @@ func passou(p: Vector2) -> void:
 func clicou(p: Vector2) -> void:
 	var g := _quem(p)
 	if g and g.get_meta("id") != "": jogo.abrir_pessoa(g.get_meta("id"))
+
+
+## Cabine, poltronas e feixe de luz atravessando a fumaça da sala.
+func _projetor() -> void:
+	for i in 4:
+		_movel("poltrona", 6.6 + i * 1.65, 6.0, "803544")
+	var origem := tela(5.1, 9.3, 2.8)
+	var destino := tela(13.3, 6.1, 1.8)
+	var penumbra := Polygon2D.new()
+	penumbra.polygon = PackedVector2Array([origem, destino - Vector2(0, 58), destino + Vector2(0, 58)])
+	penumbra.vertex_colors = PackedColorArray([Color(1, 0.96, 0.72, 0.74), Color(1, 0.96, 0.78, 0.04), Color(1, 0.96, 0.78, 0.02)])
+	penumbra.material = _soma
+	aereo.add_child(penumbra)
+	_feixes.append(penumbra)
+	_movel("camera", 4.5, 8.7)
+	for i in 30:
+		var ponto := Polygon2D.new()
+		ponto.polygon = PackedVector2Array([Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0), Vector2(0, 1)])
+		var u := _r.randf()
+		ponto.position = origem.lerp(destino, u) + Vector2(0, u * _r.randf_range(-43, 43))
+		ponto.color = Color(1, 0.92, 0.72, _r.randf_range(0.15, 0.55))
+		aereo.add_child(ponto)
+		var tempo := _r.randf_range(2.5, 5)
+		var anim := ponto.create_tween().set_loops()
+		anim.tween_property(ponto, "position", ponto.position + Vector2(6, -10), tempo)
+		anim.tween_property(ponto, "position", ponto.position, tempo)

@@ -1,14 +1,28 @@
 extends RefCounted
 ## Joga sozinho para medir equilíbrio: competente, sem ser perfeito. Uso: --tool=robo --anos=10 --ano0=1974 --pais=US --porte=medio --partidas=3
 
-static func jogar(ano0: int, pais: String, porte: String, anos: int, semente: int, habil := 1.0) -> Dictionary:
-	var m := Mundo.novo("Robô", porte, ano0, pais, semente)
+static func jogar(ano0: int, pais: String, porte: String, anos: int, semente: int, habil := 1.0, carreira := false) -> Dictionary:
+	Banco.carregar()
+	var configuracao := Fundador.opcoes(pais, ano0) if carreira else {}
+	if carreira: configuracao.sala = false
+	var m := Mundo.novo("Robô", porte, ano0, pais, semente, 0, configuracao)
+	if carreira and porte != "gigante":
+		var vaga := Diretoria.abrir_vaga(m, "desenvolvimento")
+		var ideia := Pauta.criar(m, true)
+		Diretoria.entrevistar(m, vaga.lista[0], ideia, true)
+		Diretoria.propor(m, vaga, vaga.lista[0])
+	var tempos := []
 	var t := Time.get_ticks_msec()
 	for s in anos * 52:
 		if m.fim != "": break
 		_decide(m, habil)
 		if s % 2 == 0: _projetos(m, habil)
+		var inicio := Time.get_ticks_usec()
 		if not m.avancar(): break
+		tempos.append((Time.get_ticks_usec() - inicio) / 1000.0)
+	tempos.sort()
+	if tempos and carreira:
+		print("Carreira %s %d a %d · %d semanas · mediana %.2f ms · p95 %.2f ms · máximo %.2f ms · pico estático %.1f MiB" % [pais, ano0, m.ano(), tempos.size(), tempos[tempos.size()/2], tempos[ceili(tempos.size()*0.95)-1], tempos[-1], OS.get_static_memory_peak_usage()/1048576.0])
 	var ls := m.lancados()
 	var fechados := ls.filter(func(f): return f.fase == "catalogo")
 	var d := {"m": m, "ms_ano": (Time.get_ticks_msec() - t) / float(anos), "filmes": ls.size(), "lucro": fechados.filter(func(f): return m.lucro(f) > 0).size() / maxf(1.0, fechados.size()), "critica": 0.0, "publico": 0.0, "roi": 0.0, "topo": 0.0, "premios": 0}
@@ -159,7 +173,7 @@ static func rodar(o: Dictionary) -> int:
 	var porte: String = o.get("porte", "medio")
 	var anos := int(o.get("anos", "8"))
 	for k in int(o.get("partidas", "2")):
-		var d := jogar(ano0, pais, porte, anos, 100 + k * 17, float(o.get("habil", "1")))
+		var d := jogar(ano0, pais, porte, anos, 100 + k * 17, float(o.get("habil", "1")), o.has("carreira"))
 		var m: Mundo = d.m
 		print("%d %s %-12s | %2d filmes | lucro %3d%% | retorno %.2f | crítica %4.1f público %4.1f | maior %s | prêmios %d | prestígio %d | caixa %s de %s (x%.1f corrigido) | %s| %d ms/ano" % [ano0, pais, porte, d.filmes, int(d.lucro * 100), d.roi, d.critica, d.publico, m.dinheiro(d.topo), d.premios, int(m.estudio.prestigio), m.dinheiro(m.estudio.caixa), m.dinheiro(m.historico[0].caixa),
 			m.estudio.caixa / m.historico[0].caixa * Banco.indice(ano0) / m.indice(), (m.fim + " %d " % m.ano()) if m.fim else "", int(d.ms_ano)])

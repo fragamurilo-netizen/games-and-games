@@ -25,7 +25,7 @@ static func _forca(m: Mundo, n: Dictionary) -> float:
 		elif m.series.has(n.filme): v += 20.0
 		else:
 			var o := m.obra(n.filme)
-			if not o.is_empty(): v += clampf(o.bil / maxf(0.01, Banco.indice(o.ano)) / 14.0, 0.0, 22.0)
+			if not o.is_empty() and not o.get("serie", false): v += clampf(Rivais.acumulado(m, o, n.s) / maxf(0.01, Banco.indice(o.ano)) / 14.0, 0.0, 22.0)
 	if String(n.txt).contains(m.estudio.nome): v += 12.0
 	return v
 
@@ -99,7 +99,7 @@ static func _seccoes(m: Mundo, s: int, parada: Array, ja: Array) -> Array:
 		d.meu = true
 		_do_meu(m, d, f, s)
 		r.append(d)
-	var dez := Rivais.maiores(m, ano - 10, ano - 10, 3) if ano >= 1925 else []
+	var dez := Rivais.maiores(m, ano - 10, ano - 10, 3, false, s) if ano >= 1925 else []
 	if dez.size():
 		var d := _vazia("memoria", "Há dez anos", "Em %d, a fila era para %s" % [ano - 10, dez[0].titulo], dez[0].id)
 		d.arte = ["cartaz", dez[0].id]
@@ -130,7 +130,10 @@ static func materia(m: Mundo, n: Dictionary, s: int) -> Dictionary:
 	var h := hash([n.txt, n.s])
 	var frases := _frases(n.txt)
 	var d := {"tipo": n.tipo, "chapeu": Banco.jornal.chapeus.get(n.tipo, "Cinema"), "titulo": frases[0].trim_suffix("."), "linha": " ".join(frases.slice(1)), "corpo": [_escolhe(Banco.jornal.abre.get(n.tipo, [""]), h)], "arte": [], "filme": n.filme, "quem": n.quem, "meu": m.filmes.has(n.filme) or m.series.has(n.filme) or String(n.txt).contains(m.estudio.nome)}
-	if m.filmes.has(n.filme): _do_meu(m, d, m.filmes[n.filme], s)
+	if n.has("fechamento"):
+		d.corpo = n.fechamento.duplicate()
+		if m.filmes.has(n.filme) and (s == m.semana or n.tipo in ["estreia", "premio", "streaming"]): d.arte = ["cartaz", n.filme]
+	elif m.filmes.has(n.filme): _do_meu(m, d, m.filmes[n.filme], s)
 	elif m.series.has(n.filme): _da_serie(m, d, m.series[n.filme])
 	elif n.filme != "": _do_filme(m, d, m.obra(n.filme), s)
 	elif n.quem != "": _de_alguem(m, d, n.quem)
@@ -312,3 +315,32 @@ static func publicar(m: Mundo, f: Dictionary, k: String) -> String:
 	m.estudio.seguidores += int(alc * float(t.seg) * (0.1 if mal else 0.35))
 	m.postar(("@" + Banco.simples(m.estudio.nome).replace(" ", "")) if Critica.era(m.ano()).id == "rede" else m.estudio.nome, txt, f.id, int(alc), int(alc * (0.9 if mal else 0.14)), "medio" if mal else "bom")
 	return "A piada pegou mal. Muita resposta, pouco carinho." if mal else "Publicado. %s ganha assunto." % f.titulo
+
+
+## A notícia de uma produção própria guarda o que era público no fechamento da edição.
+## A pasta de recortes continua com o filme quando o jornal semanal já saiu da banca.
+const REDACAO := [["Bia Andrade", "Caderno de produção"], ["Raul Paes", "De olho nas salas"], ["Luz Oliveira", "Cineclubes e festivais"]]
+
+
+static func registrar(m: Mundo, f: Dictionary, n: Dictionary) -> void:
+	var linha := absi(hash(f.id)) % REDACAO.size()
+	var assinatura: Array = REDACAO[linha]
+	var arquivo: Array = f.get("recortes", [])
+	var corpo := []
+	if arquivo:
+		var anterior: Dictionary = arquivo[-1]
+		corpo.append("Em %s, acompanhamos um capítulo anterior. %s" % [m.data_curta(anterior.s), anterior.txt])
+	if f.get("data", -1) > m.semana: corpo.append("A data anunciada é %s." % m.data_txt(f.data))
+	if f.get("lancado", -1) >= 0 and f.lancado <= m.semana:
+		if linha == 1 or f.bilheteria > 0.0:
+			corpo.append("Até o fechamento, a arrecadação bruta é de %s." % m.dinheiro(f.bilheteria))
+		if f.critica > 0: corpo.append("O filme tem média %d na crítica." % roundi(f.critica))
+	elif linha == 0:
+		corpo.append("A equipe está na etapa de %s." % String(Producao.NOME_FASE.get(f.fase, f.fase)).to_lower())
+	if linha == 2 and f.get("festival", "") != "":
+		corpo.append("O circuito inclui o %s." % Premios.festival(f.festival).get("nome", "festival"))
+	corpo.append("%s · %s" % assinatura)
+	n.fechamento = corpo
+	n.assinatura = assinatura[0]
+	arquivo.append({"s": m.semana, "tipo": n.tipo, "txt": n.txt, "assinatura": n.assinatura})
+	f.recortes = arquivo

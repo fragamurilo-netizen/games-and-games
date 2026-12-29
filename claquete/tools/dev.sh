@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.." || exit 1
 case "${1:-ajuda}" in
   jogar)    godot --path . ;;
-  importar) timeout 120 godot --headless --path . --import 2>&1 | grep -E "ERROR|Parse Error" ;;
+  importar) set -o pipefail; timeout 120 godot --headless --path . --import 2>&1 | awk '/ERROR|Parse Error/ {print; err=1} END{exit err}' ;;
   checar)   godot --headless --path . -- --tool=checar ;;
   testar)   bash tools/ci.sh "${@:2}" ;;
   fotos)    bash tools/fotos.sh "${@:2}" ;;

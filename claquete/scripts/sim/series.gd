@@ -2,7 +2,8 @@ class_name Series
 extends RefCounted
 ## Séries de TV e streaming: criação, piloto, venda ao canal, temporadas, audiência por episódio e renovação.
 
-const FORMATOS := {"semanal": ["Série semanal", 22, 1950, 0.62], "curta": ["Temporada curta", 10, 1995, 1.0], "minisserie": ["Minissérie", 6, 1970, 1.15], "novela": ["Novela", 120, 1960, 0.16]}
+const FORMATOS := {"semanal": ["Série semanal", 22, 1950, 0.62], "curta": ["Temporada curta", 10, 1995, 1.0], "minisserie": ["Minissérie", 6, 1970, 1.15], "novela": ["Novela brasileira", 120, 1960, 0.16],
+	"dorama": ["Drama coreano", 16, 1990, 0.83], "antologia": ["Antologia", 8, 1950, 1.05], "inteira": ["Temporada inteira", 8, 2013, 1.18]}
 const NOME_FASE := {"desenvolvimento": "Em criação", "piloto": "Gravando o piloto", "oferta": "Piloto pronto", "producao": "Gravando a temporada", "no_ar": "No ar", "decisao": "À espera de renovação", "encerrada": "Encerrada"}
 const DESDE := 1950
 const NOME_CANAL := {"American Broadcasting Company": "ABC", "broadcast syndication": "Emissoras independentes", "Fox Broadcasting Company": "Fox", "TV Globo": "Globo"}
@@ -58,8 +59,11 @@ static func cena(s: Dictionary, temporada: int, k: int) -> Dictionary:
 
 ## A série no formato que o desenhista de quadros entende.
 static func quadro(m: Mundo, s: Dictionary, temporada: int, k: int, w: int) -> ImageTexture:
-	var f := {"id": "%s|%d|%d" % [s.id, temporada, k], "cenas": [cena(s, temporada, k)], "papeis": s.papeis, "loc": s.loc, "epoca": s.epoca, "genero": s.genero, "temas": [], "formato": "pb" if m.ano() < 1965 else "cor"}
-	return Quadro.textura(m, f, 0, w, {"semente": absi(hash(s.id)) % 1000})
+	var t: Dictionary = s.temporadas[temporada - 1] if temporada > 0 and temporada <= s.temporadas.size() else {}
+	var ano: int = t.get("ano", m.ano0 + int(s.criada) / 52)
+	var copia := s.merged({"papeis": t.get("papeis", s.papeis)}, true)
+	var f := {"id": "%s|%d|%d" % [s.id, temporada, k], "cenas": [cena(copia, temporada, k)], "papeis": copia.papeis, "loc": s.loc, "epoca": s.epoca, "genero": s.genero, "temas": [], "formato": "pb" if ano < 1965 else "cor"}
+	return Quadro.textura(m, f, 0, w, {"semente": absi(hash(s.id)) % 1000, "ano": ano})
 
 
 # ---------------------------------------------------------------- viradas na trama
@@ -74,6 +78,7 @@ const VIRADAS := {"adeus": ["Tirar alguém da trama", "O último episódio de um
 
 static func impede_virada(m: Mundo, s: Dictionary, k: String) -> String:
 	if s.fase != "no_ar": return "Só com a série no ar"
+	if s.formato in ["minisserie", "dorama"] or s.get("maratona", false): return "Corte já entregue ao canal"
 	var t: Dictionary = s.temporadas[-1]
 	if t.has("virada"): return "Uma virada por temporada"
 	if t.aud.size() < 1: return "Espere a estreia"
@@ -122,12 +127,88 @@ static func criar(m: Mundo, o: Dictionary) -> Dictionary:
 	var custo_ep := custo_episodio(m, o.genero, o.formato, float(o.get("verba", 1.0)))
 	var s := {"id": m.novo_id("t"), "titulo": r.titulo, "genero": r.genero, "genero2": r.genero2, "tom": r.tom, "premissa": r.premissa, "sinopse": r.sinopse, "partes": r.partes, "lingua": r.lingua, "epoca": r.epoca, "loc": r.loc, "papeis": r.papeis.slice(0, 5), "criacao": r.autor, "formato": o.formato,
 		"eps": int(fm[1]), "custo_ep": custo_ep, "verba": o.get("verba", 1.0), "fase": "desenvolvimento", "semana_fase": 0, "temporada": 1, "temporadas": [], "canal": "", "licenca": 0.0, "gasto": 0.0, "receita": 0.0, "premios": [], "cansaco": 0.0, "tecnica": "live", "estudio": "jogador", "franquia": "", "publico": r.publico,
-		"rumo": "casos" if o.formato == "semanal" else "arco", "maratona": bool(o.get("maratona", false)), "criada": m.semana}
+		"rumo": "casos" if o.formato in ["semanal", "antologia"] else "arco", "maratona": o.formato == "inteira" or bool(o.get("maratona", false)), "criada": m.semana,
+		"blocos": [1.0, 1.0, 1.0], "pais": m.estudio.pais}
+	s.biblia = biblia(s)
 	s.preco = m.custo_encomenda(r.autor) * 0.6
 	m.pagar(s.preco)
 	s.gasto += s.preco
 	m.series[s.id] = s
 	return s
+
+
+## A bíblia e a equipe não mudam enquanto um contrato está em vigor.
+static func biblia(s: Dictionary) -> Dictionary:
+	return s.get("biblia", {"arco": s.sinopse[0] if s.sinopse else s.premissa,
+		"desfecho": s.sinopse[-1] if s.sinopse else "", "gancho": "pergunta", "risco": maxi(1, s.eps / 2),
+		"showrunner": s.criacao, "sala": [], "coadjuvante": -1})
+
+
+static func convidar_autor(m: Mundo, s: Dictionary, id: String, chefe: bool) -> bool:
+	if s.fase != "desenvolvimento" or id == "" or not Elenco.ativo(m, id): return false
+	var b := biblia(s)
+	if chefe:
+		b.sala.erase(id)
+		b.showrunner = id
+		return true
+	if id == b.showrunner: return false
+	if b.sala.has(id): b.sala.erase(id)
+	elif b.sala.size() < 3: b.sala.append(id)
+	else: return false
+	return true
+
+
+static func abrir_espaco(m: Mundo, s: Dictionary) -> bool:
+	if s.formato != "novela" or s.fase != "no_ar" or comprometido(s) <= 0.0: return false
+	var t: Dictionary = s.temporadas[-1]
+	if not t.has("destaque") or t.has("desvio"): return false
+	var custo: float = s.custo_ep * 0.34
+	if custo > m.estudio.caixa: return false
+	m.pagar(custo)
+	s.gasto += custo
+	t.desvio = {"em": t.aud.size(), "custo": custo, "original": biblia(s).desfecho, "nome": t.destaque.nome}
+	m.noticia("serie", "%s ganha uma trama própria em %s." % [t.destaque.nome, s.titulo], s.id)
+	return true
+
+
+## Licenças estrangeiras são por território e temporada concluída. O mesmo
+## comprador não pode revender um pacote ainda licenciado naquele mercado.
+static func venda(m: Mundo, s: Dictionary, iso: String) -> float:
+	if not Banco.fatias(m.ano()).has(iso) or iso == s.get("pais", m.estudio.pais): return 0.0
+	var total := 0.0
+	for t in s.temporadas:
+		if not t.get("concluida", false) or t.get("exterior", {}).get(iso, -1) > m.semana: continue
+		total += t.aud.size() * s.custo_ep * (0.01 + 0.15 * sqrt(m.fatia(iso))) * t.critica / 70.0
+	return total
+
+
+static func exportar(m: Mundo, s: Dictionary, iso: String) -> bool:
+	var valor := venda(m, s, iso)
+	if valor <= 0: return false
+	for t in s.temporadas:
+		if t.get("concluida", false) and t.get("exterior", {}).get(iso, -1) <= m.semana:
+			t.get_or_add("exterior", {})[iso] = m.semana + 104
+	m.receber(valor)
+	s.receita += valor
+	s.get_or_add("licencas", []).append({"de": m.semana, "ate": m.semana + 104, "iso": iso, "valor": valor})
+	m.noticia("serie", "%s ganha exibição por dois anos %s." % [s.titulo, Banco.no_pais(iso)], s.id)
+	return true
+
+
+static func derivada(m: Mundo, s: Dictionary) -> Dictionary:
+	if s.fase != "encerrada" or not s.temporadas or s.has("derivada") or s.papeis.size() < 2: return {}
+	if m.estudio.caixa < m.custo_encomenda(s.criacao) * 0.6: return {}
+	var p: Dictionary = s.papeis[1]
+	var nova := criar(m, {"formato": "curta" if m.ano() >= 1995 else "semanal", "genero": s.genero,
+		"titulo": "%s · %s" % [s.titulo, p.nome], "criacao": s.criacao})
+	nova.origem = s.id
+	nova.papeis[0] = p.duplicate(true)
+	nova.papeis[0].peso = 1.0
+	nova.papeis[0].cache = cache_temporada(m, nova, 0, p.ator)
+	nova.premissa = "Depois de %s, %s assume o centro da história." % [s.titulo, p.nome]
+	s.derivada = nova.id
+	m.noticia("serie", "%s dá origem a %s." % [s.titulo, nova.titulo], nova.id)
+	return nova
 
 
 ## A série vista como filme, para usar as mesmas contas de encaixe, interesse e cachê (por temporada).
@@ -155,7 +236,7 @@ static func escalar(m: Mundo, s: Dictionary) -> void:
 
 static func gravar_piloto(m: Mundo, s: Dictionary) -> bool:
 	var c: float = s.custo_ep * 2.0
-	if s.papeis.any(func(p): return p.ator == "") or c > m.estudio.caixa: return false
+	if s.fase != "desenvolvimento" or s.papeis.any(func(p): return p.ator == "") or c > m.estudio.caixa: return false
 	m.pagar(c)
 	s.gasto += c
 	s.fase = "piloto"
@@ -171,11 +252,74 @@ static func qualidade(m: Mundo, s: Dictionary) -> float:
 		e += Elenco.encaixe_papel(m, x.ator, f, x) * x.peso
 		p += x.peso
 	var rot: float = f.leitura.geral
-	var tal: float = m.pessoa(s.criacao).talento if s.criacao != "" else 50.0
+	var b := biblia(s)
+	var tal: float = m.pessoa(b.showrunner).talento if b.showrunner != "" else 50.0
+	for id in b.sala:
+		rot += (m.pessoa(id).talento - 45.0) / 11.0
 	return clampf(57.0 + (rot * 0.42 + e / p * 0.34 + tal * 0.16 + 60.0 * pow(float(s.verba), 0.35) * 0.08 + m.nivel("producao") * 1.2 - s.cansaco - 66.0) * 1.7, 6, 98)
 
 
+## Um único calendário atende a agenda, o caixa, a produção e a previsão.
+## A temporada assinada congela os cachês. Em partidas antigas reconstruímos
+## somente a parte em aberto, sem cobrar de novo as semanas já pagas.
+static func prazo(s: Dictionary) -> int:
+	return maxi(4, int(s.eps * (0.12 if s.formato == "novela" else 0.5)))
+
+
+static func orcamento(s: Dictionary) -> Dictionary:
+	var caches := 0.0
+	for p in s.papeis: caches += float(p.get("cache", 0.0))
+	var blocos := []
+	if s.has("biblia"): caches += s.custo_ep * 0.24 * s.biblia.sala.size()
+	var total := caches
+	var tam := ceili(s.eps / 3.0)
+	for i in 3:
+		var n := clampi(s.eps - i * tam, 0, tam)
+		var v: float = s.custo_ep * n * s.get("blocos", [1, 1, 1])[i]
+		blocos.append(v)
+		total += v
+	return {"prazo": prazo(s), "total": total, "caches": caches, "blocos": blocos, "pagas": 0, "pago": 0.0}
+
+
+static func contrato(s: Dictionary) -> Dictionary:
+	if s.has("contrato"): return s.contrato
+	if s.fase != "producao": return {}
+	var c := orcamento(s)
+	c.pagas = clampi(s.semana_fase, 0, c.prazo)
+	c.pago = c.total * c.pagas / c.prazo
+	return c
+
+
+static func comprometido(s: Dictionary) -> float:
+	var c := contrato(s)
+	return maxf(0.0, c.total - c.pago) if c else 0.0
+
+
+static func parcelas(s: Dictionary) -> Array:
+	var c := contrato(s)
+	if not c: return []
+	var pagamentos := []
+	var pago: float = c.pago
+	for i in range(c.pagas + 1, c.prazo + 1):
+		var acumulado: float = c.total if i == c.prazo else c.total * i / c.prazo
+		pagamentos.append(acumulado - pago)
+		pago = acumulado
+	return pagamentos
+
+
+static func _pagar_parcela(m: Mundo, s: Dictionary) -> void:
+	var c := contrato(s)
+	if c.is_empty() or c.pagas >= c.prazo: return
+	s.contrato = c
+	var valor: float = parcelas(s)[0]
+	c.pagas += 1
+	c.pago = c.total if c.pagas == c.prazo else c.pago + valor
+	m.pagar(valor)
+	s.gasto += valor
+
+
 static func semana(m: Mundo, s: Dictionary) -> void:
+	if s.fase in ["producao", "no_ar"]: _pagar_parcela(m, s)
 	s.semana_fase += 1
 	match s.fase:
 		"piloto":
@@ -184,18 +328,16 @@ static func semana(m: Mundo, s: Dictionary) -> void:
 				s.piloto = clampf(qualidade(m, s) + m.rng.randfn(0, 4), 5, 98)
 				_ofertas(m, s)
 		"producao":
-			var total: float = s.custo_ep * s.eps
-			for p in s.papeis: total += p.cache
-			var prazo := maxi(4, int(s.eps * (0.5 if s.formato != "novela" else 0.12)))
-			m.pagar(total / prazo)
-			s.gasto += total / prazo
-			if s.semana_fase >= prazo:
+			# A novela já vai ao ar enquanto os últimos blocos ainda são gravados.
+			var espera := 4 if s.formato == "novela" else int(s.contrato.prazo)
+			if s.semana_fase >= espera:
 				s.fase = "no_ar"
 				s.semana_fase = 0
 				if not s.has("estreou"): s.estreou = m.semana
 				var q := clampf(qualidade(m, s) + m.rng.randfn(0, 5), 5, 98)
 				var rumo: String = s.get("rumo", "casos")
-				s.temporadas.append({"n": s.temporada, "ano": m.ano(), "q": q, "rumo": rumo, "critica": clampf(q + m.rng.randfn(0, 4) + (s.partes.original - 50.0) * 0.12 + {"casos": -2.0, "arco": 2.5, "risco": 1.0}[rumo], 4, 99),
+				s.temporadas.append({"n": s.temporada, "ano": m.ano(), "eps": s.eps, "canal": s.canal, "custo": s.contrato.total, "papeis": s.papeis.duplicate(true), "s": m.semana,
+					"biblia": biblia(s).duplicate(true), "q": q, "rumo": rumo, "critica": clampf(q + m.rng.randfn(0, 4) + (s.partes.original - 50.0) * 0.12 + {"casos": -2.0, "arco": 2.5, "risco": 1.0}[rumo], 4, 99),
 					"publico": clampf(q + 3.0 + m.rng.randfn(0, 4), 4, 99), "aud": [], "notas": [], "media": 0.0})
 				m.noticia("serie", ("%s estreia em %s." % [s.titulo, s.canal]) if s.temporada == 1 else ("%s volta com a temporada %d em %s." % [s.titulo, s.temporada, s.canal]), s.id)
 		"no_ar": _episodio(m, s)
@@ -204,14 +346,17 @@ static func semana(m: Mundo, s: Dictionary) -> void:
 static func _ofertas(m: Mundo, s: Dictionary) -> void:
 	var cs := canais(m)
 	var op := []
+	var custo: float = orcamento(s).total
 	for k in 3:
-		var c: Dictionary = cs[(absi(hash(s.id)) + k * 7) % cs.size()]
+		var c: Dictionary = cs[(absi(hash(s.id)) + k) % cs.size()]
 		if op.any(func(x): return x.canal == c.nome): continue
 		var lic: float = s.custo_ep * (0.8 + s.piloto / 150.0 + m.rng.randf_range(-0.08, 0.14)) * c.paga
-		op.append({"t": c.nome, "det": "%s por episódio" % m.dinheiro(lic), "canal": c.nome, "lic": lic, "alc": c.alcance, "custo": 0.0})
-	op = op.filter(func(o): return s.piloto > 44.0 or o.lic < s.custo_ep)
+		if c.meta == "retenção" and s.get("maratona", false): lic *= 1.08
+		if c.meta == "prestígio" and s.piloto >= 75: lic *= 1.12
+		op.append({"t": String(c.nome).left(22), "det": "%s · %s/ep. · %s" % [c.meta, m.dinheiro(lic), m.dinheiro(lic * s.eps - custo)], "meta": c.meta, "canal": c.nome, "lic": lic, "alc": c.alcance, "custo": 0.0})
+	if s.piloto < 44.0: op.resize(1)
 	op.append({"t": "Guardar o piloto na gaveta", "det": "encerra o projeto", "canal": "", "lic": 0.0, "alc": 0.0, "custo": 0.0})
-	m.pendencias.append({"tipo": "serie", "serie": s.id, "acao": "vender", "titulo": s.titulo, "texto": "O piloto ficou pronto com nota %d na sala de exibição. Quem leva a série? São %d episódios a %s cada, mais o elenco." % [int(s.piloto), s.eps, m.dinheiro(s.custo_ep)], "opcoes": op})
+	m.pendencias.append({"tipo": "serie", "serie": s.id, "acao": "vender", "titulo": s.titulo, "texto": "Piloto com nota %d. Produzir %d episódios com o elenco custa %s. Compare a meta do canal, a licença e o saldo da encomenda." % [int(s.piloto), s.eps, m.dinheiro(custo)], "opcoes": op})
 
 
 ## Canais da época: os que mais exibiram séries reais naquele período, de casa e de fora.
@@ -229,9 +374,9 @@ static func canais(m: Mundo) -> Array:
 	if ns.filter(func(x): return c[x] >= 40.0).size() < 3: for x in ["Rede Nacional", "Canal Um"]: c[x] = 39.0
 	ns = c.keys()
 	ns.sort_custom(func(x, y): return c[x] > c[y])
-	if ns.is_empty(): ns = ["Canal Um", "Rede Nacional", "Teleamérica"]
+	if ns.size() < 3: ns.append("Teleamérica")
 	var v := []
-	for k in mini(12, ns.size()): v.append({"nome": NOME_CANAL.get(ns[k], ns[k]), "alcance": 1.0 - k * 0.05, "paga": 1.12 - k * 0.025})
+	for k in mini(12, ns.size()): v.append({"nome": NOME_CANAL.get(ns[k], ns[k]), "alcance": 1.0 - k * 0.05, "paga": 1.12 - k * 0.025, "meta": ["audiência", "prestígio", "retenção"][k % 3]})
 	return v
 
 
@@ -245,13 +390,19 @@ static func decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 			s.canal = op.canal
 			s.licenca = op.lic
 			s.alcance = op.alc
+			s.meta_canal = op.get("meta", "audiência")
 			_gravar(m, s)
 			return "%s fechou %d episódios de %s." % [op.canal, s.eps, s.titulo]
 		"renovar":
 			if op.sim:
 				s.temporada += 1
 				s.licenca *= op.fator
-				for x in s.papeis: x.cache *= 1.12
+				s.eps = op.get("eps", s.eps)
+				s.canal = op.get("canal", s.canal)
+				s.alcance = op.get("alc", s.alcance)
+				s.meta_canal = op.get("meta", s.get("meta_canal", "audiência"))
+				s.final_encomendado = op.get("final", false)
+				for x in s.papeis: x.cache *= op.get("reajuste", 1.12)
 				s.cansaco += 1.6 + s.temporada * 0.5
 				_gravar(m, s)
 				m.noticia("serie", "%s é renovada para a temporada %d." % [s.titulo, s.temporada], s.id)
@@ -266,7 +417,8 @@ static func decidir(m: Mundo, p: Dictionary, op: Dictionary) -> String:
 static func _gravar(m: Mundo, s: Dictionary) -> void:
 	s.fase = "producao"
 	s.semana_fase = 0
-	for p in s.papeis: m.compromisso(p.ator, m.semana, m.semana + maxi(4, int(s.eps * (0.5 if s.formato != "novela" else 0.12))), s.titulo, s.id)
+	s.contrato = orcamento(s)
+	for p in s.papeis: m.compromisso(p.ator, m.semana, m.semana + int(s.contrato.prazo), s.titulo, s.id)
 
 
 ## Público de TV do mundo por época, em milhões de pessoas por episódio de um sucesso médio.
@@ -274,10 +426,11 @@ static func alcance_base(ano: float) -> float:
 	return Banco.entre([[1950, 3.0], [1960, 12.0], [1975, 17.0], [1990, 16.0], [2005, 12.0], [2015, 9.0], [2027, 8.0]], ano)
 
 
-## Quantos episódios vão ao ar por semana. Quem libera tudo de uma vez queima a temporada em quinze dias.
+## Quantos episódios vão ao ar por semana, inclusive na entrega de uma temporada inteira.
 static func por_semana(s: Dictionary) -> int:
 	if s.formato == "novela": return 6
-	return ceili(int(s.eps) / 2.0) if s.get("maratona", false) else 1
+	if s.formato == "dorama": return 2
+	return int(s.eps) if s.get("maratona", false) else 1
 
 
 ## Nome fixo de cada episódio, sem repetir dentro da temporada.
@@ -288,46 +441,86 @@ static func nome_ep(s: Dictionary, temporada: int, k: int) -> String:
 	return l[(absi(hash("%s|%d" % [s.id, temporada])) + k * passo) % l.size()]
 
 
+## As semanas de uma novela antiga valiam seis capítulos cada. O histórico
+## fica identificado e é expandido só ao retomar, sem repetir pagamento.
+static func _migrar_novela(s: Dictionary, t: Dictionary) -> void:
+	if s.formato != "novela" or t.has("eps"): return
+	t.eps = s.eps
+	t.estimados = t.aud.size() * 6
+	for campo in ["aud", "notas"]:
+		var antiga: Array = t.get(campo, [])
+		t[campo] = []
+		for x in antiga:
+			for k in 6: t[campo].append(x)
+	if t.has("virada"): t.virada.em *= 6
+
+
 static func _episodio(m: Mundo, s: Dictionary) -> void:
 	var t: Dictionary = s.temporadas[-1]
+	_migrar_novela(s, t)
 	var por := por_semana(s)
-	var unid := 6 if s.formato == "novela" else 1   # a novela conta por semana
-	var total := ceili(float(s.eps) / unid)
+	var total := int(s.eps)
 	var rumo: String = t.get("rumo", "casos")
 	var notas: Array = t.get_or_add("notas", [])
 	var astro := 0.0
-	for p in s.papeis: astro = maxf(astro, m.fama_em(p.ator, m.estudio.pais) / 100.0)
-	var base: float = alcance_base(m.ano_f()) * s.get("alcance", 1.0) * (0.35 + pow(t.publico / 100.0, 1.7) * 1.7) * (0.75 + astro * 0.5) * (0.3 + 2.6 * sqrt(m.fatia(m.estudio.pais))) * {"casos": 1.04, "arco": 0.97, "risco": 0.99}[rumo]
+	for p in s.papeis: astro = maxf(astro, m.fama_em(p.ator, s.get("pais", m.estudio.pais)) / 100.0)
+	var mercado := alcance_base(m.ano_f()) * (0.3 + 2.6 * sqrt(m.fatia(s.get("pais", m.estudio.pais))))
+	var base: float = mercado * s.get("alcance", 1.0) * (0.35 + pow(t.publico / 100.0, 1.7) * 1.7) * (0.75 + astro * 0.5) * {"casos": 1.04, "arco": 0.97, "risco": 0.99}[rumo]
 	var pago := 0
-	for _i in (por if unid == 1 else 1):
+	var b := biblia(s)
+	var ritmo := 0.20 if s.formato == "novela" else 1.0
+	for _i in por:
 		var k: int = t.aud.size()
 		if k >= total: break
 		var pos := k / maxf(1.0, total - 1.0)
 		var onda := (3.0 if k == 0 else 0.0) + (10.0 * pow(pos, 3.0) - 3.0 if rumo == "arco" else 0.0)
+		var bloco := mini(2, k / ceili(total / 3.0))
+		onda += 12.0 * (s.get("blocos", [1, 1, 1])[bloco] - 1.0)
+		if k + 1 == b.risco: onda += m.rng.randfn(1.0, 13.0)
+		if t.has("desvio") and pos >= 0.85: onda -= 11.0
+		if b.gancho == "choque" and pos > 0.65: onda -= 5.0
+		if b.gancho == "fechado" and pos > 0.75: onda += 4.0
 		var nota := clampf(t.q + onda + m.rng.randfn(0.0, {"casos": 2.4, "arco": 3.0, "risco": 8.5}[rumo]), 4, 99)
 		var vir: Dictionary = t.get("virada", {})
 		if vir and int(vir.em) == k: nota = clampf(nota + vir.nota, 4, 99)
-		if k == 0: t.aud.append(base * (1.05 if s.temporada > 1 else 0.85) * m.rng.randf_range(0.94, 1.06) * (1.3 if por > 1 and unid == 1 else 1.0))
+		if k == 0:
+			t.aud.append(base * (1.05 if s.temporada > 1 else 0.85) * m.rng.randf_range(0.94, 1.06) * (1.27 if s.get("maratona", false) else 1.0))
 		else:
 			var boca: float = (t.publico * 0.6 + float(notas[-1]) * 0.4 - 62.0) / 900.0 * (2.0 if k < 8 else 1.0) * {"casos": 0.85, "arco": 1.35, "risco": 1.1}[rumo]
-			t.aud.append(maxf(0.05, t.aud[-1] * (1.0 + boca - (0.035 if por > 1 and unid == 1 else 0.0) + m.rng.randfn(0, 0.035))))
+			if b.gancho == "choque": boca += 0.017 if pos < 0.65 else -0.025
+			if t.has("desvio"): boca += 0.032 if pos < 0.7 else -0.047
+			if s.formato == "antologia": boca += (base / maxf(0.05, t.aud[-1]) - 1.0) * 0.55
+			var variacao := (boca + m.rng.randfn(0, 0.031)) * ritmo - (0.05 if s.get("maratona", false) else 0.0)
+			t.aud.append(clampf(t.aud[-1] * (1.0 + variacao), 0.05, 3.1 * mercado))
 			if vir and int(vir.em) == k: t.aud[-1] *= vir.pico
-			elif vir and int(vir.em) == k - 1: t.aud[-1] *= vir.fica / vir.pico
+			elif vir and int(vir.em) + por == k: t.aud[-1] *= vir.fica / vir.pico
 		notas.append(int(round(nota)))
-		pago += unid
-		if k == 0 or k == 4 or nota >= 92 or nota <= 25:
+		var concluiu := clampf(0.58 + nota * 0.004 - (0.06 if s.get("maratona", false) else 0.0), 0.42, 0.99)
+		t.get_or_add("conclusao", []).append(concluiu)
+		t.get_or_add("abandono", []).append(t.aud[-1] * (1.0 - concluiu))
+		t.retencao = float(t.aud[-1]) / maxf(0.001, t.aud[0])
+		pago += 1
+		if k == 0 or k == 4 or (nota >= 92 or nota <= 25) and _i == 0:
 			var bom := nota > 62
 			var fr: Array = Banco.publico.serie["bom" if bom else "ruim"]
 			m.postar(m.sortear(Banco.publico.contas[Critica.era(m.ano()).id]), String(m.sortear(fr)).format({"f": s.titulo}), s.id, int(t.aud[-1] * 300), int(t.aud[-1] * 40), "bom" if bom else "ruim")
 	m.receber(s.licenca * pago)
 	s.receita += s.licenca * pago
+	t.receita = t.get("receita", 0.0) + s.licenca * pago
+	t.media = t.aud.reduce(func(x, y): return x + y, 0.0) / t.aud.size()
+	if s.formato == "novela" and not t.has("destaque") and t.aud.size() >= 6 and s.papeis.size() > 2:
+		var p: Dictionary = s.papeis[2]
+		if notas.max() > 56 or t.retencao > 1.0:
+			t.destaque = {"nome": p.nome, "ator": p.ator, "em": t.aud.size()}
+			m.noticia("serie", "A plateia de %s pede mais cenas de %s." % [s.titulo, p.nome], s.id)
 	if t.aud.size() >= total:
-		var soma := 0.0
-		for x in t.aud: soma += x
-		t.media = soma / t.aud.size()
+		t.concluida = true
+		var media: float = notas.reduce(func(x, y): return x + y, 0.0) / notas.size()
+		t.publico = lerpf(t.publico, media, 0.65)
+		t.critica = lerpf(t.critica, media, 0.4)
 		s.temporada_em = m.semana
 		if rumo == "risco": s.cansaco = maxf(0.0, s.cansaco - 3.0)
-		_fim_de_temporada(m, s, t, base)
+		_fim_de_temporada(m, s, t, mercado)
 
 
 static func _fim_de_temporada(m: Mundo, s: Dictionary, t: Dictionary, base: float) -> void:
@@ -338,25 +531,56 @@ static func _fim_de_temporada(m: Mundo, s: Dictionary, t: Dictionary, base: floa
 		var e := m.mexe(p.ator)
 		if s.id not in e.filmes: e.filmes.append(s.id)
 	m.estudio.prestigio = clampf(m.estudio.prestigio + (t.critica - 58.0) * 0.045 * (1.1 - m.estudio.prestigio / 110.0), 1, 100)
-	if s.formato == "minisserie":
+	if s.formato in ["minisserie", "dorama"] or s.get("final_encomendado", false):
 		s.fase = "encerrada"
 		m.noticia("serie", "%s termina com média de %s de espectadores." % [s.titulo, Mundo.gente_txt(t.media)], s.id)
 		_fechar(m, s)
 		return
 	s.fase = "decisao"
-	var quer: bool = t.media > alcance_base(m.ano_f()) * (0.3 + 2.6 * sqrt(m.fatia(m.estudio.pais))) * 0.55
+	var objetivo: String = s.get("meta_canal", "audiência")
+	var quer: bool = t.media > base * 0.60
+	if objetivo == "prestígio": quer = t.critica >= 65
+	if objetivo == "retenção": quer = t.retencao >= 0.84
 	var op := []
-	if quer: op.append({"t": "Renovar para a temporada %d" % (s.temporada + 1), "det": "licença %s%%" % ("+12" if t.media > base * 0.95 else "+4"), "sim": true, "fator": 1.12 if t.media > base * 0.95 else 1.04, "custo": 0.0})
-	else: op.append({"t": "Insistir com desconto", "det": "licença -25%", "sim": true, "fator": 0.75, "custo": 0.0})
-	op.append({"t": "Encerrar a série", "det": "e vender reprises", "sim": false, "fator": 1.0, "custo": 0.0})
-	m.pendencias.append({"tipo": "serie", "serie": s.id, "acao": "renovar", "titulo": s.titulo, "texto": "A temporada %d fechou com média de %s de espectadores e nota %d da crítica. A %s %s." % [s.temporada, Mundo.gente_txt(t.media), int(t.critica), s.canal, "quer mais" if quer else "pensa em cancelar"], "opcoes": op})
+	var cache := clampf(1.04 + t.media / maxf(0.1, base) * 0.07, 1.05, 1.24)
+	if quer:
+		op.append(_proposta(m, s, "Renovar", s.eps, 1.12 if t.media > base else 1.04, cache))
+		if s.eps >= 6: op.append(_proposta(m, s, "Encurtar", ceili(s.eps * 0.6), 1.16, cache * 0.86))
+	else:
+		t.cancelada = true
+		m.noticia("serie", "%s cancela %s. Outros canais ainda podem levar a série." % [s.canal, s.titulo], s.id)
+	for c in canais(m):
+		if c.nome != s.canal and (quer or t.critica >= 45 or t.retencao >= 0.64):
+			var oferta := _proposta(m, s, "Trocar de canal", s.eps, 0.92 if quer else 0.78, cache)
+			oferta.canal = c.nome
+			oferta.alc = c.alcance
+			oferta.meta = c.meta
+			oferta.det = "%s · %s" % [String(c.nome).left(18), m.dinheiro(oferta.saldo)]
+			op.append(oferta)
+			break
+	if quer or t.retencao > 0.43:
+		op.append(_proposta(m, s, "Final encomendado", 2, 1.15, 0.42, true))
+	op.append({"t": "Encerrar a série", "det": "Preservar o fim e vender reprises", "sim": false, "fator": 1.0, "custo": 0.0})
+	m.pendencias.append({"tipo": "serie", "serie": s.id, "acao": "renovar", "titulo": s.titulo,
+		"texto": "%s %s pela meta de %s. Elenco pede reajuste de %d%% na temporada cheia. Os valores mostram o saldo previsto após produção e cachês." % [s.canal, "quer renovar" if quer else "cancelou", objetivo, roundi((cache - 1) * 100)], "opcoes": op})
+
+
+static func _proposta(m: Mundo, s: Dictionary, nome: String, n: int, fator: float, ajuste: float, fim := false) -> Dictionary:
+	var sim := s.duplicate()
+	sim.eps = n
+	var orc := orcamento(sim)
+	var saldo: float = n * s.licenca * fator - orc.total - orc.caches * (ajuste - 1.0)
+	return {"t": nome, "det": "%d ep. · %s" % [n, m.dinheiro(saldo)], "custo": 0.0, "sim": true, "eps": n,
+		"fator": fator, "reajuste": ajuste, "final": fim, "saldo": saldo}
 
 
 ## Reprises e licenças valem mais quando há muitos episódios.
 static func _fechar(m: Mundo, s: Dictionary) -> void:
-	if s.temporadas.is_empty(): return
-	var n: int = s.temporadas.size() * int(s.eps)
+	if s.temporadas.is_empty() or s.has("reprises"): return
+	var n := 0
+	for t in s.temporadas: n += t.get("eps", s.eps)
 	var v: float = s.custo_ep * n * clampf(0.08 + n / 500.0, 0.08, 0.35) * (s.temporadas[-1].publico / 65.0)
+	s.reprises = v
 	if v > 0.0: m.recebiveis.append({"filme": s.id, "valor": v / 104.0, "semanas": 104})
 
 
@@ -394,7 +618,7 @@ static func parada(m: Mundo, quantos := 20, iso := "") -> Array:
 		if iso != "" and o.pais != iso: continue
 		v.append([o, audiencia(m, o, m.semana), false])
 	for s in m.series.values():
-		if s.fase == "no_ar" and s.temporadas[-1].aud and (iso == "" or iso == m.estudio.pais): v.append([obra(m, s), s.temporadas[-1].aud[-1], true])
+		if (s.fase == "no_ar" or s.get("temporada_em", -1) == m.semana) and s.temporadas[-1].aud and (iso == "" or iso == m.estudio.pais): v.append([obra(m, s), s.temporadas[-1].aud[-1], true])
 	v.sort_custom(func(a, b): return a[1] > b[1])
 	return v.slice(0, quantos)
 
@@ -405,20 +629,23 @@ static func gerar_ano(m: Mundo, ano: int) -> void:
 	var astros := Elenco.procurar(m, {"cargo": "ator", "fama_min": 18.0, "quantos": 700})
 	var cria := Elenco.procurar(m, {"cargo": "roteiro", "fama_min": 8.0, "quantos": 260})
 	var cs := canais(m)
+	var atores := Rivais.por_pais(m, astros)
+	var autores := Rivais.por_pais(m, cria)
 	var v := []
 	for k in 46:
 		var iso: String = m.sortear(["US", "US", "US", "GB", "KR", "KR", "BR", "JP", "ES", "FR", "IN", "TR", "MX", "DE", "IT"]) if k > 5 else m.estudio.pais
-		var dali := astros.filter(func(a): return m.pessoa(a).pais == iso)
+		var dali: Array = atores.get(iso, [])
 		if dali.size() < 3: continue
 		var el := []
 		for j in m.rng.randi_range(3, 5):
 			var a: String = dali[int(pow(m.rng.randf(), 1.4) * dali.size())]
 			if a not in el: el.append(a)
 		var g: String = m.sortear(["drama", "drama", "comedia", "comedia", "policial", "suspense", "romance", "fantasia", "ficcao", "historico", "terror", "acao"])
-		var autor: Array = cria.filter(func(a): return m.pessoa(a).pais == iso)
+		var autor: Array = autores.get(iso, [])
 		var r := {"genero": g, "loc": m.sortear(Banco.locacoes).id, "pais": iso, "papeis": Nomes.dupla(m, iso)}
 		var q := clampf(m.rng.randfn(64.0, 14.0), 22, 97)
 		v.append({"id": m.novo_id("v"), "serie": true, "real": false, "meu": false, "titulo": Nomes.serie(m.rng, r, ano), "ano": ano, "fim": ano + (0 if q < 48 else m.rng.randi_range(0, 5)), "semana": 0, "semana_abs": m.semana_abs(ano, 0), "genero": g, "genero2": "", "elenco": el, "diretor": m.sortear(autor) if autor else "",
 			"critica": float(int(q)), "bil": 0.0, "est": false, "pais": iso, "estudio": m.sortear(cs).nome if iso in ["US", m.estudio.pais] else "Netflix", "n": 20, "lingua": Banco.paises[iso].lingua, "eps": [8, 10, 10, 13, 22][m.rng.randi() % 5], "temporadas": 1, "dur": 0,
 			"audiencia": (1.5 + pow(q / 100.0, 2.0) * 10.0) * exp(m.rng.randfn(0.0, 0.5)) * (1.0 if iso == "US" else 0.35 + 2.0 * m.fatia(iso))})
 	m.tv[ano] = v
+	for o in v: m._obras[o.id] = o

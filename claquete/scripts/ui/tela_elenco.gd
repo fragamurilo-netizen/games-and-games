@@ -186,9 +186,15 @@ func _faixa(f: Dictionary, cargo: String) -> Control:
 		var ja: Dictionary = f.get("testes", {}).get(cargo, {})
 		var novo: bool = ja.is_empty() or m.semana - int(ja.s) >= 6
 		var custo := Olheiros.custo_aberto(m)
-		var b := Pecas.bot_papel("Teste aberto, %s" % m.dinheiro(custo) if novo else "Rever o teste aberto", func(): jogo.noite(NoiteTeste.new(), {"filme": f.id, "cargo": cargo, "ids": Olheiros.teste_aberto(m, f, cargo)}))
+		var b := Pecas.bot_papel("Teste aberto · %s" % m.dinheiro(custo) if novo else "Rever as leituras", func():
+			var ids := Olheiros.teste_aberto(m, f, cargo)
+			if ids:
+				if novo: m.salvar()
+				jogo.noite(NoiteTeste.new(), {"filme": f.id, "cargo": cargo, "ids": ids}))
 		b.tooltip_text = "Oito pessoas pouco conhecidas sobem ao palco e disputam o papel"
 		b.disabled = novo and custo > m.estudio.caixa
 		bs.add_child(b)
+		var janela := "Hoje · nova fila em 6 sem." if novo else "%d candidatos · mais %d sem." % [ja.ids.size(), 6 - (m.semana - int(ja.s))]
+		bs.add_child(Pecas.maquina(janela, 13, Pecas.CINZA_PAPEL))
 	bs.add_child(Pecas.bot_papel("Voltar ao filme", func(): jogo.escalando = {}; jogo.abrir_filme(f.id)))
 	return Pecas.folha(Ui.linha([Poster.novo(m, f, 52), tx, bs], 16), 12)

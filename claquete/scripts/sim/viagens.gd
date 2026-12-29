@@ -28,6 +28,10 @@ static func navio(ano: int) -> bool:
 
 # ---------------------------------------------------------------- festivais
 
+static func exclusivo(c: Dictionary) -> bool:
+	return c.get("reserva_estreia", false)
+
+
 static func pode_inscrever(f: Dictionary) -> bool:
 	return f.fase in ["pos", "pronto"] and f.get("fest_fase", "") not in ["inscrito", "selecionado"]
 
@@ -64,6 +68,7 @@ static func levar(m: Mundo, f: Dictionary, k: int) -> bool:
 
 ## A sessão no festival: aplauso, imprensa e contratos de distribuição.
 static func sessao(m: Mundo, f: Dictionary, c: Dictionary) -> void:
+	if f.get("circuito", []).any(func(x): return x.fest == c.id and x.s == m.semana): return
 	var k: int = f.get("comitiva", 0)
 	var gosto: float = f.critica * 0.65 + f.publico_nota * 0.35 + (4.0 if f.genero in c.bom else 0.0)
 	var palmas := maxi(0, int(round((gosto - 52.0) * 0.17 + k * 0.8 + m.rng.randfn(0, 1.2))))
@@ -72,12 +77,18 @@ static func sessao(m: Mundo, f: Dictionary, c: Dictionary) -> void:
 	var vendas: Array = f.get("vendas", [])
 	var alvo := []
 	for iso in Banco.paises:
+		if m.diretoria.direitos.any(func(d): return d.filme == f.id and d.fim >= m.semana and d.iso in ["*", iso]): continue
 		if iso != m.estudio.pais and iso not in vendas: alvo.append([iso, m.fatia(iso) * m.rng.randf_range(0.4, 1.6) * (1.0 + 0.6 * float(iso == c.iso))])
 	alvo.sort_custom(func(a, b): return a[1] > b[1])
 	var novos := alvo.slice(0, n).map(func(x): return x[0])
+	n = novos.size()
 	f.vendas = vendas + novos
 	var adiante: float = Producao.custo_total(f) * 0.006 * n * clampf(gosto / 70.0, 0.4, 1.3)
-	if n: m.recebe_filme(f, adiante)
+	if n:
+		m.recebe_filme(f, adiante)
+		for iso in novos:
+			m.diretoria.direitos.append({"filme": f.id, "titulo": f.titulo, "midia": "salas", "nome": "Distribuição em salas · " + c.nome,
+				"iso": iso, "exclusiva": true, "inicio": m.semana, "fim": m.semana + 51, "dur": 52, "valor": adiante/n, "pre": true})
 	if not f.has("circuito"): f.circuito = []
 	f.circuito.append({"fest": c.id, "s": m.semana, "palmas": palmas, "vendas": novos, "adiante": adiante, "comitiva": k})
 	f.comitiva = 0

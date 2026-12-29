@@ -24,13 +24,13 @@ static func novo(m: Mundo, id: Variant, w := 96.0, h := 0.0, op := {}) -> Retrat
 	if r.p.is_empty(): return r
 	r.cor = op.get("cor", CORES[absi(hash(r.p.id)) % CORES.size()])
 	var ano: int = op.get("ano", m.ano())
-	var q := [] if op.get("boneco", false) else Banco.foto_de(r.p.id)
+	var q := Banco.foto_de(r.p.id) if op.get("perfil", false) and not op.get("boneco", false) else []
 	var ficha := {} if q.size() else Figurino.ficha(r.p, ano)
 	if q.size():
 		r.foto = true
 		r.tex = Fabrica.textura("foto|" + r.p.id, func(): return Banco.foto(q))
 		r.mouse_filter = Control.MOUSE_FILTER_PASS
-		r.tooltip_text = "Foto: %s (%s), Wikimedia Commons" % [q[3], q[4]]
+		r.tooltip_text = "Foto de %s · %s\nWikimedia Commons · recorte do fundo\n%s" % [q[3], q[4], q[5]]
 	else:
 		r.esboco = ficha.has("esboco")
 		if r.esboco:

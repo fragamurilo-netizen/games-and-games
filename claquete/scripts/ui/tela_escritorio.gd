@@ -19,6 +19,7 @@ func monta() -> Control:
 func _mesa() -> Control:
 	var a := m.resumo_ano(m.ano())
 	var c := Ui.coluna([], 18)
+	c.add_child(Ui.fluxo([Ui.bot("Abrir diretoria", jogo.ir.bind("diretoria"), true), Ui.bot("Minha carreira", jogo.ir.bind("fundador")), Ui.bot("Contratar", func(): jogo.estado("diretoria").aba = "selecao"; jogo.ir("diretoria")), Ui.bot("Criar filme", func(): jogo.estado("diretoria").aba = "ideias"; jogo.ir("diretoria"))]))
 	var mt := Ui.linha([], 12)
 	for t in m.metas:
 		var v := _andamento(t, a)

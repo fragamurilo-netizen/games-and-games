@@ -3,6 +3,7 @@ extends RefCounted
 ## Cartazes. Uma ficha simples (dicionário) descreve a capa inteira e monta() a transforma em imagem, em qualquer tamanho e em qualquer thread.
 ## Medidas em folha de 2 por 3, com y para baixo. Quem aparece no cartaz é sempre o personagem, gente inventada (ver Figurino).
 
+const Ensaio := preload("res://scripts/arte/ensaio_capa.gd")
 const FOLHA := Rect2(0, 0, 2, 3)
 const CLAROS := ["formas", "papel", "mapa", "flores", "claro"]
 const CHAPADOS := ["serigrafia", "recorte", "duotom", "silhueta"]   ## tratamentos de tinta lisa, sem luz
@@ -425,6 +426,10 @@ static func _rasgo(im: Image, c: Array, y: float, semente: int, w: int, h: int) 
 
 static func _motivo(im: Image, e: Dictionary, c: Array, w: int, h: int) -> void:
 	var s := Svg.new()
+	if e.comp == "motivo" and e.get("ideia_visual", "") in Ensaio.NOMES:
+		Ensaio.desenha(s, e, c)
+		im.blend_rect(s.imagem(w, h, FOLHA, false), Rect2i(0, 0, w, h), Vector2i.ZERO)
+		return
 	s.em(Vector2(e.mx, e.my), e.mt)
 	var a: Color = c[clampi(e.mc, 0, 3)]
 	Motivos.desenha(s, e.motivo, a, c[2] if e.mc != 2 else c[3], c[0])
@@ -654,7 +659,8 @@ static func _titulo(e: Dictionary) -> Dictionary:
 		var q: Rect2 = cx[i]
 		var k: float = ks[i]
 		var x := meio.x - q.size.x * k * 0.5
-		if fmt == "pilha": x = 0.14
+		if fmt == "pilha" or e.get("alinhar", "") == "esq": x = 0.10
+		elif e.get("alinhar", "") == "dir": x = 1.90 - q.size.x * k
 		elif fmt == "escada": x = clampf(meio.x - maior * 0.5 + i * 0.13, 0.08, maxf(0.08, 1.92 - q.size.x * k))
 		var pos := Vector2(x - q.position.x * k, y - q.position.y * k)
 		var cur := Callable()
@@ -1147,3 +1153,36 @@ static func _grao() -> Image:
 		_ruido = Image.create_from_data(256, 256, false, Image.FORMAT_RGBA8, a)
 	_trava.unlock()
 	return _ruido
+
+
+static func familia(x: Dictionary, w: int) -> ImageTexture:
+	return Fabrica.textura("familia|%d|%x" % [w, hash(x)], func(): return {"img": peca(x, w)})
+
+
+## Muda a imposição sem esticar nem amputar o cartaz. Nas telas largas a arte e a letra
+## têm espaços próprios. O arquivo guarda a matriz de cada variante, não imagens enormes.
+static func peca(x: Dictionary, w: int) -> Image:
+	if x.midia == "cinema": return monta(x.e, w).img
+	var h := roundi(w / x.aspecto)
+	var c := cores(x.e)
+	var s := Svg.new()
+	var l := float(x.aspecto) * 3.0
+	var horizontal: bool = x.aspecto >= 1.0
+	s.forma(Svg.ret(0, 0, l, 3), s.linear(Vector2.ZERO, Vector2(l, 3), [[0.0, c[1]], [1.0, c[0].darkened(0.38)]]))
+	var e: Dictionary = x.e
+	if horizontal:
+		var meio := Vector2((l + 2.0) * 0.5, 1.43)
+		var larg := l - 2.22
+		var linhas := Letras.quebra(String(e.titulo).to_upper(), clampi(ceili(e.titulo.length() / maxf(7.0, larg * 6.0)), 1, 4))
+		_cabe(s, e.estudio.to_upper(), e.fonte2, 0.14, Vector2(meio.x, 0.48), larg, c[2], 0.06)
+		for i in linhas.size():
+			_cabe(s, linhas[i], e.fonte, 0.43, meio + Vector2(0, (i - (linhas.size() - 1) * 0.5) * 0.41 + 0.15), larg, c[2])
+		s.pinta(Svg.ret(meio.x - larg * 0.26, 2.455, larg * 0.52, 0.014), c[3])
+		_cabe(s, e.estreia.to_upper(), e.fonte2, 0.144, Vector2(meio.x, 2.72), larg, c[2], 0.035)
+	else:
+		for lado in [0.05, l - 0.06]: s.pinta(Svg.ret(lado, 0.04, 0.01, 2.92), c[3])
+	var im := s.imagem(w, h, Rect2(0, 0, l, 3), false)
+	im.convert(Image.FORMAT_RGBA8)
+	var cartaz: Image = monta(e, floori(h / 1.5)).img
+	im.blit_rect(cartaz, Rect2i(Vector2i.ZERO, cartaz.get_size()), Vector2i(0 if horizontal else (w - cartaz.get_width()) / 2, 0))
+	return im

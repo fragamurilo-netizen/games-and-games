@@ -36,6 +36,8 @@ static func genero(m: Mundo, id: String, f: Dictionary) -> float:
 static func talento_visto(m: Mundo, id: String) -> Dictionary:
 	var p := m.pessoa(id)
 	var erro := clampf((62.0 - m.fama(id)) / 62.0, 0.0, 1.0) * (17.0 - 2.9 * m.nivel("elenco"))
+	if id == Fundador.ID: return {"v": p.talento, "margem": 0}
+	erro *= 1.0 - 0.075 * Fundador.nivel(m, "descoberta")
 	var visto: Dictionary = m.vivo(id).get("visto", {})
 	if visto and visto.mg < erro * 1.6: return {"v": clampf(visto.v, 20, 99), "margem": int(ceil(minf(visto.mg, erro * 1.6)))}
 	var torto := ((absi(hash(id + "olho")) % 1000) / 500.0 - 1.0) * erro
@@ -103,7 +105,7 @@ static func agenda(m: Mundo, id: String) -> Array:
 				if int(Banco.F[o[0]][3]) != a or (int(o[1]) & 59) == 0: continue
 				var q := "Q%d" % int(Banco.F[o[0]][0])
 				if m.alterados.get(q, {}).get("perdeu", []).has(id): continue
-				var est := m.semana_abs(a, Rivais.semana_de(int(o[0])))
+				var est := Rivais.estreia_real(m, int(o[0]))
 				if est - 26 >= m.semana: v.append({"de": est - 38, "ate": est - 26, "txt": Banco.F[o[0]][1], "real": q, "filme": q})
 	for g in m.gerados.get(m.ano(), []) + m.gerados.get(m.ano() + 1, []):
 		if g.elenco.has(id) or g.diretor == id:
@@ -117,7 +119,7 @@ static func agenda(m: Mundo, id: String) -> Array:
 static func conflito(m: Mundo, id: String, de: int, ate: int) -> Dictionary:
 	for c in agenda(m, id):
 		if c.de <= ate and c.ate >= de:
-			if c.real != "" and (int(c.de) > m.semana + 8 or not Olheiros.da_casa(m, id).is_empty()): continue
+			if c.real != "" and (not String(c.real).begins_with("Q") or m.estudio.get("historia_alternativa", true)) and (int(c.de) > m.semana + 8 or not Olheiros.da_casa(m, id).is_empty()): continue
 			return c
 	return {}
 
@@ -185,7 +187,9 @@ static func juntos(m: Mundo, a: String, b: String) -> Array:
 		for o in Banco.filmes_da(ia):
 			if de_b.has(o[0]) and int(Banco.F[o[0]][3]) < m.ano(): v.append(Banco.F[o[0]][1])
 	for id in m.vivo(a).get("filmes", []):
-		if m.vivo(b).get("filmes", []).has(id): v.append(m.filmes[id].titulo)
+		if m.vivo(b).get("filmes", []).has(id):
+			var obra := m.obra(id)
+			if obra and obra.semana_abs <= m.semana: v.append(obra.titulo)
 	return v
 
 
@@ -247,6 +251,22 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 	if estatura > 66.0 and m.estudio.prestigio < estatura - 24.0: motivos.append("- O estúdio ainda é pequeno para o nome")
 	elif pres > 6: motivos.append("+ O estúdio tem prestígio")
 	i += v.rel * 0.35 + m.nivel("elenco") * 2.0
+	if m.fundador:
+		if m.fundador.origem == "agente" or m.fundador.contato == "Agentes":
+			i += 6.0
+			motivos.append("+ Apresentação pela rede de agentes")
+		if p.pais == m.fundador.residencia and p.pais != m.estudio.pais:
+			i += 3.0
+			motivos.append("+ Contato na cidade de residência")
+		elif p.pais != m.estudio.pais and Sedes.presente(m, p.pais):
+			i += 4.0
+			motivos.append("+ Representação local da produtora")
+		if id in m.fundador.amizades:
+			i += 4.0
+			motivos.append("+ Parceria de confiança")
+		elif id in m.fundador.rivais:
+			i -= 4.0
+			motivos.append("- Rivalidade profissional")
 	if v.rel > 15: motivos.append("+ Boa relação com você")
 	elif v.rel < -10: motivos.append("- A última conversa não terminou bem")
 	if p.pais == m.estudio.pais:
@@ -299,6 +319,11 @@ static func avaliar(m: Mundo, id: String, f: Dictionary, cargo: String) -> Dicti
 	i = clampf(i, 0.0, 100.0)
 	var pedido := preco(m, id) * peso * clampf(1.75 - i / 88.0, 0.72, 1.5) * (1.0 - 0.025 * (m.nivel("elenco") - 1))
 	if "dinheiro" in gosto: pedido *= 1.06
+	if m.fundador:
+		pedido *= 1.0 - 0.012 * Fundador.nivel(m, "negociacao")
+		if not fala(m, id, f) and f.lingua not in m.fundador.linguas:
+			pedido *= 1.04
+			motivos.append("- Intérprete necessário na negociação (+4%)")
 	if casa: pedido = minf(pedido, float(casa.cache) * peso)
 	var piso := 0.008 * m.indice()
 	return {"interesse": i, "pedido": maxf(piso, snappedf(pedido, 0.001)), "motivos": motivos, "aceita": i >= PISO, "gosto": gosto}
@@ -326,7 +351,7 @@ static func propor(m: Mundo, id: String, f: Dictionary, cargo: String, of: Dicti
 	if av.interesse + clampf((razao - 1.0) * 16.0, 0.0, 14.0) < PISO:
 		return {"r": "encerrado", "txt": "Não há interesse neste projeto por enquanto."}
 	n.rodada += 1
-	n.ofertas.append({"oferta": of.cache, "pedido": pedido})
+	n.ofertas.append({"oferta": of.cache, "pedido": pedido, "s": m.semana, "cargo": cargo})
 	m.negociacoes[ch] = n
 	if razao >= 0.985 or (razao > 0.8 and m.rng.randf() < (razao - 0.8) * 2.2 * (0.5 + av.interesse / 100.0)):
 		m.mudar_relacao(id, 2.0 + clampf((razao - 1.0) * 10.0, 0.0, 4.0))
@@ -402,6 +427,8 @@ static func procurar(m: Mundo, o: Dictionary) -> Array:
 			"barato": n = -fm
 		cand.append([n, i])
 	for id in m.novatos:
+		# O fundador escolhe os próprios papéis em Minha carreira, sem autoescalação.
+		if id == Fundador.ID: continue
 		var p: Dictionary = m.novatos[id]
 		if (bit and (int(p.bits) & bit) == 0) or (sexo != "" and p.sexo != sexo) or (pais != "" and p.pais != pais) or (texto != "" and not Banco.simples(p.nome).contains(texto)): continue
 		var a := ano - int(p.nasc)
@@ -469,11 +496,12 @@ static func carreira(m: Mundo, id: String) -> Array:
 			var f: Array = Banco.F[o[0]]
 			var q := "Q%d" % int(f[0])
 			if int(f[3]) > m.ano() or m.alterados.get(q, {}).get("perdeu", []).has(id): continue
-			if int(f[3]) == m.ano() and m.semana_abs(int(f[3]), Rivais.semana_de(int(o[0]))) > m.semana: continue
-			v.append({"id": q, "titulo": f[1], "ano": int(f[3]), "bits": int(o[1]), "nota": int(f[5]), "bil": absf(f[14]), "est": f[14] < 0.0, "real": true})
+			var obra := Rivais.real(m, o[0])
+			if obra.semana_abs > m.semana: continue
+			v.append({"id": q, "titulo": f[1], "ano": int(f[3]), "bits": int(o[1]), "nota": int(obra.critica), "bil": obra.bil, "est": obra.est, "real": true})
 	for fid in m.vivo(id).get("filmes", []):
 		var f: Dictionary = m.obra(fid)
-		if f: v.append({"id": fid, "titulo": f.titulo, "ano": f.ano, "bits": 1 if f.elenco.has(id) else 2, "nota": int(f.critica), "bil": f.bil, "est": false, "real": false})
+		if f and f.semana_abs <= m.semana: v.append({"id": fid, "titulo": f.titulo, "ano": f.ano, "bits": 1 if f.elenco.has(id) else 2, "nota": int(f.critica), "bil": f.bil, "est": false, "real": false})
 	v.sort_custom(func(a, b): return a.ano > b.ano)
 	return v
 

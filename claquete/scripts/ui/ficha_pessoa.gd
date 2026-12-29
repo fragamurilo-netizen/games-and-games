@@ -36,7 +36,16 @@ static func monta(t: Tela, id: String) -> Control:
 ## Foto grande, régua de altura e os fatos.
 static func _coluna(t: Tela, id: String, p: Dictionary) -> Control:
 	var m: Mundo = t.m
-	var fora := Ui.coluna([Retrato.novo(m, id, 270, 340)], 10)
+	var q := Banco.foto_de(id)
+	var foto := Retrato.novo(m, id, 270, 304 if q else 340, {"perfil": true})
+	var fora := Ui.coluna([foto], 10)
+	if foto.foto:
+		var credito := LinkButton.new()
+		credito.text = "Foto · " + String(q[3]).left(19) + " · " + q[4]
+		credito.tooltip_text = foto.tooltip_text
+		credito.add_theme_font_size_override("font_size", 13)
+		credito.pressed.connect(func(): OS.shell_open(q[5]))
+		fora.add_child(credito)
 	var ids := [id]
 	var f: Dictionary = m.filmes.get(t.jogo.escalando.get("filme", ""), {})
 	if f:

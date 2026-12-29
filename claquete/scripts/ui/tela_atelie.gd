@@ -2,7 +2,7 @@ extends Tela
 ## Ateliê: a capa do filme numa prancheta de verdade. Dá para arrastar, girar a roda, trocar tudo e pedir provas ao departamento.
 
 const MODOS := [["gerador", "Gerador de capas"], ["folha", "Prancheta"], ["parede", "Na parede"], ["mini", "De longe"]]
-const PAINEIS := [["ideia", "Ideias"], ["comp", "Composição"], ["fundo", "Cenário"], ["gente", "Personagens"], ["simbolo", "Símbolo"], ["titulo", "Título"], ["texto", "Textos"], ["cor", "Cores"], ["luz", "Luz"], ["fim", "Acabamento"]]
+const PAINEIS := [["ideia", "Ideias"], ["campanha", "Campanha"], ["comp", "Composição"], ["fundo", "Cenário"], ["gente", "Personagens"], ["simbolo", "Símbolo"], ["titulo", "Título"], ["texto", "Textos"], ["cor", "Cores"], ["luz", "Luz"], ["fim", "Acabamento"]]
 const EXPRS := {"neutro": "Neutra", "sorriso": "Sorriso", "riso": "Riso", "charme": "Charme", "serio": "Séria", "determinado": "Decidida", "furia": "Fúria", "medo": "Medo", "grito": "Grito", "surpresa": "Surpresa", "tristeza": "Tristeza"}
 const LARG := 456.0
 
@@ -57,6 +57,7 @@ func _abre() -> void:
 		if f.capa_nota <= 0.0: est.ver = "gerador"
 	if not est.has("ver"): est.ver = "folha"
 	e = est[k]
+	if not est.has("presas|" + f.id): est["presas|" + f.id] = []
 
 
 func _escolhe_filme(id: String) -> void:
@@ -99,7 +100,7 @@ func monta() -> Control:
 			jogo.atualizar()
 		g.usa = func(x: Dictionary, nota: float):
 			_guarda_hist(x.duplicate(true))
-			_aprova(x, nota)
+			_aprova(est["capa|" + f.id], nota)
 		return g
 	var esq := _coluna()
 	var dir := _opcoes()
@@ -135,6 +136,10 @@ func _avalia() -> void:
 	_nota = Cartaz.avaliar(m, d, e, info)
 	Ui.limpar(_aval)
 	_aval.add_child(Ui.linha([Ui.selo(_nota.nota, 74), Ui.coluna([Ui.tit(GeradorCapas.palavra(_nota.nota), 26), Ui.rot("nota do departamento", 13, Ui.CINZA)], -2)], 12))
+	var avisos := Cartaz.conferir(e, info)
+	if avisos:
+		_aval.add_child(Ui.rot(" · ".join(avisos.map(func(k): return Cartaz.AVISOS[k])), 13, Ui.MEDIO, true, true))
+		_aval.add_child(Ui.bot("Comparar soluções", _revisar.bind(info)))
 	for x in _nota.itens:
 		_aval.add_child(Ui.coluna([Ui.linha([Ui.cresce(Ui.rot(x[0], 14, Ui.TINTA, true)), Ui.rot(str(int(x[1])), 14, Ui.cor_nota(x[1]), true)]), Ui.barra(x[1], Ui.cor_nota(x[1]), 5), Ui.rot(x[2], 13, Ui.CINZA, false, true)], 2))
 
@@ -166,6 +171,10 @@ func _papel() -> Control:
 	_folha.draw.connect(func():
 		_folha.draw_rect(Rect2(Vector2(7, 9), _folha.size), Color(0, 0, 0, 0.4))
 		_folha.draw_texture_rect(_tex, Rect2(Vector2.ZERO, _folha.size), false)
+		if est.get("margem", false):
+			var r := Rect2(Cartaz.SEGURA.position * LARG * 0.5, Cartaz.SEGURA.size * LARG * 0.5)
+			_folha.draw_rect(r, Color(0.2, 0.97, 0.8, 0.82), false, 1.5)
+			_folha.draw_line(Vector2(LARG * 0.5, 0), Vector2(LARG * 0.5, LARG * 1.5), Color(0.2, 0.97, 0.8, 0.3))
 		var q := _alca(_pega if _pega != "" else _sob(_folha.get_local_mouse_position()))
 		if q.size.x > 0.0: _folha.draw_rect(q, Color(1, 1, 1, 0.75), false, 1.5))
 	_folha.gui_input.connect(_mexe)
@@ -193,12 +202,13 @@ func _sob(p: Vector2) -> String:
 	var u := p / LARG * 2.0
 	var i := _info()
 	if i.is_empty(): return ""
-	if i.titulo.grow(0.03).has_point(u): return "titulo"
-	if e.motivo != "" and u.distance_to(Vector2(e.mx, e.my)) < e.mt * 0.5 and e.comp in ["motivo", "vista", "letras", "silhueta"]: return "motivo"
+	var presas: Array = est["presas|" + f.id]
+	if i.titulo.grow(0.03).has_point(u): return "" if "comp" in presas else "titulo"
+	if e.motivo != "" and u.distance_to(Vector2(e.mx, e.my)) < e.mt * 0.5 and e.comp in ["motivo", "vista", "letras", "silhueta"]: return "" if "simbolo" in presas else "motivo"
 	for k in range(i.get("quem", []).size() - 1, -1, -1):
 		var r: Rect2 = i.rostos[k]
-		if r.grow(r.size.x * 0.35).merge(Rect2(r.position + Vector2(-r.size.x * 0.4, r.size.y), Vector2(r.size.x * 1.8, r.size.y * 1.4))).has_point(u): return "gente:%d" % i.quem[k]
-	if e.motivo != "" and u.distance_to(Vector2(e.mx, e.my)) < e.mt * 0.5: return "motivo"
+		if r.grow(r.size.x * 0.35).merge(Rect2(r.position + Vector2(-r.size.x * 0.4, r.size.y), Vector2(r.size.x * 1.8, r.size.y * 1.4))).has_point(u): return "" if "gente" in presas else "gente:%d" % i.quem[k]
+	if e.motivo != "" and u.distance_to(Vector2(e.mx, e.my)) < e.mt * 0.5: return "" if "simbolo" in presas else "motivo"
 	return ""
 
 
@@ -284,6 +294,7 @@ func _guarda_hist(nova: Dictionary) -> void:
 	var k: String = "capa|" + f.id
 	var h: Array = est["hist|" + f.id]
 	var p: int = est["pos|" + f.id]
+	Cartaz._herda(nova, h[p], est["presas|" + f.id])
 	h.resize(p + 1)
 	h.append(nova.duplicate(true))
 	if h.size() > 60: h.pop_front()
@@ -368,6 +379,7 @@ func _opcoes() -> Control:
 	var p: String = est.get("painel", "ideia")
 	var corpo_: Control
 	match p:
+		"campanha": corpo_ = _campanha()
 		"comp": corpo_ = _vitrine("comp", _comps())
 		"fundo": corpo_ = _cenario()
 		"gente": corpo_ = _gente()
@@ -690,3 +702,110 @@ func _acabamento() -> Control:
 
 func _exit_tree() -> void:
 	if Fabrica.pronta.is_connected(_chegou): Fabrica.pronta.disconnect(_chegou)
+
+
+func _amostra(tex: Texture2D, w: float, h: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.custom_minimum_size = Vector2(w, h)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture = tex
+	return t
+
+
+func _revisar(info: Dictionary) -> void:
+	var presas: Array = est["presas|" + f.id]
+	var colunas := Ui.linha([], 18)
+	var vistas := []
+	for i in 3:
+		var y := e if i == 0 else Cartaz.corrigir(e, info, presas, false, i == 2)
+		if y in vistas: continue
+		vistas.append(y)
+		var b := Ui.bot(["Original", "Correção", "Letra no alto"][i], func():
+			jogo._fecha_camada()
+			if i != 0: _troca(y))
+		colunas.add_child(Ui.coluna([_amostra(Capa.textura(y, 380), 210, 315), b]))
+	var tip := "A prancheta mede a nova prova de novo ao aplicar."
+	if presas:
+		tip = "Travas mantidas em %s. Se o conflito continuar, libere uma delas em Campanha." % ", ".join(presas.map(func(k): return Cartaz.PARTES[k][0]))
+	var c := Ui.coluna([Ui.tit("Prova de leitura", 27), colunas, Ui.rot(tip, 14, Ui.MEDIO, false, true)])
+	jogo.janela(c, 756, true)
+
+
+func _travar(k: String) -> void:
+	var v: Array = est["presas|" + f.id]
+	if k in v: v.erase(k)
+	else: v.append(k)
+	refaz()
+
+
+func _campanha() -> Control:
+	var presas: Array = est["presas|" + f.id]
+	var c := Ui.coluna([Ui.tit("Do roteiro ao cartaz", 22)], 8)
+	var obj := Ui.linha([], 8)
+	for x in Cartaz.ideias(d, e, presas):
+		var tex := _amostra(Capa.textura(x.e, 154), 125, 188)
+		var nome: String = Capa.Ensaio.NOMES.get(x.e.get("ideia_visual", ""), "Com trava")
+		var b := Ui.clicavel(Ui.coluna([tex, Ui.larg(Ui.rot(nome, 13, Ui.TINTA, false, true), 128)]), _troca.bind(x.e), e.get("ideia_visual", "") == x.e.get("ideia_visual", ""), 7, Ui.PAINEL)
+		b.tooltip_text = x.txt
+		obj.add_child(b)
+	c.add_child(obj)
+	c.add_child(Ui.rot("Travar camadas", 14, Ui.CINZA, true))
+	var botoes := Ui.fluxo([], 4)
+	for k in Cartaz.PARTES:
+		var b := Ui.bot(Cartaz.PARTES[k][0], _travar.bind(k))
+		b.add_theme_font_size_override("font_size", 13)
+		Ui.marca(b, k in presas)
+		botoes.add_child(b)
+	c.add_child(botoes)
+	c.add_child(Ui.escolha([[false, "Livre"], [true, "Área segura"]], est.get("margem", false), func(v): muda("margem", v), 14))
+	c.add_child(Ui.rot("Alinhamento do título", 14, Ui.CINZA))
+	c.add_child(Ui.escolha([["esq", "Esquerda"], ["", "Centro"], ["dir", "Direita"]], e.get("alinhar", ""), func(v): _poe("alinhar", v), 14))
+	if e.comp == "motivo" and e.has("ideia_visual"):
+		c.add_child(Ui.rot("Recorte e direção do feixe", 14, Ui.CINZA))
+		c.add_child(Ui.escolha([["livre", "Sem máscara"], ["iris", "Íris"], ["janela", "Janela"], ["facho", "Trapézio"]], e.get("recorte", "livre"), func(v): _poe("recorte", v), 14))
+		c.add_child(Ui.escolha([[1.0, "Da esquerda"], [-1.0, "Da direita"]], e.lado, func(v): _poe("lado", v), 14))
+		c.add_child(_desliza("Perspectiva", e.get("perspectiva", 0), -1, 1, 0.02, func(v): _poe("perspectiva", v)))
+		c.add_child(_desliza("Mistura de tintas", e.get("mistura", 0), 0, 1, 0.02, func(v): _poe("mistura", v)))
+	if f.id == "avulsa": return c
+	c.add_child(Ui.tit("Família de campanha", 21))
+	var isos: Array = Banco.paises.keys()
+	isos.sort_custom(func(a, b): return Banco.pais(a) < Banco.pais(b))
+	var pais: String = est.get("territorio", f.pais)
+	var o := Ui.opcoes(isos.map(func(k): return Banco.pais(k)), isos.find(pais), func(i): muda("territorio", isos[i]))
+	var titulo := LineEdit.new()
+	titulo.max_length = 96
+	titulo.placeholder_text = "Título em " + Banco.pais(pais)
+	titulo.editable = "texto" not in presas
+	c.add_child(Ui.linha([o, Ui.cresce(titulo)]))
+	c.add_child(Ui.bot("Comparar formatos de %d" % m.ano(), func(): _familia(Cartaz.familia(e, m.ano(), pais, titulo.text, presas), true), true))
+	for k in f.get("familias", {}):
+		var v: Array = f.familias[k]
+		c.add_child(Ui.bot("%s · %s · %d peças" % [Banco.pais(k), v[0].e.titulo.left(24), v.size()], _familia.bind(v, false)))
+	return c
+
+
+func _familia(v: Array, nova: bool) -> void:
+	var col := Ui.linha([], 12)
+	var iso: String = v[0].iso
+	for x in v:
+		var larg := minf(330, 209 * x.aspecto)
+		var tex := _amostra(Capa.familia(x, roundi(larg * 2)), larg, 209)
+		col.add_child(Ui.coluna([tex, Ui.rot(x.nome, 14, Ui.TINTA, true), Ui.bot("Exportar PNG", _exporta_peca.bind(x))]))
+	var barra := Ui.linha([Ui.bot("Fechar", jogo._fecha_camada), Ui.espaco()])
+	if nova:
+		var txt := "Substituir a família" if iso in f.get("familias", {}) else "Guardar a família"
+		barra.add_child(Ui.bot(txt, func():
+			if not f.has("familias"): f.familias = {}
+			f.familias[iso] = v.duplicate(true)
+			m.salvar()
+			jogo._fecha_camada()
+			refaz(), true))
+	jogo.janela(Ui.coluna([Ui.tit("%s · %d" % [Banco.pais(iso), v[0].ano], 27), col, barra], 18), 956, true)
+
+
+func _exporta_peca(x: Dictionary) -> void:
+	var pasta := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	if pasta == "" or not DirAccess.dir_exists_absolute(pasta): pasta = OS.get_user_data_dir()
+	var arq := "%s/%s-%s-%s.png" % [pasta, String(x.e.titulo).validate_filename(), x.iso, x.midia]
+	jogo.avisar("Imagem guardada em %s" % arq if Capa.peca(x, 1280).save_png(arq) == OK else "Não foi possível gravar em %s" % pasta)

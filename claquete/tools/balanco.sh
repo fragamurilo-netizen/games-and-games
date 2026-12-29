@@ -7,9 +7,13 @@ anos="${1:-6}"; partidas="${2:-1}"; shift 2 2>/dev/null || shift $#
 d="$(mktemp -d)"; i=0
 for x in "$@"; do
   IFS=: read -r y p t <<< "$x"
-  godot --headless --path . -- --tool=robo --ano0="$y" --pais="$p" --porte="$t" --anos="$anos" --partidas="$partidas" ${VER:+--ver} > "$d/$i" 2>&1 &
-  i=$((i + 1)); (( i % $(nproc) == 0 )) && wait
+  godot --headless --path . -- --tool=robo --ano0="$y" --pais="$p" --porte="$t" --anos="$anos" --partidas="$partidas" ${VER:+--ver} ${CARREIRA:+--carreira} > "$d/$i" 2>&1 &
+  i=$((i + 1)); (( i % ${JOBS:-3} == 0 )) && wait
 done
 wait
 for ((k = 0; k < i; k++)); do grep -v -e '^Godot' -e '^$' "$d/$k"; done
+cod=0
+if grep -qE 'SCRIPT ERROR|^ERROR:|Parse Error' "$d"/*; then cod=1; fi
+for f in "$d"/*; do grep -q 'ms/ano' "$f" || cod=1; done
 rm -rf "$d"
+exit "$cod"
