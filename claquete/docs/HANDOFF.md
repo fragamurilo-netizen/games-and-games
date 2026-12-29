@@ -1,6 +1,34 @@
 # Handoff do Claquete
 
-Versão 1.2.0, 29/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a história e inclui a pasta do jogo e sua verificação. Não foi feito merge. As orientações de desenvolvimento estão em `AGENTS.md`. Consulte também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+Versão 1.3.0, 29/12/2026. Branch `claude/project-thread-k8zbjx`, PR 334, que já contém a 1.2.0 do Codex (PR 338). Nada foi juntado na `main`: isso depende de um pedido da pessoa. Regras e receitas em `AGENTS.md`; veja também [design](GDD.md), [cobertura](COBERTURA.md) e [medições](DESEMPENHO.md).
+
+## Novidades da 1.3
+
+| O que entrou | Onde fica |
+|---|---|
+| Menu do lado, barra única no alto, busca geral (Ctrl+K), modo claro e escuro | `ui/hud.gd`, `ui/procura.gd`, cores em `ui/ui.gd` (`Ui.legivel` acerta letra colorida nos dois modos) |
+| Lia, a assistente: próximo passo, faz por você, cuida de áreas, entende pedido escrito | `sim/assistente.gd`, `ui/painel_lia.gd` |
+| Sortear estúdio, fundador, nomes de personagem e roteiro inteiro, com travas por peça | `sim/sorteio.gd`, aba **Sortear uma ideia** em Roteiros |
+| Notas no estilo Rotten Tomatoes. Filme real mostra só números; a frase de consenso é só para filme da partida | `sim/tomate.gd`, `ui/tomatometro.gd` |
+| Capas: 71 ideias visuais, 13 escolas, 16 paletas, campanha completa por filme | `arte/`, `sim/cartaz.gd`, `sim/versoes.gd`, `data/capas.json` |
+| Trailers com 6 jeitos de montar; filme na sala com até cinco planos por cena, emendas de época e letreiros | `sim/trailer.gd`, `sim/negativo.gd`, `arte/quadro.gd` |
+| Franquias: sequência, capítulo final, prelúdio, spin-off, volta depois de anos, encontro, recomeço, refilmagem | `sim/franquias.gd`, `ui/sagas.gd` |
+| Envelhecimento dos 5 aos 90 anos; mirins e adolescentes inventados | `arte/`, `sim/mirins.gd` |
+| Exibição, janelas e streaming; na era dos estúdios a fatia da casa é maior e o Brasil tem cota de tela | `sim/exibicao.gd`, `sim/plataformas.gd`, `sim/bilheteria.gd` |
+| Elencos com família, ofício e apoio | `sim/conjunto.gd` |
+| Selo no estilo da A24: manifesto, fãs, compra em festival, diretores da casa, loja | `sim/selo.gd`, `ui/tela_selo.gd` |
+| Seis casas rivais com chefe, temperamento, cofre e filmes; lances sobre data, roteiro, elenco, sociedade e aposta | `sim/concorrentes.gd`, `ui/tela_rivais.gd` |
+
+- **Casas rivais.** São sempre inventadas, com chefe inventado, e só falam de filmes da partida. O sorteio delas corre à parte (`Concorrentes._a_parte`), por isso não muda a partida de quem joga com a mesma semente. `op.rivais = false` em `Mundo.novo` desliga.
+- **Mirins e adolescentes.** Sempre inventados. Romance, escândalo, assédio, favores e temas +18 só existem a partir dos 18 anos, sem conteúdo retroativo. A trava está em `Mirins` e o grupo de testes `mirins` a confere em cada sistema. Sistema novo que mexa com pessoas precisa passar por ela.
+- **Fotos das telas novas:** `rival`, `rival:placar`, `rival:roteiro`, `rival:parceria`, `saga`, `lia`, `lia:piloto`, `busca`. `CLARO=1` fotografa no modo claro.
+
+### O que falta depois da 1.3
+
+1. Abrir o executável num Windows de verdade e ouvir trailers e filmes: aqui só dá para medir o som.
+2. Equilíbrio com gente jogando. O robô devolve entre 0,9 e 1,4 vez o que gasta, de 1925 a 2027; estúdio médio brasileiro em 1950 segue difícil.
+3. Prêmios nos anos em que a base tem os filmes reais: o vencedor sai pela nota e às vezes surpreende.
+4. Mais fotos recortadas (118 de pessoas famosas) e mais rostos medidos em foto.
 
 ## Novidades da 1.2
 
@@ -70,6 +98,7 @@ Versão 1.2.0, 29/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a his
 10. Polêmicas, casais, favores em troca de papéis e temas +18, **só com personagens inventados**, com opção de desligar no
     início da partida. Sexo só sugerido. Pedir sexo em troca de papel aparece como assédio, com denúncia e consequência.
 11. Motor 2D muito melhor, todos os artistas desenhados por ele e capas **realistas**, inspiradas nos grandes cartazes.
+12. Em 29/12: telas mais fáceis, claro e escuro; assistente; sortear estúdio, nomes e roteiro; elencos completos; "poder fazer tipo uma A24"; retrato e corpo melhores; muito mais capas; trailers e filmes caprichados; notas estilo Rotten Tomatoes; sequências, spin-offs e trilogias; envelhecimento mais realista; atores mirins e adolescentes; bilheteria e streaming realistas; começar nos EUA; rivais e um mundo de cinema vivo.
 
 ## Limites que continuam valendo
 
@@ -78,7 +107,8 @@ Versão 1.2.0, 29/12/2026. O PR 338 parte de `712dd67` do PR 334, preserva a his
 - Boneco de ator real é ilustrado, feito pelo motor de rostos. Nunca um rosto realista fabricado a partir da foto.
 - Nas fotos o programa só acha onde está o rosto e mede traços de desenho. Nada de reconhecer quem é.
 - Nas capas e nas cenas os personagens são genéricos ou silhuetas. Só ator inventado pelo jogo empresta o próprio rosto.
-- Nada inventado que manche gente real: crime, doença, vício, romance, morte, fala, má conduta. Só maiores de 18 anos.
+- Nada inventado que manche gente real: crime, doença, vício, romance, morte, fala, má conduta. Gente real só maior de 18 anos.
+- Mirim e adolescente é sempre inventado e fica fora de romance, escândalo, assédio, favores e temas adultos até os 18.
 - Rede social do jogo: só contas fictícias falam. Crítica negativa fala do filme, não da pessoa.
 - Quem não tem dado de aparência vira um estudo a lápis (`grafite.gd`), sem cor de pele nem traço afirmado. Altura e peso estimados aparecem como aproximados.
 

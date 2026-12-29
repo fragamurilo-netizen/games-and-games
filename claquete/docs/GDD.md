@@ -1,7 +1,23 @@
 # Claquete: documento de design
 
 Nome provisório. Simulador do mundo do cinema para PC, em Godot 4.7.2, um jogador, em português do Brasil.
-Revisão 1.2.0 de 29/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+Revisão 1.3.0 de 29/12/2026. As seções iniciais abaixo descrevem as regras atuais. Onde houver diferença, elas substituem o desenho original da versão 0.1.
+
+## 1.3 · Um mercado vivo e uma casa com cara própria
+
+A partida começa em Los Angeles, a menos que o jogador escolha ou sorteie outra cidade. Seis casas rivais nascem com ela: o tubarão, a esteta, a linha de montagem, o garimpo, a herdeira e a que copia. Cada uma tem chefe, cofre, filmes em produção e memória do que o jogador fez. Elas marcam datas, disputam roteiros e intérpretes, propõem sociedade, aceitam apostas e podem falir. Rixa e respeito mudam os lances seguintes. A tela de rivais mostra o mercado da semana, o ranking, o calendário de todos e o placar das disputas.
+
+O jogador pode dar um manifesto ao estúdio. O selo ganha fãs quando os filmes têm a cara prometida e perde quando não têm. Fãs pesam mais nas estreias pequenas. Ele também compra filmes prontos em festival, mantém diretores da casa e vende produtos.
+
+Um filme encerrado pode virar franquia: sequência, capítulo final, prelúdio, spin-off, volta depois de anos, encontro de sagas, recomeço ou refilmagem. A saga guarda força e cansaço. Prometer uma trilogia anima agora e cobra depois.
+
+As notas têm duas medidas: a parcela de críticas favoráveis e a parcela do público que gostou. As críticas chegam em semanas, não todas na estreia. Filmes reais mostram só números, sem frase inventada.
+
+A sala divide o ingresso com o distribuidor em parte decrescente, a janela até a casa muda com a época e as plataformas compram por preço ou por exclusividade. Na era dos estúdios a fatia da casa é maior, porque não havia outra janela. No Brasil a cota de tela favorece o filme nacional entre 1946 e 1990.
+
+A assistente lê o estado da casa, ordena o que é urgente, executa quando o jogador pede e cuida de áreas inteiras quando ele deixa. Tudo o que faz fica no diário dela.
+
+Crianças e adolescentes são sempre personagens inventados. Trabalham com horário, responsável e escola. Romance, escândalo, assédio, favores e temas adultos só existem para quem já fez 18 anos.
 
 ## 1.2 · Corpo, figurino e efeitos de cena
 

@@ -29,6 +29,8 @@ falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
   prédio em `scripts/cenas/lote.gd` e uma foto em `tools/fotos.sh`.
 - **Imprevisto novo**: objeto em `data/eventos.json`. `custo` é fração do orçamento.
 - **Campo novo no estado**: inclua em `Mundo._campos()` para ser salvo e leia com `get()` nas partidas antigas.
+- **Sorteio que não pode mexer na partida**: use um dado à parte, como `Concorrentes._a_parte` ou `Sorteio._a_parte`.
+- **Teste novo**: `scripts/ferramentas/teste_x.gd` com `static func rodar(t)`, função `_x()` e nome na lista em `ferramentas.gd`, e na linha dos grupos em `tools/ci.sh`.
 - **Composição de capa nova**: função em `scripts/arte/capa.gd` e peso em `data/capas.json`.
 
 ## Regras
@@ -37,6 +39,10 @@ falta: `docs/HANDOFF.md`. Design: `docs/GDD.md`.
   mesma partida.
 - Gente real: nada de crime, doença, vício, romance, morte, fala ou má conduta inventados. Só maiores de 18 anos. Foto só
   de licença livre, com crédito, sem montagem. Boneco sempre ilustrado.
+- Mirins e adolescentes são sempre inventados. Romance, escândalo, assédio, favores e temas +18 só a partir dos 18 anos:
+  passe por `Mirins` e rode o grupo `mirins` ao criar sistema que mexa com pessoas.
+- Casas rivais e chefes são inventados e só falam de filmes da partida. Filme real mostra números, nunca crítica inventada.
+- Letra colorida passa por `Ui.legivel`, que acerta a leitura no claro e no escuro.
 - O jogo é pessoal e não será vendido: prêmios, filmes e séries reais podem aparecer com o nome verdadeiro.
 - Telas de jogo, não painel: papel, película, cortiça, letreiro. Amarelo só no comando principal.
 - Não versione `.godot/`, `*.import` nem `build/`.
