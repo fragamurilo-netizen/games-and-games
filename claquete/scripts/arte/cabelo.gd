@@ -126,7 +126,7 @@ func _init(rosto: Rosto, estilo := "") -> void:
 		if alto < -60 and alto > -104: _sobe = 49.0 / (-alto - 55.0)
 		for l in r.p.linhas:
 			var pts := _da_foto(l, 1)
-			if pts.size() > 4: foto.append(_corta_cantos(pts))
+			if pts.size() > 4: foto.append(_corta_cantos(_sem_degrau(pts)))
 
 
 ## Pares de inteiros em centésimos da distância olhos-queixo viram pontos do desenho.
@@ -137,6 +137,39 @@ func _da_foto(v: Array, ini: int) -> PackedVector2Array:
 		if y < -55.0: y = -55.0 + (y + 55.0) * _sobe            # cabelo rente nunca fica abaixo do alto da cabeça
 		pts.append(_origem + Vector2(v[i], y) * _esc)
 	return pts
+
+
+## A medida às vezes salta de lado na altura da bochecha e deixa um degrau reto na mecha. Ali, dentro do rosto, a linha é
+## refeita em pontos próximos e relaxada até virar uma descida contínua; o resto do contorno fica como foi medido.
+func _sem_degrau(p: PackedVector2Array) -> PackedVector2Array:
+	var n := p.size()
+	var tem := false
+	for i in n:
+		var a := p[i]
+		var b := p[(i + 1) % n]
+		if absf(b.x - a.x) > 0.1 and absf(b.y - a.y) < absf(b.x - a.x) * 0.55 and _na_face((a + b) * 0.5) > 0.5: tem = true
+	if not tem: return p
+	var q := PackedVector2Array()
+	for i in n:
+		var a := p[i]
+		var b := p[(i + 1) % n]
+		var k := maxi(1, ceili(a.distance_to(b) / 0.05))
+		for t in k: q.append(a.lerp(b, float(t) / k))
+	n = q.size()
+	var peso := PackedFloat32Array()
+	for v in q: peso.append(_na_face(v))
+	for volta in 46:
+		var z := q.duplicate()
+		for i in n: if peso[i] > 0.0: z[i] = q[i].lerp((q[(i - 1 + n) % n] + q[(i + 1) % n]) * 0.5, peso[i])
+		q = z
+	return q
+
+
+## 1 dentro do rosto, da altura dos olhos ao queixo; cai a zero nas bordas.
+func _na_face(v: Vector2) -> float:
+	var y := v.y - _origem.y
+	var x := absf(v.x - _origem.x) / maxf(r.meia(clampf(y, -0.9, 0.9)), 0.1)
+	return smoothstep(-0.3, 0.0, y) * (1.0 - smoothstep(0.75, 1.0, y)) * (1.0 - smoothstep(1.0, 1.35, x))
 
 
 ## Tira a quina das linhas medidas, que vêm em poucos pontos.
@@ -184,8 +217,9 @@ func _miolo_foto() -> PackedVector2Array:
 				x0 = minf(x0, x)
 				x1 = maxf(x1, x)
 		if x1 > x0:
-			esq.append(Vector2(x0 + 0.03, y))
-			dir.append(Vector2(x1 - 0.03, y))
+			var some := 0.03 + (x1 - x0) * 0.3 * pow(i / 15.0, 5.0)   # arredonda a nuca em vez de cortar reto
+			esq.append(Vector2(x0 + some, y - 0.05 * pow(i / 15.0, 5.0)))
+			dir.append(Vector2(x1 - some, y - 0.05 * pow(i / 15.0, 5.0)))
 	dir.reverse()
 	esq.append_array(dir)
 	return esq

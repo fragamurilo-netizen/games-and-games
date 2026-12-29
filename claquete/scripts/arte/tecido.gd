@@ -61,17 +61,17 @@ static func _faz(tipo: String) -> Image:
 						var dy := v + wy * 0.6 - ay
 						var ao := dx * cos(an) + dy * sin(an) * 1.6
 						var de := -dx * sin(an) + dy * cos(an) * 1.6
-						if ao > 0.0: h += 0.045 * _crista(de, 0.018 + ao * 0.075) * smoothstep(0.0, 0.08, ao) * (1.0 - smoothstep(0.3, 0.75 - 0.08 * f, ao))
+						if ao > 0.0: h += 0.05 * _crista(de, 0.034 + ao * 0.085) * smoothstep(0.0, 0.3, ao) * (1.0 - smoothstep(0.3, 0.75 - 0.08 * f, ao))
 					for f in 3:
 						var cy := 0.6 + 0.075 * f
 						var dx: float = (l * 0.95 - (u + wx)) * l
 						var de := v + wy - cy + dx * (0.1 + 0.09 * f)
-						h += 0.04 * _crista(de, 0.013 + dx * 0.02) * (1.0 - smoothstep(0.25, 0.85, dx))
+						h += 0.04 * smoothstep(0.0, 0.2, dx) * _crista(de, 0.022 + dx * 0.024) * (1.0 - smoothstep(0.25, 0.85, dx))
 				h += n.get_noise_2d(u * 0.55 + 3.0, v * 0.6) * 0.09
 				if tipo == "mole": h += (0.5 + 0.5 * sin((u + wx * 1.4) * 15.0)) * 0.03 * smoothstep(0.62, 1.0, v)
 				if firme: h *= 0.72
 			z[j * W + i] = h
-	z = Relevo._alisa(Relevo._alisa(z, W, H), W, H)
+	for k in 5: z = Relevo._alisa(z, W, H)
 	var b := PackedByteArray(); b.resize(W * H * 4)
 	for j in H:
 		for i in W:

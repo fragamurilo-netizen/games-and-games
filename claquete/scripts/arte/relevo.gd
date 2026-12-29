@@ -238,11 +238,12 @@ static func ilumina(zs: PackedFloat32Array, w: int, h: int, passo: float, al: Pa
 			var ench := clampf(n.dot(lf) * 0.6 + 0.4, 0.0, 1.0) * fe * oc
 			var amb := 0.2 * oc * (0.75 - 0.25 * n.y)
 			var tras := pow(clampf(1.0 - n.z, 0.0, 1.0), 2.6) * clampf(-n.x * lado * 1.2 + 0.1, 0.0, 1.0) * clampf(1.0 - n.y * 1.8, 0.0, 1.0) * fc
+			var reb := clampf(n.y, 0.0, 1.0) * 0.26 * (0.4 + 0.6 * oc)   # o peito e a roupa devolvem luz quente por baixo do queixo
 			var term := exp(-pow((nl - 0.06) / 0.2, 2.0)) * 0.1 * (1.0 - escuro * 0.5)
 			var q3 := q * 3
-			lz[q3] = dif * cp_.r + ench * ce.r + amb + tras * cc.r + term
-			lz[q3 + 1] = dif * cp_.g + ench * ce.g + amb + tras * cc.g + term * 0.2
-			lz[q3 + 2] = dif * cp_.b + ench * ce.b + amb + tras * cc.b + term * 0.1
+			lz[q3] = dif * cp_.r + ench * ce.r + amb + tras * cc.r + term + reb
+			lz[q3 + 1] = dif * cp_.g + ench * ce.g + amb + tras * cc.g + term * 0.2 + reb * 0.8
+			lz[q3 + 2] = dif * cp_.b + ench * ce.b + amb + tras * cc.b + term * 0.1 + reb * 0.68
 			var nh := maxf(n.dot(meio), 0.0)
 			es[q] = (pow(nh, 18.0) * 0.13 + pow(nh, 70.0) * 0.2) * som * fp * (0.7 + 0.9 * escuro) * br[q]
 		for i in range(0, e):
@@ -386,6 +387,16 @@ func pinta(cena := "estudio") -> Image:
 		for k in range(1, H - js):
 			var u := minf(float(k) / (n + 1), 1.0)
 			zs[(js + k) * W + i] = ze - inc * k - n * passo * 0.9 * (1.0 - sqrt(1.0 - u * u))
+	# No canto do maxilar as duas viradas se encontram e sobram caroços: ali o relevo é alisado com força.
+	var liso := zs.duplicate()
+	for k in 9: liso = _alisa(liso, W, H)
+	for j in H:
+		var ty := AREA.position.y + (j + 0.5) * AREA.size.y / H
+		var desce := smoothstep(0.38, 0.6, ty / cp)
+		if desce <= 0.0: continue
+		var meio_x := (a0[j] + a1[j]) * 0.5
+		var raio := maxf((a1[j] - a0[j]) * 0.5, 1.0)
+		for i in W: zs[j * W + i] = lerpf(zs[j * W + i], liso[j * W + i], desce * maxf(smoothstep(0.5, 0.74, absf(i - meio_x) / raio), smoothstep(0.68, 0.8, ty / cp) * smoothstep(0.12, 0.26, absf((i + 0.5) * passo + AREA.position.x - r.pos(0.0, 0.8).x))))
 	zs = _alisa(_alisa(zs, W, H), W, H)
 	var im := ilumina(zs, W, H, passo, al, br, a0, a1, cena, r.luz, escuro)
 	im.blend_rect(poros(), Rect2i(0, 0, W * 4, H * 4), Vector2i.ZERO)

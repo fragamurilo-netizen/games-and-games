@@ -22,10 +22,10 @@ static func olho(r: Rosto, l: float) -> void:
 	var tam: float = 1.0 + 0.13 * p.olho_tam + 0.05 * fem
 	var cx := r.olho_x
 	var w := 0.145 * tam
-	var pisca: float = clampf(ex.get("pisca", 0.0) + 0.16 * maxf(ex.get("sorriso", 0.0), 0.0), 0.0, 1.0)
+	var pisca: float = clampf(ex.get("pisca", 0.0) + 0.1 * maxf(ex.get("sorriso", 0.0), 0.0), 0.0, 1.0)
 	var dif := l * float(p.get("assimetria", 0.0))
 	var abre: float = (1.0 + 0.085 * dif + 0.22 * p.olho_abre + 0.35 * ex.get("arregala", 0.0) - 0.16 * velho - 0.1 * p.get("idoso", 0.0)) * (1.0 - pisca)
-	var hs := (0.066 + 0.006 * fem) * tam * abre
+	var hs := (0.071 + 0.006 * fem) * tam * abre
 	var hi := 0.037 * tam * (1.0 - 0.75 * pisca) * (1.0 - 0.25 * maxf(ex.get("sorriso", 0.0), 0.0))
 	var dobra: float = p.palpebra
 	var giro: float = 0.1 * p.olho_giro + 0.04 * fem - 0.05 * velho + 0.05 * maxf(0.0, -dobra)
@@ -44,7 +44,7 @@ static func olho(r: Rosto, l: float) -> void:
 	if pisca < 0.93:
 		s.recorta(olho_)
 		var ce: Vector2 = q.call(0, 0)
-		s.forma(Svg.oval(ce, 0.4, 0.3), s.radial(ce + Vector2(0.03 * r.luz, 0.01), w * 1.15, [[0.0, Color("e9e2dc")], [0.5, Color("dcd2cb")], [0.85, Color("b9a49c")], [1.0, Color("93776f")]]))
+		s.forma(Svg.oval(ce, 0.4, 0.3), s.radial(ce + Vector2(0.03 * r.luz, 0.01), w * 1.15, [[0.0, Color("f1ece7")], [0.5, Color("e6ded8")], [0.85, Color("c4b1a9")], [1.0, Color("9a8077")]]))
 		var olhar: Vector2 = ex.get("olhar", Vector2.ZERO)
 		var ic: Vector2 = ce + Vector2(olhar.x * 0.06 + r.sy * 0.014, olhar.y * 0.03 - 0.013)
 		var ra := 0.0625 * tam * float(p.get("iris", 1.0))

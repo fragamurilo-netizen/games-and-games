@@ -156,7 +156,7 @@ func _init(folha: Svg, ficha: Dictionary, op := {}) -> void:
 	fem = p.fem; gord = Fisico.gordura(p); mus = p.musculo
 	tot = float(p.altura) / cm()
 	alt = tot - 2.0
-	so = lerpf(1.98, 1.66, fem) * (1.0 + 0.06 * gord) + 0.14 * mus
+	so = lerpf(1.88, 1.6, fem) * (1.0 + 0.06 * gord) + 0.14 * mus
 	ch = lerpf(1.46, 1.24, fem) * (1.0 + 0.2 * gord + 0.07 * mus)
 	ci = lerpf(1.2, 0.96, fem) * (1.0 + 0.42 * gord)
 	qu = lerpf(1.24, 1.4, fem) * (1.0 + 0.24 * gord)
@@ -839,7 +839,7 @@ func _bracos() -> void:
 	var larga: bool = ro.t in ["quimono", "manto"]
 	var pele_ := s.linear(Vector2(-so, 0), Vector2(so, 0), [[0.0, r.pele], [1.0, r.sombra(0.3)]])
 	var fino_: float = (1.0 - 0.14 * p.idoso) * (1.0 - 0.14 * p.get("crianca", 0.0))
-	var br := lerpf(0.37, 0.28, fem) * fino_ * (1.0 + 0.3 * gord + 0.35 * mus)
+	var br := lerpf(0.345, 0.262, fem) * fino_ * (1.0 + 0.3 * gord + 0.35 * mus)
 	var ante := lerpf(0.29, 0.22, fem) * fino_ * (1.0 + 0.2 * gord + 0.18 * mus)
 	var pulso := lerpf(0.185, 0.145, fem)
 	var manga := c1
@@ -854,7 +854,7 @@ func _bracos() -> void:
 		if ro.moda == "canelado": folga = 0.035
 	for l in [-1.0, 1.0]:
 		var ang: Array = pose.get("be" if l < 0 else "bd", [9, 8])
-		var o := Vector2(l * (so - br * 1.04), 2.12)
+		var o := Vector2(l * (so - br * 1.04 + (0.13 if ro.t in ["terno", "smoking", "blazer", "sobretudo", "farda"] and not ro.has("moda") else 0.0)), 2.12)   # a ombreira empurra a manga
 		var b := o + _dir(l, ang[0]) * tot * 0.168
 		var c := b + _dir(l, ang[0] - ang[1]) * tot * 0.148
 		var topo := o - _dir(l, minf(ang[0], 60.0)) * br * 0.62
