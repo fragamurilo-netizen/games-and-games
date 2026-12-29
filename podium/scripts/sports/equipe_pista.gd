@@ -39,10 +39,21 @@ var erro: Array = []               # descuidos sorteados
 var base := 17.0
 var sorte: RandomNumberGenerator
 var _dn := 1.55
+var jeito := -1.0                  # quem comanda de fora (o jogador) não usa os descuidos dos atributos
+
+
+func _h(k: int, qual: String) -> float:
+	return jeito if jeito >= 0.0 else float(dote[k][qual])
+
+
+## O corpo pesa menos que a execução: numa final as equipes chegam em um segundo.
+static func _fis(x: float) -> float:
+	return 0.70 + (x - 0.70) * 0.36
 
 
 ## cansa: quanto as corridas anteriores do dia tiraram do tanque (0 a 1). marcha: multiplicador da relação.
-func monta(p_gente: Array, p_dote: Array, fem: bool, vel: bool, linha: float, metros: float, escala: float, semente: int, cansa := 0.0, marcha := 1.0) -> void:
+func monta(p_gente: Array, p_dote: Array, fem: bool, vel: bool, linha: float, metros: float, escala: float, semente: int, cansa := 0.0, marcha := 1.0, p_jeito := -1.0) -> void:
+	jeito = p_jeito
 	velocidade = vel
 	esc = escala
 	s0 = linha
@@ -54,11 +65,12 @@ func monta(p_gente: Array, p_dote: Array, fem: bool, vel: bool, linha: float, me
 	for k in gente.size():
 		var d: Dictionary = dote[k]
 		var b := Ciclo.new()
-		b.corpo("velocista" if vel else "perseguidor", fem, d["puxa"], d["resiste"], d["larga"])
+		b.corpo("velocista" if vel else "perseguidor", fem, _fis(d["puxa"]), _fis(d["resiste"]), _fis(d["larga"]))
 		if vel:
-			b.dev *= [0.885, 0.955, 0.975][k]
-			b.pmax *= 1.05
-			b.w1 *= 1.32
+			# a primeira sai do bloco com marcha leve e apaga cedo; as outras vêm sugadas e guardam para a sua volta
+			b.dev *= [0.865, 0.925, 0.95][k]
+			b.pmax *= [1.07, 1.06, 1.06][k]
+			b.w1 *= [1.05, 1.32, 1.50][k]
 		else:
 			b.pmax *= 1.12
 			b.cp *= 1.09
@@ -73,8 +85,7 @@ func monta(p_gente: Array, p_dote: Array, fem: bool, vel: bool, linha: float, me
 	alinha()
 	if not vel:
 		base = ritmo_ideal(c.size())
-		var fio := 1.25 - float(dote[0]["ritmo"])
-		base *= 1.0 + sorte.randfn(0.0, 0.010) * fio
+		base *= 1.0 + sorte.randfn(0.0, 0.026) * (1.20 - _h(0, "ritmo"))
 		alvo = base
 		_reparte()
 
@@ -123,7 +134,7 @@ func _reparte() -> void:
 		media += (float(d["puxa"]) + float(d["resiste"])) / dote.size()
 	for d: Dictionary in dote:
 		var f := float(d["puxa"]) + float(d["resiste"]) - media
-		plano.append(clampi(roundi(2.0 + f * 5.0), 1, 3))
+		plano.append(clampi(roundi(2.6 + f * 5.0), 1, 4))
 
 
 func feito(k: int) -> float:
@@ -306,7 +317,7 @@ func _passo_vel(dt: float, cmd: Dictionary) -> void:
 		f.anda(dt, 99999.0)
 	else:
 		f.anda(dt, 0.0, 10.0)
-	recuo = clampf(float(cmd.get("recuo", recuo)), RODA, 5.0)
+	recuo = clampf(float(cmd.get("recuo", recuo)), RODA, 5.4)
 	if bool(cmd.get("ataca", false)) and not ataque and fila.size() > 1:
 		ataque = true
 		avisos.append("ataca")
@@ -328,7 +339,7 @@ func _passo_vel(dt: float, cmd: Dictionary) -> void:
 					avisos.append("encosta")
 		else:
 			var g := recuo if i == 1 else 2.15
-			_segue(k, fila[i - 1], i, dt, g if b.v > 6.0 else 2.1, 1.4)
+			_segue(k, fila[i - 1], i, dt, lerpf(0.4, g, smoothstep(1.5, 8.0, b.v)), 1.4)
 	if fora >= 0:
 		var b: Ciclo = c[fora]
 		b.lado = lerpf(b.lado, clampf((3.8 - b.x) * 1.6, -1.0, 2.6), minf(1.0, dt * 9.0))
@@ -365,7 +376,7 @@ func _pensa_pers(dt: float) -> Dictionary:
 	var f: Ciclo = c[p]
 	var resta := dist - metros()
 	var frac := clampf(resta / dist, 0.0, 1.0)
-	var habil := float(dote[p]["ritmo"])
+	var habil := _h(p, "ritmo")
 	out["tudo"] = f.v < alvo - 0.2
 	# segue o plano; corrige pelo que sobra nas pernas de quem ainda está na fila
 	var sobra := folego_medio() - (0.16 + 0.80 * frac)
@@ -386,7 +397,7 @@ func _pensa_pers(dt: float) -> Dictionary:
 		out["ultima"] = true
 	if fora >= 0 and not descendo:
 		if fora_t < dt * 1.5:
-			_dn = 1.50 + sorte.randfn(0.0, 0.55) * (1.30 - float(dote[fora]["roda"]))
+			_dn = 1.50 + sorte.randfn(0.0, 0.85) * (1.20 - _h(fora, "roda"))
 		out["desce"] = (c[fila[fila.size() - 1]] as Ciclo).s - (c[fora] as Ciclo).s >= _dn
 	return out
 
@@ -404,15 +415,14 @@ func _pensa_vel() -> Dictionary:
 	var p := ponta()
 	var f: Ciclo = c[p]
 	var falta := (p + 1) * VOLTA - feito(p)
-	out["lado"] = clampf((0.28 + 0.14 * (1.2 - float(dote[p]["frio"])) * sin(t * 0.9 + float(erro[p])) - f.x) * 1.6, -1.5, 1.0)
-	out["tudo"] = p == 0 and f.v < 12.4 + float(erro[0]) * 1.1 * (1.2 - float(dote[0]["frio"]))
+	out["lado"] = clampf((0.28 + 0.14 * (1.2 - _h(p, "frio")) * sin(t * 0.9 + float(erro[p])) - f.x) * 1.6, -1.5, 1.0)
+	out["tudo"] = p == 0 and f.v < 15.2 + float(erro[0]) * 2.4 * (1.2 - _h(0, "frio"))
 	if fila.size() > 1:
 		var k: int = fila[1]
-		var d: Dictionary = dote[k]
-		out["recuo"] = clampf(3.0 + float(erro[k]) * 0.45, 2.0, 4.6) if falta < 150.0 else RODA + 0.1
-		var arranque := 62.0 + 9.0 * (float(out["recuo"]) - 3.0) + float(erro[k]) * 16.0 * (1.25 - float(d["roda"]))
+		out["recuo"] = clampf(3.5 + float(erro[k]) * 0.75 * (1.35 - _h(k, "ritmo")), 2.0, 4.9) if falta < 150.0 else RODA + 0.1
+		var arranque := 58.0 + 14.0 * (float(out["recuo"]) - 3.0) + float(erro[k]) * 30.0 * (1.20 - _h(k, "roda"))
 		out["ataca"] = falta < arranque
-		out["abre"] = falta < -(2.0 + 5.0 * absf(float(erro[p])) * (1.25 - float(d["frio"])))
+		out["abre"] = falta < -(2.0 + 5.0 * absf(float(erro[p])) * (1.25 - _h(p, "frio")))
 	return out
 
 

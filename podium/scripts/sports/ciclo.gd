@@ -63,7 +63,7 @@ func corpo(tipo: String, fem: bool, forca: float, resist: float, aceler: float) 
 func pernas() -> float:
 	var vmax := 2.0 * cad0 * dev
 	var gas := 0.26 + 0.74 * clampf(w / w1, 0.0, 1.0)
-	return maxf(0.0, 4.0 * pmax * gas / vmax * (1.0 - v / vmax)) * (1.0 + 0.09 * em_pe)
+	return maxf(0.0, 4.0 * pmax * gas / vmax * (1.0 - v / vmax)) * (1.0 + 0.12 * em_pe)
 
 
 ## Potência máxima agora, na velocidade em que está.
@@ -94,7 +94,7 @@ func anda(dt: float, quer: float, freia := 0.0, velodromo := true, vento := 0.0,
 	var k := raio(s) if velodromo else 0.0
 	var peso := m * sqrt(G * G + pow(v * v * k, 2.0))
 	var rel := v - vento
-	var ar := 0.5 * Ar.rho * cda * (1.0 + 0.24 * em_pe) * (1.0 - abrigo) * rel * absf(rel)
+	var ar := 0.5 * Ar.rho * cda * (1.0 + 0.55 * em_pe) * (1.0 - abrigo) * rel * absf(rel)
 	var atrito := peso * crr * clampf(v * 2.0, 0.0, 1.0)
 	var acc := (f * 0.975 - ar - atrito - freia - m * G * rampa) / (m * 1.02)
 	var h0 := altura(s, x) if velodromo else 0.0

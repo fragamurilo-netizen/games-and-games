@@ -79,7 +79,7 @@ func _casting() -> Array:
 
 
 func _val(i: int, p: Dictionary, k: String) -> float:
-	return clampf(Atributos.v(p, k) + (0.0 if i == me else [-0.12, 0.0, 0.1][dif]), 0.05, 1.1)
+	return clampf(Atributos.v(p, k) + (0.0 if i == me else [-0.17, -0.06, 0.08][dif]), 0.05, 1.1)
 
 
 func athlete_of(i: int) -> Athlete:
@@ -93,7 +93,7 @@ func athlete_of(i: int) -> Athlete:
 func _nova(i: int, linha: float) -> RefCounted:
 	var e := Equipe.new()
 	e.monta(times[i], dotes[i], fem, vel, linha, VOLTA * 3.0 if vel else METROS_PERS, 1.0 if vel else ESCALA, rng.randi(),
-		0.05 * rodada, 1.0 + 0.03 * athlete_plan(i))
+		0.05 * rodada, 1.0 + 0.03 * athlete_plan(i), 1.12 if i == me else -1.0)
 	return e
 
 
@@ -178,6 +178,9 @@ func _reacao(i: int) -> float:
 
 
 func _ordena() -> void:
+	if OS.has_environment("DBGV"):
+		for i in people.size():
+			print("  %s%s forca %.2f tq %.2f dote %s" % [people[i]["pais"], "*" if i == me else "", float(people[i]["forca"]), tq[i], dotes[i].map(func(d: Dictionary) -> String: return "/".join(d.values().map(func(x: float) -> String: return "%.2f" % x)))])
 	ordem = range(people.size())
 	ordem.sort_custom(func(a: int, b: int) -> bool: return tq[a] < tq[b])
 
@@ -338,7 +341,7 @@ func _manda(dt: float) -> Dictionary:
 	out["lado"] = _lin
 	if vel:
 		out["tudo"] = Ctl.held("a")
-		recuo = clampf(recuo - Ctl.dir.y * dt * 2.2, Equipe.RODA, 4.6)
+		recuo = clampf(recuo - Ctl.dir.y * dt * 2.2, Equipe.RODA, 5.4)
 		out["recuo"] = recuo
 		if e.fila.size() > 1:
 			var falta: float = (e.ponta() + 1) * VOLTA - e.feito(e.ponta())
