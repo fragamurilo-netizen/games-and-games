@@ -500,10 +500,10 @@ func _faixa(h: Hud) -> void:
 		melhor = maxi(melhor, int(soma[i]))
 	var w := 392.0
 	var x := h.W - 48.0 - w
-	var y := h.H - 176.0 if str(e["script"]) != "race_run" else 118.0
 	if str(e["script"]) == "race_run":
-		x = h.W - 48.0 - w - 190.0
 		return                     # na última prova quem fala é a conta do pódio
+	# nas corridas a régua do ritmo ocupa o rodapé até perto da borda: a faixa sobe
+	var y := h.H - (300.0 if str(e["script"]) == "race_track" else 176.0)
 	h.slab(Rect2(x, y, w, 84), Color(Hud.NAVY, 0.92), 14)
 	h.slab(Rect2(x, y, w, 30), Color(Hud.CORAL, 0.96), 14)
 	h.text(Vector2(x + 16, y + 16), "%s  ·  PROVA %d DE %d" % [_nome(), stage + 1, evs.size()], 19, Hud.WHITE, "destaque", -1)

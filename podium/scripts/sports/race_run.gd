@@ -91,6 +91,7 @@ var arma := ""                     # jeito pedido para a próxima barreira: pass
 var arma_e := 9.0
 var tarde_j := -1                  # barreira já alcançada, à espera de um toque atrasado
 var tarde_b := 0.0
+var feita_t := -9.0                # quando o jogador passou a última barreira
 # estrada
 var curso: Curve3D                 # rua da maratona
 var postos: Array[float] = []      # postos de água, em metros da prova
@@ -936,6 +937,7 @@ func _salta(r: Dictionary, j: int) -> void:
 	r["L"] = clampf(lac + custo / float(r["D"]) * 0.7, 0.0, 1.0)
 	if i == me:
 		desc = 0.0
+		feita_t = gun
 		if W > 1.0:
 			return
 		if batida:
@@ -1821,7 +1823,7 @@ func _avisos(h: Hud, r: Dictionary) -> void:
 	if obs and float(r["d"]) > D0 - 9.0:
 		var b := _proxima(float(r["d"]))
 		var g := float(b[0])
-		if g < 13.0:
+		if g < 13.0 and arma == "" and gun - feita_t > 0.7:          # dado o toque, sai do caminho do resultado
 			_faixa(h, g, int(b[1]))
 			return
 	if estrada:
@@ -1888,7 +1890,8 @@ func _faixa(h: Hud, g: float, j: int) -> void:
 	var fosso := j == FOSSO
 	h.ring(1.0 - (g - TK) / 9.0, absf(g - TK) < 0.42 * ease_k(), "x", "PÉ NA BARREIRA" if fosso else "SALTE", c)
 	if fosso:
-		h.hint_at(Vector2(c.x + 150, c.y), "{y} por cima: rápido e arriscado", 23)
+		h.slab(Rect2(c.x + 126, c.y - 24, h.hint_w("{y} por cima: rápido e arriscado", 23) + 44, 48), Color(Hud.NAVY, 0.80), 12)
+		h.hint_at(Vector2(c.x + 148, c.y), "{y} por cima: rápido e arriscado", 23)
 	var q := Rect2(c.x - 130, c.y + 66, 260, 12)
 	h.rect(q.grow(4), Color(Hud.NAVY, 0.85), 5)
 	h.draw_rect(Rect2(q.get_center().x - 26, q.position.y, 52, q.size.y), Hud.TEAL)
