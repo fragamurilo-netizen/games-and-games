@@ -28,7 +28,7 @@ const CEUS := {
 	"dia_sol": [["kloofendal_48d_partly_cloudy", 47.9], ["sunflowers", 43.0], ["kloofendal_38d_partly_cloudy", 37.9], ["kloofendal_43d_clear", 42.9]],
 	"dia_nublado": [["aristea_wreck", 46.3], ["farm_field", 51.0]],
 	"manha_sol": [["rustig_koppie", 28.3], ["qwantani_morning", 20.1]],
-	"manha_nublado": [["kloofendal_28d_misty", 28.5]],
+	"manha_nublado": [["evening_road_01", 16.4], ["aristea_wreck", 0.0]],
 	"tarde_sol": [["qwantani_late_afternoon", 19.1], ["syferfontein_18d_clear", 18.3]],
 	"tarde_nublado": [["evening_road_01", 16.4]],
 	"garoa": [["kloofendal_overcast", 0.0], ["overcast_soil", 0.0]],
@@ -101,6 +101,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		verao(false)
 	_ceu = null
 	_paisagem = false
+	Build.fora = 0.0 if kind in ["interno", "estudio"] else 1.0
+	Build.material()
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	we.environment = e
@@ -1474,12 +1476,13 @@ static func trees(parent: Node3D, pts: Array, kind := "arvore", sd := 1) -> void
 
 
 ## Morros ao longe: relevo de verdade em anel, com mata, capim seco e pedra nas encostas.
-## lugar: chave de TERRAS; com céu fotográfico, a paisagem recortada de foto entra no lugar do relevo modelado. As sedes
-## escolhidas pelo jogador têm a sua: serra em Pasadena e os Alpes em Innsbruck; costa e baía ficam com o relevo modelado.
+## lugar: chave de TERRAS; com céu fotográfico, a paisagem recortada de foto entra no lugar do relevo modelado. A sede escolhida
+## manda na paisagem: morro seco no Vale, cidade na Costa e na Baía, serra nos Alpes.
 static func hills(parent: Node3D, r := 420.0, h := 60.0, c1 := Color("#5f7a48"), sd := 3, lugar := "cidade", giro := 0.0) -> void:
 	var site := Lugares.site_of(parent, true)
-	var vista: String = [lugar, "serra", "", "", "vale"][site]
-	if vista != "" and paisagem(vista, giro if site == 0 else 0.0, 0.0 if vista == "mar" else -90.0):
+	if site != 0:
+		lugar = ["cidade", "arido", "cidade", "cidade", "vale"][site]
+	if paisagem(lugar, giro, 0.0 if lugar == "mar" else -90.0):
 		return
 	if site != 0:
 		# A crista mais distante multiplica a altura por até três.
@@ -1574,9 +1577,9 @@ static func mata_mat(c1: Color, dist: float) -> ShaderMaterial:
 ## Prédios ao longe, de formas variadas: torres com recuos, cilíndricas, lâminas com coroamento inclinado, gêmeas
 ## com passarela, torre sobre embasamento e zigurate; todos com platibanda, casa de máquinas, caixa-d'água ou antena.
 static func skyline(parent: Node3D, center: Vector3, width: float, n := 40, sd := 2, hmax := 70.0) -> void:
-	if _paisagem:
-		return
 	var site := Lugares.site_of(parent, true)
+	if _paisagem and site != 3:
+		return      # a paisagem de foto já tem a cidade; só a Baía de Tóquio mantém as torres na frente dela
 	if site != 0:
 		n = [40, 16, 21, 52, 12][site]
 		hmax = [70.0, 39.0, 57.0, 98.0, 23.0][site]

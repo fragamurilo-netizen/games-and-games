@@ -81,18 +81,21 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = 0.5;
 	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	vec3 c = t.rgb / max(t.a, 0.02) * tinta;
-	c *= mix(vec3(0.86, 0.95, 0.88), vec3(1.12, 1.03, 0.90), tom);
+	float brilho = dot(c, vec3(0.25, 0.65, 0.10));
+	float folha = smoothstep(0.02, 0.14, (c.g - c.r) / max(c.g, 0.001));
+	c *= pow(clamp(brilho / 0.055, 0.15, 3.0), 0.45);                     // o vão entre as folhas é fundo; a foto o clareava
+	c = mix(vec3(brilho) * vec3(1.02, 0.96, 0.88), c, mix(0.45, 1.0, folha));      // casca acinzentada
+	c *= mix(vec3(0.86, 0.95, 0.88), vec3(1.08, 1.02, 0.94), tom);
 	// normal da foto, amansada pela forma redonda da copa: a folha solta não vira ruído de luz
 	vec3 bola = normalize(vec3(q.x * 2.1, (q.y - 0.12) * 1.9, 0.62));
-	n = normalize(mix(normalize(n + vec3(0.0, 0.0, 0.001)), bola, 0.55));
+	n = normalize(mix(normalize(n + vec3(0.0, 0.0, 0.001)), bola, 0.38));
 	// milhares de folhas em todas as direções: a copa recebe o sol de lado quase como de frente
-	vec3 nw = normalize(lad * n.x + cim * n.y + dir * n.z) + sol_dir * 0.55 + vec3(0.0, 0.25, 0.0);
+	vec3 nw = normalize(lad * n.x + cim * n.y + dir * n.z) + sol_dir * 0.32 + vec3(0.0, 0.22, 0.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	ALBEDO = c;
 	// o quadro da câmera cruza o quadro visto do sol: a consulta da sombra sai da copa, e só os vizinhos escurecem a árvore
 	LIGHT_VERTEX = VERTEX + (VIEW_MATRIX * vec4(sol_dir, 0.0)).xyz * fuga;
 	ROUGHNESS = 0.72;
 	SPECULAR = 0.22;
-	float folha = smoothstep(0.0, 0.10, c.g - c.r * 0.92);
 	BACKLIGHT = c * vec3(0.34, 0.46, 0.16) * folha;
 }

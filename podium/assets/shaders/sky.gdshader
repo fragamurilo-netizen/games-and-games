@@ -133,7 +133,7 @@ void sky() {
 		c += vec3(0.8, 0.9, 1.0) * step(0.993, st) * (1.0 - smoothstep(0.0, 0.42, length(fract(sp) - 0.5))) * (0.08 + 0.7 * pow(fract(st * 371.0), 3.0)) * smoothstep(0.03, 0.25, up) * stars;
 	} else if (foto > 0.5) {
 		hz = horizonte(az);
-		float giro = az + TIME * 0.00006;      // as nuvens andam 1 grau em 5 minutos: o clarão da foto não larga o sol
+		float giro = az + sky_motion.w * 0.00006;      // as nuvens andam 1 grau em 5 minutos: o clarão da foto não larga o sol
 		c = suave(giro, up);
 		if (!AT_CUBEMAP_PASS) {
 			c *= exp2((texture(foto_detalhe, vec2(giro / TAU, clamp(1.0 - up, 0.0003, 0.9997))).rgb - 0.5) * 6.0);
@@ -146,7 +146,7 @@ void sky() {
 	if (foto > 0.5 && noite < 0.5 && el > 0.0) {
 		if (!AT_CUBEMAP_PASS) {
 			// nuvem espessa na frente do sol segura o disco: a foto é escura ali
-			float aberto = smoothstep(0.55, 1.5, dot(suave(TIME * 0.00006, asin(clamp(sd.y, 0.0, 1.0)) / (0.5 * PI)), vec3(0.2126, 0.7152, 0.0722))) * (1.0 - storm);
+			float aberto = smoothstep(0.55, 1.5, dot(suave(sky_motion.w * 0.00006, asin(clamp(sd.y, 0.0, 1.0)) / (0.5 * PI)), vec3(0.2126, 0.7152, 0.0722))) * (1.0 - storm);
 			float radius = length(d - sd);
 			float disk = 1.0 - smoothstep(0.00464 - pixel_angle, 0.00464 + pixel_angle, radius);
 			vec3 sun_light = LIGHT0_COLOR * mix(vec3(1.0, 0.53, 0.22), vec3(1.0), smoothstep(0.0, 0.32, sd.y));

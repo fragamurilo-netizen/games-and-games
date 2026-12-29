@@ -3,6 +3,8 @@ render_mode cull_disabled, depth_draw_always, specular_schlick_ggx, diffuse_burl
 // Corredeira: a malha traz as ondas paradas; aqui a água escorre por cima delas, ferve nos rolos e arrasta a espuma.
 // UV = metros (de lado, ao longo), UV2 = velocidade da água nos mesmos eixos, COLOR.r = espuma, COLOR.g = agitação,
 // COLOR.b = altura em relação ao nível do trecho (0,5 = nível), COLOR.a = distância da margem.
+global uniform float stadium_rain;
+#include "chuva.gdshaderinc"
 uniform sampler2D ruido : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bolhas : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rolo_t : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -161,6 +163,10 @@ void fragment() {
 	float cheio = 1.0 - dot(passa, vec3(0.2, 0.5, 0.3));
 	// a espuma tem relevo: fresta escura entre os flocos
 	float fresta = mix(0.42, 1.0, smoothstep(0.26, 0.68, f1.r * 0.35 + f2.r * 0.40 + f3.r * 0.25)) * (0.66 + 0.34 * clamp(alto * 1.2 + 0.55, 0.0, 1.0));
+	if (stadium_rain > 0.0) {
+		vec2 an = chuva_aneis(uv, TIME, 0.25 + 0.65 * stadium_rain, 4.6) * 0.30 * stadium_rain * (1.0 - smoothstep(0.012, 0.055, length(fwidth(uv))));
+		na = normalize(na + vec3(an.x, 0.0, an.y));
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(na, ne, F)), 0.0)).xyz);
 	ALBEDO = mix(c * cheio * (1.0 - refletida), espuma * 0.90 * fresta, F);
 	EMISSION = (baixo * passa * (1.0 - refletida) + raso * 0.10 * max(alto, 0.0) * pow(1.0 - nv, 2.0)) * (1.0 - F);
