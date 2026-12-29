@@ -136,12 +136,81 @@ static func _nome_no_texto(r: Dictionary, de: String, para: String) -> void:
 	for c in r.cenas: c.texto = String(c.texto).replace(de, para)
 
 
-## Sorteia de novo uma peça só; o resto fica.
-static func peca(m: Mundo, r: Dictionary, k: String) -> Dictionary:
-	if k == "titulo":
-		r.titulo = Nomes.titulo(novo_dado(), r, m.ano())
-		return r
-	return ideia(m, r, PECAS.map(func(x): return x[0]).filter(func(x): return x != k))
+## Peças que contam a história: trocar gênero, época ou lugar pede outro enredo e outra gente.
+const RAIZ := ["genero", "epoca", "loc"]
+
+
+## O que mais fica preso quando se prende k. Prender o enredo segura o gênero, a época e o lugar em que ele acontece.
+static func arrasta(k: String) -> Array:
+	return {"enredo": ["genero", "epoca", "loc"], "papeis": ["genero", "epoca"]}.get(k, [])
+
+
+## Tudo o que está preso, contando o que veio junto.
+static func presas(travas: Array) -> Array:
+	var v := travas.duplicate()
+	for k in travas:
+		for x in arrasta(k): if x not in v: v.append(x)
+	return v
+
+
+## Sorteia de novo uma peça só; o resto fica. Sempre sai uma peça diferente da que estava.
+static func peca(m: Mundo, r: Dictionary, k: String, travas := []) -> Dictionary:
+	var rng := novo_dado()
+	match k:
+		"titulo":
+			for i in 8:
+				var t := Nomes.titulo(rng, r, m.ano())
+				if t == r.titulo: continue
+				r.titulo = t
+				break
+			return r
+		"tom":
+			var faixa := clampi(int(r.tom / 20.0), 0, 4)
+			return define(m, r, k, 20.0 * ((faixa + rng.randi_range(1, 4)) % 5) + 10.0, travas)
+		"papeis", "enredo":
+			var novo := {}
+			for i in 6:
+				novo = ideia(m, r, PECAS.map(func(x): return x[0]).filter(func(x): return x != k))
+				if k == "papeis" or novo.gancho != r.gancho: break
+			return novo
+	var ops := valores(m, r, k).map(func(x): return x[0]).filter(func(x): return str(x) != str(r[k]))
+	if k == "temas":
+		ops = Banco.roteiros.temas.keys().filter(func(t): return Roteiro.afinidade(t, r.genero) >= 0)
+		var a: String = _de(rng, ops)
+		var b: String = _de(rng, ops)
+		return define(m, r, k, [a] if a == b or rng.randf() < 0.3 else [a, b], travas)
+	return define(m, r, k, _de(rng, ops), travas) if ops else r
+
+
+## O que dá para escolher em cada peça: [[valor, nome], ...]. Vazio nas que se escrevem ou só se sorteiam.
+static func valores(m: Mundo, r: Dictionary, k: String) -> Array:
+	match k:
+		"genero": return Banco.GEN.map(func(g): return [g, Banco.genero(g)])
+		"genero2": return [["", "Nenhum"]] + Banco.GEN.filter(func(g): return g != r.genero).map(func(g): return [g, Banco.genero(g)])
+		"temas": return Banco.roteiros.temas.keys().map(func(t): return [t, Banco.roteiros.temas[t].nome])
+		"epoca": return Banco.roteiros.epocas.keys().filter(func(e): return not (int(Banco.roteiros.epocas[e].ano) != 0 and int(Banco.roteiros.epocas[e].ano) > m.ano() - 8 or (e == "espaco" and m.ano() < 1902))).map(func(e): return [e, Banco.roteiros.epocas[e].nome])
+		"loc":
+			var v: Array = Banco.locacoes.map(func(l): return [l.id, l.nome])
+			v.sort_custom(func(a, b): return Banco.simples(a[1]) < Banco.simples(b[1]))
+			return v
+		"tom": return [[10.0, "Sombrio"], [30.0, "Sério"], [50.0, "Equilibrado"], [70.0, "Leve"], [90.0, "Solar"]]
+		"publico": return Banco.roteiros.publicos.keys().map(func(p): return [p, Banco.roteiros.publicos[p].nome])
+	return []
+
+
+## Põe na proposta o valor escolhido à mão. Clima e classificação só mudam o tratamento; as outras peças reescrevem a
+## história em volta, sem tocar no que está preso.
+static func define(m: Mundo, r: Dictionary, k: String, valor: Variant, travas := []) -> Dictionary:
+	var n := r.duplicate(true)
+	n[k] = valor
+	if k == "genero" and n.genero2 == valor: n.genero2 = ""
+	if k in ["tom", "publico"]:
+		Mirins.regular(m, n)
+		return n
+	var fica := ["genero", "genero2", "temas", "epoca", "loc", "tom", "publico"]
+	if k not in RAIZ: fica.append("papeis")
+	if "titulo" in travas or k not in RAIZ: fica.append("titulo")
+	return ideia(m, n, fica)
 
 
 static func nome_novo(m: Mundo, r: Dictionary, i: int, rng: RandomNumberGenerator = null) -> void:

@@ -189,6 +189,86 @@ func _pedido(o: Dictionary) -> Control:
 
 # ---------------------------------------------------------------- ideia sorteada
 
+## A peça que se escolhe: lista para gênero, época e lugar, texto para o título, janela para temas, gente e enredo.
+func _campo_peca(r: Dictionary, k: String, txt: String, travas: Array, guarda: Callable) -> Control:
+	var ops := Sorteio.valores(m, r, k)
+	if ops and k != "temas":
+		var i := 0
+		for j in ops.size(): if (absf(float(ops[j][0]) - float(r.tom)) <= 10.01 if k == "tom" else ops[j][0] == r[k]): i = j
+		var o := Ui.opcoes(ops.map(func(q): return q[1]), i, func(j): guarda.call(Sorteio.define(m, r, k, ops[j][0], travas)))
+		o.fit_to_longest_item = false
+		o.clip_text = true
+		o.add_theme_font_override("font", Ui.forte)
+		o.tooltip_text = "Escolher à mão"
+		o.get_popup().max_size.y = 520
+		return o
+	var abre: Callable
+	match k:
+		"temas": abre = _escolhe_temas.bind(r, travas, guarda)
+		"papeis": abre = _escolhe_gente.bind(r, travas, guarda)
+		"enredo": abre = _escolhe_enredo.bind(r, guarda)
+		_: abre = func(): Caderno.titulos(jogo, r, r.titulo, func(t):
+			var n := r.duplicate(true)
+			n.titulo = t
+			guarda.call(n))
+	var b := Ui.bot(txt, abre)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.icon = Icone.tex("lapis", 14, Ui.CINZA)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	b.add_theme_font_override("font", Ui.forte)
+	b.tooltip_text = txt + "\nEscolher à mão"
+	return b
+
+
+func _escolhe_temas(r: Dictionary, travas: Array, guarda: Callable) -> void:
+	var sel: Array = r.temas.duplicate()
+	var fl := Ui.fluxo([], 6)
+	var pinta := func(de_novo: Callable):
+		Ui.limpar(fl)
+		for t in Banco.roteiros.temas:
+			var af := Roteiro.afinidade(t, r.genero)
+			fl.add_child(_ficha(Banco.roteiros.temas[t].nome, t in sel, func():
+				if t in sel: sel.erase(t)
+				else:
+					sel.append(t)
+					if sel.size() > 2: sel.pop_front()
+				de_novo.call(de_novo), Ui.destaque, Ui.BOM if af > 0 else (Ui.RUIM if af < 0 else Color.TRANSPARENT)))
+	pinta.call(pinta)
+	jogo.janela(Ui.coluna([Ui.tit("Temas", 38), Ui.rot("Escolha um ou dois. A borda verde combina com %s; a vermelha briga." % Banco.genero(r.genero).to_lower(), 16, Ui.CINZA, false, true), fl,
+		Ui.linha([Ui.bot("Voltar", jogo._fecha_camada), Ui.espaco(), Ui.bot("Usar estes temas", func():
+			jogo._fecha_camada()
+			if sel: guarda.call(Sorteio.define(m, r, "temas", sel, travas)), true)])], 14), 760, true)
+
+
+## Outros começos para a mesma história: mesmo gênero, época e lugar.
+func _escolhe_enredo(r: Dictionary, guarda: Callable) -> void:
+	var c := Ui.coluna([Ui.tit("Outro enredo", 38), Ui.rot("Mesmo gênero, mesma época e mesmo lugar. Os personagens continuam.", 16, Ui.CINZA, false, true)], 10)
+	var vistos := [r.gancho]
+	for i in 14:
+		var n := Sorteio.peca(m, r.duplicate(true), "enredo")
+		if n.gancho in vistos or vistos.size() > 5: continue
+		vistos.append(n.gancho)
+		c.add_child(Ui.clicavel(Ui.coluna([Ui.rot(n.premissa, 16, Ui.TINTA, true, true), Ui.rot(n.sinopse[2], 14, Ui.CINZA, false, true)], 3), func():
+			jogo._fecha_camada()
+			guarda.call(n), false, 12, Ui.PAINEL2))
+	c.add_child(Ui.linha([Ui.bot("Ficar com o atual", jogo._fecha_camada), Ui.espaco(), Ui.bot_ic("dado", _escolhe_enredo.bind(r, guarda), "", 18, "Mais opções")]))
+	jogo.janela(c, 760, true)
+
+
+func _escolhe_gente(r: Dictionary, travas: Array, guarda: Callable) -> void:
+	var c := Ui.coluna([Ui.tit("Personagens", 38), Ui.rot("Escolha quem vive a história. O enredo e o lugar continuam.", 16, Ui.CINZA, false, true)], 10)
+	for i in 5:
+		var n := Sorteio.peca(m, r.duplicate(true), "papeis", travas)
+		c.add_child(Ui.clicavel(Ui.coluna([Ui.rot(", ".join(n.papeis.slice(0, 3).map(func(p): return p.nome)), 16, Ui.TINTA, true, true),
+			Ui.rot("%d papéis. %s, de %d a %d anos, à frente." % [n.papeis.size(), "Mulher" if n.papeis[0].sexo == "F" else "Homem", n.papeis[0].idade_min, n.papeis[0].idade_max], 14, Ui.CINZA, false, true)], 3), func():
+			jogo._fecha_camada()
+			guarda.call(n), false, 12, Ui.PAINEL2))
+	c.add_child(Ui.linha([Ui.bot("Ficar com os atuais", jogo._fecha_camada), Ui.espaco(), Ui.bot_ic("dado", _escolhe_gente.bind(r, travas, guarda), "", 18, "Mais opções")]))
+	jogo.janela(c, 720, true)
+
+
 ## Uma proposta inteira na mesa. Cada peça tem cadeado e dado: guarda o que agradou e sorteia o resto.
 func _surpresa() -> Control:
 	var travas: Array = est.get_or_add("travas", [])
@@ -203,20 +283,28 @@ func _surpresa() -> Control:
 		refaz()
 	var valores := {"genero": Banco.genero(r.genero), "genero2": Banco.genero(r.genero2) if r.genero2 else "Nenhum", "temas": ", ".join(r.temas.map(func(t): return Banco.roteiros.temas[t].nome)), "epoca": Banco.roteiros.epocas[r.epoca].nome,
 		"loc": Banco.locacao(r.loc).get("nome", ""), "tom": TONS[clampi(int(r.tom / 20.0), 0, 4)], "publico": Banco.roteiros.publicos[r.publico].nome, "papeis": "%d papéis, com %s à frente" % [r.papeis.size(), Nomes.chama(r.papeis[0])], "enredo": r.gancho, "titulo": r.titulo}
+	var presas := Sorteio.presas(travas)
 	var pcs := Ui.coluna([], 5)
 	for x in Sorteio.PECAS:
 		var k: String = x[0]
-		var preso: bool = k in travas
-		var cad := Ui.bot_ic("cadeado", func():
-			if preso: travas.erase(k)
+		var preso: bool = k in presas
+		var junto: bool = preso and k not in travas     # veio com o enredo ou com os personagens
+		var troca := func():
+			if k in travas: travas.erase(k)
+			elif junto:
+				for t in travas.duplicate(): if k in Sorteio.arrasta(t): travas.erase(t)
 			else: travas.append(k)
-			refaz(), "Soltar" if preso else "Prender: não muda no próximo sorteio", 15)
+			refaz()
+		var cad := Ui.bot_ic("cadeado" if preso else "cadeado_aberto", troca, ("Soltar" if not junto else "Preso junto com a história. Soltar os dois") if preso else "Prender: não muda no próximo sorteio", 18)
 		Ui.marca(cad, preso)
-		cad.icon = Icone.tex("cadeado", 15, Ui.ESCURO if preso else Ui.APAGADO)
-		var dado := Ui.bot_ic("dado", func(): guarda.call(Sorteio.peca(m, r.duplicate(true), k)), "Sortear só isto", 16)
-		var tx := Ui.coluna([Ui.rot(x[1], 13, Ui.CINZA), Ui.corta(Ui.rot(valores[k], 16, Ui.TINTA, true))], 0)
-		tx.tooltip_text = valores[k]
-		pcs.add_child(Ui.painel(Ui.linha([Ui.cresce(tx), cad, dado], 5), 8))
+		cad.icon = Icone.tex("cadeado" if preso else "cadeado_aberto", 18, Ui.ESCURO if preso else Ui.TINTA)
+		var dado := Ui.bot_ic("dado", func(): guarda.call(Sorteio.peca(m, r.duplicate(true), k, travas)), "Sortear só isto", 18)
+		var campo := _campo_peca(r, k, valores[k], travas, guarda)
+		var linha := Ui.painel(Ui.linha([Ui.cresce(Ui.coluna([Ui.linha([Ui.rot(x[1], 13, Ui.CINZA), Ui.espaco(), Ui.rot("preso" if preso else "", 12, Ui.legivel(Ui.destaque), true)]), campo], 1)), cad, dado], 5), 8)
+		if preso: linha.add_theme_stylebox_override("panel", Ui.caixa(Color(Ui.destaque, 0.16), 4, 8, Color(Ui.destaque, 0.75)))
+		pcs.add_child(linha)
+	pcs.add_child(Ui.linha([Ui.cresce(Ui.bot("Prender tudo", func(): est.travas = Sorteio.PECAS.map(func(q): return q[0]); refaz())), Ui.cresce(Ui.bot("Soltar tudo", func(): est.travas = []; refaz()))], 6))
+	pcs.add_child(Ui.rot("Clique no nome para escolher à mão. O cadeado segura a escolha quando você sorteia o resto.", 13, Ui.CINZA, false, true))
 	var antigas: Array = est.get("ideias", [])
 	var volta := Ui.bot_ic("voltar", func():
 		est.ideia = antigas.pop_front()
@@ -266,4 +354,4 @@ func _surpresa() -> Control:
 	var ls := Ui.coluna([Ui.clicavel(Ui.linha([Ui.cresce(Ui.rot("Sala de roteiristas da casa", 15, Ui.TINTA, true)), Ui.rot(m.dinheiro(m.custo_encomenda("")), 14, Ui.CINZA)]), func(): muda("autor", ""), est.autor == "")], 2)
 	for id in ks.slice(0, 14): ls.add_child(Pecas.pessoa(m, id, jogo, "forte em " + Banco.genero(m.pessoa(id).fortes[0]).to_lower() if m.pessoa(id).fortes else "", Ui.rot(m.dinheiro(m.custo_encomenda(id)), 14, Ui.CINZA), 40.0, est.autor == id, muda.bind("autor", id)))
 	lado.add_child(rola("quem", ls))
-	return Ui.linha([lateral(esq, 330), Ui.enche(rola("proposta", Ui.margem(Pecas.folha(c, 30), 6, 4, 10, 12))), lateral(lado, 300)], 16)
+	return Ui.linha([lateral(esq, 360), Ui.enche(rola("proposta", Ui.margem(Pecas.folha(c, 30), 6, 4, 10, 12))), lateral(lado, 300)], 16)

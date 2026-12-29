@@ -305,7 +305,7 @@ func _monta_tela() -> void:
 	var frase := Ui.corta(Ui.rot(CURTOS[local][1], 15, Ui.CINZA))
 	frase.size_flags_vertical = SIZE_SHRINK_END
 	var cab := Ui.linha([volta, Ui.tit(CURTOS[local][0], 34), Ui.cresce(Ui.margem(frase, 4, 0, 0, 5))], 12)
-	var extra: Control = tela_no.topo()
+	var extra: Control = tela_no.cabeca()
 	var alto := Ui.coluna([cab], 4)
 	if extra: alto.add_child(extra)
 	corpo = MarginContainer.new()

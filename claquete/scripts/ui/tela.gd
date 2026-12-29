@@ -6,6 +6,8 @@ var jogo
 var m: Mundo
 var est := {}              ## o que a pessoa escolheu neste lugar; sobrevive a sair e voltar
 var _raiz: Control
+var _barra_alta: MarginContainer
+var _barra_nova := false
 
 
 func _ready() -> void:
@@ -22,8 +24,23 @@ func topo() -> Control:
 	return null
 
 
+## A barra fica fora da tela, mas é redesenhada com ela: a aba aberta é sempre a sublinhada e as contagens não envelhecem.
+func cabeca() -> Control:
+	var t := topo()
+	if t == null: return null
+	_barra_alta = MarginContainer.new()
+	_barra_alta.add_child(t)
+	_barra_nova = true
+	return _barra_alta
+
+
 func refaz() -> void:
 	var rol := rolagens()
+	if is_instance_valid(_barra_alta) and not _barra_nova:
+		Ui.limpar(_barra_alta)
+		var t := topo()
+		if t: _barra_alta.add_child(t)
+	_barra_nova = false
 	Ui.limpar(self)
 	_raiz = monta()
 	add_child(_raiz)

@@ -19,6 +19,7 @@ func rodar(nome: String, args: Dictionary, raiz: Node) -> int:
 		"robo": return load("res://scripts/ferramentas/robo.gd").rodar(args)
 		"arte": return load("res://scripts/ferramentas/arte.gd").new().rodar(args)
 		"vagas": return await load("res://scripts/ferramentas/teste_vagas.gd").new().rodar(raiz)
+		"cliques": return await load("res://scripts/ferramentas/teste_cliques.gd").new().rodar(raiz)
 		"cena": return await load("res://scripts/ferramentas/cena.gd").new().rodar(raiz, args)
 		"checar": return checar("res://scripts")
 	print("Ferramenta desconhecida: ", nome)
