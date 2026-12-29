@@ -493,10 +493,13 @@ func _doors(r: Dictionary, s0: float, x0: float) -> void:
 							r["pen"] = int(r["pen"]) + 2
 							if mine:
 								hud.pop("TOQUE NA VARA  +2 s", Hud.CORAL, Vector2(-1, -1), 0.9)
-		if gi == int(r["gate"]) and (s0 - gs) * (s - gs) <= 0.0 and s0 != s:
+		if gi >= int(r["gate"]) and gi <= int(r["gate"]) + 2 and (s0 - gs) * (s - gs) <= 0.0 and s0 != s:
 			var u := (gs - s0) / (s - s0)
 			var xx := lerpf(x0, x, u)
 			if signf(s - s0) == float(g["d"]) and absf(xx - gx) < Rapids.HALF + 0.04:
+				# quem entra numa porta mais abaixo abre mão das que pulou
+				while int(r["gate"]) < gi:
+					_perde(r)
 				r["gate"] = gi + 1
 				if mine:
 					g["ok"] = 1
@@ -507,15 +510,19 @@ func _doors(r: Dictionary, s0: float, x0: float) -> void:
 						cheer(0.65)
 	# passou direto: perde a porta quando já não dá para voltar
 	while int(r["gate"]) < rp.gates.size() and s > float(rp.gates[r["gate"]]["s"]) + 11.0:
-		r["gate"] = int(r["gate"]) + 1
-		r["miss"] = int(r["miss"]) + 1
-		if tipo == "slalom":
-			r["pen"] = int(r["pen"]) + 50
-		else:
-			r["lost"] = true
-		if mine:
-			hud.pop("PORTA PERDIDA" + ("  +50 s" if tipo == "slalom" else ": vai para o fim da fila"), Hud.CORAL)
-			Sfx.aww(0.6)
+		_perde(r)
+
+
+func _perde(r: Dictionary) -> void:
+	r["gate"] = int(r["gate"]) + 1
+	r["miss"] = int(r["miss"]) + 1
+	if tipo == "slalom":
+		r["pen"] = int(r["pen"]) + 50
+	else:
+		r["lost"] = true
+	if int(r["i"]) == me:
+		hud.pop("PORTA PERDIDA" + ("  +50 s" if tipo == "slalom" else ": vai para o fim da fila"), Hud.CORAL)
+		Sfx.aww(0.6)
 
 
 # ------------------------------------------------------------------ prova
