@@ -3,12 +3,17 @@ extends Sport
 ## Canoagem slalom (caiaque contra o relógio, com portas verdes e vermelhas) e caiaque cross (quatro juntos).
 ## A água manda: a corrente carrega, o remanso atrás dos blocos sobe o rio e gira o barco na linha de encontro.
 ## A direção aponta a proa (para cima = rio abaixo), {a} rema forte, {b} segura e freia.
+## O percurso muda a cada prova: vazão, blocos, língua dos degraus e portas são sorteados dentro das regras do traçado.
+## Os rivais descem o mesmo canal com a mesma física (`_descida`), cada um com os seus atributos e erros de linha.
+## Canoa (C1): de joelhos, pá de um lado só. Virar para o lado do remo é fácil; para o outro custa a remada cruzada.
+
+const Tripula := preload("res://scripts/sports/boat_crew.gd")
 
 const DROPS := [[18.0, 0.6, 0.42], [37.0, -1.2, 0.34], [57.0, 0.4, 0.46], [79.0, 1.2, 0.40], [103.0, -0.6, 0.46], [122.0, 1.0, 0.36], [135.0, -1.4, 0.40], [160.0, 0.2, 0.48]]
 const BLOCKS := [[28.0, 1.0, 2.7], [47.0, -1.0, 2.3], [66.0, 1.0, 2.3], [84.0, -1.0, 2.7], [111.0, 1.0, 2.2], [138.0, 1.0, 2.7], [150.0, -1.0, 2.2]]
-const DOORS := [[13.0, -0.9, 1], [22.0, 0.9, 1], [32.2, 3.95, -1], [43.0, -0.4, 1], [53.0, 1.4, 1], [63.0, -1.3, 1], [75.0, 1.2, 1], [88.2, -3.95, -1], [99.0, 0.6, 1], [109.0, -1.2, 1], [119.5, 1.2, 1], [130.0, -0.6, 1], [142.2, 3.95, -1], [154.5, 0.5, 1], [164.5, -1.1, 1], [173.0, 0.4, 1]]
-const CROSS := [[34.0, -2.0, 1], [60.0, 2.0, 1], [88.4, -3.8, -1], [116.0, 1.6, 1], [142.4, 3.8, -1], [166.0, -0.6, 1]]
 const END := 181.0
+const PARCIAIS := [62.0, 124.0]
+const TROCA := 0.75                # a canoa fica sem remar enquanto a mão muda de lado (s)
 const LEAD := 0.6                  # quanto a linha boa antecipa (s)
 
 var tipo := "slalom"
@@ -20,24 +25,34 @@ var gun := -1.0
 var set_t := 0.0
 var state := "prontos"
 var K := 1.0
+var esp := 1.0                     # canal espelhado
+var erros: Array = []              # por pessoa: desvio em cada ponto da linha
 var way: Array = []                # pontos do caminho ideal: [s, x, sentido, porta]
 var times: Array = []              # tempo e punição de cada rival (slalom)
 var mark: MeshInstance3D
 var fx: GPUParticles3D
 var out_rows: Array = []
+var c1 := false
+var portas: Array = []             # [s, x, sentido]
+var sombra: Node3D                 # descida do líder, para perseguir
+var parc := 0
+var fala_t := 0.0
 
 
 func _setup() -> void:
 	tipo = str(ev["p"]["tipo"])
 	K = float(ev["p"].get("escala", 1.0))
+	c1 = str(ev["p"].get("barco", "")) == "c1"
 	Stage.sky(self, str(ev["p"].get("ceu", "dia")), 40.0)
 	rp = Rapids.new()
-	rp.build(self, [Vector3(0, 0, 0), Vector3(30, 0, 4), Vector3(62, 0, -7), Vector3(94, 0, 3), Vector3(120, 0, 26), Vector3(116, 0, 58), Vector3(88, 0, 74), Vector3(50, 0, 66), Vector3(22, 0, 76)], DROPS, BLOCKS)
+	rp.build(self, [Vector3(0, 0, 0), Vector3(30, 0, 4), Vector3(62, 0, -7), Vector3(94, 0, 3), Vector3(120, 0, 26), Vector3(116, 0, 58), Vector3(88, 0, 74), Vector3(50, 0, 66), Vector3(22, 0, 76)], _degraus(), _blocos())
+	rp.vazao = rng.randf_range(0.93, 1.08)
+	_portas(4 if tipo == "slalom" else 2)
 	rp.surface()
 	var rg := RandomNumberGenerator.new()
 	rg.seed = 8
 	rp.scenery(rg)
-	rp.hang(DOORS if tipo == "slalom" else CROSS)
+	rp.hang(portas)
 	_world(rg)
 	for g: Dictionary in rp.gates:
 		var s := float(g["s"])
@@ -71,16 +86,7 @@ func _setup() -> void:
 			ath[i].position = Vector3(0, -50, 0)
 	_launch()
 	if tipo == "slalom":
-		var r: Array = ev["p"]["faixa"]
-		for i in people.size():
-			var tt := lerpf(float(r[0]), float(r[1]), clampf((power(i) - 0.35) / 0.65, 0, 1.05)) + rng.randfn(0.0, 1.1)
-			var pn := 0
-			for k in 3:
-				if rng.randf() < 0.36 - 0.22 * power(i):
-					pn += 2
-			if rng.randf() < 0.03:
-				pn += 50
-			times.append([tt, pn])
+		_rivais()
 	fx = Fx.burst(self, "agua", 26)
 	var mk := Build.new()
 	mk.color(Hud.GOLD, 0.4)
@@ -98,6 +104,157 @@ func _setup() -> void:
 	mark = mk.node(mm, false)
 	add_child(mark)
 	hype_base = 0.35
+
+
+# ------------------------------------------------------------------ percurso sorteado
+
+func _degraus() -> Array:
+	esp = 1.0 if rng.randf() < 0.5 else -1.0
+	var out: Array = []
+	for d: Array in DROPS:
+		out.append([float(d[0]) + rng.randf_range(-1.5, 1.5), esp * float(d[1]) + rng.randf_range(-0.5, 0.5), float(d[2]) * rng.randf_range(0.85, 1.15)])
+	return out
+
+
+func _blocos() -> Array:
+	var out: Array = []
+	for b: Array in BLOCKS:
+		out.append([float(b[0]) + rng.randf_range(-1.2, 1.2), esp * float(b[1]), clampf(float(b[2]) + rng.randf_range(-0.25, 0.3), 2.15, 2.9)])
+	return out
+
+
+## Escolhe os remansos das portas vermelhas e distribui as verdes entre eles, alternando os lados do canal.
+func _portas(sobem: int) -> void:
+	var cross := tipo != "slalom"
+	var ordem: Array = range(rp.blocks.size())
+	for i in range(ordem.size() - 1, 0, -1):
+		var j := rng.randi() % (i + 1)
+		var x: int = ordem[i]
+		ordem[i] = ordem[j]
+		ordem[j] = x
+	var ups: Array = []
+	for k: int in ordem:
+		var b: Array = rp.blocks[k]
+		var livre := ups.size() < sobem and (not cross or float(b[0]) > 45.0)
+		for u: Array in ups:
+			livre = livre and absf(float(u[0]) - float(b[0]) - 4.2) >= (42.0 if cross else 17.5)
+		if livre:
+			ups.append([float(b[0]) + 4.2, float(b[1]) * (3.8 if cross else 3.95), -1])
+	ups.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var s := rng.randf_range(12.5, 14.0) if not cross else rng.randf_range(30.0, 36.0)
+	var last_s := 2.0
+	var last_x := 0.0
+	var lado := 1.0 if rng.randf() < 0.5 else -1.0
+	var u := 0
+	portas.clear()
+	while s < END - 6.5 or u < ups.size():
+		if u < ups.size() and s > float(ups[u][0]) - (8.0 if not cross else 14.0):
+			portas.append(ups[u])
+			last_s = float(ups[u][0])
+			lado = -signf(float(ups[u][1]))
+			last_x = -lado * 1.6
+			s = last_s + rng.randf_range(10.6, 12.5) * (1.0 if not cross else 1.9)
+			u += 1
+			continue
+		var passo := absf(s - last_s)
+		var x := lado * (rng.randf_range(0.5, 1.9) if rng.randf() < 0.7 else rng.randf_range(1.6, 2.6))
+		x = clampf(x, last_x - 0.27 * passo, last_x + 0.27 * passo)
+		for b: Array in rp.blocks:
+			if absf(s - float(b[0])) < 3.4:      # nada de porta escondida atrás do bloco
+				x = float(b[1]) * minf(x * float(b[1]), Rapids.HW - float(b[2]) - 1.75)
+		portas.append([s, x, 1])
+		last_s = s
+		last_x = x
+		if rng.randf() < 0.82:
+			lado = -lado
+		s += rng.randf_range(8.6, 12.0) * (1.0 if not cross else 2.3)
+
+
+# ------------------------------------------------------------------ rivais
+
+## Cada rival desce de verdade: a mesma física e a mesma leitura da água, com atributos e erros próprios.
+func _rivais() -> void:
+	for i in people.size():
+		times.append([0.0, 0, [], PackedVector3Array()])
+		var e: Array = []
+		var firme := clampf(dom(i, "linha") * 0.6 + dom(i, "equilibrio") * 0.4, 0.0, 1.05) * nervo(i)
+		for k in way.size():
+			e.append(rng.randfn(0.0, 0.25 * clampf(1.15 - firme, 0.12, 0.8)))
+		erros.append(e)
+	var t0 := Time.get_ticks_msec()
+	var id := WorkerThreadPool.add_group_task(_descida, people.size())
+	WorkerThreadPool.wait_for_group_task_completion(id)
+	if OS.has_environment("DBG"):
+		print("PLACAR descidas em %d ms" % (Time.get_ticks_msec() - t0))
+	if OS.has_environment("DBG"):
+		print("PLACAR %s vazão %.2f portas %d" % [ev["id"], rp.vazao, portas.size()])
+		for i in people.size():
+			print("PLACAR   %s forca %.2f tempo %.1f punição %d parciais %s" % [people[i]["pais"], power(i), times[i][0], times[i][1], str(times[i][2])])
+
+
+func _descida(i: int) -> void:
+	if i == me:
+		return
+	var r := _novo(i, 0)
+	r["sim"] = true
+	var dt := 1.0 / 30.0
+	var tt := 0.0
+	var trilha := PackedVector3Array()
+	var cortes: Array = []
+	var n := 0
+	while tt < 170.0 and float(r["s"]) < END:
+		var s0 := float(r["s"])
+		var x0 := float(r["x"])
+		var w := _rival(r, tt)
+		_move(r, w, float(r["E"]) > float(r["reserva"]) or s0 > END - 30.0, false, dt)
+		_doors(r, s0, x0)
+		tt += dt
+		if n % 6 == 0:
+			trilha.append(Vector3(float(r["s"]), float(r["x"]), float(r["psi"])))
+		n += 1
+		if cortes.size() < PARCIAIS.size() and float(r["s"]) >= float(PARCIAIS[cortes.size()]):
+			cortes.append(tt * K + int(r["pen"]))
+	times[i] = [tt * K, int(r["pen"]), cortes, trilha]
+
+
+## Rumo de um rival: a linha boa com o erro dele em cada porta.
+func _rival(r: Dictionary, tt: float) -> Vector2:
+	if tt < float(r["reage"]):
+		return Vector2.ZERO
+	var w := _guide(r)
+	if c1:
+		_mao(r)
+	return w.rotated(float(r["treme"]) * sin(tt * 0.9 + float(r["err"])))
+
+
+## Canoa: antes da porta vermelha do lado cego, quem sabe troca a mão; os outros vão de remada cruzada.
+func _mao(r: Dictionary) -> void:
+	if float(r["troca"]) > 0.0 or not bool(r["sabe"]):
+		return
+	var g := int(r["gate"])
+	if g < rp.gates.size() and int(rp.gates[g]["d"]) < 0:
+		var falta := float(rp.gates[g]["s"]) - float(r["s"])
+		if falta > 3.0 and falta < 11.0 and signf(float(rp.gates[g]["x"])) != float(r["lado"]):
+			_troca(r)
+
+
+func _troca(r: Dictionary) -> void:
+	if float(r["troca"]) <= 0.0:
+		r["troca"] = TROCA
+		r["lado"] = -float(r["lado"])
+
+
+func _novo(i: int, k: int) -> Dictionary:
+	var pot := clampf((dom(i, "potencia") * 0.6 + dom(i, "remada") * 0.4 - 0.35) / 0.65, 0.0, 1.05)
+	var gira := clampf((dom(i, "manobra") - 0.35) / 0.65, 0.0, 1.05)
+	var r := {"i": i, "s": 2.4 if tipo == "slalom" else 1.6, "x": 0.0 if tipo == "slalom" else (k - 1.5) * 2.3, "vs": 0.0, "vx": 0.0, "psi": 0.0, "w": 0.0, "ph": 0.0, "eff": 0.0, "E": 1.0, "wp": 0, "gate": 0,
+		"pen": 0, "miss": 0, "touch": {}, "done": -1.0, "k": lerpf(0.86, 1.0, pot), "giro": lerpf(0.88, 1.04, gira), "folego": lerpf(1.2, 0.85, clampf(dom(i, "resistencia"), 0.0, 1.0)), "roll": 0.0, "wt": 0.0, "err": i * 1.7, "lost": false, "steer": 0.0, "hit": 0.0,
+		"sim": false, "lado": 0.0, "troca": 0.0, "sabe": gira > 0.45, "reserva": lerpf(0.5, 0.28, clampf(dom(i, "linha"), 0.0, 1.0)), "treme": 0.17 * clampf(1.2 - dom(i, "linha"), 0.1, 0.8), "reage": 0.10 + 0.2 * (1.0 - clampf(dom(i, "frieza"), 0.0, 1.0))}
+	if i == me:
+		r["k"] = float(r["k"]) * float(ev["p"].get("eu", 1.0)) * byd(1.05, 1.0, 0.97)
+	if c1:
+		r["lado"] = 1.0 if (i * 7 + int(people[i].get("num", i))) % 3 != 0 else -1.0
+	return r
 
 
 func _world(rg: RandomNumberGenerator) -> void:
@@ -148,14 +305,18 @@ func _launch() -> void:
 		var c := Person.col(people[i]["pais"], 0)
 		var c2 := Person.col(people[i]["pais"], 1)
 		n.add_child(Barcos.caiaque(c, c2, people[i]["pais"], true))
-		var pad := Gear.paddle()
+		var pad := Tripula.pagaia() if c1 else Gear.paddle()
 		n.add_child(pad)
 		if not a.has_meta("canoa"):
 			a.set_meta("canoa", true)
 			Gear.helmet(a, "skate", c2 if c2.get_luminance() > 0.2 else Color.WHITE)
 			Gear.vest(a, c if c.get_luminance() < 0.8 else c2)
-		run.append({"i": i, "n": n, "pad": pad, "s": 2.4 if tipo == "slalom" else 1.6, "x": 0.0 if tipo == "slalom" else (k - 1.5) * 2.3, "vs": 0.0, "vx": 0.0, "psi": 0.0, "w": 0.0, "ph": rng.randf(), "eff": 0.0, "E": 1.0, "wp": 0, "gate": 0,
-			"pen": 0, "miss": 0, "touch": {}, "done": -1.0, "k": 1.0 if i == me else 0.875 + 0.11 * clampf((power(i) - 0.35) / 0.65, 0, 1.05), "roll": 0.0, "wt": 0.0, "err": rng.randf() * TAU, "lost": false, "steer": 0.0, "hit": 0.0})
+		var r := _novo(i, k)
+		r["n"] = n
+		r["pad"] = pad
+		r["ph"] = rng.randf()
+		r["err"] = rng.randf() * TAU
+		run.append(r)
 		_place(run[-1], 0.0)
 	if not old.is_empty():
 		for i in people.size():
@@ -182,7 +343,22 @@ func _move(r: Dictionary, want: Vector2, hard: bool, brake: bool, dt: float) -> 
 	# remada de volta gira; a diferença de corrente entre proa e popa também
 	var tq := clampf(e * 9.0, -9.5, 9.5) * (0.55 + 0.45 * eff) if eff > 0.1 else 0.0
 	var stroke := athlete_plan(int(r["i"]))
-	tq *= 1.0 - 0.19 * stroke
+	tq *= (1.0 - 0.19 * stroke) * float(r["giro"])
+	var mao := 1.0
+	if c1 and eff > 0.1:
+		# pá de um lado só: a puxada larga vira para o lado do remo; para o outro, só cruzando a pá por cima do convés
+		var ld := float(r["lado"])
+		if e * ld < 0.0:
+			tq *= lerpf(1.0, 0.74, clampf(absf(e) * 1.6, 0.0, 1.0))
+			mao = 1.0 - 0.14 * clampf(absf(e) * 1.4, 0.0, 1.0)
+		else:
+			tq *= 1.08
+		tq -= ld * 0.45 * eff
+		r["cruza"] = lerpf(float(r.get("cruza", 0.0)), 1.0 if e * ld < -0.45 else 0.0, 1.0 - exp(-dt * 7.0))
+	if float(r["troca"]) > 0.0:
+		r["troca"] = float(r["troca"]) - dt
+		tq *= 0.25
+		mao = 0.15
 	tq += (bow.dot(nm) - stern.dot(nm)) * 0.85
 	r["w"] = float(r["w"]) + (tq - 3.6 * float(r["w"])) * dt
 	r["psi"] = wrapf(psi + float(r["w"]) * dt, -PI, PI)
@@ -193,10 +369,10 @@ func _move(r: Dictionary, want: Vector2, hard: bool, brake: bool, dt: float) -> 
 	var push := 0.0
 	if eff > 0.1:
 		var al := clampf(cos(e) * 1.25 - 0.1, 0.0, 1.0)
-		push = (2.7 + 0.27 * stroke) * eff * al * float(r["k"])
+		push = (2.7 + 0.27 * stroke) * eff * al * float(r["k"]) * mao * (0.95 if c1 else 1.0)
 		if hard and float(r["E"]) > 0.03:
 			push *= 1.42
-			r["E"] = maxf(0.0, float(r["E"]) - dt * 0.13)
+			r["E"] = maxf(0.0, float(r["E"]) - dt * 0.13 * float(r["folego"]))
 	if not hard or eff <= 0.1:
 		r["E"] = minf(1.0, float(r["E"]) + dt * 0.045)
 	if brake:
@@ -259,7 +435,10 @@ func _guide(r: Dictionary) -> Vector2:
 			break
 		r["wp"] = int(r["wp"]) + 1
 	var w: Array = way[r["wp"]]
-	var d := Vector2(float(w[0]) - s, float(w[1]) - x)
+	var wx := float(w[1])
+	if bool(r["sim"]):
+		wx += float(erros[r["i"]][r["wp"]])
+	var d := Vector2(float(w[0]) - s, wx - x)
 	var f := rp.flow(s, x)
 	var v := Vector2(float(r["vs"]), float(r["vx"]))
 	var vd := d.normalized() * 2.6
@@ -273,8 +452,8 @@ func _guide(r: Dictionary) -> Vector2:
 		var sa := s + maxf(v.x, 0.5) * LEAD
 		var span := maxf(float(w[0]) - a.x, 0.5)
 		var u := clampf((sa - a.x) / span, 0.0, 1.0)
-		var tx := lerpf(a.y, float(w[1]), u * u * (3.0 - 2.0 * u))
-		var sl := (float(w[1]) - a.y) * 6.0 * u * (1.0 - u) / span
+		var tx := lerpf(a.y, wx, u * u * (3.0 - 2.0 * u))
+		var sl := (wx - a.y) * 6.0 * u * (1.0 - u) / span
 		vd.x = clampf(4.6 - 2.2 * absf(sl) - 1.1 * absf(tx - x), 1.4, 4.6)
 		vd.y = clampf(sl * maxf(v.x, 0.8) + (tx - x) * 1.5, -2.8, 2.8)
 	# corrige a velocidade que já tem e segura a deriva da corrente
@@ -303,8 +482,8 @@ func _doors(r: Dictionary, s0: float, x0: float) -> void:
 				var ax := Vector2(cos(float(r["psi"])), sin(float(r["psi"])))
 				var al := clampf(rel.dot(ax), -0.32, 0.42)
 				var dd := (rel - ax * al).length()
-				if dd < 0.27:
-					if absf(float(g["sv"][k])) < 0.4:
+				if dd < 0.215:
+					if not bool(r["sim"]) and absf(float(g["sv"][k])) < 0.4:
 						g["sv"][k] = clampf(float(r["vs"]) * 0.8, -2.6, 2.6)
 						if mine:
 							Sfx.play("trave", 0.35, 1.5)
@@ -392,13 +571,16 @@ func _tick(dt: float) -> void:
 						want = want.rotated(turn * byd(0.6, 0.35, 0.0))
 				hard = Ctl.held("a")
 				brake = Ctl.held("b")
+				if c1 and Ctl.hit("x") and float(r["troca"]) <= 0.0:
+					_troca(r)
+					Sfx.play("remada", 0.25, 1.5)
 			else:
-				want = _guide(r).rotated(0.22 * sin(gun * 0.9 + float(r["err"])) * (1.25 - power(i)))
-				hard = float(r["E"]) > 0.35 or s0 > END - 30.0
-				if s0 < 6.0 and gun < 0.12 + 0.25 * (1.0 - power(i)):
-					want = Vector2.ZERO
+				want = _rival(r, gun)
+				hard = float(r["E"]) > float(r["reserva"]) or s0 > END - 30.0
 			_move(r, want, hard, brake, dt)
 			_doors(r, s0, x0)
+			if tipo == "slalom" and i == me:
+				_parcial(r)
 			if float(r["done"]) < 0.0 and float(r["s"]) >= END:
 				r["done"] = gun
 				_crossed(r)
@@ -413,11 +595,68 @@ func _tick(dt: float) -> void:
 		rp.boats(hulls)
 	var m: Dictionary = run[0]
 	_mark(m)
+	_fantasma()
 	Sfx.loop("corredeira", 0.30, 0.95 + 0.05 * absf(float(m["vs"])))
 	hype_base = 0.4 + 0.4 * smoothstep(END * 0.55, END, float(m["s"]))
 	_cams()
 	if float(m["done"]) > 0.0 and gun > float(m["done"]) + 3.4 or gun > 170.0:
 		_over()
+
+
+## Quem está na frente até aqui, já com as punições.
+func _lider() -> int:
+	var b := -1
+	for i in times.size():
+		if i != me and (b < 0 or float(times[i][0]) + int(times[i][1]) < float(times[b][0]) + int(times[b][1])):
+			b = i
+	return b
+
+
+## Nas duas parciais a TV compara com o líder.
+func _parcial(r: Dictionary) -> void:
+	if parc >= PARCIAIS.size() or float(r["s"]) < float(PARCIAIS[parc]):
+		return
+	var l := _lider()
+	if l >= 0 and (times[l][2] as Array).size() > parc:
+		var d := gun * K + int(r["pen"]) - float(times[l][2][parc])
+		var verde := d <= 0.0
+		hud.pop("%dª PARCIAL  %s%s s" % [parc + 1, "-" if verde else "+", Sport.num(absf(d), 2)], Hud.TEAL if verde else Hud.GOLD, Vector2(hud.W * 0.5, hud.H * 0.24), 1.5)
+		if verde:
+			cheer(0.7)
+		note("parcial %d %s" % [parc + 1, "à frente" if verde else "atrás"])
+	parc += 1
+
+
+## A descida do líder corre junto, transparente: dá para ver onde ele ganha e onde perde.
+func _fantasma() -> void:
+	if tipo != "slalom" or not draw_anim:
+		return
+	var l := _lider()
+	if l < 0 or state != "prova" or float(run[0]["done"]) > 0.0:
+		if sombra != null:
+			sombra.visible = false
+		return
+	var tr: PackedVector3Array = times[l][3]
+	if sombra == null:
+		sombra = Barcos.seco("slalom", Color.WHITE, Color.WHITE)
+		add_child(sombra)
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color(1, 1, 1, 0.30)
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		for m: MeshInstance3D in sombra.find_children("*", "MeshInstance3D", true, false):
+			m.material_override = mt
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var u := gun * 5.0
+	var k := int(u)
+	if k + 1 >= tr.size():
+		sombra.visible = false
+		return
+	var q := tr[k].lerp(tr[k + 1], u - k)
+	q.z = lerp_angle(tr[k].z, tr[k + 1].z, u - k)
+	sombra.visible = Vector2(q.x - float(run[0]["s"]), q.y - float(run[0]["x"])).length() > 2.4
+	var f := rp.dir(q.x, q.z)
+	sombra.transform = Transform3D(Basis(Vector3.UP, atan2(f.x, f.z)), rp.point(q.x, q.y, rp.h(q.x, q.y) - 0.06))
 
 
 func _contact(_dt: float) -> void:
@@ -605,6 +844,9 @@ func _place(r: Dictionary, dt: float) -> void:
 	n.transform = Transform3D(Basis(Vector3.UP, atan2(f.x, f.z)) * Basis(Vector3.RIGHT, -float(r["pit"])) * Basis(Vector3.BACK, -float(r["roll"]) - lat * 0.5), rp.point(s, x, float(r["yy"]) - 0.10 + bob))
 	var a := ath[int(r["i"])]
 	var ph := float(r["ph"])
+	if c1:
+		_ajoelha(r, a, ph)
+		return
 	var rig := Moves.caiaque(a, ph, clampf(0.55 + float(r["eff"]) * 0.6, 0.4, 1.1))
 	# inclina o tronco para dentro da curva e para a frente quando a proa sobe
 	if r.has("fim_t"):
@@ -630,6 +872,30 @@ func _place(r: Dictionary, dt: float) -> void:
 			r["spl"] = gun + 0.9
 			Fx.at(fx, n.global_transform * Vector3(0, 0.25, 1.5), f + Vector3.UP)
 			Sfx.play("bracada", 0.4, 0.9)
+
+
+## Canoa: os dois joelhos no fundo da cabine, a pá de um lado só. Na porta do lado cego ela cruza por cima do convés.
+func _ajoelha(r: Dictionary, a: Athlete, ph: float) -> void:
+	var troca := clampf(float(r["troca"]) / TROCA, 0.0, 1.0)
+	var ld := -float(r["lado"]) * (1.0 if troca < 0.5 else -1.0)
+	var ciclo := fposmod(ph, 1.0) if troca <= 0.0 else 0.75
+	var rig := Tripula.canoa_slalom(a, ciclo, ld, clampf(0.55 + float(r["eff"]) * 0.6, 0.4, 1.1), float(r.get("cruza", 0.0)))
+	if r.has("fim_t"):
+		var ft := float(r["fim_t"])
+		rig = Tripula.canoa_slalom(a, 0.7, ld, 0.5, 0.0)
+		if float(r["nota"]) >= 0.4:
+			Reage.punho_no_ar(a, rig, 0 if ld < 0.0 else 1, ft, 0.4, 3.0)
+		else:
+			Reage.desanimo(rig, ft)
+	rig["rot"] = (rig["rot"] as Vector3) + Vector3(float(r["pit"]) * 40.0, 0, float(r["roll"]) * 26.0)
+	a.set_rig(rig, 0.25)
+	(r["pad"] as Node3D).transform = Transform3D(Basis.IDENTITY, a.position) * Tripula.lugar_pagaia(rig)
+	if int(r["i"]) == me and state == "prova" and float(r["done"]) < 0.0:
+		var volta := floorf(ph)
+		if volta != float(r.get("half", 0.0)):
+			r["half"] = volta
+			Sfx.play("remada", 0.32 + 0.3 * float(r["eff"]), rng.randf_range(0.9, 1.05))
+			Fx.at(fx, (r["n"] as Node3D).global_transform * Vector3(ld * 0.6, 0.12, 0.7))
 
 
 ## Seta dourada na água mostrando o próximo ponto da linha boa.
@@ -707,7 +973,11 @@ func _hud(h: Hud) -> void:
 			var sp := cam.unproject_position(gp) * (Vector2(h.W, h.H) / h.get_viewport_rect().size)
 			h.draw_arc(sp, 20 + 4.0 * sin(gun * 6.0), 0, TAU, 28, Hud.GOLD, 4.0, true)
 	h.bar(Rect2(h.W * 0.5 - 150, h.H - 112, 300, 16), float(r["E"]), Hud.TEAL if float(r["E"]) > 0.25 else Hud.CORAL, Vector2(-1, -1), Vector2(-1, -1), "Energia")
-	h.hint("{up}{down}{left}{right} aponta a proa  ·  {a} rema forte  ·  {b} freia  ·  siga a seta dourada", h.H - 50, 23)
+	h.hint("{up}{down}{left}{right} aponta a proa  ·  {a} rema forte  ·  {b} freia" + ("  ·  {x} troca o lado do remo" if c1 else "  ·  siga a seta dourada"), h.H - 50, 23)
+	if c1:
+		var ld := float(r["lado"])
+		var cego: bool = gi < rp.gates.size() and int(rp.gates[gi]["d"]) < 0 and signf(float(rp.gates[gi]["x"])) != ld
+		h.text(Vector2(h.W * 0.5, h.H - 150), "TROCANDO DE MÃO" if float(r["troca"]) > 0.0 else ("REMO À DIREITA" if ld > 0.0 else "REMO À ESQUERDA") + ("  ·  porta no lado cego" if cego else ""), 24, Hud.CORAL if cego else Hud.WHITE, "destaque")
 
 
 func _bot(_dt: float) -> void:
@@ -715,6 +985,11 @@ func _bot(_dt: float) -> void:
 	Ctl.bot_dir = Vector2.ZERO
 	if state != "prova" or run.is_empty() or float(run[0]["done"]) > 0.0:
 		return
-	var w := _guide(run[0])
+	var w := _guide(run[0]).rotated(0.08 * sin(gun * 0.9 + float(run[0]["err"])))
+	if c1:
+		var g := int(run[0]["gate"])
+		if g < rp.gates.size() and int(rp.gates[g]["d"]) < 0 and signf(float(rp.gates[g]["x"])) != float(run[0]["lado"]):
+			var falta := float(rp.gates[g]["s"]) - float(run[0]["s"])
+			Ctl.bot_btn["x"] = falta > 3.0 and falta < 11.0 and not Ctl.held("x")
 	Ctl.bot_dir = Vector2(w.y, -w.x)
 	Ctl.bot_btn["a"] = float(run[0]["E"]) > 0.4 or Ctl.held("a") and float(run[0]["E"]) > 0.08

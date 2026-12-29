@@ -8,6 +8,7 @@ const HALF := 0.85                 # meia largura da porta
 
 var c: Curve3D
 var L := 200.0
+var vazao := 1.0                   # volume de água do dia: a corrente inteira anda mais ou menos
 var frames: Array[Transform3D] = []
 var drops: Array = []              # [s, x da língua, altura]
 var blocks: Array = []             # [s, lado, quanto entra no canal]
@@ -78,7 +79,7 @@ func flow(s: float, x: float) -> Vector2:
 		if absf(u) < 5.0 and float(b[2]) <= HW:
 			side -= float(b[1]) * 1.5 * exp(-pow((u + 1.2) / 1.7, 2.0)) * smoothstep(-1.0, 3.5, x * float(b[1]))
 	var e := eddy(s, x)
-	return Vector2(lerpf(v, -0.85, e), lerpf(side, 0.0, e))
+	return Vector2(lerpf(v, -0.85, e), lerpf(side, 0.0, e)) * vazao
 
 
 ## Onda parada de rio: crista fina, cava larga.

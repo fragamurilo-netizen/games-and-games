@@ -1176,7 +1176,7 @@ func _hud(h: Hud) -> void:
 				var x := br.position.x + br.size.x * (60.0 / float(m) - td) / span
 				h.draw_rect(Rect2(x - 2, br.position.y - 4, 4, br.size.y + 8), Hud.GOLD)
 				h.text(Vector2(x, br.end.y + 18), str(m), 19, Hud.GOLD if m == ({"skiff": 34, "duplo": 38, "oito": 42}.get(classe, 60)) else Hud.DIM, "numero")
-			h.text(Vector2(br.end.x, br.end.y + 18), "VOLTA: aperte na voga que quiser", 17, Hud.DIM, "texto_forte", 1)
+			h.text(Vector2(br.end.x, br.end.y + 18), "VOLTA: escolha a voga", 17, Hud.DIM, "texto_forte", 1)
 			h.draw_rect(Rect2(br.position.x + br.size.x * v - 3, br.position.y - 7, 6, br.size.y + 14), Hud.WHITE)
 		if can:
 			h.dial(Vector2(180, h.H - 96), 120, 0.5 + 0.5 * clampf(float(r["lean"]), -1, 1), Vector2(0.28, 0.72), "Equilíbrio")
